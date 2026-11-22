@@ -1,0 +1,2 @@
+# run_demo.sh 의 9번째 실행. 앞의 여덟 실행이 쌓은 증거를 setup 으로 다시 쌓는다
+audit place_order.goethe

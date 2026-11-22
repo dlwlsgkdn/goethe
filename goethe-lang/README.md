@@ -66,6 +66,7 @@ sh run_demo.sh
 
 11행을 지운 진술을 검사하면 빈칸과 거기에 이르는 가장 짧은 시나리오를 보고합니다.
 
+<!-- goethe-output -->
 ```
 $ python3 goethe.py check place_order_missing_row.goethe
   오류  빈칸: 상태 Cancelled 에서 사건 PaymentApproved 에 대한 행이 없습니다
@@ -77,6 +78,7 @@ $ python3 goethe.py check place_order_missing_row.goethe
 
 늦게 도착한 승인을 무시하는 구현은 코드를 읽지 않아도 잡힙니다.
 
+<!-- goethe-output -->
 ```
 $ python3 goethe.py test place_order.goethe --impl order_service_buggy.py
 불일치 발견  (가장 짧은 반례, 사건 3개)
@@ -91,12 +93,13 @@ $ python3 goethe.py test place_order.goethe --impl order_service_buggy.py
 
 진술의 변이 7개 중 4개는 불변식과 기한이 스스로 배제하고, 1개는 이전에 답한 예시가 배제합니다. 사람에게는 2개만 묻습니다.
 
+<!-- goethe-output -->
 ```
 $ python3 goethe.py questions place_order.goethe
   질문 1 / 2     대상: lifecycle #2 의 emits OrderRejected
     시나리오 : Submit(o1) → Submit(o3)      [o3 의 주문 내용: A x 2]
     현재 진술: o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)
-    변이     : o3: Draft → Draft, emits nothing  (lifecycle #2)
+    변이     : o3: Draft → Draft, emits nothing  (lifecycle #2)      (OrderRejected 을(를) 내보내지 않음)
     어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
 ```
 
@@ -104,6 +107,7 @@ $ python3 goethe.py questions place_order.goethe
 
 늦은 승인을 무시하도록 "단순화"하고 요구 증거를 낮춘 변경본을 비교한 결과입니다.
 
+<!-- goethe-output -->
 ```
 $ python3 goethe.py diff place_order.goethe place_order_v2.goethe
 동작의 차이

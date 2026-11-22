@@ -1,0 +1,2 @@
+# 공허함: 재고 A 가 넉넉한 범위에서는 2행에 도달하지 않는다
+check place_order.goethe --world roomy.world

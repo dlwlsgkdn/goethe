@@ -1,0 +1,35 @@
+기능 PlaceOrder  (어휘 Commerce, 범위 small: 주문 3개, 재고 2종)
+
+[1/4] 닫힘 검사
+  통과  상태 4 × 수신 사건 5 = 20칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 242개, 전이 1936개를 모두 확인했습니다
+  통과  불변식 5개, 기한 1개의 조건, impossible 주장, 타이머 탈출, 뺄셈의 근거가 모든 상태에서 성립합니다
+  참고  lifecycle #8 은 RefundOrder 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Submit(o2)
+       ⇒ o2: Draft → AwaitingPayment, emits PaymentRequested(o2), StockReserved(o2, A, 1)  (lifecycle #1)
+  #2  Submit(o1)
+       ⇒ o1: Draft → Draft, emits OrderRejected(o1)  (lifecycle #2)
+  #3  Cancel(o1)
+       ⇒ o1: Draft → Cancelled, emits nothing  (lifecycle #3)
+  #5  Submit(o2) → PaymentApproved(o2)
+       ⇒ o2: AwaitingPayment → Paid, emits OrderConfirmed(o2)  (lifecycle #5)
+  #6  Submit(o2) → Cancel(o2)
+       ⇒ o2: AwaitingPayment → Cancelled, emits StockReleased(o2, A, 1)  (lifecycle #6)
+  #7  Submit(o2) → Submit(o2)
+       ⇒ 무시  (lifecycle #7)
+  #9  Submit(o2) → PaymentApproved(o2) → Submit(o2)
+       ⇒ 무시  (lifecycle #9)
+  #11 Submit(o2) → Cancel(o2) → PaymentApproved(o2)
+       ⇒ o2: Cancelled → Cancelled, emits RefundRequested(o2)  (lifecycle #11)
+  #12 Cancel(o1) → Submit(o1)
+       ⇒ 무시  (lifecycle #12)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  충돌  E1  Submit(o1)  ⇒  o1.state equals AwaitingPayment
+  충돌  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  count of RefundRequested(o1) equals 1
+
+결과: 실패. 위 오류를 해결해야 합니다.

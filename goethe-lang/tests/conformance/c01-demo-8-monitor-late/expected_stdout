@@ -1,0 +1,6 @@
+로그 log_late.jsonl: 수신 사건 3개, 송신 사건 6개를 기능 PlaceOrder 와(과) 대조
+
+  발견  기한 L1 위반: o1 가 0s 의 PaymentRequested 이후 35초 안에 조건을 만족하지 못했습니다 (t=35s 시점 상태 AwaitingPayment)
+  발견  t=55s PaymentApproved(o3): 가정 A1 이(가) 깨진 것이 관측되었습니다
+
+결과: 위반이 관측되었습니다.

@@ -1,0 +1,7 @@
+-- "checked up to small" 이 가리키는 유한 범위. 주문 3개, 재고 2종.
+world small
+  stock A: on_hand 3
+  stock B: on_hand 0
+  order o1: A x 2, B x 1
+  order o2: A x 1
+  order o3: A x 2

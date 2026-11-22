@@ -1,0 +1,2 @@
+# 불변식 깨짐: 6행이 StockReleased 를 내보내지 않아 I2 가 깨진다
+check invariant_broken.goethe

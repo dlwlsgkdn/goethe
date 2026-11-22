@@ -1,0 +1,2 @@
+# 조건 겹침: 1행과 2행의 조건이 둘 다 all_lines_fit(order)
+check guard_overlap.goethe

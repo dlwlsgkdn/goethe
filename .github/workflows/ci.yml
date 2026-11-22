@@ -45,6 +45,15 @@ jobs:
         run: |
           sh run_demo.sh > /tmp/demo_output.txt
           diff /tmp/demo_output.txt demo_output.txt
+      - name: 적합성 묶음
+        working-directory: goethe-lang
+        run: python3 -m tests.conformance
+      - name: 문서 출력 검사
+        working-directory: goethe-lang
+        run: python3 -m tests.doc_outputs
+      - name: 적합성 묶음과 문서 출력 검사의 테스트
+        working-directory: goethe-lang
+        run: python3 -m unittest discover -s tests -t .
       - name: VERSION과 CHANGELOG의 일치
         working-directory: goethe-lang
         run: grep -q "^## $(cat VERSION) " CHANGELOG.md

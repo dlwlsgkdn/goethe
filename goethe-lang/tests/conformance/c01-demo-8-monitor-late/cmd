@@ -1,0 +1,2 @@
+# run_demo.sh 의 8번째 실행. log_late.jsonl 에 대한 monitor 의 위반
+monitor place_order.goethe log_late.jsonl

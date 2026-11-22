@@ -1,0 +1,2 @@
+# run_demo.sh 의 7번째 실행
+monitor place_order.goethe log_ok.jsonl
