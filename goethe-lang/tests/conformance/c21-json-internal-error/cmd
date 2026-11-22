@@ -1,0 +1,2 @@
+# 검사기가 메시지를 달지 못한 예외: 불변식이 이름(sku)을 수와 비교한다(G4). 사람용 출력은 아직 Traceback 이다
+check c21_internal_error.goethe --json
