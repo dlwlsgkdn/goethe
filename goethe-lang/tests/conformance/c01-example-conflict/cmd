@@ -1,0 +1,2 @@
+# 예시 충돌: 재고 B 가 0 인 범위에서 E1, E2 가 어긋난다
+check place_order.goethe --world tight.world

@@ -66,6 +66,7 @@ sh run_demo.sh
 
 11행을 지운 진술을 검사하면 빈칸과 거기에 이르는 가장 짧은 시나리오를 보고합니다.
 
+<!-- goethe-output -->
 ```
 $ python3 goethe.py check place_order_missing_row.goethe
   오류  빈칸: 상태 Cancelled 에서 사건 PaymentApproved 에 대한 행이 없습니다
@@ -77,6 +78,7 @@ $ python3 goethe.py check place_order_missing_row.goethe
 
 늦게 도착한 승인을 무시하는 구현은 코드를 읽지 않아도 잡힙니다.
 
+<!-- goethe-output -->
 ```
 $ python3 goethe.py test place_order.goethe --impl order_service_buggy.py
 불일치 발견  (가장 짧은 반례, 사건 3개)
@@ -104,6 +106,7 @@ $ python3 goethe.py questions place_order.goethe
 
 늦은 승인을 무시하도록 "단순화"하고 요구 증거를 낮춘 변경본을 비교한 결과입니다.
 
+<!-- goethe-output -->
 ```
 $ python3 goethe.py diff place_order.goethe place_order_v2.goethe
 동작의 차이

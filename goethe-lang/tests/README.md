@@ -1,0 +1,91 @@
+# 테스트
+
+참조 엔진 `prototype/goethe.py`의 지금 동작을 기대 출력으로 고정해 둔 곳입니다. 사람과 AI의 변경은 모두 이 기대 출력으로 판정합니다. 명령은 모두 `goethe-lang/`에서 실행합니다. Python 표준 라이브러리만 씁니다.
+
+```
+python3 -m tests.conformance             적합성 묶음: 모든 사례를 돌려 기대 출력과 비교합니다
+python3 -m tests.conformance <이름>...   이름을 준 사례만 돌립니다
+python3 -m tests.conformance --bless     실제 출력으로 기대 출력을 갱신합니다
+python3 -m tests.doc_outputs             문서 출력 검사: 문서에 옮긴 출력이 실제 출력과 맞는지 봅니다
+python3 -m unittest discover -s tests -t .   위 두 도구 자체의 테스트
+```
+
+검사기의 기존 회귀 테스트는 `prototype/`에서 `python3 -m unittest test_goethe`로 돌립니다.
+
+## 적합성 묶음
+
+`conformance/` 아래의 폴더 하나가 사례 하나입니다. 들어가는 파일은 다음과 같습니다.
+
+| 파일 | 내용 | 없어도 되나요 |
+| --- | --- | --- |
+| `cmd` | `goethe.py` 뒤에 붙일 인자 한 줄. `#`로 시작하는 줄은 설명입니다 | 아니요 |
+| `inputs` | 사례에 더할 입력 파일. 한 줄에 하나, `goethe-lang/` 기준 경로입니다 | 예 |
+| `setup` | `cmd` 앞에 차례로 실행할 인자 줄들. 출력은 비교하지 않습니다 | 예 |
+| `expected_stdout` | 기대 표준 출력 | `--bless`가 만듭니다 |
+| `expected_code` | 기대 종료 코드 | `--bless`가 만듭니다 |
+
+실행기는 사례마다 `prototype/`의 파일을 새 임시 폴더에 복사하고, `inputs`의 파일을 그 옆에 놓은 뒤 그 폴더에서 `python3 goethe.py <cmd>`를 부릅니다. 그래서 어휘(`commerce.goethe`)와 범위(`small.world`)는 늘 원본을 쓰고, 증거 장부는 사례끼리 나누지 않으며, `prototype/`의 장부도 건드리지 않습니다.
+
+차이가 있으면 unified diff와 종료 코드의 차이를 보이고 실패 코드 1로 끝납니다.
+
+### 기대 출력을 바꿀 때
+
+기대 출력은 작업이 출력을 바꾸라고 한 경우에만 바꿉니다(`docs/work/claude-code.md` §2의 2, §5.1의 6).
+
+1. 코드를 고친 뒤 `python3 -m tests.conformance`로 어느 사례가 왜 달라졌는지 봅니다.
+2. 달라진 것이 모두 의도한 변경일 때만 `python3 -m tests.conformance --bless <이름>...`으로 갱신합니다.
+3. `git diff tests/conformance/`로 갱신된 기대 출력을 확인하고, PR의 "바뀐 기대 출력과 그 이유"에 적습니다.
+
+새 사례 폴더의 이름은 작업 ID로 시작합니다(예: `c06-library-check`).
+
+### 처음 넣은 사례 (C-01)
+
+`run_demo.sh`의 실행 아홉 개입니다. 기대 출력은 `prototype/demo_output.txt`의 해당 구간과 글자까지 같습니다.
+
+| 사례 | 명령 |
+| --- | --- |
+| `c01-demo-1-check` | `check place_order.goethe` |
+| `c01-demo-2-check-missing-row` | `check place_order_missing_row.goethe` |
+| `c01-demo-3-test` | `test place_order.goethe --impl order_service.py` |
+| `c01-demo-4-test-buggy` | `test place_order.goethe --impl order_service_buggy.py` |
+| `c01-demo-5-questions` | `questions place_order.goethe`. 변이 7개에서 질문 2개가 남는 사례이기도 합니다 |
+| `c01-demo-6-diff` | `diff place_order.goethe place_order_v2.goethe` |
+| `c01-demo-7-monitor-ok` | `monitor place_order.goethe log_ok.jsonl` |
+| `c01-demo-8-monitor-late` | `monitor place_order.goethe log_late.jsonl`. `log_late.jsonl`에 대한 위반 사례이기도 합니다 |
+| `c01-demo-9-audit` | `audit place_order.goethe`. 앞의 여덟 실행을 `setup`으로 다시 돌려 같은 장부를 만듭니다 |
+
+`docs/guide-ai.md` §8 표의 결과 종류마다 부정 예시 하나씩입니다. 고정 자료는 `fixtures/`에 있고, 모두 `prototype/`의 원본에서 한 군데만 바꾼 것입니다.
+
+| 사례 | 결과 종류 | 고정 자료와 바꾼 곳 |
+| --- | --- | --- |
+| `c01-blank-cell` | 빈칸 | `blank_cell.goethe`: 7행(AwaitingPayment × Submit)을 지움 |
+| `c01-guard-overlap` | 조건 겹침 | `guard_overlap.goethe`: 2행의 조건을 1행과 같은 `all_lines_fit(order)`로 |
+| `c01-guard-gap` | 조건 빔 | `guard_gap.goethe`: 2행의 조건을 늘 거짓인 식으로 |
+| `c01-impossible-reachable` | 도달 가능한 `impossible` | `impossible_reachable.goethe`: 7행을 `impossible since A1`로 |
+| `c01-invariant-broken` | 불변식 깨짐 | `invariant_broken.goethe`: 6행이 `StockReleased`를 내보내지 않음(I2) |
+| `c01-vacuous-row` | 공허함 | `roomy.world`: 재고 A를 9개로. 2행에 도달하지 않음 |
+| `c01-no-timer` | 타이머 없음 | `no_timer.goethe`: `observes`의 `timer T1`을 지움 |
+| `c01-negative-subtraction` | 뺄셈 음수 | `negative_subtraction.goethe`: 1행을 `always`로, 2행을 지우고, `available`을 평가하는 I6을 더함 |
+| `c01-example-conflict` | 예시 충돌 | `tight.world`: 재고 B를 0개로. E1, E2가 어긋남 |
+| `c01-parse-error` | 식 해석 실패 | `parse_error.goethe`: I3의 비교에서 오른쪽 항을 지움 |
+| `c01-test-mismatch` | `test`의 불일치 | `service_boundary_bug.py`: 재고와 수량이 같을 때 거절하는 구현 |
+| `c01-audit-unmet` | `audit`의 미달 | 고정 자료 없음. `check`만 하고 `test`와 `monitor`를 하지 않음 |
+
+고정 자료는 테스트 자료입니다. 예시의 어휘와 범위, 기능 파일의 `examples`와 `approved:` 줄은 사람의 영역이므로, 테스트에 필요한 변형은 이 폴더에 따로 만듭니다.
+
+## 문서 출력 검사
+
+`README.md`와 `docs/guide-*.md`에서 도구 출력을 옮긴 코드 블록은 바로 앞 줄에 표지를 답니다.
+
+````
+<!-- goethe-output -->
+```
+$ python3 goethe.py check place_order_missing_row.goethe
+  오류  빈칸: 상태 Cancelled 에서 사건 PaymentApproved 에 대한 행이 없습니다
+```
+````
+
+- 표지가 붙은 블록에서 `$ `로 시작하는 줄은 `prototype/`에서 실행할 명령입니다.
+- 나머지 줄은 바로 앞 명령의 실제 표준 출력에 같은 순서로 나타나야 합니다. 사이의 줄은 생략할 수 있고, 줄 끝 공백은 무시합니다. 줄의 일부만 옮기면 맞지 않습니다.
+- 블록마다 `prototype/`을 새 임시 폴더에 복사해서 명령을 차례로 실행합니다. 한 블록 안의 명령은 같은 폴더를 쓰므로, 앞 명령이 쌓은 증거를 뒤 명령이 봅니다.
+- 표지가 없는 블록은 검사하지 않습니다. `$ ` 줄이 있는데 표지가 없는 블록은 "참고"로 알려 줍니다.

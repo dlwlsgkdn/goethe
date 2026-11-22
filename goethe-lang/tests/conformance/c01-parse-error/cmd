@@ -1,0 +1,2 @@
+# 식 해석 실패: I3 의 비교에 오른쪽 항이 없다
+check parse_error.goethe

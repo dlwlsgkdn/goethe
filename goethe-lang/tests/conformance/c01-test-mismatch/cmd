@@ -1,0 +1,2 @@
+# test 의 불일치: 재고와 수량이 같을 때 거절하는 구현
+test place_order.goethe --impl service_boundary_bug.py
