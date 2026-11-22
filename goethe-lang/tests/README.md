@@ -142,6 +142,17 @@ goethe-playground가 같은 인터프리터에서 부르는 `goethe.run(argv, pr
 
 `test_c20_model.py`가 같은 구멍을 시험으로 확인하고, 바르게 쓴 진술(이 기능의 있는 문장에 기댄 `given`, 순서를 바꾼 상태 목록)은 그대로 통과하는지, 식의 비교만 3을 넘는 입력에는 포화를 보고하지 않는지(C-03의 `count-over-cap`과 겹치지 않음)도 봅니다.
 
+### 증거 단위의 사례 (C-20)
+
+`c20-evidence-`로 시작하는 사례입니다. 평가 보고서 v0.1.0의 발견 4에서 감사가 거짓 통과를 내던 입력을 "반드시 실패해야 하는 입력"으로 남깁니다.
+
+| 사례 | 명령 |
+| --- | --- |
+| `c20-evidence-requires-empty` | `audit c20_no_requires.goethe`. `requires`를 모두 지운 진술(`fixtures/c20_no_requires.goethe`)로 `check`, `test`, `monitor`를 통과시킨 뒤에도 감사가 실패합니다 |
+| `c20-evidence-json-requires-empty` | 위의 `--json` 판 |
+
+`assumed`가 "신뢰"로 나오는 것은 `c01-demo-9-audit`가 지킵니다. 문장 하나만 `requires`가 없는 경우와 `assumed`가 다른 증거와 함께 요구된 경우는 `test_c20_evidence.py`가 따로 확인합니다. 보고서의 증거 실험을 다시 만든 `c20_evidence_experiments.py`는 시험이 아니라 기록이며, 아직 열린 구멍도 함께 찍습니다(`python3 -m tests.c20_evidence_experiments`).
+
 ## 문서 출력 검사
 
 `README.md`와 `docs/guide-*.md`에서 도구 출력을 옮긴 코드 블록은 바로 앞 줄에 표지를 답니다.
