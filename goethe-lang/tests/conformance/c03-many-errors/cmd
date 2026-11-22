@@ -1,0 +1,2 @@
+# 해석 오류를 첫 하나에서 멈추지 않고 모두 보고한다 (C-03 할 일 5)
+check c03_many_errors.goethe

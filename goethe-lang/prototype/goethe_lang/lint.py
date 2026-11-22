@@ -22,12 +22,15 @@ def load(feature_path, world_path=None):
 
 
 def check_example_orders(feat, world):
+    errors = []
     for ex in feat.examples:
-        for _, o in ex["trace"]:
-            if o not in world.orders:
-                raise GoetheError("unknown-order", {"file": rel(feat.path), "role": "feature", "section": "examples",
-                                                    "statement": ex["id"], "line": ex.get("line")},
-                                  where=ex["id"], world=world.name or rel(world.path), order=o)
+        for o in sorted({o for _, o in ex["trace"] if o not in world.orders}):
+            errors.append(GoetheError("unknown-order", {"file": rel(feat.path), "role": "feature",
+                                                        "section": "examples", "statement": ex["id"],
+                                                        "line": ex.get("line")},
+                                      where=ex["id"], world=world.name or rel(world.path), order=o))
+    if errors:
+        raise GoetheError.collect(errors)
 
 
 def warnings(vocab, feat, world):
