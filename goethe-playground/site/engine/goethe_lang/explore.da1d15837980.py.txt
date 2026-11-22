@@ -16,7 +16,7 @@ MAX_STATES = 200000
 
 def within_holds(model, w, st, o):
     try:
-        return bool(ev(w["expr"], {w["var"]: ("order", o)}, View(model, st)))
+        return bool(ev(w["expr"], {w["var"]: model.ref(o)}, View(model, st)))
     except WDViolation:
         return False
 

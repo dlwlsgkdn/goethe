@@ -1,13 +1,14 @@
 # -*- coding: utf-8 -*-
 """진술의 실행 의미: 식의 평가(ev)와, 상태 하나에 사건 하나를 넣은 결과(Model.step).
 
-상태는 (주문마다의 상태, 재고마다의 예약 수, 추적하는 사건의 횟수)의 튜플이다.
+상태는 (생애 주기 대상의 인스턴스마다의 상태, 사건의 효과가 바꾸는 필드의 값, 추적하는 사건의 횟수)의 튜플이다.
+주문 접수라면 (주문마다의 상태, 재고마다의 예약 수, 사건의 횟수)다.
 탐색, 구현 대조, 변이, diff, 감시가 모두 이 모델 위에서 돈다.
 """
 from collections import namedtuple
 
 from .errors import GoetheError, WDViolation
-from .ir import walk
+from .ir import ITEM, walk
 
 
 # ───────────────────────── 식의 평가 ─────────────────────────
@@ -20,9 +21,9 @@ def ev(e, env, v):
         n = e[1]
         if n in env:
             return env[n]
-        if n in v.m.world.orders:
-            return ("order", n)
-        if n in v.m.enums or n in v.m.world.stocks:
+        if n in v.m.oidx:
+            return v.m.ref(n)
+        if n in v.m.enums or n in v.m.inames:
             return n
         raise GoetheError("unknown-name", name=n)
     if k == "field":
@@ -51,7 +52,8 @@ def ev(e, env, v):
         f = all if k == "forall" else any
         return f(ev(e[3], {**env, e[1]: x}, v) for x in items)
     if k == "count":
-        return v.m.count(v.st, e[1], ev(e[2], env, v)[1])
+        x = ev(e[2], env, v)
+        return v.m.count(v.st, e[1], x[1] if isinstance(x, tuple) else x)
     if k == "sum":
         total = 0
         for x in v.m.coll(v.st, e[3], env, v):
@@ -59,8 +61,8 @@ def ev(e, env, v):
             if e[4] is None or ev(e[4], env2, v):
                 total += ev(e[1], env2, v)
         return total
-    if k == "stockof":
-        return ("stock", ev(e[1], env, v))
+    if k == "lookup":
+        return v.m.lookup(e[1], ev(e[2], env, v))
     if k == "call":
         d = v.m.vocab.defines.get(e[1])
         if d is None:
@@ -85,9 +87,17 @@ class Model:
 
     def __init__(self, vocab, feat, world, extra_tracked=()):
         self.vocab, self.f, self.world, self.enums = vocab, feat, world, vocab.enums
-        self.order_ids, self.skus = list(world.orders), list(world.stocks)
+        self.subject, self.state_field, self.subj_var = vocab.subject, vocab.state_field, vocab.subject_var
+        self.order_ids = list(world.orders)          # 생애 주기 대상의 인스턴스 (주문 접수라면 주문)
         self.oidx = {o: i for i, o in enumerate(self.order_ids)}
-        self.sidx = {s: i for i, s in enumerate(self.skus)}
+        self.inames = {i for recs in world.ents.values() for i in recs}   # 범위의 모든 인스턴스 이름
+        subj = vocab.entities[self.subject]
+        self.list_field = subj.list_field()
+        self.item_fields = self.elem_fields(self.subject, self.list_field) if self.list_field else []
+        self.per_line = {name for r in feat.rows for name, per in r["emits"] if per}
+        # 사건의 효과가 바꾸는 필드의 칸. 주문 접수라면 재고마다의 reserved 다.
+        self.dyn = [(k, i, f) for k, f in vocab.dynamic for i in world.ents.get(k, {})]
+        self.didx = {d: j for j, d in enumerate(self.dyn)}
         self.constraints = [a["constraint"] for a in feat.assumptions if a["constraint"]] + feat.timers
         tracked = set(extra_tracked)
         for c in self.constraints:
@@ -108,15 +118,21 @@ class Model:
                 for e in r["on"]:
                     self.rows.setdefault((s, e), []).append(r)
 
+    def elem_fields(self, kind, list_field):
+        """목록 필드의 항목 엔티티의 필드 이름들(선언 순서)."""
+        return [nm for nm, _ in self.vocab.entities[self.vocab.entities[kind].spec(list_field)[1]].fields]
+
+    def ref(self, o):
+        """생애 주기 대상의 인스턴스 o 를 가리키는 값."""
+        return (self.subject, o)
+
     def initial(self):
         return (tuple(self.vocab.states[0] for _ in self.order_ids),
-                tuple(0 for _ in self.skus), tuple(0 for _ in self.cidx))
+                tuple(self.world.ents[k][i]["fields"].get(f, 0) for k, i, f in self.dyn),
+                tuple(0 for _ in self.cidx))
 
     def ostate(self, st, o):
         return st[0][self.oidx[o]]
-
-    def reserved(self, st, sku):
-        return st[1][self.sidx[sku]]
 
     def count(self, st, evn, o):
         i = self.cidx.get((evn, o))
@@ -125,46 +141,59 @@ class Model:
         return st[2][i]
 
     def observe(self, st):
-        return ({o: self.ostate(st, o) for o in self.order_ids},
-                {s: self.reserved(st, s) for s in self.skus})
+        """관찰 가능한 상태: ({인스턴스: 상태}, {"<엔티티>.<필드>": {인스턴스: 값}})."""
+        dyn = {f"{k}.{f}": {} for k, f in self.vocab.dynamic}
+        for (k, i, f), val in zip(self.dyn, st[1]):
+            dyn[f"{k}.{f}"][i] = val
+        return ({o: self.ostate(st, o) for o in self.order_ids}, dyn)
+
+    def lookup(self, kind, name):
+        """'<엔티티> of <이름>': 그 이름의 인스턴스."""
+        if name not in self.world.ents.get(kind, {}):
+            raise GoetheError("unknown-instance", kind=kind, name=name)
+        return (kind, name)
 
     def field(self, st, val, name):
-        kind = val[0] if isinstance(val, tuple) else None
-        if kind == "order":
-            if name == "state":
-                return self.ostate(st, val[1])
-            if name == "lines":
-                return [("line", val[1], i) for i in range(len(self.world.orders[val[1]]))]
-        if kind == "line":
-            sku, qty = self.world.orders[val[1]][val[2]]
-            if name == "sku":
-                return sku
-            if name == "quantity":
-                return qty
-        if kind == "stock":
-            if name == "sku":
-                return val[1]
-            if name == "on_hand":
-                return self.world.stocks[val[1]]
-            if name == "reserved":
-                return self.reserved(st, val[1])
+        if isinstance(val, tuple) and val[0] == ITEM:
+            owner = val[1]
+            fields = self.elem_fields(owner[0], val[2])
+            if name in fields:
+                return self.world.ents[owner[0]][owner[1]]["items"][val[3]][fields.index(name)]
+        elif isinstance(val, tuple):
+            kind, iid = val
+            if kind == self.subject and name == self.state_field:
+                return self.ostate(st, iid)
+            j = self.didx.get((kind, iid, name))
+            if j is not None:
+                return st[1][j]
+            rec = self.world.ents[kind][iid]
+            sp = self.vocab.entities[kind].spec(name)
+            if sp is not None and sp[0] == "list":
+                return [(ITEM, val, name, i) for i in range(len(rec["items"]))]
+            if name in rec["fields"]:
+                return rec["fields"][name]
+            if sp is not None and sp[0] == "num" and self.vocab.entities[kind].implicit:
+                return 0   # 예전 꼴(ir.PRELUDE)의 Stock.reserved: 효과가 없으면 늘 0
+            if (sp is not None and sp[0] == "name") or (sp is None and name == "id"):
+                return iid   # 이름 타입의 필드(Stock 의 sku)를 범위 파일에 적지 않으면 인스턴스의 이름이다
         raise GoetheError("unknown-field", name=name)
 
     def coll(self, st, c, env, v):
-        if c[0] == "orders":
-            return [("order", o) for o in self.order_ids if c[1] is None or self.ostate(st, o) in c[1]]
-        if c[0] == "stocks":
-            return [("stock", s) for s in self.skus]
-        if c[0] == "linesof":
-            return [ln for o in self.coll(st, c[1], env, v) for ln in self.field(st, o, "lines")]
+        if c[0] == "ents":
+            if c[2] is not None and c[1] != self.subject:
+                raise GoetheError("bad-collection", entity=c[1])
+            if c[1] == self.subject:
+                return [self.ref(o) for o in self.order_ids if c[2] is None or self.ostate(st, o) in c[2]]
+            return [(c[1], i) for i in self.world.ents.get(c[1], {})]
+        if c[0] == "listof":
+            return [ln for x in self.coll(st, c[2], env, v) for ln in self.field(st, x, c[1])]
         return ev(c[1], env, v)
 
     def entities_for(self, param):
-        if param == "stock":
-            return [("stock", s) for s in self.skus]
-        if param == "order":
-            return [("order", o) for o in self.order_ids]
-        return []
+        if param == self.subj_var:
+            return [self.ref(o) for o in self.order_ids]
+        kind = self.vocab.names.lookups.get(param)
+        return [(kind, i) for i in self.world.ents.get(kind, {})] if kind else []
 
     def constraint_ok(self, st, c, o):
         return (self.count(st, c["after"], o) >= 1
@@ -195,7 +224,8 @@ class Model:
                 bump(evn)
                 return Res((st[0], st[1], tuple(cs)), [], r["id"], "ignored", None)
             return Res(st, [], r["id"], r["kind"], r.get("handler"))
-        v, env = View(self, st), {"order": ("order", o)}
+        me = self.ref(o)
+        v, env = View(self, st), {self.subj_var: me}
         hit = [r for r in rows if r["guard"] is None or ev(r["guard"], env, v)]
         if len(hit) != 1:
             return Res(st, [], None, "guard-error", [r["id"] for r in hit])
@@ -204,22 +234,33 @@ class Model:
         os_[self.oidx[o]] = r["next"]
         em = []
         for name, per in r["emits"]:
-            lines = self.field(st, ("order", o), "lines") if per else [None]
+            if per and not self.list_field:
+                raise GoetheError("per-line-list", {"section": "lifecycle", "row": r["id"], "line": r.get("line")},
+                                 rid=r["id"], entity=self.subject)
+            lines = self.field(st, me, self.list_field) if per else [None]
+            decl = self.vocab.events.get(name, {})
+            params = decl.get("params", [])
             for ln in lines:
                 env2 = dict(env)
+                if params:
+                    env2[params[0]] = me
                 if ln is not None:
                     env2["line"] = ln
-                    em.append((name, o, self.field(st, ln, "sku"), self.field(st, ln, "quantity")))
+                    if len(params) > 1:
+                        env2[params[1]] = ln
+                    em.append((name, o) + tuple(self.field(st, ln, f) for f in self.item_fields))
                 else:
                     em.append((name, o))
                 bump(name)
-                eff = self.vocab.events.get(name, {}).get("effect")
+                eff = decl.get("effect")
                 if eff:
-                    sku = ev(eff[0], env2, v)
-                    i = self.sidx[sku]
-                    rs[i] += eff[1] * ev(eff[2], env2, v)
+                    target = ev(eff["target"], env2, v)
+                    if not isinstance(target, tuple):   # 다른 엔티티를 가리키는 필드의 값은 이름이다
+                        target = self.lookup(eff["kind"], target)
+                    i = self.didx[(eff["kind"], target[1], eff["field"])]
+                    rs[i] += eff["sign"] * ev(eff["amount"], env2, v)
                     if rs[i] < 0:
-                        raise WDViolation("reserved", sku=sku)
+                        raise WDViolation("field", kind=eff["kind"], id=target[1], field=eff["field"])
         return Res((tuple(os_), tuple(rs), tuple(cs)), em, r["id"], "transition", None)
 
 

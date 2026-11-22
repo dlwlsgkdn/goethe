@@ -2,16 +2,19 @@
 """조건식의 구문: 글을 토큰으로 나누고 식 트리로 해석한다.
 
 when 칸, always·within 문장, 예시의 expect, 어휘의 define 과 사건의 효과가 모두 이 파서를 쓴다.
-식 트리의 모양은 ir 의 머리말에 있다.
+식 트리의 모양은 ir 의 머리말에 있다. 엔티티의 이름, 복수형, 목록 필드는 어휘에서 읽은 ir.Names 로 안다.
 """
 import re
 
 from .errors import GoetheError
 from .registry import part
+from .ir import Entity, Names
 
 
 TOK = re.compile(r"\s*(?:(\d+)|([A-Za-z_][A-Za-z0-9_]*)|(\S))")
 CMP = [("at", "least"), ("at", "most"), ("more", "than"), ("less", "than"), ("equals",)]
+# 어휘 없이 만든 파서가 아는 이름. 예전 검사기가 고정해 두었던 orders, stocks, stock of, lines of 다.
+LEGACY_NAMES = Names({e: Entity(e) for e in ("Order", "Stock", "OrderLine")})
 
 
 def tokenize(s):
@@ -31,13 +34,14 @@ def tokenize(s):
 
 
 class Parser:
-    def __init__(self, text, enums):
+    def __init__(self, text, enums, names=None):
         self.text, self.t, self.i, self.enums = text, tokenize(text), 0, enums
         for j, (k, v) in enumerate(self.t):   # 한글 따위의 이름은 기호 하나하나로 갈려 엉뚱한 이유로 실패한다(발견 13)
             if k == "sym" and v.isalpha():
                 self.i = j
                 name = re.match(r"\w+", text[text.index(v):]).group(0)
                 self.fail("ascii-name", name=name)
+        self.names = names if names is not None else LEGACY_NAMES
 
     def peek(self, k=0):
         j = self.i + k
@@ -140,8 +144,9 @@ class Parser:
             if self.take("where"):
                 cond = self.bool()
             return ("sum", e, var, coll, cond)
-        if self.take("stock", "of"):
-            return ("stockof", self.path())
+        if k == "word" and self.peek(1) == ("word", "of") and v in self.names.lookups:
+            self.i += 2
+            return ("lookup", self.names.lookups[v], self.path())
         if k == "word":
             if self.peek(1) == ("sym", "("):
                 nm = self.name()
@@ -163,7 +168,12 @@ class Parser:
         return e
 
     def coll(self):
-        if self.take("orders"):
+        k, w = self.peek()
+        if k == "word" and self.peek(1) == ("word", "of") and w in self.names.lists:
+            self.i += 2
+            return ("listof", w, self.coll())
+        if k == "word" and w in self.names.plurals:
+            self.i += 1
             states = None
             if self.peek() == ("word", "in") and self.peek(1)[1] in self.enums:
                 self.i += 1
@@ -171,9 +181,5 @@ class Parser:
                 while self.peek() == ("sym", ",") and self.peek(1)[1] in self.enums:
                     self.i += 1
                     states.append(self.name())
-            return ("orders", states)
-        if self.take("stocks"):
-            return ("stocks",)
-        if self.take("lines", "of"):
-            return ("linesof", self.coll())
+            return ("ents", self.names.plurals[w], states)
         return ("pathcoll", self.path())

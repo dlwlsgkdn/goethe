@@ -101,6 +101,15 @@ def distinguish(m1, m2, collect_all=False, max_states=MAX_STATES):
 
 # ───────────────────────── 명령: questions ─────────────────────────
 
+def instance_text(world, subject, o):
+    """질문의 시나리오 옆에 붙이는 인스턴스의 범위 내용."""
+    rec = world.ents[subject][o]
+    parts = [f"{a} x {b}" for a, b in rec["items"]] + [f"{k} {v}" for k, v in rec["fields"].items()]
+    if rec["items"] or not rec["fields"]:
+        return f"{o} 의 주문 내용: {', '.join(parts)}"   # 주문 접수의 예전 문구
+    return f"{o}: {', '.join(parts)}"
+
+
 def run_questions(args):
     res = new("questions")
     try:
@@ -144,6 +153,8 @@ def run_questions(args):
         q = {"n": n, "target": target, "change": change, "trace": [list(x) for x in tr], "order": o,
              "lines": ", ".join(f"{s} x {q}" for s, q in world.orders[o]),
              "current": describe(base, a, r1, o), "mutant": describe(m2, b, r2, o)}
+        if not world.ents[base.subject][o]["items"] and world.ents[base.subject][o]["fields"]:
+            q["instance"] = instance_text(world, base.subject, o)   # 주문 내용이 아닌 범위의 필드(C-06)
         q["diagnostic"] = add(res, diag("open-question", {"file": fpath, "role": "feature"}, trace=tr,
                                         target=target, change=change))
         res["open"].append(q)
@@ -167,7 +178,7 @@ def print_questions(res):
     print(f"\n사람이 답해야 하는 질문 {len(open_q)}개")
     for q in open_q:
         print(f"\n  질문 {q['n']} / {len(open_q)}     대상: {q['target']}")
-        print(f"    시나리오 : {fmt_trace(q['trace'])}      [{q['order']} 의 주문 내용: {q['lines']}]")
+        print(f"    시나리오 : {fmt_trace(q['trace'])}      [{q.get('instance') or q['order'] + ' 의 주문 내용: ' + q['lines']}]")
         print(f"    현재 진술: {q['current']}")
         print(f"    변이     : {q['mutant']}      ({q['change']})")
         print("    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]")

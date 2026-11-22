@@ -69,7 +69,7 @@
             "crash": null,
             "exit": 2,
             "lines": [
-              "오류: 알 수 없는 필드: total"
+              "오류: 세계 파일을 해석하지 못했습니다: order o1: A x 2, B x 1 total 30000"
             ]
           },
           "sample": "place-order",
@@ -213,13 +213,13 @@
           ],
           "id": "entity-name",
           "outcome": {
-            "crash": {
-              "exception": "IndexError",
-              "function": "<genexpr>",
-              "message": "list index out of range"
-            },
-            "exit": 1,
-            "lines": []
+            "crash": null,
+            "exit": 2,
+            "lines": [
+              "오류: 식을 해석하지 못했습니다 (':' 가 필요함): 'for every order in orders in Draft: count of ReviewRequested(order) equals 0', 토큰 5",
+              "오류: 식을 해석하지 못했습니다 (':' 가 필요함): 'for every order in orders in Approved: count of DocumentApproved(order) equals 1', 토큰 5",
+              "오류: lifecycle 의 대상 Order.state 이(가) 어휘에 없습니다"
+            ]
           },
           "sample": "approval",
           "title": "엔티티 이름 바꾸기",
@@ -403,13 +403,12 @@
           ],
           "id": "rename-on-hand",
           "outcome": {
-            "crash": {
-              "exception": "AttributeError",
-              "function": "parse_world",
-              "message": "'NoneType' object has no attribute 'group'"
-            },
-            "exit": 1,
-            "lines": []
+            "crash": null,
+            "exit": 2,
+            "lines": [
+              "오류: 세계 파일을 해석하지 못했습니다: stock fri19: capacity 4 (Stock 에 없는 필드 capacity)",
+              "오류: 세계 파일을 해석하지 못했습니다: stock sat14: capacity 2 (Stock 에 없는 필드 capacity)"
+            ]
           },
           "sample": "seats",
           "title": "재고 쪽 낱말 바꾸기",
@@ -590,13 +589,11 @@
       },
       "id": "world-unknown-field",
       "outcome": {
-        "crash": {
-          "exception": "AttributeError",
-          "function": "parse_world",
-          "message": "'NoneType' object has no attribute 'group'"
-        },
-        "exit": 1,
-        "lines": []
+        "crash": null,
+        "exit": 2,
+        "lines": [
+          "오류: 세계 파일을 해석하지 못했습니다: stock A: onhand 3 (Stock 에 없는 필드 onhand)"
+        ]
       },
       "text": "범위 파일에 어휘에 없는 필드 이름(`stock A: onhand 3`)을 쓰면 지금의 검사기는 읽다가 멈춥니다. 2단계에서 검사기가 바뀌면 오히려 조용히 받아들여질 수 있는 자리라 함께 적어 둡니다.",
       "title": "범위 파일의 어휘에 없는 필드 이름"
