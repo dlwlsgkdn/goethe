@@ -9,4 +9,4 @@
 - 보증이 약해지는 변경은 변경 기록에 "약화"로 따로 적는다.
 - Goethe 진술과 구현을 쓸 때는 [`goethe-lang/docs/guide-ai.md`](goethe-lang/docs/guide-ai.md)를 따른다.
 
-Claude Code 세션으로 goethe-lang의 코드, 테스트, CI 작업(C-xx)을 맡았으면 [`goethe-lang/docs/work/claude-code.md`](goethe-lang/docs/work/claude-code.md)를 읽고, 그 문서 §0의 세션 절차(시작, 작업, 끝, 멈추고 묻는 경우)를 따른다.
+Claude Code 세션으로 goethe-lang의 코드, 테스트, CI 작업(C-xx)이나 goethe-playground의 작업(PG-xx)을 맡았으면 [`goethe-lang/docs/work/claude-code.md`](goethe-lang/docs/work/claude-code.md)를 읽고, 그 문서 §0의 세션 절차(시작, 작업, 끝, 멈추고 묻는 경우)를 따른다.

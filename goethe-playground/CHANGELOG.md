@@ -2,6 +2,13 @@
 
 버전 규칙과 작업 주기는 저장소 최상위의 [`CONVENTIONS.md`](../CONVENTIONS.md)에 있습니다. 최신 버전이 위에 옵니다.
 
+## 0.1.5 (2026-11-22)
+
+이 모듈의 작업을 저장소의 작업 문서에 넣은 변경입니다. 소유자의 요청이고, 나누는 방식은 Claude 제안입니다. 평가 주기 밖의 문서 변경이며, 코드와 `site/`는 바꾸지 않았습니다.
+
+- 작업의 순서와 분배는 이제 `goethe-lang/docs/work/`의 작업 문서가 정합니다. Claude Code 작업은 `claude-code.md`의 PG-00~PG-10이고, 소유자 몫의 일은 `project-session.md`의 P-19와 P-20입니다. 단계의 산출물과 완료 조건은 설계 문서 10절에 그대로 있습니다.
+- 설계 문서 10절 머리에 위 내용을 덧붙임으로 적었습니다. README의 "다음 단계"가 작업 문서를 가리키게 했습니다.
+
 ## 0.1.4 (2026-11-22)
 
 goethe-lang의 검사기가 `goethe.py`와 패키지 `goethe_lang/`으로 나뉜 데(goethe-lang 0.1.9, `docs/work/claude-code.md`의 C-02) 맞춘 변경입니다. 엔진을 싣는 방식은 소유자가 goethe-lang PR #13에서 Claude의 권장안대로 정했습니다. 평가 주기 밖의 변경이며, playground에 검사 논리를 더하지 않았습니다(설계 8.3절).

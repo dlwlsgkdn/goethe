@@ -40,11 +40,13 @@ Goethe의 작성법을 익히고 프로토타이핑을 해 볼 수 있는 웹 �
 
 ## 다음 단계
 
-1단계의 완료 조건 1~6은 자체 검사가 확인합니다([`docs/measurements/2026-11-22-stage1.md`](docs/measurements/2026-11-22-stage1.md)). 남은 것은 사람의 일입니다.
+1단계의 완료 조건 1~6은 자체 검사가 확인합니다([`docs/measurements/2026-11-22-stage1.md`](docs/measurements/2026-11-22-stage1.md)). 남은 것은 사람의 일입니다. 아래 셋은 [`goethe-lang/docs/work/project-session.md`](../goethe-lang/docs/work/project-session.md)의 P-19로 묶여 있습니다.
 
 1. 완료 조건 7: 소유자가 자기 의뢰문 하나로 에이전트와 파일을 한 번 주고받아 보고, 걸린 것을 적습니다. [청탁서 복사 · 에이전트용]으로 시작해 에이전트가 쓴 세 파일을 작업실에 끌어다 놓으면 됩니다.
 2. 0단계의 완료 조건 1: 견본(`site/specimen/`)을 보시고 13절 3번(활자, 맞춤, 진술의 글꼴, 지면)을 정해 주십시오. 작업실은 그때까지 견본의 기본값을 씁니다.
 3. 설계 10절의 "1단계 뒤": 작업실 0을 써 보신 뒤 나머지의 순서와 v1의 크기를 정합니다(13절 2번). 2단계는 goethe-lang을 고치므로 그 앞에서 13절 4번(검사기 변경을 받을지)과 평가 보고서 발견 13의 선별이 먼저입니다.
+
+그 뒤의 작업은 [`goethe-lang/docs/work/claude-code.md`](../goethe-lang/docs/work/claude-code.md)에 PG-xx로 적혀 있습니다. 단계의 산출물과 완료 조건은 설계 문서 10절에 있고, 어느 세션이 어떤 순서로 맡는지는 그 작업 문서가 정합니다. playground 2단계의 작업(PG-03, PG-04)은 goethe-lang의 C-03, C-06, C-21 뒤에 열립니다.
 
 ## 로컬에서 보기와 다시 찍기
 
