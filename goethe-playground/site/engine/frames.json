@@ -12,7 +12,7 @@
     "chatIntro": "아래는 Goethe 기능 진술을 쓰는 일의 청탁서다. 맨 앞의 작업 지침(guide-ai.md 전문)을 따른다.",
     "chatNoShell": "이번에는 3절의 5번과 6번(구현, test)을 하지 않는다. 셸이 없으므로 check와 questions의 출력은 사람이 붙여 준다. 검사는 웹 작업실에서 상태 상한 {maxStates}개로 돈다. 그 상한에 걸리지 않게 범위를 고른다."
   },
-  "engineSha256": "c9b6787ddb92af214c7b6407a2b514e3fc9979ddf390c0aca4701d5917abe970",
+  "engineSha256": "62ef71693f796e1fe8da8f03382b98deab0d89762808e1fa317775649037e61e",
   "fixedWords": [
     "entity Order",
     "orders",
@@ -219,11 +219,7 @@
               "message": "list index out of range"
             },
             "exit": 1,
-            "lines": [
-              "  오류  lifecycle #1: 어휘에 없는 상태 Draft",
-              "  오류  lifecycle #2: 어휘에 없는 상태 Draft",
-              "  오류  lifecycle #3: 어휘에 없는 상태 InReview"
-            ]
+            "lines": []
           },
           "sample": "approval",
           "title": "엔티티 이름 바꾸기",

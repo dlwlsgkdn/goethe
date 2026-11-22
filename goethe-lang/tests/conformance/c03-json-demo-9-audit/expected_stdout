@@ -1,0 +1,162 @@
+{
+  "format": 1,
+  "command": "audit",
+  "exit": 0,
+  "summary": {
+    "result": "pass",
+    "errors": 0,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [],
+  "errors": [],
+  "warnings": [],
+  "feature": "PlaceOrder",
+  "spec_hash": "9c894fcb6d31",
+  "approval": "approved: human, 3 questions",
+  "stale": null,
+  "void": null,
+  "rows": [
+    {
+      "statement": "lifecycle",
+      "requires": [
+        "checked",
+        "tested"
+      ],
+      "ok": true,
+      "evidence": [
+        "checked up to small",
+        "tested 77109 cases, order_service.py@c40fa197db20"
+      ],
+      "diagnostic": null
+    },
+    {
+      "statement": "A1",
+      "requires": [
+        "monitored"
+      ],
+      "ok": true,
+      "evidence": [
+        "monitored, log_ok.jsonl"
+      ],
+      "diagnostic": null
+    },
+    {
+      "statement": "A2",
+      "requires": [
+        "assumed"
+      ],
+      "ok": true,
+      "evidence": [
+        "assumed"
+      ],
+      "diagnostic": null
+    },
+    {
+      "statement": "I1",
+      "requires": [
+        "checked"
+      ],
+      "ok": true,
+      "evidence": [
+        "checked up to small",
+        "tested 77109 cases, order_service.py@c40fa197db20"
+      ],
+      "diagnostic": null
+    },
+    {
+      "statement": "I2",
+      "requires": [
+        "checked",
+        "tested"
+      ],
+      "ok": true,
+      "evidence": [
+        "checked up to small",
+        "tested 77109 cases, order_service.py@c40fa197db20"
+      ],
+      "diagnostic": null
+    },
+    {
+      "statement": "I3",
+      "requires": [
+        "checked"
+      ],
+      "ok": true,
+      "evidence": [
+        "checked up to small",
+        "tested 77109 cases, order_service.py@c40fa197db20"
+      ],
+      "diagnostic": null
+    },
+    {
+      "statement": "I4",
+      "requires": [
+        "checked"
+      ],
+      "ok": true,
+      "evidence": [
+        "checked up to small",
+        "tested 77109 cases, order_service.py@c40fa197db20"
+      ],
+      "diagnostic": null
+    },
+    {
+      "statement": "I5",
+      "requires": [
+        "checked",
+        "tested"
+      ],
+      "ok": true,
+      "evidence": [
+        "checked up to small",
+        "tested 77109 cases, order_service.py@c40fa197db20"
+      ],
+      "diagnostic": null
+    },
+    {
+      "statement": "L1",
+      "requires": [
+        "checked",
+        "monitored"
+      ],
+      "ok": true,
+      "evidence": [
+        "checked up to small",
+        "monitored, log_ok.jsonl"
+      ],
+      "diagnostic": null
+    }
+  ],
+  "unmet": 0,
+  "trust": {
+    "assumptions": [
+      "A1",
+      "A2"
+    ],
+    "opaque": [
+      "A2"
+    ],
+    "delegated": [
+      "D1",
+      "D2"
+    ],
+    "outside": [
+      "O1"
+    ],
+    "handed": [
+      {
+        "row": "8",
+        "feature": "RefundOrder"
+      }
+    ],
+    "given": [
+      {
+        "statement": "I1",
+        "given": "Inventory.I2"
+      }
+    ]
+  },
+  "approved": true,
+  "unapproved": null
+}

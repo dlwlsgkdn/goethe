@@ -1,0 +1,2 @@
+# 보증의 변화 다섯 가지(삭제, 추가, 강화, 문장 변경, 절 변경)
+diff place_order.goethe c03_diff_new.goethe --json

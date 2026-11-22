@@ -7,14 +7,11 @@ from collections import deque
 
 from .errors import GoetheError, WDViolation
 from .model import View, ev, safe_step
+from .registry import diag
+from .syntax import rel
 
 
 MAX_STATES = 200000
-
-
-def truncated_msg(limit):
-    return (f"탐색이 상태 상한 {limit}개에 걸려 끝나지 않았습니다. "
-            f"범위를 줄이거나 --max-states 를 늘려야 합니다")
 
 
 def within_holds(model, w, st, o):
@@ -71,8 +68,7 @@ def explore(model, max_states=MAX_STATES):
                         if r.kind == "transition" and model.ostate(r.st, o) in model.f.resting:
                             ok = True
             if not ok:
-                rep["errors"][("timer-exit", cur)] = (
-                    f"상태 {cur} 에서 벗어나게 해 줄 타이머가 걸려 있지 않습니다 (주문 {o})", trace(st))
+                rep["errors"][("timer-exit", cur)] = ({"state": cur, "order": o}, trace(st))
         # 기한의 조건. 모델에 시간이 없으므로 초 단위는 보지 못하고, 기점 사건이 일어난 뒤
         # 조건이 성립하지 않는 모든 상태에 그 조건을 성립시키는 타이머가 걸려 있는지만 본다.
         for w in model.f.within:
@@ -90,8 +86,7 @@ def explore(model, max_states=MAX_STATES):
                                 ok = True
                 if not ok:
                     rep["errors"][("within", w["id"])] = (
-                        f"{w['event']}({o}) 뒤에 기한의 조건이 성립하지 않는데, 그것을 성립시킬 "
-                        f"타이머가 걸려 있지 않습니다 ({o} 의 상태 {model.ostate(st, o)})", trace(st))
+                        {"event": w["event"], "order": o, "state": model.ostate(st, o)}, trace(st))
                     break
         for o in model.order_ids:
             for evn in model.f.received:
@@ -105,19 +100,18 @@ def explore(model, max_states=MAX_STATES):
                     rep["frontier"].setdefault(r.row, r.info)
                     continue
                 if r.kind == "impossible":
-                    rep["errors"].setdefault(("impossible", r.row), (
-                        f"lifecycle #{r.row} 은 impossible 이라고 했지만 도달할 수 있습니다", tr))
+                    rep["errors"].setdefault(("impossible", r.row), ({"rid": r.row}, tr))
                     continue
                 if r.kind == "no-row":
                     rep["errors"].setdefault(("no-row", r.info), (
-                        f"빈칸에 도달: 상태 {r.info[0]} 에서 사건 {r.info[1]}", tr))
+                        {"state": r.info[0], "event": r.info[1]}, tr))
                     continue
                 if r.kind == "guard-error":
                     rep["errors"].setdefault(("guard", model.ostate(st, o), evn), (
-                        f"조건이 정확히 하나만 성립해야 하는데 {len(r.info)}개가 성립합니다", tr))
+                        {"n": len(r.info), "state": model.ostate(st, o), "event": evn, "rids": r.info}, tr))
                     continue
                 if r.kind == "wd":
-                    rep["errors"].setdefault(("wd", r.info), (f"잘 정의되지 않음: {r.info}", tr))
+                    rep["errors"].setdefault(("wd", r.info), ({"detail": r.info}, tr))
                     continue
                 if r.row and r.row not in rep["reached"]:
                     rep["reached"][r.row] = (tr, st, r, o)
@@ -141,23 +135,47 @@ def run_example(model, ex):
         return False
 
 
+CODES = {"timer-exit": "timer-exit", "within": "within", "impossible": "impossible-reached",
+         "no-row": "empty-cell-reached", "guard": "guard", "wd": "negative-reached"}
+
+
 def exploration_problems(model, rep):
-    """탐색에서 드러난 문제를 (문장, 설명, 시나리오) 목록으로 모은다."""
+    """탐색에서 드러난 문제를 진단의 목록으로 모은다. 진단의 who 는 문제가 걸린 문장이다."""
+    f = model.f
+    fpath = rel(f.path)
+    stmt_line = {s["id"]: s.get("line") for s in f.invariants + f.within}
+    row_line = {r["id"]: r.get("line") for r in f.rows}
+
+    def at(**kw):
+        d = {"file": fpath, "role": "feature"}
+        d.update(kw)
+        return d
+
+    lifecycle = at(section="lifecycle", line=f.section_lines.get("lifecycle"))
     out = []
     if rep["truncated"]:      # 끝내지 못한 탐색은 통과의 근거가 될 수 없다
-        out.append(("탐색", truncated_msg(rep["max_states"]), None))
-    for key, (msg, tr) in rep["errors"].items():
+        out.append(diag("truncated", {"file": rel(model.world.path), "role": "world"}, who="탐색",
+                        limit=rep["max_states"]))
+    for key, (params, tr) in rep["errors"].items():
         if key[0] == "timer-exit":
-            who = ", ".join(w["id"] for w in model.f.within)
+            who, where = ", ".join(w["id"] for w in f.within), lifecycle
+        elif key[0] == "within":
+            who, where = key[1], at(section="within", statement=key[1], line=stmt_line.get(key[1]))
+        elif key[0] == "impossible":
+            who, where = "lifecycle", at(section="lifecycle", row=key[1], line=row_line.get(key[1]))
         else:
-            who = key[1] if key[0] == "within" else "lifecycle"
-        out.append((who, msg, tr))
+            who, where = "lifecycle", lifecycle
+        out.append(diag(CODES[key[0]], where, who=who, trace=tr, **params))
     for iid, tr in rep["inv"].items():
-        out.append((iid, "불변식이 깨집니다", tr))
+        out.append(diag("invariant-broken", at(section="always", statement=iid, line=stmt_line.get(iid)),
+                        who=iid, trace=tr))
     for nm, (msg, tr) in rep["wd"].items():
-        out.append((f"define {nm}", msg, tr))
-    live = [r for r in model.f.rows if r["kind"] in ("transition", "ignored")]
+        vat = {"file": rel(model.vocab.path), "role": "vocabulary",
+               "line": model.vocab.defines[nm].get("line")}
+        out.append(diag("negative", vat, who=f"define {nm}", trace=tr, detail=msg, define=nm))
+    live = [r for r in f.rows if r["kind"] in ("transition", "ignored")]
     for r in live:
         if r["id"] not in rep["reached"] and not rep["truncated"]:
-            out.append((f"lifecycle #{r['id']}", "공허함: 이 행에 도달하는 시나리오가 없습니다", None))
+            out.append(diag("vacuous", at(section="lifecycle", row=r["id"], line=r.get("line")),
+                            who=f"lifecycle #{r['id']}", rid=r["id"]))
     return out

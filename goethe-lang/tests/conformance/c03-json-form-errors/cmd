@@ -1,0 +1,2 @@
+# 기능 파일의 형식 오류 열 가지를 한 번에 보고한다
+check c03_form_errors.goethe --json

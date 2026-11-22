@@ -7,7 +7,8 @@ python3 -m tests.conformance             적합성 묶음: 모든 사례를 돌�
 python3 -m tests.conformance <이름>...   이름을 준 사례만 돌립니다
 python3 -m tests.conformance --bless     실제 출력으로 기대 출력을 갱신합니다
 python3 -m tests.doc_outputs             문서 출력 검사: 문서에 옮긴 출력이 실제 출력과 맞는지 봅니다
-python3 -m unittest discover -s tests -t .   위 두 도구 자체의 테스트
+python3 -m unittest discover -s tests -t .   위 두 도구 자체의 테스트와 진단 레지스트리의 테스트
+python3 tools/diagnostics_table.py --check   docs/guide-ai.md §8 의 표가 진단 레지스트리와 같은지 봅니다
 ```
 
 검사기의 기존 회귀 테스트는 `prototype/`에서 `python3 -m unittest test_goethe`로 돌립니다.
@@ -72,6 +73,22 @@ python3 -m unittest discover -s tests -t .   위 두 도구 자체의 테스트
 | `c01-audit-unmet` | `audit`의 미달 | 고정 자료 없음. `check`만 하고 `test`와 `monitor`를 하지 않음 |
 
 고정 자료는 테스트 자료입니다. 예시의 어휘와 범위, 기능 파일의 `examples`와 `approved:` 줄은 사람의 영역이므로, 테스트에 필요한 변형은 이 폴더에 따로 만듭니다.
+
+### 진단과 `--json`의 사례 (C-03)
+
+`c03-`으로 시작하는 사례입니다.
+
+- `c03-many-errors`: 해석 오류 넷을 한 번에 보고합니다. 고정 자료 `c03_many_errors.goethe`는 원본에서 네 군데를 바꿨습니다.
+- `c03-lint`: 조용히 받던 입력의 경고(`주의:` 줄) 여덟 가지의 사람용 출력입니다.
+- `c03-json-*`: `--json` 사례입니다. 진단 레지스트리(`prototype/goethe_lang/registry.py`)의 코드마다 그 코드를 내는 사례가 하나 이상 있습니다. `c03-json-demo-*` 아홉 개는 `run_demo.sh`의 실행을, `c03-json-<c01 사례 이름>`은 같은 이름의 `c01-` 사례를 `--json`으로 돌린 것입니다. 나머지는 코드를 내려고 만든 입력이고, 고정 자료는 `fixtures/c03_*`에 있습니다. 무엇을 바꿨는지는 사례의 `cmd` 첫 줄에 적었습니다.
+- `fixtures/c03-ledger-*/.goethe-evidence.json`은 깨진 장부와 구현이 기록되지 않은 장부입니다. 저장소의 `.gitignore`가 장부 파일을 무시하므로 `git add -f`로 넣었습니다.
+
+`test_diagnostics.py`가 이 사례들로 다음을 확인합니다.
+
+- 레지스트리의 코드마다 JSON 사례가 있습니다. 입력으로 닿지 않는 `bad-node`만 뺍니다.
+- JSON 사례의 기대 출력이 다시 읽히고, 결과와 진단이 정해진 꼴입니다.
+- 레지스트리를 거치지 않고 메시지를 내는 길이 없습니다. 진단을 만드는 호출은 모두 등록된 코드를 글자 그대로 쓰고, `print`는 찍는 함수에만 있습니다. 모든 적합성 사례를 사람용 출력과 `--json`으로 함께 돌려, 라벨이 붙은 줄(`오류`, `주의`, `충돌`, `발견`, `참고`, `약화` 따위)마다 그 줄을 만든 진단이 있고, 진단마다 그 문안이 사람용 출력에 있는지 봅니다.
+- `docs/guide-ai.md` §8의 생성 구간이 레지스트리와 같습니다.
 
 ## 문서 출력 검사
 

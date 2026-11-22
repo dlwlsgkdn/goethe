@@ -1,0 +1,251 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""진단 레지스트리와 --json 의 테스트(작업 문서 C-03 의 완료 조건).
+
+  cd goethe-lang && python3 -m unittest tests.test_diagnostics
+
+- 레지스트리의 코드마다 JSON 적합성 사례(c03-json-*)가 있다.
+- JSON 사례의 기대 출력이 다시 읽히고, 결과와 진단이 정해진 꼴을 갖는다.
+- 레지스트리를 거치지 않고 메시지를 내는 길이 없다:
+  정적으로는 진단을 만드는 호출이 모두 등록된 코드를 쓰고 print 는 찍는 함수(print_X)에만 있으며,
+  실행으로는 모든 적합성 사례를 사람용 출력과 --json 으로 함께 돌려, 라벨이 붙은 줄마다
+  그 줄을 만든 진단이 JSON 에 있고, 진단마다 그 문안이 사람용 출력에 있는지 본다.
+- docs/guide-ai.md §8 의 생성 구간이 레지스트리와 같다.
+"""
+import ast
+import json
+import os
+import re
+import shlex
+import shutil
+import sys
+import tempfile
+import unittest
+from concurrent.futures import ThreadPoolExecutor
+
+from tests import conformance
+
+PACKAGE_DIR = os.path.join(conformance.PROTOTYPE, conformance.PACKAGE)
+sys.path.insert(0, conformance.PROTOTYPE)
+sys.path.insert(0, os.path.join(conformance.GOETHE_LANG, "tools"))
+
+from goethe_lang import registry  # noqa: E402
+from goethe_lang.errors import GoetheError  # noqa: E402
+
+import diagnostics_table  # noqa: E402
+
+# 입력으로는 닿지 않는 코드. 식 트리는 파서만 만들므로 평가기가 모르는 꼴은 생기지 않는다.
+UNREACHABLE = {"bad-node"}
+# 문안이 한 줄로 찍히지 않고 표나 묶음으로 찍히는 코드: 감사 표의 '미달' 칸, 질문의 묶음, diff 의 시나리오 묶음.
+SHOWN_AS_BLOCK = {"evidence-unmet", "open-question", "behaviour-changed"}
+LOCATION = set(registry.LOCATION_KEYS)
+TOP = r"^(오류|주의): (.*)$"
+LABELLED = r"^  (오류|충돌|발견|주의|참고|약화|강화|추가|변경)  (?:\[[^\]]*\] )?(.*?)(?:   시나리오: .*)?$"
+
+
+def cases():
+    return conformance.find_cases(conformance.HERE)
+
+
+def is_json(case_dir):
+    cmd = conformance.command_lines(os.path.join(case_dir, "cmd"))
+    return bool(cmd) and "--json" in shlex.split(cmd[0])
+
+
+def expected_json(case_dir):
+    out, code = conformance.read_expected(case_dir)
+    return json.loads(out), code
+
+
+class JsonCasesTest(unittest.TestCase):
+    def test_every_code_has_a_json_case(self):
+        seen = set()
+        for c in cases():
+            if is_json(c):
+                res, _ = expected_json(c)
+                seen |= {d["code"] for d in res["diagnostics"]}
+        missing = sorted(set(registry.ENTRIES) - seen - UNREACHABLE)
+        self.assertEqual(missing, [], "JSON 적합성 사례가 없는 진단 코드")
+        self.assertEqual(sorted(seen - set(registry.ENTRIES)), [], "등록되지 않은 코드가 출력에 있다")
+
+    def test_json_cases_have_the_result_shape(self):
+        for c in cases():
+            if not is_json(c):
+                continue
+            with self.subTest(case=os.path.basename(c)):
+                res, code = expected_json(c)
+                for key in ("format", "command", "exit", "summary", "diagnostics", "errors", "warnings"):
+                    self.assertIn(key, res)
+                self.assertEqual(res["exit"], code)
+                self.assertEqual(res["summary"]["result"], {0: "pass", 1: "fail"}.get(code, "error"))
+                self.assertEqual(res["summary"]["errors"],
+                                 sum(d["severity"] == "error" for d in res["diagnostics"]))
+                self.assertEqual(bool(res["errors"]), code == 2)
+                for d in res["diagnostics"]:
+                    self.assertEqual(set(d["location"]), LOCATION)
+                    e = registry.lookup(d["code"])
+                    self.assertEqual((d["severity"], d["label"], d["kind"]), (e.severity, e.label, e.kind))
+                    self.assertEqual(d["ask_human"], e.guide.ask)
+                    self.assertEqual(d["repairs"]["allowed"], e.guide.allowed)
+                    self.assertEqual([f["id"] for f in d["repairs"]["forbidden"]], e.guide.forbidden)
+                    if d["trace"] is not None:
+                        self.assertTrue(all(len(step) == 2 for step in d["trace"]))
+
+    def test_demo_commands_have_json_twins(self):
+        """데모 아홉 명령의 --json 이 다시 읽힌다(goethe-playground 설계 10절 2단계의 조건 2)."""
+        twins = [c for c in cases() if os.path.basename(c).startswith("c03-json-demo-")]
+        self.assertEqual(len(twins), 9)
+        for c in twins:
+            human = os.path.join(conformance.HERE, os.path.basename(c).replace("c03-json-", "c01-"))
+            _, code = expected_json(c)
+            self.assertEqual(code, conformance.read_expected(human)[1])
+
+
+class RegistryTest(unittest.TestCase):
+    def test_unregistered_code_is_rejected(self):
+        with self.assertRaises(KeyError):
+            GoetheError("no-such-code")
+        with self.assertRaises(KeyError):
+            registry.diag("no-such-code")
+
+    def test_template_needs_its_values(self):
+        with self.assertRaises(KeyError):
+            registry.diag("empty-cell", state="Draft")   # event 가 빠졌다
+
+    def test_codes_are_kebab_case_and_guides_are_used(self):
+        for code in registry.ENTRIES:
+            self.assertRegex(code, r"^[a-z]+(-[a-z0-9]+)*$")
+        self.assertEqual([g.id for g in registry.GUIDE.values() if not g.codes], [])
+        used = {f for g in registry.GUIDE.values() for f in g.forbidden}
+        self.assertEqual(sorted(set(registry.FORBIDDEN) - used), [])
+
+    def test_guide_table_is_generated_from_the_registry(self):
+        with open(diagnostics_table.GUIDE, encoding="utf-8") as fh:
+            text = fh.read()
+        self.assertEqual(diagnostics_table.generate(text), text,
+                         "python3 tools/diagnostics_table.py 로 §8 을 다시 생성해야 합니다")
+
+
+def calls(tree):
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call):
+            f = node.func
+            name = f.id if isinstance(f, ast.Name) else f.attr if isinstance(f, ast.Attribute) else None
+            yield name, node
+
+
+class NoBypassStaticTest(unittest.TestCase):
+    """검사기 패키지의 소스를 읽어 본다."""
+
+    def modules(self):
+        for fn in sorted(os.listdir(PACKAGE_DIR)):
+            if fn.endswith(".py") and fn != "registry.py":
+                with open(os.path.join(PACKAGE_DIR, fn), encoding="utf-8") as fh:
+                    yield fn, ast.parse(fh.read())
+
+    def test_diagnostics_are_made_from_registered_literal_codes(self):
+        makers = {"GoetheError", "diag", "Diagnostic"}
+        for fn, tree in self.modules():
+            for name, node in calls(tree):
+                if name in makers and fn != "errors.py":      # errors.py 는 GoetheError 자신이다
+                    with self.subTest(module=fn, line=node.lineno):
+                        arg = node.args[0] if node.args else None
+                        if (fn == "explore.py" and isinstance(arg, ast.Subscript)
+                                and isinstance(arg.value, ast.Name) and arg.value.id == "CODES"):
+                            continue                          # 아래에서 explore.CODES 의 값을 본다
+                        self.assertIsInstance(arg, ast.Constant, "코드는 글자 그대로 써야 합니다")
+                        self.assertIn(arg.value, registry.ENTRIES)
+                elif name == "part":
+                    with self.subTest(module=fn, line=node.lineno):
+                        code, piece = node.args[0], node.args[1]
+                        self.assertIsInstance(code, ast.Constant)
+                        if isinstance(piece, ast.Constant):
+                            self.assertIn(piece.value, registry.lookup(code.value).parts)
+                elif name == "WDViolation":
+                    with self.subTest(module=fn, line=node.lineno):
+                        self.assertIn(node.args[0].value, registry.lookup("negative").parts)
+        from goethe_lang import explore
+        self.assertEqual(sorted(set(explore.CODES.values()) - set(registry.ENTRIES)), [])
+
+    def test_print_is_only_in_printers(self):
+        """결과를 만드는 함수는 찍지 않는다. 찍는 것은 print_X 와 cli 의 찍기 함수뿐이다."""
+        allowed = {"show", "run", "print_errors", "print_warnings"}
+        for fn, tree in self.modules():
+            for func in ast.walk(tree):
+                if not isinstance(func, ast.FunctionDef):
+                    continue
+                for name, node in calls(func):
+                    if name == "print":
+                        with self.subTest(module=fn, function=func.name):
+                            self.assertTrue(func.name.startswith("print_") or func.name in allowed,
+                                            f"{fn}:{node.lineno} 의 {func.name} 이(가) 찍습니다")
+
+
+def run_both(case_dir):
+    """사례 하나를 사람용 출력과 --json 으로 함께 돌린다. (사람용 출력, 결과) 를 돌려준다."""
+    cmd = conformance.command_lines(os.path.join(case_dir, "cmd"))[0]
+    args = [a for a in shlex.split(cmd) if a != "--json"]
+    line = " ".join(shlex.quote(a) for a in args)
+    work = tempfile.mkdtemp(prefix="goethe-diag-")
+    try:
+        conformance.copy_prototype(work)
+        for rel in conformance.command_lines(os.path.join(case_dir, "inputs")):
+            shutil.copy(os.path.join(conformance.GOETHE_LANG, rel), os.path.join(work, os.path.basename(rel)))
+        for s in conformance.command_lines(os.path.join(case_dir, "setup")):
+            conformance.run_goethe(work, s)
+        # 장부를 쓰는 명령이 있으므로 두 번째 실행도 같은 장부를 보게 사본에서 돌린다.
+        twin = work + "-json"
+        shutil.copytree(work, twin)
+        code_h, human, _ = conformance.run_goethe(work, line)
+        code_j, out, err = conformance.run_goethe(twin, line + " --json")
+        shutil.rmtree(twin, True)
+    finally:
+        shutil.rmtree(work, True)
+    return code_h, human, code_j, out, err
+
+
+class NoBypassRunTest(unittest.TestCase):
+    """모든 적합성 사례를 두 꼴로 돌려, 사람용 출력의 진단 줄과 JSON 의 진단이 짝을 이루는지 본다."""
+
+    @classmethod
+    def setUpClass(cls):
+        with ThreadPoolExecutor(max_workers=min(8, os.cpu_count() or 1)) as pool:
+            cls.runs = dict(zip(cases(), pool.map(run_both, cases())))
+
+    def test_same_exit_code(self):
+        for c, (code_h, _, code_j, out, err) in self.runs.items():
+            with self.subTest(case=os.path.basename(c)):
+                self.assertEqual(code_h, code_j, err)
+                self.assertEqual(json.loads(out)["exit"], code_h)
+
+    def test_every_labelled_line_comes_from_a_diagnostic(self):
+        for c, (_, human, _, out, _) in self.runs.items():
+            res = json.loads(out)
+            by_message = {}
+            for d in res["diagnostics"]:
+                by_message.setdefault(d["message"], []).append(d)
+            with self.subTest(case=os.path.basename(c)):
+                for ln in human.splitlines():
+                    m = re.match(TOP, ln) or re.match(LABELLED, ln)
+                    if not m:
+                        continue
+                    label, msg = m.group(1), m.group(2)
+                    self.assertTrue(msg in by_message, f"레지스트리를 거치지 않은 줄: {ln!r}")
+                    self.assertIn(label, {d["label"] for d in by_message[msg]}, ln)
+
+    def test_every_diagnostic_is_shown(self):
+        for c, (_, human, _, out, _) in self.runs.items():
+            res = json.loads(out)
+            with self.subTest(case=os.path.basename(c)):
+                for d in res["diagnostics"]:
+                    if d["code"] in SHOWN_AS_BLOCK:
+                        continue
+                    self.assertIn(d["message"], human, d["code"])
+                for d in res["errors"]:
+                    self.assertIn(f"오류: {d['message']}", human.splitlines())
+                for d in res["warnings"]:
+                    self.assertIn(f"주의: {d['message']}", human.splitlines())
+
+
+if __name__ == "__main__":
+    unittest.main()

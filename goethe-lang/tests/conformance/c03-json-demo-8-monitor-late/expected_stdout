@@ -1,0 +1,185 @@
+{
+  "format": 1,
+  "command": "monitor",
+  "exit": 1,
+  "summary": {
+    "result": "fail",
+    "errors": 2,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "deadline-missed",
+      "severity": "error",
+      "label": "발견",
+      "kind": null,
+      "message": "기한 L1 위반: o1 가 0s 의 PaymentRequested 이후 35초 안에 조건을 만족하지 못했습니다 (t=35s 시점 상태 AwaitingPayment)",
+      "who": null,
+      "location": {
+        "file": "log_late.jsonl",
+        "role": "log",
+        "line": 5,
+        "section": "within",
+        "row": null,
+        "statement": "L1"
+      },
+      "trace": null,
+      "params": {
+        "id": "L1",
+        "order": "o1",
+        "start": 0,
+        "event": "PaymentRequested",
+        "seconds": 35,
+        "due": 35,
+        "state": "AwaitingPayment"
+      },
+      "repairs": {
+        "allowed": [
+          "로그의 사건과 진술 가운데 어느 쪽이 틀렸는지 사람에게 보고한다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          },
+          {
+            "id": "move-out",
+            "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "assumption-broken",
+      "severity": "error",
+      "label": "발견",
+      "kind": null,
+      "message": "t=55s PaymentApproved(o3): 가정 A1 이(가) 깨진 것이 관측되었습니다",
+      "who": null,
+      "location": {
+        "file": "log_late.jsonl",
+        "role": "log",
+        "line": 8,
+        "section": "assumes",
+        "row": null,
+        "statement": "A1"
+      },
+      "trace": null,
+      "params": {
+        "t": 55,
+        "event": "PaymentApproved(o3)",
+        "id": "A1"
+      },
+      "repairs": {
+        "allowed": [
+          "로그의 사건과 진술 가운데 어느 쪽이 틀렸는지 사람에게 보고한다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          },
+          {
+            "id": "move-out",
+            "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "feature": "PlaceOrder",
+  "log": "log_late.jsonl",
+  "received": 3,
+  "sent": 6,
+  "findings": [
+    {
+      "code": "deadline-missed",
+      "severity": "error",
+      "label": "발견",
+      "kind": null,
+      "message": "기한 L1 위반: o1 가 0s 의 PaymentRequested 이후 35초 안에 조건을 만족하지 못했습니다 (t=35s 시점 상태 AwaitingPayment)",
+      "who": null,
+      "location": {
+        "file": "log_late.jsonl",
+        "role": "log",
+        "line": 5,
+        "section": "within",
+        "row": null,
+        "statement": "L1"
+      },
+      "trace": null,
+      "params": {
+        "id": "L1",
+        "order": "o1",
+        "start": 0,
+        "event": "PaymentRequested",
+        "seconds": 35,
+        "due": 35,
+        "state": "AwaitingPayment"
+      },
+      "repairs": {
+        "allowed": [
+          "로그의 사건과 진술 가운데 어느 쪽이 틀렸는지 사람에게 보고한다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          },
+          {
+            "id": "move-out",
+            "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "assumption-broken",
+      "severity": "error",
+      "label": "발견",
+      "kind": null,
+      "message": "t=55s PaymentApproved(o3): 가정 A1 이(가) 깨진 것이 관측되었습니다",
+      "who": null,
+      "location": {
+        "file": "log_late.jsonl",
+        "role": "log",
+        "line": 8,
+        "section": "assumes",
+        "row": null,
+        "statement": "A1"
+      },
+      "trace": null,
+      "params": {
+        "t": 55,
+        "event": "PaymentApproved(o3)",
+        "id": "A1"
+      },
+      "repairs": {
+        "allowed": [
+          "로그의 사건과 진술 가운데 어느 쪽이 틀렸는지 사람에게 보고한다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          },
+          {
+            "id": "move-out",
+            "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "undecided": null,
+  "no_evidence": null,
+  "unexercised": [],
+  "evidence": null
+}

@@ -131,6 +131,10 @@ $ python3 goethe.py diff place_order.goethe place_order_v2.goethe
 | `monitor <기능> <로그>` | 운영 사건 로그를 진술과 대조하고 가정과 기한을 감시합니다 |
 | `audit <기능>` | 문장별 요구 증거와 달성 증거, 신뢰 목록을 보여줍니다 |
 
+모든 명령에 `--json`을 붙이면 같은 결과를 사람이 읽는 글 대신 JSON으로 찍습니다. 종료 코드는 같습니다. 결과에는 진단 목록, 요약, 종료 코드가 들어가고, 진단마다 안정된 코드, 자리(파일, 줄, 절, 행, 문장), 시나리오, 허용되는 수리와 금지되는 수리, 사람에게 물어야 하는지가 붙습니다. 진단의 코드와 문안은 `prototype/goethe_lang/registry.py` 한곳에 있고, `docs/guide-ai.md` §8의 표는 거기서 생성합니다.
+
+해석 오류는 첫 하나에서 멈추지 않고 모두 `오류:` 줄로 보고합니다. 읽기는 했지만 쓴 사람의 뜻과 다르게 읽혔을 수 있는 입력(예시의 없는 사건, 쉼표가 빠진 `requires`, 낱말에 붙은 `--` 따위)에는 출력 맨 앞에 `주의:` 줄이 붙습니다. 종료 코드는 바꾸지 않습니다.
+
 탐색은 상태 20만 개를 상한으로 하고 `--max-states`로 바꿀 수 있습니다. 상한에 걸리면 통과가 아니라 실패로 처리하고 증거를 기록하지 않습니다.
 
 증거는 `.goethe-evidence.json`에 진술의 해시와 함께 기록됩니다. 진술, 어휘, 범위 중 하나라도 바뀌면 이전 증거는 모두 무효가 됩니다. `tested` 증거는 테스트한 구현 파일의 해시에도 묶여 있어서, 구현이 바뀌면 `audit`가 그 증거를 무효로 처리합니다. `monitored` 증거는 로그가 실제로 시험한 문장에만 기록됩니다.
@@ -195,6 +199,8 @@ $ python3 goethe.py diff place_order.goethe place_order_v2.goethe
 | `docs/guide-ai.md` | AI를 위한 작성 지침 |
 | `docs/work/project-session.md` | 진행 계획과 프로젝트 세션의 작업 |
 | `docs/work/claude-code.md` | Claude Code 세션의 작업 |
+| `tests/` | 적합성 묶음, 문서 출력 검사, 진단 레지스트리의 테스트. 쓰는 법은 `tests/README.md`에 있습니다 |
+| `tools/diagnostics_table.py` | `docs/guide-ai.md` §8의 표와 금지 목록을 진단 레지스트리에서 생성합니다. `--check`는 CI가 씁니다 |
 | `prototype/` | 검사기와 주문 접수 예시. 아래 파일이 모두 여기에 있습니다 |
 | `goethe.py` | 검사기의 진입점. 명령줄 인자를 해석해 `goethe_lang/`에 넘깁니다 |
 | `goethe_lang/` | 검사기의 본체. 모듈은 아래 표에 있습니다 |
@@ -213,13 +219,16 @@ $ python3 goethe.py diff place_order.goethe place_order_v2.goethe
 
 | 모듈 | 하는 일 |
 | --- | --- |
-| `errors.py` | 검사기의 오류 두 가지 |
+| `registry.py` | 진단 레지스트리: 모든 진단의 코드, 심각도, 문안, 할 일과 금지된 수리 |
+| `errors.py` | 검사기의 오류 두 가지. 레지스트리의 코드로 만듭니다 |
+| `result.py` | 명령 결과의 꼴. `--json`이 찍는 것이 이것입니다 |
 | `expr.py` | 조건식의 구문: 토큰과 파서 |
 | `ir.py` | 구문이 만드는 자료형(어휘, 기능, 범위)과 식 트리의 모양 |
 | `syntax.py` | 어휘·범위·기능 파일을 읽어 IR로 바꿉니다 |
 | `model.py` | 진술의 실행 의미: 식의 평가와 사건 하나의 전이 |
 | `fmt.py` | 사건, 시나리오, 전이를 사람이 읽는 글로 바꿉니다 |
 | `closure.py` | 닫힘 검사 |
+| `lint.py` | 조용히 받던 입력의 경고(`주의:`)와, 범위에 없는 주문을 가리키는 예시의 오류. 명령은 이것으로 파일을 읽습니다 |
 | `explore.py` | 유한 범위 탐색 |
 | `evidence.py` | 증거 장부와 `audit` |
 | `check.py` | `check` |
@@ -227,7 +236,7 @@ $ python3 goethe.py diff place_order.goethe place_order_v2.goethe
 | `questions.py` | 변이와 판별 질문(`questions`). 두 진술의 동작이 갈리는 가장 짧은 시나리오도 찾습니다(`diff`도 씁니다) |
 | `diff.py` | 의미 diff(`diff`) |
 | `monitor.py` | 로그 감시(`monitor`) |
-| `cli.py` | 명령 이름을 위 모듈의 명령 함수에 잇고, 검사기 오류를 `오류:` 한 줄과 종료 코드 2로 바꿉니다 |
+| `cli.py` | 명령 이름을 위 모듈의 `run_X`(결과 만들기)와 `print_X`(찍기)에 잇고, `--json`이면 결과를 JSON으로 찍습니다. 검사기 오류는 `오류:` 줄과 종료 코드 2입니다 |
 
 ## 지금 되지 않는 것
 

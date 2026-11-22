@@ -1,0 +1,2 @@
+# 어휘 파일의 오류 셋(entity, define, effect)을 줄 번호와 함께
+check place_order.goethe --json

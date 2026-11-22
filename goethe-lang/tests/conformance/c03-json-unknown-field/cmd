@@ -1,0 +1,2 @@
+# 불변식이 없는 필드를 쓴다(평가 중 오류)
+check c03_unknown_field.goethe --json

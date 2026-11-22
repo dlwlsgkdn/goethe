@@ -1,0 +1,2 @@
+# 예시가 범위에 없는 주문을 가리킨다
+check c03_unknown_order.goethe --json

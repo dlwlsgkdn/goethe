@@ -1,0 +1,2 @@
+# run_demo.sh 의 실행을 --json 으로. c01-demo-9-audit 의 JSON 판
+audit place_order.goethe --json

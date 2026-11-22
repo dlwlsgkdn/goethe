@@ -1,0 +1,2 @@
+# c01-parse-error 의 JSON 판
+check parse_error.goethe --json

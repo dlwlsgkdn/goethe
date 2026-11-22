@@ -1,0 +1,2 @@
+# c03-many-errors 의 JSON 판: 오류 넷이 errors 에 모두 든다
+check c03_many_errors.goethe --json

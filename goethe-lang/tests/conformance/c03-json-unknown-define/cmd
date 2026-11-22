@@ -1,0 +1,2 @@
+# 조건 칸이 어휘에 없는 정의를 부른다
+check c03_unknown_define.goethe --json

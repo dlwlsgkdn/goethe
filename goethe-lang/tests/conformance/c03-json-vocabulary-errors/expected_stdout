@@ -1,0 +1,214 @@
+{
+  "format": 1,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 3,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "entity-form",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "entity 줄에 이름이 없습니다: entity",
+      "who": null,
+      "location": {
+        "file": "c03_a_vocab_errors.goethe",
+        "role": "vocabulary",
+        "line": 10,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "entity"
+      },
+      "repairs": {
+        "allowed": [
+          "어휘와 범위 파일은 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알린다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "define-form",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "define 줄을 해석하지 못했습니다: define all_lines_fit : yes or no",
+      "who": null,
+      "location": {
+        "file": "c03_a_vocab_errors.goethe",
+        "role": "vocabulary",
+        "line": 26,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "define all_lines_fit : yes or no"
+      },
+      "repairs": {
+        "allowed": [
+          "어휘와 범위 파일은 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알린다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "effect-syntax",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "효과를 해석하지 못했습니다: stock of line.sku reserved drops by line.quantity",
+      "who": null,
+      "location": {
+        "file": "c03_a_vocab_errors.goethe",
+        "role": "vocabulary",
+        "line": 35,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "stock of line.sku reserved drops by line.quantity"
+      },
+      "repairs": {
+        "allowed": [
+          "어휘와 범위 파일은 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알린다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "errors": [
+    {
+      "code": "entity-form",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "entity 줄에 이름이 없습니다: entity",
+      "who": null,
+      "location": {
+        "file": "c03_a_vocab_errors.goethe",
+        "role": "vocabulary",
+        "line": 10,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "entity"
+      },
+      "repairs": {
+        "allowed": [
+          "어휘와 범위 파일은 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알린다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "define-form",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "define 줄을 해석하지 못했습니다: define all_lines_fit : yes or no",
+      "who": null,
+      "location": {
+        "file": "c03_a_vocab_errors.goethe",
+        "role": "vocabulary",
+        "line": 26,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "define all_lines_fit : yes or no"
+      },
+      "repairs": {
+        "allowed": [
+          "어휘와 범위 파일은 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알린다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "effect-syntax",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "효과를 해석하지 못했습니다: stock of line.sku reserved drops by line.quantity",
+      "who": null,
+      "location": {
+        "file": "c03_a_vocab_errors.goethe",
+        "role": "vocabulary",
+        "line": 35,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "stock of line.sku reserved drops by line.quantity"
+      },
+      "repairs": {
+        "allowed": [
+          "어휘와 범위 파일은 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알린다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "warnings": []
+}

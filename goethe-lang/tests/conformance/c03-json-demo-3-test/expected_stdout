@@ -1,0 +1,41 @@
+{
+  "format": 1,
+  "command": "test",
+  "exit": 0,
+  "summary": {
+    "result": "pass",
+    "errors": 0,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [],
+  "errors": [],
+  "warnings": [],
+  "feature": "PlaceOrder",
+  "impl": "order_service.py",
+  "mismatch": null,
+  "evidence": {
+    "kind": "tested",
+    "detail": "tested 77109 cases, order_service.py@c40fa197db20",
+    "statements": [
+      "lifecycle",
+      "I1",
+      "I2",
+      "I3",
+      "I4",
+      "I5"
+    ],
+    "impl_hash": "c40fa197db20"
+  },
+  "spec_ok": true,
+  "impl_output": {
+    "load": "",
+    "run": ""
+  },
+  "states": 1232,
+  "exhaustive": 17904,
+  "walks": 2000,
+  "length": 30,
+  "random": 59205,
+  "cases": 77109
+}

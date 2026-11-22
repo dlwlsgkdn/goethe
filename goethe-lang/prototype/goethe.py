@@ -11,6 +11,8 @@
   diff       두 진술의 의미 차이
   monitor    사건 로그를 진술과 대조하고 가정과 기한을 감시
   audit      문장별 요구 증거와 달성 증거, 신뢰 목록
+
+모든 명령에 --json 을 주면 같은 결과를 사람이 읽는 글 대신 JSON 으로 찍는다(goethe_lang/result.py).
 """
 import argparse
 import sys
@@ -44,6 +46,9 @@ def main():
     p.add_argument("feature")
     p.add_argument("log")
     p.add_argument("--world")
+    for p in sub.choices.values():
+        p.add_argument("--json", action="store_true",
+                       help="결과를 사람이 읽는 글 대신 JSON 으로 찍습니다. 종료 코드는 같습니다")
     for name in ("check", "test", "questions", "diff"):
         sub.choices[name].add_argument(
             "--max-states", type=int, default=MAX_STATES,

@@ -1,0 +1,70 @@
+{
+  "format": 1,
+  "command": "test",
+  "exit": 1,
+  "summary": {
+    "result": "fail",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "spec-not-checked",
+      "severity": "error",
+      "label": null,
+      "kind": null,
+      "message": "진술 자체가 check 를 통과하지 못합니다. 먼저 check 를 실행해 고쳐야 합니다.",
+      "who": null,
+      "location": {
+        "file": "blank_cell.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {},
+      "repairs": {
+        "allowed": [
+          "check를 실행해 진술을 먼저 고친다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "feature": "PlaceOrder",
+  "impl": "order_service.py",
+  "mismatch": null,
+  "evidence": null,
+  "spec_ok": false,
+  "refusal": {
+    "code": "spec-not-checked",
+    "severity": "error",
+    "label": null,
+    "kind": null,
+    "message": "진술 자체가 check 를 통과하지 못합니다. 먼저 check 를 실행해 고쳐야 합니다.",
+    "who": null,
+    "location": {
+      "file": "blank_cell.goethe",
+      "role": "feature",
+      "line": null,
+      "section": null,
+      "row": null,
+      "statement": null
+    },
+    "trace": null,
+    "params": {},
+    "repairs": {
+      "allowed": [
+        "check를 실행해 진술을 먼저 고친다."
+      ],
+      "forbidden": []
+    },
+    "ask_human": "never"
+  }
+}

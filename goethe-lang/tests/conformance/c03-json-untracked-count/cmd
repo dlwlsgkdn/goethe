@@ -1,0 +1,2 @@
+# 조건 칸의 횟수는 추적하지 않는다
+check c03_untracked_count.goethe --json

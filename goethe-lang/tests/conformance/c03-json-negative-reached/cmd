@@ -1,0 +1,2 @@
+# 전이 도중 예약량이 음수가 된다
+check c03_negative_reached.goethe --json

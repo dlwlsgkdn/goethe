@@ -7,11 +7,15 @@
 import os
 
 from .closure import closure
+from .errors import GoetheError
 from .explore import exploration_problems, explore, run_example
 from .fmt import describe, fmt_trace
+from .lint import check_example_orders, check_world_stocks, load
 from .model import Model
 from .questions import distinguish
-from .syntax import load
+from .registry import diag
+from .result import add, failed, finish, new, warn
+from .syntax import rel
 
 
 def stmt_index(feat):
@@ -33,72 +37,113 @@ def stmt_index(feat):
     return idx
 
 
-def cmd_diff(args):
-    vocab, old, world = load(args.old, args.world)
-    _, new, _ = load(args.new, args.world)
-    m_old = Model(vocab, old, world)
-    m_new = Model(vocab, new, world, extra_tracked=m_old.tracked)
-    m_old = Model(vocab, old, world, extra_tracked=m_new.tracked)
-    print(f"의미 diff: {os.path.basename(args.old)} → {os.path.basename(args.new)}\n")
-    changed = False
-
-    print("동작의 차이")
-    hits = distinguish(m_old, m_new, collect_all=True, max_states=args.max_states)
-    for tr, a, b, r1, r2, o in sorted(hits, key=lambda h: len(h[0])):
-        changed = True
-        print(f"  시나리오: {fmt_trace(tr)}")
-        print(f"    이전: {describe(m_old, a, r1, o)}")
-        print(f"    이후: {describe(m_new, b, r2, o)}")
-    if not hits:
-        print("  없음. 이 범위에서 두 진술은 같은 동작을 허용합니다.")
-
-    print("\n보증의 변화")
-    io, inw, any_g = stmt_index(old), stmt_index(new), False
+def guarantee_changes(old, new, at):
+    """보증의 변화를 진단의 목록으로. 문장 번호의 차례로 늘어놓는다."""
+    out = []
+    io, inw = stmt_index(old), stmt_index(new)
     for sid in sorted(set(io) | set(inw)):
+        where = dict(at, statement=None if sid == "lifecycle" else sid)
         if sid not in inw:
-            print(f"  약화  {sid} 이(가) 삭제되었습니다: {io[sid][0]}")
-            any_g = True
+            out.append(diag("statement-removed", where, id=sid, text=io[sid][0]))
         elif sid not in io:
-            print(f"  추가  {sid}: {inw[sid][0]}")
-            any_g = True
+            out.append(diag("statement-added", where, id=sid, text=inw[sid][0]))
         else:
             lost, gained = io[sid][1] - inw[sid][1], inw[sid][1] - io[sid][1]
             if lost:
-                print(f"  약화  {sid}: 요구 증거에서 {', '.join(sorted(lost))} 이(가) 빠졌습니다")
-                any_g = True
+                out.append(diag("requires-lowered", where, id=sid, kinds=", ".join(sorted(lost))))
             if gained:
-                print(f"  강화  {sid}: 요구 증거에 {', '.join(sorted(gained))} 이(가) 추가되었습니다")
-                any_g = True
+                out.append(diag("requires-raised", where, id=sid, kinds=", ".join(sorted(gained))))
             if io[sid][0] != inw[sid][0]:
-                print(f"  변경  {sid}: 문장이 바뀌었습니다")
-                any_g = True
+                out.append(diag("statement-changed", where, id=sid))
             for clause in sorted(set(io[sid][2]) | set(inw[sid][2])):
                 before, after = io[sid][2].get(clause), inw[sid][2].get(clause)
                 if before != after:
-                    print(f"  변경  {sid}: {clause} 이(가) 바뀌었습니다: "
-                          f"{before or '(없음)'} → {after or '(없음)'}")
-                    any_g = True
-    if not any_g:
+                    out.append(diag("clause-changed", where, id=sid, clause=clause,
+                                    before=before or "(없음)", after=after or "(없음)"))
+    return out
+
+
+def run_diff(args):
+    res = new("diff")
+    try:
+        vocab, old, world, ws = load(args.old, args.world)
+        warn(res, ws)
+        _, new_, _, ws = load(args.new, args.world)
+        seen = {(w["code"], w["message"]) for w in res["warnings"]}   # 어휘와 범위는 두 번 읽힌다
+        warn(res, [w for w in ws if (w["code"], w["message"]) not in seen])
+        check_world_stocks(world)
+        check_example_orders(old, world)      # 이전 예시를 새 진술로 돌린다
+    except GoetheError as e:
+        return failed(res, e)
+    m_old = Model(vocab, old, world)
+    m_new = Model(vocab, new_, world, extra_tracked=m_old.tracked)
+    m_old = Model(vocab, old, world, extra_tracked=m_new.tracked)
+    res.update(old=os.path.basename(args.old), new=os.path.basename(args.new))
+    new_at = {"file": rel(new_.path), "role": "feature"}
+    try:
+        hits = distinguish(m_old, m_new, collect_all=True, max_states=args.max_states)
+    except GoetheError as e:
+        return failed(res, e)
+    res["behaviour"] = []
+    for tr, a, b, r1, r2, o in sorted(hits, key=lambda h: len(h[0])):
+        d = add(res, diag("behaviour-changed", new_at, trace=tr, trace_text=fmt_trace(tr)))
+        res["behaviour"].append({"trace": [list(x) for x in tr], "before": describe(m_old, a, r1, o),
+                                 "after": describe(m_new, b, r2, o), "diagnostic": d})
+    res["guarantees"] = [add(res, d) for d in guarantee_changes(old, new_, new_at)]
+    changed = bool(hits) or bool(res["guarantees"])
+    res["self_check"] = None
+    try:
+        probs = [add(res, p) for p in closure(new_, vocab)]
+        probs += [add(res, p) for p in exploration_problems(m_new, explore(m_new, args.max_states))]
+    except GoetheError as e:
+        return failed(res, e)
+    res["self_check"] = probs
+    res["conflicts"] = []
+    for ex in old.examples:
+        if not run_example(m_new, ex):
+            res["conflicts"].append(add(res, diag(
+                "example-conflict", dict(new_at, section="examples", statement=ex["id"]), trace=ex["trace"],
+                id=ex["id"], trace_text=fmt_trace(ex["trace"]), expect=ex["expect_text"])))
+    res["changed"] = changed
+    return finish(res, 1 if (probs or res["conflicts"]) else 0)
+
+
+def print_diff(res):
+    if "old" not in res:
+        return
+    print(f"의미 diff: {res['old']} → {res['new']}\n")
+    print("동작의 차이")
+    if "behaviour" not in res:
+        return
+    for x in res["behaviour"]:
+        print(f"  시나리오: {fmt_trace(x['trace'])}")
+        print(f"    이전: {x['before']}")
+        print(f"    이후: {x['after']}")
+    if not res["behaviour"]:
+        print("  없음. 이 범위에서 두 진술은 같은 동작을 허용합니다.")
+
+    print("\n보증의 변화")
+    for d in res["guarantees"]:
+        print(f"  {d['label']}  {d['message']}")
+    if not res["guarantees"]:
         print("  없음")
-    changed |= any_g
 
     print("\n새 진술의 자체 검사")
-    probs = closure(new, vocab)
-    probs2 = exploration_problems(m_new, explore(m_new, args.max_states))
-    for p in probs:
-        print(f"  오류  {p}")
-    for who, msg, tr in probs2:
-        print(f"  오류  [{who}] {msg}" + (f"   시나리오: {fmt_trace(tr)}" if tr else ""))
-    if not probs and not probs2:
+    if res["self_check"] is None:
+        return
+    for p in res["self_check"]:
+        if p["who"] is None:
+            print(f"  오류  {p['message']}")
+        else:
+            print(f"  오류  [{p['who']}] {p['message']}" + (f"   시나리오: {fmt_trace(p['trace'])}" if p["trace"] else ""))
+    if not res["self_check"]:
         print("  통과")
 
     print("\n사람이 이전에 답한 예시와의 충돌")
-    conflicts = [ex for ex in old.examples if not run_example(m_new, ex)]
-    for ex in conflicts:
-        print(f"  충돌  {ex['id']}  {fmt_trace(ex['trace'])}  ⇒  {ex['expect_text']}")
-    if not conflicts:
+    for d in res["conflicts"]:
+        print(f"  {d['label']}  {d['message']}")
+    if not res["conflicts"]:
         print("  없음")
 
-    verdict = "동치" if not changed else "동작 또는 보증이 달라졌습니다"
-    print(f"\n판정: {verdict}" + (" (사람의 재승인이 필요합니다)" if changed else ""))
-    return 1 if (probs or probs2 or conflicts) else 0
+    verdict = "동치" if not res["changed"] else "동작 또는 보증이 달라졌습니다"
+    print(f"\n판정: {verdict}" + (" (사람의 재승인이 필요합니다)" if res["changed"] else ""))

@@ -1,0 +1,6 @@
+{"t": 0, "dir": "in", "event": "Submit", "order": "o2"}
+{"t": 0, "dir": "out", "event": "PaymentRequested", "order": "o2"}
+{"t": 1, "dir": "out", "event": "OrderConfirmed", "order": "o2"}
+{"t": 2, "dir": "in", "event": "Submit", "order": "o3"}
+{"t": 2, "dir": "out", "event": "StockReserved", "order": "o3", "sku": "A", "qty": 2}
+{"t": 2, "dir": "out", "event": "PaymentRequested", "order": "o3"}
