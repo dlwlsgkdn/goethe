@@ -184,10 +184,12 @@ $ python3 goethe.py diff place_order.goethe place_order_v2.goethe
 | 경로 | 역할 |
 | --- | --- |
 | `docs/design.md` | 설계 명세 요약 |
-| `docs/decisions.md` | 결정 기록과 다음 단계 |
+| `docs/decisions.md` | 문서 지도와 결정 기록 |
 | `docs/research.md` | 선행 연구 조사 보고서 |
 | `docs/guide-human.md` | 사람을 위한 안내서: 읽고, 승인하고, 변경을 검토하는 법 |
 | `docs/guide-ai.md` | AI를 위한 작성 지침 |
+| `docs/work/project-session.md` | 진행 계획과 프로젝트 세션의 작업 |
+| `docs/work/claude-code.md` | Claude Code 세션의 작업 |
 | `prototype/` | 검사기와 주문 접수 예시. 아래 파일이 모두 여기에 있습니다 |
 | `goethe.py` | 검사기 |
 | `commerce.goethe` | 어휘 |
@@ -223,11 +225,7 @@ Lean에서는 백엔드가 아니라 신뢰의 구조를 가져왔습니다. 진
 
 ## 다음 단계
 
-1. **독해 실험.** 결함을 심은 진술을 검토자가 찾아내는지 표기 후보별로 측정합니다.
-2. **다른 언어의 구현 붙이기.** 프로세스 경계의 어댑터를 만듭니다.
-3. **`policy` 결정표와 빈틈, 겹침 분석.**
-4. **기존 모델 검사기로의 번역.** 더 큰 범위와 시간을 다룹니다.
-5. **선택적 증명.** 틀리면 비싼 불변식부터 붙입니다.
+진행 계획은 [`docs/work/`](docs/work/)의 작업 문서가 정합니다.
 
 ## 라이선스
 
