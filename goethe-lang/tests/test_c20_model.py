@@ -5,7 +5,7 @@
   python3 -m unittest tests.test_c20_model
 
 고친 구멍마다 "반드시 실패해야 하는 입력"을 prototype/place_order.goethe 에서 한 군데만 바꿔 만든다.
-같은 입력은 0.1.12 의 검사기에서 모두 통과했다. 적합성 사례 c20-* 가 같은 입력의 출력을 고정한다.
+같은 입력은 0.1.13 까지의 검사기에서 모두 통과했다. 적합성 사례 c20-* 가 같은 입력의 출력을 고정한다.
 """
 import json
 import os

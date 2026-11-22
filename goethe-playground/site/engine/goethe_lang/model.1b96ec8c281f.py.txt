@@ -112,6 +112,7 @@ class Model:
         self.cidx = {(e, o): i for i, (e, o) in
                      enumerate((e, o) for e in self.tracked for o in self.order_ids)}
         self.constraint_for = {e: c for c in self.constraints for e in c["events"]}
+        self.last_saturated = []   # 마지막 step 에서 상한 CAP 에 이른 뒤에도 일어난 사건들(포화). 탐색이 보고한다
         self.rows = {}
         for r in feat.rows:
             for s in r["in"]:
@@ -201,10 +202,13 @@ class Model:
 
     def step(self, st, evn, o):
         os_, rs, cs = list(st[0]), list(st[1]), list(st[2])
+        self.last_saturated = []
 
         def bump(e):
             i = self.cidx.get((e, o))
             if i is not None:
+                if cs[i] >= self.CAP:
+                    self.last_saturated.append(e)
                 cs[i] = min(self.CAP, cs[i] + 1)
 
         c = self.constraint_for.get(evn)

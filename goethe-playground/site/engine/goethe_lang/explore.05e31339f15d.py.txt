@@ -2,6 +2,7 @@
 """유한 범위 탐색: 한 진술이 범위 안에서 도달하는 모든 상태를 너비 우선으로 훑으며 문제를 모은다.
 
 상태 상한(MAX_STATES, --max-states)에 걸린 탐색은 통과의 근거가 되지 않는다.
+사건의 횟수가 상한(Model.CAP)에 이른 뒤에도 일어나면 그 사건을 포화로 기록한다. check 가 주의로 보고한다.
 """
 from collections import deque
 
@@ -25,7 +26,8 @@ def explore(model, max_states=MAX_STATES):
     init = model.initial()
     parent, q, order = {init: None}, deque([init]), []
     rep = {"errors": {}, "reached": {}, "frontier": {}, "inv": {}, "wd": {},
-           "edges": 0, "truncated": False, "max_states": max_states}
+           "edges": 0, "truncated": False, "max_states": max_states,
+           "within_hit": set(), "saturated": {}}
 
     def trace(st):
         out = []
@@ -75,7 +77,10 @@ def explore(model, max_states=MAX_STATES):
             if ("within", w["id"]) in rep["errors"]:
                 continue
             for o in model.order_ids:
-                if model.count(st, w["event"], o) < 1 or within_holds(model, w, st, o):
+                if model.count(st, w["event"], o) < 1:
+                    continue
+                rep["within_hit"].add(w["id"])
+                if within_holds(model, w, st, o):
                     continue
                 ok = False
                 for t in model.f.timers:
@@ -96,6 +101,8 @@ def explore(model, max_states=MAX_STATES):
                 r = safe_step(model, st, evn, o)
                 rep["edges"] += 1
                 tr = trace(st) + [(evn, o)]
+                for sat in model.last_saturated:
+                    rep["saturated"].setdefault(sat, (o, tr))
                 if r.kind == "handled":
                     rep["frontier"].setdefault(r.row, r.info)
                     continue
@@ -178,4 +185,22 @@ def exploration_problems(model, rep):
         if r["id"] not in rep["reached"] and not rep["truncated"]:
             out.append(diag("vacuous", at(section="lifecycle", row=r["id"], line=r.get("line")),
                             who=f"lifecycle #{r['id']}", rid=r["id"]))
+    # 기점 사건이 한 번도 일어나지 않은 기한은 시험되지 않았다(발견 8). observes 에 없는 사건은 닫힘 검사가 보고한다.
+    events = set(f.received) | set(f.emitted)
+    for w in f.within:
+        if w["id"] not in rep["within_hit"] and w["event"] in events and not rep["truncated"]:
+            out.append(diag("within-vacuous", at(section="within", statement=w["id"], line=stmt_line.get(w["id"])),
+                            who=w["id"], event=w["event"]))
     return out
+
+
+def saturation_notes(model, rep):
+    """탐색 중에 실제로 포화된 사건의 주의(발견 13). 통과와 실패는 바꾸지 않는다.
+
+    식에 적은 비교가 상한을 넘는지(lint 의 count-over-cap)가 아니라, 탐색이 도달한 상태에서
+    횟수가 상한에 이른 뒤에도 그 사건이 일어난 경우다. 시나리오는 처음 포화된 걸음까지다.
+    """
+    at = {"file": rel(model.f.path), "role": "feature", "section": "lifecycle",
+          "line": model.f.section_lines.get("lifecycle")}
+    return [diag("saturated", at, who="탐색", trace=tr, event=e, order=o, cap=model.CAP)
+            for e, (o, tr) in sorted(rep["saturated"].items())]

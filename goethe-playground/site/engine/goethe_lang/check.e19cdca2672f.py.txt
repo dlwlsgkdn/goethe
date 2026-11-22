@@ -7,7 +7,7 @@ run_check 가 결과를 만들고 print_check 가 그것을 찍는다(result).
 from .closure import closure
 from .errors import GoetheError
 from .evidence import hashes, ledger_record
-from .explore import exploration_problems, explore, run_example
+from .explore import exploration_problems, explore, run_example, saturation_notes
 from .fmt import describe, fmt_trace
 from .lint import check_example_orders, check_world_stocks, load
 from .model import Model
@@ -40,10 +40,14 @@ def run_check(args):
     except GoetheError as e:
         return failed(res, e)
     probs = [add(res, p) for p in exploration_problems(model, rep)]
+    for d in saturation_notes(model, rep):   # 포화의 주의는 diagnostics 에만 있다(코드 saturated)
+        add(res, d)
     fpath = rel(feat.path)
     row_line = {r["id"]: r.get("line") for r in feat.rows}
     frontier = []
     for row, handler in sorted(rep["frontier"].items(), key=lambda x: row_order(x[0])):
+        if not handler:     # 넘겨받을 기능이 없는 행은 닫힘 검사가 오류로 보고한다(handled-no-target)
+            continue
         frontier.append(add(res, diag("handed-off", {"file": fpath, "role": "feature", "section": "lifecycle",
                                                      "row": row, "line": row_line.get(row)},
                                       rid=row, handler=handler)))
@@ -113,6 +117,9 @@ def print_check(res):
     if not x["problems"]:
         print(f"  통과  불변식 {x['invariants']}개, 기한 {x['within']}개의 조건, impossible 주장, 타이머 탈출, "
               f"뺄셈의 근거가 모든 상태에서 성립합니다")
+    for d in [d for d in res["diagnostics"] if d["code"] == "saturated"]:
+        print(f"  {d['label']}  {d['message']}")
+        print(f"        시나리오: {fmt_trace(d['trace'])}")
     for d in x["frontier"]:
         print(f"  {d['label']}  {d['message']}")
 
