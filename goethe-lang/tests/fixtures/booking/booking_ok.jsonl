@@ -1,0 +1,8 @@
+{"t": 0, "dir": "in", "event": "Request", "reservation": "r1"}
+{"t": 0, "dir": "out", "event": "HoldPlaced", "reservation": "r1"}
+{"t": 5, "dir": "in", "event": "Request", "reservation": "r2"}
+{"t": 5, "dir": "out", "event": "RequestDeclined", "reservation": "r2"}
+{"t": 60, "dir": "in", "event": "Confirm", "reservation": "r1"}
+{"t": 60, "dir": "out", "event": "ReservationConfirmed", "reservation": "r1"}
+{"t": 700, "dir": "in", "event": "Request", "reservation": "r3"}
+{"t": 700, "dir": "out", "event": "RequestDeclined", "reservation": "r3"}

@@ -1,0 +1,2 @@
+# C-06: 문서 승인의 구현 대조
+test approve_doc.goethe --impl document_service.py

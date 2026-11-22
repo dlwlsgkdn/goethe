@@ -1,0 +1,3 @@
+check reserve_room.goethe
+test reserve_room.goethe --impl reservation_service.py
+monitor reserve_room.goethe booking_ok.jsonl

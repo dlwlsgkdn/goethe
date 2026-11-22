@@ -1,0 +1,2 @@
+# C-06: 회의실 예약의 감사. 앞의 세 명령으로 증거를 쌓은 뒤
+audit reserve_room.goethe

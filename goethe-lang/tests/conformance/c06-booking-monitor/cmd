@@ -1,0 +1,2 @@
+# C-06: 회의실 예약의 로그 감시
+monitor reserve_room.goethe booking_ok.jsonl

@@ -1,0 +1,2 @@
+# C-06: 회의실 예약의 구현 대조
+test reserve_room.goethe --impl reservation_service.py

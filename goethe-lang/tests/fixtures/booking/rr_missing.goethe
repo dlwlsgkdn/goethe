@@ -1,0 +1,61 @@
+feature ReserveRoom                                  uses Booking
+unapproved
+
+assumes
+  A1  Confirm: only after HoldPlaced, at most 1 in total
+      if broken: drop, emit Alert
+      requires monitored
+
+observes
+  received : Request, Confirm, Cancel, HoldTimeout
+  emitted  : HoldPlaced, RequestDeclined, ReservationConfirmed, HoldReleased, Alert
+  state    : Reservation.state
+  timer T1 : HoldTimeout: only after HoldPlaced, at most 1 in total; if broken: drop, emit Alert
+
+lifecycle Reservation.state                     resting: Requested, Confirmed, Cancelled, Expired
+  | #  | in        | on                   | when                      | next      | emits                |
+  | 1  | Requested | Request              | bookable(reservation)     | Held      | HoldPlaced           |
+  | 2  | Requested | Request              | not bookable(reservation) | Requested | RequestDeclined      |
+  | 3  | Requested | Cancel               | always                    | Cancelled | nothing              |
+  | 4  | Requested | Confirm, HoldTimeout | impossible since A1, T1, I2 |
+  | 6  | Held      | Cancel               | always                    | Cancelled | HoldReleased         |
+  | 7  | Held      | HoldTimeout          | always                    | Expired   | HoldReleased         |
+  | 8  | Held      | Request              | ignored |
+  | 9  | Confirmed | Cancel               | handled by CancelReservation |
+  | 10 | Confirmed | Request, HoldTimeout | ignored |
+  | 11 | Confirmed | Confirm              | impossible since A1 |
+  | 12 | Cancelled | Request, Confirm, Cancel, HoldTimeout | ignored |
+  | 13 | Expired   | Request, Confirm, Cancel, HoldTimeout | ignored |
+  requires checked, tested
+
+always
+  I1  for every a in reservations in Held, Confirmed:
+      for every b in reservations in Held, Confirmed: not (clash(a, b) and not a equals b)
+      requires checked, tested
+  I2  for every reservation in reservations in Requested: count of HoldPlaced(reservation) equals 0
+      requires checked
+  I3  for every reservation in reservations in Held, Confirmed:
+      fits(room of reservation.room, reservation)
+      requires checked
+  I4  for every room in rooms:
+      sum of 1 for r in reservations in Held, Confirmed where r.room equals room.id at most 1
+      requires checked
+
+within
+  L1  within 600 seconds of HoldPlaced(reservation): reservation.state is one of Confirmed, Cancelled, Expired
+      requires checked, monitored
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Request(r1), Request(r2)
+      expect: r2.state equals Requested and count of RequestDeclined(r2) equals 1
+  E2  trace: Request(r1), HoldTimeout(r1), Request(r2)
+      expect: r2.state equals Held

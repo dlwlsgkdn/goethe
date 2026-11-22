@@ -90,6 +90,27 @@ python3 tools/diagnostics_table.py --check   docs/guide-ai.md §8 의 표가 진
 - 레지스트리를 거치지 않고 메시지를 내는 길이 없습니다. 진단을 만드는 호출은 모두 등록된 코드를 글자 그대로 쓰고, `print`는 찍는 함수에만 있습니다. 모든 적합성 사례를 사람용 출력과 `--json`으로 함께 돌려, 라벨이 붙은 줄(`오류`, `주의`, `충돌`, `발견`, `참고`, `약화` 따위)마다 그 줄을 만든 진단이 있고, 진단마다 그 문안이 사람용 출력에 있는지 봅니다.
 - `docs/guide-ai.md` §8의 생성 구간이 레지스트리와 같습니다.
 
+### 주문 접수가 아닌 도메인 (C-06)
+
+`fixtures/`의 세 폴더는 도메인 하나씩입니다. 원형은 `goethe-playground/research/generalized-examples/`에 있고, playground의 틀(PG-04)도 이 폴더를 견본으로 읽습니다. 폴더마다 어휘, 범위(`small.world`), 기능 파일이 있어 그 폴더 안에서 바로 돌릴 수 있습니다. 사례는 `inputs`로 폴더의 파일을 모두 실어 `prototype/`의 같은 이름 파일 위에 덮어 놓습니다.
+
+| 폴더 | 도메인 | 함께 둔 것 |
+| --- | --- | --- |
+| `approval` | 문서 승인. `entity Document`의 생애 주기 | 구현 `document_service.py`와 결함판, 로그 두 개(기한 안, 기한 넘김) |
+| `booking` | 회의실 예약. `entity Room`의 정원, `entity Reservation`의 방·시간·인원 | 구현 `reservation_service.py`, 로그 하나, 행 하나를 지운 판(`rr_missing.goethe`), 7행을 바꾼 판(`reserve_room_v2.goethe`) |
+| `ticket` | 엔티티 이름을 `Order`에서 `Ticket`으로 바꾼 주문 접수 | 없음. 구현은 `prototype/order_service.py`를 그대로 씁니다 |
+
+| 사례 | 명령 |
+| --- | --- |
+| `c06-approval-check`, `c06-booking-check`, `c06-ticket-check` | `check`. `c06-ticket-check`의 기대 출력은 `c01-demo-1-check`와 같습니다 |
+| `c06-approval-test`, `c06-booking-test` | `test`. 새 꼴의 구현 접점(`world["entities"]`, `observe()`의 `"<엔티티>.<필드>"`)을 씁니다 |
+| `c06-approval-questions`, `c06-booking-questions` | `questions` |
+| `c06-booking-diff` | `diff reserve_room.goethe reserve_room_v2.goethe` |
+| `c06-approval-monitor`, `c06-booking-monitor` | `monitor`. 문서 승인은 기한을 넘긴 로그입니다 |
+| `c06-approval-audit`, `c06-booking-audit` | `audit`. 앞의 `check`, `test`, `monitor`를 `setup`으로 돌린 뒤입니다 |
+
+명령마다 지켜야 할 성질(상태 수, 남는 질문 수, 엔티티 이름을 바꿔도 출력이 같다는 것, 어휘에 없는 엔티티와 필드의 오류)은 `test_c06_domains.py`가 따로 확인합니다.
+
 ## 문서 출력 검사
 
 `README.md`와 `docs/guide-*.md`에서 도구 출력을 옮긴 코드 블록은 바로 앞 줄에 표지를 답니다.
