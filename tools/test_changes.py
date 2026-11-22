@@ -1,0 +1,559 @@
+# -*- coding: utf-8 -*-
+"""tools/changes.py 의 시험. 저장소 최상위에서 python3 -m unittest discover -s tools -t . 로 돈다.
+
+작은 가짜 저장소(모듈 둘, 작업 문서 하나)를 임시 폴더에 만들어 조각의 해석, 묶음, PR 검사를 본다.
+PR 검사의 시험은 git 저장소를 만들어 병합 커밋까지 쌓는다.
+"""
+import os
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+from tools import changes as C
+
+CHANGELOG_A = """# 변경 기록: mod-a
+
+머리말입니다.
+
+## 0.2.0 (준비 중)
+
+선별 표입니다.
+
+| # | 발견 | 0.1.1에서의 상태 | 결정 |
+| --- | --- | --- | --- |
+| 1 | 하나 | 열림 | 수용 |
+| 2 | 둘 | 열림. 다시 돌리지 않음. | 수용 |
+
+선별 표 뒤의 글입니다.
+
+## 0.1.3 (2026-11-20)
+
+예전 항목입니다.
+"""
+
+CHANGELOG_B = """# 변경 기록: mod-b
+
+## 0.3.9 (2026-11-20)
+
+예전 항목입니다.
+"""
+
+DOC = """# 작업 문서
+
+문서 버전 4 (2026-11-20). 짝 문서는 없다.
+
+## 3. 상태 표
+
+| ID | 작업 | 선행 | 상태 |
+| --- | --- | --- | --- |
+| C-01 | 하나 | 없음 | 대기 |
+| C-02 | 둘 | C-01 | 대기 |
+
+## 4. 맡는 파일
+
+| 작업 | 맡는 파일 |
+| --- | --- |
+| C-01 | 어딘가 |
+
+## 6. 변경 기록
+
+- 버전 4 (2026-11-20): 예전 기록이다.
+"""
+
+FRAG_1 = """작업: C-01
+제목: 첫째 작업
+약화: 없음
+상태: C-01 완료
+
+## 모듈: mod-a (끝자리)
+
+첫째 작업의 변경입니다.
+
+- 목록 하나.
+
+## 선별 표: mod-a 1
+
+일부 닫힘.
+
+## 문서: mod-a/docs/work.md
+
+첫째 작업을 적었다.
+- 아래 목록.
+"""
+
+FRAG_2 = """작업: C-02
+제목: 둘째 작업
+약화: 묶음 사이의 VERSION 이 내용을 다 말하지 않는다
+상태: C-02 완료
+
+## 모듈: mod-a (가운데)
+
+둘째 작업의 변경입니다.
+
+## 모듈: mod-b (끝자리)
+
+mod-b 쪽 변경입니다.
+
+## 선별 표: mod-a 2
+
+닫힘.
+"""
+
+
+def make_repo(root):
+    for mod, ver, log in (("mod-a", "0.1.3", CHANGELOG_A), ("mod-b", "0.3.9", CHANGELOG_B)):
+        os.makedirs(os.path.join(root, mod))
+        C.write(os.path.join(root, mod, "VERSION"), ver + "\n")
+        C.write(os.path.join(root, mod, "CHANGELOG.md"), log)
+    os.makedirs(os.path.join(root, "mod-a", "docs"))
+    C.write(os.path.join(root, "mod-a", "docs", "work.md"), DOC)
+    C.write(os.path.join(root, "mod-a", "code.py"), "x = 1\n")
+    os.makedirs(os.path.join(root, C.FRAG_DIR))
+    C.write(os.path.join(root, C.FRAG_DIR, "README.md"), "# 변경 조각\n")
+
+
+def put(root, name, text):
+    C.write(os.path.join(root, C.FRAG_DIR, name), text)
+
+
+class TempRepo(unittest.TestCase):
+    def setUp(self):
+        self.root = tempfile.mkdtemp()
+        make_repo(self.root)
+
+    def tearDown(self):
+        shutil.rmtree(self.root)
+
+    def text(self, *parts):
+        return C.read(os.path.join(self.root, *parts))
+
+
+class ParseTest(unittest.TestCase):
+    def test_full_fragment(self):
+        f = C.parse_fragment("c01-first.md", FRAG_1)
+        self.assertEqual(f.task, "C-01")
+        self.assertEqual(f.states, [("C-01", "완료")])
+        self.assertEqual(f.modules["mod-a"][0], "끝자리")
+        self.assertIn("- 목록 하나.", f.modules["mod-a"][1])
+        self.assertEqual(f.rows, [("mod-a", 1, "일부 닫힘.")])
+        self.assertTrue(f.docs["mod-a/docs/work.md"].startswith("첫째 작업을 적었다."))
+
+    def bad(self, text, name="x.md", needle=None):
+        with self.assertRaises(C.Problem) as cm:
+            C.parse_fragment(name, text)
+        if needle:
+            self.assertIn(needle, str(cm.exception))
+
+    def test_required_keys(self):
+        self.bad(FRAG_1.replace("약화: 없음\n", ""), needle="약화")
+        self.bad(FRAG_1.replace("제목: 첫째 작업\n", ""), needle="제목")
+
+    def test_unknown_key_and_bad_task(self):
+        self.bad("버전: 0.1.4\n" + FRAG_1, needle="모르는 키")
+        self.bad(FRAG_1.replace("작업: C-01", "작업: 아무거나"), needle="작업")
+
+    def test_kind(self):
+        self.bad(FRAG_1.replace("(끝자리)", "(patch)"), needle="올림")
+
+    def test_needs_module_section(self):
+        self.bad("작업: C-01\n제목: t\n약화: 없음\n", needle="모듈")
+
+    def test_row_and_doc_need_their_module(self):
+        text = FRAG_1.replace("## 선별 표: mod-a 1", "## 선별 표: mod-b 1")
+        self.bad(text, needle="mod-b")
+
+    def test_headings_inside_bodies(self):
+        self.bad(FRAG_1.replace("- 목록 하나.", "### 작은 제목"), needle="####")
+        f = C.parse_fragment("x.md", FRAG_1.replace("- 목록 하나.", "#### 작은 제목"))
+        self.assertIn("#### 작은 제목", f.modules["mod-a"][1])
+
+    def test_code_fence_hides_hashes(self):
+        f = C.parse_fragment("x.md", FRAG_1.replace("- 목록 하나.", "```\n# 주석\n## 아님\n```"))
+        self.assertIn("## 아님", f.modules["mod-a"][1])
+
+    def test_row_is_one_line_without_pipe(self):
+        self.bad(FRAG_1.replace("일부 닫힘.", "a | b"), needle="한 줄")
+        self.bad(FRAG_1.replace("일부 닫힘.", "a\nb"), needle="한 줄")
+
+    def test_doc_body_starts_with_a_sentence(self):
+        self.bad(FRAG_1.replace("첫째 작업을 적었다.\n", ""), needle="문장")
+
+    def test_name(self):
+        self.bad(FRAG_1, name="C01 첫째.md", needle="이름")
+
+    def test_text_before_sections(self):
+        self.bad(FRAG_1.replace("\n## 모듈:", "\n떠도는 글\n\n## 모듈:", 1), needle="절만")
+
+    def test_empty_section(self):
+        self.bad(FRAG_1.replace("일부 닫힘.\n", ""), needle="비었습니다")
+
+
+class BumpTest(unittest.TestCase):
+    def test_patch_and_minor(self):
+        self.assertEqual(C.bump("0.1.13", "끝자리"), "0.1.14")
+        self.assertEqual(C.bump("0.1.13", "가운데"), "0.2.0")
+
+    def test_major_is_refused(self):
+        with self.assertRaises(C.Problem):
+            C.bump("0.1.13", "앞자리")
+
+
+class ValidateTest(TempRepo):
+    def test_valid(self):
+        put(self.root, "c01-first.md", FRAG_1)
+        put(self.root, "c02-second.md", FRAG_2)
+        C.validate(self.root, C.load_fragments(self.root))
+
+    def check_bad(self, text, needle):
+        put(self.root, "x.md", text)
+        with self.assertRaises(C.Problem) as cm:
+            C.validate(self.root, C.load_fragments(self.root))
+        self.assertIn(needle, str(cm.exception))
+
+    def test_unknown_module(self):
+        self.check_bad(FRAG_1.replace("mod-a (끝자리)", "mod-z (끝자리)").replace(
+            "선별 표: mod-a", "선별 표: mod-z").replace("## 문서: mod-a/docs/work.md\n\n첫째 작업을 적었다.\n- 아래 목록.\n", ""),
+            "mod-z")
+
+    def test_major(self):
+        self.check_bad(FRAG_1.replace("(끝자리)", "(앞자리)"), "1.0.0")
+
+    def test_missing_row(self):
+        self.check_bad(FRAG_1.replace("## 선별 표: mod-a 1", "## 선별 표: mod-a 9"), "발견 9")
+
+    def test_doc_without_version_line(self):
+        self.check_bad(FRAG_1.replace("## 문서: mod-a/docs/work.md", "## 문서: mod-a/CHANGELOG.md"),
+                       "문서 버전")
+
+    def test_unknown_state(self):
+        self.check_bad(FRAG_1.replace("상태: C-01 완료", "상태: C-09 완료"), "C-09")
+
+    def test_state_changed_twice(self):
+        put(self.root, "a.md", FRAG_1)
+        self.check_bad(FRAG_2.replace("상태: C-02 완료", "상태: C-01 보류"), "하나만")
+
+    def test_status_table_is_found_only_in_tables_with_a_state_column(self):
+        found = C.state_targets(self.root, ["mod-a/docs/work.md"])
+        self.assertEqual(len(found["C-01"]), 1)
+
+
+class BundleTest(TempRepo):
+    def bundle(self, **kw):
+        return C.bundle(self.root, date="2026-11-23", **kw)
+
+    def test_patch_bundle(self):
+        put(self.root, "c01-first.md", FRAG_1)
+        s = self.bundle()
+        self.assertEqual(self.text("mod-a", "VERSION"), "0.1.4\n")
+        self.assertEqual(self.text("mod-b", "VERSION"), "0.3.9\n")
+        log = self.text("mod-a", "CHANGELOG.md")
+        # 준비 중 절 다음, 예전 항목 앞에 들어간다.
+        self.assertLess(log.index("## 0.2.0 (준비 중)"), log.index("## 0.1.4 (2026-11-23)"))
+        self.assertLess(log.index("## 0.1.4 (2026-11-23)"), log.index("## 0.1.3 (2026-11-20)"))
+        self.assertIn("### C-01: 첫째 작업\n\n첫째 작업의 변경입니다.", log)
+        self.assertIn("작업 문서의 상태 표: C-01 `완료`.", log)
+        self.assertIn("보증의 약화는 없습니다.", log)
+        self.assertIn("| 1 | 하나 | 열림. 0.1.4(C-01): 일부 닫힘. | 수용 |", log)
+        # CI 의 'VERSION과 CHANGELOG의 일치' 와 같은 검사
+        self.assertRegex(log, r"(?m)^## 0\.1\.4 ")
+        self.assertEqual(s["modules"]["mod-a"][:3], ("0.1.3", "끝자리", "0.1.4"))
+        self.assertFalse(os.path.exists(os.path.join(self.root, C.FRAG_DIR, "c01-first.md")))
+        self.assertTrue(os.path.exists(os.path.join(self.root, C.FRAG_DIR, "README.md")))
+
+    def test_doc_version_and_log(self):
+        put(self.root, "c01-first.md", FRAG_1)
+        self.bundle()
+        doc = self.text("mod-a", "docs", "work.md")
+        self.assertIn("문서 버전 5 (2026-11-23). 짝 문서는 없다.", doc)
+        self.assertTrue(doc.endswith(
+            "- 버전 4 (2026-11-20): 예전 기록이다.\n"
+            "- 버전 5 (2026-11-23): mod-a 0.1.4에 묶은 변경이다.\n"
+            "  - C-01: 첫째 작업을 적었다.\n"
+            "    - 아래 목록.\n"))
+        self.assertIn("| C-01 | 하나 | 없음 | 완료 |", doc)
+        self.assertIn("| C-01 | 어딘가 |", doc)  # 상태 열이 없는 표는 건드리지 않는다
+
+    def test_largest_kind_wins_and_modules_are_separate(self):
+        put(self.root, "c01-first.md", FRAG_1)
+        put(self.root, "c02-second.md", FRAG_2)
+        self.bundle()
+        self.assertEqual(self.text("mod-a", "VERSION"), "0.2.0\n")
+        self.assertEqual(self.text("mod-b", "VERSION"), "0.3.10\n")
+        log = self.text("mod-a", "CHANGELOG.md")
+        # 가운데 자리로 0.2.0 이 되면 준비 중 절이 그 버전의 항목이 된다.
+        self.assertNotIn("(준비 중)", log)
+        self.assertEqual(log.count("## 0.2.0 "), 1)
+        self.assertIn("## 0.2.0 (2026-11-23)", log)
+        self.assertLess(log.index("선별 표 뒤의 글입니다."), log.index("변경 조각 2개를 묶은"))
+        self.assertIn("가운데 자리입니다", log)
+        self.assertIn("**약화.**", log)
+        self.assertIn("- C-02: 묶음 사이의 VERSION 이 내용을 다 말하지 않는다", log)
+        self.assertIn("| 2 | 둘 | 열림. 다시 돌리지 않음. 0.2.0(C-02): 닫힘. | 수용 |", log)
+        logb = self.text("mod-b", "CHANGELOG.md")
+        self.assertIn("## 0.3.10 (2026-11-23)", logb)
+        self.assertIn("mod-b 쪽 변경입니다.", logb)
+        self.assertNotIn("첫째 작업", logb)
+        doc = self.text("mod-a", "docs", "work.md")
+        self.assertIn("mod-a 0.2.0에 묶은 변경이다.", doc)
+        self.assertEqual(doc.count("문서 버전 5"), 1)  # 묶음 하나에 문서 버전은 하나만 오른다
+
+    def test_only(self):
+        put(self.root, "c01-first.md", FRAG_1)
+        put(self.root, "c02-second.md", FRAG_2)
+        self.bundle(only=["c02-second.md"])
+        self.assertEqual(self.text("mod-a", "VERSION"), "0.2.0\n")
+        self.assertTrue(os.path.exists(os.path.join(self.root, C.FRAG_DIR, "c01-first.md")))
+
+    def test_nothing_to_bundle(self):
+        with self.assertRaises(C.Problem):
+            self.bundle()
+
+    def test_existing_version_is_refused(self):
+        C.write(os.path.join(self.root, "mod-b", "VERSION"), "0.3.8\n")
+        put(self.root, "c02-second.md", FRAG_2.replace("## 선별 표: mod-a 2\n\n닫힘.\n", ""))
+        with self.assertRaises(C.Problem):
+            self.bundle()
+
+    def test_no_released_entry_yet(self):
+        C.write(os.path.join(self.root, "mod-b", "CHANGELOG.md"), "# 변경 기록: mod-b\n\n머리말.\n")
+        put(self.root, "c02-second.md", FRAG_2)
+        self.bundle()
+        self.assertTrue(self.text("mod-b", "CHANGELOG.md").startswith(
+            "# 변경 기록: mod-b\n\n머리말.\n\n## 0.3.10 (2026-11-23)\n"))
+
+
+def run(repo, *args):
+    env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.com",
+               GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@example.com")
+    p = subprocess.run(["git", "-C", repo, "-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false",
+                        "-c", "init.defaultBranch=main", "-c", "core.hooksPath=/dev/null"] + list(args),
+                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env)
+    if p.returncode != 0:
+        raise AssertionError(p.stderr.decode())
+    return p.stdout.decode()
+
+
+class GitRepo(TempRepo):
+    """main 위에 PR 브랜치를 만들고 병합 커밋으로 들인다."""
+
+    def setUp(self):
+        super().setUp()
+        run(self.root, "init", "-q")
+        run(self.root, "add", "-A")
+        run(self.root, "commit", "-q", "-m", "처음")
+        self.pr = 0
+
+    def branch(self, name, edit):
+        run(self.root, "checkout", "-q", "-b", name, "main")
+        edit()
+        run(self.root, "add", "-A")
+        run(self.root, "commit", "-q", "-m", "작업 " + name)
+
+    def merge(self, name):
+        self.pr += 1
+        run(self.root, "checkout", "-q", "main")
+        run(self.root, "merge", "-q", "--no-ff", name, "-m",
+            "Merge pull request #%d from owner/%s" % (self.pr, name))
+
+    def check(self, branch, body=""):
+        return C.pr_check(self.root, "main", branch, branch=branch, body=body)
+
+
+class HistoryTest(GitRepo):
+    def test_merge_order_and_pr_numbers(self):
+        # 이름 순서와 병합 순서를 일부러 다르게 둔다.
+        self.branch("w2", lambda: put(self.root, "c02-second.md", FRAG_2))
+        self.merge("w2")
+        self.branch("w1", lambda: put(self.root, "c01-first.md", FRAG_1))
+        self.merge("w1")
+        C.bundle(self.root, date="2026-11-23", repo=self.root, rev="HEAD")
+        log = self.text("mod-a", "CHANGELOG.md")
+        self.assertIn("### C-02: 둘째 작업 (PR #1)", log)
+        self.assertIn("### C-01: 첫째 작업 (PR #2)", log)
+        self.assertLess(log.index("### C-02"), log.index("### C-01"))
+
+
+class WorkPrTest(GitRepo):
+    def code_change(self):
+        C.write(os.path.join(self.root, "mod-a", "code.py"), "x = 2\n")
+
+    def test_valid_work_pr(self):
+        self.branch("w", lambda: (self.code_change(), put(self.root, "c01-first.md", FRAG_1)))
+        r = self.check("w")
+        self.assertEqual(r["errors"], [])
+
+    def test_version_bump_fails(self):
+        def edit():
+            self.code_change()
+            put(self.root, "c01-first.md", FRAG_1)
+            C.write(os.path.join(self.root, "mod-a", "VERSION"), "0.1.4\n")
+            C.write(os.path.join(self.root, "mod-a", "CHANGELOG.md"),
+                    CHANGELOG_A.replace("## 0.1.3", "## 0.1.4 (2026-11-23)\n\n새 항목.\n\n## 0.1.3"))
+        self.branch("w", edit)
+        errs = "\n".join(self.check("w")["errors"])
+        self.assertIn("mod-a/VERSION", errs)
+        self.assertIn("mod-a/CHANGELOG.md", errs)
+
+    def test_missing_fragment_fails(self):
+        self.branch("w", self.code_change)
+        self.assertIn("변경 조각이 없습니다", "\n".join(self.check("w")["errors"]))
+
+    def test_exemption_line(self):
+        self.branch("w", self.code_change)
+        r = self.check("w", body="요약\n\n조각 없음: CI의 일시적인 수리\n")
+        self.assertEqual(r["errors"], [])
+        self.assertIn("조각 없음: CI의 일시적인 수리", r["notes"])
+
+    def test_exemption_needs_a_reason(self):
+        self.branch("w", self.code_change)
+        self.assertTrue(self.check("w", body="조각 없음:\n")["errors"])
+        self.assertTrue(self.check("w", body="조각 없음: <이유>\n")["errors"])
+        self.assertTrue(self.check("w", body="본문에 `조각 없음: 이유`라고 썼을 뿐\n")["errors"])
+
+    def test_two_fragments_fail(self):
+        self.branch("w", lambda: (put(self.root, "a.md", FRAG_1), put(self.root, "b.md", FRAG_2)))
+        self.assertIn("PR마다 하나", "\n".join(self.check("w")["errors"]))
+
+    def test_invalid_fragment_fails(self):
+        self.branch("w", lambda: put(self.root, "a.md", FRAG_1.replace("(끝자리)", "(앞자리)")))
+        self.assertIn("1.0.0", "\n".join(self.check("w")["errors"]))
+
+    def test_work_pr_may_not_delete_fragments(self):
+        self.branch("w1", lambda: put(self.root, "c01-first.md", FRAG_1))
+        self.merge("w1")
+        self.branch("w2", lambda: (os.remove(os.path.join(self.root, C.FRAG_DIR, "c01-first.md")),
+                                   put(self.root, "c02-second.md", FRAG_2)))
+        self.assertIn("묶음 PR만", "\n".join(self.check("w2")["errors"]))
+
+    def edit_doc(self, old, new):
+        path = os.path.join(self.root, "mod-a", "docs", "work.md")
+        C.write(path, C.read(path).replace(old, new))
+
+    def test_doc_version_line_and_log_are_off_limits(self):
+        def edit():
+            put(self.root, "c01-first.md", FRAG_1)
+            self.edit_doc("문서 버전 4 (2026-11-20)", "문서 버전 5 (2026-11-23)")
+            self.edit_doc("- 버전 4 (2026-11-20): 예전 기록이다.\n",
+                          "- 버전 4 (2026-11-20): 예전 기록이다.\n- 버전 5 (2026-11-23): 새 기록.\n")
+        self.branch("w", edit)
+        errs = "\n".join(self.check("w")["errors"])
+        self.assertIn("'문서 버전' 줄", errs)
+        self.assertIn("변경 기록 절", errs)
+
+    def test_status_cell_is_off_limits(self):
+        def edit():
+            put(self.root, "c01-first.md", FRAG_1)
+            self.edit_doc("| C-01 | 하나 | 없음 | 대기 |", "| C-01 | 하나 | 없음 | 완료 |")
+        self.branch("w", edit)
+        self.assertIn("상태 칸", "\n".join(self.check("w")["errors"]))
+
+    def test_doc_body_change_needs_a_doc_section(self):
+        def edit():
+            self.edit_doc("## 4. 맡는 파일", "## 4. 맡는 파일\n\n새 문단.")
+            put(self.root, "c02-second.md", FRAG_2)
+        self.branch("w", edit)
+        self.assertIn("'## 문서: mod-a/docs/work.md' 절이 없습니다", "\n".join(self.check("w")["errors"]))
+
+    def test_doc_body_change_with_doc_section_passes(self):
+        def edit():
+            self.edit_doc("## 4. 맡는 파일", "## 4. 맡는 파일\n\n새 문단.")
+            put(self.root, "c01-first.md", FRAG_1)
+        self.branch("w", edit)
+        self.assertEqual(self.check("w")["errors"], [])
+
+    def test_doc_body_change_cannot_be_exempted(self):
+        self.branch("w", lambda: self.edit_doc("## 4. 맡는 파일", "## 4. 맡는 파일\n\n새 문단."))
+        self.assertTrue(self.check("w", body="조각 없음: 오타\n")["errors"])
+
+    def test_module_without_section_warns(self):
+        def edit():
+            C.write(os.path.join(self.root, "mod-b", "new.py"), "y = 1\n")
+            put(self.root, "c01-first.md", FRAG_1)
+        self.branch("w", edit)
+        r = self.check("w")
+        self.assertEqual(r["errors"], [])
+        self.assertTrue(any("mod-b" in w for w in r["warnings"]))
+
+
+class BundlePrTest(GitRepo):
+    def setUp(self):
+        super().setUp()
+        self.branch("w1", lambda: put(self.root, "c01-first.md", FRAG_1))
+        self.merge("w1")
+        self.branch("w2", lambda: put(self.root, "c02-second.md", FRAG_2))
+        self.merge("w2")
+
+    def make_bundle(self, name="bundle/2026-11-23", tamper=None, **kw):
+        def edit():
+            C.bundle(self.root, date="2026-11-23", repo=self.root, rev="HEAD", **kw)
+            if tamper:
+                tamper()
+        self.branch(name, edit)
+        return name
+
+    def test_script_output_passes(self):
+        b = self.make_bundle()
+        r = self.check(b)
+        self.assertEqual(r["errors"], [])
+        self.assertTrue(any("mod-a 0.1.3 → 0.2.0" in n for n in r["notes"]))
+
+    def test_partial_bundle_passes(self):
+        b = self.make_bundle(only=["c01-first.md"])
+        self.assertEqual(self.check(b)["errors"], [])
+
+    def test_hand_edit_fails(self):
+        def tamper():
+            p = os.path.join(self.root, "mod-a", "CHANGELOG.md")
+            C.write(p, C.read(p).replace("첫째 작업의 변경입니다.", "손으로 고친 글입니다."))
+        b = self.make_bundle(tamper=tamper)
+        errs = "\n".join(self.check(b)["errors"])
+        self.assertIn("mod-a/CHANGELOG.md: 스크립트의 결과와 다릅니다", errs)
+        self.assertIn("손으로 고친 글입니다.", errs)
+
+    def test_extra_file_fails(self):
+        b = self.make_bundle(tamper=lambda: self_code(self.root))
+        self.assertIn("mod-a/code.py", "\n".join(self.check(b)["errors"]))
+
+    def test_added_fragment_fails(self):
+        b = self.make_bundle(tamper=lambda: put(self.root, "zz.md", FRAG_1))
+        self.assertIn("더하지 않습니다", "\n".join(self.check(b)["errors"]))
+
+    def test_work_merged_after_the_bundle_branch_stays_pending(self):
+        b = self.make_bundle()
+        self.branch("w3", lambda: put(self.root, "c03-third.md", FRAG_1.replace("C-01", "C-02")
+                                      .replace("## 선별 표: mod-a 1\n\n일부 닫힘.\n\n", "")))
+        self.merge("w3")
+        self.assertEqual(self.check(b)["errors"], [])
+        run(self.root, "merge", "-q", "--no-ff", b, "-m", "Merge pull request #9 from owner/" + b)
+        self.assertEqual(C.fragment_names(self.root), ["c03-third.md"])
+
+    def test_branch_name_decides_the_kind_of_check(self):
+        b = self.make_bundle(name="not-a-bundle")
+        self.assertTrue(self.check(b)["errors"])
+
+
+def self_code(root):
+    C.write(os.path.join(root, "mod-a", "code.py"), "x = 3\n")
+
+
+class RealRepoTest(unittest.TestCase):
+    """이 저장소의 조각이 맞고, 작업 문서의 상태 표가 스크립트에 읽힌다."""
+
+    def test_fragments_in_this_repo(self):
+        frags = C.load_fragments(C.ROOT)
+        C.validate(C.ROOT, frags)
+        C.plan(C.ROOT, frags)
+
+    def test_work_documents(self):
+        docs = C.versioned_docs(C.ROOT)
+        self.assertIn("goethe-lang/docs/work/claude-code.md", docs)
+        self.assertIn("goethe-lang/docs/work/project-session.md", docs)
+        targets = C.state_targets(C.ROOT, docs)
+        for key in ("C-01", "C-20", "PG-03", "P-05", "P-21"):
+            self.assertEqual(len(targets.get(key, [])), 1, key)
+        self.assertEqual(C.modules(C.ROOT), ["goethe-lang", "goethe-playground"])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,59 @@
+name: 변경 조각
+
+# 작업 PR은 VERSION, CHANGELOG.md, 작업 문서의 문서 버전과 변경 기록, 상태 표의 상태 칸을
+# 고치지 않고 changes/ 에 조각 하나를 더한다. 묶음 PR(브랜치 bundle/…)은 tools/changes.py 의
+# 출력 그대로다. 규칙은 CONVENTIONS.md 의 "변경 조각과 버전 묶음"에 있다.
+#
+# ci.yml 과 따로 두는 것은 PR 본문을 고쳤을 때(edited)도 다시 돌아야 해서다.
+# 본문의 '조각 없음: <이유>' 줄을 읽는다. 무거운 검사(브라우저 selftest)는 그때 다시 돌지 않는다.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+  push:
+    branches: [main]
+  # bundle.yml 이 묶음 브랜치에서 부른다. GITHUB_TOKEN 으로 연 PR에는 pull_request 가 돌지 않기 때문이다.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    name: 변경 조각
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # 병합 기준과 조각이 들어온 병합 커밋(PR 번호)을 읽으려면 이력이 다 있어야 한다.
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.ref }}
+      - uses: actions/setup-python@v5
+        with:
+          # 스크립트도 검사기와 같은 하한(3.9)에서 돈다.
+          python-version: "3.9"
+      - name: 스크립트의 테스트
+        run: python3 -m unittest discover -s tools -t .
+      - name: 쌓인 조각의 꼴
+        run: python3 tools/changes.py check
+      - name: 쌓인 조각과 매겨질 버전
+        run: python3 tools/changes.py pending
+      - name: PR의 규칙
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          printf '%s' "$PR_BODY" > "$RUNNER_TEMP/body.txt"
+          python3 tools/changes.py pr-check --github --base "origin/$BASE_REF" --head HEAD \
+            --branch "$HEAD_REF" --body-file "$RUNNER_TEMP/body.txt"
+      - name: 묶음 브랜치의 규칙
+        if: github.event_name == 'workflow_dispatch' && startsWith(github.ref_name, 'bundle/')
+        env:
+          HEAD_REF: ${{ github.ref_name }}
+        run: |
+          python3 tools/changes.py pr-check --github --base origin/main --head HEAD --branch "$HEAD_REF"
