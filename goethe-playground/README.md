@@ -70,3 +70,14 @@ cd goethe-playground/press && python3 -m unittest test_press
 ## 배포
 
 Vercel에 올립니다(설계 9절). 사람이 병합한 `main`이 프로덕션이고, PR마다 미리보기가 생깁니다. 라이선스를 정할 때까지는 로그인해야 볼 수 있는 가제본으로 둡니다.
+
+| 무엇 | 주소 |
+| --- | --- |
+| 프로덕션(`main`) | https://goethe-playground.vercel.app |
+| 작업실 | https://goethe-playground.vercel.app/workshop.html |
+| 견본 | https://goethe-playground.vercel.app/specimen/ |
+| 자체 검사 | https://goethe-playground.vercel.app/selftest.html |
+| 같은 배포의 팀 주소 | https://goethe-playground-another-lang.vercel.app |
+| 대시보드 | https://vercel.com/another-lang/goethe-playground |
+
+어느 주소든 Vercel에 로그인해야 열립니다. PR의 미리보기 주소는 그 PR에 붙는 Vercel 댓글에 있습니다.
