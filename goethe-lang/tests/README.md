@@ -24,7 +24,7 @@ python3 -m unittest discover -s tests -t .   위 두 도구 자체의 테스트
 | `expected_stdout` | 기대 표준 출력 | `--bless`가 만듭니다 |
 | `expected_code` | 기대 종료 코드 | `--bless`가 만듭니다 |
 
-실행기는 사례마다 `prototype/`의 파일을 새 임시 폴더에 복사하고, `inputs`의 파일을 그 옆에 놓은 뒤 그 폴더에서 `python3 goethe.py <cmd>`를 부릅니다. 그래서 어휘(`commerce.goethe`)와 범위(`small.world`)는 늘 원본을 쓰고, 증거 장부는 사례끼리 나누지 않으며, `prototype/`의 장부도 건드리지 않습니다.
+실행기는 사례마다 `prototype/`의 파일과 검사기 패키지 `goethe_lang/`(바이트코드는 빼고)을 새 임시 폴더에 복사하고, `inputs`의 파일을 그 옆에 놓은 뒤 그 폴더에서 `python3 goethe.py <cmd>`를 부릅니다. 그래서 어휘(`commerce.goethe`)와 범위(`small.world`)는 늘 원본을 쓰고, 증거 장부는 사례끼리 나누지 않으며, `prototype/`의 장부도 건드리지 않습니다.
 
 차이가 있으면 unified diff와 종료 코드의 차이를 보이고 실패 코드 1로 끝납니다.
 
@@ -87,5 +87,5 @@ $ python3 goethe.py check place_order_missing_row.goethe
 
 - 표지가 붙은 블록에서 `$ `로 시작하는 줄은 `prototype/`에서 실행할 명령입니다.
 - 나머지 줄은 바로 앞 명령의 실제 표준 출력에 같은 순서로 나타나야 합니다. 사이의 줄은 생략할 수 있고, 줄 끝 공백은 무시합니다. 줄의 일부만 옮기면 맞지 않습니다.
-- 블록마다 `prototype/`을 새 임시 폴더에 복사해서 명령을 차례로 실행합니다. 한 블록 안의 명령은 같은 폴더를 쓰므로, 앞 명령이 쌓은 증거를 뒤 명령이 봅니다.
+- 블록마다 `prototype/`을 적합성 묶음과 같은 방식으로 새 임시 폴더에 복사해서 명령을 차례로 실행합니다. 한 블록 안의 명령은 같은 폴더를 쓰므로, 앞 명령이 쌓은 증거를 뒤 명령이 봅니다.
 - 표지가 없는 블록은 검사하지 않습니다. `$ ` 줄이 있는데 표지가 없는 블록은 "참고"로 알려 줍니다.
