@@ -34,13 +34,13 @@ C-20의 반영 단위는 셋입니다. 서로 다른 모듈을 고치므로 C-03
 
 ## 0.1.9 (2026-11-22)
 
-검사기를 모듈로 나눈 변경입니다(`docs/work/claude-code.md`의 C-02). 평가 주기 밖의 구조 변경이며, 검사기의 동작과 출력은 바꾸지 않았습니다. 버전 번호는 병합 차례에 다시 맞춥니다.
+검사기를 모듈로 나눈 변경입니다(`docs/work/claude-code.md`의 C-02). 평가 주기 밖의 구조 변경이며, 검사기의 동작과 출력은 바꾸지 않았습니다. 기대 출력도 바꾸지 않았습니다.
 
-- `prototype/goethe.py`의 본문을 패키지 `prototype/goethe_lang/`의 모듈 열다섯 개로 옮겼습니다. 최상위 정의 58개를 본문 그대로 옮겼고(구문 트리로 대조했습니다), 모듈마다 첫머리에 하는 일을 적었습니다.
-- `prototype/goethe.py`에는 인자 해석과 위임만 남겼습니다. 명령의 인자, 사람용 출력, 종료 코드는 그대로입니다. goethe-playground의 `press/runner.py`가 부르는 `goethe.main`, `goethe.load`, `goethe.mutants`도 그대로 부를 수 있습니다.
-- `prototype/test_goethe.py`는 임시 폴더에 `goethe_lang/`도 복사합니다.
-- README의 "모듈 구성"에 패키지와 모듈을 적었습니다.
-- 아직 마치지 못했습니다. 적합성 묶음과 문서 출력 검사의 실행기(`tests/`)는 `prototype/`의 파일만 하위 폴더 없이 복사하고, goethe-playground의 빌드와 작업실은 엔진으로 `goethe.py` 한 파일만 옮깁니다. 두 곳이 `goethe_lang/`을 함께 옮기기 전에는 그 검사가 실패합니다. 두 곳은 이 작업이 맡은 파일이 아니어서 고치지 않았고, 정할 것을 PR #13의 "남은 질문"에 적었습니다.
+- `prototype/goethe.py`의 본문을 패키지 `prototype/goethe_lang/`의 모듈 열다섯 개로 옮겼습니다. 최상위 정의 58개를 본문 그대로 옮겼고(구문 트리로 대조했습니다), 모듈마다 첫머리에 하는 일을 적었습니다. 모듈의 목록은 README의 "모듈 구성"에 있습니다.
+- `prototype/goethe.py`에는 인자 해석과 위임만 남겼습니다. 명령의 인자, 사람용 출력, 종료 코드는 그대로입니다. goethe-playground의 `press/runner.py`가 부르는 `goethe.main`, `goethe.load`, `goethe.mutants`도 그대로 부를 수 있습니다. 호출 스택이 한 단 깊어져, 이미 `RecursionError`로 멈추던 입력(자기 자신을 부르는 정의)에서 Python 3.9의 예외 메시지 끝이 달라집니다.
+- `prototype/test_goethe.py`와 적합성 묶음의 실행기(`tests/conformance`의 `copy_prototype`, 문서 출력 검사도 씁니다)는 임시 폴더에 `goethe_lang/`도 바이트코드 없이 복사합니다. 실행기의 테스트 둘을 더했습니다. 실행기를 고친 것은 소유자가 PR #13에서 정했습니다.
+- goethe-playground가 엔진을 `goethe.py`와 `goethe_lang/`의 한 벌로 싣도록 고쳤습니다(goethe-playground 0.1.4). 검사기를 고치는 작업은 같은 PR에서 playground의 `site/`를 다시 찍는다는 규칙을 작업 문서 §5.3에 적었습니다. 둘 다 소유자가 PR #13에서 Claude의 권장안대로 정했습니다.
+- 작업 문서 §3에서 C-02를 `완료`로 바꿨습니다(문서 버전 8).
 
 ## 0.1.8 (2026-11-22)
 
