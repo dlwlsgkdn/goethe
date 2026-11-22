@@ -24,7 +24,7 @@ def ev(e, env, v):
             return ("order", n)
         if n in v.m.enums or n in v.m.world.stocks:
             return n
-        raise GoetheError(f"알 수 없는 이름: {n}")
+        raise GoetheError("unknown-name", name=n)
     if k == "field":
         return v.m.field(v.st, ev(e[1], env, v), e[2])
     if k == "bin":
@@ -32,7 +32,7 @@ def ev(e, env, v):
         if e[1] == "+":
             return a + b
         if a - b < 0:
-            raise WDViolation(f"뺄셈 결과가 음수입니다 ({a} - {b})")
+            raise WDViolation("subtraction", a=a, b=b)
         return a - b
     if k == "cmp":
         a, b = ev(e[2], env, v), ev(e[3], env, v)
@@ -64,10 +64,10 @@ def ev(e, env, v):
     if k == "call":
         d = v.m.vocab.defines.get(e[1])
         if d is None:
-            raise GoetheError(f"어휘에 없는 정의: {e[1]}")
+            raise GoetheError("unknown-define", name=e[1])
         args = [ev(a, env, v) for a in e[2]]
         return ev(d["expr"], dict(zip(d["params"], args)), v)
-    raise GoetheError(f"평가할 수 없는 노드: {k}")
+    raise GoetheError("bad-node", node=k)
 
 
 # ───────────────────────── 모델 ─────────────────────────
@@ -121,7 +121,7 @@ class Model:
     def count(self, st, evn, o):
         i = self.cidx.get((evn, o))
         if i is None:
-            raise GoetheError(f"횟수를 추적하지 않는 사건: {evn}")
+            raise GoetheError("untracked-count", event=evn)
         return st[2][i]
 
     def observe(self, st):
@@ -148,7 +148,7 @@ class Model:
                 return self.world.stocks[val[1]]
             if name == "reserved":
                 return self.reserved(st, val[1])
-        raise GoetheError(f"알 수 없는 필드: {name}")
+        raise GoetheError("unknown-field", name=name)
 
     def coll(self, st, c, env, v):
         if c[0] == "orders":
@@ -219,7 +219,7 @@ class Model:
                     i = self.sidx[sku]
                     rs[i] += eff[1] * ev(eff[2], env2, v)
                     if rs[i] < 0:
-                        raise WDViolation(f"Stock({sku}).reserved 가 음수가 됩니다")
+                        raise WDViolation("reserved", sku=sku)
         return Res((tuple(os_), tuple(rs), tuple(cs)), em, r["id"], "transition", None)
 
 

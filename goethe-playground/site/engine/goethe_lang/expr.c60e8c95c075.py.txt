@@ -7,6 +7,7 @@ when 칸, always·within 문장, 예시의 expect, 어휘의 define 과 사건�
 import re
 
 from .errors import GoetheError
+from .registry import part
 
 
 TOK = re.compile(r"\s*(?:(\d+)|([A-Za-z_][A-Za-z0-9_]*)|(\S))")
@@ -32,6 +33,11 @@ def tokenize(s):
 class Parser:
     def __init__(self, text, enums):
         self.text, self.t, self.i, self.enums = text, tokenize(text), 0, enums
+        for j, (k, v) in enumerate(self.t):   # 한글 따위의 이름은 기호 하나하나로 갈려 엉뚱한 이유로 실패한다(발견 13)
+            if k == "sym" and v.isalpha():
+                self.i = j
+                name = re.match(r"\w+", text[text.index(v):]).group(0)
+                self.fail("ascii-name", name=name)
 
     def peek(self, k=0):
         j = self.i + k
@@ -51,25 +57,26 @@ class Parser:
 
     def need(self, c):
         if not self.sym(c):
-            self.fail(f"'{c}' 가 필요함")
+            self.fail("need-symbol", c=c)
 
     def need_word(self, w):
         if not self.take(w):
-            self.fail(f"'{w}' 가 필요함")
+            self.fail("need-word", c=w)
 
     def name(self):
         k, v = self.peek()
         if k != "word":
-            self.fail("이름이 필요함")
+            self.fail("need-name")
         self.i += 1
         return v
 
-    def fail(self, msg):
-        raise GoetheError(f"식을 해석하지 못했습니다 ({msg}): {self.text!r}, 토큰 {self.i}")
+    def fail(self, reason, **params):
+        raise GoetheError("expr-syntax", reason=part("expr-syntax", reason, **params), why=reason,
+                          text=self.text, pos=self.i)
 
     def done(self):
         if self.i != len(self.t):
-            self.fail("해석되지 않은 부분이 남음")
+            self.fail("trailing")
 
     def bool(self):
         for q, tag in (("every", "forall"), ("some", "forsome")):
@@ -147,7 +154,7 @@ class Parser:
                     self.need(")")
                 return ("call", nm, args)
             return self.path()
-        self.fail("항이 필요함")
+        self.fail("need-term")
 
     def path(self):
         e = ("var", self.name())
