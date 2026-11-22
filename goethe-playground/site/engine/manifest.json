@@ -2,11 +2,11 @@
   "_about": "엔진과 작업실 자료의 이름과 해시, Pyodide 의 판. press/build.py 가 만든다. 손으로 고치지 않는다.",
   "brief": {
     "file": "brief.json",
-    "sha256": "70421022b4cf69445cb0c63490afed7c728a9e9cfbac31c18d30001f5975ccf1"
+    "sha256": "bcd5a63f51a9d405e9bfadadff66bb3a2971cda7cb90311bb7af3ab0bde1c031"
   },
   "engine": {
-    "bytes": 2597,
-    "file": "goethe.62ef71693f79.py.txt",
+    "bytes": 1732,
+    "file": "goethe.9bdc0982ec27.py.txt",
     "package": {
       "dir": "goethe_lang",
       "files": [
@@ -23,10 +23,10 @@
           "sha256": "08c3e69972c58ff82ec1db831d8cc33ee9d6acab46a0b98709a6ef405ee03734"
         },
         {
-          "bytes": 1859,
-          "file": "goethe_lang/cli.19a9a8898a86.py.txt",
+          "bytes": 7825,
+          "file": "goethe_lang/cli.331c2f6823f8.py.txt",
           "name": "cli.py",
-          "sha256": "19a9a8898a86d0e6b7ec65a2520d4d82bdfc65c56312ec22ab57d626a7ee9786"
+          "sha256": "331c2f6823f861d0d02de92d2830ef6285f08dd12f4e61b95fea908361211a93"
         },
         {
           "bytes": 4582,
@@ -101,33 +101,33 @@
           "sha256": "f9dc11f9194f617e56edbef1c723a4deaac0170c7fb26a01f0ee8082aaecb072"
         },
         {
-          "bytes": 8893,
-          "file": "goethe_lang/questions.b3058e142834.py.txt",
+          "bytes": 9423,
+          "file": "goethe_lang/questions.29e0b3799470.py.txt",
           "name": "questions.py",
-          "sha256": "b3058e142834415dc032885445f415064284c5e4a5f60d3ba81efe67d026f5d0"
+          "sha256": "29e0b379947084ee173f3e8eeb1a4150fa3c67425d5e3ff2272a11c1ef192a35"
         },
         {
-          "bytes": 32888,
-          "file": "goethe_lang/registry.24ff7e2ea999.py.txt",
+          "bytes": 34866,
+          "file": "goethe_lang/registry.853dc224213b.py.txt",
           "name": "registry.py",
-          "sha256": "24ff7e2ea99901f5604b09c7ea0ec0d9e630f96136ff244743a43ad29685597f"
+          "sha256": "853dc224213b840a52e43663a86e82b2874b01c2a8e4f0ec138c69990f5c6ffd"
         },
         {
-          "bytes": 2318,
-          "file": "goethe_lang/result.349708bc82c2.py.txt",
+          "bytes": 2616,
+          "file": "goethe_lang/result.67bc407e9b7c.py.txt",
           "name": "result.py",
-          "sha256": "349708bc82c27a4780501619b15f0ffaeeede7739cc70801cfd0a3ae8f81502a"
+          "sha256": "67bc407e9b7c369148dca4f69c2390c54c21b3c67934a9d5ffdab9c8d053a444"
         },
         {
-          "bytes": 29392,
-          "file": "goethe_lang/syntax.b63f1bad26d8.py.txt",
+          "bytes": 29837,
+          "file": "goethe_lang/syntax.eae05941bb08.py.txt",
           "name": "syntax.py",
-          "sha256": "b63f1bad26d8726af587c68c595982a6fa2ce4e1147be2764228a6cd2af268a2"
+          "sha256": "eae05941bb082f5318579996e00352a0485d0dcdf1f556268523be1eb66a9908"
         }
       ],
       "source": "goethe-lang/prototype/goethe_lang"
     },
-    "sha256": "62ef71693f796e1fe8da8f03382b98deab0d89762808e1fa317775649037e61e",
+    "sha256": "9bdc0982ec27b15124e65d95051bfef21bfdd87796747cbdf1bb0264dac6a636",
     "source": "goethe-lang/prototype/goethe.py"
   },
   "examples": {
@@ -147,7 +147,7 @@
   },
   "frames": {
     "file": "frames.json",
-    "sha256": "ef92944e99227447be314ed6a59a8f98e6c46a7c619969264992fa084872a536"
+    "sha256": "7560e3c4971df3a12d6ef8bed345781618d21470b8e0824faa45bbc6719a5a29"
   },
   "pyodide": {
     "indexURL": "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/",
