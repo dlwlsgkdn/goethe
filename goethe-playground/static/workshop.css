@@ -110,6 +110,16 @@ button.primary:disabled { background: var(--sub); color: var(--paper); }
 .verdict .lab { font-weight: var(--w-head); }
 .busy { margin: 0 0 6px; color: var(--sub); }
 .toast { margin: 0 0 6px; min-height: 1.6em; color: var(--sub); font-size: 15px; }
+.trial-bar { margin: 10px 0 0; padding: 6px 10px; border: 1px dashed var(--ink); font-size: 15px; line-height: 1.6; }
+.trial-bar button { margin-left: 4px; }
+.storage-note { margin: 10px 0 0; padding: 6px 10px; border: 1px solid var(--spot); color: var(--spot); font-size: 15px; }
+.history { margin-top: 10px; font-size: 15px; }
+.history summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; }
+.history ol { margin: 0; padding-left: 1.4em; }
+.history li { margin: 2px 0; }
+.stale { margin: 0 0 6px; color: var(--sub); font-size: 15px; }
+.verdict.is-stale { color: var(--sub); }
+.verdict.is-stale .lab { color: var(--sub); }
 .notes { border-left: 2px solid var(--rule); padding: 2px 0 2px 12px; }
 .notes p { margin: 0 0 .4em; font-size: 15px; line-height: 1.65; max-width: 48em; }
 .notes .tag { font-weight: var(--w-head); margin-right: .4em; }
@@ -120,7 +130,8 @@ button.primary:disabled { background: var(--sub); color: var(--paper); }
 .view { display: flex; gap: 14px; font-size: 15px; }
 .view label { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; cursor: pointer; }
 .run { margin: 14px 0 0; }
-.run figcaption { font-size: 14px; color: var(--sub); margin: 0 0 4px; font-family: var(--mono); overflow-wrap: anywhere; }
+.run figcaption { font-size: 14px; color: var(--sub); margin: 0 0 4px; font-family: var(--mono); overflow-wrap: anywhere; white-space: pre-wrap; }
+.run .runnote { font-size: 14px; color: var(--sub); margin: 4px 0 0 12px; }
 .run pre { margin: 0; line-height: 1.5; color: var(--ink); padding-left: 12px; }
 .run pre.err { color: var(--sub); }
 .run .l {

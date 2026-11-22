@@ -46,9 +46,16 @@
       <div class="pick-actions">
         <button type="button" id="btn-import">파일 들이기</button>
         <button type="button" id="btn-reset">견본으로 되돌리기</button>
-        <input type="file" id="file-input" multiple accept=".goethe,.world,text/plain" hidden>
+        <input type="file" id="file-input" multiple accept=".goethe,.world" hidden>
       </div>
     </form>
+    <p class="trial-bar" id="trial-bar" role="status" hidden></p>
+    <p class="storage-note" id="storage-note" role="status" hidden>이 브라우저에 원고를 저장하지 못하고 있습니다(저장소가 막혀 있거나 가득 찼습니다). 탭을 닫거나 새로 고치면 그 뒤에 고친 것이 사라지니 [원고 내려받기]로 남겨 두십시오.</p>
+    <details class="history" id="history" hidden>
+      <summary>이 자리의 지난 원고 <span id="history-count">0</span>벌</summary>
+      <p class="hint">원고를 통째로 바꿀 때(넣어 본 입력을 고치기 시작함, 파일 들이기, 되살리기, 다른 탭의 저장) 그 전의 원고를 최근 12벌까지 남깁니다.</p>
+      <ol id="history-list"></ol>
+    </details>
     <details class="frame-card" id="frame-card">
       <summary>이 틀에서 쓸 수 있는 것과 쓸 수 없는 것</summary>
       <div id="frame-card-body"></div>
@@ -88,6 +95,7 @@
   </div>
 
   <p class="verdict" id="verdict" role="status" aria-live="polite">아직 찍지 않았습니다.</p>
+  <p class="stale" id="stale" hidden>원고가 찍은 판과 다릅니다. 판정 줄과 교정지는 찍은 판의 것입니다. [찍기]를 누르면 지금 원고로 다시 찍습니다.</p>
   <p class="busy" id="busy" hidden><span id="busy-text"></span> <button type="button" id="btn-stop" hidden>그만두기</button></p>
   <p class="toast" id="toast" role="status" aria-live="polite"></p>
 

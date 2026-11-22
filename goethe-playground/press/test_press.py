@@ -137,6 +137,19 @@ class BuildTest(unittest.TestCase):
                            stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         self.assertEqual(p.returncode, 0, p.stdout.decode("utf-8") + p.stderr.decode("utf-8"))
 
+    def test_check_flags_files_the_build_did_not_write(self):
+        """빌드가 맡는 폴더에 남은 파일(옛 스크립트 따위)은 --check 가 잡는다."""
+        orphan = os.path.join(build.SITE, "static", "orphan-test.js")
+        with open(orphan, "w", encoding="utf-8") as fh:
+            fh.write("// 시험\n")
+        try:
+            p = subprocess.run([sys.executable, "-B", os.path.join(HERE, "build.py"), "--check"],
+                               stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            self.assertEqual(p.returncode, 1)
+            self.assertIn("orphan-test.js", p.stdout.decode("utf-8"))
+        finally:
+            os.remove(orphan)
+
     def test_site_engine_is_byte_copy(self):
         manifest = build.read_json(os.path.join(build.ENGINE_DIR, "manifest.json"))
         copy = build.read_bytes(os.path.join(build.ENGINE_DIR, manifest["engine"]["file"]))

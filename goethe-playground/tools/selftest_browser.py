@@ -74,20 +74,33 @@ MEASURE_JS = """() => {
 }"""
 
 
+# 엔진이 쉬고(도는 작업도 기다리는 작업도 없고) 판정 줄이 결과를 보일 때까지 기다린다.
+# questions 가 [찍기]에 이어 도는지는 기계의 빠르기에 달렸으므로 기다리는 조건에 넣지 않는다.
+IDLE_JS = """() => {
+  const e = window.workshop.state().engine;
+  return e && !e.current && !e.pending && document.getElementById('verdict').textContent.startsWith('결과:');
+}"""
+
+
 def run_layout(browser, base):
     out = []
     for w, h in WIDTHS:
+        name = f"폭 {w}px: [찍기] 뒤 판정 줄이 스크롤 없이 보인다"
         ctx = browser.new_context(viewport={"width": w, "height": h})
-        page = ctx.new_page()
-        page.goto(base + "workshop.html?selftest=1")
-        page.evaluate(LAYOUT_JS)
-        page.click("#btn-print")
-        page.wait_for_function("document.getElementById('verdict').textContent.includes('질문')", timeout=120000)
-        m = page.evaluate(MEASURE_JS)
-        ok = m["top"] >= 0 and m["bottom"] <= m["h"] and m["scrollW"] <= m["w"]
-        out.append({"name": f"폭 {w}px: [찍기] 뒤 판정 줄이 스크롤 없이 보인다", "ok": ok,
-                    "detail": f"판정 줄 {m['top']:.0f}~{m['bottom']:.0f}px / 창 높이 {m['h']}px, 쪽 폭 {m['scrollW']}px · {m['text']}"})
-        ctx.close()
+        try:
+            page = ctx.new_page()
+            page.goto(base + "workshop.html?selftest=1")
+            page.evaluate(LAYOUT_JS)
+            page.click("#btn-print")
+            page.wait_for_function(IDLE_JS, timeout=120000, polling=200)
+            m = page.evaluate(MEASURE_JS)
+            ok = m["top"] >= 0 and m["bottom"] <= m["h"] and m["scrollW"] <= m["w"]
+            out.append({"name": name, "ok": ok,
+                        "detail": f"판정 줄 {m['top']:.0f}~{m['bottom']:.0f}px / 창 높이 {m['h']}px, 쪽 폭 {m['scrollW']}px · {m['text']}"})
+        except Exception as e:  # noqa: BLE001  한 폭의 실패가 나머지와 결과 파일을 막지 않게 한다
+            out.append({"name": name, "ok": False, "detail": f"{type(e).__name__}: {e}"[:500]})
+        finally:
+            ctx.close()
     return out
 
 
@@ -103,30 +116,53 @@ def main(argv=None):
     except ImportError:
         print("Playwright 가 없습니다. pip install playwright==1.59.0 && python3 -m playwright install chromium 을 먼저 돌려 주십시오.")
         return 2
-    with serve() as base, sync_playwright() as p:
-        kind = getattr(p, args.browser)
-        try:
-            browser = kind.launch(channel=args.channel) if args.channel else kind.launch()
-        except Exception as e:  # noqa: BLE001
-            print(f"브라우저를 띄우지 못했습니다: {e}")
-            return 2
-        info = f"{args.browser}{' (' + args.channel + ')' if args.channel else ''} {browser.version}"
-        page = browser.new_page()
-        result = run_selftest(page, base, not args.short)
-        items = list(result["items"]) + run_layout(browser, base)
-        browser.close()
-    failed = [i for i in items if not i["ok"]]
-    print(f"브라우저: {info}")
-    for i in items:
-        print(f"  {'통과' if i['ok'] else '실패'}  {i['name']}")
-        if not i["ok"] or "ms" in (i.get("detail") or ""):
-            for line in (i.get("detail") or "").splitlines():
-                print(f"        {line}")
-    print(f"\n{'모두 통과했습니다' if not failed else f'실패 {len(failed)}개'} ({len(items)}개).")
-    if args.out:
-        with open(args.out, "w", encoding="utf-8") as fh:
-            json.dump({"browser": info, "items": items}, fh, ensure_ascii=False, indent=2)
-    return 1 if failed else 0
+    items, info = [], args.browser
+    code = 0
+    try:
+        with serve() as base, sync_playwright() as p:
+            kind = getattr(p, args.browser)
+            try:
+                browser = kind.launch(channel=args.channel) if args.channel else kind.launch()
+            except Exception as e:  # noqa: BLE001
+                print(f"브라우저를 띄우지 못했습니다: {e}")
+                items.append({"name": "브라우저 띄우기", "ok": False, "detail": str(e)[:500]})
+                return 2
+            info = f"{args.browser}{' (' + args.channel + ')' if args.channel else ''} {browser.version}"
+            page = browser.new_page()
+            try:
+                result = run_selftest(page, base, not args.short)
+                items += list(result["items"])
+            except Exception as e:  # noqa: BLE001  렌더러가 죽어도 모은 데까지는 남긴다
+                try:
+                    got = page.evaluate("window.selftestResult && window.selftestResult.items") or []
+                except Exception:  # noqa: BLE001
+                    got = []
+                items += list(got) + [{"name": "자체 검사가 끝나지 않았습니다", "ok": False, "detail": f"{type(e).__name__}: {e}"[:500]}]
+            try:
+                items += run_layout(browser, base)
+            except Exception as e:  # noqa: BLE001
+                items.append({"name": "폭별 배치", "ok": False, "detail": f"{type(e).__name__}: {e}"[:500]})
+            try:
+                browser.close()
+            except Exception:  # noqa: BLE001
+                pass
+    finally:
+        failed = [i for i in items if not i["ok"] and not i.get("advisory") and not i.get("skipped")]
+        over = [i for i in items if not i["ok"] and i.get("advisory")]
+        print(f"브라우저: {info}")
+        for i in items:
+            mark = "건너뜀" if i.get("skipped") else "통과" if i["ok"] else ("기준 넘음" if i.get("advisory") else "실패")
+            print(f"  {mark}  {i['name']}")
+            if not i["ok"] or "ms" in (i.get("detail") or ""):
+                for line in (i.get("detail") or "").splitlines():
+                    print(f"        {line}")
+        tail = "" if not over else f" 측정 {len(over)}개가 기준을 넘었습니다(실패로 치지 않습니다)."
+        print(f"\n{'모두 통과했습니다' if not failed else f'실패 {len(failed)}개'} ({len(items)}개).{tail}")
+        if args.out:
+            with open(args.out, "w", encoding="utf-8") as fh:
+                json.dump({"browser": info, "items": items}, fh, ensure_ascii=False, indent=2)
+        code = 1 if failed or not items else code
+    return code
 
 
 if __name__ == "__main__":

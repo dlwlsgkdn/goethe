@@ -12,7 +12,8 @@
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const SELFTEST = params.has("selftest");
-const STORE_KEY = "goethe-workshop:v1";
+// 자체 검사는 사람의 원고와 섞이지 않게 다른 열쇠를 쓴다(selftest.js 가 시작할 때 지운다).
+const STORE_KEY = SELFTEST ? "goethe-workshop:v1:selftest" : "goethe-workshop:v1";
 const LOADING_MARK = "goethe-workshop:engine-loading";
 const LABELS = ["오류", "충돌", "발견", "약화", "미달"];
 const LABEL_LINE = /^( *)(오류|충돌|발견|약화|미달)(  )/;
@@ -20,12 +21,13 @@ const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
 
 const store = {
   get() {
-    if (SELFTEST) return null;
     try { return JSON.parse(localStorage.getItem(STORE_KEY)); } catch { return null; }
   },
   set(v) {
-    if (SELFTEST) return;
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(v)); } catch { /* 저장이 막혀도 작업실은 돈다 */ }
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(v)); return true; } catch { return false; }
+  },
+  probe() {
+    try { localStorage.setItem(STORE_KEY + ":probe", "1"); localStorage.removeItem(STORE_KEY + ":probe"); return true; } catch { return false; }
   },
 };
 const session = {
@@ -49,6 +51,14 @@ class Engine {
     this.pending = null;
     this.info = null;
     this.loadTimers = [];
+    this.loadSlow = false;
+  }
+
+  changed() { this.hooks.onChange(); }
+
+  // 작업 하나를 끝낸다. 같은 작업을 다시 맡긴 사람(followers)에게도 같은 결과를 준다.
+  settle(entry, ok, value) {
+    for (const w of [entry, ...(entry.followers || [])]) (ok ? w.resolve : w.reject)(value);
   }
 
   start() {
@@ -56,14 +66,15 @@ class Engine {
     const w = new Worker(new URL("worker.js", import.meta.url), { type: "module" });
     this.worker = w;
     this.state = "loading";
+    this.loadSlow = false;
     const id = ++this.seq;
     this.initId = id;
     session.set(LOADING_MARK, "1");
-    this.hooks.onLoading();
+    this.changed();
     this.readyPromise = new Promise((resolve, reject) => { this.readyResolve = resolve; this.readyReject = reject; });
     this.readyPromise.catch(() => {});
     this.loadTimers = [
-      setTimeout(() => { if (this.worker === w && this.state === "loading") this.hooks.onLoadingSlow(); }, 3000),
+      setTimeout(() => { if (this.worker === w && this.state === "loading") { this.loadSlow = true; this.changed(); } }, 3000),
       setTimeout(() => { if (this.worker === w && this.state === "loading") this.fail("검사기를 받는 데 90초가 넘었습니다"); }, 90000),
     ];
     w.onmessage = (ev) => { if (this.worker === w) this.onMessage(ev.data); };
@@ -90,8 +101,9 @@ class Engine {
     const all = [this.current, this.pending].filter(Boolean);
     this.current = null;
     this.pending = null;
-    all.forEach((j) => j.reject({ failed: reason }));
+    all.forEach((j) => this.settle(j, false, { failed: reason }));
     this.hooks.onFailed(reason);
+    this.changed();
   }
 
   onWorkerError(message) {
@@ -107,8 +119,8 @@ class Engine {
         this.info = msg.result;
         session.del(LOADING_MARK);
         this.readyResolve(msg.result);
-        this.hooks.onReady(msg.result);
         this.next();
+        this.changed();
       } else {
         this.fail(msg.error);
       }
@@ -119,30 +131,62 @@ class Engine {
     if (msg.started) {
       cur.startedAt = performance.now();
       this.startClock(cur);
-      this.hooks.onStarted(cur.job);
+      this.changed();
       return;
     }
-    if (msg.progress) { this.hooks.onProgress(cur.job, msg.progress); return; }
+    if (msg.progress) return;
     this.stopClock(cur);
     this.current = null;
-    if (msg.ok) cur.resolve({ result: msg.result, submittedAt: cur.submittedAt, startedAt: cur.startedAt, visibleMs: cur.visibleMs });
-    else cur.reject({ error: msg.error });
     this.next();
+    this.changed();
+    if (msg.ok) this.settle(cur, true, { result: msg.result, submittedAt: cur.submittedAt, startedAt: cur.startedAt, visibleMs: cur.visibleMs });
+    else this.settle(cur, false, { error: msg.error });
   }
 
+  // 탭이 보이는 동안의 시간만 센다. 앞 틱과 이번 틱이 모두 보일 때만 그 사이를 더하고, 한 번에 1초를
+  // 넘게 더하지 않는다. 가려진 탭은 타이머가 늦게 돌아 돌아온 첫 틱의 간격이 길기 때문이다.
   startClock(cur) {
     cur.visibleMs = 0;
     let last = performance.now();
+    let wasVisible = document.visibilityState === "visible";
+    // 가려지는 순간까지는 세고, 보이게 되는 순간부터 다시 센다. 가려진 동안의 틱은 늦게 오므로 쓰지 않는다.
+    cur.onVis = () => {
+      const now = performance.now();
+      if (document.visibilityState === "visible") { last = now; wasVisible = true; }
+      else { if (wasVisible) cur.visibleMs += Math.min(now - last, 1000); last = now; wasVisible = false; }
+    };
+    document.addEventListener("visibilitychange", cur.onVis);
     cur.clock = setInterval(() => {
       const now = performance.now();
-      if (document.visibilityState === "visible") cur.visibleMs += now - last;
+      const visible = document.visibilityState === "visible";
+      if (visible && wasVisible) cur.visibleMs += Math.min(now - last, 1000);
       last = now;
-      if (!cur.slowShown && cur.visibleMs > 3000) { cur.slowShown = true; this.hooks.onSlow(cur.job); }
-      if (cur.visibleMs > cur.job.limitMs) this.cut("timeout");
+      wasVisible = visible;
+      if (!cur.slowShown && cur.visibleMs > 3000) { cur.slowShown = true; this.changed(); }
+      if (cur.visibleMs > cur.job.limitMs) { this.cut("timeout"); return; }
+      // 원고가 통째로 바뀐 뒤에도 옛 원고의 작업이 1초를 넘겨 돌고 있으면 끊는다(결과는 어차피 버린다).
+      if (this.latestGen !== undefined && cur.job.gen !== this.latestGen && cur.visibleMs > 1000) this.cut("stale");
     }, 200);
   }
 
-  stopClock(cur) { if (cur && cur.clock) clearInterval(cur.clock); }
+  stopClock(cur) {
+    if (cur && cur.clock) clearInterval(cur.clock);
+    if (cur && cur.onVis) document.removeEventListener("visibilitychange", cur.onVis);
+  }
+
+  // 원고가 통째로 바뀐 뒤: 옛 원고의 작업 가운데 기다리던 것은 빼고, 도는 것은 1초가 넘었으면 끊는다.
+  // 짧은 작업은 끊어서 워커를 다시 띄우는 것(약 1초)보다 끝나기를 기다리는 편이 빠르다. 결과는 어차피 버린다.
+  dropOlder(gen) {
+    this.latestGen = gen;
+    if (this.pending && this.pending.job.gen !== gen) {
+      const p = this.pending;
+      this.pending = null;
+      this.settle(p, false, { superseded: true });
+    }
+    const cur = this.current;
+    if (cur && cur.job.gen !== gen && (cur.visibleMs > 1000 || !cur.startedAt)) this.cut("stale");
+    this.changed();
+  }
 
   // 지금 도는 작업을 끊는다. 워커를 끝내고 곧바로 새로 만든다(설계 4절). 기다리던 작업은 새 워커에서 돈다.
   cut(reason, detail) {
@@ -153,23 +197,34 @@ class Engine {
     if (this.worker) this.worker.terminate();
     this.worker = null;
     this.state = "idle";
-    cur.reject({ cut: reason, detail, visibleMs: cur.visibleMs, job: cur.job });
     this.start();
+    this.settle(cur, false, { cut: reason, detail, visibleMs: cur.visibleMs, job: cur.job, cutAt: performance.now() });
   }
 
   // [그만두기]: 받는 중이면 받기를 그만두고, 검사 중이면 그 작업을 끊는다.
   stop() {
     if (this.state === "loading") { this.fail("받기를 그만두었습니다"); return; }
+    if (this.pending) {
+      const p = this.pending;
+      this.pending = null;
+      this.settle(p, false, { cut: "stopped", visibleMs: 0 });
+    }
     if (this.current) this.cut("stopped");
+    this.changed();
   }
 
   submit(job) {
     return new Promise((resolve, reject) => {
-      const entry = { job, resolve, reject, submittedAt: performance.now(), visibleMs: 0 };
-      if (this.pending) this.pending.reject({ superseded: true });
+      const entry = { job, resolve, reject, submittedAt: performance.now(), visibleMs: 0, followers: [] };
+      // 지금 도는 작업과 똑같은 작업(두 번 누름)은 따로 돌리지 않고 그 결과를 함께 받는다.
+      const key = JSON.stringify([job.kind, job.gen, job.files, job.argvs]);
+      if (this.current && this.current.key === key) { this.current.followers.push(entry); return; }
+      entry.key = key;
+      if (this.pending) this.settle(this.pending, false, { superseded: true });
       this.pending = entry;
       if (this.state === "idle" || this.state === "failed") this.start();
       this.next();
+      this.changed();
     });
   }
 
@@ -196,8 +251,13 @@ const S = {
   printed: null, previous: null,
   shown: [],
   maxStates: 20000,
-  undo: null,
+  trial: null,     // 넣어 본 입력을 보는 중이면 {key, label, origin: {frame, sample}}. 이때는 아무것도 저장하지 않는다
+  dirty: false,    // 불러온 뒤 사람이 고쳤는가. 고치지 않은 글은 저장하지 않는다
+  seen: {},        // 자리마다 이 탭이 마지막으로 읽거나 쓴 원고. 다른 탭의 저장을 알아보는 데 쓴다
+  replaceWhy: null, // 원고 칸이 통째로 바뀐 뒤 처음 저장할 때 그 전의 원고를 쌓으며 붙일 까닭
   engine: null,
+  gen: 0,          // 원고를 통째로 바꿀 때마다 오른다. 그 전에 맡긴 작업의 결과는 버린다
+  lazyNote: false,
 };
 
 const ta = (role) => $("f-" + role);
@@ -221,8 +281,16 @@ function setFile(role, name, text, bytes) {
 }
 
 function loadFiles(files) {
+  S.gen += 1;
   for (const r of ROLES) setFile(r, files[r].name, files[r].text, files[r].bytes);
+  S.replaceWhy = "원고를 통째로 바꾸기 전의 원고";
+  manuscriptReplaced();
   invalidate();
+}
+
+// 원고가 통째로 바뀌었다. 옛 원고로 맡긴 작업은 결과를 버리고, 기다리던 것은 빼고, 오래 도는 것은 끊는다.
+function manuscriptReplaced() {
+  if (S.engine) S.engine.dropOlder(S.gen);
 }
 
 function sampleFiles(frame, sample, edits) {
@@ -236,15 +304,174 @@ function sampleFiles(frame, sample, edits) {
   return files;
 }
 
-function draftKey() { return S.frame.id + "/" + S.sample.id; }
+// ───────────────────────── 원고의 저장 ─────────────────────────
+//
+// 원고는 틀과 견본마다 한 벌이다(drafts[key]). 원고를 통째로 바꾸는 일이 있으면 그 전의 원고를 그 자리의
+// "지난 원고"(history[key], 최근 12벌)에 쌓는다. 그래서 사람이 쓴 글은 기록이 넘치기 전에는 사라지지
+// 않는다. 통째로 바꾸는 일은 넷이다: 넣어 본 입력(견본, 카드의 입력)을 고치기 시작함, 파일 들이기,
+// 지난 원고 되살리기, 다른 탭이 그사이 저장한 원고를 이 탭의 원고로 덮음.
+//
+// 저장하는 것은 사람이 쓴 글뿐이다. 넣어 보는 동안(S.trial)과, 불러온 뒤 고치지 않은 글(S.dirty 가 거짓)은
+// 저장하지 않는다. 그래서 찍기, 틀 바꾸기, 새로 고침은 원고를 바꾸지 않는다. 저장할 때마다 저장소를 새로
+// 읽고 그 자리 하나만 고쳐 쓴다. 저장소가 막혀 있으면 이 탭의 메모리에만 두고 화면에 그렇다고 알린다.
 
-function saveDraft() {
-  const st = store.get() || { drafts: {} };
-  st.frame = S.frame.id;
-  st.sample = S.sample.id;
-  st.drafts = st.drafts || {};
-  st.drafts[draftKey()] = { files: currentFiles(), request: $("request").value };
-  store.set(st);
+const HISTORY_MAX = 12;
+const mem = { book: null };
+let storageOK = true;
+
+const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+function normBook(v) {
+  const b = isObj(v) ? v : {};
+  return {
+    frame: typeof b.frame === "string" ? b.frame : null,
+    sample: typeof b.sample === "string" ? b.sample : null,
+    drafts: isObj(b.drafts) ? b.drafts : {},
+    history: isObj(b.history) ? b.history : {},
+  };
+}
+function readBook() { return normBook(storageOK ? store.get() : mem.book); }
+// 쓸 때마다 저장소에 써 본다. 막혔다가 풀리면 메모리에 쌓인 것까지 함께 쓴다.
+function writeBook(b) {
+  mem.book = b;
+  const ok = store.set(b);
+  if (ok !== storageOK) {
+    storageOK = ok;
+    renderStorageNote();
+    if (!ok) toast("원고를 이 브라우저에 저장하지 못했습니다(저장소가 막혀 있거나 가득 찼습니다). 이 탭을 닫기 전에 [원고 내려받기]로 남겨 두십시오.");
+  }
+}
+
+function draftKey() { return S.frame.id + "/" + S.sample.id; }
+const validDraft = (d) => isObj(d) && isObj(d.files) && ROLES.every((r) => isObj(d.files[r]) && typeof d.files[r].text === "string" && typeof d.files[r].name === "string");
+const sameDraft = (a, b) => validDraft(a) && validDraft(b) && sameFiles(a.files, b.files) && (a.request || "") === (b.request || "");
+const historyOf = (b, key) => (Array.isArray(b.history[key]) ? b.history[key].filter(validDraft) : []);
+
+const TAB_WHY = "다른 탭에서 저장한 원고";
+let idSeq = 0;
+const newId = () => `${Date.now().toString(36)}-${(idSeq++).toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+
+function pushHistory(b, key, draft, why) {
+  if (!validDraft(draft)) return;
+  let list = historyOf(b, key).filter((e) => !sameDraft(e, draft));
+  // 다른 탭의 원고를 잇달아 덮을 때는 맨 위의 것만 바꾼다. 그래야 사람이 바꾼 원고가 그것에 밀려나지 않는다.
+  if (why === TAB_WHY && list.length && list[0].why === TAB_WHY) list = list.slice(1);
+  list.unshift({ id: newId(), files: draft.files, request: draft.request || "", at: draft.at || null, why });
+  b.history[key] = list.slice(0, HISTORY_MAX);
+}
+
+let draftTimer = null;
+function saveDraftSoon() { clearTimeout(draftTimer); draftTimer = setTimeout(() => saveDraft(), 400); }
+
+// 지금 화면의 원고를 그 자리에 저장한다. why 를 주면(통째로 바꾸는 일) 그 전의 원고를 지난 원고에 쌓는다.
+// 다른 탭이 그사이 같은 자리에 저장했으면 그 원고도 지난 원고에 쌓는다.
+function saveDraft(why) {
+  clearTimeout(draftTimer);
+  draftTimer = null;
+  if (!S.frame || S.trial || !S.dirty) return;
+  const key = draftKey();
+  const b = readBook();
+  const stored = b.drafts[key];
+  const cur = { files: currentFiles(), request: $("request").value, at: new Date().toISOString() };
+  // 이 탭이 마지막으로 읽거나 쓴 뒤 화면이 그대로면 쓰지 않는다. 그사이 다른 탭이 저장했을 수 있고,
+  // 아무것도 고치지 않은 탭이 닫히거나 가려질 때 옛 글로 새 원고를 덮으면 안 되기 때문이다.
+  if (!why && sameDraft(cur, S.seen[key])) return;
+  const reason = why || S.replaceWhy;
+  if (validDraft(stored) && !sameDraft(stored, cur)) {
+    if (reason) pushHistory(b, key, stored, reason);
+    else if (!sameDraft(stored, S.seen[key])) pushHistory(b, key, stored, TAB_WHY);
+  }
+  b.drafts[key] = cur;
+  b.frame = S.frame.id;
+  b.sample = S.sample.id;
+  writeBook(b);
+  S.seen[key] = cur;
+  S.replaceWhy = null;
+  renderHistory();
+}
+
+// 사람이 원고를 고쳤다. 넣어 보는 중이었으면 그 글을 이 자리의 원고로 삼고 그 전의 원고를 지난 원고에 쌓는다.
+function markEdited() {
+  S.dirty = true;
+  if (S.trial) {
+    const why = `'${S.trial.label}'을(를) 넣고 고치기 전의 원고`;
+    S.trial = null;
+    renderTrialBar();
+    saveDraft(why);
+  } else {
+    saveDraftSoon();
+  }
+}
+
+function renderTrialBar() {
+  const bar = $("trial-bar");
+  if (!S.trial) { bar.hidden = true; bar.replaceChildren(); return; }
+  bar.hidden = false;
+  const o = S.trial.origin;
+  const here = S.frame.title + (S.frame.samples.length > 1 ? ` (${S.sample.title})` : "");
+  const elsewhere = o.frame !== S.frame.id || o.sample !== S.sample.id;
+  bar.replaceChildren(`원고 칸에 '${S.trial.label}'을(를) 넣어 보고 있습니다. 고치기 전에는 저장되지 않습니다. 고치기 시작하면(의뢰 칸 포함) 이 글이 '${here}' 자리의 원고가 되고, 그 자리의 전 원고는 "지난 원고"에 남습니다.`
+    + (elsewhere ? " 넣기 전에 보던 틀의 원고는 그 틀에 그대로 있습니다. " : " "),
+    el("button", { type: "button", class: "try", id: "btn-back", onclick: backToOrigin }, "내 원고로 돌아가기"));
+}
+
+function fmtTime(at) {
+  if (!at) return "시각 모름";
+  const d = new Date(at);
+  if (Number.isNaN(d.getTime())) return "시각 모름";
+  const p2 = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+}
+
+function renderHistory() {
+  const box = $("history");
+  if (!S.frame) { box.hidden = true; return; }
+  const list = historyOf(readBook(), draftKey());
+  box.hidden = list.length === 0;
+  $("history-count").textContent = String(list.length);
+  $("history-list").replaceChildren(...list.map((e, i) => el("li", {},
+    `${fmtTime(e.at)} · ${e.why || "지난 원고"} · ${e.files.feature.name} `,
+    el("button", { type: "button", class: "try", "data-i": String(i), "data-id": e.id || "", onclick: () => restoreHistory(e.id || i) }, "되살리기"))));
+}
+
+function renderStorageNote() {
+  $("storage-note").hidden = storageOK;
+}
+
+// 견본이나 카드의 입력을 원고 칸에 넣어 본다. 지금 원고는 먼저 저장한다(고친 것이 있을 때만).
+function startTrial(frameId, sampleId, makeFiles, label) {
+  saveDraft();
+  const origin = S.trial ? S.trial.origin : { frame: S.frame.id, sample: S.sample.id };
+  S.trial = null;
+  selectFrame(frameId, sampleId, { fresh: true, keepRequest: true, noSave: true, trial: true });
+  if (makeFiles) loadFiles(makeFiles());
+  S.trial = { key: draftKey(), label, origin };
+  S.dirty = false;
+  renderTrialBar();
+}
+
+function backToOrigin() {
+  if (!S.trial) return;
+  const o = S.trial.origin;
+  S.trial = null;
+  selectFrame(o.frame, o.sample, { noSave: true });
+  toast("내 원고로 돌아왔습니다.");
+}
+
+// 되살릴 기록은 번호가 아니라 id 로 찾는다(그사이 다른 탭이 기록을 쌓아도 누른 것을 되살린다).
+function restoreHistory(ref) {
+  saveDraft();
+  const key = draftKey();
+  const b = readBook();
+  const list = historyOf(b, key);
+  const entry = typeof ref === "string" ? list.find((e) => e.id === ref) : list[ref];
+  if (!entry) { toast("그 지난 원고를 찾지 못했습니다. 다른 탭에서 바뀌었을 수 있습니다."); renderHistory(); return; }
+  b.history[key] = list.filter((e) => e !== entry);
+  if (validDraft(b.drafts[key])) pushHistory(b, key, b.drafts[key], "되살리기 전의 원고");
+  b.drafts[key] = { files: entry.files, request: entry.request || "", at: new Date().toISOString() };
+  writeBook(b);
+  S.trial = null;
+  selectFrame(S.frame.id, S.sample.id, { noSave: true });
+  toast("지난 원고를 되살렸습니다. 되살리기 전의 원고는 지난 원고에 남겼습니다.");
 }
 
 // ───────────────────────── 틀과 카드 ─────────────────────────
@@ -329,19 +556,26 @@ function renderCard() {
   $("frame-card-body").replaceChildren(body);
 }
 
+// 틀과 견본을 고른다. 넣어 보는 중이었으면 그 입력은 버린다(저장하지 않는다). fresh 이면 저장된 원고 대신 견본을 싣는다.
 function selectFrame(frameId, sampleId, opts = {}) {
-  if (S.frame && S.sample && !opts.noSave) saveDraft();
+  if (S.trial) { S.trial = null; clearTimeout(draftTimer); }
+  else if (S.frame && S.sample && !opts.noSave) saveDraft();
   S.frame = frameById(frameId) || S.data.frames[0];
   S.sample = sampleOf(S.frame, sampleId);
-  const saved = !opts.fresh && (store.get() || {}).drafts;
-  const draft = saved && saved[draftKey()];
-  if (draft && draft.files && ROLES.every((r) => draft.files[r])) {
-    loadFiles(draft.files);
-    $("request").value = draft.request || "";
+  const key = draftKey();
+  const b = readBook();
+  const stored = validDraft(b.drafts[key]) ? b.drafts[key] : null;
+  if (stored && !opts.fresh) {
+    loadFiles(stored.files);
+    $("request").value = stored.request || "";
+    S.replaceWhy = null;
   } else {
     loadFiles(sampleFiles(S.frame, S.sample));
     if (!opts.keepRequest) $("request").value = "";
+    S.replaceWhy = "견본으로 바꾸기 전의 원고";
   }
+  S.seen[key] = stored;
+  S.dirty = false;
   S.printed = null;
   S.previous = null;
   $("frame-name").textContent = S.frame.title + (S.frame.samples.length > 1 ? ` (${S.sample.title})` : "");
@@ -351,28 +585,16 @@ function selectFrame(frameId, sampleId, opts = {}) {
   setVerdict("아직 찍지 않았습니다.");
   updateScope(null);
   updateButtons();
-  if (!opts.noSave) saveDraft();
+  renderTrialBar();
+  renderHistory();
+  // 넣어 보는 틀로는 자리를 옮기지 않는다. 새로 고치면 넣기 전의 틀이 열린다.
+  if (!opts.trial) { const b2 = readBook(); b2.frame = S.frame.id; b2.sample = S.sample.id; writeBook(b2); }
 }
 
 function tryCase(label, frameId, sampleId, edits) {
-  const before = { frame: S.frame.id, sample: S.sample.id, files: currentFiles(), request: $("request").value };
-  selectFrame(frameId, sampleId, { fresh: true, keepRequest: true });
-  loadFiles(sampleFiles(S.frame, S.sample, edits));
-  S.undo = before;
-  saveDraft();
-  toast(`원고를 '${label}'의 입력으로 바꿨습니다. [찍기]를 눌러 보십시오.`, { undo: true });
+  startTrial(frameId, sampleId, () => sampleFiles(frameById(frameId), sampleOf(frameById(frameId), sampleId), edits), label);
+  toast(`원고 칸에 '${label}'의 입력을 넣었습니다. [찍기]를 눌러 보십시오.`);
   ta("feature").focus({ preventScroll: true });
-}
-
-function undoCase() {
-  const u = S.undo;
-  if (!u) return;
-  S.undo = null;
-  selectFrame(u.frame, u.sample, { fresh: true, keepRequest: true });
-  loadFiles(u.files);
-  $("request").value = u.request;
-  saveDraft();
-  toast("원고를 되돌렸습니다.");
 }
 
 // ───────────────────────── 판정 줄, 면주, 조판자 주 ─────────────────────────
@@ -423,7 +645,9 @@ function setVerdict(parts) {
 function updateScope(checkRun) {
   const sc = $("scope");
   const limit = `상한 ${S.maxStates}`;
-  if (checkRun && checkRun.exit === 0) {
+  if (checkRun === "stale") {
+    sc.textContent = `checked up to — (찍은 뒤 바뀜) · ${limit}`;
+  } else if (checkRun && checkRun.exit === 0) {
     const w = /범위 ([^:\s]+):/.exec(checkRun.stdout);
     const st = /도달 가능한 상태 (\d+)개/.exec(checkRun.stdout);
     sc.replaceChildren("checked up to ", el("b", { text: w ? w[1] : "?" }), ` · 상태 ${st ? st[1] : "?"} · ${limit}`);
@@ -464,19 +688,39 @@ function setNotes(list) {
 }
 
 let toastTimer = null;
-function toast(text, opts = {}) {
+function toast(text) {
   const t = $("toast");
-  t.replaceChildren(text, opts.undo ? [" ", el("button", { type: "button", class: "try", onclick: undoCase }, "되돌리기")] : []);
+  t.textContent = text;
   clearTimeout(toastTimer);
-  if (!opts.undo) toastTimer = setTimeout(() => { t.textContent = ""; }, 6000);
+  toastTimer = setTimeout(() => { t.textContent = ""; }, 8000);
 }
 
-function busy(text, showStop) {
+const KIND_TEXT = { check: "검사 중입니다…", questions: "질문을 뽑는 중입니다…", diff: "직전 판과 견주는 중입니다…" };
+
+// 진행 줄과 [그만두기]와 교정지의 aria-busy 는 작업의 약속이 아니라 엔진의 상태에서 정한다.
+// 그래야 대기열의 작업이 바뀌거나 앞 작업이 끊겨도 도는 작업의 [그만두기]가 사라지지 않는다.
+function refreshBusy() {
+  const e = S.engine;
   const b = $("busy");
-  if (!text) { b.hidden = true; $("proof").removeAttribute("aria-busy"); return; }
-  b.hidden = false;
-  $("busy-text").textContent = text;
-  $("btn-stop").hidden = !showStop;
+  let text = null;
+  let stop = false;
+  if (e && e.state === "loading") {
+    text = e.info ? "검사기를 다시 띄우는 중입니다…" : "검사기를 받는 중입니다 (약 6MB, 처음 한 번)…";
+    stop = e.loadSlow;
+  } else if (e && e.current) {
+    text = KIND_TEXT[e.current.job.kind] || "검사 중입니다…";
+    if (e.current.slowShown) { text = "아직 탐색하고 있습니다."; stop = true; }
+  } else if (e && e.pending) {
+    text = "앞 작업이 끝나기를 기다리는 중입니다…";
+  } else if (S.lazyNote && e && e.state === "idle") {
+    text = "검사기는 처음 [찍기]를 누를 때 받습니다 (약 6MB).";
+  }
+  b.hidden = !text;
+  $("busy-text").textContent = text || "";
+  $("btn-stop").hidden = !stop;
+  const working = Boolean(e && (e.current || e.pending));
+  if (working) $("proof").setAttribute("aria-busy", "true");
+  else $("proof").removeAttribute("aria-busy");
 }
 
 // ───────────────────────── 교정지 ─────────────────────────
@@ -541,6 +785,12 @@ function lineSpan(line, changed) {
   return span;
 }
 
+// 셸에 그대로 붙여 넣어도 같은 인자가 되게 따옴표를 친다(POSIX sh 의 작은따옴표).
+function shq(a) {
+  return /^[\p{L}\p{N}_.\/:,+@%-][\p{L}\p{N}_.\/=:,+@%-]*$/u.test(a) ? a : "'" + a.replace(/'/g, "'\\''") + "'";
+}
+const cmdLine = (argv) => argv.map(shq).join(" ");
+
 function renderRun(run, kind, prevRun) {
   const lines = splitLines(run.stdout);
   const marks = prevRun ? lcsMarks(splitLines(prevRun.stdout).map((s) => s.replace(/\n$/, "")), lines.map((s) => s.replace(/\n$/, ""))) : lines.map(() => false);
@@ -548,8 +798,9 @@ function renderRun(run, kind, prevRun) {
   const pre = el("pre", { class: "out", lang: "ko", translate: "no", "data-kind": kind, "data-exit": String(run.exit) },
     lines.map((l, i) => lineSpan(l, marks[i])));
   const fig = el("figure", { class: "run", "data-kind": kind },
-    el("figcaption", { text: `$ python3 goethe.py ${run.argv.join(" ")}  · 종료 ${run.exit} · ${secs}` }), pre);
+    el("figcaption", { text: `$ python3 goethe.py ${cmdLine(run.argv)}  · 종료 ${run.exit} · ${secs}` }), pre);
   if (run.stderr) fig.append(el("pre", { class: "err", lang: "en", text: run.stderr }));
+  if (kind === "diff") fig.append(el("p", { class: "runnote", text: `${run.argv[1]} 은(는) 직전에 찍은 판의 기능 파일입니다. 작업실 안에서만 있는 이름이라 내려받은 원고에는 없습니다.` }));
   return fig;
 }
 
@@ -568,7 +819,8 @@ function showRuns(entries) {
 }
 
 function proofText() {
-  return S.shown.map((e) => `$ python3 goethe.py ${e.run.argv.join(" ")}\n${e.run.stdout}${e.run.stderr}(종료 코드 ${e.run.exit})\n`
+  return S.shown.map((e) => (e.kind === "diff" ? `# ${e.run.argv[1]} 은(는) 직전에 찍은 판의 기능 파일이다(작업실 안에서만 있는 이름).\n` : "")
+    + `$ python3 goethe.py ${cmdLine(e.run.argv)}\n${e.run.stdout}${e.run.stderr}(종료 코드 ${e.run.exit})\n`
     + (e.run.crash ? `[조판자 주] 검사기가 이 원고를 읽다가 멈췄습니다 (${e.run.crash.exception}, ${e.run.crash.function}).\n` : "")).join("\n");
 }
 
@@ -578,12 +830,25 @@ function argvFor(cmd, f) {
   return [cmd, f.feature.name, "--world", f.world.name, "--max-states", String(S.maxStates)];
 }
 
+// 격리 실행 층(press/runner.py 의 _check_name)이 받는 이름만 맡긴다. 거기서 거절되면 작업이 통째로 실패한다.
+function nameProblem(name) {
+  if (!name) return "이름이 없습니다";
+  if (name.startsWith(".")) return "점(.)으로 시작하는 이름은 받지 않습니다";
+  if (/[\/\\\u0000]/.test(name)) return "이름에 / 나 \\ 가 들어 있습니다";
+  if (new TextEncoder().encode(name).length > 200) return "이름이 너무 깁니다 (UTF-8 로 200바이트까지)";
+  return null;
+}
+
+// 대소문자나 한글 자모의 조합 꼴만 다른 이름은 macOS 와 Windows 에서 같은 파일이 된다.
+const nameKey = (name) => name.normalize("NFC").toLowerCase();
+
 function checkFilesValid(f) {
   for (const r of ROLES) {
-    if (!f[r].name) return `${ROLE_NAME[r]} 파일의 이름이 없습니다.`;
+    const why = nameProblem(f[r].name);
+    if (why) return `${ROLE_NAME[r]} 파일 ${f[r].name || ""}: ${why}.`;
   }
-  const names = ROLES.map((r) => f[r].name);
-  if (new Set(names).size !== names.length) return "세 파일의 이름이 겹칩니다.";
+  const names = ROLES.map((r) => nameKey(f[r].name));
+  if (new Set(names).size !== names.length) return "세 파일의 이름이 겹칩니다 (대소문자만 다른 것도 겹치는 것으로 봅니다).";
   return null;
 }
 
@@ -605,6 +870,11 @@ function updateButtons() {
   const f = currentFiles();
   const p = S.printed;
   const fresh = p && sameFiles(p.files, f);
+  // 찍은 뒤 원고가 바뀌었으면 판정 줄과 교정지가 찍은 판의 것임을 밝히고, 면주의 checked up to 를 거둔다.
+  const stale = Boolean(p) && !fresh;
+  $("stale").hidden = !stale;
+  $("verdict").classList.toggle("is-stale", stale);
+  updateScope(p ? (fresh ? p.check : "stale") : null);
   const q = $("btn-questions");
   const est = estimateMs(p);
   if (!p) { q.disabled = true; q.textContent = "질문 뽑기"; }
@@ -631,88 +901,110 @@ function diffBase(f) {
   return { ok: true, base };
 }
 
+// 워커가 돌려준 오류 글에는 파이썬의 Traceback 이 들 수 있다. 화면에는 마지막 한 줄만 싣는다.
+function lastLine(text) {
+  const lines = String(text || "").split("\n").map((l) => l.trim()).filter((l) => l && !/^Traceback\b/.test(l) && !/^File "/.test(l));
+  const last = lines.length ? lines[lines.length - 1] : "알 수 없는 오류";
+  return last.length > 200 ? last.slice(0, 200) + "…" : last;
+}
+
+// 판정 줄을 찍은 판의 것으로 되돌린다. 끊기거나 실패한 작업의 말은 조판자 주에만 싣는다.
+function restorePrintedVerdict(fallback) {
+  const p = S.printed;
+  if (!p) { setVerdict([{ t: fallback, spot: true }]); return; }
+  const parts = verdictParts(p.check, "check");
+  setVerdict(p.questions ? [...parts, { t: " · " }, ...verdictParts(p.questions, "questions")] : parts);
+}
+
 function handleJobError(e, what) {
   if (e && e.superseded) return "superseded";
   if (e && e.cut) {
     const s = Math.round((e.visibleMs || 0) / 1000);
     const why = e.cut === "timeout" ? `${what}이(가) ${s}초를 넘겨 끊었습니다. 범위를 줄이거나 터미널에서 돌려 보십시오.`
-      : e.cut === "stopped" ? `${what}을(를) 그만두었습니다.` : `검사기의 워커가 멈췄습니다 (${e.detail || ""}).`;
-    S.extraNotes = [why];
+      : e.cut === "stopped" ? `${what}을(를) 그만두었습니다.` : `검사기의 워커가 멈췄습니다 (${lastLine(e.detail)}).`;
+    S.extraNotes = [why + (S.printed ? " 판정 줄과 교정지는 마지막으로 찍은 판의 것입니다." : "")];
     setNotes(S.extraNotes);
-    setVerdict([{ t: "결과: 끊었습니다", spot: true }]);
+    restorePrintedVerdict("결과: 끊었습니다");
     return "cut";
   }
   if (e && e.failed) {
-    setVerdict([{ t: "검사기를 띄우지 못했습니다", spot: true }]);
-    S.extraNotes = [`${e.failed}. 원고는 그대로 있고 내려받을 수 있습니다.`];
+    restorePrintedVerdict("검사기를 띄우지 못했습니다");
+    S.extraNotes = [`${lastLine(e.failed)}. 원고는 그대로 있고 내려받을 수 있습니다.`];
     setNotes(S.extraNotes);
     return "failed";
   }
-  setVerdict([{ t: "검사기에 맡기지 못했습니다", spot: true }]);
-  S.extraNotes = [String(e && e.error ? e.error : e)];
+  restorePrintedVerdict("검사기에 맡기지 못했습니다");
+  S.extraNotes = [`작업실이 이 작업을 검사기에 맡기지 못했습니다 (${lastLine(e && e.error ? e.error : e)}).`];
   setNotes(S.extraNotes);
   return "error";
 }
 
 const timing = { last: null };
 
+// 맡긴 뒤에 원고가 통째로 바뀌었으면(틀 바꾸기, 들이기, 넣어 보기) 그 작업의 결과는 화면에 싣지 않는다.
+function staleSince(gen) { return gen !== S.gen; }
+
 async function print() {
   const f = currentFiles();
   const bad = checkFilesValid(f);
   if (bad) { setVerdict([{ t: bad, spot: true }]); return { refused: bad }; }
-  S.extraNotes = [];
-  busy("검사 중입니다…", false);
-  $("proof").setAttribute("aria-busy", "true");
+  const gen = S.gen;
   let res;
   try {
     res = await S.engine.submit({ kind: "check", files: jobFiles(f), argvs: [argvFor("check", f)],
-      count: { feature: f.feature.name, world: f.world.name }, limitMs: 30000 });
+      count: { feature: f.feature.name, world: f.world.name }, limitMs: 30000, gen });
   } catch (e) {
-    busy(null);
-    const k = handleJobError(e, "검사");
-    return { error: k, detail: e };
+    if (staleSince(gen)) return { stale: true, detail: e };
+    return { error: handleJobError(e, "검사"), detail: e };
   }
-  busy(null);
+  if (staleSince(gen)) return { stale: true };
+  S.extraNotes = [];
   timing.last = { submittedAt: res.submittedAt, startedAt: res.startedAt };
   const run = res.result.runs[0];
   const before = S.printed;
-  if (!before || !sameFiles(before.files, f)) S.previous = before;
-  S.printed = { files: f, check: run, mutants: res.result.mutants, questions: null };
+  const again = Boolean(before && sameFiles(before.files, f));
+  if (!again) S.previous = before;
+  // 같은 원고를 다시 찍었으면 이미 뽑은 질문은 그대로 둔다(검사기는 결정적이다).
+  const keepQ = again && before.questions && before.check.stdout === run.stdout ? before.questions : null;
+  S.printed = { files: f, check: run, mutants: res.result.mutants, questions: keepQ };
   const prevCheck = before ? before.check : null;
-  showRuns([{ run, kind: "check", prev: prevCheck }]);
-  setVerdict(verdictParts(run, "check"));
-  updateScope(run);
+  const entries = [{ run, kind: "check", prev: prevCheck }];
+  if (keepQ) entries.push({ run: keepQ, kind: "questions", prev: keepQ });
+  showRuns(entries);
+  setVerdict(keepQ ? [...verdictParts(run, "check"), { t: " · " }, ...verdictParts(keepQ, "questions")] : verdictParts(run, "check"));
   updateButtons();
-  saveDraft();
   revealVerdict();
   const est = estimateMs(S.printed);
-  if (est !== null && est <= 3000) await questions({ auto: true, prevQuestions: before ? before.questions : null });
-  return { run, mutants: res.result.mutants, timing: timing.last };
+  const out = { run, mutants: res.result.mutants, timing: timing.last };
+  if (!keepQ && est !== null && est <= 3000) out.questions = await questions({ auto: true, prevQuestions: before ? before.questions : null });
+  return out;
 }
 
 async function questions(opts = {}) {
   const p = S.printed;
   const f = currentFiles();
   if (!p || !sameFiles(p.files, f) || p.check.exit !== 0) return { refused: true };
-  S.extraNotes = [];
   const est = estimateMs(p) || 0;
   const limitMs = Math.min(120000, Math.max(30000, 2 * est));
-  busy(`질문을 뽑는 중입니다 (변이 ${p.mutants}개)…`, false);
-  $("proof").setAttribute("aria-busy", "true");
+  const gen = S.gen;
   let res;
   try {
-    res = await S.engine.submit({ kind: "questions", files: jobFiles(f), argvs: [argvFor("questions", f)], limitMs });
+    res = await S.engine.submit({ kind: "questions", files: jobFiles(f), argvs: [argvFor("questions", f)], limitMs, gen });
   } catch (e) {
-    busy(null);
-    const k = handleJobError(e, "질문 뽑기");
-    return { error: k, detail: e };
+    if (staleSince(gen)) return { stale: true, detail: e };
+    return { error: handleJobError(e, "질문 뽑기"), detail: e };
   }
-  busy(null);
+  // 그사이 같은 원고를 다시 찍었으면 그 판에 붙인다. 원고가 바뀌었으면 버린다.
+  const cur = S.printed;
+  if (staleSince(gen) || !cur || !sameFiles(cur.files, f) || cur.check.exit !== 0) return { stale: true };
+  S.extraNotes = [];
   const run = res.result.runs[0];
-  const prevQ = opts.prevQuestions !== undefined ? opts.prevQuestions : p.questions;
-  p.questions = run;
-  showRuns([{ run: p.check, kind: "check", prev: S.shown[0] && S.shown[0].kind === "check" ? S.shown[0].prev : null }, { run, kind: "questions", prev: prevQ }]);
-  setVerdict([...verdictParts(p.check, "check"), { t: " · " }, ...verdictParts(run, "questions")]);
+  const prevQ = opts.prevQuestions !== undefined && cur === p ? opts.prevQuestions : p.questions;
+  cur.questions = run;
+  const head = S.shown[0] && S.shown[0].kind === "check" && S.shown[0].run === cur.check ? S.shown[0].prev : null;
+  const diffs = S.shown.filter((e) => e.kind === "diff");
+  showRuns([{ run: cur.check, kind: "check", prev: head }, { run, kind: "questions", prev: prevQ }, ...diffs]);
+  setVerdict([...verdictParts(cur.check, "check"), { t: " · " }, ...verdictParts(run, "questions")]);
   revealVerdict();
   return { run };
 }
@@ -721,21 +1013,23 @@ async function compare() {
   const f = currentFiles();
   const b = diffBase(f);
   if (!b.ok) { toast(b.why); return { refused: b.why }; }
-  S.extraNotes = [];
+  const bad = checkFilesValid(f);
+  if (bad) { setVerdict([{ t: bad, spot: true }]); return { refused: bad }; }
   let prevName = f.feature.name.replace(/\.goethe$/, "") + ".직전.goethe";
   while (ROLES.some((r) => f[r].name === prevName)) prevName = "_" + prevName;
   const files = jobFiles(f);
   files[prevName] = b.base.files.feature.text;
   const argv = ["diff", prevName, f.feature.name, "--world", f.world.name, "--max-states", String(S.maxStates)];
-  busy("직전 판과 견주는 중입니다…", false);
+  const gen = S.gen;
   let res;
   try {
-    res = await S.engine.submit({ kind: "diff", files, argvs: [argv], limitMs: 30000 });
+    res = await S.engine.submit({ kind: "diff", files, argvs: [argv], limitMs: 30000, gen });
   } catch (e) {
-    busy(null);
+    if (staleSince(gen)) return { stale: true, detail: e };
     return { error: handleJobError(e, "의미 diff"), detail: e };
   }
-  busy(null);
+  if (staleSince(gen)) return { stale: true };
+  S.extraNotes = [];
   const run = res.result.runs[0];
   showRuns([...S.shown, { run, kind: "diff", prev: null }]);
   setVerdict(verdictParts(run, "diff"));
@@ -751,17 +1045,16 @@ function revealVerdict() {
 
 // ───────────────────────── 들이기와 내려받기 ─────────────────────────
 
+// 검사기와 같은 규칙으로 가린다: 어휘는 이름이 .goethe 로 끝나고 첫 줄이 vocabulary 로 시작하는 파일이고
+// (goethe.py 의 find_vocab), 기능은 첫 줄이 feature 로 시작하는 .goethe 파일이다(load 는 첫 줄만 읽는다).
+// 첫 줄이 주석이면 검사기가 읽지 못하므로 받지 않는다.
 function firstWord(text) {
-  for (const line of text.split("\n")) {
-    const t = line.trim();
-    if (t && !t.startsWith("--")) return t.split(/\s+/)[0];
-  }
-  return "";
+  return (text.split("\n")[0] || "").trim().split(/\s+/)[0] || "";
 }
 
 function classify(name, text) {
-  if (/\.world$/i.test(name)) return "world";
-  if (/\.goethe$/i.test(name)) {
+  if (name.endsWith(".world")) return "world";
+  if (name.endsWith(".goethe")) {
     const w = firstWord(text);
     if (w === "vocabulary") return "vocab";
     if (w === "feature") return "feature";
@@ -769,24 +1062,64 @@ function classify(name, text) {
   return null;
 }
 
+// 원고 파일로 보이는 이름: .goethe, .world 와, 대소문자가 다르거나 뒤에 확장자가 하나 더 붙은 것(.goethe.txt).
+const looksManuscript = (name) => /\.(goethe|world)(\.[^.]+)?$/i.test(name);
+
+// 검사기(goethe.py)는 파일을 encoding="utf-8" 로 연다. 그래서 UTF-8 이 아닌 파일은 받지 않고, 맨 앞의
+// BOM 은 지우지 않고 글에 남긴다(ignoreBOM). 작업실의 결과가 내려받은 파일을 CLI 로 돌린 결과와 같게 하려는 것이다.
+// 들이기는 한 덩어리로 한다. 원고 파일(.goethe, .world) 가운데 하나라도 받지 못하면 아무것도 들이지 않는다.
+// 그래야 받지 못한 파일 대신 그 자리의 옛 파일이 남아 엉뚱한 원고를 검사하는 일이 없다.
 async function importFiles(fileList) {
   const got = {};
-  const skipped = [];
+  const refused = [];
+  const ignored = [];
   for (const file of Array.from(fileList)) {
+    if (!looksManuscript(file.name)) { ignored.push(file.name); continue; }
     const bytes = new Uint8Array(await file.arrayBuffer());
-    const text = new TextDecoder("utf-8").decode(bytes);
-    const role = classify(file.name, text);
-    if (!role) { skipped.push(file.name); continue; }
+    const bad = nameProblem(file.name)
+      || (!/\.(goethe|world)$/.test(file.name) ? "이름 끝이 소문자 .goethe 나 .world 여야 합니다(검사기가 이 이름으로 어휘를 찾습니다)" : null);
+    if (bad) { refused.push(`${file.name} (${bad})`); continue; }
+    let text;
+    try {
+      text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+    } catch {
+      refused.push(`${file.name} (UTF-8 이 아닙니다. 검사기는 UTF-8 만 읽습니다)`);
+      continue;
+    }
+    const role = classify(file.name, text.replace(/^﻿/, ""));
+    if (!role) { refused.push(`${file.name} (첫 줄이 vocabulary 나 feature 로 시작하지 않습니다. 검사기는 첫 줄만 봅니다)`); continue; }
+    if (got[role]) { refused.push(`${file.name} (${ROLE_NAME[role]} 파일이 둘입니다: ${got[role].name})`); continue; }
     got[role] = { name: file.name, text, bytes };
   }
-  for (const r of ROLES) if (got[r]) setFile(r, got[r].name, got[r].text, got[r].bytes);
-  invalidate();
-  saveDraft();
-  const took = ROLES.filter((r) => got[r]).map((r) => `${ROLE_NAME[r]} ${got[r].name}`);
-  const msg = (took.length ? `들였습니다: ${took.join(", ")}.` : "들인 파일이 없습니다.")
-    + (skipped.length ? ` 가려 넣지 못한 파일: ${skipped.join(", ")} (첫 줄이 vocabulary 나 feature 인 .goethe, 또는 .world 만 받습니다).` : "");
-  toast(msg);
-  return { took: Object.keys(got), skipped };
+  let took = ROLES.filter((r) => got[r]);
+  if (!refused.length && took.length) {
+    const next = currentFiles();
+    for (const r of took) next[r] = { name: got[r].name, text: got[r].text };
+    const clash = checkFilesValid(next);
+    if (clash) { refused.push(clash); }
+  }
+  if (refused.length) took = [];
+  const boms = took.filter((r) => got[r].text.startsWith("﻿")).map((r) => got[r].name);
+  if (took.length) {
+    saveDraft();  // 아직 저장하지 않은 입력을 먼저 저장한다
+    const why = S.trial ? `'${S.trial.label}'을(를) 넣고 파일을 들이기 전의 원고` : "파일을 들이기 전의 원고";
+    S.trial = null;
+    renderTrialBar();
+    S.gen += 1;
+    for (const r of took) setFile(r, got[r].name, got[r].text, got[r].bytes);
+    manuscriptReplaced();
+    S.dirty = true;
+    saveDraft(why);
+    invalidate();
+  }
+  const parts = [];
+  if (took.length) parts.push(`들였습니다: ${took.map((r) => `${ROLE_NAME[r]} ${got[r].name}`).join(", ")}.`);
+  if (refused.length) parts.push(`아무것도 들이지 않았습니다. 받지 못한 파일이 있습니다: ${refused.join(", ")}.`);
+  if (!took.length && !refused.length) parts.push("들인 파일이 없습니다. .goethe 와 .world 파일만 받습니다.");
+  if (ignored.length) parts.push(`원고 파일이 아니라 건너뛴 것: ${ignored.join(", ")}.`);
+  if (boms.length) parts.push(`${boms.join(", ")} 은(는) 맨 앞에 BOM 이 있습니다. 검사기도 이 글자를 읽으므로 실패할 수 있습니다.`);
+  toast(parts.join(" "));
+  return { took, refused, ignored, boms };
 }
 
 function downloadEntries() {
@@ -821,10 +1154,12 @@ function zipStore(entries) {
     head.setUint16(26, name.length, true); head.setUint16(28, 0, true);
     chunks.push(new Uint8Array(head.buffer), name, e.bytes);
     const cen = new DataView(new ArrayBuffer(46));
-    cen.setUint32(0, 0x02014b50, true); cen.setUint16(4, 20, true); cen.setUint16(6, 20, true); cen.setUint16(8, 0x0800, true);
+    // 만든 곳(version made by)은 Unix(3), 판 2.0. 바깥 속성은 일반 파일 0644. 이것이 없으면 macOS 의
+    // unzip 이 이름을 DOS 글자로 읽어 한글 이름에서 멈춘다.
+    cen.setUint32(0, 0x02014b50, true); cen.setUint16(4, 0x0314, true); cen.setUint16(6, 20, true); cen.setUint16(8, 0x0800, true);
     cen.setUint16(10, 0, true); cen.setUint16(12, 0, true); cen.setUint16(14, 0x21, true);
     cen.setUint32(16, crc, true); cen.setUint32(20, e.bytes.length, true); cen.setUint32(24, e.bytes.length, true);
-    cen.setUint16(28, name.length, true); cen.setUint32(42, offset, true);
+    cen.setUint16(28, name.length, true); cen.setUint32(38, 0x81a40000, true); cen.setUint32(42, offset, true);
     central.push(new Uint8Array(cen.buffer), name);
     offset += 30 + name.length + e.bytes.length;
   }
@@ -835,10 +1170,13 @@ function zipStore(entries) {
   return new Blob([...chunks, ...central, new Uint8Array(end.buffer)], { type: "application/zip" });
 }
 
+function zipBlob() { return zipStore(downloadEntries()); }
+
 function download() {
-  const entries = downloadEntries();
+  const clash = checkFilesValid(currentFiles());
+  if (clash) { toast(`내려받지 않았습니다. ${clash}`); return; }
   const stem = (S.names.feature || "goethe").replace(/\.goethe$/, "");
-  const a = el("a", { href: URL.createObjectURL(zipStore(entries)), download: `${stem}.zip` });
+  const a = el("a", { href: URL.createObjectURL(zipBlob()), download: `${stem}.zip` });
   document.body.append(a);
   a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
@@ -917,7 +1255,7 @@ function briefAgent() {
     frameBlock(),
     "",
     `원고: 어휘 ${f.vocab.name}, 범위 ${f.world.name}, 기능 ${f.feature.name}. 사람이 작업실에서 내려받은 zip 에 들어 있다.`,
-    `검사: python3 goethe-lang/prototype/goethe.py check ${f.feature.name} --world ${f.world.name} --max-states ${S.maxStates}`,
+    `검사: python3 goethe-lang/prototype/goethe.py ${cmdLine(argvFor("check", f))}`,
     "",
   ].join("\n");
 }
@@ -975,21 +1313,25 @@ async function main() {
   const ms = parseInt(params.get("max_states") || "", 10);
   S.maxStates = Number.isFinite(ms) && ms > 0 ? ms : frames.maxStates;
   S.engine = new Engine(manifest, engineBase, {
-    onLoading: () => { busy("검사기를 받는 중입니다 (약 6MB, 처음 한 번)…", false); },
-    onLoadingSlow: () => { busy("검사기를 받는 중입니다 (약 6MB, 처음 한 번)…", true); },
-    onReady: () => { if (!S.engine.current) busy(null); },
-    onFailed: (why) => { busy(null); setVerdict([{ t: "검사기를 띄우지 못했습니다", spot: true }]); setNotes([`${why}. 원고는 그대로 있고 내려받을 수 있습니다.`]); },
-    onStarted: (job) => { busy(job.kind === "questions" ? "질문을 뽑는 중입니다…" : "검사 중입니다…", false); },
-    onSlow: () => { busy("아직 탐색하고 있습니다.", true); },
-    onProgress: () => {},
+    onChange: refreshBusy,
+    onFailed: (why) => {
+      restorePrintedVerdict("검사기를 띄우지 못했습니다");
+      setNotes([`검사기를 띄우지 못했습니다: ${lastLine(why)}. 원고는 그대로 있고 내려받을 수 있습니다.` + (S.printed ? " 판정 줄과 교정지는 마지막으로 찍은 판의 것입니다." : "")]);
+    },
   });
 
   renderFrameList();
-  const st = store.get();
-  selectFrame(params.get("frame") || (st && st.frame) || "order", params.get("sample") || (st && st.sample), { noSave: true });
+  storageOK = store.probe();
+  renderStorageNote();
+  const start = readBook();
+  selectFrame(params.get("frame") || start.frame || "order", params.get("sample") || start.sample, { noSave: true });
 
-  for (const r of ROLES) ta(r).addEventListener("input", () => { invalidate(); saveDraftSoon(); });
-  $("request").addEventListener("input", saveDraftSoon);
+  for (const r of ROLES) ta(r).addEventListener("input", () => { markEdited(); invalidate(); });
+  $("request").addEventListener("input", () => markEdited());
+  // 탭을 닫거나 가릴 때 아직 저장하지 않은 입력(400ms 안의 것)을 저장한다.
+  window.addEventListener("pagehide", () => saveDraft());
+  window.addEventListener("storage", (e) => { if (e.key === STORE_KEY) renderHistory(); });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") saveDraft(); else renderHistory(); });
   $("btn-print").addEventListener("click", () => print());
   $("btn-questions").addEventListener("click", () => questions());
   $("btn-diff").addEventListener("click", () => compare());
@@ -1001,9 +1343,8 @@ async function main() {
   $("btn-import").addEventListener("click", () => $("file-input").click());
   $("file-input").addEventListener("change", (e) => { if (e.target.files.length) importFiles(e.target.files); e.target.value = ""; });
   $("btn-reset").addEventListener("click", () => {
-    S.undo = { frame: S.frame.id, sample: S.sample.id, files: currentFiles(), request: $("request").value };
-    selectFrame(S.frame.id, S.sample.id, { fresh: true, keepRequest: true });
-    toast("견본으로 되돌렸습니다.", { undo: true });
+    startTrial(S.frame.id, S.sample.id, null, "견본");
+    toast("원고 칸에 견본을 넣었습니다. 고치기 시작하면 견본이 이 자리의 원고가 되고, 그 전의 원고는 한 벌 남습니다.");
   });
   for (const i of document.querySelectorAll('input[name="view"]')) {
     i.addEventListener("change", () => $("runs").classList.toggle("changed-only", i.value === "changed" && i.checked));
@@ -1021,16 +1362,13 @@ async function main() {
     e.preventDefault();
     depth = 0;
     document.body.classList.remove("dragging");
-    importFiles(e.dataTransfer.files);
+    window.workshop.lastImport = importFiles(e.dataTransfer.files);
   });
 
   if (!lazyEngine()) S.engine.start();
-  else busy("검사기는 처음 [찍기]를 누를 때 받습니다 (약 6MB).", false);
+  else { S.lazyNote = true; refreshBusy(); }
   document.documentElement.dataset.workshop = "ready";
 }
-
-let draftTimer = null;
-function saveDraftSoon() { clearTimeout(draftTimer); draftTimer = setTimeout(saveDraft, 400); }
 
 // selftest.html 이 쓰는 손잡이. 화면의 단추가 부르는 것과 같은 함수다.
 window.workshop = {
@@ -1043,10 +1381,15 @@ window.workshop = {
   ready: () => S.engine.start(),
   engineInfo: () => S.engine && S.engine.info,
   selectFrame: (f, s) => selectFrame(f, s, { fresh: true }),
+  switchFrame: (f, s) => selectFrame(f, s),
+  tryCase, saveDraft, backToOrigin, restoreHistory,
+  storeGet: () => JSON.parse(JSON.stringify(readBook())),
+  storageOK: () => storageOK,
   loadFiles: (files) => { loadFiles(files); },
   sampleFiles: (f, s, edits) => sampleFiles(frameById(f), sampleOf(frameById(f), s), edits),
-  print, questions, compare, importFiles, downloadEntries,
+  print, questions, compare, importFiles, downloadEntries, zipBlob,
+  lastImport: null,
   briefChat, briefAgent, proofText,
-  setMaxStates: (n) => { S.maxStates = n; updateScope(null); },
+  setMaxStates: (n) => { S.maxStates = n; updateButtons(); },
   state: () => S,
 };

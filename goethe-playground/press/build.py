@@ -9,6 +9,7 @@
   site/engine/examples.json                      prototype 폴더의 예시 파일들 (실험 페이지가 쓴다)
   site/engine/frames.json                        틀 셋: 카드, 견본 세 파일, 견본의 네이티브 출력, 카드의 메시지
   site/engine/brief.json                         청탁서에 싣는 goethe-lang/docs/guide-ai.md 전문
+  site/engine/selftest.json                      자체 검사가 견줄 CLI 출력 (CRLF 와 BOM 이 든 원고)
   site/engine/manifest.json                      위 파일들의 이름과 해시, press/versions.json 의 Pyodide 판
   site/lab/expected.json                         run_demo.sh 의 명령을 네이티브 CLI 에서 돌린 출력 (0단계 실험 페이지)
   site/workshop.html, site/selftest.html         static/ 의 지면 (그대로 복사)
@@ -17,8 +18,8 @@
 
 쓰기:  python3 goethe-playground/press/build.py
 대조:  python3 goethe-playground/press/build.py --check
-       쓰지 않고 site/ 가 지금의 원본에서 찍은 것과 같은지만 본다. 다르거나 빠졌거나 낡은 엔진
-       사본이 남아 있으면 1 로 끝난다.
+       쓰지 않고 site/ 가 지금의 원본에서 찍은 것과 같은지만 본다. 다르거나 빠졌거나, 빌드가 맡는
+       폴더(site/engine, site/static, site/fonts)에 빌드가 찍지 않은 파일이 남아 있으면 1 로 끝난다.
 
 빌드 안에서 확인하는 것(설계 8.4 press). 하나라도 어긋나면 멈춘다.
   - 기대 출력이 커밋된 demo_output.txt 의 토막과 같다.
@@ -55,7 +56,6 @@ PAGES = ["workshop.html", "selftest.html"]
 ASSETS = ["workshop.css", "workshop.js", "worker.js", "selftest.js"]
 FONTS = ["GoetheMono-Regular.woff2", "GoetheMono-Bold.woff2", "OFL.txt"]
 
-ENGINE_NAME = re.compile(r"^goethe\.[0-9a-f]{12}\.py\.txt$")
 STEP_LINE = re.compile(r'^step\s+"([^"]*)"\s+"([^"]*)"\s*$')
 PICK = re.compile(r"^(오류: |  오류  |  충돌  )")
 NOT_EXAMPLES = {"goethe.py"}
@@ -266,6 +266,34 @@ def build_frames(engine, common):
     return frames
 
 
+# ───────────────────────── 자체 검사의 대조 자료 ─────────────────────────
+
+
+def fidelity_cases(engine, frames, max_states):
+    """들인 파일의 바이트가 CLI 와 같은 결과를 내는지 자체 검사가 견줄 자료.
+
+    작업실은 줄 끝을 LF 로 바꾸고 BOM 은 남긴다. 같은 바이트의 파일을 CLI 로 돌린 출력을 찍어 둔다.
+    """
+    order = frames[0]
+    sample = order["samples"][0]
+    names = sample["names"]
+    base = {names[r]: sample["files"][names[r]] for r in ROLES}
+    cases = [
+        ("crlf-vocab", "어휘의 줄 끝이 CRLF", {names["vocab"]: base[names["vocab"]].replace("\n", "\r\n")}),
+        ("bom-world", "범위의 맨 앞에 BOM", {names["world"]: "\ufeff" + base[names["world"]]}),
+        ("bom-vocab", "어휘의 맨 앞에 BOM", {names["vocab"]: "\ufeff" + base[names["vocab"]]}),
+    ]
+    out = []
+    for cid, title, change in cases:
+        files = dict(base, **change)
+        argv = argv_for("check", names, max_states)
+        r = cli_run(engine, files, [argv])[0]
+        out.append({"id": cid, "title": title, "frame": order["id"], "sample": sample["id"],
+                    "files": {r_: {"name": names[r_], "text": files[names[r_]]} for r_ in ROLES},
+                    "expected": r})
+    return out
+
+
 # ───────────────────────── 전체 ─────────────────────────
 
 
@@ -298,6 +326,11 @@ def build():
         "engineSha256": engine_sha,
     }))
 
+    selftest_json = dump_json({
+        "_about": "자체 검사(static/selftest.js)가 견줄 네이티브 CLI 출력. 들인 파일의 줄 끝과 BOM 이 CLI 와 같은 결과를 내는지 본다. press/build.py 가 만든다.",
+        "cases": fidelity_cases(engine, frames, common["maxStates"]),
+    })
+
     guide = read_text(GUIDE_AI)
     brief_json = dump_json({
         "_about": "청탁서에 싣는 AI 작업 지침의 전문이다(설계 7.5절). press/build.py 가 만든다. 손으로 고치지 않는다.",
@@ -329,6 +362,7 @@ def build():
         os.path.join(ENGINE_DIR, "examples.json"): examples_json,
         os.path.join(ENGINE_DIR, "frames.json"): frames_json,
         os.path.join(ENGINE_DIR, "brief.json"): brief_json,
+        os.path.join(ENGINE_DIR, "selftest.json"): selftest_json,
         os.path.join(ENGINE_DIR, "manifest.json"): manifest,
         os.path.join(SITE, "lab", "expected.json"): expected,
     }
@@ -341,11 +375,44 @@ def build():
     return out, engine_file
 
 
-def stale_engines(current):
-    if not os.path.isdir(ENGINE_DIR):
-        return []
-    return [os.path.join(ENGINE_DIR, fn) for fn in sorted(os.listdir(ENGINE_DIR))
-            if ENGINE_NAME.match(fn) and fn != current]
+# 빌드가 통째로 맡는 폴더. 이 안에서 빌드가 찍지 않은 파일은 낡은 것이다(옛 해시의 엔진, 지운 스크립트 따위).
+OWNED_DIRS = [ENGINE_DIR, os.path.join(SITE, "static"), os.path.join(SITE, "fonts")]
+
+
+def stale_files(outputs):
+    """(남은 파일, 대소문자만 다른 파일) 을 돌려준다.
+
+    macOS 처럼 대소문자를 가리지 않는 파일 시스템에서는 이름의 대소문자만 다른 옛 파일이 새 산출물과
+    같은 파일이다. 그런 파일을 남은 파일로 보고 지우면 방금 쓴 산출물이 지워진다. 그래서 따로 센다.
+    .DS_Store 는 macOS 의 Finder 가 만드는 것이라 세지 않는다(.gitignore 에 있다).
+    """
+    keep = set(outputs)
+    keep_lower = {k.lower() for k in outputs}
+    stale, case = [], []
+    for root_dir in OWNED_DIRS:
+        for dirpath, _dirnames, filenames in os.walk(root_dir):
+            for fn in filenames:
+                path = os.path.join(dirpath, fn)
+                if path in keep or fn == ".DS_Store":
+                    continue
+                (case if path.lower() in keep_lower else stale).append(path)
+    return sorted(stale), sorted(case)
+
+
+def fix_case(path):
+    """path 의 site/ 아래 마디(폴더와 파일) 가운데 대소문자만 다른 옛 이름이 있으면 path 의 이름으로 바꾼다."""
+    parts = os.path.relpath(path, SITE).split(os.sep)
+    cur = SITE
+    for part in parts:
+        target = os.path.join(cur, part)
+        if os.path.isdir(cur):
+            for other in os.listdir(cur):
+                if other != part and other.lower() == part.lower():
+                    tmp = os.path.join(cur, other + ".rename-tmp")
+                    os.rename(os.path.join(cur, other), tmp)
+                    os.rename(tmp, target)
+                    break
+        cur = target
 
 
 def main(argv=None):
@@ -359,7 +426,7 @@ def main(argv=None):
     except BuildError as e:
         print(f"빌드가 멈췄습니다: {e}")
         return 2
-    stale = stale_engines(engine_file)
+    stale, case = stale_files(outputs)
 
     if args.check:
         problems = []
@@ -368,7 +435,8 @@ def main(argv=None):
                 problems.append(f"없음  {rel(path)}")
             elif read_bytes(path) != data:
                 problems.append(f"다름  {rel(path)}")
-        problems += [f"낡음  {rel(p)}" for p in stale]
+        problems += [f"남음  {rel(p)} (빌드가 찍지 않은 파일)" for p in stale]
+        problems += [f"이름  {rel(p)} (대소문자가 산출물과 다름)" for p in case]
         if problems:
             print("site/ 가 지금의 원본과 다릅니다. python3 goethe-playground/press/build.py 를 돌려 주십시오.")
             for line in problems:
@@ -378,6 +446,7 @@ def main(argv=None):
         return 0
 
     for path, data in sorted(outputs.items()):
+        fix_case(path)
         if os.path.exists(path) and read_bytes(path) == data:
             print(f"그대로  {rel(path)}")
             continue
