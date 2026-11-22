@@ -13,7 +13,7 @@ from .evidence import print_audit, run_audit
 from .impl import print_test, run_test
 from .monitor import print_monitor, run_monitor
 from .questions import print_questions, run_questions
-from .result import print_errors
+from .result import print_errors, print_warnings
 
 
 COMMANDS = {"check": (run_check, print_check), "test": (run_test, print_test),
@@ -28,6 +28,7 @@ def execute(args):
 
 def show(res):
     """결과를 사람이 읽는 글로 찍는다. 명령이 도중에 멈췄으면 멈추기 전까지 찍고 '오류: …' 줄을 붙인다."""
+    print_warnings(res)
     COMMANDS[res["command"]][1](res)
     print_errors(res)
 

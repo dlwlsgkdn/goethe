@@ -9,6 +9,7 @@
   summary      {"result": "pass" | "fail" | "error", "errors": n, "warnings": n, "notes": n}
   diagnostics  이 실행이 낸 모든 진단(registry.diag 의 사전), 사람용 출력에 나오는 차례대로
   errors       명령을 멈춘 진단들(종료 코드 2). 사람용 출력에서는 '오류: …' 줄이다
+  warnings     조용히 받던 입력의 경고(lint). 사람용 출력에서는 맨 앞의 '주의: …' 줄이다
 그 밖의 키는 명령마다 다르다. 명령이 도중에 멈추면 멈추기 전까지의 키만 있다.
 """
 FORMAT = 1
@@ -16,13 +17,19 @@ FORMAT = 1
 
 def new(command):
     return {"format": FORMAT, "command": command, "exit": None, "summary": None,
-            "diagnostics": [], "errors": []}
+            "diagnostics": [], "errors": [], "warnings": []}
 
 
 def add(res, d):
     """진단 d 를 결과에 더하고 d 를 돌려준다."""
     res["diagnostics"].append(d)
     return d
+
+
+def warn(res, ws):
+    """경고들을 결과에 더한다."""
+    for w in ws:
+        res["warnings"].append(add(res, w))
 
 
 def finish(res, code):
@@ -40,6 +47,13 @@ def failed(res, err):
     for d in err.diagnostics:
         res["errors"].append(add(res, d.to_dict()))
     return finish(res, 2)
+
+
+def print_warnings(res):
+    for d in res["warnings"]:
+        print(f"주의: {d['message']}")
+    if res["warnings"]:
+        print()
 
 
 def print_errors(res):

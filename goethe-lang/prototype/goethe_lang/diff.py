@@ -10,11 +10,12 @@ from .closure import closure
 from .errors import GoetheError
 from .explore import exploration_problems, explore, run_example
 from .fmt import describe, fmt_trace
+from .lint import load
 from .model import Model
 from .questions import distinguish
 from .registry import diag
-from .result import add, failed, finish, new
-from .syntax import load, rel
+from .result import add, failed, finish, new, warn
+from .syntax import rel
 
 
 def stmt_index(feat):
@@ -65,8 +66,10 @@ def guarantee_changes(old, new, at):
 def run_diff(args):
     res = new("diff")
     try:
-        vocab, old, world = load(args.old, args.world)
-        _, new_, _ = load(args.new, args.world)
+        vocab, old, world, ws = load(args.old, args.world)
+        warn(res, ws)
+        _, new_, _, ws = load(args.new, args.world)
+        warn(res, ws)
     except GoetheError as e:
         return failed(res, e)
     m_old = Model(vocab, old, world)

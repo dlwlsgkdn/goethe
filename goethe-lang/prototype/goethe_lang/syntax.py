@@ -8,7 +8,8 @@ import re
 
 from .errors import GoetheError
 from .expr import Parser
-from .ir import SECTIONS, Feature, Vocab, World, walk
+from .ir import Feature, SECTIONS, Vocab, World, walk
+from .registry import part
 
 
 class Line(str):
@@ -42,20 +43,40 @@ def at_line(s, **at):
 
 def parse_world(path):
     w = World()
+    order_lines = {}
     for ln in read_lines(path):
         s = numbered(ln.strip(), ln.no)
         if not s:
             continue
+        bad = GoetheError("world-syntax", at_line(s), text=s)
         if s.startswith("world"):
-            w.name = s.split()[1]
+            parts = s.split()
+            if len(parts) != 2:
+                raise bad
+            w.name = parts[1]
         elif s.startswith("stock"):
             m = re.match(r"stock (\w+): on_hand (\d+)$", s)
+            if not m:
+                raise bad
             w.stocks[m.group(1)] = int(m.group(2))
         elif s.startswith("order"):
-            m = re.match(r"order (\w+): (.*)$", s)
-            w.orders[m.group(1)] = [(a, int(b)) for a, b in re.findall(r"(\w+) x (\d+)", m.group(2))]
+            m = re.match(r"order (\w+):\s*(.*)$", s)
+            if not m:
+                raise bad
+            items = []
+            for item in [x.strip() for x in m.group(2).split(",") if x.strip()]:
+                mi = re.match(r"(\w+) x (\d+)$", item)
+                if not mi:   # 'A x two', 쉼표가 빠진 'A x 1 B x 2' 따위를 조용히 버리지 않는다(발견 13)
+                    raise bad
+                items.append((mi.group(1), int(mi.group(2))))
+            w.orders[m.group(1)] = items
+            order_lines[m.group(1)] = s
         else:
-            raise GoetheError("world-syntax", at_line(s), text=s)
+            raise bad
+    for o, items in w.orders.items():
+        for sku, _ in items:
+            if sku not in w.stocks:
+                raise GoetheError("unknown-stock", at_line(order_lines[o]), world=w.name, order=o, sku=sku)
     return w
 
 
@@ -77,6 +98,8 @@ def parse_vocab(path):
         if head.startswith("vocabulary"):
             v.name = head.split()[1]
         elif head.startswith("entity"):
+            if len(head.split()) < 2:
+                raise GoetheError("entity-form", at_line(head), text=head)
             ent = head.split()[1]
             for f in b[1:]:
                 nm, _, ty = f.partition(":")
@@ -88,6 +111,8 @@ def parse_vocab(path):
                         v.states = vals
         elif head.startswith("define"):
             m = re.match(r"define\s+(\w+)\(([\w, ]*)\)", head)
+            if not m:
+                raise GoetheError("define-form", at_line(head), text=head)
             body, since, in_body = [], None, False
             for l in b[1:]:
                 if l.startswith("since"):
@@ -226,6 +251,8 @@ def parse_feature(path, enums):
     for l in buf["observes"]:
         if l.startswith("timer"):
             m = re.match(r"timer\s+(\w+)\s*:\s*(.*)$", l)
+            if not m:
+                raise GoetheError("timer-form", at_line(l, section="observes"), text=l)
             body, _, br = m.group(2).partition("; if broken:")
             t = parse_constraint(m.group(1), body.strip(), br.strip() or None,
                                  at_line(l, section="observes", statement=m.group(1)))
@@ -255,6 +282,8 @@ def parse_feature(path, enums):
         if cells[0] == "#":
             continue
         where = at_line(l, section="lifecycle", row=cells[0])
+        if len(cells) not in (4, 6):
+            raise GoetheError("cell-count", where, rid=cells[0], n=len(cells))
         row = {"id": cells[0], "in": [x.strip() for x in cells[1].split(",")],
                "on": [x.strip() for x in cells[2].split(",")],
                "guard": None, "guard_text": "always", "next": None, "emits": [],
@@ -326,8 +355,11 @@ def find_vocab(feature_path, name):
     d = os.path.dirname(os.path.abspath(feature_path))
     for fn in sorted(os.listdir(d)):
         if fn.endswith(".goethe"):
-            with open(os.path.join(d, fn), encoding="utf-8") as fh:
-                first = fh.readline().split()
+            try:
+                with open(os.path.join(d, fn), encoding="utf-8") as fh:
+                    first = fh.readline().split()
+            except UnicodeDecodeError:   # UTF-8 이 아닌 다른 파일은 어휘가 아니다
+                continue
             if first[:2] == ["vocabulary", name]:
                 return os.path.join(d, fn)
     raise GoetheError("vocabulary-not-found", {"line": 1}, name=name)
@@ -349,14 +381,27 @@ def in_file(role, path, fn, *a):
         raise e.locate(file=rel(path), role=role)
 
 
+def need_file(role, path):
+    if not os.path.isfile(path):
+        raise GoetheError("file-not-found", {"file": rel(path), "role": role},
+                          what=part("file-not-found", role), path=rel(path))
+
+
 def load(feature_path, world_path=None):
+    need_file("feature", feature_path)
     with open(feature_path, encoding="utf-8") as fh:
-        m = re.search(r"uses\s+(\w+)", fh.readline())
+        first = fh.readline()
+    m = re.match(r"feature\s+(\w+)\s+uses\s+(\w+)", first)
+    if not m:
+        raise GoetheError("feature-header", {"file": rel(feature_path), "role": "feature", "line": 1},
+                          text=first.rstrip("\r\n"))
+    m = re.search(r"uses\s+(\w+)", first)
     vocab_path = in_file("feature", feature_path, find_vocab, feature_path, m.group(1))
     vocab = in_file("vocabulary", vocab_path, parse_vocab, vocab_path)
     feat = in_file("feature", feature_path, parse_feature, feature_path, vocab.enums)
     if world_path is None:
         world_path = os.path.join(os.path.dirname(os.path.abspath(feature_path)), "small.world")
+    need_file("world", world_path)
     world = in_file("world", world_path, parse_world, world_path)
     world.path = world_path
     return vocab, feat, world

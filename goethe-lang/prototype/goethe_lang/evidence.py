@@ -9,9 +9,10 @@ import json
 import os
 
 from .errors import GoetheError
+from .lint import load
 from .registry import diag, part
-from .result import add, failed, finish, new
-from .syntax import load, read_lines, rel
+from .result import add, failed, finish, new, warn
+from .syntax import read_lines, rel
 
 
 # ───────────────────────── 증거 장부 ─────────────────────────
@@ -34,7 +35,13 @@ def ledger_load(feature_path):
     p = ledger_path(feature_path)
     if os.path.exists(p):
         with open(p, encoding="utf-8") as fh:
-            return json.load(fh)
+            try:
+                led = json.load(fh)
+            except ValueError:
+                led = None
+        if not isinstance(led, dict):
+            raise GoetheError("ledger-syntax", {"file": rel(p), "role": "ledger"}, path=rel(p))
+        return led
     return {}
 
 
@@ -65,11 +72,15 @@ def hashes(feat, vocab, world):
 def run_audit(args):
     res = new("audit")
     try:
-        vocab, feat, world = load(args.feature, args.world)
+        vocab, feat, world, ws = load(args.feature, args.world)
+        warn(res, ws)
     except GoetheError as e:
         return failed(res, e)
     shash = hashes(feat, vocab, world)
-    entry = ledger_load(args.feature).get(feat.name, {})
+    try:
+        entry = ledger_load(args.feature).get(feat.name, {})
+    except GoetheError as e:
+        return failed(res, e)
     stale = bool(entry) and entry.get("spec_hash") != shash
     items = {} if stale else entry.get("items", {})
     lpath, fpath = rel(ledger_path(args.feature)), rel(feat.path)

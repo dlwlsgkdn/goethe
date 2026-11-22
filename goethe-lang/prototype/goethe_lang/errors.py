@@ -37,5 +37,5 @@ class GoetheError(Exception):
 class WDViolation(Exception):
     """잘 정의되지 않은 산술 (Count가 음수가 됨). 문안은 레지스트리 'negative' 의 조각이다."""
 
-    def __init__(self, name, **params):
-        super().__init__(part("negative", name, **params))
+    def __init__(self, piece, **params):
+        super().__init__(part("negative", piece, **params))

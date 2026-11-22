@@ -87,9 +87,9 @@ def lookup(code):
     return ENTRIES[code]
 
 
-def part(code, name, **params):
-    """코드 code 의 조각 틀 name 을 채운 글."""
-    return ENTRIES[code].parts[name].format(**params)
+def part(code, piece, **params):
+    """코드 code 의 조각 틀 piece 를 채운 글."""
+    return ENTRIES[code].parts[piece].format(**params)
 
 
 class Diagnostic:
@@ -228,6 +228,19 @@ guide("void", "`주의` (audit): 증거를 무효로 처리함", "진술이나 �
       ["check, test, monitor를 다시 실행해 증거를 쌓는다."], ["lower-requires"])
 guide("unapproved", "`승인되지 않은 진술입니다` (audit)", "사람이 아직 승인하지 않았다.",
       ["사람에게 승인을 요청한다."], ["edit-human-files"], "always")
+guide("not-found", "`… 파일 … 을(를) 찾지 못했습니다`", "명령에 준 파일이 없다.",
+      ["파일 이름과 경로를 고쳐 다시 실행한다."])
+guide("header", "`첫 줄은 'feature <이름> uses <어휘>' 이어야 합니다`", "기능 파일의 첫 줄이 머리가 아니다.",
+      ["첫 줄을 4절의 머리 꼴로 쓴다."])
+guide("world-ref", "`범위 … 에 없는 주문`, `없는 재고`", "예시나 로그가 범위에 없는 개체를 가리킨다.",
+      ["예시라면 사람에게 알린다.", "범위 파일은 고치지 않는다."], ["edit-examples", "edit-human-files"], "always")
+guide("log", "`로그 … 번째 줄을 해석하지 못했습니다`, `증거 장부 … 을(를) 읽지 못했습니다`",
+      "로그나 증거 장부가 정해진 꼴이 아니다.",
+      ["로그는 줄마다 t, dir, event, order 가 있는 JSON 으로 만든다.",
+       "장부가 깨졌으면 사람에게 알린다. 장부는 도구가 쓰므로 손으로 고치지 않는다."], [], "conditional")
+guide("silent", "`주의:` (조용히 받던 입력)", "검사기가 읽기는 했지만 쓴 사람의 뜻과 다르게 읽었을 수 있다.",
+      ["주의가 가리키는 줄을 고친다.", "어휘, 범위, 예시에 걸린 주의는 고치지 않고 사람에게 알린다."],
+      ["edit-examples", "edit-human-files"], "conditional")
 
 
 # ───────────────────────── 구역: syntax (파일을 읽는 단계) ─────────────────────────
@@ -249,7 +262,45 @@ entry("policy-unsupported", "error", "오류",
       "policy 결정표는 아직 지원하지 않습니다. 지금은 none 이라고만 적을 수 있습니다.", "policy", "syntax")
 entry("expr-syntax", "error", "오류", "식을 해석하지 못했습니다 ({reason}): {text!r}, 토큰 {pos}", "expr", "syntax",
       parts={"need-symbol": "'{c}' 가 필요함", "need-word": "'{c}' 가 필요함", "need-name": "이름이 필요함",
-             "trailing": "해석되지 않은 부분이 남음", "need-term": "항이 필요함"})
+             "trailing": "해석되지 않은 부분이 남음", "need-term": "항이 필요함",
+             "ascii-name": "식의 이름에는 영문자, 숫자, _ 만 쓸 수 있음: {name}"})
+entry("file-not-found", "error", "오류", "{what} 파일 {path} 을(를) 찾지 못했습니다", "not-found", "usage",
+      parts={"feature": "기능", "world": "범위", "log": "로그", "impl": "구현"})
+entry("feature-header", "error", "오류", "첫 줄은 'feature <이름> uses <어휘>' 이어야 합니다: {text!r}", "header", "syntax")
+entry("timer-form", "error", "오류", "timer 줄을 해석하지 못했습니다: {text}", "form", "syntax")
+entry("define-form", "error", "오류", "define 줄을 해석하지 못했습니다: {text}", "human-file", "syntax")
+entry("entity-form", "error", "오류", "entity 줄에 이름이 없습니다: {text}", "human-file", "syntax")
+entry("unknown-stock", "error", "오류", "범위 {world} 의 주문 {order} 이(가) 범위에 없는 재고 {sku} 을(를) 가리킵니다",
+      "world-ref", "syntax")
+entry("unknown-order", "error", "오류", "{where}: 범위 {world} 에 없는 주문 {order} 을(를) 가리킵니다", "world-ref",
+      "syntax", parts={"log-line": "로그 {no}번째 줄"})
+entry("log-syntax", "error", "오류", "로그 {no}번째 줄을 해석하지 못했습니다: {reason}", "log", "syntax",
+      parts={"not-json": "JSON 이 아닙니다", "missing": "{key} 이(가) 없습니다", "t": "t 는 수여야 합니다",
+             "dir": "dir 은 in 이나 out 이어야 합니다"})
+entry("ledger-syntax", "error", "오류", "증거 장부 {path} 을(를) 읽지 못했습니다: JSON 이 아닙니다", "log", "syntax")
+
+
+# ───────────────────────── 구역: lint (조용히 받던 입력의 경고, G9와 발견 13) ─────────────────────────
+# 종료 코드는 바꾸지 않는다. 사람용 출력에서는 맨 앞의 '주의: …' 줄이다.
+
+zone("lint")
+entry("example-unknown-event", "warning", "주의",
+      "{id}: 예시의 trace 에 observes 의 수신 사건이 아닌 {event} 이(가) 있습니다. 이 사건은 아무 일도 일으키지 않습니다",
+      "silent")
+entry("count-unknown-event", "warning", "주의",
+      "{where}: count of {event} 의 사건 {event} 이(가) observes 에 없어서 그 횟수는 늘 0 입니다", "silent")
+entry("count-over-cap", "warning", "주의",
+      "{where}: 사건 횟수는 {cap} 에서 멈추므로(포화) '{op} {n}' 비교는 실제 횟수와 다를 수 있습니다", "silent")
+entry("duplicate-row-id", "warning", "주의", "lifecycle 의 행 번호 #{rid} 이(가) 여러 행에 쓰였습니다", "silent")
+entry("duplicate-statement-id", "warning", "주의", "문장 번호 {id} 이(가) 여러 문장에 쓰였습니다", "silent")
+entry("next-unknown-state", "warning", "주의", "lifecycle #{rid}: next 칸의 {state} 은(는) 어휘에 없는 상태입니다", "silent")
+entry("comment-in-text", "warning", "주의",
+      "{file} {line}번째 줄: -- 앞에 빈칸이 없어 낱말 중간부터 주석으로 잘렸습니다: {text!r}", "silent")
+entry("requires-unknown-kind", "warning", "주의",
+      "{id}: requires 의 {kind!r} 은(는) 증거의 종류(proved, checked, tested, monitored, assumed)가 아닙니다. "
+      "쉼표가 빠졌을 수 있습니다", "silent")
+entry("log-unknown-event", "warning", "주의",
+      "로그 {no}번째 줄의 수신 사건 {event} 은(는) 이 기능의 observes 에 없어서 아무 일도 일으키지 않습니다", "silent")
 
 
 # ───────────────────────── 구역: model (식의 평가) ─────────────────────────

@@ -6,19 +6,27 @@ run_check 가 결과를 만들고 print_check 가 그것을 찍는다(result).
 """
 from .closure import closure
 from .errors import GoetheError
-from .evidence import hashes, ledger_record
+from .evidence import hashes, ledger_load, ledger_record
 from .explore import exploration_problems, explore, run_example
 from .fmt import describe, fmt_trace
+from .lint import load
 from .model import Model
 from .registry import diag
-from .result import add, failed, finish, new
-from .syntax import load, rel
+from .result import add, failed, finish, new, warn
+from .syntax import rel
+
+
+def row_order(rid):
+    """행 번호의 차례. 수가 아닌 번호(8a 따위)는 수인 번호 뒤에 글자 차례로 둔다."""
+    return (0, int(rid), "") if rid.isdigit() else (1, 0, rid)
 
 
 def run_check(args):
     res = new("check")
     try:
-        vocab, feat, world = load(args.feature, args.world)
+        vocab, feat, world, ws = load(args.feature, args.world)
+        warn(res, ws)
+        ledger_load(args.feature)   # 장부가 깨졌으면 증거를 쌓기 전에 알린다
     except GoetheError as e:
         return failed(res, e)
     res.update(feature=feat.name, vocabulary=vocab.name,
@@ -34,7 +42,7 @@ def run_check(args):
     fpath = rel(feat.path)
     row_line = {r["id"]: r.get("line") for r in feat.rows}
     frontier = []
-    for row, handler in sorted(rep["frontier"].items(), key=lambda x: int(x[0])):
+    for row, handler in sorted(rep["frontier"].items(), key=lambda x: row_order(x[0])):
         frontier.append(add(res, diag("handed-off", {"file": fpath, "role": "feature", "section": "lifecycle",
                                                      "row": row, "line": row_line.get(row)},
                                       rid=row, handler=handler)))

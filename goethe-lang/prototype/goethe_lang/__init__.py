@@ -12,6 +12,7 @@
   model      진술의 실행 의미: 식의 평가와 사건 하나의 전이
   fmt        사건, 시나리오, 전이를 사람이 읽는 글로
   closure    닫힘 검사(정적)
+  lint       조용히 받던 입력의 경고, 범위에 없는 주문을 가리키는 예시(명령은 이것의 load 로 읽는다)
   explore    유한 범위 탐색
   evidence   증거 장부와 감사(명령 audit)
   check      명령 check

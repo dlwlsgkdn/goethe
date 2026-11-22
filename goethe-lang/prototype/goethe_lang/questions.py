@@ -12,10 +12,11 @@ from .errors import GoetheError
 from .explore import MAX_STATES, exploration_problems, explore, run_example
 from .fmt import describe, fmt_trace
 from .ir import walk
+from .lint import load
 from .model import Model, safe_step
 from .registry import diag
-from .result import add, failed, finish, new
-from .syntax import load, rel
+from .result import add, failed, finish, new, warn
+from .syntax import rel
 
 
 # ───────────────────────── 변이 ─────────────────────────
@@ -103,7 +104,8 @@ def distinguish(m1, m2, collect_all=False, max_states=MAX_STATES):
 def run_questions(args):
     res = new("questions")
     try:
-        vocab, feat, world = load(args.feature, args.world)
+        vocab, feat, world, ws = load(args.feature, args.world)
+        warn(res, ws)
     except GoetheError as e:
         return failed(res, e)
     base = Model(vocab, feat, world)

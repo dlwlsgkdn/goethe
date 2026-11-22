@@ -9,18 +9,40 @@ import os
 from collections import Counter
 
 from .errors import GoetheError
-from .evidence import hashes, ledger_record
+from .evidence import hashes, ledger_load, ledger_record
 from .fmt import fmt_em, fmt_ems, fmt_ev
+from .lint import load
 from .model import Model, View, ev, safe_step
-from .registry import diag
-from .result import add, failed, finish, new
-from .syntax import load, rel
+from .registry import diag, part
+from .result import add, failed, finish, new, warn
+from .syntax import need_file, rel
+
+
+def read_record(line, no, lpath):
+    """로그의 한 줄. 꼴이 맞지 않으면 그 줄 번호를 단 log-syntax 오류다."""
+    at = {"file": lpath, "role": "log", "line": no}
+    try:
+        rec = json.loads(line)
+    except ValueError:
+        rec = None
+    if not isinstance(rec, dict):
+        raise GoetheError("log-syntax", at, no=no, reason=part("log-syntax", "not-json"), why="not-json")
+    for key in ("t", "dir", "event", "order"):
+        if key not in rec:
+            raise GoetheError("log-syntax", at, no=no, reason=part("log-syntax", "missing", key=key), why="missing")
+    if isinstance(rec["t"], bool) or not isinstance(rec["t"], (int, float)):
+        raise GoetheError("log-syntax", at, no=no, reason=part("log-syntax", "t"), why="t")
+    if rec["dir"] not in ("in", "out"):
+        raise GoetheError("log-syntax", at, no=no, reason=part("log-syntax", "dir"), why="dir")
+    return rec
 
 
 def run_monitor(args):
     res = new("monitor")
     try:
-        vocab, feat, world = load(args.feature, args.world)
+        vocab, feat, world, ws = load(args.feature, args.world)
+        warn(res, ws)
+        ledger_load(args.feature)   # 장부가 깨졌으면 증거를 쌓기 전에 알린다
     except GoetheError as e:
         return failed(res, e)
     model = Model(vocab, feat, world)
@@ -55,17 +77,23 @@ def run_monitor(args):
 
     no = 0
     try:
+        need_file("log", args.log)
         with open(args.log, encoding="utf-8") as fh:
             for no, line in enumerate(fh, 1):
                 if not line.strip():
                     continue
-                rec = json.loads(line)
+                rec = read_record(line, no, lpath)
                 t = rec["t"]
+                if rec["order"] not in model.order_ids:
+                    raise GoetheError("unknown-order", log_at(no), where=part("unknown-order", "log-line", no=no),
+                                      world=world.name, order=rec["order"])
                 check_deadlines(t, no)
                 if rec["dir"] == "in":
                     flush()
                     n_in += 1
                     evn, o = rec["event"], rec["order"]
+                    if evn not in feat.received:
+                        warn(res, [diag("log-unknown-event", log_at(no), no=no, event=evn)])
                     last_in = (t, evn, o, no)
                     c = model.constraint_for.get(evn)
                     if c:

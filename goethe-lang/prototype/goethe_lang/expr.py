@@ -33,6 +33,11 @@ def tokenize(s):
 class Parser:
     def __init__(self, text, enums):
         self.text, self.t, self.i, self.enums = text, tokenize(text), 0, enums
+        for j, (k, v) in enumerate(self.t):   # 한글 따위의 이름은 기호 하나하나로 갈려 엉뚱한 이유로 실패한다(발견 13)
+            if k == "sym" and v.isalpha():
+                self.i = j
+                name = re.match(r"\w+", text[text.index(v):]).group(0)
+                self.fail("ascii-name", name=name)
 
     def peek(self, k=0):
         j = self.i + k

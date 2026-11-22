@@ -12,13 +12,14 @@ from collections import Counter
 
 from .closure import closure
 from .errors import GoetheError
-from .evidence import file_hash, hashes, ledger_path, ledger_record
+from .evidence import file_hash, hashes, ledger_load, ledger_path, ledger_record
 from .explore import exploration_problems, explore
 from .fmt import describe, fmt_ems, fmt_trace
+from .lint import load
 from .model import Model, safe_step
 from .registry import diag, part
-from .result import add, failed, finish, new
-from .syntax import load, rel
+from .result import add, failed, finish, new, warn
+from .syntax import need_file, rel
 
 
 def load_impl(path):
@@ -46,7 +47,9 @@ def compare(model, r, got, obs):
 def run_test(args):
     res = new("test")
     try:
-        vocab, feat, world = load(args.feature, args.world)
+        vocab, feat, world, ws = load(args.feature, args.world)
+        warn(res, ws)
+        ledger_load(args.feature)   # 장부가 깨졌으면 증거를 쌓기 전에 알린다
         model = Model(vocab, feat, world)
         rep = explore(model, args.max_states)
     except GoetheError as e:
@@ -57,6 +60,10 @@ def run_test(args):
         res["refusal"] = add(res, diag("spec-not-checked", {"file": rel(feat.path), "role": "feature"}))
         return finish(res, 1)
     res["spec_ok"] = True
+    try:
+        need_file("impl", args.impl)
+    except GoetheError as e:
+        return failed(res, e)
     Service = load_impl(args.impl)
     wd = world_dict(world)
     skip = ("handled", "impossible", "no-row", "guard-error", "wd")
@@ -114,6 +121,8 @@ def print_test(res):
         return
     if not res["spec_ok"]:
         print(res["refusal"]["message"])
+        return
+    if res["errors"]:
         return
     print(f"구현 {res['impl']} 을(를) 기능 {res['feature']} 와(과) 대조\n")
     m = res["mismatch"]
