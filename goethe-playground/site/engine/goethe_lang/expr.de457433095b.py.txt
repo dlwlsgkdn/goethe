@@ -1,0 +1,172 @@
+# -*- coding: utf-8 -*-
+"""조건식의 구문: 글을 토큰으로 나누고 식 트리로 해석한다.
+
+when 칸, always·within 문장, 예시의 expect, 어휘의 define 과 사건의 효과가 모두 이 파서를 쓴다.
+식 트리의 모양은 ir 의 머리말에 있다.
+"""
+import re
+
+from .errors import GoetheError
+
+
+TOK = re.compile(r"\s*(?:(\d+)|([A-Za-z_][A-Za-z0-9_]*)|(\S))")
+CMP = [("at", "least"), ("at", "most"), ("more", "than"), ("less", "than"), ("equals",)]
+
+
+def tokenize(s):
+    out, pos, s = [], 0, s.strip()
+    while pos < len(s):
+        m = TOK.match(s, pos)
+        if not m:
+            break
+        pos = m.end()
+        if m.group(1):
+            out.append(("num", m.group(1)))
+        elif m.group(2):
+            out.append(("word", m.group(2)))
+        else:
+            out.append(("sym", m.group(3)))
+    return out
+
+
+class Parser:
+    def __init__(self, text, enums):
+        self.text, self.t, self.i, self.enums = text, tokenize(text), 0, enums
+
+    def peek(self, k=0):
+        j = self.i + k
+        return self.t[j] if j < len(self.t) else ("end", "")
+
+    def take(self, *ws):
+        if all(self.peek(k) == ("word", w) for k, w in enumerate(ws)):
+            self.i += len(ws)
+            return True
+        return False
+
+    def sym(self, c):
+        if self.peek() == ("sym", c):
+            self.i += 1
+            return True
+        return False
+
+    def need(self, c):
+        if not self.sym(c):
+            self.fail(f"'{c}' 가 필요함")
+
+    def need_word(self, w):
+        if not self.take(w):
+            self.fail(f"'{w}' 가 필요함")
+
+    def name(self):
+        k, v = self.peek()
+        if k != "word":
+            self.fail("이름이 필요함")
+        self.i += 1
+        return v
+
+    def fail(self, msg):
+        raise GoetheError(f"식을 해석하지 못했습니다 ({msg}): {self.text!r}, 토큰 {self.i}")
+
+    def done(self):
+        if self.i != len(self.t):
+            self.fail("해석되지 않은 부분이 남음")
+
+    def bool(self):
+        for q, tag in (("every", "forall"), ("some", "forsome")):
+            if self.take("for", q):
+                var = self.name()
+                self.need_word("in")
+                coll = self.coll()
+                self.need(":")
+                return (tag, var, coll, self.bool())
+        left = self.neg()
+        while self.take("and"):
+            left = ("and", left, self.neg())
+        return left
+
+    def neg(self):
+        if self.take("not"):
+            return ("not", self.neg())
+        return self.cmp()
+
+    def cmp(self):
+        a = self.arith()
+        for ws in CMP:
+            if self.take(*ws):
+                return ("cmp", " ".join(ws), a, self.arith())
+        if self.take("is", "one", "of"):
+            names = [self.name()]
+            while self.sym(","):
+                names.append(self.name())
+            return ("oneof", a, names)
+        return a
+
+    def arith(self):
+        t = self.term()
+        while self.peek() in (("sym", "+"), ("sym", "-")):
+            op = self.peek()[1]
+            self.i += 1
+            t = ("bin", op, t, self.term())
+        return t
+
+    def term(self):
+        k, v = self.peek()
+        if k == "num":
+            self.i += 1
+            return ("num", int(v))
+        if self.sym("("):
+            e = self.bool()
+            self.need(")")
+            return e
+        if self.take("count", "of"):
+            evn = self.name()
+            self.need("(")
+            arg = self.arith()
+            self.need(")")
+            return ("count", evn, arg)
+        if self.take("sum", "of"):
+            e = self.arith()
+            self.need_word("for")
+            var = self.name()
+            self.need_word("in")
+            coll, cond = self.coll(), None
+            if self.take("where"):
+                cond = self.bool()
+            return ("sum", e, var, coll, cond)
+        if self.take("stock", "of"):
+            return ("stockof", self.path())
+        if k == "word":
+            if self.peek(1) == ("sym", "("):
+                nm = self.name()
+                self.need("(")
+                args = []
+                if not self.sym(")"):
+                    args.append(self.arith())
+                    while self.sym(","):
+                        args.append(self.arith())
+                    self.need(")")
+                return ("call", nm, args)
+            return self.path()
+        self.fail("항이 필요함")
+
+    def path(self):
+        e = ("var", self.name())
+        while self.sym("."):
+            e = ("field", e, self.name())
+        return e
+
+    def coll(self):
+        if self.take("orders"):
+            states = None
+            if self.peek() == ("word", "in") and self.peek(1)[1] in self.enums:
+                self.i += 1
+                states = [self.name()]
+                while self.peek() == ("sym", ",") and self.peek(1)[1] in self.enums:
+                    self.i += 1
+                    states.append(self.name())
+            return ("orders", states)
+        if self.take("stocks"):
+            return ("stocks",)
+        if self.take("lines", "of"):
+            return ("linesof", self.coll())
+        return ("pathcoll", self.path())

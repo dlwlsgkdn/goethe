@@ -7,8 +7,8 @@
   python3 -m tests.conformance --bless     실제 출력으로 기대 출력을 갱신한다
 
 사례 하나는 이 폴더 아래의 폴더 하나다. 들어가는 파일은 README.md 에 있다.
-사례마다 prototype/ 을 임시 폴더에 복사하고 그 안에서 goethe.py 를 부르므로,
-사례끼리 증거 장부를 나누지 않고 prototype/ 의 장부도 건드리지 않는다.
+사례마다 prototype/ 의 파일과 검사기 패키지 goethe_lang/ 을 임시 폴더에 복사하고 그 안에서
+goethe.py 를 부르므로, 사례끼리 증거 장부를 나누지 않고 prototype/ 의 장부도 건드리지 않는다.
 """
 import argparse
 import difflib
@@ -24,6 +24,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 GOETHE_LANG = os.path.dirname(os.path.dirname(HERE))
 PROTOTYPE = os.path.join(GOETHE_LANG, "prototype")
 LEDGER = ".goethe-evidence.json"
+PACKAGE = "goethe_lang"   # goethe.py 가 부르는 검사기의 본체
 TIMEOUT = 300   # 명령 하나의 시간 제한(초)
 
 
@@ -36,11 +37,16 @@ def command_lines(path):
 
 
 def copy_prototype(dest):
-    """prototype/ 의 파일을 dest 에 복사한다. 하위 폴더와 증거 장부는 옮기지 않는다."""
+    """prototype/ 의 파일과 검사기 패키지 goethe_lang/ 을 dest 에 복사한다.
+
+    증거 장부, 패키지의 바이트코드(__pycache__), 그 밖의 하위 폴더는 옮기지 않는다.
+    """
     for fn in sorted(os.listdir(PROTOTYPE)):
         src = os.path.join(PROTOTYPE, fn)
         if os.path.isfile(src) and fn != LEDGER:
             shutil.copy(src, os.path.join(dest, fn))
+    shutil.copytree(os.path.join(PROTOTYPE, PACKAGE), os.path.join(dest, PACKAGE),
+                    ignore=shutil.ignore_patterns("__pycache__"))
 
 
 def run_goethe(cwd, line):

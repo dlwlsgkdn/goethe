@@ -13,6 +13,7 @@ import shutil
 import tempfile
 import unittest
 from contextlib import redirect_stdout
+from unittest import mock
 
 from tests import conformance, doc_outputs
 
@@ -93,6 +94,36 @@ class RunnerTest(unittest.TestCase):
         code, out = self.run_suite()
         self.assertEqual(code, 1, out)
         self.assertIn("fx/absent.goethe", out)
+
+
+class CopyPrototypeTest(unittest.TestCase):
+    """사례 폴더에는 prototype/ 의 파일과 검사기 패키지 goethe_lang/ 이 들어간다. 장부, 바이트코드, 다른 폴더는 빠진다."""
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp(prefix="goethe-copy-")
+        self.addCleanup(shutil.rmtree, self.dir, True)
+
+    def test_real_package_is_copied(self):
+        conformance.copy_prototype(self.dir)
+        src = os.path.join(conformance.PROTOTYPE, conformance.PACKAGE)
+        want = sorted(f for f in os.listdir(src) if f.endswith(".py"))
+        self.assertIn("cli.py", want)
+        self.assertEqual(sorted(os.listdir(os.path.join(self.dir, conformance.PACKAGE))), want)
+        self.assertTrue(os.path.isfile(os.path.join(self.dir, "goethe.py")))
+
+    def test_ledger_bytecode_and_other_folders_stay_behind(self):
+        fake = os.path.join(self.dir, "prototype")
+        for rel in ["goethe.py", "a.goethe", conformance.LEDGER, "goethe_lang/__init__.py", "goethe_lang/x.py",
+                    "goethe_lang/__pycache__/x.cpython-313.pyc", "other/y.py"]:
+            write(os.path.join(fake, rel), "#\n")
+        dest = os.path.join(self.dir, "case")
+        os.makedirs(dest)
+        with mock.patch.object(conformance, "PROTOTYPE", fake):
+            conformance.copy_prototype(dest)
+        got = sorted(os.path.relpath(os.path.join(d, f), dest)
+                     for d, _, fs in os.walk(dest) for f in fs)
+        self.assertEqual(got, ["a.goethe", "goethe.py", os.path.join("goethe_lang", "__init__.py"),
+                               os.path.join("goethe_lang", "x.py")])
 
 
 class MatchRuleTest(unittest.TestCase):

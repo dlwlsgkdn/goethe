@@ -1,6 +1,6 @@
 # Claude Code 세션 작업 문서
 
-문서 버전 7 (2026-11-22). 짝 문서는 같은 폴더의 `project-session.md`다.
+문서 버전 8 (2026-11-22). 짝 문서는 같은 폴더의 `project-session.md`다.
 
 너는 goethe 저장소에서 코드, 테스트, CI를 고치는 Claude Code 세션이다. 설계 판단은 하지 않는다. 판단이 필요한 곳에서는 멈춘다. 그리고 소유자에게 묻거나, PR 설명의 "프로젝트 세션에 넘길 것"에 적는다.
 
@@ -111,7 +111,7 @@ goethe/                        저장소 최상위
       place_order_missing_row.goethe  place_order_v2.goethe
       log_ok.jsonl  log_late.jsonl
       run_demo.sh  demo_output.txt
-  goethe-playground/           둘째 모듈. 이 문서의 작업은 `ci.yml`의 playground 작업 말고는 건드리지 않는다
+  goethe-playground/           둘째 모듈. 이 문서의 작업은 `ci.yml`의 playground 작업과 다시 찍은 `site/`(§5.3) 말고는 건드리지 않는다
 ```
 
 - `AGENTS.md`는 없다. 최상위 `CLAUDE.md`가 `CONVENTIONS.md`와 이 문서를 가리킨다.
@@ -178,7 +178,7 @@ goethe/                        저장소 최상위
 | --- | --- | --- | --- | --- |
 | C-00 | 저장소 점검과 작업 문서 연결 | 0 | P-00 | 완료 |
 | C-01 | 적합성 묶음, 문서 출력 검사, CI | 0 | 없음 | 완료 |
-| C-02 | 검사기 모듈화 | 0 | C-01 | 대기 |
+| C-02 | 검사기 모듈화 | 0 | C-01 | 완료 |
 | C-03 | 오류 레지스트리와 `--json` | 0 | C-02, P-18 | 대기 |
 | C-04 | LICENSE와 NOTICE | 0 | P-04 | 대기 |
 | C-05 | 설계에 있는 구문의 구현 | 0 | C-06, P-02 | 대기 |
@@ -625,10 +625,11 @@ Claude Code 세션 여럿을 동시에 돌릴 때의 순서와 규칙이다. 단
 | C-04 | `LICENSE`, `NOTICE`, README의 라이선스 절 |
 | playground | `goethe-playground/`, `ci.yml`의 playground 작업 |
 
-여럿이 함께 고치는 파일의 규칙은 둘이다.
+여럿이 함께 고치는 파일의 규칙은 셋이다.
 
 - `guide-ai.md`와 README의 "명령" 표: 자기 명령의 절과 행만 고친다. §8의 표는 C-03 뒤로 생성물이므로, 다시 쌓은 뒤 다시 생성한다.
 - 레지스트리: 자기 모듈의 구역에만 항목을 더한다(C-03의 "레지스트리의 구역").
+- `goethe-playground/site/`: 검사기(`prototype/goethe.py`, `prototype/goethe_lang/`)를 고친 작업은 같은 PR에서 `python3 goethe-playground/press/build.py`로 `site/`를 다시 찍어 함께 올린다. 엔진의 해시가 바뀌면 `build.py --check`가 실패하기 때문이다. 빌드가 찍은 산출물만 올리고 손으로 고치지 않는다. 다시 쌓을 때도 다시 찍는다. 소유자가 PR #13(C-02)에서 정했다.
 
 ### 5.4 세션에 줄 말
 
@@ -668,3 +669,6 @@ Claude Code의 작업은 단계에 이렇게 놓인다.
 - 버전 7 (2026-11-22): 물결 0이 끝난 뒤 사실을 고쳤다. 작업 내용은 바꾸지 않았다.
   - §2의 1: PR #5가 병합되어 CI가 3.9·3.13·3.14 행렬에서 돈다는 것으로 고쳤다.
   - 머리말: 지금 시작할 작업을 물결 1의 C-02로 고쳤다.
+- 버전 8 (2026-11-22): C-02에서 고쳤다.
+  - §3에서 C-02를 `완료`로 바꿨다.
+  - §5.3에 `goethe-playground/site/`를 다시 찍는 규칙을 더하고, §1.4의 goethe-playground 줄에 그 예외를 적었다. 검사기를 고치는 작업마다 playground의 `build.py --check`가 걸리기 때문이다. 소유자가 PR #13에서 Claude의 권장안대로 정했다.

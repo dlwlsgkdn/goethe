@@ -33,8 +33,7 @@ class RunnerTest(unittest.TestCase):
         """격리 실행 층의 출력과 종료 코드가 별도 프로세스의 CLI 와 같다(데모 아홉 명령)."""
         steps = build.demo_steps()
         argvs = [s["argv"] for s in steps]
-        engine = build.read_bytes(os.path.join(build.PROTOTYPE, "goethe.py"))
-        cli = build.cli_run(engine, DEMO_FILES, argvs)
+        cli = build.cli_run(build.engine_tree(), DEMO_FILES, argvs)
         mine, _ = runner.run_job(DEMO_FILES, argvs)
         self.assertEqual(len(cli), len(mine))
         for a, b in zip(cli, mine):
@@ -156,6 +155,20 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(copy, build.read_bytes(os.path.join(build.PROTOTYPE, "goethe.py")))
         self.assertEqual(build.read_bytes(os.path.join(build.ENGINE_DIR, manifest["runner"]["file"])),
                          build.read_bytes(build.RUNNER))
+
+    def test_site_engine_package_is_byte_copy(self):
+        """검사기 패키지 goethe_lang/ 의 .py 파일마다 해시 이름의 사본이 있고, manifest 가 모두 적는다(설계 8.3)."""
+        manifest = build.read_json(os.path.join(build.ENGINE_DIR, "manifest.json"))
+        pkg = manifest["engine"]["package"]
+        src = os.path.join(build.PROTOTYPE, pkg["dir"])
+        want = sorted(f for f in os.listdir(src) if f.endswith(".py"))
+        self.assertIn("cli.py", want)
+        self.assertEqual([f["name"] for f in pkg["files"]], want)
+        for f in pkg["files"]:
+            data = build.read_bytes(os.path.join(src, f["name"]))
+            self.assertEqual(build.read_bytes(os.path.join(build.ENGINE_DIR, f["file"])), data, f["name"])
+            self.assertEqual(f["sha256"], build.sha256(data))
+            self.assertIn(f["sha256"][:12], f["file"])
 
 
 if __name__ == "__main__":
