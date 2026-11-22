@@ -8,6 +8,12 @@
 - assumed 는 증거가 아니므로 감사 표에 충족이 아니라 신뢰(증거 없음)로 나온다.
 - assumed 는 opaque 가정에만 요구할 수 있다(guide-ai.md 4절). 다른 문장에서는 미달이다.
 
+발견 2 와 발견 4 의 나머지(소유자가 PR #20 에서 정함):
+- 승인 기록은 기능 옆의 사람 소유 파일 <기능>.approval 이다. 해시가 지금과 다르면 감사는 실패한다.
+  기록이 없는 승인은 P-10 까지 주의만 찍는다(ApprovalTest).
+- 감사는 장부의 기계 증거를 믿지 않고 장부에 적힌 실행으로 다시 만들어 본다. 다시 만들지 못한 증거는
+  무효다. 감사는 장부를 쓰지 않는다(LedgerTest).
+
 사례마다 prototype/ 을 적합성 묶음과 같은 방식으로 임시 폴더에 복사해서 돌린다.
 """
 import json
@@ -152,6 +158,193 @@ class AuditTest(unittest.TestCase):
         code, out = self.goethe("audit place_order.goethe --json")
         a1 = self.rows(json.loads(out))["A1"]
         self.assertEqual((a1["ok"], a1["evidence"]), (False, []))
+
+
+RECORD = "approved by: owner\ndate: 2026-11-22\nquestions: 3\nhash: {h}\n"
+
+
+class Workspace(AuditTest):
+    """앞의 AuditTest 의 도구를 물려받되 그 시험은 다시 돌리지 않는다(아래에서 이름을 지운다)."""
+
+    def ledger_path(self):
+        return os.path.join(self.dir, ".goethe-evidence.json")
+
+    def read_ledger(self):
+        with open(self.ledger_path(), encoding="utf-8") as fh:
+            return json.load(fh)
+
+    def write_ledger(self, led):
+        with open(self.ledger_path(), "w", encoding="utf-8") as fh:
+            json.dump(led, fh)
+
+    def write(self, name, text):
+        with open(os.path.join(self.dir, name), "w", encoding="utf-8") as fh:
+            fh.write(text)
+
+    def approval_hash(self, feature="place_order.goethe"):
+        res = json.loads(self.goethe(f"audit {feature} --json")[1])
+        return res["approval_record"]["current_hash"]
+
+    def codes(self, res):
+        return [d["code"] for d in res["diagnostics"]]
+
+
+for _name in [n for n in vars(AuditTest) if n.startswith("test_")]:
+    setattr(Workspace, _name, None)
+
+
+class ApprovalTest(Workspace):
+    def test_unbound_approval_is_only_a_warning(self):
+        """P-10 까지: 기록 파일이 없는 승인은 주의만 찍고 종료 코드를 바꾸지 않는다."""
+        code, out, res = self.audit()
+        self.assertEqual(code, 0, out)
+        self.assertIn("  주의  승인이 기록 파일 place_order.approval 에 묶여 있지 않습니다.", out)
+        self.assertEqual(self.codes(res).count("approval-unbound"), 1)
+        rec = res["approval_record"]
+        self.assertEqual((rec["exists"], rec["bound"], rec["path"]), (False, False, "place_order.approval"))
+        self.assertRegex(rec["current_hash"], r"^[0-9a-f]{12}$")
+
+    def test_bound_approval_passes_quietly(self):
+        self.write("place_order.approval", RECORD.format(h=self.approval_hash()))
+        code, out, res = self.audit()
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("묶여 있지 않습니다", out)
+        self.assertEqual([c for c in self.codes(res) if c.startswith("approval-")], [])
+        self.assertTrue(res["approval_record"]["bound"])
+
+    def test_change_after_approval_fails(self):
+        """발견 2: 승인한 뒤에 진술을 바꾸고 승인 줄을 그대로 두면 감사가 실패해야 한다."""
+        h = self.approval_hash()
+        self.variant("place_order.goethe", lambda s: s.replace(
+            "count of PaymentRequested(order) at most 1\n", "count of PaymentRequested(order) at most 2\n"))
+        self.write("place_order.approval", RECORD.format(h=h))
+        code, out, res = self.audit()
+        self.assertEqual(code, 1, out)
+        self.assertIn("  오류  승인 뒤에 진술, 어휘, 범위 가운데 하나가 바뀌었습니다", out)
+        self.assertIn("결과: 실패. 승인 뒤에 진술이 바뀌었습니다.", out)
+        self.assertNotIn("미달 0건", out)
+        self.assertEqual(self.codes(res).count("approval-stale"), 1)
+
+    def test_changed_vocabulary_after_approval_fails(self):
+        h = self.approval_hash()
+        with open(os.path.join(self.dir, "commerce.goethe"), "a", encoding="utf-8") as fh:
+            fh.write("\n")
+            fh.write("define spare(order): order.total at least 0\n")
+        self.write("place_order.approval", RECORD.format(h=h))
+        code, out = self.goethe("audit place_order.goethe")
+        self.assertEqual(code, 1, out)
+        self.assertIn("승인 뒤에 진술, 어휘, 범위 가운데 하나가 바뀌었습니다", out)
+
+    def test_editing_only_the_approval_line_keeps_the_binding(self):
+        """해시는 approved: 줄을 빼고 계산한다. 승인 줄만 고쳐도 기록은 그대로 맞는다."""
+        h = self.approval_hash()
+        self.variant("place_order.goethe", lambda s: s.replace("approved: human, 3 questions",
+                                                               "approved: human, 4 questions"))
+        self.assertEqual(self.approval_hash(), h)
+
+    def test_unapproved_with_all_evidence_says_why(self):
+        self.variant("place_order.goethe", lambda s: s.replace("approved: human, 3 questions", "unapproved"))
+        code, out, res = self.audit()
+        self.assertEqual(code, 1, out)
+        self.assertIn("결과: 실패. 승인되지 않은 진술입니다.", out)
+        self.assertNotIn("미달 0건", out)
+        self.assertNotIn("approval-unbound", self.codes(res))
+
+    def test_malformed_record_is_an_error(self):
+        self.write("place_order.approval", "approved by owner\nhash: 0\n")
+        code, out = self.goethe("audit place_order.goethe")
+        self.assertEqual(code, 2, out)
+        self.assertIn("오류: 승인 기록 place_order.approval 을(를) 읽지 못했습니다", out)
+
+
+class LedgerTest(Workspace):
+    def test_genuine_ledger_is_confirmed_and_not_rewritten(self):
+        for line in EVIDENCE:
+            self.goethe(line.format(f="place_order.goethe"))
+        with open(self.ledger_path(), "rb") as fh:
+            before = fh.read()
+        code, out = self.goethe("audit place_order.goethe")
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("무효", out)
+        with open(self.ledger_path(), "rb") as fh:
+            self.assertEqual(fh.read(), before, "감사는 장부를 쓰지 않는다")
+        res = json.loads(self.goethe("audit place_order.goethe --json")[1])
+        self.assertEqual(sorted(res["verified"]), ["checked", "monitored", "tested"])
+
+    def hand_ledger(self, records=None):
+        """보고서의 e3: 명령을 하나도 돌리지 않고 쓴 장부."""
+        h = json.loads(self.goethe("audit place_order.goethe --json")[1])["spec_hash"]
+        ck, mo = "checked up to small", "monitored, log_ok.jsonl"
+        te = "tested 99999999 cases, order_service.py@c40fa197db20"
+        items = {"lifecycle": {"checked": ck, "tested": te}, "A1": {"monitored": mo}, "I1": {"checked": ck},
+                 "I2": {"checked": ck, "tested": te}, "I3": {"checked": ck}, "I4": {"checked": ck},
+                 "I5": {"checked": ck, "tested": te}, "L1": {"checked": ck, "monitored": mo}}
+        entry = {"spec_hash": h, "items": items}
+        entry.update(records or {})
+        self.write_ledger({"PlaceOrder": entry})
+
+    def test_hand_written_ledger_fails(self):
+        self.hand_ledger()
+        code, out, res = self.audit_only()
+        self.assertEqual(code, 1, out)
+        for c in ("checked-void", "monitored-void", "tested-void"):
+            self.assertIn(c, self.codes(res))
+        self.assertIn("결과: 실패. 요구 증거 미달 8건.", out)
+
+    def test_hand_written_ledger_with_records_fails(self):
+        """명령이 남기는 기록까지 꾸며도, 다시 돌린 결과와 다르면 무효다(꾸민 tested_impl 한 줄)."""
+        self.hand_ledger({"checked_run": {"max_states": 200000},
+                          "tested_impl": {"path": "order_service.py", "hash": "c40fa197db20",
+                                          "walks": 2000, "length": 30, "seed": 0, "max_states": 200000},
+                          "monitored_logs": {"log_ok.jsonl": {"path": "log_ok.jsonl"}}})
+        code, out, res = self.audit_only()
+        self.assertEqual(code, 1, out)
+        self.assertIn("tested-void", self.codes(res))
+        rows = self.rows(res)
+        self.assertEqual(rows["I1"]["status"], "met")       # checked 는 다시 만들어지므로 증거다
+        self.assertEqual(rows["A1"]["status"], "met")       # monitored 도 같은 로그로 다시 만들어진다
+        self.assertEqual(rows["I2"]["status"], "unmet")     # tested 99999999 cases 는 다시 만들어지지 않는다
+
+    def audit_only(self):
+        code, out = self.goethe("audit place_order.goethe")
+        return code, out, json.loads(self.goethe("audit place_order.goethe --json")[1])
+
+    def test_tested_with_other_run_arguments_is_void(self):
+        for line in EVIDENCE:
+            self.goethe(line.format(f="place_order.goethe"))
+        led = self.read_ledger()
+        led["PlaceOrder"]["tested_impl"]["walks"] = 5
+        self.write_ledger(led)
+        code, out, res = self.audit_only()
+        self.assertEqual(code, 1, out)
+        self.assertIn("tested 증거를 무효로 처리했습니다", out)
+
+    def test_checked_with_another_detail_is_void(self):
+        self.goethe("check place_order.goethe")
+        led = self.read_ledger()
+        for got in led["PlaceOrder"]["items"].values():
+            got["checked"] = "checked up to everything"
+        self.write_ledger(led)
+        code, out, res = self.audit_only()
+        self.assertIn("checked 증거를 무효로 처리했습니다", out)
+        self.assertEqual(self.rows(res)["I1"]["status"], "unmet")
+
+    def test_monitored_log_that_now_fails_is_void(self):
+        for line in EVIDENCE:
+            self.goethe(line.format(f="place_order.goethe"))
+        shutil.copy(os.path.join(self.dir, "log_late.jsonl"), os.path.join(self.dir, "log_ok.jsonl"))
+        code, out, res = self.audit_only()
+        self.assertEqual(code, 1, out)
+        self.assertIn("monitored 증거를 무효로 처리했습니다", out)
+        self.assertEqual(self.rows(res)["A1"]["status"], "unmet")
+
+    def test_monitored_log_that_is_gone_is_void(self):
+        for line in EVIDENCE:
+            self.goethe(line.format(f="place_order.goethe"))
+        os.remove(os.path.join(self.dir, "log_ok.jsonl"))
+        code, out = self.goethe("audit place_order.goethe")
+        self.assertEqual(code, 1, out)
+        self.assertIn("monitored 증거를 무효로 처리했습니다: 로그 log_ok.jsonl 을(를) 찾을 수 없습니다", out)
 
 
 if __name__ == "__main__":

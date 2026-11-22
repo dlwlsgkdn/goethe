@@ -1,0 +1,3 @@
+check c20_approved.goethe
+test c20_approved.goethe --impl order_service.py
+monitor c20_approved.goethe log_ok.jsonl

@@ -1,0 +1,3 @@
+check c20_changed.goethe
+test c20_changed.goethe --impl order_service_buggy.py
+monitor c20_changed.goethe c20_log_late_ignored.jsonl
