@@ -41,13 +41,19 @@ class RunnerTest(unittest.TestCase):
             self.assertIsNone(b["crash"])
 
     def test_crash_is_caught_without_traceback(self):
-        """빈 기능 파일은 CLI 라면 Traceback 이다. 격리 실행 층은 예외의 이름과 함수만 남긴다."""
-        files = dict(DEMO_FILES, **{"place_order.goethe": ""})
+        """불변식이 이름(sku)을 수와 비교하는 원고는 CLI 라면 Traceback 이다. 격리 실행 층은 예외의 이름과 함수만 남긴다.
+
+        예전 견본(빈 기능 파일)은 goethe-lang C-21 뒤로 '오류:' 한 줄이 되어, 아직 Traceback 인 입력으로 바꿨다
+        (잘못된 입력 97종의 E05)."""
+        text = DEMO_FILES["place_order.goethe"].replace("stock in stocks: stock.reserved at most",
+                                                        "stock in stocks: stock.sku at most")
+        self.assertNotEqual(text, DEMO_FILES["place_order.goethe"])
+        files = dict(DEMO_FILES, **{"place_order.goethe": text})
         runs, count = runner.run_job(files, [["check", "place_order.goethe"]], feature_for_count="place_order.goethe")
         r = runs[0]
         self.assertEqual(r["exit"], 1)
-        self.assertEqual(r["crash"]["exception"], "AttributeError")
-        self.assertEqual(r["crash"]["function"], "load")
+        self.assertEqual(r["crash"]["exception"], "TypeError")
+        self.assertEqual(r["crash"]["function"], "ev")
         self.assertNotIn("Traceback", r["stdout"] + r["stderr"])
         self.assertIsNone(count)
 
