@@ -1,0 +1,742 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>측정 페이지 · Goethe 가제본</title>
+<!--
+  0단계의 측정 페이지 (설계 docs/design.md 10절 0단계의 완료 조건 4).
+  기록은 docs/measurements/2026-11-22-stage0.md 에 있다.
+  엔진은 실험 페이지의 worker.js 와 runner.py.txt 를 그대로 쓴다. 검사 논리는 없다.
+  주소에 ?do=reload,search,specimen 을 주면 열리자마자 그 측정을 돈다 (n=회수, reps=회차).
+-->
+<style>
+  :root {
+    --ink: #1f1b16; --paper: #faf7f0; --sub: #5b544a; --rule: #8a8378; --spot: #a32e1b; --hair: #e2dccf;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --ink: #e6e0d4; --paper: #1b1a17; --sub: #b3ab9d; --rule: #7d766b; --spot: #e8846f; --hair: #35322c; }
+  }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font: 400 17px/1.7 "Noto Serif KR", "AppleMyungjo", "Nanum Myeongjo", "Batang", serif;
+    word-break: keep-all; overflow-wrap: break-word;
+  }
+  code, pre { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 14px; }
+  a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  .head {
+    position: sticky; top: 0; z-index: 1; background: var(--paper); border-bottom: 1px solid var(--rule);
+    display: flex; gap: 12px; justify-content: space-between; flex-wrap: wrap; padding: 6px 16px; font-size: 14px; line-height: 1.6;
+  }
+  main { max-width: 52em; margin: 0 auto; padding: 8px 16px 72px; }
+  h1 { font-size: 26px; line-height: 1.4; font-weight: 600; margin: 1.4em 0 .6em; text-wrap: balance; }
+  h2 { font-size: 19px; line-height: 1.5; font-weight: 600; margin: 2.2em 0 .5em; }
+  p { margin: 0 0 .6em; }
+  .note { color: var(--sub); font-size: 15px; }
+  .spot { color: var(--spot); }
+  .verdict { margin: 1.4em 0 .2em; padding: .5em 0; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--rule); font-weight: 600; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  button {
+    font: inherit; font-size: 15px; color: var(--ink); background: transparent; cursor: pointer;
+    border: 1px solid var(--rule); border-radius: 2px; padding: 2px 12px; min-height: 32px;
+  }
+  button:disabled { color: var(--sub); cursor: default; }
+  .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { border-collapse: collapse; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); font-size: 15px; line-height: 1.5; margin: 6px 0 4px; }
+  th, td { padding: 4px 10px; text-align: left; vertical-align: baseline; white-space: nowrap; }
+  thead th { font-weight: 600; border-bottom: 1px solid var(--rule); }
+  tbody th { font-weight: 400; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  details { border-top: 1px solid var(--hair); padding: 6px 0; }
+  summary { cursor: pointer; font-size: 15px; }
+  pre { margin: 8px 0; overflow-x: auto; white-space: pre; line-height: 1.5; }
+  .frames { overflow: auto; max-width: 100%; border-top: 1px solid var(--hair); }
+  .frames iframe { display: block; width: 1280px; height: 2400px; border: 0; border-bottom: 1px solid var(--hair); background: #fff; }
+  .frames p { margin: 8px 0 4px; }
+</style>
+</head>
+<body>
+<header class="head">
+  <span><a href="../">Goethe 가제본</a> · <a href="./">실험 페이지</a> · 측정</span>
+  <span class="note" id="head-right"></span>
+</header>
+<main>
+  <h1>0단계의 수치를 잽니다</h1>
+  <p>세 가지를 잽니다. 첫째, Pyodide의 다섯 파일을 캐시를 거치지 않고 받는 시간과 그 뒤의 <code>loadPyodide</code> 시간입니다. 둘째, 주문 4개 범위의 <code>check</code>와 변이 19개 견본의 <code>questions</code>를 브라우저의 Pyodide에서 돌린 시간입니다. 셋째, 견본 지면의 표 폭, 양끝맞춤의 어절 간격, 고정폭 글꼴의 글자 폭, 웹 글꼴을 막았을 때의 표 폭과 교정지의 열입니다.</p>
+  <p class="note">이 창을 가린 채로 두면 시간이 몇 배 길게 잡힙니다. 결과는 <code>window.measureResult</code>에도 있고, 끝나면 <code>document.documentElement.dataset.measure</code>가 <code>done</code>이나 <code>error</code>가 됩니다.</p>
+  <noscript><p class="spot">이 쪽은 스크립트가 켜져 있어야 돕니다.</p></noscript>
+  <div class="buttons">
+    <button type="button" data-do="reload">엔진 적재 재기</button>
+    <button type="button" data-do="search">큰 탐색 재기 (1분쯤)</button>
+    <button type="button" data-do="specimen">견본 재기</button>
+  </div>
+  <p class="verdict" id="verdict" role="status">결과: 아직 재지 않았습니다</p>
+  <p class="note" id="phase"></p>
+
+  <h2>엔진 적재</h2>
+  <p class="note">다섯 파일을 <code>fetch(…, {cache: "reload"})</code>로 한꺼번에 받은 시간(망)과, 그 직후 새 워커에서 엔진이 준비될 때까지의 시간(캐시)입니다. 둘의 합은 캐시가 빈 첫 적재의 근사입니다. 단위는 ms입니다.</p>
+  <div class="scroll"><table id="t-reload"><thead><tr><th>회</th><th>받기 (망)</th><th>받은 바이트</th><th>loadPyodide</th><th>준비까지</th><th>합</th><th>워커가 망에서 받은 것</th><th>창</th></tr></thead><tbody></tbody></table></div>
+
+  <h2>큰 탐색</h2>
+  <p class="note">같은 입력을 네이티브 Python에서 같은 runner로 돌린 시간과 나란히 놓습니다. 출력이 같음은 표준 출력, 표준 오류, 종료 코드를 바이트까지 견준 것입니다. 단위는 ms입니다.</p>
+  <div class="scroll"><table id="t-search"><thead><tr><th>명령</th><th>회차</th><th>출력</th><th>종료</th><th>Pyodide</th><th>네이티브 (중앙값)</th><th>배율</th><th>창</th></tr></thead><tbody></tbody></table></div>
+
+  <h2>견본</h2>
+  <p class="note">견본을 창 폭 1,280px의 틀 안에 열어 잽니다. "웹 글꼴 없음"은 같은 견본의 글에서 <code>@font-face</code> 두 개와 Google Fonts의 링크를 뺀 사본입니다.</p>
+  <div id="spec-out"></div>
+
+  <h2>원자료</h2>
+  <details><summary>결과 객체 보기</summary><pre id="raw"></pre></details>
+
+  <div class="frames" id="frames" hidden>
+    <p class="note">측정에 쓴 지면입니다.</p>
+  </div>
+</main>
+
+<script type="module">
+const $ = (s) => document.querySelector(s);
+const at = (p) => new URL(p, location.href).href;
+const r1 = (n) => Math.round(n * 10) / 10;
+const r3 = (n) => Math.round(n * 1000) / 1000;
+const fmt = (n) => (n == null || Number.isNaN(n) ? "—" : (Math.round(n * 10) / 10).toLocaleString("ko-KR"));
+const enc = new TextEncoder();
+const params = new URLSearchParams(location.search);
+
+const R = {
+  status: "idle",
+  error: null,
+  page: {
+    url: location.href,
+    userAgent: navigator.userAgent,
+    hardwareConcurrency: navigator.hardwareConcurrency,
+    deviceMemory: navigator.deviceMemory ?? null,
+    connection: navigator.connection ? { effectiveType: navigator.connection.effectiveType, downlink: navigator.connection.downlink, rtt: navigator.connection.rtt } : null,
+    devicePixelRatio: devicePixelRatio,
+    viewport: [innerWidth, innerHeight],
+  },
+  reload: null,
+  search: null,
+  specimen: null,
+};
+window.measureResult = R;
+document.documentElement.dataset.measure = "idle";
+
+let hiddenSeen = false;
+document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "visible") hiddenSeen = true; });
+const watchStart = () => { hiddenSeen = document.visibilityState !== "visible"; };
+
+function phase(t) { $("#phase").textContent = t; }
+function raw() { $("#raw").textContent = JSON.stringify(R, null, 1); }
+
+async function getJSON(path) {
+  const r = await fetch(at(path), { cache: "no-cache" });
+  if (!r.ok) throw new Error(`${path} 를 받지 못했습니다 (HTTP ${r.status})`);
+  return r.json();
+}
+
+function bytesEqual(a, b) {
+  const x = enc.encode(a), y = enc.encode(b);
+  if (x.length !== y.length) return false;
+  for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return false;
+  return true;
+}
+
+function median(a) { const s = [...a].sort((p, q) => p - q); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }
+
+// 실험 페이지(index.html)의 것과 같은 얇은 워커 API.
+function makeWorker() {
+  const w = new Worker(at("worker.js"), { type: "module" });
+  let n = 0;
+  const pending = new Map();
+  const failAll = (err) => { for (const p of pending.values()) { p.clear(); p.reject(err); } pending.clear(); };
+  w.onmessage = (ev) => {
+    const d = ev.data, p = pending.get(d.id);
+    if (!p) return;
+    if (d.progress) { p.kick(); if (p.onProgress) p.onProgress(d.progress); return; }
+    pending.delete(d.id);
+    p.clear();
+    d.ok ? p.resolve(d.result) : p.reject(new Error(d.error));
+  };
+  w.onerror = (e) => { e.preventDefault(); failAll(new Error("워커를 띄우지 못했습니다: " + (e.message || "까닭을 알 수 없습니다"))); };
+  const call = (msg, { timeoutMs, onProgress } = {}) => new Promise((resolve, reject) => {
+    const id = ++n;
+    let timer = null;
+    const kick = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => { pending.delete(id); w.terminate(); reject(new Error(`${Math.round(timeoutMs / 1000)}초 동안 워커가 답하지 않아 끝냈습니다`)); }, timeoutMs);
+    };
+    pending.set(id, { resolve, reject, onProgress, kick, clear: () => clearTimeout(timer) });
+    kick();
+    w.postMessage({ id, ...msg });
+  });
+  return { w, call };
+}
+
+const initMsg = (M) => ({
+  cmd: "init",
+  indexURL: M.pyodide.indexURL,
+  engineURL: at("../engine/" + M.engine.file),
+  engineSha256: M.engine.sha256,
+  runnerURL: at("runner.py.txt"),
+});
+
+function netEntries(list, base) {
+  return list.filter((e) => e.name.startsWith(base)).map((e) => ({
+    file: e.name.slice(base.length), transferSize: e.transferSize, encodedBodySize: e.encodedBodySize,
+    decodedBodySize: e.decodedBodySize, durationMs: Math.round(e.durationMs ?? e.duration),
+  }));
+}
+
+// ── 1. 엔진 적재의 근사 ─────────────────────────────────────────────
+const PYODIDE_FILES = ["pyodide.mjs", "pyodide.asm.mjs", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json"];
+
+async function measureReload(M, n) {
+  const base = M.pyodide.indexURL;
+  const out = { indexURL: base, files: PYODIDE_FILES, trials: [] };
+  R.reload = out;
+  for (let k = 0; k < n; k++) {
+    phase(`엔진 적재 ${k + 1}/${n}: 다섯 파일을 캐시를 거치지 않고 받는 중입니다…`);
+    watchStart();
+    performance.clearResourceTimings();
+    const t0 = performance.now();
+    const files = await Promise.all(PYODIDE_FILES.map(async (f) => {
+      const s = performance.now();
+      const res = await fetch(base + f, { cache: "reload" });
+      const buf = await res.arrayBuffer();
+      return { file: f, status: res.status, bytes: buf.byteLength, ms: r1(performance.now() - s) };
+    }));
+    const fetchMs = performance.now() - t0;
+    const rt = performance.getEntriesByType("resource").filter((e) => e.name.startsWith(base)).map((e) => ({
+      file: e.name.slice(base.length), transferSize: e.transferSize, encodedBodySize: e.encodedBodySize, decodedBodySize: e.decodedBodySize,
+      durationMs: r1(e.duration), ttfbMs: r1(e.responseStart - e.startTime), protocol: e.nextHopProtocol,
+    }));
+    phase(`엔진 적재 ${k + 1}/${n}: 새 워커에서 엔진을 싣는 중입니다…`);
+    const t1 = performance.now();
+    const wk = makeWorker();
+    const init = await wk.call(initMsg(M), { timeoutMs: 120000 });
+    const initWallMs = performance.now() - t1;
+    wk.w.terminate();
+    const { resources, ...rest } = init;
+    const wnet = netEntries(resources, base);
+    out.trials.push({
+      fetchMs: r1(fetchMs), fetchedBytes: files.reduce((s, f) => s + f.bytes, 0), files, pageTiming: rt,
+      transferBytes: rt.reduce((s, e) => s + e.transferSize, 0),
+      initWallMs: r1(initWallMs), init: rest, workerTiming: wnet,
+      workerTransferBytes: wnet.reduce((s, e) => s + e.transferSize, 0),
+      approxColdMs: r1(fetchMs + initWallMs), hidden: hiddenSeen,
+    });
+    paintReload(out);
+    raw();
+  }
+  return out;
+}
+
+function paintReload(out) {
+  const tb = $("#t-reload tbody");
+  tb.textContent = "";
+  out.trials.forEach((t, i) => {
+    const tr = document.createElement("tr");
+    const cells = [String(i + 1), fmt(t.fetchMs), fmt(t.transferBytes), fmt(t.init.loadPyodideMs), fmt(t.initWallMs), fmt(t.approxColdMs),
+      t.workerTransferBytes ? fmt(t.workerTransferBytes) + "바이트" : "없음", t.hidden ? "가려진 적 있음" : "보임"];
+    cells.forEach((c, j) => { const td = document.createElement("td"); td.textContent = c; if (j > 0 && j < 6) td.className = "num"; if (j === 7 && t.hidden) td.className = "spot"; tr.appendChild(td); });
+    tb.appendChild(tr);
+  });
+}
+
+// ── 2. 큰 탐색 ─────────────────────────────────────────────────────
+function firstDiff(got, want) {
+  const a = got.split("\n"), b = want.split("\n");
+  let k = 0;
+  while (k < a.length && k < b.length && a[k] === b[k]) k++;
+  return { line: k + 1, got: a[k] ?? "(없음)", want: b[k] ?? "(없음)" };
+}
+
+async function measureSearch(M, I, reps) {
+  const out = { reps, jobs: [], init: null };
+  R.search = out;
+  phase("큰 탐색: 엔진을 싣는 중입니다…");
+  const t = performance.now();
+  const wk = makeWorker();
+  const init = await wk.call(initMsg(M), { timeoutMs: 120000 });
+  const { resources, ...rest } = init;
+  out.init = { wallMs: r1(performance.now() - t), ...rest };
+  for (const job of I.jobs) {
+    const files = Object.fromEntries(job.files.map((n) => [n, I.files[n]]));
+    const rec = { key: job.key, files: job.files, argvs: job.argvs, reps: [] };
+    out.jobs.push(rec);
+    for (let k = 0; k < reps; k++) {
+      watchStart();
+      phase(`큰 탐색: ${job.argvs.map((a) => a[0]).join(", ")} (${job.files.join(", ")}) ${k + 1}/${reps}회차를 돌리는 중입니다…`);
+      const res = await wk.call({ cmd: "job", files, argvs: job.argvs }, {
+        timeoutMs: 300000,
+        onProgress: (r) => phase(`큰 탐색: ${r.argv.join(" ")} 이(가) ${fmt(r.ms)}ms에 끝났습니다. 다음 명령을 돌리는 중입니다…`),
+      });
+      const runs = res.runs.map((r, i) => {
+        const e = job.expected[i];
+        const sameStdout = bytesEqual(r.stdout, e.stdout);
+        return {
+          argv: r.argv, exit: r.exit, expectedExit: e.exit, ms: r.ms, wallMs: r.wallMs,
+          same: sameStdout && bytesEqual(r.stderr, e.stderr) && r.exit === e.exit,
+          stdoutBytes: enc.encode(r.stdout).length, crash: r.crash, firstDiff: sameStdout ? null : firstDiff(r.stdout, e.stdout),
+          nativeMedianMs: median(job.nativeMs.map((x) => x[i])), nativeMs: job.nativeMs.map((x) => x[i]),
+        };
+      });
+      runs.forEach((x) => { x.ratio = r3(x.ms / x.nativeMedianMs); });
+      rec.reps.push({ runs, hidden: hiddenSeen, totalMs: res.totalMs, leftFiles: res.leftFiles });
+      paintSearch(out);
+      raw();
+    }
+  }
+  wk.w.terminate();
+  return out;
+}
+
+function paintSearch(out) {
+  const tb = $("#t-search tbody");
+  tb.textContent = "";
+  for (const job of out.jobs) {
+    job.reps.forEach((rep, k) => {
+      for (const r of rep.runs) {
+        const tr = document.createElement("tr");
+        const cells = [r.argv.join(" "), String(k + 1), r.same ? "같음" : "다름", String(r.exit), fmt(r.ms), fmt(r.nativeMedianMs), r.ratio.toFixed(2), rep.hidden ? "가려진 적 있음" : "보임"];
+        cells.forEach((c, j) => {
+          const td = document.createElement(j === 0 ? "th" : "td");
+          if (j === 0) { td.scope = "row"; const code = document.createElement("code"); code.textContent = c; td.appendChild(code); } else td.textContent = c;
+          if (j >= 3 && j <= 6) td.className = "num";
+          if ((j === 2 && !r.same) || (j === 7 && rep.hidden)) td.className = "spot";
+          tr.appendChild(td);
+        });
+        tb.appendChild(tr);
+      }
+    });
+  }
+}
+
+// ── 3. 견본 ────────────────────────────────────────────────────────
+const nextFrame = (win) => new Promise((res) => win.requestAnimationFrame(() => win.requestAnimationFrame(res)));
+
+function frameLoaded(iframe) { return new Promise((res, rej) => { iframe.onload = () => res(); iframe.onerror = rej; }); }
+
+async function openFrame(label, setup) {
+  const box = $("#frames");
+  box.hidden = false;
+  const p = document.createElement("p");
+  p.className = "note";
+  p.textContent = label;
+  const f = document.createElement("iframe");
+  f.title = label;
+  const loaded = frameLoaded(f);
+  setup(f);
+  box.append(p, f);
+  await loaded;
+  return f;
+}
+
+async function fontsSettled(doc) {
+  await doc.fonts.ready;
+  const text = doc.body.textContent;
+  const loads = [];
+  for (const w of [400, 700]) loads.push(doc.fonts.load(`${w} 14px "Goethe Mono"`, "M가⇒"));
+  for (const w of [350, 400, 600]) loads.push(doc.fonts.load(`${w} 18px "Noto Serif KR"`, text));
+  await Promise.allSettled(loads);
+  await doc.fonts.ready;
+  await nextFrame(doc.defaultView);
+  const faces = {};
+  for (const f of doc.fonts) {
+    const k = `${f.family.replace(/"/g, "")} ${f.weight}`;
+    faces[k] = faces[k] || { loaded: 0, unloaded: 0, error: 0, loading: 0 };
+    faces[k][f.status]++;
+  }
+  return faces;
+}
+
+function box(el) {
+  const r = el.getBoundingClientRect(), cs = el.ownerDocument.defaultView.getComputedStyle(el);
+  return {
+    l: r.left + parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth),
+    r: r.right - parseFloat(cs.paddingRight) - parseFloat(cs.borderRightWidth),
+  };
+}
+
+function textRect(doc, el) {
+  const rg = doc.createRange();
+  rg.selectNodeContents(el);
+  const rs = [...rg.getClientRects()].filter((x) => x.width > 0);
+  if (!rs.length) return null;
+  return { l: Math.min(...rs.map((x) => x.left)), r: Math.max(...rs.map((x) => x.right)) };
+}
+
+function advance(doc, css, text) {
+  const s = doc.createElement("span");
+  s.style.cssText = "position:absolute;left:0;top:0;visibility:hidden;white-space:pre;letter-spacing:0;font-kerning:none;font-variant-ligatures:none;" + css;
+  s.textContent = text;
+  doc.body.appendChild(s);
+  const w = s.getBoundingClientRect().width;
+  s.remove();
+  return w;
+}
+
+function measureTable(doc, table, label) {
+  const article = doc.querySelector("article.wrap");
+  const col = box(article);
+  const th = (sel) => table.querySelector("thead " + sel).getBoundingClientRect();
+  const heads = { on: th(".c-on"), when: th(".c-when"), next: th(".c-next"), emits: th(".e") };
+  const content = { on: [], when: [], next: [], emits: [], end: [] };
+  // .v > span 은 display: block 이라 요소의 상자는 칸 폭이다. 글자가 차지한 폭은 Range 로 잰다.
+  for (const td of table.querySelectorAll("td.s")) for (const sp of td.querySelectorAll(".v > span")) {
+    const r = textRect(doc, sp);
+    if (r) content[td.dataset.k].push({ ...r, w: r.r - r.l, text: sp.textContent });
+  }
+  for (const td of table.querySelectorAll("td.end")) { const r = textRect(doc, td); if (r) content.end.push({ ...r, w: r.r - r.l, text: td.textContent }); }
+  const cs = doc.defaultView.getComputedStyle(table);
+  const chPx = advance(doc, `font-family:${cs.fontFamily};font-size:${cs.fontSize};font-weight:400`, "0".repeat(100)) / 100;
+  const widest = {};
+  for (const k of Object.keys(content)) {
+    const top = content[k].reduce((m, x) => (x.w > (m ? m.w : -1) ? x : m), null);
+    widest[k] = top ? { px: r3(top.w), chars: r3(top.w / chPx), text: top.text } : null;
+  }
+  const all = Object.values(content).flat();
+  const left = heads.on.left;
+  const right = Math.max(...all.map((x) => x.r));
+  const scroller = table.closest(".scroll");
+  return {
+    label,
+    fontFamily: cs.fontFamily,
+    chPx: r3(chPx),
+    textColumn: { left: r3(col.l), right: r3(col.r), width: r3(col.r - col.l) },
+    columns: Object.fromEntries(Object.entries(heads).map(([k, r]) => [k, { left: r3(r.left - left), width: r3(r.width) }])),
+    widest,
+    contentLeftFromColumn: r3(left - col.l),
+    contentWidth: r3(right - left),
+    contentRightSlack: r3(col.r - right),
+    fits: right <= col.r + 0.01 && left >= col.l - 0.01,
+    sumWidestPlus4Gaps: r3(["on", "when", "next", "emits"].reduce((s, k) => s + (widest[k] ? widest[k].px : 0), 0) + 4 * 12),
+    scrollOverflow: scroller ? r3(scroller.scrollWidth - scroller.clientWidth) : null,
+    tableWidth: r3(table.getBoundingClientRect().width),
+  };
+}
+
+// 문단의 글자마다 그려진 상자. 줄은 x가 앞 글자보다 작아지는 곳에서 바뀐다고 본다.
+function charBoxes(doc, root) {
+  const out = [];
+  const tw = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const rg = doc.createRange();
+  let line = 0, prevX = -Infinity;
+  for (let node = tw.nextNode(); node; node = tw.nextNode()) {
+    const inCode = !!node.parentElement.closest("code");
+    for (let i = 0; i < node.data.length; i++) {
+      rg.setStart(node, i); rg.setEnd(node, i + 1);
+      const rs = rg.getClientRects();
+      if (!rs.length) { out.push({ ch: node.data[i], collapsed: true, inCode }); continue; }
+      const r = rs[rs.length - 1];
+      if (r.left < prevX - 0.5) line++;
+      prevX = r.left;
+      out.push({ ch: node.data[i], x: r.left, w: r.width, line, inCode });
+    }
+  }
+  return out;
+}
+
+function measureJustify(doc) {
+  const win = doc.defaultView;
+  const ps = [...doc.querySelectorAll(".prose > p:not(.pager):not(.spec)")].filter((p) => win.getComputedStyle(p).textAlign === "justify");
+  const paras = [];
+  let maxSpace = null, maxCodeSpace = null, maxOther = null;
+  ps.forEach((p, pi) => {
+    const a = charBoxes(doc, p);
+    const keep = p.style.textAlign;
+    p.style.textAlign = "left";
+    const b = charBoxes(doc, p);
+    p.style.textAlign = keep;
+    const lines = a.length ? Math.max(...a.filter((c) => !c.collapsed).map((c) => c.line)) + 1 : 0;
+    const sameBreaks = a.length === b.length && a.every((c, i) => c.collapsed === b[i].collapsed && c.line === b[i].line);
+    const rec = { i: pi, first: p.textContent.trim().slice(0, 24), lines, sameBreaks, spaces: 0, maxSpacePx: 0, naturalSpacePx: null, maxOtherGrowPx: 0 };
+    const vis = a.map((c, i) => ({ ...c, nat: b[i] })).filter((c) => !c.collapsed);
+    vis.forEach((c, k) => {
+      const next = vis[k + 1];
+      const lineEnd = !next || next.line !== c.line;
+      const lastLine = c.line === lines - 1;
+      const grow = c.w - c.nat.w;
+      if (c.ch === " ") {
+        if (lineEnd) return;
+        rec.spaces++;
+        if (rec.naturalSpacePx == null && !c.inCode) rec.naturalSpacePx = r3(c.nat.w);
+        const ctx = vis.slice(Math.max(0, k - 8), k + 9).map((x) => x.ch).join("");
+        const item = { para: pi, line: c.line, lastLine, px: r3(c.w), naturalPx: r3(c.nat.w), growPx: r3(grow), inCode: c.inCode, context: ctx };
+        if (!c.inCode && c.w > rec.maxSpacePx) rec.maxSpacePx = r3(c.w);
+        if (c.inCode) { if (!maxCodeSpace || c.w > maxCodeSpace.px) maxCodeSpace = item; }
+        else if (!maxSpace || c.w > maxSpace.px) maxSpace = item;
+      } else if (grow > rec.maxOtherGrowPx) {
+        rec.maxOtherGrowPx = r3(grow);
+        if (!maxOther || grow > maxOther.growPx) maxOther = { para: pi, ch: c.ch, growPx: r3(grow) };
+      }
+    });
+    paras.push(rec);
+  });
+  const fontSize = parseFloat(win.getComputedStyle(ps[0] || doc.body).fontSize);
+  const all = paras.map((p) => p.naturalSpacePx).filter((x) => x != null);
+  return {
+    paragraphs: paras.length, fontSizePx: fontSize, textColumnPx: r3(box(doc.querySelector("article.wrap")).r - box(doc.querySelector("article.wrap")).l),
+    naturalSpacePx: all.length ? all[0] : null,
+    widestSpace: maxSpace, widestSpaceEm: maxSpace ? r3(maxSpace.px / fontSize) : null,
+    widestSpaceInCode: maxCodeSpace, nonSpaceGrowthMax: maxOther, perParagraph: paras,
+  };
+}
+
+function cpList(ranges) {
+  const out = [];
+  for (const tok of ranges.split(/\s+/)) {
+    if (!tok) continue;
+    const [a, b] = tok.split("-").map((h) => parseInt(h, 16));
+    for (let c = a; c <= (b ?? a); c++) out.push(c);
+  }
+  return out;
+}
+
+function classOf(cp) {
+  if (cp >= 0xac00 && cp <= 0xd7a3) return "hangul";
+  if (cp >= 0x3131 && cp <= 0x3163) return "jamo";
+  if (cp >= 0x20 && cp <= 0x7e) return "ascii";
+  return "other";
+}
+
+function measureMono(doc, cps, weight) {
+  const holder = doc.createElement("div");
+  holder.style.cssText = `position:absolute;left:0;top:0;visibility:hidden;white-space:pre;font-family:var(--mono);font-size:14px;font-weight:${weight};letter-spacing:0;font-kerning:none;font-variant-ligatures:none;`;
+  const spans = cps.map((cp) => { const s = doc.createElement("span"); s.textContent = String.fromCodePoint(cp); holder.appendChild(s); return s; });
+  doc.body.appendChild(holder);
+  const widths = spans.map((s) => s.getBoundingClientRect().width);
+  const mono = doc.defaultView.getComputedStyle(holder).fontFamily;
+  holder.remove();
+  const byClass = {};
+  const hist = {};
+  const map = {};
+  cps.forEach((cp, i) => {
+    const w = r3(widths[i]), c = classOf(cp);
+    map[cp] = w;
+    hist[w] = (hist[w] || 0) + 1;
+    byClass[c] = byClass[c] || {};
+    byClass[c][w] = (byClass[c][w] || 0) + 1;
+  });
+  const css = `font-family:var(--mono);font-size:14px;font-weight:${weight}`;
+  const run = (t, n) => r3(advance(doc, css, t.repeat(n)) / n);
+  const agg = { M: run("M", 200), zero: run("0", 200), ga: run("가", 100), hih: run("힣", 100), ilg: run("읽", 100), arrow: run("⇒", 100), mixed: r3(advance(doc, css, "가M".repeat(100)) / 100) };
+  return { weight, fontFamily: mono, count: cps.length, histogram: hist, byClass, aggregate: agg, hangulOverHalf: r3(agg.ga / agg.M), widthOf: map };
+}
+
+function fallbackProbe(doc) {
+  const w = (fam, t) => r3(advance(doc, `font-family:${fam};font-size:14px`, t.repeat(50)) / 50);
+  const fams = ["monospace", "Menlo", "Monaco", "Courier", "'Courier New'", "ui-monospace", "'Apple SD Gothic Neo'", "AppleGothic", "AppleMyungjo"];
+  return Object.fromEntries(fams.map((f) => [f, { zero: w(f, "0"), ga: w(f, "가") }]));
+}
+
+// 교정지와 행 아래에 편 결과의 줄마다: 글자의 x 가 "열 수 × 반각" 에서 얼마나 벗어나는가,
+// 접힌 줄의 시작이 첫 줄의 같은 열(--h)과 맞는가.
+function measureColumns(doc, colsOf, halfPx) {
+  const lines = [...doc.querySelectorAll(".proof .l, .out .l")];
+  let maxDev = 0, worst = null, wrapped = 0, maxHang = 0, worstHang = null, measured = 0;
+  for (const el of lines) {
+    const cs = el.ownerDocument.defaultView.getComputedStyle(el);
+    const h = parseFloat(el.style.getPropertyValue("--h")) || 0;
+    const cb = charBoxes(doc, el).filter((c) => !c.collapsed && c.ch !== "\n");
+    if (!cb.length) continue;
+    measured++;
+    const x0 = cb[0].x;
+    let col = 0, colHX = null, lineDev = 0;
+    for (const c of cb) {
+      if (c.line !== 0) break;
+      if (col === h && colHX == null) colHX = c.x;
+      const dev = c.x - (x0 + col * halfPx);
+      if (Math.abs(dev) > Math.abs(lineDev)) lineDev = dev;
+      col += colsOf(c.ch);
+    }
+    if (Math.abs(lineDev) > Math.abs(maxDev)) { maxDev = lineDev; worst = { id: el.id, devPx: r3(lineDev), text: el.textContent.slice(0, 60) }; }
+    const cont = cb.find((c) => c.line === 1);
+    if (cont) {
+      wrapped++;
+      if (colHX != null) {
+        const mis = cont.x - colHX;
+        if (Math.abs(mis) > Math.abs(maxHang)) { maxHang = mis; worstHang = { id: el.id, h, misalignPx: r3(mis), text: el.textContent.slice(0, 60) }; }
+      }
+    }
+  }
+  return { lines: measured, halfPx: r3(halfPx), maxColumnDeviationPx: r3(maxDev), maxColumnDeviationHalf: r3(maxDev / halfPx), worst, wrappedLines: wrapped, maxHangMisalignPx: r3(maxHang), worstHang };
+}
+
+// questions 출력은 "시나리오 :", "현재 진술:", "변이     :" 처럼 한글과 공백으로 쌍점의 열을 맞춘다.
+// 그 출력을 견본의 교정지와 같은 꼴(.proof .l)로 판면에 잠시 찍어, 쌍점이 같은 x 에 서는지 본다.
+function measureLabelColumn(doc, text) {
+  const art = doc.querySelector("article.wrap");
+  const sec = doc.createElement("section");
+  sec.className = "proof";
+  const pre = doc.createElement("pre");
+  for (const ln of text.split("\n")) { const s = doc.createElement("span"); s.className = "l"; s.textContent = ln + "\n"; pre.appendChild(s); }
+  sec.appendChild(pre);
+  art.appendChild(sec);
+  const xs = {};
+  let n = 0;
+  for (const el of pre.children) {
+    const m = el.textContent.match(/^ {4}(시나리오 |현재 진술|변이 {5}):/);
+    if (!m) continue;
+    const cb = charBoxes(doc, el).filter((c) => !c.collapsed);
+    const colon = cb.find((c) => c.ch === ":");
+    const k = m[1].trim();
+    xs[k] = xs[k] || new Set();
+    xs[k].add(r3(colon.x - cb[0].x));
+    n++;
+  }
+  sec.remove();
+  const all = Object.values(xs).flatMap((s) => [...s]);
+  return { lines: n, colonX: Object.fromEntries(Object.entries(xs).map(([k, s]) => [k, [...s]])), spreadPx: r3(Math.max(...all) - Math.min(...all)) };
+}
+
+async function measureSpecimen(I) {
+  const out = { frameWidth: 1280 };
+  R.specimen = out;
+  const cps = cpList(I.mono.ranges);
+  out.monoCount = cps.length;
+
+  phase("견본: 지면을 여는 중입니다…");
+  const f1 = await openFrame("견본 그대로 (../specimen/)", (f) => { f.src = at("../specimen/"); });
+  const d1 = f1.contentDocument;
+  out.normal = { fonts: await fontsSettled(d1) };
+  phase("견본: 표와 글자 폭을 재는 중입니다…");
+  const tables = d1.querySelectorAll("table.lc");
+  out.normal.tables = [...tables].map((t, i) => measureTable(d1, t, i === 0 ? "25행 한 행" : "도판 5-1"));
+  const serif = d1.getElementById("face-serif"), monoR = d1.getElementById("face-mono");
+  serif.checked = true; await nextFrame(d1.defaultView);
+  out.normal.tablesSerif = [...tables].map((t, i) => measureTable(d1, t, (i === 0 ? "25행 한 행" : "도판 5-1") + " · 명조"));
+  monoR.checked = true; await nextFrame(d1.defaultView);
+  out.normal.justify = measureJustify(d1);
+  const m400 = measureMono(d1, cps, 400), m700 = measureMono(d1, cps, 700);
+  const half = m400.aggregate.M;
+  const colsOf = (ch) => { const w = m400.widthOf[ch.codePointAt(0)]; return w != null && w > half * 1.5 ? 2 : 1; };
+  out.normal.columns = measureColumns(d1, colsOf, half);
+  const qText = I.jobs.find((j) => j.key === "me2").expected[1].stdout;
+  out.normal.labelColumn = measureLabelColumn(d1, qText);
+  const strip = (m) => { const { widthOf, ...rest } = m; return rest; };
+  out.normal.mono = [strip(m400), strip(m700)];
+  const missing = cps.filter((cp) => !(m400.widthOf[cp] > 0));
+  out.normal.monoZeroWidth = missing.map((c) => c.toString(16));
+  raw();
+
+  phase("견본: 웹 글꼴을 뺀 사본을 여는 중입니다…");
+  const src = await (await fetch(at("../specimen/"), { cache: "no-cache" })).text();
+  let n = { fontFace: 0, googleLinks: 0, preload: 0 };
+  let html = src.replace(/@font-face\s*\{[^}]*\}/g, () => { n.fontFace++; return "/* @font-face 뺌 (측정) */"; });
+  html = html.replace(/<link[^>]+fonts\.(?:googleapis|gstatic)\.com[^>]*>\s*/g, () => { n.googleLinks++; return ""; });
+  html = html.replace(/<link[^>]+rel="preload"[^>]*>\s*/g, () => { n.preload++; return ""; });
+  html = html.replace("<head>", `<head><base href="${at("../specimen/")}">`);
+  out.nowebRemoved = n;
+  const f2 = await openFrame("웹 글꼴 없음 (@font-face 와 Google Fonts 링크를 뺀 사본)", (f) => { f.srcdoc = html; });
+  const d2 = f2.contentDocument;
+  out.noweb = { fonts: await fontsSettled(d2) };
+  const t2 = d2.querySelectorAll("table.lc");
+  out.noweb.tables = [...t2].map((t, i) => measureTable(d2, t, i === 0 ? "25행 한 행" : "도판 5-1"));
+  const w400 = measureMono(d2, cps, 400);
+  out.noweb.mono = [strip(w400)];
+  out.noweb.columns = measureColumns(d2, colsOf, w400.aggregate.M);
+  out.noweb.labelColumn = measureLabelColumn(d2, qText);
+  out.noweb.justify = measureJustify(d2);
+  out.noweb.fallbackProbe = fallbackProbe(d2);
+  paintSpecimen(out);
+  raw();
+  return out;
+}
+
+function kv(title, rows) {
+  const sec = document.createElement("div");
+  const h = document.createElement("p");
+  h.innerHTML = "<b></b>";
+  h.firstChild.textContent = title;
+  const wrap = document.createElement("div");
+  wrap.className = "scroll";
+  const t = document.createElement("table");
+  const tb = document.createElement("tbody");
+  for (const [k, v] of rows) {
+    const tr = document.createElement("tr");
+    const th = document.createElement("th"); th.scope = "row"; th.textContent = k;
+    const td = document.createElement("td"); td.textContent = v;
+    tr.append(th, td); tb.appendChild(tr);
+  }
+  t.appendChild(tb); wrap.appendChild(t); sec.append(h, wrap);
+  return sec;
+}
+
+function paintSpecimen(o) {
+  const box = $("#spec-out");
+  box.textContent = "";
+  const tableRows = (list) => list.map((t) => [t.label, `글자가 차지한 폭 ${fmt(t.contentWidth)}px · 판면 ${fmt(t.textColumn.width)}px · ${t.fits ? "듦" : "넘침"} (남는 폭 ${fmt(t.contentRightSlack)}px) · 열 on ${fmt(t.columns.on.width)} / when ${fmt(t.columns.when.width)} / next ${fmt(t.columns.next.width)} · 반각 ${t.chPx}px`]);
+  box.appendChild(kv("조판된 lifecycle 표 (웹 글꼴)", [...tableRows(o.normal.tables), ...tableRows(o.normal.tablesSerif)]));
+  const j = o.normal.justify;
+  box.appendChild(kv("양끝맞춤의 어절 간격 (웹 글꼴)", [
+    ["양끝맞춤 문단", `${j.paragraphs}개 · 판면 ${fmt(j.textColumnPx)}px · 본문 ${j.fontSizePx}px`],
+    ["보통의 어절 간격", `${j.naturalSpacePx}px`],
+    ["가장 넓은 어절 간격", j.widestSpace ? `${j.widestSpace.px}px (${j.widestSpaceEm}em, 보통보다 ${j.widestSpace.growPx}px 넓음) · “${j.widestSpace.context}”` : "—"],
+    ["인라인 코드 안의 공백", j.widestSpaceInCode ? `${j.widestSpaceInCode.px}px (보통 ${j.widestSpaceInCode.naturalPx}px) · “${j.widestSpaceInCode.context}”` : "없음"],
+    ["공백이 아닌 글자의 늘어남", j.nonSpaceGrowthMax ? `${j.nonSpaceGrowthMax.growPx}px (“${j.nonSpaceGrowthMax.ch}”)` : "없음"],
+  ]));
+  const m = o.normal.mono[0], b = o.normal.mono[1];
+  box.appendChild(kv("고정폭 글자 폭 (Goethe Mono, 14px)", [
+    ["보통 굵기", `반각 M ${m.aggregate.M}px · 가 ${m.aggregate.ga}px · 힣 ${m.aggregate.hih}px · 비 ${m.hangulOverHalf} · 폭 분포 ${JSON.stringify(m.histogram)}`],
+    ["굵게", `반각 M ${b.aggregate.M}px · 가 ${b.aggregate.ga}px · 비 ${b.hangulOverHalf} · 폭 분포 ${JSON.stringify(b.histogram)}`],
+    ["교정지의 열", `${o.normal.columns.lines}줄 · 열에서 가장 크게 벗어난 것 ${o.normal.columns.maxColumnDeviationPx}px · 접힌 줄의 들여쓰기 어긋남 ${o.normal.columns.maxHangMisalignPx}px`],
+    ["questions 출력의 쌍점 열", `${o.normal.labelColumn.lines}줄 · 쌍점의 x ${JSON.stringify(o.normal.labelColumn.colonX)} · 벌어짐 ${o.normal.labelColumn.spreadPx}px`],
+  ]));
+  const w = o.noweb.mono[0];
+  box.appendChild(kv("웹 글꼴을 막은 상태", [
+    ...tableRows(o.noweb.tables),
+    ["고정폭 폴백", `반각 ${w.aggregate.M}px · 가 ${w.aggregate.ga}px · 비 ${w.hangulOverHalf}`],
+    ["교정지의 열", `${o.noweb.columns.lines}줄 · 열에서 가장 크게 벗어난 것 ${o.noweb.columns.maxColumnDeviationPx}px (반각 ${o.noweb.columns.maxColumnDeviationHalf}개) · 접힌 줄의 들여쓰기 어긋남 ${o.noweb.columns.maxHangMisalignPx}px`],
+    ["questions 출력의 쌍점 열", `${o.noweb.labelColumn.lines}줄 · 쌍점의 x ${JSON.stringify(o.noweb.labelColumn.colonX)} · 벌어짐 ${o.noweb.labelColumn.spreadPx}px`],
+  ]));
+}
+
+// ── 진행 ──────────────────────────────────────────────────────────
+let M = null, I = null;
+async function ensureInputs() {
+  if (!M) {
+    [M, I] = await Promise.all([getJSON("../engine/manifest.json"), getJSON("measure-inputs.json")]);
+    $("#head-right").textContent = `엔진 ${M.engine.file.replace(/\.py\.txt$/, "")} · Pyodide ${M.pyodide.version}`;
+    if (I.engineSha256 !== M.engine.sha256) throw new Error("measure-inputs.json 의 네이티브 출력이 지금의 엔진으로 찍은 것이 아닙니다");
+  }
+}
+
+async function run(list) {
+  document.querySelectorAll("button[data-do]").forEach((b) => { b.disabled = true; });
+  R.status = "running";
+  document.documentElement.dataset.measure = "running";
+  $("#verdict").textContent = "결과: 재는 중입니다";
+  try {
+    await ensureInputs();
+    const n = Math.max(1, Math.min(10, parseInt(params.get("n") || "3", 10)));
+    const reps = Math.max(1, Math.min(5, parseInt(params.get("reps") || "1", 10)));
+    if (list.includes("reload")) await measureReload(M, n);
+    if (list.includes("search")) await measureSearch(M, I, reps);
+    if (list.includes("specimen")) await measureSpecimen(I);
+    R.status = "done";
+    const bad = R.search && R.search.jobs.some((j) => j.reps.some((r) => r.runs.some((x) => !x.same)));
+    $("#verdict").textContent = bad ? "결과: 다 쟀습니다 · 큰 탐색의 출력이 네이티브와 다릅니다" : "결과: 다 쟀습니다";
+    $("#verdict").className = "verdict" + (bad ? " spot" : "");
+    phase("");
+  } catch (e) {
+    R.status = "error";
+    R.error = String(e && e.message ? e.message : e);
+    $("#verdict").textContent = "결과: 멈춤 · " + R.error;
+    $("#verdict").className = "verdict spot";
+  } finally {
+    document.documentElement.dataset.measure = R.status;
+    document.querySelectorAll("button[data-do]").forEach((b) => { b.disabled = false; });
+    raw();
+  }
+}
+
+document.querySelectorAll("button[data-do]").forEach((b) => b.addEventListener("click", () => run([b.dataset.do])));
+const auto = (params.get("do") || "").split(",").filter(Boolean);
+if (auto.length) run(auto);
+</script>
+</body>
+</html>

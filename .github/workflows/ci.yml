@@ -8,10 +8,23 @@ on:
 permissions:
   contents: read
 
+# runs-on 을 ubuntu-24.04 로 고정한다. ubuntu-latest 는 이미 ubuntu-26.04 로 돌고
+# (2026-11-22 main 의 실행 기록), actions/python-versions 에는 Python 3.9 의
+# ubuntu-26.04 빌드가 없어 setup-python 이 3.9 를 찾지 못한다. 3.13 과 3.14 는
+# 24.04 빌드가 있다.
+
 jobs:
   goethe-lang:
-    runs-on: ubuntu-latest
+    name: goethe-lang (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
+    strategy:
+      # 한 판의 실패가 다른 판을 취소하지 않게 한다. 어느 판에서 깨졌는지가 곧 정보다.
+      fail-fast: false
+      matrix:
+        # 3.9: 검사기가 내건 하한(run_demo.sh). 3.13: README 가 실행을 확인했다고 적은 판.
+        # 3.14: 브라우저의 Pyodide 314 가 쓰는 판(설계 8.4).
+        python-version: ["3.9", "3.13", "3.14"]
     env:
       PYTHONUTF8: "1"
     defaults:
@@ -21,7 +34,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.13"
+          python-version: ${{ matrix.python-version }}
       - name: 검사기 회귀 테스트
         run: python3 -m unittest test_goethe
       - name: 시연 재현
@@ -33,10 +46,17 @@ jobs:
         run: grep -q "^## $(cat VERSION) " CHANGELOG.md
 
   goethe-playground:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
+    env:
+      PYTHONUTF8: "1"
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
       - name: VERSION과 CHANGELOG의 일치
         working-directory: goethe-playground
         run: grep -q "^## $(cat VERSION) " CHANGELOG.md
+      - name: 엔진 사본과 원본의 일치
+        run: python3 goethe-playground/tools/stage_engine.py --check

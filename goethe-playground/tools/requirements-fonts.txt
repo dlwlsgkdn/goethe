@@ -1,0 +1,3 @@
+# tools/subset_fonts.py 가 쓰는 판이다. 판이 바뀌면 산출물의 바이트가 달라질 수 있다.
+fonttools==4.60.2
+brotli==1.2.1

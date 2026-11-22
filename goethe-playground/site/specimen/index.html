@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<title>견본 · 5장 생애 주기 표 읽기 · Goethe 가제본</title>
+<!--
+  0단계의 손으로 짠 정적 견본 (설계 docs/design.md 10절 0단계).
+  본문 글꼴 Noto Serif KR 은 이 견본에서만 Google Fonts 의 CSS 를 임시로 쓴다.
+  자체 호스팅(tools/fetch_fonts.py 와 static/fonts/)은 3단계에서 한다 (설계 3.2절, 8.2절).
+  고정폭은 같은 사이트의 fonts/ 에 있는 Goethe Mono 서브셋이다 (tools/subset_fonts.py).
+  검사기 출력은 goethe-lang/prototype/demo_output.txt 에서 글자 그대로 옮겼다 (결정 #16).
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@200..900&amp;display=swap">
+<link rel="preload" href="../fonts/GoetheMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  @font-face {
+    font-family: "Goethe Mono";
+    src: url("../fonts/GoetheMono-Regular.woff2") format("woff2");
+    font-weight: 400; font-style: normal; font-display: block;
+  }
+  @font-face {
+    font-family: "Goethe Mono";
+    src: url("../fonts/GoetheMono-Bold.woff2") format("woff2");
+    font-weight: 700; font-style: normal; font-display: block;
+  }
+
+  /* 설계 3.2절의 값. 판면 34em(612px), 왼쪽 여백 4em, 방주 15em, 사이 2.5em */
+  :root {
+    --ink: #1f1b16; --paper: #faf7f0; --sub: #5b544a; --rule: #8a8378; --spot: #a32e1b;
+    --w: 400; --w-head: 600;
+    --serif: "Noto Serif KR", "Noto Serif CJK KR", "AppleMyungjo", "Batang", serif;
+    --mono: "Goethe Mono", monospace;
+    --hang: 72px; --gap: 45px; --side: 270px; --text: 612px;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --ink: #e6e0d4; --paper: #1b1a17; --sub: #a8a092; --rule: #7d766b; --spot: #e8846f; --w: 350; --w-head: 550; }
+  }
+
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font: var(--w) 18px/1.8 var(--serif);
+    font-synthesis: none; word-break: keep-all; overflow-wrap: break-word;
+  }
+  a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+  [id] { scroll-margin-top: 64px; }
+  code, pre, .m {
+    font-family: var(--mono); font-size: 14px; font-weight: 400;
+    font-variant-ligatures: none; font-kerning: none; letter-spacing: 0; hyphens: none;
+    text-autospace: no-autospace; text-spacing-trim: space-all;
+  }
+  pre { margin: 0; line-height: 1.5; }
+  .vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .spot { color: var(--spot); }
+
+  /* 판의 틀: 390px 한 단 / 720px부터 왼쪽 여백 / 1000px부터 방주 */
+  .wrap { box-sizing: border-box; width: 100%; max-width: calc(var(--text) + 32px); margin: 0 auto; padding: 0 16px; }
+  @media (min-width: 720px) {
+    .wrap { max-width: calc(var(--hang) + var(--text) + 32px); padding-left: calc(16px + var(--hang)); }
+  }
+  @media (min-width: 1000px) {
+    .wrap { max-width: calc(var(--hang) + var(--text) + var(--gap) + var(--side)); padding: 0 calc(var(--gap) + var(--side)) 0 var(--hang); }
+    .wrap.full { padding-right: 0; }
+  }
+
+  /* 견본 전환 (책에는 없는 띠) */
+  .bar { border-bottom: 1px solid var(--rule); font-size: 15px; line-height: 1.6; color: var(--sub); }
+  .bar .wrap { padding-top: 10px; padding-bottom: 8px; }
+  .bar p { margin: 0; }
+  .bar b { color: var(--ink); font-weight: var(--w-head); }
+  .bar form { display: flex; flex-wrap: wrap; gap: 0 32px; margin-top: 4px; }
+  .bar fieldset { border: 0; margin: 0; padding: 0; min-inline-size: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; }
+  .bar legend { float: left; padding: 0; margin-right: 2px; color: var(--ink); }
+  .bar label { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; color: var(--ink); cursor: pointer; }
+  .bar input { margin: 0; width: 16px; height: 16px; accent-color: var(--ink); }
+  .bar .narrow { display: none; }
+  @media (max-width: 639px) { .bar .narrow { display: block; } }
+
+  /* 면주 */
+  .runhead { position: sticky; top: 0; z-index: 2; background: var(--paper); border-bottom: 1px solid var(--rule); font-size: 15px; line-height: 1.6; color: var(--sub); }
+  .runhead .wrap { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding-top: 8px; padding-bottom: 8px; }
+  .runhead p { margin: 0; white-space: nowrap; }
+  .runhead .l { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .runhead .ch { color: var(--ink); }
+  @media (max-width: 639px) { .runhead { font-size: 14px; } .runhead .book { display: none; } }
+
+  /* 본문 */
+  main { padding-bottom: 72px; }
+  h1 { margin: 64px 0 28px; font-size: 32px; line-height: 1.4; font-weight: var(--w-head); text-wrap: balance; }
+  h1 .no { display: block; margin-bottom: 2px; font-size: 18px; font-weight: var(--w); color: var(--sub); }
+  h2 { margin: 64px 0 14px; font-size: 20px; line-height: 1.5; font-weight: var(--w-head); text-wrap: balance; }
+  .prose > p { margin: 0; text-indent: 1em; line-break: strict; }
+  .prose > h1 + p, .prose > p.first, .prose > p.pager { text-indent: 0; }
+  /* 맞춤 (가): 산문 문단만 양끝맞춤 + word-break: normal. 기본값 */
+  .prose > p { text-align: justify; word-break: normal; }
+  /* 맞춤 (나): 전부 왼쪽 맞춤 + keep-all */
+  :root:has(#al-left:checked) .prose > p { text-align: left; word-break: keep-all; }
+  .prose > p.spec { text-indent: 0; text-align: left; word-break: keep-all; font-size: 15px; line-height: 1.7; color: var(--sub); }
+  strong { font-weight: var(--w-head); }
+
+  /* 방주: 1000px 이상에서만 오른쪽 단, 그 밑에서는 해당 줄 아래로 접는다 */
+  .side { margin: 4px 0 12px; font-size: 15px; line-height: 1.6; color: var(--sub); text-align: left; text-indent: 0; word-break: keep-all; text-wrap: balance; }
+  .side code { color: var(--ink); }
+  @media (min-width: 1000px) {
+    .side { float: right; clear: right; width: var(--side); margin: 0 calc(-1 * (var(--gap) + var(--side))) 0 0; }
+    .side.at-line { margin-top: 5px; }
+  }
+
+  figure { margin: 30px 0; }
+  .scroll { overflow-x: auto; }
+  @media (min-width: 720px) { .scroll.hang { margin-left: calc(-1 * var(--hang)); } }
+  @media (min-width: 1000px) { .scroll.hang { margin-right: calc(-1 * (var(--gap) + var(--side))); } }
+
+  /* 조판된 lifecycle 표 (설계 3.3절) */
+  .lc { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 14px; line-height: 1.5;
+        font-variant-ligatures: none; font-kerning: none; text-autospace: no-autospace; }
+  .lc caption { caption-side: top; padding: 0 0 8px; text-align: left; font: var(--w) 15px/1.6 var(--serif); color: var(--sub); word-break: keep-all; }
+  .lc .cap { display: flex; flex-direction: column; }
+  .lc .cap .side { margin: 4px 0 0; }
+  .lc caption .head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 2ch; color: var(--ink); }
+  .lc th, .lc td { padding: 2px 12px 2px 0; text-align: left; vertical-align: top; font-weight: 400; }
+  /* 열 폭은 표 전체에서 센 글자 수(재실행 6: on 16, when 24, next 15)로 고정. emits 가 나머지를 쓴다 */
+  .lc .c-on { width: 16ch; } .lc .c-when { width: 24ch; } .lc .c-next { width: 15ch; }
+  .lc .v > span { display: block; white-space: nowrap; }
+  .lc .end { white-space: nowrap; }
+  .lc .e, .lc td[data-k="emits"], .lc .end, .lc .gapc, .lc .x { padding-right: 0; }
+  .lc .no { width: calc(var(--hang) - 18px); padding-right: 18px; text-align: right; color: var(--sub); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .lc .no .st, .lc .no .act { display: none; }
+  .lc .slot { color: var(--ink); text-decoration: underline dotted 1px; text-underline-offset: 3px; }
+  .lc .mg { display: none; }
+  .lc thead th:not(.no) { padding-top: 4px; padding-bottom: 3px; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--rule); color: var(--sub); }
+  .lc .gh th { padding-top: 9px; font-weight: 700; }
+  .lc .gh .k { font-weight: 400; color: var(--sub); }
+  .lc tbody + tbody .gh th { border-top: 1px solid var(--rule); }
+  .lc tbody:last-child > tr:last-child > :not(.no):not(.mg) { padding-bottom: 6px; border-bottom: 2px solid var(--ink); }
+  .lc .gap .box { box-sizing: border-box; min-height: 1.5em; margin: 2px 0; border: 1px dotted var(--ink); }
+  .lc .gap .fold { display: block; padding: 0 1ch; font: var(--w) 14px/1.5 var(--serif); color: var(--sub); }
+  .lc .x { padding-top: 4px; padding-bottom: 10px; }
+  @media (min-width: 720px) { .lc caption { padding-left: var(--hang); } }
+  @media (min-width: 1000px) {
+    .lc caption { padding-right: calc(var(--gap) + var(--side)); }
+    .lc .cap { position: relative; }
+    .lc .cap .side { position: absolute; top: 0; left: calc(100% + var(--gap)); float: none; width: var(--side); margin: 0; }
+    .lc .mg { display: table-cell; width: var(--side); padding: 2px 0 2px var(--gap); font: var(--w) 15px/1.4 var(--serif); color: var(--sub); white-space: normal; word-break: keep-all; }
+    .lc .mg a { text-decoration: none; }
+    /* 글꼴이 늦거나 막혀 진술 열이 넓어져도 방주 열은 줄지 않는다. 넘치면 도판 안에서 가로로 민다 */
+    .lc .mg::after { content: ""; display: block; width: var(--side); }
+    .lc .gap .fold { display: none; }
+  }
+  @media (min-width: 720px) { .lc .no::after { content: ""; display: block; width: calc(var(--hang) - 18px); } }
+
+  /* 검사기 출력 (행 아래에 편 결과와 교정지). 줄바꿈 글자는 DOM에 그대로 둔다 */
+  .out, .proof pre { font-family: var(--mono); font-size: 14px; line-height: 1.5; font-weight: 400; color: var(--ink); }
+  .out .l, .proof .l {
+    display: block; white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere;
+    padding-left: calc(var(--h, 0) * 1ch); text-indent: calc(var(--h, 0) * -1ch);
+  }
+  .out .scn { position: relative; }
+  .out .scn::before { content: ""; position: absolute; left: calc(var(--at) * 1ch - .5ch); top: 3px; bottom: 3px; border-left: 1px solid var(--rule); }
+  .proof .chg { position: relative; }
+  .proof .chg::before { content: ""; position: absolute; left: -12px; top: 0; bottom: 0; border-left: 2px solid var(--ink); }
+  .l:target { background: color-mix(in srgb, var(--rule) 22%, transparent); }
+
+  /* 진술의 글꼴 (나): 명조. 글자 크기는 고정폭과 같은 14px. 16px 로는 표가 686px 가 되어 612px 판면을 넘는다.
+     명조는 비례폭이라 글자 수로 열 폭을 셀 수 없으므로, 앞의 세 열은 내용만큼 줄이고 나머지를 emits 에 준다 */
+  :root:has(#face-serif:checked) .lc { font-family: var(--serif); }
+  :root:has(#face-serif:checked) .lc :is(.c-on, .c-when, .c-next) { width: 1px; }
+  :root:has(#face-serif:checked) .lc .gh th { font-weight: var(--w-head); }
+  :root:has(#face-serif:checked) .lc caption .s { font-family: var(--serif); }
+
+  /* 좁은 화면: 행마다 on / when / next / emits 를 쌓는다 (설계 3.7절) */
+  @media (max-width: 719px) {
+    .lc, .lc tbody, .lc tr, .lc th, .lc td, .lc caption { display: block; }
+    .lc thead, .lc .gh, .lc .mg { display: none; }
+    .lc tbody { border-top: 2px solid var(--ink); }
+    .lc tbody:last-child { border-bottom: 2px solid var(--ink); }
+    .lc tbody:last-child > tr:last-child > :not(.no):not(.mg) { border-bottom: 0; padding-bottom: 0; }
+    .lc tr.r { padding: 6px 0 7px; border-top: 1px solid var(--rule); }
+    .lc .gh + tr.r { border-top: 0; }
+    .lc .no { width: auto; padding: 0 0 1px; text-align: left; color: var(--ink); }
+    .lc .no .st { display: inline; }
+    .lc .no .act { display: inline; margin-left: 2ch; font: var(--w) 15px/1 var(--serif); text-decoration: underline dotted 1px; text-underline-offset: 3px; }
+    .lc .slot { text-decoration: none; }
+    .lc td.s { display: flex; padding: 0; }
+    .lc td.s::before { content: attr(data-k); flex: none; width: 6ch; color: var(--sub); }
+    .lc .end, .lc .gapc { padding: 0 0 0 6ch; }
+    .lc .x { padding: 2px 0 8px; }
+    .lc .exp td.no { display: none; }
+  }
+
+  /* 손으로 짠 산문 표 (원고 5절의 결말 표) */
+  .tb { width: 100%; border-collapse: collapse; font-size: 16px; line-height: 1.6; }
+  .tb caption { caption-side: top; padding: 0 0 6px; text-align: left; font-size: 15px; color: var(--sub); }
+  .tb th, .tb td { padding: 6px 16px 6px 0; text-align: left; vertical-align: top; font-weight: var(--w); word-break: keep-all; }
+  .tb :is(th, td):last-child { padding-right: 0; }
+  .tb thead th { padding-top: 5px; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--rule); font-weight: var(--w-head); }
+  .tb tbody tr:last-child > * { border-bottom: 2px solid var(--ink); }
+  .tb code { white-space: nowrap; }
+
+  /* 판정 줄과 교정지 (설계 3.4절) */
+  .verdict { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 24px; margin: 12px 0 0; padding: 4px 0 6px; border-bottom: 1px solid var(--rule); font-size: 16px; line-height: 1.7; }
+  .verdict a { text-decoration: none; }
+  .verdict a:hover, .verdict a:focus-visible { text-decoration: underline; }
+  .verdict b { font-weight: var(--w-head); }
+  .verdict .outside { color: var(--sub); }
+  .proof { margin: 26px 0 0; }
+  .proof .phead { margin: 0 0 8px; font-size: 15px; line-height: 1.6; color: var(--sub); }
+  .proof .phead b { color: var(--ink); font-weight: var(--w-head); }
+
+  .pager { display: flex; justify-content: space-between; gap: 16px; margin: 56px 0 0; padding-top: 10px; border-top: 1px solid var(--rule); font-size: 15px; color: var(--sub); }
+  .colophon { margin: 28px 0 0; font-size: 14px; line-height: 1.75; color: var(--sub); }
+  .colophon p { margin: 0 0 6px; }
+  .colophon code { font-size: 13px; }
+
+  @media (max-width: 639px) {
+    body { font-size: 17px; line-height: 1.7; }
+    /* 40em(640px) 미만에서는 맞춤을 고르지 않고 전부 왼쪽 맞춤 + keep-all (설계 3.2절) */
+    .prose > p { text-align: left; word-break: keep-all; }
+    h1 { margin-top: 44px; font-size: 28px; }
+    .verdict { font-size: 15px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <div class="wrap">
+    <p><b>견본</b> · 5장의 한 쪽을 손으로 짠 정적 지면입니다. 3단계의 조판기가 찍은 것이 아니므로 행 번호와 낱말 단추는 눌러도 반응하지 않습니다. 검사기 출력은 <code lang="en" translate="no">demo_output.txt</code>에서 글자 그대로 옮겼습니다.</p>
+    <form aria-label="견본 전환">
+      <fieldset>
+        <legend>진술의 글꼴</legend>
+        <label><input type="radio" name="face" id="face-mono" value="mono" checked> 고정폭</label>
+        <label><input type="radio" name="face" id="face-serif" value="serif"> 명조</label>
+      </fieldset>
+      <fieldset>
+        <legend>산문 맞춤</legend>
+        <label><input type="radio" name="align" id="al-justify" value="justify" checked> 양끝맞춤</label>
+        <label><input type="radio" name="align" id="al-left" value="left"> 왼쪽 맞춤</label>
+      </fieldset>
+    </form>
+    <p class="narrow">이 폭(640px 미만)에서는 설계대로 산문도 왼쪽 맞춤으로 짜므로 맞춤 전환이 듣지 않습니다.</p>
+  </div>
+</div>
+
+<header class="runhead">
+  <div class="wrap full">
+    <p class="l"><span class="book">Goethe 읽는 법 · </span><span class="ch">5장 생애 주기 표 읽기</span></p>
+    <p class="r">차례 · 읽기 설정 · 판</p>
+  </div>
+</header>
+
+<main>
+<article class="wrap prose">
+
+<h1><span class="no">5.</span> 생애 주기 표 읽기</h1>
+
+<p>표의 한 행은 “이 상태에서, 이 사건이 오고, 이 조건이면, 다음 상태로 가면서, 이 사건들을 내보낸다”로 읽습니다.</p>
+
+<figure>
+  <div class="scroll hang">
+    <table class="lc" lang="en">
+      <caption lang="ko">lifecycle 표의 한 행 (<code lang="en">place_order.goethe</code> 25행)</caption>
+      <thead>
+        <tr><th scope="col" class="no">#</th><th scope="col" class="c-on">on</th><th scope="col" class="c-when">when</th><th scope="col" class="c-next">next</th><th scope="col" class="e">emits</th><td class="mg"></td></tr>
+      </thead>
+      <tbody>
+        <tr class="gh"><td class="no"></td><th scope="rowgroup" colspan="4"><span class="k">in</span> AwaitingPayment</th><td class="mg"></td></tr>
+        <tr class="r"><th scope="row" class="no"><span class="n">6</span><span class="st"> · AwaitingPayment</span></th><td class="s" data-k="on"><span class="v"><span>PaymentDeclined,</span> <span>PaymentTimeout,</span> <span>Cancel</span></span></td><td class="s" data-k="when"><span class="v"><span>always</span></span></td><td class="s" data-k="next"><span class="v"><span>Cancelled</span></span></td><td class="s" data-k="emits"><span class="v"><span>StockReleased per line</span></span></td><td class="mg"></td></tr>
+      </tbody>
+    </table>
+  </div>
+</figure>
+
+<p>결제 대기 중에 거절, 시간 초과, 취소 가운데 어느 것이 오든 주문은 취소되고 줄마다 재고 예약이 풀립니다.</p>
+
+<p>모든 상태와 모든 사건의 조합이 표 어딘가에 있어야 합니다. 한 칸은 넷 중 하나로 끝납니다.</p>
+
+<figure>
+  <div class="scroll">
+    <table class="tb">
+      <caption>한 칸이 끝나는 네 가지</caption>
+      <thead>
+        <tr><th scope="col">결말</th><th scope="col">뜻</th><th scope="col">확인할 것</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">다음 상태와 내보낼 사건</th><td>실제 동작</td><td>의도와 같은가요</td></tr>
+        <tr><th scope="row"><code lang="en">ignored</code></th><td>아무 일도 없음</td><td>조용히 버려도 되는 사건인가요</td></tr>
+        <tr><th scope="row"><code lang="en">impossible since ...</code></th><td>가정 아래에서는 오지 않음</td><td>근거로 든 문장이 그 주장을 뒷받침하나요</td></tr>
+        <tr><th scope="row"><code lang="en">handled by ...</code></th><td>다른 기능의 몫</td><td>그 기능이 실제로 있나요</td></tr>
+      </tbody>
+    </table>
+  </div>
+</figure>
+
+<p>표는 행 번호 순으로 읽지 말고 상태별로 묶어 읽습니다. “취소된 주문에는 무엇이 올 수 있는가”처럼 묻습니다. <code lang="en">place_order.goethe</code>의 11행이 그렇게 읽어야 보이는 칸입니다. 취소된 주문에 승인이 늦게 도착하면 환불을 요청합니다.</p>
+
+<figure id="fig-5-1">
+  <div class="scroll hang">
+    <table class="lc" lang="en">
+      <caption lang="ko"><span class="cap">
+        <span>도판 5-1 · <code lang="en">place_order.goethe</code> 18–32행 · 11행을 지운 원고</span>
+        <span class="head" lang="en"><code class="s">lifecycle Order.state</code> <code class="s">resting: Draft, Paid, Cancelled</code></span>
+        <span class="side" role="note">▸ 7행과 11행을 지워 볼 수 있습니다<br><code lang="en">requires checked, tested</code></span>
+      </span></caption>
+      <thead>
+        <tr><th scope="col" class="no">#</th><th scope="col" class="c-on">on</th><th scope="col" class="c-when">when</th><th scope="col" class="c-next">next</th><th scope="col" class="e">emits</th><td class="mg"></td></tr>
+      </thead>
+      <tbody>
+        <tr class="gh"><td class="no"></td><th scope="rowgroup" colspan="4"><span class="k">in</span> Draft</th><td class="mg"></td></tr>
+        <tr class="r" id="r1"><th scope="row" class="no"><span class="n">1</span><span class="st"> · Draft</span></th><td class="s" data-k="on"><span class="v"><span>Submit</span></span></td><td class="s" data-k="when"><span class="v"><span>all_lines_fit(order)</span></span></td><td class="s" data-k="next"><span class="v"><span>AwaitingPayment</span></span></td><td class="s" data-k="emits"><span class="v"><span>StockReserved per line,</span> <span>PaymentRequested</span></span></td><td class="mg"></td></tr>
+        <tr class="r" id="r2"><th scope="row" class="no"><span class="n">2</span><span class="st"> · Draft</span></th><td class="s" data-k="on"><span class="v"><span>Submit</span></span></td><td class="s" data-k="when"><span class="v"><span>not all_lines_fit(order)</span></span></td><td class="s" data-k="next"><span class="v"><span>Draft</span></span></td><td class="s" data-k="emits"><span class="v"><span>OrderRejected</span></span></td><td class="mg"></td></tr>
+        <tr class="r" id="r3"><th scope="row" class="no"><span class="n">3</span><span class="st"> · Draft</span></th><td class="s" data-k="on"><span class="v"><span>Cancel</span></span></td><td class="s" data-k="when"><span class="v"><span>always</span></span></td><td class="s" data-k="next"><span class="v"><span>Cancelled</span></span></td><td class="s" data-k="emits"><span class="v"><span>nothing</span></span></td><td class="mg"></td></tr>
+        <tr class="r" id="r4"><th scope="row" class="no"><span class="n">4</span><span class="st"> · Draft</span></th><td class="s" data-k="on"><span class="v"><span>PaymentApproved,</span> <span>PaymentDeclined,</span> <span>PaymentTimeout</span></span></td><td class="end" colspan="3">impossible since A1, T1, I4</td><td class="mg"></td></tr>
+      </tbody>
+      <tbody>
+        <tr class="gh"><td class="no"></td><th scope="rowgroup" colspan="4"><span class="k">in</span> AwaitingPayment</th><td class="mg"></td></tr>
+        <tr class="r" id="r5"><th scope="row" class="no"><span class="n">5</span><span class="st"> · AwaitingPayment</span></th><td class="s" data-k="on"><span class="v"><span>PaymentApproved</span></span></td><td class="s" data-k="when"><span class="v"><span>always</span></span></td><td class="s" data-k="next"><span class="v"><span>Paid</span></span></td><td class="s" data-k="emits"><span class="v"><span>OrderConfirmed</span></span></td><td class="mg"></td></tr>
+        <tr class="r" id="r6"><th scope="row" class="no"><span class="n">6</span><span class="st"> · AwaitingPayment</span></th><td class="s" data-k="on"><span class="v"><span>PaymentDeclined,</span> <span>PaymentTimeout,</span> <span>Cancel</span></span></td><td class="s" data-k="when"><span class="v"><span>always</span></span></td><td class="s" data-k="next"><span class="v"><span>Cancelled</span></span></td><td class="s" data-k="emits"><span class="v"><span>StockReleased per line</span></span></td><td class="mg"></td></tr>
+        <tr class="r" id="r7"><th scope="row" class="no"><span class="n slot">7</span><span class="st"> · AwaitingPayment</span><span class="act" lang="ko">지우기</span></th><td class="s" data-k="on"><span class="v"><span>Submit</span></span></td><td class="end" colspan="3">ignored</td><td class="mg"></td></tr>
+      </tbody>
+      <tbody>
+        <tr class="gh"><td class="no"></td><th scope="rowgroup" colspan="4"><span class="k">in</span> Paid</th><td class="mg"></td></tr>
+        <tr class="r" id="r8"><th scope="row" class="no"><span class="n">8</span><span class="st"> · Paid</span></th><td class="s" data-k="on"><span class="v"><span>Cancel</span></span></td><td class="end" colspan="3">handled by RefundOrder</td><td class="mg"></td></tr>
+        <tr class="r" id="r9"><th scope="row" class="no"><span class="n">9</span><span class="st"> · Paid</span></th><td class="s" data-k="on"><span class="v"><span>Submit,</span> <span>PaymentTimeout</span></span></td><td class="end" colspan="3">ignored</td><td class="mg"></td></tr>
+        <tr class="r" id="r10"><th scope="row" class="no"><span class="n">10</span><span class="st"> · Paid</span></th><td class="s" data-k="on"><span class="v"><span>PaymentApproved,</span> <span>PaymentDeclined</span></span></td><td class="end" colspan="3">impossible since A1</td><td class="mg"></td></tr>
+      </tbody>
+      <tbody>
+        <tr class="gh"><td class="no"></td><th scope="rowgroup" colspan="4"><span class="k">in</span> Cancelled</th><td class="mg"></td></tr>
+        <tr class="r gap" id="r11"><th scope="row" class="no"><span class="n slot">11</span><span class="st"> · Cancelled</span><span class="act" lang="ko">되살리기</span></th><td class="gapc" colspan="4" lang="ko"><div class="box"><span class="vh">지운 11행의 자리입니다.</span><span class="fold"><span class="spot">오류</span> +1</span></div></td><td class="mg" lang="ko"><a href="#x50"><span class="spot">오류</span> +1</a></td></tr>
+        <tr class="exp"><td class="no"></td><td class="x" colspan="4"><pre class="out" lang="ko" translate="no"><span class="l" id="x50" data-src="demo_output.txt:50" style="--h:8">  <span class="lab spot">오류</span>  빈칸: 상태 Cancelled 에서 사건 PaymentApproved 에 대한 행이 없습니다
+</span><span class="l" id="x55" data-src="demo_output.txt:55" style="--h:8">  <span class="lab spot">오류</span>  [lifecycle] 빈칸에 도달: 상태 Cancelled 에서 사건 PaymentApproved
+</span><span class="l scn" id="x56" data-src="demo_output.txt:56" style="--at:8;--h:18">        시나리오: Submit(o1) → Cancel(o1) → PaymentApproved(o1)
+</span></pre></td><td class="mg"></td></tr>
+        <tr class="r" id="r12"><th scope="row" class="no"><span class="n">12</span><span class="st"> · Cancelled</span></th><td class="s" data-k="on"><span class="v"><span>Submit,</span> <span>Cancel,</span> <span>PaymentDeclined,</span> <span>PaymentTimeout</span></span></td><td class="end" colspan="3">ignored</td><td class="mg"></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p class="verdict" role="status">
+    <span>결과: <b>실패</b> · <a href="#p50"><span class="spot">오류</span> 3</a> · <a href="#p79"><span class="spot">충돌</span> 1</a></span>
+    <span class="outside">이 도판 밖: <a href="#p51"><code lang="en">observes</code></a>, <a href="#p79"><code lang="en">examples E2</code></a></span>
+  </p>
+
+  <section class="proof" aria-label="교정지">
+    <p class="phead"><b>교정지</b> · 검사기 출력 전문. 왼쪽 세로줄은 11행을 지우기 전과 달라진 줄입니다.</p>
+    <pre lang="ko" translate="no"><span class="l" id="p47" data-src="demo_output.txt:47" style="--h:5">기능 PlaceOrder  (어휘 Commerce, 범위 small: 주문 3개, 재고 2종)
+</span><span class="l" id="p48" data-src="demo_output.txt:48">
+</span><span class="l" id="p49" data-src="demo_output.txt:49" style="--h:6">[1/4] 닫힘 검사
+</span><span class="l chg" id="p50" data-src="demo_output.txt:50" style="--h:8">  <span class="lab spot">오류</span>  빈칸: 상태 Cancelled 에서 사건 PaymentApproved 에 대한 행이 없습니다
+</span><span class="l chg" id="p51" data-src="demo_output.txt:51" style="--h:8">  <span class="lab spot">오류</span>  observes 의 송신 사건 RefundRequested 을(를) 내보내는 행이 없습니다
+</span><span class="l" id="p52" data-src="demo_output.txt:52">
+</span><span class="l" id="p53" data-src="demo_output.txt:53" style="--h:6">[2/4] 유한 범위 탐색
+</span><span class="l chg" id="p54" data-src="demo_output.txt:54" style="--h:7">  도달 가능한 상태 648개, 전이 6012개를 모두 확인했습니다
+</span><span class="l chg" id="p55" data-src="demo_output.txt:55" style="--h:8">  <span class="lab spot">오류</span>  [lifecycle] 빈칸에 도달: 상태 Cancelled 에서 사건 PaymentApproved
+</span><span class="l chg" id="p56" data-src="demo_output.txt:56" style="--h:18">        시나리오: Submit(o1) → Cancel(o1) → PaymentApproved(o1)
+</span><span class="l" id="p57" data-src="demo_output.txt:57" style="--h:8">  <span class="lab">참고</span>  lifecycle #8 은 RefundOrder 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다
+</span><span class="l" id="p58" data-src="demo_output.txt:58">
+</span><span class="l" id="p59" data-src="demo_output.txt:59" style="--h:6">[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+</span><span class="l" id="p60" data-src="demo_output.txt:60" style="--h:6">  #1  Submit(o1)
+</span><span class="l" id="p61" data-src="demo_output.txt:61" style="--h:9">       ⇒ o1: Draft → AwaitingPayment, emits PaymentRequested(o1), StockReserved(o1, A, 2), StockReserved(o1, B, 1)  (lifecycle #1)
+</span><span class="l" id="p62" data-src="demo_output.txt:62" style="--h:6">  #2  Submit(o1) → Submit(o3)
+</span><span class="l" id="p63" data-src="demo_output.txt:63" style="--h:9">       ⇒ o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)
+</span><span class="l" id="p64" data-src="demo_output.txt:64" style="--h:6">  #3  Cancel(o1)
+</span><span class="l" id="p65" data-src="demo_output.txt:65" style="--h:9">       ⇒ o1: Draft → Cancelled, emits nothing  (lifecycle #3)
+</span><span class="l" id="p66" data-src="demo_output.txt:66" style="--h:6">  #5  Submit(o1) → PaymentApproved(o1)
+</span><span class="l" id="p67" data-src="demo_output.txt:67" style="--h:9">       ⇒ o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)
+</span><span class="l" id="p68" data-src="demo_output.txt:68" style="--h:6">  #6  Submit(o1) → Cancel(o1)
+</span><span class="l" id="p69" data-src="demo_output.txt:69" style="--h:9">       ⇒ o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)
+</span><span class="l" id="p70" data-src="demo_output.txt:70" style="--h:6">  #7  Submit(o1) → Submit(o1)
+</span><span class="l" id="p71" data-src="demo_output.txt:71" style="--h:9">       ⇒ 무시  (lifecycle #7)
+</span><span class="l" id="p72" data-src="demo_output.txt:72" style="--h:6">  #9  Submit(o1) → PaymentApproved(o1) → Submit(o1)
+</span><span class="l" id="p73" data-src="demo_output.txt:73" style="--h:9">       ⇒ 무시  (lifecycle #9)
+</span><span class="l" id="p74" data-src="demo_output.txt:74" style="--h:6">  #12 Cancel(o1) → Submit(o1)
+</span><span class="l" id="p75" data-src="demo_output.txt:75" style="--h:9">       ⇒ 무시  (lifecycle #12)
+</span><span class="l" id="p76" data-src="demo_output.txt:76">
+</span><span class="l" id="p77" data-src="demo_output.txt:77" style="--h:6">[4/4] 예시 (사람이 답한 판별 질문)
+</span><span class="l" id="p78" data-src="demo_output.txt:78" style="--h:8">  <span class="lab">통과</span>  E1  Submit(o1)  ⇒  o1.state equals AwaitingPayment
+</span><span class="l chg" id="p79" data-src="demo_output.txt:79" style="--h:8">  <span class="lab spot">충돌</span>  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  count of RefundRequested(o1) equals 1
+</span><span class="l" id="p80" data-src="demo_output.txt:80">
+</span><span class="l chg" id="p81" data-src="demo_output.txt:81" style="--h:6">결과: 실패. 위 오류를 해결해야 합니다.
+</span></pre>
+  </section>
+</figure>
+
+<h2 id="extra">견본 문단</h2>
+
+<p class="spec first">아래 세 문단은 5장이 아니라 6장과 11장에서 옮겨 왔습니다. 인라인 코드에 공백이 든 문단이 양끝맞춤에서 어절 사이를 얼마나 벌리는지 보려는 것입니다(설계 3.2절의 맞춤).</p>
+
+<div class="side at-line" role="note"><code lang="en">guide-human.md:113</code><br>6. 증거 읽기</div>
+<p>I5는 두 가지 증거를 요구했고 둘 다 갖췄습니다. <code lang="en">checked up to small</code>은 <code lang="en">small.world</code>의 범위에서 검사했다는 뜻입니다. <code lang="en">@</code> 뒤는 검사한 구현의 해시입니다. 구현이나 진술이 바뀌면 이 증거는 무효가 됩니다.</p>
+
+<div class="side at-line" role="note"><code lang="en">guide-human.md:237</code><br>11. 연습 문제</div>
+<p><strong>연습 3. 경계 바꾸기.</strong> <code lang="en">commerce.goethe</code>의 <code lang="en">at least line.quantity</code>를 <code lang="en">more than line.quantity</code>로 바꾸고 <code lang="en">check</code>를 실행합니다. 예시 E1과 E2가 “충돌”로 나옵니다. 재고와 수량이 같은 주문이 거절되기 때문입니다. 끝나면 되돌립니다.</p>
+
+<div class="side at-line" role="note"><code lang="en">guide-human.md:246</code><br>11. 연습 문제, 연습 4</div>
+<p>질문이 2개에서 3개로 늘어납니다. 새 질문은 <code lang="en">at least</code>와 <code lang="en">more than</code>의 차이를 묻고, 시나리오는 <code lang="en">Submit(o1) → Submit(o2)</code>입니다. 원래 범위에서는 예시 E1이 이 차이를 가려냈지만, 바뀐 범위에서는 E1의 상황이 더는 경계가 아닙니다. 예시와 검사 결과는 범위에 묶여 있습니다.</p>
+
+<p class="pager" aria-hidden="true"><span>← 4. 단어의 정확한 뜻</span><span>6. 증거 읽기 →</span></p>
+
+<footer class="colophon">
+  <p>견본 · 0단계 · 2026-11-22. 원고는 <code>goethe-lang/docs/guide-human.md</code>의 72–91행(5장)과 113, 237, 246행, 진술은 <code>place_order.goethe</code>의 18–32행, 검사기 출력은 <code>demo_output.txt</code>의 47–81행입니다.</p>
+  <p>본문 글꼴은 Noto Serif KR입니다. 이 견본에서만 Google Fonts에서 임시로 받습니다. 고정폭 글꼴 Goethe Mono는 D2Coding 1.4.0을 서브셋하고 이름을 바꾼 것입니다. 두 글꼴 모두 SIL Open Font License 1.1을 따릅니다(<a href="../fonts/OFL.txt">Goethe Mono의 라이선스 전문</a>).</p>
+  <p>면주의 차례 · 읽기 설정 · 판과 쪽 끝의 장 넘김은 자리만 잡아 두었습니다. <a href="../">가제본 표지로 돌아가기</a></p>
+</footer>
+
+</article>
+</main>
+</body>
+</html>

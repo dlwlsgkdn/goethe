@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>실험 페이지 · Goethe 가제본</title>
+<script>
+  // 끝에 / 가 없는 주소(/lab)로 열리면 상대 경로가 어긋나므로 /lab/ 로 옮긴다.
+  if (!/\/$|\.html$/.test(location.pathname)) location.replace(location.pathname + "/" + location.search + location.hash);
+</script>
+<style>
+  :root {
+    --ink: #1f1b16; --paper: #faf7f0; --sub: #5b544a; --rule: #8a8378; --spot: #a32e1b; --hair: #e2dccf;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --ink: #e6e0d4; --paper: #1b1a17; --sub: #b3ab9d; --rule: #7d766b; --spot: #e8846f; --hair: #35322c; }
+  }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font: 400 17px/1.7 "Noto Serif KR", "AppleMyungjo", "Nanum Myeongjo", "Batang", serif;
+    word-break: keep-all; overflow-wrap: break-word;
+  }
+  code, pre, .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 14px; }
+  code { word-break: normal; }
+  a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  .head {
+    position: sticky; top: 0; z-index: 1; background: var(--paper); border-bottom: 1px solid var(--rule);
+    display: flex; gap: 12px; justify-content: space-between; flex-wrap: wrap;
+    padding: 6px 16px; font-size: 14px; line-height: 1.6;
+  }
+  .head .right { color: var(--sub); }
+  main { max-width: 52em; margin: 0 auto; padding: 8px 16px 72px; }
+  h1 { font-size: 26px; line-height: 1.4; font-weight: 600; margin: 1.4em 0 .6em; text-wrap: balance; }
+  h2 { font-size: 19px; line-height: 1.5; font-weight: 600; margin: 2.2em 0 .5em; scroll-margin-top: 64px; }
+  p { margin: 0 0 .6em; }
+  .note, .sub { color: var(--sub); }
+  .note { font-size: 15px; }
+  .spot { color: var(--spot); }
+  .verdict { margin: 1.6em 0 .2em; padding: .5em 0; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--rule); font-weight: 600; }
+  .phase { font-size: 15px; color: var(--sub); display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+  button {
+    font: inherit; font-size: 15px; color: var(--ink); background: transparent; cursor: pointer;
+    border: 1px solid var(--rule); border-radius: 2px; padding: 2px 12px; min-height: 28px;
+  }
+  .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { border-collapse: collapse; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); font-size: 15px; line-height: 1.5; }
+  th, td { padding: 5px 10px; text-align: left; vertical-align: baseline; white-space: nowrap; }
+  thead th { font-weight: 600; }
+  thead tr:last-child th { border-bottom: 1px solid var(--rule); }
+  thead th.group { text-align: center; border-bottom: 1px solid var(--hair); }
+  tbody th { font-weight: 400; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td.cmd { white-space: normal; min-width: 16em; }
+  td.cmd .t { display: block; font-size: 13px; color: var(--sub); line-height: 1.45; }
+  tr.diff td { white-space: normal; font-size: 14px; padding-top: 0; }
+  tbody.group th[scope=rowgroup] { padding-top: 10px; font-weight: 600; border-top: 1px solid var(--hair); }
+  tr.sum td { border-top: 1px solid var(--hair); }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0; font-size: 15px; }
+  dt { color: var(--sub); }
+  dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+  details { border-top: 1px solid var(--hair); padding: 6px 0; }
+  details:last-of-type { border-bottom: 1px solid var(--hair); }
+  summary { cursor: pointer; font-size: 15px; }
+  pre { margin: 8px 0; padding: 0 0 8px; overflow-x: auto; white-space: pre; line-height: 1.5; }
+  @media (max-width: 640px) {
+    body { font-size: 16px; line-height: 1.7; }
+    h1 { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+<header class="head">
+  <span><a href="../">Goethe 가제본</a> · 실험 페이지</span>
+  <span class="right" id="head-right"></span>
+</header>
+<main>
+  <h1>검사기를 브라우저에서 돌려 봅니다</h1>
+  <p>이 쪽은 검사기 <code>goethe.py</code>의 원본을 고치지 않고 브라우저 안의 Pyodide에서 돌립니다. 데모의 아홉 명령을 <code>run_demo.sh</code>와 같은 순서로 한 작업 폴더에서 차례로 돌리고, 빌드할 때 네이티브 CLI로 찍어 둔 기대 출력과 바이트까지, 종료 코드까지 견줍니다. 첫 워커에서 한 번 돌리고, 워커를 끝내고 새로 만든 뒤 한 번 더 돌립니다.</p>
+  <p class="note">처음 열 때 Pyodide 약 6.2MB를 jsDelivr에서 받습니다. 이 창을 가린 채로 두면 시간이 몇 배 길게 잡힙니다.</p>
+  <noscript><p class="spot">이 쪽은 스크립트가 켜져 있어야 돕니다.</p></noscript>
+
+  <p class="verdict" id="verdict" role="status">결과: 아직 돌리지 않았습니다</p>
+  <p class="phase"><span id="phase">기대 출력을 읽는 중입니다…</span> <button type="button" id="again" hidden>다시 돌리기</button></p>
+
+  <h2 id="h-runs">명령별 결과</h2>
+  <p class="note">시간은 파이썬 안에서 잰 명령 하나의 시간입니다. 1회차는 첫 워커, 2회차는 다시 만든 워커입니다.</p>
+  <div class="scroll">
+    <table id="runs" aria-labelledby="h-runs">
+      <thead>
+        <tr><th rowspan="2" class="num">#</th><th rowspan="2">명령</th><th rowspan="2" class="num">기대<br>종료</th>
+            <th colspan="3" class="group">1회차</th><th colspan="3" class="group">2회차</th></tr>
+        <tr><th>출력</th><th class="num">종료</th><th class="num">ms</th><th>출력</th><th class="num">종료</th><th class="num">ms</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <h2 id="h-load">적재 시간</h2>
+  <p class="note">단위는 ms입니다. 첫 초기화는 새 워커를 만든 때부터, 재초기화는 워커를 끝낸 때부터 셉니다.</p>
+  <div class="scroll">
+    <table id="load" aria-labelledby="h-load">
+      <thead><tr><th></th><th class="num">준비까지</th><th class="num">pyodide.mjs</th><th class="num">loadPyodide</th><th class="num">엔진 싣기</th><th class="num">import goethe</th></tr></thead>
+      <tbody>
+        <tr data-k="init"><th scope="row">첫 초기화</th><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr>
+        <tr data-k="reinit"><th scope="row">재초기화</th><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">엔진 싣기는 같은 출처에서 엔진과 runner를 받아 해시를 확인하고 MEMFS에 쓰는 시간입니다. 첫 초기화 때 캐시가 비어 있었는지는 아래 자원 표의 상태 칸으로 압니다.</p>
+
+  <h2>판</h2>
+  <dl id="versions"><dt>상태</dt><dd>아직 모릅니다</dd></dl>
+
+  <h2 id="h-res">받은 자원</h2>
+  <p class="note">Resource Timing의 값이고 단위는 바이트입니다. 전송이 0이면 캐시에서 온 것이고, 전송이 본문보다 작으면 재검증(304)입니다.</p>
+  <div class="scroll">
+    <table id="res" aria-labelledby="h-res">
+      <thead><tr><th>자원</th><th>받은 곳</th><th>상태</th><th class="num">전송</th><th class="num">압축 본문</th><th class="num">풀린 본문</th><th class="num">ms</th></tr></thead>
+    </table>
+  </div>
+
+  <h2>출력 전문 (1회차)</h2>
+  <div id="outputs"><p class="sub">명령이 끝나면 여기에 검사기 출력이 그대로 실립니다.</p></div>
+
+  <h2>원자료</h2>
+  <p class="note">같은 객체가 <code>window.labResult</code>에 있습니다. 끝나면 <code>document.documentElement.dataset.lab</code>이 <code>done</code>이나 <code>error</code>가 됩니다.</p>
+  <details><summary>결과 객체 보기</summary><pre id="raw"></pre></details>
+</main>
+
+<script type="module">
+const $ = (s) => document.querySelector(s);
+const at = (p) => new URL(p, location.href).href;
+const fmt = (n) => (n == null || Number.isNaN(n) ? "—" : Math.round(n).toLocaleString("ko-KR"));
+const enc = new TextEncoder();
+
+const R = {
+  status: "running",
+  allSame: null,
+  error: null,
+  page: {
+    url: location.href,
+    userAgent: navigator.userAgent,
+    crossOriginIsolated: self.crossOriginIsolated,
+    startedHidden: document.visibilityState !== "visible",
+    hiddenDuringRun: document.visibilityState !== "visible",
+  },
+  manifest: null,
+  checks: {},
+  init: null,
+  reinit: null,
+  passes: [],
+  resources: {},
+  totalMs: null,
+};
+window.labResult = R;
+document.documentElement.dataset.lab = "running";
+document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "visible") R.page.hiddenDuringRun = true; });
+
+const outputs = [];  // 1회차의 출력 글. 결과 객체에는 싣지 않는다.
+
+function phase(text) { $("#phase").textContent = text; }
+function raw() { $("#raw").textContent = JSON.stringify(R, null, 1); }
+
+async function sha256Hex(buf) {
+  const d = new Uint8Array(await crypto.subtle.digest("SHA-256", buf));
+  return Array.from(d, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function getJSON(path) {
+  const r = await fetch(at(path), { cache: "no-cache" });
+  if (!r.ok) throw new Error(`${path} 를 받지 못했습니다 (HTTP ${r.status})`);
+  const buf = await r.arrayBuffer();
+  return { buf, json: JSON.parse(new TextDecoder().decode(buf)) };
+}
+
+function bytesEqual(a, b) {
+  const x = enc.encode(a), y = enc.encode(b);
+  if (x.length !== y.length) return false;
+  for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return false;
+  return true;
+}
+
+function firstDiff(got, want) {
+  const a = got.split("\n"), b = want.split("\n");
+  let k = 0;
+  while (k < a.length && k < b.length && a[k] === b[k]) k++;
+  return { line: k + 1, got: a[k] ?? "(없음)", want: b[k] ?? "(없음)" };
+}
+
+function makeWorker() {
+  const w = new Worker(at("worker.js"), { type: "module" });
+  let n = 0;
+  const pending = new Map();
+  const failAll = (err) => { for (const p of pending.values()) { p.clear(); p.reject(err); } pending.clear(); };
+  w.onmessage = (ev) => {
+    const d = ev.data, p = pending.get(d.id);
+    if (!p) return;
+    if (d.progress) { p.kick(); if (p.onProgress) p.onProgress(d.progress); return; }
+    pending.delete(d.id);
+    p.clear();
+    d.ok ? p.resolve(d.result) : p.reject(new Error(d.error));
+  };
+  w.onerror = (e) => { e.preventDefault(); failAll(new Error("워커를 띄우지 못했습니다: " + (e.message || "까닭을 알 수 없습니다"))); };
+  const call = (msg, { timeoutMs, onProgress } = {}) => new Promise((resolve, reject) => {
+    const id = ++n;
+    let timer = null;
+    const kick = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        pending.delete(id);
+        w.terminate();
+        reject(new Error(`${Math.round(timeoutMs / 1000)}초 동안 워커가 답하지 않아 끝냈습니다`));
+      }, timeoutMs);
+    };
+    pending.set(id, { resolve, reject, onProgress, kick, clear: () => clearTimeout(timer) });
+    kick();
+    w.postMessage({ id, ...msg });
+  });
+  return { w, call };
+}
+
+function buildRunsTable(steps) {
+  const tb = $("#runs tbody");
+  tb.textContent = "";
+  steps.forEach((s, i) => {
+    const tr = document.createElement("tr");
+    tr.id = "run-" + i;
+    tr.innerHTML = `<td class="num">${i + 1}</td><td class="cmd"><code></code><span class="t"></span></td><td class="num">${s.exit}</td>` +
+      `<td data-p="1" data-f="out">—</td><td class="num" data-p="1" data-f="exit">—</td><td class="num" data-p="1" data-f="ms">—</td>` +
+      `<td data-p="2" data-f="out">—</td><td class="num" data-p="2" data-f="exit">—</td><td class="num" data-p="2" data-f="ms">—</td>`;
+    tr.querySelector("code").textContent = s.argv.join(" ");
+    tr.querySelector(".t").textContent = s.title;
+    tb.appendChild(tr);
+  });
+}
+
+function cell(i, pass, f) { return document.querySelector(`#run-${i} [data-p="${pass}"][data-f="${f}"]`); }
+
+function markRunning(i, pass) { const c = cell(i, pass, "out"); if (c) c.textContent = "도는 중"; }
+
+function paintRow(pass, row) {
+  const out = cell(row.i, pass, "out"), ex = cell(row.i, pass, "exit"), t = cell(row.i, pass, "ms");
+  out.textContent = row.same ? "같음" : "다름";
+  out.className = row.same ? "" : "spot";
+  ex.textContent = String(row.exit);
+  ex.className = "num" + (row.sameExit ? "" : " spot");
+  t.textContent = fmt(row.ms);
+  if (!row.same) {
+    const tr = document.createElement("tr");
+    tr.className = "diff";
+    const parts = [];
+    if (!row.sameExit) parts.push(`종료 코드가 ${row.expectedExit}이어야 하는데 ${row.exit}입니다.`);
+    if (row.firstDiff) parts.push(`표준 출력의 ${row.firstDiff.line}째 줄부터 다릅니다. 기대: ${row.firstDiff.want} / 실제: ${row.firstDiff.got}`);
+    if (!row.sameStderr) parts.push("표준 오류가 다릅니다.");
+    if (row.crash) parts.push(`검사기가 멈췄습니다 (${row.crash.exception}, ${row.crash.function}).`);
+    tr.innerHTML = `<td></td><td colspan="8" class="spot"></td>`;
+    tr.lastChild.textContent = `${pass}회차: ` + parts.join(" ");
+    $("#run-" + row.i).after(tr);
+  }
+}
+
+function compare(r, s) {
+  const sameStdout = bytesEqual(r.stdout, s.stdout);
+  const sameStderr = bytesEqual(r.stderr, s.stderr);
+  const sameExit = r.exit === s.exit;
+  return {
+    i: r.i, argv: r.argv, exit: r.exit, expectedExit: s.exit,
+    same: sameStdout && sameStderr && sameExit, sameStdout, sameStderr, sameExit,
+    ms: r.ms, wallMs: r.wallMs,
+    stdoutBytes: enc.encode(r.stdout).length, expectedStdoutBytes: enc.encode(s.stdout).length,
+    crash: r.crash, firstDiff: sameStdout ? null : firstDiff(r.stdout, s.stdout),
+  };
+}
+
+async function runPass(wk, pass, steps, files) {
+  const P = { pass, runs: [], same: 0, totalMs: null, leftFiles: null };
+  R.passes.push(P);
+  markRunning(0, pass);
+  phase(`${pass}회차를 돌리는 중입니다 (0/${steps.length})`);
+  const res = await wk.call({ cmd: "job", files, argvs: steps.map((s) => s.argv) }, {
+    timeoutMs: 30000,
+    onProgress: (r) => {
+      const row = compare(r, steps[r.i]);
+      P.runs.push(row);
+      if (row.same) P.same++;
+      if (pass === 1) outputs[r.i] = r;
+      paintRow(pass, row);
+      if (r.i + 1 < steps.length) markRunning(r.i + 1, pass);
+      phase(`${pass}회차를 돌리는 중입니다 (${r.i + 1}/${steps.length})`);
+      raw();
+    },
+  });
+  P.totalMs = res.totalMs;
+  P.leftFiles = res.leftFiles;
+  raw();
+}
+
+function initSummary(x, wallMs, wallKey) {
+  const { resources, ...rest } = x;
+  return { [wallKey]: Math.round(wallMs), ...rest };
+}
+
+function paintLoad(key, s, wallKey) {
+  const tds = document.querySelectorAll(`#load tr[data-k="${key}"] td`);
+  [s[wallKey], s.importPyodideMjsMs, s.loadPyodideMs, s.engineFetchWriteMs, s.importGoetheMs].forEach((v, i) => { tds[i].textContent = fmt(v); });
+}
+
+function paintVersions(man) {
+  const ok = (b) => (b ? "맞음" : "다름");
+  const rows = [];
+  const i = R.init;
+  rows.push(["Pyodide", i ? `${i.pyodideVersion} · manifest ${man.pyodide.version} · ${ok(R.checks.pyodideVersion)}` : man.pyodide.version, i && !R.checks.pyodideVersion]);
+  rows.push(["Python", i ? `${i.pythonVersion} · manifest ${man.pyodide.python} · ${ok(R.checks.pythonVersion)}` : man.pyodide.python, i && !R.checks.pythonVersion]);
+  rows.push(["받은 곳", man.pyodide.indexURL, false]);
+  rows.push(["엔진", `${man.engine.file} · ${fmt(man.engine.bytes)}바이트 · SHA-256 ${man.engine.sha256.slice(0, 12)}…` + (i ? " · 받은 파일의 해시를 확인했습니다" : ""), false]);
+  rows.push(["기대 출력", R.checks.expectedMatchesEngine && R.checks.expectedMatchesExamples ? "지금의 엔진과 예시로 찍은 것입니다" : "엔진이나 예시와 해시가 맞지 않습니다", !(R.checks.expectedMatchesEngine && R.checks.expectedMatchesExamples)]);
+  if (i) {
+    rows.push(["교차 출처 격리", `페이지 ${R.page.crossOriginIsolated ? "예" : "아니오"} · 워커 ${i.crossOriginIsolated ? "예" : "아니오"}`, false]);
+    rows.push(["바이트코드 쓰기", i.dontWriteBytecode ? "끔 (sys.dont_write_bytecode)" : "켜짐", false]);
+    rows.push(["플랫폼", i.platform, false]);
+  }
+  rows.push(["창", R.page.hiddenDuringRun ? "도는 동안 가려진 적이 있습니다. 시간이 길게 잡혔을 수 있습니다" : "도는 동안 줄곧 보였습니다", R.page.hiddenDuringRun]);
+  rows.push(["브라우저", R.page.userAgent, false]);
+  const dl = $("#versions");
+  dl.textContent = "";
+  for (const [k, v, bad] of rows) {
+    const dt = document.createElement("dt"), dd = document.createElement("dd");
+    dt.textContent = k; dd.textContent = v;
+    if (bad) dd.className = "spot";
+    dl.append(dt, dd);
+  }
+}
+
+function resourceRows(list) {
+  return list.map((e) => {
+    const u = new URL(e.name);
+    const where = u.origin === location.origin ? "같은 출처" : u.host === "cdn.jsdelivr.net" ? "jsDelivr" : u.host;
+    const state = e.transferSize === 0 ? (e.decodedBodySize > 0 ? "캐시" : "알 수 없음")
+      : e.transferSize < e.encodedBodySize ? "재검증" : "망";
+    return { name: u.pathname.split("/").pop() || u.pathname, where, state, ...e };
+  });
+}
+
+function paintResources() {
+  const t = $("#res");
+  t.querySelectorAll("tbody").forEach((b) => b.remove());
+  const groups = [["첫 워커", R.resources.worker1], ["다시 만든 워커", R.resources.worker2], ["페이지", R.resources.page]];
+  for (const [label, list] of groups) {
+    if (!list || !list.length) continue;
+    const tb = document.createElement("tbody");
+    tb.className = "group";
+    tb.innerHTML = `<tr><th scope="rowgroup" colspan="7"></th></tr>`;
+    tb.querySelector("th").textContent = label;
+    let sum = [0, 0, 0];
+    for (const r of resourceRows(list)) {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td class="mono"></td><td></td><td></td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td>`;
+      const c = tr.children;
+      c[0].textContent = r.name; c[0].title = r.name;
+      c[1].textContent = r.where; c[2].textContent = r.state;
+      c[3].textContent = fmt(r.transferSize); c[4].textContent = fmt(r.encodedBodySize); c[5].textContent = fmt(r.decodedBodySize); c[6].textContent = r.durationMs >= 0 ? fmt(r.durationMs) : "—";
+      sum = [sum[0] + r.transferSize, sum[1] + r.encodedBodySize, sum[2] + r.decodedBodySize];
+      tb.appendChild(tr);
+    }
+    const tr = document.createElement("tr");
+    tr.className = "sum";
+    tr.innerHTML = `<td>합계</td><td></td><td></td><td class="num"></td><td class="num"></td><td class="num"></td><td></td>`;
+    tr.children[3].textContent = fmt(sum[0]); tr.children[4].textContent = fmt(sum[1]); tr.children[5].textContent = fmt(sum[2]);
+    tb.appendChild(tr);
+    t.appendChild(tb);
+  }
+}
+
+function paintOutputs(steps) {
+  const box = $("#outputs");
+  box.textContent = "";
+  steps.forEach((s, i) => {
+    const r = outputs[i];
+    if (!r) return;
+    const d = document.createElement("details");
+    const sm = document.createElement("summary");
+    sm.textContent = `${i + 1}. ${s.argv.join(" ")} · 종료 ${r.exit} · ${fmt(enc.encode(r.stdout).length)}바이트`;
+    const pre = document.createElement("pre");
+    pre.textContent = r.stdout + (r.stderr ? "\n[표준 오류]\n" + r.stderr : "");
+    d.append(sm, pre);
+    box.appendChild(d);
+  });
+}
+
+function verdict(steps) {
+  const v = $("#verdict");
+  if (R.status === "error") {
+    v.textContent = "결과: 멈춤 · " + R.error;
+    v.className = "verdict spot";
+    return;
+  }
+  const n = steps.length;
+  const parts = R.passes.map((p) => `${p.pass}회차 ${p.same}/${n}`).join(", ");
+  const versionsOk = R.checks.pyodideVersion && R.checks.pythonVersion;
+  if (R.allSame) {
+    v.textContent = `결과: 같음 · 모든 명령의 출력과 종료 코드가 기대와 같습니다 (${parts})` + (versionsOk ? "" : " · 다만 판이 manifest와 다릅니다");
+    v.className = "verdict" + (versionsOk ? "" : " spot");
+  } else {
+    v.textContent = `결과: 다름 · ${parts}`;
+    v.className = "verdict spot";
+  }
+}
+
+async function main() {
+  const t0 = performance.now();
+  $("#verdict").textContent = "결과: 돌리는 중입니다";
+  const [man, exp, exs] = await Promise.all([getJSON("../engine/manifest.json"), getJSON("expected.json"), getJSON("../engine/examples.json")]);
+  const M = man.json, steps = exp.json.steps, files = exs.json.files;
+  R.manifest = { engine: M.engine, examples: { file: M.examples.file, sha256: M.examples.sha256 }, pyodide: M.pyodide };
+  $("#head-right").textContent = `엔진 ${M.engine.file.replace(/\.py\.txt$/, "")} · Pyodide ${M.pyodide.version}`;
+  R.checks.examplesSha256 = (await sha256Hex(exs.buf)) === M.examples.sha256;
+  R.checks.expectedMatchesEngine = exp.json.engineSha256 === M.engine.sha256;
+  R.checks.expectedMatchesExamples = exp.json.examplesSha256 === M.examples.sha256;
+  buildRunsTable(steps);
+  paintVersions(M);
+  if (!R.checks.examplesSha256 || !R.checks.expectedMatchesEngine || !R.checks.expectedMatchesExamples) {
+    throw new Error("기대 출력, 엔진, 예시의 해시가 서로 맞지 않습니다. tools/stage_engine.py 를 다시 돌려 주십시오");
+  }
+
+  const initMsg = {
+    cmd: "init",
+    indexURL: M.pyodide.indexURL,
+    engineURL: at("../engine/" + M.engine.file),
+    engineSha256: M.engine.sha256,
+    runnerURL: at("runner.py.txt"),
+  };
+
+  phase("Pyodide를 받고 엔진을 싣는 중입니다…");
+  let t = performance.now();
+  let wk = makeWorker();
+  const init1 = await wk.call(initMsg, { timeoutMs: 90000 });
+  R.init = initSummary(init1, performance.now() - t, "wallFromNewWorkerMs");
+  R.resources.worker1 = init1.resources;
+  R.checks.pyodideVersion = init1.pyodideVersion === M.pyodide.version;
+  R.checks.pythonVersion = init1.pythonVersion.split(" ")[0] === M.pyodide.python;
+  paintLoad("init", R.init, "wallFromNewWorkerMs");
+  paintVersions(M);
+  raw();
+
+  await runPass(wk, 1, steps, files);
+  paintOutputs(steps);
+
+  phase("워커를 끝내고 다시 만드는 중입니다…");
+  t = performance.now();
+  wk.w.terminate();
+  wk = makeWorker();
+  const init2 = await wk.call(initMsg, { timeoutMs: 90000 });
+  R.reinit = initSummary(init2, performance.now() - t, "wallFromTerminateMs");
+  R.resources.worker2 = init2.resources;
+  paintLoad("reinit", R.reinit, "wallFromTerminateMs");
+
+  await runPass(wk, 2, steps, files);
+  wk.w.terminate();
+
+  R.resources.page = performance.getEntriesByType("resource").map((e) => ({
+    name: e.name, initiatorType: e.initiatorType, transferSize: e.transferSize,
+    encodedBodySize: e.encodedBodySize, decodedBodySize: e.decodedBodySize, durationMs: Math.round(e.duration),
+  }));
+  R.allSame = R.passes.length === 2 && R.passes.every((p) => p.runs.length === steps.length && p.same === steps.length);
+  R.totalMs = Math.round(performance.now() - t0);
+  R.status = "done";
+  paintResources();
+  paintVersions(M);
+  verdict(steps);
+  phase(`끝났습니다. 모두 ${(R.totalMs / 1000).toFixed(1)}초 걸렸습니다.`);
+  return steps;
+}
+
+main().then(
+  () => {},
+  (e) => {
+    R.status = "error";
+    R.error = String(e && e.message ? e.message : e);
+    verdict([]);
+    phase("멈췄습니다.");
+    try { paintResources(); } catch (_) {}
+  },
+).finally(() => {
+  document.documentElement.dataset.lab = R.status;
+  $("#again").hidden = false;
+  raw();
+});
+$("#again").addEventListener("click", () => location.reload());
+</script>
+</body>
+</html>

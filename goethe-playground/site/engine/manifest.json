@@ -1,0 +1,30 @@
+{
+  "_about": "엔진 파일의 이름과 해시, Pyodide 의 판. tools/stage_engine.py 가 만든다. 손으로 고치지 않는다.",
+  "engine": {
+    "bytes": 67084,
+    "file": "goethe.8130dc372929.py.txt",
+    "sha256": "8130dc372929585ca473f0113bb3f854ba1bd5334841982eb24a9faaf3bb0299",
+    "source": "goethe-lang/prototype/goethe.py"
+  },
+  "examples": {
+    "file": "examples.json",
+    "files": [
+      "commerce.goethe",
+      "log_late.jsonl",
+      "log_ok.jsonl",
+      "order_service.py",
+      "order_service_buggy.py",
+      "place_order.goethe",
+      "place_order_missing_row.goethe",
+      "place_order_v2.goethe",
+      "small.world"
+    ],
+    "sha256": "7d1833fbe2494ac5e4aa2eb35627a428bcef26b3df01626f586a4fa1405d4322"
+  },
+  "pyodide": {
+    "indexURL": "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/",
+    "python": "3.14.2",
+    "version": "314.0.8"
+  },
+  "versionsSource": "goethe-playground/press/versions.json"
+}
