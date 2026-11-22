@@ -1,0 +1,3 @@
+check c20_no_requires.goethe
+test c20_no_requires.goethe --impl order_service.py
+monitor c20_no_requires.goethe log_ok.jsonl

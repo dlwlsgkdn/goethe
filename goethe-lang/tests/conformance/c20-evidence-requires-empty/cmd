@@ -1,0 +1,2 @@
+# C-20 증거(발견 4): requires 를 모두 지운 진술은 세 명령을 모두 통과해도 감사에 실패해야 한다
+audit c20_no_requires.goethe
