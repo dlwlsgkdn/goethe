@@ -1,0 +1,2 @@
+# A1 을 시험하지 않은 로그: L1 에만 증거를 기록한다
+monitor place_order.goethe c03_monitor_partial.jsonl --json

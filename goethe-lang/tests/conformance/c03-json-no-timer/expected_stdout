@@ -1,0 +1,663 @@
+{
+  "format": 1,
+  "command": "check",
+  "exit": 1,
+  "summary": {
+    "result": "fail",
+    "errors": 5,
+    "warnings": 0,
+    "notes": 1
+  },
+  "diagnostics": [
+    {
+      "code": "unknown-basis",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "lifecycle #4: 근거 T1 이(가) 이 기능에 없습니다",
+      "who": null,
+      "location": {
+        "file": "no_timer.goethe",
+        "role": "feature",
+        "line": 22,
+        "section": "lifecycle",
+        "row": "4",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "rid": "4",
+        "ref": "T1"
+      },
+      "repairs": {
+        "allowed": [
+          "이름의 오타를 고치거나 `observes`에 사건을 더한다.",
+          "근거로 든 번호를 실제 문장의 번호로 고친다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "no-exit",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "머물 수 있다고 선언하지 않은 상태 AwaitingPayment 에 타이머와 within 문장이 없습니다",
+      "who": null,
+      "location": {
+        "file": "no_timer.goethe",
+        "role": "feature",
+        "line": 17,
+        "section": "lifecycle",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "states": "AwaitingPayment",
+        "state_list": [
+          "AwaitingPayment"
+        ]
+      },
+      "repairs": {
+        "allowed": [
+          "그 상태를 `resting`에 넣을지, 타이머와 `within` 문장이 필요한지 판단해 고친다.",
+          "판단할 수 없으면 묻는다."
+        ],
+        "forbidden": [
+          {
+            "id": "move-out",
+            "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "impossible-reached",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "lifecycle #4 은 impossible 이라고 했지만 도달할 수 있습니다",
+      "who": "lifecycle",
+      "location": {
+        "file": "no_timer.goethe",
+        "role": "feature",
+        "line": 22,
+        "section": "lifecycle",
+        "row": "4",
+        "statement": null
+      },
+      "trace": [
+        [
+          "PaymentTimeout",
+          "o1"
+        ]
+      ],
+      "params": {
+        "rid": "4"
+      },
+      "repairs": {
+        "allowed": [
+          "함께 나온 시나리오를 보고 실제 동작을 행으로 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "fill-unknown-cell",
+            "text": "답을 모르는 칸을 `ignored`나 `impossible`로 채운다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "timer-exit",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "상태 AwaitingPayment 에서 벗어나게 해 줄 타이머가 걸려 있지 않습니다 (주문 o1)",
+      "who": "L1",
+      "location": {
+        "file": "no_timer.goethe",
+        "role": "feature",
+        "line": 17,
+        "section": "lifecycle",
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ]
+      ],
+      "params": {
+        "state": "AwaitingPayment",
+        "order": "o1"
+      },
+      "repairs": {
+        "allowed": [
+          "타이머와 그 사건의 행을 확인한다."
+        ],
+        "forbidden": [
+          {
+            "id": "move-out",
+            "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "within",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "PaymentRequested(o1) 뒤에 기한의 조건이 성립하지 않는데, 그것을 성립시킬 타이머가 걸려 있지 않습니다 (o1 의 상태 AwaitingPayment)",
+      "who": "L1",
+      "location": {
+        "file": "no_timer.goethe",
+        "role": "feature",
+        "line": 50,
+        "section": "within",
+        "row": null,
+        "statement": "L1"
+      },
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ]
+      ],
+      "params": {
+        "event": "PaymentRequested",
+        "order": "o1",
+        "state": "AwaitingPayment"
+      },
+      "repairs": {
+        "allowed": [
+          "타이머와 그 사건의 행을 확인한다."
+        ],
+        "forbidden": [
+          {
+            "id": "move-out",
+            "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "handed-off",
+      "severity": "note",
+      "label": "참고",
+      "kind": null,
+      "message": "lifecycle #8 은 RefundOrder 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다",
+      "who": null,
+      "location": {
+        "file": "no_timer.goethe",
+        "role": "feature",
+        "line": 26,
+        "section": "lifecycle",
+        "row": "8",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "rid": "8",
+        "handler": "RefundOrder"
+      },
+      "repairs": {
+        "allowed": [
+          "9절 보고의 \"검사가 닿지 않는 곳\"에 넘긴 칸으로 적는다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "feature": "PlaceOrder",
+  "vocabulary": "Commerce",
+  "world": {
+    "name": "small",
+    "orders": 3,
+    "stocks": 2
+  },
+  "closure": {
+    "states": 4,
+    "received": 5,
+    "problems": [
+      {
+        "code": "unknown-basis",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "lifecycle #4: 근거 T1 이(가) 이 기능에 없습니다",
+        "who": null,
+        "location": {
+          "file": "no_timer.goethe",
+          "role": "feature",
+          "line": 22,
+          "section": "lifecycle",
+          "row": "4",
+          "statement": null
+        },
+        "trace": null,
+        "params": {
+          "rid": "4",
+          "ref": "T1"
+        },
+        "repairs": {
+          "allowed": [
+            "이름의 오타를 고치거나 `observes`에 사건을 더한다.",
+            "근거로 든 번호를 실제 문장의 번호로 고친다."
+          ],
+          "forbidden": []
+        },
+        "ask_human": "never"
+      },
+      {
+        "code": "no-exit",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "머물 수 있다고 선언하지 않은 상태 AwaitingPayment 에 타이머와 within 문장이 없습니다",
+        "who": null,
+        "location": {
+          "file": "no_timer.goethe",
+          "role": "feature",
+          "line": 17,
+          "section": "lifecycle",
+          "row": null,
+          "statement": null
+        },
+        "trace": null,
+        "params": {
+          "states": "AwaitingPayment",
+          "state_list": [
+            "AwaitingPayment"
+          ]
+        },
+        "repairs": {
+          "allowed": [
+            "그 상태를 `resting`에 넣을지, 타이머와 `within` 문장이 필요한지 판단해 고친다.",
+            "판단할 수 없으면 묻는다."
+          ],
+          "forbidden": [
+            {
+              "id": "move-out",
+              "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+            }
+          ]
+        },
+        "ask_human": "conditional"
+      }
+    ]
+  },
+  "exploration": {
+    "truncated": false,
+    "states": 315,
+    "edges": 3351,
+    "invariants": 5,
+    "within": 1,
+    "problems": [
+      {
+        "code": "impossible-reached",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "lifecycle #4 은 impossible 이라고 했지만 도달할 수 있습니다",
+        "who": "lifecycle",
+        "location": {
+          "file": "no_timer.goethe",
+          "role": "feature",
+          "line": 22,
+          "section": "lifecycle",
+          "row": "4",
+          "statement": null
+        },
+        "trace": [
+          [
+            "PaymentTimeout",
+            "o1"
+          ]
+        ],
+        "params": {
+          "rid": "4"
+        },
+        "repairs": {
+          "allowed": [
+            "함께 나온 시나리오를 보고 실제 동작을 행으로 쓴다."
+          ],
+          "forbidden": [
+            {
+              "id": "fill-unknown-cell",
+              "text": "답을 모르는 칸을 `ignored`나 `impossible`로 채운다."
+            }
+          ]
+        },
+        "ask_human": "never"
+      },
+      {
+        "code": "timer-exit",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "상태 AwaitingPayment 에서 벗어나게 해 줄 타이머가 걸려 있지 않습니다 (주문 o1)",
+        "who": "L1",
+        "location": {
+          "file": "no_timer.goethe",
+          "role": "feature",
+          "line": 17,
+          "section": "lifecycle",
+          "row": null,
+          "statement": null
+        },
+        "trace": [
+          [
+            "Submit",
+            "o1"
+          ]
+        ],
+        "params": {
+          "state": "AwaitingPayment",
+          "order": "o1"
+        },
+        "repairs": {
+          "allowed": [
+            "타이머와 그 사건의 행을 확인한다."
+          ],
+          "forbidden": [
+            {
+              "id": "move-out",
+              "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+            }
+          ]
+        },
+        "ask_human": "never"
+      },
+      {
+        "code": "within",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "PaymentRequested(o1) 뒤에 기한의 조건이 성립하지 않는데, 그것을 성립시킬 타이머가 걸려 있지 않습니다 (o1 의 상태 AwaitingPayment)",
+        "who": "L1",
+        "location": {
+          "file": "no_timer.goethe",
+          "role": "feature",
+          "line": 50,
+          "section": "within",
+          "row": null,
+          "statement": "L1"
+        },
+        "trace": [
+          [
+            "Submit",
+            "o1"
+          ]
+        ],
+        "params": {
+          "event": "PaymentRequested",
+          "order": "o1",
+          "state": "AwaitingPayment"
+        },
+        "repairs": {
+          "allowed": [
+            "타이머와 그 사건의 행을 확인한다."
+          ],
+          "forbidden": [
+            {
+              "id": "move-out",
+              "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+            }
+          ]
+        },
+        "ask_human": "never"
+      }
+    ],
+    "frontier": [
+      {
+        "code": "handed-off",
+        "severity": "note",
+        "label": "참고",
+        "kind": null,
+        "message": "lifecycle #8 은 RefundOrder 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다",
+        "who": null,
+        "location": {
+          "file": "no_timer.goethe",
+          "role": "feature",
+          "line": 26,
+          "section": "lifecycle",
+          "row": "8",
+          "statement": null
+        },
+        "trace": null,
+        "params": {
+          "rid": "8",
+          "handler": "RefundOrder"
+        },
+        "repairs": {
+          "allowed": [
+            "9절 보고의 \"검사가 닿지 않는 곳\"에 넘긴 칸으로 적는다."
+          ],
+          "forbidden": []
+        },
+        "ask_human": "never"
+      }
+    ]
+  },
+  "rows": [
+    {
+      "row": "1",
+      "line": 19,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "o1",
+        "text": "o1: Draft → AwaitingPayment, emits PaymentRequested(o1), StockReserved(o1, A, 2), StockReserved(o1, B, 1)  (lifecycle #1)"
+      }
+    },
+    {
+      "row": "2",
+      "line": 20,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "Submit",
+          "o3"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "o3",
+        "text": "o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)"
+      }
+    },
+    {
+      "row": "3",
+      "line": 21,
+      "trace": [
+        [
+          "Cancel",
+          "o1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "o1",
+        "text": "o1: Draft → Cancelled, emits nothing  (lifecycle #3)"
+      }
+    },
+    {
+      "row": "5",
+      "line": 23,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "PaymentApproved",
+          "o1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "o1",
+        "text": "o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)"
+      }
+    },
+    {
+      "row": "6",
+      "line": 24,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "Cancel",
+          "o1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "o1",
+        "text": "o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)"
+      }
+    },
+    {
+      "row": "7",
+      "line": 25,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "Submit",
+          "o1"
+        ]
+      ],
+      "outcome": {
+        "kind": "ignored",
+        "order": "o1",
+        "text": "무시  (lifecycle #7)"
+      }
+    },
+    {
+      "row": "9",
+      "line": 27,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "PaymentApproved",
+          "o1"
+        ],
+        [
+          "Submit",
+          "o1"
+        ]
+      ],
+      "outcome": {
+        "kind": "ignored",
+        "order": "o1",
+        "text": "무시  (lifecycle #9)"
+      }
+    },
+    {
+      "row": "11",
+      "line": 29,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "Cancel",
+          "o1"
+        ],
+        [
+          "PaymentApproved",
+          "o1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "o1",
+        "text": "o1: Cancelled → Cancelled, emits RefundRequested(o1)  (lifecycle #11)"
+      }
+    },
+    {
+      "row": "12",
+      "line": 30,
+      "trace": [
+        [
+          "Cancel",
+          "o1"
+        ],
+        [
+          "Submit",
+          "o1"
+        ]
+      ],
+      "outcome": {
+        "kind": "ignored",
+        "order": "o1",
+        "text": "무시  (lifecycle #12)"
+      }
+    }
+  ],
+  "examples": [
+    {
+      "id": "E1",
+      "line": 64,
+      "ok": true,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ]
+      ],
+      "expect": "o1.state equals AwaitingPayment",
+      "diagnostic": null
+    },
+    {
+      "id": "E2",
+      "line": 66,
+      "ok": true,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "PaymentTimeout",
+          "o1"
+        ],
+        [
+          "PaymentApproved",
+          "o1"
+        ]
+      ],
+      "expect": "count of RefundRequested(o1) equals 1",
+      "diagnostic": null
+    }
+  ],
+  "evidence": null
+}

@@ -1,0 +1,2 @@
+# check 를 통과하지 못한 진술은 대조하지 않는다
+test blank_cell.goethe --impl order_service.py --json

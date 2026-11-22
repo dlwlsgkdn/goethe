@@ -1,0 +1,1234 @@
+{
+  "format": 1,
+  "command": "check",
+  "exit": 1,
+  "summary": {
+    "result": "fail",
+    "errors": 14,
+    "warnings": 0,
+    "notes": 1
+  },
+  "diagnostics": [
+    {
+      "code": "missing-section",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "절 'outside' 이(가) 없습니다. 내용이 없으면 none 이라고 적어야 합니다.",
+      "who": null,
+      "location": {
+        "file": "c03_closure.goethe",
+        "role": "feature",
+        "line": null,
+        "section": "outside",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "section": "outside"
+      },
+      "repairs": {
+        "allowed": [
+          "절을 더한다.",
+          "내용이 없으면 `none`이라고 적는다."
+        ],
+        "forbidden": [
+          {
+            "id": "move-out",
+            "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "unknown-emitted",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "lifecycle #5: observes 에 없는 송신 사건 OrderConfirm",
+      "who": null,
+      "location": {
+        "file": "c03_closure.goethe",
+        "role": "feature",
+        "line": 23,
+        "section": "lifecycle",
+        "row": "5",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "rid": "5",
+        "event": "OrderConfirm"
+      },
+      "repairs": {
+        "allowed": [
+          "이름의 오타를 고치거나 `observes`에 사건을 더한다.",
+          "근거로 든 번호를 실제 문장의 번호로 고친다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "unknown-state",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "lifecycle #7: 어휘에 없는 상태 AwaitingPaymnt",
+      "who": null,
+      "location": {
+        "file": "c03_closure.goethe",
+        "role": "feature",
+        "line": 25,
+        "section": "lifecycle",
+        "row": "7",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "rid": "7",
+        "state": "AwaitingPaymnt"
+      },
+      "repairs": {
+        "allowed": [
+          "이름의 오타를 고치거나 `observes`에 사건을 더한다.",
+          "근거로 든 번호를 실제 문장의 번호로 고친다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "unknown-received",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "lifecycle #9: observes 에 없는 수신 사건 PaymentTimeOut",
+      "who": null,
+      "location": {
+        "file": "c03_closure.goethe",
+        "role": "feature",
+        "line": 27,
+        "section": "lifecycle",
+        "row": "9",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "rid": "9",
+        "event": "PaymentTimeOut"
+      },
+      "repairs": {
+        "allowed": [
+          "이름의 오타를 고치거나 `observes`에 사건을 더한다.",
+          "근거로 든 번호를 실제 문장의 번호로 고친다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "unknown-basis",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "lifecycle #10: 근거 A9 이(가) 이 기능에 없습니다",
+      "who": null,
+      "location": {
+        "file": "c03_closure.goethe",
+        "role": "feature",
+        "line": 28,
+        "section": "lifecycle",
+        "row": "10",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "rid": "10",
+        "ref": "A9"
+      },
+      "repairs": {
+        "allowed": [
+          "이름의 오타를 고치거나 `observes`에 사건을 더한다.",
+          "근거로 든 번호를 실제 문장의 번호로 고친다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "empty-cell",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "빈칸: 상태 AwaitingPayment 에서 사건 Submit 에 대한 행이 없습니다",
+      "who": null,
+      "location": {
+        "file": "c03_closure.goethe",
+        "role": "feature",
+        "line": 17,
+        "section": "lifecycle",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "state": "AwaitingPayment",
+        "event": "Submit"
+      },
+      "repairs": {
+        "allowed": [
+          "행을 추가한다.",
+          "동작을 요청에서 알 수 없으면 질문에 올린다."
+        ],
+        "forbidden": [
+          {
+            "id": "fill-unknown-cell",
+            "text": "답을 모르는 칸을 `ignored`나 `impossible`로 채운다."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "overlap",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "겹침: Paid × Submit 에 행이 여럿입니다 (#9, #13)",
+      "who": null,
+      "location": {
+        "file": "c03_closure.goethe",
+        "role": "feature",
+        "line": 31,
+        "section": "lifecycle",
+        "row": "13",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "state": "Paid",
+        "event": "Submit",
+        "rows": "#9, #13",
+        "rids": [
+          "9",
+          "13"
+        ]
+      },
+      "repairs": {
+        "allowed": [
+          "그 칸의 행을 하나로 합친다.",
+          "조건으로 나눌 때는 6칸 행의 짝으로 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "fill-unknown-cell",
+            "text": "답을 모르는 칸을 `ignored`나 `impossible`로 채운다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "empty-cell",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "빈칸: 상태 Paid 에서 사건 PaymentTimeout 에 대한 행이 없습니다",
+      "who": null,
+      "location": {
+        "file": "c03_closure.goethe",
+        "role": "feature",
+        "line": 17,
+        "section": "lifecycle",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "state": "Paid",
+        "event": "PaymentTimeout"
+      },
+      "repairs": {
+        "allowed": [
+          "행을 추가한다.",
+          "동작을 요청에서 알 수 없으면 질문에 올린다."
+        ],
+        "forbidden": [
+          {
+            "id": "fill-unknown-cell",
+            "text": "답을 모르는 칸을 `ignored`나 `impossible`로 채운다."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "unused-emitted",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "observes 의 송신 사건 OrderConfirmed 을(를) 내보내는 행이 없습니다",
+      "who": null,
+      "location": {
+        "file": "c03_closure.goethe",
+        "role": "feature",
+        "line": 11,
+        "section": "observes",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "event": "OrderConfirmed"
+      },
+      "repairs": {
+        "allowed": [
+          "이름의 오타를 고치거나 `observes`에 사건을 더한다.",
+          "근거로 든 번호를 실제 문장의 번호로 고친다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "no-if-broken",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "가정 A2: 깨졌을 때의 동작(if broken)이 없습니다",
+      "who": null,
+      "location": {
+        "file": "c03_closure.goethe",
+        "role": "feature",
+        "line": 8,
+        "section": "assumes",
+        "row": null,
+        "statement": "A2"
+      },
+      "trace": null,
+      "params": {
+        "what": "가정",
+        "id": "A2"
+      },
+      "repairs": {
+        "allowed": [
+          "`if broken` 절을 쓴다.",
+          "동작을 요청에서 알 수 없으면 질문에 올린다."
+        ],
+        "forbidden": [
+          {
+            "id": "opaque-assumption",
+            "text": "고정된 꼴로 쓸 수 있는 가정을 `opaque`로 쓴다."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "empty-cell-reached",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "빈칸에 도달: 상태 AwaitingPayment 에서 사건 Submit",
+      "who": "lifecycle",
+      "location": {
+        "file": "c03_closure.goethe",
+        "role": "feature",
+        "line": 17,
+        "section": "lifecycle",
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "Submit",
+          "o1"
+        ]
+      ],
+      "params": {
+        "state": "AwaitingPayment",
+        "event": "Submit"
+      },
+      "repairs": {
+        "allowed": [
+          "행을 추가한다.",
+          "동작을 요청에서 알 수 없으면 질문에 올린다."
+        ],
+        "forbidden": [
+          {
+            "id": "fill-unknown-cell",
+            "text": "답을 모르는 칸을 `ignored`나 `impossible`로 채운다."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "empty-cell-reached",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "빈칸에 도달: 상태 Paid 에서 사건 PaymentTimeout",
+      "who": "lifecycle",
+      "location": {
+        "file": "c03_closure.goethe",
+        "role": "feature",
+        "line": 17,
+        "section": "lifecycle",
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "PaymentApproved",
+          "o1"
+        ],
+        [
+          "PaymentTimeout",
+          "o1"
+        ]
+      ],
+      "params": {
+        "state": "Paid",
+        "event": "PaymentTimeout"
+      },
+      "repairs": {
+        "allowed": [
+          "행을 추가한다.",
+          "동작을 요청에서 알 수 없으면 질문에 올린다."
+        ],
+        "forbidden": [
+          {
+            "id": "fill-unknown-cell",
+            "text": "답을 모르는 칸을 `ignored`나 `impossible`로 채운다."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "vacuous",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "공허함: 이 행에 도달하는 시나리오가 없습니다",
+      "who": "lifecycle #7",
+      "location": {
+        "file": "c03_closure.goethe",
+        "role": "feature",
+        "line": 25,
+        "section": "lifecycle",
+        "row": "7",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "rid": "7"
+      },
+      "repairs": {
+        "allowed": [
+          "조건이 틀렸으면 고친다.",
+          "범위가 좁아서라면 범위의 확장을 사람에게 제안한다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "vacuous",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "공허함: 이 행에 도달하는 시나리오가 없습니다",
+      "who": "lifecycle #13",
+      "location": {
+        "file": "c03_closure.goethe",
+        "role": "feature",
+        "line": 31,
+        "section": "lifecycle",
+        "row": "13",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "rid": "13"
+      },
+      "repairs": {
+        "allowed": [
+          "조건이 틀렸으면 고친다.",
+          "범위가 좁아서라면 범위의 확장을 사람에게 제안한다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "handed-off",
+      "severity": "note",
+      "label": "참고",
+      "kind": null,
+      "message": "lifecycle #8 은 RefundOrder 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다",
+      "who": null,
+      "location": {
+        "file": "c03_closure.goethe",
+        "role": "feature",
+        "line": 26,
+        "section": "lifecycle",
+        "row": "8",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "rid": "8",
+        "handler": "RefundOrder"
+      },
+      "repairs": {
+        "allowed": [
+          "9절 보고의 \"검사가 닿지 않는 곳\"에 넘긴 칸으로 적는다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "feature": "PlaceOrder",
+  "vocabulary": "Commerce",
+  "world": {
+    "name": "small",
+    "orders": 3,
+    "stocks": 2
+  },
+  "closure": {
+    "states": 4,
+    "received": 5,
+    "problems": [
+      {
+        "code": "missing-section",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "절 'outside' 이(가) 없습니다. 내용이 없으면 none 이라고 적어야 합니다.",
+        "who": null,
+        "location": {
+          "file": "c03_closure.goethe",
+          "role": "feature",
+          "line": null,
+          "section": "outside",
+          "row": null,
+          "statement": null
+        },
+        "trace": null,
+        "params": {
+          "section": "outside"
+        },
+        "repairs": {
+          "allowed": [
+            "절을 더한다.",
+            "내용이 없으면 `none`이라고 적는다."
+          ],
+          "forbidden": [
+            {
+              "id": "move-out",
+              "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+            }
+          ]
+        },
+        "ask_human": "never"
+      },
+      {
+        "code": "unknown-emitted",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "lifecycle #5: observes 에 없는 송신 사건 OrderConfirm",
+        "who": null,
+        "location": {
+          "file": "c03_closure.goethe",
+          "role": "feature",
+          "line": 23,
+          "section": "lifecycle",
+          "row": "5",
+          "statement": null
+        },
+        "trace": null,
+        "params": {
+          "rid": "5",
+          "event": "OrderConfirm"
+        },
+        "repairs": {
+          "allowed": [
+            "이름의 오타를 고치거나 `observes`에 사건을 더한다.",
+            "근거로 든 번호를 실제 문장의 번호로 고친다."
+          ],
+          "forbidden": []
+        },
+        "ask_human": "never"
+      },
+      {
+        "code": "unknown-state",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "lifecycle #7: 어휘에 없는 상태 AwaitingPaymnt",
+        "who": null,
+        "location": {
+          "file": "c03_closure.goethe",
+          "role": "feature",
+          "line": 25,
+          "section": "lifecycle",
+          "row": "7",
+          "statement": null
+        },
+        "trace": null,
+        "params": {
+          "rid": "7",
+          "state": "AwaitingPaymnt"
+        },
+        "repairs": {
+          "allowed": [
+            "이름의 오타를 고치거나 `observes`에 사건을 더한다.",
+            "근거로 든 번호를 실제 문장의 번호로 고친다."
+          ],
+          "forbidden": []
+        },
+        "ask_human": "never"
+      },
+      {
+        "code": "unknown-received",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "lifecycle #9: observes 에 없는 수신 사건 PaymentTimeOut",
+        "who": null,
+        "location": {
+          "file": "c03_closure.goethe",
+          "role": "feature",
+          "line": 27,
+          "section": "lifecycle",
+          "row": "9",
+          "statement": null
+        },
+        "trace": null,
+        "params": {
+          "rid": "9",
+          "event": "PaymentTimeOut"
+        },
+        "repairs": {
+          "allowed": [
+            "이름의 오타를 고치거나 `observes`에 사건을 더한다.",
+            "근거로 든 번호를 실제 문장의 번호로 고친다."
+          ],
+          "forbidden": []
+        },
+        "ask_human": "never"
+      },
+      {
+        "code": "unknown-basis",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "lifecycle #10: 근거 A9 이(가) 이 기능에 없습니다",
+        "who": null,
+        "location": {
+          "file": "c03_closure.goethe",
+          "role": "feature",
+          "line": 28,
+          "section": "lifecycle",
+          "row": "10",
+          "statement": null
+        },
+        "trace": null,
+        "params": {
+          "rid": "10",
+          "ref": "A9"
+        },
+        "repairs": {
+          "allowed": [
+            "이름의 오타를 고치거나 `observes`에 사건을 더한다.",
+            "근거로 든 번호를 실제 문장의 번호로 고친다."
+          ],
+          "forbidden": []
+        },
+        "ask_human": "never"
+      },
+      {
+        "code": "empty-cell",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "빈칸: 상태 AwaitingPayment 에서 사건 Submit 에 대한 행이 없습니다",
+        "who": null,
+        "location": {
+          "file": "c03_closure.goethe",
+          "role": "feature",
+          "line": 17,
+          "section": "lifecycle",
+          "row": null,
+          "statement": null
+        },
+        "trace": null,
+        "params": {
+          "state": "AwaitingPayment",
+          "event": "Submit"
+        },
+        "repairs": {
+          "allowed": [
+            "행을 추가한다.",
+            "동작을 요청에서 알 수 없으면 질문에 올린다."
+          ],
+          "forbidden": [
+            {
+              "id": "fill-unknown-cell",
+              "text": "답을 모르는 칸을 `ignored`나 `impossible`로 채운다."
+            }
+          ]
+        },
+        "ask_human": "conditional"
+      },
+      {
+        "code": "overlap",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "겹침: Paid × Submit 에 행이 여럿입니다 (#9, #13)",
+        "who": null,
+        "location": {
+          "file": "c03_closure.goethe",
+          "role": "feature",
+          "line": 31,
+          "section": "lifecycle",
+          "row": "13",
+          "statement": null
+        },
+        "trace": null,
+        "params": {
+          "state": "Paid",
+          "event": "Submit",
+          "rows": "#9, #13",
+          "rids": [
+            "9",
+            "13"
+          ]
+        },
+        "repairs": {
+          "allowed": [
+            "그 칸의 행을 하나로 합친다.",
+            "조건으로 나눌 때는 6칸 행의 짝으로 쓴다."
+          ],
+          "forbidden": [
+            {
+              "id": "fill-unknown-cell",
+              "text": "답을 모르는 칸을 `ignored`나 `impossible`로 채운다."
+            }
+          ]
+        },
+        "ask_human": "never"
+      },
+      {
+        "code": "empty-cell",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "빈칸: 상태 Paid 에서 사건 PaymentTimeout 에 대한 행이 없습니다",
+        "who": null,
+        "location": {
+          "file": "c03_closure.goethe",
+          "role": "feature",
+          "line": 17,
+          "section": "lifecycle",
+          "row": null,
+          "statement": null
+        },
+        "trace": null,
+        "params": {
+          "state": "Paid",
+          "event": "PaymentTimeout"
+        },
+        "repairs": {
+          "allowed": [
+            "행을 추가한다.",
+            "동작을 요청에서 알 수 없으면 질문에 올린다."
+          ],
+          "forbidden": [
+            {
+              "id": "fill-unknown-cell",
+              "text": "답을 모르는 칸을 `ignored`나 `impossible`로 채운다."
+            }
+          ]
+        },
+        "ask_human": "conditional"
+      },
+      {
+        "code": "unused-emitted",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "observes 의 송신 사건 OrderConfirmed 을(를) 내보내는 행이 없습니다",
+        "who": null,
+        "location": {
+          "file": "c03_closure.goethe",
+          "role": "feature",
+          "line": 11,
+          "section": "observes",
+          "row": null,
+          "statement": null
+        },
+        "trace": null,
+        "params": {
+          "event": "OrderConfirmed"
+        },
+        "repairs": {
+          "allowed": [
+            "이름의 오타를 고치거나 `observes`에 사건을 더한다.",
+            "근거로 든 번호를 실제 문장의 번호로 고친다."
+          ],
+          "forbidden": []
+        },
+        "ask_human": "never"
+      },
+      {
+        "code": "no-if-broken",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "가정 A2: 깨졌을 때의 동작(if broken)이 없습니다",
+        "who": null,
+        "location": {
+          "file": "c03_closure.goethe",
+          "role": "feature",
+          "line": 8,
+          "section": "assumes",
+          "row": null,
+          "statement": "A2"
+        },
+        "trace": null,
+        "params": {
+          "what": "가정",
+          "id": "A2"
+        },
+        "repairs": {
+          "allowed": [
+            "`if broken` 절을 쓴다.",
+            "동작을 요청에서 알 수 없으면 질문에 올린다."
+          ],
+          "forbidden": [
+            {
+              "id": "opaque-assumption",
+              "text": "고정된 꼴로 쓸 수 있는 가정을 `opaque`로 쓴다."
+            }
+          ]
+        },
+        "ask_human": "conditional"
+      }
+    ]
+  },
+  "exploration": {
+    "truncated": false,
+    "states": 960,
+    "edges": 8856,
+    "invariants": 5,
+    "within": 1,
+    "problems": [
+      {
+        "code": "empty-cell-reached",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "빈칸에 도달: 상태 AwaitingPayment 에서 사건 Submit",
+        "who": "lifecycle",
+        "location": {
+          "file": "c03_closure.goethe",
+          "role": "feature",
+          "line": 17,
+          "section": "lifecycle",
+          "row": null,
+          "statement": null
+        },
+        "trace": [
+          [
+            "Submit",
+            "o1"
+          ],
+          [
+            "Submit",
+            "o1"
+          ]
+        ],
+        "params": {
+          "state": "AwaitingPayment",
+          "event": "Submit"
+        },
+        "repairs": {
+          "allowed": [
+            "행을 추가한다.",
+            "동작을 요청에서 알 수 없으면 질문에 올린다."
+          ],
+          "forbidden": [
+            {
+              "id": "fill-unknown-cell",
+              "text": "답을 모르는 칸을 `ignored`나 `impossible`로 채운다."
+            }
+          ]
+        },
+        "ask_human": "conditional"
+      },
+      {
+        "code": "empty-cell-reached",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "빈칸에 도달: 상태 Paid 에서 사건 PaymentTimeout",
+        "who": "lifecycle",
+        "location": {
+          "file": "c03_closure.goethe",
+          "role": "feature",
+          "line": 17,
+          "section": "lifecycle",
+          "row": null,
+          "statement": null
+        },
+        "trace": [
+          [
+            "Submit",
+            "o1"
+          ],
+          [
+            "PaymentApproved",
+            "o1"
+          ],
+          [
+            "PaymentTimeout",
+            "o1"
+          ]
+        ],
+        "params": {
+          "state": "Paid",
+          "event": "PaymentTimeout"
+        },
+        "repairs": {
+          "allowed": [
+            "행을 추가한다.",
+            "동작을 요청에서 알 수 없으면 질문에 올린다."
+          ],
+          "forbidden": [
+            {
+              "id": "fill-unknown-cell",
+              "text": "답을 모르는 칸을 `ignored`나 `impossible`로 채운다."
+            }
+          ]
+        },
+        "ask_human": "conditional"
+      },
+      {
+        "code": "vacuous",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "공허함: 이 행에 도달하는 시나리오가 없습니다",
+        "who": "lifecycle #7",
+        "location": {
+          "file": "c03_closure.goethe",
+          "role": "feature",
+          "line": 25,
+          "section": "lifecycle",
+          "row": "7",
+          "statement": null
+        },
+        "trace": null,
+        "params": {
+          "rid": "7"
+        },
+        "repairs": {
+          "allowed": [
+            "조건이 틀렸으면 고친다.",
+            "범위가 좁아서라면 범위의 확장을 사람에게 제안한다."
+          ],
+          "forbidden": [
+            {
+              "id": "edit-human-files",
+              "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+            }
+          ]
+        },
+        "ask_human": "conditional"
+      },
+      {
+        "code": "vacuous",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "공허함: 이 행에 도달하는 시나리오가 없습니다",
+        "who": "lifecycle #13",
+        "location": {
+          "file": "c03_closure.goethe",
+          "role": "feature",
+          "line": 31,
+          "section": "lifecycle",
+          "row": "13",
+          "statement": null
+        },
+        "trace": null,
+        "params": {
+          "rid": "13"
+        },
+        "repairs": {
+          "allowed": [
+            "조건이 틀렸으면 고친다.",
+            "범위가 좁아서라면 범위의 확장을 사람에게 제안한다."
+          ],
+          "forbidden": [
+            {
+              "id": "edit-human-files",
+              "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+            }
+          ]
+        },
+        "ask_human": "conditional"
+      }
+    ],
+    "frontier": [
+      {
+        "code": "handed-off",
+        "severity": "note",
+        "label": "참고",
+        "kind": null,
+        "message": "lifecycle #8 은 RefundOrder 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다",
+        "who": null,
+        "location": {
+          "file": "c03_closure.goethe",
+          "role": "feature",
+          "line": 26,
+          "section": "lifecycle",
+          "row": "8",
+          "statement": null
+        },
+        "trace": null,
+        "params": {
+          "rid": "8",
+          "handler": "RefundOrder"
+        },
+        "repairs": {
+          "allowed": [
+            "9절 보고의 \"검사가 닿지 않는 곳\"에 넘긴 칸으로 적는다."
+          ],
+          "forbidden": []
+        },
+        "ask_human": "never"
+      }
+    ]
+  },
+  "rows": [
+    {
+      "row": "1",
+      "line": 19,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "o1",
+        "text": "o1: Draft → AwaitingPayment, emits PaymentRequested(o1), StockReserved(o1, A, 2), StockReserved(o1, B, 1)  (lifecycle #1)"
+      }
+    },
+    {
+      "row": "2",
+      "line": 20,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "Submit",
+          "o3"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "o3",
+        "text": "o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)"
+      }
+    },
+    {
+      "row": "3",
+      "line": 21,
+      "trace": [
+        [
+          "Cancel",
+          "o1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "o1",
+        "text": "o1: Draft → Cancelled, emits nothing  (lifecycle #3)"
+      }
+    },
+    {
+      "row": "5",
+      "line": 23,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "PaymentApproved",
+          "o1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "o1",
+        "text": "o1: AwaitingPayment → Paid, emits OrderConfirm(o1)  (lifecycle #5)"
+      }
+    },
+    {
+      "row": "6",
+      "line": 24,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "Cancel",
+          "o1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "o1",
+        "text": "o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)"
+      }
+    },
+    {
+      "row": "9",
+      "line": 27,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "PaymentApproved",
+          "o1"
+        ],
+        [
+          "Submit",
+          "o1"
+        ]
+      ],
+      "outcome": {
+        "kind": "ignored",
+        "order": "o1",
+        "text": "무시  (lifecycle #9)"
+      }
+    },
+    {
+      "row": "11",
+      "line": 29,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "Cancel",
+          "o1"
+        ],
+        [
+          "PaymentApproved",
+          "o1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "o1",
+        "text": "o1: Cancelled → Cancelled, emits RefundRequested(o1)  (lifecycle #11)"
+      }
+    },
+    {
+      "row": "12",
+      "line": 30,
+      "trace": [
+        [
+          "Cancel",
+          "o1"
+        ],
+        [
+          "Submit",
+          "o1"
+        ]
+      ],
+      "outcome": {
+        "kind": "ignored",
+        "order": "o1",
+        "text": "무시  (lifecycle #12)"
+      }
+    }
+  ],
+  "examples": [
+    {
+      "id": "E1",
+      "line": 63,
+      "ok": true,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ]
+      ],
+      "expect": "o1.state equals AwaitingPayment",
+      "diagnostic": null
+    },
+    {
+      "id": "E2",
+      "line": 65,
+      "ok": true,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "PaymentTimeout",
+          "o1"
+        ],
+        [
+          "PaymentApproved",
+          "o1"
+        ]
+      ],
+      "expect": "count of RefundRequested(o1) equals 1",
+      "diagnostic": null
+    }
+  ],
+  "evidence": null
+}

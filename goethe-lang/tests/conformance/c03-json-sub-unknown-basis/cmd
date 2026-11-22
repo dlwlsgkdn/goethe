@@ -1,0 +1,2 @@
+# 어휘가 근거로 든 I1 이 없고, 머물 수 없는 상태에 within 이 없다
+check c03_no_within.goethe --json

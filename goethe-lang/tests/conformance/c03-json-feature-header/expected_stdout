@@ -1,0 +1,70 @@
+{
+  "format": 1,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "feature-header",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "첫 줄은 'feature <이름> uses <어휘>' 이어야 합니다: '-- 주석이 첫 줄에 왔다'",
+      "who": null,
+      "location": {
+        "file": "c03_bad_header.goethe",
+        "role": "feature",
+        "line": 1,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "-- 주석이 첫 줄에 왔다"
+      },
+      "repairs": {
+        "allowed": [
+          "첫 줄을 4절의 머리 꼴로 쓴다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [
+    {
+      "code": "feature-header",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "첫 줄은 'feature <이름> uses <어휘>' 이어야 합니다: '-- 주석이 첫 줄에 왔다'",
+      "who": null,
+      "location": {
+        "file": "c03_bad_header.goethe",
+        "role": "feature",
+        "line": 1,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "-- 주석이 첫 줄에 왔다"
+      },
+      "repairs": {
+        "allowed": [
+          "첫 줄을 4절의 머리 꼴로 쓴다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    }
+  ],
+  "warnings": []
+}

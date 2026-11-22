@@ -1,0 +1,2 @@
+# 첫 줄이 feature 머리가 아니다
+check c03_bad_header.goethe --json

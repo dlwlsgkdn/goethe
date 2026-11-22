@@ -1,0 +1,718 @@
+{
+  "format": 1,
+  "command": "check",
+  "exit": 1,
+  "summary": {
+    "result": "fail",
+    "errors": 5,
+    "warnings": 0,
+    "notes": 1
+  },
+  "diagnostics": [
+    {
+      "code": "negative-reached",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "잘 정의되지 않음: Stock(A).reserved 가 음수가 됩니다",
+      "who": "lifecycle",
+      "location": {
+        "file": "c03_negative_reached.goethe",
+        "role": "feature",
+        "line": 18,
+        "section": "lifecycle",
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Cancel",
+          "o1"
+        ]
+      ],
+      "params": {
+        "detail": "Stock(A).reserved 가 음수가 됩니다"
+      },
+      "repairs": {
+        "allowed": [
+          "표가 그 양을 음수로 만들지 않게 고치거나 근거가 되는 불변식을 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "negative-reached",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "잘 정의되지 않음: Stock(B).reserved 가 음수가 됩니다",
+      "who": "lifecycle",
+      "location": {
+        "file": "c03_negative_reached.goethe",
+        "role": "feature",
+        "line": 18,
+        "section": "lifecycle",
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Submit",
+          "o3"
+        ],
+        [
+          "Cancel",
+          "o1"
+        ]
+      ],
+      "params": {
+        "detail": "Stock(B).reserved 가 음수가 됩니다"
+      },
+      "repairs": {
+        "allowed": [
+          "표가 그 양을 음수로 만들지 않게 고치거나 근거가 되는 불변식을 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "timer-exit",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "상태 AwaitingPayment 에서 벗어나게 해 줄 타이머가 걸려 있지 않습니다 (주문 o1)",
+      "who": "L1",
+      "location": {
+        "file": "c03_negative_reached.goethe",
+        "role": "feature",
+        "line": 18,
+        "section": "lifecycle",
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "Cancel",
+          "o2"
+        ]
+      ],
+      "params": {
+        "state": "AwaitingPayment",
+        "order": "o1"
+      },
+      "repairs": {
+        "allowed": [
+          "타이머와 그 사건의 행을 확인한다."
+        ],
+        "forbidden": [
+          {
+            "id": "move-out",
+            "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "within",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "PaymentRequested(o1) 뒤에 기한의 조건이 성립하지 않는데, 그것을 성립시킬 타이머가 걸려 있지 않습니다 (o1 의 상태 AwaitingPayment)",
+      "who": "L1",
+      "location": {
+        "file": "c03_negative_reached.goethe",
+        "role": "feature",
+        "line": 51,
+        "section": "within",
+        "row": null,
+        "statement": "L1"
+      },
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "Cancel",
+          "o2"
+        ]
+      ],
+      "params": {
+        "event": "PaymentRequested",
+        "order": "o1",
+        "state": "AwaitingPayment"
+      },
+      "repairs": {
+        "allowed": [
+          "타이머와 그 사건의 행을 확인한다."
+        ],
+        "forbidden": [
+          {
+            "id": "move-out",
+            "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "invariant-broken",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "불변식이 깨집니다",
+      "who": "I2",
+      "location": {
+        "file": "c03_negative_reached.goethe",
+        "role": "feature",
+        "line": 38,
+        "section": "always",
+        "row": null,
+        "statement": "I2"
+      },
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "Cancel",
+          "o2"
+        ]
+      ],
+      "params": {},
+      "repairs": {
+        "allowed": [
+          "시나리오를 보고 어느 쪽이 사람의 의도인지 판단해 그쪽에 맞춘다.",
+          "판단할 수 없으면 묻는다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "handed-off",
+      "severity": "note",
+      "label": "참고",
+      "kind": null,
+      "message": "lifecycle #8 은 RefundOrder 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다",
+      "who": null,
+      "location": {
+        "file": "c03_negative_reached.goethe",
+        "role": "feature",
+        "line": 27,
+        "section": "lifecycle",
+        "row": "8",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "rid": "8",
+        "handler": "RefundOrder"
+      },
+      "repairs": {
+        "allowed": [
+          "9절 보고의 \"검사가 닿지 않는 곳\"에 넘긴 칸으로 적는다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "feature": "PlaceOrder",
+  "vocabulary": "Commerce",
+  "world": {
+    "name": "small",
+    "orders": 3,
+    "stocks": 2
+  },
+  "closure": {
+    "states": 4,
+    "received": 5,
+    "problems": []
+  },
+  "exploration": {
+    "truncated": false,
+    "states": 991,
+    "edges": 9102,
+    "invariants": 5,
+    "within": 1,
+    "problems": [
+      {
+        "code": "negative-reached",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "잘 정의되지 않음: Stock(A).reserved 가 음수가 됩니다",
+        "who": "lifecycle",
+        "location": {
+          "file": "c03_negative_reached.goethe",
+          "role": "feature",
+          "line": 18,
+          "section": "lifecycle",
+          "row": null,
+          "statement": null
+        },
+        "trace": [
+          [
+            "Cancel",
+            "o1"
+          ]
+        ],
+        "params": {
+          "detail": "Stock(A).reserved 가 음수가 됩니다"
+        },
+        "repairs": {
+          "allowed": [
+            "표가 그 양을 음수로 만들지 않게 고치거나 근거가 되는 불변식을 쓴다."
+          ],
+          "forbidden": [
+            {
+              "id": "weaken-invariant",
+              "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+            }
+          ]
+        },
+        "ask_human": "never"
+      },
+      {
+        "code": "negative-reached",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "잘 정의되지 않음: Stock(B).reserved 가 음수가 됩니다",
+        "who": "lifecycle",
+        "location": {
+          "file": "c03_negative_reached.goethe",
+          "role": "feature",
+          "line": 18,
+          "section": "lifecycle",
+          "row": null,
+          "statement": null
+        },
+        "trace": [
+          [
+            "Submit",
+            "o3"
+          ],
+          [
+            "Cancel",
+            "o1"
+          ]
+        ],
+        "params": {
+          "detail": "Stock(B).reserved 가 음수가 됩니다"
+        },
+        "repairs": {
+          "allowed": [
+            "표가 그 양을 음수로 만들지 않게 고치거나 근거가 되는 불변식을 쓴다."
+          ],
+          "forbidden": [
+            {
+              "id": "weaken-invariant",
+              "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+            }
+          ]
+        },
+        "ask_human": "never"
+      },
+      {
+        "code": "timer-exit",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "상태 AwaitingPayment 에서 벗어나게 해 줄 타이머가 걸려 있지 않습니다 (주문 o1)",
+        "who": "L1",
+        "location": {
+          "file": "c03_negative_reached.goethe",
+          "role": "feature",
+          "line": 18,
+          "section": "lifecycle",
+          "row": null,
+          "statement": null
+        },
+        "trace": [
+          [
+            "Submit",
+            "o1"
+          ],
+          [
+            "Cancel",
+            "o2"
+          ]
+        ],
+        "params": {
+          "state": "AwaitingPayment",
+          "order": "o1"
+        },
+        "repairs": {
+          "allowed": [
+            "타이머와 그 사건의 행을 확인한다."
+          ],
+          "forbidden": [
+            {
+              "id": "move-out",
+              "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+            }
+          ]
+        },
+        "ask_human": "never"
+      },
+      {
+        "code": "within",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "PaymentRequested(o1) 뒤에 기한의 조건이 성립하지 않는데, 그것을 성립시킬 타이머가 걸려 있지 않습니다 (o1 의 상태 AwaitingPayment)",
+        "who": "L1",
+        "location": {
+          "file": "c03_negative_reached.goethe",
+          "role": "feature",
+          "line": 51,
+          "section": "within",
+          "row": null,
+          "statement": "L1"
+        },
+        "trace": [
+          [
+            "Submit",
+            "o1"
+          ],
+          [
+            "Cancel",
+            "o2"
+          ]
+        ],
+        "params": {
+          "event": "PaymentRequested",
+          "order": "o1",
+          "state": "AwaitingPayment"
+        },
+        "repairs": {
+          "allowed": [
+            "타이머와 그 사건의 행을 확인한다."
+          ],
+          "forbidden": [
+            {
+              "id": "move-out",
+              "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+            }
+          ]
+        },
+        "ask_human": "never"
+      },
+      {
+        "code": "invariant-broken",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "불변식이 깨집니다",
+        "who": "I2",
+        "location": {
+          "file": "c03_negative_reached.goethe",
+          "role": "feature",
+          "line": 38,
+          "section": "always",
+          "row": null,
+          "statement": "I2"
+        },
+        "trace": [
+          [
+            "Submit",
+            "o1"
+          ],
+          [
+            "Cancel",
+            "o2"
+          ]
+        ],
+        "params": {},
+        "repairs": {
+          "allowed": [
+            "시나리오를 보고 어느 쪽이 사람의 의도인지 판단해 그쪽에 맞춘다.",
+            "판단할 수 없으면 묻는다."
+          ],
+          "forbidden": [
+            {
+              "id": "weaken-invariant",
+              "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+            }
+          ]
+        },
+        "ask_human": "conditional"
+      }
+    ],
+    "frontier": [
+      {
+        "code": "handed-off",
+        "severity": "note",
+        "label": "참고",
+        "kind": null,
+        "message": "lifecycle #8 은 RefundOrder 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다",
+        "who": null,
+        "location": {
+          "file": "c03_negative_reached.goethe",
+          "role": "feature",
+          "line": 27,
+          "section": "lifecycle",
+          "row": "8",
+          "statement": null
+        },
+        "trace": null,
+        "params": {
+          "rid": "8",
+          "handler": "RefundOrder"
+        },
+        "repairs": {
+          "allowed": [
+            "9절 보고의 \"검사가 닿지 않는 곳\"에 넘긴 칸으로 적는다."
+          ],
+          "forbidden": []
+        },
+        "ask_human": "never"
+      }
+    ]
+  },
+  "rows": [
+    {
+      "row": "1",
+      "line": 20,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "o1",
+        "text": "o1: Draft → AwaitingPayment, emits PaymentRequested(o1), StockReserved(o1, A, 2), StockReserved(o1, B, 1)  (lifecycle #1)"
+      }
+    },
+    {
+      "row": "2",
+      "line": 21,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "Submit",
+          "o3"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "o3",
+        "text": "o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)"
+      }
+    },
+    {
+      "row": "3",
+      "line": 22,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "Cancel",
+          "o2"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "o2",
+        "text": "o2: Draft → Cancelled, emits StockReleased(o2, A, 1)  (lifecycle #3)"
+      }
+    },
+    {
+      "row": "5",
+      "line": 24,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "PaymentApproved",
+          "o1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "o1",
+        "text": "o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)"
+      }
+    },
+    {
+      "row": "6",
+      "line": 25,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "Cancel",
+          "o1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "o1",
+        "text": "o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)"
+      }
+    },
+    {
+      "row": "7",
+      "line": 26,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "Submit",
+          "o1"
+        ]
+      ],
+      "outcome": {
+        "kind": "ignored",
+        "order": "o1",
+        "text": "무시  (lifecycle #7)"
+      }
+    },
+    {
+      "row": "9",
+      "line": 28,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "PaymentApproved",
+          "o1"
+        ],
+        [
+          "Submit",
+          "o1"
+        ]
+      ],
+      "outcome": {
+        "kind": "ignored",
+        "order": "o1",
+        "text": "무시  (lifecycle #9)"
+      }
+    },
+    {
+      "row": "11",
+      "line": 30,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "Cancel",
+          "o1"
+        ],
+        [
+          "PaymentApproved",
+          "o1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "o1",
+        "text": "o1: Cancelled → Cancelled, emits RefundRequested(o1)  (lifecycle #11)"
+      }
+    },
+    {
+      "row": "12",
+      "line": 31,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "Cancel",
+          "o1"
+        ],
+        [
+          "Submit",
+          "o1"
+        ]
+      ],
+      "outcome": {
+        "kind": "ignored",
+        "order": "o1",
+        "text": "무시  (lifecycle #12)"
+      }
+    }
+  ],
+  "examples": [
+    {
+      "id": "E1",
+      "line": 65,
+      "ok": true,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ]
+      ],
+      "expect": "o1.state equals AwaitingPayment",
+      "diagnostic": null
+    },
+    {
+      "id": "E2",
+      "line": 67,
+      "ok": true,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "PaymentTimeout",
+          "o1"
+        ],
+        [
+          "PaymentApproved",
+          "o1"
+        ]
+      ],
+      "expect": "count of RefundRequested(o1) equals 1",
+      "diagnostic": null
+    }
+  ],
+  "evidence": null
+}

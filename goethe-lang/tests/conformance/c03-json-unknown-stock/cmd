@@ -1,0 +1,2 @@
+# 범위의 주문이 없는 재고를 가리킨다
+check place_order.goethe --world c03_unknown_stock.world --json

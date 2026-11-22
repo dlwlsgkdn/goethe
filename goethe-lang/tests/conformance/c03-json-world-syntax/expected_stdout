@@ -1,0 +1,148 @@
+{
+  "format": 1,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 2,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "world-syntax",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "세계 파일을 해석하지 못했습니다: stock A: onhand 3",
+      "who": null,
+      "location": {
+        "file": "c03_world_syntax.world",
+        "role": "world",
+        "line": 3,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "stock A: onhand 3"
+      },
+      "repairs": {
+        "allowed": [
+          "어휘와 범위 파일은 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알린다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "world-syntax",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "세계 파일을 해석하지 못했습니다: order o2: A x one",
+      "who": null,
+      "location": {
+        "file": "c03_world_syntax.world",
+        "role": "world",
+        "line": 6,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "order o2: A x one"
+      },
+      "repairs": {
+        "allowed": [
+          "어휘와 범위 파일은 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알린다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "errors": [
+    {
+      "code": "world-syntax",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "세계 파일을 해석하지 못했습니다: stock A: onhand 3",
+      "who": null,
+      "location": {
+        "file": "c03_world_syntax.world",
+        "role": "world",
+        "line": 3,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "stock A: onhand 3"
+      },
+      "repairs": {
+        "allowed": [
+          "어휘와 범위 파일은 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알린다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "world-syntax",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "세계 파일을 해석하지 못했습니다: order o2: A x one",
+      "who": null,
+      "location": {
+        "file": "c03_world_syntax.world",
+        "role": "world",
+        "line": 6,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "order o2: A x one"
+      },
+      "repairs": {
+        "allowed": [
+          "어휘와 범위 파일은 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알린다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "warnings": []
+}

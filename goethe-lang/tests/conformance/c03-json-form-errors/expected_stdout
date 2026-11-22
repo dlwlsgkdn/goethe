@@ -1,0 +1,718 @@
+{
+  "format": 1,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 11,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "outside-section",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "절 밖에 있는 줄: stray line before any section",
+      "who": null,
+      "location": {
+        "file": "c03_form_errors.goethe",
+        "role": "feature",
+        "line": 3,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "stray line before any section"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "unknown-section",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "알 수 없는 절: outsides",
+      "who": null,
+      "location": {
+        "file": "c03_form_errors.goethe",
+        "role": "feature",
+        "line": 64,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "outsides"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "assumption-form",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "A1: 가정의 형식을 해석하지 못했습니다: 'PaymentApproved, PaymentDeclined: only after PaymentRequested, at most one in total'",
+      "who": null,
+      "location": {
+        "file": "c03_form_errors.goethe",
+        "role": "feature",
+        "line": 6,
+        "section": "assumes",
+        "row": null,
+        "statement": "A1"
+      },
+      "trace": null,
+      "params": {
+        "id": "A1",
+        "text": "PaymentApproved, PaymentDeclined: only after PaymentRequested, at most one in total"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "timer-form",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "timer 줄을 해석하지 못했습니다: timer T1 PaymentTimeout only after PaymentRequested, at most 1 in total; if broken: drop, emit Alert",
+      "who": null,
+      "location": {
+        "file": "c03_form_errors.goethe",
+        "role": "feature",
+        "line": 17,
+        "section": "observes",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "timer T1 PaymentTimeout only after PaymentRequested, at most 1 in total; if broken: drop, emit Alert"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "unknown-ending",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "lifecycle #7: 알 수 없는 결과 'skipped'",
+      "who": null,
+      "location": {
+        "file": "c03_form_errors.goethe",
+        "role": "feature",
+        "line": 27,
+        "section": "lifecycle",
+        "row": "7",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "rid": "7",
+        "text": "skipped"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "lifecycle-line",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "lifecycle 안의 알 수 없는 줄: note: rows above are complete",
+      "who": null,
+      "location": {
+        "file": "c03_form_errors.goethe",
+        "role": "feature",
+        "line": 34,
+        "section": "lifecycle",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "note: rows above are complete"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-syntax",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식을 해석하지 못했습니다 (식의 이름에는 영문자, 숫자, _ 만 쓸 수 있음: 결제요청): 'for every order in orders: count of 결제요청(order) at most 1', 토큰 8",
+      "who": null,
+      "location": {
+        "file": "c03_form_errors.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "reason": "식의 이름에는 영문자, 숫자, _ 만 쓸 수 있음: 결제요청",
+        "why": "ascii-name",
+        "text": "for every order in orders: count of 결제요청(order) at most 1",
+        "pos": 8
+      },
+      "repairs": {
+        "allowed": [
+          "5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "within-form",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "L1: within 문장을 해석하지 못했습니다",
+      "who": null,
+      "location": {
+        "file": "c03_form_errors.goethe",
+        "role": "feature",
+        "line": 53,
+        "section": "within",
+        "row": null,
+        "statement": "L1"
+      },
+      "trace": null,
+      "params": {
+        "id": "L1"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "policy-unsupported",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "policy 결정표는 아직 지원하지 않습니다. 지금은 none 이라고만 적을 수 있습니다.",
+      "who": null,
+      "location": {
+        "file": "c03_form_errors.goethe",
+        "role": "feature",
+        "line": 56,
+        "section": "policy",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {},
+      "repairs": {
+        "allowed": [
+          "`policy`에는 `none`만 적는다.",
+          "결정표가 꼭 필요하면 사람에게 알린다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "no-statement-id",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "문장 번호 없이 시작한 줄: free text without a number",
+      "who": null,
+      "location": {
+        "file": "c03_form_errors.goethe",
+        "role": "feature",
+        "line": 60,
+        "section": "delegated",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "free text without a number"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "example-form",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "E1: 예시에는 trace 와 expect 가 필요합니다",
+      "who": null,
+      "location": {
+        "file": "c03_form_errors.goethe",
+        "role": "feature",
+        "line": 70,
+        "section": "examples",
+        "row": null,
+        "statement": "E1"
+      },
+      "trace": null,
+      "params": {
+        "id": "E1"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [
+    {
+      "code": "outside-section",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "절 밖에 있는 줄: stray line before any section",
+      "who": null,
+      "location": {
+        "file": "c03_form_errors.goethe",
+        "role": "feature",
+        "line": 3,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "stray line before any section"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "unknown-section",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "알 수 없는 절: outsides",
+      "who": null,
+      "location": {
+        "file": "c03_form_errors.goethe",
+        "role": "feature",
+        "line": 64,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "outsides"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "assumption-form",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "A1: 가정의 형식을 해석하지 못했습니다: 'PaymentApproved, PaymentDeclined: only after PaymentRequested, at most one in total'",
+      "who": null,
+      "location": {
+        "file": "c03_form_errors.goethe",
+        "role": "feature",
+        "line": 6,
+        "section": "assumes",
+        "row": null,
+        "statement": "A1"
+      },
+      "trace": null,
+      "params": {
+        "id": "A1",
+        "text": "PaymentApproved, PaymentDeclined: only after PaymentRequested, at most one in total"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "timer-form",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "timer 줄을 해석하지 못했습니다: timer T1 PaymentTimeout only after PaymentRequested, at most 1 in total; if broken: drop, emit Alert",
+      "who": null,
+      "location": {
+        "file": "c03_form_errors.goethe",
+        "role": "feature",
+        "line": 17,
+        "section": "observes",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "timer T1 PaymentTimeout only after PaymentRequested, at most 1 in total; if broken: drop, emit Alert"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "unknown-ending",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "lifecycle #7: 알 수 없는 결과 'skipped'",
+      "who": null,
+      "location": {
+        "file": "c03_form_errors.goethe",
+        "role": "feature",
+        "line": 27,
+        "section": "lifecycle",
+        "row": "7",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "rid": "7",
+        "text": "skipped"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "lifecycle-line",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "lifecycle 안의 알 수 없는 줄: note: rows above are complete",
+      "who": null,
+      "location": {
+        "file": "c03_form_errors.goethe",
+        "role": "feature",
+        "line": 34,
+        "section": "lifecycle",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "note: rows above are complete"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-syntax",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식을 해석하지 못했습니다 (식의 이름에는 영문자, 숫자, _ 만 쓸 수 있음: 결제요청): 'for every order in orders: count of 결제요청(order) at most 1', 토큰 8",
+      "who": null,
+      "location": {
+        "file": "c03_form_errors.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "reason": "식의 이름에는 영문자, 숫자, _ 만 쓸 수 있음: 결제요청",
+        "why": "ascii-name",
+        "text": "for every order in orders: count of 결제요청(order) at most 1",
+        "pos": 8
+      },
+      "repairs": {
+        "allowed": [
+          "5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "within-form",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "L1: within 문장을 해석하지 못했습니다",
+      "who": null,
+      "location": {
+        "file": "c03_form_errors.goethe",
+        "role": "feature",
+        "line": 53,
+        "section": "within",
+        "row": null,
+        "statement": "L1"
+      },
+      "trace": null,
+      "params": {
+        "id": "L1"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "policy-unsupported",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "policy 결정표는 아직 지원하지 않습니다. 지금은 none 이라고만 적을 수 있습니다.",
+      "who": null,
+      "location": {
+        "file": "c03_form_errors.goethe",
+        "role": "feature",
+        "line": 56,
+        "section": "policy",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {},
+      "repairs": {
+        "allowed": [
+          "`policy`에는 `none`만 적는다.",
+          "결정표가 꼭 필요하면 사람에게 알린다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "no-statement-id",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "문장 번호 없이 시작한 줄: free text without a number",
+      "who": null,
+      "location": {
+        "file": "c03_form_errors.goethe",
+        "role": "feature",
+        "line": 60,
+        "section": "delegated",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "free text without a number"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "example-form",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "E1: 예시에는 trace 와 expect 가 필요합니다",
+      "who": null,
+      "location": {
+        "file": "c03_form_errors.goethe",
+        "role": "feature",
+        "line": 70,
+        "section": "examples",
+        "row": null,
+        "statement": "E1"
+      },
+      "trace": null,
+      "params": {
+        "id": "E1"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "warnings": []
+}

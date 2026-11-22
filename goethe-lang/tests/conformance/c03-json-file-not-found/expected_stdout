@@ -1,0 +1,72 @@
+{
+  "format": 1,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "file-not-found",
+      "severity": "error",
+      "label": "오류",
+      "kind": "usage",
+      "message": "기능 파일 nope.goethe 을(를) 찾지 못했습니다",
+      "who": null,
+      "location": {
+        "file": "nope.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "what": "기능",
+        "path": "nope.goethe"
+      },
+      "repairs": {
+        "allowed": [
+          "파일 이름과 경로를 고쳐 다시 실행한다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [
+    {
+      "code": "file-not-found",
+      "severity": "error",
+      "label": "오류",
+      "kind": "usage",
+      "message": "기능 파일 nope.goethe 을(를) 찾지 못했습니다",
+      "who": null,
+      "location": {
+        "file": "nope.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "what": "기능",
+        "path": "nope.goethe"
+      },
+      "repairs": {
+        "allowed": [
+          "파일 이름과 경로를 고쳐 다시 실행한다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    }
+  ],
+  "warnings": []
+}

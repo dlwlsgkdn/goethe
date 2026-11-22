@@ -1,0 +1,90 @@
+{
+  "format": 1,
+  "command": "monitor",
+  "exit": 0,
+  "summary": {
+    "result": "pass",
+    "errors": 0,
+    "warnings": 0,
+    "notes": 1
+  },
+  "diagnostics": [
+    {
+      "code": "statement-unexercised",
+      "severity": "note",
+      "label": "참고",
+      "kind": null,
+      "message": "A1: 이 로그에는 이 문장을 시험하는 사건이 없어 증거를 기록하지 않습니다",
+      "who": null,
+      "location": {
+        "file": "place_order.goethe",
+        "role": "feature",
+        "line": 5,
+        "section": "assumes",
+        "row": null,
+        "statement": "A1"
+      },
+      "trace": null,
+      "params": {
+        "id": "A1"
+      },
+      "repairs": {
+        "allowed": [
+          "그 문장을 시험하는 사건이 든 로그로 다시 실행한다.",
+          "그런 로그가 없으면 증거가 없다고 보고한다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "feature": "PlaceOrder",
+  "log": "c03_monitor_partial.jsonl",
+  "received": 3,
+  "sent": 3,
+  "findings": [],
+  "undecided": null,
+  "no_evidence": null,
+  "unexercised": [
+    {
+      "code": "statement-unexercised",
+      "severity": "note",
+      "label": "참고",
+      "kind": null,
+      "message": "A1: 이 로그에는 이 문장을 시험하는 사건이 없어 증거를 기록하지 않습니다",
+      "who": null,
+      "location": {
+        "file": "place_order.goethe",
+        "role": "feature",
+        "line": 5,
+        "section": "assumes",
+        "row": null,
+        "statement": "A1"
+      },
+      "trace": null,
+      "params": {
+        "id": "A1"
+      },
+      "repairs": {
+        "allowed": [
+          "그 문장을 시험하는 사건이 든 로그로 다시 실행한다.",
+          "그런 로그가 없으면 증거가 없다고 보고한다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    }
+  ],
+  "evidence": {
+    "kind": "monitored",
+    "detail": "monitored, c03_monitor_partial.jsonl",
+    "statements": [
+      "L1"
+    ]
+  },
+  "exercised": [
+    "L1"
+  ]
+}

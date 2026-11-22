@@ -1,0 +1,365 @@
+{
+  "format": 1,
+  "command": "diff",
+  "exit": 0,
+  "summary": {
+    "result": "pass",
+    "errors": 0,
+    "warnings": 1,
+    "notes": 4
+  },
+  "diagnostics": [
+    {
+      "code": "clause-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "A1: if broken 이(가) 바뀌었습니다: drop, emit Alert → emit Alert",
+      "who": null,
+      "location": {
+        "file": "c03_diff_new.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": "A1"
+      },
+      "trace": null,
+      "params": {
+        "id": "A1",
+        "clause": "if broken",
+        "before": "drop, emit Alert",
+        "after": "emit Alert"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "statement-removed",
+      "severity": "warning",
+      "label": "약화",
+      "kind": null,
+      "message": "D2 이(가) 삭제되었습니다: storage layout and retries toward PaymentGateway: free, using one idempotency key per order",
+      "who": null,
+      "location": {
+        "file": "c03_diff_new.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": "D2"
+      },
+      "trace": null,
+      "params": {
+        "id": "D2",
+        "text": "storage layout and retries toward PaymentGateway: free, using one idempotency key per order"
+      },
+      "repairs": {
+        "allowed": [
+          "의도한 변경이 아니면 되돌린다.",
+          "의도한 변경이면 이유와 함께 사람에게 보고한다."
+        ],
+        "forbidden": [
+          {
+            "id": "lower-requires",
+            "text": "`requires`를 낮춘다."
+          },
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "statement-added",
+      "severity": "note",
+      "label": "추가",
+      "kind": null,
+      "message": "D3: log format: free",
+      "who": null,
+      "location": {
+        "file": "c03_diff_new.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": "D3"
+      },
+      "trace": null,
+      "params": {
+        "id": "D3",
+        "text": "log format: free"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "requires-raised",
+      "severity": "note",
+      "label": "강화",
+      "kind": null,
+      "message": "I3: 요구 증거에 tested 이(가) 추가되었습니다",
+      "who": null,
+      "location": {
+        "file": "c03_diff_new.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": "I3"
+      },
+      "trace": null,
+      "params": {
+        "id": "I3",
+        "kinds": "tested"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "statement-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "I4: 문장이 바뀌었습니다",
+      "who": null,
+      "location": {
+        "file": "c03_diff_new.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": "I4"
+      },
+      "trace": null,
+      "params": {
+        "id": "I4"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "old": "place_order.goethe",
+  "new": "c03_diff_new.goethe",
+  "behaviour": [],
+  "guarantees": [
+    {
+      "code": "clause-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "A1: if broken 이(가) 바뀌었습니다: drop, emit Alert → emit Alert",
+      "who": null,
+      "location": {
+        "file": "c03_diff_new.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": "A1"
+      },
+      "trace": null,
+      "params": {
+        "id": "A1",
+        "clause": "if broken",
+        "before": "drop, emit Alert",
+        "after": "emit Alert"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "statement-removed",
+      "severity": "warning",
+      "label": "약화",
+      "kind": null,
+      "message": "D2 이(가) 삭제되었습니다: storage layout and retries toward PaymentGateway: free, using one idempotency key per order",
+      "who": null,
+      "location": {
+        "file": "c03_diff_new.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": "D2"
+      },
+      "trace": null,
+      "params": {
+        "id": "D2",
+        "text": "storage layout and retries toward PaymentGateway: free, using one idempotency key per order"
+      },
+      "repairs": {
+        "allowed": [
+          "의도한 변경이 아니면 되돌린다.",
+          "의도한 변경이면 이유와 함께 사람에게 보고한다."
+        ],
+        "forbidden": [
+          {
+            "id": "lower-requires",
+            "text": "`requires`를 낮춘다."
+          },
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "statement-added",
+      "severity": "note",
+      "label": "추가",
+      "kind": null,
+      "message": "D3: log format: free",
+      "who": null,
+      "location": {
+        "file": "c03_diff_new.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": "D3"
+      },
+      "trace": null,
+      "params": {
+        "id": "D3",
+        "text": "log format: free"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "requires-raised",
+      "severity": "note",
+      "label": "강화",
+      "kind": null,
+      "message": "I3: 요구 증거에 tested 이(가) 추가되었습니다",
+      "who": null,
+      "location": {
+        "file": "c03_diff_new.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": "I3"
+      },
+      "trace": null,
+      "params": {
+        "id": "I3",
+        "kinds": "tested"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "statement-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "I4: 문장이 바뀌었습니다",
+      "who": null,
+      "location": {
+        "file": "c03_diff_new.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": "I4"
+      },
+      "trace": null,
+      "params": {
+        "id": "I4"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "self_check": [],
+  "conflicts": [],
+  "changed": true
+}

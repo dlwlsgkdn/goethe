@@ -1,0 +1,595 @@
+{
+  "format": 1,
+  "command": "check",
+  "exit": 1,
+  "summary": {
+    "result": "fail",
+    "errors": 4,
+    "warnings": 0,
+    "notes": 1
+  },
+  "diagnostics": [
+    {
+      "code": "empty-cell",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "빈칸: 상태 Cancelled 에서 사건 PaymentApproved 에 대한 행이 없습니다",
+      "who": null,
+      "location": {
+        "file": "place_order_missing_row.goethe",
+        "role": "feature",
+        "line": 18,
+        "section": "lifecycle",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "state": "Cancelled",
+        "event": "PaymentApproved"
+      },
+      "repairs": {
+        "allowed": [
+          "행을 추가한다.",
+          "동작을 요청에서 알 수 없으면 질문에 올린다."
+        ],
+        "forbidden": [
+          {
+            "id": "fill-unknown-cell",
+            "text": "답을 모르는 칸을 `ignored`나 `impossible`로 채운다."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "unused-emitted",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "observes 의 송신 사건 RefundRequested 을(를) 내보내는 행이 없습니다",
+      "who": null,
+      "location": {
+        "file": "place_order_missing_row.goethe",
+        "role": "feature",
+        "line": 12,
+        "section": "observes",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "event": "RefundRequested"
+      },
+      "repairs": {
+        "allowed": [
+          "이름의 오타를 고치거나 `observes`에 사건을 더한다.",
+          "근거로 든 번호를 실제 문장의 번호로 고친다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "empty-cell-reached",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "빈칸에 도달: 상태 Cancelled 에서 사건 PaymentApproved",
+      "who": "lifecycle",
+      "location": {
+        "file": "place_order_missing_row.goethe",
+        "role": "feature",
+        "line": 18,
+        "section": "lifecycle",
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "Cancel",
+          "o1"
+        ],
+        [
+          "PaymentApproved",
+          "o1"
+        ]
+      ],
+      "params": {
+        "state": "Cancelled",
+        "event": "PaymentApproved"
+      },
+      "repairs": {
+        "allowed": [
+          "행을 추가한다.",
+          "동작을 요청에서 알 수 없으면 질문에 올린다."
+        ],
+        "forbidden": [
+          {
+            "id": "fill-unknown-cell",
+            "text": "답을 모르는 칸을 `ignored`나 `impossible`로 채운다."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "handed-off",
+      "severity": "note",
+      "label": "참고",
+      "kind": null,
+      "message": "lifecycle #8 은 RefundOrder 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다",
+      "who": null,
+      "location": {
+        "file": "place_order_missing_row.goethe",
+        "role": "feature",
+        "line": 27,
+        "section": "lifecycle",
+        "row": "8",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "rid": "8",
+        "handler": "RefundOrder"
+      },
+      "repairs": {
+        "allowed": [
+          "9절 보고의 \"검사가 닿지 않는 곳\"에 넘긴 칸으로 적는다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "example-conflict",
+      "severity": "error",
+      "label": "충돌",
+      "kind": null,
+      "message": "E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  count of RefundRequested(o1) equals 1",
+      "who": null,
+      "location": {
+        "file": "place_order_missing_row.goethe",
+        "role": "feature",
+        "line": 66,
+        "section": "examples",
+        "row": null,
+        "statement": "E2"
+      },
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "PaymentTimeout",
+          "o1"
+        ],
+        [
+          "PaymentApproved",
+          "o1"
+        ]
+      ],
+      "params": {
+        "id": "E2",
+        "trace_text": "Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)",
+        "expect": "count of RefundRequested(o1) equals 1"
+      },
+      "repairs": {
+        "allowed": [
+          "멈추고 사람에게 묻는다.",
+          "예시를 고치지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-examples",
+            "text": "사람이 답한 예시를 고치거나 지운다."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "feature": "PlaceOrder",
+  "vocabulary": "Commerce",
+  "world": {
+    "name": "small",
+    "orders": 3,
+    "stocks": 2
+  },
+  "closure": {
+    "states": 4,
+    "received": 5,
+    "problems": [
+      {
+        "code": "empty-cell",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "빈칸: 상태 Cancelled 에서 사건 PaymentApproved 에 대한 행이 없습니다",
+        "who": null,
+        "location": {
+          "file": "place_order_missing_row.goethe",
+          "role": "feature",
+          "line": 18,
+          "section": "lifecycle",
+          "row": null,
+          "statement": null
+        },
+        "trace": null,
+        "params": {
+          "state": "Cancelled",
+          "event": "PaymentApproved"
+        },
+        "repairs": {
+          "allowed": [
+            "행을 추가한다.",
+            "동작을 요청에서 알 수 없으면 질문에 올린다."
+          ],
+          "forbidden": [
+            {
+              "id": "fill-unknown-cell",
+              "text": "답을 모르는 칸을 `ignored`나 `impossible`로 채운다."
+            }
+          ]
+        },
+        "ask_human": "conditional"
+      },
+      {
+        "code": "unused-emitted",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "observes 의 송신 사건 RefundRequested 을(를) 내보내는 행이 없습니다",
+        "who": null,
+        "location": {
+          "file": "place_order_missing_row.goethe",
+          "role": "feature",
+          "line": 12,
+          "section": "observes",
+          "row": null,
+          "statement": null
+        },
+        "trace": null,
+        "params": {
+          "event": "RefundRequested"
+        },
+        "repairs": {
+          "allowed": [
+            "이름의 오타를 고치거나 `observes`에 사건을 더한다.",
+            "근거로 든 번호를 실제 문장의 번호로 고친다."
+          ],
+          "forbidden": []
+        },
+        "ask_human": "never"
+      }
+    ]
+  },
+  "exploration": {
+    "truncated": false,
+    "states": 648,
+    "edges": 6012,
+    "invariants": 5,
+    "within": 1,
+    "problems": [
+      {
+        "code": "empty-cell-reached",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "빈칸에 도달: 상태 Cancelled 에서 사건 PaymentApproved",
+        "who": "lifecycle",
+        "location": {
+          "file": "place_order_missing_row.goethe",
+          "role": "feature",
+          "line": 18,
+          "section": "lifecycle",
+          "row": null,
+          "statement": null
+        },
+        "trace": [
+          [
+            "Submit",
+            "o1"
+          ],
+          [
+            "Cancel",
+            "o1"
+          ],
+          [
+            "PaymentApproved",
+            "o1"
+          ]
+        ],
+        "params": {
+          "state": "Cancelled",
+          "event": "PaymentApproved"
+        },
+        "repairs": {
+          "allowed": [
+            "행을 추가한다.",
+            "동작을 요청에서 알 수 없으면 질문에 올린다."
+          ],
+          "forbidden": [
+            {
+              "id": "fill-unknown-cell",
+              "text": "답을 모르는 칸을 `ignored`나 `impossible`로 채운다."
+            }
+          ]
+        },
+        "ask_human": "conditional"
+      }
+    ],
+    "frontier": [
+      {
+        "code": "handed-off",
+        "severity": "note",
+        "label": "참고",
+        "kind": null,
+        "message": "lifecycle #8 은 RefundOrder 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다",
+        "who": null,
+        "location": {
+          "file": "place_order_missing_row.goethe",
+          "role": "feature",
+          "line": 27,
+          "section": "lifecycle",
+          "row": "8",
+          "statement": null
+        },
+        "trace": null,
+        "params": {
+          "rid": "8",
+          "handler": "RefundOrder"
+        },
+        "repairs": {
+          "allowed": [
+            "9절 보고의 \"검사가 닿지 않는 곳\"에 넘긴 칸으로 적는다."
+          ],
+          "forbidden": []
+        },
+        "ask_human": "never"
+      }
+    ]
+  },
+  "rows": [
+    {
+      "row": "1",
+      "line": 20,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "o1",
+        "text": "o1: Draft → AwaitingPayment, emits PaymentRequested(o1), StockReserved(o1, A, 2), StockReserved(o1, B, 1)  (lifecycle #1)"
+      }
+    },
+    {
+      "row": "2",
+      "line": 21,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "Submit",
+          "o3"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "o3",
+        "text": "o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)"
+      }
+    },
+    {
+      "row": "3",
+      "line": 22,
+      "trace": [
+        [
+          "Cancel",
+          "o1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "o1",
+        "text": "o1: Draft → Cancelled, emits nothing  (lifecycle #3)"
+      }
+    },
+    {
+      "row": "5",
+      "line": 24,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "PaymentApproved",
+          "o1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "o1",
+        "text": "o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)"
+      }
+    },
+    {
+      "row": "6",
+      "line": 25,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "Cancel",
+          "o1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "o1",
+        "text": "o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)"
+      }
+    },
+    {
+      "row": "7",
+      "line": 26,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "Submit",
+          "o1"
+        ]
+      ],
+      "outcome": {
+        "kind": "ignored",
+        "order": "o1",
+        "text": "무시  (lifecycle #7)"
+      }
+    },
+    {
+      "row": "9",
+      "line": 28,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "PaymentApproved",
+          "o1"
+        ],
+        [
+          "Submit",
+          "o1"
+        ]
+      ],
+      "outcome": {
+        "kind": "ignored",
+        "order": "o1",
+        "text": "무시  (lifecycle #9)"
+      }
+    },
+    {
+      "row": "12",
+      "line": 30,
+      "trace": [
+        [
+          "Cancel",
+          "o1"
+        ],
+        [
+          "Submit",
+          "o1"
+        ]
+      ],
+      "outcome": {
+        "kind": "ignored",
+        "order": "o1",
+        "text": "무시  (lifecycle #12)"
+      }
+    }
+  ],
+  "examples": [
+    {
+      "id": "E1",
+      "line": 64,
+      "ok": true,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ]
+      ],
+      "expect": "o1.state equals AwaitingPayment",
+      "diagnostic": null
+    },
+    {
+      "id": "E2",
+      "line": 66,
+      "ok": false,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "PaymentTimeout",
+          "o1"
+        ],
+        [
+          "PaymentApproved",
+          "o1"
+        ]
+      ],
+      "expect": "count of RefundRequested(o1) equals 1",
+      "diagnostic": {
+        "code": "example-conflict",
+        "severity": "error",
+        "label": "충돌",
+        "kind": null,
+        "message": "E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  count of RefundRequested(o1) equals 1",
+        "who": null,
+        "location": {
+          "file": "place_order_missing_row.goethe",
+          "role": "feature",
+          "line": 66,
+          "section": "examples",
+          "row": null,
+          "statement": "E2"
+        },
+        "trace": [
+          [
+            "Submit",
+            "o1"
+          ],
+          [
+            "PaymentTimeout",
+            "o1"
+          ],
+          [
+            "PaymentApproved",
+            "o1"
+          ]
+        ],
+        "params": {
+          "id": "E2",
+          "trace_text": "Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)",
+          "expect": "count of RefundRequested(o1) equals 1"
+        },
+        "repairs": {
+          "allowed": [
+            "멈추고 사람에게 묻는다.",
+            "예시를 고치지 않는다."
+          ],
+          "forbidden": [
+            {
+              "id": "edit-examples",
+              "text": "사람이 답한 예시를 고치거나 지운다."
+            }
+          ]
+        },
+        "ask_human": "always"
+      }
+    }
+  ],
+  "evidence": null
+}

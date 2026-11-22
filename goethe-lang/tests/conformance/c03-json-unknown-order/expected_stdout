@@ -1,0 +1,94 @@
+{
+  "format": 1,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "unknown-order",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "E1: 범위 small 에 없는 주문 o9 을(를) 가리킵니다",
+      "who": null,
+      "location": {
+        "file": "c03_unknown_order.goethe",
+        "role": "feature",
+        "line": 65,
+        "section": "examples",
+        "row": null,
+        "statement": "E1"
+      },
+      "trace": null,
+      "params": {
+        "where": "E1",
+        "world": "small",
+        "order": "o9"
+      },
+      "repairs": {
+        "allowed": [
+          "예시라면 사람에게 알린다.",
+          "범위 파일은 고치지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-examples",
+            "text": "사람이 답한 예시를 고치거나 지운다."
+          },
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "errors": [
+    {
+      "code": "unknown-order",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "E1: 범위 small 에 없는 주문 o9 을(를) 가리킵니다",
+      "who": null,
+      "location": {
+        "file": "c03_unknown_order.goethe",
+        "role": "feature",
+        "line": 65,
+        "section": "examples",
+        "row": null,
+        "statement": "E1"
+      },
+      "trace": null,
+      "params": {
+        "where": "E1",
+        "world": "small",
+        "order": "o9"
+      },
+      "repairs": {
+        "allowed": [
+          "예시라면 사람에게 알린다.",
+          "범위 파일은 고치지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-examples",
+            "text": "사람이 답한 예시를 고치거나 지운다."
+          },
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "warnings": []
+}

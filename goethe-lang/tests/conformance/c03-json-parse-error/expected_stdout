@@ -1,0 +1,86 @@
+{
+  "format": 1,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "expr-syntax",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식을 해석하지 못했습니다 (항이 필요함): 'for every order in orders: count of PaymentRequested(order) at most', 토큰 14",
+      "who": null,
+      "location": {
+        "file": "parse_error.goethe",
+        "role": "feature",
+        "line": 42,
+        "section": "always",
+        "row": null,
+        "statement": "I3"
+      },
+      "trace": null,
+      "params": {
+        "reason": "항이 필요함",
+        "why": "need-term",
+        "text": "for every order in orders: count of PaymentRequested(order) at most",
+        "pos": 14
+      },
+      "repairs": {
+        "allowed": [
+          "5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [
+    {
+      "code": "expr-syntax",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식을 해석하지 못했습니다 (항이 필요함): 'for every order in orders: count of PaymentRequested(order) at most', 토큰 14",
+      "who": null,
+      "location": {
+        "file": "parse_error.goethe",
+        "role": "feature",
+        "line": 42,
+        "section": "always",
+        "row": null,
+        "statement": "I3"
+      },
+      "trace": null,
+      "params": {
+        "reason": "항이 필요함",
+        "why": "need-term",
+        "text": "for every order in orders: count of PaymentRequested(order) at most",
+        "pos": 14
+      },
+      "repairs": {
+        "allowed": [
+          "5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "warnings": []
+}

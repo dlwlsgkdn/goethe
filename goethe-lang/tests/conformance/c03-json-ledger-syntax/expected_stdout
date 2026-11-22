@@ -1,0 +1,72 @@
+{
+  "format": 1,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "ledger-syntax",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "증거 장부 .goethe-evidence.json 을(를) 읽지 못했습니다: JSON 이 아닙니다",
+      "who": null,
+      "location": {
+        "file": ".goethe-evidence.json",
+        "role": "ledger",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "path": ".goethe-evidence.json"
+      },
+      "repairs": {
+        "allowed": [
+          "로그는 줄마다 t, dir, event, order 가 있는 JSON 으로 만든다.",
+          "장부가 깨졌으면 사람에게 알린다. 장부는 도구가 쓰므로 손으로 고치지 않는다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "conditional"
+    }
+  ],
+  "errors": [
+    {
+      "code": "ledger-syntax",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "증거 장부 .goethe-evidence.json 을(를) 읽지 못했습니다: JSON 이 아닙니다",
+      "who": null,
+      "location": {
+        "file": ".goethe-evidence.json",
+        "role": "ledger",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "path": ".goethe-evidence.json"
+      },
+      "repairs": {
+        "allowed": [
+          "로그는 줄마다 t, dir, event, order 가 있는 JSON 으로 만든다.",
+          "장부가 깨졌으면 사람에게 알린다. 장부는 도구가 쓰므로 손으로 고치지 않는다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "conditional"
+    }
+  ],
+  "warnings": []
+}

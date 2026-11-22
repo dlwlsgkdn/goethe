@@ -1,0 +1,2 @@
+# 빠진 출력, 진술에 없는 출력, 로그가 끝나 판정하지 못한 기한
+monitor place_order.goethe c03_monitor.jsonl --json

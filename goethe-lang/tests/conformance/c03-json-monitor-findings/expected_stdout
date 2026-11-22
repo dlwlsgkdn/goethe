@@ -1,0 +1,230 @@
+{
+  "format": 1,
+  "command": "monitor",
+  "exit": 1,
+  "summary": {
+    "result": "fail",
+    "errors": 2,
+    "warnings": 0,
+    "notes": 1
+  },
+  "diagnostics": [
+    {
+      "code": "unexpected-output",
+      "severity": "error",
+      "label": "발견",
+      "kind": null,
+      "message": "t=1s: 진술에 없는 출력 OrderConfirmed(o2)",
+      "who": null,
+      "location": {
+        "file": "c03_monitor.jsonl",
+        "role": "log",
+        "line": 3,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "t": 1,
+        "event": "OrderConfirmed(o2)"
+      },
+      "repairs": {
+        "allowed": [
+          "로그의 사건과 진술 가운데 어느 쪽이 틀렸는지 사람에게 보고한다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          },
+          {
+            "id": "move-out",
+            "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "missing-output",
+      "severity": "error",
+      "label": "발견",
+      "kind": null,
+      "message": "t=0s Submit(o2): 진술이 요구한 출력이 없습니다: StockReserved(o2, A, 1)",
+      "who": null,
+      "location": {
+        "file": "c03_monitor.jsonl",
+        "role": "log",
+        "line": 1,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "t": 0,
+        "event": "Submit(o2)",
+        "missing": "StockReserved(o2, A, 1)"
+      },
+      "repairs": {
+        "allowed": [
+          "로그의 사건과 진술 가운데 어느 쪽이 틀렸는지 사람에게 보고한다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          },
+          {
+            "id": "move-out",
+            "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "deadline-undecided",
+      "severity": "note",
+      "label": "참고",
+      "kind": null,
+      "message": "로그가 끝나서 판정하지 못한 기한 2건",
+      "who": null,
+      "location": {
+        "file": "c03_monitor.jsonl",
+        "role": "log",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "n": 2
+      },
+      "repairs": {
+        "allowed": [
+          "그 문장을 시험하는 사건이 든 로그로 다시 실행한다.",
+          "그런 로그가 없으면 증거가 없다고 보고한다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "feature": "PlaceOrder",
+  "log": "c03_monitor.jsonl",
+  "received": 2,
+  "sent": 4,
+  "findings": [
+    {
+      "code": "unexpected-output",
+      "severity": "error",
+      "label": "발견",
+      "kind": null,
+      "message": "t=1s: 진술에 없는 출력 OrderConfirmed(o2)",
+      "who": null,
+      "location": {
+        "file": "c03_monitor.jsonl",
+        "role": "log",
+        "line": 3,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "t": 1,
+        "event": "OrderConfirmed(o2)"
+      },
+      "repairs": {
+        "allowed": [
+          "로그의 사건과 진술 가운데 어느 쪽이 틀렸는지 사람에게 보고한다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          },
+          {
+            "id": "move-out",
+            "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "missing-output",
+      "severity": "error",
+      "label": "발견",
+      "kind": null,
+      "message": "t=0s Submit(o2): 진술이 요구한 출력이 없습니다: StockReserved(o2, A, 1)",
+      "who": null,
+      "location": {
+        "file": "c03_monitor.jsonl",
+        "role": "log",
+        "line": 1,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "t": 0,
+        "event": "Submit(o2)",
+        "missing": "StockReserved(o2, A, 1)"
+      },
+      "repairs": {
+        "allowed": [
+          "로그의 사건과 진술 가운데 어느 쪽이 틀렸는지 사람에게 보고한다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          },
+          {
+            "id": "move-out",
+            "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "undecided": {
+    "code": "deadline-undecided",
+    "severity": "note",
+    "label": "참고",
+    "kind": null,
+    "message": "로그가 끝나서 판정하지 못한 기한 2건",
+    "who": null,
+    "location": {
+      "file": "c03_monitor.jsonl",
+      "role": "log",
+      "line": null,
+      "section": null,
+      "row": null,
+      "statement": null
+    },
+    "trace": null,
+    "params": {
+      "n": 2
+    },
+    "repairs": {
+      "allowed": [
+        "그 문장을 시험하는 사건이 든 로그로 다시 실행한다.",
+        "그런 로그가 없으면 증거가 없다고 보고한다."
+      ],
+      "forbidden": []
+    },
+    "ask_human": "never"
+  },
+  "no_evidence": null,
+  "unexercised": [],
+  "evidence": null
+}

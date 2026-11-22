@@ -1,0 +1,2 @@
+# 식이 모르는 이름을 쓴다(평가 중 오류)
+check c03_unknown_name.goethe --json

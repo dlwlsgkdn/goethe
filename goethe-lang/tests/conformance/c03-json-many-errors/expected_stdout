@@ -1,0 +1,280 @@
+{
+  "format": 1,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 4,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "cell-count",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "lifecycle #3: 칸 수가 맞지 않습니다 (5)",
+      "who": null,
+      "location": {
+        "file": "c03_many_errors.goethe",
+        "role": "feature",
+        "line": 22,
+        "section": "lifecycle",
+        "row": "3",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "rid": "3",
+        "n": 5
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-syntax",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식을 해석하지 못했습니다 (항이 필요함): 'for every order in orders: count of PaymentRequested(order) at most', 토큰 14",
+      "who": null,
+      "location": {
+        "file": "c03_many_errors.goethe",
+        "role": "feature",
+        "line": 42,
+        "section": "always",
+        "row": null,
+        "statement": "I3"
+      },
+      "trace": null,
+      "params": {
+        "reason": "항이 필요함",
+        "why": "need-term",
+        "text": "for every order in orders: count of PaymentRequested(order) at most",
+        "pos": 14
+      },
+      "repairs": {
+        "allowed": [
+          "5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "within-form",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "L1: within 문장을 해석하지 못했습니다",
+      "who": null,
+      "location": {
+        "file": "c03_many_errors.goethe",
+        "role": "feature",
+        "line": 51,
+        "section": "within",
+        "row": null,
+        "statement": "L1"
+      },
+      "trace": null,
+      "params": {
+        "id": "L1"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "example-form",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "E1: 예시에는 trace 와 expect 가 필요합니다",
+      "who": null,
+      "location": {
+        "file": "c03_many_errors.goethe",
+        "role": "feature",
+        "line": 65,
+        "section": "examples",
+        "row": null,
+        "statement": "E1"
+      },
+      "trace": null,
+      "params": {
+        "id": "E1"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [
+    {
+      "code": "cell-count",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "lifecycle #3: 칸 수가 맞지 않습니다 (5)",
+      "who": null,
+      "location": {
+        "file": "c03_many_errors.goethe",
+        "role": "feature",
+        "line": 22,
+        "section": "lifecycle",
+        "row": "3",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "rid": "3",
+        "n": 5
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-syntax",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식을 해석하지 못했습니다 (항이 필요함): 'for every order in orders: count of PaymentRequested(order) at most', 토큰 14",
+      "who": null,
+      "location": {
+        "file": "c03_many_errors.goethe",
+        "role": "feature",
+        "line": 42,
+        "section": "always",
+        "row": null,
+        "statement": "I3"
+      },
+      "trace": null,
+      "params": {
+        "reason": "항이 필요함",
+        "why": "need-term",
+        "text": "for every order in orders: count of PaymentRequested(order) at most",
+        "pos": 14
+      },
+      "repairs": {
+        "allowed": [
+          "5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "within-form",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "L1: within 문장을 해석하지 못했습니다",
+      "who": null,
+      "location": {
+        "file": "c03_many_errors.goethe",
+        "role": "feature",
+        "line": 51,
+        "section": "within",
+        "row": null,
+        "statement": "L1"
+      },
+      "trace": null,
+      "params": {
+        "id": "L1"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "example-form",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "E1: 예시에는 trace 와 expect 가 필요합니다",
+      "who": null,
+      "location": {
+        "file": "c03_many_errors.goethe",
+        "role": "feature",
+        "line": 65,
+        "section": "examples",
+        "row": null,
+        "statement": "E1"
+      },
+      "trace": null,
+      "params": {
+        "id": "E1"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "warnings": []
+}

@@ -1,0 +1,53 @@
+주의: E1: 예시의 trace 에 observes 의 수신 사건이 아닌 Sumbit 이(가) 있습니다. 이 사건은 아무 일도 일으키지 않습니다
+주의: I3: 사건 횟수는 3 에서 멈추므로(포화) 'at most 3' 비교는 실제 횟수와 다를 수 있습니다
+주의: I1: count of PaymentRequest 의 사건 PaymentRequest 이(가) observes 에 없어서 그 횟수는 늘 0 입니다
+주의: lifecycle 의 행 번호 #11 이(가) 여러 행에 쓰였습니다
+주의: 문장 번호 I1 이(가) 여러 문장에 쓰였습니다
+주의: lifecycle #5: next 칸의 Shipped 은(는) 어휘에 없는 상태입니다
+주의: I3: requires 의 'checked tested' 은(는) 증거의 종류(proved, checked, tested, monitored, assumed)가 아닙니다. 쉼표가 빠졌을 수 있습니다
+주의: c03_lint.goethe 58번째 줄: -- 앞에 빈칸이 없어 낱말 중간부터 주석으로 잘렸습니다: 'D1  order of StockReserved--events for the lines of one Submit: any order'
+
+기능 PlaceOrder  (어휘 Commerce, 범위 small: 주문 3개, 재고 2종)
+
+[1/4] 닫힘 검사
+  오류  lifecycle #4: 근거 I4 이(가) 이 기능에 없습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 960개, 전이 8856개를 모두 확인했습니다
+  오류  [L1] 상태 Shipped 에서 벗어나게 해 줄 타이머가 걸려 있지 않습니다 (주문 o1)
+        시나리오: Submit(o1) → PaymentApproved(o1)
+  오류  [L1] PaymentRequested(o1) 뒤에 기한의 조건이 성립하지 않는데, 그것을 성립시킬 타이머가 걸려 있지 않습니다 (o1 의 상태 Shipped)
+        시나리오: Submit(o1) → PaymentApproved(o1)
+  오류  [lifecycle] 빈칸에 도달: 상태 Shipped 에서 사건 Submit
+        시나리오: Submit(o1) → PaymentApproved(o1) → Submit(o1)
+  오류  [lifecycle] 빈칸에 도달: 상태 Shipped 에서 사건 Cancel
+        시나리오: Submit(o1) → PaymentApproved(o1) → Cancel(o1)
+  오류  [lifecycle] 빈칸에 도달: 상태 Shipped 에서 사건 PaymentTimeout
+        시나리오: Submit(o1) → PaymentApproved(o1) → PaymentTimeout(o1)
+  오류  [I2] 불변식이 깨집니다
+        시나리오: Submit(o1) → PaymentApproved(o1)
+  오류  [lifecycle #9] 공허함: 이 행에 도달하는 시나리오가 없습니다
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Submit(o1)
+       ⇒ o1: Draft → AwaitingPayment, emits PaymentRequested(o1), StockReserved(o1, A, 2), StockReserved(o1, B, 1)  (lifecycle #1)
+  #2  Submit(o1) → Submit(o3)
+       ⇒ o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)
+  #3  Cancel(o1)
+       ⇒ o1: Draft → Cancelled, emits nothing  (lifecycle #3)
+  #5  Submit(o1) → PaymentApproved(o1)
+       ⇒ o1: AwaitingPayment → Shipped, emits OrderConfirmed(o1)  (lifecycle #5)
+  #6  Submit(o1) → Cancel(o1)
+       ⇒ o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)
+  #7  Submit(o1) → Submit(o1)
+       ⇒ 무시  (lifecycle #7)
+  #11 Cancel(o1) → Submit(o1)
+       ⇒ 무시  (lifecycle #11)
+  #11 Cancel(o1) → Submit(o1)
+       ⇒ 무시  (lifecycle #11)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  충돌  E1  Sumbit(o1)  ⇒  o1.state equals AwaitingPayment
+  통과  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  count of RefundRequested(o1) equals 1
+
+결과: 실패. 위 오류를 해결해야 합니다.

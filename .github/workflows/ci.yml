@@ -51,7 +51,10 @@ jobs:
       - name: 문서 출력 검사
         working-directory: goethe-lang
         run: python3 -m tests.doc_outputs
-      - name: 적합성 묶음과 문서 출력 검사의 테스트
+      - name: guide-ai.md §8 의 표와 진단 레지스트리의 일치
+        working-directory: goethe-lang
+        run: python3 tools/diagnostics_table.py --check
+      - name: 적합성 묶음, 문서 출력 검사, 진단 레지스트리의 테스트
         working-directory: goethe-lang
         run: python3 -m unittest discover -s tests -t .
       - name: VERSION과 CHANGELOG의 일치

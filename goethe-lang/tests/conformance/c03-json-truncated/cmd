@@ -1,0 +1,2 @@
+# 탐색이 상태 상한에 걸린다
+check place_order.goethe --max-states 50 --json

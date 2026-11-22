@@ -1,0 +1,2 @@
+# questions 의 변이 탐색이 상태 상한에 걸려 멈춘다
+questions place_order.goethe --max-states 50 --json

@@ -1,0 +1,2 @@
+# 로그의 줄을 해석하지 못한다
+monitor place_order.goethe c03_log_syntax.jsonl --json
