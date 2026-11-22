@@ -432,7 +432,7 @@ def parse_constraint(cid, text, broken):
     emits = []
     if broken:
         emits = [x.split()[1] for x in broken.split(",") if x.strip().startswith("emit")]
-    return {"id": cid, "events": [x.strip() for x in m.group(1).split(",")],
+    return {"id": cid, "text": text, "events": [x.strip() for x in m.group(1).split(",")],
             "after": m.group(2), "max": int(m.group(3)), "broken": broken, "broken_emits": emits}
 
 
@@ -874,11 +874,26 @@ def closure(feat, vocab):
 
 # ───────────────────────── 유한 범위 탐색 ─────────────────────────
 
-def explore(model, max_states=200000):
+MAX_STATES = 200000
+
+
+def truncated_msg(limit):
+    return (f"탐색이 상태 상한 {limit}개에 걸려 끝나지 않았다. "
+            f"범위를 줄이거나 --max-states 를 늘려야 한다")
+
+
+def within_holds(model, w, st, o):
+    try:
+        return bool(ev(w["expr"], {w["var"]: ("order", o)}, View(model, st)))
+    except WDViolation:
+        return False
+
+
+def explore(model, max_states=MAX_STATES):
     init = model.initial()
     parent, q, order = {init: None}, deque([init]), []
     rep = {"errors": {}, "reached": {}, "frontier": {}, "inv": {}, "wd": {},
-           "edges": 0, "truncated": False}
+           "edges": 0, "truncated": False, "max_states": max_states}
 
     def trace(st):
         out = []
@@ -923,6 +938,26 @@ def explore(model, max_states=200000):
             if not ok:
                 rep["errors"][("timer-exit", cur)] = (
                     f"상태 {cur} 에서 벗어나게 해 줄 타이머가 걸려 있지 않다 (주문 {o})", trace(st))
+        # 기한의 조건. 모델에 시간이 없으므로 초 단위는 보지 못하고, 기점 사건이 일어난 뒤
+        # 조건이 성립하지 않는 모든 상태에 그 조건을 성립시키는 타이머가 걸려 있는지만 본다.
+        for w in model.f.within:
+            if ("within", w["id"]) in rep["errors"]:
+                continue
+            for o in model.order_ids:
+                if model.count(st, w["event"], o) < 1 or within_holds(model, w, st, o):
+                    continue
+                ok = False
+                for t in model.f.timers:
+                    for tev in t["events"]:
+                        if model.constraint_ok(st, t, o):
+                            r = safe_step(model, st, tev, o)
+                            if r.kind == "transition" and within_holds(model, w, r.st, o):
+                                ok = True
+                if not ok:
+                    rep["errors"][("within", w["id"])] = (
+                        f"{w['event']}({o}) 뒤에 기한의 조건이 성립하지 않는데, 그것을 성립시킬 "
+                        f"타이머가 걸려 있지 않다 ({o} 의 상태 {model.ostate(st, o)})", trace(st))
+                    break
         for o in model.order_ids:
             for evn in model.f.received:
                 c = model.constraint_for.get(evn)
@@ -974,8 +1009,13 @@ def run_example(model, ex):
 def exploration_problems(model, rep):
     """탐색에서 드러난 문제를 (문장, 설명, 시나리오) 목록으로 모은다."""
     out = []
+    if rep["truncated"]:      # 끝내지 못한 탐색은 통과의 근거가 될 수 없다
+        out.append(("탐색", truncated_msg(rep["max_states"]), None))
     for key, (msg, tr) in rep["errors"].items():
-        who = ", ".join(w["id"] for w in model.f.within) if key[0] == "timer-exit" else "lifecycle"
+        if key[0] == "timer-exit":
+            who = ", ".join(w["id"] for w in model.f.within)
+        else:
+            who = key[1] if key[0] == "within" else "lifecycle"
         out.append((who, msg, tr))
     for iid, tr in rep["inv"].items():
         out.append((iid, "불변식이 깨진다", tr))
@@ -983,7 +1023,7 @@ def exploration_problems(model, rep):
         out.append((f"define {nm}", msg, tr))
     live = [r for r in model.f.rows if r["kind"] in ("transition", "ignored")]
     for r in live:
-        if r["id"] not in rep["reached"]:
+        if r["id"] not in rep["reached"] and not rep["truncated"]:
             out.append((f"lifecycle #{r['id']}", "공허함: 이 행에 도달하는 시나리오가 없다", None))
     return out
 
@@ -1002,11 +1042,17 @@ def ledger_load(feature_path):
     return {}
 
 
-def ledger_record(feature_path, feat_name, shash, kind, detail, stmt_ids):
+def file_hash(path):
+    with open(path, "rb") as fh:
+        return hashlib.sha256(fh.read()).hexdigest()[:12]
+
+
+def ledger_record(feature_path, feat_name, shash, kind, detail, stmt_ids, meta=None):
     led = ledger_load(feature_path)
     entry = led.get(feat_name)
     if not entry or entry.get("spec_hash") != shash:
         entry = {"spec_hash": shash, "items": {}}   # 진술이 바뀌면 이전 증거는 무효
+    entry.update(meta or {})
     for sid in stmt_ids:
         entry["items"].setdefault(sid, {})[kind] = detail
     led[feat_name] = entry
@@ -1037,17 +1083,20 @@ def cmd_check(args):
 
     print("\n[2/4] 유한 범위 탐색")
     model = Model(vocab, feat, world)
-    rep = explore(model)
-    print(f"  도달 가능한 상태 {rep['states']}개, 전이 {rep['edges']}개를 모두 확인"
-          + ("  (상한에 걸려 중단됨)" if rep["truncated"] else ""))
+    rep = explore(model, args.max_states)
+    if rep["truncated"]:
+        print(f"  상태 {rep['states']}개, 전이 {rep['edges']}개까지만 확인했다")
+    else:
+        print(f"  도달 가능한 상태 {rep['states']}개, 전이 {rep['edges']}개를 모두 확인")
     probs = exploration_problems(model, rep)
     for who, msg, tr in probs:
         print(f"  오류  [{who}] {msg}")
         if tr is not None:
             print(f"        시나리오: {fmt_trace(tr)}")
     if not probs:
-        n = len(feat.invariants)
-        print(f"  통과  불변식 {n}개, impossible 주장, 타이머 탈출, 뺄셈의 근거가 모든 상태에서 성립")
+        n, k = len(feat.invariants), len(feat.within)
+        print(f"  통과  불변식 {n}개, 기한 {k}개의 조건, impossible 주장, 타이머 탈출, "
+              f"뺄셈의 근거가 모든 상태에서 성립")
     bad |= bool(probs)
     for row, handler in sorted(rep["frontier"].items(), key=lambda x: int(x[0])):
         print(f"  참고  lifecycle #{row} 은 {handler} 기능으로 넘겨서 이 탐색에서 따라가지 않았다")
@@ -1105,7 +1154,7 @@ def compare(model, r, got, obs):
 def cmd_test(args):
     vocab, feat, world = load(args.feature, args.world)
     model = Model(vocab, feat, world)
-    rep = explore(model)
+    rep = explore(model, args.max_states)
     if closure(feat, vocab) or exploration_problems(model, rep):
         print("진술 자체가 check 를 통과하지 못한다. 먼저 check 를 실행해 고쳐야 한다.")
         return 1
@@ -1155,11 +1204,12 @@ def cmd_test(args):
     print(f"  전수 대조  : 도달 가능한 상태 {rep['states']}개 × 모든 사건 = {exhaustive}건")
     print(f"  무작위 실행: {args.walks}회 × 최대 {args.length}걸음 = {cases - exhaustive}건")
     print(f"  위임 D1(예약 사건의 순서)은 순서를 무시하고 비교했다")
-    with open(args.impl, "rb") as fh:
-        ih = hashlib.sha256(fh.read()).hexdigest()[:12]
+    ih = file_hash(args.impl)
     ids = ["lifecycle"] + [i["id"] for i in feat.invariants]
+    rel = os.path.relpath(os.path.abspath(args.impl), os.path.dirname(ledger_path(args.feature)))
     ledger_record(args.feature, feat.name, hashes(feat, vocab, world), "tested",
-                  f"tested {cases} cases, {os.path.basename(args.impl)}@{ih}", ids)
+                  f"tested {cases} cases, {os.path.basename(args.impl)}@{ih}", ids,
+                  meta={"tested_impl": {"path": rel, "hash": ih}})
     print(f"\n결과: 통과. 'tested {cases} cases' 증거를 구현 해시 {ih} 에 묶어 기록했다.")
     return 0
 
@@ -1183,7 +1233,7 @@ def mutants(vocab, feat):
     return out
 
 
-def distinguish(m1, m2, collect_all=False):
+def distinguish(m1, m2, collect_all=False, max_states=MAX_STATES):
     """두 모델의 동작이 갈리는 가장 짧은 시나리오를 찾는다."""
     start = (m1.initial(), m2.initial())
     parent, q, found = {start: None}, deque([start]), {}
@@ -1201,9 +1251,7 @@ def distinguish(m1, m2, collect_all=False):
         a, b = pair
         for o in m1.order_ids:
             for evn in m1.f.received:
-                c = m1.constraint_for.get(evn)
-                if c and not m1.constraint_ok(a, c, o):
-                    continue
+                # 가정을 깨는 사건도 넣는다. if broken 의 동작과 가정 자체의 변경이 여기서 갈린다.
                 r1, r2 = safe_step(m1, a, evn, o), safe_step(m2, b, evn, o)
                 if r1.kind == "handled" and r2.kind == "handled":
                     continue
@@ -1213,10 +1261,13 @@ def distinguish(m1, m2, collect_all=False):
                     hit = (trace(pair) + [(evn, o)], a, b, r1, r2, o)
                     if not collect_all:
                         return hit
-                    found.setdefault((r1.row, r2.row, r1.kind, r2.kind), hit)
+                    which = tuple(r.info if r.kind == "broken" else None for r in (r1, r2))
+                    found.setdefault((r1.row, r2.row, r1.kind, r2.kind, which), hit)
                     continue
                 nxt = (r1.st, r2.st)
-                if nxt not in parent and len(parent) < 200000:
+                if nxt not in parent:
+                    if len(parent) >= max_states:   # 끝내지 못한 비교로 "차이 없음"이라 할 수 없다
+                        raise GoetheError(truncated_msg(max_states))
                     parent[nxt] = (pair, evn, o)
                     q.append(nxt)
     return list(found.values()) if collect_all else None
@@ -1231,14 +1282,17 @@ def cmd_questions(args):
     auto, answered, open_q = [], [], []
     for target, change, v2, f2 in ms:
         m2 = Model(v2, f2, world, extra_tracked=tracked)
-        probs = exploration_problems(m2, explore(m2))
+        rep2 = explore(m2, args.max_states)
+        if rep2["truncated"]:
+            raise GoetheError(truncated_msg(args.max_states))
+        probs = exploration_problems(m2, rep2)
         if probs:
             who = sorted({p[0] for p in probs})
             stated = [w for w in who if not w.startswith("lifecycle")]   # 불변식과 기한을 먼저 보인다
             auto.append((target, change, stated or who))
             continue
         killers = [ex["id"] for ex in feat.examples if not run_example(m2, ex)]
-        hit = distinguish(base, m2)
+        hit = distinguish(base, m2, max_states=args.max_states)
         if killers:
             answered.append((target, change, killers))
         elif hit:
@@ -1266,15 +1320,21 @@ def cmd_questions(args):
 # ───────────────────────── 명령: diff ─────────────────────────
 
 def stmt_index(feat):
-    idx = {"lifecycle": ("lifecycle", feat.lifecycle_requires)}
+    """문장 번호 → (본문, 요구 증거, 딸린 절). diff 가 보증의 변화를 비교하는 단위."""
+    def norm(s):
+        return " ".join(s.split()) if s else None
+
+    idx = {"lifecycle": ("lifecycle", feat.lifecycle_requires, {})}
     for a in feat.assumptions:
-        idx[a["id"]] = (" ".join(a["text"].split()), a["requires"])
+        idx[a["id"]] = (norm(a["text"]), a["requires"], {"if broken": norm(a["broken"])})
+    for t in feat.timers:
+        idx[t["id"]] = (norm(t["text"]), set(), {"if broken": norm(t["broken"])})
     for i in feat.invariants:
-        idx[i["id"]] = (" ".join(i["text"].split()), i["requires"])
+        idx[i["id"]] = (norm(i["text"]), i["requires"], {"given": norm(i["given"])})
     for w in feat.within:
-        idx[w["id"]] = (" ".join(w["text"].split()), w["requires"])
+        idx[w["id"]] = (norm(w["text"]), w["requires"], {})
     for d in feat.delegated + feat.outside:
-        idx[d["id"]] = (" ".join(d["text"].split()), set())
+        idx[d["id"]] = (norm(d["text"]), set(), {})
     return idx
 
 
@@ -1288,7 +1348,7 @@ def cmd_diff(args):
     changed = False
 
     print("동작의 차이")
-    hits = distinguish(m_old, m_new, collect_all=True)
+    hits = distinguish(m_old, m_new, collect_all=True, max_states=args.max_states)
     for tr, a, b, r1, r2, o in sorted(hits, key=lambda h: len(h[0])):
         changed = True
         print(f"  시나리오: {fmt_trace(tr)}")
@@ -1317,13 +1377,19 @@ def cmd_diff(args):
             if io[sid][0] != inw[sid][0]:
                 print(f"  변경  {sid}: 문장이 바뀜")
                 any_g = True
+            for clause in sorted(set(io[sid][2]) | set(inw[sid][2])):
+                before, after = io[sid][2].get(clause), inw[sid][2].get(clause)
+                if before != after:
+                    print(f"  변경  {sid}: {clause} 이(가) 바뀜: "
+                          f"{before or '(없음)'} → {after or '(없음)'}")
+                    any_g = True
     if not any_g:
         print("  없음")
     changed |= any_g
 
     print("\n새 진술의 자체 검사")
     probs = closure(new, vocab)
-    probs2 = exploration_problems(m_new, explore(m_new))
+    probs2 = exploration_problems(m_new, explore(m_new, args.max_states))
     for p in probs:
         print(f"  오류  {p}")
     for who, msg, tr in probs2:
@@ -1351,6 +1417,7 @@ def cmd_monitor(args):
     st, expected, last_in, findings = model.initial(), Counter(), None, []
     deadlines, t = [], 0
     n_in = n_out = 0
+    exercised = set()   # 이 로그가 실제로 시험한 문장. 증거는 여기에 든 문장에만 기록한다.
 
     def flush():
         missing = +expected
@@ -1367,6 +1434,7 @@ def cmd_monitor(args):
                     findings.append(f"기한 {d['w']['id']} 위반: {d['o']} 가 {d['start']}s 의 "
                                     f"{d['w']['event']} 이후 {d['w']['seconds']}초 안에 조건을 만족하지 못함 "
                                     f"(t={d['due']}s 시점 상태 {model.ostate(st, d['o'])})")
+                exercised.add(d["w"]["id"])
                 deadlines.remove(d)
 
     with open(args.log, encoding="utf-8") as fh:
@@ -1382,6 +1450,8 @@ def cmd_monitor(args):
                 evn, o = rec["event"], rec["order"]
                 last_in = (t, evn, o)
                 c = model.constraint_for.get(evn)
+                if c:
+                    exercised.add(c["id"])
                 if c and not model.constraint_ok(st, c, o):
                     findings.append(f"t={t}s {fmt_ev((evn, o))}: 가정 {c['id']} 이(가) 깨진 것이 관측됨")
                 r = safe_step(model, st, evn, o)
@@ -1411,10 +1481,21 @@ def cmd_monitor(args):
         print("\n결과: 위반이 관측되었다.")
         return 1
     ids = [a["id"] for a in feat.assumptions if a["constraint"]] + [w["id"] for w in feat.within]
-    ledger_record(args.feature, feat.name, hashes(feat, vocab, world), "monitored",
-                  f"monitored, {os.path.basename(args.log)}", ids)
+    seen = [i for i in ids if i in exercised]
+    unseen = [i for i in ids if i not in exercised]
+    if not seen:
+        print("  위반 없음. 다만 이 로그에는 감시 대상 문장을 시험하는 사건이 하나도 없다.")
+        print("\n결과: 위반은 없지만 증거도 없다. 장부에 기록하지 않았다.")
+        return 0
     print("  위반 없음. 동작이 진술과 일치하고, 가정과 기한이 지켜졌다.")
-    print("\n결과: 통과. 'monitored' 증거를 장부에 기록했다.")
+    for i in unseen:
+        print(f"  참고  {i}: 이 로그에는 이 문장을 시험하는 사건이 없어 증거를 기록하지 않는다")
+    ledger_record(args.feature, feat.name, hashes(feat, vocab, world), "monitored",
+                  f"monitored, {os.path.basename(args.log)}", seen)
+    if unseen:
+        print(f"\n결과: 통과. 'monitored' 증거를 {', '.join(seen)} 에만 기록했다.")
+    else:
+        print("\n결과: 통과. 'monitored' 증거를 장부에 기록했다.")
     return 0
 
 
@@ -1429,6 +1510,21 @@ def cmd_audit(args):
     print(f"감사 보고: {feat.name}   진술 해시 {shash}   {feat.approval}")
     if stale:
         print("  주의  장부의 증거는 다른 판의 진술에 대한 것이어서 모두 무효로 처리했다.")
+    void = None   # tested 증거는 구현의 해시에도 묶인다. 구현이 바뀌었으면 무효다.
+    if any("tested" in got for got in items.values()):
+        impl = entry.get("tested_impl")
+        if not impl:
+            void = "어느 구현을 테스트했는지 장부에 기록이 없다"
+        else:
+            p = os.path.join(os.path.dirname(ledger_path(args.feature)), impl["path"])
+            if not os.path.exists(p):
+                void = f"구현 {impl['path']} 을(를) 찾을 수 없다"
+            elif file_hash(p) != impl["hash"]:
+                void = (f"구현 {impl['path']} 이(가) 테스트한 뒤에 바뀌었다 "
+                        f"(기록 {impl['hash']}, 현재 {file_hash(p)})")
+    if void:
+        print(f"  주의  tested 증거를 무효로 처리했다: {void}.")
+        items = {sid: {k: d for k, d in got.items() if k != "tested"} for sid, got in items.items()}
     rows = [("lifecycle", feat.lifecycle_requires)]
     rows += [(a["id"], a["requires"]) for a in feat.assumptions]
     rows += [(i["id"], i["requires"]) for i in feat.invariants]
@@ -1487,6 +1583,10 @@ def main():
     p.add_argument("feature")
     p.add_argument("log")
     p.add_argument("--world")
+    for name in ("check", "test", "questions", "diff"):
+        sub.choices[name].add_argument(
+            "--max-states", type=int, default=MAX_STATES,
+            help="탐색할 상태의 상한. 여기에 걸리면 통과가 아니라 실패로 처리한다")
     args = ap.parse_args()
     try:
         return {"check": cmd_check, "test": cmd_test, "questions": cmd_questions,
