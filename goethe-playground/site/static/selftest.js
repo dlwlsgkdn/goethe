@@ -1,0 +1,440 @@
+// 작업실 0 의 자체 검사. selftest.html 의 머리 주석을 보십시오.
+//
+// 견주는 기준은 빌드가 네이티브 CLI 로 찍어 frames.json 에 실은 출력이다. 이 스크립트에는 검사기의
+// 출력을 해석하는 규칙이 없다. 글자열이 같은지, 화면에 무엇이 떴는지만 본다.
+
+const params = new URLSearchParams(location.search);
+const LONG = params.has("long");
+const items = [];
+window.selftestResult = { status: "running", items };
+
+// advisory 인 항목은 기계의 빠르기에 달린 측정이다. 기준을 넘기면 "기준 넘음"으로 적되 전체를 실패로 만들지 않는다.
+// skipped 인 항목은 돌리지 않은 것이다. 통과로도 실패로도 세지 않는다.
+function row(name, ok, detail, opts = {}) {
+  items.push({ name, ok, detail, advisory: Boolean(opts.advisory), skipped: Boolean(opts.skipped) });
+  const tr = document.createElement("tr");
+  const a = document.createElement("td"); a.textContent = name + (opts.advisory ? " (측정)" : "");
+  const b = document.createElement("td"); b.className = "r" + (ok || opts.skipped ? "" : " fail");
+  b.textContent = opts.skipped ? "건너뜀" : ok ? "통과" : opts.advisory ? "기준 넘음" : "실패";
+  const c = document.createElement("td");
+  const pre = document.createElement("pre"); pre.textContent = detail || ""; c.append(pre);
+  tr.append(a, b, c);
+  document.getElementById("rows").append(tr);
+}
+
+function firstDiff(a, b) {
+  if (a === b) return null;
+  let i = 0;
+  while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  const line = a.slice(0, i).split("\n").length;
+  return `${line}번째 줄에서 다릅니다.\n화면: ${JSON.stringify(a.slice(i, i + 60))}\n기대: ${JSON.stringify(b.slice(i, i + 60))}`;
+}
+
+async function getJSON(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+  return r.json();
+}
+
+// 압축하지 않은 zip 을 읽는다(가운데 목록에서 이름과 위치를 얻고, 지역 머리 뒤의 바이트를 꺼낸다).
+const CRC = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
+  return t;
+})();
+function crc32(b) { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+
+async function readZip(blob) {
+  const b = new Uint8Array(await blob.arrayBuffer());
+  const v = new DataView(b.buffer);
+  let end = b.length - 22;
+  while (end >= 0 && v.getUint32(end, true) !== 0x06054b50) end--;
+  if (end < 0) throw new Error("zip 의 끝 목록이 없습니다");
+  const count = v.getUint16(end + 10, true);
+  let at = v.getUint32(end + 16, true);
+  const dec = new TextDecoder("utf-8");
+  const out = {};
+  for (let i = 0; i < count; i++) {
+    if (v.getUint32(at, true) !== 0x02014b50) throw new Error("zip 의 가운데 목록이 어긋납니다");
+    const method = v.getUint16(at + 10, true);
+    const size = v.getUint32(at + 24, true);
+    const nameLen = v.getUint16(at + 28, true), extraLen = v.getUint16(at + 30, true), commentLen = v.getUint16(at + 32, true);
+    const local = v.getUint32(at + 42, true);
+    const name = dec.decode(b.subarray(at + 46, at + 46 + nameLen));
+    if (v.getUint32(local, true) !== 0x04034b50) throw new Error(`${name}: 지역 머리가 없습니다`);
+    const lNameLen = v.getUint16(local + 26, true), lExtraLen = v.getUint16(local + 28, true);
+    const lName = dec.decode(b.subarray(local + 30, local + 30 + lNameLen));
+    const start = local + 30 + lNameLen + lExtraLen;
+    const bytes = b.slice(start, start + size);
+    const crc = v.getUint32(at + 16, true);
+    const problems = [];
+    if (lName !== name) problems.push("지역 머리의 이름이 다름");
+    if (v.getUint32(local + 14, true) !== crc || v.getUint32(local + 18, true) !== size || v.getUint32(local + 22, true) !== size) problems.push("지역 머리의 CRC 나 크기가 다름");
+    if (v.getUint32(at + 20, true) !== size) problems.push("압축 크기와 크기가 다름");
+    if (crc32(bytes) !== crc) problems.push("CRC 가 내용과 다름");
+    if (!(v.getUint16(at + 8, true) & 0x0800) || !(v.getUint16(local + 6, true) & 0x0800)) problems.push("UTF-8 표시가 없음");
+    out[name] = { method, madeBy: v.getUint16(at + 4, true), attr: v.getUint32(at + 38, true), bytes, problems };
+    at += 46 + nameLen + extraLen + commentLen;
+  }
+  return out;
+}
+
+let frameEl = null;
+async function openWorkshop() {
+  const f = document.createElement("iframe");
+  frameEl = f;
+  f.title = "작업실";
+  f.src = "workshop.html?selftest=1";
+  document.getElementById("frame-box").append(f);
+  await new Promise((res) => f.addEventListener("load", res, { once: true }));
+  const w = f.contentWindow;
+  await w.workshop.started;
+  return w;
+}
+
+const proofs = (w) => [...w.document.querySelectorAll("#runs pre.out")];
+
+async function main() {
+  const [manifest, frames, examples, expected, fidelity] = await Promise.all([
+    getJSON("engine/manifest.json"), getJSON("engine/frames.json"), getJSON("engine/examples.json"), getJSON("lab/expected.json"),
+    getJSON("engine/selftest.json"),
+  ]);
+  try { localStorage.removeItem("goethe-workshop:v1:selftest"); } catch { /* 저장이 막혀도 나머지는 돈다 */ }
+  let w = await openWorkshop();
+  let api = w.workshop;
+  const t0 = performance.now();
+  const info = await api.ready();
+  row("판: Pyodide와 Python", info.pyodideVersion === manifest.pyodide.version && info.pythonVersion === manifest.pyodide.python,
+    `Pyodide ${info.pyodideVersion} (manifest ${manifest.pyodide.version}), Python ${info.pythonVersion} (manifest ${manifest.pyodide.python}), 준비 ${Math.round(performance.now() - t0)}ms`);
+
+  // 완료 조건 1: 틀 셋의 견본에서 교정지의 textContent 가 네이티브 CLI 의 출력과 같다.
+  for (const frame of frames.frames) {
+    for (const sample of frame.samples) {
+      api.selectFrame(frame.id, sample.id);
+      const r = await api.print();
+      let ps = proofs(w);
+      if (ps.length < 2 && r.run && r.run.exit === 0) { await api.questions(); ps = proofs(w); }
+      const exp = sample.expected;
+      const c = ps[0] ? ps[0].textContent : "";
+      const q = ps[1] ? ps[1].textContent : "";
+      const okC = c === exp.check.stdout && ps[0].dataset.exit === String(exp.check.exit);
+      const okQ = q === exp.questions.stdout && ps[1] && ps[1].dataset.exit === String(exp.questions.exit);
+      row(`교정지: ${frame.title} / ${sample.title} / check`, okC, firstDiff(c, exp.check.stdout) || `${c.length}자, 종료 ${exp.check.exit}`);
+      row(`교정지: ${frame.title} / ${sample.title} / questions`, okQ, firstDiff(q, exp.questions.stdout) || `${q.length}자, 종료 ${exp.questions.exit}`);
+      const label = w.document.getElementById("btn-questions").textContent;
+      row(`질문 뽑기 단추: ${frame.title} / ${sample.title}`, label.includes(`변이 ${sample.mutants}개`) && !w.document.getElementById("btn-questions").disabled, label);
+    }
+  }
+
+  // 완료 조건 5: check 가 실패한 원고에서는 [질문 뽑기]가 꺼져 있다.
+  {
+    const order = frames.frames.find((f) => f.id === "order");
+    const bad = order.cannot.find((x) => x.id === "order-total");
+    api.selectFrame("order", "place-order");
+    api.loadFiles(api.sampleFiles("order", "place-order", bad.edits));
+    await api.print();
+    const b = w.document.getElementById("btn-questions");
+    row("질문 뽑기 단추: check 가 실패한 원고", b.disabled, b.textContent);
+  }
+
+  // 완료 조건 4: Traceback 이 나는 입력에서 화면에 Traceback 글자가 없고 조판자 주가 뜬다.
+  {
+    const machine = frames.frames.find((f) => f.id === "machine");
+    const cases = [
+      ["빈 기능 파일", "order", "place-order", (files) => { files.feature.text = ""; return files; }],
+      ["엔티티 이름 바꾸기", "machine", "approval", () => api.sampleFiles("machine", "approval", machine.cannot.find((x) => x.id === "entity-name").edits)],
+      ["범위의 어휘에 없는 필드", "order", "place-order", () => api.sampleFiles("order", "place-order", frames.pitfalls.find((p) => p.id === "world-unknown-field").case.edits)],
+    ];
+    for (const [name, fid, sid, make] of cases) {
+      api.selectFrame(fid, sid);
+      api.loadFiles(make(api.sampleFiles(fid, sid)));
+      const r = await api.print();
+      const text = w.document.body.innerText;
+      const notes = w.document.getElementById("notes");
+      const ok = Boolean(r.run && r.run.crash) && !text.includes("Traceback") && !notes.hidden
+        && notes.textContent.includes("조판자 주") && notes.textContent.includes(`검사기가 이 원고를 읽다가 멈췄습니다 (${r.run.crash.exception}`);
+      row(`멈춤: ${name}`, ok, r.run && r.run.crash ? `${r.run.crash.exception} (${r.run.crash.function}) · ${notes.textContent.slice(0, 120)}` : JSON.stringify(r).slice(0, 200));
+    }
+  }
+
+  // 완료 조건 2: 세 파일을 끌어다 놓으면 들어오고, 내려받은 파일(zip)은 들인 파일과 바이트까지 같다.
+  {
+    const sample = frames.frames[0].samples[0];
+    const enc = new TextEncoder();
+    const vocab = enc.encode(sample.files[sample.names.vocab].replace(/\n/g, "\r\n"));
+    const withBom = new Uint8Array([0xef, 0xbb, 0xbf, ...enc.encode(sample.files[sample.names.world])]);
+    const feature = enc.encode(sample.files[sample.names.feature]);
+    const given = [
+      new File([vocab], sample.names.vocab), new File([withBom], sample.names.world), new File([feature], sample.names.feature),
+      new File([enc.encode("hello\n")], "notes.txt"),
+    ];
+    api.selectFrame("machine", "approval");
+    const dt = new w.DataTransfer();
+    for (const f of given) dt.items.add(new w.File([f], f.name));
+    const over = new w.DragEvent("dragover", { dataTransfer: dt, bubbles: true, cancelable: true });
+    w.document.dispatchEvent(over);
+    const notCancelled = w.document.dispatchEvent(new w.DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true }));
+    const res = await w.workshop.lastImport;
+    const zip = await readZip(api.zipBlob());
+    const same = (a, b) => a && a.length === b.length && a.every((x, i) => x === b[i]);
+    const okBytes = same(zip[sample.names.vocab] && zip[sample.names.vocab].bytes, vocab)
+      && same(zip[sample.names.world] && zip[sample.names.world].bytes, withBom)
+      && same(zip[sample.names.feature] && zip[sample.names.feature].bytes, feature)
+      && Object.values(zip).every((e) => e.method === 0 && e.madeBy === 0x0314 && e.attr === 0x81a40000 && e.problems.length === 0);
+    const handled = over.defaultPrevented && !notCancelled;
+    row("끌어다 놓기와 내려받은 zip: 바이트가 같다 (CRLF, BOM 포함)", okBytes && handled && res.took.length === 3 && res.refused.length === 0 && res.ignored.length === 1 && res.boms.length === 1,
+      `들인 것 ${res.took.join(", ")} · 건너뛴 것 ${res.ignored.join(", ")} · BOM ${res.boms.join(", ")} · 브라우저 기본 동작 막음 ${handled} · zip ${Object.entries(zip).map(([n, e]) => n + (e.problems.length ? "(" + e.problems.join(", ") + ")" : "")).join(", ")}`);
+  }
+
+  // 들인 파일의 줄 끝과 BOM 은 내려받은 파일을 CLI 로 돌린 결과와 같은 결과를 낸다.
+  for (const c of fidelity.cases) {
+    const enc = new TextEncoder();
+    const files = ["vocab", "world", "feature"].map((r) => new File([enc.encode(c.files[r].text)], c.files[r].name));
+    await api.importFiles(files);
+    const r = await api.print();
+    const got = r.run ? r.run.stdout : "";
+    const pre = proofs(w)[0];
+    row(`들인 원고와 CLI: ${c.title}`, r.run && got === c.expected.stdout && r.run.exit === c.expected.exit && pre && pre.textContent === c.expected.stdout,
+      r.run ? firstDiff(got, c.expected.stdout) || `종료 ${r.run.exit}, ${got.split("\n")[0]}` : JSON.stringify(r).slice(0, 200));
+  }
+
+  // 받지 않는 파일: UTF-8 이 아닌 것, 점으로 시작하는 이름. 화면에 Traceback 이 없다.
+  {
+    const res = await api.importFiles([new File([new Uint8Array([0xc7, 0xd1, 0x0a])], "euckr.goethe"),
+      new File([new TextEncoder().encode("feature F uses X\n")], ".draft.goethe")]);
+    api.selectFrame("order", "place-order");
+    const files = api.sampleFiles("order", "place-order");
+    files.feature.name = ".draft.goethe";
+    api.loadFiles(files);
+    const r = await api.print();
+    const text = w.document.body.innerText;
+    row("받지 않는 파일과 이름", res.took.length === 0 && res.refused.length === 2 && Boolean(r.refused) && !text.includes("Traceback"),
+      `받지 못한 것 ${res.refused.join(" / ")} · 찍기 ${r.refused || JSON.stringify(r).slice(0, 100)}`);
+  }
+
+  // 들이기는 한 덩어리다: 하나라도 받지 못하면 아무것도 들이지 않는다(옛 파일과 섞인 원고를 검사하지 않는다).
+  {
+    api.selectFrame("machine", "approval");
+    const before = ["vocab", "world", "feature"].map((r) => w.document.getElementById("f-" + r).value);
+    const order = frames.frames[0].samples[0];
+    const enc = new TextEncoder();
+    const res = await api.importFiles([new File([new Uint8Array([0x76, 0x6f, 0xff, 0x0a])], order.names.vocab),
+      new File([enc.encode(order.files[order.names.world])], order.names.world),
+      new File([enc.encode(order.files[order.names.feature])], order.names.feature)]);
+    const after = ["vocab", "world", "feature"].map((r) => w.document.getElementById("f-" + r).value);
+    row("들이기는 한 덩어리다 (셋 가운데 하나를 받지 못하면 아무것도 들이지 않는다)",
+      res.took.length === 0 && res.refused.length === 1 && before.every((v, i) => v === after[i]), `받지 못한 것 ${res.refused.join(" / ")}`);
+  }
+
+  // 찍은 뒤 원고를 고치면 판정 줄과 교정지가 찍은 판의 것임을 밝힌다.
+  {
+    api.selectFrame("order", "place-order");
+    await api.print();
+    const ff = w.document.getElementById("f-feature");
+    ff.value += "\n";
+    ff.dispatchEvent(new w.Event("input"));
+    const staleShown = !w.document.getElementById("stale").hidden;
+    const scope = w.document.getElementById("scope").textContent;
+    row("찍은 뒤 고친 원고: 판정 줄이 찍은 판의 것임을 밝힌다", staleShown && scope.includes("찍은 뒤 바뀜"), `알림 ${staleShown} · 면주 ${scope}`);
+  }
+
+  // 맡긴 뒤 원고를 통째로 바꾸면 앞 작업의 결과는 화면에 싣지 않는다.
+  {
+    api.selectFrame("order", "place-order");
+    const p = api.print();
+    const busyNow = w.document.getElementById("proof").getAttribute("aria-busy");
+    api.selectFrame("seats", "seats");
+    const r = await p;
+    await new Promise((res) => setTimeout(res, 50));
+    const verdict = w.document.getElementById("verdict").textContent;
+    const runs = proofs(w).length;
+    const busyAfter = w.document.getElementById("proof").getAttribute("aria-busy");
+    row("앞 작업의 결과를 버린다 (틀을 바꾼 뒤)", r.stale === true && verdict === "아직 찍지 않았습니다." && runs === 0,
+      `결과 ${JSON.stringify(r).slice(0, 60)} · 판정 줄 "${verdict}" · 교정지 ${runs}개`);
+    row("교정지의 aria-busy: 맡기면 켜지고 끝나면 꺼진다", busyNow === "true" && busyAfter === null, `맡긴 직후 ${busyNow} · 끝난 뒤 ${busyAfter}`);
+  }
+
+  // 원고의 저장: 사람이 쓴 글만 저장하고, 통째로 바꿀 때는 그 전의 원고를 지난 원고에 쌓는다. 새로 고쳐도 남는다.
+  {
+    const mark = (s) => `\n-- 자체 검사의 표시 ${s}\n`;
+    const ff = () => w.document.getElementById("f-feature");
+    const type = (s) => { ff().value += s; ff().dispatchEvent(new w.Event("input")); api.saveDraft(); };
+    const book = () => api.storeGet();
+    const draftHas = (key, s) => { const d = book().drafts[key]; return Boolean(d && d.files.feature.text.includes(s)); };
+    const histHas = (key, s) => (book().history[key] || []).some((e) => e.files.feature.text.includes(s));
+    const order = frames.frames.find((f) => f.id === "order");
+    const pit = frames.pitfalls.find((x) => x.case && x.case.frame === "order");
+    const c2 = order.cannot[1];
+    const steps = {};
+    steps.storage = api.storageOK();
+    api.switchFrame("order", "place-order");
+    type(mark("order"));
+    api.switchFrame("seats", "seats");
+    api.switchFrame("machine", "approval");
+    type(mark("machine"));
+    steps.unedited = !("seats/seats" in book().drafts);
+    api.tryCase(pit.title, "order", "place-order", pit.case.edits);
+    api.tryCase(c2.title, "order", c2.sample, c2.edits);
+    await api.print();
+    const bar = w.document.getElementById("trial-bar");
+    steps.trial = !bar.hidden && Boolean(w.document.getElementById("btn-back")) && draftHas("order/place-order", mark("order")) && draftHas("machine/approval", mark("machine"));
+    w.document.getElementById("btn-back").click();
+    steps.back = ff().value.includes(mark("machine")) && w.document.getElementById("frame-name").textContent.includes("상태 기계") && bar.hidden;
+    api.tryCase(pit.title, "order", "place-order", pit.case.edits);
+    api.switchFrame("seats", "seats");
+    api.switchFrame("order", "place-order");
+    steps.discard = ff().value.includes(mark("order"));
+    api.tryCase(c2.title, "order", c2.sample, c2.edits);
+    type(mark("A"));
+    api.tryCase(pit.title, "order", "place-order", pit.case.edits);
+    type(mark("B"));
+    steps.twoAdoptions = draftHas("order/place-order", mark("B")) && histHas("order/place-order", mark("A")) && histHas("order/place-order", mark("order"));
+    const enc = new TextEncoder();
+    await api.importFiles([new File([enc.encode(order.samples[0].files[order.samples[0].names.feature] + mark("imported"))], order.samples[0].names.feature)]);
+    steps.import = draftHas("order/place-order", mark("imported")) && histHas("order/place-order", mark("B"));
+    const hist = book().history["order/place-order"];
+    const idx = hist.findIndex((e) => e.files.feature.text.includes(mark("order")) && !e.files.feature.text.includes(mark("A")));
+    const btn = w.document.querySelector(`#history-list button[data-i="${idx}"]`);
+    if (btn) btn.click();
+    steps.restore = Boolean(btn) && ff().value.includes(mark("order")) && !ff().value.includes(mark("imported")) && histHas("order/place-order", mark("imported"));
+    await new Promise((res) => { frameEl.addEventListener("load", res, { once: true }); w.location.reload(); });
+    w = frameEl.contentWindow;
+    api = w.workshop;
+    await api.started;
+    steps.reload = ff().value.includes(mark("order")) && w.document.getElementById("frame-name").textContent.includes("주문 접수")
+      && !w.document.getElementById("history").hidden;
+    const ok = Object.values(steps).every(Boolean);
+    row("원고의 저장: 사람이 쓴 글을 잃지 않는다 (새로 고침 포함)", ok, Object.entries(steps).map(([k, v]) => `${k} ${v}`).join(" · "));
+  }
+
+  // 탭 둘: 아무것도 고치지 않은 옛 탭은 새 원고를 덮지 않고, 고치면 다른 탭의 원고를 지난 원고에 남긴다.
+  // 기록이 가득 차도 되살리기가 가장 오래된 원고를 밀어내지 않는다.
+  {
+    const mark = (s) => `\n-- 자체 검사의 표시 ${s}\n`;
+    const typeIn = (win, s) => { const f = win.document.getElementById("f-feature"); f.value += s; f.dispatchEvent(new win.Event("input")); win.workshop.saveDraft(); };
+    const key = "order/place-order";
+    api.switchFrame("order", "place-order");
+    typeIn(w, mark("A0"));
+    const second = document.createElement("iframe");
+    second.title = "작업실 (둘째 탭)";
+    second.src = "workshop.html?selftest=1";
+    document.getElementById("frame-box").append(second);
+    await new Promise((res) => second.addEventListener("load", res, { once: true }));
+    const w2 = second.contentWindow;
+    await w2.workshop.started;
+    w2.workshop.switchFrame("order", "place-order");
+    typeIn(w2, mark("B1"));
+    api.saveDraft();
+    w.dispatchEvent(new w.Event("pagehide"));
+    const keptB = api.storeGet().drafts[key].files.feature.text.includes(mark("B1"));
+    typeIn(w, mark("A2"));
+    const st = api.storeGet();
+    const tabOk = st.drafts[key].files.feature.text.includes(mark("A2")) && (st.history[key] || []).some((e) => e.files.feature.text.includes(mark("B1")) && e.why === "다른 탭에서 저장한 원고");
+    second.remove();
+    const order = frames.frames[0].samples[0];
+    const enc = new TextEncoder();
+    for (let i = 0; i < 13; i++) {
+      await api.importFiles([new File([enc.encode(order.files[order.names.feature] + mark(`import ${i}`))], order.names.feature)]);
+    }
+    const before = api.storeGet().history[key];
+    const oldest = before[before.length - 1];
+    const newest = before[0];
+    const btn = w.document.querySelector(`#history-list button[data-id="${newest.id}"]`);
+    if (btn) btn.click();
+    const after = api.storeGet().history[key];
+    const fullOk = before.length === 12 && Boolean(btn) && after.length === 12 && after.some((e) => e.id === oldest.id)
+      && w.document.getElementById("f-feature").value === newest.files.feature.text;
+    row("탭 둘과 가득 찬 기록: 원고를 잃지 않는다", keptB && tabOk && fullOk,
+      `고치지 않은 탭이 덮지 않음 ${keptB} · 다른 탭의 원고를 남김 ${tabOk} · 가득 찬 기록에서 되살려도 12벌 ${fullOk}`);
+  }
+
+  // [직전 판과 견주기]: 데모의 6번(늦은 승인을 무시하도록 바꾼 변경본)과 같은 diff 가 나온다.
+  {
+    api.selectFrame("order", "place-order");
+    await api.print();
+    w.document.getElementById("f-feature").value = examples.files["place_order_v2.goethe"];
+    w.document.getElementById("f-feature").dispatchEvent(new Event("input"));
+    const r = await api.compare();
+    const demo = expected.steps.find((s) => s.argv[0] === "diff");
+    const tail = (s) => s.split("\n").slice(1).join("\n");
+    row("직전 판과 견주기: 데모의 diff 와 같다 (첫 줄의 파일 이름 빼고)", r.run && tail(r.run.stdout) === tail(demo.stdout) && r.run.exit === demo.exit,
+      r.run ? firstDiff(tail(r.run.stdout), tail(demo.stdout)) || `종료 ${r.run.exit}` : JSON.stringify(r));
+  }
+
+  // 청탁서: 지침 전문과 원고가 실린다.
+  {
+    api.selectFrame("seats", "seats");
+    const chat = api.briefChat();
+    const agent = api.briefAgent();
+    const brief = await getJSON("engine/brief.json");
+    const seats = frames.frames.find((f) => f.id === "seats");
+    row("청탁서: 대화창용에 지침 전문과 틀 문단이 실린다", chat.includes(brief.guide.text.trimEnd()) && chat.includes(seats.brief) && chat.includes("book_seats.goethe"), `${chat.length}자`);
+    row("청탁서: 에이전트용에 상태 상한이 실린다", agent.includes(`--max-states ${frames.maxStates}`) && agent.includes("guide-ai.md"), `${agent.length}자`);
+  }
+
+  // 완료 조건 3: 주문 6개 범위의 작업이 검사기의 상한 메시지로 끝난다. 상한 20만을 준 같은 작업은 30초에 끊기고,
+  // 다음 작업이 1.5초 안에 받아진다.
+  if (LONG) {
+    const six = [{ file: "world", old: "  order o3: A x 2\n", new: "  order o3: A x 2\n  order o4: A x 1\n  order o5: A x 1\n  order o6: A x 1\n" }];
+    api.selectFrame("order", "place-order");
+    api.loadFiles(api.sampleFiles("order", "place-order", six));
+    let t = performance.now();
+    let r = await api.print();
+    row("주문 6개 범위: 검사기의 상한 메시지로 끝난다", r.run && r.run.exit === 1 && r.run.stdout.includes(`상태 상한 ${frames.maxStates}개`),
+      r.run ? `${Math.round(performance.now() - t)}ms · ${r.run.stdout.split("\n").find((l) => l.includes("상태 상한")) || ""}` : JSON.stringify(r));
+    // 설계의 시험 인자는 상한 20만이지만, 이 기기(M1)에서 20만 상태는 39.7초에 스스로 끝났다. 더 빠른 기계에서도
+    // 30초 전에 끝나지 않도록 상한을 200만으로 둔다. 감시 장치가 30초에 끊는지만 본다.
+    api.setMaxStates(2000000);
+    t = performance.now();
+    const p1 = api.print();
+    await new Promise((res) => setTimeout(res, 4500));
+    const stop = () => !w.document.getElementById("btn-stop").hidden && !w.document.getElementById("busy").hidden;
+    const stopBefore = stop();
+    api.setMaxStates(frames.maxStates);
+    const p2 = api.print();
+    await new Promise((res) => setTimeout(res, 300));
+    const stopAfterQueue = stop();
+    r = await p1;
+    const cutMs = performance.now() - t;
+    const d = r.detail || {};
+    row("오래 도는 작업: 30초에 끊긴다 (보이는 시간과 벽시계 모두)", r.error === "cut" && d.cut === "timeout" && d.visibleMs >= 30000 && d.visibleMs < 33000 && cutMs >= 29500 && cutMs < 40000,
+      `끊김 ${d.cut || "없음"} · 보이는 시간 ${Math.round(d.visibleMs || 0)}ms · 벽시계 ${Math.round(cutMs)}ms`);
+    row("오래 도는 작업의 [그만두기]: 다음 작업을 맡겨도 남는다", stopBefore && stopAfterQueue, `3초 뒤 ${stopBefore} · 다음 작업을 맡긴 뒤 ${stopAfterQueue}`);
+    const r2 = await p2;
+    const wait = r2.timing && d.cutAt ? r2.timing.startedAt - d.cutAt : NaN;
+    row("끊긴 뒤 기다리던 작업이 받아진다", Boolean(r2.run && r2.run.exit === 1 && r2.run.stdout.includes(`상태 상한 ${frames.maxStates}개`)),
+      `끊긴 때부터 시작까지 ${Math.round(wait)}ms`);
+    row("끊긴 뒤 기다리던 작업이 1.5초 안에 받아진다", wait <= 1500, `끊긴 때부터 시작까지 ${Math.round(wait)}ms (워커를 새로 띄우는 시간)`, { advisory: true });
+
+    // 원고를 통째로 바꾸면 옛 원고의 오래 도는 작업은 끊기고, 새 원고의 작업이 곧 돈다.
+    api.selectFrame("order", "place-order");
+    api.loadFiles(api.sampleFiles("order", "place-order", six));
+    api.setMaxStates(2000000);
+    const old = api.print();
+    await new Promise((res) => setTimeout(res, 2500));
+    api.setMaxStates(frames.maxStates);
+    const t0 = performance.now();
+    api.selectFrame("seats", "seats");
+    const fresh = await api.print();
+    const took = performance.now() - t0;
+    const oldR = await old;
+    row("원고를 바꾸면 옛 원고의 오래 도는 작업을 끊는다", oldR.stale === true && Boolean(fresh.run) && fresh.run.exit === 0 && took < 8000,
+      `옛 작업 ${JSON.stringify(oldR).slice(0, 40)} · 새 원고의 찍기까지 ${Math.round(took)}ms`);
+  } else {
+    row("30초 감시 장치", true, "?long=1 로 열어야 돕니다", { skipped: true });
+  }
+
+  const ok = items.every((i) => i.ok || i.advisory || i.skipped);
+  window.selftestResult.status = ok ? "pass" : "fail";
+  const over = items.filter((i) => !i.ok && i.advisory).length;
+  document.getElementById("summary").textContent = (ok ? `모두 통과했습니다 (${items.length}개).` : `실패 ${items.filter((i) => !i.ok && !i.advisory).length}개 / ${items.length}개.`)
+    + (over ? ` 측정 ${over}개가 기준을 넘었습니다.` : "");
+  document.documentElement.dataset.selftest = ok ? "pass" : "fail";
+}
+
+main().catch((e) => {
+  row("자체 검사가 멈췄습니다", false, String(e && e.stack ? e.stack : e));
+  window.selftestResult.status = "error";
+  document.getElementById("summary").textContent = "자체 검사가 멈췄습니다.";
+  document.documentElement.dataset.selftest = "fail";
+});

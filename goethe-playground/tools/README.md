@@ -1,6 +1,6 @@
 # goethe-playground/tools
 
-판을 올릴 때만 돌리는 도구입니다. 사이트를 찍는 빌드는 이 도구들에 기대지 않고, 도구가 남긴 산출물만 읽습니다.
+판을 올릴 때나 CI에서만 돌리는 도구입니다. 사이트를 찍는 빌드는 이 도구들에 기대지 않고, 도구가 남긴 산출물만 읽습니다.
 
 ## subset_fonts.py: 고정폭 글꼴 Goethe Mono
 
@@ -12,7 +12,7 @@
 | `static/fonts/GoetheMono-Bold.woff2` | 굵기 700, 141,572바이트 |
 | `static/fonts/OFL.txt` | 릴리스에 든 `OFL.txt` 그대로입니다. 원 저작권 고지와 예약 글꼴 이름 선언이 들어 있습니다 |
 | `static/fonts/goethe-mono.json` | 출처와 SHA-256, 도구의 판, 담은 글자의 목록, 측정값. 빌드가 표준 라이브러리만으로 "이 글자가 글꼴에 있는가"를 확인할 때 씁니다 |
-| `site/fonts/` | 위의 woff2 둘과 `OFL.txt`의 배포용 사본입니다. `press/build.py`가 생기기 전이라 이 도구가 함께 씁니다 |
+| `site/fonts/` | 위의 woff2 둘과 `OFL.txt`의 배포용 사본입니다. 0단계에는 이 도구가 썼고, 1단계부터는 `press/build.py`가 `static/fonts/`에서 같은 바이트로 복사합니다 |
 
 ### 돌리는 법
 
@@ -185,3 +185,24 @@ pre, code, textarea {
 - 브라우저에서의 실제 렌더 폭과, 브라우저의 글꼴 검사기(OTS)가 이 파일을 받아들이는지. 이 도구의 측정은 fontTools로 읽은 글꼴 내부 값입니다. 설계 10절 0단계 완료 조건 4의 "한글 폭이 정확히 반각의 두 배인가"는 글꼴 값으로는 참이고, 화면의 실측은 견본에서 합니다.
 - 힌팅을 지운 글꼴이 저해상도 Windows의 14px에서 어떻게 보이는지.
 - Python 3.14에서 같은 바이트가 나오는지. 이 기기에는 3.9.6뿐입니다.
+
+## selftest_browser.py: 헤드리스 브라우저로 자체 검사
+
+CI의 selftest job이 쓰는 구동기입니다(설계 문서 8.4절). 빌드는 이 스크립트에 기대지 않습니다. `site/`를 `python3 -m http.server`로 띄우고 Playwright로 브라우저를 열어 두 가지를 봅니다.
+
+1. `site/selftest.html?long=1`: 작업실을 iframe으로 열고, 틀 셋의 견본에서 교정지의 `textContent`가 빌드가 네이티브 CLI로 찍은 출력과 같은지, 들이기와 내려받기가 바이트까지 같은지, 검사기가 멈추는 입력에서 Traceback 대신 조판자 주가 뜨는지, 상한 20만의 작업이 30초에 끊기고 다음 작업이 1.5초 안에 받아지는지 봅니다.
+2. 작업실을 390, 1024, 1440px 폭으로 열고 [찍기]를 실제로 눌러 판정 줄이 스크롤 없이 보이는지, 쪽 전체의 가로 스크롤이 없는지 봅니다.
+
+```sh
+python3 -m venv ~/.venvs/goethe-selftest
+~/.venvs/goethe-selftest/bin/pip install playwright==1.59.0
+~/.venvs/goethe-selftest/bin/python -m playwright install chromium
+
+# 저장소 최상위에서
+~/.venvs/goethe-selftest/bin/python goethe-playground/tools/selftest_browser.py
+
+# 설치된 Google Chrome 으로, 30초 감시 장치는 건너뛰고
+~/.venvs/goethe-selftest/bin/python goethe-playground/tools/selftest_browser.py --channel chrome --short
+```
+
+하나라도 실패하면 종료 코드 1, 브라우저를 띄우지 못하면 2입니다. `--out 경로`를 주면 결과를 JSON으로 남깁니다. CI는 PR마다 Chromium으로, 주 1회는 Firefox와 WebKit으로도 돌립니다. Firefox와 WebKit의 실패는 기록만 하고 검사를 막지 않습니다.

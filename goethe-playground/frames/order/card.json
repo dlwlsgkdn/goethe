@@ -1,0 +1,71 @@
+{
+  "_about": "틀 카드: 주문 접수 변형 (설계 7.1절). 견본은 goethe-lang/prototype 의 원본에서 읽는다(설계 8.3). cannot 과 pitfalls 의 outcome 은 press/build.py 가 실제로 돌려 채운다. 카드에는 메시지를 적지 않는다.",
+  "id": "order",
+  "title": "주문 접수 변형",
+  "lede": "주문을 받아 재고를 잡고 결제를 기다리는 기능을 바꿔 씁니다. 안내서와 데모의 예시가 이 틀의 견본입니다.",
+  "samples": [
+    {
+      "id": "place-order",
+      "title": "주문 접수 (데모의 예시)",
+      "dir": "goethe-lang/prototype",
+      "vocab": "commerce.goethe",
+      "world": "small.world",
+      "feature": "place_order.goethe"
+    }
+  ],
+  "can": [
+    "상태, 사건, 정의, 개체의 이름",
+    "상태와 사건을 더하는 것",
+    "lifecycle 표의 행",
+    "불변식(always)과 예시(examples)",
+    "고정된 꼴의 가정(assumes)",
+    "둘째 타이머와 기한(within)",
+    "범위의 주문 수와 재고 구성. 상태 상한 안에 드는 것은 주문 4개까지입니다"
+  ],
+  "keep": [
+    "범위는 모든 행이 쓰이도록 골라야 합니다. 쓰이지 않는 행은 공허함으로 실패합니다"
+  ],
+  "cannot": [
+    {
+      "id": "order-total",
+      "title": "주문의 금액을 조건에 쓰기",
+      "why": "주문의 정적 속성(금액, 고객)은 2단계에서 열립니다.",
+      "sample": "place-order",
+      "edits": [
+        {"file": "vocab", "old": "  state : one of Draft, AwaitingPayment, Paid, Cancelled\n", "new": "  state : one of Draft, AwaitingPayment, Paid, Cancelled\n  total : Money\n"},
+        {"file": "feature", "old": "| all_lines_fit(order)     | AwaitingPayment |", "new": "| all_lines_fit(order) and order.total at least 10000 | AwaitingPayment |"},
+        {"file": "feature", "old": "| not all_lines_fit(order) | Draft           |", "new": "| not (all_lines_fit(order) and order.total at least 10000) | Draft           |"},
+        {"file": "world", "old": "  order o1: A x 2, B x 1\n", "new": "  order o1: A x 2, B x 1 total 30000\n"}
+      ]
+    },
+    {
+      "id": "other-entity",
+      "title": "다른 개체를 범위에 두기",
+      "why": "범위 파일은 stock 과 order 줄만 읽습니다.",
+      "sample": "place-order",
+      "edits": [
+        {"file": "world", "old": "  order o3: A x 2\n", "new": "  order o3: A x 2\n  customer c1: vip\n"}
+      ]
+    },
+    {
+      "id": "five-orders",
+      "title": "주문 5개 이상의 범위",
+      "why": "작업실은 상태 2만 개까지만 탐색합니다. 더 큰 범위는 터미널에서 --max-states 를 주고 돌리시면 됩니다.",
+      "sample": "place-order",
+      "edits": [
+        {"file": "world", "old": "  order o3: A x 2\n", "new": "  order o3: A x 2\n  order o4: A x 1\n  order o5: A x 1\n"}
+      ]
+    }
+  ],
+  "pitfalls": [
+    {
+      "id": "plenty-stock",
+      "title": "재고를 넉넉히 잡은 범위",
+      "text": "재고가 모든 주문을 받을 만큼 넉넉하면 재고가 모자라는 행(#2)이 쓰이지 않아 공허함으로 실패합니다.",
+      "case": {"sample": "place-order", "edits": [
+        {"file": "world", "old": "  stock A: on_hand 3\n  stock B: on_hand 1\n", "new": "  stock A: on_hand 9\n  stock B: on_hand 9\n"}
+      ]}
+    }
+  ],
+  "brief": ""
+}

@@ -1,0 +1,67 @@
+{
+  "_about": "틀 카드: 상태 기계 (설계 7.1절). 2단계 전의 위장 견본이다. 검사기가 'entity Order' 의 state 만 생애 주기로 읽으므로 문서와 할 일을 Order 로 적는다. 견본은 research/frames/ 의 h1-approval 과 h3-todo 에서 왔다. outcome 은 press/build.py 가 채운다.",
+  "id": "machine",
+  "title": "상태 기계",
+  "lede": "재고 없이 상태와 사건만으로 도는 기능을 씁니다. 문서 승인이나 할 일 목록처럼 대상 하나가 상태를 옮겨 다니는 경우입니다.",
+  "samples": [
+    {
+      "id": "approval",
+      "title": "문서 승인",
+      "dir": "goethe-playground/frames/machine/approval",
+      "vocab": "approval.goethe",
+      "world": "small.world",
+      "feature": "approve_doc.goethe"
+    },
+    {
+      "id": "todo",
+      "title": "할 일 목록",
+      "dir": "goethe-playground/frames/machine/todo",
+      "vocab": "todo.goethe",
+      "world": "small.world",
+      "feature": "todo_list.goethe"
+    }
+  ],
+  "can": [
+    "상태와 사건",
+    "불변식(always)",
+    "타이머와 기한(within)",
+    "예시(examples)"
+  ],
+  "keep": [
+    "어휘의 `entity Order` 와 범위의 `order d1: -` 꼴은 그대로 써야 합니다. 문서든 할 일이든 Order 로 적습니다"
+  ],
+  "cannot": [
+    {
+      "id": "entity-name",
+      "title": "엔티티 이름 바꾸기",
+      "why": "엔티티 이름은 2단계에서 열립니다. 그때 이 틀은 제 이름(entity Document)으로 다시 씁니다.",
+      "sample": "approval",
+      "edits": [
+        {"file": "vocab", "old": "entity Order\n", "new": "entity Document\n"}
+      ]
+    },
+    {
+      "id": "resubmit",
+      "title": "되돌아가는 생애 주기에 타이머 다시 걸기",
+      "why": "타이머는 한 번만 걸립니다. 반려된 문서를 다시 올리는 순환에서는 둘째 검토의 기한을 지킬 타이머가 없습니다.",
+      "sample": "approval",
+      "edits": [
+        {"file": "feature", "old": "  A1  Approve, Reject: only after ReviewRequested, at most 1 in total", "new": "  A1  Approve, Reject: only after ReviewRequested, at most 3 in total"},
+        {"file": "feature", "old": "  timer T1 : ReviewTimeout: only after ReviewRequested, at most 1 in total;", "new": "  timer T1 : ReviewTimeout: only after ReviewRequested, at most 3 in total;"},
+        {"file": "feature", "old": "  | 8 | Rejected | Submit, ReviewTimeout, Approve, Reject | ignored |\n", "new": "  | 8 | Rejected | Submit | always | InReview | ReviewRequested |\n  | 9 | Rejected | ReviewTimeout, Approve, Reject | ignored |\n"},
+        {"file": "feature", "old": "  I1  for every order in orders: count of ReviewRequested(order) at most 1\n      requires checked\n", "new": ""}
+      ]
+    }
+  ],
+  "pitfalls": [
+    {
+      "id": "count-saturation",
+      "title": "완료와 재개를 세는 불변식",
+      "text": "되풀이되는 사건의 횟수를 서로 견주면 셈이 3에서 멈춰 맞는 문장이 깨진다고 나옵니다. 그래서 견본의 할 일 목록에는 이 불변식(I2)을 넣지 않았습니다.",
+      "case": {"sample": "todo", "edits": [
+        {"file": "feature", "old": "      requires checked\n\nwithin", "new": "      requires checked\n  I2  for every order in orders in Done: count of TaskCompleted(order) equals count of TaskReopened(order) + 1\n      requires checked\n\nwithin"}
+      ]}
+    }
+  ],
+  "brief": "이 틀에서 entity Order 와 orders, order 는 청탁한 대상(문서, 할 일 등)의 자리 이름이다. 지금의 검사기가 이 이름만 생애 주기로 읽기 때문이다. 대상의 이름이 Order 가 아니라는 이유로 10절의 도메인 보고를 하지 않는다. 10절의 보고는 아래 '쓸 수 없는 것' 표에 걸릴 때만 한다."
+}

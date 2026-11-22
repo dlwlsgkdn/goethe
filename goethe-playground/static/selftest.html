@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<title>자체 검사 · Goethe 가제본</title>
+<!--
+  작업실 0 의 자체 검사 (설계 8.4절 selftest, 10절 1단계 완료 조건 1~5).
+  작업실(workshop.html?selftest=1)을 iframe 으로 열고, 화면의 단추가 부르는 것과 같은 함수로 찍은 뒤
+  교정지의 textContent 를 빌드가 네이티브 CLI 로 찍어 둔 출력(engine/frames.json)과 견준다.
+  ?long=1 을 주면 30초 감시 장치까지 확인한다(약 1분 더 걸린다). 끝나면 document.documentElement.dataset.selftest 가
+  pass 나 fail 이 되고, 결과는 window.selftestResult 에 있다. CI 는 tools/selftest_browser.py 로 이 쪽을 연다.
+-->
+<style>
+  :root { --ink: #1f1b16; --paper: #faf7f0; --sub: #5b544a; --rule: #8a8378; --spot: #a32e1b; color-scheme: light dark; }
+  @media (prefers-color-scheme: dark) { :root { --ink: #e6e0d4; --paper: #1b1a17; --sub: #a8a092; --rule: #7d766b; --spot: #e8846f; } }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.7 "Noto Serif KR", "AppleMyungjo", serif; }
+  main { max-width: 1040px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.4rem; margin: 0 0 .4rem; }
+  p { margin: 0 0 .6rem; }
+  table { border-collapse: collapse; width: 100%; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); margin: 1rem 0; }
+  th, td { text-align: left; vertical-align: top; padding: 6px 10px 6px 0; }
+  thead th { border-bottom: 1px solid var(--rule); }
+  td.r { white-space: nowrap; font-weight: 600; }
+  .fail { color: var(--spot); }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.5 monospace; margin: 0; color: var(--sub); }
+  iframe { width: 100%; height: 640px; border: 1px solid var(--rule); }
+</style>
+<script type="module" src="static/selftest.js"></script>
+</head>
+<body>
+<main>
+  <h1>자체 검사</h1>
+  <p id="summary" role="status">돌리는 중입니다…</p>
+  <table>
+    <thead><tr><th scope="col">항목</th><th scope="col">결과</th><th scope="col">자세히</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <div id="frame-box"></div>
+</main>
+</body>
+</html>
