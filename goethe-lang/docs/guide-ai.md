@@ -223,7 +223,7 @@ class Service:
 
 ## 8. 검사 결과에 대응하는 법
 
-검사기는 결과의 줄마다 진단 코드를 갖는다. 명령에 `--json`을 붙이면 진단마다 코드, 자리(파일, 줄, 절, 행, 문장), 시나리오, 허용되는 수리(`repairs.allowed`), 금지되는 수리(`repairs.forbidden`, 아래 금지 목록의 아이디), 사람에게 물어야 하는지(`ask_human`: `always`, `conditional`, `never`)가 나온다. `conditional`은 아래 표의 할 일에 적힌 경우에 묻는다는 뜻이다. 아래 표와 금지 목록은 검사기의 진단 레지스트리(`prototype/goethe_lang/registry.py`)에서 생성한다. 고치려면 레지스트리를 고치고 `python3 tools/diagnostics_table.py`를 실행한다.
+검사기는 결과의 줄마다 진단 코드를 갖는다. 명령에 `--json`을 붙이면 진단마다 코드, 자리(파일, 줄, 절, 행, 문장), 시나리오, 허용되는 수리(`repairs.allowed`), 금지되는 수리(`repairs.forbidden`, 아래 금지 목록의 아이디), 사람에게 물어야 하는지(`ask_human`: `always`, `conditional`, `never`)가 나온다. `conditional`은 아래 표의 할 일에 적힌 경우에 묻는다는 뜻이다. `--json`의 종료 코드 3(`internal-error`)은 검사기가 아직 메시지를 달지 못한 자리에서 멈췄다는 뜻이고, 사람용 출력에서는 같은 입력이 Traceback으로 끝난다. 아래 표와 금지 목록은 검사기의 진단 레지스트리(`prototype/goethe_lang/registry.py`)에서 생성한다. 고치려면 레지스트리를 고치고 `python3 tools/diagnostics_table.py`를 실행한다.
 
 <!-- generated: diagnostics-table -->
 | 결과 | 코드 | 뜻 | 할 일 |
