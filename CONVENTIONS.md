@@ -31,6 +31,9 @@
 
 - `main`에는 직접 올리지 않습니다. 브랜치에서 작업하고 PR로 올립니다.
 - 병합과 태그는 사람이 합니다. AI는 사람이 그때마다 맡겼을 때만 합니다.
+- 병합은 병합 커밋으로 합니다. 병합된 브랜치는 GitHub가 자동으로 지웁니다.
+- PR마다 GitHub Actions(`.github/workflows/ci.yml`)가 검사기의 회귀 테스트, 시연 재현, `VERSION`과 `CHANGELOG.md`의 일치를 확인합니다. PR 본문은 `.github/pull_request_template.md`의 양식을 채웁니다.
+- 비공개 저장소여서 `main`의 브랜치 보호는 걸려 있지 않습니다(GitHub Pro가 필요합니다). 직접 올리지 않는다는 규칙은 지금은 이 문서의 약속으로만 지켜집니다.
 - 평가 보고서는 병합된 뒤에 본문을 고치지 않습니다. 그 뒤에 달라진 사정은 보고서 머리의 덧붙임과 `CHANGELOG.md`에 적습니다.
 
 ## claude.ai 프로젝트 문서

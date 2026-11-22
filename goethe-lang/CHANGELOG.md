@@ -36,6 +36,7 @@
 - `check`: `within`의 조건식을 탐색에서 평가
 - 검사기의 회귀 테스트 `prototype/test_goethe.py` 추가
 - 작업 컨벤션(`CONVENTIONS.md`), `VERSION`, 이 변경 기록, 첫 평가 보고서 추가
+- PR마다 도는 검사(`.github/workflows/ci.yml`)와 PR 양식 추가
 
 ## 0.1.0 (2026-11-22)
 
