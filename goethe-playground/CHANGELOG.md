@@ -12,11 +12,11 @@
 - 고정폭 글꼴 Goethe Mono: `tools/subset_fonts.py`가 D2Coding 1.4.0 공식 릴리스에서 2,594자만 남기고, 힌팅을 지우고, 이름을 바꿔 woff2 두 벌(Regular 131,176바이트, Bold 141,572바이트)을 만듭니다. 산출물은 `static/fonts/`에, 배포용 사본은 `site/fonts/`에 있습니다. 원 저작권 고지와 예약 글꼴 이름 선언이 든 `OFL.txt`, 출처와 SHA-256과 담은 글자를 적은 `goethe-mono.json`이 함께 있습니다. fontTools와 brotli의 판은 `tools/requirements-fonts.txt`에 고정했습니다. 자세한 것은 [`tools/README.md`](tools/README.md)에 있습니다.
 - 엔진 사본 `tools/stage_engine.py`: 검사기 원본을 해시 이름(`site/engine/goethe.8130dc372929.py.txt`)으로 옮기고, 예시 파일(`site/engine/examples.json`), 이름과 해시와 Pyodide의 판(`site/engine/manifest.json`), 데모의 네이티브 기대 출력(`site/lab/expected.json`)을 찍습니다. `--check`는 이 산출물이 지금의 원본에서 만든 것과 같은지만 봅니다. Pyodide의 판 번호는 `press/versions.json` 한 곳에만 적습니다. 1단계에서 `press/build.py`가 이 도구의 일을 넘겨받습니다.
 - CI(`.github/workflows/ci.yml`): job `goethe-lang`을 Python 3.9, 3.13, 3.14의 행렬로 돌립니다. 설계 8.4절의 `core`를 이것으로 대신합니다. 두 job의 `runs-on`을 `ubuntu-24.04`로 고정했습니다. `ubuntu-latest`는 이미 ubuntu-26.04로 돌고, 그 이미지용 Python 3.9가 없어 setup-python이 3.9를 찾지 못하기 때문입니다. job `goethe-playground`는 Python 3.9에서 `stage_engine.py --check`를 더 돌립니다.
-- 측정 [`docs/measurements/2026-11-22-stage0.md`](docs/measurements/2026-11-22-stage0.md): 0단계 완료 조건 4를 잰 기록입니다. 로컬 서버에서 실험 페이지가 8회 모두 9/9였고, 주문 4개 범위의 check는 Pyodide에서 1.52초, 변이 19개의 questions는 약 24초였습니다. 조판된 lifecycle 표는 글자 폭 582px로 612px 판면에 들고, Goethe Mono의 한글 폭은 반각의 정확히 2배입니다. Firefox, Safari, 휴대 기기, 진짜 빈 캐시는 이 환경에서 재지 못했습니다.
+- 측정 [`docs/measurements/2026-11-22-stage0.md`](docs/measurements/2026-11-22-stage0.md): 0단계 완료 조건 4를 잰 기록입니다. 로컬 서버에서 실험 페이지가 8회 모두 9/9였고, 주문 4개 범위의 check는 Pyodide에서 1.52초, 변이 19개의 questions는 약 24초였습니다. 조판된 lifecycle 표는 글자 폭 582px로 612px 판면에 들고, Goethe Mono의 한글 폭은 반각의 정확히 2배입니다. PR #5의 Vercel 미리보기에서는 Google Chrome 151로 실험 페이지가 워커 2개 모두 9/9였고, 로그인 없는 요청은 `engine/` 아래까지 모두 302였습니다(7절). Firefox, Safari, 휴대 기기, 보이는 탭에서의 빈 캐시 적재는 이 환경에서 재지 못했습니다.
 
 - 설계 문서: CI가 `main`을 `release` 브랜치로 자동으로 옮기는 안을 버리고, 사람이 병합한 `main`을 프로덕션으로 둡니다(8.4절, 9절). 컨벤션의 "병합과 태그는 사람이 한다"와 맞추려는 것입니다. 9절에 실제로 만든 Vercel 설정(Root Directory `goethe-playground`, Output Directory `site`, 보호 범위 All Deployments)과 로그인 없는 요청이 302로 막히는 확인을 적었습니다.
 
-0단계에서 아직 끝나지 않은 것은 완료 조건 1(사용자가 견본을 보고 13절 3번을 정함), 2의 배포 부분(배포된 주소의 실험 페이지가 Chrome에서 9/9, Firefox와 Safari의 기록), 3(로그인하지 않은 요청이 `engine/` 아래 파일에 200을 받지 못함), 5(CI가 3.9와 3.14에서 통과)입니다.
+완료 조건 3(로그인하지 않은 요청이 `engine/` 아래 파일에 200을 받지 못함)과 5(CI가 3.9와 3.14에서 통과)는 PR #5에서 확인했고, 조건 2의 Chrome 부분도 확인했습니다. 아직 끝나지 않은 것은 조건 1(사용자가 견본을 보고 13절 3번을 정함)과 조건 2의 Firefox와 Safari 기록입니다.
 
 정한 것과 누가 정했는지입니다. 여섯 가지 모두 Claude 제안입니다. 사용자가 0단계 작업을 통째로 맡겼고, 항목별로 검토하지는 않았습니다.
 
