@@ -415,6 +415,9 @@ def parse_feature(path, enums, errs=None, names=None):
             w = ln.split()[0]
             if w == "feature":
                 m = re.match(r"feature\s+(\w+)\s+uses\s+(\w+)", ln)
+                if m is None:   # 첫 줄은 load 가 먼저 본다. 여기는 뒤에 다시 나온 feature 줄이다
+                    errs.errors.append(GoetheError("feature-header", at_line(ln), text=ln.strip()))
+                    continue
                 f.name, f.uses = m.group(1), m.group(2)
             elif w.rstrip(":") in ("approved", "unapproved"):
                 f.approval = ln.strip()
@@ -609,9 +612,12 @@ def load(feature_path, world_path=None):
     need_file("feature", feature_path)
     with open(feature_path, encoding="utf-8") as fh:
         first = fh.readline()
-    # 첫 줄에 uses 가 없으면 아직 Traceback 이다. goethe-playground 의 자체 검사가 빈 기능 파일을
-    # '검사기가 멈추는 입력'의 견본으로 쓰기 때문이다(PR 의 남은 질문).
+    # 첫 줄의 'uses <어휘>' 로 어휘를 찾는다. 첫 줄에 그것이 없으면(빈 파일, 앞의 빈 줄이나 주석 따위)
+    # 오류 한 줄이다(G5). 예전에는 Traceback 이었다. 받던 첫 줄은 그대로 받는다.
     m = re.search(r"uses\s+(\w+)", first)
+    if m is None:
+        raise GoetheError("feature-header", {"file": rel(feature_path), "role": "feature", "line": 1},
+                          text=first.rstrip("\r\n"))
     vocab_path = in_file("feature", feature_path, find_vocab, feature_path, m.group(1))
     # 세 파일의 해석 오류를 모두 모아 한 번에 낸다. 어휘의 오류가 기능 파일을 읽는 데 쓰는 열거값(enums)을
     # 흐리지 않으므로(엔티티 줄은 따로 읽는다) 어휘에 오류가 있어도 기능 파일을 끝까지 읽는다.

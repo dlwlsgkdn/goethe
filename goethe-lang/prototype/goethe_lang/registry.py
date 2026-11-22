@@ -51,7 +51,7 @@ def guide(gid, result, meaning, allowed, forbid=(), ask="never"):
 
 
 class Entry:
-    """코드 하나. kind 는 명령을 멈추는 오류(종료 코드 2)의 갈래다: syntax, eval, limit, usage.
+    """코드 하나. kind 는 명령을 멈추는 오류의 갈래다: syntax, eval, limit, usage(종료 코드 2), internal(종료 코드 3).
 
     label 은 사람용 출력에서 그 진단의 줄머리에 붙는 낱말이다(없으면 None).
     parts 는 문안 안에 끼워 넣는 조각의 틀이다(예: 식 해석 오류의 이유).
@@ -241,6 +241,14 @@ guide("log", "`로그 … 번째 줄을 해석하지 못했습니다`, `증거 �
 guide("silent", "`주의:` (조용히 받던 입력)", "검사기가 읽기는 했지만 쓴 사람의 뜻과 다르게 읽었을 수 있다.",
       ["주의가 가리키는 줄을 고친다.", "어휘, 범위, 예시에 걸린 주의는 고치지 않고 사람에게 알린다."],
       ["edit-examples", "edit-human-files"], "conditional")
+# 아래 두 행은 C-21 에서 더했다. 같은 인터프리터에서 부르는 goethe.run() 이 내는 결과다(cli 구역).
+guide("usage", "`명령의 인자가 맞지 않습니다`", "명령줄의 인자가 명령의 꼴과 맞지 않는다.",
+      ["`python3 goethe.py <명령> --help`의 꼴대로 인자를 고쳐 다시 실행한다."])
+guide("internal", "`검사기가 이 입력을 처리하다가 멈췄습니다` (종료 코드 3)",
+      "검사기가 아직 메시지를 달지 못한 자리에서 멈췄다. 입력이 틀렸을 수도, 검사기의 결함일 수도 있다.",
+      ["마지막으로 고친 곳을 되돌려 어느 줄이 원인인지 좁힌다.",
+       "검사기를 통과시키려고 진술의 뜻을 바꾸지 않는다. 원인을 모르면 진단의 예외 이름과 함께 사람에게 알린다."],
+      ["weaken-invariant", "edit-human-files"], "conditional")
 
 
 # ───────────────────────── 구역: syntax (파일을 읽는 단계) ─────────────────────────
@@ -293,6 +301,9 @@ entry("unknown-list-entity", "error", "오류", "어휘의 필드 {field} 이(�
       "human-file", "syntax")
 entry("effect-target", "error", "오류", "{reason}: {text}", "human-file", "syntax",
       parts={"not-numeric": "효과의 대상이 어휘에 선언된 수 필드가 아닙니다", "item": "효과로 목록의 항목을 바꿀 수는 없습니다"})
+# C-21(G5): 기능 파일의 첫 줄. 예전에는 Traceback 이었다(PR #16 의 남은 질문 1).
+entry("feature-header", "error", "오류",
+      "기능 파일의 첫 줄을 해석하지 못했습니다. 'feature <이름> uses <어휘>' 꼴이어야 합니다: {text!r}", "form", "syntax")
 
 
 # ───────────────────────── 구역: lint (조용히 받던 입력의 경고, G9와 발견 13) ─────────────────────────
@@ -436,3 +447,13 @@ entry("tested-void", "warning", "주의", "tested 증거를 무효로 처리했�
              "changed": "구현 {path} 이(가) 테스트한 뒤에 바뀌었습니다 (기록 {recorded}, 현재 {current})"})
 entry("evidence-unmet", "error", "미달", "{id}: 요구한 증거 {missing} 이(가) 없습니다", "unmet")
 entry("unapproved", "error", "주의", "승인되지 않은 진술입니다.", "unapproved")
+
+
+# ───────────────────────── 구역: cli (같은 인터프리터에서 부르는 goethe.run, C-21) ─────────────────────────
+# 명령줄의 사람용 출력에는 나오지 않는다. 인자 오류는 argparse 가 표준 오류에 usage 를 찍고,
+# 검사기 안의 예외는 Traceback 이다. --json 과 goethe.run() 의 결과에만 이 진단이 들어간다.
+
+zone("cli")
+entry("bad-arguments", "error", "오류", "명령의 인자가 맞지 않습니다: {detail}", "usage", "usage")
+entry("internal-error", "error", "오류", "검사기가 이 입력을 처리하다가 멈췄습니다 ({exception}, {function})", "internal",
+      "internal")

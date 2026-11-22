@@ -1,0 +1,1 @@
+오류: 기능 파일의 첫 줄을 해석하지 못했습니다. 'feature <이름> uses <어휘>' 꼴이어야 합니다: 'feature PlaceOrder'

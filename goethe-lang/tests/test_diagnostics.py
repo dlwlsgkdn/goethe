@@ -38,6 +38,9 @@ import diagnostics_table  # noqa: E402
 UNREACHABLE = {"bad-node"}
 # 문안이 한 줄로 찍히지 않고 표나 묶음으로 찍히는 코드: 감사 표의 '미달' 칸, 질문의 묶음, diff 의 시나리오 묶음.
 SHOWN_AS_BLOCK = {"evidence-unmet", "open-question", "behaviour-changed"}
+# 사람용 출력에 나오지 않는 코드(C-21): 인자 오류는 argparse 의 usage 가 표준 오류로, 검사기 안의 예외는 Traceback 으로 간다.
+# internal-error 의 종료 코드는 --json 에서 3이고 사람용 출력에서는 Traceback 의 1이다.
+NOT_SHOWN = {"bad-arguments", "internal-error"}
 LOCATION = set(registry.LOCATION_KEYS)
 TOP = r"^(오류|주의): (.*)$"
 LABELLED = r"^  (오류|충돌|발견|주의|참고|약화|강화|추가|변경)  (?:\[[^\]]*\] )?(.*?)(?:   시나리오: .*)?$"
@@ -80,7 +83,7 @@ class JsonCasesTest(unittest.TestCase):
                 self.assertEqual(res["summary"]["result"], {0: "pass", 1: "fail"}.get(code, "error"))
                 self.assertEqual(res["summary"]["errors"],
                                  sum(d["severity"] == "error" for d in res["diagnostics"]))
-                self.assertEqual(bool(res["errors"]), code == 2)
+                self.assertEqual(bool(res["errors"]), code in (2, 3))   # 3: internal-error(C-21)
                 for d in res["diagnostics"]:
                     self.assertEqual(set(d["location"]), LOCATION)
                     e = registry.lookup(d["code"])
@@ -215,8 +218,12 @@ class NoBypassRunTest(unittest.TestCase):
     def test_same_exit_code(self):
         for c, (code_h, _, code_j, out, err) in self.runs.items():
             with self.subTest(case=os.path.basename(c)):
-                self.assertEqual(code_h, code_j, err)
-                self.assertEqual(json.loads(out)["exit"], code_h)
+                res = json.loads(out)
+                if any(d["code"] == "internal-error" for d in res["errors"]):
+                    self.assertEqual((code_h, code_j), (1, 3), err)
+                else:
+                    self.assertEqual(code_h, code_j, err)
+                self.assertEqual(res["exit"], code_j)
 
     def test_every_labelled_line_comes_from_a_diagnostic(self):
         for c, (_, human, _, out, _) in self.runs.items():
@@ -238,11 +245,12 @@ class NoBypassRunTest(unittest.TestCase):
             res = json.loads(out)
             with self.subTest(case=os.path.basename(c)):
                 for d in res["diagnostics"]:
-                    if d["code"] in SHOWN_AS_BLOCK:
+                    if d["code"] in SHOWN_AS_BLOCK or d["code"] in NOT_SHOWN:
                         continue
                     self.assertIn(d["message"], human, d["code"])
                 for d in res["errors"]:
-                    self.assertIn(f"오류: {d['message']}", human.splitlines())
+                    if d["code"] not in NOT_SHOWN:
+                        self.assertIn(f"오류: {d['message']}", human.splitlines())
                 for d in res["warnings"]:
                     self.assertIn(f"주의: {d['message']}", human.splitlines())
 

@@ -5,12 +5,14 @@
 
   format       결과 꼴의 판. 꼴을 바꾸면 올린다
   command      명령 이름
-  exit         종료 코드. 0 통과, 1 실패, 2 입력을 해석하거나 평가하지 못함
+  exit         종료 코드. 0 통과, 1 실패, 2 입력을 해석하거나 평가하지 못함,
+               3 검사기가 메시지를 달지 못한 예외(goethe.run() 과 --json 에서만. 사람용 출력은 Traceback 이다)
   summary      {"result": "pass" | "fail" | "error", "errors": n, "warnings": n, "notes": n}
   diagnostics  이 실행이 낸 모든 진단(registry.diag 의 사전), 사람용 출력에 나오는 차례대로
-  errors       명령을 멈춘 진단들(종료 코드 2). 사람용 출력에서는 '오류: …' 줄이다
+  errors       명령을 멈춘 진단들(종료 코드 2, 3). 사람용 출력에서는 '오류: …' 줄이다
   warnings     조용히 받던 입력의 경고(lint). 사람용 출력에서는 맨 앞의 '주의: …' 줄이다
 그 밖의 키는 명령마다 다르다. 명령이 도중에 멈추면 멈추기 전까지의 키만 있다.
+goethe.run() 의 인자 오류에는 command 가 None 이고 usage(argparse 가 표준 오류에 찍었을 글)가, --help 에는 help(도움말)가 있다.
 """
 FORMAT = 1
 
