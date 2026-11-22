@@ -19,6 +19,10 @@ cd goethe-lang/prototype
 sh run_demo.sh
 ```
 
+## 작업 방식
+
+변경은 평가, 선별, 반영, 확인, 버전으로 이어지는 한 주기로 진행하고 주기마다 버전을 매깁니다. 자세한 내용은 [`CONVENTIONS.md`](CONVENTIONS.md)에 있습니다. 모듈의 버전과 변경 내역은 각 모듈의 `VERSION`과 `CHANGELOG.md`에 있습니다.
+
 ## 라이선스
 
 아직 정하지 않았습니다.

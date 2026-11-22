@@ -1,0 +1,33 @@
+name: 검사
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  goethe-lang:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PYTHONUTF8: "1"
+    defaults:
+      run:
+        working-directory: goethe-lang/prototype
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: 검사기 회귀 테스트
+        run: python3 -m unittest test_goethe
+      - name: 시연 재현
+        run: |
+          sh run_demo.sh > /tmp/demo_output.txt
+          diff /tmp/demo_output.txt demo_output.txt
+      - name: VERSION과 CHANGELOG의 일치
+        working-directory: goethe-lang
+        run: grep -q "^## $(cat VERSION) " CHANGELOG.md
