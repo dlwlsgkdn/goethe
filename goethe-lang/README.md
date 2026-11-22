@@ -196,7 +196,8 @@ $ python3 goethe.py diff place_order.goethe place_order_v2.goethe
 | `docs/work/project-session.md` | 진행 계획과 프로젝트 세션의 작업 |
 | `docs/work/claude-code.md` | Claude Code 세션의 작업 |
 | `prototype/` | 검사기와 주문 접수 예시. 아래 파일이 모두 여기에 있습니다 |
-| `goethe.py` | 검사기 |
+| `goethe.py` | 검사기의 진입점. 명령줄 인자를 해석해 `goethe_lang/`에 넘깁니다 |
+| `goethe_lang/` | 검사기의 본체. 모듈은 아래 표에 있습니다 |
 | `commerce.goethe` | 어휘 |
 | `place_order.goethe` | 주문 접수 기능의 진술 |
 | `small.world` | 유한 범위: 주문 3개, 재고 2종 |
@@ -207,6 +208,26 @@ $ python3 goethe.py diff place_order.goethe place_order_v2.goethe
 | `log_ok.jsonl`, `log_late.jsonl` | 운영 사건 로그 두 개 |
 | `run_demo.sh`, `demo_output.txt` | 전체 실행과 그 출력 |
 | `test_goethe.py` | 검사기의 회귀 테스트. `python3 -m unittest test_goethe`로 실행합니다 |
+
+검사기 `prototype/goethe_lang/`의 모듈입니다. 위에 있는 모듈은 아래에 있는 모듈을 부르지 않습니다.
+
+| 모듈 | 하는 일 |
+| --- | --- |
+| `errors.py` | 검사기의 오류 두 가지 |
+| `expr.py` | 조건식의 구문: 토큰과 파서 |
+| `ir.py` | 구문이 만드는 자료형(어휘, 기능, 범위)과 식 트리의 모양 |
+| `syntax.py` | 어휘·범위·기능 파일을 읽어 IR로 바꿉니다 |
+| `model.py` | 진술의 실행 의미: 식의 평가와 사건 하나의 전이 |
+| `fmt.py` | 사건, 시나리오, 전이를 사람이 읽는 글로 바꿉니다 |
+| `closure.py` | 닫힘 검사 |
+| `explore.py` | 유한 범위 탐색 |
+| `evidence.py` | 증거 장부와 `audit` |
+| `check.py` | `check` |
+| `impl.py` | 구현 대조(`test`) |
+| `questions.py` | 변이와 판별 질문(`questions`). 두 진술의 동작이 갈리는 가장 짧은 시나리오도 찾습니다(`diff`도 씁니다) |
+| `diff.py` | 의미 diff(`diff`) |
+| `monitor.py` | 로그 감시(`monitor`) |
+| `cli.py` | 명령 이름을 위 모듈의 명령 함수에 잇고, 검사기 오류를 `오류:` 한 줄과 종료 코드 2로 바꿉니다 |
 
 ## 지금 되지 않는 것
 
