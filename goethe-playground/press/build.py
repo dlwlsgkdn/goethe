@@ -1,0 +1,395 @@
+"""goethe-playground 의 빌드. 원본과 틀에서 site/ 를 찍는다 (설계 8.2절).
+
+1단계의 빌드다. 책을 찍는 부분은 3단계부터 붙는다. 표준 라이브러리만 쓰고 Python 3.9 이상에서
+돈다. 0단계의 tools/stage_engine.py 가 하던 일을 넘겨받았다. 만드는 것은 모두 결정적이다(두 번
+돌려 같은 바이트). 빌드 시각이나 기계의 경로는 어디에도 찍지 않는다.
+
+  site/engine/goethe.<sha256 앞 12자리>.py.txt  goethe-lang/prototype/goethe.py 와 바이트까지 같은 사본 (설계 8.3)
+  site/engine/press/runner.py.txt                press/runner.py 의 사본 (빌드와 브라우저가 같은 격리 실행 층을 쓴다)
+  site/engine/examples.json                      prototype 폴더의 예시 파일들 (실험 페이지가 쓴다)
+  site/engine/frames.json                        틀 셋: 카드, 견본 세 파일, 견본의 네이티브 출력, 카드의 메시지
+  site/engine/brief.json                         청탁서에 싣는 goethe-lang/docs/guide-ai.md 전문
+  site/engine/manifest.json                      위 파일들의 이름과 해시, press/versions.json 의 Pyodide 판
+  site/lab/expected.json                         run_demo.sh 의 명령을 네이티브 CLI 에서 돌린 출력 (0단계 실험 페이지)
+  site/workshop.html, site/selftest.html         static/ 의 지면 (그대로 복사)
+  site/static/*.js, *.css                        static/ 의 스크립트와 양식 (그대로 복사)
+  site/fonts/                                    static/fonts/ 의 woff2 와 OFL.txt (그대로 복사)
+
+쓰기:  python3 goethe-playground/press/build.py
+대조:  python3 goethe-playground/press/build.py --check
+       쓰지 않고 site/ 가 지금의 원본에서 찍은 것과 같은지만 본다. 다르거나 빠졌거나 낡은 엔진
+       사본이 남아 있으면 1 로 끝난다.
+
+빌드 안에서 확인하는 것(설계 8.4 press). 하나라도 어긋나면 멈춘다.
+  - 기대 출력이 커밋된 demo_output.txt 의 토막과 같다.
+  - 틀의 견본마다 check 가 작업실의 상태 상한에서 종료 0 이다.
+  - 격리 실행 층(runner.py)으로 돌린 견본의 출력이 별도 프로세스의 CLI 출력과 같다.
+  - 카드의 "쓸 수 없는 것"은 실제로 통과하지 못한다. 카드의 고침(edits)이 견본에 정확히 한 번씩 들어맞는다.
+
+검사 논리는 한 줄도 없다(설계 8.3). 카드에 싣는 메시지는 검사기를 실제로 돌려 얻는다.
+"""
+import argparse
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PLAYGROUND = os.path.dirname(HERE)
+REPO = os.path.dirname(PLAYGROUND)
+PROTOTYPE = os.path.join(REPO, "goethe-lang", "prototype")
+GUIDE_AI = os.path.join(REPO, "goethe-lang", "docs", "guide-ai.md")
+VERSIONS = os.path.join(HERE, "versions.json")
+RUNNER = os.path.join(HERE, "runner.py")
+FRAMES = os.path.join(PLAYGROUND, "frames")
+STATIC = os.path.join(PLAYGROUND, "static")
+SITE = os.path.join(PLAYGROUND, "site")
+ENGINE_DIR = os.path.join(SITE, "engine")
+
+FRAME_ORDER = ["order", "machine", "seats"]
+ROLES = ("vocab", "world", "feature")
+PAGES = ["workshop.html", "selftest.html"]
+ASSETS = ["workshop.css", "workshop.js", "worker.js", "selftest.js"]
+FONTS = ["GoetheMono-Regular.woff2", "GoetheMono-Bold.woff2", "OFL.txt"]
+
+ENGINE_NAME = re.compile(r"^goethe\.[0-9a-f]{12}\.py\.txt$")
+STEP_LINE = re.compile(r'^step\s+"([^"]*)"\s+"([^"]*)"\s*$')
+PICK = re.compile(r"^(오류: |  오류  |  충돌  )")
+NOT_EXAMPLES = {"goethe.py"}
+
+sys.path.insert(0, HERE)
+import runner  # noqa: E402
+
+
+class BuildError(Exception):
+    pass
+
+
+def rel(path):
+    return os.path.relpath(path, REPO).replace(os.sep, "/")
+
+
+def sha256(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def read_bytes(path):
+    with open(path, "rb") as fh:
+        return fh.read()
+
+
+def read_text(path):
+    return read_bytes(path).decode("utf-8")
+
+
+def read_json(path):
+    with open(path, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def dump_json(obj):
+    return (json.dumps(obj, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8")
+
+
+# ───────────────────────── 네이티브 CLI ─────────────────────────
+
+
+def cli_run(engine, files, argvs):
+    """임시 폴더에 엔진과 파일을 두고 명령을 차례로 별도 프로세스의 CLI 로 돌린다.
+
+    명령들은 한 폴더를 함께 쓴다(장부도 그 안에 생긴다). 작업실의 "작업 하나 = 폴더 하나"와 같다.
+    """
+    results = []
+    with tempfile.TemporaryDirectory(prefix="goethe-build-") as work:
+        with open(os.path.join(work, "goethe.py"), "wb") as fh:
+            fh.write(engine)
+        for name, text in files.items():
+            with open(os.path.join(work, name), "wb") as fh:
+                fh.write(text.encode("utf-8"))
+        for argv in argvs:
+            p = subprocess.run(
+                [sys.executable, "-B", "-X", "utf8", "goethe.py"] + list(argv),
+                cwd=work, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=600)
+            results.append({"argv": list(argv), "exit": p.returncode,
+                            "stdout": p.stdout.decode("utf-8"), "stderr": p.stderr.decode("utf-8")})
+    return results
+
+
+# ───────────────────────── 0단계 실험 페이지의 기대 출력 ─────────────────────────
+
+
+def example_names():
+    names = []
+    for fn in sorted(os.listdir(PROTOTYPE)):
+        if not os.path.isfile(os.path.join(PROTOTYPE, fn)) or fn in NOT_EXAMPLES:
+            continue
+        if fn.endswith((".goethe", ".world", ".jsonl")):
+            names.append(fn)
+        elif fn.endswith(".py") and not fn.startswith("test_"):
+            names.append(fn)
+    return names
+
+
+def demo_steps():
+    """run_demo.sh 의 step "제목" "인자" 줄을 순서대로 읽는다. 인자는 셸처럼 공백에서 나눈다."""
+    path = os.path.join(PROTOTYPE, "run_demo.sh")
+    steps = []
+    for line in read_text(path).splitlines():
+        m = STEP_LINE.match(line)
+        if m:
+            steps.append({"title": m.group(1).strip(), "argv": m.group(2).split()})
+    if not steps:
+        raise BuildError(f"{rel(path)} 에서 step 줄을 찾지 못했습니다.")
+    return steps
+
+
+def demo_expected(engine, examples):
+    steps = demo_steps()
+    for step in steps:
+        missing = [a for a in step["argv"] if "." in a and not a.startswith("-") and a not in examples]
+        if missing:
+            raise BuildError(f"명령 {' '.join(step['argv'])} 이(가) 예시에 없는 파일을 씁니다: {', '.join(missing)}")
+    runs = cli_run(engine, examples, [s["argv"] for s in steps])
+    demo = read_text(os.path.join(PROTOTYPE, "demo_output.txt"))
+    pos = 0
+    for r in runs:
+        piece = r["stdout"] + f"(종료 코드 {r['exit']})\n"
+        at = demo.find(piece, pos)
+        if at < 0 or r["stderr"]:
+            raise BuildError(f"명령 {' '.join(r['argv'])} 의 네이티브 출력이 goethe-lang/prototype/demo_output.txt 의 "
+                             "해당 토막과 다릅니다. 먼저 sh run_demo.sh | diff - demo_output.txt 를 확인해 주십시오.")
+        pos = at + len(piece)
+    return [dict(r, title=s["title"]) for s, r in zip(steps, runs)]
+
+
+# ───────────────────────── 틀 ─────────────────────────
+
+
+def apply_edits(files, names, edits, where):
+    """카드의 고침을 견본에 적용한다. 고침마다 옛 글이 정확히 한 번 나와야 한다."""
+    out = dict(files)
+    for e in edits:
+        if e["file"] not in ROLES:
+            raise BuildError(f"{where}: 모르는 파일 역할입니다: {e['file']}")
+        name = names[e["file"]]
+        n = out[name].count(e["old"])
+        if n != 1:
+            raise BuildError(f"{where}: 고침의 옛 글이 {name} 에 {n}번 나옵니다 (정확히 한 번이어야 합니다): {e['old'][:60]!r}")
+        out[name] = out[name].replace(e["old"], e["new"])
+    return out
+
+
+def argv_for(cmd, names, max_states):
+    return [cmd, names["feature"], "--world", names["world"], "--max-states", str(max_states)]
+
+
+def outcome_of(r):
+    lines = [ln for ln in r["stdout"].splitlines() if PICK.match(ln)][:3]
+    if not lines:
+        lines = [ln for ln in r["stdout"].splitlines() if ln.startswith("결과: ")][:1]
+    return {"exit": r["exit"], "lines": lines, "crash": r["crash"]}
+
+
+def load_sample(sample, where):
+    d = os.path.join(REPO, sample["dir"])
+    names = {role: sample[role] for role in ROLES}
+    files = {}
+    for role in ROLES:
+        path = os.path.join(d, names[role])
+        if not os.path.isfile(path):
+            raise BuildError(f"{where}: 견본 파일이 없습니다: {rel(path)}")
+        files[names[role]] = read_text(path)
+    return names, files
+
+
+def run_case(sample_files, names, edits, max_states, where):
+    files = apply_edits(sample_files, names, edits, where)
+    runs, _ = runner.run_job(files, [argv_for("check", names, max_states)])
+    return outcome_of(runs[0])
+
+
+def build_frames(engine, common):
+    max_states = common["maxStates"]
+    runner.prepare(PROTOTYPE)
+    frames = []
+    samples_by_key = {}
+    for fid in FRAME_ORDER:
+        card_path = os.path.join(FRAMES, fid, "card.json")
+        card = read_json(card_path)
+        if card.get("id") != fid:
+            raise BuildError(f"{rel(card_path)}: id 가 폴더 이름과 다릅니다")
+        card.pop("_about", None)
+        samples = []
+        for sample in card["samples"]:
+            where = f"{rel(card_path)} 의 견본 {sample['id']}"
+            names, files = load_sample(sample, where)
+            argvs = [argv_for("check", names, max_states), argv_for("questions", names, max_states)]
+            cli = cli_run(engine, files, argvs)
+            if cli[0]["exit"] != 0:
+                raise BuildError(f"{where}: check 가 상태 상한 {max_states} 에서 통과하지 못합니다 (종료 {cli[0]['exit']}).")
+            inproc, _ = runner.run_job(files, argvs)
+            count = runner.run_job(files, argvs[:1], feature_for_count=names["feature"], world=names["world"])[1]
+            for a, b in zip(cli, inproc):
+                if (a["exit"], a["stdout"], a["stderr"]) != (b["exit"], b["stdout"], b["stderr"]) or b["crash"]:
+                    raise BuildError(f"{where}: 격리 실행 층의 출력이 CLI 와 다릅니다 ({' '.join(a['argv'])}).")
+            if count is None:
+                raise BuildError(f"{where}: 변이 수를 셀 수 없습니다.")
+            samples.append({
+                "id": sample["id"], "title": sample["title"], "source": sample["dir"], "names": names,
+                "files": files, "mutants": count,
+                "expected": {"check": cli[0], "questions": cli[1]},
+            })
+            samples_by_key[(fid, sample["id"])] = (names, files)
+        card["samples"] = samples
+        for item in card.get("cannot", []):
+            where = f"{rel(card_path)} 의 쓸 수 없는 것 {item['id']}"
+            names, files = samples_by_key[(fid, item["sample"])]
+            item["outcome"] = run_case(files, names, item["edits"], max_states, where)
+            if item["outcome"]["exit"] == 0:
+                raise BuildError(f"{where}: 이 입력이 check 를 통과합니다. 카드가 틀렸습니다.")
+        for item in card.get("pitfalls", []):
+            case = item.get("case")
+            if case:
+                where = f"{rel(card_path)} 의 함정 {item['id']}"
+                names, files = samples_by_key[(fid, case["sample"])]
+                item["outcome"] = run_case(files, names, case["edits"], max_states, where)
+        frames.append(card)
+    for item in common.get("pitfalls", []):
+        case = item.get("case")
+        if case:
+            where = f"frames/common.json 의 함정 {item['id']}"
+            names, files = samples_by_key[(case["frame"], case["sample"])]
+            item["outcome"] = run_case(files, names, case["edits"], max_states, where)
+    return frames
+
+
+# ───────────────────────── 전체 ─────────────────────────
+
+
+def build():
+    """만들 파일들을 {절대 경로: 바이트} 로 돌려준다. 디스크에는 쓰지 않는다."""
+    engine = read_bytes(os.path.join(PROTOTYPE, "goethe.py"))
+    engine_sha = sha256(engine)
+    engine_file = f"goethe.{engine_sha[:12]}.py.txt"
+    runner_bytes = read_bytes(RUNNER)
+
+    names = example_names()
+    examples = {n: read_text(os.path.join(PROTOTYPE, n)) for n in names}
+    examples_json = dump_json({
+        "_about": "goethe-lang/prototype 의 예시 파일을 글자 그대로 담는다. press/build.py 가 만든다. 손으로 고치지 않는다.",
+        "source": rel(PROTOTYPE),
+        "files": examples,
+    })
+
+    versions = read_json(VERSIONS)
+    py = versions["pyodide"]
+    pyodide = {"version": py["version"], "python": py["python"],
+               "indexURL": py["indexURL"].replace("{version}", py["version"])}
+
+    common = read_json(os.path.join(FRAMES, "common.json"))
+    common.pop("_about", None)
+    frames = build_frames(engine, common)
+    frames_json = dump_json(dict(common, **{
+        "_about": "작업실의 틀 셋. frames/ 의 카드와 견본에 견본의 네이티브 출력과 카드의 메시지를 채운 것이다. press/build.py 가 만든다. 손으로 고치지 않는다.",
+        "frames": frames,
+        "engineSha256": engine_sha,
+    }))
+
+    guide = read_text(GUIDE_AI)
+    brief_json = dump_json({
+        "_about": "청탁서에 싣는 AI 작업 지침의 전문이다(설계 7.5절). press/build.py 가 만든다. 손으로 고치지 않는다.",
+        "guide": {"source": rel(GUIDE_AI), "sha256": sha256(guide.encode("utf-8")), "text": guide},
+    })
+
+    manifest = dump_json({
+        "_about": "엔진과 작업실 자료의 이름과 해시, Pyodide 의 판. press/build.py 가 만든다. 손으로 고치지 않는다.",
+        "engine": {"file": engine_file, "sha256": engine_sha, "bytes": len(engine), "source": rel(os.path.join(PROTOTYPE, "goethe.py"))},
+        "runner": {"file": "press/runner.py.txt", "sha256": sha256(runner_bytes), "source": rel(RUNNER)},
+        "examples": {"file": "examples.json", "sha256": sha256(examples_json), "files": names},
+        "frames": {"file": "frames.json", "sha256": sha256(frames_json)},
+        "brief": {"file": "brief.json", "sha256": sha256(brief_json)},
+        "pyodide": pyodide,
+        "versionsSource": rel(VERSIONS),
+    })
+
+    expected = dump_json({
+        "_about": "run_demo.sh 의 명령을 같은 순서로, 한 폴더에서 네이티브 CLI 로 돌린 출력과 종료 코드. press/build.py 가 만든다.",
+        "engineSha256": engine_sha,
+        "examplesSha256": sha256(examples_json),
+        "demoSource": rel(os.path.join(PROTOTYPE, "run_demo.sh")),
+        "steps": demo_expected(engine, examples),
+    })
+
+    out = {
+        os.path.join(ENGINE_DIR, engine_file): engine,
+        os.path.join(ENGINE_DIR, "press", "runner.py.txt"): runner_bytes,
+        os.path.join(ENGINE_DIR, "examples.json"): examples_json,
+        os.path.join(ENGINE_DIR, "frames.json"): frames_json,
+        os.path.join(ENGINE_DIR, "brief.json"): brief_json,
+        os.path.join(ENGINE_DIR, "manifest.json"): manifest,
+        os.path.join(SITE, "lab", "expected.json"): expected,
+    }
+    for page in PAGES:
+        out[os.path.join(SITE, page)] = read_bytes(os.path.join(STATIC, page))
+    for asset in ASSETS:
+        out[os.path.join(SITE, "static", asset)] = read_bytes(os.path.join(STATIC, asset))
+    for font in FONTS:
+        out[os.path.join(SITE, "fonts", font)] = read_bytes(os.path.join(STATIC, "fonts", font))
+    return out, engine_file
+
+
+def stale_engines(current):
+    if not os.path.isdir(ENGINE_DIR):
+        return []
+    return [os.path.join(ENGINE_DIR, fn) for fn in sorted(os.listdir(ENGINE_DIR))
+            if ENGINE_NAME.match(fn) and fn != current]
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="goethe-playground 의 site/ 를 찍습니다.")
+    ap.add_argument("--check", action="store_true",
+                    help="쓰지 않고 site/ 가 지금의 원본과 같은지만 봅니다. 다르면 1로 끝납니다.")
+    args = ap.parse_args(argv)
+
+    try:
+        outputs, engine_file = build()
+    except BuildError as e:
+        print(f"빌드가 멈췄습니다: {e}")
+        return 2
+    stale = stale_engines(engine_file)
+
+    if args.check:
+        problems = []
+        for path, data in sorted(outputs.items()):
+            if not os.path.exists(path):
+                problems.append(f"없음  {rel(path)}")
+            elif read_bytes(path) != data:
+                problems.append(f"다름  {rel(path)}")
+        problems += [f"낡음  {rel(p)}" for p in stale]
+        if problems:
+            print("site/ 가 지금의 원본과 다릅니다. python3 goethe-playground/press/build.py 를 돌려 주십시오.")
+            for line in problems:
+                print("  " + line)
+            return 1
+        print(f"site/ 가 지금의 원본과 같습니다 (엔진 {engine_file}, 파일 {len(outputs)}개).")
+        return 0
+
+    for path, data in sorted(outputs.items()):
+        if os.path.exists(path) and read_bytes(path) == data:
+            print(f"그대로  {rel(path)}")
+            continue
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "wb") as fh:
+            fh.write(data)
+        print(f"씀      {rel(path)}")
+    for p in stale:
+        os.remove(p)
+        print(f"지움    {rel(p)}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

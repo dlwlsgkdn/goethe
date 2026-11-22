@@ -1,0 +1,60 @@
+{
+  "_about": "세 틀이 함께 쓰는 것. 고정 낱말, 검사기가 아직 경고하지 않는 함정, 청탁서의 공통 문단이다 (설계 7.1~7.3절, 7.5절). press/build.py 가 읽어 site/engine/frames.json 에 싣고, case 가 있는 함정은 실제로 돌려 outcome 을 채운다. 사람이 읽는 글은 존댓말이고, 청탁서의 글은 guide-ai.md 와 같은 해라체다.",
+  "maxStates": 20000,
+  "fixedWords": ["entity Order", "orders", "order", "stock", "stocks", "stock of", "lines", "sku", "quantity", "on_hand", "reserved", "per line"],
+  "fixedWordsNote": "검사기는 이 낱말들로만 생애 주기와 재고를 읽습니다. 2단계에서 엔티티 이름과 정적 속성이 열리면 수량 예약 틀의 재고 쪽 낱말만 남습니다.",
+  "pitfalls": [
+    {
+      "id": "example-unknown-event",
+      "title": "예시 trace에 없는 사건",
+      "text": "예시의 trace에 수신 사건 목록에 없는 사건을 적어도 검사기가 알리지 않고 통과합니다.",
+      "case": {"frame": "order", "sample": "place-order", "edits": [{"file": "feature", "old": "  E1  trace: Submit(o1)\n", "new": "  E1  trace: Submit(o1), Refund(o1)\n"}]}
+    },
+    {
+      "id": "count-unknown-event",
+      "title": "없는 사건의 횟수",
+      "text": "`count of`에 어휘에도 진술에도 없는 사건 이름을 써도 알리지 않습니다. 철자가 틀린 불변식이 그대로 통과합니다.",
+      "case": {"frame": "order", "sample": "place-order", "edits": [{"file": "feature", "old": "  I3  for every order in orders: count of PaymentRequested(order) at most 1", "new": "  I3  for every order in orders: count of PaymentRequestd(order) at most 1"}]}
+    },
+    {
+      "id": "duplicate-number",
+      "title": "행과 문장 번호의 중복",
+      "text": "lifecycle의 행 번호나 문장 번호가 겹쳐도 받아들입니다. 검사기의 메시지가 어느 행을 가리키는지 흐려집니다.",
+      "case": {"frame": "order", "sample": "place-order", "edits": [{"file": "feature", "old": "  | 3  | Draft ", "new": "  | 2  | Draft "}]}
+    },
+    {
+      "id": "count-at-least-three",
+      "title": "3 이상과의 횟수 비교",
+      "text": "검사기는 사건의 횟수를 3에서 멈춰 셉니다(goethe.py의 CAP = 3). 3 이상의 수와 견주는 문장은 통과해도 믿을 수 없고, 맞는 문장이 깨진다고 나오기도 합니다. 상태 기계 틀의 할 일 목록에 그 예가 있습니다."
+    },
+    {
+      "id": "double-dash",
+      "title": "문장 안의 `--`",
+      "text": "문장 안에 `--`를 쓰면 그 뒤가 주석으로 잘려 나갑니다. 잘린 문장이 그대로 통과합니다.",
+      "case": {"frame": "order", "sample": "place-order", "edits": [{"file": "feature", "old": "  I3  for every order in orders: count of PaymentRequested(order) at most 1", "new": "  I3  for every order in orders: count of PaymentRequested(order) at most 1 -- and never after Paid"}]}
+    },
+    {
+      "id": "next-unknown-state",
+      "title": "`next` 칸의 어휘 밖 상태",
+      "text": "`next` 칸에 어휘에 없는 상태를 적어도 닫힘 검사가 잡지 않습니다. 탐색에서 그 상태에 닿아야 비로소 다른 오류로 드러나고, 닿지 않으면 그대로 통과합니다."
+    },
+    {
+      "id": "world-unknown-field",
+      "title": "범위 파일의 어휘에 없는 필드 이름",
+      "text": "범위 파일에 어휘에 없는 필드 이름(`stock A: onhand 3`)을 쓰면 지금의 검사기는 읽다가 멈춥니다. 2단계에서 검사기가 바뀌면 오히려 조용히 받아들여질 수 있는 자리라 함께 적어 둡니다.",
+      "case": {"frame": "order", "sample": "place-order", "edits": [{"file": "world", "old": "  stock A: on_hand 3", "new": "  stock A: onhand 3"}]}
+    }
+  ],
+  "brief": {
+    "chatIntro": "아래는 Goethe 기능 진술을 쓰는 일의 청탁서다. 맨 앞의 작업 지침(guide-ai.md 전문)을 따른다.",
+    "chatNoShell": "이번에는 3절의 5번과 6번(구현, test)을 하지 않는다. 셸이 없으므로 check와 questions의 출력은 사람이 붙여 준다. 검사는 웹 작업실에서 상태 상한 {maxStates}개로 돈다. 그 상한에 걸리지 않게 범위를 고른다.",
+    "agentLines": [
+      "goethe-lang/docs/guide-ai.md 를 따른다.",
+      "구현과 test 는 하지 않는다.",
+      "check 는 스스로 돌려 통과시킨다. 웹 작업실과 같게 --max-states {maxStates} 를 붙인다.",
+      "examples 와 approved: 는 건드리지 않는다.",
+      "어휘와 범위의 변경은 제안으로만 적는다.",
+      "다 쓰면 세 파일을 사람에게 넘긴다. 사람이 작업실에 끌어다 놓아 다시 검사한다."
+    ]
+  }
+}

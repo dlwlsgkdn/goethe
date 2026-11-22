@@ -2,7 +2,7 @@
 
 Goethe의 작성법을 익히고 프로토타이핑을 해 볼 수 있는 웹 앱입니다. 화면은 인쇄된 책의 조판처럼 짭니다.
 
-> **상태**: 설계 문서 10절의 0단계(견본과 배포 경로)를 하고 있습니다. 책 지면의 견본, 브라우저 실험 페이지, 고정폭 글꼴, 그 도구와 CI가 들어왔고, Vercel 배포와 그 확인이 남았습니다. 책과 작업실은 아직 없습니다.
+> **상태**: 설계 문서 10절의 1단계(작업실 0)를 마쳤고, 소유자가 직접 써 보는 일(완료 조건 7)이 남았습니다. 작업실은 조판 없이 원문 입력 셋과 교정지만 있는 가장 얇은 조각입니다. 책은 아직 없습니다. 검사기 `goethe.py`는 고치지 않았습니다.
 
 ## 무엇을 만드나요
 
@@ -11,7 +11,16 @@ Goethe의 작성법을 익히고 프로토타이핑을 해 볼 수 있는 웹 �
 - **작업실**: 어휘, 범위, 기능 세 파일을 넣으면 브라우저 안에서 검사기(`goethe-lang/prototype/goethe.py` 원본)가 돌아 결과를 보여 줍니다. 프로토타이핑을 하는 곳입니다.
 - **책**: 사람용 안내서(`goethe-lang/docs/guide-human.md`)를 원고로 삼아 조판한 《Goethe 읽는 법》입니다. 원고의 예시와 연습을 그 자리에서 고쳐 볼 수 있습니다.
 
-검사기는 다른 언어로 옮기지 않고 브라우저의 Pyodide에서 원본 그대로 돌립니다. 데모의 아홉 명령이 고치지 않은 상태로 네이티브와 같은 출력을 냈습니다.
+검사기는 다른 언어로 옮기지 않고 브라우저의 Pyodide에서 원본 그대로 돌립니다.
+
+## 작업실 0에서 할 수 있는 것
+
+- 틀 셋(주문 접수 변형, 상태 기계, 수량 예약) 가운데 하나의 견본에서 시작해 어휘, 범위, 기능을 고칩니다. 틀 카드에는 그 틀에서 쓸 수 있는 것과 쓸 수 없는 것이, 빌드가 검사기를 실제로 돌려 얻은 메시지와 함께 있습니다. [넣어 보기]로 그 입력을 원고에 넣어 볼 수 있습니다.
+- [찍기](⌘↵ 또는 Ctrl↵)를 누르면 check가 돌고, 통과하면 questions까지 이어집니다(예상 시간이 3초를 넘으면 [질문 뽑기]로 남깁니다). 교정지에는 검사기의 출력이 글자 그대로 실리고, 직전에 찍은 판과 달라진 줄에 세로줄이 그어집니다.
+- [직전 판과 견주기]는 직전 판과 지금 원고 사이의 의미 diff를 냅니다. 어휘나 범위가 바뀌었으면 내지 않습니다.
+- 파일 세 개를 끌어다 놓거나 [파일 들이기]로 고르면 이름과 첫 줄로 가려 넣습니다. [원고 내려받기]는 세 파일을 zip 하나로 내려받고, 들인 파일을 고치지 않았으면 바이트까지 같습니다.
+- [청탁서 복사]는 둘입니다. 대화창용은 `guide-ai.md` 전문, 틀의 견본, 지금의 원고, 의뢰, 쓸 수 없는 것의 표를 한 덩어리로 싣습니다. 에이전트용은 셸이 있는 에이전트에게 주는 짧은 글입니다.
+- 탐색은 상태 2만 개까지입니다. 3초가 넘으면 [그만두기]가 보이고, 30초가 넘으면 끊고 엔진을 다시 띄웁니다.
 
 ## 문서
 
@@ -19,42 +28,42 @@ Goethe의 작성법을 익히고 프로토타이핑을 해 볼 수 있는 웹 �
 | --- | --- |
 | [`docs/design.md`](docs/design.md) | 구현 설계: 화면, 엔진, 검사기에 요구하는 변경, 레슨, 단계별 계획, 위험, 정한 것 |
 | [`docs/research/`](docs/research/) | 설계의 근거가 된 조사 보고서와 독립 설계안 |
-| [`docs/measurements/`](docs/measurements/) | 단계마다 잰 것. 준비 단계의 AI 초안 통과율과, 0단계의 Pyodide 시간과 견본의 폭이 있습니다 |
+| [`docs/measurements/`](docs/measurements/) | 단계마다 잰 것. 준비 단계의 AI 초안 통과율, 0단계의 Pyodide 시간과 견본의 폭, 1단계의 자체 검사와 감시 장치 |
 | [`research/`](research/) | 설계와 측정에 쓴 실험 자료. 작업 당시의 기록입니다 |
-| [`tools/`](tools/) | 판을 올릴 때만 돌리는 도구: 엔진 사본을 찍는 `stage_engine.py`, 고정폭 글꼴을 만드는 `subset_fonts.py`. 쓰는 법은 [`tools/README.md`](tools/README.md)에 있습니다 |
-| `static/fonts/` | 고정폭 글꼴 Goethe Mono(woff2 두 벌), `OFL.txt`, 출처와 SHA-256과 담은 글자를 적은 `goethe-mono.json` |
-| `press/versions.json` | Pyodide와 그 안의 Python의 판 번호. 이 한 곳에만 적습니다 |
-| `site/` | 배포되는 폴더이고 Vercel의 루트입니다. 찍어 낸 것을 커밋합니다. 지금은 표지 `index.html`, 엔진 사본 `engine/`, 글꼴 사본 `fonts/`와 아래 둘이 있습니다 |
-| `site/specimen/` | 5장의 한 쪽을 손으로 짠 견본. 진술의 글꼴(고정폭과 명조)과 산문 맞춤(양끝과 왼쪽)을 바꿔 가며 봅니다 |
-| `site/lab/` | 실험 페이지. 검사기 원본을 브라우저의 Pyodide에서 돌려 데모 아홉 명령이 네이티브와 같은지 봅니다. 측정 페이지 `measure.html`도 여기 있습니다 |
+| [`press/`](press/) | 빌드 `build.py`, 격리 실행 층 `runner.py`(빌드와 브라우저가 같은 파일을 씁니다), 테스트 `test_press.py`, 판 번호 `versions.json` |
+| [`frames/`](frames/) | 틀 셋의 카드(`card.json`)와 위장 견본, 세 틀이 함께 쓰는 `common.json` |
+| [`static/`](static/) | 작업실과 자체 검사의 지면, 스크립트, 양식, 워커. 고정폭 글꼴 Goethe Mono와 그 `OFL.txt` |
+| [`tools/`](tools/) | 판을 올릴 때만 돌리는 `subset_fonts.py`와, CI의 selftest가 쓰는 `selftest_browser.py`. 쓰는 법은 [`tools/README.md`](tools/README.md)에 있습니다 |
+| `site/` | 배포되는 폴더이고 Vercel의 루트입니다. 찍어 낸 것을 커밋합니다. `workshop.html`, `selftest.html`, `engine/`, `static/`, `fonts/`는 빌드가 찍고, 표지 `index.html`과 0단계의 `specimen/`, `lab/`은 손으로 쓴 것입니다 |
 | `VERSION`, `CHANGELOG.md` | 모듈의 버전과 변경 기록 |
 
 ## 다음 단계
 
-0단계에서 남은 일입니다. 완료 조건의 번호는 설계 문서 10절의 것입니다.
+1단계의 완료 조건 1~6은 자체 검사가 확인합니다([`docs/measurements/2026-11-22-stage1.md`](docs/measurements/2026-11-22-stage1.md)). 남은 것은 사람의 일입니다.
 
-1. 이 변경을 올린 뒤 `site/`를 Vercel에 배포합니다. Root Directory는 `goethe-playground/site`, 빌드 명령은 없음, 보호 범위는 All Deployments입니다(설계 9절).
-2. 완료 조건 1: 견본을 보시고 13절 3번(활자, 맞춤, 진술의 글꼴, 지면)을 정해 주십시오.
-3. 완료 조건 2: 배포된 주소의 실험 페이지가 Chrome에서 9/9인지 보고, Firefox와 Safari에서도 돌려 결과를 기록합니다. 로컬에서는 Chromium 계열 한 곳에서 9/9를 확인했습니다.
-4. 완료 조건 3: 로그인하지 않은 `curl -sI` 요청이 프로덕션 도메인과 생성 URL 양쪽에서 `engine/` 아래 파일에 200을 받지 못하는지 봅니다.
-
-완료 조건 4의 측정은 [`docs/measurements/2026-11-22-stage0.md`](docs/measurements/2026-11-22-stage0.md)에 있습니다(캐시가 빈 상태의 적재 시간은 근사만 했습니다). 조건 5(CI가 Python 3.9와 3.14에서 통과)는 PR의 CI에서 봅니다. 0단계를 마치면 1단계(작업실 0)입니다.
+1. 완료 조건 7: 소유자가 자기 의뢰문 하나로 에이전트와 파일을 한 번 주고받아 보고, 걸린 것을 적습니다. [청탁서 복사 · 에이전트용]으로 시작해 에이전트가 쓴 세 파일을 작업실에 끌어다 놓으면 됩니다.
+2. 0단계의 완료 조건 1: 견본(`site/specimen/`)을 보시고 13절 3번(활자, 맞춤, 진술의 글꼴, 지면)을 정해 주십시오. 작업실은 그때까지 견본의 기본값을 씁니다.
+3. 설계 10절의 "1단계 뒤": 작업실 0을 써 보신 뒤 나머지의 순서와 v1의 크기를 정합니다(13절 2번). 2단계는 goethe-lang을 고치므로 그 앞에서 13절 4번(검사기 변경을 받을지)과 평가 보고서 발견 13의 선별이 먼저입니다.
 
 ## 로컬에서 보기와 다시 찍기
 
 ```sh
-# 사이트를 로컬에서 봅니다 (실험 페이지는 jsDelivr에서 Pyodide를 받습니다)
+# 사이트를 로컬에서 봅니다 (작업실은 jsDelivr에서 Pyodide를 받습니다)
 python3 -m http.server 8000 --bind 127.0.0.1 -d goethe-playground/site
+# 작업실: http://127.0.0.1:8000/workshop.html   자체 검사: http://127.0.0.1:8000/selftest.html?long=1
 
-# goethe-lang/prototype/goethe.py 나 예시가 바뀌면 엔진 사본을 다시 찍습니다
-python3 goethe-playground/tools/stage_engine.py
+# goethe-lang/prototype/goethe.py, 예시, 틀, static/ 이 바뀌면 site/ 를 다시 찍습니다
+python3 goethe-playground/press/build.py
 
-# 커밋된 site/ 가 지금의 원본과 맞는지만 봅니다 (CI가 돌리는 것과 같습니다)
-python3 goethe-playground/tools/stage_engine.py --check
+# 커밋된 site/ 가 지금의 원본과 맞는지만 봅니다 (CI 가 돌리는 것과 같습니다)
+python3 goethe-playground/press/build.py --check
+
+# 빌드의 테스트 (형제 모듈을 찾으려면 press/ 에서 돌립니다)
+cd goethe-playground/press && python3 -m unittest test_press
 ```
 
-고정폭 글꼴을 다시 만드는 법은 [`tools/README.md`](tools/README.md)에 있습니다. 이 도구만 fontTools가 필요합니다.
+빌드는 Python 3.9 이상의 표준 라이브러리만 씁니다. 고정폭 글꼴을 다시 만드는 일과 헤드리스 브라우저로 자체 검사를 돌리는 일만 따로 설치가 필요합니다([`tools/README.md`](tools/README.md)).
 
 ## 배포
 
-Vercel에 올립니다. 라이선스를 정할 때까지는 로그인해야 볼 수 있는 가제본으로 둡니다.
+Vercel에 올립니다(설계 9절). 사람이 병합한 `main`이 프로덕션이고, PR마다 미리보기가 생깁니다. 라이선스를 정할 때까지는 로그인해야 볼 수 있는 가제본으로 둡니다.

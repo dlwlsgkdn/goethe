@@ -4,6 +4,10 @@ on:
   pull_request:
   push:
     branches: [main]
+  # 커밋 없이도 바뀌는 것(브라우저, CDN)을 위해 주 1회 돈다(설계 8.4). 월요일 06:00 KST.
+  schedule:
+    - cron: "0 21 * * 0"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -46,17 +50,55 @@ jobs:
         run: grep -q "^## $(cat VERSION) " CHANGELOG.md
 
   goethe-playground:
+    name: goethe-playground (press, Python ${{ matrix.python-version }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        # 두 판에서 build.py --check 가 커밋된 site/ 와 바이트까지 같아야 한다(설계 8.4 press).
+        python-version: ["3.9", "3.14"]
     env:
       PYTHONUTF8: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.9"
+          python-version: ${{ matrix.python-version }}
       - name: VERSION과 CHANGELOG의 일치
         working-directory: goethe-playground
         run: grep -q "^## $(cat VERSION) " CHANGELOG.md
-      - name: 엔진 사본과 원본의 일치
-        run: python3 goethe-playground/tools/stage_engine.py --check
+      - name: 빌드의 테스트
+        working-directory: goethe-playground/press
+        run: python3 -m unittest test_press
+      - name: 커밋된 site/ 와 원본의 일치
+        run: python3 goethe-playground/press/build.py --check
+
+  goethe-playground-selftest:
+    name: goethe-playground (selftest, ${{ matrix.browser }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: ${{ github.event_name == 'schedule' && fromJSON('["chromium", "firefox", "webkit"]') || fromJSON('["chromium"]') }}
+    # Firefox 와 WebKit 은 주 1회 기록만 한다. 실패해도 배포를 막지 않는다(설계 8.4 selftest).
+    continue-on-error: ${{ matrix.browser != 'chromium' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Playwright 설치 (CI 에서만 쓴다)
+        run: |
+          python3 -m pip install playwright==1.59.0
+          python3 -m playwright install --with-deps ${{ matrix.browser }}
+      - name: 브라우저의 Pyodide 로 작업실 자체 검사
+        run: python3 goethe-playground/tools/selftest_browser.py --browser ${{ matrix.browser }} --out selftest-${{ matrix.browser }}.json
+      - name: 결과 보관
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: selftest-${{ matrix.browser }}
+          path: selftest-${{ matrix.browser }}.json
+          if-no-files-found: ignore
