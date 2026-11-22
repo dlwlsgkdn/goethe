@@ -230,8 +230,6 @@ guide("unapproved", "`승인되지 않은 진술입니다` (audit)", "사람이 
       ["사람에게 승인을 요청한다."], ["edit-human-files"], "always")
 guide("not-found", "`… 파일 … 을(를) 찾지 못했습니다`", "명령에 준 파일이 없다.",
       ["파일 이름과 경로를 고쳐 다시 실행한다."])
-guide("header", "`첫 줄은 'feature <이름> uses <어휘>' 이어야 합니다`", "기능 파일의 첫 줄이 머리가 아니다.",
-      ["첫 줄을 4절의 머리 꼴로 쓴다."])
 guide("world-ref", "`범위 … 에 없는 주문`, `없는 재고`", "예시나 로그가 범위에 없는 개체를 가리킨다.",
       ["예시라면 사람에게 알린다.", "범위 파일은 고치지 않는다."], ["edit-examples", "edit-human-files"], "always")
 guide("log", "`로그 … 번째 줄을 해석하지 못했습니다`, `증거 장부 … 을(를) 읽지 못했습니다`",
@@ -266,7 +264,6 @@ entry("expr-syntax", "error", "오류", "식을 해석하지 못했습니다 ({r
              "ascii-name": "식의 이름에는 영문자, 숫자, _ 만 쓸 수 있음: {name}"})
 entry("file-not-found", "error", "오류", "{what} 파일 {path} 을(를) 찾지 못했습니다", "not-found", "usage",
       parts={"feature": "기능", "world": "범위", "log": "로그", "impl": "구현"})
-entry("feature-header", "error", "오류", "첫 줄은 'feature <이름> uses <어휘>' 이어야 합니다: {text!r}", "header", "syntax")
 entry("timer-form", "error", "오류", "timer 줄을 해석하지 못했습니다: {text}", "form", "syntax")
 entry("define-form", "error", "오류", "define 줄을 해석하지 못했습니다: {text}", "human-file", "syntax")
 entry("entity-form", "error", "오류", "entity 줄에 이름이 없습니다: {text}", "human-file", "syntax")

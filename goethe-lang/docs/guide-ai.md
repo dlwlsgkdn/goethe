@@ -238,7 +238,6 @@ class Service:
 | `주의` (audit): 증거를 무효로 처리함 | `ledger-stale`, `tested-void` | 진술이나 구현이 증거를 쌓은 뒤에 바뀌었다. | check, test, monitor를 다시 실행해 증거를 쌓는다. |
 | `승인되지 않은 진술입니다` (audit) | `unapproved` | 사람이 아직 승인하지 않았다. | 사람에게 승인을 요청한다. |
 | `… 파일 … 을(를) 찾지 못했습니다` | `file-not-found` | 명령에 준 파일이 없다. | 파일 이름과 경로를 고쳐 다시 실행한다. |
-| `첫 줄은 'feature <이름> uses <어휘>' 이어야 합니다` | `feature-header` | 기능 파일의 첫 줄이 머리가 아니다. | 첫 줄을 4절의 머리 꼴로 쓴다. |
 | `범위 … 에 없는 주문`, `없는 재고` | `unknown-stock`, `unknown-order` | 예시나 로그가 범위에 없는 개체를 가리킨다. | 예시라면 사람에게 알린다. 범위 파일은 고치지 않는다. |
 | `로그 … 번째 줄을 해석하지 못했습니다`, `증거 장부 … 을(를) 읽지 못했습니다` | `log-syntax`, `ledger-syntax` | 로그나 증거 장부가 정해진 꼴이 아니다. | 로그는 줄마다 t, dir, event, order 가 있는 JSON 으로 만든다. 장부가 깨졌으면 사람에게 알린다. 장부는 도구가 쓰므로 손으로 고치지 않는다. |
 | `주의:` (조용히 받던 입력) | `example-unknown-event`, `count-unknown-event`, `count-over-cap`, `duplicate-row-id`, `duplicate-statement-id`, `next-unknown-state`, `comment-in-text`, `requires-unknown-kind`, `log-unknown-event` | 검사기가 읽기는 했지만 쓴 사람의 뜻과 다르게 읽었을 수 있다. | 주의가 가리키는 줄을 고친다. 어휘, 범위, 예시에 걸린 주의는 고치지 않고 사람에게 알린다. |

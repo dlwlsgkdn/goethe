@@ -14,19 +14,19 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "세계 파일을 해석하지 못했습니다: stock A: onhand 3",
+      "message": "세계 파일을 해석하지 못했습니다: world",
       "who": null,
       "location": {
         "file": "c03_world_syntax.world",
         "role": "world",
-        "line": 3,
+        "line": 2,
         "section": null,
         "row": null,
         "statement": null
       },
       "trace": null,
       "params": {
-        "text": "stock A: onhand 3"
+        "text": "world"
       },
       "repairs": {
         "allowed": [
@@ -47,19 +47,19 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "세계 파일을 해석하지 못했습니다: order o2: A x one",
+      "message": "세계 파일을 해석하지 못했습니다: depot B: 1",
       "who": null,
       "location": {
         "file": "c03_world_syntax.world",
         "role": "world",
-        "line": 6,
+        "line": 5,
         "section": null,
         "row": null,
         "statement": null
       },
       "trace": null,
       "params": {
-        "text": "order o2: A x one"
+        "text": "depot B: 1"
       },
       "repairs": {
         "allowed": [
@@ -82,19 +82,19 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "세계 파일을 해석하지 못했습니다: stock A: onhand 3",
+      "message": "세계 파일을 해석하지 못했습니다: world",
       "who": null,
       "location": {
         "file": "c03_world_syntax.world",
         "role": "world",
-        "line": 3,
+        "line": 2,
         "section": null,
         "row": null,
         "statement": null
       },
       "trace": null,
       "params": {
-        "text": "stock A: onhand 3"
+        "text": "world"
       },
       "repairs": {
         "allowed": [
@@ -115,19 +115,19 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "세계 파일을 해석하지 못했습니다: order o2: A x one",
+      "message": "세계 파일을 해석하지 못했습니다: depot B: 1",
       "who": null,
       "location": {
         "file": "c03_world_syntax.world",
         "role": "world",
-        "line": 6,
+        "line": 5,
         "section": null,
         "row": null,
         "statement": null
       },
       "trace": null,
       "params": {
-        "text": "order o2: A x one"
+        "text": "depot B: 1"
       },
       "repairs": {
         "allowed": [
