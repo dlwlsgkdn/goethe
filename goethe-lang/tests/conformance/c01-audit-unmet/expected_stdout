@@ -3,7 +3,7 @@
   문장      요구                상태  달성한 증거
   lifecycle checked, tested     미달  [checked up to small]
   A1        monitored           미달  [없음]
-  A2        assumed             충족  [assumed]
+  A2        assumed             신뢰  [증거 없음]
   I1        checked             충족  [checked up to small]
   I2        checked, tested     미달  [checked up to small]
   I3        checked             충족  [checked up to small]

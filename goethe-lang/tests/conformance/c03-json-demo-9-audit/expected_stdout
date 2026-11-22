@@ -24,10 +24,12 @@
         "tested"
       ],
       "ok": true,
+      "status": "met",
       "evidence": [
         "checked up to small",
         "tested 77109 cases, order_service.py@c40fa197db20"
       ],
+      "trusted": [],
       "diagnostic": null
     },
     {
@@ -36,9 +38,11 @@
         "monitored"
       ],
       "ok": true,
+      "status": "met",
       "evidence": [
         "monitored, log_ok.jsonl"
       ],
+      "trusted": [],
       "diagnostic": null
     },
     {
@@ -47,7 +51,9 @@
         "assumed"
       ],
       "ok": true,
-      "evidence": [
+      "status": "trusted",
+      "evidence": [],
+      "trusted": [
         "assumed"
       ],
       "diagnostic": null
@@ -58,10 +64,12 @@
         "checked"
       ],
       "ok": true,
+      "status": "met",
       "evidence": [
         "checked up to small",
         "tested 77109 cases, order_service.py@c40fa197db20"
       ],
+      "trusted": [],
       "diagnostic": null
     },
     {
@@ -71,10 +79,12 @@
         "tested"
       ],
       "ok": true,
+      "status": "met",
       "evidence": [
         "checked up to small",
         "tested 77109 cases, order_service.py@c40fa197db20"
       ],
+      "trusted": [],
       "diagnostic": null
     },
     {
@@ -83,10 +93,12 @@
         "checked"
       ],
       "ok": true,
+      "status": "met",
       "evidence": [
         "checked up to small",
         "tested 77109 cases, order_service.py@c40fa197db20"
       ],
+      "trusted": [],
       "diagnostic": null
     },
     {
@@ -95,10 +107,12 @@
         "checked"
       ],
       "ok": true,
+      "status": "met",
       "evidence": [
         "checked up to small",
         "tested 77109 cases, order_service.py@c40fa197db20"
       ],
+      "trusted": [],
       "diagnostic": null
     },
     {
@@ -108,10 +122,12 @@
         "tested"
       ],
       "ok": true,
+      "status": "met",
       "evidence": [
         "checked up to small",
         "tested 77109 cases, order_service.py@c40fa197db20"
       ],
+      "trusted": [],
       "diagnostic": null
     },
     {
@@ -121,12 +137,17 @@
         "monitored"
       ],
       "ok": true,
+      "status": "met",
       "evidence": [
         "checked up to small",
         "monitored, log_ok.jsonl"
       ],
+      "trusted": [],
       "diagnostic": null
     }
+  ],
+  "taken_on_trust": [
+    "A2"
   ],
   "unmet": 0,
   "trust": {

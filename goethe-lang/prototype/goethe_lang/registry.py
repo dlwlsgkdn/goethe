@@ -467,6 +467,13 @@ entry("tested-void", "warning", "주의", "tested 증거를 무효로 처리했�
              "missing": "구현 {path} 을(를) 찾을 수 없습니다",
              "changed": "구현 {path} 이(가) 테스트한 뒤에 바뀌었습니다 (기록 {recorded}, 현재 {current})"})
 entry("evidence-unmet", "error", "미달", "{id}: 요구한 증거 {missing} 이(가) 없습니다", "unmet")
+# C-20 증거(발견 4): 요구가 없는 문장은 모든 명령을 통과해도 아무것도 확인되지 않은 것이다
+guide("requires-empty", "`미달` (audit): `요구하는 증거(requires)가 없습니다`",
+      "문장이 요구하는 증거를 적지 않아 무엇으로도 확인되지 않는다.",
+      ["4절의 표에서 그 문장이 요구할 수 있는 증거를 `requires`로 적는다.",
+       "어떤 증거를 요구할지 정할 수 없으면 사람에게 묻는다."], ["lower-requires"], "conditional")
+entry("requires-empty", "error", "미달",
+      "{id}: 요구하는 증거(requires)가 없습니다. 요구가 없는 문장은 충족으로 치지 않습니다", "requires-empty")
 entry("unapproved", "error", "주의", "승인되지 않은 진술입니다.", "unapproved")
 
 

@@ -235,9 +235,11 @@
         "tested"
       ],
       "ok": false,
+      "status": "unmet",
       "evidence": [
         "checked up to small"
       ],
+      "trusted": [],
       "diagnostic": {
         "code": "evidence-unmet",
         "severity": "error",
@@ -281,7 +283,9 @@
         "monitored"
       ],
       "ok": false,
+      "status": "unmet",
       "evidence": [],
+      "trusted": [],
       "diagnostic": {
         "code": "evidence-unmet",
         "severity": "error",
@@ -325,7 +329,9 @@
         "assumed"
       ],
       "ok": true,
-      "evidence": [
+      "status": "trusted",
+      "evidence": [],
+      "trusted": [
         "assumed"
       ],
       "diagnostic": null
@@ -336,9 +342,11 @@
         "checked"
       ],
       "ok": true,
+      "status": "met",
       "evidence": [
         "checked up to small"
       ],
+      "trusted": [],
       "diagnostic": null
     },
     {
@@ -348,9 +356,11 @@
         "tested"
       ],
       "ok": false,
+      "status": "unmet",
       "evidence": [
         "checked up to small"
       ],
+      "trusted": [],
       "diagnostic": {
         "code": "evidence-unmet",
         "severity": "error",
@@ -394,9 +404,11 @@
         "checked"
       ],
       "ok": true,
+      "status": "met",
       "evidence": [
         "checked up to small"
       ],
+      "trusted": [],
       "diagnostic": null
     },
     {
@@ -405,9 +417,11 @@
         "checked"
       ],
       "ok": true,
+      "status": "met",
       "evidence": [
         "checked up to small"
       ],
+      "trusted": [],
       "diagnostic": null
     },
     {
@@ -417,9 +431,11 @@
         "tested"
       ],
       "ok": false,
+      "status": "unmet",
       "evidence": [
         "checked up to small"
       ],
+      "trusted": [],
       "diagnostic": {
         "code": "evidence-unmet",
         "severity": "error",
@@ -464,9 +480,11 @@
         "monitored"
       ],
       "ok": false,
+      "status": "unmet",
       "evidence": [
         "checked up to small"
       ],
+      "trusted": [],
       "diagnostic": {
         "code": "evidence-unmet",
         "severity": "error",
@@ -504,6 +522,9 @@
         "ask_human": "never"
       }
     }
+  ],
+  "taken_on_trust": [
+    "A2"
   ],
   "unmet": 5,
   "trust": {

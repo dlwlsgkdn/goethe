@@ -375,7 +375,9 @@
         "tested"
       ],
       "ok": false,
+      "status": "unmet",
       "evidence": [],
+      "trusted": [],
       "diagnostic": {
         "code": "evidence-unmet",
         "severity": "error",
@@ -420,7 +422,9 @@
         "monitored"
       ],
       "ok": false,
+      "status": "unmet",
       "evidence": [],
+      "trusted": [],
       "diagnostic": {
         "code": "evidence-unmet",
         "severity": "error",
@@ -464,7 +468,9 @@
         "assumed"
       ],
       "ok": true,
-      "evidence": [
+      "status": "trusted",
+      "evidence": [],
+      "trusted": [
         "assumed"
       ],
       "diagnostic": null
@@ -475,7 +481,9 @@
         "checked"
       ],
       "ok": false,
+      "status": "unmet",
       "evidence": [],
+      "trusted": [],
       "diagnostic": {
         "code": "evidence-unmet",
         "severity": "error",
@@ -520,7 +528,9 @@
         "tested"
       ],
       "ok": false,
+      "status": "unmet",
       "evidence": [],
+      "trusted": [],
       "diagnostic": {
         "code": "evidence-unmet",
         "severity": "error",
@@ -565,7 +575,9 @@
         "checked"
       ],
       "ok": false,
+      "status": "unmet",
       "evidence": [],
+      "trusted": [],
       "diagnostic": {
         "code": "evidence-unmet",
         "severity": "error",
@@ -609,7 +621,9 @@
         "checked"
       ],
       "ok": false,
+      "status": "unmet",
       "evidence": [],
+      "trusted": [],
       "diagnostic": {
         "code": "evidence-unmet",
         "severity": "error",
@@ -653,7 +667,9 @@
         "tested"
       ],
       "ok": false,
+      "status": "unmet",
       "evidence": [],
+      "trusted": [],
       "diagnostic": {
         "code": "evidence-unmet",
         "severity": "error",
@@ -698,7 +714,9 @@
         "monitored"
       ],
       "ok": false,
+      "status": "unmet",
       "evidence": [],
+      "trusted": [],
       "diagnostic": {
         "code": "evidence-unmet",
         "severity": "error",
@@ -737,6 +755,9 @@
         "ask_human": "never"
       }
     }
+  ],
+  "taken_on_trust": [
+    "A2"
   ],
   "unmet": 8,
   "trust": {

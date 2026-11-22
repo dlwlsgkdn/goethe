@@ -194,7 +194,7 @@ $ python3 goethe.py audit place_order.goethe
   문장      요구                상태  달성한 증거
   lifecycle checked, tested     충족  [checked up to small; tested 77109 cases, order_service.py@c40fa197db20]
   A1        monitored           충족  [monitored, log_ok.jsonl]
-  A2        assumed             충족  [assumed]
+  A2        assumed             신뢰  [증거 없음]
   I1        checked             충족  [checked up to small; tested 77109 cases, order_service.py@c40fa197db20]
   I2        checked, tested     충족  [checked up to small; tested 77109 cases, order_service.py@c40fa197db20]
   I3        checked             충족  [checked up to small; tested 77109 cases, order_service.py@c40fa197db20]
@@ -209,5 +209,5 @@ $ python3 goethe.py audit place_order.goethe
   다른 기능에 넘긴 칸 1개: #8 → RefundOrder
   이 기능 밖의 문장에 기댄 것 1개 (확인하지 않음): I1 given Inventory.I2
 
-결과: 통과. 모든 문장이 요구한 증거를 갖췄습니다.
+결과: 통과. 문장 9개 가운데 8개가 요구한 증거를 갖췄고, 1개(A2)는 증거 없이 신뢰합니다.
 (종료 코드 0)
