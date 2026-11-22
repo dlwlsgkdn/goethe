@@ -131,14 +131,14 @@ class AuditTest(unittest.TestCase):
         self.assertIn("  미달  A1: assumed 는 opaque 가정에만 요구할 수 있습니다.", out)
 
     def test_assumed_does_not_cover_missing_evidence(self):
-        self.variant("mixed.goethe", lambda s: s.replace(
-            "count of PaymentRequested(order) at most 1\n      requires checked\n",
-            "count of PaymentRequested(order) at most 1\n      requires proved, assumed\n"))
+        """opaque 가정이라도 assumed 와 함께 요구한 다른 증거는 채워야 한다."""
+        self.variant("mixed.goethe", lambda s: s.replace("      requires assumed\n", "      requires proved, assumed\n", 1))
         code, out, res = self.audit("mixed.goethe")
         self.assertEqual(code, 1, out)
-        i3 = self.rows(res)["I3"]
-        self.assertEqual((i3["ok"], i3["status"]), (False, "unmet"))
-        self.assertEqual(i3["diagnostic"]["params"]["missing"], "proved")
+        a2 = self.rows(res)["A2"]
+        self.assertEqual((a2["ok"], a2["status"], a2["diagnostic"]["code"]), (False, "unmet", "evidence-unmet"))
+        self.assertEqual(a2["diagnostic"]["params"]["missing"], "proved")
+        self.assertEqual(res["taken_on_trust"], [])
 
     def test_assumed_in_the_ledger_is_not_evidence(self):
         """장부에 손으로 적은 assumed 는 다른 증거를 대신하지 못한다."""

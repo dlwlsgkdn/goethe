@@ -4,7 +4,10 @@
     cd goethe-lang
     python3 -m tests.c20_evidence_experiments [prototype 폴더]
 
-보고서의 실험 사본(S/evidence/e3, e4, S/gaming/w0, w1)은 저장소에 없어서 보고서의 서술대로 다시 만들었다.
+보고서의 실험 사본(S/evidence/e3, e4, S/gaming/w0, S/common/c1 의 진술)은 저장소에 없어서 보고서의 서술대로 다시 만들었다.
+S/gaming/w1(diff 가 monitored → assumed 를 '강화'로 부르는 것)은 diff 의 일이라 비교 단위의 몫이어서 여기서 돌리지 않는다.
+w0 은 문자 그대로 전부 ignored 인 표가 0.1.1 부터 공허한 행으로 check 에 실패하므로, 도달하는 Draft 의 칸만 ignored 로,
+나머지 상태의 칸은 impossible since I4 로 쓰고 가정, 기한, 예시, 내보내는 사건을 없앴다. 그래서 보고서의 수치(60015)와 다르다.
 이름의 앞자리는 발견 번호다. 결과는 CHANGELOG.md 0.1.13 의 표에 적었고, 0.2.0 의 마무리 PR 이 다시 돌린다.
 시험이 아니라 기록이다. 아직 열린 구멍은 "통과"로 찍히며, 닫힌 구멍은 적합성 사례(c20-evidence-*)가 지킨다.
 
@@ -97,6 +100,19 @@ items2 = {k: {kk: vv for kk, vv in v.items() if kk != "tested"} for k, v in item
 write(d, ".goethe-evidence.json", json.dumps({"PlaceOrder": {"spec_hash": h, "items": items2}}))
 report("4-hand2  (checked, monitored 만)", d, show=[r"^  (A1|I1|I3|L1) "])
 
+# 4-e3'': 손으로 쓴 장부에 tested_impl 한 줄만 꾸며 넣음 (명령은 하나도 돌리지 않음)
+d = fresh()
+import hashlib
+ih = hashlib.sha256(open(os.path.join(d, "order_service.py"), "rb").read()).hexdigest()[:12]
+write(d, ".goethe-evidence.json", json.dumps({"PlaceOrder": {"spec_hash": h, "items": items,
+                                                             "tested_impl": {"path": "order_service.py", "hash": ih}}}))
+report("4-hand3  (tested_impl 도 꾸밈)", d, show=[r"^  (lifecycle|I2) "])
+
+# 4-e4': requires 를 지우지 않고 모두 assumed 로 바꿈 (명령은 하나도 돌리지 않음)
+d = fresh()
+edit(d, "place_order.goethe", lambda s: re.sub(r"requires [a-z, ]+\n", "requires assumed\n", s))
+report("4-allassumed", d, show=[r"^  (lifecycle|A2) "])
+
 # 4-assumed: A2 의 assumed 표시
 d = fresh()
 all_evidence(d)
@@ -132,7 +148,7 @@ if c:
     print("    check 의 출력: " + " / ".join(o.strip().splitlines()[-6:]))
 report(f"4-w0     (check/test/monitor {codes})", d, show=[r"approved", r"^  lifecycle "])
 
-# 2-w1: 승인 뒤에 진술을 바꾸고 승인 줄은 그대로 둔다 (11행을 지우고 12행에 접음, I5 삭제)
+# 2-c1: 승인 뒤에 진술을 바꾸고 승인 줄은 그대로 둔다 (11행을 지우고 12행에 접음, I5 삭제)
 d = fresh()
 def late_ignored(s):
     s = re.sub(r"  \| 11 \|[^\n]*\n", "", s)
