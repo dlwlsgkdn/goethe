@@ -93,12 +93,13 @@ $ python3 goethe.py test place_order.goethe --impl order_service_buggy.py
 
 진술의 변이 7개 중 4개는 불변식과 기한이 스스로 배제하고, 1개는 이전에 답한 예시가 배제합니다. 사람에게는 2개만 묻습니다.
 
+<!-- goethe-output -->
 ```
 $ python3 goethe.py questions place_order.goethe
   질문 1 / 2     대상: lifecycle #2 의 emits OrderRejected
     시나리오 : Submit(o1) → Submit(o3)      [o3 의 주문 내용: A x 2]
     현재 진술: o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)
-    변이     : o3: Draft → Draft, emits nothing  (lifecycle #2)
+    변이     : o3: Draft → Draft, emits nothing  (lifecycle #2)      (OrderRejected 을(를) 내보내지 않음)
     어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
 ```
 

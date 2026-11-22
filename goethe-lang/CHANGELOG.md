@@ -30,7 +30,7 @@
 
 - 적합성 묶음 `tests/conformance/`를 더했습니다. 사례 21개입니다. `run_demo.sh`의 실행 아홉 개와, `docs/guide-ai.md` §8의 결과 종류마다 부정 예시 하나씩(조건 겹침과 빔은 따로)입니다. `python3 -m tests.conformance`로 돌리고, `--bless`로 기대 출력을 갱신합니다.
 - 부정 예시의 고정 자료를 `tests/fixtures/`에 두었습니다. 모두 `prototype/`의 원본에서 한 군데만 바꾼 것입니다.
-- 문서 출력 검사 `python3 -m tests.doc_outputs`를 더했습니다. `<!-- goethe-output -->` 표지가 붙은 코드 블록의 출력 줄이 실제 출력에 같은 순서로 나타나는지 봅니다. `README.md`의 출력 블록 넷 가운데 셋에 표지를 달았습니다. `questions` 블록과 `docs/guide-human.md`의 블록 셋은 옮긴 출력이 실제 출력과 글자까지 같지 않아 아직 표지를 달지 않았습니다.
+- 문서 출력 검사 `python3 -m tests.doc_outputs`를 더했습니다. `<!-- goethe-output -->` 표지가 붙은 코드 블록의 출력 줄이 실제 출력에 같은 순서로 나타나는지 봅니다. `README.md`의 출력 블록 넷에 모두 표지를 달았습니다. 그중 `questions` 블록의 "변이" 줄은 실제 출력 줄의 앞부분만 옮겨져 있어서, 소유자의 결정에 따라 실제 줄 전체로 고쳤습니다. `docs/guide-human.md`의 블록 셋은 옮긴 출력이 실제 출력과 글자까지 같지 않아 아직 표지를 달지 않았고, 프로젝트 세션에 넘겼습니다.
 - CI의 goethe-lang 작업에 적합성 묶음, 문서 출력 검사, 두 도구의 테스트를 더했습니다.
 
 ## 0.1.4 (2026-11-22)
