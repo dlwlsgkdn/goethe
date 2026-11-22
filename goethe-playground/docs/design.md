@@ -756,12 +756,12 @@ goethe/
 
 GitHub Actions 워크플로 하나다. 비공개 저장소의 무료 한도는 월 $12이고 Linux 2코어로 2,000분이다(host 4.4절).
 
-저장소에는 이미 `.github/workflows/ci.yml`이 있다. job `goethe-lang`(Python 3.13)이 아래 `core`의 일을 하고, 모듈마다 `VERSION`과 `CHANGELOG.md`의 일치를 본다. 0단계에서 이 job에 3.9와 3.14를 더하는 것으로 `core`를 대신한다. `release` job이 `main`을 자동으로 옮기는 것이 `CONVENTIONS.md`의 "병합과 태그는 사람이 한다"와 맞는지는 0단계에서 정한다. 맞지 않는다고 보면 `release`는 사람이 옮긴다.
+저장소에는 이미 `.github/workflows/ci.yml`이 있다. job `goethe-lang`(Python 3.13)이 아래 `core`의 일을 하고, 모듈마다 `VERSION`과 `CHANGELOG.md`의 일치를 본다. 0단계에서 이 job에 3.9와 3.14를 더하는 것으로 `core`를 대신한다. 0단계에서 `release` job은 두지 않기로 정했다(2026-11-22, Claude 제안). CI가 `main`을 다른 브랜치로 자동으로 옮기면 `CONVENTIONS.md`의 "병합과 태그는 사람이 한다"와 부딪힌다. 대신 PR마다 CI가 돌고 사람이 통과를 보고 병합하므로, 사람이 병합한 `main`이 곧 배포되는 판이다(9절).
 
 1. **`core`** (0단계부터). Python 3.9와 3.14에서 `cd goethe-lang/prototype && python3 -m unittest test_goethe`(2단계부터 `test_goethe_json`도)와 `sh run_demo.sh | diff - demo_output.txt`를 돌린다(host 4.3절). 3.14를 넣는 것은 Pyodide 314의 파이썬이 3.14.2이고 `goethe.py`는 3.9.6과 3.13에서만 돌려 봤기 때문이다(host 3.3절, goethe-lang/README.md:56).
 2. **`press`** (1단계부터). Python 3.9와 3.14 양쪽에서 `cd goethe-playground/press && python3 -m unittest test_press`와 `build.py --check`를 돌린다. `python3 -m unittest goethe-playground/press/test_press.py` 꼴은 형제 모듈을 찾지 못한다(재실행 17). 두 판에서 `--check`가 커밋된 `site/`와 바이트까지 같아야 하므로, 조판기와 채점기가 3.14에서 같은 결과를 내는지를 브라우저 없이 본다. 빌드 안에서 확인하는 것은 다음과 같다. 도판의 글이 실제 출력과 같은가. 교정지의 글자열이 CLI 출력과 같은가. 연습의 증명이 서는가(전 조합 포함). 틀이 check를 통과하는가. 틀 카드와 힌트가 인용한 문구가 실제 출력에 있는가. 원고의 셸 명령이 자리와 같은 파일을 만드는가. 책의 모든 글자가 글꼴에 있는가. 원고의 인용이 실제 출력과 다른 곳은 어디인가(보고).
 3. **`selftest`** (1단계부터). `python3 -m http.server -d goethe-playground/site`를 띄우고 헤드리스 Chromium으로 `selftest.html`을 연다. 구동은 CI에서만 쓰는 `pip install playwright`다. 이 쪽은 브라우저의 Pyodide에서 (가) 모든 도판과 틀의 시작 상태를 돌려 빌드가 찍은 글과 견주고, (나) `proofs.json`의 견본을 자리 적용부터 워커 경로로 다시 돌려 기대한 종료 코드와 힌트가 나오는지 보고, (다) `sys.version`과 Pyodide의 판을 `versions.json`과 대조한다. 실측의 9/9를 책 전체로 넓힌 것이고, 네이티브 3.9와 Pyodide 3.14.2의 차이와 자바스크립트가 맡은 경로의 어긋남을 여기서 잡는다. 커밋 없이도 바뀌는 것(브라우저, CDN)을 위해 주 1회 `schedule`로도 돌리고, 그때는 Firefox와 WebKit에서도 돌려 결과를 기록한다(실패해도 배포를 막지 않는다). 러너에서 Playwright의 브라우저가 Pyodide를 돌리는지는 해 보지 않았다(14절).
-4. **`release`** (1단계부터). 위 세 job이 모두 통과한 `main`을 `release` 브랜치로 fast-forward 한다. 호스트는 `release`만 내보낸다(9절).
+4. ~~`release`~~ 두지 않는다(위 문단). 호스트는 `main`을 내보낸다(9절).
 
 빌드 자체는 Node에도 Playwright에도 기대지 않는다. 헤드리스 브라우저는 CI의 대조에만 쓴다. Node 위의 Pyodide로 대조하는 길(host 4.3절)은 워커가 엔진을 싣는 경로와 자리 적용 경로를 보지 못해 택하지 않았다.
 
@@ -769,10 +769,11 @@ GitHub Actions 워크플로 하나다. 비공개 저장소의 무료 한도는 �
 
 **호스트.** Vercel Hobby에 GitHub 연동으로 올린다.
 
-- Root Directory는 `goethe-playground/site`, 프리셋은 "Other", 빌드 명령은 비운다. 그러면 빌드 없이 그대로 서빙된다(host 2.1절). 루트가 `site/`이므로 저장소의 다른 파일은 나가지 않는다(host 4.2절 E의 위험을 피한다).
-- **프로덕션 브랜치는 `release`다.** GitHub 연동은 커밋된 `site/`를 CI 결과와 무관하게 push마다 내보내므로, CI가 통과한 커밋만 `release`로 옮긴다(8.4절). 이 설정이 Hobby에서 되는지와 Actions의 push가 배포를 일으키는지는 확인하지 못했다(14절). 안 되면 `build.py --check`를 pre-push 훅으로 두어 낡은 `site/`가 올라가지 않게 한다.
+- **실제 설정(2026-11-22, 0단계).** 프로젝트 `goethe-playground`, 프리셋 "Other", Root Directory `goethe-playground`, Output Directory `site`(덮어쓰기), 빌드와 설치 명령은 덮어쓰기를 켜고 비움. 그러면 빌드 없이 `site/`만 서빙된다(host 2.1절). 처음 설계는 Root Directory를 `goethe-playground/site`로 적었으나, 프로젝트를 만들 때 `main`에 그 폴더가 없어 선택할 수 없었다. Root와 Output의 조합이 같은 결과를 낸다. 대시보드: https://vercel.com/another-lang/goethe-playground
+- **프로덕션 브랜치는 `main`이다.** 처음 설계는 CI가 통과한 커밋만 `release`로 옮겨 내보내려 했으나 0단계에서 버렸다(8.4절). `main`에는 PR을 사람이 병합해야만 들어가고 PR마다 CI가 돈다. PR 브랜치마다 미리보기 배포가 생기며 GitHub의 검사 목록에 `Vercel`로 뜬다.
+- **보호는 Vercel Authentication, 범위 All Deployments다.** 로그인하지 않은 `curl` 요청이 브랜치 미리보기, `goethe-playground-another-lang.vercel.app`, `goethe-playground.vercel.app` 모두에서 Vercel 로그인 페이지로 302 되돌려지는 것을 확인했다(2026-11-22).
 - 비공개 저장소를 무료로 연동 배포할 수 있다고 문서가 밝힌 곳은 개인 계정 소유일 때의 Vercel뿐이다(host 2절, 6절). 저장소는 개인 계정 소유다(2026-11-22 GitHub API: `owner.type` 이 `User`, `visibility` 가 `private`). 그래서 이 조건은 선다.
-- 프로젝트는 Vercel 팀 `another-lang`(id `team_PcgPplxFjJzRLnTglQzYNRXj`)에 둔다. 사용자가 2026-11-22 이 팀의 이름을 `DDAK`에서 바꿨고, 그 시점에 팀에 프로젝트는 하나도 없었다. 연결 경로로는 팀의 요금제(Hobby인지 Pro인지)를 읽지 못했으므로, 위의 Hobby 조건(비공개 저장소 연동, 비상업, Authentication 포함)은 0단계에서 대시보드로 확인한다.
+- 프로젝트는 Vercel 팀 `another-lang`(id `team_PcgPplxFjJzRLnTglQzYNRXj`)에 둔다. 사용자가 2026-11-22 이 팀의 이름을 `DDAK`에서 바꿨고, 그 시점에 팀에 프로젝트는 하나도 없었다. 팀의 요금제는 대시보드에서 Hobby로 확인했다(0단계). 이 세션의 Vercel 연결 도구는 프로젝트를 만들거나 읽지 못해(403, 404), 프로젝트는 사용자의 Chrome으로 대시보드에서 만들었다. 만들 때 Vercel이 본인 확인 코드를 요구했다.
 - Pyodide는 jsDelivr에서 받으므로 Vercel의 대역폭 100GB에 잡히지 않는다(host 3.3절). jsDelivr가 막힌 망에서는 엔진이 뜨지 않고 인쇄 상태까지만 보인다. 직접 호스팅으로 바꾸려면 `versions.json`의 주소 하나를 고치고 파일 5개 13.5MB를 `site/`에 싣는다. 그 경우 100GB는 월 약 16,000회 첫 방문분이다(host 3.3절). 직접 호스팅은 문서로만 확인됐고 실험하지 않았다(tech 1f절).
 - `site/`는 헤더 설정이 필요 없는 정적 폴더라 다른 호스트로 폴더째 옮겨진다. GitHub Pages도 된다(host 2.2절). 다만 Pages는 무료 요금제에서 저장소가 공개여야 한다.
 
@@ -852,7 +853,7 @@ GitHub Actions 워크플로 하나다. 비공개 저장소의 무료 한도는 �
 - `workshop.html`과 `workshop.js`: 원문 입력 셋, 틀 셋과 카드, 파일 들이기, [찍기], [질문 뽑기](변이 수와 예상 시간), [직전 판과 견주기](diff), 판정 줄, 교정지와 달라진 줄 표시, [청탁서 복사](대화창용과 에이전트용), [교정지 복사], [원고 내려받기].
 - `worker.mjs`, `runner.py`, jsDelivr의 Pyodide.
 - 감시 타이머, `terminate()`와 재생성, 대기열, questions의 문(4절).
-- `build.py`의 골격(엔진 복사, 틀의 포장과 check 확인, 카드의 메시지 채움), `selftest.html`, CI의 `press`와 `selftest`와 `release`.
+- `build.py`의 골격(엔진 복사, 틀의 포장과 check 확인, 카드의 메시지 채움), `selftest.html`, CI의 `press`와 `selftest`.
 - `goethe-playground/`의 골격과 최상위 README의 모듈 표 한 행.
 
 **완료 판정 조건.**

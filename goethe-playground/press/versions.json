@@ -1,0 +1,8 @@
+{
+  "_about": "Pyodide와 그 안의 Python 판 번호를 적는 유일한 곳이다 (설계 8.1). tools/stage_engine.py 가 site/engine/manifest.json 에 옮겨 적고, 페이지와 워커는 그 manifest 만 읽는다. indexURL 의 {version} 은 version 으로 바뀐다. 직접 호스팅으로 바꿀 때는 indexURL 하나만 고친다 (설계 9절).",
+  "pyodide": {
+    "version": "314.0.8",
+    "python": "3.14.2",
+    "indexURL": "https://cdn.jsdelivr.net/pyodide/v{version}/full/"
+  }
+}
