@@ -6,6 +6,7 @@
 
 - 요구하는 증거(requires)가 없는 문장은 감사에서 충족이 아니라 미달이다.
 - assumed 는 증거가 아니므로 감사 표에 충족이 아니라 신뢰(증거 없음)로 나온다.
+- assumed 는 opaque 가정에만 요구할 수 있다(guide-ai.md 4절). 다른 문장에서는 미달이다.
 
 사례마다 prototype/ 을 적합성 묶음과 같은 방식으로 임시 폴더에 복사해서 돌린다.
 """
@@ -99,14 +100,35 @@ class AuditTest(unittest.TestCase):
         i1 = self.rows(res)["I1"]
         self.assertEqual((i1["status"], i1["trusted"]), ("met", []))
 
-    def test_assumed_beside_other_evidence_is_still_trusted(self):
+    def test_assumed_is_only_for_opaque_assumptions(self):
+        """guide-ai.md 4절: assumed 는 opaque 가정에만 요구할 수 있다. 다른 문장에서는 증거 없이 통과시키지 않는다."""
         self.variant("mixed.goethe", lambda s: s.replace(
             "count of PaymentRequested(order) at most 1\n      requires checked\n",
             "count of PaymentRequested(order) at most 1\n      requires checked, assumed\n"))
         code, out, res = self.audit("mixed.goethe")
-        self.assertEqual(code, 0, out)
-        self.assertRegex(out, r"\n  I3        assumed, checked\s+신뢰  \[checked up to small; tested 77109 cases")
-        self.assertEqual(res["taken_on_trust"], ["A2", "I3"])
+        self.assertEqual(code, 1, out)
+        self.assertRegex(out, r"\n  I3        assumed, checked\s+미달  \[checked up to small; tested 77109 cases")
+        self.assertIn("  미달  I3: assumed 는 opaque 가정에만 요구할 수 있습니다.", out)
+        i3 = self.rows(res)["I3"]
+        self.assertEqual((i3["ok"], i3["status"], i3["diagnostic"]["code"]), (False, "unmet", "assumed-not-allowed"))
+        self.assertEqual(res["taken_on_trust"], ["A2"])
+
+    def test_every_statement_assumed_fails(self):
+        """빈 requires 를 막아도 requires assumed 로 바꿔 쓰면 같은 거짓 통과가 된다(발견 4의 e4)."""
+        self.variant("all_assumed.goethe", lambda s: re.sub(r"requires [a-z, ]+\n", "requires assumed\n", s))
+        code, out = self.goethe("audit all_assumed.goethe")
+        self.assertEqual(code, 1, out)
+        self.assertIn("결과: 실패. 요구 증거 미달 8건.", out)
+        self.assertIn("\n  A2        assumed             신뢰  [증거 없음]\n", out)
+        res = json.loads(self.goethe("audit all_assumed.goethe --json")[1])
+        codes = [d["code"] for d in res["diagnostics"]]
+        self.assertEqual(codes.count("assumed-not-allowed"), 8)
+
+    def test_fixed_form_assumption_cannot_be_assumed(self):
+        self.variant("a1.goethe", lambda s: s.replace("      requires monitored\n", "      requires assumed\n", 1))
+        code, out = self.goethe("audit a1.goethe")
+        self.assertEqual(code, 1, out)
+        self.assertIn("  미달  A1: assumed 는 opaque 가정에만 요구할 수 있습니다.", out)
 
     def test_assumed_does_not_cover_missing_evidence(self):
         self.variant("mixed.goethe", lambda s: s.replace(
