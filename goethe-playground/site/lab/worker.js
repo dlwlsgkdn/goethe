@@ -5,7 +5,8 @@
 // 확장자를 .mjs 가 아니라 .js 로 둔 것은 python3 -m http.server 가 판과 기계에 따라 .mjs 에
 // 자바스크립트 MIME 을 주지 않을 수 있어서다. 모듈 워커인 것은 같다.
 //
-// 요청  {id, cmd: "init", indexURL, engineURL, engineSha256, runnerURL}
+// 요청  {id, cmd: "init", indexURL, engineURL, engineSha256, packageFiles: [{path, url, sha256}], runnerURL}
+//       packageFiles 는 검사기 패키지 goethe_lang/ 의 모듈들이다(goethe-lang C-02 부터). path 는 /engine 아래의 자리다.
 //       {id, cmd: "job", files: {이름: 글}, argvs: [[명령, 인자…], …]}
 // 응답  {id, ok: true, result} | {id, ok: false, error}
 //       job 은 명령이 하나 끝날 때마다 {id, progress: {i, …}} 를 먼저 보낸다.
@@ -33,17 +34,34 @@ async function init(req) {
   py = await loadPyodide({ indexURL: req.indexURL });
   const t2 = performance.now();
 
-  const [engineBuf, runnerText] = await Promise.all([
+  const pkg = req.packageFiles || [];
+  for (const f of pkg) {
+    if (!/^[A-Za-z_][A-Za-z0-9_]*\/[A-Za-z_][A-Za-z0-9_]*\.py$/.test(f.path)) {
+      throw new Error(`검사기 패키지의 파일 자리가 올바르지 않습니다: ${f.path}`);
+    }
+  }
+  const [engineBuf, runnerText, ...pkgBufs] = await Promise.all([
     fetchOk(req.engineURL).then((r) => r.arrayBuffer()),
     fetchOk(req.runnerURL).then((r) => r.text()),
+    ...pkg.map((f) => fetchOk(f.url).then((r) => r.arrayBuffer())),
   ]);
   const engineSha = await sha256Hex(engineBuf);
   if (engineSha !== req.engineSha256) {
     throw new Error(`엔진 파일의 해시가 manifest 와 다릅니다 (받은 것 ${engineSha.slice(0, 12)}, manifest ${req.engineSha256.slice(0, 12)})`);
   }
+  for (let i = 0; i < pkg.length; i++) {
+    const got = await sha256Hex(pkgBufs[i]);
+    if (got !== pkg[i].sha256) {
+      throw new Error(`${pkg[i].path} 의 해시가 manifest 와 다릅니다 (받은 것 ${got.slice(0, 12)}, manifest ${pkg[i].sha256.slice(0, 12)})`);
+    }
+  }
   py.FS.mkdirTree("/engine");
   py.FS.mkdirTree("/run");
   py.FS.writeFile("/engine/goethe.py", new Uint8Array(engineBuf));
+  pkg.forEach((f, i) => {
+    py.FS.mkdirTree("/engine/" + f.path.split("/")[0]);
+    py.FS.writeFile("/engine/" + f.path, new Uint8Array(pkgBufs[i]));
+  });
   py.FS.writeFile("/engine/runner.py", runnerText, { encoding: "utf8" });
   py.runPython("import sys; sys.path.insert(0, '/engine')");
   runner = py.pyimport("runner");

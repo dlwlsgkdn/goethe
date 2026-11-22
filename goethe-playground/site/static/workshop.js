@@ -80,10 +80,12 @@ class Engine {
     w.onmessage = (ev) => { if (this.worker === w) this.onMessage(ev.data); };
     w.onerror = (ev) => { if (this.worker === w) this.onWorkerError(ev.message || "워커가 멈췄습니다"); };
     const at = (p) => new URL(p, this.base).href;
+    const pkg = this.m.engine.package;   // 검사기 패키지 goethe_lang/ 의 모듈들 (설계 8.3)
     w.postMessage({
       id, cmd: "init",
       indexURL: this.m.pyodide.indexURL,
       engineURL: at(this.m.engine.file), engineSha256: this.m.engine.sha256,
+      packageFiles: pkg ? pkg.files.map((f) => ({ path: `${pkg.dir}/${f.name}`, url: at(f.file), sha256: f.sha256 })) : [],
       runnerURL: at(this.m.runner.file), runnerSha256: this.m.runner.sha256,
     });
     return this.readyPromise;

@@ -2,6 +2,17 @@
 
 버전 규칙과 작업 주기는 저장소 최상위의 [`CONVENTIONS.md`](../CONVENTIONS.md)에 있습니다. 최신 버전이 위에 옵니다.
 
+## 0.1.4 (2026-11-22)
+
+goethe-lang의 검사기가 `goethe.py`와 패키지 `goethe_lang/`으로 나뉜 데(goethe-lang 0.1.9, `docs/work/claude-code.md`의 C-02) 맞춘 변경입니다. 엔진을 싣는 방식은 소유자가 goethe-lang PR #13에서 Claude의 권장안대로 정했습니다. 평가 주기 밖의 변경이며, playground에 검사 논리를 더하지 않았습니다(설계 8.3절).
+
+- 빌드 `press/build.py`: 엔진 한 벌(`goethe.py`와 `goethe_lang/`의 `.py` 파일)을 읽어, 패키지의 모듈마다 `site/engine/goethe_lang/<모듈>.<sha256 앞 12자리>.py.txt`로 바이트까지 같은 사본을 싣습니다. `manifest.json`의 `engine.package`에 모듈의 이름, 파일, 해시, 크기를 적습니다. 네이티브 CLI로 돌리는 임시 폴더에도 엔진 한 벌을 둡니다. `engine.sha256`과 `frames.json`, `lab/expected.json`의 `engineSha256`은 전처럼 `goethe.py`의 해시입니다.
+- 작업실의 워커 `static/worker.js`와 `static/workshop.js`: `manifest.json`의 패키지 파일을 받아 해시를 확인하고 MEMFS의 `/engine/goethe_lang/`에 씁니다. 격리 실행 층 `press/runner.py`는 고치지 않았습니다. 검사기가 `goethe.main`, `goethe.load`, `goethe.mutants`를 그대로 남깁니다.
+- 0단계 실험 페이지 `site/lab/worker.js`, `index.html`, `measure.html`: 같은 방식으로 패키지 파일을 받습니다. `measure.html`은 `measure-inputs.json`이 옛 엔진의 해시를 적고 있어 전처럼 엔진이 바뀌면 멈춥니다. 기록이라 그 파일은 고치지 않았습니다.
+- 테스트 `press/test_press.py`(14개): 패키지의 모듈마다 사본이 바이트까지 같고 `manifest.json`이 모두 적는지 보는 테스트를 더했고, CLI와 격리 실행 층을 견주는 테스트가 엔진 한 벌을 씁니다.
+- `site/`를 다시 찍었습니다. 엔진 파일 이름이 `goethe.c9b6787ddb92.py.txt`로 바뀌고 패키지 사본 열여섯 개(`__init__.py`를 포함)가 생겼습니다. 틀 견본의 출력과 시연의 기대 출력은 엔진 해시 말고는 그대로입니다.
+- 설계 문서 4절의 "싣는 법", 8.1절의 폴더 트리, 8.3절을 패키지에 맞췄습니다.
+
 ## 0.1.3 (2026-11-22)
 
 설계 문서 10절의 1단계(작업실 0)입니다. 평가 주기 밖의 변경이라 근거가 된 평가 보고서는 없습니다. 검사기 `goethe-lang/prototype/goethe.py`는 고치지 않았고(설계 5절 "1단계까지는 변경이 없다"), playground 쪽에는 검사 논리를 두지 않았습니다(설계 8.3절).

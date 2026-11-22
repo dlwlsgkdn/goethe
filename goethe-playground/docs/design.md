@@ -305,7 +305,7 @@ v1은 10절의 준비 단계와 0~6단계이고 1인 기준 81작업일이다(�
 
 **어디서 돌리는가.** 쪽마다 모듈 워커 하나를 쓴다. 첫 살아 있는 도판이 화면에 들어올 때 만들기 시작하고, 좁은 화면과 터치 기기와 데이터 절약 설정에서는 독자가 처음 누를 때 만든다(3.7절). 글꼴과 본문이 먼저고 엔진은 그다음이다(typo 6절의 순서). Pyodide 314.0.8은 버전을 고정한 `https://cdn.jsdelivr.net/pyodide/v314.0.8/full/`에서 받는다(tech 1c, 1f). 전송은 Brotli로 6,238,850바이트이고(tech 1a) 교차 출처 격리 헤더는 쓰지 않는다. 없이 동작한다(실측). Pyodide와 파이썬의 판 번호는 `press/versions.json` 한 곳에 두고 빌드가 워커 설정과 판권면에 찍는다(8.4절).
 
-**싣는 법.** 워커는 같은 출처에서 `engine/goethe.<해시>.py.txt`(원본과 바이트까지 같은 사본), `engine/press/*.py.txt`(runner, slots, typeset, grade), `engine/examples.json`(예시 9개, 18,204바이트: host 5.1), `engine/frames.json`(틀)을 받아 MEMFS의 `/engine`에 쓰고 `import goethe`를 한 번 한다(0.3초: 실측).
+**싣는 법.** 워커는 같은 출처에서 `engine/goethe.<해시>.py.txt`와 `engine/goethe_lang/<모듈>.<해시>.py.txt`(원본과 바이트까지 같은 사본. 8.3절), `engine/press/*.py.txt`(runner, slots, typeset, grade), `engine/examples.json`(예시 9개, 18,204바이트: host 5.1), `engine/frames.json`(틀)을 받아 MEMFS의 `/engine`(패키지는 `/engine/goethe_lang/`)에 쓰고 `import goethe`를 한 번 한다(0.3초: 실측. 패키지로 나누기 전의 값).
 
 **부르는 법: 작업 하나 = 폴더 하나.** 워커는 호출 사이에 상태를 갖지 않는다. 요청은 두 꼴이다. 책의 도판은 `{id, lesson, slots: {…}, maxStates}`를 보내고 워커의 `slots.py`가 원문을 만든다. 작업실은 `{id, files: {이름: 글}, argvs: [[명령, 인자…], …], maxStates}`를 보낸다. 작업은 명령의 열이고 폴더 하나를 함께 쓴다.
 
@@ -727,7 +727,7 @@ goethe/
         ├── workshop.html (1단계), selftest.html (1단계)
         ├── index.html, ch01.html … ch12.html, answers.html, appendix-a.html, appendix-b.html, colophon.html (3단계부터)
         ├── static/*.js, *.css, fonts/ (static/ 의 사본)
-        └── engine/goethe.<해시>.py.txt, engine/press/*.py.txt, engine/examples.json, engine/frames.json, engine/brief.json, engine/proofs.json
+        └── engine/goethe.<해시>.py.txt, engine/goethe_lang/*.py.txt, engine/press/*.py.txt, engine/examples.json, engine/frames.json, engine/brief.json, engine/proofs.json
 ```
 
 워커의 확장자는 처음에 `worker.mjs`로 적었으나 1단계에서 `worker.js`로 두었다(2026-11-22, Claude 제안). `python3 -m http.server`가 판과 기계에 따라 `.mjs`에 자바스크립트 MIME을 주지 않을 수 있고, CI의 selftest가 이 서버를 쓰기 때문이다. 모듈 워커인 것은 같다.
@@ -752,10 +752,11 @@ goethe/
 
 ### 8.3 goethe.py의 단일 원본
 
-- 원본은 `goethe-lang/prototype/goethe.py` 하나다. `site/engine/goethe.<해시>.py.txt`는 `build.py`가 복사한 산출물이고 손으로 고치지 않는다. CI가 `cmp`로 같음을 확인한다(host 4.3절).
-- 이름에 내용 해시를 넣어 낡은 캐시를 피하고(host 4.2절 D②), 확장자를 `.py.txt`로 두어 호스트가 `.py`를 함수로 다룰 여지를 없앤다(host 4.2절 D③). 해시 이름은 `goethe.py`가 바뀔 때마다 새 파일이 되므로 `git commit -a`로는 빠진다. `build.py --check`가 낡거나 빠진 `site/`를 잡고, 그 검사를 통과한 커밋만 배포된다(9절).
+- 원본은 `goethe-lang/prototype/goethe.py`와, 그것이 부르는 검사기 패키지 `goethe-lang/prototype/goethe_lang/`의 한 벌이다. `site/engine/goethe.<해시>.py.txt`와 `site/engine/goethe_lang/<모듈>.<해시>.py.txt`는 `build.py`가 복사한 산출물이고 손으로 고치지 않는다. `manifest.json`이 패키지의 파일과 해시를 적고, 워커는 받은 파일마다 해시를 확인한다. CI가 `cmp`로 같음을 확인한다(host 4.3절).
+- 검사기가 패키지로 나뉜 것은 goethe-lang의 C-02다(2026-11-22). 패키지를 모듈마다 해시 이름으로 싣는 방식은 소유자가 PR #13에서 Claude의 권장안대로 정했다. 검사기가 바뀌면 그 PR이 `build.py`로 `site/`를 다시 찍어 함께 올린다.
+- 이름에 내용 해시를 넣어 낡은 캐시를 피하고(host 4.2절 D②), 확장자를 `.py.txt`로 두어 호스트가 `.py`를 함수로 다룰 여지를 없앤다(host 4.2절 D③). 해시 이름은 엔진의 파일이 바뀔 때마다 새 파일이 되므로 `git commit -a`로는 빠진다. `build.py --check`가 낡거나 빠진 `site/`를 잡고, 그 검사를 통과한 커밋만 배포된다(9절).
 - 심볼릭 링크는 쓰지 않는다. `core.symlinks=false` 체크아웃에서 37바이트짜리 텍스트 파일이 되어 조용히 깨진다(host 4.2절 B).
-- 예시 파일, 레슨의 시작 파일, 틀의 견본도 원본에서 읽는다. playground에는 검사 논리도, 원문을 읽는 규칙도 한 줄이 없다. 언어의 문법을 아는 곳은 `goethe.py`와, 6단계의 편집기 언어 모드(색칠용) 둘뿐이다.
+- 예시 파일, 레슨의 시작 파일, 틀의 견본도 원본에서 읽는다. playground에는 검사 논리도, 원문을 읽는 규칙도 한 줄이 없다. 언어의 문법을 아는 곳은 검사기(`goethe.py`와 `goethe_lang/`)와, 6단계의 편집기 언어 모드(색칠용) 둘뿐이다.
 
 ### 8.4 테스트와 CI
 

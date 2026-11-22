@@ -5,6 +5,8 @@
 돌려 같은 바이트). 빌드 시각이나 기계의 경로는 어디에도 찍지 않는다.
 
   site/engine/goethe.<sha256 앞 12자리>.py.txt  goethe-lang/prototype/goethe.py 와 바이트까지 같은 사본 (설계 8.3)
+  site/engine/goethe_lang/<모듈>.<sha256 앞 12자리>.py.txt
+                                                 goethe.py 가 부르는 검사기 패키지 goethe_lang/ 의 모듈마다 같은 사본
   site/engine/press/runner.py.txt                press/runner.py 의 사본 (빌드와 브라우저가 같은 격리 실행 층을 쓴다)
   site/engine/examples.json                      prototype 폴더의 예시 파일들 (실험 페이지가 쓴다)
   site/engine/frames.json                        틀 셋: 카드, 견본 세 파일, 견본의 네이티브 출력, 카드의 메시지
@@ -59,6 +61,7 @@ FONTS = ["GoetheMono-Regular.woff2", "GoetheMono-Bold.woff2", "OFL.txt"]
 STEP_LINE = re.compile(r'^step\s+"([^"]*)"\s+"([^"]*)"\s*$')
 PICK = re.compile(r"^(오류: |  오류  |  충돌  )")
 NOT_EXAMPLES = {"goethe.py"}
+PACKAGE = "goethe_lang"   # goethe.py 가 부르는 검사기의 본체. 엔진은 goethe.py 와 이 패키지 한 벌이다(설계 8.3)
 
 sys.path.insert(0, HERE)
 import runner  # noqa: E402
@@ -97,15 +100,28 @@ def dump_json(obj):
 # ───────────────────────── 네이티브 CLI ─────────────────────────
 
 
+def engine_tree():
+    """엔진 한 벌을 {상대 경로: 바이트} 로 읽는다. goethe.py 와 goethe_lang/ 의 .py 파일들이다."""
+    tree = {"goethe.py": read_bytes(os.path.join(PROTOTYPE, "goethe.py"))}
+    pkg = os.path.join(PROTOTYPE, PACKAGE)
+    for fn in sorted(os.listdir(pkg)):
+        if fn.endswith(".py") and os.path.isfile(os.path.join(pkg, fn)):
+            tree[f"{PACKAGE}/{fn}"] = read_bytes(os.path.join(pkg, fn))
+    return tree
+
+
 def cli_run(engine, files, argvs):
-    """임시 폴더에 엔진과 파일을 두고 명령을 차례로 별도 프로세스의 CLI 로 돌린다.
+    """임시 폴더에 엔진 한 벌(engine_tree)과 파일을 두고 명령을 차례로 별도 프로세스의 CLI 로 돌린다.
 
     명령들은 한 폴더를 함께 쓴다(장부도 그 안에 생긴다). 작업실의 "작업 하나 = 폴더 하나"와 같다.
     """
     results = []
     with tempfile.TemporaryDirectory(prefix="goethe-build-") as work:
-        with open(os.path.join(work, "goethe.py"), "wb") as fh:
-            fh.write(engine)
+        for rel_path, data in engine.items():
+            path = os.path.join(work, *rel_path.split("/"))
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "wb") as fh:
+                fh.write(data)
         for name, text in files.items():
             with open(os.path.join(work, name), "wb") as fh:
                 fh.write(text.encode("utf-8"))
@@ -299,9 +315,16 @@ def fidelity_cases(engine, frames, max_states):
 
 def build():
     """만들 파일들을 {절대 경로: 바이트} 로 돌려준다. 디스크에는 쓰지 않는다."""
-    engine = read_bytes(os.path.join(PROTOTYPE, "goethe.py"))
+    tree = engine_tree()
+    engine = tree["goethe.py"]
     engine_sha = sha256(engine)
     engine_file = f"goethe.{engine_sha[:12]}.py.txt"
+    package = []   # goethe_lang/ 의 모듈마다 해시 이름의 사본 (설계 8.3)
+    for rel_path, data in tree.items():
+        if rel_path.startswith(PACKAGE + "/"):
+            name = rel_path[len(PACKAGE) + 1:]
+            package.append({"name": name, "file": f"{PACKAGE}/{name[:-3]}.{sha256(data)[:12]}.py.txt",
+                            "sha256": sha256(data), "bytes": len(data)})
     runner_bytes = read_bytes(RUNNER)
 
     names = example_names()
@@ -319,7 +342,7 @@ def build():
 
     common = read_json(os.path.join(FRAMES, "common.json"))
     common.pop("_about", None)
-    frames = build_frames(engine, common)
+    frames = build_frames(tree, common)
     frames_json = dump_json(dict(common, **{
         "_about": "작업실의 틀 셋. frames/ 의 카드와 견본에 견본의 네이티브 출력과 카드의 메시지를 채운 것이다. press/build.py 가 만든다. 손으로 고치지 않는다.",
         "frames": frames,
@@ -328,7 +351,7 @@ def build():
 
     selftest_json = dump_json({
         "_about": "자체 검사(static/selftest.js)가 견줄 네이티브 CLI 출력. 들인 파일의 줄 끝과 BOM 이 CLI 와 같은 결과를 내는지 본다. press/build.py 가 만든다.",
-        "cases": fidelity_cases(engine, frames, common["maxStates"]),
+        "cases": fidelity_cases(tree, frames, common["maxStates"]),
     })
 
     guide = read_text(GUIDE_AI)
@@ -339,7 +362,8 @@ def build():
 
     manifest = dump_json({
         "_about": "엔진과 작업실 자료의 이름과 해시, Pyodide 의 판. press/build.py 가 만든다. 손으로 고치지 않는다.",
-        "engine": {"file": engine_file, "sha256": engine_sha, "bytes": len(engine), "source": rel(os.path.join(PROTOTYPE, "goethe.py"))},
+        "engine": {"file": engine_file, "sha256": engine_sha, "bytes": len(engine), "source": rel(os.path.join(PROTOTYPE, "goethe.py")),
+                   "package": {"dir": PACKAGE, "source": rel(os.path.join(PROTOTYPE, PACKAGE)), "files": package}},
         "runner": {"file": "press/runner.py.txt", "sha256": sha256(runner_bytes), "source": rel(RUNNER)},
         "examples": {"file": "examples.json", "sha256": sha256(examples_json), "files": names},
         "frames": {"file": "frames.json", "sha256": sha256(frames_json)},
@@ -353,11 +377,12 @@ def build():
         "engineSha256": engine_sha,
         "examplesSha256": sha256(examples_json),
         "demoSource": rel(os.path.join(PROTOTYPE, "run_demo.sh")),
-        "steps": demo_expected(engine, examples),
+        "steps": demo_expected(tree, examples),
     })
 
     out = {
         os.path.join(ENGINE_DIR, engine_file): engine,
+        **{os.path.join(ENGINE_DIR, *f["file"].split("/")): tree[f"{PACKAGE}/{f['name']}"] for f in package},
         os.path.join(ENGINE_DIR, "press", "runner.py.txt"): runner_bytes,
         os.path.join(ENGINE_DIR, "examples.json"): examples_json,
         os.path.join(ENGINE_DIR, "frames.json"): frames_json,

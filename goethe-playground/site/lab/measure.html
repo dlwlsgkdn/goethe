@@ -180,6 +180,9 @@ const initMsg = (M) => ({
   indexURL: M.pyodide.indexURL,
   engineURL: at("../engine/" + M.engine.file),
   engineSha256: M.engine.sha256,
+  packageFiles: M.engine.package
+    ? M.engine.package.files.map((f) => ({ path: `${M.engine.package.dir}/${f.name}`, url: at("../engine/" + f.file), sha256: f.sha256 }))
+    : [],
   runnerURL: at("runner.py.txt"),
 });
 

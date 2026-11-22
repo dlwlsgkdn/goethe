@@ -1,14 +1,16 @@
 // 작업실의 모듈 워커 (설계 4절). 0단계 실험 페이지의 site/lab/worker.js 에서 왔다.
 //
 // Pyodide 를 manifest 가 적은 주소(press/versions.json 에서 온 것)에서 받고, 같은 출처의 엔진
-// (goethe.<해시>.py.txt)과 격리 실행 층(press/runner.py.txt)을 MEMFS 의 /engine 에 써서
-// goethe.py 를 고치지 않고 돌린다. 워커는 호출 사이에 상태를 갖지 않는다. 작업 하나 = 폴더 하나다.
+// (goethe.<해시>.py.txt 와 검사기 패키지 goethe_lang/<모듈>.<해시>.py.txt)과 격리 실행 층
+// (press/runner.py.txt)을 MEMFS 의 /engine 에 써서 검사기를 고치지 않고 돌린다.
+// 워커는 호출 사이에 상태를 갖지 않는다. 작업 하나 = 폴더 하나다.
 // 결과를 해석하지 않는다. 검사기의 출력 글을 그대로 돌려줄 뿐이다.
 //
 // 확장자를 .mjs 가 아니라 .js 로 둔 것은 python3 -m http.server 가 판과 기계에 따라 .mjs 에
 // 자바스크립트 MIME 을 주지 않을 수 있어서다(0단계의 기록). 모듈 워커인 것은 같다.
 //
-// 요청  {id, cmd: "init", indexURL, engineURL, engineSha256, runnerURL, runnerSha256}
+// 요청  {id, cmd: "init", indexURL, engineURL, engineSha256, packageFiles: [{path, url, sha256}], runnerURL, runnerSha256}
+//       packageFiles 의 path 는 /engine 아래의 자리다(예: goethe_lang/cli.py).
 //       {id, cmd: "job", files: {이름: 글}, argvs: [[명령, 인자…], …], count: {feature, world} | null}
 // 응답  {id, ok: true, result} | {id, ok: false, error}
 //       job 은 시작할 때 {id, started: true} 를, 명령이 하나 끝날 때마다 {id, progress: {i, run}} 을 먼저 보낸다.
@@ -38,13 +40,24 @@ async function init(req) {
   const { loadPyodide } = await import(req.indexURL + "pyodide.mjs");
   py = await loadPyodide({ indexURL: req.indexURL });
   const t1 = performance.now();
-  const [engine, runnerBytes] = await Promise.all([
+  const pkg = req.packageFiles || [];
+  for (const f of pkg) {
+    if (!/^[A-Za-z_][A-Za-z0-9_]*\/[A-Za-z_][A-Za-z0-9_]*\.py$/.test(f.path)) {
+      throw new Error(`검사기 패키지의 파일 자리가 올바르지 않습니다: ${f.path}`);
+    }
+  }
+  const [engine, runnerBytes, ...pkgBytes] = await Promise.all([
     fetchChecked(req.engineURL, req.engineSha256),
     fetchChecked(req.runnerURL, req.runnerSha256),
+    ...pkg.map((f) => fetchChecked(f.url, f.sha256)),
   ]);
   py.FS.mkdirTree("/engine");
   py.FS.mkdirTree("/run");
   py.FS.writeFile("/engine/goethe.py", engine);
+  pkg.forEach((f, i) => {
+    py.FS.mkdirTree("/engine/" + f.path.split("/")[0]);
+    py.FS.writeFile("/engine/" + f.path, pkgBytes[i]);
+  });
   py.FS.writeFile("/engine/runner.py", runnerBytes);
   py.runPython("import sys; sys.path.insert(0, '/engine')");
   runner = py.pyimport("runner");
