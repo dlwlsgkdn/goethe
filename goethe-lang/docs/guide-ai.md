@@ -133,22 +133,40 @@ examples
 항     := <숫자> | ( <조건> ) | <경로> | <정의 이름>(<식>)
         | count of <사건>(<식>)
         | sum of <식> for <변수> in <모음> where <조건>
-        | stock of <경로>
+        | <엔티티> of <경로>
 경로   := <이름>.<필드>.<필드>
-모음   := orders | orders in <상태>, <상태> | stocks
-        | lines of <모음> | <경로>
+모음   := <엔티티>s | <엔티티>s in <상태>, <상태>
+        | <목록 필드> of <모음> | <경로>
 ```
 
-쓸 수 있는 필드는 정해져 있다.
+엔티티와 필드는 어휘에서 읽는다. 식에서는 엔티티 이름을 소문자로 쓴다.
 
-| 대상 | 필드 |
-| --- | --- |
-| 주문 | `state`, `lines` |
-| 주문의 줄 | `sku`, `quantity` |
-| 재고 | `sku`, `on_hand`, `reserved` |
+| 쓰는 곳 | 꼴 | `commerce.goethe`의 예 |
+| --- | --- | --- |
+| 모음 | 엔티티 이름의 소문자 뒤에 `s` | `orders`, `stocks` |
+| 상태로 고른 모음 | 생애 주기 대상의 모음에만 쓴다 | `orders in AwaitingPayment, Paid` |
+| 이름으로 찾기 | `<소문자 이름> of <경로>`. 경로의 값을 이름으로 가진 인스턴스 | `stock of line.sku` |
+| 목록 | `<목록 필드> of <모음>`. 모음의 인스턴스마다 그 목록을 이어 붙인다 | `lines of orders` |
 
-- `lifecycle`의 `when` 칸과 `within`에서는 `order`가 지금 다루는 주문을 가리킨다.
-- `examples`의 `expect`에서는 범위 파일의 주문 이름(`o1` 등)을 그대로 쓴다.
+필드의 값은 어휘의 타입에 따라 정해진다.
+
+| 어휘의 타입 | 값 | 범위 파일에 적는 법 |
+| --- | --- | --- |
+| 생애 주기 대상의 `one of` 상태 필드 | 지금 상태. 처음에는 첫 값 | 적지 않는다 |
+| 그 밖의 `one of` 필드 | 그 값 | `<필드> <값>` |
+| `Count`, 어휘가 `integer`나 `decimal`로 선언한 타입 | 수 | `<필드> <수>`. 사건의 효과가 바꾸는 필드는 적지 않으면 0이다 |
+| 다른 엔티티 | 그 인스턴스의 이름 | `<필드> <이름>`. 인스턴스는 `<엔티티> of`로 찾는다 |
+| 그 밖의 타입(`Sku` 등) | 이름 | `<필드> <이름>`. 적지 않으면 인스턴스 자신의 이름이다(`stock A`의 `sku`는 `A`) |
+| `list of <엔티티>` | 항목의 목록 | `<이름> x <수>`. 항목 엔티티는 이름(또는 다른 엔티티) 필드 하나와 수 필드 하나로 되어 있어야 하고, 이름과 수가 각각 그 필드로 간다 |
+
+모든 인스턴스에서 `id`는 그 인스턴스의 이름이다. 위의 경우 말고 범위 파일에 값이 없는 필드는 오류다.
+
+- `lifecycle <엔티티>.<필드>` 머리줄이 생애 주기의 대상을 정한다. 그 필드는 어휘에서 `one of`여야 한다.
+- `lifecycle`의 `when` 칸에서는 대상 엔티티의 소문자 이름(`order`, `document`)이 지금 다루는 인스턴스를 가리킨다. `within`에서는 문장에 적은 변수가 가리킨다.
+- `examples`의 `trace`와 `expect`에서는 범위 파일의 인스턴스 이름(`o1` 등)을 그대로 쓴다.
+- `per line`은 대상 엔티티의 목록 필드의 항목마다 하나씩 내보낸다.
+- 사건의 효과는 어휘에 `effect: <대상> <수 필드> increases by <식>`(또는 `decreases by`)로 적는다. 대상은 `<엔티티> of <경로>`, 사건의 인자, 또는 다른 엔티티를 가리키는 필드(`reservation.room`)다. 사건의 첫 인자는 대상 엔티티의 인스턴스이고, `per line` 사건의 둘째 인자와 `line`은 그 항목이다.
+- 어휘가 `Stock`이나 `OrderLine`을 선언하지 않으면 검사기는 예전의 주문 접수 꼴(`Stock`의 `sku`, `on_hand`, `reserved`와 `OrderLine`의 `sku`, `quantity`)을 둔다. 대상 엔티티에 목록 필드가 없으면 `lines : list of OrderLine`도 둔다.
 - 뺄셈의 결과가 음수가 되면 검사가 실패한다. 음수가 되지 않는다는 근거가 되는 불변식을 함께 쓴다.
 - `or`, 곱셈, 나눗셈, `between`, `whenever`, `exactly when`은 지원하지 않는다. `or`가 필요하면 `not (not A and not B)`로 쓰거나, 어휘에 정의를 추가해 달라고 사람에게 제안한다.
 
@@ -179,18 +197,22 @@ examples
 ```python
 class Service:
     def __init__(self, world):
-        # world = {"stocks": {"A": 3}, "orders": {"o1": [("A", 2), ("B", 1)]}}
+        # world["entities"] = {"Stock": {"A": {"on_hand": 3}}, "Order": {"o1": {"lines": [("A", 2), ("B", 1)]}}}
+        # 범위 파일에 적힌 값 그대로다. 적지 않은 필드의 값은 5절의 표를 따른다.
         ...
 
     def handle(self, event, order_id):
-        # 내보낸 사건의 목록을 돌려준다.
+        # 생애 주기 대상의 인스턴스 하나에 사건 하나를 넣고, 내보낸 사건의 목록을 돌려준다.
         #   ("OrderConfirmed", "o1")
-        #   ("StockReserved", "o1", "A", 2)     per line 사건은 sku 와 수량을 붙인다
+        #   ("StockReserved", "o1", "A", 2)     per line 사건은 항목의 필드 값을 붙인다
         ...
 
     def observe(self):
-        return {"order_state": {"o1": "Draft"}, "reserved": {"A": 0}}
+        # 대상의 상태 필드와, 사건의 효과가 바꾸는 필드를 "<엔티티>.<필드>" 열쇠로 돌려준다.
+        return {"Order.state": {"o1": "Draft"}, "Stock.reserved": {"A": 0}}
 ```
+
+주문 접수의 예전 꼴도 받는다. `world`에는 `"stocks": {"A": 3}`와 `"orders": {"o1": [("A", 2), ("B", 1)]}`도 들어 있고, `observe()`가 `{"order_state": …, "reserved": …}`를 돌려주면 그것을 대상의 상태와 `Stock.reserved`로 읽는다(`prototype/order_service.py`).
 
 - 구현은 검사기를 참조하지 않는다. 진술을 읽고 평범한 코드로 쓴다.
 - 한 번의 `handle`이 내보낸 사건들은 순서 없이 비교된다.
@@ -218,9 +240,9 @@ class Service:
 | `미달` (audit) | `evidence-unmet` | 요구한 증거가 없다. | 해당 명령을 실행해 증거를 쌓는다. |
 | `식을 해석하지 못했습니다` | `expr-syntax`, `bad-node` | 문법 오류. | 5절의 문법으로 고쳐 쓴다. |
 | `… 해석하지 못했습니다`, `칸 수가 맞지 않습니다`, `알 수 없는 절` 따위 | `unknown-section`, `outside-section`, `no-statement-id`, `assumption-form`, `lifecycle-line`, `unknown-ending`, `cell-count`, `within-form`, `example-form`, `timer-form` | 기능 파일이 4절의 형식을 따르지 않는다. | 오류가 가리키는 줄을 4절의 형식으로 고친다. |
-| `세계 파일을 해석하지 못했습니다`, `효과를 해석하지 못했습니다`, `어휘 … 을(를) 찾지 못했습니다` | `world-syntax`, `effect-syntax`, `vocabulary-not-found`, `define-form`, `entity-form` | 사람이 쓰는 어휘나 범위 파일을 읽지 못한다. | 어휘와 범위 파일은 고치지 않는다. 오류가 가리키는 파일과 줄을 사람에게 알린다. |
+| `세계 파일을 해석하지 못했습니다`, `효과를 해석하지 못했습니다`, `어휘 … 을(를) 찾지 못했습니다` | `world-syntax`, `effect-syntax`, `vocabulary-not-found`, `define-form`, `entity-form`, `world-field`, `no-lifecycle-field`, `unknown-list-entity`, `effect-target`, `per-line-list` | 사람이 쓰는 어휘나 범위 파일을 읽지 못한다. | 어휘와 범위 파일은 고치지 않는다. 오류가 가리키는 파일과 줄을 사람에게 알린다. |
 | `policy 결정표는 아직 지원하지 않습니다` | `policy-unsupported` | 지원하지 않는 구문을 썼다. | `policy`에는 `none`만 적는다. 결정표가 꼭 필요하면 사람에게 알린다. |
-| `알 수 없는 이름`, `어휘에 없는 정의`, `알 수 없는 필드`, `횟수를 추적하지 않는 사건` | `unknown-name`, `unknown-define`, `unknown-field`, `untracked-count` | 식이 어휘와 범위에 없는 것을 가리킨다. | 어휘와 범위에 있는 이름으로 고친다. 필요한 정의가 어휘에 없으면 보고서에 제안으로 적는다. |
+| `알 수 없는 이름`, `어휘에 없는 정의`, `알 수 없는 필드`, `횟수를 추적하지 않는 사건` | `unknown-subject`, `unknown-name`, `unknown-define`, `unknown-field`, `untracked-count`, `bad-collection` | 식이 어휘와 범위에 없는 것을 가리킨다. | 어휘와 범위에 있는 이름으로 고친다. 필요한 정의가 어휘에 없으면 보고서에 제안으로 적는다. |
 | `탐색이 상태 상한 … 에 걸려 끝나지 않았습니다` | `truncated` | 탐색이 끝나지 않아 통과의 근거가 없다. | `--max-states`를 늘려 다시 실행한다. 범위를 줄여야 하면 사람에게 제안한다. |
 | `절 '…' 이(가) 없습니다` | `missing-section` | 있어야 하는 절이 빠졌다. | 절을 더한다. 내용이 없으면 `none`이라고 적는다. |
 | `어휘에 없는 상태`, `observes 에 없는 …`, `근거 … 이(가) 이 기능에 없습니다`, `내보내는 행이 없습니다` | `unknown-state`, `unknown-received`, `unknown-emitted`, `unknown-basis`, `unused-emitted` | 표, `observes`, 문장 번호가 서로 맞지 않는다. | 이름의 오타를 고치거나 `observes`에 사건을 더한다. 근거로 든 번호를 실제 문장의 번호로 고친다. |
@@ -238,7 +260,7 @@ class Service:
 | `주의` (audit): 증거를 무효로 처리함 | `ledger-stale`, `tested-void` | 진술이나 구현이 증거를 쌓은 뒤에 바뀌었다. | check, test, monitor를 다시 실행해 증거를 쌓는다. |
 | `승인되지 않은 진술입니다` (audit) | `unapproved` | 사람이 아직 승인하지 않았다. | 사람에게 승인을 요청한다. |
 | `… 파일 … 을(를) 찾지 못했습니다` | `file-not-found` | 명령에 준 파일이 없다. | 파일 이름과 경로를 고쳐 다시 실행한다. |
-| `범위 … 에 없는 주문`, `없는 재고` | `unknown-stock`, `unknown-order` | 예시나 로그가 범위에 없는 개체를 가리킨다. | 예시라면 사람에게 알린다. 범위 파일은 고치지 않는다. |
+| `범위 … 에 없는 주문`, `없는 재고` | `unknown-stock`, `unknown-order`, `unknown-instance` | 예시나 로그가 범위에 없는 개체를 가리킨다. | 예시라면 사람에게 알린다. 범위 파일은 고치지 않는다. |
 | `로그 … 번째 줄을 해석하지 못했습니다`, `증거 장부 … 을(를) 읽지 못했습니다` | `log-syntax`, `ledger-syntax` | 로그나 증거 장부가 정해진 꼴이 아니다. | 로그는 줄마다 t, dir, event, order 가 있는 JSON 으로 만든다. 장부가 깨졌으면 사람에게 알린다. 장부는 도구가 쓰므로 손으로 고치지 않는다. |
 | `주의:` (조용히 받던 입력) | `example-unknown-event`, `count-unknown-event`, `count-over-cap`, `duplicate-row-id`, `duplicate-statement-id`, `next-unknown-state`, `comment-in-text`, `requires-unknown-kind`, `log-unknown-event` | 검사기가 읽기는 했지만 쓴 사람의 뜻과 다르게 읽었을 수 있다. | 주의가 가리키는 줄을 고친다. 어휘, 범위, 예시에 걸린 주의는 고치지 않고 사람에게 알린다. |
 <!-- /generated -->
@@ -291,7 +313,7 @@ class Service:
 
 ## 10. 지금 지원하지 않는 것
 
-- **도메인.** 엔티티는 주문, 주문의 줄, 재고뿐이다. 생애 주기는 `Order.state`에만 쓸 수 있고, 사건의 효과는 `Stock.reserved`를 늘리거나 줄이는 것만 된다. 그 밖의 도메인은 검사기를 고쳐야 한다. 이 한계에 걸리면 진술을 억지로 맞추지 말고 사람에게 알린다.
+- **도메인.** 엔티티와 필드는 어휘에서 읽지만(5절) 다음은 안 된다. 생애 주기는 기능 하나에 하나이고, 사건은 대상 엔티티의 인스턴스 하나만 가리킨다. 사건의 효과는 수 필드를 늘리거나 줄이는 것뿐이고, 목록의 항목과 범위 파일에 적은 정적 필드는 바뀌지 않는다. 범위 파일의 목록 항목은 `<이름> x <수>` 꼴뿐이다. 출력의 일부 문구(`check`의 "주문 N개, 재고 M종", `test`의 위임 D1 줄, `questions`의 "주문 내용")는 주문 접수의 낱말로 남아 있다. 이 한계에 걸리면 진술을 억지로 맞추지 말고 사람에게 알린다.
 - **`policy`.** `none`만 쓸 수 있다.
 - **`proved`.** 증명은 없다.
 - **시간.** `check`는 초 단위를 보지 않는다. 타이머가 걸려 있는지만 확인한다. 초 단위의 기한은 `monitor`가 로그에서 본다.

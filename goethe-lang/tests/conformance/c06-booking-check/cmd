@@ -1,0 +1,2 @@
+# C-06: 회의실 예약(entity Room, entity Reservation)의 check
+check reserve_room.goethe

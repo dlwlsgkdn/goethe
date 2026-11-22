@@ -1,0 +1,78 @@
+{
+  "format": 1,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "no-lifecycle-field",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "어휘에 생애 주기로 쓸 one of 필드가 없습니다",
+      "who": null,
+      "location": {
+        "file": "c06_no_enum_vocab.goethe",
+        "role": "vocabulary",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {},
+      "repairs": {
+        "allowed": [
+          "어휘와 범위 파일은 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알린다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "errors": [
+    {
+      "code": "no-lifecycle-field",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "어휘에 생애 주기로 쓸 one of 필드가 없습니다",
+      "who": null,
+      "location": {
+        "file": "c06_no_enum_vocab.goethe",
+        "role": "vocabulary",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {},
+      "repairs": {
+        "allowed": [
+          "어휘와 범위 파일은 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알린다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "warnings": []
+}

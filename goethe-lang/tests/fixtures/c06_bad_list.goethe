@@ -1,0 +1,30 @@
+feature Tiny1                                   uses BadList
+unapproved
+
+assumes
+  none
+
+observes
+  received : Ping
+  emitted  : Pong
+  state    : Box.state
+
+lifecycle Box.state                    resting: Idle
+  | # | in   | on   | when   | next | emits |
+  | 1 | Idle | Ping | always | Idle | Pong  |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none

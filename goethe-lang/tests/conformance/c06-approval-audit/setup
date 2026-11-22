@@ -1,0 +1,3 @@
+check approve_doc.goethe
+test approve_doc.goethe --impl document_service.py
+monitor approve_doc.goethe approval_ok.jsonl

@@ -2,6 +2,7 @@
 """파일의 구문: 어휘·범위·기능 파일을 읽어 IR(ir.Vocab, ir.World, ir.Feature)로 바꾼다.
 
 load 가 기능 파일 하나에서 시작해 같은 폴더의 어휘와 범위(주지 않으면 small.world)를 함께 읽는다.
+엔티티, 그 필드, 모음의 이름은 어휘에서 읽고, 생애 주기의 대상은 기능 파일의 lifecycle 머리줄에서 읽는다.
 """
 import contextlib
 import os
@@ -9,7 +10,7 @@ import re
 
 from .errors import GoetheError
 from .expr import Parser
-from .ir import Feature, SECTIONS, Vocab, World, walk
+from .ir import PRELUDE, SECTIONS, Entity, Feature, Names, Vocab, World, walk
 from .registry import part
 
 
@@ -63,9 +64,14 @@ def at_line(s, **at):
     return dict(at, line=getattr(s, "no", None))
 
 
-def parse_world(path):
+def parse_world(path, vocab):
+    """범위 파일을 읽는다. 줄마다 '<엔티티> <이름>: <항목>, <항목>' 이다.
+
+    항목은 '<필드> <값>'(정적 필드) 이거나 '<이름> x <수>'(그 엔티티의 목록 필드의 항목)다.
+    항목이 없으면 콜론 뒤를 비우거나 '-' 로 적는다.
+    """
     w, errs = World(), Collect()
-    order_lines = {}
+    kinds = {e.lower(): e for e in vocab.entities}
     for ln in read_lines(path):
         with errs.item():
             s = numbered(ln.strip(), ln.no)
@@ -77,20 +83,78 @@ def parse_world(path):
                 if len(parts) < 2:
                     raise bad
                 w.name = parts[1]
-            elif s.startswith("stock"):
-                # 형식이 틀린 stock 과 order 줄은 아직 Traceback 이다. goethe-playground 의 자체 검사가 이것을
-                # '검사기가 멈추는 입력'의 견본으로 쓴다. 범위 파일의 읽기는 C-06(일반화 단계 A)이 다시 쓴다.
-                m = re.match(r"stock (\w+): on_hand (\d+)$", s)
-                w.stocks[m.group(1)] = int(m.group(2))
-            elif s.startswith("order"):
-                m = re.match(r"order (\w+): (.*)$", s)
-                w.orders[m.group(1)] = [(a, int(b)) for a, b in re.findall(r"(\w+) x (\d+)", m.group(2))]
-                order_lines[m.group(1)] = s
-            else:
+                continue
+            m = re.match(r"(\w+) (\w+):\s*(.*)$", s)
+            if not m or m.group(1) not in kinds:
                 raise bad
-    w.order_lines = {o: s.no for o, s in order_lines.items()}   # 범위에 없는 재고의 오류(lint)가 쓴다
+            rec = {"fields": {}, "items": [], "line": s}
+            rest = m.group(3).strip()
+            if rest != "-":
+                for item in [x.strip() for x in rest.split(",")] if rest else []:
+                    ml, mf = re.match(r"(\w+) x (\d+)$", item), re.match(r"(\w+) (\w+)$", item)
+                    if ml:
+                        rec["items"].append((ml.group(1), int(ml.group(2))))
+                    elif mf:
+                        v = mf.group(2)
+                        rec["fields"][mf.group(1)] = int(v) if v.isdigit() else v
+                    else:
+                        raise bad
+            w.ents.setdefault(kinds[m.group(1)], {})[m.group(2)] = rec
     errs.check()
+    check_world(w, vocab)
+    w.orders = {i: r["items"] for i, r in w.ents.get(vocab.subject, {}).items()}
+    w.stocks = {i: r["fields"].get("on_hand", 0) for i, r in w.ents.get("Stock", {}).items()}
+    w.order_lines = {i: r["line"].no for i, r in w.ents.get(vocab.subject, {}).items()}   # lint 가 쓴다
+    subj = vocab.entities[vocab.subject]
+    lst = subj.list_field()
+    elem = [nm for nm, _ in vocab.entities[subj.spec(lst)[1]].fields] if lst else []
+    w.sku_index = elem.index("sku") if "sku" in elem else None   # 범위에 없는 재고의 오류(lint)가 쓴다
     return w
+
+
+def check_world(w, vocab):
+    """범위 파일의 값이 어휘의 필드와 맞는지 본다. 적지 않아도 되는 필드는 model.Model.field 가 값을 정한다."""
+    dynamic, errs = set(vocab.dynamic), Collect()
+    for ename, recs in w.ents.items():
+        ent = vocab.entities[ename]
+        lst = ent.list_field()
+        for iid, rec in recs.items():
+            with errs.item():
+                def bad(why, **kw):
+                    return GoetheError("world-field", at_line(rec["line"]), text=rec["line"],
+                                       reason=part("world-field", why, **kw))
+                for f, val in list(rec["fields"].items()):
+                    sp = ent.spec(f)
+                    if ename == vocab.subject and f == vocab.state_field:
+                        raise bad("state", entity=ename, field=f)
+                    if sp is None or sp[0] == "list":
+                        raise bad("unknown", entity=ename, field=f)
+                    if sp[0] == "num" and not isinstance(val, int):
+                        raise bad("number", field=f)
+                    if sp[0] != "num":
+                        rec["fields"][f] = val = str(val)   # 이름은 늘 글자다 (room 1 의 1 도 이름)
+                    if sp[0] == "enum" and val not in sp[1]:
+                        raise bad("value", field=f, value=val)
+                    if sp[0] == "ref" and val not in w.ents.get(sp[1], {}):
+                        raise bad("ref", field=f, entity=sp[1], value=val)
+                if rec["items"]:
+                    if lst is None:
+                        raise bad("no-list", entity=ename)
+                    elem = vocab.entities[ent.spec(lst)[1]]
+                    kinds = [sp[0] for _, sp in elem.fields]
+                    if sorted(kinds) not in (["name", "num"], ["num", "ref"]):
+                        raise bad("item-shape", entity=elem.name)
+                    # 항목을 어휘의 필드 순서로 둔다. 이름은 이름 필드로, 수는 수 필드로 간다.
+                    rec["items"] = [tuple(b if k == "num" else a for k in kinds) for a, b in rec["items"]]
+                for f, sp in ent.fields:
+                    if f in rec["fields"] or sp[0] in ("list", "name"):
+                        continue
+                    if ename == vocab.subject and f == vocab.state_field:
+                        continue
+                    if sp[0] == "num" and ((ename, f) in dynamic or ent.implicit):
+                        continue   # 효과가 바꾸는 수 필드와, 예전 꼴(ir.PRELUDE)의 reserved 는 적지 않으면 0
+                    raise bad("missing", field=f)
+    errs.check()
 
 
 def parse_vocab(path, errs=None):
@@ -108,12 +172,16 @@ def parse_vocab(path, errs=None):
             blocks.append(cur)
         elif cur is not None:
             cur.append(numbered(ln.strip(), ln.no))
-    raw_defs, raw_events = [], []
+    raw_defs, raw_events, raw_fields = [], [], []
     for b in blocks:
         with errs.item():
             head = b[0]
             if head.startswith("vocabulary"):
                 v.name = head.split()[1]
+            elif head.startswith("type"):
+                m = re.match(r"type\s+(\w+)\s+is\s+(integer|decimal)\b", head)
+                if m:
+                    v.numeric.add(m.group(1))
             elif head.startswith("entity"):
                 if len(head.split()) < 2:
                     for f in b[1:]:     # 이름이 없어도 열거값은 거둔다. 뒤의 식이 덩달아 실패하지 않게
@@ -121,15 +189,11 @@ def parse_vocab(path, errs=None):
                         if ty.startswith("one of"):
                             v.enums.update(x.strip() for x in ty[len("one of"):].split(","))
                     raise GoetheError("entity-form", at_line(head), text=head)
-                ent = head.split()[1]
+                ent = Entity(head.split()[1])
+                v.entities[ent.name] = ent
                 for f in b[1:]:
                     nm, _, ty = f.partition(":")
-                    ty = ty.strip()
-                    if ty.startswith("one of"):
-                        vals = [x.strip() for x in ty[len("one of"):].split(",")]
-                        v.enums.update(vals)
-                        if ent == "Order" and nm.strip() == "state":
-                            v.states = vals
+                    raw_fields.append((ent, nm.strip(), ty.strip()))
             elif head.startswith("define"):
                 m = re.match(r"define\s+(\w+)\(([\w, ]*)\)", head)
                 if not m:
@@ -146,35 +210,131 @@ def parse_vocab(path, errs=None):
                 params = [p.strip() for p in m.group(2).split(",") if p.strip()]
                 raw_defs.append((m.group(1), params, " ".join(body), since, head))
             elif head.startswith("event"):
-                m = re.match(r"event\s+(\w+)", head)
+                m = re.match(r"event\s+(\w+)\s*(?:\(([\w, ]*)\))?", head)
                 eff = None
                 for l in b[1:]:
                     if l.startswith("effect:"):
                         eff = numbered(l[len("effect:"):].strip(), l.no)
-                raw_events.append((m.group(1), eff))
+                params = [p.strip() for p in (m.group(2) or "").split(",") if p.strip()]
+                raw_events.append((m.group(1), params, eff))
+    for name, fields in PRELUDE:
+        if name not in v.entities:
+            v.entities[name] = Entity(name, implicit=True)
+            raw_fields += [(v.entities[name], nm, ty) for nm, ty in fields]
+    for ent, nm, ty in raw_fields:
+        ent.fields.append((nm, field_kind(ty, v)))
+    first_enum = [(e, nm, sp[1]) for e in v.entities.values() for nm, sp in e.fields if sp[0] == "enum"]
+    if first_enum:   # lifecycle 머리줄이 대상을 적지 않았을 때의 대상. bind_subject 가 머리줄로 다시 정한다.
+        v.subject, v.state_field, v.states = first_enum[0][0].name, first_enum[0][1], first_enum[0][2]
+    v.names = Names(v.entities)
     for nm, params, text, since, head in raw_defs:
         with errs.item():
-            e = parse_expr(text, v.enums, head)
+            e = parse_expr(text, v.enums, head, names=v.names)
             has_sub = any(n[0] == "bin" and n[1] == "-" for n in walk(e))
             v.defines[nm] = {"params": params, "expr": e, "since": since, "text": text, "has_sub": has_sub,
                              "line": head.no}
-    for nm, eff in raw_events:
+    for nm, params, eff in raw_events:
         with errs.item():
-            d = {"effect": None}
+            d = {"params": params, "effect": None}
+            v.events[nm] = d
             if eff:
-                m = re.match(r"stock of ([\w.]+) reserved (increases|decreases) by (.+)$", eff)
+                m = re.match(r"^(.*\S)\s+(\w+)\s+(increases|decreases)\s+by\s+(.+)$", eff)
                 if not m:
                     raise GoetheError("effect-syntax", at_line(eff), text=eff)
                 try:
-                    d["effect"] = (Parser(m.group(1), v.enums).path(),
-                                   1 if m.group(2) == "increases" else -1,
-                                   Parser(m.group(3), v.enums).arith())
+                    p = Parser(m.group(1), v.enums, v.names)
+                    target = p.term()
+                    p.done()
+                    p = Parser(m.group(4), v.enums, v.names)
+                    amount = p.arith()
+                    p.done()
                 except GoetheError as err:
                     raise err.locate(**at_line(eff))
-            v.events[nm] = d
+                d["effect"] = {"target": target, "field": m.group(2),
+                               "sign": 1 if m.group(3) == "increases" else -1,
+                               "amount": amount, "kind": None, "text": eff}
     if own:
         errs.check()
     return v
+
+
+def field_kind(ty, v):
+    """어휘의 필드 타입 글을 ir.Entity 의 종류로 바꾼다."""
+    if ty.startswith("one of"):
+        vals = [x.strip() for x in ty[len("one of"):].split(",")]
+        v.enums.update(vals)
+        return ("enum", vals)
+    if ty.startswith("list of"):
+        return ("list", ty[len("list of"):].split(",")[0].strip())
+    words = ty.split(",")[0].split()   # "Count, at least 0" 의 제약은 타입이 아니다
+    head = words[0] if words else ""
+    if head in v.numeric:
+        return ("num",)
+    if head in v.entities:
+        return ("ref", head)
+    return ("name",)
+
+
+def bind_subject(vocab, feat):
+    """lifecycle 머리줄의 대상을 어휘에 묶고, 사건의 효과가 바꾸는 필드를 정한다."""
+    if feat.subject is not None:
+        ename, field = feat.subject
+        ent = vocab.entities.get(ename)
+        sp = ent.spec(field) if ent else None
+        if sp is None or sp[0] != "enum":
+            raise GoetheError("unknown-subject", {"file": rel(feat.path), "role": "feature", "section": "lifecycle",
+                                                  "line": feat.section_lines.get("lifecycle")},
+                              subject=f"{ename}.{field}")
+        vocab.subject, vocab.state_field, vocab.states = ename, field, sp[1]
+    if vocab.subject is None:
+        raise GoetheError("no-lifecycle-field", {"file": rel(vocab.path), "role": "vocabulary"})
+    vocab.subject_var = vocab.subject.lower()
+    subj = vocab.entities[vocab.subject]
+    if not [1 for _, sp in subj.fields if sp[0] == "list"]:
+        subj.fields.append(("lines", ("list", "OrderLine")))   # 예전의 고정된 꼴 (ir.PRELUDE)
+        subj.implicit_fields.add("lines")
+    vat = {"file": rel(vocab.path), "role": "vocabulary"}
+    for nm, sp in [f for e in vocab.entities.values() for f in e.fields]:
+        if sp[0] == "list" and sp[1] not in vocab.entities:
+            raise GoetheError("unknown-list-entity", vat, field=nm, entity=sp[1])
+    lst = subj.list_field()
+    elem = vocab.entities[subj.spec(lst)[1]].name if lst else None
+    vocab.dynamic = []
+    errs = Collect()
+    for evn, d in vocab.events.items():
+        eff = d["effect"]
+        if not eff:
+            continue
+        with errs.item():
+            binds = {vocab.subject_var: vocab.subject, "line": elem}
+            if d["params"]:
+                binds[d["params"][0]] = vocab.subject
+            if len(d["params"]) > 1:
+                binds[d["params"][1]] = elem
+            kind = target_kind(eff["target"], binds, vocab)
+            sp = vocab.entities[kind].spec(eff["field"]) if kind else None
+            at = dict(vat, line=getattr(eff["text"], "no", None))
+            if kind is None or sp is None or sp[0] != "num":
+                raise GoetheError("effect-target", at, text=eff["text"], reason=part("effect-target", "not-numeric"))
+            if kind == elem:
+                raise GoetheError("effect-target", at, text=eff["text"], reason=part("effect-target", "item"))
+            eff["kind"] = kind
+            if (kind, eff["field"]) not in vocab.dynamic:
+                vocab.dynamic.append((kind, eff["field"]))
+    errs.check()
+
+
+def target_kind(e, binds, vocab):
+    """효과의 대상 식이 가리키는 엔티티의 이름. 알 수 없으면 None."""
+    if e[0] == "lookup":
+        return e[1]
+    if e[0] == "var":
+        return binds.get(e[1])
+    if e[0] == "field":
+        owner = target_kind(e[1], binds, vocab)
+        sp = vocab.entities[owner].spec(e[2]) if owner else None
+        return sp[1] if sp and sp[0] == "ref" else None
+    return None
 
 
 def parse_stmts(lines, section=None, errs=None):
@@ -212,9 +372,9 @@ def stmt_at(s, section, clause=None):
     return {"section": section, "statement": s["id"], "line": line or s["line"]}
 
 
-def parse_expr(text, enums, line=None, at=None):
+def parse_expr(text, enums, line=None, at=None, names=None):
     """조건식 하나. 해석하지 못하면 그 식이 적힌 자리(at, 없으면 줄 line)를 붙여 오류를 낸다."""
-    p = Parser(text, enums)
+    p = Parser(text, enums, names)
     try:
         e = p.bool()
         p.done()
@@ -238,8 +398,8 @@ def parse_constraint(cid, text, broken, at=None):
             "after": m.group(2), "max": int(m.group(3)), "broken": broken, "broken_emits": emits}
 
 
-def parse_feature(path, enums, errs=None):
-    """기능 하나. errs 는 parse_vocab 과 같다."""
+def parse_feature(path, enums, errs=None, names=None):
+    """기능 하나. errs 는 parse_vocab 과 같고, names 는 어휘의 이름표(ir.Names)다."""
     own = errs is None
     errs = Collect() if own else errs
     f = Feature()
@@ -315,6 +475,8 @@ def parse_feature(path, enums, errs=None):
     # lifecycle
     m = re.search(r"resting:\s*(.*)$", headers.get("lifecycle", ""))
     f.resting = [x.strip() for x in m.group(1).split(",")] if m else []
+    m = re.match(r"lifecycle\s+(\w+)\.(\w+)", headers.get("lifecycle", ""))
+    f.subject = (m.group(1), m.group(2)) if m else None
     f.rows, f.lifecycle_requires = [], set()
     stray = False
     for l in buf["lifecycle"]:
@@ -342,7 +504,7 @@ def parse_feature(path, enums, errs=None):
                 row["kind"] = "transition"
                 row["guard_text"] = cells[3]
                 if cells[3] != "always":
-                    row["guard"] = parse_expr(cells[3], enums, at=where)
+                    row["guard"] = parse_expr(cells[3], enums, at=where, names=names)
                 row["next"] = cells[4]
                 if cells[5] != "nothing":
                     for item in cells[5].split(","):
@@ -369,7 +531,7 @@ def parse_feature(path, enums, errs=None):
     f.invariants = []
     for s in parse_stmts(buf["always"], "always", errs):
         with errs.item():
-            e = parse_expr(s["text"], enums, at=stmt_at(s, "always"))
+            e = parse_expr(s["text"], enums, at=stmt_at(s, "always"), names=names)
             f.invariants.append({"id": s["id"], "text": s["text"], "expr": e,
                                  "given": s["clauses"].get("given"),
                                  "requires": req_set(s["clauses"].get("requires")), "line": s["line"]})
@@ -381,7 +543,7 @@ def parse_feature(path, enums, errs=None):
             m = re.match(r"within (\d+) seconds of (\w+)\((\w+)\):\s*(.*)$", s["text"])
             if not m:
                 raise GoetheError("within-form", stmt_at(s, "within"), id=s["id"])
-            e = parse_expr(m.group(4), enums, at=stmt_at(s, "within"))
+            e = parse_expr(m.group(4), enums, at=stmt_at(s, "within"), names=names)
             f.within.append({"id": s["id"], "text": s["text"], "seconds": int(m.group(1)),
                              "event": m.group(2), "var": m.group(3), "expr": e,
                              "requires": req_set(s["clauses"].get("requires")), "line": s["line"]})
@@ -399,7 +561,7 @@ def parse_feature(path, enums, errs=None):
         with errs.item():
             if not s["text"].startswith("trace:") or "expect" not in s["clauses"]:
                 raise GoetheError("example-form", stmt_at(s, "examples"), id=s["id"])
-            e = parse_expr(s["clauses"]["expect"], enums, at=stmt_at(s, "examples", "expect"))
+            e = parse_expr(s["clauses"]["expect"], enums, at=stmt_at(s, "examples", "expect"), names=names)
             f.examples.append({"id": s["id"], "trace": re.findall(r"(\w+)\((\w+)\)", s["text"]),
                                "expect": e, "expect_text": s["clauses"]["expect"], "line": s["line"]})
     if own:
@@ -457,17 +619,22 @@ def load(feature_path, world_path=None):
     verrs, ferrs = Collect(), Collect()
     vocab = parse_vocab(vocab_path, verrs)
     errors += [e.locate(file=rel(vocab_path), role="vocabulary") for e in verrs.errors]
-    feat = parse_feature(feature_path, vocab.enums, ferrs)
+    feat = parse_feature(feature_path, vocab.enums, ferrs, vocab.names)
     errors += [e.locate(file=rel(feature_path), role="feature") for e in ferrs.errors]
     if world_path is None:
         world_path = os.path.join(os.path.dirname(os.path.abspath(feature_path)), "small.world")
     world = None
     try:
-        need_file("world", world_path)
-        world = in_file("world", world_path, parse_world, world_path)
-        world.path = world_path
+        bind_subject(vocab, feat)        # 범위 파일은 생애 주기의 대상과 효과를 알아야 읽을 수 있다
     except GoetheError as e:
         errors.append(e)
+    else:
+        try:
+            need_file("world", world_path)
+            world = in_file("world", world_path, parse_world, world_path, vocab)
+            world.path = world_path
+        except GoetheError as e:
+            errors.append(e)
     if errors:
         raise GoetheError.collect(errors)
     return vocab, feat, world

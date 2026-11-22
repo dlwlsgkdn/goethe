@@ -1,0 +1,28 @@
+기능 ReserveRoom: 진술을 한 군데씩 바꾼 변이 6개를 만들었습니다.
+
+진술 스스로 배제한 변이 2개  (사람에게 묻지 않습니다)
+  - 정의 fits 의 'at least': at least → more than  ⇒  이 범위에서는 원본과 구별되지 않음 위반
+  - lifecycle #1 의 emits HoldPlaced: HoldPlaced 을(를) 내보내지 않음  ⇒  L1 위반
+
+이미 답한 변이 1개  (examples 가 배제합니다)
+  - lifecycle #2 의 emits RequestDeclined: RequestDeclined 을(를) 내보내지 않음  ⇒  E1
+
+사람이 답해야 하는 질문 3개
+
+  질문 1 / 3     대상: lifecycle #5 의 emits ReservationConfirmed
+    시나리오 : Request(r1) → Confirm(r1)      [r1: room R1, slot 9, party 3]
+    현재 진술: r1: Held → Confirmed, emits ReservationConfirmed(r1)  (lifecycle #5)
+    변이     : r1: Held → Confirmed, emits nothing  (lifecycle #5)      (ReservationConfirmed 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 2 / 3     대상: lifecycle #6 의 emits HoldReleased
+    시나리오 : Request(r1) → Cancel(r1)      [r1: room R1, slot 9, party 3]
+    현재 진술: r1: Held → Cancelled, emits HoldReleased(r1)  (lifecycle #6)
+    변이     : r1: Held → Cancelled, emits nothing  (lifecycle #6)      (HoldReleased 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 3 / 3     대상: lifecycle #7 의 emits HoldReleased
+    시나리오 : Request(r1) → HoldTimeout(r1)      [r1: room R1, slot 9, party 3]
+    현재 진술: r1: Held → Expired, emits HoldReleased(r1)  (lifecycle #7)
+    변이     : r1: Held → Expired, emits nothing  (lifecycle #7)      (HoldReleased 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]

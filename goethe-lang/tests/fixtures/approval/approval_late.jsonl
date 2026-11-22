@@ -1,0 +1,4 @@
+{"t": 0, "dir": "in", "event": "Submit", "document": "d1"}
+{"t": 0, "dir": "out", "event": "ReviewRequested", "document": "d1"}
+{"t": 300000, "dir": "in", "event": "Approve", "document": "d1"}
+{"t": 300000, "dir": "out", "event": "DocumentApproved", "document": "d1"}

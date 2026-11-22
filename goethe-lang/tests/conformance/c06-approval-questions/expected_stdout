@@ -1,0 +1,10 @@
+기능 ApproveDocument: 진술을 한 군데씩 바꾼 변이 3개를 만들었습니다.
+
+진술 스스로 배제한 변이 2개  (사람에게 묻지 않습니다)
+  - lifecycle #1 의 emits ReviewRequested: ReviewRequested 을(를) 내보내지 않음  ⇒  L1 위반
+  - lifecycle #3 의 emits DocumentApproved: DocumentApproved 을(를) 내보내지 않음  ⇒  I3 위반
+
+이미 답한 변이 1개  (examples 가 배제합니다)
+  - lifecycle #4 의 emits DocumentRejected: DocumentRejected 을(를) 내보내지 않음  ⇒  E1
+
+사람이 답해야 하는 질문 0개

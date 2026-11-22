@@ -1,0 +1,2 @@
+# C-06: 문서 승인의 로그 감시. 검토 기한을 넘긴 로그
+monitor approve_doc.goethe approval_late.jsonl

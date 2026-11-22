@@ -1,0 +1,5 @@
+vocabulary BadList
+
+entity Box
+  state : one of Idle
+  items : list of Widget

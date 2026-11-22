@@ -1,0 +1,2 @@
+# C-06: 회의실 예약의 의미 diff. 7행의 다음 상태를 Expired 에서 Cancelled 로
+diff reserve_room.goethe reserve_room_v2.goethe

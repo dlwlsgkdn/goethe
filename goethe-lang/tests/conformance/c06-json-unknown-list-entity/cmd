@@ -1,0 +1,2 @@
+# C-06: 목록 필드가 어휘에 없는 엔티티를 가리킨다
+check c06_bad_list.goethe --json

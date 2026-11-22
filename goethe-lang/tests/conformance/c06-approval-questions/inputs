@@ -1,0 +1,7 @@
+tests/fixtures/approval/approval.goethe
+tests/fixtures/approval/approval_late.jsonl
+tests/fixtures/approval/approval_ok.jsonl
+tests/fixtures/approval/approve_doc.goethe
+tests/fixtures/approval/document_service.py
+tests/fixtures/approval/document_service_buggy.py
+tests/fixtures/approval/small.world

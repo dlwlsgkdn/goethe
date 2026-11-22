@@ -1,0 +1,2 @@
+# C-06: 생애 주기 대상이 아닌 모음을 상태로 고른다
+check c06_bad_collection.goethe --json

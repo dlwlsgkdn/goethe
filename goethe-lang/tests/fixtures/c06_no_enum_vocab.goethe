@@ -1,0 +1,4 @@
+vocabulary NoEnum
+
+entity Thing
+  count : Count

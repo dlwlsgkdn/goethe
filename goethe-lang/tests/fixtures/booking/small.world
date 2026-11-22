@@ -1,0 +1,7 @@
+-- 방 2개, 예약 3건. r1 과 r2 는 같은 방 같은 시간, r3 는 정원 초과.
+world small
+  room R1: capacity 4
+  room R2: capacity 8
+  reservation r1: room R1, slot 9, party 3
+  reservation r2: room R1, slot 9, party 2
+  reservation r3: room R2, slot 9, party 10

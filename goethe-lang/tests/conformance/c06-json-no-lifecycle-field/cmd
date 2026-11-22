@@ -1,0 +1,2 @@
+# C-06: 어휘에 생애 주기로 쓸 one of 필드가 없다
+check c06_no_enum.goethe --json

@@ -1,0 +1,2 @@
+# C-06: stock of 가 범위에 없는 이름을 찾는다
+check c06_unknown_instance.goethe --json

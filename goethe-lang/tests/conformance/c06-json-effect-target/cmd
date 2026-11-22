@@ -1,0 +1,2 @@
+# C-06: 효과의 대상이 수 필드가 아니거나 목록의 항목이다
+check c06_bad_effect.goethe --json

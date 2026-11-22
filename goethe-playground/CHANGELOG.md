@@ -2,6 +2,14 @@
 
 버전 규칙과 작업 주기는 저장소 최상위의 [`CONVENTIONS.md`](../CONVENTIONS.md)에 있습니다. 최신 버전이 위에 옵니다.
 
+## 0.1.6 (2026-11-22)
+
+goethe-lang의 검사기가 엔티티와 식 문법을 일반화한 데(goethe-lang 0.1.12, `docs/work/claude-code.md`의 C-06) 맞춘 변경입니다. 이 모듈의 원본을 C 작업이 고친 것은 소유자가 goethe-lang PR #17에서 허락했습니다. 평가 주기 밖의 변경이며, playground에 검사 논리를 더하지 않았습니다(설계 8.3절).
+
+- 자체 검사 `static/selftest.js`: "멈춤" 시험(검사기가 Traceback으로 죽는 원고에서 조판자 주가 뜨는지)의 입력 셋 가운데 둘을 바꿨습니다. 상태 기계 틀의 "쓸 수 없는 것" `entity-name`과 공통 함정 `world-unknown-field`는 이제 검사기가 `오류:` 한 줄로 답합니다. 그래서 기능 파일의 첫 줄을 지운 원고와 첫 줄의 `uses`를 지운 원고로 바꿨습니다. 카드나 함정에 기대지 않고 원고를 직접 고칩니다. goethe-lang C-03과 C-06 뒤에 Traceback으로 남은 길은 기능 파일의 첫 줄 하나뿐이어서, 원래 있던 "빈 기능 파일"까지 셋이 모두 그 길입니다. 그 길도 고쳐지면 이 시험은 검사기 안의 예외를 일부러 일으키는 방식으로 바꿔야 합니다.
+- `site/`를 다시 찍었습니다. 엔진 패키지의 사본, `brief.json`(`guide-ai.md`), `frames.json`의 결과 줄 넷("쓸 수 없는 것" `order-total`, `entity-name`, `rename-on-hand`와 공통 함정 `world-unknown-field`)이 바뀌었습니다. 틀 견본의 출력은 그대로입니다.
+- 카드의 문구 가운데 낡은 것(`entity-name`, `order-total`의 "2단계에서 열립니다", `rename-on-hand`의 "on_hand 만 읽습니다", `world-unknown-field`의 "조용히 받아들여질 수 있는 자리")은 고치지 않았습니다. PG-04가 틀을 다시 쓸 때 고칩니다.
+
 ## 0.1.5 (2026-11-22)
 
 이 모듈의 작업을 저장소의 작업 문서에 넣은 변경입니다. 소유자의 요청이고, 나누는 방식은 Claude 제안입니다. 평가 주기 밖의 문서 변경이며, 코드와 `site/`는 바꾸지 않았습니다.
