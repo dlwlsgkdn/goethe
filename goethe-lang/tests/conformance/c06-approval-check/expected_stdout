@@ -1,0 +1,27 @@
+기능 ApproveDocument  (어휘 Approval, 범위 docs: 주문 2개, 재고 0종)
+
+[1/4] 닫힘 검사
+  통과  상태 4 × 수신 사건 4 = 16칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 64개, 전이 240개를 모두 확인했습니다
+  통과  불변식 4개, 기한 1개의 조건, impossible 주장, 타이머 탈출, 뺄셈의 근거가 모든 상태에서 성립합니다
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Submit(d1)
+       ⇒ d1: Draft → InReview, emits ReviewRequested(d1)  (lifecycle #1)
+  #3  Submit(d1) → Approve(d1)
+       ⇒ d1: InReview → Approved, emits DocumentApproved(d1)  (lifecycle #3)
+  #4  Submit(d1) → Reject(d1)
+       ⇒ d1: InReview → Rejected, emits DocumentRejected(d1)  (lifecycle #4)
+  #5  Submit(d1) → Submit(d1)
+       ⇒ 무시  (lifecycle #5)
+  #6  Submit(d1) → Approve(d1) → Submit(d1)
+       ⇒ 무시  (lifecycle #6)
+  #8  Submit(d1) → Reject(d1) → Submit(d1)
+       ⇒ 무시  (lifecycle #8)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  통과  E1  Submit(d1) → ReviewTimeout(d1)  ⇒  d1.state equals Rejected and count of DocumentRejected(d1) equals 1
+
+결과: 통과. 'checked up to docs' 증거를 장부에 기록했습니다.

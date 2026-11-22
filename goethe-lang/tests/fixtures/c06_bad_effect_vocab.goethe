@@ -1,0 +1,10 @@
+vocabulary BadEffect
+
+entity Box
+  state : one of Idle
+
+event Pong(box)
+  effect: box state increases by 1
+
+event Pang(box, line)
+  effect: line quantity increases by 1

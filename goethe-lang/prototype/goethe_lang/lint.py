@@ -26,8 +26,11 @@ def check_world_stocks(world):
     감시와 감사는 재고를 보지 않으므로 이전처럼 그대로 돈다.
     """
     errors = []
+    sku_at = getattr(world, "sku_index", 0)   # 항목에서 sku 의 자리. 주문 접수 꼴이 아니면 None (C-06)
+    if sku_at is None:
+        return
     for o, items in world.orders.items():
-        for sku in sorted({sku for sku, _ in items if sku not in world.stocks}):
+        for sku in sorted({it[sku_at] for it in items if it[sku_at] not in world.stocks}):
             line = getattr(world, "order_lines", {}).get(o)
             errors.append(GoetheError("unknown-stock", {"file": rel(world.path), "role": "world", "line": line},
                                       world=world.name, order=o, sku=sku))

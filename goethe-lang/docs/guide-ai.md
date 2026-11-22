@@ -218,9 +218,9 @@ class Service:
 | `미달` (audit) | `evidence-unmet` | 요구한 증거가 없다. | 해당 명령을 실행해 증거를 쌓는다. |
 | `식을 해석하지 못했습니다` | `expr-syntax`, `bad-node` | 문법 오류. | 5절의 문법으로 고쳐 쓴다. |
 | `… 해석하지 못했습니다`, `칸 수가 맞지 않습니다`, `알 수 없는 절` 따위 | `unknown-section`, `outside-section`, `no-statement-id`, `assumption-form`, `lifecycle-line`, `unknown-ending`, `cell-count`, `within-form`, `example-form`, `timer-form` | 기능 파일이 4절의 형식을 따르지 않는다. | 오류가 가리키는 줄을 4절의 형식으로 고친다. |
-| `세계 파일을 해석하지 못했습니다`, `효과를 해석하지 못했습니다`, `어휘 … 을(를) 찾지 못했습니다` | `world-syntax`, `effect-syntax`, `vocabulary-not-found`, `define-form`, `entity-form` | 사람이 쓰는 어휘나 범위 파일을 읽지 못한다. | 어휘와 범위 파일은 고치지 않는다. 오류가 가리키는 파일과 줄을 사람에게 알린다. |
+| `세계 파일을 해석하지 못했습니다`, `효과를 해석하지 못했습니다`, `어휘 … 을(를) 찾지 못했습니다` | `world-syntax`, `effect-syntax`, `vocabulary-not-found`, `define-form`, `entity-form`, `world-field`, `no-lifecycle-field`, `unknown-list-entity`, `effect-target`, `per-line-list` | 사람이 쓰는 어휘나 범위 파일을 읽지 못한다. | 어휘와 범위 파일은 고치지 않는다. 오류가 가리키는 파일과 줄을 사람에게 알린다. |
 | `policy 결정표는 아직 지원하지 않습니다` | `policy-unsupported` | 지원하지 않는 구문을 썼다. | `policy`에는 `none`만 적는다. 결정표가 꼭 필요하면 사람에게 알린다. |
-| `알 수 없는 이름`, `어휘에 없는 정의`, `알 수 없는 필드`, `횟수를 추적하지 않는 사건` | `unknown-name`, `unknown-define`, `unknown-field`, `untracked-count` | 식이 어휘와 범위에 없는 것을 가리킨다. | 어휘와 범위에 있는 이름으로 고친다. 필요한 정의가 어휘에 없으면 보고서에 제안으로 적는다. |
+| `알 수 없는 이름`, `어휘에 없는 정의`, `알 수 없는 필드`, `횟수를 추적하지 않는 사건` | `unknown-subject`, `unknown-name`, `unknown-define`, `unknown-field`, `untracked-count`, `bad-collection` | 식이 어휘와 범위에 없는 것을 가리킨다. | 어휘와 범위에 있는 이름으로 고친다. 필요한 정의가 어휘에 없으면 보고서에 제안으로 적는다. |
 | `탐색이 상태 상한 … 에 걸려 끝나지 않았습니다` | `truncated` | 탐색이 끝나지 않아 통과의 근거가 없다. | `--max-states`를 늘려 다시 실행한다. 범위를 줄여야 하면 사람에게 제안한다. |
 | `절 '…' 이(가) 없습니다` | `missing-section` | 있어야 하는 절이 빠졌다. | 절을 더한다. 내용이 없으면 `none`이라고 적는다. |
 | `어휘에 없는 상태`, `observes 에 없는 …`, `근거 … 이(가) 이 기능에 없습니다`, `내보내는 행이 없습니다` | `unknown-state`, `unknown-received`, `unknown-emitted`, `unknown-basis`, `unused-emitted` | 표, `observes`, 문장 번호가 서로 맞지 않는다. | 이름의 오타를 고치거나 `observes`에 사건을 더한다. 근거로 든 번호를 실제 문장의 번호로 고친다. |
@@ -238,7 +238,7 @@ class Service:
 | `주의` (audit): 증거를 무효로 처리함 | `ledger-stale`, `tested-void` | 진술이나 구현이 증거를 쌓은 뒤에 바뀌었다. | check, test, monitor를 다시 실행해 증거를 쌓는다. |
 | `승인되지 않은 진술입니다` (audit) | `unapproved` | 사람이 아직 승인하지 않았다. | 사람에게 승인을 요청한다. |
 | `… 파일 … 을(를) 찾지 못했습니다` | `file-not-found` | 명령에 준 파일이 없다. | 파일 이름과 경로를 고쳐 다시 실행한다. |
-| `범위 … 에 없는 주문`, `없는 재고` | `unknown-stock`, `unknown-order` | 예시나 로그가 범위에 없는 개체를 가리킨다. | 예시라면 사람에게 알린다. 범위 파일은 고치지 않는다. |
+| `범위 … 에 없는 주문`, `없는 재고` | `unknown-stock`, `unknown-order`, `unknown-instance` | 예시나 로그가 범위에 없는 개체를 가리킨다. | 예시라면 사람에게 알린다. 범위 파일은 고치지 않는다. |
 | `로그 … 번째 줄을 해석하지 못했습니다`, `증거 장부 … 을(를) 읽지 못했습니다` | `log-syntax`, `ledger-syntax` | 로그나 증거 장부가 정해진 꼴이 아니다. | 로그는 줄마다 t, dir, event, order 가 있는 JSON 으로 만든다. 장부가 깨졌으면 사람에게 알린다. 장부는 도구가 쓰므로 손으로 고치지 않는다. |
 | `주의:` (조용히 받던 입력) | `example-unknown-event`, `count-unknown-event`, `count-over-cap`, `duplicate-row-id`, `duplicate-statement-id`, `next-unknown-state`, `comment-in-text`, `requires-unknown-kind`, `log-unknown-event` | 검사기가 읽기는 했지만 쓴 사람의 뜻과 다르게 읽었을 수 있다. | 주의가 가리키는 줄을 고친다. 어휘, 범위, 예시에 걸린 주의는 고치지 않고 사람에게 알린다. |
 <!-- /generated -->

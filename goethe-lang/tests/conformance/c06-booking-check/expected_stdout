@@ -1,0 +1,37 @@
+기능 ReserveRoom  (어휘 Booking, 범위 small: 주문 3개, 재고 0종)
+
+[1/4] 닫힘 검사
+  통과  상태 5 × 수신 사건 4 = 20칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 4352개, 전이 32608개를 모두 확인했습니다
+  통과  불변식 4개, 기한 1개의 조건, impossible 주장, 타이머 탈출, 뺄셈의 근거가 모든 상태에서 성립합니다
+  참고  lifecycle #9 은 CancelReservation 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Request(r1)
+       ⇒ r1: Requested → Held, emits HoldPlaced(r1)  (lifecycle #1)
+  #2  Request(r3)
+       ⇒ r3: Requested → Requested, emits RequestDeclined(r3)  (lifecycle #2)
+  #3  Cancel(r1)
+       ⇒ r1: Requested → Cancelled, emits nothing  (lifecycle #3)
+  #5  Request(r1) → Confirm(r1)
+       ⇒ r1: Held → Confirmed, emits ReservationConfirmed(r1)  (lifecycle #5)
+  #6  Request(r1) → Cancel(r1)
+       ⇒ r1: Held → Cancelled, emits HoldReleased(r1)  (lifecycle #6)
+  #7  Request(r1) → HoldTimeout(r1)
+       ⇒ r1: Held → Expired, emits HoldReleased(r1)  (lifecycle #7)
+  #8  Request(r1) → Request(r1)
+       ⇒ 무시  (lifecycle #8)
+  #10 Request(r1) → Confirm(r1) → Request(r1)
+       ⇒ 무시  (lifecycle #10)
+  #12 Cancel(r1) → Request(r1)
+       ⇒ 무시  (lifecycle #12)
+  #13 Request(r1) → HoldTimeout(r1) → Request(r1)
+       ⇒ 무시  (lifecycle #13)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  통과  E1  Request(r1) → Request(r2)  ⇒  r2.state equals Requested and count of RequestDeclined(r2) equals 1
+  통과  E2  Request(r1) → HoldTimeout(r1) → Request(r2)  ⇒  r2.state equals Held
+
+결과: 통과. 'checked up to small' 증거를 장부에 기록했습니다.

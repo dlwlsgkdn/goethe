@@ -1,0 +1,21 @@
+감사 보고: ReserveRoom   진술 해시 4b074b184cb6   unapproved
+
+  문장      요구                상태  달성한 증거
+  lifecycle checked, tested     충족  [checked up to small; tested 110235 cases, reservation_service.py@4c3dd601e2e0]
+  A1        monitored           충족  [monitored, booking_ok.jsonl]
+  I1        checked, tested     충족  [checked up to small; tested 110235 cases, reservation_service.py@4c3dd601e2e0]
+  I2        checked             충족  [checked up to small; tested 110235 cases, reservation_service.py@4c3dd601e2e0]
+  I3        checked             충족  [checked up to small; tested 110235 cases, reservation_service.py@4c3dd601e2e0]
+  I4        checked             충족  [checked up to small; tested 110235 cases, reservation_service.py@4c3dd601e2e0]
+  L1        checked, monitored  충족  [checked up to small; monitored, booking_ok.jsonl]
+
+신뢰 목록
+  가정 1개: A1
+  위임 0개: 
+  관할 밖 0개: 
+  다른 기능에 넘긴 칸 1개: #9 → CancelReservation
+  이 기능 밖의 문장에 기댄 것 0개 (확인하지 않음): 
+
+  주의  승인되지 않은 진술입니다.
+
+결과: 실패. 요구 증거 미달 0건.

@@ -1,0 +1,96 @@
+{
+  "format": 1,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "per-line-list",
+      "severity": "error",
+      "label": "오류",
+      "kind": "eval",
+      "message": "lifecycle #1: Order 에 목록 필드가 하나가 아니어서 per line 을 쓸 수 없습니다",
+      "who": null,
+      "location": {
+        "file": null,
+        "role": null,
+        "line": 20,
+        "section": "lifecycle",
+        "row": "1",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "rid": "1",
+        "entity": "Order"
+      },
+      "repairs": {
+        "allowed": [
+          "어휘와 범위 파일은 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알린다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "errors": [
+    {
+      "code": "per-line-list",
+      "severity": "error",
+      "label": "오류",
+      "kind": "eval",
+      "message": "lifecycle #1: Order 에 목록 필드가 하나가 아니어서 per line 을 쓸 수 없습니다",
+      "who": null,
+      "location": {
+        "file": null,
+        "role": null,
+        "line": 20,
+        "section": "lifecycle",
+        "row": "1",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "rid": "1",
+        "entity": "Order"
+      },
+      "repairs": {
+        "allowed": [
+          "어휘와 범위 파일은 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알린다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "warnings": [],
+  "feature": "PlaceOrder",
+  "vocabulary": "Commerce",
+  "world": {
+    "name": "small",
+    "orders": 1,
+    "stocks": 1
+  },
+  "closure": {
+    "states": 4,
+    "received": 5,
+    "problems": []
+  }
+}

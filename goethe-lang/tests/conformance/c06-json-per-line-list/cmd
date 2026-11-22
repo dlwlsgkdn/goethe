@@ -1,0 +1,2 @@
+# C-06: 목록 필드가 둘인 대상에 per line 을 쓴다
+check place_order.goethe --json

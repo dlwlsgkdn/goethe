@@ -1,0 +1,2 @@
+# C-06: lifecycle 머리줄의 엔티티가 어휘에 없다
+check c06_unknown_subject.goethe --json

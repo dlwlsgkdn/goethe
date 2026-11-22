@@ -276,6 +276,23 @@ entry("unknown-order", "error", "오류", "{where}: 범위 {world} 에 없는 �
 entry("log-syntax", "error", "오류", "로그 {no}번째 줄을 해석하지 못했습니다: {reason}", "log", "syntax",
       parts={"not-json": "JSON 이 아닙니다", "missing": "{key} 이(가) 없습니다", "t": "기한을 세려면 t 는 수여야 합니다"})
 entry("ledger-syntax", "error", "오류", "증거 장부 {path} 을(를) 읽지 못했습니다: JSON 이 아닙니다", "log", "syntax")
+# C-06: 엔티티를 어휘에서 읽으면서 생긴 오류. 범위 파일의 값을 어휘의 필드와 견준다.
+entry("world-field", "error", "오류", "세계 파일을 해석하지 못했습니다: {text} ({reason})", "human-file", "syntax",
+      parts={"state": "{entity}.{field} 는 생애 주기의 상태라 범위 파일에 적지 않습니다",
+             "unknown": "{entity} 에 없는 필드 {field}",
+             "number": "필드 {field} 에는 수를 적어야 합니다",
+             "value": "필드 {field} 의 값 {value} 이(가) 어휘에 없습니다",
+             "ref": "필드 {field} 이(가) 가리키는 {entity} {value} 이(가) 범위에 없습니다",
+             "no-list": "{entity} 에 '<이름> x <수>' 항목을 받을 목록 필드가 하나 있어야 합니다",
+             "item-shape": "'<이름> x <수>' 항목은 이름 필드 하나와 수 필드 하나로 된 엔티티의 목록에만 적을 수 있습니다. "
+                           "{entity} 은(는) 그렇지 않습니다",
+             "missing": "필드 {field} 의 값이 없습니다"})
+entry("unknown-subject", "error", "오류", "lifecycle 의 대상 {subject} 이(가) 어휘에 없습니다", "names", "syntax")
+entry("no-lifecycle-field", "error", "오류", "어휘에 생애 주기로 쓸 one of 필드가 없습니다", "human-file", "syntax")
+entry("unknown-list-entity", "error", "오류", "어휘의 필드 {field} 이(가) 가리키는 엔티티 {entity} 이(가) 어휘에 없습니다",
+      "human-file", "syntax")
+entry("effect-target", "error", "오류", "{reason}: {text}", "human-file", "syntax",
+      parts={"not-numeric": "효과의 대상이 어휘에 선언된 수 필드가 아닙니다", "item": "효과로 목록의 항목을 바꿀 수는 없습니다"})
 
 
 # ───────────────────────── 구역: lint (조용히 받던 입력의 경고, G9와 발견 13) ─────────────────────────
@@ -309,6 +326,11 @@ entry("unknown-define", "error", "오류", "어휘에 없는 정의: {name}", "n
 entry("unknown-field", "error", "오류", "알 수 없는 필드: {name}", "names", "eval")
 entry("untracked-count", "error", "오류", "횟수를 추적하지 않는 사건: {event}", "names", "eval")
 entry("bad-node", "error", "오류", "평가할 수 없는 노드: {node}", "expr", "eval")
+# C-06: 어휘에서 읽은 엔티티의 평가
+entry("unknown-instance", "error", "오류", "범위에 없는 {kind}: {name}", "world-ref", "eval")
+entry("bad-collection", "error", "오류", "상태로 고를 수 없는 모음: {entity}", "names", "eval")
+entry("per-line-list", "error", "오류", "lifecycle #{rid}: {entity} 에 목록 필드가 하나가 아니어서 per line 을 쓸 수 없습니다",
+      "human-file", "eval")
 
 
 # ───────────────────────── 구역: closure (닫힘 검사, check [1/4]) ─────────────────────────
@@ -347,7 +369,8 @@ entry("within", "error", "오류",
       "({order} 의 상태 {state})", "timer")
 entry("invariant-broken", "error", "오류", "불변식이 깨집니다", "invariant")
 entry("negative", "error", "오류", "{detail}", "negative",
-      parts={"subtraction": "뺄셈 결과가 음수입니다 ({a} - {b})", "reserved": "Stock({sku}).reserved 가 음수가 됩니다"})
+      parts={"subtraction": "뺄셈 결과가 음수입니다 ({a} - {b})", "reserved": "Stock({sku}).reserved 가 음수가 됩니다",
+             "field": "{kind}({id}).{field} 가 음수가 됩니다"})   # field: C-06 의 일반형. reserved 와 같은 글을 낸다
 entry("vacuous", "error", "오류", "공허함: 이 행에 도달하는 시나리오가 없습니다", "vacuous")
 entry("handed-off", "note", "참고", "lifecycle #{rid} 은 {handler} 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다",
       "handed-off")
@@ -365,7 +388,8 @@ zone("impl")
 entry("spec-not-checked", "error", None, "진술 자체가 check 를 통과하지 못합니다. 먼저 check 를 실행해 고쳐야 합니다.",
       "spec-not-checked")
 entry("test-mismatch", "error", "불일치", "불일치 발견  (가장 짧은 반례, 사건 {n}개)", "mismatch",
-      parts={"emits": "emits {emits}", "state": "사건은 같지만 상태가 다릅니다: 주문 {orders}, 예약 {reserved}"})
+      parts={"emits": "emits {emits}", "state": "사건은 같지만 상태가 다릅니다: 주문 {orders}, 예약 {reserved}",
+             "fields": "사건은 같지만 상태가 다릅니다: {fields}"})   # fields: C-06 의 새 꼴 구현
 
 
 # ───────────────────────── 구역: questions (판별 질문) ─────────────────────────

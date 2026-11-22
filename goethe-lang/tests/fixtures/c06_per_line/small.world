@@ -1,0 +1,4 @@
+-- 목록 필드가 둘인 주문. 항목은 적지 않는다(per line 이 어느 목록인지 모른다).
+world small
+  stock A: on_hand 3
+  order o1:

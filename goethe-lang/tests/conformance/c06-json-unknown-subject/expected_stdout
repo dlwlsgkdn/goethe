@@ -1,0 +1,82 @@
+{
+  "format": 1,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "unknown-subject",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "lifecycle 의 대상 Ticket.state 이(가) 어휘에 없습니다",
+      "who": null,
+      "location": {
+        "file": "c06_unknown_subject.goethe",
+        "role": "feature",
+        "line": 18,
+        "section": "lifecycle",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "subject": "Ticket.state"
+      },
+      "repairs": {
+        "allowed": [
+          "어휘와 범위에 있는 이름으로 고친다.",
+          "필요한 정의가 어휘에 없으면 보고서에 제안으로 적는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    }
+  ],
+  "errors": [
+    {
+      "code": "unknown-subject",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "lifecycle 의 대상 Ticket.state 이(가) 어휘에 없습니다",
+      "who": null,
+      "location": {
+        "file": "c06_unknown_subject.goethe",
+        "role": "feature",
+        "line": 18,
+        "section": "lifecycle",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "subject": "Ticket.state"
+      },
+      "repairs": {
+        "allowed": [
+          "어휘와 범위에 있는 이름으로 고친다.",
+          "필요한 정의가 어휘에 없으면 보고서에 제안으로 적는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    }
+  ],
+  "warnings": []
+}

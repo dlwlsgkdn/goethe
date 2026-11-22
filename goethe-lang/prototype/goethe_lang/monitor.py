@@ -18,8 +18,12 @@ from .result import add, failed, finish, new, warn
 from .syntax import need_file, rel
 
 
-def read_record(line, no, lpath):
-    """로그의 한 줄. 꼴이 맞지 않으면 그 줄 번호를 단 log-syntax 오류다."""
+def read_record(line, no, lpath, key="order"):
+    """로그의 한 줄. 꼴이 맞지 않으면 그 줄 번호를 단 log-syntax 오류다.
+
+    인스턴스의 열쇠(key)는 생애 주기 대상의 소문자 이름(document 등)이고, 예전 꼴의 "order" 도 받는다.
+    읽은 인스턴스는 늘 rec["order"] 에 둔다.
+    """
     at = {"file": lpath, "role": "log", "line": no}
     try:
         rec = json.loads(line)
@@ -27,9 +31,12 @@ def read_record(line, no, lpath):
         rec = None
     if not isinstance(rec, dict):
         raise GoetheError("log-syntax", at, no=no, reason=part("log-syntax", "not-json"), why="not-json")
-    for key in ("t", "dir", "event", "order"):
-        if key not in rec:
-            raise GoetheError("log-syntax", at, no=no, reason=part("log-syntax", "missing", key=key), why="missing")
+    if key in rec:
+        rec["order"] = rec[key]
+    for k in ("t", "dir", "event", "order"):
+        if k not in rec:
+            k = key if k == "order" else k
+            raise GoetheError("log-syntax", at, no=no, reason=part("log-syntax", "missing", key=k), why="missing")
     return rec
 
 
@@ -69,13 +76,21 @@ def run_monitor(args):
     def check_deadlines(now, no, final=False):
         for d in list(deadlines):
             if now > d["due"] or (final and now >= d["due"]):
-                env = {d["w"]["var"]: ("order", d["o"])}
+                env = {d["w"]["var"]: model.ref(d["o"])}
                 if not ev(d["w"]["expr"], env, View(model, st)):
                     findings.append(diag("deadline-missed", log_at(no, d["w"]["id"], "within"),
                                          id=d["w"]["id"], order=d["o"], start=d["start"], event=d["w"]["event"],
                                          seconds=d["w"]["seconds"], due=d["due"], state=model.ostate(st, d["o"])))
                 exercised.add(d["w"]["id"])
                 deadlines.remove(d)
+
+    def extra(rec):
+        # per line 사건의 항목 값. 예전 꼴은 "sku" 와 "qty" 이고, 새 꼴은 항목 엔티티의 필드 이름이다.
+        if "sku" in rec and "qty" in rec:
+            return [rec["sku"], rec["qty"]]
+        if rec["event"] not in model.per_line:
+            return []
+        return [rec[f] for f in model.item_fields if f in rec]
 
     no = 0
     try:
@@ -84,7 +99,7 @@ def run_monitor(args):
             for no, line in enumerate(fh, 1):
                 if not line.strip():
                     continue
-                rec = read_record(line, no, lpath)
+                rec = read_record(line, no, lpath, model.subj_var)
                 t = rec["t"]
                 if deadlines:
                     need_time(t, no, lpath)
@@ -117,7 +132,7 @@ def run_monitor(args):
                                 deadlines.append({"w": w, "o": em[1], "start": t, "due": t + w["seconds"]})
                 else:
                     n_out += 1
-                    tup = tuple([rec["event"], rec["order"]] + ([rec["sku"], rec["qty"]] if "sku" in rec else []))
+                    tup = tuple([rec["event"], rec["order"]] + extra(rec))
                     if expected[tup] > 0:
                         expected[tup] -= 1
                     else:

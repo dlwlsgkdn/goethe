@@ -1,0 +1,30 @@
+feature Tiny0                                   uses NoEnum
+unapproved
+
+assumes
+  none
+
+observes
+  received : Ping
+  emitted  : Pong
+  state    : Thing.count
+
+lifecycle                     resting: Idle
+  | # | in   | on   | when   | next | emits |
+  | 1 | Idle | Ping | always | Idle | Pong  |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none

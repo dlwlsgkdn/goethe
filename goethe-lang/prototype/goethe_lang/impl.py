@@ -2,7 +2,8 @@
 """구현 대조(명령 test): 진술의 모델과 구현을 같은 사건열로 돌려 출력과 관찰 상태를 견준다.
 
 도달 가능한 모든 상태에서 모든 사건을 넣어 보고(전수 대조), 무작위 실행을 더한다.
-구현은 Service(world), handle(사건, 주문), observe() 세 접점을 가진 Python 클래스다.
+구현은 Service(world), handle(사건, 인스턴스), observe() 세 접점을 가진 Python 클래스다.
+접점의 꼴은 guide-ai.md 7절에 있다. 주문 접수의 예전 꼴(world["orders"], order_state, reserved)도 받는다.
 """
 import contextlib
 import importlib.util
@@ -33,16 +34,41 @@ def load_impl(path):
     return mod.Service
 
 
-def world_dict(world):
-    return {"stocks": dict(world.stocks), "orders": {o: list(l) for o, l in world.orders.items()}}
+def world_dict(vocab, world):
+    """구현에 넘기는 범위. entities 는 범위 파일에 적힌 값 그대로이고, 목록 필드는 (값, 값) 항목의 목록이다."""
+    ents = {}
+    for kind, recs in world.ents.items():
+        ent = vocab.entities[kind]
+        lst = ent.list_field()
+        ents[kind] = {}
+        for i, rec in recs.items():
+            d = dict(rec["fields"])
+            if lst and lst not in ent.implicit_fields:
+                d[lst] = list(rec["items"])
+            ents[kind][i] = d
+    return {"stocks": dict(world.stocks), "orders": {o: list(l) for o, l in world.orders.items()},
+            "entities": ents}
 
 
 def compare(model, r, got, obs):
-    exp_os, exp_rs = model.observe(r.st)
+    states, dyn = model.observe(r.st)
     if Counter(r.em) != Counter(tuple(x) for x in got):
         return part("test-mismatch", "emits", emits=fmt_ems([tuple(x) for x in got]))
-    if obs["order_state"] != exp_os or obs["reserved"] != exp_rs:
-        return part("test-mismatch", "state", orders=obs["order_state"], reserved=obs["reserved"])
+
+    def fields(keys):
+        return part("test-mismatch", "fields", fields=", ".join(f"{k} {obs.get(k)}" for k in keys))
+
+    if "order_state" in obs:      # 예전 꼴: 생애 주기 대상의 상태와 재고의 reserved
+        reserved = dyn.get("Stock.reserved", {s: 0 for s in model.world.stocks})
+        if obs["order_state"] != states or obs.get("reserved") != reserved:
+            return part("test-mismatch", "state", orders=obs["order_state"], reserved=obs.get("reserved"))
+        other = sorted(k for k in dyn if k != "Stock.reserved")   # 예전 꼴에 없는 열쇠는 새 꼴로 견준다
+        if any(obs.get(k) != dyn[k] for k in other):
+            return fields(other)
+        return None
+    exp = dict(dyn, **{f"{model.subject}.{model.state_field}": states})
+    if any(obs.get(k) != v for k, v in exp.items()):
+        return fields(sorted(exp))
     return None
 
 
@@ -83,7 +109,7 @@ def run_test(args):
 
 def compare_all(args, res, model, rep, feat, vocab, world, Service):
     """도달 가능한 모든 상태의 모든 사건(전수 대조)과 무작위 실행으로 구현을 진술과 견준다."""
-    wd = world_dict(world)
+    wd = world_dict(vocab, world)
     skip = ("handled", "impossible", "no-row", "guard-error", "wd")
 
     def fail(tr, pre, r, o, what):

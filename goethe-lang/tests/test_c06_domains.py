@@ -91,7 +91,7 @@ class ApprovalTest(Domain):
                      "monitor approve_doc.goethe approval_ok.jsonl"):
             self.assertEqual(self.run_goethe(line)[0], 0, line)
         code, out = self.run_goethe("audit approve_doc.goethe")
-        self.assertNotIn("미달", out)
+        self.assertNotIn("미달  [", out)
         # 승인되지 않은 진술이라 감사는 실패로 끝난다. 요구 증거는 모두 갖췄다.
         self.assertIn("주의  승인되지 않은 진술입니다.", out)
         self.assertIn("결과: 실패. 요구 증거 미달 0건.", out)
@@ -212,8 +212,8 @@ class EntityTest(Domain):
         # 생애 주기 대상의 정적 필드(금액)를 조건에 쓴다. 범위 파일에 줄 항목과 필드를 함께 적는다.
         self.edit("commerce.goethe", "  state : one of Draft, AwaitingPayment, Paid, Cancelled\n",
                   "  total : Count\n  state : one of Draft, AwaitingPayment, Paid, Cancelled\n")
-        self.edit("place_order.goethe", "      requires checked\n\nwithin",
-                  "      requires checked\n  I6  for every order in orders in Paid: order.total at least 5000\n"
+        self.edit("place_order.goethe", "      requires checked, tested\n\nwithin",
+                  "      requires checked, tested\n  I6  for every order in orders in Paid: order.total at least 5000\n"
                   "      requires checked\n\nwithin")
         self.write("small.world", "world small\n  stock A: on_hand 3\n  stock B: on_hand 1\n"
                    "  order o1: A x 2, B x 1, total 30000\n  order o2: A x 1, total 5000\n"
@@ -233,8 +233,8 @@ class EntityTest(Domain):
                   "  effect: stock of line.sku reserved increases by line.quantity\n\n"
                   "event PaymentRequested(order)\n"
                   "  effect: stock of A held increases by 1")
-        self.edit("place_order.goethe", "      requires checked\n\nwithin",
-                  "      requires checked\n  I6  for every stock in stocks: stock.held at most 3\n"
+        self.edit("place_order.goethe", "      requires checked, tested\n\nwithin",
+                  "      requires checked, tested\n  I6  for every stock in stocks: stock.held at most 3\n"
                   "      requires checked\n\nwithin")
         code, out = self.run_goethe("check place_order.goethe")
         self.assertEqual(code, 0, out)
@@ -244,6 +244,78 @@ class EntityTest(Domain):
         self.assertEqual(code, 1, out)
         self.assertIn("[I6] 불변식이 깨집니다", out)
         self.assertIn("시나리오: Submit(o1) → Submit(o2)", out)
+
+
+class EntityEdgeTest(Domain):
+    """독립 검토(PR #17)가 작은 변형으로 찾은 구멍. 고친 뒤에 남기는 회귀 시험이다."""
+
+    def check_like_reference(self):
+        code, out = self.run_goethe("check place_order.goethe")
+        self.assertEqual(code, 0, out)
+        self.assertIn("도달 가능한 상태 1232개", out)
+
+    def test_type_with_constraint_is_numeric(self):
+        self.edit("commerce.goethe", "  on_hand  : Count\n", "  on_hand  : Count, at least 0\n")
+        self.check_like_reference()
+
+    def test_list_field_named_like_a_plural(self):
+        # OrderLine 을 Line 으로 바꾸면 복수형 lines 가 목록 필드 lines 와 겹친다. 'lines of' 는 목록이다.
+        self.edit("commerce.goethe", "list of OrderLine,", "list of Line,")
+        self.edit("commerce.goethe", "entity OrderLine\n", "entity Line\n")
+        self.check_like_reference()
+
+    def test_item_fields_are_read_by_kind(self):
+        self.edit("commerce.goethe", "  sku      : Sku\n  quantity : Count\n", "  quantity : Count\n  sku      : Sku\n")
+        self.check_like_reference()
+
+    def test_list_on_another_entity(self):
+        self.edit("commerce.goethe", "entity Stock\n",
+                  "entity Cell\n  label : Sku\n  size  : Count\n\nentity Shelf\n  slots : list of Cell\n\nentity Stock\n")
+        self.edit("small.world", "  stock B: on_hand 1\n", "  stock B: on_hand 1\n  shelf s1: c x 2, d x 1\n")
+        self.edit("place_order.goethe", "      requires checked, tested\n\nwithin",
+                  "      requires checked, tested\n  I6  for every x in slots of shelfs: x.size at least 1\n"
+                  "      requires checked\n\nwithin")
+        self.check_like_reference()
+
+    def test_fallback_stock_without_effects(self):
+        # 예전 꼴의 Stock(어휘가 선언하지 않음)은 효과가 없어도 reserved 가 0 이다.
+        with open(os.path.join(self.dir, "commerce.goethe"), encoding="utf-8") as fh:
+            text = fh.read()
+        text = text[:text.index("entity OrderLine")] + text[text.index("define available"):text.index("-- 사건이")]
+        self.write("commerce.goethe", text.replace("  lines : list of OrderLine, at least 1 item, unique by sku\n", ""))
+        code, out = self.run_goethe("check place_order.goethe")
+        self.assertNotIn("reserved 의 값이 없습니다", out)
+        self.assertNotEqual(code, 2, out)
+
+
+class BookingEffectTest(Domain):
+    domain = "booking"
+
+    def setUp(self):
+        super().setUp()
+        # 방을 가리키는 필드를 거쳐 방의 수 필드를 바꾸는 효과
+        self.edit("booking.goethe", "entity Room\n  capacity : Count\n",
+                  "entity Room\n  capacity : Count\n  held     : Count\n")
+        self.write("booking.goethe", open(os.path.join(self.dir, "booking.goethe"), encoding="utf-8").read()
+                   + "\nevent HoldPlaced(reservation)\n  effect: reservation.room held increases by 1\n")
+        self.edit("reserve_room.goethe", "      requires checked\n\nwithin",
+                  "      requires checked\n  I5  for every room in rooms: room.held at most 2\n"
+                  "      requires checked\n\nwithin")
+
+    def test_effect_through_a_reference(self):
+        code, out = self.run_goethe("check reserve_room.goethe")
+        self.assertEqual(code, 0, out)
+
+    def test_legacy_observe_must_report_other_fields(self):
+        # 예전 꼴(order_state, reserved)로 답하는 구현도 Room.held 를 견준다. 빼먹으면 통과가 아니다.
+        self.write("legacy_service.py",
+                   "from reservation_service import Service as _S\n\n\n"
+                   "class Service(_S):\n"
+                   "    def observe(self):\n"
+                   "        return {'order_state': super().observe()['Reservation.state'], 'reserved': {}}\n")
+        code, out = self.run_goethe("test reserve_room.goethe --impl legacy_service.py")
+        self.assertEqual(code, 1, out)
+        self.assertIn("Room.held None", out)
 
 
 if __name__ == "__main__":
