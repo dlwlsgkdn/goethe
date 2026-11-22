@@ -249,6 +249,10 @@ guide("internal", "`검사기가 이 입력을 처리하다가 멈췄습니다` 
       ["마지막으로 고친 곳을 되돌려 어느 줄이 원인인지 좁힌다.",
        "검사기를 통과시키려고 진술의 뜻을 바꾸지 않는다. 원인을 모르면 진단의 예외 이름과 함께 사람에게 알린다."],
       ["weaken-invariant", "edit-human-files"], "conditional")
+# C-20 모델 단위(평가 보고서 v0.1.0 의 발견 8): 시험되지 않은 기한
+guide("within-vacuous", "`공허함: 기점 사건 … 이(가) 탐색에서 한 번도 일어나지 않아`", "기한이 시험되지 않았다.",
+      ["기점 사건이나 조건이 틀렸으면 고친다.", "범위가 좁아서라면 범위의 확장을 사람에게 제안한다."],
+      ["edit-human-files"], "conditional")
 
 
 # ───────────────────────── 구역: syntax (파일을 읽는 단계) ─────────────────────────
@@ -362,6 +366,14 @@ entry("no-if-broken", "error", "오류", "{what} {id}: 깨졌을 때의 동작(i
 entry("no-exit", "error", "오류", "머물 수 있다고 선언하지 않은 상태 {states} 에 타이머와 within 문장이 없습니다", "no-exit")
 entry("sub-no-since", "error", "오류", "정의 {name}: 뺄셈에 since 근거가 없습니다", "sub-basis")
 entry("sub-unknown-basis", "error", "오류", "정의 {name}: 근거 {since} 이(가) 없습니다", "sub-basis")
+# C-20 모델 단위: 대상 없는 기능 사이의 참조(발견 5)와, 기한이 가리키는 없는 사건·상태(발견 8)
+entry("handled-no-target", "error", "오류", "lifecycle #{rid}: handled by 뒤에 넘겨받을 기능의 이름이 없습니다", "references")
+entry("given-form", "error", "오류", "{id}: given 은 '<기능>.<문장 번호>' 꼴이어야 합니다: {text!r}", "references")
+entry("given-unknown-statement", "error", "오류", "{id}: given {ref} 의 문장 {sid} 이(가) 이 기능 {feature} 에 없습니다",
+      "references")
+entry("within-unknown-event", "error", "오류", "{id}: 기한의 기점 사건 {event} 이(가) observes 에 없습니다", "references")
+entry("within-unknown-state", "error", "오류", "{id}: 기한의 조건이 가리키는 상태 {state} 이(가) 어휘에 없습니다",
+      "references")
 
 
 # ───────────────────────── 구역: explore (유한 범위 탐색, check [2/4]) ─────────────────────────
@@ -385,6 +397,9 @@ entry("negative", "error", "오류", "{detail}", "negative",
 entry("vacuous", "error", "오류", "공허함: 이 행에 도달하는 시나리오가 없습니다", "vacuous")
 entry("handed-off", "note", "참고", "lifecycle #{rid} 은 {handler} 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다",
       "handed-off")
+# C-20 모델 단위: 기점 사건이 일어나지 않는 기한(발견 8)
+entry("within-vacuous", "error", "오류", "공허함: 기점 사건 {event} 이(가) 탐색에서 한 번도 일어나지 않아 이 기한을 시험하지 못했습니다",
+      "within-vacuous")
 
 
 # ───────────────────────── 구역: check (예시, check [4/4]) ─────────────────────────

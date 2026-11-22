@@ -25,7 +25,8 @@ def explore(model, max_states=MAX_STATES):
     init = model.initial()
     parent, q, order = {init: None}, deque([init]), []
     rep = {"errors": {}, "reached": {}, "frontier": {}, "inv": {}, "wd": {},
-           "edges": 0, "truncated": False, "max_states": max_states}
+           "edges": 0, "truncated": False, "max_states": max_states,
+           "within_hit": set()}
 
     def trace(st):
         out = []
@@ -75,7 +76,10 @@ def explore(model, max_states=MAX_STATES):
             if ("within", w["id"]) in rep["errors"]:
                 continue
             for o in model.order_ids:
-                if model.count(st, w["event"], o) < 1 or within_holds(model, w, st, o):
+                if model.count(st, w["event"], o) < 1:
+                    continue
+                rep["within_hit"].add(w["id"])
+                if within_holds(model, w, st, o):
                     continue
                 ok = False
                 for t in model.f.timers:
@@ -178,4 +182,11 @@ def exploration_problems(model, rep):
         if r["id"] not in rep["reached"] and not rep["truncated"]:
             out.append(diag("vacuous", at(section="lifecycle", row=r["id"], line=r.get("line")),
                             who=f"lifecycle #{r['id']}", rid=r["id"]))
+    # 기점 사건이 한 번도 일어나지 않은 기한은 시험되지 않았다(발견 8). observes 에 없는 사건은 닫힘 검사가 보고한다.
+    events = set(f.received) | set(f.emitted)
+    for w in f.within:
+        if w["id"] not in rep["within_hit"] and w["event"] in events and not rep["truncated"]:
+            out.append(diag("within-vacuous", at(section="within", statement=w["id"], line=stmt_line.get(w["id"])),
+                            who=w["id"], event=w["event"]))
     return out
+

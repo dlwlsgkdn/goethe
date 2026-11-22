@@ -1,0 +1,539 @@
+{
+  "format": 1,
+  "command": "check",
+  "exit": 1,
+  "summary": {
+    "result": "fail",
+    "errors": 5,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "handled-no-target",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "lifecycle #8: handled by 뒤에 넘겨받을 기능의 이름이 없습니다",
+      "who": null,
+      "location": {
+        "file": "c20_references.goethe",
+        "role": "feature",
+        "line": 27,
+        "section": "lifecycle",
+        "row": "8",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "rid": "8"
+      },
+      "repairs": {
+        "allowed": [
+          "이름의 오타를 고치거나 `observes`에 사건을 더한다.",
+          "근거로 든 번호를 실제 문장의 번호로 고친다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "given-form",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "I1: given 은 '<기능>.<문장 번호>' 꼴이어야 합니다: 'Inventory'",
+      "who": null,
+      "location": {
+        "file": "c20_references.goethe",
+        "role": "feature",
+        "line": 35,
+        "section": "always",
+        "row": null,
+        "statement": "I1"
+      },
+      "trace": null,
+      "params": {
+        "id": "I1",
+        "text": "Inventory"
+      },
+      "repairs": {
+        "allowed": [
+          "이름의 오타를 고치거나 `observes`에 사건을 더한다.",
+          "근거로 든 번호를 실제 문장의 번호로 고친다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "given-unknown-statement",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "I1: given PlaceOrder.I9 의 문장 I9 이(가) 이 기능 PlaceOrder 에 없습니다",
+      "who": null,
+      "location": {
+        "file": "c20_references.goethe",
+        "role": "feature",
+        "line": 35,
+        "section": "always",
+        "row": null,
+        "statement": "I1"
+      },
+      "trace": null,
+      "params": {
+        "id": "I1",
+        "ref": "PlaceOrder.I9",
+        "sid": "I9",
+        "feature": "PlaceOrder"
+      },
+      "repairs": {
+        "allowed": [
+          "이름의 오타를 고치거나 `observes`에 사건을 더한다.",
+          "근거로 든 번호를 실제 문장의 번호로 고친다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "within-unknown-event",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "L1: 기한의 기점 사건 PaymentRequsted 이(가) observes 에 없습니다",
+      "who": null,
+      "location": {
+        "file": "c20_references.goethe",
+        "role": "feature",
+        "line": 51,
+        "section": "within",
+        "row": null,
+        "statement": "L1"
+      },
+      "trace": null,
+      "params": {
+        "id": "L1",
+        "event": "PaymentRequsted"
+      },
+      "repairs": {
+        "allowed": [
+          "이름의 오타를 고치거나 `observes`에 사건을 더한다.",
+          "근거로 든 번호를 실제 문장의 번호로 고친다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "within-unknown-state",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "L1: 기한의 조건이 가리키는 상태 Refunded 이(가) 어휘에 없습니다",
+      "who": null,
+      "location": {
+        "file": "c20_references.goethe",
+        "role": "feature",
+        "line": 51,
+        "section": "within",
+        "row": null,
+        "statement": "L1"
+      },
+      "trace": null,
+      "params": {
+        "id": "L1",
+        "state": "Refunded"
+      },
+      "repairs": {
+        "allowed": [
+          "이름의 오타를 고치거나 `observes`에 사건을 더한다.",
+          "근거로 든 번호를 실제 문장의 번호로 고친다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "feature": "PlaceOrder",
+  "vocabulary": "Commerce",
+  "world": {
+    "name": "small",
+    "orders": 3,
+    "stocks": 2
+  },
+  "closure": {
+    "states": 4,
+    "received": 5,
+    "problems": [
+      {
+        "code": "handled-no-target",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "lifecycle #8: handled by 뒤에 넘겨받을 기능의 이름이 없습니다",
+        "who": null,
+        "location": {
+          "file": "c20_references.goethe",
+          "role": "feature",
+          "line": 27,
+          "section": "lifecycle",
+          "row": "8",
+          "statement": null
+        },
+        "trace": null,
+        "params": {
+          "rid": "8"
+        },
+        "repairs": {
+          "allowed": [
+            "이름의 오타를 고치거나 `observes`에 사건을 더한다.",
+            "근거로 든 번호를 실제 문장의 번호로 고친다."
+          ],
+          "forbidden": []
+        },
+        "ask_human": "never"
+      },
+      {
+        "code": "given-form",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "I1: given 은 '<기능>.<문장 번호>' 꼴이어야 합니다: 'Inventory'",
+        "who": null,
+        "location": {
+          "file": "c20_references.goethe",
+          "role": "feature",
+          "line": 35,
+          "section": "always",
+          "row": null,
+          "statement": "I1"
+        },
+        "trace": null,
+        "params": {
+          "id": "I1",
+          "text": "Inventory"
+        },
+        "repairs": {
+          "allowed": [
+            "이름의 오타를 고치거나 `observes`에 사건을 더한다.",
+            "근거로 든 번호를 실제 문장의 번호로 고친다."
+          ],
+          "forbidden": []
+        },
+        "ask_human": "never"
+      },
+      {
+        "code": "given-unknown-statement",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "I1: given PlaceOrder.I9 의 문장 I9 이(가) 이 기능 PlaceOrder 에 없습니다",
+        "who": null,
+        "location": {
+          "file": "c20_references.goethe",
+          "role": "feature",
+          "line": 35,
+          "section": "always",
+          "row": null,
+          "statement": "I1"
+        },
+        "trace": null,
+        "params": {
+          "id": "I1",
+          "ref": "PlaceOrder.I9",
+          "sid": "I9",
+          "feature": "PlaceOrder"
+        },
+        "repairs": {
+          "allowed": [
+            "이름의 오타를 고치거나 `observes`에 사건을 더한다.",
+            "근거로 든 번호를 실제 문장의 번호로 고친다."
+          ],
+          "forbidden": []
+        },
+        "ask_human": "never"
+      },
+      {
+        "code": "within-unknown-event",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "L1: 기한의 기점 사건 PaymentRequsted 이(가) observes 에 없습니다",
+        "who": null,
+        "location": {
+          "file": "c20_references.goethe",
+          "role": "feature",
+          "line": 51,
+          "section": "within",
+          "row": null,
+          "statement": "L1"
+        },
+        "trace": null,
+        "params": {
+          "id": "L1",
+          "event": "PaymentRequsted"
+        },
+        "repairs": {
+          "allowed": [
+            "이름의 오타를 고치거나 `observes`에 사건을 더한다.",
+            "근거로 든 번호를 실제 문장의 번호로 고친다."
+          ],
+          "forbidden": []
+        },
+        "ask_human": "never"
+      },
+      {
+        "code": "within-unknown-state",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "L1: 기한의 조건이 가리키는 상태 Refunded 이(가) 어휘에 없습니다",
+        "who": null,
+        "location": {
+          "file": "c20_references.goethe",
+          "role": "feature",
+          "line": 51,
+          "section": "within",
+          "row": null,
+          "statement": "L1"
+        },
+        "trace": null,
+        "params": {
+          "id": "L1",
+          "state": "Refunded"
+        },
+        "repairs": {
+          "allowed": [
+            "이름의 오타를 고치거나 `observes`에 사건을 더한다.",
+            "근거로 든 번호를 실제 문장의 번호로 고친다."
+          ],
+          "forbidden": []
+        },
+        "ask_human": "never"
+      }
+    ]
+  },
+  "exploration": {
+    "truncated": false,
+    "states": 1232,
+    "edges": 11022,
+    "invariants": 5,
+    "within": 1,
+    "problems": [],
+    "frontier": []
+  },
+  "rows": [
+    {
+      "row": "1",
+      "line": 20,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "o1",
+        "text": "o1: Draft → AwaitingPayment, emits PaymentRequested(o1), StockReserved(o1, A, 2), StockReserved(o1, B, 1)  (lifecycle #1)"
+      }
+    },
+    {
+      "row": "2",
+      "line": 21,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "Submit",
+          "o3"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "o3",
+        "text": "o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)"
+      }
+    },
+    {
+      "row": "3",
+      "line": 22,
+      "trace": [
+        [
+          "Cancel",
+          "o1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "o1",
+        "text": "o1: Draft → Cancelled, emits nothing  (lifecycle #3)"
+      }
+    },
+    {
+      "row": "5",
+      "line": 24,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "PaymentApproved",
+          "o1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "o1",
+        "text": "o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)"
+      }
+    },
+    {
+      "row": "6",
+      "line": 25,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "Cancel",
+          "o1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "o1",
+        "text": "o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)"
+      }
+    },
+    {
+      "row": "7",
+      "line": 26,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "Submit",
+          "o1"
+        ]
+      ],
+      "outcome": {
+        "kind": "ignored",
+        "order": "o1",
+        "text": "무시  (lifecycle #7)"
+      }
+    },
+    {
+      "row": "9",
+      "line": 28,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "PaymentApproved",
+          "o1"
+        ],
+        [
+          "Submit",
+          "o1"
+        ]
+      ],
+      "outcome": {
+        "kind": "ignored",
+        "order": "o1",
+        "text": "무시  (lifecycle #9)"
+      }
+    },
+    {
+      "row": "11",
+      "line": 30,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "Cancel",
+          "o1"
+        ],
+        [
+          "PaymentApproved",
+          "o1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "o1",
+        "text": "o1: Cancelled → Cancelled, emits RefundRequested(o1)  (lifecycle #11)"
+      }
+    },
+    {
+      "row": "12",
+      "line": 31,
+      "trace": [
+        [
+          "Cancel",
+          "o1"
+        ],
+        [
+          "Submit",
+          "o1"
+        ]
+      ],
+      "outcome": {
+        "kind": "ignored",
+        "order": "o1",
+        "text": "무시  (lifecycle #12)"
+      }
+    }
+  ],
+  "examples": [
+    {
+      "id": "E1",
+      "line": 65,
+      "ok": true,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ]
+      ],
+      "expect": "o1.state equals AwaitingPayment",
+      "diagnostic": null
+    },
+    {
+      "id": "E2",
+      "line": 67,
+      "ok": true,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "PaymentTimeout",
+          "o1"
+        ],
+        [
+          "PaymentApproved",
+          "o1"
+        ]
+      ],
+      "expect": "count of RefundRequested(o1) equals 1",
+      "diagnostic": null
+    }
+  ],
+  "evidence": null
+}

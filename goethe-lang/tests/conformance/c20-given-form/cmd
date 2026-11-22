@@ -1,0 +1,2 @@
+# 발견 5: I1 의 given 이 '<기능>.<문장 번호>' 꼴이 아니다(given Inventory). 가리키는 문장이 없으므로 오류여야 한다
+check c20_given_form.goethe

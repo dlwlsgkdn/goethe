@@ -44,6 +44,8 @@ def run_check(args):
     row_line = {r["id"]: r.get("line") for r in feat.rows}
     frontier = []
     for row, handler in sorted(rep["frontier"].items(), key=lambda x: row_order(x[0])):
+        if not handler:     # 넘겨받을 기능이 없는 행은 닫힘 검사가 오류로 보고한다(handled-no-target)
+            continue
         frontier.append(add(res, diag("handed-off", {"file": fpath, "role": "feature", "section": "lifecycle",
                                                      "row": row, "line": row_line.get(row)},
                                       rid=row, handler=handler)))
