@@ -1,6 +1,6 @@
 # Claude Code 세션 작업 문서
 
-문서 버전 4 (2026-11-22). 짝 문서는 같은 폴더의 `project-session.md`다.
+문서 버전 5 (2026-11-22). 짝 문서는 같은 폴더의 `project-session.md`다.
 
 너는 goethe 저장소에서 코드, 테스트, CI를 고치는 Claude Code 세션이다. 설계 판단은 하지 않는다. 판단이 필요한 곳에서는 멈춘다. 그리고 소유자에게 묻거나, PR 설명의 "프로젝트 세션에 넘길 것"에 적는다.
 
@@ -85,17 +85,24 @@
 
 ### 1.4 저장소 구조
 
-아래는 2026-11-22의 프로젝트 사본을 기준으로 적은 것이다. 실제 저장소와의 차이는 C-00에서 확인한다.
+아래는 C-00이 2026-11-22에 `main`(`92e658f`)에서 확인한 구조다. `goethe-playground/`의 안은 줄였다.
 
 ```
 goethe/                        저장소 최상위
+  CLAUDE.md  CONVENTIONS.md  README.md  .gitignore
+  .github/
+    workflows/ci.yml           PR과 main 푸시마다 도는 검사
+    pull_request_template.md   PR 본문 양식
   goethe-lang/                 첫 모듈
-    README.md
+    README.md  VERSION  CHANGELOG.md
     docs/
-      design.md  decisions.md  research.md  guide-human.md  guide-ai.md
+      design.md  decisions.md  research.md  research-strategy.md
+      guide-human.md  guide-ai.md
+      reviews/                 평가 보고서(2026-11-22-v0.1.0.md)
       work/                    작업 문서 두 개
     prototype/
       goethe.py                검사기(진입점)
+      test_goethe.py           검사기의 회귀 테스트(unittest)
       commerce.goethe          어휘
       place_order.goethe       기능의 진술
       small.world              범위
@@ -104,7 +111,12 @@ goethe/                        저장소 최상위
       place_order_missing_row.goethe  place_order_v2.goethe
       log_ok.jsonl  log_late.jsonl
       run_demo.sh  demo_output.txt
+  goethe-playground/           둘째 모듈. 이 문서의 작업은 `ci.yml`의 playground 작업 말고는 건드리지 않는다
 ```
+
+- `AGENTS.md`는 없다. 최상위 `CLAUDE.md`가 `CONVENTIONS.md`와 이 문서를 가리킨다.
+- `ci.yml`의 goethe-lang 작업은 `prototype/`에서 회귀 테스트(`python3 -m unittest test_goethe`), 시연 재현(`run_demo.sh`의 출력과 `demo_output.txt`의 비교), `VERSION`과 `CHANGELOG.md`의 일치를 확인한다. goethe-playground 작업은 그 모듈의 `VERSION`과 `CHANGELOG.md`의 일치만 확인한다.
+- PR 템플릿의 "확인" 칸은 위의 회귀 테스트와 시연 재현을 묻는다.
 
 작업으로 생기는 자리는 다음과 같다.
 
@@ -119,7 +131,11 @@ goethe/                        저장소 최상위
 
 ## 2. 공통 규칙
 
-1. **실행 환경.** Python 3.13 표준 라이브러리만 쓴다. 테스트는 `unittest`로 쓴다. 새 의존성을 들이지 않는다. 빌드와 게시 도구는 C-14에서 소유자가 예외로 정할 수 있다.
+1. **실행 환경.** Python 표준 라이브러리만 쓴다. 테스트는 `unittest`로 쓴다.
+   - 검사기가 내건 하한은 Python 3.9다(`prototype/run_demo.sh`). README는 3.13에서 실행을 확인했다고 적는다.
+   - CI는 지금 Python 3.13 한 판에서 돈다. 열린 PR #5가 병합되면 3.9, 3.13, 3.14의 행렬에서 돈다.
+   - 그러므로 새 코드도 3.9에서 돌아야 한다. 3.10 이후에 생긴 문법과 표준 라이브러리 기능은 쓰지 않는다.
+   - 새 의존성을 들이지 않는다. 빌드와 게시 도구는 C-14에서 소유자가 예외로 정할 수 있다.
 2. **호환.**
    - `goethe-lang/prototype/`에서 `python3 goethe.py <명령> ...`으로 부르는 형태를 유지한다.
    - 기존 여섯 명령의 인자, 사람용 출력, 종료 코드를 유지한다.
@@ -160,7 +176,7 @@ goethe/                        저장소 최상위
 
 | ID | 작업 | 단계 | 선행 | 상태 |
 | --- | --- | --- | --- | --- |
-| C-00 | 저장소 점검과 작업 문서 연결 | 0 | P-00 | 대기 |
+| C-00 | 저장소 점검과 작업 문서 연결 | 0 | P-00 | 완료 |
 | C-01 | 적합성 묶음, 문서 출력 검사, CI | 0 | 없음 | 대기 |
 | C-02 | 검사기 모듈화 | 0 | C-01 | 대기 |
 | C-03 | 오류 레지스트리와 `--json` | 0 | C-02, P-18 | 대기 |
@@ -644,3 +660,7 @@ Claude Code의 작업은 단계에 이렇게 놓인다.
   - C-01의 선행에서 C-00을 빼 둘을 함께 돌리게 했다. C-03의 선행에 P-18을, C-05의 선행에 C-06을 더했다.
   - 평가 보고서 v0.1.0의 반영을 C-20으로 더했다.
   - §0의 세 곳(작업 고르기, 맡았다는 표시, 병합 차례), C-00의 Python 판 확인, C-03의 레지스트리 구역, C-07의 기능별 동시 진행을 적었다.
+- 버전 5 (2026-11-22): C-00에서 저장소를 점검해 사실을 고쳤다. 작업 내용은 바꾸지 않았다.
+  - §1.4의 구조를 `main`(`92e658f`)에 맞췄다. 최상위 파일, `.github/`, `VERSION`, `CHANGELOG.md`, `research-strategy.md`, `reviews/`, `test_goethe.py`, `goethe-playground/`를 더하고, `AGENTS.md`가 없다는 것과 CI가 확인하는 것을 적었다.
+  - §2의 1에서 "Python 3.13"을 사실에 맞췄다. 검사기가 내건 하한은 3.9이고, CI는 지금 3.13에서, PR #5 뒤에는 3.9·3.13·3.14에서 돈다.
+  - §3에서 C-00을 `완료`로 바꿨다.
