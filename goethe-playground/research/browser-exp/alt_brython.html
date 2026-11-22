@@ -1,0 +1,61 @@
+<!doctype html><meta charset="utf-8"><title>brython-exp</title><pre id="out">running…</pre>
+<script>window.__t0 = performance.now(); window.__R = {};</script>
+<script src="https://cdn.jsdelivr.net/npm/brython@3.15.0/brython.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/brython@3.15.0/brython_stdlib.js"></script>
+<script type="text/python">
+from browser import window, document
+import sys, json, time
+R = {}
+R["scriptsLoadedMs"] = round(window.performance.now() - window.__t0)
+R["sys.version"] = sys.version
+mods = ["argparse","copy","hashlib","importlib","importlib.util","json","os","random","re","sys","collections","runpy","io","contextlib"]
+imp = {}
+for m in mods:
+    t = time.perf_counter()
+    try:
+        __import__(m); imp[m] = "ok (%d ms)" % round((time.perf_counter() - t) * 1000)
+    except BaseException as e:
+        imp[m] = type(e).__name__ + ": " + str(e)[:120]
+R["imports"] = imp
+def probe(label, fn):
+    try:
+        R[label] = "ok: " + str(fn())[:100]
+    except BaseException as e:
+        R[label] = type(e).__name__ + ": " + str(e)[:160]
+def p_sha():
+    import hashlib; return hashlib.sha256(b"abc").hexdigest()
+def p_coll():
+    from collections import Counter, deque, namedtuple; return Counter("aab").most_common(1)
+def p_re():
+    import re; return re.match(r"^(if broken|requires)\b\s*:?\s*(.*)$", "requires: checked").groups()
+def p_listdir():
+    import os; return os.listdir(".")
+def p_open_read():
+    return len(open("../small.world", encoding="utf-8").read())
+def p_open_write():
+    fh = open("x.json", "w", encoding="utf-8"); fh.write("{}"); fh.close(); return "written"
+def p_spec():
+    import importlib.util; return importlib.util.spec_from_file_location("m", "../order_service.py")
+probe("hashlib.sha256", p_sha); probe("collections", p_coll); probe("re \\b", p_re)
+probe("os.listdir", p_listdir); probe("open(read, same-origin)", p_open_read); probe("open(write)", p_open_write)
+probe("importlib.util.spec_from_file_location", p_spec)
+def p_goethe():
+    src = open("../goethe.py", encoding="utf-8").read()
+    import io, contextlib
+    sys.argv = ["goethe.py", "check", "../place_order.goethe"]
+    buf = io.StringIO()
+    t = time.perf_counter()
+    try:
+        with contextlib.redirect_stdout(buf):
+            exec(compile(src, "goethe.py", "exec"), {"__name__": "__main__", "__file__": "goethe.py"})
+    except SystemExit as e:
+        return "exit %r in %.2fs; out[:300]=%r" % (e.code, time.perf_counter() - t, buf.getvalue()[:300])
+    finally:
+        R["goethe_out_tail"] = buf.getvalue()[-300:]
+    return "returned in %.2fs" % (time.perf_counter() - t)
+probe("goethe.py 수정 없이 check 실행", p_goethe)
+R["done"] = True
+window.__R = json.dumps(R, ensure_ascii=False)
+document["out"].text = window.__R
+</script>
+<script>try { brython({debug: 1}); } catch (e) { document.getElementById("out").textContent = "brython() 실패: " + e; }</script>

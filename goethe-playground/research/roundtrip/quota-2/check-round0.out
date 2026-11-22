@@ -1,0 +1,37 @@
+기능 OnlineBooking  (어휘 Seats, 범위 small: 주문 3개, 재고 2종)
+
+[1/4] 닫힘 검사
+  통과  상태 4 × 수신 사건 6 = 24칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  상태 200000개, 전이 2226508개까지만 확인했습니다
+  오류  [탐색] 탐색이 상태 상한 200000개에 걸려 끝나지 않았습니다. 범위를 줄이거나 --max-states 를 늘려야 합니다
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Request(b1)
+       ⇒ b1: Requested → Held, emits PaymentRequested(b1), SeatsHeld(b1, fri19, 2), SeatsHeld(b1, sat14, 2)  (lifecycle #1)
+  #2  Request(b1) → Request(b3)
+       ⇒ b3: Requested → Requested, emits SoldOut(b3)  (lifecycle #2)
+  #3  Cancel(b1)
+       ⇒ b1: Requested → Released, emits nothing  (lifecycle #3)
+  #6  Request(b1) → PaymentApproved(b1)
+       ⇒ b1: Held → Confirmed, emits TicketSent(b1)  (lifecycle #6)
+  #7  Request(b1) → Cancel(b1)
+       ⇒ b1: Held → Released, emits SeatsFreed(b1, fri19, 2), SeatsFreed(b1, sat14, 2)  (lifecycle #7)
+  #8  Request(b1) → ReminderDue(b1)
+       ⇒ b1: Held → Held, emits ReminderSent(b1)  (lifecycle #8)
+  #9  Request(b1) → Request(b1)
+       ⇒ 무시  (lifecycle #9)
+  #10 Request(b1) → PaymentApproved(b1) → Cancel(b1)
+       ⇒ b1: Confirmed → Released, emits RefundRequested(b1), SeatsFreed(b1, fri19, 2), SeatsFreed(b1, sat14, 2)  (lifecycle #10)
+  #12 Request(b1) → PaymentApproved(b1) → Request(b1)
+       ⇒ 무시  (lifecycle #12)
+  #13 Request(b1) → Cancel(b1) → PaymentApproved(b1)
+       ⇒ b1: Released → Released, emits RefundRequested(b1)  (lifecycle #13)
+  #14 Cancel(b1) → Request(b1)
+       ⇒ 무시  (lifecycle #14)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  (없음)
+
+결과: 실패. 위 오류를 해결해야 합니다.

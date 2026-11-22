@@ -1,0 +1,25 @@
+기능 GroupBooking: 진술을 한 군데씩 바꾼 변이 8개를 만들었습니다.
+
+진술 스스로 배제한 변이 6개  (사람에게 묻지 않습니다)
+  - lifecycle #1 의 emits SeatsHeld: SeatsHeld 을(를) 내보내지 않음  ⇒  I2 위반
+  - lifecycle #2 의 emits SoldOut: SoldOut 을(를) 내보내지 않음  ⇒  I4 위반
+  - lifecycle #5 의 emits BookingConfirmed: BookingConfirmed 을(를) 내보내지 않음  ⇒  I5 위반
+  - lifecycle #6 의 emits SeatsFreed: SeatsFreed 을(를) 내보내지 않음  ⇒  I2 위반
+  - lifecycle #7 의 emits SeatsFreed: SeatsFreed 을(를) 내보내지 않음  ⇒  I2 위반
+  - lifecycle #9 의 emits SeatsFreed: SeatsFreed 을(를) 내보내지 않음  ⇒  I2 위반
+
+이미 답한 변이 0개  (examples 가 배제합니다)
+
+사람이 답해야 하는 질문 2개
+
+  질문 1 / 2     대상: 정의 seats_fit 의 'at least'
+    시나리오 : Request(b1)      [b1 의 주문 내용: fri19 x 2, sat14 x 2]
+    현재 진술: b1: Requested → Held, emits SeatsHeld(b1, fri19, 2), SeatsHeld(b1, sat14, 2)  (lifecycle #1)
+    변이     : b1: Requested → Requested, emits SoldOut(b1)  (lifecycle #2)      (at least → more than)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 2 / 2     대상: lifecycle #6 의 emits BookingRejected
+    시나리오 : Request(b1) → Reject(b1)      [b1 의 주문 내용: fri19 x 2, sat14 x 2]
+    현재 진술: b1: Held → Released, emits BookingRejected(b1), SeatsFreed(b1, fri19, 2), SeatsFreed(b1, sat14, 2)  (lifecycle #6)
+    변이     : b1: Held → Released, emits SeatsFreed(b1, fri19, 2), SeatsFreed(b1, sat14, 2)  (lifecycle #6)      (BookingRejected 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]

@@ -1,0 +1,35 @@
+기능 GroupBooking  (어휘 Seats, 범위 small: 주문 3개, 재고 2종)
+
+[1/4] 닫힘 검사
+  통과  상태 4 × 수신 사건 4 = 16칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 32039개, 전이 240414개를 모두 확인했습니다
+  통과  불변식 5개, 기한 0개의 조건, impossible 주장, 타이머 탈출, 뺄셈의 근거가 모든 상태에서 성립합니다
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Request(b1)
+       ⇒ b1: Requested → Held, emits SeatsHeld(b1, fri19, 2), SeatsHeld(b1, sat14, 2)  (lifecycle #1)
+  #2  Request(b1) → Request(b3)
+       ⇒ b3: Requested → Requested, emits SoldOut(b3)  (lifecycle #2)
+  #3  Cancel(b1)
+       ⇒ b1: Requested → Released, emits nothing  (lifecycle #3)
+  #5  Request(b1) → Approve(b1)
+       ⇒ b1: Held → Confirmed, emits BookingConfirmed(b1)  (lifecycle #5)
+  #6  Request(b1) → Reject(b1)
+       ⇒ b1: Held → Released, emits BookingRejected(b1), SeatsFreed(b1, fri19, 2), SeatsFreed(b1, sat14, 2)  (lifecycle #6)
+  #7  Request(b1) → Cancel(b1)
+       ⇒ b1: Held → Released, emits SeatsFreed(b1, fri19, 2), SeatsFreed(b1, sat14, 2)  (lifecycle #7)
+  #8  Request(b1) → Request(b1)
+       ⇒ b1: Held → Held, emits nothing  (lifecycle #8)
+  #9  Request(b1) → Approve(b1) → Cancel(b1)
+       ⇒ b1: Confirmed → Released, emits SeatsFreed(b1, fri19, 2), SeatsFreed(b1, sat14, 2)  (lifecycle #9)
+  #10 Request(b1) → Approve(b1) → Request(b1)
+       ⇒ b1: Confirmed → Confirmed, emits nothing  (lifecycle #10)
+  #12 Cancel(b1) → Request(b1)
+       ⇒ b1: Released → Released, emits nothing  (lifecycle #12)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  (없음)
+
+결과: 통과. 'checked up to small' 증거를 장부에 기록했습니다.

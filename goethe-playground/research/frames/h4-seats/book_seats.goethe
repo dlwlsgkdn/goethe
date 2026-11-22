@@ -1,0 +1,52 @@
+feature BookSeats                              uses Seats
+unapproved
+
+assumes
+  none
+
+observes
+  received : Request, Confirm, Cancel, HoldTimeout
+  emitted  : SeatsHeld, SeatsFreed, SoldOut, Alert
+  state    : Order.state, Stock.reserved
+  timer T1 : HoldTimeout: only after SeatsHeld, at most 1 in total; if broken: drop, emit Alert
+
+lifecycle Order.state                     resting: Requested, Confirmed, Released
+  | # | in        | on                   | when                 | next      | emits               |
+  | 1 | Requested | Request              | seats_fit(order)     | Held      | SeatsHeld per line  |
+  | 2 | Requested | Request              | not seats_fit(order) | Requested | SoldOut             |
+  | 3 | Requested | Cancel               | always               | Released  | nothing             |
+  | 4 | Requested | Confirm              | ignored |
+  | 5 | Requested | HoldTimeout          | impossible since T1, I3 |
+  | 6 | Held      | Confirm              | always               | Confirmed | nothing             |
+  | 7 | Held      | Cancel, HoldTimeout  | always               | Released  | SeatsFreed per line |
+  | 8 | Held      | Request              | ignored |
+  | 9 | Confirmed | Request, Confirm, Cancel, HoldTimeout | ignored |
+  | 10 | Released | Request, Confirm, Cancel, HoldTimeout | ignored |
+  requires checked
+
+always
+  I1  for every stock in stocks: stock.reserved at most stock.on_hand
+      requires checked
+  I2  for every stock in stocks: stock.reserved equals
+      sum of line.quantity for line in lines of orders in Held, Confirmed
+      where line.sku equals stock.sku
+      requires checked
+  I3  for every order in orders in Requested: count of SeatsHeld(order) equals 0
+      requires checked
+
+within
+  L1  within 300 seconds of SeatsHeld(order): order.state is one of Confirmed, Released
+      requires checked
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Request(b1), Request(b3)
+      expect: b3.state equals Requested and count of SoldOut(b3) equals 1

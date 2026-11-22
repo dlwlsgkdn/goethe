@@ -1,0 +1,69 @@
+feature LeaveApproval                                uses Approval
+unapproved
+
+assumes
+  A1  Approve, Reject: only after ReviewRequested, at most 1 in total
+      if broken: drop, emit Alert
+      requires monitored
+
+observes
+  received : Submit, Approve, Reject, ReminderTimeout, AutoApproveTimeout
+  emitted  : ReviewRequested, ReminderSent, LeaveRegistrationRequested, RejectionNotified, AlreadyAutoApprovedNotified, Alert
+  state    : Order.state
+  timer T1 : ReminderTimeout: only after ReviewRequested, at most 1 in total; if broken: drop, emit Alert
+  timer T2 : AutoApproveTimeout: only after ReviewRequested, at most 1 in total; if broken: drop, emit Alert
+
+lifecycle Order.state                     resting: Draft, Approved, Rejected
+  | #  | in       | on                                                   | when   | next     | emits                       |
+  | 1  | Draft    | Submit                                               | always | InReview | ReviewRequested             |
+  | 2  | Draft    | Approve, Reject, ReminderTimeout, AutoApproveTimeout | impossible since A1, T1, T2, I1 |
+  | 3  | InReview | Approve                                              | always | Approved | LeaveRegistrationRequested  |
+  | 4  | InReview | Reject                                               | always | Rejected | RejectionNotified           |
+  | 5  | InReview | ReminderTimeout                                      | always | InReview | ReminderSent                |
+  | 6  | InReview | AutoApproveTimeout                                   | always | Approved | LeaveRegistrationRequested  |
+  | 7  | InReview | Submit                                               | always | InReview | nothing                     |
+  | 8  | Approved | Approve, ReminderTimeout, AutoApproveTimeout         | ignored |
+  | 9  | Approved | Reject                                               | always | Approved | AlreadyAutoApprovedNotified |
+  | 10 | Approved | Submit                                               | always | Approved | nothing                     |
+  | 11 | Rejected | Submit, ReminderTimeout, AutoApproveTimeout          | ignored |
+  | 12 | Rejected | Approve, Reject                                      | impossible since A1 |
+  requires checked, tested
+
+always
+  I1  for every order in orders in Draft: count of ReviewRequested(order) equals 0
+      requires checked
+  I2  for every order in orders in InReview, Approved, Rejected: count of ReviewRequested(order) equals 1
+      requires checked
+  I3  for every order in orders in Approved: count of LeaveRegistrationRequested(order) equals 1
+      requires checked, tested
+  I4  for every order in orders in Rejected: count of RejectionNotified(order) equals 1
+      requires checked, tested
+  I5  for every order in orders: count of LeaveRegistrationRequested(order) + count of RejectionNotified(order) at most 1
+      requires checked
+  I6  for every order in orders in Draft, InReview: count of LeaveRegistrationRequested(order) + count of RejectionNotified(order) equals 0
+      requires checked
+  I7  for every order in orders in InReview: count of ReminderSent(order) equals count of ReminderTimeout(order)
+      requires checked, tested
+  I8  for every order in orders: count of ReminderSent(order) at most 1
+      requires checked
+  I9  for every order in orders in Approved: count of AlreadyAutoApprovedNotified(order) equals count of Reject(order)
+      requires checked, tested
+  I10 for every order in orders in Draft, InReview, Rejected: count of AlreadyAutoApprovedNotified(order) equals 0
+      requires checked
+
+within
+  L1  within 86400 seconds of ReviewRequested(order): not (order.state equals InReview and count of ReminderSent(order) equals 0)
+      requires checked, monitored
+  L2  within 259200 seconds of ReviewRequested(order): order.state is one of Approved, Rejected
+      requires checked, monitored
+
+policy
+  none
+
+delegated
+  D1  wording and channel of each notification: free, one notification per emitted event
+
+outside
+  O1  ReminderSent not before 24 hours and auto approval not before 3 days after ReviewRequested: timer settings and event log timestamps
+  O2  each notification reaches the right person (team lead, applicant, HR system): notification delivery records
+  O3  latency, throughput, cost, availability: operations metrics

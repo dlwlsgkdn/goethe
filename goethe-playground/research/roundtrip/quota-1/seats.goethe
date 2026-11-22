@@ -1,0 +1,18 @@
+vocabulary Seats                          owner: human
+
+entity Order                 -- 예약 한 건. 검사기가 이 이름만 받는다.
+  state : one of Requested, Held, Confirmed, Released
+
+define free(stock) : Count
+  is stock.on_hand - stock.reserved
+  since BookSeats.I1
+
+define seats_fit(order) : yes or no
+  is for every line in order.lines:
+       free(stock of line.sku) at least line.quantity
+
+event SeatsHeld(order, line)
+  effect: stock of line.sku reserved increases by line.quantity
+
+event SeatsFreed(order, line)
+  effect: stock of line.sku reserved decreases by line.quantity

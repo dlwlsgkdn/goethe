@@ -1,0 +1,71 @@
+feature PrepaidOrder                                 uses Commerce
+unapproved
+
+assumes
+  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total
+      if broken: drop, emit Alert
+      requires monitored
+
+observes
+  received : Submit, Cancel, PaymentApproved, PaymentDeclined, PaymentTimeout
+  emitted  : PaymentRequested, StockReserved, OrderConfirmed, OrderRejected, RefundRequested, Alert
+  state    : Order.state, Stock.reserved
+  timer T1 : PaymentTimeout: only after PaymentRequested, at most 1 in total; if broken: drop, emit Alert
+
+lifecycle Order.state                     resting: Draft, Paid, Cancelled
+  | #  | in              | on                                               | when                     | next            | emits                                  |
+  | 1  | Draft           | Submit                                           | always                   | AwaitingPayment | PaymentRequested                       |
+  | 2  | Draft           | Cancel                                           | always                   | Cancelled       | nothing                                |
+  | 3  | Draft           | PaymentApproved, PaymentDeclined, PaymentTimeout | impossible since A1, T1, I4 |
+  | 4  | AwaitingPayment | PaymentApproved                                  | all_lines_fit(order)     | Paid            | StockReserved per line, OrderConfirmed |
+  | 5  | AwaitingPayment | PaymentApproved                                  | not all_lines_fit(order) | Cancelled       | OrderRejected, RefundRequested         |
+  | 6  | AwaitingPayment | PaymentDeclined, PaymentTimeout, Cancel          | always                   | Cancelled       | nothing                                |
+  | 7  | AwaitingPayment | Submit                                           | always                   | AwaitingPayment | nothing                                |
+  | 8  | Paid            | Cancel                                           | handled by RefundOrder |
+  | 9  | Paid            | PaymentApproved, PaymentDeclined                 | impossible since A1 |
+  | 10 | Paid            | PaymentTimeout                                   | ignored |
+  | 11 | Paid            | Submit                                           | always                   | Paid            | nothing                                |
+  | 12 | Cancelled       | PaymentApproved                                  | always                   | Cancelled       | RefundRequested                        |
+  | 13 | Cancelled       | PaymentDeclined, PaymentTimeout, Cancel          | ignored |
+  | 14 | Cancelled       | Submit                                           | always                   | Cancelled       | nothing                                |
+  requires checked, tested
+
+always
+  I1  for every stock in stocks: stock.reserved at most stock.on_hand
+      given Inventory.I2
+      requires checked
+  I2  for every stock in stocks: stock.reserved equals
+      sum of line.quantity for line in lines of orders in Paid
+      where line.sku equals stock.sku
+      requires checked, tested
+  I3  for every order in orders: count of PaymentRequested(order) at most 1
+      requires checked
+  I4  for every order in orders in Draft: count of PaymentRequested(order) equals 0
+      requires checked
+  I5  for every order in orders in AwaitingPayment, Paid: count of PaymentRequested(order) equals 1
+      requires checked
+  I6  for every order in orders in Paid: count of OrderConfirmed(order) equals 1
+      and count of RefundRequested(order) equals 0
+      requires checked, tested
+  I7  for every order in orders:
+      count of OrderConfirmed(order) + count of OrderRejected(order) at most count of PaymentApproved(order)
+      requires checked
+  I8  for every order in orders in Cancelled:
+      count of RefundRequested(order) equals count of PaymentApproved(order)
+      requires checked, tested
+
+within
+  L1  within 35 seconds of PaymentRequested(order): order.state is one of Paid, Cancelled
+      requires checked, monitored
+
+policy
+  none
+
+delegated
+  D1  order of StockReserved events for the lines of one PaymentApproved: any order
+  D2  storage layout and retries toward PaymentGateway: free, using one idempotency key per order
+
+outside
+  O1  latency, throughput, cost, availability: SLO catalog and load tests
+  O2  refund amount equal to the charged amount: payment gateway settlement records
+  O3  PaymentTimeout not earlier than 30 seconds after PaymentRequested: timer configuration review

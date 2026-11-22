@@ -1,0 +1,7 @@
+world x1
+  stock A: on_hand 3
+  stock B: on_hand 2
+  order o1: A x 2, B x 1
+  order o2: A x 1
+  order o3: A x 2
+  order o4: B x 1

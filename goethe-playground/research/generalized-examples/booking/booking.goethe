@@ -1,0 +1,22 @@
+vocabulary Booking                          owner: human
+
+entity Room
+  capacity : Count
+
+entity Reservation
+  room  : Room
+  slot  : Count
+  party : Count
+  state : one of Requested, Held, Confirmed, Cancelled, Expired
+
+define clash(a, b) : yes or no
+  is a.room equals b.room and a.slot equals b.slot
+
+define slot_free(reservation) : yes or no
+  is for every other in reservations in Held, Confirmed: not clash(other, reservation)
+
+define fits(room, reservation) : yes or no
+  is room.capacity at least reservation.party
+
+define bookable(reservation) : yes or no
+  is slot_free(reservation) and fits(room of reservation.room, reservation)

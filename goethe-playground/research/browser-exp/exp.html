@@ -1,0 +1,118 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>pyodide-exp</title>
+<pre id="out">running…</pre>
+<script type="module">
+const WORK_FILES = ["goethe.py", "commerce.goethe", "small.world", "place_order.goethe", "place_order_v2.goethe",
+  "place_order_missing_row.goethe", "order_service.py", "order_service_buggy.py", "log_ok.jsonl", "log_late.jsonl"];
+const R = { ua: navigator.userAgent, pageCrossOriginIsolated: self.crossOriginIsolated, steps: [] };
+window.__R = R;
+const show = () => (document.getElementById("out").textContent = JSON.stringify(R, null, 1));
+
+function mkWorker() {
+  const w = new Worker("./worker.mjs", { type: "module" });
+  let n = 0; const pend = new Map();
+  w.onmessage = (ev) => { const p = pend.get(ev.data.id); pend.delete(ev.data.id); ev.data.ok ? p.res(ev.data.result) : p.rej(new Error(ev.data.error)); };
+  w.onerror = (e) => { R.workerError = String(e.message); show(); };
+  const call = (cmd, payload) => new Promise((res, rej) => { const id = ++n; pend.set(id, { res, rej }); w.postMessage({ id, cmd, payload }); });
+  return { w, call };
+}
+
+async function main() {
+  const text = async (u) => (await fetch(u)).text();
+  const work = {};
+  for (const f of WORK_FILES) work[f] = await text("../" + f);
+  const runner = await text("./runner.py");
+  const expected = JSON.parse(await text("./expected.json"));
+  const nativeIn = JSON.parse(await text("./native_inproc.json"));
+
+  // 1. 첫 로드
+  let t = performance.now();
+  let { w, call } = mkWorker();
+  R.firstInit = await call("init");
+  R.firstInit.wallFromNewWorkerMs = Math.round(performance.now() - t);
+  show();
+
+  // 2. 표준 라이브러리 모듈 임포트 (추가 다운로드 없이 되는지)
+  R.imports = (await call("py", { code: `
+import sys, json
+mods = ["argparse","copy","hashlib","importlib.util","json","os","random","re","sys","collections","runpy","contextlib","io","time","dataclasses","typing","textwrap","difflib","itertools","functools","unittest","sqlite3","decimal","threading","subprocess"]
+res = {}
+for m in mods:
+    try:
+        __import__(m); res[m] = "ok"
+    except Exception as e:
+        res[m] = type(e).__name__ + ": " + str(e)
+import hashlib
+from collections import Counter, deque, namedtuple
+res["sha256('abc')"] = hashlib.sha256(b"abc").hexdigest()
+res["hashlib.algorithms_available"] = sorted(hashlib.algorithms_available)
+res["sys.platform"] = sys.platform
+json.dumps(res)
+` })).value;
+  R.imports = JSON.parse(R.imports);
+  show();
+
+  // 3. goethe.py 를 수정 없이 실행, 네이티브 출력과 비교
+  R.fsList = await call("fs", { work, runner });
+  R.runs = [];
+  for (let i = 0; i < expected.results.length; i++) {
+    const e = expected.results[i];
+    let got;
+    try { got = await call("run", { argv: e.cmd.split(" ") }); } catch (err) { got = { code: -99, out: String(err), sec: -1 }; }
+    R.runs.push({ cmd: e.cmd, code: got.code, expectedCode: e.code, sameOutput: got.out === e.out, sameCode: got.code === e.code,
+      pyodideSec: got.sec, nativeInprocSec: nativeIn[i].sec, ratio: +(got.sec / nativeIn[i].sec).toFixed(2), outLen: got.out.length,
+      diffHead: got.out === e.out ? null : firstDiff(got.out, e.out) });
+    show();
+  }
+  R.ledger = (await call("readFile", { path: "/work/.goethe-evidence.json" })).length;
+
+  // 3b. 같은 명령을 한 번 더(워밍업 후) 실행한 시간
+  R.second = [];
+  for (const c of ["check place_order.goethe", "test place_order.goethe --impl order_service.py", "questions place_order.goethe"]) {
+    const g = await call("run", { argv: c.split(" ") });
+    R.second.push({ cmd: c, pyodideSec: g.sec });
+  }
+  show();
+
+  // 4. 인터럽트 버퍼 (교차 출처 격리일 때만)
+  if (typeof SharedArrayBuffer !== "undefined" && self.crossOriginIsolated) {
+    const buf = new Uint8Array(new SharedArrayBuffer(1));
+    await call("setInterruptBuffer", { buf });
+    const p = call("py", { code: "n = 0\nwhile True:\n    n += 1\n" }).then((v) => ({ ok: true, v }), (e) => ({ ok: false, err: String(e).slice(-200) }));
+    await new Promise((r) => setTimeout(r, 500));
+    const ti = performance.now();
+    buf[0] = 2;
+    const r = await p;
+    R.interrupt = { msToStop: Math.round(performance.now() - ti), result: r };
+    R.interrupt.aliveAfter = (await call("py", { code: "1+1" })).value;
+  } else {
+    R.interrupt = "SharedArrayBuffer 없음 (crossOriginIsolated=" + self.crossOriginIsolated + ")";
+  }
+  show();
+
+  // 5. terminate 후 재생성: 무한 루프 중인 워커를 죽이고 새로 초기화(파일 다시 쓰기 포함)하는 시간
+  R.restarts = [];
+  for (let k = 0; k < 3; k++) {
+    call("py", { code: "while True:\n    pass\n" }).catch(() => {});
+    await new Promise((r) => setTimeout(r, 300));
+    const t0 = performance.now();
+    w.terminate();
+    ({ w, call } = mkWorker());
+    const init = await call("init");
+    await call("fs", { work, runner });
+    const t1 = performance.now();
+    const g = await call("run", { argv: ["check", "place_order.goethe"] });
+    R.restarts.push({ terminateToReadyMs: Math.round(t1 - t0), loadPyodideMs: init.loadPyodideMs, importMs: init.importMs,
+      cachedTransfer: init.resources.map((x) => x.name + ":" + x.transferSize), firstCheckSec: g.sec, firstCheckCode: g.code });
+    show();
+  }
+  R.done = true;
+  show();
+}
+function firstDiff(a, b) {
+  let i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  return { at: i, got: a.slice(Math.max(0, i - 60), i + 120), want: b.slice(Math.max(0, i - 60), i + 120) };
+}
+main().catch((e) => { R.fatal = String(e && e.stack ? e.stack : e); show(); });
+</script>

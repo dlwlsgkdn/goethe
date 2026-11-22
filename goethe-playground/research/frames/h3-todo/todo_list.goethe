@@ -1,0 +1,40 @@
+feature TodoList                              uses Todo
+unapproved
+
+assumes
+  none
+
+observes
+  received : Complete, Reopen, Archive
+  emitted  : TaskCompleted, TaskReopened
+  state    : Order.state
+
+lifecycle Order.state                     resting: Open, Done, Archived
+  | # | in       | on                        | when   | next     | emits         |
+  | 1 | Open     | Complete                  | always | Done     | TaskCompleted |
+  | 2 | Done     | Reopen                    | always | Open     | TaskReopened  |
+  | 3 | Done     | Archive                   | always | Archived | nothing       |
+  | 4 | Open     | Reopen, Archive           | ignored |
+  | 5 | Done     | Complete                  | ignored |
+  | 6 | Archived | Complete, Reopen, Archive | ignored |
+  requires checked
+
+always
+  I1  for every order in orders in Archived: count of TaskCompleted(order) at least 1
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Complete(t1), Reopen(t1), Complete(t1), Archive(t1)
+      expect: t1.state equals Archived

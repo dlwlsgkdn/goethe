@@ -1,0 +1,38 @@
+기능 PrepaidOrder  (어휘 Commerce, 범위 small: 주문 3개, 재고 2종)
+
+[1/4] 닫힘 검사
+  통과  상태 4 × 수신 사건 5 = 20칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 1375개, 전이 12331개를 모두 확인했습니다
+  통과  불변식 8개, 기한 1개의 조건, impossible 주장, 타이머 탈출, 뺄셈의 근거가 모든 상태에서 성립합니다
+  참고  lifecycle #8 은 RefundOrder 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Submit(o1)
+       ⇒ o1: Draft → AwaitingPayment, emits PaymentRequested(o1)  (lifecycle #1)
+  #2  Cancel(o1)
+       ⇒ o1: Draft → Cancelled, emits nothing  (lifecycle #2)
+  #4  Submit(o1) → PaymentApproved(o1)
+       ⇒ o1: AwaitingPayment → Paid, emits OrderConfirmed(o1), StockReserved(o1, A, 2), StockReserved(o1, B, 1)  (lifecycle #4)
+  #5  Submit(o1) → PaymentApproved(o1) → Submit(o3) → PaymentApproved(o3)
+       ⇒ o3: AwaitingPayment → Cancelled, emits OrderRejected(o3), RefundRequested(o3)  (lifecycle #5)
+  #6  Submit(o1) → Cancel(o1)
+       ⇒ o1: AwaitingPayment → Cancelled, emits nothing  (lifecycle #6)
+  #7  Submit(o1) → Submit(o1)
+       ⇒ o1: AwaitingPayment → AwaitingPayment, emits nothing  (lifecycle #7)
+  #10 Submit(o1) → PaymentApproved(o1) → PaymentTimeout(o1)
+       ⇒ 무시  (lifecycle #10)
+  #11 Submit(o1) → PaymentApproved(o1) → Submit(o1)
+       ⇒ o1: Paid → Paid, emits nothing  (lifecycle #11)
+  #12 Submit(o1) → Cancel(o1) → PaymentApproved(o1)
+       ⇒ o1: Cancelled → Cancelled, emits RefundRequested(o1)  (lifecycle #12)
+  #13 Cancel(o1) → Cancel(o1)
+       ⇒ 무시  (lifecycle #13)
+  #14 Cancel(o1) → Submit(o1)
+       ⇒ o1: Cancelled → Cancelled, emits nothing  (lifecycle #14)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  (없음)
+
+결과: 통과. 'checked up to small' 증거를 장부에 기록했습니다.
