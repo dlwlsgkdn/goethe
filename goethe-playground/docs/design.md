@@ -350,6 +350,8 @@ v1은 10절의 준비 단계와 0~6단계이고 1인 기준 81작업일이다(�
 
 준비 단계부터 1단계(작업실 0)까지는 변경이 없다. `goethe.py` 0줄이다. 그 뒤의 변경은 모두 같은 기준으로 받는다: `test_goethe.py` 15개 통과, `sh run_demo.sh | diff - demo_output.txt`가 0줄, Python 3.9와 3.14 양쪽.
 
+이 문서는 저장소의 작업 컨벤션(`CONVENTIONS.md`)과 goethe-lang의 첫 평가 보고서(`goethe-lang/docs/reviews/2026-11-22-v0.1.0.md`)를 보지 않고 썼다. 둘은 PR #1로 `main`에 들어왔다. 아래의 goethe-lang 변경은 그 주기를 따른다. 무엇을 받을지는 사람이 고르고, 받은 것은 goethe-lang의 `VERSION`과 `CHANGELOG.md`를 함께 고쳐 브랜치와 PR로 올린다. G4, G5, G9는 그 보고서의 발견 13(검사기의 견고성과 조용히 받는 입력)과 겹친다. 두 일을 따로 하지 않도록, 2단계를 시작하기 전에 발견 13의 선별 결과를 본다.
+
 ### 5.1 반드시 필요한 것 (2단계)
 
 2단계는 둘로 나눠 넣는다. 2a는 접점(G1~G7)이고 2b는 일반화와 경고(G8, G9)다.
@@ -754,6 +756,8 @@ goethe/
 
 GitHub Actions 워크플로 하나다. 비공개 저장소의 무료 한도는 월 $12이고 Linux 2코어로 2,000분이다(host 4.4절).
 
+저장소에는 이미 `.github/workflows/ci.yml`이 있다. job `goethe-lang`(Python 3.13)이 아래 `core`의 일을 하고, 모듈마다 `VERSION`과 `CHANGELOG.md`의 일치를 본다. 0단계에서 이 job에 3.9와 3.14를 더하는 것으로 `core`를 대신한다. `release` job이 `main`을 자동으로 옮기는 것이 `CONVENTIONS.md`의 "병합과 태그는 사람이 한다"와 맞는지는 0단계에서 정한다. 맞지 않는다고 보면 `release`는 사람이 옮긴다.
+
 1. **`core`** (0단계부터). Python 3.9와 3.14에서 `cd goethe-lang/prototype && python3 -m unittest test_goethe`(2단계부터 `test_goethe_json`도)와 `sh run_demo.sh | diff - demo_output.txt`를 돌린다(host 4.3절). 3.14를 넣는 것은 Pyodide 314의 파이썬이 3.14.2이고 `goethe.py`는 3.9.6과 3.13에서만 돌려 봤기 때문이다(host 3.3절, goethe-lang/README.md:56).
 2. **`press`** (1단계부터). Python 3.9와 3.14 양쪽에서 `cd goethe-playground/press && python3 -m unittest test_press`와 `build.py --check`를 돌린다. `python3 -m unittest goethe-playground/press/test_press.py` 꼴은 형제 모듈을 찾지 못한다(재실행 17). 두 판에서 `--check`가 커밋된 `site/`와 바이트까지 같아야 하므로, 조판기와 채점기가 3.14에서 같은 결과를 내는지를 브라우저 없이 본다. 빌드 안에서 확인하는 것은 다음과 같다. 도판의 글이 실제 출력과 같은가. 교정지의 글자열이 CLI 출력과 같은가. 연습의 증명이 서는가(전 조합 포함). 틀이 check를 통과하는가. 틀 카드와 힌트가 인용한 문구가 실제 출력에 있는가. 원고의 셸 명령이 자리와 같은 파일을 만드는가. 책의 모든 글자가 글꼴에 있는가. 원고의 인용이 실제 출력과 다른 곳은 어디인가(보고).
 3. **`selftest`** (1단계부터). `python3 -m http.server -d goethe-playground/site`를 띄우고 헤드리스 Chromium으로 `selftest.html`을 연다. 구동은 CI에서만 쓰는 `pip install playwright`다. 이 쪽은 브라우저의 Pyodide에서 (가) 모든 도판과 틀의 시작 상태를 돌려 빌드가 찍은 글과 견주고, (나) `proofs.json`의 견본을 자리 적용부터 워커 경로로 다시 돌려 기대한 종료 코드와 힌트가 나오는지 보고, (다) `sys.version`과 Pyodide의 판을 `versions.json`과 대조한다. 실측의 9/9를 책 전체로 넓힌 것이고, 네이티브 3.9와 Pyodide 3.14.2의 차이와 자바스크립트가 맡은 경로의 어긋남을 여기서 잡는다. 커밋 없이도 바뀌는 것(브라우저, CDN)을 위해 주 1회 `schedule`로도 돌리고, 그때는 Firefox와 WebKit에서도 돌려 결과를 기록한다(실패해도 배포를 막지 않는다). 러너에서 Playwright의 브라우저가 Pyodide를 돌리는지는 해 보지 않았다(14절).
@@ -1148,6 +1152,8 @@ GitHub Actions 워크플로 하나다. 비공개 저장소의 무료 한도는 �
 ## 13. 사용자가 정해야 하는 것
 
 2026-11-22 사용자가 아래 아홉 가지를 모두 권한 기본값으로 정했다. 각 항목의 이유는 결정의 근거로 남겨 둔다.
+
+이 문서와 위의 결정은 goethe-lang의 평가 보고서를 보지 않고 했다. 그 보고서는 결정 #9를 번복하자고 권한다(발견 10, "저자가 내려야 할 결정" 3번). 어휘와 범위의 초안까지 AI가 쓰고, 사람은 질문으로 승인한다는 내용이다. 그 권고를 받으면 5번("작성법"의 뜻)과 8번(AI가 어휘와 범위의 초안을 내도 되는가)을 다시 정해야 한다.
 
 1. **공개 범위와 라이선스.**
    - 권하는 기본값: 지금은 Vercel Authentication(보호 범위 All Deployments) 뒤의 가제본으로 두고, 라이선스를 정한 뒤 사이트와 저장소를 함께 공개한다.
