@@ -1,0 +1,7 @@
+tests/fixtures/booking/booking.goethe
+tests/fixtures/booking/booking_ok.jsonl
+tests/fixtures/booking/reservation_service.py
+tests/fixtures/booking/reserve_room.goethe
+tests/fixtures/booking/reserve_room_v2.goethe
+tests/fixtures/booking/rr_missing.goethe
+tests/fixtures/booking/small.world

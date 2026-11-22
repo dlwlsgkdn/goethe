@@ -1,0 +1,2 @@
+# 발견 13: 탐색 중 RequestDeclined 의 횟수가 상한 3 을 넘는다(c06-booking-check 의 JSON 판). 주의만 내고 통과는 그대로다
+check reserve_room.goethe --json
