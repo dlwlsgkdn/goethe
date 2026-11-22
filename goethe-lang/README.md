@@ -186,6 +186,7 @@ $ python3 goethe.py diff place_order.goethe place_order_v2.goethe
 | `docs/design.md` | 설계 명세 요약 |
 | `docs/decisions.md` | 문서 지도와 결정 기록 |
 | `docs/research.md` | 선행 연구 조사 보고서 |
+| `docs/research-strategy.md` | 진행 계획의 근거가 된 외부 사례 조사 보고서 |
 | `docs/guide-human.md` | 사람을 위한 안내서: 읽고, 승인하고, 변경을 검토하는 법 |
 | `docs/guide-ai.md` | AI를 위한 작성 지침 |
 | `docs/work/project-session.md` | 진행 계획과 프로젝트 세션의 작업 |

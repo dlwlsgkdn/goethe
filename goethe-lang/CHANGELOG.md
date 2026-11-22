@@ -30,6 +30,7 @@
 
 - 작업 문서 두 개를 더했습니다. `docs/work/project-session.md`는 진행 계획과 프로젝트 세션의 작업을, `docs/work/claude-code.md`는 Claude Code 세션의 작업을 정합니다. claude.ai 프로젝트에 먼저 있던 판을 그대로 들인 뒤, main의 현재 상태(이미 있는 결정 17, `CONVENTIONS.md`의 사본 규칙, goethe-playground의 진행)에 맞춰 고쳤습니다.
 - `decisions.md`의 "다음 단계", `design.md` 12절의 번호 목록, `README.md`의 "다음 단계"를 작업 문서를 가리키는 한 문장으로 바꿨습니다. 옛 목록은 git 이력에 있습니다. 12절 첫 문단(엔진 방침)은 P-02에서 고칩니다.
+- 외부 사례 조사 보고서를 `docs/research-strategy.md`로 들였습니다. 작업 문서가 정한 진행 계획의 근거입니다. 권리 관계와 직장 파일럿을 다룬 부분은 저장소에 두지 않고, 들어낸 자리를 표시했습니다.
 - `decisions.md`의 문서 지도와 `README.md`의 모듈 구성에 새 문서를 더했습니다.
 
 ## 0.1.1 (2026-11-22)
