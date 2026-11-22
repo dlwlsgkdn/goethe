@@ -31,3 +31,12 @@ jobs:
       - name: VERSION과 CHANGELOG의 일치
         working-directory: goethe-lang
         run: grep -q "^## $(cat VERSION) " CHANGELOG.md
+
+  goethe-playground:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: VERSION과 CHANGELOG의 일치
+        working-directory: goethe-playground
+        run: grep -q "^## $(cat VERSION) " CHANGELOG.md
