@@ -97,13 +97,13 @@ class DiffTest(GoetheCase):
         _, out = self.run_goethe("diff", "place_order.goethe", "v.goethe")
         self.assertNotIn("판정: 동치", out)
         self.assertIn("가정 A1 위반으로 처리", out)          # 동작의 차이에 시나리오가 나온다
-        self.assertIn("A1: if broken 이(가) 바뀜", out)       # 보증의 변화에도 나온다
+        self.assertIn("A1: if broken 이(가) 바뀌었습니다", out)       # 보증의 변화에도 나온다
 
     def test_timer_if_broken_change_is_reported(self):
         self.variant("v.goethe", "; if broken: drop, emit Alert", "; if broken: drop")
         _, out = self.run_goethe("diff", "place_order.goethe", "v.goethe")
         self.assertNotIn("판정: 동치", out)
-        self.assertIn("T1: if broken 이(가) 바뀜", out)
+        self.assertIn("T1: if broken 이(가) 바뀌었습니다", out)
 
     def test_relaxed_assumption_is_a_behaviour_difference(self):
         self.variant("v.goethe",
@@ -112,13 +112,13 @@ class DiffTest(GoetheCase):
         _, out = self.run_goethe("diff", "place_order.goethe", "v.goethe")
         self.assertNotIn("판정: 동치", out)
         self.assertIn("가정 A1 위반으로 처리", out)
-        self.assertIn("A1: 문장이 바뀜", out)
+        self.assertIn("A1: 문장이 바뀌었습니다", out)
 
     def test_removed_given_is_reported(self):
         self.variant("v.goethe", "      given Inventory.I2\n", "")
         _, out = self.run_goethe("diff", "place_order.goethe", "v.goethe")
         self.assertNotIn("판정: 동치", out)
-        self.assertIn("I1: given 이(가) 바뀜: Inventory.I2 → (없음)", out)
+        self.assertIn("I1: given 이(가) 바뀌었습니다: Inventory.I2 → (없음)", out)
 
 
 class MonitorTest(GoetheCase):
@@ -126,7 +126,7 @@ class MonitorTest(GoetheCase):
         open(self.path("empty.jsonl"), "w").close()
         code, out = self.run_goethe("monitor", "place_order.goethe", "empty.jsonl")
         self.assertEqual(code, 0, out)
-        self.assertIn("증거도 없다", out)
+        self.assertIn("증거도 없습니다", out)
         self.assertEqual(self.ledger(), {})
 
     def test_evidence_only_for_exercised_statements(self):
@@ -172,7 +172,7 @@ class AuditTest(GoetheCase):
             fh.write("\n# 테스트한 뒤에 바뀜\n")
         code, out = self.run_goethe("audit", "place_order.goethe")
         self.assertEqual(code, 1, out)
-        self.assertIn("tested 증거를 무효로 처리했다", out)
+        self.assertIn("tested 증거를 무효로 처리했습니다", out)
         self.assertIn("요구 증거 미달 3건", out)
 
     def test_missing_implementation_voids_tested(self):
@@ -180,7 +180,7 @@ class AuditTest(GoetheCase):
         os.remove(self.path("order_service.py"))
         code, out = self.run_goethe("audit", "place_order.goethe")
         self.assertEqual(code, 1, out)
-        self.assertIn("찾을 수 없다", out)
+        self.assertIn("찾을 수 없습니다", out)
 
 
 if __name__ == "__main__":

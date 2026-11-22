@@ -68,7 +68,7 @@ sh run_demo.sh
 
 ```
 $ python3 goethe.py check place_order_missing_row.goethe
-  오류  빈칸: 상태 Cancelled 에서 사건 PaymentApproved 에 대한 행이 없다
+  오류  빈칸: 상태 Cancelled 에서 사건 PaymentApproved 에 대한 행이 없습니다
   오류  [lifecycle] 빈칸에 도달: 상태 Cancelled 에서 사건 PaymentApproved
         시나리오: Submit(o1) → Cancel(o1) → PaymentApproved(o1)
 ```
@@ -111,7 +111,7 @@ $ python3 goethe.py diff place_order.goethe place_order_v2.goethe
     이전: o1: Cancelled → Cancelled, emits RefundRequested(o1)  (lifecycle #11)
     이후: 무시  (lifecycle #12)
 보증의 변화
-  약화  I5: 요구 증거에서 checked 이(가) 빠짐
+  약화  I5: 요구 증거에서 checked 이(가) 빠졌습니다
 사람이 이전에 답한 예시와의 충돌
   충돌  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  count of RefundRequested(o1) equals 1
 ```

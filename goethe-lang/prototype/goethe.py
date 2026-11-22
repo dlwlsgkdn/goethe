@@ -91,7 +91,7 @@ class Parser:
         return v
 
     def fail(self, msg):
-        raise GoetheError(f"식을 해석하지 못함 ({msg}): {self.text!r}, 토큰 {self.i}")
+        raise GoetheError(f"식을 해석하지 못했습니다 ({msg}): {self.text!r}, 토큰 {self.i}")
 
     def done(self):
         if self.i != len(self.t):
@@ -244,7 +244,7 @@ def ev(e, env, v):
         if e[1] == "+":
             return a + b
         if a - b < 0:
-            raise WDViolation(f"뺄셈 결과가 음수 ({a} - {b})")
+            raise WDViolation(f"뺄셈 결과가 음수입니다 ({a} - {b})")
         return a - b
     if k == "cmp":
         a, b = ev(e[2], env, v), ev(e[3], env, v)
@@ -331,7 +331,7 @@ def parse_world(path):
             m = re.match(r"order (\w+): (.*)$", s)
             w.orders[m.group(1)] = [(a, int(b)) for a, b in re.findall(r"(\w+) x (\d+)", m.group(2))]
         else:
-            raise GoetheError(f"세계 파일을 해석하지 못함: {s}")
+            raise GoetheError(f"세계 파일을 해석하지 못했습니다: {s}")
     return w
 
 
@@ -393,7 +393,7 @@ def parse_vocab(path):
         if eff:
             m = re.match(r"stock of ([\w.]+) reserved (increases|decreases) by (.+)$", eff)
             if not m:
-                raise GoetheError(f"효과를 해석하지 못함: {eff}")
+                raise GoetheError(f"효과를 해석하지 못했습니다: {eff}")
             d["effect"] = (Parser(m.group(1), v.enums).path(),
                            1 if m.group(2) == "increases" else -1,
                            Parser(m.group(3), v.enums).arith())
@@ -428,7 +428,7 @@ def req_set(clause):
 def parse_constraint(cid, text, broken):
     m = re.match(r"^([\w, ]+?):\s*only after (\w+), at most (\d+) in total$", text)
     if not m:
-        raise GoetheError(f"{cid}: 가정의 형식을 해석하지 못함: {text!r}")
+        raise GoetheError(f"{cid}: 가정의 형식을 해석하지 못했습니다: {text!r}")
     emits = []
     if broken:
         emits = [x.split()[1] for x in broken.split(",") if x.strip().startswith("emit")]
@@ -532,7 +532,7 @@ def parse_feature(path, enums):
             else:
                 raise GoetheError(f"lifecycle #{cells[0]}: 알 수 없는 결과 {out!r}")
         else:
-            raise GoetheError(f"lifecycle #{cells[0]}: 칸 수가 맞지 않음 ({len(cells)})")
+            raise GoetheError(f"lifecycle #{cells[0]}: 칸 수가 맞지 않습니다 ({len(cells)})")
         f.rows.append(row)
 
     # always
@@ -550,7 +550,7 @@ def parse_feature(path, enums):
     for s in parse_stmts(buf["within"]):
         m = re.match(r"within (\d+) seconds of (\w+)\((\w+)\):\s*(.*)$", s["text"])
         if not m:
-            raise GoetheError(f"{s['id']}: within 문장을 해석하지 못함")
+            raise GoetheError(f"{s['id']}: within 문장을 해석하지 못했습니다")
         p = Parser(m.group(4), enums)
         e = p.bool()
         p.done()
@@ -560,7 +560,7 @@ def parse_feature(path, enums):
 
     f.policy_none = all(l == "none" for l in buf["policy"])
     if not f.policy_none:
-        raise GoetheError("policy 결정표는 아직 지원하지 않는다. 지금은 none 이라고만 적을 수 있다.")
+        raise GoetheError("policy 결정표는 아직 지원하지 않습니다. 지금은 none 이라고만 적을 수 있습니다.")
     f.delegated = parse_stmts(buf["delegated"])
     f.outside = parse_stmts(buf["outside"])
 
@@ -568,7 +568,7 @@ def parse_feature(path, enums):
     f.examples = []
     for s in parse_stmts(buf["examples"]):
         if not s["text"].startswith("trace:") or "expect" not in s["clauses"]:
-            raise GoetheError(f"{s['id']}: 예시는 trace 와 expect 가 필요함")
+            raise GoetheError(f"{s['id']}: 예시에는 trace 와 expect 가 필요합니다")
         p = Parser(s["clauses"]["expect"], enums)
         e = p.bool()
         p.done()
@@ -585,7 +585,7 @@ def find_vocab(feature_path, name):
                 first = fh.readline().split()
             if first[:2] == ["vocabulary", name]:
                 return os.path.join(d, fn)
-    raise GoetheError(f"어휘 {name} 을(를) 찾지 못함")
+    raise GoetheError(f"어휘 {name} 을(를) 찾지 못했습니다")
 
 
 def load(feature_path, world_path=None):
@@ -759,7 +759,7 @@ class Model:
                     i = self.sidx[sku]
                     rs[i] += eff[1] * ev(eff[2], env2, v)
                     if rs[i] < 0:
-                        raise WDViolation(f"Stock({sku}).reserved 가 음수가 됨")
+                        raise WDViolation(f"Stock({sku}).reserved 가 음수가 됩니다")
         return Res((tuple(os_), tuple(rs), tuple(cs)), em, r["id"], "transition", None)
 
 
@@ -789,6 +789,8 @@ def describe(m, pre, r, o):
                 f"  (lifecycle #{r.row})")
     if r.kind == "handled":
         return f"{r.info} 기능이 처리  (lifecycle #{r.row})"
+    if r.kind == "impossible":
+        return f"일어날 수 없다고 진술한 칸  (lifecycle #{r.row})"
     if r.kind == "wd":
         return f"잘 정의되지 않음: {r.info}"
     return f"{r.kind} {r.info}"
@@ -807,7 +809,7 @@ def closure(feat, vocab):
     problems = []
     for s in REQUIRED_SECTIONS:
         if s not in feat.present:
-            problems.append(f"절 '{s}' 이(가) 없다. 내용이 없으면 none 이라고 적어야 한다.")
+            problems.append(f"절 '{s}' 이(가) 없습니다. 내용이 없으면 none 이라고 적어야 합니다.")
     ids = ({a["id"] for a in feat.assumptions} | {t["id"] for t in feat.timers}
            | {i["id"] for i in feat.invariants} | {w["id"] for w in feat.within})
     by_cell = {}
@@ -824,16 +826,16 @@ def closure(feat, vocab):
                 problems.append(f"lifecycle #{r['id']}: observes 에 없는 송신 사건 {name}")
         for ref in r["since"]:
             if ref not in ids:
-                problems.append(f"lifecycle #{r['id']}: 근거 {ref} 이(가) 이 기능에 없다")
+                problems.append(f"lifecycle #{r['id']}: 근거 {ref} 이(가) 이 기능에 없습니다")
     for s in vocab.states:
         for e in feat.received:
             rows = by_cell.get((s, e), [])
             if not rows:
-                problems.append(f"빈칸: 상태 {s} 에서 사건 {e} 에 대한 행이 없다")
+                problems.append(f"빈칸: 상태 {s} 에서 사건 {e} 에 대한 행이 없습니다")
                 continue
             trans = [r for r in rows if r["kind"] == "transition"]
             if len(trans) != len(rows) and len(rows) > 1:
-                problems.append(f"겹침: {s} × {e} 에 행이 여럿이다 "
+                problems.append(f"겹침: {s} × {e} 에 행이 여럿입니다 "
                                 f"(#{', #'.join(r['id'] for r in rows)})")
             elif len(trans) > 1:
                 gs = [r["guard"] for r in trans]
@@ -841,7 +843,7 @@ def closure(feat, vocab):
                                  (gs[0] == ("not", gs[1]) or gs[1] == ("not", gs[0])))
                 if not complementary:
                     problems.append(f"조건 확인 필요: {s} × {e} 의 조건들이 서로 배타적이고 "
-                                    f"전체를 덮는지 구문만으로는 알 수 없다")
+                                    f"전체를 덮는지 구문만으로는 알 수 없습니다")
     used = {name for r in feat.rows for name, _ in r["emits"]}
     for c in [a["constraint"] for a in feat.assumptions if a["constraint"]] + feat.timers:
         used.update(c["broken_emits"])
@@ -850,25 +852,25 @@ def closure(feat, vocab):
             used.update(x.split()[1] for x in a["broken"].split(",") if x.strip().startswith("emit"))
     for name in feat.emitted:
         if name not in used:
-            problems.append(f"observes 의 송신 사건 {name} 을(를) 내보내는 행이 없다")
+            problems.append(f"observes 의 송신 사건 {name} 을(를) 내보내는 행이 없습니다")
     for a in feat.assumptions:
         if not a["broken"]:
-            problems.append(f"가정 {a['id']}: 깨졌을 때의 동작(if broken)이 없다")
+            problems.append(f"가정 {a['id']}: 깨졌을 때의 동작(if broken)이 없습니다")
     for t in feat.timers:
         if not t["broken"]:
-            problems.append(f"타이머 {t['id']}: 깨졌을 때의 동작(if broken)이 없다")
+            problems.append(f"타이머 {t['id']}: 깨졌을 때의 동작(if broken)이 없습니다")
     non_resting = [s for s in vocab.states if s not in feat.resting]
     if non_resting and not (feat.timers and feat.within):
         problems.append(f"머물 수 있다고 선언하지 않은 상태 {', '.join(non_resting)} 에 "
-                        f"타이머와 within 문장이 없다")
+                        f"타이머와 within 문장이 없습니다")
     for nm, d in vocab.defines.items():
         if d["has_sub"]:
             if not d["since"]:
-                problems.append(f"정의 {nm}: 뺄셈에 since 근거가 없다")
+                problems.append(f"정의 {nm}: 뺄셈에 since 근거가 없습니다")
             else:
                 fname, _, sid = d["since"].partition(".")
                 if fname == feat.name and sid not in ids:
-                    problems.append(f"정의 {nm}: 근거 {d['since']} 이(가) 없다")
+                    problems.append(f"정의 {nm}: 근거 {d['since']} 이(가) 없습니다")
     return problems
 
 
@@ -878,8 +880,8 @@ MAX_STATES = 200000
 
 
 def truncated_msg(limit):
-    return (f"탐색이 상태 상한 {limit}개에 걸려 끝나지 않았다. "
-            f"범위를 줄이거나 --max-states 를 늘려야 한다")
+    return (f"탐색이 상태 상한 {limit}개에 걸려 끝나지 않았습니다. "
+            f"범위를 줄이거나 --max-states 를 늘려야 합니다")
 
 
 def within_holds(model, w, st, o):
@@ -937,7 +939,7 @@ def explore(model, max_states=MAX_STATES):
                             ok = True
             if not ok:
                 rep["errors"][("timer-exit", cur)] = (
-                    f"상태 {cur} 에서 벗어나게 해 줄 타이머가 걸려 있지 않다 (주문 {o})", trace(st))
+                    f"상태 {cur} 에서 벗어나게 해 줄 타이머가 걸려 있지 않습니다 (주문 {o})", trace(st))
         # 기한의 조건. 모델에 시간이 없으므로 초 단위는 보지 못하고, 기점 사건이 일어난 뒤
         # 조건이 성립하지 않는 모든 상태에 그 조건을 성립시키는 타이머가 걸려 있는지만 본다.
         for w in model.f.within:
@@ -956,7 +958,7 @@ def explore(model, max_states=MAX_STATES):
                 if not ok:
                     rep["errors"][("within", w["id"])] = (
                         f"{w['event']}({o}) 뒤에 기한의 조건이 성립하지 않는데, 그것을 성립시킬 "
-                        f"타이머가 걸려 있지 않다 ({o} 의 상태 {model.ostate(st, o)})", trace(st))
+                        f"타이머가 걸려 있지 않습니다 ({o} 의 상태 {model.ostate(st, o)})", trace(st))
                     break
         for o in model.order_ids:
             for evn in model.f.received:
@@ -971,7 +973,7 @@ def explore(model, max_states=MAX_STATES):
                     continue
                 if r.kind == "impossible":
                     rep["errors"].setdefault(("impossible", r.row), (
-                        f"lifecycle #{r.row} 은 impossible 이라고 했지만 도달할 수 있다", tr))
+                        f"lifecycle #{r.row} 은 impossible 이라고 했지만 도달할 수 있습니다", tr))
                     continue
                 if r.kind == "no-row":
                     rep["errors"].setdefault(("no-row", r.info), (
@@ -979,7 +981,7 @@ def explore(model, max_states=MAX_STATES):
                     continue
                 if r.kind == "guard-error":
                     rep["errors"].setdefault(("guard", model.ostate(st, o), evn), (
-                        f"조건이 정확히 하나만 성립해야 하는데 {len(r.info)}개가 성립한다", tr))
+                        f"조건이 정확히 하나만 성립해야 하는데 {len(r.info)}개가 성립합니다", tr))
                     continue
                 if r.kind == "wd":
                     rep["errors"].setdefault(("wd", r.info), (f"잘 정의되지 않음: {r.info}", tr))
@@ -1018,13 +1020,13 @@ def exploration_problems(model, rep):
             who = key[1] if key[0] == "within" else "lifecycle"
         out.append((who, msg, tr))
     for iid, tr in rep["inv"].items():
-        out.append((iid, "불변식이 깨진다", tr))
+        out.append((iid, "불변식이 깨집니다", tr))
     for nm, (msg, tr) in rep["wd"].items():
         out.append((f"define {nm}", msg, tr))
     live = [r for r in model.f.rows if r["kind"] in ("transition", "ignored")]
     for r in live:
         if r["id"] not in rep["reached"] and not rep["truncated"]:
-            out.append((f"lifecycle #{r['id']}", "공허함: 이 행에 도달하는 시나리오가 없다", None))
+            out.append((f"lifecycle #{r['id']}", "공허함: 이 행에 도달하는 시나리오가 없습니다", None))
     return out
 
 
@@ -1078,16 +1080,16 @@ def cmd_check(args):
         print(f"  오류  {p}")
     if not problems:
         cells = len(vocab.states) * len(feat.received)
-        print(f"  통과  상태 {len(vocab.states)} × 수신 사건 {len(feat.received)} = {cells}칸이 모두 채워져 있다")
+        print(f"  통과  상태 {len(vocab.states)} × 수신 사건 {len(feat.received)} = {cells}칸이 모두 채워져 있습니다")
     bad |= bool(problems)
 
     print("\n[2/4] 유한 범위 탐색")
     model = Model(vocab, feat, world)
     rep = explore(model, args.max_states)
     if rep["truncated"]:
-        print(f"  상태 {rep['states']}개, 전이 {rep['edges']}개까지만 확인했다")
+        print(f"  상태 {rep['states']}개, 전이 {rep['edges']}개까지만 확인했습니다")
     else:
-        print(f"  도달 가능한 상태 {rep['states']}개, 전이 {rep['edges']}개를 모두 확인")
+        print(f"  도달 가능한 상태 {rep['states']}개, 전이 {rep['edges']}개를 모두 확인했습니다")
     probs = exploration_problems(model, rep)
     for who, msg, tr in probs:
         print(f"  오류  [{who}] {msg}")
@@ -1096,10 +1098,10 @@ def cmd_check(args):
     if not probs:
         n, k = len(feat.invariants), len(feat.within)
         print(f"  통과  불변식 {n}개, 기한 {k}개의 조건, impossible 주장, 타이머 탈출, "
-              f"뺄셈의 근거가 모든 상태에서 성립")
+              f"뺄셈의 근거가 모든 상태에서 성립합니다")
     bad |= bool(probs)
     for row, handler in sorted(rep["frontier"].items(), key=lambda x: int(x[0])):
-        print(f"  참고  lifecycle #{row} 은 {handler} 기능으로 넘겨서 이 탐색에서 따라가지 않았다")
+        print(f"  참고  lifecycle #{row} 은 {handler} 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다")
 
     print("\n[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)")
     for r in feat.rows:
@@ -1118,12 +1120,12 @@ def cmd_check(args):
         print("  (없음)")
 
     if bad:
-        print("\n결과: 실패. 위 오류를 해결해야 한다.")
+        print("\n결과: 실패. 위 오류를 해결해야 합니다.")
         return 1
     ids = ["lifecycle"] + [i["id"] for i in feat.invariants] + [w["id"] for w in feat.within]
     ledger_record(args.feature, feat.name, hashes(feat, vocab, world),
                   "checked", f"checked up to {world.name}", ids)
-    print(f"\n결과: 통과. 'checked up to {world.name}' 증거를 장부에 기록했다.")
+    print(f"\n결과: 통과. 'checked up to {world.name}' 증거를 장부에 기록했습니다.")
     return 0
 
 
@@ -1147,7 +1149,7 @@ def compare(model, r, got, obs):
     if Counter(r.em) != Counter(tuple(x) for x in got):
         return f"emits {fmt_ems([tuple(x) for x in got])}"
     if obs["order_state"] != exp_os or obs["reserved"] != exp_rs:
-        return f"사건은 같지만 상태가 다름: 주문 {obs['order_state']}, 예약 {obs['reserved']}"
+        return f"사건은 같지만 상태가 다릅니다: 주문 {obs['order_state']}, 예약 {obs['reserved']}"
     return None
 
 
@@ -1156,7 +1158,7 @@ def cmd_test(args):
     model = Model(vocab, feat, world)
     rep = explore(model, args.max_states)
     if closure(feat, vocab) or exploration_problems(model, rep):
-        print("진술 자체가 check 를 통과하지 못한다. 먼저 check 를 실행해 고쳐야 한다.")
+        print("진술 자체가 check 를 통과하지 못합니다. 먼저 check 를 실행해 고쳐야 합니다.")
         return 1
     Service = load_impl(args.impl)
     wd = world_dict(world)
@@ -1168,7 +1170,7 @@ def cmd_test(args):
         print(f"  시나리오          : {fmt_trace(tr)}")
         print(f"  진술이 요구하는 것: {describe(model, pre, r, o)}")
         print(f"  구현이 한 것      : {what}")
-        print("\n결과: 실패. 증거를 기록하지 않았다.")
+        print("\n결과: 실패. 증거를 기록하지 않았습니다.")
         return 1
 
     cases = 0
@@ -1203,14 +1205,14 @@ def cmd_test(args):
             st = r.st
     print(f"  전수 대조  : 도달 가능한 상태 {rep['states']}개 × 모든 사건 = {exhaustive}건")
     print(f"  무작위 실행: {args.walks}회 × 최대 {args.length}걸음 = {cases - exhaustive}건")
-    print(f"  위임 D1(예약 사건의 순서)은 순서를 무시하고 비교했다")
+    print(f"  위임 D1(예약 사건의 순서)은 순서를 무시하고 비교했습니다")
     ih = file_hash(args.impl)
     ids = ["lifecycle"] + [i["id"] for i in feat.invariants]
     rel = os.path.relpath(os.path.abspath(args.impl), os.path.dirname(ledger_path(args.feature)))
     ledger_record(args.feature, feat.name, hashes(feat, vocab, world), "tested",
                   f"tested {cases} cases, {os.path.basename(args.impl)}@{ih}", ids,
                   meta={"tested_impl": {"path": rel, "hash": ih}})
-    print(f"\n결과: 통과. 'tested {cases} cases' 증거를 구현 해시 {ih} 에 묶어 기록했다.")
+    print(f"\n결과: 통과. 'tested {cases} cases' 증거를 구현 해시 {ih} 에 묶어 기록했습니다.")
     return 0
 
 
@@ -1278,7 +1280,7 @@ def cmd_questions(args):
     base = Model(vocab, feat, world)
     tracked = base.tracked
     ms = mutants(vocab, feat)
-    print(f"기능 {feat.name}: 진술을 한 군데씩 바꾼 변이 {len(ms)}개를 만들었다.\n")
+    print(f"기능 {feat.name}: 진술을 한 군데씩 바꾼 변이 {len(ms)}개를 만들었습니다.\n")
     auto, answered, open_q = [], [], []
     for target, change, v2, f2 in ms:
         m2 = Model(v2, f2, world, extra_tracked=tracked)
@@ -1299,10 +1301,10 @@ def cmd_questions(args):
             open_q.append((target, change, hit, m2))
         else:
             auto.append((target, change, ["이 범위에서는 원본과 구별되지 않음"]))
-    print(f"진술 스스로 배제한 변이 {len(auto)}개  (사람에게 묻지 않는다)")
+    print(f"진술 스스로 배제한 변이 {len(auto)}개  (사람에게 묻지 않습니다)")
     for target, change, who in auto:
         print(f"  - {target}: {change}  ⇒  {', '.join(who)} 위반")
-    print(f"\n이미 답한 변이 {len(answered)}개  (examples 가 배제한다)")
+    print(f"\n이미 답한 변이 {len(answered)}개  (examples 가 배제합니다)")
     for target, change, killers in answered:
         print(f"  - {target}: {change}  ⇒  {', '.join(killers)}")
     print(f"\n사람이 답해야 하는 질문 {len(open_q)}개")
@@ -1355,13 +1357,13 @@ def cmd_diff(args):
         print(f"    이전: {describe(m_old, a, r1, o)}")
         print(f"    이후: {describe(m_new, b, r2, o)}")
     if not hits:
-        print("  없음. 이 범위에서 두 진술은 같은 동작을 허용한다.")
+        print("  없음. 이 범위에서 두 진술은 같은 동작을 허용합니다.")
 
     print("\n보증의 변화")
     io, inw, any_g = stmt_index(old), stmt_index(new), False
     for sid in sorted(set(io) | set(inw)):
         if sid not in inw:
-            print(f"  약화  {sid} 삭제됨: {io[sid][0]}")
+            print(f"  약화  {sid} 이(가) 삭제되었습니다: {io[sid][0]}")
             any_g = True
         elif sid not in io:
             print(f"  추가  {sid}: {inw[sid][0]}")
@@ -1369,18 +1371,18 @@ def cmd_diff(args):
         else:
             lost, gained = io[sid][1] - inw[sid][1], inw[sid][1] - io[sid][1]
             if lost:
-                print(f"  약화  {sid}: 요구 증거에서 {', '.join(sorted(lost))} 이(가) 빠짐")
+                print(f"  약화  {sid}: 요구 증거에서 {', '.join(sorted(lost))} 이(가) 빠졌습니다")
                 any_g = True
             if gained:
-                print(f"  강화  {sid}: 요구 증거에 {', '.join(sorted(gained))} 이(가) 추가됨")
+                print(f"  강화  {sid}: 요구 증거에 {', '.join(sorted(gained))} 이(가) 추가되었습니다")
                 any_g = True
             if io[sid][0] != inw[sid][0]:
-                print(f"  변경  {sid}: 문장이 바뀜")
+                print(f"  변경  {sid}: 문장이 바뀌었습니다")
                 any_g = True
             for clause in sorted(set(io[sid][2]) | set(inw[sid][2])):
                 before, after = io[sid][2].get(clause), inw[sid][2].get(clause)
                 if before != after:
-                    print(f"  변경  {sid}: {clause} 이(가) 바뀜: "
+                    print(f"  변경  {sid}: {clause} 이(가) 바뀌었습니다: "
                           f"{before or '(없음)'} → {after or '(없음)'}")
                     any_g = True
     if not any_g:
@@ -1404,8 +1406,8 @@ def cmd_diff(args):
     if not conflicts:
         print("  없음")
 
-    verdict = "동치" if not changed else "동작 또는 보증이 달라짐"
-    print(f"\n판정: {verdict}" + (" (사람의 재승인 필요)" if changed else ""))
+    verdict = "동치" if not changed else "동작 또는 보증이 달라졌습니다"
+    print(f"\n판정: {verdict}" + (" (사람의 재승인이 필요합니다)" if changed else ""))
     return 1 if (probs or probs2 or conflicts) else 0
 
 
@@ -1422,7 +1424,7 @@ def cmd_monitor(args):
     def flush():
         missing = +expected
         if missing:
-            findings.append(f"t={last_in[0]}s {fmt_ev(last_in[1:])}: 진술이 요구한 출력이 없다: "
+            findings.append(f"t={last_in[0]}s {fmt_ev(last_in[1:])}: 진술이 요구한 출력이 없습니다: "
                             f"{fmt_ems(list(missing.elements()))}")
         expected.clear()
 
@@ -1432,7 +1434,7 @@ def cmd_monitor(args):
                 env = {d["w"]["var"]: ("order", d["o"])}
                 if not ev(d["w"]["expr"], env, View(model, st)):
                     findings.append(f"기한 {d['w']['id']} 위반: {d['o']} 가 {d['start']}s 의 "
-                                    f"{d['w']['event']} 이후 {d['w']['seconds']}초 안에 조건을 만족하지 못함 "
+                                    f"{d['w']['event']} 이후 {d['w']['seconds']}초 안에 조건을 만족하지 못했습니다 "
                                     f"(t={d['due']}s 시점 상태 {model.ostate(st, d['o'])})")
                 exercised.add(d["w"]["id"])
                 deadlines.remove(d)
@@ -1453,7 +1455,7 @@ def cmd_monitor(args):
                 if c:
                     exercised.add(c["id"])
                 if c and not model.constraint_ok(st, c, o):
-                    findings.append(f"t={t}s {fmt_ev((evn, o))}: 가정 {c['id']} 이(가) 깨진 것이 관측됨")
+                    findings.append(f"t={t}s {fmt_ev((evn, o))}: 가정 {c['id']} 이(가) 깨진 것이 관측되었습니다")
                 r = safe_step(model, st, evn, o)
                 if r.kind == "handled":
                     continue
@@ -1478,24 +1480,24 @@ def cmd_monitor(args):
     if deadlines:
         print(f"  참고  로그가 끝나서 판정하지 못한 기한 {len(deadlines)}건")
     if findings:
-        print("\n결과: 위반이 관측되었다.")
+        print("\n결과: 위반이 관측되었습니다.")
         return 1
     ids = [a["id"] for a in feat.assumptions if a["constraint"]] + [w["id"] for w in feat.within]
     seen = [i for i in ids if i in exercised]
     unseen = [i for i in ids if i not in exercised]
     if not seen:
-        print("  위반 없음. 다만 이 로그에는 감시 대상 문장을 시험하는 사건이 하나도 없다.")
-        print("\n결과: 위반은 없지만 증거도 없다. 장부에 기록하지 않았다.")
+        print("  위반 없음. 다만 이 로그에는 감시 대상 문장을 시험하는 사건이 하나도 없습니다.")
+        print("\n결과: 위반은 없지만 증거도 없습니다. 장부에 기록하지 않았습니다.")
         return 0
-    print("  위반 없음. 동작이 진술과 일치하고, 가정과 기한이 지켜졌다.")
+    print("  위반 없음. 동작이 진술과 일치하고, 가정과 기한이 지켜졌습니다.")
     for i in unseen:
-        print(f"  참고  {i}: 이 로그에는 이 문장을 시험하는 사건이 없어 증거를 기록하지 않는다")
+        print(f"  참고  {i}: 이 로그에는 이 문장을 시험하는 사건이 없어 증거를 기록하지 않습니다")
     ledger_record(args.feature, feat.name, hashes(feat, vocab, world), "monitored",
                   f"monitored, {os.path.basename(args.log)}", seen)
     if unseen:
-        print(f"\n결과: 통과. 'monitored' 증거를 {', '.join(seen)} 에만 기록했다.")
+        print(f"\n결과: 통과. 'monitored' 증거를 {', '.join(seen)} 에만 기록했습니다.")
     else:
-        print("\n결과: 통과. 'monitored' 증거를 장부에 기록했다.")
+        print("\n결과: 통과. 'monitored' 증거를 장부에 기록했습니다.")
     return 0
 
 
@@ -1509,21 +1511,21 @@ def cmd_audit(args):
     items = {} if stale else entry.get("items", {})
     print(f"감사 보고: {feat.name}   진술 해시 {shash}   {feat.approval}")
     if stale:
-        print("  주의  장부의 증거는 다른 판의 진술에 대한 것이어서 모두 무효로 처리했다.")
+        print("  주의  장부의 증거는 다른 판의 진술에 대한 것이어서 모두 무효로 처리했습니다.")
     void = None   # tested 증거는 구현의 해시에도 묶인다. 구현이 바뀌었으면 무효다.
     if any("tested" in got for got in items.values()):
         impl = entry.get("tested_impl")
         if not impl:
-            void = "어느 구현을 테스트했는지 장부에 기록이 없다"
+            void = "어느 구현을 테스트했는지 장부에 기록이 없습니다"
         else:
             p = os.path.join(os.path.dirname(ledger_path(args.feature)), impl["path"])
             if not os.path.exists(p):
-                void = f"구현 {impl['path']} 을(를) 찾을 수 없다"
+                void = f"구현 {impl['path']} 을(를) 찾을 수 없습니다"
             elif file_hash(p) != impl["hash"]:
-                void = (f"구현 {impl['path']} 이(가) 테스트한 뒤에 바뀌었다 "
+                void = (f"구현 {impl['path']} 이(가) 테스트한 뒤에 바뀌었습니다 "
                         f"(기록 {impl['hash']}, 현재 {file_hash(p)})")
     if void:
-        print(f"  주의  tested 증거를 무효로 처리했다: {void}.")
+        print(f"  주의  tested 증거를 무효로 처리했습니다: {void}.")
         items = {sid: {k: d for k, d in got.items() if k != "tested"} for sid, got in items.items()}
     rows = [("lifecycle", feat.lifecycle_requires)]
     rows += [(a["id"], a["requires"]) for a in feat.assumptions]
@@ -1553,11 +1555,11 @@ def cmd_audit(args):
           + ", ".join(f"{i} given {g}" for i, g in ext))
     approved = feat.approval.startswith("approved")
     if not approved:
-        print("\n  주의  승인되지 않은 진술이다.")
+        print("\n  주의  승인되지 않은 진술입니다.")
     if unmet or not approved:
         print(f"\n결과: 실패. 요구 증거 미달 {unmet}건.")
         return 1
-    print("\n결과: 통과. 모든 문장이 요구한 증거를 갖췄다.")
+    print("\n결과: 통과. 모든 문장이 요구한 증거를 갖췄습니다.")
     return 0
 
 
@@ -1586,7 +1588,7 @@ def main():
     for name in ("check", "test", "questions", "diff"):
         sub.choices[name].add_argument(
             "--max-states", type=int, default=MAX_STATES,
-            help="탐색할 상태의 상한. 여기에 걸리면 통과가 아니라 실패로 처리한다")
+            help="탐색할 상태의 상한. 여기에 걸리면 통과가 아니라 실패로 처리합니다")
     args = ap.parse_args()
     try:
         return {"check": cmd_check, "test": cmd_test, "questions": cmd_questions,
