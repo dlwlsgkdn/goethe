@@ -6,10 +6,10 @@ run_check 가 결과를 만들고 print_check 가 그것을 찍는다(result).
 """
 from .closure import closure
 from .errors import GoetheError
-from .evidence import hashes, ledger_load, ledger_record
+from .evidence import hashes, ledger_record
 from .explore import exploration_problems, explore, run_example
 from .fmt import describe, fmt_trace
-from .lint import load
+from .lint import check_example_orders, check_world_stocks, load
 from .model import Model
 from .registry import diag
 from .result import add, failed, finish, new, warn
@@ -26,7 +26,8 @@ def run_check(args):
     try:
         vocab, feat, world, ws = load(args.feature, args.world)
         warn(res, ws)
-        ledger_load(args.feature)   # 장부가 깨졌으면 증거를 쌓기 전에 알린다
+        check_world_stocks(world)
+        check_example_orders(feat, world)
     except GoetheError as e:
         return failed(res, e)
     res.update(feature=feat.name, vocabulary=vocab.name,
@@ -57,7 +58,10 @@ def run_check(args):
                                 "outcome": {"kind": got.kind, "order": o, "text": describe(model, pre, got, o)}})
     res["examples"] = []
     for ex in feat.examples:
-        ok = run_example(model, ex)
+        try:            # 탐색이 상한에 걸려 들르지 않은 상태라면 예시의 걸음에서 평가 오류가 날 수 있다
+            ok = run_example(model, ex)
+        except GoetheError as e:
+            return failed(res, e)
         item = {"id": ex["id"], "line": ex.get("line"), "ok": ok, "trace": [list(x) for x in ex["trace"]],
                 "expect": ex["expect_text"], "diagnostic": None}
         if not ok:
@@ -71,8 +75,11 @@ def run_check(args):
         return finish(res, 1)
     ids = ["lifecycle"] + [i["id"] for i in feat.invariants] + [w["id"] for w in feat.within]
     res["evidence"] = {"kind": "checked", "detail": f"checked up to {world.name}", "statements": ids}
-    ledger_record(args.feature, feat.name, hashes(feat, vocab, world),
-                  "checked", res["evidence"]["detail"], ids)
+    try:
+        ledger_record(args.feature, feat.name, hashes(feat, vocab, world),
+                      "checked", res["evidence"]["detail"], ids)
+    except GoetheError as e:
+        return failed(res, e)
     return finish(res, 0)
 
 
@@ -121,6 +128,8 @@ def print_check(res):
         else:
             d = ex["diagnostic"]
             print(f"  {d['label']}  {d['message']}")
+    if res["errors"]:
+        return
     if not res["examples"]:
         print("  (없음)")
 

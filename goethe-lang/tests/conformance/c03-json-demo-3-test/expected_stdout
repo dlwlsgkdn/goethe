@@ -28,6 +28,10 @@
     "impl_hash": "c40fa197db20"
   },
   "spec_ok": true,
+  "impl_output": {
+    "load": "",
+    "run": ""
+  },
   "states": 1232,
   "exhaustive": 17904,
   "walks": 2000,

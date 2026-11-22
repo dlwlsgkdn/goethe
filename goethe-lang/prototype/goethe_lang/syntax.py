@@ -74,7 +74,7 @@ def parse_world(path):
             bad = GoetheError("world-syntax", at_line(s), text=s)
             if s.startswith("world"):
                 parts = s.split()
-                if len(parts) != 2:
+                if len(parts) < 2:
                     raise bad
                 w.name = parts[1]
             elif s.startswith("stock"):
@@ -88,11 +88,7 @@ def parse_world(path):
                 order_lines[m.group(1)] = s
             else:
                 raise bad
-    for o, items in w.orders.items() if not errs.errors else ():   # 줄을 못 읽었으면 재고 대조는 건너뛴다
-        for sku, _ in items:
-            with errs.item():
-                if sku not in w.stocks:
-                    raise GoetheError("unknown-stock", at_line(order_lines[o]), world=w.name, order=o, sku=sku)
+    w.order_lines = {o: s.no for o, s in order_lines.items()}   # 범위에 없는 재고의 오류(lint)가 쓴다
     errs.check()
     return w
 
@@ -120,6 +116,10 @@ def parse_vocab(path, errs=None):
                 v.name = head.split()[1]
             elif head.startswith("entity"):
                 if len(head.split()) < 2:
+                    for f in b[1:]:     # 이름이 없어도 열거값은 거둔다. 뒤의 식이 덩달아 실패하지 않게
+                        ty = f.partition(":")[2].strip()
+                        if ty.startswith("one of"):
+                            v.enums.update(x.strip() for x in ty[len("one of"):].split(","))
                     raise GoetheError("entity-form", at_line(head), text=head)
                 ent = head.split()[1]
                 for f in b[1:]:

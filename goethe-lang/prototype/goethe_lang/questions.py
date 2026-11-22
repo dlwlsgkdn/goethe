@@ -12,7 +12,7 @@ from .errors import GoetheError
 from .explore import MAX_STATES, exploration_problems, explore, run_example
 from .fmt import describe, fmt_trace
 from .ir import walk
-from .lint import load
+from .lint import check_example_orders, check_world_stocks, load
 from .model import Model, safe_step
 from .registry import diag
 from .result import add, failed, finish, new, warn
@@ -106,6 +106,8 @@ def run_questions(args):
     try:
         vocab, feat, world, ws = load(args.feature, args.world)
         warn(res, ws)
+        check_world_stocks(world)
+        check_example_orders(feat, world)
     except GoetheError as e:
         return failed(res, e)
     base = Model(vocab, feat, world)

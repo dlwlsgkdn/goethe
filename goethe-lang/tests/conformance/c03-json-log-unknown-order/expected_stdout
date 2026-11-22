@@ -26,9 +26,9 @@
       },
       "trace": null,
       "params": {
-        "where": "로그 1번째 줄",
         "world": "small",
-        "order": "o9"
+        "order": "o9",
+        "where": "로그 1번째 줄"
       },
       "repairs": {
         "allowed": [
@@ -67,9 +67,9 @@
       },
       "trace": null,
       "params": {
-        "where": "로그 1번째 줄",
         "world": "small",
-        "order": "o9"
+        "order": "o9",
+        "where": "로그 1번째 줄"
       },
       "repairs": {
         "allowed": [

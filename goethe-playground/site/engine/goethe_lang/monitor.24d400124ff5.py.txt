@@ -9,7 +9,7 @@ import os
 from collections import Counter
 
 from .errors import GoetheError
-from .evidence import hashes, ledger_load, ledger_record
+from .evidence import hashes, ledger_record
 from .fmt import fmt_em, fmt_ems, fmt_ev
 from .lint import load
 from .model import Model, View, ev, safe_step
@@ -30,11 +30,14 @@ def read_record(line, no, lpath):
     for key in ("t", "dir", "event", "order"):
         if key not in rec:
             raise GoetheError("log-syntax", at, no=no, reason=part("log-syntax", "missing", key=key), why="missing")
-    if isinstance(rec["t"], bool) or not isinstance(rec["t"], (int, float)):
-        raise GoetheError("log-syntax", at, no=no, reason=part("log-syntax", "t"), why="t")
-    if rec["dir"] not in ("in", "out"):
-        raise GoetheError("log-syntax", at, no=no, reason=part("log-syntax", "dir"), why="dir")
     return rec
+
+
+def need_time(t, no, lpath):
+    """기한을 셀 때만 t 가 수여야 한다. 기한이 없는 로그는 예전처럼 t 를 보지 않는다."""
+    if isinstance(t, bool) or not isinstance(t, (int, float)) or t != t:
+        raise GoetheError("log-syntax", {"file": lpath, "role": "log", "line": no}, no=no,
+                          reason=part("log-syntax", "t"), why="t")
 
 
 def run_monitor(args):
@@ -42,7 +45,6 @@ def run_monitor(args):
     try:
         vocab, feat, world, ws = load(args.feature, args.world)
         warn(res, ws)
-        ledger_load(args.feature)   # 장부가 깨졌으면 증거를 쌓기 전에 알린다
     except GoetheError as e:
         return failed(res, e)
     model = Model(vocab, feat, world)
@@ -84,11 +86,13 @@ def run_monitor(args):
                     continue
                 rec = read_record(line, no, lpath)
                 t = rec["t"]
-                if rec["order"] not in model.order_ids:
-                    raise GoetheError("unknown-order", log_at(no), where=part("unknown-order", "log-line", no=no),
-                                      world=world.name, order=rec["order"])
+                if deadlines:
+                    need_time(t, no, lpath)
                 check_deadlines(t, no)
                 if rec["dir"] == "in":
+                    if rec["order"] not in model.order_ids:   # 송신 사건의 없는 주문은 '진술에 없는 출력'이다
+                        raise GoetheError("unknown-order", log_at(no), world=world.name, order=rec["order"],
+                                          where=part("unknown-order", "log-line", no=no))
                     flush()
                     n_in += 1
                     evn, o = rec["event"], rec["order"]
@@ -109,6 +113,7 @@ def run_monitor(args):
                     for em in r.em:
                         for w in feat.within:
                             if em[0] == w["event"]:
+                                need_time(t, no, lpath)
                                 deadlines.append({"w": w, "o": em[1], "start": t, "due": t + w["seconds"]})
                 else:
                     n_out += 1
@@ -118,6 +123,8 @@ def run_monitor(args):
                     else:
                         findings.append(diag("unexpected-output", log_at(no), t=t, event=fmt_em(tup)))
         flush()
+        if deadlines:
+            need_time(t, no, lpath)
         check_deadlines(t, no, final=True)
     except GoetheError as e:
         return failed(res, e)
@@ -142,8 +149,11 @@ def run_monitor(args):
                                                                           "line": stmt_line.get(i)}, id=i)))
     res["evidence"] = {"kind": "monitored", "detail": f"monitored, {os.path.basename(args.log)}",
                        "statements": seen}
-    ledger_record(args.feature, feat.name, hashes(feat, vocab, world), "monitored",
-                  res["evidence"]["detail"], seen)
+    try:
+        ledger_record(args.feature, feat.name, hashes(feat, vocab, world), "monitored",
+                      res["evidence"]["detail"], seen)
+    except GoetheError as e:
+        return failed(res, e)
     return finish(res, 0)
 
 
@@ -166,6 +176,8 @@ def print_monitor(res):
     print("  위반 없음. 동작이 진술과 일치하고, 가정과 기한이 지켜졌습니다.")
     for d in res["unexercised"]:
         print(f"  {d['label']}  {d['message']}")
+    if res["errors"]:
+        return
     seen = res["evidence"]["statements"]
     if res["unexercised"]:
         print(f"\n결과: 통과. 'monitored' 증거를 {', '.join(seen)} 에만 기록했습니다.")

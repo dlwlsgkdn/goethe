@@ -121,5 +121,9 @@
     "ask_human": "conditional"
   },
   "evidence": null,
-  "spec_ok": true
+  "spec_ok": true,
+  "impl_output": {
+    "load": "",
+    "run": ""
+  }
 }

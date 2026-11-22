@@ -10,7 +10,7 @@ from .closure import closure
 from .errors import GoetheError
 from .explore import exploration_problems, explore, run_example
 from .fmt import describe, fmt_trace
-from .lint import load
+from .lint import check_example_orders, check_world_stocks, load
 from .model import Model
 from .questions import distinguish
 from .registry import diag
@@ -69,7 +69,10 @@ def run_diff(args):
         vocab, old, world, ws = load(args.old, args.world)
         warn(res, ws)
         _, new_, _, ws = load(args.new, args.world)
-        warn(res, ws)
+        seen = {(w["code"], w["message"]) for w in res["warnings"]}   # 어휘와 범위는 두 번 읽힌다
+        warn(res, [w for w in ws if (w["code"], w["message"]) not in seen])
+        check_world_stocks(world)
+        check_example_orders(old, world)      # 이전 예시를 새 진술로 돌린다
     except GoetheError as e:
         return failed(res, e)
     m_old = Model(vocab, old, world)

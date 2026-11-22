@@ -124,6 +124,8 @@ def diag(code, at=None, who=None, trace=None, **params):
 
 
 def jsonable(v):
+    if isinstance(v, float) and (v != v or v in (float("inf"), float("-inf"))):
+        return repr(v)          # JSON 에는 NaN 과 무한대가 없다
     if isinstance(v, dict):
         return {str(k): jsonable(x) for k, x in v.items()}
     if isinstance(v, (list, tuple, set)):
@@ -272,8 +274,7 @@ entry("unknown-stock", "error", "오류", "범위 {world} 의 주문 {order} 이
 entry("unknown-order", "error", "오류", "{where}: 범위 {world} 에 없는 주문 {order} 을(를) 가리킵니다", "world-ref",
       "syntax", parts={"log-line": "로그 {no}번째 줄"})
 entry("log-syntax", "error", "오류", "로그 {no}번째 줄을 해석하지 못했습니다: {reason}", "log", "syntax",
-      parts={"not-json": "JSON 이 아닙니다", "missing": "{key} 이(가) 없습니다", "t": "t 는 수여야 합니다",
-             "dir": "dir 은 in 이나 out 이어야 합니다"})
+      parts={"not-json": "JSON 이 아닙니다", "missing": "{key} 이(가) 없습니다", "t": "기한을 세려면 t 는 수여야 합니다"})
 entry("ledger-syntax", "error", "오류", "증거 장부 {path} 을(를) 읽지 못했습니다: JSON 이 아닙니다", "log", "syntax")
 
 

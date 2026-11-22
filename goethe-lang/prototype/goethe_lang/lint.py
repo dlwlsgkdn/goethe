@@ -17,11 +17,26 @@ EVIDENCE = ("proved", "checked", "tested", "monitored", "assumed")
 def load(feature_path, world_path=None):
     """(어휘, 기능, 범위, 경고) 를 돌려준다. 읽지 못하면 GoetheError 다."""
     vocab, feat, world = load_files(feature_path, world_path)
-    check_example_orders(feat, world)
     return vocab, feat, world, warnings(vocab, feat, world)
 
 
+def check_world_stocks(world):
+    """범위의 주문이 범위에 없는 재고를 가리키면 오류다. 탐색하는 명령(check, test, questions, diff)이 부른다.
+
+    감시와 감사는 재고를 보지 않으므로 이전처럼 그대로 돈다.
+    """
+    errors = []
+    for o, items in world.orders.items():
+        for sku in sorted({sku for sku, _ in items if sku not in world.stocks}):
+            line = getattr(world, "order_lines", {}).get(o)
+            errors.append(GoetheError("unknown-stock", {"file": rel(world.path), "role": "world", "line": line},
+                                      world=world.name, order=o, sku=sku))
+    if errors:
+        raise GoetheError.collect(errors)
+
+
 def check_example_orders(feat, world):
+    """예시가 범위에 없는 주문을 가리키면 오류다. 예시를 돌리는 명령(check, questions, diff)이 부른다."""
     errors = []
     for ex in feat.examples:
         for o in sorted({o for _, o in ex["trace"] if o not in world.orders}):

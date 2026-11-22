@@ -17,10 +17,10 @@
           "sha256": "52f76de4acdb5a4906ff952fa8bafb4d5688f059fc01ab83b18e4e64f94767dd"
         },
         {
-          "bytes": 6142,
-          "file": "goethe_lang/check.978ce7bf9b8e.py.txt",
+          "bytes": 6474,
+          "file": "goethe_lang/check.08c3e69972c5.py.txt",
           "name": "check.py",
-          "sha256": "978ce7bf9b8e589b865c6170ce835a270be3e02e82feb7cf2d80472df1d8de0b"
+          "sha256": "08c3e69972c58ff82ec1db831d8cc33ee9d6acab46a0b98709a6ef405ee03734"
         },
         {
           "bytes": 1859,
@@ -35,10 +35,10 @@
           "sha256": "2dc83b0ce568d1886fd1782377f0231034566a2a5d0b4bafe5c6b1ae68487e2f"
         },
         {
-          "bytes": 6203,
-          "file": "goethe_lang/diff.b2f48420e2cf.py.txt",
+          "bytes": 6532,
+          "file": "goethe_lang/diff.69b5153c0863.py.txt",
           "name": "diff.py",
-          "sha256": "b2f48420e2cf56013d75974dbe1577041a8fe4746fccd8f8b6dd7dd2a25a7368"
+          "sha256": "69b5153c0863ca86ee10251717353a84be361b9d2d816552f2ff001e88abb2fd"
         },
         {
           "bytes": 1749,
@@ -71,10 +71,10 @@
           "sha256": "7a6ffebb9173194cfa05a6a06527b5e027e04cf4e6b25bb147a1ae6a3e40e163"
         },
         {
-          "bytes": 6073,
-          "file": "goethe_lang/impl.b78009b5b8ec.py.txt",
+          "bytes": 7101,
+          "file": "goethe_lang/impl.9c4d0ca6a3cf.py.txt",
           "name": "impl.py",
-          "sha256": "b78009b5b8ecb27028f88796c09388340bdf598d2be57ae92a681e74e66a6f7f"
+          "sha256": "9c4d0ca6a3cf53ca4c44d2baba097ab0ebfba8dd3d064bd85b6fa994b23a1337"
         },
         {
           "bytes": 2423,
@@ -83,10 +83,10 @@
           "sha256": "3b277f9827243d66fd120d1c0793fa2a2a648ad9f4c8115006d2eff5fca1fde6"
         },
         {
-          "bytes": 6248,
-          "file": "goethe_lang/lint.662f8963660b.py.txt",
+          "bytes": 7059,
+          "file": "goethe_lang/lint.899964a2684c.py.txt",
           "name": "lint.py",
-          "sha256": "662f8963660bc25fec43c1312c0c29cf2ad719c58074558d68240d1624692040"
+          "sha256": "899964a2684cd86ea5f90207b3f8379a15f9a7f129019633afa2976633a49380"
         },
         {
           "bytes": 8901,
@@ -95,22 +95,22 @@
           "sha256": "b062d6785fc06355b7e59f4a58d54feae26f13535cb9cda4224ebfa50220c204"
         },
         {
-          "bytes": 8407,
-          "file": "goethe_lang/monitor.3ad9ef0d6dc2.py.txt",
+          "bytes": 8758,
+          "file": "goethe_lang/monitor.24d400124ff5.py.txt",
           "name": "monitor.py",
-          "sha256": "3ad9ef0d6dc2196474a33e5f51cd647413705880761ffadfec139dbf606e983d"
+          "sha256": "24d400124ff537bf13ca446a20330eb9d796dd7017a6633e2c659c7d058cbf9f"
         },
         {
-          "bytes": 8106,
-          "file": "goethe_lang/questions.a4e25c3ec298.py.txt",
+          "bytes": 8224,
+          "file": "goethe_lang/questions.40a3f701154b.py.txt",
           "name": "questions.py",
-          "sha256": "a4e25c3ec2985fc3f798b0bdc06bb729490ad3dd64f62347824d33539543f399"
+          "sha256": "40a3f701154b2fdf2b8fbee30c7808c9d4668d20cefc54ce0fee2f8fa7552ea6"
         },
         {
-          "bytes": 30288,
-          "file": "goethe_lang/registry.924049274543.py.txt",
+          "bytes": 30397,
+          "file": "goethe_lang/registry.e32d4a5533a7.py.txt",
           "name": "registry.py",
-          "sha256": "924049274543e66ad95ba1bb2b0d2f27ca26f7ab01e1fde9a59d73d665965cc3"
+          "sha256": "e32d4a5533a7f904c1238b55abfa57bfca949e3a1b3cc5816c1cd43a4a229164"
         },
         {
           "bytes": 2318,
@@ -119,10 +119,10 @@
           "sha256": "349708bc82c27a4780501619b15f0ffaeeede7739cc70801cfd0a3ae8f81502a"
         },
         {
-          "bytes": 20318,
-          "file": "goethe_lang/syntax.5d8440738182.py.txt",
+          "bytes": 20431,
+          "file": "goethe_lang/syntax.ec37f8a4f1cc.py.txt",
           "name": "syntax.py",
-          "sha256": "5d8440738182fc9b2e6a1fd8797e31abae89013ec9e2ee981073852e76e98b79"
+          "sha256": "ec37f8a4f1cc4b536629bb807d3ae5961c0808ec3dead50dea0ac68e0b4e9578"
         }
       ],
       "source": "goethe-lang/prototype/goethe_lang"
