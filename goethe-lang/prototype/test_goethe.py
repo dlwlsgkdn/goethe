@@ -18,6 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 FILES = ["goethe.py", "commerce.goethe", "small.world", "place_order.goethe",
          "place_order_v2.goethe", "order_service.py", "order_service_buggy.py",
          "log_ok.jsonl", "log_late.jsonl"]
+PACKAGE = "goethe_lang"   # goethe.py 가 부르는 검사기의 본체
 
 
 class GoetheCase(unittest.TestCase):
@@ -26,6 +27,8 @@ class GoetheCase(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.dir, True)
         for fn in FILES:
             shutil.copy(os.path.join(HERE, fn), self.dir)
+        shutil.copytree(os.path.join(HERE, PACKAGE), os.path.join(self.dir, PACKAGE),
+                        ignore=shutil.ignore_patterns("__pycache__"))
 
     def run_goethe(self, *args):
         p = subprocess.run([sys.executable, "goethe.py", *args], cwd=self.dir,
