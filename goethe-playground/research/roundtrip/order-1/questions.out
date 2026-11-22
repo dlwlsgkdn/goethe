@@ -1,0 +1,24 @@
+기능 PrepaidOrder: 진술을 한 군데씩 바꾼 변이 7개를 만들었습니다.
+
+진술 스스로 배제한 변이 5개  (사람에게 묻지 않습니다)
+  - lifecycle #1 의 emits PaymentRequested: PaymentRequested 을(를) 내보내지 않음  ⇒  I5, L1 위반
+  - lifecycle #4 의 emits StockReserved: StockReserved 을(를) 내보내지 않음  ⇒  I2 위반
+  - lifecycle #4 의 emits OrderConfirmed: OrderConfirmed 을(를) 내보내지 않음  ⇒  I6 위반
+  - lifecycle #5 의 emits RefundRequested: RefundRequested 을(를) 내보내지 않음  ⇒  I8 위반
+  - lifecycle #12 의 emits RefundRequested: RefundRequested 을(를) 내보내지 않음  ⇒  I8 위반
+
+이미 답한 변이 0개  (examples 가 배제합니다)
+
+사람이 답해야 하는 질문 2개
+
+  질문 1 / 2     대상: 정의 all_lines_fit 의 'at least'
+    시나리오 : Submit(o1) → PaymentApproved(o1)      [o1 의 주문 내용: A x 2, B x 1]
+    현재 진술: o1: AwaitingPayment → Paid, emits OrderConfirmed(o1), StockReserved(o1, A, 2), StockReserved(o1, B, 1)  (lifecycle #4)
+    변이     : o1: AwaitingPayment → Cancelled, emits OrderRejected(o1), RefundRequested(o1)  (lifecycle #5)      (at least → more than)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 2 / 2     대상: lifecycle #5 의 emits OrderRejected
+    시나리오 : Submit(o1) → PaymentApproved(o1) → Submit(o3) → PaymentApproved(o3)      [o3 의 주문 내용: A x 2]
+    현재 진술: o3: AwaitingPayment → Cancelled, emits OrderRejected(o3), RefundRequested(o3)  (lifecycle #5)
+    변이     : o3: AwaitingPayment → Cancelled, emits RefundRequested(o3)  (lifecycle #5)      (OrderRejected 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]

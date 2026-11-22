@@ -12,15 +12,15 @@ Goethe의 작성법을 익히고 프로토타이핑을 해 보는 웹페이지�
 
 | 표기 | 가리키는 것 |
 | --- | --- |
-| api, dom, cur, tech, host, typo, prec, perf | 조사 보고서 `api-surface.md`, `domain-envelope.md`, `curriculum.md`, `tech-research.md`, `hosting.md`, `korean-web-typesetting.md`, `book-like-interactive-precedents.md`, `perf.md`. 모두 `/private/tmp/claude-501/-Users-dlwlsgkdn-goethe/db4f922f-8dee-487e-a1ce-4ba66d48982c/scratchpad/research/` 아래에 있다 |
-| 책, 작, 프 | 설계안 `book-first.md`, `workbench-first.md`, `prototyping-first.md`. 같은 스크래치패드의 `designs/` 아래에 있다 |
+| api, dom, cur, tech, host, typo, prec, perf | 조사 보고서 `api-surface.md`, `domain-envelope.md`, `curriculum.md`, `tech-research.md`, `hosting.md`, `korean-web-typesetting.md`, `book-like-interactive-precedents.md`, `perf.md`. 모두 [`docs/research/`](research/) 아래에 있다 |
+| 책, 작, 프 | 설계안 `book-first.md`, `workbench-first.md`, `prototyping-first.md`. 같은 [`docs/research/`](research/) 아래에 있다 |
 | 실측 | 과제에 실린 브라우저 실측. Pyodide 314.0.8(Python 3.14.2), Chrome 계열 한 곳 |
-| 재실행 n | 이 문서를 쓰면서 사본에서 다시 돌린 것. 아래 목록의 번호다. 파일은 `/private/tmp/claude-501/-Users-dlwlsgkdn-goethe/db4f922f-8dee-487e-a1ce-4ba66d48982c/scratchpad/pg/synth/`(1~7)와 `/private/tmp/claude-501/-Users-dlwlsgkdn-goethe/db4f922f-8dee-487e-a1ce-4ba66d48982c/scratchpad/pg/final/`(8~17) 아래에 있다. 네이티브 Python 3.9.6 |
+| 재실행 n | 이 문서를 쓰면서 사본에서 다시 돌린 것. 아래 목록의 번호다. 아래 목록이 적은 `pg/...` 경로는 작업 당시의 임시 폴더이고, 남길 만한 것은 [`../research/`](../research/)로 옮겼다(그 폴더의 README에 경로의 대응이 있다). 네이티브 Python 3.9.6 |
 | 확인 | 이 문서를 쓰면서 바깥 문서의 원문을 열어 본 것 |
 | `파일:줄` | 저장소의 파일과 줄. `goethe.py`는 `goethe-lang/prototype/goethe.py`다 |
 | 가정 | 근거가 없거나 재지 않은 것 |
 
-위 표의 보고서, 설계안, `pg/` 아래 시제품은 이 문서를 쓴 작업 세션의 임시 폴더에 있고 저장소에는 없다. 재부팅이나 정리로 지워질 수 있으므로, 10절 준비 단계에서 시제품(특히 `pg/final/work/goethe.py`)을 저장소 브랜치로 옮긴다. 그 전에 지워지면 재실행 목록의 수치는 이 문서의 기록으로만 남는다.
+위 표의 보고서와 설계안은 준비 단계에서 [`docs/research/`](research/)로, 다시 쓸 만한 실험 자료는 [`../research/`](../research/)로 옮겼다. 합친 시제품의 `goethe.py`(재실행 11, `pg/final/work/goethe.py`)는 병합하지 않는 보존 브랜치 `prototype/goethe-run-json`의 커밋으로 남겼다. AI 왕복의 첫 측정은 [`docs/measurements/2026-11-22-ai-roundtrip.md`](measurements/2026-11-22-ai-roundtrip.md)에 있다.
 
 재실행과 확인으로 본 것은 열여덟 가지다. 1~7은 초안을 쓸 때, 8~18은 반박을 검증하면서 본 것이다.
 
@@ -36,7 +36,7 @@ Goethe의 작성법을 익히고 프로토타이핑을 해 보는 웹페이지�
 10. JSON 시제품(7번)과 일반화 시제품을 합치면 치환 17개가 모두 적용되고 원본 대비 +643/−325다. 테스트 15개 통과, 데모 출력 diff 0줄. 회의실 예약(`entity Room`, `entity Reservation`)의 check가 상태 4352개로 통과하고 `--json`의 종류 코드와 줄 번호가 나온다. 문서 승인을 `entity Document`로 적은 기능이 상태 64개로 통과한다(고치지 않은 검사기는 같은 글에서 식 해석 오류로 멈춘다). 주문에 `total` 속성을 더한 불변식이 통과한다(`pg/final/merge/`, `pg/final/doc/`).
 11. 합친 시제품에 이 문서가 새로 요구하는 넷(`render(res)`, 해석 오류의 종류 코드와 파일 구실, 범위 파일의 줄 번호, questions의 변이 단위 진행 알림)을 얹으면 합친 시제품 대비 +71/−34, 원본 대비 +693/−338이다. 테스트 15개 통과, 데모 출력 diff 0줄. 잘못된 입력 97종에서 `run()` 밖으로 새는 예외는 0건이고, CLI가 Traceback으로 죽는 34건은 `render`가 빈 글과 종료 3을 내며, 62건은 글과 종료 코드가 CLI와 같다. 남는 1건은 구현 파일이 스스로 `print` 하는 경우다(`pg/final/patch_final.py`, `pg/final/work/goethe.py`, `pg/final/r97/all.py`).
 12. 연습 "빈칸 채우기"의 자리가 내미는 선택지 28조합과 원문 견본 5개를 6.2절의 고친 힌트 목록으로 돌리면 합격 1, 나머지 32가 모두 의도한 힌트 하나에 떨어진다. 초안의 힌트 목록으로는 12조합이 틀린 힌트를 받고 7조합이 힌트를 받지 못했다(`pg/final/ex7/ex7new.py`, `pg/factcheck/ex7all.py`).
-13. 틀의 원형: 문서 승인(h1)은 상태 64개, 좌석 예약(h4)은 1,120개로 통과한다. 할 일 목록(h3)은 디스크에 있는 판이 횟수 포화를 보이려는 변형이라 상태 144개에서 `[I2] 불변식이 깨집니다`로 실패하고, I2 두 줄을 뺀 판(`pg/factcheck/frames/h3fix/`)이 상태 100개로 통과한다. 세 견본 모두 열린 질문은 0개다.
+13. 틀의 원형: 문서 승인(h1)은 상태 64개, 좌석 예약(h4)은 1,120개로 통과한다. 할 일 목록(h3)은 디스크에 있는 판이 횟수 포화를 보이려는 변형이라 상태 144개에서 `[I2] 불변식이 깨집니다`로 실패하고, I2 두 줄을 뺀 판(`pg/factcheck/frames/h3fix/`)이 상태 100개로 통과한다. 열린 질문은 문서 승인과 좌석 예약이 0개, 할 일 목록이 1개(lifecycle #2 의 emits TaskReopened)다. 할 일 목록의 1개는 I2를 빼면서 생겼다(준비 단계에서 다시 확인).
 14. 판별 질문에 [변이]로 답한 예시(`… count of OrderRejected(o3) equals 0`)를 적으면 check가 `충돌  E3`으로 실패하고, 그 상태의 questions는 종료 0으로 사람이 답하지 않은 다른 변이(#5의 OrderConfirmed)를 "이미 답한 변이"로 옮긴다(`pg/final/va/`).
 15. 연습 6을 한 폴더에서 `[check 원본, test 원본, monitor 원본, check 사본, audit 사본]`으로 돌리면 미달 6건이 나오고 원고의 문장(guide-human.md:250)이 그대로 참이 된다. 새 폴더에서 `[check, audit]`만 돌리면 원고의 설명과 맞지 않는다(`pg/factcheck/exp/b.py`).
 16. 검사기가 내는 오류, 충돌, 발견, 약화, 시나리오 57줄 가운데 방주 폭 38칸(270px) 안에 드는 것은 5줄이고 최장은 140칸이다(`pg/learner-page/msgs.py`). 이 기기의 고정폭 폴백(Menlo)은 반각이 0.602em이고 한글 글리프가 없다(`pg/learner-page/adv.py`).
@@ -607,7 +607,7 @@ v1은 10절의 준비 단계와 0~6단계이고 1인 기준 81작업일이다(�
 | 상태 기계 | 문서 승인(상태 64개), 할 일 목록(상태 100개) | 상태, 사건, 불변식, 타이머와 기한 | `entity Order`와 범위의 `order d1: -`를 그대로 써야 한다. 되돌아가는 생애 주기에는 타이머를 다시 걸 수 없다(dom h2) |
 | 수량 예약 | 좌석 예약(상태 1,120개) | 상태, 사건, 정의의 이름 | `Stock`, `on_hand`, `reserved`, `lines`, `sku`, `quantity`, `per line`은 그대로 써야 한다 |
 
-원형은 스크래치패드의 `pg/domain-envelope/exp/h1`, `h3`, `h4`에 있다. 할 일 목록은 디스크의 판이 실패하는 변형이므로 I2 두 줄을 뺀 판을 견본으로 쓰고, I2가 든 판은 횟수 주의(7.3절)의 시험 입력으로 따로 둔다(재실행 13). 세 견본 모두 열린 질문이 0개이므로 문답 자리의 빈 상태 문구("이 진술에는 사람이 답할 질문이 남아 있지 않습니다")를 함께 만든다.
+원형은 `goethe-playground/research/frames/`의 `h1-approval`, `h3-todo`, `h4-seats`에 있다. 할 일 목록은 원래의 판이 실패하는 변형이므로 I2 두 줄을 뺀 판(`h3-todo`)을 견본으로 쓰고, I2가 든 판(`h3b-todo-count-saturation`)은 횟수 주의(7.3절)의 시험 입력으로 따로 둔다(재실행 13). 문서 승인과 좌석 예약은 열린 질문이 0개이므로 문답 자리의 빈 상태 문구("이 진술에는 사람이 답할 질문이 남아 있지 않습니다")를 함께 만든다. 할 일 목록에는 질문이 1개 남는다.
 
 **2단계 뒤(단계 A가 들어간 검사기).** 엔티티 이름과 정적 속성이 열린다.
 

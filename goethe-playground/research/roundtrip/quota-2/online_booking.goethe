@@ -1,0 +1,75 @@
+feature OnlineBooking                              uses Seats
+unapproved
+
+assumes
+  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total
+      if broken: drop, emit Alert
+      requires monitored
+
+observes
+  received : Request, Cancel, PaymentApproved, PaymentDeclined, ReminderDue, HoldTimeout
+  emitted  : SeatsHeld, SeatsFreed, PaymentRequested, SoldOut, ReminderSent, TicketSent, RefundRequested, Alert
+  state    : Order.state, Stock.reserved
+  timer T1 : ReminderDue: only after SeatsHeld, at most 1 in total; if broken: drop, emit Alert
+  timer T2 : HoldTimeout: only after SeatsHeld, at most 1 in total; if broken: drop, emit Alert
+
+lifecycle Order.state                     resting: Requested, Confirmed, Released
+  | #  | in        | on                                                         | when                 | next      | emits                                |
+  | 1  | Requested | Request                                                    | seats_fit(order)     | Held      | SeatsHeld per line, PaymentRequested |
+  | 2  | Requested | Request                                                    | not seats_fit(order) | Requested | SoldOut                              |
+  | 3  | Requested | Cancel                                                     | always               | Released  | nothing                              |
+  | 4  | Requested | PaymentApproved, PaymentDeclined                           | impossible since A1, I3 |
+  | 5  | Requested | ReminderDue, HoldTimeout                                   | impossible since T1, T2, I3 |
+  | 6  | Held      | PaymentApproved                                            | always               | Confirmed | TicketSent                           |
+  | 7  | Held      | PaymentDeclined, HoldTimeout, Cancel                       | always               | Released  | SeatsFreed per line                  |
+  | 8  | Held      | ReminderDue                                                | always               | Held      | ReminderSent                         |
+  | 9  | Held      | Request                                                    | ignored |
+  | 10 | Confirmed | Cancel                                                     | always               | Released  | SeatsFreed per line, RefundRequested |
+  | 11 | Confirmed | PaymentApproved, PaymentDeclined                           | impossible since A1 |
+  | 12 | Confirmed | Request, ReminderDue, HoldTimeout                          | ignored |
+  | 13 | Released  | PaymentApproved                                            | always               | Released  | RefundRequested                      |
+  | 14 | Released  | Request, Cancel, PaymentDeclined, ReminderDue, HoldTimeout | ignored |
+  requires checked, tested
+
+always
+  I1  for every stock in stocks: stock.reserved at most stock.on_hand
+      requires checked
+  I2  for every stock in stocks: stock.reserved equals
+      sum of line.quantity for line in lines of orders in Held, Confirmed
+      where line.sku equals stock.sku
+      requires checked, tested
+  I3  for every order in orders in Requested:
+      count of SeatsHeld(order) equals 0 and count of PaymentRequested(order) equals 0
+      requires checked
+  I4  for every order in orders in Requested: count of SoldOut(order) equals count of Request(order)
+      requires checked, tested
+  I5  for every order in orders in Held, Confirmed: count of PaymentRequested(order) equals 1
+      requires checked, tested
+  I6  for every order in orders: count of ReminderSent(order) at most 1
+      requires checked
+  I7  for every order in orders in Held: count of ReminderSent(order) equals count of ReminderDue(order)
+      requires checked, tested
+  I8  for every order in orders in Confirmed: count of TicketSent(order) equals 1
+      requires checked, tested
+  I9  for every order in orders in Released:
+      count of RefundRequested(order) equals count of PaymentApproved(order)
+      requires checked, tested
+
+within
+  L1  within 600 seconds of SeatsHeld(order): order.state is one of Confirmed, Released
+      requires checked, monitored
+  L2  within 420 seconds of SeatsHeld(order):
+      not (order.state equals Held and count of ReminderSent(order) equals 0)
+      requires checked, monitored
+
+policy
+  none
+
+delegated
+  D1  order of SeatsHeld and SeatsFreed events for the lines of one booking: any order
+  D2  how ReminderDue and HoldTimeout are scheduled and cancelled: free, as long as a late one is ignored as rows 12 and 14 say
+
+outside
+  O1  ReminderDue not before 420 seconds and HoldTimeout not before 600 seconds after SeatsHeld: timer settings review and log timestamps
+  O2  wording of the three minutes reminder, ticket content and delivery channel: notification service review
+  O3  latency, throughput, cost, availability: SLO catalog and load tests

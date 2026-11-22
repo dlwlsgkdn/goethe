@@ -1,0 +1,6 @@
+world small
+  stock fri19: on_hand 4
+  stock sat14: on_hand 2
+  order b1: fri19 x 2, sat14 x 2
+  order b2: fri19 x 2
+  order b3: sat14 x 1

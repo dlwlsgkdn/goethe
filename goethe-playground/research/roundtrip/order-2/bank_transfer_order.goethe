@@ -1,0 +1,78 @@
+feature BankTransferOrder                            uses Commerce
+unapproved
+
+assumes
+  A1  DepositConfirmed: only after DepositRequested, at most 1 in total
+      if broken: drop, emit Alert
+      requires monitored
+  A2  opaque: the bank sends DepositConfirmed for an order only when the full amount of that order has reached the account given in its DepositRequested
+      if broken: emit Alert
+      requires assumed
+
+observes
+  received : Submit, Cancel, DepositConfirmed, PaymentDeadline, ReminderDue
+  emitted  : StockReserved, StockReleased, DepositRequested, OrderRejected, OrderConfirmed, DepositReminder, OrderExpired, RefundRequested, Alert
+  state    : Order.state, Stock.reserved
+  timer T1 : PaymentDeadline: only after DepositRequested, at most 1 in total; if broken: drop, emit Alert
+  timer T2 : ReminderDue: only after DepositRequested, at most 1 in total; if broken: drop, emit Alert
+
+lifecycle Order.state                     resting: Draft, Paid, Cancelled
+  | #  | in              | on                                             | when                     | next            | emits                                    |
+  | 1  | Draft           | Submit                                         | all_lines_fit(order)     | AwaitingPayment | StockReserved per line, DepositRequested |
+  | 2  | Draft           | Submit                                         | not all_lines_fit(order) | Draft           | OrderRejected                            |
+  | 3  | Draft           | Cancel                                         | always                   | Cancelled       | nothing                                  |
+  | 4  | Draft           | DepositConfirmed, PaymentDeadline, ReminderDue | impossible since A1, T1, T2, I3 |
+  | 5  | AwaitingPayment | DepositConfirmed                               | always                   | Paid            | OrderConfirmed                           |
+  | 6  | AwaitingPayment | PaymentDeadline                                | always                   | Cancelled       | StockReleased per line, OrderExpired     |
+  | 7  | AwaitingPayment | Cancel                                         | always                   | Cancelled       | StockReleased per line                   |
+  | 8  | AwaitingPayment | ReminderDue                                    | always                   | AwaitingPayment | DepositReminder                          |
+  | 9  | AwaitingPayment | Submit                                         | ignored |
+  | 10 | Paid            | Cancel                                         | handled by RefundOrder |
+  | 11 | Paid            | ReminderDue                                    | ignored |
+  | 12 | Paid            | Submit, PaymentDeadline                        | ignored |
+  | 13 | Paid            | DepositConfirmed                               | impossible since A1 |
+  | 14 | Cancelled       | DepositConfirmed                               | always                   | Cancelled       | RefundRequested                          |
+  | 15 | Cancelled       | Submit, Cancel, PaymentDeadline, ReminderDue   | ignored |
+  requires checked, tested
+
+always
+  I1  for every stock in stocks: stock.reserved at most stock.on_hand
+      given Inventory.I2
+      requires checked
+  I2  for every stock in stocks: stock.reserved equals
+      sum of line.quantity for line in lines of orders in AwaitingPayment, Paid
+      where line.sku equals stock.sku
+      requires checked, tested
+  I3  for every order in orders in Draft: count of DepositRequested(order) equals 0
+      requires checked
+  I4  for every order in orders in Paid: count of OrderConfirmed(order) equals 1
+      requires checked, tested
+  I5  for every order in orders in AwaitingPayment:
+      count of DepositReminder(order) equals count of ReminderDue(order)
+      requires checked, tested
+  I6  for every order in orders: count of DepositReminder(order) at most 1
+      requires checked
+  I7  for every order in orders: count of OrderExpired(order) at most count of PaymentDeadline(order)
+      requires checked
+  I8  for every order in orders in Cancelled:
+      count of RefundRequested(order) equals count of DepositConfirmed(order)
+      requires checked, tested
+
+within
+  L1  within 259200 seconds of DepositRequested(order): order.state is one of Paid, Cancelled
+      requires checked, monitored
+  L2  within 172800 seconds of DepositRequested(order):
+      not (order.state equals AwaitingPayment and count of DepositReminder(order) equals 0)
+      requires checked, monitored
+
+policy
+  none
+
+delegated
+  D1  order of StockReserved events for the lines of one Submit: any order
+  D2  wording and channel of the customer notices: free
+
+outside
+  O1  latency, throughput, cost, availability: SLO catalog and load tests
+  O2  timers not firing early, PaymentDeadline not before 259200 seconds and ReminderDue not before 172800 seconds after DepositRequested: timer scheduling tests and event log timestamps
+  O3  DepositRequested tells the customer the account and the deadline: notice template review

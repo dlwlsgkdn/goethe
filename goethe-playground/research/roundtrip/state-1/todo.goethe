@@ -1,0 +1,4 @@
+vocabulary Todo                          owner: human
+
+entity Order
+  state : one of Open, Done, Archived

@@ -1,0 +1,8 @@
+{"t": 0, "dir": "in", "event": "Submit", "doc": "d1"}
+{"t": 0, "dir": "out", "event": "ReviewRequested", "doc": "d1"}
+{"t": 100, "dir": "in", "event": "Approve", "doc": "d1"}
+{"t": 100, "dir": "out", "event": "DocumentApproved", "doc": "d1"}
+{"t": 200, "dir": "in", "event": "Submit", "doc": "d2"}
+{"t": 200, "dir": "out", "event": "ReviewRequested", "doc": "d2"}
+{"t": 300000, "dir": "in", "event": "ReviewTimeout", "doc": "d2"}
+{"t": 300000, "dir": "out", "event": "DocumentRejected", "doc": "d2"}

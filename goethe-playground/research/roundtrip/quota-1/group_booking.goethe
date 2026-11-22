@@ -1,0 +1,55 @@
+feature GroupBooking                           uses Seats
+unapproved
+
+assumes
+  A1  Approve, Reject: only after SeatsHeld, at most 1 in total
+      if broken: drop, emit Alert
+      requires monitored
+
+observes
+  received : Request, Approve, Reject, Cancel
+  emitted  : SeatsHeld, SeatsFreed, SoldOut, BookingConfirmed, BookingRejected, Alert
+  state    : Order.state, Stock.reserved
+
+lifecycle Order.state                     resting: Requested, Held, Confirmed, Released
+  | #  | in        | on                               | when                 | next      | emits                                |
+  | 1  | Requested | Request                          | seats_fit(order)     | Held      | SeatsHeld per line                   |
+  | 2  | Requested | Request                          | not seats_fit(order) | Requested | SoldOut                              |
+  | 3  | Requested | Cancel                           | always               | Released  | nothing                              |
+  | 4  | Requested | Approve, Reject                  | impossible since A1, I3 |
+  | 5  | Held      | Approve                          | always               | Confirmed | BookingConfirmed                     |
+  | 6  | Held      | Reject                           | always               | Released  | SeatsFreed per line, BookingRejected |
+  | 7  | Held      | Cancel                           | always               | Released  | SeatsFreed per line                  |
+  | 8  | Held      | Request                          | always               | Held      | nothing                              |
+  | 9  | Confirmed | Cancel                           | always               | Released  | SeatsFreed per line                  |
+  | 10 | Confirmed | Request                          | always               | Confirmed | nothing                              |
+  | 11 | Confirmed | Approve, Reject                  | impossible since A1 |
+  | 12 | Released  | Request, Cancel, Approve, Reject | always               | Released  | nothing                              |
+  requires checked, tested
+
+always
+  I1  for every stock in stocks: stock.reserved at most stock.on_hand
+      requires checked
+  I2  for every stock in stocks: stock.reserved equals
+      sum of line.quantity for line in lines of orders in Held, Confirmed
+      where line.sku equals stock.sku
+      requires checked, tested
+  I3  for every order in orders in Requested: count of SeatsHeld(order) equals 0
+      requires checked
+  I4  for every order in orders in Requested: count of SoldOut(order) equals count of Request(order)
+      requires checked, tested
+  I5  for every order in orders in Confirmed: count of BookingConfirmed(order) equals 1
+      requires checked, tested
+
+within
+  none
+
+policy
+  none
+
+delegated
+  D1  order of SeatsHeld and SeatsFreed events for the lines of one Request, Reject or Cancel: any order
+
+outside
+  O1  delivery of the confirmation, rejection and sold out notices to the group: notification system delivery log
+  O2  latency, throughput, cost, availability: SLO catalog and load tests

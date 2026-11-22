@@ -1,0 +1,30 @@
+<!doctype html><meta charset="utf-8"><title>mpy-exp</title><pre id="out">running…</pre>
+<script type="module">
+const R = {}; window.__R = R;
+try {
+  const t0 = performance.now();
+  const { loadMicroPython } = await import("https://cdn.jsdelivr.net/npm/@micropython/micropython-webassembly-pyscript@1.29.0-6/micropython.mjs");
+  const lines = [];
+  const mp = await loadMicroPython({ stdout: (s) => lines.push(s), stderr: (s) => lines.push(s), linebuffer: true });
+  R.loadMs = Math.round(performance.now() - t0);
+  const mods = ["argparse","copy","hashlib","importlib","importlib.util","json","os","random","re","sys","collections"];
+  R.imports = {};
+  for (const m of mods) { try { mp.runPython("import " + m); R.imports[m] = "ok"; } catch (e) { R.imports[m] = String(e.message || e).trim().split("\n").pop(); } }
+  const probe = async (label, code) => { try { mp.runPython(code); R[label] = "ok"; } catch (e) { R[label] = String(e.message || e).trim().split("\n").pop(); } };
+  await probe("sys.version", "import sys; print(sys.version, sys.implementation)");
+  await probe("collections.Counter", "from collections import Counter");
+  await probe("collections.deque", "from collections import deque");
+  await probe("collections.namedtuple", "from collections import namedtuple");
+  await probe("hashlib.sha256", "import hashlib; print(hashlib.sha256(b'abc').digest())");
+  await probe("re \\b", "import re; re.match(r'^(a|b)\\b\\s*:?', 'a :')");
+  await probe("re.findall", "import re; re.findall(r'(\\w+)', 'a b')");
+  await probe("os.listdir", "import os; os.listdir('/')");
+  await probe("os.path.abspath", "import os; os.path.abspath('.')");
+  const src = await (await fetch("../goethe.py")).text();
+  for (const f of ["commerce.goethe","small.world","place_order.goethe"]) mp.FS.writeFile("/" + f, await (await fetch("../" + f)).text());
+  mp.FS.writeFile("/goethe.py", src);
+  await probe("goethe.py 수정 없이 import", "import sys; sys.path.append('/'); import goethe");
+  R.stdout = lines.slice(0, 6);
+} catch (e) { R.fatal = String(e && e.stack ? e.stack : e); }
+R.done = true; document.getElementById("out").textContent = JSON.stringify(R, null, 1);
+</script>

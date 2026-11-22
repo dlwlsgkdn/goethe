@@ -1,0 +1,32 @@
+기능 BankTransferOrder: 진술을 한 군데씩 바꾼 변이 10개를 만들었습니다.
+
+진술 스스로 배제한 변이 7개  (사람에게 묻지 않습니다)
+  - lifecycle #1 의 emits StockReserved: StockReserved 을(를) 내보내지 않음  ⇒  I2, L1, L1, L2 위반
+  - lifecycle #1 의 emits DepositRequested: DepositRequested 을(를) 내보내지 않음  ⇒  L1, L2 위반
+  - lifecycle #5 의 emits OrderConfirmed: OrderConfirmed 을(를) 내보내지 않음  ⇒  I4 위반
+  - lifecycle #6 의 emits StockReleased: StockReleased 을(를) 내보내지 않음  ⇒  I2 위반
+  - lifecycle #7 의 emits StockReleased: StockReleased 을(를) 내보내지 않음  ⇒  I2 위반
+  - lifecycle #8 의 emits DepositReminder: DepositReminder 을(를) 내보내지 않음  ⇒  I5 위반
+  - lifecycle #14 의 emits RefundRequested: RefundRequested 을(를) 내보내지 않음  ⇒  I8 위반
+
+이미 답한 변이 0개  (examples 가 배제합니다)
+
+사람이 답해야 하는 질문 3개
+
+  질문 1 / 3     대상: 정의 all_lines_fit 의 'at least'
+    시나리오 : Submit(o1)      [o1 의 주문 내용: A x 2, B x 1]
+    현재 진술: o1: Draft → AwaitingPayment, emits DepositRequested(o1), StockReserved(o1, A, 2), StockReserved(o1, B, 1)  (lifecycle #1)
+    변이     : o1: Draft → Draft, emits OrderRejected(o1)  (lifecycle #2)      (at least → more than)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 2 / 3     대상: lifecycle #2 의 emits OrderRejected
+    시나리오 : Submit(o1) → Submit(o3)      [o3 의 주문 내용: A x 2]
+    현재 진술: o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)
+    변이     : o3: Draft → Draft, emits nothing  (lifecycle #2)      (OrderRejected 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 3 / 3     대상: lifecycle #6 의 emits OrderExpired
+    시나리오 : Submit(o1) → PaymentDeadline(o1)      [o1 의 주문 내용: A x 2, B x 1]
+    현재 진술: o1: AwaitingPayment → Cancelled, emits OrderExpired(o1), StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)
+    변이     : o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)      (OrderExpired 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]

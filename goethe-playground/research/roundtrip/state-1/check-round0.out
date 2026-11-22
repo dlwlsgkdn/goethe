@@ -1,0 +1,35 @@
+기능 TodoArchive  (어휘 Todo, 범위 tasks: 주문 2개, 재고 0종)
+
+[1/4] 닫힘 검사
+  통과  상태 3 × 수신 사건 4 = 12칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 8100개, 전이 64800개를 모두 확인했습니다
+  통과  불변식 2개, 기한 0개의 조건, impossible 주장, 타이머 탈출, 뺄셈의 근거가 모든 상태에서 성립합니다
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Complete(t1)
+       ⇒ t1: Open → Done, emits TaskCompleted(t1)  (lifecycle #1)
+  #2  Archive(t1)
+       ⇒ t1: Open → Archived, emits nothing  (lifecycle #2)
+  #3  Reopen(t1)
+       ⇒ 무시  (lifecycle #3)
+  #4  Restore(t1)
+       ⇒ t1: Open → Open, emits nothing  (lifecycle #4)
+  #5  Complete(t1) → Reopen(t1)
+       ⇒ t1: Done → Open, emits TaskReopened(t1)  (lifecycle #5)
+  #6  Complete(t1) → Archive(t1)
+       ⇒ t1: Done → Archived, emits nothing  (lifecycle #6)
+  #7  Complete(t1) → Complete(t1)
+       ⇒ 무시  (lifecycle #7)
+  #8  Complete(t1) → Restore(t1)
+       ⇒ t1: Done → Done, emits nothing  (lifecycle #8)
+  #9  Archive(t1) → Restore(t1)
+       ⇒ t1: Archived → Open, emits TaskRestored(t1)  (lifecycle #9)
+  #10 Archive(t1) → Complete(t1)
+       ⇒ 무시  (lifecycle #10)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  (없음)
+
+결과: 통과. 'checked up to tasks' 증거를 장부에 기록했습니다.

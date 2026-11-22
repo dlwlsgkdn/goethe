@@ -1,0 +1,4 @@
+vocabulary Approval                          owner: human
+
+entity Document
+  state : one of Draft, InReview, Approved, Rejected

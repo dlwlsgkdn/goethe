@@ -1,0 +1,44 @@
+feature TodoArchive                           uses Todo
+unapproved
+
+assumes
+  none
+
+observes
+  received : Complete, Reopen, Archive, Restore
+  emitted  : TaskCompleted, TaskReopened, TaskRestored
+  state    : Order.state
+
+lifecycle Order.state                     resting: Open, Done, Archived
+  | #  | in       | on                        | when   | next     | emits         |
+  | 1  | Open     | Complete                  | always | Done     | TaskCompleted |
+  | 2  | Open     | Archive                   | always | Archived | nothing       |
+  | 3  | Open     | Reopen                    | ignored |
+  | 4  | Open     | Restore                   | always | Open     | nothing       |
+  | 5  | Done     | Reopen                    | always | Open     | TaskReopened  |
+  | 6  | Done     | Archive                   | always | Archived | nothing       |
+  | 7  | Done     | Complete                  | ignored |
+  | 8  | Done     | Restore                   | always | Done     | nothing       |
+  | 9  | Archived | Restore                   | always | Open     | TaskRestored  |
+  | 10 | Archived | Complete, Reopen, Archive | ignored |
+  requires checked
+
+always
+  I1  for every order in orders in Done: count of TaskCompleted(order) at least 1
+      requires checked
+  I2  for every order in orders in Open:
+      count of TaskCompleted(order) at most count of TaskReopened(order) + count of TaskRestored(order)
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  D1  wording and format of the TaskCompleted, TaskReopened, TaskRestored notifications: free, one notification per emitted event
+
+outside
+  O1  latency, throughput, cost: not named in the request, to be set by the requester
+  O2  whether a notification actually reaches the person: the notification delivery system, not named in the request

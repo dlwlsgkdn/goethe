@@ -1,0 +1,52 @@
+feature ApproveDocument                              uses Approval
+unapproved
+
+assumes
+  A1  Approve, Reject: only after ReviewRequested, at most 1 in total
+      if broken: drop, emit Alert
+      requires monitored
+
+observes
+  received : Submit, Approve, Reject, ReviewTimeout
+  emitted  : ReviewRequested, DocumentApproved, DocumentRejected, Alert
+  state    : Order.state
+  timer T1 : ReviewTimeout: only after ReviewRequested, at most 1 in total; if broken: drop, emit Alert
+
+lifecycle Order.state                     resting: Draft, Approved, Rejected
+  | # | in       | on                             | when   | next     | emits            |
+  | 1 | Draft    | Submit                         | always | InReview | ReviewRequested  |
+  | 2 | Draft    | Approve, Reject, ReviewTimeout | impossible since A1, T1, I2 |
+  | 3 | InReview | Approve                        | always | Approved | DocumentApproved |
+  | 4 | InReview | Reject, ReviewTimeout          | always | Rejected | DocumentRejected |
+  | 5 | InReview | Submit                         | ignored |
+  | 6 | Approved | Submit, ReviewTimeout          | ignored |
+  | 7 | Approved | Approve, Reject                | impossible since A1 |
+  | 8 | Rejected | Submit, ReviewTimeout, Approve, Reject | ignored |
+  requires checked, tested
+
+always
+  I1  for every order in orders: count of ReviewRequested(order) at most 1
+      requires checked
+  I2  for every order in orders in Draft: count of ReviewRequested(order) equals 0
+      requires checked
+  I3  for every order in orders in Approved: count of DocumentApproved(order) equals 1
+      requires checked, tested
+  I4  for every order in orders: count of DocumentApproved(order) + count of DocumentRejected(order) at most 1
+      requires checked
+
+within
+  L1  within 259200 seconds of ReviewRequested(order): order.state is one of Approved, Rejected
+      requires checked, monitored
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Submit(d1), ReviewTimeout(d1)
+      expect: d1.state equals Rejected and count of DocumentRejected(d1) equals 1
