@@ -1,0 +1,47 @@
+# -*- coding: utf-8 -*-
+"""명령의 결과: 명령마다 run_X 가 이 꼴의 사전을 만들고, print_X 가 그것을 사람이 읽는 글로 찍는다.
+
+결과는 JSON 으로 그대로 옮길 수 있는 값(사전, 목록, 글, 수, 참거짓, None)만 담는다. --json 이 찍는 것이 이것이다.
+
+  format       결과 꼴의 판. 꼴을 바꾸면 올린다
+  command      명령 이름
+  exit         종료 코드. 0 통과, 1 실패, 2 입력을 해석하거나 평가하지 못함
+  summary      {"result": "pass" | "fail" | "error", "errors": n, "warnings": n, "notes": n}
+  diagnostics  이 실행이 낸 모든 진단(registry.diag 의 사전), 사람용 출력에 나오는 차례대로
+  errors       명령을 멈춘 진단들(종료 코드 2). 사람용 출력에서는 '오류: …' 줄이다
+그 밖의 키는 명령마다 다르다. 명령이 도중에 멈추면 멈추기 전까지의 키만 있다.
+"""
+FORMAT = 1
+
+
+def new(command):
+    return {"format": FORMAT, "command": command, "exit": None, "summary": None,
+            "diagnostics": [], "errors": []}
+
+
+def add(res, d):
+    """진단 d 를 결과에 더하고 d 를 돌려준다."""
+    res["diagnostics"].append(d)
+    return d
+
+
+def finish(res, code):
+    res["exit"] = code
+    counts = {s: 0 for s in ("error", "warning", "note")}
+    for d in res["diagnostics"]:
+        counts[d["severity"]] += 1
+    res["summary"] = {"result": {0: "pass", 1: "fail"}.get(code, "error"),
+                      "errors": counts["error"], "warnings": counts["warning"], "notes": counts["note"]}
+    return res
+
+
+def failed(res, err):
+    """GoetheError 로 멈춘 결과. 이미 모은 부분은 그대로 두고 멈춘 진단을 더한다."""
+    for d in err.diagnostics:
+        res["errors"].append(add(res, d.to_dict()))
+    return finish(res, 2)
+
+
+def print_errors(res):
+    for d in res["errors"]:
+        print(f"오류: {d['message']}")

@@ -8,7 +8,10 @@ import hashlib
 import json
 import os
 
-from .syntax import load, read_lines
+from .errors import GoetheError
+from .registry import diag, part
+from .result import add, failed, finish, new
+from .syntax import load, read_lines, rel
 
 
 # ───────────────────────── 증거 장부 ─────────────────────────
@@ -59,61 +62,94 @@ def hashes(feat, vocab, world):
 
 # ───────────────────────── 명령: audit ─────────────────────────
 
-def cmd_audit(args):
-    vocab, feat, world = load(args.feature, args.world)
+def run_audit(args):
+    res = new("audit")
+    try:
+        vocab, feat, world = load(args.feature, args.world)
+    except GoetheError as e:
+        return failed(res, e)
     shash = hashes(feat, vocab, world)
     entry = ledger_load(args.feature).get(feat.name, {})
     stale = bool(entry) and entry.get("spec_hash") != shash
     items = {} if stale else entry.get("items", {})
-    print(f"감사 보고: {feat.name}   진술 해시 {shash}   {feat.approval}")
+    lpath, fpath = rel(ledger_path(args.feature)), rel(feat.path)
+    res.update(feature=feat.name, spec_hash=shash, approval=feat.approval, stale=None, void=None)
     if stale:
-        print("  주의  장부의 증거는 다른 판의 진술에 대한 것이어서 모두 무효로 처리했습니다.")
+        res["stale"] = add(res, diag("ledger-stale", {"file": lpath, "role": "ledger"}))
     void = None   # tested 증거는 구현의 해시에도 묶인다. 구현이 바뀌었으면 무효다.
     if any("tested" in got for got in items.values()):
         impl = entry.get("tested_impl")
         if not impl:
-            void = "어느 구현을 테스트했는지 장부에 기록이 없습니다"
+            void = part("tested-void", "no-record")
         else:
             p = os.path.join(os.path.dirname(ledger_path(args.feature)), impl["path"])
             if not os.path.exists(p):
-                void = f"구현 {impl['path']} 을(를) 찾을 수 없습니다"
+                void = part("tested-void", "missing", path=impl["path"])
             elif file_hash(p) != impl["hash"]:
-                void = (f"구현 {impl['path']} 이(가) 테스트한 뒤에 바뀌었습니다 "
-                        f"(기록 {impl['hash']}, 현재 {file_hash(p)})")
+                void = part("tested-void", "changed", path=impl["path"], recorded=impl["hash"],
+                            current=file_hash(p))
     if void:
-        print(f"  주의  tested 증거를 무효로 처리했습니다: {void}.")
+        res["void"] = add(res, diag("tested-void", {"file": lpath, "role": "ledger"}, reason=void))
         items = {sid: {k: d for k, d in got.items() if k != "tested"} for sid, got in items.items()}
-    rows = [("lifecycle", feat.lifecycle_requires)]
-    rows += [(a["id"], a["requires"]) for a in feat.assumptions]
-    rows += [(i["id"], i["requires"]) for i in feat.invariants]
-    rows += [(w["id"], w["requires"]) for w in feat.within]
-    unmet = 0
-    print(f"\n  {'문장':<8}{'요구':<18}{'상태':<4}달성한 증거")
-    for sid, req in rows:
+    sections = [("lifecycle", "lifecycle", feat.lifecycle_requires, feat.section_lines.get("lifecycle"))]
+    sections += [(a["id"], "assumes", a["requires"], a.get("line")) for a in feat.assumptions]
+    sections += [(i["id"], "always", i["requires"], i.get("line")) for i in feat.invariants]
+    sections += [(w["id"], "within", w["requires"], w.get("line")) for w in feat.within]
+    res["rows"], unmet = [], 0
+    for sid, sec, req, line in sections:
         got = dict(items.get(sid, {}))
         if "assumed" in req:
             got["assumed"] = "assumed"
         ok = all(k in got for k in req)
-        unmet += not ok
-        shown = "; ".join(got[k] for k in sorted(got)) or "없음"
-        print(f"  {sid:<10}{', '.join(sorted(req)) or '-':<20}{'충족' if ok else '미달'}  [{shown}]")
-    print("\n신뢰 목록")
-    opq = [a["id"] for a in feat.assumptions if a["opaque"]]
-    print(f"  가정 {len(feat.assumptions)}개: {', '.join(a['id'] for a in feat.assumptions)}"
-          + (f"   (그중 기계가 확인할 수 없는 것: {', '.join(opq)})" if opq else ""))
-    print(f"  위임 {len(feat.delegated)}개: {', '.join(d['id'] for d in feat.delegated)}")
-    print(f"  관할 밖 {len(feat.outside)}개: {', '.join(d['id'] for d in feat.outside)}")
+        row = {"statement": sid, "requires": sorted(req), "ok": ok,
+               "evidence": [got[k] for k in sorted(got)], "diagnostic": None}
+        if not ok:
+            unmet += 1
+            missing = sorted(k for k in req if k not in got)
+            row["diagnostic"] = add(res, diag(
+                "evidence-unmet", {"file": fpath, "role": "feature", "section": sec, "line": line,
+                                   "statement": None if sid == "lifecycle" else sid},
+                id=sid, missing=", ".join(missing), kinds=missing))
+        res["rows"].append(row)
+    res["unmet"] = unmet
     handed = [(r["id"], r["handler"]) for r in feat.rows if r["kind"] == "handled"]
-    print(f"  다른 기능에 넘긴 칸 {len(handed)}개: "
-          + ", ".join(f"#{i} → {h}" for i, h in handed))
-    ext = [(i["id"], i["given"]) for i in feat.invariants if i["given"]]
-    print(f"  이 기능 밖의 문장에 기댄 것 {len(ext)}개 (확인하지 않음): "
-          + ", ".join(f"{i} given {g}" for i, g in ext))
-    approved = feat.approval.startswith("approved")
-    if not approved:
-        print("\n  주의  승인되지 않은 진술입니다.")
-    if unmet or not approved:
-        print(f"\n결과: 실패. 요구 증거 미달 {unmet}건.")
-        return 1
-    print("\n결과: 통과. 모든 문장이 요구한 증거를 갖췄습니다.")
-    return 0
+    res["trust"] = {
+        "assumptions": [a["id"] for a in feat.assumptions],
+        "opaque": [a["id"] for a in feat.assumptions if a["opaque"]],
+        "delegated": [d["id"] for d in feat.delegated], "outside": [d["id"] for d in feat.outside],
+        "handed": [{"row": i, "feature": h} for i, h in handed],
+        "given": [{"statement": i["id"], "given": i["given"]} for i in feat.invariants if i["given"]]}
+    res["approved"] = feat.approval.startswith("approved")
+    res["unapproved"] = None
+    if not res["approved"]:
+        res["unapproved"] = add(res, diag("unapproved", {"file": fpath, "role": "feature", "line": None}))
+    return finish(res, 1 if (unmet or not res["approved"]) else 0)
+
+
+def print_audit(res):
+    if "feature" not in res:
+        return
+    print(f"감사 보고: {res['feature']}   진술 해시 {res['spec_hash']}   {res['approval']}")
+    for key in ("stale", "void"):
+        if res[key]:
+            print(f"  {res[key]['label']}  {res[key]['message']}")
+    print(f"\n  {'문장':<8}{'요구':<18}{'상태':<4}달성한 증거")
+    for r in res["rows"]:
+        shown = "; ".join(r["evidence"]) or "없음"
+        print(f"  {r['statement']:<10}{', '.join(r['requires']) or '-':<20}{'충족' if r['ok'] else '미달'}  [{shown}]")
+    tr = res["trust"]
+    print("\n신뢰 목록")
+    print(f"  가정 {len(tr['assumptions'])}개: {', '.join(tr['assumptions'])}"
+          + (f"   (그중 기계가 확인할 수 없는 것: {', '.join(tr['opaque'])})" if tr["opaque"] else ""))
+    print(f"  위임 {len(tr['delegated'])}개: {', '.join(tr['delegated'])}")
+    print(f"  관할 밖 {len(tr['outside'])}개: {', '.join(tr['outside'])}")
+    print(f"  다른 기능에 넘긴 칸 {len(tr['handed'])}개: "
+          + ", ".join(f"#{h['row']} → {h['feature']}" for h in tr["handed"]))
+    print(f"  이 기능 밖의 문장에 기댄 것 {len(tr['given'])}개 (확인하지 않음): "
+          + ", ".join(f"{g['statement']} given {g['given']}" for g in tr["given"]))
+    if res["unapproved"]:
+        print(f"\n  {res['unapproved']['label']}  {res['unapproved']['message']}")
+    if res["exit"]:
+        print(f"\n결과: 실패. 요구 증거 미달 {res['unmet']}건.")
+    else:
+        print("\n결과: 통과. 모든 문장이 요구한 증거를 갖췄습니다.")

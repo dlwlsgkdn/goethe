@@ -11,22 +11,39 @@ from .expr import Parser
 from .ir import SECTIONS, Feature, Vocab, World, walk
 
 
+class Line(str):
+    """원본의 줄 번호(no, 1부터)를 달고 다니는 문자열. strip() 따위는 보통의 str 을 돌려주므로 다시 싼다."""
+    no = None
+
+
+def numbered(text, no):
+    s = Line(text)
+    s.no = no
+    return s
+
+
 def read_lines(path):
+    """주석(-- 뒤)과 줄 끝 공백을 지운 줄들. 줄마다 원본의 줄 번호(.no)가 붙는다."""
     out = []
     with open(path, encoding="utf-8") as fh:
-        for raw in fh:
+        for no, raw in enumerate(fh, 1):
             ln = raw.rstrip("\n")
             i = ln.find("--")
             if i >= 0:
                 ln = ln[:i]
-            out.append(ln.rstrip())
+            out.append(numbered(ln.rstrip(), no))
     return out
+
+
+def at_line(s, **at):
+    """줄 s 의 자리. 줄 번호를 모르면 None 으로 둔다."""
+    return dict(at, line=getattr(s, "no", None))
 
 
 def parse_world(path):
     w = World()
     for ln in read_lines(path):
-        s = ln.strip()
+        s = numbered(ln.strip(), ln.no)
         if not s:
             continue
         if s.startswith("world"):
@@ -38,7 +55,7 @@ def parse_world(path):
             m = re.match(r"order (\w+): (.*)$", s)
             w.orders[m.group(1)] = [(a, int(b)) for a, b in re.findall(r"(\w+) x (\d+)", m.group(2))]
         else:
-            raise GoetheError(f"세계 파일을 해석하지 못했습니다: {s}")
+            raise GoetheError("world-syntax", at_line(s), text=s)
     return w
 
 
@@ -50,10 +67,10 @@ def parse_vocab(path):
         if not ln.strip():
             continue
         if not ln[0].isspace():
-            cur = [ln.strip()]
+            cur = [numbered(ln.strip(), ln.no)]
             blocks.append(cur)
         elif cur is not None:
-            cur.append(ln.strip())
+            cur.append(numbered(ln.strip(), ln.no))
     raw_defs, raw_events = [], []
     for b in blocks:
         head = b[0]
@@ -81,61 +98,83 @@ def parse_vocab(path):
                 elif in_body:
                     body.append(l)
             params = [p.strip() for p in m.group(2).split(",") if p.strip()]
-            raw_defs.append((m.group(1), params, " ".join(body), since))
+            raw_defs.append((m.group(1), params, " ".join(body), since, head))
         elif head.startswith("event"):
             m = re.match(r"event\s+(\w+)", head)
             eff = None
             for l in b[1:]:
                 if l.startswith("effect:"):
-                    eff = l[len("effect:"):].strip()
+                    eff = numbered(l[len("effect:"):].strip(), l.no)
             raw_events.append((m.group(1), eff))
-    for nm, params, text, since in raw_defs:
-        p = Parser(text, v.enums)
-        e = p.bool()
-        p.done()
+    for nm, params, text, since, head in raw_defs:
+        e = parse_expr(text, v.enums, head)
         has_sub = any(n[0] == "bin" and n[1] == "-" for n in walk(e))
-        v.defines[nm] = {"params": params, "expr": e, "since": since, "text": text, "has_sub": has_sub}
+        v.defines[nm] = {"params": params, "expr": e, "since": since, "text": text, "has_sub": has_sub,
+                         "line": head.no}
     for nm, eff in raw_events:
         d = {"effect": None}
         if eff:
             m = re.match(r"stock of ([\w.]+) reserved (increases|decreases) by (.+)$", eff)
             if not m:
-                raise GoetheError(f"효과를 해석하지 못했습니다: {eff}")
-            d["effect"] = (Parser(m.group(1), v.enums).path(),
-                           1 if m.group(2) == "increases" else -1,
-                           Parser(m.group(3), v.enums).arith())
+                raise GoetheError("effect-syntax", at_line(eff), text=eff)
+            try:
+                d["effect"] = (Parser(m.group(1), v.enums).path(),
+                               1 if m.group(2) == "increases" else -1,
+                               Parser(m.group(3), v.enums).arith())
+            except GoetheError as err:
+                raise err.locate(**at_line(eff))
         v.events[nm] = d
     return v
 
 
-def parse_stmts(lines):
+def parse_stmts(lines, section=None):
+    """번호 붙은 문장들. 문장마다 시작 줄(line)과 부속 절의 줄(clause_lines)이 붙는다."""
     stmts, cur = [], None
     for s in lines:
         m = re.match(r"^([A-Z]\d+)\s+(.*)$", s)
         if m:
-            cur = {"id": m.group(1), "text": m.group(2).strip(), "clauses": {}}
+            cur = {"id": m.group(1), "text": m.group(2).strip(), "clauses": {},
+                   "line": getattr(s, "no", None), "clause_lines": {}}
             stmts.append(cur)
             continue
         if s == "none":
             continue
         if cur is None:
-            raise GoetheError(f"문장 번호 없이 시작한 줄: {s}")
+            raise GoetheError("no-statement-id", at_line(s, section=section), text=s)
         mc = re.match(r"^(if broken|requires|given|expect|since)\b\s*:?\s*(.*)$", s)
         if mc:
             cur["clauses"][mc.group(1)] = mc.group(2).strip()
+            cur["clause_lines"][mc.group(1)] = getattr(s, "no", None)
         else:
             cur["text"] += " " + s
     return stmts
+
+
+def stmt_at(s, section, clause=None):
+    """문장 s 의 자리. clause 를 주면 그 부속 절의 줄을 쓴다."""
+    line = s["clause_lines"].get(clause) if clause else None
+    return {"section": section, "statement": s["id"], "line": line or s["line"]}
+
+
+def parse_expr(text, enums, line=None, at=None):
+    """조건식 하나. 해석하지 못하면 그 식이 적힌 자리(at, 없으면 줄 line)를 붙여 오류를 낸다."""
+    p = Parser(text, enums)
+    try:
+        e = p.bool()
+        p.done()
+    except GoetheError as err:
+        raise err.locate(**(at or at_line(line)))
+    return e
 
 
 def req_set(clause):
     return {x.strip() for x in clause.split(",") if x.strip()} if clause else set()
 
 
-def parse_constraint(cid, text, broken):
+def parse_constraint(cid, text, broken, at=None):
     m = re.match(r"^([\w, ]+?):\s*only after (\w+), at most (\d+) in total$", text)
     if not m:
-        raise GoetheError(f"{cid}: 가정의 형식을 해석하지 못했습니다: {text!r}")
+        raise GoetheError("assumption-form", at, id=cid, text=text)
     emits = []
     if broken:
         emits = [x.split()[1] for x in broken.split(",") if x.strip().startswith("emit")]
@@ -147,6 +186,7 @@ def parse_feature(path, enums):
     f = Feature()
     f.path, f.name, f.uses, f.approval = path, None, None, "unapproved"
     f.present, headers, sec = [], {}, None
+    f.section_lines = {}   # 절 이름 → 절 머리의 줄 번호
     buf = {s: [] for s in SECTIONS}
     for ln in read_lines(path):
         if not ln.strip():
@@ -162,22 +202,24 @@ def parse_feature(path, enums):
                 sec = w
                 f.present.append(w)
                 headers[w] = ln.strip()
+                f.section_lines[w] = ln.no
             else:
-                raise GoetheError(f"알 수 없는 절: {ln.strip()}")
+                raise GoetheError("unknown-section", at_line(ln), text=ln.strip())
         else:
             if sec is None:
-                raise GoetheError(f"절 밖에 있는 줄: {ln.strip()}")
-            buf[sec].append(ln.strip())
+                raise GoetheError("outside-section", at_line(ln), text=ln.strip())
+            buf[sec].append(numbered(ln.strip(), ln.no))
 
     # assumes
     f.assumptions = []
-    for s in parse_stmts(buf["assumes"]):
+    for s in parse_stmts(buf["assumes"], "assumes"):
         opaque = s["text"].startswith("opaque:")
         broken = s["clauses"].get("if broken")
         f.assumptions.append({
             "id": s["id"], "text": s["text"], "opaque": opaque, "broken": broken,
-            "constraint": None if opaque else parse_constraint(s["id"], s["text"], broken),
-            "requires": req_set(s["clauses"].get("requires"))})
+            "constraint": None if opaque else parse_constraint(s["id"], s["text"], broken,
+                                                               stmt_at(s, "assumes")),
+            "requires": req_set(s["clauses"].get("requires")), "line": s["line"]})
 
     # observes
     f.received, f.emitted, f.observed_state, f.timers = [], [], [], []
@@ -185,7 +227,10 @@ def parse_feature(path, enums):
         if l.startswith("timer"):
             m = re.match(r"timer\s+(\w+)\s*:\s*(.*)$", l)
             body, _, br = m.group(2).partition("; if broken:")
-            f.timers.append(parse_constraint(m.group(1), body.strip(), br.strip() or None))
+            t = parse_constraint(m.group(1), body.strip(), br.strip() or None,
+                                 at_line(l, section="observes", statement=m.group(1)))
+            t["line"] = l.no
+            f.timers.append(t)
         else:
             key, _, val = l.partition(":")
             vals = [x.strip() for x in val.split(",") if x.strip()]
@@ -205,21 +250,20 @@ def parse_feature(path, enums):
             f.lifecycle_requires = req_set(l[len("requires"):])
             continue
         if not l.startswith("|"):
-            raise GoetheError(f"lifecycle 안의 알 수 없는 줄: {l}")
+            raise GoetheError("lifecycle-line", at_line(l, section="lifecycle"), text=l)
         cells = [c.strip() for c in l.strip().strip("|").split("|")]
         if cells[0] == "#":
             continue
+        where = at_line(l, section="lifecycle", row=cells[0])
         row = {"id": cells[0], "in": [x.strip() for x in cells[1].split(",")],
                "on": [x.strip() for x in cells[2].split(",")],
                "guard": None, "guard_text": "always", "next": None, "emits": [],
-               "since": [], "handler": None}
+               "since": [], "handler": None, "line": l.no}
         if len(cells) == 6:
             row["kind"] = "transition"
             row["guard_text"] = cells[3]
             if cells[3] != "always":
-                p = Parser(cells[3], enums)
-                row["guard"] = p.bool()
-                p.done()
+                row["guard"] = parse_expr(cells[3], enums, at=where)
             row["next"] = cells[4]
             if cells[5] != "nothing":
                 for item in cells[5].split(","):
@@ -237,50 +281,44 @@ def parse_feature(path, enums):
                 row["kind"] = "handled"
                 row["handler"] = out[len("handled by"):].strip()
             else:
-                raise GoetheError(f"lifecycle #{cells[0]}: 알 수 없는 결과 {out!r}")
+                raise GoetheError("unknown-ending", where, rid=cells[0], text=out)
         else:
-            raise GoetheError(f"lifecycle #{cells[0]}: 칸 수가 맞지 않습니다 ({len(cells)})")
+            raise GoetheError("cell-count", where, rid=cells[0], n=len(cells))
         f.rows.append(row)
 
     # always
     f.invariants = []
-    for s in parse_stmts(buf["always"]):
-        p = Parser(s["text"], enums)
-        e = p.bool()
-        p.done()
+    for s in parse_stmts(buf["always"], "always"):
+        e = parse_expr(s["text"], enums, at=stmt_at(s, "always"))
         f.invariants.append({"id": s["id"], "text": s["text"], "expr": e,
                              "given": s["clauses"].get("given"),
-                             "requires": req_set(s["clauses"].get("requires"))})
+                             "requires": req_set(s["clauses"].get("requires")), "line": s["line"]})
 
     # within
     f.within = []
-    for s in parse_stmts(buf["within"]):
+    for s in parse_stmts(buf["within"], "within"):
         m = re.match(r"within (\d+) seconds of (\w+)\((\w+)\):\s*(.*)$", s["text"])
         if not m:
-            raise GoetheError(f"{s['id']}: within 문장을 해석하지 못했습니다")
-        p = Parser(m.group(4), enums)
-        e = p.bool()
-        p.done()
+            raise GoetheError("within-form", stmt_at(s, "within"), id=s["id"])
+        e = parse_expr(m.group(4), enums, at=stmt_at(s, "within"))
         f.within.append({"id": s["id"], "text": s["text"], "seconds": int(m.group(1)),
                          "event": m.group(2), "var": m.group(3), "expr": e,
-                         "requires": req_set(s["clauses"].get("requires"))})
+                         "requires": req_set(s["clauses"].get("requires")), "line": s["line"]})
 
     f.policy_none = all(l == "none" for l in buf["policy"])
     if not f.policy_none:
-        raise GoetheError("policy 결정표는 아직 지원하지 않습니다. 지금은 none 이라고만 적을 수 있습니다.")
-    f.delegated = parse_stmts(buf["delegated"])
-    f.outside = parse_stmts(buf["outside"])
+        raise GoetheError("policy-unsupported", {"section": "policy", "line": f.section_lines.get("policy")})
+    f.delegated = parse_stmts(buf["delegated"], "delegated")
+    f.outside = parse_stmts(buf["outside"], "outside")
 
     # examples
     f.examples = []
-    for s in parse_stmts(buf["examples"]):
+    for s in parse_stmts(buf["examples"], "examples"):
         if not s["text"].startswith("trace:") or "expect" not in s["clauses"]:
-            raise GoetheError(f"{s['id']}: 예시에는 trace 와 expect 가 필요합니다")
-        p = Parser(s["clauses"]["expect"], enums)
-        e = p.bool()
-        p.done()
+            raise GoetheError("example-form", stmt_at(s, "examples"), id=s["id"])
+        e = parse_expr(s["clauses"]["expect"], enums, at=stmt_at(s, "examples", "expect"))
         f.examples.append({"id": s["id"], "trace": re.findall(r"(\w+)\((\w+)\)", s["text"]),
-                           "expect": e, "expect_text": s["clauses"]["expect"]})
+                           "expect": e, "expect_text": s["clauses"]["expect"], "line": s["line"]})
     return f
 
 
@@ -292,16 +330,33 @@ def find_vocab(feature_path, name):
                 first = fh.readline().split()
             if first[:2] == ["vocabulary", name]:
                 return os.path.join(d, fn)
-    raise GoetheError(f"어휘 {name} 을(를) 찾지 못했습니다")
+    raise GoetheError("vocabulary-not-found", {"line": 1}, name=name)
+
+
+def rel(path):
+    """진단에 싣는 파일 이름: 지금 폴더에서 본 상대 경로."""
+    try:
+        return os.path.relpath(path)
+    except ValueError:      # 다른 드라이브(Windows)
+        return path
+
+
+def in_file(role, path, fn, *a):
+    """fn 을 부르고, 그 안에서 난 해석 오류에 파일(path)과 그 구실(role)을 붙인다."""
+    try:
+        return fn(*a)
+    except GoetheError as e:
+        raise e.locate(file=rel(path), role=role)
 
 
 def load(feature_path, world_path=None):
     with open(feature_path, encoding="utf-8") as fh:
         m = re.search(r"uses\s+(\w+)", fh.readline())
-    vocab = parse_vocab(find_vocab(feature_path, m.group(1)))
-    feat = parse_feature(feature_path, vocab.enums)
+    vocab_path = in_file("feature", feature_path, find_vocab, feature_path, m.group(1))
+    vocab = in_file("vocabulary", vocab_path, parse_vocab, vocab_path)
+    feat = in_file("feature", feature_path, parse_feature, feature_path, vocab.enums)
     if world_path is None:
         world_path = os.path.join(os.path.dirname(os.path.abspath(feature_path)), "small.world")
-    world = parse_world(world_path)
+    world = in_file("world", world_path, parse_world, world_path)
     world.path = world_path
     return vocab, feat, world

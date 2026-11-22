@@ -9,11 +9,13 @@ import copy
 from collections import Counter, deque
 
 from .errors import GoetheError
-from .explore import MAX_STATES, exploration_problems, explore, run_example, truncated_msg
+from .explore import MAX_STATES, exploration_problems, explore, run_example
 from .fmt import describe, fmt_trace
 from .ir import walk
 from .model import Model, safe_step
-from .syntax import load
+from .registry import diag
+from .result import add, failed, finish, new
+from .syntax import load, rel
 
 
 # ───────────────────────── 변이 ─────────────────────────
@@ -90,7 +92,7 @@ def distinguish(m1, m2, collect_all=False, max_states=MAX_STATES):
                 nxt = (r1.st, r2.st)
                 if nxt not in parent:
                     if len(parent) >= max_states:   # 끝내지 못한 비교로 "차이 없음"이라 할 수 없다
-                        raise GoetheError(truncated_msg(max_states))
+                        raise GoetheError("truncated", limit=max_states)
                     parent[nxt] = (pair, evn, o)
                     q.append(nxt)
     return list(found.values()) if collect_all else None
@@ -98,45 +100,70 @@ def distinguish(m1, m2, collect_all=False, max_states=MAX_STATES):
 
 # ───────────────────────── 명령: questions ─────────────────────────
 
-def cmd_questions(args):
-    vocab, feat, world = load(args.feature, args.world)
+def run_questions(args):
+    res = new("questions")
+    try:
+        vocab, feat, world = load(args.feature, args.world)
+    except GoetheError as e:
+        return failed(res, e)
     base = Model(vocab, feat, world)
     tracked = base.tracked
     ms = mutants(vocab, feat)
-    print(f"기능 {feat.name}: 진술을 한 군데씩 바꾼 변이 {len(ms)}개를 만들었습니다.\n")
+    res.update(feature=feat.name, mutants=len(ms))
     auto, answered, open_q = [], [], []
-    for target, change, v2, f2 in ms:
-        m2 = Model(v2, f2, world, extra_tracked=tracked)
-        rep2 = explore(m2, args.max_states)
-        if rep2["truncated"]:
-            raise GoetheError(truncated_msg(args.max_states))
-        probs = exploration_problems(m2, rep2)
-        if probs:
-            who = sorted({p[0] for p in probs})
-            stated = [w for w in who if not w.startswith("lifecycle")]   # 불변식과 기한을 먼저 보인다
-            auto.append((target, change, stated or who))
-            continue
-        killers = [ex["id"] for ex in feat.examples if not run_example(m2, ex)]
-        hit = distinguish(base, m2, max_states=args.max_states)
-        if killers:
-            answered.append((target, change, killers))
-        elif hit:
-            open_q.append((target, change, hit, m2))
-        else:
-            auto.append((target, change, ["이 범위에서는 원본과 구별되지 않음"]))
-    print(f"진술 스스로 배제한 변이 {len(auto)}개  (사람에게 묻지 않습니다)")
-    for target, change, who in auto:
-        print(f"  - {target}: {change}  ⇒  {', '.join(who)} 위반")
-    print(f"\n이미 답한 변이 {len(answered)}개  (examples 가 배제합니다)")
-    for target, change, killers in answered:
-        print(f"  - {target}: {change}  ⇒  {', '.join(killers)}")
-    print(f"\n사람이 답해야 하는 질문 {len(open_q)}개")
+    try:
+        for target, change, v2, f2 in ms:
+            m2 = Model(v2, f2, world, extra_tracked=tracked)
+            rep2 = explore(m2, args.max_states)
+            if rep2["truncated"]:
+                raise GoetheError("truncated", {"file": rel(world.path), "role": "world"}, limit=args.max_states)
+            probs = exploration_problems(m2, rep2)
+            if probs:
+                who = sorted({p["who"] for p in probs})
+                stated = [w for w in who if not w.startswith("lifecycle")]   # 불변식과 기한을 먼저 보인다
+                auto.append({"target": target, "change": change, "by": stated or who})
+                continue
+            killers = [ex["id"] for ex in feat.examples if not run_example(m2, ex)]
+            hit = distinguish(base, m2, max_states=args.max_states)
+            if killers:
+                answered.append({"target": target, "change": change, "examples": killers})
+            elif hit:
+                open_q.append((target, change, hit, m2))
+            else:
+                auto.append({"target": target, "change": change, "by": None})
+    except GoetheError as e:
+        return failed(res, e)
+    res["excluded"], res["answered"], res["open"] = auto, answered, []
+    fpath = rel(feat.path)
     for n, (target, change, hit, m2) in enumerate(open_q, 1):
         tr, a, b, r1, r2, o = hit
-        lines = ", ".join(f"{s} x {q}" for s, q in world.orders[o])
-        print(f"\n  질문 {n} / {len(open_q)}     대상: {target}")
-        print(f"    시나리오 : {fmt_trace(tr)}      [{o} 의 주문 내용: {lines}]")
-        print(f"    현재 진술: {describe(base, a, r1, o)}")
-        print(f"    변이     : {describe(m2, b, r2, o)}      ({change})")
+        q = {"n": n, "target": target, "change": change, "trace": [list(x) for x in tr], "order": o,
+             "lines": ", ".join(f"{s} x {q}" for s, q in world.orders[o]),
+             "current": describe(base, a, r1, o), "mutant": describe(m2, b, r2, o)}
+        q["diagnostic"] = add(res, diag("open-question", {"file": fpath, "role": "feature"}, trace=tr,
+                                        target=target, change=change))
+        res["open"].append(q)
+    return finish(res, 0)
+
+
+def print_questions(res):
+    if "mutants" not in res:
+        return
+    print(f"기능 {res['feature']}: 진술을 한 군데씩 바꾼 변이 {res['mutants']}개를 만들었습니다.\n")
+    if "open" not in res:
+        return
+    auto, answered, open_q = res["excluded"], res["answered"], res["open"]
+    print(f"진술 스스로 배제한 변이 {len(auto)}개  (사람에게 묻지 않습니다)")
+    for x in auto:
+        who = x["by"] or ["이 범위에서는 원본과 구별되지 않음"]
+        print(f"  - {x['target']}: {x['change']}  ⇒  {', '.join(who)} 위반")
+    print(f"\n이미 답한 변이 {len(answered)}개  (examples 가 배제합니다)")
+    for x in answered:
+        print(f"  - {x['target']}: {x['change']}  ⇒  {', '.join(x['examples'])}")
+    print(f"\n사람이 답해야 하는 질문 {len(open_q)}개")
+    for q in open_q:
+        print(f"\n  질문 {q['n']} / {len(open_q)}     대상: {q['target']}")
+        print(f"    시나리오 : {fmt_trace(q['trace'])}      [{q['order']} 의 주문 내용: {q['lines']}]")
+        print(f"    현재 진술: {q['current']}")
+        print(f"    변이     : {q['mutant']}      ({q['change']})")
         print("    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]")
-    return 0

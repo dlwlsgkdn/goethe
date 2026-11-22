@@ -8,95 +8,138 @@ import json
 import os
 from collections import Counter
 
+from .errors import GoetheError
 from .evidence import hashes, ledger_record
 from .fmt import fmt_em, fmt_ems, fmt_ev
 from .model import Model, View, ev, safe_step
-from .syntax import load
+from .registry import diag
+from .result import add, failed, finish, new
+from .syntax import load, rel
 
 
-def cmd_monitor(args):
-    vocab, feat, world = load(args.feature, args.world)
+def run_monitor(args):
+    res = new("monitor")
+    try:
+        vocab, feat, world = load(args.feature, args.world)
+    except GoetheError as e:
+        return failed(res, e)
     model = Model(vocab, feat, world)
     st, expected, last_in, findings = model.initial(), Counter(), None, []
     deadlines, t = [], 0
     n_in = n_out = 0
     exercised = set()   # 이 로그가 실제로 시험한 문장. 증거는 여기에 든 문장에만 기록한다.
+    fpath, lpath = rel(feat.path), rel(args.log)
+    stmt_line = {s["id"]: s.get("line") for s in feat.assumptions + feat.within}
+
+    def log_at(no, sid=None, section=None):
+        # 발견은 로그의 줄에서 났고, 그것이 가리키는 문장은 statement 에 적는다.
+        return {"file": lpath, "role": "log", "line": no, "section": section, "statement": sid}
 
     def flush():
         missing = +expected
         if missing:
-            findings.append(f"t={last_in[0]}s {fmt_ev(last_in[1:])}: 진술이 요구한 출력이 없습니다: "
-                            f"{fmt_ems(list(missing.elements()))}")
+            findings.append(diag("missing-output", log_at(last_in[3]), t=last_in[0], event=fmt_ev(last_in[1:3]),
+                                 missing=fmt_ems(list(missing.elements()))))
         expected.clear()
 
-    def check_deadlines(now, final=False):
+    def check_deadlines(now, no, final=False):
         for d in list(deadlines):
             if now > d["due"] or (final and now >= d["due"]):
                 env = {d["w"]["var"]: ("order", d["o"])}
                 if not ev(d["w"]["expr"], env, View(model, st)):
-                    findings.append(f"기한 {d['w']['id']} 위반: {d['o']} 가 {d['start']}s 의 "
-                                    f"{d['w']['event']} 이후 {d['w']['seconds']}초 안에 조건을 만족하지 못했습니다 "
-                                    f"(t={d['due']}s 시점 상태 {model.ostate(st, d['o'])})")
+                    findings.append(diag("deadline-missed", log_at(no, d["w"]["id"], "within"),
+                                         id=d["w"]["id"], order=d["o"], start=d["start"], event=d["w"]["event"],
+                                         seconds=d["w"]["seconds"], due=d["due"], state=model.ostate(st, d["o"])))
                 exercised.add(d["w"]["id"])
                 deadlines.remove(d)
 
-    with open(args.log, encoding="utf-8") as fh:
-        for line in fh:
-            if not line.strip():
-                continue
-            rec = json.loads(line)
-            t = rec["t"]
-            check_deadlines(t)
-            if rec["dir"] == "in":
-                flush()
-                n_in += 1
-                evn, o = rec["event"], rec["order"]
-                last_in = (t, evn, o)
-                c = model.constraint_for.get(evn)
-                if c:
-                    exercised.add(c["id"])
-                if c and not model.constraint_ok(st, c, o):
-                    findings.append(f"t={t}s {fmt_ev((evn, o))}: 가정 {c['id']} 이(가) 깨진 것이 관측되었습니다")
-                r = safe_step(model, st, evn, o)
-                if r.kind == "handled":
+    no = 0
+    try:
+        with open(args.log, encoding="utf-8") as fh:
+            for no, line in enumerate(fh, 1):
+                if not line.strip():
                     continue
-                st = r.st
-                expected.update(r.em)
-                for em in r.em:
-                    for w in feat.within:
-                        if em[0] == w["event"]:
-                            deadlines.append({"w": w, "o": em[1], "start": t, "due": t + w["seconds"]})
-            else:
-                n_out += 1
-                tup = tuple([rec["event"], rec["order"]] + ([rec["sku"], rec["qty"]] if "sku" in rec else []))
-                if expected[tup] > 0:
-                    expected[tup] -= 1
+                rec = json.loads(line)
+                t = rec["t"]
+                check_deadlines(t, no)
+                if rec["dir"] == "in":
+                    flush()
+                    n_in += 1
+                    evn, o = rec["event"], rec["order"]
+                    last_in = (t, evn, o, no)
+                    c = model.constraint_for.get(evn)
+                    if c:
+                        exercised.add(c["id"])
+                    if c and not model.constraint_ok(st, c, o):
+                        findings.append(diag("assumption-broken", log_at(no, c["id"], "assumes"), t=t,
+                                             event=fmt_ev((evn, o)), id=c["id"]))
+                    r = safe_step(model, st, evn, o)
+                    if r.kind == "handled":
+                        continue
+                    st = r.st
+                    expected.update(r.em)
+                    for em in r.em:
+                        for w in feat.within:
+                            if em[0] == w["event"]:
+                                deadlines.append({"w": w, "o": em[1], "start": t, "due": t + w["seconds"]})
                 else:
-                    findings.append(f"t={t}s: 진술에 없는 출력 {fmt_em(tup)}")
-    flush()
-    check_deadlines(t, final=True)
-    print(f"로그 {os.path.basename(args.log)}: 수신 사건 {n_in}개, 송신 사건 {n_out}개를 기능 {feat.name} 와(과) 대조\n")
-    for f_ in findings:
-        print(f"  발견  {f_}")
+                    n_out += 1
+                    tup = tuple([rec["event"], rec["order"]] + ([rec["sku"], rec["qty"]] if "sku" in rec else []))
+                    if expected[tup] > 0:
+                        expected[tup] -= 1
+                    else:
+                        findings.append(diag("unexpected-output", log_at(no), t=t, event=fmt_em(tup)))
+        flush()
+        check_deadlines(t, no, final=True)
+    except GoetheError as e:
+        return failed(res, e)
+    res.update(feature=feat.name, log=os.path.basename(args.log), received=n_in, sent=n_out,
+               findings=[add(res, f_) for f_ in findings], undecided=None, no_evidence=None,
+               unexercised=[], evidence=None)
     if deadlines:
-        print(f"  참고  로그가 끝나서 판정하지 못한 기한 {len(deadlines)}건")
+        res["undecided"] = add(res, diag("deadline-undecided", {"file": lpath, "role": "log"}, n=len(deadlines)))
     if findings:
-        print("\n결과: 위반이 관측되었습니다.")
-        return 1
+        return finish(res, 1)
     ids = [a["id"] for a in feat.assumptions if a["constraint"]] + [w["id"] for w in feat.within]
     seen = [i for i in ids if i in exercised]
     unseen = [i for i in ids if i not in exercised]
+    res["exercised"] = seen
     if not seen:
-        print("  위반 없음. 다만 이 로그에는 감시 대상 문장을 시험하는 사건이 하나도 없습니다.")
-        print("\n결과: 위반은 없지만 증거도 없습니다. 장부에 기록하지 않았습니다.")
-        return 0
-    print("  위반 없음. 동작이 진술과 일치하고, 가정과 기한이 지켜졌습니다.")
+        res["no_evidence"] = add(res, diag("log-no-evidence", {"file": lpath, "role": "log"}))
+        return finish(res, 0)
     for i in unseen:
-        print(f"  참고  {i}: 이 로그에는 이 문장을 시험하는 사건이 없어 증거를 기록하지 않습니다")
+        sec = "within" if i in {w["id"] for w in feat.within} else "assumes"
+        res["unexercised"].append(add(res, diag("statement-unexercised", {"file": fpath, "role": "feature",
+                                                                          "section": sec, "statement": i,
+                                                                          "line": stmt_line.get(i)}, id=i)))
+    res["evidence"] = {"kind": "monitored", "detail": f"monitored, {os.path.basename(args.log)}",
+                       "statements": seen}
     ledger_record(args.feature, feat.name, hashes(feat, vocab, world), "monitored",
-                  f"monitored, {os.path.basename(args.log)}", seen)
-    if unseen:
+                  res["evidence"]["detail"], seen)
+    return finish(res, 0)
+
+
+def print_monitor(res):
+    if "log" not in res:
+        return
+    print(f"로그 {res['log']}: 수신 사건 {res['received']}개, 송신 사건 {res['sent']}개를 "
+          f"기능 {res['feature']} 와(과) 대조\n")
+    for d in res["findings"]:
+        print(f"  {d['label']}  {d['message']}")
+    if res["undecided"]:
+        print(f"  {res['undecided']['label']}  {res['undecided']['message']}")
+    if res["findings"]:
+        print("\n결과: 위반이 관측되었습니다.")
+        return
+    if res["no_evidence"]:
+        print(f"  {res['no_evidence']['message']}")
+        print("\n결과: 위반은 없지만 증거도 없습니다. 장부에 기록하지 않았습니다.")
+        return
+    print("  위반 없음. 동작이 진술과 일치하고, 가정과 기한이 지켜졌습니다.")
+    for d in res["unexercised"]:
+        print(f"  {d['label']}  {d['message']}")
+    seen = res["evidence"]["statements"]
+    if res["unexercised"]:
         print(f"\n결과: 통과. 'monitored' 증거를 {', '.join(seen)} 에만 기록했습니다.")
     else:
         print("\n결과: 통과. 'monitored' 증거를 장부에 기록했습니다.")
-    return 0
