@@ -1,0 +1,13 @@
+{"t": 0, "dir": "in", "event": "Submit", "order": "o1"}
+{"t": 0, "dir": "out", "event": "StockReserved", "order": "o1", "sku": "B", "qty": 1}
+{"t": 0, "dir": "out", "event": "StockReserved", "order": "o1", "sku": "A", "qty": 2}
+{"t": 0, "dir": "out", "event": "PaymentRequested", "order": "o1"}
+{"t": 4, "dir": "in", "event": "PaymentApproved", "order": "o1"}
+{"t": 4, "dir": "out", "event": "OrderConfirmed", "order": "o1"}
+{"t": 10, "dir": "in", "event": "Submit", "order": "o2"}
+{"t": 10, "dir": "out", "event": "StockReserved", "order": "o2", "sku": "A", "qty": 1}
+{"t": 10, "dir": "out", "event": "PaymentRequested", "order": "o2"}
+{"t": 40, "dir": "in", "event": "PaymentTimeout", "order": "o2"}
+{"t": 40, "dir": "out", "event": "StockReleased", "order": "o2", "sku": "A", "qty": 1}
+{"t": 52, "dir": "in", "event": "PaymentApproved", "order": "o2"}
+{"t": 52, "dir": "out", "event": "RefundRequested", "order": "o2"}

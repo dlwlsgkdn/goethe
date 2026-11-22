@@ -1,0 +1,231 @@
+# Goethe
+
+사람이 읽고 AI가 쓰는 명세 언어. 엔티티의 생애 주기, 불변식, 정책 규칙을 표와 번호 붙은 문장으로 적고, AI가 만든 구현을 그 문장에 대조해 검사한다.
+
+> **상태**: 설계 초안과 프로토타입 단계다. 문법은 바뀔 수 있다. 프로토타입은 주문 접수 예시 하나를 끝까지 돌리는 데 필요한 만큼만 구현되어 있다.
+
+## 왜 만드는가
+
+AI가 코드를 쓰게 되면서 쓰는 비용은 0에 가까워졌지만, 사람이 읽는 속도는 그대로다. 직접 짜지 않은 코드를 다시 이해하는 비용이 병목이 되었다.
+
+자연어 명세는 이 문제를 풀지 못한다. 모호하고, 코드와 기계적으로 묶이지 않으며, 길어지면 코드보다 검토하기 어렵다. 기존의 형식 명세 언어는 정밀하지만 사람이 쓰기 어려워서 퍼지지 못했다.
+
+Goethe는 그 사이를 노린다. 쓰는 일은 AI에게 맡기고, 언어는 사람이 읽고 판정하기 쉽게만 설계한다. 사람은 코드 대신 진술을 읽고, 진술과 코드가 맞는지는 기계가 검사한다.
+
+## 핵심 생각
+
+- **진술이 원본이다.** 코드는 파생물이다. 둘이 어긋나면 검사가 실패한다.
+- **닫힘을 강제한다.** 상태와 사건의 모든 조합에 결과를 적어야 한다. 말없이 빠진 칸은 오류다.
+- **문장마다 증거를 요구한다.** 유한 범위 검사, 테스트, 운영 감시, 가정 중 무엇이 그 문장을 뒷받침하는지 항상 보인다.
+- **승인은 질문에 답하는 일이다.** 도구가 진술을 한 군데씩 바꿔 보고, 결과가 갈리는 시나리오를 내밀어 어느 쪽이 의도인지 묻는다.
+- **판정할 수 있는 것만 진술한다.** 사건 로그에서 참과 거짓이 갈리는 요구만 적는다. 구현이 정해도 되는 것은 `delegated`에, 지연 시간이나 비용처럼 측정으로 관리할 것은 `outside`에 적는다.
+- **구현 언어를 가리지 않는다.** 검사는 사건과 관찰 가능한 상태라는 경계에서 이루어진다.
+
+## 어떻게 생겼나
+
+주문 접수 기능의 일부다. 전체는 [`prototype/place_order.goethe`](prototype/place_order.goethe)에 있다.
+
+```
+lifecycle Order.state                     resting: Draft, Paid, Cancelled
+  | #  | in              | on                                      | when                     | next            | emits                                    |
+  | 1  | Draft           | Submit                                  | all_lines_fit(order)     | AwaitingPayment | StockReserved per line, PaymentRequested |
+  | 2  | Draft           | Submit                                  | not all_lines_fit(order) | Draft           | OrderRejected                            |
+  | 6  | AwaitingPayment | PaymentDeclined, PaymentTimeout, Cancel | always                   | Cancelled       | StockReleased per line                   |
+  | 8  | Paid            | Cancel                                  | handled by RefundOrder |
+  | 10 | Paid            | PaymentApproved, PaymentDeclined        | impossible since A1 |
+  | 11 | Cancelled       | PaymentApproved                         | always                   | Cancelled       | RefundRequested                          |
+
+always
+  I1  for every stock in stocks: stock.reserved at most stock.on_hand
+      requires checked
+  I5  for every order in orders in Cancelled:
+      count of RefundRequested(order) equals count of PaymentApproved(order)
+      requires checked, tested
+
+delegated
+  D1  order of StockReserved events for the lines of one Submit: any order
+
+outside
+  O1  latency, throughput, cost, availability: SLO catalog and load tests
+```
+
+11행은 표를 채우다 보면 피할 수 없이 만나는 칸이다. 시간 초과로 취소된 주문에 승인이 늦게 도착하면 환불을 요청한다. 자연어 요구에는 흔히 빠지는 경우다.
+
+## 빠른 시작
+
+Python 표준 라이브러리만 쓴다. Python 3.13에서 실행을 확인했다.
+
+```
+cd prototype
+sh run_demo.sh
+```
+
+아홉 가지 실행이 약 2초에 끝난다. 전체 출력은 [`prototype/demo_output.txt`](prototype/demo_output.txt)에 있다. 아래 명령은 모두 `prototype/` 안에서 실행한다.
+
+### 빈칸을 찾는다
+
+11행을 지운 진술을 검사하면 빈칸과 거기에 이르는 가장 짧은 시나리오를 보고한다.
+
+```
+$ python3 goethe.py check place_order_missing_row.goethe
+  오류  빈칸: 상태 Cancelled 에서 사건 PaymentApproved 에 대한 행이 없다
+  오류  [lifecycle] 빈칸에 도달: 상태 Cancelled 에서 사건 PaymentApproved
+        시나리오: Submit(o1) → Cancel(o1) → PaymentApproved(o1)
+```
+
+### 구현의 버그를 반례로 보여준다
+
+늦게 도착한 승인을 무시하는 구현은 코드를 읽지 않아도 잡힌다.
+
+```
+$ python3 goethe.py test place_order.goethe --impl order_service_buggy.py
+불일치 발견  (가장 짧은 반례, 사건 3개)
+  시나리오          : Submit(o1) → Cancel(o1) → PaymentApproved(o1)
+  진술이 요구하는 것: o1: Cancelled → Cancelled, emits RefundRequested(o1)  (lifecycle #11)
+  구현이 한 것      : emits nothing
+```
+
+올바른 구현은 도달 가능한 상태 1,232개에서 모든 사건을 넣어 본 것을 포함해 77,109건을 통과한다.
+
+### 사람에게 물을 것만 남긴다
+
+진술의 변이 7개 중 4개는 불변식과 기한이 스스로 배제하고, 1개는 이전에 답한 예시가 배제한다. 사람에게는 2개만 묻는다.
+
+```
+$ python3 goethe.py questions place_order.goethe
+  질문 1 / 2     대상: lifecycle #2 의 emits OrderRejected
+    시나리오 : Submit(o1) → Submit(o3)      [o3 의 주문 내용: A x 2]
+    현재 진술: o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)
+    변이     : o3: Draft → Draft, emits nothing  (lifecycle #2)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+```
+
+### 변경을 동작의 차이로 보여준다
+
+늦은 승인을 무시하도록 "단순화"하고 요구 증거를 낮춘 변경본을 비교한 결과다.
+
+```
+$ python3 goethe.py diff place_order.goethe place_order_v2.goethe
+동작의 차이
+  시나리오: Submit(o1) → Cancel(o1) → PaymentApproved(o1)
+    이전: o1: Cancelled → Cancelled, emits RefundRequested(o1)  (lifecycle #11)
+    이후: 무시  (lifecycle #12)
+보증의 변화
+  약화  I5: 요구 증거에서 checked 이(가) 빠짐
+사람이 이전에 답한 예시와의 충돌
+  충돌  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  count of RefundRequested(o1) equals 1
+```
+
+## 명령
+
+| 명령 | 하는 일 |
+| --- | --- |
+| `check <기능>` | 닫힘 검사, 유한 범위의 전수 탐색, 불변식, 행별 시나리오, 예시 |
+| `test <기능> --impl <구현>` | 도달 가능한 모든 상태에서 모든 사건을 구현에 넣어 대조하고, 무작위 실행을 더한다 |
+| `questions <기능>` | 진술의 변이를 만들고, 사람이 답해야 하는 판별 질문만 남긴다 |
+| `diff <이전> <이후>` | 동작의 차이, 보증의 변화, 이전 예시와의 충돌 |
+| `monitor <기능> <로그>` | 운영 사건 로그를 진술과 대조하고 가정과 기한을 감시한다 |
+| `audit <기능>` | 문장별 요구 증거와 달성 증거, 신뢰 목록 |
+
+증거는 `.goethe-evidence.json`에 진술의 해시와 함께 기록된다. 진술, 어휘, 범위 중 하나라도 바뀌면 이전 증거는 모두 무효가 된다.
+
+## 언어 개요
+
+파일은 세 종류다.
+
+| 파일 | 담는 것 | 누가 쓰는가 |
+| --- | --- | --- |
+| 어휘 | 타입, 엔티티, 이름 붙은 정의, 사건의 효과 | 사람 |
+| 범위 | 검사가 전수 탐색하는 유한한 세계 | 사람 |
+| 기능 | 아래 여덟 개의 절과 예시 | AI가 쓰고 사람이 승인 |
+
+기능 파일의 절은 항상 같은 순서로 나오고, 내용이 없으면 `none`이라고 적는다.
+
+| 절 | 담는 것 |
+| --- | --- |
+| `assumes` | 환경에 대한 가정과 그것이 깨졌을 때의 동작 |
+| `observes` | 바깥에서 보이는 사건과 상태, 타이머 |
+| `lifecycle` | 상태와 사건의 모든 조합에 대한 결과 |
+| `always` | 어느 시점에도 성립하는 불변식 |
+| `within` | 기한이 있는 진행 조건 |
+| `policy` | 입력 조건에서 결과를 정하는 결정표 |
+| `delegated` | 구현에 맡기는 자유와 그 한계 |
+| `outside` | 이 언어가 진술하지 않는 요구와 그것을 다루는 곳 |
+| `examples` | 사람이 판별 질문에 답한 기록. 회귀 검사가 된다 |
+
+문장이 요구할 수 있는 증거는 다섯 가지다.
+
+| 증거 | 뜻 | 프로토타입 |
+| --- | --- | --- |
+| `proved` | 모든 입력과 모든 사건열에 대해 증명 | 없음 |
+| `checked` | 정한 범위 안의 모든 사건열을 탐색 | `check` |
+| `tested` | 진술에서 만든 사례로 구현을 실행 | `test` |
+| `monitored` | 운영 중 사건 로그를 진술과 대조 | `monitor` |
+| `assumed` | 증거 없이 사람이 책임 | `audit`에 표시 |
+
+읽는 사람을 위한 규칙도 언어의 일부다. 기본값과 축약이 없고, 한 방향 함의와 양방향 함의를 다른 단어로 쓰며, 부등호 대신 `at least`와 `at most`를 쓰고, 음수가 될 수 있는 뺄셈에는 `since`로 근거 문장을 붙인다.
+
+## 구현 언어
+
+구현은 어떤 언어로 써도 된다. `checked`는 진술만 보고, `tested`와 `monitored`는 사건과 관찰 가능한 상태만 보기 때문이다. 구현이 갖춰야 할 접점은 세 가지다.
+
+1. 초기 상태로 시작하기
+2. 사건 하나를 받아 내보낸 사건을 돌려주기
+3. 관찰 가능한 상태를 보여주기
+
+조건이 두 가지 붙는다. 타이머는 실제 시계가 아니라 밖에서 넣어 줄 수 있는 사건이어야 하고, `proved`를 요구하려면 그 언어를 다루는 검증기가 있어야 한다.
+
+프로토타입은 지금 Python 클래스만 직접 불러온다. [`prototype/order_service.py`](prototype/order_service.py)가 그 접점의 예다. 다른 언어의 구현을 붙이려면 같은 세 접점을 프로세스 경계 너머로 주고받는 어댑터가 필요하며, 아직 만들지 않았다.
+
+## 모듈 구성
+
+| 경로 | 역할 |
+| --- | --- |
+| `docs/design.md` | 설계 명세 요약 |
+| `docs/decisions.md` | 결정 기록과 다음 단계 |
+| `docs/research.md` | 선행 연구 조사 보고서 |
+| `docs/guide-human.md` | 사람을 위한 안내서: 읽고, 승인하고, 변경을 검토하는 법 |
+| `docs/guide-ai.md` | AI를 위한 작성 지침 |
+| `prototype/` | 검사기와 주문 접수 예시. 아래 파일이 모두 여기에 있다 |
+| `goethe.py` | 검사기 |
+| `commerce.goethe` | 어휘 |
+| `place_order.goethe` | 주문 접수 기능의 진술 |
+| `small.world` | 유한 범위: 주문 3개, 재고 2종 |
+| `order_service.py` | 구현. `goethe.py`를 참조하지 않는 평범한 코드 |
+| `order_service_buggy.py` | 버그가 하나 있는 구현 |
+| `place_order_missing_row.goethe` | 11행을 지운 진술 |
+| `place_order_v2.goethe` | 늦은 승인을 무시하도록 바꾼 변경본 |
+| `log_ok.jsonl`, `log_late.jsonl` | 운영 사건 로그 두 개 |
+| `run_demo.sh`, `demo_output.txt` | 전체 실행과 그 출력 |
+
+## 지금 되지 않는 것
+
+- **증명이 없다.** 가장 강한 증거는 주문 3개와 재고 2종 범위의 전수 탐색이다. 그 밖의 범위에 대해서는 아무것도 보장하지 않는다.
+- **탐색 모델에 시간이 없다.** `within`은 타이머가 걸려 있고 그것이 머물 수 있는 상태로 내보내는지만 확인한다. 초 단위는 로그 감시에서만 본다.
+- **`policy` 결정표, 표준형 포매터, 기능 사이의 합성이 없다.** `handled by`로 넘긴 칸과 `given`으로 기댄 바깥 문장은 목록으로만 보고한다.
+- **승인 절차가 없다.** `approved: human, 3 questions`는 형태를 보이려고 적어 둔 값이다.
+- **식의 문법이 좁다.** 이 예시에 필요한 만큼만 지원하고, 엔티티는 주문과 재고만 다룬다.
+- **가장 큰 미지수는 사람이다.** 사람이 AI가 쓴 형식 진술을 얼마나 정확히 판정하는지는 측정된 적이 없다. 이 설계 전체가 그 판정에 기댄다.
+
+## 설계의 근거
+
+- 주어진 명세에 대한 검증은 빠르게 자동화되고 있다. 명세가 주어졌을 때의 성공률이 Dafny 82%, Verus 44%, Lean 27%였다. ([Vericoding 벤치마크, 2025](https://arxiv.org/abs/2509.22908))
+- 반면 명세가 의도와 맞는지는 사용자만 판정할 수 있다. ([Lahiri, 2026](https://arxiv.org/pdf/2603.17150))
+- 검증된 분산 시스템에서 발견된 버그 16건은 모두 명세, 도구, 환경과 맞닿은 층에 있었다. ([Fonseca 외, 2017](https://www.cs.purdue.edu/homes/pfonseca//papers/eurosys2017-dsbugs.pdf))
+- 표의 분리성과 포괄성 검사는 두 검토팀이 이미 본 요구사항에서 누락 17건을 찾았다. ([Heitmeyer 외](https://apps.dtic.mil/sti/tr/pdf/ADA465574.pdf))
+- 시간 논리는 쓰기 오류율이 읽기의 약 두 배였고, 읽기 오류는 암묵적 의미에서 나왔다. ([Greenman 외](https://arxiv.org/pdf/2211.01677))
+- AWS는 다수 엔지니어가 TLA+를 지나치게 수학적이라 느껴 상태 기계 기반의 P를 도입했다. ([Brooker, Desai](https://queue.acm.org/detail.cfm?id=3712057))
+
+Lean에서는 백엔드가 아니라 신뢰의 구조를 가져왔다. 진술과 증명을 나누고, 증명되지 않은 구멍을 숨기지 않으며, 무엇을 믿고 있는지 목록으로 뽑는다는 점이다.
+
+## 다음 단계
+
+1. **독해 실험.** 결함을 심은 진술을 검토자가 찾아내는지 표기 후보별로 측정한다.
+2. **다른 언어의 구현 붙이기.** 프로세스 경계의 어댑터를 만든다.
+3. **`policy` 결정표와 빈틈, 겹침 분석.**
+4. **기존 모델 검사기로의 번역.** 더 큰 범위와 시간을 다룬다.
+5. **선택적 증명.** 틀리면 비싼 불변식부터 붙인다.
+
+## 라이선스
+
+아직 정하지 않았다.
