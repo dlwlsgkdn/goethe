@@ -4,20 +4,26 @@
 장부(ledger.py)의 증거를 문장별 요구(requires)와 견준다. 진술, 어휘, 범위가 바뀌었으면 장부는 모두 무효다.
 감사는 장부의 기계 증거를 믿지 않는다. 장부에 적힌 실행(상태 상한, 구현과 실행 인자, 로그)으로
 check, test, monitor 를 장부에 쓰지 않은 채 다시 돌려, 다시 만들어진 증거만 증거로 친다(C-20, 발견 4).
-그래서 이 모듈은 check, impl, monitor 를 부르며 패키지의 모듈 가운데 맨 아래(cli 바로 위)에 있다.
+check 와 monitor 는 이 프로세스에서 다시 돌리지만, 구현(남이 쓴 코드)을 실행하는 test 는 별도 프로세스와
+임시 폴더에서 시간 제한을 두고 돌려(작업 문서 §2의 9) 구현이 감사의 판정을 건드리지 못하게 한다.
+그래서 이 모듈은 check, monitor 를 부르며 패키지의 모듈 가운데 맨 아래(cli 바로 위)에 있다.
 requires 가 없는 문장은 미달이다. assumed 는 증거가 아니므로 충족이 아니라 신뢰(증거 없음)로 보이고,
 opaque 가정 말고는 요구할 수 없다(guide-ai.md 4절). 다른 문장의 assumed 는 미달이다(C-20, 발견 4).
 승인 줄이 승인이면 기능 옆의 승인 기록(<기능>.approval)의 해시와 견준다. 다르면 실패이고,
 기록이 없으면 P-10 까지는 주의만 찍는다(C-20, 발견 2).
 """
 import argparse
+import json
 import os
+import shutil
+import subprocess
+import sys
+import tempfile
 
 from .check import run_check
 from .errors import GoetheError
-from .impl import run_test
-from .ledger import (approval_hash, approval_load, approval_path, dry_run, file_hash, hashes, ledger_load,
-                     ledger_path)
+from .ledger import (NO_LEDGER, approval_hash, approval_load, approval_path, approval_world, dry_run, file_hash,
+                     hashes, ledger_load, ledger_path)
 from .lint import load
 from .monitor import run_monitor
 from .registry import diag, part
@@ -27,12 +33,46 @@ from .syntax import rel
 
 # ───────────────────────── 장부의 증거를 다시 만들기 ─────────────────────────
 
+GOETHE_PY = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "goethe.py")
+RERUN_TIMEOUT = 600   # 초. 다시 돌리는 test 하나의 시간 제한
+
+
 def _ok(res):
-    return res.get("exit") == 0 and res.get("evidence")
+    return isinstance(res, dict) and res.get("exit") == 0 and isinstance(res.get("evidence"), dict)
+
+
+def _quietly(run, ns):
+    """명령 하나를 장부에 쓰지 않고 이 프로세스에서 돌린다. 어떤 예외든 실패(None)로 본다."""
+    try:
+        with dry_run():
+            return run(ns)
+    except Exception:   # noqa: BLE001 — 다시 돌리기의 실패는 증거가 없다는 뜻일 뿐, 감사를 멈추지 않는다
+        return None
+
+
+def _test_apart(args, impl, run):
+    """test 를 별도 프로세스로 다시 돌려 그 JSON 결과를 데이터로만 읽는다. 구현은 이 프로세스에 들어오지 않는다.
+    구현이 그 프로세스를 끝내거나 출력을 망치면 실패(None)다."""
+    argv = [sys.executable, "-E", "-s", "-B", "-X", "utf8", GOETHE_PY, "test", os.path.abspath(args.feature),
+            "--impl", impl, "--walks", str(run["walks"]), "--length", str(run["length"]),
+            "--seed", str(run["seed"]), "--max-states", str(run["max_states"]), "--json"]
+    if args.world:
+        argv += ["--world", os.path.abspath(args.world)]
+    work = tempfile.mkdtemp(prefix="goethe-audit-")
+    try:
+        p = subprocess.run(argv, cwd=work, env=dict(os.environ, **{NO_LEDGER: "1"}),
+                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=RERUN_TIMEOUT)
+        res = json.loads(p.stdout.decode("utf-8"))
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+    finally:
+        shutil.rmtree(work, True)
+    return res if isinstance(res, dict) and res.get("exit") == p.returncode else None
 
 
 def rerun(args, entry, items):
-    """장부에 적힌 실행으로 기계 증거를 다시 만든다. (다시 만든 증거 {문장: {종류: 글}}, [(종류, 무효의 이유)]) 를 돌려준다."""
+    """장부에 적힌 실행으로 기계 증거를 다시 만든다.
+    (다시 만든 증거 {문장: {종류: {글, …}}}, [(종류, 무효의 이유)]) 를 돌려준다."""
     claimed = {}
     for sid, got in items.items():
         for k, d in got.items():
@@ -41,59 +81,69 @@ def rerun(args, entry, items):
     made, voids = {}, []
 
     def confirm(kind, res, sids=None):
-        """다시 돌린 결과 res 가 만든 증거를 담는다. 장부가 적은 것 가운데 다시 만들어지지 않은 문장을 돌려준다."""
         ev = res["evidence"]
-        for sid in ev["statements"]:
+        for sid in ev.get("statements", []):
             if sids is None or sid in sids:
-                made.setdefault(sid, {})[kind] = ev["detail"]
+                made.setdefault(sid, {}).setdefault(kind, set()).add(ev.get("detail"))
 
-    with dry_run():
-        if "checked" in claimed:
-            run = entry.get("checked_run")
-            if not isinstance(run, dict) or not isinstance(run.get("max_states"), int):
-                voids.append(("checked", part("checked-void", "no-run")))
+    def unconfirmed(kind):
+        return sorted(sid for sid, d in claimed.get(kind, {}).items()
+                      if not isinstance(d, str) or d not in made.get(sid, {}).get(kind, ()))
+
+    if "checked" in claimed:
+        run = entry.get("checked_run")
+        if not isinstance(run, dict) or not isinstance(run.get("max_states"), int):
+            voids.append(("checked", part("checked-void", "no-run")))
+        else:
+            r = _quietly(run_check, argparse.Namespace(cmd="check", feature=args.feature, world=args.world,
+                                                       max_states=run["max_states"], json=True))
+            if _ok(r):
+                confirm("checked", r)
             else:
-                r = run_check(argparse.Namespace(cmd="check", feature=args.feature, world=args.world,
-                                                 max_states=run["max_states"], json=True))
-                if _ok(r):
-                    confirm("checked", r)
-                else:
-                    voids.append(("checked", part("checked-void", "failed")))
-        if "tested" in claimed:
-            run = entry.get("tested_impl", {})
-            keys = ("walks", "length", "seed", "max_states")
-            if not all(isinstance(run.get(k), int) for k in keys):
-                voids.append(("tested", part("tested-void", "no-run")))
+                voids.append(("checked", part("checked-void", "failed")))
+    if "tested" in claimed:
+        run = entry.get("tested_impl", {})
+        keys = ("walks", "length", "seed", "max_states")
+        if not isinstance(run.get("path"), str) or not all(isinstance(run.get(k), int) for k in keys):
+            voids.append(("tested", part("tested-void", "no-run")))
+        else:
+            r = _test_apart(args, os.path.join(base, run["path"]), run)
+            if _ok(r):
+                confirm("tested", r)
             else:
-                r = run_test(argparse.Namespace(cmd="test", feature=args.feature, world=args.world,
-                                                impl=os.path.join(base, run["path"]), json=True,
-                                                **{k: run[k] for k in keys}))
-                if _ok(r):
-                    confirm("tested", r)
-                else:
-                    voids.append(("tested", part("tested-void", "failed", path=run["path"])))
-        if "monitored" in claimed:
-            logs = entry.get("monitored_logs") if isinstance(entry.get("monitored_logs"), dict) else {}
-            for name in sorted({d.split(", ", 1)[-1] for d in claimed["monitored"].values()}):
-                want = {sid for sid, d in claimed["monitored"].items() if d.split(", ", 1)[-1] == name}
-                run = logs.get(name)
-                if not isinstance(run, dict) or not isinstance(run.get("path"), str):
-                    voids.append(("monitored", part("monitored-void", "no-run", log=name)))
-                    continue
-                p = os.path.join(base, run["path"])
-                if not os.path.exists(p):
-                    voids.append(("monitored", part("monitored-void", "missing", path=run["path"])))
-                    continue
-                r = run_monitor(argparse.Namespace(cmd="monitor", feature=args.feature, world=args.world,
-                                                   log=p, json=True))
-                if _ok(r):
-                    confirm("monitored", r, want)
-                else:
-                    voids.append(("monitored", part("monitored-void", "failed", log=name)))
-    for kind, got in sorted(claimed.items()):
+                voids.append(("tested", part("tested-void", "failed", path=run["path"])))
+    if "monitored" in claimed:
+        # 로그의 기록은 장부 폴더에서 본 경로로 묶인다. 증거의 글은 'monitored, <로그 파일 이름>' 이다.
+        logs = entry.get("monitored_logs") if isinstance(entry.get("monitored_logs"), dict) else {}
+        paths = sorted({r["path"] for r in logs.values() if isinstance(r, dict) and isinstance(r.get("path"), str)})
+        names = sorted({d.split(", ", 1)[-1] for d in claimed["monitored"].values() if isinstance(d, str)})
+        trouble = {}
+        for p in paths:
+            name = os.path.basename(p)
+            if name not in names:
+                continue
+            full = os.path.join(base, p)
+            if not os.path.exists(full):
+                trouble.setdefault(name, part("monitored-void", "missing", path=p))
+                continue
+            r = _quietly(run_monitor, argparse.Namespace(cmd="monitor", feature=args.feature, world=args.world,
+                                                         log=full, json=True))
+            if _ok(r):
+                confirm("monitored", r)
+            else:
+                trouble.setdefault(name, part("monitored-void", "failed", log=p))
+        left = unconfirmed("monitored")
+        if left:
+            name = next((d.split(", ", 1)[-1] for sid, d in sorted(claimed["monitored"].items())
+                         if sid in left and isinstance(d, str)), None)
+            if name is not None and name in trouble:
+                voids.append(("monitored", trouble[name]))
+            elif name is not None and not any(os.path.basename(p) == name for p in paths):
+                voids.append(("monitored", part("monitored-void", "no-run", log=name)))
+    for kind in sorted(claimed):
         if kind not in ("checked", "tested", "monitored") or any(k == kind for k, _ in voids):
             continue
-        differ = sorted(sid for sid, d in got.items() if made.get(sid, {}).get(kind) != d)
+        differ = unconfirmed(kind)
         if differ:
             voids.append((kind, _differs(kind, ", ".join(differ))))
     return made, voids
@@ -125,7 +175,12 @@ def run_audit(args):
     except GoetheError as e:
         return failed(res, e)
     shash = hashes(feat, vocab, world)
+    # 승인은 장부를 다시 만들기 전에 판정한다. 기록이 깨졌으면 감사는 여기서 오류로 멈춘다.
+    ahash = approval_hash(feat, vocab, approval_world(args.feature, world.path))
+    approved, record = feat.approval.startswith("approved"), None
     try:
+        if approved:
+            record = approval_load(args.feature)
         entry = ledger_load(args.feature).get(feat.name, {})
     except GoetheError as e:
         return failed(res, e)
@@ -161,7 +216,8 @@ def run_audit(args):
     for kind, why in voids:
         res["voids"].append(add(res, _void(kind, {"file": lpath, "role": "ledger"}, why)))
     res["verified"] = sorted({k for got in made.values() for k in got})
-    items = {sid: {k: d for k, d in got.items() if made.get(sid, {}).get(k) == d} for sid, got in items.items()}
+    items = {sid: {k: d for k, d in got.items() if isinstance(d, str) and d in made.get(sid, {}).get(k, ())}
+             for sid, got in items.items()}
     sections = [("lifecycle", "lifecycle", feat.lifecycle_requires, feat.section_lines.get("lifecycle"))]
     sections += [(a["id"], "assumes", a["requires"], a.get("line")) for a in feat.assumptions]
     sections += [(i["id"], "always", i["requires"], i.get("line")) for i in feat.invariants]
@@ -202,25 +258,20 @@ def run_audit(args):
         "delegated": [d["id"] for d in feat.delegated], "outside": [d["id"] for d in feat.outside],
         "handed": [{"row": i, "feature": h} for i, h in handed],
         "given": [{"statement": i["id"], "given": i["given"]} for i in feat.invariants if i["given"]]}
-    res["approved"] = feat.approval.startswith("approved")
+    res["approved"] = approved
     res["unapproved"] = res["unbound"] = res["approval_stale"] = None
-    ahash, apath = approval_hash(feat, vocab, world), rel(approval_path(args.feature))
+    apath = rel(approval_path(args.feature))
     res["approval_record"] = {"path": apath, "exists": False, "hash": None, "current_hash": ahash, "bound": False}
-    if not res["approved"]:
+    at = {"file": apath, "role": "approval"}
+    if not approved:
         res["unapproved"] = add(res, diag("unapproved", {"file": fpath, "role": "feature", "line": None}))
+    elif record is None:      # P-10 까지는 주의만 찍는다(소유자가 PR #20 에서 정함)
+        res["unbound"] = add(res, diag("approval-unbound", at, path=apath, hash=ahash))
     else:
-        try:
-            record = approval_load(args.feature)
-        except GoetheError as e:
-            return failed(res, e)
-        at = {"file": apath, "role": "approval"}
-        if record is None:      # P-10 까지는 주의만 찍는다(소유자가 PR #20 에서 정함)
-            res["unbound"] = add(res, diag("approval-unbound", at, path=apath, hash=ahash))
-        else:
-            res["approval_record"].update(exists=True, hash=record["hash"], bound=record["hash"] == ahash)
-            if record["hash"] != ahash:
-                res["approval_stale"] = add(res, diag("approval-stale", at, path=apath, recorded=record["hash"],
-                                                      current=ahash))
+        res["approval_record"].update(exists=True, hash=record["hash"], bound=record["hash"] == ahash)
+        if record["hash"] != ahash:
+            res["approval_stale"] = add(res, diag("approval-stale", at, path=apath, recorded=record["hash"],
+                                                  current=ahash))
     return finish(res, 1 if (unmet or not res["approved"] or res["approval_stale"]) else 0)
 
 

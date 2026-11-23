@@ -4,10 +4,11 @@
 명령(check, test, monitor)은 얻은 증거를 .goethe-evidence.json 에 진술의 해시와 함께 적는다.
 진술, 어휘, 범위 중 하나라도 바뀌면 이전 증거는 무효다. 명령은 증거와 함께 그것을 다시 만들 실행의 기록
 (checked_run, tested_impl, monitored_logs)을 남기고, 감사(evidence.py)는 그 기록으로 증거를 다시 만들어 본다.
-감사가 다시 돌릴 때는 dry_run() 안에서 돌려 장부를 쓰지 않는다.
+감사가 다시 돌릴 때는 dry_run() 안에서 돌리거나(check, monitor), 환경 변수 GOETHE_NO_LEDGER 를 준 별도
+프로세스로 돌려(test) 장부를 쓰지 않는다.
 
 승인 기록은 기능 파일 옆의 <기능>.approval 이다. 사람이 쓰고 검사기는 읽기만 한다.
-해시는 approved:/unapproved 줄을 뺀 진술과 어휘, 범위로 계산한다(C-20, 발견 2).
+해시는 0열의 approved:/unapproved 줄을 뺀 진술과 어휘, 기본 범위로 계산한다(C-20, 발견 2).
 """
 import contextlib
 import hashlib
@@ -20,12 +21,19 @@ from .registry import part
 from .syntax import read_lines, rel
 
 
+def is_approval_line(ln):
+    """기능 파일의 승인 줄: 0열에서 approved 나 unapproved 로 시작하는 줄(syntax.parse_feature 가 읽는 것과 같다).
+    들여쓴 줄은 절의 내용이므로 approved 로 시작해도 승인 줄이 아니다."""
+    words = ln.split()
+    return bool(words) and not ln[0].isspace() and words[0].rstrip(":") in ("approved", "unapproved")
+
+
 def _hash_lines(h, path, skip_approval=False):
     for ln in read_lines(path):
         norm = " ".join(ln.split())
         if not norm:
             continue
-        if skip_approval and norm.split()[0].rstrip(":") in ("approved", "unapproved"):
+        if skip_approval and is_approval_line(ln):
             continue
         h.update(norm.encode("utf-8") + b"\n")
 
@@ -41,12 +49,19 @@ def hashes(feat, vocab, world):
     return spec_hash(feat.path, vocab.path, world.path)
 
 
-def approval_hash(feat, vocab, world):
+def approval_world(feature_path, world_path):
+    """승인이 묶이는 범위 파일: 기능과 같은 폴더의 small.world(명령의 기본 범위). 없으면 감사가 받은 범위.
+    다른 범위로 감사해도 승인은 기본 범위에 대한 것이므로 그대로 맞는다."""
+    p = os.path.join(os.path.dirname(os.path.abspath(feature_path)), "small.world")
+    return p if os.path.exists(p) else world_path
+
+
+def approval_hash(feat, vocab, world_path):
     """승인 기록이 묶이는 해시. 승인 줄은 승인 자신이므로 뺀다. 그래서 승인 줄만 고쳐도 기록은 그대로 맞는다."""
     h = hashlib.sha256()
     _hash_lines(h, feat.path, skip_approval=True)
     _hash_lines(h, vocab.path)
-    _hash_lines(h, world.path)
+    _hash_lines(h, world_path)
     return h.hexdigest()[:12]
 
 
@@ -89,8 +104,11 @@ def dry_run():
         _DRY.pop()
 
 
+NO_LEDGER = "GOETHE_NO_LEDGER"   # 감사가 test 를 별도 프로세스로 다시 돌릴 때 그 프로세스가 장부를 쓰지 않게 한다
+
+
 def ledger_record(feature_path, feat_name, shash, kind, detail, stmt_ids, meta=None):
-    if _DRY:
+    if _DRY or os.environ.get(NO_LEDGER):
         return
     led = ledger_load(feature_path)
     entry = led.get(feat_name)

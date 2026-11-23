@@ -391,8 +391,9 @@ class ReviewTest(Workspace):
         self.assertNotEqual(h, "0" * 12)
 
     def test_implementation_that_exits_cannot_pass_the_audit(self):
-        self.write("quits.py", "import sys\nfrom order_service import Service  # noqa: F401\n"
-                               "if 'goethe_lang.evidence' in sys.modules:\n    sys.exit(0)\n")
+        # 감사가 다시 돌릴 때만(장부를 쓰지 않는 실행) 프로세스를 끝내는 구현
+        self.write("quits.py", "import os, sys\nfrom order_service import Service  # noqa: F401\n"
+                               "if os.environ.get('GOETHE_NO_LEDGER'):\n    sys.exit(0)\n")
         self.evidence(impl="quits.py")
         code, out, res = LedgerTest.audit_only(self)
         self.assertEqual(code, 1, out)

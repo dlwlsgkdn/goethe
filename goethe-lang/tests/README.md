@@ -144,7 +144,7 @@ goethe-playground가 같은 인터프리터에서 부르는 `goethe.run(argv, pr
 
 ### 증거 단위의 사례 (C-20)
 
-`c20-evidence-`로 시작하는 사례입니다. 평가 보고서 v0.1.0의 발견 4에서 감사가 거짓 통과를 내던 입력을 "반드시 실패해야 하는 입력"으로 남깁니다.
+`c20-evidence-`로 시작하는 사례입니다. 평가 보고서 v0.1.0의 발견 2와 4에서 감사가 거짓 통과를 내던 입력을 "반드시 실패해야 하는 입력"으로 남기고, 그 곁에 통과해야 하는 경우(해시가 맞는 승인)와 오류여야 하는 경우(꼴이 틀린 승인 기록)를 둡니다.
 
 | 사례 | 명령 |
 | --- | --- |
@@ -152,7 +152,6 @@ goethe-playground가 같은 인터프리터에서 부르는 `goethe.run(argv, pr
 | `c20-evidence-json-requires-empty` | 위의 `--json` 판 |
 | `c20-evidence-all-assumed` | `audit c20_all_assumed.goethe`. 모든 문장의 `requires`를 `assumed`로 바꾼 진술(`fixtures/c20_all_assumed.goethe`)이 증거 없이 감사를 통과하지 않습니다. `assumed`는 `opaque` 가정 A2에서만 "신뢰"입니다 |
 | `c20-evidence-json-all-assumed` | 위의 `--json` 판 |
-
 | `c20-evidence-hand-ledger` | `audit place_order.goethe`. 명령 없이 손으로 쓰고 `tested_impl` 한 줄만 구현 파일의 해시로 꾸민 장부(`fixtures/c20-ledger-hand/`)의 증거가 모두 무효입니다 |
 | `c20-evidence-json-hand-ledger` | 위의 `--json` 판 |
 | `c20-evidence-approval-stale` | `audit c20_changed.goethe`. 원래 진술의 승인 기록(`fixtures/c20_changed.approval`)을 둔 채 늦은 승인을 무시하도록 바꾼 진술(보고서의 c1)이 증거를 모두 갖춰도 실패합니다 |

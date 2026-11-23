@@ -165,10 +165,12 @@ def run_monitor(args):
     res["evidence"] = {"kind": "monitored", "detail": f"monitored, {os.path.basename(args.log)}",
                        "statements": seen}
     try:
-        log_rel = os.path.relpath(os.path.abspath(args.log), os.path.dirname(ledger_path(args.feature)))
+        try:        # 감사가 다시 대조할 로그. 장부 폴더에서 본 경로로 묶는다(이름이 같은 로그가 여럿일 수 있다)
+            log_rel = os.path.relpath(os.path.abspath(args.log), os.path.dirname(ledger_path(args.feature)))
+        except ValueError:      # 다른 드라이브(Windows)
+            log_rel = os.path.abspath(args.log)
         ledger_record(args.feature, feat.name, hashes(feat, vocab, world), "monitored",
-                      res["evidence"]["detail"], seen,
-                      meta={"monitored_logs": {os.path.basename(args.log): {"path": log_rel}}})
+                      res["evidence"]["detail"], seen, meta={"monitored_logs": {log_rel: {"path": log_rel}}})
     except GoetheError as e:
         return failed(res, e)
     return finish(res, 0)
