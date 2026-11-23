@@ -12,9 +12,15 @@
   errors       명령을 멈춘 진단들(종료 코드 2, 3). 사람용 출력에서는 '오류: …' 줄이다
   warnings     조용히 받던 입력의 경고(lint). 사람용 출력에서는 맨 앞의 '주의: …' 줄이다
 그 밖의 키는 명령마다 다르다. 명령이 도중에 멈추면 멈추기 전까지의 키만 있다.
+
+판의 내력:
+  1  C-03 에서 처음 정함
+  2  C-20 증거 단위. audit 의 행에 status(met, trusted, unmet)와 trusted 를 더하고, 행의 evidence 에서
+     증거가 아니던 "assumed" 를 뺐다. 결과에 taken_on_trust, verified, voids, unbound, approval_stale,
+     approval_record 를 더했다. 다른 명령의 꼴은 1 과 같다
 goethe.run() 의 인자 오류에는 command 가 None 이고 usage(argparse 가 표준 오류에 찍었을 글)가, --help 에는 help(도움말)가 있다.
 """
-FORMAT = 1
+FORMAT = 2
 
 
 def new(command):

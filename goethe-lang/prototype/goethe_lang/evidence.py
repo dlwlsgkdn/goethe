@@ -63,7 +63,7 @@ def _test_apart(args, impl, run):
         p = subprocess.run(argv, cwd=work, env=dict(os.environ, **{NO_LEDGER: "1"}),
                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=RERUN_TIMEOUT)
         res = json.loads(p.stdout.decode("utf-8"))
-    except (OSError, ValueError, subprocess.SubprocessError):
+    except Exception:   # noqa: BLE001 — 프로세스를 띄우지 못하는 곳(브라우저의 Pyodide 따위)을 포함해, 다시 돌리지 못하면 증거가 없다
         return None
     finally:
         shutil.rmtree(work, True)

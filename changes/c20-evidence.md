@@ -23,13 +23,14 @@
   - 승인 기록을 만들거나 고치는 것을 AI에게 금지되는 수리 `write-approval`로 더했습니다(`guide-ai.md` 8절의 금지 목록).
 - **결과 줄**: 실패의 이유를 모두 적습니다. 미달이 있으면 "요구 증거 미달 N건.", 승인되지 않았으면 "승인되지 않은 진술입니다.", 승인 뒤에 바뀌었으면 "승인 뒤에 진술이 바뀌었습니다."입니다. 예전에는 증거를 모두 갖춘 미승인 진술이 "요구 증거 미달 0건."으로 끝났습니다.
 - **레지스트리**: `evidence` 구역에 코드 일곱(`requires-empty`, `assumed-not-allowed`, `checked-void`, `monitored-void`, `approval-unbound`, `approval-stale`, `approval-syntax`), `tested-void`의 조각 셋(`no-run`, `failed`, `differs`), §8 표의 행 셋(`requires-form`, `rerun-void`, `approval-record`), 금지되는 수리 하나(`write-approval`)를 더했습니다.
-- **`--json`**: 감사의 행마다 `status`(`met`, `trusted`, `unmet`)와 `trusted`를 더했고, `evidence`에서 증거가 아니던 항목 `"assumed"`를 뺐습니다. 결과에 `taken_on_trust`, `verified`, `voids`, `unbound`, `approval_stale`, `approval_record`(기록의 자리, 있는지, 기록의 해시, 지금의 해시, 묶였는지)를 더했습니다. 결과 꼴의 판(`result.py`의 `FORMAT`)은 올리지 않았습니다(PR #20의 남은 질문).
+- **`--json`**: 감사의 행마다 `status`(`met`, `trusted`, `unmet`)와 `trusted`를 더했고, `evidence`에서 증거가 아니던 항목 `"assumed"`를 뺐습니다. 결과에 `taken_on_trust`, `verified`, `voids`, `unbound`, `approval_stale`, `approval_record`(기록의 자리, 있는지, 기록의 해시, 지금의 해시, 묶였는지)를 더했습니다. 감사의 꼴이 바뀌었으므로 결과 꼴의 판(`result.py`의 `FORMAT`)을 1에서 2로 올렸습니다(소유자가 PR #20에서 정함). 다른 명령의 꼴은 그대로입니다. 판의 내력을 `result.py` 첫머리에, 판을 README의 `--json` 문단에 적었습니다. `tests/test_diagnostics.py`는 이제 JSON 사례의 판이 지금의 판과 같은지 봅니다(예전에는 키가 있는지만 보았습니다).
 - **바뀐 기대 출력**: 기존 사례의 종료 코드는 모두 그대로입니다.
   - `c01-demo-9-audit`: A2 줄, 결과 줄, `approval-unbound`의 주의 줄. `c01-audit-unmet`: A2 줄과 주의 줄. `prototype/demo_output.txt`의 같은 세 줄
   - `c06-approval-audit`, `c06-booking-audit`: 결과 줄("요구 증거 미달 0건." → "승인되지 않은 진술입니다."). 같은 문구를 기대하던 `tests/test_c06_domains.py`의 시험 둘도 함께 고쳤습니다
+  - JSON 사례 67개 모두: `format` 1 → 2(그 줄만 바뀜)
   - JSON 감사 사례 다섯(`c03-json-audit-unmet`, `c03-json-demo-9-audit`, `c03-json-ledger-stale`, `c03-json-tested-void`, `c03-json-unapproved`): 행의 필드, 결과의 새 키, 그리고 `c03-json-unapproved`를 뺀 넷에 `approval-unbound` 진단
-- **테스트**: 실패하는 시험과 사례를 먼저 커밋했습니다(네 번). 적합성 사례 열(`c20-evidence-*`: 빈 `requires`, 전부 `assumed`, 손으로 쓴 장부, 승인 뒤의 변경과 각각의 JSON 판, 묶인 승인, 꼴이 틀린 기록), `tests/test_c20_evidence.py`의 시험 32개, 보고서의 증거 실험을 다시 만든 `tests/c20_evidence_experiments.py`(시험이 아니라 기록)를 더했습니다. 승인 결속을 먼저 넣은 시험 가운데 어휘를 바꾸는 시험은 어휘 문법에 맞지 않는 줄을 더해서, 고칠 때 범위 파일을 바꾸는 시험으로 바꿨습니다.
-- **문서**: `guide-ai.md` 3절에 감사의 재확인과 승인 기록, 4절에 빈 `requires`·"신뢰"·`opaque` 밖의 `assumed`를 적고, 8절의 표와 금지 목록을 레지스트리에서 다시 생성했습니다. README의 시연 시간, 증거 문단, "지금 되지 않는 것"의 승인 항목, "모듈 구성"의 표를 고쳤습니다. 패키지 첫머리(`goethe_lang/__init__.py`)의 모듈 순서도 맞췄습니다.
+- **테스트**: 실패하는 시험과 사례를 먼저 커밋했습니다(다섯 번). 적합성 사례 열(`c20-evidence-*`: 빈 `requires`, 전부 `assumed`, 손으로 쓴 장부, 승인 뒤의 변경과 각각의 JSON 판, 묶인 승인, 꼴이 틀린 기록), `tests/test_c20_evidence.py`의 시험 33개, 보고서의 증거 실험을 다시 만든 `tests/c20_evidence_experiments.py`(시험이 아니라 기록)를 더했습니다. 승인 결속을 먼저 넣은 시험 가운데 어휘를 바꾸는 시험은 어휘 문법에 맞지 않는 줄을 더해서, 고칠 때 범위 파일을 바꾸는 시험으로 바꿨습니다.
+- **문서**: `guide-ai.md` 3절에 감사의 재확인과 승인 기록, 4절에 빈 `requires`·"신뢰"·`opaque` 밖의 `assumed`를 적고, 8절의 표와 금지 목록을 레지스트리에서 다시 생성했습니다. README의 시연 시간, `--json` 문단의 결과 판, 증거 문단, "지금 되지 않는 것"의 승인 항목, "모듈 구성"의 표를 고쳤습니다. 패키지 첫머리(`goethe_lang/__init__.py`)의 모듈 순서도 맞췄습니다.
 - goethe-playground의 `site/`를 다시 찍었습니다(작업 문서 §5.3). 빌드는 멈추지 않았고, playground의 다른 파일은 고치지 않았습니다.
 
 **이전 평가의 실험.** 보고서의 실험 사본(`S/evidence/e3`, `e4`, `S/gaming/w0`, `S/common/c1`)은 저장소에 없어서 보고서의 서술대로 `tests/c20_evidence_experiments.py`에 다시 만들고, 0.1.12(`2838140`)와 이 변경에서 함께 돌렸습니다. w0은 문자 그대로 전부 `ignored`인 표가 0.1.1부터 공허한 행으로 `check`에 실패하므로, 도달하는 Draft의 칸만 `ignored`로, 나머지 상태의 칸은 `impossible since I4`로 쓰고 가정, 기한, 예시, 내보내는 사건을 없앴습니다. 그래서 보고서의 수치(tested 60015 cases)와 다릅니다. `S/gaming/w1`(`diff`가 `monitored`에서 `assumed`로의 변경을 "강화"로 부르는 것)은 `diff`의 일이라 비교 단위의 몫이어서 돌리지 않았습니다.
@@ -54,6 +55,16 @@
 - `monitored`의 로그 위조: 감사가 로그를 다시 대조해도 로그 자체를 꾸미면 막지 못합니다.
 - 처음부터 그렇게 쓴 w0: 승인 결속은 승인한 뒤의 변경만 막습니다. 보고서의 처방인 강도 시험 둘(아무것도 하지 않는 구현은 `test`에 실패해야 하고, 전부 `ignored`인 표는 어떤 문장이든 위반해야 함)은 `test`(비교 단위의 구현 결속)와 예시 진술의 내용이라 이 단위의 몫이 아닙니다.
 - "약화"의 종료 코드: 선별 표 2행은 증거 단위에, 13행과 단위 목록은 비교 단위에 붙여 서로 어긋납니다. `diff`가 내는 종료 코드이므로 비교 단위의 몫으로 보고 다루지 않았습니다. 감사 쪽에서는 승인 기록이 있으면 약화를 포함한 모든 변경이 "승인 뒤의 변경"으로 실패합니다.
+
+## 모듈: goethe-playground (끝자리)
+
+goethe-lang의 C-20 증거 단위(감사의 거짓 통과를 막음)에 맞춰 `site/`를 다시 찍었습니다(`goethe-lang/docs/work/claude-code.md` §5.3). playground의 원본(`press/`, `static/`, `frames/`)은 고치지 않았습니다. 소유자가 PR #20에서 이 변경을 playground의 변경으로도 다루기로 정했습니다.
+
+- **엔진**(`site/engine/goethe_lang/`): 새 모듈 `ledger.py`의 사본이 더해지고, `evidence.py`, `registry.py`, `check.py`, `impl.py`, `monitor.py`, `result.py`, `__init__.py`의 사본과 `manifest.json`의 해시가 바뀌었습니다.
+- **청탁서**(`site/engine/brief.json`): 그대로 싣는 `guide-ai.md`의 3절(감사의 재확인과 승인 기록), 4절(빈 `requires`, "신뢰", `opaque` 밖의 `assumed`), 8절(새 결과 행 셋과 금지되는 수리 `write-approval`)이 바뀌었습니다.
+- **실험 페이지의 기대 출력**(`site/lab/expected.json`): 시연 9절의 감사가 A2를 "신뢰  [증거 없음]"으로 보이고, 승인 기록이 없다는 주의 한 줄이 더해지고, 결과 줄이 "문장 9개 가운데 8개가 요구한 증거를 갖췄고, 1개(A2)는 증거 없이 신뢰합니다."가 되었습니다.
+- **결과 꼴의 판**: 엔진이 내는 JSON 결과의 `format`이 2가 되었습니다. playground의 빌드(`press/runner.py`)와 작업실은 결과 사전이 아니라 명령줄 출력을 읽으므로, 판을 읽거나 견주는 소비자는 없었습니다.
+- **브라우저에서의 감사**: 감사는 `test`를 별도 프로세스로 다시 돌립니다. 별도 프로세스를 띄우지 못하면(브라우저의 Pyodide가 그렇다고 알려져 있습니다. 이 변경에서 Pyodide로 돌려 보지는 않았습니다) 감사는 그 `tested` 증거를 무효로 봅니다. 지금의 작업실은 `audit`를 부르지 않으므로 드러나지 않습니다. 작업실이 `audit`를 쓰게 되면(PG 작업) 이 점을 다뤄야 합니다.
 
 ## 선별 표: goethe-lang 2
 
