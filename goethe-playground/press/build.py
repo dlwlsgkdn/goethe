@@ -198,6 +198,20 @@ def apply_edits(files, names, edits, where):
     return out
 
 
+# 자체 검사(static/selftest.js)의 "질문 뽑기의 감시" 항목이 쓰는 입력과 정한 시간. 주문 접수 견본에 주문을 하나
+# 더해(주문 4개) 질문 뽑기 전체가 정한 시간보다 오래 돌게 하고, 진행 알림 사이는 정한 시간보다 짧게 둔다.
+QUESTION_WATCH = {
+    "frame": "order", "sample": "place-order",
+    "edits": [{"file": "world", "old": "  order o3: A x 2\n", "new": "  order o3: A x 2\n  order o4: A x 1\n"}],
+    "idleMs": 3500,
+}
+
+
+def question_watch_idle_ms(check_ms):
+    """감시 항목의 정한 시간(ms). check_ms 는 같은 판에서 같은 입력으로 돌린 check 의 시간이다."""
+    return QUESTION_WATCH["idleMs"]
+
+
 def argv_for(cmd, names, max_states):
     return [cmd, names["feature"], "--world", names["world"], "--max-states", str(max_states)]
 
