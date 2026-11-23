@@ -1,0 +1,2 @@
+# c20-f13-diff-old-fails 의 JSON 판
+diff place_order_missing_row.goethe place_order.goethe --json

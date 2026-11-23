@@ -372,11 +372,15 @@ class Model:
                 bump(name)
                 eff = decl.get("effect")
                 if eff:
-                    target = ev(eff["target"], env2, v)
-                    if not isinstance(target, tuple):   # 다른 엔티티를 가리키는 필드의 값은 이름이다
-                        target = self.lookup(eff["kind"], target)
+                    try:
+                        target = ev(eff["target"], env2, v)
+                        if not isinstance(target, tuple):   # 다른 엔티티를 가리키는 필드의 값은 이름이다
+                            target = self.lookup(eff["kind"], target)
+                        amount = ev(eff["amount"], env2, v)
+                    except GoetheError as err:      # 어휘의 그 효과 줄에 자리를 둔다(발견 13)
+                        raise self.place(err, dict(self.define_at({}), line=getattr(eff["text"], "no", None)))
                     i = self.didx[(eff["kind"], target[1], eff["field"])]
-                    rs[i] += eff["sign"] * ev(eff["amount"], env2, v)
+                    rs[i] += eff["sign"] * amount
                     if rs[i] < 0:
                         raise WDViolation("field", kind=eff["kind"], id=target[1], field=eff["field"])
         return Res((tuple(os_), tuple(rs), tuple(cs)), em, r["id"], "transition", None)

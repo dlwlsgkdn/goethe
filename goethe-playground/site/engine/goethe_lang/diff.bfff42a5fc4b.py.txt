@@ -23,7 +23,7 @@ from .fmt import describe, fmt_trace
 from .lint import check_example_orders, check_world_stocks, load
 from .model import Model
 from .questions import distinguish
-from .registry import diag
+from .registry import diag, part
 from .result import add, failed, finish, new, place, warn
 from .syntax import in_file, parse_world, read_lines, rel
 
@@ -76,8 +76,9 @@ def guarantee_changes(old, new, at):
 
 
 def content(path):
-    """파일의 뜻이 있는 줄들: 주석과 빈 줄을 빼고 빈칸을 하나로 줄인 (원본의 줄 번호, 글)."""
-    return [(ln.no, " ".join(ln.split())) for ln in read_lines(path) if ln.strip()]
+    """파일의 뜻이 있는 줄들: 주석과 빈 줄을 빼고, 줄 머리의 들여쓰기는 그대로 두고 그 뒤의 빈칸을 하나로 줄인
+    (원본의 줄 번호, 글). 들여쓰기는 어휘에서 줄이 새 블록인지 앞 블록에 이어지는지를 가르므로 뜻이 있다."""
+    return [(ln.no, ln[:len(ln) - len(ln.lstrip())] + " ".join(ln.split())) for ln in read_lines(path) if ln.strip()]
 
 
 def file_change(role, before, after):
@@ -118,8 +119,10 @@ def run_diff(args):
         vocab, old, world, ws = load(args.old, args.world)
         warn(res, ws)
         vocab_new, new_, world_new, ws = load(args.new, args.world)
-        seen = {(w["code"], w["message"]) for w in res["warnings"]}   # 같은 어휘와 범위는 두 번 읽힌다
-        warn(res, [w for w in ws if (w["code"], w["message"]) not in seen])
+        def wkey(w):
+            return w["code"], w["message"], w["location"]["file"], w["location"]["line"]
+        seen = {wkey(w) for w in res["warnings"]}   # 같은 어휘와 범위는 두 번 읽힌다. 자리까지 같은 것만 뺀다
+        warn(res, [w for w in ws if wkey(w) not in seen])
         check_world_stocks(world)
         check_example_orders(old, world)      # 이전 예시를 새 진술로 돌린다
         # 어휘와 범위의 변경(발견 13). 내용이 같으면 이전 것을 양쪽에 쓴다
@@ -130,13 +133,19 @@ def run_diff(args):
         c = file_change("world", world.path, world_new.path)
         if c:
             changes.append(diag("world-changed", c[0], **c[1]))
-        world_cmp, uncompared = world, None
+        vocab_own, world_cmp, uncompared = vocab_new, world, None
         if changes and changes[0]["code"] == "vocabulary-changed":
             try:       # 새 진술은 새 어휘로 이전 범위를 읽어 견준다
                 world_cmp = in_file("world", world.path, parse_world, world.path, vocab_new)
                 world_cmp.path = world.path
+                check_example_orders(old, world_cmp)
             except GoetheError as e:
-                uncompared = e.diagnostics[0]
+                uncompared = e.diagnostics[0].message
+            else:
+                # 새 어휘가 생애 주기의 대상을 바꾸면 이전 범위의 인스턴스가 달라져 같은 사건열을 견줄 수 없다
+                if sorted(world_cmp.orders) != sorted(world.orders):
+                    uncompared = part("behaviour-uncompared", "instances", before=", ".join(sorted(world.orders)),
+                                      after=", ".join(sorted(world_cmp.orders)) or "없음")
         else:
             vocab_new = vocab
     except GoetheError as e:
@@ -159,7 +168,7 @@ def run_diff(args):
                                  "after": describe(m_new, b, r2, o), "diagnostic": d})
     if uncompared is not None:
         res["behaviour"] = None
-        add(res, diag("behaviour-uncompared", new_at, world=rel(world.path), reason=uncompared.message))
+        add(res, diag("behaviour-uncompared", new_at, world=rel(world.path), reason=uncompared))
     res["guarantees"] = [add(res, d) for d in guarantee_changes(old, new_, new_at) + changes]
     changed = bool(hits) or bool(res["guarantees"])
     res["self_check"] = None
@@ -170,11 +179,11 @@ def run_diff(args):
         {x["id"] for x in new_.examples if (x["id"], repr(x["trace"]), x["expect_text"]) in same}
     try:
         found = self_check(vocab, old, world, args.max_states)
-        found += self_check(vocab_new, new_, world_new if changes else world, args.max_states, skip)
+        found += self_check(vocab_own, new_, world_new, args.max_states, skip)
         if uncompared is None and any(c["code"] == "world-changed" for c in changes):
             # 범위를 바꾼 새 진술은 이전 범위(동작을 견준 범위)에서도 탐색한다. 범위를 줄여 실패를 감추지 못하게 한다.
             # 예전 diff 가 새 진술을 이전 범위로 검사하던 보증을 그대로 둔다
-            m_cmp = Model(vocab_new, new_, world_cmp)
+            m_cmp = Model(vocab_own, new_, world_cmp)
             found += exploration_problems(m_cmp, explore(m_cmp, args.max_states))
     except GoetheError as e:
         return failed(res, e)
@@ -189,10 +198,14 @@ def run_diff(args):
     if uncompared is None:
         m_conf, olds = m_new, old.examples
     else:   # 이전 범위를 견주지 못했으면 이전 예시를 새 진술의 범위에서 돌린다. 그 범위에 없는 개체의 예시는 돌리지 않는다
-        m_conf = Model(vocab_new, new_, world_new)
+        m_conf = Model(vocab_own, new_, world_new)
         olds = [x for x in old.examples if all(o in world_new.orders for _, o in x["trace"])]
     for ex in olds:
-        if not run_example(m_conf, ex):
+        try:
+            ok = run_example(m_conf, ex)
+        except GoetheError as e:
+            return failed(res, e)
+        if not ok:
             res["conflicts"].append(add(res, diag(
                 "example-conflict", dict(new_at, section="examples", statement=ex["id"]), trace=ex["trace"],
                 id=ex["id"], trace_text=fmt_trace(ex["trace"]), expect=ex["expect_text"])))

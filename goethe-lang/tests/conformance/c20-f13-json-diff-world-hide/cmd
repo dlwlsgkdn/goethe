@@ -1,0 +1,2 @@
+# c20-f13-diff-world-hide 의 JSON 판
+diff place_order.goethe new/place_order.goethe --json

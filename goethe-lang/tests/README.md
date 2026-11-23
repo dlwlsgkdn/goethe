@@ -200,7 +200,7 @@ C-20 마무리는 이전 평가의 실험을 세 기록으로 다시 돌립니�
 
 ### 발견 13의 오류 줄과 `diff`의 사례 (C-20)
 
-`c20-f13-`로 시작하는 사례입니다. 평가 보고서 v0.1.0의 발견 13 가운데 0.2.0 전에 닫기로 한 두 부분, 곧 사람용 출력의 오류 줄에 파일과 줄 번호가 없던 것과 `diff`의 불건전한 "동치"에서 닫은 구멍마다 둡니다. 고정 자료는 `fixtures/c20_f13/`에 있고 `hide_by_scope.goethe`를 빼면 모두 `prototype/`의 원본에서 한 군데만 바꿨습니다. `diff`의 새 진술에 다른 어휘나 범위가 필요한 사례는 `inputs`의 `<경로> <놓을 곳>`으로 `new/` 폴더에 놓습니다.
+`c20-f13-`로 시작하는 사례입니다. 평가 보고서 v0.1.0의 발견 13 가운데 0.2.0 전에 닫기로 한 두 부분, 곧 사람용 출력의 오류 줄에 파일과 줄 번호가 없던 것과 `diff`의 불건전한 "동치"에서 닫은 구멍마다 둡니다. 고정 자료는 `fixtures/c20_f13/`에 있고 `prototype/`의 원본에서 한두 군데만 바꿨습니다. `diff`의 새 진술에 다른 어휘나 범위가 필요한 사례는 `inputs`의 `<경로> <놓을 곳>`으로 `new/` 폴더에 놓습니다.
 
 | 사례 | 명령과 고정 자료 |
 | --- | --- |
@@ -210,6 +210,10 @@ C-20 마무리는 이전 평가의 실험을 세 기록으로 다시 돌립니�
 | `c20-f13-line-eval` | `c03_unknown_name.goethe`: 식을 평가하다 난 오류에 그 식의 자리. 예전에는 `--json`의 `location`도 비었습니다. `--json` 판은 `c03-json-unknown-name` |
 | `c20-f13-line-define` | `commerce_bad_define.goethe`: 어휘의 정의 본문의 평가 오류는 어휘 파일의 그 정의에 자리를 둡니다 |
 | `c20-f13-json-line-define` | 위의 `--json` 판 |
+| `c20-f13-line-effect` | `commerce_bad_effect.goethe`: 어휘의 사건 효과를 평가하다 난 오류는 어휘 파일의 그 `effect:` 줄에 자리를 둡니다 |
+| `c20-f13-json-line-effect` | 위의 `--json` 판 |
+| `c20-f13-line-monitor` | `within_bad_field.goethe`: `monitor`가 기한의 식을 평가하다 난 오류에 `check`와 같은 기한 문장의 자리 |
+| `c20-f13-json-line-monitor` | 위의 `--json` 판 |
 | `c20-f13-diff-vocab` | `commerce_loose.goethe`(S/sound/s7): 새 쪽 어휘에서 `all_lines_fit`을 늘 참으로. 어휘의 "변경", 새 쪽 `check`가 실패해 종료 코드 1 |
 | `c20-f13-json-diff-vocab` | 위의 `--json` 판 |
 | `c20-f13-diff-world` | `one_order.world`(S/defects/runs/B1): 새 쪽 범위를 주문 하나로. 범위의 "변경", 새 쪽 `check`가 실패해 종료 코드 1 |
@@ -223,6 +227,15 @@ C-20 마무리는 이전 평가의 실험을 세 기록으로 다시 돌립니�
 | `c20-f13-diff-vocab-comment` | `commerce_comment.goethe`: 주석과 빈 줄만 더한 어휘는 내용이 같아 "동치", 종료 코드 0 |
 | `c20-f13-diff-uncompared` | `commerce_renamed.goethe`, `renamed.world`, `renamed_place_order.goethe`: 새 어휘가 `on_hand`를 `in_stock`으로 바꿔 이전 범위를 읽지 못합니다. 동작을 견주지 못했다는 참고(`behaviour-uncompared`)와 어휘·범위·I1의 "변경", 이전 예시는 새 범위에서 돌림. 종료 코드 0 |
 | `c20-f13-json-diff-uncompared` | 위의 `--json` 판(`behaviour`가 `null`) |
+| `c20-f13-diff-vocab-indent` | `commerce_indent.goethe`: `effect:` 줄의 들여쓰기만 뺌. 들여쓰기는 블록을 가르므로 어휘의 "변경"이고, 새 쪽 `check`가 실패해 종료 코드 1. 마무리 전의 독립 검토가 찾은 "동치"입니다 |
+| `c20-f13-json-diff-vocab-indent` | 위의 `--json` 판 |
+| `c20-f13-diff-subject` | `commerce_stock_subject.goethe`, `stock_subject.goethe`: 새 어휘가 생애 주기의 대상을 `Stock`으로 바꿈. 이전 예시의 주문이 새 범위에 없어 동작을 견주지 못하고(참고), 새 쪽 예시가 범위에 없는 주문을 가리켜 종료 코드 2 |
+| `c20-f13-json-diff-subject` | 위의 `--json` 판 |
+| `c20-f13-diff-warnings` | `dash_comment.goethe`: 두 기능 파일의 같은 문안의 주의는 자리가 달라 둘 다 보입니다 |
+| `c20-f13-diff-both-fail` | `diff place_order_missing_row.goethe place_order_missing_row.goethe`: 차이는 없지만 `check`를 통과하지 못해 "check 를 통과하지 못한 진술이 있어 동치를 판정하지 않습니다", 종료 코드 1 |
+| `c20-f13-json-diff-both-fail` | 위의 `--json` 판 |
+| `c20-f13-json-diff-world-hide` | `c20-f13-diff-world-hide`의 `--json` 판 |
+| `c20-f13-json-diff-old-fails` | `c20-f13-diff-old-fails`의 `--json` 판 |
 | `c20-f13-diff-old-fails` | `diff place_order_missing_row.goethe place_order.goethe`: 이전 진술이 `check`를 통과하지 못해도 그 오류를 보이고 종료 코드 1 |
 
 `c20_finish_experiments.py`의 `13-line`, `13-hangul`, `13-equiv-*` 줄이 이 사례들의 이름을 붙여 찍습니다.

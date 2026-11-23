@@ -481,7 +481,8 @@ entry("clause-changed", "note", "변경", "{id}: {clause} 이(가) 바뀌었습�
 entry("vocabulary-changed", "note", "변경", "어휘 파일의 내용이 바뀌었습니다: {before} → {after} (줄 {n}개)", "changed")
 entry("world-changed", "note", "변경", "범위 파일의 내용이 바뀌었습니다: {before} → {after} (줄 {n}개)", "changed")
 entry("behaviour-uncompared", "note", "참고",
-      "새 어휘로 이전 범위 {world} 을(를) 읽지 못해 동작을 견주지 못했습니다: {reason}", "changed")
+      "새 어휘로는 이전 범위 {world} 에서 동작을 견주지 못했습니다: {reason}", "changed",
+      parts={"instances": "생애 주기 대상의 인스턴스가 달라집니다 ({before} → {after})"})
 
 
 # ───────────────────────── 구역: monitor (로그 감시) ─────────────────────────

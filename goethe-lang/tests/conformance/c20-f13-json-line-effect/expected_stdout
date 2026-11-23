@@ -1,0 +1,94 @@
+{
+  "format": 3,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "unknown-field",
+      "severity": "error",
+      "label": "오류",
+      "kind": "eval",
+      "message": "알 수 없는 필드: qty",
+      "who": null,
+      "location": {
+        "file": "commerce.goethe",
+        "role": "vocabulary",
+        "line": 29,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "qty"
+      },
+      "repairs": {
+        "allowed": [
+          "어휘와 범위에 있는 이름으로 고친다.",
+          "필요한 정의가 어휘에 없으면 보고서에 제안으로 적는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    }
+  ],
+  "errors": [
+    {
+      "code": "unknown-field",
+      "severity": "error",
+      "label": "오류",
+      "kind": "eval",
+      "message": "알 수 없는 필드: qty",
+      "who": null,
+      "location": {
+        "file": "commerce.goethe",
+        "role": "vocabulary",
+        "line": 29,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "qty"
+      },
+      "repairs": {
+        "allowed": [
+          "어휘와 범위에 있는 이름으로 고친다.",
+          "필요한 정의가 어휘에 없으면 보고서에 제안으로 적는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    }
+  ],
+  "warnings": [],
+  "feature": "PlaceOrder",
+  "vocabulary": "Commerce",
+  "world": {
+    "name": "small",
+    "orders": 3,
+    "stocks": 2
+  },
+  "closure": {
+    "states": 4,
+    "received": 5,
+    "problems": []
+  }
+}

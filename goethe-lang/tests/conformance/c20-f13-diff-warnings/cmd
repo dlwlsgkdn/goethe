@@ -1,0 +1,2 @@
+# 발견 13(나): 두 기능 파일에 같은 문안의 주의(-- 로 잘림)가 있으면 자리가 다르므로 둘 다 보인다
+diff dash_comment.goethe new/place_order.goethe

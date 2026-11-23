@@ -1,0 +1,500 @@
+{
+  "format": 3,
+  "command": "diff",
+  "exit": 1,
+  "summary": {
+    "result": "fail",
+    "errors": 3,
+    "warnings": 0,
+    "notes": 3
+  },
+  "diagnostics": [
+    {
+      "code": "behaviour-changed",
+      "severity": "note",
+      "label": null,
+      "kind": null,
+      "message": "동작이 달라졌습니다: Submit(o1) → Submit(o3)",
+      "who": null,
+      "location": {
+        "file": "new/place_order.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "Submit",
+          "o3"
+        ]
+      ],
+      "params": {
+        "trace_text": "Submit(o1) → Submit(o3)"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "statement-added",
+      "severity": "note",
+      "label": "추가",
+      "kind": null,
+      "message": "I6: for every stock in stocks: available(stock) at least 0",
+      "who": null,
+      "location": {
+        "file": "new/place_order.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": "I6"
+      },
+      "trace": null,
+      "params": {
+        "id": "I6",
+        "text": "for every stock in stocks: available(stock) at least 0"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "world-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "범위 파일의 내용이 바뀌었습니다: small.world → new/small.world (줄 1개)",
+      "who": null,
+      "location": {
+        "file": "new/small.world",
+        "role": "world",
+        "line": 3,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "before": "small.world",
+        "after": "new/small.world",
+        "n": 1
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "invariant-broken",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "불변식이 깨집니다",
+      "who": "I1",
+      "location": {
+        "file": "new/place_order.goethe",
+        "role": "feature",
+        "line": 34,
+        "section": "always",
+        "row": null,
+        "statement": "I1"
+      },
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "Submit",
+          "o3"
+        ]
+      ],
+      "params": {},
+      "repairs": {
+        "allowed": [
+          "시나리오를 보고 어느 쪽이 사람의 의도인지 판단해 그쪽에 맞춘다.",
+          "판단할 수 없으면 묻는다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "invariant-broken",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "불변식이 깨집니다",
+      "who": "I6",
+      "location": {
+        "file": "new/place_order.goethe",
+        "role": "feature",
+        "line": 48,
+        "section": "always",
+        "row": null,
+        "statement": "I6"
+      },
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "Submit",
+          "o3"
+        ]
+      ],
+      "params": {},
+      "repairs": {
+        "allowed": [
+          "시나리오를 보고 어느 쪽이 사람의 의도인지 판단해 그쪽에 맞춘다.",
+          "판단할 수 없으면 묻는다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "negative",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "뺄셈 결과가 음수입니다 (3 - 4)",
+      "who": "define available",
+      "location": {
+        "file": "new/commerce.goethe",
+        "role": "vocabulary",
+        "line": 19,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "Submit",
+          "o3"
+        ]
+      ],
+      "params": {
+        "detail": "뺄셈 결과가 음수입니다 (3 - 4)",
+        "define": "available"
+      },
+      "repairs": {
+        "allowed": [
+          "표가 그 양을 음수로 만들지 않게 고치거나 근거가 되는 불변식을 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "old": "place_order.goethe",
+  "new": "place_order.goethe",
+  "behaviour": [
+    {
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "Submit",
+          "o3"
+        ]
+      ],
+      "before": "o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)",
+      "after": "o3: Draft → AwaitingPayment, emits PaymentRequested(o3), StockReserved(o3, A, 2)  (lifecycle #1)",
+      "diagnostic": {
+        "code": "behaviour-changed",
+        "severity": "note",
+        "label": null,
+        "kind": null,
+        "message": "동작이 달라졌습니다: Submit(o1) → Submit(o3)",
+        "who": null,
+        "location": {
+          "file": "new/place_order.goethe",
+          "role": "feature",
+          "line": null,
+          "section": null,
+          "row": null,
+          "statement": null
+        },
+        "trace": [
+          [
+            "Submit",
+            "o1"
+          ],
+          [
+            "Submit",
+            "o3"
+          ]
+        ],
+        "params": {
+          "trace_text": "Submit(o1) → Submit(o3)"
+        },
+        "repairs": {
+          "allowed": [
+            "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+          ],
+          "forbidden": [
+            {
+              "id": "edit-human-files",
+              "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+            }
+          ]
+        },
+        "ask_human": "always"
+      }
+    }
+  ],
+  "guarantees": [
+    {
+      "code": "statement-added",
+      "severity": "note",
+      "label": "추가",
+      "kind": null,
+      "message": "I6: for every stock in stocks: available(stock) at least 0",
+      "who": null,
+      "location": {
+        "file": "new/place_order.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": "I6"
+      },
+      "trace": null,
+      "params": {
+        "id": "I6",
+        "text": "for every stock in stocks: available(stock) at least 0"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "world-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "범위 파일의 내용이 바뀌었습니다: small.world → new/small.world (줄 1개)",
+      "who": null,
+      "location": {
+        "file": "new/small.world",
+        "role": "world",
+        "line": 3,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "before": "small.world",
+        "after": "new/small.world",
+        "n": 1
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "self_check": [
+    {
+      "code": "invariant-broken",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "불변식이 깨집니다",
+      "who": "I1",
+      "location": {
+        "file": "new/place_order.goethe",
+        "role": "feature",
+        "line": 34,
+        "section": "always",
+        "row": null,
+        "statement": "I1"
+      },
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "Submit",
+          "o3"
+        ]
+      ],
+      "params": {},
+      "repairs": {
+        "allowed": [
+          "시나리오를 보고 어느 쪽이 사람의 의도인지 판단해 그쪽에 맞춘다.",
+          "판단할 수 없으면 묻는다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "invariant-broken",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "불변식이 깨집니다",
+      "who": "I6",
+      "location": {
+        "file": "new/place_order.goethe",
+        "role": "feature",
+        "line": 48,
+        "section": "always",
+        "row": null,
+        "statement": "I6"
+      },
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "Submit",
+          "o3"
+        ]
+      ],
+      "params": {},
+      "repairs": {
+        "allowed": [
+          "시나리오를 보고 어느 쪽이 사람의 의도인지 판단해 그쪽에 맞춘다.",
+          "판단할 수 없으면 묻는다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "negative",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "뺄셈 결과가 음수입니다 (3 - 4)",
+      "who": "define available",
+      "location": {
+        "file": "new/commerce.goethe",
+        "role": "vocabulary",
+        "line": 19,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "Submit",
+          "o3"
+        ]
+      ],
+      "params": {
+        "detail": "뺄셈 결과가 음수입니다 (3 - 4)",
+        "define": "available"
+      },
+      "repairs": {
+        "allowed": [
+          "표가 그 양을 음수로 만들지 않게 고치거나 근거가 되는 불변식을 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "conflicts": [],
+  "changed": true,
+  "weakened": []
+}

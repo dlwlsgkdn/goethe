@@ -14,7 +14,7 @@
       "severity": "note",
       "label": "참고",
       "kind": null,
-      "message": "새 어휘로 이전 범위 small.world 을(를) 읽지 못해 동작을 견주지 못했습니다: 세계 파일을 해석하지 못했습니다: stock A: on_hand 3 (Stock 에 없는 필드 on_hand)",
+      "message": "새 어휘로는 이전 범위 small.world 에서 동작을 견주지 못했습니다: 세계 파일을 해석하지 못했습니다: stock A: on_hand 3 (Stock 에 없는 필드 on_hand)",
       "who": null,
       "location": {
         "file": "new/place_order.goethe",
