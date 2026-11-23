@@ -4,14 +4,15 @@ name: 버전 묶음
 # 그 결과를 bundle/<날짜>-<실행 번호> 브랜치에 올려 묶음 PR을 연다. main 에는 직접 올리지 않는다.
 # 병합은 소유자의 승인 뒤에만 한다(CONVENTIONS.md).
 #
-# 기본 경로는 Claude Code 세션이 같은 스크립트를 돌려 묶음 PR을 여는 것이다(claude-code.md §5.6).
-# 이 워크플로는 같은 일을 Actions 탭에서 하는 다른 입구다.
+# 기본 경로는 Claude Code 세션이 같은 스크립트를 로컬에서 돌려 묶음 PR을 여는 것이다(claude-code.md §5.6).
+# 이 워크플로는 같은 일을 Actions 탭에서 하는 다른 입구이고, 처음부터 손으로만 돈다.
 #
 # 알려진 제약:
 # - GITHUB_TOKEN 으로 PR을 열려면 저장소 설정의 "Allow GitHub Actions to create and approve
 #   pull requests"가 켜져 있어야 한다. 꺼져 있으면 브랜치만 올리고, 요약에 PR을 여는 주소를 남긴다.
-# - GITHUB_TOKEN 이 연 PR과 올린 커밋에는 pull_request·push 워크플로가 돌지 않는다. 그래서 끝에서
-#   ci.yml 과 changes.yml 을 그 브랜치에 workflow_dispatch 로 부른다(이 이벤트는 예외로 돈다).
+# - 2026-11-23 까지는 끝에서 ci.yml 과 changes.yml 을 그 브랜치에 workflow_dispatch 로 불렀다. 검사를 로컬로
+#   옮기면서(ci.yml 의 머리글) 그 호출을 뺐다. 묶음 브랜치의 검사는 묶음 PR을 여는 사람이나 세션이 로컬에서
+#   scripts/check.sh --full 로 돌리고 요약을 PR 본문에 붙인다.
 
 on:
   workflow_dispatch:
@@ -28,18 +29,19 @@ on:
 permissions:
   contents: write
   pull-requests: write
-  actions: write
 
+# 묶음은 한 번에 하나다. 앞의 실행이 끝나기 전에 다시 돌리면 앞의 것을 취소한다. 앞의 실행이 브랜치를 이미
+# 올렸으면 그 브랜치(bundle/<날짜>-<실행 번호>)는 남으니 지운다.
 concurrency:
   group: bundle
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   bundle:
     name: 묶음 PR 열기
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 5
     env:
       PYTHONUTF8: "1"
       TZ: Asia/Seoul
@@ -79,6 +81,5 @@ jobs:
           else
             echo "PR을 열지 못해 브랜치만 올렸습니다. 여기서 여십시오: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/compare/main...${branch}" >> "$GITHUB_STEP_SUMMARY"
           fi
-          gh workflow run ci.yml --ref "$branch"
-          gh workflow run changes.yml --ref "$branch"
+          echo "이 브랜치의 검사는 로컬에서 돌립니다: git fetch origin $branch && git switch $branch && sh scripts/check.sh --full" >> "$GITHUB_STEP_SUMMARY"
           cat "$RUNNER_TEMP/summary.md" >> "$GITHUB_STEP_SUMMARY"

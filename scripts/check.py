@@ -314,7 +314,7 @@ def plan(args):
             continue
         got, missing = interps_for(c.versions)
         for m in missing:
-            label = "%s (%s)" % (c.title, m)
+            label = "%s: %s (%s)" % (c.module, c.title, m)
             why = ("Python %s 을 찾지 못했습니다" % m) if m != "Playwright" else \
                 "Playwright 가 있는 Python 을 찾지 못했습니다(--selftest-python)"
             tasks.append(Task(c, None, label, skip=why))
@@ -323,7 +323,7 @@ def plan(args):
                 tasks.extend(shard_tasks(c, py))
             elif c.func == "selftest":
                 for b in args.browser:
-                    t = Task(c, py, "%s (%s, Python %s)" % (c.title, b, py.version),
+                    t = Task(c, py, "%s: %s (%s, Python %s)" % (c.module, c.title, b, py.version),
                              argv=["{py}", "goethe-playground/tools/selftest_browser.py",
                                    "--browser", b])
                     if b != "chromium":
@@ -331,7 +331,7 @@ def plan(args):
                     tasks.append(t)
             else:
                 label = c.title if c.versions == "one" else "%s (Python %s)" % (c.title, py.version)
-                tasks.append(Task(c, py, label))
+                tasks.append(Task(c, py, "%s: %s" % (c.module, label)))
     return tasks
 
 
@@ -343,12 +343,12 @@ def shard_tasks(c, py):
     out = []
     root = os.path.join("{ids}", py.version)
     for name in shard_names():
-        out.append(Task(c, py, "단위 시험 [%s] (Python %s)" % (name, py.version),
+        out.append(Task(c, py, "goethe-lang: 단위 시험 [%s] (Python %s)" % (name, py.version),
                         argv=["{py}", "../scripts/unit_shards.py", "run", name,
                               "--ids-out", os.path.join(root, py.version, name + ".ids")],
                         cost=SHARD_COST.get(name, 60)))
     deps = list(out)
-    out.append(Task(c, py, "단위 시험이 빠짐없이 한 번씩 (Python %s)" % py.version,
+    out.append(Task(c, py, "goethe-lang: 단위 시험이 빠짐없이 한 번씩 (Python %s)" % py.version,
                     argv=["{py}", "../scripts/unit_shards.py", "check", root, "--versions", py.version],
                     after=deps, cost=5))
     return out

@@ -1,108 +1,87 @@
 name: 검사
 
+# 2026-11-23 부터 자동으로 돌지 않는다. PR, main 푸시, 주 1회 schedule 의 트리거를 껐다.
+# Actions 의 무료 분(월 2,000분)을 이틀 만에 거의 다 써서 소유자가 정했다. 검사는 작업자가 로컬에서
+#   sh scripts/check.sh --full
+# 로 돌리고, 그 요약을 PR 본문의 "확인" 칸에 붙인다(CONVENTIONS.md 의 "검사"). 이 워크플로는 같은 스크립트를
+# Actions 탭에서 손으로 돌리는 입구로 남긴다. 다시 켤 조건도 CONVENTIONS.md 의 "검사"에 있다.
+#
+# 예전에 이 파일의 단계로 적던 검사(회귀 테스트, 시연 재현, 적합성 묶음, 문서 출력 검사, §8 표의 일치, 단위 시험,
+# VERSION 과 CHANGELOG 의 일치, press 의 시험과 site/ 의 일치)는 이제 scripts/check.py 의 목록에 있다.
+# 그래서 로컬과 Actions 가 같은 검사를 돈다.
+
 on:
-  pull_request:
-  push:
-    branches: [main]
-  # 커밋 없이도 바뀌는 것(브라우저, CDN)을 위해 주 1회 돈다(설계 8.4). 월요일 06:00 KST.
-  schedule:
-    - cron: "0 21 * * 0"
   workflow_dispatch:
+    inputs:
+      python-versions:
+        description: 'Python 판(JSON 목록). 옛 행렬은 ["3.9", "3.13", "3.14"]'
+        required: false
+        default: '["3.9", "3.13", "3.14"]'
+      browsers:
+        description: 'selftest 의 브라우저(JSON 목록). 예: ["chromium", "firefox", "webkit"]. 빈 목록 []이면 selftest 를 건너뜀'
+        required: false
+        default: '["chromium"]'
 
 permissions:
   contents: read
 
+# 같은 브랜치에서 다시 돌리면 앞의 실행을 취소한다.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 # runs-on 을 ubuntu-24.04 로 고정한다. ubuntu-latest 는 이미 ubuntu-26.04 로 돌고
 # (2026-11-22 main 의 실행 기록), actions/python-versions 에는 Python 3.9 의
-# ubuntu-26.04 빌드가 없어 setup-python 이 3.9 를 찾지 못한다. 3.13 과 3.14 는
-# 24.04 빌드가 있다.
+# ubuntu-26.04 빌드가 없어 setup-python 이 3.9 를 찾지 못한다.
 
 jobs:
-  goethe-lang:
-    name: goethe-lang (Python ${{ matrix.python-version }})
+  check:
+    name: scripts/check.sh --full (Python ${{ matrix.python-version }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    # 러너는 2코어다. 단위 시험을 조각으로 둘씩 동시에 돌려 한 판이 6~8분쯤 걸릴 것으로 본다(Actions 에서
+    # 재지 않았다). 예전에는 10분 제한에 걸려 취소되었다.
+    timeout-minutes: 12
     strategy:
-      # 한 판의 실패가 다른 판을 취소하지 않게 한다. 어느 판에서 깨졌는지가 곧 정보다.
       fail-fast: false
       matrix:
-        # 3.9: 검사기가 내건 하한(run_demo.sh). 3.13: README 가 실행을 확인했다고 적은 판.
-        # 3.14: 브라우저의 Pyodide 314 가 쓰는 판(설계 8.4).
-        python-version: ["3.9", "3.13", "3.14"]
+        python-version: ${{ fromJSON(inputs.python-versions) }}
     env:
       PYTHONUTF8: "1"
-    defaults:
-      run:
-        working-directory: goethe-lang/prototype
     steps:
       - uses: actions/checkout@v4
+        with:
+          # 바뀐 모듈과 PR 규칙을 보려면 main 과의 병합 기준이 있어야 한다.
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
-      - name: 검사기 회귀 테스트
-        run: python3 -m unittest test_goethe
-      - name: 시연 재현
+      - name: 전체 검사
+        # selftest 는 아래 작업이, PR 규칙은 changes.yml 이 본다.
         run: |
-          sh run_demo.sh > /tmp/demo_output.txt
-          diff /tmp/demo_output.txt demo_output.txt
-      - name: 적합성 묶음
-        working-directory: goethe-lang
-        run: python3 -m tests.conformance
-      - name: 문서 출력 검사
-        working-directory: goethe-lang
-        run: python3 -m tests.doc_outputs
-      - name: guide-ai.md §8 의 표와 진단 레지스트리의 일치
-        working-directory: goethe-lang
-        run: python3 tools/diagnostics_table.py --check
-      - name: 적합성 묶음, 문서 출력 검사, 진단 레지스트리의 테스트
-        working-directory: goethe-lang
-        run: python3 -m unittest discover -s tests -t .
-      # 작업 PR은 VERSION 을 고치지 않으므로(changes.yml) 이 일치는 지난 묶음의 항목을 가리킨다.
-      - name: VERSION과 CHANGELOG의 일치
-        working-directory: goethe-lang
-        run: grep -q "^## $(cat VERSION) " CHANGELOG.md
-
-  goethe-playground:
-    name: goethe-playground (press, Python ${{ matrix.python-version }})
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        # 두 판에서 build.py --check 가 커밋된 site/ 와 바이트까지 같아야 한다(설계 8.4 press).
-        python-version: ["3.9", "3.14"]
-    env:
-      PYTHONUTF8: "1"
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ matrix.python-version }}
-      - name: VERSION과 CHANGELOG의 일치
-        working-directory: goethe-playground
-        run: grep -q "^## $(cat VERSION) " CHANGELOG.md
-      - name: 빌드의 테스트
-        working-directory: goethe-playground/press
-        run: python3 -m unittest test_press
-      - name: 커밋된 site/ 와 원본의 일치
-        run: python3 goethe-playground/press/build.py --check
+          sh scripts/check.sh --full --python python --skip pg-selftest --skip repo-pr \
+            --jobs 2 --timeout 10 --summary-md "$RUNNER_TEMP/summary.md"
+      - name: 요약
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/summary.md" ]; then cat "$RUNNER_TEMP/summary.md" >> "$GITHUB_STEP_SUMMARY"; fi
 
   goethe-playground-selftest:
     name: goethe-playground (selftest, ${{ matrix.browser }})
+    if: ${{ inputs.browsers != '[]' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
-        browser: ${{ github.event_name == 'schedule' && fromJSON('["chromium", "firefox", "webkit"]') || fromJSON('["chromium"]') }}
-    # Firefox 와 WebKit 은 주 1회 기록만 한다. 실패해도 배포를 막지 않는다(설계 8.4 selftest).
+        browser: ${{ fromJSON(inputs.browsers) }}
+    # Firefox 와 WebKit 은 기록만 한다. 실패해도 배포를 막지 않는다(설계 8.4 selftest).
     continue-on-error: ${{ matrix.browser != 'chromium' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - name: Playwright 설치 (CI 에서만 쓴다)
+      - name: Playwright 설치
         run: |
           python3 -m pip install playwright==1.59.0
           python3 -m playwright install --with-deps ${{ matrix.browser }}
@@ -115,3 +94,4 @@ jobs:
           name: selftest-${{ matrix.browser }}
           path: selftest-${{ matrix.browser }}.json
           if-no-files-found: ignore
+          retention-days: 7
