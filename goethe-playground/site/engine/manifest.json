@@ -2,7 +2,7 @@
   "_about": "엔진과 작업실 자료의 이름과 해시, Pyodide 의 판. press/build.py 가 만든다. 손으로 고치지 않는다.",
   "brief": {
     "file": "brief.json",
-    "sha256": "a54d4c787fda7cb36cd43e39459558a03b76c0873d3184af62b4dafc8b469311"
+    "sha256": "2f37cd3382e1fa09b0005e6cc826d1546e9e65adb0b9ef64d602fce10cc87ec0"
   },
   "engine": {
     "bytes": 1732,
@@ -47,10 +47,10 @@
           "sha256": "1ed7d616014978ce9fda6723e2e582ed53b2c44b1da70568e13f4d260d30b688"
         },
         {
-          "bytes": 17794,
-          "file": "goethe_lang/evidence.3630505fdf29.py.txt",
+          "bytes": 20221,
+          "file": "goethe_lang/evidence.5d092398bff6.py.txt",
           "name": "evidence.py",
-          "sha256": "3630505fdf29ac1918f6e1ea6ffc1d306de5f0225516ac7e30f7b442fff0785e"
+          "sha256": "5d092398bff688e37fb192f10409a2d52d5691e7790493a16d26072368d27b08"
         },
         {
           "bytes": 9697,
@@ -107,10 +107,10 @@
           "sha256": "b11628a1cf099156b78a0b8a202a915b56af7584914c3fc9e6cb651867ad7872"
         },
         {
-          "bytes": 9837,
-          "file": "goethe_lang/monitor.ece67fca82b2.py.txt",
+          "bytes": 10497,
+          "file": "goethe_lang/monitor.e2cb0eba474c.py.txt",
           "name": "monitor.py",
-          "sha256": "ece67fca82b29a1d68fbcddb1c338a2289f02edff533ff0840b75eeb984aa5ff"
+          "sha256": "e2cb0eba474c96d276af80cda3bafda47aa3a64fbd29f954f710eda1ece5301a"
         },
         {
           "bytes": 16082,
@@ -119,10 +119,10 @@
           "sha256": "a49462cb29325d310c6a737bc54efb5655d3eff77dbe26bc618fe4acc3509298"
         },
         {
-          "bytes": 44778,
-          "file": "goethe_lang/registry.9ec7cd057669.py.txt",
+          "bytes": 46334,
+          "file": "goethe_lang/registry.68fa343b82c7.py.txt",
           "name": "registry.py",
-          "sha256": "9ec7cd057669f09cf18ff4e7a0320dfe985a2d9fe3c9fe376847cc76228155a6"
+          "sha256": "68fa343b82c775c51ea1d74fa7d8f509bc1f185c5c5dc61eca341a4232d7419e"
         },
         {
           "bytes": 3501,

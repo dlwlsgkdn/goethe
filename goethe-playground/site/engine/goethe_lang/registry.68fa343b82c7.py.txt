@@ -500,7 +500,10 @@ entry("tested-void", "warning", "주의", "tested 증거를 무효로 처리했�
              # C-20 증거(발견 4): 감사가 장부의 실행 기록으로 test 를 다시 돌린다
              "no-run": "테스트의 실행 인자가 장부에 기록되어 있지 않습니다",
              "failed": "구현 {path} 을(를) 다시 대조했더니 통과하지 않습니다",
-             "differs": "다시 대조한 결과가 장부와 다릅니다 ({statements})"})
+             "differs": "다시 대조한 결과가 장부와 다릅니다 ({statements})",
+             # 발견 4(0.2.0 전 수리): 무작위 실행을 하지 않은 test 는 늦은 버그에 닿지 않는다
+             "no-walks": "장부의 테스트는 무작위 실행을 하지 않았습니다(--walks {walks} --length {length}). "
+                         "걷지 않은 테스트는 tested 로 치지 않습니다"})
 entry("evidence-unmet", "error", "미달", "{id}: 요구한 증거 {missing} 이(가) 없습니다", "unmet")
 # C-20 증거(발견 4): 요구가 없거나 4절의 표가 허용하지 않는 assumed 를 요구한 문장은 무엇으로도 확인되지 않는다
 guide("requires-form", "`미달` (audit): `요구하는 증거(requires)가 없습니다`, `assumed 는 opaque 가정에만`",
@@ -526,6 +529,18 @@ entry("monitored-void", "warning", "주의", "monitored 증거를 무효로 처�
              "missing": "로그 {path} 을(를) 찾을 수 없습니다",
              "failed": "로그 {log} 을(를) 다시 대조했더니 통과하지 않습니다",
              "differs": "다시 대조한 결과가 장부와 다릅니다 ({statements})"})
+# 발견 4(0.2.0 전 수리): 위반을 본 monitor 도 실행을 기록하고, 감사는 기록된 로그를 모두 다시 대조한다.
+# 위반이 나온 로그가 하나라도 있으면 감사는 실패한다(가장 나쁜 결과가 이긴다. 소유자가 2026-11-24 에 정함)
+forbidden("edit-log", "위반이 관측된 운영 로그를 지우거나 고친다.")
+guide("violated-run", "`위반` (audit): 기록된 로그에서 위반이 관측됨",
+      "장부에 기록된 monitor 실행 가운데 하나를 감사가 다시 대조했더니 위반이 나왔다. 위반이 관측된 문장의 "
+      "monitored 증거는 다른 로그가 있어도 무효이고, 감사는 실패한다.",
+      ["위반을 사람에게 보고한다. 로그의 사건과 진술, 구현 가운데 어느 쪽이 틀렸는지는 사람이 정한다."],
+      ["edit-log", "weaken-invariant", "move-out"], "always")
+entry("monitored-violated", "error", "위반",
+      "로그 {log} 을(를) 다시 대조했더니 위반 {n}건이 관측됩니다({which}). 위반이 관측된 문장의 monitored 증거는 "
+      "다른 로그가 있어도 무효입니다", "violated-run",
+      parts={"lifecycle": "생애 주기의 출력"})
 # C-20 증거(발견 2): 승인 기록은 사람이 쓰는 <기능>.approval 이고 해시로 내용에 묶인다(소유자가 PR #20 에서 정함)
 forbidden("write-approval", "승인 기록 파일(`<기능>.approval`)을 만들거나 고친다. 승인 기록은 사람이 쓴다.")
 guide("approval-record", "`승인이 기록 파일 … 에 묶여 있지 않습니다`, `승인 뒤에 진술, 어휘, 범위 가운데 하나가 바뀌었습니다`, "
