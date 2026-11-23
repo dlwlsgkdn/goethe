@@ -7,9 +7,9 @@ assumes
 observes
   received : Complete, Reopen, Archive
   emitted  : TaskCompleted, TaskReopened
-  state    : Order.state
+  state    : Task.state
 
-lifecycle Order.state                     resting: Open, Done, Archived
+lifecycle Task.state                     resting: Open, Done, Archived
   | # | in       | on                        | when   | next     | emits         |
   | 1 | Open     | Complete                  | always | Done     | TaskCompleted |
   | 2 | Done     | Reopen                    | always | Open     | TaskReopened  |
@@ -20,7 +20,7 @@ lifecycle Order.state                     resting: Open, Done, Archived
   requires checked
 
 always
-  I1  for every order in orders in Archived: count of TaskCompleted(order) at least 1
+  I1  for every task in tasks in Archived: count of TaskCompleted(task) at least 1
       requires checked
 
 within

@@ -1,18 +1,29 @@
 vocabulary Seats                          owner: human
 
-entity Order                 -- 예약 한 건. 검사기가 이 이름만 받는다.
+type Count is integer, at least 0
+
+entity Booking
+  seats : list of SeatLine, at least 1 item, unique by show
   state : one of Requested, Held, Confirmed, Released
 
-define free(stock) : Count
-  is stock.on_hand - stock.reserved
+entity SeatLine
+  show  : Show
+  count : Count
+
+entity Show
+  capacity : Count
+  held     : Count
+
+define free(show) : Count
+  is show.capacity - show.held
   since BookSeats.I1
 
-define seats_fit(order) : yes or no
-  is for every line in order.lines:
-       free(stock of line.sku) at least line.quantity
+define seats_fit(booking) : yes or no
+  is for every line in booking.seats:
+       free(show of line.show) at least line.count
 
-event SeatsHeld(order, line)
-  effect: stock of line.sku reserved increases by line.quantity
+event SeatsHeld(booking, line)
+  effect: show of line.show held increases by line.count
 
-event SeatsFreed(order, line)
-  effect: stock of line.sku reserved decreases by line.quantity
+event SeatsFreed(booking, line)
+  effect: show of line.show held decreases by line.count

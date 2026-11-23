@@ -52,7 +52,7 @@ STATIC = os.path.join(PLAYGROUND, "static")
 SITE = os.path.join(PLAYGROUND, "site")
 ENGINE_DIR = os.path.join(SITE, "engine")
 
-FRAME_ORDER = ["order", "machine", "seats"]
+FRAME_ORDER = ["order", "machine", "seats", "booking"]
 ROLES = ("vocab", "world", "feature")
 PAGES = ["workshop.html", "selftest.html"]
 ASSETS = ["workshop.css", "workshop.js", "worker.js", "selftest.js"]

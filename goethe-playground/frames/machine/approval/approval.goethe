@@ -1,5 +1,0 @@
-vocabulary Approval                          owner: human
-
--- 검사기는 'entity Order' 의 state 만 생애 주기로 읽는다. 문서를 Order 로 적는다.
-entity Order
-  state : one of Draft, InReview, Approved, Rejected
