@@ -29,7 +29,7 @@ PACKAGE_DIR = os.path.join(conformance.PROTOTYPE, conformance.PACKAGE)
 sys.path.insert(0, conformance.PROTOTYPE)
 sys.path.insert(0, os.path.join(conformance.GOETHE_LANG, "tools"))
 
-from goethe_lang import registry  # noqa: E402
+from goethe_lang import registry, result  # noqa: E402
 from goethe_lang.errors import GoetheError  # noqa: E402
 
 import diagnostics_table  # noqa: E402
@@ -79,6 +79,8 @@ class JsonCasesTest(unittest.TestCase):
                 res, code = expected_json(c)
                 for key in ("format", "command", "exit", "summary", "diagnostics", "errors", "warnings"):
                     self.assertIn(key, res)
+                # 결과 꼴의 판: 기대 출력은 지금의 판으로 찍혀 있어야 한다(꼴을 바꾸면 판을 올리고 다시 찍는다)
+                self.assertEqual(res["format"], result.FORMAT)
                 self.assertEqual(res["exit"], code)
                 self.assertEqual(res["summary"]["result"], {0: "pass", 1: "fail"}.get(code, "error"))
                 self.assertEqual(res["summary"]["errors"],
