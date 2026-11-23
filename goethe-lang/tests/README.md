@@ -53,7 +53,7 @@ python3 tools/diagnostics_table.py --check   docs/guide-ai.md §8 의 표가 진
 | `c01-demo-6-diff` | `diff place_order.goethe place_order_v2.goethe` |
 | `c01-demo-7-monitor-ok` | `monitor place_order.goethe log_ok.jsonl` |
 | `c01-demo-8-monitor-late` | `monitor place_order.goethe log_late.jsonl`. `log_late.jsonl`에 대한 위반 사례이기도 합니다 |
-| `c01-demo-9-audit` | `audit place_order.goethe`. 앞의 여덟 실행을 `setup`으로 다시 돌려 같은 장부를 만듭니다 |
+| `c01-demo-9-audit` | `audit place_order.goethe`. 앞의 여덟 실행 가운데 장부를 쓰지 않는 `questions`를 뺀 일곱을 `setup`으로 다시 돌려 같은 장부를 만듭니다 |
 
 `docs/guide-ai.md` §8 표의 결과 종류마다 부정 예시 하나씩입니다. 고정 자료는 `fixtures/`에 있고, 모두 `prototype/`의 원본에서 한 군데만 바꾼 것입니다.
 
@@ -170,10 +170,11 @@ goethe-playground가 같은 인터프리터에서 부르는 `goethe.run(argv, pr
 | `c20-compare-test-patch` | 7 | `c20_impl_patch.py`: 검사기의 비교 함수를 바꿔치기하는 버그 구현. 구현이 별도 프로세스에서 돌아 늦은 승인의 반례로 실패합니다 |
 | `c20-compare-test-forge` | 7 | `c20_impl_forge.py`: 불러올 때 통과한 것처럼 찍고 프로세스를 끝내는 구현. 불러오지 못한 구현(종료 코드 2)입니다 |
 | `c20-compare-json-test-forge` | 7 | 위의 `--json` 판(`impl-load`) |
-| `c20-compare-test-late-loss` | 7 | `c20_impl_late_loss.py`: 사건 40개 뒤에 환불을 잃는 구현. 기본 길이 60걸음의 무작위 실행에서 실패합니다 |
+| `c20-compare-test-late-loss` | 7 | `c20_impl_late_loss.py`: 사건 40개 뒤에 환불을 잃는 구현. 기본 길이 60걸음의 무작위 실행에서 실패합니다(`--walks 100`) |
 | `c20-compare-test-raises` | 7 | `c20_impl_raises.py`: 결제 거절에서 예외를 내는 구현. 그 사건까지의 가장 짧은 반례로 실패합니다 |
 | `c20-compare-test-dies` | 7 | `c20_impl_dies.py`: 늦은 승인에서 프로세스를 끝내는 구현. 가장 짧은 반례로 실패합니다 |
 | `c20-compare-json-test-dies` | 7 | 위의 `--json` 판 |
+| `c20-compare-json-test-unstable` | 7 | `c20_impl_unstable.py`: 전역 카운터로 사건 3만 개째에 프로세스를 끝내는 구현. 하나씩 다시 넣으면 끝나지 않아 시나리오를 댈 수 없지만 통과하지 않습니다(`impl-unstable`) |
 | `c20-compare-test-no-drop` | 12 | `c20_compare_no_drop.goethe`: A1의 `if broken`에서 `drop`을 뺌. 사건을 버리는 구현(`order_service.py`)이 실패합니다 |
 | `c20-compare-diff-no-drop` | 12 | 같은 진술과의 `diff`. `drop`을 지운 변경이 동작의 차이로 보입니다 |
 | `c20-compare-json-broken-action` | 12 | `c20_compare_broken_typo.goethe`: `if broken: dorp, emit Alert`. 오류(`broken-action`)입니다 |
