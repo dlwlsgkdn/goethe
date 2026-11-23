@@ -54,8 +54,9 @@ class ImplProcess:
     def __init__(self, impl_path, deadline):
         self.deadline = deadline
         self.work = tempfile.mkdtemp(prefix="goethe-impl-")
-        # -I: 이 스크립트의 폴더(goethe_lang/)를 sys.path 에 넣지 않아, 구현의 import 가 검사기의 모듈에 걸리지 않는다
-        argv = [sys.executable, "-I", "-B", "-X", "utf8", HOST, os.path.abspath(impl_path)]
+        # implhost.py 가 자기 폴더(goethe_lang/)를 sys.path 에서 빼므로 구현의 import 가 검사기의 모듈에 걸리지 않는다.
+        # PYTHONPATH 와 사용자 site-packages 는 예전(같은 프로세스)처럼 구현에 닿는다
+        argv = [sys.executable, "-B", "-X", "utf8", HOST, os.path.abspath(impl_path)]
         try:
             self.p = subprocess.Popen(argv, cwd=self.work, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
         except Exception as e:   # noqa: BLE001 — 프로세스를 띄우지 못하는 곳(브라우저의 Pyodide 따위)
@@ -71,11 +72,17 @@ class ImplProcess:
 
     def request(self, msg=None):
         if msg is not None:
-            try:
-                self.p.stdin.write((json.dumps(msg) + "\n").encode("utf-8"))
-                self.p.stdin.flush()
-            except OSError:
-                pass   # 프로세스가 이미 끝났다. 아래에서 답이 없는 것으로 드러난다
+            self.post(msg)
+        return self.receive()
+
+    def post(self, msg):
+        try:
+            self.p.stdin.write((json.dumps(msg) + "\n").encode("utf-8"))
+            self.p.stdin.flush()
+        except OSError:
+            pass   # 프로세스가 이미 끝났다. 받을 때 답이 없는 것으로 드러난다
+
+    def receive(self):
         try:
             line = self.lines.get(timeout=max(self.deadline - time.monotonic(), 0.001))
         except queue.Empty:
@@ -139,9 +146,15 @@ def world_dict(vocab, world):
             "entities": ents}
 
 
-def compare(model, r, got, obs):
-    states, dyn = model.observe(r.st)
-    if Counter(r.em) != Counter(tuple(x) for x in got):
+def compare(model, r, got, obs, cache=None):
+    """구현의 출력(got, obs)이 진술의 걸음 r 과 다르면 그 다름의 글, 같으면 None. cache 는 r 마다의 기대를 모은다."""
+    hit = cache.get(id(r)) if cache is not None else None
+    if hit is None:
+        hit = (r, Counter(r.em), model.observe(r.st))
+        if cache is not None:
+            cache[id(r)] = hit   # r 을 함께 두어 id 가 다시 쓰이지 않게 한다
+    _, want, (states, dyn) = hit
+    if want != Counter(tuple(x) for x in got):
         return part("test-mismatch", "emits", emits=fmt_ems([tuple(x) for x in got]))
 
     def fields(keys):
@@ -167,7 +180,7 @@ def run_test(args):
         vocab, feat, world, ws = load(args.feature, args.world)
         warn(res, ws)
         check_world_stocks(world)
-        model = Model(vocab, feat, world)
+        model = Model(vocab, feat, world, memo={})   # 무작위 실행이 같은 상태를 거듭 지나므로 걸음을 모은다
         rep = explore(model, args.max_states)
     except GoetheError as e:
         return failed(res, e)
@@ -206,26 +219,40 @@ class Runner:
 
     def __init__(self, path, wd, deadline, host):
         self.path, self.wd, self.deadline, self.host = path, wd, deadline, host
-        self.out = []
+        self.out, self.pending = [], None
 
     def close(self):
         if self.host is not None:
             self.host.close()
             self.host = None
 
-    def batch(self, key, items):
-        """(항목마다의 결과, 글, 예외가 난 자리, 끝남). 끝남은 (프로세스가 끝난 항목, 종료 코드, 끝나게 한 걸음의 수)다."""
+    def post(self, key, items):
+        """묶음 하나를 보내 두고 답은 collect() 로 받는다. 검사기가 앞 묶음을 견주는 동안 구현이 다음 묶음을 돈다."""
+        self.pending = (key, items)
+        self.host.post({key: items})
+
+    def collect(self):
+        """보내 둔 묶음의 (항목마다의 결과, 글, 예외가 난 자리, 끝남). 끝남은 (프로세스가 끝난 항목, 종료 코드,
+        끝나게 한 걸음의 수)다. 하나씩 다시 보내도 끝나지 않으면(앞선 건들에 기대어 끝나는 구현) 끝난 항목이 None 이다."""
+        key, items = self.pending
+        self.pending = None
         try:
-            reply = self.host.request({key: items})
+            reply = self.host.receive()
             return reply.get("results", []), reply.get("out", ""), reply.get("fail"), None
-        except HostDied:
+        except HostDied as e:
+            first = e.code
             self.close()
         results, out = [], ""
         for i, item in enumerate(items):        # 하나씩 다시 보내 프로세스가 끝나는 항목을 찾는다
             try:
                 reply = self.send(key, item)
             except HostDied as e:
-                return results, out, None, (i, e.code, self.shortest(steps_of(key, item)))
+                n, before = self.shortest(steps_of(key, item))
+                if key == "walks" and before is not None:   # 끝나기 전의 걸음들도 견준다. 앞선 불일치가 먼저다
+                    base = len(out)
+                    out += before.get("out", "")
+                    results += [shift(r, base, key) for r in before.get("results", [])]
+                return results, out, None, (i, e.code, n)
             base = len(out)
             out += reply.get("out", "")
             results += [shift(r, base, key) for r in reply.get("results", [])]
@@ -233,7 +260,7 @@ class Runner:
                 fault = dict(reply["fail"])
                 fault["at"] = [i, fault["at"][1]]
                 return results, out, fault, None
-        return results, out, None, None
+        return results, out, None, (None, first, None)
 
     def send(self, key, item):
         if self.host is None:
@@ -245,14 +272,25 @@ class Runner:
             raise
 
     def shortest(self, steps):
-        """새 프로세스에 사건열 steps 의 앞부분을 넣어 가며 프로세스가 끝나는 가장 짧은 길이를 찾는다.
-        다시 끝나지 않으면(앞선 건들에 기대는 구현) None 이다."""
+        """새 프로세스에 사건열 steps 의 앞부분을 넣어 가며 프로세스가 끝나는 가장 짧은 길이 n 과, 길이 n - 1 의
+        답(끝나기 전의 걸음들. 없으면 None)을 돌려준다. 다시 끝나지 않으면 n 은 None 이다."""
+        before = None
         for n in range(1, len(steps) + 1):
             try:
-                self.send("walks", steps[:n])
+                reply = self.send("walks", steps[:n])
             except HostDied:
-                return n
-        return None
+                return n, before
+            if reply.get("fail"):
+                return None, before
+            before = reply
+        return None, before
+
+
+def wire(key, chunk):
+    """묶음 하나를 구현의 프로세스에 보낼 꼴로."""
+    if key == "cases":
+        return [[tr, evn, o] for tr, evn, o, _, _ in chunk]
+    return [[[evn, o] for evn, o, _, _ in w] for w in chunk]
 
 
 def steps_of(key, item):
@@ -289,6 +327,10 @@ def compare_all(args, res, model, rep, feat, vocab, world, run):
             what = part("test-mismatch", "exited", status=died[1])
         return fail(tr, st, r, tr[-1][1], what)
 
+    def unstable(died):
+        if died is not None and died[0] is None:   # 하나씩 다시 넣으면 끝나지 않는다. 시나리오를 댈 수 없다
+            raise GoetheError("impl-unstable", {"file": rel(args.impl), "role": "impl"}, status=died[1])
+
     def cut(steps, fault, died):
         """예외가 났거나 프로세스가 끝난 걸음까지의 시나리오."""
         n = fault["at"][1] + 1 if fault is not None else (died[2] or len(steps))
@@ -302,21 +344,10 @@ def compare_all(args, res, model, rep, feat, vocab, world, run):
                 r = safe_step(model, st, evn, o)
                 if r.kind not in skip:
                     cases.append((tr, evn, o, st, r))
-    for k in range(0, len(cases), CHUNK):
-        chunk = cases[k:k + CHUNK]
-        results, out, fault, died = run.batch("cases", [[tr, evn, o] for tr, evn, o, _, _ in chunk])
-        for j, (got, obs, pos) in enumerate(results):
-            tr, evn, o, st, r = chunk[j]
-            what = compare(model, r, got, obs)
-            if what:
-                run.out.append(out[:pos])
-                return fail(tr + [(evn, o)], st, r, o, what)
-        run.out.append(out)
-        if fault is not None or died is not None:
-            i = fault["at"][0] if fault is not None else died[0]
-            tr, evn, o, _, _ = chunk[i]
-            return broke(cut(tr + [(evn, o)], fault, died), fault, died)
     exhaustive = len(cases)
+    jobs = [("cases", cases[k:k + CHUNK]) for k in range(0, len(cases), CHUNK)]
+    if jobs:
+        run.post(jobs[0][0], wire(*jobs[0]))   # 구현이 첫 묶음을 도는 동안 무작위 실행을 정한다
 
     rng = random.Random(args.seed)
     walks = []                                   # 걸음은 모델만으로 미리 정한다. 구현의 출력은 걸음을 바꾸지 않는다
@@ -330,20 +361,39 @@ def compare_all(args, res, model, rep, feat, vocab, world, run):
             steps.append((evn, o, st, r))
             st = r.st
         walks.append(steps)
-    for k in range(0, len(walks), WALK_CHUNK):
-        chunk = walks[k:k + WALK_CHUNK]
-        results, out, fault, died = run.batch("walks", [[[evn, o] for evn, o, _, _ in w] for w in chunk])
-        for j, got_steps in enumerate(results):
-            for n, (got, obs, pos) in enumerate(got_steps):
-                evn, o, st, r = chunk[j][n]
-                what = compare(model, r, got, obs)
+    jobs += [("walks", walks[k:k + WALK_CHUNK]) for k in range(0, len(walks), WALK_CHUNK)]
+    if jobs and run.pending is None:
+        run.post(jobs[0][0], wire(*jobs[0]))
+    expected = {}
+    for n_job, (key, chunk) in enumerate(jobs):
+        results, out, fault, died = run.collect()
+        if fault is None and died is None and n_job + 1 < len(jobs):
+            run.post(jobs[n_job + 1][0], wire(*jobs[n_job + 1]))   # 이 묶음을 견주는 동안 구현은 다음 묶음을 돈다
+        if key == "cases":
+            for j, (got, obs, pos) in enumerate(results):
+                tr, evn, o, st, r = chunk[j]
+                what = compare(model, r, got, obs, expected)
                 if what:
                     run.out.append(out[:pos])
-                    return fail([(e, oo) for e, oo, _, _ in chunk[j][:n + 1]], st, r, o, what)
+                    return fail(tr + [(evn, o)], st, r, o, what)
+        else:
+            for j, got_steps in enumerate(results):
+                for n, (got, obs, pos) in enumerate(got_steps):
+                    evn, o, st, r = chunk[j][n]
+                    what = compare(model, r, got, obs, expected)
+                    if what:
+                        run.out.append(out[:pos])
+                        return fail([(e, oo) for e, oo, _, _ in chunk[j][:n + 1]], st, r, o, what)
         run.out.append(out)
+        unstable(died)
         if fault is not None or died is not None:
             i = fault["at"][0] if fault is not None else died[0]
-            return broke(cut([(e, oo) for e, oo, _, _ in chunk[i]], fault, died), fault, died)
+            if key == "cases":
+                tr, evn, o, _, _ = chunk[i]
+                steps = tr + [(evn, o)]
+            else:
+                steps = [(e, oo) for e, oo, _, _ in chunk[i]]
+            return broke(cut(steps, fault, died), fault, died)
     cases = exhaustive + sum(len(w) for w in walks)
     res.update(states=rep["states"], exhaustive=exhaustive, walks=args.walks, length=args.length,
                random=cases - exhaustive, cases=cases)

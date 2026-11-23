@@ -5,9 +5,10 @@
 검사기는 이 프로세스가 돌려준 출력(내보낸 사건과 observe() 의 값)만 데이터로 읽어 진술과 견준다.
 그래서 구현이 검사기의 함수를 바꿔치기하거나 결과를 꾸며 찍어도 검사기의 판정에 닿지 못한다.
 
-  python3 -I implhost.py <구현 파일>
+  python3 implhost.py <구현 파일>
 
-구현 파일의 폴더가 sys.path 의 맨 앞에 들어간다. -I 로 띄우므로 이 스크립트의 폴더(goethe_lang/)는 들어가지 않는다.
+구현 파일의 폴더가 sys.path 의 맨 앞에 들어간다. 이 스크립트의 폴더(goethe_lang/)는 sys.path 에서 빼서 구현의 import 가
+검사기의 모듈에 걸리지 않게 한다. PYTHONPATH 와 사용자 site-packages 는 예전처럼 구현에 닿는다.
 
 주고받는 것은 줄마다 JSON 하나다. 이 프로세스의 표준 출력(파일 기술자 1)은 시작할 때 표준 오류로 돌려 두고,
 그 전에 복제해 둔 기술자로만 답한다. 구현이 print 로 찍는 글은 모아 두었다가 답에 실어 보낸다.
@@ -22,12 +23,17 @@ case 하나는 새 Service 에 시나리오를 차례로 넣고 마지막 사건
 사건을 차례로 넣으며 걸음마다 결과를 낸다. 구현이 예외를 내면 거기서 멈추고 fail 에 그 자리
 {"at": [case 또는 walk 의 차례, 걸음], "exception", "detail"} 를 싣는다.
 """
-import contextlib
-import importlib.util
-import io
-import json
 import os
 import sys
+
+# 이 스크립트의 폴더(goethe_lang/)를 다른 모듈을 가져오기 전에 sys.path 에서 뺀다. os 와 sys 는 이미 올라와 있다
+if sys.path and os.path.abspath(sys.path[0] or ".") == os.path.dirname(os.path.abspath(__file__)):
+    del sys.path[0]
+
+import contextlib  # noqa: E402
+import importlib.util  # noqa: E402
+import io  # noqa: E402
+import json  # noqa: E402
 
 
 def _jsonable(v):
@@ -35,8 +41,10 @@ def _jsonable(v):
 
 
 def _plain(v):
+    """글이 아닌 열쇠를 타입이 드러나는 글로 바꾼다. JSON 은 수 열쇠 1 을 글 "1" 로 바꿔 이름과 같아지게 하므로
+    수 열쇠는 "int:1" 이 되어 진술의 이름과 맞지 않는다(observe() 가 이름 대신 수를 쓰면 예전처럼 불일치다)."""
     if isinstance(v, dict):
-        return {k if isinstance(k, str) else repr(k): _plain(x) for k, x in v.items()}
+        return {k if isinstance(k, str) else f"{type(k).__name__}:{k!r}": _plain(x) for k, x in v.items()}
     if isinstance(v, (list, tuple)):
         return [_plain(x) for x in v]
     return v
@@ -96,7 +104,7 @@ def main(path):
                             svc.handle(e, oo)
                         step = len(trace)
                         got = svc.handle(evn, o)
-                        obs = svc.observe()
+                        obs = _plain(svc.observe())
                         results.append([list(got), obs, buf.tell()])
                     except BaseException as e:   # noqa: BLE001
                         fail = {"at": [i, step], "exception": type(e).__name__, "detail": str(e)[:300]}
@@ -108,7 +116,7 @@ def main(path):
                         svc = service(world)
                         for step, (e, oo) in enumerate(walk):
                             got = svc.handle(e, oo)
-                            out.append([list(got), svc.observe(), buf.tell()])
+                            out.append([list(got), _plain(svc.observe()), buf.tell()])
                         results.append(out)
                     except BaseException as e:   # noqa: BLE001
                         results.append(out)
