@@ -49,7 +49,7 @@ python3 tools/diagnostics_table.py --check   docs/guide-ai.md §8 의 표가 진
 | `c01-demo-2-check-missing-row` | `check place_order_missing_row.goethe` |
 | `c01-demo-3-test` | `test place_order.goethe --impl order_service.py` |
 | `c01-demo-4-test-buggy` | `test place_order.goethe --impl order_service_buggy.py` |
-| `c01-demo-5-questions` | `questions place_order.goethe`. 변이 7개에서 질문 2개가 남는 사례이기도 합니다 |
+| `c01-demo-5-questions` | `questions place_order.goethe`. 변이 34개에서 질문 8개가 남는 사례이기도 합니다(C-20 비교 전에는 변이 7개에서 질문 2개) |
 | `c01-demo-6-diff` | `diff place_order.goethe place_order_v2.goethe` |
 | `c01-demo-7-monitor-ok` | `monitor place_order.goethe log_ok.jsonl` |
 | `c01-demo-8-monitor-late` | `monitor place_order.goethe log_late.jsonl`. `log_late.jsonl`에 대한 위반 사례이기도 합니다 |
