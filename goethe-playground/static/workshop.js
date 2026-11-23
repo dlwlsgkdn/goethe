@@ -1,12 +1,16 @@
 // 작업실 0 (설계 3.1절 (다), 4절, 7절, 10절 1단계).
 //
-// 이 스크립트는 검사 결과를 해석하지 않는다. 검사기의 출력 글을 교정지에 그대로 싣고, 판정 줄은
-// 그 글의 라벨 낱말을 세어 만든다(설계 3.4절, 1단계 방식). 원문을 읽는 규칙도 없다. 파일을 가려
-// 넣을 때 첫 줄의 첫 낱말(vocabulary, feature)과 확장자만 본다(설계 3.1절).
+// 이 스크립트는 검사 결과를 해석하지 않는다. 검사기의 출력 글(goethe.render 의 글)을 교정지에 그대로
+// 싣고, 판정 줄은 그 글의 라벨 낱말을 세어 만든다(설계 3.4절, 1단계 방식). 2단계(PG-03)부터는 워커가
+// goethe.run() 의 구조화된 결과도 함께 준다. 이 스크립트가 거기서 읽는 것은 셋뿐이다. 진단의 자리
+// (location 의 file 과 line: 틀린 줄을 원문 칸에서 고른다), 진단의 종류 코드(code: 조판자 주를 고른다),
+// questions 의 진행 알림(변이 n / N)이다. 원문을 읽는 규칙도 없다. 파일을 가려 넣을 때 첫 줄의 첫
+// 낱말(vocabulary, feature)과 확장자만 본다(설계 3.1절).
 //
 // 엔진: 쪽마다 모듈 워커 하나(static/worker.js). 대기열은 가장 최근 작업 하나만 남긴다. 탐색의
 // 시계는 워커가 작업 시작을 알린 때부터, 탭이 보이는 동안만 센다. 3초가 넘으면 [그만두기]를
-// 보이고, check 와 diff 는 30초, questions 는 예상의 2배(30~120초)에 워커를 끝내고 다시 만든다.
+// 보이고, check 와 diff 는 30초에 워커를 끝내고 다시 만든다. questions 는 변이 하나를 끝낼 때마다 오는
+// 진행 알림 사이가 30초를 넘으면 끊는다(2단계 뒤의 방식. 1단계에서는 예상의 2배, 30~120초였다).
 // 엔진을 받는 동안은 3초 뒤 [그만두기], 90초에 끊는다(설계 4절 "취소와 상한").
 
 const $ = (id) => document.getElementById(id);
@@ -136,7 +140,15 @@ class Engine {
       this.changed();
       return;
     }
-    if (msg.progress) return;
+    if (msg.progress) {
+      // questions 의 진행(변이 n / N). 감시의 시계는 이 알림을 진전으로 센다.
+      if (msg.progress.mutant) {
+        cur.progress = msg.progress.mutant;
+        cur.lastProgressMs = cur.visibleMs || 0;
+        this.changed();
+      }
+      return;
+    }
     this.stopClock(cur);
     this.current = null;
     this.next();
@@ -166,6 +178,7 @@ class Engine {
       wasVisible = visible;
       if (!cur.slowShown && cur.visibleMs > 3000) { cur.slowShown = true; this.changed(); }
       if (cur.visibleMs > cur.job.limitMs) { this.cut("timeout"); return; }
+      if (cur.job.idleMs && cur.visibleMs - (cur.lastProgressMs || 0) > cur.job.idleMs) { this.cut("idle"); return; }
       // 원고가 통째로 바뀐 뒤에도 옛 원고의 작업이 1초를 넘겨 돌고 있으면 끊는다(결과는 어차피 버린다).
       if (this.latestGen !== undefined && cur.job.gen !== this.latestGen && cur.visibleMs > 1000) this.cut("stale");
     }, 200);
@@ -200,7 +213,7 @@ class Engine {
     this.worker = null;
     this.state = "idle";
     this.start();
-    this.settle(cur, false, { cut: reason, detail, visibleMs: cur.visibleMs, job: cur.job, cutAt: performance.now() });
+    this.settle(cur, false, { cut: reason, detail, visibleMs: cur.visibleMs, job: cur.job, cutAt: performance.now(), progress: cur.progress || null });
   }
 
   // [그만두기]: 받는 중이면 받기를 그만두고, 검사 중이면 그 작업을 끊는다.
@@ -253,6 +266,8 @@ const S = {
   printed: null, previous: null,
   shown: [],
   maxStates: 20000,
+  questionsIdleMs: 30000, // questions 의 감시: 진행 알림 없이 이만큼 지나면 끊는다(설계 4절). 시험에서만 바꾼다
+  spot: null,      // 마지막으로 찍은 판의 틀린 자리 {role, line, statement, message}. 원문 칸에서 고른다
   trial: null,     // 넣어 본 입력을 보는 중이면 {key, label, origin: {frame, sample}}. 이때는 아무것도 저장하지 않는다
   dirty: false,    // 불러온 뒤 사람이 고쳤는가. 고치지 않은 글은 저장하지 않는다
   seen: {},        // 자리마다 이 탭이 마지막으로 읽거나 쓴 원고. 다른 탭의 저장을 알아보는 데 쓴다
@@ -660,15 +675,21 @@ function updateScope(checkRun) {
   }
 }
 
+// 결과의 진단 가운데 종류 코드가 code 인 것이 있는가. 조판자 주는 출력의 글자가 아니라 코드로 고른다(설계 4절).
+function hasCode(run, code) {
+  const res = run.result;
+  return Boolean(res && (res.diagnostics || []).some((d) => d.code === code));
+}
+
 function notesFor(run, kind) {
   const out = [];
   if (run.crash) {
-    out.push(`검사기가 이 원고를 읽다가 멈췄습니다 (${run.crash.exception}, ${run.crash.function}). 교정지에는 멈추기 전까지 나온 출력만 있습니다. 흔한 까닭은 틀 카드의 "쓸 수 없는 것"에 있습니다.`);
+    out.push(`검사기가 이 원고를 읽다가 멈췄습니다 (${run.crash.exception}, ${run.crash.function}). 검사기가 메시지를 달지 못한 예외라 교정지에는 아무 글도 없고 종료 코드는 3입니다(터미널에서는 파이썬의 예외 보고와 종료 코드 1입니다). 흔한 까닭은 틀 카드의 "쓸 수 없는 것"에 있습니다.`);
   }
-  if (run.stdout.includes("상태 상한")) {
+  if (hasCode(run, "truncated")) {
     out.push(`이 작업실은 상태 ${S.maxStates}개까지만 탐색합니다. 더 큰 범위는 터미널에서 --max-states 를 주고 돌리시면 됩니다.`);
   }
-  if (run.stdout.includes("공허함")) {
+  if (hasCode(run, "vacuous")) {
     out.push("공허함은 범위 안에서 그 행에 닿는 시나리오가 없다는 뜻입니다. 범위는 모든 행이 쓰이도록 골라야 합니다.");
   }
   if (S.frame.id !== "order" && /주문/.test(run.stdout)) {
@@ -677,7 +698,7 @@ function notesFor(run, kind) {
   if (kind === "diff") {
     out.push("의미 diff 는 어휘와 범위의 차이를 보지 못합니다. 두 판 모두 지금의 어휘와 범위로 돌았습니다.");
   }
-  if (run.exit === 2 && run.stderr) {
+  if (hasCode(run, "bad-arguments")) {
     out.push("검사기가 명령의 인자를 받지 못했습니다. 파일 이름에 공백이나 특수한 글자가 없는지 보십시오.");
   }
   return out;
@@ -712,6 +733,8 @@ function refreshBusy() {
   } else if (e && e.current) {
     text = KIND_TEXT[e.current.job.kind] || "검사 중입니다…";
     if (e.current.slowShown) { text = "아직 탐색하고 있습니다."; stop = true; }
+    const pr = e.current.progress;
+    if (pr) text += ` 변이 ${pr.done} / ${pr.total}`;
   } else if (e && e.pending) {
     text = "앞 작업이 끝나기를 기다리는 중입니다…";
   } else if (S.lazyNote && e && e.state === "idle") {
@@ -808,6 +831,8 @@ function renderRun(run, kind, prevRun) {
 
 function clearProof() {
   S.shown = [];
+  S.spot = null;
+  renderSpot();
   $("runs").replaceChildren();
   setNotes([]);
   $("btn-copy-proof").disabled = true;
@@ -824,6 +849,79 @@ function proofText() {
   return S.shown.map((e) => (e.kind === "diff" ? `# ${e.run.argv[1]} 은(는) 직전에 찍은 판의 기능 파일이다(작업실 안에서만 있는 이름).\n` : "")
     + `$ python3 goethe.py ${cmdLine(e.run.argv)}\n${e.run.stdout}${e.run.stderr}(종료 코드 ${e.run.exit})\n`
     + (e.run.crash ? `[조판자 주] 검사기가 이 원고를 읽다가 멈췄습니다 (${e.run.crash.exception}, ${e.run.crash.function}).\n` : "")).join("\n");
+}
+
+// ───────────────────────── 틀린 자리 ─────────────────────────
+//
+// 검사기가 결과의 진단에 실은 자리(location 의 file, line, statement)로 원문 칸의 틀린 줄을 고른다(설계 3.5절,
+// 10절 2단계의 조건 6. 편집기가 들어오기 전까지는 <textarea> 에서 그 줄을 선택해 보인다). 멈추게 한 오류
+// (errors)를 먼저 보고, 없으면 심각도가 error 인 첫 진단을 본다. 자리의 파일 이름이 세 칸의 이름과 같을
+// 때만 고른다(diff 의 직전 판처럼 칸에 없는 파일은 고르지 않는다). 줄이 없으면 "어딘가"라고 적는다(설계 4절).
+
+const ROLE_OF = { vocabulary: "vocab", world: "world", feature: "feature" };
+
+function spotOf(run, f) {
+  const res = run.result;
+  if (!res) return null;
+  const pool = [...(res.errors || []), ...(res.diagnostics || []).filter((d) => d.severity === "error")];
+  for (const d of pool) {
+    const at = d.location || {};
+    const role = ROLES.find((r) => f[r].name === at.file);
+    if (!role) continue;
+    return { role, line: Number.isInteger(at.line) && at.line > 0 ? at.line : null, statement: at.statement || null,
+      code: d.code, files: f };
+  }
+  return null;
+}
+
+function spotText(sp) {
+  const where = `${ROLE_NAME[sp.role]} 파일 ${sp.files[sp.role].name}`;
+  if (sp.line) return `${where}의 ${sp.line}번째 줄`;
+  if (sp.statement) return `${where}의 문장 ${sp.statement} 어딘가 (검사기가 줄을 알리지 않습니다)`;
+  return `${where} 어딘가 (검사기가 줄을 알리지 않습니다)`;
+}
+
+// 원문 칸 role 의 line 번째 줄을 고른다. 칸 안에서만 굴리고 쪽은 굴리지 않는다(판정 줄이 화면에 남게).
+function selectLine(role, line, opts = {}) {
+  const t = ta(role);
+  const v = t.value;
+  let start = 0;
+  for (let i = 1; i < line; i++) {
+    const k = v.indexOf("\n", start);
+    if (k < 0) return false;
+    start = k + 1;
+  }
+  let end = v.indexOf("\n", start);
+  if (end < 0) end = v.length;
+  t.focus({ preventScroll: true });
+  t.setSelectionRange(start, end);
+  const lh = parseFloat(getComputedStyle(t).lineHeight) || 21;
+  t.scrollTop = Math.max(0, (line - 1) * lh - t.clientHeight / 3);
+  t.scrollLeft = 0;
+  if (opts.reveal) t.scrollIntoView({ block: "nearest" });
+  return true;
+}
+
+function renderSpot() {
+  const box = $("spot");
+  const sp = S.spot;
+  const fresh = sp && sameFiles(sp.files, currentFiles());
+  box.hidden = !fresh;
+  if (!fresh) { box.replaceChildren(); return; }
+  const kids = ["틀린 자리: ", spotText(sp)];
+  if (sp.line) {
+    const b = el("button", { type: "button", class: "small", text: "그 줄로" });
+    b.addEventListener("click", () => selectLine(sp.role, sp.line, { reveal: true }));
+    kids.push(" ", b);
+  }
+  box.replaceChildren(...kids);
+}
+
+// 찍은 판의 틀린 자리를 적고, 줄이 있으면 원문 칸에서 고른다.
+function showSpot(run, f) {
+  S.spot = spotOf(run, f);
+  renderSpot();
+  if (S.spot && S.spot.line) selectLine(S.spot.role, S.spot.line);
 }
 
 // ───────────────────────── 찍기, 질문, diff ─────────────────────────
@@ -877,6 +975,7 @@ function updateButtons() {
   $("stale").hidden = !stale;
   $("verdict").classList.toggle("is-stale", stale);
   updateScope(p ? (fresh ? p.check : "stale") : null);
+  renderSpot();
   const q = $("btn-questions");
   const est = estimateMs(p);
   if (!p) { q.disabled = true; q.textContent = "질문 뽑기"; }
@@ -922,7 +1021,10 @@ function handleJobError(e, what) {
   if (e && e.superseded) return "superseded";
   if (e && e.cut) {
     const s = Math.round((e.visibleMs || 0) / 1000);
+    const idle = Math.round(((e.job && e.job.idleMs) || 0) / 1000);
+    const done = e.progress ? `변이 ${e.progress.done} / ${e.progress.total}까지 끝낸 뒤` : "첫 변이를 끝내기 전에";
     const why = e.cut === "timeout" ? `${what}이(가) ${s}초를 넘겨 끊었습니다. 범위를 줄이거나 터미널에서 돌려 보십시오.`
+      : e.cut === "idle" ? `${what}이(가) ${done} ${idle ? idle + "초" : "정한 시간"} 동안 진전이 없어 끊었습니다. 변이 하나의 탐색이 그만큼 걸리는 범위입니다. 범위를 줄이거나 터미널에서 돌려 보십시오.`
       : e.cut === "stopped" ? `${what}을(를) 그만두었습니다.` : `검사기의 워커가 멈췄습니다 (${lastLine(e.detail)}).`;
     S.extraNotes = [why + (S.printed ? " 판정 줄과 교정지는 마지막으로 찍은 판의 것입니다." : "")];
     setNotes(S.extraNotes);
@@ -973,6 +1075,7 @@ async function print() {
   const entries = [{ run, kind: "check", prev: prevCheck }];
   if (keepQ) entries.push({ run: keepQ, kind: "questions", prev: keepQ });
   showRuns(entries);
+  showSpot(run, f);
   setVerdict(keepQ ? [...verdictParts(run, "check"), { t: " · " }, ...verdictParts(keepQ, "questions")] : verdictParts(run, "check"));
   updateButtons();
   revealVerdict();
@@ -986,12 +1089,11 @@ async function questions(opts = {}) {
   const p = S.printed;
   const f = currentFiles();
   if (!p || !sameFiles(p.files, f) || p.check.exit !== 0) return { refused: true };
-  const est = estimateMs(p) || 0;
-  const limitMs = Math.min(120000, Math.max(30000, 2 * est));
+  // 끝나는 시각이 아니라 변이 사이의 진전을 감시한다(설계 4절 "진행과 벽시계"). 예상 시간은 단추에만 쓴다.
   const gen = S.gen;
   let res;
   try {
-    res = await S.engine.submit({ kind: "questions", files: jobFiles(f), argvs: [argvFor("questions", f)], limitMs, gen });
+    res = await S.engine.submit({ kind: "questions", files: jobFiles(f), argvs: [argvFor("questions", f)], idleMs: S.questionsIdleMs, gen });
   } catch (e) {
     if (staleSince(gen)) return { stale: true, detail: e };
     return { error: handleJobError(e, "질문 뽑기"), detail: e };
@@ -1034,6 +1136,7 @@ async function compare() {
   S.extraNotes = [];
   const run = res.result.runs[0];
   showRuns([...S.shown, { run, kind: "diff", prev: null }]);
+  if (run.exit === 2) showSpot(run, f);
   setVerdict(verdictParts(run, "diff"));
   revealVerdict();
   return { run };
@@ -1393,5 +1496,6 @@ window.workshop = {
   lastImport: null,
   briefChat, briefAgent, proofText,
   setMaxStates: (n) => { S.maxStates = n; updateButtons(); },
+  setQuestionsIdleMs: (ms) => { S.questionsIdleMs = ms || 30000; },
   state: () => S,
 };

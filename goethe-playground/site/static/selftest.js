@@ -164,7 +164,8 @@ async function main() {
   {
     const cases = [
       ["범위", "world", (files) => { files.world.text = files.world.text.replace("order o1: A x 2, B x 1", "order o1: A x 2, B x 1 total 30000"); return files; }, "total 30000"],
-      ["어휘", "vocab", (files) => { files.vocab.text = files.vocab.text.replace("is stock.on_hand - stock.reserved", "is stock.on_hand -"); return files; }, "is stock.on_hand -"],
+      // 이어 쓴 줄 안의 틀린 줄은 문장이 시작하는 줄로 온다(설계 4절 "남는 한계"). 그래서 기대하는 줄은 define 줄이다.
+      ["어휘", "vocab", (files) => { files.vocab.text = files.vocab.text.replace("is stock.on_hand - stock.reserved", "is stock.on_hand -"); return files; }, "define available(stock)"],
       // 행이 빠진 표의 빈 칸(empty-cell)은 생애 주기 표의 머리줄로 온다(2단계 조건 4의 줄 18).
       ["기능", "feature", (files) => { files.feature.text = examples.files["place_order_missing_row.goethe"]; return files; }, "lifecycle Order.state"],
     ];

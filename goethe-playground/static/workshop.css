@@ -118,6 +118,8 @@ button.primary:disabled { background: var(--sub); color: var(--paper); }
 .history ol { margin: 0; padding-left: 1.4em; }
 .history li { margin: 2px 0; }
 .stale { margin: 0 0 6px; color: var(--sub); font-size: 15px; }
+.spot-line { margin: 0 0 6px; font-size: 15px; line-height: 1.6; }
+.spot-line button.small { font-size: 13px; padding: 2px 8px; min-height: 28px; margin-left: 4px; }
 .verdict.is-stale { color: var(--sub); }
 .verdict.is-stale .lab { color: var(--sub); }
 .notes { border-left: 2px solid var(--rule); padding: 2px 0 2px 12px; }

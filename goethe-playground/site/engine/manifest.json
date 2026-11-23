@@ -162,7 +162,7 @@
   },
   "runner": {
     "file": "press/runner.py.txt",
-    "sha256": "1ba71d611eaa893a70e34f885e2b59a575ed4de36e1c71ba828e84bc504ac5c6",
+    "sha256": "22b8f9463a904e0cea32582e8747aa20e8e152882776267aba6a6a4b7a67297c",
     "source": "goethe-playground/press/runner.py"
   },
   "versionsSource": "goethe-playground/press/versions.json"

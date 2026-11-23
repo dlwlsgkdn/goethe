@@ -9,7 +9,8 @@
 <!--
   작업실 0 (설계 docs/design.md 3.1절 (다), 10절 1단계). 조판이 없다. 원문 입력 셋과 교정지뿐이다.
   검사기는 브라우저의 Pyodide 에서 goethe.py 원본 그대로 돈다(static/worker.js). 이 쪽의 스크립트는
-  검사 결과를 해석하지 않는다. 판정 줄은 교정지의 라벨 낱말을 세어 만든다(설계 3.4절).
+  검사 결과를 해석하지 않는다. 판정 줄은 교정지의 라벨 낱말을 세어 만든다(설계 3.4절). 틀린 자리 줄과
+  원문 칸의 줄 선택은 검사기가 결과에 실은 자리(파일과 줄)를 그대로 쓴다(10절 2단계, PG-03).
   본문 글꼴 Noto Serif KR 은 견본처럼 Google Fonts 의 CSS 를 임시로 쓴다(자체 호스팅은 3단계).
   press/build.py 가 이 파일을 site/workshop.html 로 그대로 복사한다.
 -->
@@ -95,6 +96,7 @@
   </div>
 
   <p class="verdict" id="verdict" role="status" aria-live="polite">아직 찍지 않았습니다.</p>
+  <p class="spot-line" id="spot" hidden></p>
   <p class="stale" id="stale" hidden>원고가 찍은 판과 다릅니다. 판정 줄과 교정지는 찍은 판의 것입니다. [찍기]를 누르면 지금 원고로 다시 찍습니다.</p>
   <p class="busy" id="busy" hidden><span id="busy-text"></span> <button type="button" id="btn-stop" hidden>그만두기</button></p>
   <p class="toast" id="toast" role="status" aria-live="polite"></p>
