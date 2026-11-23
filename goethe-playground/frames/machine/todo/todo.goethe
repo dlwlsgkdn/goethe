@@ -1,4 +1,4 @@
 vocabulary Todo                          owner: human
 
-entity Order
+entity Task
   state : one of Open, Done, Archived

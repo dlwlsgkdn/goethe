@@ -1,5 +1,5 @@
 {
-  "_about": "틀 카드: 주문 접수 변형 (설계 7.1절). 견본은 goethe-lang/prototype 의 원본에서 읽는다(설계 8.3). cannot 과 pitfalls 의 outcome 은 press/build.py 가 실제로 돌려 채운다. 카드에는 메시지를 적지 않는다.",
+  "_about": "틀 카드: 주문 접수 변형 (설계 7.1절). 견본은 goethe-lang/prototype 의 원본에서 읽는다(설계 8.3). 2단계 뒤로 주문의 금액 같은 정적 필드와 엔티티의 이름이 열려, 그것을 '쓸 수 없는 것'에서 '쓸 수 있는 것'으로 옮겼다(PG-04). cannot 과 pitfalls 의 outcome 은 press/build.py 가 실제로 돌려 채운다. 카드에는 메시지를 적지 않는다.",
   "id": "order",
   "title": "주문 접수 변형",
   "lede": "주문을 받아 재고를 잡고 결제를 기다리는 기능을 바꿔 씁니다. 안내서와 데모의 예시가 이 틀의 견본입니다.",
@@ -14,10 +14,11 @@
     }
   ],
   "can": [
-    "상태, 사건, 정의, 개체의 이름",
+    "상태, 사건, 정의, 개체의 이름. 엔티티의 이름도 바꿀 수 있습니다(`entity Ticket`처럼)",
     "상태와 사건을 더하는 것",
     "lifecycle 표의 행",
     "불변식(always)과 예시(examples)",
+    "주문의 정적 속성(금액 같은 필드)을 어휘에 더해 조건에 쓰는 것. 범위 파일의 모든 주문에 값을 적어야 하고, `order o1: A x 2, B x 1, total 30000`처럼 항목 뒤에 쉼표로 적습니다",
     "고정된 꼴의 가정(assumes)",
     "둘째 타이머와 기한(within)",
     "범위의 주문 수와 재고 구성. 상태 상한 안에 드는 것은 주문 4개까지입니다"
@@ -28,23 +29,20 @@
   "cannot": [
     {
       "id": "order-total",
-      "title": "주문의 금액을 조건에 쓰기",
-      "why": "주문의 정적 속성(금액, 고객)은 2단계에서 열립니다.",
+      "title": "주문 금액을 곱셈으로 셈하기",
+      "why": "식에는 곱셈과 나눗셈이 없습니다(guide-ai.md 5절). 금액은 범위 파일에 주문의 필드(`total`)로 적어 쓰십시오.",
       "sample": "place-order",
       "edits": [
-        {"file": "vocab", "old": "  state : one of Draft, AwaitingPayment, Paid, Cancelled\n", "new": "  state : one of Draft, AwaitingPayment, Paid, Cancelled\n  total : Money\n"},
-        {"file": "feature", "old": "| all_lines_fit(order)     | AwaitingPayment |", "new": "| all_lines_fit(order) and order.total at least 10000 | AwaitingPayment |"},
-        {"file": "feature", "old": "| not all_lines_fit(order) | Draft           |", "new": "| not (all_lines_fit(order) and order.total at least 10000) | Draft           |"},
-        {"file": "world", "old": "  order o1: A x 2, B x 1\n", "new": "  order o1: A x 2, B x 1 total 30000\n"}
+        {"file": "vocab", "old": "define all_lines_fit(order) : yes or no\n", "new": "define amount(line) : Count\n  is line.quantity * 1000\n\ndefine all_lines_fit(order) : yes or no\n"}
       ]
     },
     {
-      "id": "other-entity",
-      "title": "다른 개체를 범위에 두기",
-      "why": "범위 파일은 stock 과 order 줄만 읽습니다.",
+      "id": "line-price",
+      "title": "주문 줄에 단가 붙이기",
+      "why": "범위 파일의 목록 항목은 `<이름> x <수>` 꼴뿐이라, 목록의 항목 엔티티는 이름 필드 하나와 수 필드 하나여야 합니다(guide-ai.md 5절, 10절).",
       "sample": "place-order",
       "edits": [
-        {"file": "world", "old": "  order o3: A x 2\n", "new": "  order o3: A x 2\n  customer c1: vip\n"}
+        {"file": "vocab", "old": "  quantity : Count\n", "new": "  quantity : Count\n  price    : Money\n"}
       ]
     },
     {

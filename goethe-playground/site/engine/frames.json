@@ -1,5 +1,5 @@
 {
-  "_about": "작업실의 틀 셋. frames/ 의 카드와 견본에 견본의 네이티브 출력과 카드의 메시지를 채운 것이다. press/build.py 가 만든다. 손으로 고치지 않는다.",
+  "_about": "작업실의 틀 넷. frames/ 의 카드와 견본에 견본의 네이티브 출력과 카드의 메시지를 채운 것이다. press/build.py 가 만든다. 손으로 고치지 않는다.",
   "brief": {
     "agentLines": [
       "goethe-lang/docs/guide-ai.md 를 따른다.",
@@ -13,29 +13,17 @@
     "chatNoShell": "이번에는 3절의 5번과 6번(구현, test)을 하지 않는다. 셸이 없으므로 check와 questions의 출력은 사람이 붙여 준다. 검사는 웹 작업실에서 상태 상한 {maxStates}개로 돈다. 그 상한에 걸리지 않게 범위를 고른다."
   },
   "engineSha256": "9bdc0982ec27b15124e65d95051bfef21bfdd87796747cbdf1bb0264dac6a636",
-  "fixedWords": [
-    "entity Order",
-    "orders",
-    "order",
-    "stock",
-    "stocks",
-    "stock of",
-    "lines",
-    "sku",
-    "quantity",
-    "on_hand",
-    "reserved",
-    "per line"
-  ],
-  "fixedWordsNote": "검사기는 이 낱말들로만 생애 주기와 재고를 읽습니다. 2단계에서 엔티티 이름과 정적 속성이 열리면 수량 예약 틀의 재고 쪽 낱말만 남습니다.",
+  "fixedWords": [],
+  "fixedWordsNote": "2단계의 검사기는 엔티티와 필드의 이름을 어휘에서 읽으므로, 틀마다 그대로 써야 하는 낱말이 없습니다. 출력의 일부 문구(check 의 \"주문 N개, 재고 M종\" 따위)는 아직 주문 접수의 낱말로 남아 있습니다(guide-ai.md 10절).",
   "frames": [
     {
       "brief": "",
       "can": [
-        "상태, 사건, 정의, 개체의 이름",
+        "상태, 사건, 정의, 개체의 이름. 엔티티의 이름도 바꿀 수 있습니다(`entity Ticket`처럼)",
         "상태와 사건을 더하는 것",
         "lifecycle 표의 행",
         "불변식(always)과 예시(examples)",
+        "주문의 정적 속성(금액 같은 필드)을 어휘에 더해 조건에 쓰는 것. 범위 파일의 모든 주문에 값을 적어야 하고, `order o1: A x 2, B x 1, total 30000`처럼 항목 뒤에 쉼표로 적습니다",
         "고정된 꼴의 가정(assumes)",
         "둘째 타이머와 기한(within)",
         "범위의 주문 수와 재고 구성. 상태 상한 안에 드는 것은 주문 4개까지입니다"
@@ -45,23 +33,8 @@
           "edits": [
             {
               "file": "vocab",
-              "new": "  state : one of Draft, AwaitingPayment, Paid, Cancelled\n  total : Money\n",
-              "old": "  state : one of Draft, AwaitingPayment, Paid, Cancelled\n"
-            },
-            {
-              "file": "feature",
-              "new": "| all_lines_fit(order) and order.total at least 10000 | AwaitingPayment |",
-              "old": "| all_lines_fit(order)     | AwaitingPayment |"
-            },
-            {
-              "file": "feature",
-              "new": "| not (all_lines_fit(order) and order.total at least 10000) | Draft           |",
-              "old": "| not all_lines_fit(order) | Draft           |"
-            },
-            {
-              "file": "world",
-              "new": "  order o1: A x 2, B x 1 total 30000\n",
-              "old": "  order o1: A x 2, B x 1\n"
+              "new": "define amount(line) : Count\n  is line.quantity * 1000\n\ndefine all_lines_fit(order) : yes or no\n",
+              "old": "define all_lines_fit(order) : yes or no\n"
             }
           ],
           "id": "order-total",
@@ -69,32 +42,34 @@
             "crash": null,
             "exit": 2,
             "lines": [
-              "오류: 세계 파일을 해석하지 못했습니다: order o1: A x 2, B x 1 total 30000"
+              "오류: 식을 해석하지 못했습니다 (해석되지 않은 부분이 남음): 'line.quantity * 1000', 토큰 3"
             ]
           },
           "sample": "place-order",
-          "title": "주문의 금액을 조건에 쓰기",
-          "why": "주문의 정적 속성(금액, 고객)은 2단계에서 열립니다."
+          "title": "주문 금액을 곱셈으로 셈하기",
+          "why": "식에는 곱셈과 나눗셈이 없습니다(guide-ai.md 5절). 금액은 범위 파일에 주문의 필드(`total`)로 적어 쓰십시오."
         },
         {
           "edits": [
             {
-              "file": "world",
-              "new": "  order o3: A x 2\n  customer c1: vip\n",
-              "old": "  order o3: A x 2\n"
+              "file": "vocab",
+              "new": "  quantity : Count\n  price    : Money\n",
+              "old": "  quantity : Count\n"
             }
           ],
-          "id": "other-entity",
+          "id": "line-price",
           "outcome": {
             "crash": null,
             "exit": 2,
             "lines": [
-              "오류: 세계 파일을 해석하지 못했습니다: customer c1: vip"
+              "오류: 세계 파일을 해석하지 못했습니다: order o1: A x 2, B x 1 ('<이름> x <수>' 항목은 이름 필드 하나와 수 필드 하나로 된 엔티티의 목록에만 적을 수 있습니다. OrderLine 은(는) 그렇지 않습니다)",
+              "오류: 세계 파일을 해석하지 못했습니다: order o2: A x 1 ('<이름> x <수>' 항목은 이름 필드 하나와 수 필드 하나로 된 엔티티의 목록에만 적을 수 있습니다. OrderLine 은(는) 그렇지 않습니다)",
+              "오류: 세계 파일을 해석하지 못했습니다: order o3: A x 2 ('<이름> x <수>' 항목은 이름 필드 하나와 수 필드 하나로 된 엔티티의 목록에만 적을 수 있습니다. OrderLine 은(는) 그렇지 않습니다)"
             ]
           },
           "sample": "place-order",
-          "title": "다른 개체를 범위에 두기",
-          "why": "범위 파일은 stock 과 order 줄만 읽습니다."
+          "title": "주문 줄에 단가 붙이기",
+          "why": "범위 파일의 목록 항목은 `<이름> x <수>` 꼴뿐이라, 목록의 항목 엔티티는 이름 필드 하나와 수 필드 하나여야 합니다(guide-ai.md 5절, 10절)."
         },
         {
           "edits": [
@@ -195,36 +170,15 @@
       "title": "주문 접수 변형"
     },
     {
-      "brief": "이 틀에서 entity Order 와 orders, order 는 청탁한 대상(문서, 할 일 등)의 자리 이름이다. 지금의 검사기가 이 이름만 생애 주기로 읽기 때문이다. 대상의 이름이 Order 가 아니라는 이유로 10절의 도메인 보고를 하지 않는다. 10절의 보고는 아래 '쓸 수 없는 것' 표에 걸릴 때만 한다.",
+      "brief": "",
       "can": [
+        "엔티티와 상태의 이름(`entity Document`, `entity Task`처럼 대상의 제 이름)",
         "상태와 사건",
         "불변식(always)",
         "타이머와 기한(within)",
         "예시(examples)"
       ],
       "cannot": [
-        {
-          "edits": [
-            {
-              "file": "vocab",
-              "new": "entity Document\n",
-              "old": "entity Order\n"
-            }
-          ],
-          "id": "entity-name",
-          "outcome": {
-            "crash": null,
-            "exit": 2,
-            "lines": [
-              "오류: 식을 해석하지 못했습니다 (':' 가 필요함): 'for every order in orders in Draft: count of ReviewRequested(order) equals 0', 토큰 5",
-              "오류: 식을 해석하지 못했습니다 (':' 가 필요함): 'for every order in orders in Approved: count of DocumentApproved(order) equals 1', 토큰 5",
-              "오류: lifecycle 의 대상 Order.state 이(가) 어휘에 없습니다"
-            ]
-          },
-          "sample": "approval",
-          "title": "엔티티 이름 바꾸기",
-          "why": "엔티티 이름은 2단계에서 열립니다. 그때 이 틀은 제 이름(entity Document)으로 다시 씁니다."
-        },
         {
           "edits": [
             {
@@ -245,7 +199,7 @@
             {
               "file": "feature",
               "new": "",
-              "old": "  I1  for every order in orders: count of ReviewRequested(order) at most 1\n      requires checked\n"
+              "old": "  I1  for every document in documents: count of ReviewRequested(document) at most 1\n      requires checked\n"
             }
           ],
           "id": "resubmit",
@@ -264,9 +218,7 @@
         }
       ],
       "id": "machine",
-      "keep": [
-        "어휘의 `entity Order` 와 범위의 `order d1: -` 꼴은 그대로 써야 합니다. 문서든 할 일이든 Order 로 적습니다"
-      ],
+      "keep": [],
       "lede": "재고 없이 상태와 사건만으로 도는 기능을 씁니다. 문서 승인이나 할 일 목록처럼 대상 하나가 상태를 옮겨 다니는 경우입니다.",
       "pitfalls": [
         {
@@ -274,7 +226,7 @@
             "edits": [
               {
                 "file": "feature",
-                "new": "      requires checked\n  I2  for every order in orders in Done: count of TaskCompleted(order) equals count of TaskReopened(order) + 1\n      requires checked\n\nwithin",
+                "new": "      requires checked\n  I2  for every task in tasks in Done: count of TaskCompleted(task) equals count of TaskReopened(task) + 1\n      requires checked\n\nwithin",
                 "old": "      requires checked\n\nwithin"
               }
             ],
@@ -288,7 +240,7 @@
               "  오류  [I2] 불변식이 깨집니다"
             ]
           },
-          "text": "되풀이되는 사건의 횟수를 서로 견주면 셈이 3에서 멈춰 맞는 문장이 깨진다고 나옵니다. 그래서 견본의 할 일 목록에는 이 불변식(I2)을 넣지 않았습니다.",
+          "text": "되풀이되는 사건의 횟수를 서로 견주면 셈이 3에서 멈춰 맞는 문장이 깨진다고 나옵니다. 검사기는 그 사건의 포화를 `주의` 줄로 함께 알립니다. 그래서 견본의 할 일 목록에는 이 불변식(I2)을 넣지 않았습니다.",
           "title": "완료와 재개를 세는 불변식"
         }
       ],
@@ -323,9 +275,9 @@
             }
           },
           "files": {
-            "approval.goethe": "vocabulary Approval                          owner: human\n\n-- 검사기는 'entity Order' 의 state 만 생애 주기로 읽는다. 문서를 Order 로 적는다.\nentity Order\n  state : one of Draft, InReview, Approved, Rejected\n",
-            "approve_doc.goethe": "feature ApproveDocument                              uses Approval\nunapproved\n\nassumes\n  A1  Approve, Reject: only after ReviewRequested, at most 1 in total\n      if broken: drop, emit Alert\n      requires monitored\n\nobserves\n  received : Submit, Approve, Reject, ReviewTimeout\n  emitted  : ReviewRequested, DocumentApproved, DocumentRejected, Alert\n  state    : Order.state\n  timer T1 : ReviewTimeout: only after ReviewRequested, at most 1 in total; if broken: drop, emit Alert\n\nlifecycle Order.state                     resting: Draft, Approved, Rejected\n  | # | in       | on                             | when   | next     | emits            |\n  | 1 | Draft    | Submit                         | always | InReview | ReviewRequested  |\n  | 2 | Draft    | Approve, Reject, ReviewTimeout | impossible since A1, T1, I2 |\n  | 3 | InReview | Approve                        | always | Approved | DocumentApproved |\n  | 4 | InReview | Reject, ReviewTimeout          | always | Rejected | DocumentRejected |\n  | 5 | InReview | Submit                         | ignored |\n  | 6 | Approved | Submit, ReviewTimeout          | ignored |\n  | 7 | Approved | Approve, Reject                | impossible since A1 |\n  | 8 | Rejected | Submit, ReviewTimeout, Approve, Reject | ignored |\n  requires checked, tested\n\nalways\n  I1  for every order in orders: count of ReviewRequested(order) at most 1\n      requires checked\n  I2  for every order in orders in Draft: count of ReviewRequested(order) equals 0\n      requires checked\n  I3  for every order in orders in Approved: count of DocumentApproved(order) equals 1\n      requires checked, tested\n  I4  for every order in orders: count of DocumentApproved(order) + count of DocumentRejected(order) at most 1\n      requires checked\n\nwithin\n  L1  within 259200 seconds of ReviewRequested(order): order.state is one of Approved, Rejected\n      requires checked, monitored\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  E1  trace: Submit(d1), ReviewTimeout(d1)\n      expect: d1.state equals Rejected and count of DocumentRejected(d1) equals 1\n",
-            "small.world": "world docs\n  order d1: -\n  order d2: -\n"
+            "approval.goethe": "vocabulary Approval                          owner: human\n\nentity Document\n  state : one of Draft, InReview, Approved, Rejected\n",
+            "approve_doc.goethe": "feature ApproveDocument                              uses Approval\nunapproved\n\nassumes\n  A1  Approve, Reject: only after ReviewRequested, at most 1 in total\n      if broken: drop, emit Alert\n      requires monitored\n\nobserves\n  received : Submit, Approve, Reject, ReviewTimeout\n  emitted  : ReviewRequested, DocumentApproved, DocumentRejected, Alert\n  state    : Document.state\n  timer T1 : ReviewTimeout: only after ReviewRequested, at most 1 in total; if broken: drop, emit Alert\n\nlifecycle Document.state                     resting: Draft, Approved, Rejected\n  | # | in       | on                             | when   | next     | emits            |\n  | 1 | Draft    | Submit                         | always | InReview | ReviewRequested  |\n  | 2 | Draft    | Approve, Reject, ReviewTimeout | impossible since A1, T1, I2 |\n  | 3 | InReview | Approve                        | always | Approved | DocumentApproved |\n  | 4 | InReview | Reject, ReviewTimeout          | always | Rejected | DocumentRejected |\n  | 5 | InReview | Submit                         | ignored |\n  | 6 | Approved | Submit, ReviewTimeout          | ignored |\n  | 7 | Approved | Approve, Reject                | impossible since A1 |\n  | 8 | Rejected | Submit, ReviewTimeout, Approve, Reject | ignored |\n  requires checked, tested\n\nalways\n  I1  for every document in documents: count of ReviewRequested(document) at most 1\n      requires checked\n  I2  for every document in documents in Draft: count of ReviewRequested(document) equals 0\n      requires checked\n  I3  for every document in documents in Approved: count of DocumentApproved(document) equals 1\n      requires checked, tested\n  I4  for every document in documents: count of DocumentApproved(document) + count of DocumentRejected(document) at most 1\n      requires checked\n\nwithin\n  L1  within 259200 seconds of ReviewRequested(document): document.state is one of Approved, Rejected\n      requires checked, monitored\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  E1  trace: Submit(d1), ReviewTimeout(d1)\n      expect: d1.state equals Rejected and count of DocumentRejected(d1) equals 1\n",
+            "small.world": "world docs\n  document d1:\n  document d2:\n"
           },
           "id": "approval",
           "mutants": 3,
@@ -334,7 +286,7 @@
             "vocab": "approval.goethe",
             "world": "small.world"
           },
-          "source": "goethe-playground/frames/machine/approval",
+          "source": "goethe-lang/tests/fixtures/approval",
           "title": "문서 승인"
         },
         {
@@ -367,9 +319,9 @@
             }
           },
           "files": {
-            "small.world": "world tasks\n  order t1: -\n  order t2: -\n",
-            "todo.goethe": "vocabulary Todo                          owner: human\n\nentity Order\n  state : one of Open, Done, Archived\n",
-            "todo_list.goethe": "feature TodoList                              uses Todo\nunapproved\n\nassumes\n  none\n\nobserves\n  received : Complete, Reopen, Archive\n  emitted  : TaskCompleted, TaskReopened\n  state    : Order.state\n\nlifecycle Order.state                     resting: Open, Done, Archived\n  | # | in       | on                        | when   | next     | emits         |\n  | 1 | Open     | Complete                  | always | Done     | TaskCompleted |\n  | 2 | Done     | Reopen                    | always | Open     | TaskReopened  |\n  | 3 | Done     | Archive                   | always | Archived | nothing       |\n  | 4 | Open     | Reopen, Archive           | ignored |\n  | 5 | Done     | Complete                  | ignored |\n  | 6 | Archived | Complete, Reopen, Archive | ignored |\n  requires checked\n\nalways\n  I1  for every order in orders in Archived: count of TaskCompleted(order) at least 1\n      requires checked\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  E1  trace: Complete(t1), Reopen(t1), Complete(t1), Archive(t1)\n      expect: t1.state equals Archived\n"
+            "small.world": "world tasks\n  task t1: -\n  task t2: -\n",
+            "todo.goethe": "vocabulary Todo                          owner: human\n\nentity Task\n  state : one of Open, Done, Archived\n",
+            "todo_list.goethe": "feature TodoList                              uses Todo\nunapproved\n\nassumes\n  none\n\nobserves\n  received : Complete, Reopen, Archive\n  emitted  : TaskCompleted, TaskReopened\n  state    : Task.state\n\nlifecycle Task.state                     resting: Open, Done, Archived\n  | # | in       | on                        | when   | next     | emits         |\n  | 1 | Open     | Complete                  | always | Done     | TaskCompleted |\n  | 2 | Done     | Reopen                    | always | Open     | TaskReopened  |\n  | 3 | Done     | Archive                   | always | Archived | nothing       |\n  | 4 | Open     | Reopen, Archive           | ignored |\n  | 5 | Done     | Complete                  | ignored |\n  | 6 | Archived | Complete, Reopen, Archive | ignored |\n  requires checked\n\nalways\n  I1  for every task in tasks in Archived: count of TaskCompleted(task) at least 1\n      requires checked\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  E1  trace: Complete(t1), Reopen(t1), Complete(t1), Archive(t1)\n      expect: t1.state equals Archived\n"
           },
           "id": "todo",
           "mutants": 2,
@@ -385,41 +337,41 @@
       "title": "상태 기계"
     },
     {
-      "brief": "이 틀에서 Stock 과 on_hand, reserved 는 청탁한 대상(좌석, 객실 등)의 자리 이름이고, entity Order 는 예약 한 건의 자리 이름이다. 지금의 검사기가 이 이름만 읽기 때문이다. 이름이 맞지 않는다는 이유로 10절의 도메인 보고를 하지 않는다. 10절의 보고는 아래 '쓸 수 없는 것' 표에 걸릴 때만 한다.",
+      "brief": "",
       "can": [
+        "엔티티와 필드의 이름(예약 `Booking`, 좌석 줄 `SeatLine`, 공연 `Show`의 `capacity`와 `held`처럼 대상의 제 이름)",
         "상태와 사건",
         "정의의 이름",
+        "사건의 효과로 늘고 주는 수 필드",
         "불변식(always)과 예시(examples)",
-        "범위의 좌석 종류와 예약 건수"
+        "범위의 공연 수와 예약 건수"
       ],
       "cannot": [
         {
           "edits": [
             {
-              "file": "world",
-              "new": "  stock fri19: capacity 4\n  stock sat14: capacity 2\n",
-              "old": "  stock fri19: on_hand 4\n  stock sat14: on_hand 2\n"
+              "file": "vocab",
+              "new": "  count : Count\n  grade : one of Standard, Premium\n",
+              "old": "  count : Count\n"
             }
           ],
-          "id": "rename-on-hand",
+          "id": "seat-grade",
           "outcome": {
             "crash": null,
             "exit": 2,
             "lines": [
-              "오류: 세계 파일을 해석하지 못했습니다: stock fri19: capacity 4 (Stock 에 없는 필드 capacity)",
-              "오류: 세계 파일을 해석하지 못했습니다: stock sat14: capacity 2 (Stock 에 없는 필드 capacity)"
+              "오류: 세계 파일을 해석하지 못했습니다: booking b1: fri19 x 2, sat14 x 2 ('<이름> x <수>' 항목은 이름 필드 하나와 수 필드 하나로 된 엔티티의 목록에만 적을 수 있습니다. SeatLine 은(는) 그렇지 않습니다)",
+              "오류: 세계 파일을 해석하지 못했습니다: booking b2: fri19 x 2 ('<이름> x <수>' 항목은 이름 필드 하나와 수 필드 하나로 된 엔티티의 목록에만 적을 수 있습니다. SeatLine 은(는) 그렇지 않습니다)",
+              "오류: 세계 파일을 해석하지 못했습니다: booking b3: sat14 x 1 ('<이름> x <수>' 항목은 이름 필드 하나와 수 필드 하나로 된 엔티티의 목록에만 적을 수 있습니다. SeatLine 은(는) 그렇지 않습니다)"
             ]
           },
           "sample": "seats",
-          "title": "재고 쪽 낱말 바꾸기",
-          "why": "검사기는 범위 파일에서 on_hand 만 읽습니다."
+          "title": "좌석 줄에 등급 붙이기",
+          "why": "범위 파일의 목록 항목은 `<이름> x <수>` 꼴뿐이라, 목록의 항목 엔티티는 이름(또는 다른 엔티티) 필드 하나와 수 필드 하나여야 합니다(guide-ai.md 5절, 10절)."
         }
       ],
       "id": "seats",
-      "keep": [
-        "`Stock`, `on_hand`, `reserved`, `lines`, `sku`, `quantity`, `per line` 은 그대로 써야 합니다. 효과가 Stock.reserved 하나뿐이기 때문입니다(2단계 뒤에도 남습니다)",
-        "예약 한 건은 `entity Order` 로 적습니다"
-      ],
+      "keep": [],
       "lede": "한정된 수량을 잡았다가 풀어 주는 기능을 씁니다. 공연 좌석처럼 남은 양을 넘겨 잡지 않는지가 핵심입니다.",
       "pitfalls": [],
       "samples": [
@@ -436,7 +388,7 @@
               ],
               "exit": 0,
               "stderr": "",
-              "stdout": "기능 BookSeats  (어휘 Seats, 범위 small: 주문 3개, 재고 2종)\n\n[1/4] 닫힘 검사\n  통과  상태 4 × 수신 사건 4 = 16칸이 모두 채워져 있습니다\n\n[2/4] 유한 범위 탐색\n  도달 가능한 상태 1120개, 전이 11484개를 모두 확인했습니다\n  통과  불변식 3개, 기한 1개의 조건, impossible 주장, 타이머 탈출, 뺄셈의 근거가 모든 상태에서 성립합니다\n  주의  사건 SoldOut 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다\n        시나리오: Request(b1) → Request(b3) → Request(b3) → Request(b3) → Request(b3)\n\n[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)\n  #1  Request(b1)\n       ⇒ b1: Requested → Held, emits SeatsHeld(b1, fri19, 2), SeatsHeld(b1, sat14, 2)  (lifecycle #1)\n  #2  Request(b1) → Request(b3)\n       ⇒ b3: Requested → Requested, emits SoldOut(b3)  (lifecycle #2)\n  #3  Cancel(b1)\n       ⇒ b1: Requested → Released, emits nothing  (lifecycle #3)\n  #4  Confirm(b1)\n       ⇒ 무시  (lifecycle #4)\n  #6  Request(b1) → Confirm(b1)\n       ⇒ b1: Held → Confirmed, emits nothing  (lifecycle #6)\n  #7  Request(b1) → Cancel(b1)\n       ⇒ b1: Held → Released, emits SeatsFreed(b1, fri19, 2), SeatsFreed(b1, sat14, 2)  (lifecycle #7)\n  #8  Request(b1) → Request(b1)\n       ⇒ 무시  (lifecycle #8)\n  #9  Request(b1) → Confirm(b1) → Request(b1)\n       ⇒ 무시  (lifecycle #9)\n  #10 Cancel(b1) → Request(b1)\n       ⇒ 무시  (lifecycle #10)\n\n[4/4] 예시 (사람이 답한 판별 질문)\n  통과  E1  Request(b1) → Request(b3)  ⇒  b3.state equals Requested and count of SoldOut(b3) equals 1\n\n결과: 통과. 'checked up to small' 증거를 장부에 기록했습니다.\n"
+              "stdout": "기능 BookSeats  (어휘 Seats, 범위 small: 주문 3개, 재고 0종)\n\n[1/4] 닫힘 검사\n  통과  상태 4 × 수신 사건 4 = 16칸이 모두 채워져 있습니다\n\n[2/4] 유한 범위 탐색\n  도달 가능한 상태 1120개, 전이 11484개를 모두 확인했습니다\n  통과  불변식 3개, 기한 1개의 조건, impossible 주장, 타이머 탈출, 뺄셈의 근거가 모든 상태에서 성립합니다\n  주의  사건 SoldOut 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다\n        시나리오: Request(b1) → Request(b3) → Request(b3) → Request(b3) → Request(b3)\n\n[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)\n  #1  Request(b1)\n       ⇒ b1: Requested → Held, emits SeatsHeld(b1, fri19, 2), SeatsHeld(b1, sat14, 2)  (lifecycle #1)\n  #2  Request(b1) → Request(b3)\n       ⇒ b3: Requested → Requested, emits SoldOut(b3)  (lifecycle #2)\n  #3  Cancel(b1)\n       ⇒ b1: Requested → Released, emits nothing  (lifecycle #3)\n  #4  Confirm(b1)\n       ⇒ 무시  (lifecycle #4)\n  #6  Request(b1) → Confirm(b1)\n       ⇒ b1: Held → Confirmed, emits nothing  (lifecycle #6)\n  #7  Request(b1) → Cancel(b1)\n       ⇒ b1: Held → Released, emits SeatsFreed(b1, fri19, 2), SeatsFreed(b1, sat14, 2)  (lifecycle #7)\n  #8  Request(b1) → Request(b1)\n       ⇒ 무시  (lifecycle #8)\n  #9  Request(b1) → Confirm(b1) → Request(b1)\n       ⇒ 무시  (lifecycle #9)\n  #10 Cancel(b1) → Request(b1)\n       ⇒ 무시  (lifecycle #10)\n\n[4/4] 예시 (사람이 답한 판별 질문)\n  통과  E1  Request(b1) → Request(b3)  ⇒  b3.state equals Requested and count of SoldOut(b3) equals 1\n\n결과: 통과. 'checked up to small' 증거를 장부에 기록했습니다.\n"
             },
             "questions": {
               "argv": [
@@ -453,9 +405,9 @@
             }
           },
           "files": {
-            "book_seats.goethe": "feature BookSeats                              uses Seats\nunapproved\n\nassumes\n  none\n\nobserves\n  received : Request, Confirm, Cancel, HoldTimeout\n  emitted  : SeatsHeld, SeatsFreed, SoldOut, Alert\n  state    : Order.state, Stock.reserved\n  timer T1 : HoldTimeout: only after SeatsHeld, at most 1 in total; if broken: drop, emit Alert\n\nlifecycle Order.state                     resting: Requested, Confirmed, Released\n  | # | in        | on                   | when                 | next      | emits               |\n  | 1 | Requested | Request              | seats_fit(order)     | Held      | SeatsHeld per line  |\n  | 2 | Requested | Request              | not seats_fit(order) | Requested | SoldOut             |\n  | 3 | Requested | Cancel               | always               | Released  | nothing             |\n  | 4 | Requested | Confirm              | ignored |\n  | 5 | Requested | HoldTimeout          | impossible since T1, I3 |\n  | 6 | Held      | Confirm              | always               | Confirmed | nothing             |\n  | 7 | Held      | Cancel, HoldTimeout  | always               | Released  | SeatsFreed per line |\n  | 8 | Held      | Request              | ignored |\n  | 9 | Confirmed | Request, Confirm, Cancel, HoldTimeout | ignored |\n  | 10 | Released | Request, Confirm, Cancel, HoldTimeout | ignored |\n  requires checked\n\nalways\n  I1  for every stock in stocks: stock.reserved at most stock.on_hand\n      requires checked\n  I2  for every stock in stocks: stock.reserved equals\n      sum of line.quantity for line in lines of orders in Held, Confirmed\n      where line.sku equals stock.sku\n      requires checked\n  I3  for every order in orders in Requested: count of SeatsHeld(order) equals 0\n      requires checked\n\nwithin\n  L1  within 300 seconds of SeatsHeld(order): order.state is one of Confirmed, Released\n      requires checked\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  E1  trace: Request(b1), Request(b3)\n      expect: b3.state equals Requested and count of SoldOut(b3) equals 1\n",
-            "seats.goethe": "vocabulary Seats                          owner: human\n\nentity Order                 -- 예약 한 건. 검사기가 이 이름만 받는다.\n  state : one of Requested, Held, Confirmed, Released\n\ndefine free(stock) : Count\n  is stock.on_hand - stock.reserved\n  since BookSeats.I1\n\ndefine seats_fit(order) : yes or no\n  is for every line in order.lines:\n       free(stock of line.sku) at least line.quantity\n\nevent SeatsHeld(order, line)\n  effect: stock of line.sku reserved increases by line.quantity\n\nevent SeatsFreed(order, line)\n  effect: stock of line.sku reserved decreases by line.quantity\n",
-            "small.world": "world small\n  stock fri19: on_hand 4\n  stock sat14: on_hand 2\n  order b1: fri19 x 2, sat14 x 2\n  order b2: fri19 x 2\n  order b3: sat14 x 1\n"
+            "book_seats.goethe": "feature BookSeats                              uses Seats\nunapproved\n\nassumes\n  none\n\nobserves\n  received : Request, Confirm, Cancel, HoldTimeout\n  emitted  : SeatsHeld, SeatsFreed, SoldOut, Alert\n  state    : Booking.state, Show.held\n  timer T1 : HoldTimeout: only after SeatsHeld, at most 1 in total; if broken: drop, emit Alert\n\nlifecycle Booking.state                   resting: Requested, Confirmed, Released\n  | #  | in        | on                   | when                     | next      | emits               |\n  | 1  | Requested | Request              | seats_fit(booking)       | Held      | SeatsHeld per line  |\n  | 2  | Requested | Request              | not seats_fit(booking)   | Requested | SoldOut             |\n  | 3  | Requested | Cancel               | always                   | Released  | nothing             |\n  | 4  | Requested | Confirm              | ignored |\n  | 5  | Requested | HoldTimeout          | impossible since T1, I3 |\n  | 6  | Held      | Confirm              | always                   | Confirmed | nothing             |\n  | 7  | Held      | Cancel, HoldTimeout  | always                   | Released  | SeatsFreed per line |\n  | 8  | Held      | Request              | ignored |\n  | 9  | Confirmed | Request, Confirm, Cancel, HoldTimeout | ignored |\n  | 10 | Released  | Request, Confirm, Cancel, HoldTimeout | ignored |\n  requires checked\n\nalways\n  I1  for every show in shows: show.held at most show.capacity\n      requires checked\n  I2  for every show in shows: show.held equals\n      sum of line.count for line in seats of bookings in Held, Confirmed\n      where line.show equals show.id\n      requires checked\n  I3  for every booking in bookings in Requested: count of SeatsHeld(booking) equals 0\n      requires checked\n\nwithin\n  L1  within 300 seconds of SeatsHeld(booking): booking.state is one of Confirmed, Released\n      requires checked\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  E1  trace: Request(b1), Request(b3)\n      expect: b3.state equals Requested and count of SoldOut(b3) equals 1\n",
+            "seats.goethe": "vocabulary Seats                          owner: human\n\ntype Count is integer, at least 0\n\nentity Booking\n  seats : list of SeatLine, at least 1 item, unique by show\n  state : one of Requested, Held, Confirmed, Released\n\nentity SeatLine\n  show  : Show\n  count : Count\n\nentity Show\n  capacity : Count\n  held     : Count\n\ndefine free(show) : Count\n  is show.capacity - show.held\n  since BookSeats.I1\n\ndefine seats_fit(booking) : yes or no\n  is for every line in booking.seats:\n       free(show of line.show) at least line.count\n\nevent SeatsHeld(booking, line)\n  effect: show of line.show held increases by line.count\n\nevent SeatsFreed(booking, line)\n  effect: show of line.show held decreases by line.count\n",
+            "small.world": "world small\n  show fri19: capacity 4\n  show sat14: capacity 2\n  booking b1: fri19 x 2, sat14 x 2\n  booking b2: fri19 x 2\n  booking b3: sat14 x 1\n"
           },
           "id": "seats",
           "mutants": 4,
@@ -469,6 +421,92 @@
         }
       ],
       "title": "수량 예약"
+    },
+    {
+      "brief": "",
+      "can": [
+        "엔티티와 필드의 이름(`Room`의 `capacity`, `Reservation`의 `room`, `slot`, `party`처럼 대상의 제 이름)",
+        "다른 엔티티를 가리키는 필드(`room : Room`)와 그것으로 찾기(`room of reservation.room`)",
+        "정적 필드를 견주는 정의(`clash`, `fits`, `bookable`)",
+        "상태와 사건, 타이머와 기한(within)",
+        "불변식(always)과 예시(examples)",
+        "범위의 방 수와 예약 건수"
+      ],
+      "cannot": [
+        {
+          "edits": [
+            {
+              "file": "feature",
+              "new": "  | 2  | Requested | Request              | not slot_free(reservation) | Requested | RequestDeclined      |\n  | 2b | Requested | Request              | not fits(room of reservation.room, reservation) | Requested | RequestDeclined |\n",
+              "old": "  | 2  | Requested | Request              | not bookable(reservation) | Requested | RequestDeclined      |\n"
+            }
+          ],
+          "id": "three-way",
+          "outcome": {
+            "crash": null,
+            "exit": 1,
+            "lines": [
+              "  오류  조건 확인 필요: Requested × Request 의 조건들이 서로 배타적이고 전체를 덮는지 구문만으로는 알 수 없습니다"
+            ]
+          },
+          "sample": "rooms",
+          "title": "거절의 까닭을 나눠 한 칸을 세 갈래로 쓰기",
+          "why": "같은 상태와 사건의 행은 조건 `G`와 `not G`의 짝이어야 합니다. 셋 이상으로 나눠야 하면 어휘에 정의를 더해 달라고 제안합니다(guide-ai.md 6절)."
+        }
+      ],
+      "id": "booking",
+      "keep": [
+        "범위는 모든 행이 쓰이도록 골라야 합니다. 쓰이지 않는 행은 공허함으로 실패합니다"
+      ],
+      "lede": "대상의 속성을 견주어 받을지 가르는 기능을 씁니다. 회의실의 정원과 예약의 인원, 같은 방 같은 시간의 겹침처럼 범위 파일에 적은 정적 필드가 조건이 되는 경우입니다.",
+      "pitfalls": [],
+      "samples": [
+        {
+          "expected": {
+            "check": {
+              "argv": [
+                "check",
+                "reserve_room.goethe",
+                "--world",
+                "small.world",
+                "--max-states",
+                "20000"
+              ],
+              "exit": 0,
+              "stderr": "",
+              "stdout": "기능 ReserveRoom  (어휘 Booking, 범위 small: 주문 3개, 재고 0종)\n\n[1/4] 닫힘 검사\n  통과  상태 5 × 수신 사건 4 = 20칸이 모두 채워져 있습니다\n\n[2/4] 유한 범위 탐색\n  도달 가능한 상태 4352개, 전이 32608개를 모두 확인했습니다\n  통과  불변식 4개, 기한 1개의 조건, impossible 주장, 타이머 탈출, 뺄셈의 근거가 모든 상태에서 성립합니다\n  주의  사건 RequestDeclined 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다\n        시나리오: Request(r3) → Request(r3) → Request(r3) → Request(r3)\n  참고  lifecycle #9 은 CancelReservation 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다\n\n[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)\n  #1  Request(r1)\n       ⇒ r1: Requested → Held, emits HoldPlaced(r1)  (lifecycle #1)\n  #2  Request(r3)\n       ⇒ r3: Requested → Requested, emits RequestDeclined(r3)  (lifecycle #2)\n  #3  Cancel(r1)\n       ⇒ r1: Requested → Cancelled, emits nothing  (lifecycle #3)\n  #5  Request(r1) → Confirm(r1)\n       ⇒ r1: Held → Confirmed, emits ReservationConfirmed(r1)  (lifecycle #5)\n  #6  Request(r1) → Cancel(r1)\n       ⇒ r1: Held → Cancelled, emits HoldReleased(r1)  (lifecycle #6)\n  #7  Request(r1) → HoldTimeout(r1)\n       ⇒ r1: Held → Expired, emits HoldReleased(r1)  (lifecycle #7)\n  #8  Request(r1) → Request(r1)\n       ⇒ 무시  (lifecycle #8)\n  #10 Request(r1) → Confirm(r1) → Request(r1)\n       ⇒ 무시  (lifecycle #10)\n  #12 Cancel(r1) → Request(r1)\n       ⇒ 무시  (lifecycle #12)\n  #13 Request(r1) → HoldTimeout(r1) → Request(r1)\n       ⇒ 무시  (lifecycle #13)\n\n[4/4] 예시 (사람이 답한 판별 질문)\n  통과  E1  Request(r1) → Request(r2)  ⇒  r2.state equals Requested and count of RequestDeclined(r2) equals 1\n  통과  E2  Request(r1) → HoldTimeout(r1) → Request(r2)  ⇒  r2.state equals Held\n\n결과: 통과. 'checked up to small' 증거를 장부에 기록했습니다.\n"
+            },
+            "questions": {
+              "argv": [
+                "questions",
+                "reserve_room.goethe",
+                "--world",
+                "small.world",
+                "--max-states",
+                "20000"
+              ],
+              "exit": 0,
+              "stderr": "",
+              "stdout": "기능 ReserveRoom: 진술을 한 군데씩 바꾼 변이 6개를 만들었습니다.\n\n진술 스스로 배제한 변이 2개  (사람에게 묻지 않습니다)\n  - 정의 fits 의 'at least': at least → more than  ⇒  이 범위에서는 원본과 구별되지 않음 위반\n  - lifecycle #1 의 emits HoldPlaced: HoldPlaced 을(를) 내보내지 않음  ⇒  L1 위반\n\n이미 답한 변이 1개  (examples 가 배제합니다)\n  - lifecycle #2 의 emits RequestDeclined: RequestDeclined 을(를) 내보내지 않음  ⇒  E1\n\n사람이 답해야 하는 질문 3개\n\n  질문 1 / 3     대상: lifecycle #5 의 emits ReservationConfirmed\n    시나리오 : Request(r1) → Confirm(r1)      [r1: room R1, slot 9, party 3]\n    현재 진술: r1: Held → Confirmed, emits ReservationConfirmed(r1)  (lifecycle #5)\n    변이     : r1: Held → Confirmed, emits nothing  (lifecycle #5)      (ReservationConfirmed 을(를) 내보내지 않음)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 2 / 3     대상: lifecycle #6 의 emits HoldReleased\n    시나리오 : Request(r1) → Cancel(r1)      [r1: room R1, slot 9, party 3]\n    현재 진술: r1: Held → Cancelled, emits HoldReleased(r1)  (lifecycle #6)\n    변이     : r1: Held → Cancelled, emits nothing  (lifecycle #6)      (HoldReleased 을(를) 내보내지 않음)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 3 / 3     대상: lifecycle #7 의 emits HoldReleased\n    시나리오 : Request(r1) → HoldTimeout(r1)      [r1: room R1, slot 9, party 3]\n    현재 진술: r1: Held → Expired, emits HoldReleased(r1)  (lifecycle #7)\n    변이     : r1: Held → Expired, emits nothing  (lifecycle #7)      (HoldReleased 을(를) 내보내지 않음)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n"
+            }
+          },
+          "files": {
+            "booking.goethe": "vocabulary Booking                          owner: human\n\nentity Room\n  capacity : Count\n\nentity Reservation\n  room  : Room\n  slot  : Count\n  party : Count\n  state : one of Requested, Held, Confirmed, Cancelled, Expired\n\ndefine clash(a, b) : yes or no\n  is a.room equals b.room and a.slot equals b.slot\n\ndefine slot_free(reservation) : yes or no\n  is for every other in reservations in Held, Confirmed: not clash(other, reservation)\n\ndefine fits(room, reservation) : yes or no\n  is room.capacity at least reservation.party\n\ndefine bookable(reservation) : yes or no\n  is slot_free(reservation) and fits(room of reservation.room, reservation)\n",
+            "reserve_room.goethe": "feature ReserveRoom                                  uses Booking\nunapproved\n\nassumes\n  A1  Confirm: only after HoldPlaced, at most 1 in total\n      if broken: drop, emit Alert\n      requires monitored\n\nobserves\n  received : Request, Confirm, Cancel, HoldTimeout\n  emitted  : HoldPlaced, RequestDeclined, ReservationConfirmed, HoldReleased, Alert\n  state    : Reservation.state\n  timer T1 : HoldTimeout: only after HoldPlaced, at most 1 in total; if broken: drop, emit Alert\n\nlifecycle Reservation.state                     resting: Requested, Confirmed, Cancelled, Expired\n  | #  | in        | on                   | when                      | next      | emits                |\n  | 1  | Requested | Request              | bookable(reservation)     | Held      | HoldPlaced           |\n  | 2  | Requested | Request              | not bookable(reservation) | Requested | RequestDeclined      |\n  | 3  | Requested | Cancel               | always                    | Cancelled | nothing              |\n  | 4  | Requested | Confirm, HoldTimeout | impossible since A1, T1, I2 |\n  | 5  | Held      | Confirm              | always                    | Confirmed | ReservationConfirmed |\n  | 6  | Held      | Cancel               | always                    | Cancelled | HoldReleased         |\n  | 7  | Held      | HoldTimeout          | always                    | Expired   | HoldReleased         |\n  | 8  | Held      | Request              | ignored |\n  | 9  | Confirmed | Cancel               | handled by CancelReservation |\n  | 10 | Confirmed | Request, HoldTimeout | ignored |\n  | 11 | Confirmed | Confirm              | impossible since A1 |\n  | 12 | Cancelled | Request, Confirm, Cancel, HoldTimeout | ignored |\n  | 13 | Expired   | Request, Confirm, Cancel, HoldTimeout | ignored |\n  requires checked, tested\n\nalways\n  I1  for every a in reservations in Held, Confirmed:\n      for every b in reservations in Held, Confirmed: not (clash(a, b) and not a equals b)\n      requires checked, tested\n  I2  for every reservation in reservations in Requested: count of HoldPlaced(reservation) equals 0\n      requires checked\n  I3  for every reservation in reservations in Held, Confirmed:\n      fits(room of reservation.room, reservation)\n      requires checked\n  I4  for every room in rooms:\n      sum of 1 for r in reservations in Held, Confirmed where r.room equals room.id at most 1\n      requires checked\n\nwithin\n  L1  within 600 seconds of HoldPlaced(reservation): reservation.state is one of Confirmed, Cancelled, Expired\n      requires checked, monitored\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  E1  trace: Request(r1), Request(r2)\n      expect: r2.state equals Requested and count of RequestDeclined(r2) equals 1\n  E2  trace: Request(r1), HoldTimeout(r1), Request(r2)\n      expect: r2.state equals Held\n",
+            "small.world": "-- 방 2개, 예약 3건. r1 과 r2 는 같은 방 같은 시간, r3 는 정원 초과.\nworld small\n  room R1: capacity 4\n  room R2: capacity 8\n  reservation r1: room R1, slot 9, party 3\n  reservation r2: room R1, slot 9, party 2\n  reservation r3: room R2, slot 9, party 10\n"
+          },
+          "id": "rooms",
+          "mutants": 6,
+          "names": {
+            "feature": "reserve_room.goethe",
+            "vocab": "booking.goethe",
+            "world": "small.world"
+          },
+          "source": "goethe-lang/tests/fixtures/booking",
+          "title": "회의실 예약"
+        }
+      ],
+      "title": "속성으로 가르는 예약"
     }
   ],
   "maxStates": 20000,

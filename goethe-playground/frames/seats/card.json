@@ -1,5 +1,5 @@
 {
-  "_about": "틀 카드: 수량 예약 (설계 7.1절). 2단계 전의 위장 견본이다. 좌석을 Stock 으로, 예약 한 건을 Order 로 적는다. 견본은 research/frames/h4-seats 에서 왔다. outcome 은 press/build.py 가 채운다.",
+  "_about": "틀 카드: 수량 예약 (설계 7.1절). 2단계 뒤의 판이다. 견본은 research/frames/h4-seats 를 제 이름(entity Booking, SeatLine, Show)으로 다시 쓴 것이다. 예전에는 좌석을 Stock 으로, 예약 한 건을 Order 로 적었다(PG-04). outcome 은 press/build.py 가 채운다.",
   "id": "seats",
   "title": "수량 예약",
   "lede": "한정된 수량을 잡았다가 풀어 주는 기능을 씁니다. 공연 좌석처럼 남은 양을 넘겨 잡지 않는지가 핵심입니다.",
@@ -14,26 +14,25 @@
     }
   ],
   "can": [
+    "엔티티와 필드의 이름(예약 `Booking`, 좌석 줄 `SeatLine`, 공연 `Show`의 `capacity`와 `held`처럼 대상의 제 이름)",
     "상태와 사건",
     "정의의 이름",
+    "사건의 효과로 늘고 주는 수 필드",
     "불변식(always)과 예시(examples)",
-    "범위의 좌석 종류와 예약 건수"
+    "범위의 공연 수와 예약 건수"
   ],
-  "keep": [
-    "`Stock`, `on_hand`, `reserved`, `lines`, `sku`, `quantity`, `per line` 은 그대로 써야 합니다. 효과가 Stock.reserved 하나뿐이기 때문입니다(2단계 뒤에도 남습니다)",
-    "예약 한 건은 `entity Order` 로 적습니다"
-  ],
+  "keep": [],
   "cannot": [
     {
-      "id": "rename-on-hand",
-      "title": "재고 쪽 낱말 바꾸기",
-      "why": "검사기는 범위 파일에서 on_hand 만 읽습니다.",
+      "id": "seat-grade",
+      "title": "좌석 줄에 등급 붙이기",
+      "why": "범위 파일의 목록 항목은 `<이름> x <수>` 꼴뿐이라, 목록의 항목 엔티티는 이름(또는 다른 엔티티) 필드 하나와 수 필드 하나여야 합니다(guide-ai.md 5절, 10절).",
       "sample": "seats",
       "edits": [
-        {"file": "world", "old": "  stock fri19: on_hand 4\n  stock sat14: on_hand 2\n", "new": "  stock fri19: capacity 4\n  stock sat14: capacity 2\n"}
+        {"file": "vocab", "old": "  count : Count\n", "new": "  count : Count\n  grade : one of Standard, Premium\n"}
       ]
     }
   ],
   "pitfalls": [],
-  "brief": "이 틀에서 Stock 과 on_hand, reserved 는 청탁한 대상(좌석, 객실 등)의 자리 이름이고, entity Order 는 예약 한 건의 자리 이름이다. 지금의 검사기가 이 이름만 읽기 때문이다. 이름이 맞지 않는다는 이유로 10절의 도메인 보고를 하지 않는다. 10절의 보고는 아래 '쓸 수 없는 것' 표에 걸릴 때만 한다."
+  "brief": ""
 }

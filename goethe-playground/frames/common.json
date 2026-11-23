@@ -1,8 +1,8 @@
 {
-  "_about": "세 틀이 함께 쓰는 것. 고정 낱말, 검사기가 아직 경고하지 않는 함정, 청탁서의 공통 문단이다 (설계 7.1~7.3절, 7.5절). press/build.py 가 읽어 site/engine/frames.json 에 싣고, case 가 있는 함정은 실제로 돌려 outcome 을 채운다. 사람이 읽는 글은 존댓말이고, 청탁서의 글은 guide-ai.md 와 같은 해라체다.",
+  "_about": "네 틀이 함께 쓰는 것. 고정 낱말(2단계 뒤로 비었다), 검사기가 아직 경고하지 않는 함정, 청탁서의 공통 문단이다 (설계 7.1~7.3절, 7.5절). press/build.py 가 읽어 site/engine/frames.json 에 싣고, case 가 있는 함정은 실제로 돌려 outcome 을 채운다. 사람이 읽는 글은 존댓말이고, 청탁서의 글은 guide-ai.md 와 같은 해라체다.",
   "maxStates": 20000,
-  "fixedWords": ["entity Order", "orders", "order", "stock", "stocks", "stock of", "lines", "sku", "quantity", "on_hand", "reserved", "per line"],
-  "fixedWordsNote": "검사기는 이 낱말들로만 생애 주기와 재고를 읽습니다. 2단계에서 엔티티 이름과 정적 속성이 열리면 수량 예약 틀의 재고 쪽 낱말만 남습니다.",
+  "fixedWords": [],
+  "fixedWordsNote": "2단계의 검사기는 엔티티와 필드의 이름을 어휘에서 읽으므로, 틀마다 그대로 써야 하는 낱말이 없습니다. 출력의 일부 문구(check 의 \"주문 N개, 재고 M종\" 따위)는 아직 주문 접수의 낱말로 남아 있습니다(guide-ai.md 10절).",
   "pitfalls": [
     {
       "id": "example-unknown-event",

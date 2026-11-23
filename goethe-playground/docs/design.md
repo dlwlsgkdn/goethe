@@ -616,7 +616,7 @@ v1은 10절의 준비 단계와 0~6단계이고 1인 기준 81작업일이다(�
 - 주문 접수 변형은 주문의 속성(금액 같은 정적 필드)을 조건에 쓸 수 있게 된다(재실행 10의 `total`).
 - 수량 예약 틀의 고정 낱말은 그대로다. 효과가 `Stock.reserved` 하나뿐이기 때문이다(L10).
 
-돌릴 수 있는 명령은 글만으로 도는 check, questions, diff, audit다(dom 4절 (가)). 범위는 check 기준으로 주문 4개까지다(상한 2만, 재실행 4). questions는 변이 수에 따라 그보다 훨씬 오래 걸릴 수 있어 예상 시간을 보이고 사람이 누르게 한다(4절). 틀 파일은 2단계 전에는 `goethe-playground/frames/`에, 뒤에는 `goethe-lang/prototype/examples/`의 예시에서 읽는다. 빌드가 check 통과를 확인한다.
+돌릴 수 있는 명령은 글만으로 도는 check, questions, diff, audit다(dom 4절 (가)). 범위는 check 기준으로 주문 4개까지다(상한 2만, 재실행 4). questions는 변이 수에 따라 그보다 훨씬 오래 걸릴 수 있어 예상 시간을 보이고 사람이 누르게 한다(4절). 틀 파일은 2단계 전에는 `goethe-playground/frames/`에, 뒤에는 goethe-lang C-06이 둔 시험 자료 `goethe-lang/tests/fixtures/`(문서 승인 `approval/`, 회의실 예약 `booking/`)에서 읽는다. 예시의 어휘와 범위는 사람의 영역이라 C-06이 `prototype/examples/`가 아니라 시험 자료로 두었다. goethe-lang에 짝이 없는 견본(할 일 목록, 좌석 예약)은 `frames/`에 있다. 빌드가 check 통과를 확인한다.
 
 ### 7.2 막는 범위
 
@@ -701,7 +701,7 @@ goethe/
 ├── goethe-lang/prototype/
 │   ├── goethe.py                  2단계의 G1~G9
 │   ├── test_goethe_json.py        G6
-│   └── examples/                  G8: approval/, booking/, ticket/ (새 도메인의 회귀 예시이자 틀의 견본)
+│   └── (examples/ 는 두지 않았다. G8의 approval/, booking/, ticket/ 은 goethe-lang/tests/fixtures/ 의 시험 자료이고, 앞의 둘이 틀의 견본이다: 7.1절)
 └── goethe-playground/
     ├── README.md                  존댓말. 책을 찍는 법, 판을 올리는 법 (decisions.md:54)
     ├── press/                     조판기. 파이썬 표준 라이브러리만
@@ -717,7 +717,7 @@ goethe/
     │   ├── imposition.json        조판 지시서: 원고의 어느 블록에 어느 도판을 붙이는가
     │   └── reading.md, brief.md, frontmatter.md, workshop.md, colophon.md     새로 쓰는 글 (존댓말)
     ├── lessons/ex01-…/lesson.json  (증보에서 ex10~ex19, 필요하면 body.md)
-    ├── frames/                    틀 카드(card.json)와, 2단계 전의 위장 견본. 세 틀이 함께 쓰는 common.json
+    ├── frames/                    틀 넷의 카드(card.json)와 goethe-lang 에 짝이 없는 견본(machine/todo, seats/seats). 네 틀이 함께 쓰는 common.json
     ├── static/                    book.css, book.js, workshop.js, worker.js (의존성 없음), fonts/ (+ OFL.txt).
     │                              1단계: workshop.html, workshop.css, selftest.html, selftest.js 도 여기 두고 빌드가 그대로 복사한다
     ├── vendor/editor.<해시>.js    (6단계) CodeMirror 한 파일 묶음. 판을 올릴 때만 다시 만든다
