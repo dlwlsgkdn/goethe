@@ -17,7 +17,7 @@
 
 **보류로 옮긴 부분(소유자 결정 2026-11-24, 0.2.0 범위 밖).** 보고서의 s5인 `handled by NoSuchFeature`와 `given Nonexistent.I99`는 여전히 `check` 종료 코드 0입니다. 다른 파일의 기능을 찾는 범위와 예시의 없는 대상(`RefundOrder`, `Inventory.I2`)은 파일 사이의 참조를 어떻게 해석할지라는 모듈 설계의 문제라서, 소유자가 0.2.0 범위에서 빼 보류로 옮겼습니다. 옮길 곳은 정해지지 않았습니다. 예시는 그대로 둡니다.
 
-이 결정의 근거가 된 사실은 이렇습니다. 처음 권고안(검사하는 파일 안에서 찾고, 찾지 못하면 이름을 짚는 오류)을 사본에서 돌려 보니, 기능 파일 하나에는 기능이 하나뿐이라 다른 기능을 가리키는 참조가 모두 오류가 되었습니다. 기준 예시 `place_order.goethe`(와 `place_order_v2.goethe`, `place_order_missing_row.goethe`, playground의 연구 사본들)의 `handled by RefundOrder`, `given Inventory.I2`도 저장소에 없는 대상이어서 오류가 되고, 이 PR 전의 적합성 사례 128개 가운데 79개가 실패했습니다(시연의 `c01-demo-*` 9개 가운데 `check`, `test`, `diff`, `audit`의 6개 포함). 또 저장소에는 이미 다른 파일을 찾는 규칙이 있습니다(`uses <어휘>`는 같은 폴더의 다른 파일에서 어휘를 찾고, 범위는 같은 폴더의 `small.world`이며, 어휘의 `since PlaceOrder.I1`은 기능을 가리킵니다).
+이 결정의 근거가 된 사실은 이렇습니다. 처음 권고안(검사하는 파일 안에서 찾고, 찾지 못하면 이름을 짚는 오류)을 사본에서 돌려 보니, 기능 파일 하나에는 기능이 하나뿐이라 다른 기능을 가리키는 참조가 모두 오류가 되었습니다. 기준 예시 `place_order.goethe`(와 `place_order_v2.goethe`, `place_order_missing_row.goethe`, playground의 연구 사본들)의 `handled by RefundOrder`, `given Inventory.I2`도 저장소에 없는 대상이어서 오류가 되고, `main` `9df370d`(PR #33 병합)의 적합성 사례 128개 가운데 79개가 실패했습니다(시연의 `c01-demo-*` 9개 가운데 `check`, `test`, `diff`, `audit`의 6개 포함). 또 저장소에는 이미 다른 파일을 찾는 규칙이 있습니다(`uses <어휘>`는 같은 폴더의 다른 파일에서 어휘를 찾고, 범위는 같은 폴더의 `small.world`이며, 어휘의 `since PlaceOrder.I1`은 기능을 가리킵니다).
 
 보류는 0.2.0이 닫는다고 말하는 범위를 줄이는 계획의 변경이고, 검사기와 진술의 보증을 낮추지 않습니다(이 PR 전에도 다른 기능을 가리키는 참조의 대상은 보지 않았습니다). 그래서 `약화:`는 `없음`입니다.
 
