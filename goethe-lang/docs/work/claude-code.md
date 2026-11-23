@@ -37,9 +37,9 @@
 6. 변경 조각 하나를 `changes/<이름>.md`로 더하고 PR을 연다. 조각의 꼴은 `changes/README.md`에 있고, 이름은 브랜치 이름에서 딴다.
    - 모듈마다 `## 모듈: <모듈> (<올림>)` 절에 예전에 `CHANGELOG.md` 항목으로 쓰던 글을 쓴다. 자기 버전 번호는 적지 않는다.
    - `VERSION`, `CHANGELOG.md`, 이 문서와 `project-session.md`의 `문서 버전` 줄과 변경 기록 절, 상태 표의 상태 칸은 고치지 않는다. 그 대신 조각에 적는다. 선별 표의 상태는 `## 선별 표:` 절, 작업 문서의 변경 기록은 `## 문서:` 절, 새 상태는 머리의 `상태:` 줄이다.
-   - `scripts/check.sh`의 PR 규칙 검사(`tools/changes.py pr-check`)가 이것을 확인한다. 조각이 필요 없는 PR이면 PR 본문에 `조각 없음: <이유>` 줄을 적고, 검사를 돌릴 때 그 본문을 파일로 두어 `--pr-body <파일>`로 준다.
+   - PR 규칙 검사(`tools/changes.py pr-check`)가 이것을 확인한다. PR마다 GitHub Actions의 `changes.yml`이 저절로 돌리고(PR을 열 때, 커밋을 올릴 때, 본문을 고칠 때), 로컬에서는 `scripts/check.sh`가 돌린다. 조각이 필요 없는 PR이면 PR 본문에 `조각 없음: <이유>` 줄을 적고, 로컬에서 검사를 돌릴 때 그 본문을 파일로 두어 `--pr-body <파일>`로 준다.
    - PR을 올리기 전에 작업자가 `scripts/check.sh --full`을 돌리고 결과 요약을 PR 본문의 확인 칸에 붙인다(`CONVENTIONS.md`의 "검사"). Claude Code 세션도 이 규칙을 따른다. 초안 PR(§0.2의 4)을 검토할 수 있게 바꾸기 전에 저장소 최상위에서 `sh scripts/check.sh --full`을 돌리고, 그 뒤 커밋을 더 올리면 다시 돌려 요약을 바꾼다. 요약에 "건너뜀"이 있으면 그 사정(찾지 못한 Python 판, Playwright가 없음 따위)을 PR 본문에 적는다. 실패가 있으면 고칠 때까지 병합을 청하지 않는다.
-   - GitHub Actions는 자동으로 돌지 않는다. Actions의 분이 모자라므로, 소유자가 청하지 않았으면 세션이 워크플로를 손으로 돌리지(`workflow_dispatch`) 않는다.
+   - GitHub Actions에서 저절로 도는 것은 PR마다의 `changes.yml`과 주 1회의 브라우저 selftest뿐이다. 나머지 검사는 Actions에서 손으로 시작할 때만 돈다. Actions의 분이 모자라므로, 소유자가 청하지 않았으면 세션이 워크플로를 손으로 돌리지(`workflow_dispatch`) 않는다. 클라우드 세션은 `cdn.jsdelivr.net`이 막혀 selftest를 돌리지 못하므로 요약의 selftest "건너뜀"은 그렇게 적는다.
    - PR 본문은 저장소의 PR 템플릿을 따른다. 템플릿이 없으면 다음 순서로 쓴다.
      - 작업 ID와 목적
      - 바꾼 것
@@ -111,8 +111,8 @@
 goethe/                        저장소 최상위
   CLAUDE.md  CONVENTIONS.md  README.md  .gitignore
   .github/
-    workflows/ci.yml           전체 검사를 손으로만 도는 워크플로(자동 트리거 없음)
-    workflows/changes.yml      변경 조각의 규칙을 손으로만 도는 워크플로(C-24)
+    workflows/ci.yml           전체 검사(손으로만)와 브라우저 selftest(주 1회 예약과 손으로)
+    workflows/changes.yml      PR마다 도는 변경 조각의 규칙(C-24)
     workflows/bundle.yml       버전 묶음을 여는 수동 워크플로(C-24)
     pull_request_template.md   PR 본문 양식
   .githooks/pre-push           선택형 git 훅. 푸시 전에 빠른 검사를 돌린다
@@ -146,7 +146,7 @@ goethe/                        저장소 최상위
 - `AGENTS.md`는 없다. 최상위 `CLAUDE.md`가 `CONVENTIONS.md`와 이 문서를 가리킨다.
 - `scripts/check.sh`(표준 셸)가 `scripts/check.py`(Python 3.9 표준 라이브러리)를 불러, 예전에 CI가 하던 검사를 로컬에서 한 번에 돌린다(`CONVENTIONS.md`의 "검사"). 빠른 검사(인자 없음)는 `prototype/`의 회귀 테스트(`python3 -m unittest test_goethe`), 시연 재현(`run_demo.sh`의 출력과 `demo_output.txt`의 비교), 적합성 묶음, 문서 출력 검사, §8 표의 일치, 두 모듈의 `VERSION`과 `CHANGELOG.md`의 일치, 커밋된 `site/`와 원본의 일치, 변경 조각의 검사를 돈다. 전체 검사(`--full`)는 goethe-lang 단위 시험(`unit_shards.py`의 조각으로 동시에), playground 빌드의 시험, 브라우저 selftest, Python 판 행렬(§2의 1)을 더한다. `--changed`는 바뀐 모듈의 검사만 돈다. 작업 PR은 `VERSION`을 고치지 않으므로 `VERSION`과 `CHANGELOG.md`의 일치는 지난 묶음의 항목을 가리킨다.
 - 변경 조각의 검사 가운데 PR 규칙 검사(`tools/changes.py pr-check`)는 작업 PR이 버전을 직접 올리지 않고 조각 하나를 더했는지, 묶음 PR이 스크립트의 출력 그대로인지 확인한다(C-24).
-- `.github/workflows/`의 세 워크플로는 2026-11-23부터 자동 트리거가 없고 `workflow_dispatch`로 손으로만 돈다. `ci.yml`은 같은 `scripts/check.sh --full`을 판마다, `changes.yml`은 `scripts/check.sh --module repo`를 돌린다. 선택형 훅 `.githooks/pre-push`는 `git config core.hooksPath .githooks`로 켠다(최상위 `README.md`).
+- `.github/workflows/`는 2026-11-23에 소유자가 정한 대로 둘만 저절로 돈다(`CONVENTIONS.md`의 "검사"). `changes.yml`은 PR마다(opened, synchronize, reopened, edited) PR 규칙을 본다. `ci.yml`의 selftest 작업은 주 1회 예약과 손으로 시작할 때 돈다. `ci.yml`의 `check` 작업은 같은 `scripts/check.sh --full`을 판마다 돌리되, 손으로 시작할 때와 `bundle.yml`이 부를 때만 돈다. `bundle.yml`은 손으로만 돈다. 선택형 훅 `.githooks/pre-push`는 `git config core.hooksPath .githooks`로 켠다(최상위 `README.md`).
 - PR 템플릿의 "확인" 칸에는 `scripts/check.sh --full`의 요약을 붙인다(§0.3의 6).
 
 작업으로 생기는 자리는 다음과 같다.

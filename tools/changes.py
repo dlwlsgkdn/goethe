@@ -640,8 +640,8 @@ def summary_title(s):
 def summary_markdown(s):
     out = ["## 요약", "",
            "`main`에 쌓인 변경 조각 %d개를 `tools/changes.py bundle`로 묶었습니다(날짜 %s). "
-           "이 PR의 내용은 스크립트의 출력 그대로이고, `scripts/check.sh`의 PR 규칙 검사(`pr-check`)가 "
-           "묶음 전의 트리에서 스크립트를 다시 돌려 같은지 확인합니다." % (len(s["fragments"]), s["date"]), "",
+           "이 PR의 내용은 스크립트의 출력 그대로이고, PR 규칙 검사(`pr-check`, `changes.yml`과 "
+           "`scripts/check.sh`)가 묶음 전의 트리에서 스크립트를 다시 돌려 같은지 확인합니다." % (len(s["fragments"]), s["date"]), "",
            "## 버전", "", "| 모듈 | 이전 | 이후 | 올림 | 조각 |", "| --- | --- | --- | --- | --- |"]
     for m, (old, kind, new, names) in s["modules"].items():
         out.append("| %s | %s | %s | %s | %s |" % (m, old, new, kind, ", ".join("`%s`" % n for n in names)))

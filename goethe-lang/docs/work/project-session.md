@@ -28,7 +28,7 @@
 - 지금 있는 것은 셋이다. 설계 초안, Python 표준 라이브러리로 된 검사기 하나(`goethe-lang/prototype/goethe.py`, 명령 여섯 개), 주문 접수 예시 하나다.
 - 그 밖에 저장소에 있는 것은 넷이다.
   - 작업 컨벤션: 최상위 `CONVENTIONS.md`. 평가, 선별, 반영, 확인, 버전으로 이어지는 주기와 모듈별 `VERSION`·`CHANGELOG.md`를 정한다. 2026-11-23부터 버전 번호는 PR이 아니라 병합 뒤의 묶음이 매긴다(변경 조각과 버전 묶음).
-  - 검사기의 회귀 테스트(`prototype/test_goethe.py`)와 로컬 검사 `scripts/check.sh`. GitHub Actions는 자동으로 돌지 않는다. PR을 올리기 전에 작업자가 `scripts/check.sh --full`을 돌리고 결과 요약을 PR 본문의 확인 칸에 붙인다(최상위 `CONVENTIONS.md`의 "검사").
+  - 검사기의 회귀 테스트(`prototype/test_goethe.py`)와 로컬 검사 `scripts/check.sh`. GitHub Actions에서 PR마다 저절로 도는 것은 변경 조각의 PR 규칙 검사(`changes.yml`)뿐이다. 나머지는 PR을 올리기 전에 작업자가 `scripts/check.sh --full`을 돌리고 결과 요약을 PR 본문의 확인 칸에 붙인다(최상위 `CONVENTIONS.md`의 "검사").
   - 0.1.0에 대한 첫 비판적 평가 보고서(`docs/reviews/2026-11-22-v0.1.0.md`). 발견 13건이 선별을 기다린다(`CHANGELOG.md`의 0.2.0).
   - `goethe-playground` 모듈: 설계 문서, 준비 단계의 근거 자료와 측정, 1단계까지 만든 작업실 0(틀 안에서 자기 파일을 브라우저로 검사한다). 단계의 내용은 그 모듈의 설계 문서 10절에 있고, 작업의 순서와 분배는 이 작업 문서들이 정한다(결정 23, 26).
 - 가장 큰 미지수는 사람이 AI가 쓴 형식 진술을 얼마나 정확히 판정하는지다. 측정된 적이 없고, 설계 전체가 그 판정에 기댄다.

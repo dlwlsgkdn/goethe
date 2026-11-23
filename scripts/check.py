@@ -580,11 +580,10 @@ def filtered(args):
     return bool(args.only or args.skip or args.module or args.changed is not None or args.python)
 
 
-def summarize(args, tasks, elapsed, dirty, behind):
+def summarize(args, tasks, elapsed, dirty, behind, head):
     counts = {}
     for t in tasks:
         counts[t.status] = counts.get(t.status, 0) + 1
-    head = (git("rev-parse", "--short", "HEAD") or "?").strip()
     mode = "전체 검사(--full)" if args.full else "빠른 검사"
     if filtered(args):
         mode += ", 일부만(--only/--skip/--module/--changed/--python)"
@@ -658,6 +657,8 @@ def main(argv=None):
     if not tasks:
         die("고른 조건(--only, --skip, --module, --changed)에 맞는 검사가 없습니다")
 
+    # 커밋은 작업 트리를 뜨는 때에 읽는다. 검사가 도는 동안 커밋해도 요약은 검사한 커밋을 적는다.
+    head = (git("rev-parse", "--short", "HEAD") or "?").strip()
     dirty = bool((git("status", "--porcelain") or "").strip())
     behind = (git("rev-parse", "--verify", "--quiet", args.base) is not None
               and git("merge-base", "--is-ancestor", args.base, "HEAD") is None)
@@ -686,7 +687,7 @@ def main(argv=None):
     for t in failed:
         print("\n──── 실패: %s (로그 %s, 끝 40줄)" % (t.label, t.log))
         print(tail(t.log, 40))
-    lines, rows = summarize(args, tasks, elapsed, dirty, behind)
+    lines, rows = summarize(args, tasks, elapsed, dirty, behind, head)
     print("\n" + "\n".join(lines))
     for t in tasks:
         if t.status in ("건너뜀", "경고"):
