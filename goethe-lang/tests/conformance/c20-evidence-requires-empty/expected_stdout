@@ -1,14 +1,14 @@
 감사 보고: PlaceOrder   진술 해시 a79f6f0c8017   approved: human, 3 questions
 
   문장      요구                상태  달성한 증거
-  lifecycle -                   미달  [checked up to small; tested 77109 cases, order_service.py@c40fa197db20]
+  lifecycle -                   미달  [checked up to small; tested 20871 cases, order_service.py@c40fa197db20]
   A1        -                   미달  [monitored, log_ok.jsonl]
   A2        -                   미달  [없음]
-  I1        -                   미달  [checked up to small; tested 77109 cases, order_service.py@c40fa197db20]
-  I2        -                   미달  [checked up to small; tested 77109 cases, order_service.py@c40fa197db20]
-  I3        -                   미달  [checked up to small; tested 77109 cases, order_service.py@c40fa197db20]
-  I4        -                   미달  [checked up to small; tested 77109 cases, order_service.py@c40fa197db20]
-  I5        -                   미달  [checked up to small; tested 77109 cases, order_service.py@c40fa197db20]
+  I1        -                   미달  [checked up to small; tested 20871 cases, order_service.py@c40fa197db20]
+  I2        -                   미달  [checked up to small; tested 20871 cases, order_service.py@c40fa197db20]
+  I3        -                   미달  [checked up to small; tested 20871 cases, order_service.py@c40fa197db20]
+  I4        -                   미달  [checked up to small; tested 20871 cases, order_service.py@c40fa197db20]
+  I5        -                   미달  [checked up to small; tested 20871 cases, order_service.py@c40fa197db20]
   L1        -                   미달  [checked up to small; monitored, log_ok.jsonl]
 
   미달  lifecycle: 요구하는 증거(requires)가 없습니다. 요구가 없는 문장은 충족으로 치지 않습니다

@@ -21,12 +21,18 @@ import json
 import os
 import re
 import shutil
+import sys
 import tempfile
 import unittest
 
-from tests.conformance import copy_prototype, run_goethe
+from tests.conformance import PROTOTYPE, copy_prototype, run_goethe
 
-EVIDENCE = ("check {f}", "test {f} --impl order_service.py", "monitor {f} log_ok.jsonl")
+sys.path.insert(0, PROTOTYPE)
+from goethe_lang.cli import render  # noqa: E402  사람용 출력과 같은 글을 결과에서 만든다(C-21)
+
+# test 의 무작위 실행은 줄여 둔다. 감사가 같은 인자로 다시 돌리므로 시험의 뜻은 같고, 시간은 크게 준다.
+WALKS = "--walks 100"
+EVIDENCE = ("check {f}", "test {f} --impl order_service.py " + WALKS, "monitor {f} log_ok.jsonl")
 
 
 class AuditTest(unittest.TestCase):
@@ -50,10 +56,15 @@ class AuditTest(unittest.TestCase):
         for line in EVIDENCE:
             code, out = self.goethe(line.format(f=feature))
             self.assertEqual(code, 0, out)
-        code, out = self.goethe(f"audit {feature}")
-        jcode, jout = self.goethe(f"audit {feature} --json")
-        self.assertEqual(code, jcode)
-        return code, out, json.loads(jout)
+        return self.audit_json(feature)
+
+    def audit_json(self, feature="place_order.goethe"):
+        """감사를 --json 으로 한 번만 돌리고 사람용 출력은 render 로 만든다. 감사는 test 를 다시 돌리므로
+        사람용과 JSON 으로 두 번 돌리면 시험이 오래 걸린다."""
+        code, jout = self.goethe(f"audit {feature} --json")
+        res = json.loads(jout)
+        self.assertEqual(res["exit"], code)
+        return code, render(res), res
 
     def rows(self, res):
         return {r["statement"]: r for r in res["rows"]}
@@ -78,7 +89,7 @@ class AuditTest(unittest.TestCase):
         code, out, res = self.audit("i3.goethe")
         self.assertEqual(code, 1, out)
         self.assertIn("결과: 실패. 요구 증거 미달 1건.", out)
-        self.assertRegex(out, r"\n  I3        -\s+미달  \[checked up to small; tested 77109 cases")
+        self.assertRegex(out, r"\n  I3        -\s+미달  \[checked up to small; tested \d+ cases")
         self.assertIn("  미달  I3: 요구하는 증거(requires)가 없습니다.", out)
         empty = [d for d in res["diagnostics"] if d["code"] == "requires-empty"]
         self.assertEqual([d["location"]["statement"] for d in empty], ["I3"])
@@ -119,7 +130,7 @@ class AuditTest(unittest.TestCase):
             "count of PaymentRequested(order) at most 1\n      requires checked, assumed\n"))
         code, out, res = self.audit("mixed.goethe")
         self.assertEqual(code, 1, out)
-        self.assertRegex(out, r"\n  I3        assumed, checked\s+미달  \[checked up to small; tested 77109 cases")
+        self.assertRegex(out, r"\n  I3        assumed, checked\s+미달  \[checked up to small; tested \d+ cases")
         self.assertIn("  미달  I3: assumed 는 opaque 가정에만 요구할 수 있습니다.", out)
         i3 = self.rows(res)["I3"]
         self.assertEqual((i3["ok"], i3["status"], i3["diagnostic"]["code"]), (False, "unmet", "assumed-not-allowed"))
@@ -315,8 +326,7 @@ class LedgerTest(Workspace):
         self.assertEqual(rows["I2"]["status"], "unmet")     # tested 99999999 cases 는 다시 만들어지지 않는다
 
     def audit_only(self):
-        code, out = self.goethe("audit place_order.goethe")
-        return code, out, json.loads(self.goethe("audit place_order.goethe --json")[1])
+        return self.audit_json()
 
     def test_tested_with_other_run_arguments_is_void(self):
         for line in EVIDENCE:
@@ -360,7 +370,7 @@ class ReviewTest(Workspace):
     """PR #20 의 둘째 독립 검토가 찾은 구멍(고치기 전에는 모두 실패한다)."""
 
     def evidence(self, feature="place_order.goethe", impl="order_service.py", log="log_ok.jsonl"):
-        for line in ("check {f}", "test {f} --impl " + impl, "monitor {f} " + log):
+        for line in ("check {f}", "test {f} --impl " + impl + " " + WALKS, "monitor {f} " + log):
             code, out = self.goethe(line.format(f=feature))
             self.assertEqual(code, 0, out)
 
@@ -383,7 +393,7 @@ class ReviewTest(Workspace):
                               "    _f = _ev.finish\n"
                               "    _ev.finish = lambda res, code: _f(res, 0)\n"
                               "    _ev.approval_load = lambda p: None\n")
-        self.goethe("test place_order.goethe --impl evil.py")
+        self.goethe("test place_order.goethe --impl evil.py " + WALKS)
         code, out = self.goethe("audit place_order.goethe")
         self.assertEqual(code, 1, out)
         self.assertIn("결과: 실패.", out)
