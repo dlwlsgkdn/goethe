@@ -120,6 +120,63 @@ class ImplementationApart(Base):
         self.assertIn("취소 o1", lines)
 
 
+class ImplementationApartEdges(Base):
+    """PR #27 의 독립 검토가 찾은 구멍: 다시 일어나지 않는 끝남, 끝나기 전의 불일치, 수 열쇠, PYTHONPATH."""
+
+    def test_unrepeatable_death_does_not_pass(self):
+        """앞선 건들에 기대어 프로세스를 끝내는 구현(전역 카운터)은 하나씩 다시 보내도 끝나지 않지만 통과하면 안 된다."""
+        self.write("gdie.py", "import os\nfrom order_service import Service as B\nN = [0]\n\n\nclass Service(B):\n"
+                              "    def handle(self, e, o):\n        N[0] += 1\n        if N[0] == 30000:\n"
+                              "            os._exit(9)\n        return super().handle(e, o)\n")
+        res = self.run_json("test place_order.goethe --impl gdie.py --walks 10")
+        self.assertEqual(res["exit"], 1)
+        self.assertIsNone(res["evidence"])
+        self.assertIn("종료 코드 9", res["mismatch"]["params"]["actual"])
+
+    def test_mismatch_before_death_is_reported_first(self):
+        """사건 40개 뒤 아무것도 내보내지 않다가 50개 뒤 끝나는 구현은 먼저 난 불일치로 보고한다."""
+        self.write("lossdie.py", "import os\nfrom order_service import Service as B\n\n\nclass Service(B):\n    seen = 0\n\n"
+                                 "    def handle(self, e, o):\n        self.seen += 1\n        if self.seen > 50:\n"
+                                 "            os._exit(5)\n        out = super().handle(e, o)\n"
+                                 "        return out if self.seen <= 40 else []\n")
+        res = self.run_json("test place_order.goethe --impl lossdie.py --walks 50")
+        self.assertEqual(res["exit"], 1)
+        self.assertEqual(res["mismatch"]["params"]["actual"], "emits nothing")
+        self.assertLessEqual(len(res["mismatch"]["trace"]), 50)
+
+    def test_number_keys_are_not_names(self):
+        """observe() 가 이름 대신 수를 열쇠로 쓰는 구현은 예전처럼 불일치다(JSON 이 수 열쇠를 글로 바꾸지 않게)."""
+        with open(os.path.join(self.dir, "small.world"), encoding="utf-8") as fh:
+            world = fh.read()
+        self.write("num.world", world.replace("stock A", "stock 1").replace("stock B", "stock 2")
+                   .replace("A x", "1 x").replace("B x", "2 x"))
+        self.write("intkeys.py", "from order_service import Service as B\n\n\nclass Service(B):\n"
+                                 "    def observe(self):\n        d = super().observe()\n"
+                                 "        d['reserved'] = {int(k): v for k, v in d['reserved'].items()}\n        return d\n")
+        code, out, _ = run_goethe(self.dir, "check place_order.goethe --world num.world")
+        self.assertEqual(code, 0, out)
+        res = self.run_json("test place_order.goethe --world num.world --impl intkeys.py --walks 10")
+        self.assertEqual(res["exit"], 1)
+
+    def test_pythonpath_reaches_the_implementation(self):
+        """구현은 예전처럼 PYTHONPATH 의 모듈을 가져올 수 있다."""
+        lib = os.path.join(self.dir, "lib")
+        os.mkdir(lib)
+        os.mkdir(os.path.join(self.dir, "elsewhere"))
+        shutil.copy(os.path.join(self.dir, "order_service.py"), os.path.join(lib, "helper_service.py"))
+        self.write(os.path.join("elsewhere", "pp.py"), "from helper_service import Service  # noqa: F401\n")
+        saved = os.environ.get("PYTHONPATH")
+        os.environ["PYTHONPATH"] = lib
+        try:
+            res = self.run_json("test place_order.goethe --impl elsewhere/pp.py --walks 10")
+        finally:
+            if saved is None:
+                del os.environ["PYTHONPATH"]
+            else:
+                os.environ["PYTHONPATH"] = saved
+        self.assertEqual(res["exit"], 0, res["errors"])
+
+
 class DropIsRead(Base):
     """발견 12: if broken 의 drop 이 뜻을 가진다. 없으면 깨진 사건도 표대로 처리한다."""
 
@@ -177,6 +234,30 @@ class Questions(unittest.TestCase):
 
     def test_rejected_mutants_name_who_rejected_them(self):
         self.assertTrue(all(x["by"] for x in self.demo["excluded"]))
+
+    def test_guard_groups_follow_shared_cells(self):
+        """조건 행들이 칸을 사슬로 나누면(A: E1, E2 / B: E1 / C: E2) 조건 뒤집기는 셋을 함께 뒤집는 변이 하나다."""
+        d = folder()
+        try:
+            with open(os.path.join(d, "place_order.goethe"), encoding="utf-8") as fh:
+                s = fh.read()
+            row5 = [ln for ln in s.split("\n") if ln.startswith("  | 5 ")][0]
+            row6 = [ln for ln in s.split("\n") if ln.startswith("  | 6 ")][0]
+            s = s.replace(row5 + "\n" + row6, "\n".join([
+                "  | 5  | AwaitingPayment | PaymentApproved, PaymentDeclined | all_lines_fit(order) | Paid | OrderConfirmed |",
+                "  | 13 | AwaitingPayment | PaymentApproved | not all_lines_fit(order) | Paid | OrderConfirmed |",
+                "  | 14 | AwaitingPayment | PaymentDeclined | not all_lines_fit(order) | Cancelled | StockReleased per line |",
+                "  | 6  | AwaitingPayment | PaymentTimeout, Cancel | always | Cancelled | StockReleased per line |"]))
+            with open(os.path.join(d, "chain.goethe"), "w", encoding="utf-8") as fh:
+                fh.write(s)
+            self.assertEqual(run_goethe(d, "check chain.goethe")[0], 0)
+            res = run_json(d, "questions chain.goethe")
+        finally:
+            shutil.rmtree(d, True)
+        guards = [x["target"] for k in ("excluded", "answered", "open", "indistinguishable") for x in res[k]
+                  if x["operator"] == "guard"]
+        self.assertIn("lifecycle #5, #13, #14 의 조건", guards)
+        self.assertEqual(len([g for g in guards if "#5" in g]), 1, guards)
 
     def test_defect_row_is_asked(self):
         """결제 완료 주문을 늦은 타이머가 취소하고 환불하는 틀린 행(G6)은 이제 질문에 오른다(예전에는 질문이 원본과 같았다)."""
