@@ -4,7 +4,8 @@
 // (goethe.<해시>.py.txt 와 검사기 패키지 goethe_lang/<모듈>.<해시>.py.txt)과 격리 실행 층
 // (press/runner.py.txt)을 MEMFS 의 /engine 에 써서 검사기를 고치지 않고 돌린다.
 // 워커는 호출 사이에 상태를 갖지 않는다. 작업 하나 = 폴더 하나다.
-// 결과를 해석하지 않는다. 검사기의 출력 글을 그대로 돌려줄 뿐이다.
+// 결과를 해석하지 않는다. 격리 실행 층이 goethe.run() 의 결과와 goethe.render() 의 글을 담아 준 것을
+// 그대로 돌려줄 뿐이다(2단계, PG-03).
 //
 // 확장자를 .mjs 가 아니라 .js 로 둔 것은 python3 -m http.server 가 판과 기계에 따라 .mjs 에
 // 자바스크립트 MIME 을 주지 않을 수 있어서다(0단계의 기록). 모듈 워커인 것은 같다.
@@ -14,6 +15,9 @@
 //       {id, cmd: "job", files: {이름: 글}, argvs: [[명령, 인자…], …], count: {feature, world} | null}
 // 응답  {id, ok: true, result} | {id, ok: false, error}
 //       job 은 시작할 때 {id, started: true} 를, 명령이 하나 끝날 때마다 {id, progress: {i, run}} 을 먼저 보낸다.
+//       questions 는 변이 하나를 끝낼 때마다 {id, progress: {i, mutant: {command, done, total, target, change}}} 도
+//       보낸다(goethe.run 의 progress, G7). 파이썬이 도는 동안 보내므로 쪽은 작업이 끝나기 전에 받는다.
+//       run 은 {argv, exit, stdout, stderr, result, crash, ms} 다(press/runner.py 의 run).
 //       count 를 주면 마지막 명령이 종료 0 일 때 questions 가 만들 변이의 수를 result.mutants 로 돌려준다.
 
 let py = null;
@@ -81,7 +85,8 @@ function job(id, req) {
   let mutants = null;
   try {
     for (let i = 0; i < req.argvs.length; i++) {
-      const r = JSON.parse(runner.run(dir, JSON.stringify(req.argvs[i])));
+      const onMutant = (text) => { self.postMessage({ id, progress: { i, mutant: JSON.parse(text) } }); };
+      const r = JSON.parse(runner.run(dir, JSON.stringify(req.argvs[i]), onMutant));
       runs.push(r);
       self.postMessage({ id, progress: { i, run: r } });
     }

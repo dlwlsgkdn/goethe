@@ -44,18 +44,100 @@ class RunnerTest(unittest.TestCase):
         """불변식이 이름(sku)을 수와 비교하는 원고는 CLI 라면 Traceback 이다. 격리 실행 층은 예외의 이름과 함수만 남긴다.
 
         예전 견본(빈 기능 파일)은 goethe-lang C-21 뒤로 '오류:' 한 줄이 되어, 아직 Traceback 인 입력으로 바꿨다
-        (잘못된 입력 97종의 E05)."""
+        (잘못된 입력 97종의 E05). PG-03 뒤로는 goethe.run() 의 internal-error 다. 종료 코드는 3이고 교정지의 글은
+        비어 있다(render 가 CLI 의 표준 출력과 같은 글을 내고, CLI 는 Traceback 전에 아무것도 찍지 않는다)."""
         text = DEMO_FILES["place_order.goethe"].replace("stock in stocks: stock.reserved at most",
                                                         "stock in stocks: stock.sku at most")
         self.assertNotEqual(text, DEMO_FILES["place_order.goethe"])
         files = dict(DEMO_FILES, **{"place_order.goethe": text})
         runs, count = runner.run_job(files, [["check", "place_order.goethe"]], feature_for_count="place_order.goethe")
         r = runs[0]
-        self.assertEqual(r["exit"], 1)
+        self.assertEqual(r["exit"], 3)
         self.assertEqual(r["crash"]["exception"], "TypeError")
         self.assertEqual(r["crash"]["function"], "ev")
+        self.assertEqual(r["stdout"], "")
         self.assertNotIn("Traceback", r["stdout"] + r["stderr"])
+        self.assertEqual([d["code"] for d in r["result"]["errors"]], ["internal-error"])
         self.assertIsNone(count)
+        cli = build.cli_run(build.engine_tree(), files, [["check", "place_order.goethe"]])[0]
+        self.assertEqual((cli["exit"], cli["stdout"]), (1, ""))
+        self.assertIn("Traceback", cli["stderr"])
+
+    def test_runs_through_goethe_run_and_render(self):
+        """격리 실행 층은 goethe.run() 의 결과를 함께 돌려주고, 교정지의 글은 goethe.render() 의 글이다(2단계 조건 8)."""
+        import goethe
+        runs, _ = runner.run_job(DEMO_FILES, [["check", "place_order.goethe"], ["check", "place_order_missing_row.goethe"]])
+        for r in runs:
+            res = r["result"]
+            self.assertEqual(res["command"], "check")
+            self.assertEqual(res["exit"], r["exit"])
+            self.assertEqual(goethe.render(res), r["stdout"])
+            self.assertIsNone(r["crash"])
+        # 틀린 줄은 구조화된 결과의 자리로 온다(2단계 조건 4, 6). 작업실이 원문 입력에서 이 줄을 고른다.
+        first = [d for d in runs[1]["result"]["diagnostics"] if d["severity"] == "error"][0]
+        self.assertEqual((first["code"], first["location"]["role"], first["location"]["line"]), ("empty-cell", "feature", 18))
+
+    def test_world_error_carries_file_and_line(self):
+        """범위 파일의 틀린 줄이 error 의 file 과 line 으로 온다(2단계 조건 6). 작업실은 file 로 원문 칸을 고른다."""
+        files = dict(DEMO_FILES, **{"small.world": DEMO_FILES["small.world"].replace(
+            "order o1: A x 2, B x 1", "order o1: A x 2, B x 1 total 30000")})
+        runs, _ = runner.run_job(files, [["check", "place_order.goethe", "--world", "small.world"]])
+        r = runs[0]
+        self.assertEqual(r["exit"], 2)
+        e = r["result"]["errors"][0]
+        self.assertEqual((e["code"], e["kind"], e["location"]["file"], e["location"]["line"]),
+                         ("world-syntax", "syntax", "small.world", 5))
+        self.assertEqual(files["small.world"].split("\n")[4].strip(), "order o1: A x 2, B x 1 total 30000")
+
+    def test_progress_reports_each_mutant(self):
+        """questions 는 변이 하나를 끝낼 때마다 진행을 알린다(변이 7개에 7번. 2단계 조건 7). 글은 JSON 이다."""
+        seen = []
+        root = tempfile.mkdtemp()
+        try:
+            d = runner.open_job(json.dumps(DEMO_FILES, ensure_ascii=False), root)
+            r = json.loads(runner.run(d, json.dumps(["questions", "place_order.goethe"]), seen.append))
+            c = json.loads(runner.run(d, json.dumps(["check", "place_order.goethe"]), seen.append))
+            runner.close_job(d)
+        finally:
+            shutil.rmtree(root, ignore_errors=True)
+        self.assertEqual(r["exit"], 0)
+        self.assertEqual(c["exit"], 0)
+        got = [json.loads(s) for s in seen]
+        self.assertEqual(len(got), r["result"]["mutants"])
+        self.assertEqual(len(got), 7)
+        self.assertEqual([g["done"] for g in got], list(range(1, 8)))
+        self.assertTrue(all(g["total"] == 7 and g["command"] == "questions" for g in got))
+
+    def test_bad_arguments_go_to_stderr_like_cli(self):
+        """인자 오류는 CLI 처럼 표준 출력이 비고 표준 오류에 usage 가 온다. 종료 코드 2."""
+        argv = ["check"]
+        cli = build.cli_run(build.engine_tree(), DEMO_FILES, [argv])[0]
+        mine, _ = runner.run_job(DEMO_FILES, [argv])
+        r = mine[0]
+        self.assertEqual((r["exit"], r["stdout"], r["stderr"]), (cli["exit"], cli["stdout"], cli["stderr"]))
+        self.assertEqual([d["code"] for d in r["result"]["errors"]], ["bad-arguments"])
+        self.assertIsNone(r["crash"])
+
+    def test_does_not_swap_sys_argv(self):
+        """goethe.main() 을 부르려고 sys.argv 를 바꿔 끼우던 1단계 방식을 쓰지 않는다."""
+        before = list(sys.argv)
+        seen = []
+        orig = sys.argv
+
+        class Watch(list):
+            pass
+        sys.argv = Watch(before)
+        try:
+            runner.run_job(DEMO_FILES, [["check", "place_order.goethe"]])
+            seen.append(sys.argv)
+        finally:
+            sys.argv = orig
+        self.assertIsInstance(seen[0], Watch)
+        with open(build.RUNNER, encoding="utf-8") as fh:
+            src = fh.read()
+        self.assertNotIn("goethe.main(", src)
+        self.assertIn("goethe.run(", src)
+        self.assertIn("goethe.render(", src)
 
     def test_jobs_do_not_share_folders_or_modules(self):
         """작업마다 새 폴더다. 앞 작업의 파일과 장부, 구현 모듈이 다음 작업에 남지 않는다."""
