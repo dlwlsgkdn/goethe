@@ -184,6 +184,10 @@ goethe-playground가 같은 인터프리터에서 부르는 `goethe.run(argv, pr
 
 새 변이 연산자(다음 상태, 조건, 칸 종류), 기각한 변이의 표시와 비활성 문장(`statement-inactive`)은 `c01-demo-5-questions`와 `c03-json-demo-5-questions`가 지킵니다. `test_c20_compare.py`가 같은 구멍을 시험으로 확인하고, 끝나지 않는 구현의 시간 제한(제한을 2초로 줄여 봄)과 구현이 찍는 글의 자리도 봅니다. 보고서의 비교 실험을 다시 만든 `c20_compare_experiments.py`는 시험이 아니라 기록이며, 아직 열린 구멍도 함께 찍습니다(`python3 -m tests.c20_compare_experiments`).
 
+### 마무리의 실험 기록 (C-20)
+
+C-20 마무리는 이전 평가의 실험을 세 기록으로 다시 돌립니다. 위의 두 기록(`c20_evidence_experiments.py`, `c20_compare_experiments.py`)에 더해, 모델 단위의 실험(발견 5, 8, 13의 카운터 포화)과 C-03이 0.1.11에 다시 만든 입력 견고성의 다섯 항목(발견 13)을 `c20_finish_experiments.py`가 돌립니다(`python3 -m tests.c20_finish_experiments`). 시험이 아니라 기록이며, 아직 열린 구멍도 함께 찍고, 닫힌 구멍에는 그것을 지키는 적합성 사례의 이름을 붙여 찍습니다.
+
 ## 문서 출력 검사
 
 `README.md`와 `docs/guide-*.md`에서 도구 출력을 옮긴 코드 블록은 바로 앞 줄에 표지를 답니다.
