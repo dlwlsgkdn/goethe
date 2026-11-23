@@ -6,14 +6,9 @@ run_check 가 결과를 만들고 print_check 가 그것을 찍는다(result).
 """
 from .closure import closure
 from .errors import GoetheError
-<<<<<<<< HEAD:goethe-playground/site/engine/goethe_lang/check.e19cdca2672f.py.txt
-from .evidence import hashes, ledger_record
 from .explore import exploration_problems, explore, run_example, saturation_notes
-========
-from .ledger import hashes, ledger_record
-from .explore import exploration_problems, explore, run_example
->>>>>>>> 3fd46c2 (승인 기록을 해시로 내용에 묶고, 감사가 장부의 기계 증거를 다시 만들어 확인하게 함 (C-20 증거, 발견 2, 4)):goethe-playground/site/engine/goethe_lang/check.3c6e66f566c1.py.txt
 from .fmt import describe, fmt_trace
+from .ledger import hashes, ledger_record
 from .lint import check_example_orders, check_world_stocks, load
 from .model import Model
 from .registry import diag

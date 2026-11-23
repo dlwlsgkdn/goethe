@@ -6,12 +6,9 @@ run_check 가 결과를 만들고 print_check 가 그것을 찍는다(result).
 """
 from .closure import closure
 from .errors import GoetheError
-from .evidence import hashes, ledger_record
 from .explore import exploration_problems, explore, run_example, saturation_notes
-
-from .ledger import hashes, ledger_record
-from .explore import exploration_problems, explore, run_example
 from .fmt import describe, fmt_trace
+from .ledger import hashes, ledger_record
 from .lint import check_example_orders, check_world_stocks, load
 from .model import Model
 from .registry import diag
