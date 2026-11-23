@@ -1,0 +1,2 @@
+# 발견 5: 8행을 이 기능 자신(PlaceOrder)에게 넘긴다. 넘긴 칸을 넘겨받는 기능이 없으므로 오류여야 한다
+check c20_handled_self.goethe

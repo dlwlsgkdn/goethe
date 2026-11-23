@@ -1,0 +1,2 @@
+# 발견 5: I1 이 자기 자신(PlaceOrder.I1)에 기댄다. 오류여야 한다
+check c20_given_circular.goethe

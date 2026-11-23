@@ -392,6 +392,12 @@ entry("handled-no-target", "error", "오류", "lifecycle #{rid}: handled by 뒤�
 entry("given-form", "error", "오류", "{id}: given 은 '<기능>.<문장 번호>' 꼴이어야 합니다: {text!r}", "references")
 entry("given-unknown-statement", "error", "오류", "{id}: given {ref} 의 문장 {sid} 이(가) 이 기능 {feature} 에 없습니다",
       "references")
+# 발견 5의 남은 부분 가운데 기능을 찾는 범위와 무관하게 이 기능 안에서 판정할 수 있는 것
+entry("handled-form", "error", "오류", "lifecycle #{rid}: handled by 뒤에는 기능 이름 하나를 적어야 합니다: {text!r}",
+      "references")
+entry("handled-self", "error", "오류", "lifecycle #{rid}: handled by 가 이 기능 {feature} 자신을 가리킵니다. 넘긴 칸은 다른 기능이 넘겨받아야 합니다",
+      "references")
+entry("given-circular", "error", "오류", "{id}: given {ref} 이(가) 이 문장 자신을 가리킵니다", "references")
 entry("within-unknown-event", "error", "오류", "{id}: 기한의 기점 사건 {event} 이(가) observes 에 없습니다", "references")
 entry("within-unknown-state", "error", "오류", "{id}: 기한의 조건이 가리키는 상태 {state} 이(가) 어휘에 없습니다",
       "references")

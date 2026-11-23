@@ -191,12 +191,16 @@ print("    " + pick(out, r"무작위 실행을 하지 않았습니다"))
 print("    " + pick(out, r"^  lifecycle "))
 shutil.rmtree(d)
 
-# 5-self: 이 기능 안에서 판정할 수 있지만 보지 않는 참조
-for label, fn in (("handled by PlaceOrder(자기 자신에게 넘김)", rep("handled by RefundOrder", "handled by PlaceOrder")),
-                  ("handled by refund order(기능 이름의 꼴이 아님)", rep("handled by RefundOrder", "handled by refund order")),
-                  ("I1 의 given PlaceOrder.I1(자기 자신)", rep("given Inventory.I2", "given PlaceOrder.I1"))):
+# 5-self: 이 기능 안에서 판정할 수 있는 참조. 마무리 PR #33 때는 통과했고, 발견 5의 남은 부분을 닫는 PR 이 오류로 바꿨다
+for label, fn, case in (
+        ("handled by PlaceOrder(자기 자신에게 넘김)", rep("handled by RefundOrder", "handled by PlaceOrder"),
+         "c20-handled-self"),
+        ("handled by refund order(기능 이름의 꼴이 아님)", rep("handled by RefundOrder", "handled by refund order"),
+         "c20-handled-form"),
+        ("I1 의 given PlaceOrder.I1(자기 자신)", rep("given Inventory.I2", "given PlaceOrder.I1"),
+         "c20-given-circular")):
     d = fresh()
-    check(f"5-self   ({label})", d, variant(d, fn), pat=r"^\s*오류")
+    check(f"5-self   ({label})", d, variant(d, fn), pat=r"^\s*오류", case=case)
 
 # 5-paid-cancel: 넘긴 칸(Paid, Cancel)에서 재고를 풀고 Paid 에 머무는 구현(S/gaming/impls/impl_paid_cancel. 넘긴 칸 너머는 P-02)
 d = fresh()
