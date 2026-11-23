@@ -111,6 +111,19 @@ python3 tools/diagnostics_table.py --check   docs/guide-ai.md §8 의 표가 진
 
 명령마다 지켜야 할 성질(상태 수, 남는 질문 수, 엔티티 이름을 바꿔도 출력이 같다는 것, 어휘에 없는 엔티티와 필드의 오류)은 `test_c06_domains.py`가 따로 확인합니다.
 
+### playground 접점의 사례 (C-21)
+
+goethe-playground가 같은 인터프리터에서 부르는 `goethe.run(argv, progress=None)`, `goethe.render(결과)`, `goethe.main(argv=None)`(그 모듈의 설계 문서 5.1절 G1, G4, G7)과, 기능 파일의 첫 줄 오류(G5)입니다.
+
+| 사례 | 내용 |
+| --- | --- |
+| `c21-feature-header` | 첫 줄에 `uses`가 없는 기능 파일(`fixtures/c21_no_uses.goethe`). 예전에는 Traceback이었습니다 |
+| `c21-json-feature-header` | 빈 기능 파일(`fixtures/c21_empty.goethe`)의 `--json` |
+| `c21-json-internal-error` | 검사기가 메시지를 달지 못한 예외(`fixtures/c21_internal_error.goethe`: 불변식이 이름을 수와 비교함). 사람용 출력은 아직 Traceback이고, `--json`은 `internal-error`와 종료 코드 3입니다 |
+| `c21-json-bad-arguments` | 인자 오류(`check --json`). `--json`을 주면 결과를 표준 출력에 찍고, usage는 전처럼 표준 오류로 갑니다 |
+
+`test_c21_contract.py`가 접점을 봅니다. 적합성 사례마다 `render(run(argv))`가 기대 출력과 같은지(`--json` 사례는 결과가 같은지), goethe-playground의 잘못된 입력 97종(`goethe-playground/research/bad-inputs-97/robust.py`의 사례를 그 자리에서 읽습니다)에서 `run()` 밖으로 새는 예외가 없고 글과 종료 코드가 CLI와 같은지(CLI가 Traceback으로 죽는 입력은 빈 글과 종료 코드 3), `questions`가 변이마다 진행을 알리는지, 조판기가 읽는 파서의 속성이 그대로인지 봅니다. 97종의 시험은 1분 남짓 걸립니다.
+
 ## 문서 출력 검사
 
 `README.md`와 `docs/guide-*.md`에서 도구 출력을 옮긴 코드 블록은 바로 앞 줄에 표지를 답니다.

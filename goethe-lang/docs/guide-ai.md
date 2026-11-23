@@ -223,7 +223,7 @@ class Service:
 
 ## 8. 검사 결과에 대응하는 법
 
-검사기는 결과의 줄마다 진단 코드를 갖는다. 명령에 `--json`을 붙이면 진단마다 코드, 자리(파일, 줄, 절, 행, 문장), 시나리오, 허용되는 수리(`repairs.allowed`), 금지되는 수리(`repairs.forbidden`, 아래 금지 목록의 아이디), 사람에게 물어야 하는지(`ask_human`: `always`, `conditional`, `never`)가 나온다. `conditional`은 아래 표의 할 일에 적힌 경우에 묻는다는 뜻이다. 아래 표와 금지 목록은 검사기의 진단 레지스트리(`prototype/goethe_lang/registry.py`)에서 생성한다. 고치려면 레지스트리를 고치고 `python3 tools/diagnostics_table.py`를 실행한다.
+검사기는 결과의 줄마다 진단 코드를 갖는다. 명령에 `--json`을 붙이면 진단마다 코드, 자리(파일, 줄, 절, 행, 문장), 시나리오, 허용되는 수리(`repairs.allowed`), 금지되는 수리(`repairs.forbidden`, 아래 금지 목록의 아이디), 사람에게 물어야 하는지(`ask_human`: `always`, `conditional`, `never`)가 나온다. `conditional`은 아래 표의 할 일에 적힌 경우에 묻는다는 뜻이다. `--json`의 종료 코드 3(`internal-error`)은 검사기가 아직 메시지를 달지 못한 자리에서 멈췄다는 뜻이고, 사람용 출력에서는 같은 입력이 Traceback으로 끝난다. 아래 표와 금지 목록은 검사기의 진단 레지스트리(`prototype/goethe_lang/registry.py`)에서 생성한다. 고치려면 레지스트리를 고치고 `python3 tools/diagnostics_table.py`를 실행한다.
 
 <!-- generated: diagnostics-table -->
 | 결과 | 코드 | 뜻 | 할 일 |
@@ -239,7 +239,7 @@ class Service:
 | `불일치 발견` (test) | `test-mismatch` | 구현이 진술과 다르다. | 구현을 고친다. 진술이 틀렸다고 판단되면 멈추고 사람에게 묻는다. |
 | `미달` (audit) | `evidence-unmet` | 요구한 증거가 없다. | 해당 명령을 실행해 증거를 쌓는다. |
 | `식을 해석하지 못했습니다` | `expr-syntax`, `bad-node` | 문법 오류. | 5절의 문법으로 고쳐 쓴다. |
-| `… 해석하지 못했습니다`, `칸 수가 맞지 않습니다`, `알 수 없는 절` 따위 | `unknown-section`, `outside-section`, `no-statement-id`, `assumption-form`, `lifecycle-line`, `unknown-ending`, `cell-count`, `within-form`, `example-form`, `timer-form` | 기능 파일이 4절의 형식을 따르지 않는다. | 오류가 가리키는 줄을 4절의 형식으로 고친다. |
+| `… 해석하지 못했습니다`, `칸 수가 맞지 않습니다`, `알 수 없는 절` 따위 | `unknown-section`, `outside-section`, `no-statement-id`, `assumption-form`, `lifecycle-line`, `unknown-ending`, `cell-count`, `within-form`, `example-form`, `timer-form`, `feature-header` | 기능 파일이 4절의 형식을 따르지 않는다. | 오류가 가리키는 줄을 4절의 형식으로 고친다. |
 | `세계 파일을 해석하지 못했습니다`, `효과를 해석하지 못했습니다`, `어휘 … 을(를) 찾지 못했습니다` | `world-syntax`, `effect-syntax`, `vocabulary-not-found`, `define-form`, `entity-form`, `world-field`, `no-lifecycle-field`, `unknown-list-entity`, `effect-target`, `per-line-list` | 사람이 쓰는 어휘나 범위 파일을 읽지 못한다. | 어휘와 범위 파일은 고치지 않는다. 오류가 가리키는 파일과 줄을 사람에게 알린다. |
 | `policy 결정표는 아직 지원하지 않습니다` | `policy-unsupported` | 지원하지 않는 구문을 썼다. | `policy`에는 `none`만 적는다. 결정표가 꼭 필요하면 사람에게 알린다. |
 | `알 수 없는 이름`, `어휘에 없는 정의`, `알 수 없는 필드`, `횟수를 추적하지 않는 사건` | `unknown-subject`, `unknown-name`, `unknown-define`, `unknown-field`, `untracked-count`, `bad-collection` | 식이 어휘와 범위에 없는 것을 가리킨다. | 어휘와 범위에 있는 이름으로 고친다. 필요한 정의가 어휘에 없으면 보고서에 제안으로 적는다. |
@@ -263,6 +263,8 @@ class Service:
 | `범위 … 에 없는 주문`, `없는 재고` | `unknown-stock`, `unknown-order`, `unknown-instance` | 예시나 로그가 범위에 없는 개체를 가리킨다. | 예시라면 사람에게 알린다. 범위 파일은 고치지 않는다. |
 | `로그 … 번째 줄을 해석하지 못했습니다`, `증거 장부 … 을(를) 읽지 못했습니다` | `log-syntax`, `ledger-syntax` | 로그나 증거 장부가 정해진 꼴이 아니다. | 로그는 줄마다 t, dir, event, order 가 있는 JSON 으로 만든다. 장부가 깨졌으면 사람에게 알린다. 장부는 도구가 쓰므로 손으로 고치지 않는다. |
 | `주의:` (조용히 받던 입력) | `example-unknown-event`, `count-unknown-event`, `count-over-cap`, `duplicate-row-id`, `duplicate-statement-id`, `next-unknown-state`, `comment-in-text`, `requires-unknown-kind`, `log-unknown-event` | 검사기가 읽기는 했지만 쓴 사람의 뜻과 다르게 읽었을 수 있다. | 주의가 가리키는 줄을 고친다. 어휘, 범위, 예시에 걸린 주의는 고치지 않고 사람에게 알린다. |
+| `명령의 인자가 맞지 않습니다` | `bad-arguments` | 명령줄의 인자가 명령의 꼴과 맞지 않는다. | `python3 goethe.py <명령> --help`의 꼴대로 인자를 고쳐 다시 실행한다. |
+| `검사기가 이 입력을 처리하다가 멈췄습니다` (종료 코드 3) | `internal-error` | 검사기가 아직 메시지를 달지 못한 자리에서 멈췄다. 입력이 틀렸을 수도, 검사기의 결함일 수도 있다. | 마지막으로 고친 곳을 되돌려 어느 줄이 원인인지 좁힌다. 검사기를 통과시키려고 진술의 뜻을 바꾸지 않는다. 원인을 모르면 진단의 예외 이름과 함께 사람에게 알린다. |
 <!-- /generated -->
 
 검사를 통과시키려고 진술을 약하게 만들지 않는다. 아래는 모두 금지다. 사람은 의미 diff와 감사 보고에서 이런 변경을 보게 되고, 그때 진술 전체에 대한 신뢰가 무너진다.

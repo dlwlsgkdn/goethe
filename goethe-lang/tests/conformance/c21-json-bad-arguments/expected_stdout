@@ -1,0 +1,71 @@
+{
+  "format": 1,
+  "command": null,
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "bad-arguments",
+      "severity": "error",
+      "label": "오류",
+      "kind": "usage",
+      "message": "명령의 인자가 맞지 않습니다: the following arguments are required: feature",
+      "who": null,
+      "location": {
+        "file": null,
+        "role": null,
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "detail": "the following arguments are required: feature"
+      },
+      "repairs": {
+        "allowed": [
+          "`python3 goethe.py <명령> --help`의 꼴대로 인자를 고쳐 다시 실행한다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [
+    {
+      "code": "bad-arguments",
+      "severity": "error",
+      "label": "오류",
+      "kind": "usage",
+      "message": "명령의 인자가 맞지 않습니다: the following arguments are required: feature",
+      "who": null,
+      "location": {
+        "file": null,
+        "role": null,
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "detail": "the following arguments are required: feature"
+      },
+      "repairs": {
+        "allowed": [
+          "`python3 goethe.py <명령> --help`의 꼴대로 인자를 고쳐 다시 실행한다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    }
+  ],
+  "warnings": [],
+  "usage": "usage: goethe.py check [-h] [--world WORLD] [--json] [--max-states MAX_STATES]\n                       feature\ngoethe.py check: error: the following arguments are required: feature\n"
+}

@@ -140,12 +140,12 @@ async function main() {
   // 완료 조건 4: Traceback 이 나는 입력에서 화면에 Traceback 글자가 없고 조판자 주가 뜬다.
   // 검사기가 아직 Traceback 으로 죽는 원고를 직접 만든다. 카드의 "쓸 수 없는 것"과 함정은 검사기가 고쳐지면
   // 오류 한 줄로 바뀌므로 쓰지 않는다(goethe-lang C-06 이 entity-name 과 world-unknown-field 를 오류로 바꿨다).
-  // C-03 과 C-06 뒤에 남은 길은 기능 파일의 첫 줄(uses 를 찾지 못함) 하나뿐이어서 셋 모두 그 길이다.
+  // 기능 파일의 첫 줄도 goethe-lang C-21 뒤로 오류 한 줄이어서, 평가 중에 나는 예외 둘로 바꿨다(잘못된 입력 97종의
+  // E05, V08). 이 길도 고쳐지면 검사기 안의 예외를 일부러 일으키는 방식으로 바꿔야 한다.
   {
     const cases = [
-      ["빈 기능 파일", "order", "place-order", (files) => { files.feature.text = ""; return files; }],
-      ["기능 파일의 첫 줄을 지움", "order", "place-order", (files) => { files.feature.text = files.feature.text.split("\n").slice(1).join("\n"); return files; }],
-      ["기능 파일 첫 줄의 uses 를 지움", "order", "place-order", (files) => { files.feature.text = files.feature.text.replace(/uses\s+Commerce/, ""); return files; }],
+      ["불변식이 이름을 수와 비교함", "order", "place-order", (files) => { files.feature.text = files.feature.text.replace("stock in stocks: stock.reserved at most", "stock in stocks: stock.sku at most"); return files; }],
+      ["뺄셈이 있는 정의에 매개변수가 없음", "order", "place-order", (files) => { files.vocab.text = files.vocab.text.replace("define available(stock) : Count\n  is stock.on_hand - stock.reserved", "define available() : Count\n  is 3 - 1"); return files; }],
     ];
     for (const [name, fid, sid, make] of cases) {
       api.selectFrame(fid, sid);

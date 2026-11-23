@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Goethe 참조 엔진의 본체. prototype/goethe.py 가 명령줄 인자를 해석해 cli.run 에 넘긴다.
+"""Goethe 참조 엔진의 본체. prototype/goethe.py 가 cli.main 을 부른다.
 
 모듈마다 한 가지 일을 한다. 아래 순서는 의존의 순서다(위의 모듈은 아래의 모듈을 부르지 않는다).
 
@@ -20,5 +20,6 @@
   questions  변이와 판별 질문(명령 questions), 두 진술이 갈리는 가장 짧은 시나리오
   diff       의미 diff(명령 diff)
   monitor    로그 감시(명령 monitor)
-  cli        명령 이름을 위 모듈의 run_X(결과 만들기)와 print_X(찍기)에 잇고, --json 을 처리한다
+  cli        명령줄 인자를 해석해 명령 이름을 위 모듈의 run_X(결과 만들기)와 print_X(찍기)에 잇고, --json 을 처리한다.
+             같은 인터프리터의 입구 run(argv, progress)·render(결과)·main(argv) 도 여기에 있다(goethe.py 가 내보낸다)
 """

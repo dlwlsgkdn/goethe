@@ -1,0 +1,2 @@
+# 기능 파일의 첫 줄에 uses 가 없다(G5). 예전에는 Traceback 이었다
+check c21_no_uses.goethe

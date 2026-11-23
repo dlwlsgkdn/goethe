@@ -133,6 +133,10 @@ $ python3 goethe.py diff place_order.goethe place_order_v2.goethe
 
 모든 명령에 `--json`을 붙이면 같은 결과를 사람이 읽는 글 대신 JSON으로 찍습니다. 종료 코드는 같습니다. 결과에는 진단 목록, 요약, 종료 코드가 들어가고, 진단마다 안정된 코드, 자리(파일, 줄, 절, 행, 문장), 시나리오, 허용되는 수리와 금지되는 수리, 사람에게 물어야 하는지가 붙습니다. 진단의 코드와 문안은 `prototype/goethe_lang/registry.py` 한곳에 있고, `docs/guide-ai.md` §8의 표는 거기서 생성합니다.
 
+`--json`의 종료 코드 3은 검사기가 아직 메시지를 달지 못한 예외(`internal-error`)입니다. 사람용 출력에서는 그 입력이 전처럼 Traceback으로 끝납니다. 인자가 맞지 않으면 usage는 전처럼 표준 오류로 가고, `--json`을 주었으면 표준 출력에 `bad-arguments`의 결과가 찍힙니다.
+
+같은 인터프리터에서 검사기를 부를 때(goethe-playground가 브라우저의 Pyodide에서 그렇게 합니다)는 `prototype/`를 `sys.path`에 넣고 `import goethe`를 합니다. `goethe.run(argv, progress=None)`은 명령 하나를 돌려 결과(`--json`이 찍는 것과 같은 사전)를 돌려주고, 아무것도 찍지 않으며, `KeyboardInterrupt` 말고는 어떤 예외도 밖으로 내지 않습니다. `goethe.render(결과)`는 CLI가 표준 출력에 찍는 것과 같은 글이고, `goethe.main(argv=None)`은 명령줄입니다. `questions`에 `progress`를 주면 변이 하나를 끝낼 때마다 `{"command", "done", "total", "target", "change"}`로 부릅니다.
+
 해석 오류는 첫 하나에서 멈추지 않고 모두 `오류:` 줄로 보고합니다. 읽기는 했지만 쓴 사람의 뜻과 다르게 읽혔을 수 있는 입력(예시의 없는 사건, 쉼표가 빠진 `requires`, 낱말에 붙은 `--` 따위)에는 출력 맨 앞에 `주의:` 줄이 붙습니다. 종료 코드는 바꾸지 않습니다.
 
 탐색은 상태 20만 개를 상한으로 하고 `--max-states`로 바꿀 수 있습니다. 상한에 걸리면 통과가 아니라 실패로 처리하고 증거를 기록하지 않습니다.
@@ -199,10 +203,10 @@ $ python3 goethe.py diff place_order.goethe place_order_v2.goethe
 | `docs/guide-ai.md` | AI를 위한 작성 지침 |
 | `docs/work/project-session.md` | 진행 계획과 프로젝트 세션의 작업 |
 | `docs/work/claude-code.md` | Claude Code 세션의 작업 |
-| `tests/` | 적합성 묶음, 문서 출력 검사, 진단 레지스트리의 테스트. 쓰는 법은 `tests/README.md`에 있습니다 |
+| `tests/` | 적합성 묶음, 문서 출력 검사, 진단 레지스트리의 테스트, 같은 인터프리터 입구의 테스트. 쓰는 법은 `tests/README.md`에 있습니다 |
 | `tools/diagnostics_table.py` | `docs/guide-ai.md` §8의 표와 금지 목록을 진단 레지스트리에서 생성합니다. `--check`는 CI가 씁니다 |
 | `prototype/` | 검사기와 주문 접수 예시. 아래 파일이 모두 여기에 있습니다 |
-| `goethe.py` | 검사기의 진입점. 명령줄 인자를 해석해 `goethe_lang/`에 넘깁니다 |
+| `goethe.py` | 검사기의 진입점. `goethe_lang/`의 `main`, `run`, `render`(명령줄과 같은 인터프리터의 입구)와 `load`, `mutants`를 내보냅니다 |
 | `goethe_lang/` | 검사기의 본체. 모듈은 아래 표에 있습니다 |
 | `commerce.goethe` | 어휘 |
 | `place_order.goethe` | 주문 접수 기능의 진술 |
@@ -236,7 +240,7 @@ $ python3 goethe.py diff place_order.goethe place_order_v2.goethe
 | `questions.py` | 변이와 판별 질문(`questions`). 두 진술의 동작이 갈리는 가장 짧은 시나리오도 찾습니다(`diff`도 씁니다) |
 | `diff.py` | 의미 diff(`diff`) |
 | `monitor.py` | 로그 감시(`monitor`) |
-| `cli.py` | 명령 이름을 위 모듈의 `run_X`(결과 만들기)와 `print_X`(찍기)에 잇고, `--json`이면 결과를 JSON으로 찍습니다. 검사기 오류는 `오류:` 줄과 종료 코드 2입니다 |
+| `cli.py` | 명령줄 인자를 해석하고, 명령 이름을 위 모듈의 `run_X`(결과 만들기)와 `print_X`(찍기)에 잇습니다. `--json`이면 결과를 JSON으로 찍습니다. 검사기 오류는 `오류:` 줄과 종료 코드 2입니다. 같은 인터프리터의 입구 `run`(예외를 모두 결과로 쌈), `render`, `main`이 여기에 있습니다 |
 
 ## 지금 되지 않는 것
 

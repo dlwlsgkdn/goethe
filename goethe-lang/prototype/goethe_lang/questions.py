@@ -110,7 +110,9 @@ def instance_text(world, subject, o):
     return f"{o}: {', '.join(parts)}"
 
 
-def run_questions(args):
+def run_questions(args, progress=None):
+    """progress 를 주면 변이 하나를 끝낼 때마다 {command, done, total, target, change} 로 부른다(G7).
+    goethe.run(argv, progress=…) 가 넘긴다. 명령줄은 넘기지 않으므로 CLI 의 표면은 그대로다."""
     res = new("questions")
     try:
         vocab, feat, world, ws = load(args.feature, args.world)
@@ -124,8 +126,13 @@ def run_questions(args):
     ms = mutants(vocab, feat)
     res.update(feature=feat.name, mutants=len(ms))
     auto, answered, open_q = [], [], []
+
+    def done(n, target, change):
+        if progress is not None:
+            progress({"command": "questions", "done": n, "total": len(ms), "target": target, "change": change})
+
     try:
-        for target, change, v2, f2 in ms:
+        for n, (target, change, v2, f2) in enumerate(ms, 1):
             m2 = Model(v2, f2, world, extra_tracked=tracked)
             rep2 = explore(m2, args.max_states)
             if rep2["truncated"]:
@@ -135,6 +142,7 @@ def run_questions(args):
                 who = sorted({p["who"] for p in probs})
                 stated = [w for w in who if not w.startswith("lifecycle")]   # 불변식과 기한을 먼저 보인다
                 auto.append({"target": target, "change": change, "by": stated or who})
+                done(n, target, change)
                 continue
             killers = [ex["id"] for ex in feat.examples if not run_example(m2, ex)]
             hit = distinguish(base, m2, max_states=args.max_states)
@@ -144,6 +152,7 @@ def run_questions(args):
                 open_q.append((target, change, hit, m2))
             else:
                 auto.append({"target": target, "change": change, "by": None})
+            done(n, target, change)
     except GoetheError as e:
         return failed(res, e)
     res["excluded"], res["answered"], res["open"] = auto, answered, []
