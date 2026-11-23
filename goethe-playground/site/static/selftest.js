@@ -248,22 +248,33 @@ async function main() {
   //     이 기계에서 질문 뽑기 전체가 정한 시간보다 짧게 끝나면 가를 수 없으므로 건너뛴 것으로 적는다.
   // (나) 진전 없는 시간을 아주 짧게 주면 끊긴다.
   {
-    // 주문 4개 범위: 네이티브에서 질문 뽑기 전체가 약 5초, 변이 사이는 길어야 1.6초다(2026-11-23, PG-03).
-    const IDLE = 3500;
-    const four = [{ file: "world", old: "  order o3: A x 2\n", new: "  order o3: A x 2\n  order o4: A x 1\n" }];
-    api.selectFrame("order", "place-order");
-    api.loadFiles(api.sampleFiles("order", "place-order", four));
-    await api.print();
-    api.setQuestionsIdleMs(IDLE);
-    const r = await api.questions();
-    api.setQuestionsIdleMs(null);
-    const took = r.run ? r.run.ms : 0;
-    if (r.run && took <= IDLE) {
-      row("질문 뽑기의 감시: 변이마다 진전이 있으면 정한 시간보다 오래 돌아도 끊지 않는다", true,
-        `질문 뽑기가 ${Math.round(took)}ms 에 끝나 정한 시간 ${IDLE}ms 보다 짧아 가를 수 없습니다`, { skipped: true });
+    // 입력(주문 4개 범위)과 배수는 빌드가 selftest.json 의 questionWatch 로 싣는다(press/build.py 의 QUESTION_WATCH).
+    // 정한 시간은 같은 판에서 같은 입력으로 돌린 check 의 시간에 비례한다. 진행 알림 사이의 가장 긴 간격은 상태
+    // 공간 전체를 처음 탐색하는 변이에서 나고 그 탐색은 check 의 탐색과 같은 크기여서, 판이 느려지면 함께 늘어난다.
+    // 고정한 3500ms 는 CI 의 브라우저에서 변이 4번이 4400ms 를 넘겨 끊겼다. 여유는 press/test_press.py 가 잰다.
+    const qw = fidelity.questionWatch;
+    const name = "질문 뽑기의 감시: 변이마다 진전이 있으면 정한 시간보다 오래 돌아도 끊지 않는다";
+    api.selectFrame(qw.frame, qw.sample);
+    api.loadFiles(api.sampleFiles(qw.frame, qw.sample, qw.edits));
+    const p = await api.print();
+    if (!p.run || p.run.exit !== 0) {
+      row(name, false, `check 가 통과하지 않았습니다 · ${JSON.stringify(p).slice(0, 160)}`);
     } else {
-      row("질문 뽑기의 감시: 변이마다 진전이 있으면 정한 시간보다 오래 돌아도 끊지 않는다", Boolean(r.run) && r.run.exit === 0,
-        r.run ? `질문 뽑기 ${Math.round(took)}ms, 진전 없는 시간의 한도 ${IDLE}ms` : `끊김 ${(r.detail || {}).cut || "없음"} · ${JSON.stringify(r).slice(0, 120)}`);
+      const checkMs = p.run.ms;
+      const IDLE = Math.round(qw.idlePerCheck * checkMs);
+      const rule = `정한 시간 ${IDLE}ms (check ${Math.round(checkMs)}ms × ${qw.idlePerCheck})`;
+      api.setQuestionsIdleMs(IDLE);
+      const r = await api.questions();
+      api.setQuestionsIdleMs(null);
+      const took = r.run ? r.run.ms : 0;
+      const d = r.detail || {};
+      if (r.run && took <= IDLE) {
+        row(name, true, `질문 뽑기가 ${Math.round(took)}ms 에 끝나 ${rule} 보다 짧아 가를 수 없습니다`, { skipped: true });
+      } else {
+        row(name, Boolean(r.run) && r.run.exit === 0,
+          r.run ? `질문 뽑기 ${Math.round(took)}ms, ${rule}`
+            : `끊김 ${d.cut || "없음"} · ${d.progress ? `변이 ${d.progress.done} / ${d.progress.total}까지 끝냄` : "끝낸 변이 없음"} · 보이는 시간 ${Math.round(d.visibleMs || 0)}ms · ${rule} · ${JSON.stringify(r).slice(0, 120)}`);
+      }
     }
     api.selectFrame("order", "place-order");
     await api.print();

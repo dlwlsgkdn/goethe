@@ -200,16 +200,26 @@ def apply_edits(files, names, edits, where):
 
 # 자체 검사(static/selftest.js)의 "질문 뽑기의 감시" 항목이 쓰는 입력과 정한 시간. 주문 접수 견본에 주문을 하나
 # 더해(주문 4개) 질문 뽑기 전체가 정한 시간보다 오래 돌게 하고, 진행 알림 사이는 정한 시간보다 짧게 둔다.
+# selftest.json 의 questionWatch 로 실린다.
+#
+# 정한 시간은 고정한 ms 가 아니라 같은 판에서 같은 입력으로 돌린 check 의 시간(run.ms)에 비례한다. 진행 알림
+# 사이의 가장 긴 간격은 상태 공간 전체를 처음 탐색하는 변이(지금은 변이 4번)에서 나고, 그 탐색은 check 가 하는
+# 탐색과 같은 크기다. 그래서 간격, 질문 뽑기 전체, check 는 판의 빠르기에 함께 비례한다. 고정한 3500ms 는
+# 네이티브의 간격(약 1.6초)에서 잡은 값이어서 CI 의 브라우저(약 2배 느림)에서 변이 4번이 4400ms 를 넘겨 끊겼다.
+# 2026-11-23 에 잰 비: 가장 긴 간격은 check 의 1.3~1.8배, 질문 뽑기 전체는 11~12배(네이티브와 Pyodide 314.0.8).
+# 배수 4 는 두 비의 기하 가운데여서 양쪽에 2배 넘는 여유가 남는다. press/test_press.py 의 QuestionWatchTest 가
+# 이 여유를 잰다. 변이 연산자나 견본이 바뀌어 비가 달라지면 그 시험이 먼저 실패한다.
 QUESTION_WATCH = {
     "frame": "order", "sample": "place-order",
     "edits": [{"file": "world", "old": "  order o3: A x 2\n", "new": "  order o3: A x 2\n  order o4: A x 1\n"}],
-    "idleMs": 3500,
+    "idlePerCheck": 4,
 }
 
 
 def question_watch_idle_ms(check_ms):
-    """감시 항목의 정한 시간(ms). check_ms 는 같은 판에서 같은 입력으로 돌린 check 의 시간이다."""
-    return QUESTION_WATCH["idleMs"]
+    """감시 항목의 정한 시간(ms). check_ms 는 같은 판에서 같은 입력으로 돌린 check 의 시간이다.
+    static/selftest.js 가 같은 셈(idlePerCheck × check 의 run.ms, 반올림)을 한다."""
+    return round(QUESTION_WATCH["idlePerCheck"] * check_ms)
 
 
 def argv_for(cmd, names, max_states):
@@ -324,6 +334,17 @@ def fidelity_cases(engine, frames, max_states):
     return out
 
 
+def question_watch(frames):
+    """자체 검사의 질문 뽑기 감시 항목이 쓰는 입력과 배수. 고침이 견본에 정확히 한 번 들어맞는지 여기서 본다."""
+    w = QUESTION_WATCH
+    frame = next((f for f in frames if f["id"] == w["frame"]), None)
+    sample = frame and next((s for s in frame["samples"] if s["id"] == w["sample"]), None)
+    if sample is None:
+        raise BuildError(f"질문 뽑기의 감시: 견본이 없습니다: {w['frame']} / {w['sample']}")
+    apply_edits(sample["files"], sample["names"], w["edits"], "질문 뽑기의 감시")
+    return dict(w)
+
+
 # ───────────────────────── 전체 ─────────────────────────
 
 
@@ -366,6 +387,7 @@ def build():
     selftest_json = dump_json({
         "_about": "자체 검사(static/selftest.js)가 견줄 네이티브 CLI 출력. 들인 파일의 줄 끝과 BOM 이 CLI 와 같은 결과를 내는지 본다. press/build.py 가 만든다.",
         "cases": fidelity_cases(tree, frames, common["maxStates"]),
+        "questionWatch": question_watch(frames),
     })
 
     guide = read_text(GUIDE_AI)
