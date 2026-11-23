@@ -374,8 +374,8 @@ def stmt_at(s, section, clause=None):
 
 def parse_expr(text, enums, line=None, at=None, names=None):
     """조건식 하나. 해석하지 못하면 그 식이 적힌 자리(at, 없으면 줄 line)를 붙여 오류를 낸다."""
-    p = Parser(text, enums, names)
     try:
+        p = Parser(text, enums, names)       # 한글 이름의 오류는 Parser 를 만들 때 난다. 그것에도 자리를 붙인다(발견 13)
         e = p.bool()
         p.done()
     except GoetheError as err:

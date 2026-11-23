@@ -61,13 +61,25 @@ def failed(res, err):
     return finish(res, 2)
 
 
+def place(d):
+    """사람용 출력의 '오류: …', '주의: …' 줄에서 라벨 뒤에 붙는 자리. --json 의 location 과 같은 값이다.
+
+    자리에 파일이 있으면 '<파일>:<줄>: '(줄을 모르면 '<파일>: ')이다. 명령줄의 인자 오류(kind 가 usage)는
+    파일 안의 자리가 아니므로 붙이지 않는다(발견 13).
+    """
+    loc = d.get("location") or {}
+    if not loc.get("file") or d.get("kind") == "usage":
+        return ""
+    return f"{loc['file']}:{loc['line']}: " if loc.get("line") is not None else f"{loc['file']}: "
+
+
 def print_warnings(res):
     for d in res["warnings"]:
-        print(f"주의: {d['message']}")
+        print(f"주의: {place(d)}{d['message']}")
     if res["warnings"]:
         print()
 
 
 def print_errors(res):
     for d in res["errors"]:
-        print(f"오류: {d['message']}")
+        print(f"오류: {place(d)}{d['message']}")
