@@ -1,6 +1,6 @@
 # goethe-playground/tools
 
-판을 올릴 때나 CI에서만 돌리는 도구입니다. 사이트를 찍는 빌드는 이 도구들에 기대지 않고, 도구가 남긴 산출물만 읽습니다.
+판을 올릴 때나 로컬 전체 검사(`scripts/check.sh --full`)에서만 돌리는 도구입니다. 사이트를 찍는 빌드는 이 도구들에 기대지 않고, 도구가 남긴 산출물만 읽습니다.
 
 ## subset_fonts.py: 고정폭 글꼴 Goethe Mono
 
@@ -188,7 +188,7 @@ pre, code, textarea {
 
 ## selftest_browser.py: 헤드리스 브라우저로 자체 검사
 
-CI의 selftest job이 쓰는 구동기입니다(설계 문서 8.4절). 빌드는 이 스크립트에 기대지 않습니다. `site/`를 `python3 -m http.server`로 띄우고 Playwright로 브라우저를 열어 두 가지를 봅니다.
+로컬 전체 검사(`scripts/check.sh --full`)의 selftest가 쓰는 구동기입니다(설계 문서 8.4절). 빌드는 이 스크립트에 기대지 않습니다. `site/`를 `python3 -m http.server`로 띄우고 Playwright로 브라우저를 열어 두 가지를 봅니다.
 
 1. `site/selftest.html?long=1`: 작업실을 iframe으로 열고, 틀 셋의 견본에서 교정지의 `textContent`가 빌드가 네이티브 CLI로 찍은 출력과 같은지, 들이기와 내려받기가 바이트까지 같은지, 검사기가 멈추는 입력에서 Traceback 대신 조판자 주가 뜨는지, 상한 20만의 작업이 30초에 끊기고 다음 작업이 1.5초 안에 받아지는지 봅니다.
 2. 작업실을 390, 1024, 1440px 폭으로 열고 [찍기]를 실제로 눌러 판정 줄이 스크롤 없이 보이는지, 쪽 전체의 가로 스크롤이 없는지 봅니다.
@@ -205,4 +205,8 @@ python3 -m venv ~/.venvs/goethe-selftest
 ~/.venvs/goethe-selftest/bin/python goethe-playground/tools/selftest_browser.py --channel chrome --short
 ```
 
-하나라도 실패하면 종료 코드 1, 브라우저를 띄우지 못하면 2입니다. `--out 경로`를 주면 결과를 JSON으로 남깁니다. CI는 PR마다 Chromium으로, 주 1회는 Firefox와 WebKit으로도 돌립니다. Firefox와 WebKit의 실패는 기록만 하고 검사를 막지 않습니다.
+하나라도 실패하면 종료 코드 1, 브라우저를 띄우지 못하면 2입니다. `--out 경로`를 주면 결과를 JSON으로 남깁니다.
+
+PR을 올리기 전의 검사에서는 저장소 최상위의 `sh scripts/check.sh --full`이 이 구동기를 Chromium으로 돌립니다. Playwright가 깔린 Python을 `--selftest-python ~/.venvs/goethe-selftest/bin/python`처럼 주면 그것으로 돌고, 주지 않으면 검사를 돌리는 Python과 `PATH`에서 찾은 판 가운데 Playwright가 있는 것을 씁니다. 찾지 못하면 요약에 "건너뜀"으로 남습니다. 위의 설치는 저장소의 표준 라이브러리만 쓰는 빌드 밖의 일입니다. `--browser chromium --browser firefox`처럼 브라우저를 거듭 주면 그 브라우저들로 돌리고(`python -m playwright install firefox`가 먼저 필요합니다), Firefox와 WebKit의 실패는 경고로만 세어 검사를 막지 않습니다.
+
+2026-11-23까지는 CI가 PR마다 Chromium으로, 주 1회는 Firefox와 WebKit으로도 돌렸습니다. 지금은 GitHub Actions가 자동으로 돌리지 않고, `.github/workflows/ci.yml`을 Actions 탭에서 손으로 돌릴 때만 돕니다(입력 `browsers`로 브라우저를 고릅니다). 자세한 것은 최상위 [`CONVENTIONS.md`](../../CONVENTIONS.md)의 "검사"에 있습니다.

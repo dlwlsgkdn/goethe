@@ -1,7 +1,5 @@
 # Goethe
 
-[![ci](https://github.com/dlwlsgkdn/goethe/actions/workflows/ci.yml/badge.svg)](https://github.com/dlwlsgkdn/goethe/actions/workflows/ci.yml)
-
 **사람이 읽고 AI가 쓰는 명세 언어입니다.** 기능이 어떻게 동작해야 하는지를 표와 번호 붙은 문장으로 적고, AI가 만든 구현을 그 문장에 대조해 검사합니다. 사람은 코드 대신 진술을 읽고 판정합니다.
 
 > **먼저 알아 두실 것**
@@ -85,7 +83,7 @@ $ python3 goethe.py test place_order.goethe --impl order_service_buggy.py
 되는 것은 다음과 같습니다.
 
 - 주문 접수 예시 하나를 진술, 구현, 검사, 변경 비교, 로그 감시까지 끝까지 돌립니다.
-- 검사기의 지금 동작을 기대 출력으로 고정한 적합성 사례 21개가 PR마다 돕니다.
+- 검사기의 지금 동작을 기대 출력으로 고정한 적합성 사례 128개를, PR을 올리기 전에 로컬 검사(`scripts/check.sh`)가 돌립니다.
 
 되지 않는 것은 다음과 같습니다.
 
@@ -122,6 +120,40 @@ playground는 로컬에서 볼 수 있습니다. 작업실은 처음 열 때 Pyo
 python3 -m http.server 8000 --bind 127.0.0.1 -d goethe-playground/site
 # http://127.0.0.1:8000/workshop.html
 ```
+
+## 검사
+
+검사는 GitHub Actions가 자동으로 돌리지 않고 작업자가 로컬에서 돌립니다. 표준 셸과 Python 3.9 이상만 있으면 됩니다. 저장소 최상위에서 다음을 돌리면 빠른 검사가 몇 분 안에 끝납니다. 실패가 있으면 0이 아닌 코드로 끝납니다.
+
+```sh
+sh scripts/check.sh
+```
+
+PR을 올리기 전에는 전체 검사를 돌리고, 끝에 찍히는 요약을 PR 본문의 "확인" 칸에 붙입니다. Claude Code 세션도 이 규칙을 따릅니다. 전체 검사는 단위 시험, playground 빌드의 시험, 브라우저 selftest를 더하고, `PATH`에서 찾은 Python 판(3.9, 3.13, 3.14)마다 돕니다. 찾지 못한 판은 요약에 "건너뜀"으로 남습니다.
+
+```sh
+sh scripts/check.sh --full
+```
+
+바뀐 모듈의 검사만 돌리려면 `--changed`를 줍니다. PR 본문에 붙이는 요약은 이것 없이 돌린 것이어야 합니다.
+
+```sh
+sh scripts/check.sh --changed
+```
+
+선택형 git 훅 `.githooks/pre-push`는 푸시하기 전에 빠른 검사를 돌리고, 실패하면 푸시를 멈춥니다. 다음으로 켭니다.
+
+```sh
+git config core.hooksPath .githooks
+```
+
+끌 때는 다음을 돌립니다.
+
+```sh
+git config --unset core.hooksPath
+```
+
+한 번만 건너뛰려면 `git push --no-verify`로 푸시합니다. 훅은 PR을 올리기 전의 전체 검사를 대신하지 않습니다. 검사의 목록, 건너뜀의 처리, Actions를 다시 켤 조건은 [`CONVENTIONS.md`](CONVENTIONS.md)의 "검사"에 있습니다.
 
 ## 앞으로의 순서
 
