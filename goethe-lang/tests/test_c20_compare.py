@@ -17,7 +17,7 @@ import sys
 import tempfile
 import unittest
 
-from tests.conformance import copy_prototype, run_goethe
+from tests.conformance import copy_prototype, read_expected, run_goethe
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FIXTURES = os.path.join(HERE, "fixtures")
@@ -125,13 +125,10 @@ class ImplementationApartEdges(Base):
 
     def test_unrepeatable_death_does_not_pass(self):
         """앞선 건들에 기대어 프로세스를 끝내는 구현(전역 카운터)은 하나씩 다시 보내도 끝나지 않지만 통과하면 안 된다."""
-        self.write("gdie.py", "import os\nfrom order_service import Service as B\nN = [0]\n\n\nclass Service(B):\n"
-                              "    def handle(self, e, o):\n        N[0] += 1\n        if N[0] == 30000:\n"
-                              "            os._exit(9)\n        return super().handle(e, o)\n")
-        res = self.run_json("test place_order.goethe --impl gdie.py --walks 10")
-        self.assertEqual(res["exit"], 1)
+        res = self.run_json("test place_order.goethe --impl c20_impl_unstable.py --walks 10")
+        self.assertEqual(res["exit"], 2)
         self.assertIsNone(res["evidence"])
-        self.assertIn("종료 코드 9", res["mismatch"]["params"]["actual"])
+        self.assertEqual([(d["code"], d["params"]["status"]) for d in res["errors"]], [("impl-unstable", 9)])
 
     def test_mismatch_before_death_is_reported_first(self):
         """사건 40개 뒤 아무것도 내보내지 않다가 50개 뒤 끝나는 구현은 먼저 난 불일치로 보고한다."""
@@ -215,12 +212,11 @@ class Questions(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        d = folder()
-        try:
-            cls.demo = run_json(d, "questions place_order.goethe")
-            cls.g6 = run_json(d, "questions c20_compare_g6.goethe")
-        finally:
-            shutil.rmtree(d, True)
+        # questions 의 출력은 적합성 사례(c03-json-demo-5-questions, c20-compare-questions-g6)가 고정한다. 시험을 가볍게
+        # 하려고 그 기대 출력을 읽어 뜻을 본다. 적합성 묶음이 같은 출력을 지금의 검사기에서 다시 만든다
+        out, _ = read_expected(os.path.join(HERE, "conformance", "c03-json-demo-5-questions"))
+        cls.demo = json.loads(out)
+        cls.g6_text, _ = read_expected(os.path.join(HERE, "conformance", "c20-compare-questions-g6"))
 
     def test_new_operators(self):
         ops = {x["operator"] for k in ("excluded", "answered", "open", "indistinguishable") for x in self.demo[k]}
@@ -251,17 +247,21 @@ class Questions(unittest.TestCase):
             with open(os.path.join(d, "chain.goethe"), "w", encoding="utf-8") as fh:
                 fh.write(s)
             self.assertEqual(run_goethe(d, "check chain.goethe")[0], 0)
-            res = run_json(d, "questions chain.goethe")
+            # questions 를 돌리지 않고 변이의 목록만 본다(시험을 가볍게. 목록은 questions 가 쓰는 것과 같다)
+            code = ("import sys, json; sys.path.insert(0, '.'); import goethe; v, f, w = goethe.load('chain.goethe'); "
+                    "print(json.dumps([m[0] for m in goethe.mutants(v, f)]))")
+            p = subprocess.run([sys.executable, "-c", code], cwd=d, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            self.assertEqual(p.returncode, 0, p.stderr.decode("utf-8"))
+            targets = json.loads(p.stdout.decode("utf-8"))
         finally:
             shutil.rmtree(d, True)
-        guards = [x["target"] for k in ("excluded", "answered", "open", "indistinguishable") for x in res[k]
-                  if x["operator"] == "guard"]
+        guards = [t for t in targets if t.endswith("의 조건")]
         self.assertIn("lifecycle #5, #13, #14 의 조건", guards)
         self.assertEqual(len([g for g in guards if "#5" in g]), 1, guards)
 
     def test_defect_row_is_asked(self):
         """결제 완료 주문을 늦은 타이머가 취소하고 환불하는 틀린 행(G6)은 이제 질문에 오른다(예전에는 질문이 원본과 같았다)."""
-        self.assertTrue(any("#13" in q["target"] for q in self.g6["open"]))
+        self.assertIn("대상: lifecycle #13 의 칸 Paid, PaymentTimeout", self.g6_text)
         self.assertFalse(any("#13" in q["target"] for q in self.demo["open"]))
 
 

@@ -17,7 +17,7 @@ MAX_STATES = 200000
 
 def within_holds(model, w, st, o):
     try:
-        return bool(ev(w["expr"], {w["var"]: model.ref(o)}, View(model, st)))
+        return model.truth(w["expr"], w["var"], o, st)
     except WDViolation:
         return False
 
@@ -45,7 +45,7 @@ def explore(model, max_states=MAX_STATES):
             if inv["id"] in rep["inv"]:
                 continue
             try:
-                ok = ev(inv["expr"], {}, v)
+                ok = model.truth(inv["expr"], None, None, st)
             except WDViolation:
                 ok = False
             if not ok:
@@ -54,7 +54,7 @@ def explore(model, max_states=MAX_STATES):
             if d["has_sub"] and nm not in rep["wd"]:
                 for ent in model.entities_for(d["params"][0]):
                     try:
-                        ev(d["expr"], {d["params"][0]: ent}, v)
+                        model.defined(nm, d, ent, st, v)
                     except WDViolation as w:
                         rep["wd"][nm] = (str(w), trace(st))
                         break

@@ -267,8 +267,10 @@ class ProgressTest(unittest.TestCase):
         with demo_folder():
             seen = []
             res = goethe.run(["questions", "place_order.goethe"], progress=seen.append)
-            plain = goethe.run(["questions", "place_order.goethe"])
-        self.assertEqual(res, plain)
+        # 진행 알림이 없을 때의 결과는 적합성 사례 c03-json-demo-5-questions 가 고정한다. questions 를 두 번 돌리지 않으려고
+        # 그 기대 출력과 견준다(C-20 비교에서 변이가 34개로 늘어 시험이 느려졌다)
+        out, _ = conformance.read_expected(os.path.join(conformance.HERE, "c03-json-demo-5-questions"))
+        self.assertEqual(res, json.loads(out))
         self.assertEqual(res["mutants"], 34)   # C-20 비교(발견 6): 연산자를 넓히기 전에는 7
         self.assertEqual([(p["command"], p["done"], p["total"]) for p in seen],
                          [("questions", n, 34) for n in range(1, 35)])

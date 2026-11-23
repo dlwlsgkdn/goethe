@@ -1,0 +1,2 @@
+# C-20 비교(발견 7): 앞선 대조에 기대어 프로세스를 끝내는 구현은 시나리오를 댈 수 없어도 통과하면 안 된다(impl-unstable)
+test place_order.goethe --impl c20_impl_unstable.py --walks 10 --json

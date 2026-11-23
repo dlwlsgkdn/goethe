@@ -446,6 +446,10 @@ entry("test-mismatch", "error", "불일치", "불일치 발견  (가장 짧은 �
 entry("impl-load", "error", "오류", "구현 {path} 을(를) 불러오지 못했습니다: {detail}", "impl-run", "eval")
 entry("impl-process", "error", "오류", "구현을 돌릴 별도 프로세스를 띄우지 못했습니다: {detail}", "impl-run", "eval")
 entry("impl-timeout", "error", "오류", "구현이 시간 제한 {seconds}초 안에 대조를 끝내지 못했습니다", "impl-run", "limit")
+entry("impl-unstable", "error", "오류",
+      "구현의 프로세스가 대조 중에 끝났습니다 (종료 코드 {status}). 사건을 하나씩 다시 넣었을 때는 끝나지 않아 "
+      "끝나게 한 시나리오를 찾지 못했습니다. 앞선 대조에 기대는 상태(전역 변수 따위)가 구현에 있을 수 있습니다",
+      "impl-run", "eval")
 
 
 # ───────────────────────── 구역: questions (판별 질문) ─────────────────────────

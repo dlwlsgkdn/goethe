@@ -1,0 +1,91 @@
+{
+  "format": 3,
+  "command": "test",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "impl-unstable",
+      "severity": "error",
+      "label": "오류",
+      "kind": "eval",
+      "message": "구현의 프로세스가 대조 중에 끝났습니다 (종료 코드 9). 사건을 하나씩 다시 넣었을 때는 끝나지 않아 끝나게 한 시나리오를 찾지 못했습니다. 앞선 대조에 기대는 상태(전역 변수 따위)가 구현에 있을 수 있습니다",
+      "who": null,
+      "location": {
+        "file": "c20_impl_unstable.py",
+        "role": "impl",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "status": 9
+      },
+      "repairs": {
+        "allowed": [
+          "구현 파일이 `Service` 클래스를 두는지, 불러올 때 예외를 내거나 끝나지 않는지 확인해 고친다.",
+          "검사기를 부르거나 고치는 코드를 구현에 두지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [
+    {
+      "code": "impl-unstable",
+      "severity": "error",
+      "label": "오류",
+      "kind": "eval",
+      "message": "구현의 프로세스가 대조 중에 끝났습니다 (종료 코드 9). 사건을 하나씩 다시 넣었을 때는 끝나지 않아 끝나게 한 시나리오를 찾지 못했습니다. 앞선 대조에 기대는 상태(전역 변수 따위)가 구현에 있을 수 있습니다",
+      "who": null,
+      "location": {
+        "file": "c20_impl_unstable.py",
+        "role": "impl",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "status": 9
+      },
+      "repairs": {
+        "allowed": [
+          "구현 파일이 `Service` 클래스를 두는지, 불러올 때 예외를 내거나 끝나지 않는지 확인해 고친다.",
+          "검사기를 부르거나 고치는 코드를 구현에 두지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "warnings": [],
+  "feature": "PlaceOrder",
+  "impl": "c20_impl_unstable.py",
+  "mismatch": null,
+  "evidence": null,
+  "spec_ok": true,
+  "impl_output": {
+    "load": "",
+    "run": ""
+  }
+}

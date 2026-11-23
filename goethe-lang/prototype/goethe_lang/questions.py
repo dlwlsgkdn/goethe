@@ -103,9 +103,18 @@ def mutants_with_operator(vocab, feat):
     for r in feat.rows:
         if r["kind"] != "transition" or r["guard"] is None:
             continue
-        mine = set(cells(r))
-        group = [j for j, x in enumerate(feat.rows)
-                 if x["kind"] == "transition" and x["guard"] is not None and mine & set(cells(x))]
+        # 칸을 함께 쓰는 조건 행들을 사슬 끝까지 모은다(A 가 E1, E2 를, B 가 E1 을, C 가 E2 를 나눠 가지면 셋 모두)
+        guarded = [j for j, x in enumerate(feat.rows) if x["kind"] == "transition" and x["guard"] is not None]
+        mine, group = set(cells(r)), set()
+        grew = True
+        while grew:
+            grew = False
+            for j in guarded:
+                if j not in group and mine & set(cells(feat.rows[j])):
+                    group.add(j)
+                    mine |= set(cells(feat.rows[j]))
+                    grew = True
+        group = sorted(group)
         if tuple(group) in seen:
             continue
         seen.add(tuple(group))
@@ -213,7 +222,8 @@ def run_questions(args, progress=None):
         check_example_orders(feat, world)
     except GoetheError as e:
         return failed(res, e)
-    base = Model(vocab, feat, world)
+    memo = {}   # 변이들이 나눠 쓰는 식의 참거짓(Model.truth)
+    base = Model(vocab, feat, world, memo=memo)
     tracked = base.tracked
     ms = mutants_with_operator(vocab, feat)
     res.update(feature=feat.name, mutants=len(ms))
@@ -227,7 +237,7 @@ def run_questions(args, progress=None):
 
     try:
         for n, (target, change, v2, f2, op) in enumerate(ms, 1):
-            m2 = Model(v2, f2, world, extra_tracked=tracked)
+            m2 = Model(v2, f2, world, extra_tracked=tracked, memo=memo)
             probs, whole = judge(m2, args.max_states)
             if probs:
                 # timer-exit 의 who 는 기한들을 쉼표로 이은 글이다
