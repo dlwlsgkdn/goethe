@@ -17,11 +17,11 @@
       "message": "어휘에 없는 정의: fits_all",
       "who": null,
       "location": {
-        "file": null,
-        "role": null,
-        "line": null,
-        "section": null,
-        "row": null,
+        "file": "c03_unknown_define.goethe",
+        "role": "feature",
+        "line": 20,
+        "section": "lifecycle",
+        "row": "1",
         "statement": null
       },
       "trace": null,
@@ -52,11 +52,11 @@
       "message": "어휘에 없는 정의: fits_all",
       "who": null,
       "location": {
-        "file": null,
-        "role": null,
-        "line": null,
-        "section": null,
-        "row": null,
+        "file": "c03_unknown_define.goethe",
+        "role": "feature",
+        "line": 20,
+        "section": "lifecycle",
+        "row": "1",
         "statement": null
       },
       "trace": null,

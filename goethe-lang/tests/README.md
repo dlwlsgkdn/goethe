@@ -20,7 +20,7 @@ python3 tools/diagnostics_table.py --check   docs/guide-ai.md §8 의 표가 진
 | 파일 | 내용 | 없어도 되나요 |
 | --- | --- | --- |
 | `cmd` | `goethe.py` 뒤에 붙일 인자 한 줄. `#`로 시작하는 줄은 설명입니다 | 아니요 |
-| `inputs` | 사례에 더할 입력 파일. 한 줄에 하나, `goethe-lang/` 기준 경로입니다 | 예 |
+| `inputs` | 사례에 더할 입력 파일. 한 줄에 하나, `goethe-lang/` 기준 경로입니다. `<경로> <놓을 곳>`으로 쓰면 사례 폴더 안의 그 자리(`new/small.world` 같은 하위 폴더)에 놓습니다 | 예 |
 | `setup` | `cmd` 앞에 차례로 실행할 인자 줄들. 출력은 비교하지 않습니다 | 예 |
 | `expected_stdout` | 기대 표준 출력 | `--bless`가 만듭니다 |
 | `expected_code` | 기대 종료 코드 | `--bless`가 만듭니다 |
@@ -197,6 +197,33 @@ goethe-playground가 같은 인터프리터에서 부르는 `goethe.run(argv, pr
 ### 마무리의 실험 기록 (C-20)
 
 C-20 마무리는 이전 평가의 실험을 세 기록으로 다시 돌립니다. 위의 두 기록(`c20_evidence_experiments.py`, `c20_compare_experiments.py`)에 더해, 모델 단위의 실험(발견 5, 8, 13의 카운터 포화)과 C-03이 0.1.11에 다시 만든 입력 견고성의 다섯 항목(발견 13), 그리고 보고서의 다른 실험 가운데 단위들의 기록에 없던 것(발견 4의 빈 로그·바뀐 구현·큰 범위·시연의 둘째 로그, 발견 5의 넘긴 칸, 발견 13의 "동치")을 `c20_finish_experiments.py`가 돌립니다(`python3 -m tests.c20_finish_experiments`). 시험이 아니라 기록이며, 아직 열린 구멍도 함께 찍고, 닫힌 구멍에는 그것을 지키는 적합성 사례의 이름을 붙여 찍습니다.
+
+### 발견 13의 오류 줄과 `diff`의 사례 (C-20)
+
+`c20-f13-`로 시작하는 사례입니다. 평가 보고서 v0.1.0의 발견 13 가운데 0.2.0 전에 닫기로 한 두 부분, 곧 사람용 출력의 오류 줄에 파일과 줄 번호가 없던 것과 `diff`의 불건전한 "동치"에서 닫은 구멍마다 둡니다. 고정 자료는 `fixtures/c20_f13/`에 있고 `hide_by_scope.goethe`를 빼면 모두 `prototype/`의 원본에서 한 군데만 바꿨습니다. `diff`의 새 진술에 다른 어휘나 범위가 필요한 사례는 `inputs`의 `<경로> <놓을 곳>`으로 `new/` 폴더에 놓습니다.
+
+| 사례 | 명령과 고정 자료 |
+| --- | --- |
+| `c20-f13-line-forms` | `c03_form_errors.goethe`(C-03의 고정 자료): 기능 파일의 해석 오류마다 `오류: <파일>:<줄>: …`. 식 안의 한글 이름에도 줄이 붙습니다. `--json` 판은 `c03-json-form-errors` |
+| `c20-f13-line-vocab` | `c03_a_vocab_errors.goethe`: 어휘 파일의 오류에 어휘 파일과 줄. `--json` 판은 `c03-json-vocabulary-errors` |
+| `c20-f13-line-world` | `c03_world_syntax.world`: 범위 파일의 오류에 범위 파일과 줄. `--json` 판은 `c03-json-world-syntax` |
+| `c20-f13-line-eval` | `c03_unknown_name.goethe`: 식을 평가하다 난 오류에 그 식의 자리. 예전에는 `--json`의 `location`도 비었습니다. `--json` 판은 `c03-json-unknown-name` |
+| `c20-f13-line-define` | `commerce_bad_define.goethe`: 어휘의 정의 본문의 평가 오류는 어휘 파일의 그 정의에 자리를 둡니다 |
+| `c20-f13-json-line-define` | 위의 `--json` 판 |
+| `c20-f13-diff-vocab` | `commerce_loose.goethe`(S/sound/s7): 새 쪽 어휘에서 `all_lines_fit`을 늘 참으로. 어휘의 "변경", 새 쪽 `check`가 실패해 종료 코드 1 |
+| `c20-f13-json-diff-vocab` | 위의 `--json` 판 |
+| `c20-f13-diff-world` | `one_order.world`(S/defects/runs/B1): 새 쪽 범위를 주문 하나로. 범위의 "변경", 새 쪽 `check`가 실패해 종료 코드 1 |
+| `c20-f13-json-diff-world` | 위의 `--json` 판 |
+| `c20-f13-diff-resting` | `resting_no_paid.goethe`: `resting`에서 `Paid`를 뺌. `resting`의 "변경", 새 쪽 `check`가 실패해 종료 코드 1 |
+| `c20-f13-json-diff-resting` | 위의 `--json` 판 |
+| `c20-f13-diff-resting-pass` | `resting_awaiting.goethe`: `check`를 통과하는 `resting`의 변경도 "변경"(동치 아님), 종료 코드 0 |
+| `c20-f13-diff-world-hide` | `hide_by_scope.goethe`(`negative_subtraction.goethe`에서 `OrderRejected`를 `emitted`에서 뺌)와 `roomy.world`: 넓힌 새 쪽 범위에서는 `check`를 통과하지만, 범위가 바뀌면 새 진술을 이전 범위에서도 탐색하므로 종료 코드 1 |
+| `c20-f13-diff-world-pass` | `roomy_b.world`: `check`를 통과하는 범위의 변경도 "변경", 종료 코드 0 |
+| `c20-f13-diff-vocab-pass` | `commerce_step.goethe`: `check`를 통과하는 어휘의 변경도 "변경", 종료 코드 0 |
+| `c20-f13-diff-vocab-comment` | `commerce_comment.goethe`: 주석과 빈 줄만 더한 어휘는 내용이 같아 "동치", 종료 코드 0 |
+| `c20-f13-diff-old-fails` | `diff place_order_missing_row.goethe place_order.goethe`: 이전 진술이 `check`를 통과하지 못해도 그 오류를 보이고 종료 코드 1 |
+
+`c20_finish_experiments.py`의 `13-line`, `13-hangul`, `13-equiv-*` 줄이 이 사례들의 이름을 붙여 찍습니다.
 
 ## 문서 출력 검사
 

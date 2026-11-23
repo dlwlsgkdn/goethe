@@ -56,7 +56,7 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual(code, 1, out)
         self.assertIn("실패  c01-sample", out)
         self.assertIn("+++ 실제 표준 출력", out)
-        self.assertIn("+오류: 식을 해석하지 못했습니다", out)
+        self.assertIn("+오류: bad.goethe:42: 식을 해석하지 못했습니다", out)
         self.assertIn("종료 코드: 기대 0, 실제 2", out)
 
     def test_bless_rewrites_expectation_then_passes(self):
@@ -64,7 +64,7 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertIn("갱신  c01-sample", out)
         self.assertTrue(read(os.path.join(self.case, "expected_stdout"))
-                        .startswith("오류: 식을 해석하지 못했습니다"))
+                        .startswith("오류: bad.goethe:42: 식을 해석하지 못했습니다"))
         self.assertEqual(read(os.path.join(self.case, "expected_code")), "2\n")
         code, out = self.run_suite()
         self.assertEqual(code, 0, out)

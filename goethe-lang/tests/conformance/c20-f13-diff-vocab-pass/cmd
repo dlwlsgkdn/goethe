@@ -1,0 +1,2 @@
+# 발견 13(나): check 를 통과하는 어휘의 변경(Money 의 step)도 '변경'. 강화·약화로 나누는 규칙이 없어 보수적으로 둔다. 종료 코드 0
+diff place_order.goethe new/place_order.goethe

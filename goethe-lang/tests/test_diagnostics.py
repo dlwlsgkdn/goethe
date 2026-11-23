@@ -196,8 +196,7 @@ def run_both(case_dir):
     work = tempfile.mkdtemp(prefix="goethe-diag-")
     try:
         conformance.copy_prototype(work)
-        for rel in conformance.command_lines(os.path.join(case_dir, "inputs")):
-            shutil.copy(os.path.join(conformance.GOETHE_LANG, rel), os.path.join(work, os.path.basename(rel)))
+        conformance.place_inputs(case_dir, conformance.GOETHE_LANG, work)
         for s in conformance.command_lines(os.path.join(case_dir, "setup")):
             conformance.run_goethe(work, s)
         # 장부를 쓰는 명령이 있으므로 두 번째 실행도 같은 장부를 보게 사본에서 돌린다.
@@ -252,11 +251,12 @@ class NoBypassRunTest(unittest.TestCase):
                     if d["code"] in SHOWN_AS_BLOCK or d["code"] in NOT_SHOWN:
                         continue
                     self.assertIn(d["message"], human, d["code"])
+                # '오류: …', '주의: …' 줄은 --json 의 location 과 같은 자리(파일:줄)를 라벨 뒤에 붙인다(발견 13)
                 for d in res["errors"]:
                     if d["code"] not in NOT_SHOWN:
-                        self.assertIn(f"오류: {d['message']}", human.splitlines())
+                        self.assertIn(f"오류: {result.place(d)}{d['message']}", human.splitlines())
                 for d in res["warnings"]:
-                    self.assertIn(f"주의: {d['message']}", human.splitlines())
+                    self.assertIn(f"주의: {result.place(d)}{d['message']}", human.splitlines())
 
 
 if __name__ == "__main__":

@@ -1,0 +1,2 @@
+# 발견 13(나): 주석과 빈 줄만 더한 어휘는 내용이 같으므로 동치. 종료 코드 0
+diff place_order.goethe new/place_order.goethe

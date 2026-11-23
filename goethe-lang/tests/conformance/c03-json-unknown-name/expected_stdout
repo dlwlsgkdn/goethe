@@ -17,12 +17,12 @@
       "message": "알 수 없는 이름: ordr",
       "who": null,
       "location": {
-        "file": null,
-        "role": null,
-        "line": null,
-        "section": null,
+        "file": "c03_unknown_name.goethe",
+        "role": "feature",
+        "line": 44,
+        "section": "always",
         "row": null,
-        "statement": null
+        "statement": "I4"
       },
       "trace": null,
       "params": {
@@ -52,12 +52,12 @@
       "message": "알 수 없는 이름: ordr",
       "who": null,
       "location": {
-        "file": null,
-        "role": null,
-        "line": null,
-        "section": null,
+        "file": "c03_unknown_name.goethe",
+        "role": "feature",
+        "line": 44,
+        "section": "always",
         "row": null,
-        "statement": null
+        "statement": "I4"
       },
       "trace": null,
       "params": {

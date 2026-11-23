@@ -1,0 +1,2 @@
+# 발견 13(나), S/defects/runs/B1: 새 쪽 범위를 주문 하나로 줄임. 범위의 변경은 '변경', 새 쪽 check 가 실패해 종료 코드 1
+diff place_order.goethe new/place_order.goethe

@@ -1,0 +1,2 @@
+# 발견 13(나): check 를 통과하는 resting 의 변경(AwaitingPayment 를 더함)도 동치가 아니라 '변경'. 종료 코드 0
+diff place_order.goethe resting_awaiting.goethe

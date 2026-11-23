@@ -106,8 +106,7 @@ class RenderIsTheCliTest(unittest.TestCase):
             work = tempfile.mkdtemp(prefix="goethe-c21-case-")
             try:
                 conformance.copy_prototype(work)
-                for rel in conformance.command_lines(os.path.join(case_dir, "inputs")):
-                    shutil.copy(os.path.join(conformance.GOETHE_LANG, rel), os.path.join(work, os.path.basename(rel)))
+                conformance.place_inputs(case_dir, conformance.GOETHE_LANG, work)
                 return case_dir, cmd, inproc(work, [shlex.split(s) for s in setup] + [shlex.split(cmd)])
             finally:
                 shutil.rmtree(work, True)
@@ -255,7 +254,7 @@ class RunTest(unittest.TestCase):
                     code, out, err = conformance.run_goethe(d, "check f.goethe")
                     self.assertEqual(code, 2)
                     self.assertNotIn("Traceback", err)
-                    self.assertTrue(out.startswith("오류: 기능 파일의 첫 줄"), out)
+                    self.assertTrue(out.startswith("오류: f.goethe:1: 기능 파일의 첫 줄"), out)
                     res = self.run_quietly(["check", "f.goethe"])
                     self.assertEqual(res["errors"][0]["code"], "feature-header")
                     self.assertEqual(res["errors"][0]["location"]["line"], 1)

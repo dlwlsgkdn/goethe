@@ -1,0 +1,2 @@
+# 발견 13(나): check 를 통과하는 범위의 변경(재고 B 를 2개로)도 '변경'. 종료 코드 0
+diff place_order.goethe new/place_order.goethe

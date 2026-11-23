@@ -1,4 +1,4 @@
-오류: lifecycle #3: 칸 수가 맞지 않습니다 (5)
-오류: 식을 해석하지 못했습니다 (항이 필요함): 'for every order in orders: count of PaymentRequested(order) at most', 토큰 14
-오류: L1: within 문장을 해석하지 못했습니다
-오류: E1: 예시에는 trace 와 expect 가 필요합니다
+오류: c03_many_errors.goethe:22: lifecycle #3: 칸 수가 맞지 않습니다 (5)
+오류: c03_many_errors.goethe:42: 식을 해석하지 못했습니다 (항이 필요함): 'for every order in orders: count of PaymentRequested(order) at most', 토큰 14
+오류: c03_many_errors.goethe:51: L1: within 문장을 해석하지 못했습니다
+오류: c03_many_errors.goethe:65: E1: 예시에는 trace 와 expect 가 필요합니다

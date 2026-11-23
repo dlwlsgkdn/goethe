@@ -1,9 +1,19 @@
 # -*- coding: utf-8 -*-
 """의미 diff(명령 diff).
 
-두 진술의 동작의 차이, 보증의 변화, 새 진술의 자체 검사, 이전 예시와의 충돌을 보인다.
-어휘와 범위는 이전 진술의 것을 양쪽에 쓴다. 자체 검사의 실패, 예시와의 충돌, 보증의 약화가 있으면 종료 코드 1이다.
+두 진술의 동작의 차이, 보증의 변화, 두 진술의 자체 검사, 이전 예시와의 충돌을 보인다.
+진술마다 자기 폴더의 어휘와 범위(주지 않으면 small.world, --world 를 주면 양쪽에 그것)를 읽는다(발견 13).
+
+- 자체 검사: 두 진술을 각자의 어휘와 범위로 check 처럼 검사한다(닫힘, 유한 범위 탐색, 예시). 문제의 자리(location)가
+  어느 쪽 파일인지 알려 준다. 어느 한쪽이라도 통과하지 못하면 "동치"라고 하지 않는다. 예전에는 새 진술만, 이전 진술의
+  어휘와 범위로 검사해서 새 쪽 어휘와 범위의 변경을 보지 못했다(S/sound/s7, B1).
+- 보증의 변화: 문장과 그 딸린 절(lifecycle 의 resting 포함)에 더해, 어휘 파일과 범위 파일의 내용이 바뀌었으면 '변경'으로
+  보인다. 어휘와 범위의 변경을 강화와 약화로 나누는 규칙은 아직 없어서 보수적으로 '변경'(동치 아님)으로 둔다.
+- 동작의 차이: 이전 범위에서 견준다. 새 진술은 새 어휘로 그 범위를 읽어 돌린다. 범위 자체의 변경은 위의 '변경'이다.
+
+자체 검사의 실패, 예시와의 충돌, 보증의 약화가 있으면 종료 코드 1이다.
 """
+import difflib
 import os
 
 from .closure import closure
@@ -14,8 +24,8 @@ from .lint import check_example_orders, check_world_stocks, load
 from .model import Model
 from .questions import distinguish
 from .registry import diag
-from .result import add, failed, finish, new, warn
-from .syntax import rel
+from .result import add, failed, finish, new, place, warn
+from .syntax import in_file, parse_world, read_lines, rel
 
 
 def stmt_index(feat):
@@ -23,7 +33,9 @@ def stmt_index(feat):
     def norm(s):
         return " ".join(s.split()) if s else None
 
-    idx = {"lifecycle": ("lifecycle", feat.lifecycle_requires, {})}
+    # resting 은 lifecycle 의 딸린 절로 견준다(발견 13). 적은 차례는 뜻이 없으므로 정렬해 둔다
+    idx = {"lifecycle": ("lifecycle", feat.lifecycle_requires,
+                         {"resting": ", ".join(sorted(feat.resting)) or None})}
     for a in feat.assumptions:
         idx[a["id"]] = (norm(a["text"]), a["requires"], {"if broken": norm(a["broken"])})
     for t in feat.timers:
@@ -63,43 +75,118 @@ def guarantee_changes(old, new, at):
     return out
 
 
+def content(path):
+    """파일의 뜻이 있는 줄들: 주석과 빈 줄을 빼고 빈칸을 하나로 줄인 (원본의 줄 번호, 글)."""
+    return [(ln.no, " ".join(ln.split())) for ln in read_lines(path) if ln.strip()]
+
+
+def file_change(role, before, after):
+    """어휘나 범위 파일의 내용이 바뀌었으면 (자리, 문안의 값), 아니면 None. 자리는 새 쪽 파일의 처음 바뀐 줄이다."""
+    if os.path.abspath(before) == os.path.abspath(after):
+        return None
+    a, b = content(before), content(after)
+    if [t for _, t in a] == [t for _, t in b]:
+        return None
+    sm = difflib.SequenceMatcher(None, [t for _, t in a], [t for _, t in b], autojunk=False)
+    ops = [op for op in sm.get_opcodes() if op[0] != "equal"]
+    n = sum(max(i2 - i1, j2 - j1) for _, i1, i2, j1, j2 in ops)
+    j = ops[0][3]
+    line = b[j][0] if j < len(b) else (b[-1][0] if b else None)
+    return {"file": rel(after), "role": role, "line": line}, {"before": rel(before), "after": rel(after), "n": n}
+
+
+def self_check(vocab, feat, world, max_states, skip=()):
+    """check 와 같은 검사(닫힘, 유한 범위 탐색, 예시)의 문제들. 장부에는 쓰지 않는다. skip 은 견주지 않을 예시의 번호다."""
+    check_world_stocks(world)
+    check_example_orders(feat, world)
+    probs = list(closure(feat, vocab))
+    model = Model(vocab, feat, world)
+    probs += exploration_problems(model, explore(model, max_states))
+    fpath = rel(feat.path)
+    for ex in feat.examples:
+        if ex["id"] not in skip and not run_example(model, ex):
+            probs.append(diag("example-conflict", {"file": fpath, "role": "feature", "section": "examples",
+                                                   "statement": ex["id"], "line": ex.get("line")},
+                              trace=ex["trace"], id=ex["id"], trace_text=fmt_trace(ex["trace"]),
+                              expect=ex["expect_text"]))
+    return probs
+
+
 def run_diff(args):
     res = new("diff")
     try:
         vocab, old, world, ws = load(args.old, args.world)
         warn(res, ws)
-        _, new_, _, ws = load(args.new, args.world)
-        seen = {(w["code"], w["message"]) for w in res["warnings"]}   # 어휘와 범위는 두 번 읽힌다
+        vocab_new, new_, world_new, ws = load(args.new, args.world)
+        seen = {(w["code"], w["message"]) for w in res["warnings"]}   # 같은 어휘와 범위는 두 번 읽힌다
         warn(res, [w for w in ws if (w["code"], w["message"]) not in seen])
         check_world_stocks(world)
         check_example_orders(old, world)      # 이전 예시를 새 진술로 돌린다
+        # 어휘와 범위의 변경(발견 13). 내용이 같으면 이전 것을 양쪽에 쓴다
+        changes = []
+        c = file_change("vocabulary", vocab.path, vocab_new.path)
+        if c:
+            changes.append(diag("vocabulary-changed", c[0], **c[1]))
+        c = file_change("world", world.path, world_new.path)
+        if c:
+            changes.append(diag("world-changed", c[0], **c[1]))
+        world_cmp, uncompared = world, None
+        if changes and changes[0]["code"] == "vocabulary-changed":
+            try:       # 새 진술은 새 어휘로 이전 범위를 읽어 견준다
+                world_cmp = in_file("world", world.path, parse_world, world.path, vocab_new)
+                world_cmp.path = world.path
+            except GoetheError as e:
+                uncompared = e.diagnostics[0]
+        else:
+            vocab_new = vocab
     except GoetheError as e:
         return failed(res, e)
-    m_old = Model(vocab, old, world)
-    m_new = Model(vocab, new_, world, extra_tracked=m_old.tracked)
-    m_old = Model(vocab, old, world, extra_tracked=m_new.tracked)
     res.update(old=os.path.basename(args.old), new=os.path.basename(args.new))
     new_at = {"file": rel(new_.path), "role": "feature"}
-    try:
-        hits = distinguish(m_old, m_new, collect_all=True, max_states=args.max_states)
-    except GoetheError as e:
-        return failed(res, e)
+    hits = []
+    if uncompared is None:
+        m_old = Model(vocab, old, world)
+        m_new = Model(vocab_new, new_, world_cmp, extra_tracked=m_old.tracked)
+        m_old = Model(vocab, old, world, extra_tracked=m_new.tracked)
+        try:
+            hits = distinguish(m_old, m_new, collect_all=True, max_states=args.max_states)
+        except GoetheError as e:
+            return failed(res, e)
     res["behaviour"] = []
     for tr, a, b, r1, r2, o in sorted(hits, key=lambda h: len(h[0])):
         d = add(res, diag("behaviour-changed", new_at, trace=tr, trace_text=fmt_trace(tr)))
         res["behaviour"].append({"trace": [list(x) for x in tr], "before": describe(m_old, a, r1, o),
                                  "after": describe(m_new, b, r2, o), "diagnostic": d})
-    res["guarantees"] = [add(res, d) for d in guarantee_changes(old, new_, new_at)]
+    if uncompared is not None:
+        res["behaviour"] = None
+        add(res, diag("behaviour-uncompared", new_at, world=rel(world.path), reason=uncompared.message))
+    res["guarantees"] = [add(res, d) for d in guarantee_changes(old, new_, new_at) + changes]
     changed = bool(hits) or bool(res["guarantees"])
     res["self_check"] = None
+    # 두 진술을 각자의 어휘와 범위로 검사한다. 같은 문제(같은 어휘 파일의 오류 따위)는 한 번만 둔다.
+    # 이전 예시와 같은 새 예시는, 새 쪽의 범위가 견준 범위와 같으면 아래의 충돌이 보이므로 여기서 다시 보지 않는다.
+    same = {(x["id"], repr(x["trace"]), x["expect_text"]) for x in old.examples}
+    skip = () if uncompared is not None or any(c["code"] == "world-changed" for c in changes) else \
+        {x["id"] for x in new_.examples if (x["id"], repr(x["trace"]), x["expect_text"]) in same}
     try:
-        probs = [add(res, p) for p in closure(new_, vocab)]
-        probs += [add(res, p) for p in exploration_problems(m_new, explore(m_new, args.max_states))]
+        found = self_check(vocab, old, world, args.max_states)
+        found += self_check(vocab_new, new_, world_new if changes else world, args.max_states, skip)
+        if uncompared is None and any(c["code"] == "world-changed" for c in changes):
+            # 범위를 바꾼 새 진술은 이전 범위(동작을 견준 범위)에서도 탐색한다. 범위를 줄여 실패를 감추지 못하게 한다.
+            # 예전 diff 가 새 진술을 이전 범위로 검사하던 보증을 그대로 둔다
+            m_cmp = Model(vocab_new, new_, world_cmp)
+            found += exploration_problems(m_cmp, explore(m_cmp, args.max_states))
     except GoetheError as e:
         return failed(res, e)
+    probs, keys = [], set()
+    for p in found:
+        k = (p["code"], p["message"], p["location"]["file"], p["location"]["line"], p["who"])
+        if k not in keys:
+            keys.add(k)
+            probs.append(add(res, p))
     res["self_check"] = probs
     res["conflicts"] = []
-    for ex in old.examples:
+    for ex in old.examples if uncompared is None else []:
         if not run_example(m_new, ex):
             res["conflicts"].append(add(res, diag(
                 "example-conflict", dict(new_at, section="examples", statement=ex["id"]), trace=ex["trace"],
@@ -117,11 +204,15 @@ def print_diff(res):
     print("동작의 차이")
     if "behaviour" not in res:
         return
-    for x in res["behaviour"]:
+    if res["behaviour"] is None:
+        for d in res["diagnostics"]:
+            if d["code"] == "behaviour-uncompared":
+                print(f"  {d['label']}  {d['message']}")
+    for x in res["behaviour"] or []:
         print(f"  시나리오: {fmt_trace(x['trace'])}")
         print(f"    이전: {x['before']}")
         print(f"    이후: {x['after']}")
-    if not res["behaviour"]:
+    if res["behaviour"] == []:
         print("  없음. 이 범위에서 두 진술은 같은 동작을 허용합니다.")
 
     print("\n보증의 변화")
@@ -130,14 +221,18 @@ def print_diff(res):
     if not res["guarantees"]:
         print("  없음")
 
-    print("\n새 진술의 자체 검사")
+    hint = "각자의 어휘와 범위로"
+    if any(d["code"] == "world-changed" for d in res["guarantees"]):
+        hint += ". 범위가 바뀌어 새 진술은 이전 범위에서도 탐색함"
+    print(f"\n두 진술의 자체 검사 ({hint})")
     if res["self_check"] is None:
         return
-    for p in res["self_check"]:
+    for p in res["self_check"]:     # 줄머리의 파일:줄이 어느 진술의 문제인지 알려 준다
         if p["who"] is None:
-            print(f"  오류  {p['message']}")
+            print(f"  {p['label']}  {place(p)}{p['message']}")
         else:
-            print(f"  오류  [{p['who']}] {p['message']}" + (f"   시나리오: {fmt_trace(p['trace'])}" if p["trace"] else ""))
+            print(f"  {p['label']}  {place(p)}[{p['who']}] {p['message']}"
+                  + (f"   시나리오: {fmt_trace(p['trace'])}" if p["trace"] else ""))
     if not res["self_check"]:
         print("  통과")
 
@@ -149,6 +244,10 @@ def print_diff(res):
 
     if res.get("weakened"):
         verdict = f"보증이 약해졌습니다 ({', '.join(res['weakened'])})"
+    elif res["changed"]:
+        verdict = "동작 또는 보증이 달라졌습니다"
+    elif res["self_check"]:      # 어느 한쪽이라도 check 를 통과하지 못하면 "동치"라고 하지 않는다(발견 13)
+        verdict = "check 를 통과하지 못한 진술이 있어 동치를 판정하지 않습니다 (위의 자체 검사)"
     else:
-        verdict = "동치" if not res["changed"] else "동작 또는 보증이 달라졌습니다"
+        verdict = "동치"
     print(f"\n판정: {verdict}" + (" (사람의 재승인이 필요합니다)" if res["changed"] else ""))

@@ -1,0 +1,179 @@
+{
+  "format": 3,
+  "command": "diff",
+  "exit": 1,
+  "summary": {
+    "result": "fail",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 1
+  },
+  "diagnostics": [
+    {
+      "code": "clause-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "lifecycle: resting 이(가) 바뀌었습니다: Cancelled, Draft, Paid → Cancelled, Draft",
+      "who": null,
+      "location": {
+        "file": "resting_no_paid.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "id": "lifecycle",
+        "clause": "resting",
+        "before": "Cancelled, Draft, Paid",
+        "after": "Cancelled, Draft"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "timer-exit",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "상태 Paid 에서 벗어나게 해 줄 타이머가 걸려 있지 않습니다 (주문 o1)",
+      "who": "L1",
+      "location": {
+        "file": "resting_no_paid.goethe",
+        "role": "feature",
+        "line": 18,
+        "section": "lifecycle",
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "PaymentApproved",
+          "o1"
+        ]
+      ],
+      "params": {
+        "state": "Paid",
+        "order": "o1"
+      },
+      "repairs": {
+        "allowed": [
+          "타이머와 그 사건의 행을 확인한다."
+        ],
+        "forbidden": [
+          {
+            "id": "move-out",
+            "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "old": "place_order.goethe",
+  "new": "resting_no_paid.goethe",
+  "behaviour": [],
+  "guarantees": [
+    {
+      "code": "clause-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "lifecycle: resting 이(가) 바뀌었습니다: Cancelled, Draft, Paid → Cancelled, Draft",
+      "who": null,
+      "location": {
+        "file": "resting_no_paid.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "id": "lifecycle",
+        "clause": "resting",
+        "before": "Cancelled, Draft, Paid",
+        "after": "Cancelled, Draft"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "self_check": [
+    {
+      "code": "timer-exit",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "상태 Paid 에서 벗어나게 해 줄 타이머가 걸려 있지 않습니다 (주문 o1)",
+      "who": "L1",
+      "location": {
+        "file": "resting_no_paid.goethe",
+        "role": "feature",
+        "line": 18,
+        "section": "lifecycle",
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "PaymentApproved",
+          "o1"
+        ]
+      ],
+      "params": {
+        "state": "Paid",
+        "order": "o1"
+      },
+      "repairs": {
+        "allowed": [
+          "타이머와 그 사건의 행을 확인한다."
+        ],
+        "forbidden": [
+          {
+            "id": "move-out",
+            "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "conflicts": [],
+  "changed": true,
+  "weakened": []
+}

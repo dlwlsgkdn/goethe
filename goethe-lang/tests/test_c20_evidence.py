@@ -276,7 +276,7 @@ class ApprovalTest(Workspace):
         self.write("place_order.approval", "approved by owner\nhash: 0\n")
         code, out = self.goethe("audit place_order.goethe")
         self.assertEqual(code, 2, out)
-        self.assertIn("오류: 승인 기록 place_order.approval 을(를) 읽지 못했습니다", out)
+        self.assertIn("오류: place_order.approval:1: 승인 기록 place_order.approval 을(를) 읽지 못했습니다", out)
 
 
 class LedgerTest(Workspace):

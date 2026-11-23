@@ -280,7 +280,7 @@
       "severity": "warning",
       "label": "주의",
       "kind": null,
-      "message": "c03_lint.goethe 58번째 줄: -- 앞에 빈칸이 없어 낱말 중간부터 주석으로 잘렸습니다: 'D1  order of StockReserved--events for the lines of one Submit: any order'",
+      "message": "-- 앞에 빈칸이 없어 낱말 중간부터 주석으로 잘렸습니다: 'D1  order of StockReserved--events for the lines of one Submit: any order'",
       "who": null,
       "location": {
         "file": "c03_lint.goethe",
@@ -956,7 +956,7 @@
       "severity": "warning",
       "label": "주의",
       "kind": null,
-      "message": "c03_lint.goethe 58번째 줄: -- 앞에 빈칸이 없어 낱말 중간부터 주석으로 잘렸습니다: 'D1  order of StockReserved--events for the lines of one Submit: any order'",
+      "message": "-- 앞에 빈칸이 없어 낱말 중간부터 주석으로 잘렸습니다: 'D1  order of StockReserved--events for the lines of one Submit: any order'",
       "who": null,
       "location": {
         "file": "c03_lint.goethe",

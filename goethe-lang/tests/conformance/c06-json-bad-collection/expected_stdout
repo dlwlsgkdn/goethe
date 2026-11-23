@@ -17,12 +17,12 @@
       "message": "상태로 고를 수 없는 모음: Stock",
       "who": null,
       "location": {
-        "file": null,
-        "role": null,
-        "line": null,
-        "section": null,
+        "file": "c06_bad_collection.goethe",
+        "role": "feature",
+        "line": 49,
+        "section": "always",
         "row": null,
-        "statement": null
+        "statement": "I6"
       },
       "trace": null,
       "params": {
@@ -52,12 +52,12 @@
       "message": "상태로 고를 수 없는 모음: Stock",
       "who": null,
       "location": {
-        "file": null,
-        "role": null,
-        "line": null,
-        "section": null,
+        "file": "c06_bad_collection.goethe",
+        "role": "feature",
+        "line": 49,
+        "section": "always",
         "row": null,
-        "statement": null
+        "statement": "I6"
       },
       "trace": null,
       "params": {

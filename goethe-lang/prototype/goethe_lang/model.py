@@ -9,6 +9,7 @@ from collections import namedtuple
 
 from .errors import GoetheError, WDViolation
 from .ir import ITEM, walk
+from .syntax import rel
 
 
 # ───────────────────────── 식의 평가 ─────────────────────────
@@ -68,7 +69,10 @@ def ev(e, env, v):
         if d is None:
             raise GoetheError("unknown-define", name=e[1])
         args = [ev(a, env, v) for a in e[2]]
-        return ev(d["expr"], dict(zip(d["params"], args)), v)
+        try:
+            return ev(d["expr"], dict(zip(d["params"], args)), v)
+        except GoetheError as err:     # 정의의 본문에서 난 오류는 어휘의 그 정의에 자리를 둔다(발견 13)
+            raise v.m.place(err, v.m.define_at(d))
     raise GoetheError("bad-node", node=k)
 
 
@@ -120,6 +124,7 @@ class Model:
                      enumerate((e, o) for e in self.tracked for o in self.order_ids)}
         self.constraint_for = {e: c for c in self.constraints for e in c["events"]}
         self.last_saturated = []   # 마지막 step 에서 상한 CAP 에 이른 뒤에도 일어난 사건들(포화). 탐색이 보고한다
+        self.where = expr_places(feat)
         self.rows = {}
         for r in feat.rows:
             for s in r["in"]:
@@ -205,8 +210,21 @@ class Model:
             return [ln for x in self.coll(st, c[2], env, v) for ln in self.field(st, x, c[1])]
         return ev(c[1], env, v)
 
+    def place(self, err, at):
+        """평가 중에 난 오류 err 에 자리 at 을 붙인다. 안쪽(어휘의 정의)에서 이미 파일을 붙였으면 그대로 둔다."""
+        if at and all(d.at.get("file") is None for d in err.diagnostics):
+            err.locate(**at)
+        return err
+
     def truth(self, expr, var, o, st):
-        """식 expr 의 참거짓. var 가 있으면 그 이름에 인스턴스 o 를 둔다. WDViolation 은 그대로 낸다."""
+        """식 expr 의 참거짓. var 가 있으면 그 이름에 인스턴스 o 를 둔다. WDViolation 은 그대로 낸다.
+        식을 평가하다 난 오류(알 수 없는 이름 따위)에는 그 식이 적힌 자리를 붙인다(발견 13)."""
+        try:
+            return self._truth(expr, var, o, st)
+        except GoetheError as err:
+            raise self.place(err, self.where.get(id(expr)))
+
+    def _truth(self, expr, var, o, st):
         if self.memo is None:
             return bool(ev(expr, {var: self.ref(o)} if var else {}, View(self, st)))
         k = self._ekeys.get(id(expr))
@@ -224,8 +242,19 @@ class Model:
             raise r
         return r
 
+    def define_at(self, d):
+        """어휘의 정의 d 의 자리."""
+        return {"file": rel(self.vocab.path) if self.vocab.path else None, "role": "vocabulary", "line": d.get("line")}
+
     def defined(self, name, d, ent, st, v):
-        """정의 name 을 ent 에 대해 평가해 본다(뺄셈이 음수가 되면 WDViolation). memo 가 있으면 나눠 쓴다."""
+        """정의 name 을 ent 에 대해 평가해 본다(뺄셈이 음수가 되면 WDViolation). memo 가 있으면 나눠 쓴다.
+        평가 오류(알 수 없는 필드 따위)에는 그 정의의 자리를 붙인다(발견 13)."""
+        try:
+            return self._defined(name, d, ent, st, v)
+        except GoetheError as err:
+            raise self.place(err, self.define_at(d))
+
+    def _defined(self, name, d, ent, st, v):
         if self.memo is None:
             ev(d["expr"], {d["params"][0]: ent}, v)
             return
@@ -323,7 +352,8 @@ class Model:
         em = []
         for name, per in r["emits"]:
             if per and not self.list_field:
-                raise GoetheError("per-line-list", {"section": "lifecycle", "row": r["id"], "line": r.get("line")},
+                raise GoetheError("per-line-list", {"file": rel(self.f.path) if self.f.path else None, "role": "feature",
+                                                    "section": "lifecycle", "row": r["id"], "line": r.get("line")},
                                  rid=r["id"], entity=self.subject)
             lines = self.field(st, me, self.list_field) if per else [None]
             decl = self.vocab.events.get(name, {})
@@ -350,6 +380,22 @@ class Model:
                     if rs[i] < 0:
                         raise WDViolation("field", kind=eff["kind"], id=target[1], field=eff["field"])
         return Res((tuple(os_), tuple(rs), tuple(cs)), em, r["id"], "transition", None)
+
+
+def expr_places(feat):
+    """기능 파일의 식(불변식, 기한, 예시의 expect, 행의 조건)마다 그 자리. 평가 중의 오류에 붙인다(Model.truth)."""
+    fat = {"file": rel(feat.path) if feat.path else None, "role": "feature"}
+    out = {}
+    for i in feat.invariants:
+        out[id(i["expr"])] = dict(fat, section="always", statement=i["id"], line=i.get("line"))
+    for w in feat.within:
+        out[id(w["expr"])] = dict(fat, section="within", statement=w["id"], line=w.get("line"))
+    for x in feat.examples:
+        out[id(x["expect"])] = dict(fat, section="examples", statement=x["id"], line=x.get("line"))
+    for r in feat.rows:
+        if r["guard"] is not None:
+            out[id(r["guard"])] = dict(fat, section="lifecycle", row=r["id"], line=r.get("line"))
+    return out
 
 
 def safe_step(m, st, evn, o):

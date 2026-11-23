@@ -1,0 +1,2 @@
+# 발견 13(나): resting 에서 Paid 를 뺌. resting 의 변경은 '변경', 새 쪽 check 가 실패해 종료 코드 1
+diff place_order.goethe resting_no_paid.goethe
