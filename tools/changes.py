@@ -470,11 +470,17 @@ def _title(f):
     return t
 
 
+# 묶음 항목의 끝부분(상태 표의 변경과 약화)의 작은 제목. 조각마다의 작은 제목과 같은 '###'에 두어,
+# 마지막 조각의 본문에 붙어 그 조각의 일부처럼 읽히지 않게 한다.
+TRAILER_TITLE = "묶음 전체"
+
+
 def changelog_body(mod, kind, mine, states_here):
     out = ["변경 조각 %d개를 묶은 버전입니다(`tools/changes.py bundle`). 올림은 묶인 조각 가운데 "
            "가장 큰 것을 따라 %s입니다." % (len(mine), KIND_PROSE[kind]), ""]
     for f in mine:
         out += [_title(f), "", f.modules[mod][1], ""]
+    out += ["### " + TRAILER_TITLE, ""]
     if states_here:
         out += ["작업 문서의 상태 표: " + ", ".join("%s `%s`" % s for s in states_here) + ".", ""]
     weak = [f for f in mine if f.fields["약화"] != "없음"]
