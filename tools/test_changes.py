@@ -261,6 +261,34 @@ class BundleTest(TempRepo):
         self.assertFalse(os.path.exists(os.path.join(self.root, C.FRAG_DIR, "c01-first.md")))
         self.assertTrue(os.path.exists(os.path.join(self.root, C.FRAG_DIR, "README.md")))
 
+    def test_trailer_has_its_own_heading(self):
+        # 상태 표의 변경과 약화는 마지막 조각의 작은 제목 아래가 아니라 따로 된 작은 제목 아래에 모인다.
+        # 약화와 상태가 있는 조각(C-02)이 앞에, 없는 조각(C-01)이 뒤에 오게 이름을 붙였다.
+        put(self.root, "a-second.md", FRAG_2)
+        put(self.root, "b-first.md", FRAG_1)
+        self.bundle()
+        log = self.text("mod-a", "CHANGELOG.md")
+        last = log.index("### C-01: 첫째 작업")
+        self.assertLess(log.index("### C-02: 둘째 작업"), last)
+        self.assertIn("### 묶음 전체", log)
+        trailer = log.index("### 묶음 전체")
+        self.assertLess(last, trailer)
+        self.assertLess(trailer, log.index("작업 문서의 상태 표: C-02 `완료`, C-01 `완료`."))
+        self.assertLess(trailer, log.index("**약화.**"))
+        self.assertLess(trailer, log.index("- C-02: 묶음 사이의 VERSION 이 내용을 다 말하지 않는다"))
+        self.assertEqual(log.count("### 묶음 전체"), 1)
+        # mod-b 에는 C-02 만 묶이고, 상태 표의 줄은 그 문서가 있는 모듈(mod-a)에만 적힌다
+        logb = self.text("mod-b", "CHANGELOG.md")
+        self.assertIn("### 묶음 전체", logb)
+        self.assertNotIn("작업 문서의 상태 표", logb)
+        self.assertLess(logb.index("### C-02: 둘째 작업"), logb.index("### 묶음 전체"))
+
+    def test_trailer_without_weakening(self):
+        put(self.root, "c01-first.md", FRAG_1)
+        self.bundle()
+        log = self.text("mod-a", "CHANGELOG.md")
+        self.assertIn("### 묶음 전체\n\n작업 문서의 상태 표: C-01 `완료`.\n\n보증의 약화는 없습니다.\n", log)
+
     def test_doc_version_and_log(self):
         put(self.root, "c01-first.md", FRAG_1)
         self.bundle()
