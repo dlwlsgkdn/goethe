@@ -65,11 +65,13 @@
 
 ## 모듈: goethe-playground (끝자리)
 
-goethe-lang의 C-20 비교 단위에 맞춰 `site/`를 다시 찍었습니다(`goethe-lang/docs/work/claude-code.md` §5.3). playground의 원본(`press/`, `static/`, `frames/`)은 고치지 않았습니다.
+goethe-lang의 C-20 비교 단위에 맞춰 `site/`를 다시 찍었습니다(`goethe-lang/docs/work/claude-code.md` §5.3). PR #25(PG-03), #26(PG-04)이 병합된 `main` 위로 다시 쌓은 뒤 찍었습니다. playground의 원본(`static/`, `frames/`, `press/`의 빌드)은 고치지 않았고, 시험 하나만 고쳤습니다(아래).
+
+- **빌드의 시험**(`press/test_press.py`): PG-03 이 더한 `test_progress_reports_each_mutant`가 예시의 변이 수를 7로 박아 두어 변이가 34개가 된 이 변경에서 실패했습니다. 숫자를 박지 않고 결과의 변이 수(`r["result"]["mutants"]`)를 읽어 진행 알림의 수, `done`의 차례, `total`과 견주게 고쳤습니다. 검사기의 변이 연산자가 바뀌어도 다시 깨지지 않습니다. C 작업이 고치는 파일(작업 문서 §5.3) 밖이지만 소유자가 PR #27 에서 이 파일 하나만 예외로 허락했습니다.
 
 - **엔진**(`site/engine/goethe_lang/`): 새 스크립트 `implhost.py`의 사본이 더해지고, `__init__.py`, `cli.py`, `diff.py`, `explore.py`, `fmt.py`, `impl.py`, `model.py`, `questions.py`, `registry.py`, `result.py`, `syntax.py`의 사본과 `manifest.json`의 해시가 바뀌었습니다.
 - **청탁서**(`site/engine/brief.json`): 그대로 싣는 `guide-ai.md`의 4절(`if broken`의 `drop`), 7절(구현의 계약), 8절(새 결과 행 둘과 `weakened`의 뜻), 10절이 바뀌었습니다.
-- **틀의 견본**(`site/engine/frames.json`): 네 견본의 `questions` 출력과 변이의 수가 바뀌었습니다. 주문 접수는 변이 7개·질문 2개에서 34개·8개, 문서 승인은 3개·0개에서 16개·1개, 할 일 목록은 2개·1개에서 11개·4개, 좌석 예약은 4개·0개에서 25개·3개입니다. `check`는 모두 그대로 통과합니다. 작업실이 "질문 뽑기" 단추에 적는 예상 시간(변이 수 × `check`의 시간)도 그만큼 늘어납니다.
+- **틀의 견본**(`site/engine/frames.json`): 다섯 견본의 `questions` 출력과 변이의 수가 바뀌었습니다. 주문 접수는 변이 7개·질문 2개에서 34개·8개, 문서 승인은 3개·0개에서 16개·1개, 할 일 목록은 2개·1개에서 11개·4개, 좌석 예약은 4개·0개에서 25개·3개, PG-04 가 더한 회의실 예약(속성으로 가르는 예약)은 6개·3개에서 37개·10개입니다. `check`는 모두 그대로 통과합니다. 작업실이 "질문 뽑기" 단추에 적는 예상 시간(변이 수 × `check`의 시간)도 그만큼 늘어납니다.
 - **실험 페이지의 기대 출력**(`site/lab/expected.json`): 시연 3절과 9절의 대조 건수, 5절의 질문, 6절의 판정 줄이 바뀌었습니다.
 - **결과 꼴의 판**: 엔진이 내는 JSON 결과의 `format`이 3이 되었습니다. playground의 빌드와 작업실은 결과 사전이 아니라 명령줄 출력을 읽으므로 판을 읽는 소비자는 없습니다.
 - **브라우저에서의 `test`**: `test`는 구현을 별도 프로세스로 돌리므로, 별도 프로세스를 띄우지 못하는 브라우저의 Pyodide에서는 `impl-process` 오류로 끝날 것입니다(Pyodide로 돌려 보지는 않았습니다). 지금의 작업실은 `test`를 부르지 않습니다.
