@@ -208,6 +208,61 @@ class FramesTest(unittest.TestCase):
                     path = os.path.join(build.REPO, s["source"], name)
                     self.assertEqual(s["files"][name], build.read_text(path), path)
 
+    def test_four_frames_in_order(self):
+        """틀은 넷이다. 넷째 틀 '속성으로 가르는 예약'이 끝에 온다(설계 7.1절의 2단계 뒤, PG-04)."""
+        self.assertEqual([f["id"] for f in self.frames["frames"]], ["order", "machine", "seats", "booking"])
+
+    def test_generalized_samples_come_from_goethe_lang_fixtures(self):
+        """제 이름으로 쓴 견본은 goethe-lang C-06 의 시험 자료에서 읽는다(PG-04). 상태 수는 설계 10절 2b의 조건 9와 같다."""
+        want = {("machine", "approval"): ("goethe-lang/tests/fixtures/approval", 64),
+                ("booking", "rooms"): ("goethe-lang/tests/fixtures/booking", 4352)}
+        got = {}
+        for f in self.frames["frames"]:
+            for s in f["samples"]:
+                if (f["id"], s["id"]) in want:
+                    got[(f["id"], s["id"])] = (s["source"], s["expected"]["check"]["stdout"])
+        self.assertEqual(sorted(got), sorted(want))
+        for key, (source, states) in want.items():
+            self.assertEqual(got[key][0], source, key)
+            self.assertIn(f"도달 가능한 상태 {states}개", got[key][1], key)
+
+    def test_no_disguised_samples(self):
+        """주문 접수 틀 밖의 견본은 Order 와 Stock 으로 위장하지 않는다. 고정 낱말과 틀별의 위장 문단도 없다(PG-04)."""
+        for f in self.frames["frames"]:
+            if f["id"] == "order":
+                continue
+            self.assertEqual(f["brief"], "", f["id"])
+            for s in f["samples"]:
+                vocab = s["files"][s["names"]["vocab"]]
+                for word in ("entity Order", "entity Stock", "entity OrderLine"):
+                    self.assertNotIn(word, vocab, (f["id"], s["id"]))
+        self.assertEqual(self.frames["fixedWords"], [])
+
+    def test_ids_the_selftest_reads(self):
+        """자체 검사(static/selftest.js)가 이름으로 집는 틀, 견본, 카드 항목이 남아 있다."""
+        by_id = {f["id"]: f for f in self.frames["frames"]}
+        order = by_id["order"]
+        self.assertEqual(order["samples"][0]["id"], "place-order")
+        self.assertIn("order-total", [c["id"] for c in order["cannot"]])
+        self.assertGreaterEqual(len(order["cannot"]), 2)
+        self.assertIn("approval", [s["id"] for s in by_id["machine"]["samples"]])
+        seats = [s for s in by_id["seats"]["samples"] if s["id"] == "seats"]
+        self.assertEqual([s["names"]["feature"] for s in seats], ["book_seats.goethe"])
+
+    def test_card_messages_are_real_output(self):
+        """카드의 '쓸 수 없는 것'과 함정의 글은 그 고침을 견본에 넣어 지금의 검사기로 돌린 출력과 같다."""
+        samples = {(f["id"], s["id"]): (s["names"], s["files"]) for f in self.frames["frames"] for s in f["samples"]}
+        items = []
+        for f in self.frames["frames"]:
+            items += [(f["id"], c["sample"], c["edits"], c["outcome"]) for c in f["cannot"]]
+            items += [(f["id"], p["case"]["sample"], p["case"]["edits"], p["outcome"]) for p in f["pitfalls"] if "case" in p]
+        items += [(p["case"]["frame"], p["case"]["sample"], p["case"]["edits"], p["outcome"])
+                  for p in self.frames["pitfalls"] if "case" in p]
+        for fid, sid, edits, outcome in items:
+            names, files = samples[(fid, sid)]
+            got = build.run_case(files, names, edits, self.frames["maxStates"], "시험")
+            self.assertEqual(got, outcome, (fid, sid))
+
     def test_edits_must_match_exactly_once(self):
         files = {"a.goethe": "x x"}
         names = {"vocab": "a.goethe", "world": "w", "feature": "f"}
