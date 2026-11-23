@@ -159,6 +159,67 @@ async function main() {
     }
   }
 
+  // 2단계 조건 6(PG-03): 틀린 줄이 원문 입력에서 선택된다. 검사기가 결과에 실은 자리(파일과 줄)를 원문 칸이
+  // 고르는지 본다. 기대하는 줄은 고친 글이 든 줄이다. 줄 번호는 결과에서 읽지 않고 원문에서 센다.
+  {
+    const cases = [
+      ["범위", "world", (files) => { files.world.text = files.world.text.replace("order o1: A x 2, B x 1", "order o1: A x 2, B x 1 total 30000"); return files; }, "total 30000"],
+      ["어휘", "vocab", (files) => { files.vocab.text = files.vocab.text.replace("is stock.on_hand - stock.reserved", "is stock.on_hand -"); return files; }, "is stock.on_hand -"],
+      // 행이 빠진 표의 빈 칸(empty-cell)은 생애 주기 표의 머리줄로 온다(2단계 조건 4의 줄 18).
+      ["기능", "feature", (files) => { files.feature.text = examples.files["place_order_missing_row.goethe"]; return files; }, "lifecycle Order.state"],
+    ];
+    for (const [title, role, make, mark] of cases) {
+      api.selectFrame("order", "place-order");
+      api.loadFiles(make(api.sampleFiles("order", "place-order")));
+      const r = await api.print();
+      const t = w.document.getElementById("f-" + role);
+      const v = t.value;
+      const want = v.split("\n").findIndex((l) => l.includes(mark)) + 1;
+      const s = t.selectionStart, e = t.selectionEnd;
+      const line = v.slice(0, s).split("\n").length;
+      const picked = v.slice(s, e);
+      const spot = w.document.getElementById("spot");
+      const ok = Boolean(r.run) && r.run.exit !== 0 && w.document.activeElement === t && e > s && !picked.includes("\n")
+        && picked === v.split("\n")[line - 1] && want > 0 && line === want
+        && spot && !spot.hidden && spot.textContent.includes(`${line}번째 줄`);
+      row(`틀린 줄: ${title} 파일의 줄이 원문 입력에서 선택된다`, ok,
+        `${t.id} ${line}번째 줄 (기대 ${want}) · 고른 글 ${JSON.stringify(picked).slice(0, 60)} · 초점 ${w.document.activeElement && w.document.activeElement.id} · ${spot ? spot.textContent : "자리 줄 없음"}`);
+    }
+  }
+
+  // 2단계 조건 7(PG-03): 질문 뽑기에 "변이 n / N" 꼴의 진행이 보인다. 변이마다 한 번씩이다.
+  {
+    const order = frames.frames.find((f) => f.id === "order");
+    const sample = order.samples[0];
+    api.selectFrame("order", sample.id);
+    await api.print();
+    const seen = [];
+    const busy = w.document.getElementById("busy-text");
+    const obs = new w.MutationObserver(() => { const m = /변이 (\d+) \/ (\d+)/.exec(busy.textContent); if (m) seen.push(m[0]); });
+    obs.observe(busy, { childList: true, characterData: true, subtree: true });
+    const r = await api.questions();
+    obs.disconnect();
+    const distinct = [...new Set(seen)];
+    const want = Array.from({ length: sample.mutants }, (_, i) => `변이 ${i + 1} / ${sample.mutants}`);
+    row("질문 뽑기의 진행: 변이마다 \"변이 n / N\"이 보인다", Boolean(r.run) && r.run.exit === 0 && want.every((x) => distinct.includes(x)) && distinct.length === want.length,
+      `본 것 ${distinct.join(", ") || "없음"} (변이 ${sample.mutants}개)`);
+  }
+
+  // 질문 뽑기의 감시는 변이 단위다(설계 4절 "진행과 벽시계"): 진전 없이 정한 시간이 지나면 끊고, 그때까지 끝낸
+  // 변이의 수를 조판자 주에 남긴다. 시험에서는 진전 없는 시간을 아주 짧게 주어 일부러 끊는다.
+  {
+    api.selectFrame("order", "place-order");
+    await api.print();
+    api.setQuestionsIdleMs(1);
+    const r = await api.questions();
+    api.setQuestionsIdleMs(null);
+    const d = r.detail || {};
+    const notes = w.document.getElementById("notes").textContent;
+    row("질문 뽑기의 감시: 진전이 없으면 끊고 끝낸 변이의 수를 남긴다", r.error === "cut" && d.cut === "idle" && notes.includes("진전이 없어") && /변이 \d+ \/ \d+|첫 변이/.test(notes),
+      `끊김 ${d.cut || "없음"} · ${notes.slice(0, 160)}`);
+    await api.ready();
+  }
+
   // 완료 조건 2: 세 파일을 끌어다 놓으면 들어오고, 내려받은 파일(zip)은 들인 파일과 바이트까지 같다.
   {
     const sample = frames.frames[0].samples[0];
