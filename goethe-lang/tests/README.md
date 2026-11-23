@@ -158,8 +158,12 @@ goethe-playground가 같은 인터프리터에서 부르는 `goethe.run(argv, pr
 | `c20-evidence-json-approval-stale` | 위의 `--json` 판 |
 | `c20-evidence-approved` | `audit c20_approved.goethe`. 해시가 맞는 승인 기록이 있으면 주의 없이 통과합니다 |
 | `c20-evidence-json-approval-syntax` | 꼴이 틀린 승인 기록은 종료 코드 2의 오류입니다 |
+| `c20-evidence-monitor-violated` | `audit place_order.goethe`. `log_late.jsonl`로 `monitor`가 위반을 본 뒤에 `log_ok.jsonl`이 같은 문장에 `monitored`를 주어도, 감사가 기록된 로그를 다시 대조해 위반을 짚고 실패합니다(발견 4, 0.2.0 전 수리). 시연의 차례(좋은 로그가 먼저)는 `c01-demo-9-audit`가 지킵니다 |
+| `c20-evidence-json-monitor-violated` | 위의 `--json` 판(`monitored-violated`) |
+| `c20-evidence-tested-no-walks` | `audit place_order.goethe`. 사건 40개 뒤 환불을 잃는 구현(`fixtures/c20_impl_late_loss.py`)을 `--walks 0 --length 0`으로 대조한 `tested`가 무효이고 감사가 실패합니다(발견 4, 0.2.0 전 수리) |
+| `c20-evidence-json-tested-no-walks` | 위의 `--json` 판 |
 
-`assumed`가 "신뢰"로 나오는 것은 `c01-demo-9-audit`가 지킵니다. 문장 하나만 `requires`가 없는 경우, `assumed`가 다른 증거와 함께 요구된 경우, 고정된 꼴의 가정에 `assumed`를 적은 경우, 승인 기록과 장부 재확인의 여러 경우는 `test_c20_evidence.py`가 따로 확인합니다. 보고서의 증거 실험을 다시 만든 `c20_evidence_experiments.py`는 시험이 아니라 기록이며, 아직 열린 구멍도 함께 찍습니다(`python3 -m tests.c20_evidence_experiments`).
+`assumed`가 "신뢰"로 나오는 것은 `c01-demo-9-audit`가 지킵니다. 문장 하나만 `requires`가 없는 경우, `assumed`가 다른 증거와 함께 요구된 경우, 고정된 꼴의 가정에 `assumed`를 적은 경우, 승인 기록과 장부 재확인의 여러 경우, 위반을 본 로그의 차례와 문장을 짚지 않는 위반, `--walks`와 `--length`의 0은 `test_c20_evidence.py`가 따로 확인합니다. 보고서의 증거 실험을 다시 만든 `c20_evidence_experiments.py`는 시험이 아니라 기록이며, 아직 열린 구멍도 함께 찍습니다(`python3 -m tests.c20_evidence_experiments`).
 
 ### 비교 단위의 사례 (C-20)
 

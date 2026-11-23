@@ -133,9 +133,9 @@ check("13-hangul (식 안의 한글 식별자)", d, f, pat=r"^오류|^\s*오류"
 # ── 보고서의 다른 실험(단위들의 기록에 없던 것). 마무리의 독립 검토가 다시 돌리라고 짚은 것 ──
 
 
-def cmd(name, d, *args, pat=r"^결과|판정"):
+def cmd(name, d, *args, pat=r"^결과|판정", case=""):
     code, out = run(d, *args)
-    print(f"{name}: {args[0]} 종료 코드 {code}  {pick(out, pat)}")
+    print(f"{name}: {args[0]} 종료 코드 {code}  {pick(out, pat)}" + (f"  [사례 {case}]" if case else ""))
     return out
 
 
@@ -169,19 +169,25 @@ cmd("4-scale  (주문 6개의 범위)", d, "check", "place_order.goethe", "--wor
 shutil.rmtree(d)
 
 # 4-late: 시연의 둘째 로그. 위반을 관측한 monitor 뒤에도 감사가 첫 로그의 monitored 로 통과하는지(실패가 증거를 취소하는지)
+# 0.2.0 전 수리에서 닫힘: 위반을 본 monitor 도 실행을 기록하고, 감사가 기록된 로그를 모두 다시 대조한다
 d = fresh()
 evidence(d)
 cmd("4-late   (log_late.jsonl 의 monitor)", d, "monitor", "place_order.goethe", "log_late.jsonl")
-out = cmd("4-late   (그 뒤의 감사)", d, "audit", "place_order.goethe")
+out = cmd("4-late   (그 뒤의 감사)", d, "audit", "place_order.goethe",
+          case="c01-demo-9-audit, c03-json-demo-9-audit, c20-evidence-monitor-violated, c20-evidence-json-monitor-violated")
+print("    " + pick(out, r"^  위반 "))
 print("    " + pick(out, r"^  L1 "))
 shutil.rmtree(d)
 
 # 4-weak: 장부의 test 인자(--walks 0 --length 0)로 사건 40개 뒤 환불을 잃는 구현의 증거를 만든 뒤의 감사
+# 0.2.0 전 수리에서 닫힘: 무작위 실행을 하지 않은 test 의 기록은 tested 로 치지 않는다
 d = fresh()
 run(d, "check", "place_order.goethe")
 run(d, "test", "place_order.goethe", "--impl", "c20_impl_late_loss.py", "--walks", "0", "--length", "0")
 run(d, "monitor", "place_order.goethe", "log_ok.jsonl")
-out = cmd("4-weak   (무작위 실행 없이 만든 tested, 늦은 버그의 구현)", d, "audit", "place_order.goethe")
+out = cmd("4-weak   (무작위 실행 없이 만든 tested, 늦은 버그의 구현)", d, "audit", "place_order.goethe",
+          case="c20-evidence-tested-no-walks, c20-evidence-json-tested-no-walks")
+print("    " + pick(out, r"무작위 실행을 하지 않았습니다"))
 print("    " + pick(out, r"^  lifecycle "))
 shutil.rmtree(d)
 

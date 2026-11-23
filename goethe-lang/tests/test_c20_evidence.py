@@ -13,6 +13,8 @@
   기록이 없는 승인은 P-10 까지 주의만 찍는다(ApprovalTest).
 - 감사는 장부의 기계 증거를 믿지 않고 장부에 적힌 실행으로 다시 만들어 본다. 다시 만들지 못한 증거는
   무효다. 감사는 장부를 쓰지 않는다(LedgerTest).
+- 0.2.0 전 수리(소유자가 2026-11-24 에 정함): 위반을 본 monitor 도 실행을 기록하고, 기록된 로그에서 위반이
+  나오면 그 문장의 monitored 는 무효이고 감사는 실패한다. 무작위 실행을 하지 않은 test 는 tested 가 아니다.
 
 사례마다 prototype/ 을 적합성 묶음과 같은 방식으로 임시 폴더에 복사해서 돌린다.
 """
@@ -357,6 +359,89 @@ class LedgerTest(Workspace):
         self.assertIn("monitored 증거를 무효로 처리했습니다", out)
         self.assertEqual(self.rows(res)["A1"]["status"], "unmet")
 
+    # ── 위반을 본 monitor 의 기록(발견 4, 0.2.0 전 수리. 소유자가 2026-11-24 에 정함: 가장 나쁜 결과가 이긴다) ──
+
+    def test_violating_run_is_recorded_without_evidence(self):
+        code, out = self.goethe("monitor place_order.goethe log_late.jsonl")
+        self.assertEqual(code, 1, out)
+        entry = self.read_ledger()["PlaceOrder"]
+        self.assertEqual(entry["monitored_logs"], {"log_late.jsonl": {"path": "log_late.jsonl"}})
+        self.assertEqual(entry["items"], {})
+
+    def test_violating_log_wins_in_either_order(self):
+        for first, second in (("log_ok.jsonl", "log_late.jsonl"), ("log_late.jsonl", "log_ok.jsonl")):
+            with self.subTest(first=first):
+                if os.path.exists(self.ledger_path()):
+                    os.remove(self.ledger_path())
+                self.goethe("check place_order.goethe")
+                self.goethe(f"monitor place_order.goethe {first}")
+                self.goethe(f"monitor place_order.goethe {second}")
+                code, out, res = self.audit_only()
+                self.assertEqual(code, 1, out)
+                rows = self.rows(res)
+                self.assertEqual((rows["A1"]["status"], rows["L1"]["status"]), ("unmet", "unmet"))
+                self.assertEqual(rows["L1"]["evidence"], ["checked up to small"])
+                bad = [d for d in res["voids"] if d["code"] == "monitored-violated"]
+                self.assertEqual([d["params"]["log"] for d in bad], ["log_late.jsonl"])
+                self.assertEqual(bad[0]["params"]["statements"], ["L1", "A1"])
+                self.assertEqual(bad[0]["severity"], "error")
+                self.assertIn("기록된 로그 1개에서 위반이 관측되었습니다.", out)
+
+    def test_violating_log_alone_is_cited(self):
+        """증거를 준 로그가 하나도 없어도 기록된 위반은 짚는다."""
+        self.goethe("monitor place_order.goethe log_late.jsonl")
+        code, out, res = self.audit_only()
+        self.assertEqual(code, 1, out)
+        self.assertIn("monitored-violated", self.codes(res))
+        self.assertIn("        t=55s PaymentApproved(o3): 가정 A1 이(가) 깨진 것이 관측되었습니다\n", out)
+
+    def test_output_violation_without_statement_fails_the_audit(self):
+        """문장을 짚지 않는 위반(진술에 없는 출력)도 감사를 실패시킨다. 다른 문장의 monitored 는 그대로다."""
+        for line in EVIDENCE:
+            self.goethe(line.format(f="place_order.goethe"))
+        with open(os.path.join(self.dir, "log_ok.jsonl"), encoding="utf-8") as fh:
+            text = fh.read()
+        self.write("log_extra.jsonl", text + '{"t": 60, "dir": "out", "event": "OrderConfirmed", "order": "o1"}\n')
+        code, out = self.goethe("monitor place_order.goethe log_extra.jsonl")
+        self.assertEqual(code, 1, out)
+        code, out, res = self.audit_only()
+        self.assertEqual(code, 1, out)
+        rows = self.rows(res)
+        self.assertEqual((rows["A1"]["status"], rows["L1"]["status"]), ("met", "met"))
+        bad = [d for d in res["voids"] if d["code"] == "monitored-violated"]
+        self.assertEqual((bad[0]["params"]["statements"], bad[0]["params"]["which"]), ([], "생애 주기의 출력"))
+        self.assertIn("결과: 실패. 기록된 로그 1개에서 위반이 관측되었습니다.", out)
+
+    def test_stale_ledger_does_not_replay_old_runs(self):
+        """다른 판의 진술에서 기록된 로그는 다시 대조하지 않는다. 장부는 통째로 무효다."""
+        self.goethe("monitor place_order.goethe log_late.jsonl")
+        self.variant("place_order.goethe", lambda s: s.replace("within 35 seconds", "within 36 seconds"))
+        code, out, res = self.audit_only()
+        self.assertIn("ledger-stale", self.codes(res))
+        self.assertNotIn("monitored-violated", self.codes(res))
+
+    # ── 걷지 않은 test(발견 4, 0.2.0 전 수리) ──
+
+    def test_tested_without_walks_is_void(self):
+        for args in ("--walks 0 --length 0", "--walks 0", WALKS + " --length 0"):
+            with self.subTest(args=args):
+                if os.path.exists(self.ledger_path()):
+                    os.remove(self.ledger_path())
+                self.goethe("check place_order.goethe")
+                code, out = self.goethe("test place_order.goethe --impl order_service.py " + args)
+                self.assertEqual(code, 0, out)
+                code, out, res = self.audit_only()
+                self.assertEqual(code, 1, out)
+                self.assertIn("tested 증거를 무효로 처리했습니다: 장부의 테스트는 무작위 실행을 하지 않았습니다", out)
+                self.assertEqual(self.rows(res)["lifecycle"]["status"], "unmet")
+
+    def test_tested_with_walks_is_kept(self):
+        self.goethe("check place_order.goethe")
+        self.goethe("test place_order.goethe --impl order_service.py --walks 1 --length 1")
+        code, out, res = self.audit_only()
+        self.assertNotIn("tested-void", self.codes(res))
+        self.assertEqual(self.rows(res)["I2"]["status"], "met")
+
     def test_monitored_log_that_is_gone_is_void(self):
         for line in EVIDENCE:
             self.goethe(line.format(f="place_order.goethe"))
@@ -440,15 +525,17 @@ class ReviewTest(Workspace):
         os.mkdir(os.path.join(self.dir, "late"))
         shutil.copy(os.path.join(self.dir, "log_late.jsonl"), os.path.join(self.dir, "late", "log_ok.jsonl"))
         self.evidence()
-        self.goethe("monitor place_order.goethe late/log_ok.jsonl")   # 위반이 있어 기록하지 않는다
+        # 위반이 있어 증거는 없고 실행만 기록한다. 감사는 이 로그를 경로로 다시 대조해 위반을 짚는다(발견 4, 0.2.0 전 수리)
+        self.goethe("monitor place_order.goethe late/log_ok.jsonl")
         os.mkdir(os.path.join(self.dir, "again"))
         shutil.copy(os.path.join(self.dir, "log_ok.jsonl"), os.path.join(self.dir, "again", "log_ok.jsonl"))
         code, out = self.goethe("monitor place_order.goethe again/log_ok.jsonl")
         self.assertEqual(code, 0, out)
         os.remove(os.path.join(self.dir, "again", "log_ok.jsonl"))
         code, out = self.goethe("audit place_order.goethe")
-        self.assertEqual(code, 0, out)
-        self.assertNotIn("무효", out)
+        self.assertEqual(code, 1, out)
+        self.assertNotIn("무효로 처리", out)   # 같은 이름의 다른 로그(없어진 again/, 위반한 late/)가 log_ok 의 증거를 흔들지 않는다
+        self.assertIn(f"위반  로그 {os.path.join('late', 'log_ok.jsonl')} 을(를) 다시 대조했더니 위반 2건", out)
 
     def test_monitored_value_that_is_not_text(self):
         self.evidence()
