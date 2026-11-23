@@ -200,7 +200,8 @@ class Model:
         return (self.count(st, c["after"], o) >= 1
                 and sum(self.count(st, e, o) for e in c["events"]) < c["max"])
 
-    def step(self, st, evn, o):
+    def step(self, st, evn, o, constraints=True):
+        """st 에 사건 evn(인스턴스 o)을 넣은 결과. constraints 가 거짓이면 가정과 타이머를 보지 않는다."""
         os_, rs, cs = list(st[0]), list(st[1]), list(st[2])
         self.last_saturated = []
 
@@ -211,12 +212,20 @@ class Model:
                     self.last_saturated.append(e)
                 cs[i] = min(self.CAP, cs[i] + 1)
 
-        c = self.constraint_for.get(evn)
+        c = self.constraint_for.get(evn) if constraints else None
         if c and not self.constraint_ok(st, c, o):
             em = [(a, o) for a in c["broken_emits"]]
             for a, _ in em:
                 bump(a)
-            return Res((st[0], st[1], tuple(cs)), em, None, "broken", c["id"])
+            if c.get("drop", True):
+                return Res((st[0], st[1], tuple(cs)), em, None, "broken", c["id"])
+            # drop 이 없으면 깨진 사건도 표대로 처리하고, if broken 의 사건을 함께 내보낸다(C-20 비교, 발견 12)
+            sat = self.last_saturated
+            r = self.step((st[0], st[1], tuple(cs)), evn, o, constraints=False)
+            self.last_saturated = sat + self.last_saturated
+            if r.kind in ("transition", "ignored"):
+                return Res(r.st, em + r.em, r.row, r.kind, c["id"])
+            return r
         cur = os_[self.oidx[o]]
         rows = self.rows.get((cur, evn), [])
         if not rows:

@@ -24,11 +24,13 @@ def fmt_trace(tr):
 def describe(m, pre, r, o):
     if r.kind == "broken":
         return f"가정 {r.info} 위반으로 처리: 사건을 버리고 emits {fmt_ems(r.em)}"
+    # 가정이 깨졌지만 drop 이 없어 표대로 처리한 걸음은 info 에 그 가정이 있다(C-20 비교, 발견 12)
+    kept = f", 가정 {r.info} 위반이지만 사건을 버리지 않음" if r.info else ""
     if r.kind == "ignored":
-        return f"무시  (lifecycle #{r.row})"
+        return f"무시{(' (emits ' + fmt_ems(r.em) + ')') if r.em else ''}  (lifecycle #{r.row}{kept})"
     if r.kind == "transition":
         return (f"{o}: {m.ostate(pre, o)} → {m.ostate(r.st, o)}, emits {fmt_ems(r.em)}"
-                f"  (lifecycle #{r.row})")
+                f"  (lifecycle #{r.row}{kept})")
     if r.kind == "handled":
         return f"{r.info} 기능이 처리  (lifecycle #{r.row})"
     if r.kind == "impossible":

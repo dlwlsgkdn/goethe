@@ -1,5 +1,5 @@
 {
-  "format": 2,
+  "format": 3,
   "command": "test",
   "exit": 0,
   "summary": {
@@ -16,7 +16,7 @@
   "mismatch": null,
   "evidence": {
     "kind": "tested",
-    "detail": "tested 77109 cases, order_service.py@c40fa197db20",
+    "detail": "tested 135835 cases, order_service.py@c40fa197db20",
     "statements": [
       "lifecycle",
       "I1",
@@ -35,7 +35,7 @@
   "states": 1232,
   "exhaustive": 17904,
   "walks": 2000,
-  "length": 30,
-  "random": 59205,
-  "cases": 77109
+  "length": 60,
+  "random": 117931,
+  "cases": 135835
 }

@@ -73,8 +73,9 @@ class ApprovalTest(Domain):
     def test_questions_run(self):
         code, out = self.run_goethe("questions approve_doc.goethe")
         self.assertEqual(code, 0, out)
-        self.assertIn("변이 3개", out)
-        self.assertIn("사람이 답해야 하는 질문 0개", out)
+        # C-20 비교(발견 6): 변이 연산자를 넓혀 변이 3개에서 16개, 질문 0개에서 1개가 되었다
+        self.assertIn("변이 16개", out)
+        self.assertIn("사람이 답해야 하는 질문 1개", out)
 
     def test_monitor_records_evidence(self):
         code, out = self.run_goethe("monitor approve_doc.goethe approval_ok.jsonl")
@@ -115,7 +116,7 @@ class BookingTest(Domain):
     def test_questions_leave_three(self):
         code, out = self.run_goethe("questions reserve_room.goethe")
         self.assertEqual(code, 0, out)
-        self.assertIn("사람이 답해야 하는 질문 3개", out)
+        self.assertIn("사람이 답해야 하는 질문 10개", out)   # C-20 비교(발견 6): 연산자를 넓히기 전에는 3개
         self.assertIn("[r1: room R1, slot 9, party 3]", out)
 
     def test_diff_finds_behaviour_change(self):

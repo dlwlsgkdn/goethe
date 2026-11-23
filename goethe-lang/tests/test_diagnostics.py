@@ -35,7 +35,9 @@ from goethe_lang.errors import GoetheError  # noqa: E402
 import diagnostics_table  # noqa: E402
 
 # 입력으로는 닿지 않는 코드. 식 트리는 파서만 만들므로 평가기가 모르는 꼴은 생기지 않는다.
-UNREACHABLE = {"bad-node"}
+# impl-process 는 별도 프로세스를 띄우지 못하는 곳(브라우저의 Pyodide 따위)에서, impl-timeout 은 시간 제한(600초)에서만
+# 나온다(C-20 비교). 시간 제한은 tests/test_c20_compare.py 가 제한을 줄여 확인한다.
+UNREACHABLE = {"bad-node", "impl-process", "impl-timeout"}
 # 문안이 한 줄로 찍히지 않고 표나 묶음으로 찍히는 코드: 감사 표의 '미달' 칸, 질문의 묶음, diff 의 시나리오 묶음.
 SHOWN_AS_BLOCK = {"evidence-unmet", "open-question", "behaviour-changed"}
 # 사람용 출력에 나오지 않는 코드(C-21): 인자 오류는 argparse 의 usage 가 표준 오류로, 검사기 안의 예외는 Traceback 으로 간다.

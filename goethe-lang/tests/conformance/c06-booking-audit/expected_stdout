@@ -1,12 +1,12 @@
 감사 보고: ReserveRoom   진술 해시 4b074b184cb6   unapproved
 
   문장      요구                상태  달성한 증거
-  lifecycle checked, tested     충족  [checked up to small; tested 110235 cases, reservation_service.py@4c3dd601e2e0]
+  lifecycle checked, tested     충족  [checked up to small; tested 168807 cases, reservation_service.py@4c3dd601e2e0]
   A1        monitored           충족  [monitored, booking_ok.jsonl]
-  I1        checked, tested     충족  [checked up to small; tested 110235 cases, reservation_service.py@4c3dd601e2e0]
-  I2        checked             충족  [checked up to small; tested 110235 cases, reservation_service.py@4c3dd601e2e0]
-  I3        checked             충족  [checked up to small; tested 110235 cases, reservation_service.py@4c3dd601e2e0]
-  I4        checked             충족  [checked up to small; tested 110235 cases, reservation_service.py@4c3dd601e2e0]
+  I1        checked, tested     충족  [checked up to small; tested 168807 cases, reservation_service.py@4c3dd601e2e0]
+  I2        checked             충족  [checked up to small; tested 168807 cases, reservation_service.py@4c3dd601e2e0]
+  I3        checked             충족  [checked up to small; tested 168807 cases, reservation_service.py@4c3dd601e2e0]
+  I4        checked             충족  [checked up to small; tested 168807 cases, reservation_service.py@4c3dd601e2e0]
   L1        checked, monitored  충족  [checked up to small; monitored, booking_ok.jsonl]
 
 신뢰 목록

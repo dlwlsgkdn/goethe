@@ -15,4 +15,4 @@
 사람이 이전에 답한 예시와의 충돌
   충돌  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  count of RefundRequested(o1) equals 1
 
-판정: 동작 또는 보증이 달라졌습니다 (사람의 재승인이 필요합니다)
+판정: 보증이 약해졌습니다 (I5) (사람의 재승인이 필요합니다)

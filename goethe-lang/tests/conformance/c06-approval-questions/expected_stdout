@@ -1,10 +1,28 @@
-기능 ApproveDocument: 진술을 한 군데씩 바꾼 변이 3개를 만들었습니다.
+기능 ApproveDocument: 진술을 한 군데씩 바꾼 변이 16개를 만들었습니다.
 
-진술 스스로 배제한 변이 2개  (사람에게 묻지 않습니다)
+검토되지 않은 문장이 기각한 변이 14개  (사람에게 묻지 않습니다)
   - lifecycle #1 의 emits ReviewRequested: ReviewRequested 을(를) 내보내지 않음  ⇒  L1 위반
   - lifecycle #3 의 emits DocumentApproved: DocumentApproved 을(를) 내보내지 않음  ⇒  I3 위반
+  - lifecycle #1 의 다음 상태: InReview → Draft  ⇒  I1, I2, L1 위반
+  - lifecycle #1 의 다음 상태: InReview → Approved  ⇒  I3 위반
+  - lifecycle #1 의 다음 상태: InReview → Rejected  ⇒  lifecycle #3, lifecycle #4, lifecycle #5, lifecycle #6 위반
+  - lifecycle #3 의 다음 상태: Approved → Draft  ⇒  I1, I2, I4, L1 위반
+  - lifecycle #3 의 다음 상태: Approved → InReview  ⇒  I4 위반
+  - lifecycle #3 의 다음 상태: Approved → Rejected  ⇒  lifecycle #6 위반
+  - lifecycle #4 의 다음 상태: Rejected → Draft  ⇒  I1, I2, I4, L1 위반
+  - lifecycle #4 의 다음 상태: Rejected → InReview  ⇒  I4, L1 위반
+  - lifecycle #4 의 다음 상태: Rejected → Approved  ⇒  I3 위반
+  - lifecycle #1 의 칸 Draft, Submit: 무시(ignored)로 바꿈  ⇒  L1 위반
+  - lifecycle #3 의 칸 InReview, Approve: 무시(ignored)로 바꿈  ⇒  lifecycle #6 위반
+  - lifecycle #4 의 칸 InReview, ReviewTimeout: 무시(ignored)로 바꿈  ⇒  L1 위반
 
 이미 답한 변이 1개  (examples 가 배제합니다)
   - lifecycle #4 의 emits DocumentRejected: DocumentRejected 을(를) 내보내지 않음  ⇒  E1
 
-사람이 답해야 하는 질문 0개
+사람이 답해야 하는 질문 1개
+
+  질문 1 / 1     대상: lifecycle #4 의 칸 InReview, Reject
+    시나리오 : Submit(d1) → Reject(d1)      [d1 의 주문 내용: ]
+    현재 진술: d1: InReview → Rejected, emits DocumentRejected(d1)  (lifecycle #4)
+    변이     : 무시  (lifecycle #4)      (무시(ignored)로 바꿈)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]

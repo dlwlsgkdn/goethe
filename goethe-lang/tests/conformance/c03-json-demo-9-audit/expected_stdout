@@ -1,5 +1,5 @@
 {
-  "format": 2,
+  "format": 3,
   "command": "audit",
   "exit": 0,
   "summary": {
@@ -72,7 +72,7 @@
       "status": "met",
       "evidence": [
         "checked up to small",
-        "tested 77109 cases, order_service.py@c40fa197db20"
+        "tested 135835 cases, order_service.py@c40fa197db20"
       ],
       "trusted": [],
       "diagnostic": null
@@ -112,7 +112,7 @@
       "status": "met",
       "evidence": [
         "checked up to small",
-        "tested 77109 cases, order_service.py@c40fa197db20"
+        "tested 135835 cases, order_service.py@c40fa197db20"
       ],
       "trusted": [],
       "diagnostic": null
@@ -127,7 +127,7 @@
       "status": "met",
       "evidence": [
         "checked up to small",
-        "tested 77109 cases, order_service.py@c40fa197db20"
+        "tested 135835 cases, order_service.py@c40fa197db20"
       ],
       "trusted": [],
       "diagnostic": null
@@ -141,7 +141,7 @@
       "status": "met",
       "evidence": [
         "checked up to small",
-        "tested 77109 cases, order_service.py@c40fa197db20"
+        "tested 135835 cases, order_service.py@c40fa197db20"
       ],
       "trusted": [],
       "diagnostic": null
@@ -155,7 +155,7 @@
       "status": "met",
       "evidence": [
         "checked up to small",
-        "tested 77109 cases, order_service.py@c40fa197db20"
+        "tested 135835 cases, order_service.py@c40fa197db20"
       ],
       "trusted": [],
       "diagnostic": null
@@ -170,7 +170,7 @@
       "status": "met",
       "evidence": [
         "checked up to small",
-        "tested 77109 cases, order_service.py@c40fa197db20"
+        "tested 135835 cases, order_service.py@c40fa197db20"
       ],
       "trusted": [],
       "diagnostic": null

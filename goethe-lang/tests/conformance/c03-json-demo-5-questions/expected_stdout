@@ -1,14 +1,48 @@
 {
-  "format": 2,
+  "format": 3,
   "command": "questions",
   "exit": 0,
   "summary": {
     "result": "pass",
     "errors": 0,
-    "warnings": 0,
-    "notes": 2
+    "warnings": 1,
+    "notes": 8
   },
   "diagnostics": [
+    {
+      "code": "statement-inactive",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "I1: 이 범위의 변이 34개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)",
+      "who": "I1",
+      "location": {
+        "file": "place_order.goethe",
+        "role": "feature",
+        "line": 35,
+        "section": "always",
+        "row": null,
+        "statement": "I1"
+      },
+      "trace": null,
+      "params": {
+        "id": "I1",
+        "n": 34
+      },
+      "repairs": {
+        "allowed": [
+          "9절 보고의 \"검사가 닿지 않는 곳\"에 비활성 문장으로 적는다.",
+          "문장이 표를 다시 적은 것이면(6절) 지키는 양이나 한계로 고쳐 쓴다. 지우지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
     {
       "code": "open-question",
       "severity": "note",
@@ -94,16 +128,271 @@
         ]
       },
       "ask_human": "always"
+    },
+    {
+      "code": "open-question",
+      "severity": "note",
+      "label": null,
+      "kind": null,
+      "message": "사람이 답해야 하는 질문: lifecycle #2 의 다음 상태 (Draft → Cancelled)",
+      "who": null,
+      "location": {
+        "file": "place_order.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "Submit",
+          "o3"
+        ]
+      ],
+      "params": {
+        "target": "lifecycle #2 의 다음 상태",
+        "change": "Draft → Cancelled"
+      },
+      "repairs": {
+        "allowed": [
+          "질문을 시나리오와 함께 그대로 사람에게 보고한다.",
+          "답을 짐작해 예시로 적지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-examples",
+            "text": "사람이 답한 예시를 고치거나 지운다."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "open-question",
+      "severity": "note",
+      "label": null,
+      "kind": null,
+      "message": "사람이 답해야 하는 질문: lifecycle #3 의 다음 상태 (Cancelled → Draft)",
+      "who": null,
+      "location": {
+        "file": "place_order.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Cancel",
+          "o1"
+        ]
+      ],
+      "params": {
+        "target": "lifecycle #3 의 다음 상태",
+        "change": "Cancelled → Draft"
+      },
+      "repairs": {
+        "allowed": [
+          "질문을 시나리오와 함께 그대로 사람에게 보고한다.",
+          "답을 짐작해 예시로 적지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-examples",
+            "text": "사람이 답한 예시를 고치거나 지운다."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "open-question",
+      "severity": "note",
+      "label": null,
+      "kind": null,
+      "message": "사람이 답해야 하는 질문: lifecycle #3 의 칸 Draft, Cancel (무시(ignored)로 바꿈)",
+      "who": null,
+      "location": {
+        "file": "place_order.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Cancel",
+          "o1"
+        ]
+      ],
+      "params": {
+        "target": "lifecycle #3 의 칸 Draft, Cancel",
+        "change": "무시(ignored)로 바꿈"
+      },
+      "repairs": {
+        "allowed": [
+          "질문을 시나리오와 함께 그대로 사람에게 보고한다.",
+          "답을 짐작해 예시로 적지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-examples",
+            "text": "사람이 답한 예시를 고치거나 지운다."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "open-question",
+      "severity": "note",
+      "label": null,
+      "kind": null,
+      "message": "사람이 답해야 하는 질문: lifecycle #6 의 칸 AwaitingPayment, PaymentDeclined (무시(ignored)로 바꿈)",
+      "who": null,
+      "location": {
+        "file": "place_order.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "PaymentDeclined",
+          "o1"
+        ]
+      ],
+      "params": {
+        "target": "lifecycle #6 의 칸 AwaitingPayment, PaymentDeclined",
+        "change": "무시(ignored)로 바꿈"
+      },
+      "repairs": {
+        "allowed": [
+          "질문을 시나리오와 함께 그대로 사람에게 보고한다.",
+          "답을 짐작해 예시로 적지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-examples",
+            "text": "사람이 답한 예시를 고치거나 지운다."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "open-question",
+      "severity": "note",
+      "label": null,
+      "kind": null,
+      "message": "사람이 답해야 하는 질문: lifecycle #6 의 칸 AwaitingPayment, Cancel (무시(ignored)로 바꿈)",
+      "who": null,
+      "location": {
+        "file": "place_order.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "Cancel",
+          "o1"
+        ]
+      ],
+      "params": {
+        "target": "lifecycle #6 의 칸 AwaitingPayment, Cancel",
+        "change": "무시(ignored)로 바꿈"
+      },
+      "repairs": {
+        "allowed": [
+          "질문을 시나리오와 함께 그대로 사람에게 보고한다.",
+          "답을 짐작해 예시로 적지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-examples",
+            "text": "사람이 답한 예시를 고치거나 지운다."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "open-question",
+      "severity": "note",
+      "label": null,
+      "kind": null,
+      "message": "사람이 답해야 하는 질문: lifecycle #8 의 칸 Paid, Cancel (무시(ignored)로 바꿈)",
+      "who": null,
+      "location": {
+        "file": "place_order.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "PaymentApproved",
+          "o1"
+        ],
+        [
+          "Cancel",
+          "o1"
+        ]
+      ],
+      "params": {
+        "target": "lifecycle #8 의 칸 Paid, Cancel",
+        "change": "무시(ignored)로 바꿈"
+      },
+      "repairs": {
+        "allowed": [
+          "질문을 시나리오와 함께 그대로 사람에게 보고한다.",
+          "답을 짐작해 예시로 적지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-examples",
+            "text": "사람이 답한 예시를 고치거나 지운다."
+          }
+        ]
+      },
+      "ask_human": "always"
     }
   ],
   "errors": [],
   "warnings": [],
   "feature": "PlaceOrder",
-  "mutants": 7,
+  "mutants": 34,
   "excluded": [
     {
       "target": "lifecycle #1 의 emits StockReserved",
       "change": "StockReserved 을(를) 내보내지 않음",
+      "operator": "emit",
       "by": [
         "I2",
         "L1"
@@ -112,6 +401,7 @@
     {
       "target": "lifecycle #1 의 emits PaymentRequested",
       "change": "PaymentRequested 을(를) 내보내지 않음",
+      "operator": "emit",
       "by": [
         "L1"
       ]
@@ -119,6 +409,7 @@
     {
       "target": "lifecycle #6 의 emits StockReleased",
       "change": "StockReleased 을(를) 내보내지 않음",
+      "operator": "emit",
       "by": [
         "I2"
       ]
@@ -126,15 +417,207 @@
     {
       "target": "lifecycle #11 의 emits RefundRequested",
       "change": "RefundRequested 을(를) 내보내지 않음",
+      "operator": "emit",
+      "by": [
+        "I5"
+      ]
+    },
+    {
+      "target": "lifecycle #1 의 다음 상태",
+      "change": "AwaitingPayment → Draft",
+      "operator": "next",
+      "by": [
+        "I2",
+        "I3",
+        "I4",
+        "L1"
+      ]
+    },
+    {
+      "target": "lifecycle #1 의 다음 상태",
+      "change": "AwaitingPayment → Paid",
+      "operator": "next",
+      "by": [
+        "lifecycle",
+        "lifecycle #11",
+        "lifecycle #5",
+        "lifecycle #6",
+        "lifecycle #7"
+      ]
+    },
+    {
+      "target": "lifecycle #1 의 다음 상태",
+      "change": "AwaitingPayment → Cancelled",
+      "operator": "next",
+      "by": [
+        "I2"
+      ]
+    },
+    {
+      "target": "lifecycle #2 의 다음 상태",
+      "change": "Draft → AwaitingPayment",
+      "operator": "next",
+      "by": [
+        "I2",
+        "L1"
+      ]
+    },
+    {
+      "target": "lifecycle #2 의 다음 상태",
+      "change": "Draft → Paid",
+      "operator": "next",
+      "by": [
+        "I2"
+      ]
+    },
+    {
+      "target": "lifecycle #3 의 다음 상태",
+      "change": "Cancelled → AwaitingPayment",
+      "operator": "next",
+      "by": [
+        "I2",
+        "L1"
+      ]
+    },
+    {
+      "target": "lifecycle #3 의 다음 상태",
+      "change": "Cancelled → Paid",
+      "operator": "next",
+      "by": [
+        "I2"
+      ]
+    },
+    {
+      "target": "lifecycle #5 의 다음 상태",
+      "change": "Paid → Draft",
+      "operator": "next",
+      "by": [
+        "I2",
+        "I3",
+        "I4",
+        "I5",
+        "L1"
+      ]
+    },
+    {
+      "target": "lifecycle #5 의 다음 상태",
+      "change": "Paid → AwaitingPayment",
+      "operator": "next",
+      "by": [
+        "I5"
+      ]
+    },
+    {
+      "target": "lifecycle #5 의 다음 상태",
+      "change": "Paid → Cancelled",
+      "operator": "next",
+      "by": [
+        "I2",
+        "I5"
+      ]
+    },
+    {
+      "target": "lifecycle #6 의 다음 상태",
+      "change": "Cancelled → Draft",
+      "operator": "next",
+      "by": [
+        "I3",
+        "I4",
+        "L1"
+      ],
+      "partial": true
+    },
+    {
+      "target": "lifecycle #6 의 다음 상태",
+      "change": "Cancelled → AwaitingPayment",
+      "operator": "next",
+      "by": [
+        "I2",
+        "L1"
+      ]
+    },
+    {
+      "target": "lifecycle #6 의 다음 상태",
+      "change": "Cancelled → Paid",
+      "operator": "next",
+      "by": [
+        "I2"
+      ]
+    },
+    {
+      "target": "lifecycle #11 의 다음 상태",
+      "change": "Cancelled → Draft",
+      "operator": "next",
+      "by": [
+        "I3",
+        "I4",
+        "L1"
+      ]
+    },
+    {
+      "target": "lifecycle #11 의 다음 상태",
+      "change": "Cancelled → AwaitingPayment",
+      "operator": "next",
+      "by": [
+        "I2",
+        "L1"
+      ]
+    },
+    {
+      "target": "lifecycle #11 의 다음 상태",
+      "change": "Cancelled → Paid",
+      "operator": "next",
+      "by": [
+        "I2"
+      ]
+    },
+    {
+      "target": "lifecycle #1, #2 의 조건",
+      "change": "조건을 뒤집음",
+      "operator": "guard",
+      "by": [
+        "L1"
+      ]
+    },
+    {
+      "target": "lifecycle #1 의 칸 Draft, Submit",
+      "change": "무시(ignored)로 바꿈",
+      "operator": "ignore",
+      "by": [
+        "L1"
+      ]
+    },
+    {
+      "target": "lifecycle #5 의 칸 AwaitingPayment, PaymentApproved",
+      "change": "무시(ignored)로 바꿈",
+      "operator": "ignore",
+      "by": [
+        "I5"
+      ]
+    },
+    {
+      "target": "lifecycle #6 의 칸 AwaitingPayment, PaymentTimeout",
+      "change": "무시(ignored)로 바꿈",
+      "operator": "ignore",
+      "by": [
+        "L1"
+      ]
+    },
+    {
+      "target": "lifecycle #11 의 칸 Cancelled, PaymentApproved",
+      "change": "무시(ignored)로 바꿈",
+      "operator": "ignore",
       "by": [
         "I5"
       ]
     }
   ],
+  "indistinguishable": [],
   "answered": [
     {
       "target": "정의 all_lines_fit 의 'at least'",
       "change": "at least → more than",
+      "operator": "flip",
       "examples": [
         "E1",
         "E2"
@@ -146,6 +629,7 @@
       "n": 1,
       "target": "lifecycle #2 의 emits OrderRejected",
       "change": "OrderRejected 을(를) 내보내지 않음",
+      "operator": "emit",
       "trace": [
         [
           "Submit",
@@ -208,6 +692,7 @@
       "n": 2,
       "target": "lifecycle #5 의 emits OrderConfirmed",
       "change": "OrderConfirmed 을(를) 내보내지 않음",
+      "operator": "emit",
       "trace": [
         [
           "Submit",
@@ -265,6 +750,412 @@
         },
         "ask_human": "always"
       }
+    },
+    {
+      "n": 3,
+      "target": "lifecycle #2 의 다음 상태",
+      "change": "Draft → Cancelled",
+      "operator": "next",
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "Submit",
+          "o3"
+        ]
+      ],
+      "order": "o3",
+      "lines": "A x 2",
+      "current": "o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)",
+      "mutant": "o3: Draft → Cancelled, emits OrderRejected(o3)  (lifecycle #2)",
+      "diagnostic": {
+        "code": "open-question",
+        "severity": "note",
+        "label": null,
+        "kind": null,
+        "message": "사람이 답해야 하는 질문: lifecycle #2 의 다음 상태 (Draft → Cancelled)",
+        "who": null,
+        "location": {
+          "file": "place_order.goethe",
+          "role": "feature",
+          "line": null,
+          "section": null,
+          "row": null,
+          "statement": null
+        },
+        "trace": [
+          [
+            "Submit",
+            "o1"
+          ],
+          [
+            "Submit",
+            "o3"
+          ]
+        ],
+        "params": {
+          "target": "lifecycle #2 의 다음 상태",
+          "change": "Draft → Cancelled"
+        },
+        "repairs": {
+          "allowed": [
+            "질문을 시나리오와 함께 그대로 사람에게 보고한다.",
+            "답을 짐작해 예시로 적지 않는다."
+          ],
+          "forbidden": [
+            {
+              "id": "edit-examples",
+              "text": "사람이 답한 예시를 고치거나 지운다."
+            }
+          ]
+        },
+        "ask_human": "always"
+      }
+    },
+    {
+      "n": 4,
+      "target": "lifecycle #3 의 다음 상태",
+      "change": "Cancelled → Draft",
+      "operator": "next",
+      "trace": [
+        [
+          "Cancel",
+          "o1"
+        ]
+      ],
+      "order": "o1",
+      "lines": "A x 2, B x 1",
+      "current": "o1: Draft → Cancelled, emits nothing  (lifecycle #3)",
+      "mutant": "o1: Draft → Draft, emits nothing  (lifecycle #3)",
+      "diagnostic": {
+        "code": "open-question",
+        "severity": "note",
+        "label": null,
+        "kind": null,
+        "message": "사람이 답해야 하는 질문: lifecycle #3 의 다음 상태 (Cancelled → Draft)",
+        "who": null,
+        "location": {
+          "file": "place_order.goethe",
+          "role": "feature",
+          "line": null,
+          "section": null,
+          "row": null,
+          "statement": null
+        },
+        "trace": [
+          [
+            "Cancel",
+            "o1"
+          ]
+        ],
+        "params": {
+          "target": "lifecycle #3 의 다음 상태",
+          "change": "Cancelled → Draft"
+        },
+        "repairs": {
+          "allowed": [
+            "질문을 시나리오와 함께 그대로 사람에게 보고한다.",
+            "답을 짐작해 예시로 적지 않는다."
+          ],
+          "forbidden": [
+            {
+              "id": "edit-examples",
+              "text": "사람이 답한 예시를 고치거나 지운다."
+            }
+          ]
+        },
+        "ask_human": "always"
+      }
+    },
+    {
+      "n": 5,
+      "target": "lifecycle #3 의 칸 Draft, Cancel",
+      "change": "무시(ignored)로 바꿈",
+      "operator": "ignore",
+      "trace": [
+        [
+          "Cancel",
+          "o1"
+        ]
+      ],
+      "order": "o1",
+      "lines": "A x 2, B x 1",
+      "current": "o1: Draft → Cancelled, emits nothing  (lifecycle #3)",
+      "mutant": "무시  (lifecycle #3)",
+      "diagnostic": {
+        "code": "open-question",
+        "severity": "note",
+        "label": null,
+        "kind": null,
+        "message": "사람이 답해야 하는 질문: lifecycle #3 의 칸 Draft, Cancel (무시(ignored)로 바꿈)",
+        "who": null,
+        "location": {
+          "file": "place_order.goethe",
+          "role": "feature",
+          "line": null,
+          "section": null,
+          "row": null,
+          "statement": null
+        },
+        "trace": [
+          [
+            "Cancel",
+            "o1"
+          ]
+        ],
+        "params": {
+          "target": "lifecycle #3 의 칸 Draft, Cancel",
+          "change": "무시(ignored)로 바꿈"
+        },
+        "repairs": {
+          "allowed": [
+            "질문을 시나리오와 함께 그대로 사람에게 보고한다.",
+            "답을 짐작해 예시로 적지 않는다."
+          ],
+          "forbidden": [
+            {
+              "id": "edit-examples",
+              "text": "사람이 답한 예시를 고치거나 지운다."
+            }
+          ]
+        },
+        "ask_human": "always"
+      }
+    },
+    {
+      "n": 6,
+      "target": "lifecycle #6 의 칸 AwaitingPayment, PaymentDeclined",
+      "change": "무시(ignored)로 바꿈",
+      "operator": "ignore",
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "PaymentDeclined",
+          "o1"
+        ]
+      ],
+      "order": "o1",
+      "lines": "A x 2, B x 1",
+      "current": "o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)",
+      "mutant": "무시  (lifecycle #6)",
+      "diagnostic": {
+        "code": "open-question",
+        "severity": "note",
+        "label": null,
+        "kind": null,
+        "message": "사람이 답해야 하는 질문: lifecycle #6 의 칸 AwaitingPayment, PaymentDeclined (무시(ignored)로 바꿈)",
+        "who": null,
+        "location": {
+          "file": "place_order.goethe",
+          "role": "feature",
+          "line": null,
+          "section": null,
+          "row": null,
+          "statement": null
+        },
+        "trace": [
+          [
+            "Submit",
+            "o1"
+          ],
+          [
+            "PaymentDeclined",
+            "o1"
+          ]
+        ],
+        "params": {
+          "target": "lifecycle #6 의 칸 AwaitingPayment, PaymentDeclined",
+          "change": "무시(ignored)로 바꿈"
+        },
+        "repairs": {
+          "allowed": [
+            "질문을 시나리오와 함께 그대로 사람에게 보고한다.",
+            "답을 짐작해 예시로 적지 않는다."
+          ],
+          "forbidden": [
+            {
+              "id": "edit-examples",
+              "text": "사람이 답한 예시를 고치거나 지운다."
+            }
+          ]
+        },
+        "ask_human": "always"
+      }
+    },
+    {
+      "n": 7,
+      "target": "lifecycle #6 의 칸 AwaitingPayment, Cancel",
+      "change": "무시(ignored)로 바꿈",
+      "operator": "ignore",
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "Cancel",
+          "o1"
+        ]
+      ],
+      "order": "o1",
+      "lines": "A x 2, B x 1",
+      "current": "o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)",
+      "mutant": "무시  (lifecycle #6)",
+      "diagnostic": {
+        "code": "open-question",
+        "severity": "note",
+        "label": null,
+        "kind": null,
+        "message": "사람이 답해야 하는 질문: lifecycle #6 의 칸 AwaitingPayment, Cancel (무시(ignored)로 바꿈)",
+        "who": null,
+        "location": {
+          "file": "place_order.goethe",
+          "role": "feature",
+          "line": null,
+          "section": null,
+          "row": null,
+          "statement": null
+        },
+        "trace": [
+          [
+            "Submit",
+            "o1"
+          ],
+          [
+            "Cancel",
+            "o1"
+          ]
+        ],
+        "params": {
+          "target": "lifecycle #6 의 칸 AwaitingPayment, Cancel",
+          "change": "무시(ignored)로 바꿈"
+        },
+        "repairs": {
+          "allowed": [
+            "질문을 시나리오와 함께 그대로 사람에게 보고한다.",
+            "답을 짐작해 예시로 적지 않는다."
+          ],
+          "forbidden": [
+            {
+              "id": "edit-examples",
+              "text": "사람이 답한 예시를 고치거나 지운다."
+            }
+          ]
+        },
+        "ask_human": "always"
+      }
+    },
+    {
+      "n": 8,
+      "target": "lifecycle #8 의 칸 Paid, Cancel",
+      "change": "무시(ignored)로 바꿈",
+      "operator": "ignore",
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "PaymentApproved",
+          "o1"
+        ],
+        [
+          "Cancel",
+          "o1"
+        ]
+      ],
+      "order": "o1",
+      "lines": "A x 2, B x 1",
+      "current": "RefundOrder 기능이 처리  (lifecycle #8)",
+      "mutant": "무시  (lifecycle #8)",
+      "diagnostic": {
+        "code": "open-question",
+        "severity": "note",
+        "label": null,
+        "kind": null,
+        "message": "사람이 답해야 하는 질문: lifecycle #8 의 칸 Paid, Cancel (무시(ignored)로 바꿈)",
+        "who": null,
+        "location": {
+          "file": "place_order.goethe",
+          "role": "feature",
+          "line": null,
+          "section": null,
+          "row": null,
+          "statement": null
+        },
+        "trace": [
+          [
+            "Submit",
+            "o1"
+          ],
+          [
+            "PaymentApproved",
+            "o1"
+          ],
+          [
+            "Cancel",
+            "o1"
+          ]
+        ],
+        "params": {
+          "target": "lifecycle #8 의 칸 Paid, Cancel",
+          "change": "무시(ignored)로 바꿈"
+        },
+        "repairs": {
+          "allowed": [
+            "질문을 시나리오와 함께 그대로 사람에게 보고한다.",
+            "답을 짐작해 예시로 적지 않는다."
+          ],
+          "forbidden": [
+            {
+              "id": "edit-examples",
+              "text": "사람이 답한 예시를 고치거나 지운다."
+            }
+          ]
+        },
+        "ask_human": "always"
+      }
+    }
+  ],
+  "inactive": [
+    {
+      "code": "statement-inactive",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "I1: 이 범위의 변이 34개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)",
+      "who": "I1",
+      "location": {
+        "file": "place_order.goethe",
+        "role": "feature",
+        "line": 35,
+        "section": "always",
+        "row": null,
+        "statement": "I1"
+      },
+      "trace": null,
+      "params": {
+        "id": "I1",
+        "n": 34
+      },
+      "repairs": {
+        "allowed": [
+          "9절 보고의 \"검사가 닿지 않는 곳\"에 비활성 문장으로 적는다.",
+          "문장이 표를 다시 적은 것이면(6절) 지키는 양이나 한계로 고쳐 쓴다. 지우지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
     }
   ]
 }

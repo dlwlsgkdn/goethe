@@ -1,13 +1,13 @@
 감사 보고: PlaceOrder   진술 해시 f94a04f88932   approved: human, 3 questions
 
   문장      요구                상태  달성한 증거
-  lifecycle checked, tested     충족  [checked up to small; tested 20871 cases, order_service_buggy.py@c55a7fa97941]
+  lifecycle checked, tested     충족  [checked up to small; tested 23812 cases, order_service_buggy.py@c55a7fa97941]
   A1        monitored           충족  [monitored, c20_log_late_ignored.jsonl]
   A2        assumed             신뢰  [증거 없음]
-  I1        checked             충족  [checked up to small; tested 20871 cases, order_service_buggy.py@c55a7fa97941]
-  I2        checked, tested     충족  [checked up to small; tested 20871 cases, order_service_buggy.py@c55a7fa97941]
-  I3        checked             충족  [checked up to small; tested 20871 cases, order_service_buggy.py@c55a7fa97941]
-  I4        checked             충족  [checked up to small; tested 20871 cases, order_service_buggy.py@c55a7fa97941]
+  I1        checked             충족  [checked up to small; tested 23812 cases, order_service_buggy.py@c55a7fa97941]
+  I2        checked, tested     충족  [checked up to small; tested 23812 cases, order_service_buggy.py@c55a7fa97941]
+  I3        checked             충족  [checked up to small; tested 23812 cases, order_service_buggy.py@c55a7fa97941]
+  I4        checked             충족  [checked up to small; tested 23812 cases, order_service_buggy.py@c55a7fa97941]
   L1        checked, monitored  충족  [checked up to small; monitored, c20_log_late_ignored.jsonl]
 
 신뢰 목록

@@ -1,0 +1,121 @@
+# -*- coding: utf-8 -*-
+"""구현을 돌리는 별도 프로세스(명령 test 가 띄운다. C-20 비교, 발견 7).
+
+검사기의 패키지를 가져오지 않는 독립 스크립트다. 구현(남이 쓴 코드)은 이 프로세스에만 들어오고,
+검사기는 이 프로세스가 돌려준 출력(내보낸 사건과 observe() 의 값)만 데이터로 읽어 진술과 견준다.
+그래서 구현이 검사기의 함수를 바꿔치기하거나 결과를 꾸며 찍어도 검사기의 판정에 닿지 못한다.
+
+  python3 -I implhost.py <구현 파일>
+
+구현 파일의 폴더가 sys.path 의 맨 앞에 들어간다. -I 로 띄우므로 이 스크립트의 폴더(goethe_lang/)는 들어가지 않는다.
+
+주고받는 것은 줄마다 JSON 하나다. 이 프로세스의 표준 출력(파일 기술자 1)은 시작할 때 표준 오류로 돌려 두고,
+그 전에 복제해 둔 기술자로만 답한다. 구현이 print 로 찍는 글은 모아 두었다가 답에 실어 보낸다.
+
+  받는 것                                  답
+  (시작)                                    {"loaded": true, "out": 글} 또는 {"loaded": false, "exception", "detail", "out"}
+  {"world": 범위}                           {"ok": true}
+  {"cases": [[시나리오, 사건, 인스턴스], …]}  {"results": [[내보낸 것, 관찰, 글의 끝 자리], …], "out": 글, "fail": 멈춤}
+  {"walks": [[[사건, 인스턴스], …], …]}     {"results": [[[내보낸 것, 관찰, 글의 끝 자리], …], …], "out", "fail"}
+
+case 하나는 새 Service 에 시나리오를 차례로 넣고 마지막 사건의 결과를 낸다. walk 하나는 새 Service 에
+사건을 차례로 넣으며 걸음마다 결과를 낸다. 구현이 예외를 내면 거기서 멈추고 fail 에 그 자리
+{"at": [case 또는 walk 의 차례, 걸음], "exception", "detail"} 를 싣는다.
+"""
+import contextlib
+import importlib.util
+import io
+import json
+import os
+import sys
+
+
+def _jsonable(v):
+    return repr(v)
+
+
+def _plain(v):
+    if isinstance(v, dict):
+        return {k if isinstance(k, str) else repr(k): _plain(x) for k, x in v.items()}
+    if isinstance(v, (list, tuple)):
+        return [_plain(x) for x in v]
+    return v
+
+
+def main(path):
+    proto = os.fdopen(os.dup(1), "w", encoding="utf-8")
+    os.dup2(2, 1)              # 구현이 기술자 1(sys.stdout)에 쓰는 것은 표준 오류로 간다
+
+    def send(obj):
+        try:
+            text = json.dumps(obj, default=_jsonable)
+        except (TypeError, ValueError):   # 글이 아닌 열쇠(튜플 따위)를 가진 observe() 의 값
+            text = json.dumps(_plain(obj), default=_jsonable)
+        proto.write(text + "\n")
+        proto.flush()
+
+    buf = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(buf):
+            path = os.path.abspath(path)
+            sys.path.insert(0, os.path.dirname(path))
+            spec = importlib.util.spec_from_file_location("goethe_impl_" + os.path.basename(path)[:-3], path)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            service = mod.Service
+    except BaseException as e:   # noqa: BLE001 — SystemExit 를 포함해 불러오기의 실패는 모두 검사기에 알린다
+        send({"loaded": False, "exception": type(e).__name__, "detail": str(e)[:300], "out": buf.getvalue()})
+        return
+    send({"loaded": True, "out": buf.getvalue()})
+    world = None
+    while True:
+        line = sys.stdin.readline()
+        if not line:
+            return
+        msg = json.loads(line)
+        if "world" in msg:
+            world = msg["world"]
+            # JSON 이 튜플을 목록으로 바꾸므로 되돌린다. 예전 꼴의 주문 내용과 목록 필드는 (값, 값) 튜플의 목록이다
+            world["orders"] = {k: [tuple(x) for x in v] for k, v in world["orders"].items()}
+            for recs in world["entities"].values():
+                for rec in recs.values():
+                    for k, v in rec.items():
+                        if isinstance(v, list):
+                            rec[k] = [tuple(x) for x in v]
+            send({"ok": True})
+            continue
+        buf = io.StringIO()
+        results, fail = [], None
+        with contextlib.redirect_stdout(buf):
+            if "cases" in msg:
+                for i, (trace, evn, o) in enumerate(msg["cases"]):
+                    step = 0
+                    try:
+                        svc = service(world)
+                        for step, (e, oo) in enumerate(trace):
+                            svc.handle(e, oo)
+                        step = len(trace)
+                        got = svc.handle(evn, o)
+                        obs = svc.observe()
+                        results.append([list(got), obs, buf.tell()])
+                    except BaseException as e:   # noqa: BLE001
+                        fail = {"at": [i, step], "exception": type(e).__name__, "detail": str(e)[:300]}
+                        break
+            else:
+                for i, walk in enumerate(msg["walks"]):
+                    out, step = [], 0
+                    try:
+                        svc = service(world)
+                        for step, (e, oo) in enumerate(walk):
+                            got = svc.handle(e, oo)
+                            out.append([list(got), svc.observe(), buf.tell()])
+                        results.append(out)
+                    except BaseException as e:   # noqa: BLE001
+                        results.append(out)
+                        fail = {"at": [i, step], "exception": type(e).__name__, "detail": str(e)[:300]}
+                        break
+        send({"results": results, "out": buf.getvalue(), "fail": fail})
+
+
+if __name__ == "__main__":
+    main(sys.argv[1])

@@ -1,5 +1,5 @@
 {
-  "format": 2,
+  "format": 3,
   "command": "questions",
   "exit": 2,
   "summary": {
@@ -80,5 +80,5 @@
   ],
   "warnings": [],
   "feature": "PlaceOrder",
-  "mutants": 7
+  "mutants": 34
 }

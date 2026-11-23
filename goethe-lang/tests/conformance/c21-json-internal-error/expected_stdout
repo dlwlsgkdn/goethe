@@ -1,5 +1,5 @@
 {
-  "format": 2,
+  "format": 3,
   "command": "check",
   "exit": 3,
   "summary": {

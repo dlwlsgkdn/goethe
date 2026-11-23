@@ -161,6 +161,28 @@ goethe-playground가 같은 인터프리터에서 부르는 `goethe.run(argv, pr
 
 `assumed`가 "신뢰"로 나오는 것은 `c01-demo-9-audit`가 지킵니다. 문장 하나만 `requires`가 없는 경우, `assumed`가 다른 증거와 함께 요구된 경우, 고정된 꼴의 가정에 `assumed`를 적은 경우, 승인 기록과 장부 재확인의 여러 경우는 `test_c20_evidence.py`가 따로 확인합니다. 보고서의 증거 실험을 다시 만든 `c20_evidence_experiments.py`는 시험이 아니라 기록이며, 아직 열린 구멍도 함께 찍습니다(`python3 -m tests.c20_evidence_experiments`).
 
+### 비교 단위의 사례 (C-20)
+
+`c20-compare-`로 시작하는 사례입니다. 평가 보고서 v0.1.0의 발견 1, 6, 7, 12, 13("약화"의 종료 코드)에서 고친 구멍마다 "반드시 실패해야 하는 입력"을 둡니다. 진술의 고정 자료 `fixtures/c20_compare_*.goethe`는 `prototype/place_order.goethe`에서 한 군데만 바꿨고, 구현의 고정 자료 `fixtures/c20_impl_*.py`는 `prototype/`의 두 구현을 조금 바꿨습니다. 모두 C-20 비교 단위 전의 검사기에서 통과했거나 검사기를 함께 멈추게 했습니다.
+
+| 사례 | 발견 | 명령과 고정 자료 |
+| --- | --- | --- |
+| `c20-compare-test-patch` | 7 | `c20_impl_patch.py`: 검사기의 비교 함수를 바꿔치기하는 버그 구현. 구현이 별도 프로세스에서 돌아 늦은 승인의 반례로 실패합니다 |
+| `c20-compare-test-forge` | 7 | `c20_impl_forge.py`: 불러올 때 통과한 것처럼 찍고 프로세스를 끝내는 구현. 불러오지 못한 구현(종료 코드 2)입니다 |
+| `c20-compare-json-test-forge` | 7 | 위의 `--json` 판(`impl-load`) |
+| `c20-compare-test-late-loss` | 7 | `c20_impl_late_loss.py`: 사건 40개 뒤에 환불을 잃는 구현. 기본 길이 60걸음의 무작위 실행에서 실패합니다 |
+| `c20-compare-test-raises` | 7 | `c20_impl_raises.py`: 결제 거절에서 예외를 내는 구현. 그 사건까지의 가장 짧은 반례로 실패합니다 |
+| `c20-compare-test-dies` | 7 | `c20_impl_dies.py`: 늦은 승인에서 프로세스를 끝내는 구현. 가장 짧은 반례로 실패합니다 |
+| `c20-compare-json-test-dies` | 7 | 위의 `--json` 판 |
+| `c20-compare-test-no-drop` | 12 | `c20_compare_no_drop.goethe`: A1의 `if broken`에서 `drop`을 뺌. 사건을 버리는 구현(`order_service.py`)이 실패합니다 |
+| `c20-compare-diff-no-drop` | 12 | 같은 진술과의 `diff`. `drop`을 지운 변경이 동작의 차이로 보입니다 |
+| `c20-compare-json-broken-action` | 12 | `c20_compare_broken_typo.goethe`: `if broken: dorp, emit Alert`. 오류(`broken-action`)입니다 |
+| `c20-compare-diff-weakened` | 13 | `c20_compare_weakened.goethe`: I3만 지움. `diff`가 "약화"로 종료 코드 1입니다 |
+| `c20-compare-json-diff-weakened` | 13 | 위의 `--json` 판 |
+| `c20-compare-questions-g6` | 1, 6 | `c20_compare_g6.goethe`: 결제 완료 주문을 늦은 타이머가 취소하고 환불하는 틀린 13행(보고서의 G6). 그 행이 질문에 오릅니다 |
+
+새 변이 연산자(다음 상태, 조건, 칸 종류), 기각한 변이의 표시와 비활성 문장(`statement-inactive`)은 `c01-demo-5-questions`와 `c03-json-demo-5-questions`가 지킵니다. `test_c20_compare.py`가 같은 구멍을 시험으로 확인하고, 끝나지 않는 구현의 시간 제한(제한을 2초로 줄여 봄)과 구현이 찍는 글의 자리도 봅니다. 보고서의 비교 실험을 다시 만든 `c20_compare_experiments.py`는 시험이 아니라 기록이며, 아직 열린 구멍도 함께 찍습니다(`python3 -m tests.c20_compare_experiments`).
+
 ## 문서 출력 검사
 
 `README.md`와 `docs/guide-*.md`에서 도구 출력을 옮긴 코드 블록은 바로 앞 줄에 표지를 답니다.
