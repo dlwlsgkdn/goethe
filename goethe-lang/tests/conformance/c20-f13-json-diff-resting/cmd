@@ -1,0 +1,2 @@
+# c20-f13-diff-resting 의 JSON 판
+diff place_order.goethe resting_no_paid.goethe --json

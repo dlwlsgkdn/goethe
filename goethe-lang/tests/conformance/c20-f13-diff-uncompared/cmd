@@ -1,0 +1,2 @@
+# 발견 13(나): 새 어휘(on_hand 를 in_stock 으로)로는 이전 범위를 읽지 못해 동작을 견주지 못함. 참고와 어휘·범위·I1 의 '변경', 종료 코드 0
+diff place_order.goethe new/place_order.goethe

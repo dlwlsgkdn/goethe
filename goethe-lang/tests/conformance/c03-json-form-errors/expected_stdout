@@ -213,10 +213,10 @@
       "location": {
         "file": "c03_form_errors.goethe",
         "role": "feature",
-        "line": null,
-        "section": null,
+        "line": 44,
+        "section": "always",
         "row": null,
-        "statement": null
+        "statement": "I3"
       },
       "trace": null,
       "params": {
@@ -566,10 +566,10 @@
       "location": {
         "file": "c03_form_errors.goethe",
         "role": "feature",
-        "line": null,
-        "section": null,
+        "line": 44,
+        "section": "always",
         "row": null,
-        "statement": null
+        "statement": "I3"
       },
       "trace": null,
       "params": {

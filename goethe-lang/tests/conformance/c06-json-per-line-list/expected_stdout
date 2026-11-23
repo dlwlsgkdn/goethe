@@ -17,8 +17,8 @@
       "message": "lifecycle #1: Order 에 목록 필드가 하나가 아니어서 per line 을 쓸 수 없습니다",
       "who": null,
       "location": {
-        "file": null,
-        "role": null,
+        "file": "place_order.goethe",
+        "role": "feature",
         "line": 20,
         "section": "lifecycle",
         "row": "1",
@@ -53,8 +53,8 @@
       "message": "lifecycle #1: Order 에 목록 필드가 하나가 아니어서 per line 을 쓸 수 없습니다",
       "who": null,
       "location": {
-        "file": null,
-        "role": null,
+        "file": "place_order.goethe",
+        "role": "feature",
         "line": 20,
         "section": "lifecycle",
         "row": "1",

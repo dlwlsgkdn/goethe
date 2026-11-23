@@ -488,8 +488,11 @@ async function main() {
     w.document.getElementById("f-feature").dispatchEvent(new Event("input"));
     const r = await api.compare();
     const demo = expected.steps.find((s) => s.argv[0] === "diff");
-    const tail = (s) => s.split("\n").slice(1).join("\n");
-    row("직전 판과 견주기: 데모의 diff 와 같다 (첫 줄의 파일 이름 빼고)", r.run && tail(r.run.stdout) === tail(demo.stdout) && r.run.exit === demo.exit,
+    // 작업실은 바꾼 원고를 칸의 이름(place_order.goethe)으로, 직전 판을 그 옆의 다른 이름으로 돌리므로 파일 이름이 데모와 다르다.
+    // 첫 줄("의미 diff: A → B")과, 줄마다의 자리 "<파일>:<줄>:"(goethe-lang 발견 13)의 파일 이름만 떼고 견준다. 줄 번호는 견준다.
+    const place = /(^|\s)[^\s:]+\.[A-Za-z]+:(\d+):/g;
+    const tail = (s) => s.split("\n").slice(1).map((l) => l.replace(place, "$1<파일>:$2:")).join("\n");
+    row("직전 판과 견주기: 데모의 diff 와 같다 (첫 줄과 자리 머리의 파일 이름만 빼고, 줄 번호는 견줌)", r.run && tail(r.run.stdout) === tail(demo.stdout) && r.run.exit === demo.exit,
       r.run ? firstDiff(tail(r.run.stdout), tail(demo.stdout)) || `종료 ${r.run.exit}` : JSON.stringify(r));
   }
 

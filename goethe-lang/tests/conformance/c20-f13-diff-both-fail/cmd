@@ -1,0 +1,2 @@
+# 발견 13(나): 차이는 없지만 check 를 통과하지 못하는 진술끼리의 diff. 동치라고 하지 않고 종료 코드 1
+diff place_order_missing_row.goethe place_order_missing_row.goethe

@@ -22,6 +22,8 @@
      원본과 구별되지 않는 변이를 excluded(by 가 None 이던 항목)에서 indistinguishable 로 옮겼다. 탐색을 일찍
      멈추고 기각한 변이에는 partial 이 있다. 결과에 indistinguishable 과 inactive(statement-inactive 진단의
      목록)를 더했다. diff 의 결과에 weakened(약화된 문장 번호의 목록)를 더했다. 다른 명령의 꼴은 2 와 같다
+     C-20 발견 13 에서 키는 더하지 않고 판을 그대로 두었다. diff 의 self_check 에 이전 진술의 문제도 들고(어느 쪽인지는
+     location.file), 동작을 견주지 못하면 behaviour 가 None 이다(behaviour-uncompared 진단)
 goethe.run() 의 인자 오류에는 command 가 None 이고 usage(argparse 가 표준 오류에 찍었을 글)가, --help 에는 help(도움말)가 있다.
 """
 FORMAT = 3
@@ -61,13 +63,25 @@ def failed(res, err):
     return finish(res, 2)
 
 
+def place(d):
+    """사람용 출력의 '오류: …', '주의: …' 줄에서 라벨 뒤에 붙는 자리. --json 의 location 과 같은 값이다.
+
+    자리에 파일이 있으면 '<파일>:<줄>: '(줄을 모르면 '<파일>: ')이다. 명령줄의 인자 오류(kind 가 usage)는
+    파일 안의 자리가 아니므로 붙이지 않는다(발견 13).
+    """
+    loc = d.get("location") or {}
+    if not loc.get("file") or d.get("kind") == "usage":
+        return ""
+    return f"{loc['file']}:{loc['line']}: " if loc.get("line") is not None else f"{loc['file']}: "
+
+
 def print_warnings(res):
     for d in res["warnings"]:
-        print(f"주의: {d['message']}")
+        print(f"주의: {place(d)}{d['message']}")
     if res["warnings"]:
         print()
 
 
 def print_errors(res):
     for d in res["errors"]:
-        print(f"오류: {d['message']}")
+        print(f"오류: {place(d)}{d['message']}")

@@ -1,11 +1,11 @@
-주의: E1: 예시의 trace 에 observes 의 수신 사건이 아닌 Sumbit 이(가) 있습니다. 이 사건은 아무 일도 일으키지 않습니다
-주의: I3: 사건 횟수는 3 에서 멈추므로(포화) 'at most 3' 비교는 실제 횟수와 다를 수 있습니다
-주의: I1: count of PaymentRequest 의 사건 PaymentRequest 이(가) observes 에 없어서 그 횟수는 늘 0 입니다
-주의: lifecycle 의 행 번호 #11 이(가) 여러 행에 쓰였습니다
-주의: 문장 번호 I1 이(가) 여러 문장에 쓰였습니다
-주의: lifecycle #5: next 칸의 Shipped 은(는) 어휘에 없는 상태입니다
-주의: I3: requires 의 'checked tested' 은(는) 증거의 종류(proved, checked, tested, monitored, assumed)가 아닙니다. 쉼표가 빠졌을 수 있습니다
-주의: c03_lint.goethe 58번째 줄: -- 앞에 빈칸이 없어 낱말 중간부터 주석으로 잘렸습니다: 'D1  order of StockReserved--events for the lines of one Submit: any order'
+주의: c03_lint.goethe:65: E1: 예시의 trace 에 observes 의 수신 사건이 아닌 Sumbit 이(가) 있습니다. 이 사건은 아무 일도 일으키지 않습니다
+주의: c03_lint.goethe:42: I3: 사건 횟수는 3 에서 멈추므로(포화) 'at most 3' 비교는 실제 횟수와 다를 수 있습니다
+주의: c03_lint.goethe:44: I1: count of PaymentRequest 의 사건 PaymentRequest 이(가) observes 에 없어서 그 횟수는 늘 0 입니다
+주의: c03_lint.goethe:31: lifecycle 의 행 번호 #11 이(가) 여러 행에 쓰였습니다
+주의: c03_lint.goethe:44: 문장 번호 I1 이(가) 여러 문장에 쓰였습니다
+주의: c03_lint.goethe:24: lifecycle #5: next 칸의 Shipped 은(는) 어휘에 없는 상태입니다
+주의: c03_lint.goethe:42: I3: requires 의 'checked tested' 은(는) 증거의 종류(proved, checked, tested, monitored, assumed)가 아닙니다. 쉼표가 빠졌을 수 있습니다
+주의: c03_lint.goethe:58: -- 앞에 빈칸이 없어 낱말 중간부터 주석으로 잘렸습니다: 'D1  order of StockReserved--events for the lines of one Submit: any order'
 
 기능 PlaceOrder  (어휘 Commerce, 범위 small: 주문 3개, 재고 2종)
 

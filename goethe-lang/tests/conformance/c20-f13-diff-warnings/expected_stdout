@@ -1,0 +1,18 @@
+주의: dash_comment.goethe:58: -- 앞에 빈칸이 없어 낱말 중간부터 주석으로 잘렸습니다: 'D1  order of StockReserved--events for the lines of one Submit: any order'
+주의: new/place_order.goethe:58: -- 앞에 빈칸이 없어 낱말 중간부터 주석으로 잘렸습니다: 'D1  order of StockReserved--events for the lines of one Submit: any order'
+
+의미 diff: dash_comment.goethe → place_order.goethe
+
+동작의 차이
+  없음. 이 범위에서 두 진술은 같은 동작을 허용합니다.
+
+보증의 변화
+  없음
+
+두 진술의 자체 검사 (각자의 어휘와 범위로)
+  통과
+
+사람이 이전에 답한 예시와의 충돌
+  없음
+
+판정: 동치

@@ -1,0 +1,3 @@
+prototype/place_order.goethe new/place_order.goethe
+tests/fixtures/c20_f13/commerce_loose.goethe new/commerce.goethe
+prototype/small.world new/small.world

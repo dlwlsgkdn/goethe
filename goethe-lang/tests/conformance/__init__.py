@@ -36,6 +36,28 @@ def command_lines(path):
         return [ln.strip() for ln in fh if ln.strip() and not ln.lstrip().startswith("#")]
 
 
+def place_inputs(case_dir, base, work):
+    """사례의 inputs 파일들을 work 에 놓고, 놓지 못한 사정의 목록을 돌려준다.
+
+    '<경로>' 는 work 의 맨 위에, '<경로> <놓을 곳>' 은 그 자리(하위 폴더 가능)에 놓는다. 놓을 곳은 diff 의 새 진술처럼
+    다른 폴더의 어휘와 범위가 필요한 사례가 쓴다(발견 13).
+    """
+    problems = []
+    for line in command_lines(os.path.join(case_dir, "inputs")):
+        rel, _, dest = line.partition(" ")
+        dest = dest.strip() or os.path.basename(rel)
+        src = os.path.join(base, rel)
+        if not os.path.isfile(src):
+            problems.append(f"입력 파일이 없습니다: {rel}")
+            continue
+        if os.path.isabs(dest) or os.pardir in dest.replace("\\", "/").split("/"):
+            problems.append(f"놓을 곳은 사례 폴더 안의 상대 경로여야 합니다: {dest}")
+            continue
+        os.makedirs(os.path.dirname(os.path.join(work, dest)), exist_ok=True)
+        shutil.copy(src, os.path.join(work, dest))
+    return problems
+
+
 def copy_prototype(dest):
     """prototype/ 의 파일과 검사기 패키지 goethe_lang/ 을 dest 에 복사한다.
 
@@ -71,12 +93,7 @@ def run_case(case_dir, base):
     work = tempfile.mkdtemp(prefix="goethe-conformance-")
     try:
         copy_prototype(work)
-        for rel in command_lines(os.path.join(case_dir, "inputs")):
-            src = os.path.join(base, rel)
-            if not os.path.isfile(src):
-                r.problems.append(f"입력 파일이 없습니다: {rel}")
-                continue
-            shutil.copy(src, os.path.join(work, os.path.basename(rel)))
+        r.problems += place_inputs(case_dir, base, work)
         if r.problems:
             return r
         for line in command_lines(os.path.join(case_dir, "setup")):

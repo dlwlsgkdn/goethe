@@ -1,0 +1,2 @@
+# 발견 13(나): 이전 진술(11행을 지움)이 check 를 통과하지 못하면 그 오류도 보이고 종료 코드 1
+diff place_order_missing_row.goethe place_order.goethe

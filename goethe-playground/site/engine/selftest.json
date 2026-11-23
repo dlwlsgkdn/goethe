@@ -46,7 +46,7 @@
         ],
         "exit": 2,
         "stderr": "",
-        "stdout": "오류: 세계 파일을 해석하지 못했습니다: ﻿\n"
+        "stdout": "오류: small.world:1: 세계 파일을 해석하지 못했습니다: ﻿\n"
       },
       "files": {
         "feature": {
@@ -79,7 +79,7 @@
         ],
         "exit": 2,
         "stderr": "",
-        "stdout": "오류: 어휘 Commerce 을(를) 찾지 못했습니다\n"
+        "stdout": "오류: place_order.goethe:1: 어휘 Commerce 을(를) 찾지 못했습니다\n"
       },
       "files": {
         "feature": {

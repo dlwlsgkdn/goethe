@@ -1,0 +1,2 @@
+# 발견 13(가): 기능 파일의 해석 오류마다 '오류: <파일>:<줄>: …'. 식 안의 한글 이름(I3)도 줄이 붙는다. JSON 판은 c03-json-form-errors
+check c03_form_errors.goethe

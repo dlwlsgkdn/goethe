@@ -17,12 +17,12 @@
       "message": "범위에 없는 Stock: Draft",
       "who": null,
       "location": {
-        "file": null,
-        "role": null,
-        "line": null,
-        "section": null,
+        "file": "c06_unknown_instance.goethe",
+        "role": "feature",
+        "line": 49,
+        "section": "always",
         "row": null,
-        "statement": null
+        "statement": "I6"
       },
       "trace": null,
       "params": {
@@ -57,12 +57,12 @@
       "message": "범위에 없는 Stock: Draft",
       "who": null,
       "location": {
-        "file": null,
-        "role": null,
-        "line": null,
-        "section": null,
+        "file": "c06_unknown_instance.goethe",
+        "role": "feature",
+        "line": 49,
+        "section": "always",
         "row": null,
-        "statement": null
+        "statement": "I6"
       },
       "trace": null,
       "params": {

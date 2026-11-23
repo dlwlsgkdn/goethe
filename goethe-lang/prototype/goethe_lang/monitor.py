@@ -79,7 +79,11 @@ def run_monitor(args):
         for d in list(deadlines):
             if now > d["due"] or (final and now >= d["due"]):
                 env = {d["w"]["var"]: model.ref(d["o"])}
-                if not ev(d["w"]["expr"], env, View(model, st)):
+                try:
+                    held = ev(d["w"]["expr"], env, View(model, st))
+                except GoetheError as err:      # check 와 같이 그 기한 문장의 자리를 붙인다(발견 13)
+                    raise model.place(err, model.where.get(id(d["w"]["expr"])))
+                if not held:
                     findings.append(diag("deadline-missed", log_at(no, d["w"]["id"], "within"),
                                          id=d["w"]["id"], order=d["o"], start=d["start"], event=d["w"]["event"],
                                          seconds=d["w"]["seconds"], due=d["due"], state=model.ostate(st, d["o"])))

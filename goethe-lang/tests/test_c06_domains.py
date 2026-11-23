@@ -198,7 +198,7 @@ class EntityTest(Domain):
         self.edit("place_order.goethe", "lifecycle Order.state", "lifecycle Ticket.state")
         code, out = self.run_goethe("check place_order.goethe")
         self.assertEqual(code, 2, out)
-        self.assertIn("오류: lifecycle 의 대상 Ticket.state 이(가) 어휘에 없습니다", out)
+        self.assertIn("오류: place_order.goethe:18: lifecycle 의 대상 Ticket.state 이(가) 어휘에 없습니다", out)
 
     def test_world_field_must_be_in_vocabulary(self):
         self.edit("small.world", "stock A: on_hand 3", "stock A: onhand 3")
@@ -210,7 +210,7 @@ class EntityTest(Domain):
         self.edit("small.world", "  order o3: A x 2\n", "  order o3: A x 2\n  customer c1: vip\n")
         code, out = self.run_goethe("check place_order.goethe")
         self.assertEqual(code, 2, out)
-        self.assertIn("오류: 세계 파일을 해석하지 못했습니다: customer c1: vip", out)
+        self.assertIn("오류: small.world:8: 세계 파일을 해석하지 못했습니다: customer c1: vip", out)
 
     def test_world_quantity_must_be_a_number(self):
         self.edit("small.world", "order o2: A x 1", "order o2: A x one")

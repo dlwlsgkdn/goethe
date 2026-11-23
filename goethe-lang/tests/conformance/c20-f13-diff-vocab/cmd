@@ -1,0 +1,2 @@
+# 발견 13(나), S/sound/s7: 새 쪽 어휘에서 all_lines_fit 을 늘 참으로 바꿈. 새 쪽 check 가 실패하므로 동치가 아니고 종료 코드 1
+diff place_order.goethe new/place_order.goethe

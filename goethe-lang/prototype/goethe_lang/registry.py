@@ -346,7 +346,7 @@ entry("duplicate-row-id", "warning", "주의", "lifecycle 의 행 번호 #{rid} 
 entry("duplicate-statement-id", "warning", "주의", "문장 번호 {id} 이(가) 여러 문장에 쓰였습니다", "silent")
 entry("next-unknown-state", "warning", "주의", "lifecycle #{rid}: next 칸의 {state} 은(는) 어휘에 없는 상태입니다", "silent")
 entry("comment-in-text", "warning", "주의",
-      "{file} {line}번째 줄: -- 앞에 빈칸이 없어 낱말 중간부터 주석으로 잘렸습니다: {text!r}", "silent")
+      "-- 앞에 빈칸이 없어 낱말 중간부터 주석으로 잘렸습니다: {text!r}", "silent")   # 파일과 줄은 자리(location)에 있다
 entry("requires-unknown-kind", "warning", "주의",
       "{id}: requires 의 {kind!r} 은(는) 증거의 종류(proved, checked, tested, monitored, assumed)가 아닙니다. "
       "쉼표가 빠졌을 수 있습니다", "silent")
@@ -477,6 +477,12 @@ entry("statement-added", "note", "추가", "{id}: {text}", "changed")
 entry("requires-raised", "note", "강화", "{id}: 요구 증거에 {kinds} 이(가) 추가되었습니다", "changed")
 entry("statement-changed", "note", "변경", "{id}: 문장이 바뀌었습니다", "changed")
 entry("clause-changed", "note", "변경", "{id}: {clause} 이(가) 바뀌었습니다: {before} → {after}", "changed")
+# C-20 발견 13: diff 가 새 쪽의 어휘와 범위를 읽는다. 강화·약화로 나누는 규칙이 없어 '변경'으로 둔다(동치 아님)
+entry("vocabulary-changed", "note", "변경", "어휘 파일의 내용이 바뀌었습니다: {before} → {after} (줄 {n}개)", "changed")
+entry("world-changed", "note", "변경", "범위 파일의 내용이 바뀌었습니다: {before} → {after} (줄 {n}개)", "changed")
+entry("behaviour-uncompared", "note", "참고",
+      "새 어휘로는 이전 범위 {world} 에서 동작을 견주지 못했습니다: {reason}", "changed",
+      parts={"instances": "생애 주기 대상의 인스턴스가 달라집니다 ({before} → {after})"})
 
 
 # ───────────────────────── 구역: monitor (로그 감시) ─────────────────────────

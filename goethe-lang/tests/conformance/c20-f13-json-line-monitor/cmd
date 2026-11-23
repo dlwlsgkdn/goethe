@@ -1,0 +1,2 @@
+# c20-f13-line-monitor 의 JSON 판
+monitor within_bad_field.goethe log_ok.jsonl --json

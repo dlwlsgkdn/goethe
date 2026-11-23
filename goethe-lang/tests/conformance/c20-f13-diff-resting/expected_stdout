@@ -1,0 +1,15 @@
+의미 diff: place_order.goethe → resting_no_paid.goethe
+
+동작의 차이
+  없음. 이 범위에서 두 진술은 같은 동작을 허용합니다.
+
+보증의 변화
+  변경  lifecycle: resting 이(가) 바뀌었습니다: Cancelled, Draft, Paid → Cancelled, Draft
+
+두 진술의 자체 검사 (각자의 어휘와 범위로)
+  오류  resting_no_paid.goethe:18: [L1] 상태 Paid 에서 벗어나게 해 줄 타이머가 걸려 있지 않습니다 (주문 o1)   시나리오: Submit(o1) → PaymentApproved(o1)
+
+사람이 이전에 답한 예시와의 충돌
+  없음
+
+판정: 동작 또는 보증이 달라졌습니다 (사람의 재승인이 필요합니다)

@@ -112,10 +112,28 @@ check("13-sat   (회의실 예약, RequestDeclined 가 3을 넘음)", fresh("boo
 
 # ── 발견 13: 입력 견고성(C-03, 0.1.11 의 다섯 항목) ──
 
-# 오류의 파일·줄 번호: 사람용 출력의 오류 줄에 줄 번호가 있는지 본다(--json 의 location 은 c03-json-parse-error 가 지킴)
+# 오류의 파일·줄 번호: 사람용 출력의 오류 줄에 '<파일>:<줄>:' 이 붙는지 본다(--json 의 location 과 같은 값).
+# 기능·어휘·범위 파일의 해석 오류와 식의 평가 오류(발견 13 의 수리 PR, fix-f13-errors-diff)
 d = fresh()
 shutil.copy(os.path.join(FIX, "parse_error.goethe"), d)
-check("13-line  (식 해석 실패의 오류 줄)", d, "parse_error.goethe", pat=r"^오류", case="c03-json-parse-error")
+check("13-line  (식 해석 실패의 오류 줄)", d, "parse_error.goethe", pat=r"^오류",
+      case="c01-parse-error, c03-json-parse-error")
+d = fresh()
+shutil.copy(os.path.join(FIX, "c03_a_vocab_errors.goethe"), d)
+check("13-line  (어휘 파일의 해석 오류)", d, "place_order.goethe", pat=r"^오류",
+      case="c20-f13-line-vocab, c03-json-vocabulary-errors")
+d = fresh()
+shutil.copy(os.path.join(FIX, "c03_world_syntax.world"), d)
+code, out = run(d, "check", "place_order.goethe", "--world", "c03_world_syntax.world")
+print(f"13-line  (범위 파일의 해석 오류): check 종료 코드 {code}  [사례 c20-f13-line-world, c03-json-world-syntax]")
+for ln in out.splitlines():
+    if ln.startswith("오류"):
+        print("    " + ln)
+shutil.rmtree(d)
+d = fresh()
+shutil.copy(os.path.join(FIX, "c03_unknown_name.goethe"), d)
+check("13-line  (식의 평가 오류: 알 수 없는 이름)", d, "c03_unknown_name.goethe", pat=r"^오류",
+      case="c20-f13-line-eval, c03-json-unknown-name")
 d = fresh()
 f = variant(d, rep("  requires checked, tested\n\nalways", "  requires checked tested\n\nalways"))
 check("13-comma (쉼표 빠진 requires checked tested)", d, f, case="c03-json-lint")
@@ -128,7 +146,7 @@ check("13-ex    (예시의 오타 난 사건, 97종의 X04)", d, f, case="c03-js
 d = fresh()
 f = variant(d, rep("I3  for every order in orders: count of PaymentRequested(order) at most 1",
                    "I3  for every 주문 in orders: count of PaymentRequested(주문) at most 1"))
-check("13-hangul (식 안의 한글 식별자)", d, f, pat=r"^오류|^\s*오류")
+check("13-hangul (식 안의 한글 식별자)", d, f, pat=r"^오류|^\s*오류", case="c20-f13-line-forms, c03-json-form-errors")
 
 # ── 보고서의 다른 실험(단위들의 기록에 없던 것). 마무리의 독립 검토가 다시 돌리라고 짚은 것 ──
 
@@ -241,7 +259,9 @@ with open(p, "w", encoding="utf-8") as fh:
     fh.write(s.replace("available(stock of line.sku) at least line.quantity", "available(stock of line.sku) at least 0"))
 code, out = run(d, "check", "new/place_order.goethe")
 print(f"13-equiv-vocab (새 쪽 어휘의 all_lines_fit 을 늘 참으로): 새 쪽 check 종료 코드 {code}")
-cmd("13-equiv-vocab", d, "diff", "place_order.goethe", "new/place_order.goethe")
+out = cmd("13-equiv-vocab", d, "diff", "place_order.goethe", "new/place_order.goethe",
+          case="c20-f13-diff-vocab, c20-f13-json-diff-vocab")
+print("    " + pick(out, r"^\s*변경"))
 shutil.rmtree(d)
 d = fresh()
 os.mkdir(os.path.join(d, "new"))
@@ -249,11 +269,14 @@ for n in ("place_order.goethe", "commerce.goethe"):
     shutil.copy(os.path.join(d, n), os.path.join(d, "new", n))
 with open(os.path.join(d, "new", "small.world"), "w", encoding="utf-8") as fh:
     fh.write("world small\n  stock A: on_hand 3\n  stock B: on_hand 1\n  order o1: A x 2, B x 1\n")
-cmd("13-equiv-world (새 쪽 범위를 주문 하나로)", d, "diff", "place_order.goethe", "new/place_order.goethe")
+out = cmd("13-equiv-world (새 쪽 범위를 주문 하나로)", d, "diff", "place_order.goethe", "new/place_order.goethe",
+          case="c20-f13-diff-world, c20-f13-json-diff-world")
+print("    " + pick(out, r"^\s*변경"))
 shutil.rmtree(d)
 d = fresh()
 f = variant(d, rep("resting: Draft, Paid, Cancelled", "resting: Draft, Cancelled"))
 code, out = run(d, "check", f)
 print(f"13-equiv-resting (resting 에서 Paid 를 뺌): check 종료 코드 {code}")
-cmd("13-equiv-resting", d, "diff", f, "place_order.goethe")
+out = cmd("13-equiv-resting", d, "diff", f, "place_order.goethe", case="c20-f13-diff-resting, c20-f13-json-diff-resting")
+print("    " + pick(out, r"^\s*변경"))
 shutil.rmtree(d)

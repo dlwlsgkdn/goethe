@@ -261,7 +261,7 @@ class Service:
 | `진술 자체가 check 를 통과하지 못합니다` (test) | `spec-not-checked` | 진술이 check를 통과하지 못해 대조하지 않았다. | check를 실행해 진술을 먼저 고친다. |
 | `사람이 답해야 하는 질문` (questions) | `open-question` | 진술과 예시가 배제하지 못한 변이다. | 질문을 시나리오와 함께 그대로 사람에게 보고한다. 답을 짐작해 예시로 적지 않는다. |
 | `약화` (diff) | `statement-removed`, `requires-lowered` | 보증이 약해졌다. diff 는 종료 코드 1로 끝난다. | 의도한 변경이 아니면 되돌린다. 의도한 변경이면 이유와 함께 사람에게 보고한다. |
-| `강화`, `추가`, `변경`, 동작의 차이 (diff) | `behaviour-changed`, `statement-added`, `requires-raised`, `statement-changed`, `clause-changed` | 진술이 허용하는 동작이나 보증이 달라졌다. | 달라진 것을 사람에게 보고하고 다시 승인을 받는다. |
+| `강화`, `추가`, `변경`, 동작의 차이 (diff) | `behaviour-changed`, `statement-added`, `requires-raised`, `statement-changed`, `clause-changed`, `vocabulary-changed`, `world-changed`, `behaviour-uncompared` | 진술이 허용하는 동작이나 보증이 달라졌다. | 달라진 것을 사람에게 보고하고 다시 승인을 받는다. |
 | `발견` (monitor) | `missing-output`, `unexpected-output`, `assumption-broken`, `deadline-missed` | 운영 로그의 동작이 진술과 어긋난다. | 로그의 사건과 진술 가운데 어느 쪽이 틀렸는지 사람에게 보고한다. |
 | `참고` (monitor), `증거도 없습니다` | `deadline-undecided`, `log-no-evidence`, `statement-unexercised` | 로그가 그 문장을 시험하지 못했다. | 그 문장을 시험하는 사건이 든 로그로 다시 실행한다. 그런 로그가 없으면 증거가 없다고 보고한다. |
 | `주의` (audit): 증거를 무효로 처리함 | `ledger-stale`, `tested-void` | 진술이나 구현이 증거를 쌓은 뒤에 바뀌었다. | check, test, monitor를 다시 실행해 증거를 쌓는다. |

@@ -1,0 +1,2 @@
+# 발견 13(나): 어휘의 effect 줄의 들여쓰기만 뺌. 들여쓰기는 블록을 가르므로 '변경'이고, 새 쪽 check 가 실패해 종료 코드 1(독립 검토가 찾은 동치)
+diff place_order.goethe new/place_order.goethe
