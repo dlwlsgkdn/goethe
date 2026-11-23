@@ -61,8 +61,8 @@ jobs:
         working-directory: goethe-lang
         run: grep -q "^## $(cat VERSION) " CHANGELOG.md
 
-  # goethe-lang/tests 의 단위 시험을 조각으로 나눠 판마다 돌린다. 한 작업에서 돌리면 Python 3.9 에서 8분
-  # 가까이 걸려 10분 제한에 닿았다(PR #20, #26, #27). 제한을 늘리거나 시험을 줄이지 않고 나눈다.
+  # goethe-lang/tests 의 단위 시험을 조각으로 나눠 판마다 돌린다. 한 작업에서 돌리면 Python 3.9 에서 7분
+  # 54초에서 8분 27초 넘게 걸려 10분 제한에 닿았다(PR #20, #26, #27). 제한을 늘리거나 시험을 줄이지 않고 나눈다.
   # 어느 시험이 어느 조각에 드는지는 .github/scripts/unit_shards.py 의 SHARDS 가 정하고, 마지막 조각 rest 가
   # 나머지를 모두 맡으므로 새 시험 파일은 따로 적지 않아도 돈다. 나눈 기준과 잰 시간은
   # goethe-lang/tests/README.md 의 "CI 에서 단위 시험을 나눠 돌림"에 있다.
@@ -93,7 +93,9 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/unit-ids/$PY"
           python3 ../.github/scripts/unit_shards.py run "$SHARD" \
-            --ids-out "$RUNNER_TEMP/unit-ids/$PY/$SHARD.ids" --times-out "$RUNNER_TEMP/unit-times.txt"
+            --ids-out "$RUNNER_TEMP/unit-ids/$PY/$SHARD.ids" \
+            --expected-out "$RUNNER_TEMP/unit-ids/$PY/$SHARD.expected" \
+            --times-out "$RUNNER_TEMP/unit-times.txt"
       - name: 걸린 시간을 요약에 남김
         if: always()
         run: |
@@ -110,7 +112,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # 조각들이 돌린 시험을 판마다 합쳐, discover 가 찾는 시험과 같고 어느 시험도 두 번 돌지 않았는지 본다.
+  # 조각들이 돌린 시험을 판마다 합쳐, 그 판의 discover 가 찾는 시험과 같고 어느 시험도 두 번 돌지 않았는지 본다.
   # 조각 하나가 시험에서 실패해도 돈다. 시험의 성패는 그 조각이 알리고, 이 작업은 빠짐과 겹침만 본다.
   goethe-lang-unit-coverage:
     name: goethe-lang unit (모든 시험이 한 번씩)
