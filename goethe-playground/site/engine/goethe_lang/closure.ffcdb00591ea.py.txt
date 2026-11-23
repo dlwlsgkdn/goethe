@@ -45,8 +45,13 @@ def closure(feat, vocab):
         for ref in r["since"]:
             if ref not in ids:
                 problems.append(diag("unknown-basis", row_at(r), rid=r["id"], ref=ref))
-        if r["kind"] == "handled" and not r["handler"]:
-            problems.append(diag("handled-no-target", row_at(r), rid=r["id"]))
+        if r["kind"] == "handled":
+            if not r["handler"]:
+                problems.append(diag("handled-no-target", row_at(r), rid=r["id"]))
+            elif not NAME.match(r["handler"]):
+                problems.append(diag("handled-form", row_at(r), rid=r["id"], text=r["handler"]))
+            elif r["handler"] == feat.name:
+                problems.append(diag("handled-self", row_at(r), rid=r["id"], feature=feat.name))
     for s in vocab.states:
         for e in feat.received:
             rows = by_cell.get((s, e), [])
@@ -100,13 +105,15 @@ def closure(feat, vocab):
 
 
 GIVEN = re.compile(r"^(\w+)\.(\w+)$")
+NAME = re.compile(r"^\w+$")     # 기능 이름의 꼴: 머리 줄 'feature <이름>' 과 같다
 
 
 def references(feat, vocab, ids, at):
     """기능 사이의 참조와 기한이 가리키는 이름을 본다(C-20 모델 단위, 평가 보고서 v0.1.0 의 발견 5와 8).
 
-    given 은 '<기능>.<문장 번호>' 꼴이어야 하고, 이 기능 자신을 가리키면 그 문장이 있어야 한다.
-    다른 기능을 가리키는 given 과 handled by 의 대상이 있는지는 아직 보지 않는다(기능을 찾는 방법이 정해지지 않았다).
+    given 은 '<기능>.<문장 번호>' 꼴이어야 하고, 이 기능 자신을 가리키면 그 문장이 있어야 하며 그 문장 자신이어서는
+    안 된다. handled by 의 꼴과 자기 자신에게 넘기는 행은 closure 가 본다. 다른 기능을 가리키는 given 과 handled by 의
+    대상이 있는지는 아직 보지 않는다(기능을 찾는 범위가 정해지지 않았다. 발견 5의 열린 부분).
     within 의 기점 사건은 observes 에 있어야 하고, 조건이 생애 주기의 상태 필드를 'is one of' 로 견주면
     그 이름들은 어휘의 상태여야 한다.
     """
@@ -122,6 +129,8 @@ def references(feat, vocab, ids, at):
             elif m.group(1) == feat.name and m.group(2) not in ids:
                 out.append(diag("given-unknown-statement", where, id=i["id"], ref=ref,
                                 sid=m.group(2), feature=feat.name))
+            elif m.group(1) == feat.name and m.group(2) == i["id"]:
+                out.append(diag("given-circular", where, id=i["id"], ref=ref))
     events = set(feat.received) | set(feat.emitted)
     for w in feat.within:
         where = at(section="within", statement=w["id"], line=w.get("line"))

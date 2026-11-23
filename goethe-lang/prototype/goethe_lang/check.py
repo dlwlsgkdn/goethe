@@ -16,6 +16,9 @@ from .result import add, failed, finish, new, warn
 from .syntax import rel
 
 
+BAD_HANDLER = ("handled-no-target", "handled-form", "handled-self")
+
+
 def row_order(rid):
     """행 번호의 차례. 수가 아닌 번호(8a 따위)는 수인 번호 뒤에 글자 차례로 둔다."""
     return (0, int(rid), "") if rid.isdigit() else (1, 0, rid)
@@ -45,8 +48,11 @@ def run_check(args):
     fpath = rel(feat.path)
     row_line = {r["id"]: r.get("line") for r in feat.rows}
     frontier = []
+    # 넘겨받을 기능이 없거나(handled-no-target) 그 이름이 기능 이름이 아니거나(handled-form) 이 기능 자신인
+    # (handled-self) 행은 닫힘 검사가 오류로 보고하므로, 다른 기능으로 넘겼다는 참고를 덧붙이지 않는다
+    bad_handler = {p["location"]["row"] for p in problems if p["code"] in BAD_HANDLER}
     for row, handler in sorted(rep["frontier"].items(), key=lambda x: row_order(x[0])):
-        if not handler:     # 넘겨받을 기능이 없는 행은 닫힘 검사가 오류로 보고한다(handled-no-target)
+        if not handler or row in bad_handler:
             continue
         frontier.append(add(res, diag("handed-off", {"file": fpath, "role": "feature", "section": "lifecycle",
                                                      "row": row, "line": row_line.get(row)},
