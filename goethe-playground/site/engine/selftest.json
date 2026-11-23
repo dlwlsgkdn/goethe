@@ -100,5 +100,17 @@
       "sample": "place-order",
       "title": "어휘의 맨 앞에 BOM"
     }
-  ]
+  ],
+  "questionWatch": {
+    "edits": [
+      {
+        "file": "world",
+        "new": "  order o3: A x 2\n  order o4: A x 1\n",
+        "old": "  order o3: A x 2\n"
+      }
+    ],
+    "frame": "order",
+    "idlePerCheck": 4,
+    "sample": "place-order"
+  }
 }

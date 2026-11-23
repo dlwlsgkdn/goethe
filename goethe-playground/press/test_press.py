@@ -278,6 +278,55 @@ class FramesTest(unittest.TestCase):
             build.apply_edits(files, names, [{"file": "vocab", "old": "z", "new": "y"}], "시험")
 
 
+class QuestionWatchTest(unittest.TestCase):
+    """자체 검사의 "질문 뽑기의 감시: 변이마다 진전이 있으면 정한 시간보다 오래 돌아도 끊지 않는다"가 기대는 여유.
+
+    그 항목은 진행 알림 사이의 가장 긴 간격 G 가 정한 시간보다 짧고, 질문 뽑기 전체 T 는 그보다 길어야 가를 수 있다.
+    같은 입력을 격리 실행 층(runner.py)으로 네이티브에서 돌려 G, T, 그리고 같은 입력의 check 시간 C 를 잰다.
+    브라우저의 Pyodide 는 네이티브보다 느리고(CI 의 브라우저에서 check 가 네이티브의 3배 가까이), 느린 판에서는
+    G, T, C 가 함께 늘어난다. 그래서
+    이 기계보다 s 배 느린 판(s = 1, 2, 4)을 셈하여 양쪽에 FLOOR 배의 여유가 남는지 본다.
+    """
+    FLOOR = 1.5
+    SLOWER = (1, 2, 4)
+
+    def test_idle_limit_leaves_room_on_both_sides(self):
+        import time
+        w = build.QUESTION_WATCH
+        with open(os.path.join(build.ENGINE_DIR, "frames.json"), encoding="utf-8") as fh:
+            frames = json.load(fh)
+        frame = next(f for f in frames["frames"] if f["id"] == w["frame"])
+        sample = next(s for s in frame["samples"] if s["id"] == w["sample"])
+        names = sample["names"]
+        files = build.apply_edits(sample["files"], names, w["edits"], "질문 뽑기의 감시")
+        stamps = []
+        root = tempfile.mkdtemp()
+        try:
+            d = runner.open_job(json.dumps(files, ensure_ascii=False), root)
+            c = json.loads(runner.run(d, json.dumps(build.argv_for("check", names, frames["maxStates"]))))
+            t0 = time.perf_counter()
+            q = json.loads(runner.run(d, json.dumps(build.argv_for("questions", names, frames["maxStates"])),
+                                      lambda _: stamps.append(time.perf_counter())))
+            t1 = time.perf_counter()
+            runner.close_job(d)
+        finally:
+            shutil.rmtree(root, ignore_errors=True)
+        # 상태 상한 안에서 끝난다(변이 하나가 상한을 넘으면 질문 뽑기 전체가 오류로 끝난다).
+        self.assertEqual(c["exit"], 0, c["stdout"][-300:])
+        self.assertEqual(q["exit"], 0, q["stdout"][-300:])
+        self.assertEqual(len(stamps), q["result"]["mutants"])
+        marks = [t0] + stamps + [t1]
+        gaps = [(b - a) * 1000 for a, b in zip(marks, marks[1:])]
+        g, total, check = max(gaps), (t1 - t0) * 1000, c["ms"]
+        longest = gaps.index(max(gaps))
+        for s in self.SLOWER:
+            idle = build.question_watch_idle_ms(check * s)
+            said = (f"{s}배 느린 판: 정한 시간 {idle:.0f}ms, 가장 긴 간격 {g * s:.0f}ms (변이 {longest + 1}), "
+                    f"질문 뽑기 {total * s:.0f}ms, check {check * s:.0f}ms")
+            self.assertGreaterEqual(idle, self.FLOOR * g * s, said)
+            self.assertLessEqual(idle * self.FLOOR, total * s, said)
+
+
 class BuildTest(unittest.TestCase):
     def test_check_passes_on_committed_site(self):
         """커밋된 site/ 가 지금의 원본에서 찍은 것과 같다. 빌드는 결정적이다."""
