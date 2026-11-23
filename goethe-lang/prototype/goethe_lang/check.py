@@ -8,6 +8,9 @@ from .closure import closure
 from .errors import GoetheError
 from .evidence import hashes, ledger_record
 from .explore import exploration_problems, explore, run_example, saturation_notes
+
+from .ledger import hashes, ledger_record
+from .explore import exploration_problems, explore, run_example
 from .fmt import describe, fmt_trace
 from .lint import check_example_orders, check_world_stocks, load
 from .model import Model
@@ -81,7 +84,8 @@ def run_check(args):
     res["evidence"] = {"kind": "checked", "detail": f"checked up to {world.name}", "statements": ids}
     try:
         ledger_record(args.feature, feat.name, hashes(feat, vocab, world),
-                      "checked", res["evidence"]["detail"], ids)
+                      "checked", res["evidence"]["detail"], ids,
+                      meta={"checked_run": {"max_states": args.max_states}})   # 감사가 다시 돌릴 때 쓴다
     except GoetheError as e:
         return failed(res, e)
     return finish(res, 0)

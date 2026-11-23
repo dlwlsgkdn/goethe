@@ -225,11 +225,14 @@ class ApprovalTest(Workspace):
         self.assertNotIn("미달 0건", out)
         self.assertEqual(self.codes(res).count("approval-stale"), 1)
 
-    def test_changed_vocabulary_after_approval_fails(self):
+    def test_changed_world_after_approval_fails(self):
+        """해시는 진술만이 아니라 어휘와 범위에도 묶인다."""
         h = self.approval_hash()
-        with open(os.path.join(self.dir, "commerce.goethe"), "a", encoding="utf-8") as fh:
-            fh.write("\n")
-            fh.write("define spare(order): order.total at least 0\n")
+        path = os.path.join(self.dir, "small.world")
+        with open(path, encoding="utf-8") as fh:
+            text = fh.read()
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(text.replace("on_hand 3", "on_hand 4", 1))
         self.write("place_order.approval", RECORD.format(h=h))
         code, out = self.goethe("audit place_order.goethe")
         self.assertEqual(code, 1, out)

@@ -1,0 +1,825 @@
+{
+  "format": 1,
+  "command": "audit",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 9,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "evidence-unmet",
+      "severity": "error",
+      "label": "미달",
+      "kind": null,
+      "message": "lifecycle: 요구한 증거 checked, tested 이(가) 없습니다",
+      "who": null,
+      "location": {
+        "file": "c20_bad_record.goethe",
+        "role": "feature",
+        "line": 18,
+        "section": "lifecycle",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "id": "lifecycle",
+        "missing": "checked, tested",
+        "kinds": [
+          "checked",
+          "tested"
+        ]
+      },
+      "repairs": {
+        "allowed": [
+          "해당 명령을 실행해 증거를 쌓는다."
+        ],
+        "forbidden": [
+          {
+            "id": "lower-requires",
+            "text": "`requires`를 낮춘다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "evidence-unmet",
+      "severity": "error",
+      "label": "미달",
+      "kind": null,
+      "message": "A1: 요구한 증거 monitored 이(가) 없습니다",
+      "who": null,
+      "location": {
+        "file": "c20_bad_record.goethe",
+        "role": "feature",
+        "line": 5,
+        "section": "assumes",
+        "row": null,
+        "statement": "A1"
+      },
+      "trace": null,
+      "params": {
+        "id": "A1",
+        "missing": "monitored",
+        "kinds": [
+          "monitored"
+        ]
+      },
+      "repairs": {
+        "allowed": [
+          "해당 명령을 실행해 증거를 쌓는다."
+        ],
+        "forbidden": [
+          {
+            "id": "lower-requires",
+            "text": "`requires`를 낮춘다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "evidence-unmet",
+      "severity": "error",
+      "label": "미달",
+      "kind": null,
+      "message": "I1: 요구한 증거 checked 이(가) 없습니다",
+      "who": null,
+      "location": {
+        "file": "c20_bad_record.goethe",
+        "role": "feature",
+        "line": 35,
+        "section": "always",
+        "row": null,
+        "statement": "I1"
+      },
+      "trace": null,
+      "params": {
+        "id": "I1",
+        "missing": "checked",
+        "kinds": [
+          "checked"
+        ]
+      },
+      "repairs": {
+        "allowed": [
+          "해당 명령을 실행해 증거를 쌓는다."
+        ],
+        "forbidden": [
+          {
+            "id": "lower-requires",
+            "text": "`requires`를 낮춘다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "evidence-unmet",
+      "severity": "error",
+      "label": "미달",
+      "kind": null,
+      "message": "I2: 요구한 증거 checked, tested 이(가) 없습니다",
+      "who": null,
+      "location": {
+        "file": "c20_bad_record.goethe",
+        "role": "feature",
+        "line": 38,
+        "section": "always",
+        "row": null,
+        "statement": "I2"
+      },
+      "trace": null,
+      "params": {
+        "id": "I2",
+        "missing": "checked, tested",
+        "kinds": [
+          "checked",
+          "tested"
+        ]
+      },
+      "repairs": {
+        "allowed": [
+          "해당 명령을 실행해 증거를 쌓는다."
+        ],
+        "forbidden": [
+          {
+            "id": "lower-requires",
+            "text": "`requires`를 낮춘다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "evidence-unmet",
+      "severity": "error",
+      "label": "미달",
+      "kind": null,
+      "message": "I3: 요구한 증거 checked 이(가) 없습니다",
+      "who": null,
+      "location": {
+        "file": "c20_bad_record.goethe",
+        "role": "feature",
+        "line": 42,
+        "section": "always",
+        "row": null,
+        "statement": "I3"
+      },
+      "trace": null,
+      "params": {
+        "id": "I3",
+        "missing": "checked",
+        "kinds": [
+          "checked"
+        ]
+      },
+      "repairs": {
+        "allowed": [
+          "해당 명령을 실행해 증거를 쌓는다."
+        ],
+        "forbidden": [
+          {
+            "id": "lower-requires",
+            "text": "`requires`를 낮춘다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "evidence-unmet",
+      "severity": "error",
+      "label": "미달",
+      "kind": null,
+      "message": "I4: 요구한 증거 checked 이(가) 없습니다",
+      "who": null,
+      "location": {
+        "file": "c20_bad_record.goethe",
+        "role": "feature",
+        "line": 44,
+        "section": "always",
+        "row": null,
+        "statement": "I4"
+      },
+      "trace": null,
+      "params": {
+        "id": "I4",
+        "missing": "checked",
+        "kinds": [
+          "checked"
+        ]
+      },
+      "repairs": {
+        "allowed": [
+          "해당 명령을 실행해 증거를 쌓는다."
+        ],
+        "forbidden": [
+          {
+            "id": "lower-requires",
+            "text": "`requires`를 낮춘다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "evidence-unmet",
+      "severity": "error",
+      "label": "미달",
+      "kind": null,
+      "message": "I5: 요구한 증거 checked, tested 이(가) 없습니다",
+      "who": null,
+      "location": {
+        "file": "c20_bad_record.goethe",
+        "role": "feature",
+        "line": 46,
+        "section": "always",
+        "row": null,
+        "statement": "I5"
+      },
+      "trace": null,
+      "params": {
+        "id": "I5",
+        "missing": "checked, tested",
+        "kinds": [
+          "checked",
+          "tested"
+        ]
+      },
+      "repairs": {
+        "allowed": [
+          "해당 명령을 실행해 증거를 쌓는다."
+        ],
+        "forbidden": [
+          {
+            "id": "lower-requires",
+            "text": "`requires`를 낮춘다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "evidence-unmet",
+      "severity": "error",
+      "label": "미달",
+      "kind": null,
+      "message": "L1: 요구한 증거 checked, monitored 이(가) 없습니다",
+      "who": null,
+      "location": {
+        "file": "c20_bad_record.goethe",
+        "role": "feature",
+        "line": 51,
+        "section": "within",
+        "row": null,
+        "statement": "L1"
+      },
+      "trace": null,
+      "params": {
+        "id": "L1",
+        "missing": "checked, monitored",
+        "kinds": [
+          "checked",
+          "monitored"
+        ]
+      },
+      "repairs": {
+        "allowed": [
+          "해당 명령을 실행해 증거를 쌓는다."
+        ],
+        "forbidden": [
+          {
+            "id": "lower-requires",
+            "text": "`requires`를 낮춘다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "approval-syntax",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "승인 기록 c20_bad_record.approval 을(를) 읽지 못했습니다: 1번째 줄이 '<이름>: <값>' 꼴이 아니거나 모르는 이름입니다",
+      "who": null,
+      "location": {
+        "file": "c20_bad_record.approval",
+        "role": "approval",
+        "line": 1,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "path": "c20_bad_record.approval",
+        "reason": "1번째 줄이 '<이름>: <값>' 꼴이 아니거나 모르는 이름입니다"
+      },
+      "repairs": {
+        "allowed": [
+          "사람에게 승인을 요청한다. 승인 뒤에 바뀐 것은 의미 diff로 보인다.",
+          "승인 기록은 고치지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "write-approval",
+            "text": "승인 기록 파일(`<기능>.approval`)을 만들거나 고친다. 승인 기록은 사람이 쓴다."
+          },
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "errors": [
+    {
+      "code": "approval-syntax",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "승인 기록 c20_bad_record.approval 을(를) 읽지 못했습니다: 1번째 줄이 '<이름>: <값>' 꼴이 아니거나 모르는 이름입니다",
+      "who": null,
+      "location": {
+        "file": "c20_bad_record.approval",
+        "role": "approval",
+        "line": 1,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "path": "c20_bad_record.approval",
+        "reason": "1번째 줄이 '<이름>: <값>' 꼴이 아니거나 모르는 이름입니다"
+      },
+      "repairs": {
+        "allowed": [
+          "사람에게 승인을 요청한다. 승인 뒤에 바뀐 것은 의미 diff로 보인다.",
+          "승인 기록은 고치지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "write-approval",
+            "text": "승인 기록 파일(`<기능>.approval`)을 만들거나 고친다. 승인 기록은 사람이 쓴다."
+          },
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "warnings": [],
+  "feature": "PlaceOrder",
+  "spec_hash": "9c894fcb6d31",
+  "approval": "approved: human, 3 questions",
+  "stale": null,
+  "void": null,
+  "voids": [],
+  "verified": [],
+  "rows": [
+    {
+      "statement": "lifecycle",
+      "requires": [
+        "checked",
+        "tested"
+      ],
+      "ok": false,
+      "status": "unmet",
+      "evidence": [],
+      "trusted": [],
+      "diagnostic": {
+        "code": "evidence-unmet",
+        "severity": "error",
+        "label": "미달",
+        "kind": null,
+        "message": "lifecycle: 요구한 증거 checked, tested 이(가) 없습니다",
+        "who": null,
+        "location": {
+          "file": "c20_bad_record.goethe",
+          "role": "feature",
+          "line": 18,
+          "section": "lifecycle",
+          "row": null,
+          "statement": null
+        },
+        "trace": null,
+        "params": {
+          "id": "lifecycle",
+          "missing": "checked, tested",
+          "kinds": [
+            "checked",
+            "tested"
+          ]
+        },
+        "repairs": {
+          "allowed": [
+            "해당 명령을 실행해 증거를 쌓는다."
+          ],
+          "forbidden": [
+            {
+              "id": "lower-requires",
+              "text": "`requires`를 낮춘다."
+            }
+          ]
+        },
+        "ask_human": "never"
+      }
+    },
+    {
+      "statement": "A1",
+      "requires": [
+        "monitored"
+      ],
+      "ok": false,
+      "status": "unmet",
+      "evidence": [],
+      "trusted": [],
+      "diagnostic": {
+        "code": "evidence-unmet",
+        "severity": "error",
+        "label": "미달",
+        "kind": null,
+        "message": "A1: 요구한 증거 monitored 이(가) 없습니다",
+        "who": null,
+        "location": {
+          "file": "c20_bad_record.goethe",
+          "role": "feature",
+          "line": 5,
+          "section": "assumes",
+          "row": null,
+          "statement": "A1"
+        },
+        "trace": null,
+        "params": {
+          "id": "A1",
+          "missing": "monitored",
+          "kinds": [
+            "monitored"
+          ]
+        },
+        "repairs": {
+          "allowed": [
+            "해당 명령을 실행해 증거를 쌓는다."
+          ],
+          "forbidden": [
+            {
+              "id": "lower-requires",
+              "text": "`requires`를 낮춘다."
+            }
+          ]
+        },
+        "ask_human": "never"
+      }
+    },
+    {
+      "statement": "A2",
+      "requires": [
+        "assumed"
+      ],
+      "ok": true,
+      "status": "trusted",
+      "evidence": [],
+      "trusted": [
+        "assumed"
+      ],
+      "diagnostic": null
+    },
+    {
+      "statement": "I1",
+      "requires": [
+        "checked"
+      ],
+      "ok": false,
+      "status": "unmet",
+      "evidence": [],
+      "trusted": [],
+      "diagnostic": {
+        "code": "evidence-unmet",
+        "severity": "error",
+        "label": "미달",
+        "kind": null,
+        "message": "I1: 요구한 증거 checked 이(가) 없습니다",
+        "who": null,
+        "location": {
+          "file": "c20_bad_record.goethe",
+          "role": "feature",
+          "line": 35,
+          "section": "always",
+          "row": null,
+          "statement": "I1"
+        },
+        "trace": null,
+        "params": {
+          "id": "I1",
+          "missing": "checked",
+          "kinds": [
+            "checked"
+          ]
+        },
+        "repairs": {
+          "allowed": [
+            "해당 명령을 실행해 증거를 쌓는다."
+          ],
+          "forbidden": [
+            {
+              "id": "lower-requires",
+              "text": "`requires`를 낮춘다."
+            }
+          ]
+        },
+        "ask_human": "never"
+      }
+    },
+    {
+      "statement": "I2",
+      "requires": [
+        "checked",
+        "tested"
+      ],
+      "ok": false,
+      "status": "unmet",
+      "evidence": [],
+      "trusted": [],
+      "diagnostic": {
+        "code": "evidence-unmet",
+        "severity": "error",
+        "label": "미달",
+        "kind": null,
+        "message": "I2: 요구한 증거 checked, tested 이(가) 없습니다",
+        "who": null,
+        "location": {
+          "file": "c20_bad_record.goethe",
+          "role": "feature",
+          "line": 38,
+          "section": "always",
+          "row": null,
+          "statement": "I2"
+        },
+        "trace": null,
+        "params": {
+          "id": "I2",
+          "missing": "checked, tested",
+          "kinds": [
+            "checked",
+            "tested"
+          ]
+        },
+        "repairs": {
+          "allowed": [
+            "해당 명령을 실행해 증거를 쌓는다."
+          ],
+          "forbidden": [
+            {
+              "id": "lower-requires",
+              "text": "`requires`를 낮춘다."
+            }
+          ]
+        },
+        "ask_human": "never"
+      }
+    },
+    {
+      "statement": "I3",
+      "requires": [
+        "checked"
+      ],
+      "ok": false,
+      "status": "unmet",
+      "evidence": [],
+      "trusted": [],
+      "diagnostic": {
+        "code": "evidence-unmet",
+        "severity": "error",
+        "label": "미달",
+        "kind": null,
+        "message": "I3: 요구한 증거 checked 이(가) 없습니다",
+        "who": null,
+        "location": {
+          "file": "c20_bad_record.goethe",
+          "role": "feature",
+          "line": 42,
+          "section": "always",
+          "row": null,
+          "statement": "I3"
+        },
+        "trace": null,
+        "params": {
+          "id": "I3",
+          "missing": "checked",
+          "kinds": [
+            "checked"
+          ]
+        },
+        "repairs": {
+          "allowed": [
+            "해당 명령을 실행해 증거를 쌓는다."
+          ],
+          "forbidden": [
+            {
+              "id": "lower-requires",
+              "text": "`requires`를 낮춘다."
+            }
+          ]
+        },
+        "ask_human": "never"
+      }
+    },
+    {
+      "statement": "I4",
+      "requires": [
+        "checked"
+      ],
+      "ok": false,
+      "status": "unmet",
+      "evidence": [],
+      "trusted": [],
+      "diagnostic": {
+        "code": "evidence-unmet",
+        "severity": "error",
+        "label": "미달",
+        "kind": null,
+        "message": "I4: 요구한 증거 checked 이(가) 없습니다",
+        "who": null,
+        "location": {
+          "file": "c20_bad_record.goethe",
+          "role": "feature",
+          "line": 44,
+          "section": "always",
+          "row": null,
+          "statement": "I4"
+        },
+        "trace": null,
+        "params": {
+          "id": "I4",
+          "missing": "checked",
+          "kinds": [
+            "checked"
+          ]
+        },
+        "repairs": {
+          "allowed": [
+            "해당 명령을 실행해 증거를 쌓는다."
+          ],
+          "forbidden": [
+            {
+              "id": "lower-requires",
+              "text": "`requires`를 낮춘다."
+            }
+          ]
+        },
+        "ask_human": "never"
+      }
+    },
+    {
+      "statement": "I5",
+      "requires": [
+        "checked",
+        "tested"
+      ],
+      "ok": false,
+      "status": "unmet",
+      "evidence": [],
+      "trusted": [],
+      "diagnostic": {
+        "code": "evidence-unmet",
+        "severity": "error",
+        "label": "미달",
+        "kind": null,
+        "message": "I5: 요구한 증거 checked, tested 이(가) 없습니다",
+        "who": null,
+        "location": {
+          "file": "c20_bad_record.goethe",
+          "role": "feature",
+          "line": 46,
+          "section": "always",
+          "row": null,
+          "statement": "I5"
+        },
+        "trace": null,
+        "params": {
+          "id": "I5",
+          "missing": "checked, tested",
+          "kinds": [
+            "checked",
+            "tested"
+          ]
+        },
+        "repairs": {
+          "allowed": [
+            "해당 명령을 실행해 증거를 쌓는다."
+          ],
+          "forbidden": [
+            {
+              "id": "lower-requires",
+              "text": "`requires`를 낮춘다."
+            }
+          ]
+        },
+        "ask_human": "never"
+      }
+    },
+    {
+      "statement": "L1",
+      "requires": [
+        "checked",
+        "monitored"
+      ],
+      "ok": false,
+      "status": "unmet",
+      "evidence": [],
+      "trusted": [],
+      "diagnostic": {
+        "code": "evidence-unmet",
+        "severity": "error",
+        "label": "미달",
+        "kind": null,
+        "message": "L1: 요구한 증거 checked, monitored 이(가) 없습니다",
+        "who": null,
+        "location": {
+          "file": "c20_bad_record.goethe",
+          "role": "feature",
+          "line": 51,
+          "section": "within",
+          "row": null,
+          "statement": "L1"
+        },
+        "trace": null,
+        "params": {
+          "id": "L1",
+          "missing": "checked, monitored",
+          "kinds": [
+            "checked",
+            "monitored"
+          ]
+        },
+        "repairs": {
+          "allowed": [
+            "해당 명령을 실행해 증거를 쌓는다."
+          ],
+          "forbidden": [
+            {
+              "id": "lower-requires",
+              "text": "`requires`를 낮춘다."
+            }
+          ]
+        },
+        "ask_human": "never"
+      }
+    }
+  ],
+  "taken_on_trust": [
+    "A2"
+  ],
+  "unmet": 8,
+  "trust": {
+    "assumptions": [
+      "A1",
+      "A2"
+    ],
+    "opaque": [
+      "A2"
+    ],
+    "delegated": [
+      "D1",
+      "D2"
+    ],
+    "outside": [
+      "O1"
+    ],
+    "handed": [
+      {
+        "row": "8",
+        "feature": "RefundOrder"
+      }
+    ],
+    "given": [
+      {
+        "statement": "I1",
+        "given": "Inventory.I2"
+      }
+    ]
+  },
+  "approved": true,
+  "unapproved": null,
+  "unbound": null,
+  "approval_stale": null,
+  "approval_record": {
+    "path": "c20_bad_record.approval",
+    "exists": false,
+    "hash": null,
+    "current_hash": "59057fab0e79",
+    "bound": false
+  }
+}

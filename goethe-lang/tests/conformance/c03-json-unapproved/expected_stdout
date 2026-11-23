@@ -227,6 +227,10 @@
   "approval": "unapproved",
   "stale": null,
   "void": null,
+  "voids": [],
+  "verified": [
+    "checked"
+  ],
   "rows": [
     {
       "statement": "lifecycle",
@@ -585,5 +589,14 @@
       ]
     },
     "ask_human": "always"
+  },
+  "unbound": null,
+  "approval_stale": null,
+  "approval_record": {
+    "path": "c03_unapproved.approval",
+    "exists": false,
+    "hash": null,
+    "current_hash": "59057fab0e79",
+    "bound": false
   }
 }

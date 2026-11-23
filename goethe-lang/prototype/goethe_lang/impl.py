@@ -15,7 +15,7 @@ from collections import Counter
 
 from .closure import closure
 from .errors import GoetheError
-from .evidence import file_hash, hashes, ledger_path, ledger_record
+from .ledger import file_hash, hashes, ledger_path, ledger_record
 from .explore import exploration_problems, explore
 from .fmt import describe, fmt_ems, fmt_trace
 from .lint import check_world_stocks, load
@@ -157,7 +157,8 @@ def compare_all(args, res, model, rep, feat, vocab, world, Service):
     res["evidence"] = {"kind": "tested", "detail": detail, "statements": ids, "impl_hash": ih}
     try:
         ledger_record(args.feature, feat.name, hashes(feat, vocab, world), "tested", detail, ids,
-                      meta={"tested_impl": {"path": rel_impl, "hash": ih}})
+                      meta={"tested_impl": {"path": rel_impl, "hash": ih, "walks": args.walks, "length": args.length,
+                                             "seed": args.seed, "max_states": args.max_states}})
     except GoetheError as e:
         return failed(res, e)
     return finish(res, 0)

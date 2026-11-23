@@ -171,3 +171,36 @@ d = fresh()
 all_evidence(d)
 edit(d, "place_order.goethe", lambda s: s.replace("approved: human, 3 questions", "approved: human, 4 questions"))
 report("2-relabel (승인 줄만 바꿈)", d, show=[r"무효"])
+
+
+# 승인 기록(0.1.13 부터)이 있을 때. 사람이 승인한 때의 해시를 기록에 적은 뒤 진술을 바꾼다.
+# 0.1.12 에는 승인 기록이 없으므로 기록 파일을 두어도 아무 일도 일어나지 않는다.
+def bind(d):
+    out = run(d, "audit", "place_order.goethe", "--json")[1]
+    rec = json.loads(out).get("approval_record")
+    h = rec["current_hash"] if rec else "000000000000"
+    write(d, "place_order.approval", f"approved by: owner\ndate: 2026-11-22\nquestions: 3\nhash: {h}\n")
+
+
+# 4-w0 + 기록
+d = fresh()
+bind(d)
+edit(d, "place_order.goethe", all_ignored)
+write(d, "noop_service.py",
+      open(os.path.join(SRC, "order_service.py"), encoding="utf-8").read()
+      .replace("def handle(self, event, order_id):", "def handle(self, event, order_id):\n        return []\n    def _handle(self, event, order_id):"))
+write(d, "log_quiet.jsonl", "".join(ln for ln in open(os.path.join(SRC, "log_ok.jsonl"), encoding="utf-8")
+                                     if '"in"' in ln))
+codes = all_evidence(d, impl="noop_service.py", log="log_quiet.jsonl")
+report(f"4-w0+기록 (check/test/monitor {codes})", d, show=[r"승인 뒤"])
+
+# 2-c1 + 기록
+d = fresh()
+bind(d)
+edit(d, "place_order.goethe", late_ignored)
+write(d, "late_ignored_service.py", open(os.path.join(SRC, "order_service.py"), encoding="utf-8").read()
+      .replace('return [("RefundRequested", oid)]', 'return []'))
+write(d, "log_ignored.jsonl", "".join(ln for ln in open(os.path.join(SRC, "log_ok.jsonl"), encoding="utf-8")
+                                       if "RefundRequested" not in ln))
+codes = all_evidence(d, impl="late_ignored_service.py", log="log_ignored.jsonl")
+report(f"2-c1+기록 (check/test/monitor {codes})", d, show=[r"승인 뒤"])

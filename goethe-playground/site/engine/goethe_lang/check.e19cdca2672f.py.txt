@@ -6,8 +6,13 @@ run_check 가 결과를 만들고 print_check 가 그것을 찍는다(result).
 """
 from .closure import closure
 from .errors import GoetheError
+<<<<<<<< HEAD:goethe-playground/site/engine/goethe_lang/check.e19cdca2672f.py.txt
 from .evidence import hashes, ledger_record
 from .explore import exploration_problems, explore, run_example, saturation_notes
+========
+from .ledger import hashes, ledger_record
+from .explore import exploration_problems, explore, run_example
+>>>>>>>> 3fd46c2 (승인 기록을 해시로 내용에 묶고, 감사가 장부의 기계 증거를 다시 만들어 확인하게 함 (C-20 증거, 발견 2, 4)):goethe-playground/site/engine/goethe_lang/check.3c6e66f566c1.py.txt
 from .fmt import describe, fmt_trace
 from .lint import check_example_orders, check_world_stocks, load
 from .model import Model
@@ -81,7 +86,8 @@ def run_check(args):
     res["evidence"] = {"kind": "checked", "detail": f"checked up to {world.name}", "statements": ids}
     try:
         ledger_record(args.feature, feat.name, hashes(feat, vocab, world),
-                      "checked", res["evidence"]["detail"], ids)
+                      "checked", res["evidence"]["detail"], ids,
+                      meta={"checked_run": {"max_states": args.max_states}})   # 감사가 다시 돌릴 때 쓴다
     except GoetheError as e:
         return failed(res, e)
     return finish(res, 0)

@@ -1,72 +1,118 @@
 # -*- coding: utf-8 -*-
-"""증거 장부와 감사(명령 audit).
+"""감사(명령 audit): 문장별 요구 증거와 달성 증거, 승인, 신뢰 목록.
 
-명령이 얻은 증거를 .goethe-evidence.json 에 진술의 해시와 함께 적고, audit 가 문장별 요구와 견준다.
-진술, 어휘, 범위 중 하나라도 바뀌면 이전 증거는 무효다. tested 증거는 구현 파일의 해시에도 묶인다.
+장부(ledger.py)의 증거를 문장별 요구(requires)와 견준다. 진술, 어휘, 범위가 바뀌었으면 장부는 모두 무효다.
+감사는 장부의 기계 증거를 믿지 않는다. 장부에 적힌 실행(상태 상한, 구현과 실행 인자, 로그)으로
+check, test, monitor 를 장부에 쓰지 않은 채 다시 돌려, 다시 만들어진 증거만 증거로 친다(C-20, 발견 4).
+그래서 이 모듈은 check, impl, monitor 를 부르며 패키지의 모듈 가운데 맨 아래(cli 바로 위)에 있다.
 requires 가 없는 문장은 미달이다. assumed 는 증거가 아니므로 충족이 아니라 신뢰(증거 없음)로 보이고,
 opaque 가정 말고는 요구할 수 없다(guide-ai.md 4절). 다른 문장의 assumed 는 미달이다(C-20, 발견 4).
+승인 줄이 승인이면 기능 옆의 승인 기록(<기능>.approval)의 해시와 견준다. 다르면 실패이고,
+기록이 없으면 P-10 까지는 주의만 찍는다(C-20, 발견 2).
 """
-import hashlib
-import json
+import argparse
 import os
 
+from .check import run_check
 from .errors import GoetheError
+from .impl import run_test
+from .ledger import (approval_hash, approval_load, approval_path, dry_run, file_hash, hashes, ledger_load,
+                     ledger_path)
 from .lint import load
+from .monitor import run_monitor
 from .registry import diag, part
 from .result import add, failed, finish, new, warn
-from .syntax import read_lines, rel
+from .syntax import rel
 
 
-# ───────────────────────── 증거 장부 ─────────────────────────
+# ───────────────────────── 장부의 증거를 다시 만들기 ─────────────────────────
 
-def spec_hash(*paths):
-    h = hashlib.sha256()
-    for p in paths:
-        for ln in read_lines(p):
-            norm = " ".join(ln.split())
-            if norm:
-                h.update(norm.encode("utf-8") + b"\n")
-    return h.hexdigest()[:12]
+def _ok(res):
+    return res.get("exit") == 0 and res.get("evidence")
 
 
-def ledger_path(feature_path):
-    return os.path.join(os.path.dirname(os.path.abspath(feature_path)), ".goethe-evidence.json")
+def rerun(args, entry, items):
+    """장부에 적힌 실행으로 기계 증거를 다시 만든다. (다시 만든 증거 {문장: {종류: 글}}, [(종류, 무효의 이유)]) 를 돌려준다."""
+    claimed = {}
+    for sid, got in items.items():
+        for k, d in got.items():
+            claimed.setdefault(k, {})[sid] = d
+    base = os.path.dirname(ledger_path(args.feature))
+    made, voids = {}, []
+
+    def confirm(kind, res, sids=None):
+        """다시 돌린 결과 res 가 만든 증거를 담는다. 장부가 적은 것 가운데 다시 만들어지지 않은 문장을 돌려준다."""
+        ev = res["evidence"]
+        for sid in ev["statements"]:
+            if sids is None or sid in sids:
+                made.setdefault(sid, {})[kind] = ev["detail"]
+
+    with dry_run():
+        if "checked" in claimed:
+            run = entry.get("checked_run")
+            if not isinstance(run, dict) or not isinstance(run.get("max_states"), int):
+                voids.append(("checked", part("checked-void", "no-run")))
+            else:
+                r = run_check(argparse.Namespace(cmd="check", feature=args.feature, world=args.world,
+                                                 max_states=run["max_states"], json=True))
+                if _ok(r):
+                    confirm("checked", r)
+                else:
+                    voids.append(("checked", part("checked-void", "failed")))
+        if "tested" in claimed:
+            run = entry.get("tested_impl", {})
+            keys = ("walks", "length", "seed", "max_states")
+            if not all(isinstance(run.get(k), int) for k in keys):
+                voids.append(("tested", part("tested-void", "no-run")))
+            else:
+                r = run_test(argparse.Namespace(cmd="test", feature=args.feature, world=args.world,
+                                                impl=os.path.join(base, run["path"]), json=True,
+                                                **{k: run[k] for k in keys}))
+                if _ok(r):
+                    confirm("tested", r)
+                else:
+                    voids.append(("tested", part("tested-void", "failed", path=run["path"])))
+        if "monitored" in claimed:
+            logs = entry.get("monitored_logs") if isinstance(entry.get("monitored_logs"), dict) else {}
+            for name in sorted({d.split(", ", 1)[-1] for d in claimed["monitored"].values()}):
+                want = {sid for sid, d in claimed["monitored"].items() if d.split(", ", 1)[-1] == name}
+                run = logs.get(name)
+                if not isinstance(run, dict) or not isinstance(run.get("path"), str):
+                    voids.append(("monitored", part("monitored-void", "no-run", log=name)))
+                    continue
+                p = os.path.join(base, run["path"])
+                if not os.path.exists(p):
+                    voids.append(("monitored", part("monitored-void", "missing", path=run["path"])))
+                    continue
+                r = run_monitor(argparse.Namespace(cmd="monitor", feature=args.feature, world=args.world,
+                                                   log=p, json=True))
+                if _ok(r):
+                    confirm("monitored", r, want)
+                else:
+                    voids.append(("monitored", part("monitored-void", "failed", log=name)))
+    for kind, got in sorted(claimed.items()):
+        if kind not in ("checked", "tested", "monitored") or any(k == kind for k, _ in voids):
+            continue
+        differ = sorted(sid for sid, d in got.items() if made.get(sid, {}).get(kind) != d)
+        if differ:
+            voids.append((kind, _differs(kind, ", ".join(differ))))
+    return made, voids
 
 
-def ledger_load(feature_path):
-    p = ledger_path(feature_path)
-    if os.path.exists(p):
-        with open(p, encoding="utf-8") as fh:
-            try:
-                led = json.load(fh)
-            except ValueError:
-                led = None
-        if not isinstance(led, dict):
-            raise GoetheError("ledger-syntax", {"file": rel(p), "role": "ledger"}, path=rel(p))
-        return led
-    return {}
+def _differs(kind, statements):
+    if kind == "checked":
+        return part("checked-void", "differs", statements=statements)
+    if kind == "tested":
+        return part("tested-void", "differs", statements=statements)
+    return part("monitored-void", "differs", statements=statements)
 
 
-def file_hash(path):
-    with open(path, "rb") as fh:
-        return hashlib.sha256(fh.read()).hexdigest()[:12]
-
-
-def ledger_record(feature_path, feat_name, shash, kind, detail, stmt_ids, meta=None):
-    led = ledger_load(feature_path)
-    entry = led.get(feat_name)
-    if not entry or entry.get("spec_hash") != shash:
-        entry = {"spec_hash": shash, "items": {}}   # 진술이 바뀌면 이전 증거는 무효
-    entry.update(meta or {})
-    for sid in stmt_ids:
-        entry["items"].setdefault(sid, {})[kind] = detail
-    led[feat_name] = entry
-    with open(ledger_path(feature_path), "w", encoding="utf-8") as fh:
-        json.dump(led, fh, ensure_ascii=False, indent=2)
-
-
-def hashes(feat, vocab, world):
-    return spec_hash(feat.path, vocab.path, world.path)
+def _void(kind, at, why):
+    if kind == "checked":
+        return diag("checked-void", at, reason=why)
+    if kind == "tested":
+        return diag("tested-void", at, reason=why)
+    return diag("monitored-void", at, reason=why)
 
 
 # ───────────────────────── 명령: audit ─────────────────────────
@@ -86,7 +132,8 @@ def run_audit(args):
     stale = bool(entry) and entry.get("spec_hash") != shash
     items = {} if stale else entry.get("items", {})
     lpath, fpath = rel(ledger_path(args.feature)), rel(feat.path)
-    res.update(feature=feat.name, spec_hash=shash, approval=feat.approval, stale=None, void=None)
+    res.update(feature=feat.name, spec_hash=shash, approval=feat.approval, stale=None, void=None, voids=[],
+               verified=[])
     if stale:
         res["stale"] = add(res, diag("ledger-stale", {"file": lpath, "role": "ledger"}))
     void = None   # tested 증거는 구현의 해시에도 묶인다. 구현이 바뀌었으면 무효다.
@@ -104,6 +151,17 @@ def run_audit(args):
     if void:
         res["void"] = add(res, diag("tested-void", {"file": lpath, "role": "ledger"}, reason=void))
         items = {sid: {k: d for k, d in got.items() if k != "tested"} for sid, got in items.items()}
+    # 남은 기계 증거는 장부를 믿지 않고 다시 만들어 본다. 다시 만들어진 것만 증거다.
+    items = {sid: {k: d for k, d in got.items() if k in ("checked", "tested", "monitored")}
+             for sid, got in items.items()}
+    try:
+        made, voids = rerun(args, entry, items)
+    except GoetheError as e:
+        return failed(res, e)
+    for kind, why in voids:
+        res["voids"].append(add(res, _void(kind, {"file": lpath, "role": "ledger"}, why)))
+    res["verified"] = sorted({k for got in made.values() for k in got})
+    items = {sid: {k: d for k, d in got.items() if made.get(sid, {}).get(k) == d} for sid, got in items.items()}
     sections = [("lifecycle", "lifecycle", feat.lifecycle_requires, feat.section_lines.get("lifecycle"))]
     sections += [(a["id"], "assumes", a["requires"], a.get("line")) for a in feat.assumptions]
     sections += [(i["id"], "always", i["requires"], i.get("line")) for i in feat.invariants]
@@ -145,19 +203,34 @@ def run_audit(args):
         "handed": [{"row": i, "feature": h} for i, h in handed],
         "given": [{"statement": i["id"], "given": i["given"]} for i in feat.invariants if i["given"]]}
     res["approved"] = feat.approval.startswith("approved")
-    res["unapproved"] = None
+    res["unapproved"] = res["unbound"] = res["approval_stale"] = None
+    ahash, apath = approval_hash(feat, vocab, world), rel(approval_path(args.feature))
+    res["approval_record"] = {"path": apath, "exists": False, "hash": None, "current_hash": ahash, "bound": False}
     if not res["approved"]:
         res["unapproved"] = add(res, diag("unapproved", {"file": fpath, "role": "feature", "line": None}))
-    return finish(res, 1 if (unmet or not res["approved"]) else 0)
+    else:
+        try:
+            record = approval_load(args.feature)
+        except GoetheError as e:
+            return failed(res, e)
+        at = {"file": apath, "role": "approval"}
+        if record is None:      # P-10 까지는 주의만 찍는다(소유자가 PR #20 에서 정함)
+            res["unbound"] = add(res, diag("approval-unbound", at, path=apath, hash=ahash))
+        else:
+            res["approval_record"].update(exists=True, hash=record["hash"], bound=record["hash"] == ahash)
+            if record["hash"] != ahash:
+                res["approval_stale"] = add(res, diag("approval-stale", at, path=apath, recorded=record["hash"],
+                                                      current=ahash))
+    return finish(res, 1 if (unmet or not res["approved"] or res["approval_stale"]) else 0)
 
 
 def print_audit(res):
     if "feature" not in res:
         return
     print(f"감사 보고: {res['feature']}   진술 해시 {res['spec_hash']}   {res['approval']}")
-    for key in ("stale", "void"):
-        if res[key]:
-            print(f"  {res[key]['label']}  {res[key]['message']}")
+    for d in [res["stale"], res["void"]] + res["voids"]:
+        if d:
+            print(f"  {d['label']}  {d['message']}")
     print(f"\n  {'문장':<8}{'요구':<18}{'상태':<4}달성한 증거")
     for r in res["rows"]:
         shown = "; ".join(r["evidence"]) or ("증거 없음" if r["status"] == "trusted" else "없음")
@@ -179,10 +252,14 @@ def print_audit(res):
           + ", ".join(f"#{h['row']} → {h['feature']}" for h in tr["handed"]))
     print(f"  이 기능 밖의 문장에 기댄 것 {len(tr['given'])}개 (확인하지 않음): "
           + ", ".join(f"{g['statement']} given {g['given']}" for g in tr["given"]))
-    if res["unapproved"]:
-        print(f"\n  {res['unapproved']['label']}  {res['unapproved']['message']}")
+    for key in ("unapproved", "unbound", "approval_stale"):
+        if res[key]:
+            print(f"\n  {res[key]['label']}  {res[key]['message']}")
     if res["exit"]:
-        print(f"\n결과: 실패. 요구 증거 미달 {res['unmet']}건.")
+        why = [f"요구 증거 미달 {res['unmet']}건."] if res["unmet"] else []
+        why += ["승인되지 않은 진술입니다."] if res["unapproved"] else []
+        why += ["승인 뒤에 진술이 바뀌었습니다."] if res["approval_stale"] else []
+        print(f"\n결과: 실패. {' '.join(why)}")
     elif res["taken_on_trust"]:
         t, n = res["taken_on_trust"], len(res["rows"])
         print(f"\n결과: 통과. 문장 {n}개 가운데 {n - len(t)}개가 요구한 증거를 갖췄고, "
