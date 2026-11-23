@@ -9,6 +9,8 @@ tests/c20_compare_experiments.py 가 돌린다. 이 스크립트는 그 둘에 �
 
 - 발견 5, 8, 13 의 카운터 포화: 모델 단위(PR #21)가 변경 조각에 표로만 적은 실험(S/sound/s5, S/robust/kr 의 서술)
 - 발견 13 의 입력 견고성: C-03(0.1.11)이 다시 만든 보고서의 다섯 항목(S/robust 의 서술)
+- 보고서의 다른 실험 가운데 단위들의 기록에 없던 것(발견 4 의 e1, e2, S/scale, 시연의 둘째 로그, 발견 5 의
+  impl_paid_cancel, log_handled, 발견 13 의 불건전한 "동치" s7·B1). 마무리 PR 의 독립 검토가 짚었다
 
 보고서의 실험 사본(S/)은 저장소에 없어서 보고서의 서술대로 place_order.goethe 에서 다시 만들었다.
 이름의 앞자리는 발견 번호다. 시험이 아니라 기록이다. 아직 열린 구멍도 그대로 찍히며, 닫힌 구멍은 적합성 사례가 지킨다
@@ -127,3 +129,121 @@ d = fresh()
 f = variant(d, rep("I3  for every order in orders: count of PaymentRequested(order) at most 1",
                    "I3  for every 주문 in orders: count of PaymentRequested(주문) at most 1"))
 check("13-hangul (식 안의 한글 식별자)", d, f, pat=r"^오류|^\s*오류")
+
+# ── 보고서의 다른 실험(단위들의 기록에 없던 것). 마무리의 독립 검토가 다시 돌리라고 짚은 것 ──
+
+
+def cmd(name, d, *args, pat=r"^결과|판정"):
+    code, out = run(d, *args)
+    print(f"{name}: {args[0]} 종료 코드 {code}  {pick(out, pat)}")
+    return out
+
+
+def evidence(d, impl="order_service.py", *extra):
+    run(d, "check", "place_order.goethe")
+    run(d, "test", "place_order.goethe", "--impl", impl, *extra)
+    run(d, "monitor", "place_order.goethe", "log_ok.jsonl")
+
+
+# 4-e1: 빈 로그는 monitored 를 주지 않는다(0.1.1 에서 닫힘. 단위 시험 test_empty_log_is_not_evidence)
+d = fresh()
+open(os.path.join(d, "empty.jsonl"), "w").close()
+cmd("4-e1     (빈 로그의 monitor)", d, "monitor", "place_order.goethe", "empty.jsonl", pat=r"증거|결과")
+shutil.rmtree(d)
+
+# 4-e2: test 뒤에 구현을 바꾸면 tested 가 무효(0.1.1 에서 닫힘. 단위 시험 test_changed_implementation_voids_tested)
+d = fresh()
+evidence(d)
+with open(os.path.join(d, "order_service.py"), "a", encoding="utf-8") as fh:
+    fh.write("\n# 바꿈\n")
+out = cmd("4-e2     (test 뒤에 구현을 바꿈)", d, "audit", "place_order.goethe")
+print("    " + pick(out, r"tested 증거를 무효"))
+shutil.rmtree(d)
+
+# 4-scale: 상한에 걸린 탐색은 실패(0.1.1 에서 닫힘. 사례 c03-json-truncated)
+d = fresh()
+with open(os.path.join(d, "big.world"), "w", encoding="utf-8") as fh:
+    fh.write("world small\n  stock A: on_hand 9\n  stock B: on_hand 9\n"
+             + "".join(f"  order o{i}: A x 1, B x 1\n" for i in range(1, 7)))
+cmd("4-scale  (주문 6개의 범위)", d, "check", "place_order.goethe", "--world", "big.world", pat=r"상한|^결과")
+shutil.rmtree(d)
+
+# 4-late: 시연의 둘째 로그. 위반을 관측한 monitor 뒤에도 감사가 첫 로그의 monitored 로 통과하는지(실패가 증거를 취소하는지)
+d = fresh()
+evidence(d)
+cmd("4-late   (log_late.jsonl 의 monitor)", d, "monitor", "place_order.goethe", "log_late.jsonl")
+out = cmd("4-late   (그 뒤의 감사)", d, "audit", "place_order.goethe")
+print("    " + pick(out, r"^  L1 "))
+shutil.rmtree(d)
+
+# 4-weak: 장부의 test 인자(--walks 0 --length 0)로 사건 40개 뒤 환불을 잃는 구현의 증거를 만든 뒤의 감사
+d = fresh()
+run(d, "check", "place_order.goethe")
+run(d, "test", "place_order.goethe", "--impl", "c20_impl_late_loss.py", "--walks", "0", "--length", "0")
+run(d, "monitor", "place_order.goethe", "log_ok.jsonl")
+out = cmd("4-weak   (무작위 실행 없이 만든 tested, 늦은 버그의 구현)", d, "audit", "place_order.goethe")
+print("    " + pick(out, r"^  lifecycle "))
+shutil.rmtree(d)
+
+# 5-self: 이 기능 안에서 판정할 수 있지만 보지 않는 참조
+for label, fn in (("handled by PlaceOrder(자기 자신에게 넘김)", rep("handled by RefundOrder", "handled by PlaceOrder")),
+                  ("handled by refund order(기능 이름의 꼴이 아님)", rep("handled by RefundOrder", "handled by refund order")),
+                  ("I1 의 given PlaceOrder.I1(자기 자신)", rep("given Inventory.I2", "given PlaceOrder.I1"))):
+    d = fresh()
+    check(f"5-self   ({label})", d, variant(d, fn), pat=r"^\s*오류")
+
+# 5-paid-cancel: 넘긴 칸(Paid, Cancel)에서 재고를 풀고 Paid 에 머무는 구현(S/gaming/impls/impl_paid_cancel. 넘긴 칸 너머는 P-02)
+d = fresh()
+with open(os.path.join(d, "order_service.py"), encoding="utf-8") as fh:
+    s = fh.read()
+s2 = s.replace('            raise NotImplementedError("결제 완료 뒤의 취소는 RefundOrder 기능이 다룬다")',
+               '            return [("StockReleased", oid, sku, qty) for sku, qty in o["lines"]]')
+assert s2 != s
+with open(os.path.join(d, "paid_cancel.py"), "w", encoding="utf-8") as fh:
+    fh.write(s2)
+cmd("5-paid-cancel (넘긴 칸에서 재고를 풀고 Paid 에 머묾)", d, "test", "place_order.goethe", "--impl", "paid_cancel.py",
+    pat=r"^(결과|오류)")
+shutil.rmtree(d)
+
+# 5-handled-log: 다른 기능이 결제 완료 주문을 취소하고 환불한 로그(S/exer/log_handled. 넘긴 칸 너머의 감시는 P-02)
+d = fresh()
+with open(os.path.join(d, "handled.jsonl"), "w", encoding="utf-8") as fh:
+    for t, dr, ev, extra in ((0, "in", "Submit", {}), (0, "out", "StockReserved", {"sku": "A", "qty": 2}),
+                             (0, "out", "StockReserved", {"sku": "B", "qty": 1}), (0, "out", "PaymentRequested", {}),
+                             (3, "in", "PaymentApproved", {}), (3, "out", "OrderConfirmed", {}),
+                             (9, "in", "Cancel", {}), (9, "out", "StockReleased", {"sku": "A", "qty": 2}),
+                             (9, "out", "StockReleased", {"sku": "B", "qty": 1}), (9, "out", "RefundRequested", {})):
+        fh.write('{"t": %d, "dir": "%s", "event": "%s", "order": "o1"%s}\n'
+                 % (t, dr, ev, "".join(f', "{k}": {v!r}'.replace("'", '"') for k, v in extra.items())))
+out = cmd("5-handled-log (다른 기능이 취소하고 환불한 로그)", d, "monitor", "place_order.goethe", "handled.jsonl", pat=r"^결과")
+print(f"    발견 {sum(1 for ln in out.splitlines() if ln.strip().startswith('발견'))}건")
+shutil.rmtree(d)
+
+# 13-equiv: 불건전한 "동치"(S/sound/s7, S/defects/runs/B1). diff 가 새 쪽의 어휘·범위와 resting 을 보는지
+d = fresh()
+os.mkdir(os.path.join(d, "new"))
+for n in ("place_order.goethe", "commerce.goethe", "small.world"):
+    shutil.copy(os.path.join(d, n), os.path.join(d, "new", n))
+p = os.path.join(d, "new", "commerce.goethe")
+with open(p, encoding="utf-8") as fh:
+    s = fh.read()
+with open(p, "w", encoding="utf-8") as fh:
+    fh.write(s.replace("available(stock of line.sku) at least line.quantity", "available(stock of line.sku) at least 0"))
+code, out = run(d, "check", "new/place_order.goethe")
+print(f"13-equiv-vocab (새 쪽 어휘의 all_lines_fit 을 늘 참으로): 새 쪽 check 종료 코드 {code}")
+cmd("13-equiv-vocab", d, "diff", "place_order.goethe", "new/place_order.goethe")
+shutil.rmtree(d)
+d = fresh()
+os.mkdir(os.path.join(d, "new"))
+for n in ("place_order.goethe", "commerce.goethe"):
+    shutil.copy(os.path.join(d, n), os.path.join(d, "new", n))
+with open(os.path.join(d, "new", "small.world"), "w", encoding="utf-8") as fh:
+    fh.write("world small\n  stock A: on_hand 3\n  stock B: on_hand 1\n  order o1: A x 2, B x 1\n")
+cmd("13-equiv-world (새 쪽 범위를 주문 하나로)", d, "diff", "place_order.goethe", "new/place_order.goethe")
+shutil.rmtree(d)
+d = fresh()
+f = variant(d, rep("resting: Draft, Paid, Cancelled", "resting: Draft, Cancelled"))
+code, out = run(d, "check", f)
+print(f"13-equiv-resting (resting 에서 Paid 를 뺌): check 종료 코드 {code}")
+cmd("13-equiv-resting", d, "diff", f, "place_order.goethe")
+shutil.rmtree(d)

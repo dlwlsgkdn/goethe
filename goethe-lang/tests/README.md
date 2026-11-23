@@ -186,7 +186,7 @@ goethe-playground가 같은 인터프리터에서 부르는 `goethe.run(argv, pr
 
 ### 마무리의 실험 기록 (C-20)
 
-C-20 마무리는 이전 평가의 실험을 세 기록으로 다시 돌립니다. 위의 두 기록(`c20_evidence_experiments.py`, `c20_compare_experiments.py`)에 더해, 모델 단위의 실험(발견 5, 8, 13의 카운터 포화)과 C-03이 0.1.11에 다시 만든 입력 견고성의 다섯 항목(발견 13)을 `c20_finish_experiments.py`가 돌립니다(`python3 -m tests.c20_finish_experiments`). 시험이 아니라 기록이며, 아직 열린 구멍도 함께 찍고, 닫힌 구멍에는 그것을 지키는 적합성 사례의 이름을 붙여 찍습니다.
+C-20 마무리는 이전 평가의 실험을 세 기록으로 다시 돌립니다. 위의 두 기록(`c20_evidence_experiments.py`, `c20_compare_experiments.py`)에 더해, 모델 단위의 실험(발견 5, 8, 13의 카운터 포화)과 C-03이 0.1.11에 다시 만든 입력 견고성의 다섯 항목(발견 13), 그리고 보고서의 다른 실험 가운데 단위들의 기록에 없던 것(발견 4의 빈 로그·바뀐 구현·큰 범위·시연의 둘째 로그, 발견 5의 넘긴 칸, 발견 13의 "동치")을 `c20_finish_experiments.py`가 돌립니다(`python3 -m tests.c20_finish_experiments`). 시험이 아니라 기록이며, 아직 열린 구멍도 함께 찍고, 닫힌 구멍에는 그것을 지키는 적합성 사례의 이름을 붙여 찍습니다.
 
 ## 문서 출력 검사
 
