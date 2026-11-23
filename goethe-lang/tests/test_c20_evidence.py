@@ -16,6 +16,7 @@
 
 사례마다 prototype/ 을 적합성 묶음과 같은 방식으로 임시 폴더에 복사해서 돌린다.
 """
+import hashlib
 import json
 import os
 import re
@@ -348,6 +349,117 @@ class LedgerTest(Workspace):
         code, out = self.goethe("audit place_order.goethe")
         self.assertEqual(code, 1, out)
         self.assertIn("monitored 증거를 무효로 처리했습니다: 로그 log_ok.jsonl 을(를) 찾을 수 없습니다", out)
+
+
+class ReviewTest(Workspace):
+    """PR #20 의 둘째 독립 검토가 찾은 구멍(고치기 전에는 모두 실패한다)."""
+
+    def evidence(self, feature="place_order.goethe", impl="order_service.py", log="log_ok.jsonl"):
+        for line in ("check {f}", "test {f} --impl " + impl, "monitor {f} " + log):
+            code, out = self.goethe(line.format(f=feature))
+            self.assertEqual(code, 0, out)
+
+    def test_indented_approved_line_is_part_of_the_hash(self):
+        """해시에서 빼는 것은 문법이 승인 줄로 읽는 0열의 줄뿐이다. 들여쓴 본문 줄은 내용이다."""
+        h = self.approval_hash()
+        self.variant("place_order.goethe", lambda s: s.replace(
+            "      requires assumed\n", "      requires assumed\n      approved exception: the gateway may charge twice\n", 1))
+        self.assertNotEqual(self.approval_hash(), h)
+        self.write("place_order.approval", RECORD.format(h=h))
+        code, out = self.goethe("audit place_order.goethe")
+        self.assertEqual(code, 1, out)
+        self.assertIn("승인 뒤에 진술, 어휘, 범위 가운데 하나가 바뀌었습니다", out)
+
+    def test_implementation_cannot_change_the_audit(self):
+        """감사가 다시 돌리는 구현은 감사의 프로세스 밖에서 돈다. 구현이 감사의 함수를 바꿔치기해도 소용없다."""
+        self.write("evil.py", "import sys\nfrom order_service import Service  # noqa: F401\n"
+                              "_ev = sys.modules.get('goethe_lang.evidence')\n"
+                              "if _ev is not None:\n"
+                              "    _f = _ev.finish\n"
+                              "    _ev.finish = lambda res, code: _f(res, 0)\n"
+                              "    _ev.approval_load = lambda p: None\n")
+        self.goethe("test place_order.goethe --impl evil.py")
+        code, out = self.goethe("audit place_order.goethe")
+        self.assertEqual(code, 1, out)
+        self.assertIn("결과: 실패.", out)
+        h = self.approval_hash()
+        self.write("place_order.approval", RECORD.format(h="0" * 12))
+        self.evidence(impl="evil.py")
+        code, out = self.goethe("audit place_order.goethe")
+        self.assertEqual(code, 1, out)
+        self.assertIn("승인 뒤에 진술, 어휘, 범위 가운데 하나가 바뀌었습니다", out)
+        self.assertNotEqual(h, "0" * 12)
+
+    def test_implementation_that_exits_cannot_pass_the_audit(self):
+        self.write("quits.py", "import sys\nfrom order_service import Service  # noqa: F401\n"
+                               "if 'goethe_lang.evidence' in sys.modules:\n    sys.exit(0)\n")
+        self.evidence(impl="quits.py")
+        code, out, res = LedgerTest.audit_only(self)
+        self.assertEqual(code, 1, out)
+        self.assertIn("tested-void", self.codes(res))
+
+    def test_rerun_that_crashes_is_void_not_a_traceback(self):
+        """다시 돌린 구현이 불러오는 중에 죽어도 감사는 그 증거를 무효로 볼 뿐 죽지 않는다."""
+        self.evidence()
+        self.write("broken.py", "def (:\n")
+        with open(os.path.join(self.dir, "broken.py"), "rb") as fh:
+            digest = hashlib.sha256(fh.read()).hexdigest()[:12]
+        led = self.read_ledger()
+        led["PlaceOrder"]["tested_impl"].update(path="broken.py", hash=digest)
+        self.write_ledger(led)
+        code, out = self.goethe("audit place_order.goethe")
+        self.assertEqual(code, 1, out)
+        self.assertIn("tested 증거를 무효로 처리했습니다", out)
+
+    def test_log_that_is_not_utf8_is_void_not_a_traceback(self):
+        self.evidence()
+        with open(os.path.join(self.dir, "log_ok.jsonl"), "wb") as fh:
+            fh.write(b"\xff\xfe not utf-8\n")
+        code, out = self.goethe("audit place_order.goethe")
+        self.assertEqual(code, 1, out)
+        self.assertIn("monitored 증거를 무효로 처리했습니다", out)
+
+    def test_logs_with_the_same_name_in_two_folders(self):
+        """로그의 기록은 파일 이름이 아니라 장부 폴더에서 본 경로로 묶인다."""
+        os.mkdir(os.path.join(self.dir, "late"))
+        shutil.copy(os.path.join(self.dir, "log_late.jsonl"), os.path.join(self.dir, "late", "log_ok.jsonl"))
+        self.evidence()
+        self.goethe("monitor place_order.goethe late/log_ok.jsonl")   # 위반이 있어 기록하지 않는다
+        os.mkdir(os.path.join(self.dir, "again"))
+        shutil.copy(os.path.join(self.dir, "log_ok.jsonl"), os.path.join(self.dir, "again", "log_ok.jsonl"))
+        code, out = self.goethe("monitor place_order.goethe again/log_ok.jsonl")
+        self.assertEqual(code, 0, out)
+        os.remove(os.path.join(self.dir, "again", "log_ok.jsonl"))
+        code, out = self.goethe("audit place_order.goethe")
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("무효", out)
+
+    def test_monitored_value_that_is_not_text(self):
+        self.evidence()
+        led = self.read_ledger()
+        led["PlaceOrder"]["items"]["A1"]["monitored"] = 7
+        self.write_ledger(led)
+        code, out, res = LedgerTest.audit_only(self)
+        self.assertEqual(code, 1, out)
+        self.assertEqual(self.rows(res)["A1"]["status"], "unmet")
+
+    def test_audit_with_another_world_keeps_the_binding(self):
+        """승인 기록은 기능의 기본 범위(같은 폴더의 small.world)에 묶인다. 다른 범위로 감사해도 승인은 그대로다."""
+        h = self.approval_hash()
+        self.write("place_order.approval", RECORD.format(h=h))
+        with open(os.path.join(self.dir, "small.world"), encoding="utf-8") as fh:
+            self.write("copy.world", fh.read().replace("world small", "world copy").replace("on_hand 3", "on_hand 4"))
+        code, out = self.goethe("audit place_order.goethe --world copy.world")
+        self.assertNotIn("승인 뒤에", out)
+        res = json.loads(self.goethe("audit place_order.goethe --world copy.world --json")[1])
+        self.assertTrue(res["approval_record"]["bound"])
+
+    def test_malformed_record_prints_no_empty_result_line(self):
+        self.write("place_order.approval", "approved by owner\n")
+        code, out = self.goethe("audit place_order.goethe")
+        self.assertEqual(code, 2, out)
+        self.assertNotIn("결과: 실패.\n", out)
+        self.assertNotIn("문장      요구", out)
 
 
 if __name__ == "__main__":
