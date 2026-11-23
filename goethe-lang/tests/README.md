@@ -133,12 +133,18 @@ goethe-playground가 같은 인터프리터에서 부르는 `goethe.run(argv, pr
 | `c20-handled-no-target` | 5 | `c20_handled_no_target.goethe`: 8행을 `handled by`(기능 이름 없음)로 |
 | `c20-given-self` | 5 | `c20_given_self.goethe`: I1의 `given`을 이 기능의 없는 문장 `PlaceOrder.I9`로 |
 | `c20-given-form` | 5 | `c20_given_form.goethe`: I1의 `given`을 `<기능>.<문장 번호>` 꼴이 아닌 `Inventory`로 |
+| `c20-handled-self` | 5 | `c20_handled_self.goethe`: 8행을 이 기능 자신에게 넘기는 `handled by PlaceOrder`로 |
+| `c20-handled-form` | 5 | `c20_handled_form.goethe`: 8행을 기능 이름의 꼴이 아닌 `handled by refund order`로 |
+| `c20-given-circular` | 5 | `c20_given_circular.goethe`: I1의 `given`을 I1 자신인 `PlaceOrder.I1`로 |
 | `c20-within-unknown-event` | 8 | `c20_within_event.goethe`: L1의 기점 사건을 오타 `PaymentRequsted`로 |
 | `c20-within-unknown-state` | 8 | `c20_within_state.goethe`: L1의 `is one of`에 어휘에 없는 상태 `Refunded`를 더함 |
 | `c20-within-vacuous` | 8 | `c20_within_vacuous.goethe`: L1의 기점을 이 범위에서 한 번도 내보내지 않는 `Alert`로 |
 | `c20-json-references` | 5, 8 | `c20_references.goethe`: 위의 닫힘 검사 오류 다섯을 한 진술에 모음 |
+| `c20-json-handled-self`, `c20-json-handled-form`, `c20-json-given-circular` | 5 | 위의 셋의 JSON 판 |
 | `c20-json-within-vacuous` | 8 | `c20-within-vacuous`의 JSON 판 |
 | `c20-json-saturated` | 13 | `fixtures/booking`의 `check`. 탐색 중에 `RequestDeclined`의 횟수가 3을 넘어 `주의`가 나지만 통과는 그대로입니다(사람용 출력은 `c06-booking-check`) |
+
+`c20-handled-self`, `c20-handled-form`, `c20-given-circular`과 그 JSON 판은 발견 5의 남은 부분 가운데 기능을 찾는 범위와 무관하게 이 기능 안에서 판정할 수 있는 셋입니다. 0.1.14까지의 검사기에서는 통과하던 입력입니다. 다른 기능을 가리키는 참조(`handled by NoSuchFeature`, `given Nonexistent.I99`)의 대상은 찾는 범위가 정해지지 않아 아직 보지 않습니다.
 
 `test_c20_model.py`가 같은 구멍을 시험으로 확인하고, 바르게 쓴 진술(이 기능의 있는 문장에 기댄 `given`, 순서를 바꾼 상태 목록)은 그대로 통과하는지, 식의 비교만 3을 넘는 입력에는 포화를 보고하지 않는지(C-03의 `count-over-cap`과 겹치지 않음)도 봅니다.
 

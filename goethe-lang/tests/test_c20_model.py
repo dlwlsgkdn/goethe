@@ -51,6 +51,10 @@ class MustFail(Base):
         "handled-no-target": [("| handled by RefundOrder |", "| handled by |")],
         "given-unknown-statement": [("given Inventory.I2", "given PlaceOrder.I9")],
         "given-form": [("given Inventory.I2", "given Inventory")],
+        # 발견 5의 남은 부분 가운데 찾는 범위와 무관한 것: 자기 자신에게 넘김, 꼴이 틀린 이름, 자기 문장에 기댐
+        "handled-self": [("| handled by RefundOrder |", "| handled by PlaceOrder |")],
+        "handled-form": [("| handled by RefundOrder |", "| handled by refund order |")],
+        "given-circular": [("given Inventory.I2", "given PlaceOrder.I1")],
         # 발견 8: 기한이 가리키는 없는 사건과 상태, 시험되지 않은 기한
         "within-unknown-event": [("seconds of PaymentRequested(order)", "seconds of PaymentRequsted(order)")],
         "within-unknown-state": [("is one of Paid, Cancelled\n", "is one of Paid, Cancelled, Refunded\n")],
@@ -70,6 +74,27 @@ class MustFail(Base):
         self.assertEqual(codes.count("given-unknown-statement"), 1)
         self.assertNotIn("given-form", codes)
 
+    def test_a_circular_given_in_a_list_is_reported_alone(self):
+        code, codes = self.check(self.variant("g.goethe", ("given Inventory.I2", "given Inventory.I2, PlaceOrder.I1")))
+        self.assertEqual(code, 1)
+        self.assertEqual(codes.count("given-circular"), 1)
+        self.assertNotIn("given-unknown-statement", codes)
+
+    def test_a_misformed_handler_is_not_also_reported_as_self(self):
+        _, codes = self.check(self.variant("h.goethe", ("| handled by RefundOrder |", "| handled by PlaceOrder now |")))
+        self.assertIn("handled-form", codes)
+        self.assertNotIn("handled-self", codes)
+
+    def test_a_bad_handler_is_not_also_reported_as_handed_off(self):
+        for old, new in (("| handled by RefundOrder |", "| handled by PlaceOrder |"),
+                         ("| handled by RefundOrder |", "| handled by refund order |")):
+            with self.subTest(new=new):
+                name = self.variant("h.goethe", (old, new))
+                _, out, _ = run_goethe(self.dir, f"check {name} --json")
+                res = json.loads(out)
+                self.assertEqual(res["exploration"]["frontier"], [])
+                self.assertNotIn("handed-off", [d["code"] for d in res["diagnostics"]])
+
     def test_unknown_trigger_is_not_also_reported_as_vacuous(self):
         _, codes = self.check(self.variant("w.goethe", ("seconds of PaymentRequested(order)", "seconds of Nope(order)")))
         self.assertIn("within-unknown-event", codes)
@@ -87,6 +112,18 @@ class StillPasses(Base):
     def test_given_to_an_existing_statement_of_this_feature(self):
         code, _ = self.check(self.variant("g.goethe", ("given Inventory.I2", "given PlaceOrder.I2")))
         self.assertEqual(code, 0)
+
+    def test_given_to_another_statement_of_the_same_feature(self):
+        code, codes = self.check(self.variant("g.goethe", ("given Inventory.I2", "given PlaceOrder.I3")))
+        self.assertEqual(code, 0)
+        self.assertNotIn("given-circular", codes)
+
+    def test_references_to_other_features_are_not_looked_up_yet(self):
+        """찾는 범위가 정해지지 않아 다른 기능을 가리키는 참조는 아직 보지 않는다(발견 5의 열린 부분)."""
+        code, codes = self.check(self.variant("o.goethe", ("| handled by RefundOrder |", "| handled by NoSuchFeature |"),
+                                              ("given Inventory.I2", "given Nonexistent.I99")))
+        self.assertEqual(code, 0)
+        self.assertFalse({"handled-self", "handled-form", "given-circular"} & set(codes))
 
     def test_states_of_the_lifecycle_in_any_order(self):
         code, _ = self.check(self.variant("w.goethe", ("is one of Paid, Cancelled\n", "is one of Cancelled, Paid\n")))

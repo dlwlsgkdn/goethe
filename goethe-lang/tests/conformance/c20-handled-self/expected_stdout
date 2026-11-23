@@ -1,0 +1,34 @@
+기능 PlaceOrder  (어휘 Commerce, 범위 small: 주문 3개, 재고 2종)
+
+[1/4] 닫힘 검사
+  오류  lifecycle #8: handled by 가 이 기능 PlaceOrder 자신을 가리킵니다. 넘긴 칸은 다른 기능이 넘겨받아야 합니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 1232개, 전이 11022개를 모두 확인했습니다
+  통과  불변식 5개, 기한 1개의 조건, impossible 주장, 타이머 탈출, 뺄셈의 근거가 모든 상태에서 성립합니다
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Submit(o1)
+       ⇒ o1: Draft → AwaitingPayment, emits PaymentRequested(o1), StockReserved(o1, A, 2), StockReserved(o1, B, 1)  (lifecycle #1)
+  #2  Submit(o1) → Submit(o3)
+       ⇒ o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)
+  #3  Cancel(o1)
+       ⇒ o1: Draft → Cancelled, emits nothing  (lifecycle #3)
+  #5  Submit(o1) → PaymentApproved(o1)
+       ⇒ o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)
+  #6  Submit(o1) → Cancel(o1)
+       ⇒ o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)
+  #7  Submit(o1) → Submit(o1)
+       ⇒ 무시  (lifecycle #7)
+  #9  Submit(o1) → PaymentApproved(o1) → Submit(o1)
+       ⇒ 무시  (lifecycle #9)
+  #11 Submit(o1) → Cancel(o1) → PaymentApproved(o1)
+       ⇒ o1: Cancelled → Cancelled, emits RefundRequested(o1)  (lifecycle #11)
+  #12 Cancel(o1) → Submit(o1)
+       ⇒ 무시  (lifecycle #12)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  통과  E1  Submit(o1)  ⇒  o1.state equals AwaitingPayment
+  통과  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  count of RefundRequested(o1) equals 1
+
+결과: 실패. 위 오류를 해결해야 합니다.
