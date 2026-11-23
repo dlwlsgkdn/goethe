@@ -14,7 +14,7 @@
       조각을 묶는다. 모듈마다 VERSION 을 올리고 CHANGELOG.md 에 항목을 쓰고,
       선별 표, 문서 버전과 변경 기록, 상태 표를 고친 뒤 묶은 조각을 지운다.
   python3 tools/changes.py pr-check --base REV [--head REV] [--branch 이름] [--body-file 경로]
-      PR 하나를 새 규칙으로 본다(CI). 브랜치가 bundle/ 로 시작하면 묶음 PR로 보고,
+      PR 하나를 새 규칙으로 본다(scripts/check.sh 의 PR 규칙 검사). 브랜치가 bundle/ 로 시작하면 묶음 PR로 보고,
       그 PR의 내용이 묶음 전의 트리에서 이 스크립트를 다시 돌린 결과와 같은지 본다.
 
 Python 3.9 의 표준 라이브러리만 쓴다.
@@ -640,8 +640,8 @@ def summary_title(s):
 def summary_markdown(s):
     out = ["## 요약", "",
            "`main`에 쌓인 변경 조각 %d개를 `tools/changes.py bundle`로 묶었습니다(날짜 %s). "
-           "이 PR의 내용은 스크립트의 출력 그대로이고, CI의 `pr-check`가 묶음 전의 트리에서 "
-           "스크립트를 다시 돌려 같은지 확인합니다." % (len(s["fragments"]), s["date"]), "",
+           "이 PR의 내용은 스크립트의 출력 그대로이고, `scripts/check.sh`의 PR 규칙 검사(`pr-check`)가 "
+           "묶음 전의 트리에서 스크립트를 다시 돌려 같은지 확인합니다." % (len(s["fragments"]), s["date"]), "",
            "## 버전", "", "| 모듈 | 이전 | 이후 | 올림 | 조각 |", "| --- | --- | --- | --- | --- |"]
     for m, (old, kind, new, names) in s["modules"].items():
         out.append("| %s | %s | %s | %s | %s |" % (m, old, new, kind, ", ".join("`%s`" % n for n in names)))
@@ -654,6 +654,9 @@ def summary_markdown(s):
     if s["states"]:
         out += ["", "## 상태 표", ""]
         out += ["- `%s`: %s `%s`" % st for st in s["states"]]
+    out += ["", "## 확인", "",
+            "묶음 PR을 연 쪽이 이 브랜치에서 `sh scripts/check.sh --full`을 돌려 요약을 여기에 붙입니다"
+            "(`CONVENTIONS.md`의 \"검사\").", "", "```", "(요약)", "```"]
     out += ["", "## 병합 뒤", "",
             "병합은 소유자의 승인 뒤에만 합니다. 병합된 커밋에 모듈마다 태그 `<모듈>/v<버전>`을 답니다."]
     return "\n".join(out) + "\n"
@@ -929,7 +932,7 @@ def main(argv=None):
     b.add_argument("--date", help="변경 기록에 적을 날짜(기본: 오늘)")
     b.add_argument("--summary-file", help="묶음 PR 본문의 초안을 쓸 파일")
     b.add_argument("--title-file", help="묶음 PR 제목(커밋 메시지 첫 줄)을 쓸 파일")
-    c = sub.add_parser("pr-check", help="PR 하나를 새 규칙으로 본다(CI)")
+    c = sub.add_parser("pr-check", help="PR 하나를 새 규칙으로 본다(scripts/check.sh 가 부름)")
     c.add_argument("--base", required=True, help="PR의 기준 브랜치(예: origin/main)")
     c.add_argument("--head", default="HEAD")
     c.add_argument("--branch", default="", help="PR의 브랜치 이름. bundle/ 로 시작하면 묶음 PR")

@@ -8,7 +8,7 @@ name: 검사
 #
 # 예전에 이 파일의 단계로 적던 검사(회귀 테스트, 시연 재현, 적합성 묶음, 문서 출력 검사, §8 표의 일치, 단위 시험,
 # VERSION 과 CHANGELOG 의 일치, press 의 시험과 site/ 의 일치)는 이제 scripts/check.py 의 목록에 있다.
-# 그래서 로컬과 Actions 가 같은 검사를 돈다.
+# 그래서 로컬과 Actions 가 같은 검사를 돌린다.
 
 on:
   workflow_dispatch:
@@ -26,6 +26,7 @@ permissions:
   contents: read
 
 # 같은 브랜치에서 다시 돌리면 앞의 실행을 취소한다.
+# 다시 켤 때(CONVENTIONS.md 의 "검사")는 on: 에 pull_request 를 더하면 된다. 아래 식은 입력이 없어도 옛 기본값으로 돈다.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -44,7 +45,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ${{ fromJSON(inputs.python-versions) }}
+        # 입력이 없는 이벤트(트리거를 다시 켰을 때)에서는 옛 행렬로 돈다.
+        python-version: ${{ fromJSON(inputs.python-versions || '["3.9", "3.13", "3.14"]') }}
     env:
       PYTHONUTF8: "1"
     steps:
@@ -73,7 +75,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        browser: ${{ fromJSON(inputs.browsers) }}
+        browser: ${{ fromJSON(inputs.browsers || '["chromium"]') }}
     # Firefox 와 WebKit 은 기록만 한다. 실패해도 배포를 막지 않는다(설계 8.4 selftest).
     continue-on-error: ${{ matrix.browser != 'chromium' }}
     steps:

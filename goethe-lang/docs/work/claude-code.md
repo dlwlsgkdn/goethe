@@ -61,7 +61,7 @@
 
 - 이 문서나 설계 문서에 없는 설계 판단이 필요하다.
 - 작업이 말한 범위 밖에서 적합성 묶음의 기대 출력이 바뀐다.
-- `scripts/check.sh --full`이 이 작업이 고치지 않은 곳에서 실패하거나, Python 3.9를 들일 수 없어 하한(§2의 1)을 확인하지 못한다.
+- `scripts/check.sh --full`이 이 작업이 고치지 않은 곳에서 실패한다.
 - 기존 진술의 의미를 바꾸는 변경이 필요하다.
 - 선행 P 작업이 끝나지 않았다.
 - 예시의 어휘·범위 파일이나, 기능 파일의 `examples`·`approved:` 줄을 바꿔야 할 것 같다.
@@ -144,9 +144,9 @@ goethe/                        저장소 최상위
 ```
 
 - `AGENTS.md`는 없다. 최상위 `CLAUDE.md`가 `CONVENTIONS.md`와 이 문서를 가리킨다.
-- `scripts/check.sh`(표준 셸)가 `scripts/check.py`(Python 3.9 표준 라이브러리)를 불러, 예전에 CI가 하던 검사를 로컬에서 한 번에 돈다(`CONVENTIONS.md`의 "검사"). 빠른 검사(인자 없음)는 `prototype/`의 회귀 테스트(`python3 -m unittest test_goethe`), 시연 재현(`run_demo.sh`의 출력과 `demo_output.txt`의 비교), 적합성 묶음, 문서 출력 검사, §8 표의 일치, 두 모듈의 `VERSION`과 `CHANGELOG.md`의 일치, 커밋된 `site/`와 원본의 일치, 변경 조각의 검사를 돈다. 전체 검사(`--full`)는 goethe-lang 단위 시험(`unit_shards.py`의 조각으로 동시에), playground 빌드의 시험, 브라우저 selftest, Python 판 행렬(§2의 1)을 더한다. `--changed`는 바뀐 모듈의 검사만 돈다. 작업 PR은 `VERSION`을 고치지 않으므로 `VERSION`과 `CHANGELOG.md`의 일치는 지난 묶음의 항목을 가리킨다.
+- `scripts/check.sh`(표준 셸)가 `scripts/check.py`(Python 3.9 표준 라이브러리)를 불러, 예전에 CI가 하던 검사를 로컬에서 한 번에 돌린다(`CONVENTIONS.md`의 "검사"). 빠른 검사(인자 없음)는 `prototype/`의 회귀 테스트(`python3 -m unittest test_goethe`), 시연 재현(`run_demo.sh`의 출력과 `demo_output.txt`의 비교), 적합성 묶음, 문서 출력 검사, §8 표의 일치, 두 모듈의 `VERSION`과 `CHANGELOG.md`의 일치, 커밋된 `site/`와 원본의 일치, 변경 조각의 검사를 돈다. 전체 검사(`--full`)는 goethe-lang 단위 시험(`unit_shards.py`의 조각으로 동시에), playground 빌드의 시험, 브라우저 selftest, Python 판 행렬(§2의 1)을 더한다. `--changed`는 바뀐 모듈의 검사만 돈다. 작업 PR은 `VERSION`을 고치지 않으므로 `VERSION`과 `CHANGELOG.md`의 일치는 지난 묶음의 항목을 가리킨다.
 - 변경 조각의 검사 가운데 PR 규칙 검사(`tools/changes.py pr-check`)는 작업 PR이 버전을 직접 올리지 않고 조각 하나를 더했는지, 묶음 PR이 스크립트의 출력 그대로인지 확인한다(C-24).
-- `.github/workflows/`의 세 워크플로는 2026-11-23부터 자동 트리거가 없고 `workflow_dispatch`로 손으로만 돈다. `ci.yml`은 같은 `scripts/check.sh --full`을 판마다, `changes.yml`은 `scripts/check.sh --module repo`를 돈다. 선택형 훅 `.githooks/pre-push`는 `git config core.hooksPath .githooks`로 켠다(최상위 `README.md`).
+- `.github/workflows/`의 세 워크플로는 2026-11-23부터 자동 트리거가 없고 `workflow_dispatch`로 손으로만 돈다. `ci.yml`은 같은 `scripts/check.sh --full`을 판마다, `changes.yml`은 `scripts/check.sh --module repo`를 돌린다. 선택형 훅 `.githooks/pre-push`는 `git config core.hooksPath .githooks`로 켠다(최상위 `README.md`).
 - PR 템플릿의 "확인" 칸에는 `scripts/check.sh --full`의 요약을 붙인다(§0.3의 6).
 
 작업으로 생기는 자리는 다음과 같다.

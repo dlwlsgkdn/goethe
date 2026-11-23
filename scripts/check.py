@@ -12,14 +12,14 @@
 VERSION 과 CHANGELOG 의 일치, 커밋된 site/ 와 원본의 일치, 변경 조각의 스크립트 시험과 꼴, PR 규칙(pr-check).
 전체 검사: 빠른 검사에 더해 goethe-lang 단위 시험(조각으로 나눠 동시에), playground 빌드의 시험,
 브라우저 selftest, 그리고 CI 의 Python 판 행렬(goethe-lang 3.9·3.13·3.14, press 3.9·3.14, 변경 조각 3.9)을
-찾을 수 있는 만큼 돈다. 찾지 못한 판과 Playwright 가 없어 돌지 못한 selftest 는 "건너뜀"으로 요약에 남는다.
+찾을 수 있는 만큼 돌린다. 찾지 못한 판과 Playwright 가 없어 돌지 못한 selftest 는 "건너뜀"으로 요약에 남는다.
 
 검사마다 작업 트리(커밋하지 않은 변경과 추적하지 않는 새 파일을 포함하고, .gitignore 가 빼는 것은 뺀다)의
 사본을 따로 만들어 그 안에서 돌린다. 검사기가 진술 옆에 .goethe-evidence.json 을 쓰므로, 같은 폴더에서
 동시에 돌리면 서로의 결과를 바꾼다. 변경 조각의 검사(repo)는 git 이력을 읽으므로 저장소 자리에서 돈다.
 
 실패가 하나라도 있으면 1, 명령줄이나 환경의 문제는 2, 모두 통과하면(건너뜀이 있어도) 0 으로 끝난다.
---strict 를 주면 건너뜀도 실패로 센다.
+--strict 를 주면 건너뜀, 커밋하지 않은 변경, 기준(origin/main)을 포함하지 않는 HEAD 도 실패로 센다.
 
 Python 3.9 이상의 표준 라이브러리만 쓴다.
 """
@@ -38,7 +38,7 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODULES = ("goethe-lang", "goethe-playground", "repo")
 
-# CI 의 행렬(2026-11-23 의 ci.yml, changes.yml). --full 에서 이 판들을 찾아 돈다.
+# CI 의 행렬(2026-11-23 의 ci.yml, changes.yml). --full 에서 이 판들을 찾아 돌린다.
 VERSIONS = {
     "lang": ("3.9", "3.13", "3.14"),   # 검사기의 하한, README 의 판, 브라우저 Pyodide 의 판
     "press": ("3.9", "3.14"),          # build.py --check 가 두 판에서 바이트까지 같아야 한다(설계 8.4 press)
@@ -55,11 +55,20 @@ def modules_for(path):
     top = path.split("/", 1)[0]
     if top == "goethe-lang":
         return {"goethe-lang", "goethe-playground", "repo"}
+    if path.startswith("goethe-playground/research/"):
+        # goethe-lang 의 단위 시험(c21 의 97종 대조)이 research/bad-inputs-97/ 을 읽는다.
+        return {"goethe-lang", "goethe-playground", "repo"}
     if top == "goethe-playground":
         return {"goethe-playground", "repo"}
     if top in ("scripts", ".githooks"):
         return set(ALL)
     return {"repo"}
+
+
+def die(msg):
+    """명령줄이나 환경의 문제. 검사의 실패(1)와 가르려고 2 로 끝낸다."""
+    print("오류: " + msg, file=sys.stderr)
+    sys.exit(2)
 
 
 class Check(object):
@@ -148,12 +157,14 @@ def version_match(root):
     return run
 
 
-def demo_matches():
-    """sh run_demo.sh 의 출력이 demo_output.txt 와 바이트까지 같은지."""
+def demo_matches(timeout):
+    """sh run_demo.sh 의 표준 출력이 demo_output.txt 와 바이트까지 같은지(옛 ci.yml 처럼 표준 출력만 견준다)."""
     def run(cwd, log, env):
         proto = os.path.join(cwd, "goethe-lang", "prototype")
-        r = subprocess.run(["sh", "run_demo.sh"], cwd=proto, env=env,
-                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        r = subprocess.run(["sh", "run_demo.sh"], cwd=proto, env=env, timeout=timeout,
+                           stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        if r.stderr:
+            log.write("표준 오류(견주지 않음):\n%s\n" % r.stderr.decode("utf-8", "replace"))
         want = open(os.path.join(proto, "demo_output.txt"), "rb").read()
         if r.stdout == want:
             log.write("run_demo.sh 의 출력이 demo_output.txt 와 같습니다 (%d바이트)\n" % len(want))
@@ -225,8 +236,9 @@ def changed_files(base):
     mb = git("merge-base", base, "HEAD")
     if mb is None:
         return None
-    for out in (git("diff", "--name-only", mb.strip(), "HEAD"),
-                git("diff", "--name-only", "HEAD"),
+    # 옮긴 파일은 옛 자리와 새 자리를 함께 센다.
+    for out in (git("diff", "--name-only", "--no-renames", mb.strip(), "HEAD"),
+                git("diff", "--name-only", "--no-renames", "HEAD"),
                 git("ls-files", "--others", "--exclude-standard")):
         if out:
             files.update(l for l in out.splitlines() if l)
@@ -251,10 +263,13 @@ def plan(args):
     if args.python:
         interps = []
         for path in args.python:
-            full = shutil.which(path) or path
+            # 검사는 사본 안에서 돌므로 상대 경로를 절대 경로로 바꾼다. venv 가 살도록 링크는 풀지 않는다.
+            full = os.path.abspath(shutil.which(path) or path)
             v = probe(full)
             if v is None:
-                raise SystemExit("오류: --python %s 를 실행하지 못했습니다" % path)
+                die("--python %s 를 실행하지 못했습니다" % path)
+            if any(i.version == v for i in interps):
+                die("--python 에 같은 판(%s)이 둘입니다" % v)
             interps.append(Interp(full, v))
         matrix = False
     else:
@@ -275,7 +290,7 @@ def plan(args):
                     if i:
                         cands.append(i.path)
             for path in cands:
-                full = shutil.which(path) or path
+                full = os.path.abspath(shutil.which(path) or path)
                 if has_playwright(full):
                     return [Interp(full, probe(full) or "?")], []
             return [], ["Playwright"]
@@ -295,8 +310,7 @@ def plan(args):
     if args.changed is not None:
         files = changed_files(args.changed)
         if files is None:
-            raise SystemExit("오류: --changed 의 기준 %s 를 찾지 못했습니다. git fetch origin main 을 먼저 하십시오"
-                             % args.changed)
+            die("--changed 의 기준 %s 를 찾지 못했습니다. git fetch origin main 을 먼저 하십시오" % args.changed)
         sel = set()
         for f in files:
             sel |= modules_for(f)
@@ -338,14 +352,16 @@ def plan(args):
 def shard_tasks(c, py):
     """조각마다 검사 하나, 그리고 조각들이 모든 시험을 한 번씩 돌렸는지 보는 검사 하나.
 
-    조각은 돌린 시험의 id 를 {ids}/<판>/<판>/<조각>.ids 에 쓰고, 마지막 검사가 {ids}/<판> 을 읽는다.
+    조각은 돌린 시험의 id 를 {ids}/<판>/<판>/<조각>.ids 에, 그 판이 발견한 시험을 <조각>.expected 에 쓰고,
+    마지막 검사가 {ids}/<판> 을 읽는다.
     """
     out = []
     root = os.path.join("{ids}", py.version)
     for name in shard_names():
         out.append(Task(c, py, "goethe-lang: 단위 시험 [%s] (Python %s)" % (name, py.version),
                         argv=["{py}", "../scripts/unit_shards.py", "run", name,
-                              "--ids-out", os.path.join(root, py.version, name + ".ids")],
+                              "--ids-out", os.path.join(root, py.version, name + ".ids"),
+                              "--expected-out", os.path.join(root, py.version, name + ".expected")],
                         cost=SHARD_COST.get(name, 60)))
     deps = list(out)
     out.append(Task(c, py, "goethe-lang: 단위 시험이 빠짐없이 한 번씩 (Python %s)" % py.version,
@@ -360,7 +376,7 @@ def shard_tasks(c, py):
 def snapshot_files():
     out = git("ls-files", "-z", "--cached", "--others", "--exclude-standard")
     if out is None:
-        raise SystemExit("오류: git ls-files 가 실패했습니다. 저장소 안에서 돌리십시오")
+        die("git ls-files 가 실패했습니다. 저장소 안에서 돌리십시오")
     return [p for p in out.split("\0") if p]
 
 
@@ -379,9 +395,27 @@ def make_snapshot(files, dest):
             shutil.copy2(src, dst)
 
 
+def git_local_env_vars():
+    out = git("rev-parse", "--local-env-vars")
+    names = set((out or "").split())
+    # git 이 판에 따라 빠뜨릴 수 있는 것도 함께 뺀다.
+    names |= {"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY", "GIT_COMMON_DIR",
+              "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_PREFIX", "GIT_NAMESPACE", "GIT_CEILING_DIRECTORIES"}
+    return names
+
+
+GIT_LOCAL = None
+
+
 def shim_env(py, tmp):
-    """그 판이 python3 과 python 으로 불리게 한다(run_demo.sh 와 build.py 의 하위 프로세스)."""
+    """그 판이 python3 과 python 으로 불리게 한다(run_demo.sh 와 build.py 의 하위 프로세스).
+
+    git 훅 안에서는 git 이 GIT_DIR 따위를 넘긴다. 그대로 두면 시험이 임시 폴더에서 부르는 git 이
+    이 저장소를 고친다. 그래서 저장소를 가리키는 GIT_* 변수를 뺀다.
+    """
     env = dict(os.environ)
+    for name in GIT_LOCAL or ():
+        env.pop(name, None)
     env["PYTHONUTF8"] = "1"
     env["PYTHONDONTWRITEBYTECODE"] = "1"
     if py is None:
@@ -399,12 +433,16 @@ def pr_argv(args):
         (git("rev-parse", "--abbrev-ref", "HEAD") or "").strip()
     if branch in ("", "HEAD"):
         branch = os.environ.get("GITHUB_REF_NAME", "")
+    if not branch:
+        return None, "브랜치 이름을 알 수 없습니다(HEAD 가 떨어져 있음). --branch 로 주십시오"
+    if branch == "main":
+        return None, "main 에서는 PR 규칙을 보지 않습니다. 작업은 브랜치에서 합니다"
     if git("rev-parse", "--verify", "--quiet", args.base) is None:
         return None, "기준 %s 가 없습니다. git fetch origin main 을 먼저 하십시오" % args.base
     mb = (git("merge-base", args.base, "HEAD") or "").strip()
     head = (git("rev-parse", "HEAD") or "").strip()
-    if branch == "main" or not mb or mb == head:
-        return None, "HEAD 가 %s 와 같거나 그 조상이라 볼 PR이 없습니다" % args.base
+    if not mb or mb == head:
+        return None, "HEAD 가 %s 의 조상이라 볼 PR이 없습니다" % args.base
     argv = ["{py}", "tools/changes.py", "pr-check", "--base", args.base, "--head", "HEAD",
             "--branch", branch]
     if args.pr_body:
@@ -413,13 +451,14 @@ def pr_argv(args):
 
 
 class Runner(object):
-    def __init__(self, args, tasks, files, work):
+    def __init__(self, args, tasks, base, work):
         self.args = args
         self.tasks = tasks
-        self.files = files
+        self.base = base
         self.work = work
         self.lock = threading.Lock()
         self.done = 0
+        self.total = len([t for t in tasks if t.skip is None])
 
     def fill(self, argv, ids, py):
         out = []
@@ -432,24 +471,29 @@ class Runner(object):
 
     def run_one(self, i, t):
         start = time.time()
-        tmp = tempfile.mkdtemp(prefix="t%02d-" % i, dir=self.work)
+        tmp = None
         t.log = os.path.join(self.work, "%02d-%s.log" % (i, t.check.cid))
-        env = shim_env(t.py, tmp)
         ids = os.path.join(self.work, "unit-ids")
         try:
+            tmp = tempfile.mkdtemp(prefix="t%02d-" % i, dir=self.work)
+            env = shim_env(t.py, tmp)
             with open(t.log, "w", encoding="utf-8") as log:
                 log.write("# %s\n" % t.label)
                 if t.check.in_repo:
                     cwd = ROOT
                 else:
+                    # 처음에 한 번 뜬 작업 트리(self.base)를 검사마다 따로 복사한다.
                     cwd = os.path.join(tmp, "tree")
-                    os.makedirs(cwd)
-                    make_snapshot(self.files, cwd)
+                    shutil.copytree(self.base, cwd, symlinks=True)
                 if t.check.func == "version":
                     root = "goethe-lang" if t.check.module == "goethe-lang" else "goethe-playground"
                     code = version_match(root)(cwd, log)
                 elif t.check.func == "demo":
-                    code = demo_matches()(cwd, log, env)
+                    try:
+                        code = demo_matches(self.args.timeout * 60)(cwd, log, env)
+                    except subprocess.TimeoutExpired:
+                        log.write("\n시간 제한 %d분을 넘겨 멈췄습니다\n" % self.args.timeout)
+                        code = 124
                 else:
                     argv = t.argv
                     if t.check.func == "pr":
@@ -460,7 +504,7 @@ class Runner(object):
                             return
                     argv = self.fill(argv, ids, t.py)
                     for a in argv:
-                        if a.startswith(os.path.join(ids, "")) and a.endswith(".ids"):
+                        if a.startswith(os.path.join(ids, "")) and a.endswith((".ids", ".expected")):
                             os.makedirs(os.path.dirname(a), exist_ok=True)
                     log.write("$ (cd %s && %s)\n" % (os.path.relpath(os.path.join(cwd, t.check.cwd), cwd)
                                                      if not t.check.in_repo else t.check.cwd,
@@ -482,14 +526,19 @@ class Runner(object):
                 t.status = "실패"
         except Exception as e:  # 검사 스크립트 자신의 문제도 실패로 남긴다
             t.status = "실패"
-            with open(t.log, "a", encoding="utf-8") as log:
-                log.write("\n검사를 돌리지 못했습니다: %r\n" % (e,))
+            t.note = "검사를 돌리지 못했습니다: %r" % (e,)
+            try:
+                with open(t.log, "a", encoding="utf-8") as log:
+                    log.write("\n%s\n" % t.note)
+            except OSError:
+                pass
         finally:
             t.seconds = time.time() - start
-            shutil.rmtree(tmp, ignore_errors=True)
+            if tmp:
+                shutil.rmtree(tmp, ignore_errors=True)
             with self.lock:
                 self.done += 1
-                print("[%2d/%d] %-4s %6.1f초  %s" % (self.done, len(self.tasks), t.status, t.seconds, t.label),
+                print("[%2d/%d] %-4s %6.1f초  %s" % (self.done, self.total, t.status, t.seconds, t.label),
                       flush=True)
 
     def run(self):
@@ -527,18 +576,27 @@ def tail(path, n):
     return "\n".join(lines[-n:])
 
 
-def summarize(args, tasks, elapsed, dirty):
+def filtered(args):
+    return bool(args.only or args.skip or args.module or args.changed is not None or args.python)
+
+
+def summarize(args, tasks, elapsed, dirty, behind):
     counts = {}
     for t in tasks:
         counts[t.status] = counts.get(t.status, 0) + 1
     head = (git("rev-parse", "--short", "HEAD") or "?").strip()
     mode = "전체 검사(--full)" if args.full else "빠른 검사"
+    if filtered(args):
+        mode += ", 일부만(--only/--skip/--module/--changed/--python)"
     lines = []
     lines.append("scripts/check.sh %s: 커밋 %s%s, %s" % (
-        " ".join(sys.argv[1:]) or "(기본)", head, " + 커밋하지 않은 변경" if dirty else "", mode))
+        " ".join(args.argv) or "(기본)", head, " + 커밋하지 않은 변경" if dirty else "", mode))
+    runnable = len([t for t in tasks if t.skip is None])
     lines.append("통과 %d, 실패 %d, 경고 %d, 건너뜀 %d (검사 %d개, %.0f초, 동시에 %d개)" % (
         counts.get("통과", 0), counts.get("실패", 0), counts.get("경고", 0), counts.get("건너뜀", 0),
-        len(tasks), elapsed, args.jobs))
+        len(tasks), elapsed, max(1, min(args.jobs, runnable))))
+    if behind:
+        lines.append("주의: HEAD 가 %s 를 포함하지 않습니다. main 위로 다시 쌓은 뒤 다시 돌리십시오" % args.base)
     rows = []
     for t in tasks:
         secs = "" if t.status == "건너뜀" else "%.0f초" % t.seconds
@@ -562,7 +620,7 @@ def main(argv=None):
     p.add_argument("--only", action="append", default=[], metavar="ID", help="이 검사만(--list 의 ID)")
     p.add_argument("--skip", action="append", default=[], metavar="ID", help="이 검사를 뺀다")
     p.add_argument("--python", action="append", metavar="경로",
-                   help="이 인터프리터로만 돈다(판 행렬을 찾지 않는다). 여러 번 줄 수 있음")
+                   help="이 인터프리터로만 돌린다(판 행렬을 찾지 않는다). 여러 번 줄 수 있음")
     p.add_argument("--selftest-python", metavar="경로", help="Playwright 가 깔린 인터프리터")
     p.add_argument("--browser", action="append", choices=["chromium", "firefox", "webkit"],
                    help="selftest 의 브라우저(기본 chromium). Chromium 밖은 실패해도 경고로만 센다")
@@ -571,18 +629,25 @@ def main(argv=None):
     p.add_argument("--pr-body", metavar="파일", help="PR 본문('조각 없음:' 줄을 찾는다)")
     p.add_argument("-j", "--jobs", type=int, default=os.cpu_count() or 2, help="동시에 돌릴 검사 수")
     p.add_argument("--timeout", type=int, default=20, help="검사 하나의 시간 제한(분, 기본 20)")
-    p.add_argument("--strict", action="store_true", help="건너뜀도 실패로 센다")
+    p.add_argument("--strict", action="store_true",
+                   help="건너뜀, 커밋하지 않은 변경, 기준을 포함하지 않는 HEAD 도 실패로 센다")
     p.add_argument("--summary-md", metavar="파일", help="PR 본문에 붙일 요약을 Markdown 으로 쓴다")
     p.add_argument("--keep", action="store_true", help="통과해도 로그 폴더를 남긴다")
     p.add_argument("--list", action="store_true", help="돌릴 검사만 보이고 끝낸다")
     args = p.parse_args(argv)
+    args.argv = list(sys.argv[1:] if argv is None else argv)
     args.browser = args.browser or ["chromium"]
     known = {c.cid for c in checks()}
     for cid in args.only + args.skip:
         if cid not in known:
             p.error("모르는 검사 %s. 아는 검사: %s" % (cid, ", ".join(sorted(known))))
+    full_only = {c.cid for c in checks() if c.tier == "full"}
+    if not args.full and set(args.only) & full_only:
+        p.error("%s 는 전체 검사의 것입니다. --full 과 함께 주십시오" % ", ".join(sorted(set(args.only) & full_only)))
     if git("rev-parse", "--show-toplevel") is None:
         p.error("git 저장소 안에서 돌리십시오")
+    global GIT_LOCAL
+    GIT_LOCAL = git_local_env_vars()
 
     tasks = plan(args)
     if args.list:
@@ -591,25 +656,37 @@ def main(argv=None):
                                      "  (건너뜀: %s)" % t.skip if t.skip else ""))
         return 0
     if not tasks:
-        print("돌릴 검사가 없습니다.")
-        return 0
+        die("고른 조건(--only, --skip, --module, --changed)에 맞는 검사가 없습니다")
 
     dirty = bool((git("status", "--porcelain") or "").strip())
+    behind = (git("rev-parse", "--verify", "--quiet", args.base) is not None
+              and git("merge-base", "--is-ancestor", args.base, "HEAD") is None)
     work = tempfile.mkdtemp(prefix="goethe-check-")
     print("검사 %d개를 동시에 %d개씩 돌립니다. 로그: %s" % (len(tasks), args.jobs, work), flush=True)
     if dirty:
-        print("알림: 커밋하지 않은 변경이 있습니다. 검사는 작업 트리를 보고, PR 규칙(pr-check)은 커밋만 봅니다.",
+        print("알림: 커밋하지 않은 변경이 있습니다. 검사는 작업 트리를 보고, PR 규칙(pr-check)은 커밋만 봅니다. "
+              "PR 본문에 붙일 요약은 깨끗한 작업 트리에서 돌립니다.", flush=True)
+    if behind:
+        print("알림: HEAD 가 %s 를 포함하지 않습니다. 옛 CI 는 PR을 main 에 합친 결과를 봤습니다." % args.base,
               flush=True)
-    files = snapshot_files()
+    # 작업 트리를 처음에 한 번 떠 둔다. 검사가 도는 동안 트리가 바뀌어도 모든 검사가 같은 내용을 본다.
+    base = os.path.join(work, "base")
+    os.makedirs(base)
+    make_snapshot(snapshot_files(), base)
     start = time.time()
-    Runner(args, tasks, files, work).run()
+    try:
+        Runner(args, tasks, base, work).run()
+    except KeyboardInterrupt:
+        print("\n중단했습니다. 로그: %s" % work, file=sys.stderr)
+        return 130
+    shutil.rmtree(base, ignore_errors=True)
     elapsed = time.time() - start
 
     failed = [t for t in tasks if t.status == "실패"]
     for t in failed:
         print("\n──── 실패: %s (로그 %s, 끝 40줄)" % (t.label, t.log))
         print(tail(t.log, 40))
-    lines, rows = summarize(args, tasks, elapsed, dirty)
+    lines, rows = summarize(args, tasks, elapsed, dirty, behind)
     print("\n" + "\n".join(lines))
     for t in tasks:
         if t.status in ("건너뜀", "경고"):
@@ -617,7 +694,7 @@ def main(argv=None):
     if args.summary_md:
         write_summary_md(args.summary_md, lines, rows)
         print("요약을 %s 에 썼습니다." % args.summary_md)
-    bad = failed or (args.strict and any(t.status == "건너뜀" for t in tasks))
+    bad = failed or (args.strict and (dirty or behind or any(t.status == "건너뜀" for t in tasks)))
     if bad or args.keep:
         print("로그를 남겼습니다: %s" % work)
     else:

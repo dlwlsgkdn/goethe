@@ -23,7 +23,7 @@
 
 ## 확인
 
-GitHub Actions는 PR에서 자동으로 돌지 않습니다. PR을 올리기 전에 작업자가 저장소 최상위에서 `sh scripts/check.sh --full`을 돌리고, 끝에 찍히는 요약을 아래에 붙입니다. Claude Code 세션도 이 규칙을 따릅니다. 커밋을 더 올렸으면 다시 돌려 요약을 바꿉니다. 이 검사가 회귀 테스트(`python3 -m unittest test_goethe`), 시연 재현(`sh run_demo.sh`의 출력이 `demo_output.txt`와 같음), `VERSION`과 `CHANGELOG.md`의 일치, 변경 조각의 규칙까지 돕니다. 자세한 것은 `CONVENTIONS.md`의 "검사"에 있습니다.
+GitHub Actions는 PR에서 자동으로 돌지 않습니다. PR을 올리기 전에 작업자가 저장소 최상위에서 `sh scripts/check.sh --full`을 돌리고, 끝에 찍히는 요약을 아래에 붙입니다. Claude Code 세션도 이 규칙을 따릅니다. 커밋을 더 올렸으면 다시 돌려 요약을 바꿉니다. 이 검사가 회귀 테스트(`python3 -m unittest test_goethe`), 시연 재현(`sh run_demo.sh`의 출력이 `demo_output.txt`와 같음), `VERSION`과 `CHANGELOG.md`의 일치, 변경 조각의 규칙까지 확인합니다. 자세한 것은 `CONVENTIONS.md`의 "검사"에 있습니다.
 
 - [ ] `sh scripts/check.sh --full`이 통과했고 그 요약을 아래에 붙였습니다
 

@@ -67,7 +67,7 @@ cd goethe-playground/press && python3 -m unittest test_press
 
 빌드는 Python 3.9 이상의 표준 라이브러리만 씁니다. 고정폭 글꼴을 다시 만드는 일과 헤드리스 브라우저로 자체 검사를 돌리는 일만 따로 설치가 필요합니다([`tools/README.md`](tools/README.md)).
 
-PR을 올리기 전에는 저장소 최상위에서 `sh scripts/check.sh --full`을 돌리고 결과 요약을 PR 본문의 확인 칸에 붙입니다. Claude Code 세션도 이 규칙을 따릅니다. 이 모듈의 것으로는 빠른 검사가 `build.py --check`와 `VERSION`의 일치를, 전체 검사가 빌드의 테스트(Python 3.9와 3.14)와 selftest를 돌립니다. selftest는 Playwright가 깔린 Python이 있을 때만 돌고(`--selftest-python`), 없으면 요약에 "건너뜀"으로 남습니다. 2026-11-23부터 GitHub Actions는 이 검사를 자동으로 돌리지 않습니다. 자세한 것은 최상위 [`CONVENTIONS.md`](../CONVENTIONS.md)의 "검사"에 있습니다.
+PR을 올리기 전에 작업자가 저장소 최상위에서 `sh scripts/check.sh --full`을 돌리고 결과 요약을 PR 본문의 확인 칸에 붙입니다. Claude Code 세션도 이 규칙을 따릅니다. 이 모듈의 것으로는 빠른 검사가 `build.py --check`와 `VERSION`의 일치를, 전체 검사가 빌드의 테스트(Python 3.9와 3.14)와 selftest를 돌립니다. selftest는 Playwright가 깔린 Python이 있을 때만 돌고(`--selftest-python`), 없으면 요약에 "건너뜀"으로 남습니다. 2026-11-23부터 GitHub Actions는 이 검사를 자동으로 돌리지 않습니다. 자세한 것은 최상위 [`CONVENTIONS.md`](../CONVENTIONS.md)의 "검사"에 있습니다.
 
 ## 배포
 

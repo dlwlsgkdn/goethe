@@ -4,7 +4,7 @@
 
   cd goethe-lang
   python3 tools/diagnostics_table.py           문서의 생성 구간을 레지스트리에서 다시 쓴다
-  python3 tools/diagnostics_table.py --check   문서가 레지스트리와 다르면 차이를 보이고 1로 끝난다(CI)
+  python3 tools/diagnostics_table.py --check   문서가 레지스트리와 다르면 차이를 보이고 1로 끝난다(scripts/check.sh 의 lang-diag-table)
 
 생성 구간은 아래 두 표지 사이다. 그 밖의 글은 건드리지 않는다.
   <!-- generated: diagnostics-table --> … <!-- /generated -->

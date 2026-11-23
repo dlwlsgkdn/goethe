@@ -45,7 +45,8 @@ jobs:
         env:
           EXEMPT: ${{ inputs.exempt }}
         run: |
-          set -- --module repo --python python --jobs 2 --branch "$GITHUB_REF_NAME"
+          # pull_request 를 다시 켜면 GITHUB_HEAD_REF 가 PR의 브랜치다(GITHUB_REF_NAME 은 <번호>/merge).
+          set -- --module repo --python python --jobs 2 --branch "${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
           if [ -n "$EXEMPT" ]; then
             printf '조각 없음: %s\n' "$EXEMPT" > "$RUNNER_TEMP/body.txt"
             set -- "$@" --pr-body "$RUNNER_TEMP/body.txt"

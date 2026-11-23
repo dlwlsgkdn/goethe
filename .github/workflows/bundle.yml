@@ -30,11 +30,11 @@ permissions:
   contents: write
   pull-requests: write
 
-# 묶음은 한 번에 하나다. 앞의 실행이 끝나기 전에 다시 돌리면 앞의 것을 취소한다. 앞의 실행이 브랜치를 이미
-# 올렸으면 그 브랜치(bundle/<날짜>-<실행 번호>)는 남으니 지운다.
+# 묶음은 한 번에 하나다. 저장소에 쓰는 워크플로라, 검사 워크플로와 달리 앞의 실행을 취소하지 않고
+# 뒤의 실행이 기다린다(cancel-in-progress: false). 취소하면 브랜치만 올리고 PR을 열기 전에 끊길 수 있다.
 concurrency:
   group: bundle
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   bundle:

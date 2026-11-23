@@ -40,6 +40,10 @@ class ModulesForTest(unittest.TestCase):
         self.assertEqual(check.modules_for("scripts/check.py"), set(check.MODULES))
         self.assertEqual(check.modules_for(".githooks/pre-push"), set(check.MODULES))
 
+    def test_playground_research_feeds_lang_tests(self):
+        # c21 의 97종 대조가 goethe-playground/research/bad-inputs-97/ 을 읽는다.
+        self.assertIn("goethe-lang", check.modules_for("goethe-playground/research/bad-inputs-97/robust.py"))
+
     def test_other_files_are_repo(self):
         for path in ("CONVENTIONS.md", "changes/x.md", "tools/changes.py", ".github/workflows/ci.yml"):
             self.assertEqual(check.modules_for(path), {"repo"}, path)
@@ -72,6 +76,18 @@ class PlanTest(unittest.TestCase):
         with contextlib.redirect_stderr(io.StringIO()):
             with self.assertRaises(SystemExit):
                 check.main(["--list", "--only", "no-such-check"])
+
+    def test_full_tier_only_needs_full(self):
+        with contextlib.redirect_stderr(io.StringIO()):
+            with self.assertRaises(SystemExit) as cm:
+                check.main(["--list", "--only", "lang-unit"])
+        self.assertEqual(cm.exception.code, 2)
+
+    def test_same_version_twice_is_refused(self):
+        with contextlib.redirect_stderr(io.StringIO()):
+            with self.assertRaises(SystemExit) as cm:
+                check.main(["--list", "--python", sys.executable, "--python", sys.executable])
+        self.assertEqual(cm.exception.code, 2)
 
     def test_missing_version_is_listed_as_skip(self):
         orig = check.find_interp
@@ -122,9 +138,12 @@ class ShardTasksTest(unittest.TestCase):
                 by = {}
                 for test, shard in plan:
                     by.setdefault(shard, []).append(test.id())
+                every = "\n".join(test.id() for test, _ in plan) + "\n"
                 for name, _ in unit_shards.SHARDS:
                     with open(os.path.join(v, name + ".ids"), "w") as f:
                         f.write("\n".join(by.get(name, [])) + "\n")
+                    with open(os.path.join(v, name + ".expected"), "w") as f:
+                        f.write(every)
                 quiet = contextlib.redirect_stdout(io.StringIO())
                 with quiet, contextlib.redirect_stderr(io.StringIO()):
                     ok = unit_shards.main(["check", d, "--versions", "3.x"])
@@ -146,6 +165,25 @@ class ShardTasksTest(unittest.TestCase):
                 self.assertIn("돌지 않았습니다", err.getvalue())
         finally:
             os.chdir(ROOT)
+
+
+class EnvTest(unittest.TestCase):
+    def test_git_repo_variables_do_not_reach_checks(self):
+        # git 훅 안에서는 GIT_DIR 따위가 넘어온다. 시험이 임시 폴더에서 부르는 git 이 이 저장소를 고치면 안 된다.
+        old = dict(os.environ)
+        try:
+            os.environ["GIT_DIR"] = "/somewhere/.git"
+            os.environ["GIT_INDEX_FILE"] = "/somewhere/index"
+            check.GIT_LOCAL = check.git_local_env_vars()
+            with tempfile.TemporaryDirectory() as d:
+                env = check.shim_env(check.Interp(sys.executable, "3.x"), d)
+                self.assertNotIn("GIT_DIR", env)
+                self.assertNotIn("GIT_INDEX_FILE", env)
+                self.assertTrue(env["PATH"].startswith(os.path.join(d, "bin")))
+                self.assertEqual(os.readlink(os.path.join(d, "bin", "python3")), sys.executable)
+        finally:
+            os.environ.clear()
+            os.environ.update(old)
 
 
 class VersionMatchTest(unittest.TestCase):

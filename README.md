@@ -129,7 +129,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 -d goethe-playground/site
 sh scripts/check.sh
 ```
 
-PR을 올리기 전에는 전체 검사를 돌리고, 끝에 찍히는 요약을 PR 본문의 "확인" 칸에 붙입니다. Claude Code 세션도 이 규칙을 따릅니다. 전체 검사는 단위 시험, playground 빌드의 시험, 브라우저 selftest를 더하고, `PATH`에서 찾은 Python 판(3.9, 3.13, 3.14)마다 돕니다. 찾지 못한 판은 요약에 "건너뜀"으로 남습니다.
+PR을 올리기 전에는 전체 검사를 돌리고, 끝에 찍히는 요약을 PR 본문의 "확인" 칸에 붙입니다. Claude Code 세션도 이 규칙을 따릅니다. 전체 검사는 단위 시험, playground 빌드의 시험, 브라우저 selftest를 더하고, `PATH`에서 찾은 Python 판마다(goethe-lang은 3.9, 3.13, 3.14, playground 빌드는 3.9와 3.14) 돌립니다. 찾지 못한 판은 요약에 "건너뜀"으로 남습니다. 붙이는 요약은 커밋하지 않은 변경 없이 PR의 머리 커밋에서 돌린 것이어야 합니다.
 
 ```sh
 sh scripts/check.sh --full
@@ -141,7 +141,7 @@ sh scripts/check.sh --full
 sh scripts/check.sh --changed
 ```
 
-선택형 git 훅 `.githooks/pre-push`는 푸시하기 전에 빠른 검사를 돌리고, 실패하면 푸시를 멈춥니다. 다음으로 켭니다.
+선택형 git 훅 `.githooks/pre-push`는 푸시하기 전에 빠른 검사를 PR 규칙(`tools/changes.py pr-check`)만 빼고 돌리고, 실패하면 푸시를 멈춥니다. 푸시하는 커밋이 아니라 지금의 작업 트리를 봅니다. 다음으로 켭니다.
 
 ```sh
 git config core.hooksPath .githooks
