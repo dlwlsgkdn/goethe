@@ -391,11 +391,20 @@ def parse_constraint(cid, text, broken, at=None):
     m = re.match(r"^([\w, ]+?):\s*only after (\w+), at most (\d+) in total$", text)
     if not m:
         raise GoetheError("assumption-form", at, id=cid, text=text)
-    emits = []
+    emits, drop = [], False
     if broken:
-        emits = [x.split()[1] for x in broken.split(",") if x.strip().startswith("emit")]
+        # 깨졌을 때의 동작은 drop 과 emit <사건> 뿐이다(design.md 5절). drop 이 없으면 사건을 버리지 않고
+        # 표대로 처리한다(C-20 비교, 발견 12). drop 에 뜻이 생겼으므로 알 수 없는 낱말(오타)은 받지 않는다.
+        for x in broken.split(","):
+            words = x.split()
+            if words == ["drop"]:
+                drop = True
+            elif len(words) == 2 and words[0] == "emit":
+                emits.append(words[1])
+            else:
+                raise GoetheError("broken-action", at, id=cid, text=x.strip())
     return {"id": cid, "text": text, "events": [x.strip() for x in m.group(1).split(",")],
-            "after": m.group(2), "max": int(m.group(3)), "broken": broken, "broken_emits": emits}
+            "after": m.group(2), "max": int(m.group(3)), "broken": broken, "broken_emits": emits, "drop": drop}
 
 
 def parse_feature(path, enums, errs=None, names=None):

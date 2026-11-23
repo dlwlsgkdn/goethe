@@ -2,7 +2,14 @@
 """변이와 판별 질문(명령 questions).
 
 진술을 한 군데씩 바꾼 변이를 만들고, 진술 스스로나 예시가 배제하지 못한 것만 사람에게 묻는다.
-변이 연산자는 둘이다: 정의 안 부등호의 엄격성 뒤집기(flip_nth), 행의 emits 항목 하나 지우기.
+변이 연산자는 다섯이다(mutants 의 차례).
+  flip      정의 안 부등호의 엄격성 뒤집기(flip_nth)
+  emit      행의 emits 항목 하나 지우기
+  next      전이 행의 다음 상태를 다른 상태로(C-20 비교, 발견 6)
+  guard     조건이 붙은 칸의 조건을 모두 뒤집기. G 와 not G 의 짝이면 두 결과를 맞바꾼다(발견 6)
+  ignore    전이나 handled by 로 적은 칸 하나를 ignored 로(발견 6)
+기각한 변이는 숨기지 않고 기각한 문장과 함께 보이며, 어떤 변이도 기각하지 못한 불변식과 기한은
+"이 범위에서 비활성"으로 보고한다(발견 1). 이 범위에서 원본과 구별되지 않는 변이는 따로 센다.
 두 진술의 동작이 갈리는 가장 짧은 시나리오를 찾는 distinguish 도 여기에 있다(diff 도 쓴다).
 """
 import copy
@@ -40,7 +47,36 @@ def flip_nth(e, n, counter=None):
     return (e[0],) + tuple(flip_nth(x, n, counter) for x in e[1:])
 
 
+def cells(r):
+    return [(s, e) for s in r["in"] for e in r["on"]]
+
+
+def carve(rows, cell):
+    """칸 cell 을 그 칸을 덮던 행들에서 떼어 내고 ignored 행 하나로 둔 새 행 목록과, 떼어 낸 첫 행을 돌려준다.
+    떼어 낸 행의 나머지 칸은 같은 번호의 행으로 남는다."""
+    out, first = [], None
+    s, e = cell
+    for r in rows:
+        if cell not in cells(r):
+            out.append(r)
+            continue
+        if len(r["in"]) > 1:
+            out.append(dict(r, **{"in": [x for x in r["in"] if x != s]}))
+        if len(r["on"]) > 1:
+            out.append(dict(r, **{"in": [s], "on": [x for x in r["on"] if x != e]}))
+        if first is None:
+            first = r
+            out.append(dict(r, **{"in": [s], "on": [e], "kind": "ignored", "guard": None, "guard_text": "always",
+                                  "next": None, "emits": [], "since": [], "handler": None}))
+    return out, first
+
+
 def mutants(vocab, feat):
+    """변이의 목록 [(대상, 바꾼 것, 어휘, 기능)]. goethe-playground 가 변이의 수를 세려고 부른다(runner.mutant_count)."""
+    return [m[:4] for m in mutants_with_operator(vocab, feat)]
+
+
+def mutants_with_operator(vocab, feat):
     out = []
     for nm, d in vocab.defines.items():
         sites = [n for n in walk(d["expr"]) if n[0] == "cmp" and n[1] in FLIP]
@@ -48,13 +84,69 @@ def mutants(vocab, feat):
             v2 = copy.deepcopy(vocab)
             v2.path = vocab.path
             v2.defines[nm]["expr"] = flip_nth(d["expr"], i)
-            out.append((f"정의 {nm} 의 '{site[1]}'", f"{site[1]} → {FLIP[site[1]]}", v2, feat))
+            out.append((f"정의 {nm} 의 '{site[1]}'", f"{site[1]} → {FLIP[site[1]]}", v2, feat, "flip"))
     for ri, r in enumerate(feat.rows):
         for ei, (name, per) in enumerate(r["emits"]):
             f2 = copy.deepcopy(feat)
             del f2.rows[ri]["emits"][ei]
-            out.append((f"lifecycle #{r['id']} 의 emits {name}", f"{name} 을(를) 내보내지 않음", vocab, f2))
+            out.append((f"lifecycle #{r['id']} 의 emits {name}", f"{name} 을(를) 내보내지 않음", vocab, f2, "emit"))
+    # C-20 비교(발견 6): 다음 상태, 조건, 칸 종류
+    for ri, r in enumerate(feat.rows):
+        if r["kind"] != "transition":
+            continue
+        for s in vocab.states:
+            if s != r["next"]:
+                f2 = copy.deepcopy(feat)
+                f2.rows[ri]["next"] = s
+                out.append((f"lifecycle #{r['id']} 의 다음 상태", f"{r['next']} → {s}", vocab, f2, "next"))
+    seen = set()
+    for r in feat.rows:
+        if r["kind"] != "transition" or r["guard"] is None:
+            continue
+        mine = set(cells(r))
+        group = [j for j, x in enumerate(feat.rows)
+                 if x["kind"] == "transition" and x["guard"] is not None and mine & set(cells(x))]
+        if tuple(group) in seen:
+            continue
+        seen.add(tuple(group))
+        f2 = copy.deepcopy(feat)
+        for j in group:
+            f2.rows[j]["guard"] = ("not", f2.rows[j]["guard"])
+            f2.rows[j]["guard_text"] = f"not ({f2.rows[j]['guard_text']})"
+        ids = ", ".join("#" + feat.rows[j]["id"] for j in group)
+        out.append((f"lifecycle {ids} 의 조건", "조건을 뒤집음", vocab, f2, "guard"))
+    done = []
+    for r in feat.rows:
+        if r["kind"] not in ("transition", "handled"):
+            continue
+        for cell in cells(r):
+            if cell in done:
+                continue
+            done.append(cell)
+            f2 = copy.deepcopy(feat)
+            f2.rows, first = carve(f2.rows, cell)
+            out.append((f"lifecycle #{first['id']} 의 칸 {cell[0]}, {cell[1]}", "무시(ignored)로 바꿈", vocab, f2,
+                        "ignore"))
     return out
+
+
+# 변이 하나를 기각할 때까지 탐색하는 상태의 수. 이 안에서 문제가 드러난 변이는 탐색을 끝내지 않고 기각한다.
+# 드러나지 않았으면 상한(--max-states)까지 다시 탐색한다. 다음 상태를 바꾼 변이가 상태를 크게 늘리기 때문이다.
+MUTANT_BUDGET = 5000
+
+
+def judge(m2, max_states):
+    """변이 모델 m2 를 탐색해 (문제 목록, 탐색을 끝냈는지) 를 돌려준다. 상한에 걸리면 GoetheError(truncated)."""
+    budget = min(MUTANT_BUDGET, max_states)
+    rep = explore(m2, budget)
+    if rep["truncated"] and budget < max_states:
+        probs = [p for p in exploration_problems(m2, rep) if p["code"] != "truncated"]
+        if probs:
+            return probs, False
+        rep = explore(m2, max_states)
+    if rep["truncated"]:
+        raise GoetheError("truncated", {"file": rel(m2.world.path), "role": "world"}, limit=max_states)
+    return exploration_problems(m2, rep), True
 
 
 # ───────────────────────── 두 진술의 구별 ─────────────────────────
@@ -123,43 +215,57 @@ def run_questions(args, progress=None):
         return failed(res, e)
     base = Model(vocab, feat, world)
     tracked = base.tracked
-    ms = mutants(vocab, feat)
+    ms = mutants_with_operator(vocab, feat)
     res.update(feature=feat.name, mutants=len(ms))
-    auto, answered, open_q = [], [], []
+    auto, same, answered, open_q = [], [], [], []
+    stated_ids = [i["id"] for i in feat.invariants] + [w["id"] for w in feat.within]
+    kills = {sid: 0 for sid in stated_ids}
 
     def done(n, target, change):
         if progress is not None:
             progress({"command": "questions", "done": n, "total": len(ms), "target": target, "change": change})
 
     try:
-        for n, (target, change, v2, f2) in enumerate(ms, 1):
+        for n, (target, change, v2, f2, op) in enumerate(ms, 1):
             m2 = Model(v2, f2, world, extra_tracked=tracked)
-            rep2 = explore(m2, args.max_states)
-            if rep2["truncated"]:
-                raise GoetheError("truncated", {"file": rel(world.path), "role": "world"}, limit=args.max_states)
-            probs = exploration_problems(m2, rep2)
+            probs, whole = judge(m2, args.max_states)
             if probs:
-                who = sorted({p["who"] for p in probs})
+                # timer-exit 의 who 는 기한들을 쉼표로 이은 글이다
+                who = sorted({w for p in probs for w in p["who"].split(", ")})
                 stated = [w for w in who if not w.startswith("lifecycle")]   # 불변식과 기한을 먼저 보인다
-                auto.append({"target": target, "change": change, "by": stated or who})
+                for w in who:
+                    if w in kills:
+                        kills[w] += 1
+                x = {"target": target, "change": change, "operator": op, "by": stated or who}
+                if not whole:
+                    x["partial"] = True   # 문제가 드러난 뒤 탐색을 끝내지 않았다. 기각한 문장이 더 있을 수 있다
+                auto.append(x)
                 done(n, target, change)
                 continue
             killers = [ex["id"] for ex in feat.examples if not run_example(m2, ex)]
             hit = distinguish(base, m2, max_states=args.max_states)
             if killers:
-                answered.append({"target": target, "change": change, "examples": killers})
+                answered.append({"target": target, "change": change, "operator": op, "examples": killers})
             elif hit:
-                open_q.append((target, change, hit, m2))
+                open_q.append((target, change, op, hit, m2))
             else:
-                auto.append({"target": target, "change": change, "by": None})
+                same.append({"target": target, "change": change, "operator": op})
             done(n, target, change)
     except GoetheError as e:
         return failed(res, e)
-    res["excluded"], res["answered"], res["open"] = auto, answered, []
+    res["excluded"], res["indistinguishable"], res["answered"], res["open"] = auto, same, answered, []
     fpath = rel(feat.path)
-    for n, (target, change, hit, m2) in enumerate(open_q, 1):
+    line = {s["id"]: s.get("line") for s in feat.invariants + feat.within}
+    section = {s["id"]: sec for sec, ss in (("always", feat.invariants), ("within", feat.within)) for s in ss}
+    res["inactive"] = []
+    for sid in stated_ids:
+        if kills[sid] == 0:
+            res["inactive"].append(add(res, diag(
+                "statement-inactive", {"file": fpath, "role": "feature", "section": section[sid], "statement": sid,
+                                       "line": line[sid]}, who=sid, id=sid, n=len(ms))))
+    for n, (target, change, op, hit, m2) in enumerate(open_q, 1):
         tr, a, b, r1, r2, o = hit
-        q = {"n": n, "target": target, "change": change, "trace": [list(x) for x in tr], "order": o,
+        q = {"n": n, "target": target, "change": change, "operator": op, "trace": [list(x) for x in tr], "order": o,
              "lines": ", ".join(f"{s} x {q}" for s, q in world.orders[o]),
              "current": describe(base, a, r1, o), "mutant": describe(m2, b, r2, o)}
         if not world.ents[base.subject][o]["items"] and world.ents[base.subject][o]["fields"]:
@@ -177,10 +283,21 @@ def print_questions(res):
     if "open" not in res:
         return
     auto, answered, open_q = res["excluded"], res["answered"], res["open"]
-    print(f"진술 스스로 배제한 변이 {len(auto)}개  (사람에게 묻지 않습니다)")
+    print(f"검토되지 않은 문장이 기각한 변이 {len(auto)}개  (사람에게 묻지 않습니다)")
     for x in auto:
-        who = x["by"] or ["이 범위에서는 원본과 구별되지 않음"]
-        print(f"  - {x['target']}: {x['change']}  ⇒  {', '.join(who)} 위반")
+        print(f"  - {x['target']}: {x['change']}  ⇒  {', '.join(x['by'])} 위반"
+              + ("  (탐색을 일찍 멈춤)" if x.get("partial") else ""))
+    if res["inactive"]:
+        print(f"\n변이를 하나도 기각하지 못한 문장 {len(res['inactive'])}개  (이 범위에서 비활성)")
+        for d in res["inactive"]:
+            print(f"  {d['label']}  {d['message']}")
+        partial = sum(1 for x in auto if x.get("partial"))
+        if partial:
+            print(f"  탐색을 일찍 멈춘 변이 {partial}개는 그 변이를 기각한 문장을 일부만 셌습니다")
+    if res["indistinguishable"]:
+        print(f"\n이 범위에서 원본과 구별되지 않는 변이 {len(res['indistinguishable'])}개  (묻지 않습니다)")
+        for x in res["indistinguishable"]:
+            print(f"  - {x['target']}: {x['change']}")
     print(f"\n이미 답한 변이 {len(answered)}개  (examples 가 배제합니다)")
     for x in answered:
         print(f"  - {x['target']}: {x['change']}  ⇒  {', '.join(x['examples'])}")

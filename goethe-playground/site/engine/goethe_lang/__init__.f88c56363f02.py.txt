@@ -16,8 +16,9 @@
   explore    유한 범위 탐색
   ledger     증거 장부와 승인 기록(<기능>.approval)을 읽고 쓰고, 진술과 승인의 해시를 계산한다
   check      명령 check
-  impl       구현 대조(명령 test)
-  questions  변이와 판별 질문(명령 questions), 두 진술이 갈리는 가장 짧은 시나리오
+  impl       구현 대조(명령 test). 구현은 implhost 의 별도 프로세스에서 돌리고 그 출력만 견준다
+  implhost   구현을 불러 돌리는 별도 프로세스의 스크립트. 패키지의 다른 모듈을 가져오지 않는다
+  questions  변이와 판별 질문(명령 questions), 비활성 문장, 두 진술이 갈리는 가장 짧은 시나리오
   diff       의미 diff(명령 diff)
   monitor    로그 감시(명령 monitor)
   evidence   감사(명령 audit). 장부의 기계 증거를 check, monitor 로 다시 만들고 test 는 별도 프로세스로 다시 돌린다

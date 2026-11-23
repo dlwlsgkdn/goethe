@@ -100,28 +100,31 @@ def explore(model, max_states=MAX_STATES):
                     continue  # 가정 아래에서는 일어나지 않는 사건
                 r = safe_step(model, st, evn, o)
                 rep["edges"] += 1
-                tr = trace(st) + [(evn, o)]
+
+                def tr():   # 시나리오는 처음 기록할 때만 만든다(변이마다 탐색하는 questions 가 빨라진다)
+                    return trace(st) + [(evn, o)]
                 for sat in model.last_saturated:
-                    rep["saturated"].setdefault(sat, (o, tr))
+                    if sat not in rep["saturated"]:
+                        rep["saturated"][sat] = (o, tr())
                 if r.kind == "handled":
                     rep["frontier"].setdefault(r.row, r.info)
                     continue
+                key = None
                 if r.kind == "impossible":
-                    rep["errors"].setdefault(("impossible", r.row), ({"rid": r.row}, tr))
-                    continue
-                if r.kind == "no-row":
-                    rep["errors"].setdefault(("no-row", r.info), (
-                        {"state": r.info[0], "event": r.info[1]}, tr))
-                    continue
-                if r.kind == "guard-error":
-                    rep["errors"].setdefault(("guard", model.ostate(st, o), evn), (
-                        {"n": len(r.info), "state": model.ostate(st, o), "event": evn, "rids": r.info}, tr))
-                    continue
-                if r.kind == "wd":
-                    rep["errors"].setdefault(("wd", r.info), ({"detail": r.info}, tr))
+                    key, params = ("impossible", r.row), {"rid": r.row}
+                elif r.kind == "no-row":
+                    key, params = ("no-row", r.info), {"state": r.info[0], "event": r.info[1]}
+                elif r.kind == "guard-error":
+                    key = ("guard", model.ostate(st, o), evn)
+                    params = {"n": len(r.info), "state": model.ostate(st, o), "event": evn, "rids": r.info}
+                elif r.kind == "wd":
+                    key, params = ("wd", r.info), {"detail": r.info}
+                if key is not None:
+                    if key not in rep["errors"]:
+                        rep["errors"][key] = (params, tr())
                     continue
                 if r.row and r.row not in rep["reached"]:
-                    rep["reached"][r.row] = (tr, st, r, o)
+                    rep["reached"][r.row] = (tr(), st, r, o)
                 if r.st not in parent:
                     if len(parent) >= max_states:
                         rep["truncated"] = True
