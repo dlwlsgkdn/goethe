@@ -144,7 +144,7 @@ goethe-playground가 같은 인터프리터에서 부르는 `goethe.run(argv, pr
 | `c20-json-within-vacuous` | 8 | `c20-within-vacuous`의 JSON 판 |
 | `c20-json-saturated` | 13 | `fixtures/booking`의 `check`. 탐색 중에 `RequestDeclined`의 횟수가 3을 넘어 `주의`가 나지만 통과는 그대로입니다(사람용 출력은 `c06-booking-check`) |
 
-`c20-handled-self`, `c20-handled-form`, `c20-given-circular`과 그 JSON 판은 발견 5의 남은 부분 가운데 기능을 찾는 범위와 무관하게 이 기능 안에서 판정할 수 있는 셋입니다. 0.1.14까지의 검사기에서는 통과하던 입력입니다. 다른 기능을 가리키는 참조(`handled by NoSuchFeature`, `given Nonexistent.I99`)의 대상은 찾는 범위가 정해지지 않아 아직 보지 않습니다.
+`c20-handled-self`, `c20-handled-form`, `c20-given-circular`과 그 JSON 판은 발견 5의 남은 부분 가운데 기능을 찾는 범위와 무관하게 이 기능 안에서 판정할 수 있는 셋입니다. 0.1.14까지의 검사기에서는 통과하던 입력입니다. 다른 기능을 가리키는 참조(`handled by NoSuchFeature`, `given Nonexistent.I99`)의 대상은 보지 않습니다. 다른 파일의 기능을 찾는 범위는 소유자가 2026-11-24에 0.2.0 범위에서 빼 보류로 옮겼습니다.
 
 `test_c20_model.py`가 같은 구멍을 시험으로 확인하고, 바르게 쓴 진술(이 기능의 있는 문장에 기댄 `given`, 순서를 바꾼 상태 목록)은 그대로 통과하는지, 식의 비교만 3을 넘는 입력에는 포화를 보고하지 않는지(C-03의 `count-over-cap`과 겹치지 않음)도 봅니다.
 

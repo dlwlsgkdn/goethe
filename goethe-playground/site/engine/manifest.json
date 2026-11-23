@@ -29,10 +29,10 @@
           "sha256": "86f90de067b6f7250a7ed2892752610f75df0a72ab813d087f65d97cb6a6f261"
         },
         {
-          "bytes": 7428,
-          "file": "goethe_lang/closure.ffcdb00591ea.py.txt",
+          "bytes": 7454,
+          "file": "goethe_lang/closure.1cfeac616a9e.py.txt",
           "name": "closure.py",
-          "sha256": "ffcdb00591eaa62ccd6168ed9de6e22399be83e65ac88ae82a58cb9a20ccf7a0"
+          "sha256": "1cfeac616a9ea9df6d62aa4d39018b015145823c5883a5df89a9768cba7cec15"
         },
         {
           "bytes": 7044,

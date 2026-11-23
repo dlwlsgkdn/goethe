@@ -119,7 +119,7 @@ class StillPasses(Base):
         self.assertNotIn("given-circular", codes)
 
     def test_references_to_other_features_are_not_looked_up_yet(self):
-        """찾는 범위가 정해지지 않아 다른 기능을 가리키는 참조는 아직 보지 않는다(발견 5의 열린 부분)."""
+        """다른 기능을 가리키는 참조의 대상은 보지 않는다(파일 사이의 참조 해석은 보류, 소유자 결정 2026-11-24)."""
         code, codes = self.check(self.variant("o.goethe", ("| handled by RefundOrder |", "| handled by NoSuchFeature |"),
                                               ("given Inventory.I2", "given Nonexistent.I99")))
         self.assertEqual(code, 0)
