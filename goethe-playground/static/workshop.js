@@ -141,10 +141,10 @@ class Engine {
       return;
     }
     if (msg.progress) {
-      // questions 의 진행(변이 n / N). 감시의 시계는 이 알림을 진전으로 센다.
+      // questions 의 진행(변이 n / N). 감시의 시계는 이 알림을 진전으로 센다: 진전 뒤의 보이는 시간을 0 부터 다시 센다.
       if (msg.progress.mutant) {
         cur.progress = msg.progress.mutant;
-        cur.lastProgressMs = cur.visibleMs || 0;
+        cur.sinceProgressMs = 0;
         this.changed();
       }
       return;
@@ -161,24 +161,26 @@ class Engine {
   // 넘게 더하지 않는다. 가려진 탭은 타이머가 늦게 돌아 돌아온 첫 틱의 간격이 길기 때문이다.
   startClock(cur) {
     cur.visibleMs = 0;
+    cur.sinceProgressMs = 0; // 마지막 진행 알림(없으면 작업 시작) 뒤의 보이는 시간. questions 의 감시가 쓴다
+    const add = (d) => { cur.visibleMs += d; cur.sinceProgressMs += d; };
     let last = performance.now();
     let wasVisible = document.visibilityState === "visible";
     // 가려지는 순간까지는 세고, 보이게 되는 순간부터 다시 센다. 가려진 동안의 틱은 늦게 오므로 쓰지 않는다.
     cur.onVis = () => {
       const now = performance.now();
       if (document.visibilityState === "visible") { last = now; wasVisible = true; }
-      else { if (wasVisible) cur.visibleMs += Math.min(now - last, 1000); last = now; wasVisible = false; }
+      else { if (wasVisible) add(Math.min(now - last, 1000)); last = now; wasVisible = false; }
     };
     document.addEventListener("visibilitychange", cur.onVis);
     cur.clock = setInterval(() => {
       const now = performance.now();
       const visible = document.visibilityState === "visible";
-      if (visible && wasVisible) cur.visibleMs += Math.min(now - last, 1000);
+      if (visible && wasVisible) add(Math.min(now - last, 1000));
       last = now;
       wasVisible = visible;
       if (!cur.slowShown && cur.visibleMs > 3000) { cur.slowShown = true; this.changed(); }
       if (cur.visibleMs > cur.job.limitMs) { this.cut("timeout"); return; }
-      if (cur.job.idleMs && cur.visibleMs - (cur.lastProgressMs || 0) > cur.job.idleMs) { this.cut("idle"); return; }
+      if (cur.job.idleMs && cur.sinceProgressMs > cur.job.idleMs) { this.cut("idle"); return; }
       // 원고가 통째로 바뀐 뒤에도 옛 원고의 작업이 1초를 넘겨 돌고 있으면 끊는다(결과는 어차피 버린다).
       if (this.latestGen !== undefined && cur.job.gen !== this.latestGen && cur.visibleMs > 1000) this.cut("stale");
     }, 200);
@@ -917,11 +919,15 @@ function renderSpot() {
   box.replaceChildren(...kids);
 }
 
-// 찍은 판의 틀린 자리를 적고, 줄이 있으면 원문 칸에서 고른다.
-function showSpot(run, f) {
-  S.spot = spotOf(run, f);
+// 찍은 판의 틀린 자리를 적고, 줄이 있으면 원문 칸에서 고른다. 맡긴 뒤에 원고를 고쳤으면 그 줄 번호는 지금의
+// 글과 맞지 않으므로 고르지 않는다(자리 줄도 renderSpot 이 감춘다). keepOld 면 이 결과에 고를 자리가 없을 때
+// 앞서 적은 자리를 그대로 둔다(diff 의 오류가 칸에 없는 직전 판에서 났을 때).
+function showSpot(run, f, opts = {}) {
+  const sp = spotOf(run, f);
+  if (!sp && opts.keepOld) return;
+  S.spot = sp;
   renderSpot();
-  if (S.spot && S.spot.line) selectLine(S.spot.role, S.spot.line);
+  if (sp && sp.line && sameFiles(f, currentFiles())) selectLine(sp.role, sp.line);
 }
 
 // ───────────────────────── 찍기, 질문, diff ─────────────────────────
@@ -1136,7 +1142,7 @@ async function compare() {
   S.extraNotes = [];
   const run = res.result.runs[0];
   showRuns([...S.shown, { run, kind: "diff", prev: null }]);
-  if (run.exit === 2) showSpot(run, f);
+  if (run.exit === 2) showSpot(run, f, { keepOld: true });
   setVerdict(verdictParts(run, "diff"));
   revealVerdict();
   return { run };

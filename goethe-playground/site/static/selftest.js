@@ -188,6 +188,42 @@ async function main() {
     }
   }
 
+  // 찍는 동안 원고를 고쳤으면 옛 줄 번호로 지금의 글을 고르지 않는다(초점도 옮기지 않는다).
+  {
+    api.selectFrame("order", "place-order");
+    const files = api.sampleFiles("order", "place-order");
+    files.world.text = files.world.text.replace("order o1: A x 2, B x 1", "order o1: A x 2, B x 1 total 30000");
+    api.loadFiles(files);
+    w.document.getElementById("request").focus();
+    const p = api.print();
+    const fw = w.document.getElementById("f-world");
+    fw.value = "-- 찍는 동안 더한 줄\n" + fw.value;
+    fw.dispatchEvent(new w.Event("input"));
+    w.document.getElementById("request").focus();
+    const r = await p;
+    const spot = w.document.getElementById("spot");
+    row("틀린 줄: 찍는 동안 고친 원고에서는 줄을 고르지 않는다", Boolean(r.run) && r.run.exit === 2 && w.document.activeElement.id === "request" && spot.hidden,
+      `초점 ${w.document.activeElement && w.document.activeElement.id} · 자리 줄 ${spot.hidden ? "감춤" : spot.textContent}`);
+  }
+
+  // 직전 판(칸에 없는 파일)이 깨져 diff 가 종료 2로 끝나도, 지금 판의 틀린 자리는 그대로 남는다.
+  {
+    api.selectFrame("order", "place-order");
+    const broken = api.sampleFiles("order", "place-order");
+    broken.feature.text = examples.files["place_order_missing_row.goethe"].replace("stock.reserved at most", "stock.reserved at most at most");
+    api.loadFiles(broken);
+    await api.print();
+    const ff = w.document.getElementById("f-feature");
+    ff.value = examples.files["place_order_missing_row.goethe"];
+    ff.dispatchEvent(new w.Event("input"));
+    await api.print();
+    const before = w.document.getElementById("spot").textContent;
+    const r = await api.compare();
+    const spot = w.document.getElementById("spot");
+    row("틀린 줄: 직전 판에서 난 diff 의 오류가 지금 판의 틀린 자리를 지우지 않는다", Boolean(r.run) && r.run.exit === 2 && before.includes("번째 줄") && !spot.hidden && spot.textContent === before,
+      `diff 종료 ${r.run ? r.run.exit : JSON.stringify(r).slice(0, 80)} · 전 "${before}" · 뒤 "${spot.hidden ? "감춤" : spot.textContent}"`);
+  }
+
   // 2단계 조건 7(PG-03): 질문 뽑기에 "변이 n / N" 꼴의 진행이 보인다. 변이마다 한 번씩이다.
   {
     const order = frames.frames.find((f) => f.id === "order");
@@ -206,17 +242,38 @@ async function main() {
       `본 것 ${distinct.join(", ") || "없음"} (변이 ${sample.mutants}개)`);
   }
 
-  // 질문 뽑기의 감시는 변이 단위다(설계 4절 "진행과 벽시계"): 진전 없이 정한 시간이 지나면 끊고, 그때까지 끝낸
-  // 변이의 수를 조판자 주에 남긴다. 시험에서는 진전 없는 시간을 아주 짧게 주어 일부러 끊는다.
+  // 질문 뽑기의 감시는 변이 단위다(설계 4절 "진행과 벽시계"): 진행 알림 사이가 정한 시간을 넘을 때만 끊고, 끊으면
+  // 그때까지 끝낸 변이의 수를 조판자 주에 남긴다.
+  // (가) 변이마다 진전이 있으면 정한 시간보다 오래 돌아도 끊지 않는다. 총 시간으로 끊는 감시라면 여기서 끊긴다.
+  //     이 기계에서 질문 뽑기 전체가 정한 시간보다 짧게 끝나면 가를 수 없으므로 건너뛴 것으로 적는다.
+  // (나) 진전 없는 시간을 아주 짧게 주면 끊긴다.
   {
+    // 주문 4개 범위: 네이티브에서 질문 뽑기 전체가 약 5초, 변이 사이는 길어야 1.6초다(2026-11-23, PG-03).
+    const IDLE = 3500;
+    const four = [{ file: "world", old: "  order o3: A x 2\n", new: "  order o3: A x 2\n  order o4: A x 1\n" }];
+    api.selectFrame("order", "place-order");
+    api.loadFiles(api.sampleFiles("order", "place-order", four));
+    await api.print();
+    api.setQuestionsIdleMs(IDLE);
+    const r = await api.questions();
+    api.setQuestionsIdleMs(null);
+    const took = r.run ? r.run.ms : 0;
+    if (r.run && took <= IDLE) {
+      row("질문 뽑기의 감시: 변이마다 진전이 있으면 정한 시간보다 오래 돌아도 끊지 않는다", true,
+        `질문 뽑기가 ${Math.round(took)}ms 에 끝나 정한 시간 ${IDLE}ms 보다 짧아 가를 수 없습니다`, { skipped: true });
+    } else {
+      row("질문 뽑기의 감시: 변이마다 진전이 있으면 정한 시간보다 오래 돌아도 끊지 않는다", Boolean(r.run) && r.run.exit === 0,
+        r.run ? `질문 뽑기 ${Math.round(took)}ms, 진전 없는 시간의 한도 ${IDLE}ms` : `끊김 ${(r.detail || {}).cut || "없음"} · ${JSON.stringify(r).slice(0, 120)}`);
+    }
     api.selectFrame("order", "place-order");
     await api.print();
     api.setQuestionsIdleMs(1);
-    const r = await api.questions();
+    const c = await api.questions();
     api.setQuestionsIdleMs(null);
-    const d = r.detail || {};
+    const d = c.detail || {};
     const notes = w.document.getElementById("notes").textContent;
-    row("질문 뽑기의 감시: 진전이 없으면 끊고 끝낸 변이의 수를 남긴다", r.error === "cut" && d.cut === "idle" && notes.includes("진전이 없어") && /변이 \d+ \/ \d+|첫 변이/.test(notes),
+    const said = d.progress ? `변이 ${d.progress.done} / ${d.progress.total}까지 끝낸 뒤` : "첫 변이를 끝내기 전에";
+    row("질문 뽑기의 감시: 진전이 없으면 끊고 끝낸 변이의 수를 남긴다", c.error === "cut" && d.cut === "idle" && notes.includes("진전이 없어") && notes.includes(said),
       `끊김 ${d.cut || "없음"} · ${notes.slice(0, 160)}`);
     await api.ready();
   }
