@@ -481,17 +481,6 @@ entry("requires-empty", "error", "미달",
 entry("assumed-not-allowed", "error", "미달",
       "{id}: assumed 는 opaque 가정에만 요구할 수 있습니다. 이 문장은 증거 없이 믿고 넘기지 않습니다", "requires-form")
 entry("unapproved", "error", "주의", "승인되지 않은 진술입니다.", "unapproved")
-
-
-# ───────────────────────── 구역: cli (같은 인터프리터에서 부르는 goethe.run, C-21) ─────────────────────────
-# 명령줄의 사람용 출력에는 나오지 않는다. 인자 오류는 argparse 가 표준 오류에 usage 를 찍고,
-# 검사기 안의 예외는 Traceback 이다. --json 과 goethe.run() 의 결과에만 이 진단이 들어간다.
-
-zone("cli")
-entry("bad-arguments", "error", "오류", "명령의 인자가 맞지 않습니다: {detail}", "usage", "usage")
-entry("internal-error", "error", "오류", "검사기가 이 입력을 처리하다가 멈췄습니다 ({exception}, {function})", "internal",
-      "internal")
-
 # C-20 증거(발견 4): 감사는 장부의 기계 증거를 믿지 않고 장부에 적힌 실행으로 다시 만들어 본다(소유자가 PR #20 에서 정함)
 guide("rerun-void", "`주의` (audit): 다시 만들지 못한 증거를 무효로 처리함",
       "장부의 증거를 감사가 다시 만들어 보니 같은 결과가 나오지 않았다. 장부를 손으로 썼거나, 로그가 바뀌었다.",
@@ -524,3 +513,12 @@ entry("approval-syntax", "error", "오류", "승인 기록 {path} 을(를) 읽�
              "missing": "{key} 이(가) 없습니다", "questions": "questions 는 수여야 합니다",
              "hash": "hash 는 16진수 12자리여야 합니다"})
 
+
+# ───────────────────────── 구역: cli (같은 인터프리터에서 부르는 goethe.run, C-21) ─────────────────────────
+# 명령줄의 사람용 출력에는 나오지 않는다. 인자 오류는 argparse 가 표준 오류에 usage 를 찍고,
+# 검사기 안의 예외는 Traceback 이다. --json 과 goethe.run() 의 결과에만 이 진단이 들어간다.
+
+zone("cli")
+entry("bad-arguments", "error", "오류", "명령의 인자가 맞지 않습니다: {detail}", "usage", "usage")
+entry("internal-error", "error", "오류", "검사기가 이 입력을 처리하다가 멈췄습니다 ({exception}, {function})", "internal",
+      "internal")

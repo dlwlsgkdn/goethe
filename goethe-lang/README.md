@@ -240,12 +240,8 @@ $ python3 goethe.py diff place_order.goethe place_order_v2.goethe
 | `questions.py` | 변이와 판별 질문(`questions`). 두 진술의 동작이 갈리는 가장 짧은 시나리오도 찾습니다(`diff`도 씁니다) |
 | `diff.py` | 의미 diff(`diff`) |
 | `monitor.py` | 로그 감시(`monitor`) |
-| `cli.py` | 명령줄 인자를 해석하고, 명령 이름을 위 모듈의 `run_X`(결과 만들기)와 `print_X`(찍기)에 잇습니다. `--json`이면 결과를 JSON으로 찍습니다. 검사기 오류는 `오류:` 줄과 종료 코드 2입니다. 같은 인터프리터의 입구 `run`(예외를 모두 결과로 쌈), `render`, `main`이 여기에 있습니다 |
-
-| `evidence.py` | 감사(`audit`). 장부의 기계 증거를 `check`, `test`, `monitor`로 다시 만들어 보므로 그 셋을 부릅니다 |
-
 | `evidence.py` | 감사(`audit`). 장부의 기계 증거를 다시 만들어 봅니다. `check`와 `monitor`는 이 프로세스에서 부르고, 구현을 실행하는 `test`는 별도 프로세스로 돌립니다 |
-| `cli.py` | 명령 이름을 위 모듈의 `run_X`(결과 만들기)와 `print_X`(찍기)에 잇고, `--json`이면 결과를 JSON으로 찍습니다. 검사기 오류는 `오류:` 줄과 종료 코드 2입니다 |
+| `cli.py` | 명령줄 인자를 해석하고, 명령 이름을 위 모듈의 `run_X`(결과 만들기)와 `print_X`(찍기)에 잇습니다. `--json`이면 결과를 JSON으로 찍습니다. 검사기 오류는 `오류:` 줄과 종료 코드 2입니다. 같은 인터프리터의 입구 `run`(예외를 모두 결과로 쌈), `render`, `main`이 여기에 있습니다 |
 
 ## 지금 되지 않는 것
 
