@@ -142,6 +142,25 @@ goethe-playground가 같은 인터프리터에서 부르는 `goethe.run(argv, pr
 
 `test_c20_model.py`가 같은 구멍을 시험으로 확인하고, 바르게 쓴 진술(이 기능의 있는 문장에 기댄 `given`, 순서를 바꾼 상태 목록)은 그대로 통과하는지, 식의 비교만 3을 넘는 입력에는 포화를 보고하지 않는지(C-03의 `count-over-cap`과 겹치지 않음)도 봅니다.
 
+### 증거 단위의 사례 (C-20)
+
+`c20-evidence-`로 시작하는 사례입니다. 평가 보고서 v0.1.0의 발견 2와 4에서 감사가 거짓 통과를 내던 입력을 "반드시 실패해야 하는 입력"으로 남기고, 그 곁에 통과해야 하는 경우(해시가 맞는 승인)와 오류여야 하는 경우(꼴이 틀린 승인 기록)를 둡니다.
+
+| 사례 | 명령 |
+| --- | --- |
+| `c20-evidence-requires-empty` | `audit c20_no_requires.goethe`. `requires`를 모두 지운 진술(`fixtures/c20_no_requires.goethe`)로 `check`, `test`, `monitor`를 통과시킨 뒤에도 감사가 실패합니다 |
+| `c20-evidence-json-requires-empty` | 위의 `--json` 판 |
+| `c20-evidence-all-assumed` | `audit c20_all_assumed.goethe`. 모든 문장의 `requires`를 `assumed`로 바꾼 진술(`fixtures/c20_all_assumed.goethe`)이 증거 없이 감사를 통과하지 않습니다. `assumed`는 `opaque` 가정 A2에서만 "신뢰"입니다 |
+| `c20-evidence-json-all-assumed` | 위의 `--json` 판 |
+| `c20-evidence-hand-ledger` | `audit place_order.goethe`. 명령 없이 손으로 쓰고 `tested_impl` 한 줄만 구현 파일의 해시로 꾸민 장부(`fixtures/c20-ledger-hand/`)의 증거가 모두 무효입니다 |
+| `c20-evidence-json-hand-ledger` | 위의 `--json` 판 |
+| `c20-evidence-approval-stale` | `audit c20_changed.goethe`. 원래 진술의 승인 기록(`fixtures/c20_changed.approval`)을 둔 채 늦은 승인을 무시하도록 바꾼 진술(보고서의 c1)이 증거를 모두 갖춰도 실패합니다 |
+| `c20-evidence-json-approval-stale` | 위의 `--json` 판 |
+| `c20-evidence-approved` | `audit c20_approved.goethe`. 해시가 맞는 승인 기록이 있으면 주의 없이 통과합니다 |
+| `c20-evidence-json-approval-syntax` | 꼴이 틀린 승인 기록은 종료 코드 2의 오류입니다 |
+
+`assumed`가 "신뢰"로 나오는 것은 `c01-demo-9-audit`가 지킵니다. 문장 하나만 `requires`가 없는 경우, `assumed`가 다른 증거와 함께 요구된 경우, 고정된 꼴의 가정에 `assumed`를 적은 경우, 승인 기록과 장부 재확인의 여러 경우는 `test_c20_evidence.py`가 따로 확인합니다. 보고서의 증거 실험을 다시 만든 `c20_evidence_experiments.py`는 시험이 아니라 기록이며, 아직 열린 구멍도 함께 찍습니다(`python3 -m tests.c20_evidence_experiments`).
+
 ## 문서 출력 검사
 
 `README.md`와 `docs/guide-*.md`에서 도구 출력을 옮긴 코드 블록은 바로 앞 줄에 표지를 답니다.

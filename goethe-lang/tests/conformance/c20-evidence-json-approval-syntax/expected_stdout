@@ -1,0 +1,92 @@
+{
+  "format": 2,
+  "command": "audit",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "approval-syntax",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "승인 기록 c20_bad_record.approval 을(를) 읽지 못했습니다: 1번째 줄이 '<이름>: <값>' 꼴이 아니거나 모르는 이름입니다",
+      "who": null,
+      "location": {
+        "file": "c20_bad_record.approval",
+        "role": "approval",
+        "line": 1,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "path": "c20_bad_record.approval",
+        "reason": "1번째 줄이 '<이름>: <값>' 꼴이 아니거나 모르는 이름입니다"
+      },
+      "repairs": {
+        "allowed": [
+          "사람에게 승인을 요청한다. 승인 뒤에 바뀐 것은 의미 diff로 보인다.",
+          "승인 기록은 고치지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "write-approval",
+            "text": "승인 기록 파일(`<기능>.approval`)을 만들거나 고친다. 승인 기록은 사람이 쓴다."
+          },
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "errors": [
+    {
+      "code": "approval-syntax",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "승인 기록 c20_bad_record.approval 을(를) 읽지 못했습니다: 1번째 줄이 '<이름>: <값>' 꼴이 아니거나 모르는 이름입니다",
+      "who": null,
+      "location": {
+        "file": "c20_bad_record.approval",
+        "role": "approval",
+        "line": 1,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "path": "c20_bad_record.approval",
+        "reason": "1번째 줄이 '<이름>: <값>' 꼴이 아니거나 모르는 이름입니다"
+      },
+      "repairs": {
+        "allowed": [
+          "사람에게 승인을 요청한다. 승인 뒤에 바뀐 것은 의미 diff로 보인다.",
+          "승인 기록은 고치지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "write-approval",
+            "text": "승인 기록 파일(`<기능>.approval`)을 만들거나 고친다. 승인 기록은 사람이 쓴다."
+          },
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "warnings": []
+}

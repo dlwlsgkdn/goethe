@@ -9,8 +9,8 @@ import os
 from collections import Counter
 
 from .errors import GoetheError
-from .evidence import hashes, ledger_record
 from .fmt import fmt_em, fmt_ems, fmt_ev
+from .ledger import hashes, ledger_path, ledger_record
 from .lint import load
 from .model import Model, View, ev, safe_step
 from .registry import diag, part
@@ -165,8 +165,12 @@ def run_monitor(args):
     res["evidence"] = {"kind": "monitored", "detail": f"monitored, {os.path.basename(args.log)}",
                        "statements": seen}
     try:
+        try:        # 감사가 다시 대조할 로그. 장부 폴더에서 본 경로로 묶는다(이름이 같은 로그가 여럿일 수 있다)
+            log_rel = os.path.relpath(os.path.abspath(args.log), os.path.dirname(ledger_path(args.feature)))
+        except ValueError:      # 다른 드라이브(Windows)
+            log_rel = os.path.abspath(args.log)
         ledger_record(args.feature, feat.name, hashes(feat, vocab, world), "monitored",
-                      res["evidence"]["detail"], seen)
+                      res["evidence"]["detail"], seen, meta={"monitored_logs": {log_rel: {"path": log_rel}}})
     except GoetheError as e:
         return failed(res, e)
     return finish(res, 0)

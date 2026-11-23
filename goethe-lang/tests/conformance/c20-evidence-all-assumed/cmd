@@ -1,0 +1,2 @@
+# C-20 증거(발견 4): 모든 문장의 requires 를 assumed 로 바꾼 진술은 증거 없이 감사를 통과하면 안 된다
+audit c20_all_assumed.goethe

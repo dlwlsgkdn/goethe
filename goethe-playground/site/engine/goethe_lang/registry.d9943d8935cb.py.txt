@@ -465,9 +465,53 @@ entry("ledger-stale", "warning", "주의", "장부의 증거는 다른 판의 �
 entry("tested-void", "warning", "주의", "tested 증거를 무효로 처리했습니다: {reason}.", "void",
       parts={"no-record": "어느 구현을 테스트했는지 장부에 기록이 없습니다",
              "missing": "구현 {path} 을(를) 찾을 수 없습니다",
-             "changed": "구현 {path} 이(가) 테스트한 뒤에 바뀌었습니다 (기록 {recorded}, 현재 {current})"})
+             "changed": "구현 {path} 이(가) 테스트한 뒤에 바뀌었습니다 (기록 {recorded}, 현재 {current})",
+             # C-20 증거(발견 4): 감사가 장부의 실행 기록으로 test 를 다시 돌린다
+             "no-run": "테스트의 실행 인자가 장부에 기록되어 있지 않습니다",
+             "failed": "구현 {path} 을(를) 다시 대조했더니 통과하지 않습니다",
+             "differs": "다시 대조한 결과가 장부와 다릅니다 ({statements})"})
 entry("evidence-unmet", "error", "미달", "{id}: 요구한 증거 {missing} 이(가) 없습니다", "unmet")
+# C-20 증거(발견 4): 요구가 없거나 4절의 표가 허용하지 않는 assumed 를 요구한 문장은 무엇으로도 확인되지 않는다
+guide("requires-form", "`미달` (audit): `요구하는 증거(requires)가 없습니다`, `assumed 는 opaque 가정에만`",
+      "문장이 요구하는 증거를 적지 않았거나, 증거가 있어야 하는 문장에 `assumed`를 적어 무엇으로도 확인되지 않는다.",
+      ["4절의 표에서 그 문장이 요구할 수 있는 증거를 `requires`로 적는다.",
+       "어떤 증거를 요구할지 정할 수 없으면 사람에게 묻는다."], ["lower-requires"], "conditional")
+entry("requires-empty", "error", "미달",
+      "{id}: 요구하는 증거(requires)가 없습니다. 요구가 없는 문장은 충족으로 치지 않습니다", "requires-form")
+entry("assumed-not-allowed", "error", "미달",
+      "{id}: assumed 는 opaque 가정에만 요구할 수 있습니다. 이 문장은 증거 없이 믿고 넘기지 않습니다", "requires-form")
 entry("unapproved", "error", "주의", "승인되지 않은 진술입니다.", "unapproved")
+# C-20 증거(발견 4): 감사는 장부의 기계 증거를 믿지 않고 장부에 적힌 실행으로 다시 만들어 본다(소유자가 PR #20 에서 정함)
+guide("rerun-void", "`주의` (audit): 다시 만들지 못한 증거를 무효로 처리함",
+      "장부의 증거를 감사가 다시 만들어 보니 같은 결과가 나오지 않았다. 장부를 손으로 썼거나, 로그가 바뀌었다.",
+      ["check, test, monitor를 다시 실행해 증거를 쌓는다.", "장부는 도구가 쓰므로 손으로 고치지 않는다."],
+      ["lower-requires"])
+entry("checked-void", "warning", "주의", "checked 증거를 무효로 처리했습니다: {reason}.", "rerun-void",
+      parts={"no-run": "탐색의 실행 기록(상태 상한)이 장부에 없습니다",
+             "failed": "탐색을 다시 돌렸더니 통과하지 않습니다",
+             "differs": "다시 돌린 결과가 장부와 다릅니다 ({statements})"})
+entry("monitored-void", "warning", "주의", "monitored 증거를 무효로 처리했습니다: {reason}.", "rerun-void",
+      parts={"no-run": "로그 {log} 을(를) 어디서 읽었는지 장부에 기록이 없습니다",
+             "missing": "로그 {path} 을(를) 찾을 수 없습니다",
+             "failed": "로그 {log} 을(를) 다시 대조했더니 통과하지 않습니다",
+             "differs": "다시 대조한 결과가 장부와 다릅니다 ({statements})"})
+# C-20 증거(발견 2): 승인 기록은 사람이 쓰는 <기능>.approval 이고 해시로 내용에 묶인다(소유자가 PR #20 에서 정함)
+forbidden("write-approval", "승인 기록 파일(`<기능>.approval`)을 만들거나 고친다. 승인 기록은 사람이 쓴다.")
+guide("approval-record", "`승인이 기록 파일 … 에 묶여 있지 않습니다`, `승인 뒤에 진술, 어휘, 범위 가운데 하나가 바뀌었습니다`, "
+      "`승인 기록 … 을(를) 읽지 못했습니다` (audit)",
+      "승인 기록이 없거나, 승인한 뒤에 진술·어휘·범위가 바뀌었거나, 기록이 정해진 꼴이 아니다.",
+      ["사람에게 승인을 요청한다. 승인 뒤에 바뀐 것은 의미 diff로 보인다.", "승인 기록은 고치지 않는다."],
+      ["write-approval", "edit-human-files"], "always")
+entry("approval-unbound", "warning", "주의",
+      "승인이 기록 파일 {path} 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 {hash} 를 적으면 "
+      "승인 뒤의 변경을 감사가 잡습니다", "approval-record")
+entry("approval-stale", "error", "오류",
+      "승인 뒤에 진술, 어휘, 범위 가운데 하나가 바뀌었습니다 (기록 {path} 의 해시 {recorded}, 지금 {current})",
+      "approval-record")
+entry("approval-syntax", "error", "오류", "승인 기록 {path} 을(를) 읽지 못했습니다: {reason}", "approval-record", "syntax",
+      parts={"line": "{no}번째 줄이 '<이름>: <값>' 꼴이 아니거나 모르는 이름입니다",
+             "missing": "{key} 이(가) 없습니다", "questions": "questions 는 수여야 합니다",
+             "hash": "hash 는 16진수 12자리여야 합니다"})
 
 
 # ───────────────────────── 구역: cli (같은 인터프리터에서 부르는 goethe.run, C-21) ─────────────────────────

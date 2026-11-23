@@ -1,0 +1,2 @@
+# C-20 증거(발견 2): 꼴이 틀린 승인 기록은 오류다
+audit c20_bad_record.goethe --json

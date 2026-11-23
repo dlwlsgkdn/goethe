@@ -1,11 +1,11 @@
 {
-  "format": 1,
+  "format": 2,
   "command": "audit",
   "exit": 1,
   "summary": {
     "result": "fail",
     "errors": 8,
-    "warnings": 1,
+    "warnings": 2,
     "notes": 0
   },
   "diagnostics": [
@@ -332,6 +332,44 @@
         ]
       },
       "ask_human": "never"
+    },
+    {
+      "code": "approval-unbound",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "승인이 기록 파일 place_order.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 59057fab0e79 를 적으면 승인 뒤의 변경을 감사가 잡습니다",
+      "who": null,
+      "location": {
+        "file": "place_order.approval",
+        "role": "approval",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "path": "place_order.approval",
+        "hash": "59057fab0e79"
+      },
+      "repairs": {
+        "allowed": [
+          "사람에게 승인을 요청한다. 승인 뒤에 바뀐 것은 의미 diff로 보인다.",
+          "승인 기록은 고치지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "write-approval",
+            "text": "승인 기록 파일(`<기능>.approval`)을 만들거나 고친다. 승인 기록은 사람이 쓴다."
+          },
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
     }
   ],
   "errors": [],
@@ -372,6 +410,8 @@
     },
     "ask_human": "never"
   },
+  "voids": [],
+  "verified": [],
   "rows": [
     {
       "statement": "lifecycle",
@@ -380,7 +420,9 @@
         "tested"
       ],
       "ok": false,
+      "status": "unmet",
       "evidence": [],
+      "trusted": [],
       "diagnostic": {
         "code": "evidence-unmet",
         "severity": "error",
@@ -425,7 +467,9 @@
         "monitored"
       ],
       "ok": false,
+      "status": "unmet",
       "evidence": [],
+      "trusted": [],
       "diagnostic": {
         "code": "evidence-unmet",
         "severity": "error",
@@ -469,7 +513,9 @@
         "assumed"
       ],
       "ok": true,
-      "evidence": [
+      "status": "trusted",
+      "evidence": [],
+      "trusted": [
         "assumed"
       ],
       "diagnostic": null
@@ -480,7 +526,9 @@
         "checked"
       ],
       "ok": false,
+      "status": "unmet",
       "evidence": [],
+      "trusted": [],
       "diagnostic": {
         "code": "evidence-unmet",
         "severity": "error",
@@ -525,7 +573,9 @@
         "tested"
       ],
       "ok": false,
+      "status": "unmet",
       "evidence": [],
+      "trusted": [],
       "diagnostic": {
         "code": "evidence-unmet",
         "severity": "error",
@@ -570,7 +620,9 @@
         "checked"
       ],
       "ok": false,
+      "status": "unmet",
       "evidence": [],
+      "trusted": [],
       "diagnostic": {
         "code": "evidence-unmet",
         "severity": "error",
@@ -614,7 +666,9 @@
         "checked"
       ],
       "ok": false,
+      "status": "unmet",
       "evidence": [],
+      "trusted": [],
       "diagnostic": {
         "code": "evidence-unmet",
         "severity": "error",
@@ -659,7 +713,9 @@
         "tested"
       ],
       "ok": false,
+      "status": "unmet",
       "evidence": [],
+      "trusted": [],
       "diagnostic": {
         "code": "evidence-unmet",
         "severity": "error",
@@ -705,7 +761,9 @@
         "monitored"
       ],
       "ok": false,
+      "status": "unmet",
       "evidence": [],
+      "trusted": [],
       "diagnostic": {
         "code": "evidence-unmet",
         "severity": "error",
@@ -745,6 +803,9 @@
       }
     }
   ],
+  "taken_on_trust": [
+    "A2"
+  ],
   "unmet": 8,
   "trust": {
     "assumptions": [
@@ -775,5 +836,51 @@
     ]
   },
   "approved": true,
-  "unapproved": null
+  "unapproved": null,
+  "unbound": {
+    "code": "approval-unbound",
+    "severity": "warning",
+    "label": "주의",
+    "kind": null,
+    "message": "승인이 기록 파일 place_order.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 59057fab0e79 를 적으면 승인 뒤의 변경을 감사가 잡습니다",
+    "who": null,
+    "location": {
+      "file": "place_order.approval",
+      "role": "approval",
+      "line": null,
+      "section": null,
+      "row": null,
+      "statement": null
+    },
+    "trace": null,
+    "params": {
+      "path": "place_order.approval",
+      "hash": "59057fab0e79"
+    },
+    "repairs": {
+      "allowed": [
+        "사람에게 승인을 요청한다. 승인 뒤에 바뀐 것은 의미 diff로 보인다.",
+        "승인 기록은 고치지 않는다."
+      ],
+      "forbidden": [
+        {
+          "id": "write-approval",
+          "text": "승인 기록 파일(`<기능>.approval`)을 만들거나 고친다. 승인 기록은 사람이 쓴다."
+        },
+        {
+          "id": "edit-human-files",
+          "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+        }
+      ]
+    },
+    "ask_human": "always"
+  },
+  "approval_stale": null,
+  "approval_record": {
+    "path": "place_order.approval",
+    "exists": false,
+    "hash": null,
+    "current_hash": "59057fab0e79",
+    "bound": false
+  }
 }

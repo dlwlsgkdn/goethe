@@ -1,0 +1,2 @@
+# C-20 증거(발견 4): 명령 없이 손으로 쓴 장부(tested_impl 한 줄까지 꾸밈)는 감사를 통과하면 안 된다
+audit place_order.goethe

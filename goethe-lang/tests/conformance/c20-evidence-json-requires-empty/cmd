@@ -1,0 +1,2 @@
+# C-20 증거(발견 4): c20-evidence-requires-empty 의 JSON 판
+audit c20_no_requires.goethe --json

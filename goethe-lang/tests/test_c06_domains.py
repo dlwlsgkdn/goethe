@@ -93,8 +93,9 @@ class ApprovalTest(Domain):
         code, out = self.run_goethe("audit approve_doc.goethe")
         self.assertNotIn("미달  [", out)
         # 승인되지 않은 진술이라 감사는 실패로 끝난다. 요구 증거는 모두 갖췄다.
+        # 결과 줄은 실패의 이유를 적는다(C-20 증거. 예전에는 "요구 증거 미달 0건.").
         self.assertIn("주의  승인되지 않은 진술입니다.", out)
-        self.assertIn("결과: 실패. 요구 증거 미달 0건.", out)
+        self.assertIn("결과: 실패. 승인되지 않은 진술입니다.", out)
         self.assertEqual(code, 1, out)
 
 
@@ -137,7 +138,7 @@ class BookingTest(Domain):
                      "monitor reserve_room.goethe booking_ok.jsonl"):
             self.assertEqual(self.run_goethe(line)[0], 0, line)
         code, out = self.run_goethe("audit reserve_room.goethe")
-        self.assertIn("결과: 실패. 요구 증거 미달 0건.", out)
+        self.assertIn("결과: 실패. 승인되지 않은 진술입니다.", out)   # C-20 증거: 실패의 이유를 적는다
 
     def test_capacity_is_read_from_the_world(self):
         # 방 R2 의 정원을 넉넉히 하면 r3 도 잡히므로, 정원에 막히는 경우를 가리키는 행 #2 가 r3 에서는 쓰이지 않는다.
