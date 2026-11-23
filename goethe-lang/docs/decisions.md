@@ -17,8 +17,8 @@
 | `docs/research-strategy.md` | 외부 사례 조사 보고서 「외부 사례로 본 goethe 진행 전략」(2026-11-22). 작업 문서가 정한 진행 계획의 근거. 권리 관계와 직장 파일럿 부분은 비공개 저장소 `goethe-private`에 둠 | 진행 계획의 근거를 확인하거나 계획을 바꾸려 할 때 |
 | `docs/guide-human.md` | 사람을 위한 안내서: 진술을 읽고, 승인하고, 변경을 검토하는 법과 연습 문제 | Goethe 진술을 처음 검토하게 되었을 때 |
 | `docs/guide-ai.md` | AI를 위한 작성 지침: 형식, 문법, 작업 순서, 금지된 지름길, 보고 형식 | AI에게 진술이나 구현을 쓰게 할 때 지침으로 준다 |
-| `docs/work/project-session.md` | 진행 계획과 프로젝트 세션(claude.ai 프로젝트의 대화)의 작업: 단계와 관문, 작업 목록과 상태 표, 하지 않을 일 | 다음에 무엇을 할지 정할 때. 프로젝트 세션을 시작할 때 |
-| `docs/work/claude-code.md` | Claude Code 세션의 작업: 코드, 테스트, CI의 작업 목록과 상태 표 | Claude Code 세션을 시작할 때 |
+| `docs/work/project-session.md` | 진행 계획과 프로젝트 세션(claude.ai 프로젝트의 대화)의 작업: 단계와 관문, 작업 목록과 상태 표, 하지 않을 일. 프로젝트 세션은 진행 관리, 모니터링, 작업 분배를 맡고 저장소는 읽기만 한다 | 다음에 무엇을 할지 정할 때. 프로젝트 세션을 시작할 때 |
+| `docs/work/claude-code.md` | Claude Code 세션의 작업: 저장소를 바꾸는 일(코드, 테스트, CI, 문서)의 작업 목록과 상태 표, 병합 승인 규칙 | Claude Code 세션을 시작할 때 |
 | `prototype/goethe.py` | 검사기. Python 표준 라이브러리만 쓴다 | 도구를 고치거나 확장할 때 |
 | `prototype/commerce.goethe` | 어휘 | 예시를 볼 때 |
 | `prototype/place_order.goethe` | 주문 접수 기능의 진술. 검사를 통과한 기준 예시 | 예시를 볼 때 |
