@@ -36,7 +36,7 @@
 - `main`에는 직접 올리지 않습니다. 브랜치에서 작업하고 PR로 올립니다.
 - 병합과 태그는 사람이 합니다. AI(Claude Code 세션)는 사람이 그 PR의 병합을 승인했을 때만 병합하고, 태그도 사람이 그때마다 맡겼을 때만 답니다. 승인은 PR마다 받습니다.
 - 병합은 병합 커밋으로 하고, 병합된 브랜치는 지웁니다. 저장소 설정에서 스쿼시 병합과 리베이스 병합을 끄고 브랜치 자동 삭제를 켜 두면 GitHub가 이를 강제합니다.
-- PR을 올리기 전에 작업자가 `scripts/check.sh --full`을 돌리고 결과 요약을 PR 본문의 확인 칸에 붙입니다. Claude Code 세션도 이 규칙을 따릅니다. 이 검사가 검사기의 회귀 테스트, 시연 재현, `VERSION`과 `CHANGELOG.md`의 일치, 아래 "변경 조각과 버전 묶음"의 규칙까지 확인합니다. 자세한 것은 아래 "검사"에 있습니다. PR 본문은 `.github/pull_request_template.md`의 양식을 채웁니다.
+- PR을 올리기 전에 작업자가 `scripts/check.sh --full`을 돌리고 결과 요약을 PR 본문의 확인 칸에 붙입니다. Claude Code 세션도 이 규칙을 따릅니다. 이 검사가 검사기의 회귀 테스트, 시연 재현, `VERSION`과 `CHANGELOG.md`의 일치, 아래 "변경 조각과 버전 묶음"의 규칙까지 확인합니다. 그 가운데 변경 조각의 규칙은 PR마다 GitHub Actions(`.github/workflows/changes.yml`)도 확인합니다. 자세한 것은 아래 "검사"에 있습니다. PR 본문은 `.github/pull_request_template.md`의 양식을 채웁니다.
 - PR 여럿이 동시에 열려 있어도 병합 차례를 맞추려고 버전을 다시 매기지 않습니다. 작업 PR은 `VERSION`, `CHANGELOG.md`, 작업 문서의 문서 버전과 변경 기록, 상태 표의 상태 칸을 고치지 않으므로 이 자리에서 서로 부딪히지 않습니다. 다른 파일(생성되는 `goethe-playground/site/`, `guide-ai.md` §8의 생성 구간 따위)에서 부딪히면 뒤의 PR이 `main` 위로 다시 쌓습니다. 세션을 동시에 돌리는 순서는 `goethe-lang/docs/work/claude-code.md` §5에 있습니다.
 - 비공개 저장소여서 `main`의 브랜치 보호는 걸려 있지 않습니다(GitHub Pro가 필요합니다). 직접 올리지 않는다는 규칙은 지금은 이 문서의 약속으로만 지켜집니다.
 - 평가 보고서는 병합된 뒤에 본문을 고치지 않습니다. 그 뒤에 달라진 사정은 보고서 머리의 덧붙임과 `CHANGELOG.md`에 적습니다.
@@ -59,9 +59,12 @@
 - **전체 검사**(`--full`)는 빠른 검사에 더해 goethe-lang 단위 시험(조각으로 나눠 동시에 돌리고, 모든 시험이 빠짐없이 한 번씩 돌았는지 봄), playground 빌드의 시험, 브라우저 selftest를 돌리고, 예전 CI의 Python 판 행렬(goethe-lang 3.9·3.13·3.14, press 3.9·3.14, 변경 조각 3.9)을 `PATH`에서 찾아(`python3.9` 꼴) 판마다 돌립니다. 찾지 못한 판과, Playwright가 있는 Python이 없어 돌지 못한 selftest는 요약에 "건너뜀"으로 남습니다. 건너뜀이 있으면 PR 본문에 그 사정을 적습니다. 판은 `uv python install 3.9 3.14`처럼 들일 수 있습니다.
 - **바뀐 모듈만.** `--changed`는 `origin/main`과의 병합 기준부터의 커밋과 작업 트리의 변경을 보고 그 모듈의 검사만 돌립니다. goethe-lang이 바뀌면 그것을 싣는 goethe-playground의 검사도 돌고, `scripts/`나 `.githooks/`가 바뀌면 모두 돕니다. 변경 조각의 검사는 언제나 돕니다.
 - **검사마다 따로.** 처음에 작업 트리를 한 번 떠 두고, 검사마다 그 사본을 따로 만들어 그 안에서 돌립니다. 검사기가 진술 옆에 쓰는 `.goethe-evidence.json`이 서로 섞이지 않게 하려는 것입니다. 커밋하지 않은 변경도 보지만, PR 규칙 검사는 커밋만 봅니다. 조각이 필요 없는 PR이면 본문을 파일로 두고 `--pr-body <파일>`로 줍니다.
-- **Actions.** `.github/workflows/`의 세 워크플로(`ci.yml`, `changes.yml`, `bundle.yml`)는 자동 트리거가 없고 `workflow_dispatch`로 손으로만 돕니다. `ci.yml`은 같은 `scripts/check.sh --full`을 판마다, `changes.yml`은 변경 조각의 검사를, `bundle.yml`은 묶음 PR 열기를 Actions 탭에서 합니다. 돌리기 전에 그달의 남은 분을 봅니다.
-- **약화.** PR마다 깨끗한 러너에서 돌던 검사가 작업자의 실행과 자기 보고로 바뀌었습니다. 요약을 붙이지 않거나, 다른 커밋에서 돌린 요약을 붙이거나, 판이 빠진 채 돌려도 기계가 막지 않습니다. `main`이 곧 배포되는 판이므로(goethe-playground 설계 9절), `build.py --check`를 통과한 커밋만 배포된다는 것도 이제 병합 전 작업자의 확인에 기댑니다. PR마다 막던 Chromium selftest는 Playwright가 있는 Python이 없는 환경(지금의 Claude Code 세션 환경이 그렇습니다. Pyodide를 받는 `cdn.jsdelivr.net`도 막혀 있습니다)에서는 건너뜀으로 끝나고, 주 1회 돌던 Firefox와 WebKit의 selftest 기록도 멈췄습니다.
-- **다시 켤 조건.** 다음 가운데 하나가 생기면 `ci.yml`과 `changes.yml`의 `pull_request` 트리거(필요하면 `main` 푸시와 주 1회 `schedule`도)를 다시 켭니다. 켜는 것은 소유자가 정합니다.
+- **Actions에 남긴 것.** 소유자가 둘을 남겼습니다.
+  - `changes.yml`(변경 조각): PR이 열리거나, 커밋이 올라오거나, 다시 열리거나, 본문이 고쳐질 때(`pull_request`의 `opened`, `synchronize`, `reopened`, `edited`) 저절로 돕니다. PR 규칙 검사(`tools/changes.py pr-check`)와 가벼운 단계(스크립트의 시험, 조각의 꼴, `pending`)입니다. PR 본문의 `조각 없음:` 줄을 읽고 본문을 고칠 때마다 다시 돌아야 해서 로컬로 대신할 수 없고, 코드를 쓴 세션이 아닌 쪽이 규칙을 확인하는 유일한 장치입니다. 30초 안팎입니다.
+  - `ci.yml`의 `goethe-playground-selftest`: 주 1회 `schedule`(월요일 06:00 KST, Chromium, Firefox, WebKit)과 손으로 시작할 때만 돕니다. PR마다는 돌지 않습니다. 커밋 없이 바뀌는 Pyodide, CDN, 브라우저를 잡는 것이 이것뿐이고(goethe-playground 설계 8.4절), 클라우드의 Claude Code 세션은 `cdn.jsdelivr.net`이 막혀 있어 로컬에서 돌리지 못합니다.
+- **로컬로 옮긴 것.** goethe-lang의 회귀 테스트, 시연 재현, 적합성 묶음, 문서 출력 검사, §8 표의 일치, 단위 시험의 조각과 빠짐 검사, playground의 press 시험과 `build.py --check`, 두 모듈의 `VERSION`과 `CHANGELOG.md`의 일치, 판 행렬(3.9, 3.13, 3.14)입니다. Actions에서는 `ci.yml`의 `check` 작업이 같은 `scripts/check.sh --full`을 판마다 돌리지만, 손으로 시작할 때(`workflow_dispatch`)와 `bundle.yml`이 묶음 브랜치에서 부를 때만 돕니다. 손으로 돌리기 전에 그달의 남은 분을 봅니다. `bundle.yml`은 손으로만 돕니다.
+- **약화.** 로컬로 옮긴 검사는 PR마다 깨끗한 러너에서 돌던 것이 작업자의 실행과 자기 보고로 바뀌었습니다. 요약을 붙이지 않거나, 다른 커밋에서 돌린 요약을 붙이거나, 판이 빠진 채 돌려도 기계가 막지 않습니다. `main`에 병합한 뒤 다시 돌던 검사(`main` 푸시)도 멈췄습니다. `main`이 곧 배포되는 판이므로(goethe-playground 설계 9절), `build.py --check`를 통과한 커밋만 배포된다는 것도 이제 병합 전 작업자의 확인에 기댑니다. PR마다 막던 Chromium selftest는 주 1회로 줄었고, 그 사이에 selftest를 깨는 변경이 들어오면 다음 예약 실행에서야 드러납니다. PR 규칙 검사는 그대로 PR마다 Actions에서 돕니다.
+- **다시 켤 조건.** 다음 가운데 하나가 생기면 `ci.yml`의 `check` 작업과 selftest에 `pull_request` 트리거를(필요하면 두 워크플로에 `main` 푸시도) 다시 켭니다. 켜는 것은 소유자가 정합니다. `ci.yml`의 식은 입력이 없는 이벤트에서도 옛 기본값으로 돌게 써 두었습니다.
   - 협업자가 생겨 작업자가 둘 이상이 될 때, 또는 바깥의 PR을 받기 시작할 때
   - 저장소를 공개할 때(공개 저장소의 표준 러너는 분을 세지 않습니다)
   - 유료 계획 따위로 Actions의 분이 넉넉해질 때

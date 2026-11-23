@@ -123,7 +123,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 -d goethe-playground/site
 
 ## 검사
 
-검사는 GitHub Actions가 자동으로 돌리지 않고 작업자가 로컬에서 돌립니다. 표준 셸과 Python 3.9 이상만 있으면 됩니다. 저장소 최상위에서 다음을 돌리면 빠른 검사가 몇 분 안에 끝납니다. 실패가 있으면 0이 아닌 코드로 끝납니다.
+검사는 작업자가 로컬에서 돌립니다. GitHub Actions가 PR마다 저절로 돌리는 것은 변경 조각의 PR 규칙 검사뿐이고, 브라우저 selftest는 주 1회 돕니다. 표준 셸과 Python 3.9 이상만 있으면 됩니다. 저장소 최상위에서 다음을 돌리면 빠른 검사가 몇 분 안에 끝납니다. 실패가 있으면 0이 아닌 코드로 끝납니다.
 
 ```sh
 sh scripts/check.sh

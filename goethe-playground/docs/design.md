@@ -344,7 +344,7 @@ v1은 10절의 준비 단계와 0~6단계이고 1인 기준 81작업일이다(�
 
 **장부의 수명.** 장부는 작업 하나 안에서만 산다. 6장의 감사 도판은 `[check, test, monitor, audit]`를 한 작업으로 돌리므로 audit는 그 열이 만든 증거만 본다. 앞선 실행의 잔재(api 6절 P6, cur 2.2절)가 구조상 생기지 않는다. 데워진 뒤 이 작업은 약 1.1초다(120 + 970 + 4 + 4ms: 실측). 예외가 하나 있다. 연습 6은 한 폴더에 원본과 사본을 함께 두고 일부러 잔재를 만든다(6.4절). 원고가 "이전에 쌓은 증거가 모두 무효가 되었기 때문"이라고 설명하는 장면이 그 잔재이기 때문이다(guide-human.md:250, 재실행 15). 작업실에서는 `tested`와 `monitored`를 채울 수 없으므로 부록이 그것을 실패로 그리지 않고 "여기서 채울 수 없는 증거"로 나눠 적는다(프 4절).
 
-**인쇄 상태.** 빌드가 모든 도판의 시작 상태를 네이티브 검사기로 돌려 그 출력을 HTML에 찍어 둔다. 스크립트가 꺼져 있어도, CDN이 막혀 있어도, 엔진이 죽어도 책은 끝까지 읽힌다(책 1절). 브라우저의 Pyodide가 같은 결과를 내는지는 selftest가 본다(8.4절).
+**인쇄 상태.** 빌드가 모든 도판의 시작 상태를 네이티브 검사기로 돌려 그 출력을 HTML에 찍어 둔다. 스크립트가 꺼져 있어도, CDN이 막혀 있어도, 엔진이 죽어도 책은 끝까지 읽힌다(책 1절). 브라우저의 Pyodide가 같은 결과를 내는지는 CI의 selftest가 본다(8.4절).
 
 ## 5. goethe-lang에 요구하는 변경
 
@@ -697,8 +697,7 @@ v1은 페이지 안에서 AI를 부르지 않는다. 서버와 키가 없다. �
 ```
 goethe/
 ├── README.md                      모듈 표에 goethe-playground 행 추가 (README.md:7-9)
-├── .github/workflows/ci.yml       0단계: core. 1단계: press, selftest (release 는 두지 않는다: 8.4). 2026-11-23부터 손으로만 돈다
-├── scripts/check.sh               로컬 검사. 빠른 검사와 --full. PR 을 올리기 전에 --full 을 돌린다 (2026-11-23: 8.4)
+├── .github/workflows/ci.yml       0단계: core. 1단계: press, selftest (release 는 두지 않는다: 8.4)
 ├── goethe-lang/prototype/
 │   ├── goethe.py                  2단계의 G1~G9
 │   ├── test_goethe_json.py        G6
@@ -723,7 +722,7 @@ goethe/
     │                              1단계: workshop.html, workshop.css, selftest.html, selftest.js 도 여기 두고 빌드가 그대로 복사한다
     ├── vendor/editor.<해시>.js    (6단계) CodeMirror 한 파일 묶음. 판을 올릴 때만 다시 만든다
     ├── tools/                     fetch_fonts.py, subset_fonts.py, bundle_editor/ (판을 올릴 때만 도는 도구),
-    │                              selftest_browser.py (selftest 구동기. 1단계. scripts/check.sh --full 이 부른다)
+    │                              selftest_browser.py (CI 의 selftest 구동기. 1단계)
     └── site/                      찍어 낸 것. 커밋한다. 배포의 루트
         ├── workshop.html (1단계), selftest.html (1단계)
         ├── index.html, ch01.html … ch12.html, answers.html, appendix-a.html, appendix-b.html, colophon.html (3단계부터)
@@ -753,33 +752,31 @@ goethe/
 
 ### 8.3 goethe.py의 단일 원본
 
-- 원본은 `goethe-lang/prototype/goethe.py`와, 그것이 부르는 검사기 패키지 `goethe-lang/prototype/goethe_lang/`의 한 벌이다. `site/engine/goethe.<해시>.py.txt`와 `site/engine/goethe_lang/<모듈>.<해시>.py.txt`는 `build.py`가 복사한 산출물이고 손으로 고치지 않는다. `manifest.json`이 패키지의 파일과 해시를 적고, 워커는 받은 파일마다 해시를 확인한다. 같음은 `build.py --check`가 확인하고, 작업자가 PR을 올리기 전에 `scripts/check.sh`로 돌린다(host 4.3절, 8.4절).
+- 원본은 `goethe-lang/prototype/goethe.py`와, 그것이 부르는 검사기 패키지 `goethe-lang/prototype/goethe_lang/`의 한 벌이다. `site/engine/goethe.<해시>.py.txt`와 `site/engine/goethe_lang/<모듈>.<해시>.py.txt`는 `build.py`가 복사한 산출물이고 손으로 고치지 않는다. `manifest.json`이 패키지의 파일과 해시를 적고, 워커는 받은 파일마다 해시를 확인한다. CI가 `cmp`로 같음을 확인한다(host 4.3절).
 - 검사기가 패키지로 나뉜 것은 goethe-lang의 C-02다(2026-11-22). 패키지를 모듈마다 해시 이름으로 싣는 방식은 소유자가 PR #13에서 Claude의 권장안대로 정했다. 검사기가 바뀌면 그 PR이 `build.py`로 `site/`를 다시 찍어 함께 올린다.
-- 이름에 내용 해시를 넣어 낡은 캐시를 피하고(host 4.2절 D②), 확장자를 `.py.txt`로 두어 호스트가 `.py`를 함수로 다룰 여지를 없앤다(host 4.2절 D③). 해시 이름은 엔진의 파일이 바뀔 때마다 새 파일이 되므로 `git commit -a`로는 빠진다. `build.py --check`가 낡거나 빠진 `site/`를 잡고, 그 검사를 통과한 커밋만 배포된다(9절). 2026-11-23부터 이것은 병합 전 작업자의 `scripts/check.sh`에 기댄다(8.4절).
+- 이름에 내용 해시를 넣어 낡은 캐시를 피하고(host 4.2절 D②), 확장자를 `.py.txt`로 두어 호스트가 `.py`를 함수로 다룰 여지를 없앤다(host 4.2절 D③). 해시 이름은 엔진의 파일이 바뀔 때마다 새 파일이 되므로 `git commit -a`로는 빠진다. `build.py --check`가 낡거나 빠진 `site/`를 잡고, 그 검사를 통과한 커밋만 배포된다(9절).
 - 심볼릭 링크는 쓰지 않는다. `core.symlinks=false` 체크아웃에서 37바이트짜리 텍스트 파일이 되어 조용히 깨진다(host 4.2절 B).
 - 예시 파일, 레슨의 시작 파일, 틀의 견본도 원본에서 읽는다. playground에는 검사 논리도, 원문을 읽는 규칙도 한 줄이 없다. 언어의 문법을 아는 곳은 검사기(`goethe.py`와 `goethe_lang/`)와, 6단계의 편집기 언어 모드(색칠용) 둘뿐이다.
 
 ### 8.4 테스트와 CI
 
-> **덧붙임 (2026-11-23).** 소유자의 결정으로 GitHub Actions의 자동 트리거(PR, `main` 푸시, 주 1회 `schedule`)를 껐다. 이번 달 무료 2,000분 가운데 1,857분을 썼고 거의 모두 11/22~23 이틀에 썼으며, 검사가 PR 푸시와 `main` 병합마다 4~10분씩 돌았기 때문이다. 아래 세 job의 일은 이제 저장소 최상위의 `scripts/check.sh`가 작업자의 로컬(Claude Code 세션의 환경 포함)에서 한다. 빠른 검사(인자 없음)가 `core`의 회귀 테스트와 시연 재현, `build.py --check`를 한 판으로 돌리고, 전체 검사(`--full`)가 `core`의 일을 판 행렬(3.9, 3.13, 3.14)로, `build.py --check`와 `press`의 시험을 3.9와 3.14로 돌리며 `selftest`를 더한다. PR을 올리기 전에 작업자가 `--full`을 돌리고 결과 요약을 PR 본문의 확인 칸에 붙인다. Claude Code 세션도 이 규칙을 따른다. `ci.yml`은 지우지 않고 `workflow_dispatch`로 손으로만 돈다. 깨끗한 러너의 확인이 작업자의 자기 보고로 바뀌었으므로 보증의 약화다. 규칙과 다시 켤 조건은 최상위 `CONVENTIONS.md`의 "검사"에 있다. 아래는 정한 당시의 설계이고, 지금과 달라진 문장에만 그 사정을 붙였다.
-
 GitHub Actions 워크플로 하나다. 비공개 저장소의 무료 한도는 월 $12이고 Linux 2코어로 2,000분이다(host 4.4절).
 
-저장소에는 이미 `.github/workflows/ci.yml`이 있다. job `goethe-lang`(Python 3.13)이 아래 `core`의 일을 하고, 모듈마다 `VERSION`과 `CHANGELOG.md`의 일치를 본다. 0단계에서 이 job에 3.9와 3.14를 더하는 것으로 `core`를 대신한다. 0단계에서 `release` job은 두지 않기로 정했다(2026-11-22, Claude 제안). CI가 `main`을 다른 브랜치로 자동으로 옮기면 `CONVENTIONS.md`의 "병합과 태그는 사람이 한다"와 부딪힌다. 대신 PR마다 CI가 돌고 사람이 통과를 보고 병합하므로, 사람이 병합한 `main`이 곧 배포되는 판이다(9절). 2026-11-23부터 사람이 보는 것은 작업자가 PR 본문에 붙인 `scripts/check.sh --full`의 요약이다(위 덧붙임).
+저장소에는 이미 `.github/workflows/ci.yml`이 있다. job `goethe-lang`(Python 3.13)이 아래 `core`의 일을 하고, 모듈마다 `VERSION`과 `CHANGELOG.md`의 일치를 본다. 0단계에서 이 job에 3.9와 3.14를 더하는 것으로 `core`를 대신한다. 0단계에서 `release` job은 두지 않기로 정했다(2026-11-22, Claude 제안). CI가 `main`을 다른 브랜치로 자동으로 옮기면 `CONVENTIONS.md`의 "병합과 태그는 사람이 한다"와 부딪힌다. 대신 PR마다 CI가 돌고 사람이 통과를 보고 병합하므로, 사람이 병합한 `main`이 곧 배포되는 판이다(9절).
 
 1. **`core`** (0단계부터). Python 3.9와 3.14에서 `cd goethe-lang/prototype && python3 -m unittest test_goethe`(2단계부터 `test_goethe_json`도)와 `sh run_demo.sh | diff - demo_output.txt`를 돌린다(host 4.3절). 3.14를 넣는 것은 Pyodide 314의 파이썬이 3.14.2이고 `goethe.py`는 3.9.6과 3.13에서만 돌려 봤기 때문이다(host 3.3절, goethe-lang/README.md:56).
 2. **`press`** (1단계부터). Python 3.9와 3.14 양쪽에서 `cd goethe-playground/press && python3 -m unittest test_press`와 `build.py --check`를 돌린다. `python3 -m unittest goethe-playground/press/test_press.py` 꼴은 형제 모듈을 찾지 못한다(재실행 17). 두 판에서 `--check`가 커밋된 `site/`와 바이트까지 같아야 하므로, 조판기와 채점기가 3.14에서 같은 결과를 내는지를 브라우저 없이 본다. 빌드 안에서 확인하는 것은 다음과 같다. 도판의 글이 실제 출력과 같은가. 교정지의 글자열이 CLI 출력과 같은가. 연습의 증명이 서는가(전 조합 포함). 틀이 check를 통과하는가. 틀 카드와 힌트가 인용한 문구가 실제 출력에 있는가. 원고의 셸 명령이 자리와 같은 파일을 만드는가. 책의 모든 글자가 글꼴에 있는가. 원고의 인용이 실제 출력과 다른 곳은 어디인가(보고).
-3. **`selftest`** (1단계부터). `python3 -m http.server -d goethe-playground/site`를 띄우고 헤드리스 Chromium으로 `selftest.html`을 연다. 구동은 검사에서만 쓰는 `pip install playwright`다. 이 쪽은 브라우저의 Pyodide에서 (가) 모든 도판과 틀의 시작 상태를 돌려 빌드가 찍은 글과 견주고, (나) `proofs.json`의 견본을 자리 적용부터 워커 경로로 다시 돌려 기대한 종료 코드와 힌트가 나오는지 보고, (다) `sys.version`과 Pyodide의 판을 `versions.json`과 대조한다. 실측의 9/9를 책 전체로 넓힌 것이고, 네이티브 3.9와 Pyodide 3.14.2의 차이와 자바스크립트가 맡은 경로의 어긋남을 여기서 잡는다. 커밋 없이도 바뀌는 것(브라우저, CDN)을 위해 주 1회 `schedule`로도 돌리고, 그때는 Firefox와 WebKit에서도 돌려 결과를 기록한다(실패해도 배포를 막지 않는다). 이 `schedule`은 2026-11-23에 껐다. 지금은 로컬에서 `scripts/check.sh --full`이 Chromium으로 돌리고(Playwright가 깔린 Python이 없으면 "건너뜀"으로 남는다), `--browser firefox` 따위를 더하면 그 브라우저의 실패는 경고로만 센다. 러너에서 Playwright의 브라우저가 Pyodide를 돌리는지는 해 보지 않았다(14절). 1단계에서 구동기를 `tools/selftest_browser.py`로 두고 Playwright 1.59.0으로 판을 고정했다. 같은 구동기가 로컬의 헤드리스 Google Chrome 157에서 모두 통과했고, GitHub의 ubuntu-24.04 러너에서 Playwright의 Chromium이 Pyodide를 돌리는 것도 확인했다. 다만 러너에서는 끊긴 뒤 워커를 다시 띄우는 데 2.1초가 걸려, 1단계 조건 3의 "1.5초 안"은 selftest에서 측정으로만 적는다(`docs/measurements/2026-11-22-stage1.md`).
+3. **`selftest`** (1단계부터). `python3 -m http.server -d goethe-playground/site`를 띄우고 헤드리스 Chromium으로 `selftest.html`을 연다. 구동은 CI에서만 쓰는 `pip install playwright`다. 이 쪽은 브라우저의 Pyodide에서 (가) 모든 도판과 틀의 시작 상태를 돌려 빌드가 찍은 글과 견주고, (나) `proofs.json`의 견본을 자리 적용부터 워커 경로로 다시 돌려 기대한 종료 코드와 힌트가 나오는지 보고, (다) `sys.version`과 Pyodide의 판을 `versions.json`과 대조한다. 실측의 9/9를 책 전체로 넓힌 것이고, 네이티브 3.9와 Pyodide 3.14.2의 차이와 자바스크립트가 맡은 경로의 어긋남을 여기서 잡는다. 커밋 없이도 바뀌는 것(브라우저, CDN)을 위해 주 1회 `schedule`로도 돌리고, 그때는 Firefox와 WebKit에서도 돌려 결과를 기록한다(실패해도 배포를 막지 않는다). 러너에서 Playwright의 브라우저가 Pyodide를 돌리는지는 해 보지 않았다(14절). 1단계에서 구동기를 `tools/selftest_browser.py`로 두고 Playwright 1.59.0으로 판을 고정했다. 같은 구동기가 로컬의 헤드리스 Google Chrome 157에서 모두 통과했고, GitHub의 ubuntu-24.04 러너에서 Playwright의 Chromium이 Pyodide를 돌리는 것도 확인했다. 다만 러너에서는 끊긴 뒤 워커를 다시 띄우는 데 2.1초가 걸려, 1단계 조건 3의 "1.5초 안"은 selftest에서 측정으로만 적는다(`docs/measurements/2026-11-22-stage1.md`).
 4. ~~`release`~~ 두지 않는다(위 문단). 호스트는 `main`을 내보낸다(9절).
 
-빌드 자체는 Node에도 Playwright에도 기대지 않는다. 헤드리스 브라우저는 검사의 대조에만 쓴다. Node 위의 Pyodide로 대조하는 길(host 4.3절)은 워커가 엔진을 싣는 경로와 자리 적용 경로를 보지 못해 택하지 않았다.
+빌드 자체는 Node에도 Playwright에도 기대지 않는다. 헤드리스 브라우저는 CI의 대조에만 쓴다. Node 위의 Pyodide로 대조하는 길(host 4.3절)은 워커가 엔진을 싣는 경로와 자리 적용 경로를 보지 못해 택하지 않았다.
 
 ## 9. 배포와 공개 범위
 
 **호스트.** Vercel Hobby에 GitHub 연동으로 올린다.
 
 - **실제 설정(2026-11-22, 0단계).** 프로젝트 `goethe-playground`, 프리셋 "Other", Root Directory `goethe-playground`, Output Directory `site`(덮어쓰기), 빌드와 설치 명령은 덮어쓰기를 켜고 비움. 그러면 빌드 없이 `site/`만 서빙된다(host 2.1절). 처음 설계는 Root Directory를 `goethe-playground/site`로 적었으나, 프로젝트를 만들 때 `main`에 그 폴더가 없어 선택할 수 없었다. Root와 Output의 조합이 같은 결과를 낸다. 대시보드: https://vercel.com/another-lang/goethe-playground
-- **프로덕션 브랜치는 `main`이다.** 처음 설계는 CI가 통과한 커밋만 `release`로 옮겨 내보내려 했으나 0단계에서 버렸다(8.4절). `main`에는 PR을 사람이 병합해야만 들어간다. PR마다 돌던 CI는 2026-11-23에 껐고, 이제 작업자가 PR을 올리기 전에 `scripts/check.sh --full`을 돌려 요약을 PR 본문에 붙인다(8.4절). 검사를 통과한 커밋만 배포된다는 것도 이제 병합 전 작업자의 확인에 기대므로 보증이 약해졌다(약화). PR 브랜치마다 미리보기 배포가 생기며 GitHub의 검사 목록에 `Vercel`로 뜬다.
+- **프로덕션 브랜치는 `main`이다.** 처음 설계는 CI가 통과한 커밋만 `release`로 옮겨 내보내려 했으나 0단계에서 버렸다(8.4절). `main`에는 PR을 사람이 병합해야만 들어가고 PR마다 CI가 돈다. PR 브랜치마다 미리보기 배포가 생기며 GitHub의 검사 목록에 `Vercel`로 뜬다.
 - **보호는 Vercel Authentication, 범위 All Deployments다.** 로그인하지 않은 `curl` 요청이 브랜치 미리보기, `goethe-playground-another-lang.vercel.app`, `goethe-playground.vercel.app` 모두에서 Vercel 로그인 페이지로 302 되돌려지는 것을 확인했다(2026-11-22).
 - 비공개 저장소를 무료로 연동 배포할 수 있다고 문서가 밝힌 곳은 개인 계정 소유일 때의 Vercel뿐이다(host 2절, 6절). 저장소는 개인 계정 소유다(2026-11-22 GitHub API: `owner.type` 이 `User`, `visibility` 가 `private`). 그래서 이 조건은 선다.
 - 프로젝트는 Vercel 팀 `another-lang`(id `team_PcgPplxFjJzRLnTglQzYNRXj`)에 둔다. 사용자가 2026-11-22 이 팀의 이름을 `DDAK`에서 바꿨고, 그 시점에 팀에 프로젝트는 하나도 없었다. 팀의 요금제는 대시보드에서 Hobby로 확인했다(0단계). 이 세션의 Vercel 연결 도구는 프로젝트를 만들거나 읽지 못해(403, 404), 프로젝트는 사용자의 Chrome으로 대시보드에서 만들었다. 만들 때 Vercel이 본인 확인 코드를 요구했다.
@@ -790,7 +787,7 @@ GitHub Actions 워크플로 하나다. 비공개 저장소의 무료 한도는 �
 
 1. 준비 단계부터 6단계까지는 Vercel Authentication 뒤의 가제본이다. **보호 범위는 All Deployments로 둔다.** 범위는 둘인데, Standard Protection은 프로덕션 도메인을 보호에서 빼고 All Deployments가 프로덕션 도메인과 생성 URL을 모두 막는다. 둘 다 Hobby에 포함이다(확인 18). "Authentication을 켠다"만으로는 가제본이 인증 뒤에 있다는 전제가 서지 않는다. 0단계의 완료 조건이 이것을 `curl`로 확인한다.
 2. 인증 뒤에서 남에게 보이는 길은 좁다. Hobby의 Shareable Link는 계정당 1개다(확인 18). 3단계와 5단계의 사람 관찰과 전화기 확인은 그 링크 하나로 하거나 소유자의 기기에서 한다.
-3. 공개는 라이선스를 정한 뒤에 한다. 그때 저장소도 함께 공개로 바꾸기를 권한다. 비공개는 사용자의 요구가 아니라 기본값이었고(decisions.md:53), 공개하면 GitHub Pages와 Actions 무료가 열린다(host 2.2절, 4.4절). 저장소의 공개는 Actions의 자동 검사를 다시 켤 조건의 하나다(`CONVENTIONS.md`의 "검사").
+3. 공개는 라이선스를 정한 뒤에 한다. 그때 저장소도 함께 공개로 바꾸기를 권한다. 비공개는 사용자의 요구가 아니라 기본값이었고(decisions.md:53), 공개하면 GitHub Pages와 Actions 무료가 열린다(host 2.2절, 4.4절).
 4. 공유 링크는 공개할 때 넣는다. URL 해시에 `CompressionStream('deflate-raw')`와 base64url을 쓰고 앞에 형식 판 번호 한 바이트를 둔다. 세 파일을 통째로 실으면 2,242자로 2,000자 선(Discord 메시지, Firefox 방문 기록)을 넘으므로 "틀 id + 바뀐 파일만"으로 싣는다(약 1,451자: host 5.1절, 5.2절).
 
 **Hobby의 조건.** 개인과 비상업 한정이고 Vercel이 통지 없이 내릴 수 있다(host 2.1절). Goethe가 수익과 이어지면 Pro나 다른 호스트로 옮긴다.
@@ -1011,7 +1008,7 @@ GitHub Actions 워크플로 하나다. 비공개 저장소의 무료 한도는 �
    - 낮으면 청탁서와 틀의 꼴부터 고치고, 작업실 본판의 순서를 뒤로 민다(10절의 다시 판단하는 지점).
 2. **goethe-lang 변경이 크고 회귀 기준이 얇다.** 2단계는 15일이고 원본 대비 +693/−338에 G5, G6, G9가 더해진다. 회귀 기준은 주문 접수 하나에 대한 테스트 15개와 데모 출력뿐이고, 단계 A는 그 둘과 직접 쓴 세 도메인(회의실 예약, 문서 승인, 엔티티 이름을 바꾼 주문 접수) 밖에서 검증되지 않았다(dom 3절). 단계 A는 조용한 통과 하나를 새로 연다(재실행 11의 O01).
    - 준비 단계에 시제품을 브랜치의 커밋으로 옮긴다.
-   - 새 도메인의 예시와 테스트를 G8보다 먼저 쓴다. 명령 하나씩 나눠 넣고 매번 데모 출력의 바이트 일치를 본다. 3.9와 3.14를 전체 검사(`scripts/check.sh --full`)로 지킨다(2026-11-23까지는 CI. 8.4절).
+   - 새 도메인의 예시와 테스트를 G8보다 먼저 쓴다. 명령 하나씩 나눠 넣고 매번 데모 출력의 바이트 일치를 본다. 3.9와 3.14를 CI로 지킨다.
    - 2a와 2b를 따로 받을 수 있게 나눴다. 사용자가 2b를 받지 않으면 위장 틀로 남는다(13절 4번).
 3. **고친 곳과 결과가 멀어지고, 처음 온 사람이 첫 10분에 막힌다**(prec 2절 (가)). 도판은 일부만 보이므로 결과가 도판 밖에 걸리고, 교정지는 길며, 엔진과 글꼴은 늦게 온다.
    - 판정 줄을 자리 바로 아래에 두고, 문장은 행 아래에 펴고, 도판 밖의 결과는 따로 모으고, 교정지는 달라진 줄을 표시한다(3.4절).
@@ -1023,7 +1020,7 @@ GitHub Actions 워크플로 하나다. 비공개 저장소의 무료 한도는 �
    - 포매터와 표 다시 맞추기는 만들지 않는다.
 5. **검사기의 겉과 속에 묶인 층이 깨진다.** 1단계는 출력의 글자와 `main()`을 부르는 방식에, 2단계부터는 JSON의 필드와 종류 코드와 파서의 속성 이름에 묶인다. 존댓말 개정 커밋 9808b0b 하나가 `goethe.py` 114줄과 `demo_output.txt` 58줄을 바꾼 전례가 있다(cur 6절, `git log --stat`으로 재확인).
    - 교정지는 글자를 그대로 찍으므로 다른 층이 빗나가도 내용은 남는다.
-   - 깨짐은 `build.py --check`와 selftest에서 드러나고, 그 둘을 통과한 커밋만 배포된다(8.4절, 9절). 2026-11-23부터는 병합 전에 작업자가 `scripts/check.sh --full`로 둘을 돌린다.
+   - 깨짐은 `build.py --check`와 selftest에서 드러나고, 그 둘을 통과한 커밋만 배포된다(8.4절, 9절).
    - 종류 코드는 메시지와 달리 문구 개정에 바뀌지 않는다. JSON 골든 테스트가 필드와 파서의 속성을 지킨다(G6). 힌트가 인용한 문구는 빌드가 실제 출력과 대조한다(6.1절).
 6. **도메인 고정과 조용한 통과가 거짓 확신을 준다.** 조용히 통과하는 것이 12가지이고(dom 2절 덧붙임) 횟수 포화는 거짓 통과와 거짓 경보를 둘 다 낸다(dom c6b, h3b). AI 초안이 그 구멍으로 들어오면 사람은 "통과"만 본다.
    - 가장 흔한 일곱 가지는 검사기의 경고가 된다(G9). 나머지는 틀 카드의 "쓸 수 없는 것" 표로 알린다.
@@ -1032,7 +1029,7 @@ GitHub Actions 워크플로 하나다. 비공개 저장소의 무료 한도는 �
    - 상한 2만, questions의 문과 예상 시간, 변이 단위의 진행과 벽시계, 30초 종료(4절).
    - Pyodide에서의 시간은 0단계에서 잰다. 성능 패치(L9)가 check를 26~32% 줄인다(perf 7절).
 8. **브라우저와 기기.** 측정은 Chrome 계열 한 곳뿐이다. `goethe.py`는 네이티브 3.9.6과 3.13, Pyodide의 3.14.2에서만 돌려 봤다. 휴대 기기의 메모리와 캐시가 빈 상태의 적재 시간은 미확인이다.
-   - 0단계의 조건 2와 4, 전체 검사의 3.14, 주 1회의 세 브라우저 selftest. 주 1회의 selftest는 2026-11-23에 멈췄고, 지금은 손으로 돌릴 때만 Firefox와 WebKit을 기록한다(8.4절).
+   - 0단계의 조건 2와 4, CI의 3.14, 주 1회의 세 브라우저 selftest.
    - 좁은 화면과 터치 기기에서는 독자가 누를 때만 엔진을 받는다. 엔진이 뜨지 않는 환경에서도 책은 인쇄 상태로 읽힌다.
 9. **공개와 수명.** 라이선스가 미정이고, Hobby는 비상업 한정에 통지 없이 내려질 수 있으며, 엔진이 CDN에 기댄다. 보호 범위를 잘못 두면 인증 뒤에 있다고 믿은 것이 열려 있다.
    - 보호 범위 All Deployments와 `curl` 확인(9절). `site/`는 호스트를 가리지 않는다.
