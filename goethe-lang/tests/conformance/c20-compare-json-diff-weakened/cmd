@@ -1,0 +1,2 @@
+# C-20 비교(발견 13): c20-compare-diff-weakened 의 JSON 판
+diff place_order.goethe c20_compare_weakened.goethe --json

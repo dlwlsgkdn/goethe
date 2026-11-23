@@ -1,0 +1,2 @@
+# C-20 비교(발견 12): 깨졌을 때의 동작에 오타(dorp)가 있으면 오류다(예전에는 조용히 받음)
+check c20_compare_broken_typo.goethe --json

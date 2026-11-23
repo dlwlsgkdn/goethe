@@ -1,0 +1,2 @@
+# C-20 비교(발견 13): 불변식 하나를 지운 것 말고는 같은 진술의 diff 는 '약화'로 종료 코드 1이어야 한다(예전에는 0)
+diff place_order.goethe c20_compare_weakened.goethe

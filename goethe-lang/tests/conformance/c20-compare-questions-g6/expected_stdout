@@ -1,0 +1,96 @@
+기능 PlaceOrder: 진술을 한 군데씩 바꾼 변이 40개를 만들었습니다.
+
+검토되지 않은 문장이 기각한 변이 30개  (사람에게 묻지 않습니다)
+  - lifecycle #1 의 emits StockReserved: StockReserved 을(를) 내보내지 않음  ⇒  I2, L1 위반
+  - lifecycle #1 의 emits PaymentRequested: PaymentRequested 을(를) 내보내지 않음  ⇒  L1 위반
+  - lifecycle #6 의 emits StockReleased: StockReleased 을(를) 내보내지 않음  ⇒  I2 위반
+  - lifecycle #13 의 emits StockReleased: StockReleased 을(를) 내보내지 않음  ⇒  I2 위반
+  - lifecycle #13 의 emits RefundRequested: RefundRequested 을(를) 내보내지 않음  ⇒  I5 위반
+  - lifecycle #11 의 emits RefundRequested: RefundRequested 을(를) 내보내지 않음  ⇒  I5 위반
+  - lifecycle #1 의 다음 상태: AwaitingPayment → Draft  ⇒  I2, I3, I4, L1 위반
+  - lifecycle #1 의 다음 상태: AwaitingPayment → Paid  ⇒  I5 위반
+  - lifecycle #1 의 다음 상태: AwaitingPayment → Cancelled  ⇒  I2 위반
+  - lifecycle #2 의 다음 상태: Draft → AwaitingPayment  ⇒  I2, L1 위반
+  - lifecycle #2 의 다음 상태: Draft → Paid  ⇒  I2 위반
+  - lifecycle #3 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반
+  - lifecycle #3 의 다음 상태: Cancelled → Paid  ⇒  I2 위반
+  - lifecycle #5 의 다음 상태: Paid → Draft  ⇒  I2, I3, I4, I5, L1 위반
+  - lifecycle #5 의 다음 상태: Paid → AwaitingPayment  ⇒  I5 위반
+  - lifecycle #5 의 다음 상태: Paid → Cancelled  ⇒  I2, I5 위반
+  - lifecycle #6 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #6 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반
+  - lifecycle #6 의 다음 상태: Cancelled → Paid  ⇒  I2, I5, L1 위반
+  - lifecycle #13 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반
+  - lifecycle #13 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반
+  - lifecycle #13 의 다음 상태: Cancelled → Paid  ⇒  I2 위반
+  - lifecycle #11 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반
+  - lifecycle #11 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반
+  - lifecycle #11 의 다음 상태: Cancelled → Paid  ⇒  I2, I5, L1 위반
+  - lifecycle #1, #2 의 조건: 조건을 뒤집음  ⇒  L1 위반
+  - lifecycle #1 의 칸 Draft, Submit: 무시(ignored)로 바꿈  ⇒  L1 위반
+  - lifecycle #5 의 칸 AwaitingPayment, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반
+  - lifecycle #6 의 칸 AwaitingPayment, PaymentTimeout: 무시(ignored)로 바꿈  ⇒  L1 위반
+  - lifecycle #11 의 칸 Cancelled, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반
+
+변이를 하나도 기각하지 못한 문장 1개  (이 범위에서 비활성)
+  주의  I1: 이 범위의 변이 40개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)
+  탐색을 일찍 멈춘 변이 1개는 그 변이를 기각한 문장을 일부만 셌습니다
+
+이미 답한 변이 1개  (examples 가 배제합니다)
+  - 정의 all_lines_fit 의 'at least': at least → more than  ⇒  E1, E2
+
+사람이 답해야 하는 질문 9개
+
+  질문 1 / 9     대상: lifecycle #2 의 emits OrderRejected
+    시나리오 : Submit(o1) → Submit(o3)      [o3 의 주문 내용: A x 2]
+    현재 진술: o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)
+    변이     : o3: Draft → Draft, emits nothing  (lifecycle #2)      (OrderRejected 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 2 / 9     대상: lifecycle #5 의 emits OrderConfirmed
+    시나리오 : Submit(o1) → PaymentApproved(o1)      [o1 의 주문 내용: A x 2, B x 1]
+    현재 진술: o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)
+    변이     : o1: AwaitingPayment → Paid, emits nothing  (lifecycle #5)      (OrderConfirmed 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 3 / 9     대상: lifecycle #2 의 다음 상태
+    시나리오 : Submit(o1) → Submit(o3)      [o3 의 주문 내용: A x 2]
+    현재 진술: o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)
+    변이     : o3: Draft → Cancelled, emits OrderRejected(o3)  (lifecycle #2)      (Draft → Cancelled)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 4 / 9     대상: lifecycle #3 의 다음 상태
+    시나리오 : Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]
+    현재 진술: o1: Draft → Cancelled, emits nothing  (lifecycle #3)
+    변이     : o1: Draft → Draft, emits nothing  (lifecycle #3)      (Cancelled → Draft)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 5 / 9     대상: lifecycle #3 의 칸 Draft, Cancel
+    시나리오 : Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]
+    현재 진술: o1: Draft → Cancelled, emits nothing  (lifecycle #3)
+    변이     : 무시  (lifecycle #3)      (무시(ignored)로 바꿈)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 6 / 9     대상: lifecycle #6 의 칸 AwaitingPayment, PaymentDeclined
+    시나리오 : Submit(o1) → PaymentDeclined(o1)      [o1 의 주문 내용: A x 2, B x 1]
+    현재 진술: o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)
+    변이     : 무시  (lifecycle #6)      (무시(ignored)로 바꿈)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 7 / 9     대상: lifecycle #6 의 칸 AwaitingPayment, Cancel
+    시나리오 : Submit(o1) → Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]
+    현재 진술: o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)
+    변이     : 무시  (lifecycle #6)      (무시(ignored)로 바꿈)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 8 / 9     대상: lifecycle #8 의 칸 Paid, Cancel
+    시나리오 : Submit(o1) → PaymentApproved(o1) → Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]
+    현재 진술: RefundOrder 기능이 처리  (lifecycle #8)
+    변이     : 무시  (lifecycle #8)      (무시(ignored)로 바꿈)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 9 / 9     대상: lifecycle #13 의 칸 Paid, PaymentTimeout
+    시나리오 : Submit(o1) → PaymentApproved(o1) → PaymentTimeout(o1)      [o1 의 주문 내용: A x 2, B x 1]
+    현재 진술: o1: Paid → Cancelled, emits RefundRequested(o1), StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #13)
+    변이     : 무시  (lifecycle #13)      (무시(ignored)로 바꿈)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]

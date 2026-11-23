@@ -1,0 +1,2 @@
+# C-20 비교(발견 12): drop 을 지운 변경은 동작의 차이로 보여야 한다(예전에는 '동작의 차이 없음')
+diff place_order.goethe c20_compare_no_drop.goethe

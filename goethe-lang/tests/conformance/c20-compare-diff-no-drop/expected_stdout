@@ -1,0 +1,26 @@
+의미 diff: place_order.goethe → c20_compare_no_drop.goethe
+
+동작의 차이
+  시나리오: PaymentApproved(o1)
+    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits Alert(o1)
+    이후: 일어날 수 없다고 진술한 칸  (lifecycle #4)
+  시나리오: Cancel(o1) → PaymentApproved(o1)
+    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits Alert(o1)
+    이후: o1: Cancelled → Cancelled, emits Alert(o1), RefundRequested(o1)  (lifecycle #11, 가정 A1 위반이지만 사건을 버리지 않음)
+  시나리오: Cancel(o1) → PaymentDeclined(o1)
+    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits Alert(o1)
+    이후: 무시 (emits Alert(o1))  (lifecycle #12, 가정 A1 위반이지만 사건을 버리지 않음)
+  시나리오: Submit(o1) → PaymentApproved(o1) → PaymentApproved(o1)
+    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits Alert(o1)
+    이후: 일어날 수 없다고 진술한 칸  (lifecycle #10)
+
+보증의 변화
+  변경  A1: if broken 이(가) 바뀌었습니다: drop, emit Alert → emit Alert
+
+새 진술의 자체 검사
+  통과
+
+사람이 이전에 답한 예시와의 충돌
+  없음
+
+판정: 동작 또는 보증이 달라졌습니다 (사람의 재승인이 필요합니다)
