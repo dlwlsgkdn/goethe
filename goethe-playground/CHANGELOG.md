@@ -2,6 +2,41 @@
 
 버전 규칙과 작업 주기는 저장소 최상위의 [`CONVENTIONS.md`](../CONVENTIONS.md)에 있습니다. 최신 버전이 위에 옵니다.
 
+## 0.1.9 (2026-11-24)
+
+변경 조각 3개를 묶은 버전입니다(`tools/changes.py bundle`). 올림은 묶인 조각 가운데 가장 큰 것을 따라 끝자리입니다.
+
+### C-20 발견 4: 감사가 위반을 본 monitor의 로그와 걷지 않은 test를 증거로 치지 않음(발견 4의 열린 두 부분) (PR #34)
+
+goethe-lang의 발견 4 수리(감사가 위반을 본 로그와 걷지 않은 `test`를 증거로 치지 않음)에 맞춰 `site/`를 다시 찍었습니다(`python3 goethe-playground/press/build.py`). playground의 원본(`press/`, `static/`, `frames/`)은 고치지 않았습니다.
+
+- **엔진**(`site/engine/goethe_lang/`): `evidence.py`, `monitor.py`, `registry.py`의 사본과 `manifest.json`의 해시가 바뀌었습니다.
+- **청탁서**(`site/engine/brief.json`): 그대로 싣는 `guide-ai.md`의 3절(감사가 위반을 본 로그를 다시 대조하고 걷지 않은 `test`를 치지 않음)과 8절(새 결과 행 `violated-run`, 금지되는 수리 `edit-log`)이 바뀌었습니다.
+- **실험 페이지의 기대 출력**(`site/lab/expected.json`): 시연 9절의 감사가 `log_late.jsonl`의 위반을 짚고 A1과 L1을 미달로 보이며 종료 코드 1로 끝납니다. 8절까지는 그대로입니다.
+
+### C-20 발견 5: 이 기능 안에서 판정할 수 있는 기능 사이의 참조 셋을 오류로 닫음(발견 5의 남은 부분 가운데 찾는 범위와 무관한 것) (PR #35)
+
+goethe-lang의 C-20 발견 5(이 기능 안에서 판정할 수 있는 기능 사이의 참조 셋을 오류로 닫음)에 맞춰 `site/`를 다시 찍었습니다(`goethe-lang/docs/work/claude-code.md` §5.3). playground의 원본(`press/`, `static/`, `frames/`)은 고치지 않았습니다.
+
+- **엔진**(`site/engine/goethe_lang/`): `check.py`, `closure.py`, `registry.py`의 사본과 `manifest.json`의 해시가 바뀌었습니다.
+- **청탁서**(`site/engine/brief.json`): 그대로 싣는 `guide-ai.md`의 8절(결과 표의 코드 셋)과 10절(기능 사이의 검사)이 바뀌었습니다.
+- 틀 견본과 실험 페이지의 기대 출력(`frames.json`, `lab/expected.json`)은 그대로입니다.
+
+### C-20 발견 13: 오류 줄에 파일과 줄 번호를 붙이고, diff 가 새 쪽의 어휘·범위·resting 을 봄 (0.2.0 전의 수리) (PR #36)
+
+goethe-lang의 이 수리에 맞춰 `site/`를 다시 찍고, 자체 검사 한 항목의 비교를 새 출력에 맞췄습니다(`goethe-lang/docs/work/claude-code.md` §5.3). playground의 원본 가운데 고친 것은 `static/selftest.js`의 그 항목뿐이고 `press/`, `frames/`, 작업실은 그대로입니다.
+
+- **자체 검사(`static/selftest.js`)의 "직전 판과 견주기".** 소유자가 맥에서 돌린 브라우저 selftest가 이 PR의 머리(`a2f9b6a`)에서 50개 가운데 이 항목 하나로 실패했습니다. 작업실은 바꾼 원고를 칸의 이름(`place_order.goethe`)으로, 직전 판을 `place_order.직전.goethe`로 돌리는데, `diff`의 자체 검사 줄에 `<파일>:<줄>:`이 붙으면서 데모(`place_order_v2.goethe:12:`)와 파일 이름만 달라졌습니다. 예전 비교는 첫 줄("의미 diff: A → B")만 떼고 견주었습니다. 이제 첫 줄과, 줄마다의 자리 머리 `<파일>:<줄>:`에서 파일 이름만 떼고 견줍니다. 줄 번호와 나머지 글자, 종료 코드는 그대로 견주고, 항목 이름도 "데모의 diff 와 같다 (첫 줄과 자리 머리의 파일 이름만 빼고, 줄 번호는 견줌)"로 사실에 맞췄습니다. 작업실과 같은 이름으로 네이티브 CLI에서 다시 돌려 보니 옛 비교는 다르다고, 새 비교는 같다고 나왔습니다. 같은 꼴의 비교는 다른 항목에 없습니다. 교정지(`frames.json`)와 들인 원고(`selftest.json`)는 작업실이 빌드와 같은 이름으로 돌리고, 실험 페이지(`lab/`)는 데모의 명령과 이름 그대로 돌립니다.
+
+- **엔진**(`site/engine/goethe_lang/`): `diff.py`, `model.py`, `registry.py`, `result.py`, `syntax.py`의 사본과 `manifest.json`의 해시가 바뀌었습니다.
+- **청탁서**(`site/engine/brief.json`): 그대로 싣는 `guide-ai.md` §8의 "변경" 행에 새 코드 셋이 들어갔습니다.
+- **틀의 견본**(`site/engine/frames.json`)과 **자체 검사의 기대 출력**(`site/engine/selftest.json`): "쓸 수 없는 것"과 공통 함정의 `오류:` 결과 줄에 `<파일>:<줄>:`이 붙었습니다. 작업실의 판정 줄은 `오류:`로 시작하는 줄을 그대로 보이므로 그 줄에도 자리가 보입니다(판정 줄 아래의 "틀린 자리"는 그대로입니다).
+- **실험 페이지의 기대 출력**(`site/lab/expected.json`): 시연 6절의 자체 검사 절 이름과 줄의 자리가 바뀌었습니다.
+
+### 묶음 전체
+
+보증의 약화는 없습니다.
+
 ## 0.1.8 (2026-11-23)
 
 변경 조각 7개를 묶은 버전입니다(`tools/changes.py bundle`). 올림은 묶인 조각 가운데 가장 큰 것을 따라 끝자리입니다.
