@@ -1,0 +1,257 @@
+{
+  "format": 3,
+  "command": "diff",
+  "exit": 0,
+  "summary": {
+    "result": "pass",
+    "errors": 0,
+    "warnings": 0,
+    "notes": 4
+  },
+  "diagnostics": [
+    {
+      "code": "behaviour-uncompared",
+      "severity": "note",
+      "label": "참고",
+      "kind": null,
+      "message": "새 어휘로 이전 범위 small.world 을(를) 읽지 못해 동작을 견주지 못했습니다: 세계 파일을 해석하지 못했습니다: stock A: on_hand 3 (Stock 에 없는 필드 on_hand)",
+      "who": null,
+      "location": {
+        "file": "new/place_order.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "world": "small.world",
+        "reason": "세계 파일을 해석하지 못했습니다: stock A: on_hand 3 (Stock 에 없는 필드 on_hand)"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "statement-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "I1: 문장이 바뀌었습니다",
+      "who": null,
+      "location": {
+        "file": "new/place_order.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": "I1"
+      },
+      "trace": null,
+      "params": {
+        "id": "I1"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "vocabulary-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "어휘 파일의 내용이 바뀌었습니다: commerce.goethe → new/commerce.goethe (줄 2개)",
+      "who": null,
+      "location": {
+        "file": "new/commerce.goethe",
+        "role": "vocabulary",
+        "line": 16,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "before": "commerce.goethe",
+        "after": "new/commerce.goethe",
+        "n": 2
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "world-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "범위 파일의 내용이 바뀌었습니다: small.world → new/small.world (줄 2개)",
+      "who": null,
+      "location": {
+        "file": "new/small.world",
+        "role": "world",
+        "line": 3,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "before": "small.world",
+        "after": "new/small.world",
+        "n": 2
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "old": "place_order.goethe",
+  "new": "place_order.goethe",
+  "behaviour": null,
+  "guarantees": [
+    {
+      "code": "statement-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "I1: 문장이 바뀌었습니다",
+      "who": null,
+      "location": {
+        "file": "new/place_order.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": "I1"
+      },
+      "trace": null,
+      "params": {
+        "id": "I1"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "vocabulary-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "어휘 파일의 내용이 바뀌었습니다: commerce.goethe → new/commerce.goethe (줄 2개)",
+      "who": null,
+      "location": {
+        "file": "new/commerce.goethe",
+        "role": "vocabulary",
+        "line": 16,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "before": "commerce.goethe",
+        "after": "new/commerce.goethe",
+        "n": 2
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "world-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "범위 파일의 내용이 바뀌었습니다: small.world → new/small.world (줄 2개)",
+      "who": null,
+      "location": {
+        "file": "new/small.world",
+        "role": "world",
+        "line": 3,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "before": "small.world",
+        "after": "new/small.world",
+        "n": 2
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "self_check": [],
+  "conflicts": [],
+  "changed": true,
+  "weakened": []
+}

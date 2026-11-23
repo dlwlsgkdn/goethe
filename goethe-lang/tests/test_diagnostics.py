@@ -44,8 +44,12 @@ SHOWN_AS_BLOCK = {"evidence-unmet", "open-question", "behaviour-changed"}
 # internal-error 의 종료 코드는 --json 에서 3이고 사람용 출력에서는 Traceback 의 1이다.
 NOT_SHOWN = {"bad-arguments", "internal-error"}
 LOCATION = set(registry.LOCATION_KEYS)
-TOP = r"^(오류|주의): (.*)$"
-LABELLED = r"^  (오류|충돌|발견|주의|참고|약화|강화|추가|변경)  (?:\[[^\]]*\] )?(.*?)(?:   시나리오: .*)?$"
+# 라벨 뒤에는 자리(<파일>:<줄>: 또는 <파일>: )가 올 수 있다(발견 13). 자리 꼴로 시작하는 문안(I3: …)도 있어서,
+# 시험은 자리를 뗀 문안과 떼지 않은 문안을 둘 다 본다(test_every_labelled_line_comes_from_a_diagnostic).
+PLACE = r"([^\s:\[]+:(?:\d+:)? )?"
+TOP = r"^(오류|주의): " + PLACE + r"(.*)$"
+LABELLED = (r"^  (오류|충돌|발견|주의|참고|약화|강화|추가|변경)  " + PLACE
+            + r"(?:\[[^\]]*\] )?(.*?)(?:   시나리오: .*)?$")
 
 
 def cases():
@@ -239,9 +243,15 @@ class NoBypassRunTest(unittest.TestCase):
                     m = re.match(TOP, ln) or re.match(LABELLED, ln)
                     if not m:
                         continue
-                    label, msg = m.group(1), m.group(2)
+                    label, place, msg = m.group(1), m.group(2) or "", m.group(3)
+                    if place + msg in by_message and not any(result.place(d) == place
+                                                              for d in by_message.get(msg, [])):
+                        msg, place = place + msg, ""      # 자리처럼 보인 것이 문안의 앞부분이었다
                     self.assertTrue(msg in by_message, f"레지스트리를 거치지 않은 줄: {ln!r}")
-                    self.assertIn(label, {d["label"] for d in by_message[msg]}, ln)
+                    # 결과 줄(check 의 '  오류  [I2] …' 따위)은 자리를 찍지 않아도 된다. 찍었으면 location 과 같아야 한다
+                    ds = [d for d in by_message[msg] if place in ("", result.place(d))]
+                    self.assertTrue(ds, f"줄의 자리 {place!r} 가 진단의 location 과 다릅니다: {ln!r}")
+                    self.assertIn(label, {d["label"] for d in ds}, ln)
 
     def test_every_diagnostic_is_shown(self):
         for c, (_, human, _, out, _) in self.runs.items():

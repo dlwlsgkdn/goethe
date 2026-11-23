@@ -221,6 +221,8 @@ C-20 마무리는 이전 평가의 실험을 세 기록으로 다시 돌립니�
 | `c20-f13-diff-world-pass` | `roomy_b.world`: `check`를 통과하는 범위의 변경도 "변경", 종료 코드 0 |
 | `c20-f13-diff-vocab-pass` | `commerce_step.goethe`: `check`를 통과하는 어휘의 변경도 "변경", 종료 코드 0 |
 | `c20-f13-diff-vocab-comment` | `commerce_comment.goethe`: 주석과 빈 줄만 더한 어휘는 내용이 같아 "동치", 종료 코드 0 |
+| `c20-f13-diff-uncompared` | `commerce_renamed.goethe`, `renamed.world`, `renamed_place_order.goethe`: 새 어휘가 `on_hand`를 `in_stock`으로 바꿔 이전 범위를 읽지 못합니다. 동작을 견주지 못했다는 참고(`behaviour-uncompared`)와 어휘·범위·I1의 "변경", 이전 예시는 새 범위에서 돌림. 종료 코드 0 |
+| `c20-f13-json-diff-uncompared` | 위의 `--json` 판(`behaviour`가 `null`) |
 | `c20-f13-diff-old-fails` | `diff place_order_missing_row.goethe place_order.goethe`: 이전 진술이 `check`를 통과하지 못해도 그 오류를 보이고 종료 코드 1 |
 
 `c20_finish_experiments.py`의 `13-line`, `13-hangul`, `13-equiv-*` 줄이 이 사례들의 이름을 붙여 찍습니다.

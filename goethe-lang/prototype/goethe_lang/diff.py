@@ -186,8 +186,13 @@ def run_diff(args):
             probs.append(add(res, p))
     res["self_check"] = probs
     res["conflicts"] = []
-    for ex in old.examples if uncompared is None else []:
-        if not run_example(m_new, ex):
+    if uncompared is None:
+        m_conf, olds = m_new, old.examples
+    else:   # 이전 범위를 견주지 못했으면 이전 예시를 새 진술의 범위에서 돌린다. 그 범위에 없는 개체의 예시는 돌리지 않는다
+        m_conf = Model(vocab_new, new_, world_new)
+        olds = [x for x in old.examples if all(o in world_new.orders for _, o in x["trace"])]
+    for ex in olds:
+        if not run_example(m_conf, ex):
             res["conflicts"].append(add(res, diag(
                 "example-conflict", dict(new_at, section="examples", statement=ex["id"]), trace=ex["trace"],
                 id=ex["id"], trace_text=fmt_trace(ex["trace"]), expect=ex["expect_text"])))
@@ -222,7 +227,7 @@ def print_diff(res):
         print("  없음")
 
     hint = "각자의 어휘와 범위로"
-    if any(d["code"] == "world-changed" for d in res["guarantees"]):
+    if res["behaviour"] is not None and any(d["code"] == "world-changed" for d in res["guarantees"]):
         hint += ". 범위가 바뀌어 새 진술은 이전 범위에서도 탐색함"
     print(f"\n두 진술의 자체 검사 ({hint})")
     if res["self_check"] is None:

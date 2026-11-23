@@ -1,0 +1,2 @@
+# c20-f13-diff-uncompared 의 JSON 판(behaviour 가 null, behaviour-uncompared)
+diff place_order.goethe new/place_order.goethe --json
