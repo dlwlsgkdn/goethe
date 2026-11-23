@@ -3,6 +3,8 @@
 
 운영 사건 로그(JSON 줄)를 진술의 모델에 차례로 넣어 빠진 출력, 진술에 없는 출력, 깨진 가정, 넘긴 기한을 찾는다.
 증거(monitored)는 로그가 실제로 시험한 문장에만 기록한다.
+위반을 본 실행은 증거를 기록하지 않지만, 감사가 그 로그를 다시 대조하도록 실행의 기록(monitored_logs)은 남긴다.
+위반이 나온 로그가 하나라도 있으면 감사는 실패한다(evidence.py, 발견 4).
 """
 import json
 import os
@@ -149,6 +151,11 @@ def run_monitor(args):
     if deadlines:
         res["undecided"] = add(res, diag("deadline-undecided", {"file": lpath, "role": "log"}, n=len(deadlines)))
     if findings:
+        try:        # 증거는 없고 실행의 기록만 남긴다. 감사가 이 로그를 다시 대조해 위반을 짚는다
+            ledger_record(args.feature, feat.name, hashes(feat, vocab, world), "monitored", None, [],
+                          meta={"monitored_logs": _log_run(args)})
+        except GoetheError as e:
+            return failed(res, e)
         return finish(res, 1)
     ids = [a["id"] for a in feat.assumptions if a["constraint"]] + [w["id"] for w in feat.within]
     seen = [i for i in ids if i in exercised]
@@ -165,15 +172,20 @@ def run_monitor(args):
     res["evidence"] = {"kind": "monitored", "detail": f"monitored, {os.path.basename(args.log)}",
                        "statements": seen}
     try:
-        try:        # 감사가 다시 대조할 로그. 장부 폴더에서 본 경로로 묶는다(이름이 같은 로그가 여럿일 수 있다)
-            log_rel = os.path.relpath(os.path.abspath(args.log), os.path.dirname(ledger_path(args.feature)))
-        except ValueError:      # 다른 드라이브(Windows)
-            log_rel = os.path.abspath(args.log)
         ledger_record(args.feature, feat.name, hashes(feat, vocab, world), "monitored",
-                      res["evidence"]["detail"], seen, meta={"monitored_logs": {log_rel: {"path": log_rel}}})
+                      res["evidence"]["detail"], seen, meta={"monitored_logs": _log_run(args)})
     except GoetheError as e:
         return failed(res, e)
     return finish(res, 0)
+
+
+def _log_run(args):
+    """감사가 다시 대조할 로그의 기록. 장부 폴더에서 본 경로로 묶는다(이름이 같은 로그가 여럿일 수 있다)."""
+    try:
+        log_rel = os.path.relpath(os.path.abspath(args.log), os.path.dirname(ledger_path(args.feature)))
+    except ValueError:      # 다른 드라이브(Windows)
+        log_rel = os.path.abspath(args.log)
+    return {log_rel: {"path": log_rel}}
 
 
 def print_monitor(res):

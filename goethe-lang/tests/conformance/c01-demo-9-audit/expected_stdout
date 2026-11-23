@@ -1,15 +1,18 @@
 감사 보고: PlaceOrder   진술 해시 9c894fcb6d31   approved: human, 3 questions
+  위반  로그 log_late.jsonl 을(를) 다시 대조했더니 위반 2건이 관측됩니다(L1, A1). 위반이 관측된 문장의 monitored 증거는 다른 로그가 있어도 무효입니다
+        기한 L1 위반: o1 가 0s 의 PaymentRequested 이후 35초 안에 조건을 만족하지 못했습니다 (t=35s 시점 상태 AwaitingPayment)
+        t=55s PaymentApproved(o3): 가정 A1 이(가) 깨진 것이 관측되었습니다
 
   문장      요구                상태  달성한 증거
   lifecycle checked, tested     충족  [checked up to small; tested 135835 cases, order_service.py@c40fa197db20]
-  A1        monitored           충족  [monitored, log_ok.jsonl]
+  A1        monitored           미달  [없음]
   A2        assumed             신뢰  [증거 없음]
   I1        checked             충족  [checked up to small; tested 135835 cases, order_service.py@c40fa197db20]
   I2        checked, tested     충족  [checked up to small; tested 135835 cases, order_service.py@c40fa197db20]
   I3        checked             충족  [checked up to small; tested 135835 cases, order_service.py@c40fa197db20]
   I4        checked             충족  [checked up to small; tested 135835 cases, order_service.py@c40fa197db20]
   I5        checked, tested     충족  [checked up to small; tested 135835 cases, order_service.py@c40fa197db20]
-  L1        checked, monitored  충족  [checked up to small; monitored, log_ok.jsonl]
+  L1        checked, monitored  미달  [checked up to small]
 
 신뢰 목록
   가정 2개: A1, A2   (그중 기계가 확인할 수 없는 것: A2)
@@ -20,4 +23,4 @@
 
   주의  승인이 기록 파일 place_order.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 59057fab0e79 를 적으면 승인 뒤의 변경을 감사가 잡습니다
 
-결과: 통과. 문장 9개 가운데 8개가 요구한 증거를 갖췄고, 1개(A2)는 증거 없이 신뢰합니다.
+결과: 실패. 요구 증거 미달 2건. 기록된 로그 1개에서 위반이 관측되었습니다.

@@ -1,0 +1,4 @@
+# 사건 40개 뒤 환불을 잃는 구현을 무작위 실행 없이 대조해 tested 를 만든다
+check place_order.goethe
+test place_order.goethe --impl c20_impl_late_loss.py --walks 0 --length 0
+monitor place_order.goethe log_ok.jsonl

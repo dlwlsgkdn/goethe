@@ -1,0 +1,5 @@
+# 위반을 본 로그를 먼저, 증거를 주는 로그를 나중에 대조한다. 순서와 상관없이 가장 나쁜 결과가 이긴다
+check place_order.goethe
+test place_order.goethe --impl order_service.py --walks 100
+monitor place_order.goethe log_late.jsonl
+monitor place_order.goethe log_ok.jsonl

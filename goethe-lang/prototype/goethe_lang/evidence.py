@@ -7,6 +7,9 @@ check, test, monitor 를 장부에 쓰지 않은 채 다시 돌려, 다시 만�
 check 와 monitor 는 이 프로세스에서 다시 돌리지만, 구현(남이 쓴 코드)을 실행하는 test 는 별도 프로세스와
 임시 폴더에서 시간 제한을 두고 돌려(작업 문서 §2의 9) 구현이 감사의 판정을 건드리지 못하게 한다.
 그래서 이 모듈은 check, monitor 를 부르며 패키지의 모듈 가운데 맨 아래(cli 바로 위)에 있다.
+기록된 monitor 실행은 증거를 준 것이든 위반을 본 것이든 모두 다시 대조한다. 위반이 나온 로그가 하나라도 있으면
+그 위반이 짚은 문장의 monitored 는 다른 로그가 있어도 무효이고 감사는 실패한다(가장 나쁜 결과가 이긴다).
+무작위 실행을 하지 않은(walks 나 length 가 0 인) test 의 기록은 tested 로 치지 않는다(발견 4, 0.2.0 전 수리).
 requires 가 없는 문장은 미달이다. assumed 는 증거가 아니므로 충족이 아니라 신뢰(증거 없음)로 보이고,
 opaque 가정 말고는 요구할 수 없다(guide-ai.md 4절). 다른 문장의 assumed 는 미달이다(C-20, 발견 4).
 승인 줄이 승인이면 기능 옆의 승인 기록(<기능>.approval)의 해시와 견준다. 다르면 실패이고,
@@ -72,13 +75,13 @@ def _test_apart(args, impl, run):
 
 def rerun(args, entry, items):
     """장부에 적힌 실행으로 기계 증거를 다시 만든다.
-    (다시 만든 증거 {문장: {종류: {글, …}}}, [(종류, 무효의 이유)]) 를 돌려준다."""
+    (다시 만든 증거 {문장: {종류: {글, …}}}, [(종류, 무효의 이유)], [(로그, 위반 진단들)]) 를 돌려준다."""
     claimed = {}
     for sid, got in items.items():
         for k, d in got.items():
             claimed.setdefault(k, {})[sid] = d
     base = os.path.dirname(ledger_path(args.feature))
-    made, voids = {}, []
+    made, voids, violated = {}, [], []
 
     def confirm(kind, res, sids=None):
         ev = res["evidence"]
@@ -106,33 +109,39 @@ def rerun(args, entry, items):
         keys = ("walks", "length", "seed", "max_states")
         if not isinstance(run.get("path"), str) or not all(isinstance(run.get(k), int) for k in keys):
             voids.append(("tested", part("tested-void", "no-run")))
+        elif run["walks"] < 1 or run["length"] < 1:
+            # 걷지 않은 test 는 도달한 상태마다 사건 하나씩만 견준다. 긴 실행에서만 드러나는 차이를 보지 못한다
+            voids.append(("tested", part("tested-void", "no-walks", walks=run["walks"], length=run["length"])))
         else:
             r = _test_apart(args, os.path.join(base, run["path"]), run)
             if _ok(r):
                 confirm("tested", r)
             else:
                 voids.append(("tested", part("tested-void", "failed", path=run["path"])))
-    if "monitored" in claimed:
-        # 로그의 기록은 장부 폴더에서 본 경로로 묶인다. 증거의 글은 'monitored, <로그 파일 이름>' 이다.
-        logs = entry.get("monitored_logs") if isinstance(entry.get("monitored_logs"), dict) else {}
-        paths = sorted({r["path"] for r in logs.values() if isinstance(r, dict) and isinstance(r.get("path"), str)})
-        names = sorted({d.split(", ", 1)[-1] for d in claimed["monitored"].values() if isinstance(d, str)})
+    # 로그의 기록은 장부 폴더에서 본 경로로 묶인다. 증거의 글은 'monitored, <로그 파일 이름>' 이다.
+    # 위반을 본 monitor 도 실행을 기록하므로(monitor.py), 증거를 준 로그가 없어도 기록된 로그는 모두 다시 대조한다.
+    logs = entry.get("monitored_logs") if isinstance(entry.get("monitored_logs"), dict) else {}
+    paths = sorted({r["path"] for r in logs.values() if isinstance(r, dict) and isinstance(r.get("path"), str)})
+    if "monitored" in claimed or paths:
+        names = sorted({d.split(", ", 1)[-1] for d in claimed.get("monitored", {}).values() if isinstance(d, str)})
         trouble = {}
         for p in paths:
             name = os.path.basename(p)
-            if name not in names:
-                continue
             full = os.path.join(base, p)
             if not os.path.exists(full):
-                trouble.setdefault(name, part("monitored-void", "missing", path=p))
+                if name in names:
+                    trouble.setdefault(name, part("monitored-void", "missing", path=p))
                 continue
             r = _quietly(run_monitor, argparse.Namespace(cmd="monitor", feature=args.feature, world=args.world,
                                                          log=full, json=True))
             if _ok(r):
                 confirm("monitored", r)
-            else:
+                continue
+            if isinstance(r, dict) and r.get("exit") == 1 and r.get("findings"):
+                violated.append((p, r["findings"]))
+            if name in names:
                 trouble.setdefault(name, part("monitored-void", "failed", log=p))
-        left = unconfirmed("monitored")
+        left = unconfirmed("monitored") if "monitored" in claimed else []
         if left:
             name = next((d.split(", ", 1)[-1] for sid, d in sorted(claimed["monitored"].items())
                          if sid in left and isinstance(d, str)), None)
@@ -146,7 +155,7 @@ def rerun(args, entry, items):
         differ = unconfirmed(kind)
         if differ:
             voids.append((kind, _differs(kind, ", ".join(differ))))
-    return made, voids
+    return made, voids, violated
 
 
 def _differs(kind, statements):
@@ -210,11 +219,25 @@ def run_audit(args):
     items = {sid: {k: d for k, d in got.items() if k in ("checked", "tested", "monitored")}
              for sid, got in items.items()}
     try:
-        made, voids = rerun(args, entry, items)
+        made, voids, violated = rerun(args, {} if stale else entry, items)
     except GoetheError as e:
         return failed(res, e)
     for kind, why in voids:
         res["voids"].append(add(res, _void(kind, {"file": lpath, "role": "ledger"}, why)))
+    # 위반이 관측된 문장의 monitored 는 다른 로그가 다시 만들었어도 무효다. 위반은 문장이 없어도 감사를 실패시킨다
+    for log, findings in violated:
+        sids = []
+        for f_ in findings:
+            sid = (f_.get("location") or {}).get("statement")
+            if sid and sid not in sids:
+                sids.append(sid)
+        for sid in sids:
+            made.get(sid, {}).pop("monitored", None)
+        which = sids + ([part("monitored-violated", "lifecycle")]
+                        if any(not (f_.get("location") or {}).get("statement") for f_ in findings) else [])
+        res["voids"].append(add(res, diag("monitored-violated", {"file": lpath, "role": "ledger"}, log=log,
+                                          n=len(findings), which=", ".join(which), statements=sids,
+                                          findings=[f_["message"] for f_ in findings])))
     res["verified"] = sorted({k for got in made.values() for k in got})
     items = {sid: {k: d for k, d in got.items() if isinstance(d, str) and d in made.get(sid, {}).get(k, ())}
              for sid, got in items.items()}
@@ -272,7 +295,7 @@ def run_audit(args):
         if record["hash"] != ahash:
             res["approval_stale"] = add(res, diag("approval-stale", at, path=apath, recorded=record["hash"],
                                                   current=ahash))
-    return finish(res, 1 if (unmet or not res["approved"] or res["approval_stale"]) else 0)
+    return finish(res, 1 if (unmet or violated or not res["approved"] or res["approval_stale"]) else 0)
 
 
 def print_audit(res):
@@ -282,6 +305,8 @@ def print_audit(res):
     for d in [res["stale"], res["void"]] + res["voids"]:
         if d:
             print(f"  {d['label']}  {d['message']}")
+            for m in d["params"].get("findings", []) if d["code"] == "monitored-violated" else []:
+                print(f"        {m}")
     print(f"\n  {'문장':<8}{'요구':<18}{'상태':<4}달성한 증거")
     for r in res["rows"]:
         shown = "; ".join(r["evidence"]) or ("증거 없음" if r["status"] == "trusted" else "없음")
@@ -308,6 +333,8 @@ def print_audit(res):
             print(f"\n  {res[key]['label']}  {res[key]['message']}")
     if res["exit"]:
         why = [f"요구 증거 미달 {res['unmet']}건."] if res["unmet"] else []
+        seen = sum(1 for d in res["voids"] if d["code"] == "monitored-violated")
+        why += [f"기록된 로그 {seen}개에서 위반이 관측되었습니다."] if seen else []
         why += ["승인되지 않은 진술입니다."] if res["unapproved"] else []
         why += ["승인 뒤에 진술이 바뀌었습니다."] if res["approval_stale"] else []
         print(f"\n결과: 실패. {' '.join(why)}")
