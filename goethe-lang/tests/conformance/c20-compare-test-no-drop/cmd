@@ -1,0 +1,2 @@
+# C-20 비교(발견 12): drop 이 없는 가정은 깨진 사건도 표대로 처리하므로, 사건을 버리는 구현은 실패해야 한다
+test c20_compare_no_drop.goethe --impl order_service.py --walks 50

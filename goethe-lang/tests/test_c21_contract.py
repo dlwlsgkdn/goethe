@@ -211,7 +211,8 @@ class RunTest(unittest.TestCase):
             with open(os.path.join(d, "exits.py"), "w", encoding="utf-8") as fh:
                 fh.write("import sys\nsys.exit(7)\n")
             res = self.run_quietly(["test", "place_order.goethe", "--impl", "exits.py"])
-            self.assertEqual((res["exit"], res["errors"][0]["code"]), (3, "internal-error"))
+            # C-20 비교(발견 7): 구현은 별도 프로세스에서 불러온다. 불러오다 끝나면 불러오지 못한 구현이다
+            self.assertEqual((res["exit"], res["errors"][0]["code"]), (2, "impl-load"))
 
             def boom(p):
                 raise RuntimeError("stop")
@@ -266,11 +267,13 @@ class ProgressTest(unittest.TestCase):
         with demo_folder():
             seen = []
             res = goethe.run(["questions", "place_order.goethe"], progress=seen.append)
-            plain = goethe.run(["questions", "place_order.goethe"])
-        self.assertEqual(res, plain)
-        self.assertEqual(res["mutants"], 7)
+        # 진행 알림이 없을 때의 결과는 적합성 사례 c03-json-demo-5-questions 가 고정한다. questions 를 두 번 돌리지 않으려고
+        # 그 기대 출력과 견준다(C-20 비교에서 변이가 34개로 늘어 시험이 느려졌다)
+        out, _ = conformance.read_expected(os.path.join(conformance.HERE, "c03-json-demo-5-questions"))
+        self.assertEqual(res, json.loads(out))
+        self.assertEqual(res["mutants"], 34)   # C-20 비교(발견 6): 연산자를 넓히기 전에는 7
         self.assertEqual([(p["command"], p["done"], p["total"]) for p in seen],
-                         [("questions", n, 7) for n in range(1, 8)])
+                         [("questions", n, 34) for n in range(1, 35)])
         for p in seen:
             self.assertTrue(p["target"] and p["change"])
             json.dumps(p)
@@ -288,7 +291,7 @@ class ParserPropertiesTest(unittest.TestCase):
     def test_feature_attributes(self):
         with demo_folder():
             vocab, feat, world = goethe.load("place_order.goethe")
-            self.assertEqual(len(goethe.mutants(vocab, feat)), 7)
+            self.assertEqual(len(goethe.mutants(vocab, feat)), 34)   # C-20 비교(발견 6): 예전에는 7
         for a in ("name", "uses", "approval", "path", "present", "section_lines", "subject", "received", "emitted",
                   "timers", "resting", "rows", "assumptions", "invariants", "within", "delegated", "outside",
                   "examples"):

@@ -60,7 +60,7 @@ def arg_parser(parser_class=argparse.ArgumentParser):
     p.add_argument("--impl", required=True)
     p.add_argument("--world")
     p.add_argument("--walks", type=int, default=2000)
-    p.add_argument("--length", type=int, default=30)
+    p.add_argument("--length", type=int, default=60)   # C-20 비교(발견 7): 30에서 60으로. 사건 40개 뒤의 버그에 닿게 한다
     p.add_argument("--seed", type=int, default=0)
     p = sub.add_parser("diff")
     p.add_argument("old")

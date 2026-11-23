@@ -1,0 +1,2 @@
+# C-20 비교(발견 7): 검사기의 비교 함수를 바꿔치기하는 버그 구현은 별도 프로세스에서 돌아 늦은 승인의 반례로 실패해야 한다
+test place_order.goethe --impl c20_impl_patch.py --walks 50

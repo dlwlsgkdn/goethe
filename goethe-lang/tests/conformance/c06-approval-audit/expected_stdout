@@ -1,12 +1,12 @@
 감사 보고: ApproveDocument   진술 해시 771b8ac867fd   unapproved
 
   문장      요구                상태  달성한 증거
-  lifecycle checked, tested     충족  [checked up to docs; tested 60512 cases, document_service.py@07f0e3ef3e8b]
+  lifecycle checked, tested     충족  [checked up to docs; tested 120512 cases, document_service.py@07f0e3ef3e8b]
   A1        monitored           충족  [monitored, approval_ok.jsonl]
-  I1        checked             충족  [checked up to docs; tested 60512 cases, document_service.py@07f0e3ef3e8b]
-  I2        checked             충족  [checked up to docs; tested 60512 cases, document_service.py@07f0e3ef3e8b]
-  I3        checked, tested     충족  [checked up to docs; tested 60512 cases, document_service.py@07f0e3ef3e8b]
-  I4        checked             충족  [checked up to docs; tested 60512 cases, document_service.py@07f0e3ef3e8b]
+  I1        checked             충족  [checked up to docs; tested 120512 cases, document_service.py@07f0e3ef3e8b]
+  I2        checked             충족  [checked up to docs; tested 120512 cases, document_service.py@07f0e3ef3e8b]
+  I3        checked, tested     충족  [checked up to docs; tested 120512 cases, document_service.py@07f0e3ef3e8b]
+  I4        checked             충족  [checked up to docs; tested 120512 cases, document_service.py@07f0e3ef3e8b]
   L1        checked, monitored  충족  [checked up to docs; monitored, approval_ok.jsonl]
 
 신뢰 목록

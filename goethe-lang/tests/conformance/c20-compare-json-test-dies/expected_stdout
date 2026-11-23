@@ -1,0 +1,121 @@
+{
+  "format": 3,
+  "command": "test",
+  "exit": 1,
+  "summary": {
+    "result": "fail",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "test-mismatch",
+      "severity": "error",
+      "label": "불일치",
+      "kind": null,
+      "message": "불일치 발견  (가장 짧은 반례, 사건 2개)",
+      "who": null,
+      "location": {
+        "file": "c20_impl_dies.py",
+        "role": "impl",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Cancel",
+          "o1"
+        ],
+        [
+          "PaymentApproved",
+          "o1"
+        ]
+      ],
+      "params": {
+        "n": 2,
+        "expected": "가정 A1 위반으로 처리: 사건을 버리고 emits Alert(o1)",
+        "actual": "구현의 프로세스가 끝났습니다 (종료 코드 3)",
+        "row": null
+      },
+      "repairs": {
+        "allowed": [
+          "구현을 고친다.",
+          "진술이 틀렸다고 판단되면 멈추고 사람에게 묻는다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          },
+          {
+            "id": "lower-requires",
+            "text": "`requires`를 낮춘다."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "feature": "PlaceOrder",
+  "impl": "c20_impl_dies.py",
+  "mismatch": {
+    "code": "test-mismatch",
+    "severity": "error",
+    "label": "불일치",
+    "kind": null,
+    "message": "불일치 발견  (가장 짧은 반례, 사건 2개)",
+    "who": null,
+    "location": {
+      "file": "c20_impl_dies.py",
+      "role": "impl",
+      "line": null,
+      "section": null,
+      "row": null,
+      "statement": null
+    },
+    "trace": [
+      [
+        "Cancel",
+        "o1"
+      ],
+      [
+        "PaymentApproved",
+        "o1"
+      ]
+    ],
+    "params": {
+      "n": 2,
+      "expected": "가정 A1 위반으로 처리: 사건을 버리고 emits Alert(o1)",
+      "actual": "구현의 프로세스가 끝났습니다 (종료 코드 3)",
+      "row": null
+    },
+    "repairs": {
+      "allowed": [
+        "구현을 고친다.",
+        "진술이 틀렸다고 판단되면 멈추고 사람에게 묻는다."
+      ],
+      "forbidden": [
+        {
+          "id": "weaken-invariant",
+          "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+        },
+        {
+          "id": "lower-requires",
+          "text": "`requires`를 낮춘다."
+        }
+      ]
+    },
+    "ask_human": "conditional"
+  },
+  "evidence": null,
+  "spec_ok": true,
+  "impl_output": {
+    "load": "",
+    "run": ""
+  }
+}

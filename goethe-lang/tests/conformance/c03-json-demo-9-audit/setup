@@ -2,7 +2,7 @@ check place_order.goethe
 check place_order_missing_row.goethe
 test place_order.goethe --impl order_service.py
 test place_order.goethe --impl order_service_buggy.py
-questions place_order.goethe
+# questions 는 장부를 쓰지 않으므로 setup 에서 뺐다(C-20 비교. 변이가 늘어 시험이 느려졌다). 감사의 출력은 같다
 diff place_order.goethe place_order_v2.goethe
 monitor place_order.goethe log_ok.jsonl
 monitor place_order.goethe log_late.jsonl

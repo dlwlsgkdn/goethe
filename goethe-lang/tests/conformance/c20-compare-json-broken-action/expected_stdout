@@ -1,0 +1,82 @@
+{
+  "format": 3,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "broken-action",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "A1: 깨졌을 때의 동작(if broken) 'dorp' 을(를) 해석하지 못했습니다. drop 과 emit <사건> 만 쓸 수 있습니다",
+      "who": null,
+      "location": {
+        "file": "c20_compare_broken_typo.goethe",
+        "role": "feature",
+        "line": 5,
+        "section": "assumes",
+        "row": null,
+        "statement": "A1"
+      },
+      "trace": null,
+      "params": {
+        "id": "A1",
+        "text": "dorp"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [
+    {
+      "code": "broken-action",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "A1: 깨졌을 때의 동작(if broken) 'dorp' 을(를) 해석하지 못했습니다. drop 과 emit <사건> 만 쓸 수 있습니다",
+      "who": null,
+      "location": {
+        "file": "c20_compare_broken_typo.goethe",
+        "role": "feature",
+        "line": 5,
+        "section": "assumes",
+        "row": null,
+        "statement": "A1"
+      },
+      "trace": null,
+      "params": {
+        "id": "A1",
+        "text": "dorp"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "warnings": []
+}

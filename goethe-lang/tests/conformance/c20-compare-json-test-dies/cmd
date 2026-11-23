@@ -1,0 +1,2 @@
+# C-20 비교(발견 7): c20-compare-test-dies 의 JSON 판
+test place_order.goethe --impl c20_impl_dies.py --walks 50 --json

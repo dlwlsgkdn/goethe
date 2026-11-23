@@ -1,0 +1,2 @@
+# C-20 비교(발견 7, PR #20 의 남은 질문 4): 불러올 때 통과한 것처럼 찍고 끝나는 구현은 통과하면 안 된다
+test place_order.goethe --impl c20_impl_forge.py

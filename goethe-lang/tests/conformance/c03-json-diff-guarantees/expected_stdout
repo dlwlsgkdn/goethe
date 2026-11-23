@@ -1,14 +1,178 @@
 {
-  "format": 2,
+  "format": 3,
   "command": "diff",
-  "exit": 0,
+  "exit": 1,
   "summary": {
-    "result": "pass",
+    "result": "fail",
     "errors": 0,
     "warnings": 1,
-    "notes": 4
+    "notes": 8
   },
   "diagnostics": [
+    {
+      "code": "behaviour-changed",
+      "severity": "note",
+      "label": null,
+      "kind": null,
+      "message": "동작이 달라졌습니다: PaymentApproved(o1)",
+      "who": null,
+      "location": {
+        "file": "c03_diff_new.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "PaymentApproved",
+          "o1"
+        ]
+      ],
+      "params": {
+        "trace_text": "PaymentApproved(o1)"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "behaviour-changed",
+      "severity": "note",
+      "label": null,
+      "kind": null,
+      "message": "동작이 달라졌습니다: Cancel(o1) → PaymentApproved(o1)",
+      "who": null,
+      "location": {
+        "file": "c03_diff_new.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Cancel",
+          "o1"
+        ],
+        [
+          "PaymentApproved",
+          "o1"
+        ]
+      ],
+      "params": {
+        "trace_text": "Cancel(o1) → PaymentApproved(o1)"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "behaviour-changed",
+      "severity": "note",
+      "label": null,
+      "kind": null,
+      "message": "동작이 달라졌습니다: Cancel(o1) → PaymentDeclined(o1)",
+      "who": null,
+      "location": {
+        "file": "c03_diff_new.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Cancel",
+          "o1"
+        ],
+        [
+          "PaymentDeclined",
+          "o1"
+        ]
+      ],
+      "params": {
+        "trace_text": "Cancel(o1) → PaymentDeclined(o1)"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "behaviour-changed",
+      "severity": "note",
+      "label": null,
+      "kind": null,
+      "message": "동작이 달라졌습니다: Submit(o1) → PaymentApproved(o1) → PaymentApproved(o1)",
+      "who": null,
+      "location": {
+        "file": "c03_diff_new.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "PaymentApproved",
+          "o1"
+        ],
+        [
+          "PaymentApproved",
+          "o1"
+        ]
+      ],
+      "params": {
+        "trace_text": "Submit(o1) → PaymentApproved(o1) → PaymentApproved(o1)"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
     {
       "code": "clause-changed",
       "severity": "note",
@@ -185,7 +349,228 @@
   "warnings": [],
   "old": "place_order.goethe",
   "new": "c03_diff_new.goethe",
-  "behaviour": [],
+  "behaviour": [
+    {
+      "trace": [
+        [
+          "PaymentApproved",
+          "o1"
+        ]
+      ],
+      "before": "가정 A1 위반으로 처리: 사건을 버리고 emits Alert(o1)",
+      "after": "일어날 수 없다고 진술한 칸  (lifecycle #4)",
+      "diagnostic": {
+        "code": "behaviour-changed",
+        "severity": "note",
+        "label": null,
+        "kind": null,
+        "message": "동작이 달라졌습니다: PaymentApproved(o1)",
+        "who": null,
+        "location": {
+          "file": "c03_diff_new.goethe",
+          "role": "feature",
+          "line": null,
+          "section": null,
+          "row": null,
+          "statement": null
+        },
+        "trace": [
+          [
+            "PaymentApproved",
+            "o1"
+          ]
+        ],
+        "params": {
+          "trace_text": "PaymentApproved(o1)"
+        },
+        "repairs": {
+          "allowed": [
+            "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+          ],
+          "forbidden": [
+            {
+              "id": "edit-human-files",
+              "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+            }
+          ]
+        },
+        "ask_human": "always"
+      }
+    },
+    {
+      "trace": [
+        [
+          "Cancel",
+          "o1"
+        ],
+        [
+          "PaymentApproved",
+          "o1"
+        ]
+      ],
+      "before": "가정 A1 위반으로 처리: 사건을 버리고 emits Alert(o1)",
+      "after": "o1: Cancelled → Cancelled, emits Alert(o1), RefundRequested(o1)  (lifecycle #11, 가정 A1 위반이지만 사건을 버리지 않음)",
+      "diagnostic": {
+        "code": "behaviour-changed",
+        "severity": "note",
+        "label": null,
+        "kind": null,
+        "message": "동작이 달라졌습니다: Cancel(o1) → PaymentApproved(o1)",
+        "who": null,
+        "location": {
+          "file": "c03_diff_new.goethe",
+          "role": "feature",
+          "line": null,
+          "section": null,
+          "row": null,
+          "statement": null
+        },
+        "trace": [
+          [
+            "Cancel",
+            "o1"
+          ],
+          [
+            "PaymentApproved",
+            "o1"
+          ]
+        ],
+        "params": {
+          "trace_text": "Cancel(o1) → PaymentApproved(o1)"
+        },
+        "repairs": {
+          "allowed": [
+            "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+          ],
+          "forbidden": [
+            {
+              "id": "edit-human-files",
+              "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+            }
+          ]
+        },
+        "ask_human": "always"
+      }
+    },
+    {
+      "trace": [
+        [
+          "Cancel",
+          "o1"
+        ],
+        [
+          "PaymentDeclined",
+          "o1"
+        ]
+      ],
+      "before": "가정 A1 위반으로 처리: 사건을 버리고 emits Alert(o1)",
+      "after": "무시 (emits Alert(o1))  (lifecycle #12, 가정 A1 위반이지만 사건을 버리지 않음)",
+      "diagnostic": {
+        "code": "behaviour-changed",
+        "severity": "note",
+        "label": null,
+        "kind": null,
+        "message": "동작이 달라졌습니다: Cancel(o1) → PaymentDeclined(o1)",
+        "who": null,
+        "location": {
+          "file": "c03_diff_new.goethe",
+          "role": "feature",
+          "line": null,
+          "section": null,
+          "row": null,
+          "statement": null
+        },
+        "trace": [
+          [
+            "Cancel",
+            "o1"
+          ],
+          [
+            "PaymentDeclined",
+            "o1"
+          ]
+        ],
+        "params": {
+          "trace_text": "Cancel(o1) → PaymentDeclined(o1)"
+        },
+        "repairs": {
+          "allowed": [
+            "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+          ],
+          "forbidden": [
+            {
+              "id": "edit-human-files",
+              "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+            }
+          ]
+        },
+        "ask_human": "always"
+      }
+    },
+    {
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "PaymentApproved",
+          "o1"
+        ],
+        [
+          "PaymentApproved",
+          "o1"
+        ]
+      ],
+      "before": "가정 A1 위반으로 처리: 사건을 버리고 emits Alert(o1)",
+      "after": "일어날 수 없다고 진술한 칸  (lifecycle #10)",
+      "diagnostic": {
+        "code": "behaviour-changed",
+        "severity": "note",
+        "label": null,
+        "kind": null,
+        "message": "동작이 달라졌습니다: Submit(o1) → PaymentApproved(o1) → PaymentApproved(o1)",
+        "who": null,
+        "location": {
+          "file": "c03_diff_new.goethe",
+          "role": "feature",
+          "line": null,
+          "section": null,
+          "row": null,
+          "statement": null
+        },
+        "trace": [
+          [
+            "Submit",
+            "o1"
+          ],
+          [
+            "PaymentApproved",
+            "o1"
+          ],
+          [
+            "PaymentApproved",
+            "o1"
+          ]
+        ],
+        "params": {
+          "trace_text": "Submit(o1) → PaymentApproved(o1) → PaymentApproved(o1)"
+        },
+        "repairs": {
+          "allowed": [
+            "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+          ],
+          "forbidden": [
+            {
+              "id": "edit-human-files",
+              "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+            }
+          ]
+        },
+        "ask_human": "always"
+      }
+    }
+  ],
   "guarantees": [
     {
       "code": "clause-changed",
@@ -361,5 +746,8 @@
   ],
   "self_check": [],
   "conflicts": [],
-  "changed": true
+  "changed": true,
+  "weakened": [
+    "D2"
+  ]
 }

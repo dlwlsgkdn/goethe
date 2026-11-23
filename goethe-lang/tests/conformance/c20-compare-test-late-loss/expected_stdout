@@ -1,0 +1,8 @@
+구현 c20_impl_late_loss.py 을(를) 기능 PlaceOrder 와(과) 대조
+
+불일치 발견  (가장 짧은 반례, 사건 44개)
+  시나리오          : PaymentTimeout(o3) → Cancel(o1) → PaymentTimeout(o2) → PaymentApproved(o1) → PaymentTimeout(o1) → PaymentApproved(o2) → Cancel(o2) → Cancel(o1) → PaymentApproved(o3) → PaymentDeclined(o1) → Submit(o2) → PaymentDeclined(o1) → PaymentTimeout(o2) → Submit(o3) → Cancel(o3) → Submit(o3) → PaymentDeclined(o2) → PaymentApproved(o1) → PaymentTimeout(o2) → PaymentTimeout(o2) → Submit(o1) → Cancel(o2) → Submit(o3) → PaymentDeclined(o2) → PaymentApproved(o2) → PaymentTimeout(o1) → Cancel(o3) → PaymentTimeout(o3) → Submit(o3) → Cancel(o2) → PaymentApproved(o1) → Cancel(o1) → Cancel(o2) → Submit(o1) → PaymentDeclined(o1) → PaymentDeclined(o2) → Submit(o3) → PaymentTimeout(o1) → PaymentApproved(o2) → Submit(o3) → Cancel(o3) → PaymentDeclined(o2) → Submit(o2) → PaymentApproved(o3)
+  진술이 요구하는 것: o3: Cancelled → Cancelled, emits RefundRequested(o3)  (lifecycle #11)
+  구현이 한 것      : emits nothing
+
+결과: 실패. 증거를 기록하지 않았습니다.

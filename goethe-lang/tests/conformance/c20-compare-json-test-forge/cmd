@@ -1,0 +1,2 @@
+# C-20 비교(발견 7): c20-compare-test-forge 의 JSON 판(impl-load)
+test place_order.goethe --impl c20_impl_forge.py --json

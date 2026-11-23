@@ -216,7 +216,7 @@ guide("spec-not-checked", "`진술 자체가 check 를 통과하지 못합니다
 guide("question", "`사람이 답해야 하는 질문` (questions)", "진술과 예시가 배제하지 못한 변이다.",
       ["질문을 시나리오와 함께 그대로 사람에게 보고한다.", "답을 짐작해 예시로 적지 않는다."],
       ["edit-examples"], "always")
-guide("weakened", "`약화` (diff)", "보증이 약해졌다.",
+guide("weakened", "`약화` (diff)", "보증이 약해졌다. diff 는 종료 코드 1로 끝난다.",
       ["의도한 변경이 아니면 되돌린다.", "의도한 변경이면 이유와 함께 사람에게 보고한다."],
       ["lower-requires", "weaken-invariant"], "always")
 guide("changed", "`강화`, `추가`, `변경`, 동작의 차이 (diff)", "진술이 허용하는 동작이나 보증이 달라졌다.",
@@ -256,6 +256,18 @@ guide("within-vacuous", "`공허함: 기점 사건 … 이(가) 탐색에서 한
 guide("saturated", "`… 포화` (check)", "탐색이 사건의 횟수를 상한에서 멈춰 셌다. 상한 너머의 횟수는 확인하지 않았다.",
       ["9절 보고의 \"검사가 닿지 않는 곳\"에 포화된 사건으로 적는다.",
        "상한 너머의 횟수가 뜻을 가르는 문장이면 사람에게 알린다."], ["weaken-invariant"], "conditional")
+
+
+# C-20 비교 단위(평가 보고서 v0.1.0 의 발견 1, 6, 7, 12): 비활성 문장, 구현을 따로 돌리지 못함
+guide("inactive", "`변이를 하나도 기각하지 못한 문장` (questions)",
+      "그 문장이 이 범위의 어떤 변이도 기각하지 않았다. 지키는 것이 없거나, 변이가 그 문장이 지키는 곳을 건드리지 않는다.",
+      ["9절 보고의 \"검사가 닿지 않는 곳\"에 비활성 문장으로 적는다.",
+       "문장이 표를 다시 적은 것이면(6절) 지키는 양이나 한계로 고쳐 쓴다. 지우지 않는다."],
+      ["weaken-invariant"])
+guide("impl-run", "`구현 … 을(를) 불러오지 못했습니다`, `별도 프로세스`, `시간 제한` (test)",
+      "구현을 별도 프로세스에서 불러오거나 돌리지 못했다.",
+      ["구현 파일이 `Service` 클래스를 두는지, 불러올 때 예외를 내거나 끝나지 않는지 확인해 고친다.",
+       "검사기를 부르거나 고치는 코드를 구현에 두지 않는다."], ["edit-human-files"])
 
 
 # ───────────────────────── 구역: syntax (파일을 읽는 단계) ─────────────────────────
@@ -311,6 +323,12 @@ entry("effect-target", "error", "오류", "{reason}: {text}", "human-file", "syn
 # C-21(G5): 기능 파일의 첫 줄. 예전에는 Traceback 이었다(PR #16 의 남은 질문 1).
 entry("feature-header", "error", "오류",
       "기능 파일의 첫 줄을 해석하지 못했습니다. 'feature <이름> uses <어휘>' 꼴이어야 합니다: {text!r}", "form", "syntax")
+
+
+# C-20 비교(발견 12): drop 에 뜻이 생겨(없으면 사건을 표대로 처리) 깨졌을 때의 동작에 모르는 낱말을 받지 않는다
+entry("broken-action", "error", "오류",
+      "{id}: 깨졌을 때의 동작(if broken) {text!r} 을(를) 해석하지 못했습니다. drop 과 emit <사건> 만 쓸 수 있습니다",
+      "form", "syntax")
 
 
 # ───────────────────────── 구역: lint (조용히 받던 입력의 경고, G9와 발견 13) ─────────────────────────
@@ -421,13 +439,26 @@ entry("spec-not-checked", "error", None, "진술 자체가 check 를 통과하�
       "spec-not-checked")
 entry("test-mismatch", "error", "불일치", "불일치 발견  (가장 짧은 반례, 사건 {n}개)", "mismatch",
       parts={"emits": "emits {emits}", "state": "사건은 같지만 상태가 다릅니다: 주문 {orders}, 예약 {reserved}",
-             "fields": "사건은 같지만 상태가 다릅니다: {fields}"})   # fields: C-06 의 새 꼴 구현
+             "fields": "사건은 같지만 상태가 다릅니다: {fields}",   # fields: C-06 의 새 꼴 구현
+             # C-20 비교(발견 7): 구현은 별도 프로세스에서 돈다. 사건을 처리하다 예외를 내거나 프로세스가 끝난 경우
+             "raised": "예외 {exception}: {detail}", "exited": "구현의 프로세스가 끝났습니다 (종료 코드 {status})"})
+# C-20 비교(발견 7): 구현은 별도 프로세스와 임시 폴더에서 시간 제한을 두고 돈다(작업 문서 §2의 9)
+entry("impl-load", "error", "오류", "구현 {path} 을(를) 불러오지 못했습니다: {detail}", "impl-run", "eval")
+entry("impl-process", "error", "오류", "구현을 돌릴 별도 프로세스를 띄우지 못했습니다: {detail}", "impl-run", "eval")
+entry("impl-timeout", "error", "오류", "구현이 시간 제한 {seconds}초 안에 대조를 끝내지 못했습니다", "impl-run", "limit")
+entry("impl-unstable", "error", "오류",
+      "구현의 프로세스가 대조 중에 끝났습니다 (종료 코드 {status}). 사건을 하나씩 다시 넣었을 때는 끝나지 않아 "
+      "끝나게 한 시나리오를 찾지 못했습니다. 앞선 대조에 기대는 상태(전역 변수 따위)가 구현에 있을 수 있습니다",
+      "impl-run", "eval")
 
 
 # ───────────────────────── 구역: questions (판별 질문) ─────────────────────────
 
 zone("questions")
 entry("open-question", "note", None, "사람이 답해야 하는 질문: {target} ({change})", "question")
+# C-20 비교(발견 1): 변이를 하나도 기각하지 못한 불변식과 기한은 이 범위에서 비활성이다
+entry("statement-inactive", "warning", "주의",
+      "{id}: 이 범위의 변이 {n}개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)", "inactive")
 
 
 # ───────────────────────── 구역: diff (의미 diff) ─────────────────────────

@@ -85,8 +85,12 @@ class View:
 class Model:
     CAP = 3  # 사건 횟수는 여기서 포화시킨다. 탐색을 유한하게 유지하기 위한 프로토타입의 제한.
 
-    def __init__(self, vocab, feat, world, extra_tracked=()):
+    def __init__(self, vocab, feat, world, extra_tracked=(), memo=None):
+        """memo 를 주면 조건, 불변식, 기한의 참거짓을 그 사전에 모아 같은 memo 를 받은 모델끼리 나눠 쓴다.
+        questions 가 변이마다 거의 같은 상태를 다시 탐색하므로 준다(C-20 비교). 열쇠에 어휘, 추적하는 사건,
+        식의 글이 들어가므로 뜻이 같은 식만 나눈다."""
         self.vocab, self.f, self.world, self.enums = vocab, feat, world, vocab.enums
+        self.memo, self._ekeys, self._elem, self._cidx = memo, {}, {}, {}
         self.subject, self.state_field, self.subj_var = vocab.subject, vocab.state_field, vocab.subject_var
         self.order_ids = list(world.orders)          # 생애 주기 대상의 인스턴스 (주문 접수라면 주문)
         self.oidx = {o: i for i, o in enumerate(self.order_ids)}
@@ -109,6 +113,9 @@ class Model:
             tracked.update(n[1] for n in walk(e) if n[0] == "count")
         tracked.update(w["event"] for w in feat.within)
         self.tracked = sorted(tracked)
+        self.memo_key = (id(vocab), id(world), tuple(self.tracked))
+        self.step_key = self.memo_key + (repr(self.constraints),)
+        self._cellkeys = {}
         self.cidx = {(e, o): i for i, (e, o) in
                      enumerate((e, o) for e in self.tracked for o in self.order_ids)}
         self.constraint_for = {e: c for c in self.constraints for e in c["events"]}
@@ -121,7 +128,12 @@ class Model:
 
     def elem_fields(self, kind, list_field):
         """목록 필드의 항목 엔티티의 필드 이름들(선언 순서)."""
-        return [nm for nm, _ in self.vocab.entities[self.vocab.entities[kind].spec(list_field)[1]].fields]
+        key = (kind, list_field)
+        got = self._elem.get(key)
+        if got is None:
+            got = self._elem[key] = [nm for nm, _ in
+                                     self.vocab.entities[self.vocab.entities[kind].spec(list_field)[1]].fields]
+        return got
 
     def ref(self, o):
         """생애 주기 대상의 인스턴스 o 를 가리키는 값."""
@@ -135,11 +147,14 @@ class Model:
     def ostate(self, st, o):
         return st[0][self.oidx[o]]
 
-    def count(self, st, evn, o):
+    def count_index(self, evn, o):
         i = self.cidx.get((evn, o))
         if i is None:
             raise GoetheError("untracked-count", event=evn)
-        return st[2][i]
+        return i
+
+    def count(self, st, evn, o):
+        return st[2][self.count_index(evn, o)]
 
     def observe(self, st):
         """관찰 가능한 상태: ({인스턴스: 상태}, {"<엔티티>.<필드>": {인스턴스: 값}})."""
@@ -190,6 +205,42 @@ class Model:
             return [ln for x in self.coll(st, c[2], env, v) for ln in self.field(st, x, c[1])]
         return ev(c[1], env, v)
 
+    def truth(self, expr, var, o, st):
+        """식 expr 의 참거짓. var 가 있으면 그 이름에 인스턴스 o 를 둔다. WDViolation 은 그대로 낸다."""
+        if self.memo is None:
+            return bool(ev(expr, {var: self.ref(o)} if var else {}, View(self, st)))
+        k = self._ekeys.get(id(expr))
+        if k is None:
+            k = self._ekeys[id(expr)] = repr(expr)
+        key = (self.memo_key, k, var, o, st)
+        r = self.memo.get(key)
+        if r is None:
+            try:
+                r = bool(ev(expr, {var: self.ref(o)} if var else {}, View(self, st)))
+            except WDViolation as w:
+                r = w
+            self.memo[key] = r
+        if isinstance(r, WDViolation):
+            raise r
+        return r
+
+    def defined(self, name, d, ent, st, v):
+        """정의 name 을 ent 에 대해 평가해 본다(뺄셈이 음수가 되면 WDViolation). memo 가 있으면 나눠 쓴다."""
+        if self.memo is None:
+            ev(d["expr"], {d["params"][0]: ent}, v)
+            return
+        key = ("wd", self.memo_key, name, ent, st)
+        r = self.memo.get(key, False)
+        if r is False:
+            try:
+                ev(d["expr"], {d["params"][0]: ent}, v)
+                r = None
+            except WDViolation as w:
+                r = w
+            self.memo[key] = r
+        if r is not None:
+            raise r
+
     def entities_for(self, param):
         if param == self.subj_var:
             return [self.ref(o) for o in self.order_ids]
@@ -197,10 +248,35 @@ class Model:
         return [(kind, i) for i in self.world.ents.get(kind, {})] if kind else []
 
     def constraint_ok(self, st, c, o):
-        return (self.count(st, c["after"], o) >= 1
-                and sum(self.count(st, e, o) for e in c["events"]) < c["max"])
+        key = (c["id"], o)
+        idx = self._cidx.get(key)
+        if idx is None:   # 가정이 세는 사건들의 칸. 처음 한 번만 찾는다(추적하지 않는 사건이면 count 가 오류를 낸다)
+            idx = self._cidx[key] = (self.count_index(c["after"], o), [self.count_index(e, o) for e in c["events"]])
+        counts = st[2]
+        return counts[idx[0]] >= 1 and sum(counts[i] for i in idx[1]) < c["max"]
 
-    def step(self, st, evn, o):
+    def step(self, st, evn, o, constraints=True):
+        """st 에 사건 evn(인스턴스 o)을 넣은 결과. constraints 가 거짓이면 가정과 타이머를 보지 않는다.
+
+        memo 가 있으면 결과를 (어휘, 가정과 타이머, 그 칸의 행들, 상태, 사건) 의 열쇠로 나눠 쓴다(C-20 비교).
+        잘 정의되지 않은 걸음(WDViolation)과 검사기 오류는 모으지 않고 그대로 낸다."""
+        if self.memo is None:
+            return self._step(st, evn, o, constraints)
+        cell = (st[0][self.oidx[o]], evn)
+        ck = self._cellkeys.get(cell)
+        if ck is None:
+            ck = self._cellkeys[cell] = repr([(r["id"], r["kind"], r["guard"], r["next"], r["emits"], r.get("handler"))
+                                              for r in self.rows.get(cell, [])])
+        key = ("step", self.step_key, ck, st, evn, o, constraints)
+        hit = self.memo.get(key)
+        if hit is not None:
+            self.last_saturated = list(hit[1])
+            return hit[0]
+        r = self._step(st, evn, o, constraints)
+        self.memo[key] = (r, tuple(self.last_saturated))
+        return r
+
+    def _step(self, st, evn, o, constraints=True):
         os_, rs, cs = list(st[0]), list(st[1]), list(st[2])
         self.last_saturated = []
 
@@ -211,12 +287,20 @@ class Model:
                     self.last_saturated.append(e)
                 cs[i] = min(self.CAP, cs[i] + 1)
 
-        c = self.constraint_for.get(evn)
+        c = self.constraint_for.get(evn) if constraints else None
         if c and not self.constraint_ok(st, c, o):
             em = [(a, o) for a in c["broken_emits"]]
             for a, _ in em:
                 bump(a)
-            return Res((st[0], st[1], tuple(cs)), em, None, "broken", c["id"])
+            if c.get("drop", True):
+                return Res((st[0], st[1], tuple(cs)), em, None, "broken", c["id"])
+            # drop 이 없으면 깨진 사건도 표대로 처리하고, if broken 의 사건을 함께 내보낸다(C-20 비교, 발견 12)
+            sat = self.last_saturated
+            r = self.step((st[0], st[1], tuple(cs)), evn, o, constraints=False)
+            self.last_saturated = sat + self.last_saturated
+            if r.kind in ("transition", "ignored"):
+                return Res(r.st, em + r.em, r.row, r.kind, c["id"])
+            return r
         cur = os_[self.oidx[o]]
         rows = self.rows.get((cur, evn), [])
         if not rows:
@@ -230,7 +314,7 @@ class Model:
             return Res(st, [], r["id"], r["kind"], r.get("handler"))
         me = self.ref(o)
         v, env = View(self, st), {self.subj_var: me}
-        hit = [r for r in rows if r["guard"] is None or ev(r["guard"], env, v)]
+        hit = [r for r in rows if r["guard"] is None or self.truth(r["guard"], self.subj_var, o, st)]
         if len(hit) != 1:
             return Res(st, [], None, "guard-error", [r["id"] for r in hit])
         r = hit[0]

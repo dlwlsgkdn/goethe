@@ -1,0 +1,2 @@
+# C-20 비교(발견 7): 사건 40개 뒤에 환불을 잃는 구현은 기본 길이(60걸음)의 무작위 실행에서 실패해야 한다(--walks 100 이면 닿는다)
+test place_order.goethe --impl c20_impl_late_loss.py --walks 100

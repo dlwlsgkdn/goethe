@@ -16,10 +16,11 @@ import shutil
 import tempfile
 import unittest
 
-from tests.conformance import copy_prototype, run_goethe
+from tests.conformance import copy_prototype, read_expected, run_goethe
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FIXTURES = os.path.join(HERE, "fixtures")
+CONFORMANCE = os.path.join(HERE, "conformance")
 
 
 class Domain(unittest.TestCase):
@@ -73,8 +74,9 @@ class ApprovalTest(Domain):
     def test_questions_run(self):
         code, out = self.run_goethe("questions approve_doc.goethe")
         self.assertEqual(code, 0, out)
-        self.assertIn("변이 3개", out)
-        self.assertIn("사람이 답해야 하는 질문 0개", out)
+        # C-20 비교(발견 6): 변이 연산자를 넓혀 변이 3개에서 16개, 질문 0개에서 1개가 되었다
+        self.assertIn("변이 16개", out)
+        self.assertIn("사람이 답해야 하는 질문 1개", out)
 
     def test_monitor_records_evidence(self):
         code, out = self.run_goethe("monitor approve_doc.goethe approval_ok.jsonl")
@@ -113,9 +115,11 @@ class BookingTest(Domain):
         self.assertIn("빈칸: 상태 Held 에서 사건 Confirm 에 대한 행이 없습니다", out)
 
     def test_questions_leave_three(self):
-        code, out = self.run_goethe("questions reserve_room.goethe")
+        # questions 의 출력은 적합성 사례 c06-booking-questions 가 고정한다. 시험을 가볍게 하려고 그 기대 출력을 읽는다
+        # (C-20 비교에서 변이가 37개로 늘어 이 기능의 questions 가 몇 초 걸린다)
+        out, code = read_expected(os.path.join(CONFORMANCE, "c06-booking-questions"))
         self.assertEqual(code, 0, out)
-        self.assertIn("사람이 답해야 하는 질문 3개", out)
+        self.assertIn("사람이 답해야 하는 질문 10개", out)   # C-20 비교(발견 6): 연산자를 넓히기 전에는 3개
         self.assertIn("[r1: room R1, slot 9, party 3]", out)
 
     def test_diff_finds_behaviour_change(self):
@@ -176,7 +180,11 @@ class TicketTest(Domain):
         self.assertEqual(code, 0, out)
 
     def test_questions_same_as_place_order(self):
-        self.assert_same_as_reference("questions place_order.goethe")
+        # 기준(prototype 의 place_order)의 questions 출력은 적합성 사례 c01-demo-5-questions 가 고정한다. questions 를
+        # 두 번 돌리지 않으려고 그 기대 출력과 견준다(C-20 비교에서 변이가 34개로 늘어 시험이 느려졌다)
+        code, out = self.run_goethe("questions place_order.goethe")
+        want, want_code = read_expected(os.path.join(CONFORMANCE, "c01-demo-5-questions"))
+        self.assertEqual((code, out), (want_code, want))
 
     def test_monitor_same_as_place_order(self):
         # 로그의 "order" 열쇠를 생애 주기 대상(ticket)의 인스턴스로 읽는다.

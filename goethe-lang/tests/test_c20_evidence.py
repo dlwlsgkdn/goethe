@@ -109,7 +109,7 @@ class AuditTest(unittest.TestCase):
     def test_audit_result_format_is_2(self):
         """감사 결과의 꼴이 바뀌어(행의 status·trusted, evidence 에서 assumed 를 뺌, 결과의 새 키) 판이 2 다."""
         res = json.loads(self.goethe("audit place_order.goethe --json")[1])
-        self.assertEqual(res["format"], 2)
+        self.assertGreaterEqual(res["format"], 2)   # C-20 비교에서 questions 와 diff 의 꼴이 바뀌어 3 이 되었다
 
     def test_assumed_is_trusted_not_met(self):
         code, out, res = self.audit()

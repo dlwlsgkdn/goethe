@@ -18,9 +18,13 @@
   2  C-20 증거 단위. audit 의 행에 status(met, trusted, unmet)와 trusted 를 더하고, 행의 evidence 에서
      증거가 아니던 "assumed" 를 뺐다. 결과에 taken_on_trust, verified, voids, unbound, approval_stale,
      approval_record 를 더했다. 다른 명령의 꼴은 1 과 같다
+  3  C-20 비교 단위. questions 의 변이 항목(excluded, answered, open, indistinguishable)에 operator 를 더하고,
+     원본과 구별되지 않는 변이를 excluded(by 가 None 이던 항목)에서 indistinguishable 로 옮겼다. 탐색을 일찍
+     멈추고 기각한 변이에는 partial 이 있다. 결과에 indistinguishable 과 inactive(statement-inactive 진단의
+     목록)를 더했다. diff 의 결과에 weakened(약화된 문장 번호의 목록)를 더했다. 다른 명령의 꼴은 2 와 같다
 goethe.run() 의 인자 오류에는 command 가 None 이고 usage(argparse 가 표준 오류에 찍었을 글)가, --help 에는 help(도움말)가 있다.
 """
-FORMAT = 2
+FORMAT = 3
 
 
 def new(command):

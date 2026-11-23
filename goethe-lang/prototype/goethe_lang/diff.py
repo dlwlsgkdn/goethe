@@ -2,7 +2,7 @@
 """의미 diff(명령 diff).
 
 두 진술의 동작의 차이, 보증의 변화, 새 진술의 자체 검사, 이전 예시와의 충돌을 보인다.
-어휘와 범위는 이전 진술의 것을 양쪽에 쓴다.
+어휘와 범위는 이전 진술의 것을 양쪽에 쓴다. 자체 검사의 실패, 예시와의 충돌, 보증의 약화가 있으면 종료 코드 1이다.
 """
 import os
 
@@ -105,7 +105,9 @@ def run_diff(args):
                 "example-conflict", dict(new_at, section="examples", statement=ex["id"]), trace=ex["trace"],
                 id=ex["id"], trace_text=fmt_trace(ex["trace"]), expect=ex["expect_text"])))
     res["changed"] = changed
-    return finish(res, 1 if (probs or res["conflicts"]) else 0)
+    # "약화"(문장 삭제, 요구 증거를 낮춤)도 실패로 끝낸다. 예전에는 자체 검사와 예시가 통과하면 0 이었다(C-20 비교, 발견 13)
+    res["weakened"] = sorted({d["params"]["id"] for d in res["guarantees"] if d["label"] == "약화"})
+    return finish(res, 1 if (probs or res["conflicts"] or res["weakened"]) else 0)
 
 
 def print_diff(res):
@@ -145,5 +147,8 @@ def print_diff(res):
     if not res["conflicts"]:
         print("  없음")
 
-    verdict = "동치" if not res["changed"] else "동작 또는 보증이 달라졌습니다"
+    if res.get("weakened"):
+        verdict = f"보증이 약해졌습니다 ({', '.join(res['weakened'])})"
+    else:
+        verdict = "동치" if not res["changed"] else "동작 또는 보증이 달라졌습니다"
     print(f"\n판정: {verdict}" + (" (사람의 재승인이 필요합니다)" if res["changed"] else ""))

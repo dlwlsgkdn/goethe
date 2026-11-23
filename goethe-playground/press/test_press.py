@@ -90,7 +90,8 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual(files["small.world"].split("\n")[4].strip(), "order o1: A x 2, B x 1 total 30000")
 
     def test_progress_reports_each_mutant(self):
-        """questions 는 변이 하나를 끝낼 때마다 진행을 알린다(변이 7개에 7번. 2단계 조건 7). 글은 JSON 이다."""
+        """questions 는 변이 하나를 끝낼 때마다 진행을 알린다(변이 N개에 N번. 2단계 조건 7). 글은 JSON 이다.
+        N 은 결과의 변이 수를 읽는다. 검사기의 변이 연산자가 바뀌어도 이 시험은 그대로다(C-20 비교, 소유자가 PR #27 에서 정함)."""
         seen = []
         root = tempfile.mkdtemp()
         try:
@@ -103,10 +104,11 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual(r["exit"], 0)
         self.assertEqual(c["exit"], 0)
         got = [json.loads(s) for s in seen]
-        self.assertEqual(len(got), r["result"]["mutants"])
-        self.assertEqual(len(got), 7)
-        self.assertEqual([g["done"] for g in got], list(range(1, 8)))
-        self.assertTrue(all(g["total"] == 7 and g["command"] == "questions" for g in got))
+        n = r["result"]["mutants"]
+        self.assertGreater(n, 0)
+        self.assertEqual(len(got), n)
+        self.assertEqual([g["done"] for g in got], list(range(1, n + 1)))
+        self.assertTrue(all(g["total"] == n and g["command"] == "questions" for g in got))
 
     def test_bad_arguments_go_to_stderr_like_cli(self):
         """인자 오류는 CLI 처럼 표준 출력이 비고 표준 오류에 usage 가 온다. 종료 코드 2."""
