@@ -19,12 +19,19 @@
 - [ ] `VERSION`, `CHANGELOG.md`, 작업 문서의 `문서 버전` 줄과 변경 기록 절, 상태 표의 상태 칸을 고치지 않았습니다
 - [ ] 선별 표의 상태, 작업 문서의 변경 기록, 상태 표의 새 상태는 조각에 적었습니다 (해당하면)
 
-조각이 필요 없는 PR이면 위 칸 대신, 줄 처음에 `조각 없음: <이유>`로 시작하는 줄을 이 절에 적습니다. CI가 이 줄을 읽습니다.
+조각이 필요 없는 PR이면 위 칸 대신, 줄 처음에 `조각 없음: <이유>`로 시작하는 줄을 이 절에 적습니다. 이 줄은 `tools/changes.py pr-check`가 읽습니다. PR마다 도는 `.github/workflows/changes.yml`이 본문을 고칠 때마다 다시 읽고, 로컬에서는 본문을 파일로 두고 `sh scripts/check.sh --full --pr-body <본문 파일>`로 줍니다.
 
 ## 확인
 
-- [ ] 회귀 테스트 (`python3 -m unittest test_goethe`)
-- [ ] 시연 재현 (`sh run_demo.sh`의 출력이 `demo_output.txt`와 같음)
+GitHub Actions가 PR마다 돌리는 것은 변경 조각의 PR 규칙 검사(`changes.yml`)뿐입니다. 나머지 검사는 PR을 올리기 전에 작업자가 저장소 최상위에서 `sh scripts/check.sh --full`을 돌리고, 끝에 찍히는 요약을 아래에 붙입니다. Claude Code 세션도 이 규칙을 따릅니다. 커밋을 더 올렸으면 다시 돌려 요약을 바꿉니다. 이 검사가 회귀 테스트(`python3 -m unittest test_goethe`), 시연 재현(`sh run_demo.sh`의 출력이 `demo_output.txt`와 같음), `VERSION`과 `CHANGELOG.md`의 일치, 변경 조각의 규칙까지 확인합니다. 자세한 것은 `CONVENTIONS.md`의 "검사"에 있습니다.
+
+- [ ] `sh scripts/check.sh --full`이 통과했고 그 요약을 아래에 붙였습니다
+
+```
+(scripts/check.sh --full 의 요약. 첫 줄에 돌린 커밋이 찍힙니다)
+```
+
+- [ ] 건너뜀이 있으면 그 사정을 적었습니다 (없으면 "없음"):
 - [ ] 이전 평가의 실험을 다시 돌려 닫힌 발견과 열린 발견을 조각에 적었습니다
 
 ## 보증의 약화

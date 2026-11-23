@@ -1,25 +1,26 @@
 """goethe-lang 의 단위 시험(unittest discover -s tests -t .)을 조각으로 나눠 돌리고, 빠짐없이 한 번씩 돌았는지 본다.
 
-ci.yml 의 goethe-lang-unit 작업과 goethe-lang-unit-coverage 작업이 부른다. goethe-lang/ 에서 돌린다.
+scripts/check.py --full 이 부른다. 조각들을 프로세스 여럿으로 동시에 돌려 로컬 검사의 벽시계 시간을 줄이려는
+것이다. 한 번에 돌리면 Python 3.9 에서 8분 가까이 걸린다. goethe-lang/ 에서 돌린다.
+PR #28 이 CI 의 행렬로 나누려고 .github/scripts/ 에 둔 것을, Actions 의 자동 검사를 끄면서 이리 옮겼다.
 
-  python3 ../.github/scripts/unit_shards.py plan
+  python3 ../scripts/unit_shards.py plan
       발견한 시험마다 어느 조각에 드는지 보인다. 규칙이 낡았으면(어느 시험에도 맞지 않는 접두사,
       두 조각에 함께 맞는 시험) 실패한다.
-  python3 ../.github/scripts/unit_shards.py run <조각> --ids-out <파일> [--expected-out <파일>] [--times-out <파일>]
+  python3 ../scripts/unit_shards.py run <조각> --ids-out <파일> [--expected-out <파일>] [--times-out <파일>]
       그 조각의 시험만 돌린다. 돌린 시험의 id 를 한 줄에 하나씩 적고(--ids-out), 그 판에서 발견한 시험
       전체의 id 를 적고(--expected-out), 시험마다 걸린 시간을 적는다(--times-out). setUpClass 나
       setUpModule 이 실패하거나 SkipTest 를 내어 unittest 가 시작하지 않은 시험도 돌린 것으로 적는다.
       그 성패(오류나 건너뜀)는 unittest 의 결과가 알린다.
-  python3 ../.github/scripts/unit_shards.py check <폴더> --versions "3.9 3.13 3.14"
+  python3 ../scripts/unit_shards.py check <폴더> --versions "3.9 3.13 3.14"
       <폴더>/<판>/<조각>.ids 와 <조각>.expected 를 읽어, 적은 판이 모두 있고, 판마다 모든 조각이 있고,
       판마다 조각들이 돌린 id 를 합치면 그 판에서 발견한 시험과 (같은 id 가 여러 번 발견되면 그 횟수까지)
       같은지 본다.
 
 조각 규칙(SHARDS): 앞의 조각은 시험 id 의 접두사로 고른다. 마지막 조각 rest 는 접두사가 없고, 앞의
 조각에 들지 않은 시험을 모두 맡는다. 그래서 새 시험 파일은 따로 적지 않아도 rest 에서 돈다.
-나눈 기준과 잰 시간은 goethe-lang/tests/README.md 의 "CI 에서 단위 시험을 나눠 돌림"에 있다.
-조각의 이름을 바꾸거나 더하면 ci.yml 의 goethe-lang-unit 행렬의 shard 도 함께 고친다. check 가 둘이
-어긋나면 실패한다.
+나눈 기준과 잰 시간은 goethe-lang/tests/README.md 의 "단위 시험을 조각으로 나눠 돌림"에 있다.
+check.py 는 조각의 이름을 이 파일의 SHARDS 에서 읽으므로, 조각을 바꿔도 다른 곳을 고칠 것은 없다.
 
 Python 3.9 에서 돈다(검사기의 하한). 표준 라이브러리만 쓴다.
 """
@@ -32,7 +33,7 @@ import time
 import unittest
 
 # (조각 이름, 시험 id 접두사들). 접두사는 모듈(tests.test_x)이나 클래스(tests.test_x.SomeTest)까지 쓴다.
-# 나눈 기준(2026-11-23 에 잼. goethe-lang/tests/README.md 의 "CI 에서 단위 시험을 나눠 돌림"): 오래 걸리는
+# 나눈 기준(2026-11-23 에 잼. goethe-lang/tests/README.md 의 "단위 시험을 조각으로 나눠 돌림"): 오래 걸리는
 # 시험 셋이 조각 하나씩을 맡고, 나머지가 한 조각이다. 셋은 모두 적합성 사례나 97종 입력을 프로세스로
 # 돌리므로 사례가 늘면 함께 는다. CI 에서는 2코어 로컬보다 1.1~2배 느리다(NoBypassRunTest 가 가장 크다).
 SHARDS = [
@@ -278,7 +279,7 @@ def main(argv=None):
     run.add_argument("--times-out")
     check = sub.add_parser("check")
     check.add_argument("dir")
-    check.add_argument("--versions", required=True, help="공백으로 나눈 판 목록. ci.yml 의 행렬과 같게 둔다")
+    check.add_argument("--versions", required=True, help="공백으로 나눈 판 목록. 돌린 판과 같게 둔다")
     args = parser.parse_args(argv)
     return {"plan": cmd_plan, "run": cmd_run, "check": cmd_check}[args.command](args)
 

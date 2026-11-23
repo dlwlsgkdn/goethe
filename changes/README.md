@@ -4,7 +4,7 @@
 
 - 작업 PR은 모듈의 `VERSION`, `CHANGELOG.md`, 작업 문서의 문서 버전 줄과 변경 기록 절, 상태 표의 상태 칸을 고치지 않습니다. 그 대신 이 폴더에 조각 파일 하나를 더합니다.
 - 버전 번호는 병합 뒤의 묶음 PR에서 [`tools/changes.py`](../tools/changes.py)가 매깁니다. 여러 작업 PR이 한 버전에 묶입니다.
-- CI(`.github/workflows/changes.yml`)가 두 규칙을 확인합니다.
+- PR 규칙 검사(`tools/changes.py pr-check`)가 두 규칙을 확인합니다. PR마다 GitHub Actions의 `.github/workflows/changes.yml`이 저절로 돌리고, 로컬에서는 `scripts/check.sh`가 돌립니다(최상위 `CONVENTIONS.md`의 "검사").
 
 ## 이름
 
@@ -54,7 +54,7 @@ CHANGELOG.md 의 항목에 들어갈 본문. 예전에 버전 항목에 쓰던 �
 
 ## 조각이 없는 PR
 
-변경 기록에 남길 것이 없는 PR(조각의 오타 정정, CI의 일시적인 수리 따위)은 PR 본문에 다음 줄을 적습니다. CI가 이 줄을 읽습니다.
+변경 기록에 남길 것이 없는 PR(조각의 오타 정정, CI의 일시적인 수리 따위)은 PR 본문에 다음 줄을 적습니다. `tools/changes.py pr-check`가 이 줄을 읽습니다. PR마다 도는 `changes.yml`은 본문을 고칠 때마다 다시 읽고, 로컬에서는 본문을 파일로 두고 `sh scripts/check.sh --pr-body <본문 파일>`로 줍니다.
 
 ```
 조각 없음: <이유>
@@ -72,6 +72,6 @@ python3 tools/changes.py pending
 python3 tools/changes.py bundle
 ```
 
-`pending`은 모듈마다 쌓인 조각과 지금 묶으면 매겨질 버전을 보입니다. `bundle`은 `main`에서 딴 `bundle/<날짜>` 브랜치에서 돌립니다. 모듈마다 묶인 조각 가운데 가장 큰 올림으로 `VERSION`을 올리고, `CHANGELOG.md`에 항목을 쓰고, 선별 표와 문서 버전과 상태 표를 고친 뒤, 묶은 조각을 지웁니다. 조각은 `main`에 들어온 순서로 놓이고, 병합 커밋에서 PR 번호를 읽어 적습니다. 항목은 조각마다 `### <작업>: <제목> (PR #N)` 아래에 그 본문을 두고, 끝의 `### 묶음 전체` 아래에 상태 표의 변경과 약화를 모읍니다. 일부만 묶으려면 `--only <이름>`을 줍니다. 같은 일을 하는 워크플로가 `.github/workflows/bundle.yml`(수동 실행)에 있습니다.
+`pending`은 모듈마다 쌓인 조각과 지금 묶으면 매겨질 버전을 보입니다. `bundle`은 `main`에서 딴 `bundle/<날짜>` 브랜치에서 돌립니다. 모듈마다 묶인 조각 가운데 가장 큰 올림으로 `VERSION`을 올리고, `CHANGELOG.md`에 항목을 쓰고, 선별 표와 문서 버전과 상태 표를 고친 뒤, 묶은 조각을 지웁니다. 조각은 `main`에 들어온 순서로 놓이고, 병합 커밋에서 PR 번호를 읽어 적습니다. 항목은 조각마다 `### <작업>: <제목> (PR #N)` 아래에 그 본문을 두고, 끝의 `### 묶음 전체` 아래에 상태 표의 변경과 약화를 모읍니다. 일부만 묶으려면 `--only <이름>`을 줍니다. 같은 일을 하는 워크플로가 `.github/workflows/bundle.yml`에 있습니다. 이 워크플로는 자동으로 돌지 않고 Actions 탭에서 손으로만 돕니다.
 
-묶음 PR은 스크립트의 출력 그대로 둡니다. 고칠 것이 있으면 조각을 먼저 고치는 PR을 병합하고 다시 묶습니다. CI가 묶음 전의 트리에서 스크립트를 다시 돌려 같은지 봅니다.
+묶음 PR은 스크립트의 출력 그대로 둡니다. 고칠 것이 있으면 조각을 먼저 고치는 PR을 병합하고 다시 묶습니다. PR 규칙 검사(`changes.yml`과 `scripts/check.sh`)가 묶음 전의 트리에서 스크립트를 다시 돌려 같은지 봅니다.

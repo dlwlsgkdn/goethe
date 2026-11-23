@@ -15,9 +15,8 @@
 1. 이 문서를 읽는다. `goethe-lang/README.md`와 `goethe-lang/docs/guide-ai.md`도 읽는다. 고른 작업의 "읽을 것"도 읽는다.
    - PG 작업이면 `goethe-playground/README.md`와, `goethe-playground/docs/design.md`에서 그 작업이 가리키는 절도 읽는다.
 2. 기본 브랜치를 최신으로 받고 기준선 검사를 돌린다.
-   - C-01 전에는 `goethe-lang/prototype/`에서 `sh run_demo.sh`를 돌려 그 출력이 `demo_output.txt`와 같은지 본다.
-   - C-01 뒤에는 적합성 묶음 전체를 돌린다.
-   - PG 작업이면 playground의 기준선도 돌린다. `cd goethe-playground/press && python3 -m unittest test_press`와 `python3 goethe-playground/press/build.py --check`다.
+   - 저장소 최상위에서 `sh scripts/check.sh`(빠른 검사)를 돌리면 기준선이 한 번에 돈다. 검사기 회귀 테스트, 시연 재현(`run_demo.sh`의 출력과 `demo_output.txt`의 비교), 적합성 묶음, playground의 `build.py --check`가 여기에 든다. 무엇이 도는지는 `--list`가 보인다.
+   - PG 작업이면 playground 빌드의 시험(`test_press`)도 돌린다. `sh scripts/check.sh --full --module goethe-playground`다.
    - 실패하면 새 작업을 시작하지 않고 실패를 보고한다.
 3. §3 상태 표에서 선행이 모두 `완료`인 첫 `대기` 작업을 고른다.
    - 선행에 P 작업이 있으면 `project-session.md` §4의 상태를 본다. 상태 표가 늦을 수 있으므로, 소유자가 끝났다고 하면 그 말을 따른다.
@@ -38,7 +37,9 @@
 6. 변경 조각 하나를 `changes/<이름>.md`로 더하고 PR을 연다. 조각의 꼴은 `changes/README.md`에 있고, 이름은 브랜치 이름에서 딴다.
    - 모듈마다 `## 모듈: <모듈> (<올림>)` 절에 예전에 `CHANGELOG.md` 항목으로 쓰던 글을 쓴다. 자기 버전 번호는 적지 않는다.
    - `VERSION`, `CHANGELOG.md`, 이 문서와 `project-session.md`의 `문서 버전` 줄과 변경 기록 절, 상태 표의 상태 칸은 고치지 않는다. 그 대신 조각에 적는다. 선별 표의 상태는 `## 선별 표:` 절, 작업 문서의 변경 기록은 `## 문서:` 절, 새 상태는 머리의 `상태:` 줄이다.
-   - CI(`changes.yml`)가 이것을 확인한다. 조각이 필요 없는 PR이면 PR 본문에 `조각 없음: <이유>` 줄을 적는다.
+   - PR 규칙 검사(`tools/changes.py pr-check`)가 이것을 확인한다. PR마다 GitHub Actions의 `changes.yml`이 저절로 돌리고(PR을 열 때, 커밋을 올릴 때, 본문을 고칠 때), 로컬에서는 `scripts/check.sh`가 돌린다. 조각이 필요 없는 PR이면 PR 본문에 `조각 없음: <이유>` 줄을 적고, 로컬에서 검사를 돌릴 때 그 본문을 파일로 두어 `--pr-body <파일>`로 준다.
+   - PR을 올리기 전에 작업자가 `scripts/check.sh --full`을 돌리고 결과 요약을 PR 본문의 확인 칸에 붙인다(`CONVENTIONS.md`의 "검사"). Claude Code 세션도 이 규칙을 따른다. 초안 PR(§0.2의 4)을 검토할 수 있게 바꾸기 전에 저장소 최상위에서 `sh scripts/check.sh --full`을 돌리고, 그 뒤 커밋을 더 올리면 다시 돌려 요약을 바꾼다. 요약에 "건너뜀"이 있으면 그 사정(찾지 못한 Python 판, Playwright가 없음 따위)을 PR 본문에 적는다. 실패가 있으면 고칠 때까지 병합을 청하지 않는다.
+   - GitHub Actions에서 저절로 도는 것은 PR마다의 `changes.yml`과 주 1회의 브라우저 selftest뿐이다. 나머지 검사는 Actions에서 손으로 시작할 때만 돈다. Actions의 분이 모자라므로, 소유자가 청하지 않았으면 세션이 워크플로를 손으로 돌리지(`workflow_dispatch`) 않는다. 클라우드 세션은 `cdn.jsdelivr.net`이 막혀 selftest를 돌리지 못하므로 요약의 selftest "건너뜀"은 그렇게 적는다.
    - PR 본문은 저장소의 PR 템플릿을 따른다. 템플릿이 없으면 다음 순서로 쓴다.
      - 작업 ID와 목적
      - 바꾼 것
@@ -48,7 +49,7 @@
      - 남은 질문
 7. 조각의 머리에 `상태: <작업 ID> 완료`를 적는다. §3의 상태 칸은 묶음이 바꾼다. PR 병합은 소유자의 승인을 받은 뒤에만 한다.
    - 병합은 소유자가 한다. 세션이 병합하는 것은 소유자가 그 PR의 병합을 승인했을 때뿐이다. 승인은 PR마다 받는다.
-   - 다른 PR의 승인, 프로젝트 세션의 검토(`project-session.md`의 R-1), CI 통과는 병합 승인이 아니다.
+   - 다른 PR의 승인, 프로젝트 세션의 검토(`project-session.md`의 R-1), 검사 통과(`scripts/check.sh`의 요약이나 손으로 돌린 Actions)는 병합 승인이 아니다.
    - 병합하는 방식(병합 커밋, 병합된 브랜치 지우기)은 `CONVENTIONS.md`의 "브랜치와 병합"을 따른다. 태그도 소유자가 그때마다 맡겼을 때만 단다.
 
    PR이 병합되지 않으면 기본 브랜치의 상태는 바뀌지 않는다. 병합되면 조각이 `changes/`에 쌓이고, 버전과 상태 칸은 다음 묶음에서 바뀐다(§5.6).
@@ -60,6 +61,7 @@
 
 - 이 문서나 설계 문서에 없는 설계 판단이 필요하다.
 - 작업이 말한 범위 밖에서 적합성 묶음의 기대 출력이 바뀐다.
+- `scripts/check.sh --full`이 이 작업이 고치지 않은 곳에서 실패한다.
 - 기존 진술의 의미를 바꾸는 변경이 필요하다.
 - 선행 P 작업이 끝나지 않았다.
 - 예시의 어휘·범위 파일이나, 기능 파일의 `examples`·`approved:` 줄을 바꿔야 할 것 같다.
@@ -109,10 +111,15 @@
 goethe/                        저장소 최상위
   CLAUDE.md  CONVENTIONS.md  README.md  .gitignore
   .github/
-    workflows/ci.yml           PR과 main 푸시마다 도는 검사
-    workflows/changes.yml      변경 조각의 규칙(C-24)
+    workflows/ci.yml           전체 검사(손으로만)와 브라우저 selftest(주 1회 예약과 손으로)
+    workflows/changes.yml      PR마다 도는 변경 조각의 규칙(C-24)
     workflows/bundle.yml       버전 묶음을 여는 수동 워크플로(C-24)
     pull_request_template.md   PR 본문 양식
+  .githooks/pre-push           선택형 git 훅. 푸시 전에 빠른 검사를 돌린다
+  scripts/
+    check.sh  check.py         로컬 검사(빠른 검사와 `--full`). 검사의 목록은 `check.py`에 있다
+    unit_shards.py             goethe-lang 단위 시험을 조각으로 나눔
+    test_check.py              검사 스크립트의 시험
   changes/                     병합되었지만 아직 묶이지 않은 변경 조각과 그 꼴(README.md)
   tools/changes.py             조각의 검사와 버전 묶음(C-24)
   goethe-lang/                 첫 모듈
@@ -133,13 +140,14 @@ goethe/                        저장소 최상위
       place_order_missing_row.goethe  place_order_v2.goethe
       log_ok.jsonl  log_late.jsonl
       run_demo.sh  demo_output.txt
-  goethe-playground/           둘째 모듈. PG 작업이 맡는다. C 작업은 `ci.yml`의 playground 작업과 다시 찍은 `site/`(§5.3) 말고는 건드리지 않는다
+  goethe-playground/           둘째 모듈. PG 작업이 맡는다. C 작업은 `scripts/check.py`의 playground 검사와 다시 찍은 `site/`(§5.3) 말고는 건드리지 않는다
 ```
 
 - `AGENTS.md`는 없다. 최상위 `CLAUDE.md`가 `CONVENTIONS.md`와 이 문서를 가리킨다.
-- `ci.yml`의 goethe-lang 작업은 `prototype/`에서 회귀 테스트(`python3 -m unittest test_goethe`), 시연 재현(`run_demo.sh`의 출력과 `demo_output.txt`의 비교), `VERSION`과 `CHANGELOG.md`의 일치를 확인한다. goethe-playground 작업은 그 모듈의 `VERSION`과 `CHANGELOG.md`의 일치만 확인한다. 작업 PR은 `VERSION`을 고치지 않으므로 이 일치는 지난 묶음의 항목을 가리킨다.
-- `changes.yml`은 작업 PR이 버전을 직접 올리지 않고 조각 하나를 더했는지, 묶음 PR이 스크립트의 출력 그대로인지 확인한다(C-24).
-- PR 템플릿의 "확인" 칸은 위의 회귀 테스트와 시연 재현을 묻는다.
+- `scripts/check.sh`(표준 셸)가 `scripts/check.py`(Python 3.9 표준 라이브러리)를 불러, 예전에 CI가 하던 검사를 로컬에서 한 번에 돌린다(`CONVENTIONS.md`의 "검사"). 빠른 검사(인자 없음)는 `prototype/`의 회귀 테스트(`python3 -m unittest test_goethe`), 시연 재현(`run_demo.sh`의 출력과 `demo_output.txt`의 비교), 적합성 묶음, 문서 출력 검사, §8 표의 일치, 두 모듈의 `VERSION`과 `CHANGELOG.md`의 일치, 커밋된 `site/`와 원본의 일치, 변경 조각의 검사를 돈다. 전체 검사(`--full`)는 goethe-lang 단위 시험(`unit_shards.py`의 조각으로 동시에), playground 빌드의 시험, 브라우저 selftest, Python 판 행렬(§2의 1)을 더한다. `--changed`는 바뀐 모듈의 검사만 돈다. 작업 PR은 `VERSION`을 고치지 않으므로 `VERSION`과 `CHANGELOG.md`의 일치는 지난 묶음의 항목을 가리킨다.
+- 변경 조각의 검사 가운데 PR 규칙 검사(`tools/changes.py pr-check`)는 작업 PR이 버전을 직접 올리지 않고 조각 하나를 더했는지, 묶음 PR이 스크립트의 출력 그대로인지 확인한다(C-24).
+- `.github/workflows/`는 2026-11-23에 소유자가 정한 대로 둘만 저절로 돈다(`CONVENTIONS.md`의 "검사"). `changes.yml`은 PR마다(opened, synchronize, reopened, edited) PR 규칙을 본다. `ci.yml`의 selftest 작업은 주 1회 예약과 손으로 시작할 때 돈다. `ci.yml`의 `check` 작업은 같은 `scripts/check.sh --full`을 판마다 돌리되, 손으로 시작할 때와 `bundle.yml`이 부를 때만 돈다. `bundle.yml`은 손으로만 돈다. 선택형 훅 `.githooks/pre-push`는 `git config core.hooksPath .githooks`로 켠다(최상위 `README.md`).
+- PR 템플릿의 "확인" 칸에는 `scripts/check.sh --full`의 요약을 붙인다(§0.3의 6).
 
 작업으로 생기는 자리는 다음과 같다.
 
@@ -156,7 +164,7 @@ goethe/                        저장소 최상위
 
 1. **실행 환경.** Python 표준 라이브러리만 쓴다. 테스트는 `unittest`로 쓴다.
    - 검사기가 내건 하한은 Python 3.9다(`prototype/run_demo.sh`). README는 3.13에서 실행을 확인했다고 적는다.
-   - CI는 Python 3.9, 3.13, 3.14의 행렬에서 돈다(PR #5로 들어옴).
+   - 예전에 CI가 돌던 Python 3.9, 3.13, 3.14의 행렬(PR #5로 들어옴)은 이제 `scripts/check.sh --full`이 돈다. 판은 `PATH`에서 찾고(`python3.9` 꼴), 찾지 못한 판은 요약에 "건너뜀"으로 남는다.
    - 그러므로 새 코드도 3.9에서 돌아야 한다. 3.10 이후에 생긴 문법과 표준 라이브러리 기능은 쓰지 않는다.
    - 새 의존성을 들이지 않는다. 빌드와 게시 도구는 C-14에서 소유자가 예외로 정할 수 있다.
 2. **호환.**
@@ -840,9 +848,9 @@ goethe-lang의 작업과 goethe-playground의 작업을 한 표에 놓는다.
 | 작업 | 맡는 파일 |
 | --- | --- |
 | C-00 | 최상위 `CLAUDE.md`의 단락 하나, 이 문서의 §1.4와 사실 정정 |
-| C-01 | `goethe-lang/tests/`(새로), `ci.yml`의 goethe-lang 작업, README와 `docs/guide-*.md`의 출력 블록 앞 표지 주석 |
+| C-01 | `goethe-lang/tests/`(새로), `scripts/check.py`의 goethe-lang 검사(옛 `ci.yml`의 goethe-lang 작업), README와 `docs/guide-*.md`의 출력 블록 앞 표지 주석 |
 | C-02 | `goethe-lang/prototype/`의 코드, README "모듈 구성" |
-| C-03 | 진단을 내는 경로 전체와 새 레지스트리, `tools/`의 표 생성, `guide-ai.md` §8의 표 구간, JSON 적합성 사례, `ci.yml`의 동기 검사 단계 |
+| C-03 | 진단을 내는 경로 전체와 새 레지스트리, `tools/`의 표 생성, `guide-ai.md` §8의 표 구간, JSON 적합성 사례, `scripts/check.py`의 §8 표 동기 검사(옛 `ci.yml`의 단계) |
 | C-06 | 구문·IR·평가·탐색의 엔티티 처리, 비커머스 시험 자료, `guide-ai.md` §5의 필드 표와 §10의 도메인 |
 | C-20의 단위 | P-18이 단위마다 정한 모듈과 그 사례. 선별 표의 자기 행은 조각의 `## 선별 표:` 절로 고친다 |
 | C-07 | 새 기능의 진술, 구현, 결함 구현 |
@@ -852,17 +860,19 @@ goethe-lang의 작업과 goethe-playground의 작업을 한 표에 놓는다.
 | C-22 | `guide-human.md`, `guide-ai.md` §1·§2·§6·§9, README의 서술 부분 |
 | C-23 | `docs/decisions.md` |
 | C-24 | `changes/README.md`, 최상위 `tools/`의 `changes.py`와 그 시험, `.github/`의 `changes.yml`·`bundle.yml`·PR 템플릿, `CONVENTIONS.md`·`CLAUDE.md`의 버전 규칙, 두 작업 문서의 버전과 지시 규칙 |
+| 없음(CI 축소) | 최상위 `scripts/`(`check.sh`, `check.py`, `unit_shards.py`, `test_check.py`), `.githooks/pre-push`, `.github/workflows/`의 세 워크플로, `CONVENTIONS.md`의 "검사", 검사를 적은 문서의 문장 |
 | 넘겨받은 P 작업의 결과 | 넘긴 내용이 정한 파일. `project-session.md` §4의 그 작업 상태와 §7 변경 기록은 조각으로 고친다 |
 | 묶음 PR(§5.6) | `tools/changes.py bundle`이 고치는 파일만: 모듈의 `VERSION`과 `CHANGELOG.md`, 작업 문서의 문서 버전 줄·변경 기록 절·상태 칸, `changes/`의 묶은 조각 |
 | 모든 작업 PR | 자기 조각 `changes/<이름>.md` 하나 |
 | PG-03 | `goethe-playground/press/runner.py`, `static/`의 작업실과 워커, 자체 검사 |
 | PG-04 | `goethe-playground/frames/`, 청탁서의 틀별 문단 |
 | PG-05~PG-10 | P-20이 단위마다 정한다 |
-| PG 작업 모두 | 자기 PR이 찍은 `site/`, `goethe-playground/docs/measurements/`, `ci.yml`의 playground 작업. 그 모듈의 버전과 변경 기록은 조각의 `## 모듈: goethe-playground` 절로 |
+| PG 작업 모두 | 자기 PR이 찍은 `site/`, `goethe-playground/docs/measurements/`, `scripts/check.py`의 playground 검사(옛 `ci.yml`의 playground 작업). 그 모듈의 버전과 변경 기록은 조각의 `## 모듈: goethe-playground` 절로 |
 
-여럿이 함께 고치는 파일의 규칙은 셋이다.
+여럿이 함께 고치는 파일의 규칙은 넷이다.
 
 - `guide-ai.md`와 README의 "명령" 표: 자기 명령의 절과 행만 고친다. §8의 표는 C-03 뒤로 생성물이므로, 다시 쌓은 뒤 다시 생성한다.
+- `scripts/check.py`의 검사 목록: 자기 모듈의 검사 항목만 더하거나 고친다.
 - 레지스트리: 자기 모듈의 구역에만 항목을 더한다(C-03의 "레지스트리의 구역").
 - `goethe-playground/site/`: 검사기(`prototype/goethe.py`, `prototype/goethe_lang/`)를 고친 작업은 같은 PR에서 `python3 goethe-playground/press/build.py`로 `site/`를 다시 찍어 함께 올린다. 엔진의 해시가 바뀌면 `build.py --check`가 실패하기 때문이다. 빌드가 찍은 산출물만 올리고 손으로 고치지 않는다. 다시 쌓을 때도 다시 찍는다. 소유자가 PR #13(C-02)에서 정했다.
   - 빌드는 검사기 말고도 `prototype/`의 예시 파일과 `demo_output.txt`, `goethe-lang/docs/guide-ai.md`, playground의 `frames/`와 `static/`을 읽는다. 이것을 고친 PR도 같은 규칙을 따른다.
@@ -914,9 +924,10 @@ goethe-playground의 작업은 위 단계와 따로, 그 모듈의 설계 문서
    - 생성물(`site/`, `guide-ai.md` §8)만 겹치는 작업은 병렬로 돌려도 된다. 뒤에 병합되는 쪽이 다시 쌓고 생성물을 다시 만든다(§5.1의 5).
 3. **작업 PR을 낸다.** 세션마다 작업 하나, PR 하나, 조각 하나다(§0.2, §0.3의 6). 병합은 PR마다 소유자의 승인 뒤에만 한다. 병합되면 조각이 `main`의 `changes/`에 쌓인다.
 4. **묶음을 연다.** 묶음의 작업이 모두 병합되었거나 소유자가 정한 때가 오면, 프로젝트 세션이 Claude Code 세션에 묶음을 지시한다(§5.4의 "묶음 열기"). 세션은 이렇게 한다.
-   - `main`을 최신으로 받고 `bundle/<날짜>` 브랜치를 딴다. 브랜치 이름이 `bundle/`로 시작해야 CI가 묶음 PR로 본다.
+   - `main`을 최신으로 받고 `bundle/<날짜>` 브랜치를 딴다. 브랜치 이름이 `bundle/`로 시작해야 PR 규칙 검사(`scripts/check.sh`가 부르는 `tools/changes.py pr-check`)가 묶음 PR로 본다.
    - `python3 tools/changes.py pending`으로 쌓인 조각과 매겨질 버전을 보고, 묶음 지시와 맞는지 확인한다. 일부만 묶으면 `--only <이름>`을 준다.
    - `python3 tools/changes.py bundle --summary-file <파일> --title-file <파일>`을 돌리고, 제목 파일의 한 줄을 커밋 메시지와 PR 제목으로, 요약 파일을 PR 본문으로 쓴다.
+   - 묶음 커밋을 올린 그 브랜치에서 `sh scripts/check.sh --full`을 돌리고, 요약을 PR 본문 끝의 "확인" 칸에 붙인다(§0.3의 6).
    - 묶음 PR에는 스크립트의 출력만 둔다. 조각을 고쳐야 하면 조각을 고치는 PR을 먼저 병합하고 다시 묶는다.
    - 같은 일을 하는 워크플로 `.github/workflows/bundle.yml`(수동 실행)도 있다. 세션이 돌릴 수 없을 때 소유자가 Actions 탭에서 돌린다.
 5. **병합과 태그.** 묶음 PR도 소유자의 승인 뒤에만 병합한다(§0.3의 7). 병합된 커밋에 모듈마다 태그 `<모듈>/v<버전>`을 단다. 태그도 소유자가 그때마다 맡겼을 때만 세션이 단다.

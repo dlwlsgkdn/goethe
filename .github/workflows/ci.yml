@@ -1,180 +1,87 @@
 name: 검사
 
+# 2026-11-23 에 소유자가 Actions 에 남길 것을 정했다(CONVENTIONS.md 의 "검사"). 이번 달 무료 분(월 2,000분)을
+# 이틀 만에 거의 다 썼기 때문이다.
+#
+# - check: 손으로 시작할 때(workflow_dispatch)만 돈다. PR과 main 푸시의 트리거는 껐다. 같은 검사를 작업자가
+#   로컬에서 sh scripts/check.sh --full 로 돌리고, 그 요약을 PR 본문의 "확인" 칸에 붙인다. 예전에 이 파일의
+#   단계로 적던 검사(회귀 테스트, 시연 재현, 적합성 묶음, 문서 출력 검사, §8 표의 일치, 단위 시험의 조각과 빠짐
+#   검사, VERSION 과 CHANGELOG 의 일치, press 의 시험과 site/ 의 일치, 판 행렬)는 이제 scripts/check.py 의 목록에
+#   있고, 이 작업도 같은 스크립트를 부른다. bundle.yml 이 묶음 브랜치에서 이 워크플로를 부를 때도 이 작업이 돈다.
+# - goethe-playground-selftest: 주 1회 schedule(chromium, firefox, webkit)과 손으로 시작할 때 돈다. PR마다는 돌지
+#   않는다. 커밋 없이 바뀌는 Pyodide, CDN, 브라우저를 잡는 것이 이것뿐이고(설계 8.4), 클라우드의 Claude Code
+#   세션은 cdn.jsdelivr.net 이 막혀 로컬에서 돌리지 못한다.
+
 on:
-  pull_request:
-  push:
-    branches: [main]
-  # 커밋 없이도 바뀌는 것(브라우저, CDN)을 위해 주 1회 돈다(설계 8.4). 월요일 06:00 KST.
+  # 커밋 없이도 바뀌는 것(브라우저, CDN)을 위해 주 1회 돈다(설계 8.4). 월요일 06:00 KST. selftest 만 돈다.
   schedule:
     - cron: "0 21 * * 0"
   workflow_dispatch:
+    inputs:
+      python-versions:
+        description: 'check 작업의 Python 판(JSON 목록). 옛 행렬은 ["3.9", "3.13", "3.14"]'
+        required: false
+        default: '["3.9", "3.13", "3.14"]'
+      browsers:
+        description: 'selftest 의 브라우저(JSON 목록). 예: ["chromium", "firefox", "webkit"]. 빈 목록 []이면 selftest 를 건너뜀'
+        required: false
+        default: '["chromium"]'
 
 permissions:
   contents: read
 
+# 같은 브랜치에서 같은 이벤트로 다시 돌리면 앞의 실행을 취소한다. 예약 실행과 손으로 시작한 실행은 서로 취소하지 않는다.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
 # runs-on 을 ubuntu-24.04 로 고정한다. ubuntu-latest 는 이미 ubuntu-26.04 로 돌고
 # (2026-11-22 main 의 실행 기록), actions/python-versions 에는 Python 3.9 의
-# ubuntu-26.04 빌드가 없어 setup-python 이 3.9 를 찾지 못한다. 3.13 과 3.14 는
-# 24.04 빌드가 있다.
+# ubuntu-26.04 빌드가 없어 setup-python 이 3.9 를 찾지 못한다.
 
 jobs:
-  goethe-lang:
-    name: goethe-lang (Python ${{ matrix.python-version }})
+  check:
+    name: scripts/check.sh --full (Python ${{ matrix.python-version }})
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    strategy:
-      # 한 판의 실패가 다른 판을 취소하지 않게 한다. 어느 판에서 깨졌는지가 곧 정보다.
-      fail-fast: false
-      matrix:
-        # 3.9: 검사기가 내건 하한(run_demo.sh). 3.13: README 가 실행을 확인했다고 적은 판.
-        # 3.14: 브라우저의 Pyodide 314 가 쓰는 판(설계 8.4).
-        python-version: ["3.9", "3.13", "3.14"]
-    env:
-      PYTHONUTF8: "1"
-    defaults:
-      run:
-        working-directory: goethe-lang/prototype
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ matrix.python-version }}
-      - name: 검사기 회귀 테스트
-        run: python3 -m unittest test_goethe
-      - name: 시연 재현
-        run: |
-          sh run_demo.sh > /tmp/demo_output.txt
-          diff /tmp/demo_output.txt demo_output.txt
-      - name: 적합성 묶음
-        working-directory: goethe-lang
-        run: python3 -m tests.conformance
-      - name: 문서 출력 검사
-        working-directory: goethe-lang
-        run: python3 -m tests.doc_outputs
-      - name: guide-ai.md §8 의 표와 진단 레지스트리의 일치
-        working-directory: goethe-lang
-        run: python3 tools/diagnostics_table.py --check
-      # 단위 시험(python3 -m unittest discover -s tests -t .)은 10분 제한에 닿아 아래 goethe-lang-unit 으로
-      # 나눠 돌린다.
-      # 작업 PR은 VERSION 을 고치지 않으므로(changes.yml) 이 일치는 지난 묶음의 항목을 가리킨다.
-      - name: VERSION과 CHANGELOG의 일치
-        working-directory: goethe-lang
-        run: grep -q "^## $(cat VERSION) " CHANGELOG.md
-
-  # goethe-lang/tests 의 단위 시험을 조각으로 나눠 판마다 돌린다. 한 작업에서 돌리면 Python 3.9 에서 7분
-  # 54초에서 8분 27초 넘게 걸려 10분 제한에 닿았다(PR #20, #26, #27). 제한을 늘리거나 시험을 줄이지 않고 나눈다.
-  # 어느 시험이 어느 조각에 드는지는 .github/scripts/unit_shards.py 의 SHARDS 가 정하고, 마지막 조각 rest 가
-  # 나머지를 모두 맡으므로 새 시험 파일은 따로 적지 않아도 돈다. 나눈 기준과 잰 시간은
-  # goethe-lang/tests/README.md 의 "CI 에서 단위 시험을 나눠 돌림"에 있다.
-  goethe-lang-unit:
-    name: goethe-lang unit (Python ${{ matrix.python-version }}, ${{ matrix.shard }})
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    # 러너는 2코어다. 단위 시험을 조각으로 둘씩 동시에 돌려 한 판이 6~8분쯤 걸릴 것으로 본다(Actions 에서
+    # 재지 않았다). 예전에는 한 작업에서 단위 시험을 한 번에 돌려 10분 제한에 걸려 취소되었다.
+    timeout-minutes: 12
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.9", "3.13", "3.14"]
-        # unit_shards.py 의 SHARDS 와 같은 이름, 같은 수. 어긋나면 goethe-lang-unit-coverage 가 실패한다.
-        shard: ["c21-bad-inputs", "c21-cases", "no-bypass", "rest"]
+        python-version: ${{ fromJSON(inputs.python-versions || '["3.9", "3.13", "3.14"]') }}
     env:
       PYTHONUTF8: "1"
-    defaults:
-      run:
-        working-directory: goethe-lang
     steps:
       - uses: actions/checkout@v4
+        with:
+          # 기준(origin/main)과 견주려면 이력이 있어야 한다.
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
-      - name: 단위 시험 (조각 ${{ matrix.shard }})
-        env:
-          SHARD: ${{ matrix.shard }}
-          PY: ${{ matrix.python-version }}
+      - name: 전체 검사
+        # selftest 는 아래 작업이, PR 규칙은 changes.yml 이 본다.
         run: |
-          mkdir -p "$RUNNER_TEMP/unit-ids/$PY"
-          python3 ../.github/scripts/unit_shards.py run "$SHARD" \
-            --ids-out "$RUNNER_TEMP/unit-ids/$PY/$SHARD.ids" \
-            --expected-out "$RUNNER_TEMP/unit-ids/$PY/$SHARD.expected" \
-            --times-out "$RUNNER_TEMP/unit-times.txt"
-      - name: 걸린 시간을 요약에 남김
+          sh scripts/check.sh --full --python python --skip pg-selftest --skip repo-pr \
+            --jobs 2 --timeout 10 --summary-md "$RUNNER_TEMP/summary.md"
+      - name: 요약
         if: always()
         run: |
-          if [ -f "$RUNNER_TEMP/unit-times.txt" ]; then
-            { echo "### Python ${{ matrix.python-version }}, 조각 ${{ matrix.shard }}: 걸린 시간(초)"
-              echo '```'; cat "$RUNNER_TEMP/unit-times.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-          fi
-      - name: 돌린 시험의 목록 보관
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: unit-ids-${{ matrix.python-version }}-${{ matrix.shard }}
-          path: ${{ runner.temp }}/unit-ids/
-          if-no-files-found: ignore
-          retention-days: 7
-
-  # 조각들이 돌린 시험을 판마다 합쳐, 그 판의 discover 가 찾는 시험과 같고 어느 시험도 두 번 돌지 않았는지 본다.
-  # 조각 하나가 시험에서 실패해도 돈다. 시험의 성패는 그 조각이 알리고, 이 작업은 빠짐과 겹침만 본다.
-  goethe-lang-unit-coverage:
-    name: goethe-lang unit (모든 시험이 한 번씩)
-    needs: goethe-lang-unit
-    if: ${{ !cancelled() }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    env:
-      PYTHONUTF8: "1"
-    defaults:
-      run:
-        working-directory: goethe-lang
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.9"
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: unit-ids-*
-          merge-multiple: true
-          path: ${{ runner.temp }}/unit-ids
-      - name: 조각 규칙이 낡지 않았는지
-        run: python3 ../.github/scripts/unit_shards.py plan > /dev/null
-      - name: 모든 시험이 빠짐없이 한 번씩 돌았는지
-        # 판의 목록은 goethe-lang-unit 의 행렬과 같게 둔다.
-        run: python3 ../.github/scripts/unit_shards.py check "$RUNNER_TEMP/unit-ids" --versions "3.9 3.13 3.14"
-
-  goethe-playground:
-    name: goethe-playground (press, Python ${{ matrix.python-version }})
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        # 두 판에서 build.py --check 가 커밋된 site/ 와 바이트까지 같아야 한다(설계 8.4 press).
-        python-version: ["3.9", "3.14"]
-    env:
-      PYTHONUTF8: "1"
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ matrix.python-version }}
-      - name: VERSION과 CHANGELOG의 일치
-        working-directory: goethe-playground
-        run: grep -q "^## $(cat VERSION) " CHANGELOG.md
-      - name: 빌드의 테스트
-        working-directory: goethe-playground/press
-        run: python3 -m unittest test_press
-      - name: 커밋된 site/ 와 원본의 일치
-        run: python3 goethe-playground/press/build.py --check
+          if [ -f "$RUNNER_TEMP/summary.md" ]; then cat "$RUNNER_TEMP/summary.md" >> "$GITHUB_STEP_SUMMARY"; fi
 
   goethe-playground-selftest:
     name: goethe-playground (selftest, ${{ matrix.browser }})
+    if: github.event_name == 'schedule' || inputs.browsers != '[]'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # 실행 기록에서 3분 안팎이었다(Playwright 설치 포함).
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
-        browser: ${{ github.event_name == 'schedule' && fromJSON('["chromium", "firefox", "webkit"]') || fromJSON('["chromium"]') }}
-    # Firefox 와 WebKit 은 주 1회 기록만 한다. 실패해도 배포를 막지 않는다(설계 8.4 selftest).
+        browser: ${{ github.event_name == 'schedule' && fromJSON('["chromium", "firefox", "webkit"]') || fromJSON(inputs.browsers || '["chromium"]') }}
+    # Firefox 와 WebKit 은 기록만 한다. 실패해도 배포를 막지 않는다(설계 8.4 selftest).
     continue-on-error: ${{ matrix.browser != 'chromium' }}
     steps:
       - uses: actions/checkout@v4

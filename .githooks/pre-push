@@ -1,0 +1,17 @@
+#!/bin/sh
+# 선택형 git 훅. 푸시하기 전에 빠른 검사(scripts/check.sh)를 돌리고, 실패하면 푸시를 멈춘다.
+# 켜기:   git config core.hooksPath .githooks
+# 끄기:   git config --unset core.hooksPath
+# 한 번만 건너뛰기: git push --no-verify
+#
+# PR 규칙(repo-pr)은 빼고 돈다. 브랜치를 따자마자 초안 PR을 여는 푸시(goethe-lang/docs/work/claude-code.md
+# §0.2의 4)에는 아직 조각이 없기 때문이다. PR 규칙과 전체 검사는 PR을 올리기 전의
+# scripts/check.sh --full 이 본다. 이 훅이 그것을 대신하지 않는다.
+#
+# 검사는 푸시하는 커밋이 아니라 지금의 작업 트리를 본다. 커밋하지 않은 변경이 있으면 알린다.
+root=$(git rev-parse --show-toplevel) || exit 1
+if [ -n "$(git status --porcelain)" ]; then
+  echo "pre-push: 커밋하지 않은 변경이 있습니다. 검사는 그 변경까지 넣은 작업 트리를 봅니다." >&2
+fi
+# git 이 넘기는 표준 입력(푸시할 ref 목록)은 쓰지 않는다.
+exec sh "$root/scripts/check.sh" --skip repo-pr </dev/null
