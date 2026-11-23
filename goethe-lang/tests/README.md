@@ -139,7 +139,7 @@ goethe-playground가 같은 인터프리터에서 부르는 `goethe.run(argv, pr
 | `c20-within-unknown-event` | 8 | `c20_within_event.goethe`: L1의 기점 사건을 오타 `PaymentRequsted`로 |
 | `c20-within-unknown-state` | 8 | `c20_within_state.goethe`: L1의 `is one of`에 어휘에 없는 상태 `Refunded`를 더함 |
 | `c20-within-vacuous` | 8 | `c20_within_vacuous.goethe`: L1의 기점을 이 범위에서 한 번도 내보내지 않는 `Alert`로 |
-| `c20-json-references` | 5, 8 | `c20_references.goethe`: 위의 닫힘 검사 오류 다섯을 한 진술에 모음 |
+| `c20-json-references` | 5, 8 | `c20_references.goethe`: `c20-handled-no-target`, `c20-given-self`, `c20-given-form`, `c20-within-unknown-event`, `c20-within-unknown-state`의 닫힘 검사 오류 다섯을 한 진술에 모음 |
 | `c20-json-handled-self`, `c20-json-handled-form`, `c20-json-given-circular` | 5 | 위의 셋의 JSON 판 |
 | `c20-json-within-vacuous` | 8 | `c20-within-vacuous`의 JSON 판 |
 | `c20-json-saturated` | 13 | `fixtures/booking`의 `check`. 탐색 중에 `RequestDeclined`의 횟수가 3을 넘어 `주의`가 나지만 통과는 그대로입니다(사람용 출력은 `c06-booking-check`) |
