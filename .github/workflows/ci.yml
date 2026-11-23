@@ -57,6 +57,7 @@ jobs:
       - name: 적합성 묶음, 문서 출력 검사, 진단 레지스트리의 테스트
         working-directory: goethe-lang
         run: python3 -m unittest discover -s tests -t .
+      # 작업 PR은 VERSION 을 고치지 않으므로(changes.yml) 이 일치는 지난 묶음의 항목을 가리킨다.
       - name: VERSION과 CHANGELOG의 일치
         working-directory: goethe-lang
         run: grep -q "^## $(cat VERSION) " CHANGELOG.md
