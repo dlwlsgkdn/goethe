@@ -203,19 +203,32 @@ $ python3 goethe.py check place_order_missing_row.goethe
 
 ## CI 에서 단위 시험을 나눠 돌림
 
-`python3 -m unittest discover -s tests -t .`는 한 번에 돌리면 Python 3.9 에서 8분 가까이 걸려, CI 작업 하나의 10분 제한에 닿았습니다(PR #20, #26, #27 이 시험 실패 없이 시간 제한으로 취소됨). 그래서 CI(`.github/workflows/ci.yml`의 `goethe-lang-unit`)는 같은 시험을 조각 셋으로 나눠 판(3.9, 3.13, 3.14)마다 따로 돌립니다. 제한을 늘리거나 시험을 줄이지 않았습니다. 손으로 돌릴 때는 위의 명령 그대로 한 번에 돌리면 됩니다.
+`python3 -m unittest discover -s tests -t .`는 한 번에 돌리면 Python 3.9 에서 8분 가까이 걸려, CI 작업 하나의 10분 제한에 닿았습니다(PR #20, #26, #27 이 시험 실패 없이 시간 제한으로 취소됨). 그래서 CI(`.github/workflows/ci.yml`의 `goethe-lang-unit`)는 같은 시험을 조각 넷으로 나눠 판(3.9, 3.13, 3.14)마다 따로 돌립니다. 제한을 늘리거나 시험을 줄이지 않았습니다. 손으로 돌릴 때는 위의 명령 그대로 한 번에 돌리면 됩니다.
 
-- **조각의 규칙.** `.github/scripts/unit_shards.py`의 `SHARDS`가 시험 id 의 접두사로 앞의 두 조각을 고릅니다. 마지막 조각 `rest`는 거기에 들지 않은 시험을 모두 맡습니다. 그래서 새 시험 파일은 규칙에 적지 않아도 `rest`에서 돕니다.
+- **조각의 규칙.** `.github/scripts/unit_shards.py`의 `SHARDS`가 시험 id 의 접두사로 앞의 세 조각을 고릅니다. 마지막 조각 `rest`는 거기에 들지 않은 시험을 모두 맡습니다. 그래서 새 시험 파일은 규칙에 적지 않아도 `rest`에서 돕니다.
 
-  | 조각 | 시험 | 3.9 에서 잰 시간 |
-  | --- | --- | --- |
-  | `c21-bad-inputs` | `test_c21_contract.RenderIsTheCliTest.test_bad_inputs_97` | 약 190~230초 |
-  | `case-runs` | `test_c21_contract.RenderIsTheCliTest.test_conformance_cases`, `test_diagnostics.NoBypassRunTest` | 약 70~165초 |
-  | `rest` | 나머지 모두 | 약 120~135초 |
+  | 조각 | 시험 |
+  | --- | --- |
+  | `c21-bad-inputs` | `test_c21_contract.RenderIsTheCliTest.test_bad_inputs_97` |
+  | `c21-cases` | `test_c21_contract.RenderIsTheCliTest.test_conformance_cases` |
+  | `no-bypass` | `test_diagnostics.NoBypassRunTest`(시험 셋, `setUpClass`가 적합성 사례를 모두 두 꼴로 돌림) |
+  | `rest` | 나머지 모두 |
 
-  시간은 2026-11-23 에 잰 것입니다(PR #27 의 시험과 그 전 `main`, 2코어에 묶은 로컬 실행. 같은 방식으로 잰 둘의 합 485초가 CI 의 같은 단계 474초와 가까웠습니다). 가장 긴 시험 하나(`test_bad_inputs_97`)가 한 조각의 바닥입니다. 시험 안을 나누지 않는 한 조각을 더 늘려도 이보다 짧아지지 않습니다.
+- **나눈 기준.** 2026-11-23 에 잰 시간입니다(초). 조각마다의 시간은 `unit_shards.py run`이 잽니다. 시험 하나의 시간은 앞 시험이 끝난 때부터라 `setUpClass`가 그 클래스의 첫 시험에 붙습니다. "로컬"은 2코어에 묶은(`taskset -c 0,1`) 실행이고, "CI"는 PR #28 의 첫 실행에서 조각 셋으로 나눴던 때의 값입니다.
+
+  | 시험 | 3.9 로컬, `main` | 3.9 로컬, PR #27 | 3.13 로컬, PR #27 | 3.14 로컬, PR #27 | 3.9 CI, `main` |
+  | --- | --- | --- | --- | --- | --- |
+  | `test_bad_inputs_97` | 221 | 188 | 145 | 131 | 188 |
+  | `test_conformance_cases` | 31 | 58 | 48 | 47 | 68 |
+  | `NoBypassRunTest` | 52 | 106 | 85 | 88 | 119 |
+  | 나머지 | 91 | 133 | 108 | 106 | 67 |
+  | 합 | 395 | 485 | 386 | 372 | 442 |
+
+  - 나누기 전 CI 의 같은 단계는 3.9 에서 474초(PR #27), `main`(553b18f)에서 507초를 넘겨 취소되었습니다.
+  - 오래 걸리는 세 시험은 모두 적합성 사례나 97종 입력을 프로세스로 돌립니다. 그래서 사례가 늘면 함께 늘고, CI 에서는 `test_conformance_cases`와 `NoBypassRunTest`가 로컬보다 두 배쯤 느립니다. 처음에는 이 둘을 한 조각에 두었는데, CI 의 3.9 에서 그 조각만 187초였고 PR #27 의 시험으로는 6분을 넘을 것으로 보여 따로 나눴습니다.
+  - 가장 긴 시험 하나(`test_bad_inputs_97`)가 한 조각의 바닥입니다. 시험 안을 나누지 않는 한, 조각을 더 늘려도 가장 긴 작업이 이보다 짧아지지 않습니다.
 - **빠짐과 겹침의 검사.** 조각마다 돌린 시험의 id 를 산출물로 남기고, `goethe-lang unit (모든 시험이 한 번씩)` 작업이 판마다 그것을 합쳐 `discover`가 찾는 시험과 같은지, 어느 시험도 두 번 돌지 않았는지, 행렬의 조각과 판이 모두 돌았는지 봅니다(`unit_shards.py check`). 규칙의 접두사가 어느 시험에도 맞지 않거나 한 시험이 두 조각에 맞으면 `plan`과 `run`이 실패합니다.
-- **다시 나눌 때.** 조각마다 클래스별, 시험별 시간이 그 작업의 요약(Summary)에 남습니다. 한 조각이 5분을 넘기 시작하면 그 시간으로 `SHARDS`를 고치고, 조각 이름을 바꾸거나 더하면 `ci.yml`의 `goethe-lang-unit` 행렬의 `shard`도 함께 고칩니다.
+- **다시 나눌 때.** 조각마다 클래스별, 시험별 시간이 그 작업의 로그와 요약(Summary)에 남습니다. 한 작업이 5분을 넘기 시작하면 그 시간으로 `SHARDS`를 고칩니다. 조각 이름을 바꾸거나 더하면 `ci.yml`의 `goethe-lang-unit` 행렬의 `shard`도 함께 고칩니다. 판을 바꾸면 `goethe-lang-unit-coverage`의 `--versions`도 고칩니다.
 - 조각의 시험 목록은 이렇게 봅니다.
 
   ```

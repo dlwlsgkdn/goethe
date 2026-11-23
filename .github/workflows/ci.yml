@@ -75,7 +75,7 @@ jobs:
       matrix:
         python-version: ["3.9", "3.13", "3.14"]
         # unit_shards.py 의 SHARDS 와 같은 이름, 같은 수. 어긋나면 goethe-lang-unit-coverage 가 실패한다.
-        shard: ["c21-bad-inputs", "case-runs", "rest"]
+        shard: ["c21-bad-inputs", "c21-cases", "no-bypass", "rest"]
     env:
       PYTHONUTF8: "1"
     defaults:
