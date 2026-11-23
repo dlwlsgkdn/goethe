@@ -9,7 +9,7 @@
                                                  goethe.py 가 부르는 검사기 패키지 goethe_lang/ 의 모듈마다 같은 사본
   site/engine/press/runner.py.txt                press/runner.py 의 사본 (빌드와 브라우저가 같은 격리 실행 층을 쓴다)
   site/engine/examples.json                      prototype 폴더의 예시 파일들 (실험 페이지가 쓴다)
-  site/engine/frames.json                        틀 셋: 카드, 견본 세 파일, 견본의 네이티브 출력, 카드의 메시지
+  site/engine/frames.json                        틀 넷: 카드, 견본 세 파일, 견본의 네이티브 출력, 카드의 메시지
   site/engine/brief.json                         청탁서에 싣는 goethe-lang/docs/guide-ai.md 전문
   site/engine/selftest.json                      자체 검사가 견줄 CLI 출력 (CRLF 와 BOM 이 든 원고)
   site/engine/manifest.json                      위 파일들의 이름과 해시, press/versions.json 의 Pyodide 판
@@ -344,7 +344,7 @@ def build():
     common.pop("_about", None)
     frames = build_frames(tree, common)
     frames_json = dump_json(dict(common, **{
-        "_about": "작업실의 틀 셋. frames/ 의 카드와 견본에 견본의 네이티브 출력과 카드의 메시지를 채운 것이다. press/build.py 가 만든다. 손으로 고치지 않는다.",
+        "_about": "작업실의 틀 넷. frames/ 의 카드와 견본에 견본의 네이티브 출력과 카드의 메시지를 채운 것이다. press/build.py 가 만든다. 손으로 고치지 않는다.",
         "frames": frames,
         "engineSha256": engine_sha,
     }))

@@ -153,7 +153,7 @@
   },
   "frames": {
     "file": "frames.json",
-    "sha256": "31e039d6ac9c37d8f8425325e0297a0267c1e2a00f227835795e671dc58ae774"
+    "sha256": "265ce417c2ebbbc648606d52ab38d4261b717ceebc1b9f45e405e4feef8d9382"
   },
   "pyodide": {
     "indexURL": "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/",

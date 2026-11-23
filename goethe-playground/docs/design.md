@@ -616,7 +616,7 @@ v1은 10절의 준비 단계와 0~6단계이고 1인 기준 81작업일이다(�
 - 주문 접수 변형은 주문의 속성(금액 같은 정적 필드)을 조건에 쓸 수 있게 된다(재실행 10의 `total`).
 - 수량 예약 틀의 고정 낱말은 그대로다. 효과가 `Stock.reserved` 하나뿐이기 때문이다(L10).
 
-돌릴 수 있는 명령은 글만으로 도는 check, questions, diff, audit다(dom 4절 (가)). 범위는 check 기준으로 주문 4개까지다(상한 2만, 재실행 4). questions는 변이 수에 따라 그보다 훨씬 오래 걸릴 수 있어 예상 시간을 보이고 사람이 누르게 한다(4절). 틀 파일은 2단계 전에는 `goethe-playground/frames/`에, 뒤에는 goethe-lang C-06이 둔 시험 자료 `goethe-lang/tests/fixtures/`(문서 승인 `approval/`, 회의실 예약 `booking/`)에서 읽는다. 예시의 어휘와 범위는 사람의 영역이라 C-06이 `prototype/examples/`가 아니라 시험 자료로 두었다. goethe-lang에 짝이 없는 견본(할 일 목록, 좌석 예약)은 제 이름으로 다시 써서 `frames/`에 둔다(PG-04). 빌드가 check 통과를 확인한다.
+돌릴 수 있는 명령은 글만으로 도는 check, questions, diff, audit다(dom 4절 (가)). 범위는 check 기준으로 주문 4개까지다(상한 2만, 재실행 4). questions는 변이 수에 따라 그보다 훨씬 오래 걸릴 수 있어 예상 시간을 보이고 사람이 누르게 한다(4절). 틀 파일은 2단계 전에는 `goethe-playground/frames/`에, 뒤에는 goethe-lang C-06이 둔 시험 자료 `goethe-lang/tests/fixtures/`(문서 승인 `approval/`, 회의실 예약 `booking/`)에서 읽는다. 예시의 어휘와 범위는 사람의 영역이라 C-06이 `prototype/examples/`가 아니라 시험 자료로 두었다. goethe-lang에 짝이 없는 견본(할 일 목록, 좌석 예약)은 `frames/`에 있다. 빌드가 check 통과를 확인한다.
 
 ### 7.2 막는 범위
 

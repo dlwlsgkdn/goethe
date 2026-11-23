@@ -17,7 +17,7 @@
 goethe-lang C-06(엔티티와 식 문법의 일반화) 뒤로 검사기가 엔티티, 필드, 모음, 사건의 효과를 어휘에서 읽으므로 위장을 걷어 냈습니다(PG-04).
 
 - 문서 승인과 회의실 예약은 C-06이 `goethe-lang/tests/fixtures/`에 둔 시험 자료를 그대로 읽습니다. 설계 문서는 이 자리를 `goethe-lang/prototype/examples/`로 적었지만, 예시의 어휘와 범위는 사람의 영역이라 C-06이 시험 자료로 두었습니다(`goethe-lang/docs/work/claude-code.md`의 C-06). 그 자료가 바뀌면 다음 빌드의 견본도 따라 바뀝니다.
-- 할 일 목록과 좌석 예약은 goethe-lang에 짝이 없어 이 폴더에 둡니다. 원형은 `research/frames/`의 `h3-todo`, `h4-seats`이고, 이름만 제 이름(`entity Task`, 좌석 예약의 `Booking`, `SeatLine`, `Show`)으로 바꿨습니다. 상태 수는 원형과 같습니다(100개, 1,120개).
+- 할 일 목록과 좌석 예약은 goethe-lang에 짝이 없어 이 폴더에 둡니다. 원형은 `research/frames/`의 `h3-todo`, `h4-seats`입니다. 할 일 목록은 `Order`를 `Task`로 바꿨을 뿐입니다. 좌석 예약은 이름을 바꾸면서, 위장 판이 검사기의 기본 꼴에 기대던 엔티티(예약 `Booking`, 좌석 줄 `SeatLine`, 공연 `Show`)와 타입 `Count`를 어휘에 선언했습니다. 표와 불변식과 예시의 뜻은 그대로이고, 상태 수도 원형과 같습니다(100개, 1,120개).
 
 ## 카드
 

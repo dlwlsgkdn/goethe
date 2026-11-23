@@ -248,6 +248,10 @@ class FramesTest(unittest.TestCase):
         self.assertIn("approval", [s["id"] for s in by_id["machine"]["samples"]])
         seats = [s for s in by_id["seats"]["samples"] if s["id"] == "seats"]
         self.assertEqual([s["names"]["feature"] for s in seats], ["book_seats.goethe"])
+        # 자체 검사는 틀의 이름 글자와, 주문 접수 틀의 사례가 있는 공통 함정도 집는다.
+        self.assertIn("주문 접수", order["title"])
+        self.assertIn("상태 기계", by_id["machine"]["title"])
+        self.assertTrue(any((p.get("case") or {}).get("frame") == "order" for p in self.frames["pitfalls"]))
 
     def test_card_messages_are_real_output(self):
         """카드의 '쓸 수 없는 것'과 함정의 글은 그 고침을 견본에 넣어 지금의 검사기로 돌린 출력과 같다."""

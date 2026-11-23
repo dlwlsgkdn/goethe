@@ -47,7 +47,7 @@
     {
       "id": "count-saturation",
       "title": "완료와 재개를 세는 불변식",
-      "text": "되풀이되는 사건의 횟수를 서로 견주면 셈이 3에서 멈춰 맞는 문장이 깨진다고 나옵니다. 그래서 견본의 할 일 목록에는 이 불변식(I2)을 넣지 않았습니다.",
+      "text": "되풀이되는 사건의 횟수를 서로 견주면 셈이 3에서 멈춰 맞는 문장이 깨진다고 나옵니다. 검사기는 그 사건의 포화를 `주의` 줄로 함께 알립니다. 그래서 견본의 할 일 목록에는 이 불변식(I2)을 넣지 않았습니다.",
       "case": {"sample": "todo", "edits": [
         {"file": "feature", "old": "      requires checked\n\nwithin", "new": "      requires checked\n  I2  for every task in tasks in Done: count of TaskCompleted(task) equals count of TaskReopened(task) + 1\n      requires checked\n\nwithin"}
       ]}
