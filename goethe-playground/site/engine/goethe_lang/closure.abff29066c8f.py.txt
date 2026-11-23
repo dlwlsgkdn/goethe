@@ -3,7 +3,9 @@
 
 탐색하지 않고 진술만 보며, 문제를 진단(registry.diag 의 사전)의 목록으로 돌려준다. check, test, diff 가 쓴다.
 """
-from .ir import REQUIRED_SECTIONS
+import re
+
+from .ir import REQUIRED_SECTIONS, walk
 from .registry import diag, part
 from .syntax import rel
 
@@ -43,6 +45,8 @@ def closure(feat, vocab):
         for ref in r["since"]:
             if ref not in ids:
                 problems.append(diag("unknown-basis", row_at(r), rid=r["id"], ref=ref))
+        if r["kind"] == "handled" and not r["handler"]:
+            problems.append(diag("handled-no-target", row_at(r), rid=r["id"]))
     for s in vocab.states:
         for e in feat.received:
             rows = by_cell.get((s, e), [])
@@ -91,4 +95,43 @@ def closure(feat, vocab):
                 fname, _, sid = d["since"].partition(".")
                 if fname == feat.name and sid not in ids:
                     problems.append(diag("sub-unknown-basis", vat, name=nm, since=d["since"]))
+    problems += references(feat, vocab, ids, at)
     return problems
+
+
+GIVEN = re.compile(r"^(\w+)\.(\w+)$")
+
+
+def references(feat, vocab, ids, at):
+    """기능 사이의 참조와 기한이 가리키는 이름을 본다(C-20 모델 단위, 평가 보고서 v0.1.0 의 발견 5와 8).
+
+    given 은 '<기능>.<문장 번호>' 꼴이어야 하고, 이 기능 자신을 가리키면 그 문장이 있어야 한다.
+    다른 기능을 가리키는 given 과 handled by 의 대상이 있는지는 아직 보지 않는다(기능을 찾는 방법이 정해지지 않았다).
+    within 의 기점 사건은 observes 에 있어야 하고, 조건이 생애 주기의 상태 필드를 'is one of' 로 견주면
+    그 이름들은 어휘의 상태여야 한다.
+    """
+    out = []
+    for i in feat.invariants:
+        if i["given"] is None:
+            continue
+        where = at(section="always", statement=i["id"], line=i.get("line"))
+        for ref in [x.strip() for x in i["given"].split(",")]:
+            m = GIVEN.match(ref)
+            if not m:
+                out.append(diag("given-form", where, id=i["id"], text=ref))
+            elif m.group(1) == feat.name and m.group(2) not in ids:
+                out.append(diag("given-unknown-statement", where, id=i["id"], ref=ref,
+                                sid=m.group(2), feature=feat.name))
+    events = set(feat.received) | set(feat.emitted)
+    for w in feat.within:
+        where = at(section="within", statement=w["id"], line=w.get("line"))
+        if w["event"] not in events:
+            out.append(diag("within-unknown-event", where, id=w["id"], event=w["event"]))
+        seen = set()
+        for n in walk(w["expr"]):
+            if n[0] == "oneof" and n[1][0] == "field" and n[1][2] == vocab.state_field:
+                for s in n[2]:
+                    if s not in vocab.states and s not in seen:
+                        seen.add(s)
+                        out.append(diag("within-unknown-state", where, id=w["id"], state=s))
+    return out

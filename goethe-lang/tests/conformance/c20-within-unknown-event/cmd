@@ -1,0 +1,2 @@
+# 발견 8: L1 의 기점 사건이 오타(PaymentRequsted)라 observes 에 없다. 예전에는 기점이 늘 0번이어서 L1 이 조용히 통과했다
+check c20_within_event.goethe

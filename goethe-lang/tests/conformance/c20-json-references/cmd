@@ -1,0 +1,2 @@
+# c20-handled-no-target, c20-given-*, c20-within-unknown-* 의 다섯 오류를 한 진술에 모은 JSON 판
+check c20_references.goethe --json

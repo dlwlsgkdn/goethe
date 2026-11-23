@@ -124,6 +124,24 @@ goethe-playground가 같은 인터프리터에서 부르는 `goethe.run(argv, pr
 
 `test_c21_contract.py`가 접점을 봅니다. 적합성 사례마다 `render(run(argv))`가 기대 출력과 같은지(`--json` 사례는 결과가 같은지), goethe-playground의 잘못된 입력 97종(`goethe-playground/research/bad-inputs-97/robust.py`의 사례를 그 자리에서 읽습니다)에서 `run()` 밖으로 새는 예외가 없고 글과 종료 코드가 CLI와 같은지(CLI가 Traceback으로 죽는 입력은 빈 글과 종료 코드 3), `questions`가 변이마다 진행을 알리는지, 조판기가 읽는 파서의 속성이 그대로인지 봅니다. 97종의 시험은 1분 남짓 걸립니다.
 
+### 평가 보고서 v0.1.0의 반영: 모델 단위 (C-20)
+
+`c20-`으로 시작하는 사례입니다. 발견 5, 8, 13(카운터 포화)에서 고친 구멍마다 "반드시 실패해야 하는 입력"을 하나씩 둡니다. 고정 자료 `fixtures/c20_*.goethe`는 모두 `prototype/place_order.goethe`에서 한 군데만 바꿨고, 0.1.13까지의 검사기에서는 모두 통과하던 입력입니다.
+
+| 사례 | 발견 | 고정 자료와 바꾼 곳 |
+| --- | --- | --- |
+| `c20-handled-no-target` | 5 | `c20_handled_no_target.goethe`: 8행을 `handled by`(기능 이름 없음)로 |
+| `c20-given-self` | 5 | `c20_given_self.goethe`: I1의 `given`을 이 기능의 없는 문장 `PlaceOrder.I9`로 |
+| `c20-given-form` | 5 | `c20_given_form.goethe`: I1의 `given`을 `<기능>.<문장 번호>` 꼴이 아닌 `Inventory`로 |
+| `c20-within-unknown-event` | 8 | `c20_within_event.goethe`: L1의 기점 사건을 오타 `PaymentRequsted`로 |
+| `c20-within-unknown-state` | 8 | `c20_within_state.goethe`: L1의 `is one of`에 어휘에 없는 상태 `Refunded`를 더함 |
+| `c20-within-vacuous` | 8 | `c20_within_vacuous.goethe`: L1의 기점을 이 범위에서 한 번도 내보내지 않는 `Alert`로 |
+| `c20-json-references` | 5, 8 | `c20_references.goethe`: 위의 닫힘 검사 오류 다섯을 한 진술에 모음 |
+| `c20-json-within-vacuous` | 8 | `c20-within-vacuous`의 JSON 판 |
+| `c20-json-saturated` | 13 | `fixtures/booking`의 `check`. 탐색 중에 `RequestDeclined`의 횟수가 3을 넘어 `주의`가 나지만 통과는 그대로입니다(사람용 출력은 `c06-booking-check`) |
+
+`test_c20_model.py`가 같은 구멍을 시험으로 확인하고, 바르게 쓴 진술(이 기능의 있는 문장에 기댄 `given`, 순서를 바꾼 상태 목록)은 그대로 통과하는지, 식의 비교만 3을 넘는 입력에는 포화를 보고하지 않는지(C-03의 `count-over-cap`과 겹치지 않음)도 봅니다.
+
 ## 문서 출력 검사
 
 `README.md`와 `docs/guide-*.md`에서 도구 출력을 옮긴 코드 블록은 바로 앞 줄에 표지를 답니다.

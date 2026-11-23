@@ -1,0 +1,385 @@
+{
+  "format": 1,
+  "command": "check",
+  "exit": 0,
+  "summary": {
+    "result": "pass",
+    "errors": 0,
+    "warnings": 1,
+    "notes": 1
+  },
+  "diagnostics": [
+    {
+      "code": "saturated",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "사건 RequestDeclined 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다",
+      "who": "탐색",
+      "location": {
+        "file": "reserve_room.goethe",
+        "role": "feature",
+        "line": 15,
+        "section": "lifecycle",
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Request",
+          "r3"
+        ],
+        [
+          "Request",
+          "r3"
+        ],
+        [
+          "Request",
+          "r3"
+        ],
+        [
+          "Request",
+          "r3"
+        ]
+      ],
+      "params": {
+        "event": "RequestDeclined",
+        "order": "r3",
+        "cap": 3
+      },
+      "repairs": {
+        "allowed": [
+          "9절 보고의 \"검사가 닿지 않는 곳\"에 포화된 사건으로 적는다.",
+          "상한 너머의 횟수가 뜻을 가르는 문장이면 사람에게 알린다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "handed-off",
+      "severity": "note",
+      "label": "참고",
+      "kind": null,
+      "message": "lifecycle #9 은 CancelReservation 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다",
+      "who": null,
+      "location": {
+        "file": "reserve_room.goethe",
+        "role": "feature",
+        "line": 25,
+        "section": "lifecycle",
+        "row": "9",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "rid": "9",
+        "handler": "CancelReservation"
+      },
+      "repairs": {
+        "allowed": [
+          "9절 보고의 \"검사가 닿지 않는 곳\"에 넘긴 칸으로 적는다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "feature": "ReserveRoom",
+  "vocabulary": "Booking",
+  "world": {
+    "name": "small",
+    "orders": 3,
+    "stocks": 0
+  },
+  "closure": {
+    "states": 5,
+    "received": 4,
+    "problems": []
+  },
+  "exploration": {
+    "truncated": false,
+    "states": 4352,
+    "edges": 32608,
+    "invariants": 4,
+    "within": 1,
+    "problems": [],
+    "frontier": [
+      {
+        "code": "handed-off",
+        "severity": "note",
+        "label": "참고",
+        "kind": null,
+        "message": "lifecycle #9 은 CancelReservation 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다",
+        "who": null,
+        "location": {
+          "file": "reserve_room.goethe",
+          "role": "feature",
+          "line": 25,
+          "section": "lifecycle",
+          "row": "9",
+          "statement": null
+        },
+        "trace": null,
+        "params": {
+          "rid": "9",
+          "handler": "CancelReservation"
+        },
+        "repairs": {
+          "allowed": [
+            "9절 보고의 \"검사가 닿지 않는 곳\"에 넘긴 칸으로 적는다."
+          ],
+          "forbidden": []
+        },
+        "ask_human": "never"
+      }
+    ]
+  },
+  "rows": [
+    {
+      "row": "1",
+      "line": 17,
+      "trace": [
+        [
+          "Request",
+          "r1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "r1",
+        "text": "r1: Requested → Held, emits HoldPlaced(r1)  (lifecycle #1)"
+      }
+    },
+    {
+      "row": "2",
+      "line": 18,
+      "trace": [
+        [
+          "Request",
+          "r3"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "r3",
+        "text": "r3: Requested → Requested, emits RequestDeclined(r3)  (lifecycle #2)"
+      }
+    },
+    {
+      "row": "3",
+      "line": 19,
+      "trace": [
+        [
+          "Cancel",
+          "r1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "r1",
+        "text": "r1: Requested → Cancelled, emits nothing  (lifecycle #3)"
+      }
+    },
+    {
+      "row": "5",
+      "line": 21,
+      "trace": [
+        [
+          "Request",
+          "r1"
+        ],
+        [
+          "Confirm",
+          "r1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "r1",
+        "text": "r1: Held → Confirmed, emits ReservationConfirmed(r1)  (lifecycle #5)"
+      }
+    },
+    {
+      "row": "6",
+      "line": 22,
+      "trace": [
+        [
+          "Request",
+          "r1"
+        ],
+        [
+          "Cancel",
+          "r1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "r1",
+        "text": "r1: Held → Cancelled, emits HoldReleased(r1)  (lifecycle #6)"
+      }
+    },
+    {
+      "row": "7",
+      "line": 23,
+      "trace": [
+        [
+          "Request",
+          "r1"
+        ],
+        [
+          "HoldTimeout",
+          "r1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "r1",
+        "text": "r1: Held → Expired, emits HoldReleased(r1)  (lifecycle #7)"
+      }
+    },
+    {
+      "row": "8",
+      "line": 24,
+      "trace": [
+        [
+          "Request",
+          "r1"
+        ],
+        [
+          "Request",
+          "r1"
+        ]
+      ],
+      "outcome": {
+        "kind": "ignored",
+        "order": "r1",
+        "text": "무시  (lifecycle #8)"
+      }
+    },
+    {
+      "row": "10",
+      "line": 26,
+      "trace": [
+        [
+          "Request",
+          "r1"
+        ],
+        [
+          "Confirm",
+          "r1"
+        ],
+        [
+          "Request",
+          "r1"
+        ]
+      ],
+      "outcome": {
+        "kind": "ignored",
+        "order": "r1",
+        "text": "무시  (lifecycle #10)"
+      }
+    },
+    {
+      "row": "12",
+      "line": 28,
+      "trace": [
+        [
+          "Cancel",
+          "r1"
+        ],
+        [
+          "Request",
+          "r1"
+        ]
+      ],
+      "outcome": {
+        "kind": "ignored",
+        "order": "r1",
+        "text": "무시  (lifecycle #12)"
+      }
+    },
+    {
+      "row": "13",
+      "line": 29,
+      "trace": [
+        [
+          "Request",
+          "r1"
+        ],
+        [
+          "HoldTimeout",
+          "r1"
+        ],
+        [
+          "Request",
+          "r1"
+        ]
+      ],
+      "outcome": {
+        "kind": "ignored",
+        "order": "r1",
+        "text": "무시  (lifecycle #13)"
+      }
+    }
+  ],
+  "examples": [
+    {
+      "id": "E1",
+      "line": 59,
+      "ok": true,
+      "trace": [
+        [
+          "Request",
+          "r1"
+        ],
+        [
+          "Request",
+          "r2"
+        ]
+      ],
+      "expect": "r2.state equals Requested and count of RequestDeclined(r2) equals 1",
+      "diagnostic": null
+    },
+    {
+      "id": "E2",
+      "line": 61,
+      "ok": true,
+      "trace": [
+        [
+          "Request",
+          "r1"
+        ],
+        [
+          "HoldTimeout",
+          "r1"
+        ],
+        [
+          "Request",
+          "r2"
+        ]
+      ],
+      "expect": "r2.state equals Held",
+      "diagnostic": null
+    }
+  ],
+  "evidence": {
+    "kind": "checked",
+    "detail": "checked up to small",
+    "statements": [
+      "lifecycle",
+      "I1",
+      "I2",
+      "I3",
+      "I4",
+      "L1"
+    ]
+  }
+}
