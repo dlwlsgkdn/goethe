@@ -251,7 +251,7 @@ async function main() {
     // 입력(주문 4개 범위)과 배수는 빌드가 selftest.json 의 questionWatch 로 싣는다(press/build.py 의 QUESTION_WATCH).
     // 정한 시간은 같은 판에서 같은 입력으로 돌린 check 의 시간에 비례한다. 진행 알림 사이의 가장 긴 간격은 상태
     // 공간 전체를 처음 탐색하는 변이에서 나고 그 탐색은 check 의 탐색과 같은 크기여서, 판이 느려지면 함께 늘어난다.
-    // 고정한 3500ms 는 CI 의 브라우저에서 변이 4번이 4400ms 를 넘겨 끊겼다. 여유는 press/test_press.py 가 잰다.
+    // 고정한 3500ms 는 CI 의 브라우저에서 변이 4번의 간격이 그것을 넘어 끊겼다. 여유는 press/test_press.py 가 잰다.
     const qw = fidelity.questionWatch;
     const name = "질문 뽑기의 감시: 변이마다 진전이 있으면 정한 시간보다 오래 돌아도 끊지 않는다";
     api.selectFrame(qw.frame, qw.sample);
