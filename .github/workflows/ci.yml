@@ -54,13 +54,90 @@ jobs:
       - name: guide-ai.md §8 의 표와 진단 레지스트리의 일치
         working-directory: goethe-lang
         run: python3 tools/diagnostics_table.py --check
-      - name: 적합성 묶음, 문서 출력 검사, 진단 레지스트리의 테스트
-        working-directory: goethe-lang
-        run: python3 -m unittest discover -s tests -t .
+      # 단위 시험(python3 -m unittest discover -s tests -t .)은 10분 제한에 닿아 아래 goethe-lang-unit 으로
+      # 나눠 돌린다.
       # 작업 PR은 VERSION 을 고치지 않으므로(changes.yml) 이 일치는 지난 묶음의 항목을 가리킨다.
       - name: VERSION과 CHANGELOG의 일치
         working-directory: goethe-lang
         run: grep -q "^## $(cat VERSION) " CHANGELOG.md
+
+  # goethe-lang/tests 의 단위 시험을 조각으로 나눠 판마다 돌린다. 한 작업에서 돌리면 Python 3.9 에서 8분
+  # 가까이 걸려 10분 제한에 닿았다(PR #20, #26, #27). 제한을 늘리거나 시험을 줄이지 않고 나눈다.
+  # 어느 시험이 어느 조각에 드는지는 .github/scripts/unit_shards.py 의 SHARDS 가 정하고, 마지막 조각 rest 가
+  # 나머지를 모두 맡으므로 새 시험 파일은 따로 적지 않아도 돈다. 나눈 기준과 잰 시간은
+  # goethe-lang/tests/README.md 의 "CI 에서 단위 시험을 나눠 돌림"에 있다.
+  goethe-lang-unit:
+    name: goethe-lang unit (Python ${{ matrix.python-version }}, ${{ matrix.shard }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.13", "3.14"]
+        # unit_shards.py 의 SHARDS 와 같은 이름, 같은 수. 어긋나면 goethe-lang-unit-coverage 가 실패한다.
+        shard: ["c21-bad-inputs", "case-runs", "rest"]
+    env:
+      PYTHONUTF8: "1"
+    defaults:
+      run:
+        working-directory: goethe-lang
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: 단위 시험 (조각 ${{ matrix.shard }})
+        env:
+          SHARD: ${{ matrix.shard }}
+          PY: ${{ matrix.python-version }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/unit-ids/$PY"
+          python3 ../.github/scripts/unit_shards.py run "$SHARD" \
+            --ids-out "$RUNNER_TEMP/unit-ids/$PY/$SHARD.ids" --times-out "$RUNNER_TEMP/unit-times.txt"
+      - name: 걸린 시간을 요약에 남김
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/unit-times.txt" ]; then
+            { echo "### Python ${{ matrix.python-version }}, 조각 ${{ matrix.shard }}: 걸린 시간(초)"
+              echo '```'; cat "$RUNNER_TEMP/unit-times.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: 돌린 시험의 목록 보관
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-ids-${{ matrix.python-version }}-${{ matrix.shard }}
+          path: ${{ runner.temp }}/unit-ids/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # 조각들이 돌린 시험을 판마다 합쳐, discover 가 찾는 시험과 같고 어느 시험도 두 번 돌지 않았는지 본다.
+  # 조각 하나가 시험에서 실패해도 돈다. 시험의 성패는 그 조각이 알리고, 이 작업은 빠짐과 겹침만 본다.
+  goethe-lang-unit-coverage:
+    name: goethe-lang unit (모든 시험이 한 번씩)
+    needs: goethe-lang-unit
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      PYTHONUTF8: "1"
+    defaults:
+      run:
+        working-directory: goethe-lang
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: unit-ids-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/unit-ids
+      - name: 조각 규칙이 낡지 않았는지
+        run: python3 ../.github/scripts/unit_shards.py plan > /dev/null
+      - name: 모든 시험이 빠짐없이 한 번씩 돌았는지
+        # 판의 목록은 goethe-lang-unit 의 행렬과 같게 둔다.
+        run: python3 ../.github/scripts/unit_shards.py check "$RUNNER_TEMP/unit-ids" --versions "3.9 3.13 3.14"
 
   goethe-playground:
     name: goethe-playground (press, Python ${{ matrix.python-version }})
