@@ -200,3 +200,24 @@ $ python3 goethe.py check place_order_missing_row.goethe
 - 나머지 줄은 바로 앞 명령의 실제 표준 출력에 같은 순서로 나타나야 합니다. 사이의 줄은 생략할 수 있고, 줄 끝 공백은 무시합니다. 줄의 일부만 옮기면 맞지 않습니다.
 - 블록마다 `prototype/`을 적합성 묶음과 같은 방식으로 새 임시 폴더에 복사해서 명령을 차례로 실행합니다. 한 블록 안의 명령은 같은 폴더를 쓰므로, 앞 명령이 쌓은 증거를 뒤 명령이 봅니다.
 - 표지가 없는 블록은 검사하지 않습니다. `$ ` 줄이 있는데 표지가 없는 블록은 "참고"로 알려 줍니다.
+
+## CI 에서 단위 시험을 나눠 돌림
+
+`python3 -m unittest discover -s tests -t .`는 한 번에 돌리면 Python 3.9 에서 8분 가까이 걸려, CI 작업 하나의 10분 제한에 닿았습니다(PR #20, #26, #27 이 시험 실패 없이 시간 제한으로 취소됨). 그래서 CI(`.github/workflows/ci.yml`의 `goethe-lang-unit`)는 같은 시험을 조각 셋으로 나눠 판(3.9, 3.13, 3.14)마다 따로 돌립니다. 제한을 늘리거나 시험을 줄이지 않았습니다. 손으로 돌릴 때는 위의 명령 그대로 한 번에 돌리면 됩니다.
+
+- **조각의 규칙.** `.github/scripts/unit_shards.py`의 `SHARDS`가 시험 id 의 접두사로 앞의 두 조각을 고릅니다. 마지막 조각 `rest`는 거기에 들지 않은 시험을 모두 맡습니다. 그래서 새 시험 파일은 규칙에 적지 않아도 `rest`에서 돕니다.
+
+  | 조각 | 시험 | 3.9 에서 잰 시간 |
+  | --- | --- | --- |
+  | `c21-bad-inputs` | `test_c21_contract.RenderIsTheCliTest.test_bad_inputs_97` | 약 190~230초 |
+  | `case-runs` | `test_c21_contract.RenderIsTheCliTest.test_conformance_cases`, `test_diagnostics.NoBypassRunTest` | 약 70~165초 |
+  | `rest` | 나머지 모두 | 약 120~135초 |
+
+  시간은 2026-11-23 에 잰 것입니다(PR #27 의 시험과 그 전 `main`, 2코어에 묶은 로컬 실행. 같은 방식으로 잰 둘의 합 485초가 CI 의 같은 단계 474초와 가까웠습니다). 가장 긴 시험 하나(`test_bad_inputs_97`)가 한 조각의 바닥입니다. 시험 안을 나누지 않는 한 조각을 더 늘려도 이보다 짧아지지 않습니다.
+- **빠짐과 겹침의 검사.** 조각마다 돌린 시험의 id 를 산출물로 남기고, `goethe-lang unit (모든 시험이 한 번씩)` 작업이 판마다 그것을 합쳐 `discover`가 찾는 시험과 같은지, 어느 시험도 두 번 돌지 않았는지, 행렬의 조각과 판이 모두 돌았는지 봅니다(`unit_shards.py check`). 규칙의 접두사가 어느 시험에도 맞지 않거나 한 시험이 두 조각에 맞으면 `plan`과 `run`이 실패합니다.
+- **다시 나눌 때.** 조각마다 클래스별, 시험별 시간이 그 작업의 요약(Summary)에 남습니다. 한 조각이 5분을 넘기 시작하면 그 시간으로 `SHARDS`를 고치고, 조각 이름을 바꾸거나 더하면 `ci.yml`의 `goethe-lang-unit` 행렬의 `shard`도 함께 고칩니다.
+- 조각의 시험 목록은 이렇게 봅니다.
+
+  ```
+  python3 ../.github/scripts/unit_shards.py plan
+  ```
