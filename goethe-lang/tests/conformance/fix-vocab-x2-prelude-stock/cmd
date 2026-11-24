@@ -1,0 +1,2 @@
+# 소유자 결정(2026-11-24)의 (다), 보고서의 실험 x2: 재고가 없는 어휘 Library 의 기능에 재고 불변식. 예전에는 PRELUDE 의 Stock 으로 공허하게 통과
+check lend.goethe --world small.world
