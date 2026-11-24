@@ -139,7 +139,7 @@ def world_dict(vocab, world):
         ents[kind] = {}
         for i, rec in recs.items():
             d = dict(rec["fields"])
-            if lst and lst not in ent.implicit_fields:
+            if lst:
                 d[lst] = list(rec["items"])
             ents[kind][i] = d
     return {"stocks": dict(world.stocks), "orders": {o: list(l) for o, l in world.orders.items()},

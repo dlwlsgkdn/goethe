@@ -10,7 +10,7 @@ import re
 
 from .errors import GoetheError
 from .expr import Parser
-from .ir import PRELUDE, SECTIONS, Entity, Feature, Names, Vocab, World, walk
+from .ir import SECTIONS, Entity, Feature, Names, Vocab, World, walk
 from .registry import part
 
 
@@ -151,8 +151,8 @@ def check_world(w, vocab):
                         continue
                     if ename == vocab.subject and f == vocab.state_field:
                         continue
-                    if sp[0] == "num" and ((ename, f) in dynamic or ent.implicit):
-                        continue   # 효과가 바꾸는 수 필드와, 예전 꼴(ir.PRELUDE)의 reserved 는 적지 않으면 0
+                    if sp[0] == "num" and (ename, f) in dynamic:
+                        continue   # 효과가 바꾸는 수 필드는 적지 않으면 0
                     raise bad("missing", field=f)
     errs.check()
 
@@ -178,6 +178,10 @@ def parse_vocab(path, errs=None):
             head = b[0]
             if head.startswith("vocabulary"):
                 v.name = head.split()[1]
+                # 머리의 owner 를 읽는다. 어휘는 사람이 쓰고 확정한다(결정 9). 적지 않은 어휘는 예전처럼 읽는다
+                mo = re.search(r"\bowner:\s*(\S+)", head)
+                if mo and mo.group(1) != "human":
+                    raise GoetheError("vocabulary-owner", at_line(head), name=v.name, owner=mo.group(1))
             elif head.startswith("type"):
                 m = re.match(r"type\s+(\w+)\s+is\s+(integer|decimal)\b", head)
                 if m:
@@ -195,7 +199,7 @@ def parse_vocab(path, errs=None):
                     nm, _, ty = f.partition(":")
                     raw_fields.append((ent, nm.strip(), ty.strip()))
             elif head.startswith("define"):
-                m = re.match(r"define\s+(\w+)\(([\w, ]*)\)", head)
+                m = re.match(r"define\s+(\w+)\(([\w, ]*)\)\s*(?::\s*(.*\S))?", head)
                 if not m:
                     raise GoetheError("define-form", at_line(head), text=head)
                 body, since, in_body = [], None, False
@@ -208,31 +212,34 @@ def parse_vocab(path, errs=None):
                     elif in_body:
                         body.append(l)
                 params = [p.strip() for p in m.group(2).split(",") if p.strip()]
-                raw_defs.append((m.group(1), params, " ".join(body), since, head))
+                raw_defs.append((m.group(1), params, " ".join(body), since, head, m.group(3)))
             elif head.startswith("event"):
                 m = re.match(r"event\s+(\w+)\s*(?:\(([\w, ]*)\))?", head)
                 eff = None
                 for l in b[1:]:
                     if l.startswith("effect:"):
-                        eff = numbered(l[len("effect:"):].strip(), l.no)
+                        text = numbered(l[len("effect:"):].strip(), l.no)
+                        if eff is None:
+                            eff = text
+                        else:   # 예전에는 둘째 줄이 첫째를 말없이 덮었다. 사건은 버리지 않고 오류만 모은다
+                            errs.errors.append(GoetheError("effect-twice", at_line(l), event=m.group(1), text=text))
                 params = [p.strip() for p in (m.group(2) or "").split(",") if p.strip()]
                 raw_events.append((m.group(1), params, eff))
-    for name, fields in PRELUDE:
-        if name not in v.entities:
-            v.entities[name] = Entity(name, implicit=True)
-            raw_fields += [(v.entities[name], nm, ty) for nm, ty in fields]
     for ent, nm, ty in raw_fields:
         ent.fields.append((nm, field_kind(ty, v)))
     first_enum = [(e, nm, sp[1]) for e in v.entities.values() for nm, sp in e.fields if sp[0] == "enum"]
     if first_enum:   # lifecycle 머리줄이 대상을 적지 않았을 때의 대상. bind_subject 가 머리줄로 다시 정한다.
         v.subject, v.state_field, v.states = first_enum[0][0].name, first_enum[0][1], first_enum[0][2]
     v.names = Names(v.entities)
-    for nm, params, text, since, head in raw_defs:
+    for nm, params, text, since, head, result in raw_defs:
         with errs.item():
             e = parse_expr(text, v.enums, head, names=v.names)
             has_sub = any(n[0] == "bin" and n[1] == "-" for n in walk(e))
             v.defines[nm] = {"params": params, "expr": e, "since": since, "text": text, "has_sub": has_sub,
-                             "line": head.no}
+                             "line": head.no, "result": result, "head": head}
+    for nm, d in v.defines.items():
+        with errs.item():
+            check_define_result(nm, d, v)
     for nm, params, eff in raw_events:
         with errs.item():
             d = {"params": params, "effect": None}
@@ -275,6 +282,67 @@ def field_kind(ty, v):
     return ("name",)
 
 
+def result_kind(result, v):
+    """정의의 결과 타입 글의 종류: number, condition, value. 필드의 타입을 읽는 field_kind 와 같은 규칙이다."""
+    if result == "yes or no":
+        return "condition"
+    return "number" if field_kind(result, v) == ("num",) else "value"
+
+
+def expr_kind(e, env, v, seen=()):
+    """식 e 의 종류: number, condition, value, 또는 알 수 없으면 None. env 는 {변수: 엔티티 또는 None} 이다.
+
+    정의의 결과 타입과 본문을 견주는 데만 쓴다(check_define_result). 확실히 아는 것만 답한다."""
+    k = e[0]
+    if k in ("num", "bin", "count", "sum"):
+        return "number"
+    if k in ("cmp", "oneof", "not", "and", "forall", "forsome"):
+        return "condition"
+    if k == "lookup":
+        return "value"
+    if k == "call":
+        d = v.defines.get(e[1])
+        if d is None or e[1] in seen:
+            return None
+        if d.get("result"):
+            return result_kind(d["result"], v)
+        return expr_kind(d["expr"], {p: v.names.lookups.get(p) for p in d["params"]}, v, seen + (e[1],))
+    if k == "var":
+        return "value" if env.get(e[1]) or e[1] in v.enums else None
+    if k == "field":
+        owner = expr_entity(e[1], env, v)
+        sp = v.entities[owner].spec(e[2]) if owner else None
+        if sp is None:
+            return None
+        return "number" if sp[0] == "num" else "value"
+    return None
+
+
+def expr_entity(e, env, v):
+    """경로 식 e 가 가리키는 엔티티의 이름. 알 수 없으면 None."""
+    if e[0] == "var":
+        return env.get(e[1])
+    if e[0] == "field":
+        owner = expr_entity(e[1], env, v)
+        sp = v.entities[owner].spec(e[2]) if owner else None
+        return sp[1] if sp and sp[0] == "ref" else None
+    return None
+
+
+def check_define_result(name, d, v):
+    """정의의 결과 타입(': Count', ': yes or no')을 읽어 본문의 종류와 견준다. 예전에는 읽지 않고 버렸다.
+
+    매개변수는 이름이 엔티티의 소문자 이름이면(stock, order) 그 엔티티로 읽는다(model.Model.entities_for 와 같다).
+    결과 타입을 적지 않았거나 본문의 종류를 알 수 없으면 판정하지 않는다."""
+    if not d.get("result"):
+        return
+    want = result_kind(d["result"], v)
+    got = expr_kind(d["expr"], {p: v.names.lookups.get(p) for p in d["params"]}, v, (name,))
+    if got is not None and got != want:
+        raise GoetheError("define-result", at_line(d["head"]), name=name, result=d["result"],
+                          expect=part("define-result", want), got=part("define-result", got))
+
+
 def bind_subject(vocab, feat):
     """lifecycle 머리줄의 대상을 어휘에 묶고, 사건의 효과가 바꾸는 필드를 정한다."""
     if feat.subject is not None:
@@ -290,9 +358,6 @@ def bind_subject(vocab, feat):
         raise GoetheError("no-lifecycle-field", {"file": rel(vocab.path), "role": "vocabulary"})
     vocab.subject_var = vocab.subject.lower()
     subj = vocab.entities[vocab.subject]
-    if not [1 for _, sp in subj.fields if sp[0] == "list"]:
-        subj.fields.append(("lines", ("list", "OrderLine")))   # 예전의 고정된 꼴 (ir.PRELUDE)
-        subj.implicit_fields.add("lines")
     vat = {"file": rel(vocab.path), "role": "vocabulary"}
     for nm, sp in [f for e in vocab.entities.values() for f in e.fields]:
         if sp[0] == "list" and sp[1] not in vocab.entities:
