@@ -86,6 +86,14 @@ class ResultTypeTest(FixVocab):
         code, out = self.check()
         self.assert_error(out, code, "정의 available: 결과 타입 Sku 은(는) 수도 조건도 아닌 값인데 본문은 수입니다")
 
+    def test_enum_result_is_a_value(self):
+        # 결과 타입의 'one of' 는 값이다. 그 낱말을 어휘의 열거값으로 거두지 않는다
+        self.edit("commerce.goethe", "define all_lines_fit(order) : yes or no",
+                  "define all_lines_fit(order) : one of Fits, Short")
+        code, out = self.check()
+        self.assert_error(out, code, "정의 all_lines_fit: 결과 타입 one of Fits, Short 은(는) 수도 조건도 아닌 값인데 "
+                                     "본문은 조건(yes or no)입니다")
+
     def test_declared_numeric_type_is_a_number(self):
         self.edit("commerce.goethe", "define available(stock) : Count", "define available(stock) : Money")
         self.assert_reference()

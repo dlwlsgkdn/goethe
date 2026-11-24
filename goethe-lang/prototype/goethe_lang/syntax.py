@@ -286,6 +286,8 @@ def result_kind(result, v):
     """정의의 결과 타입 글의 종류: number, condition, value. 필드의 타입을 읽는 field_kind 와 같은 규칙이다."""
     if result == "yes or no":
         return "condition"
+    if result.startswith(("one of", "list of")):   # field_kind 가 열거값을 거두지 않게 먼저 가른다
+        return "value"
     return "number" if field_kind(result, v) == ("num",) else "value"
 
 

@@ -13,7 +13,7 @@
 - **진단.** 새 코드 셋(`define-result`, `vocabulary-owner`, `effect-twice`)을 레지스트리의 `syntax` 구역에 올렸습니다. 모두 §8 표의 "사람이 쓰는 어휘나 범위 파일을 읽지 못한다" 행(`human-file`, 늘 사람에게 물음)에 묶이고, `docs/guide-ai.md` §8의 생성 구간을 다시 만들었습니다.
 - **안내서.** `docs/guide-ai.md` §5에서 "어휘가 `Stock`이나 `OrderLine`을 선언하지 않으면 검사기는 예전의 주문 접수 꼴을 둔다"를 지우고, 선언한 것만 있다는 것, 사건마다 효과 하나, 결과 타입의 대조, `owner`를 적었습니다.
 - **결정 기록.** `docs/decisions.md`에 결정 38을 더하고, 문법 동결의 결정 35와 동결을 푼 결정 31에서 서로 링크했습니다.
-- **시험.** 새 적합성 사례 열 개(`fix-vocab-*`)가 보고서의 실험 x1, x2(두 기제), e5, e6과 그 `--json` 판을 고정하고, `fix-vocab-json-effect-item`이 `effect-target`의 "목록의 항목" 이유를 지킵니다. 고정 자료는 `tests/fixtures/fix_vocab/`에 있습니다. 새 단위 시험 `tests/test_fix_vocab.py`(24개)는 수리 전에 18개가 실패하는 것을 보고 썼습니다.
+- **시험.** 새 적합성 사례 열 개(`fix-vocab-*`)가 보고서의 실험 x1, x2(두 기제), e5, e6과 그 `--json` 판을 고정하고, `fix-vocab-json-effect-item`이 `effect-target`의 "목록의 항목" 이유를 지킵니다. 고정 자료는 `tests/fixtures/fix_vocab/`에 있습니다. 새 단위 시험 `tests/test_fix_vocab.py`(25개)는 수리 전에 먼저 썼고, 그때 쓴 24개 가운데 18개가 수리 전에 실패했습니다. 나머지 하나는 결과 타입 `one of …`가 어휘의 열거값을 늘리지 않는지 봅니다.
 - **바뀐 기대 출력.** `c06-json-effect-target` 하나입니다. 그 어휘 `BadEffect`는 목록 필드를 선언하지 않는데, `effect: line quantity increases by 1`이 예전에는 끼어든 `lines`로 읽혀 "효과로 목록의 항목을 바꿀 수는 없습니다"였고 이제는 "효과의 대상이 어휘에 선언된 수 필드가 아닙니다"입니다. 코드(`effect-target`), 종료 코드, 자리는 그대로입니다. 소유자가 이 PR에서 다시 만들기를 승인했습니다. 단위 시험 `test_c06_domains.py`의 `test_fallback_stock_without_effects`는 없앤 동작을 지키던 시험이어서, 같은 어휘가 이제 오류라는 `test_no_fallback_stock`으로 바꿨습니다.
 
 #### 이전 평가의 실험을 다시 돌린 결과
