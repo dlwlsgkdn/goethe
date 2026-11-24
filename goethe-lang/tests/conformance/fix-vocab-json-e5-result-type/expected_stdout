@@ -1,0 +1,88 @@
+{
+  "format": 3,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "define-result",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "정의 all_lines_fit: 결과 타입 Count 은(는) 수인데 본문은 조건(yes or no)입니다",
+      "who": null,
+      "location": {
+        "file": "commerce.goethe",
+        "role": "vocabulary",
+        "line": 23,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "all_lines_fit",
+        "result": "Count",
+        "expect": "수",
+        "got": "조건(yes or no)"
+      },
+      "repairs": {
+        "allowed": [
+          "어휘와 범위 파일은 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알린다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "errors": [
+    {
+      "code": "define-result",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "정의 all_lines_fit: 결과 타입 Count 은(는) 수인데 본문은 조건(yes or no)입니다",
+      "who": null,
+      "location": {
+        "file": "commerce.goethe",
+        "role": "vocabulary",
+        "line": 23,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "all_lines_fit",
+        "result": "Count",
+        "expect": "수",
+        "got": "조건(yes or no)"
+      },
+      "repairs": {
+        "allowed": [
+          "어휘와 범위 파일은 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알린다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "warnings": []
+}

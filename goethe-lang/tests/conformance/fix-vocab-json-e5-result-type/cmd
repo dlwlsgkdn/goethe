@@ -1,0 +1,2 @@
+# fix-vocab-e5-result-type 의 --json 판
+check place_order.goethe --json

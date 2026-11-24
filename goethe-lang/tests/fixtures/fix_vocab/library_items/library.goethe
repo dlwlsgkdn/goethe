@@ -1,0 +1,4 @@
+vocabulary Library                          owner: human
+
+entity Loan
+  state : one of Free, Active, Returned

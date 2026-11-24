@@ -193,8 +193,6 @@ class Model:
                 return [(ITEM, val, name, i) for i in range(len(rec["items"]))]
             if name in rec["fields"]:
                 return rec["fields"][name]
-            if sp is not None and sp[0] == "num" and self.vocab.entities[kind].implicit:
-                return 0   # 예전 꼴(ir.PRELUDE)의 Stock.reserved: 효과가 없으면 늘 0
             if (sp is not None and sp[0] == "name") or (sp is None and name == "id"):
                 return iid   # 이름 타입의 필드(Stock 의 sku)를 범위 파일에 적지 않으면 인스턴스의 이름이다
         raise GoetheError("unknown-field", name=name)

@@ -23,10 +23,9 @@
 
 ITEM = "@item"     # 목록 항목 튜플의 꼬리표. 엔티티 이름과 겹치지 않는다.
 
-# 어휘가 선언하지 않았을 때 검사기가 두는 엔티티. 예전 검사기가 고정해 두었던 주문 접수의 꼴이다.
-# 생애 주기 대상에 목록 필드가 없으면 'lines : list of OrderLine' 도 둔다(syntax.bind_subject).
-PRELUDE = (("Stock", (("sku", "Sku"), ("on_hand", "Count"), ("reserved", "Count"))),
-           ("OrderLine", (("sku", "Sku"), ("quantity", "Count"))))
+# 엔티티와 그 필드는 어휘가 선언한 것만 있다. 예전에는 어휘가 선언하지 않은 Stock 과 OrderLine(PRELUDE)과
+# 대상 엔티티의 'lines : list of OrderLine' 을 검사기가 두었는데, 2026-11-24의 소유자 결정으로 없앴다
+# (평가 보고서 2026-11-24-proposal-vocabulary-grammar 의 발견 2, 실험 x2).
 NUMERIC = {"Count"}   # 어휘에 type 선언이 없어도 수로 읽는 타입
 
 SECTIONS = ["assumes", "observes", "lifecycle", "always", "within",
@@ -37,11 +36,9 @@ REQUIRED_SECTIONS = SECTIONS[:8]
 # 엔티티 하나. fields 는 선언 순서의 [(필드, 종류)] 이고, 종류는 다음 가운데 하나다.
 #   ("enum", [값…])  ("list", 항목 엔티티)  ("num",)  ("ref", 엔티티)  ("name",)
 # ref 는 다른 엔티티를 그 이름으로 가리키는 필드, name 은 수도 엔티티도 아닌 이름 타입(Sku 등)이다.
-# implicit 는 어휘가 선언하지 않아 검사기가 둔 것(PRELUDE)이다.
 class Entity:
-    def __init__(self, name, implicit=False):
-        self.name, self.fields, self.implicit = name, [], implicit
-        self.implicit_fields = set()
+    def __init__(self, name, fields=()):
+        self.name, self.fields = name, list(fields)
 
     def spec(self, field):
         for nm, sp in self.fields:
@@ -59,12 +56,12 @@ class Names:
     def __init__(self, entities):
         self.lookups = {e.lower(): e for e in entities}
         self.plurals = {e.lower() + "s": e for e in entities}
-        self.lists = {"lines"} | {nm for ent in entities.values() for nm, sp in ent.fields if sp[0] == "list"}
+        self.lists = {nm for ent in entities.values() for nm, sp in ent.fields if sp[0] == "list"}
 
 
 # 어휘 파일 하나. enums 는 어휘에 나온 모든 one of 값이고, entities 는 {이름: Entity}(선언 순서)다.
 # subject, state_field, states 는 생애 주기의 대상 엔티티와 그 상태 필드, 상태 목록이다(syntax.bind_subject 가 정한다).
-# defines 는 {이름: {params, expr, since, text, has_sub}},
+# defines 는 {이름: {params, expr, since, text, has_sub, line, result, head}}. result 는 결과 타입의 글(없으면 None)이다.
 # events 는 {이름: {"params": [변수…], "effect": None 또는 {target, field, sign, amount, kind, text}}}.
 # dynamic 은 사건의 효과가 바꾸는 [(엔티티, 필드)] 이다.
 class Vocab:

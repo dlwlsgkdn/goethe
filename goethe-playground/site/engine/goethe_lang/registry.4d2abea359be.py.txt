@@ -331,6 +331,19 @@ entry("broken-action", "error", "오류",
       "form", "syntax")
 
 
+# 어휘의 숨은 기본값과 읽히지 않던 글의 수리(평가 보고서 2026-11-24-proposal-vocabulary-grammar 의 발견 2, 3, 12,
+# 소유자 결정 2026-11-24). 어휘에 적혀 있지만 버리던 글을 읽는다. 새 구문은 없다.
+entry("define-result", "error", "오류", "정의 {name}: 결과 타입 {result} 은(는) {expect}인데 본문은 {got}입니다",
+      "human-file", "syntax",
+      parts={"number": "수", "condition": "조건(yes or no)", "value": "수도 조건도 아닌 값"})
+entry("vocabulary-owner", "error", "오류",
+      "어휘 {name} 의 owner 가 {owner} 입니다. 어휘는 사람이 쓰고 확정하므로 owner: human 이어야 합니다",
+      "human-file", "syntax")
+entry("effect-twice", "error", "오류",
+      "사건 {event} 에 effect: 줄이 둘 이상 있습니다. 사건 하나에는 효과를 하나만 적을 수 있습니다: {text}",
+      "human-file", "syntax")
+
+
 # ───────────────────────── 구역: lint (조용히 받던 입력의 경고, G9와 발견 13) ─────────────────────────
 # 종료 코드는 바꾸지 않는다. 사람용 출력에서는 맨 앞의 '주의: …' 줄이다.
 
