@@ -1,0 +1,90 @@
+{
+  "format": 3,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "broken-conflict",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "A3: 사건 PaymentApproved 에 걸린 A1 와(과) 깨졌을 때의 동작이 맞지 않습니다. A1 은(는) drop 으로 사건을 버리고 A3 은(는) 표대로 처리하므로, 함께 깨지면 어느 쪽을 따를지 정할 수 없습니다",
+      "who": null,
+      "location": {
+        "file": "drop_conflict.goethe",
+        "role": "feature",
+        "line": 12,
+        "section": "assumes",
+        "row": null,
+        "statement": "A3"
+      },
+      "trace": null,
+      "params": {
+        "id": "A3",
+        "other": "A1",
+        "event": "PaymentApproved",
+        "drop_id": "A1",
+        "keep_id": "A3"
+      },
+      "repairs": {
+        "allowed": [
+          "그 사건에 걸린 문장들의 `if broken`이 모두 `drop`을 적거나 모두 적지 않게 맞춘다.",
+          "어느 쪽이 맞는지 요청에서 알 수 없으면 질문에 올린다."
+        ],
+        "forbidden": [
+          {
+            "id": "opaque-assumption",
+            "text": "고정된 꼴로 쓸 수 있는 가정을 `opaque`로 쓴다."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    }
+  ],
+  "errors": [
+    {
+      "code": "broken-conflict",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "A3: 사건 PaymentApproved 에 걸린 A1 와(과) 깨졌을 때의 동작이 맞지 않습니다. A1 은(는) drop 으로 사건을 버리고 A3 은(는) 표대로 처리하므로, 함께 깨지면 어느 쪽을 따를지 정할 수 없습니다",
+      "who": null,
+      "location": {
+        "file": "drop_conflict.goethe",
+        "role": "feature",
+        "line": 12,
+        "section": "assumes",
+        "row": null,
+        "statement": "A3"
+      },
+      "trace": null,
+      "params": {
+        "id": "A3",
+        "other": "A1",
+        "event": "PaymentApproved",
+        "drop_id": "A1",
+        "keep_id": "A3"
+      },
+      "repairs": {
+        "allowed": [
+          "그 사건에 걸린 문장들의 `if broken`이 모두 `drop`을 적거나 모두 적지 않게 맞춘다.",
+          "어느 쪽이 맞는지 요청에서 알 수 없으면 질문에 올린다."
+        ],
+        "forbidden": [
+          {
+            "id": "opaque-assumption",
+            "text": "고정된 꼴로 쓸 수 있는 가정을 `opaque`로 쓴다."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    }
+  ],
+  "warnings": []
+}

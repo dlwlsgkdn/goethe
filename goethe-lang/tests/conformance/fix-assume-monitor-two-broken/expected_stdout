@@ -1,0 +1,8 @@
+로그 log_two_broken.jsonl: 수신 사건 4개, 송신 사건 6개를 기능 PlaceOrder 와(과) 대조
+
+  발견  t=6s PaymentApproved(o1): 가정 A1 이(가) 깨진 것이 관측되었습니다
+  발견  t=7s PaymentApproved(o2): 가정 A1 이(가) 깨진 것이 관측되었습니다
+  발견  t=7s PaymentApproved(o2): 가정 A3 이(가) 깨진 것이 관측되었습니다
+  참고  로그가 끝나서 판정하지 못한 기한 1건
+
+결과: 위반이 관측되었습니다.
