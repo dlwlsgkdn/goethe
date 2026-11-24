@@ -12,4 +12,10 @@
 - **`guide-ai.md` §6.** "둘 다 검사기가 확인하지 않으므로 보고서에 적는다"를, 검사기가 `handled by`와 `given`의 꼴과 자기 참조는 확인하고 대상이 있는지는 보지 않는다로 고쳤습니다.
 - **`guide-ai.md` §2, §9.** §2의 표에 승인 기록, 증거 장부, 운영 로그(만들거나 고치지 않음, §3과 §8의 금지 목록과 같음)를 더했습니다. §9의 보고 양식의 "검사가 닿지 않는 곳"에 §8의 표가 그곳에 적으라고 하는 포화된 사건과 비활성 문장의 줄을 더했습니다.
 - **`README.md` 머리말.** "주문 접수 예시 하나를 끝까지 돌리는 데 필요한 만큼만 구현"에 엔티티와 필드를 어휘에서 읽는다는 것을 더했습니다.
-- `goethe-playground/site/`: 빌드가 `guide-ai.md`를 싣으므로 `press/build.py`로 다시 찍었습니다(`engine/brief.json`, `engine/manifest.json`).
+
+## 모듈: goethe-playground (끝자리)
+
+goethe-lang의 C-22(안내서 갱신)에 맞춰 `site/`를 다시 찍었습니다(`goethe-lang/docs/work/claude-code.md` §5.3). playground의 원본(`press/`, `static/`, `frames/`)은 고치지 않았습니다.
+
+- **청탁서**(`site/engine/brief.json`): 그대로 싣는 `guide-ai.md`의 2절(승인 기록, 증거 장부, 운영 로그의 행), 6절(기능의 경계), 9절(보고 양식의 포화와 비활성 줄)이 바뀌었고, `manifest.json`의 해시가 따라 바뀌었습니다.
+- 엔진, 틀 견본과 실험 페이지의 기대 출력(`frames.json`, `lab/expected.json`)은 그대로입니다.
