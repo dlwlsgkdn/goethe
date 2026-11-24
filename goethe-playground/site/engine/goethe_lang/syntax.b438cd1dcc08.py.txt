@@ -478,19 +478,21 @@ def parse_constraint(cid, text, broken, at=None):
 def check_broken_together(placed, errs):
     """한 사건을 제약하는 가정과 타이머는 모두 함께 적용한다(model.Model.broken). 함께 깨지면 깨진 문장마다의
     동작을 모으는데, drop 이 있는 문장과 없는 문장이 섞이면 사건을 버릴지 표대로 처리할지 정할 수 없다.
-    그런 짝마다 뒤에 적힌 문장의 if broken 자리에 오류를 둔다. if broken 이 없는 문장은 닫힘 검사가 짚으므로 넘어간다."""
-    first, told = {}, set()
-    for c, at in placed:
-        if c["broken"] is None:
+    그런 짝마다(짝 하나에 오류 하나) 파일에서 뒤에 적힌 문장의 자리(가정은 if broken 줄, 타이머는 그 줄)에 오류를 둔다.
+    if broken 이 없거나 비어 있는 문장은 닫힘 검사(no-if-broken)가 짚으므로 넘어간다."""
+    seen, told = {}, set()
+    for c, at in sorted(placed, key=lambda p: p[1].get("line") or 0):   # 절의 차례와 무관하게 파일의 줄 차례로
+        if not c["broken"]:
             continue
         for e in c["events"]:
-            prev = first.setdefault(e, c)
-            if prev is c or prev["drop"] == c["drop"] or (prev["id"], c["id"]) in told:
-                continue
-            told.add((prev["id"], c["id"]))
-            drop, keep = (prev, c) if prev["drop"] else (c, prev)
-            errs.errors.append(GoetheError("broken-conflict", at, id=c["id"], other=prev["id"], event=e,
-                                           drop_id=drop["id"], keep_id=keep["id"]))
+            for prev in seen.setdefault(e, []):
+                if prev["drop"] == c["drop"] or (prev["id"], c["id"]) in told:
+                    continue
+                told.add((prev["id"], c["id"]))
+                drop, keep = (prev, c) if prev["drop"] else (c, prev)
+                errs.errors.append(GoetheError("broken-conflict", at, id=c["id"], other=prev["id"], event=e,
+                                               drop_id=drop["id"], keep_id=keep["id"]))
+            seen[e].append(c)
 
 
 def parse_feature(path, enums, errs=None, names=None):

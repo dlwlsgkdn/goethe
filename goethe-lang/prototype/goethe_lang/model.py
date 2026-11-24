@@ -329,12 +329,14 @@ class Model:
 
         bad = self.broken(st, evn, o) if constraints else []
         if bad:
-            # 깨진 문장마다의 동작을 모은다. 내보낼 사건은 같은 사건이면 한 번이다. 한 사건에 걸린 문장들의
-            # drop 은 모두 같다(다르면 읽을 때 broken-conflict 오류다. if broken 이 없는 문장은 닫힘 검사가 짚는다)
-            names = []
+            # 깨진 문장마다의 동작을 모은다. 내보낼 사건은 문장들이 그 사건을 내보내는 횟수 가운데 가장 큰 만큼이다
+            # (둘 다 emit Alert 이면 Alert 하나). 적힌 순서와 무관하고, 문장 하나만 깨지면 예전과 같다. 한 사건에 걸린
+            # 문장들의 drop 은 모두 같다(다르면 읽을 때 broken-conflict 오류다. if broken 이 없는 문장은 닫힘 검사가 짚는다)
+            most = {}
             for c in bad:
-                names += [a for a in c["broken_emits"] if a not in names]
-            em = [(a, o) for a in names]
+                for a in c["broken_emits"]:
+                    most[a] = max(most.get(a, 0), c["broken_emits"].count(a))
+            em = [(a, o) for a in most for _ in range(most[a])]
             for a, _ in em:
                 bump(a)
             info = ", ".join(c["id"] for c in bad)

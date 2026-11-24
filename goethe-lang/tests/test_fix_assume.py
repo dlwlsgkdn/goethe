@@ -81,6 +81,35 @@ class TwoAssumptionsTest(FixAssume):
         r = m.step(st, "PaymentApproved", "o1")
         self.assertEqual((r.kind, r.info), ("broken", "A1"))
 
+    def test_merged_emits_do_not_depend_on_statement_order(self):
+        # 한 문장이 같은 사건을 두 번 적었을 때(emit Alert, emit Alert) 어느 문장이 그렇든 결과가 같다.
+        # 사건마다 문장들이 내보내는 횟수 가운데 가장 큰 만큼이다
+        sys.path.insert(0, self.dir)
+        self.addCleanup(sys.path.remove, self.dir)
+        from goethe_lang.check import load
+        from goethe_lang.model import Model
+        name = self.use("two_assumptions.goethe")
+        cwd = os.getcwd()
+        os.chdir(self.dir)
+        self.addCleanup(os.chdir, cwd)
+        with open(name, encoding="utf-8") as fh:
+            text = fh.read()
+        got = []
+        for k in (0, 1):   # A1(첫째) 또는 A3(둘째)의 if broken 에 Alert 를 두 번
+            head, sep, tail = text.partition("if broken: drop, emit Alert\n")
+            if k == 1:
+                head2, sep2, tail2 = tail.partition("if broken: drop, emit Alert\n")
+                new = head + sep + head2 + "if broken: drop, emit Alert, emit Alert\n" + tail2
+            else:
+                new = head + "if broken: drop, emit Alert, emit Alert\n" + tail
+            fn = f"dup{k}.goethe"
+            self.write(fn, new)
+            vocab, feat, world, _ = load(fn, None)
+            r = Model(vocab, feat, world).step(Model(vocab, feat, world).initial(), "PaymentApproved", "o1")
+            got.append((r.kind, r.info, sorted(r.em)))
+        self.assertEqual(got[0], got[1])
+        self.assertEqual(got[0], ("broken", "A1, A3", [("Alert", "o1"), ("Alert", "o1")]))
+
     def test_correct_implementation_still_matches(self):
         # 구현은 깨진 승인을 버리고 Alert 하나를 낸다. 두 가정이 함께 깨져도 같다
         name = self.use("two_assumptions.goethe")
@@ -182,6 +211,51 @@ class DropConflictTest(FixAssume):
         code, out = self.run_goethe("check place_order.goethe")
         self.assertNotIn("깨졌을 때의 동작이 맞지 않습니다", out)
         self.assertNotEqual(code, 2, out)
+
+    def test_every_incompatible_pair_is_reported(self):
+        # A1(drop), A3(drop), A4(drop 없음): 맞지 않는 짝은 (A1, A4)와 (A3, A4) 둘이고, 둘 다 뒤에 적힌 A4 의 자리다
+        self.edit("place_order.goethe", "      requires assumed\n",
+                  "      requires assumed\n"
+                  "  A3  PaymentApproved: only after PaymentRequested, at most 2 in total\n"
+                  "      if broken: drop, emit Alert\n"
+                  "      requires monitored\n"
+                  "  A4  PaymentApproved: only after PaymentRequested, at most 3 in total\n"
+                  "      if broken: emit Alert\n"
+                  "      requires monitored\n")
+        code, doc = self.json("check place_order.goethe")
+        self.assertEqual(code, 2)
+        got = [(d["location"]["statement"], d["params"]["other"]) for d in doc["diagnostics"]]
+        self.assertEqual(got, [("A4", "A1"), ("A4", "A3")])
+
+    def test_later_written_statement_when_observes_comes_first(self):
+        # observes 절을 assumes 절 앞에 적으면 타이머가 먼저 적힌 문장이다. 오류는 뒤에 적힌 가정 A3 에 둔다
+        with open(os.path.join(self.dir, "place_order.goethe"), encoding="utf-8") as fh:
+            text = fh.read()
+        a = text.index("assumes\n")
+        o = text.index("observes\n")
+        lc = text.index("lifecycle ")
+        assumes, observes = text[a:o], text[o:lc]
+        assumes += ("  A3  PaymentTimeout: only after PaymentRequested, at most 1 in total\n"
+                    "      if broken: emit Alert\n"
+                    "      requires monitored\n")
+        self.write("place_order.goethe", text[:a] + observes + assumes + text[lc:])
+        code, doc = self.json("check place_order.goethe")
+        self.assertEqual(code, 2, doc)
+        d, = doc["diagnostics"]
+        self.assertEqual((d["location"]["section"], d["location"]["statement"]), ("assumes", "A3"))
+        self.assertEqual(d["params"]["other"], "T1")
+
+    def test_empty_if_broken_is_left_to_closure(self):
+        # 'if broken:' 뒤가 비어 있으면 동작을 적지 않은 것이다. 충돌이 아니라 no-if-broken 이다
+        self.edit("place_order.goethe", "      requires assumed\n",
+                  "      requires assumed\n"
+                  "  A3  PaymentApproved: only after PaymentRequested, at most 2 in total\n"
+                  "      if broken:\n"
+                  "      requires monitored\n")
+        code, out = self.run_goethe("check place_order.goethe")
+        self.assertEqual(code, 1, out)
+        self.assertIn("가정 A3: 깨졌을 때의 동작(if broken)이 없습니다", out)
+        self.assertNotIn("맞지 않습니다", out)
 
     def test_missing_if_broken_is_left_to_closure(self):
         # if broken 이 없는 문장은 충돌로 세지 않는다. 닫힘 검사의 no-if-broken 이 짚는다

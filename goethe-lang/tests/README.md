@@ -264,7 +264,7 @@ C-20 마무리는 이전 평가의 실험을 세 기록으로 다시 돌립니�
 | --- | --- | --- |
 | `fix-assume-two-assumptions` | `two_assumptions.goethe`: `A3 PaymentApproved: only after PaymentRequested, at most 2 in total`(drop). A1이 더 좁으므로 원본과 같은 상태 공간에서 통과, 종료 코드 0 | A1이 빠져 "lifecycle #10 은 impossible 이라고 했지만 도달할 수 있습니다" |
 | `fix-assume-timer-and-assumption` | `timer_and_assumption.goethe`: 타이머 T1의 사건 `PaymentTimeout`을 `only after OrderConfirmed`로 제약하는 A3. `AwaitingPayment`에서 타이머가 울릴 수 없다는 오류와 E2의 충돌, 종료 코드 1 | T1만 남아 A3이 빠지고 통과 |
-| `fix-assume-drop-conflict` | `drop_conflict.goethe`: A1(drop)과 같은 사건에 drop 없는 A3. A3의 `if broken` 줄에 `broken-conflict`, 종료 코드 2 | 오류 없이 A3만 적용해 #10이 도달 가능 |
+| `fix-assume-drop-conflict` | `drop_conflict.goethe`: A1(drop)과 같은 사건에 drop 없는 A3. A3의 `if broken` 줄에 `broken-conflict`, 종료 코드 2 | 충돌을 알리지 않고 A3만 적용해 "lifecycle #10 은 impossible 이라고 했지만 도달할 수 있습니다", 종료 코드 1 |
 | `fix-assume-json-drop-conflict` | 위의 `--json` 판 | |
 | `fix-assume-monitor-two-broken` | `two_assumptions.goethe`와 `log_two_broken.jsonl`: o1의 둘째 승인은 A1을, 결제를 요청하지 않은 o2의 승인은 A1과 A3을 함께 깸. 발견 셋, 종료 코드 1 | A3만 보아 A1의 위반 둘을 놓치고 t=6의 `Alert(o1)`을 "진술에 없는 출력"으로 봄 |
 
