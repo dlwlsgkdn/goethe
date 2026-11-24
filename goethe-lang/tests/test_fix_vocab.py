@@ -94,6 +94,10 @@ class ResultTypeTest(FixVocab):
         self.assert_error(out, code, "정의 all_lines_fit: 결과 타입 one of Fits, Short 은(는) 수도 조건도 아닌 값인데 "
                                      "본문은 조건(yes or no)입니다")
 
+    def test_yes_or_no_spacing_is_not_significant(self):
+        self.edit("commerce.goethe", "define all_lines_fit(order) : yes or no", "define all_lines_fit(order) : yes  or   no")
+        self.assert_reference()
+
     def test_declared_numeric_type_is_a_number(self):
         self.edit("commerce.goethe", "define available(stock) : Count", "define available(stock) : Money")
         self.assert_reference()
@@ -147,6 +151,16 @@ class OwnerTest(FixVocab):
         self.edit("commerce.goethe", "owner: human", "owner: ai")
         code, out = self.check()
         self.assert_error(out, code, "어휘 Commerce 의 owner 가 ai 입니다")
+
+    def test_empty_owner(self):
+        self.edit("commerce.goethe", "owner: human", "owner:")
+        code, out = self.check()
+        self.assert_error(out, code, "어휘 Commerce 의 owner 가 (빈칸) 입니다")
+
+    def test_every_owner_on_the_header_is_read(self):
+        self.edit("commerce.goethe", "owner: human", "owner: human owner: robot")
+        code, out = self.check()
+        self.assert_error(out, code, "어휘 Commerce 의 owner 가 robot 입니다")
 
     def test_vocabulary_without_owner_is_read_as_before(self):
         # owner 를 적지 않은 어휘(시험 자료의 몇 어휘)는 예전처럼 읽는다. 적은 owner 만 본다

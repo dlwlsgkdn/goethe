@@ -175,7 +175,7 @@ examples
 - 사건 하나에는 `effect:` 줄을 하나만 적는다. 둘 이상이면 오류다(`effect-twice`).
 - 엔티티와 필드는 어휘가 선언한 것만 있다. 어휘가 선언하지 않은 `Stock`, `stocks`, `stock of`, 대상 엔티티의 `lines`를 쓰면 다른 이름과 같이 오류다. 예전에는 검사기가 주문 접수의 꼴(`Stock`, `OrderLine`, `lines : list of OrderLine`)을 대신 두었다.
 - 어휘의 정의에 적은 결과 타입(`define available(stock) : Count`의 `Count`)을 본문과 견준다. 수 타입이면 본문이 수, `yes or no`면 조건이어야 하고, 맞지 않으면 오류다(`define-result`). 인자의 이름이 엔티티의 소문자 이름(`stock`, `order`)이면 그 엔티티의 인스턴스로 읽는다. 본문의 종류를 알 수 없거나 결과 타입을 적지 않았으면 견주지 않는다.
-- 어휘 머리에 `owner:`를 적었으면 `human`이어야 한다(`vocabulary-owner`). 어휘는 사람이 쓰고 확정한다.
+- 어휘의 머리줄(`vocabulary <이름>`의 줄)에 `owner:`를 적었으면 `human`이어야 한다(`vocabulary-owner`). 값이 비었거나 여럿 가운데 하나라도 `human`이 아니면 오류다. 어휘는 사람이 쓰고 확정한다.
 - `effect-twice`, `define-result`, `vocabulary-owner`는 어휘 파일의 오류다. 어휘를 고치지 않고 사람에게 알린다(8절).
 - 뺄셈의 결과가 음수가 되면 검사가 실패한다. 음수가 되지 않는다는 근거가 되는 불변식을 함께 쓴다.
 - `or`, 곱셈, 나눗셈, `between`, `whenever`, `exactly when`은 지원하지 않는다. `or`가 필요하면 `not (not A and not B)`로 쓰거나, 어휘에 정의를 추가해 달라고 사람에게 제안한다.

@@ -179,9 +179,10 @@ def parse_vocab(path, errs=None):
             if head.startswith("vocabulary"):
                 v.name = head.split()[1]
                 # 머리의 owner 를 읽는다. 어휘는 사람이 쓰고 확정한다(결정 9). 적지 않은 어휘는 예전처럼 읽는다
-                mo = re.search(r"\bowner:\s*(\S+)", head)
-                if mo and mo.group(1) != "human":
-                    raise GoetheError("vocabulary-owner", at_line(head), name=v.name, owner=mo.group(1))
+                # 머리줄의 owner: 마다 본다. 값이 비었거나 human 이 아닌 것이 하나라도 있으면 오류다
+                for who in re.findall(r"\bowner:[ \t]*(\S*)", head):
+                    if who != "human":
+                        raise GoetheError("vocabulary-owner", at_line(head), name=v.name, owner=who or "(빈칸)")
             elif head.startswith("type"):
                 m = re.match(r"type\s+(\w+)\s+is\s+(integer|decimal)\b", head)
                 if m:
@@ -284,7 +285,7 @@ def field_kind(ty, v):
 
 def result_kind(result, v):
     """정의의 결과 타입 글의 종류: number, condition, value. 필드의 타입을 읽는 field_kind 와 같은 규칙이다."""
-    if result == "yes or no":
+    if " ".join(result.split()) == "yes or no":   # 낱말 사이의 빈칸 수는 가리지 않는다
         return "condition"
     if result.startswith(("one of", "list of")):   # field_kind 가 열거값을 거두지 않게 먼저 가른다
         return "value"
