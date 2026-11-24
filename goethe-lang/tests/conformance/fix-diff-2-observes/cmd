@@ -1,0 +1,2 @@
+# 구멍 2: observes 의 state 에서 Stock.reserved 를 뺌. '변경', 종료 코드 0(예전에는 동치)
+diff place_order.goethe observes_state.goethe

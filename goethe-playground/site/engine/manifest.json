@@ -2,7 +2,7 @@
   "_about": "엔진과 작업실 자료의 이름과 해시, Pyodide 의 판. press/build.py 가 만든다. 손으로 고치지 않는다.",
   "brief": {
     "file": "brief.json",
-    "sha256": "2ca2a410edfe00f01bd59bd9f336d9e0dba292f358c7a3a738195718ce4b9a21"
+    "sha256": "a3ffeb7d4c5c59447d0c1d291454589911e3401461d5fb36cd0b5e25aaab2f0a"
   },
   "engine": {
     "bytes": 1732,
@@ -35,10 +35,10 @@
           "sha256": "1cfeac616a9ea9df6d62aa4d39018b015145823c5883a5df89a9768cba7cec15"
         },
         {
-          "bytes": 14827,
-          "file": "goethe_lang/diff.bfff42a5fc4b.py.txt",
+          "bytes": 20550,
+          "file": "goethe_lang/diff.19d9ce4c1fca.py.txt",
           "name": "diff.py",
-          "sha256": "bfff42a5fc4bc2e68f890d448696ad2451a938dbc4a82dda3e30ba0353268bb5"
+          "sha256": "19d9ce4c1fcad51c775d4202a7651e657e0443ea6a951beef1c3b1aae13544b3"
         },
         {
           "bytes": 1749,
@@ -119,16 +119,16 @@
           "sha256": "a49462cb29325d310c6a737bc54efb5655d3eff77dbe26bc618fe4acc3509298"
         },
         {
-          "bytes": 48597,
-          "file": "goethe_lang/registry.4d2abea359be.py.txt",
+          "bytes": 49892,
+          "file": "goethe_lang/registry.f9f5c3138631.py.txt",
           "name": "registry.py",
-          "sha256": "4d2abea359be57c7aef0c86b9fec056969fa5e2b60acb250ce5f2cf327c96212"
+          "sha256": "f9f5c3138631233ce7dc4be46871ebe085baf47cb4af9bb2c4e54da55fb6d0c5"
         },
         {
-          "bytes": 4363,
-          "file": "goethe_lang/result.0281599d04fa.py.txt",
+          "bytes": 4745,
+          "file": "goethe_lang/result.d6d0b8ee73e6.py.txt",
           "name": "result.py",
-          "sha256": "0281599d04fa38214aa3b8ee869d7a7de14efd213855d42733c8ab0d125ee366"
+          "sha256": "d6d0b8ee73e645413faba236c8552a3fc500520528b5b42f6fba1e83260bbb51"
         },
         {
           "bytes": 33854,

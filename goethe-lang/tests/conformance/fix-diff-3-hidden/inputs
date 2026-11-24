@@ -1,0 +1,3 @@
+tests/fixtures/fix_diff/onhand_always_reserve.goethe new/place_order.goethe
+tests/fixtures/fix_diff/commerce_onhand.goethe new/commerce.goethe
+tests/fixtures/fix_diff/onhand_one_order.world new/small.world

@@ -1,0 +1,2 @@
+# fix-diff-3-hidden 의 JSON 판(old-world-unexplored)
+diff place_order.goethe new/place_order.goethe --json

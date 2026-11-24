@@ -1,0 +1,2 @@
+# fix-diff-2-handled 의 JSON 판(ending-changed)
+diff place_order.goethe handled_target.goethe --json
