@@ -153,7 +153,7 @@ $ python3 goethe.py diff place_order.goethe place_order_v2.goethe
 | 범위 | 검사가 전수 탐색하는 유한한 세계 | 사람 |
 | 기능 | 아래 여덟 개의 절과 예시 | AI가 쓰고 사람이 승인 |
 
-기능 파일의 절은 항상 같은 순서로 나오고, 내용이 없으면 `none`이라고 적습니다.
+기능 파일의 절은 아래 순서로 쓰고(검사기는 절이 모두 있는지는 보지만 순서는 강제하지 않습니다), 내용이 없으면 `none`이라고 적습니다.
 
 | 절 | 담는 것 |
 | --- | --- |
@@ -189,7 +189,7 @@ $ python3 goethe.py diff place_order.goethe place_order_v2.goethe
 
 조건이 두 가지 붙습니다. 타이머는 실제 시계가 아니라 밖에서 넣어 줄 수 있는 사건이어야 하고, `proved`를 요구하려면 그 언어를 다루는 검증기가 있어야 합니다.
 
-프로토타입은 지금 Python 클래스만 직접 불러옵니다. [`prototype/order_service.py`](prototype/order_service.py)가 그 접점의 예입니다. 다른 언어의 구현을 붙이려면 같은 세 접점을 프로세스 경계 너머로 주고받는 어댑터가 필요하며, 아직 만들지 않았습니다.
+프로토타입은 구현을 별도 프로세스(`prototype/goethe_lang/implhost.py`)에서 불러 그 출력을 JSON 줄로 받지만, 그 프로세스가 불러오는 것은 Python 클래스뿐입니다. [`prototype/order_service.py`](prototype/order_service.py)가 그 접점의 예입니다. 다른 언어의 구현을 붙이려면 같은 세 접점을 그 언어에서 주고받는 어댑터가 필요하며, 아직 만들지 않았습니다.
 
 ## 모듈 구성
 
