@@ -172,7 +172,11 @@ examples
 - `examples`의 `trace`와 `expect`에서는 범위 파일의 인스턴스 이름(`o1` 등)을 그대로 쓴다.
 - `per line`은 대상 엔티티의 목록 필드의 항목마다 하나씩 내보낸다.
 - 사건의 효과는 어휘에 `effect: <대상> <수 필드> increases by <식>`(또는 `decreases by`)로 적는다. 대상은 `<엔티티> of <경로>`, 사건의 인자, 또는 다른 엔티티를 가리키는 필드(`reservation.room`)다. 사건의 첫 인자는 대상 엔티티의 인스턴스이고, `per line` 사건의 둘째 인자와 `line`은 그 항목이다.
-- 어휘가 `Stock`이나 `OrderLine`을 선언하지 않으면 검사기는 예전의 주문 접수 꼴(`Stock`의 `sku`, `on_hand`, `reserved`와 `OrderLine`의 `sku`, `quantity`)을 둔다. 대상 엔티티에 목록 필드가 없으면 `lines : list of OrderLine`도 둔다.
+- 사건 하나에는 `effect:` 줄을 하나만 적는다. 둘 이상이면 오류다(`effect-twice`).
+- 엔티티와 필드는 어휘가 선언한 것만 있다. 어휘가 선언하지 않은 `Stock`, `stocks`, `stock of`, 대상 엔티티의 `lines`를 쓰면 다른 이름과 같이 오류다. 예전에는 검사기가 주문 접수의 꼴(`Stock`, `OrderLine`, `lines : list of OrderLine`)을 대신 두었다.
+- 어휘의 정의에 적은 결과 타입(`define available(stock) : Count`의 `Count`)을 본문과 견준다. 수 타입이면 본문이 수, `yes or no`면 조건이어야 하고, 맞지 않으면 오류다(`define-result`). 인자의 이름이 엔티티의 소문자 이름(`stock`, `order`)이면 그 엔티티의 인스턴스로 읽는다. 본문의 종류를 알 수 없거나 결과 타입을 적지 않았으면 견주지 않는다.
+- 어휘 머리에 `owner:`를 적었으면 `human`이어야 한다(`vocabulary-owner`). 어휘는 사람이 쓰고 확정한다.
+- `effect-twice`, `define-result`, `vocabulary-owner`는 어휘 파일의 오류다. 어휘를 고치지 않고 사람에게 알린다(8절).
 - 뺄셈의 결과가 음수가 되면 검사가 실패한다. 음수가 되지 않는다는 근거가 되는 불변식을 함께 쓴다.
 - `or`, 곱셈, 나눗셈, `between`, `whenever`, `exactly when`은 지원하지 않는다. `or`가 필요하면 `not (not A and not B)`로 쓰거나, 어휘에 정의를 추가해 달라고 사람에게 제안한다.
 
@@ -249,7 +253,7 @@ class Service:
 | `미달` (audit) | `evidence-unmet` | 요구한 증거가 없다. | 해당 명령을 실행해 증거를 쌓는다. |
 | `식을 해석하지 못했습니다` | `expr-syntax`, `bad-node` | 문법 오류. | 5절의 문법으로 고쳐 쓴다. |
 | `… 해석하지 못했습니다`, `칸 수가 맞지 않습니다`, `알 수 없는 절` 따위 | `unknown-section`, `outside-section`, `no-statement-id`, `assumption-form`, `lifecycle-line`, `unknown-ending`, `cell-count`, `within-form`, `example-form`, `timer-form`, `feature-header`, `broken-action` | 기능 파일이 4절의 형식을 따르지 않는다. | 오류가 가리키는 줄을 4절의 형식으로 고친다. |
-| `세계 파일을 해석하지 못했습니다`, `효과를 해석하지 못했습니다`, `어휘 … 을(를) 찾지 못했습니다` | `world-syntax`, `effect-syntax`, `vocabulary-not-found`, `define-form`, `entity-form`, `world-field`, `no-lifecycle-field`, `unknown-list-entity`, `effect-target`, `per-line-list` | 사람이 쓰는 어휘나 범위 파일을 읽지 못한다. | 어휘와 범위 파일은 고치지 않는다. 오류가 가리키는 파일과 줄을 사람에게 알린다. |
+| `세계 파일을 해석하지 못했습니다`, `효과를 해석하지 못했습니다`, `어휘 … 을(를) 찾지 못했습니다` | `world-syntax`, `effect-syntax`, `vocabulary-not-found`, `define-form`, `entity-form`, `world-field`, `no-lifecycle-field`, `unknown-list-entity`, `effect-target`, `define-result`, `vocabulary-owner`, `effect-twice`, `per-line-list` | 사람이 쓰는 어휘나 범위 파일을 읽지 못한다. | 어휘와 범위 파일은 고치지 않는다. 오류가 가리키는 파일과 줄을 사람에게 알린다. |
 | `policy 결정표는 아직 지원하지 않습니다` | `policy-unsupported` | 지원하지 않는 구문을 썼다. | `policy`에는 `none`만 적는다. 결정표가 꼭 필요하면 사람에게 알린다. |
 | `알 수 없는 이름`, `어휘에 없는 정의`, `알 수 없는 필드`, `횟수를 추적하지 않는 사건` | `unknown-subject`, `unknown-name`, `unknown-define`, `unknown-field`, `untracked-count`, `bad-collection` | 식이 어휘와 범위에 없는 것을 가리킨다. | 어휘와 범위에 있는 이름으로 고친다. 필요한 정의가 어휘에 없으면 보고서에 제안으로 적는다. |
 | `탐색이 상태 상한 … 에 걸려 끝나지 않았습니다` | `truncated` | 탐색이 끝나지 않아 통과의 근거가 없다. | `--max-states`를 늘려 다시 실행한다. 범위를 줄여야 하면 사람에게 제안한다. |

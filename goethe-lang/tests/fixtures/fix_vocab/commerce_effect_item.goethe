@@ -1,0 +1,32 @@
+vocabulary Commerce                          owner: human
+
+type Money is decimal KRW, at least 0, step 1
+type Count is integer, at least 0
+
+entity Order
+  lines : list of OrderLine, at least 1 item, unique by sku
+  state : one of Draft, AwaitingPayment, Paid, Cancelled
+
+entity OrderLine
+  sku      : Sku
+  quantity : Count
+
+entity Stock
+  sku      : Sku
+  on_hand  : Count
+  reserved : Count
+
+define available(stock) : Count
+  is stock.on_hand - stock.reserved
+  since PlaceOrder.I1          -- 뺄셈 결과가 음수가 아니라는 근거
+
+define all_lines_fit(order) : yes or no
+  is for every line in order.lines:
+       available(stock of line.sku) at least line.quantity
+
+-- 사건이 관찰 가능한 상태에 주는 효과. 설계안에는 없던 선언으로, 실행하려면 필요했다.
+event StockReserved(order, line)
+  effect: line quantity increases by 1
+
+event StockReleased(order, line)
+  effect: stock of line.sku reserved decreases by line.quantity

@@ -48,7 +48,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "효과로 목록의 항목을 바꿀 수는 없습니다: line quantity increases by 1",
+      "message": "효과의 대상이 어휘에 선언된 수 필드가 아닙니다: line quantity increases by 1",
       "who": null,
       "location": {
         "file": "c06_bad_effect_vocab.goethe",
@@ -61,7 +61,7 @@
       "trace": null,
       "params": {
         "text": "line quantity increases by 1",
-        "reason": "효과로 목록의 항목을 바꿀 수는 없습니다"
+        "reason": "효과의 대상이 어휘에 선언된 수 필드가 아닙니다"
       },
       "repairs": {
         "allowed": [
@@ -118,7 +118,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "효과로 목록의 항목을 바꿀 수는 없습니다: line quantity increases by 1",
+      "message": "효과의 대상이 어휘에 선언된 수 필드가 아닙니다: line quantity increases by 1",
       "who": null,
       "location": {
         "file": "c06_bad_effect_vocab.goethe",
@@ -131,7 +131,7 @@
       "trace": null,
       "params": {
         "text": "line quantity increases by 1",
-        "reason": "효과로 목록의 항목을 바꿀 수는 없습니다"
+        "reason": "효과의 대상이 어휘에 선언된 수 필드가 아닙니다"
       },
       "repairs": {
         "allowed": [

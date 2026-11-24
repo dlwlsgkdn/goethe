@@ -286,15 +286,16 @@ class EntityEdgeTest(Domain):
                   "      requires checked\n\nwithin")
         self.check_like_reference()
 
-    def test_fallback_stock_without_effects(self):
-        # 예전 꼴의 Stock(어휘가 선언하지 않음)은 효과가 없어도 reserved 가 0 이다.
+    def test_no_fallback_stock(self):
+        # 예전에는 어휘가 선언하지 않은 Stock, OrderLine 과 lines 를 검사기가 두어(ir.PRELUDE) 이 어휘가 통과했다.
+        # 2026-11-24의 소유자 결정으로 없앴다. 선언하지 않은 것을 쓰면 오류다(tests/test_fix_vocab.py).
         with open(os.path.join(self.dir, "commerce.goethe"), encoding="utf-8") as fh:
             text = fh.read()
         text = text[:text.index("entity OrderLine")] + text[text.index("define available"):text.index("-- 사건이")]
         self.write("commerce.goethe", text.replace("  lines : list of OrderLine, at least 1 item, unique by sku\n", ""))
         code, out = self.run_goethe("check place_order.goethe")
-        self.assertNotIn("reserved 의 값이 없습니다", out)
-        self.assertNotEqual(code, 2, out)
+        self.assertEqual(code, 2, out)
+        self.assertIn("오류: commerce.goethe:13: 식을 해석하지 못했습니다", out)
 
 
 class BookingEffectTest(Domain):

@@ -14,7 +14,8 @@ from .ir import Entity, Names
 TOK = re.compile(r"\s*(?:(\d+)|([A-Za-z_][A-Za-z0-9_]*)|(\S))")
 CMP = [("at", "least"), ("at", "most"), ("more", "than"), ("less", "than"), ("equals",)]
 # 어휘 없이 만든 파서가 아는 이름. 예전 검사기가 고정해 두었던 orders, stocks, stock of, lines of 다.
-LEGACY_NAMES = Names({e: Entity(e) for e in ("Order", "Stock", "OrderLine")})
+LEGACY_NAMES = Names({"Order": Entity("Order", [("lines", ("list", "OrderLine"))]),
+                      "Stock": Entity("Stock"), "OrderLine": Entity("OrderLine")})
 
 
 def tokenize(s):

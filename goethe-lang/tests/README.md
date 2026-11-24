@@ -240,6 +240,22 @@ C-20 마무리는 이전 평가의 실험을 세 기록으로 다시 돌립니�
 
 `c20_finish_experiments.py`의 `13-line`, `13-hangul`, `13-equiv-*` 줄이 이 사례들의 이름을 붙여 찍습니다.
 
+### 어휘의 숨은 기본값과 읽히지 않던 글 (P-06 전의 수리)
+
+`fix-vocab-`로 시작하는 사례입니다. 평가 보고서 `docs/reviews/2026-11-24-proposal-vocabulary-grammar.md`의 발견 2, 3, 12와 "소유자가 내릴 결정" 2의 앞부분(결정 38)을 반영한 수리이고, 보고서의 실험 x1, x2, e5, e6을 그대로 고정합니다. 작업 번호가 없는 수리여서 브랜치 이름에서 땄습니다. 고정 자료는 `fixtures/fix_vocab/`에 있습니다. `commerce_*.goethe`는 `prototype/commerce.goethe`에서 한 줄만 바꾸거나 더했고, `library/`와 `library_items/`는 재고가 없는 어휘 하나와 기능 하나, 범위 하나입니다. 같은 실험을 `test_fix_vocab.py`가 시험으로 확인합니다.
+
+| 사례 | 실험과 고정 자료 | 예전 |
+| --- | --- | --- |
+| `fix-vocab-e5-result-type` | e5. `commerce_result_count.goethe`: `all_lines_fit`의 결과 타입을 `: Count`로. 결과 타입과 본문의 종류가 맞지 않는다는 오류(`define-result`), 종료 코드 2 | 통과 |
+| `fix-vocab-json-e5-result-type` | 위의 `--json` 판 | |
+| `fix-vocab-e6-owner` | e6. `commerce_owner_robot.goethe`: 어휘 머리를 `owner: robot`으로. `vocabulary-owner`, 종료 코드 2 | 통과 |
+| `fix-vocab-json-e6-owner` | 위의 `--json` 판 | |
+| `fix-vocab-x1-second-effect` | x1. `commerce_two_effects.goethe`: `StockReserved`에 `effect:` 줄을 하나 더함. 둘째 줄에 `effect-twice`, 종료 코드 2 | 첫째 줄을 덮고 기능의 `[L1]`, `[I2]` 따위로 실패 |
+| `fix-vocab-json-x1-second-effect` | 위의 `--json` 판 | |
+| `fix-vocab-x2-prelude-stock` | x2. `library/`: 재고가 없는 어휘 `Library`의 기능에 `for every stock in stocks: …`. "알 수 없는 이름: stocks", 종료 코드 2 | `PRELUDE`의 `Stock`으로 공허하게 통과 |
+| `fix-vocab-x2-prelude-lines` | x2의 둘째 기제. `library_items/`: 목록 필드가 없는 `Loan`에 `A x 1` 항목. 목록 필드가 없다는 `world-field`, 종료 코드 2 | 끼어든 `lines`로 읽고 "범위에 없는 재고 A" |
+| `fix-vocab-json-effect-item` | `commerce_effect_item.goethe`: 목록의 항목을 바꾸는 효과(`effect-target`의 "목록의 항목" 이유). `c06-json-effect-target`의 어휘는 목록 필드를 선언하지 않아, 끼어든 `lines`가 없어진 뒤로는 같은 줄이 "선언된 수 필드가 아님"으로 나오므로 그 이유를 여기서 지킵니다 | |
+
 ## 문서 출력 검사
 
 `README.md`와 `docs/guide-*.md`에서 도구 출력을 옮긴 코드 블록은 바로 앞 줄에 표지를 답니다.
