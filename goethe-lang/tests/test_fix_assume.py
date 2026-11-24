@@ -110,6 +110,22 @@ class TimerAndAssumptionTest(FixAssume):
         self.assertIn("타이머가 걸려 있지 않습니다", out)
 
 
+class TwoTimersTest(FixAssume):
+    """한 사건에 타이머 둘. 예전에는 적힌 순서로 마지막 타이머만 남아, 순서를 바꾸면 결과가 달라졌다."""
+
+    T1 = "  timer T1 : PaymentTimeout: only after PaymentRequested, at most 1 in total; if broken: drop, emit Alert\n"
+    T2 = "  timer T2 : PaymentTimeout: only after OrderConfirmed, at most 1 in total; if broken: drop, emit Alert\n"
+
+    def test_both_orders_apply_both_timers(self):
+        for new in (self.T1 + self.T2, self.T2 + self.T1):   # 예전에는 T2 를 앞에 두면 T2 가 빠져 통과했다
+            with self.subTest(first=new.split()[1]):
+                self.edit("place_order.goethe", self.T1, new)
+                code, out = self.run_goethe("check place_order.goethe")
+                self.assertEqual(code, 1, out)
+                self.assertIn("상태 AwaitingPayment 에서 벗어나게 해 줄 타이머가 걸려 있지 않습니다", out)
+                self.edit("place_order.goethe", new, self.T1)
+
+
 class DropConflictTest(FixAssume):
     """A1 은 drop 이 있고 A3 은 없다. 함께 깨진 승인을 버릴지 표대로 처리할지 정할 수 없다."""
 
