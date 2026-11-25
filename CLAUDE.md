@@ -3,7 +3,7 @@
 이 저장소에서 작업하기 전에 [`CONVENTIONS.md`](CONVENTIONS.md)를 읽고 따른다. 요점은 다음과 같다.
 
 - `main`에 직접 올리지 않는다. 브랜치에서 작업하고 PR로 올린다. 병합과 태그는 사람이 한다. Claude Code 세션은 사용자가 그 PR의 병합을 승인한 뒤에만 병합한다.
-- PR을 올리기 전에 작업자가 `scripts/check.sh --full`을 돌리고 결과 요약을 PR 본문의 확인 칸에 붙인다. Claude Code 세션도 이 규칙을 따른다. Actions에서 PR마다 저절로 도는 것은 변경 조각의 PR 규칙 검사(`changes.yml`)뿐이다(`CONVENTIONS.md`의 "검사").
+- PR을 올리기 전에 작업자가 `scripts/check.sh --full`을 돌리고 결과 요약을 PR 본문의 확인 칸에 붙인다. Claude Code 세션도 이 규칙을 따른다. Actions에서 PR마다 저절로 도는 것은 변경 조각의 PR 규칙 검사(`changes.yml`)뿐이다(`CONVENTIONS.md`의 "검사"). `changes.yml`이 러너를 받지 못하는 동안에는 PR 규칙 검사의 완료 기준을 로컬의 `pr-check` 통과로 대신한다. `sh scripts/check.sh --full --pr-body <본문 파일>`의 요약에서 `repo: PR의 규칙(pr-check)`이 통과인 것을 확인 칸에 붙이고, Actions의 실패가 러너를 받지 못한 것이라고 적는다.
 - 평가를 맡았으면 시작하기 직전에 `main`을 다시 가져오고, 평가 대상의 버전과 커밋을 보고서 머리에 적는다. 평가하는 동안에는 저장소를 고치지 않고 사본에서 실험한다.
 - 평가의 발견 가운데 무엇을 반영할지는 사람이 정한다. 선별되지 않은 발견을 먼저 고치지 않는다.
 - 작업 PR은 모듈의 `VERSION`과 `CHANGELOG.md`, 작업 문서의 문서 버전 줄과 변경 기록, 상태 표의 상태 칸을 고치지 않는다. 그 대신 `changes/`에 변경 조각 하나를 더한다(`changes/README.md`). 버전 번호는 병합 뒤의 묶음 PR이 `tools/changes.py bundle`로 매기고, 여러 작업 PR이 한 버전에 묶인다. 묶음은 프로젝트 세션이 정해 지시하고, 병합은 소유자가 승인한다.
