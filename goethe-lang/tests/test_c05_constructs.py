@@ -207,6 +207,21 @@ class CheckTest(Fixture):
         self.assertEqual(code, 1, out)
         self.assertIn("충돌  E3", out)
 
+    def test_count_over_cap_when_an_end_is_the_count(self):
+        self.edit("constructs.goethe", "count of OrderConfirmed(o1) between 1 and 1 inclusive",
+                  "5 between count of OrderConfirmed(o1) and 9 inclusive")
+        res = self.check_json()
+        warns = [d for d in res["diagnostics"] if d["code"] == "count-over-cap"]
+        self.assertEqual([(d["params"]["op"], d["params"]["n"]) for d in warns], [("between", 5)])
+
+    def test_sum_where_as_lower_end_needs_parentheses(self):
+        # where 의 조건이 between 의 and 까지 가져간다(sum … where 는 원래 그렇다). 괄호로 묶으면 읽힌다
+        text = "stock.reserved between {} and stock.on_hand inclusive"
+        s = "sum of line.quantity for line in lines of orders where line.sku equals stock.sku"
+        with self.assertRaises(GoetheError):
+            parse("for every stock in stocks: " + text.format(s))
+        self.assertEqual(parse("for every stock in stocks: " + text.format(f"({s})"))[3][0], "between")
+
     def test_count_over_cap_in_between(self):
         self.edit("constructs.goethe", "between 1 and 1 inclusive", "between 1 and 3 inclusive")
         res = self.check_json()
@@ -311,6 +326,10 @@ class QuestionsTest(Fixture):
         # I8 은 자기 변이 둘만 기각했다. 그것으로는 비활성 보고를 끄지 않는다
         inactive = sorted(d["who"] for d in self.res["inactive"])
         self.assertEqual(inactive, ["I1", "I8"])
+        # 그 문장을 바꾼 변이는 수에서도 뺀다. I8 은 자기 변이 둘을 빼고 43개, I1 은 45개다
+        msg = {d["who"]: d["message"] for d in self.res["inactive"]}
+        self.assertIn("변이 43개 가운데 어느 것도", msg["I8"])
+        self.assertIn("변이 45개 가운데 어느 것도", msg["I1"])
         # I6 은 다른 변이(다음 상태를 Paid 로)를 기각했으므로 활성이다
         by_i6 = [x for x in self.res["excluded"] if "I6" in x["by"] and x["operator"] != "converse"
                  and x["operator"] != "iff"]

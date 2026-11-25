@@ -191,7 +191,7 @@ examples
   | `A exactly when B` | 양방향 함의. A와 B의 참거짓이 같다 | `count of OrderConfirmed(order) at least 1 exactly when order.state is one of Paid` |
   | `x between A and B inclusive` | 양 끝을 포함하는 구간. `A ≤ x ≤ B`다. `inclusive`를 빼면 오류다 | `stock.reserved between 0 and stock.on_hand inclusive` |
 
-  - `whenever`의 A와 `exactly when`의 양쪽은 `and`의 단계까지다. `whenever`의 B는 `for every`의 본문처럼 문장 끝까지 간다. `exactly when`은 이어 쓰지 않는다. 다른 식과 함께 쓰려면 괄호로 묶는다.
+  - `whenever`의 A와 `exactly when`의 양쪽은 `and`의 단계까지다. `whenever`의 B는 `for every`의 본문처럼 문장 끝까지 간다. `exactly when`은 이어 쓰지 않는다. 다른 식과 함께 쓰려면 괄호로 묶는다. `sum … where`의 조건은 뒤의 `and`와 `exactly when`까지 가져가므로, `between`의 아래 끝이나 `exactly when`의 왼쪽에 `sum … where`를 쓰면 괄호로 묶는다.
   - 평가 시점은 쓰인 절을 따른다. `always`는 모든 도달 상태, `within`은 기한 시점, `expect`는 trace 뒤다.
   - 쓸 수 있는 자리는 `always` 문장, `within` 문장의 조건, `examples`의 `expect`다. `lifecycle`의 `when` 칸은 `G`와 `not G`의 짝이므로 쓰지 않고, 어휘의 정의와 사건의 효과에도 쓰지 않는다. 그 자리에 쓰면 오류다(`construct-place`).
 - `or`, 곱셈, 나눗셈은 지원하지 않는다. `or`가 필요하면 `not (not A and not B)`로 쓰거나, 어휘에 정의를 추가해 달라고 사람에게 제안한다.
@@ -363,7 +363,7 @@ class Service:
 
 - **도메인.** 엔티티와 필드는 어휘에서 읽지만(5절) 다음은 안 된다. 생애 주기는 기능 하나에 하나이고, 사건은 대상 엔티티의 인스턴스 하나만 가리킨다. 사건의 효과는 수 필드를 늘리거나 줄이는 것뿐이고, 목록의 항목과 범위 파일에 적은 정적 필드는 바뀌지 않는다. 범위 파일의 목록 항목은 `<이름> x <수>` 꼴뿐이다. 출력의 일부 문구(`check`의 "주문 N개, 재고 M종", `test`의 위임 D1 줄, `questions`의 "주문 내용")는 주문 접수의 낱말로 남아 있다. 이 한계에 걸리면 진술을 억지로 맞추지 말고 사람에게 알린다.
 - **`policy`.** `none`만 쓸 수 있다.
-- **문장을 바꾼 변이.** `questions`는 `always` 문장, `within`의 조건, `expect`에 쓴 `whenever`, `exactly when`, `between`을 바꾼 변이(방향 바꾸기, 양방향과 한 방향의 교체, 구간 끝 빼기)도 만든다. 이 변이는 표의 동작을 바꾸지 않으므로 사람에게 묻는 질문이 되지 않는다. 바꾼 뜻이 이 범위에서 거짓이면 바꾼 문장 스스로가 기각하고(`expect`면 그 예시가 배제하고), 참이면 원본과 구별되지 않는 변이로 남는다. 문장이 자기 변이만 기각했으면 그 문장은 비활성으로 보고된다.
+- **문장을 바꾼 변이.** `questions`는 `always` 문장, `within`의 조건, `expect`에 쓴 `whenever`, `exactly when`, `between`을 바꾼 변이(방향 바꾸기, 양방향과 한 방향의 교체, 구간 끝 빼기)도 만든다. 이 변이는 표의 동작을 바꾸지 않으므로 사람에게 묻는 질문이 되지 않는다. 바꾼 뜻이 이 범위에서 거짓이면 바꾼 문장 스스로가 기각하고(`expect`면 그 예시가 배제하고), 참이면 원본과 구별되지 않는 변이로 남는다. 그 문장을 바꾼 변이는 그 문장이 기각한 변이로 세지 않으므로, 문장이 자기 변이만 기각했으면 비활성으로 보고된다. 그 보고의 변이 수에서도 자기 변이를 뺀다.
 - **`proved`.** 증명은 없다.
 - **시간.** `check`는 초 단위를 보지 않는다. 기한의 기점 사건이 `observes`에 있고 탐색에서 일어나는지, 조건이 가리키는 상태가 어휘에 있는지, 조건을 성립시킬 타이머가 걸려 있는지만 확인한다. 초 단위의 기한은 `monitor`가 로그에서 본다.
 - **사건의 횟수.** 탐색은 사건마다의 횟수를 3에서 멈춰 센다. 탐색 중에 실제로 3을 넘으면 `check`가 `주의`로 보고한다. 그 사건의 횟수를 쓰는 문장은 3까지만 확인된 것이므로 9절의 "검사가 닿지 않는 곳"에 적는다.
