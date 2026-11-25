@@ -1,0 +1,2 @@
+# 한 사건을 제약하는 가정과 타이머 모두 적용(PR #45 의 검사기에서 찾은 것 4번). tests/fixtures/fix_assume/two_assumptions.goethe
+check two_assumptions.goethe

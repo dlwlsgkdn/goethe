@@ -218,9 +218,17 @@ guide("question", "`사람이 답해야 하는 질문` (questions)", "진술과 
       ["edit-examples"], "always")
 guide("weakened", "`약화` (diff)", "보증이 약해졌다. diff 는 종료 코드 1로 끝난다.",
       ["의도한 변경이 아니면 되돌린다.", "의도한 변경이면 이유와 함께 사람에게 보고한다."],
-      ["lower-requires", "weaken-invariant"], "always")
+      ["lower-requires", "weaken-invariant", "edit-examples", "move-out"], "always")
 guide("changed", "`강화`, `추가`, `변경`, 동작의 차이 (diff)", "진술이 허용하는 동작이나 보증이 달라졌다.",
       ["달라진 것을 사람에게 보고하고 다시 승인을 받는다."], ["edit-human-files"], "always")
+guide("approval-reset", "`참고  approved: 줄이 바뀌었습니다` (diff)",
+      "진술을 고치며 `approved:` 줄을 `unapproved`로 되돌렸다. diff 의 판정에 세지 않는다.",
+      ["사람에게 승인을 요청한다."], ["edit-human-files"], "always")
+guide("unexplored", "`새 진술을 이전 범위 … 에서 탐색하지 못했습니다` (diff)",
+      "어휘와 범위가 함께 바뀌어, 범위를 줄여 실패를 감추지 않았는지 diff 가 볼 수 없다. diff 는 종료 코드 1로 끝난다.",
+      ["어휘를 바꾼 변경과 범위를 바꾼 변경을 나눠 diff 를 따로 돌린다.",
+       "나눌 수 없으면(필드 이름을 바꾼 경우 따위) 새 범위가 이전 범위의 개체를 모두 담는지 사람에게 확인을 받는다."],
+      ["edit-human-files"], "always")
 guide("observed", "`발견` (monitor)", "운영 로그의 동작이 진술과 어긋난다.",
       ["로그의 사건과 진술 가운데 어느 쪽이 틀렸는지 사람에게 보고한다."],
       ["weaken-invariant", "move-out"], "always")
@@ -342,6 +350,19 @@ entry("vocabulary-owner", "error", "오류",
 entry("effect-twice", "error", "오류",
       "사건 {event} 에 effect: 줄이 둘 이상 있습니다. 사건 하나에는 효과를 하나만 적을 수 있습니다: {text}",
       "human-file", "syntax")
+
+
+# 한 사건에 걸린 가정과 타이머를 모두 함께 적용하는 수리(PR #45 의 '검사기에서 찾은 것' 4번, 소유자 선별 2026-11-25).
+# 예전에는 마지막 하나만 적용했다. 함께 적용할 수 없는 조합(drop 이 섞임)만 오류다. 새 구문은 없다.
+guide("if-broken-conflict", "`깨졌을 때의 동작이 맞지 않습니다`",
+      "한 사건에 걸린 가정과 타이머 가운데 `drop`이 있는 것과 없는 것이 섞여, 함께 깨졌을 때 사건을 버릴지 표대로 처리할지 정해지지 않는다.",
+      ["그 사건에 걸린 문장들의 `if broken`이 모두 `drop`을 적거나 모두 적지 않게 맞춘다.",
+       "어느 쪽이 맞는지 요청에서 알 수 없으면 질문에 올린다."],
+      ["opaque-assumption"], "conditional")
+entry("broken-conflict", "error", "오류",
+      "{id}: 사건 {event} 에 걸린 {other} 와(과) 깨졌을 때의 동작이 맞지 않습니다. {drop_id} 은(는) drop 으로 사건을 버리고 "
+      "{keep_id} 은(는) 표대로 처리하므로, 함께 깨지면 어느 쪽을 따를지 정할 수 없습니다",
+      "if-broken-conflict", "syntax")
 
 
 # ───────────────────────── 구역: lint (조용히 받던 입력의 경고, G9와 발견 13) ─────────────────────────
@@ -493,6 +514,23 @@ entry("clause-changed", "note", "변경", "{id}: {clause} 이(가) 바뀌었습�
 # C-20 발견 13: diff 가 새 쪽의 어휘와 범위를 읽는다. 강화·약화로 나누는 규칙이 없어 '변경'으로 둔다(동치 아님)
 entry("vocabulary-changed", "note", "변경", "어휘 파일의 내용이 바뀌었습니다: {before} → {after} (줄 {n}개)", "changed")
 entry("world-changed", "note", "변경", "범위 파일의 내용이 바뀌었습니다: {before} → {after} (줄 {n}개)", "changed")
+# PR #45 의 구멍 2: 동작의 비교가 보지 않는 표의 글. 강화와 약화로 나누는 규칙이 없어 '변경'으로 둔다
+entry("ending-changed", "note", "변경", "{id}: {cells} 의 끝이 바뀌었습니다: {before} → {after}", "changed")
+entry("impossible-removed", "warning", "약화", "{id}: {cells} 이(가) 더는 impossible 이 아닙니다: {before} → {after}",
+      "weakened")
+entry("impossible-added", "note", "강화", "{id}: {cells} 이(가) impossible 이 되었습니다: {before} → {after}", "changed")
+# approved: 줄을 unapproved 로 되돌림. 진술을 고칠 때 늘 하는 일이라 판정에 세지 않는다
+entry("approval-reset", "note", "참고", "approved: 줄이 바뀌었습니다: {before} → {after}. 사람의 승인을 다시 받습니다",
+      "approval-reset")
+# 같은 번호의 문장이 다른 절로 옮겨 감. 검사하는 절에서 delegated·outside 로 옮기면 약화
+entry("statement-moved-out", "warning", "약화", "{id}: {before} 에서 {after} 로 옮겼습니다. 검사기가 더는 확인하지 않습니다",
+      "weakened")
+entry("statement-moved-in", "note", "강화", "{id}: {before} 에서 {after} 로 옮겼습니다", "changed")
+entry("statement-moved", "note", "변경", "{id}: {before} 에서 {after} 로 옮겼습니다", "changed")
+# PR #45 의 구멍 3: 범위를 바꿨는데 새 어휘로 이전 범위를 읽지 못해, 새 진술을 이전 범위에서 탐색하지 못함
+entry("old-world-unexplored", "error", "오류",
+      "범위가 바뀌었는데 새 어휘로 이전 범위를 읽지 못해 새 진술을 이전 범위 {world} 에서 탐색하지 못했습니다. "
+      "범위를 줄여 실패를 감추지 않았는지 이 diff 로는 알 수 없습니다", "unexplored")
 entry("behaviour-uncompared", "note", "참고",
       "새 어휘로는 이전 범위 {world} 에서 동작을 견주지 못했습니다: {reason}", "changed",
       parts={"instances": "생애 주기 대상의 인스턴스가 달라집니다 ({before} → {after})"})

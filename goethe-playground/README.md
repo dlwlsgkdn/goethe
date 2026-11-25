@@ -46,7 +46,7 @@ Goethe의 작성법을 익히고 프로토타이핑을 해 볼 수 있는 웹 �
 | --- | --- |
 | [`docs/design.md`](docs/design.md) | 구현 설계: 화면, 엔진, 검사기에 요구하는 변경, 레슨, 단계별 계획, 위험, 정한 것 |
 | [`docs/research/`](docs/research/) | 설계의 근거가 된 조사 보고서와 독립 설계안 |
-| [`docs/measurements/`](docs/measurements/) | 단계마다 잰 것. 준비 단계의 AI 초안 통과율, 0단계의 Pyodide 시간과 견본의 폭, 1단계의 자체 검사와 감시 장치, 2단계의 작업실 전환(PG-03)과 틀 다시 쓰기(PG-04) |
+| [`docs/measurements/`](docs/measurements/) | 단계마다 잰 것. 준비 단계의 AI 초안 통과율, 0단계의 Pyodide 시간과 견본의 폭, 1단계의 자체 검사와 감시 장치, 2단계의 작업실 전환(PG-03)과 틀 다시 쓰기(PG-04), 새 어휘 틀(PG-11) |
 | [`research/`](research/) | 설계와 측정에 쓴 실험 자료. 작업 당시의 기록입니다 |
 | [`press/`](press/) | 빌드 `build.py`, 격리 실행 층 `runner.py`(빌드와 브라우저가 같은 파일을 씁니다), 테스트 `test_press.py`, 판 번호 `versions.json` |
 | [`frames/`](frames/) | 틀 다섯의 카드(`card.json`), goethe-lang에 짝이 없는 견본, 견본이 있는 네 틀이 함께 쓰는 `common.json`, "새 어휘" 틀의 뼈대(`newvocab/skeleton.goethe`). 문서 승인과 회의실 예약의 견본은 `goethe-lang/tests/fixtures/`에서 읽습니다 |

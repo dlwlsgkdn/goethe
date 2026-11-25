@@ -1,0 +1,2 @@
+# o1 의 둘째 승인은 A1 을, 결제를 요청하지 않은 o2 의 승인은 A1 과 A3 을 함께 깬다
+monitor two_assumptions.goethe log_two_broken.jsonl

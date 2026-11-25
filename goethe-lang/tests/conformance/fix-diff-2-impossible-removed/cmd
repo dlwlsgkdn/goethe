@@ -1,0 +1,2 @@
+# 구멍 2: 10행의 impossible 이던 Paid 의 PaymentApproved 를 도달 가능한 9행의 ignored 로 옮김. check 는 통과하고 동작도 같지만 impossible 이 빠져 '약화', 종료 코드 1(예전에는 동치)
+diff place_order.goethe impossible_into_ignored.goethe

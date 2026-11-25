@@ -1,0 +1,94 @@
+{
+  "format": 3,
+  "command": "diff",
+  "exit": 0,
+  "summary": {
+    "result": "pass",
+    "errors": 0,
+    "warnings": 0,
+    "notes": 1
+  },
+  "diagnostics": [
+    {
+      "code": "impossible-added",
+      "severity": "note",
+      "label": "강화",
+      "kind": null,
+      "message": "lifecycle #10: Paid 에서 PaymentApproved 이(가) impossible 이 되었습니다: #9 ignored → impossible since A1",
+      "who": null,
+      "location": {
+        "file": "place_order.goethe",
+        "role": "feature",
+        "line": 29,
+        "section": "lifecycle",
+        "row": "10",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "id": "lifecycle #10",
+        "cells": "Paid 에서 PaymentApproved",
+        "before": "#9 ignored",
+        "after": "impossible since A1"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "old": "impossible_into_ignored.goethe",
+  "new": "place_order.goethe",
+  "behaviour": [],
+  "guarantees": [
+    {
+      "code": "impossible-added",
+      "severity": "note",
+      "label": "강화",
+      "kind": null,
+      "message": "lifecycle #10: Paid 에서 PaymentApproved 이(가) impossible 이 되었습니다: #9 ignored → impossible since A1",
+      "who": null,
+      "location": {
+        "file": "place_order.goethe",
+        "role": "feature",
+        "line": 29,
+        "section": "lifecycle",
+        "row": "10",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "id": "lifecycle #10",
+        "cells": "Paid 에서 PaymentApproved",
+        "before": "#9 ignored",
+        "after": "impossible since A1"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "self_check": [],
+  "conflicts": [],
+  "changed": true,
+  "weakened": []
+}

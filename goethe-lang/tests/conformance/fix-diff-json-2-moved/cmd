@@ -1,0 +1,2 @@
+# D1 을 delegated 에서 outside 로 옮김(statement-moved 의 변경), 종료 코드 0. 그 전에는 동치
+diff place_order.goethe d1_outside.goethe --json

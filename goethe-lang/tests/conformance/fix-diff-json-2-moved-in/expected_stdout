@@ -1,0 +1,92 @@
+{
+  "format": 3,
+  "command": "diff",
+  "exit": 0,
+  "summary": {
+    "result": "pass",
+    "errors": 0,
+    "warnings": 0,
+    "notes": 1
+  },
+  "diagnostics": [
+    {
+      "code": "statement-moved-in",
+      "severity": "note",
+      "label": "강화",
+      "kind": null,
+      "message": "I3: delegated 에서 always 로 옮겼습니다",
+      "who": null,
+      "location": {
+        "file": "i3_no_requires.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": "I3"
+      },
+      "trace": null,
+      "params": {
+        "id": "I3",
+        "before": "delegated",
+        "after": "always"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "old": "i3_delegated.goethe",
+  "new": "i3_no_requires.goethe",
+  "behaviour": [],
+  "guarantees": [
+    {
+      "code": "statement-moved-in",
+      "severity": "note",
+      "label": "강화",
+      "kind": null,
+      "message": "I3: delegated 에서 always 로 옮겼습니다",
+      "who": null,
+      "location": {
+        "file": "i3_no_requires.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": "I3"
+      },
+      "trace": null,
+      "params": {
+        "id": "I3",
+        "before": "delegated",
+        "after": "always"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "self_check": [],
+  "conflicts": [],
+  "changed": true,
+  "weakened": []
+}

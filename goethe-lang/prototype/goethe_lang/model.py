@@ -122,7 +122,13 @@ class Model:
         self._cellkeys = {}
         self.cidx = {(e, o): i for i, (e, o) in
                      enumerate((e, o) for e in self.tracked for o in self.order_ids)}
-        self.constraint_for = {e: c for c in self.constraints for e in c["events"]}
+        # 사건마다 그 사건을 제약하는 가정과 타이머 모두(적힌 순서). 예전에는 마지막 하나만 남겨
+        # 앞의 것이 말없이 빠졌다(PR #45 의 '검사기에서 찾은 것' 4번). 모두 함께 적용한다.
+        self.constraints_for = {}
+        for c in self.constraints:
+            for e in c["events"]:
+                if c not in self.constraints_for.setdefault(e, []):
+                    self.constraints_for[e].append(c)
         self.last_saturated = []   # 마지막 step 에서 상한 CAP 에 이른 뒤에도 일어난 사건들(포화). 탐색이 보고한다
         self.where = expr_places(feat)
         self.rows = {}
@@ -282,6 +288,13 @@ class Model:
         counts = st[2]
         return counts[idx[0]] >= 1 and sum(counts[i] for i in idx[1]) < c["max"]
 
+    def broken(self, st, evn, o):
+        """st 에서 사건 evn(인스턴스 o)이 깨는 가정과 타이머들(적힌 순서). 비었으면 가정 아래에서 일어날 수 있는 사건이다."""
+        return [c for c in self.constraints_for.get(evn, ()) if not self.constraint_ok(st, c, o)]
+
+    def allowed(self, st, evn, o):
+        return not self.broken(st, evn, o)
+
     def step(self, st, evn, o, constraints=True):
         """st 에 사건 evn(인스턴스 o)을 넣은 결과. constraints 가 거짓이면 가정과 타이머를 보지 않는다.
 
@@ -314,19 +327,27 @@ class Model:
                     self.last_saturated.append(e)
                 cs[i] = min(self.CAP, cs[i] + 1)
 
-        c = self.constraint_for.get(evn) if constraints else None
-        if c and not self.constraint_ok(st, c, o):
-            em = [(a, o) for a in c["broken_emits"]]
+        bad = self.broken(st, evn, o) if constraints else []
+        if bad:
+            # 깨진 문장마다의 동작을 모은다. 내보낼 사건은 문장들이 그 사건을 내보내는 횟수 가운데 가장 큰 만큼이다
+            # (둘 다 emit Alert 이면 Alert 하나). 적힌 순서와 무관하고, 문장 하나만 깨지면 예전과 같다. 한 사건에 걸린
+            # 문장들의 drop 은 모두 같다(다르면 읽을 때 broken-conflict 오류다. if broken 이 없는 문장은 닫힘 검사가 짚는다)
+            most = {}
+            for c in bad:
+                for a in c["broken_emits"]:
+                    most[a] = max(most.get(a, 0), c["broken_emits"].count(a))
+            em = [(a, o) for a in most for _ in range(most[a])]
             for a, _ in em:
                 bump(a)
-            if c.get("drop", True):
-                return Res((st[0], st[1], tuple(cs)), em, None, "broken", c["id"])
+            info = ", ".join(c["id"] for c in bad)
+            if any(c.get("drop", True) for c in bad):
+                return Res((st[0], st[1], tuple(cs)), em, None, "broken", info)
             # drop 이 없으면 깨진 사건도 표대로 처리하고, if broken 의 사건을 함께 내보낸다(C-20 비교, 발견 12)
             sat = self.last_saturated
             r = self.step((st[0], st[1], tuple(cs)), evn, o, constraints=False)
             self.last_saturated = sat + self.last_saturated
             if r.kind in ("transition", "ignored"):
-                return Res(r.st, em + r.em, r.row, r.kind, c["id"])
+                return Res(r.st, em + r.em, r.row, r.kind, info)
             return r
         cur = os_[self.oidx[o]]
         rows = self.rows.get((cur, evn), [])

@@ -1,0 +1,396 @@
+{
+  "format": 3,
+  "command": "diff",
+  "exit": 1,
+  "summary": {
+    "result": "fail",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 5
+  },
+  "diagnostics": [
+    {
+      "code": "behaviour-uncompared",
+      "severity": "note",
+      "label": "참고",
+      "kind": null,
+      "message": "새 어휘로는 이전 범위 small.world 에서 동작을 견주지 못했습니다: 세계 파일을 해석하지 못했습니다: stock A: on_hand 3 (Stock 에 없는 필드 on_hand)",
+      "who": null,
+      "location": {
+        "file": "new/place_order.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "world": "small.world",
+        "reason": "세계 파일을 해석하지 못했습니다: stock A: on_hand 3 (Stock 에 없는 필드 on_hand)"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "statement-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "I1: 문장이 바뀌었습니다",
+      "who": null,
+      "location": {
+        "file": "new/place_order.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": "I1"
+      },
+      "trace": null,
+      "params": {
+        "id": "I1"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "clause-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "observes: emitted 이(가) 바뀌었습니다: Alert, OrderConfirmed, OrderRejected, PaymentRequested, RefundRequested, StockReleased, StockReserved → Alert, OrderConfirmed, PaymentRequested, RefundRequested, StockReleased, StockReserved",
+      "who": null,
+      "location": {
+        "file": "new/place_order.goethe",
+        "role": "feature",
+        "line": null,
+        "section": "observes",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "id": "observes",
+        "clause": "emitted",
+        "before": "Alert, OrderConfirmed, OrderRejected, PaymentRequested, RefundRequested, StockReleased, StockReserved",
+        "after": "Alert, OrderConfirmed, PaymentRequested, RefundRequested, StockReleased, StockReserved"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "vocabulary-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "어휘 파일의 내용이 바뀌었습니다: commerce.goethe → new/commerce.goethe (줄 2개)",
+      "who": null,
+      "location": {
+        "file": "new/commerce.goethe",
+        "role": "vocabulary",
+        "line": 16,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "before": "commerce.goethe",
+        "after": "new/commerce.goethe",
+        "n": 2
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "world-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "범위 파일의 내용이 바뀌었습니다: small.world → new/small.world (줄 4개)",
+      "who": null,
+      "location": {
+        "file": "new/small.world",
+        "role": "world",
+        "line": 3,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "before": "small.world",
+        "after": "new/small.world",
+        "n": 4
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "old-world-unexplored",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "범위가 바뀌었는데 새 어휘로 이전 범위를 읽지 못해 새 진술을 이전 범위 small.world 에서 탐색하지 못했습니다. 범위를 줄여 실패를 감추지 않았는지 이 diff 로는 알 수 없습니다",
+      "who": null,
+      "location": {
+        "file": "new/place_order.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "world": "small.world",
+        "reason": "세계 파일을 해석하지 못했습니다: stock A: on_hand 3 (Stock 에 없는 필드 on_hand)"
+      },
+      "repairs": {
+        "allowed": [
+          "어휘를 바꾼 변경과 범위를 바꾼 변경을 나눠 diff 를 따로 돌린다.",
+          "나눌 수 없으면(필드 이름을 바꾼 경우 따위) 새 범위가 이전 범위의 개체를 모두 담는지 사람에게 확인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "old": "place_order.goethe",
+  "new": "place_order.goethe",
+  "behaviour": null,
+  "guarantees": [
+    {
+      "code": "statement-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "I1: 문장이 바뀌었습니다",
+      "who": null,
+      "location": {
+        "file": "new/place_order.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": "I1"
+      },
+      "trace": null,
+      "params": {
+        "id": "I1"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "clause-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "observes: emitted 이(가) 바뀌었습니다: Alert, OrderConfirmed, OrderRejected, PaymentRequested, RefundRequested, StockReleased, StockReserved → Alert, OrderConfirmed, PaymentRequested, RefundRequested, StockReleased, StockReserved",
+      "who": null,
+      "location": {
+        "file": "new/place_order.goethe",
+        "role": "feature",
+        "line": null,
+        "section": "observes",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "id": "observes",
+        "clause": "emitted",
+        "before": "Alert, OrderConfirmed, OrderRejected, PaymentRequested, RefundRequested, StockReleased, StockReserved",
+        "after": "Alert, OrderConfirmed, PaymentRequested, RefundRequested, StockReleased, StockReserved"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "vocabulary-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "어휘 파일의 내용이 바뀌었습니다: commerce.goethe → new/commerce.goethe (줄 2개)",
+      "who": null,
+      "location": {
+        "file": "new/commerce.goethe",
+        "role": "vocabulary",
+        "line": 16,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "before": "commerce.goethe",
+        "after": "new/commerce.goethe",
+        "n": 2
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "world-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "범위 파일의 내용이 바뀌었습니다: small.world → new/small.world (줄 4개)",
+      "who": null,
+      "location": {
+        "file": "new/small.world",
+        "role": "world",
+        "line": 3,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "before": "small.world",
+        "after": "new/small.world",
+        "n": 4
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "self_check": [
+    {
+      "code": "old-world-unexplored",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "범위가 바뀌었는데 새 어휘로 이전 범위를 읽지 못해 새 진술을 이전 범위 small.world 에서 탐색하지 못했습니다. 범위를 줄여 실패를 감추지 않았는지 이 diff 로는 알 수 없습니다",
+      "who": null,
+      "location": {
+        "file": "new/place_order.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "world": "small.world",
+        "reason": "세계 파일을 해석하지 못했습니다: stock A: on_hand 3 (Stock 에 없는 필드 on_hand)"
+      },
+      "repairs": {
+        "allowed": [
+          "어휘를 바꾼 변경과 범위를 바꾼 변경을 나눠 diff 를 따로 돌린다.",
+          "나눌 수 없으면(필드 이름을 바꾼 경우 따위) 새 범위가 이전 범위의 개체를 모두 담는지 사람에게 확인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "conflicts": [],
+  "changed": true,
+  "weakened": []
+}

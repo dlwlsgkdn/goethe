@@ -1,0 +1,2 @@
+# 구멍 2: 예시 E1 을 지움. '약화', 종료 코드 1(예전에는 동치, 종료 코드 0)
+diff place_order.goethe example_removed.goethe
