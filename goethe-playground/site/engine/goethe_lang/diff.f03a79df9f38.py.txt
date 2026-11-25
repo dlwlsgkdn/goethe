@@ -57,9 +57,9 @@ def stmt_index(feat, subject=None):
     idx, seen = {}, {}
 
     def put(sid, section, entry):
-        # 예시는 사람이 답한 것이어서 다른 문장과 짝짓지 않는다. 열쇠의 앞에 '\x01'을 붙여 이름표를 나눈다
-        # (보이는 이름은 그대로 sid 이고, 정렬하면 문장 뒤에 온다)
-        base = ("\x01" + sid) if section == "examples" else sid
+        # 예시는 사람이 답한 것이어서 다른 문장과 짝짓지 않는다. 열쇠의 앞에 '\x7f'를 붙여 이름표를 나눈다
+        # (보이는 이름은 그대로 sid 이고, '\x7f'는 영문자보다 뒤이므로 정렬하면 문장 뒤에 온다)
+        base = ("\x7f" + sid) if section == "examples" else sid
         key = base
         if key in idx:
             seen[base] = seen.get(base, 1) + 1
@@ -192,7 +192,7 @@ def guarantee_changes(old, new, at, subjects=(None, None)):
     for key in sorted(set(io) | set(inw)):
         e = inw.get(key) or io[key]
         sid, section = e[3], e[4]
-        name = key.lstrip("\x01")          # 보이는 이름
+        name = key.lstrip("\x7f")          # 보이는 이름
         where = dict(at, statement=None if sid in ("lifecycle", "feature", "observes") else sid)
         if section in ("examples", "observes"):     # 예전부터 있던 문장의 진단은 자리의 꼴을 그대로 둔다
             where["section"] = section
@@ -346,9 +346,20 @@ def run_diff(args):
         if any(c["code"] == "world-changed" for c in changes):
             # 범위를 바꾼 새 진술은 이전 범위(동작을 견준 범위)에서도 탐색한다. 범위를 줄여 실패를 감추지 못하게 한다.
             # 예전 diff 가 새 진술을 이전 범위로 검사하던 보증을 그대로 둔다
-            if read_old:     # 동작을 견주지 못했어도(생애 주기 대상의 인스턴스가 달라짐) 새 어휘로 읽은 이전 범위에서 탐색한다
+            if read_old and uncompared is None:
                 m_cmp = Model(vocab_own, new_, world_cmp)
                 found += exploration_problems(m_cmp, explore(m_cmp, args.max_states))
+            elif read_old:
+                # 동작을 견주지 못했어도(생애 주기 대상의 인스턴스가 달라짐) 새 어휘로 읽은 이전 범위에서 탐색한다.
+                # 이 범위는 diff 의 앞에서 검사하지 않았으므로, 탐색하지 못하면 멈추지 않고 탐색하지 못했다는 오류로 둔다
+                # (셋째 검토가 찾은 것. 예전에는 여기서 종료 코드 2로 멈춰 나머지 보고가 없어졌다)
+                try:
+                    check_world_stocks(world_cmp)
+                    m_cmp = Model(vocab_own, new_, world_cmp)
+                    found += exploration_problems(m_cmp, explore(m_cmp, args.max_states))
+                except GoetheError as e:
+                    found.append(diag("old-world-unexplored", new_at, world=rel(world.path),
+                                      reason=e.diagnostics[0].message))
             else:
                 # 새 어휘로 이전 범위를 읽지 못하면 이전 범위에서 탐색할 수 없다. 예전에는 새 범위에서만 검사하고 지나가서,
                 # 어휘와 범위를 함께 바꿔 실패를 감출 수 있었다(PR #45 의 구멍 3). 감췄는지 알 수 없으므로 실패로 둔다

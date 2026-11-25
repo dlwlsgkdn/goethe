@@ -311,6 +311,42 @@ class ReviewTest(FixDiff):
         self.assertEqual(code, 1, out)
         self.assertIn("o1.state equals Paid", out.split("두 진술의 자체 검사")[1].split("사람이 이전에")[0])
 
+    def test_unreadable_old_world_after_subject_change_does_not_abort(self):
+        # 새 어휘가 생애 주기의 대상을 Cart 로 옮기고 범위도 바뀜. 이전 범위의 cart c1 은 재고에 없는 Z 를 담는다
+        # (이전 어휘로는 Cart 가 대상이 아니어서 check 가 보지 않는다). 셋째 검토 전에는 새 어휘로 읽은 이전 범위를
+        # 탐색하다 종료 코드 2로 멈춰 자체 검사와 판정이 없어졌다. 지금은 탐색하지 못했다는 오류로 남고 종료 코드 1
+        voc = self.read("commerce.goethe").replace("entity OrderLine",
+                                                   "entity Cart\n  lines : list of OrderLine, at least 1 item, unique by sku\n\nentity OrderLine", 1)
+        state = "  state : one of Draft, AwaitingPayment, Paid, Cancelled\n"
+        self.assertIn(state, voc)
+        cut = self.read("place_order.goethe")
+        old = cut[:cut.index("examples")] + "examples\n  none\n"
+        os.makedirs(os.path.join(self.dir, "c", "new"))
+        self.write("c/commerce.goethe", voc)
+        self.write("c/small.world", self.read("small.world") + "  cart c1: Z x 1\n")
+        self.write("c/old.goethe", old)
+        nv = voc.replace(state, "", 1).replace("entity Cart\n", "entity Cart\n" + state, 1)
+        self.write("c/new/commerce.goethe", nv)
+        self.write("c/new/small.world", self.read("small.world") + "  cart c1: A x 1\n  cart c2: B x 1\n")
+        new = (old.replace("Order.state", "Cart.state").replace("orders", "carts").replace("(order)", "(cart)")
+               .replace("order.", "cart.").replace("every order ", "every cart "))
+        self.write("c/new/new.goethe", new)
+        code, out = self.run_goethe("check c/old.goethe")
+        if code != 0:
+            self.skipTest("이전 진술이 check 를 통과하지 않음: " + out[-300:])
+        res = self.diff_json("c/old.goethe", "c/new/new.goethe")
+        self.assertEqual(res["errors"], [], res["errors"])
+        self.assertEqual(res["exit"], 1)
+        self.assertIn("old-world-unexplored", [p["code"] for p in res["self_check"]])
+        self.assertIn("conflicts", res)
+
+    def test_examples_are_listed_after_statements(self):
+        s = self.read("place_order.goethe").replace("given Inventory.I2", "given Inventory.I3", 1)
+        cut = s.index("  E2  trace")
+        self.write("ord.goethe", s[:cut])
+        code, out, verdict = self.diff("place_order.goethe", "ord.goethe")
+        self.assertLess(out.index("I1: given"), out.index("E2 이(가) 삭제"), out)
+
     def test_subject_written_or_not_is_the_same(self):
         self.variant("s.goethe", ("lifecycle Order.state                     resting:",
                                   "lifecycle                                 resting:"))
