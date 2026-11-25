@@ -110,7 +110,7 @@
       }
     ],
     "frame": "order",
-    "idlePerCheck": 8,
+    "idlePerCheck": 8.75,
     "sample": "place-order"
   }
 }
