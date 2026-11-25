@@ -359,7 +359,7 @@ const checkVerdict = (run) => (isVocabFrame() ? vocabVerdictParts(run) : verdict
 
 const FRAME_OFF = {
   questions: "이 틀의 기능 파일은 작업실이 대는 뼈대라 뽑을 질문이 없습니다.",
-  diff: "이 틀의 기능 파일은 작업실이 대는 뼈대라 견줄 진술이 없습니다. 의미 diff 는 어휘와 범위의 차이를 보지 않습니다.",
+  diff: "이 틀의 기능 파일은 작업실이 대는 뼈대라 견줄 진술이 없습니다. 작업실의 [직전 판과 견주기]는 기능 파일만 견줍니다.",
   brief: "청탁서는 기능의 진술을 AI에게 맡기는 글입니다. 어휘는 사람이 쓰고 확정하므로 이 틀에서는 싣지 않습니다.",
 };
 
@@ -839,7 +839,7 @@ function notesFor(run, kind) {
     out.push("출력에 남는 \"주문\" 낱말은 검사기의 주문 도메인에서 온 것입니다. 이 틀에서는 청탁한 대상으로 읽으십시오.");
   }
   if (kind === "diff") {
-    out.push("의미 diff 는 어휘와 범위의 차이를 보지 못합니다. 두 판 모두 지금의 어휘와 범위로 돌았습니다.");
+    out.push("작업실은 직전 판의 기능 파일만 지금의 어휘와 범위 옆에 놓고 견줍니다. 두 판 모두 지금의 어휘와 범위로 돌았습니다.");
   }
   if (hasCode(run, "bad-arguments")) {
     out.push("검사기가 명령의 인자를 받지 못했습니다. 파일 이름에 공백이나 특수한 글자가 없는지 보십시오.");
@@ -1154,7 +1154,7 @@ function diffBase(f) {
   const base = f.feature.text !== p.files.feature.text ? p : S.previous;
   if (!base) return { ok: false, why: "견줄 직전 판이 없습니다. 기능 파일을 고친 뒤에 누르십시오." };
   if (base.files.vocab.text !== f.vocab.text || base.files.world.text !== f.world.text) {
-    return { ok: false, why: "어휘나 범위가 바뀌어 의미 diff 를 낼 수 없습니다. diff 는 새 진술의 어휘와 범위를 버리고 옛것으로 양쪽을 돌리기 때문입니다." };
+    return { ok: false, why: "어휘나 범위가 바뀌어 직전 판과 견줄 수 없습니다. 작업실은 직전 판의 기능 파일만 지금의 어휘와 범위 옆에 놓고 돌리므로, 직전 판을 제 어휘와 범위로 돌리지 못하기 때문입니다." };
   }
   if (base.files.feature.text === f.feature.text) return { ok: false, why: "직전 판과 기능 파일이 같습니다." };
   return { ok: true, base };
@@ -1296,7 +1296,9 @@ async function compare() {
   S.extraNotes = [];
   const run = res.result.runs[0];
   showRuns([...S.shown, { run, kind: "diff", prev: null }]);
-  if (run.exit === 2) showSpot(run, f, { keepOld: true });
+  // 읽지 못한 판(종료 2)뿐 아니라 자체 검사가 실패한 판(종료 1)에서도 지금 원고에 놓인 첫 오류를 고른다.
+  // 고를 오류가 없으면(보증만 약해졌거나 오류가 칸에 없는 직전 판에 놓였으면) 앞서 적은 자리를 그대로 둔다.
+  if (run.exit !== 0) showSpot(run, f, { keepOld: true });
   setVerdict(verdictParts(run, "diff"));
   revealVerdict();
   return { run };

@@ -631,6 +631,63 @@ async function main() {
     const tail = (s) => s.split("\n").slice(1).map((l) => l.replace(place, "$1<파일>:$2:")).join("\n");
     row("직전 판과 견주기: 데모의 diff 와 같다 (첫 줄과 자리 머리의 파일 이름만 빼고, 줄 번호는 견줌)", r.run && tail(r.run.stdout) === tail(demo.stdout) && r.run.exit === demo.exit,
       r.run ? firstDiff(tail(r.run.stdout), tail(demo.stdout)) || `종료 ${r.run.exit}` : JSON.stringify(r));
+
+    // diff 의 자체 검사가 실패한 판(종료 코드 1이고 자리가 있는 오류)에서도 틀린 자리를 고른다(PG-12).
+    // 위의 견주기가 그 판이다: 바꾼 원고는 찍지 않았고, 자체 검사의 첫 오류(observes 의 송신 사건)가 지금 원고에 놓인다.
+    // 기대하는 줄은 결과에서 읽지 않고 원문에서 센다. 고르는 차례는 [찍기]와 같다(심각도가 오류인 첫 진단).
+    {
+      const t = w.document.getElementById("f-feature");
+      const v = t.value;
+      const want = v.split("\n").indexOf("observes") + 1;
+      const s0 = t.selectionStart, e0 = t.selectionEnd;
+      const line = v.slice(0, s0).split("\n").length;
+      const spot = w.document.getElementById("spot");
+      const first = r.run ? r.run.result.diagnostics.filter((d) => d.severity === "error")[0] : null;
+      const ok = Boolean(r.run) && r.run.exit === 1 && Boolean(first) && first.location.line === want && want > 0 && line === want
+        && v.slice(s0, e0) === "observes" && w.document.activeElement === t && !spot.hidden && spot.textContent.includes(`${want}번째 줄`);
+      row("틀린 줄: diff 의 자체 검사가 실패한 판에서 틀린 자리가 원문 입력에서 선택된다", ok,
+        `diff 종료 ${r.run ? r.run.exit : "?"} · ${t.id} ${line}번째 줄 (기대 ${want}) · 고른 글 ${JSON.stringify(v.slice(s0, e0)).slice(0, 40)} · ${spot.hidden ? "자리 줄 없음" : spot.textContent}`);
+    }
+  }
+
+  // 보증만 약해진 diff(종료 코드 1이지만 자리가 있는 오류가 없다)에서는 틀린 자리를 고르지 않는다.
+  {
+    api.selectFrame("order", "place-order");
+    await api.print();
+    const ff = w.document.getElementById("f-feature");
+    const old = "      where line.sku equals stock.sku\n      requires checked, tested\n";
+    const fits = ff.value.split(old).length === 2;
+    ff.value = ff.value.replace(old, "      where line.sku equals stock.sku\n      requires checked\n");
+    ff.dispatchEvent(new w.Event("input"));
+    w.document.getElementById("request").focus();
+    const r = await api.compare();
+    const spot = w.document.getElementById("spot");
+    const errs = r.run ? r.run.result.diagnostics.filter((d) => d.severity === "error") : null;
+    row("틀린 줄: 보증만 약해진 diff 에서는 자리를 고르지 않는다", fits && Boolean(r.run) && r.run.exit === 1 && errs.length === 0
+      && r.run.stdout.includes("판정: 보증이 약해졌습니다") && spot.hidden && w.document.activeElement.id === "request",
+      `diff 종료 ${r.run ? r.run.exit : JSON.stringify(r).slice(0, 80)} · 오류 ${errs ? errs.length : "?"}개 · 자리 줄 ${spot.hidden ? "감춤" : spot.textContent} · 초점 ${w.document.activeElement && w.document.activeElement.id}`);
+  }
+
+  // 작업실의 글에 PR #36 전의 diff(새 진술의 어휘와 범위를 버리고 옛것으로 양쪽을 돌림)를 설명하는 문장이 없다(PG-12).
+  {
+    api.selectFrame("order", "place-order");
+    await api.print();
+    const ff = w.document.getElementById("f-feature");
+    ff.value = examples.files["place_order_v2.goethe"];
+    ff.dispatchEvent(new w.Event("input"));
+    const fw = w.document.getElementById("f-world");
+    fw.value = fw.value + "-- 범위를 고침\n";
+    fw.dispatchEvent(new w.Event("input"));
+    const b = w.document.getElementById("btn-diff");
+    const why = b.title;
+    fw.value = fw.value.replace("-- 범위를 고침\n", "");
+    fw.dispatchEvent(new w.Event("input"));
+    await api.compare();
+    const notes = w.document.getElementById("notes").textContent;
+    const stale = /옛것으로|버리고|차이를 보지 못합니다/;
+    row("직전 판과 견주기: 꺼진 까닭과 조판자 주가 지금의 diff 를 말한다", b.disabled === false && why.includes("직전 판의 기능 파일만") && !stale.test(why)
+      && notes.includes("직전 판의 기능 파일만") && !stale.test(notes),
+      `꺼진 까닭 "${why}" · 조판자 주 "${notes.slice(0, 160)}"`);
   }
 
   // 청탁서: 지침 전문과 원고가 실린다.

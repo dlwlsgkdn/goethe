@@ -1,6 +1,6 @@
 # goethe-playground/tools
 
-판을 올릴 때나 CI에서만 돌리는 도구입니다. 사이트를 찍는 빌드는 이 도구들에 기대지 않고, 도구가 남긴 산출물만 읽습니다.
+판을 올릴 때나 검사에서만 돌리는 도구입니다. 사이트를 찍는 빌드는 이 도구들에 기대지 않고, 도구가 남긴 산출물만 읽습니다.
 
 ## subset_fonts.py: 고정폭 글꼴 Goethe Mono
 
@@ -188,7 +188,7 @@ pre, code, textarea {
 
 ## selftest_browser.py: 헤드리스 브라우저로 자체 검사
 
-CI의 selftest job이 쓰는 구동기입니다(설계 문서 8.4절). 빌드는 이 스크립트에 기대지 않습니다. `site/`를 `python3 -m http.server`로 띄우고 Playwright로 브라우저를 열어 두 가지를 봅니다.
+브라우저 selftest의 구동기입니다(설계 문서 8.4절). 빌드는 이 스크립트에 기대지 않습니다. 로컬에서는 `scripts/check.sh --full`이 Playwright가 있는 Python을 찾으면 이 스크립트를 돌리고(없으면 요약에 "건너뜀"으로 남습니다. `--selftest-python <경로>`로 줄 수 있습니다), GitHub Actions에서는 `ci.yml`의 `goethe-playground-selftest`가 주 1회 예약과 손으로 시작할 때 돌립니다. PR마다는 돌지 않습니다(최상위 `CONVENTIONS.md`의 "검사"). `site/`를 `python3 -m http.server`로 띄우고 Playwright로 브라우저를 열어 두 가지를 봅니다.
 
 1. `site/selftest.html?long=1`: 작업실을 iframe으로 열고, 틀 셋의 견본에서 교정지의 `textContent`가 빌드가 네이티브 CLI로 찍은 출력과 같은지, 들이기와 내려받기가 바이트까지 같은지, 검사기가 멈추는 입력에서 Traceback 대신 조판자 주가 뜨는지, 상한 20만의 작업이 30초에 끊기고 다음 작업이 1.5초 안에 받아지는지 봅니다.
 2. 작업실을 390, 1024, 1440px 폭으로 열고 [찍기]를 실제로 눌러 판정 줄이 스크롤 없이 보이는지, 쪽 전체의 가로 스크롤이 없는지 봅니다.
@@ -205,4 +205,4 @@ python3 -m venv ~/.venvs/goethe-selftest
 ~/.venvs/goethe-selftest/bin/python goethe-playground/tools/selftest_browser.py --channel chrome --short
 ```
 
-하나라도 실패하면 종료 코드 1, 브라우저를 띄우지 못하면 2입니다. `--out 경로`를 주면 결과를 JSON으로 남깁니다. CI는 PR마다 Chromium으로, 주 1회는 Firefox와 WebKit으로도 돌립니다. Firefox와 WebKit의 실패는 기록만 하고 검사를 막지 않습니다.
+하나라도 실패하면 종료 코드 1, 브라우저를 띄우지 못하면 2입니다. `--out 경로`를 주면 결과를 JSON으로 남깁니다. Actions의 주 1회 예약 실행은 Chromium, Firefox, WebKit으로 돌립니다. Firefox와 WebKit의 실패는 기록만 하고 실행을 실패로 만들지 않습니다. 손으로 시작할 때는 브라우저를 고르고, 기본값은 Chromium입니다.
