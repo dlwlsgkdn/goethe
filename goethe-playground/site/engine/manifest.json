@@ -2,7 +2,7 @@
   "_about": "엔진과 작업실 자료의 이름과 해시, Pyodide 의 판. press/build.py 가 만든다. 손으로 고치지 않는다.",
   "brief": {
     "file": "brief.json",
-    "sha256": "8ffce35a729f7379a326cb06d2f26101643b85f65b0002fc8d8ed0ddb48597aa"
+    "sha256": "f2c02135962b054698e243aa973102253be96aad4fbecd42d2907a867c2bc0e9"
   },
   "engine": {
     "bytes": 1732,
@@ -95,10 +95,10 @@
           "sha256": "82626e423c607aeb541cefc3034aac7c689e993d077b147aaff0b6c2633aabe3"
         },
         {
-          "bytes": 7718,
-          "file": "goethe_lang/lint.a124b204c903.py.txt",
+          "bytes": 7897,
+          "file": "goethe_lang/lint.26fb3bffc9ce.py.txt",
           "name": "lint.py",
-          "sha256": "a124b204c9033f31c7e0d42c7c2b24b7682633b7e33fb53f9aba6551cd9ebe04"
+          "sha256": "26fb3bffc9ce6e63a282c0beaeab0b2a293b4e0720c35d8d8596ddb7bfbf68a7"
         },
         {
           "bytes": 20964,
@@ -113,10 +113,10 @@
           "sha256": "7466a220993e0525f911571a5cb25697e11a3623992e1a7f9574642357ce5675"
         },
         {
-          "bytes": 19488,
-          "file": "goethe_lang/questions.21e022b13d0f.py.txt",
+          "bytes": 19693,
+          "file": "goethe_lang/questions.f3b1c8404b15.py.txt",
           "name": "questions.py",
-          "sha256": "21e022b13d0f4376748e3aa00b4e88da50d1cd9a5f35b90310b05da3528cd26b"
+          "sha256": "f3b1c8404b1507cf946ae08ec6871c1c2ade2b8258c96c87d4c74e475ef275ae"
         },
         {
           "bytes": 53477,

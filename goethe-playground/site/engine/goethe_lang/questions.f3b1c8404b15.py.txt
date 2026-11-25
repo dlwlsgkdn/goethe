@@ -321,11 +321,13 @@ def run_questions(args, progress=None):
     line = {s["id"]: s.get("line") for s in feat.invariants + feat.within}
     section = {s["id"]: sec for sec, ss in (("always", feat.invariants), ("within", feat.within)) for s in ss}
     res["inactive"] = []
+    # 그 문장을 바꾼 변이(C-05)는 그 문장이 기각할 수 있는 변이로 세지 않는다. 수에서도 뺀다
+    own_count = Counter(m[5] for m in ms if m[5] is not None)
     for sid in stated_ids:
         if kills[sid] == 0:
             res["inactive"].append(add(res, diag(
                 "statement-inactive", {"file": fpath, "role": "feature", "section": section[sid], "statement": sid,
-                                       "line": line[sid]}, who=sid, id=sid, n=len(ms))))
+                                       "line": line[sid]}, who=sid, id=sid, n=len(ms) - own_count[sid])))
     for n, (target, change, op, hit, m2) in enumerate(open_q, 1):
         tr, a, b, r1, r2, o = hit
         q = {"n": n, "target": target, "change": change, "operator": op, "trace": [list(x) for x in tr], "order": o,
