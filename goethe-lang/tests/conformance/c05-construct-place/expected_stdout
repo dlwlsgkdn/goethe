@@ -1,0 +1,1 @@
+오류: construct_place.goethe:20: exactly when 은(는) lifecycle #1 의 when 칸 에 쓸 수 없습니다. 쓸 수 있는 자리는 always 문장, within 문장의 조건, examples 의 expect 입니다

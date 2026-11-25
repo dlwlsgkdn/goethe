@@ -9,6 +9,9 @@
   ("cmp", 비교어, 식, 식)  ("oneof", 식, [이름…])  ("not", 식)  ("and", 식, 식)
   ("forall" 또는 "forsome", 변수, 모음, 식)  ("count", 사건, 식)  ("sum", 식, 변수, 모음, 조건 또는 None)
   ("lookup", 엔티티, 경로)  ("call", 정의 이름, [식…])
+  ("implies", 식, 식)  ("iff", 식, 식)  ("between", 식, 아래 끝, 위 끝, 아래 끝 포함, 위 끝 포함)
+  implies 는 'whenever A: B', iff 는 'A exactly when B', between 은 'x between A and B inclusive' 다(C-05).
+  원문의 between 은 늘 양 끝을 포함한다. 끝을 뺀 between 은 questions 의 변이(endpoint)만 만든다.
   lookup 은 '<엔티티> of <경로>'(예: stock of line.sku)다. 경로의 값을 이름으로 가진 그 엔티티의 인스턴스.
 모음
   ("ents", 엔티티, 상태 목록 또는 None)  ("listof", 목록 필드, 모음)  ("pathcoll", 경로)

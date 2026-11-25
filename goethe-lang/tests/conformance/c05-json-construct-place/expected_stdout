@@ -1,0 +1,94 @@
+{
+  "format": 3,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "construct-place",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "exactly when 은(는) lifecycle #1 의 when 칸 에 쓸 수 없습니다. 쓸 수 있는 자리는 always 문장, within 문장의 조건, examples 의 expect 입니다",
+      "who": null,
+      "location": {
+        "file": "construct_place.goethe",
+        "role": "feature",
+        "line": 20,
+        "section": "lifecycle",
+        "row": "1",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "construct": "exactly when",
+        "place": "lifecycle #1 의 when 칸"
+      },
+      "repairs": {
+        "allowed": [
+          "`always` 문장, `within` 문장의 조건, `expect`로 옮기거나 그 자리에서 쓸 수 있는 식으로 고쳐 쓴다(5절).",
+          "`when` 칸이면 `G`와 `not G`의 짝으로 쓴다.",
+          "어휘의 정의나 사건의 효과에 쓰였으면 어휘를 고치지 않고 사람에게 알린다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          },
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    }
+  ],
+  "errors": [
+    {
+      "code": "construct-place",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "exactly when 은(는) lifecycle #1 의 when 칸 에 쓸 수 없습니다. 쓸 수 있는 자리는 always 문장, within 문장의 조건, examples 의 expect 입니다",
+      "who": null,
+      "location": {
+        "file": "construct_place.goethe",
+        "role": "feature",
+        "line": 20,
+        "section": "lifecycle",
+        "row": "1",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "construct": "exactly when",
+        "place": "lifecycle #1 의 when 칸"
+      },
+      "repairs": {
+        "allowed": [
+          "`always` 문장, `within` 문장의 조건, `expect`로 옮기거나 그 자리에서 쓸 수 있는 식으로 고쳐 쓴다(5절).",
+          "`when` 칸이면 `G`와 `not G`의 짝으로 쓴다.",
+          "어휘의 정의나 사건의 효과에 쓰였으면 어휘를 고치지 않고 사람에게 알린다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          },
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    }
+  ],
+  "warnings": []
+}

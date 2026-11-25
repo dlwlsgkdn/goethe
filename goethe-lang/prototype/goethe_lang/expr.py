@@ -3,6 +3,8 @@
 
 when 칸, always·within 문장, 예시의 expect, 어휘의 define 과 사건의 효과가 모두 이 파서를 쓴다.
 식 트리의 모양은 ir 의 머리말에 있다. 엔티티의 이름, 복수형, 목록 필드는 어휘에서 읽은 ir.Names 로 안다.
+design.md §6 의 규칙 2·3 의 세 구문(whenever, exactly when, between … inclusive)도 여기서 읽는다(C-05).
+쓸 수 있는 자리(결정 62)는 읽은 뒤에 syntax.check_place 가 본다. 파서는 자리를 모른다.
 """
 import re
 
@@ -91,6 +93,18 @@ class Parser:
                 coll = self.coll()
                 self.need(":")
                 return (tag, var, coll, self.bool())
+        # whenever A: B 는 한 방향 함의다. A 는 and 의 단계까지이고, B 는 양화처럼 문장 끝까지 간다(design.md §6).
+        if self.take("whenever"):
+            a = self.conj()
+            self.need(":")
+            return ("implies", a, self.bool())
+        left = self.conj()
+        # A exactly when B 는 양방향 함의다. 양쪽 모두 and 의 단계이고 이어 쓰지 않는다(이으려면 괄호를 쓴다).
+        if self.take("exactly", "when"):
+            return ("iff", left, self.conj())
+        return left
+
+    def conj(self):
         left = self.neg()
         while self.take("and"):
             left = ("and", left, self.neg())
@@ -106,6 +120,14 @@ class Parser:
         for ws in CMP:
             if self.take(*ws):
                 return ("cmp", " ".join(ws), a, self.arith())
+        # between A and B inclusive 는 양 끝을 포함하는 구간이다. inclusive 를 빼면 오류다(기본값 없음, 규칙 1).
+        # 끝마다의 포함 여부를 노드에 두는 것은 변이(questions 의 endpoint)가 한쪽 끝을 뺄 수 있게 하려는 것이다.
+        if self.take("between"):
+            lo = self.arith()
+            self.need_word("and")
+            hi = self.arith()
+            self.need_word("inclusive")
+            return ("between", a, lo, hi, True, True)
         if self.take("is", "one", "of"):
             names = [self.name()]
             while self.sym(","):
