@@ -454,11 +454,21 @@ class QuestionWatchTest(unittest.TestCase):
     브라우저의 Pyodide 는 네이티브보다 느리고(CI 의 브라우저에서 check 가 네이티브의 3배 가까이), 느린 판에서는
     G, T, C 가 함께 늘어난다. 그래서
     이 기계보다 s 배 느린 판(s = 1, 2, 4)을 셈하여 양쪽에 FLOOR 배의 여유가 남는지 본다.
+    다만 비가 판마다 똑같지는 않다. 2026-11-25 에 잰 T/C 는 네이티브 3.9·3.14 에서 14~17, 브라우저(Pyodide 314.0.8)
+    에서 12~14 였다(press/build.py 의 QUESTION_WATCH 주석).
+
+    C 는 한 번에 1.5~3초인 짧은 측정이어서 한 번만 재면 흔들린다. 같은 작업 폴더에서 다섯 번 잰 check 가운데 가장 긴
+    것이 가장 짧은 것의 1.3배(혼자 돌릴 때)에서 1.6배(scripts/check.sh --full 처럼 넷을 함께 돌릴 때)까지 났고, 한 번
+    부풀린 C 가 T/C 를 문턱 아래로 끌어내려 이 시험이 때때로 실패했다. 그래서 C 는 질문 뽑기 앞에서 셋, 뒤에서 둘을
+    재어 그 중앙값을 쓴다. 앞뒤로 나눈 것은 질문 뽑기가 도는 동안의 부하를 함께 담으려는 것이다. G 와 T 는 한 번의
+    질문 뽑기에서 잰 그대로 쓴다.
     """
     FLOOR = 1.5
     SLOWER = (1, 2, 4)
+    CHECKS_BEFORE, CHECKS_AFTER = 3, 2
 
     def test_idle_limit_leaves_room_on_both_sides(self):
+        import statistics
         import time
         w = build.QUESTION_WATCH
         with open(os.path.join(build.ENGINE_DIR, "frames.json"), encoding="utf-8") as fh:
@@ -468,29 +478,41 @@ class QuestionWatchTest(unittest.TestCase):
         names = sample["names"]
         files = build.apply_edits(sample["files"], names, w["edits"], "질문 뽑기의 감시")
         stamps = []
+        checks = []
+        check_argv = json.dumps(build.argv_for("check", names, frames["maxStates"]))
         root = tempfile.mkdtemp()
         try:
             d = runner.open_job(json.dumps(files, ensure_ascii=False), root)
-            c = json.loads(runner.run(d, json.dumps(build.argv_for("check", names, frames["maxStates"]))))
+
+            def check_once():
+                c = json.loads(runner.run(d, check_argv))
+                # 상태 상한 안에서 끝난다.
+                self.assertEqual(c["exit"], 0, c["stdout"][-300:])
+                checks.append(c["ms"])
+
+            for _ in range(self.CHECKS_BEFORE):
+                check_once()
             t0 = time.perf_counter()
             q = json.loads(runner.run(d, json.dumps(build.argv_for("questions", names, frames["maxStates"])),
                                       lambda _: stamps.append(time.perf_counter())))
             t1 = time.perf_counter()
+            for _ in range(self.CHECKS_AFTER):
+                check_once()
             runner.close_job(d)
         finally:
             shutil.rmtree(root, ignore_errors=True)
         # 상태 상한 안에서 끝난다(변이 하나가 상한을 넘으면 질문 뽑기 전체가 오류로 끝난다).
-        self.assertEqual(c["exit"], 0, c["stdout"][-300:])
         self.assertEqual(q["exit"], 0, q["stdout"][-300:])
         self.assertEqual(len(stamps), q["result"]["mutants"])
         marks = [t0] + stamps + [t1]
         gaps = [(b - a) * 1000 for a, b in zip(marks, marks[1:])]
-        g, total, check = max(gaps), (t1 - t0) * 1000, c["ms"]
+        g, total, check = max(gaps), (t1 - t0) * 1000, statistics.median(checks)
         longest = gaps.index(max(gaps))
         for s in self.SLOWER:
             idle = build.question_watch_idle_ms(check * s)
             said = (f"{s}배 느린 판: 정한 시간 {idle:.0f}ms, 가장 긴 간격 {g * s:.0f}ms (변이 {longest + 1}), "
-                    f"질문 뽑기 {total * s:.0f}ms, check {check * s:.0f}ms")
+                    f"질문 뽑기 {total * s:.0f}ms, check {check * s:.0f}ms "
+                    f"(잰 check {', '.join(f'{x * s:.0f}' for x in checks)}ms 의 중앙값)")
             self.assertGreaterEqual(idle, self.FLOOR * g * s, said)
             self.assertLessEqual(idle * self.FLOOR, total * s, said)
 
