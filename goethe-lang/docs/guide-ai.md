@@ -130,10 +130,14 @@ examples
 ```
 조건   := for every <변수> in <모음>: <조건>
         | for some <변수> in <모음>: <조건>
-        | <부정> and <부정> and ...
+        | whenever <곱>: <조건>
+        | <곱> exactly when <곱>
+        | <곱>
+곱     := <부정> and <부정> and ...
 부정   := not <부정> | <비교>
 비교   := <식> at least <식> | <식> at most <식>
         | <식> more than <식> | <식> less than <식> | <식> equals <식>
+        | <식> between <식> and <식> inclusive
         | <식> is one of <이름>, <이름>
         | <정의 이름>(<식>)
 식     := <항> + <항> - <항> ...
@@ -179,7 +183,18 @@ examples
 - 어휘의 머리줄(`vocabulary <이름>`의 줄)에 `owner:`를 적었으면 `human`이어야 한다(`vocabulary-owner`). 값이 비었거나 여럿 가운데 하나라도 `human`이 아니면 오류다. 어휘는 사람이 쓰고 확정한다.
 - `effect-twice`, `define-result`, `vocabulary-owner`는 어휘 파일의 오류다. 어휘를 고치지 않고 사람에게 알린다(8절).
 - 뺄셈의 결과가 음수가 되면 검사가 실패한다. 음수가 되지 않는다는 근거가 되는 불변식을 함께 쓴다.
-- `or`, 곱셈, 나눗셈, `between`, `whenever`, `exactly when`은 지원하지 않는다. `or`가 필요하면 `not (not A and not B)`로 쓰거나, 어휘에 정의를 추가해 달라고 사람에게 제안한다.
+- 함의와 구간은 `design.md` 6절의 규칙 2·3과 결정 62를 따른다.
+
+  | 구문 | 뜻 | 예 |
+  | --- | --- | --- |
+  | `whenever A: B` | 한 방향 함의. A이면 B다. A가 거짓이면 참이고 B를 평가하지 않는다 | `for every order in orders: whenever order.state is one of Paid: count of PaymentApproved(order) equals 1` |
+  | `A exactly when B` | 양방향 함의. A와 B의 참거짓이 같다 | `count of OrderConfirmed(order) at least 1 exactly when order.state is one of Paid` |
+  | `x between A and B inclusive` | 양 끝을 포함하는 구간. `A ≤ x ≤ B`다. `inclusive`를 빼면 오류다 | `stock.reserved between 0 and stock.on_hand inclusive` |
+
+  - `whenever`의 A와 `exactly when`의 양쪽은 `and`의 단계까지다. `whenever`의 B는 `for every`의 본문처럼 문장 끝까지 간다. `exactly when`은 이어 쓰지 않는다. 다른 식과 함께 쓰려면 괄호로 묶는다.
+  - 평가 시점은 쓰인 절을 따른다. `always`는 모든 도달 상태, `within`은 기한 시점, `expect`는 trace 뒤다.
+  - 쓸 수 있는 자리는 `always` 문장, `within` 문장의 조건, `examples`의 `expect`다. `lifecycle`의 `when` 칸은 `G`와 `not G`의 짝이므로 쓰지 않고, 어휘의 정의와 사건의 효과에도 쓰지 않는다. 그 자리에 쓰면 오류다(`construct-place`).
+- `or`, 곱셈, 나눗셈은 지원하지 않는다. `or`가 필요하면 `not (not A and not B)`로 쓰거나, 어휘에 정의를 추가해 달라고 사람에게 제안한다.
 
 ## 6. 좋은 진술을 쓰는 법
 
@@ -285,6 +300,7 @@ class Service:
 | `… 포화` (check) | `saturated` | 탐색이 사건의 횟수를 상한에서 멈춰 셌다. 상한 너머의 횟수는 확인하지 않았다. | 9절 보고의 "검사가 닿지 않는 곳"에 포화된 사건으로 적는다. 상한 너머의 횟수가 뜻을 가르는 문장이면 사람에게 알린다. |
 | `변이를 하나도 기각하지 못한 문장` (questions) | `statement-inactive` | 그 문장이 이 범위의 어떤 변이도 기각하지 않았다. 지키는 것이 없거나, 변이가 그 문장이 지키는 곳을 건드리지 않는다. | 9절 보고의 "검사가 닿지 않는 곳"에 비활성 문장으로 적는다. 문장이 표를 다시 적은 것이면(6절) 지키는 양이나 한계로 고쳐 쓴다. 지우지 않는다. |
 | `구현 … 을(를) 불러오지 못했습니다`, `별도 프로세스`, `시간 제한` (test) | `impl-load`, `impl-process`, `impl-timeout`, `impl-unstable` | 구현을 별도 프로세스에서 불러오거나 돌리지 못했다. | 구현 파일이 `Service` 클래스를 두는지, 불러올 때 예외를 내거나 끝나지 않는지 확인해 고친다. 검사기를 부르거나 고치는 코드를 구현에 두지 않는다. |
+| `… 에 쓸 수 없습니다. 쓸 수 있는 자리는` | `construct-place` | `whenever`, `exactly when`, `between … inclusive`를 쓸 수 없는 자리에 썼다. | `always` 문장, `within` 문장의 조건, `expect`로 옮기거나 그 자리에서 쓸 수 있는 식으로 고쳐 쓴다(5절). `when` 칸이면 `G`와 `not G`의 짝으로 쓴다. 어휘의 정의나 사건의 효과에 쓰였으면 어휘를 고치지 않고 사람에게 알린다. |
 | `깨졌을 때의 동작이 맞지 않습니다` | `broken-conflict` | 한 사건에 걸린 가정과 타이머 가운데 `drop`이 있는 것과 없는 것이 섞여, 함께 깨졌을 때 사건을 버릴지 표대로 처리할지 정해지지 않는다. | 그 사건에 걸린 문장들의 `if broken`이 모두 `drop`을 적거나 모두 적지 않게 맞춘다. 어느 쪽이 맞는지 요청에서 알 수 없으면 질문에 올린다. |
 | `미달` (audit): `요구하는 증거(requires)가 없습니다`, `assumed 는 opaque 가정에만` | `requires-empty`, `assumed-not-allowed` | 문장이 요구하는 증거를 적지 않았거나, 증거가 있어야 하는 문장에 `assumed`를 적어 무엇으로도 확인되지 않는다. | 4절의 표에서 그 문장이 요구할 수 있는 증거를 `requires`로 적는다. 어떤 증거를 요구할지 정할 수 없으면 사람에게 묻는다. |
 | `주의` (audit): 다시 만들지 못한 증거를 무효로 처리함 | `checked-void`, `monitored-void` | 장부의 증거를 감사가 다시 만들어 보니 같은 결과가 나오지 않았다. 장부를 손으로 썼거나, 로그가 바뀌었다. | check, test, monitor를 다시 실행해 증거를 쌓는다. 장부는 도구가 쓰므로 손으로 고치지 않는다. |
@@ -347,6 +363,7 @@ class Service:
 
 - **도메인.** 엔티티와 필드는 어휘에서 읽지만(5절) 다음은 안 된다. 생애 주기는 기능 하나에 하나이고, 사건은 대상 엔티티의 인스턴스 하나만 가리킨다. 사건의 효과는 수 필드를 늘리거나 줄이는 것뿐이고, 목록의 항목과 범위 파일에 적은 정적 필드는 바뀌지 않는다. 범위 파일의 목록 항목은 `<이름> x <수>` 꼴뿐이다. 출력의 일부 문구(`check`의 "주문 N개, 재고 M종", `test`의 위임 D1 줄, `questions`의 "주문 내용")는 주문 접수의 낱말로 남아 있다. 이 한계에 걸리면 진술을 억지로 맞추지 말고 사람에게 알린다.
 - **`policy`.** `none`만 쓸 수 있다.
+- **문장을 바꾼 변이.** `questions`는 `always` 문장, `within`의 조건, `expect`에 쓴 `whenever`, `exactly when`, `between`을 바꾼 변이(방향 바꾸기, 양방향과 한 방향의 교체, 구간 끝 빼기)도 만든다. 이 변이는 표의 동작을 바꾸지 않으므로 사람에게 묻는 질문이 되지 않는다. 바꾼 뜻이 이 범위에서 거짓이면 바꾼 문장 스스로가 기각하고(`expect`면 그 예시가 배제하고), 참이면 원본과 구별되지 않는 변이로 남는다. 문장이 자기 변이만 기각했으면 그 문장은 비활성으로 보고된다.
 - **`proved`.** 증명은 없다.
 - **시간.** `check`는 초 단위를 보지 않는다. 기한의 기점 사건이 `observes`에 있고 탐색에서 일어나는지, 조건이 가리키는 상태가 어휘에 있는지, 조건을 성립시킬 타이머가 걸려 있는지만 확인한다. 초 단위의 기한은 `monitor`가 로그에서 본다.
 - **사건의 횟수.** 탐색은 사건마다의 횟수를 3에서 멈춰 센다. 탐색 중에 실제로 3을 넘으면 `check`가 `주의`로 보고한다. 그 사건의 횟수를 쓰는 문장은 3까지만 확인된 것이므로 9절의 "검사가 닿지 않는 곳"에 적는다.
