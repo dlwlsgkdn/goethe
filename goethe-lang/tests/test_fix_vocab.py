@@ -61,7 +61,7 @@ class ResultTypeTest(FixVocab):
     def test_e5_condition_body_with_number_result(self):
         self.use("commerce_result_count.goethe")
         code, out = self.check()
-        self.assert_error(out, code, "오류: commerce.goethe:23: 정의 all_lines_fit: 결과 타입 Count 은(는) 수인데 "
+        self.assert_error(out, code, "오류: commerce.goethe:45: 정의 all_lines_fit: 결과 타입 Count 은(는) 수인데 "
                                      "본문은 조건(yes or no)입니다")
         self.assertNotIn("[1/4]", out)
 
@@ -72,7 +72,7 @@ class ResultTypeTest(FixVocab):
         d, = doc["diagnostics"]
         self.assertEqual(d["code"], "define-result")
         self.assertEqual(d["location"]["file"], "commerce.goethe")
-        self.assertEqual(d["location"]["line"], 23)
+        self.assertEqual(d["location"]["line"], 45)
         self.assertEqual(d["location"]["role"], "vocabulary")
         self.assertEqual(d["ask_human"], "always")
 
@@ -88,14 +88,14 @@ class ResultTypeTest(FixVocab):
 
     def test_enum_result_is_a_value(self):
         # 결과 타입의 'one of' 는 값이다. 그 낱말을 어휘의 열거값으로 거두지 않는다
-        self.edit("commerce.goethe", "define all_lines_fit(order) : yes or no",
-                  "define all_lines_fit(order) : one of Fits, Short")
+        self.edit("commerce.goethe", "define all_lines_fit(holder) : yes or no",
+                  "define all_lines_fit(holder) : one of Fits, Short")
         code, out = self.check()
         self.assert_error(out, code, "정의 all_lines_fit: 결과 타입 one of Fits, Short 은(는) 수도 조건도 아닌 값인데 "
                                      "본문은 조건(yes or no)입니다")
 
     def test_yes_or_no_spacing_is_not_significant(self):
-        self.edit("commerce.goethe", "define all_lines_fit(order) : yes or no", "define all_lines_fit(order) : yes  or   no")
+        self.edit("commerce.goethe", "define all_lines_fit(holder) : yes or no", "define all_lines_fit(holder) : yes  or   no")
         self.assert_reference()
 
     def test_declared_numeric_type_is_a_number(self):
@@ -197,19 +197,21 @@ class HiddenDefaultsTest(FixVocab):
 
     def test_undeclared_stock_entity_is_not_supplied(self):
         # Commerce 에서 entity Stock 을 지우면 검사기가 대신 두지 않는다. 범위의 stock 줄부터 읽히지 않는다
-        self.edit("commerce.goethe", "entity Stock\n  sku      : Sku\n  on_hand  : Count\n  reserved : Count\n\n", "")
+        self.edit("commerce.goethe", "-- 재고. SKU마다 하나.\nentity Stock\n  sku          : Sku\n  on_hand      : Count\n"
+                  "  reserved     : Count\n  max_per_line : Count\n\n", "")
         code, out = self.check()
         self.assertEqual(code, 2, out)
         self.assertIn("세계 파일을 해석하지 못했습니다: stock A: on_hand 3", out)
 
     def test_undeclared_order_line_is_not_supplied(self):
-        self.edit("commerce.goethe", "entity OrderLine\n  sku      : Sku\n  quantity : Count\n\n", "")
+        # P-06 뒤로 줄 엔티티의 이름이 OrderLine 에서 Line 으로 바뀌었다
+        self.edit("commerce.goethe", "-- 장바구니, 주문서, 주문이 함께 쓰는 줄.\nentity Line\n  sku      : Sku\n  quantity : Count\n\n", "")
         code, out = self.check()
         self.assertEqual(code, 2, out)
-        self.assertIn("어휘의 필드 lines 이(가) 가리키는 엔티티 OrderLine 이(가) 어휘에 없습니다", out)
+        self.assertIn("어휘의 필드 lines 이(가) 가리키는 엔티티 Line 이(가) 어휘에 없습니다", out)
 
     def test_undeclared_lines_field_is_not_supplied(self):
-        self.edit("commerce.goethe", "  lines : list of OrderLine, at least 1 item, unique by sku\n", "")
+        self.edit("commerce.goethe", "  lines    : list of Line, at least 1 item, unique by sku\n", "")
         code, out = self.check()
         self.assertEqual(code, 2, out)
         self.assertIn("Order 에 '<이름> x <수>' 항목을 받을 목록 필드가 하나 있어야 합니다", out)
@@ -235,7 +237,7 @@ class SecondEffectTest(FixVocab):
     def test_x1_second_effect_line(self):
         self.use("commerce_two_effects.goethe")
         code, out = self.check()
-        self.assert_error(out, code, "오류: commerce.goethe:30: 사건 StockReserved 에 effect: 줄이 둘 이상 있습니다. "
+        self.assert_error(out, code, "오류: commerce.goethe:60: 사건 StockReserved 에 effect: 줄이 둘 이상 있습니다. "
                                      "사건 하나에는 효과를 하나만 적을 수 있습니다: "
                                      "stock of line.sku reserved increases by 0")
         for word in ("[L1]", "[I2]", "공허함", "충돌"):
@@ -247,7 +249,7 @@ class SecondEffectTest(FixVocab):
         self.assertEqual(code, 2)
         d, = doc["diagnostics"]
         self.assertEqual(d["code"], "effect-twice")
-        self.assertEqual(d["location"]["line"], 30)
+        self.assertEqual(d["location"]["line"], 60)
 
     def test_x1_other_vocabulary_errors_are_reported_together(self):
         # 둘째 effect 줄은 그 사건을 버리지 않으므로, 다른 오류와 함께 모두 보인다

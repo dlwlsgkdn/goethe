@@ -1,4 +1,4 @@
-기능 PlaceOrder: 진술을 한 군데씩 바꾼 변이 40개를 만들었습니다.
+기능 PlaceOrder: 진술을 한 군데씩 바꾼 변이 41개를 만들었습니다.
 
 검토되지 않은 문장이 기각한 변이 30개  (사람에게 묻지 않습니다)
   - lifecycle #1 의 emits StockReserved: StockReserved 을(를) 내보내지 않음  ⇒  I2, L1 위반
@@ -33,11 +33,14 @@
   - lifecycle #11 의 칸 Cancelled, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반
 
 변이를 하나도 기각하지 못한 문장 1개  (이 범위에서 비활성)
-  주의  I1: 이 범위의 변이 40개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)
+  주의  I1: 이 범위의 변이 41개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)
   탐색을 일찍 멈춘 변이 1개는 그 변이를 기각한 문장을 일부만 셌습니다
 
+이 범위에서 원본과 구별되지 않는 변이 1개  (묻지 않습니다)
+  - 정의 line_within_limit 의 'at most': at most → less than
+
 이미 답한 변이 1개  (examples 가 배제합니다)
-  - 정의 all_lines_fit 의 'at least': at least → more than  ⇒  E1, E2
+  - 정의 line_fits 의 'at least': at least → more than  ⇒  E1, E2
 
 사람이 답해야 하는 질문 9개
 

@@ -282,11 +282,16 @@ define available(stock) : Count
 
 ```
 world small
-  stock A: on_hand 3
-  stock B: on_hand 1
-  order o1: A x 2, B x 1
-  order o2: A x 1
-  order o3: A x 2
+  stock A: on_hand 3, max_per_line 2
+  stock B: on_hand 1, max_per_line 1
+  cart c1: state Frozen, A x 2, B x 1
+  cart c2: state Frozen, A x 2
+  checkout k1: state Open, cart c1, A x 2, B x 1
+  checkout k2: state Open, cart c1, A x 1
+  checkout k3: state Open, cart c2, A x 2
+  order o1: checkout k1, A x 2, B x 1
+  order o2: checkout k2, A x 1
+  order o3: checkout k3, A x 2
 ```
 
 **승인 기록.** 승인한 기능 옆에 `<기능>.approval`을 둡니다(7절). 증거 장부는 도구가 쓰고, 운영 로그는 운영에서 옵니다. 둘 다 손으로 고치지 않습니다.

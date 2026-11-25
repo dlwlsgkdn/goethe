@@ -14,7 +14,7 @@
       "severity": "error",
       "label": "오류",
       "kind": null,
-      "message": "승인 뒤에 진술, 어휘, 범위 가운데 하나가 바뀌었습니다 (기록 c20_changed.approval 의 해시 59057fab0e79, 지금 0b4e8f2ea6e0)",
+      "message": "승인 뒤에 진술, 어휘, 범위 가운데 하나가 바뀌었습니다 (기록 c20_changed.approval 의 해시 68c87e6485d4, 지금 bd2603d30eaf)",
       "who": null,
       "location": {
         "file": "c20_changed.approval",
@@ -27,8 +27,8 @@
       "trace": null,
       "params": {
         "path": "c20_changed.approval",
-        "recorded": "59057fab0e79",
-        "current": "0b4e8f2ea6e0"
+        "recorded": "68c87e6485d4",
+        "current": "bd2603d30eaf"
       },
       "repairs": {
         "allowed": [
@@ -52,7 +52,7 @@
   "errors": [],
   "warnings": [],
   "feature": "PlaceOrder",
-  "spec_hash": "f94a04f88932",
+  "spec_hash": "cae3735c682b",
   "approval": "approved: human, 3 questions",
   "stale": null,
   "void": null,
@@ -217,7 +217,7 @@
     "severity": "error",
     "label": "오류",
     "kind": null,
-    "message": "승인 뒤에 진술, 어휘, 범위 가운데 하나가 바뀌었습니다 (기록 c20_changed.approval 의 해시 59057fab0e79, 지금 0b4e8f2ea6e0)",
+    "message": "승인 뒤에 진술, 어휘, 범위 가운데 하나가 바뀌었습니다 (기록 c20_changed.approval 의 해시 68c87e6485d4, 지금 bd2603d30eaf)",
     "who": null,
     "location": {
       "file": "c20_changed.approval",
@@ -230,8 +230,8 @@
     "trace": null,
     "params": {
       "path": "c20_changed.approval",
-      "recorded": "59057fab0e79",
-      "current": "0b4e8f2ea6e0"
+      "recorded": "68c87e6485d4",
+      "current": "bd2603d30eaf"
     },
     "repairs": {
       "allowed": [
@@ -254,8 +254,8 @@
   "approval_record": {
     "path": "c20_changed.approval",
     "exists": true,
-    "hash": "59057fab0e79",
-    "current_hash": "0b4e8f2ea6e0",
+    "hash": "68c87e6485d4",
+    "current_hash": "bd2603d30eaf",
     "bound": false
   }
 }

@@ -91,7 +91,7 @@ $ python3 goethe.py test place_order.goethe --impl order_service_buggy.py
 
 ### 사람에게 물을 것만 남깁니다
 
-진술의 변이 34개 중 25개는 사람이 검토하지 않은 문장(불변식, 기한, 표 자체)이 기각하고, 1개는 이전에 답한 예시가 기각합니다. 사람에게는 8개를 묻습니다. 기각한 변이는 기각한 문장과 함께 보이고, 변이를 하나도 기각하지 못한 불변식(이 예시에서는 I1)은 "이 범위에서 비활성"으로 보고합니다.
+진술의 변이 35개 중 25개는 사람이 검토하지 않은 문장(불변식, 기한, 표 자체)이 기각하고, 1개는 이전에 답한 예시가 기각하고, 1개는 이 범위에서 원본과 구별되지 않습니다. 사람에게는 8개를 묻습니다. 기각한 변이는 기각한 문장과 함께 보이고, 변이를 하나도 기각하지 못한 불변식(이 예시에서는 I1)은 "이 범위에서 비활성"으로 보고합니다.
 
 <!-- goethe-output -->
 ```
@@ -214,7 +214,7 @@ $ python3 goethe.py diff place_order.goethe place_order_v2.goethe
 | `goethe_lang/` | 검사기의 본체. 모듈은 아래 표에 있습니다 |
 | `commerce.goethe` | 어휘 |
 | `place_order.goethe` | 주문 접수 기능의 진술 |
-| `small.world` | 유한 범위: 주문 3개, 재고 2종 |
+| `small.world` | 유한 범위: 재고 2종, 장바구니 2개, 주문서 3장, 주문 3건 |
 | `order_service.py` | 구현. `goethe.py`를 참조하지 않는 평범한 코드 |
 | `order_service_buggy.py` | 버그가 하나 있는 구현 |
 | `place_order_missing_row.goethe` | 11행을 지운 진술 |

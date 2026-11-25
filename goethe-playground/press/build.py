@@ -212,10 +212,14 @@ def apply_edits(files, names, edits, where):
 # 2026-11-23 에 잰 비: 가장 긴 간격은 check 의 1.3~1.8배, 질문 뽑기 전체는 11~12배(네이티브와 Pyodide 314.0.8).
 # 배수 4 는 두 비의 기하 가운데여서 양쪽에 2배 넘는 여유가 남는다. press/test_press.py 의 QuestionWatchTest 가
 # 이 여유를 잰다. 변이 연산자나 견본이 바뀌어 비가 달라지면 그 시험이 먼저 실패한다.
+# P-06 에서 예시 어휘를 넓히자(goethe-lang 의 결정 54) 그 시험이 실패했다. 기능이 쓰지 않는 정의 line_within_limit 의
+# 변이(변이 2번)가 원본과 구별되지 않아 상태 공간을 끝까지 탐색하므로, 가장 긴 간격이 그 변이로 옮겨 check(run.ms)의
+# 5.5~5.7배가 되었고 질문 뽑기 전체는 19~20배다(2026-11-25, 네이티브, 이 시험이 재는 방식으로 네 번). 배수를 10 으로
+# 올렸다. 두 비의 기하 가운데(약 10.5)에 가깝고, 양쪽 여유는 1.8배 안팎이다(프로젝트 세션이 2026-11-25 에 정함).
 QUESTION_WATCH = {
     "frame": "order", "sample": "place-order",
-    "edits": [{"file": "world", "old": "  order o3: A x 2\n", "new": "  order o3: A x 2\n  order o4: A x 1\n"}],
-    "idlePerCheck": 4,
+    "edits": [{"file": "world", "old": "  order o3: checkout k3, A x 2\n", "new": "  order o3: checkout k3, A x 2\n  order o4: checkout k3, A x 1\n"}],
+    "idlePerCheck": 10,
 }
 
 

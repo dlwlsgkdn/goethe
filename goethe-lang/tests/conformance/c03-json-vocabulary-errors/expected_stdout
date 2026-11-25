@@ -19,7 +19,7 @@
       "location": {
         "file": "c03_a_vocab_errors.goethe",
         "role": "vocabulary",
-        "line": 10,
+        "line": 35,
         "section": null,
         "row": null,
         "statement": null
@@ -52,7 +52,7 @@
       "location": {
         "file": "c03_a_vocab_errors.goethe",
         "role": "vocabulary",
-        "line": 26,
+        "line": 48,
         "section": null,
         "row": null,
         "statement": null
@@ -85,7 +85,7 @@
       "location": {
         "file": "c03_a_vocab_errors.goethe",
         "role": "vocabulary",
-        "line": 35,
+        "line": 65,
         "section": null,
         "row": null,
         "statement": null
@@ -120,7 +120,7 @@
       "location": {
         "file": "c03_a_vocab_errors.goethe",
         "role": "vocabulary",
-        "line": 10,
+        "line": 35,
         "section": null,
         "row": null,
         "statement": null
@@ -153,7 +153,7 @@
       "location": {
         "file": "c03_a_vocab_errors.goethe",
         "role": "vocabulary",
-        "line": 26,
+        "line": 48,
         "section": null,
         "row": null,
         "statement": null
@@ -186,7 +186,7 @@
       "location": {
         "file": "c03_a_vocab_errors.goethe",
         "role": "vocabulary",
-        "line": 35,
+        "line": 65,
         "section": null,
         "row": null,
         "statement": null
