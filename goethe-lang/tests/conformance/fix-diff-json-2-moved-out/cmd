@@ -1,0 +1,2 @@
+# fix-diff-2-moved-out 의 JSON 판(statement-moved-out)
+diff i3_no_requires.goethe i3_delegated.goethe --json

@@ -35,10 +35,10 @@
           "sha256": "1cfeac616a9ea9df6d62aa4d39018b015145823c5883a5df89a9768cba7cec15"
         },
         {
-          "bytes": 26018,
-          "file": "goethe_lang/diff.69ec283bf117.py.txt",
+          "bytes": 26473,
+          "file": "goethe_lang/diff.ff8c3055f53d.py.txt",
           "name": "diff.py",
-          "sha256": "69ec283bf117bc691749e5a7a7f32920396bd99344814b5577ce8406cfb3e7e2"
+          "sha256": "ff8c3055f53d976347e9f443dc3028991ca6576e1f8e52e912e5b291845d91dd"
         },
         {
           "bytes": 1749,

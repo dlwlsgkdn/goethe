@@ -273,6 +273,11 @@ C-20 마무리는 이전 평가의 실험을 세 기록으로 다시 돌립니�
 | `fix-diff-2-example-id` | 처음 수리를 검토하며 찾은 회귀. `example_named_i5.goethe`(예시 E2를 I5로 부름)와 `example_named_i5_weakened.goethe`(불변식 I5를 약화). 예시가 I5를 덮지 않아 "약화", 종료 코드 1 | 처음 수리에서는 동치, 종료 코드 0 |
 | `fix-diff-2-moved-out` | 둘째 검토가 찾은 것. `i3_no_requires.goethe`(I3의 `requires`를 뺌)와 `i3_delegated.goethe`(같은 글의 I3을 `delegated`로 옮김). `statement-moved-out`의 "약화", 종료 코드 1 | 동치, 종료 코드 0 |
 | `fix-diff-2-impossible-removed` | `impossible_into_ignored.goethe`: 10행의 `impossible`이던 Paid의 PaymentApproved를 도달 가능한 9행의 `ignored`로 옮김. `check`는 통과하고 동작도 같지만 `impossible-removed`의 "약화", 종료 코드 1 | 동치 |
+| `fix-diff-json-2-impossible-removed` | 위의 `--json` 판 | |
+| `fix-diff-json-2-impossible-added` | 위의 거꾸로: 칸이 새로 `impossible`이 됨. `impossible-added`의 "강화", 종료 코드 0 | |
+| `fix-diff-json-2-moved-out` | `fix-diff-2-moved-out`의 `--json` 판 | |
+| `fix-diff-json-2-moved-in` | 위의 거꾸로: `delegated`의 I3을 `always`로. `statement-moved-in`의 "강화" | |
+| `fix-diff-json-2-moved` | `d1_outside.goethe`: D1을 `delegated`에서 `outside`로. `statement-moved`의 "변경", 종료 코드 0 | 동치 |
 | `fix-diff-3-hidden` | 구멍 3. `commerce_onhand.goethe`(`on_hand`를 `onhand`로), `onhand_one_order.world`(주문 o1 하나), `onhand_always_reserve.goethe`(재고를 보지 않고 늘 예약). 새 진술은 자기 범위에서 통과하지만 주문 셋의 범위(`onhand_three_orders.world`)에서는 I1을 깸. 이전 범위에서 탐색하지 못했다는 오류(`old-world-unexplored`), 종료 코드 1 | "동작 또는 보증이 달라졌습니다", 종료 코드 0 |
 | `fix-diff-json-3-hidden` | 위의 `--json` 판 | |
 

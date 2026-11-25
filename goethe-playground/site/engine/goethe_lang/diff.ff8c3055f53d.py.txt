@@ -163,8 +163,14 @@ def ending_changes(old, new, at):
                     groups[k][0].append(cell)
     out = []
     for (code, ro, to, rn, tn), (cells, rown) in groups.items():
-        out.append(diag(code, dict(at, section="lifecycle", row=rn, line=rown.get("line")), id=f"lifecycle #{rn}",
-                        cells=cells_text(cells), before=to if ro == rn else f"#{ro} {to}", after=tn))
+        where = dict(at, section="lifecycle", row=rn, line=rown.get("line"))
+        kw = dict(id=f"lifecycle #{rn}", cells=cells_text(cells), before=to if ro == rn else f"#{ro} {to}", after=tn)
+        if code == "impossible-removed":       # 진단의 코드는 글자 그대로 쓴다(tests/test_diagnostics.py)
+            out.append(diag("impossible-removed", where, **kw))
+        elif code == "impossible-added":
+            out.append(diag("impossible-added", where, **kw))
+        else:
+            out.append(diag("ending-changed", where, **kw))
     return out
 
 
@@ -194,9 +200,13 @@ def guarantee_changes(old, new, at, subjects=(None, None)):
             # 같은 번호의 문장이 다른 절로 옮겨 갔다(독립 검토가 찾은 것). 검사하는 절에서 위임·관할 밖으로 옮기면
             # 검사기가 더는 확인하지 않으므로 '약화'(금지되는 수리 move-out), 거꾸로는 '강화', 그 밖은 '변경'이다
             a, b = io[key][4], inw[key][4]
-            code = ("statement-moved-out" if a in CHECKED and b not in CHECKED else
-                    "statement-moved-in" if b in CHECKED and a not in CHECKED else "statement-moved")
-            out.append(diag(code, where, id=name, before=SECTION_NAMES.get(a, a), after=SECTION_NAMES.get(b, b)))
+            kw = dict(id=name, before=SECTION_NAMES.get(a, a), after=SECTION_NAMES.get(b, b))
+            if a in CHECKED and b not in CHECKED:
+                out.append(diag("statement-moved-out", where, **kw))
+            elif b in CHECKED and a not in CHECKED:
+                out.append(diag("statement-moved-in", where, **kw))
+            else:
+                out.append(diag("statement-moved", where, **kw))
         if key not in inw:
             out.append(diag("statement-removed", where, id=name, text=io[key][0]))
         elif key not in io:

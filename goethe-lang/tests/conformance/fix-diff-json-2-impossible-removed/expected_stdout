@@ -1,0 +1,122 @@
+{
+  "format": 3,
+  "command": "diff",
+  "exit": 1,
+  "summary": {
+    "result": "fail",
+    "errors": 0,
+    "warnings": 1,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "impossible-removed",
+      "severity": "warning",
+      "label": "약화",
+      "kind": null,
+      "message": "lifecycle #9: Paid 에서 PaymentApproved 이(가) 더는 impossible 이 아닙니다: #10 impossible since A1 → ignored",
+      "who": null,
+      "location": {
+        "file": "impossible_into_ignored.goethe",
+        "role": "feature",
+        "line": 28,
+        "section": "lifecycle",
+        "row": "9",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "id": "lifecycle #9",
+        "cells": "Paid 에서 PaymentApproved",
+        "before": "#10 impossible since A1",
+        "after": "ignored"
+      },
+      "repairs": {
+        "allowed": [
+          "의도한 변경이 아니면 되돌린다.",
+          "의도한 변경이면 이유와 함께 사람에게 보고한다."
+        ],
+        "forbidden": [
+          {
+            "id": "lower-requires",
+            "text": "`requires`를 낮춘다."
+          },
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          },
+          {
+            "id": "edit-examples",
+            "text": "사람이 답한 예시를 고치거나 지운다."
+          },
+          {
+            "id": "move-out",
+            "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "old": "place_order.goethe",
+  "new": "impossible_into_ignored.goethe",
+  "behaviour": [],
+  "guarantees": [
+    {
+      "code": "impossible-removed",
+      "severity": "warning",
+      "label": "약화",
+      "kind": null,
+      "message": "lifecycle #9: Paid 에서 PaymentApproved 이(가) 더는 impossible 이 아닙니다: #10 impossible since A1 → ignored",
+      "who": null,
+      "location": {
+        "file": "impossible_into_ignored.goethe",
+        "role": "feature",
+        "line": 28,
+        "section": "lifecycle",
+        "row": "9",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "id": "lifecycle #9",
+        "cells": "Paid 에서 PaymentApproved",
+        "before": "#10 impossible since A1",
+        "after": "ignored"
+      },
+      "repairs": {
+        "allowed": [
+          "의도한 변경이 아니면 되돌린다.",
+          "의도한 변경이면 이유와 함께 사람에게 보고한다."
+        ],
+        "forbidden": [
+          {
+            "id": "lower-requires",
+            "text": "`requires`를 낮춘다."
+          },
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          },
+          {
+            "id": "edit-examples",
+            "text": "사람이 답한 예시를 고치거나 지운다."
+          },
+          {
+            "id": "move-out",
+            "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "self_check": [],
+  "conflicts": [],
+  "changed": true,
+  "weakened": [
+    "lifecycle #9"
+  ]
+}

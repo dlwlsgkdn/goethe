@@ -1,0 +1,2 @@
+# 위의 거꾸로: ignored 에 있던 칸이 impossible 이 됨(impossible-added 의 강화), 종료 코드 0
+diff impossible_into_ignored.goethe place_order.goethe --json
