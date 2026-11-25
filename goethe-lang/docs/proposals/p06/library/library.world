@@ -1,0 +1,11 @@
+-- 확정 전 초안(P-06 할 일 2·3, 2026-11-25). 도서 대출의 작은 범위. 지금 문법으로 썼다.
+-- 회원 2명(학생 m1, 교직원 m2), 책 2권, 대출 자리 4개(회원과 책의 짝마다 하나).
+world library_small
+  member m1: kind Student
+  member m2: kind Staff
+  copy b1: title T1
+  copy b2: title T2
+  loan l1: copy b1, member m1
+  loan l2: copy b1, member m2
+  loan l3: copy b2, member m1
+  loan l4: copy b2, member m2

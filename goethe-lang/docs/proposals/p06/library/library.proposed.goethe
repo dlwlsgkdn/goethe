@@ -1,0 +1,77 @@
+vocabulary Library
+owner: human
+-- 제안 문법본(시험, 확정 대상이 아니다. 결정 33). docs/proposals/vocabulary-grammar.md §3의 권장안으로
+-- library.goethe 와 같은 어휘를 다시 적었다. is-a 는 넣지 않고 종류는 열거로 적는다(결정 32).
+-- 지금 검사기는 이 파일을 읽지 못한다.
+
+type Count is integer, at least 0, no upper bound
+type Title is name
+type MemberKind is one of Student, Staff
+type LoanState is one of Idle, Waiting, Held, OnLoan, Overdue, Returned, Expired
+
+entity Member (singular: member, plural: members)
+  kind    : MemberKind, fixed
+  on_loan : Count, starts at 0, changed by LoanStarted, LoanEnded
+
+entity Copy (singular: copy, plural: copies)
+  title : Title, each Title: at least 1 Copy, fixed
+
+entity Loan (singular: loan, plural: loans)
+  copy   : Copy, each Copy: at least 0 Loan, fixed
+  member : Member, each Member: at least 0 Loan, fixed
+  state  : LoanState, starts at Idle, changed by lifecycle
+
+-- 회원의 빌린 수는 그 회원의 대출 중이거나 연체 중인 대출 자리의 수다.
+constraint V1  for every member in members:
+               member.on_loan equals sum of 1 for l in loans in OnLoan, Overdue where l.member equals member
+
+-- 책 한 권은 한꺼번에 한 대출 자리에서만 보관 중, 대출 중, 연체 중이다.
+constraint V2  for every copy in copies:
+               sum of 1 for l in loans in Held, OnLoan, Overdue where l.copy equals copy at most 1
+
+define copy_free(loan : Loan) : yes or no
+  is for every other in loans in Held, OnLoan, Overdue: not other.copy equals loan.copy
+
+define no_hold_queue(loan : Loan) : yes or no
+  is for every other in loans in Waiting, Held: not other.copy equals loan.copy
+
+define has_room(member : Member) : yes or no
+  is not (member.kind is one of Student and member.on_loan at least 1)
+     and not (member.kind is one of Staff and member.on_loan at least 2)
+
+define in_good_standing(member : Member) : yes or no
+  is for every other in loans in Overdue: not other.member equals member
+
+define member_ok(member : Member) : yes or no
+  is has_room(member) and in_good_standing(member)
+
+define can_borrow(loan : Loan) : yes or no
+  is copy_free(loan) and no_hold_queue(loan) and member_ok(loan.member)
+
+define can_reserve(loan : Loan) : yes or no
+  is not copy_free(loan) and no_hold_queue(loan) and in_good_standing(loan.member)
+
+event Borrow(loan : Loan)
+  effect: none
+event Return(loan : Loan)
+  effect: none
+event Reserve(loan : Loan)
+  effect: none
+event HoldReady(loan : Loan)
+  effect: none
+event DueReached(loan : Loan)
+  effect: none
+event HoldExpired(loan : Loan)
+  effect: none
+event BorrowRefused(loan : Loan)
+  effect: none
+event ReserveRefused(loan : Loan)
+  effect: none
+event OverdueNotice(loan : Loan)
+  effect: none
+event HoldNotice(loan : Loan)
+  effect: none
+event LoanStarted(loan : Loan)
+  effect: loan.member on_loan increases by 1
+event LoanEnded(loan : Loan)
+  effect: loan.member on_loan decreases by 1

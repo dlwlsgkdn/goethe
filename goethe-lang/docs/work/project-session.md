@@ -357,6 +357,12 @@
   - 어휘: 재고(`Stock`, 줄마다의 수량 한도 `max_per_line`), 장바구니·주문서·주문이 함께 쓰는 줄(`Line`), 장바구니(`Cart`), 주문서(`Checkout`), 주문(`Order`), 정의 일곱(`available`, `line_fits`, `line_within_limit`, `all_lines_fit`, `all_lines_within_limit`, `submittable`, `orders_of`).
   - 범위 `prototype/small.world`: 재고 2종, 장바구니 2개, 주문서 3장, 주문 3건. 장바구니 `c1`에 주문서가 둘(`k1`, `k2`)이다.
   - 기능 파일 `place_order.goethe`, `place_order_v2.goethe`, `place_order_missing_row.goethe`는 바뀌지 않았고, `place_order`는 예전과 같은 결과(상태 1232개, 전이 11022개, 불변식 5개, 예시 2개, 행별 시나리오)로 통과한다.
+- **결과(나머지의 초안, 2026-11-25).** 소유자가 2026-11-25에 할 일 1~3을 권장안대로 진행하도록 프로젝트 세션에 맡겼고, 맡긴 범위는 초안과 비교 문서까지다. 초안은 모두 확정 전이고 `docs/proposals/p06/` 아래에 있다(`prototype/`에는 넣지 않았다). 비교 문서는 `docs/proposals/vocabulary-grammar-comparison.md`다.
+  - 할 일 1(환불): 요청문 `refund/request.md`(문장 RQ1~RQ12), 예시 어휘 `commerce.goethe`의 끝에 더할 줄의 초안 `refund/commerce-additions.goethe`(엔티티 `Refund`, 상태 넷, 사건 다섯, 새 정의 없음), 범위 `refund/refund.world`(결제된 주문 2건과 환불 자리 2개). `Order.state`에 상태를 더하지 않고 환불을 엔티티 `Refund`의 생애 주기로 두었다. 금액은 쓰지 않고 전액 환불만 다룬다. `commerce.goethe`의 기존 줄은 바꾸지 않는다.
+  - 할 일 2(도서 대출, 권장안): 요청문 `library/request.md`(문장 LQ1~LQ10), 새 어휘 `library/library.goethe`(엔티티 셋, 정의 일곱, 사건 열둘 가운데 효과 있는 것 둘), 범위 `library/library.world`(회원 2명, 책 2권, 대출 자리 4개). 대출, 반납, 연체 타이머, 예약을 대출 자리 `Loan`의 생애 주기 하나로 두었다. 예약은 한 권에 한 사람까지로 줄였다.
+  - 할 일 3: 두 어휘의 제안 문법본(`*.proposed.*`, 확정 대상이 아니다)과 비교 문서. is-a는 넣지 않았고, 회원의 종류는 열거 필드로 적었다. 어휘가 한 종류에만 있는 필드를 요구하지 않아 결정 32를 다시 열 조건에 해당하지 않는다.
+  - 지금 문법본은 사본의 검사기가 어휘와 범위를 읽었다. 지금 문법으로 적을 수 없어 비틀거나 뺀 곳(환불 다섯, 도서 대출 아홉)은 비교 문서 §2.3, §3.3에 있다.
+  - 남은 것: 소유자가 초안을 문장 단위로 확정하는 것(할 일 3), 확정본을 예시 자리에 넣는 PR(할 일 4), P-05의 예시 출처 메모(할 일 5), 장바구니와 주문서의 기능.
 - **남은 일.**
   - 환불과 도서 대출의 요청문, 어휘, 범위(아래 할 일 1~3).
   - 장바구니와 주문서의 기능. 넓힌 어휘에 엔티티와 정의는 있지만, 그것을 생애 주기로 쓰는 기능의 요청문은 아직 없다.
