@@ -1,0 +1,14 @@
+-- 소유자가 2026-11-25에 확정(P-06 할 일 1·3). 환불의 작은 범위. 지금 문법으로 썼다.
+-- 결제된 주문 2건(o1, o2)과 그 환불 자리(r1, r2). 재고, 장바구니, 주문서는 주문이 가리키므로 둔다.
+-- 재고의 예약 수는 결제된 주문의 줄의 합이다(PlaceOrder.I2 와 맞춘 값).
+world refund_small
+  stock A: on_hand 3, reserved 3, max_per_line 2
+  stock B: on_hand 1, reserved 1, max_per_line 1
+  cart c1: state Ordered, A x 2, B x 1
+  cart c2: state Ordered, A x 1
+  checkout k1: state Ordered, cart c1, A x 2, B x 1
+  checkout k2: state Ordered, cart c2, A x 1
+  order o1: state Paid, checkout k1, A x 2, B x 1
+  order o2: state Paid, checkout k2, A x 1
+  refund r1: order o1
+  refund r2: order o2

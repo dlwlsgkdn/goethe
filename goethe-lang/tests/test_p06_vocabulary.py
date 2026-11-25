@@ -35,7 +35,8 @@ class WidenedVocabularyTest(unittest.TestCase):
         return [name for name, _ in self.vocab.entities[entity].fields]
 
     def test_entities(self):
-        self.assertEqual(sorted(self.vocab.entities), ["Cart", "Checkout", "Line", "Order", "Stock"])
+        # Refund 는 환불의 줄이다(P-06, 소유자가 2026-11-25에 확정, 결정 63). tests/test_p06_confirmed.py 가 지킨다
+        self.assertEqual(sorted(self.vocab.entities), ["Cart", "Checkout", "Line", "Order", "Refund", "Stock"])
         self.assertEqual(self.fields("Stock"), ["sku", "on_hand", "reserved", "max_per_line"])
         self.assertEqual(self.fields("Line"), ["sku", "quantity"])
         self.assertEqual(self.fields("Cart"), ["lines", "state"])
