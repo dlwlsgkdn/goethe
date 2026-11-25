@@ -1,7 +1,9 @@
-"""CI 의 selftest job 이 쓰는 구동기. 헤드리스 브라우저로 site/selftest.html 을 열어 결과를 받는다.
+"""브라우저 selftest 의 구동기. 헤드리스 브라우저로 site/selftest.html 을 열어 결과를 받는다.
 
 설계 8.4절의 selftest 다. 사이트를 찍는 빌드는 이 스크립트에도 Playwright 에도 기대지 않는다. 브라우저는
-CI 의 대조에만 쓴다.
+검사의 대조에만 쓴다. 로컬에서는 scripts/check.sh --full 이 Playwright 가 있는 Python 을 찾으면 이 스크립트를
+돌리고, GitHub Actions 에서는 ci.yml 의 goethe-playground-selftest 가 주 1회 예약과 손으로 시작할 때 돌린다.
+PR 마다는 돌지 않는다(최상위 CONVENTIONS.md 의 "검사").
 
 하는 일:
   1. site/ 를 python3 -m http.server 로 띄운다(빈 포트, 127.0.0.1).
@@ -10,7 +12,7 @@ CI 의 대조에만 쓴다.
   3. 작업실을 390, 1024, 1440px 폭으로 열어 [찍기]를 실제로 누른 뒤 스크롤 없이 판정 줄이 보이는지,
      쪽 전체의 가로 스크롤이 없는지 본다(10절 1단계 완료 조건 6).
 
-쓰는 법 (Playwright 가 필요합니다. CI 는 판을 고정해 설치합니다):
+쓰는 법 (Playwright 가 필요합니다. Actions 의 작업은 판을 고정해 설치합니다):
     pip install playwright==1.59.0 && python3 -m playwright install --with-deps chromium
     python3 goethe-playground/tools/selftest_browser.py [--browser chromium|firefox|webkit] [--channel chrome] [--short]
 
