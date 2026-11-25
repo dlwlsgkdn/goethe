@@ -48,6 +48,14 @@ def ev(e, env, v):
         return not ev(e[1], env, v)
     if k == "and":
         return ev(e[1], env, v) and ev(e[2], env, v)
+    # C-05(design.md §6, 결정 62). whenever 는 and 처럼 앞쪽이 거짓이면 뒤쪽을 평가하지 않는다.
+    if k == "implies":
+        return not ev(e[1], env, v) or bool(ev(e[2], env, v))
+    if k == "iff":
+        return bool(ev(e[1], env, v)) == bool(ev(e[2], env, v))
+    if k == "between":
+        x, lo, hi = ev(e[1], env, v), ev(e[2], env, v), ev(e[3], env, v)
+        return (lo <= x if e[4] else lo < x) and (x <= hi if e[5] else x < hi)
     if k in ("forall", "forsome"):
         items = v.m.coll(v.st, e[2], env, v)
         f = all if k == "forall" else any

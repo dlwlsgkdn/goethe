@@ -2,12 +2,17 @@
 """변이와 판별 질문(명령 questions).
 
 진술을 한 군데씩 바꾼 변이를 만들고, 진술 스스로나 예시가 배제하지 못한 것만 사람에게 묻는다.
-변이 연산자는 다섯이다(mutants 의 차례).
+변이 연산자는 여덟이다(mutants 의 차례).
   flip      정의 안 부등호의 엄격성 뒤집기(flip_nth)
   emit      행의 emits 항목 하나 지우기
   next      전이 행의 다음 상태를 다른 상태로(C-20 비교, 발견 6)
   guard     조건이 붙은 칸의 조건을 모두 뒤집기. G 와 not G 의 짝이면 두 결과를 맞바꾼다(발견 6)
   ignore    전이나 handled by 로 적은 칸 하나를 ignored 로(발견 6)
+  converse  한 방향 함의의 방향 바꾸기: whenever A: B → whenever B: A(C-05)
+  iff       양방향과 한 방향 사이의 교체: whenever A: B → A exactly when B, A exactly when B → 두 방향 하나씩(C-05)
+  endpoint  구간 끝의 포함과 배제 바꾸기: between 의 아래 끝이나 위 끝 하나를 뺀다(C-05)
+뒤의 셋은 그 구문을 쓸 수 있는 자리(always, within 의 조건, expect)의 문장을 바꾼다. 문장을 바꾼 변이를
+그 문장 스스로가 기각하는 것은 그 문장이 다른 변이를 기각한 것으로 세지 않는다(비활성 보고가 약해지지 않게).
 기각한 변이는 숨기지 않고 기각한 문장과 함께 보이며, 어떤 변이도 기각하지 못한 불변식과 기한은
 "이 범위에서 비활성"으로 보고한다(발견 1). 이 범위에서 원본과 구별되지 않는 변이는 따로 센다.
 두 진술의 동작이 갈리는 가장 짧은 시나리오를 찾는 distinguish 도 여기에 있다(diff 도 쓴다).
@@ -71,12 +76,58 @@ def carve(rows, cell):
     return out, first
 
 
+def replace_nth(e, tag, n, fn, counter=None):
+    """꼬리표가 tag 인 n번째 노드(walk 의 차례)를 fn(노드)로 바꾼 새 식을 돌려준다."""
+    counter = counter if counter is not None else [0]
+    if isinstance(e, list):
+        return [replace_nth(x, tag, n, fn, counter) for x in e]
+    if not isinstance(e, tuple):
+        return e
+    if e[0] == tag:
+        mine = counter[0]
+        counter[0] += 1
+        if mine == n:
+            return fn(e)
+    return (e[0],) + tuple(replace_nth(x, tag, n, fn, counter) for x in e[1:])
+
+
+# C-05 의 연산자가 바꾸는 노드마다 [(바꾼 것, 연산자, 바꾸는 함수)]
+CONSTRUCT_MUTATIONS = {
+    "implies": [("whenever A: B → whenever B: A", "converse", lambda n: ("implies", n[2], n[1])),
+                ("whenever → exactly when", "iff", lambda n: ("iff", n[1], n[2]))],
+    "iff": [("exactly when → whenever A: B", "iff", lambda n: ("implies", n[1], n[2])),
+            ("exactly when → whenever B: A", "iff", lambda n: ("implies", n[2], n[1]))],
+    "between": [("inclusive → 아래 끝을 뺌", "endpoint", lambda n: n[:4] + (not n[4], n[5])),
+                ("inclusive → 위 끝을 뺌", "endpoint", lambda n: n[:5] + (not n[5],))],
+}
+CONSTRUCT_WORDS = {"implies": "whenever", "iff": "exactly when", "between": "between"}
+
+
+def statement_mutants(vocab, feat):
+    """always 문장, within 문장의 조건, examples 의 expect 에 쓴 세 구문의 변이(C-05)."""
+    out = []
+    places = [("always", "invariants", "expr"), ("within", "within", "expr"), ("examples", "examples", "expect")]
+    for sec, attr, key in places:
+        for si, stmt in enumerate(getattr(feat, attr)):
+            for tag, changes in CONSTRUCT_MUTATIONS.items():
+                sites = [n for n in walk(stmt[key]) if n[0] == tag]
+                for i, site in enumerate(sites):
+                    nth = f" {i + 1}번째" if len(sites) > 1 else ""
+                    target = f"{sec} {stmt['id']} 의 '{CONSTRUCT_WORDS[tag]}'{nth}"
+                    for change, op, fn in changes:
+                        f2 = copy.deepcopy(feat)
+                        getattr(f2, attr)[si][key] = replace_nth(stmt[key], tag, i, fn)
+                        out.append((target, change, vocab, f2, op, stmt["id"]))
+    return out
+
+
 def mutants(vocab, feat):
     """변이의 목록 [(대상, 바꾼 것, 어휘, 기능)]. goethe-playground 가 변이의 수를 세려고 부른다(runner.mutant_count)."""
     return [m[:4] for m in mutants_with_operator(vocab, feat)]
 
 
 def mutants_with_operator(vocab, feat):
+    """변이의 목록 [(대상, 바꾼 것, 어휘, 기능, 연산자, 바꾼 문장)]. 바꾼 문장은 C-05 의 연산자만 적고 나머지는 None 이다."""
     out = []
     for nm, d in vocab.defines.items():
         sites = [n for n in walk(d["expr"]) if n[0] == "cmp" and n[1] in FLIP]
@@ -136,7 +187,8 @@ def mutants_with_operator(vocab, feat):
             f2.rows, first = carve(f2.rows, cell)
             out.append((f"lifecycle #{first['id']} 의 칸 {cell[0]}, {cell[1]}", "무시(ignored)로 바꿈", vocab, f2,
                         "ignore"))
-    return out
+    out = [m + (None,) for m in out]
+    return out + statement_mutants(vocab, feat)
 
 
 # 변이 하나를 기각할 때까지 탐색하는 상태의 수. 이 안에서 문제가 드러난 변이는 탐색을 끝내지 않고 기각한다.
@@ -236,7 +288,7 @@ def run_questions(args, progress=None):
             progress({"command": "questions", "done": n, "total": len(ms), "target": target, "change": change})
 
     try:
-        for n, (target, change, v2, f2, op) in enumerate(ms, 1):
+        for n, (target, change, v2, f2, op, own) in enumerate(ms, 1):
             m2 = Model(v2, f2, world, extra_tracked=tracked, memo=memo)
             probs, whole = judge(m2, args.max_states)
             if probs:
@@ -244,7 +296,7 @@ def run_questions(args, progress=None):
                 who = sorted({w for p in probs for w in p["who"].split(", ")})
                 stated = [w for w in who if not w.startswith("lifecycle")]   # 불변식과 기한을 먼저 보인다
                 for w in who:
-                    if w in kills:
+                    if w in kills and w != own:   # 바꾼 문장 스스로의 기각은 세지 않는다(C-05)
                         kills[w] += 1
                 x = {"target": target, "change": change, "operator": op, "by": stated or who}
                 if not whole:
@@ -252,7 +304,8 @@ def run_questions(args, progress=None):
                 auto.append(x)
                 done(n, target, change)
                 continue
-            killers = [ex["id"] for ex in feat.examples if not run_example(m2, ex)]
+            # 예시는 변이의 것으로 돌린다. 바꾼 것이 expect 이면 그 예시가 바뀐 채로 돈다(C-05). 그 밖의 변이는 예시가 같다
+            killers = [ex["id"] for ex in f2.examples if not run_example(m2, ex)]
             hit = distinguish(base, m2, max_states=args.max_states)
             if killers:
                 answered.append({"target": target, "change": change, "operator": op, "examples": killers})

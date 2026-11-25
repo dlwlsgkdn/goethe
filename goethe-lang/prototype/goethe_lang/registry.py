@@ -278,6 +278,15 @@ guide("impl-run", "`구현 … 을(를) 불러오지 못했습니다`, `별도 �
        "검사기를 부르거나 고치는 코드를 구현에 두지 않는다."], ["edit-human-files"])
 
 
+# C-05(결정 62): design.md §6 의 세 구문을 쓸 수 없는 자리에 씀
+guide("construct-place", "`… 에 쓸 수 없습니다. 쓸 수 있는 자리는`",
+      "`whenever`, `exactly when`, `between … inclusive`를 쓸 수 없는 자리에 썼다.",
+      ["`always` 문장, `within` 문장의 조건, `expect`로 옮기거나 그 자리에서 쓸 수 있는 식으로 고쳐 쓴다(5절).",
+       "`when` 칸이면 `G`와 `not G`의 짝으로 쓴다.",
+       "어휘의 정의나 사건의 효과에 쓰였으면 어휘를 고치지 않고 사람에게 알린다."],
+      ["weaken-invariant", "edit-human-files"], "conditional")
+
+
 # ───────────────────────── 구역: syntax (파일을 읽는 단계) ─────────────────────────
 
 zone("syntax")
@@ -299,6 +308,11 @@ entry("expr-syntax", "error", "오류", "식을 해석하지 못했습니다 ({r
       parts={"need-symbol": "'{c}' 가 필요함", "need-word": "'{c}' 가 필요함", "need-name": "이름이 필요함",
              "trailing": "해석되지 않은 부분이 남음", "need-term": "항이 필요함",
              "ascii-name": "식의 이름에는 영문자, 숫자, _ 만 쓸 수 있음: {name}"})
+entry("construct-place", "error", "오류",
+      "{construct} 은(는) {place} 에 쓸 수 없습니다. 쓸 수 있는 자리는 always 문장, within 문장의 조건, "
+      "examples 의 expect 입니다", "construct-place", "syntax",
+      parts={"lifecycle-when": "lifecycle #{rid} 의 when 칸",
+             "define": "어휘의 정의 {name}", "effect": "어휘의 사건 {event} 의 효과"})
 entry("file-not-found", "error", "오류", "{what} 파일 {path} 을(를) 찾지 못했습니다", "not-found", "usage",
       parts={"feature": "기능", "world": "범위", "log": "로그", "impl": "구현"})
 entry("timer-form", "error", "오류", "timer 줄을 해석하지 못했습니다: {text}", "form", "syntax")
