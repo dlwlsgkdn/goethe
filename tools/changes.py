@@ -463,8 +463,18 @@ def plan(root, frags):
 # ---------------------------------------------------------------- 묶음
 
 
+def tagged(task, text):
+    """'<작업>: <글>'. 글이 이미 '<작업>:'으로 시작하면 접두를 다시 붙이지 않는다.
+
+    접두는 작업 칸 전체다. 다른 작업 ID로 시작하는 글이나 접두가 없는 글은 늘 접두를 받는다.
+    """
+    if text.startswith(task + ":"):
+        return text
+    return "%s: %s" % (task, text)
+
+
 def _title(f):
-    t = "### %s: %s" % (f.task, f.fields["제목"])
+    t = "### " + tagged(f.task, f.fields["제목"])
     if f.pr:
         t += " (PR #%d)" % f.pr
     return t
@@ -486,7 +496,7 @@ def changelog_body(mod, kind, mine, states_here):
     weak = [f for f in mine if f.fields["약화"] != "없음"]
     if weak:
         out += ["**약화.** 보증이 약해지는 변경입니다.", ""]
-        out += ["- %s: %s" % (f.task, f.fields["약화"]) for f in weak]
+        out += ["- " + tagged(f.task, f.fields["약화"]) for f in weak]
         out += [""]
     else:
         out += ["보증의 약화는 없습니다.", ""]
@@ -547,7 +557,7 @@ def doc_entry(text, mod, new, date, items, where):
     lines.append("- 버전 %d (%s): %s %s에 묶은 변경이다." % (num, date, mod, new))
     for f, body in items:
         body_lines = body.split("\n")
-        lines.append("  - %s: %s" % (f.task, body_lines[0]))
+        lines.append("  - " + tagged(f.task, body_lines[0]))
         lines += [("    " + l) if l.strip() else "" for l in body_lines[1:]]
     return "\n".join(lines) + "\n", num
 
