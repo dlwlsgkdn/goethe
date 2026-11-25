@@ -277,4 +277,6 @@ Lean에서는 백엔드가 아니라 신뢰의 구조를 가져왔습니다. 진
 
 ## 라이선스
 
-아직 정하지 않았습니다.
+이 모듈의 코드와 문서는 저장소 최상위의 [`LICENSE`](../LICENSE)대로 Apache License 2.0을 따릅니다([결정 55](docs/decisions.md#d55)). 저작권자는 "The goethe authors"로 표기하고([결정 57](docs/decisions.md#d57)), 고지는 최상위의 [`NOTICE`](../NOTICE)에 있습니다.
+
+사용자가 복사해 가실 예시 명세에는 MIT-0을 따로 드리기로 했지만([결정 56](docs/decisions.md#d56)), 어느 파일이 예시 명세인지와 Apache-2.0 대신 드리는지 함께 드리는지는 아직 정하지 않았습니다.

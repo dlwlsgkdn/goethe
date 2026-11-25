@@ -165,7 +165,7 @@ git config --unset core.hooksPath
 
 ## 만드는 방식
 
-이 저장소의 문서와 코드는 대부분 AI(Claude)가 썼고, 무엇을 받아들일지는 프로젝트 소유자가 정합니다. 변경은 평가, 선별, 반영, 확인, 버전으로 이어지는 한 주기로 진행하며, 누가 무엇을 정했는지는 결정 기록과 변경 기록에 남깁니다. 자세한 내용은 [`CONVENTIONS.md`](CONVENTIONS.md)에 있습니다.
+설계와 구현에 AI의 도움을 받으며, 결정 기록이 누가 무엇을 얼마나 검토했는지 남깁니다([결정 59](goethe-lang/docs/decisions.md#d59)). 이 저장소의 문서와 코드는 대부분 AI(Claude)가 썼고, 무엇을 받아들일지는 프로젝트 소유자가 정합니다. 변경은 평가, 선별, 반영, 확인, 버전으로 이어지는 한 주기로 진행하며, 누가 무엇을 정했는지는 결정 기록과 변경 기록에 남깁니다. 자세한 내용은 [`CONVENTIONS.md`](CONVENTIONS.md)에 있습니다.
 
 설계, 예시, 검사기, 안내서의 저자가 사실상 하나라는 점은 이 프로젝트의 알려진 약점입니다. 바깥의 눈이 가장 필요한 이유이기도 합니다.
 
@@ -173,10 +173,12 @@ git config --unset core.hooksPath
 
 지금 가장 도움이 되는 것은 반박입니다. 진술을 읽다가 잘못 이해하신 곳, 검사기가 통과시키면 안 될 것을 통과시킨 사례, "이미 있는 도구로 된다"는 지적을 [Issues](https://github.com/dlwlsgkdn/goethe/issues)에 남겨 주십시오.
 
-혼자 틈틈이 하는 프로젝트라 답이 늦을 수 있고, 응답 기한을 약속하지 못합니다. 코드 기여를 받는 방침은 라이선스와 함께 아직 정하는 중이니, PR을 보내시기 전에 이슈로 먼저 이야기해 주시면 좋겠습니다.
+혼자 틈틈이 하는 프로젝트라 답이 늦을 수 있고, 응답 기한을 약속하지 못합니다. 공개하기 전까지는 외부의 코드 기여를 받지 않습니다. 공개한 뒤에는 CLA 없이 받고, 필요하면 DCO 서명을 받습니다([결정 58](goethe-lang/docs/decisions.md#d58)).
 
 ## 라이선스
 
-아직 정하지 않았습니다. 정해지기 전까지는 별도의 이용 허락이 없는 상태이며, 오픈소스 라이선스로 공개하는 것이 목표입니다.
+코드와 문서는 [Apache License 2.0](LICENSE)을 따릅니다([결정 55](goethe-lang/docs/decisions.md#d55)). 저작권자는 "The goethe authors"로 표기하고([결정 57](goethe-lang/docs/decisions.md#d57)), 고지는 [`NOTICE`](NOTICE)에 있습니다.
+
+사용자가 복사해 가실 예시 명세에는 MIT-0을 따로 드리기로 했지만([결정 56](goethe-lang/docs/decisions.md#d56)), 어느 파일이 예시 명세인지와 Apache-2.0 대신 드리는지 함께 드리는지는 아직 정하지 않았습니다.
 
 playground에 들어 있는 고정폭 글꼴 Goethe Mono는 D2Coding의 서브셋이며 SIL Open Font License를 따릅니다. 고지는 [`goethe-playground/static/fonts/OFL.txt`](goethe-playground/static/fonts/OFL.txt)에 있습니다.
