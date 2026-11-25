@@ -270,9 +270,9 @@ class ProgressTest(unittest.TestCase):
         # 그 기대 출력과 견준다(C-20 비교에서 변이가 34개로 늘어 시험이 느려졌다)
         out, _ = conformance.read_expected(os.path.join(conformance.HERE, "c03-json-demo-5-questions"))
         self.assertEqual(res, json.loads(out))
-        self.assertEqual(res["mutants"], 34)   # C-20 비교(발견 6): 연산자를 넓히기 전에는 7
+        self.assertEqual(res["mutants"], 35)   # C-20 비교(발견 6): 연산자를 넓히기 전에는 7. P-06 의 어휘로 34 에서 35
         self.assertEqual([(p["command"], p["done"], p["total"]) for p in seen],
-                         [("questions", n, 34) for n in range(1, 35)])
+                         [("questions", n, 35) for n in range(1, 36)])
         for p in seen:
             self.assertTrue(p["target"] and p["change"])
             json.dumps(p)
@@ -290,7 +290,7 @@ class ParserPropertiesTest(unittest.TestCase):
     def test_feature_attributes(self):
         with demo_folder():
             vocab, feat, world = goethe.load("place_order.goethe")
-            self.assertEqual(len(goethe.mutants(vocab, feat)), 34)   # C-20 비교(발견 6): 예전에는 7
+            self.assertEqual(len(goethe.mutants(vocab, feat)), 35)   # C-20 비교(발견 6): 예전에는 7. P-06 의 어휘로 34 에서 35
         for a in ("name", "uses", "approval", "path", "present", "section_lines", "subject", "received", "emitted",
                   "timers", "resting", "rows", "assumptions", "invariants", "within", "delegated", "outside",
                   "examples"):

@@ -14,7 +14,7 @@
       "severity": "warning",
       "label": "주의",
       "kind": null,
-      "message": "I1: 이 범위의 변이 34개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)",
+      "message": "I1: 이 범위의 변이 35개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)",
       "who": "I1",
       "location": {
         "file": "place_order.goethe",
@@ -27,7 +27,7 @@
       "trace": null,
       "params": {
         "id": "I1",
-        "n": 34
+        "n": 35
       },
       "repairs": {
         "allowed": [
@@ -387,7 +387,7 @@
   "errors": [],
   "warnings": [],
   "feature": "PlaceOrder",
-  "mutants": 34,
+  "mutants": 35,
   "excluded": [
     {
       "target": "lifecycle #1 의 emits StockReserved",
@@ -612,10 +612,16 @@
       ]
     }
   ],
-  "indistinguishable": [],
+  "indistinguishable": [
+    {
+      "target": "정의 line_within_limit 의 'at most'",
+      "change": "at most → less than",
+      "operator": "flip"
+    }
+  ],
   "answered": [
     {
-      "target": "정의 all_lines_fit 의 'at least'",
+      "target": "정의 line_fits 의 'at least'",
       "change": "at least → more than",
       "operator": "flip",
       "examples": [
@@ -1128,7 +1134,7 @@
       "severity": "warning",
       "label": "주의",
       "kind": null,
-      "message": "I1: 이 범위의 변이 34개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)",
+      "message": "I1: 이 범위의 변이 35개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)",
       "who": "I1",
       "location": {
         "file": "place_order.goethe",
@@ -1141,7 +1147,7 @@
       "trace": null,
       "params": {
         "id": "I1",
-        "n": 34
+        "n": 35
       },
       "repairs": {
         "allowed": [

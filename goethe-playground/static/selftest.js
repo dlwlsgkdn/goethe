@@ -164,7 +164,7 @@ async function main() {
   // 고르는지 본다. 기대하는 줄은 고친 글이 든 줄이다. 줄 번호는 결과에서 읽지 않고 원문에서 센다.
   {
     const cases = [
-      ["범위", "world", (files) => { files.world.text = files.world.text.replace("order o1: A x 2, B x 1", "order o1: A x 2, B x 1 total 30000"); return files; }, "total 30000"],
+      ["범위", "world", (files) => { files.world.text = files.world.text.replace("order o1: checkout k1, A x 2, B x 1", "order o1: checkout k1, A x 2, B x 1 total 30000"); return files; }, "total 30000"],
       // 이어 쓴 줄 안의 틀린 줄은 문장이 시작하는 줄로 온다(설계 4절 "남는 한계"). 그래서 기대하는 줄은 define 줄이다.
       ["어휘", "vocab", (files) => { files.vocab.text = files.vocab.text.replace("is stock.on_hand - stock.reserved", "is stock.on_hand -"); return files; }, "define available(stock)"],
       // 행이 빠진 표의 빈 칸(empty-cell)은 생애 주기 표의 머리줄로 온다(2단계 조건 4의 줄 18).
@@ -193,7 +193,7 @@ async function main() {
   {
     api.selectFrame("order", "place-order");
     const files = api.sampleFiles("order", "place-order");
-    files.world.text = files.world.text.replace("order o1: A x 2, B x 1", "order o1: A x 2, B x 1 total 30000");
+    files.world.text = files.world.text.replace("order o1: checkout k1, A x 2, B x 1", "order o1: checkout k1, A x 2, B x 1 total 30000");
     api.loadFiles(files);
     w.document.getElementById("request").focus();
     const p = api.print();
@@ -704,7 +704,7 @@ async function main() {
   // 완료 조건 3: 주문 6개 범위의 작업이 검사기의 상한 메시지로 끝난다. 상한 20만을 준 같은 작업은 30초에 끊기고,
   // 다음 작업이 1.5초 안에 받아진다.
   if (LONG) {
-    const six = [{ file: "world", old: "  order o3: A x 2\n", new: "  order o3: A x 2\n  order o4: A x 1\n  order o5: A x 1\n  order o6: A x 1\n" }];
+    const six = [{ file: "world", old: "  order o3: checkout k3, A x 2\n", new: "  order o3: checkout k3, A x 2\n  order o4: checkout k3, A x 1\n  order o5: checkout k3, A x 1\n  order o6: checkout k3, A x 1\n" }];
     api.selectFrame("order", "place-order");
     api.loadFiles(api.sampleFiles("order", "place-order", six));
     let t = performance.now();

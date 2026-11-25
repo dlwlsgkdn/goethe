@@ -340,6 +340,13 @@
 - **목적.** 모양이 다른 기능을 더해 표기의 효과와 내용의 효과를 가를 수 있게 한다. 검사 기법의 반복 연구에서도 기법 효과보다 문서 효과가 컸다. 엔티티 일반화(C-06)도 실제 예시로 시험한다. 어휘와 범위는 사람이 소유한다(설계 §2, 결정 9).
 - **읽을 것.** `prototype/commerce.goethe`, `prototype/place_order.goethe`, `prototype/small.world`, `docs/guide-ai.md` §10, `docs/design.md` §4.
 - **이커머스 어휘의 우선 영역.** 소유자가 2026-11-24에 이커머스 어휘의 우선 영역을 장바구니, 주문서, 주문으로 정했다.
+- **결과(첫 부분).** 우선 영역은 새 어휘 파일이 아니라 기존 예시 어휘 `prototype/commerce.goethe`를 넓혀 담았다(`decisions.md`의 결정 54). 소유자가 넓힌 판의 문안을 2026-11-24에 확정했고, 2026-11-25에 금액 `total`을 뺐다.
+  - 어휘: 재고(`Stock`, 줄마다의 수량 한도 `max_per_line`), 장바구니·주문서·주문이 함께 쓰는 줄(`Line`), 장바구니(`Cart`), 주문서(`Checkout`), 주문(`Order`), 정의 일곱(`available`, `line_fits`, `line_within_limit`, `all_lines_fit`, `all_lines_within_limit`, `submittable`, `orders_of`).
+  - 범위 `prototype/small.world`: 재고 2종, 장바구니 2개, 주문서 3장, 주문 3건. 장바구니 `c1`에 주문서가 둘(`k1`, `k2`)이다.
+  - 기능 파일 `place_order.goethe`, `place_order_v2.goethe`, `place_order_missing_row.goethe`는 바뀌지 않았고, `place_order`는 예전과 같은 결과(상태 1232개, 전이 11022개, 불변식 5개, 예시 2개, 행별 시나리오)로 통과한다.
+- **남은 일.**
+  - 환불과 도서 대출의 요청문, 어휘, 범위(아래 할 일 1~3).
+  - 장바구니와 주문서의 기능. 넓힌 어휘에 엔티티와 정의는 있지만, 그것을 생애 주기로 쓰는 기능의 요청문은 아직 없다.
 - **할 일.**
   1. **두 번째 기능: 환불.**
      - `place_order`가 `handled by RefundOrder`로 넘긴 칸(Paid 상태의 Cancel)을 받는 기능이다.

@@ -155,11 +155,11 @@
       "place_order_v2.goethe",
       "small.world"
     ],
-    "sha256": "89fda6abba3472e86168225a8834eef9a0af7916f00c98d67fb9d6aa8c576501"
+    "sha256": "ec9c8ae9736a31762638c8ae0b080a395c7ed719941389dc8798a442411cad88"
   },
   "frames": {
     "file": "frames.json",
-    "sha256": "16d2c9cd916f620924383ac7fcef3608db8ca1866daa9dd7b6f2e71af4abfb45"
+    "sha256": "ba4bfa973556ca5d8d5f8580e6b9d5c35195c2201bbf43f1e0d0006b41017b52"
   },
   "pyodide": {
     "indexURL": "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/",

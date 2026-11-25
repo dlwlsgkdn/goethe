@@ -1,7 +1,7 @@
 의미 diff: place_order.goethe → place_order.goethe
 
 동작의 차이
-  참고  새 어휘로는 이전 범위 small.world 에서 동작을 견주지 못했습니다: 세계 파일을 해석하지 못했습니다: stock A: on_hand 3 (Stock 에 없는 필드 on_hand)
+  참고  새 어휘로는 이전 범위 small.world 에서 동작을 견주지 못했습니다: 세계 파일을 해석하지 못했습니다: stock A: on_hand 3, max_per_line 2 (Stock 에 없는 필드 on_hand)
 
 보증의 변화
   변경  I1: 문장이 바뀌었습니다

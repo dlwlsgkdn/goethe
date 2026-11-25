@@ -18,7 +18,7 @@
     "상태와 사건을 더하는 것",
     "lifecycle 표의 행",
     "불변식(always)과 예시(examples)",
-    "주문의 정적 속성(금액 같은 필드)을 어휘에 더해 조건에 쓰는 것. 범위 파일의 모든 주문에 값을 적어야 하고, `order o1: A x 2, B x 1, total 30000`처럼 항목 뒤에 쉼표로 적습니다",
+    "주문의 정적 속성(금액 같은 필드)을 어휘에 더해 조건에 쓰는 것. 범위 파일의 모든 주문에 값을 적어야 하고, `order o1: checkout k1, A x 2, B x 1, total 30000`처럼 항목 뒤에 쉼표로 적습니다",
     "고정된 꼴의 가정(assumes)",
     "둘째 타이머와 기한(within)",
     "범위의 주문 수와 재고 구성. 상태 상한 안에 드는 것은 주문 4개까지입니다"
@@ -33,7 +33,7 @@
       "why": "식에는 곱셈과 나눗셈이 없습니다(guide-ai.md 5절). 금액은 범위 파일에 주문의 필드(`total`)로 적어 쓰십시오.",
       "sample": "place-order",
       "edits": [
-        {"file": "vocab", "old": "define all_lines_fit(order) : yes or no\n", "new": "define amount(line) : Count\n  is line.quantity * 1000\n\ndefine all_lines_fit(order) : yes or no\n"}
+        {"file": "vocab", "old": "define all_lines_fit(holder) : yes or no\n", "new": "define amount(line) : Count\n  is line.quantity * 1000\n\ndefine all_lines_fit(holder) : yes or no\n"}
       ]
     },
     {
@@ -51,7 +51,7 @@
       "why": "작업실은 상태 2만 개까지만 탐색합니다. 더 큰 범위는 터미널에서 --max-states 를 주고 돌리시면 됩니다.",
       "sample": "place-order",
       "edits": [
-        {"file": "world", "old": "  order o3: A x 2\n", "new": "  order o3: A x 2\n  order o4: A x 1\n  order o5: A x 1\n"}
+        {"file": "world", "old": "  order o3: checkout k3, A x 2\n", "new": "  order o3: checkout k3, A x 2\n  order o4: checkout k3, A x 1\n  order o5: checkout k3, A x 1\n"}
       ]
     }
   ],
@@ -61,7 +61,7 @@
       "title": "재고를 넉넉히 잡은 범위",
       "text": "재고가 모든 주문을 받을 만큼 넉넉하면 재고가 모자라는 행(#2)이 쓰이지 않아 공허함으로 실패합니다.",
       "case": {"sample": "place-order", "edits": [
-        {"file": "world", "old": "  stock A: on_hand 3\n  stock B: on_hand 1\n", "new": "  stock A: on_hand 9\n  stock B: on_hand 9\n"}
+        {"file": "world", "old": "  stock A: on_hand 3, max_per_line 2\n  stock B: on_hand 1, max_per_line 1\n", "new": "  stock A: on_hand 9, max_per_line 2\n  stock B: on_hand 9, max_per_line 1\n"}
       ]}
     }
   ],
