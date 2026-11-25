@@ -475,6 +475,26 @@ def parse_constraint(cid, text, broken, at=None):
             "after": m.group(2), "max": int(m.group(3)), "broken": broken, "broken_emits": emits, "drop": drop}
 
 
+def check_broken_together(placed, errs):
+    """한 사건을 제약하는 가정과 타이머는 모두 함께 적용한다(model.Model.broken). 함께 깨지면 깨진 문장마다의
+    동작을 모으는데, drop 이 있는 문장과 없는 문장이 섞이면 사건을 버릴지 표대로 처리할지 정할 수 없다.
+    그런 짝마다(짝 하나에 오류 하나) 파일에서 뒤에 적힌 문장의 자리(가정은 if broken 줄, 타이머는 그 줄)에 오류를 둔다.
+    if broken 이 없거나 비어 있는 문장은 닫힘 검사(no-if-broken)가 짚으므로 넘어간다."""
+    seen, told = {}, set()
+    for c, at in sorted(placed, key=lambda p: p[1].get("line") or 0):   # 절의 차례와 무관하게 파일의 줄 차례로
+        if not c["broken"]:
+            continue
+        for e in c["events"]:
+            for prev in seen.setdefault(e, []):
+                if prev["drop"] == c["drop"] or (prev["id"], c["id"]) in told:
+                    continue
+                told.add((prev["id"], c["id"]))
+                drop, keep = (prev, c) if prev["drop"] else (c, prev)
+                errs.errors.append(GoetheError("broken-conflict", at, id=c["id"], other=prev["id"], event=e,
+                                               drop_id=drop["id"], keep_id=keep["id"]))
+            seen[e].append(c)
+
+
 def parse_feature(path, enums, errs=None, names=None):
     """기능 하나. errs 는 parse_vocab 과 같고, names 는 어휘의 이름표(ir.Names)다."""
     own = errs is None
@@ -519,6 +539,7 @@ def parse_feature(path, enums, errs=None, names=None):
 
     # assumes
     f.assumptions = []
+    placed = []   # (가정이나 타이머, 그 if broken 의 자리). 한 사건에 걸린 것끼리 견준다(check_broken_together)
     for s in parse_stmts(buf["assumes"], "assumes", errs):
         with errs.item():
             opaque = s["text"].startswith("opaque:")
@@ -528,6 +549,8 @@ def parse_feature(path, enums, errs=None, names=None):
                 "constraint": None if opaque else parse_constraint(s["id"], s["text"], broken,
                                                                    stmt_at(s, "assumes")),
                 "requires": req_set(s["clauses"].get("requires")), "line": s["line"]})
+            if f.assumptions[-1]["constraint"]:
+                placed.append((f.assumptions[-1]["constraint"], stmt_at(s, "assumes", "if broken")))
 
     # observes
     f.received, f.emitted, f.observed_state, f.timers = [], [], [], []
@@ -542,6 +565,7 @@ def parse_feature(path, enums, errs=None, names=None):
                                      at_line(l, section="observes", statement=m.group(1)))
                 t["line"] = l.no
                 f.timers.append(t)
+                placed.append((t, at_line(l, section="observes", statement=t["id"])))
             else:
                 key, _, val = l.partition(":")
                 vals = [x.strip() for x in val.split(",") if x.strip()]
@@ -551,6 +575,8 @@ def parse_feature(path, enums, errs=None, names=None):
                     f.emitted = vals
                 elif key.strip() == "state":
                     f.observed_state = vals
+
+    check_broken_together(placed, errs)
 
     # lifecycle
     m = re.search(r"resting:\s*(.*)$", headers.get("lifecycle", ""))
