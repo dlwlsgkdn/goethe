@@ -190,6 +190,8 @@ class FramesTest(unittest.TestCase):
 
     def test_every_sample_passes_within_the_limit(self):
         for f in self.frames["frames"]:
+            if f.get("kind") == "vocabulary":   # 견본이 없는 틀. NewVocabularyFrameTest 가 본다
+                continue
             for s in f["samples"]:
                 self.assertEqual(s["expected"]["check"]["exit"], 0, (f["id"], s["id"]))
                 self.assertIn(f"--max-states {self.frames['maxStates']}", " ".join(s["expected"]["check"]["argv"]))
@@ -205,14 +207,18 @@ class FramesTest(unittest.TestCase):
     def test_sample_files_are_the_originals(self):
         """견본의 글은 원본 파일과 바이트까지 같다(설계 8.3: 예시와 틀의 견본도 원본에서 읽는다)."""
         for f in self.frames["frames"]:
+            if f.get("kind") == "vocabulary":
+                continue
             for s in f["samples"]:
                 for role, name in s["names"].items():
                     path = os.path.join(build.REPO, s["source"], name)
                     self.assertEqual(s["files"][name], build.read_text(path), path)
 
-    def test_four_frames_in_order(self):
-        """틀은 넷이다. 넷째 틀 '속성으로 가르는 예약'이 끝에 온다(설계 7.1절의 2단계 뒤, PG-04)."""
-        self.assertEqual([f["id"] for f in self.frames["frames"]], ["order", "machine", "seats", "booking"])
+    def test_five_frames_in_order(self):
+        """틀은 다섯이다. 넷째 틀 '속성으로 가르는 예약'(설계 7.1절의 2단계 뒤, PG-04) 다음에 견본이 없는
+        다섯째 틀 '새 어휘'(설계 10절 "새 어휘 틀", PG-11)가 온다. 견본이 없는 틀은 그것 하나다."""
+        self.assertEqual([f["id"] for f in self.frames["frames"]], ["order", "machine", "seats", "booking", "newvocab"])
+        self.assertEqual([f["id"] for f in self.frames["frames"] if f.get("kind") == "vocabulary"], ["newvocab"])
 
     def test_generalized_samples_come_from_goethe_lang_fixtures(self):
         """제 이름으로 쓴 견본은 goethe-lang C-06 의 시험 자료에서 읽는다(PG-04). 상태 수는 설계 10절 2b의 조건 9와 같다."""
@@ -254,6 +260,17 @@ class FramesTest(unittest.TestCase):
         self.assertIn("주문 접수", order["title"])
         self.assertIn("상태 기계", by_id["machine"]["title"])
         self.assertTrue(any((p.get("case") or {}).get("frame") == "order" for p in self.frames["pitfalls"]))
+        # 새 어휘 틀에서는 빈 자리의 이름, 해석 오류 다섯(설계 10절 "새 어휘 틀"의 조건 2), 잡지 못하는 것 하나,
+        # 알려진 한계 하나를 집는다.
+        new = by_id["newvocab"]
+        self.assertEqual(new["samples"][0]["id"], "blank")
+        self.assertIn("새 어휘", new["title"])
+        catches = [c["id"] for c in new["catches"]]
+        for cid in ("owner-robot", "effect-twice", "effect-target", "define-result", "world-unknown-field"):
+            self.assertIn(cid, catches)
+        for mid in ("undeclared-type", "unused-type", "unknown-block"):
+            self.assertIn(mid, [c["id"] for c in new["misses"]])
+        self.assertIn("subtraction-since", [c["id"] for c in new["limits"]])
 
     def test_card_messages_are_real_output(self):
         """카드의 '쓸 수 없는 것'과 함정의 글은 그 고침을 견본에 넣어 지금의 검사기로 돌린 출력과 같다."""
@@ -276,6 +293,157 @@ class FramesTest(unittest.TestCase):
             build.apply_edits(files, names, [{"file": "vocab", "old": "x", "new": "y"}], "시험")
         with self.assertRaises(build.BuildError):
             build.apply_edits(files, names, [{"file": "vocab", "old": "z", "new": "y"}], "시험")
+
+
+class NewVocabularyFrameTest(unittest.TestCase):
+    """견본이 없는 "새 어휘" 틀(설계 10절 "새 어휘 틀", PG-11). 작업실이 대는 뼈대가 기대는 검사기의 동작과
+    카드의 결과를 지금의 검사기로 다시 돌려 본다. 검사기가 바뀌어 뼈대가 달리 돌면 여기서 먼저 실패한다."""
+
+    @classmethod
+    def setUpClass(cls):
+        with open(os.path.join(build.ENGINE_DIR, "frames.json"), encoding="utf-8") as fh:
+            cls.frames = json.load(fh)
+        cls.frame = [f for f in cls.frames["frames"] if f["id"] == "newvocab"][0]
+        cls.sk = cls.frame["skeleton"]
+        cls.names = cls.frame["samples"][0]["names"]
+        cls.max_states = cls.frames["maxStates"]
+
+    def run_with_skeleton(self, vocab, world):
+        """어휘와 범위를 뼈대와 함께 돌린다. (결과 전체, 줄인 결과) 를 돌려준다."""
+        files = {self.names["vocab"]: vocab, self.names["world"]: world,
+                 self.names["feature"]: build.skeleton_text(self.sk, vocab)}
+        runs, _ = runner.run_job(files, [build.argv_for("check", self.names, self.max_states)])
+        return runs[0], build.vocabulary_outcome(runs[0], self.sk["codes"])
+
+    def errors(self, run):
+        return [d for d in run["result"]["diagnostics"] if d["severity"] == "error"]
+
+    def test_skeleton_is_the_committed_file_with_one_placeholder(self):
+        path = os.path.join(build.FRAMES, "newvocab", "skeleton.goethe")
+        self.assertEqual(self.sk["text"], build.read_text(path))
+        self.assertEqual(self.sk["text"].count(self.sk["placeholder"]), 1)
+        self.assertEqual(self.sk["text"].split("\n")[0], "feature Sketch uses " + self.sk["placeholder"])
+        # 대상과 resting 을 적은 lifecycle 머리는 0칸의 표를 닫힌 것으로 보고 통과하므로(공허한 통과) 쓰지 않는다.
+        self.assertIn("\nlifecycle\n", self.sk["text"])
+        self.assertNotIn("resting", self.sk["text"])
+        self.assertNotIn("approved:", self.sk["text"])
+
+    def test_blank_start_is_one_header_line_each(self):
+        """빈 자리는 어휘와 범위의 머리줄 한 줄씩이다. 검사기는 멈추지 않고 제 말로 끝난다(조건 1)."""
+        s = self.frame["samples"][0]
+        self.assertEqual(s["files"][self.names["vocab"]].count("\n"), 1)
+        self.assertEqual(s["files"][self.names["world"]].count("\n"), 1)
+        self.assertEqual(s["files"][self.names["feature"]], build.skeleton_text(self.sk, s["files"][self.names["vocab"]]))
+        run, o = self.run_with_skeleton(s["files"][self.names["vocab"]], s["files"][self.names["world"]])
+        self.assertEqual((run["exit"], run["stdout"]), (s["expected"]["check"]["exit"], s["expected"]["check"]["stdout"]))
+        self.assertIsNone(run["crash"])
+        self.assertEqual(run["exit"], 2)
+        self.assertNotIn("Traceback", run["stdout"] + run["stderr"])
+        self.assertEqual([d["code"] for d in self.errors(run)], ["no-lifecycle-field"])
+        self.assertIn("어휘에 생애 주기로 쓸 one of 필드가 없습니다", run["stdout"])
+
+    def test_readable_manuscript_leaves_only_the_skeleton_diagnostics(self):
+        """읽히는 어휘와 범위에서 남는 것은 뼈대의 진단 둘뿐이고, 자리는 뼈대의 lifecycle 줄이다(조건 5)."""
+        probe = self.sk["probe"]
+        self.assertEqual((probe["exit"], probe["others"], probe["skeleton"]), (1, [], ["no-exit", "timer-exit"]))
+        item = self.frame["misses"][0]
+        run, o = self.run_with_skeleton(item["files"]["vocab"], item["files"]["world"])
+        errs = self.errors(run)
+        self.assertEqual(sorted(d["code"] for d in errs), ["no-exit", "timer-exit"])
+        line = self.sk["text"].split("\n").index("lifecycle") + 1
+        for d in errs:
+            self.assertEqual((d["location"]["role"], d["location"]["file"], d["location"]["line"]),
+                             ("feature", self.names["feature"], line))
+        self.assertEqual(run["exit"], 1)
+        # 공허한 통과가 아니다: 판정도 증거도 남기지 않는다.
+        self.assertNotIn("결과: 통과", run["stdout"])
+        self.assertNotIn("checked up to", run["stdout"])
+
+    def test_lifecycle_without_subject_takes_the_first_one_of_field(self):
+        """대상이 없는 lifecycle 머리는 어휘의 첫 one of 필드를 생애 주기로 삼는다(조건 5). 뼈대가 기대는 숨은
+        기본값이다(어휘 문법 제안 §1.2). 이 동작이 바뀌면 뼈대를 다시 짜야 한다."""
+        vocab = ("vocabulary Two  owner: human\n\nentity Door\n  state : one of Open, Shut\n\n"
+                 "entity Lamp\n  mode : one of On, Off, Dim\n")
+        # 생애 주기가 아닌 one of 필드는 범위 파일에 값을 적는 보통의 필드다.
+        run, o = self.run_with_skeleton(vocab, "world small\n  door d1:\n  lamp l1: mode On\n")
+        self.assertEqual((run["exit"], o["others"]), (1, []))
+        no_exit = [d for d in self.errors(run) if d["code"] == "no-exit"][0]
+        self.assertEqual(no_exit["params"]["states"], "Open, Shut")
+        swapped = ("vocabulary Two  owner: human\n\nentity Lamp\n  mode : one of On, Off, Dim\n\n"
+                   "entity Door\n  state : one of Open, Shut\n")
+        run, o = self.run_with_skeleton(swapped, "world small\n  door d1: state Open\n  lamp l1:\n")
+        self.assertEqual((run["exit"], o["others"]), (1, []))
+        no_exit = [d for d in self.errors(run) if d["code"] == "no-exit"][0]
+        self.assertEqual(no_exit["params"]["states"], "On, Off, Dim")
+
+    def test_uses_follows_the_first_line_of_the_vocabulary(self):
+        """뼈대의 uses 는 어휘 첫 줄의 이름이다. 읽는 규칙은 검사기가 어휘를 찾는 규칙 하나뿐이다."""
+        self.assertEqual(build.vocab_name("vocabulary Lockers  owner: human\n"), "Lockers")
+        self.assertEqual(build.vocab_name("vocabulary\tLockers\r\nentity X\n"), "Lockers")
+        self.assertEqual(build.vocab_name("  vocabulary Lockers"), "Lockers")
+        for text in ("", "vocabulary", "vocabulary\nLockers", "-- 주석\nvocabulary Lockers", "\ufeffvocabulary Lockers",
+                     "Vocabulary Lockers", "feature X uses Lockers"):
+            self.assertIsNone(build.vocab_name(text), text)
+        self.assertIn("uses Lockers\n", build.skeleton_text(self.sk, "vocabulary Lockers\n"))
+        self.assertIn(f"uses {self.sk['fallback']}\n", build.skeleton_text(self.sk, "-- 이름 없음\n"))
+        # 검사기도 같은 이름으로 어휘를 찾는다: 이름을 읽지 못한 어휘는 뼈대의 기본 이름으로 찾다가 못 찾는다.
+        run, o = self.run_with_skeleton("-- 주석이 첫 줄\nvocabulary Lockers  owner: human\n", "world small\n")
+        self.assertEqual([(d["code"], d["location"]["role"]) for d in self.errors(run)], [("vocabulary-not-found", "feature")])
+
+    def test_card_items_are_real_output_and_sit_in_the_right_table(self):
+        """카드의 세 표는 그 입력을 뼈대와 함께 지금의 검사기로 돌린 결과와 같다(조건 4).
+        "잡는 것"은 종료 2 이고, "잡지 못하는 것"은 종료 1 에 뼈대의 진단만 남는다."""
+        for kind in build.VOCABULARY_KINDS:
+            self.assertTrue(self.frame[kind], kind)
+            for item in self.frame[kind]:
+                where = (kind, item["id"])
+                self.assertNotIn("edits", item, where)
+                self.assertEqual(item["files"]["feature"], build.skeleton_text(self.sk, item["files"]["vocab"]), where)
+                run, o = self.run_with_skeleton(item["files"]["vocab"], item["files"]["world"])
+                self.assertEqual(o, item["outcome"], where)
+                build.check_vocabulary_item(kind, item, item["files"], o, "시험")
+                if kind == "catches":
+                    self.assertEqual(o["exit"], 2, where)
+                    self.assertTrue(o["lines"], where)
+                elif kind == "misses":
+                    self.assertEqual((o["exit"], o["others"], o["lines"]), (1, [], []), where)
+                else:
+                    self.assertEqual(o["exit"], 1, where)
+                    self.assertTrue(o["others"] and o["lines"], where)
+                for line in o["lines"]:
+                    self.assertIn(line, run["stdout"].splitlines(), where)
+
+    def test_card_says_no_verdict(self):
+        """카드의 글에 "통과", "checked up to", "증거"가 판정으로 실리지 않는다(조건 3)."""
+        for kind in build.VOCABULARY_KINDS:
+            for item in self.frame[kind]:
+                for line in item["outcome"]["lines"]:
+                    for word in ("통과", "checked up to", "증거"):
+                        self.assertNotIn(word, line, (kind, item["id"]))
+
+    def test_five_parse_errors_point_at_their_line(self):
+        """해석 오류의 시험 입력 다섯은 그 파일과 줄을 가리킨다(조건 2). 줄은 결과에서 읽지 않고 입력에서 센다."""
+        by_id = {c["id"]: c for c in self.frame["catches"]}
+        for cid in ("owner-robot", "effect-twice", "effect-target", "define-result", "world-unknown-field"):
+            item = by_id[cid]
+            mark = item["mark"]
+            want = item["files"][mark["file"]].split("\n").index(mark["text"]) + 1
+            first = item["outcome"]["others"][0]
+            self.assertEqual((first["role"], first["line"]), (build.ROLE_IN_RESULT[mark["file"]], want), cid)
+
+    def test_build_stops_when_the_card_is_wrong(self):
+        """검사기가 바뀌어 카드의 항목이 제 표에 맞지 않게 되면 빌드가 멈춘다(조건 4)."""
+        caught = self.frame["catches"][0]
+        missed = self.frame["misses"][0]
+        limit = self.frame["limits"][0]
+        for kind, item in (("misses", caught), ("limits", caught), ("catches", missed), ("limits", missed),
+                           ("catches", limit), ("misses", limit)):
+            with self.assertRaises(build.BuildError, msg=(kind, item["id"])):
+                build.check_vocabulary_item(kind, dict(item, mark=None), item["files"], item["outcome"], "시험")
+        marked = [c for c in self.frame["catches"] if c.get("mark")][0]
+        wrong = dict(marked, mark=dict(marked["mark"], text=marked["files"][marked["mark"]["file"]].split("\n")[2]))
+        with self.assertRaises(build.BuildError):
+            build.check_vocabulary_item("catches", wrong, marked["files"], marked["outcome"], "시험")
 
 
 class QuestionWatchTest(unittest.TestCase):
