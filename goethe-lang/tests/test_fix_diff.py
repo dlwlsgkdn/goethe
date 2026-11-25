@@ -172,6 +172,121 @@ class TextTest(FixDiff):
             return fh.read()
 
 
+class ReviewTest(FixDiff):
+    """수리 뒤의 독립 검토가 찾은 것. 처음 수리에서 생긴 회귀와 남은 틈을 지킨다."""
+
+    def read(self, name):
+        with open(os.path.join(self.dir, name), encoding="utf-8") as fh:
+            return fh.read()
+
+    def variant(self, name, *pairs, base="place_order.goethe"):
+        s = self.read(base)
+        for a, b in pairs:
+            self.assertIn(a, s)
+            s = s.replace(a, b, 1)
+        self.write(name, s)
+
+    def test_example_id_does_not_hide_an_invariant(self):
+        # 예시의 번호가 불변식 I5 와 겹쳐도 I5 의 약화가 가려지지 않는다. 처음 수리에서는 예시가 I5 를 덮어 "동치", 종료 코드 0
+        self.variant("c2.goethe", ("  E2  trace", "  I5  trace"))
+        self.variant("c3.goethe", ("      count of RefundRequested(order) equals count of PaymentApproved(order)\n"
+                                   "      requires checked, tested",
+                                   "      count of RefundRequested(order) at most count of PaymentApproved(order)\n"
+                                   "      requires checked"), base="c2.goethe")
+        code, out, verdict = self.diff("c2.goethe", "c3.goethe")
+        self.assertIn("  약화  I5: 요구 증거에서 tested 이(가) 빠졌습니다", out)
+        self.assertEqual((code, verdict), (1, "판정: 보증이 약해졌습니다 (I5) (사람의 재승인이 필요합니다)"), out)
+
+    def test_example_id_does_not_hide_a_delegated_statement(self):
+        self.variant("d0.goethe", ("  E2  trace", "  D2  trace"))
+        self.variant("d1.goethe", ("D2  storage layout and retries toward PaymentGateway: free, using one idempotency key per order",
+                                   "D2  anything at all"), base="d0.goethe")
+        code, out, verdict = self.diff("d0.goethe", "d1.goethe")
+        self.assertIn("  변경  D2: 문장이 바뀌었습니다", out)
+        self.assertNotEqual(verdict, "판정: 동치", out)
+
+    def test_two_examples_with_one_id(self):
+        # 같은 번호의 예시 둘 가운데 하나를 지우면 '약화'다
+        self.variant("e1.goethe", ("  E2  trace", "  E1  trace"))
+        s = self.read("e1.goethe")
+        cut = s.index("  E1  trace: Submit(o1), PaymentTimeout")
+        self.write("e3.goethe", s[:cut])
+        code, out, verdict = self.diff("e1.goethe", "e3.goethe")
+        self.assertIn("약화  E1 (examples 2번째) 이(가) 삭제되었습니다", out)
+        self.assertEqual(code, 1, out)
+
+    def test_impossible_to_unreachable_transition(self):
+        # impossible 이던 칸(Paid 의 PaymentApproved)을, 다른 도달 가능한 칸과 함께 쓴 transition 행으로 옮긴다.
+        # 그 칸은 A1 때문에 도달하지 않아 동작이 같다. 처음 수리에서는 "동치", 종료 코드 0이었다
+        self.variant("t.goethe",
+                     ("  | 5  | AwaitingPayment | PaymentApproved                                  |",
+                      "  | 5  | AwaitingPayment, Paid | PaymentApproved                            |"),
+                     ("  | 10 | Paid            | PaymentApproved, PaymentDeclined                 | impossible since A1 |",
+                      "  | 10 | Paid            | PaymentDeclined                                  | impossible since A1 |"))
+        code, out, verdict = self.diff("place_order.goethe", "t.goethe")
+        self.assertIn("  약화  lifecycle #5: Paid 에서 PaymentApproved 이(가) 더는 impossible 이 아닙니다: "
+                      "#10 impossible since A1 → transition → Paid", out)
+        self.assertEqual(code, 1, out)
+
+    def test_impossible_into_reachable_ignored_row(self):
+        # impossible 을 도달 가능한 칸과 함께 쓴 ignored 행으로 옮기면 공허함 없이 check 를 통과한다. 그래도 '약화'다
+        self.variant("i.goethe",
+                     ("  | 9  | Paid            | Submit, PaymentTimeout                           | ignored |",
+                      "  | 9  | Paid            | Submit, PaymentTimeout, PaymentApproved          | ignored |"),
+                     ("  | 10 | Paid            | PaymentApproved, PaymentDeclined                 | impossible since A1 |",
+                      "  | 10 | Paid            | PaymentDeclined                                  | impossible since A1 |"))
+        code, out = self.run_goethe("check i.goethe")
+        self.assertEqual(code, 0, out)
+        code, out, verdict = self.diff("place_order.goethe", "i.goethe")
+        self.assertIn("  약화  lifecycle #9: Paid 에서 PaymentApproved 이(가) 더는 impossible 이 아닙니다: "
+                      "#10 impossible since A1 → ignored", out)
+        self.assertEqual(code, 1, out)
+        code, out, verdict = self.diff("i.goethe", "place_order.goethe")
+        self.assertIn("  강화  lifecycle #10: Paid 에서 PaymentApproved 이(가) impossible 이 되었습니다", out)
+        self.assertEqual(code, 0, out)
+
+    def test_unapproved_reset_is_a_note(self):
+        # 진술을 고치면 approved: 줄을 unapproved 로 되돌린다(guide-ai.md 1절). 그것만으로는 "동치"를 막지 않는다
+        self.variant("u.goethe", ("approved: human, 3 questions", "unapproved"))
+        code, out, verdict = self.diff("place_order.goethe", "u.goethe")
+        self.assertIn("  참고  approved: 줄이 바뀌었습니다: approved: human, 3 questions → unapproved", out)
+        self.assertEqual((code, verdict), (0, "판정: 동치"), out)
+
+    def test_vocabulary_change_does_not_skip_identical_examples(self):
+        # 이전 어휘에만 엔티티 Widget 이 있고, 두 진술에 같은 글의 예시 E3 'for every w in widgets: …' 가 있다.
+        # 새 어휘로는 widgets 를 읽지 못해 새 진술의 check 가 E3 에서 실패한다. 예전에는 E3 을 건너뛰고 충돌 절은
+        # 이전 어휘로 읽은 E3 을 돌려 통과시켜, 어디에도 나오지 않고 종료 코드 0이었다
+        os.mkdir(os.path.join(self.dir, "o"))
+        os.mkdir(os.path.join(self.dir, "n"))
+        ex = "  E3  trace: Submit(o1)\n      expect: for every w in widgets: w.size at least 0\n"
+        feat = self.read("place_order.goethe").rstrip("\n") + "\n" + ex
+        voc = self.read("commerce.goethe")
+        for d, v in (("o", voc.replace("entity Stock", "entity Widget\n  size : Count\n\nentity Stock", 1)), ("n", voc)):
+            self.write(os.path.join(d, "place_order.goethe"), feat)
+            self.write(os.path.join(d, "commerce.goethe"), v)
+            self.write(os.path.join(d, "small.world"), self.read("small.world"))
+        code, out = self.run_goethe("check n/place_order.goethe")
+        self.assertEqual(code, 1, out)
+        code, out, verdict = self.diff("o/place_order.goethe", "n/place_order.goethe")
+        self.assertEqual(code, 1, out)
+        self.assertIn("E3", out.split("두 진술의 자체 검사")[1])
+
+    def test_subject_written_or_not_is_the_same(self):
+        self.variant("s.goethe", ("lifecycle Order.state                     resting:",
+                                  "lifecycle                                 resting:"))
+        code, out = self.run_goethe("check s.goethe")
+        if code != 0:
+            self.skipTest("이 검사기는 대상을 적지 않은 lifecycle 머리줄을 받지 않는다: " + out[-200:])
+        code, out, verdict = self.diff("place_order.goethe", "s.goethe")
+        self.assertNotIn("subject", out)
+
+    def test_ending_changed_json_has_a_line(self):
+        self.use("handled_target.goethe")
+        res = self.diff_json("place_order.goethe", "handled_target.goethe")
+        d = [g for g in res["guarantees"] if g["code"] == "ending-changed"][0]
+        self.assertEqual(d["location"]["line"], 27)   # 8행
+
+
 class OldWorldTest(FixDiff):
     """(3) 새 어휘로 이전 범위를 읽지 못해도 범위를 줄여 실패를 감추지 못한다."""
 

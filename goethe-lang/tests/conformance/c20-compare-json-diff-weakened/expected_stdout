@@ -52,11 +52,11 @@
       "ask_human": "always"
     },
     {
-      "code": "clause-changed",
+      "code": "approval-reset",
       "severity": "note",
-      "label": "변경",
+      "label": "참고",
       "kind": null,
-      "message": "feature: approved 이(가) 바뀌었습니다: approved: human, 3 questions → unapproved",
+      "message": "approved: 줄이 바뀌었습니다: approved: human, 3 questions → unapproved. 사람의 승인을 다시 받습니다",
       "who": null,
       "location": {
         "file": "c20_compare_weakened.goethe",
@@ -68,14 +68,12 @@
       },
       "trace": null,
       "params": {
-        "id": "feature",
-        "clause": "approved",
         "before": "approved: human, 3 questions",
         "after": "unapproved"
       },
       "repairs": {
         "allowed": [
-          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+          "사람에게 승인을 요청한다."
         ],
         "forbidden": [
           {
@@ -136,11 +134,11 @@
       "ask_human": "always"
     },
     {
-      "code": "clause-changed",
+      "code": "approval-reset",
       "severity": "note",
-      "label": "변경",
+      "label": "참고",
       "kind": null,
-      "message": "feature: approved 이(가) 바뀌었습니다: approved: human, 3 questions → unapproved",
+      "message": "approved: 줄이 바뀌었습니다: approved: human, 3 questions → unapproved. 사람의 승인을 다시 받습니다",
       "who": null,
       "location": {
         "file": "c20_compare_weakened.goethe",
@@ -152,14 +150,12 @@
       },
       "trace": null,
       "params": {
-        "id": "feature",
-        "clause": "approved",
         "before": "approved: human, 3 questions",
         "after": "unapproved"
       },
       "repairs": {
         "allowed": [
-          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+          "사람에게 승인을 요청한다."
         ],
         "forbidden": [
           {

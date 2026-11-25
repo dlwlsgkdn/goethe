@@ -500,6 +500,12 @@ entry("vocabulary-changed", "note", "변경", "어휘 파일의 내용이 바뀌
 entry("world-changed", "note", "변경", "범위 파일의 내용이 바뀌었습니다: {before} → {after} (줄 {n}개)", "changed")
 # PR #45 의 구멍 2: 동작의 비교가 보지 않는 표의 글. 강화와 약화로 나누는 규칙이 없어 '변경'으로 둔다
 entry("ending-changed", "note", "변경", "{id}: {cells} 의 끝이 바뀌었습니다: {before} → {after}", "changed")
+entry("impossible-removed", "warning", "약화", "{id}: {cells} 이(가) 더는 impossible 이 아닙니다: {before} → {after}",
+      "weakened")
+entry("impossible-added", "note", "강화", "{id}: {cells} 이(가) impossible 이 되었습니다: {before} → {after}", "changed")
+# approved: 줄을 unapproved 로 되돌림. 진술을 고칠 때 늘 하는 일이라 판정에 세지 않는다
+entry("approval-reset", "note", "참고", "approved: 줄이 바뀌었습니다: {before} → {after}. 사람의 승인을 다시 받습니다",
+      "unapproved")
 # PR #45 의 구멍 3: 범위를 바꿨는데 새 어휘로 이전 범위를 읽지 못해, 새 진술을 이전 범위에서 탐색하지 못함
 entry("old-world-unexplored", "error", "오류",
       "범위가 바뀌었는데 새 어휘로 이전 범위를 읽지 못해 새 진술을 이전 범위 {world} 에서 탐색하지 못했습니다. "

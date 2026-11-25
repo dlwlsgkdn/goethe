@@ -85,7 +85,7 @@
         "file": "new/place_order.goethe",
         "role": "feature",
         "line": null,
-        "section": null,
+        "section": "observes",
         "row": null,
         "statement": null
       },
@@ -261,7 +261,7 @@
         "file": "new/place_order.goethe",
         "role": "feature",
         "line": null,
-        "section": null,
+        "section": "observes",
         "row": null,
         "statement": null
       },

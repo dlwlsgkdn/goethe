@@ -19,7 +19,7 @@
       "location": {
         "file": "handled_target.goethe",
         "role": "feature",
-        "line": null,
+        "line": 27,
         "section": "lifecycle",
         "row": "8",
         "statement": null
@@ -61,7 +61,7 @@
       "location": {
         "file": "handled_target.goethe",
         "role": "feature",
-        "line": null,
+        "line": 27,
         "section": "lifecycle",
         "row": "8",
         "statement": null
