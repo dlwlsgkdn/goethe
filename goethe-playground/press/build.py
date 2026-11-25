@@ -9,7 +9,7 @@
                                                  goethe.py 가 부르는 검사기 패키지 goethe_lang/ 의 모듈마다 같은 사본
   site/engine/press/runner.py.txt                press/runner.py 의 사본 (빌드와 브라우저가 같은 격리 실행 층을 쓴다)
   site/engine/examples.json                      prototype 폴더의 예시 파일들 (실험 페이지가 쓴다)
-  site/engine/frames.json                        틀 넷: 카드, 견본 세 파일, 견본의 네이티브 출력, 카드의 메시지
+  site/engine/frames.json                        틀 다섯: 카드, 견본 세 파일, 견본의 네이티브 출력, 카드의 메시지
   site/engine/brief.json                         청탁서에 싣는 goethe-lang/docs/guide-ai.md 전문
   site/engine/selftest.json                      자체 검사가 견줄 CLI 출력 (CRLF 와 BOM 이 든 원고)
   site/engine/manifest.json                      위 파일들의 이름과 해시, press/versions.json 의 Pyodide 판
@@ -28,6 +28,8 @@
   - 틀의 견본마다 check 가 작업실의 상태 상한에서 종료 0 이다.
   - 격리 실행 층(runner.py)으로 돌린 견본의 출력이 별도 프로세스의 CLI 출력과 같다.
   - 카드의 "쓸 수 없는 것"은 실제로 통과하지 못한다. 카드의 고침(edits)이 견본에 정확히 한 번씩 들어맞는다.
+  - 견본이 없는 "새 어휘" 틀(설계 10절 "새 어휘 틀")은 작업실이 대는 뼈대와 함께 돌린다. 읽히는 어휘와 범위에서
+    뼈대의 진단만 남는다. 카드의 "잡는 것"은 종료 2 이고, "잡지 못하는 것"은 종료 1 에 뼈대의 진단만 남는다.
 
 검사 논리는 한 줄도 없다(설계 8.3). 카드에 싣는 메시지는 검사기를 실제로 돌려 얻는다.
 """
@@ -52,7 +54,7 @@ STATIC = os.path.join(PLAYGROUND, "static")
 SITE = os.path.join(PLAYGROUND, "site")
 ENGINE_DIR = os.path.join(SITE, "engine")
 
-FRAME_ORDER = ["order", "machine", "seats", "booking"]
+FRAME_ORDER = ["order", "machine", "seats", "booking", "newvocab"]
 ROLES = ("vocab", "world", "feature")
 PAGES = ["workshop.html", "selftest.html"]
 ASSETS = ["workshop.css", "workshop.js", "worker.js", "selftest.js"]
@@ -252,6 +254,135 @@ def run_case(sample_files, names, edits, max_states, where):
     return outcome_of(runs[0])
 
 
+# ───────────────────────── 견본이 없는 틀: 새 어휘 ─────────────────────────
+#
+# 이 틀(kind 가 vocabulary)에는 check 를 통과하는 견본이 없다. 사람은 어휘와 범위 두 칸만 쓰고, 기능 칸에는
+# 작업실이 대는 읽기 전용 뼈대가 놓인다(설계 10절 "새 어휘 틀"). 검사기는 기능 파일 하나에서 시작하므로 뼈대와
+# 함께 돌려 어휘와 범위를 끝까지 읽게 한다. 빌드는 카드의 입력을 같은 뼈대로 실제로 돌려 결과를 채우고,
+# 검사기가 바뀌어 카드가 틀리게 되면 멈춘다. 검사 논리는 없다: 검사기가 결과에 실은 종료 코드, 자리의
+# role 과 줄, 종류 코드만 견준다.
+
+VOCABULARY_KINDS = ("catches", "misses", "limits")
+ROLE_IN_RESULT = {"vocab": "vocabulary", "world": "world"}   # 결과의 자리에 적히는 role 이름
+
+
+def vocab_name(text):
+    """어휘 글의 첫 줄에서 이름을 읽는다. 읽지 못하면 None 이다.
+
+    검사기가 어휘를 찾는 규칙(goethe_lang/syntax.py 의 find_vocab: 첫 줄을 공백에서 나눈 첫 두 낱말이
+    vocabulary 와 그 이름) 하나만 옮긴 것이다. 작업실의 파일 들이기가 이미 첫 낱말을 이렇게 본다.
+    static/workshop.js 의 vocabName 이 같은 규칙을 쓰고, 자체 검사가 두 쪽이 같은 뼈대를 내는지 견준다.
+    """
+    first = re.split(r"\r\n|\r|\n", text, maxsplit=1)[0].split()
+    return first[1] if len(first) >= 2 and first[0] == "vocabulary" else None
+
+
+def skeleton_text(skeleton, vocab_text):
+    """뼈대의 uses 자리에 어휘 칸 첫 줄의 이름을 넣는다. 이름을 읽지 못하면 뼈대에 적힌 기본 이름을 쓴다."""
+    return skeleton["text"].replace(skeleton["placeholder"], vocab_name(vocab_text) or skeleton["fallback"])
+
+
+def vocabulary_outcome(run, codes):
+    """뼈대와 함께 돌린 check 의 결과를 카드에 실을 꼴로 줄인다.
+
+    뼈대의 진단(자리가 기능 파일이고 종류 코드가 codes 에 드는 오류)과 그 밖의 오류를 가른다. lines 에는
+    뼈대의 것이 아닌 오류 줄만 싣는다.
+    """
+    res = run.get("result") or {}
+    errors = [d for d in res.get("diagnostics") or [] if d.get("severity") == "error"]
+
+    def is_skeleton(d):
+        return (d.get("location") or {}).get("role") == "feature" and d.get("code") in codes
+
+    own = [d for d in errors if is_skeleton(d)]
+    said = [d.get("message") for d in own if d.get("message")]
+    lines = [ln for ln in run["stdout"].splitlines() if PICK.match(ln) and not any(m in ln for m in said)][:3]
+    others = [{"code": d.get("code"), "role": (d.get("location") or {}).get("role"), "line": (d.get("location") or {}).get("line")}
+              for d in errors if not is_skeleton(d)]
+    return {"exit": run["exit"], "lines": lines, "crash": run["crash"],
+            "skeleton": sorted({d["code"] for d in own}), "others": others}
+
+
+def run_vocabulary_case(skeleton, names, vocab, world, max_states):
+    """어휘와 범위의 글을 뼈대와 함께 격리 실행 층으로 돌린다. (세 파일의 글, 결과) 를 돌려준다."""
+    texts = {"vocab": vocab, "world": world, "feature": skeleton_text(skeleton, vocab)}
+    runs, _ = runner.run_job({names[r]: texts[r] for r in ROLES}, [argv_for("check", names, max_states)])
+    return texts, vocabulary_outcome(runs[0], skeleton["codes"])
+
+
+def check_vocabulary_item(kind, item, texts, outcome, where):
+    """카드의 항목이 제 자리(잡는 것, 잡지 못하는 것, 알려진 한계)에 맞는 결과를 내는지 본다. 아니면 멈춘다."""
+    o = outcome
+    if o["crash"]:
+        raise BuildError(f"{where}: 검사기가 이 입력을 읽다가 멈춥니다 ({o['crash']['exception']}).")
+    in_manuscript = all(x["role"] in ROLE_IN_RESULT.values() for x in o["others"])
+    if kind == "catches" and not (o["exit"] == 2 and o["others"] and in_manuscript):
+        raise BuildError(f"{where}: 종료 코드 2 로 어휘나 범위의 오류가 나와야 합니다 (종료 {o['exit']}). 검사기가 이 입력을 "
+                         "더는 그렇게 잡지 않습니다. 카드가 틀렸습니다.")
+    if kind == "misses" and not (o["exit"] == 1 and not o["others"] and o["skeleton"]):
+        raise BuildError(f"{where}: 종료 코드 1 에 뼈대의 진단만 남아야 합니다 (종료 {o['exit']}, 그 밖의 오류 {len(o['others'])}개). "
+                         "검사기가 이 입력을 이제 잡습니다. 카드가 틀렸습니다.")
+    if kind == "limits" and not (o["exit"] == 1 and o["others"] and in_manuscript):
+        raise BuildError(f"{where}: 종료 코드 1 에 어휘나 범위의 오류가 남아야 합니다 (종료 {o['exit']}, 그 밖의 오류 {len(o['others'])}개). "
+                         "카드가 틀렸습니다.")
+    mark = item.get("mark")
+    if mark:
+        if mark["file"] not in ROLE_IN_RESULT:
+            raise BuildError(f"{where}: 표시(mark)의 파일은 vocab 이나 world 여야 합니다: {mark['file']}")
+        lines = texts[mark["file"]].split("\n")
+        if lines.count(mark["text"]) != 1:
+            raise BuildError(f"{where}: 표시한 줄이 입력에 정확히 한 번 나오지 않습니다: {mark['text'][:60]!r}")
+        want = (ROLE_IN_RESULT[mark["file"]], lines.index(mark["text"]) + 1)
+        got = (o["others"][0]["role"], o["others"][0]["line"]) if o["others"] else None
+        if got != want:
+            raise BuildError(f"{where}: 검사기가 짚는 자리가 표시한 줄이 아닙니다 (표시 {want}, 검사기 {got}).")
+
+
+def build_vocabulary_frame(engine, card, card_path, max_states):
+    where = rel(card_path)
+    sk = card["skeleton"]
+    sk["text"] = read_text(os.path.join(os.path.dirname(card_path), sk.pop("file")))
+    if sk["text"].count(sk["placeholder"]) != 1:
+        raise BuildError(f"{where}: 뼈대에 {sk['placeholder']} 자리가 정확히 한 번 있어야 합니다.")
+    start, base = card.pop("start"), card.pop("base")
+    sk["fallback"] = vocab_name(start["vocab"]["text"])
+    if sk["fallback"] is None:
+        raise BuildError(f"{where}: 빈 자리의 어휘 첫 줄에서 이름을 읽지 못했습니다.")
+    names = {"vocab": start["vocab"]["name"], "world": start["world"]["name"], "feature": sk["name"]}
+
+    # 빈 자리: 머리줄 한 줄씩인 어휘와 범위, 그리고 뼈대. 격리 실행 층의 출력이 CLI 와 같은지 본다.
+    texts = {"vocab": start["vocab"]["text"], "world": start["world"]["text"],
+             "feature": skeleton_text(sk, start["vocab"]["text"])}
+    files = {names[r]: texts[r] for r in ROLES}
+    argvs = [argv_for("check", names, max_states)]
+    cli = cli_run(engine, files, argvs)
+    inproc, _ = runner.run_job(files, argvs)
+    a, b = cli[0], inproc[0]
+    if (a["exit"], a["stdout"], a["stderr"]) != (b["exit"], b["stdout"], b["stderr"]) or b["crash"]:
+        raise BuildError(f"{where} 의 빈 자리: 격리 실행 층의 출력이 CLI 와 다릅니다 ({' '.join(a['argv'])}).")
+    card["samples"] = [{"id": start["id"], "title": start["title"], "source": rel(os.path.dirname(card_path)),
+                        "names": names, "files": files, "mutants": None, "expected": {"check": a}}]
+
+    # 뼈대 확인: 읽히는 어휘와 범위에서는 뼈대의 진단이 모두, 그리고 그것만 남는다.
+    _, probe = run_vocabulary_case(sk, names, base["vocab"], base["world"], max_states)
+    if probe["crash"] or probe["exit"] != 1 or probe["others"] or probe["skeleton"] != sorted(sk["codes"]):
+        raise BuildError(f"{where}: 뼈대가 예상과 다르게 돕니다. 읽히는 어휘와 범위에서 종료 코드 1 에 뼈대의 진단 "
+                         f"{', '.join(sorted(sk['codes']))} 만 남아야 하는데, 종료 {probe['exit']}, 뼈대의 진단 "
+                         f"{', '.join(probe['skeleton']) or '없음'}, 그 밖의 오류 {len(probe['others'])}개입니다.")
+    sk["probe"] = probe
+
+    for kind in VOCABULARY_KINDS:
+        for item in card.get(kind, []):
+            w = f"{where} 의 {kind} {item['id']}"
+            edits = item.pop("edits")
+            if any(e["file"] not in ROLE_IN_RESULT for e in edits):
+                raise BuildError(f"{w}: 이 틀의 고침은 vocab 이나 world 에만 가할 수 있습니다.")
+            edited = apply_edits(base, {"vocab": "vocab", "world": "world"}, edits, w)
+            item["files"], item["outcome"] = run_vocabulary_case(sk, names, edited["vocab"], edited["world"], max_states)
+            check_vocabulary_item(kind, item, item["files"], item["outcome"], w)
+    return card
+
+
 def build_frames(engine, common):
     max_states = common["maxStates"]
     runner.prepare(PROTOTYPE)
@@ -263,6 +394,9 @@ def build_frames(engine, common):
         if card.get("id") != fid:
             raise BuildError(f"{rel(card_path)}: id 가 폴더 이름과 다릅니다")
         card.pop("_about", None)
+        if card.get("kind") == "vocabulary":
+            frames.append(build_vocabulary_frame(engine, card, card_path, max_states))
+            continue
         samples = []
         for sample in card["samples"]:
             where = f"{rel(card_path)} 의 견본 {sample['id']}"
@@ -380,7 +514,7 @@ def build():
     common.pop("_about", None)
     frames = build_frames(tree, common)
     frames_json = dump_json(dict(common, **{
-        "_about": "작업실의 틀 넷. frames/ 의 카드와 견본에 견본의 네이티브 출력과 카드의 메시지를 채운 것이다. press/build.py 가 만든다. 손으로 고치지 않는다.",
+        "_about": "작업실의 틀 다섯. frames/ 의 카드와 견본에 견본의 네이티브 출력과 카드의 메시지를 채운 것이다. 견본이 없는 틀(kind 가 vocabulary)은 빈 자리의 원고와 뼈대를 싣는다. press/build.py 가 만든다. 손으로 고치지 않는다.",
         "frames": frames,
         "engineSha256": engine_sha,
     }))

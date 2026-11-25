@@ -1,0 +1,28 @@
+feature Sketch uses {vocabulary}
+unapproved
+
+assumes
+  none
+
+observes
+  none
+
+lifecycle
+
+always
+  none
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

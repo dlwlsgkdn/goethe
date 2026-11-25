@@ -90,6 +90,9 @@ legend { padding: 0; font-weight: var(--w-head); font-size: 15px; }
 .file h2 .fname { font-family: var(--mono); font-size: 13px; font-weight: 400; color: var(--sub); }
 textarea { background: var(--field); color: var(--ink); border: 1px solid var(--rule); border-radius: 2px; padding: 8px 10px; }
 textarea.src { display: block; width: 100%; box-sizing: border-box; line-height: 1.5; tab-size: 2; white-space: pre; overflow: auto; resize: vertical; }
+textarea.src[readonly] { background: transparent; border-style: dashed; color: var(--sub); }
+.file h2 .skeleton-note { font-size: 14px; font-weight: 400; color: var(--sub); }
+.frame-off { margin: 0 0 10px; color: var(--sub); font-size: 15px; line-height: 1.6; }
 textarea:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 body.dragging .files textarea { border-style: dashed; border-color: var(--ink); }
 
