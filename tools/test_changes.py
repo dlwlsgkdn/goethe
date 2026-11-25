@@ -351,6 +351,69 @@ class BundleTest(TempRepo):
             "# 변경 기록: mod-b\n\n머리말.\n\n## 0.3.10 (2026-11-23)\n"))
 
 
+def prefixed_fragment(task, title, weak, doc):
+    """작업 ID 접두를 시험하는 조각. 상태 줄과 선별 표 절은 없다."""
+    return ("작업: %s\n제목: %s\n약화: %s\n\n"
+            "## 모듈: mod-a (끝자리)\n\n변경입니다.\n\n"
+            "## 문서: mod-a/docs/work.md\n\n%s\n- 아래 목록.\n" % (task, title, weak, doc))
+
+
+class TaskPrefixTest(TempRepo):
+    """묶음이 '<작업>: '을 앞에 붙이는 줄. 글이 이미 같은 '<작업>:'으로 시작하면 다시 붙이지 않는다.
+
+    겹친 예: PR #62와 #66이 project-session.md 의 변경 기록에 'P-06: P-06: ...'을 찍었다.
+    """
+
+    def bundle_one(self, task, title, weak, doc):
+        put(self.root, "x.md", prefixed_fragment(task, title, weak, doc))
+        C.bundle(self.root, date="2026-11-23")
+        return self.text("mod-a", "CHANGELOG.md"), self.text("mod-a", "docs", "work.md")
+
+    def doc_tail(self, first):
+        return ("- 버전 5 (2026-11-23): mod-a 0.1.4에 묶은 변경이다.\n"
+                "  - %s\n"
+                "    - 아래 목록.\n" % first)
+
+    def test_same_task_prefix_is_not_doubled(self):
+        log, doc = self.bundle_one("P-06", "P-06: 나머지", "P-06: 보증이 준다",
+                                   "P-06: 나머지를 적었다.")
+        self.assertTrue(doc.endswith(self.doc_tail("P-06: 나머지를 적었다.")))
+        self.assertNotIn("P-06: P-06:", doc)
+        self.assertIn("\n### P-06: 나머지\n", log)
+        self.assertIn("\n- P-06: 보증이 준다\n", log)
+        self.assertNotIn("P-06: P-06:", log)
+
+    def test_other_task_prefix_is_kept(self):
+        log, doc = self.bundle_one("P-06", "C-07: 남의 이름", "C-07: 보증이 준다",
+                                   "C-07: 남의 글을 적었다.")
+        self.assertTrue(doc.endswith(self.doc_tail("P-06: C-07: 남의 글을 적었다.")))
+        self.assertIn("\n### P-06: C-07: 남의 이름\n", log)
+        self.assertIn("\n- P-06: C-07: 보증이 준다\n", log)
+
+    def test_longer_id_with_same_start_is_kept(self):
+        # 'P-060:'은 'P-06:'으로 시작하지 않는다. 'P-06의'처럼 쌍점이 없는 글도 그대로 접두를 받는다.
+        log, doc = self.bundle_one("P-06", "P-06의 나머지", "없음", "P-060: 다른 작업을 적었다.")
+        self.assertTrue(doc.endswith(self.doc_tail("P-06: P-060: 다른 작업을 적었다.")))
+        self.assertIn("\n### P-06: P-06의 나머지\n", log)
+
+    def test_no_prefix_is_unchanged(self):
+        log, doc = self.bundle_one("P-06", "나머지", "보증이 준다", "나머지를 적었다.")
+        self.assertTrue(doc.endswith(self.doc_tail("P-06: 나머지를 적었다.")))
+        self.assertIn("\n### P-06: 나머지\n", log)
+        self.assertIn("\n- P-06: 보증이 준다\n", log)
+
+    def test_task_with_unit_name(self):
+        # 접두는 작업 칸 전체다. 'C-20 모델'의 글이 'C-20 모델:'로 시작하면 겹치지 않고,
+        # 'C-20:'으로 시작하면 다른 접두로 보고 그대로 붙인다.
+        _, doc = self.bundle_one("C-20 모델", "모델", "없음", "C-20 모델: 모델을 적었다.")
+        self.assertTrue(doc.endswith(self.doc_tail("C-20 모델: 모델을 적었다.")))
+        shutil.rmtree(self.root)
+        self.root = tempfile.mkdtemp()
+        make_repo(self.root)
+        _, doc = self.bundle_one("C-20 모델", "모델", "없음", "C-20: 모델을 적었다.")
+        self.assertTrue(doc.endswith(self.doc_tail("C-20 모델: C-20: 모델을 적었다.")))
+
+
 def run(repo, *args):
     env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.com",
                GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@example.com")
@@ -555,6 +618,16 @@ class BundlePrTest(GitRepo):
         self.assertEqual(self.check(b)["errors"], [])
         run(self.root, "merge", "-q", "--no-ff", b, "-m", "Merge pull request #9 from owner/" + b)
         self.assertEqual(C.fragment_names(self.root), ["c03-third.md"])
+
+    def test_bundle_of_prefixed_fragment_passes(self):
+        # 다시 돌려 견주는 pr-check 도 같은 함수를 부르므로, 겹침을 거른 묶음이 그대로 통과한다.
+        self.branch("w3", lambda: put(self.root, "p06-rest.md", prefixed_fragment(
+            "C-02", "C-02: 셋째", "없음", "C-02: 셋째를 적었다.")))
+        self.merge("w3")
+        b = self.make_bundle(only=["p06-rest.md"])
+        doc = self.text("mod-a", "docs", "work.md")
+        self.assertIn("\n  - C-02: 셋째를 적었다.\n", doc)
+        self.assertEqual(self.check(b)["errors"], [])
 
     def test_branch_name_decides_the_kind_of_check(self):
         b = self.make_bundle(name="not-a-bundle")
