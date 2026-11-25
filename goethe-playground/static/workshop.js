@@ -316,8 +316,10 @@ function syncSkeleton() {
 function applyFrameKind() {
   const v = isVocabFrame();
   ta("feature").readOnly = v;
+  ta("feature").rows = v ? 6 : 24;   // 뼈대는 읽기만 하는 글이라 낮게 둔다
   $("skeleton-note").hidden = !v;
   $("frame-off").hidden = !v;
+  $("request-box").hidden = v;   // 의뢰는 청탁서에만 실린다. 이 틀에는 청탁서가 없다
   $("btn-reset").textContent = v ? "빈 자리로 되돌리기" : "견본으로 되돌리기";
   $("frame-card-summary").textContent = v ? "이 틀에서 검사기가 잡는 것과 잡지 못하는 것" : "이 틀에서 쓸 수 있는 것과 쓸 수 없는 것";
 }
@@ -338,7 +340,7 @@ function vocabReading(run) {
   else if (run.exit === 2) kind = "error";
   else if (run.exit === 1 && !others.length && errs.length) kind = "read";
   else if (run.exit === 1 && others.length && inManuscript) kind = "error";
-  return { kind, others };
+  return { kind, others, own: errs.length - others.length };
 }
 
 const READ_VERDICT = "검사기가 어휘와 범위를 읽었습니다. 기능은 보지 않았습니다";
@@ -821,7 +823,8 @@ function notesFor(run, kind) {
   }
   if (isVocabFrame() && kind === "check" && !run.crash) {
     const rd = vocabReading(run);
-    out.push(`이 교정지는 작업실이 댄 뼈대(${S.frame.skeleton.name})와 함께 돌린 것입니다. 기능 쪽의 오류(머물 수 있다고 선언하지 않은 상태, 벗어나게 해 줄 타이머)는 뼈대의 것이고 어휘의 잘못이 아닙니다.`);
+    out.push(`이 교정지는 작업실이 댄 뼈대(${S.frame.skeleton.name})와 함께 돌린 것입니다.`
+      + (rd.own ? " 기능 쪽의 오류(머물 수 있다고 선언하지 않은 상태, 벗어나게 해 줄 타이머)는 뼈대의 것이고 어휘의 잘못이 아닙니다." : ""));
     if (rd.kind === "odd") {
       out.push("뼈대가 예상과 다르게 돌았습니다. 어휘와 범위가 읽혔는지 이 결과로는 말할 수 없습니다. 교정지의 글을 직접 읽어 주십시오.");
     }
