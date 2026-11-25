@@ -1,0 +1,2 @@
+# P-06: 넓힌 예시 어휘(장바구니, 주문서, 주문)의 범위 파일. 재고 A 의 max_per_line 을 뺀 범위. 새 필드도 적어야 합니다
+check place_order.goethe

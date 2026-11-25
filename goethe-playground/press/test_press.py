@@ -80,14 +80,14 @@ class RunnerTest(unittest.TestCase):
     def test_world_error_carries_file_and_line(self):
         """범위 파일의 틀린 줄이 error 의 file 과 line 으로 온다(2단계 조건 6). 작업실은 file 로 원문 칸을 고른다."""
         files = dict(DEMO_FILES, **{"small.world": DEMO_FILES["small.world"].replace(
-            "order o1: A x 2, B x 1", "order o1: A x 2, B x 1 total 30000")})
+            "order o1: checkout k1, A x 2, B x 1", "order o1: checkout k1, A x 2, B x 1 total 30000")})
         runs, _ = runner.run_job(files, [["check", "place_order.goethe", "--world", "small.world"]])
         r = runs[0]
         self.assertEqual(r["exit"], 2)
         e = r["result"]["errors"][0]
         self.assertEqual((e["code"], e["kind"], e["location"]["file"], e["location"]["line"]),
-                         ("world-syntax", "syntax", "small.world", 5))
-        self.assertEqual(files["small.world"].split("\n")[4].strip(), "order o1: A x 2, B x 1 total 30000")
+                         ("world-syntax", "syntax", "small.world", 10))
+        self.assertEqual(files["small.world"].split("\n")[9].strip(), "order o1: checkout k1, A x 2, B x 1 total 30000")
 
     def test_progress_reports_each_mutant(self):
         """questions 는 변이 하나를 끝낼 때마다 진행을 알린다(변이 N개에 N번. 2단계 조건 7). 글은 JSON 이다.

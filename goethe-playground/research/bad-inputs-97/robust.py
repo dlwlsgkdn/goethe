@@ -262,10 +262,10 @@ def _(d): sub(d, "commerce.goethe", "define available(stock) : Count", "define a
 def _(d): sub(d, "commerce.goethe", "effect: stock of line.sku reserved increases by line.quantity", "effect: reserve line.quantity of line.sku")
 
 @case("V05", "Order.state 의 one of 누락 (상태 목록 없음)", CHECK)
-def _(d): sub(d, "commerce.goethe", "state : one of Draft, AwaitingPayment, Paid, Cancelled", "state : Draft, AwaitingPayment, Paid, Cancelled")
+def _(d): sub(d, "commerce.goethe", "state    : one of Draft, AwaitingPayment, Paid, Cancelled", "state    : Draft, AwaitingPayment, Paid, Cancelled")
 
 @case("V06", "define 본문의 식 오류 (at least 뒤가 빔)", CHECK)
-def _(d): sub(d, "commerce.goethe", "available(stock of line.sku) at least line.quantity", "available(stock of line.sku) at least")
+def _(d): sub(d, "commerce.goethe", "available(stock) at least line.quantity", "available(stock) at least")
 
 @case("V07", "entity 에 이름 없음", CHECK)
 def _(d): sub(d, "commerce.goethe", "entity Stock\n", "entity\n")
@@ -302,16 +302,18 @@ def _(d): wr(d, "small.world", "")
 def _(d): os.remove(os.path.join(d, "small.world"))
 
 @case("O06", "주문이 없는 재고를 가리킴 (order o2: Z x 1)", CHECK)
-def _(d): sub(d, "small.world", "order o2: A x 1", "order o2: Z x 1")
+def _(d): sub(d, "small.world", "order o2: checkout k2, A x 1", "order o2: checkout k2, Z x 1")
 
 @case("O07", "order 줄의 수량 형식 오류 (A x two)", CHECK)
-def _(d): sub(d, "small.world", "order o2: A x 1", "order o2: A x two")
+def _(d): sub(d, "small.world", "order o2: checkout k2, A x 1", "order o2: checkout k2, A x two")
 
 @case("O08", "주문이 하나도 없는 world 로 test", ["test", "place_order.goethe", "--impl", "order_service.py"])
-def _(d): wr(d, "small.world", "world tiny\n  stock A: on_hand 3\n  stock B: on_hand 1\n")
+def _(d): wr(d, "small.world", "world tiny\n  stock A: on_hand 3, max_per_line 2\n  stock B: on_hand 1, max_per_line 1\n")
 
 @case("O09", "큰 world (주문 6개) 기본 상한", CHECK)
-def _(d): wr(d, "small.world", "world big\n  stock A: on_hand 9\n  stock B: on_hand 9\n" + "".join(f"  order o{i}: A x 1, B x 1\n" for i in range(1, 7)))
+def _(d): wr(d, "small.world", "world big\n  stock A: on_hand 9, max_per_line 2\n  stock B: on_hand 9, max_per_line 1\n"
+                          "  cart c1: state Frozen\n  checkout k1: state Open, cart c1\n"
+                          + "".join(f"  order o{i}: checkout k1, A x 1, B x 1\n" for i in range(1, 7)))
 
 # ── test: 구현 파일 ──
 

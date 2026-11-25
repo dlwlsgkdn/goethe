@@ -205,17 +205,21 @@ def apply_edits(files, names, edits, where):
 # selftest.json 의 questionWatch 로 실린다.
 #
 # 정한 시간은 고정한 ms 가 아니라 같은 판에서 같은 입력으로 돌린 check 의 시간(run.ms)에 비례한다. 진행 알림
-# 사이의 가장 긴 간격은 상태 공간 전체를 처음 탐색하는 변이(지금은 변이 4번)에서 나고, 그 탐색은 check 가 하는
+# 사이의 가장 긴 간격은 상태 공간 전체를 처음 탐색하는 변이(2026-11-23 에는 변이 4번, P-06 뒤로는 아래의 변이 2번)에서 나고, 그 탐색은 check 가 하는
 # 탐색과 같은 크기다. 그래서 간격, 질문 뽑기 전체, check 는 판의 빠르기에 함께 비례한다. 고정한 3500ms 는
 # 네이티브의 간격(약 1.6초)에서 잡은 값이어서 CI 의 브라우저(check 가 네이티브의 3배 가까이)에서 변이 4번의 간격이
 # 그것을 넘어 끊겼다. 끊긴 때 남은 보이는 시간 4400ms 는 간격이 아니라 작업 시작부터 센 시간이다.
 # 2026-11-23 에 잰 비: 가장 긴 간격은 check 의 1.3~1.8배, 질문 뽑기 전체는 11~12배(네이티브와 Pyodide 314.0.8).
 # 배수 4 는 두 비의 기하 가운데여서 양쪽에 2배 넘는 여유가 남는다. press/test_press.py 의 QuestionWatchTest 가
 # 이 여유를 잰다. 변이 연산자나 견본이 바뀌어 비가 달라지면 그 시험이 먼저 실패한다.
+# P-06 에서 예시 어휘를 넓히자(goethe-lang 의 결정 54) 그 시험이 실패했다. 기능이 쓰지 않는 정의 line_within_limit 의
+# 변이(변이 2번)가 원본과 구별되지 않아 상태 공간을 끝까지 탐색하므로, 가장 긴 간격이 그 변이로 옮겨 check(run.ms)의
+# 5.5~5.7배가 되었고 질문 뽑기 전체는 19~20배다(2026-11-25, 네이티브, 이 시험이 재는 방식으로 네 번). 배수를 10 으로
+# 올렸다. 두 비의 기하 가운데(약 10.5)에 가깝고, 양쪽 여유는 1.8배 안팎이다(프로젝트 세션이 2026-11-25 에 정함).
 QUESTION_WATCH = {
     "frame": "order", "sample": "place-order",
-    "edits": [{"file": "world", "old": "  order o3: A x 2\n", "new": "  order o3: A x 2\n  order o4: A x 1\n"}],
-    "idlePerCheck": 4,
+    "edits": [{"file": "world", "old": "  order o3: checkout k3, A x 2\n", "new": "  order o3: checkout k3, A x 2\n  order o4: checkout k3, A x 1\n"}],
+    "idlePerCheck": 10,
 }
 
 

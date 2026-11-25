@@ -207,26 +207,29 @@ class EntityTest(Domain):
         self.assertIn("onhand", out)
 
     def test_world_kind_must_be_in_vocabulary(self):
-        self.edit("small.world", "  order o3: A x 2\n", "  order o3: A x 2\n  customer c1: vip\n")
+        self.edit("small.world", "  order o3: checkout k3, A x 2\n", "  order o3: checkout k3, A x 2\n  customer c1: vip\n")
         code, out = self.run_goethe("check place_order.goethe")
         self.assertEqual(code, 2, out)
-        self.assertIn("오류: small.world:8: 세계 파일을 해석하지 못했습니다: customer c1: vip", out)
+        self.assertIn("오류: small.world:13: 세계 파일을 해석하지 못했습니다: customer c1: vip", out)
 
     def test_world_quantity_must_be_a_number(self):
-        self.edit("small.world", "order o2: A x 1", "order o2: A x one")
+        self.edit("small.world", "order o2: checkout k2, A x 1", "order o2: checkout k2, A x one")
         code, out = self.run_goethe("check place_order.goethe")
         self.assertEqual(code, 2, out)
 
     def test_static_field_of_the_subject(self):
         # 생애 주기 대상의 정적 필드(금액)를 조건에 쓴다. 범위 파일에 줄 항목과 필드를 함께 적는다.
-        self.edit("commerce.goethe", "  state : one of Draft, AwaitingPayment, Paid, Cancelled\n",
-                  "  total : Count\n  state : one of Draft, AwaitingPayment, Paid, Cancelled\n")
+        self.edit("commerce.goethe", "  state    : one of Draft, AwaitingPayment, Paid, Cancelled\n",
+                  "  total    : Count\n  state    : one of Draft, AwaitingPayment, Paid, Cancelled\n")
         self.edit("place_order.goethe", "      requires checked, tested\n\nwithin",
                   "      requires checked, tested\n  I6  for every order in orders in Paid: order.total at least 5000\n"
                   "      requires checked\n\nwithin")
-        self.write("small.world", "world small\n  stock A: on_hand 3\n  stock B: on_hand 1\n"
-                   "  order o1: A x 2, B x 1, total 30000\n  order o2: A x 1, total 5000\n"
-                   "  order o3: A x 2, total 20000\n")
+        self.write("small.world", "world small\n  stock A: on_hand 3, max_per_line 2\n  stock B: on_hand 1, max_per_line 1\n"
+                   "  cart c1: state Frozen, A x 2, B x 1\n  cart c2: state Frozen, A x 2\n"
+                   "  checkout k1: state Open, cart c1, A x 2, B x 1\n  checkout k2: state Open, cart c1, A x 1\n"
+                   "  checkout k3: state Open, cart c2, A x 2\n"
+                   "  order o1: checkout k1, A x 2, B x 1, total 30000\n  order o2: checkout k2, A x 1, total 5000\n"
+                   "  order o3: checkout k3, A x 2, total 20000\n")
         code, out = self.run_goethe("check place_order.goethe")
         self.assertEqual(code, 0, out)
         self.assertIn("도달 가능한 상태 1232개", out)
@@ -237,7 +240,7 @@ class EntityTest(Domain):
 
     def test_effect_on_a_declared_field(self):
         # 사건의 효과가 Stock.reserved 가 아닌, 어휘에 선언한 다른 숫자 필드를 바꾼다.
-        self.edit("commerce.goethe", "  reserved : Count\n", "  reserved : Count\n  held     : Count\n")
+        self.edit("commerce.goethe", "  reserved     : Count\n", "  reserved     : Count\n  held         : Count\n")
         self.edit("commerce.goethe", "  effect: stock of line.sku reserved increases by line.quantity",
                   "  effect: stock of line.sku reserved increases by line.quantity\n\n"
                   "event PaymentRequested(order)\n"
@@ -264,13 +267,14 @@ class EntityEdgeTest(Domain):
         self.assertIn("도달 가능한 상태 1232개", out)
 
     def test_type_with_constraint_is_numeric(self):
-        self.edit("commerce.goethe", "  on_hand  : Count\n", "  on_hand  : Count, at least 0\n")
+        self.edit("commerce.goethe", "  on_hand      : Count\n", "  on_hand      : Count, at least 0\n")
         self.check_like_reference()
 
     def test_list_field_named_like_a_plural(self):
-        # OrderLine 을 Line 으로 바꾸면 복수형 lines 가 목록 필드 lines 와 겹친다. 'lines of' 는 목록이다.
-        self.edit("commerce.goethe", "list of OrderLine,", "list of Line,")
-        self.edit("commerce.goethe", "entity OrderLine\n", "entity Line\n")
+        # 줄 엔티티의 이름이 Line 이면 복수형 lines 가 목록 필드 lines 와 겹친다. 'lines of' 는 목록이다.
+        # 예전에는 OrderLine 을 Line 으로 바꿔 보았다. P-06 뒤로 예시 어휘의 줄 엔티티가 Line 이어서 그대로 본다.
+        with open(os.path.join(self.dir, "commerce.goethe"), encoding="utf-8") as fh:
+            self.assertIn("entity Line\n", fh.read())
         self.check_like_reference()
 
     def test_item_fields_are_read_by_kind(self):
@@ -278,9 +282,11 @@ class EntityEdgeTest(Domain):
         self.check_like_reference()
 
     def test_list_on_another_entity(self):
-        self.edit("commerce.goethe", "entity Stock\n",
-                  "entity Cell\n  label : Sku\n  size  : Count\n\nentity Shelf\n  slots : list of Cell\n\nentity Stock\n")
-        self.edit("small.world", "  stock B: on_hand 1\n", "  stock B: on_hand 1\n  shelf s1: c x 2, d x 1\n")
+        self.edit("commerce.goethe", "-- 재고. SKU마다 하나.\nentity Stock\n",
+                  "entity Cell\n  label : Sku\n  size  : Count\n\nentity Shelf\n  slots : list of Cell\n\n"
+                  "-- 재고. SKU마다 하나.\nentity Stock\n")
+        self.edit("small.world", "  stock B: on_hand 1, max_per_line 1\n",
+                  "  stock B: on_hand 1, max_per_line 1\n  shelf s1: c x 2, d x 1\n")
         self.edit("place_order.goethe", "      requires checked, tested\n\nwithin",
                   "      requires checked, tested\n  I6  for every x in slots of shelfs: x.size at least 1\n"
                   "      requires checked\n\nwithin")
@@ -291,11 +297,13 @@ class EntityEdgeTest(Domain):
         # 2026-11-24의 소유자 결정으로 없앴다. 선언하지 않은 것을 쓰면 오류다(tests/test_fix_vocab.py).
         with open(os.path.join(self.dir, "commerce.goethe"), encoding="utf-8") as fh:
             text = fh.read()
-        text = text[:text.index("entity OrderLine")] + text[text.index("define available"):text.index("-- 사건이")]
-        self.write("commerce.goethe", text.replace("  lines : list of OrderLine, at least 1 item, unique by sku\n", ""))
+        # P-06 뒤로 Line 을 쓰는 Cart, Checkout 과 Order.checkout 도 함께 뺀다. 남는 것은 lines 가 없는 Order 와 정의다
+        order = "-- 주문\nentity Order\n  state    : one of Draft, AwaitingPayment, Paid, Cancelled\n\n"
+        text = text[:text.index("-- 재고.")] + order + text[text.index("define available"):text.index("-- 사건이")]
+        self.write("commerce.goethe", text)
         code, out = self.run_goethe("check place_order.goethe")
         self.assertEqual(code, 2, out)
-        self.assertIn("오류: commerce.goethe:13: 식을 해석하지 못했습니다", out)
+        self.assertIn("오류: commerce.goethe:20: 식을 해석하지 못했습니다", out)
 
 
 class BookingEffectTest(Domain):

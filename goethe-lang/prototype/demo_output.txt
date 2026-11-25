@@ -112,7 +112,7 @@ $ python3 goethe.py test place_order.goethe --impl order_service_buggy.py
 5. 판별 질문: 진술의 변이 중 사람이 답해야 하는 것만 남깁니다
 $ python3 goethe.py questions place_order.goethe
 ════════════════════════════════════════════════════════════════════
-기능 PlaceOrder: 진술을 한 군데씩 바꾼 변이 34개를 만들었습니다.
+기능 PlaceOrder: 진술을 한 군데씩 바꾼 변이 35개를 만들었습니다.
 
 검토되지 않은 문장이 기각한 변이 25개  (사람에게 묻지 않습니다)
   - lifecycle #1 의 emits StockReserved: StockReserved 을(를) 내보내지 않음  ⇒  I2, L1 위반
@@ -142,11 +142,14 @@ $ python3 goethe.py questions place_order.goethe
   - lifecycle #11 의 칸 Cancelled, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반
 
 변이를 하나도 기각하지 못한 문장 1개  (이 범위에서 비활성)
-  주의  I1: 이 범위의 변이 34개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)
+  주의  I1: 이 범위의 변이 35개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)
   탐색을 일찍 멈춘 변이 1개는 그 변이를 기각한 문장을 일부만 셌습니다
 
+이 범위에서 원본과 구별되지 않는 변이 1개  (묻지 않습니다)
+  - 정의 line_within_limit 의 'at most': at most → less than
+
 이미 답한 변이 1개  (examples 가 배제합니다)
-  - 정의 all_lines_fit 의 'at least': at least → more than  ⇒  E1, E2
+  - 정의 line_fits 의 'at least': at least → more than  ⇒  E1, E2
 
 사람이 답해야 하는 질문 8개
 
@@ -250,7 +253,7 @@ $ python3 goethe.py monitor place_order.goethe log_late.jsonl
 9. 감사 보고: 문장별 요구 증거와 달성 증거
 $ python3 goethe.py audit place_order.goethe
 ════════════════════════════════════════════════════════════════════
-감사 보고: PlaceOrder   진술 해시 9c894fcb6d31   approved: human, 3 questions
+감사 보고: PlaceOrder   진술 해시 2a2cf471d5b6   approved: human, 3 questions
   위반  로그 log_late.jsonl 을(를) 다시 대조했더니 위반 2건이 관측됩니다(L1, A1). 위반이 관측된 문장의 monitored 증거는 다른 로그가 있어도 무효입니다
         기한 L1 위반: o1 가 0s 의 PaymentRequested 이후 35초 안에 조건을 만족하지 못했습니다 (t=35s 시점 상태 AwaitingPayment)
         t=55s PaymentApproved(o3): 가정 A1 이(가) 깨진 것이 관측되었습니다
@@ -273,7 +276,7 @@ $ python3 goethe.py audit place_order.goethe
   다른 기능에 넘긴 칸 1개: #8 → RefundOrder
   이 기능 밖의 문장에 기댄 것 1개 (확인하지 않음): I1 given Inventory.I2
 
-  주의  승인이 기록 파일 place_order.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 59057fab0e79 를 적으면 승인 뒤의 변경을 감사가 잡습니다
+  주의  승인이 기록 파일 place_order.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 68c87e6485d4 를 적으면 승인 뒤의 변경을 감사가 잡습니다
 
 결과: 실패. 요구 증거 미달 2건. 기록된 로그 1개에서 위반이 관측되었습니다.
 (종료 코드 1)

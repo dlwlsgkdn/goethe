@@ -221,7 +221,7 @@ class Questions(unittest.TestCase):
     def test_new_operators(self):
         ops = {x["operator"] for k in ("excluded", "answered", "open", "indistinguishable") for x in self.demo[k]}
         self.assertEqual(ops, {"flip", "emit", "next", "guard", "ignore"})
-        self.assertEqual(self.demo["mutants"], 34)
+        self.assertEqual(self.demo["mutants"], 35)   # P-06 의 어휘로 34 에서 35(정의 line_within_limit 의 변이)
 
     def test_inactive_statement_is_reported(self):
         """출고된 예시에서 연산자 둘로는 I1, I3, I4 가 비활성이었다. 연산자를 넓히면 I1 만 남는다."""

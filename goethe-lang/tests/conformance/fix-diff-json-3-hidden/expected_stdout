@@ -14,7 +14,7 @@
       "severity": "note",
       "label": "참고",
       "kind": null,
-      "message": "새 어휘로는 이전 범위 small.world 에서 동작을 견주지 못했습니다: 세계 파일을 해석하지 못했습니다: stock A: on_hand 3 (Stock 에 없는 필드 on_hand)",
+      "message": "새 어휘로는 이전 범위 small.world 에서 동작을 견주지 못했습니다: 세계 파일을 해석하지 못했습니다: stock A: on_hand 3, max_per_line 2 (Stock 에 없는 필드 on_hand)",
       "who": null,
       "location": {
         "file": "new/place_order.goethe",
@@ -27,7 +27,7 @@
       "trace": null,
       "params": {
         "world": "small.world",
-        "reason": "세계 파일을 해석하지 못했습니다: stock A: on_hand 3 (Stock 에 없는 필드 on_hand)"
+        "reason": "세계 파일을 해석하지 못했습니다: stock A: on_hand 3, max_per_line 2 (Stock 에 없는 필드 on_hand)"
       },
       "repairs": {
         "allowed": [
@@ -119,7 +119,7 @@
       "location": {
         "file": "new/commerce.goethe",
         "role": "vocabulary",
-        "line": 16,
+        "line": 9,
         "section": null,
         "row": null,
         "statement": null
@@ -195,7 +195,7 @@
       "trace": null,
       "params": {
         "world": "small.world",
-        "reason": "세계 파일을 해석하지 못했습니다: stock A: on_hand 3 (Stock 에 없는 필드 on_hand)"
+        "reason": "세계 파일을 해석하지 못했습니다: stock A: on_hand 3, max_per_line 2 (Stock 에 없는 필드 on_hand)"
       },
       "repairs": {
         "allowed": [
@@ -295,7 +295,7 @@
       "location": {
         "file": "new/commerce.goethe",
         "role": "vocabulary",
-        "line": 16,
+        "line": 9,
         "section": null,
         "row": null,
         "statement": null
@@ -373,7 +373,7 @@
       "trace": null,
       "params": {
         "world": "small.world",
-        "reason": "세계 파일을 해석하지 못했습니다: stock A: on_hand 3 (Stock 에 없는 필드 on_hand)"
+        "reason": "세계 파일을 해석하지 못했습니다: stock A: on_hand 3, max_per_line 2 (Stock 에 없는 필드 on_hand)"
       },
       "repairs": {
         "allowed": [

@@ -2,6 +2,8 @@
 world small
   stock A: onhand 3
   stock B: on_hand many
-  order o1: A x 2, B x 1
-  order o2: A x 1
-  order o3: A x 2
+  cart c1: state Frozen
+  checkout k1: state Open, cart c1
+  order o1: checkout k1, A x 2, B x 1
+  order o2: checkout k1, A x 1
+  order o3: checkout k1, A x 2

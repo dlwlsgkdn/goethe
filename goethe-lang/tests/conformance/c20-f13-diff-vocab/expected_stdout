@@ -11,7 +11,7 @@
 두 진술의 자체 검사 (각자의 어휘와 범위로)
   오류  new/place_order.goethe:18: [lifecycle] 잘 정의되지 않음: 뺄셈 결과가 음수입니다 (3 - 4)   시나리오: Submit(o1) → Submit(o3) → Submit(o2)
   오류  new/place_order.goethe:35: [I1] 불변식이 깨집니다   시나리오: Submit(o1) → Submit(o3)
-  오류  new/commerce.goethe:19: [define available] 뺄셈 결과가 음수입니다 (3 - 4)   시나리오: Submit(o1) → Submit(o3)
+  오류  new/commerce.goethe:35: [define available] 뺄셈 결과가 음수입니다 (3 - 4)   시나리오: Submit(o1) → Submit(o3)
   오류  new/place_order.goethe:21: [lifecycle #2] 공허함: 이 행에 도달하는 시나리오가 없습니다
 
 사람이 이전에 답한 예시와의 충돌
