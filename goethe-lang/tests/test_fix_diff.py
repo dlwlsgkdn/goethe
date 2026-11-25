@@ -271,6 +271,46 @@ class ReviewTest(FixDiff):
         self.assertEqual(code, 1, out)
         self.assertIn("E3", out.split("두 진술의 자체 검사")[1])
 
+    def test_invariant_moved_to_delegated_is_weakened(self):
+        # 같은 글의 I3 을 always 에서 delegated 로 옮기면 검사기가 더는 확인하지 않는다. 둘째 검토 전에는 "동치", 종료 코드 0
+        self.variant("x_old.goethe", ("  I3  for every order in orders: count of PaymentRequested(order) at most 1\n"
+                                      "      requires checked\n", "  I3  for every order in orders: count of PaymentRequested(order) at most 1\n"))
+        s = self.read("x_old.goethe")
+        line = "  I3  for every order in orders: count of PaymentRequested(order) at most 1\n"
+        s = s.replace(line, "", 1).replace("  D2  storage layout", line + "  D2  storage layout", 1)
+        self.write("x_new.goethe", s)
+        code, out, verdict = self.diff("x_old.goethe", "x_new.goethe")
+        self.assertIn("  약화  I3: always 에서 delegated 로 옮겼습니다. 검사기가 더는 확인하지 않습니다", out)
+        self.assertEqual(code, 1, out)
+
+    def test_delegated_to_outside_is_a_change(self):
+        s = self.read("place_order.goethe")
+        line = "  D1  order of StockReserved events for the lines of one Submit: any order\n"
+        self.write("d2o.goethe", s.replace(line, "", 1).replace("  O1  latency", line.replace("D1", "D1") + "  O1  latency", 1))
+        code, out, verdict = self.diff("place_order.goethe", "d2o.goethe")
+        self.assertIn("  변경  D1: delegated 에서 outside 로 옮겼습니다", out)
+        self.assertEqual(code, 0, out)
+
+    def test_example_does_not_pair_with_a_deleted_statement(self):
+        # delegated D1 을 지우고 예시 D1 을 더함. 둘째 검토 전에는 둘을 한 문장으로 짝지어 '변경', 종료 코드 0
+        s = self.read("place_order.goethe")
+        s = s.replace("  D1  order of StockReserved events for the lines of one Submit: any order\n", "", 1)
+        self.write("d1x.goethe", s.rstrip("\n") + "\n  D1  trace: Submit(o1), Cancel(o1)\n      expect: o1.state equals Cancelled\n")
+        code, out, verdict = self.diff("place_order.goethe", "d1x.goethe")
+        self.assertIn("  약화  D1 이(가) 삭제되었습니다: order of StockReserved events", out)
+        self.assertIn("  추가  D1: trace: Submit(o1), Cancel(o1)", out)
+        self.assertEqual(code, 1, out)
+
+    def test_skip_is_by_content_not_by_id(self):
+        # 이전과 같은 예시 E1 옆에 번호가 같고 틀린 예시 E1 을 더함. 둘째 검토 전에는 번호로 건너뛰어 종료 코드 0
+        s = self.read("place_order.goethe")
+        self.write("dup.goethe", s.rstrip("\n") + "\n  E1  trace: Submit(o1)\n      expect: o1.state equals Paid\n")
+        code, out = self.run_goethe("check dup.goethe")
+        self.assertEqual(code, 1, out)
+        code, out, verdict = self.diff("place_order.goethe", "dup.goethe")
+        self.assertEqual(code, 1, out)
+        self.assertIn("o1.state equals Paid", out.split("두 진술의 자체 검사")[1].split("사람이 이전에")[0])
+
     def test_subject_written_or_not_is_the_same(self):
         self.variant("s.goethe", ("lifecycle Order.state                     resting:",
                                   "lifecycle                                 resting:"))

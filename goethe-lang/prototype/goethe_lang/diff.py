@@ -39,6 +39,11 @@ def norm(s):
     return " ".join(s.split()) if s else None
 
 
+CHECKED = ("assumes", "observes", "always", "within")       # 검사기가 확인하는 문장의 절(observes 는 타이머)
+SECTION_NAMES = {"assumes": "assumes", "observes": "observes(타이머)", "always": "always", "within": "within",
+                 "delegated": "delegated", "outside": "outside"}
+
+
 def stmt_index(feat, subject=None):
     """견주는 단위의 열쇠 → (본문, 요구 증거, 딸린 절, 문장 번호, 절). diff 가 보증의 변화를 비교하는 단위.
 
@@ -52,10 +57,13 @@ def stmt_index(feat, subject=None):
     idx, seen = {}, {}
 
     def put(sid, section, entry):
-        key = sid
+        # 예시는 사람이 답한 것이어서 다른 문장과 짝짓지 않는다. 열쇠의 앞에 '\x01'을 붙여 이름표를 나눈다
+        # (보이는 이름은 그대로 sid 이고, 정렬하면 문장 뒤에 온다)
+        base = ("\x01" + sid) if section == "examples" else sid
+        key = base
         if key in idx:
-            seen[(sid, section)] = seen.get((sid, section), 1) + 1
-            key = f"{sid} ({section} {seen[(sid, section)]}번째)"
+            seen[base] = seen.get(base, 1) + 1
+            key = f"{base} ({section} {seen[base]}번째)"
         idx[key] = entry + (sid, section)
 
     # resting 은 lifecycle 의 딸린 절로 견준다(발견 13). 적은 차례는 뜻이 없으므로 정렬해 둔다
@@ -178,25 +186,33 @@ def guarantee_changes(old, new, at, subjects=(None, None)):
     for key in sorted(set(io) | set(inw)):
         e = inw.get(key) or io[key]
         sid, section = e[3], e[4]
+        name = key.lstrip("\x01")          # 보이는 이름
         where = dict(at, statement=None if sid in ("lifecycle", "feature", "observes") else sid)
         if section in ("examples", "observes"):     # 예전부터 있던 문장의 진단은 자리의 꼴을 그대로 둔다
             where["section"] = section
+        if key in io and key in inw and io[key][4] != inw[key][4]:
+            # 같은 번호의 문장이 다른 절로 옮겨 갔다(독립 검토가 찾은 것). 검사하는 절에서 위임·관할 밖으로 옮기면
+            # 검사기가 더는 확인하지 않으므로 '약화'(금지되는 수리 move-out), 거꾸로는 '강화', 그 밖은 '변경'이다
+            a, b = io[key][4], inw[key][4]
+            code = ("statement-moved-out" if a in CHECKED and b not in CHECKED else
+                    "statement-moved-in" if b in CHECKED and a not in CHECKED else "statement-moved")
+            out.append(diag(code, where, id=name, before=SECTION_NAMES.get(a, a), after=SECTION_NAMES.get(b, b)))
         if key not in inw:
-            out.append(diag("statement-removed", where, id=key, text=io[key][0]))
+            out.append(diag("statement-removed", where, id=name, text=io[key][0]))
         elif key not in io:
-            out.append(diag("statement-added", where, id=key, text=inw[key][0]))
+            out.append(diag("statement-added", where, id=name, text=inw[key][0]))
         else:
             lost, gained = io[key][1] - inw[key][1], inw[key][1] - io[key][1]
             if lost:
-                out.append(diag("requires-lowered", where, id=key, kinds=", ".join(sorted(lost))))
+                out.append(diag("requires-lowered", where, id=name, kinds=", ".join(sorted(lost))))
             if gained:
-                out.append(diag("requires-raised", where, id=key, kinds=", ".join(sorted(gained))))
+                out.append(diag("requires-raised", where, id=name, kinds=", ".join(sorted(gained))))
             if io[key][0] != inw[key][0]:
-                out.append(diag("statement-changed", where, id=key))
+                out.append(diag("statement-changed", where, id=name))
             for clause in sorted(set(io[key][2]) | set(inw[key][2])):
                 before, after = io[key][2].get(clause), inw[key][2].get(clause)
                 if before != after:
-                    out.append(diag("clause-changed", where, id=key, clause=clause,
+                    out.append(diag("clause-changed", where, id=name, clause=clause,
                                     before=before or "(없음)", after=after or "(없음)"))
     return out + approval_change(old, new, at) + ending_changes(old, new, at)
 
@@ -222,8 +238,13 @@ def file_change(role, before, after):
     return {"file": rel(after), "role": role, "line": line}, {"before": rel(before), "after": rel(after), "n": n}
 
 
+def example_key(x):
+    return x["id"], repr(x["trace"]), x["expect_text"]
+
+
 def self_check(vocab, feat, world, max_states, skip=()):
-    """check 와 같은 검사(닫힘, 유한 범위 탐색, 예시)의 문제들. 장부에는 쓰지 않는다. skip 은 견주지 않을 예시의 번호다."""
+    """check 와 같은 검사(닫힘, 유한 범위 탐색, 예시)의 문제들. 장부에는 쓰지 않는다.
+    skip 은 견주지 않을 예시의 (번호, 사건열, expect) 다. 번호만으로 고르면 번호가 겹친 다른 예시까지 건너뛴다."""
     check_world_stocks(world)
     check_example_orders(feat, world)
     probs = list(closure(feat, vocab))
@@ -231,7 +252,7 @@ def self_check(vocab, feat, world, max_states, skip=()):
     probs += exploration_problems(model, explore(model, max_states))
     fpath = rel(feat.path)
     for ex in feat.examples:
-        if ex["id"] not in skip and not run_example(model, ex):
+        if example_key(ex) not in skip and not run_example(model, ex):
             probs.append(diag("example-conflict", {"file": fpath, "role": "feature", "section": "examples",
                                                    "statement": ex["id"], "line": ex.get("line")},
                               trace=ex["trace"], id=ex["id"], trace_text=fmt_trace(ex["trace"]),
@@ -305,10 +326,10 @@ def run_diff(args):
     # 두 진술을 각자의 어휘와 범위로 검사한다. 같은 문제(같은 어휘 파일의 오류 따위)는 한 번만 둔다.
     # 이전 예시와 같은 새 예시는, 새 쪽의 범위가 견준 범위와 같으면 아래의 충돌이 보이므로 여기서 다시 보지 않는다.
     # 충돌은 판정 줄과 종료 코드에 들므로, 건너뛴 예시가 새 진술의 check 를 깨면 "동치"가 되지 않는다(PR #45 의 구멍 1).
-    same = {(x["id"], repr(x["trace"]), x["expect_text"]) for x in old.examples}
+    same = {example_key(x) for x in old.examples}
     # 어휘가 바뀌면 같은 글의 예시도 새 어휘로 다르게 읽힐 수 있으므로 건너뛰지 않는다(독립 검토가 찾은 것)
     skip = () if uncompared is not None or changes else \
-        {x["id"] for x in new_.examples if (x["id"], repr(x["trace"]), x["expect_text"]) in same}
+        {example_key(x) for x in new_.examples if example_key(x) in same}
     try:
         found = self_check(vocab, old, world, args.max_states)
         found += self_check(vocab_own, new_, world_new, args.max_states, skip)

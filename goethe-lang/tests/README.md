@@ -258,7 +258,7 @@ C-20 마무리는 이전 평가의 실험을 세 기록으로 다시 돌립니�
 
 ### 의미 diff의 "동치"가 보지 못하던 구멍 셋 (fix-diff)
 
-`fix-diff-`로 시작하는 사례입니다. PR #45가 "검사기에서 찾은 것" 1~3으로 적고 소유자가 2026-11-25에 고치기로 선별한 `diff`의 구멍 셋을 고친 수리이고, 작업 번호가 없어 내용에서 이름을 땄습니다. 고정 자료는 `fixtures/fix_diff/`에 있고 모두 `prototype/`의 원본에서 만들었습니다. 같은 실험을 `test_fix_diff.py`가 시험으로 확인합니다. 처음 수리 뒤의 독립 검토가 찾은 것(예시 번호의 겹침, 전이 행으로 옮긴 `impossible`, `unapproved`로 되돌린 줄, 어휘가 바뀐 뒤의 같은 예시)은 그 파일의 `ReviewTest`가 지킵니다.
+`fix-diff-`로 시작하는 사례입니다. PR #45가 "검사기에서 찾은 것" 1~3으로 적고 소유자가 2026-11-25에 고치기로 선별한 `diff`의 구멍 셋을 고친 수리이고, 작업 번호가 없어 내용에서 이름을 땄습니다. 고정 자료는 `fixtures/fix_diff/`에 있고 모두 `prototype/`의 원본에서 만들었습니다. 같은 실험을 `test_fix_diff.py`가 시험으로 확인합니다. 처음 수리 뒤의 독립 검토가 찾은 것(예시 번호의 겹침과 짝짓기, 절을 옮긴 문장, 전이 행으로 옮긴 `impossible`, `unapproved`로 되돌린 줄, 어휘가 바뀐 뒤의 같은 예시, 번호가 아닌 내용으로 건너뛰기)은 그 파일의 `ReviewTest`가 지킵니다.
 
 | 사례 | 실험과 고정 자료 | 예전 |
 | --- | --- | --- |
@@ -271,6 +271,7 @@ C-20 마무리는 이전 평가의 실험을 세 기록으로 다시 돌립니�
 | `fix-diff-2-example-added` | `example_added.goethe`: 예시 E3을 더함. "추가", 종료 코드 0 | 동치 |
 | `fix-diff-2-approved` | `approval.goethe`: `approved:` 줄을 다른 승인으로 바꿈. "변경", 종료 코드 0(`unapproved`로 되돌린 것은 "참고"이고 판정에 세지 않음) | 동치 |
 | `fix-diff-2-example-id` | 처음 수리를 검토하며 찾은 회귀. `example_named_i5.goethe`(예시 E2를 I5로 부름)와 `example_named_i5_weakened.goethe`(불변식 I5를 약화). 예시가 I5를 덮지 않아 "약화", 종료 코드 1 | 처음 수리에서는 동치, 종료 코드 0 |
+| `fix-diff-2-moved-out` | 둘째 검토가 찾은 것. `i3_no_requires.goethe`(I3의 `requires`를 뺌)와 `i3_delegated.goethe`(같은 글의 I3을 `delegated`로 옮김). `statement-moved-out`의 "약화", 종료 코드 1 | 동치, 종료 코드 0 |
 | `fix-diff-2-impossible-removed` | `impossible_into_ignored.goethe`: 10행의 `impossible`이던 Paid의 PaymentApproved를 도달 가능한 9행의 `ignored`로 옮김. `check`는 통과하고 동작도 같지만 `impossible-removed`의 "약화", 종료 코드 1 | 동치 |
 | `fix-diff-3-hidden` | 구멍 3. `commerce_onhand.goethe`(`on_hand`를 `onhand`로), `onhand_one_order.world`(주문 o1 하나), `onhand_always_reserve.goethe`(재고를 보지 않고 늘 예약). 새 진술은 자기 범위에서 통과하지만 주문 셋의 범위(`onhand_three_orders.world`)에서는 I1을 깸. 이전 범위에서 탐색하지 못했다는 오류(`old-world-unexplored`), 종료 코드 1 | "동작 또는 보증이 달라졌습니다", 종료 코드 0 |
 | `fix-diff-json-3-hidden` | 위의 `--json` 판 | |

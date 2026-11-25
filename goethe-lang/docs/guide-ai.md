@@ -266,13 +266,14 @@ class Service:
 | `… 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다` (참고) | `handed-off` | 다른 기능에 넘긴 칸이라 이 탐색이 따라가지 않았다. | 9절 보고의 "검사가 닿지 않는 곳"에 넘긴 칸으로 적는다. |
 | `진술 자체가 check 를 통과하지 못합니다` (test) | `spec-not-checked` | 진술이 check를 통과하지 못해 대조하지 않았다. | check를 실행해 진술을 먼저 고친다. |
 | `사람이 답해야 하는 질문` (questions) | `open-question` | 진술과 예시가 배제하지 못한 변이다. | 질문을 시나리오와 함께 그대로 사람에게 보고한다. 답을 짐작해 예시로 적지 않는다. |
-| `약화` (diff) | `statement-removed`, `requires-lowered`, `impossible-removed` | 보증이 약해졌다. diff 는 종료 코드 1로 끝난다. | 의도한 변경이 아니면 되돌린다. 의도한 변경이면 이유와 함께 사람에게 보고한다. |
-| `강화`, `추가`, `변경`, 동작의 차이 (diff) | `behaviour-changed`, `statement-added`, `requires-raised`, `statement-changed`, `clause-changed`, `vocabulary-changed`, `world-changed`, `ending-changed`, `impossible-added`, `behaviour-uncompared` | 진술이 허용하는 동작이나 보증이 달라졌다. | 달라진 것을 사람에게 보고하고 다시 승인을 받는다. |
+| `약화` (diff) | `statement-removed`, `requires-lowered`, `impossible-removed`, `statement-moved-out` | 보증이 약해졌다. diff 는 종료 코드 1로 끝난다. | 의도한 변경이 아니면 되돌린다. 의도한 변경이면 이유와 함께 사람에게 보고한다. |
+| `강화`, `추가`, `변경`, 동작의 차이 (diff) | `behaviour-changed`, `statement-added`, `requires-raised`, `statement-changed`, `clause-changed`, `vocabulary-changed`, `world-changed`, `ending-changed`, `impossible-added`, `statement-moved-in`, `statement-moved`, `behaviour-uncompared` | 진술이 허용하는 동작이나 보증이 달라졌다. | 달라진 것을 사람에게 보고하고 다시 승인을 받는다. |
+| `참고  approved: 줄이 바뀌었습니다` (diff) | `approval-reset` | 진술을 고치며 `approved:` 줄을 `unapproved`로 되돌렸다. diff 의 판정에 세지 않는다. | 사람에게 승인을 요청한다. |
 | `새 진술을 이전 범위 … 에서 탐색하지 못했습니다` (diff) | `old-world-unexplored` | 어휘와 범위가 함께 바뀌어, 범위를 줄여 실패를 감추지 않았는지 diff 가 볼 수 없다. diff 는 종료 코드 1로 끝난다. | 어휘를 바꾼 변경과 범위를 바꾼 변경을 나눠 diff 를 따로 돌린다. 나눌 수 없으면(필드 이름을 바꾼 경우 따위) 새 범위가 이전 범위의 개체를 모두 담는지 사람에게 확인을 받는다. |
 | `발견` (monitor) | `missing-output`, `unexpected-output`, `assumption-broken`, `deadline-missed` | 운영 로그의 동작이 진술과 어긋난다. | 로그의 사건과 진술 가운데 어느 쪽이 틀렸는지 사람에게 보고한다. |
 | `참고` (monitor), `증거도 없습니다` | `deadline-undecided`, `log-no-evidence`, `statement-unexercised` | 로그가 그 문장을 시험하지 못했다. | 그 문장을 시험하는 사건이 든 로그로 다시 실행한다. 그런 로그가 없으면 증거가 없다고 보고한다. |
 | `주의` (audit): 증거를 무효로 처리함 | `ledger-stale`, `tested-void` | 진술이나 구현이 증거를 쌓은 뒤에 바뀌었다. | check, test, monitor를 다시 실행해 증거를 쌓는다. |
-| `승인되지 않은 진술입니다` (audit) | `approval-reset`, `unapproved` | 사람이 아직 승인하지 않았다. | 사람에게 승인을 요청한다. |
+| `승인되지 않은 진술입니다` (audit) | `unapproved` | 사람이 아직 승인하지 않았다. | 사람에게 승인을 요청한다. |
 | `… 파일 … 을(를) 찾지 못했습니다` | `file-not-found` | 명령에 준 파일이 없다. | 파일 이름과 경로를 고쳐 다시 실행한다. |
 | `범위 … 에 없는 주문`, `없는 재고` | `unknown-stock`, `unknown-order`, `unknown-instance` | 예시나 로그가 범위에 없는 개체를 가리킨다. | 예시라면 사람에게 알린다. 범위 파일은 고치지 않는다. |
 | `로그 … 번째 줄을 해석하지 못했습니다`, `증거 장부 … 을(를) 읽지 못했습니다` | `log-syntax`, `ledger-syntax` | 로그나 증거 장부가 정해진 꼴이 아니다. | 로그는 줄마다 t, dir, event, order 가 있는 JSON 으로 만든다. 장부가 깨졌으면 사람에게 알린다. 장부는 도구가 쓰므로 손으로 고치지 않는다. |

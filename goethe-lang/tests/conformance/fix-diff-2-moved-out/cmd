@@ -1,0 +1,2 @@
+# 둘째 검토가 찾은 것: 요구 증거가 없는 I3 을 같은 글로 always 에서 delegated 로 옮김. 'statement-moved-out' 의 약화, 종료 코드 1(그 전에는 동치, 종료 코드 0)
+diff i3_no_requires.goethe i3_delegated.goethe
