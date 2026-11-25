@@ -1,0 +1,22 @@
+-- 제안 문법본(시험, 확정 대상이 아니다. 결정 33). commerce-additions.goethe 와 같은 줄을
+-- docs/proposals/vocabulary-grammar.md §3의 권장안으로 다시 적었다. commerce.goethe 를 제안 문법으로 다시 쓴 판
+-- (제안 §5.1은 P-06 첫 부분으로 넓히기 전의 판이다)의 끝에 더할 줄이다. 지금 검사기는 이 파일을 읽지 못한다.
+
+type RefundState is one of NotRequested, AwaitingRefund, Refunded, RefundFailed
+
+entity Refund (singular: refund, plural: refunds)
+  order : Order, each Order: at most 1 Refund, fixed
+  state : RefundState, starts at NotRequested, changed by lifecycle
+
+-- 이 기능이 받을 Cancel 은 제안 §5.1에 Cancel(order : Order) 로 선언되어 있다. 인자가 환불 자리가 아니므로
+-- 환불 자리의 생애 주기가 이 사건을 받는 꼴이 제안에 없다(비교 문서 §2.5의 ㄴ).
+event RefundSubmitted(refund : Refund)
+  effect: none
+event RefundApproved(refund : Refund)
+  effect: none
+event RefundDeclined(refund : Refund)
+  effect: none
+event RefundTimeout(refund : Refund)
+  effect: none
+event RefundCompleted(refund : Refund)
+  effect: none

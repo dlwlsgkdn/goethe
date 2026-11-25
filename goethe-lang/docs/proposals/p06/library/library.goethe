@@ -1,0 +1,67 @@
+vocabulary Library                          owner: human
+-- 확정 전 초안(P-06 할 일 2·3, 2026-11-25). 소유자가 문장 단위로 확정한다. 지금 문법으로 썼다.
+
+type Count is integer, at least 0
+
+-- 회원. 종류에 따라 한꺼번에 빌릴 수 있는 책의 수가 다르다.
+entity Member
+  kind    : one of Student, Staff
+  on_loan : Count
+
+-- 책 한 권(소장본 하나).
+entity Copy
+  title : Title
+
+-- 대출 자리. 회원과 책의 짝마다 하나다. 예약에서 반납까지 한 번의 대출을 나타낸다.
+entity Loan
+  copy   : Copy
+  member : Member
+  state  : one of Idle, Waiting, Held, OnLoan, Overdue, Returned, Expired
+
+-- 이 대출 자리의 책이 어느 대출 자리에서도 보관 중, 대출 중, 연체 중이 아니다.
+define copy_free(loan) : yes or no
+  is for every other in loans in Held, OnLoan, Overdue: not other.copy equals loan.copy
+
+-- 이 대출 자리의 책을 기다리거나 보관해 둔 예약이 없다.
+define no_hold_queue(loan) : yes or no
+  is for every other in loans in Waiting, Held: not other.copy equals loan.copy
+
+-- 회원이 한 권을 더 빌릴 수 있다. 학생은 1권, 교직원은 2권까지다.
+define has_room(member) : yes or no
+  is not (member.kind is one of Student and member.on_loan at least 1)
+     and not (member.kind is one of Staff and member.on_loan at least 2)
+
+-- 회원에게 연체된 대출이 없다.
+define in_good_standing(member) : yes or no
+  is for every other in loans in Overdue: not other.member equals member.id
+
+-- 회원이 지금 한 권을 더 빌릴 수 있는 처지다.
+define member_ok(member) : yes or no
+  is has_room(member) and in_good_standing(member)
+
+-- 이 대출 자리에서 바로 빌릴 수 있다.
+define can_borrow(loan) : yes or no
+  is copy_free(loan) and no_hold_queue(loan) and member_ok(member of loan.member)
+
+-- 이 대출 자리에서 예약할 수 있다. 책이 나가 있고, 그 책에 기다리는 예약이 없고, 회원에게 연체가 없다.
+define can_reserve(loan) : yes or no
+  is not copy_free(loan) and no_hold_queue(loan) and in_good_standing(member of loan.member)
+
+-- 사건. 인자는 대출 자리 하나다.
+event Borrow(loan)
+event Return(loan)
+event Reserve(loan)
+event HoldReady(loan)
+event DueReached(loan)
+event HoldExpired(loan)
+event BorrowRefused(loan)
+event ReserveRefused(loan)
+event OverdueNotice(loan)
+event HoldNotice(loan)
+
+-- 사건이 관찰 가능한 상태에 주는 효과.
+event LoanStarted(loan)
+  effect: loan.member on_loan increases by 1
+
+event LoanEnded(loan)
+  effect: loan.member on_loan decreases by 1

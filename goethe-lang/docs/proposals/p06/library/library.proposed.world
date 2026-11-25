@@ -1,0 +1,12 @@
+-- 제안 문법본(시험, 확정 대상이 아니다). library.world 와 같은 범위를 제안 §5.1의 범위 꼴로 다시 적었다.
+-- 지금 검사기는 이 파일을 읽지 못한다.
+world library_small
+  values Title: T1, T2
+  member m1: kind Student
+  member m2: kind Staff
+  copy b1: title T1
+  copy b2: title T2
+  loan l1: copy b1, member m1
+  loan l2: copy b1, member m2
+  loan l3: copy b2, member m1
+  loan l4: copy b2, member m2

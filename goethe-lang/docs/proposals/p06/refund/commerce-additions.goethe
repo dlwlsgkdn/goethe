@@ -1,0 +1,15 @@
+-- 확정 전 초안(P-06 할 일 1·3, 2026-11-25). 소유자가 문장 단위로 확정한다. 지금 문법으로 썼다.
+-- prototype/commerce.goethe 의 맨 끝에 더할 줄의 초안이다. 이 파일만으로는 어휘가 아니다(머리줄이 없다).
+-- commerce.goethe 의 줄은 하나도 바꾸지 않는다. Order.state 에는 상태를 더하지 않는다.
+
+-- 환불. 결제된 주문 하나에 환불 자리 하나. 환불의 진행은 주문이 아니라 이 자리의 상태로 본다.
+entity Refund
+  order : Order
+  state : one of NotRequested, AwaitingRefund, Refunded, RefundFailed
+
+-- 결제사와 주고받는 환불의 사건. 인자는 환불 자리 하나다. 관찰 가능한 상태에 주는 효과는 없다.
+event RefundSubmitted(refund)
+event RefundApproved(refund)
+event RefundDeclined(refund)
+event RefundTimeout(refund)
+event RefundCompleted(refund)
