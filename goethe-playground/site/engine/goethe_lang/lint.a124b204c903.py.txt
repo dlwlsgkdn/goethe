@@ -84,6 +84,11 @@ def warnings(vocab, feat, world):
             if n[0] == "cmp" and over_cap(n):
                 op, num = n[1], (n[3] if n[3][0] == "num" else n[2])[1]
                 out.append(diag("count-over-cap", where, where=who, cap=Model.CAP, op=op, n=num))
+            if n[0] == "between":   # 두 끝을 각각 비교로 본다(C-05). 아래 끝은 at least, 위 끝은 at most 다
+                for op, end, text in (("at least" if n[4] else "more than", n[2], "between"),
+                                      ("at most" if n[5] else "less than", n[3], "between … and")):
+                    if over_cap(("cmp", op, n[1], end)):
+                        out.append(diag("count-over-cap", where, where=who, cap=Model.CAP, op=text, n=end[1]))
 
     # 번호의 중복
     seen = set()

@@ -235,6 +235,7 @@ def parse_vocab(path, errs=None):
     for nm, params, text, since, head, result in raw_defs:
         with errs.item():
             e = parse_expr(text, v.enums, head, names=v.names)
+            check_place(e, "define", at_line(head), name=nm)
             has_sub = any(n[0] == "bin" and n[1] == "-" for n in walk(e))
             v.defines[nm] = {"params": params, "expr": e, "since": since, "text": text, "has_sub": has_sub,
                              "line": head.no, "result": result, "head": head}
@@ -258,6 +259,8 @@ def parse_vocab(path, errs=None):
                     p.done()
                 except GoetheError as err:
                     raise err.locate(**at_line(eff))
+                for e in (target, amount):
+                    check_place(e, "effect", at_line(eff), event=nm)
                 d["effect"] = {"target": target, "field": m.group(2),
                                "sign": 1 if m.group(3) == "increases" else -1,
                                "amount": amount, "kind": None, "text": eff}
@@ -299,7 +302,7 @@ def expr_kind(e, env, v, seen=()):
     k = e[0]
     if k in ("num", "bin", "count", "sum"):
         return "number"
-    if k in ("cmp", "oneof", "not", "and", "forall", "forsome"):
+    if k in ("cmp", "oneof", "not", "and", "forall", "forsome", "implies", "iff", "between"):
         return "condition"
     if k == "lookup":
         return "value"
@@ -449,6 +452,20 @@ def parse_expr(text, enums, line=None, at=None, names=None):
     except GoetheError as err:
         raise err.locate(**(at or at_line(line)))
     return e
+
+
+# design.md §6 의 규칙 2·3 의 세 구문(식 트리의 꼬리표 → 원문의 낱말). 쓸 수 있는 자리는 always 문장,
+# within 문장의 조건, examples 의 expect 다(결정 62). 그 밖의 자리(lifecycle 의 when 칸, 어휘의 정의와 사건의 효과)에서
+# 읽으면 check_place 가 전용 진단 construct-place 를 낸다(C-05). when 칸은 G 와 not G 의 짝이라 쓰지 않는다.
+CONSTRUCTS = {"implies": "whenever", "iff": "exactly when", "between": "between … inclusive"}
+
+
+def check_place(e, place, at, **params):
+    """식 e 에 쓸 수 없는 자리(place)의 구문이 있으면 오류를 낸다. place 는 construct-place 의 조각 이름이다."""
+    for n in walk(e):
+        if n[0] in CONSTRUCTS:
+            raise GoetheError("construct-place", at, construct=CONSTRUCTS[n[0]],
+                              place=part("construct-place", place, **params))
 
 
 def req_set(clause):
@@ -611,6 +628,7 @@ def parse_feature(path, enums, errs=None, names=None):
                 row["guard_text"] = cells[3]
                 if cells[3] != "always":
                     row["guard"] = parse_expr(cells[3], enums, at=where, names=names)
+                    check_place(row["guard"], "lifecycle-when", where, rid=cells[0])
                 row["next"] = cells[4]
                 if cells[5] != "nothing":
                     for item in cells[5].split(","):
