@@ -11,6 +11,7 @@
   검사기는 브라우저의 Pyodide 에서 goethe.py 원본 그대로 돈다(static/worker.js). 이 쪽의 스크립트는
   검사 결과를 해석하지 않는다. 판정 줄은 교정지의 라벨 낱말을 세어 만든다(설계 3.4절). 틀린 자리 줄과
   원문 칸의 줄 선택은 검사기가 결과에 실은 자리(파일과 줄)를 그대로 쓴다(10절 2단계, PG-03).
+  "새 어휘" 틀에서는 기능 칸에 작업실이 대는 읽기 전용 뼈대가 놓인다(10절 "새 어휘 틀", PG-11).
   본문 글꼴 Noto Serif KR 은 견본처럼 Google Fonts 의 CSS 를 임시로 쓴다(자체 호스팅은 3단계).
   press/build.py 가 이 파일을 site/workshop.html 로 그대로 복사한다.
 -->
@@ -58,12 +59,12 @@
       <ol id="history-list"></ol>
     </details>
     <details class="frame-card" id="frame-card">
-      <summary>이 틀에서 쓸 수 있는 것과 쓸 수 없는 것</summary>
+      <summary id="frame-card-summary">이 틀에서 쓸 수 있는 것과 쓸 수 없는 것</summary>
       <div id="frame-card-body"></div>
     </details>
   </section>
 
-  <section class="request" aria-labelledby="req-h">
+  <section class="request" id="request-box" aria-labelledby="req-h">
     <h2 id="req-h"><label for="request">의뢰</label></h2>
     <p class="hint">무엇을 만들고 싶은지 자연어로 적습니다. 검사에는 쓰이지 않고 [청탁서 복사]에만 실립니다.</p>
     <textarea id="request" rows="3" spellcheck="false" placeholder="예: 반려된 문서는 고쳐서 한 번만 다시 올릴 수 있게 하고 싶습니다."></textarea>
@@ -79,7 +80,7 @@
       <textarea id="f-world" class="src" rows="12" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea>
     </div>
     <div class="file wide" data-role="feature">
-      <h2><label for="f-feature">기능</label> <span class="fname" id="n-feature"></span></h2>
+      <h2><label for="f-feature">기능</label> <span class="fname" id="n-feature"></span> <span class="skeleton-note" id="skeleton-note" hidden>작업실이 대는 뼈대입니다. 고칠 수 없고, <code>uses</code>는 어휘 칸 첫 줄의 이름을 따릅니다.</span></h2>
       <textarea id="f-feature" class="src" rows="24" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea>
     </div>
   </section>
@@ -94,6 +95,8 @@
     <button type="button" id="btn-copy-proof" disabled>교정지 복사</button>
     <button type="button" id="btn-download">원고 내려받기</button>
   </div>
+
+  <p class="frame-off" id="frame-off" hidden>이 틀에서는 [질문 뽑기], [직전 판과 견주기], [청탁서 복사]가 꺼져 있습니다. 기능 파일이 작업실이 대는 뼈대라 뽑을 질문도 견줄 진술도 없고, 청탁서는 기능의 진술을 AI에게 맡기는 글인데 어휘는 사람이 쓰고 확정하기 때문입니다. [원고 내려받기]는 어휘와 범위 두 파일만 내려받습니다.</p>
 
   <p class="verdict" id="verdict" role="status" aria-live="polite">아직 찍지 않았습니다.</p>
   <p class="spot-line" id="spot" hidden></p>

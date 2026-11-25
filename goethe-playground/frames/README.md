@@ -1,6 +1,6 @@
 # goethe-playground/frames
 
-작업실의 틀 넷입니다(설계 문서 7.1~7.3절). 빈 칸에서 시작하지 않도록 틀마다 견본 세 파일과 카드를 둡니다. `press/build.py`가 이 폴더를 읽어 `site/engine/frames.json`을 찍습니다. 틀의 차례는 `build.py`의 `FRAME_ORDER`입니다.
+작업실의 틀 다섯입니다(설계 문서 7.1~7.3절, 10절 "새 어휘 틀"). 앞의 넷은 빈 칸에서 시작하지 않도록 틀마다 견본 세 파일과 카드를 둡니다. 다섯째 "새 어휘"는 견본이 없는 틀이고 아래 "견본이 없는 틀"에 따로 적었습니다. `press/build.py`가 이 폴더를 읽어 `site/engine/frames.json`을 찍습니다. 틀의 차례는 `build.py`의 `FRAME_ORDER`입니다.
 
 | 경로 | 내용 |
 | --- | --- |
@@ -9,6 +9,7 @@
 | `machine/card.json`, `machine/todo/` | 상태 기계. 견본은 문서 승인(`goethe-lang/tests/fixtures/approval`을 그대로 읽습니다)과 할 일 목록(`machine/todo/`)입니다 |
 | `seats/card.json`, `seats/seats/` | 수량 예약. 견본은 좌석 예약입니다 |
 | `booking/card.json` | 속성으로 가르는 예약(넷째 틀). 견본은 회의실 예약(`goethe-lang/tests/fixtures/booking`을 그대로 읽습니다)입니다 |
+| `newvocab/card.json`, `newvocab/skeleton.goethe` | 새 어휘(다섯째 틀, PG-11). 견본이 없습니다. 어휘와 범위는 머리줄 한 줄씩에서 시작하고, 기능 칸에는 작업실이 대는 읽기 전용 뼈대가 놓입니다 |
 
 ## 견본의 자리
 
@@ -31,4 +32,18 @@ goethe-lang C-06(엔티티와 식 문법의 일반화) 뒤로 검사기가 엔�
 
 `edits`의 `file`은 `vocab`, `world`, `feature` 가운데 하나입니다. 작업실의 [넣어 보기]는 같은 고침을 견본에 적용해 원고 칸에 넣습니다.
 
-자체 검사(`static/selftest.js`)는 틀과 견본과 카드 항목 몇을 이름으로 집습니다. 주문 접수 틀의 견본 `place-order`, 그 카드의 `order-total`과 둘째 "쓸 수 없는 것", 상태 기계의 `approval`, 수량 예약의 `seats`와 기능 파일 `book_seats.goethe`입니다. 이 이름을 바꾸면 자체 검사도 함께 고쳐야 합니다. `press/test_press.py`의 `test_ids_the_selftest_reads`가 이것을 지킵니다.
+## 견본이 없는 틀: 새 어휘
+
+카드의 `kind`가 `vocabulary`인 틀입니다(설계 문서 10절 "새 어휘 틀"). 새 도메인의 어휘를 빈 자리에서 써 보는 자리여서 check를 통과하는 견본이 없습니다. 검사기는 기능 파일 하나에서 시작해 어휘와 범위를 찾으므로, 작업실이 뼈대 기능 파일을 대고 그것과 함께 check를 돌립니다. 검사기는 고치지 않았습니다.
+
+- **뼈대**(`skeleton.goethe`)는 머리줄, 절마다 `none`, 대상도 행도 없는 `lifecycle` 머리 한 줄입니다. `{vocabulary}` 자리에는 어휘 칸 첫 줄의 이름이 들어갑니다. 읽는 규칙은 검사기가 어휘를 찾는 규칙 하나(첫 줄을 공백에서 나눈 첫 두 낱말이 `vocabulary`와 그 이름)이고, 빌드(`build.py`의 `vocab_name`)와 작업실(`workshop.js`의 `vocabName`)이 같은 규칙을 씁니다. 이름을 읽지 못하면 빈 자리의 이름(`start`의 어휘 첫 줄)을 씁니다.
+- 뼈대에 대상과 `resting:`을 적지 않습니다. 적으면 check가 0칸의 표를 닫힌 것으로 보고 통과해, 기능에 대해 아무것도 말하지 않는 증거를 남기기 때문입니다.
+- 읽히는 어휘와 범위에서는 뼈대의 진단 둘(`no-exit`, `timer-exit`. 카드의 `skeleton.codes`)만 남고 종료 코드는 1입니다. 작업실은 이것을 통과라고 하지 않고 "검사기가 어휘와 범위를 읽었습니다. 기능은 보지 않았습니다"라고 적습니다. 뼈대가 기대는 것은 대상 없는 `lifecycle` 머리가 어휘의 첫 `one of` 필드를 생애 주기로 삼는다는 검사기의 기본값입니다. 이 동작이 바뀌면 `press/test_press.py`의 `NewVocabularyFrameTest`가 실패합니다.
+- **카드의 세 표**는 원고 칸에 넣을 글만 갖습니다. 글은 `base`(읽히는 어휘와 범위 한 벌. 견본이 아니고 원고 칸에 싣지 않습니다)에 가할 고침(`edits`)으로 적고, 빌드가 고친 글을 뼈대와 함께 돌려 `files`(세 파일의 글)와 `outcome`을 채웁니다. `mark`는 검사기가 짚어야 하는 줄의 글입니다.
+  - `catches`("검사기가 잡는 것"): 종료 코드 2이고 오류가 어휘나 범위에 놓입니다.
+  - `misses`("검사기가 잡지 못하는 것"): 종료 코드 1이고 뼈대의 진단만 남습니다.
+  - `limits`("알려진 한계"): 종료 코드 1인데 어휘나 범위에 놓인 오류가 남습니다. 뼈대가 채울 수 없는 것입니다(뺄셈이 있는 정의의 `since` 근거).
+
+  항목이 제 표의 조건에 맞지 않거나 검사기가 `mark`의 줄을 짚지 않으면 빌드가 멈춥니다. 검사기가 바뀌어 잡지 못하던 것을 잡게 되면 그 항목을 다른 표로 옮깁니다.
+
+자체 검사(`static/selftest.js`)는 틀과 견본과 카드 항목 몇을 이름으로 집습니다. 새 어휘 틀에서는 빈 자리 `blank`, 잡는 것의 `owner-robot`, `effect-twice`, `effect-target`, `define-result`, `world-unknown-field`, 잡지 못하는 것의 `undeclared-type`, `unused-type`, `unknown-block`, 알려진 한계의 `subtraction-since`입니다. 나머지 틀에서는 주문 접수 틀의 견본 `place-order`, 그 카드의 `order-total`과 둘째 "쓸 수 없는 것", 상태 기계의 `approval`, 수량 예약의 `seats`와 기능 파일 `book_seats.goethe`입니다. 이 이름을 바꾸면 자체 검사도 함께 고쳐야 합니다. `press/test_press.py`의 `test_ids_the_selftest_reads`가 이것을 지킵니다.

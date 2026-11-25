@@ -109,6 +109,7 @@ async function main() {
 
   // 완료 조건 1: 틀 셋의 견본에서 교정지의 textContent 가 네이티브 CLI 의 출력과 같다.
   for (const frame of frames.frames) {
+    if (frame.kind === "vocabulary") continue;   // 견본이 없는 틀은 아래 "새 어휘 틀"에서 본다
     for (const sample of frame.samples) {
       api.selectFrame(frame.id, sample.id);
       const r = await api.print();
@@ -222,6 +223,142 @@ async function main() {
     const spot = w.document.getElementById("spot");
     row("틀린 줄: 직전 판에서 난 diff 의 오류가 지금 판의 틀린 자리를 지우지 않는다", Boolean(r.run) && r.run.exit === 2 && before.includes("번째 줄") && !spot.hidden && spot.textContent === before,
       `diff 종료 ${r.run ? r.run.exit : JSON.stringify(r).slice(0, 80)} · 전 "${before}" · 뒤 "${spot.hidden ? "감춤" : spot.textContent}"`);
+  }
+
+  // 새 어휘 틀(설계 10절 "새 어휘 틀", PG-11). 견본이 없는 틀이다. 사람은 어휘와 범위 두 칸만 쓰고, 기능 칸에는
+  // 작업실이 대는 읽기 전용 뼈대가 놓인다. 검사기는 고치지 않았다. 아래 번호는 그 절의 완료 판정 조건이다.
+  {
+    const nv = frames.frames.find((f) => f.kind === "vocabulary");
+    const doc = w.document;
+    const at = (id) => doc.getElementById(id);
+    const blank = nv.samples[0];
+    const READ = "검사기가 어휘와 범위를 읽었습니다. 기능은 보지 않았습니다";
+    const noVerdict = (text) => !/통과|checked up to|증거/.test(text);
+
+    // 조건 1: 머리줄만 있는 어휘와 범위에서 [찍기]를 누르면 Traceback 글자가 없고 판정 줄에 검사기의 말이 실린다.
+    {
+      api.selectFrame(nv.id, blank.id);
+      const start = ["vocab", "world"].map((r) => at("f-" + r).value);
+      const r = await api.print();
+      const pre = proofs(w)[0];
+      const verdict = at("verdict").textContent;
+      const ok = Boolean(r.run) && !r.run.crash && start.every((t) => t.split("\n").length === 2 && t.endsWith("\n"))
+        && Boolean(pre) && pre.textContent === blank.expected.check.stdout && pre.dataset.exit === String(blank.expected.check.exit)
+        && verdict.includes("어휘에 생애 주기로 쓸 one of 필드가 없습니다") && !doc.body.innerText.includes("Traceback");
+      row("새 어휘: 머리줄만 있는 원고에서 검사기의 말로 끝난다 (Traceback 없음)", ok,
+        `판정 줄 "${verdict}" · 종료 ${r.run ? r.run.exit : JSON.stringify(r).slice(0, 80)} · ${firstDiff(pre ? pre.textContent : "", blank.expected.check.stdout) || "교정지가 CLI 와 같음"}`);
+    }
+
+    // 뼈대는 읽기 전용이고 uses 가 어휘 칸 첫 줄의 이름을 따른다. 카드의 입력마다 빌드가 찍은 뼈대와 글자까지 같다.
+    {
+      api.selectFrame(nv.id, blank.id);
+      const fv = at("f-vocab"), ff = at("f-feature");
+      const before = ff.value;
+      fv.value = "vocabulary Renamed  owner: human\n";
+      fv.dispatchEvent(new w.Event("input"));
+      const renamed = ff.value.split("\n")[0];
+      fv.value = "-- 이름이 없는 첫 줄\n";
+      fv.dispatchEvent(new w.Event("input"));
+      const nameless = ff.value.split("\n")[0];
+      const items = [...nv.catches, ...nv.misses, ...nv.limits];
+      const same = items.every((x) => api.skeletonFor(nv.id, x.files.vocab) === x.files.feature);
+      const ok = ff.readOnly && !at("skeleton-note").hidden && before === blank.files[blank.names.feature]
+        && renamed === "feature Sketch uses Renamed" && nameless === `feature Sketch uses ${nv.skeleton.fallback}` && same;
+      row("새 어휘: 뼈대는 읽기 전용이고 uses 가 어휘 첫 줄의 이름을 따른다", ok,
+        `읽기 전용 ${ff.readOnly} · 고친 뒤 "${renamed}" · 이름이 없을 때 "${nameless}" · 카드의 입력 ${items.length}개의 뼈대가 빌드와 같음 ${same}`);
+    }
+
+    // 조건 2: 해석 오류의 시험 입력 다섯마다 "틀린 자리"가 그 파일과 줄을 가리키고 원문 칸에서 그 줄이 선택된다.
+    // 기대하는 줄은 결과에서 읽지 않고 원문에서 센다(카드가 표시한 글이 든 줄).
+    for (const id of ["owner-robot", "effect-twice", "effect-target", "define-result", "world-unknown-field"]) {
+      const item = nv.catches.find((x) => x.id === id);
+      api.tryVocabItem(nv.id, "catches", id);
+      const r = await api.print();
+      const t = at("f-" + item.mark.file);
+      const v = t.value;
+      const want = v.split("\n").indexOf(item.mark.text) + 1;
+      const s = t.selectionStart, e = t.selectionEnd;
+      const line = v.slice(0, s).split("\n").length;
+      const picked = v.slice(s, e);
+      const spot = at("spot");
+      const ok = Boolean(r.run) && r.run.exit === 2 && doc.activeElement === t && e > s && picked === item.mark.text && want > 0 && line === want
+        && !spot.hidden && spot.textContent.includes(`${blank.names[item.mark.file]}의 ${line}번째 줄`) && !doc.body.innerText.includes("Traceback");
+      row(`새 어휘: 틀린 자리가 그 파일과 줄을 가리킨다 (${item.title.replace(/`/g, "")})`, ok,
+        `${t.id} ${line}번째 줄 (기대 ${want}) · 고른 글 ${JSON.stringify(picked).slice(0, 60)} · 초점 ${doc.activeElement && doc.activeElement.id} · ${spot.hidden ? "자리 줄 없음" : spot.textContent}`);
+    }
+
+    // 조건 3: 어휘와 범위가 읽힌 원고에서 판정 줄과 카드에 "통과", "checked up to", "증거"가 판정으로 나오지 않는다.
+    // 뼈대의 진단은 판정 줄에서 오류로 세지 않고, 틀린 자리로 고르지도 않는다.
+    {
+      api.tryVocabItem(nv.id, "misses", "undeclared-type");
+      const r = await api.print();
+      const v = at("verdict");
+      const notes = at("notes");
+      const scope = at("scope").textContent;
+      const errs = r.run ? r.run.result.diagnostics.filter((d) => d.severity === "error") : [];
+      const ok = Boolean(r.run) && r.run.exit === 1 && errs.length > 0 && errs.every((d) => d.location.role === "feature" && nv.skeleton.codes.includes(d.code))
+        && v.textContent === READ && noVerdict(v.textContent) && v.querySelectorAll(".spot").length === 0 && at("spot").hidden
+        && !notes.hidden && notes.textContent.includes("작업실이 댄 뼈대") && /checked up to —/.test(scope) && !/checked up to [^—]/.test(scope);
+      row("새 어휘: 읽힌 원고는 통과라고 하지 않고 뼈대의 진단을 오류로 세지 않는다", ok,
+        `판정 줄 "${v.textContent}" · 종료 ${r.run ? r.run.exit : "?"} · 뼈대의 진단 ${errs.map((d) => d.code).join(", ")} · 자리 줄 ${at("spot").hidden ? "감춤" : at("spot").textContent} · 면주 "${scope}"`);
+      at("frame-card").open = true;
+      const card = at("frame-card-body").textContent;
+      row("새 어휘: 카드에 통과, checked up to, 증거가 판정으로 나오지 않는다",
+        noVerdict(card) && card.includes("검사기가 잡는 것") && card.includes("검사기가 잡지 못하는 것") && card.includes("알려진 한계"),
+        `카드 ${card.length}자 · 넣어 보기 ${doc.querySelectorAll("#frame-card-body button.try").length}개`);
+      at("frame-card").open = false;
+    }
+
+    // 뼈대가 채울 수 없는 어휘의 오류(뺄셈이 있는 정의의 since)는 종료 1 이어도 오류로 세고 그 줄을 고른다.
+    {
+      const item = nv.limits.find((x) => x.id === "subtraction-since");
+      api.tryVocabItem(nv.id, "limits", item.id);
+      const r = await api.print();
+      const t = at("f-" + item.mark.file);
+      const want = t.value.split("\n").indexOf(item.mark.text) + 1;
+      const line = t.value.slice(0, t.selectionStart).split("\n").length;
+      const v = at("verdict").textContent;
+      const ok = Boolean(r.run) && r.run.exit === 1 && v.startsWith("결과: 어휘나 범위에 오류가 있습니다") && v.includes("오류 1") && v !== READ
+        && want > 0 && line === want && !at("spot").hidden && at("notes").textContent.includes("알려진 한계");
+      row("새 어휘: 뼈대가 채울 수 없는 어휘의 오류는 오류로 센다 (뺄셈이 있는 정의)", ok,
+        `판정 줄 "${v}" · ${t.id} ${line}번째 줄 (기대 ${want}) · 자리 줄 ${at("spot").hidden ? "감춤" : at("spot").textContent}`);
+    }
+
+    // 조건 6: 이 틀에서는 [청탁서 복사] 둘, [질문 뽑기], [직전 판과 견주기]가 꺼져 있고 까닭이 적혀 있다.
+    // 다른 틀로 옮기면 다시 켜지고 기능 칸도 고칠 수 있다.
+    {
+      api.tryVocabItem(nv.id, "misses", "unused-type");
+      await api.print();
+      const ids = ["btn-questions", "btn-diff", "btn-brief-chat", "btn-brief-agent"];
+      const off = ids.filter((id) => at(id).disabled && at(id).title.includes("뼈대") || at(id).disabled && at(id).title.includes("청탁서"));
+      const why = at("frame-off");
+      const shown = !why.hidden && ["질문 뽑기", "직전 판과 견주기", "청탁서 복사", "뼈대"].every((x) => why.textContent.includes(x));
+      const q = await api.questions();
+      const c = await api.compare();
+      api.selectFrame("order", "place-order");
+      const back = !at("btn-brief-chat").disabled && !at("btn-brief-agent").disabled && !at("btn-brief-chat").title
+        && why.hidden && !at("f-feature").readOnly && at("skeleton-note").hidden;
+      row("새 어휘: 질문 뽑기, 직전 판과 견주기, 청탁서 복사가 꺼져 있고 까닭이 적혀 있다", off.length === ids.length && shown && Boolean(q.refused) && Boolean(c.refused) && back,
+        `꺼진 단추 ${off.length}/${ids.length} · 까닭의 글 ${shown} · 질문 ${JSON.stringify(q).slice(0, 40)} · 견주기 ${JSON.stringify(c).slice(0, 40)} · 다른 틀에서 되돌아옴 ${back}`);
+    }
+
+    // 들이기는 어휘와 범위만 받고, 내려받기는 어휘와 범위 둘만 낸다(뼈대는 사람이 쓴 글이 아니다).
+    {
+      api.selectFrame(nv.id, blank.id);
+      const enc = new TextEncoder();
+      const item = nv.misses.find((x) => x.id === "unknown-block");
+      const refused = await api.importFiles([new File([enc.encode("feature F uses Lockers\n")], "f.goethe"),
+        new File([enc.encode(item.files.vocab)], "lockers.goethe")]);
+      const untouched = at("f-vocab").value === blank.files[blank.names.vocab];
+      const took = await api.importFiles([new File([enc.encode(item.files.vocab)], "lockers.goethe"), new File([enc.encode(item.files.world)], "tiny.world")]);
+      const follows = at("f-feature").value === item.files.feature && at("f-feature").readOnly;
+      const zip = await readZip(api.zipBlob());
+      const r = await api.print();
+      row("새 어휘: 기능 파일은 들이지 않고, 내려받기는 어휘와 범위 둘만 낸다",
+        refused.took.length === 0 && refused.refused.length === 1 && untouched && took.took.join(",") === "vocab,world" && follows
+        && Object.keys(zip).sort().join(",") === "lockers.goethe,tiny.world" && Boolean(r.run) && at("verdict").textContent === READ,
+        `받지 못한 것 ${refused.refused.join(" / ")} · 들인 것 ${took.took.join(", ")} · 뼈대가 따라옴 ${follows} · zip ${Object.keys(zip).join(", ")} · 판정 줄 "${at("verdict").textContent}"`);
+    }
   }
 
   // 2단계 조건 7(PG-03): 질문 뽑기에 "변이 n / N" 꼴의 진행이 보인다. 변이마다 한 번씩이다.

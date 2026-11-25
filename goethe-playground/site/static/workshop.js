@@ -283,6 +283,86 @@ const ta = (role) => $("f-" + role);
 const frameById = (id) => S.data.frames.find((f) => f.id === id);
 const sampleOf = (frame, id) => frame.samples.find((s) => s.id === id) || frame.samples[0];
 
+// ───────────────────────── 새 어휘 틀의 뼈대 ─────────────────────────
+//
+// 견본이 없는 틀(kind 가 vocabulary, 설계 10절 "새 어휘 틀")에서는 사람이 어휘와 범위 두 칸만 쓴다. 기능 칸에는
+// 작업실이 대는 읽기 전용 뼈대가 놓이고, 뼈대의 uses 는 어휘 칸 첫 줄의 이름을 따른다. 검사기는 고치지 않는다.
+// 어휘에서 읽는 것은 첫 줄의 이름 하나뿐이다. 검사기가 어휘를 찾는 규칙(첫 줄을 공백에서 나눈 첫 두 낱말이
+// vocabulary 와 그 이름)이고, 빌드(press/build.py 의 vocab_name)가 같은 규칙으로 카드의 뼈대를 찍는다.
+
+const isVocabFrame = (frame = S.frame) => Boolean(frame && frame.kind === "vocabulary");
+// 파이썬의 str.split() 이 나누는 공백. 자바스크립트의 \s 와 달리 BOM(U+FEFF)은 공백이 아니다.
+const PY_SPACE = /[\t\n\v\f\r \x1c-\x1f\x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+/;
+
+function vocabName(text) {
+  const first = text.split(/\r\n|\r|\n/)[0].split(PY_SPACE).filter((w) => w !== "");
+  return first.length >= 2 && first[0] === "vocabulary" ? first[1] : null;
+}
+
+function skeletonFor(frame, vocabText) {
+  const sk = frame.skeleton;
+  return sk.text.replace(sk.placeholder, vocabName(vocabText) || sk.fallback);
+}
+
+// 기능 칸의 뼈대를 지금의 어휘 칸에 맞춘다. 저장된 원고에 든 뼈대는 쓰지 않고 늘 새로 댄다.
+function syncSkeleton() {
+  if (!isVocabFrame()) return;
+  const text = skeletonFor(S.frame, ta("vocab").value);
+  if (ta("feature").value === text && S.names.feature === S.frame.skeleton.name) return;
+  setFile("feature", S.frame.skeleton.name, text, null);
+}
+
+// 틀의 종류에 맞게 기능 칸과 단추의 말을 바꾼다.
+function applyFrameKind() {
+  const v = isVocabFrame();
+  ta("feature").readOnly = v;
+  ta("feature").rows = v ? 6 : 24;   // 뼈대는 읽기만 하는 글이라 낮게 둔다
+  $("skeleton-note").hidden = !v;
+  $("frame-off").hidden = !v;
+  $("request-box").hidden = v;   // 의뢰는 청탁서에만 실린다. 이 틀에는 청탁서가 없다
+  $("btn-reset").textContent = v ? "빈 자리로 되돌리기" : "견본으로 되돌리기";
+  $("frame-card-summary").textContent = v ? "이 틀에서 검사기가 잡는 것과 잡지 못하는 것" : "이 틀에서 쓸 수 있는 것과 쓸 수 없는 것";
+}
+
+// 검사기의 결과를 새 어휘 틀의 눈으로 가른다. 가르는 데는 검사기가 결과에 실은 종료 코드, 자리의 role, 종류
+// 코드만 쓴다. 뼈대의 진단(자리가 기능 파일이고 코드가 틀의 skeleton.codes 에 드는 오류)은 어휘의 오류로 세지 않는다.
+//   read   어휘와 범위가 읽혔고 뼈대의 진단만 남았다. "통과"가 아니다. 기능은 보지 않았다
+//   error  어휘나 범위의 오류다(종료 2, 또는 종료 1 에 어휘·범위에 놓인 오류)
+//   odd    그 밖. 뼈대가 예상과 다르게 돌았다
+function vocabReading(run) {
+  const codes = S.frame.skeleton.codes;
+  const errs = ((run.result && run.result.diagnostics) || []).filter((d) => d.severity === "error");
+  const own = (d) => (d.location || {}).role === "feature" && codes.includes(d.code);
+  const others = errs.filter((d) => !own(d));
+  const inManuscript = others.every((d) => ["vocabulary", "world"].includes((d.location || {}).role));
+  let kind = "odd";
+  if (run.crash) kind = "crash";
+  else if (run.exit === 2) kind = "error";
+  else if (run.exit === 1 && !others.length && errs.length) kind = "read";
+  else if (run.exit === 1 && others.length && inManuscript) kind = "error";
+  return { kind, others, own: errs.length - others.length };
+}
+
+const READ_VERDICT = "검사기가 어휘와 범위를 읽었습니다. 기능은 보지 않았습니다";
+
+function vocabVerdictParts(run) {
+  const rd = vocabReading(run);
+  if (rd.kind === "crash") return verdictParts(run, "check");
+  if (rd.kind === "read") return [{ t: READ_VERDICT }];
+  if (rd.kind === "odd") return [{ t: "결과: 뼈대가 예상과 다르게 돌았습니다", spot: true }];
+  const err = lineStarting(run.stdout, "오류: ");
+  if (run.exit === 2 && err) return [{ t: err, spot: true }];
+  return [{ t: "결과: 어휘나 범위에 오류가 있습니다", spot: true }, { t: ` · 오류 ${rd.others.length}`, spot: true }];
+}
+
+const checkVerdict = (run) => (isVocabFrame() ? vocabVerdictParts(run) : verdictParts(run, "check"));
+
+const FRAME_OFF = {
+  questions: "이 틀의 기능 파일은 작업실이 대는 뼈대라 뽑을 질문이 없습니다.",
+  diff: "이 틀의 기능 파일은 작업실이 대는 뼈대라 견줄 진술이 없습니다. 의미 diff 는 어휘와 범위의 차이를 보지 않습니다.",
+  brief: "청탁서는 기능의 진술을 AI에게 맡기는 글입니다. 어휘는 사람이 쓰고 확정하므로 이 틀에서는 싣지 않습니다.",
+};
+
 function currentFiles() {
   const out = {};
   for (const r of ROLES) out[r] = { name: S.names[r], text: ta(r).value };
@@ -302,6 +382,7 @@ function setFile(role, name, text, bytes) {
 function loadFiles(files) {
   S.gen += 1;
   for (const r of ROLES) setFile(r, files[r].name, files[r].text, files[r].bytes);
+  syncSkeleton();
   S.replaceWhy = "원고를 통째로 바꾸기 전의 원고";
   manuscriptReplaced();
   invalidate();
@@ -448,7 +529,7 @@ function renderHistory() {
   box.hidden = list.length === 0;
   $("history-count").textContent = String(list.length);
   $("history-list").replaceChildren(...list.map((e, i) => el("li", {},
-    `${fmtTime(e.at)} · ${e.why || "지난 원고"} · ${e.files.feature.name} `,
+    `${fmtTime(e.at)} · ${e.why || "지난 원고"} · ${e.files[isVocabFrame() ? "vocab" : "feature"].name} `,
     el("button", { type: "button", class: "try", "data-i": String(i), "data-id": e.id || "", onclick: () => restoreHistory(e.id || i) }, "되살리기"))));
 }
 
@@ -544,7 +625,49 @@ function tryButton(label, frameId, sampleId, edits) {
   return el("button", { type: "button", class: "try", onclick: () => tryCase(label, frameId, sampleId, edits) }, "넣어 보기");
 }
 
+// 새 어휘 틀의 카드. 표의 항목은 원고 칸에 넣을 글만 갖고, "실제로 나오는 글"은 빌드가 뼈대와 함께 돌려 찍은 것이다.
+function vocabOutcomeCell(o) {
+  const kids = [];
+  if (o.lines.length) kids.push(el("pre", { lang: "ko", text: o.lines.join("\n") }));
+  else kids.push(el("p", { class: "why" }, "어휘와 범위에 대해 아무 말도 하지 않습니다. 남는 것은 뼈대의 진단뿐입니다."));
+  kids.push(el("p", { class: "why" }, `종료 코드 ${o.exit}`));
+  return el("td", {}, kids);
+}
+
+function vocabCardTable(caption, items) {
+  return el("table", {},
+    el("caption", { text: caption }),
+    el("thead", {}, el("tr", {}, el("th", { scope: "col", text: "넣어 볼 것" }), el("th", { scope: "col", text: "실제로 나오는 글" }), el("th", { scope: "col", text: "까닭" }))),
+    el("tbody", {}, items.map((x) => el("tr", {},
+      el("th", { scope: "row" }, inline(x.title), el("br"),
+        el("button", { type: "button", class: "try", "data-item": x.id, onclick: () => tryVocabItem(x) }, "넣어 보기")),
+      vocabOutcomeCell(x.outcome),
+      el("td", { class: "why" }, inline(x.why))))));
+}
+
+function renderVocabCard() {
+  const f = S.frame;
+  const body = el("div", { class: "fc" });
+  body.append(el("p", {}, inline(f.lede)));
+  body.append(el("h3", { text: "쓸 수 있는 것" }), el("ul", {}, f.can.map((x) => el("li", {}, inline(x)))));
+  body.append(el("h3", { text: "알아 둘 것" }), el("ul", {}, f.keep.map((x) => el("li", {}, inline(x)))));
+  body.append(vocabCardTable("이 틀에서 검사기가 잡는 것 (빌드가 뼈대와 함께 실제로 돌려 찍은 글)", f.catches));
+  body.append(vocabCardTable("이 틀에서 검사기가 잡지 못하는 것 (말없이 읽힙니다)", f.misses));
+  if (f.limits.length) body.append(vocabCardTable("알려진 한계 (이 틀에서 없앨 수 없는 오류)", f.limits));
+  body.append(el("p", { class: "why" }, "검사기가 어휘를 읽었다는 것은 어휘가 옳다는 뜻이 아닙니다. 어휘가 뜻한 대로인지는 그 어휘로 기능을 써서 검사할 때 드러납니다."));
+  $("frame-card-body").replaceChildren(body);
+}
+
+function tryVocabItem(item) {
+  const frame = S.frame;
+  const names = frame.samples[0].names;
+  startTrial(frame.id, frame.samples[0].id, () => Object.fromEntries(ROLES.map((r) => [r, { name: names[r], text: item.files[r] }])), item.title);
+  toast(`원고 칸에 '${item.title}'의 입력을 넣었습니다. [찍기]를 눌러 보십시오.`);
+  ta("vocab").focus({ preventScroll: true });
+}
+
 function renderCard() {
+  if (isVocabFrame()) { renderVocabCard(); return; }
   const f = S.frame;
   const c = S.data;
   const body = el("div", { class: "fc" });
@@ -581,6 +704,7 @@ function selectFrame(frameId, sampleId, opts = {}) {
   else if (S.frame && S.sample && !opts.noSave) saveDraft();
   S.frame = frameById(frameId) || S.data.frames[0];
   S.sample = sampleOf(S.frame, sampleId);
+  applyFrameKind();
   const key = draftKey();
   const b = readBook();
   const stored = validDraft(b.drafts[key]) ? b.drafts[key] : null;
@@ -664,7 +788,10 @@ function setVerdict(parts) {
 function updateScope(checkRun) {
   const sc = $("scope");
   const limit = `상한 ${S.maxStates}`;
-  if (checkRun === "stale") {
+  if (isVocabFrame()) {
+    // 이 틀은 기능을 검사하지 않으므로 범위까지 확인했다는 말을 하지 않는다.
+    sc.textContent = `checked up to — (이 틀은 기능을 검사하지 않습니다) · ${limit}`;
+  } else if (checkRun === "stale") {
     sc.textContent = `checked up to — (찍은 뒤 바뀜) · ${limit}`;
   } else if (checkRun && checkRun.exit === 0) {
     const w = /범위 ([^:\s]+):/.exec(checkRun.stdout);
@@ -693,6 +820,20 @@ function notesFor(run, kind) {
   }
   if (hasCode(run, "vacuous")) {
     out.push("공허함은 범위 안에서 그 행에 닿는 시나리오가 없다는 뜻입니다. 범위는 모든 행이 쓰이도록 골라야 합니다.");
+  }
+  if (isVocabFrame() && kind === "check" && !run.crash) {
+    const rd = vocabReading(run);
+    out.push(`이 교정지는 작업실이 댄 뼈대(${S.frame.skeleton.name})와 함께 돌린 것입니다.`
+      + (rd.own ? " 기능 쪽의 오류(머물 수 있다고 선언하지 않은 상태, 벗어나게 해 줄 타이머)는 뼈대의 것이고 어휘의 잘못이 아닙니다." : ""));
+    if (rd.kind === "odd") {
+      out.push("뼈대가 예상과 다르게 돌았습니다. 어휘와 범위가 읽혔는지 이 결과로는 말할 수 없습니다. 교정지의 글을 직접 읽어 주십시오.");
+    }
+    if (hasCode(run, "vocabulary-not-found")) {
+      out.push("뼈대의 uses 는 어휘 칸 첫 줄의 이름을 따릅니다. 어휘 칸의 첫 줄이 vocabulary <이름> 으로 시작하는지 보십시오.");
+    }
+    if (hasCode(run, "sub-no-since") || hasCode(run, "sub-unknown-basis")) {
+      out.push("뺄셈이 있는 정의의 since 근거는 기능의 문장을 가리켜야 합니다. 이 틀에는 기능이 없어 이 오류를 없앨 수 없습니다(틀 카드의 \"알려진 한계\").");
+    }
   }
   if (S.frame.id !== "order" && /주문/.test(run.stdout)) {
     out.push("출력에 남는 \"주문\" 낱말은 검사기의 주문 도메인에서 온 것입니다. 이 틀에서는 청탁한 대상으로 읽으십시오.");
@@ -818,7 +959,7 @@ function shq(a) {
 }
 const cmdLine = (argv) => argv.map(shq).join(" ");
 
-function renderRun(run, kind, prevRun) {
+function renderRun(run, kind, prevRun, skeleton) {
   const lines = splitLines(run.stdout);
   const marks = prevRun ? lcsMarks(splitLines(prevRun.stdout).map((s) => s.replace(/\n$/, "")), lines.map((s) => s.replace(/\n$/, ""))) : lines.map(() => false);
   const secs = run.ms < 1000 ? `${Math.round(run.ms)}ms` : `${(run.ms / 1000).toFixed(1)}초`;
@@ -828,6 +969,7 @@ function renderRun(run, kind, prevRun) {
     el("figcaption", { text: `$ python3 goethe.py ${cmdLine(run.argv)}  · 종료 ${run.exit} · ${secs}` }), pre);
   if (run.stderr) fig.append(el("pre", { class: "err", lang: "en", text: run.stderr }));
   if (kind === "diff") fig.append(el("p", { class: "runnote", text: `${run.argv[1]} 은(는) 직전에 찍은 판의 기능 파일입니다. 작업실 안에서만 있는 이름이라 내려받은 원고에는 없습니다.` }));
+  if (skeleton) fig.append(el("p", { class: "runnote", text: `${run.argv[1]} 은(는) 작업실이 댄 뼈대입니다. 사람이 쓴 기능이 아니고 내려받은 원고에는 없습니다.` }));
   return fig;
 }
 
@@ -842,13 +984,14 @@ function clearProof() {
 
 function showRuns(entries) {
   S.shown = entries;
-  $("runs").replaceChildren(...entries.map((e) => renderRun(e.run, e.kind, e.prev)));
+  $("runs").replaceChildren(...entries.map((e) => renderRun(e.run, e.kind, e.prev, e.skeleton)));
   $("btn-copy-proof").disabled = entries.length === 0;
   setNotes(entries.flatMap((e) => notesFor(e.run, e.kind)).filter((t, i, a) => a.indexOf(t) === i).concat(S.extraNotes || []));
 }
 
 function proofText() {
   return S.shown.map((e) => (e.kind === "diff" ? `# ${e.run.argv[1]} 은(는) 직전에 찍은 판의 기능 파일이다(작업실 안에서만 있는 이름).\n` : "")
+    + (e.skeleton ? `# ${e.run.argv[1]} 은(는) 작업실이 댄 뼈대다(사람이 쓴 기능이 아니다). 기능 쪽의 오류는 뼈대의 것이다.\n` : "")
     + `$ python3 goethe.py ${cmdLine(e.run.argv)}\n${e.run.stdout}${e.run.stderr}(종료 코드 ${e.run.exit})\n`
     + (e.run.crash ? `[조판자 주] 검사기가 이 원고를 읽다가 멈췄습니다 (${e.run.crash.exception}, ${e.run.crash.function}).\n` : "")).join("\n");
 }
@@ -870,6 +1013,7 @@ function spotOf(run, f) {
     const at = d.location || {};
     const role = ROLES.find((r) => f[r].name === at.file);
     if (!role) continue;
+    if (isVocabFrame() && role === "feature") continue;   // 뼈대는 사람이 고칠 수 없다
     return { role, line: Number.isInteger(at.line) && at.line > 0 ? at.line : null, statement: at.statement || null,
       code: d.code, files: f };
   }
@@ -983,13 +1127,21 @@ function updateButtons() {
   updateScope(p ? (fresh ? p.check : "stale") : null);
   renderSpot();
   const q = $("btn-questions");
+  const d = $("btn-diff");
+  const off = isVocabFrame();
+  for (const id of ["btn-brief-chat", "btn-brief-agent"]) { $(id).disabled = off; $(id).title = off ? FRAME_OFF.brief : ""; }
+  q.title = off ? FRAME_OFF.questions : "";
+  if (off) {
+    q.disabled = true; q.textContent = "질문 뽑기";
+    d.disabled = true; d.title = FRAME_OFF.diff; d.textContent = "직전 판과 견주기";
+    return;
+  }
   const est = estimateMs(p);
   if (!p) { q.disabled = true; q.textContent = "질문 뽑기"; }
   else if (!fresh) { q.disabled = true; q.textContent = "질문 뽑기 · 다시 찍은 뒤에"; }
   else if (p.check.exit !== 0) { q.disabled = true; q.textContent = "질문 뽑기 · 검사를 통과한 뒤에"; }
   else if (est === null) { q.disabled = true; q.textContent = "질문 뽑기 · 변이 수를 셀 수 없습니다"; }
   else { q.disabled = false; q.textContent = `질문 뽑기 · 변이 ${p.mutants}개, ${estimateLabel(est)}`; }
-  const d = $("btn-diff");
   const base = diffBase(f);
   d.disabled = !base.ok;
   d.title = base.why || "";
@@ -1019,7 +1171,7 @@ function lastLine(text) {
 function restorePrintedVerdict(fallback) {
   const p = S.printed;
   if (!p) { setVerdict([{ t: fallback, spot: true }]); return; }
-  const parts = verdictParts(p.check, "check");
+  const parts = checkVerdict(p.check);
   setVerdict(p.questions ? [...parts, { t: " · " }, ...verdictParts(p.questions, "questions")] : parts);
 }
 
@@ -1078,11 +1230,11 @@ async function print() {
   const keepQ = again && before.questions && before.check.stdout === run.stdout ? before.questions : null;
   S.printed = { files: f, check: run, mutants: res.result.mutants, questions: keepQ };
   const prevCheck = before ? before.check : null;
-  const entries = [{ run, kind: "check", prev: prevCheck }];
+  const entries = [{ run, kind: "check", prev: prevCheck, skeleton: isVocabFrame() }];
   if (keepQ) entries.push({ run: keepQ, kind: "questions", prev: keepQ });
   showRuns(entries);
   showSpot(run, f);
-  setVerdict(keepQ ? [...verdictParts(run, "check"), { t: " · " }, ...verdictParts(keepQ, "questions")] : verdictParts(run, "check"));
+  setVerdict(keepQ ? [...checkVerdict(run), { t: " · " }, ...verdictParts(keepQ, "questions")] : checkVerdict(run));
   updateButtons();
   revealVerdict();
   const est = estimateMs(S.printed);
@@ -1094,6 +1246,7 @@ async function print() {
 async function questions(opts = {}) {
   const p = S.printed;
   const f = currentFiles();
+  if (isVocabFrame()) return { refused: FRAME_OFF.questions };
   if (!p || !sameFiles(p.files, f) || p.check.exit !== 0) return { refused: true };
   // 끝나는 시각이 아니라 변이 사이의 진전을 감시한다(설계 4절 "진행과 벽시계"). 예상 시간은 단추에만 쓴다.
   const gen = S.gen;
@@ -1121,6 +1274,7 @@ async function questions(opts = {}) {
 
 async function compare() {
   const f = currentFiles();
+  if (isVocabFrame()) { toast(FRAME_OFF.diff); return { refused: FRAME_OFF.diff }; }
   const b = diffBase(f);
   if (!b.ok) { toast(b.why); return { refused: b.why }; }
   const bad = checkFilesValid(f);
@@ -1200,6 +1354,7 @@ async function importFiles(fileList) {
     const role = classify(file.name, text.replace(/^﻿/, ""));
     if (!role) { refused.push(`${file.name} (첫 줄이 vocabulary 나 feature 로 시작하지 않습니다. 검사기는 첫 줄만 봅니다)`); continue; }
     if (got[role]) { refused.push(`${file.name} (${ROLE_NAME[role]} 파일이 둘입니다: ${got[role].name})`); continue; }
+    if (role === "feature" && isVocabFrame()) { refused.push(`${file.name} (이 틀은 기능 파일을 받지 않습니다. 기능 칸에는 작업실이 대는 뼈대가 놓입니다)`); continue; }
     got[role] = { name: file.name, text, bytes };
   }
   let took = ROLES.filter((r) => got[r]);
@@ -1218,6 +1373,7 @@ async function importFiles(fileList) {
     renderTrialBar();
     S.gen += 1;
     for (const r of took) setFile(r, got[r].name, got[r].text, got[r].bytes);
+    syncSkeleton();
     manuscriptReplaced();
     S.dirty = true;
     saveDraft(why);
@@ -1233,8 +1389,11 @@ async function importFiles(fileList) {
   return { took, refused, ignored, boms };
 }
 
+// 새 어휘 틀에서는 어휘와 범위 둘만 내려받는다. 뼈대는 사람이 쓴 글이 아니다.
+const downloadRoles = () => (isVocabFrame() ? ["vocab", "world"] : ROLES);
+
 function downloadEntries() {
-  return ROLES.map((r) => {
+  return downloadRoles().map((r) => {
     const o = S.orig[r];
     const value = ta(r).value;
     const bytes = o && o.bytes && value === o.text ? o.bytes : new TextEncoder().encode(value);
@@ -1286,12 +1445,13 @@ function zipBlob() { return zipStore(downloadEntries()); }
 function download() {
   const clash = checkFilesValid(currentFiles());
   if (clash) { toast(`내려받지 않았습니다. ${clash}`); return; }
-  const stem = (S.names.feature || "goethe").replace(/\.goethe$/, "");
+  const stem = (S.names[isVocabFrame() ? "vocab" : "feature"] || "goethe").replace(/\.goethe$/, "");
   const a = el("a", { href: URL.createObjectURL(zipBlob()), download: `${stem}.zip` });
   document.body.append(a);
   a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-  toast(`세 파일을 ${stem}.zip 으로 내려받았습니다. 압축을 풀면 화면의 원문 그대로입니다.`);
+  toast(isVocabFrame() ? `어휘와 범위 두 파일을 ${stem}.zip 으로 내려받았습니다. 뼈대는 넣지 않았습니다. 압축을 풀면 화면의 원문 그대로입니다.`
+    : `세 파일을 ${stem}.zip 으로 내려받았습니다. 압축을 풀면 화면의 원문 그대로입니다.`);
 }
 
 // ───────────────────────── 청탁서 ─────────────────────────
@@ -1437,7 +1597,7 @@ async function main() {
   const start = readBook();
   selectFrame(params.get("frame") || start.frame || "order", params.get("sample") || start.sample, { noSave: true });
 
-  for (const r of ROLES) ta(r).addEventListener("input", () => { markEdited(); invalidate(); });
+  for (const r of ROLES) ta(r).addEventListener("input", () => { if (r === "vocab") syncSkeleton(); markEdited(); invalidate(); });
   $("request").addEventListener("input", () => markEdited());
   // 탭을 닫거나 가릴 때 아직 저장하지 않은 입력(400ms 안의 것)을 저장한다.
   window.addEventListener("pagehide", () => saveDraft());
@@ -1447,15 +1607,16 @@ async function main() {
   $("btn-questions").addEventListener("click", () => questions());
   $("btn-diff").addEventListener("click", () => compare());
   $("btn-copy-proof").addEventListener("click", () => copyWith("교정지", proofText()));
-  $("btn-brief-chat").addEventListener("click", () => copyWith("대화창용 청탁서", briefChat()));
-  $("btn-brief-agent").addEventListener("click", () => copyWith("에이전트용 청탁서", briefAgent()));
+  $("btn-brief-chat").addEventListener("click", () => { if (!isVocabFrame()) copyWith("대화창용 청탁서", briefChat()); });
+  $("btn-brief-agent").addEventListener("click", () => { if (!isVocabFrame()) copyWith("에이전트용 청탁서", briefAgent()); });
   $("btn-download").addEventListener("click", download);
   $("btn-stop").addEventListener("click", () => S.engine.stop());
   $("btn-import").addEventListener("click", () => $("file-input").click());
   $("file-input").addEventListener("change", (e) => { if (e.target.files.length) importFiles(e.target.files); e.target.value = ""; });
   $("btn-reset").addEventListener("click", () => {
-    startTrial(S.frame.id, S.sample.id, null, "견본");
-    toast("원고 칸에 견본을 넣었습니다. 고치기 시작하면 견본이 이 자리의 원고가 되고, 그 전의 원고는 한 벌 남습니다.");
+    const what = isVocabFrame() ? "빈 원고" : "견본";
+    startTrial(S.frame.id, S.sample.id, null, what);
+    toast(`원고 칸에 ${what}${isVocabFrame() ? "를" : "을"} 넣었습니다. 고치기 시작하면 이 글이 이 자리의 원고가 되고, 그 전의 원고는 한 벌 남습니다.`);
   });
   for (const i of document.querySelectorAll('input[name="view"]')) {
     i.addEventListener("change", () => $("runs").classList.toggle("changed-only", i.value === "changed" && i.checked));
@@ -1494,6 +1655,8 @@ window.workshop = {
   selectFrame: (f, s) => selectFrame(f, s, { fresh: true }),
   switchFrame: (f, s) => selectFrame(f, s),
   tryCase, saveDraft, backToOrigin, restoreHistory,
+  tryVocabItem: (frameId, kind, itemId) => { selectFrame(frameId, null, { fresh: true }); tryVocabItem(S.frame[kind].find((x) => x.id === itemId)); },
+  skeletonFor: (frameId, vocabText) => skeletonFor(frameById(frameId), vocabText),
   storeGet: () => JSON.parse(JSON.stringify(readBook())),
   storageOK: () => storageOK,
   loadFiles: (files) => { loadFiles(files); },

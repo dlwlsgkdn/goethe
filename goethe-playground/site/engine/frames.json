@@ -1,5 +1,5 @@
 {
-  "_about": "작업실의 틀 넷. frames/ 의 카드와 견본에 견본의 네이티브 출력과 카드의 메시지를 채운 것이다. press/build.py 가 만든다. 손으로 고치지 않는다.",
+  "_about": "작업실의 틀 다섯. frames/ 의 카드와 견본에 견본의 네이티브 출력과 카드의 메시지를 채운 것이다. 견본이 없는 틀(kind 가 vocabulary)은 빈 자리의 원고와 뼈대를 싣는다. press/build.py 가 만든다. 손으로 고치지 않는다.",
   "brief": {
     "agentLines": [
       "goethe-lang/docs/guide-ai.md 를 따른다.",
@@ -507,6 +507,466 @@
         }
       ],
       "title": "속성으로 가르는 예약"
+    },
+    {
+      "brief": "",
+      "can": [
+        "타입(`type Count is integer, at least 0`)",
+        "엔티티와 필드, 다른 엔티티를 가리키는 필드(`locker : Locker`)",
+        "상태 필드(`state : one of …`). 검사기는 어휘의 첫 `one of` 필드를 생애 주기로 삼으므로 하나는 있어야 합니다",
+        "뺄셈이 없는 정의(`define`)",
+        "사건과 그 효과(`event …`, `effect:`)",
+        "범위의 인스턴스와 필드 값"
+      ],
+      "cannot": [],
+      "catches": [
+        {
+          "files": {
+            "feature": "feature Sketch uses Lockers\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nlifecycle\n\nalways\n  none\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
+            "vocab": "vocabulary Lockers  owner: human\n\ntype Count is integer, at least 0\n\nentity Parcel\n  locker : Locker\n\nentity Locker\n  slots : Count\n  used  : Count\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
+            "world": "world small\n  locker L1: slots 2\n  parcel p1: locker L1\n  parcel p2: locker L1\n"
+          },
+          "id": "no-state-field",
+          "mark": null,
+          "outcome": {
+            "crash": null,
+            "exit": 2,
+            "lines": [
+              "오류: vocabulary.goethe: 어휘에 생애 주기로 쓸 one of 필드가 없습니다"
+            ],
+            "others": [
+              {
+                "code": "no-lifecycle-field",
+                "line": null,
+                "role": "vocabulary"
+              }
+            ],
+            "skeleton": []
+          },
+          "title": "`one of` 필드가 없는 어휘",
+          "why": "지금의 기능은 모두 생애 주기 하나를 가집니다. 상태를 적은 `one of` 필드가 어휘에 하나는 있어야 합니다."
+        },
+        {
+          "files": {
+            "feature": "feature Sketch uses Lockers\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nlifecycle\n\nalways\n  none\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
+            "vocab": "vocabulary Lockers  owner: robot\n\ntype Count is integer, at least 0\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
+            "world": "world small\n  locker L1: slots 2\n  parcel p1: locker L1\n  parcel p2: locker L1\n"
+          },
+          "id": "owner-robot",
+          "mark": {
+            "file": "vocab",
+            "text": "vocabulary Lockers  owner: robot"
+          },
+          "outcome": {
+            "crash": null,
+            "exit": 2,
+            "lines": [
+              "오류: vocabulary.goethe:1: 어휘 Lockers 의 owner 가 robot 입니다. 어휘는 사람이 쓰고 확정하므로 owner: human 이어야 합니다"
+            ],
+            "others": [
+              {
+                "code": "vocabulary-owner",
+                "line": 1,
+                "role": "vocabulary"
+              }
+            ],
+            "skeleton": []
+          },
+          "title": "`owner`가 `human`이 아님",
+          "why": "어휘는 사람이 쓰고 확정합니다."
+        },
+        {
+          "files": {
+            "feature": "feature Sketch uses Lockers\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nlifecycle\n\nalways\n  none\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
+            "vocab": "vocabulary Lockers  owner: human\n\ntype Count is integer, at least 0\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n  effect: locker of parcel.locker slots decreases by 1\n",
+            "world": "world small\n  locker L1: slots 2\n  parcel p1: locker L1\n  parcel p2: locker L1\n"
+          },
+          "id": "effect-twice",
+          "mark": {
+            "file": "vocab",
+            "text": "  effect: locker of parcel.locker slots decreases by 1"
+          },
+          "outcome": {
+            "crash": null,
+            "exit": 2,
+            "lines": [
+              "오류: vocabulary.goethe:18: 사건 ParcelStored 에 effect: 줄이 둘 이상 있습니다. 사건 하나에는 효과를 하나만 적을 수 있습니다: locker of parcel.locker slots decreases by 1"
+            ],
+            "others": [
+              {
+                "code": "effect-twice",
+                "line": 18,
+                "role": "vocabulary"
+              }
+            ],
+            "skeleton": []
+          },
+          "title": "사건 하나에 `effect:` 줄 둘",
+          "why": "사건 하나에는 효과를 하나만 적을 수 있습니다."
+        },
+        {
+          "files": {
+            "feature": "feature Sketch uses Lockers\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nlifecycle\n\nalways\n  none\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
+            "vocab": "vocabulary Lockers  owner: human\n\ntype Count is integer, at least 0\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker state increases by 1\n",
+            "world": "world small\n  locker L1: slots 2\n  parcel p1: locker L1\n  parcel p2: locker L1\n"
+          },
+          "id": "effect-target",
+          "mark": {
+            "file": "vocab",
+            "text": "  effect: locker of parcel.locker state increases by 1"
+          },
+          "outcome": {
+            "crash": null,
+            "exit": 2,
+            "lines": [
+              "오류: vocabulary.goethe:17: 효과의 대상이 어휘에 선언된 수 필드가 아닙니다: locker of parcel.locker state increases by 1"
+            ],
+            "others": [
+              {
+                "code": "effect-target",
+                "line": 17,
+                "role": "vocabulary"
+              }
+            ],
+            "skeleton": []
+          },
+          "title": "효과의 대상이 수 필드가 아님",
+          "why": "효과는 어휘에 선언된 수 필드를 늘리거나 줄이는 것만 적을 수 있습니다."
+        },
+        {
+          "files": {
+            "feature": "feature Sketch uses Lockers\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nlifecycle\n\nalways\n  none\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
+            "vocab": "vocabulary Lockers  owner: human\n\ntype Count is integer, at least 0\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count\n\ndefine roomy(locker) : Count\n  is locker.slots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
+            "world": "world small\n  locker L1: slots 2\n  parcel p1: locker L1\n  parcel p2: locker L1\n"
+          },
+          "id": "define-result",
+          "mark": {
+            "file": "vocab",
+            "text": "define roomy(locker) : Count"
+          },
+          "outcome": {
+            "crash": null,
+            "exit": 2,
+            "lines": [
+              "오류: vocabulary.goethe:13: 정의 roomy: 결과 타입 Count 은(는) 수인데 본문은 조건(yes or no)입니다"
+            ],
+            "others": [
+              {
+                "code": "define-result",
+                "line": 13,
+                "role": "vocabulary"
+              }
+            ],
+            "skeleton": []
+          },
+          "title": "정의의 결과 타입과 본문이 어긋남",
+          "why": "결과 타입이 `yes or no`인 정의의 본문은 조건이어야 하고, 수 타입인 정의의 본문은 수여야 합니다."
+        },
+        {
+          "files": {
+            "feature": "feature Sketch uses Lockers\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nlifecycle\n\nalways\n  none\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
+            "vocab": "vocabulary Lockers  owner: human\n\ntype Count is integer, at least 0\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
+            "world": "world small\n  locker L1: slots 2, color red\n  parcel p1: locker L1\n  parcel p2: locker L1\n"
+          },
+          "id": "world-unknown-field",
+          "mark": {
+            "file": "world",
+            "text": "  locker L1: slots 2, color red"
+          },
+          "outcome": {
+            "crash": null,
+            "exit": 2,
+            "lines": [
+              "오류: small.world:2: 세계 파일을 해석하지 못했습니다: locker L1: slots 2, color red (Locker 에 없는 필드 color)"
+            ],
+            "others": [
+              {
+                "code": "world-field",
+                "line": 2,
+                "role": "world"
+              }
+            ],
+            "skeleton": []
+          },
+          "title": "범위에 어휘에 없는 필드",
+          "why": "범위 파일의 필드는 어휘의 그 엔티티에 선언되어 있어야 합니다."
+        },
+        {
+          "files": {
+            "feature": "feature Sketch uses Lockers\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nlifecycle\n\nalways\n  none\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
+            "vocab": "vocabulary Lockers  owner: human\n\ntype Count is integer, at least 0\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
+            "world": "world small\n  locker L1:\n  parcel p1: locker L1\n  parcel p2: locker L1\n"
+          },
+          "id": "world-missing-value",
+          "mark": {
+            "file": "world",
+            "text": "  locker L1:"
+          },
+          "outcome": {
+            "crash": null,
+            "exit": 2,
+            "lines": [
+              "오류: small.world:2: 세계 파일을 해석하지 못했습니다: locker L1: (필드 slots 의 값이 없습니다)"
+            ],
+            "others": [
+              {
+                "code": "world-field",
+                "line": 2,
+                "role": "world"
+              }
+            ],
+            "skeleton": []
+          },
+          "title": "범위에 빠진 필드 값",
+          "why": "사건의 효과로 바뀌지 않는 필드는 범위 파일의 인스턴스마다 값을 적어야 합니다."
+        },
+        {
+          "files": {
+            "feature": "feature Sketch uses Lockers\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nlifecycle\n\nalways\n  none\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
+            "vocab": "vocabulary Lockers  owner: human\n\ntype Count is integer, at least 0\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
+            "world": "world small\n  locker L1: slots 2\n  parcel p1: locker L1\n  parcel p2: locker L9\n"
+          },
+          "id": "world-unknown-name",
+          "mark": {
+            "file": "world",
+            "text": "  parcel p2: locker L9"
+          },
+          "outcome": {
+            "crash": null,
+            "exit": 2,
+            "lines": [
+              "오류: small.world:4: 세계 파일을 해석하지 못했습니다: parcel p2: locker L9 (필드 locker 이(가) 가리키는 Locker L9 이(가) 범위에 없습니다)"
+            ],
+            "others": [
+              {
+                "code": "world-field",
+                "line": 4,
+                "role": "world"
+              }
+            ],
+            "skeleton": []
+          },
+          "title": "범위에 없는 인스턴스를 가리킴",
+          "why": "다른 엔티티를 가리키는 필드의 값은 같은 범위 파일에 적힌 인스턴스의 이름이어야 합니다."
+        }
+      ],
+      "id": "newvocab",
+      "keep": [
+        "뼈대는 고칠 수 없습니다. 뼈대의 `uses`는 어휘 칸 첫 줄의 이름을 따릅니다. 첫 줄은 `vocabulary <이름>`으로 시작해야 합니다",
+        "교정지에 남는 기능 쪽의 오류 둘(머물 수 있다고 선언하지 않은 상태, 벗어나게 해 줄 타이머)은 뼈대의 것입니다. 어휘의 잘못이 아닙니다"
+      ],
+      "kind": "vocabulary",
+      "lede": "새 도메인의 어휘를 빈 자리에서 써 봅니다. 어휘와 범위 두 칸만 쓰고, 기능 칸에는 작업실이 대는 뼈대가 놓입니다. 검사기는 기능 파일 하나에서 시작해 어휘와 범위를 찾으므로, 뼈대와 함께 돌려 두 파일을 끝까지 읽게 합니다. 기능은 검사하지 않습니다.",
+      "limits": [
+        {
+          "files": {
+            "feature": "feature Sketch uses Lockers\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nlifecycle\n\nalways\n  none\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
+            "vocab": "vocabulary Lockers  owner: human\n\ntype Count is integer, at least 0\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\ndefine free(locker) : Count\n  is locker.slots - locker.used\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
+            "world": "world small\n  locker L1: slots 2\n  parcel p1: locker L1\n  parcel p2: locker L1\n"
+          },
+          "id": "subtraction-since",
+          "mark": {
+            "file": "vocab",
+            "text": "define free(locker) : Count"
+          },
+          "outcome": {
+            "crash": null,
+            "exit": 1,
+            "lines": [
+              "  오류  정의 free: 뺄셈에 since 근거가 없습니다"
+            ],
+            "others": [
+              {
+                "code": "sub-no-since",
+                "line": 16,
+                "role": "vocabulary"
+              }
+            ],
+            "skeleton": [
+              "no-exit",
+              "timer-exit"
+            ]
+          },
+          "title": "뺄셈이 있는 정의",
+          "why": "뺄셈이 있는 정의는 결과가 음수가 아니라는 근거를 `since <기능>.<문장>`으로 적어야 하고, 그 문장은 기능 파일에 있어야 합니다. 뼈대에는 문장이 없으므로 이 오류는 이 틀에서 없앨 수 없습니다. 이런 정의는 기능을 쓰는 틀에서 확인하십시오."
+        }
+      ],
+      "misses": [
+        {
+          "files": {
+            "feature": "feature Sketch uses Lockers\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nlifecycle\n\nalways\n  none\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
+            "vocab": "vocabulary Lockers  owner: human\n\ntype Count is integer, at least 0\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\nrule Capacity\n  parcels per locker at most slots\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
+            "world": "world small\n  locker L1: slots 2\n  parcel p1: locker L1\n  parcel p2: locker L1\n"
+          },
+          "id": "unknown-block",
+          "outcome": {
+            "crash": null,
+            "exit": 1,
+            "lines": [],
+            "others": [],
+            "skeleton": [
+              "no-exit",
+              "timer-exit"
+            ]
+          },
+          "title": "알 수 없는 낱말로 시작하는 줄 묶음",
+          "why": "검사기는 어휘에서 `type`, `entity`, `define`, `event`로 시작하는 묶음만 읽고 나머지는 말없이 지나칩니다."
+        },
+        {
+          "files": {
+            "feature": "feature Sketch uses Lockers\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nlifecycle\n\nalways\n  none\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
+            "vocab": "vocabulary Lockers  owner: human\n\ntype Count is integer, at least 0\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Cuont\n  used  : Count\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
+            "world": "world small\n  locker L1: slots 2\n  parcel p1: locker L1\n  parcel p2: locker L1\n"
+          },
+          "id": "undeclared-type",
+          "outcome": {
+            "crash": null,
+            "exit": 1,
+            "lines": [],
+            "others": [],
+            "skeleton": [
+              "no-exit",
+              "timer-exit"
+            ]
+          },
+          "title": "선언되지 않은 타입 이름",
+          "why": "필드의 타입 이름이 어휘에 선언되어 있는지 보지 않습니다. 철자가 틀린 타입이 그대로 읽힙니다."
+        },
+        {
+          "files": {
+            "feature": "feature Sketch uses Lockers\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nlifecycle\n\nalways\n  none\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
+            "vocab": "vocabulary Lockers  owner: human\n\ntype Count is integer, at least 0\ntype Money is decimal KRW, at least 0, step 1\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
+            "world": "world small\n  locker L1: slots 2\n  parcel p1: locker L1\n  parcel p2: locker L1\n"
+          },
+          "id": "unused-type",
+          "outcome": {
+            "crash": null,
+            "exit": 1,
+            "lines": [],
+            "others": [],
+            "skeleton": [
+              "no-exit",
+              "timer-exit"
+            ]
+          },
+          "title": "쓰이지 않는 타입",
+          "why": "선언만 하고 어느 필드에도 쓰지 않은 타입을 알리지 않습니다."
+        },
+        {
+          "files": {
+            "feature": "feature Sketch uses Lockers\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nlifecycle\n\nalways\n  none\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
+            "vocab": "vocabulary Lockers  owner: human\n\ntype Count is integer, at least 0\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count\n\ndefine roomy(locker) : yes or no\n  is locker.sloots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
+            "world": "world small\n  locker L1: slots 2\n  parcel p1: locker L1\n  parcel p2: locker L1\n"
+          },
+          "id": "unused-define-field",
+          "outcome": {
+            "crash": null,
+            "exit": 1,
+            "lines": [],
+            "others": [],
+            "skeleton": [
+              "no-exit",
+              "timer-exit"
+            ]
+          },
+          "title": "쓰이지 않는 정의 본문의 없는 필드",
+          "why": "정의의 본문은 그 정의를 쓰는 진술을 검사할 때 풀립니다. 뼈대는 어느 정의도 쓰지 않으므로 본문의 없는 필드가 드러나지 않습니다."
+        },
+        {
+          "files": {
+            "feature": "feature Sketch uses Lockers\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nlifecycle\n\nalways\n  none\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
+            "vocab": "vocabulary Lockers  owner: human\n\ntype Count is integer, at least 0\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
+            "world": "world small\n  locker L1: slots 2\n  parcel p1: locker L1\n  parcel p2: locker L1\n  parcel p2: locker L1\n"
+          },
+          "id": "duplicate-instance",
+          "outcome": {
+            "crash": null,
+            "exit": 1,
+            "lines": [],
+            "others": [],
+            "skeleton": [
+              "no-exit",
+              "timer-exit"
+            ]
+          },
+          "title": "범위에 같은 인스턴스 이름 둘",
+          "why": "같은 이름을 두 번 적으면 하나로 합쳐지고 뒤에 적은 줄이 남습니다."
+        },
+        {
+          "files": {
+            "feature": "feature Sketch uses Lockers\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nlifecycle\n\nalways\n  none\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
+            "vocab": "vocabulary Lockers  owner: human\n\ntype Count is integer, at least 0\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
+            "world": "world small\n"
+          },
+          "id": "empty-world",
+          "outcome": {
+            "crash": null,
+            "exit": 1,
+            "lines": [],
+            "others": [],
+            "skeleton": [
+              "no-exit"
+            ]
+          },
+          "title": "인스턴스가 없는 범위",
+          "why": "머리줄만 있는 범위 파일도 읽힙니다. 인스턴스가 0개라 탐색할 것이 없습니다."
+        }
+      ],
+      "pitfalls": [],
+      "samples": [
+        {
+          "expected": {
+            "check": {
+              "argv": [
+                "check",
+                "sketch.goethe",
+                "--world",
+                "small.world",
+                "--max-states",
+                "20000"
+              ],
+              "exit": 2,
+              "stderr": "",
+              "stdout": "오류: vocabulary.goethe: 어휘에 생애 주기로 쓸 one of 필드가 없습니다\n"
+            }
+          },
+          "files": {
+            "sketch.goethe": "feature Sketch uses Sketch\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nlifecycle\n\nalways\n  none\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
+            "small.world": "world small\n",
+            "vocabulary.goethe": "vocabulary Sketch  owner: human\n"
+          },
+          "id": "blank",
+          "mutants": null,
+          "names": {
+            "feature": "sketch.goethe",
+            "vocab": "vocabulary.goethe",
+            "world": "small.world"
+          },
+          "source": "goethe-playground/frames/newvocab",
+          "title": "빈 자리"
+        }
+      ],
+      "skeleton": {
+        "codes": [
+          "no-exit",
+          "timer-exit"
+        ],
+        "fallback": "Sketch",
+        "name": "sketch.goethe",
+        "placeholder": "{vocabulary}",
+        "probe": {
+          "crash": null,
+          "exit": 1,
+          "lines": [],
+          "others": [],
+          "skeleton": [
+            "no-exit",
+            "timer-exit"
+          ]
+        },
+        "text": "feature Sketch uses {vocabulary}\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nlifecycle\n\nalways\n  none\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n"
+      },
+      "title": "새 어휘"
     }
   ],
   "maxStates": 20000,
