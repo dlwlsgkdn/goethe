@@ -6,7 +6,7 @@
     "result": "error",
     "errors": 2,
     "warnings": 0,
-    "notes": 2
+    "notes": 3
   },
   "diagnostics": [
     {
@@ -28,6 +28,41 @@
       "params": {
         "world": "small.world",
         "reason": "E1: 범위 small 에 없는 주문 o1 을(를) 가리킵니다"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "clause-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "lifecycle: subject 이(가) 바뀌었습니다: Order.state → Stock.state",
+      "who": null,
+      "location": {
+        "file": "new/place_order.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "id": "lifecycle",
+        "clause": "subject",
+        "before": "Order.state",
+        "after": "Stock.state"
       },
       "repairs": {
         "allowed": [
@@ -240,6 +275,41 @@
   "new": "place_order.goethe",
   "behaviour": null,
   "guarantees": [
+    {
+      "code": "clause-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "lifecycle: subject 이(가) 바뀌었습니다: Order.state → Stock.state",
+      "who": null,
+      "location": {
+        "file": "new/place_order.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "id": "lifecycle",
+        "clause": "subject",
+        "before": "Order.state",
+        "after": "Stock.state"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
     {
       "code": "vocabulary-changed",
       "severity": "note",

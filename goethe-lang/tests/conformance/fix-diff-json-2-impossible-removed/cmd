@@ -1,0 +1,2 @@
+# fix-diff-2-impossible-removed 의 JSON 판(impossible-removed)
+diff place_order.goethe impossible_into_ignored.goethe --json

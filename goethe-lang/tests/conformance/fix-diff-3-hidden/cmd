@@ -1,0 +1,2 @@
+# 구멍 3: 어휘(on_hand 를 onhand 로)와 범위(주문 하나)를 함께 바꾸고 재고를 보지 않는 새 진술. 이전 범위에서 탐색하지 못한다는 오류, 종료 코드 1(예전에는 종료 코드 0)
+diff place_order.goethe new/place_order.goethe

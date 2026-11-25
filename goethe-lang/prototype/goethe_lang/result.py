@@ -24,6 +24,9 @@
      목록)를 더했다. diff 의 결과에 weakened(약화된 문장 번호의 목록)를 더했다. 다른 명령의 꼴은 2 와 같다
      C-20 발견 13 에서 키는 더하지 않고 판을 그대로 두었다. diff 의 self_check 에 이전 진술의 문제도 들고(어느 쪽인지는
      location.file), 동작을 견주지 못하면 behaviour 가 None 이다(behaviour-uncompared 진단)
+     PR #45 의 구멍 셋을 고칠 때도 키는 더하지 않았다. diff 의 guarantees 에 표의 글(ending-changed), 기능의 머리와
+     observes 의 목록(clause-changed 의 id feature, observes), 예시(statement-added/removed/changed, clause-changed 의
+     expect)가 들고, self_check 에 이전 범위를 탐색하지 못한 것(old-world-unexplored)이 든다
 goethe.run() 의 인자 오류에는 command 가 None 이고 usage(argparse 가 표준 오류에 찍었을 글)가, --help 에는 help(도움말)가 있다.
 """
 FORMAT = 3

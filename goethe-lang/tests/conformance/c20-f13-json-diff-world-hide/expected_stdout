@@ -6,7 +6,7 @@
     "result": "fail",
     "errors": 3,
     "warnings": 0,
-    "notes": 3
+    "notes": 4
   },
   "diagnostics": [
     {
@@ -69,6 +69,41 @@
       "params": {
         "id": "I6",
         "text": "for every stock in stocks: available(stock) at least 0"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "clause-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "observes: emitted 이(가) 바뀌었습니다: Alert, OrderConfirmed, OrderRejected, PaymentRequested, RefundRequested, StockReleased, StockReserved → Alert, OrderConfirmed, PaymentRequested, RefundRequested, StockReleased, StockReserved",
+      "who": null,
+      "location": {
+        "file": "new/place_order.goethe",
+        "role": "feature",
+        "line": null,
+        "section": "observes",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "id": "observes",
+        "clause": "emitted",
+        "before": "Alert, OrderConfirmed, OrderRejected, PaymentRequested, RefundRequested, StockReleased, StockReserved",
+        "after": "Alert, OrderConfirmed, PaymentRequested, RefundRequested, StockReleased, StockReserved"
       },
       "repairs": {
         "allowed": [
@@ -321,6 +356,41 @@
       "params": {
         "id": "I6",
         "text": "for every stock in stocks: available(stock) at least 0"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "clause-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "observes: emitted 이(가) 바뀌었습니다: Alert, OrderConfirmed, OrderRejected, PaymentRequested, RefundRequested, StockReleased, StockReserved → Alert, OrderConfirmed, PaymentRequested, RefundRequested, StockReleased, StockReserved",
+      "who": null,
+      "location": {
+        "file": "new/place_order.goethe",
+        "role": "feature",
+        "line": null,
+        "section": "observes",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "id": "observes",
+        "clause": "emitted",
+        "before": "Alert, OrderConfirmed, OrderRejected, PaymentRequested, RefundRequested, StockReleased, StockReserved",
+        "after": "Alert, OrderConfirmed, PaymentRequested, RefundRequested, StockReleased, StockReserved"
       },
       "repairs": {
         "allowed": [

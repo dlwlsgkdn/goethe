@@ -11,7 +11,14 @@
   보인다. 어휘와 범위의 변경을 강화와 약화로 나누는 규칙은 아직 없어서 보수적으로 '변경'(동치 아님)으로 둔다.
 - 동작의 차이: 이전 범위에서 견준다. 새 진술은 새 어휘로 그 범위를 읽어 돌린다. 범위 자체의 변경은 위의 '변경'이다.
 
-자체 검사의 실패, 예시와의 충돌, 보증의 약화가 있으면 종료 코드 1이다.
+- 글의 변경: 동작의 비교가 보지 않는 글(칸의 끝, handled by 의 대상, impossible since 의 근거, observes 의 목록,
+  생애 주기의 대상, 예시, 기능의 이름과 uses)도 견주어 '변경'으로 보인다. 예시의 삭제와 impossible 이 빠진 칸은 '약화',
+  예시의 추가는 '추가', 새로 impossible 이 된 칸은 '강화'다. approved: 줄을 unapproved 로 되돌린 것은 '참고'이고
+  판정에 세지 않는다(PR #45 의 구멍 2).
+- 이전 범위의 탐색: 범위가 바뀌었는데 새 어휘로 이전 범위를 읽지 못하면 새 진술을 이전 범위에서 탐색할 수 없으므로
+  자체 검사의 오류로 둔다(PR #45 의 구멍 3).
+
+자체 검사의 실패, 예시와의 충돌, 보증의 약화가 있으면 종료 코드 1이다. 판정 줄의 "동치"는 종료 코드 0일 때뿐이다.
 """
 import difflib
 import os
@@ -28,51 +35,196 @@ from .result import add, failed, finish, new, place, warn
 from .syntax import in_file, parse_world, read_lines, rel
 
 
-def stmt_index(feat):
-    """문장 번호 → (본문, 요구 증거, 딸린 절). diff 가 보증의 변화를 비교하는 단위."""
-    def norm(s):
-        return " ".join(s.split()) if s else None
+def norm(s):
+    return " ".join(s.split()) if s else None
+
+
+CHECKED = ("assumes", "observes", "always", "within")       # 검사기가 확인하는 문장의 절(observes 는 타이머)
+SECTION_NAMES = {"assumes": "assumes", "observes": "observes(타이머)", "always": "always", "within": "within",
+                 "delegated": "delegated", "outside": "outside"}
+
+
+def stmt_index(feat, subject=None):
+    """견주는 단위의 열쇠 → (본문, 요구 증거, 딸린 절, 문장 번호, 절). diff 가 보증의 변화를 비교하는 단위.
+
+    열쇠는 문장 번호다. 같은 번호가 이미 있으면(번호가 겹치면 check 는 주의만 낸다) 뒤의 것은 '<번호> (<절> <n>번째)'
+    꼴의 열쇠를 받아 앞의 것을 덮지 않는다. 예시는 다른 문장보다 뒤에 넣으므로, 예시의 번호가 불변식의 번호와 겹쳐도
+    불변식의 변경이 가려지지 않는다(PR #45 의 구멍 2를 고칠 때 독립 검토가 찾은 회귀). subject 는 어휘에 묶인
+    생애 주기의 대상('Order.state')이다. 머리줄에 대상을 적지 않아도 같은 대상이면 같다."""
+    def names(xs):
+        return ", ".join(sorted(xs)) or None
+
+    idx, seen = {}, {}
+
+    def put(sid, section, entry):
+        # 예시는 사람이 답한 것이어서 다른 문장과 짝짓지 않는다. 열쇠의 앞에 '\x7f'를 붙여 이름표를 나눈다
+        # (보이는 이름은 그대로 sid 이고, '\x7f'는 영문자보다 뒤이므로 정렬하면 문장 뒤에 온다)
+        base = ("\x7f" + sid) if section == "examples" else sid
+        key = base
+        if key in idx:
+            seen[base] = seen.get(base, 1) + 1
+            key = f"{base} ({section} {seen[base]}번째)"
+        idx[key] = entry + (sid, section)
 
     # resting 은 lifecycle 의 딸린 절로 견준다(발견 13). 적은 차례는 뜻이 없으므로 정렬해 둔다
-    idx = {"lifecycle": ("lifecycle", feat.lifecycle_requires,
-                         {"resting": ", ".join(sorted(feat.resting)) or None})}
+    if subject is None and feat.subject:
+        subject = ".".join(feat.subject)
+    put("lifecycle", None, ("lifecycle", feat.lifecycle_requires, {"resting": names(feat.resting), "subject": subject}))
+    # 동작의 비교가 보지 않는 글도 견준다(PR #45 의 구멍 2). 기능의 머리, observes 의 목록, 예시다.
+    # observes 의 state 는 검사기가 쓰지 않고, received 는 동작의 비교가 이전 진술의 것만 넣으며, emitted 는 닫힘
+    # 검사만 본다. 그래서 목록이 바뀌면 동작이 같아도 '변경'으로 보인다. approved: 줄은 approval_change 가 본다
+    put("feature", None, ("feature", set(), {"name": feat.name, "uses": feat.uses}))
+    put("observes", "observes", ("observes", set(), {"received": names(feat.received), "emitted": names(feat.emitted),
+                                                     "state": names(feat.observed_state)}))
     for a in feat.assumptions:
-        idx[a["id"]] = (norm(a["text"]), a["requires"], {"if broken": norm(a["broken"])})
+        put(a["id"], "assumes", (norm(a["text"]), a["requires"], {"if broken": norm(a["broken"])}))
     for t in feat.timers:
-        idx[t["id"]] = (norm(t["text"]), set(), {"if broken": norm(t["broken"])})
+        put(t["id"], "observes", (norm(t["text"]), set(), {"if broken": norm(t["broken"])}))
     for i in feat.invariants:
-        idx[i["id"]] = (norm(i["text"]), i["requires"], {"given": norm(i["given"])})
+        put(i["id"], "always", (norm(i["text"]), i["requires"], {"given": norm(i["given"])}))
     for w in feat.within:
-        idx[w["id"]] = (norm(w["text"]), w["requires"], {})
-    for d in feat.delegated + feat.outside:
-        idx[d["id"]] = (norm(d["text"]), set(), {})
+        put(w["id"], "within", (norm(w["text"]), w["requires"], {}))
+    for d in feat.delegated:
+        put(d["id"], "delegated", (norm(d["text"]), set(), {}))
+    for d in feat.outside:
+        put(d["id"], "outside", (norm(d["text"]), set(), {}))
+    # 예시는 사람이 답한 것이다. 지우면 '약화'(statement-removed), 더하면 '추가', 사건열이나 expect 를 바꾸면 '변경'이다
+    for x in feat.examples:
+        put(x["id"], "examples", ("trace: " + ", ".join(f"{e}({o})" for e, o in x["trace"]), set(),
+                                  {"expect": norm(x["expect_text"])}))
     return idx
 
 
-def guarantee_changes(old, new, at):
-    """보증의 변화를 진단의 목록으로. 문장 번호의 차례로 늘어놓는다."""
-    out = []
-    io, inw = stmt_index(old), stmt_index(new)
-    for sid in sorted(set(io) | set(inw)):
-        where = dict(at, statement=None if sid == "lifecycle" else sid)
-        if sid not in inw:
-            out.append(diag("statement-removed", where, id=sid, text=io[sid][0]))
-        elif sid not in io:
-            out.append(diag("statement-added", where, id=sid, text=inw[sid][0]))
-        else:
-            lost, gained = io[sid][1] - inw[sid][1], inw[sid][1] - io[sid][1]
-            if lost:
-                out.append(diag("requires-lowered", where, id=sid, kinds=", ".join(sorted(lost))))
-            if gained:
-                out.append(diag("requires-raised", where, id=sid, kinds=", ".join(sorted(gained))))
-            if io[sid][0] != inw[sid][0]:
-                out.append(diag("statement-changed", where, id=sid))
-            for clause in sorted(set(io[sid][2]) | set(inw[sid][2])):
-                before, after = io[sid][2].get(clause), inw[sid][2].get(clause)
-                if before != after:
-                    out.append(diag("clause-changed", where, id=sid, clause=clause,
-                                    before=before or "(없음)", after=after or "(없음)"))
+def ending(rs):
+    """한 칸의 행들의 끝: (견주는 열쇠, 보이는 글, 대표 행). transition 행만 있으면 ('transition',) 이고,
+    transition 이 아닌 행은 하나일 때만 본다(여럿이거나 섞이면 None. 자체 검사가 겹침으로 보인다).
+    impossible 의 근거는 적은 차례에 뜻이 없다."""
+    if all(r["kind"] == "transition" for r in rs):
+        return ("transition",), "transition → " + ", ".join(sorted({r["next"] for r in rs})), rs[0]
+    if len(rs) != 1:
+        return None
+    r = rs[0]
+    if r["kind"] == "impossible":
+        return ("impossible", tuple(sorted(r["since"]))), "impossible since " + ", ".join(r["since"]), r
+    if r["kind"] == "handled":
+        return ("handled", r["handler"]), f"handled by {r['handler']}", r
+    return ("ignored",), "ignored", r
+
+
+def cell_endings(feat):
+    """칸(상태, 사건) → (행 번호, 열쇠, 글, 행)."""
+    rows = {}
+    for r in feat.rows:
+        for st in r["in"]:
+            for ev in r["on"]:
+                rows.setdefault((st, ev), []).append(r)
+    out = {}
+    for cell, rs in rows.items():
+        e = ending(rs)
+        if e is not None:
+            out[cell] = (e[2]["id"], e[0], e[1], e[2])
     return out
+
+
+def cells_text(cells):
+    """[(상태, 사건)…] → 'Paid 에서 Cancel, Submit; Draft 에서 …'. 상태는 표에 처음 나온 차례다."""
+    by = {}
+    for st, ev in cells:
+        by.setdefault(st, []).append(ev)
+    return "; ".join(f"{st} 에서 {', '.join(evs)}" for st, evs in by.items())
+
+
+def ending_changes(old, new, at):
+    """칸의 끝의 변경. 두 쪽 모두 ignored, impossible since, handled by 로 끝나는 칸과, 한쪽이 impossible since 인 칸을
+    글로 견준다(PR #45 의 구멍 2). transition 이 낀 나머지 칸은 동작의 비교가 본다. impossible 이 빠지면 검사기가 확인하던 '도달하지 않음'의
+    주장이 없어지므로 '약화', 새로 생기면 '강화', 그 밖(handled by 의 대상, impossible 의 근거, ignored 와 handled by
+    사이)은 '변경'이다. 같은 두 행 사이의 같은 변경은 한 줄로 묶는다."""
+    eo, en = cell_endings(old), cell_endings(new)
+    groups = {}
+    for r in new.rows:            # 새 표의 차례로 늘어놓는다
+        for st in r["in"]:
+            for ev in r["on"]:
+                cell = (st, ev)
+                if cell not in eo or cell not in en:
+                    continue
+                (ro, ko, to, _), (rn, kn, tn, rown) = eo[cell], en[cell]
+                if ko == kn:
+                    continue
+                # transition 과 ignored·handled by 사이는 동작의 비교가 보인다(도달하면 동작이 다르다). transition 과
+                # impossible 사이는 그 칸에 도달하지 않으면 동작이 같으므로 여기서 본다(독립 검토가 찾은 것)
+                if "transition" in (ko[0], kn[0]) and "impossible" not in (ko[0], kn[0]):
+                    continue
+                code = ("impossible-removed" if ko[0] == "impossible" and kn[0] != "impossible" else
+                        "impossible-added" if kn[0] == "impossible" and ko[0] != "impossible" else "ending-changed")
+                k = (code, ro, to, rn, tn)
+                if k not in groups:
+                    groups[k] = ([], rown)
+                if cell not in groups[k][0]:
+                    groups[k][0].append(cell)
+    out = []
+    for (code, ro, to, rn, tn), (cells, rown) in groups.items():
+        where = dict(at, section="lifecycle", row=rn, line=rown.get("line"))
+        kw = dict(id=f"lifecycle #{rn}", cells=cells_text(cells), before=to if ro == rn else f"#{ro} {to}", after=tn)
+        if code == "impossible-removed":       # 진단의 코드는 글자 그대로 쓴다(tests/test_diagnostics.py)
+            out.append(diag("impossible-removed", where, **kw))
+        elif code == "impossible-added":
+            out.append(diag("impossible-added", where, **kw))
+        else:
+            out.append(diag("ending-changed", where, **kw))
+    return out
+
+
+def approval_change(old, new, at):
+    """approved: 줄의 변경. 진술을 고치면 approved: 줄을 unapproved 로 되돌리므로(guide-ai.md 1절), unapproved 로 바뀐
+    것은 '참고'(approval-reset)로만 보이고 판정에 세지 않는다. 승인하는 쪽으로 바뀐 것은 '변경'이다."""
+    before, after = norm(old.approval), norm(new.approval)
+    if before == after:
+        return []
+    if after.split(":")[0].strip() == "unapproved":
+        return [diag("approval-reset", at, before=before, after=after)]
+    return [diag("clause-changed", at, id="feature", clause="approved", before=before, after=after)]
+
+
+def guarantee_changes(old, new, at, subjects=(None, None)):
+    """보증의 변화를 진단의 목록으로. 문장 번호의 차례로 늘어놓는다. subjects 는 두 진술의 어휘에 묶인 생애 주기 대상이다."""
+    out = []
+    io, inw = stmt_index(old, subjects[0]), stmt_index(new, subjects[1])
+    for key in sorted(set(io) | set(inw)):
+        e = inw.get(key) or io[key]
+        sid, section = e[3], e[4]
+        name = key.lstrip("\x7f")          # 보이는 이름
+        where = dict(at, statement=None if sid in ("lifecycle", "feature", "observes") else sid)
+        if section in ("examples", "observes"):     # 예전부터 있던 문장의 진단은 자리의 꼴을 그대로 둔다
+            where["section"] = section
+        if key in io and key in inw and io[key][4] != inw[key][4]:
+            # 같은 번호의 문장이 다른 절로 옮겨 갔다(독립 검토가 찾은 것). 검사하는 절에서 위임·관할 밖으로 옮기면
+            # 검사기가 더는 확인하지 않으므로 '약화'(금지되는 수리 move-out), 거꾸로는 '강화', 그 밖은 '변경'이다
+            a, b = io[key][4], inw[key][4]
+            kw = dict(id=name, before=SECTION_NAMES.get(a, a), after=SECTION_NAMES.get(b, b))
+            if a in CHECKED and b not in CHECKED:
+                out.append(diag("statement-moved-out", where, **kw))
+            elif b in CHECKED and a not in CHECKED:
+                out.append(diag("statement-moved-in", where, **kw))
+            else:
+                out.append(diag("statement-moved", where, **kw))
+        if key not in inw:
+            out.append(diag("statement-removed", where, id=name, text=io[key][0]))
+        elif key not in io:
+            out.append(diag("statement-added", where, id=name, text=inw[key][0]))
+        else:
+            lost, gained = io[key][1] - inw[key][1], inw[key][1] - io[key][1]
+            if lost:
+                out.append(diag("requires-lowered", where, id=name, kinds=", ".join(sorted(lost))))
+            if gained:
+                out.append(diag("requires-raised", where, id=name, kinds=", ".join(sorted(gained))))
+            if io[key][0] != inw[key][0]:
+                out.append(diag("statement-changed", where, id=name))
+            for clause in sorted(set(io[key][2]) | set(inw[key][2])):
+                before, after = io[key][2].get(clause), inw[key][2].get(clause)
+                if before != after:
+                    out.append(diag("clause-changed", where, id=name, clause=clause,
+                                    before=before or "(없음)", after=after or "(없음)"))
+    return out + approval_change(old, new, at) + ending_changes(old, new, at)
 
 
 def content(path):
@@ -96,8 +248,13 @@ def file_change(role, before, after):
     return {"file": rel(after), "role": role, "line": line}, {"before": rel(before), "after": rel(after), "n": n}
 
 
+def example_key(x):
+    return x["id"], repr(x["trace"]), x["expect_text"]
+
+
 def self_check(vocab, feat, world, max_states, skip=()):
-    """check 와 같은 검사(닫힘, 유한 범위 탐색, 예시)의 문제들. 장부에는 쓰지 않는다. skip 은 견주지 않을 예시의 번호다."""
+    """check 와 같은 검사(닫힘, 유한 범위 탐색, 예시)의 문제들. 장부에는 쓰지 않는다.
+    skip 은 견주지 않을 예시의 (번호, 사건열, expect) 다. 번호만으로 고르면 번호가 겹친 다른 예시까지 건너뛴다."""
     check_world_stocks(world)
     check_example_orders(feat, world)
     probs = list(closure(feat, vocab))
@@ -105,7 +262,7 @@ def self_check(vocab, feat, world, max_states, skip=()):
     probs += exploration_problems(model, explore(model, max_states))
     fpath = rel(feat.path)
     for ex in feat.examples:
-        if ex["id"] not in skip and not run_example(model, ex):
+        if example_key(ex) not in skip and not run_example(model, ex):
             probs.append(diag("example-conflict", {"file": fpath, "role": "feature", "section": "examples",
                                                    "statement": ex["id"], "line": ex.get("line")},
                               trace=ex["trace"], id=ex["id"], trace_text=fmt_trace(ex["trace"]),
@@ -133,14 +290,16 @@ def run_diff(args):
         c = file_change("world", world.path, world_new.path)
         if c:
             changes.append(diag("world-changed", c[0], **c[1]))
-        vocab_own, world_cmp, uncompared = vocab_new, world, None
+        vocab_own, world_cmp, uncompared, read_old = vocab_new, world, None, True
         if changes and changes[0]["code"] == "vocabulary-changed":
             try:       # 새 진술은 새 어휘로 이전 범위를 읽어 견준다
-                world_cmp = in_file("world", world.path, parse_world, world.path, vocab_new)
-                world_cmp.path = world.path
+                world_read = in_file("world", world.path, parse_world, world.path, vocab_new)
+                world_read.path = world.path
+                world_cmp = world_read
                 check_example_orders(old, world_cmp)
             except GoetheError as e:
                 uncompared = e.diagnostics[0].message
+                read_old = world_cmp is not world      # 범위는 읽었고 이전 예시의 개체가 없는 경우
             else:
                 # 새 어휘가 생애 주기의 대상을 바꾸면 이전 범위의 인스턴스가 달라져 같은 사건열을 견줄 수 없다
                 if sorted(world_cmp.orders) != sorted(world.orders):
@@ -169,22 +328,42 @@ def run_diff(args):
     if uncompared is not None:
         res["behaviour"] = None
         add(res, diag("behaviour-uncompared", new_at, world=rel(world.path), reason=uncompared))
-    res["guarantees"] = [add(res, d) for d in guarantee_changes(old, new_, new_at) + changes]
-    changed = bool(hits) or bool(res["guarantees"])
+    subjects = tuple(f"{v.subject}.{v.state_field}" if v.subject else None for v in (vocab, vocab_own))
+    res["guarantees"] = [add(res, d) for d in guarantee_changes(old, new_, new_at, subjects) + changes]
+    # approved: 줄을 unapproved 로 되돌린 것(참고)은 진술을 고칠 때 늘 하는 일이므로 '달라짐'에 세지 않는다
+    changed = bool(hits) or any(d["code"] != "approval-reset" for d in res["guarantees"])
     res["self_check"] = None
     # 두 진술을 각자의 어휘와 범위로 검사한다. 같은 문제(같은 어휘 파일의 오류 따위)는 한 번만 둔다.
     # 이전 예시와 같은 새 예시는, 새 쪽의 범위가 견준 범위와 같으면 아래의 충돌이 보이므로 여기서 다시 보지 않는다.
-    same = {(x["id"], repr(x["trace"]), x["expect_text"]) for x in old.examples}
-    skip = () if uncompared is not None or any(c["code"] == "world-changed" for c in changes) else \
-        {x["id"] for x in new_.examples if (x["id"], repr(x["trace"]), x["expect_text"]) in same}
+    # 충돌은 판정 줄과 종료 코드에 들므로, 건너뛴 예시가 새 진술의 check 를 깨면 "동치"가 되지 않는다(PR #45 의 구멍 1).
+    same = {example_key(x) for x in old.examples}
+    # 어휘가 바뀌면 같은 글의 예시도 새 어휘로 다르게 읽힐 수 있으므로 건너뛰지 않는다(독립 검토가 찾은 것)
+    skip = () if uncompared is not None or changes else \
+        {example_key(x) for x in new_.examples if example_key(x) in same}
     try:
         found = self_check(vocab, old, world, args.max_states)
         found += self_check(vocab_own, new_, world_new, args.max_states, skip)
-        if uncompared is None and any(c["code"] == "world-changed" for c in changes):
+        if any(c["code"] == "world-changed" for c in changes):
             # 범위를 바꾼 새 진술은 이전 범위(동작을 견준 범위)에서도 탐색한다. 범위를 줄여 실패를 감추지 못하게 한다.
             # 예전 diff 가 새 진술을 이전 범위로 검사하던 보증을 그대로 둔다
-            m_cmp = Model(vocab_own, new_, world_cmp)
-            found += exploration_problems(m_cmp, explore(m_cmp, args.max_states))
+            if read_old and uncompared is None:
+                m_cmp = Model(vocab_own, new_, world_cmp)
+                found += exploration_problems(m_cmp, explore(m_cmp, args.max_states))
+            elif read_old:
+                # 동작을 견주지 못했어도(생애 주기 대상의 인스턴스가 달라짐) 새 어휘로 읽은 이전 범위에서 탐색한다.
+                # 이 범위는 diff 의 앞에서 검사하지 않았으므로, 탐색하지 못하면 멈추지 않고 탐색하지 못했다는 오류로 둔다
+                # (셋째 검토가 찾은 것. 예전에는 여기서 종료 코드 2로 멈춰 나머지 보고가 없어졌다)
+                try:
+                    check_world_stocks(world_cmp)
+                    m_cmp = Model(vocab_own, new_, world_cmp)
+                    found += exploration_problems(m_cmp, explore(m_cmp, args.max_states))
+                except GoetheError as e:
+                    found.append(diag("old-world-unexplored", new_at, world=rel(world.path),
+                                      reason=e.diagnostics[0].message))
+            else:
+                # 새 어휘로 이전 범위를 읽지 못하면 이전 범위에서 탐색할 수 없다. 예전에는 새 범위에서만 검사하고 지나가서,
+                # 어휘와 범위를 함께 바꿔 실패를 감출 수 있었다(PR #45 의 구멍 3). 감췄는지 알 수 없으므로 실패로 둔다
+                found.append(diag("old-world-unexplored", new_at, world=rel(world.path), reason=uncompared))
     except GoetheError as e:
         return failed(res, e)
     probs, keys = [], set()
@@ -240,7 +419,8 @@ def print_diff(res):
         print("  없음")
 
     hint = "각자의 어휘와 범위로"
-    if res["behaviour"] is not None and any(d["code"] == "world-changed" for d in res["guarantees"]):
+    if any(d["code"] == "world-changed" for d in res["guarantees"]) and \
+            not any(p["code"] == "old-world-unexplored" for p in res["self_check"] or []):
         hint += ". 범위가 바뀌어 새 진술은 이전 범위에서도 탐색함"
     print(f"\n두 진술의 자체 검사 ({hint})")
     if res["self_check"] is None:
@@ -260,12 +440,18 @@ def print_diff(res):
     if not res["conflicts"]:
         print("  없음")
 
+    print(f"\n판정: {verdict(res)}" + (" (사람의 재승인이 필요합니다)" if res["changed"] else ""))
+
+
+def verdict(res):
+    """판정 줄의 글. 아래 차례로 보아 처음 맞는 것 하나다. "동치"는 종료 코드가 0이고 달라진 것이 없을 때뿐이다."""
     if res.get("weakened"):
-        verdict = f"보증이 약해졌습니다 ({', '.join(res['weakened'])})"
-    elif res["changed"]:
-        verdict = "동작 또는 보증이 달라졌습니다"
-    elif res["self_check"]:      # 어느 한쪽이라도 check 를 통과하지 못하면 "동치"라고 하지 않는다(발견 13)
-        verdict = "check 를 통과하지 못한 진술이 있어 동치를 판정하지 않습니다 (위의 자체 검사)"
-    else:
-        verdict = "동치"
-    print(f"\n판정: {verdict}" + (" (사람의 재승인이 필요합니다)" if res["changed"] else ""))
+        return f"보증이 약해졌습니다 ({', '.join(res['weakened'])})"
+    if res["changed"]:
+        return "동작 또는 보증이 달라졌습니다"
+    if res["self_check"]:      # 어느 한쪽이라도 check 를 통과하지 못하면 "동치"라고 하지 않는다(발견 13)
+        return "check 를 통과하지 못한 진술이 있어 동치를 판정하지 않습니다 (위의 자체 검사)"
+    if res["conflicts"]:       # 예전에는 충돌이 있어도 "동치"를 찍고 종료 코드 1로 끝났다(PR #45 의 구멍 1)
+        ids = sorted({d["params"]["id"] for d in res["conflicts"]})
+        return f"사람이 이전에 답한 예시와 충돌해 동치를 판정하지 않습니다 ({', '.join(ids)})"
+    return "동치"

@@ -1,0 +1,2 @@
+# 구멍 2: handled by 의 대상만 바꿈. 동작은 같고 표의 글이 '변경'으로 보임, 종료 코드 0(예전에는 동치)
+diff place_order.goethe handled_target.goethe

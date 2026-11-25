@@ -1,0 +1,2 @@
+# 위의 거꾸로: delegated 의 I3 을 always 로(statement-moved-in 의 강화)
+diff i3_delegated.goethe i3_no_requires.goethe --json

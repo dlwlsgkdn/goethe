@@ -1,0 +1,15 @@
+의미 diff: place_order.goethe → impossible_basis.goethe
+
+동작의 차이
+  없음. 이 범위에서 두 진술은 같은 동작을 허용합니다.
+
+보증의 변화
+  변경  lifecycle #4: Draft 에서 PaymentApproved, PaymentDeclined, PaymentTimeout 의 끝이 바뀌었습니다: impossible since A1, T1, I4 → impossible since I3
+
+두 진술의 자체 검사 (각자의 어휘와 범위로)
+  통과
+
+사람이 이전에 답한 예시와의 충돌
+  없음
+
+판정: 동작 또는 보증이 달라졌습니다 (사람의 재승인이 필요합니다)

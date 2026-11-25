@@ -1,10 +1,10 @@
 {
   "format": 3,
   "command": "diff",
-  "exit": 0,
+  "exit": 1,
   "summary": {
-    "result": "pass",
-    "errors": 0,
+    "result": "fail",
+    "errors": 1,
     "warnings": 0,
     "notes": 4
   },
@@ -141,6 +141,40 @@
         ]
       },
       "ask_human": "always"
+    },
+    {
+      "code": "old-world-unexplored",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "범위가 바뀌었는데 새 어휘로 이전 범위를 읽지 못해 새 진술을 이전 범위 small.world 에서 탐색하지 못했습니다. 범위를 줄여 실패를 감추지 않았는지 이 diff 로는 알 수 없습니다",
+      "who": null,
+      "location": {
+        "file": "new/place_order.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "world": "small.world",
+        "reason": "세계 파일을 해석하지 못했습니다: stock A: on_hand 3 (Stock 에 없는 필드 on_hand)"
+      },
+      "repairs": {
+        "allowed": [
+          "어휘를 바꾼 변경과 범위를 바꾼 변경을 나눠 diff 를 따로 돌린다.",
+          "나눌 수 없으면(필드 이름을 바꾼 경우 따위) 새 범위가 이전 범위의 개체를 모두 담는지 사람에게 확인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
     }
   ],
   "errors": [],
@@ -250,7 +284,42 @@
       "ask_human": "always"
     }
   ],
-  "self_check": [],
+  "self_check": [
+    {
+      "code": "old-world-unexplored",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "범위가 바뀌었는데 새 어휘로 이전 범위를 읽지 못해 새 진술을 이전 범위 small.world 에서 탐색하지 못했습니다. 범위를 줄여 실패를 감추지 않았는지 이 diff 로는 알 수 없습니다",
+      "who": null,
+      "location": {
+        "file": "new/place_order.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "world": "small.world",
+        "reason": "세계 파일을 해석하지 못했습니다: stock A: on_hand 3 (Stock 에 없는 필드 on_hand)"
+      },
+      "repairs": {
+        "allowed": [
+          "어휘를 바꾼 변경과 범위를 바꾼 변경을 나눠 diff 를 따로 돌린다.",
+          "나눌 수 없으면(필드 이름을 바꾼 경우 따위) 새 범위가 이전 범위의 개체를 모두 담는지 사람에게 확인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
   "conflicts": [],
   "changed": true,
   "weakened": []

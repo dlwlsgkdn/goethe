@@ -1,0 +1,5 @@
+-- 어휘의 on_hand 를 onhand 로 바꾸고 주문을 o1 하나로 줄인 범위(fix-diff 의 구멍 3)
+world small
+  stock A: onhand 3
+  stock B: onhand 1
+  order o1: A x 2, B x 1

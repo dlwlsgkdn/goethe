@@ -4,6 +4,7 @@
   참고  새 어휘로는 이전 범위 small.world 에서 동작을 견주지 못했습니다: E1: 범위 small 에 없는 주문 o1 을(를) 가리킵니다
 
 보증의 변화
+  변경  lifecycle: subject 이(가) 바뀌었습니다: Order.state → Stock.state
   변경  어휘 파일의 내용이 바뀌었습니다: commerce.goethe → new/commerce.goethe (줄 2개)
 
 두 진술의 자체 검사 (각자의 어휘와 범위로)
