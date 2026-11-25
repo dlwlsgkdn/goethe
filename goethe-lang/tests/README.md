@@ -256,6 +256,18 @@ C-20 마무리는 이전 평가의 실험을 세 기록으로 다시 돌립니�
 | `fix-vocab-x2-prelude-lines` | x2의 둘째 기제. `library_items/`: 목록 필드가 없는 `Loan`에 `A x 1` 항목. 목록 필드가 없다는 `world-field`, 종료 코드 2 | 끼어든 `lines`로 읽고 "범위에 없는 재고 A" |
 | `fix-vocab-json-effect-item` | `commerce_effect_item.goethe`: 목록의 항목을 바꾸는 효과(`effect-target`의 "목록의 항목" 이유). `c06-json-effect-target`의 어휘는 목록 필드를 선언하지 않아, 끼어든 `lines`가 없어진 뒤로는 같은 줄이 "선언된 수 필드가 아님"으로 나오므로 그 이유를 여기서 지킵니다 | |
 
+### 한 사건을 제약하는 가정과 타이머 여럿 (PR #45의 "검사기에서 찾은 것" 4번)
+
+`fix-assume-`로 시작하는 사례입니다. 한 사건을 가정이나 타이머 여럿이 제약하면 예전에는 마지막 하나만 적용하고 앞의 것을 말없이 뺐습니다(`model.py`의 `constraint_for`). 이제는 모두 함께 적용하고, `drop`이 있는 문장과 없는 문장이 섞인 조합은 오류(`broken-conflict`)입니다. 작업 번호가 없는 수리여서 사례 이름은 수리의 이름에서 땄습니다. 고정 자료는 `fixtures/fix_assume/`에 있고, 진술은 모두 `prototype/place_order.goethe`의 A2 뒤에 가정 A3 하나를 더한 것입니다. 같은 입력을 `test_fix_assume.py`가 시험으로 확인합니다.
+
+| 사례 | 고정 자료 | 예전 |
+| --- | --- | --- |
+| `fix-assume-two-assumptions` | `two_assumptions.goethe`: `A3 PaymentApproved: only after PaymentRequested, at most 2 in total`(drop). A1이 더 좁으므로 원본과 같은 상태 공간에서 통과, 종료 코드 0 | A1이 빠져 "lifecycle #10 은 impossible 이라고 했지만 도달할 수 있습니다" |
+| `fix-assume-timer-and-assumption` | `timer_and_assumption.goethe`: 타이머 T1의 사건 `PaymentTimeout`을 `only after OrderConfirmed`로 제약하는 A3. `AwaitingPayment`에서 타이머가 울릴 수 없다는 오류와 E2의 충돌, 종료 코드 1 | T1만 남아 A3이 빠지고 통과 |
+| `fix-assume-drop-conflict` | `drop_conflict.goethe`: A1(drop)과 같은 사건에 drop 없는 A3. A3의 `if broken` 줄에 `broken-conflict`, 종료 코드 2 | 충돌을 알리지 않고 A3만 적용해 "lifecycle #10 은 impossible 이라고 했지만 도달할 수 있습니다", 종료 코드 1 |
+| `fix-assume-json-drop-conflict` | 위의 `--json` 판 | |
+| `fix-assume-monitor-two-broken` | `two_assumptions.goethe`와 `log_two_broken.jsonl`: o1의 둘째 승인은 A1을, 결제를 요청하지 않은 o2의 승인은 A1과 A3을 함께 깸. 발견 셋, 종료 코드 1 | A3만 보아 A1의 위반 둘을 놓치고 t=6의 `Alert(o1)`을 "진술에 없는 출력"으로 봄 |
+
 ## 문서 출력 검사
 
 `README.md`와 `docs/guide-*.md`에서 도구 출력을 옮긴 코드 블록은 바로 앞 줄에 표지를 답니다.

@@ -120,12 +120,11 @@ def run_monitor(args):
                     if evn not in feat.received:
                         warn(res, [diag("log-unknown-event", log_at(no), no=no, event=evn)])
                     last_in = (t, evn, o, no)
-                    c = model.constraint_for.get(evn)
-                    if c:
+                    for c in model.constraints_for.get(evn, ()):   # 그 사건에 걸린 가정과 타이머 모두
                         exercised.add(c["id"])
-                    if c and not model.constraint_ok(st, c, o):
-                        findings.append(diag("assumption-broken", log_at(no, c["id"], "assumes"), t=t,
-                                             event=fmt_ev((evn, o)), id=c["id"]))
+                        if not model.constraint_ok(st, c, o):
+                            findings.append(diag("assumption-broken", log_at(no, c["id"], "assumes"), t=t,
+                                                 event=fmt_ev((evn, o)), id=c["id"]))
                     r = safe_step(model, st, evn, o)
                     if r.kind == "handled":
                         continue

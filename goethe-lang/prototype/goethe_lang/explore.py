@@ -65,7 +65,7 @@ def explore(model, max_states=MAX_STATES):
             ok = False
             for t in model.f.timers:
                 for tev in t["events"]:
-                    if model.constraint_ok(st, t, o):
+                    if model.allowed(st, tev, o):   # 그 사건을 제약하는 다른 가정과 타이머도 함께 본다
                         r = safe_step(model, st, tev, o)
                         if r.kind == "transition" and model.ostate(r.st, o) in model.f.resting:
                             ok = True
@@ -85,7 +85,7 @@ def explore(model, max_states=MAX_STATES):
                 ok = False
                 for t in model.f.timers:
                     for tev in t["events"]:
-                        if model.constraint_ok(st, t, o):
+                        if model.allowed(st, tev, o):
                             r = safe_step(model, st, tev, o)
                             if r.kind == "transition" and within_holds(model, w, r.st, o):
                                 ok = True
@@ -95,9 +95,8 @@ def explore(model, max_states=MAX_STATES):
                     break
         for o in model.order_ids:
             for evn in model.f.received:
-                c = model.constraint_for.get(evn)
-                if c and not model.constraint_ok(st, c, o):
-                    continue  # 가정 아래에서는 일어나지 않는 사건
+                if not model.allowed(st, evn, o):
+                    continue  # 가정 아래에서는 일어나지 않는 사건(그 사건에 걸린 가정과 타이머 가운데 하나라도 깨짐)
                 r = safe_step(model, st, evn, o)
                 rep["edges"] += 1
 
