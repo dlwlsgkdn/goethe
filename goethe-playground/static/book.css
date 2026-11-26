@@ -345,3 +345,34 @@ figure.plate.touched > p.verdict { position: sticky; bottom: 0; z-index: 1; marg
   body { font-size: 17px; line-height: 1.7; }
   h1 { margin-top: 44px; font-size: 28px; }
 }
+
+/* 문서 한 벌: 코어 문법 치트북 (PG-13, site/cheatsheet.html). 책과 같은 판면이고, 장의 양식 위에 이 쪽의 것만 더한다.
+   참조서라 문단을 들이지 않는다. 절 머리는 h2, 상자 뒤의 '검사:' 줄은 판정 줄의 꼴이다 */
+.sheet > p { text-indent: 0; margin: 0 0 12px; }
+.sheet > h1 { margin-bottom: 20px; }
+.sheet > h2 { margin: 48px 0 16px; font-size: 22px; line-height: 1.45; font-weight: var(--w-head); }
+.sheet > h2 .no { color: var(--sub); font-weight: var(--w); }
+.sheet .toc ol { margin: 0 0 32px; padding: 8px 0; list-style: none; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
+  columns: 2 14em; column-gap: 32px; font-size: 16px; line-height: 1.8; }
+.sheet .toc a { text-decoration: none; }
+.sheet .toc a:hover, .sheet .toc a:focus-visible { text-decoration: underline; }
+.sheet > .scroll { margin: 16px 0; }
+.sheet > .scroll + .scroll { margin-top: 24px; }
+.sheet .tb { font-size: 15px; }
+.sheet .tb code { white-space: normal; overflow-wrap: break-word; }
+.sheet > p.verdict { margin: -6px 0 20px; padding-left: 10px; border-left: 3px solid var(--rule); font-size: 15px; line-height: 1.7; color: var(--sub); }
+.sheet > p.verdict code { color: var(--ink); overflow-wrap: break-word; }
+/* 휴대 전화 폭: 표의 행을 칸마다 한 줄로 쌓고, 칸 앞에 머리줄의 글(data-label)을 붙인다. 가로로 밀지 않는다 */
+@media (max-width: 639px) {
+  .sheet .tb thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .sheet .tb, .sheet .tb tbody, .sheet .tb tr, .sheet .tb th, .sheet .tb td { display: block; }
+  .sheet .tb { border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+  .sheet .tb tr { padding: 6px 0; }
+  .sheet .tb tr + tr { border-top: 1px solid var(--rule); }
+  .sheet .tb tbody tr:last-child > * { border-bottom: 0; }
+  .sheet .tb th, .sheet .tb td { padding: 1px 0; }
+  .sheet .tb th[scope="row"] { font-weight: var(--w-head); }
+  .sheet .tb td::before { content: attr(data-label) " · "; color: var(--sub); }
+  .sheet .tb td.empty { display: none; }
+  .sheet .toc ol { columns: 1; }
+}

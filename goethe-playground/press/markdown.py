@@ -18,11 +18,18 @@
 
 낱말을 바꾸지 않는다(설계 3.2절의 조판 원칙 1). 따옴표도 고치지 않는다. 바꾸는 것은 HTML 의 꼴뿐이고,
 그 글자는 html.escape 로 감싼다. 표준 라이브러리만 쓰고 Python 3.9 이상에서 돈다.
+
+문서 한 벌 (document, PG-13)
+  장이 아니라 파일 하나를 한 쪽으로 찍는 원고(goethe-lang/docs/cheatsheet.md)를 읽는다. 위의 구문에 둘을 더한다.
+  쪽 머리   '# <제목>' 한 줄. 파일의 첫 줄이다
+  절 머리   '## <번호>. <제목>'. 번호는 1부터 차례로 오른다
+  그 밖의 구문은 장과 같이 읽고, 모르는 구문에서 같이 멈춘다. 장(chapter, parse)의 동작은 바꾸지 않는다.
 """
 import html
 import re
 
 CHAPTER_HEAD = re.compile(r"^## (\d+)\. (\S.*)$")
+PAGE_HEAD = re.compile(r"^# (\S.*)$")
 ANY_H2 = re.compile(r"^## ")
 FENCE = "```"
 TABLE_DELIM = re.compile(r"^\|(?: ?-{3,} ?\|)+$")
@@ -111,7 +118,7 @@ def _cells(row, line):
     return [c.strip() for c in row[1:-1].split("|")]
 
 
-def parse(lines, first_line):
+def parse(lines, first_line, sections=False):
     """장의 줄 목록을 블록 목록으로 읽는다. first_line 은 lines[0] 의 원고 줄 번호다.
 
     블록은 사전이다. 모두 kind 와 line(원고의 첫 줄 번호)을 가진다.
@@ -119,6 +126,9 @@ def parse(lines, first_line):
       {"kind": "paragraph", "text": 원고의 글, "html": HTML}
       {"kind": "fence", "text": 안의 글(줄바꿈으로 이은 것), "end": 닫는 줄의 번호}
       {"kind": "table", "head": [HTML...], "rows": [[HTML...]...], "end": 마지막 행의 번호}
+    sections 가 참이면 문서 한 벌(document)로 읽는다. 첫 블록이 쪽 머리이고 절 머리를 받는다.
+      {"kind": "title", "title": 글, "html": HTML}
+      {"kind": "section", "number": "3", "title": 글, "html": HTML}
     """
     blocks = []
     i, n = 0, len(lines)
@@ -127,6 +137,26 @@ def parse(lines, first_line):
         if ln.strip() == "":
             if ln != "":
                 raise MarkdownError(no, "공백만 있는 줄")
+            i += 1
+            continue
+        if i == 0 and sections:
+            m = PAGE_HEAD.match(ln)
+            if not m:
+                raise MarkdownError(no, "문서의 첫 줄은 '# <제목>' 이어야 합니다", ln)
+            blocks.append({"kind": "title", "line": no, "title": m.group(1), "html": inline(m.group(1), no)})
+            i += 1
+            continue
+        if sections and ANY_H2.match(ln):
+            m = CHAPTER_HEAD.match(ln)
+            want = sum(1 for b in blocks if b["kind"] == "section") + 1
+            if not m:
+                raise MarkdownError(no, "절 머리는 '## <번호>. <제목>' 이어야 합니다", ln)
+            if int(m.group(1)) != want or m.group(1) != str(want):
+                raise MarkdownError(no, f"절 번호는 차례로 올라야 합니다 ({want} 이어야 합니다)", ln)
+            if i + 1 < n and lines[i + 1] != "":
+                raise MarkdownError(no + 1, "절 머리 바로 뒤에는 빈 줄이 와야 합니다", lines[i + 1])
+            blocks.append({"kind": "section", "line": no, "number": m.group(1), "title": m.group(2),
+                           "html": inline(m.group(2), no)})
             i += 1
             continue
         if i == 0:
@@ -165,7 +195,8 @@ def parse(lines, first_line):
             if j < n and lines[j] != "":
                 raise MarkdownError(first_line + j, "표 바로 뒤에는 빈 줄이 와야 합니다", lines[j])
             blocks.append({"kind": "table", "line": no, "end": first_line + j - 1,
-                           "head": [inline(c, no) for c in head], "rows": rows})
+                           "head": [inline(c, no) for c in head], "rows": rows,
+                           "labels": [c.replace("`", "") for c in head]})
             i = j
             continue
         for pat, what in UNKNOWN_LINE:
@@ -178,9 +209,24 @@ def parse(lines, first_line):
     return blocks
 
 
-def render(block):
-    """블록 하나를 HTML 로 찍는다. 장 머리는 h1 이다(장마다 파일 하나: 설계 3.1절)."""
+def document(text):
+    """문서 한 벌(파일 전체)을 블록 목록으로 읽는다. 끝의 빈 줄은 뺀다. 모르는 구문이면 MarkdownError 다."""
+    lines = text.split("\n")
+    while lines and lines[-1].strip() == "":
+        lines.pop()
+    return parse(lines, 1, sections=True)
+
+
+def render(block, labels=False):
+    """블록 하나를 HTML 로 찍는다. 장 머리는 h1 이다(장마다 파일 하나: 설계 3.1절).
+
+    문서 한 벌의 쪽 머리는 h1, 절 머리는 id 가 s<번호> 인 h2 다. labels 가 참이면 표의 몸 칸마다 머리줄의 글을
+    data-label 로 붙인다(좁은 화면에서 행을 쌓을 때 쓴다). 장(ch05)은 labels 없이 찍는다."""
     k = block["kind"]
+    if k == "title":
+        return f"<h1>{block['html']}</h1>"
+    if k == "section":
+        return f'<h2 id="s{block["number"]}"><span class="no">{block["number"]}.</span> {block["html"]}</h2>'
     if k == "chapter":
         return f'<h1><span class="no">{block["number"]}.</span> {block["html"]}</h1>'
     if k == "paragraph":
@@ -193,6 +239,15 @@ def render(block):
         rows = []
         for r in block["rows"]:
             rows.append("<tr>" + f'<th scope="row">{r[0]}</th>' + "".join(f"<td>{c}</td>" for c in r[1:]) + "</tr>")
+        if labels:
+            # 좁은 화면에서 행을 칸마다 한 줄로 쌓을 때 칸 앞에 붙일 머리(static/book.css 의 .sheet). 글자는 머리줄의 글이다
+            rows = []
+            lab = [html.escape(x, quote=True) for x in block["labels"]]
+            for r in block["rows"]:
+                cells = [f'<th scope="row" data-label="{lab[0]}">{r[0]}</th>']
+                cells += [f'<td data-label="{lab[k]}"{"" if c else " class=\"empty\""}>{c}</td>'
+                          for k, c in enumerate(r) if k]
+                rows.append("<tr>" + "".join(cells) + "</tr>")
         return ('<div class="scroll"><table class="tb">'
                 f"<thead><tr>{head}</tr></thead><tbody>{''.join(rows)}</tbody></table></div>")
     raise ValueError(k)

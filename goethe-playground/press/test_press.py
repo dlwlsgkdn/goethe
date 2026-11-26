@@ -779,6 +779,168 @@ class ChapterTest(unittest.TestCase):
                          build.read_bytes(os.path.join(build.STATIC, "book.css")))
 
 
+CHEATSHEET = os.path.join(build.REPO, "goethe-lang", "docs", "cheatsheet.md")
+
+
+class SheetTest(unittest.TestCase):
+    """코어 문법 치트북(PG-13): 원고 goethe-lang/docs/cheatsheet.md 를 site/cheatsheet.html 한 쪽으로 찍는다.
+
+    원고의 상자마다 '검사:' 줄이 있고, 빌드가 상자를 주문 접수 예시에 넣어 check 를 돌려 그 줄과 견준다.
+    어긋나면 빌드가 멈춘다."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.text = build.read_text(CHEATSHEET)
+        cls.recipe = build.read_json(build.SHEET)
+        cls.record = []
+        cls.out = build.build_sheets(record=cls.record)
+        cls.html = cls.out["cheatsheet.html"].decode("utf-8")
+        cls.page = page(cls.html)
+        cls.blocks = markdown.document(cls.text)
+
+    def build_with(self, text=None, **recipe):
+        rec = json.loads(json.dumps(self.recipe))
+        rec.update(recipe)
+        return build.build_sheets(sheet_text=text, recipe=rec)
+
+    def replaced(self, old, new):
+        self.assertEqual(self.text.count(old), 1, old)
+        return self.text.replace(old, new)
+
+    def test_builds_one_page_and_matches_the_committed_site(self):
+        self.assertEqual(list(self.out), ["cheatsheet.html"])
+        self.assertEqual(build.read_bytes(os.path.join(build.SITE, "cheatsheet.html")), self.out["cheatsheet.html"])
+        self.assertEqual(build.build_sheets(), self.out)   # 두 번 찍어 같은 바이트
+
+    def test_page_is_well_formed_and_asks_only_its_own_origin(self):
+        """책과 같은 판면(book.css)이고, 살아 있는 도판이 없으므로 book.js 를 싣지 않는다."""
+        self.assertEqual(self.page.errors, [])
+        self.assertEqual(self.page.stack, [])
+        refs = [v for a in self.page.attrs for k, v in a.items() if k in ("href", "src")]
+        sections = [b["number"] for b in self.blocks if b["kind"] == "section"]
+        self.assertEqual(sorted(set(refs)), sorted(["#colophon", "./", "fonts/GoetheMono-Regular.woff2", "static/book.css"]
+                                                   + [f"#s{n}" for n in sections]))
+        self.assertNotIn("book.js", self.html)
+        self.assertNotIn("<figure", self.html)
+        ids = {a["id"] for a in self.page.attrs if "id" in a}
+        self.assertTrue({f"s{n}" for n in sections} <= ids)
+
+    def test_manuscript_reads_as_a_titled_document_with_numbered_sections(self):
+        kinds = [b["kind"] for b in self.blocks]
+        self.assertEqual(kinds[0], "title")
+        self.assertEqual(self.blocks[0]["title"], "Goethe 코어 문법 치트북")
+        self.assertEqual([b["number"] for b in self.blocks if b["kind"] == "section"],
+                         [str(n) for n in range(1, kinds.count("section") + 1)])
+        self.assertGreaterEqual(kinds.count("section"), 10)
+        self.assertIn("<title>Goethe 코어 문법 치트북 · Goethe 가제본</title>", self.html)
+
+    def test_every_box_was_run_and_matched_its_claim(self):
+        """원고의 상자마다 빌드가 check 를 돌렸고, 상자와 조판 지시서의 항목이 하나씩 짝이다."""
+        fences = [b for b in self.blocks if b["kind"] == "fence"]
+        self.assertEqual([r["line"] for r in self.record], [b["line"] for b in fences])
+        self.assertEqual(len(self.record), len(self.recipe["examples"]))
+        self.assertEqual({r["exit"] for r in self.record}, {0, 1, 2})   # 통과, 실패, 읽지 못함이 모두 있다
+        self.assertEqual({r["into"] for r in self.record}, set(build.ROLES))
+        verdicts = [a for t, a in self.page.order if t == "p" and a.get("class") == "verdict"]
+        self.assertEqual(len(verdicts), len(fences))
+        self.assertIn("검사: 읽지 못합니다(종료 코드 2).", self.html)
+
+    def test_words_are_not_changed(self):
+        text = self.page.texts["sheet"]
+        src = self.text.split("\n")
+        for b in self.blocks:
+            if b["kind"] in ("paragraph", "title", "section"):
+                self.assertIn(b.get("text", b.get("title")).replace("`", ""), text, b["line"])
+            if b["kind"] == "fence":
+                self.assertEqual(text_of(markdown.render(b)), "\n".join(src[b["line"]:b["end"] - 1]) + "\n")
+
+    def test_table_cells_carry_their_column_for_narrow_screens(self):
+        """휴대 전화 폭에서는 행을 칸마다 쌓고 칸 앞에 머리줄의 글을 붙인다(static/book.css 의 .sheet)."""
+        tables = [b for b in self.blocks if b["kind"] == "table"]
+        cells = [a for t, a in self.page.order if t in ("td", "th") and a.get("scope") != "col"]
+        self.assertEqual(len(cells), sum(len(r) for b in tables for r in b["rows"]))
+        self.assertTrue(all("data-label" in a for a in cells))
+        self.assertIn(' data-label="꼴"', self.html)
+        css = build.read_text(os.path.join(build.STATIC, "book.css"))
+        narrow = css[css.index("/* 문서 한 벌: 코어 문법 치트북"):]
+        self.assertIn("@media (max-width: 639px)", narrow)
+        self.assertIn(".sheet .tb td::before { content: attr(data-label)", narrow)
+        self.assertNotIn("data-label", build.read_text(os.path.join(build.SITE, "ch05.html")))   # 장은 그대로다
+
+    def test_wrong_claims_stop_the_build(self):
+        bad = [
+            # 통과하는 상자를 실패라고 함
+            ("검사: 통과합니다(종료 코드 0).\n\n```\ndefine has_stock",
+             "검사: 실패합니다(종료 코드 1). `무엇`\n\n```\ndefine has_stock", "종료 코드"),
+            # 인용한 오류가 출력에 없음
+            ("`알 수 없는 절: policies`", "`알 수 없는 절: policy`", "인용한 오류"),
+            # 종료 코드가 다름
+            ("검사: 실패합니다(종료 코드 1). `빈칸:", "검사: 읽지 못합니다(종료 코드 2). `빈칸:", "종료 코드"),
+            # 상자를 바꿔 결과가 달라짐
+            ("      expect: o2.state equals Cancelled", "      expect: o2.state equals Paid", "종료 코드"),
+            # '검사:' 줄의 꼴이 틀림
+            ("검사: 통과합니다(종료 코드 0).\n\n## 8.", "검사: 통과.\n\n## 8.", "꼴"),
+            # 통과에 오류를 인용함
+            ("검사: 통과합니다(종료 코드 0).\n\n## 8.", "검사: 통과합니다(종료 코드 0). `x`\n\n## 8.", "인용하지"),
+        ]
+        for old, new, why in bad:
+            with self.subTest(new=new[:40]), self.assertRaises(build.BuildError) as cm:
+                self.build_with(self.replaced(old, new))
+            self.assertIn(why, str(cm.exception))
+
+    def test_every_box_needs_a_claim_and_a_recipe(self):
+        cases = [
+            # 상자 뒤에 '검사:' 줄이 없음
+            (self.replaced("\n\n검사: 통과합니다(종료 코드 0).\n\n```\ndefine has_stock", "\n\n```\ndefine has_stock"),
+             "'검사:' 줄이 없습니다"),
+            # 상자 없는 '검사:' 줄
+            (self.replaced("## 3. 범위 파일\n\n", "## 3. 범위 파일\n\n검사: 통과합니다(종료 코드 0).\n\n"), "상자 바로 뒤에만"),
+            # 조판 지시서에 없는 상자
+            (self.replaced("## 3. 범위 파일\n\n", "## 3. 범위 파일\n\n```\nworld tiny\n```\n\n검사: 통과합니다(종료 코드 0).\n\n"),
+             "맞는 항목이 0개"),
+            # 조판 지시서의 항목에 맞는 상자가 없음
+            (self.replaced("```\npolicies\n  none\n```\n\n검사: 읽지 못합니다(종료 코드 2). `알 수 없는 절: policies`\n\n", ""),
+             "맞는 상자가 0개"),
+        ]
+        for text, why in cases:
+            with self.subTest(why=why), self.assertRaises(build.BuildError) as cm:
+                self.build_with(text)
+            self.assertIn(why, str(cm.exception))
+
+    def test_recipe_is_strict(self):
+        ex = json.loads(json.dumps(self.recipe["examples"]))
+        bad = []
+        e = json.loads(json.dumps(ex)); e[3]["replace"] = "policy\n  nothing"; bad.append(("examples", e, "0번"))
+        e = json.loads(json.dumps(ex)); e[0]["before"] = "x"; bad.append(("examples", e, "하나만"))
+        e = json.loads(json.dumps(ex)); e[0]["into"] = "log"; bad.append(("examples", e, "into"))
+        e = json.loads(json.dumps(ex)); e[0]["line"] = 45; bad.append(("examples", e, "line"))
+        bad.append(("file", "grammar.html", "cheatsheet.html"))
+        for key, value, why in bad:
+            with self.subTest(key=key, why=why), self.assertRaises(build.BuildError) as cm:
+                self.build_with(**{key: value})
+            self.assertIn(why, str(cm.exception))
+
+    def test_document_syntax(self):
+        ok = markdown.document("# 제목\n\n글.\n\n## 1. 하나\n\n글.\n\n## 2. 둘\n\n```\nx\n```\n")
+        self.assertEqual([b["kind"] for b in ok], ["title", "paragraph", "section", "paragraph", "section", "fence"])
+        self.assertEqual(markdown.render(ok[2]), '<h2 id="s1"><span class="no">1.</span> 하나</h2>')
+        for text, line, what in [("## 1. 하나\n", 1, "'# <제목>'"), ("# 제목\n\n## 2. 둘\n", 3, "차례로"),
+                                 ("# 제목\n\n## 하나\n", 3, "절 머리"), ("# 제목\n\n## 1. 하나\n글\n", 4, "빈 줄"),
+                                 ("# 제목\n\n### 소제목\n", 3, "제목"), ("# 제목\n\n# 또 제목\n", 3, "제목")]:
+            with self.subTest(text=text), self.assertRaises(markdown.MarkdownError) as cm:
+                markdown.document(text)
+            self.assertEqual(cm.exception.line, line)
+            self.assertIn(what, cm.exception.what)
+
+    def test_glyphs_are_all_in_the_committed_fonts(self):
+        counts = build.check_glyphs({"cheatsheet.html": self.html}, {}, {})
+        self.assertGreater(counts["본문"], 300)
+
+    def test_cover_links_the_page(self):
+        cover = build.read_text(os.path.join(build.SITE, "index.html"))
+        self.assertIn('<a href="cheatsheet.html">코어 문법 치트북</a>', cover)
+
+
 def demo_lines(first, last):
     """demo_output.txt 의 first~last 행(1부터, 끝 포함)을 줄바꿈과 함께 이은 글."""
     lines = build.read_text(os.path.join(build.PROTOTYPE, "demo_output.txt")).split("\n")

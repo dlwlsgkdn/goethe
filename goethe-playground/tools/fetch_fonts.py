@@ -11,7 +11,8 @@ Noto Serif KR 은 예약 글꼴 이름이 없다. 라이선스 고지는 Google 
 
 124조각(6.3MB)을 모두 두지 않고, 책에 찍히는 글자를 담은 조각만 둔다. 고르는 글자는 원고
 goethe-lang/docs/guide-human.md 전부(뒤 단계가 찍을 장까지)와, 빌드가 지금의 원본에서 찍는 장과 살아 있는 도판의
-견본과 static/book.js 의 글 가운데 본문 글꼴로 찍히는 것이다. 커밋된 site/ 가 아니라 빌드의 함수(build_chapters,
+견본과 static/book.js 의 글 가운데 본문 글꼴로 찍히는 것이다. 같은 판면으로 찍는 코어 문법 치트북(site/cheatsheet.html,
+PG-13)의 글도 든다. 커밋된 site/ 가 아니라 빌드의 함수(build_chapters,
 glyph_inputs)로 그 자리에서 찍어 읽으므로, 빌드가 글꼴에 없는 글자에서 멈춘 뒤에도 이 도구를 돌리면 그 글자의 조각이
 더해진다. 갈래를 나누는 규칙과 대조는 press/build.py 의 것을 그대로 쓴다.
 
@@ -190,6 +191,7 @@ def needed_chars():
     live = []
     try:
         chapters = build.build_chapters(live=live)
+        chapters.update(build.build_sheets())   # 코어 문법 치트북(PG-13)도 같은 판면과 글꼴로 찍힌다
         pages, fragments, scripts = build.glyph_inputs(chapters, live)
         chars = build.book_chars(pages, fragments, scripts)
     except build.BuildError as e:

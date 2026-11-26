@@ -23,6 +23,9 @@
                                                  manuscript/imposition.json 이 도판을 붙인다 (3단계, PG-05a). 도판은
                                                  인쇄 상태다: 상태별로 묶은 표, 행 아래의 결과, 판정 줄, 교정지 (PG-05b).
                                                  static/book.js 가 행 지우기 자리를 붙여 살아 있는 도판으로 만든다 (PG-05c)
+  site/cheatsheet.html                           코어 문법 치트북. 원고 goethe-lang/docs/cheatsheet.md 를 press/markdown.py 의
+                                                 document 로 읽어 책과 같은 판면의 한 쪽으로 찍는다. 살아 있는 도판은 없다.
+                                                 manuscript/cheatsheet.json 이 원고의 상자마다 넣을 자리를 적는다 (PG-13)
   site/static/*.js, *.css                        static/ 의 스크립트와 양식 (그대로 복사. 책의 양식 book.css 포함)
   site/fonts/                                    static/fonts/ 의 글꼴과 고지 (그대로 복사). 고정폭 Goethe Mono 둘과 OFL.txt,
                                                  본문 본명조의 조각과 OFL-NotoSerifKR.txt. 싣는 파일과 해시는 두 글꼴 기록
@@ -47,6 +50,8 @@
   - 글꼴(PG-05d): 싣는 글꼴 파일이 기록의 해시와 크기와 같다. book.css 의 본명조 구간이 기록에서 지은 글과 같다.
     판에 찍히는 글자(장의 쪽, 살아 있는 도판의 견본, book.js 의 글)가 모두 커밋된 글꼴에 있다. 본문 글자는 그 글자를
     unicode-range 에 담은 본명조 조각의 cmap 에, 고정폭 글자는 Goethe Mono 의 글자 목록에 있어야 한다(설계 8.2절).
+  - 코어 문법 치트북(PG-13): 원고의 상자마다 바로 뒤에 '검사:' 줄이 있고 조판 지시서에 넣을 자리가 하나씩 있다.
+    상자를 주문 접수 예시에 넣어 돌린 check 의 종료 코드가 그 줄의 판정과 같고, 인용한 오류로 끝나는 오류 줄이 출력에 있다.
   - 견본이 없는 "새 어휘" 틀(설계 10절 "새 어휘 틀")은 작업실이 대는 뼈대와 함께 돌린다. 읽히는 어휘와 범위에서
     뼈대의 진단만 남는다. 카드의 "잡는 것"은 종료 2 이고, "잡지 못하는 것"은 종료 1 에 뼈대의 진단만 남는다.
 
@@ -906,6 +911,191 @@ def build_chapters(guide_text=None, imposition=None, live=None):
     return out
 
 
+# ───────────────────────── 문서 한 벌: 코어 문법 치트북 (PG-13) ─────────────────────────
+#
+# 원고 goethe-lang/docs/cheatsheet.md 를 한 쪽(site/cheatsheet.html)으로 찍는다. 책과 같은 판면(book.css)이고 살아 있는
+# 도판은 없다(book.js 를 싣지 않는다). 원고의 상자(코드 블록)마다 바로 뒤에 '검사:' 줄이 있고, 조판 지시서
+# manuscript/cheatsheet.json 이 그 상자를 주문 접수 예시의 어느 자리에 넣는지 적는다. 빌드는 상자를 그 자리에 넣고
+# check 를 격리 실행 층으로 돌려, 종료 코드와 '검사:' 줄이 인용한 오류가 원고의 말과 같은지 본다. 다르면 멈춘다.
+# 검사 논리는 없다: 종료 코드와 출력의 줄을 견줄 뿐이다.
+
+SHEET = os.path.join(PLAYGROUND, "manuscript", "cheatsheet.json")
+# 상자 뒤의 '검사:' 줄. 판정 셋은 종료 코드와 짝이다. 실패와 읽지 못함에는 검사기가 찍은 오류 줄의 끝 글을 인용한다
+CLAIM = re.compile(r"^검사: (통과합니다\(종료 코드 0\)\.|실패합니다\(종료 코드 1\)\.|읽지 못합니다\(종료 코드 2\)\.)"
+                   r"(?: `([^`]+)`)?$")
+CLAIM_EXIT = {"통과": 0, "실패": 1, "읽지": 2}
+SHEET_OPS = ("append", "replace", "before")
+
+
+def claim_of(block):
+    """'검사:' 문단이면 (종료 코드, 인용한 오류 또는 None), 아니면 None. 꼴이 틀린 '검사:' 문단은 BuildError 다."""
+    if block["kind"] != "paragraph" or not block["text"].startswith("검사:"):
+        return None
+    m = CLAIM.match(block["text"])
+    if not m:
+        raise BuildError(f"{block['line']}행: '검사:' 줄의 꼴은 '검사: 통과합니다(종료 코드 0).', "
+                         "'검사: 실패합니다(종료 코드 1). `<오류>`', '검사: 읽지 못합니다(종료 코드 2). `<오류>`' 가운데 하나입니다.")
+    code = CLAIM_EXIT[m.group(1).split("합니다")[0].split()[0]]
+    if (code == 0) != (m.group(2) is None):
+        raise BuildError(f"{block['line']}행: 통과에는 오류를 인용하지 않고, 실패와 읽지 못함에는 오류 하나를 인용합니다.")
+    return code, m.group(2)
+
+
+def sheet_files(base, example, box, where):
+    """상자 하나를 넣은 세 파일 {이름: 글}. 넣는 자리의 글은 그 파일에 정확히 한 번 나와야 한다."""
+    names = {role: base[role] for role in ROLES}
+    d = os.path.join(REPO, *base["dir"].split("/"))
+    files = {names[r]: read_text(os.path.join(d, names[r])) for r in ROLES}
+    if example["into"] not in ROLES:
+        raise BuildError(f"{where}: into 는 {', '.join(ROLES)} 가운데 하나입니다: {example['into']}")
+    ops = [k for k in SHEET_OPS if k in example]
+    if len(ops) != 1:
+        raise BuildError(f"{where}: 넣는 법은 {', '.join(SHEET_OPS)} 가운데 하나만 적습니다.")
+    op, name = ops[0], names[example["into"]]
+    text = files[name]
+    if op == "append":
+        if example["append"] is not True:
+            raise BuildError(f"{where}: append 의 값은 true 입니다.")
+        files[name] = text.rstrip("\n") + "\n\n" + box + "\n"
+        return names, files
+    old = example[op]
+    n = text.count(old) if isinstance(old, str) and old else 0
+    if n != 1:
+        raise BuildError(f"{where}: {op} 의 글이 {name} 에 {n}번 나옵니다 (정확히 한 번이어야 합니다): {str(old)[:60]!r}")
+    files[name] = text.replace(old, box if op == "replace" else box + "\n" + old)
+    return names, files
+
+
+def check_claim(names, files, code, quote, where):
+    """check 를 돌려 원고의 '검사:' 줄과 견준다. 돌린 결과의 (종료 코드, 출력) 을 돌려준다."""
+    runs, _ = runner.run_job(files, [["check", names["feature"], "--world", names["world"]]])
+    got = runs[0]
+    if got["crash"] or got["exit"] != code:
+        raise BuildError(f"{where}: 원고는 종료 코드 {code} 라고 하지만 check 는 종료 코드 {got['exit']} 입니다. "
+                         f"검사기의 출력: {got['stdout'].strip().splitlines()[-1:] or ['(빈 글)']}")
+    if quote is not None and not any(PICK.match(ln) and ln.rstrip().endswith(quote) for ln in got["stdout"].splitlines()):
+        raise BuildError(f"{where}: 원고가 인용한 오류 {quote!r} 로 끝나는 오류 줄이 check 의 출력에 없습니다. "
+                         f"오류 줄: {[ln.strip() for ln in got['stdout'].splitlines() if PICK.match(ln)][:3]}")
+    return got["exit"], got["stdout"]
+
+
+def sheet_page(title, source_rel, first, last, body_html, colophon):
+    return f"""<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<title>{html_escape(title)} · Goethe 가제본</title>
+<!--
+  press/build.py 가 {source_rel} 의 {first}–{last}행과 manuscript/cheatsheet.json 에서 찍었다.
+  손으로 고치지 않는다. 고칠 것은 원고, 조판 지시서, press/markdown.py, static/book.css 다.
+  상자마다 빌드가 check 를 돌려 원고의 '검사:' 줄과 견주었다. 살아 있는 도판은 없다.
+-->
+<link rel="preload" href="fonts/GoetheMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="static/book.css">
+</head>
+<body>
+<header class="runhead">
+  <div class="wrap full">
+    <p class="l"><span class="ch">{html_escape(title)}</span></p>
+    <p class="r"><a href="./">차례</a> · <a href="#colophon">판</a></p>
+  </div>
+</header>
+<main>
+<article class="wrap prose sheet" id="sheet" data-src="{source_rel}:{first}-{last}">
+{body_html}
+<footer class="colophon" id="colophon">
+{colophon}
+</footer>
+</article>
+</main>
+</body>
+</html>
+"""
+
+
+def build_sheets(sheet_text=None, recipe=None, record=None):
+    """조판 지시서 manuscript/cheatsheet.json 의 쪽 하나를 찍는다. {파일 이름: 바이트} 를 돌려준다.
+
+    sheet_text 와 recipe 는 시험이 바꿔 넣으려고 받는다. record 에 목록을 주면 상자마다
+    {line, into, exit, claim} 을 더한다(시험이 쓴다).
+    """
+    where = rel(SHEET)
+    rec = read_json(SHEET) if recipe is None else recipe
+    need_keys(rec, ("_about", "manuscript", "file", "base", "examples"), ("manuscript", "file", "base", "examples"), where)
+    if rec["manuscript"] != "goethe-lang/docs/cheatsheet.md" or rec["file"] != "cheatsheet.html":
+        raise BuildError(f"{where}: 원고는 goethe-lang/docs/cheatsheet.md, 쪽은 cheatsheet.html 입니다.")
+    base = rec["base"]
+    need_keys(base, ("dir",) + ROLES, ("dir",) + ROLES, f"{where} 의 base")
+    src_path = os.path.join(REPO, *rec["manuscript"].split("/"))
+    text = read_text(src_path) if sheet_text is None else sheet_text
+    try:
+        blocks = markdown.document(text)
+    except markdown.MarkdownError as e:
+        raise BuildError(f"{rec['manuscript']}:{e.line}: {e.what}"
+                         + (f" ({e.text[:60]!r})" if e.text else "") + ". 변환기(press/markdown.py)가 모르는 구문입니다.")
+    runner.prepare(PROTOTYPE)
+    examples = list(rec["examples"])
+    for k, ex in enumerate(examples):
+        need_keys(ex, ("fence_starts_with", "into") + SHEET_OPS, ("fence_starts_with", "into"), f"{where} 의 상자 {k + 1}")
+    used = [0] * len(examples)
+    verdicts = set()
+    for k, b in enumerate(blocks):
+        try:
+            claim = claim_of(b)
+        except BuildError as e:
+            raise BuildError(f"{rec['manuscript']}:{e}")
+        if claim is not None:
+            if k == 0 or blocks[k - 1]["kind"] != "fence":
+                raise BuildError(f"{rec['manuscript']}:{b['line']}: '검사:' 줄은 상자 바로 뒤에만 둡니다.")
+            verdicts.add(k)
+            continue
+        if b["kind"] != "fence":
+            continue
+        bw = f"{rec['manuscript']}:{b['line']} 의 상자"
+        nxt = blocks[k + 1] if k + 1 < len(blocks) else None
+        claim = claim_of(nxt) if nxt is not None else None
+        if claim is None:
+            raise BuildError(f"{bw}: 바로 뒤에 '검사:' 줄이 없습니다. 원고의 상자는 모두 검사기에 돌려 본 예입니다.")
+        hits = [j for j, ex in enumerate(examples) if b["text"].startswith(ex["fence_starts_with"])]
+        if len(hits) != 1:
+            raise BuildError(f"{bw}: 조판 지시서에서 이 상자에 맞는 항목이 {len(hits)}개입니다 (하나여야 합니다). "
+                             "fence_starts_with 는 상자의 첫머리입니다.")
+        j = hits[0]
+        used[j] += 1
+        names, files = sheet_files(base, examples[j], b["text"], f"{where} 의 상자 {j + 1}")
+        got, _out = check_claim(names, files, claim[0], claim[1], bw)
+        if record is not None:
+            record.append({"line": b["line"], "into": examples[j]["into"], "exit": got, "claim": claim[1]})
+    for j, n in enumerate(used):
+        if n != 1:
+            raise BuildError(f"{where} 의 상자 {j + 1}({examples[j]['fence_starts_with'][:40]!r}): 원고에서 맞는 상자가 "
+                             f"{n}개입니다 (하나여야 합니다).")
+    # 쪽 머리 바로 뒤에 절의 차례를 둔다. 절 머리에서 짓는다
+    nav = "".join(f'<li><a href="#s{b["number"]}">{b["number"]}. {b["html"]}</a></li>'
+                  for b in blocks if b["kind"] == "section")
+    parts = []
+    for k, b in enumerate(blocks):
+        parts.append(f'<p class="verdict">{b["html"]}</p>' if k in verdicts else markdown.render(b, labels=True))
+        if k == 0:
+            parts.append(f'<nav class="toc" aria-label="이 쪽의 차례"><ol>{nav}</ol></nav>')
+    body = "\n".join(parts)
+    lines = text.split("\n")
+    last = len(lines) - (1 if lines and lines[-1] == "" else 0)
+    sources = [("원고", rec["manuscript"], f" 1–{last}행", sha256(text.encode("utf-8"))),
+               ("상자를 넣은 진술", base["dir"] + "/" + base["feature"], "",
+                sha256(read_bytes(os.path.join(REPO, *base["dir"].split("/"), base["feature"]))))]
+    colophon = "\n".join(
+        f'<p>{html_escape(what)} · <code lang="en" translate="no">{html_escape(src)}</code>{html_escape(at)} '
+        f'(파일의 sha256 <code lang="en" translate="no">{sha[:12]}</code>)</p>' for what, src, at, sha in sources)
+    colophon += (f'\n<p>상자 {len(examples)}개를 빌드가 check 로 돌려 원고의 \'검사:\' 줄과 견주었습니다. '
+                 f'넣은 자리는 <code lang="en" translate="no">goethe-playground/manuscript/cheatsheet.json</code>에 있습니다.</p>')
+    page = sheet_page(blocks[0]["title"], rec["manuscript"], 1, last, body, colophon)
+    return {rec["file"]: page.encode("utf-8")}
+
+
 # ───────────────────────── 글꼴: 본명조 조각과 글자 포함 검사 (3단계, PG-05d) ─────────────────────────
 
 FONTS_DIR = os.path.join(STATIC, "fonts")
@@ -1360,6 +1550,7 @@ def build():
 
     live = []
     chapters = build_chapters(live=live)
+    sheets = build_sheets()
     plates_json = dump_json({
         "_about": "책의 살아 있는 도판(static/book.js)이 워커에 보내는 도판의 정의. 진술과 함께 읽는 파일, 지울 수 있는 행의 자리(줄과 그 줄의 원문), 인쇄 상태의 교정지 글이다. press/build.py 가 만든다. 손으로 고치지 않는다.",
         "plates": [g["plate"] for g in live],
@@ -1414,11 +1605,11 @@ def build():
     }
     for page in PAGES:
         out[os.path.join(SITE, page)] = read_bytes(os.path.join(STATIC, page))
-    for name, data in chapters.items():
+    for name, data in list(chapters.items()) + list(sheets.items()):
         out[os.path.join(SITE, name)] = data
     for asset in ASSETS:
         out[os.path.join(SITE, "static", asset)] = read_bytes(os.path.join(STATIC, asset))
-    for name, data in book_fonts(chapters, live):
+    for name, data in book_fonts(dict(chapters, **sheets), live):
         out[os.path.join(SITE, "fonts", name)] = data
     return out, engine_file
 

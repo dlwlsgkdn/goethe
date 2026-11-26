@@ -1,0 +1,68 @@
+{
+  "_about": "코어 문법 치트북의 조판 지시서(PG-13). 원고 goethe-lang/docs/cheatsheet.md 를 건드리지 않고, 원고의 상자(코드 블록)마다 그 상자를 base 의 세 파일 가운데 어디에 넣는지 적는다. 상자는 fence_starts_with 로 찾는다(상자의 첫머리). 넣는 법은 append(파일 끝에 빈 줄 하나를 두고 더함), replace(적은 글을 상자로 바꿈), before(적은 글 바로 앞에 상자와 줄바꿈을 넣음) 가운데 하나이고, 적은 글은 그 파일에 정확히 한 번 나와야 한다. press/build.py 가 상자를 넣고 check 를 돌려, 원고의 상자 바로 뒤 '검사:' 줄(종료 코드와 인용한 오류)과 같은지 본다. 원고의 상자와 이 목록의 항목은 하나씩 짝지어야 하고, 어긋나면 빌드가 멈춘다.",
+  "manuscript": "goethe-lang/docs/cheatsheet.md",
+  "file": "cheatsheet.html",
+  "base": {
+    "dir": "goethe-lang/prototype",
+    "vocab": "commerce.goethe",
+    "world": "small.world",
+    "feature": "place_order.goethe"
+  },
+  "examples": [
+    {
+      "fence_starts_with": "define spare(stock)",
+      "into": "vocab",
+      "append": true
+    },
+    {
+      "fence_starts_with": "define has_stock(stock)",
+      "into": "vocab",
+      "append": true
+    },
+    {
+      "fence_starts_with": "  stock C:",
+      "into": "world",
+      "append": true
+    },
+    {
+      "fence_starts_with": "policies",
+      "into": "feature",
+      "replace": "policy\n  none"
+    },
+    {
+      "fence_starts_with": "  A1  PaymentApproved",
+      "into": "feature",
+      "replace": "  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total\n      if broken: drop, emit Alert\n      requires monitored"
+    },
+    {
+      "fence_starts_with": "  | 12 |",
+      "into": "feature",
+      "replace": "  | 12 | Cancelled       | Submit, Cancel, PaymentDeclined, PaymentTimeout  | ignored |"
+    },
+    {
+      "fence_starts_with": "  | 2  |",
+      "into": "feature",
+      "replace": "  | 2  | Draft           | Submit                                           | not all_lines_fit(order) | Draft           | OrderRejected                            |"
+    },
+    {
+      "fence_starts_with": "  I6  ",
+      "into": "feature",
+      "before": "within\n  L1"
+    },
+    {
+      "fence_starts_with": "  I9  for every order in orders in",
+      "into": "feature",
+      "before": "within\n  L1"
+    },
+    {
+      "fence_starts_with": "  I9  for every order in orders: order.state",
+      "into": "feature",
+      "before": "within\n  L1"
+    },
+    {
+      "fence_starts_with": "  E3  ",
+      "into": "feature",
+      "append": true
+    }
+  ]
+}
