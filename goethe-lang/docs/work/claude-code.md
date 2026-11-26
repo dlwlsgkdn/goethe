@@ -852,7 +852,7 @@ PG 작업의 산출물과 완료 조건은 `goethe-playground/docs/design.md` 10
 
 | 작업 | 설계 문서 10절의 단계 | 추정 공수 | 여는 조건 |
 | --- | --- | --- | --- |
-| PG-05 | 3단계. 조판기와 5장 한 장 | 7.5일 | PG-03, PG-12, P-20. P-19의 활자와 순서는 2026-11-25에 정해졌다. 먼저 하기로 한 PG-11과 PG-12(결정 41)는 끝났다(PR #51, #53) |
+| PG-05 | 3단계. 조판기와 5장 한 장 | 7.5일 | PG-03, PG-12, P-20. P-19의 활자와 순서는 2026-11-25에 정해졌다. 먼저 하기로 한 PG-11과 PG-12(결정 41)는 끝났다(PR #51, #53). P-20이 2026-11-25에 3단계를 열고 단위 넷으로 나눴다(아래 "PG-05를 연 것") |
 | PG-08 | 6단계. 작업실 본판 | 13일 | PG-05, PG-04, P-20 |
 | PG-06 | 4단계. 책 전체의 인쇄 상태 | 17일 | PG-08, P-20 |
 | PG-07 | 5단계. 살아 있는 도판과 연습 1~9 | 19일 | PG-06, P-20 |
@@ -864,6 +864,22 @@ PG 작업의 산출물과 완료 조건은 `goethe-playground/docs/design.md` 10
 - PG-08에는 PR #44가 넘긴 일 하나가 더 든다. 작업실의 `compare()`가 직전 판의 어휘와 범위를 따로 싣는 일이다(PG-12 절의 "PG-08로 넘기는 것", 2026-11-25).
 - 설계 문서 10절의 산출물 목록으로 보면 6단계의 조판 화면은 4단계 산출물의 기능 파일 전체의 조판에 기댄다(그 절의 "다시 판단하는 지점"의 "6단계 앞"). 그 일을 PG-08로 옮길지, PG-08의 조판 화면을 3단계의 조판기만큼으로 줄일지는 6단계를 열 때 P-20이 나눈다. 세션은 그 전에 정하지 않는다.
 - PG-05 가운데 새 접점에 기대지 않는 부분(변환기, 판면과 글꼴, 인쇄 상태의 표와 교정지: 3단계의 조건 1, 2, 6)은 PG-03보다 먼저 열 수 있다. 그렇게 열지는 P-20에서 정한다.
+- **PG-05를 연 것 (P-20, 2026-11-25).** 프로젝트 세션이 P-20에서 3단계를 열었다(`decisions.md`의 결정 63). 소유자가 2026-11-25에 권장안대로 정하도록 프로젝트 세션에 맡겼고(결정 47의 나) 프로젝트 세션이 설계 문서 10절의 기본값대로 정했다. 기본값과 아래의 나눔은 Claude의 권고이고 소유자가 확인하지 않았다.
+  - **범위.** 설계 문서 10절 "3단계. 조판기와 5장 한 장"의 산출물과 완료 판정 조건 1~8 그대로다. 줄이지 않는다.
+  - **단위.** PG-05를 세션 하나가 PR 하나로 낼 단위 넷으로 나누고 아래 차례로 연다. playground의 PR은 `site/`에서 부딪히므로 한 번에 하나다(§5.1의 7). 단위마다 자기가 찍은 `site/`, `scripts/check.py`의 playground 검사, `goethe-playground/docs/measurements/`의 기록을 함께 맡는다(§5.3의 "PG 작업 모두"). 아래 표의 경로는 `goethe-lang/`으로 시작하는 것 말고는 `goethe-playground/` 아래 기준이고, 조건의 번호는 3단계의 완료 판정 조건이다.
+
+    | 단위 | 맡는 파일 | 선행 | 닫는 조건 |
+    | --- | --- | --- | --- |
+    | PG-05a 변환기와 빌드 확장 | `press/markdown.py`(5장에 필요한 구문만 읽고 모르는 구문에서 실패한다), `manuscript/imposition.json`(도판 5-1의 조판 지시), `press/build.py`가 `goethe-lang/docs/guide-human.md`의 5장을 `site/`의 5장(설계 문서 8.1절의 `site/ch05.html`)으로 찍는 부분, `static/book.css`의 판면과 면주, `press/test_press.py`의 그 시험 | P-20 | 1 |
+    | PG-05b 표 조판과 인쇄 상태 | `press/typeset.py`(lifecycle 표, 행 아래의 결과, 판정 줄, 교정지의 대조), 도판 5-1의 인쇄 상태(표와 교정지), `press/build.py`의 그 부분과 `press/test_press.py`의 그 시험 | PG-05a | 2 |
+    | PG-05c 살아 있는 도판 | `press/slots.py`(11행과 7행의 행 지우기), `press/grade.py`의 골격, `static/book.js`, 도판의 네 상태, 워커가 press 모듈을 싣는 경로(`press/build.py`가 `site/engine/press/`에 싣는 부분과 `static/worker.js`), selftest에 5장의 도판과 견본을 넣는 일(`static/selftest.html`, `static/selftest.js`) | PG-05b | 3, 4, 5, 7과, 6 가운데 첫 그리기가 Pyodide 요청보다 먼저인 것 |
+    | PG-05d 본명조 조각의 자체 호스팅 | `tools/fetch_fonts.py`, `static/fonts/`의 본명조 조각과 해시와 OFL 고지, `static/book.css`의 글꼴 선언, `press/build.py`의 글자 포함 검사 | PG-05c | 6의 나머지(글꼴 요청이 모두 같은 출처이고 전송 합계가 1.5MB 이하). 4를 새 글꼴로 다시 본다 |
+
+  - **맡는 파일의 덧붙임.** PG-05c와 PG-05d는 `press/test_press.py`의 자기 시험을 맡고, 조건 4나 6을 재는 데 필요하면 `tools/selftest_browser.py`도 맡는다. 이 줄은 프로젝트 세션이 넘긴 내용에 없고, 넣은 Claude Code 세션의 권고다(소유자와 프로젝트 세션이 확인하지 않았다). 네 단위가 차례로 열리므로 이 파일에서 서로 부딪히지 않는다.
+  - **글꼴을 맨 뒤에 둔 까닭.** 클라우드 세션이 글꼴 출처에 닿지 못할 수 있어서다. 닿지 못하면 PG-05d는 도구와 소유자가 돌릴 명령까지만 두고 PR의 "남은 질문"에 적는다.
+  - **사람의 일.** 3단계에는 새로 쓰는 글이 없다(읽는 법, 의뢰서, 도판 3-1은 4단계의 것이다). 조건 8(처음 보는 사람 한 명에게 5장을 5분 보이고 막히는 곳을 기록)은 소유자가 직접 한다. PG-05d의 병합 뒤에 하고, P-08의 참가자와 겹치지 않게 한다.
+  - **PG-05의 완료.** PG-05a~d의 병합과 조건 8의 기록이다.
+  - **다시 판단하는 지점.** 10절에 3단계 앞의 지점은 없다. v1을 어디서 끊는지는 소유자가 정하지 않았고 권장안이 없어 이번에 정하지 않았다. 3단계를 여는 데는 필요하지 않다. "6단계 앞"의 지점은 6단계를 여는 P-20에서 본다.
 
 ### PG-11 새 어휘 틀
 
@@ -919,7 +935,7 @@ goethe-lang의 작업과 goethe-playground의 작업을 한 표에 놓는다.
 | 2 | C-03, C-06 | 끝났다 | PR #16, #17. C-03을 먼저 병합한다. C-06은 다시 쌓으며 새 진단을 레지스트리에 올린다. playground 준비 단계에서 같은 두 갈래(접점과 일반화)의 시제품은 합칠 때 부딪히지 않았다(그 모듈의 설계 문서 5.1절 G8). 둘 다 검사기와 `guide-ai.md`를 고치므로 `site/`를 다시 찍는다(§5.3) |
 | 3 | C-20의 단위들, C-07(기능마다 세션 한 쌍), C-21, PG-04 | 지금 열려 있다. C-20: C-03. C-07: C-06, P-06. C-21: C-03, C-06. PG-04: C-06 | C-20의 세 단위(모델 PR #21, 증거 PR #20, 비교 PR #27), C-21(PR #19), PG-04(PR #26)는 병합되었다. C-20은 마무리 1차 PR #33이 열린 부분을 적었고, 소유자 결정(2026-11-24)으로 그 일부를 보류로 옮기고 나머지를 PR #34, #35, #36이 닫았다. 마무리 2차 PR #37이 0.2.0으로 올리는 조각을 두었고, 묶음 PR #38(goethe-lang 0.2.0)이 병합되어 C-20이 끝났다. C-07은 기능마다 진술 세션 다음에 구현 세션이 돈다 |
 | 3 뒤 | C-05, PG-03 | C-05: C-06, P-02. 판별 질문의 C-20 단위가 있으면 그 병합(비교 단위 PR #27이 병합되었다). PG-03: C-21 | C-05는 C-06, C-20과 같은 식 문법과 변이 모듈을 고친다. PG-03(PR #25)과 PG-04(PR #26)가 병합되어 playground 2단계가 끝났다. C-05는 P-02를 기다린다 |
-| playground 3단계부터 | PG-05~PG-10을 한 번에 하나 | 단계마다 P-20. P-20은 P-19의 할 일 2·3(정해짐)만 기다린다(결정 44). PG-05의 선행 PG-12는 끝났다 | 차례는 PG-05, PG-08, PG-06, PG-07, PG-09다(결정 40). goethe-lang의 물결과 나란히 간다. 고치는 파일이 겹치지 않는다. 관문 작업을 밀어내지 않는지는 P-17과 P-20이 본다 |
+| playground 3단계부터 | PG-05~PG-10을 한 번에 하나 | 단계마다 P-20. P-20은 P-19의 할 일 2·3(정해짐)만 기다린다(결정 44). PG-05의 선행 PG-12는 끝났다 | 차례는 PG-05, PG-08, PG-06, PG-07, PG-09다(결정 40). goethe-lang의 물결과 나란히 간다. 고치는 파일이 겹치지 않는다. 관문 작업을 밀어내지 않는지는 P-17과 P-20이 본다. 3단계는 P-20이 2026-11-25에 열었다(결정 63). PG-05를 PG-05a~d의 넷으로 나눠 차례로 하나씩 연다(§4의 "PG-05를 연 것"). 그때의 P-17 점검으로는 goethe-lang에서 지시할 수 있는 관문 작업이 없었고(P-03은 끝났고, P-08은 P-07을, P-11은 P-08, P-10, C-11, C-12를 기다린다), playground의 PR은 한 번에 하나라 관문 작업을 밀어내지 않는다 |
 | 끝남 | PG-11(새 어휘 틀) | 끝났다 | PR #51. 2단계 뒤, PG-05 앞이고 P-20을 거치지 않았다(2026-11-25에 소유자가 정함, 결정 41). 완료 조건 8(소유자가 써 본 기록)이 남았다 |
 | 끝남 | PG-12(작업실 0의 유지) | 끝났다 | PR #53. PG-11 바로 뒤, PG-05 앞이고 P-20을 거치지 않았다(2026-11-25에 소유자가 정함) |
 | 언제든 | C-04 | P-04 | 맡는 파일이 다른 작업과 겹치지 않는다 |
@@ -957,7 +973,11 @@ goethe-lang의 작업과 goethe-playground의 작업을 한 표에 놓는다.
 | 모든 작업 PR | 자기 조각 `changes/<이름>.md` 하나 |
 | PG-03 | `goethe-playground/press/runner.py`, `static/`의 작업실과 워커, 자체 검사 |
 | PG-04 | `goethe-playground/frames/`, 청탁서의 틀별 문단 |
-| PG-05~PG-10 | P-20이 단위마다 정한다 |
+| PG-05a | `goethe-playground/press/markdown.py`, `manuscript/imposition.json`, `press/build.py`의 5장 찍기, `static/book.css`의 판면과 면주, `press/test_press.py`의 그 시험(§4의 "PG-05를 연 것") |
+| PG-05b | `goethe-playground/press/typeset.py`, 도판 5-1의 인쇄 상태, `press/build.py`의 그 부분과 `press/test_press.py`의 그 시험 |
+| PG-05c | `goethe-playground/press/slots.py`, `press/grade.py`의 골격, `static/book.js`, 도판의 네 상태, 워커가 press 모듈을 싣는 경로(`press/build.py`의 그 부분, `static/worker.js`), selftest의 5장 도판과 견본(`static/selftest.html`, `static/selftest.js`). 권고로 `press/test_press.py`의 그 시험과, 필요하면 `tools/selftest_browser.py` |
+| PG-05d | `goethe-playground/tools/fetch_fonts.py`, `static/fonts/`의 본명조 조각과 해시와 OFL 고지, `static/book.css`의 글꼴 선언, `press/build.py`의 글자 포함 검사. 권고로 `press/test_press.py`의 그 시험과, 필요하면 `tools/selftest_browser.py` |
+| PG-06~PG-10 | P-20이 단위마다 정한다 |
 | PG-11 | §4의 PG-11 절의 "맡는 파일(권고)" |
 | PG-12 | `goethe-playground/static/`의 작업실과 자체 검사, `tools/README.md`, `tools/selftest_browser.py`, 설계 문서 7.4절·8.4절·9절의 사실, `goethe-playground/README.md`의 "아직 되지 않는 것" |
 | PG 작업 모두 | 자기 PR이 찍은 `site/`, `goethe-playground/docs/measurements/`, `scripts/check.py`의 playground 검사(옛 `ci.yml`의 playground 작업). 그 모듈의 버전과 변경 기록은 조각의 `## 모듈: goethe-playground` 절로 |
