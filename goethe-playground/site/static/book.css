@@ -1,0 +1,111 @@
+/* 책의 양식: 판면과 면주 (설계 3.1절, 3.2절, 3.7절. 10절 3단계).
+   값은 0단계 견본(site/specimen/)의 것이고, 소유자가 2026-11-25에 정한 활자와 맞춤(13절 3번)을 따른다.
+   산문은 전부 왼쪽 맞춤 + keep-all 이다(견본의 후보 나). 조판된 진술은 고정폭(Goethe Mono)이다.
+   본문 글꼴 본명조의 자체 호스팅과 그 선언은 3단계의 마지막 단위(PG-05d)가 더한다. 그때까지 본문은
+   기기에 있는 명조로 찍힌다. 바깥 출처의 글꼴은 부르지 않는다(3단계 조건 6).
+   조판된 lifecycle 표, 판정 줄, 교정지의 양식은 PG-05b 가 더한다.
+   press/build.py 가 이 파일을 site/static/book.css 로 그대로 복사한다. */
+
+@font-face {
+  font-family: "Goethe Mono";
+  src: url("../fonts/GoetheMono-Regular.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: block;
+}
+@font-face {
+  font-family: "Goethe Mono";
+  src: url("../fonts/GoetheMono-Bold.woff2") format("woff2");
+  font-weight: 700; font-style: normal; font-display: block;
+}
+
+/* 판면 34em(18px에서 612px), 왼쪽 여백 4em(72px), 방주 15em(270px), 사이 2.5em(45px). 합 999px */
+:root {
+  --ink: #1f1b16; --paper: #faf7f0; --sub: #5b544a; --rule: #8a8378; --spot: #a32e1b;
+  --w: 400; --w-head: 600;
+  --serif: "Noto Serif KR", "Noto Serif CJK KR", "AppleMyungjo", "Batang", serif;
+  --mono: "Goethe Mono", monospace;
+  --hang: 72px; --gap: 45px; --side: 270px; --text: 612px;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --ink: #e6e0d4; --paper: #1b1a17; --sub: #a8a092; --rule: #7d766b; --spot: #e8846f; --w: 350; --w-head: 550; }
+}
+
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--paper); color: var(--ink);
+  font: var(--w) 18px/1.8 var(--serif);
+  font-synthesis: none; word-break: keep-all; overflow-wrap: break-word;
+}
+a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+[id] { scroll-margin-top: 64px; }
+code, pre {
+  font-family: var(--mono); font-size: 14px; font-weight: 400;
+  font-variant-ligatures: none; font-kerning: none; letter-spacing: 0; hyphens: none;
+  text-autospace: no-autospace; text-spacing-trim: space-all;
+}
+pre { margin: 0; line-height: 1.5; }
+
+/* 판의 틀: 720px 미만은 한 단 / 720px부터 왼쪽 여백 / 1000px부터 방주 단 (설계 3.7절) */
+.wrap { box-sizing: border-box; width: 100%; max-width: calc(var(--text) + 32px); margin: 0 auto; padding: 0 16px; }
+@media (min-width: 720px) {
+  .wrap { max-width: calc(var(--hang) + var(--text) + 32px); padding-left: calc(16px + var(--hang)); }
+}
+@media (min-width: 1000px) {
+  .wrap { max-width: calc(var(--hang) + var(--text) + var(--gap) + var(--side)); padding: 0 calc(var(--gap) + var(--side)) 0 var(--hang); }
+  .wrap.full { padding-right: 0; }
+}
+
+/* 면주: sticky 한 줄. 책 이름 · 장 제목 / 차례 · 판 (설계 3.2절) */
+.runhead { position: sticky; top: 0; z-index: 2; background: var(--paper); border-bottom: 1px solid var(--rule); font-size: 15px; line-height: 1.6; color: var(--sub); }
+.runhead .wrap { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding-top: 8px; padding-bottom: 8px; }
+.runhead p { margin: 0; white-space: nowrap; }
+.runhead .l { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.runhead .ch { color: var(--ink); }
+.runhead a { text-decoration: none; }
+.runhead a:hover, .runhead a:focus-visible { text-decoration: underline; }
+@media (max-width: 639px) { .runhead { font-size: 14px; } .runhead .book { display: none; } }
+
+/* 본문: 문단 들여쓰기 1em, 문단 사이 0, 제목 뒤 첫 문단은 들이지 않음 (klreq 7.2.3.1) */
+main { padding-bottom: 72px; }
+h1 { margin: 64px 0 28px; font-size: 32px; line-height: 1.4; font-weight: var(--w-head); text-wrap: balance; }
+h1 .no { display: block; margin-bottom: 2px; font-size: 18px; font-weight: var(--w); color: var(--sub); }
+.prose > p { margin: 0; text-indent: 1em; text-align: left; word-break: keep-all; line-break: strict; }
+.prose > h1 + p { text-indent: 0; }
+
+/* 원고의 코드 블록과 표. 넘치면 그 블록 안에서만 가로로 민다 (설계 3.3절) */
+.scroll { overflow-x: auto; }
+.prose > .scroll { margin: 24px 0; }
+pre.code { padding: 10px 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); white-space: pre; }
+
+/* 괘선 표: 위아래 굵은 선, 머리행 아래 가는 선. 세로선과 줄무늬 없음 (설계 3.2절) */
+.tb { width: 100%; border-collapse: collapse; font-size: 16px; line-height: 1.6; }
+.tb th, .tb td { padding: 6px 16px 6px 0; text-align: left; vertical-align: top; font-weight: var(--w); word-break: keep-all; }
+.tb :is(th, td):last-child { padding-right: 0; }
+.tb thead th { padding-top: 5px; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--rule); font-weight: var(--w-head); }
+.tb tbody tr:last-child > * { border-bottom: 2px solid var(--ink); }
+.tb code { white-space: nowrap; }
+
+/* 도판: 상자 없이 위아래 괘선. 캡션은 위. 원문의 줄 번호는 왼쪽 여백에 내어 건다.
+   줄 번호는 data-line 에서 CSS 가 그리므로 pre 의 textContent 는 원문 그대로다 */
+figure.plate { margin: 32px 0; }
+figure.plate figcaption { margin: 0 0 8px; font-size: 15px; line-height: 1.6; color: var(--sub); }
+figure.plate pre.src { padding: 8px 0; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); white-space: pre; }
+pre.src .l { display: block; position: relative; padding-left: 4ch; }
+pre.src .l::before { content: attr(data-line); position: absolute; left: 0; width: 3ch; text-align: right; color: var(--sub); }
+@media (min-width: 720px) {
+  figure.plate .scroll { margin-left: calc(-1 * var(--hang)); padding-left: calc(var(--hang) - 4ch); }
+}
+@media (min-width: 1000px) {
+  /* 넘치는 도판은 방주 자리까지 넓힌다(최대 51.5em) */
+  figure.plate .scroll { margin-right: calc(-1 * (var(--gap) + var(--side))); }
+}
+
+/* 판: 장 끝의 출처 줄 */
+.colophon { margin: 56px 0 0; padding-top: 10px; border-top: 1px solid var(--rule); font-size: 14px; line-height: 1.75; color: var(--sub); }
+.colophon p { margin: 0 0 6px; }
+.colophon code { font-size: 13px; }
+
+@media (max-width: 639px) {
+  body { font-size: 17px; line-height: 1.7; }
+  h1 { margin-top: 44px; font-size: 28px; }
+}

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<title>5장 생애 주기 표 읽기 · Goethe 읽는 법 · Goethe 가제본</title>
+<!--
+  press/build.py 가 goethe-lang/docs/guide-human.md 의 72–91행(5장)과 manuscript/imposition.json 에서 찍었다.
+  손으로 고치지 않는다. 고칠 것은 원고, 조판 지시서, press/markdown.py, static/book.css 다.
+-->
+<link rel="preload" href="fonts/GoetheMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="static/book.css">
+</head>
+<body>
+<header class="runhead">
+  <div class="wrap full">
+    <p class="l"><span class="book">Goethe 읽는 법 · </span><span class="ch">5장 생애 주기 표 읽기</span></p>
+    <p class="r"><a href="./">차례</a> · <a href="#colophon">판</a></p>
+  </div>
+</header>
+<main>
+<article class="wrap prose" id="ch05" data-src="goethe-lang/docs/guide-human.md:72-91">
+<h1><span class="no">5.</span> 생애 주기 표 읽기</h1>
+<p>표의 한 행은 "이 상태에서, 이 사건이 오고, 이 조건이면, 다음 상태로 가면서, 이 사건들을 내보낸다"로 읽습니다.</p>
+<div class="scroll"><pre class="code" lang="en" translate="no"><code>| 6  | AwaitingPayment | PaymentDeclined, PaymentTimeout, Cancel | always | Cancelled | StockReleased per line |
+</code></pre></div>
+<p>결제 대기 중에 거절, 시간 초과, 취소 가운데 어느 것이 오든 주문은 취소되고 줄마다 재고 예약이 풀립니다.</p>
+<p>모든 상태와 모든 사건의 조합이 표 어딘가에 있어야 합니다. 한 칸은 넷 중 하나로 끝납니다.</p>
+<div class="scroll"><table class="tb"><thead><tr><th scope="col">결말</th><th scope="col">뜻</th><th scope="col">확인할 것</th></tr></thead><tbody><tr><th scope="row">다음 상태와 내보낼 사건</th><td>실제 동작</td><td>의도와 같은가요</td></tr><tr><th scope="row"><code lang="en" translate="no">ignored</code></th><td>아무 일도 없음</td><td>조용히 버려도 되는 사건인가요</td></tr><tr><th scope="row"><code lang="en" translate="no">impossible since ...</code></th><td>가정 아래에서는 오지 않음</td><td>근거로 든 문장이 그 주장을 뒷받침하나요</td></tr><tr><th scope="row"><code lang="en" translate="no">handled by ...</code></th><td>다른 기능의 몫</td><td>그 기능이 실제로 있나요</td></tr></tbody></table></div>
+<p>표는 행 번호 순으로 읽지 말고 상태별로 묶어 읽습니다. "취소된 주문에는 무엇이 올 수 있는가"처럼 묻습니다. <code lang="en" translate="no">place_order.goethe</code>의 11행이 그렇게 읽어야 보이는 칸입니다. 취소된 주문에 승인이 늦게 도착하면 환불을 요청합니다.</p>
+<figure class="plate" id="fig-5-1" data-src="goethe-lang/prototype/place_order.goethe:18-32"><figcaption>도판 5-1 · <code lang="en" translate="no">place_order.goethe</code> 18–32행 · 원문</figcaption><div class="scroll"><pre class="src" lang="en" translate="no"><span class="l" data-line="18">lifecycle Order.state                     resting: Draft, Paid, Cancelled
+</span><span class="l" data-line="19">  | #  | in              | on                                               | when                     | next            | emits                                    |
+</span><span class="l" data-line="20">  | 1  | Draft           | Submit                                           | all_lines_fit(order)     | AwaitingPayment | StockReserved per line, PaymentRequested |
+</span><span class="l" data-line="21">  | 2  | Draft           | Submit                                           | not all_lines_fit(order) | Draft           | OrderRejected                            |
+</span><span class="l" data-line="22">  | 3  | Draft           | Cancel                                           | always                   | Cancelled       | nothing                                  |
+</span><span class="l" data-line="23">  | 4  | Draft           | PaymentApproved, PaymentDeclined, PaymentTimeout | impossible since A1, T1, I4 |
+</span><span class="l" data-line="24">  | 5  | AwaitingPayment | PaymentApproved                                  | always                   | Paid            | OrderConfirmed                           |
+</span><span class="l" data-line="25">  | 6  | AwaitingPayment | PaymentDeclined, PaymentTimeout, Cancel          | always                   | Cancelled       | StockReleased per line                   |
+</span><span class="l" data-line="26">  | 7  | AwaitingPayment | Submit                                           | ignored |
+</span><span class="l" data-line="27">  | 8  | Paid            | Cancel                                           | handled by RefundOrder |
+</span><span class="l" data-line="28">  | 9  | Paid            | Submit, PaymentTimeout                           | ignored |
+</span><span class="l" data-line="29">  | 10 | Paid            | PaymentApproved, PaymentDeclined                 | impossible since A1 |
+</span><span class="l" data-line="30">  | 11 | Cancelled       | PaymentApproved                                  | always                   | Cancelled       | RefundRequested                          |
+</span><span class="l" data-line="31">  | 12 | Cancelled       | Submit, Cancel, PaymentDeclined, PaymentTimeout  | ignored |
+</span><span class="l" data-line="32">  requires checked, tested
+</span></pre></div></figure>
+<footer class="colophon" id="colophon">
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/guide-human.md</code> 72–91행 (파일의 sha256 <code lang="en" translate="no">9465b50639d5</code>)</p>
+<p>도판 5-1의 진술 · <code lang="en" translate="no">goethe-lang/prototype/place_order.goethe</code> (파일의 sha256 <code lang="en" translate="no">593096b3fc12</code>)</p>
+</footer>
+</article>
+</main>
+</body>
+</html>
