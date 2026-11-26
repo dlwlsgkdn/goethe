@@ -1,0 +1,61 @@
+feature RefundOrder                                  uses Commerce
+unapproved
+
+assumes
+  A1  RefundApproved, RefundDeclined: only after RefundSubmitted, at most 1 in total
+      if broken: drop, emit Alert
+      requires monitored
+  A2  opaque: PaymentGateway refunds at most once per idempotency key
+      if broken: emit Alert
+      requires assumed
+
+observes
+  received : Cancel, RefundApproved, RefundDeclined, RefundTimeout
+  emitted  : RefundSubmitted, RefundCompleted, Alert
+  state    : Refund.state, Stock.reserved
+  timer T1 : RefundTimeout: only after RefundSubmitted, at most 1 in total; if broken: drop, emit Alert
+
+lifecycle Refund.state                    resting: NotRequested, Refunded, RefundFailed
+  | #  | in             | on                                            | when   | next           | emits           |
+  | 1  | NotRequested   | Cancel                                        | always | AwaitingRefund | RefundSubmitted |
+  | 2  | NotRequested   | RefundApproved, RefundDeclined, RefundTimeout | impossible since A1, T1, I2 |
+  | 3  | AwaitingRefund | RefundApproved                                | always | Refunded       | RefundCompleted |
+  | 4  | AwaitingRefund | RefundDeclined, RefundTimeout                 | always | RefundFailed   | Alert           |
+  | 5  | AwaitingRefund | Cancel                                        | ignored |
+  | 6  | Refunded       | Cancel                                        | ignored |
+  | 7  | Refunded       | RefundApproved, RefundDeclined                | impossible since A1 |
+  | 8  | Refunded       | RefundTimeout                                 | ignored |
+  | 9  | RefundFailed   | RefundApproved                                | always | Refunded       | RefundCompleted |
+  | 10 | RefundFailed   | Cancel, RefundDeclined                        | ignored |
+  | 11 | RefundFailed   | RefundTimeout                                 | ignored |
+  requires checked, tested
+
+always
+  I1  for every refund in refunds: count of RefundSubmitted(refund) at most 1
+      requires checked, tested
+  I2  for every refund in refunds:
+      count of RefundSubmitted(refund) equals 1 exactly when not refund.state is one of NotRequested
+      requires checked, tested
+  I3  for every refund in refunds:
+      count of RefundCompleted(refund) equals 1 exactly when refund.state is one of Refunded
+      requires checked, tested
+  I4  for every refund in refunds:
+      whenever refund.state is one of RefundFailed: count of Alert(refund) at least 1
+      requires checked, tested
+  I5  for every refund in refunds: count of Alert(refund) at most 1
+      requires checked, tested
+
+within
+  L1  within 60 seconds of RefundSubmitted(refund): refund.state is one of Refunded, RefundFailed
+      requires checked, monitored
+
+policy
+  none
+
+delegated
+  D1  storage layout and retries toward PaymentGateway: free, using one idempotency key per order
+
+outside
+  O1  latency, throughput, cost, availability: SLO catalog and load tests
+  O2  full order amount in the refund request: the vocabulary has no amount, place not decided
+  O3  Order.state stays Paid: not observed here, Order.state belongs to the PlaceOrder lifecycle
