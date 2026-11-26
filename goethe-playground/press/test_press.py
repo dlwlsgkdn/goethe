@@ -3,8 +3,10 @@
 돌리는 법 (형제 모듈을 찾으려면 이 폴더에서 돌린다. 설계 8.4):
     cd goethe-playground/press && python3 -m unittest test_press
 """
+import html.parser
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -14,6 +16,7 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import build  # noqa: E402
+import markdown  # noqa: E402
 import runner  # noqa: E402
 
 runner.prepare(build.PROTOTYPE)
@@ -516,6 +519,250 @@ class QuestionWatchTest(unittest.TestCase):
                     f"(잰 check {', '.join(f'{x * s:.0f}' for x in checks)}ms 의 중앙값)")
             self.assertGreaterEqual(idle, self.FLOOR * g * s, said)
             self.assertLessEqual(idle * self.FLOOR, total * s, said)
+
+
+GUIDE_HUMAN = os.path.join(build.REPO, "goethe-lang", "docs", "guide-human.md")
+VOID = {"meta", "link", "br", "img", "input", "hr", "wbr", "source"}
+
+
+class _Page(html.parser.HTMLParser):
+    """지면을 읽어 태그의 짝과 글을 모은다. texts[id] 는 그 id 를 가진 요소의 textContent 다."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.stack, self.errors, self.order, self.attrs = [], [], [], []
+        self.texts, self._open = {}, []
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        self.order.append((tag, a))
+        self.attrs.append(a)
+        if tag in VOID:
+            return
+        self.stack.append(tag)
+        self._open.append(a.get("id"))
+        if a.get("id"):
+            self.texts.setdefault(a["id"], "")
+
+    def handle_endtag(self, tag):
+        if tag in VOID:
+            return
+        if not self.stack or self.stack[-1] != tag:
+            self.errors.append(f"</{tag}> 가 {self.stack[-1:] or '없음'} 을 닫습니다")
+            return
+        self.stack.pop()
+        self._open.pop()
+
+    def handle_data(self, data):
+        for i in self._open:
+            if i:
+                self.texts[i] += data
+
+
+def page(data):
+    p = _Page()
+    p.feed(data.decode("utf-8") if isinstance(data, bytes) else data)
+    p.close()
+    return p
+
+
+def text_of(fragment):
+    """HTML 조각의 textContent."""
+    p = page(f'<div id="x">{fragment}</div>')
+    return p.texts["x"]
+
+
+def one_chapter(body):
+    """5장 머리 한 줄 뒤에 body 를 둔 원고. body 의 첫 줄이 원고의 3행이다."""
+    return "## 5. 제목\n\n" + body + "\n"
+
+
+class MarkdownTest(unittest.TestCase):
+    """변환기는 5장에 필요한 구문만 읽고 모르는 구문에서 실패한다(3단계 산출물, 설계 8.2절)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.text = build.read_text(GUIDE_HUMAN)
+        cls.title, cls.first, cls.lines = markdown.chapter(cls.text, 5)
+        cls.blocks = markdown.parse(cls.lines, cls.first)
+
+    def test_chapter_five_is_lines_72_to_91(self):
+        self.assertEqual(self.title, "생애 주기 표 읽기")
+        self.assertEqual((self.first, self.first + len(self.lines) - 1), (72, 91))
+        self.assertEqual(self.text.split("\n")[self.first - 1], "## 5. 생애 주기 표 읽기")
+
+    def test_chapter_five_reads_as_these_blocks(self):
+        self.assertEqual([b["kind"] for b in self.blocks],
+                         ["chapter", "paragraph", "fence", "paragraph", "paragraph", "table", "paragraph"])
+        self.assertEqual([b["line"] for b in self.blocks], [72, 74, 76, 80, 82, 84, 91])
+        table = self.blocks[5]
+        self.assertEqual((len(table["head"]), len(table["rows"])), (3, 4))
+
+    def test_words_are_not_changed(self):
+        """낱말, 쉼표, 따옴표를 바꾸지 않는다(설계 3.2절 조판 원칙 1). 바뀌는 것은 HTML 의 꼴뿐이다."""
+        src = self.text.split("\n")
+        for b in self.blocks:
+            if b["kind"] == "paragraph":
+                self.assertEqual(text_of(markdown.render(b)), b["text"].replace("`", ""), b["line"])
+            if b["kind"] == "fence":
+                self.assertEqual(text_of(markdown.render(b)), "\n".join(src[b["line"]:b["end"] - 1]) + "\n")
+            if b["kind"] == "table":
+                rows = [src[b["line"] - 1]] + src[b["line"] + 1:b["end"]]
+                cells = [c.strip().replace("`", "") for r in rows for c in r[1:-1].split("|")]
+                got = page(markdown.render(b))
+                self.assertEqual(sum(1 for t, _ in got.order if t in ("th", "td")), len(cells))
+                self.assertEqual(text_of(markdown.render(b)), "".join(cells))
+
+    def test_inline_code_is_escaped_and_marked(self):
+        self.assertEqual(markdown.inline("가 `a<b & c` 나", 1),
+                         '가 <code lang="en" translate="no">a&lt;b &amp; c</code> 나')
+        self.assertEqual(markdown.inline("`가나`", 1), '<code translate="no">가나</code>')
+        b = markdown.parse(["## 5. 제목", "", "```", "a < b & `c`", "```"], 1)[1]
+        self.assertIn("a &lt; b &amp; `c`\n", markdown.render(b))
+
+    def test_unknown_syntax_fails_with_its_line(self):
+        cases = [
+            ("- 목록", 3, "목록"), ("* 목록", 3, "목록"), ("1. 번호", 3, "번호 목록"), ("> 인용", 3, "인용"),
+            ("### 소제목", 3, "제목"), ("# 큰 제목", 3, "제목"), ("---", 3, "가로줄"), ("    들여쓴 글", 3, "들여쓴 코드"),
+            ("가 **굵게** 나", 3, "강조(*)"), ("가 _기울임_ 나", 3, "강조(_)"), ("가 ~~취소~~ 나", 3, "취소선"),
+            ("[링크](x)", 3, "링크"), ("![그림](x)", 3, "그림"), ("<b>굵게</b>", 3, "HTML"), ("가 \\* 나", 3, "역슬래시"),
+            ("가 &amp; 나", 3, "문자 참조"), ("가 ``두 백틱`` 나", 3, "백틱 둘"), ("가 `짝없음 나", 3, "짝이 없는 백틱"),
+            ("끝에 공백 ", 3, "줄 끝의 공백"), ("첫 줄\n둘째 줄", 4, "여러 줄 문단"),
+            ("```goethe\nx\n```", 3, "언어 표시"), ("```\nx", 3, "닫지 않은 코드 블록"),
+            ("| a | b |\n| :-- | --- |\n| 1 | 2 |", 4, "구분 줄"), ("| a | b |\n| --- | --- |\n| 1 |", 5, "칸이 1개"),
+            ("| a | b |\n| --- | --- |\n| 1 | 2 |\n바로 붙은 글", 6, "빈 줄"), ("  두 칸 들인 글", 3, "줄 머리의 공백"),
+        ]
+        for body, line, what in cases:
+            with self.subTest(body=body):
+                _t, first, lines = markdown.chapter(one_chapter(body), 5)
+                with self.assertRaises(markdown.MarkdownError) as cm:
+                    markdown.parse(lines, first)
+                self.assertEqual(cm.exception.line, line)
+                self.assertIn(what, cm.exception.what)
+
+    def test_known_syntax_in_a_small_chapter(self):
+        _t, first, lines = markdown.chapter(one_chapter("문단 `코드`.\n\n| 가 | 나 |\n| --- | --- |\n| `x` | y |"), 5)
+        self.assertEqual([b["kind"] for b in markdown.parse(lines, first)], ["chapter", "paragraph", "table"])
+
+    def test_chapter_must_be_found_once(self):
+        with self.assertRaises(markdown.MarkdownError):
+            markdown.chapter("## 4. 앞\n\n글\n", 5)
+        with self.assertRaises(markdown.MarkdownError):
+            markdown.chapter("## 5. 하나\n\n## 5. 둘\n", 5)
+        title, first, lines = markdown.chapter("# 책\n\n## 5. 다섯\n\n글\n\n\n## 연습 1의 답\n\n답\n", 5)
+        self.assertEqual((title, first, lines), ("다섯", 3, ["## 5. 다섯", "", "글"]))
+
+
+class ChapterTest(unittest.TestCase):
+    """5장을 site/ch05.html 로 찍는다(3단계, PG-05a). 조판 지시서가 도판 5-1 을 붙인다."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.out = build.build_chapters()
+        cls.html = cls.out["ch05.html"].decode("utf-8")
+        cls.page = page(cls.html)
+        cls.imposition = build.read_json(build.IMPOSITION)
+
+    def imposition_with(self, **figure):
+        imp = json.loads(json.dumps(self.imposition))
+        imp["chapters"][0]["figures"][0].update(figure)
+        return imp
+
+    def test_builds_only_chapter_five_and_matches_the_committed_site(self):
+        self.assertEqual(list(self.out), ["ch05.html"])
+        self.assertEqual(build.read_bytes(os.path.join(build.SITE, "ch05.html")), self.out["ch05.html"])
+        self.assertEqual(build.build_chapters(), self.out)   # 두 번 찍어 같은 바이트
+
+    def test_page_is_well_formed(self):
+        self.assertEqual(self.page.errors, [])
+        self.assertEqual(self.page.stack, [])
+        self.assertTrue(self.html.startswith("<!doctype html>\n<html lang=\"ko\">"))
+
+    def test_running_head_names_the_book_and_the_chapter(self):
+        """면주는 sticky 한 줄이다: 책 이름 · 장 제목 / 차례 · 판 (설계 3.2절)."""
+        self.assertIn('<header class="runhead">', self.html)
+        self.assertIn('<span class="book">Goethe 읽는 법 · </span><span class="ch">5장 생애 주기 표 읽기</span>', self.html)
+        self.assertIn('<a href="#colophon">판</a>', self.html)
+        self.assertIn("colophon", self.page.texts)
+
+    def test_every_paragraph_of_the_manuscript_is_on_the_page(self):
+        text = self.page.texts["ch05"]
+        for b in markdown.parse(*reversed(markdown.chapter(build.read_text(GUIDE_HUMAN), 5)[1:])):
+            if b["kind"] == "paragraph":
+                self.assertIn(b["text"].replace("`", ""), text, b["line"])
+
+    def test_figure_follows_its_anchor_and_shows_the_source_lines(self):
+        fig = self.page.texts["fig-5-1"]
+        anchor = self.imposition["chapters"][0]["figures"][0]["after"]["paragraph_starts_with"]
+        self.assertLess(self.html.index(anchor), self.html.index('id="fig-5-1"'))
+        src = build.read_text(os.path.join(build.PROTOTYPE, "place_order.goethe")).split("\n")
+        self.assertTrue(src[17].startswith("lifecycle Order.state"))
+        self.assertEqual(src[31].strip(), "requires checked, tested")
+        want = "\n".join(src[17:32]) + "\n"
+        self.assertTrue(fig.endswith(want), fig[-200:])
+        self.assertIn("도판 5-1 · place_order.goethe 18–32행", fig)
+        lines = [a["data-line"] for t, a in self.page.order if t == "span" and "data-line" in a]
+        self.assertEqual(lines, [str(n) for n in range(18, 33)])
+
+    def test_fence_anchor_puts_the_figure_after_the_code_block(self):
+        """설계 8.2절의 예(fence_starts_with)도 읽는다."""
+        imp = self.imposition_with(after={"fence_starts_with": "| 6  | AwaitingPayment"})
+        h = build.build_chapters(imposition=imp)["ch05.html"].decode("utf-8")
+        self.assertLess(h.index("StockReleased per line |\n</code></pre>"), h.index('id="fig-5-1"'))
+        self.assertLess(h.index('id="fig-5-1"'), h.index("결제 대기 중에"))
+
+    def test_anchor_must_match_exactly_one_block(self):
+        for after in ({"paragraph_starts_with": "원고에 없는 문장"}, {"paragraph_starts_with": "표"},
+                      {"fence_starts_with": "| 7 "}, {"paragraph_starts_with": "| 6  | AwaitingPayment"}):
+            with self.subTest(after=after), self.assertRaises(build.BuildError):
+                build.build_chapters(imposition=self.imposition_with(after=after))
+
+    def test_build_stops_when_the_manuscript_changes_under_the_anchor(self):
+        text = build.read_text(GUIDE_HUMAN).replace("표는 행 번호 순으로 읽지 말고", "표는 행 번호의 차례로 읽지 말고")
+        with self.assertRaises(build.BuildError) as cm:
+            build.build_chapters(guide_text=text)
+        self.assertIn("조판 지시서", str(cm.exception))
+
+    def test_build_stops_on_unknown_syntax_in_the_chapter(self):
+        text = build.read_text(GUIDE_HUMAN).replace("모든 상태와 모든 사건의 조합이", "- 모든 상태와 모든 사건의 조합이")
+        with self.assertRaises(build.BuildError) as cm:
+            build.build_chapters(guide_text=text)
+        self.assertIn("guide-human.md:82: 모르는 구문입니다 (목록)", str(cm.exception))
+
+    def test_build_stops_on_unknown_keys_and_bad_figures(self):
+        bad = [
+            self.imposition_with(place="before"),
+            self.imposition_with(after={"paragraph_starts_with": "표는 행", "line": 91}),
+            self.imposition_with(show={"dir": "goethe-lang/prototype", "file": "place_order.goethe", "part": "lifecycle", "rows": 3}),
+            self.imposition_with(show={"dir": "goethe-lang/prototype", "file": "place_order.goethe", "part": "policies"}),
+            self.imposition_with(show={"dir": "goethe-lang/prototype", "file": "no_such.goethe", "part": "lifecycle"}),
+            self.imposition_with(id="6-1"),
+        ]
+        imp = json.loads(json.dumps(self.imposition))
+        imp["chapters"][0]["file"] = "five.html"
+        bad.append(imp)
+        imp = json.loads(json.dumps(self.imposition))
+        imp["manuscript"] = "goethe-lang/docs/guide-ai.md"
+        bad.append(imp)
+        for imp in bad:
+            with self.subTest(imp=json.dumps(imp, ensure_ascii=False)[-160:]), self.assertRaises(build.BuildError):
+                build.build_chapters(imposition=imp)
+
+    def test_page_asks_only_its_own_origin(self):
+        """글꼴과 양식을 같은 출처에서만 받는다(3단계 조건 6의 앞부분. 본명조는 PG-05d)."""
+        refs = [v for a in self.page.attrs for k, v in a.items() if k in ("href", "src")]
+        self.assertEqual(sorted(set(refs)), ["#colophon", "./", "fonts/GoetheMono-Regular.woff2", "static/book.css"])
+        css = build.read_text(os.path.join(build.STATIC, "book.css"))
+        self.assertNotIn("@import", css)
+        self.assertEqual(re.findall(r'url\("([^"]+)"\)', css),
+                         ["../fonts/GoetheMono-Regular.woff2", "../fonts/GoetheMono-Bold.woff2"])
+        for name in ("GoetheMono-Regular.woff2", "GoetheMono-Bold.woff2"):
+            self.assertIn(name, build.FONTS)
+
+    def test_book_css_is_copied_to_the_site(self):
+        self.assertIn("book.css", build.ASSETS)
+        self.assertEqual(build.read_bytes(os.path.join(build.SITE, "static", "book.css")),
+                         build.read_bytes(os.path.join(build.STATIC, "book.css")))
 
 
 class BuildTest(unittest.TestCase):
