@@ -1070,6 +1070,7 @@ class ExtendedMarkdownTest(unittest.TestCase):
             ("가\x85**a**", 3, "U+0085"), ("가\u2028나", 3, "U+2028"), ("| \xa0**a** |\n| --- |", 3, "U+00A0"),
             ("- a\n- b\n\n  \u3000", 6, "U+3000"), ("- a\n\n  \n- b", 5, "공백만"),
             ("**https://x.com**에서 받는다.", 3, "자동 링크"), ("www.x.com 에서", 3, "자동 링크"), ("a@b.co 로", 3, "자동 링크"),
+            ("me@.example 로", 3, "자동 링크"), ("```\n```", 3, "빈 코드 블록"),
             ("## 1. 절 ##", 3, "제목 끝"), ("⹃**「b」**", 3, "판마다"),
         ]
         for body, line, what in cases:
@@ -1226,6 +1227,13 @@ class GuideTest(unittest.TestCase):
         self.assertNotIn("generated", self.page.texts["guide"])
         self.assertIn("원고의 표지 주석 4줄은", self.html)
         self.assertNotIn(">python<", self.html)   # 코드 블록의 언어 표시도 찍지 않는다
+
+    def test_bold_inline_code_uses_the_bold_monospace(self):
+        """강조 안의 인라인 코드는 GitHub 처럼 굵게 찍힌다. code 의 굵기(400)를 이 쪽의 양식이 덮는다."""
+        css = build.read_text(os.path.join(build.STATIC, "book.css"))
+        self.assertIn(".guide strong code { font-weight: 700; }", css)
+        self.assertIn('src: url("../fonts/GoetheMono-Bold.woff2") format("woff2");\n  font-weight: 700;', css)
+        self.assertIn("<strong><code", self.html)
 
     def test_unknown_syntax_stops_the_build_with_its_line(self):
         """모르는 구문을 넣은 원고에서 빌드가 그 줄을 알리고 멈춘다(완료 조건 3)."""

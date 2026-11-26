@@ -44,7 +44,7 @@
               goethe-output 바로 다음 줄은 코드 블록이어야 한다. 목록 안에는 두지 않는다. 그 밖의 HTML 은 여전히 모른다
   글자 관문: 탭, 줄바꿈 밖의 제어 문자(CR, NUL 따위), 띄어쓰기 밖의 공백 문자(NBSP, U+3000 따위), 공백만 있는 줄은 코드
   블록 안까지 어디서든 받지 않는다. CommonMark 가 이 변환기와 다르게 읽기 때문이다. 인라인 코드 밖의 자동 링크(http://,
-  www., 전자 우편 주소 따위)와 제목 끝의 '#' 도 GitHub 이 다르게 찍으므로 멈춘다.
+  www., 전자 우편 주소 따위)와 제목 끝의 '#', 줄이 하나도 없는 코드 블록도 GitHub 이 다르게 찍으므로 멈춘다.
   넓힌 구문에서도 다른 깊이의 제목, '*' 나 '+' 의 목록, 여러 줄 항목, 항목 사이의 빈 줄, '*' 하나나 '***',
   닫지 않은 강조, 링크, HTML 따위는 모르는 구문이다.
 """
@@ -59,7 +59,7 @@ ANY_H2 = re.compile(r"^## ")
 FENCE = "```"
 LANG_FENCE = re.compile(r"^```([a-z][a-z0-9+-]*)$")
 CLOSE_LIKE = re.compile(r"^ {0,3}`{3,}[ \t]*$")
-AUTOLINK = re.compile(r"(?i)(?:https?://|ftp://|www\.|mailto:|xmpp:)|[A-Za-z0-9._+-]@[A-Za-z0-9_-]+\.")
+AUTOLINK = re.compile(r"(?i)(?:https?://|ftp://|www\.|mailto:|xmpp:)|[A-Za-z0-9._+-]@[A-Za-z0-9._-]")
 ATX_CLOSE = re.compile(r"(?:^| )#+$")
 BULLET = re.compile(r"^- (\S.*)$")
 ORDERED = re.compile(r"^(\d{1,9})\. (\S.*)$")
@@ -315,6 +315,9 @@ def parse(lines, first_line, sections=False, extended=False, nested=False):
                 j += 1
             if j == n:
                 raise MarkdownError(no, "닫지 않은 코드 블록")
+            if extended and j == i + 1:
+                # 줄이 없는 상자를 GitHub 은 빈 상자로, 이 변환기는 빈 줄 하나로 찍는다(render 는 끝에 줄바꿈을 붙인다)
+                raise MarkdownError(no, "빈 코드 블록", ln)
             block = {"kind": "fence", "line": no, "end": first_line + j, "text": "\n".join(lines[i + 1:j])}
             if extended:
                 block["lang"] = lang
