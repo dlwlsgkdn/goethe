@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""P-06: 소유자가 2026-11-25에 확정한 환불과 도서 대출의 어휘와 범위(결정 63, 64).
+"""P-06: 소유자가 2026-11-25에 확정한 환불과 도서 대출의 어휘와 범위(결정 64, 65).
 
   cd goethe-lang
   python3 -m unittest tests.test_p06_confirmed
