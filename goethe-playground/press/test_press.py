@@ -1271,6 +1271,322 @@ class GuideTest(unittest.TestCase):
         self.assertLess(cover.index('href="cheatsheet.html"'), cover.index('href="guide-ai.html"'))
 
 
+VOCABULARIES = ["goethe-lang/prototype/commerce.goethe", "goethe-lang/prototype/library.goethe",
+                "goethe-lang/tests/fixtures/approval/approval.goethe", "goethe-playground/frames/machine/todo/todo.goethe",
+                "goethe-playground/frames/seats/seats/seats.goethe", "goethe-lang/tests/fixtures/booking/booking.goethe"]
+
+
+def declared(text):
+    """어휘 파일의 선언을 원문의 줄에서 모은 잣대. 빌드와 검사기의 파서를 거치지 않는다.
+
+    줄의 맨 앞에서 시작하는 줄이 선언의 머리이고 들여쓴 줄이 그 내용이다(cheatsheet.md 1절의 들여쓰기). 주석은 첫 '--' 부터다.
+    {"entities": [(이름, [(필드, 타입)])], "events": [(이름, [인자], 효과 또는 None)], "defines": [(줄, [줄의 글])]}
+    """
+    ents, events, defines, cur = [], [], [], None
+    for no, raw in enumerate(text.split("\n"), 1):
+        ln = raw.split("--", 1)[0].rstrip()
+        if not ln.strip():
+            continue
+        if not ln[0].isspace():
+            word = ln.split()[0]
+            if word == "entity":
+                cur = ("entity", (ln.split()[1], []))
+                ents.append(cur[1])
+            elif word == "event":
+                m = re.match(r"event\s+(\w+)\s*(?:\(([^)]*)\))?", ln)
+                cur = ("event", [m.group(1), [x.strip() for x in (m.group(2) or "").split(",") if x.strip()], None])
+                events.append(cur[1])
+            elif word == "define":
+                cur = ("define", (no, [ln]))
+                defines.append(cur[1])
+            else:
+                cur = None
+        elif cur and cur[0] == "entity":
+            nm, _, ty = ln.strip().partition(":")
+            cur[1][1].append((nm.strip(), ty.strip()))
+        elif cur and cur[0] == "event" and ln.strip().startswith("effect:"):
+            cur[1][2] = ln.strip()[len("effect:"):].strip()
+        elif cur and cur[0] == "define":
+            cur[1][1].append(ln)
+    return {"entities": [(n, f) for n, f in ents], "events": [tuple(e) for e in events], "defines": defines}
+
+
+def vocab_sections(html_text):
+    """쪽의 어휘 절마다 (머리의 이름, 어휘 파일의 자리, 엔티티, 사건, 정의). 꼴은 declared 와 같다."""
+    body = html_text[html_text.index("</nav>"):html_text.index('<footer class="colophon"')]
+    out = []
+    for sec in re.split(r'<h2 id="s\d+">', body)[1:]:
+        name = text_of(sec[:sec.index("</h2>")]).split(None, 1)[1]
+        src = text_of(re.search(r'<p class="src">(.*?)</p>', sec).group(1))
+        ents = []
+        for tb in re.findall(r"<tbody>(.*?)</tbody>", sec.split("<h3>사건</h3>")[0].split("<h3>낱말의 정의</h3>")[0]):
+            ent = text_of(re.search(r"<th[^>]*>(.*?)</th>", tb).group(1))
+            fields = [(text_of(f), text_of(t)) for f, t in
+                      re.findall(r'<td data-label="필드">(.*?)</td><td(?: class="empty")? data-label="타입">(.*?)</td>', tb)]
+            # 행의 꼴: 엔티티의 칸이 필드의 행을 모두 덮고(rowspan), 뒤의 행은 필드의 칸으로 시작한다. 필드가 없으면 한 행이다
+            rows = re.findall(r"<tr>(.*?)</tr>", tb)
+            if fields:
+                assert len(rows) == len(fields) and rows[0].startswith(f'<th scope="rowgroup" rowspan="{len(rows)}">'), tb
+                assert all(r.startswith('<td data-label="필드">') for r in rows[1:]), tb
+            else:
+                assert len(rows) == 1 and rows[0].startswith('<th scope="row">'), tb
+            ents.append((ent, fields))
+        events = []
+        if "<h3>사건</h3>" in sec:
+            table = sec.split("<h3>사건</h3>")[1].split("</table>")[0]
+            for th, params, eff in re.findall(r'<tr><th scope="row">(.*?)</th><td[^>]*>(.*?)</td><td[^>]*>(.*?)</td></tr>', table):
+                events.append((text_of(th), [text_of(p) for p in re.findall(r"<code[^>]*>.*?</code>", params)], text_of(eff) or None))
+        defines = [(int(no), text_of(code).rstrip("\n").split("\n"))
+                   for no, code in re.findall(r'<pre class="code"[^>]*data-line="(\d+)"><code>(.*?)</code></pre>', sec, re.S)]
+        out.append((name, src, {"entities": ents, "events": events, "defines": defines}))
+    return out
+
+
+class _Texts(html.parser.HTMLParser):
+    """글 조각마다 (그 조각을 싼 태그들, 글)."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.stack, self.pieces = [], []
+
+    def handle_starttag(self, tag, attrs):
+        if tag not in VOID:
+            self.stack.append(tag)
+
+    def handle_endtag(self, tag):
+        if tag not in VOID:
+            self.stack.pop()
+
+    def handle_data(self, data):
+        if data.strip():
+            self.pieces.append((tuple(self.stack), data))
+
+
+class VocabularyPageTest(unittest.TestCase):
+    """도메인별 어휘 정리(PG-15): 예시 어휘 전부의 엔티티, 필드, 사건, 정의를 어휘 파일에서 뽑아 site/vocabulary.html 로 찍는다."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.out = build.build_vocabularies()
+        cls.html = cls.out["vocabulary.html"].decode("utf-8")
+        cls.page = page(cls.html)
+        cls.sections = vocab_sections(cls.html)
+
+    def copy_of(self, rel_path, old=None, new=None):
+        """어휘 파일 하나를 임시 폴더에 옮겨 적는다(old 를 new 로 바꿔). 그 경로를 돌려준다."""
+        text = build.read_text(os.path.join(build.REPO, *rel_path.split("/")))
+        if old is not None:
+            self.assertEqual(text.count(old), 1, old)
+            text = text.replace(old, new)
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d)
+        path = os.path.join(d, os.path.basename(rel_path))
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        return path
+
+    def test_builds_one_page_and_matches_the_committed_site(self):
+        self.assertEqual(list(self.out), ["vocabulary.html"])
+        self.assertEqual(build.read_bytes(os.path.join(build.SITE, "vocabulary.html")), self.out["vocabulary.html"])
+        self.assertEqual(build.build_vocabularies(), self.out)   # 두 번 찍어 같은 바이트
+
+    def test_page_is_well_formed_and_asks_only_its_own_origin(self):
+        self.assertEqual(self.page.errors, [])
+        self.assertEqual(self.page.stack, [])
+        refs = [v for a in self.page.attrs for k, v in a.items() if k in ("href", "src")]
+        self.assertEqual(sorted(set(refs)), sorted(["#colophon", "./", "fonts/GoetheMono-Regular.woff2", "static/book.css"]
+                                                   + [f"#s{n}" for n in range(1, 7)]))
+        self.assertNotIn("book.js", self.html)
+        self.assertIn("<title>도메인별 어휘 정리 · Goethe 가제본</title>", self.html)
+        self.assertIn('<span class="ch">도메인별 어휘 정리</span>', self.html)   # 면주
+        self.assertIn(f'<article class="wrap prose sheet vocab" id="vocab" data-src="{" ".join(VOCABULARIES)}">', self.html)
+        # 절의 자리(id)는 s1~s6 의 차례이고, 쪽의 id 는 겹치지 않는다
+        self.assertEqual([a.get("id") for t, a in self.page.order if t == "h2"], [f"s{n}" for n in range(1, 7)])
+        ids = [a["id"] for a in self.page.attrs if a.get("id")]
+        self.assertEqual(len(ids), len(set(ids)))
+        # 표의 머리는 칸의 data-label 과 같은 차례다(엔티티 표와 사건 표)
+        for thead, first in re.findall(r"<thead>(.*?)</thead><tbody>(.*?)</tr>", self.html):
+            heads = re.findall(r'<th scope="col">(.*?)</th>', thead)
+            self.assertIn(heads, (["엔티티", "필드", "타입"], ["사건", "인자", "효과"]))
+            self.assertEqual(re.findall(r'data-label="(.*?)"', first), heads[1:])
+
+    def test_contents_list_the_sections_in_order(self):
+        """쪽 머리 뒤의 차례가 절과 하나씩, 같은 번호와 이름과 차례로 맞는다."""
+        nav = self.html[self.html.index('<nav class="toc"'):self.html.index("</nav>")]
+        items = re.findall(r'<li><a href="#s(\d+)">(\d+)\. <span lang="en">(.*?)</span></a></li>', nav)
+        self.assertEqual(items, [(str(k), str(k), n) for k, (n, _s, _d) in enumerate(self.sections, 1)])
+        self.assertEqual(nav.count("<li"), len(self.sections))
+
+    def test_scope_is_every_example_vocabulary(self):
+        """범위는 예시 어휘 전부다: prototype 의 어휘 둘과 틀의 견본이 쓰는 어휘 넷. 새 어휘 틀의 base 는 넣지 않는다."""
+        self.assertEqual([build.rel(p) for p in build.example_vocabularies()], VOCABULARIES)
+        self.assertEqual([(n, s) for n, s, _d in self.sections],
+                         list(zip(["Commerce", "Library", "Approval", "Todo", "Seats", "Booking"], VOCABULARIES)))
+        base = build.read_json(os.path.join(build.FRAMES, "newvocab", "card.json"))["base"]["vocab"]
+        self.assertEqual(build.vocab_name(base), "Lockers")
+        self.assertNotIn("Lockers", self.html)
+        self.assertNotIn("Parcel", self.html)
+
+    def test_every_declaration_is_on_the_page_one_for_one(self):
+        """어휘 파일의 선언(엔티티와 그 필드, 사건, 정의)과 쪽의 항목이 하나씩, 같은 차례로 맞는다(완료 조건 1).
+
+        잣대는 빌드도 파서도 아닌 원문의 줄이다(declared). 정의는 원문의 줄 그대로다(주석과 줄 끝 공백만 뺌)."""
+        counts = []
+        raw = re.split(r'<h2 id="s\d+">', self.html[self.html.index("</nav>"):self.html.index('<footer class="colophon"')])[1:]
+        for (name, src, got), sec in zip(self.sections, raw):
+            with self.subTest(vocab=name):
+                want = declared(build.read_text(os.path.join(build.REPO, *src.split("/"))))
+                self.assertEqual(got, want)
+                # 절 전체를 다시 센다. 같은 항목이 두 번 찍히거나 표가 둘이면 위의 견줌이 놓쳐도 여기서 걸린다
+                self.assertEqual(len(re.findall(r'<th scope="row(?:group)?"', sec)), len(want["entities"]) + len(want["events"]))
+                self.assertEqual(sec.count('<td data-label="필드">'), sum(len(f) for _e, f in want["entities"]))
+                self.assertEqual(sec.count("<pre"), len(want["defines"]))
+                for h3, n in (("엔티티와 필드", want["entities"]), ("사건", want["events"]), ("낱말의 정의", want["defines"])):
+                    self.assertEqual(sec.count(f"<h3>{h3}</h3>"), 1 if n else 0)
+                self.assertEqual(sec.count("<table"), bool(want["entities"]) + bool(want["events"]))
+                counts.append((len(want["entities"]), sum(len(f) for _e, f in want["entities"]),
+                               len(want["events"]), len(want["defines"])))
+        self.assertEqual(counts, [(6, 16, 7, 7), (3, 6, 12, 7), (1, 1, 0, 0), (1, 1, 0, 0), (3, 6, 2, 2), (2, 5, 0, 4)])
+        has_room = [d for _n, _s, g in self.sections for d in g["defines"] if d[1][0].startswith("define has_room")]
+        self.assertEqual(len(has_room[0][1]), 3)   # 여러 줄의 정의도 줄을 그대로 둔다
+
+    def test_words_are_from_the_vocabulary_files(self):
+        """쪽의 글은 머리말과 표의 머리 말고는 모두 그 절의 어휘 파일에서 온다(완료 조건 2)."""
+        heads = {"엔티티와 필드", "사건", "낱말의 정의", "엔티티", "필드", "타입", "인자", "효과"}
+        body = self.html[self.html.index("</nav>") + len("</nav>"):self.html.index('<footer class="colophon"')]
+        checked = 0
+        for k, sec in enumerate(re.split(r'(?=<h2 id="s\d+">)', body)[1:]):
+            src = VOCABULARIES[k]
+            # 견주는 글은 주석(첫 '--' 부터)을 지운 원문이다. 주석의 글이 쪽에 실리면 실패한다
+            text = "\n".join(ln.split("--", 1)[0] for ln in build.read_text(os.path.join(build.REPO, *src.split("/"))).split("\n"))
+            p = _Texts()
+            p.feed(sec)
+            for tags, piece in p.pieces:
+                if piece.strip() in heads or piece == ", " or re.fullmatch(rf"{k + 1}\.", piece.strip()) or piece == src:
+                    continue
+                with self.subTest(vocab=src, piece=piece[:40]):
+                    self.assertTrue("code" in tags or tags[-2:] == ("h2", "span"), tags)   # 어휘의 이름은 절의 머리다
+                    self.assertNotIn("--", piece)   # 주석은 싣지 않는다
+                    for line in piece.rstrip("\n").split("\n"):
+                        self.assertIn(line.strip(), text)
+                checked += 1
+        self.assertGreater(checked, 150)
+
+    def test_the_parser_decides_what_is_read(self):
+        """검사기의 파서가 읽지 못하는 어휘에서 빌드가 그 파일과 줄을 알리고 멈춘다."""
+        path = self.copy_of(VOCABULARIES[0], "owner: human", "owner: robot")
+        with self.assertRaises(build.BuildError) as cm:
+            build.build_vocabularies([path])
+        self.assertIn(f"{build.rel(path)}:1: 검사기가 어휘를 읽지 못합니다", str(cm.exception))
+        self.assertIn("robot", str(cm.exception))
+
+    def test_text_that_disagrees_with_the_parser_stops_the_build(self):
+        """원문에서 찾은 글이 파서가 읽은 것과 맞지 않으면 쪽에 싣지 않고 멈춘다(같은 이름의 엔티티 선언이 둘)."""
+        path = self.copy_of(VOCABULARIES[1], "entity Copy\n  title : Title\n",
+                            "entity Copy\n  title : Title\n\nentity Copy\n  shelf : Shelf\n")
+        with self.assertRaises(build.BuildError) as cm:
+            build.build_vocabularies([path])
+        self.assertIn("entity 선언 4개를 검사기가 엔티티 3개로 읽었습니다", str(cm.exception))
+
+    def test_definitions_show_only_lines_the_parser_read(self):
+        """정의는 원문 그대로 보이되, 파서가 버린 줄이 묶음에 있으면 쪽이 검사기와 다른 식을 보이게 되므로 멈춘다.
+
+        since 뒤에 이어 쓴 줄과 'is' 앞의 줄은 파서가 본문으로 읽지 않는다(free 의 본문이 show.capacity 로 읽힌다)."""
+        cases = [
+            ("  is show.capacity - show.held\n  since BookSeats.I1\n",
+             "  is show.capacity\n  since BookSeats.I1\n  - show.held\n", 17),
+            ("define free(show) : Count\n", "define free(show) : Count\n  show.held at most show.capacity\n", 17),
+            ("  since BookSeats.I1\n", "  since BookSeats.I1\n  since BookSeats.I2\n", 17),
+        ]
+        for old, new, line in cases:
+            with self.subTest(new=new[:30]), self.assertRaises(build.BuildError) as cm:
+                build.build_vocabularies([self.copy_of(VOCABULARIES[4], old, new)])
+            self.assertIn(f":{line}: 정의 free 에 검사기가 읽지 않은 줄이 있습니다", str(cm.exception))
+        # 머리줄의 ')' 뒤에서 ': ' 로 시작하지 않는 글은 파서가 읽지 않는다(결과 타입이 없는 정의로 읽힌다)
+        for tail in (" -> Count", " since BookSeats.I1"):
+            with self.subTest(tail=tail), self.assertRaises(build.BuildError) as cm:
+                build.build_vocabularies([self.copy_of(VOCABULARIES[4], "define free(show) : Count\n", f"define free(show){tail}\n")])
+            self.assertIn(":17: 정의 free 의 머리줄에 검사기가 읽지 않은 글이 있습니다", str(cm.exception))
+        # since 를 is 앞에 써도 파서는 둘 다 읽는다. 그대로 싣는다
+        path = self.copy_of(VOCABULARIES[4], "  is show.capacity - show.held\n  since BookSeats.I1\n",
+                            "  since BookSeats.I1\n  is show.capacity - show.held\n")
+        (_n, _s, sec), = vocab_sections(build.build_vocabularies([path])["vocabulary.html"].decode("utf-8"))
+        self.assertEqual(sec["defines"][0][1][1:], ["  since BookSeats.I1", "  is show.capacity - show.held"])
+        # 줄을 나눠 쓴 본문과 근거는 그대로 싣는다
+        path = self.copy_of(VOCABULARIES[4], "  is show.capacity - show.held\n", "  is show.capacity\n     - show.held\n")
+        (_n, _s, sec), = vocab_sections(build.build_vocabularies([path])["vocabulary.html"].decode("utf-8"))
+        self.assertEqual(sec["defines"][0][1], ["define free(show) : Count", "  is show.capacity", "     - show.held",
+                                                "  since BookSeats.I1"])
+
+    def test_duplicate_names_stop_the_build(self):
+        """같은 이름의 정의나 사건이 둘이면 파서는 뒤의 것으로 앞의 것을 덮는다. 쪽에 하나씩 싣지 못하므로 멈춘다."""
+        cases = [("event Return(loan)\n", "event Return(loan)\nevent Borrow(member)\n", "event 선언 13개를 검사기가 사건 12개로"),
+                 ("-- 회원에게 연체된", "define has_room(member) : yes or no\n  is member.on_loan at most 0\n\n-- 회원에게 연체된",
+                  "define 선언 8개를 검사기가 정의 7개로")]
+        for old, new, what in cases:
+            with self.subTest(what=what), self.assertRaises(build.BuildError) as cm:
+                build.build_vocabularies([self.copy_of(VOCABULARIES[1], old, new)])
+            self.assertIn(what, str(cm.exception))
+
+    def test_entity_shadowed_by_a_later_head_stops_the_build(self):
+        """파서는 'entity' 로 시작하는 머리줄을 모두 엔티티로 읽고 이름이 같으면 뒤의 것으로 덮는다('entity: Copy' 도)."""
+        path = self.copy_of(VOCABULARIES[1], "entity Copy\n  title : Title\n", "entity Copy\n  title : Title\n\nentity: Copy\n  title : Name\n")
+        with self.assertRaises(build.BuildError) as cm:
+            build.build_vocabularies([path])
+        self.assertIn("entity 선언 4개를 검사기가 엔티티 3개로", str(cm.exception))
+
+    def test_vocabulary_without_a_name_stops_the_build(self):
+        """첫 줄을 읽지 못해 이름이 없는 어휘(BOM 으로 시작하는 파일 따위)도 그 파일을 알리고 멈춘다."""
+        path = self.copy_of(VOCABULARIES[2], "vocabulary Approval", "\ufeffvocabulary Approval")
+        with self.assertRaises(build.BuildError) as cm:
+            build.build_vocabularies([path])
+        self.assertIn(f"{build.rel(path)}:1: 검사기가 어휘의 이름을 읽지 못했습니다", str(cm.exception))
+
+    def test_a_checker_crash_is_a_build_error(self):
+        """파서가 메시지를 달지 못하고 멈춘 어휘(머리만 있는 event 줄)도 Traceback 이 아니라 그 파일을 알리고 멈춘다."""
+        path = self.copy_of(VOCABULARIES[1], "event Return(loan)\n", "event\n")
+        with self.assertRaises(build.BuildError) as cm:
+            build.build_vocabularies([path])
+        self.assertIn(f"{build.rel(path)}: 검사기가 어휘를 읽다가 멈췄습니다", str(cm.exception))
+
+    def test_the_page_follows_the_vocabulary_file(self):
+        """어휘 파일이 바뀌면 다음 빌드의 쪽도 따라 바뀐다. 커밋된 쪽은 낡은 것이 되어 build.py --check 가 잡는다."""
+        path = self.copy_of(VOCABULARIES[4], "  held     : Count\n",
+                            "  held     : Count\n  closed   : one of No, Yes\n\nevent ShowClosed(booking)\n"
+                            "\nentity Venue\n\nentity Note\n  memo :\n\nevent Ping\n")
+        got = build.build_vocabularies([path])["vocabulary.html"].decode("utf-8")
+        (_n, _s, sec), = vocab_sections(got)
+        self.assertIn(("closed", "one of No, Yes"), dict(sec["entities"])["Show"])
+        self.assertIn(("ShowClosed", ["booking"], None), sec["events"])
+        # 필드가 없는 엔티티, 타입이 빈 필드, 인자가 없는 사건도 파서가 읽은 대로 싣는다
+        self.assertEqual(dict(sec["entities"])["Venue"], [])
+        self.assertEqual(dict(sec["entities"])["Note"], [("memo", "")])
+        self.assertIn(("Ping", [], None), sec["events"])
+        self.assertEqual(sec, declared(build.read_text(path)))
+        self.assertNotIn(build.sha256(build.read_bytes(os.path.join(build.REPO, VOCABULARIES[4])))[:12], got)
+
+    def test_colophon_names_every_file_and_its_hash(self):
+        for src in VOCABULARIES:
+            data = build.read_bytes(os.path.join(build.REPO, *src.split("/")))
+            lines = data.decode("utf-8").split("\n")
+            last = len(lines) - (1 if lines[-1] == "" else 0)
+            self.assertIn(f"{src}</code> 1–{last}행 (파일의 sha256 <code lang=\"en\" translate=\"no\">{build.sha256(data)[:12]}</code>)",
+                          self.html)
+        self.assertIn("parse_vocab", self.page.texts["colophon"])
+
+    def test_glyphs_are_all_in_the_committed_fonts(self):
+        counts = build.check_glyphs({"vocabulary.html": self.html}, {}, {})
+        self.assertGreater(counts["본문"], 50)
+        self.assertGreater(counts["고정폭"], 50)
+
+    def test_cover_links_the_page_and_the_font_tool_reads_it(self):
+        cover = build.read_text(os.path.join(build.SITE, "index.html"))
+        self.assertIn('<a href="vocabulary.html">도메인별 어휘 정리</a>', cover)
+        self.assertLess(cover.index('href="guide-ai.html"'), cover.index('href="vocabulary.html"'))
+        tool = build.read_text(os.path.join(build.PLAYGROUND, "tools", "fetch_fonts.py"))
+        self.assertIn("chapters.update(build.build_vocabularies())", tool)
+
+
 def demo_lines(first, last):
     """demo_output.txt 의 first~last 행(1부터, 끝 포함)을 줄바꿈과 함께 이은 글."""
     lines = build.read_text(os.path.join(build.PROTOTYPE, "demo_output.txt")).split("\n")
