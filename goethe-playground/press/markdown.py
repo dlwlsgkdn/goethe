@@ -243,10 +243,10 @@ def render(block, labels=False):
             # 좁은 화면에서 행을 칸마다 한 줄로 쌓을 때 칸 앞에 붙일 머리(static/book.css 의 .sheet). 글자는 머리줄의 글이다
             rows = []
             lab = [html.escape(x, quote=True) for x in block["labels"]]
+            empty = ' class="empty"'   # 빈 칸은 쌓을 때 감춘다
             for r in block["rows"]:
                 cells = [f'<th scope="row" data-label="{lab[0]}">{r[0]}</th>']
-                cells += [f'<td data-label="{lab[k]}"{"" if c else " class=\"empty\""}>{c}</td>'
-                          for k, c in enumerate(r) if k]
+                cells += [f'<td data-label="{lab[k]}"{"" if c else empty}>{c}</td>' for k, c in enumerate(r) if k]
                 rows.append("<tr>" + "".join(cells) + "</tr>")
         return ('<div class="scroll"><table class="tb">'
                 f"<thead><tr>{head}</tr></thead><tbody>{''.join(rows)}</tbody></table></div>")
