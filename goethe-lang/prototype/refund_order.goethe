@@ -44,6 +44,11 @@ always
       requires checked, tested
   I5  for every refund in refunds: count of Alert(refund) at most 1
       requires checked, tested
+  I6  for every refund in refunds: count of RefundCompleted(refund) equals count of RefundApproved(refund)
+      requires checked, tested
+  I7  for every refund in refunds:
+      whenever count of RefundDeclined(refund) at least 1: refund.state is one of RefundFailed
+      requires checked, tested
 
 within
   L1  within 60 seconds of RefundSubmitted(refund): refund.state is one of Refunded, RefundFailed
