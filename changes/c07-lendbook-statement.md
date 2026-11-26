@@ -17,5 +17,5 @@ C-07의 할 일 1(진술 세션)을 도서 대출 하나에 대해 했습니다.
 goethe-lang의 C-07(도서 대출의 진술)에 맞춰 `site/`를 다시 찍었습니다(`python3 goethe-playground/press/build.py`, `goethe-lang/docs/work/claude-code.md` §5.3). playground의 원본(`press/`, `static/`, `frames/`)은 고치지 않았습니다.
 
 - **예시 파일**(`site/engine/examples.json`): 새 예시 `lend_book.goethe`가 들어갔습니다.
-- **목록**(`site/engine/manifest.json`): 예시 파일 목록(12개에서 13개)과 해시가 바뀌었습니다.
+- **목록**(`site/engine/manifest.json`): 예시 파일 목록(13개에서 14개)과 해시가 바뀌었습니다.
 - **실험 페이지의 기대 출력**(`site/lab/expected.json`): 예시 묶음의 해시만 바뀌었습니다. 시연(`demo_output.txt`)의 출력은 그대로입니다.
