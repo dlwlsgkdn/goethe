@@ -845,7 +845,9 @@ class TypesetTest(unittest.TestCase):
             if not getattr(feat, "rows", None):
                 continue
             with self.subTest(path=build.rel(path)):
-                build.check_words(feat, build.read_text(path).split("\n"), 1, build.rel(path))
+                lines = build.read_text(path).split("\n")
+                build.check_words(feat, lines, 1, build.rel(path))
+                build.check_words(feat, lines, 1, build.rel(path), typeset.lifecycle_table(feat, {}, "", "fig-x"))
                 seen += 1
         self.assertGreaterEqual(seen, 10)
 
@@ -856,7 +858,7 @@ class TypesetTest(unittest.TestCase):
         """on / when / next / emits 는 16 + 24 + 15 + 23 자이고 반각 7px, 칸 사이 12px 이다(설계 3.3절)."""
         self.assertEqual(typeset.column_px(self.feat.rows),
                          {"on": 16 * 7 + 12, "when": 24 * 7 + 12, "next": 15 * 7 + 12, "emits": 23 * 7})
-        self.assertIn('<table class="lc" style="width:622px">', self.table)
+        self.assertIn('<table class="lc" lang="en" translate="no" style="width:622px">', self.table)
         self.assertLessEqual(sum(typeset.column_px(self.feat.rows).values()), 612)   # 판면 612px 에 든다
         self.assertEqual(typeset.width("가a"), 3)
 
@@ -868,10 +870,30 @@ class TypesetTest(unittest.TestCase):
     def test_results_sit_under_their_row(self):
         """행에 걸린 결과는 그 행 바로 아래에 판면 폭으로 편다. 라벨은 교정지의 그 줄로 잇는다(설계 3.4절 2)."""
         after8 = self.table.split('id="fig-t-r8"', 1)[1].split("</tr>", 1)[1]
-        self.assertTrue(after8.startswith('<tr class="res"><td></td><td colspan="4"><p class="msg">'), after8[:120])
+        self.assertTrue(after8.startswith('<tr class="res"><td></td><td colspan="4" lang="ko"><p class="msg">'), after8[:120])
         k = self.text.split("\n").index("  참고  lifecycle #8 은 RefundOrder 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다")
         self.assertIn(f'<a href="#fig-t-p{k + 1}"><span class="lab">참고</span></a> lifecycle #8 은', after8)
         self.assertEqual(self.table.count('class="res"'), 1)
+
+    def test_each_result_links_to_its_own_proof_line(self):
+        """같은 문장의 진단이 둘이거나 한 문장이 다른 줄의 앞부분이어도 제 줄로 잇는다(검사기가 찍는 차례)."""
+        def d(label, msg, who=None):
+            return {"label": label, "message": msg, "who": who}
+        twins = [d("오류", "공허함: 이 행에 도달하는 시나리오가 없습니다", "lifecycle #2"),
+                 d("오류", "공허함: 이 행에 도달하는 시나리오가 없습니다", "lifecycle #3a")]
+        prefix = [d("오류", "빈칸에 도달: 상태 Draft 에서 사건 CancelNow", "lifecycle"),
+                  d("오류", "빈칸에 도달: 상태 Draft 에서 사건 Cancel", "lifecycle")]
+        text = ("[2/4] 유한 범위 탐색\n"
+                "  오류  [lifecycle #2] 공허함: 이 행에 도달하는 시나리오가 없습니다\n"
+                "  오류  [lifecycle #3a] 공허함: 이 행에 도달하는 시나리오가 없습니다\n"
+                "  오류  [lifecycle] 빈칸에 도달: 상태 Draft 에서 사건 CancelNow\n"
+                "  오류  [lifecycle] 빈칸에 도달: 상태 Draft 에서 사건 Cancel\n")
+        result = {"diagnostics": twins + prefix}
+        where = typeset.proof_map(result, typeset.proof_lines(text))
+        self.assertEqual([where.get(id(x)) for x in twins + prefix], [1, 2, 3, 4])
+        self.assertEqual(typeset.proof_line_of(prefix[1], {"diagnostics": prefix[::-1]}, text), 4)   # 차례가 어긋나도 글자로 맞춘다
+        self.assertEqual(typeset.proof_map({"diagnostics": [d("오류", "없는 문장")]}, ["  오류  있는 문장"]), {})
+        self.assertTrue(typeset.printed_as(d("오류", "x 가 틀렸습니다"), "오류: f.goethe:3: x 가 틀렸습니다"))
 
     def test_an_empty_cell_is_a_dotted_row_in_its_state_group(self):
         """11행을 지우면 빈칸 (Cancelled, PaymentApproved) 이 Cancelled 묶음의 점선 빈 행이 되고, 그 아래에 닫힘과
@@ -889,12 +911,16 @@ class TypesetTest(unittest.TestCase):
         self.assertEqual(self.mtable.count('class="empty"'), 1)
 
     def test_empty_cell_of_a_state_without_rows_gets_its_own_group(self):
-        result = {"diagnostics": [{"code": "empty-cell", "label": "오류", "severity": "error", "message": "빈칸",
-                                   "params": {"state": "Gone", "event": "E"},
-                                   "location": {"section": "lifecycle", "row": None}}]}
+        """행이 하나도 없는 상태의 빈칸들은 표 끝에 그 상태의 묶음 하나로 모인다."""
+        def empty(state, event):
+            return {"code": "empty-cell", "label": "오류", "severity": "error", "message": f"빈칸 {state} {event}",
+                    "params": {"state": state, "event": event}, "location": {"section": "lifecycle", "row": None}}
+        result = {"diagnostics": [empty("Gone", "E"), empty("Gone", "F"), empty("Lost", "E"), empty("Gone", "G")]}
         t = typeset.lifecycle_table(self.feat, result, "", "fig-t")
-        self.assertEqual(self.rows_by_group(t)[-1], ["Gone", []])
-        self.assertIn('data-cell="Gone E"', t)
+        self.assertEqual([g[0] for g in self.rows_by_group(t)][-2:], ["Gone", "Lost"])
+        self.assertEqual(t.count('<tbody data-in="Gone">'), 1)
+        gone = t.split('<tbody data-in="Gone">', 1)[1].split("</tbody>", 1)[0]
+        self.assertEqual(re.findall(r'data-cell="([^"]*)"', gone), ["Gone E", "Gone F", "Gone G"])
 
     def test_verdict_line(self):
         """판정 줄은 결과와 라벨별 개수다. 개수는 교정지의 첫 그 줄로 잇는다(설계 3.4절 1, 3.1절의 와이어프레임)."""
@@ -902,6 +928,7 @@ class TypesetTest(unittest.TestCase):
         self.assertNotIn("spot", typeset.verdict_line(self.result, self.text, "fig-t"))
         v = typeset.verdict_line(self.mresult, self.mtext, "fig-t")
         self.assertEqual(text_of(v), "결과: 실패 · 오류 3 · 충돌 1")
+        self.assertIn('<span class="lab">결과: 실패</span>', v)   # 별색은 고치라는 곳(개수)에만
         lines = self.mtext.split("\n")
         self.assertIn(f'href="#fig-t-p{lines.index("  오류  빈칸: 상태 Cancelled 에서 사건 PaymentApproved 에 대한 행이 없습니다") + 1}"', v)
         self.assertIn(f'href="#fig-t-p{[k for k, ln in enumerate(lines) if ln.startswith("  충돌  E2")][0] + 1}"', v)
@@ -933,9 +960,23 @@ class TypesetTest(unittest.TestCase):
     def test_only_label_words_at_the_head_of_a_line_get_the_spot(self):
         sheet = typeset.proof_sheet(self.mtext, "fig-t")
         self.assertEqual(sheet.count('<span class="lab spot">'), 4)   # 오류 셋, 충돌 하나
-        self.assertIn('<span class="pl" id="fig-t-p4">  <span class="lab spot">오류</span>  빈칸:', sheet)
+        self.assertIn('<span class="pl" id="fig-t-p4" style="--h:8ch">  <span class="lab spot">오류</span>  빈칸:', sheet)
         self.assertNotIn("spot", typeset.proof_sheet(self.text, "fig-t"))
         self.assertIn('<span class="lab spot">오류</span>: a.goethe:1: x', typeset.proof_sheet("오류: a.goethe:1: x\n", "fig-t"))
+
+    def test_wrapped_lines_hang_where_their_text_starts(self):
+        self.assertEqual([typeset.hang_of(x) for x in ("기능 PlaceOrder", "  통과  상태", "       ⇒ o1:", "        시나리오: S",
+                                                        "  #1  Submit(o1)", "", "오류: f:1: x")], [2, 8, 9, 8, 2, 2, 2])
+        self.assertNotIn("style=", typeset.proof_sheet("기능 F\n", "fig-t"))
+
+    def test_table_is_english_and_results_under_rows_are_korean(self):
+        """Goethe 낱말에는 lang="en" 을 준다(설계 3.8절). 행 아래의 검사기 문장은 한국어다."""
+        self.assertTrue(self.table.startswith('<table class="lc" lang="en" translate="no"'))
+        self.assertEqual(self.table.count('lang="ko"'), self.table.count('class="res"'))
+        self.assertEqual(text_of(re.search(r"<caption>.*?</caption>", self.table).group(0)),
+                         "lifecycle Order.state resting: Draft, Paid, Cancelled")
+        head = build.read_text(os.path.join(build.PROTOTYPE, "place_order.goethe")).split("\n")[17]
+        self.assertEqual(" ".join(head.split()), "lifecycle Order.state resting: Draft, Paid, Cancelled")   # 낱말을 더하지 않음
 
     def test_proof_sheet_marks_lines_changed_from_the_printed_state(self):
         """인쇄 상태와 줄 단위로 견줘 달라진 줄에만 표시를 단다(설계 3.4절 4). 같은 글이면 표시가 없다."""
@@ -1008,15 +1049,38 @@ class PlateTest(unittest.TestCase):
         self.assertIn("결과: 실패 · 오류 3 · 충돌 1", p.texts["fig-5-1"])
         self.assertIn("이 도판 밖: observes, examples E2", p.texts["fig-5-1"])
 
+    def test_printed_cells_are_the_source_cells_in_order(self):
+        """찍힌 표의 칸(<th scope=row>, 묶음 머리, <td>)을 차례대로 읽으면 원문의 칸이다(조판 원칙 1)."""
+        src = build.read_text(os.path.join(build.PROTOTYPE, "place_order.goethe")).split("\n")
+        table = re.search(r'<table class="lc".*?</table>', self.html).group(0)
+        rows = build.printed_rows(table)
+        self.assertEqual(list(rows), [str(n) for n in range(1, 13)])
+        for rid, cells in rows.items():
+            self.assertEqual(cells, build.source_cells(src[18 + int(rid)]), rid)
+
     def test_build_stops_when_the_table_would_change_words(self):
-        saved = typeset.row_cells
+        """칸의 낱말이 바뀌거나, 열의 차례가 바뀌거나, 행이 빠지면 빌드가 멈춘다. 찍힌 HTML 을 견준다."""
+        saved_cells, saved_table = typeset.row_cells, typeset.lifecycle_table
+        swap = ('<td>Submit</td><td>not all_lines_fit(order)</td><td>Draft</td>',
+                '<td>Submit</td><td>Draft</td><td>not all_lines_fit(order)</td>')
+        breakers = [
+            ("cells", lambda r: dict(saved_cells(r), when="ALWAYS") if "when" in saved_cells(r) else saved_cells(r)),
+            ("table", lambda *a: saved_table(*a).replace(*swap)),
+            ("table", lambda *a: re.sub(r'<tr id="[^"]*-r7".*?</tr>', "", saved_table(*a))),
+        ]
         try:
-            typeset.row_cells = lambda r: dict(saved(r), when="ALWAYS") if "when" in saved(r) else saved(r)
-            with self.assertRaises(build.BuildError) as cm:
-                build.build_chapters()
-            self.assertIn("원문과 다릅니다", str(cm.exception))
+            for what, fn in breakers:
+                with self.subTest(what=what):
+                    if what == "cells":
+                        typeset.row_cells = fn
+                    else:
+                        typeset.lifecycle_table = fn
+                    with self.assertRaises(build.BuildError) as cm:
+                        build.build_chapters()
+                    self.assertRegex(str(cm.exception), "원문과 다릅니다|진술의 행과 다릅니다")
+                    typeset.row_cells, typeset.lifecycle_table = saved_cells, saved_table
         finally:
-            typeset.row_cells = saved
+            typeset.row_cells, typeset.lifecycle_table = saved_cells, saved_table
 
     def test_build_stops_when_the_plate_cannot_be_read_or_differs_from_the_cli(self):
         saved_run, saved_cli = runner.run_job, build.cli_run

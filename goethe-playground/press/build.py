@@ -595,11 +595,38 @@ def source_cells(line):
     return [" ".join(c.split()) for c in line.rstrip().split("|")[1:-1]]
 
 
-def check_words(feat, lines, start, where):
-    """조판된 표의 칸이 원문의 칸과 낱말까지 같은지 본다(설계 3.2절 조판 원칙 1). 다르면 멈춘다."""
+TABLE_ROW = re.compile(r'<tr id="[^"]*-r[^"]*" data-row="([^"]*)"[^>]*>(.*?)</tr>')
+TABLE_CELL = re.compile(r"<t[hd][^>]*>(.*?)</t[hd]>")
+
+
+def printed_rows(table):
+    """조판기가 찍은 표의 HTML 에서 행마다의 칸. {행 번호: [번호, in, 칸…]} 이다.
+
+    in 은 그 행이 든 묶음 머리(<tbody data-in>)에서, 칸은 <th scope="row"> 와 <td> 의 글에서 읽는다. <br> 은
+    쉼표 뒤의 줄바꿈이므로 공백 하나로 읽는다."""
+    out = {}
+    for body in re.findall(r'<tbody data-in="([^"]*)">(.*?)</tbody>', table):
+        state, inner = html.unescape(body[0]), body[1]
+        for rid, cells in TABLE_ROW.findall(inner):
+            texts = [html.unescape(re.sub(r"<[^>]+>", "", c.replace("<br>", " "))) for c in TABLE_CELL.findall(cells)]
+            out[html.unescape(rid)] = texts[:1] + [state] + texts[1:]
+    return out
+
+
+def check_words(feat, lines, start, where, table=None):
+    """조판된 표의 칸이 원문의 칸과 낱말까지 같은지 본다(설계 3.2절 조판 원칙 1). 다르면 멈춘다.
+
+    table(조판기가 찍은 표의 HTML)을 주면 실제로 찍힌 칸을 견준다. 행이 빠졌거나 칸의 차례가 바뀌어도 잡는다.
+    주지 않으면 조판기가 칸을 짓는 중간값(row_cells)을 견준다."""
+    printed = printed_rows(table) if table is not None else None
+    if printed is not None and sorted(printed) != sorted(str(r["id"]) for r in feat.rows):
+        raise BuildError(f"{where}: 조판된 표의 행이 진술의 행과 다릅니다: {sorted(printed)}")
     for r in feat.rows:
         src = source_cells(lines[r["line"] - start])
-        got = [str(r["id"]), ", ".join(r["in"])] + typeset.cell_words(typeset.row_cells(r))
+        if printed is not None:
+            got = printed[str(r["id"])]
+        else:
+            got = [str(r["id"]), ", ".join(r["in"])] + typeset.cell_words(typeset.row_cells(r))
         if src != got:
             raise BuildError(f"{where}: 조판된 {r['id']}행의 칸이 원문과 다릅니다: {got} / 원문 {src}")
 
@@ -615,7 +642,6 @@ def figure_html(fig, where):
     if fig["show"]["part"] != "lifecycle":
         raise BuildError(f"{where}: 3단계의 조판기는 lifecycle 절만 조판합니다: {fig['show']['part']}")
     path = os.path.join(REPO, *src.split("/"))
-    check_words(feat, body, start, where)
     argv, result, text = run_plate(path, others, where)
     end = start + len(body) - 1
     fid = f"fig-{fig['id']}"
@@ -626,7 +652,9 @@ def figure_html(fig, where):
              f'<figcaption>도판 {html_escape(fig["id"])} · <code lang="en" translate="no">{name}</code> {start}–{end}행</figcaption>']
     if comments:
         parts.append(f'<p class="tnote"><span class="lab">조판자 주</span> 주석 {comments}줄은 원문 보기에 있습니다.</p>')
-    parts += [f'<div class="scroll lcwrap">{typeset.lifecycle_table(feat, result, text, fid)}</div>',
+    table = typeset.lifecycle_table(feat, result, text, fid)
+    check_words(feat, body, start, where, table)
+    parts += [f'<div class="scroll lcwrap">{table}</div>',
               f'<details class="srcview"><summary>원문</summary><div class="scroll">'
               f'<pre class="src" id="{fid}-src" lang="en" translate="no">{spans}</pre></div></details>',
               typeset.verdict_line(result, text, fid),

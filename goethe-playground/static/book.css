@@ -112,6 +112,7 @@ table.lc {
   font-family: var(--mono); font-size: 14px; line-height: 1.5; font-variant-ligatures: none; font-kerning: none;
 }
 table.lc caption { caption-side: top; padding: 0 0 6px 40px; text-align: left; font-size: 14px; color: var(--sub); }
+table.lc caption .rest { margin-left: 2ch; }
 table.lc th, table.lc td { padding: 3px 12px 3px 0; text-align: left; vertical-align: top; font-weight: 400; overflow-wrap: anywhere; word-break: normal; }
 table.lc :is(th, td):last-child { padding-right: 0; }
 table.lc thead th { border-top: 2px solid var(--ink); border-bottom: 1px solid var(--rule); color: var(--sub); }
@@ -141,13 +142,14 @@ details.srcview[open] > summary { margin-bottom: 6px; }
 .verdict { margin: 12px 0 0; font-size: 16px; line-height: 1.7; }
 .away { margin: 0; font-size: 15px; line-height: 1.7; color: var(--sub); }
 
-/* 교정지: 검사기 출력 전문. 줄마다 블록으로 싸고 pre-wrap 으로 접고, 이어진 줄은 내어쓴다 (설계 3.3절, 3.4절 4).
+/* 교정지: 검사기 출력 전문. 줄마다 블록으로 싸고 pre-wrap 으로 접고, 이어진 줄은 그 줄의 글이 시작하는 칸(--h,
+   조판기가 줄마다 정한다. 기본 2칸)으로 내어쓴다 (설계 3.3절, 3.4절 4).
    달라진 줄(.chg)에는 왼쪽에 먹색 세로줄을 긋는다. 별색과 섞지 않는다 */
 .proof { margin: 16px 0 0; padding-top: 6px; border-top: 1px solid var(--rule); }
 .proof .ph { margin: 0 0 6px; font-size: 14px; color: var(--sub); }
 .proof .ph code { font-size: 13px; }
 pre.out { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
-pre.out .pl { display: block; padding-left: calc(6ch + 6px); text-indent: -6ch; border-left: 3px solid transparent; margin-left: -9px; }
+pre.out .pl { display: block; padding-left: calc(var(--h, 2ch) + 6px); text-indent: calc(-1 * var(--h, 2ch)); border-left: 3px solid transparent; margin-left: -9px; }
 pre.out .pl.chg { border-left-color: var(--ink); }
 
 /* 판: 장 끝의 출처 줄 */

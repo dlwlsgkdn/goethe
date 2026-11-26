@@ -143,14 +143,43 @@ def proof_lines(text):
     return text.split("\n")[:-1] if text.endswith("\n") else text.split("\n")
 
 
-def proof_line_of(d, lines):
-    """진단 d 가 교정지에 찍힌 줄의 번호(0부터). 라벨 낱말 뒤에 그 문장이 있는 첫 줄이다. 없으면 None."""
-    label, msg = d.get("label") or "", d.get("message") or ""
-    for k, line in enumerate(lines):
-        s = line.strip()
-        if s.startswith(label) and msg and msg in s:
-            return k
-    return None
+def printed_as(d, line):
+    """교정지의 줄 line 이 진단 d 를 찍은 줄인가. 검사기가 찍는 꼴 셋과 글자까지 맞춰 본다.
+
+      '  <라벨>  <문장>'          닫힘의 문제, 참고, 예시의 충돌 따위
+      '  <라벨>  [<누가>] <문장>'  탐색의 문제(who 가 있음)
+      '<라벨>: <자리><문장>'       명령을 멈춘 오류와 맨 앞의 주의
+    """
+    label, msg, who = d.get("label") or "", d.get("message") or "", d.get("who")
+    if not label or not msg:
+        return False
+    s = line.strip()
+    if s == f"{label}  {msg}" or (who is not None and s == f"{label}  [{who}] {msg}"):
+        return True
+    return line.startswith(f"{label}: ") and line.endswith(msg)
+
+
+def proof_map(result, lines):
+    """진단마다 교정지에 찍힌 줄의 번호(0부터). {id(진단): 줄} 이고 찾지 못한 진단은 들지 않는다.
+
+    검사기는 진단을 결과의 diagnostics 차례대로 찍으므로, 앞 진단의 줄 뒤에서 차례로 찾는다. 같은 문장이 둘
+    이상인 진단(행마다의 '공허함' 따위)도 제 줄을 얻는다. 차례로 찾지 못하면 처음부터 한 번 더 찾는다.
+    """
+    where, cursor = {}, 0
+    for d in result.get("diagnostics") or []:
+        k = next((k for k in range(cursor, len(lines)) if printed_as(d, lines[k])), None)
+        if k is not None:
+            cursor = k + 1
+        else:
+            k = next((k for k in range(len(lines)) if printed_as(d, lines[k])), None)
+        if k is not None:
+            where[id(d)] = k
+    return where
+
+
+def proof_line_of(d, result, text):
+    """진단 d(result 의 diagnostics 가운데 하나)가 교정지에 찍힌 줄의 번호(0부터). 없으면 None."""
+    return proof_map(result, proof_lines(text)).get(id(d))
 
 
 def scenario(d):
@@ -161,11 +190,11 @@ def scenario(d):
     return "시나리오: " + fmt_trace(d["trace"])
 
 
-def note_html(d, fig, lines):
+def note_html(d, fig, where):
     """행이나 문장 바로 아래에 판면 폭으로 펴는 결과 한 건(설계 3.4절 2). 라벨 낱말을 늘 같이 적는다."""
     label = d.get("label") or ""
     spot = label in SPOT
-    k = proof_line_of(d, lines)
+    k = where.get(id(d))
     lab = f'<span class="lab{" spot" if spot else ""}">{esc(label)}</span>'
     if k is not None:
         lab = f'<a href="#{fig}-p{k + 1}">{lab}</a>'
@@ -176,11 +205,12 @@ def note_html(d, fig, lines):
     return out
 
 
-def notes_row(ds, fig, lines):
+def notes_row(ds, fig, where):
+    """행 아래의 결과를 담는 행. 검사기의 문장은 한국어이므로 lang="ko" 다(표는 lang="en")."""
     if not ds:
         return ""
-    return ('<tr class="res"><td></td><td colspan="4">'
-            + "".join(note_html(d, fig, lines) for d in ds) + "</td></tr>")
+    return ('<tr class="res"><td></td><td colspan="4" lang="ko">'
+            + "".join(note_html(d, fig, where) for d in ds) + "</td></tr>")
 
 
 # ───────────────────────── 표 ─────────────────────────
@@ -192,25 +222,26 @@ def lifecycle_table(feat, result, text, fig):
     fig 는 도판의 id(예: fig-5-1)이고, 행의 id 는 <fig>-r<행 번호>, 교정지 줄의 id 는 <fig>-p<줄 번호> 다.
     """
     rows = feat.rows
-    lines = proof_lines(text)
+    where = proof_map(result, proof_lines(text))
     by_row, by_cell, head, _away = located(result, "lifecycle")
     px = column_px(rows)
     hang = 4 * MONO_PX + CELL_GAP_PX
     total = hang + sum(px.values())
     subject = ".".join(feat.subject) if getattr(feat, "subject", None) else ""
     resting = ", ".join(getattr(feat, "resting", None) or [])
-    cap = f"lifecycle {subject}".rstrip() + (f" · resting: {resting}" if resting else "")
-    out = [f'<table class="lc" style="width:{total}px">',
-           f'<caption lang="en">{esc(cap)}</caption>',
+    # 캡션은 절의 머리줄이다. 낱말 사이에 글을 더하지 않고 resting 을 떼어 놓는 것은 CSS 다(조판 원칙 1)
+    cap = esc(f"lifecycle {subject}".rstrip()) + (f' <span class="rest">resting: {esc(resting)}</span>' if resting else "")
+    out = [f'<table class="lc" lang="en" translate="no" style="width:{total}px">',
+           f'<caption>{cap}</caption>',
            f'<colgroup><col style="width:{hang}px">' + "".join(f'<col style="width:{px[k]}px">' for k in px) + "</colgroup>",
            '<thead><tr><th scope="col" class="no">#</th><th scope="col">on</th><th scope="col">when</th>'
            '<th scope="col">next</th><th scope="col">emits</th></tr></thead>']
     if head:
-        out.append('<tbody class="sec">' + notes_row(head, fig, lines) + "</tbody>")
+        out.append('<tbody class="sec">' + notes_row(head, fig, where) + "</tbody>")
     seen_cells = set()
     for state, rs in groups(rows):
         out.append(f'<tbody data-in="{esc(state)}"><tr class="grp"><td></td>'
-                   f'<th scope="rowgroup" colspan="4" lang="en">{esc(state)}</th></tr>')
+                   f'<th scope="rowgroup" colspan="4">{esc(state)}</th></tr>')
         for r in rs:
             c = row_cells(r)
             on = "<br>".join(esc(t) for t in c["on"])
@@ -223,26 +254,29 @@ def lifecycle_table(feat, result, text, fig):
                 cells = (f'<td>{on}</td><td>{esc(c["when"])}</td><td>{esc(c["next"])}</td>'
                          f'<td>{"<br>".join(esc(t) for t in c["emits"])}</td>')
             out.append(f'<tr {attrs}><th scope="row" class="no">{esc(r["id"])}</th>{cells}</tr>')
-            out.append(notes_row(by_row.get(str(r["id"]), []), fig, lines))
+            out.append(notes_row(by_row.get(str(r["id"]), []), fig, where))
         # 빈칸은 그 상태 묶음 끝의 점선 빈 행이다. 어디가 빠졌는지는 원문이 말하지 않으므로 묶음 끝에 둔다
         for (st, ev), ds in by_cell.items():
             if st in [s.strip() for s in state.split(",")] and (st, ev) not in seen_cells:
                 seen_cells.add((st, ev))
-                out.append(empty_row(st, ev, ds, fig, lines))
+                out.append(empty_row(st, ev, ds, fig, where))
         out.append("</tbody>")
-    for (st, ev), ds in by_cell.items():   # 행이 하나도 없는 상태의 빈칸은 표 끝에 제 묶음을 둔다
+    # 행이 하나도 없는 상태의 빈칸은 표 끝에 그 상태의 묶음 하나를 두고 모은다
+    rest = {}
+    for (st, ev), ds in by_cell.items():
         if (st, ev) not in seen_cells:
-            out.append(f'<tbody data-in="{esc(st)}"><tr class="grp"><td></td>'
-                       f'<th scope="rowgroup" colspan="4" lang="en">{esc(st)}</th></tr>'
-                       + empty_row(st, ev, ds, fig, lines) + "</tbody>")
+            rest.setdefault(st, []).append(empty_row(st, ev, ds, fig, where))
+    for st, empties in rest.items():
+        out.append(f'<tbody data-in="{esc(st)}"><tr class="grp"><td></td>'
+                   f'<th scope="rowgroup" colspan="4">{esc(st)}</th></tr>' + "".join(empties) + "</tbody>")
     out.append("</table>")
     return "".join(out)
 
 
-def empty_row(state, event, ds, fig, lines):
+def empty_row(state, event, ds, fig, where):
     """빈칸의 점선 빈 행(설계 3.4절 2). 사건 칸에 그 사건을 적고 나머지 칸은 비운다."""
     return (f'<tr class="empty" data-cell="{esc(state)} {esc(event)}"><th scope="row" class="no"></th>'
-            f'<td>{esc(event)}</td><td></td><td></td><td></td></tr>' + notes_row(ds, fig, lines))
+            f'<td>{esc(event)}</td><td></td><td></td><td></td></tr>' + notes_row(ds, fig, where))
 
 
 # ───────────────────────── 판정 줄과 도판 밖 ─────────────────────────
@@ -264,11 +298,13 @@ def verdict_line(result, text, fig):
         first = next((ln for ln in lines if ln.startswith("오류: ")), "결과: 종료 코드 " + str(result.get("exit")))
         return f'<p class="verdict" role="status"><span class="lab spot">{esc(first)}</span></p>'
     word = WORD[summary["result"]]
-    parts = [f'<span class="lab{" spot" if result.get("exit") else ""}">결과: {esc(word)}</span>']
+    where = proof_map(result, lines)
+    # 별색은 고치라는 곳(라벨 낱말과 그 개수)에만 준다. 결과의 낱말은 먹이다(설계 3.2절 "별색의 뜻")
+    parts = [f'<span class="lab">결과: {esc(word)}</span>']
     for label in ("오류", "충돌"):
         ds = [d for d in result.get("diagnostics") or [] if d.get("label") == label]
         piece = f'<span class="lab{" spot" if ds else ""}">{label} {len(ds)}</span>'
-        k = next((proof_line_of(d, lines) for d in ds if proof_line_of(d, lines) is not None), None)
+        k = min((where[id(d)] for d in ds if id(d) in where), default=None)
         if k is not None:
             piece = f'<a href="#{fig}-p{k + 1}">{piece}</a>'
         parts.append(piece)
@@ -277,7 +313,7 @@ def verdict_line(result, text, fig):
 
 def outside_line(result, text, fig, part):
     """도판 밖의 절에 걸린 결과(설계 3.4절 3). "이 도판 밖: observes, examples E2" 꼴이다. 없으면 빈 글."""
-    lines = proof_lines(text)
+    where = proof_map(result, proof_lines(text))
     *_, away = located(result, part)
     seen, items = set(), []
     for d in away:
@@ -288,7 +324,7 @@ def outside_line(result, text, fig, part):
         if name in seen:
             continue
         seen.add(name)
-        k = proof_line_of(d, lines)
+        k = where.get(id(d))
         items.append(f'<a href="#{fig}-p{k + 1}">{code(name)}</a>' if k is not None else code(name))
     if not items:
         return ""
@@ -308,11 +344,20 @@ def changed_lines(text, base):
     return out
 
 
+HANG_HEAD = re.compile(r"^\s*(?:(?:통과|오류|충돌|참고|주의|발견|약화|미달|⇒)\s+)?")
+
+
+def hang_of(line):
+    """줄이 접힐 때 이어진 줄을 내어쓸 칸 수. 줄 머리의 공백과 라벨 낱말(또는 ⇒) 뒤, 곧 그 줄의 글이 시작하는
+    칸이다. 그런 머리가 없는 줄은 2칸이다."""
+    return max(2, width(HANG_HEAD.match(line).group(0)))
+
+
 def proof_sheet(text, fig, base=None):
     """교정지(설계 3.3절, 3.4절 4). 검사기의 출력 전문을 글자 그대로 싣는다.
 
     줄마다 블록(span.pl)으로 싸고 줄바꿈 글자를 DOM 에 그대로 두어 pre 의 textContent 가 text 와 같다.
-    꾸밈은 줄 머리의 라벨 낱말에 별색을 주는 것 하나뿐이다. base(인쇄 상태의 글, 작업실에서는 직전 판)를 주면
+    꾸밈은 줄 머리의 라벨 낱말에 별색을 주는 것 하나뿐이다. 접힌 줄은 그 줄의 글이 시작하는 칸으로 내어쓴다(--h). base(인쇄 상태의 글, 작업실에서는 직전 판)를 주면
     달라진 줄에 class chg 를 단다(먹색 세로줄). 인쇄 상태에서는 base 가 없다.
     """
     chg = changed_lines(text, base) if base is not None else set()
@@ -323,6 +368,8 @@ def proof_sheet(text, fig, base=None):
         body = (esc(m.group(1)) + f'<span class="lab spot">{esc(m.group(2))}</span>' + esc(line[m.end(2):])
                 if m else esc(line))
         cls = "pl chg" if k in chg else "pl"
+        h = hang_of(line)
+        style = "" if h == 2 else f' style="--h:{h}ch"'
         nl = "\n" if k < len(lines) - 1 or text.endswith("\n") else ""
-        out.append(f'<span class="{cls}" id="{fig}-p{k + 1}">{body}{nl}</span>')
+        out.append(f'<span class="{cls}" id="{fig}-p{k + 1}"{style}>{body}{nl}</span>')
     return f'<pre class="out" id="{fig}-proof">' + "".join(out) + "</pre>"
