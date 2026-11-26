@@ -3,7 +3,9 @@
 돌리는 법 (형제 모듈을 찾으려면 이 폴더에서 돌린다. 설계 8.4):
     cd goethe-playground/press && python3 -m unittest test_press
 """
+import contextlib
 import html.parser
+import io
 import json
 import os
 import re
@@ -18,6 +20,7 @@ sys.path.insert(0, HERE)
 import build  # noqa: E402
 import markdown  # noqa: E402
 import runner  # noqa: E402
+import typeset  # noqa: E402
 
 runner.prepare(build.PROTOTYPE)
 
@@ -522,7 +525,7 @@ class QuestionWatchTest(unittest.TestCase):
 
 
 GUIDE_HUMAN = os.path.join(build.REPO, "goethe-lang", "docs", "guide-human.md")
-VOID = {"meta", "link", "br", "img", "input", "hr", "wbr", "source"}
+VOID = {"meta", "link", "br", "img", "input", "hr", "wbr", "source", "col"}
 
 
 class _Page(html.parser.HTMLParser):
@@ -699,7 +702,7 @@ class ChapterTest(unittest.TestCase):
         self.assertTrue(src[17].startswith("lifecycle Order.state"))
         self.assertEqual(src[31].strip(), "requires checked, tested")
         want = "\n".join(src[17:32]) + "\n"
-        self.assertTrue(fig.endswith(want), fig[-200:])
+        self.assertEqual(self.page.texts["fig-5-1-src"], want)   # 원문 보기(PG-05b 부터 조판된 표 아래의 <details>)
         self.assertIn("도판 5-1 · place_order.goethe 18–32행", fig)
         lines = [a["data-line"] for t, a in self.page.order if t == "span" and "data-line" in a]
         self.assertEqual(lines, [str(n) for n in range(18, 33)])
@@ -751,7 +754,10 @@ class ChapterTest(unittest.TestCase):
     def test_page_asks_only_its_own_origin(self):
         """글꼴과 양식을 같은 출처에서만 받는다(3단계 조건 6의 앞부분. 본명조는 PG-05d)."""
         refs = [v for a in self.page.attrs for k, v in a.items() if k in ("href", "src")]
-        self.assertEqual(sorted(set(refs)), ["#colophon", "./", "fonts/GoetheMono-Regular.woff2", "static/book.css"])
+        ids = {a["id"] for a in self.page.attrs if "id" in a}
+        inner = {r for r in refs if r.startswith("#fig-")}   # 도판 안의 고리(판정 줄, 행 아래의 라벨 → 교정지의 줄)
+        self.assertTrue(inner and all(r[1:] in ids for r in inner), inner)
+        self.assertEqual(sorted(set(refs) - inner), ["#colophon", "./", "fonts/GoetheMono-Regular.woff2", "static/book.css"])
         css = build.read_text(os.path.join(build.STATIC, "book.css"))
         self.assertNotIn("@import", css)
         self.assertEqual(re.findall(r'url\("([^"]+)"\)', css),
@@ -763,6 +769,289 @@ class ChapterTest(unittest.TestCase):
         self.assertIn("book.css", build.ASSETS)
         self.assertEqual(build.read_bytes(os.path.join(build.SITE, "static", "book.css")),
                          build.read_bytes(os.path.join(build.STATIC, "book.css")))
+
+
+def demo_lines(first, last):
+    """demo_output.txt 의 first~last 행(1부터, 끝 포함)을 줄바꿈과 함께 이은 글."""
+    lines = build.read_text(os.path.join(build.PROTOTYPE, "demo_output.txt")).split("\n")
+    return "\n".join(lines[first - 1:last]) + "\n"
+
+
+def plate_of(name):
+    """prototype 의 진술 name 을 도판처럼 check 로 돌린다. (진술, 결과, 교정지의 글) 을 돌려준다."""
+    files = {n: example(n) for n in ("commerce.goethe", "small.world", name)}
+    runs, _ = runner.run_job(files, [["check", name]])
+    feat = build.part_lines({"dir": "goethe-lang/prototype", "file": name, "part": "lifecycle"}, "시험")[3]
+    return feat, runs[0]["result"], runs[0]["stdout"]
+
+
+class TypesetTest(unittest.TestCase):
+    """조판기 press/typeset.py: lifecycle 표, 행 아래의 결과, 판정 줄, 교정지의 대조(3단계, PG-05b. 설계 3.3절, 3.4절)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.feat, cls.result, cls.text = plate_of("place_order.goethe")
+        cls.mfeat, cls.mresult, cls.mtext = plate_of("place_order_missing_row.goethe")
+        cls.table = typeset.lifecycle_table(cls.feat, cls.result, cls.text, "fig-t")
+        cls.mtable = typeset.lifecycle_table(cls.mfeat, cls.mresult, cls.mtext, "fig-t")
+
+    def rows_by_group(self, table):
+        groups, cur = [], None
+        for tag, a in page(table).order:
+            if tag == "tbody":
+                cur = [a.get("data-in"), []]
+                groups.append(cur)
+            if tag == "tr" and "data-row" in a:
+                cur[1].append(a["data-row"])
+        return groups
+
+    def test_rows_are_grouped_by_state_in_source_order(self):
+        """in 칸이 묶음 머리가 되고 행의 차례는 원문 그대로다(조판 원칙 2). 묶음 머리는 th scope=rowgroup."""
+        self.assertEqual(self.rows_by_group(self.table), [
+            ["Draft", ["1", "2", "3", "4"]], ["AwaitingPayment", ["5", "6", "7"]],
+            ["Paid", ["8", "9", "10"]], ["Cancelled", ["11", "12"]]])
+        p = page(self.table)
+        heads = [a for t, a in p.order if t == "th" and a.get("scope") == "rowgroup"]
+        self.assertEqual(len(heads), 4)
+        self.assertEqual([a.get("scope") for t, a in p.order if t == "th"][:5], ["col"] * 5)
+        self.assertEqual(p.errors, [])
+
+    def test_groups_split_where_in_changes_without_resorting(self):
+        rows = [{"id": "1", "in": ["A"]}, {"id": "2", "in": ["B"]}, {"id": "3", "in": ["A"]}, {"id": "4", "in": ["A", "B"]}]
+        self.assertEqual([(h, [r["id"] for r in rs]) for h, rs in typeset.groups(rows)],
+                         [("A", ["1"]), ("B", ["2"]), ("A", ["3"]), ("A, B", ["4"])])
+
+    def test_on_and_emits_break_after_commas_and_keep_them(self):
+        self.assertIn('<td>PaymentDeclined,<br>PaymentTimeout,<br>Cancel</td>', self.table)
+        self.assertIn('<td>StockReserved per line,<br>PaymentRequested</td>', self.table)
+
+    def test_four_cell_rows_put_their_ending_in_one_cell(self):
+        for rid, end in (("4", "impossible since A1, T1, I4"), ("7", "ignored"), ("8", "handled by RefundOrder")):
+            self.assertRegex(self.table, rf'id="fig-t-r{rid}"[^>]*><th scope="row" class="no">{rid}</th><td>[^<]*(<br>[^<]*)*</td>'
+                                         rf'<td colspan="3" class="end">{re.escape(end)}</td></tr>')
+
+    def test_cells_keep_the_words_of_the_source(self):
+        """조판된 칸의 낱말이 원문의 칸과 같다(조판 원칙 1). 읽히는 진술 모두에서 본다."""
+        import glob
+        import goethe
+        seen = 0
+        for path in sorted(glob.glob(os.path.join(build.REPO, "goethe-lang", "**", "*.goethe"), recursive=True)
+                           + glob.glob(os.path.join(build.FRAMES, "**", "*.goethe"), recursive=True)):
+            try:
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                    _v, feat, _w = goethe.load(path)
+            except Exception:  # noqa: BLE001  읽히지 않는 시험 자료는 조판하지 않는다
+                continue
+            if not getattr(feat, "rows", None):
+                continue
+            with self.subTest(path=build.rel(path)):
+                build.check_words(feat, build.read_text(path).split("\n"), 1, build.rel(path))
+                seen += 1
+        self.assertGreaterEqual(seen, 10)
+
+    def test_source_cells_drop_comments(self):
+        self.assertEqual(build.source_cells("  | 7  | A | Submit | ignored |   -- 주석 | 둘"), ["7", "A", "Submit", "ignored"])
+
+    def test_column_widths_come_from_counted_characters(self):
+        """on / when / next / emits 는 16 + 24 + 15 + 23 자이고 반각 7px, 칸 사이 12px 이다(설계 3.3절)."""
+        self.assertEqual(typeset.column_px(self.feat.rows),
+                         {"on": 16 * 7 + 12, "when": 24 * 7 + 12, "next": 15 * 7 + 12, "emits": 23 * 7})
+        self.assertIn('<table class="lc" style="width:622px">', self.table)
+        self.assertLessEqual(sum(typeset.column_px(self.feat.rows).values()), 612)   # 판면 612px 에 든다
+        self.assertEqual(typeset.width("가a"), 3)
+
+    def test_a_long_ending_widens_the_last_column(self):
+        rows = [{"id": "1", "in": ["A"], "on": ["E"], "kind": "impossible", "since": ["A1", "A2", "A3", "A4", "A5", "A6"]}]
+        px = typeset.column_px(rows)
+        self.assertGreaterEqual(px["when"] + px["next"] + px["emits"], len("impossible since A1, A2, A3, A4, A5, A6") * 7)
+
+    def test_results_sit_under_their_row(self):
+        """행에 걸린 결과는 그 행 바로 아래에 판면 폭으로 편다. 라벨은 교정지의 그 줄로 잇는다(설계 3.4절 2)."""
+        after8 = self.table.split('id="fig-t-r8"', 1)[1].split("</tr>", 1)[1]
+        self.assertTrue(after8.startswith('<tr class="res"><td></td><td colspan="4"><p class="msg">'), after8[:120])
+        k = self.text.split("\n").index("  참고  lifecycle #8 은 RefundOrder 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다")
+        self.assertIn(f'<a href="#fig-t-p{k + 1}"><span class="lab">참고</span></a> lifecycle #8 은', after8)
+        self.assertEqual(self.table.count('class="res"'), 1)
+
+    def test_an_empty_cell_is_a_dotted_row_in_its_state_group(self):
+        """11행을 지우면 빈칸 (Cancelled, PaymentApproved) 이 Cancelled 묶음의 점선 빈 행이 되고, 그 아래에 닫힘과
+        탐색의 문장과 시나리오가 놓인다(설계 3.4절 2, 3단계 조건 3의 자리)."""
+        self.assertEqual(self.rows_by_group(self.mtable)[-1], ["Cancelled", ["12"]])
+        cancelled = self.mtable.split('data-in="Cancelled"', 1)[1]
+        self.assertIn('<tr class="empty" data-cell="Cancelled PaymentApproved"><th scope="row" class="no"></th>'
+                      '<td>PaymentApproved</td><td></td><td></td><td></td></tr>', cancelled)
+        under = cancelled.split('<tr class="empty"', 1)[1]
+        self.assertEqual(text_of(under.split("</tr>", 2)[1] + "</tr>"),
+                         "오류 빈칸: 상태 Cancelled 에서 사건 PaymentApproved 에 대한 행이 없습니다"
+                         "오류 빈칸에 도달: 상태 Cancelled 에서 사건 PaymentApproved"
+                         "시나리오: Submit(o1) → Cancel(o1) → PaymentApproved(o1)")
+        self.assertIn("        시나리오: Submit(o1) → Cancel(o1) → PaymentApproved(o1)\n", self.mtext)
+        self.assertEqual(self.mtable.count('class="empty"'), 1)
+
+    def test_empty_cell_of_a_state_without_rows_gets_its_own_group(self):
+        result = {"diagnostics": [{"code": "empty-cell", "label": "오류", "severity": "error", "message": "빈칸",
+                                   "params": {"state": "Gone", "event": "E"},
+                                   "location": {"section": "lifecycle", "row": None}}]}
+        t = typeset.lifecycle_table(self.feat, result, "", "fig-t")
+        self.assertEqual(self.rows_by_group(t)[-1], ["Gone", []])
+        self.assertIn('data-cell="Gone E"', t)
+
+    def test_verdict_line(self):
+        """판정 줄은 결과와 라벨별 개수다. 개수는 교정지의 첫 그 줄로 잇는다(설계 3.4절 1, 3.1절의 와이어프레임)."""
+        self.assertEqual(text_of(typeset.verdict_line(self.result, self.text, "fig-t")), "결과: 통과 · 오류 0 · 충돌 0")
+        self.assertNotIn("spot", typeset.verdict_line(self.result, self.text, "fig-t"))
+        v = typeset.verdict_line(self.mresult, self.mtext, "fig-t")
+        self.assertEqual(text_of(v), "결과: 실패 · 오류 3 · 충돌 1")
+        lines = self.mtext.split("\n")
+        self.assertIn(f'href="#fig-t-p{lines.index("  오류  빈칸: 상태 Cancelled 에서 사건 PaymentApproved 에 대한 행이 없습니다") + 1}"', v)
+        self.assertIn(f'href="#fig-t-p{[k for k, ln in enumerate(lines) if ln.startswith("  충돌  E2")][0] + 1}"', v)
+
+    def test_verdict_of_a_stopped_or_crashed_check(self):
+        files = {"commerce.goethe": example("commerce.goethe"), "small.world": example("small.world"),
+                 "f.goethe": "feature F uses Commerce\nnot a clause\n"}
+        run = runner.run_job(files, [["check", "f.goethe"]])[0][0]
+        self.assertEqual(run["exit"], 2)
+        first = next(ln for ln in run["stdout"].split("\n") if ln.startswith("오류: "))
+        self.assertEqual(text_of(typeset.verdict_line(run["result"], run["stdout"], "fig-t")), first)
+        self.assertEqual(text_of(typeset.verdict_line({"exit": 3}, "", "fig-t")), "결과: 검사기가 멈췄습니다")
+
+    def test_outside_the_plate(self):
+        """도판이 보이지 않는 절의 결과는 "이 도판 밖"에 모은다. 참고는 세지 않는다(설계 3.4절 3)."""
+        self.assertEqual(typeset.outside_line(self.result, self.text, "fig-t", "lifecycle"), "")
+        self.assertEqual(text_of(typeset.outside_line(self.mresult, self.mtext, "fig-t", "lifecycle")),
+                         "이 도판 밖: observes, examples E2")
+
+    def test_proof_sheet_is_the_output_letter_for_letter(self):
+        """교정지의 textContent 는 검사기의 출력이다(결정 16). 3단계 조건 2 와 3 의 글이다."""
+        self.assertEqual(self.text, demo_lines(6, 40))
+        self.assertEqual(self.mtext, demo_lines(47, 81))
+        for text in (self.text, self.mtext, "끝에 줄바꿈 없음", "가\n\n나\n"):
+            p = page(typeset.proof_sheet(text, "fig-t"))
+            self.assertEqual(p.texts["fig-t-proof"], text)
+            self.assertEqual(p.errors, [])
+
+    def test_only_label_words_at_the_head_of_a_line_get_the_spot(self):
+        sheet = typeset.proof_sheet(self.mtext, "fig-t")
+        self.assertEqual(sheet.count('<span class="lab spot">'), 4)   # 오류 셋, 충돌 하나
+        self.assertIn('<span class="pl" id="fig-t-p4">  <span class="lab spot">오류</span>  빈칸:', sheet)
+        self.assertNotIn("spot", typeset.proof_sheet(self.text, "fig-t"))
+        self.assertIn('<span class="lab spot">오류</span>: a.goethe:1: x', typeset.proof_sheet("오류: a.goethe:1: x\n", "fig-t"))
+
+    def test_proof_sheet_marks_lines_changed_from_the_printed_state(self):
+        """인쇄 상태와 줄 단위로 견줘 달라진 줄에만 표시를 단다(설계 3.4절 4). 같은 글이면 표시가 없다."""
+        self.assertNotIn("chg", typeset.proof_sheet(self.text, "fig-t", base=self.text))
+        sheet = page(typeset.proof_sheet(self.mtext, "fig-t", base=self.text))
+        lines = self.mtext.split("\n")
+        marked = [lines[int(a["id"].rsplit("p", 1)[1]) - 1] for t, a in sheet.order if t == "span" and a.get("class") == "pl chg"]
+        self.assertEqual(marked, [
+            "  오류  빈칸: 상태 Cancelled 에서 사건 PaymentApproved 에 대한 행이 없습니다",
+            "  오류  observes 의 송신 사건 RefundRequested 을(를) 내보내는 행이 없습니다",
+            "  도달 가능한 상태 648개, 전이 6012개를 모두 확인했습니다",
+            "  오류  [lifecycle] 빈칸에 도달: 상태 Cancelled 에서 사건 PaymentApproved",
+            "        시나리오: Submit(o1) → Cancel(o1) → PaymentApproved(o1)",
+            "  충돌  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  count of RefundRequested(o1) equals 1",
+            "결과: 실패. 위 오류를 해결해야 합니다.",
+        ])
+
+    def test_typeset_reads_no_files_and_imports_only_the_standard_library(self):
+        """빌드와 워커가 같은 파일을 쓰므로(설계 8.1절 "공용") 파일을 읽거나 검사기를 부르지 않는다."""
+        import ast
+        tree = ast.parse(build.read_text(os.path.join(HERE, "typeset.py")))
+        imports = sorted({n.name for x in ast.walk(tree) if isinstance(x, ast.Import) for n in x.names}
+                         | {x.module for x in ast.walk(tree) if isinstance(x, ast.ImportFrom)})
+        # 검사기에서는 시나리오의 글(fmt_trace)만 빌린다
+        self.assertEqual(imports, ["difflib", "goethe_lang.fmt", "html", "re", "unicodedata"])
+        calls = {x.func.id for x in ast.walk(tree) if isinstance(x, ast.Call) and isinstance(x.func, ast.Name)}
+        self.assertNotIn("open", calls)
+
+
+class PlateTest(unittest.TestCase):
+    """도판 5-1 의 인쇄 상태(3단계 조건 2, PG-05b): 스크립트 없이 12행이 상태별 표로 보이고, 교정지의
+    textContent 가 demo_output.txt:6-40 과 같다."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.html = build.read_bytes(os.path.join(build.SITE, "ch05.html")).decode("utf-8")
+        cls.page = page(cls.html)
+        cls.imposition = build.read_json(build.IMPOSITION)
+
+    def test_proof_sheet_is_demo_output_lines_6_to_40(self):
+        self.assertEqual(self.page.texts["fig-5-1-proof"], demo_lines(6, 40))
+
+    def test_twelve_rows_in_four_state_groups_without_scripts(self):
+        rows = [a["data-row"] for t, a in self.page.order if t == "tr" and "data-row" in a]
+        self.assertEqual(rows, [str(n) for n in range(1, 13)])
+        self.assertEqual([a["data-in"] for t, a in self.page.order if t == "tbody" and "data-in" in a],
+                         ["Draft", "AwaitingPayment", "Paid", "Cancelled"])
+        self.assertEqual([t for t, _ in self.page.order if t == "script"], [])
+        self.assertNotRegex(self.html, r"\son[a-z]+=")   # 스크립트가 꺼진 화면에 죽은 단추가 없다
+
+    def test_plate_reads_in_the_order_of_the_wireframe(self):
+        """표 → 원문 보기 → 판정 줄 → (이 도판 밖) → 교정지 (설계 3.1절)."""
+        fig = self.html.split('id="fig-5-1"', 1)[1].split("</figure>", 1)[0]
+        order = [fig.index(m) for m in ('<table class="lc"', '<details class="srcview">', '<p class="verdict"', '<div class="proof">')]
+        self.assertEqual(order, sorted(order))
+        self.assertIn("결과: 통과 · 오류 0 · 충돌 0", self.page.texts["fig-5-1"])
+        self.assertIn("교정지 · python3 goethe.py check place_order.goethe", self.page.texts["fig-5-1"])
+        self.assertNotIn('class="away"', fig)
+        self.assertNotIn("조판자 주", fig)   # 이 절에는 주석이 없다
+
+    def with_figure(self, **show):
+        imp = json.loads(json.dumps(self.imposition))
+        imp["chapters"][0]["figures"][0]["show"].update(show)
+        return imp
+
+    def test_another_statement_typesets_its_own_results(self):
+        h = build.build_chapters(imposition=self.with_figure(file="place_order_missing_row.goethe"))["ch05.html"]
+        p = page(h)
+        self.assertEqual(p.texts["fig-5-1-proof"], demo_lines(47, 81))
+        self.assertIn("결과: 실패 · 오류 3 · 충돌 1", p.texts["fig-5-1"])
+        self.assertIn("이 도판 밖: observes, examples E2", p.texts["fig-5-1"])
+
+    def test_build_stops_when_the_table_would_change_words(self):
+        saved = typeset.row_cells
+        try:
+            typeset.row_cells = lambda r: dict(saved(r), when="ALWAYS") if "when" in saved(r) else saved(r)
+            with self.assertRaises(build.BuildError) as cm:
+                build.build_chapters()
+            self.assertIn("원문과 다릅니다", str(cm.exception))
+        finally:
+            typeset.row_cells = saved
+
+    def test_build_stops_when_the_plate_cannot_be_read_or_differs_from_the_cli(self):
+        saved_run, saved_cli = runner.run_job, build.cli_run
+        try:
+            def stopped(files, argvs, *a, **k):
+                runs, n = saved_run(files, argvs, *a, **k)
+                runs[0]["exit"] = 2
+                return runs, n
+            runner.run_job = stopped
+            with self.assertRaises(build.BuildError) as cm:
+                build.build_chapters()
+            self.assertIn("종료 코드 2", str(cm.exception))
+            runner.run_job = saved_run
+            build.cli_run = lambda *a, **k: [dict(saved_cli(*a, **k)[0], stdout="다른 글\n")]
+            with self.assertRaises(build.BuildError) as cm:
+                build.build_chapters()
+            self.assertIn("CLI 의 출력과 다릅니다", str(cm.exception))
+        finally:
+            runner.run_job, build.cli_run = saved_run, saved_cli
+
+    def test_only_the_lifecycle_part_is_typeset(self):
+        with self.assertRaises(build.BuildError):
+            build.build_chapters(imposition=self.with_figure(part="always"))
+
+    def test_comments_in_the_part_get_a_typesetters_note(self):
+        """파서가 버리는 주석은 조판에 실리지 않으므로 조판 머리에 그 줄 수를 적는다(설계 3.2절 원칙 3)."""
+        src = build.read_text(os.path.join(build.PROTOTYPE, "place_order.goethe"))
+        with tempfile.TemporaryDirectory(dir=build.PLAYGROUND) as d:
+            for n in ("commerce.goethe", "small.world"):
+                shutil.copy(os.path.join(build.PROTOTYPE, n), d)
+            with open(os.path.join(d, "place_order.goethe"), "w", encoding="utf-8") as fh:
+                fh.write(src.replace("| ignored |\n  | 8 ", "| ignored |  -- 주석 한 줄\n  | 8 "))
+            h = build.build_chapters(imposition=self.with_figure(dir=build.rel(d)))["ch05.html"].decode("utf-8")
+        self.assertIn('<p class="tnote"><span class="lab">조판자 주</span> 주석 1줄은 원문 보기에 있습니다.</p>', h)
+        self.assertIn("-- 주석 한 줄", page(h).texts["fig-5-1-src"])
 
 
 class BuildTest(unittest.TestCase):
