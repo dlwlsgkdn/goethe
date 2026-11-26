@@ -11,8 +11,8 @@
   - 사건: 이름, 인자, 효과의 글(effect: 뒤)은 모두 파서가 읽은 글이다.
 
 선언 묶음의 경계(줄의 맨 앞에서 시작하는 줄이 선언의 머리이고 들여쓴 줄이 그 내용이다)는 파서의 것과 같다. 찾은 글이
-파서가 읽은 것과 다르면 멈춘다. 필드의 이름과 차례가 다를 때, 정의의 머리줄이 다르거나 파서가 버린 줄('is' 앞의 줄,
-since 뒤에 이어 쓴 줄 따위)이 정의의 묶음에 있을 때, 같은 이름의 엔티티, 정의, 사건 선언이 둘일 때(파서는 뒤의 것으로
+파서가 읽은 것과 다르면 멈춘다. 필드의 이름과 차례가 다를 때, 파서가 버린 글(머리줄의 ')' 뒤에서 ':' 로 시작하지 않는
+글, 'is' 앞의 줄, since 뒤에 이어 쓴 줄 따위)이 정의의 묶음에 있을 때, 같은 이름의 엔티티, 정의, 사건 선언이 둘일 때(파서는 뒤의 것으로
 앞의 것을 덮는다)다.
 그래서 원문을 읽는 규칙은 파서에만 있고, 이 모듈은 파서와 어긋나는 글을 쪽에 싣지 않는다(설계 8.3절).
 
@@ -76,7 +76,10 @@ def extract(path):
     차례는 모두 파서가 읽은 차례(어휘 파일의 차례)다.
     """
     vocab, lines = _parse(path)
+    if vocab.name is None:
+        raise LexiconError("검사기가 어휘의 이름을 읽지 못했습니다(첫 줄이 vocabulary <이름> 이어야 합니다)", 1)
     blocks = _blocks(lines)
+    _same_count("엔티티", "entity", sum(1 for b in blocks.values() if b[0].startswith("entity")), len(vocab.entities))
     entities = []
     for ent in vocab.entities.values():
         heads = [no for no, b in blocks.items() if b[0].split()[:2] == ["entity", ent.name]]
@@ -98,11 +101,16 @@ def extract(path):
         block = blocks.get(d["line"])
         if not block or block[0].strip() != d["head"]:
             raise LexiconError(f"정의 {name} 의 머리줄이 검사기가 읽은 줄과 다릅니다", d["line"])
-        # 보이는 줄이 모두 파서가 읽은 줄인지 본다. 파서가 읽은 본문(text)과 근거(since)로 지은 글이 묶음의 내용과
-        # 같아야 한다. 'is' 앞의 줄, since 뒤에 이어 쓴 줄, since 가 둘인 정의처럼 파서가 버린 줄이 있으면 멈춘다
-        read = "is " + d["text"] + (" since " + d["since"] if d["since"] is not None else "")
-        if _words(" ".join(block[1:])) != _words(read):
-            raise LexiconError(f"정의 {name} 에 검사기가 읽지 않은 줄이 있습니다(검사기가 읽은 것: {_words(read)!r})", d["line"])
+        # 보이는 줄이 모두 파서가 읽은 글인지 본다. 파서가 읽은 조각(이름, 인자, 결과 타입, 본문, 근거)으로 지은 글이
+        # 묶음의 글과 같아야 한다(띄어쓰기는 가리지 않음). 머리줄의 ')' 뒤에서 ': ' 로 시작하지 않는 글, 'is' 앞의 줄,
+        # since 뒤에 이어 쓴 줄, since 가 둘인 정의처럼 파서가 버린 글이 있으면 쪽이 검사기와 다른 것을 보이게 되므로 멈춘다
+        head = f"define {name}({', '.join(d['params'])})" + (f" : {d['result']}" if d["result"] else "")
+        if "".join(block[0].split()) != "".join(head.split()):
+            raise LexiconError(f"정의 {name} 의 머리줄에 검사기가 읽지 않은 글이 있습니다(검사기가 읽은 것: {head!r})", d["line"])
+        body = "is " + d["text"]
+        reads = [body] if d["since"] is None else [body + " since " + d["since"], "since " + d["since"] + " " + body]
+        if _words(" ".join(block[1:])) not in [_words(r) for r in reads]:
+            raise LexiconError(f"정의 {name} 에 검사기가 읽지 않은 줄이 있습니다(검사기가 읽은 것: {_words(reads[0])!r})", d["line"])
         defines.append({"name": name, "line": d["line"], "lines": [str(ln) for ln in block]})
     _same_count("정의", "define", sum(1 for b in blocks.values() if b[0].startswith("define")), len(vocab.defines))
     _same_count("사건", "event", sum(1 for b in blocks.values() if b[0].startswith("event")), len(vocab.events))

@@ -1409,10 +1409,18 @@ class VocabularyPageTest(unittest.TestCase):
 
         잣대는 빌드도 파서도 아닌 원문의 줄이다(declared). 정의는 원문의 줄 그대로다(주석과 줄 끝 공백만 뺌)."""
         counts = []
-        for name, src, got in self.sections:
+        raw = re.split(r'<h2 id="s\d+">', self.html[self.html.index("</nav>"):self.html.index('<footer class="colophon"')])[1:]
+        for (name, src, got), sec in zip(self.sections, raw):
             with self.subTest(vocab=name):
                 want = declared(build.read_text(os.path.join(build.REPO, *src.split("/"))))
                 self.assertEqual(got, want)
+                # 절 전체를 다시 센다. 같은 항목이 두 번 찍히거나 표가 둘이면 위의 견줌이 놓쳐도 여기서 걸린다
+                self.assertEqual(len(re.findall(r'<th scope="row(?:group)?"', sec)), len(want["entities"]) + len(want["events"]))
+                self.assertEqual(sec.count('<td data-label="필드">'), sum(len(f) for _e, f in want["entities"]))
+                self.assertEqual(sec.count("<pre"), len(want["defines"]))
+                for h3, n in (("엔티티와 필드", want["entities"]), ("사건", want["events"]), ("낱말의 정의", want["defines"])):
+                    self.assertEqual(sec.count(f"<h3>{h3}</h3>"), 1 if n else 0)
+                self.assertEqual(sec.count("<table"), bool(want["entities"]) + bool(want["events"]))
                 counts.append((len(want["entities"]), sum(len(f) for _e, f in want["entities"]),
                                len(want["events"]), len(want["defines"])))
         self.assertEqual(counts, [(6, 16, 7, 7), (3, 6, 12, 7), (1, 1, 0, 0), (1, 1, 0, 0), (3, 6, 2, 2), (2, 5, 0, 4)])
@@ -1426,7 +1434,8 @@ class VocabularyPageTest(unittest.TestCase):
         checked = 0
         for k, sec in enumerate(re.split(r'(?=<h2 id="s\d+">)', body)[1:]):
             src = VOCABULARIES[k]
-            text = build.read_text(os.path.join(build.REPO, *src.split("/")))
+            # 견주는 글은 주석(첫 '--' 부터)을 지운 원문이다. 주석의 글이 쪽에 실리면 실패한다
+            text = "\n".join(ln.split("--", 1)[0] for ln in build.read_text(os.path.join(build.REPO, *src.split("/"))).split("\n"))
             p = _Texts()
             p.feed(sec)
             for tags, piece in p.pieces:
@@ -1454,7 +1463,7 @@ class VocabularyPageTest(unittest.TestCase):
                             "entity Copy\n  title : Title\n\nentity Copy\n  shelf : Shelf\n")
         with self.assertRaises(build.BuildError) as cm:
             build.build_vocabularies([path])
-        self.assertIn("엔티티 Copy 의 선언을 2개 찾았습니다", str(cm.exception))
+        self.assertIn("entity 선언 4개를 검사기가 엔티티 3개로 읽었습니다", str(cm.exception))
 
     def test_definitions_show_only_lines_the_parser_read(self):
         """정의는 원문 그대로 보이되, 파서가 버린 줄이 묶음에 있으면 쪽이 검사기와 다른 식을 보이게 되므로 멈춘다.
@@ -1470,6 +1479,16 @@ class VocabularyPageTest(unittest.TestCase):
             with self.subTest(new=new[:30]), self.assertRaises(build.BuildError) as cm:
                 build.build_vocabularies([self.copy_of(VOCABULARIES[4], old, new)])
             self.assertIn(f":{line}: 정의 free 에 검사기가 읽지 않은 줄이 있습니다", str(cm.exception))
+        # 머리줄의 ')' 뒤에서 ': ' 로 시작하지 않는 글은 파서가 읽지 않는다(결과 타입이 없는 정의로 읽힌다)
+        for tail in (" -> Count", " since BookSeats.I1"):
+            with self.subTest(tail=tail), self.assertRaises(build.BuildError) as cm:
+                build.build_vocabularies([self.copy_of(VOCABULARIES[4], "define free(show) : Count\n", f"define free(show){tail}\n")])
+            self.assertIn(":17: 정의 free 의 머리줄에 검사기가 읽지 않은 글이 있습니다", str(cm.exception))
+        # since 를 is 앞에 써도 파서는 둘 다 읽는다. 그대로 싣는다
+        path = self.copy_of(VOCABULARIES[4], "  is show.capacity - show.held\n  since BookSeats.I1\n",
+                            "  since BookSeats.I1\n  is show.capacity - show.held\n")
+        (_n, _s, sec), = vocab_sections(build.build_vocabularies([path])["vocabulary.html"].decode("utf-8"))
+        self.assertEqual(sec["defines"][0][1][1:], ["  since BookSeats.I1", "  is show.capacity - show.held"])
         # 줄을 나눠 쓴 본문과 근거는 그대로 싣는다
         path = self.copy_of(VOCABULARIES[4], "  is show.capacity - show.held\n", "  is show.capacity\n     - show.held\n")
         (_n, _s, sec), = vocab_sections(build.build_vocabularies([path])["vocabulary.html"].decode("utf-8"))
@@ -1485,6 +1504,20 @@ class VocabularyPageTest(unittest.TestCase):
             with self.subTest(what=what), self.assertRaises(build.BuildError) as cm:
                 build.build_vocabularies([self.copy_of(VOCABULARIES[1], old, new)])
             self.assertIn(what, str(cm.exception))
+
+    def test_entity_shadowed_by_a_later_head_stops_the_build(self):
+        """파서는 'entity' 로 시작하는 머리줄을 모두 엔티티로 읽고 이름이 같으면 뒤의 것으로 덮는다('entity: Copy' 도)."""
+        path = self.copy_of(VOCABULARIES[1], "entity Copy\n  title : Title\n", "entity Copy\n  title : Title\n\nentity: Copy\n  title : Name\n")
+        with self.assertRaises(build.BuildError) as cm:
+            build.build_vocabularies([path])
+        self.assertIn("entity 선언 4개를 검사기가 엔티티 3개로", str(cm.exception))
+
+    def test_vocabulary_without_a_name_stops_the_build(self):
+        """첫 줄을 읽지 못해 이름이 없는 어휘(BOM 으로 시작하는 파일 따위)도 그 파일을 알리고 멈춘다."""
+        path = self.copy_of(VOCABULARIES[2], "vocabulary Approval", "\ufeffvocabulary Approval")
+        with self.assertRaises(build.BuildError) as cm:
+            build.build_vocabularies([path])
+        self.assertIn(f"{build.rel(path)}:1: 검사기가 어휘의 이름을 읽지 못했습니다", str(cm.exception))
 
     def test_a_checker_crash_is_a_build_error(self):
         """파서가 메시지를 달지 못하고 멈춘 어휘(머리만 있는 event 줄)도 Traceback 이 아니라 그 파일을 알리고 멈춘다."""

@@ -408,6 +408,7 @@ figure.plate.touched > p.verdict { position: sticky; bottom: 0; z-index: 1; marg
 .vocab .ents tbody:last-child { border-bottom: 2px solid var(--ink); }
 .vocab .ents tbody tr:last-child > * { border-bottom: 0; }
 .vocab .ents th[scope="rowgroup"] { font-weight: var(--w-head); }
+.vocab .ents th[scope="rowgroup"] code { font-weight: 700; }   /* 엔티티의 이름은 Goethe Mono 의 Bold 로 찍는다(code 의 굵기 400 을 덮음) */
 @media (max-width: 639px) {
   .vocab .ents { border-bottom: 0; }
   .vocab .ents tr + tr { border-top: 0; }
