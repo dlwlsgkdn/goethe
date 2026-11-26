@@ -2,6 +2,56 @@
 
 버전 규칙과 작업 주기는 저장소 최상위의 [`CONVENTIONS.md`](../CONVENTIONS.md)에 있습니다. 최신 버전이 위에 옵니다.
 
+## 0.2.6 (2026-11-26)
+
+변경 조각 4개를 묶은 버전입니다(`tools/changes.py bundle`). 올림은 묶인 조각 가운데 가장 큰 것을 따라 끝자리입니다.
+
+### C-07: 환불(RefundOrder)의 진술 (PR #73)
+
+C-07의 진술 세션 가운데 환불의 몫입니다. 확정된 요청문 `prototype/refund_order.request.md`, 예시 어휘 `prototype/commerce.goethe`, 범위 `prototype/refund.world`만 보고 `guide-ai.md` §3의 순서대로 기능 파일 `prototype/refund_order.goethe`(66줄)를 새로 썼습니다. 진술은 `unapproved`이고 `examples`는 두지 않았습니다. 승인은 P-10의 몫입니다. 구현과 결함 구현은 이 PR이 병합된 뒤 다른 세션이 씁니다. 도서 대출(`LendBook`)의 진술은 다른 세션의 몫이라 이 PR에 들지 않습니다. C-07은 두 기능의 진술과 구현이 모두 끝나야 완료이므로 상태는 바꾸지 않습니다.
+
+- **생애 주기.** 대상은 `Refund.state`(NotRequested, AwaitingRefund, Refunded, RefundFailed)이고, 받는 사건은 `Cancel`, `RefundApproved`, `RefundDeclined`, `RefundTimeout`, 내보내는 사건은 `RefundSubmitted`, `RefundCompleted`, `Alert`입니다. 4상태 × 4사건 = 16칸을 11행으로 채웠습니다. 주문 접수 8행(`Paid`, `Cancel`, `handled by RefundOrder`)이 넘긴 취소는 이 기능의 1행이 받습니다. 주문 접수 11행의 `RefundRequested`는 요청문대로 받지 않습니다.
+- **가정과 타이머.** A1(결제사의 답은 요청 뒤에 한 번만), A2(`opaque`: 결제사는 같은 멱등 키로 두 번 돌려주지 않음, RQ10), T1(시간 초과는 요청 뒤에 한 번만).
+- **불변식과 기한.** I1~I7이 내보내는 사건 셋과 결제사의 답을 지킵니다(요청은 한 번만, 요청한 환불만 NotRequested를 떠남, 고객 알림은 Refunded와 정확히 함께, 실패에는 경보, 경보는 한 번까지, 고객 알림의 수는 승인의 수와 같음, 거절이 왔으면 RefundFailed). L1은 요청 뒤 60초 안에 Refunded나 RefundFailed입니다(RQ9). 불변식은 이 언어의 다른 보증처럼 가정과 타이머가 지켜지는 동안의 것이라, A1이나 T1이 깨져 `if broken`이 내는 경보는 I5의 한 번에 더해집니다(PR 본문의 남은 질문에 적었습니다).
+- **위임과 관할 밖.** D1(결제사 쪽 저장과 재시도는 자유, 주문마다 멱등 키 하나, RQ4), O1(성능과 비용), O2(전액 환불, RQ2: 어휘에 금액이 없음), O3(주문의 상태는 Paid 그대로, RQ11: 이 기능은 Order.state를 관찰하지 않음).
+- **검사.** `check refund_order.goethe --world refund.world`는 처음 쓴 판에서 고치지 않고 통과했습니다(상태 64개, 전이 240개). 처음 판은 I1~I5만 두어, 승인이나 거절을 무시하는 변이를 다른 행이 공허해지는 것으로만 기각했고 요청문 RQ8이 정한 9행을 질문으로 남겼습니다. 독립 검토가 이것을 찾아 요청문 RQ5·RQ6·RQ8에서 나오는 I6, I7을 더했고, 이 판도 처음에 `check`를 통과했습니다. `questions`는 변이 31개에서 사람이 답할 질문을 남기지 않았습니다(0개). `audit`는 구현과 운영 로그가 아직 없어 요구 증거 미달 10건과 미승인으로 실패합니다.
+- **정하지 못해 질문으로 올린 칸.** 8행(승인 뒤에 온 시간 초과)과 11행(거절 뒤에 온 시간 초과)은 요청이 말하지 않아 `ignored`로 쓰고 질문에 올렸습니다. A1, A2, T1의 `if broken`(경보를 냄)과 O2의 다루는 곳도 질문에 올렸습니다. 그 밖에 확인할 해석 셋(고객 알림을 `RefundCompleted`로 읽은 것, `Cancel`의 인자를 환불 자리로 둔 것, RQ11(주문은 Paid 그대로)을 관할 밖 O3에 둔 것)을 질문에 올렸습니다. 질문과 권고안은 PR 본문의 "남은 질문"에 있습니다.
+
+### C-07: 환불(RefundOrder)의 구현과 결함 구현 둘 (PR #76)
+
+C-07의 구현 세션 가운데 환불의 몫이다. 진술 `prototype/refund_order.goethe`(unapproved), 어휘 `commerce.goethe`, 범위 `refund.world`만 보고 구현과 결함 구현을 `prototype/`에 더했다. 진술, 어휘, 범위는 고치지 않았고 승인도 하지 않았다(P-10의 몫).
+
+- `refund_service.py`: 구현. `Service(world)`, `handle(event, refund_id)`, `observe()`의 접점을 따르고 검사기를 참조하지 않는다. 위임 D1(멱등 키와 재시도)은 주문의 이름을 키로 삼고 요청을 한 번만 보내는 것으로 골랐고, 코드에 주석으로 적었다. `test refund_order.goethe --world refund.world --impl refund_service.py`가 전수 대조 512건과 무작위 120000건을 통과한다.
+- `refund_service_buggy.py`: 결함 구현. 시간 초과로 실패한 환불에 늦게 온 승인을 무시한다. 반례 `Cancel(r1) → RefundTimeout(r1) → RefundApproved(r1)`(lifecycle #9)로 잡힌다.
+- `refund_service_buggy_answers.py`: 결함 구현. 결제사의 답을 승인과 거절에서 따로 세어, 가정 A1("합쳐 1번")을 깬 답을 버리지 않는다. 반례 `Cancel(r1) → RefundApproved(r1) → RefundDeclined(r1)`(가정 A1 위반으로 처리)로 잡힌다.
+
+C-07은 도서 대출(LendBook)의 진술과 구현까지 끝나야 완료이므로 이 조각은 상태를 바꾸지 않는다.
+
+### C-07 도서 대출 진술: 도서 대출(LendBook)의 진술을 unapproved로 씀 (PR #74)
+
+C-07의 할 일 1(진술 세션)을 도서 대출 하나에 대해 했습니다. 확정된 요청문 `prototype/lend_book.request.md`, 어휘 `prototype/library.goethe`, 범위 `prototype/library.world`만 보고 `guide-ai.md` §3의 순서대로 기능 파일 `prototype/lend_book.goethe`를 새로 썼고, `unapproved`로 두었습니다. 요청문, 어휘, 범위는 고치지 않았습니다. 구현과 결함 구현은 이 PR이 병합된 뒤 다른 세션(구현 세션)이 씁니다. 환불(RefundOrder)의 진술은 다른 세션이 따로 씁니다. 그래서 C-07은 아직 끝나지 않았고 이 조각에는 상태 줄을 두지 않았습니다.
+
+- **진술**(99줄): 가정 셋(고정된 꼴 A1: `Return`은 `LoanStarted` 뒤에 한 번까지. `opaque` A2: 예약이 기다리는 책이 반납되면 `HoldReady`가 온다. `opaque` A3: 두 타이머는 14일과 3일보다 일찍 오지 않는다), 타이머 둘(T1 반납 기한 `DueReached`, T2 보관 기한 `HoldExpired`), 생애 주기 `Loan.state`의 35행(42칸), 불변식 아홉(I1~I9), 기한 둘(L1 14일, L2 3일), 위임 하나, 관할 밖 셋입니다. `examples`는 사람이 답한 판별 질문이 없어 두지 않았습니다.
+- **check**: 통과(범위 `library_small`, 상태 12512개, 전이 182820개). 통과하기까지 두 번 고쳤습니다. 모음 `copies`를 어휘의 규칙대로 `copys`로 고쳤고, 받는 사건 `Borrow`·`Reserve`의 횟수를 쓴 불변식 둘을 뺐습니다(횟수의 포화로 거짓 위반이 나고 탐색이 상태 상한 200000개에 걸렸습니다). 통과한 뒤 두 번 더 고쳤습니다. 질문을 40개에서 29개로 줄이려고 `Return`의 횟수(A1이 이미 센다)로 반납을 지키는 불변식 둘(I8, I9)을 더했습니다. 또 진술을 따로 읽은 검토에서 드러난 숨은 의존 둘을 `opaque` 가정 A2, A3으로 적었습니다(LQ7의 따로 두기가 `HoldReady`에 기대는 것, 14일과 3일이 위쪽 한계로만 적혀 있던 것). 둘 다 다시 `check`를 통과했고 질문은 그대로입니다.
+- **questions**: 질문 29개. 변이 187개 가운데 157개는 검토되지 않은 문장이 기각했고, 1개(`has_room`의 교직원 쪽 `at least → more than`)는 이 범위에서 구별되지 않습니다. I3(교직원 2권)은 이 범위에서 비활성입니다. 책이 2권뿐이라 교직원이 2권을 넘을 수 없습니다. 책마다 회원이 둘뿐이어서 한 권에 예약 한 사람(LQ6), 기다리는 예약이 있으면 빌려 주지 않음(LQ3), 따로 둔 책은 예약자만(LQ9)도 이 범위에서는 시험되지 않습니다.
+- **audit**: 실패. 미달 13건(`tested`는 구현이 없어서, `monitored`는 운영 로그가 없어서)이고 승인되지 않은 진술입니다. A2, A3은 기계가 확인할 수 없는 가정으로 "신뢰"에 나옵니다. 구현 세션의 `test --impl`과 그 뒤의 승인(P-10)이 채울 몫입니다.
+- 요청이 정하지 않아 질문으로 올린 칸과 §9 형식의 보고서는 PR 본문에 있습니다.
+
+### C-07: 도서 대출(LendBook)의 구현과 결함 구현 셋 (PR #77)
+
+C-07의 구현 세션 가운데 도서 대출의 몫이다. 진술 `prototype/lend_book.goethe`(unapproved), 어휘 `library.goethe`, 범위 `library.world`만 보고 구현과 결함 구현을 `prototype/`에 더했다. 진술, 요청문, 어휘, 범위는 고치지 않았고 승인도 하지 않았다(P-10의 몫).
+
+- `lend_service.py`: 구현. `Service(world)`, `handle(event, loan_id)`, `observe()`(`Loan.state`, `Member.on_loan`)의 접점을 따르고 검사기를 참조하지 않는다. 위임 D1(대출, 예약, 회원 수의 저장 꼴)은 대출 자리마다 사전 하나에 상태와 가정·타이머의 셈을 두고, 회원이 빌린 수를 회원마다 정수 하나로 늘리고 줄이는 것으로 골랐고, 코드에 주석으로 적었다. `test lend_book.goethe --world library.world --impl lend_service.py`가 전수 대조 300288건과 무작위 120000건을 통과한다.
+- `lend_service_buggy.py`: 결함 구현. 예약 도착 알림(HoldReady)을 믿고 책이 비었는지(`copy_free`) 다시 보지 않는다. 반례 `Borrow(l1) → Reserve(l2) → HoldReady(l2)`(lifecycle #8)로 잡힌다.
+- `lend_service_buggy_overdue.py`: 결함 구현. 회원이 더 빌릴 수 있는지 볼 때 권수만 세고 연체는 보지 않는다. 반례 `Borrow(l2) → DueReached(l2) → Borrow(l4)`(lifecycle #2)로 잡힌다.
+- `lend_service_buggy_limit.py`: 결함 구현. 한도를 하나 넘겨 내준다(`<` 대신 `<=`). 반례 `Borrow(l1) → Borrow(l3)`(lifecycle #2)로 잡힌다.
+
+### 묶음 전체
+
+작업 문서의 상태 표: C-07 `완료`.
+
+보증의 약화는 없습니다.
+
 ## 0.2.5 (2026-11-26)
 
 변경 조각 4개를 묶은 버전입니다(`tools/changes.py bundle`). 올림은 묶인 조각 가운데 가장 큰 것을 따라 끝자리입니다.
