@@ -158,9 +158,12 @@
       "place_order_v2.goethe",
       "refund.world",
       "refund_order.goethe",
+      "refund_service.py",
+      "refund_service_buggy.py",
+      "refund_service_buggy_answers.py",
       "small.world"
     ],
-    "sha256": "599354094ff9c5f72ad7684fe3fd93db693248cbef4fb1ea4ed427836a4bba2a"
+    "sha256": "bb4a14bd2fc5616c73db516979b05d852b864061b07b41ec7c8f484fef64b175"
   },
   "frames": {
     "file": "frames.json",
