@@ -13,3 +13,7 @@
 - **`guide-ai.md` §11.** 참고할 파일에 환불(`refund_order.goethe`, `refund.world`, `refund_service.py`)과 도서 대출(`lend_book.goethe`, `library.goethe`, `library.world`, `lend_service.py`)의 행을 더하고, 명령에 줄 `--world`를 적었습니다.
 - **`README.md`.** "명령" 표의 `questions` 행에 세 구문의 변이를 더했습니다. "모듈 구성"의 `prototype/` 행을 예시 셋으로 고치고, 파일 표에 환불과 도서 대출의 요청문, 진술, 어휘, 범위, 구현, 결함 구현의 행을 더하고, 주문 접수의 어휘·범위·구현 행에 어느 예시의 것인지(어휘는 주문 접수와 환불이 함께 씀, `small.world`는 명령의 기본 범위)를 적었습니다. `run_demo.sh`와 적합성 묶음에는 넣지 않았고, 파일 표의 `run_demo.sh` 행에 주문 접수 예시의 실행이라고 적었습니다.
 - `goethe-playground/site/`: 빌드가 `guide-ai.md`와 `guide-human.md`를 읽으므로 `press/build.py`로 다시 찍었습니다(`engine/brief.json`, `engine/manifest.json`, `ch05.html`의 원고 해시). 원고에 새 글자는 없습니다.
+
+## 모듈: goethe-playground (끝자리)
+
+goethe-lang의 C-22가 `docs/guide-ai.md`와 `docs/guide-human.md`를 고쳐, 빌드가 읽는 두 원본이 바뀌었으므로 `press/build.py`로 `site/`를 다시 찍었습니다. 바뀐 생성물은 청탁서 `engine/brief.json`(`guide-ai.md` 전문), `engine/manifest.json`(그 해시), `ch05.html`(맺음말의 원고 해시)입니다. 5장의 행(72–91)과 본문, 원고의 글자는 그대로라 글꼴 조각과 글자 포함 검사는 바뀌지 않습니다. 빌드, 조판기, `static/`은 고치지 않았습니다.
