@@ -4,6 +4,7 @@
    본문 글꼴 본명조의 자체 호스팅과 그 선언은 3단계의 마지막 단위(PG-05d)가 더한다. 그때까지 본문은
    기기에 있는 명조로 찍힌다. 바깥 출처의 글꼴은 부르지 않는다(3단계 조건 6).
    조판된 lifecycle 표, 행 아래의 결과, 판정 줄, 교정지의 양식은 PG-05b 가 더했다(아래 "도판의 인쇄 상태").
+   살아 있는 도판(자리와 네 상태)의 양식은 PG-05c 가 더했다(아래 "살아 있는 도판").
    press/build.py 가 이 파일을 site/static/book.css 로 그대로 복사한다. */
 
 @font-face {
@@ -151,6 +152,38 @@ details.srcview[open] > summary { margin-bottom: 6px; }
 pre.out { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
 pre.out .pl { display: block; padding-left: calc(var(--h, 2ch) + 6px); text-indent: calc(-1 * var(--h, 2ch)); border-left: 3px solid transparent; margin-left: -9px; }
 pre.out .pl.chg { border-left-color: var(--ink); }
+
+/* 살아 있는 도판 (설계 3.2절 "살아 있는 자리", 3.6절 도판의 네 상태. 10절 3단계, PG-05c).
+   static/book.js 가 붙이는 것(행 지우기 단추, 방주의 안내와 알림, 교정지의 띠와 전환)의 양식이다. 스크립트가 없으면
+   이 가운데 아무것도 쪽에 없다. 고칠 수 있는 곳은 점선 밑줄(먹) 하나이고, 누르는 범위는 24px 이상이다.
+   달라진 판정 줄은 자리를 누른 뒤 스크롤 없이 보이도록, 독자가 고친 뒤(.touched)에는 도판 안에서 화면 아래에 붙는다
+   (3단계 조건 4). 별색은 쓰지 않는다: 교정지와 판정 줄의 별색은 조판기가 짓는 그대로다 */
+figure.plate[data-plate] { position: relative; }
+figure.plate .side { margin: 0 0 8px; font-size: 15px; line-height: 1.6; color: var(--sub); }
+figure.plate .side p { margin: 0; }
+figure.plate .side .engnote[hidden] { display: none; }
+@media (min-width: 1000px) {
+  /* 방주 단: 판면에서 2.5em 떨어진 15em */
+  figure.plate .side { position: absolute; top: 0; left: calc(100% + var(--gap)); width: var(--side); margin: 0; }
+}
+button.slot {
+  font: inherit; color: inherit; background: none; border: 0; cursor: pointer;
+  padding: 3px 4px; margin: -3px -4px; min-width: 24px; text-align: right;
+  text-decoration: underline dotted 1px; text-underline-offset: 4px;
+}
+button.slot:focus-visible, .proof .view button:focus-visible, .engnote .stop:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+table.lc tr.struck > td { text-decoration: line-through 1px; color: var(--sub); }
+table.lc tr.struck button.slot { color: var(--ink); }
+.engnote .stop { font: inherit; color: var(--ink); background: none; border: 1px solid var(--rule); padding: 0 8px; min-height: 24px; cursor: pointer; }
+/* 받는 중과 검사 중: 띠를 두르고 글자를 보조색으로 내린다 */
+.proof .band { margin: 0 0 6px; padding: 0 8px; border-left: 3px solid var(--rule); font-size: 14px; color: var(--sub); }
+.proof.stale pre.out { color: var(--sub); }
+.proof.stale pre.out .lab.spot { color: inherit; }
+figure.plate.touched > p.verdict { position: sticky; bottom: 0; z-index: 1; margin-top: 0; padding: 6px 0; background: var(--paper); border-top: 1px solid var(--rule); }
+/* 교정지의 [달라진 줄만 | 전문]. 전문은 DOM 에 그대로 있고 감출 뿐이다 */
+.proof .view button { font: inherit; color: var(--sub); background: none; border: 0; padding: 0 2px; cursor: pointer; text-decoration: underline dotted 1px; text-underline-offset: 3px; }
+.proof .view button[aria-pressed="true"] { color: var(--ink); text-decoration: none; }
+.proof.only-changed pre.out .pl:not(.chg) { display: none; }
 
 /* 판: 장 끝의 출처 줄 */
 .colophon { margin: 56px 0 0; padding-top: 10px; border-top: 1px solid var(--rule); font-size: 14px; line-height: 1.75; color: var(--sub); }

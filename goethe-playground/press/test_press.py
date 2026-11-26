@@ -4,6 +4,7 @@
     cd goethe-playground/press && python3 -m unittest test_press
 """
 import contextlib
+import html
 import html.parser
 import io
 import json
@@ -18,8 +19,10 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import build  # noqa: E402
+import grade  # noqa: E402
 import markdown  # noqa: E402
 import runner  # noqa: E402
+import slots  # noqa: E402
 import typeset  # noqa: E402
 
 runner.prepare(build.PROTOTYPE)
@@ -757,7 +760,8 @@ class ChapterTest(unittest.TestCase):
         ids = {a["id"] for a in self.page.attrs if "id" in a}
         inner = {r for r in refs if r.startswith("#fig-")}   # 도판 안의 고리(판정 줄, 행 아래의 라벨 → 교정지의 줄)
         self.assertTrue(inner and all(r[1:] in ids for r in inner), inner)
-        self.assertEqual(sorted(set(refs) - inner), ["#colophon", "./", "fonts/GoetheMono-Regular.woff2", "static/book.css"])
+        self.assertEqual(sorted(set(refs) - inner),
+                         ["#colophon", "./", "fonts/GoetheMono-Regular.woff2", "static/book.css", "static/book.js"])
         css = build.read_text(os.path.join(build.STATIC, "book.css"))
         self.assertNotIn("@import", css)
         self.assertEqual(re.findall(r'url\("([^"]+)"\)', css),
@@ -1024,8 +1028,11 @@ class PlateTest(unittest.TestCase):
         self.assertEqual(rows, [str(n) for n in range(1, 13)])
         self.assertEqual([a["data-in"] for t, a in self.page.order if t == "tbody" and "data-in" in a],
                          ["Draft", "AwaitingPayment", "Paid", "Cancelled"])
-        self.assertEqual([t for t, _ in self.page.order if t == "script"], [])
-        self.assertNotRegex(self.html, r"\son[a-z]+=")   # 스크립트가 꺼진 화면에 죽은 단추가 없다
+        # 스크립트는 살아 있는 도판의 book.js 하나이고(PG-05c), 쪽에는 단추도 이벤트 속성도 없다. 단추는 그 스크립트가
+        # 붙이므로 스크립트가 꺼진 화면에 죽은 단추가 남지 않는다(설계 3.2절 "살아 있는 자리")
+        self.assertEqual([a for t, a in self.page.order if t == "script"], [{"type": "module", "src": "static/book.js"}])
+        self.assertEqual([t for t, _ in self.page.order if t in ("button", "input", "textarea", "select")], [])
+        self.assertNotRegex(self.html, r"\son[a-z]+=")
 
     def test_plate_reads_in_the_order_of_the_wireframe(self):
         """표 → 원문 보기 → 판정 줄 → (이 도판 밖) → 교정지 (설계 3.1절)."""
@@ -1116,6 +1123,269 @@ class PlateTest(unittest.TestCase):
             h = build.build_chapters(imposition=self.with_figure(dir=build.rel(d)))["ch05.html"].decode("utf-8")
         self.assertIn('<p class="tnote"><span class="lab">조판자 주</span> 주석 1줄은 원문 보기에 있습니다.</p>', h)
         self.assertIn("-- 주석 한 줄", page(h).texts["fig-5-1-src"])
+
+
+class GradeTest(unittest.TestCase):
+    """채점기의 골격 press/grade.py: 조건 언어의 평가(설계 6.3절. 3단계에 골격, PG-05c)."""
+
+    RUNS = [{"exit": 1, "result": {"summary": {"result": "fail", "errors": 4},
+                                   "diagnostics": [{"code": "empty-cell", "params": {"state": "Cancelled", "event": "PaymentApproved"}},
+                                                   {"code": "unused-emitted", "params": {"event": "RefundRequested"}}]}}]
+
+    def ev(self, cond, **k):
+        return grade.evaluate(cond, self.RUNS, **k)
+
+    def test_paths_and_comparisons(self):
+        self.assertTrue(self.ev({"run": 0, "path": "exit", "eq": 1}))
+        self.assertTrue(self.ev({"run": 0, "path": "result.summary.result", "ne": "pass"}))
+        self.assertTrue(self.ev({"run": 0, "path": "exit", "in": [1, 2]}))
+        self.assertTrue(self.ev({"run": 0, "path": "result.summary.errors", "gte": 4}))
+        self.assertFalse(self.ev({"run": 0, "path": "result.summary.errors", "lte": 3}))
+        self.assertTrue(self.ev({"run": 0, "path": "result.diagnostics.0.code", "eq": "empty-cell"}))
+        self.assertTrue(self.ev({"run": 0, "path": "result.diagnostics.*.code", "eq": ["empty-cell", "unused-emitted"]}))
+        self.assertTrue(self.ev({"run": 0, "path": "result.diagnostics", "count": 2}))
+
+    def test_partial_match_goes_into_nested_dicts(self):
+        hit = {"code": "empty-cell", "params": {"state": "Cancelled"}}
+        self.assertTrue(self.ev({"run": 0, "path": "result.diagnostics", "some": hit}))
+        self.assertFalse(self.ev({"run": 0, "path": "result.diagnostics", "none": hit}))
+        self.assertFalse(self.ev({"run": 0, "path": "result.diagnostics", "some": {"code": "empty-cell", "params": {"state": "Paid"}}}))
+
+    def test_missing_values(self):
+        """길이 닿지 않으면 eq·in·gte·some·count 는 거짓, ne·none 은 참이다."""
+        for op, val, want in (("eq", 1, False), ("ne", 1, True), ("in", [1], False), ("gte", 0, False),
+                              ("some", {"a": 1}, False), ("none", {"a": 1}, True), ("count", 0, False)):
+            with self.subTest(op=op):
+                self.assertIs(self.ev({"run": 0, "path": "result.nothing.here", op: val}), want)
+
+    def test_all_any_not(self):
+        t, f = {"run": 0, "path": "exit", "eq": 1}, {"run": 0, "path": "exit", "eq": 0}
+        self.assertTrue(self.ev({"all": [t, {"not": f}]}))
+        self.assertFalse(self.ev({"all": [t, f]}))
+        self.assertTrue(self.ev({"any": [f, t]}))
+
+    def test_source_and_quiz(self):
+        self.assertTrue(self.ev({"source": "a.goethe", "path": "lifecycle.resting", "eq": ["Draft"]},
+                                sources={"a.goethe": {"lifecycle": {"resting": ["Draft"]}}}))
+        self.assertTrue(self.ev({"quiz": "q1", "eq": "b"}, quiz={"q1": "b"}))
+        self.assertFalse(self.ev({"quiz": "q2", "eq": "b"}, quiz={"q1": "b"}))
+
+    def test_bad_conditions_are_errors(self):
+        bad = [{}, [], {"run": 1, "path": "exit", "eq": 1}, {"run": 0, "path": "exit"},
+               {"run": 0, "path": "exit", "eq": 1, "ne": 2}, {"run": 0, "path": "exit", "in": 1},
+               {"run": 0, "path": "x", "some": 1}, {"run": 0, "path": "x", "count": -1}, {"all": []},
+               {"all": [{"run": 0, "path": "exit", "eq": 1}], "extra": 1}, {"what": 1},
+               {"source": "a.goethe", "path": "x", "eq": 1}, {"quiz": "q1"}]
+        for cond in bad:
+            with self.subTest(cond=cond), self.assertRaises(grade.GradeError):
+                self.ev(cond)
+
+
+class SlotsTest(unittest.TestCase):
+    """자리 적용 press/slots.py: 도판 5-1 의 11행과 7행 지우기, 도판 다시 짓기(3단계 조건 3, PG-05c)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.plates = build.read_json(os.path.join(build.ENGINE_DIR, "plates.json"))["plates"]
+        cls.plate = cls.plates[0]
+        cls.src = cls.plate["files"]["place_order.goethe"]
+
+    def job(self, chosen, expect=None):
+        with tempfile.TemporaryDirectory() as root:
+            return slots.plate_job(self.plate, chosen, root, expect)
+
+    def test_slot_lines_are_the_rows_the_parser_read(self):
+        specs = {s["id"]: s for s in self.plate["slots"]}
+        self.assertEqual(sorted(specs), ["row11", "row7"])
+        feat = build.part_lines({"dir": "goethe-lang/prototype", "file": "place_order.goethe", "part": "lifecycle"}, "시험")[3]
+        lines = self.src.split("\n")
+        for r in feat.rows:
+            if f"row{r['id']}" in specs:
+                s = specs[f"row{r['id']}"]
+                self.assertEqual((s["line"], s["text"], s["file"], s["row"]), (r["line"], lines[r["line"] - 1], "place_order.goethe", r["id"]))
+
+    def test_deleting_row_11_is_the_missing_row_example(self):
+        """11행을 지운 원문은 place_order_missing_row.goethe 와 바이트까지 같다."""
+        got = slots.apply(self.plate["files"], self.plate["slots"], {"row11": {"deleted": True}})
+        self.assertEqual(got["place_order.goethe"], example("place_order_missing_row.goethe"))
+        self.assertEqual(got["commerce.goethe"], self.plate["files"]["commerce.goethe"])
+
+    def test_deleting_both_rows_removes_exactly_those_lines(self):
+        got = slots.apply(self.plate["files"], self.plate["slots"], {"row7": {"deleted": True}, "row11": {"deleted": True}})
+        lines = self.src.split("\n")
+        self.assertEqual(got["place_order.goethe"], "\n".join(lines[:25] + lines[26:29] + lines[30:]))
+        self.assertEqual(slots.struck(self.plate["slots"], {"row11": {"deleted": True}, "row7": {"deleted": True}}), ["7", "11"])
+        self.assertEqual(slots.apply(self.plate["files"], self.plate["slots"], {"row11": {"deleted": False}}), self.plate["files"])
+
+    def test_bad_slots_are_refused(self):
+        bad = [{"row3": {"deleted": True}}, {"row11": True}, {"row11": {"deleted": "yes"}},
+               {"row11": {"deleted": True, "line": 9}}, ["row11"]]
+        for chosen in bad:
+            with self.subTest(chosen=chosen), self.assertRaises(slots.SlotError):
+                slots.apply(self.plate["files"], self.plate["slots"], chosen)
+
+    def test_changed_source_is_refused(self):
+        """원문이 바뀌어 적힌 줄이 적힌 글과 다르면 지우지 않고 멈춘다(원문을 읽는 규칙을 갖지 않는다)."""
+        files = dict(self.plate["files"], **{"place_order.goethe": "-- 머리 한 줄\n" + self.src})
+        with self.assertRaises(slots.SlotError):
+            slots.apply(files, self.plate["slots"], {"row11": {"deleted": True}})
+        spec = [dict(self.plate["slots"][0], kind="word")]
+        with self.assertRaises(slots.SlotError):
+            slots.apply(self.plate["files"], spec, {})
+
+    def test_without_slots_the_plate_is_the_printed_state(self):
+        """워커가 쓰는 함수로 자리 없이 다시 지은 도판이 쪽에 찍힌 인쇄 상태와 같다(인쇄와 교정이 한 코드)."""
+        j = self.job({})
+        h = build.read_bytes(os.path.join(build.SITE, "ch05.html")).decode("utf-8")
+        self.assertEqual(j["runs"][0]["stdout"], self.plate["printed"])
+        self.assertEqual(j["struck"], [])
+        for k in ("table", "verdict", "proof"):
+            self.assertIn(j["html"][k], h, k)
+        self.assertEqual(j["html"]["outside"], "")
+        self.assertNotIn("chg", j["html"]["proof"])
+
+    def test_row_11_deleted_is_demo_output_lines_47_to_81(self):
+        """3단계 조건 3의 글: 11행을 지우면 교정지의 textContent 가 demo_output.txt:47-81 이고, 점선 빈 행이
+        empty-cell 의 칸(Cancelled 묶음)에 놓인다."""
+        j = self.job({"row11": {"deleted": True}}, {"run": 0, "path": "exit", "eq": 1})
+        self.assertEqual(j["runs"][0]["stdout"], demo_lines(47, 81))
+        self.assertEqual(page(j["html"]["proof"]).texts["fig-5-1-proof"], demo_lines(47, 81))
+        self.assertIs(j["grade"], True)
+        self.assertEqual(j["struck"], ["11"])
+        groups = re.findall(r'<tbody data-in="([^"]*)">(.*?)</tbody>', j["html"]["table"])
+        cancelled = dict(groups)["Cancelled"]
+        self.assertIn('<tr class="empty" data-cell="Cancelled PaymentApproved">', cancelled)
+        self.assertNotIn('data-row="11"', j["html"]["table"])
+        self.assertIn("결과: 실패 · 오류 3 · 충돌 1", text_of(j["html"]["verdict"]))
+        self.assertIn("이 도판 밖: observes, examples E2", text_of(j["html"]["outside"]))
+        self.assertIn('class="pl chg"', j["html"]["proof"])   # 인쇄 상태와 견줘 달라진 줄
+
+    def test_row_7_deleted_empties_awaiting_payment(self):
+        j = self.job({"row7": {"deleted": True}})
+        groups = dict(re.findall(r'<tbody data-in="([^"]*)">(.*?)</tbody>', j["html"]["table"]))
+        self.assertIn('data-cell="AwaitingPayment Submit"', groups["AwaitingPayment"])
+        self.assertEqual(j["runs"][0]["exit"], 1)
+        self.assertIsNone(j["grade"])
+
+    def test_press_modules_read_no_files_and_import_only_their_siblings(self):
+        """빌드와 워커가 같은 파일을 쓰므로(설계 8.1절 "공용") 표준 라이브러리와 press 의 형제만 부르고 파일을 열지 않는다.
+        slots 는 검사기를 goethe.load 로만 부른다(조판할 진술을 읽으려고)."""
+        import ast
+        want = {"grade.py": [], "slots.py": ["contextlib", "goethe", "grade", "io", "json", "os", "runner", "sys", "typeset"]}
+        for name, imports in want.items():
+            tree = ast.parse(build.read_text(os.path.join(HERE, name)))
+            got = sorted({n.name for x in ast.walk(tree) if isinstance(x, ast.Import) for n in x.names}
+                         | {x.module for x in ast.walk(tree) if isinstance(x, ast.ImportFrom)})
+            self.assertEqual(got, imports, name)
+            calls = {x.func.id for x in ast.walk(tree) if isinstance(x, ast.Call) and isinstance(x.func, ast.Name)}
+            self.assertNotIn("open", calls, name)
+
+
+class LivePlateTest(unittest.TestCase):
+    """살아 있는 도판의 빌드(PG-05c): 자리의 표지, 워커가 싣는 press 의 모듈, plates.json, 자체 검사의 견본."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.html = build.read_bytes(os.path.join(build.SITE, "ch05.html")).decode("utf-8")
+        cls.manifest = build.read_json(os.path.join(build.ENGINE_DIR, "manifest.json"))
+        cls.plates = build.read_json(os.path.join(build.ENGINE_DIR, "plates.json"))
+        cls.selftest = build.read_json(os.path.join(build.ENGINE_DIR, "selftest.json"))
+
+    def test_figure_names_its_slots(self):
+        fig = re.search(r'<figure class="plate" id="fig-5-1"[^>]*>', self.html).group(0)
+        self.assertIn('data-plate="5-1"', fig)
+        marks = json.loads(html.unescape(re.search(r'data-slots="([^"]*)"', fig).group(1)))
+        self.assertEqual(marks, [{"id": "row11", "row": "11"}, {"id": "row7", "row": "7"}])
+
+    def test_worker_loads_the_press_modules_byte_for_byte(self):
+        press = self.manifest["press"]
+        self.assertEqual([f["name"] for f in press["files"]], build.PRESS_MODULES)
+        for f in press["files"]:
+            data = build.read_bytes(os.path.join(HERE, f["name"]))
+            self.assertEqual(build.read_bytes(os.path.join(build.ENGINE_DIR, f["file"])), data, f["name"])
+            self.assertEqual(f["sha256"], build.sha256(data))
+        self.assertEqual(self.manifest["runner"]["file"], press["files"][0]["file"])   # 작업실이 쓰는 자리는 그대로
+        self.assertEqual(self.manifest["plates"]["sha256"],
+                         build.sha256(build.read_bytes(os.path.join(build.ENGINE_DIR, "plates.json"))))
+        worker = build.read_text(os.path.join(build.STATIC, "worker.js"))
+        self.assertIn('cmd === "plate"', worker)
+        self.assertIn('py.pyimport("slots")', worker)
+
+    def test_plates_json_carries_what_the_worker_needs(self):
+        (p,) = self.plates["plates"]
+        self.assertEqual((p["id"], p["fig"], p["part"], p["feature"]), ("5-1", "fig-5-1", "lifecycle", "place_order.goethe"))
+        self.assertEqual(p["argv"], ["check", "place_order.goethe", "--max-states", "20000"])
+        self.assertEqual(sorted(p["files"]), ["commerce.goethe", "place_order.goethe", "small.world"])
+        for n, t in p["files"].items():
+            self.assertEqual(t, example(n))
+        self.assertEqual(p["printed"], demo_lines(6, 40))
+
+    def test_selftest_samples_were_proved_natively(self):
+        (g,) = self.selftest["plates"]
+        self.assertEqual((g["plate"], g["chapter"]), ("5-1", "ch05.html"))
+        self.assertEqual([s["id"] for s in g["samples"]], ["printed", "row11", "row7", "row11-row7"])
+        by = {s["id"]: s for s in g["samples"]}
+        self.assertEqual(by["row11"]["expected"]["stdout"], demo_lines(47, 81))
+        self.assertEqual(by["printed"]["expected"]["stdout"], demo_lines(6, 40))
+        for s in g["samples"]:
+            self.assertIs(s["expected"]["grade"], True, s["id"])
+
+    def live_build(self):
+        live = []
+        build.build_chapters(live=live)
+        return live
+
+    def test_build_stops_when_a_slot_or_its_proof_fails(self):
+        saved_live, saved_job = json.loads(json.dumps(build.LIVE)), slots.plate_job
+        cases = [
+            ("rows", lambda: build.LIVE["5-1"].__setitem__("rows", ["11", "13"]), "지울 수 있는 행 13"),
+            ("expect", lambda: build.LIVE["5-1"]["samples"][1]["expect"]["all"].__setitem__(0, {"run": 0, "path": "exit", "eq": 0}),
+             "채점기의 조건이 참이 아닙니다"),
+            ("same_as", lambda: build.LIVE["5-1"]["samples"][2].__setitem__("same_as", "place_order_missing_row.goethe"),
+             "CLI 출력과 다릅니다"),
+            ("bad grade", lambda: build.LIVE["5-1"]["samples"][0].__setitem__("expect", {"run": 3, "path": "exit", "eq": 0}),
+             "run 은 명령의 차례"),
+        ]
+        try:
+            for name, breaker, msg in cases:
+                with self.subTest(name=name):
+                    breaker()
+                    with self.assertRaises(build.BuildError) as cm:
+                        self.live_build()
+                    self.assertIn(msg, str(cm.exception))
+                    build.LIVE.clear()
+                    build.LIVE.update(json.loads(json.dumps(saved_live)))
+            def differs(plate, chosen, *a, **k):
+                j = saved_job(plate, chosen, *a, **k)
+                j["html"]["verdict"] = j["html"]["verdict"].replace("통과", "통과함")
+                return j
+            slots.plate_job = differs
+            with self.assertRaises(build.BuildError) as cm:
+                self.live_build()
+            self.assertIn("인쇄 상태와 다릅니다 (verdict)", str(cm.exception))
+        finally:
+            slots.plate_job = saved_job
+            build.LIVE.clear()
+            build.LIVE.update(saved_live)
+
+    def test_another_statement_is_not_live(self):
+        """자리는 place_order.goethe 의 행이다. 조판 지시서가 다른 진술을 보이면 자리를 달지 않는다."""
+        imp = build.read_json(build.IMPOSITION)
+        imp["chapters"][0]["figures"][0]["show"]["file"] = "place_order_missing_row.goethe"
+        live = []
+        h = build.build_chapters(imposition=imp, live=live)["ch05.html"].decode("utf-8")
+        self.assertNotIn("data-slots", h)
+        self.assertEqual(live, [])
+
+    def test_book_script_does_not_read_results(self):
+        """book.js 는 워커가 지은 조각을 갈아 끼울 뿐 결과를 해석하지 않는다(설계 3.5절, 4절). 결과의 필드
+        가운데 읽는 것은 조각(html)과 지운 행(struck)과 시간(ms)뿐이다."""
+        js = build.read_text(os.path.join(build.STATIC, "book.js"))
+        self.assertIn('cmd: "plate"', js)
+        for field in ("diagnostics", ".exit", "summary", ".stdout", ".location", ".result.result"):
+            self.assertFalse(field in js, field)
+        self.assertIn("아래는 고치기 전의 결과입니다", js)
+        self.assertIn("이 기기에서는 예제를 고쳐 볼 수 없습니다. 인쇄된 결과는 정확합니다.", js)
 
 
 class BuildTest(unittest.TestCase):
