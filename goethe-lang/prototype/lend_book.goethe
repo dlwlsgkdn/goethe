@@ -5,6 +5,12 @@ assumes
   A1  Return: only after LoanStarted, at most 1 in total
       if broken: drop
       requires monitored
+  A2  opaque: once the copy of a Waiting loan is returned, HoldReady for that loan arrives
+      if broken: drop
+      requires assumed
+  A3  opaque: DueReached comes no earlier than 14 days after LoanStarted, HoldExpired no earlier than 3 days after HoldNotice
+      if broken: drop
+      requires assumed
 
 observes
   received : Borrow, Return, Reserve, HoldReady, DueReached, HoldExpired
