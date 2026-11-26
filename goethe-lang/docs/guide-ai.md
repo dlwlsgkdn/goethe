@@ -154,7 +154,7 @@ examples
 
 | 쓰는 곳 | 꼴 | `commerce.goethe`의 예 |
 | --- | --- | --- |
-| 모음 | 엔티티 이름의 소문자 뒤에 `s`. 영어의 복수형이 달라도 `s`만 붙인다(`Copy`의 모음은 `copies`가 아니라 `copys`다. `copies`라고 쓰면 `unknown-name`이다) | `orders`, `stocks` |
+| 모음 | 엔티티 이름의 소문자 뒤에 `s`. 영어의 복수형이 달라도 `s`만 붙인다(`Copy`의 모음은 `copies`가 아니라 `copys`다. `copies`는 모음 이름이 아니어서, 그 식을 평가하면 `unknown-name`이다) | `orders`, `stocks` |
 | 상태로 고른 모음 | 생애 주기 대상의 모음에만 쓴다 | `orders in AwaitingPayment, Paid` |
 | 이름으로 찾기 | `<소문자 이름> of <경로>`. 경로의 값을 이름으로 가진 인스턴스 | `stock of line.sku` |
 | 목록 | `<목록 필드> of <모음>`. 모음의 인스턴스마다 그 목록을 이어 붙인다 | `lines of orders` |

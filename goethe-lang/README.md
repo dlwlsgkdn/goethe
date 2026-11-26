@@ -212,11 +212,11 @@ $ python3 goethe.py diff place_order.goethe place_order_v2.goethe
 | `prototype/` | 검사기와 예시 셋(주문 접수, 환불, 도서 대출). 아래 파일이 모두 여기에 있습니다 |
 | `goethe.py` | 검사기의 진입점. `goethe_lang/`의 `main`, `run`, `render`(명령줄과 같은 인터프리터의 입구)와 `load`, `mutants`를 내보냅니다 |
 | `goethe_lang/` | 검사기의 본체. 모듈은 아래 표에 있습니다 |
-| `commerce.goethe` | 어휘 |
+| `commerce.goethe` | 주문 접수와 환불의 어휘 |
 | `place_order.goethe` | 주문 접수 기능의 진술 |
-| `small.world` | 유한 범위: 재고 2종, 장바구니 2개, 주문서 3장, 주문 3건 |
-| `order_service.py` | 구현. `goethe.py`를 참조하지 않는 평범한 코드 |
-| `order_service_buggy.py` | 버그가 하나 있는 구현 |
+| `small.world` | 주문 접수의 유한 범위(`--world`를 주지 않으면 명령이 이것을 씁니다): 재고 2종, 장바구니 2개, 주문서 3장, 주문 3건 |
+| `order_service.py` | 주문 접수의 구현. `goethe.py`를 참조하지 않는 평범한 코드 |
+| `order_service_buggy.py` | 버그가 하나 있는 주문 접수 구현 |
 | `place_order_missing_row.goethe` | 11행을 지운 진술 |
 | `place_order_v2.goethe` | 늦은 승인을 무시하도록 바꾼 변경본 |
 | `log_ok.jsonl`, `log_late.jsonl` | 운영 사건 로그 두 개 |
