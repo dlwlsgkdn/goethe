@@ -1434,6 +1434,7 @@ class VocabularyPageTest(unittest.TestCase):
                     continue
                 with self.subTest(vocab=src, piece=piece[:40]):
                     self.assertTrue("code" in tags or tags[-2:] == ("h2", "span"), tags)   # 어휘의 이름은 절의 머리다
+                    self.assertNotIn("--", piece)   # 주석은 싣지 않는다
                     for line in piece.rstrip("\n").split("\n"):
                         self.assertIn(line.strip(), text)
                 checked += 1
@@ -1455,6 +1456,43 @@ class VocabularyPageTest(unittest.TestCase):
             build.build_vocabularies([path])
         self.assertIn("엔티티 Copy 의 선언을 2개 찾았습니다", str(cm.exception))
 
+    def test_definitions_show_only_lines_the_parser_read(self):
+        """정의는 원문 그대로 보이되, 파서가 버린 줄이 묶음에 있으면 쪽이 검사기와 다른 식을 보이게 되므로 멈춘다.
+
+        since 뒤에 이어 쓴 줄과 'is' 앞의 줄은 파서가 본문으로 읽지 않는다(free 의 본문이 show.capacity 로 읽힌다)."""
+        cases = [
+            ("  is show.capacity - show.held\n  since BookSeats.I1\n",
+             "  is show.capacity\n  since BookSeats.I1\n  - show.held\n", 17),
+            ("define free(show) : Count\n", "define free(show) : Count\n  show.held at most show.capacity\n", 17),
+            ("  since BookSeats.I1\n", "  since BookSeats.I1\n  since BookSeats.I2\n", 17),
+        ]
+        for old, new, line in cases:
+            with self.subTest(new=new[:30]), self.assertRaises(build.BuildError) as cm:
+                build.build_vocabularies([self.copy_of(VOCABULARIES[4], old, new)])
+            self.assertIn(f":{line}: 정의 free 에 검사기가 읽지 않은 줄이 있습니다", str(cm.exception))
+        # 줄을 나눠 쓴 본문과 근거는 그대로 싣는다
+        path = self.copy_of(VOCABULARIES[4], "  is show.capacity - show.held\n", "  is show.capacity\n     - show.held\n")
+        (_n, _s, sec), = vocab_sections(build.build_vocabularies([path])["vocabulary.html"].decode("utf-8"))
+        self.assertEqual(sec["defines"][0][1], ["define free(show) : Count", "  is show.capacity", "     - show.held",
+                                                "  since BookSeats.I1"])
+
+    def test_duplicate_names_stop_the_build(self):
+        """같은 이름의 정의나 사건이 둘이면 파서는 뒤의 것으로 앞의 것을 덮는다. 쪽에 하나씩 싣지 못하므로 멈춘다."""
+        cases = [("event Return(loan)\n", "event Return(loan)\nevent Borrow(member)\n", "event 선언 13개를 검사기가 사건 12개로"),
+                 ("-- 회원에게 연체된", "define has_room(member) : yes or no\n  is member.on_loan at most 0\n\n-- 회원에게 연체된",
+                  "define 선언 8개를 검사기가 정의 7개로")]
+        for old, new, what in cases:
+            with self.subTest(what=what), self.assertRaises(build.BuildError) as cm:
+                build.build_vocabularies([self.copy_of(VOCABULARIES[1], old, new)])
+            self.assertIn(what, str(cm.exception))
+
+    def test_a_checker_crash_is_a_build_error(self):
+        """파서가 메시지를 달지 못하고 멈춘 어휘(머리만 있는 event 줄)도 Traceback 이 아니라 그 파일을 알리고 멈춘다."""
+        path = self.copy_of(VOCABULARIES[1], "event Return(loan)\n", "event\n")
+        with self.assertRaises(build.BuildError) as cm:
+            build.build_vocabularies([path])
+        self.assertIn(f"{build.rel(path)}: 검사기가 어휘를 읽다가 멈췄습니다", str(cm.exception))
+
     def test_the_page_follows_the_vocabulary_file(self):
         """어휘 파일이 바뀌면 다음 빌드의 쪽도 따라 바뀐다. 커밋된 쪽은 낡은 것이 되어 build.py --check 가 잡는다."""
         path = self.copy_of(VOCABULARIES[4], "  held     : Count\n",
@@ -1469,7 +1507,8 @@ class VocabularyPageTest(unittest.TestCase):
     def test_colophon_names_every_file_and_its_hash(self):
         for src in VOCABULARIES:
             data = build.read_bytes(os.path.join(build.REPO, *src.split("/")))
-            last = len(data.decode("utf-8").rstrip("\n").split("\n"))
+            lines = data.decode("utf-8").split("\n")
+            last = len(lines) - (1 if lines[-1] == "" else 0)
             self.assertIn(f"{src}</code> 1–{last}행 (파일의 sha256 <code lang=\"en\" translate=\"no\">{build.sha256(data)[:12]}</code>)",
                           self.html)
         self.assertIn("parse_vocab", self.page.texts["colophon"])

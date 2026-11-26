@@ -11,7 +11,9 @@
   - 사건: 이름, 인자, 효과의 글(effect: 뒤)은 모두 파서가 읽은 글이다.
 
 선언 묶음의 경계(줄의 맨 앞에서 시작하는 줄이 선언의 머리이고 들여쓴 줄이 그 내용이다)는 파서의 것과 같다. 찾은 글이
-파서가 읽은 것과 다르면(필드의 이름과 차례, 정의의 머리줄, 같은 이름의 엔티티 선언이 둘) 멈춘다.
+파서가 읽은 것과 다르면 멈춘다. 필드의 이름과 차례가 다를 때, 정의의 머리줄이 다르거나 파서가 버린 줄('is' 앞의 줄,
+since 뒤에 이어 쓴 줄 따위)이 정의의 묶음에 있을 때, 같은 이름의 엔티티, 정의, 사건 선언이 둘일 때(파서는 뒤의 것으로
+앞의 것을 덮는다)다.
 그래서 원문을 읽는 규칙은 파서에만 있고, 이 모듈은 파서와 어긋나는 글을 쪽에 싣지 않는다(설계 8.3절).
 
 주석(-- 뒤)은 검사기가 읽지 않으므로 싣지 않는다. 쓰는 쪽(press/build.py)이 검사기를 sys.path 에 둔다.
@@ -48,7 +50,20 @@ def _parse(path):
     except GoetheError as e:
         d = e.diagnostics[0]
         raise LexiconError(f"검사기가 어휘를 읽지 못합니다: {d.message}", (d.at or {}).get("line"))
+    except Exception as e:  # noqa: BLE001  메시지를 달지 못한 검사기의 예외(머리만 있는 event 줄 따위)
+        raise LexiconError(f"검사기가 어휘를 읽다가 멈췄습니다 ({type(e).__name__})")
     return vocab, syntax.read_lines(path)
+
+
+def _words(s):
+    return " ".join(s.split())
+
+
+def _same_count(kind, word, heads, read):
+    """머리줄이 word 로 시작하는 선언의 수와 파서가 읽은 수가 같은지 본다. 이름이 겹치면 파서는 뒤의 것으로 앞의 것을 덮는다."""
+    if heads != read:
+        raise LexiconError(f"어휘 파일의 {word} 선언 {heads}개를 검사기가 {kind} {read}개로 읽었습니다"
+                           f"(이름이 겹치는 {word} 선언은 뒤의 것이 앞의 것을 덮으므로 쪽에 하나씩 싣지 못합니다)")
 
 
 def extract(path):
@@ -83,7 +98,14 @@ def extract(path):
         block = blocks.get(d["line"])
         if not block or block[0].strip() != d["head"]:
             raise LexiconError(f"정의 {name} 의 머리줄이 검사기가 읽은 줄과 다릅니다", d["line"])
+        # 보이는 줄이 모두 파서가 읽은 줄인지 본다. 파서가 읽은 본문(text)과 근거(since)로 지은 글이 묶음의 내용과
+        # 같아야 한다. 'is' 앞의 줄, since 뒤에 이어 쓴 줄, since 가 둘인 정의처럼 파서가 버린 줄이 있으면 멈춘다
+        read = "is " + d["text"] + (" since " + d["since"] if d["since"] is not None else "")
+        if _words(" ".join(block[1:])) != _words(read):
+            raise LexiconError(f"정의 {name} 에 검사기가 읽지 않은 줄이 있습니다(검사기가 읽은 것: {_words(read)!r})", d["line"])
         defines.append({"name": name, "line": d["line"], "lines": [str(ln) for ln in block]})
+    _same_count("정의", "define", sum(1 for b in blocks.values() if b[0].startswith("define")), len(vocab.defines))
+    _same_count("사건", "event", sum(1 for b in blocks.values() if b[0].startswith("event")), len(vocab.events))
     events = [{"name": name, "params": list(d["params"]),
                "effect": str(d["effect"]["text"]) if d["effect"] else None}
               for name, d in vocab.events.items()]
