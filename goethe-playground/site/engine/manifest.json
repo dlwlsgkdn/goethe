@@ -147,6 +147,10 @@
     "files": [
       "commerce.goethe",
       "lend_book.goethe",
+      "lend_service.py",
+      "lend_service_buggy.py",
+      "lend_service_buggy_limit.py",
+      "lend_service_buggy_overdue.py",
       "library.goethe",
       "library.world",
       "log_late.jsonl",
@@ -163,7 +167,7 @@
       "refund_service_buggy_answers.py",
       "small.world"
     ],
-    "sha256": "bb4a14bd2fc5616c73db516979b05d852b864061b07b41ec7c8f484fef64b175"
+    "sha256": "bbaed2d02ffcbad4f8b442120cbac29e964f1ccfbf26ad68262a2f2393c6ee8b"
   },
   "frames": {
     "file": "frames.json",

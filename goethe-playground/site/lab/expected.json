@@ -2,7 +2,7 @@
   "_about": "run_demo.sh 의 명령을 같은 순서로, 한 폴더에서 네이티브 CLI 로 돌린 출력과 종료 코드. press/build.py 가 만든다.",
   "demoSource": "goethe-lang/prototype/run_demo.sh",
   "engineSha256": "9bdc0982ec27b15124e65d95051bfef21bfdd87796747cbdf1bb0264dac6a636",
-  "examplesSha256": "bb4a14bd2fc5616c73db516979b05d852b864061b07b41ec7c8f484fef64b175",
+  "examplesSha256": "bbaed2d02ffcbad4f8b442120cbac29e964f1ccfbf26ad68262a2f2393c6ee8b",
   "steps": [
     {
       "argv": [
