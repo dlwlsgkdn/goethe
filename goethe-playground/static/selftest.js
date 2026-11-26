@@ -1,4 +1,4 @@
-// 작업실 0 의 자체 검사. selftest.html 의 머리 주석을 보십시오.
+// 작업실 0 과 책의 살아 있는 도판(3단계, PG-05c)의 자체 검사. selftest.html 의 머리 주석을 보십시오.
 //
 // 견주는 기준은 빌드가 네이티브 CLI 로 찍어 frames.json 에 실은 출력이다. 이 스크립트에는 검사기의
 // 출력을 해석하는 규칙이 없다. 글자열이 같은지, 화면에 무엇이 떴는지만 본다.
@@ -753,12 +753,173 @@ async function main() {
     row("30초 감시 장치", true, "?long=1 로 열어야 돕니다", { skipped: true });
   }
 
+  await bookChecks(fidelity);
+
   const ok = items.every((i) => i.ok || i.advisory || i.skipped);
   window.selftestResult.status = ok ? "pass" : "fail";
   const over = items.filter((i) => !i.ok && i.advisory).length;
   document.getElementById("summary").textContent = (ok ? `모두 통과했습니다 (${items.length}개).` : `실패 ${items.filter((i) => !i.ok && !i.advisory).length}개 / ${items.length}개.`)
     + (over ? ` 측정 ${over}개가 기준을 넘었습니다.` : "");
   document.documentElement.dataset.selftest = ok ? "pass" : "fail";
+}
+
+// ───────────────────────── 책: 5장의 살아 있는 도판 (3단계, PG-05c) ─────────────────────────
+//
+// 5장(ch05.html?selftest=1)을 iframe 으로 열고 static/book.js 가 내놓는 window.book 으로 자리를 누른다. 견주는 기준은
+// 빌드가 워커와 같은 함수(press/slots.py 의 plate_job)를 네이티브에서 돌려 selftest.json 의 plates 에 실은 견본이다
+// (설계 8.4절 selftest 의 (가) 도판의 시작 상태, (나) 자리 적용부터 워커 경로로 다시 돌린 견본). 3단계의 완료 조건 3, 5,
+// 6 가운데 첫 그리기, 7 을 여기서 본다. 조건 4(폭별로 스크롤 없이 보이는 판정)는 tools/selftest_browser.py 가 본다.
+
+let bookFrame = null;
+async function openBook(query) {
+  if (bookFrame) bookFrame.remove();
+  const f = document.createElement("iframe");
+  bookFrame = f;
+  f.title = "5장";
+  f.src = "ch05.html?selftest=1" + (query ? "&" + query : "");
+  document.getElementById("frame-box").append(f);
+  await new Promise((res) => f.addEventListener("load", res, { once: true }));
+  return f.contentWindow;
+}
+
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+async function until(fn, ms) {
+  const t = performance.now();
+  while (performance.now() - t < ms) { const v = fn(); if (v) return v; await wait(50); }
+  return null;
+}
+
+async function bookChecks(fidelity) {
+  const group = (fidelity.plates || []).find((g) => g.plate === "5-1");
+  if (!group) { row("책: 도판 5-1 의 견본", false, "selftest.json 에 도판 5-1 의 견본이 없습니다"); return; }
+  const sample = Object.fromEntries(group.samples.map((s) => [s.id, s]));
+  const printed = sample.printed.expected;
+  const html = (s) => { const t = document.createElement("template"); t.innerHTML = s; return t.content.firstElementChild; };
+
+  // (1) 저절로 받는 쪽: 첫 그리기가 엔진(Pyodide)의 요청보다 먼저다. 엔진은 워커를 만든 뒤에야 Pyodide 를 요청하므로
+  //     워커를 만든 때(book-engine-start 표지)를 그 아래 끝으로 쓴다(3단계 조건 6의 앞부분).
+  let w = await openBook("");
+  let api = w.book;
+  w.document.getElementById("fig-5-1").scrollIntoView();   // 첫 살아 있는 도판이 화면에 들어올 때 받기 시작한다(설계 4절)
+  const mark = await until(() => w.performance.getEntriesByName("book-engine-start")[0], 15000);
+  const paint = w.performance.getEntriesByName("first-contentful-paint")[0] || w.performance.getEntriesByName("first-paint")[0];
+  if (!mark) row("책: 첫 그리기가 엔진의 요청보다 먼저다", false, "15초 안에 엔진을 받기 시작하지 않았습니다");
+  else if (!paint) row("책: 첫 그리기가 엔진의 요청보다 먼저다", true, "이 브라우저는 iframe 의 첫 그리기 시각을 주지 않습니다(tools/selftest_browser.py 가 맨 위 쪽에서 봅니다)", { skipped: true });
+  else row("책: 첫 그리기가 엔진의 요청보다 먼저다", paint.startTime < mark.startTime, `${paint.name} ${Math.round(paint.startTime)}ms · 엔진을 받기 시작 ${Math.round(mark.startTime)}ms`);
+  const t0 = performance.now();
+  let info = null;
+  try { info = await api.ready(); } catch (e) { info = null; }
+  row("책: 엔진이 뜬다", Boolean(info), info ? `Pyodide ${info.pyodideVersion}, Python ${info.pythonVersion}, 기다림 ${Math.round(performance.now() - t0)}ms` : "엔진이 뜨지 않았습니다");
+  if (!info) return;
+
+  // (2) 견본마다: 워커의 교정지 글, 도판의 HTML 조각 넷, 지운 행, 채점이 빌드가 네이티브에서 찍은 것과 같다(조건 7).
+  for (const s of group.samples) {
+    const r = await api.job("5-1", s.slots, s.expect);
+    const res = r.result;
+    const e = s.expected;
+    const diffs = [];
+    if (!res) diffs.push(JSON.stringify(r).slice(0, 160));
+    else {
+      if (res.runs[0].stdout !== e.stdout) diffs.push("교정지의 글: " + firstDiff(res.runs[0].stdout, e.stdout));
+      if (res.runs[0].exit !== e.exit) diffs.push(`종료 ${res.runs[0].exit} (기대 ${e.exit})`);
+      for (const k of ["table", "verdict", "outside", "proof"]) if (res.html[k] !== e.html[k]) diffs.push(`${k}: ` + firstDiff(String(res.html[k]), String(e.html[k])));
+      if (JSON.stringify(res.struck) !== JSON.stringify(e.struck)) diffs.push(`지운 행 ${res.struck} (기대 ${e.struck})`);
+      if (res.grade !== true) diffs.push(`채점 ${res.grade}`);
+    }
+    row(`책: 견본 ${s.title} — 교정지, 도판, 채점이 빌드와 같다`, diffs.length === 0,
+      diffs.join("\n") || `종료 ${e.exit}, 교정지 ${e.stdout.length}자, 워커 ${Math.round(res.ms)}ms`);
+  }
+
+  // (3) 데워진 뒤: 11행을 지우면 1초 안에 교정된다(조건 3의 시간). 다시 누르면 워커에 묻지 않고 인쇄 상태로 돌아간다.
+  {
+    const fig = w.document.getElementById("fig-5-1");
+    const before = { table: fig.querySelector("table.lc").outerHTML, proof: fig.querySelector("pre.out").outerHTML, verdict: fig.querySelector("p.verdict").outerHTML };
+    const t = performance.now();
+    await api.press("5-1", "row11");
+    const took = performance.now() - t;
+    const proofed = api.state("5-1").state === "proofed" && fig.querySelector("pre.out").textContent === sample.row11.expected.stdout;
+    row("책: 데워진 뒤 11행을 지우면 1초 안에 교정된다", proofed && took <= 1000,
+      `누른 때부터 교정까지 ${Math.round(took)}ms (워커 ${Math.round((api.state("5-1").last || {}).workerMs || 0)}ms) · 교정지 ${proofed ? "같음" : "다름"}`, { advisory: proofed });
+    if (!proofed) row("책: 데워진 뒤 11행을 지운 교정지", false, firstDiff(fig.querySelector("pre.out").textContent, sample.row11.expected.stdout));
+    await api.press("5-1", "row11");
+    const back = { table: fig.querySelector("table.lc").outerHTML, proof: fig.querySelector("pre.out").outerHTML, verdict: fig.querySelector("p.verdict").outerHTML };
+    row("책: 자리를 모두 되살리면 인쇄 상태로 돌아간다", JSON.stringify(back) === JSON.stringify(before) && !fig.classList.contains("touched")
+      && !fig.querySelector("p.away") && api.state("5-1").state === "print",
+      `표 ${back.table === before.table ? "같음" : "다름"} · 교정지 ${back.proof === before.proof ? "같음" : "다름"} · 판정 줄 ${back.verdict === before.verdict ? "같음" : "다름"}`);
+
+    // 두 행을 차례로 지운다: 쪽의 길(삭제선 친 행을 제 묶음에 다시 놓기, 빈 행 둘)을 브라우저에서 지난다.
+    // 키보드로 누른 단추는 표를 갈아 끼운 뒤에도 초점을 잃지 않는다(설계 3.8절).
+    const btn = (sid) => fig.querySelector(`button.slot[data-slot="${sid}"]`);
+    btn("row7").focus();
+    btn("row7").click();
+    await api.settled("5-1");
+    const kept = w.document.activeElement === btn("row7");
+    await api.press("5-1", "row11");
+    const both = sample["row11-row7"].expected.stdout;
+    const s7 = fig.querySelector('tbody[data-in="AwaitingPayment"] tr.struck[data-row="7"]');
+    const s11 = fig.querySelector('tbody[data-in="Cancelled"] tr.struck[data-row="11"]');
+    const e7 = fig.querySelector('tbody[data-in="AwaitingPayment"] tr.empty[data-cell="AwaitingPayment Submit"]');
+    const e11 = fig.querySelector('tbody[data-in="Cancelled"] tr.empty[data-cell="Cancelled PaymentApproved"]');
+    // 삭제선 친 행은 인쇄 상태의 자리에 놓인다: 7행은 6행 바로 뒤(6행 아래의 결과가 있으면 그 뒤), 11행은 12행 바로 앞.
+    // 점선 빈 행은 그 묶음의 끝(7행보다 뒤)이다.
+    let p6 = fig.querySelector("tr#fig-5-1-r6");
+    while (p6 && p6.nextElementSibling && p6.nextElementSibling.classList.contains("res")) p6 = p6.nextElementSibling;
+    const atGroupEnd = (e) => [...e.parentElement.children].slice([...e.parentElement.children].indexOf(e) + 1).every((t) => t.classList.contains("res"));
+    const order7 = Boolean(s7 && e7 && p6 && p6.nextElementSibling === s7 && (s7.compareDocumentPosition(e7) & Node.DOCUMENT_POSITION_FOLLOWING) && atGroupEnd(e7)
+      && s11 && e11 && s11.nextElementSibling === fig.querySelector("tr#fig-5-1-r12") && atGroupEnd(e11));
+    row("책: 7행과 11행을 지우면 삭제선 친 행이 제 묶음에, 점선 빈 행이 그 묶음 끝에 놓인다",
+      fig.querySelector("pre.out").textContent === both && Boolean(s7 && s11 && e7 && e11 && order7),
+      firstDiff(fig.querySelector("pre.out").textContent, both) || `7행 ${Boolean(s7)} · 11행 ${Boolean(s11)} · 빈 행 ${Boolean(e7)}/${Boolean(e11)} · 제자리(7행은 6행 뒤, 11행은 12행 앞, 빈 행은 그 뒤) ${order7}`);
+    row("책: 키보드로 누른 자리 단추는 표를 갈아 끼운 뒤에도 초점을 지킨다", kept,
+      `초점 ${w.document.activeElement && (w.document.activeElement.dataset.slot || w.document.activeElement.tagName)}`);
+    await api.press("5-1", "row7");
+    await api.press("5-1", "row11");
+    row("책: 두 자리를 되살리면 인쇄 상태로 돌아간다", fig.querySelector("table.lc").outerHTML === before.table && fig.querySelector("pre.out").outerHTML === before.proof,
+      `도판 ${api.state("5-1").state}`);
+  }
+
+  // (4) 첫 누름에서 받는 쪽: 인쇄 상태, 받는 중의 띠(조건 5의 앞부분), 11행을 지운 교정(조건 3).
+  w = await openBook("manual=1");
+  api = w.book;
+  {
+    const fig = w.document.getElementById("fig-5-1");
+    const proof = () => fig.querySelector("pre.out");
+    row("책: 도판 5-1 의 인쇄 상태가 빌드의 글과 같다", proof().textContent === printed.stdout && fig.dataset.state === "print" && !fig.querySelector(".band")
+      && api.engineState() === "idle", firstDiff(proof().textContent, printed.stdout) || `교정지 ${printed.stdout.length}자 · 엔진 ${api.engineState()}`);
+    const p = api.press("5-1", "row11");
+    const band = fig.querySelector(".proof .band");
+    const r11 = fig.querySelector("tr#fig-5-1-r11");
+    const loading = api.engineState() === "loading" && fig.dataset.state === "loading";
+    row("책: 받는 중에는 교정지에 \"고치기 전의 결과\" 띠가 있다", loading && Boolean(band) && band.textContent.includes("고치기 전의 결과")
+      && proof().getAttribute("aria-busy") === "true" && r11.classList.contains("struck")
+      && fig.querySelector(".engnote span").textContent.includes("조판기를 받는 중입니다"),
+      `엔진 ${api.engineState()} · 도판 ${fig.dataset.state} · 띠 ${band ? band.textContent : "없음"} · aria-busy ${proof().getAttribute("aria-busy")} · 삭제선 ${r11.classList.contains("struck")}`);
+    await p;
+    const want = sample.row11.expected.stdout;
+    const empty = fig.querySelector('tbody[data-in="Cancelled"] tr.empty[data-cell="Cancelled PaymentApproved"]');
+    const struck = fig.querySelector('tbody[data-in="Cancelled"] tr.struck[data-row="11"]');
+    row("책: 11행을 지우면 교정지가 demo_output.txt:47-81 과 같고 점선 빈 행이 Cancelled 묶음에 놓인다",
+      proof().textContent === want && Boolean(empty) && Boolean(struck) && !fig.querySelector(".band") && !proof().hasAttribute("aria-busy")
+      && fig.querySelector("p.verdict").textContent === html(sample.row11.expected.html.verdict).textContent,
+      firstDiff(proof().textContent, want) || `점선 빈 행 ${Boolean(empty)} · 삭제선 친 11행 ${Boolean(struck)} · ${fig.querySelector("p.verdict").textContent}`);
+  }
+
+  // (5) 엔진을 막은 상태: 받기가 실패하면 삭제선이 되돌려지고 인쇄된 결과는 정확하다고 알린다(조건 5의 뒷부분).
+  w = await openBook("manual=1&block=1");
+  api = w.book;
+  {
+    const fig = w.document.getElementById("fig-5-1");
+    const r = await api.press("5-1", "row11");
+    const r11 = fig.querySelector("tr#fig-5-1-r11");
+    const btn = r11 && r11.querySelector("button.slot");
+    const note = fig.querySelector(".engnote span").textContent;
+    row("책: 엔진을 막은 상태에서는 삭제선이 되돌려진다", Boolean(r.failed) && Boolean(r11) && !r11.classList.contains("struck") && btn.getAttribute("aria-pressed") === "false"
+      && btn.disabled && fig.querySelector(".slotnote").hidden && w.getComputedStyle(btn).textDecorationLine === "none"
+      && fig.querySelector("pre.out").textContent === printed.stdout && !fig.querySelector(".band") && note === "이 기기에서는 예제를 고쳐 볼 수 없습니다. 인쇄된 결과는 정확합니다.",
+      `받기 ${r.failed ? "실패" : JSON.stringify(r).slice(0, 80)} · 삭제선 ${r11 && r11.classList.contains("struck")} · 알림 "${note}"`);
+  }
+  bookFrame.remove();
+  bookFrame = null;
 }
 
 main().catch((e) => {

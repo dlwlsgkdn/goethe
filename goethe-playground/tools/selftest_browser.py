@@ -11,6 +11,9 @@ PR 마다는 돌지 않는다(최상위 CONVENTIONS.md 의 "검사").
      작업실의 교정지를 네이티브 출력과 견주고, 들이기와 내려받기, 멈춤의 조판자 주, 30초 감시 장치를 본다.
   3. 작업실을 390, 1024, 1440px 폭으로 열어 [찍기]를 실제로 누른 뒤 스크롤 없이 판정 줄이 보이는지,
      쪽 전체의 가로 스크롤이 없는지 본다(10절 1단계 완료 조건 6).
+  4. 책의 5장을 같은 세 폭으로 열어 도판 5-1 의 11행 번호(지우기 자리)를 실제로 누른 뒤, 스크롤 없이 달라진 판정 줄이
+     보이는지, 쪽 전체의 가로 스크롤이 없는지 본다(10절 3단계 완료 조건 4). 1440px 에서는 맨 위 쪽의 첫 그리기가
+     엔진을 받기 시작한 때(워커를 만든 때. Pyodide 의 요청은 그 뒤다)보다 먼저인지도 본다(3단계 조건 6의 앞부분).
 
 쓰는 법 (Playwright 가 필요합니다. Actions 의 작업은 판을 고정해 설치합니다):
     pip install playwright==1.59.0 && python3 -m playwright install --with-deps chromium
@@ -106,8 +109,71 @@ def run_layout(browser, base):
     return out
 
 
+BOOK_PRINTED_JS = """() => document.querySelector('#fig-5-1 p.verdict').textContent"""
+
+BOOK_PREPARE_JS = """async () => {
+  const t = performance.now();
+  while (!window.book) {
+    if (performance.now() - t > 30000) throw new Error('30초 안에 window.book 이 생기지 않았습니다');
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  const b = document.querySelector('#fig-5-1 button.slot[data-slot="row11"]');
+  b.scrollIntoView({block: 'center'});
+  return true;
+}"""
+
+BOOK_DONE_JS = """() => window.book && window.book.state('5-1').state === 'proofed'"""
+
+BOOK_MEASURE_JS = """() => {
+  const el = document.querySelector('#fig-5-1 p.verdict');
+  const v = el.getBoundingClientRect();
+  return {top: v.top, bottom: v.bottom, h: innerHeight, w: innerWidth,
+          scrollW: document.documentElement.scrollWidth, text: el.textContent};
+}"""
+
+BOOK_PAINT_JS = """async () => {
+  document.getElementById('fig-5-1').scrollIntoView();
+  const t = performance.now();
+  while (!performance.getEntriesByName('book-engine-start')[0] && performance.now() - t < 15000) {
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  const m = performance.getEntriesByName('book-engine-start')[0];
+  const p = performance.getEntriesByName('first-contentful-paint')[0];
+  return {mark: m ? m.startTime : null, paint: p ? p.startTime : null};
+}"""
+
+
+def run_book_layout(browser, base):
+    """5장의 도판 5-1 에서 11행을 지운 뒤 스크롤 없이 달라진 판정 줄이 보이는지 본다(3단계 조건 4)."""
+    out = []
+    for w, h in WIDTHS:
+        name = f"책 폭 {w}px: 11행을 지운 뒤 달라진 판정 줄이 스크롤 없이 보인다"
+        ctx = browser.new_context(viewport={"width": w, "height": h})
+        try:
+            page = ctx.new_page()
+            page.goto(base + "ch05.html?selftest=1")
+            if w == 1440:
+                m = page.evaluate(BOOK_PAINT_JS)
+                ok = m["mark"] is not None and m["paint"] is not None and m["paint"] < m["mark"]
+                out.append({"name": "책: 첫 그리기가 엔진의 요청보다 먼저다 (맨 위 쪽)", "ok": ok,
+                            "detail": f"first-contentful-paint {m['paint']}ms · 엔진을 받기 시작 {m['mark']}ms"})
+            printed = page.evaluate(BOOK_PRINTED_JS)
+            page.evaluate(BOOK_PREPARE_JS)
+            page.click('#fig-5-1 button.slot[data-slot="row11"]')
+            page.wait_for_function(BOOK_DONE_JS, timeout=120000, polling=200)
+            m = page.evaluate(BOOK_MEASURE_JS)
+            ok = m["top"] >= 0 and m["bottom"] <= m["h"] and m["scrollW"] <= m["w"] and m["text"] != printed
+            out.append({"name": name, "ok": ok,
+                        "detail": f"판정 줄 {m['top']:.0f}~{m['bottom']:.0f}px / 창 높이 {m['h']}px, 쪽 폭 {m['scrollW']}px · {printed} → {m['text']}"})
+        except Exception as e:  # noqa: BLE001  한 폭의 실패가 나머지와 결과 파일을 막지 않게 한다
+            out.append({"name": name, "ok": False, "detail": f"{type(e).__name__}: {e}"[:500]})
+        finally:
+            ctx.close()
+    return out
+
+
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="헤드리스 브라우저로 작업실의 자체 검사를 돌립니다.")
+    ap = argparse.ArgumentParser(description="헤드리스 브라우저로 작업실과 책의 자체 검사를 돌립니다.")
     ap.add_argument("--browser", default="chromium", choices=["chromium", "firefox", "webkit"])
     ap.add_argument("--channel", default=None, help="chromium 의 채널 (예: chrome). 주지 않으면 Playwright 의 브라우저를 씁니다.")
     ap.add_argument("--short", action="store_true", help="30초 감시 장치를 건너뜁니다.")
@@ -144,6 +210,10 @@ def main(argv=None):
                 items += run_layout(browser, base)
             except Exception as e:  # noqa: BLE001
                 items.append({"name": "폭별 배치", "ok": False, "detail": f"{type(e).__name__}: {e}"[:500]})
+            try:
+                items += run_book_layout(browser, base)
+            except Exception as e:  # noqa: BLE001
+                items.append({"name": "책의 폭별 배치", "ok": False, "detail": f"{type(e).__name__}: {e}"[:500]})
             try:
                 browser.close()
             except Exception:  # noqa: BLE001

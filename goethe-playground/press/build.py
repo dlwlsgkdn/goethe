@@ -8,17 +8,21 @@
   site/engine/goethe.<sha256 앞 12자리>.py.txt  goethe-lang/prototype/goethe.py 와 바이트까지 같은 사본 (설계 8.3)
   site/engine/goethe_lang/<모듈>.<sha256 앞 12자리>.py.txt
                                                  goethe.py 가 부르는 검사기 패키지 goethe_lang/ 의 모듈마다 같은 사본
-  site/engine/press/runner.py.txt                press/runner.py 의 사본 (빌드와 브라우저가 같은 격리 실행 층을 쓴다)
+  site/engine/press/<모듈>.py.txt                press/ 의 runner.py, slots.py, typeset.py, grade.py 의 사본. 빌드와 브라우저의 워커가
+                                                 같은 격리 실행 층, 자리 적용, 조판기, 채점기를 쓴다 (설계 4절 "싣는 법". PG-05c)
+  site/engine/plates.json                        살아 있는 도판의 정의: 진술의 파일, 지울 수 있는 행의 자리, 인쇄 상태의 교정지 글
   site/engine/examples.json                      prototype 폴더의 예시 파일들 (실험 페이지가 쓴다)
   site/engine/frames.json                        틀 다섯: 카드, 견본 세 파일, 견본의 네이티브 출력, 카드의 메시지
   site/engine/brief.json                         청탁서에 싣는 goethe-lang/docs/guide-ai.md 전문
-  site/engine/selftest.json                      자체 검사가 견줄 CLI 출력 (CRLF 와 BOM 이 든 원고)
+  site/engine/selftest.json                      자체 검사가 견줄 CLI 출력 (CRLF 와 BOM 이 든 원고), 살아 있는 도판의 견본마다
+                                                 네이티브에서 찍은 교정지와 도판의 HTML (PG-05c)
   site/engine/manifest.json                      위 파일들의 이름과 해시, press/versions.json 의 Pyodide 판
   site/lab/expected.json                         run_demo.sh 의 명령을 네이티브 CLI 에서 돌린 출력 (0단계 실험 페이지)
   site/workshop.html, site/selftest.html         static/ 의 지면 (그대로 복사)
   site/ch05.html                                 원고 goethe-lang/docs/guide-human.md 의 5장. press/markdown.py 가 읽고
                                                  manuscript/imposition.json 이 도판을 붙인다 (3단계, PG-05a). 도판은
-                                                 인쇄 상태다: 상태별로 묶은 표, 행 아래의 결과, 판정 줄, 교정지 (PG-05b)
+                                                 인쇄 상태다: 상태별로 묶은 표, 행 아래의 결과, 판정 줄, 교정지 (PG-05b).
+                                                 static/book.js 가 행 지우기 자리를 붙여 살아 있는 도판으로 만든다 (PG-05c)
   site/static/*.js, *.css                        static/ 의 스크립트와 양식 (그대로 복사. 책의 양식 book.css 포함)
   site/fonts/                                    static/fonts/ 의 woff2 와 OFL.txt (그대로 복사)
 
@@ -35,6 +39,9 @@
   - 원고의 장이 변환기가 아는 구문만 쓴다. 조판 지시서가 붙일 자리로 적은 블록이 원고에 정확히 하나 있다.
   - 도판의 진술을 check 가 종료 0 이나 1 로 읽는다. 격리 실행 층으로 찍은 교정지가 별도 프로세스의 CLI 출력과
     같다. 조판된 표의 칸이 원문의 칸과 낱말까지 같다(설계 3.2절 조판 원칙 1).
+  - 살아 있는 도판(PG-05c): 자리의 줄이 파서가 읽은 그 행의 줄이다. 워커가 쓰는 함수(slots.plate_job)로 자리 없이
+    다시 지은 도판이 인쇄 상태와 바이트까지 같다. 견본마다 채점기의 조건이 참이고, 견본이 짝으로 적은 예시 파일이
+    있으면 그 파일을 CLI 로 돌린 출력과 교정지가 같다(11행을 지운 판은 place_order_missing_row.goethe).
   - 견본이 없는 "새 어휘" 틀(설계 10절 "새 어휘 틀")은 작업실이 대는 뼈대와 함께 돌린다. 읽히는 어휘와 범위에서
     뼈대의 진단만 남는다. 카드의 "잡는 것"은 종료 2 이고, "잡지 못하는 것"은 종료 1 에 뼈대의 진단만 남는다.
 
@@ -59,6 +66,8 @@ PROTOTYPE = os.path.join(REPO, "goethe-lang", "prototype")
 GUIDE_AI = os.path.join(REPO, "goethe-lang", "docs", "guide-ai.md")
 VERSIONS = os.path.join(HERE, "versions.json")
 RUNNER = os.path.join(HERE, "runner.py")
+# 워커가 싣는 press 의 모듈(설계 4절 "싣는 법"). 빌드와 브라우저가 같은 파일을 쓴다. runner 가 맨 앞이다(작업실이 쓴다)
+PRESS_MODULES = ["runner.py", "slots.py", "typeset.py", "grade.py"]
 FRAMES = os.path.join(PLAYGROUND, "frames")
 STATIC = os.path.join(PLAYGROUND, "static")
 SITE = os.path.join(PLAYGROUND, "site")
@@ -67,7 +76,7 @@ ENGINE_DIR = os.path.join(SITE, "engine")
 FRAME_ORDER = ["order", "machine", "seats", "booking", "newvocab"]
 ROLES = ("vocab", "world", "feature")
 PAGES = ["workshop.html", "selftest.html"]
-ASSETS = ["workshop.css", "workshop.js", "worker.js", "selftest.js", "book.css"]
+ASSETS = ["workshop.css", "workshop.js", "worker.js", "selftest.js", "book.css", "book.js"]
 FONTS = ["GoetheMono-Regular.woff2", "GoetheMono-Bold.woff2", "OFL.txt"]
 
 STEP_LINE = re.compile(r'^step\s+"([^"]*)"\s+"([^"]*)"\s*$')
@@ -76,8 +85,10 @@ NOT_EXAMPLES = {"goethe.py"}
 PACKAGE = "goethe_lang"   # goethe.py 가 부르는 검사기의 본체. 엔진은 goethe.py 와 이 패키지 한 벌이다(설계 8.3)
 
 sys.path.insert(0, HERE)
+import grade  # noqa: E402
 import markdown  # noqa: E402
 import runner  # noqa: E402
+import slots  # noqa: E402
 import typeset  # noqa: E402
 
 
@@ -631,13 +642,108 @@ def check_words(feat, lines, start, where, table=None):
             raise BuildError(f"{where}: 조판된 {r['id']}행의 칸이 원문과 다릅니다: {got} / 원문 {src}")
 
 
-def figure_html(fig, where):
+# ───────────────────────── 살아 있는 도판 (3단계, PG-05c) ─────────────────────────
+#
+# 도판마다 지울 수 있는 행과, 자체 검사가 브라우저의 워커로 다시 돌려 견줄 견본이다(설계 3.5절, 8.4절 selftest 의 (나)).
+# 3단계는 도판 5-1 의 11행과 7행이다(10절 3단계의 산출물. 7행은 연습 2의 행이다: guide-human.md 의 "사본에서 7행을 지우고").
+# 견본의 expect 는 채점기(press/grade.py)의 조건이다. 빌드가 네이티브에서 참인지 보고, 자체 검사가 워커의 채점이 같은지 본다.
+# same_as 를 적은 견본은 그 예시 파일을 CLI 로 돌린 출력과 교정지가 글자까지 같아야 한다(3단계 조건 3의 글).
+#
+# 이 정의는 조판 지시서(manuscript/imposition.json)가 아니라 여기에 둔다. 조판 지시서는 PG-05a 의 파일이어서다. 자리를
+# 정하는 자리는 5단계의 lesson.json 이 생기면 다시 본다(PR 의 "남은 질문").
+
+def empty_cell(state, event):
+    return {"run": 0, "path": "result.diagnostics", "some": {"code": "empty-cell", "params": {"state": state, "event": event}}}
+
+
+LIVE = {
+    "5-1": {
+        "file": "place_order.goethe",   # 자리는 이 진술의 행이다. 조판 지시서가 다른 진술을 보이면 살아 있는 도판이 아니다
+        "rows": ["11", "7"],
+        "samples": [
+            {"id": "printed", "title": "자리를 고르지 않은 판", "slots": {},
+             "expect": {"all": [{"run": 0, "path": "exit", "eq": 0}, {"run": 0, "path": "result.summary.result", "eq": "pass"}]}},
+            {"id": "row11", "title": "11행을 지운 판", "slots": {"row11": {"deleted": True}},
+             "same_as": "place_order_missing_row.goethe",
+             "expect": {"all": [{"run": 0, "path": "exit", "eq": 1}, empty_cell("Cancelled", "PaymentApproved"),
+                                {"run": 0, "path": "result.diagnostics", "some": {"code": "example-conflict"}},
+                                {"run": 0, "path": "result.summary.errors", "eq": 4}]}},
+            {"id": "row7", "title": "7행을 지운 판", "slots": {"row7": {"deleted": True}},
+             "expect": {"all": [{"run": 0, "path": "exit", "eq": 1}, empty_cell("AwaitingPayment", "Submit"),
+                                {"not": empty_cell("Cancelled", "PaymentApproved")}]}},
+            {"id": "row11-row7", "title": "11행과 7행을 지운 판", "slots": {"row11": {"deleted": True}, "row7": {"deleted": True}},
+             "expect": {"all": [{"run": 0, "path": "exit", "eq": 1}, empty_cell("Cancelled", "PaymentApproved"),
+                                empty_cell("AwaitingPayment", "Submit")]}},
+        ],
+    },
+}
+
+
+def plate_max_states():
+    """살아 있는 도판의 check 에 붙이는 상태 상한. 작업실과 같은 값이다(설계 4절 "취소와 상한")."""
+    return read_json(os.path.join(FRAMES, "common.json"))["maxStates"]
+
+
+def slot_specs(fig_id, feat, lines, start, name, where):
+    """도판의 행 지우기 자리. 행의 줄은 파서가 읽은 행(feat.rows 의 line)이고, 그 줄의 원문을 함께 적는다."""
+    live = LIVE.get(fig_id)
+    if live is None or live["file"] != name:
+        return []
+    by_id = {str(r["id"]): r for r in feat.rows}
+    out = []
+    for rid in live["rows"]:
+        r = by_id.get(rid)
+        if r is None or r.get("line") is None:
+            raise BuildError(f"{where}: 지울 수 있는 행 {rid} 이(가) 진술에 없습니다.")
+        out.append({"id": f"row{rid}", "kind": "row", "file": name, "row": rid, "line": r["line"],
+                    "text": lines[r["line"] - start]})
+    return out
+
+
+def live_plate(plate, parts, samples, where):
+    """살아 있는 도판의 확인과 견본(PG-05c). 견본마다 {id, title, slots, expect, expected} 의 목록을 돌려준다.
+
+    워커가 쓰는 함수(slots.plate_job)를 네이티브에서 돌린다. 자리 없이 다시 지은 도판이 인쇄 상태(parts)와 바이트까지
+    같아야 하고, 견본마다 채점기의 조건이 참이어야 하며, same_as 의 예시 파일을 CLI 로 돌린 출력과 교정지가 같아야 한다."""
+    out = []
+    with tempfile.TemporaryDirectory(prefix="goethe-plate-") as root:
+        again = slots.plate_job(plate, {}, root)
+        if again["runs"][0]["stdout"] != plate["printed"] or again["html"] != parts:
+            diff = [k for k in parts if again["html"].get(k) != parts[k]]
+            raise BuildError(f"{where}: 워커가 쓰는 함수로 다시 지은 도판이 인쇄 상태와 다릅니다 ({', '.join(diff) or '교정지의 글'}).")
+        for sm in samples:
+            sw = f"{where} 의 견본 {sm['id']}"
+            try:
+                j = slots.plate_job(plate, sm["slots"], root, sm["expect"])
+            except (slots.SlotError, grade.GradeError) as e:
+                raise BuildError(f"{sw}: {e}")
+            run = j["runs"][0]
+            if run["crash"] or run["exit"] not in (0, 1) or j["html"]["table"] is None:
+                raise BuildError(f"{sw}: check 가 자리를 적용한 진술을 읽지 못합니다 (종료 코드 {run['exit']}).")
+            if j["grade"] is not True:
+                raise BuildError(f"{sw}: 채점기의 조건이 참이 아닙니다: {json.dumps(sm['expect'], ensure_ascii=False)}")
+            if sm.get("same_as"):
+                files = {n: t for n, t in plate["files"].items() if n != plate["feature"]}
+                files[sm["same_as"]] = read_text(os.path.join(PROTOTYPE, sm["same_as"]))
+                cli = cli_run(engine_tree(), files, [["check", sm["same_as"]] + plate["argv"][2:]])[0]
+                if (cli["stdout"], cli["exit"]) != (run["stdout"], run["exit"]) or cli["stderr"]:
+                    raise BuildError(f"{sw}: 자리를 적용한 교정지가 {sm['same_as']} 의 CLI 출력과 다릅니다.")
+            out.append(dict(sm, expected={"exit": run["exit"], "stdout": run["stdout"], "html": j["html"],
+                                          "struck": j["struck"], "grade": j["grade"]}))
+    return out
+
+
+def figure_html(fig, where, live=None):
     """도판 하나의 인쇄 상태. (HTML, 진술 파일의 저장소 경로, 그 파일의 sha256) 을 돌려준다.
 
     조판된 표(typeset.lifecycle_table)와 행 아래의 결과, 원문 보기, 판정 줄, 이 도판 밖, 교정지다(설계 3.1절의
     차례). 스크립트 없이 읽힌다. 원문 보기는 <details> 라서 스크립트가 없어도 열린다. 원문의 줄 번호는 CSS 가
     data-line 에서 그리므로 원문 pre 의 textContent 는 원문의 그 줄들과 같다. 교정지 pre 의 textContent 는
-    검사기의 출력과 같다."""
+    검사기의 출력과 같다.
+
+    살아 있는 도판(LIVE 에 든 도판)이면 figure 에 data-plate 와 data-slots(지울 수 있는 행)를 단다. 단추는 static/book.js 가
+    붙이므로 스크립트가 꺼진 화면에는 아무것도 더해지지 않는다(설계 3.2절 "살아 있는 자리"). live 에 목록을 주면 도판의
+    정의와 견본을 확인해 {plate, samples} 를 더한다(build 가 plates.json 과 selftest.json 에 싣는다)."""
     src, start, body, feat, others = part_lines(fig["show"], where)
     if fig["show"]["part"] != "lifecycle":
         raise BuildError(f"{where}: 3단계의 조판기는 lifecycle 절만 조판합니다: {fig['show']['part']}")
@@ -648,20 +754,33 @@ def figure_html(fig, where):
     name = html_escape(fig["show"]["file"])
     comments = sum(1 for t in body if "--" in t)
     spans = "".join(f'<span class="l" data-line="{start + k}">{html_escape(t)}\n</span>' for k, t in enumerate(body))
-    parts = [f'<figure class="plate" id="{fid}" data-src="{html_escape(src)}:{start}-{end}">',
+    specs = slot_specs(fig["id"], feat, body, start, fig["show"]["file"], where)
+    live_attrs = ""
+    if specs:
+        marks = [{"id": sp["id"], "row": sp["row"]} for sp in specs]
+        live_attrs = (f' data-plate="{html_escape(fig["id"])}"'
+                      f' data-slots="{html_escape(json.dumps(marks, ensure_ascii=False, separators=(",", ":")))}"')
+    parts = [f'<figure class="plate" id="{fid}" data-src="{html_escape(src)}:{start}-{end}"{live_attrs}>',
              f'<figcaption>도판 {html_escape(fig["id"])} · <code lang="en" translate="no">{name}</code> {start}–{end}행</figcaption>']
     if comments:
         parts.append(f'<p class="tnote"><span class="lab">조판자 주</span> 주석 {comments}줄은 원문 보기에 있습니다.</p>')
     table = typeset.lifecycle_table(feat, result, text, fid)
     check_words(feat, body, start, where, table)
+    printed = {"table": table, "verdict": typeset.verdict_line(result, text, fid),
+               "outside": typeset.outside_line(result, text, fid, "lifecycle"), "proof": typeset.proof_sheet(text, fid)}
     parts += [f'<div class="scroll lcwrap">{table}</div>',
               f'<details class="srcview"><summary>원문</summary><div class="scroll">'
               f'<pre class="src" id="{fid}-src" lang="en" translate="no">{spans}</pre></div></details>',
-              typeset.verdict_line(result, text, fid),
-              typeset.outside_line(result, text, fid, "lifecycle"),
+              printed["verdict"],
+              printed["outside"],
               f'<div class="proof"><p class="ph">교정지 · <code lang="en" translate="no">'
-              f'{html_escape("python3 goethe.py " + " ".join(argv))}</code></p>{typeset.proof_sheet(text, fid)}</div>',
+              f'{html_escape("python3 goethe.py " + " ".join(argv))}</code></p>{printed["proof"]}</div>',
               "</figure>"]
+    if specs and live is not None:
+        files = {os.path.basename(p): read_text(p) for p in [path] + others}
+        plate = {"id": fig["id"], "fig": fid, "part": fig["show"]["part"], "feature": fig["show"]["file"],
+                 "argv": argv + ["--max-states", str(plate_max_states())], "files": files, "slots": specs, "printed": text}
+        live.append({"plate": plate, "samples": live_plate(plate, printed, LIVE[fig["id"]]["samples"], where)})
     return "".join(p for p in parts if p), src, sha256(read_bytes(path))
 
 
@@ -697,9 +816,11 @@ def chapter_page(book, title, number, first, last, source_rel, body_html, coloph
 <!--
   press/build.py 가 {source_rel} 의 {first}–{last}행({number}장)과 manuscript/imposition.json 에서 찍었다.
   손으로 고치지 않는다. 고칠 것은 원고, 조판 지시서, press/markdown.py, press/typeset.py, static/book.css 다.
+  도판의 자리와 네 상태(인쇄, 받는 중, 검사 중, 교정)는 static/book.js 가 붙인다. 스크립트가 없으면 인쇄 상태로 끝난다.
 -->
 <link rel="preload" href="fonts/GoetheMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="static/book.css">
+<script type="module" src="static/book.js"></script>
 </head>
 <body>
 <header class="runhead">
@@ -721,10 +842,11 @@ def chapter_page(book, title, number, first, last, source_rel, body_html, coloph
 """
 
 
-def build_chapters(guide_text=None, imposition=None):
+def build_chapters(guide_text=None, imposition=None, live=None):
     """조판 지시서의 장마다 site/chNN.html 의 바이트를 만든다. {파일 이름: 바이트} 를 돌려준다.
 
-    guide_text 와 imposition 은 시험이 바꿔 넣으려고 받는다. 주지 않으면 원본을 읽는다.
+    guide_text 와 imposition 은 시험이 바꿔 넣으려고 받는다. 주지 않으면 원본을 읽는다. live 에 목록을 주면 살아 있는
+    도판마다 {chapter, plate, samples} 를 더한다(figure_html. 견본을 돌리므로 build 만 준다).
     """
     where = rel(IMPOSITION)
     imp = read_json(IMPOSITION) if imposition is None else imposition
@@ -756,7 +878,10 @@ def build_chapters(guide_text=None, imposition=None):
             if not re.fullmatch(rf"{c['chapter']}-\d+", str(fig["id"])):
                 raise BuildError(f"{fw}: 도판 번호는 '<장>-<번호>' 꼴입니다.")
             at = find_anchor(blocks, fig["after"], fw)
-            fig_html, fig_src, fig_sha = figure_html(fig, fw)
+            got = [] if live is not None else None
+            fig_html, fig_src, fig_sha = figure_html(fig, fw, got)
+            for g in got or []:
+                live.append(dict(g, chapter=c["file"]))
             after.setdefault(at, []).append(fig_html)
             sources.append((f"도판 {fig['id']}의 진술", fig_src, "", fig_sha))
         ids = [f["id"] for f in c.get("figures", [])]
@@ -792,6 +917,7 @@ def build():
             package.append({"name": name, "file": f"{PACKAGE}/{name[:-3]}.{sha256(data)[:12]}.py.txt",
                             "sha256": sha256(data), "bytes": len(data)})
     runner_bytes = read_bytes(RUNNER)
+    press = [{"name": n, "file": f"press/{n}.txt", "sha256": sha256(read_bytes(os.path.join(HERE, n)))} for n in PRESS_MODULES]
 
     names = example_names()
     examples = {n: read_text(os.path.join(PROTOTYPE, n)) for n in names}
@@ -815,10 +941,18 @@ def build():
         "engineSha256": engine_sha,
     }))
 
+    live = []
+    chapters = build_chapters(live=live)
+    plates_json = dump_json({
+        "_about": "책의 살아 있는 도판(static/book.js)이 워커에 보내는 도판의 정의. 진술과 함께 읽는 파일, 지울 수 있는 행의 자리(줄과 그 줄의 원문), 인쇄 상태의 교정지 글이다. press/build.py 가 만든다. 손으로 고치지 않는다.",
+        "plates": [g["plate"] for g in live],
+    })
+
     selftest_json = dump_json({
-        "_about": "자체 검사(static/selftest.js)가 견줄 네이티브 CLI 출력. 들인 파일의 줄 끝과 BOM 이 CLI 와 같은 결과를 내는지 본다. press/build.py 가 만든다.",
+        "_about": "자체 검사(static/selftest.js)가 견줄 네이티브 CLI 출력. 들인 파일의 줄 끝과 BOM 이 CLI 와 같은 결과를 내는지 본다. 책의 살아 있는 도판(plates)은 견본마다 워커와 같은 함수(press/slots.py 의 plate_job)를 네이티브에서 돌린 교정지와 도판의 HTML 이다. press/build.py 가 만든다.",
         "cases": fidelity_cases(tree, frames, common["maxStates"]),
         "questionWatch": question_watch(frames),
+        "plates": [{"plate": g["plate"]["id"], "chapter": g["chapter"], "samples": g["samples"]} for g in live],
     })
 
     guide = read_text(GUIDE_AI)
@@ -832,6 +966,8 @@ def build():
         "engine": {"file": engine_file, "sha256": engine_sha, "bytes": len(engine), "source": rel(os.path.join(PROTOTYPE, "goethe.py")),
                    "package": {"dir": PACKAGE, "source": rel(os.path.join(PROTOTYPE, PACKAGE)), "files": package}},
         "runner": {"file": "press/runner.py.txt", "sha256": sha256(runner_bytes), "source": rel(RUNNER)},
+        "press": {"dir": "press", "source": rel(HERE), "files": press},
+        "plates": {"file": "plates.json", "sha256": sha256(plates_json)},
         "examples": {"file": "examples.json", "sha256": sha256(examples_json), "files": names},
         "frames": {"file": "frames.json", "sha256": sha256(frames_json)},
         "brief": {"file": "brief.json", "sha256": sha256(brief_json)},
@@ -850,7 +986,8 @@ def build():
     out = {
         os.path.join(ENGINE_DIR, engine_file): engine,
         **{os.path.join(ENGINE_DIR, *f["file"].split("/")): tree[f"{PACKAGE}/{f['name']}"] for f in package},
-        os.path.join(ENGINE_DIR, "press", "runner.py.txt"): runner_bytes,
+        **{os.path.join(ENGINE_DIR, *f["file"].split("/")): read_bytes(os.path.join(HERE, f["name"])) for f in press},
+        os.path.join(ENGINE_DIR, "plates.json"): plates_json,
         os.path.join(ENGINE_DIR, "examples.json"): examples_json,
         os.path.join(ENGINE_DIR, "frames.json"): frames_json,
         os.path.join(ENGINE_DIR, "brief.json"): brief_json,
@@ -860,7 +997,7 @@ def build():
     }
     for page in PAGES:
         out[os.path.join(SITE, page)] = read_bytes(os.path.join(STATIC, page))
-    for name, data in build_chapters().items():
+    for name, data in chapters.items():
         out[os.path.join(SITE, name)] = data
     for asset in ASSETS:
         out[os.path.join(SITE, "static", asset)] = read_bytes(os.path.join(STATIC, asset))

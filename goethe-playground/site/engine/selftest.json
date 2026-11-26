@@ -1,5 +1,5 @@
 {
-  "_about": "자체 검사(static/selftest.js)가 견줄 네이티브 CLI 출력. 들인 파일의 줄 끝과 BOM 이 CLI 와 같은 결과를 내는지 본다. press/build.py 가 만든다.",
+  "_about": "자체 검사(static/selftest.js)가 견줄 네이티브 CLI 출력. 들인 파일의 줄 끝과 BOM 이 CLI 와 같은 결과를 내는지 본다. 책의 살아 있는 도판(plates)은 견본마다 워커와 같은 함수(press/slots.py 의 plate_job)를 네이티브에서 돌린 교정지와 도판의 HTML 이다. press/build.py 가 만든다.",
   "cases": [
     {
       "expected": {
@@ -99,6 +99,215 @@
       "id": "bom-vocab",
       "sample": "place-order",
       "title": "어휘의 맨 앞에 BOM"
+    }
+  ],
+  "plates": [
+    {
+      "chapter": "ch05.html",
+      "plate": "5-1",
+      "samples": [
+        {
+          "expect": {
+            "all": [
+              {
+                "eq": 0,
+                "path": "exit",
+                "run": 0
+              },
+              {
+                "eq": "pass",
+                "path": "result.summary.result",
+                "run": 0
+              }
+            ]
+          },
+          "expected": {
+            "exit": 0,
+            "grade": true,
+            "html": {
+              "outside": "",
+              "proof": "<pre class=\"out\" id=\"fig-5-1-proof\"><span class=\"pl\" id=\"fig-5-1-p1\">기능 PlaceOrder  (어휘 Commerce, 범위 small: 주문 3개, 재고 2종)\n</span><span class=\"pl\" id=\"fig-5-1-p2\">\n</span><span class=\"pl\" id=\"fig-5-1-p3\">[1/4] 닫힘 검사\n</span><span class=\"pl\" id=\"fig-5-1-p4\" style=\"--h:8ch\">  통과  상태 4 × 수신 사건 5 = 20칸이 모두 채워져 있습니다\n</span><span class=\"pl\" id=\"fig-5-1-p5\">\n</span><span class=\"pl\" id=\"fig-5-1-p6\">[2/4] 유한 범위 탐색\n</span><span class=\"pl\" id=\"fig-5-1-p7\">  도달 가능한 상태 1232개, 전이 11022개를 모두 확인했습니다\n</span><span class=\"pl\" id=\"fig-5-1-p8\" style=\"--h:8ch\">  통과  불변식 5개, 기한 1개의 조건, impossible 주장, 타이머 탈출, 뺄셈의 근거가 모든 상태에서 성립합니다\n</span><span class=\"pl\" id=\"fig-5-1-p9\" style=\"--h:8ch\">  참고  lifecycle #8 은 RefundOrder 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다\n</span><span class=\"pl\" id=\"fig-5-1-p10\">\n</span><span class=\"pl\" id=\"fig-5-1-p11\">[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)\n</span><span class=\"pl\" id=\"fig-5-1-p12\">  #1  Submit(o1)\n</span><span class=\"pl\" id=\"fig-5-1-p13\" style=\"--h:9ch\">       ⇒ o1: Draft → AwaitingPayment, emits PaymentRequested(o1), StockReserved(o1, A, 2), StockReserved(o1, B, 1)  (lifecycle #1)\n</span><span class=\"pl\" id=\"fig-5-1-p14\">  #2  Submit(o1) → Submit(o3)\n</span><span class=\"pl\" id=\"fig-5-1-p15\" style=\"--h:9ch\">       ⇒ o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)\n</span><span class=\"pl\" id=\"fig-5-1-p16\">  #3  Cancel(o1)\n</span><span class=\"pl\" id=\"fig-5-1-p17\" style=\"--h:9ch\">       ⇒ o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n</span><span class=\"pl\" id=\"fig-5-1-p18\">  #5  Submit(o1) → PaymentApproved(o1)\n</span><span class=\"pl\" id=\"fig-5-1-p19\" style=\"--h:9ch\">       ⇒ o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)\n</span><span class=\"pl\" id=\"fig-5-1-p20\">  #6  Submit(o1) → Cancel(o1)\n</span><span class=\"pl\" id=\"fig-5-1-p21\" style=\"--h:9ch\">       ⇒ o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)\n</span><span class=\"pl\" id=\"fig-5-1-p22\">  #7  Submit(o1) → Submit(o1)\n</span><span class=\"pl\" id=\"fig-5-1-p23\" style=\"--h:9ch\">       ⇒ 무시  (lifecycle #7)\n</span><span class=\"pl\" id=\"fig-5-1-p24\">  #9  Submit(o1) → PaymentApproved(o1) → Submit(o1)\n</span><span class=\"pl\" id=\"fig-5-1-p25\" style=\"--h:9ch\">       ⇒ 무시  (lifecycle #9)\n</span><span class=\"pl\" id=\"fig-5-1-p26\">  #11 Submit(o1) → Cancel(o1) → PaymentApproved(o1)\n</span><span class=\"pl\" id=\"fig-5-1-p27\" style=\"--h:9ch\">       ⇒ o1: Cancelled → Cancelled, emits RefundRequested(o1)  (lifecycle #11)\n</span><span class=\"pl\" id=\"fig-5-1-p28\">  #12 Cancel(o1) → Submit(o1)\n</span><span class=\"pl\" id=\"fig-5-1-p29\" style=\"--h:9ch\">       ⇒ 무시  (lifecycle #12)\n</span><span class=\"pl\" id=\"fig-5-1-p30\">\n</span><span class=\"pl\" id=\"fig-5-1-p31\">[4/4] 예시 (사람이 답한 판별 질문)\n</span><span class=\"pl\" id=\"fig-5-1-p32\" style=\"--h:8ch\">  통과  E1  Submit(o1)  ⇒  o1.state equals AwaitingPayment\n</span><span class=\"pl\" id=\"fig-5-1-p33\" style=\"--h:8ch\">  통과  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  count of RefundRequested(o1) equals 1\n</span><span class=\"pl\" id=\"fig-5-1-p34\">\n</span><span class=\"pl\" id=\"fig-5-1-p35\">결과: 통과. &#x27;checked up to small&#x27; 증거를 장부에 기록했습니다.\n</span></pre>",
+              "table": "<table class=\"lc\" lang=\"en\" translate=\"no\" style=\"width:622px\"><caption>lifecycle Order.state <span class=\"rest\">resting: Draft, Paid, Cancelled</span></caption><colgroup><col style=\"width:40px\"><col style=\"width:124px\"><col style=\"width:180px\"><col style=\"width:117px\"><col style=\"width:161px\"></colgroup><thead><tr><th scope=\"col\" class=\"no\">#</th><th scope=\"col\">on</th><th scope=\"col\">when</th><th scope=\"col\">next</th><th scope=\"col\">emits</th></tr></thead><tbody data-in=\"Draft\"><tr class=\"grp\"><td></td><th scope=\"rowgroup\" colspan=\"4\">Draft</th></tr><tr id=\"fig-5-1-r1\" data-row=\"1\" data-line=\"20\"><th scope=\"row\" class=\"no\">1</th><td>Submit</td><td>all_lines_fit(order)</td><td>AwaitingPayment</td><td>StockReserved per line,<br>PaymentRequested</td></tr><tr id=\"fig-5-1-r2\" data-row=\"2\" data-line=\"21\"><th scope=\"row\" class=\"no\">2</th><td>Submit</td><td>not all_lines_fit(order)</td><td>Draft</td><td>OrderRejected</td></tr><tr id=\"fig-5-1-r3\" data-row=\"3\" data-line=\"22\"><th scope=\"row\" class=\"no\">3</th><td>Cancel</td><td>always</td><td>Cancelled</td><td>nothing</td></tr><tr id=\"fig-5-1-r4\" data-row=\"4\" data-line=\"23\"><th scope=\"row\" class=\"no\">4</th><td>PaymentApproved,<br>PaymentDeclined,<br>PaymentTimeout</td><td colspan=\"3\" class=\"end\">impossible since A1, T1, I4</td></tr></tbody><tbody data-in=\"AwaitingPayment\"><tr class=\"grp\"><td></td><th scope=\"rowgroup\" colspan=\"4\">AwaitingPayment</th></tr><tr id=\"fig-5-1-r5\" data-row=\"5\" data-line=\"24\"><th scope=\"row\" class=\"no\">5</th><td>PaymentApproved</td><td>always</td><td>Paid</td><td>OrderConfirmed</td></tr><tr id=\"fig-5-1-r6\" data-row=\"6\" data-line=\"25\"><th scope=\"row\" class=\"no\">6</th><td>PaymentDeclined,<br>PaymentTimeout,<br>Cancel</td><td>always</td><td>Cancelled</td><td>StockReleased per line</td></tr><tr id=\"fig-5-1-r7\" data-row=\"7\" data-line=\"26\"><th scope=\"row\" class=\"no\">7</th><td>Submit</td><td colspan=\"3\" class=\"end\">ignored</td></tr></tbody><tbody data-in=\"Paid\"><tr class=\"grp\"><td></td><th scope=\"rowgroup\" colspan=\"4\">Paid</th></tr><tr id=\"fig-5-1-r8\" data-row=\"8\" data-line=\"27\"><th scope=\"row\" class=\"no\">8</th><td>Cancel</td><td colspan=\"3\" class=\"end\">handled by RefundOrder</td></tr><tr class=\"res\"><td></td><td colspan=\"4\" lang=\"ko\"><p class=\"msg\"><a href=\"#fig-5-1-p9\"><span class=\"lab\">참고</span></a> lifecycle #8 은 RefundOrder 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다</p></td></tr><tr id=\"fig-5-1-r9\" data-row=\"9\" data-line=\"28\"><th scope=\"row\" class=\"no\">9</th><td>Submit,<br>PaymentTimeout</td><td colspan=\"3\" class=\"end\">ignored</td></tr><tr id=\"fig-5-1-r10\" data-row=\"10\" data-line=\"29\"><th scope=\"row\" class=\"no\">10</th><td>PaymentApproved,<br>PaymentDeclined</td><td colspan=\"3\" class=\"end\">impossible since A1</td></tr></tbody><tbody data-in=\"Cancelled\"><tr class=\"grp\"><td></td><th scope=\"rowgroup\" colspan=\"4\">Cancelled</th></tr><tr id=\"fig-5-1-r11\" data-row=\"11\" data-line=\"30\"><th scope=\"row\" class=\"no\">11</th><td>PaymentApproved</td><td>always</td><td>Cancelled</td><td>RefundRequested</td></tr><tr id=\"fig-5-1-r12\" data-row=\"12\" data-line=\"31\"><th scope=\"row\" class=\"no\">12</th><td>Submit,<br>Cancel,<br>PaymentDeclined,<br>PaymentTimeout</td><td colspan=\"3\" class=\"end\">ignored</td></tr></tbody></table>",
+              "verdict": "<p class=\"verdict\" role=\"status\"><span class=\"lab\">결과: 통과</span> · <span class=\"lab\">오류 0</span> · <span class=\"lab\">충돌 0</span></p>"
+            },
+            "stdout": "기능 PlaceOrder  (어휘 Commerce, 범위 small: 주문 3개, 재고 2종)\n\n[1/4] 닫힘 검사\n  통과  상태 4 × 수신 사건 5 = 20칸이 모두 채워져 있습니다\n\n[2/4] 유한 범위 탐색\n  도달 가능한 상태 1232개, 전이 11022개를 모두 확인했습니다\n  통과  불변식 5개, 기한 1개의 조건, impossible 주장, 타이머 탈출, 뺄셈의 근거가 모든 상태에서 성립합니다\n  참고  lifecycle #8 은 RefundOrder 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다\n\n[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)\n  #1  Submit(o1)\n       ⇒ o1: Draft → AwaitingPayment, emits PaymentRequested(o1), StockReserved(o1, A, 2), StockReserved(o1, B, 1)  (lifecycle #1)\n  #2  Submit(o1) → Submit(o3)\n       ⇒ o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)\n  #3  Cancel(o1)\n       ⇒ o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n  #5  Submit(o1) → PaymentApproved(o1)\n       ⇒ o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)\n  #6  Submit(o1) → Cancel(o1)\n       ⇒ o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)\n  #7  Submit(o1) → Submit(o1)\n       ⇒ 무시  (lifecycle #7)\n  #9  Submit(o1) → PaymentApproved(o1) → Submit(o1)\n       ⇒ 무시  (lifecycle #9)\n  #11 Submit(o1) → Cancel(o1) → PaymentApproved(o1)\n       ⇒ o1: Cancelled → Cancelled, emits RefundRequested(o1)  (lifecycle #11)\n  #12 Cancel(o1) → Submit(o1)\n       ⇒ 무시  (lifecycle #12)\n\n[4/4] 예시 (사람이 답한 판별 질문)\n  통과  E1  Submit(o1)  ⇒  o1.state equals AwaitingPayment\n  통과  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  count of RefundRequested(o1) equals 1\n\n결과: 통과. 'checked up to small' 증거를 장부에 기록했습니다.\n",
+            "struck": []
+          },
+          "id": "printed",
+          "slots": {},
+          "title": "자리를 고르지 않은 판"
+        },
+        {
+          "expect": {
+            "all": [
+              {
+                "eq": 1,
+                "path": "exit",
+                "run": 0
+              },
+              {
+                "path": "result.diagnostics",
+                "run": 0,
+                "some": {
+                  "code": "empty-cell",
+                  "params": {
+                    "event": "PaymentApproved",
+                    "state": "Cancelled"
+                  }
+                }
+              },
+              {
+                "path": "result.diagnostics",
+                "run": 0,
+                "some": {
+                  "code": "example-conflict"
+                }
+              },
+              {
+                "eq": 4,
+                "path": "result.summary.errors",
+                "run": 0
+              }
+            ]
+          },
+          "expected": {
+            "exit": 1,
+            "grade": true,
+            "html": {
+              "outside": "<p class=\"away\">이 도판 밖: <a href=\"#fig-5-1-p5\"><code lang=\"en\" translate=\"no\">observes</code></a>, <a href=\"#fig-5-1-p33\"><code lang=\"en\" translate=\"no\">examples E2</code></a></p>",
+              "proof": "<pre class=\"out\" id=\"fig-5-1-proof\"><span class=\"pl\" id=\"fig-5-1-p1\">기능 PlaceOrder  (어휘 Commerce, 범위 small: 주문 3개, 재고 2종)\n</span><span class=\"pl\" id=\"fig-5-1-p2\">\n</span><span class=\"pl\" id=\"fig-5-1-p3\">[1/4] 닫힘 검사\n</span><span class=\"pl chg\" id=\"fig-5-1-p4\" style=\"--h:8ch\">  <span class=\"lab spot\">오류</span>  빈칸: 상태 Cancelled 에서 사건 PaymentApproved 에 대한 행이 없습니다\n</span><span class=\"pl chg\" id=\"fig-5-1-p5\" style=\"--h:8ch\">  <span class=\"lab spot\">오류</span>  observes 의 송신 사건 RefundRequested 을(를) 내보내는 행이 없습니다\n</span><span class=\"pl\" id=\"fig-5-1-p6\">\n</span><span class=\"pl\" id=\"fig-5-1-p7\">[2/4] 유한 범위 탐색\n</span><span class=\"pl chg\" id=\"fig-5-1-p8\">  도달 가능한 상태 648개, 전이 6012개를 모두 확인했습니다\n</span><span class=\"pl chg\" id=\"fig-5-1-p9\" style=\"--h:8ch\">  <span class=\"lab spot\">오류</span>  [lifecycle] 빈칸에 도달: 상태 Cancelled 에서 사건 PaymentApproved\n</span><span class=\"pl chg\" id=\"fig-5-1-p10\" style=\"--h:8ch\">        시나리오: Submit(o1) → Cancel(o1) → PaymentApproved(o1)\n</span><span class=\"pl\" id=\"fig-5-1-p11\" style=\"--h:8ch\">  참고  lifecycle #8 은 RefundOrder 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다\n</span><span class=\"pl\" id=\"fig-5-1-p12\">\n</span><span class=\"pl\" id=\"fig-5-1-p13\">[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)\n</span><span class=\"pl\" id=\"fig-5-1-p14\">  #1  Submit(o1)\n</span><span class=\"pl\" id=\"fig-5-1-p15\" style=\"--h:9ch\">       ⇒ o1: Draft → AwaitingPayment, emits PaymentRequested(o1), StockReserved(o1, A, 2), StockReserved(o1, B, 1)  (lifecycle #1)\n</span><span class=\"pl\" id=\"fig-5-1-p16\">  #2  Submit(o1) → Submit(o3)\n</span><span class=\"pl\" id=\"fig-5-1-p17\" style=\"--h:9ch\">       ⇒ o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)\n</span><span class=\"pl\" id=\"fig-5-1-p18\">  #3  Cancel(o1)\n</span><span class=\"pl\" id=\"fig-5-1-p19\" style=\"--h:9ch\">       ⇒ o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n</span><span class=\"pl\" id=\"fig-5-1-p20\">  #5  Submit(o1) → PaymentApproved(o1)\n</span><span class=\"pl\" id=\"fig-5-1-p21\" style=\"--h:9ch\">       ⇒ o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)\n</span><span class=\"pl\" id=\"fig-5-1-p22\">  #6  Submit(o1) → Cancel(o1)\n</span><span class=\"pl\" id=\"fig-5-1-p23\" style=\"--h:9ch\">       ⇒ o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)\n</span><span class=\"pl\" id=\"fig-5-1-p24\">  #7  Submit(o1) → Submit(o1)\n</span><span class=\"pl\" id=\"fig-5-1-p25\" style=\"--h:9ch\">       ⇒ 무시  (lifecycle #7)\n</span><span class=\"pl\" id=\"fig-5-1-p26\">  #9  Submit(o1) → PaymentApproved(o1) → Submit(o1)\n</span><span class=\"pl\" id=\"fig-5-1-p27\" style=\"--h:9ch\">       ⇒ 무시  (lifecycle #9)\n</span><span class=\"pl\" id=\"fig-5-1-p28\">  #12 Cancel(o1) → Submit(o1)\n</span><span class=\"pl\" id=\"fig-5-1-p29\" style=\"--h:9ch\">       ⇒ 무시  (lifecycle #12)\n</span><span class=\"pl\" id=\"fig-5-1-p30\">\n</span><span class=\"pl\" id=\"fig-5-1-p31\">[4/4] 예시 (사람이 답한 판별 질문)\n</span><span class=\"pl\" id=\"fig-5-1-p32\" style=\"--h:8ch\">  통과  E1  Submit(o1)  ⇒  o1.state equals AwaitingPayment\n</span><span class=\"pl chg\" id=\"fig-5-1-p33\" style=\"--h:8ch\">  <span class=\"lab spot\">충돌</span>  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  count of RefundRequested(o1) equals 1\n</span><span class=\"pl\" id=\"fig-5-1-p34\">\n</span><span class=\"pl chg\" id=\"fig-5-1-p35\">결과: 실패. 위 오류를 해결해야 합니다.\n</span></pre>",
+              "table": "<table class=\"lc\" lang=\"en\" translate=\"no\" style=\"width:622px\"><caption>lifecycle Order.state <span class=\"rest\">resting: Draft, Paid, Cancelled</span></caption><colgroup><col style=\"width:40px\"><col style=\"width:124px\"><col style=\"width:180px\"><col style=\"width:117px\"><col style=\"width:161px\"></colgroup><thead><tr><th scope=\"col\" class=\"no\">#</th><th scope=\"col\">on</th><th scope=\"col\">when</th><th scope=\"col\">next</th><th scope=\"col\">emits</th></tr></thead><tbody data-in=\"Draft\"><tr class=\"grp\"><td></td><th scope=\"rowgroup\" colspan=\"4\">Draft</th></tr><tr id=\"fig-5-1-r1\" data-row=\"1\" data-line=\"20\"><th scope=\"row\" class=\"no\">1</th><td>Submit</td><td>all_lines_fit(order)</td><td>AwaitingPayment</td><td>StockReserved per line,<br>PaymentRequested</td></tr><tr id=\"fig-5-1-r2\" data-row=\"2\" data-line=\"21\"><th scope=\"row\" class=\"no\">2</th><td>Submit</td><td>not all_lines_fit(order)</td><td>Draft</td><td>OrderRejected</td></tr><tr id=\"fig-5-1-r3\" data-row=\"3\" data-line=\"22\"><th scope=\"row\" class=\"no\">3</th><td>Cancel</td><td>always</td><td>Cancelled</td><td>nothing</td></tr><tr id=\"fig-5-1-r4\" data-row=\"4\" data-line=\"23\"><th scope=\"row\" class=\"no\">4</th><td>PaymentApproved,<br>PaymentDeclined,<br>PaymentTimeout</td><td colspan=\"3\" class=\"end\">impossible since A1, T1, I4</td></tr></tbody><tbody data-in=\"AwaitingPayment\"><tr class=\"grp\"><td></td><th scope=\"rowgroup\" colspan=\"4\">AwaitingPayment</th></tr><tr id=\"fig-5-1-r5\" data-row=\"5\" data-line=\"24\"><th scope=\"row\" class=\"no\">5</th><td>PaymentApproved</td><td>always</td><td>Paid</td><td>OrderConfirmed</td></tr><tr id=\"fig-5-1-r6\" data-row=\"6\" data-line=\"25\"><th scope=\"row\" class=\"no\">6</th><td>PaymentDeclined,<br>PaymentTimeout,<br>Cancel</td><td>always</td><td>Cancelled</td><td>StockReleased per line</td></tr><tr id=\"fig-5-1-r7\" data-row=\"7\" data-line=\"26\"><th scope=\"row\" class=\"no\">7</th><td>Submit</td><td colspan=\"3\" class=\"end\">ignored</td></tr></tbody><tbody data-in=\"Paid\"><tr class=\"grp\"><td></td><th scope=\"rowgroup\" colspan=\"4\">Paid</th></tr><tr id=\"fig-5-1-r8\" data-row=\"8\" data-line=\"27\"><th scope=\"row\" class=\"no\">8</th><td>Cancel</td><td colspan=\"3\" class=\"end\">handled by RefundOrder</td></tr><tr class=\"res\"><td></td><td colspan=\"4\" lang=\"ko\"><p class=\"msg\"><a href=\"#fig-5-1-p11\"><span class=\"lab\">참고</span></a> lifecycle #8 은 RefundOrder 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다</p></td></tr><tr id=\"fig-5-1-r9\" data-row=\"9\" data-line=\"28\"><th scope=\"row\" class=\"no\">9</th><td>Submit,<br>PaymentTimeout</td><td colspan=\"3\" class=\"end\">ignored</td></tr><tr id=\"fig-5-1-r10\" data-row=\"10\" data-line=\"29\"><th scope=\"row\" class=\"no\">10</th><td>PaymentApproved,<br>PaymentDeclined</td><td colspan=\"3\" class=\"end\">impossible since A1</td></tr></tbody><tbody data-in=\"Cancelled\"><tr class=\"grp\"><td></td><th scope=\"rowgroup\" colspan=\"4\">Cancelled</th></tr><tr id=\"fig-5-1-r12\" data-row=\"12\" data-line=\"30\"><th scope=\"row\" class=\"no\">12</th><td>Submit,<br>Cancel,<br>PaymentDeclined,<br>PaymentTimeout</td><td colspan=\"3\" class=\"end\">ignored</td></tr><tr class=\"empty\" data-cell=\"Cancelled PaymentApproved\"><th scope=\"row\" class=\"no\"></th><td>PaymentApproved</td><td></td><td></td><td></td></tr><tr class=\"res\"><td></td><td colspan=\"4\" lang=\"ko\"><p class=\"msg\"><a href=\"#fig-5-1-p4\"><span class=\"lab spot\">오류</span></a> 빈칸: 상태 Cancelled 에서 사건 PaymentApproved 에 대한 행이 없습니다</p><p class=\"msg\"><a href=\"#fig-5-1-p9\"><span class=\"lab spot\">오류</span></a> 빈칸에 도달: 상태 Cancelled 에서 사건 PaymentApproved</p><p class=\"trace\">시나리오: Submit(o1) → Cancel(o1) → PaymentApproved(o1)</p></td></tr></tbody></table>",
+              "verdict": "<p class=\"verdict\" role=\"status\"><span class=\"lab\">결과: 실패</span> · <a href=\"#fig-5-1-p4\"><span class=\"lab spot\">오류 3</span></a> · <a href=\"#fig-5-1-p33\"><span class=\"lab spot\">충돌 1</span></a></p>"
+            },
+            "stdout": "기능 PlaceOrder  (어휘 Commerce, 범위 small: 주문 3개, 재고 2종)\n\n[1/4] 닫힘 검사\n  오류  빈칸: 상태 Cancelled 에서 사건 PaymentApproved 에 대한 행이 없습니다\n  오류  observes 의 송신 사건 RefundRequested 을(를) 내보내는 행이 없습니다\n\n[2/4] 유한 범위 탐색\n  도달 가능한 상태 648개, 전이 6012개를 모두 확인했습니다\n  오류  [lifecycle] 빈칸에 도달: 상태 Cancelled 에서 사건 PaymentApproved\n        시나리오: Submit(o1) → Cancel(o1) → PaymentApproved(o1)\n  참고  lifecycle #8 은 RefundOrder 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다\n\n[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)\n  #1  Submit(o1)\n       ⇒ o1: Draft → AwaitingPayment, emits PaymentRequested(o1), StockReserved(o1, A, 2), StockReserved(o1, B, 1)  (lifecycle #1)\n  #2  Submit(o1) → Submit(o3)\n       ⇒ o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)\n  #3  Cancel(o1)\n       ⇒ o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n  #5  Submit(o1) → PaymentApproved(o1)\n       ⇒ o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)\n  #6  Submit(o1) → Cancel(o1)\n       ⇒ o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)\n  #7  Submit(o1) → Submit(o1)\n       ⇒ 무시  (lifecycle #7)\n  #9  Submit(o1) → PaymentApproved(o1) → Submit(o1)\n       ⇒ 무시  (lifecycle #9)\n  #12 Cancel(o1) → Submit(o1)\n       ⇒ 무시  (lifecycle #12)\n\n[4/4] 예시 (사람이 답한 판별 질문)\n  통과  E1  Submit(o1)  ⇒  o1.state equals AwaitingPayment\n  충돌  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  count of RefundRequested(o1) equals 1\n\n결과: 실패. 위 오류를 해결해야 합니다.\n",
+            "struck": [
+              "11"
+            ]
+          },
+          "id": "row11",
+          "same_as": "place_order_missing_row.goethe",
+          "slots": {
+            "row11": {
+              "deleted": true
+            }
+          },
+          "title": "11행을 지운 판"
+        },
+        {
+          "expect": {
+            "all": [
+              {
+                "eq": 1,
+                "path": "exit",
+                "run": 0
+              },
+              {
+                "path": "result.diagnostics",
+                "run": 0,
+                "some": {
+                  "code": "empty-cell",
+                  "params": {
+                    "event": "Submit",
+                    "state": "AwaitingPayment"
+                  }
+                }
+              },
+              {
+                "not": {
+                  "path": "result.diagnostics",
+                  "run": 0,
+                  "some": {
+                    "code": "empty-cell",
+                    "params": {
+                      "event": "PaymentApproved",
+                      "state": "Cancelled"
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "expected": {
+            "exit": 1,
+            "grade": true,
+            "html": {
+              "outside": "",
+              "proof": "<pre class=\"out\" id=\"fig-5-1-proof\"><span class=\"pl\" id=\"fig-5-1-p1\">기능 PlaceOrder  (어휘 Commerce, 범위 small: 주문 3개, 재고 2종)\n</span><span class=\"pl\" id=\"fig-5-1-p2\">\n</span><span class=\"pl\" id=\"fig-5-1-p3\">[1/4] 닫힘 검사\n</span><span class=\"pl chg\" id=\"fig-5-1-p4\" style=\"--h:8ch\">  <span class=\"lab spot\">오류</span>  빈칸: 상태 AwaitingPayment 에서 사건 Submit 에 대한 행이 없습니다\n</span><span class=\"pl\" id=\"fig-5-1-p5\">\n</span><span class=\"pl\" id=\"fig-5-1-p6\">[2/4] 유한 범위 탐색\n</span><span class=\"pl\" id=\"fig-5-1-p7\">  도달 가능한 상태 1232개, 전이 11022개를 모두 확인했습니다\n</span><span class=\"pl chg\" id=\"fig-5-1-p8\" style=\"--h:8ch\">  <span class=\"lab spot\">오류</span>  [lifecycle] 빈칸에 도달: 상태 AwaitingPayment 에서 사건 Submit\n</span><span class=\"pl chg\" id=\"fig-5-1-p9\" style=\"--h:8ch\">        시나리오: Submit(o1) → Submit(o1)\n</span><span class=\"pl\" id=\"fig-5-1-p10\" style=\"--h:8ch\">  참고  lifecycle #8 은 RefundOrder 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다\n</span><span class=\"pl\" id=\"fig-5-1-p11\">\n</span><span class=\"pl\" id=\"fig-5-1-p12\">[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)\n</span><span class=\"pl\" id=\"fig-5-1-p13\">  #1  Submit(o1)\n</span><span class=\"pl\" id=\"fig-5-1-p14\" style=\"--h:9ch\">       ⇒ o1: Draft → AwaitingPayment, emits PaymentRequested(o1), StockReserved(o1, A, 2), StockReserved(o1, B, 1)  (lifecycle #1)\n</span><span class=\"pl\" id=\"fig-5-1-p15\">  #2  Submit(o1) → Submit(o3)\n</span><span class=\"pl\" id=\"fig-5-1-p16\" style=\"--h:9ch\">       ⇒ o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)\n</span><span class=\"pl\" id=\"fig-5-1-p17\">  #3  Cancel(o1)\n</span><span class=\"pl\" id=\"fig-5-1-p18\" style=\"--h:9ch\">       ⇒ o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n</span><span class=\"pl\" id=\"fig-5-1-p19\">  #5  Submit(o1) → PaymentApproved(o1)\n</span><span class=\"pl\" id=\"fig-5-1-p20\" style=\"--h:9ch\">       ⇒ o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)\n</span><span class=\"pl\" id=\"fig-5-1-p21\">  #6  Submit(o1) → Cancel(o1)\n</span><span class=\"pl\" id=\"fig-5-1-p22\" style=\"--h:9ch\">       ⇒ o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)\n</span><span class=\"pl\" id=\"fig-5-1-p23\">  #9  Submit(o1) → PaymentApproved(o1) → Submit(o1)\n</span><span class=\"pl\" id=\"fig-5-1-p24\" style=\"--h:9ch\">       ⇒ 무시  (lifecycle #9)\n</span><span class=\"pl\" id=\"fig-5-1-p25\">  #11 Submit(o1) → Cancel(o1) → PaymentApproved(o1)\n</span><span class=\"pl\" id=\"fig-5-1-p26\" style=\"--h:9ch\">       ⇒ o1: Cancelled → Cancelled, emits RefundRequested(o1)  (lifecycle #11)\n</span><span class=\"pl\" id=\"fig-5-1-p27\">  #12 Cancel(o1) → Submit(o1)\n</span><span class=\"pl\" id=\"fig-5-1-p28\" style=\"--h:9ch\">       ⇒ 무시  (lifecycle #12)\n</span><span class=\"pl\" id=\"fig-5-1-p29\">\n</span><span class=\"pl\" id=\"fig-5-1-p30\">[4/4] 예시 (사람이 답한 판별 질문)\n</span><span class=\"pl\" id=\"fig-5-1-p31\" style=\"--h:8ch\">  통과  E1  Submit(o1)  ⇒  o1.state equals AwaitingPayment\n</span><span class=\"pl\" id=\"fig-5-1-p32\" style=\"--h:8ch\">  통과  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  count of RefundRequested(o1) equals 1\n</span><span class=\"pl\" id=\"fig-5-1-p33\">\n</span><span class=\"pl chg\" id=\"fig-5-1-p34\">결과: 실패. 위 오류를 해결해야 합니다.\n</span></pre>",
+              "table": "<table class=\"lc\" lang=\"en\" translate=\"no\" style=\"width:622px\"><caption>lifecycle Order.state <span class=\"rest\">resting: Draft, Paid, Cancelled</span></caption><colgroup><col style=\"width:40px\"><col style=\"width:124px\"><col style=\"width:180px\"><col style=\"width:117px\"><col style=\"width:161px\"></colgroup><thead><tr><th scope=\"col\" class=\"no\">#</th><th scope=\"col\">on</th><th scope=\"col\">when</th><th scope=\"col\">next</th><th scope=\"col\">emits</th></tr></thead><tbody data-in=\"Draft\"><tr class=\"grp\"><td></td><th scope=\"rowgroup\" colspan=\"4\">Draft</th></tr><tr id=\"fig-5-1-r1\" data-row=\"1\" data-line=\"20\"><th scope=\"row\" class=\"no\">1</th><td>Submit</td><td>all_lines_fit(order)</td><td>AwaitingPayment</td><td>StockReserved per line,<br>PaymentRequested</td></tr><tr id=\"fig-5-1-r2\" data-row=\"2\" data-line=\"21\"><th scope=\"row\" class=\"no\">2</th><td>Submit</td><td>not all_lines_fit(order)</td><td>Draft</td><td>OrderRejected</td></tr><tr id=\"fig-5-1-r3\" data-row=\"3\" data-line=\"22\"><th scope=\"row\" class=\"no\">3</th><td>Cancel</td><td>always</td><td>Cancelled</td><td>nothing</td></tr><tr id=\"fig-5-1-r4\" data-row=\"4\" data-line=\"23\"><th scope=\"row\" class=\"no\">4</th><td>PaymentApproved,<br>PaymentDeclined,<br>PaymentTimeout</td><td colspan=\"3\" class=\"end\">impossible since A1, T1, I4</td></tr></tbody><tbody data-in=\"AwaitingPayment\"><tr class=\"grp\"><td></td><th scope=\"rowgroup\" colspan=\"4\">AwaitingPayment</th></tr><tr id=\"fig-5-1-r5\" data-row=\"5\" data-line=\"24\"><th scope=\"row\" class=\"no\">5</th><td>PaymentApproved</td><td>always</td><td>Paid</td><td>OrderConfirmed</td></tr><tr id=\"fig-5-1-r6\" data-row=\"6\" data-line=\"25\"><th scope=\"row\" class=\"no\">6</th><td>PaymentDeclined,<br>PaymentTimeout,<br>Cancel</td><td>always</td><td>Cancelled</td><td>StockReleased per line</td></tr><tr class=\"empty\" data-cell=\"AwaitingPayment Submit\"><th scope=\"row\" class=\"no\"></th><td>Submit</td><td></td><td></td><td></td></tr><tr class=\"res\"><td></td><td colspan=\"4\" lang=\"ko\"><p class=\"msg\"><a href=\"#fig-5-1-p4\"><span class=\"lab spot\">오류</span></a> 빈칸: 상태 AwaitingPayment 에서 사건 Submit 에 대한 행이 없습니다</p><p class=\"msg\"><a href=\"#fig-5-1-p8\"><span class=\"lab spot\">오류</span></a> 빈칸에 도달: 상태 AwaitingPayment 에서 사건 Submit</p><p class=\"trace\">시나리오: Submit(o1) → Submit(o1)</p></td></tr></tbody><tbody data-in=\"Paid\"><tr class=\"grp\"><td></td><th scope=\"rowgroup\" colspan=\"4\">Paid</th></tr><tr id=\"fig-5-1-r8\" data-row=\"8\" data-line=\"26\"><th scope=\"row\" class=\"no\">8</th><td>Cancel</td><td colspan=\"3\" class=\"end\">handled by RefundOrder</td></tr><tr class=\"res\"><td></td><td colspan=\"4\" lang=\"ko\"><p class=\"msg\"><a href=\"#fig-5-1-p10\"><span class=\"lab\">참고</span></a> lifecycle #8 은 RefundOrder 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다</p></td></tr><tr id=\"fig-5-1-r9\" data-row=\"9\" data-line=\"27\"><th scope=\"row\" class=\"no\">9</th><td>Submit,<br>PaymentTimeout</td><td colspan=\"3\" class=\"end\">ignored</td></tr><tr id=\"fig-5-1-r10\" data-row=\"10\" data-line=\"28\"><th scope=\"row\" class=\"no\">10</th><td>PaymentApproved,<br>PaymentDeclined</td><td colspan=\"3\" class=\"end\">impossible since A1</td></tr></tbody><tbody data-in=\"Cancelled\"><tr class=\"grp\"><td></td><th scope=\"rowgroup\" colspan=\"4\">Cancelled</th></tr><tr id=\"fig-5-1-r11\" data-row=\"11\" data-line=\"29\"><th scope=\"row\" class=\"no\">11</th><td>PaymentApproved</td><td>always</td><td>Cancelled</td><td>RefundRequested</td></tr><tr id=\"fig-5-1-r12\" data-row=\"12\" data-line=\"30\"><th scope=\"row\" class=\"no\">12</th><td>Submit,<br>Cancel,<br>PaymentDeclined,<br>PaymentTimeout</td><td colspan=\"3\" class=\"end\">ignored</td></tr></tbody></table>",
+              "verdict": "<p class=\"verdict\" role=\"status\"><span class=\"lab\">결과: 실패</span> · <a href=\"#fig-5-1-p4\"><span class=\"lab spot\">오류 2</span></a> · <span class=\"lab\">충돌 0</span></p>"
+            },
+            "stdout": "기능 PlaceOrder  (어휘 Commerce, 범위 small: 주문 3개, 재고 2종)\n\n[1/4] 닫힘 검사\n  오류  빈칸: 상태 AwaitingPayment 에서 사건 Submit 에 대한 행이 없습니다\n\n[2/4] 유한 범위 탐색\n  도달 가능한 상태 1232개, 전이 11022개를 모두 확인했습니다\n  오류  [lifecycle] 빈칸에 도달: 상태 AwaitingPayment 에서 사건 Submit\n        시나리오: Submit(o1) → Submit(o1)\n  참고  lifecycle #8 은 RefundOrder 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다\n\n[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)\n  #1  Submit(o1)\n       ⇒ o1: Draft → AwaitingPayment, emits PaymentRequested(o1), StockReserved(o1, A, 2), StockReserved(o1, B, 1)  (lifecycle #1)\n  #2  Submit(o1) → Submit(o3)\n       ⇒ o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)\n  #3  Cancel(o1)\n       ⇒ o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n  #5  Submit(o1) → PaymentApproved(o1)\n       ⇒ o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)\n  #6  Submit(o1) → Cancel(o1)\n       ⇒ o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)\n  #9  Submit(o1) → PaymentApproved(o1) → Submit(o1)\n       ⇒ 무시  (lifecycle #9)\n  #11 Submit(o1) → Cancel(o1) → PaymentApproved(o1)\n       ⇒ o1: Cancelled → Cancelled, emits RefundRequested(o1)  (lifecycle #11)\n  #12 Cancel(o1) → Submit(o1)\n       ⇒ 무시  (lifecycle #12)\n\n[4/4] 예시 (사람이 답한 판별 질문)\n  통과  E1  Submit(o1)  ⇒  o1.state equals AwaitingPayment\n  통과  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  count of RefundRequested(o1) equals 1\n\n결과: 실패. 위 오류를 해결해야 합니다.\n",
+            "struck": [
+              "7"
+            ]
+          },
+          "id": "row7",
+          "slots": {
+            "row7": {
+              "deleted": true
+            }
+          },
+          "title": "7행을 지운 판"
+        },
+        {
+          "expect": {
+            "all": [
+              {
+                "eq": 1,
+                "path": "exit",
+                "run": 0
+              },
+              {
+                "path": "result.diagnostics",
+                "run": 0,
+                "some": {
+                  "code": "empty-cell",
+                  "params": {
+                    "event": "PaymentApproved",
+                    "state": "Cancelled"
+                  }
+                }
+              },
+              {
+                "path": "result.diagnostics",
+                "run": 0,
+                "some": {
+                  "code": "empty-cell",
+                  "params": {
+                    "event": "Submit",
+                    "state": "AwaitingPayment"
+                  }
+                }
+              }
+            ]
+          },
+          "expected": {
+            "exit": 1,
+            "grade": true,
+            "html": {
+              "outside": "<p class=\"away\">이 도판 밖: <a href=\"#fig-5-1-p6\"><code lang=\"en\" translate=\"no\">observes</code></a>, <a href=\"#fig-5-1-p34\"><code lang=\"en\" translate=\"no\">examples E2</code></a></p>",
+              "proof": "<pre class=\"out\" id=\"fig-5-1-proof\"><span class=\"pl\" id=\"fig-5-1-p1\">기능 PlaceOrder  (어휘 Commerce, 범위 small: 주문 3개, 재고 2종)\n</span><span class=\"pl\" id=\"fig-5-1-p2\">\n</span><span class=\"pl\" id=\"fig-5-1-p3\">[1/4] 닫힘 검사\n</span><span class=\"pl chg\" id=\"fig-5-1-p4\" style=\"--h:8ch\">  <span class=\"lab spot\">오류</span>  빈칸: 상태 AwaitingPayment 에서 사건 Submit 에 대한 행이 없습니다\n</span><span class=\"pl chg\" id=\"fig-5-1-p5\" style=\"--h:8ch\">  <span class=\"lab spot\">오류</span>  빈칸: 상태 Cancelled 에서 사건 PaymentApproved 에 대한 행이 없습니다\n</span><span class=\"pl chg\" id=\"fig-5-1-p6\" style=\"--h:8ch\">  <span class=\"lab spot\">오류</span>  observes 의 송신 사건 RefundRequested 을(를) 내보내는 행이 없습니다\n</span><span class=\"pl\" id=\"fig-5-1-p7\">\n</span><span class=\"pl\" id=\"fig-5-1-p8\">[2/4] 유한 범위 탐색\n</span><span class=\"pl chg\" id=\"fig-5-1-p9\">  도달 가능한 상태 648개, 전이 6012개를 모두 확인했습니다\n</span><span class=\"pl chg\" id=\"fig-5-1-p10\" style=\"--h:8ch\">  <span class=\"lab spot\">오류</span>  [lifecycle] 빈칸에 도달: 상태 AwaitingPayment 에서 사건 Submit\n</span><span class=\"pl chg\" id=\"fig-5-1-p11\" style=\"--h:8ch\">        시나리오: Submit(o1) → Submit(o1)\n</span><span class=\"pl chg\" id=\"fig-5-1-p12\" style=\"--h:8ch\">  <span class=\"lab spot\">오류</span>  [lifecycle] 빈칸에 도달: 상태 Cancelled 에서 사건 PaymentApproved\n</span><span class=\"pl chg\" id=\"fig-5-1-p13\" style=\"--h:8ch\">        시나리오: Submit(o1) → Cancel(o1) → PaymentApproved(o1)\n</span><span class=\"pl\" id=\"fig-5-1-p14\" style=\"--h:8ch\">  참고  lifecycle #8 은 RefundOrder 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다\n</span><span class=\"pl\" id=\"fig-5-1-p15\">\n</span><span class=\"pl\" id=\"fig-5-1-p16\">[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)\n</span><span class=\"pl\" id=\"fig-5-1-p17\">  #1  Submit(o1)\n</span><span class=\"pl\" id=\"fig-5-1-p18\" style=\"--h:9ch\">       ⇒ o1: Draft → AwaitingPayment, emits PaymentRequested(o1), StockReserved(o1, A, 2), StockReserved(o1, B, 1)  (lifecycle #1)\n</span><span class=\"pl\" id=\"fig-5-1-p19\">  #2  Submit(o1) → Submit(o3)\n</span><span class=\"pl\" id=\"fig-5-1-p20\" style=\"--h:9ch\">       ⇒ o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)\n</span><span class=\"pl\" id=\"fig-5-1-p21\">  #3  Cancel(o1)\n</span><span class=\"pl\" id=\"fig-5-1-p22\" style=\"--h:9ch\">       ⇒ o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n</span><span class=\"pl\" id=\"fig-5-1-p23\">  #5  Submit(o1) → PaymentApproved(o1)\n</span><span class=\"pl\" id=\"fig-5-1-p24\" style=\"--h:9ch\">       ⇒ o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)\n</span><span class=\"pl\" id=\"fig-5-1-p25\">  #6  Submit(o1) → Cancel(o1)\n</span><span class=\"pl\" id=\"fig-5-1-p26\" style=\"--h:9ch\">       ⇒ o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)\n</span><span class=\"pl\" id=\"fig-5-1-p27\">  #9  Submit(o1) → PaymentApproved(o1) → Submit(o1)\n</span><span class=\"pl\" id=\"fig-5-1-p28\" style=\"--h:9ch\">       ⇒ 무시  (lifecycle #9)\n</span><span class=\"pl\" id=\"fig-5-1-p29\">  #12 Cancel(o1) → Submit(o1)\n</span><span class=\"pl\" id=\"fig-5-1-p30\" style=\"--h:9ch\">       ⇒ 무시  (lifecycle #12)\n</span><span class=\"pl\" id=\"fig-5-1-p31\">\n</span><span class=\"pl\" id=\"fig-5-1-p32\">[4/4] 예시 (사람이 답한 판별 질문)\n</span><span class=\"pl\" id=\"fig-5-1-p33\" style=\"--h:8ch\">  통과  E1  Submit(o1)  ⇒  o1.state equals AwaitingPayment\n</span><span class=\"pl chg\" id=\"fig-5-1-p34\" style=\"--h:8ch\">  <span class=\"lab spot\">충돌</span>  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  count of RefundRequested(o1) equals 1\n</span><span class=\"pl\" id=\"fig-5-1-p35\">\n</span><span class=\"pl chg\" id=\"fig-5-1-p36\">결과: 실패. 위 오류를 해결해야 합니다.\n</span></pre>",
+              "table": "<table class=\"lc\" lang=\"en\" translate=\"no\" style=\"width:622px\"><caption>lifecycle Order.state <span class=\"rest\">resting: Draft, Paid, Cancelled</span></caption><colgroup><col style=\"width:40px\"><col style=\"width:124px\"><col style=\"width:180px\"><col style=\"width:117px\"><col style=\"width:161px\"></colgroup><thead><tr><th scope=\"col\" class=\"no\">#</th><th scope=\"col\">on</th><th scope=\"col\">when</th><th scope=\"col\">next</th><th scope=\"col\">emits</th></tr></thead><tbody data-in=\"Draft\"><tr class=\"grp\"><td></td><th scope=\"rowgroup\" colspan=\"4\">Draft</th></tr><tr id=\"fig-5-1-r1\" data-row=\"1\" data-line=\"20\"><th scope=\"row\" class=\"no\">1</th><td>Submit</td><td>all_lines_fit(order)</td><td>AwaitingPayment</td><td>StockReserved per line,<br>PaymentRequested</td></tr><tr id=\"fig-5-1-r2\" data-row=\"2\" data-line=\"21\"><th scope=\"row\" class=\"no\">2</th><td>Submit</td><td>not all_lines_fit(order)</td><td>Draft</td><td>OrderRejected</td></tr><tr id=\"fig-5-1-r3\" data-row=\"3\" data-line=\"22\"><th scope=\"row\" class=\"no\">3</th><td>Cancel</td><td>always</td><td>Cancelled</td><td>nothing</td></tr><tr id=\"fig-5-1-r4\" data-row=\"4\" data-line=\"23\"><th scope=\"row\" class=\"no\">4</th><td>PaymentApproved,<br>PaymentDeclined,<br>PaymentTimeout</td><td colspan=\"3\" class=\"end\">impossible since A1, T1, I4</td></tr></tbody><tbody data-in=\"AwaitingPayment\"><tr class=\"grp\"><td></td><th scope=\"rowgroup\" colspan=\"4\">AwaitingPayment</th></tr><tr id=\"fig-5-1-r5\" data-row=\"5\" data-line=\"24\"><th scope=\"row\" class=\"no\">5</th><td>PaymentApproved</td><td>always</td><td>Paid</td><td>OrderConfirmed</td></tr><tr id=\"fig-5-1-r6\" data-row=\"6\" data-line=\"25\"><th scope=\"row\" class=\"no\">6</th><td>PaymentDeclined,<br>PaymentTimeout,<br>Cancel</td><td>always</td><td>Cancelled</td><td>StockReleased per line</td></tr><tr class=\"empty\" data-cell=\"AwaitingPayment Submit\"><th scope=\"row\" class=\"no\"></th><td>Submit</td><td></td><td></td><td></td></tr><tr class=\"res\"><td></td><td colspan=\"4\" lang=\"ko\"><p class=\"msg\"><a href=\"#fig-5-1-p4\"><span class=\"lab spot\">오류</span></a> 빈칸: 상태 AwaitingPayment 에서 사건 Submit 에 대한 행이 없습니다</p><p class=\"msg\"><a href=\"#fig-5-1-p10\"><span class=\"lab spot\">오류</span></a> 빈칸에 도달: 상태 AwaitingPayment 에서 사건 Submit</p><p class=\"trace\">시나리오: Submit(o1) → Submit(o1)</p></td></tr></tbody><tbody data-in=\"Paid\"><tr class=\"grp\"><td></td><th scope=\"rowgroup\" colspan=\"4\">Paid</th></tr><tr id=\"fig-5-1-r8\" data-row=\"8\" data-line=\"26\"><th scope=\"row\" class=\"no\">8</th><td>Cancel</td><td colspan=\"3\" class=\"end\">handled by RefundOrder</td></tr><tr class=\"res\"><td></td><td colspan=\"4\" lang=\"ko\"><p class=\"msg\"><a href=\"#fig-5-1-p14\"><span class=\"lab\">참고</span></a> lifecycle #8 은 RefundOrder 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다</p></td></tr><tr id=\"fig-5-1-r9\" data-row=\"9\" data-line=\"27\"><th scope=\"row\" class=\"no\">9</th><td>Submit,<br>PaymentTimeout</td><td colspan=\"3\" class=\"end\">ignored</td></tr><tr id=\"fig-5-1-r10\" data-row=\"10\" data-line=\"28\"><th scope=\"row\" class=\"no\">10</th><td>PaymentApproved,<br>PaymentDeclined</td><td colspan=\"3\" class=\"end\">impossible since A1</td></tr></tbody><tbody data-in=\"Cancelled\"><tr class=\"grp\"><td></td><th scope=\"rowgroup\" colspan=\"4\">Cancelled</th></tr><tr id=\"fig-5-1-r12\" data-row=\"12\" data-line=\"29\"><th scope=\"row\" class=\"no\">12</th><td>Submit,<br>Cancel,<br>PaymentDeclined,<br>PaymentTimeout</td><td colspan=\"3\" class=\"end\">ignored</td></tr><tr class=\"empty\" data-cell=\"Cancelled PaymentApproved\"><th scope=\"row\" class=\"no\"></th><td>PaymentApproved</td><td></td><td></td><td></td></tr><tr class=\"res\"><td></td><td colspan=\"4\" lang=\"ko\"><p class=\"msg\"><a href=\"#fig-5-1-p5\"><span class=\"lab spot\">오류</span></a> 빈칸: 상태 Cancelled 에서 사건 PaymentApproved 에 대한 행이 없습니다</p><p class=\"msg\"><a href=\"#fig-5-1-p12\"><span class=\"lab spot\">오류</span></a> 빈칸에 도달: 상태 Cancelled 에서 사건 PaymentApproved</p><p class=\"trace\">시나리오: Submit(o1) → Cancel(o1) → PaymentApproved(o1)</p></td></tr></tbody></table>",
+              "verdict": "<p class=\"verdict\" role=\"status\"><span class=\"lab\">결과: 실패</span> · <a href=\"#fig-5-1-p4\"><span class=\"lab spot\">오류 5</span></a> · <a href=\"#fig-5-1-p34\"><span class=\"lab spot\">충돌 1</span></a></p>"
+            },
+            "stdout": "기능 PlaceOrder  (어휘 Commerce, 범위 small: 주문 3개, 재고 2종)\n\n[1/4] 닫힘 검사\n  오류  빈칸: 상태 AwaitingPayment 에서 사건 Submit 에 대한 행이 없습니다\n  오류  빈칸: 상태 Cancelled 에서 사건 PaymentApproved 에 대한 행이 없습니다\n  오류  observes 의 송신 사건 RefundRequested 을(를) 내보내는 행이 없습니다\n\n[2/4] 유한 범위 탐색\n  도달 가능한 상태 648개, 전이 6012개를 모두 확인했습니다\n  오류  [lifecycle] 빈칸에 도달: 상태 AwaitingPayment 에서 사건 Submit\n        시나리오: Submit(o1) → Submit(o1)\n  오류  [lifecycle] 빈칸에 도달: 상태 Cancelled 에서 사건 PaymentApproved\n        시나리오: Submit(o1) → Cancel(o1) → PaymentApproved(o1)\n  참고  lifecycle #8 은 RefundOrder 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다\n\n[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)\n  #1  Submit(o1)\n       ⇒ o1: Draft → AwaitingPayment, emits PaymentRequested(o1), StockReserved(o1, A, 2), StockReserved(o1, B, 1)  (lifecycle #1)\n  #2  Submit(o1) → Submit(o3)\n       ⇒ o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)\n  #3  Cancel(o1)\n       ⇒ o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n  #5  Submit(o1) → PaymentApproved(o1)\n       ⇒ o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)\n  #6  Submit(o1) → Cancel(o1)\n       ⇒ o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)\n  #9  Submit(o1) → PaymentApproved(o1) → Submit(o1)\n       ⇒ 무시  (lifecycle #9)\n  #12 Cancel(o1) → Submit(o1)\n       ⇒ 무시  (lifecycle #12)\n\n[4/4] 예시 (사람이 답한 판별 질문)\n  통과  E1  Submit(o1)  ⇒  o1.state equals AwaitingPayment\n  충돌  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  count of RefundRequested(o1) equals 1\n\n결과: 실패. 위 오류를 해결해야 합니다.\n",
+            "struck": [
+              "7",
+              "11"
+            ]
+          },
+          "id": "row11-row7",
+          "slots": {
+            "row11": {
+              "deleted": true
+            },
+            "row7": {
+              "deleted": true
+            }
+          },
+          "title": "11행과 7행을 지운 판"
+        }
+      ]
     }
   ],
   "questionWatch": {
