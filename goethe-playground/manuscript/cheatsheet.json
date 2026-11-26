@@ -32,7 +32,7 @@
     {
       "fence_starts_with": "  A1  PaymentApproved",
       "into": "feature",
-      "replace": "  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total\n      if broken: drop, emit Alert\n      requires monitored"
+      "replace": "  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total\n      if broken: drop, emit AssumptionAlert\n      requires monitored"
     },
     {
       "fence_starts_with": "  | 12 |",
