@@ -65,6 +65,7 @@ class Engine {
     this.data = null;
     this.readyPromise = null;
     this.timings = {};
+    this.warm = false; // 한 번이라도 떴는가. 끊긴 뒤 다시 띄우는 동안(loading)을 첫 받기와 가른다
   }
 
   on(fn) { this.listeners.add(fn); }
@@ -141,6 +142,7 @@ class Engine {
       this.clearLoadTimers();
       if (msg.ok) {
         this.state = "ready";
+        this.warm = true;
         this.info = msg.result;
         this.timings.ready = performance.now();
         session.del(LOADING_MARK);
@@ -207,26 +209,28 @@ class Engine {
     cur.resolve({ cut: reason, detail });
   }
 
-  // [그만두기]: 받는 중이면 받기를 그만두고, 검사 중이면 그 도판의 작업을 끊는다.
-  stop(plateId) {
-    if (this.state === "loading") { this.fail("받기를 그만두었습니다"); return; }
-    const p = this.pending.get(plateId);
-    if (p) { this.pending.delete(plateId); p.resolve({ cut: "stopped" }); }
-    if (this.current && this.current.plateId === plateId) this.cut("stopped");
+  // [그만두기]: 처음 받는 중이면 받기를 그만두고, 검사 중이면 그 도판의 작업을 끊는다. 끊긴 뒤 워커를 다시 띄우는
+  // 중(warm 이고 loading)이면 엔진은 그대로 띄우고 그 도판의 기다리는 작업만 뺀다(이 기기가 못 하는 것이 아니다).
+  stop(key) {
+    if (this.state === "loading" && !this.warm) { this.fail("받기를 그만두었습니다"); return; }
+    const p = this.pending.get(key);
+    if (p) { this.pending.delete(key); p.resolve({ cut: "stopped" }); }
+    if (this.current && this.current.key === key) this.cut("stopped");
     this.changed();
   }
 
   // 도판의 기다리는 작업을 뺀다(자리를 모두 되살려 인쇄 상태로 돌아갈 때). 도는 작업의 결과는 받는 쪽이 버린다.
-  drop(plateId) {
-    const p = this.pending.get(plateId);
-    if (p) { this.pending.delete(plateId); p.resolve({ superseded: true }); }
+  drop(key) {
+    const p = this.pending.get(key);
+    if (p) { this.pending.delete(key); p.resolve({ superseded: true }); }
   }
 
-  submit(plateId, request, onStarted) {
+  // key 는 대기열의 자리다(도판마다 하나. 자체 검사의 견본은 따로). plateId 는 plates.json 의 도판이다.
+  submit(key, plateId, request, onStarted) {
     return new Promise((resolve) => {
-      const old = this.pending.get(plateId);
+      const old = this.pending.get(key);
       if (old) old.resolve({ superseded: true });
-      this.pending.set(plateId, { plateId, request, resolve, onStarted });
+      this.pending.set(key, { key, plateId, request, resolve, onStarted });
       if (this.state === "idle" || this.state === "failed") this.start();
       this.next();
       this.changed();
@@ -235,11 +239,11 @@ class Engine {
 
   next() {
     if (this.state !== "ready" || this.current || !this.pending.size) return;
-    const [plateId, entry] = this.pending.entries().next().value;
-    this.pending.delete(plateId);
+    const [key, entry] = this.pending.entries().next().value;
+    this.pending.delete(key);
     entry.id = ++this.seq;
     this.current = entry;
-    const plate = this.data.plates.get(plateId);
+    const plate = this.data.plates.get(entry.plateId);
     this.worker.postMessage({ id: entry.id, cmd: "plate", plate, slots: entry.request.slots, expect: entry.request.expect || null });
   }
 }
@@ -258,6 +262,7 @@ class Plate {
     this.seq = 0;
     this.note = "";
     this.last = null;
+    this.disabled = false;
     // 인쇄 상태를 그대로 남긴다. 되살릴 때와, 지운 행을 그 자리에 다시 놓을 때 쓴다
     this.printed = {
       table: el.querySelector("table.lc").cloneNode(true),
@@ -279,7 +284,8 @@ class Plate {
     side.className = "side";
     const hint = document.createElement("p");
     hint.className = "slotnote";
-    hint.textContent = `▸ ${rows.map((r) => r + "행").join("과 ")}을 지워 볼 수 있습니다. 행 번호를 누르십시오.`;
+    hint.textContent = `▸ ${rows.map((r) => r + "행").join("과 ")}의 번호를 눌러 그 행을 지워 볼 수 있습니다.`;
+    this.hint = hint;
     this.status = document.createElement("p");
     this.status.className = "engnote";
     this.status.setAttribute("aria-live", "polite");
@@ -320,6 +326,7 @@ class Plate {
       b.setAttribute("aria-pressed", String(deleted));
       b.setAttribute("aria-label", this.label(m, deleted));
       b.title = this.label(m, deleted);
+      b.disabled = this.disabled;
       th.textContent = "";
       th.append(b);
       tr.classList.toggle("struck", deleted);
@@ -356,7 +363,7 @@ class Plate {
     }
     this.state = this.engine.state === "ready" ? "checking" : "loading";
     this.paint();
-    this.op = this.engine.submit(this.id, this.request(), () => {
+    this.op = this.engine.submit(this.id, this.id, this.request(), () => {
       if (mine === this.seq) { this.state = "checking"; this.paint(); }
     }).then((r) => this.settle(mine, r));
     return this.op;
@@ -371,6 +378,8 @@ class Plate {
     } else {
       // 받지 못함, 그만둠, 끊김, 워커의 오류: 자리의 조작을 모두 되돌린 뒤에 알린다(설계 3.6절)
       for (const k of Object.keys(this.chosen)) this.chosen[k] = false;
+      // 엔진이 뜨지 않았으면 이 기기에서는 고쳐 볼 수 없다고 알리므로 자리도 닫는다(쪽을 다시 열면 다시 해 본다)
+      if (r.failed) { this.disabled = true; this.hint.hidden = true; }
       this.restore();
       this.state = "print";
       this.note = r.failed ? FAILED_NOTE
@@ -394,9 +403,17 @@ class Plate {
     this.setDiffView(false);
   }
 
+  // 표를 갈아 끼운다. 초점이 표 안의 자리 단추에 있었으면 새 표의 같은 자리 단추로 옮긴다(키보드로 쓰는 독자).
   swapTable(table) {
-    this.el.querySelector("table.lc").replaceWith(table);
+    const old = this.el.querySelector("table.lc");
+    const a = document.activeElement;
+    const focused = a && old.contains(a) && a.matches("button.slot") ? a.dataset.slot : null;
+    old.replaceWith(table);
     this.decorate();
+    if (focused) {
+      const b = table.querySelector(`button.slot[data-slot="${CSS.escape(focused)}"]`);
+      if (b && !b.disabled) b.focus({ preventScroll: true });
+    }
   }
 
   setOutside(html) {
@@ -491,11 +508,11 @@ class Plate {
       this.band.remove();
     }
     const cur = this.engine.current;
-    const mineRunning = cur && cur.plateId === this.id;
+    const mineRunning = cur && cur.key === this.id;
     let text = this.note;
     let stop = false;
     if (this.state === "loading") {
-      text = "조판기를 받는 중입니다 (약 6MB, 처음 한 번)";
+      text = this.engine.warm ? "조판기를 다시 띄우는 중입니다" : "조판기를 받는 중입니다 (약 6MB, 처음 한 번)";
       stop = this.engine.loadSlow;
     } else if (this.state === "checking") {
       text = mineRunning && cur.slow ? "아직 탐색하고 있습니다" : "검사하고 있습니다";
@@ -525,6 +542,9 @@ function afterFirstPaint() {
 }
 
 const engine = new Engine();
+// 받는 중에 쪽을 떠나면(링크, 닫기) 받기 전의 표시를 지운다. 표시는 탭이 죽은 경우만 남겨야 한다(설계 3.7절).
+// 탭이 죽으면 pagehide 가 오지 않는다.
+addEventListener("pagehide", () => { if (engine.state === "loading") session.del(LOADING_MARK); });
 const plates = [...document.querySelectorAll("figure.plate[data-plate][data-slots]")].map((el) => new Plate(el, engine));
 
 if (plates.length && eager() && "IntersectionObserver" in window) {
@@ -555,7 +575,7 @@ if (SELFTEST) {
     },
     settled: (id) => byId(id).op || Promise.resolve(),
     // 쪽을 건드리지 않고 워커에 견본 하나를 묻는다. 자체 검사가 빌드의 견본과 견준다
-    job: (id, slotsReq, expect) => engine.submit(id, { slots: slotsReq, expect: expect || null }, () => {}),
+    job: (id, slotsReq, expect) => engine.submit("selftest:" + id, id, { slots: slotsReq, expect: expect || null }, () => {}),
     stop: (id) => engine.stop(id),
   };
 }

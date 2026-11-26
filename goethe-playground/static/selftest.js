@@ -846,6 +846,30 @@ async function bookChecks(fidelity) {
     row("책: 자리를 모두 되살리면 인쇄 상태로 돌아간다", JSON.stringify(back) === JSON.stringify(before) && !fig.classList.contains("touched")
       && !fig.querySelector("p.away") && api.state("5-1").state === "print",
       `표 ${back.table === before.table ? "같음" : "다름"} · 교정지 ${back.proof === before.proof ? "같음" : "다름"} · 판정 줄 ${back.verdict === before.verdict ? "같음" : "다름"}`);
+
+    // 두 행을 차례로 지운다: 쪽의 길(삭제선 친 행을 제 묶음에 다시 놓기, 빈 행 둘)을 브라우저에서 지난다.
+    // 키보드로 누른 단추는 표를 갈아 끼운 뒤에도 초점을 잃지 않는다(설계 3.8절).
+    const btn = (sid) => fig.querySelector(`button.slot[data-slot="${sid}"]`);
+    btn("row7").focus();
+    btn("row7").click();
+    await api.settled("5-1");
+    const kept = w.document.activeElement === btn("row7");
+    await api.press("5-1", "row11");
+    const both = sample["row11-row7"].expected.stdout;
+    const s7 = fig.querySelector('tbody[data-in="AwaitingPayment"] tr.struck[data-row="7"]');
+    const s11 = fig.querySelector('tbody[data-in="Cancelled"] tr.struck[data-row="11"]');
+    const e7 = fig.querySelector('tbody[data-in="AwaitingPayment"] tr.empty[data-cell="AwaitingPayment Submit"]');
+    const e11 = fig.querySelector('tbody[data-in="Cancelled"] tr.empty[data-cell="Cancelled PaymentApproved"]');
+    const order7 = s7 && e7 && (s7.compareDocumentPosition(e7) & Node.DOCUMENT_POSITION_FOLLOWING);
+    row("책: 7행과 11행을 지우면 삭제선 친 행이 제 묶음에, 점선 빈 행이 그 묶음 끝에 놓인다",
+      fig.querySelector("pre.out").textContent === both && Boolean(s7 && s11 && e7 && e11 && order7),
+      firstDiff(fig.querySelector("pre.out").textContent, both) || `7행 ${Boolean(s7)} · 11행 ${Boolean(s11)} · 빈 행 ${Boolean(e7)}/${Boolean(e11)} · 7행 뒤에 빈 행 ${Boolean(order7)}`);
+    row("책: 키보드로 누른 자리 단추는 표를 갈아 끼운 뒤에도 초점을 지킨다", kept,
+      `초점 ${w.document.activeElement && (w.document.activeElement.dataset.slot || w.document.activeElement.tagName)}`);
+    await api.press("5-1", "row7");
+    await api.press("5-1", "row11");
+    row("책: 두 자리를 되살리면 인쇄 상태로 돌아간다", fig.querySelector("table.lc").outerHTML === before.table && fig.querySelector("pre.out").outerHTML === before.proof,
+      `도판 ${api.state("5-1").state}`);
   }
 
   // (4) 첫 누름에서 받는 쪽: 인쇄 상태, 받는 중의 띠(조건 5의 앞부분), 11행을 지운 교정(조건 3).
@@ -884,6 +908,7 @@ async function bookChecks(fidelity) {
     const btn = r11 && r11.querySelector("button.slot");
     const note = fig.querySelector(".engnote span").textContent;
     row("책: 엔진을 막은 상태에서는 삭제선이 되돌려진다", Boolean(r.failed) && Boolean(r11) && !r11.classList.contains("struck") && btn.getAttribute("aria-pressed") === "false"
+      && btn.disabled && fig.querySelector(".slotnote").hidden
       && fig.querySelector("pre.out").textContent === printed.stdout && !fig.querySelector(".band") && note === "이 기기에서는 예제를 고쳐 볼 수 없습니다. 인쇄된 결과는 정확합니다.",
       `받기 ${r.failed ? "실패" : JSON.stringify(r).slice(0, 80)} · 삭제선 ${r11 && r11.classList.contains("struck")} · 알림 "${note}"`);
   }

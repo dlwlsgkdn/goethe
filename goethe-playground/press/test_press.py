@@ -1174,6 +1174,7 @@ class GradeTest(unittest.TestCase):
         bad = [{}, [], {"run": 1, "path": "exit", "eq": 1}, {"run": 0, "path": "exit"},
                {"run": 0, "path": "exit", "eq": 1, "ne": 2}, {"run": 0, "path": "exit", "in": 1},
                {"run": 0, "path": "x", "some": 1}, {"run": 0, "path": "x", "count": -1}, {"all": []},
+               {"run": 0, "path": "no.such", "in": 1}, {"run": 0, "path": "no.such", "gte": "3"},
                {"all": [{"run": 0, "path": "exit", "eq": 1}], "extra": 1}, {"what": 1},
                {"source": "a.goethe", "path": "x", "eq": 1}, {"quiz": "q1"}]
         for cond in bad:
@@ -1346,15 +1347,19 @@ class LivePlateTest(unittest.TestCase):
             ("bad grade", lambda: build.LIVE["5-1"]["samples"][0].__setitem__("expect", {"run": 3, "path": "exit", "eq": 0}),
              "run 은 명령의 차례"),
         ]
+        def reset():
+            build.LIVE.clear()
+            build.LIVE.update(json.loads(json.dumps(saved_live)))
         try:
             for name, breaker, msg in cases:
                 with self.subTest(name=name):
-                    breaker()
-                    with self.assertRaises(build.BuildError) as cm:
-                        self.live_build()
-                    self.assertIn(msg, str(cm.exception))
-                    build.LIVE.clear()
-                    build.LIVE.update(json.loads(json.dumps(saved_live)))
+                    try:
+                        breaker()
+                        with self.assertRaises(build.BuildError) as cm:
+                            self.live_build()
+                        self.assertIn(msg, str(cm.exception))
+                    finally:
+                        reset()
             def differs(plate, chosen, *a, **k):
                 j = saved_job(plate, chosen, *a, **k)
                 j["html"]["verdict"] = j["html"]["verdict"].replace("통과", "통과함")

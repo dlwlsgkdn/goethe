@@ -79,6 +79,11 @@ def matches(item, pattern):
 
 
 def _compare(op, got, want):
+    # 값의 꼴은 길이 닿든 닿지 않든 먼저 본다. 길이 없는 견본에서도 틀린 조건이 빌드를 지나가지 않게 한다
+    if op == "in" and not isinstance(want, list):
+        raise GradeError(f"in 의 값은 목록이어야 합니다: {want!r}")
+    if op in ("gte", "lte") and not _number(want):
+        raise GradeError(f"{op} 의 값은 수여야 합니다: {want!r}")
     if got is MISSING:
         return op == "ne"
     if op == "eq":
@@ -86,10 +91,8 @@ def _compare(op, got, want):
     if op == "ne":
         return got != want
     if op == "in":
-        if not isinstance(want, list):
-            raise GradeError(f"in 의 값은 목록이어야 합니다: {want!r}")
         return got in want
-    if not _number(got) or not _number(want):
+    if not _number(got):
         return False
     return got >= want if op == "gte" else got <= want
 
