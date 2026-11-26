@@ -14,6 +14,9 @@ PR 마다는 돌지 않는다(최상위 CONVENTIONS.md 의 "검사").
   4. 책의 5장을 같은 세 폭으로 열어 도판 5-1 의 11행 번호(지우기 자리)를 실제로 누른 뒤, 스크롤 없이 달라진 판정 줄이
      보이는지, 쪽 전체의 가로 스크롤이 없는지 본다(10절 3단계 완료 조건 4). 1440px 에서는 맨 위 쪽의 첫 그리기가
      엔진을 받기 시작한 때(워커를 만든 때. Pyodide 의 요청은 그 뒤다)보다 먼저인지도 본다(3단계 조건 6의 앞부분).
+     글꼴을 받은 뒤에 잰다(본명조는 swap 이라 받는 사이에 줄이 바뀔 수 있다. PG-05d).
+  5. 책의 5장을 같은 세 폭으로 열어 글꼴 요청이 모두 같은 출처이고 전송 합계가 1.5MB(1,500,000바이트) 이하인지,
+     본명조(Noto Serif KR)의 조각이 실제로 받아져 쓰이고 받지 못한 글꼴이 없는지 본다(3단계 조건 6의 나머지. PG-05d).
 
 쓰는 법 (Playwright 가 필요합니다. Actions 의 작업은 판을 고정해 설치합니다):
     pip install playwright==1.59.0 && python3 -m playwright install --with-deps chromium
@@ -157,6 +160,7 @@ def run_book_layout(browser, base):
                 ok = m["mark"] is not None and m["paint"] is not None and m["paint"] < m["mark"]
                 out.append({"name": "책: 첫 그리기가 엔진의 요청보다 먼저다 (맨 위 쪽)", "ok": ok,
                             "detail": f"first-contentful-paint {m['paint']}ms · 엔진을 받기 시작 {m['mark']}ms"})
+            page.evaluate(FONTS_READY_JS)
             printed = page.evaluate(BOOK_PRINTED_JS)
             page.evaluate(BOOK_PREPARE_JS)
             page.click('#fig-5-1 button.slot[data-slot="row11"]')
@@ -165,6 +169,56 @@ def run_book_layout(browser, base):
             ok = m["top"] >= 0 and m["bottom"] <= m["h"] and m["scrollW"] <= m["w"] and m["text"] != printed
             out.append({"name": name, "ok": ok,
                         "detail": f"판정 줄 {m['top']:.0f}~{m['bottom']:.0f}px / 창 높이 {m['h']}px, 쪽 폭 {m['scrollW']}px · {printed} → {m['text']}"})
+        except Exception as e:  # noqa: BLE001  한 폭의 실패가 나머지와 결과 파일을 막지 않게 한다
+            out.append({"name": name, "ok": False, "detail": f"{type(e).__name__}: {e}"[:500]})
+        finally:
+            ctx.close()
+    return out
+
+
+FONTS_READY_JS = """async () => { await document.fonts.ready; return true; }"""
+
+# 쪽이 쓴 글꼴: 받은 @font-face 의 이름과 상태. 받지 않은 조각(unloaded)은 그 쪽에 그 조각의 글자가 없다는 뜻이다
+FONT_FACES_JS = """async () => {
+  await document.fonts.ready;
+  const faces = [];
+  document.fonts.forEach((f) => faces.push({family: f.family.replace(/["']/g, ''), status: f.status}));
+  return faces;
+}"""
+
+FONT_LIMIT = 1500000   # 3단계 조건 6: 글꼴의 전송 합계 1.5MB 이하
+
+
+def run_book_fonts(browser, base):
+    """5장의 글꼴 요청이 모두 같은 출처이고 전송 합계가 1.5MB 이하인지 본다(3단계 조건 6의 나머지. PG-05d)."""
+    out = []
+    for w, h in WIDTHS:
+        name = f"책 폭 {w}px: 글꼴 요청이 모두 같은 출처이고 전송 합계가 1.5MB 이하다"
+        ctx = browser.new_context(viewport={"width": w, "height": h})
+        try:
+            page = ctx.new_page()
+            fonts = []
+            page.on("requestfinished", lambda r: fonts.append(r) if r.resource_type == "font" else None)
+            failed = []
+            page.on("requestfailed", lambda r: failed.append(r.url) if r.resource_type == "font" else None)
+            page.goto(base + "ch05.html", wait_until="load")
+            faces = page.evaluate(FONT_FACES_JS)
+            page.wait_for_timeout(500)   # 마지막 응답의 requestfinished 가 들어오게 둔다
+            sizes = [(r.url, r.sizes()) for r in fonts]
+            total = sum(z["responseBodySize"] + z["responseHeadersSize"] for _, z in sizes)
+            body = sum(z["responseBodySize"] for _, z in sizes)
+            foreign = sorted({u for u, _ in sizes if not u.startswith(base)} | {u for u in failed if not u.startswith(base)})
+            serif = [f for f in faces if f["family"] == "Noto Serif KR"]
+            loaded = sum(1 for f in serif if f["status"] == "loaded")
+            mono = [f["status"] for f in faces if f["family"] == "Goethe Mono"]
+            errors = [f for f in faces if f["status"] == "error"]
+            ok = not foreign and not failed and total <= FONT_LIMIT and loaded > 0 and "loaded" in mono and not errors
+            names = sorted(u[len(base):] for u, _ in sizes if u.startswith(base))
+            out.append({"name": name, "ok": ok,
+                        "detail": (f"요청 {len(sizes)}개, 전송 {total:,}바이트(본문 {body:,}) / 한도 {FONT_LIMIT:,} · "
+                                   f"본명조 조각 {loaded}/{len(serif)}개를 받음 · Goethe Mono {mono} · "
+                                   f"다른 출처 {foreign or '없음'} · 받지 못함 {failed or '없음'}\n"
+                                   + " ".join(n.replace("fonts/", "") for n in names))})
         except Exception as e:  # noqa: BLE001  한 폭의 실패가 나머지와 결과 파일을 막지 않게 한다
             out.append({"name": name, "ok": False, "detail": f"{type(e).__name__}: {e}"[:500]})
         finally:
@@ -214,6 +268,10 @@ def main(argv=None):
                 items += run_book_layout(browser, base)
             except Exception as e:  # noqa: BLE001
                 items.append({"name": "책의 폭별 배치", "ok": False, "detail": f"{type(e).__name__}: {e}"[:500]})
+            try:
+                items += run_book_fonts(browser, base)
+            except Exception as e:  # noqa: BLE001
+                items.append({"name": "책의 글꼴 요청", "ok": False, "detail": f"{type(e).__name__}: {e}"[:500]})
             try:
                 browser.close()
             except Exception:  # noqa: BLE001
