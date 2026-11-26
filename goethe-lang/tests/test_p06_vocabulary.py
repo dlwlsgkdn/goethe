@@ -5,7 +5,8 @@
   python3 -m unittest tests.test_p06_vocabulary
 
 지키는 것은 둘이다.
-  1. 넓힌 어휘와 범위가 읽힌다. 엔티티 다섯(Stock, Line, Cart, Checkout, Order)과 정의 일곱이 있고,
+  1. 넓힌 어휘와 범위가 읽힌다. 엔티티 다섯(Stock, Line, Cart, Checkout, Order)과 정의 일곱이 있고
+     (그 뒤에 더한 환불의 Refund 까지 여섯이다. P-06, 결정 64),
      범위의 장바구니, 주문서, 주문이 서로를 가리킨다.
   2. 기존 기능 place_order.goethe 가 한 글자도 바뀌지 않고 이전과 같은 결과로 통과한다.
      check, test 의 출력은 C-01 의 시연 사례(c01-demo-*)의 기대 출력과 글자까지 같다.
@@ -35,7 +36,8 @@ class WidenedVocabularyTest(unittest.TestCase):
         return [name for name, _ in self.vocab.entities[entity].fields]
 
     def test_entities(self):
-        self.assertEqual(sorted(self.vocab.entities), ["Cart", "Checkout", "Line", "Order", "Stock"])
+        # Refund 는 환불의 줄이다(P-06, 소유자가 2026-11-25에 확정, 결정 64). tests/test_p06_confirmed.py 가 지킨다
+        self.assertEqual(sorted(self.vocab.entities), ["Cart", "Checkout", "Line", "Order", "Refund", "Stock"])
         self.assertEqual(self.fields("Stock"), ["sku", "on_hand", "reserved", "max_per_line"])
         self.assertEqual(self.fields("Line"), ["sku", "quantity"])
         self.assertEqual(self.fields("Cart"), ["lines", "state"])

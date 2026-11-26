@@ -253,7 +253,7 @@ $ python3 goethe.py monitor place_order.goethe log_late.jsonl
 9. 감사 보고: 문장별 요구 증거와 달성 증거
 $ python3 goethe.py audit place_order.goethe
 ════════════════════════════════════════════════════════════════════
-감사 보고: PlaceOrder   진술 해시 2a2cf471d5b6   approved: human, 3 questions
+감사 보고: PlaceOrder   진술 해시 29369ad268b9   approved: human, 3 questions
   위반  로그 log_late.jsonl 을(를) 다시 대조했더니 위반 2건이 관측됩니다(L1, A1). 위반이 관측된 문장의 monitored 증거는 다른 로그가 있어도 무효입니다
         기한 L1 위반: o1 가 0s 의 PaymentRequested 이후 35초 안에 조건을 만족하지 못했습니다 (t=35s 시점 상태 AwaitingPayment)
         t=55s PaymentApproved(o3): 가정 A1 이(가) 깨진 것이 관측되었습니다
@@ -276,7 +276,7 @@ $ python3 goethe.py audit place_order.goethe
   다른 기능에 넘긴 칸 1개: #8 → RefundOrder
   이 기능 밖의 문장에 기댄 것 1개 (확인하지 않음): I1 given Inventory.I2
 
-  주의  승인이 기록 파일 place_order.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 68c87e6485d4 를 적으면 승인 뒤의 변경을 감사가 잡습니다
+  주의  승인이 기록 파일 place_order.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 4ce859402e1b 를 적으면 승인 뒤의 변경을 감사가 잡습니다
 
 결과: 실패. 요구 증거 미달 2건. 기록된 로그 1개에서 위반이 관측되었습니다.
 (종료 코드 1)
