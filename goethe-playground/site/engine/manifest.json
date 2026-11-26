@@ -156,9 +156,10 @@
       "place_order_missing_row.goethe",
       "place_order_v2.goethe",
       "refund.world",
+      "refund_order.goethe",
       "small.world"
     ],
-    "sha256": "7821cda700cc75d791e5c99813c2ccf1bd83618ad208a60c40442c13a30da281"
+    "sha256": "ece40195cfdfb6fe8105fdf9c054cdc82b69c667b66d0ddbaafe74a207484790"
   },
   "frames": {
     "file": "frames.json",
