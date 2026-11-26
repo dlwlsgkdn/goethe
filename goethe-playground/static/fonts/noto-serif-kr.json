@@ -7,19 +7,20 @@
     ]
   },
   "basis": {
-    "chars": 552,
+    "chars": 600,
     "manuscript": "goethe-lang/docs/guide-human.md",
     "pages": [
       "goethe-playground/site/ch05.html",
-      "goethe-playground/site/cheatsheet.html"
+      "goethe-playground/site/cheatsheet.html",
+      "goethe-playground/site/guide-ai.html"
     ],
-    "printed": 421,
+    "printed": 523,
     "samples": "살아 있는 도판의 견본(goethe-playground/site/engine/selftest.json 의 plates)",
     "scripts": [
       "goethe-playground/static/book.js"
     ]
   },
-  "bytes": 975972,
+  "bytes": 1065384,
   "display": "swap",
   "family": "Noto Serif KR",
   "ofl": {
@@ -43,6 +44,17 @@
       "unicodeRange": "U+d679-d68b,U+d68e-d69e,U+d6a0,U+d6a2-d6a7,U+d6a9-d6c3,U+d6c6-d6c7,U+d6c9-d6cb,U+d6cd-d6d3,U+d6d5-d6d6,U+d6d8-d6e3,U+d6e5-d6e7,U+d6e9-d6fb,U+d6fd-d717,U+d719-d71f,U+d721-d722"
     },
     {
+      "bytes": 44008,
+      "cmap": [
+        "0020-0022 00A0 C101-C11B C11F C121-C123 C125-C12B C12E C132-C137 C13A-C13B C13D-C13F C141-C147 C14A C14C-C153 C155-C157 C159-C15B C15D-C166",
+        "C169-C16F C171-C177 C179-C18B C18E-C18F C191-C193 C195-C19B C19D-C19E C1A0 C1A2-C1A4 C1A6-C1BB"
+      ],
+      "file": "noto-serif-kr-34-wght-normal.woff2",
+      "key": "34",
+      "sha256": "7c2d34d3c9d8d0b98740657115a8ea268c4423bf1a7a4ffb31f84c77a7078842",
+      "unicodeRange": "U+c101-c11b,U+c11f,U+c121-c123,U+c125-c12b,U+c12e,U+c132-c137,U+c13a-c13b,U+c13d-c13f,U+c141-c147,U+c14a,U+c14c-c153,U+c155-c157,U+c159-c15b,U+c15d-c166,U+c169-c16f,U+c171-c177,U+c179-c18b,U+c18e-c18f,U+c191-c193,U+c195-c19b,U+c19d-c19e,U+c1a0,U+c1a2-c1a4,U+c1a6-c1bb"
+    },
+    {
       "bytes": 41472,
       "cmap": [
         "0020-0022 00A0 BE56 BE58 BE5C-BE5F BE62-BE63 BE65-BE67 BE69-BE74 BE76-BE7B BE7E-BE7F BE81-BE8E BE90 BE92-BEA7 BEA9-BECF BED2-BED3 BED5-BED6",
@@ -52,6 +64,16 @@
       "key": "38",
       "sha256": "affc5d9d69498ada0f66a16232eda4224901166ec37a9653eaca309820761953",
       "unicodeRange": "U+be56,U+be58,U+be5c-be5f,U+be62-be63,U+be65-be67,U+be69-be74,U+be76-be7b,U+be7e-be7f,U+be81-be8e,U+be90,U+be92-bea7,U+bea9-becf,U+bed2-bed3,U+bed5-bed6,U+bed9-bee3,U+bee6-bf06"
+    },
+    {
+      "bytes": 45404,
+      "cmap": [
+        "0020-0022 00A0 B1D6-B1E7 B1E9-B1FC B1FE-B203 B206-B207 B209-B20B B20D-B213 B216-B21F B221-B257 B259-B273 B275-B27B"
+      ],
+      "file": "noto-serif-kr-56-wght-normal.woff2",
+      "key": "56",
+      "sha256": "64d286e55c6bbf189e1b6ef0b052d7c95c67e1bd2c5d9986f0bbc98e3ce69ef8",
+      "unicodeRange": "U+b1d6-b1e7,U+b1e9-b1fc,U+b1fe-b203,U+b206-b207,U+b209-b20b,U+b20d-b213,U+b216-b21f,U+b221-b257,U+b259-b273,U+b275-b27b"
     },
     {
       "bytes": 13476,
