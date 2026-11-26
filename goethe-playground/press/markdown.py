@@ -24,14 +24,38 @@
   쪽 머리   '# <제목>' 한 줄. 파일의 첫 줄이다
   절 머리   '## <번호>. <제목>'. 번호는 1부터 차례로 오른다
   그 밖의 구문은 장과 같이 읽고, 모르는 구문에서 같이 멈춘다. 장(chapter, parse)의 동작은 바꾸지 않는다.
+
+넓힌 구문 (document(text, extended=True), PG-14)
+  AI용 작성법(goethe-lang/docs/guide-ai.md)을 고치지 않고 전부 읽는다. 문서 한 벌의 구문에 다섯을 더한다. 치트북과 장은
+  넓힌 구문을 읽지 않는다(extended 를 주지 않으면 전처럼 모르는 구문에서 멈춘다).
+  목록        '- <글>' 한 줄짜리 항목. 항목 사이에 빈 줄이 없다
+  번호 목록   '<n>. <글>' 한 줄짜리 항목. 번호는 1부터 하나씩 오른다(지면의 번호는 <ol> 이 붙이므로 원고와 같아야 한다)
+  딸린 블록   항목 바로 뒤의 빈 줄 다음에 두 칸 들여 쓴 줄들. 그 항목에 딸린 블록(표, 목록, 문단, 코드 블록)으로 읽는다
+  강조        '**<글>**'. 인라인 코드를 안에 둘 수 있다. 여는 '**' 는 왼쪽에, 닫는 '**' 는 오른쪽에 붙어야 한다(CommonMark 의
+              flanking 규칙). 겹치지 않고, 한 줄 안에서 닫는다
+  언어 표시   '```<언어>' 로 여는 코드 블록. 언어는 소문자 낱말 하나이고 지면에 찍지 않는다(GitHub 처럼)
+  표지 주석   줄 하나를 차지하는 '<!-- generated: <이름> -->', '<!-- /generated -->', '<!-- goethe-output -->'.
+              문서 출력 검사(goethe-lang/tests/doc_outputs.py)와 생성 구간(goethe-lang/tools/diagnostics_table.py)의
+              표지다. 낱말이 아니므로 지면에 찍지 않는다. 생성 구간은 열고 닫는 짝이 맞아야 하고(겹치지 않는다),
+              goethe-output 바로 다음 줄은 코드 블록이어야 한다. 목록 안에는 두지 않는다. 그 밖의 HTML 은 여전히 모른다
+  넓힌 구문에서도 다른 깊이의 제목, '*' 나 '+' 의 목록, 여러 줄 항목, 항목 사이의 빈 줄(느슨한 목록), '*' 하나나 '***',
+  닫지 않은 강조, 링크, HTML 따위는 모르는 구문이다.
 """
 import html
 import re
+import string
+import unicodedata
 
 CHAPTER_HEAD = re.compile(r"^## (\d+)\. (\S.*)$")
 PAGE_HEAD = re.compile(r"^# (\S.*)$")
 ANY_H2 = re.compile(r"^## ")
 FENCE = "```"
+LANG_FENCE = re.compile(r"^```([a-z][a-z0-9+-]*)$")
+BULLET = re.compile(r"^- (\S.*)$")
+ORDERED = re.compile(r"^(\d{1,9})\. (\S.*)$")
+MARK_OPEN = re.compile(r"^<!-- generated: ([a-z0-9][a-z0-9-]*) -->$")
+MARK_CLOSE = "<!-- /generated -->"
+MARK_OUTPUT = "<!-- goethe-output -->"
 TABLE_DELIM = re.compile(r"^\|(?: ?-{3,} ?\|)+$")
 
 # 줄 머리의 꼴 → 모르는 구문의 이름. 위에서부터 처음 맞는 것 하나를 알린다.
@@ -88,8 +112,45 @@ def chapter(text, number):
     return m.group(2), start + 1, body
 
 
-def inline(text, line):
-    """한 줄의 글을 HTML 로 바꾼다. 인라인 코드만 안다. 모르는 구문이면 MarkdownError 다."""
+def _punct(ch):
+    """CommonMark 의 구두점(ASCII 구두점과 유니코드의 P·S 갈래)."""
+    return bool(ch) and (ch in string.punctuation or unicodedata.category(ch)[0] in "PS")
+
+
+def _flanking(before, after):
+    """'**' 앞뒤의 글자로 (왼쪽에 붙음, 오른쪽에 붙음) 을 본다(CommonMark 6.2). 줄의 끝은 빈 글자(공백과 같다)다."""
+    space_before, space_after = before == "" or before.isspace(), after == "" or after.isspace()
+    left = not space_after and (not _punct(after) or space_before or _punct(before))
+    right = not space_before and (not _punct(before) or space_after or _punct(after))
+    return left, right
+
+
+def _strong(part, before, after, state, line, text):
+    """인라인 코드 밖의 글 한 토막에서 '**' 를 <strong> 으로 바꾼다. state 는 [열려 있음] 이다(토막을 넘어 이어진다)."""
+    out, pos = [], 0
+    for m in re.finditer(r"\*+", part):
+        if len(m.group()) != 2:
+            raise MarkdownError(line, "모르는 구문입니다 (강조(*): '**' 만 읽습니다)", text)
+        b = part[m.start() - 1] if m.start() > 0 else before
+        a = part[m.end()] if m.end() < len(part) else after
+        left, right = _flanking(b, a)
+        out.append(html.escape(part[pos:m.start()], quote=False))
+        if state[0] and right:
+            out.append("</strong>")
+            state[0] = False
+        elif not state[0] and left:
+            out.append("<strong>")
+            state[0] = True
+        else:
+            raise MarkdownError(line, "강조의 '**' 가 글자에 붙지 않았습니다 (여는 것은 뒤 글자에, 닫는 것은 앞 글자에 붙입니다)",
+                                text)
+        pos = m.end()
+    out.append(html.escape(part[pos:], quote=False))
+    return "".join(out)
+
+
+def inline(text, line, strong=False):
+    """한 줄의 글을 HTML 로 바꾼다. 인라인 코드를 알고, strong 이 참이면 강조('**')도 안다. 모르는 구문이면 MarkdownError 다."""
     if text != text.rstrip():
         raise MarkdownError(line, "줄 끝의 공백", text)
     if "``" in text:
@@ -97,7 +158,7 @@ def inline(text, line):
     parts = text.split("`")
     if len(parts) % 2 == 0:
         raise MarkdownError(line, "짝이 없는 백틱", text)
-    out = []
+    out, state = [], [False]
     for k, part in enumerate(parts):
         if k % 2 == 1:
             if part == "" or part != part.strip():
@@ -106,9 +167,15 @@ def inline(text, line):
             out.append(f'<code{lang} translate="no">{html.escape(part, quote=False)}</code>')
             continue
         for ch, what in UNKNOWN_INLINE:
-            if ch in part:
+            if ch in part and not (strong and ch == "*"):
                 raise MarkdownError(line, f"모르는 구문입니다 ({what})", text)
-        out.append(html.escape(part, quote=False))
+        if strong and "*" in part:
+            # 인라인 코드의 경계는 백틱이다. 백틱은 구두점이므로 '**`코드`' 의 '**' 는 여는 것이 된다
+            out.append(_strong(part, "`" if k > 0 else "", "`" if k < len(parts) - 1 else "", state, line, text))
+        else:
+            out.append(html.escape(part, quote=False))
+    if state[0]:
+        raise MarkdownError(line, "닫지 않은 강조('**')", text)
     return "".join(out)
 
 
@@ -118,7 +185,7 @@ def _cells(row, line):
     return [c.strip() for c in row[1:-1].split("|")]
 
 
-def parse(lines, first_line, sections=False):
+def parse(lines, first_line, sections=False, extended=False, nested=False):
     """장의 줄 목록을 블록 목록으로 읽는다. first_line 은 lines[0] 의 원고 줄 번호다.
 
     블록은 사전이다. 모두 kind 와 line(원고의 첫 줄 번호)을 가진다.
@@ -129,9 +196,25 @@ def parse(lines, first_line, sections=False):
     sections 가 참이면 문서 한 벌(document)로 읽는다. 첫 블록이 쪽 머리이고 절 머리를 받는다.
       {"kind": "title", "title": 글, "html": HTML}
       {"kind": "section", "number": "3", "title": 글, "html": HTML}
+    extended 가 참이면 넓힌 구문(PG-14)도 읽는다. 코드 블록에 "lang"(언어 표시, 없으면 None)이 붙고, 다음이 더해진다.
+      {"kind": "list", "ordered": 참거짓, "items": [{"line", "text", "html", "blocks": [딸린 블록...]}...], "end": 끝 줄}
+      {"kind": "marker", "text": 표지 주석의 줄}   지면에 찍지 않는다(render 가 빈 글을 돌려준다)
+    nested 는 목록 항목에 딸린 블록을 읽을 때다(머리, 절, 표지를 받지 않는다).
     """
     blocks = []
     i, n = 0, len(lines)
+    region = None   # 열린 생성 구간: (이름, 줄 번호)
+
+    def il(text, no):
+        return inline(text, no, strong=extended)
+
+    def is_marker(ln):
+        return extended and not nested and (ln in (MARK_CLOSE, MARK_OUTPUT) or bool(MARK_OPEN.match(ln)))
+
+    def ends_block(j):
+        """j 번째 줄이 블록 바로 뒤에 와도 되는 줄인가: 끝, 빈 줄, 표지 주석."""
+        return j >= n or lines[j] == "" or is_marker(lines[j])
+
     while i < n:
         ln, no = lines[i], first_line + i
         if ln.strip() == "":
@@ -139,14 +222,14 @@ def parse(lines, first_line, sections=False):
                 raise MarkdownError(no, "공백만 있는 줄")
             i += 1
             continue
-        if i == 0 and sections:
+        if i == 0 and sections and not nested:
             m = PAGE_HEAD.match(ln)
             if not m:
                 raise MarkdownError(no, "문서의 첫 줄은 '# <제목>' 이어야 합니다", ln)
-            blocks.append({"kind": "title", "line": no, "title": m.group(1), "html": inline(m.group(1), no)})
+            blocks.append({"kind": "title", "line": no, "title": m.group(1), "html": il(m.group(1), no)})
             i += 1
             continue
-        if sections and ANY_H2.match(ln):
+        if sections and not nested and ANY_H2.match(ln):
             m = CHAPTER_HEAD.match(ln)
             want = sum(1 for b in blocks if b["kind"] == "section") + 1
             if not m:
@@ -155,25 +238,54 @@ def parse(lines, first_line, sections=False):
                 raise MarkdownError(no, f"절 번호는 차례로 올라야 합니다 ({want} 이어야 합니다)", ln)
             if i + 1 < n and lines[i + 1] != "":
                 raise MarkdownError(no + 1, "절 머리 바로 뒤에는 빈 줄이 와야 합니다", lines[i + 1])
+            if region is not None:
+                raise MarkdownError(no, f"생성 구간 '{region[0]}'({region[1]}행)을 닫기 전에 절이 바뀝니다", ln)
             blocks.append({"kind": "section", "line": no, "number": m.group(1), "title": m.group(2),
-                           "html": inline(m.group(2), no)})
+                           "html": il(m.group(2), no)})
             i += 1
             continue
-        if i == 0:
+        if i == 0 and not nested:
             m = CHAPTER_HEAD.match(ln)
             if not m:
                 raise MarkdownError(no, "장의 첫 줄은 '## <번호>. <제목>' 이어야 합니다", ln)
             blocks.append({"kind": "chapter", "line": no, "number": m.group(1), "title": m.group(2),
-                           "html": inline(m.group(2), no)})
+                           "html": il(m.group(2), no)})
             i += 1
             continue
-        if ln == FENCE:
+        if extended and ln.startswith("<!--"):
+            if nested:
+                raise MarkdownError(no, "표지 주석은 목록 안에 두지 않습니다", ln)
+            m = MARK_OPEN.match(ln)
+            if m:
+                if region is not None:
+                    raise MarkdownError(no, f"생성 구간 '{region[0]}'({region[1]}행)이 닫히기 전에 다시 엽니다", ln)
+                region = (m.group(1), no)
+            elif ln == MARK_CLOSE:
+                if region is None:
+                    raise MarkdownError(no, "열지 않은 생성 구간을 닫습니다", ln)
+                region = None
+            elif ln == MARK_OUTPUT:
+                if i + 1 >= n or not (lines[i + 1] == FENCE or LANG_FENCE.match(lines[i + 1])):
+                    raise MarkdownError(no + 1, "goethe-output 표지 바로 다음 줄은 코드 블록이어야 합니다",
+                                        lines[i + 1] if i + 1 < n else "")
+            else:
+                raise MarkdownError(no, "모르는 표지 주석입니다 (generated, /generated, goethe-output 만 읽습니다)", ln)
+            blocks.append({"kind": "marker", "line": no, "text": ln})
+            i += 1
+            continue
+        lang = None
+        if extended and LANG_FENCE.match(ln):
+            lang = LANG_FENCE.match(ln).group(1)
+        if ln == FENCE or lang is not None:
             j = i + 1
             while j < n and lines[j] != FENCE:
                 j += 1
             if j == n:
                 raise MarkdownError(no, "닫지 않은 코드 블록")
-            blocks.append({"kind": "fence", "line": no, "end": first_line + j, "text": "\n".join(lines[i + 1:j])})
+            block = {"kind": "fence", "line": no, "end": first_line + j, "text": "\n".join(lines[i + 1:j])}
+            if extended:
+                block["lang"] = lang
+            blocks.append(block)
             i = j + 1
             continue
         if ln.startswith(FENCE):
@@ -190,38 +302,88 @@ def parse(lines, first_line, sections=False):
                 cells = _cells(lines[j], first_line + j)
                 if len(cells) != len(head):
                     raise MarkdownError(first_line + j, f"칸이 {len(cells)}개입니다 (머리줄은 {len(head)}개)", lines[j])
-                rows.append([inline(c, first_line + j) for c in cells])
+                rows.append([il(c, first_line + j) for c in cells])
                 j += 1
-            if j < n and lines[j] != "":
+            if not ends_block(j):
                 raise MarkdownError(first_line + j, "표 바로 뒤에는 빈 줄이 와야 합니다", lines[j])
             blocks.append({"kind": "table", "line": no, "end": first_line + j - 1,
-                           "head": [inline(c, no) for c in head], "rows": rows,
-                           "labels": [c.replace("`", "") for c in head]})
+                           "head": [il(c, no) for c in head], "rows": rows,
+                           "labels": [c.replace("`", "").replace("**", "") for c in head]})
             i = j
+            continue
+        if extended and (BULLET.match(ln) or ORDERED.match(ln)):
+            block, i = _list(lines, i, first_line, il, ends_block)
+            blocks.append(block)
             continue
         for pat, what in UNKNOWN_LINE:
             if pat.match(ln):
                 raise MarkdownError(no, f"모르는 구문입니다 ({what})", ln)
         if i + 1 < n and lines[i + 1] != "":
             raise MarkdownError(no + 1, "여러 줄 문단 (5장의 문단은 모두 한 줄입니다)", lines[i + 1])
-        blocks.append({"kind": "paragraph", "line": no, "text": ln, "html": inline(ln, no)})
+        blocks.append({"kind": "paragraph", "line": no, "text": ln, "html": il(ln, no)})
         i += 1
+    if region is not None:
+        raise MarkdownError(region[1], f"생성 구간 '{region[0]}'을 닫지 않았습니다 ('{MARK_CLOSE}' 가 없습니다)")
     return blocks
 
 
-def document(text):
-    """문서 한 벌(파일 전체)을 블록 목록으로 읽는다. 끝의 빈 줄은 뺀다. 모르는 구문이면 MarkdownError 다."""
+def _list(lines, i, first_line, il, ends_block):
+    """i 번째 줄에서 시작하는 목록 하나를 읽는다(넓힌 구문). (블록, 목록 다음 줄의 번호) 를 돌려준다.
+
+    항목은 한 줄이다. 항목 바로 뒤에 빈 줄과 두 칸 들인 줄들이 오면 그 항목에 딸린 블록이다. 항목 사이에 빈 줄은 없다.
+    """
+    n = len(lines)
+    ordered = bool(ORDERED.match(lines[i]))
+    pat = ORDERED if ordered else BULLET
+    items, start = [], first_line + i
+    while True:
+        ln, no = lines[i], first_line + i
+        m = pat.match(ln)
+        text = m.group(m.lastindex)
+        if ordered and m.group(1) != str(len(items) + 1):
+            raise MarkdownError(no, f"번호 목록의 번호는 1부터 하나씩 올라야 합니다 ({len(items) + 1} 이어야 합니다)", ln)
+        item = {"line": no, "text": text, "html": il(text, no), "blocks": []}
+        i += 1
+        if i < n and lines[i] == "" and i + 1 < n and lines[i + 1].startswith("  "):
+            j = i + 1
+            while j < n and (lines[j] == "" or lines[j].startswith("  ")):
+                j += 1
+            while lines[j - 1] == "":
+                j -= 1
+            sub = [s[2:] for s in lines[i + 1:j]]
+            item["blocks"] = parse(sub, first_line + i + 1, extended=True, nested=True)
+            i = j
+        items.append(item)
+        if i < n and pat.match(lines[i]):
+            continue
+        if i < n and lines[i] != "" and not ends_block(i):
+            if lines[i].startswith(" "):
+                raise MarkdownError(first_line + i, "항목에 딸린 블록은 빈 줄 하나 뒤에 두 칸 들여 씁니다", lines[i])
+            raise MarkdownError(first_line + i, "목록 항목은 한 줄입니다 (다음 줄이 항목에 이어진 글이나 다른 꼴의 목록입니다)",
+                                lines[i])
+        if i + 1 < n and lines[i] == "" and pat.match(lines[i + 1]):
+            raise MarkdownError(first_line + i + 1, "목록의 항목 사이에 빈 줄이 있습니다 (느슨한 목록은 읽지 않습니다)",
+                                lines[i + 1])
+        break
+    return {"kind": "list", "line": start, "end": first_line + i - 1, "ordered": ordered, "items": items}, i
+
+
+def document(text, extended=False):
+    """문서 한 벌(파일 전체)을 블록 목록으로 읽는다. 끝의 빈 줄은 뺀다. 모르는 구문이면 MarkdownError 다.
+
+    extended 가 참이면 넓힌 구문(목록, 번호 목록, 딸린 블록, 강조, 언어 표시, 표지 주석: PG-14)도 읽는다."""
     lines = text.split("\n")
     while lines and lines[-1].strip() == "":
         lines.pop()
-    return parse(lines, 1, sections=True)
+    return parse(lines, 1, sections=True, extended=extended)
 
 
 def render(block, labels=False):
     """블록 하나를 HTML 로 찍는다. 장 머리는 h1 이다(장마다 파일 하나: 설계 3.1절).
 
     문서 한 벌의 쪽 머리는 h1, 절 머리는 id 가 s<번호> 인 h2 다. labels 가 참이면 표의 몸 칸마다 머리줄의 글을
-    data-label 로 붙인다(좁은 화면에서 행을 쌓을 때 쓴다). 장(ch05)은 labels 없이 찍는다."""
+    data-label 로 붙인다(좁은 화면에서 행을 쌓을 때 쓴다). 장(ch05)은 labels 없이 찍는다. 목록은 ul 이나 ol 이고 항목에 딸린
+    블록을 그 li 안에 찍는다. 표지 주석은 빈 글이다."""
     k = block["kind"]
     if k == "title":
         return f"<h1>{block['html']}</h1>"
@@ -232,8 +394,16 @@ def render(block, labels=False):
     if k == "paragraph":
         return f"<p>{block['html']}</p>"
     if k == "fence":
+        # 언어는 글이 ASCII 일 때만 영어로 적는다(한글 주석이나 한글 꼴이 든 상자는 쪽의 언어 그대로). 언어 표시는 찍지 않는다
         body = html.escape(block["text"], quote=False)
-        return (f'<div class="scroll"><pre class="code" lang="en" translate="no"><code>{body}\n</code></pre></div>')
+        lang = ' lang="en"' if block["text"].isascii() else ""
+        return (f'<div class="scroll"><pre class="code"{lang} translate="no"><code>{body}\n</code></pre></div>')
+    if k == "list":
+        tag = "ol" if block["ordered"] else "ul"
+        items = [f"<li>{it['html']}" + "".join(render(b, labels) for b in it["blocks"]) + "</li>" for it in block["items"]]
+        return f"<{tag}>\n" + "\n".join(items) + f"\n</{tag}>"
+    if k == "marker":
+        return ""   # 표지 주석은 낱말이 아니라 검사의 표지다. 지면에 찍지 않는다
     if k == "table":
         head = "".join(f'<th scope="col">{c}</th>' for c in block["head"])
         rows = []

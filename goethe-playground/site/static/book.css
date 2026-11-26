@@ -20,7 +20,7 @@
 }
 
 /* ── 본명조의 조각: tools/fetch_fonts.py 가 static/fonts/noto-serif-kr.json 에서 쓴다. 손으로 고치지 않는다 ── */
-/* Noto Serif KR 가변(wght 200–900) @fontsource-variable/noto-serif-kr@5.3.1의 조각 24개, 975,972바이트. 원고와 찍은 장에 나오는 글자를 담은 조각만 두었다. */
+/* Noto Serif KR 가변(wght 200–900) @fontsource-variable/noto-serif-kr@5.3.1의 조각 26개, 1,065,384바이트. 원고와 찍은 장에 나오는 글자를 담은 조각만 두었다. */
 @font-face {
   font-family: "Noto Serif KR";
   src: url("../fonts/noto-serif-kr-3-wght-normal.woff2") format("woff2");
@@ -29,9 +29,21 @@
 }
 @font-face {
   font-family: "Noto Serif KR";
+  src: url("../fonts/noto-serif-kr-34-wght-normal.woff2") format("woff2");
+  font-weight: 200 900; font-style: normal; font-display: swap;
+  unicode-range: U+c101-c11b,U+c11f,U+c121-c123,U+c125-c12b,U+c12e,U+c132-c137,U+c13a-c13b,U+c13d-c13f,U+c141-c147,U+c14a,U+c14c-c153,U+c155-c157,U+c159-c15b,U+c15d-c166,U+c169-c16f,U+c171-c177,U+c179-c18b,U+c18e-c18f,U+c191-c193,U+c195-c19b,U+c19d-c19e,U+c1a0,U+c1a2-c1a4,U+c1a6-c1bb;
+}
+@font-face {
+  font-family: "Noto Serif KR";
   src: url("../fonts/noto-serif-kr-38-wght-normal.woff2") format("woff2");
   font-weight: 200 900; font-style: normal; font-display: swap;
   unicode-range: U+be56,U+be58,U+be5c-be5f,U+be62-be63,U+be65-be67,U+be69-be74,U+be76-be7b,U+be7e-be7f,U+be81-be8e,U+be90,U+be92-bea7,U+bea9-becf,U+bed2-bed3,U+bed5-bed6,U+bed9-bee3,U+bee6-bf06;
+}
+@font-face {
+  font-family: "Noto Serif KR";
+  src: url("../fonts/noto-serif-kr-56-wght-normal.woff2") format("woff2");
+  font-weight: 200 900; font-style: normal; font-display: swap;
+  unicode-range: U+b1d6-b1e7,U+b1e9-b1fc,U+b1fe-b203,U+b206-b207,U+b209-b20b,U+b20d-b213,U+b216-b21f,U+b221-b257,U+b259-b273,U+b275-b27b;
 }
 @font-face {
   font-family: "Noto Serif KR";
@@ -347,7 +359,8 @@ figure.plate.touched > p.verdict { position: sticky; bottom: 0; z-index: 1; marg
 }
 
 /* 문서 한 벌: 코어 문법 치트북 (PG-13, site/cheatsheet.html). 책과 같은 판면이고, 장의 양식 위에 이 쪽의 것만 더한다.
-   참조서라 문단을 들이지 않는다. 절 머리는 h2, 상자 뒤의 '검사:' 줄은 판정 줄의 꼴이다 */
+   참조서라 문단을 들이지 않는다. 절 머리는 h2, 상자 뒤의 '검사:' 줄은 판정 줄의 꼴이다.
+   AI용 작성법(PG-14, site/guide-ai.html)도 이 양식을 쓰고, 목록과 강조의 양식(.guide)만 아래에 더한다 */
 .sheet > p { text-indent: 0; margin: 0 0 12px; }
 .sheet > h1 { margin-bottom: 20px; }
 .sheet > h2 { margin: 48px 0 16px; font-size: 22px; line-height: 1.45; font-weight: var(--w-head); }
@@ -376,3 +389,11 @@ figure.plate.touched > p.verdict { position: sticky; bottom: 0; z-index: 1; marg
   .sheet .tb td.empty { display: none; }
   .sheet .toc ol { columns: 1; }
 }
+
+/* 문서 한 벌: AI용 작성법 (PG-14, site/guide-ai.html). 원고 guide-ai.md 를 고치지 않고 찍는다. 치트북의 양식(.sheet) 위에
+   원고가 쓰는 목록, 번호 목록, 항목에 딸린 표와 목록, 강조만 더한다. 목록의 표지는 판면 안에 둔다(왼쪽 여백에 걸지 않는다) */
+.guide ul, .guide ol { margin: 0 0 16px; padding-left: 1.6em; }
+.guide ul ul, .guide li > .scroll { margin: 12px 0; }
+.guide li { margin: 0 0 6px; }
+.guide li::marker { color: var(--sub); }
+.guide strong { font-weight: var(--w-head); }   /* 강조 안의 인라인 코드는 Goethe Mono 의 Bold 로 찍힌다(같은 글자 목록) */

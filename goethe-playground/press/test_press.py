@@ -941,6 +941,265 @@ class SheetTest(unittest.TestCase):
         self.assertIn('<a href="cheatsheet.html">코어 문법 치트북</a>', cover)
 
 
+GUIDE_AI = build.GUIDE_AI
+
+
+def guide_pieces(text):
+    """원고를 변환기 없이 줄의 꼴로만 읽어, 지면에 차례로 있어야 할 글 조각을 돌려준다(변환기와 따로 선 시험의 잣대).
+
+    [(종류, 줄 번호, 글)]. 종류는 line(쪽 머리, 절 머리, 문단, 목록 항목), cell(표의 칸), fence(코드 블록의 안),
+    marker(표지 주석)다. 머리와 목록의 표지('# ', '- ', '<n>. ')는 글에서 뺀다. 절 머리의 번호는 지면에 찍히므로 둔다."""
+    out, lines, i = [], text.split("\n"), 0
+    while i < len(lines):
+        raw, s, no = lines[i], lines[i].strip(), i + 1
+        i += 1
+        if s.startswith("```"):
+            j, ind = i, len(raw) - len(raw.lstrip())
+            while lines[j].strip() != "```":
+                j += 1
+            out.append(("fence", no, "\n".join(ln[ind:] for ln in lines[i:j]) + "\n"))
+            i = j + 1
+        elif not s:
+            continue
+        elif s.startswith("<!--"):
+            out.append(("marker", no, s))
+        elif s.startswith("|"):
+            if not set(s) <= set("|- "):
+                out += [("cell", no, c.strip()) for c in s[1:-1].split("|")]
+        else:
+            out.append(("line", no, re.match(r"^(?:# |## |- |\d+\. )?(.*)$", s).group(1)))
+    return out
+
+
+def plain(text):
+    """원고의 글에서 인라인의 표지(백틱과 강조의 '**')만 뺀 것. 지면의 textContent 와 견준다."""
+    return text.replace("`", "").replace("**", "")
+
+
+def one_doc(body):
+    """넓힌 구문으로 읽을 작은 문서. body 의 첫 줄이 3행이다."""
+    return "# 제목\n\n" + body + "\n"
+
+
+class ExtendedMarkdownTest(unittest.TestCase):
+    """넓힌 구문(PG-14): guide-ai.md 가 쓰는 목록, 번호 목록, 딸린 블록, 강조, 언어 표시, 표지 주석. 모르는 구문에서는 멈춘다."""
+
+    def test_extended_syntax_in_a_small_document(self):
+        text = one_doc("글 **굵게** 와 **`코드`는** 끝.\n\n- 하나\n- 둘\n\n  | 가 | 나 |\n  | --- | --- |\n  | 1 | 2 |\n\n"
+                       "  - 안\n- 셋\n\n1. 첫\n2. 둘째\n\n<!-- generated: x-y -->\n| a | b |\n| --- | --- |\n| 1 | 2 |\n"
+                       "<!-- /generated -->\n\n```python\nx = '가'\n```\n\n<!-- goethe-output -->\n```\nok\n```")
+        b = markdown.document(text, extended=True)
+        self.assertEqual([x["kind"] for x in b],
+                         ["title", "paragraph", "list", "list", "marker", "table", "marker", "fence", "marker", "fence"])
+        self.assertEqual(markdown.render(b[1]),
+                         '<p>글 <strong>굵게</strong> 와 <strong><code translate="no">코드</code>는</strong> 끝.</p>')
+        items = b[2]["items"]
+        self.assertEqual([it["text"] for it in items], ["하나", "둘", "셋"])
+        self.assertEqual([x["kind"] for x in items[1]["blocks"]], ["table", "list"])
+        self.assertEqual([it["line"] for it in items], [5, 6, 13])
+        self.assertEqual([x["line"] for x in items[1]["blocks"]], [8, 12])     # 딸린 블록도 원고의 줄 번호를 지킨다
+        self.assertFalse(b[2]["ordered"])
+        self.assertTrue(b[3]["ordered"])
+        r = markdown.render(b[2])
+        self.assertTrue(r.startswith("<ul>\n<li>하나</li>\n<li>둘<div class=\"scroll\"><table"))
+        self.assertIn("</table></div><ul>\n<li>안</li>\n</ul></li>\n<li>셋</li>\n</ul>", r)
+        self.assertEqual(markdown.render(b[3]), "<ol>\n<li>첫</li>\n<li>둘째</li>\n</ol>")
+        self.assertEqual(markdown.render(b[4]), "")   # 표지 주석은 찍지 않는다
+        self.assertEqual(b[7]["lang"], "python")
+        self.assertEqual(markdown.render(b[7]),     # 언어 표시는 찍지 않고, 한글이 든 상자에는 lang="en" 을 달지 않는다
+                         '<div class="scroll"><pre class="code" translate="no"><code>x = \'가\'\n</code></pre></div>')
+        self.assertIn('<pre class="code" lang="en" translate="no">', markdown.render(b[9]))
+
+    def test_strong_follows_the_flanking_rule(self):
+        ok = {"**가**": "<strong>가</strong>", "**가.** 나": "<strong>가.</strong> 나",
+              "가**나**다": "가<strong>나</strong>다", "**`a`와 `b`.**": None}
+        for text, want in ok.items():
+            with self.subTest(text=text):
+                got = markdown.inline(text, 1, strong=True)
+                if want:
+                    self.assertEqual(got, want)
+                self.assertEqual(text_of(got), plain(text))
+        bad = [("가 *나* 다", "강조(*)"), ("***가***", "강조(*)"), ("**가", "닫지 않은 강조"), ("가 ** 나**", "붙지 않았습니다"),
+               ("**가 **", "붙지 않았습니다"), ("****", "강조(*)")]
+        for text, what in bad:
+            with self.subTest(text=text), self.assertRaises(markdown.MarkdownError) as cm:
+                markdown.inline(text, 7, strong=True)
+            self.assertEqual(cm.exception.line, 7)
+            self.assertIn(what, cm.exception.what)
+        with self.assertRaises(markdown.MarkdownError):
+            markdown.inline("**가**", 1)   # 넓히지 않은 변환기는 강조를 모른다
+
+    def test_unknown_extended_syntax_fails_with_its_line(self):
+        cases = [
+            ("* 별표 목록", 3, "목록"), ("+ 더하기 목록", 3, "목록"), ("### 소제목", 3, "제목"), ("> 인용", 3, "인용"),
+            ("- 하나\n이어진 글", 4, "항목은 한 줄"), ("- 하나\n\n- 둘", 5, "빈 줄"), ("- 하나\n1. 번호", 4, "항목은 한 줄"),
+            ("1. 하나\n3. 셋", 4, "1부터"), ("2. 둘", 3, "1부터"), ("- 하나\n  들인 글", 4, "빈 줄 하나 뒤에"),
+            ("- 하나\n\n    네 칸 들인 글", 5, "줄 머리의 공백"), ("- 하나\n\n  ## 1. 절", 5, "제목"),
+            ("- 하나\n\n  <!-- /generated -->", 5, "목록 안에"),
+            ("<!-- generated: a -->\n<!-- generated: b -->\n<!-- /generated -->", 4, "다시 엽니다"),
+            ("<!-- /generated -->", 3, "열지 않은"), ("<!-- generated: a -->\n글", 3, "닫지 않았습니다"),
+            ("<!-- generated: a -->\n\n## 1. 절\n\n<!-- /generated -->", 5, "절이 바뀝니다"),
+            ("<!-- goethe-output -->\n글", 4, "코드 블록"), ("<!-- 아무 주석 -->", 3, "모르는 표지"),
+            ("<b>굵게</b>", 3, "HTML"), ("[링크](x)", 3, "링크"), ("```Python\nx\n```", 3, "언어 표시"),
+            ("```python goethe\nx\n```", 3, "언어 표시"), ("| a |\n| --- |\n| 1 |\n- 붙은 목록", 6, "빈 줄"),
+            ("- 하나\n\n  - 안\n\n  - 안의 둘", 7, "빈 줄"),
+        ]
+        for body, line, what in cases:
+            with self.subTest(body=body), self.assertRaises(markdown.MarkdownError) as cm:
+                markdown.document(one_doc(body), extended=True)
+            self.assertEqual(cm.exception.line, line)
+            self.assertIn(what, cm.exception.what)
+
+    def test_without_extended_the_document_and_the_chapter_are_unchanged(self):
+        """치트북(document)과 장(parse)은 넓힌 구문을 읽지 않는다. 전처럼 모르는 구문에서 멈춘다."""
+        for body, what in [("- 목록", "목록"), ("1. 번호", "번호 목록"), ("가 **굵게** 나", "강조(*)"),
+                           ("```python\nx\n```", "언어 표시"), ("<!-- /generated -->", "모르는 구문")]:
+            with self.subTest(body=body), self.assertRaises(markdown.MarkdownError) as cm:
+                markdown.document(one_doc(body))
+            self.assertIn(what, cm.exception.what)
+        with self.assertRaises(markdown.MarkdownError):
+            markdown.document(build.read_text(GUIDE_AI))   # guide-ai.md 는 넓힌 구문이 있어야 읽힌다
+
+
+class GuideTest(unittest.TestCase):
+    """AI용 작성법(PG-14): goethe-lang/docs/guide-ai.md 를 고치지 않고 그대로 site/guide-ai.html 한 쪽으로 찍는다."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.text = build.read_text(GUIDE_AI)
+        cls.out = build.build_guides()
+        cls.html = cls.out["guide-ai.html"].decode("utf-8")
+        cls.page = page(cls.html)
+        cls.blocks = markdown.document(cls.text, extended=True)
+        cls.pieces = guide_pieces(cls.text)
+
+    def replaced(self, old, new):
+        self.assertEqual(self.text.count(old), 1, old)
+        return self.text.replace(old, new)
+
+    def test_builds_one_page_and_matches_the_committed_site(self):
+        self.assertEqual(list(self.out), ["guide-ai.html"])
+        self.assertEqual(build.read_bytes(os.path.join(build.SITE, "guide-ai.html")), self.out["guide-ai.html"])
+        self.assertEqual(build.build_guides(), self.out)   # 두 번 찍어 같은 바이트
+
+    def test_page_is_well_formed_and_asks_only_its_own_origin(self):
+        self.assertEqual(self.page.errors, [])
+        self.assertEqual(self.page.stack, [])
+        refs = [v for a in self.page.attrs for k, v in a.items() if k in ("href", "src")]
+        sections = [b["number"] for b in self.blocks if b["kind"] == "section"]
+        self.assertEqual(sections, [str(n) for n in range(1, 12)])
+        self.assertEqual(sorted(set(refs)), sorted(["#colophon", "./", "fonts/GoetheMono-Regular.woff2", "static/book.css"]
+                                                   + [f"#s{n}" for n in sections]))
+        self.assertNotIn("book.js", self.html)
+        self.assertIn("<title>Goethe 작성 지침: AI를 위한 문서 · Goethe 가제본</title>", self.html)
+        self.assertIn('<span class="ch">Goethe 작성 지침: AI를 위한 문서</span>', self.html)   # 면주
+        self.assertIn('<article class="wrap prose sheet guide" id="guide"', self.html)
+
+    def test_reads_the_whole_manuscript_as_it_is(self):
+        """원고 전부(1행부터 끝까지)를 읽고, 판의 해시가 원고 파일의 것이다. 원고는 청탁서가 싣는 것과 같은 파일이다."""
+        last = len(self.text.rstrip("\n").split("\n"))
+        self.assertIn(f'data-src="goethe-lang/docs/guide-ai.md:1-{last}"', self.html)
+        self.assertIn(f"guide-ai.md</code> 1–{last}행 (파일의 sha256 <code lang=\"en\" translate=\"no\">"
+                      f"{build.sha256(build.read_bytes(GUIDE_AI))[:12]}</code>)", self.html)
+        brief = json.loads(build.read_bytes(os.path.join(build.ENGINE_DIR, "brief.json")))
+        self.assertEqual(brief["guide"]["text"], self.text)
+
+    def test_every_block_is_on_the_page_word_for_word_and_in_order(self):
+        """원문의 문단, 목록의 항목, 표의 칸, 코드 블록이 모두 그 쪽에 낱말까지 같게, 원고의 차례로 있다(완료 조건 2).
+
+        잣대는 변환기가 아니라 원고의 줄이다(guide_pieces). 바뀌는 것은 HTML 의 꼴(백틱과 '**' 가 태그가 됨)뿐이다."""
+        text, pos = self.page.texts["guide"], 0
+        for kind, no, piece in self.pieces:
+            if kind == "marker":
+                continue
+            want = piece if kind == "fence" else plain(piece)
+            at = text.find(want, pos)
+            self.assertGreaterEqual(at, 0, f"{no}행: {want[:60]!r}")
+            pos = at + len(want)
+        kinds = [k for k, _n, _p in self.pieces]
+        lis = sum(1 for t, _a in self.page.order if t == "li")
+        toc = sum(1 for b in self.blocks if b["kind"] == "section")
+        list_lines = sum(1 for k, no, p in self.pieces if k == "line" and re.match(r"^\s*(- |\d+\. )", self.text.split("\n")[no - 1]))
+        self.assertEqual(lis - toc, list_lines)
+        cells = sum(1 for t, a in self.page.order if t in ("th", "td"))
+        self.assertEqual(cells, kinds.count("cell"))
+        self.assertEqual(sum(1 for t, _a in self.page.order if t == "pre"), kinds.count("fence"))
+        self.assertEqual(self.html.count("<strong>"), self.text.count("**") // 2)
+        self.assertEqual((kinds.count("fence"), kinds.count("cell") > 200, list_lines > 50), (4, True, True))
+
+    def test_words_of_each_block_are_not_changed(self):
+        """블록마다 찍은 글이 원고의 글과 같다(MarkdownTest 와 같은 꼴). 항목의 글은 딸린 블록까지 함께 본다."""
+        src = self.text.split("\n")
+
+        def check(b):
+            if b["kind"] == "paragraph":
+                self.assertEqual(text_of(markdown.render(b)), plain(b["text"]), b["line"])
+            if b["kind"] == "fence":
+                self.assertEqual(text_of(markdown.render(b)), "\n".join(src[b["line"]:b["end"] - 1]) + "\n")
+            if b["kind"] == "list":
+                for it in b["items"]:
+                    self.assertTrue(src[it["line"] - 1].lstrip().endswith(it["text"]), it["line"])
+                    self.assertEqual(text_of(it["html"]), plain(it["text"]), it["line"])
+                    for c in it["blocks"]:
+                        check(c)
+        for b in self.blocks:
+            check(b)
+
+    def test_item_blocks_stay_inside_their_item(self):
+        """5절의 항목 '함의와 구간은' 에 딸린 표와 목록이 그 항목의 li 안에 있다."""
+        start = self.html.index("<li>함의와 구간은")
+        end = self.html.index("<li><code lang=\"en\" translate=\"no\">or</code>, ", start)
+        inner = self.html[start:end]
+        self.assertIn('<table class="tb">', inner)
+        self.assertIn("<ul>\n<li><code lang=\"en\" translate=\"no\">whenever</code>의 A와", inner)
+        self.assertTrue(inner.rstrip().endswith("</ul></li>"))
+
+    def test_markers_are_not_printed(self):
+        """표지 주석은 낱말이 아니라 문서를 검사하는 도구의 표지다. 지면에 찍지 않고 판에 그 줄 수를 적는다."""
+        markers = [p for k, _n, p in self.pieces if k == "marker"]
+        self.assertEqual(len(markers), 4)
+        for m in markers:
+            self.assertNotIn(m, self.html)
+        self.assertNotIn("generated", self.page.texts["guide"])
+        self.assertIn("원고의 표지 주석 4줄은", self.html)
+        self.assertNotIn(">python<", self.html)   # 코드 블록의 언어 표시도 찍지 않는다
+
+    def test_unknown_syntax_stops_the_build_with_its_line(self):
+        """모르는 구문을 넣은 원고에서 빌드가 그 줄을 알리고 멈춘다(완료 조건 3)."""
+        cases = [
+            ("## 2. 누가 무엇을 쓰는가\n", "## 2. 누가 무엇을 쓰는가\n\n### 소제목\n", 19, "제목"),
+            ("- **숨기지 않는다.**", "* **숨기지 않는다.**", 14, "목록"),
+            ("여기서 세 가지 원칙이 나온다.", "여기서 [세 가지](x) 원칙이 나온다.", 11, "링크"),
+            ("여기서 세 가지 원칙이 나온다.", "여기서 *세 가지* 원칙이 나온다.", 11, "강조"),
+            ("<!-- /generated -->\n\n검사를", "\n검사를", 314, "다시 엽니다"),
+            ("<!-- /generated -->\n\n이 가운데", "\n이 가운데", 328, "절이 바뀝니다"),
+            ("```python", "```py thon", 225, "언어 표시"),
+        ]
+        for old, new, line, what in cases:
+            with self.subTest(new=new[:30]), self.assertRaises(build.BuildError) as cm:
+                build.build_guides(guide_text=self.replaced(old, new))
+            self.assertIn(f"goethe-lang/docs/guide-ai.md:{line}: ", str(cm.exception))
+            self.assertIn(what, str(cm.exception))
+
+    def test_the_page_follows_the_manuscript(self):
+        """guide-ai.md 가 바뀌면 다음 빌드의 쪽도 따라 바뀐다. 커밋된 쪽은 낡은 것이 되어 build.py --check 가 잡는다."""
+        text = self.replaced("여기서 세 가지 원칙이 나온다.", "여기서 세 가지 원칙이 나온다. 넷째는 없다.")
+        got = build.build_guides(guide_text=text)["guide-ai.html"].decode("utf-8")
+        self.assertIn("<p>여기서 세 가지 원칙이 나온다. 넷째는 없다.</p>", got)
+        self.assertNotEqual(got.encode("utf-8"), build.read_bytes(os.path.join(build.SITE, "guide-ai.html")))
+        self.assertNotIn(build.sha256(self.text.encode("utf-8"))[:12], got)
+
+    def test_glyphs_are_all_in_the_committed_fonts(self):
+        counts = build.check_glyphs({"guide-ai.html": self.html}, {}, {})
+        self.assertGreater(counts["본문"], 400)
+        self.assertGreater(counts["고정폭"], 100)
+
+    def test_cover_links_the_page(self):
+        cover = build.read_text(os.path.join(build.SITE, "index.html"))
+        self.assertIn('<a href="guide-ai.html">AI용 작성법</a>', cover)
+        self.assertLess(cover.index('href="cheatsheet.html"'), cover.index('href="guide-ai.html"'))
+
+
 def demo_lines(first, last):
     """demo_output.txt 의 first~last 행(1부터, 끝 포함)을 줄바꿈과 함께 이은 글."""
     lines = build.read_text(os.path.join(build.PROTOTYPE, "demo_output.txt")).split("\n")
