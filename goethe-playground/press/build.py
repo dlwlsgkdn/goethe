@@ -1018,8 +1018,9 @@ def font_files(css=None):
 class FontText(html.parser.HTMLParser):
     """찍힌 HTML 의 글자를 본문(본명조)과 고정폭(Goethe Mono)으로 나눠 모은다. static/book.css 의 갈래를 따른다.
 
-    고정폭: code, pre, table.lc, .trace. 본문: 그 밖의 모두와 table.lc 의 tr.res 안의 칸(.trace 와 code 는 고정폭).
-    pre.src 의 줄 번호(::before 의 attr(data-line))도 고정폭이다. 주석, script, style 의 글은 찍히지 않으므로 빼고,
+    고정폭: code, pre, table.lc. 본문: 그 밖의 모두와 table.lc 의 tr.res 안의 칸(그 안의 .trace 와 code 는 고정폭).
+    pre.src 의 줄 번호(::before 의 attr(data-line))도 고정폭이다. 주석, script, style, title(탭의 이름. 기기의 글꼴로
+    그려진다)의 글은 쪽에 찍히지 않으므로 빼고,
     속성의 글(title, aria-label 따위)도 판에 그려지지 않으므로 뺀다.
     """
     VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
@@ -1034,18 +1035,31 @@ class FontText(html.parser.HTMLParser):
         a = dict(attrs)
         cls = (a.get("class") or "").split()
         mono, res = (self.stack[-1][1], self.stack[-1][2]) if self.stack else (False, False)
-        if tag in MONO_TAGS or (tag == "table" and "lc" in cls) or "trace" in cls:
+        if tag in ("tr", "td", "th", "tbody", "thead", "tfoot"):
+            self.implied_close(tag)
+            mono, res = (self.stack[-1][1], self.stack[-1][2]) if self.stack else (False, False)
+        if tag in MONO_TAGS or (tag == "table" and "lc" in cls) or ("trace" in cls and res):
             mono = True
         if tag == "tr":
             res = "res" in cls
         if tag in ("td", "th") and res:
             mono = False
-        if tag in ("script", "style"):
+        if tag in ("script", "style", "title"):
             self.hidden += 1
         if "data-line" in a and mono:
             self.mono.update(a["data-line"])
         if tag not in self.VOID:
             self.stack.append((tag, mono, res))
+
+    # 표의 칸과 행은 닫는 태그 없이도 다음 칸이나 행이 닫는다(HTML 의 암시적 닫기). 조판기는 늘 닫지만, 닫지 않은
+    # 칸의 갈래가 뒤 행으로 새지 않게 브라우저처럼 닫는다
+    CLOSED_BY = {"td": ("td", "th"), "th": ("td", "th"), "tr": ("td", "th", "tr"),
+                 "tbody": ("td", "th", "tr", "tbody", "thead", "tfoot"), "thead": ("td", "th", "tr", "tbody", "thead", "tfoot"),
+                 "tfoot": ("td", "th", "tr", "tbody", "thead", "tfoot")}
+
+    def implied_close(self, tag):
+        while self.stack and self.stack[-1][0] in self.CLOSED_BY[tag]:
+            self.stack.pop()
 
     def handle_startendtag(self, tag, attrs):
         if tag not in self.VOID:
@@ -1057,7 +1071,7 @@ class FontText(html.parser.HTMLParser):
             if self.stack[k][0] == tag:
                 del self.stack[k:]
                 break
-        if tag in ("script", "style") and self.hidden:
+        if tag in ("script", "style", "title") and self.hidden:
             self.hidden -= 1
 
     def handle_data(self, data):
@@ -1075,32 +1089,138 @@ def font_text(fragment):
     return p.serif, p.mono
 
 
+JS_REGEX_BEFORE = set("(,=:[!&|?{};+-*%<>~^")   # 이 글자 뒤의 / 는 나눗셈이 아니라 정규식 글자의 시작이다
+JS_REGEX_WORDS = {"return", "typeof", "case", "do", "else", "in", "of", "new", "delete", "void", "throw", "yield", "await"}
+JS_ESCAPES = {"n": "\n", "t": "\t", "r": "\r", "b": "\b", "f": "\f", "v": "\v", "0": "\0"}
+
+
+class ScriptError(Exception):
+    pass
+
+
 def js_strings(js):
-    """스크립트의 문자열 글(따옴표 셋)을 차례로 돌려준다. 주석은 건너뛴다. 정규식 글자는 따로 가리지 않는다(book.js 에는
-    따옴표가 든 정규식이 없다. 있으면 문자열이 어긋나 글자가 더 잡힐 뿐 덜 잡히지 않는다)."""
+    """스크립트의 문자열 글(따옴표 셋)을 차례로 돌려준다. 이스케이프(\\n, \\xHH, \\uHHHH, \\u{H…})는 그 글자로 푼다.
+
+    주석과 정규식 글자는 건너뛰고, 템플릿의 ${…} 안은 다시 코드로 읽는다(그 안의 문자열과 템플릿도 따로 돌려준다).
+    끝까지 닫히지 않은 문자열, 정규식, 템플릿, 주석이 있으면 ScriptError 다. 읽지 못한 스크립트의 글자를 놓친 채
+    지나가지 않으려는 것이다. 정규식과 나눗셈은 앞의 글자나 낱말로 가른다(JS_REGEX_BEFORE, JS_REGEX_WORDS).
+    """
     out, i, n = [], 0, len(js)
-    while i < n:
-        two = js[i:i + 2]
-        if two == "//":
-            j = js.find("\n", i)
-            i = n if j < 0 else j
-        elif two == "/*":
-            j = js.find("*/", i + 2)
-            i = n if j < 0 else j + 2
-        elif js[i] in "\"'`":
-            q, j, buf = js[i], i + 1, []
-            while j < n and js[j] != q:
-                if js[j] == "\\":
-                    j += 1
-                elif q != "`" and js[j] == "\n":
-                    break
-                if j < n:
-                    buf.append(js[j])
-                j += 1
+    stack = []          # 템플릿의 ${ 마다 [열린 중괄호 수, 그 템플릿의 글 조각]
+    prev = ""           # 코드에서 마지막으로 본 공백 아닌 글자(정규식을 가르는 데 쓴다)
+    word = ""           # 코드에서 마지막으로 본 낱말
+
+    def escape(k):
+        """js[k] 가 백슬래시다. (풀린 글, 다음 자리)."""
+        c = js[k + 1] if k + 1 < n else ""
+        if c == "x":
+            return chr(int(js[k + 2:k + 4], 16)), k + 4
+        if c == "u":
+            if js[k + 2:k + 3] == "{":
+                e = js.index("}", k + 3)
+                return chr(int(js[k + 3:e], 16)), e + 1
+            return chr(int(js[k + 2:k + 6], 16)), k + 6
+        if c == "\n":
+            return "", k + 2
+        return JS_ESCAPES.get(c, c), k + 2
+
+    def template(k, buf):
+        """js[k] 는 템플릿 안의 글자다. 닫는 ` 나 ${ 까지 읽는다. (다음 자리, 끝난 까닭)."""
+        while k < n:
+            c = js[k]
+            if c == "\\":
+                t, k = escape(k)
+                buf.append(t)
+            elif c == "`":
+                return k + 1, "end"
+            elif js.startswith("${", k):
+                return k + 2, "expr"
+            else:
+                buf.append(c)
+                k += 1
+        raise ScriptError("닫히지 않은 템플릿")
+
+    def run_template(k):
+        buf = []
+        k, why = template(k, buf)
+        if why == "end":
             out.append("".join(buf))
-            i = j + 1
         else:
-            i += 1
+            stack.append([0, buf])
+        return k
+
+    try:
+        while i < n:
+            c = js[i]
+            if js.startswith("//", i):
+                j = js.find("\n", i)
+                i = n if j < 0 else j
+            elif js.startswith("/*", i):
+                j = js.find("*/", i + 2)
+                if j < 0:
+                    raise ScriptError("닫히지 않은 주석")
+                i = j + 2
+            elif c == "/" and (prev in JS_REGEX_BEFORE or prev == "" or word in JS_REGEX_WORDS):
+                j, cls = i + 1, False
+                while True:
+                    if j >= n or js[j] == "\n":
+                        raise ScriptError("닫히지 않은 정규식")
+                    if js[j] == "\\":
+                        j += 2
+                        continue
+                    if js[j] == "[":
+                        cls = True
+                    elif js[j] == "]":
+                        cls = False
+                    elif js[j] == "/" and not cls:
+                        break
+                    j += 1
+                i = j + 1
+                while i < n and (js[i].isalnum() or js[i] == "_"):
+                    i += 1
+                prev, word = ")", ""
+            elif c in "\"'":
+                j, buf = i + 1, []
+                while True:
+                    if j >= n or js[j] == "\n":
+                        raise ScriptError("닫히지 않은 문자열")
+                    if js[j] == c:
+                        break
+                    if js[j] == "\\":
+                        t, j = escape(j)
+                        buf.append(t)
+                    else:
+                        buf.append(js[j])
+                        j += 1
+                out.append("".join(buf))
+                i, prev, word = j + 1, ")", ""
+            elif c == "`":
+                i = run_template(i + 1)
+                prev, word = ")", ""
+            elif c == "{" and stack:
+                stack[-1][0] += 1
+                i, prev, word = i + 1, c, ""
+            elif c == "}" and stack and stack[-1][0] == 0:
+                depth, buf = stack.pop()
+                k, why = template(i + 1, buf)
+                if why == "end":
+                    out.append("".join(buf))
+                else:
+                    stack.append([0, buf])
+                i, prev, word = k, ")", ""
+            else:
+                if c == "}" and stack:
+                    stack[-1][0] -= 1
+                if c.isalnum() or c in "_$":
+                    word = word + c if (prev and (prev.isalnum() or prev in "_$")) else c
+                    prev = c
+                elif not c.isspace():
+                    prev, word = c, ""
+                i += 1
+    except (ValueError, IndexError) as e:
+        raise ScriptError(f"이스케이프를 풀지 못했습니다: {e}")
+    if stack:
+        raise ScriptError("닫히지 않은 템플릿의 ${")
     return out
 
 
@@ -1108,9 +1228,11 @@ def script_text(js):
     """스크립트(book.js)가 쪽에 붙이는 글의 글자. 문자열 글자 가운데 ASCII 밖의 것을 모은다(방주의 안내, 띠, 단추).
 
     어느 갈래에 붙는지는 스크립트를 읽어야 알 수 있으므로, 빌드는 이 글자를 본문으로 보고 대조한다(조판기가 짓는
-    교정지와 표는 견본의 HTML 로 따로 본다). ASCII 는 본문의 라틴 조각과 고정폭이 모두 담는다.
+    교정지와 표는 견본의 HTML 로 따로 본다). ASCII 는 본문의 라틴 조각과 고정폭이 모두 담는다. 스크립트를 끝까지
+    읽지 못하면(ScriptError) 놓친 글자가 있을 수 있으므로 BuildError 로 멈춘다(book_fonts).
     """
-    return {ch for text in js_strings(js) for ch in text if ord(ch) > 0x7E}
+    # 문자열이 innerHTML 로 들어갈 수도 있으므로 HTML 의 글자 참조(&#x25B8; 따위)도 푼다
+    return {ch for text in js_strings(js) for ch in html.unescape(text) if ord(ch) > 0x7E}
 
 
 def serif_coverage(record):
@@ -1161,6 +1283,39 @@ def check_glyphs(pages, fragments, scripts):
                          "고정폭 글자면 tools/subset_fonts.py 의 EXTRA 에 더해 주십시오: " + "; ".join(missing[:20])
                          + (f" 외 {len(missing) - 20}자" if len(missing) > 20 else ""))
     return counts
+
+
+def glyph_inputs(chapters, live, book_js=None):
+    """check_glyphs 에 줄 (쪽, 조각, 스크립트). chapters 는 build_chapters 의 {파일 이름: 바이트}, live 는 그 live 목록이다.
+
+    빌드와 tools/fetch_fonts.py 가 같은 입력을 쓴다(도구는 커밋된 site/ 가 아니라 지금의 원본에서 찍은 글로 조각을 고른다).
+    """
+    pages = {name: data.decode("utf-8") for name, data in chapters.items()}
+    fragments = {f"{g['chapter']} 의 도판 {g['plate']['id']} 견본 {s['id']}": "\n".join(s["expected"]["html"].values())
+                 for g in live for s in g["samples"]}
+    js = read_text(os.path.join(STATIC, "book.js")) if book_js is None else book_js
+    return pages, fragments, {"static/book.js": js}
+
+
+def book_fonts(chapters, live, book_js=None):
+    """site/fonts/ 에 싣는 글꼴 파일([(이름, 바이트)]). 싣기 전에 판에 찍히는 글자가 모두 그 글꼴에 있는지 본다(PG-05d).
+
+    알고 둔 예외(KNOWN_FALLBACK) 가운데 더는 판에 찍히지 않거나 이제 글꼴에 든 것이 있으면 그 예외를 지우라고 멈춘다.
+    """
+    pages, fragments, scripts = glyph_inputs(chapters, live, book_js)
+    try:
+        check_glyphs(pages, fragments, scripts)
+        printed = book_chars(pages, fragments, scripts)
+    except ScriptError as e:
+        raise BuildError(f"static/book.js 를 끝까지 읽지 못해 쪽에 붙는 글자를 다 모으지 못했습니다({e}). "
+                         "글자 포함 검사의 스크립트 읽기(press/build.py 의 js_strings)를 고쳐 주십시오.")
+    serif = serif_coverage(read_json(SERIF_RECORD))
+    mono = parse_ranges(read_json(MONO_RECORD)["charset"]["ranges"])
+    for kind, ch in KNOWN_FALLBACK:
+        if (kind, ch) not in printed or ord(ch) in (serif if kind == "본문" else mono):
+            raise BuildError(f"KNOWN_FALLBACK 의 {kind} {ch!r}(U+{ord(ch):04X})는 더는 예외가 아닙니다"
+                             f"({'판에 찍히지 않습니다' if (kind, ch) not in printed else '이제 글꼴에 있습니다'}). press/build.py 에서 지워 주십시오.")
+    return font_files()
 
 
 # ───────────────────────── 전체 ─────────────────────────
@@ -1263,14 +1418,8 @@ def build():
         out[os.path.join(SITE, name)] = data
     for asset in ASSETS:
         out[os.path.join(SITE, "static", asset)] = read_bytes(os.path.join(STATIC, asset))
-    for name, data in font_files():
+    for name, data in book_fonts(chapters, live):
         out[os.path.join(SITE, "fonts", name)] = data
-    # 판에 찍히는 글자가 모두 커밋된 글꼴에 있는가(PG-05d): 장의 쪽, 살아 있는 도판의 견본마다 조판기가 지은 조각,
-    # 그리고 book.js 가 쪽에 붙이는 글
-    fragments = {f"{g['chapter']} 의 도판 {g['plate']['id']} 견본 {s['id']}": "\n".join(s["expected"]["html"].values())
-                 for g in live for s in g["samples"]}
-    check_glyphs({name: data.decode("utf-8") for name, data in chapters.items()}, fragments,
-                 {"static/book.js": read_text(os.path.join(STATIC, "book.js"))})
     return out, engine_file
 
 

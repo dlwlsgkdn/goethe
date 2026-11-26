@@ -13,7 +13,7 @@
       "goethe-playground/site/ch05.html"
     ],
     "printed": 230,
-    "samples": "goethe-playground/site/engine/selftest.json",
+    "samples": "살아 있는 도판의 견본(goethe-playground/site/engine/selftest.json 의 plates)",
     "scripts": [
       "goethe-playground/static/book.js"
     ]
@@ -405,9 +405,5 @@
     "sha256": "845079cc0359e946936957abc4a7b506f6734f1f47c25ba5d6525c6944f2c8a4",
     "tarball": "https://registry.npmjs.org/@fontsource-variable/noto-serif-kr/-/noto-serif-kr-5.3.1.tgz",
     "version": "5.3.1"
-  },
-  "tools": {
-    "brotli": "1.2.1",
-    "fonttools": "4.60.2"
   }
 }

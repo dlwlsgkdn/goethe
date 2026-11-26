@@ -10,10 +10,10 @@ Noto Serif KR 은 예약 글꼴 이름이 없다. 라이선스 고지는 Google 
 그대로 OFL-NotoSerifKR.txt 로 둔다(꾸러미의 LICENSE 는 저작권 줄이 "Google Inc." 로 줄어 있어 쓰지 않는다).
 
 124조각(6.3MB)을 모두 두지 않고, 책에 찍히는 글자를 담은 조각만 둔다. 고르는 글자는 원고
-goethe-lang/docs/guide-human.md 전부(뒤 단계가 찍을 장까지)와, 지금 찍힌 장(site/ch*.html)과 살아 있는 도판의
-견본(site/engine/selftest.json)과 static/book.js 의 글 가운데 본문 글꼴로 찍히는 것이다. 갈래를 나누는 규칙과
-대조는 press/build.py 의 것을 그대로 쓴다. 빌드는 찍을 때마다 같은 대조를 하고, 담지 않은 글자가 찍히면 멈춘다.
-그때 이 도구를 다시 돌리면 그 글자의 조각이 더해진다.
+goethe-lang/docs/guide-human.md 전부(뒤 단계가 찍을 장까지)와, 빌드가 지금의 원본에서 찍는 장과 살아 있는 도판의
+견본과 static/book.js 의 글 가운데 본문 글꼴로 찍히는 것이다. 커밋된 site/ 가 아니라 빌드의 함수(build_chapters,
+glyph_inputs)로 그 자리에서 찍어 읽으므로, 빌드가 글꼴에 없는 글자에서 멈춘 뒤에도 이 도구를 돌리면 그 글자의 조각이
+더해진다. 갈래를 나누는 규칙과 대조는 press/build.py 의 것을 그대로 쓴다.
 
 판을 올리거나 글이 늘어 조각이 모자랄 때만 도는 도구다. 빌드는 이 도구에 기대지 않고, 이 도구가 남긴 산출물만
 읽는다. 조각의 cmap 을 읽는 데 fontTools 와 brotli 가 필요하다(tools/requirements-fonts.txt, subset_fonts.py 와 같다).
@@ -100,8 +100,8 @@ def load_font_tools():
     versions = {"fonttools": fontTools.version, "brotli": getattr(brotli, "__version__", "?")}
     for k, v in sorted(versions.items()):
         if v != PINNED[k]:
-            sys.stderr.write("fetch_fonts: 경고: %s %s 입니다. 기록된 판은 %s 입니다. 조각은 받은 그대로라 바이트는 "
-                             "같지만, cmap 을 읽은 결과가 다르면 기록이 달라집니다.\n" % (k, v, PINNED[k]))
+            sys.stderr.write("fetch_fonts: 경고: %s %s 입니다. 시험한 판은 %s 입니다. 조각은 받은 그대로이고 기록에는 "
+                             "판을 적지 않으므로, cmap 을 읽은 결과가 같으면 산출물도 같습니다.\n" % (k, v, PINNED[k]))
     return versions, TTFont
 
 
@@ -114,12 +114,16 @@ def download(url):
         return r.read()
 
 
-def obtain(path, url, what):
-    """path 가 있으면 읽고, 주었는데 없으면 받아서 그 자리에 둔다. 주지 않았으면 받아서 메모리에만 둔다."""
+def obtain(path, url, what, digest):
+    """path 가 있으면 읽고, 주었는데 없으면 받아서 그 자리에 둔다. 주지 않았으면 받아서 메모리에만 둔다.
+    받은 것은 해시가 digest 와 같을 때만 path 에 쓴다(다른 파일을 그 자리에 남기지 않는다)."""
     if path is not None and path.is_file():
         return path.read_bytes(), "%s (%s)" % (what, path)
-    data = download(url)
-    if path is not None:
+    try:
+        data = download(url)
+    except OSError as e:
+        fail("%s 를 받지 못했습니다(%s). 받아 둔 파일이 있으면 --tgz 나 --ofl 로 주십시오." % (url, e))
+    if path is not None and sha256(data) == digest:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)
         return data, "%s 를 받아 %s 에 두었습니다" % (what, path)
@@ -179,15 +183,22 @@ def check_ofl(ofl, package_license):
 # ───────────────────────── 고르기 ─────────────────────────
 
 def needed_chars():
-    """조각을 고르는 글자. {코드 포인트: [어디]} 와, 빌드가 대조하는(찍힌) 글자의 집합을 돌려준다."""
-    pages = {p.name: p.read_text(encoding="utf-8") for p in sorted(SITE.glob("ch*.html"))}
-    selftest = json.loads((SITE / "engine" / "selftest.json").read_text(encoding="utf-8"))
-    fragments = {"%s 의 도판 %s 견본 %s" % (g["chapter"], g["plate"], s["id"]): "\n".join(s["expected"]["html"].values())
-                 for g in selftest.get("plates", []) for s in g["samples"]}
-    scripts = {"static/book.js": (MODULE / "static" / "book.js").read_text(encoding="utf-8")}
+    """조각을 고르는 글자. {코드 포인트: [어디]}, 빌드가 대조하는(찍힌) 글자의 집합, 찍은 쪽의 이름을 돌려준다.
+
+    찍힌 글은 커밋된 site/ 가 아니라 빌드의 함수로 지금의 원본에서 찍는다(검사기를 돌리므로 몇 초 걸린다).
+    """
+    live = []
+    try:
+        chapters = build.build_chapters(live=live)
+        pages, fragments, scripts = build.glyph_inputs(chapters, live)
+        chars = build.book_chars(pages, fragments, scripts)
+    except build.BuildError as e:
+        fail("빌드가 장을 찍지 못했습니다: %s" % e)
+    except build.ScriptError as e:
+        fail("static/book.js 를 끝까지 읽지 못했습니다: %s" % e)
     where = {}
     printed = set()
-    for (kind, ch), at in build.book_chars(pages, fragments, scripts).items():
+    for (kind, ch), at in chars.items():
         if kind == "본문":
             where.setdefault(ord(ch), []).extend(at)
             printed.add(ord(ch))
@@ -216,9 +227,9 @@ def main(argv=None):
     args = ap.parse_args(argv)
 
     versions, TTFont = load_font_tools()
-    tgz, origin = obtain(args.tgz, TARBALL_URL, "%s@%s" % (PACKAGE, VERSION))
+    tgz, origin = obtain(args.tgz, TARBALL_URL, "%s@%s" % (PACKAGE, VERSION), TARBALL_SHA256)
     pkg, meta, ranges, files, package_license = read_package(tgz)
-    ofl, ofl_origin = obtain(args.ofl, OFL_URL, "OFL.txt")
+    ofl, ofl_origin = obtain(args.ofl, OFL_URL, "OFL.txt", OFL_SHA256)
     ofl_head = check_ofl(ofl, package_license)
     cmaps = read_cmaps(files, TTFont)
 
@@ -256,11 +267,10 @@ def main(argv=None):
                    "copyright": copyright_.pop()},
         "ofl": {"file": OFL_FILE, "url": OFL_URL, "sha256": OFL_SHA256, "notice": ofl_head, "reserved_font_names": []},
         "basis": {"manuscript": build.rel(str(MANUSCRIPT)), "pages": ["goethe-playground/site/" + p for p in pages],
-                  "samples": "goethe-playground/site/engine/selftest.json", "scripts": ["goethe-playground/static/book.js"],
-                  "chars": len(where), "printed": len(printed)},
+                  "samples": "살아 있는 도판의 견본(goethe-playground/site/engine/selftest.json 의 plates)",
+                  "scripts": ["goethe-playground/static/book.js"], "chars": len(where), "printed": len(printed)},
         "bytes": total,
         "slices": record_slices,
-        "tools": versions,
     }
     coverage = build.serif_coverage(record)
     known = {ord(ch) for kind, ch in build.KNOWN_FALLBACK if kind == "본문"}
@@ -272,7 +282,11 @@ def main(argv=None):
 
     css_path = MODULE / "static" / "book.css"
     css = css_path.read_text(encoding="utf-8")
-    new_css = css.replace(build.css_block(css, build.rel(str(css_path))), build.serif_css(record))
+    try:
+        old_block = build.css_block(css, build.rel(str(css_path)))
+    except build.BuildError as e:
+        fail(str(e))
+    new_css = css.replace(old_block, build.serif_css(record))
     plan = {STATIC_FONTS / s["file"]: files[s["key"]] for s in record_slices}
     plan[STATIC_FONTS / OFL_FILE] = ofl
     plan[STATIC_FONTS / RECORD_FILE] = build.dump_json(record)

@@ -1426,6 +1426,7 @@ class FontTest(unittest.TestCase):
         self.assertEqual(self.record["family"], "Noto Serif KR")
         self.assertEqual(self.record["display"], "swap")
         self.assertEqual(self.record["bytes"], sum(s["bytes"] for s in self.record["slices"]))
+        self.assertNotIn("tools", self.record)   # 도구의 판을 적지 않는다. 판이 달라도 cmap 이 같으면 기록이 같다
         ofl = build.read_bytes(os.path.join(build.FONTS_DIR, self.record["ofl"]["file"]))
         self.assertEqual(build.sha256(ofl), self.tool.OFL_SHA256)
         self.assertNotIn(b"Reserved Font Name", ofl.split(b"This Font Software")[0])
@@ -1471,18 +1472,36 @@ class FontTest(unittest.TestCase):
 
     def test_font_text_follows_book_css(self):
         """갈래는 book.css 를 따른다: code, pre, table.lc, .trace 는 고정폭, table.lc 의 tr.res 칸은 본문."""
-        frag = ('<p>가<code>나</code></p><pre class="src"><span class="l" data-line="7">다</span></pre>'
+        frag = ('<title>타</title><p>가<code>나</code></p><pre class="src"><span class="l" data-line="7">다</span></pre>'
                 '<table class="lc"><tr><td>라</td></tr><tr class="res"><td>마<code>바</code>'
-                '<p class="trace">사</p></td></tr></table><script>"아"</script><!-- 자 --><p title="차">카</p>')
+                '<p class="trace">사</p></td></tr></table><script>"아"</script><!-- 자 --><p title="차">카</p>'
+                '<p class="trace">파</p>')
         serif, mono = build.font_text(frag)
-        self.assertEqual(serif, set("가마카"))
+        self.assertEqual(serif, set("가마카파"))   # .trace 는 tr.res 안에서만 고정폭이다
         self.assertEqual(mono, set("나7다라바사"))
+        # 닫지 않은 tr.res 의 칸은 다음 행이 닫는다(브라우저와 같이). 뒤 행은 다시 고정폭이다
+        serif, mono = build.font_text('<table class="lc"><tr class="res"><td>설명<tr><td>코드─</table>')
+        self.assertEqual((serif, mono), (set("설명"), set("코드─")))
 
     def test_js_strings_skip_comments(self):
         js = ('// "주석" 안의 글\nconst a = "가\\"나"; /* \'주석\' */ const b = `다 ${x + "라"}`;\n'
               "const c = '마'; // 끝의 '주석'\n")
-        self.assertEqual(build.js_strings(js), ['가"나', '다 ${x + "라"}', "마"])
-        self.assertEqual(build.script_text(js), set('가"나다라마') - {'"'})
+        self.assertEqual(build.js_strings(js), ['가"나', "라", "다 ", "마"])
+        self.assertEqual(build.script_text(js), set("가나다라마"))
+
+    def test_js_strings_do_not_lose_text(self):
+        """정규식 글자, 템플릿 안의 템플릿, 이스케이프, 글자 참조에서도 쪽에 붙는 글자를 놓치지 않는다."""
+        for js, want in [('x = /"/.test(a) ? "▸" : "";', {"▸"}),
+                         ("return /`/.test(x) && '나';", {"나"}),
+                         ('t = `a ${b ? `▸` : ""} 끝`;', {"▸", "끝"}),
+                         ('el.textContent = "\\u25B8 안" + "\\u{1F600}" + "\\xD7";', {"▸", "안", "\U0001F600", "×"}),
+                         ('el.innerHTML = "&#x25B8; 안";', {"▸", "안"}),
+                         ('a = b / c; d = "가" / 2;', {"가"})]:
+            with self.subTest(js=js):
+                self.assertEqual(build.script_text(js), want)
+        for js in ['a = "닫히지 않음', "b = `열린 ${x", "c = /열린", "/* 열린"]:
+            with self.subTest(js=js), self.assertRaises(build.ScriptError):
+                build.js_strings(js)
 
     def test_coverage_takes_the_last_face_first(self):
         """unicode-range 가 겹치면 뒤에 적힌 조각부터 본다. 라틴 조각이 맨 뒤라 ASCII 는 라틴 조각에서 찍힌다."""
@@ -1503,6 +1522,25 @@ class FontTest(unittest.TestCase):
             with self.subTest(want=want), self.assertRaises(build.BuildError) as cm:
                 build.check_glyphs(pages, {}, scripts)
             self.assertIn(want, str(cm.exception))
+
+    def test_build_ships_fonts_only_after_the_glyph_check(self):
+        """build() 는 book_fonts 로 글꼴을 싣는다. 찍힌 글자가 글꼴에 없거나, 예외가 낡았으면 싣지 않고 멈춘다."""
+        live = []
+        chapters = build.build_chapters(live=live)
+        js = build.read_text(os.path.join(build.STATIC, "book.js"))
+        self.assertEqual([n for n, _ in build.book_fonts(chapters, live, js)], [n for n, _ in build.font_files()])
+        pages, frags, scripts = build.glyph_inputs(chapters, live, js)
+        self.assertEqual(sorted(pages), ["ch05.html"])
+        self.assertEqual(len(frags), 4)
+        bad = {name: data.replace("차례".encode("utf-8"), "차례뷁".encode("utf-8")) for name, data in chapters.items()}
+        with self.assertRaises(build.BuildError) as cm:
+            build.book_fonts(bad, live, js)
+        self.assertIn("'뷁'(U+BDC1) · ch05.html", str(cm.exception))
+        with self.assertRaises(build.BuildError) as cm:   # ▸ 를 더는 쓰지 않으면 예외를 지우라고 한다
+            build.book_fonts(chapters, live, js.replace("▸", "▶"))
+        self.assertIn("KNOWN_FALLBACK", str(cm.exception))
+        with self.assertRaises(build.BuildError):   # 끝까지 읽지 못한 스크립트
+            build.book_fonts(chapters, live, js + "\nconst broken = `열린 ${x")
 
     def test_chapter_glyphs_are_all_in_the_committed_fonts(self):
         """찍힌 5장과 살아 있는 도판의 견본, book.js 의 글이 모두 커밋된 글꼴에 있다(빌드가 멈추지 않은 까닭)."""
