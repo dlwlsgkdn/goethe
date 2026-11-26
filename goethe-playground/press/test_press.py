@@ -1323,6 +1323,13 @@ def vocab_sections(html_text):
             ent = text_of(re.search(r"<th[^>]*>(.*?)</th>", tb).group(1))
             fields = [(text_of(f), text_of(t)) for f, t in
                       re.findall(r'<td data-label="필드">(.*?)</td><td(?: class="empty")? data-label="타입">(.*?)</td>', tb)]
+            # 행의 꼴: 엔티티의 칸이 필드의 행을 모두 덮고(rowspan), 뒤의 행은 필드의 칸으로 시작한다. 필드가 없으면 한 행이다
+            rows = re.findall(r"<tr>(.*?)</tr>", tb)
+            if fields:
+                assert len(rows) == len(fields) and rows[0].startswith(f'<th scope="rowgroup" rowspan="{len(rows)}">'), tb
+                assert all(r.startswith('<td data-label="필드">') for r in rows[1:]), tb
+            else:
+                assert len(rows) == 1 and rows[0].startswith('<th scope="row">'), tb
             ents.append((ent, fields))
         events = []
         if "<h3>사건</h3>" in sec:
@@ -1393,6 +1400,22 @@ class VocabularyPageTest(unittest.TestCase):
         self.assertIn("<title>도메인별 어휘 정리 · Goethe 가제본</title>", self.html)
         self.assertIn('<span class="ch">도메인별 어휘 정리</span>', self.html)   # 면주
         self.assertIn(f'<article class="wrap prose sheet vocab" id="vocab" data-src="{" ".join(VOCABULARIES)}">', self.html)
+        # 절의 자리(id)는 s1~s6 의 차례이고, 쪽의 id 는 겹치지 않는다
+        self.assertEqual([a.get("id") for t, a in self.page.order if t == "h2"], [f"s{n}" for n in range(1, 7)])
+        ids = [a["id"] for a in self.page.attrs if a.get("id")]
+        self.assertEqual(len(ids), len(set(ids)))
+        # 표의 머리는 칸의 data-label 과 같은 차례다(엔티티 표와 사건 표)
+        for thead, first in re.findall(r"<thead>(.*?)</thead><tbody>(.*?)</tr>", self.html):
+            heads = re.findall(r'<th scope="col">(.*?)</th>', thead)
+            self.assertIn(heads, (["엔티티", "필드", "타입"], ["사건", "인자", "효과"]))
+            self.assertEqual(re.findall(r'data-label="(.*?)"', first), heads[1:])
+
+    def test_contents_list_the_sections_in_order(self):
+        """쪽 머리 뒤의 차례가 절과 하나씩, 같은 번호와 이름과 차례로 맞는다."""
+        nav = self.html[self.html.index('<nav class="toc"'):self.html.index("</nav>")]
+        items = re.findall(r'<li><a href="#s(\d+)">(\d+)\. <span lang="en">(.*?)</span></a></li>', nav)
+        self.assertEqual(items, [(str(k), str(k), n) for k, (n, _s, _d) in enumerate(self.sections, 1)])
+        self.assertEqual(nav.count("<li"), len(self.sections))
 
     def test_scope_is_every_example_vocabulary(self):
         """범위는 예시 어휘 전부다: prototype 의 어휘 둘과 틀의 견본이 쓰는 어휘 넷. 새 어휘 틀의 base 는 넣지 않는다."""
@@ -1529,11 +1552,16 @@ class VocabularyPageTest(unittest.TestCase):
     def test_the_page_follows_the_vocabulary_file(self):
         """어휘 파일이 바뀌면 다음 빌드의 쪽도 따라 바뀐다. 커밋된 쪽은 낡은 것이 되어 build.py --check 가 잡는다."""
         path = self.copy_of(VOCABULARIES[4], "  held     : Count\n",
-                            "  held     : Count\n  closed   : one of No, Yes\n\nevent ShowClosed(booking)\n")
+                            "  held     : Count\n  closed   : one of No, Yes\n\nevent ShowClosed(booking)\n"
+                            "\nentity Venue\n\nentity Note\n  memo :\n\nevent Ping\n")
         got = build.build_vocabularies([path])["vocabulary.html"].decode("utf-8")
         (_n, _s, sec), = vocab_sections(got)
         self.assertIn(("closed", "one of No, Yes"), dict(sec["entities"])["Show"])
         self.assertIn(("ShowClosed", ["booking"], None), sec["events"])
+        # 필드가 없는 엔티티, 타입이 빈 필드, 인자가 없는 사건도 파서가 읽은 대로 싣는다
+        self.assertEqual(dict(sec["entities"])["Venue"], [])
+        self.assertEqual(dict(sec["entities"])["Note"], [("memo", "")])
+        self.assertIn(("Ping", [], None), sec["events"])
         self.assertEqual(sec, declared(build.read_text(path)))
         self.assertNotIn(build.sha256(build.read_bytes(os.path.join(build.REPO, VOCABULARIES[4])))[:12], got)
 
