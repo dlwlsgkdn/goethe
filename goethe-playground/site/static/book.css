@@ -399,3 +399,17 @@ figure.plate.touched > p.verdict { position: sticky; bottom: 0; z-index: 1; marg
 .guide li::marker { color: var(--sub); }
 .guide strong { font-weight: var(--w-head); }
 .guide strong code { font-weight: 700; }   /* 강조 안의 인라인 코드는 Goethe Mono 의 Bold 로 찍는다(GitHub 처럼. 글자 목록은 Regular 와 같다) */
+
+/* 문서 한 벌: 도메인별 어휘 정리 (PG-15, site/vocabulary.html). 어휘 파일에서 뽑아 찍는다. 치트북의 양식(.sheet) 위에
+   어휘마다의 작은 머리(h3), 어휘 파일의 자리, 엔티티마다 묶은 필드의 표(.ents)만 더한다 */
+.vocab > p.src { margin: -8px 0 16px; font-size: 15px; color: var(--sub); }
+.vocab > h3 { margin: 28px 0 8px; font-size: 17px; line-height: 1.5; font-weight: var(--w-head); color: var(--sub); }
+.vocab .ents tbody { border-bottom: 1px solid var(--rule); }
+.vocab .ents tbody:last-child { border-bottom: 2px solid var(--ink); }
+.vocab .ents tbody tr:last-child > * { border-bottom: 0; }
+.vocab .ents th[scope="rowgroup"] { font-weight: var(--w-head); }
+@media (max-width: 639px) {
+  .vocab .ents { border-bottom: 0; }
+  .vocab .ents tr + tr { border-top: 0; }
+  .vocab .ents tbody { padding: 4px 0; }
+}

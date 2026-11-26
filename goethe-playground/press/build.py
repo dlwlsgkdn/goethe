@@ -29,6 +29,9 @@
   site/guide-ai.html                             AI용 작성법. AI 작업 지침 goethe-lang/docs/guide-ai.md 를 고치지 않고
                                                  document 의 넓힌 구문으로 읽어 치트북과 같은 판면의 한 쪽으로 찍는다.
                                                  표지 주석은 찍지 않는다 (PG-14)
+  site/vocabulary.html                           도메인별 어휘 정리. 예시 어휘 전부(prototype 의 어휘와 틀의 견본이 쓰는 어휘)의
+                                                 엔티티와 필드, 사건, 낱말의 정의를 press/lexicon.py 가 검사기의 parse_vocab
+                                                 으로 읽어 뽑고, 같은 판면의 한 쪽으로 찍는다. 정의는 원문 그대로다 (PG-15)
   site/static/*.js, *.css                        static/ 의 스크립트와 양식 (그대로 복사. 책의 양식 book.css 포함)
   site/fonts/                                    static/fonts/ 의 글꼴과 고지 (그대로 복사). 고정폭 Goethe Mono 둘과 OFL.txt,
                                                  본문 본명조의 조각과 OFL-NotoSerifKR.txt. 싣는 파일과 해시는 두 글꼴 기록
@@ -54,6 +57,8 @@
     판에 찍히는 글자(장의 쪽, 살아 있는 도판의 견본, book.js 의 글)가 모두 커밋된 글꼴에 있다. 본문 글자는 그 글자를
     unicode-range 에 담은 본명조 조각의 cmap 에, 고정폭 글자는 Goethe Mono 의 글자 목록에 있어야 한다(설계 8.2절).
   - AI용 작성법(PG-14): guide-ai.md 가 변환기가 아는 구문(넓힌 구문)만 쓴다. 생성 구간의 표지가 짝이 맞는다.
+  - 도메인별 어휘 정리(PG-15): 예시 어휘마다 검사기의 파서가 읽는다. 원문에서 찾은 필드의 줄과 정의의 머리줄이 파서가 읽은
+    것과 같다(press/lexicon.py).
   - 코어 문법 치트북(PG-13): 원고의 상자마다 바로 뒤에 '검사:' 줄이 있고 조판 지시서에 넣을 자리가 하나씩 있다.
     상자를 주문 접수 예시에 넣어 돌린 check 의 종료 코드가 그 줄의 판정과 같고, 인용한 오류로 끝나는 오류 줄이 출력에 있다.
   - 견본이 없는 "새 어휘" 틀(설계 10절 "새 어휘 틀")은 작업실이 대는 뼈대와 함께 돌린다. 읽히는 어휘와 범위에서
@@ -100,6 +105,7 @@ PACKAGE = "goethe_lang"   # goethe.py 가 부르는 검사기의 본체. 엔진�
 
 sys.path.insert(0, HERE)
 import grade  # noqa: E402
+import lexicon  # noqa: E402
 import markdown  # noqa: E402
 import runner  # noqa: E402
 import slots  # noqa: E402
@@ -983,8 +989,11 @@ def check_claim(names, files, code, quote, where):
     return got["exit"], got["stdout"]
 
 
-def document_page(title, comment, article_class, article_id, source_rel, first, last, body_html, colophon):
-    """문서 한 벌의 쪽(치트북, AI용 작성법). 책과 같은 판면(book.css)이고 book.js 를 싣지 않는다. comment 는 머리의 주석 줄들이다."""
+def document_page(title, comment, article_class, article_id, source_rel, first, last, body_html, colophon, data_src=None):
+    """문서 한 벌의 쪽(치트북, AI용 작성법, 어휘 정리). 책과 같은 판면(book.css)이고 book.js 를 싣지 않는다.
+
+    comment 는 머리의 주석 줄들이다. data_src 를 주지 않으면 원고 한 벌의 자리(<원고>:<첫 줄>-<끝 줄>)를 적는다."""
+    data_src = f"{source_rel}:{first}-{last}" if data_src is None else data_src
     return f"""<!doctype html>
 <html lang="ko">
 <head>
@@ -1007,7 +1016,7 @@ def document_page(title, comment, article_class, article_id, source_rel, first, 
   </div>
 </header>
 <main>
-<article class="{article_class}" id="{article_id}" data-src="{source_rel}:{first}-{last}">
+<article class="{article_class}" id="{article_id}" data-src="{html_escape(data_src)}">
 {body_html}
 <footer class="colophon" id="colophon">
 {colophon}
@@ -1153,6 +1162,120 @@ def build_guides(guide_text=None):
     page = document_page(blocks[0]["title"], comment, "wrap prose sheet guide", "guide", source, 1, last,
                          "\n".join(parts), colophon)
     return {GUIDE_PAGE: page.encode("utf-8")}
+
+
+# ───────────────────────── 문서 한 벌: 도메인별 어휘 정리 (PG-15) ─────────────────────────
+#
+# 예시 어휘 전부의 엔티티와 필드, 사건, 낱말의 정의를 어휘 파일에서 뽑아 한 쪽(site/vocabulary.html)으로 찍는다. 손으로 쓴
+# 설명은 싣지 않는다. 어휘는 검사기의 파서(goethe_lang/syntax.py 의 parse_vocab)로 읽고(결정 66의 바. 검사기는 고치지 않는다),
+# 낱말의 정의는 파서가 읽은 식을 다시 찍지 않고 원문 그대로 보인다. 뽑는 일은 press/lexicon.py 가 한다.
+# 예시 어휘는 goethe-lang/prototype 의 어휘(첫 줄이 vocabulary 인 .goethe)와 틀의 견본이 쓰는 어휘다. 새 어휘 틀은 견본이
+# 없고, 그 카드의 base(카드의 표를 채우는 데 쓰는 어휘)는 예시 어휘가 아니므로 넣지 않는다.
+
+VOCAB_PAGE = "vocabulary.html"
+VOCAB_TITLE = "도메인별 어휘 정리"
+
+
+def example_vocabularies():
+    """예시 어휘 파일의 경로들. prototype 의 어휘를 파일 이름 차례로, 이어서 틀의 견본이 쓰는 어휘를 틀과 견본의 차례로 둔다."""
+    out = []
+    for fn in sorted(os.listdir(PROTOTYPE)):
+        path = os.path.join(PROTOTYPE, fn)
+        if fn.endswith(".goethe") and os.path.isfile(path) and vocab_name(read_text(path)):
+            out.append(path)
+    for fid in FRAME_ORDER:
+        for sample in read_json(os.path.join(FRAMES, fid, "card.json")).get("samples", []):
+            path = os.path.join(REPO, *sample["dir"].split("/"), sample["vocab"])
+            if path not in out:
+                out.append(path)
+    return out
+
+
+def code_html(s):
+    lang = ' lang="en"' if s.isascii() else ""
+    return f'<code{lang} translate="no">{html_escape(s)}</code>'
+
+
+def lexicon_section(number, source, lex):
+    """어휘 하나의 절. 머리와 표의 머리 말고는 모두 어휘 파일에서 온 글이다."""
+    parts = [f'<h2 id="s{number}"><span class="no">{number}.</span> <span lang="en">{html_escape(lex["name"])}</span></h2>',
+             f'<p class="src">{code_html(source)}</p>']
+    if lex["entities"]:
+        rows = []
+        for ent in lex["entities"]:
+            fields = ent["fields"]
+            if not fields:
+                rows.append(f'<tbody><tr><th scope="row">{code_html(ent["name"])}</th>'
+                            '<td class="empty" data-label="필드"></td><td class="empty" data-label="타입"></td></tr></tbody>')
+                continue
+            cells = [f'<td data-label="필드">{code_html(f["name"])}</td>'
+                     + (f'<td data-label="타입">{code_html(f["type"])}</td>' if f["type"]
+                        else '<td class="empty" data-label="타입"></td>') for f in fields]
+            head = f'<th scope="rowgroup" rowspan="{len(fields)}">{code_html(ent["name"])}</th>'
+            rows.append("<tbody>" + "".join(f"<tr>{head if k == 0 else ''}{c}</tr>" for k, c in enumerate(cells)) + "</tbody>")
+        parts.append("<h3>엔티티와 필드</h3>")
+        parts.append('<div class="scroll"><table class="tb ents"><thead><tr><th scope="col">엔티티</th><th scope="col">필드</th>'
+                     '<th scope="col">타입</th></tr></thead>' + "".join(rows) + "</table></div>")
+    if lex["events"]:
+        rows = []
+        for ev in lex["events"]:
+            params = ", ".join(code_html(p) for p in ev["params"])
+            pcell = f'<td data-label="인자">{params}</td>' if params else '<td class="empty" data-label="인자"></td>'
+            ecell = (f'<td data-label="효과">{code_html(ev["effect"])}</td>' if ev["effect"]
+                     else '<td class="empty" data-label="효과"></td>')
+            rows.append(f'<tr><th scope="row">{code_html(ev["name"])}</th>{pcell}{ecell}</tr>')
+        parts.append("<h3>사건</h3>")
+        parts.append('<div class="scroll"><table class="tb"><thead><tr><th scope="col">사건</th><th scope="col">인자</th>'
+                     '<th scope="col">효과</th></tr></thead><tbody>' + "".join(rows) + "</tbody></table></div>")
+    if lex["defines"]:
+        parts.append("<h3>낱말의 정의</h3>")
+        for d in lex["defines"]:
+            body = html_escape("\n".join(d["lines"]))
+            lang = ' lang="en"' if body.isascii() else ""
+            parts.append(f'<div class="scroll"><pre class="code"{lang} translate="no" data-line="{d["line"]}">'
+                         f'<code>{body}\n</code></pre></div>')
+    return parts
+
+
+def build_vocabularies(paths=None):
+    """도메인별 어휘 정리의 쪽 하나를 찍는다. {파일 이름: 바이트} 를 돌려준다. paths 는 시험이 바꿔 넣으려고 받는다."""
+    paths = example_vocabularies() if paths is None else paths
+    runner.prepare(PROTOTYPE)
+    lexes = []
+    for path in paths:
+        source = rel(path)
+        try:
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                lexes.append((source, lexicon.extract(path)))
+        except lexicon.LexiconError as e:
+            raise BuildError(f"{source}:{e.line or ''}{':' if e.line else ''} {e.what}. 어휘 정리의 쪽을 찍지 못합니다.")
+    nav = "".join(f'<li><a href="#s{k}">{k}. <span lang="en">{html_escape(lex["name"])}</span></a></li>'
+                  for k, (_s, lex) in enumerate(lexes, 1))
+    parts = [f"<h1>{html_escape(VOCAB_TITLE)}</h1>",
+             f"<p>예시 어휘 {len(lexes)}개(<code lang=\"en\" translate=\"no\">goethe-lang/prototype</code>의 어휘와 작업실 틀의 견본이 "
+             "쓰는 어휘)의 엔티티와 필드, 사건, 낱말의 정의를 어휘 파일에서 뽑아 찍었습니다. 빌드가 검사기의 파서로 어휘를 읽고, "
+             "낱말의 정의는 원문 그대로 보입니다. 손으로 쓴 설명은 없습니다. 주석(<code lang=\"en\" translate=\"no\">--</code> 뒤)은 "
+             "검사기가 읽지 않으므로 싣지 않았습니다.</p>",
+             f'<nav class="toc" aria-label="이 쪽의 차례"><ol>{nav}</ol></nav>']
+    for k, (source, lex) in enumerate(lexes, 1):
+        parts.extend(lexicon_section(k, source, lex))
+    sources = []
+    for path, (source, _lex) in zip(paths, lexes):
+        data = read_bytes(path)
+        lines = data.decode("utf-8").split("\n")
+        last = len(lines) - (1 if lines and lines[-1] == "" else 0)
+        sources.append(("어휘", source, f" 1–{last}행", sha256(data)))
+    colophon = colophon_lines(sources)
+    colophon += ('\n<p>어휘는 검사기의 파서(<code lang="en" translate="no">goethe-lang/prototype/goethe_lang/syntax.py</code>의 '
+                 '<code lang="en" translate="no">parse_vocab</code>)로 읽었습니다. 무엇이 엔티티, 필드, 사건, 정의인지는 파서가 정하고, '
+                 '빌드는 파서가 읽은 줄의 글을 가져옵니다.</p>')
+    comment = ("  press/build.py 가 예시 어휘 파일들에서 찍었다(press/lexicon.py 가 검사기의 parse_vocab 으로 읽음). 어휘는 고치지 않는다.\n"
+               "  손으로 고치지 않는다. 고칠 것은 press/lexicon.py, press/build.py, static/book.css 다.\n"
+               "  손으로 쓴 설명은 싣지 않는다. 살아 있는 도판은 없다.")
+    data_src = " ".join(s for s, _l in lexes)
+    page = document_page(VOCAB_TITLE, comment, "wrap prose sheet vocab", "vocab", None, None, None,
+                         "\n".join(parts), colophon, data_src=data_src)
+    return {VOCAB_PAGE: page.encode("utf-8")}
 
 
 # ───────────────────────── 글꼴: 본명조 조각과 글자 포함 검사 (3단계, PG-05d) ─────────────────────────
@@ -1611,6 +1734,7 @@ def build():
     chapters = build_chapters(live=live)
     sheets = build_sheets()
     sheets.update(build_guides())
+    sheets.update(build_vocabularies())
     plates_json = dump_json({
         "_about": "책의 살아 있는 도판(static/book.js)이 워커에 보내는 도판의 정의. 진술과 함께 읽는 파일, 지울 수 있는 행의 자리(줄과 그 줄의 원문), 인쇄 상태의 교정지 글이다. press/build.py 가 만든다. 손으로 고치지 않는다.",
         "plates": [g["plate"] for g in live],

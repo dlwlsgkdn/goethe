@@ -1,0 +1,90 @@
+"""도메인별 어휘 정리(PG-15)의 재료. 어휘 파일 하나에서 엔티티와 필드, 사건, 낱말의 정의를 뽑는다.
+
+무엇이 엔티티이고 필드이고 사건이고 정의인지는 검사기의 파서(goethe_lang/syntax.py 의 parse_vocab)가 정한다
+(goethe-lang/docs/decisions.md 의 결정 66의 바). 검사기는 고치지 않는다. 이 모듈은 파서가 읽은 것을 그 파서가 읽은
+원문의 줄(syntax.read_lines: 주석을 지우고 줄 끝 공백을 지운 줄)에서 찾아, 보일 글만 가져온다.
+
+  - 엔티티와 필드: 이름은 파서의 것이다. 필드의 타입은 파서가 종류로만 남기므로(Count 인지 Sku 인지, 쉼표 뒤의
+    제약은 남지 않는다) 그 필드의 줄에서 첫 ':' 뒤의 글을 그대로 가져온다.
+  - 낱말의 정의: 파서가 읽은 식을 다시 찍지 않고 원문 그대로 보인다(결정 66의 바). 정의의 머리줄(파서가 적은 줄 번호)부터
+    그 선언 묶음의 끝까지의 줄이다.
+  - 사건: 이름, 인자, 효과의 글(effect: 뒤)은 모두 파서가 읽은 글이다.
+
+선언 묶음의 경계(줄의 맨 앞에서 시작하는 줄이 선언의 머리이고 들여쓴 줄이 그 내용이다)는 파서의 것과 같다. 찾은 글이
+파서가 읽은 것과 다르면(필드의 이름과 차례, 정의의 머리줄, 같은 이름의 엔티티 선언이 둘) 멈춘다.
+그래서 원문을 읽는 규칙은 파서에만 있고, 이 모듈은 파서와 어긋나는 글을 쪽에 싣지 않는다(설계 8.3절).
+
+주석(-- 뒤)은 검사기가 읽지 않으므로 싣지 않는다. 쓰는 쪽(press/build.py)이 검사기를 sys.path 에 둔다.
+"""
+
+
+class LexiconError(Exception):
+    """어휘를 읽지 못했거나, 원문에서 찾은 글이 파서가 읽은 것과 다르다. line 은 원문의 줄 번호(모르면 None)다."""
+
+    def __init__(self, what, line=None):
+        super().__init__(what)
+        self.what, self.line = what, line
+
+
+def _blocks(lines):
+    """{머리줄 번호: 그 선언 묶음의 줄들(머리줄 포함, 빈 줄 뺌)}. 파서(parse_vocab)가 묶는 규칙과 같다."""
+    out, cur = {}, None
+    for ln in lines:
+        if not ln.strip():
+            continue
+        if not ln[0].isspace():
+            cur = [ln]
+            out[ln.no] = cur
+        elif cur is not None:
+            cur.append(ln)
+    return out
+
+
+def _parse(path):
+    from goethe_lang import syntax
+    from goethe_lang.errors import GoetheError
+    try:
+        vocab = syntax.parse_vocab(path)
+    except GoetheError as e:
+        d = e.diagnostics[0]
+        raise LexiconError(f"검사기가 어휘를 읽지 못합니다: {d.message}", (d.at or {}).get("line"))
+    return vocab, syntax.read_lines(path)
+
+
+def extract(path):
+    """어휘 파일 하나를 읽어 쪽에 실을 것을 돌려준다.
+
+    {"name": 어휘 이름,
+     "entities": [{"name", "line", "fields": [{"name", "type"}]}],
+     "events": [{"name", "params": [...], "effect": 효과의 글 또는 None}],
+     "defines": [{"name", "line", "lines": [원문의 줄, ...]}]}
+    차례는 모두 파서가 읽은 차례(어휘 파일의 차례)다.
+    """
+    vocab, lines = _parse(path)
+    blocks = _blocks(lines)
+    entities = []
+    for ent in vocab.entities.values():
+        heads = [no for no, b in blocks.items() if b[0].split()[:2] == ["entity", ent.name]]
+        if len(heads) != 1:
+            raise LexiconError(f"엔티티 {ent.name} 의 선언을 {len(heads)}개 찾았습니다 (하나여야 합니다)",
+                               heads[1] if len(heads) > 1 else None)
+        fields = []
+        for ln in blocks[heads[0]][1:]:
+            name, _colon, ty = ln.partition(":")   # 파서도 필드의 줄을 첫 ':' 에서 가른다
+            fields.append({"name": name.strip(), "type": ty.strip()})
+        got = [f["name"] for f in fields]
+        want = [nm for nm, _sp in ent.fields]
+        if got != want:
+            raise LexiconError(f"엔티티 {ent.name} 의 필드 줄이 검사기가 읽은 필드({', '.join(want) or '없음'})와 "
+                               f"다릅니다({', '.join(got) or '없음'})", heads[0])
+        entities.append({"name": ent.name, "line": heads[0], "fields": fields})
+    defines = []
+    for name, d in vocab.defines.items():
+        block = blocks.get(d["line"])
+        if not block or block[0].strip() != d["head"]:
+            raise LexiconError(f"정의 {name} 의 머리줄이 검사기가 읽은 줄과 다릅니다", d["line"])
+        defines.append({"name": name, "line": d["line"], "lines": [str(ln) for ln in block]})
+    events = [{"name": name, "params": list(d["params"]),
+               "effect": str(d["effect"]["text"]) if d["effect"] else None}
+              for name, d in vocab.events.items()]
+    return {"name": vocab.name, "entities": entities, "events": events, "defines": defines}
