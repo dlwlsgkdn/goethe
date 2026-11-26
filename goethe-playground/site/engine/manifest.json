@@ -146,6 +146,7 @@
     "file": "examples.json",
     "files": [
       "commerce.goethe",
+      "lend_book.goethe",
       "library.goethe",
       "library.world",
       "log_late.jsonl",
@@ -158,7 +159,7 @@
       "refund.world",
       "small.world"
     ],
-    "sha256": "7821cda700cc75d791e5c99813c2ccf1bd83618ad208a60c40442c13a30da281"
+    "sha256": "7f3b5561142d7d3e95d04957daf08589677ac666a546c804b173284062bff2a2"
   },
   "frames": {
     "file": "frames.json",
