@@ -154,7 +154,7 @@ examples
 
 | 쓰는 곳 | 꼴 | `commerce.goethe`의 예 |
 | --- | --- | --- |
-| 모음 | 엔티티 이름의 소문자 뒤에 `s` | `orders`, `stocks` |
+| 모음 | 엔티티 이름의 소문자 뒤에 `s`. 영어의 복수형이 달라도 `s`만 붙인다(`Copy`의 모음은 `copies`가 아니라 `copys`다. `copies`라고 쓰면 `unknown-name`이다) | `orders`, `stocks` |
 | 상태로 고른 모음 | 생애 주기 대상의 모음에만 쓴다 | `orders in AwaitingPayment, Paid` |
 | 이름으로 찾기 | `<소문자 이름> of <경로>`. 경로의 값을 이름으로 가진 인스턴스 | `stock of line.sku` |
 | 목록 | `<목록 필드> of <모음>`. 모음의 인스턴스마다 그 목록을 이어 붙인다 | `lines of orders` |
@@ -207,6 +207,8 @@ examples
 **내보내는 사건마다 그것을 지키는 불변식을 둔다.** 표에서 어떤 사건을 내보내는 것을 빠뜨렸을 때 깨지는 불변식이 있어야 한다. `place_order.goethe`에서 `StockReserved`는 I2가, `RefundRequested`는 I5가 지킨다. 지키는 불변식이 없는 사건은 판별 질문으로 사람에게 넘어간다. 질문이 많아지면 사람의 승인이 느려지고 부정확해진다.
 
 **불변식은 표를 다시 적지 않는다.** "1행이 실행되면 상태가 바뀐다" 같은 문장은 아무것도 지키지 않는다. 보존되는 양, 넘으면 안 되는 한계, 일어나면 안 되는 조합을 적는다.
+
+**`whenever`와 `exactly when`은 요청이 말한 방향만큼 쓴다.** `whenever A: B`는 A일 때 B를 요구할 뿐 B일 때 A를 요구하지 않고, `A exactly when B`는 두 방향을 모두 요구한다(5절). 요청이 한 방향만 말하는데 `exactly when`을 쓰면 요청에 없는 요구가 더해지고, 두 방향을 말하는데 `whenever`를 쓰면 한 방향이 빠진다. 이 선택은 판별 질문으로 사람에게 가지 않는다(10절의 "문장을 바꾼 변이").
 
 **머물러도 되는 상태만 `resting`에 넣는다.** 그 밖의 상태에는 타이머와 `within` 문장이 있어야 한다. 검사기는 타이머가 실제로 걸려 있고 머물러도 되는 상태로 내보내는지 확인한다. `within`의 조건도 탐색에서 평가한다. 기점 사건 뒤에 조건이 성립하지 않는 상태에는 그 조건을 성립시키는 타이머가 걸려 있어야 한다.
 
@@ -379,4 +381,6 @@ class Service:
 | `prototype/commerce.goethe` | 어휘의 예. 쓸 수 있는 정의와 사건의 효과가 여기에 있다. |
 | `prototype/small.world` | 범위의 예. |
 | `prototype/order_service.py` | 구현 계약의 예. |
+| `prototype/refund_order.goethe`, `prototype/refund.world`, `prototype/refund_service.py` | 같은 어휘(`commerce.goethe`)를 쓰는 두 번째 기능(환불)의 진술, 범위, 구현. 범위가 `small.world`가 아니므로 명령에 `--world refund.world`를 준다. |
+| `prototype/lend_book.goethe`, `prototype/library.goethe`, `prototype/library.world`, `prototype/lend_service.py` | 커머스가 아닌 어휘로 쓴 기능(도서 대출)의 진술, 어휘, 범위, 구현. 명령에 `--world library.world`를 준다. |
 | `docs/design.md` | 언어의 규칙과 그 이유. |
