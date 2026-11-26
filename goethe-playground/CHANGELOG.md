@@ -2,6 +2,31 @@
 
 버전 규칙과 작업 주기는 저장소 최상위의 [`CONVENTIONS.md`](../CONVENTIONS.md)에 있습니다. 최신 버전이 위에 옵니다.
 
+## 0.1.13 (2026-11-26)
+
+변경 조각 2개를 묶은 버전입니다(`tools/changes.py bundle`). 올림은 묶인 조각 가운데 가장 큰 것을 따라 끝자리입니다.
+
+### C-05: 설계에 있는 구문(whenever, exactly when, between … inclusive)의 구현 (PR #67)
+
+goethe-lang의 C-05(세 구문과 그 변이 연산자)에 맞춰 `site/`를 다시 찍었습니다(`python3 goethe-playground/press/build.py`, `goethe-lang/docs/work/claude-code.md` §5.3). playground의 원본(`press/`, `static/`, `frames/`)은 고치지 않았습니다.
+
+- **엔진**(`site/engine/goethe_lang/`): `expr.py`, `ir.py`, `lint.py`, `model.py`, `questions.py`, `registry.py`, `syntax.py`의 사본과 `manifest.json`의 해시가 바뀌었습니다.
+- **청탁서**(`site/engine/brief.json`): 그대로 싣는 `guide-ai.md`의 5절(문법과 세 구문의 표), 8절(새 행 `construct-place`), 10절("문장을 바꾼 변이")이 바뀌었습니다.
+- 틀의 견본과 자체 검사가 견주는 데모의 출력은 바뀌지 않았습니다. 견본에 세 구문이 없어 변이의 수(`mutants()`)도 그대로입니다.
+
+### P-06: 환불과 도서 대출의 요청문, 어휘, 범위의 확정본을 예시 자리에 넣음 (PR #70)
+
+goethe-lang의 P-06(환불과 도서 대출의 확정본을 예시 자리에 넣음)에 맞춰 `site/`를 다시 찍었습니다(`python3 goethe-playground/press/build.py`, `goethe-lang/docs/work/claude-code.md` §5.3). playground의 원본(`press/`, `static/`, `frames/`)은 고치지 않았습니다.
+
+- **예시 파일**(`site/engine/examples.json`): 새 예시 `library.goethe`, `library.world`, `refund.world`가 들어갔고, `commerce.goethe`의 글이 끝에 환불의 줄을 더한 것으로 바뀌었습니다. 요청문(`*.request.md`)은 예시 파일로 싣지 않습니다.
+- **틀의 견본과 자체 검사**(`site/engine/frames.json`, `site/engine/selftest.json`): 견본과 사례가 싣는 `commerce.goethe`의 글만 바뀌었습니다.
+- **실험 페이지의 기대 출력**(`site/lab/expected.json`): 9번 `audit`의 해시 두 줄과 예시 묶음의 해시가 바뀌었습니다. 시연(`demo_output.txt`)과 같은 변화입니다.
+- **목록**(`site/engine/manifest.json`): 예시 파일 목록(9개에서 12개)과 해시가 바뀌었습니다.
+
+### 묶음 전체
+
+보증의 약화는 없습니다.
+
 ## 0.1.12 (2026-11-25)
 
 변경 조각 3개를 묶은 버전입니다(`tools/changes.py bundle`). 올림은 묶인 조각 가운데 가장 큰 것을 따라 끝자리입니다.
