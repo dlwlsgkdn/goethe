@@ -860,10 +860,16 @@ async function bookChecks(fidelity) {
     const s11 = fig.querySelector('tbody[data-in="Cancelled"] tr.struck[data-row="11"]');
     const e7 = fig.querySelector('tbody[data-in="AwaitingPayment"] tr.empty[data-cell="AwaitingPayment Submit"]');
     const e11 = fig.querySelector('tbody[data-in="Cancelled"] tr.empty[data-cell="Cancelled PaymentApproved"]');
-    const order7 = s7 && e7 && (s7.compareDocumentPosition(e7) & Node.DOCUMENT_POSITION_FOLLOWING);
+    // 삭제선 친 행은 인쇄 상태의 자리에 놓인다: 7행은 6행 바로 뒤(6행 아래의 결과가 있으면 그 뒤), 11행은 12행 바로 앞.
+    // 점선 빈 행은 그 묶음의 끝(7행보다 뒤)이다.
+    let p6 = fig.querySelector("tr#fig-5-1-r6");
+    while (p6 && p6.nextElementSibling && p6.nextElementSibling.classList.contains("res")) p6 = p6.nextElementSibling;
+    const atGroupEnd = (e) => [...e.parentElement.children].slice([...e.parentElement.children].indexOf(e) + 1).every((t) => t.classList.contains("res"));
+    const order7 = Boolean(s7 && e7 && p6 && p6.nextElementSibling === s7 && (s7.compareDocumentPosition(e7) & Node.DOCUMENT_POSITION_FOLLOWING) && atGroupEnd(e7)
+      && s11 && e11 && s11.nextElementSibling === fig.querySelector("tr#fig-5-1-r12") && atGroupEnd(e11));
     row("책: 7행과 11행을 지우면 삭제선 친 행이 제 묶음에, 점선 빈 행이 그 묶음 끝에 놓인다",
       fig.querySelector("pre.out").textContent === both && Boolean(s7 && s11 && e7 && e11 && order7),
-      firstDiff(fig.querySelector("pre.out").textContent, both) || `7행 ${Boolean(s7)} · 11행 ${Boolean(s11)} · 빈 행 ${Boolean(e7)}/${Boolean(e11)} · 7행 뒤에 빈 행 ${Boolean(order7)}`);
+      firstDiff(fig.querySelector("pre.out").textContent, both) || `7행 ${Boolean(s7)} · 11행 ${Boolean(s11)} · 빈 행 ${Boolean(e7)}/${Boolean(e11)} · 제자리(7행은 6행 뒤, 11행은 12행 앞, 빈 행은 그 뒤) ${order7}`);
     row("책: 키보드로 누른 자리 단추는 표를 갈아 끼운 뒤에도 초점을 지킨다", kept,
       `초점 ${w.document.activeElement && (w.document.activeElement.dataset.slot || w.document.activeElement.tagName)}`);
     await api.press("5-1", "row7");
@@ -908,7 +914,7 @@ async function bookChecks(fidelity) {
     const btn = r11 && r11.querySelector("button.slot");
     const note = fig.querySelector(".engnote span").textContent;
     row("책: 엔진을 막은 상태에서는 삭제선이 되돌려진다", Boolean(r.failed) && Boolean(r11) && !r11.classList.contains("struck") && btn.getAttribute("aria-pressed") === "false"
-      && btn.disabled && fig.querySelector(".slotnote").hidden
+      && btn.disabled && fig.querySelector(".slotnote").hidden && w.getComputedStyle(btn).textDecorationLine === "none"
       && fig.querySelector("pre.out").textContent === printed.stdout && !fig.querySelector(".band") && note === "이 기기에서는 예제를 고쳐 볼 수 없습니다. 인쇄된 결과는 정확합니다.",
       `받기 ${r.failed ? "실패" : JSON.stringify(r).slice(0, 80)} · 삭제선 ${r11 && r11.classList.contains("struck")} · 알림 "${note}"`);
   }

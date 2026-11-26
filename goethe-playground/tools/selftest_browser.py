@@ -112,7 +112,11 @@ def run_layout(browser, base):
 BOOK_PRINTED_JS = """() => document.querySelector('#fig-5-1 p.verdict').textContent"""
 
 BOOK_PREPARE_JS = """async () => {
-  await new Promise((r) => { const f = () => (window.book ? r() : setTimeout(f, 50)); f(); });
+  const t = performance.now();
+  while (!window.book) {
+    if (performance.now() - t > 30000) throw new Error('30초 안에 window.book 이 생기지 않았습니다');
+    await new Promise((r) => setTimeout(r, 50));
+  }
   const b = document.querySelector('#fig-5-1 button.slot[data-slot="row11"]');
   b.scrollIntoView({block: 'center'});
   return true;
