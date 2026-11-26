@@ -1036,6 +1036,10 @@ class ExtendedMarkdownTest(unittest.TestCase):
                 markdown.inline(text, 1, strong=True)
             self.assertIn("판마다", cm.exception.what)
         self.assertEqual(markdown.inline("→ **(a)**", 1, strong=True), "→ <strong>(a)</strong>")
+        self.assertEqual(markdown.inline("`https://x.com` 에서", 1, strong=True),   # 인라인 코드 안의 주소는 링크가 아니다
+                         '<code lang="en" translate="no">https://x.com</code> 에서')
+        with self.assertRaises(markdown.MarkdownError):
+            markdown.document("# T #\n", extended=True)
 
     def test_unknown_extended_syntax_fails_with_its_line(self):
         cases = [
@@ -1061,6 +1065,12 @@ class ExtendedMarkdownTest(unittest.TestCase):
             # 세 칸까지 들인 ``` 와 더 긴 백틱은 코드 블록을 닫는다
             ("- 하나\n\n\n- 둘", 6, "빈 줄"), ("```\nx\n  ```\ny\n```", 5, "닫는 줄"), ("```\nx\n````\n```", 5, "닫는 줄"),
             ("```\nx\n``` \n```", 5, "닫는 줄"),
+            # 두 번째 검토가 찾은 것: 글자 관문(탭, 제어 문자, 띄어쓰기 밖의 공백, 공백만 있는 줄), 자동 링크, 제목 끝의 '#'
+            ("-\tx", 3, "탭"), ("```\n\tx\n```", 4, "탭"), ("- a\r- b", 3, "U+000D"), ("x\x00y", 3, "U+0000"),
+            ("가\x85**a**", 3, "U+0085"), ("가\u2028나", 3, "U+2028"), ("| \xa0**a** |\n| --- |", 3, "U+00A0"),
+            ("- a\n- b\n\n  \u3000", 6, "U+3000"), ("- a\n\n  \n- b", 5, "공백만"),
+            ("**https://x.com**에서 받는다.", 3, "자동 링크"), ("www.x.com 에서", 3, "자동 링크"), ("a@b.co 로", 3, "자동 링크"),
+            ("## 1. 절 ##", 3, "제목 끝"), ("⹃**「b」**", 3, "판마다"),
         ]
         for body, line, what in cases:
             with self.subTest(body=body), self.assertRaises(markdown.MarkdownError) as cm:
@@ -1089,6 +1099,10 @@ class ExtendedMarkdownTest(unittest.TestCase):
                            ("```python\nx\n```", "언어 표시"), ("<!-- /generated -->", "모르는 구문")]:
             with self.subTest(body=body), self.assertRaises(markdown.MarkdownError) as cm:
                 markdown.document(one_doc(body))
+            self.assertIn(what, cm.exception.what)
+            with self.subTest(chapter=body), self.assertRaises(markdown.MarkdownError) as cm:
+                _t, first, lines = markdown.chapter(one_chapter(body), 5)
+                markdown.parse(lines, first)
             self.assertIn(what, cm.exception.what)
         with self.assertRaises(markdown.MarkdownError):
             markdown.document(build.read_text(GUIDE_AI))   # guide-ai.md 는 넓힌 구문이 있어야 읽힌다
@@ -1149,6 +1163,11 @@ class GuideTest(unittest.TestCase):
             at = text.find(want, pos)
             self.assertGreaterEqual(at, 0, f"{no}행: {want[:60]!r}")
             pos = at + len(want)
+        # 더한 글, 두 번 찍힌 글도 없다: 차례와 판을 뺀 본문의 글이 원고의 조각을 이은 것과 같다(띄어쓰기와 줄바꿈만 빼고 견줌)
+        body = self.html[self.html.index("</nav>") + len("</nav>"):self.html.index('<footer class="colophon"')]
+        want = "".join(p if k == "fence" else plain(p) for k, _n, p in self.pieces if k != "marker")
+        title = plain(self.pieces[0][2])   # 쪽 머리는 차례 앞에 있다
+        self.assertEqual("".join(text_of(body).split()), "".join(want[len(title):].split()))
         kinds = [k for k, _n, _p in self.pieces]
         lis = sum(1 for t, _a in self.page.order if t == "li")
         toc = sum(1 for b in self.blocks if b["kind"] == "section")
@@ -1159,6 +1178,13 @@ class GuideTest(unittest.TestCase):
         self.assertEqual(sum(1 for t, _a in self.page.order if t == "pre"), kinds.count("fence"))
         self.assertEqual(self.html.count("<strong>"), self.text.count("**") // 2)
         self.assertEqual((kinds.count("fence"), kinds.count("cell") > 200, list_lines > 50), (4, True, True))
+
+    def test_bold_spans_are_the_manuscript_s(self):
+        """굵게 찍힌 글이 원고의 '**' 사이의 글과 하나씩 같다(자리가 어긋나면 실패한다)."""
+        want = [plain(m) for k, _n, p in self.pieces if k in ("line", "cell") for m in re.findall(r"\*\*(.+?)\*\*", p)]
+        got = [text_of(m) for m in re.findall(r"<strong>(.*?)</strong>", self.html)]
+        self.assertEqual(got, want)
+        self.assertEqual(len(got), 22)
 
     def test_words_of_each_block_are_not_changed(self):
         """블록마다 찍은 글이 원고의 글과 같다(MarkdownTest 와 같은 꼴). 항목의 글은 딸린 블록까지 함께 본다."""

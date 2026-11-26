@@ -35,13 +35,16 @@
               블록(표, 목록, 문단, 코드 블록)으로 읽는다. 딸린 블록이 있는 목록은 CommonMark 의 느슨한 목록이므로 항목마다
               글을 문단으로 찍는다
   강조        '**<글>**'. 인라인 코드를 안에 둘 수 있다. 여는 '**' 는 왼쪽에, 닫는 '**' 는 오른쪽에 붙어야 한다(CommonMark 의
-              flanking 규칙). 겹치지 않고, 한 줄 안에서 닫는다. 기호(→ 따위)를 구두점으로 치는지가 CommonMark 0.31 과
-              GitHub 의 GFM 0.29 에서 다르므로, 두 판의 읽기가 갈리는 '**' 에서는 멈춘다
+              flanking 규칙). 겹치지 않고, 한 줄 안에서 닫는다. '**' 바로 옆에 ASCII 밖의 구두점이나 기호(→, 「 따위)가 오면
+              CommonMark 0.31 과 GitHub 의 GFM 0.29 와 유니코드 표의 판이 서로 다르게 가르므로 멈춘다
   언어 표시   '```<언어>' 로 여는 코드 블록. 언어는 소문자 낱말 하나이고 지면에 찍지 않는다(GitHub 처럼)
   표지 주석   줄 하나를 차지하는 '<!-- generated: <이름> -->', '<!-- /generated -->', '<!-- goethe-output -->'.
               문서 출력 검사(goethe-lang/tests/doc_outputs.py)와 생성 구간(goethe-lang/tools/diagnostics_table.py)의
               표지다. 낱말이 아니므로 지면에 찍지 않는다. 생성 구간은 열고 닫는 짝이 맞아야 하고(겹치지 않는다),
               goethe-output 바로 다음 줄은 코드 블록이어야 한다. 목록 안에는 두지 않는다. 그 밖의 HTML 은 여전히 모른다
+  글자 관문: 탭, 줄바꿈 밖의 제어 문자(CR, NUL 따위), 띄어쓰기 밖의 공백 문자(NBSP, U+3000 따위), 공백만 있는 줄은 코드
+  블록 안까지 어디서든 받지 않는다. CommonMark 가 이 변환기와 다르게 읽기 때문이다. 인라인 코드 밖의 자동 링크(http://,
+  www., 전자 우편 주소 따위)와 제목 끝의 '#' 도 GitHub 이 다르게 찍으므로 멈춘다.
   넓힌 구문에서도 다른 깊이의 제목, '*' 나 '+' 의 목록, 여러 줄 항목, 항목 사이의 빈 줄, '*' 하나나 '***',
   닫지 않은 강조, 링크, HTML 따위는 모르는 구문이다.
 """
@@ -56,6 +59,8 @@ ANY_H2 = re.compile(r"^## ")
 FENCE = "```"
 LANG_FENCE = re.compile(r"^```([a-z][a-z0-9+-]*)$")
 CLOSE_LIKE = re.compile(r"^ {0,3}`{3,}[ \t]*$")
+AUTOLINK = re.compile(r"(?i)(?:https?://|ftp://|www\.|mailto:|xmpp:)|[A-Za-z0-9._+-]@[A-Za-z0-9_-]+\.")
+ATX_CLOSE = re.compile(r"(?:^| )#+$")
 BULLET = re.compile(r"^- (\S.*)$")
 ORDERED = re.compile(r"^(\d{1,9})\. (\S.*)$")
 MARK_OPEN = re.compile(r"^<!-- generated: ([a-z0-9][a-z0-9-]*) -->$")
@@ -139,9 +144,11 @@ def _strong(part, before, after, state, line, text):
         b = part[m.start() - 1] if m.start() > 0 else before
         a = part[m.end()] if m.end() < len(part) else after
         left, right = _flanking(b, a)
-        if (left, right) != _flanking(b, a, "P"):
-            # 기호(→ 따위)를 구두점으로 치는지가 CommonMark 0.31 과 GitHub 의 GFM 0.29 에서 다르다. 짐작하지 않고 멈춘다
-            raise MarkdownError(line, f"강조의 '**' 옆의 기호({b or a!r})를 판마다 다르게 읽습니다 (기호와 '**' 사이를 띄우거나 "
+        odd = [c for c in (b, a) if c and not c.isascii() and unicodedata.category(c)[0] in "PS"]
+        if odd:
+            # ASCII 밖의 구두점과 기호(→, 「 따위)는 CommonMark 0.31 과 GitHub 의 GFM 0.29, 그리고 판마다의 유니코드 표가 서로
+            # 다르게 가른다. 짐작하지 않고 멈춘다
+            raise MarkdownError(line, f"강조의 '**' 옆의 기호({odd[0]!r})를 판마다 다르게 읽습니다 (기호와 '**' 사이를 띄우거나 "
                                 "글자를 바꾸어 주십시오)", text)
         out.append(html.escape(part[pos:m.start()], quote=False))
         if state[0] and right:
@@ -178,6 +185,9 @@ def inline(text, line, strong=False):
         for ch, what in UNKNOWN_INLINE:
             if ch in part and not (strong and ch == "*"):
                 raise MarkdownError(line, f"모르는 구문입니다 ({what})", text)
+        if strong and AUTOLINK.search(part):
+            # GitHub 의 GFM 은 이런 글을 저절로 링크로 바꾼다(뒤의 '**' 까지 링크에 넣기도 한다). 인라인 코드로 감싸면 된다
+            raise MarkdownError(line, f"모르는 구문입니다 (자동 링크: {AUTOLINK.search(part).group()!r})", text)
         if strong and "*" in part:
             # 인라인 코드의 경계는 백틱이다. 백틱은 구두점이므로 '**`코드`' 의 '**' 는 여는 것이 된다
             out.append(_strong(part, "`" if k > 0 else "", "`" if k < len(parts) - 1 else "", state, line, text))
@@ -241,6 +251,8 @@ def parse(lines, first_line, sections=False, extended=False, nested=False):
             m = PAGE_HEAD.match(ln)
             if not m:
                 raise MarkdownError(no, "문서의 첫 줄은 '# <제목>' 이어야 합니다", ln)
+            if extended and ATX_CLOSE.search(m.group(1)):
+                raise MarkdownError(no, "제목 끝의 '#' (GitHub 은 닫는 표시로 읽어 지웁니다)", ln)
             blocks.append({"kind": "title", "line": no, "title": m.group(1), "html": il(m.group(1), no)})
             i += 1
             continue
@@ -255,6 +267,8 @@ def parse(lines, first_line, sections=False, extended=False, nested=False):
                 raise MarkdownError(no + 1, "절 머리 바로 뒤에는 빈 줄이 와야 합니다", lines[i + 1])
             if region is not None:
                 raise MarkdownError(no, f"생성 구간 '{region[0]}'({region[1]}행)을 닫기 전에 절이 바뀝니다", ln)
+            if extended and ATX_CLOSE.search(m.group(2)):
+                raise MarkdownError(no, "제목 끝의 '#' (GitHub 은 닫는 표시로 읽어 지웁니다)", ln)
             blocks.append({"kind": "section", "line": no, "number": m.group(1), "title": m.group(2),
                            "html": il(m.group(2), no)})
             i += 1
@@ -405,9 +419,26 @@ def document(text, extended=False):
 
     extended 가 참이면 넓힌 구문(목록, 번호 목록, 딸린 블록, 강조, 언어 표시, 표지 주석: PG-14)도 읽는다."""
     lines = text.split("\n")
+    if extended:
+        _gate(lines)
     while lines and lines[-1].strip() == "":
         lines.pop()
     return parse(lines, 1, sections=True, extended=extended)
+
+
+def _gate(lines):
+    """넓힌 구문의 글자 관문. CommonMark(GitHub)와 이 변환기가 다르게 읽을 수 있는 글자는 어디서든(코드 블록 안까지) 받지 않는다.
+
+    탭(CommonMark 는 네 칸의 탭 자리로 펼친다), 줄바꿈 밖의 제어 문자(CR 하나는 줄 끝, NUL 은 U+FFFD 가 된다), 띄어쓰기
+    밖의 공백 문자(NBSP, U+3000 따위. CommonMark 의 빈칸이 아니다), 공백만 있는 줄(CommonMark 의 빈 줄이다)."""
+    for no, ln in enumerate(lines, 1):
+        for ch in ln:
+            if ch == "\t":
+                raise MarkdownError(no, "탭 (띄어쓰기로 써 주십시오)", ln)
+            if ch != " " and (ch.isspace() or ord(ch) < 0x20 or ord(ch) == 0x7F or unicodedata.category(ch) in ("Cc", "Zl", "Zp")):
+                raise MarkdownError(no, f"띄어쓰기 밖의 공백이나 제어 문자 (U+{ord(ch):04X})", ln)
+        if ln and ln.strip(" ") == "":
+            raise MarkdownError(no, "공백만 있는 줄", ln)
 
 
 def render(block, labels=False):
