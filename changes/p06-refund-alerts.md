@@ -18,6 +18,6 @@
 
 ## 모듈: goethe-playground (끝자리)
 
-goethe-lang의 어휘, 진술, 구현, 안내서가 바뀌어 `site/`를 다시 찍었다(`python3 goethe-playground/press/build.py`). 바뀐 것은 `site/ch05.html`(원고와 도판의 해시), `site/engine/brief.json`, `examples.json`, `frames.json`, `manifest.json`, `plates.json`, `selftest.json`, `site/lab/expected.json`이다. PG-14(PR #87)가 찍는 `site/guide-ai.html`도 `guide-ai.md` §7을 따라 바뀌었고(본문의 `AssumptionAlert`와 판의 원고 해시), PG-13(PR #85)의 `site/cheatsheet.html`은 판의 진술 해시가 바뀌었다. 틀의 원본(`frames/`)에는 `Alert`나 `Cancel`을 적은 곳이 없어 고치지 않았다.
+goethe-lang의 어휘, 진술, 구현, 안내서가 바뀌어 `site/`를 다시 찍었다(`python3 goethe-playground/press/build.py`). 바뀐 것은 `site/ch05.html`(원고와 도판의 해시), `site/engine/brief.json`, `examples.json`, `frames.json`, `manifest.json`, `plates.json`, `selftest.json`, `site/lab/expected.json`이다. PG-14(PR #87)가 찍는 `site/guide-ai.html`도 `guide-ai.md` §7을 따라 바뀌었고(본문의 `AssumptionAlert`와 판의 원고 해시), PG-13(PR #85)의 `site/cheatsheet.html`은 판의 진술 해시가 바뀌었다. PG-15(PR #88)의 `site/vocabulary.html`은 어휘에 더한 사건 넷이 Commerce의 사건 표에 실리고 판의 줄 수와 해시가 바뀌었다. 틀의 원본(`frames/`)에는 `Alert`나 `Cancel`을 적은 곳이 없어 고치지 않았다.
 
 - **치트북의 조판 지시서.** `manuscript/cheatsheet.json`의 상자 5가 `place_order.goethe`에서 바꿀 자리로 A1의 `if broken: drop, emit Alert`를 인용하고 있어, 진술이 바뀐 뒤 빌드가 "replace 의 글이 place_order.goethe 에 0번 나옵니다"로 멈췄다. 그 인용을 `emit AssumptionAlert`로 고쳤다(한 줄). 원고 `cheatsheet.md`와 상자의 글, 상자의 '검사:' 줄은 그대로이고, 그 밖에 손으로 고친 파일은 없다.
