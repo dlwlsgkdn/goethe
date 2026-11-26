@@ -1000,9 +1000,11 @@ class ExtendedMarkdownTest(unittest.TestCase):
         self.assertEqual([x["line"] for x in items[1]["blocks"]], [8, 12])     # 딸린 블록도 원고의 줄 번호를 지킨다
         self.assertFalse(b[2]["ordered"])
         self.assertTrue(b[3]["ordered"])
+        # 딸린 블록이 있는 목록은 CommonMark 의 느슨한 목록이다. 항목마다 글을 문단으로 찍는다. 딸린 목록은 빽빽한 목록이다
+        self.assertEqual((b[2]["loose"], b[3]["loose"], items[1]["blocks"][1]["loose"]), (True, False, False))
         r = markdown.render(b[2])
-        self.assertTrue(r.startswith("<ul>\n<li>하나</li>\n<li>둘<div class=\"scroll\"><table"))
-        self.assertIn("</table></div><ul>\n<li>안</li>\n</ul></li>\n<li>셋</li>\n</ul>", r)
+        self.assertTrue(r.startswith("<ul>\n<li><p>하나</p></li>\n<li><p>둘</p><div class=\"scroll\"><table"))
+        self.assertIn("</table></div><ul>\n<li>안</li>\n</ul></li>\n<li><p>셋</p></li>\n</ul>", r)
         self.assertEqual(markdown.render(b[3]), "<ol>\n<li>첫</li>\n<li>둘째</li>\n</ol>")
         self.assertEqual(markdown.render(b[4]), "")   # 표지 주석은 찍지 않는다
         self.assertEqual(b[7]["lang"], "python")
@@ -1028,6 +1030,12 @@ class ExtendedMarkdownTest(unittest.TestCase):
             self.assertIn(what, cm.exception.what)
         with self.assertRaises(markdown.MarkdownError):
             markdown.inline("**가**", 1)   # 넓히지 않은 변환기는 강조를 모른다
+        # 기호(→)를 구두점으로 치는지가 CommonMark 0.31 과 GFM 0.29 에서 다르다. 두 판의 읽기가 갈리면 멈춘다
+        for text in ("→**(a)**", "**(a)**→"):
+            with self.subTest(text=text), self.assertRaises(markdown.MarkdownError) as cm:
+                markdown.inline(text, 1, strong=True)
+            self.assertIn("판마다", cm.exception.what)
+        self.assertEqual(markdown.inline("→ **(a)**", 1, strong=True), "→ <strong>(a)</strong>")
 
     def test_unknown_extended_syntax_fails_with_its_line(self):
         cases = [
@@ -1043,12 +1051,37 @@ class ExtendedMarkdownTest(unittest.TestCase):
             ("<b>굵게</b>", 3, "HTML"), ("[링크](x)", 3, "링크"), ("```Python\nx\n```", 3, "언어 표시"),
             ("```python goethe\nx\n```", 3, "언어 표시"), ("| a |\n| --- |\n| 1 |\n- 붙은 목록", 6, "빈 줄"),
             ("- 하나\n\n  - 안\n\n  - 안의 둘", 7, "빈 줄"),
+            # 항목의 글이 다른 블록의 꼴이면 CommonMark 는 항목 안의 블록으로 읽는다
+            ("- # 제목", 3, "제목"), ("- - 하위", 3, "목록"), ("- + 하위", 3, "목록"), ("- 1. 하위", 3, "번호 목록"),
+            ("- 1) 하위", 3, "번호 목록"), ("1. - 하위", 3, "목록"), ("- ---", 3, "가로줄"), ("- - -", 3, "가로줄"),
+            ("- ```", 3, "코드 블록"), ("- 하나\n\n  - ---", 5, "가로줄"),
+            # 번호 목록의 딸린 블록은 표지 너비(세 칸)만큼 들인다. 두 칸이면 CommonMark 에서 목록 밖의 글이다
+            ("1. 하나\n\n  딸린 글", 5, "줄 머리의 공백"), ("1. 하나\n   이어진 글", 4, "3칸"),
+            # 차분 시험(cmark-gfm 과 견줌)이 찾은 것: 빈 줄이 둘 이상이어도 같은 꼴의 항목이면 한 목록이고,
+            # 세 칸까지 들인 ``` 와 더 긴 백틱은 코드 블록을 닫는다
+            ("- 하나\n\n\n- 둘", 6, "빈 줄"), ("```\nx\n  ```\ny\n```", 5, "닫는 줄"), ("```\nx\n````\n```", 5, "닫는 줄"),
+            ("```\nx\n``` \n```", 5, "닫는 줄"),
         ]
         for body, line, what in cases:
             with self.subTest(body=body), self.assertRaises(markdown.MarkdownError) as cm:
                 markdown.document(one_doc(body), extended=True)
             self.assertEqual(cm.exception.line, line)
             self.assertIn(what, cm.exception.what)
+
+    def test_item_blocks_are_indented_by_the_marker_width(self):
+        b = markdown.document(one_doc("1. 하나\n\n   딸린 글\n2. 둘"), extended=True)[1]
+        self.assertEqual([(it["text"], [x["kind"] for x in it["blocks"]]) for it in b["items"]],
+                         [("하나", ["paragraph"]), ("둘", [])])
+        self.assertEqual(markdown.render(b), "<ol>\n<li><p>하나</p><p>딸린 글</p></li>\n<li><p>둘</p></li>\n</ol>")
+        with self.assertRaises(markdown.MarkdownError) as cm:   # 들이지 않은 줄은 항목의 밖이라 상자가 닫히지 않는다
+            markdown.document(one_doc("- 하나\n\n  ```\nx\n  ```"), extended=True)
+        self.assertEqual((cm.exception.line, cm.exception.what), (5, "닫지 않은 코드 블록"))
+
+    def test_table_labels_keep_the_words_of_the_header(self):
+        """좁은 화면의 칸 머리(data-label)는 머리줄이 찍힌 글 그대로다. 인라인 코드 안의 '**' 도 지우지 않는다."""
+        b = markdown.document(one_doc("| `a**b` | **굵게** | `x<y` |\n| --- | --- | --- |\n| 1 | 2 | 3 |"), extended=True)[1]
+        self.assertEqual(b["labels"], ["a**b", "굵게", "x<y"])
+        self.assertIn('data-label="x&lt;y"', markdown.render(b, labels=True))
 
     def test_without_extended_the_document_and_the_chapter_are_unchanged(self):
         """치트북(document)과 장(parse)은 넓힌 구문을 읽지 않는다. 전처럼 모르는 구문에서 멈춘다."""
@@ -1147,12 +1180,16 @@ class GuideTest(unittest.TestCase):
 
     def test_item_blocks_stay_inside_their_item(self):
         """5절의 항목 '함의와 구간은' 에 딸린 표와 목록이 그 항목의 li 안에 있다."""
-        start = self.html.index("<li>함의와 구간은")
-        end = self.html.index("<li><code lang=\"en\" translate=\"no\">or</code>, ", start)
+        start = self.html.index("<li><p>함의와 구간은")
+        end = self.html.index("<li><p><code lang=\"en\" translate=\"no\">or</code>, ", start)
         inner = self.html[start:end]
         self.assertIn('<table class="tb">', inner)
         self.assertIn("<ul>\n<li><code lang=\"en\" translate=\"no\">whenever</code>의 A와", inner)
         self.assertTrue(inner.rstrip().endswith("</ul></li>"))
+        # 그 목록(guide-ai.md 175–197행)은 CommonMark 의 느슨한 목록이라 항목마다 글이 문단이다. 다른 목록은 빽빽하다
+        lists = [b for b in self.blocks if b["kind"] == "list"]
+        self.assertEqual([b["line"] for b in lists if b["loose"]], [175])
+        self.assertEqual(sum(1 for b in lists if not b["loose"]), 6)
 
     def test_markers_are_not_printed(self):
         """표지 주석은 낱말이 아니라 문서를 검사하는 도구의 표지다. 지면에 찍지 않고 판에 그 줄 수를 적는다."""
