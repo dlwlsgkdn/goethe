@@ -48,11 +48,12 @@ Goethe의 작성법을 익히고 프로토타이핑을 해 볼 수 있는 웹 �
 | [`docs/research/`](docs/research/) | 설계의 근거가 된 조사 보고서와 독립 설계안 |
 | [`docs/measurements/`](docs/measurements/) | 단계마다 잰 것. 준비 단계의 AI 초안 통과율, 0단계의 Pyodide 시간과 견본의 폭, 1단계의 자체 검사와 감시 장치, 2단계의 작업실 전환(PG-03)과 틀 다시 쓰기(PG-04), 새 어휘 틀(PG-11) |
 | [`research/`](research/) | 설계와 측정에 쓴 실험 자료. 작업 당시의 기록입니다 |
+| [`manuscript/`](manuscript/) | 조판 지시서. `imposition.json`은 책의 장에 도판을 붙이고, `cheatsheet.json`은 코어 문법 치트북(`site/cheatsheet.html`, 원고 `goethe-lang/docs/cheatsheet.md`)의 상자마다 검사기에 넣을 자리를 적습니다. 빌드가 상자를 돌려 원고의 `검사:` 줄과 맞는지 봅니다 |
 | [`press/`](press/) | 빌드 `build.py`, 격리 실행 층 `runner.py`(빌드와 브라우저가 같은 파일을 씁니다), 테스트 `test_press.py`, 판 번호 `versions.json` |
 | [`frames/`](frames/) | 틀 다섯의 카드(`card.json`), goethe-lang에 짝이 없는 견본, 견본이 있는 네 틀이 함께 쓰는 `common.json`, "새 어휘" 틀의 뼈대(`newvocab/skeleton.goethe`). 문서 승인과 회의실 예약의 견본은 `goethe-lang/tests/fixtures/`에서 읽습니다 |
 | [`static/`](static/) | 작업실과 자체 검사의 지면, 스크립트, 양식, 워커. 고정폭 글꼴 Goethe Mono와 그 `OFL.txt` |
 | [`tools/`](tools/) | 판을 올릴 때만 돌리는 `subset_fonts.py`와, 브라우저 selftest가 쓰는 `selftest_browser.py`. selftest는 GitHub Actions에서 주 1회 예약과 손으로 시작할 때 돌고, 로컬에서는 Playwright가 있는 Python이 있을 때 `scripts/check.sh --full`이 돌립니다. 쓰는 법은 [`tools/README.md`](tools/README.md)에 있습니다 |
-| `site/` | 배포되는 폴더이고 Vercel의 루트입니다. 찍어 낸 것을 커밋합니다. `workshop.html`, `selftest.html`, `engine/`, `static/`, `fonts/`는 빌드가 찍고, 표지 `index.html`과 0단계의 `specimen/`, `lab/`은 손으로 쓴 것입니다. 다만 `lab/expected.json`은 빌드가 찍습니다 |
+| `site/` | 배포되는 폴더이고 Vercel의 루트입니다. 찍어 낸 것을 커밋합니다. `workshop.html`, `selftest.html`, `ch05.html`, `cheatsheet.html`, `engine/`, `static/`, `fonts/`는 빌드가 찍고, 표지 `index.html`과 0단계의 `specimen/`, `lab/`은 손으로 쓴 것입니다. 다만 `lab/expected.json`은 빌드가 찍습니다 |
 | `VERSION`, `CHANGELOG.md` | 모듈의 버전과 변경 기록 |
 
 ## 다음 단계
