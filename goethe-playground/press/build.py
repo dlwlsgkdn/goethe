@@ -1,7 +1,8 @@
 """goethe-playground 의 빌드. 원본과 틀에서 site/ 를 찍는다 (설계 8.2절).
 
-1단계의 빌드에 3단계의 책 찍기(장마다 site/chNN.html)가 붙었다. 표준 라이브러리만 쓰고 Python 3.9 이상에서
-돈다. 0단계의 tools/stage_engine.py 가 하던 일을 넘겨받았다. 만드는 것은 모두 결정적이다(두 번
+1단계의 빌드에 3단계의 책 찍기(장마다 site/chNN.html)가 붙었다. 도판의 인쇄 상태(조판된 표, 판정 줄,
+교정지)는 press/typeset.py 가 짓고, 그 재료는 빌드가 검사기를 격리 실행 층(runner.py)으로 돌려 얻는다.
+표준 라이브러리만 쓰고 Python 3.9 이상에서 돈다. 0단계의 tools/stage_engine.py 가 하던 일을 넘겨받았다. 만드는 것은 모두 결정적이다(두 번
 돌려 같은 바이트). 빌드 시각이나 기계의 경로는 어디에도 찍지 않는다.
 
   site/engine/goethe.<sha256 앞 12자리>.py.txt  goethe-lang/prototype/goethe.py 와 바이트까지 같은 사본 (설계 8.3)
@@ -16,7 +17,8 @@
   site/lab/expected.json                         run_demo.sh 의 명령을 네이티브 CLI 에서 돌린 출력 (0단계 실험 페이지)
   site/workshop.html, site/selftest.html         static/ 의 지면 (그대로 복사)
   site/ch05.html                                 원고 goethe-lang/docs/guide-human.md 의 5장. press/markdown.py 가 읽고
-                                                 manuscript/imposition.json 이 도판을 붙인다 (3단계, PG-05a)
+                                                 manuscript/imposition.json 이 도판을 붙인다 (3단계, PG-05a). 도판은
+                                                 인쇄 상태다: 상태별로 묶은 표, 행 아래의 결과, 판정 줄, 교정지 (PG-05b)
   site/static/*.js, *.css                        static/ 의 스크립트와 양식 (그대로 복사. 책의 양식 book.css 포함)
   site/fonts/                                    static/fonts/ 의 woff2 와 OFL.txt (그대로 복사)
 
@@ -31,6 +33,8 @@
   - 격리 실행 층(runner.py)으로 돌린 견본의 출력이 별도 프로세스의 CLI 출력과 같다.
   - 카드의 "쓸 수 없는 것"은 실제로 통과하지 못한다. 카드의 고침(edits)이 견본에 정확히 한 번씩 들어맞는다.
   - 원고의 장이 변환기가 아는 구문만 쓴다. 조판 지시서가 붙일 자리로 적은 블록이 원고에 정확히 하나 있다.
+  - 도판의 진술을 check 가 종료 0 이나 1 로 읽는다. 격리 실행 층으로 찍은 교정지가 별도 프로세스의 CLI 출력과
+    같다. 조판된 표의 칸이 원문의 칸과 낱말까지 같다(설계 3.2절 조판 원칙 1).
   - 견본이 없는 "새 어휘" 틀(설계 10절 "새 어휘 틀")은 작업실이 대는 뼈대와 함께 돌린다. 읽히는 어휘와 범위에서
     뼈대의 진단만 남는다. 카드의 "잡는 것"은 종료 2 이고, "잡지 못하는 것"은 종료 1 에 뼈대의 진단만 남는다.
 
@@ -74,6 +78,7 @@ PACKAGE = "goethe_lang"   # goethe.py 가 부르는 검사기의 본체. 엔진�
 sys.path.insert(0, HERE)
 import markdown  # noqa: E402
 import runner  # noqa: E402
+import typeset  # noqa: E402
 
 
 class BuildError(Exception):
@@ -530,7 +535,9 @@ def need_keys(obj, allowed, required, where):
 
 
 def part_lines(show, where):
-    """도판이 보일 진술의 원문 한 토막. (파일의 저장소 경로, 첫 줄 번호, 줄 목록) 을 돌려준다.
+    """도판이 보일 진술의 원문 한 토막. (파일의 저장소 경로, 첫 줄 번호, 줄 목록, 진술, 함께 읽는 파일) 을 돌려준다.
+
+    함께 읽는 파일은 검사기가 그 진술과 함께 읽은 어휘와 범위의 경로다. 도판의 check 를 돌릴 때 같은 폴더에 둔다.
 
     절의 범위는 검사기의 파서가 읽은 절 머리의 줄(feat.section_lines)로 정한다. 그 절의 머리줄부터 다음 절의
     머리줄 앞까지이고, 끝의 빈 줄은 뺀다.
@@ -543,7 +550,7 @@ def part_lines(show, where):
     import goethe
     try:
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-            _vocab, feat, _world = goethe.load(path)
+            vocab, feat, world = goethe.load(path)
     except Exception as e:  # noqa: BLE001
         raise BuildError(f"{where}: 검사기가 {show['file']} 을(를) 읽지 못합니다 ({type(e).__name__}).")
     heads = getattr(feat, "section_lines", None)
@@ -555,22 +562,107 @@ def part_lines(show, where):
     body = lines[start - 1:end]
     while body and body[-1].strip() == "":
         body.pop()
-    return rel(path), start, body
+    return rel(path), start, body, feat, [vocab.path, world.path]
+
+
+def run_plate(path, others, where):
+    """도판의 진술을 check 로 돌린다. (argv, 결과, 교정지의 글) 을 돌려준다.
+
+    작업실과 같은 격리 실행 층(runner.py)으로 돌리고, 같은 파일을 별도 프로세스의 CLI 로도 돌려 교정지의 글이
+    글자까지 같은지 본다(결정 16). 인쇄 상태는 해석되는 진술이어야 하므로 종료 2, 3 이면 멈춘다."""
+    files = {}
+    for p in [path] + others:
+        if os.path.dirname(os.path.abspath(p)) != os.path.dirname(os.path.abspath(path)):
+            raise BuildError(f"{where}: 검사기가 다른 폴더의 파일을 함께 읽습니다: {rel(p)}")
+        files[os.path.basename(p)] = read_text(p)
+    argv = ["check", os.path.basename(path)]
+    runs, _count = runner.run_job(files, [argv])
+    got = runs[0]
+    cli = cli_run(engine_tree(), files, [argv])[0]
+    if got["exit"] not in (0, 1) or got["crash"]:
+        raise BuildError(f"{where}: check 가 도판의 진술을 읽지 못합니다 (종료 코드 {got['exit']}).")
+    if (got["stdout"], got["exit"]) != (cli["stdout"], cli["exit"]) or cli["stderr"]:
+        raise BuildError(f"{where}: 격리 실행 층으로 찍은 교정지가 CLI 의 출력과 다릅니다.")
+    return argv, got["result"], got["stdout"]
+
+
+def source_cells(line):
+    """원문의 lifecycle 행 한 줄의 칸. 주석(-- 뒤)을 지우고, 파이프 사이의 글을 양끝 공백을 지우고 공백을 하나로
+    줄여 늘어놓는다. 파서가 주석을 지우는 규칙(-- 의 첫 자리부터 줄 끝까지)과 같다."""
+    at = line.find("--")
+    if at >= 0:
+        line = line[:at]
+    return [" ".join(c.split()) for c in line.rstrip().split("|")[1:-1]]
+
+
+TABLE_ROW = re.compile(r'<tr id="[^"]*-r[^"]*" data-row="([^"]*)"[^>]*>(.*?)</tr>')
+TABLE_CELL = re.compile(r"<t[hd][^>]*>(.*?)</t[hd]>")
+
+
+def printed_rows(table):
+    """조판기가 찍은 표의 HTML 에서 행마다의 칸. {행 번호: [번호, in, 칸…]} 이다.
+
+    in 은 그 행이 든 묶음 머리(<tbody data-in>)에서, 칸은 <th scope="row"> 와 <td> 의 글에서 읽는다. <br> 은
+    쉼표 뒤의 줄바꿈이므로 공백 하나로 읽는다."""
+    out = {}
+    for body in re.findall(r'<tbody data-in="([^"]*)">(.*?)</tbody>', table):
+        state, inner = html.unescape(body[0]), body[1]
+        for rid, cells in TABLE_ROW.findall(inner):
+            texts = [html.unescape(re.sub(r"<[^>]+>", "", c.replace("<br>", " "))) for c in TABLE_CELL.findall(cells)]
+            out[html.unescape(rid)] = texts[:1] + [state] + texts[1:]
+    return out
+
+
+def check_words(feat, lines, start, where, table=None):
+    """조판된 표의 칸이 원문의 칸과 낱말까지 같은지 본다(설계 3.2절 조판 원칙 1). 다르면 멈춘다.
+
+    table(조판기가 찍은 표의 HTML)을 주면 실제로 찍힌 칸을 견준다. 행이 빠졌거나 칸의 차례가 바뀌어도 잡는다.
+    주지 않으면 조판기가 칸을 짓는 중간값(row_cells)을 견준다."""
+    printed = printed_rows(table) if table is not None else None
+    if printed is not None and sorted(printed) != sorted(str(r["id"]) for r in feat.rows):
+        raise BuildError(f"{where}: 조판된 표의 행이 진술의 행과 다릅니다: {sorted(printed)}")
+    for r in feat.rows:
+        src = source_cells(lines[r["line"] - start])
+        if printed is not None:
+            got = printed[str(r["id"])]
+        else:
+            got = [str(r["id"]), ", ".join(r["in"])] + typeset.cell_words(typeset.row_cells(r))
+        if src != got:
+            raise BuildError(f"{where}: 조판된 {r['id']}행의 칸이 원문과 다릅니다: {got} / 원문 {src}")
 
 
 def figure_html(fig, where):
-    """도판 하나. (HTML, 진술 파일의 저장소 경로, 그 파일의 sha256) 을 돌려준다.
+    """도판 하나의 인쇄 상태. (HTML, 진술 파일의 저장소 경로, 그 파일의 sha256) 을 돌려준다.
 
-    3단계의 첫 단위에서는 그 절의 원문만 싣는다. 줄 번호는 CSS 가 data-line 에서 그리므로 도판의 pre 의
-    textContent 는 원문의 그 줄들과 같다."""
-    src, start, body = part_lines(fig["show"], where)
+    조판된 표(typeset.lifecycle_table)와 행 아래의 결과, 원문 보기, 판정 줄, 이 도판 밖, 교정지다(설계 3.1절의
+    차례). 스크립트 없이 읽힌다. 원문 보기는 <details> 라서 스크립트가 없어도 열린다. 원문의 줄 번호는 CSS 가
+    data-line 에서 그리므로 원문 pre 의 textContent 는 원문의 그 줄들과 같다. 교정지 pre 의 textContent 는
+    검사기의 출력과 같다."""
+    src, start, body, feat, others = part_lines(fig["show"], where)
+    if fig["show"]["part"] != "lifecycle":
+        raise BuildError(f"{where}: 3단계의 조판기는 lifecycle 절만 조판합니다: {fig['show']['part']}")
+    path = os.path.join(REPO, *src.split("/"))
+    argv, result, text = run_plate(path, others, where)
     end = start + len(body) - 1
+    fid = f"fig-{fig['id']}"
     name = html_escape(fig["show"]["file"])
+    comments = sum(1 for t in body if "--" in t)
     spans = "".join(f'<span class="l" data-line="{start + k}">{html_escape(t)}\n</span>' for k, t in enumerate(body))
-    page = (f'<figure class="plate" id="fig-{fig["id"]}" data-src="{html_escape(src)}:{start}-{end}">'
-            f'<figcaption>도판 {html_escape(fig["id"])} · <code lang="en" translate="no">{name}</code> {start}–{end}행 · 원문</figcaption>'
-            f'<div class="scroll"><pre class="src" lang="en" translate="no">{spans}</pre></div></figure>')
-    return page, src, sha256(read_bytes(os.path.join(REPO, *src.split("/"))))
+    parts = [f'<figure class="plate" id="{fid}" data-src="{html_escape(src)}:{start}-{end}">',
+             f'<figcaption>도판 {html_escape(fig["id"])} · <code lang="en" translate="no">{name}</code> {start}–{end}행</figcaption>']
+    if comments:
+        parts.append(f'<p class="tnote"><span class="lab">조판자 주</span> 주석 {comments}줄은 원문 보기에 있습니다.</p>')
+    table = typeset.lifecycle_table(feat, result, text, fid)
+    check_words(feat, body, start, where, table)
+    parts += [f'<div class="scroll lcwrap">{table}</div>',
+              f'<details class="srcview"><summary>원문</summary><div class="scroll">'
+              f'<pre class="src" id="{fid}-src" lang="en" translate="no">{spans}</pre></div></details>',
+              typeset.verdict_line(result, text, fid),
+              typeset.outside_line(result, text, fid, "lifecycle"),
+              f'<div class="proof"><p class="ph">교정지 · <code lang="en" translate="no">'
+              f'{html_escape("python3 goethe.py " + " ".join(argv))}</code></p>{typeset.proof_sheet(text, fid)}</div>',
+              "</figure>"]
+    return "".join(p for p in parts if p), src, sha256(read_bytes(path))
 
 
 def html_escape(s):
@@ -604,7 +696,7 @@ def chapter_page(book, title, number, first, last, source_rel, body_html, coloph
 <title>{html_escape(head)} · {html_escape(book)} · Goethe 가제본</title>
 <!--
   press/build.py 가 {source_rel} 의 {first}–{last}행({number}장)과 manuscript/imposition.json 에서 찍었다.
-  손으로 고치지 않는다. 고칠 것은 원고, 조판 지시서, press/markdown.py, static/book.css 다.
+  손으로 고치지 않는다. 고칠 것은 원고, 조판 지시서, press/markdown.py, press/typeset.py, static/book.css 다.
 -->
 <link rel="preload" href="fonts/GoetheMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="static/book.css">
