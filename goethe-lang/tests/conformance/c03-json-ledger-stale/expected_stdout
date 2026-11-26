@@ -335,7 +335,7 @@
       "severity": "warning",
       "label": "주의",
       "kind": null,
-      "message": "승인이 기록 파일 place_order_v2.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 e68079da5a25 를 적으면 승인 뒤의 변경을 감사가 잡습니다",
+      "message": "승인이 기록 파일 place_order_v2.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 f2dc7a21e12d 를 적으면 승인 뒤의 변경을 감사가 잡습니다",
       "who": null,
       "location": {
         "file": "place_order_v2.approval",
@@ -348,7 +348,7 @@
       "trace": null,
       "params": {
         "path": "place_order_v2.approval",
-        "hash": "e68079da5a25"
+        "hash": "f2dc7a21e12d"
       },
       "repairs": {
         "allowed": [
@@ -372,7 +372,7 @@
   "errors": [],
   "warnings": [],
   "feature": "PlaceOrder",
-  "spec_hash": "0e441475d9d5",
+  "spec_hash": "9b0edf24509f",
   "approval": "approved: human, 3 questions",
   "stale": {
     "code": "ledger-stale",
@@ -835,7 +835,7 @@
     "severity": "warning",
     "label": "주의",
     "kind": null,
-    "message": "승인이 기록 파일 place_order_v2.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 e68079da5a25 를 적으면 승인 뒤의 변경을 감사가 잡습니다",
+    "message": "승인이 기록 파일 place_order_v2.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 f2dc7a21e12d 를 적으면 승인 뒤의 변경을 감사가 잡습니다",
     "who": null,
     "location": {
       "file": "place_order_v2.approval",
@@ -848,7 +848,7 @@
     "trace": null,
     "params": {
       "path": "place_order_v2.approval",
-      "hash": "e68079da5a25"
+      "hash": "f2dc7a21e12d"
     },
     "repairs": {
       "allowed": [
@@ -873,7 +873,7 @@
     "path": "place_order_v2.approval",
     "exists": false,
     "hash": null,
-    "current_hash": "e68079da5a25",
+    "current_hash": "f2dc7a21e12d",
     "bound": false
   }
 }

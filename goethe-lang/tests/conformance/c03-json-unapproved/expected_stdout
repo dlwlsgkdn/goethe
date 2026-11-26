@@ -223,7 +223,7 @@
   "errors": [],
   "warnings": [],
   "feature": "PlaceOrder",
-  "spec_hash": "5860e59a0b52",
+  "spec_hash": "27e077f9be45",
   "approval": "unapproved",
   "stale": null,
   "void": null,
@@ -596,7 +596,7 @@
     "path": "c03_unapproved.approval",
     "exists": false,
     "hash": null,
-    "current_hash": "68c87e6485d4",
+    "current_hash": "4ce859402e1b",
     "bound": false
   }
 }

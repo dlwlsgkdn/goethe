@@ -146,6 +146,8 @@
     "file": "examples.json",
     "files": [
       "commerce.goethe",
+      "library.goethe",
+      "library.world",
       "log_late.jsonl",
       "log_ok.jsonl",
       "order_service.py",
@@ -153,13 +155,14 @@
       "place_order.goethe",
       "place_order_missing_row.goethe",
       "place_order_v2.goethe",
+      "refund.world",
       "small.world"
     ],
-    "sha256": "ec9c8ae9736a31762638c8ae0b080a395c7ed719941389dc8798a442411cad88"
+    "sha256": "7821cda700cc75d791e5c99813c2ccf1bd83618ad208a60c40442c13a30da281"
   },
   "frames": {
     "file": "frames.json",
-    "sha256": "ba4bfa973556ca5d8d5f8580e6b9d5c35195c2201bbf43f1e0d0006b41017b52"
+    "sha256": "e76045e0f9226ef9a942592963515b43b32c9b7b13c58aee198232dd212bd407"
   },
   "pyodide": {
     "indexURL": "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/",
