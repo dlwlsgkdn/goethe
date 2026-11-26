@@ -130,7 +130,7 @@ $ python3 goethe.py diff place_order.goethe place_order_v2.goethe
 | --- | --- |
 | `check <기능>` | 닫힘 검사, 유한 범위의 전수 탐색, 불변식, 행별 시나리오, 예시를 검사합니다 |
 | `test <기능> --impl <구현>` | 도달 가능한 모든 상태에서 모든 사건을 구현에 넣어 대조하고, 무작위 실행을 더합니다. 구현은 별도 프로세스와 임시 폴더에서 시간 제한을 두고 돌립니다 |
-| `questions <기능>` | 진술의 변이(부등호, 내보내는 사건, 다음 상태, 조건, 칸 종류)를 만들고, 사람이 답해야 하는 판별 질문만 남깁니다. 기각한 변이와 비활성 문장도 보입니다 |
+| `questions <기능>` | 진술의 변이(부등호, 내보내는 사건, 다음 상태, 조건, 칸 종류, 그리고 불변식·기한·예시에 쓴 `whenever`·`exactly when`·`between`의 함의 방향, 양방향과 한 방향, 구간 끝)를 만들고, 사람이 답해야 하는 판별 질문만 남깁니다. 기각한 변이와 비활성 문장도 보입니다 |
 | `diff <이전> <이후>` | 동작의 차이, 보증의 변화(동작을 바꾸지 않는 글의 변경도), 두 진술의 자체 검사, 이전 예시와의 충돌을 보여주고 판정을 찍습니다. 보증이 약해졌거나, 두 진술의 자체 검사가 실패하거나(범위를 바꾼 새 진술은 이전 범위에서도 탐색하고, 어휘와 범위를 함께 바꿔 그러지 못하면 실패), 예시와 충돌하면 종료 코드 1입니다. 판정 "동치"는 종료 코드 0일 때뿐입니다 |
 | `monitor <기능> <로그>` | 운영 사건 로그를 진술과 대조하고 가정과 기한을 감시합니다 |
 | `audit <기능>` | 문장별 요구 증거와 달성 증거, 신뢰 목록을 보여줍니다 |
@@ -209,18 +209,27 @@ $ python3 goethe.py diff place_order.goethe place_order_v2.goethe
 | `docs/work/claude-code.md` | Claude Code 세션의 작업 |
 | `tests/` | 적합성 묶음, 문서 출력 검사, 진단 레지스트리의 테스트, 같은 인터프리터 입구의 테스트. 쓰는 법은 `tests/README.md`에 있습니다 |
 | `tools/diagnostics_table.py` | `docs/guide-ai.md` §8의 표와 금지 목록을 진단 레지스트리에서 생성합니다. `--check`는 저장소 최상위의 로컬 검사 `scripts/check.sh`가 씁니다 |
-| `prototype/` | 검사기와 주문 접수 예시. 아래 파일이 모두 여기에 있습니다 |
+| `prototype/` | 검사기와 예시 셋(주문 접수, 환불, 도서 대출). 아래 파일이 모두 여기에 있습니다 |
 | `goethe.py` | 검사기의 진입점. `goethe_lang/`의 `main`, `run`, `render`(명령줄과 같은 인터프리터의 입구)와 `load`, `mutants`를 내보냅니다 |
 | `goethe_lang/` | 검사기의 본체. 모듈은 아래 표에 있습니다 |
-| `commerce.goethe` | 어휘 |
+| `commerce.goethe` | 주문 접수와 환불의 어휘 |
 | `place_order.goethe` | 주문 접수 기능의 진술 |
-| `small.world` | 유한 범위: 재고 2종, 장바구니 2개, 주문서 3장, 주문 3건 |
-| `order_service.py` | 구현. `goethe.py`를 참조하지 않는 평범한 코드 |
-| `order_service_buggy.py` | 버그가 하나 있는 구현 |
+| `small.world` | 주문 접수의 유한 범위(`--world`를 주지 않으면 명령이 이것을 씁니다): 재고 2종, 장바구니 2개, 주문서 3장, 주문 3건 |
+| `order_service.py` | 주문 접수의 구현. `goethe.py`를 참조하지 않는 평범한 코드 |
+| `order_service_buggy.py` | 버그가 하나 있는 주문 접수 구현 |
 | `place_order_missing_row.goethe` | 11행을 지운 진술 |
 | `place_order_v2.goethe` | 늦은 승인을 무시하도록 바꾼 변경본 |
 | `log_ok.jsonl`, `log_late.jsonl` | 운영 사건 로그 두 개 |
-| `run_demo.sh`, `demo_output.txt` | 전체 실행과 그 출력 |
+| `refund_order.request.md`, `refund_order.goethe` | 환불 기능의 요청문과 진술. 어휘는 `commerce.goethe`를 함께 씁니다 |
+| `refund.world` | 환불의 유한 범위: 결제된 주문 2건과 그 환불 자리 2개. 명령에 `--world refund.world`를 줍니다 |
+| `refund_service.py` | 환불의 구현 |
+| `refund_service_buggy.py`, `refund_service_buggy_answers.py` | 버그가 하나씩 있는 환불 구현 둘 |
+| `lend_book.request.md`, `lend_book.goethe` | 도서 대출 기능의 요청문과 진술 |
+| `library.goethe` | 도서 대출의 어휘 |
+| `library.world` | 도서 대출의 유한 범위: 회원 2명, 책 2권, 대출 자리 4개. 명령에 `--world library.world`를 줍니다 |
+| `lend_service.py` | 도서 대출의 구현 |
+| `lend_service_buggy.py`, `lend_service_buggy_limit.py`, `lend_service_buggy_overdue.py` | 버그가 하나씩 있는 도서 대출 구현 셋 |
+| `run_demo.sh`, `demo_output.txt` | 주문 접수 예시의 전체 실행과 그 출력 |
 | `test_goethe.py` | 검사기의 회귀 테스트. `python3 -m unittest test_goethe`로 실행합니다 |
 
 검사기 `prototype/goethe_lang/`의 모듈입니다. 위에 있는 모듈은 아래에 있는 모듈을 부르지 않습니다.
