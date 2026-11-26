@@ -1432,8 +1432,8 @@ class FontTest(unittest.TestCase):
         for s in self.record["slices"]:
             self.assertRegex(s["file"], self.tool.SLICE_FILE)
             self.assertEqual(s["file"], "noto-serif-kr-%s-wght-normal.woff2" % s["key"])
-        # 고정폭과 본명조를 합쳐 3단계 조건 6의 한도(1.5MB)는 쪽이 받는 조각만 센다. 커밋된 조각 전부가 그 한도 안이면
-        # 어느 쪽이든 넘지 않는다
+        # 3단계 조건 6의 한도(1.5MB)는 쪽이 받는 조각만 센다(selftest_browser.py 가 쪽마다 잰다). 지금은 커밋된 글꼴
+        # 전부가 그 한도 안이라 어느 쪽이든 넘지 않는다. 뒤 단계에서 조각이 늘어 이 줄이 걸리면 쪽마다 잰 값으로 판단한다
         mono = sum(f["bytes"] for f in self.mono["faces"].values())
         self.assertLessEqual(self.record["bytes"] + mono, 1500000)
 
