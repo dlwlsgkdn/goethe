@@ -491,13 +491,13 @@ table.lc tr.struck a.mn { visibility: hidden; }
 }
 
 /* 문장의 자리(PG-06b)와 문장의 조판(PG-06c. 설계 3.3절 "표 밖의 절"). 절 이름은 작은 표제다. 문장 번호(span.sn)는 왼쪽
-   여백에 내어 건다(720px 미만은 판면 안의 4칸). 문장의 글은 원문의 줄마다 한 블록이고 pre-wrap 으로 접어 이어진 줄을 2칸
+   여백에 내어 건다(720px 미만은 판면 안의 40px. 표의 # 칸과 같은 폭). 문장의 글은 원문의 줄마다 한 블록이고 pre-wrap 으로 접어 이어진 줄을 2칸
    내어쓴다. requires 줄은 방주의 증거 표시(a.mn .ev)다. 문장이 아닌 줄(pre.plain)은 문장의 글과 같은 칸에서 시작한다 */
 .stmts { margin: 0 0 12px; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); padding: 6px 0; }
 .stmts .sh { margin: 6px 0 2px; font-size: 14px; color: var(--sub); }
 .stmts .sh.missing { border-top: 1px dashed var(--rule); border-bottom: 1px dashed var(--rule); }
 .stmts .st { margin: 0 0 6px; }
-.st { display: grid; grid-template-columns: 4ch minmax(0, 1fr); }
+.st { display: grid; grid-template-columns: 40px minmax(0, 1fr); }   /* 번호 칸은 표의 # 칸과 같은 40px */
 .st > * { grid-column: 2; min-width: 0; }
 .st > .sn { grid-column: 1; grid-row: 1; font-family: var(--mono); font-size: 14px; line-height: 1.5; color: var(--sub); }
 figure.plate .stmts pre.stx, .stmts pre.stx { padding: 0; border: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -506,11 +506,11 @@ pre.stx .l { display: block; padding-left: 2ch; text-indent: -2ch; }
 .st.nh > * { grid-column: 1; }
 .st > .gloss { order: 1; }   /* 풀이는 DOM 의 차례대로 방주의 라벨 뒤, 결과 앞이다 */
 @media (max-width: 719px) {
-  /* 왼쪽 여백이 없을 때는 번호 칸(4칸)이 판면 안에 있으므로, 번호 없는 줄도 문장의 글과 같은 칸에서 시작한다 */
-  .stmts > pre.plain, .stmts > .st.nh { margin-left: 4ch; }
+  /* 왼쪽 여백이 없을 때는 번호 칸(40px)이 판면 안에 있으므로, 번호 없는 줄도 문장의 글과 같은 칸에서 시작한다 */
+  .stmts > pre.plain, .stmts > .st.nh { margin-left: 40px; }
 }
 @media (min-width: 720px) {
-  .st:not(.nh) { margin-left: -4ch; }
+  .st:not(.nh) { margin-left: -40px; }
 }
 a.mn .ev { display: block; font-family: var(--mono); font-size: 13px; line-height: 1.5; color: var(--sub); }
 a.mn .lab + .ev, a.mn .more + .ev { margin-top: 1px; }
