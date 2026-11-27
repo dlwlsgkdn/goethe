@@ -25,6 +25,17 @@
                     구현 대조의 세 줄(test)은 진술이 요구한 행 아래에, 로그의 발견(monitor)은 그 문장 아래에 둔다
   parse_error_html  해석 오류: 조판하지 않은 원문, 그 줄의 별색 괘선, 줄 아래의 문장. 종료 3 은 조판자 주
 
+더한 것 (4단계 PG-06c, 기능 파일 전체의 조판. 설계 3.3절):
+  statements_html   문장의 조판: 번호(A1, I1, L1)를 왼쪽 여백에 내어 걸고(span.sn), 문장의 글을 원문의 줄마다 한 블록으로
+                    pre-wrap 과 내어쓰기로 접는다. requires 줄은 방주의 증거 표시(a.mn 안의 span.ev)가 된다. 감사 결과가
+                    있는 도판은 감사의 표시가 그 자리에 선다. 절 안의 문장이 아닌 줄(observes 의 received 따위)도 싣는다
+  grid_html         격자: 상태 × 받는 사건의 칸마다 그 칸을 덮는 행의 번호와 결말, 빈칸은 빈 상자. 접어 둔다
+  link_names, glosses_html
+                    이름 풀이: 정의 이름은 그 행이나 문장 아래의 풀이로 가는 고리이고, 풀이는 어휘의 원문 정의(그 정의가
+                    부르는 정의까지)다. 정의의 글은 부르는 쪽이 glossary 로 넘긴다
+  feature_html      기능 파일 전체: 머리줄, 절마다의 표제와 조판된 문장, lifecycle 의 표와 requires 줄과 격자, 원문의 차례.
+                    부록 가가 싣고 6단계(작업실 본판)의 조판 화면이 다시 쓴다
+
 조판의 원칙 셋(설계 3.2절)을 지킨다. 낱말을 바꾸지 않는다(row_cells 가 짓는 칸의 낱말은 빌드가 원문의 칸과
 견준다). 행의 순서를 바꾸지 않는다. 조판은 파서가 읽은 결과의 함수다. 검사 논리는 없다(설계 8.3절).
 시나리오의 글만 검사기의 goethe_lang.fmt.fmt_trace 를 빌려 쓴다(교정지와 같은 글이 되게).
@@ -379,19 +390,119 @@ def row_marks(by_row, order=None):
     return marks
 
 
-def margin_html(marks, href):
+def margin_html(marks, href, ev=None):
     """방주의 라벨 하나(설계 3.2절 "방주"). 표시가 둘 이상이면 첫 표시와 +n 만 적는다. 첫 표시는 무게가 가장 큰
     것(오류, 주의, 참고의 차례) 가운데 결과의 차례(진단의 차례. 짝 행의 번호는 그 진단의 차례)로 앞선 것이다. 라벨은 그 행이나 문장으로 가는 고리다(3.8절).
 
     방주에는 라벨과 번호만 둔다. 검사기의 문장과 시나리오는 행과 문장 아래에 있다. 1000px 미만에서는 CSS 가 이 라벨을
-    그 줄 아래로 접는다."""
-    if not marks:
+    그 줄 아래로 접는다.
+
+    ev 는 감사 결과가 없는 도판의 증거 표시다(4단계 PG-06c. 설계 3.3절 "requires … 는 방주의 증거 표시가 된다"). (줄 번호, 글)이고
+    글은 원문의 requires 줄 그대로다. 라벨과 같은 상자 안 다음 줄에 늘 보이고 +n 에 세지 않는다. 감사가 있는 도판에서는
+    감사의 표시(evidence_marks)가 그 자리에 선다."""
+    if not marks and not ev:
         return ""
-    first = min(marks, key=lambda m: (m[2], m[3]))
-    text, spot = first[0], first[1]
-    more = f' <span class="more">+{len(marks) - 1}</span>' if len(marks) > 1 else ""
-    return (f'<a class="mn" href="#{esc(href)}" lang="ko" data-marks="{len(marks)}">'
-            f'<span class="lab{" spot" if spot else ""}">{esc(text)}</span>{more}</a>')
+    lab = ""
+    if marks:
+        first = min(marks, key=lambda m: (m[2], m[3]))
+        text, spot = first[0], first[1]
+        more = f' <span class="more">+{len(marks) - 1}</span>' if len(marks) > 1 else ""
+        lab = f'<span class="lab{" spot" if spot else ""}">{esc(text)}</span>{more}'
+    if ev:
+        lab += f'<span class="ev" lang="en" translate="no" data-line="{ev[0]}">{esc(ev[1])}</span>'
+    return f'<a class="mn" href="#{esc(href)}" lang="ko" data-marks="{len(marks)}">{lab}</a>'
+
+
+# ───────────────────────── 이름 풀이 (4단계 PG-06c) ─────────────────────────
+#
+# 조판된 진술 속 정의 이름(all_lines_fit)을 누르면 그 행이나 문장 아래에 어휘의 정의가 펴진다(설계 3.3절 "이름 풀이").
+# 어떤 이름이 정의를 부르는지는 파서가 읽은 식(('call', 이름, 인자) 마디)이 정하고, 글에서는 그 이름의 자리만 찾아 고리로
+# 감싼다. 낱말은 바뀌지 않는다. 정의의 글은 부르는 쪽(press/build.py)이 어휘 파일에서 원문 그대로 뽑아 glossary 로 넘긴다:
+#   {"vocab": 어휘 이름, "defines": {이름: {"line": 머리줄 번호, "lines": [원문의 줄, …], "calls": [그 정의가 부르는 이름, …]}}}
+# 풀이는 스크립트 없이 펴진다. 이름은 풀이로 가는 고리이고, 풀이는 고리의 과녁(:target)일 때만 보인다(static/book.css).
+
+
+def calls_in(obj):
+    """파서가 읽은 식(튜플의 나무)이나 진술의 사전에서 정의를 부르는 이름들. 처음 나온 차례이고 겹치지 않는다."""
+    out = []
+
+    def walk(x):
+        if isinstance(x, tuple):
+            if len(x) == 3 and x[0] == "call" and isinstance(x[1], str):
+                if x[1] not in out:
+                    out.append(x[1])
+            for y in x:
+                walk(y)
+        elif isinstance(x, dict):
+            for y in x.values():
+                walk(y)
+        elif isinstance(x, (list, set, frozenset)):
+            for y in x:
+                walk(y)
+    walk(obj)
+    return out
+
+
+def glossed(obj, glossary):
+    """obj 가 부르는 이름 가운데 어휘의 정의가 있는 것."""
+    defs = (glossary or {}).get("defines") or {}
+    return [n for n in calls_in(obj) if n in defs]
+
+
+def gloss_id(fig, place, name):
+    return f"{fig}-g-{place}-{re.sub(r'[^A-Za-z0-9_-]+', '-', name)}"
+
+
+def link_names(text, names, fig, place):
+    """글 text 를 HTML 로 옮기되, names 의 이름이 부름(이름 바로 뒤의 '(')으로 나오는 자리를 그 풀이로 가는 고리로 감싼다."""
+    if not names:
+        return esc(text)
+    pat = re.compile(r"(?<![A-Za-z0-9_.])(" + "|".join(re.escape(n) for n in sorted(names, key=len, reverse=True)) + r")(?=\()")
+    out, at = [], 0
+    for m in pat.finditer(text):
+        out.append(esc(text[at:m.start()]))
+        out.append(f'<a class="nm" href="#{esc(gloss_id(fig, place, m.group(1)))}">{esc(m.group(1))}</a>')
+        at = m.end()
+    out.append(esc(text[at:]))
+    return "".join(out)
+
+
+def gloss_chain(name, glossary):
+    """name 의 정의와, 그 정의가 부르는 정의들(차례로, 겹치지 않게)."""
+    defs = (glossary or {}).get("defines") or {}
+    out = []
+
+    def walk(n):
+        if n in defs and n not in out:
+            out.append(n)
+            for c in defs[n].get("calls") or []:
+                walk(c)
+    walk(name)
+    return out
+
+
+def gloss_inner(name, glossary):
+    """이름 하나의 풀이: 어휘의 이름과 정의의 원문(그 정의가 부르는 정의까지). 줄바꿈은 문자 참조(&#10;)로 적어 조각의
+    HTML 이 한 줄이게 한다(표의 HTML 을 줄 단위로 읽는 빌드의 대조가 있다)."""
+    defs = glossary["defines"]
+    vocab = glossary.get("vocab")
+    head = (f'<p class="gh"><span class="lab">이름 풀이</span> {code(name)}'
+            + (f' · 어휘 {code(vocab)}' if vocab else "") + "</p>")
+    body = "".join(f'<pre class="def" lang="en" translate="no" data-vline="{defs[n]["line"]}">{"&#10;".join(esc(t) for t in defs[n]["lines"])}</pre>'
+                   for n in gloss_chain(name, glossary))
+    return head + body
+
+
+def glosses_html(names, glossary, fig, place, row=False):
+    """행이나 문장 아래의 풀이들. 표의 행이면 표의 행(tr)으로 짓는다."""
+    out = []
+    for n in names:
+        gid = gloss_id(fig, place, n)
+        if row:
+            out.append(f'<tr class="gloss" id="{esc(gid)}"><td></td><td colspan="4" lang="ko">{gloss_inner(n, glossary)}</td></tr>')
+        else:
+            out.append(f'<div class="gloss" id="{esc(gid)}" lang="ko">{gloss_inner(n, glossary)}</div>')
+    return "".join(out)
 
 
 # ───────────────────────── 표 ─────────────────────────
@@ -399,11 +510,14 @@ def margin_html(marks, href):
 TEXT_PX = 612        # 판면 34em (설계 3.1절). 이보다 넓은 표는 방주 자리까지 넓히고 라벨을 행 아래로 내린다(3.3절)
 
 
-def lifecycle_table(feat, result, text, fig):
+def lifecycle_table(feat, result, text, fig, glossary=None):
     """lifecycle 절의 조판(설계 3.3절). feat 의 행을 상태별로 묶은 괘선 표와, 행 아래의 결과, 행의 방주 라벨이다.
 
     fig 는 도판의 id(예: fig-5-1)이고, 행의 id 는 <fig>-r<행 번호>, 교정지 줄의 id 는 <fig>-p<줄 번호> 다. 방주의 라벨은
     행의 마지막 칸 끝에 둔다(a.mn). 행 번호 칸은 살아 있는 도판에서 지우기 단추가 차지하기 때문이다.
+
+    glossary 를 주면 when 칸의 정의 이름이 그 행 아래의 이름 풀이(tr.gloss)로 가는 고리가 된다(PG-06c). 살아 있는 도판은
+    워커가 표를 다시 지으므로 주지 않는다(워커에는 어휘의 원문 풀이가 없다).
     """
     rows = feat.rows
     where = proof_map(result, proof_lines(text))
@@ -440,13 +554,15 @@ def lifecycle_table(feat, result, text, fig):
                 attrs += f' data-line="{r["line"]}"'
             mn = margin_html(marks.get(str(r["id"]), []), rid)
             lead, mn = (mn, "") if wide else ("", mn)   # 넓은 표는 라벨을 행 아래로 내린다(설계 3.3절)
+            names = glossed(r.get("guard"), glossary) if "end" not in c else []
             if "end" in c:
                 cells = f'<td>{on}</td><td colspan="3" class="end">{esc(c["end"])}{mn}</td>'
             else:
-                cells = (f'<td>{on}</td><td>{esc(c["when"])}</td><td>{esc(c["next"])}</td>'
+                cells = (f'<td>{on}</td><td>{link_names(c["when"], names, fig, "r" + str(r["id"]))}</td><td>{esc(c["next"])}</td>'
                          f'<td>{"<br>".join(esc(t) for t in c["emits"])}{mn}</td>')
             out.append(f'<tr {attrs}><th scope="row" class="no">{esc(r["id"])}</th>{cells}</tr>')
             out.append(notes_row(by_row.get(str(r["id"]), []), fig, where, lead))
+            out.append(glosses_html(names, glossary, fig, "r" + str(r["id"]), row=True))
         # 빈칸은 그 상태 묶음 끝의 점선 빈 행이다. 어디가 빠졌는지는 원문이 말하지 않으므로 묶음 끝에 둔다
         for (st, ev), ds in by_cell.items():
             if st in [s.strip() for s in state.split(",")] and (st, ev) not in seen_cells:
@@ -479,13 +595,75 @@ def empty_row(state, event, ds, fig, where, wide=False, order=None):
             f'<td>{esc(event)}</td><td></td><td></td><td>{mn}</td></tr>' + notes_row(ds, fig, where, lead))
 
 
-# ───────────────────────── 문장의 자리 ─────────────────────────
+# ───────────────────────── 격자 (4단계 PG-06c) ─────────────────────────
+
+
+END_WORD = {"ignored": "ignored", "impossible": "impossible", "handled": "handled"}   # 네 칸짜리 행의 결말. 원문의 첫 낱말이다
+
+
+def grid_html(feat, states, fig, result=None):
+    """lifecycle 의 격자(설계 3.3절 "격자 도판"): 상태 × 받는 사건의 칸마다 그 칸을 덮는 행의 번호와 결말이고, 빈칸은 빈 상자다.
+
+    접어 둔다(<details>). 재료는 파서의 행 목록이다. 상태는 states(어휘가 정한 상태의 차례. 부르는 쪽이 어휘에서 넘긴다)에
+    행에만 나오는 상태를 더하고, 사건은 observes 의 received 에 행에만 나오는 사건을 더한다. 결말은 다음 상태나 네 칸짜리
+    행의 첫 낱말(ignored, impossible, handled)이다. 행 번호는 표의 그 행으로 가는 고리이고, 결과에 빈칸의 진단이 있으면
+    빈 상자는 표의 점선 빈 행으로 가는 고리다. 검사 논리는 없다: 칸을 덮는 행을 늘어놓을 뿐 겹침이나 조건은 보지 않는다."""
+    rows = feat.rows
+    sts = list(states or [])
+    evs = list(getattr(feat, "received", None) or [])
+    for r in rows:
+        sts += [x for x in r["in"] if x not in sts]
+        evs += [x for x in r["on"] if x not in evs]
+    cover = {}
+    for r in rows:
+        for st in r["in"]:
+            for ev in r["on"]:
+                cover.setdefault((st, ev), []).append(r)
+    by_cell = located(result or {}, "lifecycle")[1]
+    empties = sum(1 for st in sts for ev in evs if (st, ev) not in cover)
+    total = len(sts) * len(evs)
+    head = "".join(f'<th scope="col">{esc(ev)}</th>' for ev in evs)
+    body = []
+    for st in sts:
+        cells = []
+        for ev in evs:
+            rs = cover.get((st, ev))
+            if rs:
+                cells.append("<td>" + "<br>".join(
+                    f'<a href="#{esc(fig)}-r{esc(r["id"])}">{esc(r["id"])}</a> '
+                    f'{esc(r["next"] if r["kind"] == "transition" else END_WORD.get(r["kind"], r["kind"]))}' for r in rs) + "</td>")
+            else:
+                box = '<span class="box" lang="ko">빈칸</span>'
+                if (st, ev) in by_cell:
+                    box = f'<a href="#{esc(cell_id(fig, st, ev))}">{box}</a>'
+                cells.append(f'<td class="void">{box}</td>')
+        body.append(f'<tr><th scope="row">{esc(st)}</th>{"".join(cells)}</tr>')
+    cap = f"상태 {len(sts)} × 사건 {len(evs)} = {total}칸 · 빈칸 {empties}"
+    return (f'<details class="grid" id="{esc(fig)}-grid"><summary>격자 · {esc(cap)}</summary><div class="scroll">'
+            f'<table class="grid" lang="en" translate="no"><caption lang="ko">상태(행) × 받는 사건(열). 칸마다 그 칸을 덮는 행의 번호와 결말</caption>'
+            f'<thead><tr><td></td>{head}</tr></thead><tbody>{"".join(body)}</tbody></table></div></details>')
+
+
+# ───────────────────────── 문장의 자리와 조판 ─────────────────────────
 #
 # 표 밖의 절(가정, 타이머, 불변식, 기한, 위임, 관할 밖, 예시)에 걸린 결과는 그 문장 아래에 둔다(설계 3.4절 2, 표의 3과 8).
-# 문장은 원문의 줄 그대로 싣는다. 문장의 조판(내어 건 번호, 증거 표시, 이름 풀이)은 4단계의 다음 단위(PG-06c)가 짓고,
-# 이 자리(div.st 의 id 와 data-statement, 그 아래의 결과, 방주의 라벨)는 그 조판이 그대로 쓴다.
+# 자리(div.st 의 id 와 data-statement, 그 아래의 결과, 방주의 라벨)는 4단계 PG-06b 의 것이다. PG-06c 가 그 자리 안의 문장을
+# 조판한다(설계 3.3절 "표 밖의 절"): 문장 번호(A1, I1, L1)는 왼쪽 여백에 내어 걸고(span.sn), 문장의 글은 원문의 줄마다 한
+# 블록이고 pre-wrap 과 내어쓰기로 판면 안에서 접는다. requires 줄은 방주의 증거 표시가 된다. 주석(-- 뒤)은 싣지 않는다.
+# 낱말은 바꾸지 않는다: 줄마다 data-line 을 달고, 빌드가 그 줄의 낱말을 원문의 줄과 견준다(press/build.py 의 check_lines).
 
 STATUS = {"met": "충족", "trusted": "신뢰", "unmet": "미달"}   # 감사 표의 상태 낱말. 검사기가 찍는 낱말과 같다(test_press)
+
+
+def strip_comment(line):
+    """줄에서 주석(-- 의 첫 자리부터 줄 끝까지)을 지운다. 검사기가 주석을 지우는 규칙과 같다."""
+    at = line.find("--")
+    return line[:at] if at >= 0 else line
+
+
+def statements_of(feat):
+    """{문장 번호: 파서가 읽은 문장의 사전}."""
+    return {st["id"]: st for _sec, attr in SECTION_OF for st in getattr(feat, attr, None) or []}
 
 
 def statement_spans(feat, lines):
@@ -504,6 +682,39 @@ def statement_spans(feat, lines):
     return out
 
 
+def requires_words(line):
+    """'requires checked, tested' 꼴의 줄이면 그 낱말들, 아니면 None."""
+    w = strip_comment(line).replace(",", " ").split()
+    return set(w[1:]) if w[:1] == ["requires"] and len(w) > 1 else None
+
+
+def statement_lines(lines, a, b, sid, requires=None):
+    """문장 하나(a~b 줄)의 조판 재료. (번호를 내어 걸었는가, [(줄 번호, 글)], requires 줄 (줄 번호, 글) 또는 None) 이다.
+
+    첫 줄의 맨 앞 낱말이 파서가 읽은 문장 번호이면 그것을 떼어 내어 걸고, 글은 번호 뒤의 글이다. 이어진 줄은 첫 줄의 글이
+    시작하는 칸까지 들여쓰기를 걷는다(그보다 더 들인 칸은 남긴다). 주석은 지우고, 주석과 빈 줄뿐인 줄은 뺀다. 파서가 읽은
+    요구 증거(requires)와 낱말이 같은 requires 줄 하나는 글에서 빼어 방주로 보낸다."""
+    first = strip_comment(lines[a - 1]).rstrip()
+    body = first.lstrip()
+    col = len(first) - len(body)
+    hung = body.split()[:1] == [sid]
+    if hung:
+        rest = body[len(sid):]
+        body = rest.lstrip()
+        col += len(sid) + len(rest) - len(body)
+    out, req = [(a, body)], None
+    for n in range(a + 1, b + 1):
+        t = strip_comment(lines[n - 1]).rstrip()
+        if not t.strip():
+            continue
+        lead = len(t) - len(t.lstrip())
+        if req is None and requires and requires_words(t) == set(requires):
+            req = (n, t.strip())
+            continue
+        out.append((n, t[min(lead, col):]))
+    return hung, out, req
+
+
 def evidence_marks(audit):
     """감사 결과에서 문장마다의 증거 표시: {문장 번호: ((글, 별색, 순위), 그 행의 진단)}. 글은 '<requires> <상태>'다
     (설계 3.4절 표의 8: "증거는 문장 옆 방주에 requires 낱말과 충족/미달")."""
@@ -515,19 +726,56 @@ def evidence_marks(audit):
     return out
 
 
-def statements_html(feat, lines, result, text, fig, sections, audit=None, only_marked=False):
+def plain_html(items, fig, glossary=None):
+    """문장이 아닌 줄들(observes 의 received 따위, policy 의 none)의 조판: 들여쓰기를 걷은 원문의 줄."""
+    if not items:
+        return ""
+    return ('<pre class="stx plain" lang="en" translate="no">'
+            + "".join(f'<span class="l" data-line="{n}">{esc(t)}\n</span>' for n, t in items) + "</pre>")
+
+
+def statement_block(st_dict, sec, sid, a, b, lines, fig, ds, own, order, where, glossary=None):
+    """문장 하나의 조판(div.st). own 은 감사의 증거 표시(evidence_marks 의 값)이고 없으면 requires 줄을 증거 표시로 둔다."""
+    hung, body, req = statement_lines(lines, a, b, sid, (st_dict or {}).get("requires"))
+    names = glossed({k: v for k, v in (st_dict or {}).items() if k not in ("id", "text", "line")}, glossary)
+    place = "s" + sid
+    marks = ([own[0]] if own else []) + diag_marks([d for d in ds if not (own and own[1] == d)], order)
+    st_id = f"{fig}-s{sid}"
+    sn = f'<span class="sn" lang="en" translate="no" data-line="{a}">{esc(sid)}</span> ' if hung else ""
+    text = "".join(f'<span class="l" data-line="{n}">{link_names(t, names, fig, place)}\n</span>' for n, t in body)
+    ev = None if own else req
+    nh = "" if hung else ' nh'   # 번호를 내어 걸지 못한 문장(timer T1 : … 처럼 번호가 맨 앞이 아닌 줄)은 판면의 첫 칸에서 시작한다
+    return (f'<div class="st{nh}" id="{esc(st_id)}" data-statement="{esc(sid)}" data-section="{esc(sec)}">{sn}'
+            f'<pre class="stx" lang="en" translate="no">{text}</pre>'
+            + margin_html(marks, st_id, ev)
+            + glosses_html(names, glossary, fig, place)
+            + (f'<div class="res" lang="ko">{"".join(note_html(d, fig, where) for d in ds)}</div>' if ds else "")
+            + "</div>")
+
+
+def section_bounds(feat, lines, sec):
+    """절 sec 의 (머리줄, 끝 줄). 끝 줄은 다음 절 머리의 앞이다."""
+    heads = getattr(feat, "section_lines", None) or {}
+    h = heads[sec]
+    return h, min([ln for ln in heads.values() if ln > h] + [len(lines) + 1]) - 1
+
+
+def statements_html(feat, lines, result, text, fig, sections, audit=None, only_marked=False, glossary=None):
     """표 밖의 절의 문장과 그 아래의 결과(설계 3.4절 2). sections 의 절을 원문의 차례로 싣는다.
 
-    절마다 머리줄(원문 그대로)을 작은 표제로 두고, 문장마다 div.st(id <fig>-s<번호>)에 원문의 줄과 방주의 라벨과 그
-    문장에 걸린 결과를 둔다. 절 머리에 걸린 결과(절 누락 따위)는 그 표제 아래에 둔다. 진술에 없는 절이 빠졌다는 진단이
-    있으면 정해진 차례의 제자리에 점선 절 머리를 둔다(3.4절 표의 2). audit(감사 결과)를 주면 문장마다 증거 표시를 방주에
-    둔다. only_marked 이면 결과나 증거 표시가 있는 문장만 싣는다."""
+    절마다 머리줄(원문 그대로)을 작은 표제로 두고, 문장마다 div.st(id <fig>-s<번호>)에 조판된 문장과 방주의 라벨과 그
+    문장에 걸린 결과를 둔다. 절 안의 문장이 아닌 줄(observes 의 received 따위)은 원문의 차례 그 자리에 둔다. 절 머리에 걸린
+    결과(절 누락 따위)는 그 표제 아래에 둔다. 진술에 없는 절이 빠졌다는 진단이 있으면 정해진 차례의 제자리에 점선 절 머리를
+    둔다(3.4절 표의 2). audit(감사 결과)를 주면 문장마다 감사의 증거 표시를 방주에 두고, 주지 않으면 원문의 requires 줄을
+    둔다. only_marked 이면 결과나 감사의 증거 표시가 있는 문장만 싣는다(문장이 아닌 줄은 싣지 않는다). glossary 를 주면
+    정의 이름이 이름 풀이로 가는 고리가 된다."""
     where = proof_map(result, proof_lines(text))
     _r, _c, head, _away, by_stmt = located(result, sections)
     order = result_order(result)
     ev = evidence_marks(audit)
     heads = getattr(feat, "section_lines", None) or {}
     spans = statement_spans(feat, lines)
+    sts = statements_of(feat)
     missing = {(d.get("params") or {}).get("section") for d in head if d.get("code") == "missing-section"}
     out = ['<div class="stmts">']
     bound = [d for d in head if d.get("code") == "truncated"]   # 탐색의 상태 상한: 도판 머리의 조판자 주
@@ -541,7 +789,7 @@ def statements_html(feat, lines, result, text, fig, sections, audit=None, only_m
             if not mine and not sec_head:
                 continue
         if sec in heads:
-            hl = lines[heads[sec] - 1].split("--")[0].rstrip()
+            hl = strip_comment(lines[heads[sec] - 1]).rstrip()
             out.append(f'<p class="sh" id="{esc(fig)}-h-{esc(sec)}" data-line="{heads[sec]}">{code(hl)}</p>')
         elif sec in missing:
             out.append(f'<p class="sh missing" id="{esc(fig)}-h-{esc(sec)}">{code(sec)}</p>')
@@ -549,17 +797,79 @@ def statements_html(feat, lines, result, text, fig, sections, audit=None, only_m
             sid = f"{fig}-h-{sec}"
             out.append(f'<div class="res" lang="ko">' + margin_html(diag_marks(sec_head, order), sid)
                        + "".join(note_html(d, fig, where) for d in sec_head) + "</div>")
-        for _sec, sid, a, b in mine:
-            ds = by_stmt.get(sid, [])
-            own = ev.get(sid)
-            marks = ([own[0]] if own else []) + diag_marks([d for d in ds if not (own and own[1] == d)], order)
-            st_id = f"{fig}-s{sid}"
-            spans_html = "".join(f'<span class="l" data-line="{n}">{esc(lines[n - 1])}\n</span>' for n in range(a, b + 1))
-            out.append(f'<div class="st" id="{esc(st_id)}" data-statement="{esc(sid)}" data-section="{esc(sec)}">'
-                       f'<pre class="src stx" lang="en" translate="no">{spans_html}</pre>'
-                       + margin_html(marks, st_id)
-                       + (f'<div class="res" lang="ko">{"".join(note_html(d, fig, where) for d in ds)}</div>' if ds else "")
-                       + "</div>")
+        covered = {n for _s, _i, a, b in mine for n in range(a, b + 1)}
+        plain = []
+        if sec in heads and not only_marked:
+            h, e = section_bounds(feat, lines, sec)
+            covered |= {n for _s, _i, a, b in spans if _s == sec for n in range(a, b + 1)}
+            plain = [(n, strip_comment(lines[n - 1]).strip()) for n in range(h + 1, e + 1)
+                     if n not in covered and strip_comment(lines[n - 1]).strip()]
+        items = sorted([(a, "st", sp) for sp in mine for a in [sp[2]]] + [(n, "pl", (n, t)) for n, t in plain],
+                       key=lambda x: x[0])
+        run = []
+        for _n, kind, item in items:
+            if kind == "pl":
+                run.append(item)
+                continue
+            out.append(plain_html(run, fig))
+            run = []
+            _sec, sid, a, b = item
+            out.append(statement_block(sts.get(sid), sec, sid, a, b, lines, fig, by_stmt.get(sid, []), ev.get(sid), order,
+                                       where, glossary))
+        out.append(plain_html(run, fig))
+    out.append("</div>")
+    return "".join(out)
+
+
+# ───────────────────────── 기능 파일 전체의 조판 (4단계 PG-06c) ─────────────────────────
+
+
+def lifecycle_requires_line(feat, lines):
+    """lifecycle 절의 requires 줄 (줄 번호, 글). 파서가 읽은 요구 증거와 낱말이 같은 줄이다. 없으면 None."""
+    req = getattr(feat, "lifecycle_requires", None)
+    if not req or "lifecycle" not in (getattr(feat, "section_lines", None) or {}):
+        return None
+    h, e = section_bounds(feat, lines, "lifecycle")
+    for n in range(e, h, -1):
+        if requires_words(lines[n - 1]) == set(req):
+            return n, strip_comment(lines[n - 1]).strip()
+    return None
+
+
+def feature_html(feat, lines, fig, result=None, text="", audit=None, glossary=None, states=None):
+    """기능 파일 전체의 조판(설계 3.3절. 10절 4단계의 산출물 "기능 파일 전체의 조판"). 부록 가가 싣고, 6단계의 조판 화면이
+    다시 쓴다.
+
+    머리줄(feature, approved:)은 원문의 줄 그대로, 절은 원문의 차례로 둔다. lifecycle 은 조판된 표(lifecycle_table)와 그
+    requires 줄과 접어 둔 격자(grid_html)이고, 표 밖의 절은 조판된 문장(statements_html)이고, 그 밖의 절(policy)은 머리와
+    원문의 줄이다. result 와 text 를 주면 결과가 그 자리에 놓인다(없으면 결과 없이 진술만이다). 주석은 싣지 않으므로 머리에
+    "주석 n줄은 원문 보기에 있습니다"를 적는다(설계 3.2절 조판 원칙 3). id 는 fig 를 앞에 단다."""
+    result = result or {}
+    heads = sorted((ln, sec) for sec, ln in (getattr(feat, "section_lines", None) or {}).items())
+    first = heads[0][0] if heads else len(lines) + 1
+    out = [f'<div class="ftype" id="{esc(fig)}">']
+    comments = sum(1 for t in lines if "--" in t)
+    if comments:
+        out.append(f'<p class="tnote"><span class="lab">조판자 주</span> 주석 {comments}줄은 원문 보기에 있습니다.</p>')
+    top = [(n, strip_comment(lines[n - 1]).rstrip()) for n in range(1, first) if strip_comment(lines[n - 1]).strip()]
+    if top:
+        out.append('<pre class="stx fhead" lang="en" translate="no">'
+                   + "".join(f'<span class="l" data-line="{n}">{esc(t)}\n</span>' for n, t in top) + "</pre>")
+    for ln, sec in heads:
+        if sec == "lifecycle":
+            out.append(f'<div class="scroll lcwrap">{lifecycle_table(feat, result, text, fig, glossary)}</div>')
+            req = lifecycle_requires_line(feat, lines)
+            if req:
+                out.append(f'<p class="req"><span class="ev" lang="en" translate="no" data-line="{req[0]}">{esc(req[1])}</span></p>')
+            out.append(grid_html(feat, states, fig, result))
+        elif sec in STATEMENT_SECTIONS:
+            out.append(statements_html(feat, lines, result, text, fig, sec, audit, glossary=glossary))
+        else:
+            h, e = section_bounds(feat, lines, sec)
+            hl = strip_comment(lines[h - 1]).rstrip()
+            body = [(n, strip_comment(lines[n - 1]).strip()) for n in range(h + 1, e + 1) if strip_comment(lines[n - 1]).strip()]
+            out.append(f'<div class="stmts"><p class="sh" id="{esc(fig)}-h-{esc(sec)}" data-line="{h}">{code(hl)}</p>'
+                       + plain_html(body, fig) + "</div>")
     out.append("</div>")
     return "".join(out)
 

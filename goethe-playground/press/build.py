@@ -26,7 +26,9 @@
   site/index.html, ch01.html … ch12.html, answers.html, appendix-a.html, appendix-b.html, colophon.html
                                                  책의 쪽(4단계, PG-06a). 원고 전체를 press/markdown.py 의 book 으로 읽고
                                                  manuscript/imposition.json 이 쪽을 짠다: 차례(원고의 쪽 머리와 앞붙이),
-                                                 장 열둘, 연습 1의 답, 부록 가(예시 전문), 부록 나(데모 9단계의 교정지), 판권
+                                                 장 열둘, 연습 1의 답, 부록 가(예시 전문), 부록 나(데모 9단계의 교정지), 판권.
+                                                 부록 가의 기능 파일은 기능 파일 전체의 조판(press/typeset.py 의 feature_html)을
+                                                 먼저 싣고 원문을 접어 둔다 (PG-06c)
   site/cheatsheet.html                           코어 문법 치트북. 원고 goethe-lang/docs/cheatsheet.md 를 press/markdown.py 의
                                                  document 로 읽어 책과 같은 판면의 한 쪽으로 찍는다. 살아 있는 도판은 없다.
                                                  manuscript/cheatsheet.json 이 원고의 상자마다 넣을 자리를 적는다 (PG-13)
@@ -65,6 +67,9 @@
   - 글꼴(PG-05d): 싣는 글꼴 파일이 기록의 해시와 크기와 같다. book.css 의 본명조 구간이 기록에서 지은 글과 같다.
     판에 찍히는 글자(장의 쪽, 살아 있는 도판의 견본, book.js 의 글)가 모두 커밋된 글꼴에 있다. 본문 글자는 그 글자를
     unicode-range 에 담은 본명조 조각의 cmap 에, 고정폭 글자는 Goethe Mono 의 글자 목록에 있어야 한다(설계 8.2절).
+  - 기능 파일 전체의 조판(PG-06c): 조판된 문장과 줄(data-line 을 단 것)의 낱말이 원문의 그 줄에서 주석을 지운 낱말과 같다.
+    부록 가의 기능 파일은 원문에서 글이 남는 줄이 모두 조판에 있고(lifecycle 의 표는 행의 칸을, 머리줄은 표의 캡션을 견준다),
+    이름 풀이의 정의는 press/lexicon.py 가 파서가 읽은 대로 뽑은 원문이다(설계 3.2절 조판 원칙 1).
   - AI용 작성법(PG-14): guide-ai.md 가 변환기가 아는 구문(넓힌 구문)만 쓴다. 생성 구간의 표지가 짝이 맞는다.
   - 도메인별 어휘 정리(PG-15): 예시 어휘마다 검사기의 파서가 읽는다. 원문에서 찾은 필드의 줄과 정의의 머리줄이 파서가 읽은
     것과 같다(press/lexicon.py).
@@ -675,6 +680,128 @@ def check_words(feat, lines, start, where, table=None):
             raise BuildError(f"{where}: 조판된 {r['id']}행의 칸이 원문과 다릅니다: {got} / 원문 {src}")
 
 
+class _LineText(html.parser.HTMLParser):
+    """조판된 조각에서 data-line 을 단 요소마다의 글. 표(table)와 그 행(tr)의 data-line 은 보지 않는다(표의 칸은 check_words 가
+    본다). 이름 풀이(data-vline)와 격자는 원문의 줄이 아니므로 들지 않는다."""
+    VOID = {"br", "col", "img", "hr", "input", "meta", "link", "wbr", "source"}
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.stack, self.texts, self.order, self.in_table, self.caption = [], {}, [], 0, None
+
+    def handle_starttag(self, tag, attrs):
+        if tag in self.VOID:
+            return
+        a = dict(attrs)
+        if tag == "table":
+            self.in_table += 1
+        if tag == "caption" and self.in_table == 1 and self.caption is None:
+            self.caption = ""
+            self.stack.append((tag, "caption"))
+            return
+        n = int(a["data-line"]) if "data-line" in a and tag != "tr" and not self.in_table else None
+        if n is not None:
+            if n not in self.texts:
+                self.texts[n] = ""
+                self.order.append(n)
+            else:
+                self.texts[n] += " "   # 같은 줄의 다음 조각(내어 건 번호 뒤의 글)은 낱말이 따로다
+        self.stack.append((tag, n))
+
+    def handle_endtag(self, tag):
+        if tag in self.VOID:
+            return
+        if tag == "table":
+            self.in_table -= 1
+        while self.stack:
+            t, _n = self.stack.pop()
+            if t == tag:
+                break
+
+    def handle_data(self, data):
+        for _t, n in reversed(self.stack):
+            if n == "caption":
+                self.caption += data
+                return
+            if n is not None:
+                self.texts[n] += data
+                return
+
+
+def words(s):
+    return s.split()
+
+
+def check_lines(fragment, lines, where, want=None):
+    """조판된 조각(문장, 표 밖의 줄, 머리줄, requires 의 증거 표시)의 글이 원문의 줄과 낱말까지 같은지 본다(설계 3.2절 조판 원칙 1).
+
+    조판기는 원문의 줄마다 data-line 을 단다. 줄마다 그 요소들의 글을 이어 붙인 낱말이, 그 원문 줄에서 주석을 지운 낱말과
+    같아야 한다. 내어 건 문장 번호(span.sn)는 그 줄의 첫 낱말이다. want(줄 번호의 모음)를 주면 그 줄이 모두 조판에 있어야
+    한다. 다르면 멈춘다. 돌려주는 것은 조판된 표의 캡션 글(없으면 None)이다."""
+    p = _LineText()
+    p.feed(fragment)
+    p.close()
+    for n in p.order:
+        if not 1 <= n <= len(lines):
+            raise BuildError(f"{where}: 조판된 글이 원문에 없는 {n}번째 줄을 가리킵니다.")
+        src = words(typeset.strip_comment(lines[n - 1]))
+        if words(p.texts[n]) != src:
+            raise BuildError(f"{where}: 조판된 {n}번째 줄의 낱말이 원문과 다릅니다: {words(p.texts[n])} / 원문 {src}")
+    if want is not None:
+        lost = sorted(set(want) - set(p.order))
+        if lost:
+            raise BuildError(f"{where}: 원문의 줄이 조판에서 빠졌습니다: {', '.join(map(str, lost))}행")
+    return p.caption
+
+
+def check_feature_words(feat, lines, fragment, where):
+    """기능 파일 전체의 조판(typeset.feature_html)이 원문의 낱말을 빠짐없이, 바꾸지 않고 싣는지 본다.
+
+    lifecycle 의 머리줄은 표의 캡션과, 표의 행은 check_words 가 원문의 칸과 견준다. 표의 머리줄(| # | in | …)은 in 칸을 묶음
+    머리로 올린 표의 머리행이 대신한다. 그 밖의 줄 가운데 주석을 지우고 글이 남는 줄은 모두 조판에 있어야 한다."""
+    heads = getattr(feat, "section_lines", None) or {}
+    skip = set()
+    if "lifecycle" in heads:
+        h, e = typeset.section_bounds(feat, lines, "lifecycle")
+        skip = {h} | {n for n in range(h + 1, e + 1) if typeset.strip_comment(lines[n - 1]).strip().startswith("|")}
+        req = typeset.lifecycle_requires_line(feat, lines)
+        if feat.lifecycle_requires and req is None:
+            raise BuildError(f"{where}: lifecycle 의 requires 줄을 찾지 못했습니다.")
+        tables = re.findall(r'<table class="lc[ "].*?</table>', fragment, re.S)
+        if len(tables) != 1:
+            raise BuildError(f"{where}: 조판된 lifecycle 표가 하나가 아닙니다({len(tables)}개).")
+        check_words(feat, lines[h - 1:e], h, where, tables[0])
+    want = {n for n in range(1, len(lines) + 1) if typeset.strip_comment(lines[n - 1]).strip()} - skip
+    cap = check_lines(fragment, lines, where, want)
+    if "lifecycle" in heads and words(cap or "") != words(typeset.strip_comment(lines[heads["lifecycle"] - 1])):
+        raise BuildError(f"{where}: 조판된 표의 캡션이 lifecycle 의 머리줄과 다릅니다: {cap!r}")
+
+
+def glossary_of(vocab, where):
+    """이름 풀이의 재료(typeset 의 glossary): 어휘의 정의마다 원문의 줄(press/lexicon.py 가 파서가 읽은 대로 뽑음)과 그 정의가
+    부르는 이름(파서가 읽은 식에서). 어휘를 읽지 못하면 멈춘다."""
+    try:
+        lex = lexicon.extract(vocab.path)
+    except lexicon.LexiconError as e:
+        raise BuildError(f"{where}: 이름 풀이의 어휘 {rel(vocab.path)} 을(를) 읽지 못합니다: {e.what}")
+    defs = {}
+    for d in lex["defines"]:
+        defs[d["name"]] = {"line": d["line"], "lines": d["lines"], "calls": typeset.calls_in(vocab.defines[d["name"]]["expr"])}
+    return {"vocab": lex["name"], "defines": defs}
+
+
+def feature_context(path, where):
+    """진술 파일 하나의 조판 재료: (진술, 어휘가 정한 상태의 차례, 이름 풀이)."""
+    runner.prepare(PROTOTYPE)
+    import goethe
+    try:
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            vocab, feat, _world = goethe.load(path)
+    except Exception as e:  # noqa: BLE001
+        raise BuildError(f"{where}: 검사기가 {os.path.basename(path)} 을(를) 읽지 못합니다 ({type(e).__name__}).")
+    return feat, list(getattr(vocab, "states", None) or []), glossary_of(vocab, where)
+
+
 # ───────────────────────── 살아 있는 도판 (3단계, PG-05c) ─────────────────────────
 #
 # 도판마다 지울 수 있는 행과, 자체 검사가 브라우저의 워커로 다시 돌려 견줄 견본이다(설계 3.5절, 8.4절 selftest 의 (나)).
@@ -833,14 +960,19 @@ def figure_commands(fig, where):
     return argvs
 
 
-def assemble_figure(fid, caption, feat, lines, start, end, parts, argvs, runs, where, show_file, live_attrs="", blocks=True):
+def assemble_figure(fid, caption, feat, lines, start, end, parts, argvs, runs, where, show_file, live_attrs="", blocks=True,
+                    glossary=None, states=None):
     """도판 하나의 인쇄 상태를 짓는다. (HTML, 인쇄 상태의 조각 {table, verdict, outside, proof}) 을 돌려준다.
 
     차례는 설계 3.1절의 와이어프레임이다: 캡션, 조판자 주, 조판된 표나 문장, 원문 보기, 명령마다의 결과(용례 목록, 예시, 판별
     질문, 의미 diff, 감사 표와 신뢰 목록), 판정 줄, 이 도판 밖, 교정지. 결과는 마지막 명령의 것이다.
 
     살아 있는 도판은 blocks 를 끈다. 독자가 자리를 고치면 워커가 표와 판정 줄과 이 도판 밖과 교정지만 다시 짓기 때문이다
-    (press/slots.py 의 plate_parts). 그 밖의 결과를 실으면 고친 뒤에도 인쇄 상태의 글이 남는다."""
+    (press/slots.py 의 plate_parts). 그 밖의 결과를 실으면 고친 뒤에도 인쇄 상태의 글이 남는다.
+
+    glossary(이름 풀이)와 states(격자의 상태)는 살아 있지 않은 도판에만 준다(PG-06c). 워커가 다시 짓는 표에는 이름 풀이가
+    없고, 격자는 워커가 다시 짓지 않으므로 고친 뒤에 인쇄 상태의 격자가 남기 때문이다. states 를 주면 lifecycle 도판의 표
+    뒤에 접어 둔 격자를 둔다."""
     result, text = runs[-1]["result"], runs[-1]["stdout"]
     body = lines[start - 1:end] if parts else []
     out = [caption]
@@ -849,15 +981,18 @@ def assemble_figure(fid, caption, feat, lines, start, end, parts, argvs, runs, w
         out.append(f'<p class="tnote"><span class="lab">조판자 주</span> 주석 {comments}줄은 원문 보기에 있습니다.</p>')
     table = None
     if parts == ("lifecycle",):
-        table = typeset.lifecycle_table(feat, result, text, fid)
+        table = typeset.lifecycle_table(feat, result, text, fid, glossary)
         check_words(feat, body, start, where, table)
         spans = "".join(f'<span class="l" data-line="{start + k}">{html_escape(t)}\n</span>' for k, t in enumerate(body))
         out += [f'<div class="scroll lcwrap">{table}</div>',
+                typeset.grid_html(feat, states, fid, result) if states is not None else "",
                 f'<details class="srcview"><summary>원문</summary><div class="scroll">'
                 f'<pre class="src" id="{fid}-src" lang="en" translate="no">{spans}</pre></div></details>']
     elif parts:
         audit = result if result.get("command") == "audit" else None
-        out.append(typeset.statements_html(feat, lines, result, text, fid, parts, audit))
+        stmts = typeset.statements_html(feat, lines, result, text, fid, parts, audit, glossary=glossary)
+        check_lines(stmts, lines, where)
+        out.append(stmts)
     if blocks:
         out.append(typeset.result_blocks(result, text, fid, linked=parts == ("lifecycle",)))
     printed = {"table": table, "verdict": typeset.verdict_line(result, text, fid),
@@ -937,8 +1072,11 @@ def figure_html(fig, where, live=None):
         marks = [{"id": sp["id"], "row": sp["row"]} for sp in specs]
         live_attrs = (f' data-plate="{html_escape(fig["id"])}"'
                       f' data-slots="{html_escape(json.dumps(marks, ensure_ascii=False, separators=(",", ":")))}"')
+    glossary = states = None
+    if parts and not specs:
+        _f, states, glossary = feature_context(path, where)
     html_, printed = assemble_figure(fid, cap, feat, lines, start, end, parts, argvs, runs, where, src, live_attrs,
-                                     blocks=not specs)
+                                     blocks=not specs, glossary=glossary, states=states)
     if specs and live is not None:
         files = {os.path.basename(p): read_text(p) for p in [path] + others}
         argv, text = argvs[-1], runs[-1]["stdout"]
@@ -1203,8 +1341,16 @@ def demo_runs():
     return _DEMO_RUNS[key]
 
 
+def is_feature_file(path, text):
+    """부록 가에서 조판할 기능 파일인가. 검사기가 파일을 가리는 규칙(.goethe 이고 첫 줄이 feature 로 시작)과 같다."""
+    return path.endswith(".goethe") and text.split("\n", 1)[0].split()[:1] == ["feature"]
+
+
 def appendix_sources(paths, where):
-    """부록 가: 예시 파일을 글자 그대로 싣는다. (본문 HTML, 판의 출처들) 을 돌려준다. 줄 번호는 CSS 가 그린다."""
+    """부록 가: 예시 파일을 글자 그대로 싣는다. (본문 HTML, 판의 출처들) 을 돌려준다. 줄 번호는 CSS 가 그린다.
+
+    기능 파일은 기능 파일 전체의 조판(typeset.feature_html. 4단계 PG-06c)을 먼저 싣고 원문을 접어 둔다. 조판은 결과 없이
+    진술만이다(예시 전문이므로). 어휘와 범위는 조판하지 않는다(설계 3.3절 "어휘와 범위")."""
     if not isinstance(paths, list) or not paths:
         raise BuildError(f"{where}: sources 는 비지 않은 목록입니다.")
     parts, sources, seen = [], [], set()
@@ -1227,10 +1373,21 @@ def appendix_sources(paths, where):
         # 끝 줄바꿈이 없는 파일은 마지막 줄에 줄바꿈을 붙이지 않는다(textContent 가 파일과 글자까지 같다)
         spans = "".join(f'<span class="l" data-line="{k + 1}">{html_escape(t)}{"" if k == len(lines) - 1 and not ends else chr(10)}</span>'
                         for k, t in enumerate(lines))
-        parts.append(f'<section class="listing" id="{aid}" aria-labelledby="{aid}-h">'
-                     f'<h2 id="{aid}-h">{code_tag(name)}</h2>'
-                     f'<p class="src">{code_tag(p)} · {len(lines)}행 · 원문 그대로</p>'
-                     f'<div class="scroll"><pre class="src" id="{aid}-src" lang="en" translate="no">{spans}</pre></div></section>')
+        source = f'<div class="scroll"><pre class="src" id="{aid}-src" lang="en" translate="no">{spans}</pre></div>'
+        if is_feature_file(path, text):
+            # 기능 파일은 조판 화면이 기본이고 원문은 전환이다(설계 3.3절). 원문은 스크립트 없이도 열리는 <details> 다
+            feat, states, glossary = feature_context(path, f"{where}: {p}")
+            typeset_html = typeset.feature_html(feat, text.split("\n"), f"{aid}-t", glossary=glossary, states=states)
+            check_feature_words(feat, text.split("\n"), typeset_html, f"{where}: {p}")
+            parts.append(f'<section class="listing feature" id="{aid}" aria-labelledby="{aid}-h">'
+                         f'<h2 id="{aid}-h">{code_tag(name)}</h2>'
+                         f'<p class="src">{code_tag(p)} · {len(lines)}행 · 조판 (원문은 아래에 그대로)</p>'
+                         f'{typeset_html}'
+                         f'<details class="srcview"><summary>원문</summary>{source}</details></section>')
+        else:
+            parts.append(f'<section class="listing" id="{aid}" aria-labelledby="{aid}-h">'
+                         f'<h2 id="{aid}-h">{code_tag(name)}</h2>'
+                         f'<p class="src">{code_tag(p)} · {len(lines)}행 · 원문 그대로</p>{source}</section>')
         sources.append((name, p, "", sha256(read_bytes(path))))
     nav = "".join(f'<li><a href="#{"a-" + re.sub(r"[^a-z0-9]+", "-", os.path.basename(p).lower()).strip("-")}">'
                   f'{code_tag(os.path.basename(p))}</a></li>' for p in paths)
