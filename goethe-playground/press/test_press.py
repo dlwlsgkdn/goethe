@@ -578,6 +578,11 @@ def text_of(fragment):
     return p.texts["x"]
 
 
+def chapter_entry(imp, number=5):
+    """조판 지시서에서 그 장의 항목(PG-06a 부터 chapters 는 원고의 장 열둘을 차례로 적는다)."""
+    return next(c for c in imp["chapters"] if c["chapter"] == number)
+
+
 def one_chapter(body):
     """5장 머리 한 줄 뒤에 body 를 둔 원고. body 의 첫 줄이 원고의 3행이다."""
     return "## 5. 제목\n\n" + body + "\n"
@@ -671,12 +676,14 @@ class ChapterTest(unittest.TestCase):
 
     def imposition_with(self, **figure):
         imp = json.loads(json.dumps(self.imposition))
-        imp["chapters"][0]["figures"][0].update(figure)
+        chapter_entry(imp)["figures"][0].update(figure)
         return imp
 
-    def test_builds_only_chapter_five_and_matches_the_committed_site(self):
-        self.assertEqual(list(self.out), ["ch05.html"])
-        self.assertEqual(build.read_bytes(os.path.join(build.SITE, "ch05.html")), self.out["ch05.html"])
+    def test_builds_the_book_and_matches_the_committed_site(self):
+        """PG-06a 부터 장 열둘과 차례, 답, 부록 둘, 판권을 함께 찍는다(쪽의 차례는 BookTest 가 본다)."""
+        self.assertIn("ch05.html", self.out)
+        for name, data in self.out.items():
+            self.assertEqual(build.read_bytes(os.path.join(build.SITE, name)), data, name)
         self.assertEqual(build.build_chapters(), self.out)   # 두 번 찍어 같은 바이트
 
     def test_page_is_well_formed(self):
@@ -699,7 +706,7 @@ class ChapterTest(unittest.TestCase):
 
     def test_figure_follows_its_anchor_and_shows_the_source_lines(self):
         fig = self.page.texts["fig-5-1"]
-        anchor = self.imposition["chapters"][0]["figures"][0]["after"]["paragraph_starts_with"]
+        anchor = chapter_entry(self.imposition)["figures"][0]["after"]["paragraph_starts_with"]
         self.assertLess(self.html.index(anchor), self.html.index('id="fig-5-1"'))
         src = build.read_text(os.path.join(build.PROTOTYPE, "place_order.goethe")).split("\n")
         self.assertTrue(src[17].startswith("lifecycle Order.state"))
@@ -730,10 +737,10 @@ class ChapterTest(unittest.TestCase):
         self.assertIn("조판 지시서", str(cm.exception))
 
     def test_build_stops_on_unknown_syntax_in_the_chapter(self):
-        text = build.read_text(GUIDE_HUMAN).replace("모든 상태와 모든 사건의 조합이", "- 모든 상태와 모든 사건의 조합이")
+        text = build.read_text(GUIDE_HUMAN).replace("모든 상태와 모든 사건의 조합이", "> 모든 상태와 모든 사건의 조합이")
         with self.assertRaises(build.BuildError) as cm:
             build.build_chapters(guide_text=text)
-        self.assertIn("guide-human.md:82: 모르는 구문입니다 (목록)", str(cm.exception))
+        self.assertIn("guide-human.md:82: 모르는 구문입니다 (인용)", str(cm.exception))
 
     def test_build_stops_on_unknown_keys_and_bad_figures(self):
         bad = [
@@ -745,7 +752,7 @@ class ChapterTest(unittest.TestCase):
             self.imposition_with(id="6-1"),
         ]
         imp = json.loads(json.dumps(self.imposition))
-        imp["chapters"][0]["file"] = "five.html"
+        chapter_entry(imp)["file"] = "five.html"
         bad.append(imp)
         imp = json.loads(json.dumps(self.imposition))
         imp["manuscript"] = "goethe-lang/docs/guide-ai.md"
@@ -761,7 +768,8 @@ class ChapterTest(unittest.TestCase):
         inner = {r for r in refs if r.startswith("#fig-")}   # 도판 안의 고리(판정 줄, 행 아래의 라벨 → 교정지의 줄)
         self.assertTrue(inner and all(r[1:] in ids for r in inner), inner)
         self.assertEqual(sorted(set(refs) - inner),
-                         ["#colophon", "./", "fonts/GoetheMono-Regular.woff2", "static/book.css", "static/book.js"])
+                         ["#colophon", "./", "ch04.html", "ch06.html", "fonts/GoetheMono-Regular.woff2", "static/book.css",
+                          "static/book.js"])
         css = build.read_text(os.path.join(build.STATIC, "book.css"))
         self.assertNotIn("@import", css)
         record = build.read_json(build.SERIF_RECORD)
@@ -777,6 +785,378 @@ class ChapterTest(unittest.TestCase):
         self.assertIn("book.css", build.ASSETS)
         self.assertEqual(build.read_bytes(os.path.join(build.SITE, "static", "book.css")),
                          build.read_bytes(os.path.join(build.STATIC, "book.css")))
+
+
+BOOK_PAGES = ["index.html"] + [f"ch{n:02d}.html" for n in range(1, 13)] + [
+    "answers.html", "appendix-a.html", "appendix-b.html", "colophon.html"]
+
+
+def manuscript_fences(text):
+    """원고의 코드 블록을 변환기 없이 줄의 꼴로만 센다. [(여는 줄 번호, 첫 줄의 글)] (변환기와 따로 선 잣대)."""
+    out, lines, i = [], text.split("\n"), 0
+    while i < len(lines):
+        if lines[i].startswith("```"):
+            j = i + 1
+            while lines[j] != "```":
+                j += 1
+            out.append((i + 1, lines[i + 1]))
+            i = j + 1
+        else:
+            i += 1
+    return out
+
+
+def demo_blocks():
+    """demo_output.txt 를 단계마다 [(제목, 명령, 출력, 종료 코드)] 로 나눈다(빌드와 따로 선 잣대). 출력은 머리의 괘선 뒤부터
+    '(종료 코드 N)' 줄 앞까지다."""
+    lines = build.read_text(os.path.join(build.PROTOTYPE, "demo_output.txt")).split("\n")
+    rule = "═" * 68
+    out, i = [], 0
+    while i < len(lines):
+        if lines[i] == rule and i + 3 < len(lines) and lines[i + 3] == rule:
+            title, cmd, j = lines[i + 1], lines[i + 2], i + 4
+            while not re.fullmatch(r"\(종료 코드 \d+\)", lines[j]):
+                j += 1
+            out.append((title, cmd[2:], "\n".join(lines[i + 4:j]) + "\n", int(lines[j][7:-1])))
+            i = j + 1
+        else:
+            i += 1
+    return out
+
+
+class BookMarkdownTest(unittest.TestCase):
+    """책의 원고 전체를 읽는 변환기(markdown.book, PG-06a). 넓힌 구문(PG-14) 위에 장, 앞붙이, 뒷붙이와 바로 이어 들인 목록을 더한다."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.text = build.read_text(GUIDE_HUMAN)
+        cls.book = markdown.book(cls.text)
+
+    def test_the_manuscript_reads_as_title_front_twelve_chapters_and_answers(self):
+        b = self.book
+        self.assertEqual(b["title"]["title"], "Goethe 읽는 법: 사람을 위한 안내서")
+        self.assertEqual([x["kind"] for x in b["front"]], ["paragraph", "paragraph"])
+        self.assertEqual([c["number"] for c in b["chapters"]], list(range(1, 13)))
+        heads = [i + 1 for i, ln in enumerate(self.text.split("\n")) if ln.startswith("## ")]
+        self.assertEqual([c["first"] for c in b["chapters"]] + [x["first"] for x in b["back"]], heads)
+        self.assertEqual([(x["title"], x["first"]) for x in b["back"]], [("연습 1의 답", heads[-1])])
+        self.assertEqual(sum(1 for c in b["chapters"] for x in c["blocks"] if x["kind"] == "fence"),
+                         len(manuscript_fences(self.text)))
+
+    def test_chapter_five_reads_as_the_strict_chapter_reader(self):
+        """3단계의 장 읽기(parse)와 넓힌 읽기가 5장에서 같은 블록을 낸다(5장의 지면이 그대로인 까닭)."""
+        title, first, lines = markdown.chapter(self.text, 5)
+        strict = markdown.parse(lines, first)
+        wide = self.book["chapters"][4]["blocks"]
+        self.assertEqual([markdown.render(x) for x in wide], [markdown.render(x) for x in strict])
+
+    def test_tight_sublist_in_chapter_eight(self):
+        """8장의 번호 목록 2는 빈 줄 없이 들인 목록을 딸린다. CommonMark 에서 바깥 목록은 느슨하지 않다."""
+        ol = next(x for x in self.book["chapters"][7]["blocks"] if x["kind"] == "list" and x["ordered"])
+        self.assertFalse(ol["loose"])
+        sub = ol["items"][1]["blocks"]
+        self.assertEqual([(x["kind"], x["ordered"], len(x["items"])) for x in sub], [("list", False, 3)])
+        h = markdown.render(ol)
+        self.assertIn("<li><strong>보증의 변화</strong>: 줄마다", h)
+        self.assertNotIn("<p>", h)
+
+    def test_book_structure_errors_stop_with_their_line(self):
+        cases = [
+            ("## 1. 하나\n\n글\n", 1, "첫 줄"),
+            ("# 책\n\n## 2. 둘\n\n글\n", 3, "1 이어야"),
+            ("# 책\n\n## 1. 하나\n\n글\n\n## 답\n\n글\n\n## 2. 둘\n\n글\n", 11, "뒷붙이"),
+            ("# 책\n\n## 1. 하나\n글\n", 4, "빈 줄"),
+            ("# 책\n\n## 1. 하나 #\n\n글\n", 3, "'#'"),
+            ("# 책\n\n## 1.하나\n\n글\n", 3, "장 머리는"),
+            ("# 책\n\n글\n", 1, "장"),
+            ("# 책\n\n## 1. 하나\n\n### 작은 머리\n", 5, "제목"),
+            ("# 책\n\n## 1. 하나\n\n1. a\n   - b\n   글\n", 7, "한 줄"),
+            ("# 책\n\n## 1. 하나\n\n1. a\n   - b\n\n   글\n", 8, "다시 들인"),
+            ("# 책\n\n## 1. 하나\n\n글\t탭\n", 5, "탭"),
+        ]
+        for text, line, what in cases:
+            with self.subTest(text=text), self.assertRaises(markdown.MarkdownError) as cm:
+                markdown.book(text)
+            self.assertEqual(cm.exception.line, line)
+            self.assertIn(what, cm.exception.what)
+
+    def test_small_book_reads(self):
+        b = markdown.book("# 책\n\n앞 글.\n\n## 1. 하나\n\n1. a\n   - b\n   - c\n2. d\n\n## 답\n\n- e\n")
+        self.assertEqual([x["kind"] for x in b["front"]], ["paragraph"])
+        self.assertEqual([x["kind"] for x in b["chapters"][0]["blocks"]], ["chapter", "list"])
+        self.assertEqual([x["kind"] for x in b["back"][0]["blocks"]], ["back", "list"])
+        self.assertEqual(markdown.render(b["back"][0]["blocks"][0]), "<h1>답</h1>")
+
+
+class BookTest(unittest.TestCase):
+    """원고 전체를 책의 쪽으로 찍는다(4단계, PG-06a): 장 열둘, 답, 부록 가와 나, 차례, 판권."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.out = build.build_chapters()
+        cls.pages = {n: page(d) for n, d in cls.out.items()}
+        cls.html = {n: d.decode("utf-8") for n, d in cls.out.items()}
+        cls.text = build.read_text(GUIDE_HUMAN)
+        cls.imposition = build.read_json(build.IMPOSITION)
+
+    def test_pages_in_book_order_and_well_formed(self):
+        self.assertEqual(list(self.out), BOOK_PAGES)
+        for name, p in self.pages.items():
+            with self.subTest(page=name):
+                self.assertEqual(p.errors, [])
+                self.assertEqual(p.stack, [])
+                self.assertEqual(build.read_bytes(os.path.join(build.SITE, name)), self.out[name])
+
+    def test_every_line_of_the_manuscript_is_on_the_pages_in_order(self):
+        """원고의 머리, 문단, 목록 항목, 표의 칸, 코드 블록의 글이 모두 책의 쪽에 원고의 차례로 있다(변환기와 따로 선 잣대)."""
+        ids = {"index.html": "contents", "answers.html": "answers"}
+        flow = "".join(self.pages[n].texts[ids.get(n, n[:-5])] for n in BOOK_PAGES[:14])
+        pos = 0
+        for kind, no, s in guide_pieces(self.text):
+            if kind == "marker":
+                continue
+            want = s if kind == "fence" else plain(s)
+            at = flow.find(want, pos)
+            self.assertGreaterEqual(at, 0, f"guide-human.md:{no}: {want[:60]!r}")
+            pos = at + len(want) if kind != "cell" else at
+        for b in markdown.book(self.text)["chapters"]:
+            self.assertNotIn("goethe-output", self.html[f"ch{b['number']:02d}.html"].split("<main>")[1])
+
+    def test_every_code_block_of_the_manuscript_is_in_the_imposition(self):
+        """4단계 조건 1: 원고의 코드 블록(지금 11개. 설계 문서가 적은 9개는 그 전의 수)이 모두 조판 지시서에 있다."""
+        fences = manuscript_fences(self.text)
+        self.assertEqual(len(fences), 11)
+        entries = [(c["chapter"], f) for c in self.imposition["chapters"] for f in c.get("fences", [])]
+        entries += [(b["title"], f) for b in self.imposition["back"] for f in b.get("fences", [])]
+        self.assertEqual(len(entries), len(fences))
+        for _no, first in fences:
+            self.assertEqual(sum(1 for _c, f in entries if first.startswith(f["fence_starts_with"].split("\n")[0])), 1, first)
+
+    def test_build_stops_when_a_code_block_is_not_in_the_imposition(self):
+        imp = json.loads(json.dumps(self.imposition))
+        chapter_entry(imp, 10)["fences"].pop()
+        with self.assertRaises(build.BuildError) as cm:
+            build.build_chapters(imposition=imp)
+        self.assertIn("283행", str(cm.exception))
+        text = self.text.replace("## 9. 의심해야 할 곳\n", "## 9. 의심해야 할 곳\n\n```\nx\n```\n")
+        with self.assertRaises(build.BuildError) as cm:
+            build.build_chapters(guide_text=text)
+        self.assertIn("조판 지시서에 없습니다(256행)", str(cm.exception))
+        bad = []
+        for change in ({"cites": "quote"}, {"cites": "excerpt"}, {"of": "goethe-lang/prototype/small.world"},
+                       {"fence_starts_with": "없는 상자"}, {"fence_starts_with": "$ "},
+                       {"cites": "excerpt", "of": "goethe-lang/prototype/no_such.goethe"}, {"place": 1}):
+            imp = json.loads(json.dumps(self.imposition))
+            chapter_entry(imp, 8)["fences"][0].update(change)
+            bad.append(imp)
+        imp = json.loads(json.dumps(self.imposition))
+        imp["chapters"].pop(3)   # 4장을 빠뜨림
+        bad.append(imp)
+        imp = json.loads(json.dumps(self.imposition))
+        imp["back"] = []
+        bad.append(imp)
+        imp = json.loads(json.dumps(self.imposition))
+        imp["appendices"][0]["sources"].append("goethe-lang/prototype/order_service.py")
+        bad.append(imp)
+        imp = json.loads(json.dumps(self.imposition))
+        imp["appendices"][1]["demo"] = "goethe-lang/prototype/other.sh"
+        bad.append(imp)
+        imp = json.loads(json.dumps(self.imposition))
+        imp["colophon"]["file"] = "ch05.html"
+        bad.append(imp)
+        imp = json.loads(json.dumps(self.imposition))
+        imp["contents"]["file"] = "toc.html"
+        bad.append(imp)
+        imp = json.loads(json.dumps(self.imposition))
+        imp["chapters"][0]["chapter"] = True   # True == 1 이지만 장 번호가 아니다
+        bad.append(imp)
+        imp = json.loads(json.dumps(self.imposition))
+        imp["appendices"][0]["sources"].append(3)
+        bad.append(imp)
+        for imp in bad:
+            with self.subTest(imp=json.dumps(imp, ensure_ascii=False)[-200:]), self.assertRaises(build.BuildError):
+                build.build_chapters(imposition=imp)
+
+    def test_code_block_inside_a_list_item_stops_the_build(self):
+        """목록 항목에 딸린 코드 블록은 조판 지시서가 찾지 못하므로(조건 1을 빠져나감) 빌드가 멈춘다."""
+        text = self.text.replace("## 9. 의심해야 할 곳\n", "## 9. 의심해야 할 곳\n\n- 항목\n\n  ```\n  x\n  ```\n")
+        with self.assertRaises(build.BuildError) as cm:
+            build.build_chapters(guide_text=text)
+        self.assertIn("목록 항목에 딸린 코드 블록(258행)", str(cm.exception))
+
+    def test_demo_proofs_are_the_blocks_of_demo_output(self):
+        """4단계 조건 2: 부록 나의 교정지 아홉의 textContent 가 demo_output.txt 의 그 단계의 토막과 같다."""
+        blocks = demo_blocks()
+        self.assertEqual(len(blocks), 9)
+        p = self.pages["appendix-b.html"]
+        for k, (title, cmd, out, code) in enumerate(blocks, 1):
+            with self.subTest(step=k):
+                self.assertEqual(p.texts[f"b-{k}-proof"], out)
+                self.assertIn(f"{title}교정지 · {cmd} · 종료 코드 {code}", p.texts[f"b-{k}"])
+
+    def test_appendix_a_keeps_a_missing_final_newline(self):
+        with tempfile.TemporaryDirectory(dir=build.PROTOTYPE) as d:
+            path = os.path.join(d, "x.world")
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write("world x\n  stock A: on_hand 1")
+            body, _src = build.appendix_sources([build.rel(path)], "시험")
+            p = page(body)
+            self.assertEqual(p.texts["a-x-world-src"], "world x\n  stock A: on_hand 1")
+
+    def test_appendix_a_prints_the_examples_letter_for_letter(self):
+        p = self.pages["appendix-a.html"]
+        for src in self.imposition["appendices"][0]["sources"]:
+            name = os.path.basename(src)
+            aid = "a-" + re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+            with self.subTest(src=src):
+                self.assertEqual(p.texts[f"{aid}-src"], build.read_text(os.path.join(build.REPO, *src.split("/"))))
+                self.assertIn(f'href="#{aid}"', self.html["appendix-a.html"])
+
+    def test_contents_lists_the_book_and_the_other_pages(self):
+        h = self.html["index.html"]
+        hrefs = [a["href"] for t, a in self.pages["index.html"].order if t == "a" and "href" in a]
+        book = [x for x in hrefs if x in BOOK_PAGES]
+        self.assertEqual(book[:len(BOOK_PAGES) - 1], BOOK_PAGES[1:])
+        for o in self.imposition["contents"]["others"]:
+            self.assertIn(f'<a href="{o["href"]}">{o["title"]}</a>', h)
+        self.assertIn("Goethe 진술을 읽고, 승인하고, 변경을 검토하는 분을 위한 문서입니다.", self.pages["index.html"].texts["contents"])
+        self.assertNotIn("아직 책은 없습니다", h)
+
+    def test_pager_links_follow_the_book_order(self):
+        for k, name in enumerate(BOOK_PAGES):
+            rels = {a.get("rel"): a["href"] for t, a in self.pages[name].order if t == "a" and a.get("rel")}
+            want = {}
+            if k:
+                want["prev"] = BOOK_PAGES[k - 1]
+            if k + 1 < len(BOOK_PAGES):
+                want["next"] = BOOK_PAGES[k + 1]
+            self.assertEqual(rels, want, name)
+
+    def test_only_pages_with_live_plates_load_the_script(self):
+        for name, h in self.html.items():
+            self.assertEqual("static/book.js" in h, name == "ch05.html", name)
+
+    def test_running_heads(self):
+        self.assertIn('<span class="ch">8장 변경 검토하기: 의미 diff</span>', self.html["ch08.html"])
+        self.assertIn('<span class="ch">연습 1의 답</span>', self.html["answers.html"])
+        self.assertIn('<span class="ch">부록 나 데모 9단계</span>', self.html["appendix-b.html"])
+        self.assertIn('<span class="ch">판권</span>', self.html["colophon.html"])
+
+    def test_colophon_prints_hashes_versions_and_font_notices(self):
+        """판권: goethe.py 와 원고의 해시, versions.json 의 판 번호, 글꼴의 OFL 고지(설계 8.2절). 빌드 시각은 없다."""
+        t = self.pages["colophon.html"].texts["colophon"]
+        self.assertIn(build.sha256(build.read_bytes(os.path.join(build.PROTOTYPE, "goethe.py")))[:12], t)
+        self.assertIn(build.sha256(self.text.encode("utf-8"))[:12], t)
+        py = build.read_json(build.VERSIONS)["pyodide"]
+        self.assertIn(f"{py['version']} (Python {py['python']})", t)
+        self.assertIn("Copyright 2012 Google Inc. All Rights Reserved.", t)
+        self.assertIn("with Reserved Font Name D2Coding.", t)
+        self.assertIn('href="fonts/OFL.txt"', self.html["colophon.html"])
+        self.assertNotIn('id="colophon">\n<p>원고', self.html["colophon.html"])   # 판권 쪽에는 끝의 판 줄이 없다
+        self.assertIsNone(re.search(r"20\d\d-\d\d-\d\d", self.html["colophon.html"]))
+
+    def test_book_glyphs_are_all_in_the_committed_fonts(self):
+        pages = {n: d.decode("utf-8") for n, d in self.out.items()}
+        counts = build.check_glyphs(pages, {}, {})
+        self.assertGreater(counts["본문"], 500)
+
+
+class CitationReportTest(unittest.TestCase):
+    """원고 인용 대조 보고(설계 8.4절 press, 10절 4단계 조건 4). 빌드를 멈추지 않고 다른 곳을 블록마다 보고한다."""
+
+    def test_the_manuscript_cites_the_checker_as_it_is(self):
+        """교정한 뒤의 원고: 코드 블록 11개가 모두 같다(교정 전의 기록은 docs/measurements/2026-11-27-stage4-manuscript.md)."""
+        rep = build.citation_report()
+        self.assertEqual([(r["line"], r["cites"]) for r in rep],
+                         [(b[0], c) for b, c in zip(manuscript_fences(build.read_text(GUIDE_HUMAN)),
+                                                     ["excerpt", "session", "session", "excerpt", "session", "session",
+                                                      "session", "excerpt", "excerpt", "commands", "commands"])])
+        self.assertEqual([r for r in rep if not r["ok"]], [])
+        self.assertIn("코드 블록 11개(명령과 출력 5, 파일의 토막 4, 따라 칠 명령 2)를 견주었습니다. 다른 곳 0곳.",
+                      build.report_summary(rep, "guide-human.md"))
+
+    def test_report_catches_quotes_that_differ(self):
+        """교정 전의 원고와 같은 꼴의 어긋남 셋(변이 줄의 뒤를 자름, 출력 줄을 '...' 로 줄임, 파일의 토막을 바꿈)과 돌지 않는 명령."""
+        text = build.read_text(GUIDE_HUMAN)
+        for old, new in (("emits nothing  (lifecycle #2)      (OrderRejected 을(를) 내보내지 않음)", "emits nothing  (lifecycle #2)"),
+                         ("  충돌  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  count of RefundRequested(o1) equals 1",
+                          "  충돌  E2  ..."),
+                         ("  stock B: on_hand 1, max_per_line 1\n  cart c1", "  stock B: on_hand 9, max_per_line 1\n  cart c1"),
+                         ("python3 goethe.py check ex2.goethe", "python3 goethe.py check no_such.goethe")):
+            self.assertEqual(text.count(old), 1, old)
+            text = text.replace(old, new)
+        rep = build.citation_report(guide_text=text)
+        bad = {r["line"]: r for r in rep if not r["ok"]}
+        self.assertEqual(sorted(bad), [126, 162, 283, 315])
+        self.assertEqual([p[0] for p in bad[126]["problems"]], [133])
+        self.assertEqual([p[0] for p in bad[162]["problems"]], [179])
+        self.assertIn("small.world", bad[283]["problems"][0][2])
+        self.assertIn("종료 코드 2", bad[315]["problems"][0][2])
+        lines = build.report_lines(rep, "g.md")
+        self.assertIn("다른 곳 4곳: 126행(7장), 162행(8장), 283행(10장), 315행(11장).", lines[-1])
+        self.assertIn("다름  g.md:126  7장  명령과 출력", lines)
+
+    def test_excerpt_rules(self):
+        src = ["  | 6  | A   | b |", "  E1  trace: x", "      expect: y", "", "define f", "  is g"]
+        squeezed = [build._squeeze(s) for s in src]
+        self.assertTrue(build._excerpt_found("| 6 | A | b |", squeezed))   # 들여쓰기와 줄 안의 빈칸
+        self.assertTrue(build._excerpt_found("E1  trace: x\n    expect: y", squeezed))
+        self.assertFalse(build._excerpt_found("E1  trace: x\n  expect: y", squeezed))   # 들여쓰기의 차이는 본다
+        self.assertFalse(build._excerpt_found("E1 trace: x\nexpect: z", squeezed))
+        self.assertTrue(build._excerpt_found("define f\n  is g", squeezed))
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "v.goethe")
+            with open(p, "w", encoding="utf-8") as fh:
+                fh.write("-- 머리 주석\ndefine f   -- 주석\n  is g\n")
+            self.assertEqual(build._source_lines(p), ["define f", "  is g", ""])
+
+    def test_commands_that_hang_or_cannot_start_are_reported_not_raised(self):
+        with tempfile.TemporaryDirectory() as d:
+            saved = build.CITE_TIMEOUT
+            build.CITE_TIMEOUT = 1
+            try:
+                code, out = build._cite_shell(d, "sleep 5", d)
+            finally:
+                build.CITE_TIMEOUT = saved
+            self.assertIsNone(code)
+            self.assertIn("1초 안에 끝나지 않았습니다", out[0])
+            env_path = os.environ.get("PATH", "")
+            os.environ["PATH"] = d   # sh 를 찾지 못한다
+            try:
+                code, out = build._cite_shell(d, "true", d)
+            finally:
+                os.environ["PATH"] = env_path
+            self.assertIsNone(code)
+            self.assertIn("돌리지 못했습니다", out[0])
+
+    def test_interpreter_path_with_shell_characters(self):
+        """보고가 명령에 대는 python3 는 sys.executable 이다. 그 경로에 셸의 글자($, 따옴표, 백틱)가 있어도 같은 보고다."""
+        with tempfile.TemporaryDirectory() as d:
+            odd = os.path.join(d, 'a$HOME "b" `c`')
+            os.makedirs(odd)
+            link = os.path.join(odd, "python3")
+            os.symlink(sys.executable, link)
+            saved = sys.executable
+            sys.executable = link
+            try:
+                rep = build.citation_report()
+            finally:
+                sys.executable = saved
+        self.assertEqual([r["line"] for r in rep if not r["ok"]], [])
+
+    def test_check_and_report_are_not_given_together(self):
+        p = subprocess.run([sys.executable, "-B", os.path.join(HERE, "build.py"), "--check", "--report"],
+                           stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        self.assertEqual(p.returncode, 2)
+        self.assertIn("not allowed with", p.stderr.decode("utf-8"))
+
+    def test_build_prints_the_report(self):
+        p = subprocess.run([sys.executable, "-B", os.path.join(HERE, "build.py"), "--report"],
+                           stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        out = p.stdout.decode("utf-8")
+        self.assertEqual(p.returncode, 0, out + p.stderr.decode("utf-8"))
+        self.assertEqual(out.count("\n같음  goethe-lang/docs/guide-human.md:") + out.startswith("같음"), 11)
+        self.assertIn("다른 곳 0곳.", out)
 
 
 CHEATSHEET = os.path.join(build.REPO, "goethe-lang", "docs", "cheatsheet.md")
@@ -1858,7 +2238,7 @@ class PlateTest(unittest.TestCase):
 
     def with_figure(self, **show):
         imp = json.loads(json.dumps(self.imposition))
-        imp["chapters"][0]["figures"][0]["show"].update(show)
+        chapter_entry(imp)["figures"][0]["show"].update(show)
         return imp
 
     def test_another_statement_typesets_its_own_results(self):
@@ -2188,7 +2568,7 @@ class LivePlateTest(unittest.TestCase):
     def test_another_statement_is_not_live(self):
         """자리는 place_order.goethe 의 행이다. 조판 지시서가 다른 진술을 보이면 자리를 달지 않는다."""
         imp = build.read_json(build.IMPOSITION)
-        imp["chapters"][0]["figures"][0]["show"]["file"] = "place_order_missing_row.goethe"
+        chapter_entry(imp)["figures"][0]["show"]["file"] = "place_order_missing_row.goethe"
         live = []
         h = build.build_chapters(imposition=imp, live=live)["ch05.html"].decode("utf-8")
         self.assertNotIn("data-slots", h)
@@ -2338,9 +2718,9 @@ class FontTest(unittest.TestCase):
         js = build.read_text(os.path.join(build.STATIC, "book.js"))
         self.assertEqual([n for n, _ in build.book_fonts(chapters, live, js)], [n for n, _ in build.font_files()])
         pages, frags, scripts = build.glyph_inputs(chapters, live, js)
-        self.assertEqual(sorted(pages), ["ch05.html"])
+        self.assertEqual(sorted(pages), sorted(BOOK_PAGES))   # 책의 쪽 모두(PG-06a)
         self.assertEqual(len(frags), 4)
-        bad = {name: data.replace("차례".encode("utf-8"), "차례뷁".encode("utf-8")) for name, data in chapters.items()}
+        bad = dict(chapters, **{"ch05.html": chapters["ch05.html"].replace("차례".encode("utf-8"), "차례뷁".encode("utf-8"))})
         with self.assertRaises(build.BuildError) as cm:
             build.book_fonts(bad, live, js)
         self.assertIn("'뷁'(U+BDC1) · ch05.html", str(cm.exception))

@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<title>부록 가 예시 전문 · Goethe 읽는 법 · Goethe 가제본</title>
+<!--
+  press/build.py 가 manuscript/imposition.json 의 부록 가(예시 파일을 글자 그대로 실었다).
+  손으로 고치지 않는다. 고칠 것은 조판 지시서, press/build.py, static/book.css 다.
+-->
+<link rel="preload" href="fonts/GoetheMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="static/book.css">
+</head>
+<body>
+<header class="runhead">
+  <div class="wrap full">
+    <p class="l"><span class="book">Goethe 읽는 법 · </span><span class="ch">부록 가 예시 전문</span></p>
+    <p class="r"><a href="./">차례</a> · <a href="#colophon">판</a></p>
+  </div>
+</header>
+<main>
+<article class="wrap prose appendix" id="appendix-a" data-src="goethe-lang/prototype/commerce.goethe,goethe-lang/prototype/small.world,goethe-lang/prototype/place_order.goethe,goethe-lang/prototype/place_order_v2.goethe">
+<h1><span class="no">부록 가</span> 예시 전문</h1>
+<nav class="toc" aria-label="이 쪽의 차례"><ol><li><a href="#a-commerce-goethe"><code lang="en" translate="no">commerce.goethe</code></a></li><li><a href="#a-small-world"><code lang="en" translate="no">small.world</code></a></li><li><a href="#a-place-order-goethe"><code lang="en" translate="no">place_order.goethe</code></a></li><li><a href="#a-place-order-v2-goethe"><code lang="en" translate="no">place_order_v2.goethe</code></a></li></ol></nav>
+<section class="listing" id="a-commerce-goethe" aria-labelledby="a-commerce-goethe-h"><h2 id="a-commerce-goethe-h"><code lang="en" translate="no">commerce.goethe</code></h2><p class="src"><code lang="en" translate="no">goethe-lang/prototype/commerce.goethe</code> · 76행 · 원문 그대로</p><div class="scroll"><pre class="src" id="a-commerce-goethe-src" lang="en" translate="no"><span class="l" data-line="1">vocabulary Commerce                          owner: human
+</span><span class="l" data-line="2">
+</span><span class="l" data-line="3">type Money is decimal KRW, at least 0, step 1
+</span><span class="l" data-line="4">type Count is integer, at least 0
+</span><span class="l" data-line="5">
+</span><span class="l" data-line="6">-- 재고. SKU마다 하나.
+</span><span class="l" data-line="7">entity Stock
+</span><span class="l" data-line="8">  sku          : Sku
+</span><span class="l" data-line="9">  on_hand      : Count
+</span><span class="l" data-line="10">  reserved     : Count
+</span><span class="l" data-line="11">  max_per_line : Count
+</span><span class="l" data-line="12">
+</span><span class="l" data-line="13">-- 장바구니, 주문서, 주문이 함께 쓰는 줄.
+</span><span class="l" data-line="14">entity Line
+</span><span class="l" data-line="15">  sku      : Sku
+</span><span class="l" data-line="16">  quantity : Count
+</span><span class="l" data-line="17">
+</span><span class="l" data-line="18">-- 장바구니
+</span><span class="l" data-line="19">entity Cart
+</span><span class="l" data-line="20">  lines : list of Line, unique by sku
+</span><span class="l" data-line="21">  state : one of Active, Frozen, Ordered
+</span><span class="l" data-line="22">
+</span><span class="l" data-line="23">-- 주문서. 한 장바구니에 열린 주문서가 여럿일 수 있다.
+</span><span class="l" data-line="24">entity Checkout
+</span><span class="l" data-line="25">  cart  : Cart
+</span><span class="l" data-line="26">  lines : list of Line, at least 1 item, unique by sku
+</span><span class="l" data-line="27">  state : one of Open, Ordered, Expired
+</span><span class="l" data-line="28">
+</span><span class="l" data-line="29">-- 주문
+</span><span class="l" data-line="30">entity Order
+</span><span class="l" data-line="31">  checkout : Checkout
+</span><span class="l" data-line="32">  lines    : list of Line, at least 1 item, unique by sku
+</span><span class="l" data-line="33">  state    : one of Draft, AwaitingPayment, Paid, Cancelled
+</span><span class="l" data-line="34">
+</span><span class="l" data-line="35">define available(stock) : Count
+</span><span class="l" data-line="36">  is stock.on_hand - stock.reserved
+</span><span class="l" data-line="37">  since PlaceOrder.I1          -- 뺄셈 결과가 음수가 아니라는 근거
+</span><span class="l" data-line="38">
+</span><span class="l" data-line="39">define line_fits(stock, line) : yes or no
+</span><span class="l" data-line="40">  is available(stock) at least line.quantity
+</span><span class="l" data-line="41">
+</span><span class="l" data-line="42">define line_within_limit(stock, line) : yes or no
+</span><span class="l" data-line="43">  is line.quantity at most stock.max_per_line
+</span><span class="l" data-line="44">
+</span><span class="l" data-line="45">define all_lines_fit(holder) : yes or no
+</span><span class="l" data-line="46">  is for every line in holder.lines: line_fits(stock of line.sku, line)
+</span><span class="l" data-line="47">
+</span><span class="l" data-line="48">define all_lines_within_limit(holder) : yes or no
+</span><span class="l" data-line="49">  is for every line in holder.lines: line_within_limit(stock of line.sku, line)
+</span><span class="l" data-line="50">
+</span><span class="l" data-line="51">define submittable(holder) : yes or no
+</span><span class="l" data-line="52">  is all_lines_fit(holder) and all_lines_within_limit(holder)
+</span><span class="l" data-line="53">
+</span><span class="l" data-line="54">define orders_of(checkout) : Count
+</span><span class="l" data-line="55">  is sum of 1 for o in orders where o.checkout equals checkout.id
+</span><span class="l" data-line="56">
+</span><span class="l" data-line="57">-- 사건이 관찰 가능한 상태에 주는 효과. 설계안에는 없던 선언으로, 실행하려면 필요했다.
+</span><span class="l" data-line="58">event StockReserved(order, line)
+</span><span class="l" data-line="59">  effect: stock of line.sku reserved increases by line.quantity
+</span><span class="l" data-line="60">
+</span><span class="l" data-line="61">event StockReleased(order, line)
+</span><span class="l" data-line="62">  effect: stock of line.sku reserved decreases by line.quantity
+</span><span class="l" data-line="63">
+</span><span class="l" data-line="64">-- 아래는 환불(RefundOrder)의 줄이다. P-06에서 소유자가 2026-11-25에 확정했다. 위의 줄은 바꾸지 않았고, Order.state 에는 상태를 더하지 않는다.
+</span><span class="l" data-line="65">
+</span><span class="l" data-line="66">-- 환불. 결제된 주문 하나에 환불 자리 하나. 환불의 진행은 주문이 아니라 이 자리의 상태로 본다.
+</span><span class="l" data-line="67">entity Refund
+</span><span class="l" data-line="68">  order : Order
+</span><span class="l" data-line="69">  state : one of NotRequested, AwaitingRefund, Refunded, RefundFailed
+</span><span class="l" data-line="70">
+</span><span class="l" data-line="71">-- 결제사와 주고받는 환불의 사건. 인자는 환불 자리 하나다. 관찰 가능한 상태에 주는 효과는 없다.
+</span><span class="l" data-line="72">event RefundSubmitted(refund)
+</span><span class="l" data-line="73">event RefundApproved(refund)
+</span><span class="l" data-line="74">event RefundDeclined(refund)
+</span><span class="l" data-line="75">event RefundTimeout(refund)
+</span><span class="l" data-line="76">event RefundCompleted(refund)
+</span></pre></div></section>
+<section class="listing" id="a-small-world" aria-labelledby="a-small-world-h"><h2 id="a-small-world-h"><code lang="en" translate="no">small.world</code></h2><p class="src"><code lang="en" translate="no">goethe-lang/prototype/small.world</code> · 12행 · 원문 그대로</p><div class="scroll"><pre class="src" id="a-small-world-src" lang="en" translate="no"><span class="l" data-line="1">-- &quot;checked up to small&quot; 이 가리키는 유한 범위. 재고 2종, 장바구니 2개, 주문서 3장, 주문 3건. 장바구니 c1에 주문서가 둘(k1, k2).
+</span><span class="l" data-line="2">world small
+</span><span class="l" data-line="3">  stock A: on_hand 3, max_per_line 2
+</span><span class="l" data-line="4">  stock B: on_hand 1, max_per_line 1
+</span><span class="l" data-line="5">  cart c1: state Frozen, A x 2, B x 1
+</span><span class="l" data-line="6">  cart c2: state Frozen, A x 2
+</span><span class="l" data-line="7">  checkout k1: state Open, cart c1, A x 2, B x 1
+</span><span class="l" data-line="8">  checkout k2: state Open, cart c1, A x 1
+</span><span class="l" data-line="9">  checkout k3: state Open, cart c2, A x 2
+</span><span class="l" data-line="10">  order o1: checkout k1, A x 2, B x 1
+</span><span class="l" data-line="11">  order o2: checkout k2, A x 1
+</span><span class="l" data-line="12">  order o3: checkout k3, A x 2
+</span></pre></div></section>
+<section class="listing" id="a-place-order-goethe" aria-labelledby="a-place-order-goethe-h"><h2 id="a-place-order-goethe-h"><code lang="en" translate="no">place_order.goethe</code></h2><p class="src"><code lang="en" translate="no">goethe-lang/prototype/place_order.goethe</code> · 68행 · 원문 그대로</p><div class="scroll"><pre class="src" id="a-place-order-goethe-src" lang="en" translate="no"><span class="l" data-line="1">feature PlaceOrder                                   uses Commerce
+</span><span class="l" data-line="2">approved: human, 3 questions
+</span><span class="l" data-line="3">
+</span><span class="l" data-line="4">assumes
+</span><span class="l" data-line="5">  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total
+</span><span class="l" data-line="6">      if broken: drop, emit Alert
+</span><span class="l" data-line="7">      requires monitored
+</span><span class="l" data-line="8">  A2  opaque: PaymentGateway charges at most once per idempotency key
+</span><span class="l" data-line="9">      if broken: emit Alert
+</span><span class="l" data-line="10">      requires assumed
+</span><span class="l" data-line="11">
+</span><span class="l" data-line="12">observes
+</span><span class="l" data-line="13">  received : Submit, Cancel, PaymentApproved, PaymentDeclined, PaymentTimeout
+</span><span class="l" data-line="14">  emitted  : StockReserved, StockReleased, PaymentRequested, OrderRejected, OrderConfirmed, RefundRequested, Alert
+</span><span class="l" data-line="15">  state    : Order.state, Stock.reserved
+</span><span class="l" data-line="16">  timer T1 : PaymentTimeout: only after PaymentRequested, at most 1 in total; if broken: drop, emit Alert
+</span><span class="l" data-line="17">
+</span><span class="l" data-line="18">lifecycle Order.state                     resting: Draft, Paid, Cancelled
+</span><span class="l" data-line="19">  | #  | in              | on                                               | when                     | next            | emits                                    |
+</span><span class="l" data-line="20">  | 1  | Draft           | Submit                                           | all_lines_fit(order)     | AwaitingPayment | StockReserved per line, PaymentRequested |
+</span><span class="l" data-line="21">  | 2  | Draft           | Submit                                           | not all_lines_fit(order) | Draft           | OrderRejected                            |
+</span><span class="l" data-line="22">  | 3  | Draft           | Cancel                                           | always                   | Cancelled       | nothing                                  |
+</span><span class="l" data-line="23">  | 4  | Draft           | PaymentApproved, PaymentDeclined, PaymentTimeout | impossible since A1, T1, I4 |
+</span><span class="l" data-line="24">  | 5  | AwaitingPayment | PaymentApproved                                  | always                   | Paid            | OrderConfirmed                           |
+</span><span class="l" data-line="25">  | 6  | AwaitingPayment | PaymentDeclined, PaymentTimeout, Cancel          | always                   | Cancelled       | StockReleased per line                   |
+</span><span class="l" data-line="26">  | 7  | AwaitingPayment | Submit                                           | ignored |
+</span><span class="l" data-line="27">  | 8  | Paid            | Cancel                                           | handled by RefundOrder |
+</span><span class="l" data-line="28">  | 9  | Paid            | Submit, PaymentTimeout                           | ignored |
+</span><span class="l" data-line="29">  | 10 | Paid            | PaymentApproved, PaymentDeclined                 | impossible since A1 |
+</span><span class="l" data-line="30">  | 11 | Cancelled       | PaymentApproved                                  | always                   | Cancelled       | RefundRequested                          |
+</span><span class="l" data-line="31">  | 12 | Cancelled       | Submit, Cancel, PaymentDeclined, PaymentTimeout  | ignored |
+</span><span class="l" data-line="32">  requires checked, tested
+</span><span class="l" data-line="33">
+</span><span class="l" data-line="34">always
+</span><span class="l" data-line="35">  I1  for every stock in stocks: stock.reserved at most stock.on_hand
+</span><span class="l" data-line="36">      given Inventory.I2
+</span><span class="l" data-line="37">      requires checked
+</span><span class="l" data-line="38">  I2  for every stock in stocks: stock.reserved equals
+</span><span class="l" data-line="39">      sum of line.quantity for line in lines of orders in AwaitingPayment, Paid
+</span><span class="l" data-line="40">      where line.sku equals stock.sku
+</span><span class="l" data-line="41">      requires checked, tested
+</span><span class="l" data-line="42">  I3  for every order in orders: count of PaymentRequested(order) at most 1
+</span><span class="l" data-line="43">      requires checked
+</span><span class="l" data-line="44">  I4  for every order in orders in Draft: count of PaymentRequested(order) equals 0
+</span><span class="l" data-line="45">      requires checked
+</span><span class="l" data-line="46">  I5  for every order in orders in Cancelled:
+</span><span class="l" data-line="47">      count of RefundRequested(order) equals count of PaymentApproved(order)
+</span><span class="l" data-line="48">      requires checked, tested
+</span><span class="l" data-line="49">
+</span><span class="l" data-line="50">within
+</span><span class="l" data-line="51">  L1  within 35 seconds of PaymentRequested(order): order.state is one of Paid, Cancelled
+</span><span class="l" data-line="52">      requires checked, monitored
+</span><span class="l" data-line="53">
+</span><span class="l" data-line="54">policy
+</span><span class="l" data-line="55">  none
+</span><span class="l" data-line="56">
+</span><span class="l" data-line="57">delegated
+</span><span class="l" data-line="58">  D1  order of StockReserved events for the lines of one Submit: any order
+</span><span class="l" data-line="59">  D2  storage layout and retries toward PaymentGateway: free, using one idempotency key per order
+</span><span class="l" data-line="60">
+</span><span class="l" data-line="61">outside
+</span><span class="l" data-line="62">  O1  latency, throughput, cost, availability: SLO catalog and load tests
+</span><span class="l" data-line="63">
+</span><span class="l" data-line="64">examples
+</span><span class="l" data-line="65">  E1  trace: Submit(o1)
+</span><span class="l" data-line="66">      expect: o1.state equals AwaitingPayment
+</span><span class="l" data-line="67">  E2  trace: Submit(o1), PaymentTimeout(o1), PaymentApproved(o1)
+</span><span class="l" data-line="68">      expect: count of RefundRequested(o1) equals 1
+</span></pre></div></section>
+<section class="listing" id="a-place-order-v2-goethe" aria-labelledby="a-place-order-v2-goethe-h"><h2 id="a-place-order-v2-goethe-h"><code lang="en" translate="no">place_order_v2.goethe</code></h2><p class="src"><code lang="en" translate="no">goethe-lang/prototype/place_order_v2.goethe</code> · 67행 · 원문 그대로</p><div class="scroll"><pre class="src" id="a-place-order-v2-goethe-src" lang="en" translate="no"><span class="l" data-line="1">feature PlaceOrder                                   uses Commerce
+</span><span class="l" data-line="2">approved: human, 3 questions
+</span><span class="l" data-line="3">
+</span><span class="l" data-line="4">assumes
+</span><span class="l" data-line="5">  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total
+</span><span class="l" data-line="6">      if broken: drop, emit Alert
+</span><span class="l" data-line="7">      requires monitored
+</span><span class="l" data-line="8">  A2  opaque: PaymentGateway charges at most once per idempotency key
+</span><span class="l" data-line="9">      if broken: emit Alert
+</span><span class="l" data-line="10">      requires assumed
+</span><span class="l" data-line="11">
+</span><span class="l" data-line="12">observes
+</span><span class="l" data-line="13">  received : Submit, Cancel, PaymentApproved, PaymentDeclined, PaymentTimeout
+</span><span class="l" data-line="14">  emitted  : StockReserved, StockReleased, PaymentRequested, OrderRejected, OrderConfirmed, RefundRequested, Alert
+</span><span class="l" data-line="15">  state    : Order.state, Stock.reserved
+</span><span class="l" data-line="16">  timer T1 : PaymentTimeout: only after PaymentRequested, at most 1 in total; if broken: drop, emit Alert
+</span><span class="l" data-line="17">
+</span><span class="l" data-line="18">lifecycle Order.state                     resting: Draft, Paid, Cancelled
+</span><span class="l" data-line="19">  | #  | in              | on                                               | when                     | next            | emits                                    |
+</span><span class="l" data-line="20">  | 1  | Draft           | Submit                                           | all_lines_fit(order)     | AwaitingPayment | StockReserved per line, PaymentRequested |
+</span><span class="l" data-line="21">  | 2  | Draft           | Submit                                           | not all_lines_fit(order) | Draft           | OrderRejected                            |
+</span><span class="l" data-line="22">  | 3  | Draft           | Cancel                                           | always                   | Cancelled       | nothing                                  |
+</span><span class="l" data-line="23">  | 4  | Draft           | PaymentApproved, PaymentDeclined, PaymentTimeout | impossible since A1, T1, I4 |
+</span><span class="l" data-line="24">  | 5  | AwaitingPayment | PaymentApproved                                  | always                   | Paid            | OrderConfirmed                           |
+</span><span class="l" data-line="25">  | 6  | AwaitingPayment | PaymentDeclined, PaymentTimeout, Cancel          | always                   | Cancelled       | StockReleased per line                   |
+</span><span class="l" data-line="26">  | 7  | AwaitingPayment | Submit                                           | ignored |
+</span><span class="l" data-line="27">  | 8  | Paid            | Cancel                                           | handled by RefundOrder |
+</span><span class="l" data-line="28">  | 9  | Paid            | Submit, PaymentTimeout                           | ignored |
+</span><span class="l" data-line="29">  | 10 | Paid            | PaymentApproved, PaymentDeclined                 | impossible since A1 |
+</span><span class="l" data-line="30">  | 12 | Cancelled       | Submit, Cancel, PaymentApproved, PaymentDeclined, PaymentTimeout | ignored |
+</span><span class="l" data-line="31">  requires checked, tested
+</span><span class="l" data-line="32">
+</span><span class="l" data-line="33">always
+</span><span class="l" data-line="34">  I1  for every stock in stocks: stock.reserved at most stock.on_hand
+</span><span class="l" data-line="35">      given Inventory.I2
+</span><span class="l" data-line="36">      requires checked
+</span><span class="l" data-line="37">  I2  for every stock in stocks: stock.reserved equals
+</span><span class="l" data-line="38">      sum of line.quantity for line in lines of orders in AwaitingPayment, Paid
+</span><span class="l" data-line="39">      where line.sku equals stock.sku
+</span><span class="l" data-line="40">      requires checked, tested
+</span><span class="l" data-line="41">  I3  for every order in orders: count of PaymentRequested(order) at most 1
+</span><span class="l" data-line="42">      requires checked
+</span><span class="l" data-line="43">  I4  for every order in orders in Draft: count of PaymentRequested(order) equals 0
+</span><span class="l" data-line="44">      requires checked
+</span><span class="l" data-line="45">  I5  for every order in orders in Cancelled:
+</span><span class="l" data-line="46">      count of RefundRequested(order) equals count of PaymentApproved(order)
+</span><span class="l" data-line="47">      requires tested
+</span><span class="l" data-line="48">
+</span><span class="l" data-line="49">within
+</span><span class="l" data-line="50">  L1  within 35 seconds of PaymentRequested(order): order.state is one of Paid, Cancelled
+</span><span class="l" data-line="51">      requires checked, monitored
+</span><span class="l" data-line="52">
+</span><span class="l" data-line="53">policy
+</span><span class="l" data-line="54">  none
+</span><span class="l" data-line="55">
+</span><span class="l" data-line="56">delegated
+</span><span class="l" data-line="57">  D1  order of StockReserved events for the lines of one Submit: any order
+</span><span class="l" data-line="58">  D2  storage layout and retries toward PaymentGateway: free, using one idempotency key per order
+</span><span class="l" data-line="59">
+</span><span class="l" data-line="60">outside
+</span><span class="l" data-line="61">  O1  latency, throughput, cost, availability: SLO catalog and load tests
+</span><span class="l" data-line="62">
+</span><span class="l" data-line="63">examples
+</span><span class="l" data-line="64">  E1  trace: Submit(o1)
+</span><span class="l" data-line="65">      expect: o1.state equals AwaitingPayment
+</span><span class="l" data-line="66">  E2  trace: Submit(o1), PaymentTimeout(o1), PaymentApproved(o1)
+</span><span class="l" data-line="67">      expect: count of RefundRequested(o1) equals 1
+</span></pre></div></section>
+<nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="answers.html"><span class="dir">앞 쪽</span> 연습 1의 답</a><a class="next" rel="next" href="appendix-b.html"><span class="dir">다음 쪽</span> 부록 나 데모 9단계</a></nav>
+<footer class="colophon" id="colophon">
+<p>commerce.goethe · <code lang="en" translate="no">goethe-lang/prototype/commerce.goethe</code> (파일의 sha256 <code lang="en" translate="no">cd0f1108ce79</code>)</p>
+<p>small.world · <code lang="en" translate="no">goethe-lang/prototype/small.world</code> (파일의 sha256 <code lang="en" translate="no">64f362749216</code>)</p>
+<p>place_order.goethe · <code lang="en" translate="no">goethe-lang/prototype/place_order.goethe</code> (파일의 sha256 <code lang="en" translate="no">593096b3fc12</code>)</p>
+<p>place_order_v2.goethe · <code lang="en" translate="no">goethe-lang/prototype/place_order_v2.goethe</code> (파일의 sha256 <code lang="en" translate="no">d9ba157b37f1</code>)</p>
+</footer>
+</article>
+</main>
+</body>
+</html>

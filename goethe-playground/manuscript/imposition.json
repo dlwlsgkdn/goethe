@@ -1,8 +1,28 @@
 {
-  "_about": "조판 지시서(설계 8.1절, 8.2절). 원고를 건드리지 않고, 원고의 어느 블록에 어느 도판을 붙이는지 적는다. press/build.py 가 읽는다. 블록을 찾지 못하거나 둘 이상 찾으면, 또는 모르는 열쇠가 있으면 빌드가 멈춘다. 3단계(PG-05a)는 5장 하나를 찍고, 도판 5-1 에는 진술의 원문만 싣는다. 조판된 표와 교정지는 PG-05b 가 더한다.",
+  "_about": "조판 지시서(설계 8.1절, 8.2절). 원고를 건드리지 않고 책의 쪽을 짠다. press/build.py 가 읽는다. 원고의 장과 뒷붙이마다 찍을 파일, 장에 붙일 도판, 원고의 코드 블록마다 그 블록이 무엇을 인용하는지(cites)를 적는다. 붙일 자리와 코드 블록은 블록의 첫 글(paragraph_starts_with, fence_starts_with)로 찾고 그 장에서 정확히 하나여야 한다. 원고의 코드 블록은 모두 여기에 있어야 한다(4단계 조건 1). 찾지 못하거나 둘 이상 찾으면, 적히지 않은 코드 블록이 있으면, 모르는 열쇠가 있으면 빌드가 멈춘다. cites 는 셋이다. session 은 '$ ' 줄의 명령과 그 출력, excerpt 는 of 가 가리키는 파일의 토막, commands 는 독자가 따라 칠 명령이다. 빌드는 이 셋을 실제로 돌리거나 파일과 견주어 원고 인용 대조 보고를 낸다(빌드를 멈추지 않는다). contents 는 차례(index.html)에 싣는 것, appendices 는 원고에 없는 부록이다. 부록 가는 sources 의 파일을 글자 그대로, 부록 나는 demo 의 아홉 단계를 네이티브 CLI 로 돌린 교정지로 찍는다.",
   "book": "Goethe 읽는 법",
   "manuscript": "goethe-lang/docs/guide-human.md",
+  "contents": {
+    "file": "index.html",
+    "imprint": "goethe-playground",
+    "stamp": "가제본",
+    "lede": "이 사이트는 책과 작업실을 짓는 동안 쓰는 가제본입니다. 로그인한 사람만 볼 수 있도록 Vercel 인증 뒤에 두었고, 라이선스를 정한 뒤에 공개합니다.",
+    "others_title": "가제본의 다른 쪽",
+    "others": [
+      {"href": "cheatsheet.html", "title": "코어 문법 치트북", "about": "지금 검사기가 받는 Goethe의 문법(파일 세 종류, 어휘와 범위, 기능 파일의 절, 생애 주기 표, 조건식, 예시와 증거, 명령)을 한 쪽에 모은 참조서입니다. 상자의 예는 빌드가 검사기에 돌려 원고의 말과 맞는지 봅니다."},
+      {"href": "guide-ai.html", "title": "AI용 작성법", "about": "AI에게 그대로 주는 작업 지침 `goethe-lang/docs/guide-ai.md`를 고치지 않고 한 쪽으로 찍었습니다. 진술을 쓰고, 검사를 돌리고, 구현을 만들고, 사람에게 보고하는 일을 다룹니다. 작업실의 청탁서가 싣는 것과 같은 글입니다."},
+      {"href": "vocabulary.html", "title": "도메인별 어휘 정리", "about": "예시 어휘(주문 접수, 도서 대출, 작업실 틀의 견본이 쓰는 어휘)의 엔티티와 필드, 사건, 낱말의 정의를 어휘 파일에서 뽑아 한 쪽에 찍었습니다. 빌드가 검사기의 파서로 읽고, 정의는 원문 그대로 보입니다."},
+      {"href": "workshop.html", "title": "작업실", "about": "어휘, 범위, 기능 세 파일을 넣고 브라우저 안에서 검사기를 돌려 교정지를 봅니다. 틀 셋 안에서 고쳐 쓰고, 에이전트가 쓴 파일을 끌어다 놓아 다시 찍습니다. 1단계의 작업실 0입니다."},
+      {"href": "specimen/", "title": "견본", "about": "5장의 한 쪽을 손으로 짠 조판 견본입니다. 활자와 맞춤을 견주어 보고 고르는 데 씁니다."},
+      {"href": "lab/", "title": "실험 페이지", "about": "검사기 `goethe.py`의 원본을 브라우저의 Pyodide에서 돌려, 데모 아홉 명령의 출력과 종료 코드가 네이티브와 같은지 봅니다. 처음 열 때 약 6.2MB를 받습니다."},
+      {"href": "selftest.html", "title": "자체 검사", "about": "작업실의 교정지가 네이티브 검사기의 출력과 글자까지 같은지 이 브라우저에서 확인합니다. CI가 헤드리스 브라우저로 같은 쪽을 엽니다."}
+    ]
+  },
   "chapters": [
+    {"chapter": 1, "file": "ch01.html"},
+    {"chapter": 2, "file": "ch02.html"},
+    {"chapter": 3, "file": "ch03.html"},
+    {"chapter": 4, "file": "ch04.html"},
     {
       "chapter": 5,
       "file": "ch05.html",
@@ -12,7 +32,75 @@
           "after": {"paragraph_starts_with": "표는 행 번호 순으로 읽지 말고"},
           "show": {"dir": "goethe-lang/prototype", "file": "place_order.goethe", "part": "lifecycle"}
         }
+      ],
+      "fences": [
+        {"fence_starts_with": "| 6  | AwaitingPayment", "cites": "excerpt", "of": "goethe-lang/prototype/place_order.goethe"}
       ]
+    },
+    {
+      "chapter": 6,
+      "file": "ch06.html",
+      "fences": [
+        {"fence_starts_with": "$ python3 goethe.py check place_order.goethe", "cites": "session"}
+      ]
+    },
+    {
+      "chapter": 7,
+      "file": "ch07.html",
+      "fences": [
+        {"fence_starts_with": "$ python3 goethe.py questions place_order.goethe", "cites": "session"},
+        {"fence_starts_with": "examples", "cites": "excerpt", "of": "goethe-lang/prototype/place_order.goethe"}
+      ]
+    },
+    {
+      "chapter": 8,
+      "file": "ch08.html",
+      "fences": [
+        {"fence_starts_with": "$ python3 goethe.py diff place_order.goethe place_order_v2.goethe", "cites": "session"},
+        {"fence_starts_with": "$ sed 's/handled by RefundOrder/", "cites": "session"},
+        {"fence_starts_with": "$ mkdir wide", "cites": "session"}
+      ]
+    },
+    {"chapter": 9, "file": "ch09.html"},
+    {
+      "chapter": 10,
+      "file": "ch10.html",
+      "fences": [
+        {"fence_starts_with": "define available(stock)", "cites": "excerpt", "of": "goethe-lang/prototype/commerce.goethe"},
+        {"fence_starts_with": "world small", "cites": "excerpt", "of": "goethe-lang/prototype/small.world"}
+      ]
+    },
+    {
+      "chapter": 11,
+      "file": "ch11.html",
+      "fences": [
+        {"fence_starts_with": "grep -v \"^  | 7 \" place_order.goethe", "cites": "commands"},
+        {"fence_starts_with": "sed 's/stock B: on_hand 1/", "cites": "commands"}
+      ]
+    },
+    {"chapter": 12, "file": "ch12.html"}
+  ],
+  "back": [
+    {"title": "연습 1의 답", "file": "answers.html"}
+  ],
+  "appendices": [
+    {
+      "file": "appendix-a.html",
+      "label": "부록 가",
+      "title": "예시 전문",
+      "sources": [
+        "goethe-lang/prototype/commerce.goethe",
+        "goethe-lang/prototype/small.world",
+        "goethe-lang/prototype/place_order.goethe",
+        "goethe-lang/prototype/place_order_v2.goethe"
+      ]
+    },
+    {
+      "file": "appendix-b.html",
+      "label": "부록 나",
+      "title": "데모 9단계",
+      "demo": "goethe-lang/prototype/run_demo.sh"
     }
-  ]
+  ],
+  "colophon": {"file": "colophon.html", "title": "판권"}
 }

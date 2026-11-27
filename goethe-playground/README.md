@@ -32,7 +32,7 @@ Goethe의 작성법을 익히고 프로토타이핑을 해 볼 수 있는 웹 �
 
 ## 아직 되지 않는 것
 
-- **책.** 《Goethe 읽는 법》의 조판은 아직 없습니다. 설계 문서 10절의 3단계(조판기와 5장 한 장)부터 4단계, 5단계, 증보가 책을 세웁니다.
+- **책.** 《Goethe 읽는 법》은 원고 전체의 인쇄 상태(장 열둘, 연습 1의 답, 부록 가·나, 차례, 판권)까지 찍습니다(설계 문서 10절 4단계의 첫 단위 PG-06a). 결과를 놓는 자리와 방주, 기능 파일 전체의 조판, 폭별 배치와 어두운 지면과 인쇄용 CSS와 접근성, 새 글(이 책을 읽는 법, 의뢰서, 도판 3-1)은 4단계의 남은 단위이고, 고쳐 볼 수 있는 살아 있는 도판은 5장의 도판 5-1 하나입니다. 연습은 5단계와 증보가 세웁니다.
 - **작업실 본판.** 조판된 진술로 읽기, 질문에 답해 예시로 남기기, 쇄 사이에 약해진 곳 보기는 6단계입니다. 지금의 원문 칸은 편집기가 아닌 글 상자입니다.
 - **check, questions, diff 밖의 명령.** 작업실은 이 셋만 부릅니다. test, monitor, audit은 터미널의 `goethe-lang/prototype/goethe.py`에서 돌리십시오.
 - **어휘나 범위를 바꾼 원고의 diff.** 작업실의 [직전 판과 견주기]는 기능 파일만 견줍니다. 직전 판의 기능 파일만 지금의 어휘·범위와 한 폴더에 놓고 돌리므로, 어휘나 범위가 바뀌었으면 단추가 꺼집니다. goethe-lang의 diff는 C-20 발견 13(PR #36)부터 진술마다 자기 폴더의 어휘와 범위를 읽지만, 작업실이 직전 판의 어휘와 범위를 따로 싣는 일은 작업실 본판(PG-08)에 두었습니다(자리는 Claude의 권고이고, 방식은 PG-08을 열 때 정합니다). 꺼진 단추에는 그 까닭("작업실은 직전 판의 기능 파일만 지금의 어휘와 범위 옆에 놓고 돌리므로, 직전 판을 제 어휘와 범위로 돌리지 못하기 때문입니다")이 뜹니다.
@@ -48,12 +48,12 @@ Goethe의 작성법을 익히고 프로토타이핑을 해 볼 수 있는 웹 �
 | [`docs/research/`](docs/research/) | 설계의 근거가 된 조사 보고서와 독립 설계안 |
 | [`docs/measurements/`](docs/measurements/) | 단계마다 잰 것. 준비 단계의 AI 초안 통과율, 0단계의 Pyodide 시간과 견본의 폭, 1단계의 자체 검사와 감시 장치, 2단계의 작업실 전환(PG-03)과 틀 다시 쓰기(PG-04), 새 어휘 틀(PG-11) |
 | [`research/`](research/) | 설계와 측정에 쓴 실험 자료. 작업 당시의 기록입니다 |
-| [`manuscript/`](manuscript/) | 조판 지시서. `imposition.json`은 책의 장에 도판을 붙이고, `cheatsheet.json`은 코어 문법 치트북(`site/cheatsheet.html`, 원고 `goethe-lang/docs/cheatsheet.md`)의 상자마다 검사기에 넣을 자리를 적습니다. 빌드가 상자를 돌려 원고의 `검사:` 줄과 맞는지 봅니다 |
+| [`manuscript/`](manuscript/) | 조판 지시서. `imposition.json`은 책의 쪽(장, 답, 부록, 차례, 판권)을 짜고, 장에 도판을 붙이고, 원고의 코드 블록마다 인용하는 것을 적습니다(빌드가 견주어 원고 인용 대조 보고를 냅니다). `cheatsheet.json`은 코어 문법 치트북(`site/cheatsheet.html`, 원고 `goethe-lang/docs/cheatsheet.md`)의 상자마다 검사기에 넣을 자리를 적습니다. 빌드가 상자를 돌려 원고의 `검사:` 줄과 맞는지 봅니다 |
 | [`press/`](press/) | 빌드 `build.py`, 격리 실행 층 `runner.py`(빌드와 브라우저가 같은 파일을 씁니다), 테스트 `test_press.py`, 판 번호 `versions.json` |
 | [`frames/`](frames/) | 틀 다섯의 카드(`card.json`), goethe-lang에 짝이 없는 견본, 견본이 있는 네 틀이 함께 쓰는 `common.json`, "새 어휘" 틀의 뼈대(`newvocab/skeleton.goethe`). 문서 승인과 회의실 예약의 견본은 `goethe-lang/tests/fixtures/`에서 읽습니다 |
 | [`static/`](static/) | 작업실과 자체 검사의 지면, 스크립트, 양식, 워커. 고정폭 글꼴 Goethe Mono와 그 `OFL.txt` |
 | [`tools/`](tools/) | 판을 올릴 때만 돌리는 `subset_fonts.py`와, 브라우저 selftest가 쓰는 `selftest_browser.py`. selftest는 GitHub Actions에서 주 1회 예약과 손으로 시작할 때 돌고, 로컬에서는 Playwright가 있는 Python이 있을 때 `scripts/check.sh --full`이 돌립니다. 쓰는 법은 [`tools/README.md`](tools/README.md)에 있습니다 |
-| `site/` | 배포되는 폴더이고 Vercel의 루트입니다. 찍어 낸 것을 커밋합니다. `workshop.html`, `selftest.html`, `ch05.html`, `cheatsheet.html`, `guide-ai.html`(AI용 작성법. `goethe-lang/docs/guide-ai.md`를 고치지 않고 찍은 쪽), `vocabulary.html`(도메인별 어휘 정리. 예시 어휘 전부에서 빌드가 검사기의 파서로 뽑아 찍은 쪽), `engine/`, `static/`, `fonts/`는 빌드가 찍고, 표지 `index.html`과 0단계의 `specimen/`, `lab/`은 손으로 쓴 것입니다. 다만 `lab/expected.json`은 빌드가 찍습니다 |
+| `site/` | 배포되는 폴더이고 Vercel의 루트입니다. 찍어 낸 것을 커밋합니다. `workshop.html`, `selftest.html`, 책의 쪽(차례 `index.html`, `ch01.html`~`ch12.html`, `answers.html`, `appendix-a.html`, `appendix-b.html`, `colophon.html`. 조판 지시서 `manuscript/imposition.json`이 짭니다), `cheatsheet.html`, `guide-ai.html`(AI용 작성법. `goethe-lang/docs/guide-ai.md`를 고치지 않고 찍은 쪽), `vocabulary.html`(도메인별 어휘 정리. 예시 어휘 전부에서 빌드가 검사기의 파서로 뽑아 찍은 쪽), `engine/`, `static/`, `fonts/`는 빌드가 찍고, 0단계의 `specimen/`, `lab/`은 손으로 쓴 것입니다. 다만 `lab/expected.json`은 빌드가 찍습니다. 손으로 쓴 표지였던 `index.html`은 PG-06a부터 빌드가 찍는 차례입니다 |
 | `VERSION`, `CHANGELOG.md` | 모듈의 버전과 변경 기록 |
 
 ## 다음 단계
@@ -87,6 +87,9 @@ python3 goethe-playground/press/build.py
 
 # 커밋된 site/ 가 지금의 원본과 맞는지만 봅니다 (저장소 최상위의 scripts/check.sh 가 돌리는 것과 같습니다)
 python3 goethe-playground/press/build.py --check
+
+# 원고 인용 대조 보고만 코드 블록마다 봅니다 (원고의 코드 블록이 인용한 출력과 파일을 실제와 견줍니다. 찍을 때와 --check 에서는 한 줄로 나옵니다)
+python3 goethe-playground/press/build.py --report
 
 # 빌드의 테스트 (형제 모듈을 찾으려면 press/ 에서 돌립니다)
 cd goethe-playground/press && python3 -m unittest test_press

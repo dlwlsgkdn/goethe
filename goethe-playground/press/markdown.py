@@ -47,6 +47,12 @@
   www., 전자 우편 주소 따위)와 제목 끝의 '#', 줄이 하나도 없는 코드 블록도 GitHub 이 다르게 찍으므로 멈춘다.
   넓힌 구문에서도 다른 깊이의 제목, '*' 나 '+' 의 목록, 여러 줄 항목, 항목 사이의 빈 줄, '*' 하나나 '***',
   닫지 않은 강조, 링크, HTML 따위는 모르는 구문이다.
+
+책 한 벌 (book(text), PG-06a)
+  책의 원고(goethe-lang/docs/guide-human.md) 전체를 읽는다. 쪽 머리('# '), 첫 장 앞의 앞붙이, '## <번호>. ' 장(1부터 하나씩),
+  장 뒤의 번호 없는 '## ' 뒷붙이(연습 1의 답)로 나누고, 장마다 넓힌 구문으로 읽는다. 넓힌 구문에 하나를 더한다.
+  바로 이어 들인 목록  항목 바로 다음 줄에 빈 줄 없이 표지 너비만큼 들인 목록. 그 항목에 딸린 목록이고 바깥 목록을 느슨하게
+              만들지 않는다(CommonMark 의 tight). 딸린 것은 목록 하나뿐이고, 그 뒤에 빈 줄을 두고 다시 들인 블록은 멈춘다
 """
 import html
 import re
@@ -209,7 +215,7 @@ def _cells(row, line):
     return [c.strip() for c in row[1:-1].split("|")]
 
 
-def parse(lines, first_line, sections=False, extended=False, nested=False):
+def parse(lines, first_line, sections=False, extended=False, nested=False, headed=True):
     """장의 줄 목록을 블록 목록으로 읽는다. first_line 은 lines[0] 의 원고 줄 번호다.
 
     블록은 사전이다. 모두 kind 와 line(원고의 첫 줄 번호)을 가진다.
@@ -224,7 +230,8 @@ def parse(lines, first_line, sections=False, extended=False, nested=False):
       {"kind": "list", "ordered": 참거짓, "loose": 참거짓(느슨한 목록), "items": [{"line", "text", "html",
        "blocks": [딸린 블록...]}...], "end": 끝 줄}
       {"kind": "marker", "text": 표지 주석의 줄}   지면에 찍지 않는다(render 가 빈 글을 돌려준다)
-    nested 는 목록 항목에 딸린 블록을 읽을 때다(머리, 절, 표지를 받지 않는다).
+    nested 는 목록 항목에 딸린 블록을 읽을 때다(머리, 절, 표지를 받지 않는다). headed 가 거짓이면 첫 줄을 장 머리로 읽지 않는다
+    (책의 앞붙이와 뒷붙이: book).
     """
     blocks = []
     i, n = 0, len(lines)
@@ -273,7 +280,7 @@ def parse(lines, first_line, sections=False, extended=False, nested=False):
                            "html": il(m.group(2), no)})
             i += 1
             continue
-        if i == 0 and not nested:
+        if i == 0 and not nested and headed:
             m = CHAPTER_HEAD.match(ln)
             if not m:
                 raise MarkdownError(no, "장의 첫 줄은 '## <번호>. <제목>' 이어야 합니다", ln)
@@ -388,7 +395,22 @@ def _list(lines, i, first_line, il, ends_block):
         pad = " " * width
         item = {"line": no, "text": text, "html": il(text, no), "blocks": []}
         i += 1
-        if i < n and lines[i] == "" and i + 1 < n and lines[i + 1].startswith(pad):
+        if i < n and lines[i].startswith(pad) and (BULLET.match(lines[i][width:]) or ORDERED.match(lines[i][width:])):
+            # 빈 줄 없이 바로 이어 들인 목록(책의 원고 8장의 번호 목록 2). CommonMark 는 그 항목에 딸린 목록으로 읽고, 항목과
+            # 목록 사이에 빈 줄이 없으므로 바깥 목록을 느슨하게 만들지 않는다(tight). 딸린 것은 목록 하나뿐이어야 한다
+            j = i
+            while j < n and lines[j] != "" and lines[j].startswith(pad):
+                j += 1
+            sub = [s[width:] for s in lines[i:j]]
+            got = parse(sub, first_line + i, extended=True, nested=True)
+            if len(got) != 1 or got[0]["kind"] != "list" or got[0]["end"] != first_line + j - 1:
+                raise MarkdownError(first_line + i, "항목에 바로 이어 들인 줄은 목록 하나여야 합니다", lines[i])
+            if j < n and lines[j] == "" and j + 1 < n and lines[j + 1].startswith(pad):
+                raise MarkdownError(first_line + j + 1, "바로 이어 들인 목록 뒤에 빈 줄을 두고 다시 들인 블록은 읽지 않습니다",
+                                    lines[j + 1])
+            item["blocks"], item["tight"] = got, True
+            i = j
+        elif i < n and lines[i] == "" and i + 1 < n and lines[i + 1].startswith(pad):
             j = i + 1
             while j < n and (lines[j] == "" or lines[j].startswith(pad)):
                 j += 1
@@ -413,7 +435,7 @@ def _list(lines, i, first_line, il, ends_block):
             # 빈 줄이 몇이든 같은 꼴의 항목이 이어지면 CommonMark 는 한 목록(느슨한 목록)으로 읽는다
             raise MarkdownError(first_line + k, "목록의 항목 사이에 빈 줄이 있습니다 (항목 사이의 빈 줄은 읽지 않습니다)", lines[k])
         break
-    loose = any(it["blocks"] for it in items)
+    loose = any(it["blocks"] and not it.get("tight") for it in items)
     return {"kind": "list", "line": start, "end": first_line + i - 1, "ordered": ordered, "loose": loose, "items": items}, i
 
 
@@ -427,6 +449,68 @@ def document(text, extended=False):
     while lines and lines[-1].strip() == "":
         lines.pop()
     return parse(lines, 1, sections=True, extended=extended)
+
+
+def book(text):
+    """책의 원고(goethe-lang/docs/guide-human.md) 전체를 넓힌 구문으로 읽는다(PG-06a). 모르는 구문이면 MarkdownError 다.
+
+    원고의 꼴은 이렇다. 첫 줄이 '# <제목>' 이고, 첫 장 머리 앞의 블록이 앞붙이다. 장은 '## <번호>. <제목>' 이고 번호는 1부터
+    하나씩 오른다. 장 뒤에 번호 없는 '## <제목>' 의 뒷붙이(연습 1의 답)가 올 수 있다. 뒷붙이 뒤에 장이 다시 오지는 않는다.
+    장과 뒷붙이는 그 머리줄부터 다음 '## ' 머리줄 앞까지이고 끝의 빈 줄은 뺀다(chapter 와 같다).
+
+    돌려주는 것은 사전이다.
+      title     {"kind": "title", "line", "title", "html"}
+      front     [블록...]   앞붙이. 쪽 머리와 첫 장 사이(원고가 쓴 글 그대로)
+      chapters  [{"number": 정수, "title", "first", "last", "blocks"}...]   blocks[0] 이 장 머리다(parse 와 같다)
+      back      [{"title", "first", "last", "blocks"}...]   blocks[0] 이 {"kind": "back", "line", "title", "html"} 이다
+    """
+    lines = text.split("\n")
+    _gate(lines)
+    while lines and lines[-1].strip() == "":
+        lines.pop()
+    if not lines or not PAGE_HEAD.match(lines[0]):
+        raise MarkdownError(1, "원고의 첫 줄은 '# <제목>' 이어야 합니다", lines[0] if lines else "")
+    title_text = PAGE_HEAD.match(lines[0]).group(1)
+    if ATX_CLOSE.search(title_text):
+        raise MarkdownError(1, "제목 끝의 '#' (GitHub 은 닫는 표시로 읽어 지웁니다)", lines[0])
+    heads = [i for i, ln in enumerate(lines) if ANY_H2.match(ln)]
+    out = {"title": {"kind": "title", "line": 1, "title": title_text, "html": inline(title_text, 1, strong=True)},
+           "front": [], "chapters": [], "back": []}
+    front_end = heads[0] if heads else len(lines)
+    front = lines[1:front_end]
+    while front and front[-1] == "":
+        front.pop()
+    out["front"] = parse(front, 2, extended=True, headed=False)
+    for k, start in enumerate(heads):
+        end = heads[k + 1] if k + 1 < len(heads) else len(lines)
+        body = lines[start:end]
+        while body and body[-1] == "":
+            body.pop()
+        no, ln = start + 1, lines[start]
+        if start + 1 < len(lines) and lines[start + 1] != "":
+            raise MarkdownError(no + 1, "장 머리 바로 뒤에는 빈 줄이 와야 합니다", lines[start + 1])
+        m = CHAPTER_HEAD.match(ln)
+        head_text = m.group(2) if m else ln[3:]
+        if not head_text.strip() or head_text != head_text.strip() or ATX_CLOSE.search(head_text):
+            raise MarkdownError(no, "장 머리의 글이 비었거나 앞뒤에 공백이나 '#' 이 있습니다", ln)
+        if m:
+            want = len(out["chapters"]) + 1
+            if out["back"]:
+                raise MarkdownError(no, "뒷붙이(번호 없는 '## ' 머리) 뒤에 장이 다시 옵니다", ln)
+            if m.group(1) != str(want):
+                raise MarkdownError(no, f"장 번호는 1부터 하나씩 올라야 합니다 ({want} 이어야 합니다)", ln)
+            blocks = parse(body, no, extended=True)
+            out["chapters"].append({"number": want, "title": m.group(2), "first": no, "last": no + len(body) - 1,
+                                    "blocks": blocks})
+            continue
+        if re.match(r"^## \d", ln):
+            raise MarkdownError(no, "장 머리는 '## <번호>. <제목>' 입니다", ln)
+        blocks = [{"kind": "back", "line": no, "title": head_text, "html": inline(head_text, no, strong=True)}]
+        blocks += parse(body[1:], no + 1, extended=True, headed=False)
+        out["back"].append({"title": head_text, "first": no, "last": no + len(body) - 1, "blocks": blocks})
+    if not out["chapters"]:
+        raise MarkdownError(1, "원고에 장('## 1. ' 꼴의 머리)이 없습니다")
+    return out
 
 
 def _gate(lines):
@@ -451,7 +535,7 @@ def render(block, labels=False):
     data-label 로 붙인다(좁은 화면에서 행을 쌓을 때 쓴다). 장(ch05)은 labels 없이 찍는다. 목록은 ul 이나 ol 이고 항목에 딸린
     블록을 그 li 안에 찍는다. 표지 주석은 빈 글이다."""
     k = block["kind"]
-    if k == "title":
+    if k in ("title", "back"):
         return f"<h1>{block['html']}</h1>"
     if k == "section":
         return f'<h2 id="s{block["number"]}"><span class="no">{block["number"]}.</span> {block["html"]}</h2>'

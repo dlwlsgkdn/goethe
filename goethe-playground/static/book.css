@@ -414,3 +414,56 @@ figure.plate.touched > p.verdict { position: sticky; bottom: 0; z-index: 1; marg
   .vocab .ents tr + tr { border-top: 0; }
   .vocab .ents tbody { padding: 4px 0; }
 }
+
+/* 책 전체 (PG-06a): 원고의 나머지 장(목록, 번호 목록, 강조), 앞뒤 쪽의 고리, 차례(index.html), 부록 가(예시 전문)와
+   나(데모 9단계), 판권. 판면과 단 구성은 위의 장과 같다. 폭별 배치, 어두운 지면의 손질, 인쇄용 CSS, 읽기 설정은 PG-06d 다 */
+.prose > ul, .prose > ol { margin: 12px 0; padding-left: 1.6em; }
+.prose li { margin: 0 0 4px; }
+.prose li > ul, .prose li > ol { margin: 4px 0 8px; padding-left: 1.4em; }
+.prose li::marker { color: var(--sub); }
+.prose strong { font-weight: var(--w-head); }
+.prose strong code { font-weight: 700; }   /* 강조 안의 인라인 코드는 Goethe Mono 의 Bold (AI용 작성법과 같다) */
+
+/* 앞뒤 쪽의 고리: 판면 끝, 판 줄 위 (설계 3.1절의 "← 4장 · 6장 →") */
+.pager { display: flex; justify-content: space-between; gap: 16px; margin: 56px 0 0; font-size: 16px; line-height: 1.6; }
+.pager a { display: block; max-width: 48%; text-decoration: none; }
+.pager a:hover, .pager a:focus-visible { text-decoration: underline; }
+.pager .next { margin-left: auto; text-align: right; }
+.pager .dir { display: block; font-size: 14px; color: var(--sub); }
+.pager + .colophon { margin-top: 24px; }
+
+/* 차례 (index.html): 원고의 쪽 머리와 앞붙이, 책의 쪽, 가제본의 다른 쪽 */
+.contents > .imprint { margin: 72px 0 0; text-indent: 0; font-size: 15px; color: var(--sub); letter-spacing: .02em; }
+.contents > h1 { margin-top: 8px; }
+.contents > .stamp { display: inline-block; margin: 0 0 28px; padding: 0 10px; border: 1.5px solid var(--spot); color: var(--spot);
+  font-size: 17px; letter-spacing: .3em; text-indent: .3em; }
+.contents > .stamp + p { text-indent: 0; }
+.contents .book-toc ol { margin: 32px 0; padding: 8px 0; list-style: none; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink);
+  font-size: 17px; line-height: 2; }
+.contents .book-toc a, .contents .others a { text-decoration: none; }
+.contents .book-toc a:hover, .contents .book-toc a:focus-visible, .contents .others a:hover, .contents .others a:focus-visible { text-decoration: underline; }
+.contents > p.lede { margin: 0 0 8px; text-indent: 0; font-size: 16px; color: var(--sub); }
+.contents > h2 { margin: 40px 0 0; font-size: 20px; line-height: 1.5; font-weight: var(--w-head); }
+.contents .others { margin: 12px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--rule); }
+.contents .others li { padding: 12px 0; border-bottom: 1px solid var(--rule); }
+.contents .others a { font-weight: var(--w-head); }
+.contents .others span { display: block; margin-top: 2px; font-size: 16px; line-height: 1.7; color: var(--sub); }
+
+/* 부록 가와 나: 파일마다, 단계마다의 작은 머리(h2)와 원문(줄 번호는 data-line)이나 교정지 */
+.appendix .toc ol { margin: 0 0 24px; padding: 8px 0; list-style: none; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
+  font-size: 16px; line-height: 1.8; }
+.appendix .toc a { text-decoration: none; }
+.appendix h2 { margin: 48px 0 8px; font-size: 20px; line-height: 1.5; font-weight: var(--w-head); }
+.appendix h2 code { font-size: 18px; font-weight: 700; }
+.appendix p.src { margin: 0 0 8px; font-size: 15px; color: var(--sub); }
+.appendix pre.src { padding: 8px 0; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); white-space: pre; }
+.appendix .step .proof { margin-top: 0; }
+
+/* 판권 */
+.imprint-page .imprint { margin: 0 0 8px; }
+.imprint-page .imprint th { white-space: nowrap; color: var(--sub); }
+.imprint-page .imprint code { white-space: normal; overflow-wrap: anywhere; }
+.imprint-page > h2 { margin: 40px 0 8px; font-size: 20px; line-height: 1.5; font-weight: var(--w-head); }
+.imprint-page > h3 { margin: 20px 0 6px; font-size: 16px; font-weight: var(--w-head); }
+.imprint-page > p { text-indent: 0; font-size: 15px; color: var(--sub); }
+.imprint-page pre.notice { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; color: var(--sub); }

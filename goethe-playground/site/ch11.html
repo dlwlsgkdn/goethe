@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<title>11장 연습 문제 · Goethe 읽는 법 · Goethe 가제본</title>
+<!--
+  press/build.py 가 goethe-lang/docs/guide-human.md 의 301–335행(11장)과 manuscript/imposition.json 에서 찍었다.
+  손으로 고치지 않는다. 고칠 것은 원고, 조판 지시서, press/markdown.py, press/typeset.py, static/book.css 다.
+-->
+<link rel="preload" href="fonts/GoetheMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="static/book.css">
+</head>
+<body>
+<header class="runhead">
+  <div class="wrap full">
+    <p class="l"><span class="book">Goethe 읽는 법 · </span><span class="ch">11장 연습 문제</span></p>
+    <p class="r"><a href="./">차례</a> · <a href="#colophon">판</a></p>
+  </div>
+</header>
+<main>
+<article class="wrap prose" id="ch11" data-src="goethe-lang/docs/guide-human.md:301-335">
+<h1><span class="no">11.</span> 연습 문제</h1>
+<p><code lang="en" translate="no">prototype/</code> 폴더를 통째로 다른 곳에 복사해 그 안에서 합니다. 증거 장부는 기능의 이름마다 기록되므로, 원본 폴더에서 사본 진술에 명령을 돌리면 원본의 증거가 덮어써집니다. 끝나면 복사한 폴더를 지웁니다.</p>
+<p><strong>연습 1. 표에서 답 찾기.</strong> 도구 없이 <code lang="en" translate="no">place_order.goethe</code>만 보고 답합니다. 답은 이 문서 끝에 있습니다.</p>
+<ol>
+<li>결제 대기 중에 고객이 취소했습니다. 그 뒤에 결제 승인이 도착하면 어떻게 되나요?</li>
+<li>결제가 끝난 주문에 시간 초과 사건이 오면 어떻게 되나요?</li>
+<li>아직 제출하지 않은 주문에 결제 승인이 오면 어떻게 되나요?</li>
+<li><code lang="en" translate="no">small.world</code>에서 o1과 o2를 제출한 뒤 o3를 제출하면 어떻게 되나요?</li>
+<li>결제가 끝난 주문을 고객이 취소하면 어떻게 되나요?</li>
+</ol>
+<p><strong>연습 2. 빈칸 만들기.</strong> 사본에서 7행을 지우고 검사합니다.</p>
+<div class="scroll"><pre class="code" lang="en" translate="no"><code>grep -v "^  | 7 " place_order.goethe &gt; ex2.goethe
+python3 goethe.py check ex2.goethe
+</code></pre></div>
+<p>"빈칸: 상태 AwaitingPayment 에서 사건 Submit"과 거기에 이르는 시나리오 <code translate="no">Submit(o1) → Submit(o1)</code>이 나옵니다. 결제 대기 중에 같은 주문을 다시 제출하는 경우입니다.</p>
+<p><strong>연습 3. 경계 바꾸기.</strong> <code lang="en" translate="no">commerce.goethe</code>의 <code lang="en" translate="no">at least line.quantity</code>를 <code lang="en" translate="no">more than line.quantity</code>로 바꾸고 <code lang="en" translate="no">check</code>를 실행합니다. 예시 E1과 E2가 "충돌"로 나옵니다. 재고와 수량이 같은 주문이 거절되기 때문입니다. 끝나면 되돌립니다.</p>
+<p><strong>연습 4. 범위가 질문을 바꿉니다.</strong> 재고 B를 2개로 늘린 범위를 만들고 질문을 다시 뽑습니다.</p>
+<div class="scroll"><pre class="code" lang="en" translate="no"><code>sed 's/stock B: on_hand 1/stock B: on_hand 2/' small.world &gt; ex4.world
+python3 goethe.py questions place_order.goethe --world ex4.world
+</code></pre></div>
+<p>질문이 8개에서 9개로 늘어납니다. 새 질문은 <code lang="en" translate="no">at least</code>와 <code lang="en" translate="no">more than</code>의 차이를 묻고(질문 1), 시나리오는 <code translate="no">Submit(o1) → Submit(o2)</code>입니다. 원래 범위에서는 예시 E1이 이 차이를 가려냈지만("이미 답한 변이 1개"), 바뀐 범위에서는 E1의 상황이 더는 경계가 아닙니다("이미 답한 변이 0개"). 예시와 검사 결과는 범위에 묶여 있습니다.</p>
+<p><strong>연습 5. 변경 검토.</strong> <code lang="en" translate="no">place_order_v2.goethe</code>를 먼저 눈으로 원본과 비교해 무엇이 달라졌는지 적습니다. 그다음 <code lang="en" translate="no">diff</code>를 실행해 놓친 것이 있는지 봅니다. 달라진 것은 세 가지입니다. <code lang="en" translate="no">diff</code>는 그 밖에 새 진술이 스스로 <code lang="en" translate="no">check</code>를 통과하지 못한다는 것도 보여 줍니다(8절).</p>
+<p><strong>연습 6. 요구 증거 올리기.</strong> 사본에서 I1의 <code lang="en" translate="no">requires checked</code>를 <code lang="en" translate="no">requires proved</code>로 바꾸고 <code lang="en" translate="no">check</code>와 <code lang="en" translate="no">audit</code>를 실행합니다. I1이 "미달"로 나오고 감사가 실패합니다. 프로토타입은 증명을 하지 못합니다. <code lang="en" translate="no">tested</code>나 <code lang="en" translate="no">monitored</code>를 요구하는 문장도 함께 미달로 나오는데, 진술이 바뀌어서 이전에 쌓은 그 증거가 무효가 되었기 때문입니다. <code lang="en" translate="no">checked</code>만 요구하는 I3, I4는 새로 돌린 <code lang="en" translate="no">check</code>가 증거를 다시 쌓아 충족입니다.</p>
+<nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="ch10.html"><span class="dir">앞 쪽</span> 10장 사람이 직접 쓰는 것</a><a class="next" rel="next" href="ch12.html"><span class="dir">다음 쪽</span> 12장 지금 도구가 하지 못하는 것</a></nav>
+<footer class="colophon" id="colophon">
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/guide-human.md</code> 301–335행 (파일의 sha256 <code lang="en" translate="no">43fa5031ee19</code>)</p>
+</footer>
+</article>
+</main>
+</body>
+</html>
