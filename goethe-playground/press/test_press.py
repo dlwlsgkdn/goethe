@@ -967,9 +967,22 @@ class BookTest(unittest.TestCase):
         imp = json.loads(json.dumps(self.imposition))
         imp["contents"]["file"] = "toc.html"
         bad.append(imp)
+        imp = json.loads(json.dumps(self.imposition))
+        imp["chapters"][0]["chapter"] = True   # True == 1 이지만 장 번호가 아니다
+        bad.append(imp)
+        imp = json.loads(json.dumps(self.imposition))
+        imp["appendices"][0]["sources"].append(3)
+        bad.append(imp)
         for imp in bad:
             with self.subTest(imp=json.dumps(imp, ensure_ascii=False)[-200:]), self.assertRaises(build.BuildError):
                 build.build_chapters(imposition=imp)
+
+    def test_code_block_inside_a_list_item_stops_the_build(self):
+        """목록 항목에 딸린 코드 블록은 조판 지시서가 찾지 못하므로(조건 1을 빠져나감) 빌드가 멈춘다."""
+        text = self.text.replace("## 9. 의심해야 할 곳\n", "## 9. 의심해야 할 곳\n\n- 항목\n\n  ```\n  x\n  ```\n")
+        with self.assertRaises(build.BuildError) as cm:
+            build.build_chapters(guide_text=text)
+        self.assertIn("목록 항목에 딸린 코드 블록(258행)", str(cm.exception))
 
     def test_demo_proofs_are_the_blocks_of_demo_output(self):
         """4단계 조건 2: 부록 나의 교정지 아홉의 textContent 가 demo_output.txt 의 그 단계의 토막과 같다."""
@@ -980,6 +993,15 @@ class BookTest(unittest.TestCase):
             with self.subTest(step=k):
                 self.assertEqual(p.texts[f"b-{k}-proof"], out)
                 self.assertIn(f"{title}교정지 · {cmd} · 종료 코드 {code}", p.texts[f"b-{k}"])
+
+    def test_appendix_a_keeps_a_missing_final_newline(self):
+        with tempfile.TemporaryDirectory(dir=build.PROTOTYPE) as d:
+            path = os.path.join(d, "x.world")
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write("world x\n  stock A: on_hand 1")
+            body, _src = build.appendix_sources([build.rel(path)], "시험")
+            p = page(body)
+            self.assertEqual(p.texts["a-x-world-src"], "world x\n  stock A: on_hand 1")
 
     def test_appendix_a_prints_the_examples_letter_for_letter(self):
         p = self.pages["appendix-a.html"]
@@ -1087,6 +1109,46 @@ class CitationReportTest(unittest.TestCase):
             with open(p, "w", encoding="utf-8") as fh:
                 fh.write("-- 머리 주석\ndefine f   -- 주석\n  is g\n")
             self.assertEqual(build._source_lines(p), ["define f", "  is g", ""])
+
+    def test_commands_that_hang_or_cannot_start_are_reported_not_raised(self):
+        with tempfile.TemporaryDirectory() as d:
+            saved = build.CITE_TIMEOUT
+            build.CITE_TIMEOUT = 1
+            try:
+                code, out = build._cite_shell(d, "sleep 5", d)
+            finally:
+                build.CITE_TIMEOUT = saved
+            self.assertIsNone(code)
+            self.assertIn("1초 안에 끝나지 않았습니다", out[0])
+            env_path = os.environ.get("PATH", "")
+            os.environ["PATH"] = d   # sh 를 찾지 못한다
+            try:
+                code, out = build._cite_shell(d, "true", d)
+            finally:
+                os.environ["PATH"] = env_path
+            self.assertIsNone(code)
+            self.assertIn("돌리지 못했습니다", out[0])
+
+    def test_interpreter_path_with_shell_characters(self):
+        """보고가 명령에 대는 python3 는 sys.executable 이다. 그 경로에 셸의 글자($, 따옴표, 백틱)가 있어도 같은 보고다."""
+        with tempfile.TemporaryDirectory() as d:
+            odd = os.path.join(d, 'a$HOME "b" `c`')
+            os.makedirs(odd)
+            link = os.path.join(odd, "python3")
+            os.symlink(sys.executable, link)
+            saved = sys.executable
+            sys.executable = link
+            try:
+                rep = build.citation_report()
+            finally:
+                sys.executable = saved
+        self.assertEqual([r["line"] for r in rep if not r["ok"]], [])
+
+    def test_check_and_report_are_not_given_together(self):
+        p = subprocess.run([sys.executable, "-B", os.path.join(HERE, "build.py"), "--check", "--report"],
+                           stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        self.assertEqual(p.returncode, 2)
+        self.assertIn("not allowed with", p.stderr.decode("utf-8"))
 
     def test_build_prints_the_report(self):
         p = subprocess.run([sys.executable, "-B", os.path.join(HERE, "build.py"), "--report"],
