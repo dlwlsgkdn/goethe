@@ -23,7 +23,7 @@ PR 마다는 돌지 않는다(최상위 CONVENTIONS.md 의 "검사").
      본명조(Noto Serif KR)의 조각이 실제로 받아져 쓰이고 받지 못한 글꼴이 없는지 본다(3단계 조건 6의 나머지. PG-05d).
   7. 책의 쪽 모두를 320px 폭(과 200% 확대에 맞먹는 640px 폭)으로 열어 쪽 전체의 가로 스크롤이 없는지(표와 코드 블록
      안은 예외), 읽기 설정을 펼친 채로도 그런지 보고, 부록 가를 1024px 폭으로 열어 별지(기능 파일 전체의 조판)의 진술 단이 판면(612px) 이상이고 별지가 창을
-     넘지 않는지 잰다. 쪽마다 글(제목, 문단, 목록, 표, 원문, 교정지, 캡션)의 글자색과 지면색의 대비가 모두 4.5:1 이상인지 밝은 지면, 어두운 지면(기기의 설정),
+     넘지 않는지 잰다. 읽기 설정으로 고른 지면이 book.js 없이 쪽 머리의 짧은 스크립트만으로 드는지 본다. 쪽마다 글(제목, 문단, 목록, 표, 원문, 교정지, 캡션)의 글자색과 지면색의 대비가 모두 4.5:1 이상인지 밝은 지면, 어두운 지면(기기의 설정),
      읽기 설정으로 고른 지면에서 잰다(10절 4단계 완료 조건 5. PG-06d).
   8. 스크립트를 끈 브라우저로 책의 쪽 모두를 390, 1024px 폭으로 열어 쪽의 글(제목, 문단, 목록, 표, 원문과 교정지, 도판의
      판정 줄)이 모두 그려지고, 스크립트가 붙이는 것(단추, 읽기 설정)이 없고, 쪽 사이의 고리가 모두 있는 쪽을 가리키는지
@@ -366,6 +366,8 @@ CONTRAST_JS = """() => {
   return Object.assign(worst || {ratio: 0}, {n, body: `${body.color} / ${body.backgroundColor}`});
 }"""
 
+PAPER = {"light": "rgb(250, 247, 240)", "dark": "rgb(27, 26, 23)"}   # 설계 3.2절의 미색과 어두운 지면
+
 OPEN_READING_JS = """() => { const d = document.querySelector('details.reading'); if (!d) return false; d.open = true; return true; }"""
 READING_KEY = "goethe-book:reading"
 
@@ -431,6 +433,11 @@ def run_book_reflow(browser, base):
                 seen.append(c)
                 if c["ratio"] < 4.5 or not c["n"]:
                     low.append(f"{pname}: 가장 낮은 대비 {c['ratio']:.2f} ({c.get('what')}: {c.get('fg')} / {c.get('bg')}), 잰 글 {c['n']}개")
+            # 고른 지면이 실제로 들었는가: 지면색이 그 지면의 색이다(대비만 보면 기기의 지면으로 남아도 통과한다)
+            want_bg = PAPER["dark" if (theme or scheme) == "dark" else "light"]
+            off = [pn for pn, c in zip(pages, seen) if not c["body"].endswith(want_bg)]
+            if off:
+                low.append(f"지면이 {want_bg} 가 아닌 쪽: {off[:5]} ({seen[pages.index(off[0])]['body']})")
             worst = min(seen, key=lambda c: c["ratio"])
             out.append({"name": name, "ok": not low and len(seen) == len(pages),
                         "detail": "\n".join(low) or (f"쪽 {len(seen)}개의 글 {sum(c['n'] for c in seen):,}개, 가장 낮은 대비 {worst['ratio']:.2f} "
@@ -439,6 +446,26 @@ def run_book_reflow(browser, base):
             out.append({"name": name, "ok": False, "detail": f"{type(e).__name__}: {e}"[:500]})
         finally:
             ctx.close()
+    # 쪽 머리의 짧은 스크립트(press/build.py 의 READING_BOOT)만으로 고른 지면이 드는가: book.js 를 막고 연다.
+    # 이것이 든다는 것은 모듈(book.js)을 기다리지 않고 첫 그림부터 고른 지면이라는 뜻이다
+    name = "책: 읽기 설정으로 고른 지면이 book.js 없이 쪽 머리의 스크립트만으로 첫 그림 전에 든다"
+    ctx = browser.new_context(viewport={"width": 1024, "height": 768}, color_scheme="light")
+    try:
+        ctx.add_init_script(f"try {{ localStorage.setItem({json.dumps(READING_KEY)}, JSON.stringify({{theme: 'dark', justify: 'on'}})); }} catch (e) {{}}")
+        ctx.route("**/static/book.js", lambda r: r.abort())
+        page = ctx.new_page()
+        bad = []
+        for pname in pages:
+            page.goto(base + pname)
+            got = page.evaluate("() => [document.documentElement.dataset.theme || '', document.documentElement.dataset.justify || '', "
+                                "getComputedStyle(document.body).backgroundColor, !!document.querySelector('details.reading')]")
+            if got[0] != "dark" or got[1] != "on" or got[2] != PAPER["dark"] or got[3]:
+                bad.append(f"{pname}: {got}")
+        out.append({"name": name, "ok": not bad, "detail": "\n".join(bad) or f"쪽 {len(pages)}개 모두 data-theme=dark, data-justify=on, 지면 {PAPER['dark']}"})
+    except Exception as e:  # noqa: BLE001
+        out.append({"name": name, "ok": False, "detail": f"{type(e).__name__}: {e}"[:500]})
+    finally:
+        ctx.close()
     return out
 
 

@@ -112,6 +112,7 @@ function attachReading() {
       inp.name = "reading-" + s.key;
       inp.value = val;
       inp.checked = now[s.key] === val;
+      inp.autocomplete = "off";   // 뒤로 가기에서 브라우저가 떠날 때의 선택을 되살려 지금의 지면과 어긋나지 않게 한다
       inp.addEventListener("change", () => {
         readingNow = { ...readingNow, [s.key]: val };
         reading.set(readingNow);
@@ -134,12 +135,21 @@ function attachReading() {
   d.addEventListener("focusout", (ev) => { if (d.open && ev.relatedTarget && !d.contains(ev.relatedTarget)) d.open = false; });
 }
 attachReading();
-// 다른 탭에서 고친 설정을 이 탭에도 들인다
-addEventListener("storage", (ev) => {
-  if (ev.key !== READING_KEY) return;
-  readingNow = reading.get();
+function syncReading() {
   reading.apply(readingNow);
   document.querySelectorAll("details.reading input").forEach((i) => { i.checked = readingNow[i.name.slice("reading-".length)] === i.value; });
+}
+// 다른 탭에서 고친 설정(저장소를 통째로 비운 것 포함)을 이 탭에도 들인다
+addEventListener("storage", (ev) => {
+  if (ev.key !== null && ev.key !== READING_KEY) return;
+  readingNow = reading.get();
+  syncReading();
+});
+// 뒤로 가기로 돌아온 쪽(bfcache 에서 되살아난 쪽 포함): 다른 쪽에서 고친 것을 들이고 단추를 지금의 값에 맞춘다.
+// 저장소가 막혀 있으면 이 쪽이 들고 있던 값 그대로다
+addEventListener("pageshow", () => {
+  try { if (localStorage.getItem(READING_KEY) !== null) readingNow = reading.get(); } catch { /* 이 쪽의 값 그대로 */ }
+  syncReading();
 });
 
 // ───────────────────────── 엔진 ─────────────────────────

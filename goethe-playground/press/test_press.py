@@ -1209,11 +1209,15 @@ class PageStyleTest(unittest.TestCase):
         self.assertIn("main { container: page / inline-size; }", self.css)
         css = re.sub(r"/\*.*?\*/", "", self.css, flags=re.S)
         css = re.sub(r"\s+", " ", css)
-        self.assertIn("@container page (min-width: 640px) { .appendix .listing.feature > .ftype { --num: 88px; }", css)
-        self.assertIn(".ftype .st:not(.nh) { grid-template-columns: 88px minmax(0, 1fr); column-gap: 0; }", css)
-        self.assertIn(".ftype .scroll.lcwrap { margin-left: calc(-1 * var(--num)); padding-left: calc(var(--num) - 40px); }", css)
-        self.assertIn("@container page (min-width: 1248px) { .appendix .listing.feature > .ftype { padding-right: calc(24px + 24px + 288px); }", css)
-        self.assertIn(".ftype { --num: 40px;", css)   # 별지 밖의 .ftype(6단계의 조판 화면, 도판 3-1)도 번호 단을 가진다
+        sheet = ".appendix .listing.feature > .ftype"
+        self.assertIn("@container page (min-width: 768px) { " + sheet + " { --num: 88px; }", css)   # 설계 3.7절의 768px 행부터
+        self.assertIn(sheet + " .st:not(.nh) { margin-left: calc(-1 * var(--num)); grid-template-columns: var(--num) minmax(0, 1fr); column-gap: 0; }", css)
+        self.assertIn(sheet + " .scroll.lcwrap { margin-left: calc(-1 * var(--num)); margin-right: 0; padding-left: calc(var(--num) - 40px); }", css)
+        self.assertIn("@container page (min-width: 1248px) { " + sheet + " { padding-right: calc(24px + 24px + 288px); }", css)
+        self.assertIn(sheet + " .scroll.lcwrap { margin-right: calc(-1 * (24px + 288px)); }", css)   # 행의 라벨이 표의 블록 안에 든다
+        # 별지의 규칙은 모두 별지의 선택자로 건다. 판면 안의 .ftype(6단계의 조판 화면, 도판 3-1)은 PG-06c 의 규칙 그대로다
+        self.assertNotRegex(css, r"(^|[}] )\.ftype \.(st|scroll|stmts)[^{]*\{[^}]*--num")
+        self.assertIn("@media (min-width: 720px) { .ftype .scroll.lcwrap { margin-left: calc(-1 * var(--hang)); padding-left: calc(var(--hang) - 40px); }", css)
         narrow = self.css[self.css.index("/* 휴대 전화 폭의 lifecycle 표"):]
         narrow = narrow[:narrow.index("/* 원문 보기")]
         self.assertIn("@media (max-width: 639px)", narrow)
@@ -1221,6 +1225,9 @@ class PageStyleTest(unittest.TestCase):
             self.assertIn(word, narrow)
         # 쌓은 표에서도 이름 풀이는 과녁일 때만 보인다(table.lc tr 의 display: block 이 .gloss 를 덮지 않게)
         self.assertIn("table.lc tr.gloss:not(:target) { display: none; }", narrow)
+        # 캡션은 위 굵은 선 위에, 빈칸의 점선 빈 행은 행 하나에 점선 한 쌍
+        self.assertIn("table.lc > tbody:first-of-type { border-top: 2px solid var(--ink); }", narrow)
+        self.assertIn("table.lc tr.empty { padding: 4px 0; border-top: 1px dashed var(--rule); border-bottom: 1px dashed var(--rule); }", narrow)
         # 낱말 단추의 글자는 book.js 의 자리 이름과 같은 낱말이다(글꼴의 글자 범위가 같다)
         self.assertIn('`${m.row}행 ${deleted ? "되살리기" : "지우기"}`', self.js)
 

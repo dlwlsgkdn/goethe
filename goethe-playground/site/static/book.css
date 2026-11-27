@@ -334,7 +334,8 @@ figure.plate a { color: inherit; }
    네 칸짜리 행(ignored, impossible since …, handled by …)의 끝말은 이름 없이 같은 칸에서 시작한다. 살아 있는 도판의
    지우기는 머리줄의 낱말 단추다("#11 · 지우기", 되살릴 때는 "되살리기"). 가로로 밀지 않는다 */
 @media (max-width: 639px) {
-  table.lc { display: block; width: auto !important; border-top: 2px solid var(--ink); }
+  table.lc { display: block; width: auto !important; }
+  table.lc > tbody:first-of-type { border-top: 2px solid var(--ink); }   /* 캡션은 위 굵은 선 위(설계 3.2절 "캡션은 표 위") */
   table.lc > caption { display: block; padding: 0 0 6px; }
   table.lc > colgroup { display: none; }
   table.lc > thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -354,14 +355,16 @@ figure.plate a { color: inherit; }
   table.lc tr[data-row] > td[colspan]::before { content: ""; }
   table.lc tr[data-row] > td > * { text-indent: 0; }
   table.lc tr.res td, table.lc tr.empty td { padding-left: 0; text-indent: 0; }
+  /* 빈칸의 점선 빈 행은 행 하나에 점선 한 쌍이다(칸마다 상자를 긋지 않는다. 설계 3.4절 2) */
+  table.lc tr.empty { padding: 4px 0; border-top: 1px dashed var(--rule); border-bottom: 1px dashed var(--rule); }
+  table.lc tr.empty > td { border-top: 0; border-bottom: 0; }
+  table.lc tr.empty > td:empty { display: none; }
   table.lc tr.gloss:not(:target) { display: none; }   /* 이름 풀이는 과녁일 때만(위의 display: block 이 .gloss 를 덮지 않게) */
   table.lc tr.gloss:target { display: block; }
   table.lc tr[data-row] button.slot { text-align: left; }
   table.lc tr[data-row] button.slot::after { content: " · 지우기"; }
   table.lc tr[data-row] button.slot[aria-pressed="true"]::after { content: " · 되살리기"; }
   table.lc > tbody:last-of-type > tr:last-child > * { border-bottom: 0; }   /* 아래 굵은 선은 묶음(tbody)에 하나 */
-  /* 쌓은 표는 번호 단에 내어 걸지 않고 진술 단의 글과 같은 칸에서 시작한다(아래 별지 규칙보다 무겁게) */
-  .appendix .listing.feature > .ftype .scroll.lcwrap { margin-left: 0; padding-left: 0; }
 }
 
 /* 원문 보기: 스크립트 없이도 열리는 <details> */
@@ -618,23 +621,35 @@ table.grid td.void .box { display: inline-block; width: 4ch; height: 1.1em; vert
   overflow: hidden; color: transparent; }
 
 /* 기능 파일 전체의 조판 (설계 3.3절. 10절 4단계 PG-06c. 부록 가). 머리줄, 절마다의 작은 표제와 조판된 문장, lifecycle 의 표와
-   requires 줄과 접은 격자를 원문의 차례로 둔다. 원문은 그 아래 <details> 다 */
-.ftype { --num: 40px; margin: 0 0 12px; padding: 8px 0; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+   requires 줄과 접은 격자를 원문의 차례로 둔다. 원문은 그 아래 <details> 다. 아래 둘째 덩이는 판면 안의 .ftype 이고(PG-06c 그대로.
+   6단계의 조판 화면, 도판 3-1 이 쓸 수 있다), 별지(부록 가)의 배치는 그다음의 "별지" 덩이다 */
+.ftype { margin: 0 0 12px; padding: 8px 0; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
 .ftype .stmts { margin: 14px 0 0; padding: 0; border: 0; }
 .ftype pre.fhead { padding: 0; border: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .ftype .lcwrap { margin: 16px 0 4px; }
 .ftype p.req { margin: 0 0 8px; text-indent: 0; }
 .ftype p.req .ev { font-family: var(--mono); font-size: 13px; color: var(--sub); }
+@media (min-width: 720px) {
+  .ftype .scroll.lcwrap { margin-left: calc(-1 * var(--hang)); padding-left: calc(var(--hang) - 40px); }
+  .ftype p.req { padding-left: 0; }
+}
+@media (min-width: 1000px) {
+  .ftype { container-type: inline-size; }
+  .ftype .scroll.lcwrap, .ftype details.grid > .scroll { margin-right: calc(-1 * (var(--gap) + var(--side))); }
+}
 
-/* 별지 (설계 3.1절 (나), 3.7절. 10절 4단계 PG-06d). 기능 파일 전체의 조판(.ftype)과 그 원문 보기는 본문 단을 깨고 창 폭까지
-   넓힌다(최대 1400px, 좌우 24px. 640px 미만은 판면과 같은 16px). 끝나면 34em 단으로 돌아온다.
+/* 별지 (설계 3.1절 (나), 3.7절. 10절 4단계 PG-06d). 부록 가의 기능 파일 전체의 조판과 그 원문 보기는 본문 단을 깨고 창 폭까지
+   넓힌다(최대 1400px, 좌우 24px. 640px 미만은 판면과 같은 16px). 끝나면 34em 단으로 돌아온다. 규칙은 모두 별지의 선택자
+   (.appendix .listing.feature > .ftype)로 걸어 판면 안의 .ftype 은 위 덩이대로 둔다.
    - 폭: --sheet 는 창의 폭(main 을 크기 컨테이너로 두어 100cqw. 스크롤 막대를 뺀 폭)과 1400px 가운데 작은 것이다. 판의 틀(.wrap)의
      안쪽 여백이 좌우로 다르므로(왼쪽 여백, 방주 단) 그 차이를 셈해 창의 가운데에 둔다.
    - 단: 별지 자신의 폭으로 나눈다. 컨테이너 쿼리는 컨테이너 자신을 꾸미지 못하므로 main(이름 page)의 폭에 건다. 별지의 폭은
-     min(그 폭, 1400px)이라 1400px 아래의 문턱(640px, 1248px)은 별지의 폭과 main 의 폭에서 같다. 640px 부터 번호 64px + 사이 24px + 진술. 1248px 부터
-     방주 288px 을 사이 24px 두고 더한 세 단이다(64 + 800 + 288 + 24×2 + 바깥 24×2 = 1,248px). 그보다 좁으면 방주 단이 없고
-     라벨은 그 행이나 문장 아래로 접는다. 진술 단은 남는 폭을 다 쓴다.
-   - 번호: 문장 번호와 표의 # 칸은 번호 단(--num)에 내어 건다. 진술 단의 글은 모두 같은 칸에서 시작한다 */
+     min(그 폭, 1400px)이라 1400px 아래의 문턱(768px, 1248px)은 별지의 폭과 main 의 폭에서 같다. 768px 부터 번호 단 88px(번호 64px
+     + 사이 24px) + 진술(설계 3.7절의 768px 행). 그보다 좁으면 번호 단이 40px 이다(640px 미만은 표를 쌓는다). 1248px 부터 방주
+     288px 을 사이 24px 두고 더한 세 단이다(64 + 800 + 288 + 24×2 + 바깥 24×2 = 1,248px). 그보다 좁으면 방주 단이 없고 라벨은 그
+     행이나 문장 아래로 접는다. 진술 단은 남는 폭을 다 쓴다.
+   - 번호: 문장 번호와 표의 # 칸(40px)은 번호 단에 내어 걸고, 둘의 오른쪽 끝(# 칸의 오른쪽 안쪽 여백 12px)을 맞춘다. 진술 단의 글
+     (문장, 표의 글, 캡션)은 모두 같은 칸에서 시작한다 */
 .appendix .listing.feature { --sheet: min(100cqw, 1400px); }
 .appendix .listing.feature > .ftype, .appendix .listing.feature > details.srcview > .scroll {
   box-sizing: border-box; width: var(--sheet); max-width: none;
@@ -646,24 +661,28 @@ table.grid td.void .box { display: inline-block; width: 4ch; height: 1.1em; vert
   .appendix .listing.feature > details.srcview > .scroll { padding: 0 24px; }
   .appendix .listing.feature > .ftype { padding: 8px 24px 8px calc(24px + var(--num)); }
 }
-.ftype .scroll.lcwrap { margin-left: calc(-1 * var(--num)); padding-left: calc(var(--num) - 40px); }
-.ftype .stmts > pre.plain, .ftype .stmts > .st.nh { margin-left: 0; }
-.ftype .st:not(.nh) { margin-left: calc(-1 * var(--num)); grid-template-columns: var(--num) minmax(0, 1fr); }
+.appendix .listing.feature > .ftype .scroll.lcwrap { margin-left: calc(-1 * var(--num)); margin-right: 0; padding-left: calc(var(--num) - 40px); }
+.appendix .listing.feature > .ftype details.grid > .scroll { margin-right: 0; }
+.appendix .listing.feature > .ftype .stmts > pre.plain, .appendix .listing.feature > .ftype .stmts > .st.nh { margin-left: 0; }
+.appendix .listing.feature > .ftype .st:not(.nh) { margin-left: calc(-1 * var(--num)); grid-template-columns: var(--num) minmax(0, 1fr); column-gap: 0; }
+.appendix .listing.feature > .ftype .st:not(.nh) > .sn { text-align: right; padding-right: 12px; }
 /* 1000px 부터 판의 방주 단에 놓던 라벨은 별지에서는 별지의 방주 단(1248px 부터)에만 놓는다 */
-.ftype table.lc :is(td, th):last-child { position: static; }
-.ftype table.lc:not(.wide) a.mn, .ftype .stmts a.mn { position: static; width: max-content; max-width: 100%; margin: 2px 0 0; }
-@container page (min-width: 640px) {
+.appendix .listing.feature > .ftype table.lc :is(td, th):last-child { position: static; }
+.appendix .listing.feature > .ftype :is(table.lc:not(.wide), .stmts) a.mn { position: static; width: max-content; max-width: 100%; margin: 2px 0 0; }
+@container page (min-width: 768px) {
   .appendix .listing.feature > .ftype { --num: 88px; }
-  /* 번호 단(64px + 사이 24px = 88px). 표는 # 칸(40px)이 번호 단의 끝에 붙어 표의 글이 진술 단의 첫 칸에서 시작하고,
-     문장 번호도 같은 88px 칸에서 오른쪽 끝을 # 칸의 번호(오른쪽 안쪽 여백 12px)와 맞춘다 */
-  .ftype .st:not(.nh) { grid-template-columns: 88px minmax(0, 1fr); column-gap: 0; }
-  .ftype .st:not(.nh) > .sn { text-align: right; padding-right: 12px; }
+}
+@media (max-width: 639px) {
+  /* 쌓은 표는 번호 단에 내어 걸지 않고 진술 단의 글과 같은 칸에서 시작한다 */
+  .appendix .listing.feature > .ftype .scroll.lcwrap { margin-left: 0; padding-left: 0; }
 }
 @container page (min-width: 1248px) {
   .appendix .listing.feature > .ftype { padding-right: calc(24px + 24px + 288px); }
-  .ftype table.lc:not(.wide) :is(td, th):last-child { position: relative; }
-  .ftype table.lc:not(.wide) a.mn { position: absolute; top: 3px; left: calc(100% + 100cqw + 24px - var(--tw)); width: 288px; max-width: none; margin: 0; }
-  .ftype .stmts a.mn { position: absolute; left: calc(100% + 24px); width: 288px; max-width: none; margin: 0; }
+  /* 표의 블록(가로로 미는 곳)을 방주 단까지 넓혀 행의 라벨이 그 안에서 잘리지 않게 한다(도판의 .scroll 과 같다) */
+  .appendix .listing.feature > .ftype .scroll.lcwrap { margin-right: calc(-1 * (24px + 288px)); }
+  .appendix .listing.feature > .ftype table.lc:not(.wide) :is(td, th):last-child { position: relative; }
+  .appendix .listing.feature > .ftype table.lc:not(.wide) a.mn { position: absolute; top: 3px; left: calc(100% + 100cqw + 24px - var(--tw)); width: 288px; max-width: none; margin: 0; }
+  .appendix .listing.feature > .ftype .stmts a.mn { position: absolute; left: calc(100% + 24px); width: 288px; max-width: none; margin: 0; }
 }
 .appendix .listing.feature details.srcview { margin-top: 8px; }
 /* 문장 아래, 표와 문장 밖의 결과: 검사기의 문장과 시나리오, 구현 대조의 세 줄 */
@@ -735,6 +754,9 @@ table.lc tr.res .cmp { font-family: var(--serif); white-space: normal; }
     --ink: #1f1b16; --paper: #ffffff; --sub: #5b544a; --rule: #8a8378; --spot: #a32e1b; --w: 400; --w-head: 600; color-scheme: light;
   }
   body { font-size: 10.5pt; line-height: 1.75; background: var(--paper); }
+  /* 화면에서 px 로 둔 표와 결과의 글은 종이의 본문(10.5pt)보다 크지 않게 줄인다 */
+  .tb, .audit table.tb { font-size: 9.5pt; }
+  table.lc tr.res td, .res, .cmp, .verdict, .usage, .exs, .diff { font-size: 9.5pt; }
   .runhead, details.reading, .pager, figure.plate .side, .proof .view, .proof .band, .engnote { display: none !important; }
   main { padding-bottom: 0; }
   h1 { margin-top: 0; }
