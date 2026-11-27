@@ -26,7 +26,7 @@
 <article class="wrap prose appendix" id="appendix-a" data-src="goethe-lang/prototype/commerce.goethe,goethe-lang/prototype/small.world,goethe-lang/prototype/place_order.goethe,goethe-lang/prototype/place_order_v2.goethe">
 <h1><span class="no">부록 가</span> 예시 전문</h1>
 <nav class="toc" aria-label="이 쪽의 차례"><ol><li><a href="#a-commerce-goethe"><code lang="en" translate="no">commerce.goethe</code></a></li><li><a href="#a-small-world"><code lang="en" translate="no">small.world</code></a></li><li><a href="#a-place-order-goethe"><code lang="en" translate="no">place_order.goethe</code></a></li><li><a href="#a-place-order-v2-goethe"><code lang="en" translate="no">place_order_v2.goethe</code></a></li></ol></nav>
-<section class="listing" id="a-commerce-goethe" aria-labelledby="a-commerce-goethe-h"><h2 id="a-commerce-goethe-h"><code lang="en" translate="no">commerce.goethe</code></h2><p class="src"><code lang="en" translate="no">goethe-lang/prototype/commerce.goethe</code> · 76행 · 원문 그대로</p><div class="scroll"><pre class="src" id="a-commerce-goethe-src" lang="en" translate="no"><span class="l" data-line="1">vocabulary Commerce                          owner: human
+<section class="listing" id="a-commerce-goethe" aria-labelledby="a-commerce-goethe-h"><h2 id="a-commerce-goethe-h"><code lang="en" translate="no">commerce.goethe</code></h2><p class="src"><code lang="en" translate="no">goethe-lang/prototype/commerce.goethe</code> · 93행 · 원문 그대로</p><div class="scroll"><pre class="src" id="a-commerce-goethe-src" lang="en" translate="no"><span class="l" data-line="1">vocabulary Commerce                          owner: human
 </span><span class="l" data-line="2">
 </span><span class="l" data-line="3">type Money is decimal KRW, at least 0, step 1
 </span><span class="l" data-line="4">type Count is integer, at least 0
@@ -102,6 +102,23 @@
 </span><span class="l" data-line="74">event RefundDeclined(refund)
 </span><span class="l" data-line="75">event RefundTimeout(refund)
 </span><span class="l" data-line="76">event RefundCompleted(refund)
+</span><span class="l" data-line="77">
+</span><span class="l" data-line="78">-- 아래는 2026-11-26에 소유자가 정한 줄이다. 위의 줄은 바꾸지 않았다. 금액 필드는 더하지 않는다(전액 환불만).
+</span><span class="l" data-line="79">
+</span><span class="l" data-line="80">-- 주문의 취소. 주문 접수(PlaceOrder)가 받는다.
+</span><span class="l" data-line="81">-- 결제된 주문의 취소는 주문 접수의 8행(Paid 에서 Cancel, handled by RefundOrder)이 환불(RefundOrder)에 넘긴다.
+</span><span class="l" data-line="82">-- 환불은 그것을 그 주문의 환불 자리에 온 RefundCancelRequested 로 받는다. 8행의 Cancel 과 이 사건이 짝이다.
+</span><span class="l" data-line="83">event Cancel(order)
+</span><span class="l" data-line="84">
+</span><span class="l" data-line="85">-- 환불이 받는 취소. 결제된 주문의 취소가 그 주문의 환불 자리에 온 것이다. 위의 Cancel 과 짝이다.
+</span><span class="l" data-line="86">event RefundCancelRequested(refund)
+</span><span class="l" data-line="87">
+</span><span class="l" data-line="88">-- 환불이 실패로 끝나 사람이 처리하도록 내는 경보.
+</span><span class="l" data-line="89">event Alert(refund)
+</span><span class="l" data-line="90">
+</span><span class="l" data-line="91">-- 가정이나 타이머가 깨졌을 때 기능의 if broken 이 내는 경보. Alert 와 따로 센다.
+</span><span class="l" data-line="92">-- 인자는 그 기능의 생애 주기의 대상이다(주문 접수는 주문, 환불은 환불 자리).
+</span><span class="l" data-line="93">event AssumptionAlert(subject)
 </span></pre></div></section>
 <section class="listing" id="a-small-world" aria-labelledby="a-small-world-h"><h2 id="a-small-world-h"><code lang="en" translate="no">small.world</code></h2><p class="src"><code lang="en" translate="no">goethe-lang/prototype/small.world</code> · 12행 · 원문 그대로</p><div class="scroll"><pre class="src" id="a-small-world-src" lang="en" translate="no"><span class="l" data-line="1">-- &quot;checked up to small&quot; 이 가리키는 유한 범위. 재고 2종, 장바구니 2개, 주문서 3장, 주문 3건. 장바구니 c1에 주문서가 둘(k1, k2).
 </span><span class="l" data-line="2">world small
@@ -149,17 +166,17 @@
 </span><span class="l" data-line="3">
 </span><span class="l" data-line="4">assumes
 </span><span class="l" data-line="5">  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total
-</span><span class="l" data-line="6">      if broken: drop, emit Alert
+</span><span class="l" data-line="6">      if broken: drop, emit AssumptionAlert
 </span><span class="l" data-line="7">      requires monitored
 </span><span class="l" data-line="8">  A2  opaque: PaymentGateway charges at most once per idempotency key
-</span><span class="l" data-line="9">      if broken: emit Alert
+</span><span class="l" data-line="9">      if broken: emit AssumptionAlert
 </span><span class="l" data-line="10">      requires assumed
 </span><span class="l" data-line="11">
 </span><span class="l" data-line="12">observes
 </span><span class="l" data-line="13">  received : Submit, Cancel, PaymentApproved, PaymentDeclined, PaymentTimeout
-</span><span class="l" data-line="14">  emitted  : StockReserved, StockReleased, PaymentRequested, OrderRejected, OrderConfirmed, RefundRequested, Alert
+</span><span class="l" data-line="14">  emitted  : StockReserved, StockReleased, PaymentRequested, OrderRejected, OrderConfirmed, RefundRequested, AssumptionAlert
 </span><span class="l" data-line="15">  state    : Order.state, Stock.reserved
-</span><span class="l" data-line="16">  timer T1 : PaymentTimeout: only after PaymentRequested, at most 1 in total; if broken: drop, emit Alert
+</span><span class="l" data-line="16">  timer T1 : PaymentTimeout: only after PaymentRequested, at most 1 in total; if broken: drop, emit AssumptionAlert
 </span><span class="l" data-line="17">
 </span><span class="l" data-line="18">lifecycle Order.state                     resting: Draft, Paid, Cancelled
 </span><span class="l" data-line="19">  | #  | in              | on                                               | when                     | next            | emits                                    |
@@ -246,17 +263,17 @@
 </span><span class="l" data-line="3">
 </span><span class="l" data-line="4">assumes
 </span><span class="l" data-line="5">  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total
-</span><span class="l" data-line="6">      if broken: drop, emit Alert
+</span><span class="l" data-line="6">      if broken: drop, emit AssumptionAlert
 </span><span class="l" data-line="7">      requires monitored
 </span><span class="l" data-line="8">  A2  opaque: PaymentGateway charges at most once per idempotency key
-</span><span class="l" data-line="9">      if broken: emit Alert
+</span><span class="l" data-line="9">      if broken: emit AssumptionAlert
 </span><span class="l" data-line="10">      requires assumed
 </span><span class="l" data-line="11">
 </span><span class="l" data-line="12">observes
 </span><span class="l" data-line="13">  received : Submit, Cancel, PaymentApproved, PaymentDeclined, PaymentTimeout
-</span><span class="l" data-line="14">  emitted  : StockReserved, StockReleased, PaymentRequested, OrderRejected, OrderConfirmed, RefundRequested, Alert
+</span><span class="l" data-line="14">  emitted  : StockReserved, StockReleased, PaymentRequested, OrderRejected, OrderConfirmed, RefundRequested, AssumptionAlert
 </span><span class="l" data-line="15">  state    : Order.state, Stock.reserved
-</span><span class="l" data-line="16">  timer T1 : PaymentTimeout: only after PaymentRequested, at most 1 in total; if broken: drop, emit Alert
+</span><span class="l" data-line="16">  timer T1 : PaymentTimeout: only after PaymentRequested, at most 1 in total; if broken: drop, emit AssumptionAlert
 </span><span class="l" data-line="17">
 </span><span class="l" data-line="18">lifecycle Order.state                     resting: Draft, Paid, Cancelled
 </span><span class="l" data-line="19">  | #  | in              | on                                               | when                     | next            | emits                                    |
@@ -311,10 +328,10 @@
 </span></pre></div></details></section>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="answers.html"><span class="dir">앞 쪽</span> 연습 1의 답</a><a class="next" rel="next" href="appendix-b.html"><span class="dir">다음 쪽</span> 부록 나 데모 9단계</a></nav>
 <footer class="colophon" id="colophon">
-<p>commerce.goethe · <code lang="en" translate="no">goethe-lang/prototype/commerce.goethe</code> (파일의 sha256 <code lang="en" translate="no">cd0f1108ce79</code>)</p>
+<p>commerce.goethe · <code lang="en" translate="no">goethe-lang/prototype/commerce.goethe</code> (파일의 sha256 <code lang="en" translate="no">76ba65fba98b</code>)</p>
 <p>small.world · <code lang="en" translate="no">goethe-lang/prototype/small.world</code> (파일의 sha256 <code lang="en" translate="no">64f362749216</code>)</p>
-<p>place_order.goethe · <code lang="en" translate="no">goethe-lang/prototype/place_order.goethe</code> (파일의 sha256 <code lang="en" translate="no">593096b3fc12</code>)</p>
-<p>place_order_v2.goethe · <code lang="en" translate="no">goethe-lang/prototype/place_order_v2.goethe</code> (파일의 sha256 <code lang="en" translate="no">d9ba157b37f1</code>)</p>
+<p>place_order.goethe · <code lang="en" translate="no">goethe-lang/prototype/place_order.goethe</code> (파일의 sha256 <code lang="en" translate="no">678d5e8021ec</code>)</p>
+<p>place_order_v2.goethe · <code lang="en" translate="no">goethe-lang/prototype/place_order_v2.goethe</code> (파일의 sha256 <code lang="en" translate="no">2a12f77b1d3a</code>)</p>
 </footer>
 </article>
 </main>
