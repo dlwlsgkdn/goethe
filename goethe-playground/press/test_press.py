@@ -1039,13 +1039,15 @@ class BookTest(unittest.TestCase):
         스크립트가 꺼진 화면에 죽은 단추가 남지 않는다(설계 3.2절 "살아 있는 자리", 4단계 조건 6)."""
         for name, p in self.pages.items():
             with self.subTest(page=name):
-                self.assertEqual([a for t, a in p.order if t == "script"], [{"type": "module", "src": "static/book.js"}])
+                # 머리의 짧은 스크립트(읽기 설정의 값을 첫 그림 전에 담)와 book.js 하나
+                self.assertEqual([a for t, a in p.order if t == "script"], [{}, {"type": "module", "src": "static/book.js"}])
+                self.assertIn(build.READING_BOOT, self.html[name])
                 self.assertEqual([t for t, _ in p.order if t in ("button", "input", "select", "textarea")], [])
                 self.assertNotIn("details", [t for t, a in p.order if "reading" in a.get("class", "")])
                 self.assertNotRegex(self.html[name], r"\son[a-z]+=")
                 # 스크립트 없이 읽히는 쪽: 감춘 글이 없고, 면주에 차례와 판의 고리가 있다
                 self.assertEqual([a for t, a in p.order if "hidden" in a], [])
-                self.assertRegex(self.html[name], r'<p class="r"><a href="\./">차례</a> · <a href="#colophon">판</a></p>')
+                self.assertRegex(self.html[name], r'<div class="r"><a href="\./">차례</a> · <a href="#colophon">판</a></div>')
 
     def test_tables_have_captions_and_scoped_heads(self):
         """표는 실제 <table> 에 <caption> 과 <th scope> 를 단다(설계 3.8절. PG-06d). 원고의 표는 장마다 "표 <장>-<번호>" 다."""
@@ -1179,6 +1181,15 @@ class PageStyleTest(unittest.TestCase):
         self.assertIn('sum.textContent = "읽기 설정"', self.js)
         self.assertIn('r.querySelector(\'a[href="#colophon"]\')', self.js)
         self.assertIn('const READING_KEY = "goethe-book:reading";', self.js)
+        # 쪽 머리의 짧은 스크립트(press/build.py 의 READING_BOOT)는 같은 열쇠에서 기본값이 아닌 값만 그대로 단다
+        boot = build.READING_BOOT
+        self.assertIn('localStorage.getItem("goethe-book:reading")', boot)
+        for k, values in opts.items():
+            for v, _ in values[1:]:
+                self.assertIn(f'"{v}"', boot, (k, v))
+                self.assertRegex(boot, rf"r\.dataset\.{k}=(v\.{k}|\"{v}\")")
+            self.assertNotIn(f'"{values[0][0]}"', boot.split("dataset." + k)[0][-60:], k)
+        self.assertTrue(boot.startswith("<script>try{") and boot.endswith("}catch(e){}</script>"))
         # 저장이 막혀도 돈다
         self.assertRegex(self.js, r"try \{ v = JSON\.parse\(localStorage\.getItem")
 
@@ -1196,14 +1207,20 @@ class PageStyleTest(unittest.TestCase):
         lifecycle 표는 행마다 쌓은 블록이고 지우기는 머리줄의 낱말 단추다."""
         self.assertIn("--sheet: min(100cqw, 1400px)", self.css)
         self.assertIn("main { container: page / inline-size; }", self.css)
-        self.assertRegex(self.css, r"@container page \(min-width: 640px\) \{\n  \.appendix \.listing\.feature > \.ftype \{ --num: 88px; \}")
-        self.assertIn("grid-template-columns: 64px minmax(0, 1fr); column-gap: 24px;", self.css)
-        self.assertRegex(self.css, r"@container page \(min-width: 1248px\) \{\n  \.appendix \.listing\.feature > \.ftype \{ padding-right: calc\(24px \+ 24px \+ 288px\); \}")
+        css = re.sub(r"/\*.*?\*/", "", self.css, flags=re.S)
+        css = re.sub(r"\s+", " ", css)
+        self.assertIn("@container page (min-width: 640px) { .appendix .listing.feature > .ftype { --num: 88px; }", css)
+        self.assertIn(".ftype .st:not(.nh) { grid-template-columns: 88px minmax(0, 1fr); column-gap: 0; }", css)
+        self.assertIn(".ftype .scroll.lcwrap { margin-left: calc(-1 * var(--num)); padding-left: calc(var(--num) - 40px); }", css)
+        self.assertIn("@container page (min-width: 1248px) { .appendix .listing.feature > .ftype { padding-right: calc(24px + 24px + 288px); }", css)
+        self.assertIn(".ftype { --num: 40px;", css)   # 별지 밖의 .ftype(6단계의 조판 화면, 도판 3-1)도 번호 단을 가진다
         narrow = self.css[self.css.index("/* 휴대 전화 폭의 lifecycle 표"):]
         narrow = narrow[:narrow.index("/* 원문 보기")]
         self.assertIn("@media (max-width: 639px)", narrow)
         for word in ('"on"', '"when"', '"next"', '"emits"', '" · 지우기"', '" · 되살리기"'):
             self.assertIn(word, narrow)
+        # 쌓은 표에서도 이름 풀이는 과녁일 때만 보인다(table.lc tr 의 display: block 이 .gloss 를 덮지 않게)
+        self.assertIn("table.lc tr.gloss:not(:target) { display: none; }", narrow)
         # 낱말 단추의 글자는 book.js 의 자리 이름과 같은 낱말이다(글꼴의 글자 범위가 같다)
         self.assertIn('`${m.row}행 ${deleted ? "되살리기" : "지우기"}`', self.js)
 

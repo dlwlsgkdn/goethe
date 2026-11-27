@@ -1253,6 +1253,14 @@ def fence_cites(blocks, fences, where):
     return out
 
 
+# 읽기 설정(static/book.js)이 고른 값을 첫 그림 전에 html 에 단다. book.js 는 모듈이라 쪽을 읽은 뒤에 돌므로, 이것이 없으면
+# 기기의 설정과 다른 지면을 고른 독자에게 쪽마다 기기의 지면이 잠깐 그려진다. 값과 저장 열쇠는 book.js 의 READING 과 같다
+# (test_press 의 PageStyleTest 가 견준다). 저장소가 막혀 있거나 값이 낯설면 아무것도 달지 않는다(그러면 기본값이다).
+READING_BOOT = ('<script>try{var v=JSON.parse(localStorage.getItem("goethe-book:reading")||"{}")||{},'
+                'r=document.documentElement;if(v.theme==="light"||v.theme==="dark")r.dataset.theme=v.theme;'
+                'if(v.justify==="on")r.dataset.justify="on";if(v.spacing==="on")r.dataset.spacing="on"}catch(e){}</script>')
+
+
 def book_page(book, head, article_id, data_src, body_html, colophon, comment, pager, article_class="wrap prose"):
     """책의 쪽 하나. 면주(책 이름 · 쪽 이름 / 차례 · 판), 본문, 앞뒤 쪽의 고리, 끝의 판이다(설계 3.1절, 3.2절).
 
@@ -1271,6 +1279,7 @@ def book_page(book, head, article_id, data_src, body_html, colophon, comment, pa
 <!--
 {comment}
 -->
+{READING_BOOT}
 <link rel="preload" href="fonts/GoetheMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="static/book.css">{js}
 </head>
@@ -1278,7 +1287,7 @@ def book_page(book, head, article_id, data_src, body_html, colophon, comment, pa
 <header class="runhead">
   <div class="wrap full">
     <p class="l"><span class="book">{html_escape(book)} · </span><span class="ch">{html_escape(head)}</span></p>
-    <p class="r"><a href="./">차례</a> · <a href="#colophon">판</a></p>
+    <div class="r"><a href="./">차례</a> · <a href="#colophon">판</a></div>
   </div>
 </header>
 <main>

@@ -226,7 +226,7 @@ main { container: page / inline-size; }   /* 별지가 창의 폭(스크롤 막�
 /* 면주: sticky 한 줄. 책 이름 · 장 제목 / 차례 · 판 (설계 3.2절) */
 .runhead { position: sticky; top: 0; z-index: 2; background: var(--paper); border-bottom: 1px solid var(--rule); font-size: 15px; line-height: 1.6; color: var(--sub); }
 .runhead .wrap { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding-top: 8px; padding-bottom: 8px; }
-.runhead p { margin: 0; white-space: nowrap; }
+.runhead p, .runhead .r { margin: 0; white-space: nowrap; }   /* 책의 쪽은 오른쪽이 div(읽기 설정의 <details> 가 든다) */
 .runhead .l { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .runhead .ch { color: var(--ink); }
 .runhead a { text-decoration: none; }
@@ -354,12 +354,14 @@ figure.plate a { color: inherit; }
   table.lc tr[data-row] > td[colspan]::before { content: ""; }
   table.lc tr[data-row] > td > * { text-indent: 0; }
   table.lc tr.res td, table.lc tr.empty td { padding-left: 0; text-indent: 0; }
+  table.lc tr.gloss:not(:target) { display: none; }   /* 이름 풀이는 과녁일 때만(위의 display: block 이 .gloss 를 덮지 않게) */
   table.lc tr.gloss:target { display: block; }
   table.lc tr[data-row] button.slot { text-align: left; }
   table.lc tr[data-row] button.slot::after { content: " · 지우기"; }
   table.lc tr[data-row] button.slot[aria-pressed="true"]::after { content: " · 되살리기"; }
   table.lc > tbody:last-of-type > tr:last-child > * { border-bottom: 0; }   /* 아래 굵은 선은 묶음(tbody)에 하나 */
-  .ftype .scroll.lcwrap { margin-left: 0; padding-left: 0; }
+  /* 쌓은 표는 번호 단에 내어 걸지 않고 진술 단의 글과 같은 칸에서 시작한다(아래 별지 규칙보다 무겁게) */
+  .appendix .listing.feature > .ftype .scroll.lcwrap { margin-left: 0; padding-left: 0; }
 }
 
 /* 원문 보기: 스크립트 없이도 열리는 <details> */
@@ -533,7 +535,8 @@ figure.plate.touched > p.verdict { position: sticky; bottom: 0; z-index: 1; marg
 .imprint-page .imprint code { white-space: normal; overflow-wrap: anywhere; }
 .imprint-page > section > h2 { margin: 40px 0 8px; font-size: 20px; line-height: 1.5; font-weight: var(--w-head); }
 .imprint-page > section > h3 { margin: 20px 0 6px; font-size: 16px; font-weight: var(--w-head); }
-.imprint-page > section > p { text-indent: 0; font-size: 15px; color: var(--sub); }
+.imprint-page > section > p { margin: 0; text-indent: 0; font-size: 15px; color: var(--sub); }
+.imprint-page > section > .scroll { margin: 24px 0; }   /* 판권면을 doc-colophon 의 <section> 으로 싸기 전(.prose > p, .prose > .scroll)과 같은 간격 */
 .imprint-page pre.notice { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; color: var(--sub); }
 
 /* 결과의 자리와 방주의 라벨 (설계 3.2절 "방주", 3.4절, 3.7절. 10절 4단계 PG-06b). press/typeset.py 가 짓는 조각의 양식이다.
@@ -616,7 +619,7 @@ table.grid td.void .box { display: inline-block; width: 4ch; height: 1.1em; vert
 
 /* 기능 파일 전체의 조판 (설계 3.3절. 10절 4단계 PG-06c. 부록 가). 머리줄, 절마다의 작은 표제와 조판된 문장, lifecycle 의 표와
    requires 줄과 접은 격자를 원문의 차례로 둔다. 원문은 그 아래 <details> 다 */
-.ftype { margin: 0 0 12px; padding: 8px 0; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+.ftype { --num: 40px; margin: 0 0 12px; padding: 8px 0; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
 .ftype .stmts { margin: 14px 0 0; padding: 0; border: 0; }
 .ftype pre.fhead { padding: 0; border: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .ftype .lcwrap { margin: 16px 0 4px; }
@@ -651,9 +654,9 @@ table.grid td.void .box { display: inline-block; width: 4ch; height: 1.1em; vert
 .ftype table.lc:not(.wide) a.mn, .ftype .stmts a.mn { position: static; width: max-content; max-width: 100%; margin: 2px 0 0; }
 @container page (min-width: 640px) {
   .appendix .listing.feature > .ftype { --num: 88px; }
-  .ftype .st:not(.nh) { grid-template-columns: 64px minmax(0, 1fr); column-gap: 24px; }
-  /* 번호 단(64px) 안에서 문장 번호와 표의 # 칸(40px, 오른쪽 안쪽 여백 12px)의 번호가 같은 오른쪽 끝(52px)에 선다 */
-  .ftype .scroll.lcwrap { padding-left: 24px; }
+  /* 번호 단(64px + 사이 24px = 88px). 표는 # 칸(40px)이 번호 단의 끝에 붙어 표의 글이 진술 단의 첫 칸에서 시작하고,
+     문장 번호도 같은 88px 칸에서 오른쪽 끝을 # 칸의 번호(오른쪽 안쪽 여백 12px)와 맞춘다 */
+  .ftype .st:not(.nh) { grid-template-columns: 88px minmax(0, 1fr); column-gap: 0; }
   .ftype .st:not(.nh) > .sn { text-align: right; padding-right: 12px; }
 }
 @container page (min-width: 1248px) {

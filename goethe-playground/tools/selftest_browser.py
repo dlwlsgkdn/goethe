@@ -331,7 +331,9 @@ REFLOW_JS = """() => {
     while (p && p !== document.body) { const o = getComputedStyle(p).overflowX; if (o === 'auto' || o === 'scroll') { inner = true; break; } p = p.parentElement; }
     if (!inner) over.push(`${e.tagName.toLowerCase()}${e.className && typeof e.className === 'string' ? '.' + e.className.split(' ')[0] : ''} ${Math.round(r.left)}..${Math.round(r.right)}px`);
   }
-  return {w: d.clientWidth, scrollW: d.scrollWidth, over: over.slice(0, 4)};
+  // 접어 둔 이름 풀이(과녁일 때만 보임)가 그려졌는가. 좁은 폭의 쌓은 표가 그것을 펴 버린 적이 있다(PG-06d 의 검토)
+  const gloss = [...document.querySelectorAll('.gloss')].filter((g) => !g.matches(':target') && g.getClientRects().length).length;
+  return {w: d.clientWidth, scrollW: d.scrollWidth, over: over.slice(0, 4), gloss};
 }"""
 
 # 별지: 진술 단(별지의 내용 상자. 번호 단과 방주 단을 뺀 폭)과 별지 상자
@@ -343,7 +345,7 @@ SHEET_JS = """() => [...document.querySelectorAll('.listing.feature > .ftype')].
   return {id: e.id, left: r.left, right: r.right, column: col, out};
 })"""
 
-# 대비: 쪽의 글(제목, 문단, 목록, 표의 칸, 원문과 교정지, 캡션)마다 글자색과 그 뒤의 지면색의 대비를 재어 가장 낮은 것을 낸다.
+# 대비: 쪽의 글(제목, 문단, 목록, 표의 칸, 원문과 교정지, 캡션, 고리와 방주의 라벨, 별색의 라벨 낱말, 문장 번호)마다 글자색과 그 뒤의 지면색의 대비를 재어 가장 낮은 것을 낸다.
 # 지면색은 그 요소에서 위로 올라가며 처음 칠한 배경이다. 그려지지 않은 것(접어 둔 것)은 뺀다
 CONTRAST_JS = """() => {
   const rgb = (s) => (s.match(/[\\d.]+/g) || []).slice(0, 4).map(Number);
@@ -352,7 +354,7 @@ CONTRAST_JS = """() => {
   const paper = (e) => { for (let p = e; p; p = p.parentElement) { const c = rgb(getComputedStyle(p).backgroundColor);
     if (c.length === 3 || (c.length === 4 && c[3] > 0)) return c; } return [255, 255, 255]; };
   let worst = null, n = 0;
-  for (const e of document.querySelectorAll('main article :is(p, li, th, td, pre, h1, h2, h3, figcaption, caption, summary)')) {
+  for (const e of document.querySelectorAll('main article :is(p, li, th, td, pre, h1, h2, h3, figcaption, caption, summary, a, .lab, .sn, .ev, .k)')) {
     if (!e.getClientRects().length || !e.textContent.trim() || getComputedStyle(e).visibility === 'hidden') continue;
     const fg = rgb(getComputedStyle(e).color), bg = paper(e);
     const [a, b] = [lum(fg), lum(bg)].sort((x, y) => y - x);
@@ -384,15 +386,15 @@ def run_book_reflow(browser, base):
                 m = page.evaluate(REFLOW_JS)
                 opened = page.evaluate(OPEN_READING_JS)
                 m2 = page.evaluate(REFLOW_JS) if opened else {"scrollW": 0, "w": 0, "over": []}
-                if m["scrollW"] > m["w"] or m["over"] or m2["scrollW"] > m2["w"] or m2["over"] or not opened:
+                if m["scrollW"] > m["w"] or m["over"] or m2["scrollW"] > m2["w"] or m2["over"] or not opened or m["gloss"]:
                     bad.append(f"{name}: 쪽 폭 {m['scrollW']}/{m['w']}px {m['over']} · 읽기 설정을 편 채 {m2['scrollW']}/{m2['w']}px {m2['over']}"
-                               + ("" if opened else " · 읽기 설정이 없음"))
+                               + ("" if opened else " · 읽기 설정이 없음") + (f" · 과녁이 아닌데 펴진 이름 풀이 {m['gloss']}" if m["gloss"] else ""))
                 rows.append(name)
         except Exception as e:  # noqa: BLE001
             bad.append(f"{type(e).__name__}: {e}"[:300])
         finally:
             ctx.close()
-        out.append({"name": f"책 폭 {w}px({what}): 쪽 전체의 가로 스크롤이 없다 (표와 코드 블록 안은 예외, 읽기 설정을 편 채로도)",
+        out.append({"name": f"책 폭 {w}px({what}): 쪽 전체의 가로 스크롤이 없고 접어 둔 이름 풀이가 펴지지 않았다 (표와 코드 블록 안은 예외, 읽기 설정을 편 채로도)",
                     "ok": not bad and len(rows) == len(pages), "detail": "\n".join(bad) or f"쪽 {len(rows)}개 모두 넘침 없음"})
     # 1024px 의 별지
     name = "책 폭 1024px: 부록 가의 별지의 진술 단이 판면(612px) 이상이고 가로 넘침이 없다"
@@ -448,7 +450,7 @@ NOSCRIPT_JS = """() => {
   const blank = items.filter((e) => !e.getClientRects().length || !e.textContent.trim()).map((e) => `${e.tagName.toLowerCase()}.${e.className || ''}`);
   const hidden = [...art.querySelectorAll('[hidden]')].length;
   const links = [...document.querySelectorAll('a[href]')].map((a) => a.getAttribute('href'))
-    .filter((h) => !/^[a-z]+:/.test(h) && !h.startsWith('#')).map((h) => h.split('#')[0]).filter(Boolean);
+    .filter((h) => !/^[a-z]+:/.test(h) && !h.startsWith('#'));
   const ids = new Set([...document.querySelectorAll('[id]')].map((e) => e.id));
   const anchors = [...document.querySelectorAll('a[href^="#"]')].map((a) => a.getAttribute('href').slice(1)).filter((h) => h && !ids.has(h));
   return {items: items.length, blank: blank.slice(0, 5), nblank: blank.length, hidden, text: art.innerText.length,
@@ -483,12 +485,20 @@ def run_book_noscript(browser, base):
                 v = page.evaluate("() => { const e = document.querySelector('#fig-5-1 p.verdict'); return e && e.getClientRects().length ? e.textContent : ''; }")
                 if not v.startswith("결과:"):
                     bad.append(f"ch05.html: 도판 5-1 의 인쇄 상태 판정 줄이 보이지 않음 ({v!r})")
-            missing = []
+            # 쪽 사이의 고리: 그 쪽이 있고, #과녁이 있으면 그 쪽에 그 id 가 있다
+            missing, bodies = [], {}
             for href in sorted(links):
+                target, _, frag = href.partition("#")
+                if target in ("", ".", "./"):
+                    target = "index.html"   # 차례의 고리(./)
                 try:
-                    with urllib.request.urlopen(base + href, timeout=30) as r:
-                        if r.status != 200:
-                            missing.append(f"{href} {r.status}")
+                    if target not in bodies:
+                        with urllib.request.urlopen(base + target, timeout=30) as r:
+                            bodies[target] = r.read().decode("utf-8", "replace") if r.status == 200 else None
+                    if bodies[target] is None:
+                        missing.append(f"{href} (쪽 없음)")
+                    elif frag and f'id="{frag}"' not in bodies[target]:
+                        missing.append(f"{href} (과녁 없음)")
                 except Exception as e:  # noqa: BLE001
                     missing.append(f"{href} {type(e).__name__}")
             if missing:

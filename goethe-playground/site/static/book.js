@@ -22,7 +22,8 @@
 // 양끝맞춤), 문단(들여쓰기, 문단 띄우기). 면주의 "차례 · 판" 사이에 <details> 하나를 붙인다(표지는 세모가 아닌 낱말).
 // 고른 것은 html 의 data-theme, data-justify, data-spacing 이 되고 양식(static/book.css)이 그것을 읽는다. 이 브라우저의
 // localStorage 에 남겨 책의 모든 쪽이 같이 쓴다. 스크립트가 없으면 이 <details> 가 쪽에 없고(죽은 단추가 남지 않는다),
-// 지면은 기기의 설정을 따르고 맞춤과 문단은 기본값이다. 이 부분은 살아 있는 도판이 없는 쪽에서도 돈다.
+// 지면은 기기의 설정을 따르고 맞춤과 문단은 기본값이다. 이 부분은 살아 있는 도판이 없는 쪽에서도 돈다. 모듈은 쪽을 읽은
+// 뒤에 돌므로, 첫 그림 전에 고른 값을 html 에 다는 일은 쪽 머리의 짧은 스크립트(press/build.py 의 READING_BOOT)가 한다.
 //
 // 자체 검사(static/selftest.js)를 위한 인자는 ?selftest=1 과 함께일 때만 듣는다.
 //   manual=1  저절로 받지 않고 첫 누름에서 받는다(받는 중의 띠를 확실히 보려고)
@@ -74,7 +75,8 @@ const reading = {
     for (const s of READING) out[s.key] = s.options.some(([o]) => o === v[s.key]) ? v[s.key] : s.options[0][0];
     return out;
   },
-  set(v) { try { localStorage.setItem(READING_KEY, JSON.stringify(v)); } catch { /* 저장이 막혀도 이 쪽에는 든다 */ } },
+  // 저장이 막혀도 이 쪽에는 든다. 고른 것은 아래 readingNow 가 들고 있으므로 다른 설정이 기본값으로 돌아가지 않는다
+  set(v) { try { localStorage.setItem(READING_KEY, JSON.stringify(v)); } catch { /* 이 쪽에만 든다 */ } },
   // 기본값(각 목록의 첫 값)은 속성을 지운다. 양식은 속성이 없을 때 기본값이다
   apply(v) {
     const root = document.documentElement;
@@ -84,12 +86,14 @@ const reading = {
     }
   },
 };
-reading.apply(reading.get());
+// 지금 고른 것. 저장소가 막혀 있으면 reading.get() 은 늘 기본값이므로, 고칠 때는 이것에 덧붙인다
+let readingNow = reading.get();
+reading.apply(readingNow);
 
 function attachReading() {
   const r = document.querySelector(".runhead .r");
   if (!r || r.querySelector("details.reading")) return;
-  const now = reading.get();
+  const now = readingNow;
   const d = document.createElement("details");
   d.className = "reading";
   const sum = document.createElement("summary");
@@ -109,10 +113,9 @@ function attachReading() {
       inp.value = val;
       inp.checked = now[s.key] === val;
       inp.addEventListener("change", () => {
-        const v = reading.get();
-        v[s.key] = val;
-        reading.set(v);
-        reading.apply(v);
+        readingNow = { ...readingNow, [s.key]: val };
+        reading.set(readingNow);
+        reading.apply(readingNow);
       });
       lab.append(inp, " " + text);
       fs.append(lab);
@@ -127,14 +130,16 @@ function attachReading() {
   // 펼친 판은 Esc 와 바깥 누름으로 닫는다. 닫을 때 Esc 면 표지로 초점을 돌린다
   d.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && d.open) { d.open = false; sum.focus(); } });
   document.addEventListener("click", (ev) => { if (d.open && !d.contains(ev.target)) d.open = false; });
+  // 초점이 판 밖으로 나가면(Tab) 닫는다. 펼친 판이 초점을 받은 본문을 덮지 않게 한다
+  d.addEventListener("focusout", (ev) => { if (d.open && ev.relatedTarget && !d.contains(ev.relatedTarget)) d.open = false; });
 }
 attachReading();
 // 다른 탭에서 고친 설정을 이 탭에도 들인다
 addEventListener("storage", (ev) => {
   if (ev.key !== READING_KEY) return;
-  const v = reading.get();
-  reading.apply(v);
-  document.querySelectorAll("details.reading input").forEach((i) => { i.checked = v[i.name.slice(8)] === i.value; });
+  readingNow = reading.get();
+  reading.apply(readingNow);
+  document.querySelectorAll("details.reading input").forEach((i) => { i.checked = readingNow[i.name.slice("reading-".length)] === i.value; });
 });
 
 // ───────────────────────── 엔진 ─────────────────────────
