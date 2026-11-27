@@ -3,8 +3,8 @@
 빌드(네이티브 CPython)와, 살아 있는 도판을 맡을 워커(Pyodide)가 같은 이 파일을 쓴다(설계 8.1절 "공용").
 그래서 표준 라이브러리만 쓰고, 파일을 읽지 않고, 검사기를 부르지 않는다. 재료는 부르는 쪽이 넘긴다.
 
-  feat     goethe.load() 가 돌려준 기능의 진술. rows(행의 사전), section_lines(절 머리의 줄)를 읽는다
-  result   goethe.run(["check", …]) 의 결과(--json 이 찍는 사전). diagnostics 의 location 으로 자리를 정한다
+  feat     goethe.load() 가 돌려준 기능의 진술. rows(행의 사전), section_lines(절 머리의 줄), 표 밖의 문장을 읽는다
+  result   goethe.run([명령, …]) 의 결과(--json 이 찍는 사전). diagnostics 의 location(ref)으로 자리를 정한다
   text     goethe.render(result): CLI 가 표준 출력에 찍는 글. 교정지에 글자 그대로 싣는다
 
 만드는 것 (3단계):
@@ -15,6 +15,15 @@
   outside_line      "이 도판 밖": 도판이 보이지 않는 절에 걸린 결과의 절 이름과 문장 번호
   proof_sheet       교정지. 줄마다 블록으로 싸고 textContent 는 text 와 같다. base 를 주면 줄 단위로 견줘
                     달라진 줄에 표시(class chg)를 단다
+
+더한 것 (4단계 PG-06b, 여덟 종류 결과의 자리. 설계 3.4절의 표):
+  margin_html       방주의 라벨(a.mn). 행과 문장마다 하나이고, 표시가 둘 이상이면 첫 표시와 +n 이다. lifecycle_table 은
+                    행의 마지막 칸 끝에, 짝 행의 문제(겹침, 조건 확인)는 서로의 번호를 단다
+  statements_html   표 밖의 절의 문장(원문의 줄 그대로. 조판은 PG-06c)과 그 아래의 결과, 방주의 라벨과 감사의 증거 표시
+  places_html       진술을 싣지 않는 쪽(부록 나)의 자리별 결과: 자리의 이름, 방주의 라벨, 그 아래의 결과
+  result_blocks     명령마다의 결과: 용례 목록과 예시(check), 판별 질문(questions), 의미 diff(diff), 감사 표와 신뢰 목록(audit).
+                    구현 대조의 세 줄(test)은 진술이 요구한 행 아래에, 로그의 발견(monitor)은 그 문장 아래에 둔다
+  parse_error_html  해석 오류: 조판하지 않은 원문, 그 줄의 별색 괘선, 줄 아래의 문장. 종료 3 은 조판자 주
 
 조판의 원칙 셋(설계 3.2절)을 지킨다. 낱말을 바꾸지 않는다(row_cells 가 짓는 칸의 낱말은 빌드가 원문의 칸과
 견준다). 행의 순서를 바꾸지 않는다. 조판은 파서가 읽은 결과의 함수다. 검사 논리는 없다(설계 8.3절).
@@ -110,33 +119,69 @@ def groups(rows):
 
 
 # ───────────────────────── 결과의 자리 ─────────────────────────
+#
+# 결과는 네 군데에 놓인다(설계 3.4절): 판정 줄, 행과 문장 바로 아래, "이 도판 밖", 교정지. 행과 문장에는 방주의 라벨도
+# 붙는다(3.2절 "방주"). 자리는 구조화된 결과의 ref(진단의 location. 구현 대조의 불일치는 params.row)가 정한다.
+
+RANK = {"error": 0, "warning": 1, "note": 2}        # 방주에 먼저 적는 차례: 오류, 주의, 참고
+PAIRED = ("overlap", "guard-pair")                  # 한 칸에 걸린 행 여럿의 문제. 짝 행의 방주에 서로의 번호를 적는다
+SECTION_OF = (("assumes", "assumptions"), ("observes", "timers"), ("always", "invariants"), ("within", "within"),
+              ("delegated", "delegated"), ("outside", "outside"), ("examples", "examples"))
+STATEMENT_SECTIONS = tuple(s for s, _a in SECTION_OF)
+
+
+def sections_of(part):
+    """도판이 보이는 절의 튜플. part 는 절 이름 하나나 그 목록이고, 없으면 빈 튜플이다."""
+    if not part:
+        return ()
+    return (part,) if isinstance(part, str) else tuple(part)
+
+
+def ref_of(d):
+    """진단이 가리키는 자리 (절, 행 번호, 문장 번호). 구조화된 결과의 location 이다(설계 3.4절의 ref).
+
+    구현 대조의 불일치(test)는 location 이 구현 파일을 가리키므로, 진술이 요구한 행(params.row)을 자리로 삼는다
+    (3.4절 표의 5: "expected.row 의 행 방주에 라벨")."""
+    loc = d.get("location") or {}
+    params = d.get("params") or {}
+    if d.get("code") == "test-mismatch":   # 가정 위반으로 처리한 걸음처럼 행이 없으면 lifecycle 절의 머리다
+        return "lifecycle", (str(params["row"]) if params.get("row") is not None else None), None
+    row = loc.get("row")
+    return loc.get("section"), (str(row) if row is not None else None), loc.get("statement")
 
 
 def located(result, part):
-    """결과의 진단을 자리별로 나눈다. (행 번호 → 진단, 빈칸 (상태, 사건) → 진단, 절 머리 → 진단, 도판 밖) 이다.
+    """결과의 진단을 자리별로 나눈다. (행 번호 → 진단, 빈칸 (상태, 사건) → 진단, 절 머리, 도판 밖, 문장 번호 → 진단) 이다.
 
-    자리는 진단의 location 이 정한다(구조화된 결과의 ref. 설계 3.4절). 그 절(part)의 진단이면 행 아래나 빈칸이나
+    자리는 진단의 ref(ref_of)가 정한다. 도판이 보이는 절(part. 하나나 여럿)의 진단이면 행 아래나 빈칸이나 문장 아래나
     절 머리에 두고, 다른 절이면 "이 도판 밖"으로 모은다. 명령을 멈춘 진단(errors)은 표가 아니라 원문에 붙으므로
-    여기에 들지 않는다.
+    여기에 들지 않는다. 탐색이 상태 상한에 걸린 진단(truncated)은 도판 머리에 둔다(3.4절 표의 3).
     """
-    by_row, by_cell, head, away = {}, {}, [], []
+    by_row, by_cell, head, away, by_stmt = {}, {}, [], [], {}
+    secs = sections_of(part)
     stopped = result.get("errors") or []
     for d in result.get("diagnostics") or []:
         if d in stopped:
             continue
-        loc = d.get("location") or {}
-        if loc.get("section") != part:
-            if loc.get("section"):
+        section, row, stmt = ref_of(d)
+        if d.get("code") == "truncated":
+            if secs:
+                head.append(d)
+            continue
+        if section not in secs:
+            if section:
                 away.append(d)
             continue
         params = d.get("params") or {}
-        if loc.get("row") is not None:
-            by_row.setdefault(str(loc["row"]), []).append(d)
+        if row is not None:
+            by_row.setdefault(row, []).append(d)
         elif d.get("code") in ("empty-cell", "empty-cell-reached") and "state" in params and "event" in params:
             by_cell.setdefault((params["state"], params["event"]), []).append(d)
+        elif stmt is not None:
+            by_stmt.setdefault(stmt, []).append(d)
         else:
             head.append(d)
-    return by_row, by_cell, head, away
+    return by_row, by_cell, head, away, by_stmt
 
 
 def proof_lines(text):
@@ -144,11 +189,14 @@ def proof_lines(text):
 
 
 def printed_as(d, line):
-    """교정지의 줄 line 이 진단 d 를 찍은 줄인가. 검사기가 찍는 꼴 셋과 글자까지 맞춰 본다.
+    """교정지의 줄 line 이 진단 d 를 찍은 줄인가. 검사기가 찍는 꼴 여섯과 글자까지 맞춰 본다.
 
       '  <라벨>  <문장>'          닫힘의 문제, 참고, 예시의 충돌 따위
       '  <라벨>  [<누가>] <문장>'  탐색의 문제(who 가 있음)
       '<라벨>: <자리><문장>'       명령을 멈춘 오류와 맨 앞의 주의
+      '<문장>'                    문장이 라벨로 시작하는 진단(구현 대조의 '불일치 발견 …')
+      '  <라벨>  <파일>:<줄>: …'   diff 의 두 진술의 자체 검사
+      '  <문장>  <요구>  미달  […]'  감사 표에서 요구 증거가 모자란 문장의 줄(evidence-unmet)
     """
     label, msg, who = d.get("label") or "", d.get("message") or "", d.get("who")
     if not label or not msg:
@@ -156,6 +204,16 @@ def printed_as(d, line):
     s = line.strip()
     if s == f"{label}  {msg}" or (who is not None and s == f"{label}  [{who}] {msg}"):
         return True
+    if line == msg and msg.startswith(label):
+        return True
+    loc = d.get("location") or {}
+    if loc.get("file") and loc.get("line"):   # diff 의 자체 검사: '  <라벨>  <파일>:<줄>: [<누가>] <문장>'
+        at = f"{label}  {loc['file']}:{loc['line']}: "
+        if s.startswith(at) and (s[len(at):].startswith(msg) or (who is not None and s[len(at):].startswith(f"[{who}] {msg}"))):
+            return True
+    if d.get("code") == "evidence-unmet":     # 감사 표의 그 문장의 줄: '  <문장>  <요구>  미달  [<증거>]'
+        sid = (d.get("params") or {}).get("id")
+        return bool(sid) and line.split()[:1] == [sid] and f" {label}  [" in line
     return line.startswith(f"{label}: ") and line.endswith(msg)
 
 
@@ -164,9 +222,12 @@ def proof_map(result, lines):
 
     검사기는 진단을 결과의 diagnostics 차례대로 찍으므로, 앞 진단의 줄 뒤에서 차례로 찾는다. 같은 문장이 둘
     이상인 진단(행마다의 '공허함' 따위)도 제 줄을 얻는다. 차례로 찾지 못하면 처음부터 한 번 더 찾는다.
+    결과의 다른 자리에 같은 진단이 다시 실린 것(test 의 mismatch, monitor 의 findings, audit 의 rows 따위)은
+    diagnostics 의 그 진단과 같은 사전이므로, 그 사전의 줄도 찾을 수 있게 같은 값으로 적는다.
     """
     where, cursor = {}, 0
-    for d in result.get("diagnostics") or []:
+    diags = result.get("diagnostics") or []
+    for d in diags:
         k = next((k for k in range(cursor, len(lines)) if printed_as(d, lines[k])), None)
         if k is not None:
             cursor = k + 1
@@ -174,7 +235,27 @@ def proof_map(result, lines):
             k = next((k for k in range(len(lines)) if printed_as(d, lines[k])), None)
         if k is not None:
             where[id(d)] = k
+    for d in same_diagnostics(result):
+        twin = next((x for x in diags if x == d), None)
+        if twin is not None and id(twin) in where:
+            where[id(d)] = where[id(twin)]
     return where
+
+
+def same_diagnostics(result):
+    """결과의 diagnostics 밖에 다시 실린 진단들(같은 사전의 다른 사본)."""
+    out = []
+    for key in ("mismatch", "stale", "void", "unapproved", "unbound", "approval_stale"):
+        if isinstance(result.get(key), dict):
+            out.append(result[key])
+    for key in ("findings", "voids", "guarantees", "self_check", "conflicts", "inactive"):
+        out.extend(x for x in result.get(key) or [] if isinstance(x, dict))
+    for key in ("rows", "examples", "open"):
+        out.extend(x["diagnostic"] for x in result.get(key) or [] if isinstance(x, dict) and isinstance(x.get("diagnostic"), dict))
+    for b in result.get("behaviour") or []:
+        if isinstance(b.get("diagnostic"), dict):
+            out.append(b["diagnostic"])
+    return out
 
 
 def proof_line_of(d, result, text):
@@ -182,48 +263,153 @@ def proof_line_of(d, result, text):
     return proof_map(result, proof_lines(text)).get(id(d))
 
 
+def find_line(lines, test, start=0):
+    """test(줄)가 참인 첫 줄의 번호(start 부터). 없으면 None."""
+    return next((k for k in range(start, len(lines)) if test(lines[k])), None)
+
+
+def heading_at(lines, k):
+    """교정지의 k번째 줄에서 위로 가장 가까운 절 머리(들여 쓰지 않은 줄)의 번호. 없으면 None."""
+    if k is None:
+        return None
+    return next((j for j in range(k, -1, -1) if lines[j] and not lines[j].startswith(" ")), None)
+
+
+def proof_link(fig, k, inner):
+    """교정지의 k번째 줄(0부터)로 가는 고리. k 가 없으면 inner 그대로다."""
+    return inner if k is None else f'<a href="#{fig}-p{k + 1}">{inner}</a>'
+
+
+def trace_text(tr):
+    from goethe_lang.fmt import fmt_trace   # 검사기의 글을 그대로 쓴다. 부르는 쪽이 검사기를 sys.path 에 둔다
+    return fmt_trace(tr)
+
+
 def scenario(d):
     """탐색이 낸 문제의 시나리오. 교정지의 '시나리오: …' 줄과 같은 글이다(check 의 [2/4])."""
     if d.get("who") is None or d.get("trace") is None:
         return None
-    from goethe_lang.fmt import fmt_trace   # 검사기의 글을 그대로 쓴다. 부르는 쪽이 검사기를 sys.path 에 둔다
-    return "시나리오: " + fmt_trace(d["trace"])
+    return "시나리오: " + trace_text(d["trace"])
+
+
+# 구현 대조의 세 줄(설계 3.4절 표의 5). 낱말은 검사기가 교정지에 찍는 머리와 같다(test_press 가 견준다)
+MISMATCH = ("시나리오", "진술이 요구하는 것", "구현이 한 것")
+
+
+def cmp_line(key, value, extra=""):
+    return f'<p class="cmp"><span class="k">{esc(key)}</span> {code(value)}{extra}</p>'
+
+
+def mismatch_lines(d):
+    """구현 대조의 불일치: 시나리오 / 진술이 요구하는 것 / 구현이 한 것. 재료는 trace 와 params 의 expected, actual 이다."""
+    p = d.get("params") or {}
+    return (cmp_line(MISMATCH[0], trace_text(d.get("trace") or []))
+            + cmp_line(MISMATCH[1], str(p.get("expected", ""))) + cmp_line(MISMATCH[2], str(p.get("actual", ""))))
+
+
+def lab_html(word, spot):
+    return f'<span class="lab{" spot" if spot else ""}">{esc(word)}</span>'
+
+
+def is_spot(d):
+    """별색을 줄 진단인가. 검사기가 고치라고 한 곳이다: 별색의 라벨 낱말이거나 오류의 무게(severity: error)다."""
+    return d.get("label") in SPOT or d.get("severity") == "error"
 
 
 def note_html(d, fig, where):
     """행이나 문장 바로 아래에 판면 폭으로 펴는 결과 한 건(설계 3.4절 2). 라벨 낱말을 늘 같이 적는다."""
     label = d.get("label") or ""
-    spot = label in SPOT
     k = where.get(id(d))
-    lab = f'<span class="lab{" spot" if spot else ""}">{esc(label)}</span>'
-    if k is not None:
-        lab = f'<a href="#{fig}-p{k + 1}">{lab}</a>'
-    out = f'<p class="msg">{lab} {esc(d.get("message") or "")}</p>'
+    lab = proof_link(fig, k, f'<span class="lab{" spot" if is_spot(d) else ""}">{esc(label)}</span>')
+    out = ""
+    if d.get("code") == "truncated":
+        out += '<p class="tnote"><span class="lab">조판자 주</span> 탐색이 상태 상한에서 멈췄습니다. 아래 결과는 끝까지 본 것이 아닙니다.</p>'
+    out += f'<p class="msg">{lab} {esc(d.get("message") or "")}</p>'
     sc = scenario(d)
     if sc:
         out += f'<p class="trace">{esc(sc)}</p>'
+    if d.get("code") == "test-mismatch":
+        out += mismatch_lines(d)
+    for m in (d.get("params") or {}).get("findings") or [] if d.get("code") == "monitored-violated" else []:
+        out += f'<p class="trace">{esc(m)}</p>'
     return out
 
 
-def notes_row(ds, fig, where):
-    """행 아래의 결과를 담는 행. 검사기의 문장은 한국어이므로 lang="ko" 다(표는 lang="en")."""
-    if not ds:
+def notes_row(ds, fig, where, lead=""):
+    """행 아래의 결과를 담는 행. 검사기의 문장은 한국어이므로 lang="ko" 다(표는 lang="en").
+
+    lead 는 그 행의 방주 라벨이다. 판면보다 넓은 표는 라벨을 방주 단 대신 행 아래로 내리므로(설계 3.3절) 그때만 준다."""
+    if not ds and not lead:
         return ""
-    return ('<tr class="res"><td></td><td colspan="4" lang="ko">'
+    return ('<tr class="res"><td></td><td colspan="4" lang="ko">' + lead
             + "".join(note_html(d, fig, where) for d in ds) + "</td></tr>")
+
+
+# ───────────────────────── 방주의 라벨 ─────────────────────────
+
+
+def result_order(result):
+    """결과의 diagnostics 에서 진단마다의 차례. {id(진단): 차례} 이다. 방주의 첫 표시를 고를 때 무게가 같으면 앞선 것이다."""
+    return {id(d): k for k, d in enumerate(result.get("diagnostics") or [])}
+
+
+def diag_marks(ds, order=None):
+    """진단들의 방주 표시. (글, 별색, 무게의 순위, 결과의 차례) 의 목록이다. 라벨이 없는 진단(질문, 동작의 차이)은 표시가 없다."""
+    order = order or {}
+    return [(d.get("label"), is_spot(d), RANK.get(d.get("severity"), 3), order.get(id(d), 0)) for d in ds if d.get("label")]
+
+
+def row_marks(by_row, order=None):
+    """행마다의 방주 표시. 짝 행의 문제(겹침, 조건 확인)는 그 진단이 놓인 행에 '<라벨> #<짝>'을, 짝 행에는
+    '<라벨> #<놓인 행>'을 적는다(설계 3.4절 표의 2: "겹침은 두 행의 방주에 서로의 번호")."""
+    marks, order = {}, order or {}
+    for row, ds in by_row.items():
+        for d in ds:
+            if not d.get("label"):
+                continue
+            mk = (d["label"], is_spot(d), RANK.get(d.get("severity"), 3), order.get(id(d), 0))
+            rids = [str(r) for r in (d.get("params") or {}).get("rids") or []] if d.get("code") in PAIRED else []
+            others = [r for r in rids if r != row]
+            if others:
+                mk = (f"{d['label']} #{', #'.join(others)}",) + mk[1:]
+                for r in others:
+                    rest = [x for x in rids if x != r]
+                    marks.setdefault(r, []).append((f"{d['label']} #{', #'.join(rest)}",) + mk[1:])
+            marks.setdefault(row, []).append(mk)
+    return marks
+
+
+def margin_html(marks, href):
+    """방주의 라벨 하나(설계 3.2절 "방주"). 표시가 둘 이상이면 첫 표시와 +n 만 적는다. 첫 표시는 무게가 가장 큰
+    것(오류, 주의, 참고의 차례) 가운데 결과의 차례(진단의 차례. 짝 행의 번호는 그 진단의 차례)로 앞선 것이다. 라벨은 그 행이나 문장으로 가는 고리다(3.8절).
+
+    방주에는 라벨과 번호만 둔다. 검사기의 문장과 시나리오는 행과 문장 아래에 있다. 1000px 미만에서는 CSS 가 이 라벨을
+    그 줄 아래로 접는다."""
+    if not marks:
+        return ""
+    first = min(marks, key=lambda m: (m[2], m[3]))
+    text, spot = first[0], first[1]
+    more = f' <span class="more">+{len(marks) - 1}</span>' if len(marks) > 1 else ""
+    return (f'<a class="mn" href="#{esc(href)}" lang="ko" data-marks="{len(marks)}">'
+            f'<span class="lab{" spot" if spot else ""}">{esc(text)}</span>{more}</a>')
 
 
 # ───────────────────────── 표 ─────────────────────────
 
+TEXT_PX = 612        # 판면 34em (설계 3.1절). 이보다 넓은 표는 방주 자리까지 넓히고 라벨을 행 아래로 내린다(3.3절)
+
 
 def lifecycle_table(feat, result, text, fig):
-    """lifecycle 절의 조판(설계 3.3절). feat 의 행을 상태별로 묶은 괘선 표와, 행 아래의 결과다.
+    """lifecycle 절의 조판(설계 3.3절). feat 의 행을 상태별로 묶은 괘선 표와, 행 아래의 결과, 행의 방주 라벨이다.
 
-    fig 는 도판의 id(예: fig-5-1)이고, 행의 id 는 <fig>-r<행 번호>, 교정지 줄의 id 는 <fig>-p<줄 번호> 다.
+    fig 는 도판의 id(예: fig-5-1)이고, 행의 id 는 <fig>-r<행 번호>, 교정지 줄의 id 는 <fig>-p<줄 번호> 다. 방주의 라벨은
+    행의 마지막 칸 끝에 둔다(a.mn). 행 번호 칸은 살아 있는 도판에서 지우기 단추가 차지하기 때문이다.
     """
     rows = feat.rows
     where = proof_map(result, proof_lines(text))
-    by_row, by_cell, head, _away = located(result, "lifecycle")
+    by_row, by_cell, head, _away, _st = located(result, "lifecycle")
+    order = result_order(result)
+    marks = row_marks(by_row, order)
     px = column_px(rows)
     hang = 4 * MONO_PX + CELL_GAP_PX
     total = hang + sum(px.values())
@@ -231,7 +417,10 @@ def lifecycle_table(feat, result, text, fig):
     resting = ", ".join(getattr(feat, "resting", None) or [])
     # 캡션은 절의 머리줄이다. 낱말 사이에 글을 더하지 않고 resting 을 떼어 놓는 것은 CSS 다(조판 원칙 1)
     cap = esc(f"lifecycle {subject}".rstrip()) + (f' <span class="rest">resting: {esc(resting)}</span>' if resting else "")
-    out = [f'<table class="lc" lang="en" translate="no" style="width:{total}px">',
+    wide = ' wide' if total - hang > TEXT_PX else ""
+    # 방주의 라벨(a.mn)은 행의 마지막 칸에서 방주 단으로 내어 놓는다. 그 칸의 오른쪽 끝(표의 오른쪽 끝)에서 방주 단까지의
+    # 거리를 CSS 가 셈하도록, 왼쪽 여백에 내어 건 # 칸을 뺀 표의 폭(--tw)을 적는다(static/book.css)
+    out = [f'<table class="lc{wide}" lang="en" translate="no" style="width:{total}px;--tw:{total - hang}px">',
            f'<caption>{cap}</caption>',
            f'<colgroup><col style="width:{hang}px">' + "".join(f'<col style="width:{px[k]}px">' for k in px) + "</colgroup>",
            '<thead><tr><th scope="col" class="no">#</th><th scope="col">on</th><th scope="col">when</th>'
@@ -245,27 +434,30 @@ def lifecycle_table(feat, result, text, fig):
         for r in rs:
             c = row_cells(r)
             on = "<br>".join(esc(t) for t in c["on"])
-            attrs = f'id="{fig}-r{esc(r["id"])}" data-row="{esc(r["id"])}"'
+            rid = f"{fig}-r{r['id']}"
+            attrs = f'id="{esc(rid)}" data-row="{esc(r["id"])}"'
             if r.get("line") is not None:
                 attrs += f' data-line="{r["line"]}"'
+            mn = margin_html(marks.get(str(r["id"]), []), rid)
+            lead, mn = (mn, "") if wide else ("", mn)   # 넓은 표는 라벨을 행 아래로 내린다(설계 3.3절)
             if "end" in c:
-                cells = f'<td>{on}</td><td colspan="3" class="end">{esc(c["end"])}</td>'
+                cells = f'<td>{on}</td><td colspan="3" class="end">{esc(c["end"])}{mn}</td>'
             else:
                 cells = (f'<td>{on}</td><td>{esc(c["when"])}</td><td>{esc(c["next"])}</td>'
-                         f'<td>{"<br>".join(esc(t) for t in c["emits"])}</td>')
+                         f'<td>{"<br>".join(esc(t) for t in c["emits"])}{mn}</td>')
             out.append(f'<tr {attrs}><th scope="row" class="no">{esc(r["id"])}</th>{cells}</tr>')
-            out.append(notes_row(by_row.get(str(r["id"]), []), fig, where))
+            out.append(notes_row(by_row.get(str(r["id"]), []), fig, where, lead))
         # 빈칸은 그 상태 묶음 끝의 점선 빈 행이다. 어디가 빠졌는지는 원문이 말하지 않으므로 묶음 끝에 둔다
         for (st, ev), ds in by_cell.items():
             if st in [s.strip() for s in state.split(",")] and (st, ev) not in seen_cells:
                 seen_cells.add((st, ev))
-                out.append(empty_row(st, ev, ds, fig, where))
+                out.append(empty_row(st, ev, ds, fig, where, bool(wide), order))
         out.append("</tbody>")
     # 행이 하나도 없는 상태의 빈칸은 표 끝에 그 상태의 묶음 하나를 두고 모은다
     rest = {}
     for (st, ev), ds in by_cell.items():
         if (st, ev) not in seen_cells:
-            rest.setdefault(st, []).append(empty_row(st, ev, ds, fig, where))
+            rest.setdefault(st, []).append(empty_row(st, ev, ds, fig, where, bool(wide), order))
     for st, empties in rest.items():
         out.append(f'<tbody data-in="{esc(st)}"><tr class="grp"><td></td>'
                    f'<th scope="rowgroup" colspan="4">{esc(st)}</th></tr>' + "".join(empties) + "</tbody>")
@@ -273,10 +465,434 @@ def lifecycle_table(feat, result, text, fig):
     return "".join(out)
 
 
-def empty_row(state, event, ds, fig, where):
-    """빈칸의 점선 빈 행(설계 3.4절 2). 사건 칸에 그 사건을 적고 나머지 칸은 비운다."""
-    return (f'<tr class="empty" data-cell="{esc(state)} {esc(event)}"><th scope="row" class="no"></th>'
-            f'<td>{esc(event)}</td><td></td><td></td><td></td></tr>' + notes_row(ds, fig, where))
+def cell_id(fig, state, event):
+    return f"{fig}-c-{re.sub(r'[^A-Za-z0-9_-]+', '-', state)}-{re.sub(r'[^A-Za-z0-9_-]+', '-', event)}"
+
+
+def empty_row(state, event, ds, fig, where, wide=False, order=None):
+    """빈칸의 점선 빈 행(설계 3.4절 2). 사건 칸에 그 사건을 적고 나머지 칸은 비운다. 방주에 그 빈칸의 라벨을 둔다
+    (넓은 표면 행 아래로 내린다)."""
+    cid = cell_id(fig, state, event)
+    mn = margin_html(diag_marks(ds, order), cid)
+    lead, mn = (mn, "") if wide else ("", mn)
+    return (f'<tr class="empty" id="{esc(cid)}" data-cell="{esc(state)} {esc(event)}"><th scope="row" class="no"></th>'
+            f'<td>{esc(event)}</td><td></td><td></td><td>{mn}</td></tr>' + notes_row(ds, fig, where, lead))
+
+
+# ───────────────────────── 문장의 자리 ─────────────────────────
+#
+# 표 밖의 절(가정, 타이머, 불변식, 기한, 위임, 관할 밖, 예시)에 걸린 결과는 그 문장 아래에 둔다(설계 3.4절 2, 표의 3과 8).
+# 문장은 원문의 줄 그대로 싣는다. 문장의 조판(내어 건 번호, 증거 표시, 이름 풀이)은 4단계의 다음 단위(PG-06c)가 짓고,
+# 이 자리(div.st 의 id 와 data-statement, 그 아래의 결과, 방주의 라벨)는 그 조판이 그대로 쓴다.
+
+STATUS = {"met": "충족", "trusted": "신뢰", "unmet": "미달"}   # 감사 표의 상태 낱말. 검사기가 찍는 낱말과 같다(test_press)
+
+
+def statement_spans(feat, lines):
+    """진술의 문장마다 (절, 번호, 첫 줄, 끝 줄). 줄 번호는 1부터다. 첫 줄은 파서가 읽은 문장의 line 이고, 끝 줄은 다음 문장이나
+    다음 절 머리의 앞이다. 끝의 빈 줄과 주석뿐인 줄은 뺀다. lines 는 그 진술 파일의 줄 목록이다."""
+    starts = sorted((s["line"], sec, s["id"]) for sec, attr in SECTION_OF
+                    for s in getattr(feat, attr, None) or [] if s.get("line"))
+    heads = sorted((getattr(feat, "section_lines", None) or {}).values())
+    out = []
+    for k, (ln, sec, sid) in enumerate(starts):
+        nxt = ([starts[k + 1][0]] if k + 1 < len(starts) else []) + [h for h in heads if h > ln]
+        end = min(nxt + [len(lines) + 1]) - 1
+        while end > ln and (not lines[end - 1].strip() or lines[end - 1].strip().startswith("--")):
+            end -= 1
+        out.append((sec, sid, ln, end))
+    return out
+
+
+def evidence_marks(audit):
+    """감사 결과에서 문장마다의 증거 표시: {문장 번호: ((글, 별색, 순위), 그 행의 진단)}. 글은 '<requires> <상태>'다
+    (설계 3.4절 표의 8: "증거는 문장 옆 방주에 requires 낱말과 충족/미달")."""
+    out = {}
+    for r in (audit or {}).get("rows") or []:
+        word = STATUS.get(r.get("status"), str(r.get("status")))
+        req = ", ".join(r.get("requires") or []) or "-"
+        out[r["statement"]] = ((f"{req} {word}", r.get("status") == "unmet", -1, -1), r.get("diagnostic"))
+    return out
+
+
+def statements_html(feat, lines, result, text, fig, sections, audit=None, only_marked=False):
+    """표 밖의 절의 문장과 그 아래의 결과(설계 3.4절 2). sections 의 절을 원문의 차례로 싣는다.
+
+    절마다 머리줄(원문 그대로)을 작은 표제로 두고, 문장마다 div.st(id <fig>-s<번호>)에 원문의 줄과 방주의 라벨과 그
+    문장에 걸린 결과를 둔다. 절 머리에 걸린 결과(절 누락 따위)는 그 표제 아래에 둔다. 진술에 없는 절이 빠졌다는 진단이
+    있으면 정해진 차례의 제자리에 점선 절 머리를 둔다(3.4절 표의 2). audit(감사 결과)를 주면 문장마다 증거 표시를 방주에
+    둔다. only_marked 이면 결과나 증거 표시가 있는 문장만 싣는다."""
+    where = proof_map(result, proof_lines(text))
+    _r, _c, head, _away, by_stmt = located(result, sections)
+    order = result_order(result)
+    ev = evidence_marks(audit)
+    heads = getattr(feat, "section_lines", None) or {}
+    spans = statement_spans(feat, lines)
+    missing = {(d.get("params") or {}).get("section") for d in head if d.get("code") == "missing-section"}
+    out = ['<div class="stmts">']
+    bound = [d for d in head if d.get("code") == "truncated"]   # 탐색의 상태 상한: 도판 머리의 조판자 주
+    if bound:
+        out.append('<div class="res" lang="ko">' + "".join(note_html(d, fig, where) for d in bound) + "</div>")
+    for sec in [s for s in STATEMENT_SECTIONS if s in sections_of(sections)]:
+        sec_head = [d for d in head if (d.get("location") or {}).get("section") == sec]
+        mine = [sp for sp in spans if sp[0] == sec]
+        if only_marked:
+            mine = [sp for sp in mine if sp[1] in by_stmt or sp[1] in ev]
+            if not mine and not sec_head:
+                continue
+        if sec in heads:
+            hl = lines[heads[sec] - 1].split("--")[0].rstrip()
+            out.append(f'<p class="sh" id="{esc(fig)}-h-{esc(sec)}" data-line="{heads[sec]}">{code(hl)}</p>')
+        elif sec in missing:
+            out.append(f'<p class="sh missing" id="{esc(fig)}-h-{esc(sec)}">{code(sec)}</p>')
+        if sec_head:
+            sid = f"{fig}-h-{sec}"
+            out.append(f'<div class="res" lang="ko">' + margin_html(diag_marks(sec_head, order), sid)
+                       + "".join(note_html(d, fig, where) for d in sec_head) + "</div>")
+        for _sec, sid, a, b in mine:
+            ds = by_stmt.get(sid, [])
+            own = ev.get(sid)
+            marks = ([own[0]] if own else []) + diag_marks([d for d in ds if not (own and own[1] == d)], order)
+            st_id = f"{fig}-s{sid}"
+            spans_html = "".join(f'<span class="l" data-line="{n}">{esc(lines[n - 1])}\n</span>' for n in range(a, b + 1))
+            out.append(f'<div class="st" id="{esc(st_id)}" data-statement="{esc(sid)}" data-section="{esc(sec)}">'
+                       f'<pre class="src stx" lang="en" translate="no">{spans_html}</pre>'
+                       + margin_html(marks, st_id)
+                       + (f'<div class="res" lang="ko">{"".join(note_html(d, fig, where) for d in ds)}</div>' if ds else "")
+                       + "</div>")
+    out.append("</div>")
+    return "".join(out)
+
+
+# ───────────────────────── 자리별 결과 (진술을 싣지 않는 쪽) ─────────────────────────
+
+
+def place_key(d):
+    """진술을 싣지 않는 쪽(부록 나)에서 진단을 모을 자리. 없으면 None."""
+    section, row, stmt = ref_of(d)
+    params = d.get("params") or {}
+    if d.get("code") == "truncated":
+        return ("bound",)
+    if not section:
+        return None
+    if row is not None:
+        return ("row", row)
+    if d.get("code") in ("empty-cell", "empty-cell-reached") and "state" in params and "event" in params:
+        return ("cell", params["state"], params["event"])
+    if stmt is not None:
+        return ("stmt", section, stmt)
+    return ("sec", section)
+
+
+def place_name(key):
+    if key[0] == "row":
+        return code(f"lifecycle #{key[1]}")
+    if key[0] == "cell":
+        return code("lifecycle") + " " + code(f"{key[1]} × {key[2]}")
+    if key[0] == "stmt":
+        return code(f"{key[1]} {key[2]}")
+    if key[0] == "bound":
+        return "탐색의 상태 상한"
+    return code(key[1])
+
+
+def places_html(result, text, fig, skip_sections=()):
+    """진술을 싣지 않는 쪽의 결과의 자리. 자리(행, 빈칸, 문장, 절)마다 그 이름과 방주의 라벨과 그 아래의 결과다.
+
+    자리는 결과의 차례로 처음 나온 곳의 차례다. 이름은 진술의 행과 문장 대신 선다(설계 3.4절 2). 진단의 차례와 자리는
+    구조화된 결과의 ref 그대로다. skip_sections 의 절(같은 쪽의 다른 자리가 싣는 절)은 뺀다."""
+    where = proof_map(result, proof_lines(text))
+    stopped = result.get("errors") or []
+    groups_, order = {}, []
+    for d in result.get("diagnostics") or []:
+        if d in stopped:
+            continue
+        key = place_key(d)
+        if key is None or ref_of(d)[0] in skip_sections:
+            continue
+        if key not in groups_:
+            groups_[key] = []
+            order.append(key)
+        groups_[key].append(d)
+    if not order:
+        return ""
+    by_row = {k[1]: groups_[k] for k in order if k[0] == "row"}
+    seq = result_order(result)
+    rmarks = row_marks(by_row, seq)
+    out = ['<div class="places">']
+    for n, key in enumerate(order, 1):
+        ds = groups_[key]
+        pid = f"{fig}-at{n}"
+        marks = rmarks.get(key[1], []) if key[0] == "row" else diag_marks(ds, seq)
+        out.append(f'<div class="place" id="{esc(pid)}" data-place="{esc(" ".join(str(x) for x in key))}">'
+                   f'<p class="pk">{place_name(key)}</p>' + margin_html(marks, pid)
+                   + f'<div class="res" lang="ko">{"".join(note_html(d, fig, where) for d in ds)}</div></div>')
+    out.append("</div>")
+    return "".join(out)
+
+
+# ───────────────────────── 명령마다의 결과 ─────────────────────────
+
+
+def step_heading(lines, n):
+    """check 의 [n/4] 머리줄(번호 뒤의 글)과 그 줄 번호. 없으면 (None, None)."""
+    k = find_line(lines, lambda ln: ln.startswith(f"[{n}/4] "))
+    return (lines[k][len(f"[{n}/4] "):], k) if k is not None else (None, None)
+
+
+def usage_html(result, text, fig, linked=False):
+    """행별 시나리오의 인쇄 상태: 표 뒤의 용례 목록(설계 3.4절 표의 4). 행마다 사건열과 ⇒ 결과다.
+
+    linked 이면 행 번호가 같은 도판의 표의 그 행으로 간다."""
+    rows = result.get("rows") if result.get("command") == "check" else None
+    if not rows:
+        return ""
+    lines = proof_lines(text)
+    head, k = step_heading(lines, 3)
+    items = []
+    for r in rows:
+        no = esc(f"#{r['row']}")
+        no = f'<a href="#{esc(fig)}-r{esc(r["row"])}">{no}</a>' if linked else no
+        outcome = (r.get("outcome") or {}).get("text", "")
+        items.append(f'<li id="{esc(fig)}-u{esc(r["row"])}"><span class="no">{no}</span> {code(trace_text(r.get("trace") or []))}'
+                     f'<span class="out">⇒ {code(outcome)}</span></li>')
+    return (f'<div class="usage"><p class="uh">{proof_link(fig, k, esc(head or "행별 시나리오"))}</p>'
+            f'<ol>{"".join(items)}</ol></div>')
+
+
+def examples_html(result, text, fig):
+    """예시의 인쇄 상태: 예시마다 왼쪽에 통과(먹)나 충돌(별색)(설계 3.4절 표의 4)."""
+    exs = result.get("examples") if result.get("command") == "check" else None
+    if not exs:
+        return ""
+    lines = proof_lines(text)
+    where = proof_map(result, lines)
+    head, k = step_heading(lines, 4)
+    items = []
+    for ex in exs:
+        d = ex.get("diagnostic")
+        if d:
+            lab = proof_link(fig, where.get(id(d)), f'<span class="lab{" spot" if is_spot(d) else ""}">{esc(d.get("label") or "")}</span>')
+        else:
+            lab = '<span class="lab">통과</span>'
+        items.append(f'<li id="{esc(fig)}-e{esc(ex["id"])}">{lab} {code(ex["id"])} '
+                     f'{code(trace_text(ex.get("trace") or []) + "  ⇒  " + str(ex.get("expect", "")))}</li>')
+    return (f'<div class="exs"><p class="uh">{proof_link(fig, k, esc(head or "예시"))}</p>'
+            f'<ul>{"".join(items)}</ul></div>')
+
+
+QUESTION = ("시나리오", "현재 진술", "변이")   # 판별 질문의 지문. 낱말은 교정지의 머리와 같다(test_press 가 견준다)
+
+
+def questions_html(result, text, fig):
+    """판별 질문의 인쇄 상태(설계 3.4절 표의 6. 7장의 본문 속 문답). 질문마다 지문(시나리오와 개체 내용), 현재 진술, 변이다.
+
+    답 단추(현재 진술, 변이, 둘 다 아님)는 싣지 않는다. 누를 수 있는 단추는 스크립트가 붙이는 것이고(설계 3.2절 "살아 있는
+    자리", 5단계의 문답 도판), 스크립트가 꺼진 쪽에 죽은 단추를 남기지 않는다. 기각한 변이, 구별되지 않는 변이, 이미 답한
+    변이는 끝에 작은 글씨로 둔다. 무리의 머리는 교정지의 그 머리줄 그대로다."""
+    if result.get("command") != "questions":
+        return ""
+    lines = proof_lines(text)
+    where = proof_map(result, lines)
+    opened = result.get("open") or []
+    out = ['<div class="qs">']
+    n_all = len(opened)
+    first = None
+    for q in opened:
+        k = find_line(lines, lambda ln, q=q: ln.startswith(f"  질문 {q['n']} / {n_all} "))
+        first = k if first is None else first
+        obj = f' <span class="obj">[{esc(q.get("order", ""))}: {esc(q.get("lines", ""))}]</span>' if q.get("order") else ""
+        out.append(f'<section class="q" id="{esc(fig)}-q{esc(q["n"])}" aria-labelledby="{esc(fig)}-q{esc(q["n"])}-h">'
+                   f'<p class="qh" id="{esc(fig)}-q{esc(q["n"])}-h">{proof_link(fig, k, esc("질문 %s / %s" % (q["n"], n_all)))} '
+                   f'{code(q.get("target", ""))}</p>'
+                   + cmp_line(QUESTION[0], trace_text(q.get("trace") or []), obj)
+                   + cmp_line(QUESTION[1], str(q.get("current", "")))
+                   + cmp_line(QUESTION[2], str(q.get("mutant", "")), f' <span class="obj">({esc(q.get("change", ""))})</span>')
+                   + "</section>")
+    h = heading_at(lines, first)
+    if h is not None:
+        out.insert(1, f'<p class="qhead">{proof_link(fig, h, esc(lines[h]))}</p>')
+    rest = []
+
+    def group(items, start, render):
+        if not items:
+            return
+        k = find_line(lines, start(items[0]))
+        hk = heading_at(lines, k)
+        title = esc(lines[hk]) if hk is not None else ""
+        rest.append(f'<div class="qg"><p class="rh">{proof_link(fig, hk, title)}</p><ul>'
+                    + "".join(f"<li>{render(x)}</li>" for x in items) + "</ul></div>")
+
+    def mut(x, tail=""):
+        return f'{code(x.get("target", ""))}: {esc(x.get("change", ""))}{tail}'
+
+    group(result.get("excluded") or [], lambda x: lambda ln: ln.startswith(f"  - {x.get('target')}: {x.get('change')}"),
+          lambda x: mut(x, f'  ⇒  {esc(", ".join(x.get("by") or []))}'))
+    inactive = result.get("inactive") or []
+    if inactive:
+        k = where.get(id(inactive[0]))
+        hk = heading_at(lines, k)
+        rest.append(f'<div class="qg"><p class="rh">{proof_link(fig, hk, esc(lines[hk]) if hk is not None else "")}</p>'
+                    + "".join(note_html(d, fig, where) for d in inactive) + "</div>")
+    group(result.get("indistinguishable") or [], lambda x: lambda ln: ln.startswith(f"  - {x.get('target')}: {x.get('change')}"),
+          mut)
+    group(result.get("answered") or [], lambda x: lambda ln: ln.startswith(f"  - {x.get('target')}: {x.get('change')}"),
+          lambda x: mut(x, f'  ⇒  {esc(", ".join(x.get("examples") or []))}'))
+    if rest:
+        out.append('<div class="qrest">' + "".join(rest) + "</div>")
+    out.append("</div>")
+    return "".join(out)
+
+
+# 의미 diff 의 네 무리(설계 3.4절 표의 7). 머리는 교정지의 머리줄과 같은 낱말로 시작한다(test_press 가 견준다)
+DIFF_GROUPS = (("behaviour", "동작의 차이"), ("guarantees", "보증의 변화"), ("self_check", "두 진술의 자체 검사"),
+               ("conflicts", "사람이 이전에 답한 예시와의 충돌"))
+BEFORE_AFTER = ("이전", "이후")
+
+
+def diff_html(result, text, fig):
+    """의미 diff 의 인쇄 상태(설계 3.4절 표의 7. 8장 도판). 동작의 차이(시나리오와 이전, 이후 두 줄), 보증의 변화(약화는
+    별색), 두 진술의 자체 검사, 예시와의 충돌, 판정이다. 무리가 비었으면 교정지의 그 무리의 첫 줄을 그대로 싣는다
+    ("없음", "통과"). 판정은 교정지의 '판정:' 줄 그대로다."""
+    if result.get("command") != "diff":
+        return ""
+    lines = proof_lines(text)
+    where = proof_map(result, lines)
+    out = ['<div class="diff">']
+    for key, title in DIFF_GROUPS:
+        k = find_line(lines, lambda ln, t=title: ln.startswith(t))
+        if k is None:
+            continue
+        items = result.get(key) or []
+        body = []
+        if key == "behaviour":
+            for b in items:
+                body.append(f'<p class="trace">{esc("시나리오: " + trace_text(b.get("trace") or []))}</p>'
+                            + cmp_line(BEFORE_AFTER[0], str(b.get("before", "")))
+                            + cmp_line(BEFORE_AFTER[1], str(b.get("after", ""))))
+        else:
+            for d in items:
+                loc = d.get("location") or {}
+                at = code(f"{loc['file']}:{loc['line']}") + " " if key == "self_check" and loc.get("line") else ""
+                body.append(_diff_note(d, fig, where, at))
+        if not items and k + 1 < len(lines) and lines[k + 1].startswith("  "):
+            body.append(f'<p class="msg">{esc(lines[k + 1].strip())}</p>')
+        out.append(f'<section class="dg" data-group="{key}"><p class="dh">{proof_link(fig, k, esc(lines[k]))}</p>'
+                   + "".join(body) + "</section>")
+    v = find_line(lines, lambda ln: ln.startswith("판정: "))
+    if v is not None:
+        lab = lab_html(lines[v], bool(result.get("weakened")))
+        out.append(f'<p class="dv">{proof_link(fig, v, lab)}</p>')
+    out.append("</div>")
+    return "".join(out)
+
+
+def _diff_note(d, fig, where, at):
+    """diff 의 한 줄: 라벨(별색은 고칠 곳), 자리(<파일>:<줄>), 문장. 탐색의 문제는 시나리오를 그 아래에 둔다."""
+    lab = proof_link(fig, where.get(id(d)), f'<span class="lab{" spot" if is_spot(d) else ""}">{esc(d.get("label") or "")}</span>')
+    who = f"[{d['who']}] " if d.get("who") is not None else ""
+    out = f'<p class="msg">{lab} {at}{esc(who + (d.get("message") or ""))}</p>'
+    sc = scenario(d)
+    if sc:
+        out += f'<p class="trace">{esc(sc)}</p>'
+    return out
+
+
+AUDIT_HEAD = ("문장", "요구", "상태", "달성한 증거")   # 감사 표의 머리. 교정지의 머리줄과 같은 낱말이다(test_press 가 견준다)
+
+
+def audit_html(result, text, fig):
+    """감사 보고의 인쇄 상태(설계 3.4절 표의 8). 장부의 무효와 로그 위반, 문장별 요구 증거와 달성 증거의 전체 표, 신뢰 목록,
+    승인의 주의다. 신뢰 목록은 부록으로 밀지 않고 본문 크기로 둔다(안내서가 반드시 읽으라고 한 목록. guide-human.md 6장)."""
+    if result.get("command") != "audit" or "rows" not in result:
+        return ""
+    lines = proof_lines(text)
+    where = proof_map(result, lines)
+    out = ['<div class="audit">']
+    for d in [result.get("stale"), result.get("void")] + list(result.get("voids") or []):
+        if d:
+            out.append(f'<div class="res" lang="ko">{note_html(d, fig, where)}</div>')
+    head_k = find_line(lines, lambda ln: ln.strip().startswith(AUDIT_HEAD[0]) and AUDIT_HEAD[3] in ln)
+    trs = []
+    for r in result["rows"]:
+        word = STATUS.get(r.get("status"), str(r.get("status")))
+        k = find_line(lines, lambda ln, r=r, w=word: ln.split()[:1] == [r["statement"]] and f" {w}  [" in ln,
+                      head_k or 0)
+        shown = "; ".join(r.get("evidence") or []) or ("증거 없음" if r.get("status") == "trusted" else "없음")
+        spot = " spot" if r.get("status") == "unmet" else ""
+        trs.append(f'<tr id="{esc(fig)}-a{esc(r["statement"])}"><th scope="row">{code(r["statement"])}</th>'
+                   f'<td>{code(", ".join(r.get("requires") or []) or "-")}</td>'
+                   f'<td>{proof_link(fig, k, lab_html(word, bool(spot)))}</td>'
+                   f'<td>{code(shown)}</td></tr>')
+    cap = esc(lines[0]) if lines else ""
+    out.append(f'<div class="scroll"><table class="tb audit"><caption>{proof_link(fig, 0 if lines else None, cap)}</caption>'
+               '<thead><tr>' + "".join(f'<th scope="col">{esc(h)}</th>' for h in AUDIT_HEAD) + '</tr></thead>'
+               f'<tbody>{"".join(trs)}</tbody></table></div>')
+    empty = [r["diagnostic"] for r in result["rows"]
+             if r.get("diagnostic") and r["diagnostic"].get("code") in ("requires-empty", "assumed-not-allowed")]
+    if empty:
+        out.append('<div class="res" lang="ko">' + "".join(note_html(d, fig, where) for d in empty) + "</div>")
+    out.append(trust_html(lines, fig))
+    notes = [result.get(k) for k in ("unapproved", "unbound", "approval_stale") if result.get(k)]
+    if notes:
+        out.append('<div class="res" lang="ko">' + "".join(note_html(d, fig, where) for d in notes) + "</div>")
+    out.append("</div>")
+    return "".join(out)
+
+
+def trust_html(lines, fig):
+    """신뢰 목록: 교정지의 '신뢰 목록' 머리줄과 그 아래 줄들을 글자 그대로 목록으로 싣는다(진술 끝의 후기, 본문 크기)."""
+    k = find_line(lines, lambda ln: ln == "신뢰 목록")
+    if k is None:
+        return ""
+    items = []
+    for j in range(k + 1, len(lines)):
+        if not lines[j].strip():
+            break
+        items.append(f'<li>{esc(lines[j].strip())}</li>')
+    return (f'<section class="trust" lang="ko"><p class="th">{proof_link(fig, k, esc(lines[k]))}</p>'
+            f'<ul>{"".join(items)}</ul></section>')
+
+
+def result_blocks(result, text, fig, linked=False):
+    """명령마다 표와 문장 밖에 두는 결과(용례 목록, 예시, 판별 질문, 의미 diff, 감사 표와 신뢰 목록). 없으면 빈 글."""
+    return (usage_html(result, text, fig, linked) + examples_html(result, text, fig) + questions_html(result, text, fig)
+            + diff_html(result, text, fig) + audit_html(result, text, fig))
+
+
+# ───────────────────────── 해석 오류 ─────────────────────────
+
+
+def parse_error_html(files, result, fig):
+    """해석 오류의 자리(설계 3.4절 표의 1). 조판하지 않고 그 파일을 고정폭 원문으로 보인다.
+
+    files 는 {파일 이름: 글}. 오류는 결과의 errors 의 첫 진단(검사기는 첫 오류 하나만 준다)이고, 그 path 의 파일을 싣는다.
+    줄이 있으면 그 줄에 class bad(왼쪽에 별색 세로 괘선)를 달고 그 줄 아래에 검사기의 문장을 둔다. 줄이 없으면(어휘 파일)
+    블록의 머리에 붙인다. 종료 3(검사기가 멈춤)은 조판자 주다. 돌려주는 것은 그 HTML 이고, 오류가 없으면 빈 글이다."""
+    if result.get("exit") == 3:
+        return '<p class="tnote"><span class="lab">조판자 주</span> 검사기가 이 원고를 읽다가 멈췄습니다.</p>'
+    errs = result.get("errors") or []
+    if not errs:
+        return ""
+    d = errs[0]
+    loc = d.get("location") or {}
+    name = loc.get("file") or ""
+    msg = (f'<p class="msg"><span class="lab spot">{esc(d.get("label") or "오류")}</span> {esc(d.get("message") or "")}</p>')
+    text = files.get(name) if name else None
+    if text is None:
+        name = next((n for n in files if n.endswith(".goethe")), "")
+        text = files.get(name, "")
+    lines = proof_lines(text) if text else []
+    line = loc.get("line")
+    spans = []
+    for k, t in enumerate(lines, 1):
+        bad = ' bad' if line == k else ""
+        spans.append(f'<span class="l{bad}" data-line="{k}">{esc(t)}\n</span>')
+        if line == k:
+            spans.append(f'<span class="perr" lang="ko">{msg}</span>')
+    head = "" if line else f'<div class="res" lang="ko">{msg}</div>'
+    return (f'<div class="perror" data-file="{esc(name)}"><p class="ph">{code(name)}</p>{head}'
+            f'<div class="scroll"><pre class="src" lang="en" translate="no">{"".join(spans)}</pre></div></div>')
 
 
 # ───────────────────────── 판정 줄과 도판 밖 ─────────────────────────
@@ -289,6 +905,8 @@ def verdict_line(result, text, fig):
     """판정 줄(설계 3.4절 1). 결과와 라벨별 개수이고, 개수마다 교정지의 첫 그 줄로 잇는다.
 
     결과의 낱말은 구조화된 결과의 summary 에서 얻는다. 명령이 멈췄으면(종료 2) 교정지의 첫 '오류:' 줄을 그대로 싣는다.
+    check 는 오류와 충돌을 늘 센다. 다른 명령(test, questions, diff, monitor, audit)은 결과에 나온 라벨(불일치, 약화, 발견,
+    미달, 위반, 주의 따위)을 처음 나온 차례로 세고, 판별 질문은 사람이 답해야 하는 질문의 수를 더한다.
     """
     lines = proof_lines(text)
     summary = result.get("summary") or {}
@@ -301,26 +919,39 @@ def verdict_line(result, text, fig):
     where = proof_map(result, lines)
     # 별색은 고치라는 곳(라벨 낱말과 그 개수)에만 준다. 결과의 낱말은 먹이다(설계 3.2절 "별색의 뜻")
     parts = [f'<span class="lab">결과: {esc(word)}</span>']
-    for label in ("오류", "충돌"):
-        ds = [d for d in result.get("diagnostics") or [] if d.get("label") == label]
-        piece = f'<span class="lab{" spot" if ds else ""}">{label} {len(ds)}</span>'
+    diags = result.get("diagnostics") or []
+    if result.get("command") in (None, "check"):
+        labels = ["오류", "충돌"]   # check 는 늘 둘을 센다(0 이어도)
+    else:
+        # 다른 명령은 결과에 나온 라벨을 처음 나온 차례로 센다. 참고(무게 note)는 세지 않는다
+        labels = []
+        for d in diags:
+            if d.get("label") and d.get("severity") != "note" and d["label"] not in labels:
+                labels.append(d["label"])
+    for label in labels:
+        ds = [d for d in diags if d.get("label") == label]
+        piece = lab_html(f"{label} {len(ds)}", any(is_spot(d) for d in ds) if result.get("command") not in (None, "check") else bool(ds))
         k = min((where[id(d)] for d in ds if id(d) in where), default=None)
-        if k is not None:
-            piece = f'<a href="#{fig}-p{k + 1}">{piece}</a>'
-        parts.append(piece)
+        parts.append(proof_link(fig, k, piece))
+    if result.get("command") == "questions":
+        opened = result.get("open") or []
+        k = find_line(lines, lambda ln: ln.startswith("  질문 1 / ")) if opened else None
+        parts.append(proof_link(fig, k, lab_html(f"질문 {len(opened)}", False)))
     return '<p class="verdict" role="status">' + " · ".join(parts) + "</p>"
 
 
 def outside_line(result, text, fig, part):
-    """도판 밖의 절에 걸린 결과(설계 3.4절 3). "이 도판 밖: observes, examples E2" 꼴이다. 없으면 빈 글."""
+    """도판 밖의 절에 걸린 결과(설계 3.4절 3). "이 도판 밖: observes, examples E2" 꼴이다. 없으면 빈 글.
+
+    part 는 도판이 보이는 절 하나나 그 목록이다. 참고(무게 note)는 모으지 않는다."""
     where = proof_map(result, proof_lines(text))
-    *_, away = located(result, part)
+    away = located(result, part)[3]
     seen, items = set(), []
     for d in away:
         if d.get("severity") == "note":
             continue
-        loc = d["location"]
-        name = loc["section"] + (f" {loc['statement']}" if loc.get("statement") else "")
+        sec, row, stmt = ref_of(d)
+        name = sec + (f" {stmt}" if stmt else "") + (f" #{row}" if row is not None else "")
         if name in seen:
             continue
         seen.add(name)

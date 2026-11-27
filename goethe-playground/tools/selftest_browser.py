@@ -15,7 +15,11 @@ PR 마다는 돌지 않는다(최상위 CONVENTIONS.md 의 "검사").
      보이는지, 쪽 전체의 가로 스크롤이 없는지 본다(10절 3단계 완료 조건 4). 1440px 에서는 맨 위 쪽의 첫 그리기가
      엔진을 받기 시작한 때(워커를 만든 때. Pyodide 의 요청은 그 뒤다)보다 먼저인지도 본다(3단계 조건 6의 앞부분).
      글꼴을 받은 뒤에 잰다(본명조는 swap 이라 받는 사이에 줄이 바뀔 수 있다. PG-05d).
-  5. 책의 5장을 같은 세 폭으로 열어 글꼴 요청이 모두 같은 출처이고 전송 합계가 1.5MB(1,500,000바이트) 이하인지,
+  5. 책에서 방주의 라벨이 있는 쪽(5장, 6장, 부록 나)을 1024, 1440px 폭으로 열어 방주 상자(라벨 a.mn 과 살아 있는 도판의 안내 .side)가
+     서로 겹치지 않고 창을 넘지 않는지 잰다(10절 4단계 완료 조건 3. PG-06b). 5장에는 방주의 견본(2행의 조건을 틀리게 고쳐
+     한 행에 결과 넷이 몰리는 판. press/build.py 의 margin_specimen 이 그 자리에서 짓는다)을 넣고, 도판 5-1 은 11행과 7행을
+     지운 교정 상태에서도 잰다.
+  6. 책의 5장을 같은 세 폭으로 열어 글꼴 요청이 모두 같은 출처이고 전송 합계가 1.5MB(1,500,000바이트) 이하인지,
      본명조(Noto Serif KR)의 조각이 실제로 받아져 쓰이고 받지 못한 글꼴이 없는지 본다(3단계 조건 6의 나머지. PG-05d).
 
 쓰는 법 (Playwright 가 필요합니다. Actions 의 작업은 판을 고정해 설치합니다):
@@ -176,6 +180,75 @@ def run_book_layout(browser, base):
     return out
 
 
+# 방주 상자(설계 3.2절 "방주". 4단계 조건 3): 한 블록(도판, 부록 나의 단계) 안의 방주 요소(라벨 a.mn 과 살아 있는 도판의
+# 안내 .side)끼리 상자가 겹치지 않고, 창의 오른쪽 끝을 넘지 않는지 잰다. 1px 의 반올림은 겹침으로 치지 않는다
+MARGIN_JS = """(sel) => {
+  const blocks = [...document.querySelectorAll(sel)];
+  const out = {blocks: blocks.length, boxes: 0, overlaps: [], over: [], w: innerWidth, scrollW: document.documentElement.scrollWidth};
+  for (const b of blocks) {
+    const els = [...b.querySelectorAll('a.mn, .side')].filter((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden');
+    const rs = els.map((e) => ({e, r: e.getBoundingClientRect()}));
+    out.boxes += rs.length;
+    for (const {e, r} of rs) if (r.right > innerWidth + 0.5) out.over.push(`${b.id}: ${e.textContent.trim()} ${Math.round(r.right)}px`);
+    for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) {
+      const a = rs[i].r, c = rs[j].r;
+      const x = Math.min(a.right, c.right) - Math.max(a.left, c.left), y = Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top);
+      if (x > 1 && y > 1) out.overlaps.push(`${b.id}: '${rs[i].e.textContent.trim()}' / '${rs[j].e.textContent.trim()}'`);
+    }
+  }
+  return out;
+}"""
+
+# 방주의 견본(조건 3의 견본: 2행의 조건을 틀리게 고쳐 한 행에 결과 넷이 몰리는 경우)을 5장의 도판 5-1 뒤에 넣는다.
+# 견본은 책에 싣지 않으므로 빌드의 함수(press/build.py 의 margin_specimen)로 그 자리에서 짓는다
+INSERT_JS = """(h) => { document.getElementById('fig-5-1').insertAdjacentHTML('afterend', h); return true; }"""
+MARGIN_PAGES = [("ch05.html", "figure.plate"), ("ch06.html", "figure.plate"), ("appendix-b.html", "section.step")]   # 방주가 있는 쪽
+
+
+def specimen_html():
+    sys.path.insert(0, os.path.join(os.path.dirname(HERE), "press"))
+    import build   # noqa: E402  검사기를 돌려 견본을 짓는다(표준 라이브러리만 쓴다)
+    return build.margin_specimen()
+
+
+def run_book_margins(browser, base):
+    """책의 도판과 부록 나의 단계에서 방주 상자가 겹치지 않는지 1024, 1440px 에서 잰다(4단계 조건 3). 5장에는 방주의 견본을
+    넣고, 도판 5-1 은 11행과 7행을 지운 교정 상태에서도 잰다(살아 있는 도판의 안내 .side 와 라벨이 함께 있다)."""
+    out = []
+    try:
+        spec = specimen_html()
+    except Exception as e:  # noqa: BLE001
+        return [{"name": "방주의 견본 짓기", "ok": False, "detail": f"{type(e).__name__}: {e}"[:500]}]
+    for w, h in WIDTHS[1:]:
+        for page_name, sel in MARGIN_PAGES:
+            name = f"방주 폭 {w}px: {page_name} 의 방주 상자가 겹치지 않는다" + (" (견본 포함)" if page_name == "ch05.html" else "")
+            ctx = browser.new_context(viewport={"width": w, "height": h})
+            try:
+                page = ctx.new_page()
+                page.goto(base + page_name + ("?selftest=1" if page_name == "ch05.html" else ""))
+                page.evaluate(FONTS_READY_JS)
+                if page_name == "ch05.html":
+                    page.evaluate(INSERT_JS, spec)
+                m = page.evaluate(MARGIN_JS, sel)
+                states = [m]
+                if page_name == "ch05.html":
+                    page.evaluate(BOOK_PREPARE_JS)
+                    for slot in ("row11", "row7"):
+                        page.click(f'#fig-5-1 button.slot[data-slot="{slot}"]')
+                        page.wait_for_function(BOOK_DONE_JS, timeout=120000, polling=200)
+                        states.append(page.evaluate(MARGIN_JS, sel))
+                ok = all(not x["overlaps"] and not x["over"] and x["scrollW"] <= x["w"] for x in states) and m["boxes"] > 0
+                detail = " / ".join(f"블록 {x['blocks']}, 상자 {x['boxes']}, 쪽 폭 {x['scrollW']}px"
+                                    + (f", 겹침 {x['overlaps'][:3]}" if x["overlaps"] else "")
+                                    + (f", 넘침 {x['over'][:3]}" if x["over"] else "") for x in states)
+                out.append({"name": name, "ok": ok, "detail": detail})
+            except Exception as e:  # noqa: BLE001
+                out.append({"name": name, "ok": False, "detail": f"{type(e).__name__}: {e}"[:500]})
+            finally:
+                ctx.close()
+    return out
+
+
 FONTS_READY_JS = """async () => { await document.fonts.ready; return true; }"""
 
 # 쪽이 쓴 글꼴: 받은 @font-face 의 이름과 상태. 받지 않은 조각(unloaded)은 그 쪽에 그 조각의 글자가 없다는 뜻이다
@@ -268,6 +341,10 @@ def main(argv=None):
                 items += run_book_layout(browser, base)
             except Exception as e:  # noqa: BLE001
                 items.append({"name": "책의 폭별 배치", "ok": False, "detail": f"{type(e).__name__}: {e}"[:500]})
+            try:
+                items += run_book_margins(browser, base)
+            except Exception as e:  # noqa: BLE001
+                items.append({"name": "책의 방주 상자", "ok": False, "detail": f"{type(e).__name__}: {e}"[:500]})
             try:
                 items += run_book_fonts(browser, base)
             except Exception as e:  # noqa: BLE001
