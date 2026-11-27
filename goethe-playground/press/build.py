@@ -1188,7 +1188,8 @@ def find_anchor(blocks, anchor, where):
 #   appendix-a.html       부록 가. 예시 전문: 조판 지시서가 적은 예시 파일을 글자 그대로
 #   appendix-b.html       부록 나. 데모 9단계: run_demo.sh 의 명령을 네이티브 CLI 로 돌린 교정지
 #   colophon.html         판권: 원고, 조판 지시서, 검사기, 조판기의 해시, Pyodide 의 판, 글꼴의 고지
-# 쪽마다 면주와 앞뒤 쪽의 고리, 끝의 판(찍은 원본과 해시)이 있다. 살아 있는 도판이 있는 쪽만 book.js 를 싣는다.
+# 쪽마다 면주와 앞뒤 쪽의 고리, 끝의 판(찍은 원본과 해시)이 있다. 쪽마다 book.js 를 싣는다: 면주의 읽기 설정은 모든 쪽에서,
+# 살아 있는 도판의 자리는 그 도판이 있는 쪽(5장)에서만 붙는다(PG-06d). 스크립트가 없어도 책 전체가 읽힌다(4단계 조건 6).
 # 원고의 코드 블록은 모두 조판 지시서에 그 블록이 인용하는 것(cites)과 함께 적혀 있어야 한다(4단계 조건 1). 인용을 실제
 # 출력과 견주는 원고 인용 대조 보고(citation_report)는 빌드를 멈추지 않고 보고만 한다(설계 8.4절 press 의 "보고").
 
@@ -1252,11 +1253,12 @@ def fence_cites(blocks, fences, where):
     return out
 
 
-def book_page(book, head, article_id, data_src, body_html, colophon, comment, pager, script=False, article_class="wrap prose"):
+def book_page(book, head, article_id, data_src, body_html, colophon, comment, pager, article_class="wrap prose"):
     """책의 쪽 하나. 면주(책 이름 · 쪽 이름 / 차례 · 판), 본문, 앞뒤 쪽의 고리, 끝의 판이다(설계 3.1절, 3.2절).
 
-    script 가 참이면 book.js 를 싣는다(살아 있는 도판이 있는 쪽). colophon 이 None 이면 끝의 판을 두지 않는다(판권 쪽)."""
-    js = '\n<script type="module" src="static/book.js"></script>' if script else ""
+    쪽마다 book.js 를 싣는다. 면주의 읽기 설정(차례 · 읽기 설정 · 판)은 그 스크립트가 붙이므로 스크립트가 꺼진 화면에는
+    없다(PG-06d). colophon 이 None 이면 끝의 판을 두지 않는다(판권 쪽)."""
+    js = '\n<script type="module" src="static/book.js"></script>'
     foot = f'\n<footer class="colophon" id="colophon">\n{colophon}\n</footer>' if colophon is not None else ""
     return f"""<!doctype html>
 <html lang="ko">
@@ -1490,9 +1492,11 @@ def colophon_body(imp, source, source_sha, title):
         notices.append(f'<h3>{html_escape(fam)}</h3><pre class="notice" lang="en" translate="no">'
                        f'{html_escape(ofl_notice(os.path.join(FONTS_DIR, f)))}\n</pre>'
                        f'<p>라이선스 전문: <a href="fonts/{html_escape(f)}">{code_tag("fonts/" + f)}</a></p>')
-    return (f'<h1>{html_escape(title)}</h1>\n<div class="scroll"><table class="tb imprint"><tbody>{"".join(rows)}</tbody></table></div>\n'
+    # 판권면은 doc-colophon 이다(설계 3.8절. PG-06d). 표는 <caption> 을 단다
+    return (f'<section role="doc-colophon" aria-labelledby="colophon-h">\n<h1 id="colophon-h">{html_escape(title)}</h1>\n'
+            f'<div class="scroll"><table class="tb imprint"><caption>찍은 원본과 판</caption><tbody>{"".join(rows)}</tbody></table></div>\n'
             f'<h2>글꼴의 고지</h2>\n' + "\n".join(notices)
-            + "\n<p>빌드 시각은 찍지 않습니다. 같은 원본에서는 같은 쪽이 찍힙니다.</p>")
+            + "\n<p>빌드 시각은 찍지 않습니다. 같은 원본에서는 같은 쪽이 찍힙니다.</p>\n</section>")
 
 
 def build_chapters(guide_text=None, imposition=None, live=None):
@@ -1529,10 +1533,16 @@ def build_chapters(guide_text=None, imposition=None, live=None):
     at = {f: k for k, (f, _n) in enumerate(order)}
     out = {}
 
-    def prose(blocks, after=None):
-        parts = []
+    def prose(blocks, after=None, chapter=None):
+        parts, tables = [], 0
         for k, b in enumerate(blocks):
             h = markdown.render(b)
+            if b["kind"] == "table":
+                # 표는 실제 <table> 에 <caption> 을 단다(설계 3.8절. PG-06d). 원고의 표에는 이름이 없으므로 장마다 차례로
+                # "표 <장>-<번호>" 를 매긴다(도판 번호와 같은 꼴). 머리줄은 변환기가 <th scope="col">, 첫 칸은 <th scope="row"> 로 찍는다
+                tables += 1
+                cap = f"표 {chapter}-{tables}" if chapter is not None else f"표 {tables}"
+                h = h.replace('<table class="tb">', f'<table class="tb"><caption>{cap}</caption>', 1)
             if h:
                 parts.append(h)
             parts.extend((after or {}).get(k, []))
@@ -1559,13 +1569,13 @@ def build_chapters(guide_text=None, imposition=None, live=None):
         ids = [f["id"] for f in c.get("figures", [])]
         if len(set(ids)) != len(ids):
             raise BuildError(f"{cw}: 도판 번호가 겹칩니다.")
-        body = prose(blocks, after)
+        body = prose(blocks, after, c["chapter"])
         comment = (f"  press/build.py 가 {source} 의 {first}–{last}행({c['chapter']}장)과 manuscript/imposition.json 에서 찍었다.\n"
                    "  손으로 고치지 않는다. 고칠 것은 원고, 조판 지시서, press/markdown.py, press/typeset.py, static/book.css 다.")
         if "data-plate=" in body:
             comment += "\n  도판의 자리와 네 상태(인쇄, 받는 중, 검사 중, 교정)는 static/book.js 가 붙인다. 스크립트가 없으면 인쇄 상태로 끝난다."
         page = book_page(book, order[at[c["file"]]][1], f"ch{c['chapter']:02d}", f"{source}:{first}-{last}",
-                         body, colophon_lines(sources), comment, pager_html(order, at[c["file"]]), script="data-plate=" in body)
+                         body, colophon_lines(sources), comment, pager_html(order, at[c["file"]]))
         out[c["file"]] = page.encode("utf-8")
 
     # 뒷붙이
@@ -1610,7 +1620,7 @@ def build_chapters(guide_text=None, imposition=None, live=None):
     body = (f'<p class="imprint">{html_escape(ct["imprint"])}</p>\n<h1>{title["html"]}</h1>\n'
             f'<p class="stamp">{html_escape(ct["stamp"])}</p>\n'
             + prose(parsed["front"])
-            + f'\n<nav class="toc book-toc" aria-label="차례"><ol>{"".join(items)}</ol></nav>\n'
+            + f'\n<nav class="toc book-toc" role="doc-toc" aria-label="차례"><ol>{"".join(items)}</ol></nav>\n'
             f'<p class="lede">{markdown.inline(ct["lede"], 0, strong=True)}</p>\n'
             f'<h2>{html_escape(ct["others_title"])}</h2>\n<ol class="others">{"".join(others)}</ol>')
     front_last = (parsed["chapters"][0]["first"] - 1) if parsed["chapters"] else 1

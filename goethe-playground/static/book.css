@@ -186,11 +186,16 @@
   --serif: "Noto Serif KR", "Noto Serif CJK KR", "AppleMyungjo", "Batang", serif;
   --mono: "Goethe Mono", monospace;
   --hang: 72px; --gap: 45px; --side: 270px; --text: 612px;
+  --padl: 16px; --padr: 16px;   /* .wrap 의 좌우 안쪽 여백. 별지가 창의 가운데로 나가는 셈에 쓴다 */
   color-scheme: light dark;
 }
+/* 어두운 지면 (설계 3.2절 "색"). 기기의 설정을 따르고, 읽기 설정(static/book.js 가 붙이는 면주의 <details>)에서 고르면
+   html 의 data-theme 이 기기의 설정을 덮는다. 스크립트가 없으면 기기의 설정만 듣는다 */
 @media (prefers-color-scheme: dark) {
-  :root { --ink: #e6e0d4; --paper: #1b1a17; --sub: #a8a092; --rule: #7d766b; --spot: #e8846f; --w: 350; --w-head: 550; }
+  :root:not([data-theme="light"]) { --ink: #e6e0d4; --paper: #1b1a17; --sub: #a8a092; --rule: #7d766b; --spot: #e8846f; --w: 350; --w-head: 550; }
 }
+:root[data-theme="dark"] { --ink: #e6e0d4; --paper: #1b1a17; --sub: #a8a092; --rule: #7d766b; --spot: #e8846f; --w: 350; --w-head: 550; color-scheme: dark; }
+:root[data-theme="light"] { color-scheme: light; }
 
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body {
@@ -208,14 +213,15 @@ code, pre {
 pre { margin: 0; line-height: 1.5; }
 
 /* 판의 틀: 720px 미만은 한 단 / 720px부터 왼쪽 여백 / 1000px부터 방주 단 (설계 3.7절) */
-.wrap { box-sizing: border-box; width: 100%; max-width: calc(var(--text) + 32px); margin: 0 auto; padding: 0 16px; }
+.wrap { box-sizing: border-box; width: 100%; max-width: calc(var(--text) + 32px); margin: 0 auto; padding: 0 var(--padr) 0 var(--padl); }
 @media (min-width: 720px) {
-  .wrap { max-width: calc(var(--hang) + var(--text) + 32px); padding-left: calc(16px + var(--hang)); }
+  .wrap { --padl: calc(16px + var(--hang)); max-width: calc(var(--hang) + var(--text) + 32px); }
 }
 @media (min-width: 1000px) {
-  .wrap { max-width: calc(var(--hang) + var(--text) + var(--gap) + var(--side)); padding: 0 calc(var(--gap) + var(--side)) 0 var(--hang); }
+  .wrap { --padl: var(--hang); --padr: calc(var(--gap) + var(--side)); max-width: calc(var(--hang) + var(--text) + var(--gap) + var(--side)); }
   .wrap.full { padding-right: 0; }
 }
+main { container: page / inline-size; }   /* 별지가 창의 폭(스크롤 막대를 뺀 것)을 100cqw 로 읽고, 제 폭의 단을 이 폭으로 나눈다 */
 
 /* 면주: sticky 한 줄. 책 이름 · 장 제목 / 차례 · 판 (설계 3.2절) */
 .runhead { position: sticky; top: 0; z-index: 2; background: var(--paper); border-bottom: 1px solid var(--rule); font-size: 15px; line-height: 1.6; color: var(--sub); }
@@ -226,6 +232,33 @@ pre { margin: 0; line-height: 1.5; }
 .runhead a { text-decoration: none; }
 .runhead a:hover, .runhead a:focus-visible { text-decoration: underline; }
 @media (max-width: 639px) { .runhead { font-size: 14px; } .runhead .book { display: none; } }
+
+/* 읽기 설정 (설계 3.2절 "읽기 설정". PG-06d): static/book.js 가 면주에 붙이는 <details>. 표지는 세모가 아닌 낱말이고,
+   펼친 판은 면주 아래 오른쪽에 붙는다. 스크립트가 없으면 쪽에 없다 */
+.runhead .r { position: relative; flex: none; }
+details.reading { display: inline-block; }
+details.reading > summary { display: inline; cursor: pointer; list-style: none; }
+details.reading > summary::-webkit-details-marker { display: none; }
+details.reading > summary:hover, details.reading > summary:focus-visible, details.reading[open] > summary { text-decoration: underline; text-underline-offset: 4px; }
+details.reading > summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+details.reading > .panel {
+  position: absolute; right: 0; top: calc(100% + 9px); z-index: 3; box-sizing: border-box;
+  width: max-content; max-width: calc(100vw - 32px); padding: 8px 14px 10px;
+  background: var(--paper); border: 1px solid var(--rule); color: var(--ink); white-space: normal; text-align: left; font-size: 15px;
+}
+details.reading fieldset { margin: 0 0 6px; padding: 0; border: 0; min-width: 0; }
+details.reading fieldset:last-child { margin-bottom: 0; }
+details.reading legend { padding: 0; font-size: 14px; color: var(--sub); }
+details.reading label { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; margin-right: 14px; cursor: pointer; white-space: nowrap; }
+details.reading input { margin: 0; accent-color: var(--ink); width: 16px; height: 16px; }
+details.reading input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* 맞춤과 문단: 원고의 산문 문단(.prose 바로 아래의 이름 없는 p)에만 건다. 양끝맞춤은 40em(720px) 이하에서 걸지 않는다
+   (설계 3.2절 "맞춤"의 후보 가: 양끝맞춤 + word-break: normal + line-break: strict). 문단 띄우기는 들여쓰기를 거둔다 */
+@media (min-width: 720px) {
+  :root[data-justify="on"] .prose > p:not([class]) { text-align: justify; word-break: normal; line-break: strict; }
+}
+:root[data-spacing="on"] .prose > p:not([class]) { text-indent: 0; margin-bottom: 0.9em; }
 
 /* 본문: 문단 들여쓰기 1em, 문단 사이 0, 제목 뒤 첫 문단은 들이지 않음 (klreq 7.2.3.1) */
 main { padding-bottom: 72px; }
@@ -246,6 +279,8 @@ pre.code { padding: 10px 0; border-top: 1px solid var(--rule); border-bottom: 1p
 .tb thead th { padding-top: 5px; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--rule); font-weight: var(--w-head); }
 .tb tbody tr:last-child > * { border-bottom: 2px solid var(--ink); }
 .tb code { white-space: nowrap; }
+/* 표의 캡션(설계 3.8절. PG-06d): 표 위, 왼쪽, 보조색. 원고의 표는 "표 <장>-<번호>" 다 */
+.tb > caption { caption-side: top; padding: 0 0 6px; text-align: left; font-size: 14px; line-height: 1.6; color: var(--sub); }
 
 /* 도판: 상자 없이 위아래 괘선. 캡션은 위. 원문의 줄 번호는 왼쪽 여백에 내어 건다.
    줄 번호는 data-line 에서 CSS 가 그리므로 pre 의 textContent 는 원문 그대로다 */
@@ -293,6 +328,39 @@ table.lc tr.res .trace { margin-left: 1em; padding-left: 10px; border-left: 1px 
 .lab { font-weight: inherit; }
 .lab.spot { color: var(--spot); }
 figure.plate a { color: inherit; }
+
+/* 휴대 전화 폭의 lifecycle 표 (설계 3.7절의 390px. PG-06d): 행마다 on / when / next / emits 를 쌓은 블록이고, 행 번호는
+   블록의 머리줄로 옮긴다. 상태는 그 묶음의 머리줄(Draft …)에 그대로 있다. 칸 앞에는 머리행의 낱말을 보조색으로 붙인다.
+   네 칸짜리 행(ignored, impossible since …, handled by …)의 끝말은 이름 없이 같은 칸에서 시작한다. 살아 있는 도판의
+   지우기는 머리줄의 낱말 단추다("#11 · 지우기", 되살릴 때는 "되살리기"). 가로로 밀지 않는다 */
+@media (max-width: 639px) {
+  table.lc { display: block; width: auto !important; border-top: 2px solid var(--ink); }
+  table.lc > caption { display: block; padding: 0 0 6px; }
+  table.lc > colgroup { display: none; }
+  table.lc > thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  table.lc > tbody, table.lc tr, table.lc :is(th, td) { display: block; }
+  table.lc :is(th, td) { padding: 0; }
+  table.lc tr > td:first-child:empty { display: none; }
+  table.lc tr.grp th { padding: 10px 0 2px; }
+  table.lc tr[data-row] { padding: 4px 0 6px; }
+  table.lc tr[data-row] > th.no { text-align: left; }
+  table.lc tr[data-row] > th.no::before { content: "#"; }
+  table.lc tr[data-row] > td { padding-left: 7ch; text-indent: -7ch; }
+  table.lc tr[data-row] > td::before { display: inline-block; width: 7ch; text-indent: 0; color: var(--sub); }
+  table.lc tr[data-row] > td:nth-child(2)::before { content: "on"; }
+  table.lc tr[data-row] > td:nth-child(3)::before { content: "when"; }
+  table.lc tr[data-row] > td:nth-child(4)::before { content: "next"; }
+  table.lc tr[data-row] > td:nth-child(5)::before { content: "emits"; }
+  table.lc tr[data-row] > td[colspan]::before { content: ""; }
+  table.lc tr[data-row] > td > * { text-indent: 0; }
+  table.lc tr.res td, table.lc tr.empty td { padding-left: 0; text-indent: 0; }
+  table.lc tr.gloss:target { display: block; }
+  table.lc tr[data-row] button.slot { text-align: left; }
+  table.lc tr[data-row] button.slot::after { content: " · 지우기"; }
+  table.lc tr[data-row] button.slot[aria-pressed="true"]::after { content: " · 되살리기"; }
+  table.lc > tbody:last-of-type > tr:last-child > * { border-bottom: 0; }   /* 아래 굵은 선은 묶음(tbody)에 하나 */
+  .ftype .scroll.lcwrap { margin-left: 0; padding-left: 0; }
+}
 
 /* 원문 보기: 스크립트 없이도 열리는 <details> */
 details.srcview { margin: 0 0 12px; }
@@ -463,9 +531,9 @@ figure.plate.touched > p.verdict { position: sticky; bottom: 0; z-index: 1; marg
 .imprint-page .imprint { margin: 0 0 8px; }
 .imprint-page .imprint th { white-space: nowrap; color: var(--sub); }
 .imprint-page .imprint code { white-space: normal; overflow-wrap: anywhere; }
-.imprint-page > h2 { margin: 40px 0 8px; font-size: 20px; line-height: 1.5; font-weight: var(--w-head); }
-.imprint-page > h3 { margin: 20px 0 6px; font-size: 16px; font-weight: var(--w-head); }
-.imprint-page > p { text-indent: 0; font-size: 15px; color: var(--sub); }
+.imprint-page > section > h2 { margin: 40px 0 8px; font-size: 20px; line-height: 1.5; font-weight: var(--w-head); }
+.imprint-page > section > h3 { margin: 20px 0 6px; font-size: 16px; font-weight: var(--w-head); }
+.imprint-page > section > p { text-indent: 0; font-size: 15px; color: var(--sub); }
 .imprint-page pre.notice { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; color: var(--sub); }
 
 /* 결과의 자리와 방주의 라벨 (설계 3.2절 "방주", 3.4절, 3.7절. 10절 4단계 PG-06b). press/typeset.py 가 짓는 조각의 양식이다.
@@ -547,20 +615,52 @@ table.grid td.void .box { display: inline-block; width: 4ch; height: 1.1em; vert
   overflow: hidden; color: transparent; }
 
 /* 기능 파일 전체의 조판 (설계 3.3절. 10절 4단계 PG-06c. 부록 가). 머리줄, 절마다의 작은 표제와 조판된 문장, lifecycle 의 표와
-   requires 줄과 접은 격자를 원문의 차례로 둔다. 원문은 그 아래 <details> 다. 별지의 폭별 배치(3.1절 (나), 3.7절)는 PG-06d 다 */
+   requires 줄과 접은 격자를 원문의 차례로 둔다. 원문은 그 아래 <details> 다 */
 .ftype { margin: 0 0 12px; padding: 8px 0; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
 .ftype .stmts { margin: 14px 0 0; padding: 0; border: 0; }
 .ftype pre.fhead { padding: 0; border: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .ftype .lcwrap { margin: 16px 0 4px; }
 .ftype p.req { margin: 0 0 8px; text-indent: 0; }
 .ftype p.req .ev { font-family: var(--mono); font-size: 13px; color: var(--sub); }
-@media (min-width: 720px) {
-  .ftype .scroll.lcwrap { margin-left: calc(-1 * var(--hang)); padding-left: calc(var(--hang) - 40px); }
-  .ftype p.req { padding-left: 0; }
+
+/* 별지 (설계 3.1절 (나), 3.7절. 10절 4단계 PG-06d). 기능 파일 전체의 조판(.ftype)과 그 원문 보기는 본문 단을 깨고 창 폭까지
+   넓힌다(최대 1400px, 좌우 24px. 640px 미만은 판면과 같은 16px). 끝나면 34em 단으로 돌아온다.
+   - 폭: --sheet 는 창의 폭(main 을 크기 컨테이너로 두어 100cqw. 스크롤 막대를 뺀 폭)과 1400px 가운데 작은 것이다. 판의 틀(.wrap)의
+     안쪽 여백이 좌우로 다르므로(왼쪽 여백, 방주 단) 그 차이를 셈해 창의 가운데에 둔다.
+   - 단: 별지 자신의 폭으로 나눈다. 컨테이너 쿼리는 컨테이너 자신을 꾸미지 못하므로 main(이름 page)의 폭에 건다. 별지의 폭은
+     min(그 폭, 1400px)이라 1400px 아래의 문턱(640px, 1248px)은 별지의 폭과 main 의 폭에서 같다. 640px 부터 번호 64px + 사이 24px + 진술. 1248px 부터
+     방주 288px 을 사이 24px 두고 더한 세 단이다(64 + 800 + 288 + 24×2 + 바깥 24×2 = 1,248px). 그보다 좁으면 방주 단이 없고
+     라벨은 그 행이나 문장 아래로 접는다. 진술 단은 남는 폭을 다 쓴다.
+   - 번호: 문장 번호와 표의 # 칸은 번호 단(--num)에 내어 건다. 진술 단의 글은 모두 같은 칸에서 시작한다 */
+.appendix .listing.feature { --sheet: min(100cqw, 1400px); }
+.appendix .listing.feature > .ftype, .appendix .listing.feature > details.srcview > .scroll {
+  box-sizing: border-box; width: var(--sheet); max-width: none;
+  margin-left: calc((100% - var(--sheet) + var(--padr) - var(--padl)) / 2);
 }
-@media (min-width: 1000px) {
-  .ftype { container-type: inline-size; }
-  .ftype .scroll.lcwrap, .ftype details.grid > .scroll { margin-right: calc(-1 * (var(--gap) + var(--side))); }
+.appendix .listing.feature > details.srcview > .scroll { padding: 0 16px; }
+.appendix .listing.feature > .ftype { --num: 40px; padding: 8px 16px 8px calc(16px + var(--num)); container-type: inline-size; }
+@media (min-width: 640px) {
+  .appendix .listing.feature > details.srcview > .scroll { padding: 0 24px; }
+  .appendix .listing.feature > .ftype { padding: 8px 24px 8px calc(24px + var(--num)); }
+}
+.ftype .scroll.lcwrap { margin-left: calc(-1 * var(--num)); padding-left: calc(var(--num) - 40px); }
+.ftype .stmts > pre.plain, .ftype .stmts > .st.nh { margin-left: 0; }
+.ftype .st:not(.nh) { margin-left: calc(-1 * var(--num)); grid-template-columns: var(--num) minmax(0, 1fr); }
+/* 1000px 부터 판의 방주 단에 놓던 라벨은 별지에서는 별지의 방주 단(1248px 부터)에만 놓는다 */
+.ftype table.lc :is(td, th):last-child { position: static; }
+.ftype table.lc:not(.wide) a.mn, .ftype .stmts a.mn { position: static; width: max-content; max-width: 100%; margin: 2px 0 0; }
+@container page (min-width: 640px) {
+  .appendix .listing.feature > .ftype { --num: 88px; }
+  .ftype .st:not(.nh) { grid-template-columns: 64px minmax(0, 1fr); column-gap: 24px; }
+  /* 번호 단(64px) 안에서 문장 번호와 표의 # 칸(40px, 오른쪽 안쪽 여백 12px)의 번호가 같은 오른쪽 끝(52px)에 선다 */
+  .ftype .scroll.lcwrap { padding-left: 24px; }
+  .ftype .st:not(.nh) > .sn { text-align: right; padding-right: 12px; }
+}
+@container page (min-width: 1248px) {
+  .appendix .listing.feature > .ftype { padding-right: calc(24px + 24px + 288px); }
+  .ftype table.lc:not(.wide) :is(td, th):last-child { position: relative; }
+  .ftype table.lc:not(.wide) a.mn { position: absolute; top: 3px; left: calc(100% + 100cqw + 24px - var(--tw)); width: 288px; max-width: none; margin: 0; }
+  .ftype .stmts a.mn { position: absolute; left: calc(100% + 24px); width: 288px; max-width: none; margin: 0; }
 }
 .appendix .listing.feature details.srcview { margin-top: 8px; }
 /* 문장 아래, 표와 문장 밖의 결과: 검사기의 문장과 시나리오, 구현 대조의 세 줄 */
@@ -619,3 +719,30 @@ table.lc tr.res .cmp { font-family: var(--serif); white-space: normal; }
 .perror pre.src .l.bad { border-left: 3px solid var(--spot); margin-left: -3px; }
 .perror pre.src .perr { display: block; padding-left: 4ch; white-space: normal; font-family: var(--serif); font-size: 15px; }
 .perror .ph { margin: 0 0 4px; font-size: 14px; color: var(--sub); }
+
+/* 인쇄용 (설계 10절 4단계의 "인쇄용 CSS". PG-06d). 종이에는 밝은 지면의 먹과 별색 2도로 찍고(읽기 설정과 기기의 어두운
+   설정을 따르지 않는다), 화면에만 쓰는 것(면주, 읽기 설정, 앞뒤 쪽의 고리, 살아 있는 도판의 안내와 단추의 표시, 교정지의 전환)은
+   찍지 않는다. 판면은 화면의 같은 폭과 같다(A4 세로는 720px 이상 1000px 미만이라 왼쪽 여백에 행 번호를 내어 걸고, 방주의
+   라벨은 그 줄 아래로 접힌다). 블록 안에서 가로로
+   밀던 원문과 교정지는 종이에서 잘리지 않게 접는다(이어진 줄은 그 줄의 칸에서 이어진다). 표의 행, 문장, 도판의 머리는 쪽 사이에서
+   끊지 않는다. 접어 둔 것(원문 보기, 격자, 이름 풀이)은 접힌 채다: 조판이 곧 읽기 보기다 */
+@page { margin: 16mm 14mm; }
+@media print {
+  :root:not([data-print]) {   /* 어두운 지면의 두 규칙(:root:not(…), :root[data-theme]) 과 같은 무게이고 뒤에 있어 이긴다 */
+    --ink: #1f1b16; --paper: #ffffff; --sub: #5b544a; --rule: #8a8378; --spot: #a32e1b; --w: 400; --w-head: 600; color-scheme: light;
+  }
+  body { font-size: 10.5pt; line-height: 1.75; background: var(--paper); }
+  .runhead, details.reading, .pager, figure.plate .side, .proof .view, .proof .band, .engnote { display: none !important; }
+  main { padding-bottom: 0; }
+  h1 { margin-top: 0; }
+  a { text-decoration: none; }
+  a.nm { text-decoration: underline 1px var(--rule); }
+  .scroll { overflow: visible; }
+  pre.code, pre.src, figure.plate pre.src, .appendix pre.src { white-space: pre-wrap; overflow-wrap: anywhere; }
+  pre.code { padding-left: 0; }
+  button.slot { text-decoration: none; }
+  figure.plate.touched > p.verdict { position: static; border-top: 0; padding: 0; }
+  .proof.only-changed pre.out .pl:not(.chg) { display: block; }
+  h1, h2, h3, figcaption, caption, .stmts .sh, .proof .ph, .appendix p.src { break-after: avoid; }
+  tr, .st, pre.src .l, pre.out .pl, .verdict, .cmp, .res, .usage li, .exs li, .qs .q { break-inside: avoid; }
+}

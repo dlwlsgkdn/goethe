@@ -7,7 +7,7 @@
     ]
   },
   "basis": {
-    "chars": 622,
+    "chars": 623,
     "manuscript": "goethe-lang/docs/guide-human.md",
     "pages": [
       "goethe-playground/site/answers.html",
@@ -31,7 +31,7 @@
       "goethe-playground/site/index.html",
       "goethe-playground/site/vocabulary.html"
     ],
-    "printed": 610,
+    "printed": 611,
     "samples": "살아 있는 도판의 견본(goethe-playground/site/engine/selftest.json 의 plates)",
     "scripts": [
       "goethe-playground/static/book.js"

@@ -18,6 +18,12 @@
 // 시작했다고 알린 때부터 탭이 보이는 동안만 세고, 3초 뒤 [그만두기], 30초에 워커를 끝내고 다시 만든다. 도판마다
 // 가장 최근 작업 하나만 남긴다.
 //
+// 읽기 설정(설계 3.2절 "읽기 설정". 10절 4단계 PG-06d): 지면(기기를 따름, 밝은 지면, 어두운 지면), 맞춤(왼쪽 맞춤,
+// 양끝맞춤), 문단(들여쓰기, 문단 띄우기). 면주의 "차례 · 판" 사이에 <details> 하나를 붙인다(표지는 세모가 아닌 낱말).
+// 고른 것은 html 의 data-theme, data-justify, data-spacing 이 되고 양식(static/book.css)이 그것을 읽는다. 이 브라우저의
+// localStorage 에 남겨 책의 모든 쪽이 같이 쓴다. 스크립트가 없으면 이 <details> 가 쪽에 없고(죽은 단추가 남지 않는다),
+// 지면은 기기의 설정을 따르고 맞춤과 문단은 기본값이다. 이 부분은 살아 있는 도판이 없는 쪽에서도 돈다.
+//
 // 자체 검사(static/selftest.js)를 위한 인자는 ?selftest=1 과 함께일 때만 듣는다.
 //   manual=1  저절로 받지 않고 첫 누름에서 받는다(받는 중의 띠를 확실히 보려고)
 //   block=1   엔진을 막은 상태: Pyodide 를 같은 출처의 없는 주소에서 받게 해 받기가 실패한다
@@ -50,6 +56,86 @@ function fragment(html) {
   t.innerHTML = html;
   return t.content;
 }
+
+// ───────────────────────── 읽기 설정 ─────────────────────────
+
+const READING_KEY = "goethe-book:reading";
+const READING = [
+  { key: "theme", legend: "지면", options: [["auto", "기기를 따름"], ["light", "밝은 지면"], ["dark", "어두운 지면"]] },
+  { key: "justify", legend: "맞춤", options: [["off", "왼쪽 맞춤"], ["on", "양끝맞춤"]] },
+  { key: "spacing", legend: "문단", options: [["off", "들여쓰기"], ["on", "문단 띄우기"]] },
+];
+
+const reading = {
+  get() {
+    let v = {};
+    try { v = JSON.parse(localStorage.getItem(READING_KEY) || "{}") || {}; } catch { v = {}; }
+    const out = {};
+    for (const s of READING) out[s.key] = s.options.some(([o]) => o === v[s.key]) ? v[s.key] : s.options[0][0];
+    return out;
+  },
+  set(v) { try { localStorage.setItem(READING_KEY, JSON.stringify(v)); } catch { /* 저장이 막혀도 이 쪽에는 든다 */ } },
+  // 기본값(각 목록의 첫 값)은 속성을 지운다. 양식은 속성이 없을 때 기본값이다
+  apply(v) {
+    const root = document.documentElement;
+    for (const s of READING) {
+      if (v[s.key] === s.options[0][0]) delete root.dataset[s.key];
+      else root.dataset[s.key] = v[s.key];
+    }
+  },
+};
+reading.apply(reading.get());
+
+function attachReading() {
+  const r = document.querySelector(".runhead .r");
+  if (!r || r.querySelector("details.reading")) return;
+  const now = reading.get();
+  const d = document.createElement("details");
+  d.className = "reading";
+  const sum = document.createElement("summary");
+  sum.textContent = "읽기 설정";
+  const panel = document.createElement("div");
+  panel.className = "panel";
+  for (const s of READING) {
+    const fs = document.createElement("fieldset");
+    const lg = document.createElement("legend");
+    lg.textContent = s.legend;
+    fs.append(lg);
+    for (const [val, text] of s.options) {
+      const lab = document.createElement("label");
+      const inp = document.createElement("input");
+      inp.type = "radio";
+      inp.name = "reading-" + s.key;
+      inp.value = val;
+      inp.checked = now[s.key] === val;
+      inp.addEventListener("change", () => {
+        const v = reading.get();
+        v[s.key] = val;
+        reading.set(v);
+        reading.apply(v);
+      });
+      lab.append(inp, " " + text);
+      fs.append(lab);
+    }
+    panel.append(fs);
+  }
+  d.append(sum, panel);
+  // "차례 · 판" 의 판 앞에 둔다: 차례 · 읽기 설정 · 판 (설계 3.1절 와이어프레임)
+  const ban = r.querySelector('a[href="#colophon"]');
+  if (ban) r.insertBefore(d, ban), r.insertBefore(document.createTextNode(" · "), ban);
+  else r.append(" · ", d);
+  // 펼친 판은 Esc 와 바깥 누름으로 닫는다. 닫을 때 Esc 면 표지로 초점을 돌린다
+  d.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && d.open) { d.open = false; sum.focus(); } });
+  document.addEventListener("click", (ev) => { if (d.open && !d.contains(ev.target)) d.open = false; });
+}
+attachReading();
+// 다른 탭에서 고친 설정을 이 탭에도 들인다
+addEventListener("storage", (ev) => {
+  if (ev.key !== READING_KEY) return;
+  const v = reading.get();
+  reading.apply(v);
+  document.querySelectorAll("details.reading input").forEach((i) => { i.checked = v[i.name.slice(8)] === i.value; });
+});
 
 // ───────────────────────── 엔진 ─────────────────────────
 
