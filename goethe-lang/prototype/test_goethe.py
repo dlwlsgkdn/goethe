@@ -95,7 +95,7 @@ class DiffTest(GoetheCase):
 
     def test_if_broken_change_is_a_behaviour_difference(self):
         self.variant("v.goethe",
-                     "at most 1 in total\n      if broken: drop, emit Alert",
+                     "at most 1 in total\n      if broken: drop, emit AssumptionAlert",
                      "at most 1 in total\n      if broken: drop")
         _, out = self.run_goethe("diff", "place_order.goethe", "v.goethe")
         self.assertNotIn("판정: 동치", out)
@@ -103,7 +103,7 @@ class DiffTest(GoetheCase):
         self.assertIn("A1: if broken 이(가) 바뀌었습니다", out)       # 보증의 변화에도 나온다
 
     def test_timer_if_broken_change_is_reported(self):
-        self.variant("v.goethe", "; if broken: drop, emit Alert", "; if broken: drop")
+        self.variant("v.goethe", "; if broken: drop, emit AssumptionAlert", "; if broken: drop")
         _, out = self.run_goethe("diff", "place_order.goethe", "v.goethe")
         self.assertNotIn("판정: 동치", out)
         self.assertIn("T1: if broken 이(가) 바뀌었습니다", out)

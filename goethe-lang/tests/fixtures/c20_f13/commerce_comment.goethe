@@ -76,3 +76,20 @@ event RefundApproved(refund)
 event RefundDeclined(refund)
 event RefundTimeout(refund)
 event RefundCompleted(refund)
+
+-- 아래는 2026-11-26에 소유자가 정한 줄이다. 위의 줄은 바꾸지 않았다. 금액 필드는 더하지 않는다(전액 환불만).
+
+-- 주문의 취소. 주문 접수(PlaceOrder)가 받는다.
+-- 결제된 주문의 취소는 주문 접수의 8행(Paid 에서 Cancel, handled by RefundOrder)이 환불(RefundOrder)에 넘긴다.
+-- 환불은 그것을 그 주문의 환불 자리에 온 RefundCancelRequested 로 받는다. 8행의 Cancel 과 이 사건이 짝이다.
+event Cancel(order)
+
+-- 환불이 받는 취소. 결제된 주문의 취소가 그 주문의 환불 자리에 온 것이다. 위의 Cancel 과 짝이다.
+event RefundCancelRequested(refund)
+
+-- 환불이 실패로 끝나 사람이 처리하도록 내는 경보.
+event Alert(refund)
+
+-- 가정이나 타이머가 깨졌을 때 기능의 if broken 이 내는 경보. Alert 와 따로 센다.
+-- 인자는 그 기능의 생애 주기의 대상이다(주문 접수는 주문, 환불은 환불 자리).
+event AssumptionAlert(subject)

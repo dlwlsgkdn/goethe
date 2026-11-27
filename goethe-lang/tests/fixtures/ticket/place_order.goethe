@@ -3,17 +3,17 @@ approved: human, 3 questions
 
 assumes
   A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total
-      if broken: drop, emit Alert
+      if broken: drop, emit AssumptionAlert
       requires monitored
   A2  opaque: PaymentGateway charges at most once per idempotency key
-      if broken: emit Alert
+      if broken: emit AssumptionAlert
       requires assumed
 
 observes
   received : Submit, Cancel, PaymentApproved, PaymentDeclined, PaymentTimeout
-  emitted  : StockReserved, StockReleased, PaymentRequested, OrderRejected, OrderConfirmed, RefundRequested, Alert
+  emitted  : StockReserved, StockReleased, PaymentRequested, OrderRejected, OrderConfirmed, RefundRequested, AssumptionAlert
   state    : Ticket.state, Stock.reserved
-  timer T1 : PaymentTimeout: only after PaymentRequested, at most 1 in total; if broken: drop, emit Alert
+  timer T1 : PaymentTimeout: only after PaymentRequested, at most 1 in total; if broken: drop, emit AssumptionAlert
 
 lifecycle Ticket.state                     resting: Draft, Paid, Cancelled
   | #  | in              | on                                               | when                     | next            | emits                                    |

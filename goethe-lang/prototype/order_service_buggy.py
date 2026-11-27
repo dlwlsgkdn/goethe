@@ -8,7 +8,7 @@ from order_service import Service as _Correct
 class Service(_Correct):
     def _on_PaymentApproved(self, oid, o):
         if not o["requested"] or o["answered"]:
-            return [("Alert", oid)]
+            return [("AssumptionAlert", oid)]
         o["answered"] = True
         if o["state"] == "AwaitingPayment":
             o["state"] = "Paid"

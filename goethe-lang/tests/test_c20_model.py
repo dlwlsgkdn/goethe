@@ -58,7 +58,7 @@ class MustFail(Base):
         # 발견 8: 기한이 가리키는 없는 사건과 상태, 시험되지 않은 기한
         "within-unknown-event": [("seconds of PaymentRequested(order)", "seconds of PaymentRequsted(order)")],
         "within-unknown-state": [("is one of Paid, Cancelled\n", "is one of Paid, Cancelled, Refunded\n")],
-        "within-vacuous": [("seconds of PaymentRequested(order)", "seconds of Alert(order)")],
+        "within-vacuous": [("seconds of PaymentRequested(order)", "seconds of AssumptionAlert(order)")],
     }
 
     def test_each_hole_fails_with_its_code(self):

@@ -178,7 +178,7 @@
       "severity": "note",
       "label": "변경",
       "kind": null,
-      "message": "A1: if broken 이(가) 바뀌었습니다: drop, emit Alert → emit Alert",
+      "message": "A1: if broken 이(가) 바뀌었습니다: drop, emit AssumptionAlert → emit AssumptionAlert",
       "who": null,
       "location": {
         "file": "c03_diff_new.goethe",
@@ -192,8 +192,8 @@
       "params": {
         "id": "A1",
         "clause": "if broken",
-        "before": "drop, emit Alert",
-        "after": "emit Alert"
+        "before": "drop, emit AssumptionAlert",
+        "after": "emit AssumptionAlert"
       },
       "repairs": {
         "allowed": [
@@ -365,7 +365,7 @@
           "o1"
         ]
       ],
-      "before": "가정 A1 위반으로 처리: 사건을 버리고 emits Alert(o1)",
+      "before": "가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)",
       "after": "일어날 수 없다고 진술한 칸  (lifecycle #4)",
       "diagnostic": {
         "code": "behaviour-changed",
@@ -416,8 +416,8 @@
           "o1"
         ]
       ],
-      "before": "가정 A1 위반으로 처리: 사건을 버리고 emits Alert(o1)",
-      "after": "o1: Cancelled → Cancelled, emits Alert(o1), RefundRequested(o1)  (lifecycle #11, 가정 A1 위반이지만 사건을 버리지 않음)",
+      "before": "가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)",
+      "after": "o1: Cancelled → Cancelled, emits AssumptionAlert(o1), RefundRequested(o1)  (lifecycle #11, 가정 A1 위반이지만 사건을 버리지 않음)",
       "diagnostic": {
         "code": "behaviour-changed",
         "severity": "note",
@@ -471,8 +471,8 @@
           "o1"
         ]
       ],
-      "before": "가정 A1 위반으로 처리: 사건을 버리고 emits Alert(o1)",
-      "after": "무시 (emits Alert(o1))  (lifecycle #12, 가정 A1 위반이지만 사건을 버리지 않음)",
+      "before": "가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)",
+      "after": "무시 (emits AssumptionAlert(o1))  (lifecycle #12, 가정 A1 위반이지만 사건을 버리지 않음)",
       "diagnostic": {
         "code": "behaviour-changed",
         "severity": "note",
@@ -530,7 +530,7 @@
           "o1"
         ]
       ],
-      "before": "가정 A1 위반으로 처리: 사건을 버리고 emits Alert(o1)",
+      "before": "가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)",
       "after": "일어날 수 없다고 진술한 칸  (lifecycle #10)",
       "diagnostic": {
         "code": "behaviour-changed",
@@ -585,7 +585,7 @@
       "severity": "note",
       "label": "변경",
       "kind": null,
-      "message": "A1: if broken 이(가) 바뀌었습니다: drop, emit Alert → emit Alert",
+      "message": "A1: if broken 이(가) 바뀌었습니다: drop, emit AssumptionAlert → emit AssumptionAlert",
       "who": null,
       "location": {
         "file": "c03_diff_new.goethe",
@@ -599,8 +599,8 @@
       "params": {
         "id": "A1",
         "clause": "if broken",
-        "before": "drop, emit Alert",
-        "after": "emit Alert"
+        "before": "drop, emit AssumptionAlert",
+        "after": "emit AssumptionAlert"
       },
       "repairs": {
         "allowed": [

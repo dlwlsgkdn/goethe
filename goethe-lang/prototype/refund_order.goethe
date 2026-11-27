@@ -3,30 +3,30 @@ unapproved
 
 assumes
   A1  RefundApproved, RefundDeclined: only after RefundSubmitted, at most 1 in total
-      if broken: drop, emit Alert
+      if broken: drop, emit AssumptionAlert
       requires monitored
   A2  opaque: PaymentGateway refunds at most once per idempotency key
-      if broken: emit Alert
+      if broken: emit AssumptionAlert
       requires assumed
 
 observes
-  received : Cancel, RefundApproved, RefundDeclined, RefundTimeout
-  emitted  : RefundSubmitted, RefundCompleted, Alert
+  received : RefundCancelRequested, RefundApproved, RefundDeclined, RefundTimeout
+  emitted  : RefundSubmitted, RefundCompleted, Alert, AssumptionAlert
   state    : Refund.state, Stock.reserved
-  timer T1 : RefundTimeout: only after RefundSubmitted, at most 1 in total; if broken: drop, emit Alert
+  timer T1 : RefundTimeout: only after RefundSubmitted, at most 1 in total; if broken: drop, emit AssumptionAlert
 
 lifecycle Refund.state                    resting: NotRequested, Refunded, RefundFailed
   | #  | in             | on                                            | when   | next           | emits           |
-  | 1  | NotRequested   | Cancel                                        | always | AwaitingRefund | RefundSubmitted |
+  | 1  | NotRequested   | RefundCancelRequested                         | always | AwaitingRefund | RefundSubmitted |
   | 2  | NotRequested   | RefundApproved, RefundDeclined, RefundTimeout | impossible since A1, T1, I2 |
   | 3  | AwaitingRefund | RefundApproved                                | always | Refunded       | RefundCompleted |
   | 4  | AwaitingRefund | RefundDeclined, RefundTimeout                 | always | RefundFailed   | Alert           |
-  | 5  | AwaitingRefund | Cancel                                        | ignored |
-  | 6  | Refunded       | Cancel                                        | ignored |
+  | 5  | AwaitingRefund | RefundCancelRequested                         | ignored |
+  | 6  | Refunded       | RefundCancelRequested                         | ignored |
   | 7  | Refunded       | RefundApproved, RefundDeclined                | impossible since A1 |
   | 8  | Refunded       | RefundTimeout                                 | ignored |
   | 9  | RefundFailed   | RefundApproved                                | always | Refunded       | RefundCompleted |
-  | 10 | RefundFailed   | Cancel, RefundDeclined                        | ignored |
+  | 10 | RefundFailed   | RefundCancelRequested, RefundDeclined         | ignored |
   | 11 | RefundFailed   | RefundTimeout                                 | ignored |
   requires checked, tested
 
@@ -62,5 +62,5 @@ delegated
 
 outside
   O1  latency, throughput, cost, availability: SLO catalog and load tests
-  O2  full order amount in the refund request: the vocabulary has no amount, place not decided
+  O2  full order amount in the refund request: the vocabulary has no amount, reconciliation with PaymentGateway
   O3  Order.state stays Paid: not observed here, Order.state belongs to the PlaceOrder lifecycle

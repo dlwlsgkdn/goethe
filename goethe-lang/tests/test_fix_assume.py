@@ -70,11 +70,11 @@ class TwoAssumptionsTest(FixAssume):
         vocab, feat, world, _ = load("two_assumptions.goethe", None)
         m = Model(vocab, feat, world)
         st = m.initial()
-        # PaymentRequested 전의 승인은 A1 과 A3 을 함께 깬다. 둘 다 drop, emit Alert 이므로 Alert 는 한 번
+        # PaymentRequested 전의 승인은 A1 과 A3 을 함께 깬다. 둘 다 drop, emit AssumptionAlert 이므로 AssumptionAlert 는 한 번
         r = m.step(st, "PaymentApproved", "o1")
         self.assertEqual(r.kind, "broken")
         self.assertEqual(r.info, "A1, A3")
-        self.assertEqual(r.em, [("Alert", "o1")])
+        self.assertEqual(r.em, [("AssumptionAlert", "o1")])
         # 한 번 승인한 뒤의 둘째 승인은 A1 만 깬다(A3 은 두 번까지)
         st = m.step(st, "Submit", "o1").st
         st = m.step(st, "PaymentApproved", "o1").st
@@ -82,7 +82,7 @@ class TwoAssumptionsTest(FixAssume):
         self.assertEqual((r.kind, r.info), ("broken", "A1"))
 
     def test_merged_emits_do_not_depend_on_statement_order(self):
-        # 한 문장이 같은 사건을 두 번 적었을 때(emit Alert, emit Alert) 어느 문장이 그렇든 결과가 같다.
+        # 한 문장이 같은 사건을 두 번 적었을 때(emit AssumptionAlert, emit AssumptionAlert) 어느 문장이 그렇든 결과가 같다.
         # 사건마다 문장들이 내보내는 횟수 가운데 가장 큰 만큼이다
         sys.path.insert(0, self.dir)
         self.addCleanup(sys.path.remove, self.dir)
@@ -95,23 +95,23 @@ class TwoAssumptionsTest(FixAssume):
         with open(name, encoding="utf-8") as fh:
             text = fh.read()
         got = []
-        for k in (0, 1):   # A1(첫째) 또는 A3(둘째)의 if broken 에 Alert 를 두 번
-            head, sep, tail = text.partition("if broken: drop, emit Alert\n")
+        for k in (0, 1):   # A1(첫째) 또는 A3(둘째)의 if broken 에 AssumptionAlert 를 두 번
+            head, sep, tail = text.partition("if broken: drop, emit AssumptionAlert\n")
             if k == 1:
-                head2, sep2, tail2 = tail.partition("if broken: drop, emit Alert\n")
-                new = head + sep + head2 + "if broken: drop, emit Alert, emit Alert\n" + tail2
+                head2, sep2, tail2 = tail.partition("if broken: drop, emit AssumptionAlert\n")
+                new = head + sep + head2 + "if broken: drop, emit AssumptionAlert, emit AssumptionAlert\n" + tail2
             else:
-                new = head + "if broken: drop, emit Alert, emit Alert\n" + tail
+                new = head + "if broken: drop, emit AssumptionAlert, emit AssumptionAlert\n" + tail
             fn = f"dup{k}.goethe"
             self.write(fn, new)
             vocab, feat, world, _ = load(fn, None)
             r = Model(vocab, feat, world).step(Model(vocab, feat, world).initial(), "PaymentApproved", "o1")
             got.append((r.kind, r.info, sorted(r.em)))
         self.assertEqual(got[0], got[1])
-        self.assertEqual(got[0], ("broken", "A1, A3", [("Alert", "o1"), ("Alert", "o1")]))
+        self.assertEqual(got[0], ("broken", "A1, A3", [("AssumptionAlert", "o1"), ("AssumptionAlert", "o1")]))
 
     def test_correct_implementation_still_matches(self):
-        # 구현은 깨진 승인을 버리고 Alert 하나를 낸다. 두 가정이 함께 깨져도 같다
+        # 구현은 깨진 승인을 버리고 AssumptionAlert 하나를 낸다. 두 가정이 함께 깨져도 같다
         name = self.use("two_assumptions.goethe")
         code, out = self.run_goethe(f"test {name} --impl order_service.py --walks 20")
         self.assertEqual(code, 0, out)
@@ -142,8 +142,8 @@ class TimerAndAssumptionTest(FixAssume):
 class TwoTimersTest(FixAssume):
     """한 사건에 타이머 둘. 예전에는 적힌 순서로 마지막 타이머만 남아, 순서를 바꾸면 결과가 달라졌다."""
 
-    T1 = "  timer T1 : PaymentTimeout: only after PaymentRequested, at most 1 in total; if broken: drop, emit Alert\n"
-    T2 = "  timer T2 : PaymentTimeout: only after OrderConfirmed, at most 1 in total; if broken: drop, emit Alert\n"
+    T1 = "  timer T1 : PaymentTimeout: only after PaymentRequested, at most 1 in total; if broken: drop, emit AssumptionAlert\n"
+    T2 = "  timer T2 : PaymentTimeout: only after OrderConfirmed, at most 1 in total; if broken: drop, emit AssumptionAlert\n"
 
     def test_both_orders_apply_both_timers(self):
         for new in (self.T1 + self.T2, self.T2 + self.T1):   # 예전에는 T2 를 앞에 두면 T2 가 빠져 통과했다
@@ -192,7 +192,7 @@ class DropConflictTest(FixAssume):
         self.edit("place_order.goethe", "      requires assumed\n",
                   "      requires assumed\n"
                   "  A3  PaymentTimeout: only after PaymentRequested, at most 1 in total\n"
-                  "      if broken: emit Alert\n"
+                  "      if broken: emit AssumptionAlert\n"
                   "      requires monitored\n")
         code, doc = self.json("check place_order.goethe")
         self.assertEqual(code, 2)
@@ -203,10 +203,10 @@ class DropConflictTest(FixAssume):
 
     def test_same_drop_is_not_a_conflict(self):
         # 둘 다 drop 이 없어도 함께 적용할 수 있다
-        self.edit("place_order.goethe", "      if broken: drop, emit Alert\n      requires monitored\n",
-                  "      if broken: emit Alert\n      requires monitored\n"
+        self.edit("place_order.goethe", "      if broken: drop, emit AssumptionAlert\n      requires monitored\n",
+                  "      if broken: emit AssumptionAlert\n      requires monitored\n"
                   "  A3  PaymentApproved: only after PaymentRequested, at most 2 in total\n"
-                  "      if broken: emit Alert\n"
+                  "      if broken: emit AssumptionAlert\n"
                   "      requires monitored\n")
         code, out = self.run_goethe("check place_order.goethe")
         self.assertNotIn("깨졌을 때의 동작이 맞지 않습니다", out)
@@ -217,10 +217,10 @@ class DropConflictTest(FixAssume):
         self.edit("place_order.goethe", "      requires assumed\n",
                   "      requires assumed\n"
                   "  A3  PaymentApproved: only after PaymentRequested, at most 2 in total\n"
-                  "      if broken: drop, emit Alert\n"
+                  "      if broken: drop, emit AssumptionAlert\n"
                   "      requires monitored\n"
                   "  A4  PaymentApproved: only after PaymentRequested, at most 3 in total\n"
-                  "      if broken: emit Alert\n"
+                  "      if broken: emit AssumptionAlert\n"
                   "      requires monitored\n")
         code, doc = self.json("check place_order.goethe")
         self.assertEqual(code, 2)
@@ -236,7 +236,7 @@ class DropConflictTest(FixAssume):
         lc = text.index("lifecycle ")
         assumes, observes = text[a:o], text[o:lc]
         assumes += ("  A3  PaymentTimeout: only after PaymentRequested, at most 1 in total\n"
-                    "      if broken: emit Alert\n"
+                    "      if broken: emit AssumptionAlert\n"
                     "      requires monitored\n")
         self.write("place_order.goethe", text[:a] + observes + assumes + text[lc:])
         code, doc = self.json("check place_order.goethe")

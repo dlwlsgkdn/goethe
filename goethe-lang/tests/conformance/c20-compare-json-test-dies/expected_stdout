@@ -36,7 +36,7 @@
       ],
       "params": {
         "n": 2,
-        "expected": "가정 A1 위반으로 처리: 사건을 버리고 emits Alert(o1)",
+        "expected": "가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)",
         "actual": "구현의 프로세스가 끝났습니다 (종료 코드 3)",
         "row": null
       },
@@ -90,7 +90,7 @@
     ],
     "params": {
       "n": 2,
-      "expected": "가정 A1 위반으로 처리: 사건을 버리고 emits Alert(o1)",
+      "expected": "가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)",
       "actual": "구현의 프로세스가 끝났습니다 (종료 코드 3)",
       "row": null
     },

@@ -79,7 +79,7 @@
       "severity": "note",
       "label": "변경",
       "kind": null,
-      "message": "observes: emitted 이(가) 바뀌었습니다: Alert, OrderConfirmed, OrderRejected, PaymentRequested, RefundRequested, StockReleased, StockReserved → Alert, OrderConfirmed, PaymentRequested, RefundRequested, StockReleased, StockReserved",
+      "message": "observes: emitted 이(가) 바뀌었습니다: AssumptionAlert, OrderConfirmed, OrderRejected, PaymentRequested, RefundRequested, StockReleased, StockReserved → AssumptionAlert, OrderConfirmed, PaymentRequested, RefundRequested, StockReleased, StockReserved",
       "who": null,
       "location": {
         "file": "new/place_order.goethe",
@@ -93,8 +93,8 @@
       "params": {
         "id": "observes",
         "clause": "emitted",
-        "before": "Alert, OrderConfirmed, OrderRejected, PaymentRequested, RefundRequested, StockReleased, StockReserved",
-        "after": "Alert, OrderConfirmed, PaymentRequested, RefundRequested, StockReleased, StockReserved"
+        "before": "AssumptionAlert, OrderConfirmed, OrderRejected, PaymentRequested, RefundRequested, StockReleased, StockReserved",
+        "after": "AssumptionAlert, OrderConfirmed, PaymentRequested, RefundRequested, StockReleased, StockReserved"
       },
       "repairs": {
         "allowed": [
@@ -255,7 +255,7 @@
       "severity": "note",
       "label": "변경",
       "kind": null,
-      "message": "observes: emitted 이(가) 바뀌었습니다: Alert, OrderConfirmed, OrderRejected, PaymentRequested, RefundRequested, StockReleased, StockReserved → Alert, OrderConfirmed, PaymentRequested, RefundRequested, StockReleased, StockReserved",
+      "message": "observes: emitted 이(가) 바뀌었습니다: AssumptionAlert, OrderConfirmed, OrderRejected, PaymentRequested, RefundRequested, StockReleased, StockReserved → AssumptionAlert, OrderConfirmed, PaymentRequested, RefundRequested, StockReleased, StockReserved",
       "who": null,
       "location": {
         "file": "new/place_order.goethe",
@@ -269,8 +269,8 @@
       "params": {
         "id": "observes",
         "clause": "emitted",
-        "before": "Alert, OrderConfirmed, OrderRejected, PaymentRequested, RefundRequested, StockReleased, StockReserved",
-        "after": "Alert, OrderConfirmed, PaymentRequested, RefundRequested, StockReleased, StockReserved"
+        "before": "AssumptionAlert, OrderConfirmed, OrderRejected, PaymentRequested, RefundRequested, StockReleased, StockReserved",
+        "after": "AssumptionAlert, OrderConfirmed, PaymentRequested, RefundRequested, StockReleased, StockReserved"
       },
       "repairs": {
         "allowed": [

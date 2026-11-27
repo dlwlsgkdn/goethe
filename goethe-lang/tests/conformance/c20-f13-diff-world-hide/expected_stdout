@@ -7,7 +7,7 @@
 
 보증의 변화
   추가  I6: for every stock in stocks: available(stock) at least 0
-  변경  observes: emitted 이(가) 바뀌었습니다: Alert, OrderConfirmed, OrderRejected, PaymentRequested, RefundRequested, StockReleased, StockReserved → Alert, OrderConfirmed, PaymentRequested, RefundRequested, StockReleased, StockReserved
+  변경  observes: emitted 이(가) 바뀌었습니다: AssumptionAlert, OrderConfirmed, OrderRejected, PaymentRequested, RefundRequested, StockReleased, StockReserved → AssumptionAlert, OrderConfirmed, PaymentRequested, RefundRequested, StockReleased, StockReserved
   변경  범위 파일의 내용이 바뀌었습니다: small.world → new/small.world (줄 1개)
 
 두 진술의 자체 검사 (각자의 어휘와 범위로. 범위가 바뀌어 새 진술은 이전 범위에서도 탐색함)

@@ -6,4 +6,4 @@
 {"t": 50, "dir": "out", "event": "StockReleased", "order": "o1", "sku": "A", "qty": 2}
 {"t": 50, "dir": "out", "event": "StockReleased", "order": "o1", "sku": "B", "qty": 1}
 {"t": 55, "dir": "in", "event": "PaymentApproved", "order": "o3"}
-{"t": 55, "dir": "out", "event": "Alert", "order": "o3"}
+{"t": 55, "dir": "out", "event": "AssumptionAlert", "order": "o3"}

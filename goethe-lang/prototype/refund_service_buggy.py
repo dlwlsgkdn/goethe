@@ -9,7 +9,7 @@ from refund_service import Service as _Correct
 class Service(_Correct):
     def _on_RefundApproved(self, rid, r):
         if not self._answer_allowed(r):
-            return [("Alert", rid)]
+            return [("AssumptionAlert", rid)]
         r["answers"] += 1
         if r["state"] == "AwaitingRefund":
             r["state"] = "Refunded"
