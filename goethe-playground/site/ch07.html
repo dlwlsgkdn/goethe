@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<title>7장 승인하기: 질문에 답합니다 · Goethe 읽는 법 · Goethe 가제본</title>
+<!--
+  press/build.py 가 goethe-lang/docs/guide-human.md 의 121–155행(7장)과 manuscript/imposition.json 에서 찍었다.
+  손으로 고치지 않는다. 고칠 것은 원고, 조판 지시서, press/markdown.py, press/typeset.py, static/book.css 다.
+-->
+<link rel="preload" href="fonts/GoetheMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="static/book.css">
+</head>
+<body>
+<header class="runhead">
+  <div class="wrap full">
+    <p class="l"><span class="book">Goethe 읽는 법 · </span><span class="ch">7장 승인하기: 질문에 답합니다</span></p>
+    <p class="r"><a href="./">차례</a> · <a href="#colophon">판</a></p>
+  </div>
+</header>
+<main>
+<article class="wrap prose" id="ch07" data-src="goethe-lang/docs/guide-human.md:121-155">
+<h1><span class="no">7.</span> 승인하기: 질문에 답합니다</h1>
+<p>승인은 문서를 읽고 고개를 끄덕이는 일이 아닙니다. 도구가 진술을 한 군데씩 바꿔 보고, 원본과 결과가 갈리는 시나리오를 찾아 묻습니다.</p>
+<div class="scroll"><pre class="code" translate="no"><code>$ python3 goethe.py questions place_order.goethe
+사람이 답해야 하는 질문 8개
+
+  질문 1 / 8     대상: lifecycle #2 의 emits OrderRejected
+    시나리오 : Submit(o1) → Submit(o3)      [o3 의 주문 내용: A x 2]
+    현재 진술: o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)
+    변이     : o3: Draft → Draft, emits nothing  (lifecycle #2)      (OrderRejected 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+</code></pre></div>
+<p>답하는 법은 세 가지입니다.</p>
+<ul>
+<li><strong>현재 진술</strong>: 재고가 부족해 거절할 때 거절 사건을 내보내야 합니다. 진술이 맞습니다.</li>
+<li><strong>변이</strong>: 거절 사건은 필요 없습니다. 진술을 고쳐야 합니다.</li>
+<li><strong>둘 다 아님</strong>: 둘 다 내 의도가 아닙니다. 이 답이 가장 중요합니다. 진술이나 어휘에 빠진 것이 있다는 신호이므로 승인을 멈춥니다.</li>
+</ul>
+<p>답은 <code lang="en" translate="no">examples</code> 절에 사건열과 기대 결과로 기록합니다. 이후 진술이 바뀔 때마다 이 예시가 다시 검사됩니다.</p>
+<div class="scroll"><pre class="code" lang="en" translate="no"><code>examples
+  E1  trace: Submit(o1)
+      expect: o1.state equals AwaitingPayment
+</code></pre></div>
+<p>지금은 답을 기록하는 대화형 절차가 없습니다. <code lang="en" translate="no">examples</code>와 <code lang="en" translate="no">approved:</code> 줄을 손으로 고칩니다. 승인을 진술의 내용에 묶으려면 기능 옆에 승인 기록 <code translate="no">&lt;기능&gt;.approval</code>(승인한 사람, 날짜, 답한 질문 수, 해시)을 둡니다. 이 기록은 사람이 씁니다. 기록이 있으면 승인 뒤에 진술, 어휘, 범위(기능 옆의 <code lang="en" translate="no">small.world</code>) 가운데 하나가 바뀐 감사는 실패합니다. 다만 해시는 줄마다 빈칸의 차이를 지우고 <code lang="en" translate="no">approved:</code> 줄을 빼고 계산하므로, 들여쓰기만 바꾼 변경은 잡지 못합니다. 들여쓰기는 절의 경계를 바꿀 수 있습니다(예: <code lang="en" translate="no">examples</code> 머리를 들여쓰면 예시가 앞 절로 들어가 사라집니다). 이런 변경은 의미 diff(8절)로 봅니다. 예시에는 기록이 없어서 감사가 "묶여 있지 않습니다"라는 주의를 찍습니다.</p>
+<p>모든 변이가 질문이 되지는 않습니다. 불변식, 기한, 표 자체가 이미 막고 있는 변이와 이전에 답한 예시가 배제하는 변이는 도구가 스스로 기각합니다. 기각한 변이는 질문 앞에 기각한 문장과 함께 나옵니다. 기각한 문장도 여러분이 아직 검토하지 않은 문장일 수 있으므로, 그 목록도 훑어봅니다. 질문 목록에 남은 것은 도구가 이 범위에서 만든 변이(내보내는 사건 지우기, 다음 상태 바꾸기, 조건 뒤집기, 칸을 <code lang="en" translate="no">ignored</code>로 바꾸기, 정의의 부등호 바꾸기) 가운데 불변식, 기한, 표, 예시가 막지 못한 것입니다. 질문이 많다면 불변식이 부족하다는 뜻이기도 합니다. 도구는 불변식, 기한의 조건, 예시의 <code lang="en" translate="no">expect</code>에 쓴 <code lang="en" translate="no">whenever</code>, <code lang="en" translate="no">exactly when</code>, <code lang="en" translate="no">between</code>(4절)도 바꿔 봅니다(함의의 방향 바꾸기, 양방향과 한 방향 바꾸기, 구간의 끝 하나 빼기). 이 변이는 표의 동작을 바꾸지 않으므로 질문이 되지 않습니다. 바꾼 뜻이 이 범위에서 거짓이면 그 문장 스스로가 기각하고(<code lang="en" translate="no">expect</code>면 그 예시가 배제하고), 참이면 원본과 구별되지 않는 변이로 남습니다. 도구가 바꿔 보지 않는 곳(<code lang="en" translate="no">ignored</code> 행, <code lang="en" translate="no">impossible</code> 행, 세 구문 밖의 불변식과 기한의 글 따위)과 세 구문을 바꾼 변이는 질문이 되지 않으므로 직접 읽습니다.</p>
+<p>변이를 하나도 기각하지 못한 불변식과 기한은 "이 범위에서 비활성"이라는 주의로 나옵니다. <code lang="en" translate="no">place_order.goethe</code>에서는 I1이 그렇습니다. 그 문장의 세 구문을 바꾼 변이는 그 문장 스스로가 기각해도 세지 않으므로, 자기 변이만 기각한 문장도 비활성으로 나옵니다. 그 문장이 아무것도 지키지 않는지, 이 범위의 변이가 그 문장이 지키는 곳을 건드리지 않았을 뿐인지 생각해 봅니다. 기한(<code lang="en" translate="no">within</code>)은 타이머 검사의 위반과 기점 사건이 일어나지 않는 공허함도 기각으로 세므로, 늘 참인 기한도 비활성으로 나오지 않을 수 있습니다.</p>
+<nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="ch06.html"><span class="dir">앞 쪽</span> 6장 증거 읽기</a><a class="next" rel="next" href="ch08.html"><span class="dir">다음 쪽</span> 8장 변경 검토하기: 의미 diff</a></nav>
+<footer class="colophon" id="colophon">
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/guide-human.md</code> 121–155행 (파일의 sha256 <code lang="en" translate="no">43fa5031ee19</code>)</p>
+</footer>
+</article>
+</main>
+</body>
+</html>

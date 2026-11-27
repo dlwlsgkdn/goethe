@@ -7,15 +7,31 @@
     ]
   },
   "basis": {
-    "chars": 601,
+    "chars": 617,
     "manuscript": "goethe-lang/docs/guide-human.md",
     "pages": [
+      "goethe-playground/site/answers.html",
+      "goethe-playground/site/appendix-a.html",
+      "goethe-playground/site/appendix-b.html",
+      "goethe-playground/site/ch01.html",
+      "goethe-playground/site/ch02.html",
+      "goethe-playground/site/ch03.html",
+      "goethe-playground/site/ch04.html",
       "goethe-playground/site/ch05.html",
+      "goethe-playground/site/ch06.html",
+      "goethe-playground/site/ch07.html",
+      "goethe-playground/site/ch08.html",
+      "goethe-playground/site/ch09.html",
+      "goethe-playground/site/ch10.html",
+      "goethe-playground/site/ch11.html",
+      "goethe-playground/site/ch12.html",
       "goethe-playground/site/cheatsheet.html",
+      "goethe-playground/site/colophon.html",
       "goethe-playground/site/guide-ai.html",
+      "goethe-playground/site/index.html",
       "goethe-playground/site/vocabulary.html"
     ],
-    "printed": 524,
+    "printed": 600,
     "samples": "살아 있는 도판의 견본(goethe-playground/site/engine/selftest.json 의 plates)",
     "scripts": [
       "goethe-playground/static/book.js"

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<title>6장 증거 읽기 · Goethe 읽는 법 · Goethe 가제본</title>
+<!--
+  press/build.py 가 goethe-lang/docs/guide-human.md 의 93–119행(6장)과 manuscript/imposition.json 에서 찍었다.
+  손으로 고치지 않는다. 고칠 것은 원고, 조판 지시서, press/markdown.py, press/typeset.py, static/book.css 다.
+-->
+<link rel="preload" href="fonts/GoetheMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="static/book.css">
+</head>
+<body>
+<header class="runhead">
+  <div class="wrap full">
+    <p class="l"><span class="book">Goethe 읽는 법 · </span><span class="ch">6장 증거 읽기</span></p>
+    <p class="r"><a href="./">차례</a> · <a href="#colophon">판</a></p>
+  </div>
+</header>
+<main>
+<article class="wrap prose" id="ch06" data-src="goethe-lang/docs/guide-human.md:93-119">
+<h1><span class="no">6.</span> 증거 읽기</h1>
+<p>문장은 <code lang="en" translate="no">requires</code>로 요구하는 증거를 적습니다. 증거마다 보장하는 것과 보장하지 않는 것이 다릅니다.</p>
+<div class="scroll"><table class="tb"><thead><tr><th scope="col">증거</th><th scope="col">한 일</th><th scope="col">보장하지 않는 것</th></tr></thead><tbody><tr><th scope="row"><code lang="en" translate="no">checked</code></th><td>범위 파일의 세계에서 가능한 모든 사건열을 탐색했습니다.</td><td>범위 밖입니다. 주문이 4개일 때의 일은 모릅니다. <code lang="en" translate="no">handled by</code>로 넘긴 칸 너머의 사건열도 따라가지 않습니다(<code lang="en" translate="no">check</code>의 "참고" 줄). 사건의 횟수는 3까지만 셉니다(12절).</td></tr><tr><th scope="row"><code lang="en" translate="no">tested</code></th><td>구현을 실행해 진술과 대조했습니다. 무작위 실행을 하지 않은 대조(<code lang="en" translate="no">--walks 0</code>이나 <code lang="en" translate="no">--length 0</code>)는 <code lang="en" translate="no">test</code>가 "기록했습니다"라고 찍어도 감사가 <code lang="en" translate="no">tested</code>로 치지 않습니다. 그 기록이 앞서 쌓은 <code lang="en" translate="no">test</code>의 기록을 덮어쓰므로, 감사에서 미달이 되면 <code lang="en" translate="no">test</code>를 다시 실행합니다.</td><td>실행해 보지 않은 경우입니다.</td></tr><tr><th scope="row"><code lang="en" translate="no">monitored</code></th><td>운영 로그를 진술과 대조했습니다. 감사는 장부에 기록된 로그를 모두 그 자리에서 다시 대조합니다. 그 가운데 하나에서라도 위반이 나오면, 위반이 가리킨 문장의 <code lang="en" translate="no">monitored</code>는 다른 로그가 있어도 무효이고 감사가 실패합니다. 다만 감사는 로그 파일의 지금 내용을 읽으므로, 위반이 나온 로그를 옮기거나 비우면 그 위반을 보지 못합니다.</td><td>위반은 일어난 뒤에야 압니다.</td></tr><tr><th scope="row"><code lang="en" translate="no">assumed</code></th><td>아무것도 하지 않았습니다. <code lang="en" translate="no">opaque</code> 가정에만 요구할 수 있고, 감사 표에는 "충족"이 아니라 "신뢰"로 나옵니다.</td><td>전부입니다.</td></tr><tr><th scope="row"><code lang="en" translate="no">proved</code></th><td>모든 경우에 대해 증명했습니다.</td><td>프로토타입에는 없습니다. 요구하면 감사가 실패합니다.</td></tr></tbody></table></div>
+<p><code lang="en" translate="no">checked</code>와 <code lang="en" translate="no">tested</code>는 서로를 대신하지 않습니다. <code lang="en" translate="no">checked</code>는 진술이 스스로 모순되지 않는지를 보고, <code lang="en" translate="no">tested</code>는 구현이 진술을 따르는지를 봅니다.</p>
+<p>감사 보고는 이렇게 읽습니다. 아래는 <code lang="en" translate="no">check</code>와 <code lang="en" translate="no">test</code>로 증거를 쌓은 뒤의 감사에서 I5의 줄입니다.</p>
+<div class="scroll"><pre class="code" translate="no"><code>$ python3 goethe.py check place_order.goethe
+$ python3 goethe.py test place_order.goethe --impl order_service.py
+$ python3 goethe.py audit place_order.goethe
+  I5        checked, tested     충족  [checked up to small; tested 135835 cases, order_service.py@c40fa197db20]
+</code></pre></div>
+<p>I5는 두 가지 증거를 요구했고 둘 다 갖췄습니다. <code lang="en" translate="no">checked up to small</code>은 <code lang="en" translate="no">small.world</code>의 범위에서 검사했다는 뜻입니다. <code lang="en" translate="no">@</code> 뒤는 검사한 구현의 해시입니다. 구현이나 진술이 바뀌면 이 증거는 무효가 됩니다. 감사는 장부에 적힌 것을 믿지 않고, 장부에 적힌 실행으로 <code lang="en" translate="no">check</code>, <code lang="en" translate="no">test</code>, <code lang="en" translate="no">monitor</code>를 다시 돌려 같은 증거가 나오는지 봅니다. 손으로 고친 장부의 증거는 다시 돌려 같은 증거가 나오지 않으면 무효가 됩니다. 장부에서 실행의 기록을 지우는 것은 감사가 알아채지 못합니다. 장부(<code lang="en" translate="no">.goethe-evidence.json</code>)는 기능의 이름마다 하나씩 기록하므로, 같은 폴더에서 같은 이름의 기능 사본에 명령을 돌리면 원본의 기록이 덮어써집니다.</p>
+<p>감사 보고 아래의 신뢰 목록은 반드시 읽습니다. 가정, 위임, 관할 밖, 다른 기능에 넘긴 칸, 확인하지 않은 바깥 문장이 거기에 모여 있습니다. 검사가 닿지 않는 곳의 목록입니다.</p>
+<nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="ch05.html"><span class="dir">앞 쪽</span> 5장 생애 주기 표 읽기</a><a class="next" rel="next" href="ch07.html"><span class="dir">다음 쪽</span> 7장 승인하기: 질문에 답합니다</a></nav>
+<footer class="colophon" id="colophon">
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/guide-human.md</code> 93–119행 (파일의 sha256 <code lang="en" translate="no">43fa5031ee19</code>)</p>
+</footer>
+</article>
+</main>
+</body>
+</html>

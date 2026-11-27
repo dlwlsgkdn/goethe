@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<title>부록 나 데모 9단계 · Goethe 읽는 법 · Goethe 가제본</title>
+<!--
+  press/build.py 가 manuscript/imposition.json 의 부록 나(데모의 아홉 명령을 네이티브 CLI 로 돌려 교정지로 실었다. 교정지는 demo_output.txt 의 그 토막과 같다).
+  손으로 고치지 않는다. 고칠 것은 조판 지시서, press/build.py, static/book.css 다.
+-->
+<link rel="preload" href="fonts/GoetheMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="static/book.css">
+</head>
+<body>
+<header class="runhead">
+  <div class="wrap full">
+    <p class="l"><span class="book">Goethe 읽는 법 · </span><span class="ch">부록 나 데모 9단계</span></p>
+    <p class="r"><a href="./">차례</a> · <a href="#colophon">판</a></p>
+  </div>
+</header>
+<main>
+<article class="wrap prose appendix" id="appendix-b" data-src="goethe-lang/prototype/run_demo.sh,goethe-lang/prototype/demo_output.txt">
+<h1><span class="no">부록 나</span> 데모 9단계</h1>
+<section class="step" id="b-1" aria-labelledby="b-1-h"><h2 id="b-1-h">1. 진술 검사: 닫힘, 유한 범위 탐색, 행별 시나리오, 예시</h2><div class="proof"><p class="ph">교정지 · <code lang="en" translate="no">python3 goethe.py check place_order.goethe</code> · 종료 코드 0</p><pre class="out" id="b-1-proof"><span class="pl" id="b-1-p1">기능 PlaceOrder  (어휘 Commerce, 범위 small: 주문 3개, 재고 2종)
+</span><span class="pl" id="b-1-p2">
+</span><span class="pl" id="b-1-p3">[1/4] 닫힘 검사
+</span><span class="pl" id="b-1-p4" style="--h:8ch">  통과  상태 4 × 수신 사건 5 = 20칸이 모두 채워져 있습니다
+</span><span class="pl" id="b-1-p5">
+</span><span class="pl" id="b-1-p6">[2/4] 유한 범위 탐색
+</span><span class="pl" id="b-1-p7">  도달 가능한 상태 1232개, 전이 11022개를 모두 확인했습니다
+</span><span class="pl" id="b-1-p8" style="--h:8ch">  통과  불변식 5개, 기한 1개의 조건, impossible 주장, 타이머 탈출, 뺄셈의 근거가 모든 상태에서 성립합니다
+</span><span class="pl" id="b-1-p9" style="--h:8ch">  참고  lifecycle #8 은 RefundOrder 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다
+</span><span class="pl" id="b-1-p10">
+</span><span class="pl" id="b-1-p11">[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+</span><span class="pl" id="b-1-p12">  #1  Submit(o1)
+</span><span class="pl" id="b-1-p13" style="--h:9ch">       ⇒ o1: Draft → AwaitingPayment, emits PaymentRequested(o1), StockReserved(o1, A, 2), StockReserved(o1, B, 1)  (lifecycle #1)
+</span><span class="pl" id="b-1-p14">  #2  Submit(o1) → Submit(o3)
+</span><span class="pl" id="b-1-p15" style="--h:9ch">       ⇒ o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)
+</span><span class="pl" id="b-1-p16">  #3  Cancel(o1)
+</span><span class="pl" id="b-1-p17" style="--h:9ch">       ⇒ o1: Draft → Cancelled, emits nothing  (lifecycle #3)
+</span><span class="pl" id="b-1-p18">  #5  Submit(o1) → PaymentApproved(o1)
+</span><span class="pl" id="b-1-p19" style="--h:9ch">       ⇒ o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)
+</span><span class="pl" id="b-1-p20">  #6  Submit(o1) → Cancel(o1)
+</span><span class="pl" id="b-1-p21" style="--h:9ch">       ⇒ o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)
+</span><span class="pl" id="b-1-p22">  #7  Submit(o1) → Submit(o1)
+</span><span class="pl" id="b-1-p23" style="--h:9ch">       ⇒ 무시  (lifecycle #7)
+</span><span class="pl" id="b-1-p24">  #9  Submit(o1) → PaymentApproved(o1) → Submit(o1)
+</span><span class="pl" id="b-1-p25" style="--h:9ch">       ⇒ 무시  (lifecycle #9)
+</span><span class="pl" id="b-1-p26">  #11 Submit(o1) → Cancel(o1) → PaymentApproved(o1)
+</span><span class="pl" id="b-1-p27" style="--h:9ch">       ⇒ o1: Cancelled → Cancelled, emits RefundRequested(o1)  (lifecycle #11)
+</span><span class="pl" id="b-1-p28">  #12 Cancel(o1) → Submit(o1)
+</span><span class="pl" id="b-1-p29" style="--h:9ch">       ⇒ 무시  (lifecycle #12)
+</span><span class="pl" id="b-1-p30">
+</span><span class="pl" id="b-1-p31">[4/4] 예시 (사람이 답한 판별 질문)
+</span><span class="pl" id="b-1-p32" style="--h:8ch">  통과  E1  Submit(o1)  ⇒  o1.state equals AwaitingPayment
+</span><span class="pl" id="b-1-p33" style="--h:8ch">  통과  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  count of RefundRequested(o1) equals 1
+</span><span class="pl" id="b-1-p34">
+</span><span class="pl" id="b-1-p35">결과: 통과. &#x27;checked up to small&#x27; 증거를 장부에 기록했습니다.
+</span></pre></div></section>
+<section class="step" id="b-2" aria-labelledby="b-2-h"><h2 id="b-2-h">2. 11행을 지운 진술: 빈칸과 거기에 도달하는 시나리오를 찾습니다</h2><div class="proof"><p class="ph">교정지 · <code lang="en" translate="no">python3 goethe.py check place_order_missing_row.goethe</code> · 종료 코드 1</p><pre class="out" id="b-2-proof"><span class="pl" id="b-2-p1">기능 PlaceOrder  (어휘 Commerce, 범위 small: 주문 3개, 재고 2종)
+</span><span class="pl" id="b-2-p2">
+</span><span class="pl" id="b-2-p3">[1/4] 닫힘 검사
+</span><span class="pl" id="b-2-p4" style="--h:8ch">  <span class="lab spot">오류</span>  빈칸: 상태 Cancelled 에서 사건 PaymentApproved 에 대한 행이 없습니다
+</span><span class="pl" id="b-2-p5" style="--h:8ch">  <span class="lab spot">오류</span>  observes 의 송신 사건 RefundRequested 을(를) 내보내는 행이 없습니다
+</span><span class="pl" id="b-2-p6">
+</span><span class="pl" id="b-2-p7">[2/4] 유한 범위 탐색
+</span><span class="pl" id="b-2-p8">  도달 가능한 상태 648개, 전이 6012개를 모두 확인했습니다
+</span><span class="pl" id="b-2-p9" style="--h:8ch">  <span class="lab spot">오류</span>  [lifecycle] 빈칸에 도달: 상태 Cancelled 에서 사건 PaymentApproved
+</span><span class="pl" id="b-2-p10" style="--h:8ch">        시나리오: Submit(o1) → Cancel(o1) → PaymentApproved(o1)
+</span><span class="pl" id="b-2-p11" style="--h:8ch">  참고  lifecycle #8 은 RefundOrder 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다
+</span><span class="pl" id="b-2-p12">
+</span><span class="pl" id="b-2-p13">[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+</span><span class="pl" id="b-2-p14">  #1  Submit(o1)
+</span><span class="pl" id="b-2-p15" style="--h:9ch">       ⇒ o1: Draft → AwaitingPayment, emits PaymentRequested(o1), StockReserved(o1, A, 2), StockReserved(o1, B, 1)  (lifecycle #1)
+</span><span class="pl" id="b-2-p16">  #2  Submit(o1) → Submit(o3)
+</span><span class="pl" id="b-2-p17" style="--h:9ch">       ⇒ o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)
+</span><span class="pl" id="b-2-p18">  #3  Cancel(o1)
+</span><span class="pl" id="b-2-p19" style="--h:9ch">       ⇒ o1: Draft → Cancelled, emits nothing  (lifecycle #3)
+</span><span class="pl" id="b-2-p20">  #5  Submit(o1) → PaymentApproved(o1)
+</span><span class="pl" id="b-2-p21" style="--h:9ch">       ⇒ o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)
+</span><span class="pl" id="b-2-p22">  #6  Submit(o1) → Cancel(o1)
+</span><span class="pl" id="b-2-p23" style="--h:9ch">       ⇒ o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)
+</span><span class="pl" id="b-2-p24">  #7  Submit(o1) → Submit(o1)
+</span><span class="pl" id="b-2-p25" style="--h:9ch">       ⇒ 무시  (lifecycle #7)
+</span><span class="pl" id="b-2-p26">  #9  Submit(o1) → PaymentApproved(o1) → Submit(o1)
+</span><span class="pl" id="b-2-p27" style="--h:9ch">       ⇒ 무시  (lifecycle #9)
+</span><span class="pl" id="b-2-p28">  #12 Cancel(o1) → Submit(o1)
+</span><span class="pl" id="b-2-p29" style="--h:9ch">       ⇒ 무시  (lifecycle #12)
+</span><span class="pl" id="b-2-p30">
+</span><span class="pl" id="b-2-p31">[4/4] 예시 (사람이 답한 판별 질문)
+</span><span class="pl" id="b-2-p32" style="--h:8ch">  통과  E1  Submit(o1)  ⇒  o1.state equals AwaitingPayment
+</span><span class="pl" id="b-2-p33" style="--h:8ch">  <span class="lab spot">충돌</span>  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  count of RefundRequested(o1) equals 1
+</span><span class="pl" id="b-2-p34">
+</span><span class="pl" id="b-2-p35">결과: 실패. 위 오류를 해결해야 합니다.
+</span></pre></div></section>
+<section class="step" id="b-3" aria-labelledby="b-3-h"><h2 id="b-3-h">3. 올바른 구현을 진술과 대조</h2><div class="proof"><p class="ph">교정지 · <code lang="en" translate="no">python3 goethe.py test place_order.goethe --impl order_service.py</code> · 종료 코드 0</p><pre class="out" id="b-3-proof"><span class="pl" id="b-3-p1">구현 order_service.py 을(를) 기능 PlaceOrder 와(과) 대조
+</span><span class="pl" id="b-3-p2">
+</span><span class="pl" id="b-3-p3">  전수 대조  : 도달 가능한 상태 1232개 × 모든 사건 = 17904건
+</span><span class="pl" id="b-3-p4">  무작위 실행: 2000회 × 최대 60걸음 = 117931건
+</span><span class="pl" id="b-3-p5">  위임 D1(예약 사건의 순서)은 순서를 무시하고 비교했습니다
+</span><span class="pl" id="b-3-p6">
+</span><span class="pl" id="b-3-p7">결과: 통과. &#x27;tested 135835 cases&#x27; 증거를 구현 해시 c40fa197db20 에 묶어 기록했습니다.
+</span></pre></div></section>
+<section class="step" id="b-4" aria-labelledby="b-4-h"><h2 id="b-4-h">4. 버그가 있는 구현을 진술과 대조: 가장 짧은 반례를 보여줍니다</h2><div class="proof"><p class="ph">교정지 · <code lang="en" translate="no">python3 goethe.py test place_order.goethe --impl order_service_buggy.py</code> · 종료 코드 1</p><pre class="out" id="b-4-proof"><span class="pl" id="b-4-p1">구현 order_service_buggy.py 을(를) 기능 PlaceOrder 와(과) 대조
+</span><span class="pl" id="b-4-p2">
+</span><span class="pl" id="b-4-p3">불일치 발견  (가장 짧은 반례, 사건 3개)
+</span><span class="pl" id="b-4-p4">  시나리오          : Submit(o1) → Cancel(o1) → PaymentApproved(o1)
+</span><span class="pl" id="b-4-p5">  진술이 요구하는 것: o1: Cancelled → Cancelled, emits RefundRequested(o1)  (lifecycle #11)
+</span><span class="pl" id="b-4-p6">  구현이 한 것      : emits nothing
+</span><span class="pl" id="b-4-p7">
+</span><span class="pl" id="b-4-p8">결과: 실패. 증거를 기록하지 않았습니다.
+</span></pre></div></section>
+<section class="step" id="b-5" aria-labelledby="b-5-h"><h2 id="b-5-h">5. 판별 질문: 진술의 변이 중 사람이 답해야 하는 것만 남깁니다</h2><div class="proof"><p class="ph">교정지 · <code lang="en" translate="no">python3 goethe.py questions place_order.goethe</code> · 종료 코드 0</p><pre class="out" id="b-5-proof"><span class="pl" id="b-5-p1">기능 PlaceOrder: 진술을 한 군데씩 바꾼 변이 35개를 만들었습니다.
+</span><span class="pl" id="b-5-p2">
+</span><span class="pl" id="b-5-p3">검토되지 않은 문장이 기각한 변이 25개  (사람에게 묻지 않습니다)
+</span><span class="pl" id="b-5-p4">  - lifecycle #1 의 emits StockReserved: StockReserved 을(를) 내보내지 않음  ⇒  I2, L1 위반
+</span><span class="pl" id="b-5-p5">  - lifecycle #1 의 emits PaymentRequested: PaymentRequested 을(를) 내보내지 않음  ⇒  L1 위반
+</span><span class="pl" id="b-5-p6">  - lifecycle #6 의 emits StockReleased: StockReleased 을(를) 내보내지 않음  ⇒  I2 위반
+</span><span class="pl" id="b-5-p7">  - lifecycle #11 의 emits RefundRequested: RefundRequested 을(를) 내보내지 않음  ⇒  I5 위반
+</span><span class="pl" id="b-5-p8">  - lifecycle #1 의 다음 상태: AwaitingPayment → Draft  ⇒  I2, I3, I4, L1 위반
+</span><span class="pl" id="b-5-p9">  - lifecycle #1 의 다음 상태: AwaitingPayment → Paid  ⇒  lifecycle, lifecycle #11, lifecycle #5, lifecycle #6, lifecycle #7 위반
+</span><span class="pl" id="b-5-p10">  - lifecycle #1 의 다음 상태: AwaitingPayment → Cancelled  ⇒  I2 위반
+</span><span class="pl" id="b-5-p11">  - lifecycle #2 의 다음 상태: Draft → AwaitingPayment  ⇒  I2, L1 위반
+</span><span class="pl" id="b-5-p12">  - lifecycle #2 의 다음 상태: Draft → Paid  ⇒  I2 위반
+</span><span class="pl" id="b-5-p13">  - lifecycle #3 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반
+</span><span class="pl" id="b-5-p14">  - lifecycle #3 의 다음 상태: Cancelled → Paid  ⇒  I2 위반
+</span><span class="pl" id="b-5-p15">  - lifecycle #5 의 다음 상태: Paid → Draft  ⇒  I2, I3, I4, I5, L1 위반
+</span><span class="pl" id="b-5-p16">  - lifecycle #5 의 다음 상태: Paid → AwaitingPayment  ⇒  I5 위반
+</span><span class="pl" id="b-5-p17">  - lifecycle #5 의 다음 상태: Paid → Cancelled  ⇒  I2, I5 위반
+</span><span class="pl" id="b-5-p18">  - lifecycle #6 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반  (탐색을 일찍 멈춤)
+</span><span class="pl" id="b-5-p19">  - lifecycle #6 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반
+</span><span class="pl" id="b-5-p20">  - lifecycle #6 의 다음 상태: Cancelled → Paid  ⇒  I2 위반
+</span><span class="pl" id="b-5-p21">  - lifecycle #11 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반
+</span><span class="pl" id="b-5-p22">  - lifecycle #11 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반
+</span><span class="pl" id="b-5-p23">  - lifecycle #11 의 다음 상태: Cancelled → Paid  ⇒  I2 위반
+</span><span class="pl" id="b-5-p24">  - lifecycle #1, #2 의 조건: 조건을 뒤집음  ⇒  L1 위반
+</span><span class="pl" id="b-5-p25">  - lifecycle #1 의 칸 Draft, Submit: 무시(ignored)로 바꿈  ⇒  L1 위반
+</span><span class="pl" id="b-5-p26">  - lifecycle #5 의 칸 AwaitingPayment, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반
+</span><span class="pl" id="b-5-p27">  - lifecycle #6 의 칸 AwaitingPayment, PaymentTimeout: 무시(ignored)로 바꿈  ⇒  L1 위반
+</span><span class="pl" id="b-5-p28">  - lifecycle #11 의 칸 Cancelled, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반
+</span><span class="pl" id="b-5-p29">
+</span><span class="pl" id="b-5-p30">변이를 하나도 기각하지 못한 문장 1개  (이 범위에서 비활성)
+</span><span class="pl" id="b-5-p31" style="--h:8ch">  주의  I1: 이 범위의 변이 35개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)
+</span><span class="pl" id="b-5-p32">  탐색을 일찍 멈춘 변이 1개는 그 변이를 기각한 문장을 일부만 셌습니다
+</span><span class="pl" id="b-5-p33">
+</span><span class="pl" id="b-5-p34">이 범위에서 원본과 구별되지 않는 변이 1개  (묻지 않습니다)
+</span><span class="pl" id="b-5-p35">  - 정의 line_within_limit 의 &#x27;at most&#x27;: at most → less than
+</span><span class="pl" id="b-5-p36">
+</span><span class="pl" id="b-5-p37">이미 답한 변이 1개  (examples 가 배제합니다)
+</span><span class="pl" id="b-5-p38">  - 정의 line_fits 의 &#x27;at least&#x27;: at least → more than  ⇒  E1, E2
+</span><span class="pl" id="b-5-p39">
+</span><span class="pl" id="b-5-p40">사람이 답해야 하는 질문 8개
+</span><span class="pl" id="b-5-p41">
+</span><span class="pl" id="b-5-p42">  질문 1 / 8     대상: lifecycle #2 의 emits OrderRejected
+</span><span class="pl" id="b-5-p43" style="--h:4ch">    시나리오 : Submit(o1) → Submit(o3)      [o3 의 주문 내용: A x 2]
+</span><span class="pl" id="b-5-p44" style="--h:4ch">    현재 진술: o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)
+</span><span class="pl" id="b-5-p45" style="--h:4ch">    변이     : o3: Draft → Draft, emits nothing  (lifecycle #2)      (OrderRejected 을(를) 내보내지 않음)
+</span><span class="pl" id="b-5-p46" style="--h:4ch">    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+</span><span class="pl" id="b-5-p47">
+</span><span class="pl" id="b-5-p48">  질문 2 / 8     대상: lifecycle #5 의 emits OrderConfirmed
+</span><span class="pl" id="b-5-p49" style="--h:4ch">    시나리오 : Submit(o1) → PaymentApproved(o1)      [o1 의 주문 내용: A x 2, B x 1]
+</span><span class="pl" id="b-5-p50" style="--h:4ch">    현재 진술: o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)
+</span><span class="pl" id="b-5-p51" style="--h:4ch">    변이     : o1: AwaitingPayment → Paid, emits nothing  (lifecycle #5)      (OrderConfirmed 을(를) 내보내지 않음)
+</span><span class="pl" id="b-5-p52" style="--h:4ch">    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+</span><span class="pl" id="b-5-p53">
+</span><span class="pl" id="b-5-p54">  질문 3 / 8     대상: lifecycle #2 의 다음 상태
+</span><span class="pl" id="b-5-p55" style="--h:4ch">    시나리오 : Submit(o1) → Submit(o3)      [o3 의 주문 내용: A x 2]
+</span><span class="pl" id="b-5-p56" style="--h:4ch">    현재 진술: o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)
+</span><span class="pl" id="b-5-p57" style="--h:4ch">    변이     : o3: Draft → Cancelled, emits OrderRejected(o3)  (lifecycle #2)      (Draft → Cancelled)
+</span><span class="pl" id="b-5-p58" style="--h:4ch">    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+</span><span class="pl" id="b-5-p59">
+</span><span class="pl" id="b-5-p60">  질문 4 / 8     대상: lifecycle #3 의 다음 상태
+</span><span class="pl" id="b-5-p61" style="--h:4ch">    시나리오 : Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]
+</span><span class="pl" id="b-5-p62" style="--h:4ch">    현재 진술: o1: Draft → Cancelled, emits nothing  (lifecycle #3)
+</span><span class="pl" id="b-5-p63" style="--h:4ch">    변이     : o1: Draft → Draft, emits nothing  (lifecycle #3)      (Cancelled → Draft)
+</span><span class="pl" id="b-5-p64" style="--h:4ch">    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+</span><span class="pl" id="b-5-p65">
+</span><span class="pl" id="b-5-p66">  질문 5 / 8     대상: lifecycle #3 의 칸 Draft, Cancel
+</span><span class="pl" id="b-5-p67" style="--h:4ch">    시나리오 : Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]
+</span><span class="pl" id="b-5-p68" style="--h:4ch">    현재 진술: o1: Draft → Cancelled, emits nothing  (lifecycle #3)
+</span><span class="pl" id="b-5-p69" style="--h:4ch">    변이     : 무시  (lifecycle #3)      (무시(ignored)로 바꿈)
+</span><span class="pl" id="b-5-p70" style="--h:4ch">    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+</span><span class="pl" id="b-5-p71">
+</span><span class="pl" id="b-5-p72">  질문 6 / 8     대상: lifecycle #6 의 칸 AwaitingPayment, PaymentDeclined
+</span><span class="pl" id="b-5-p73" style="--h:4ch">    시나리오 : Submit(o1) → PaymentDeclined(o1)      [o1 의 주문 내용: A x 2, B x 1]
+</span><span class="pl" id="b-5-p74" style="--h:4ch">    현재 진술: o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)
+</span><span class="pl" id="b-5-p75" style="--h:4ch">    변이     : 무시  (lifecycle #6)      (무시(ignored)로 바꿈)
+</span><span class="pl" id="b-5-p76" style="--h:4ch">    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+</span><span class="pl" id="b-5-p77">
+</span><span class="pl" id="b-5-p78">  질문 7 / 8     대상: lifecycle #6 의 칸 AwaitingPayment, Cancel
+</span><span class="pl" id="b-5-p79" style="--h:4ch">    시나리오 : Submit(o1) → Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]
+</span><span class="pl" id="b-5-p80" style="--h:4ch">    현재 진술: o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)
+</span><span class="pl" id="b-5-p81" style="--h:4ch">    변이     : 무시  (lifecycle #6)      (무시(ignored)로 바꿈)
+</span><span class="pl" id="b-5-p82" style="--h:4ch">    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+</span><span class="pl" id="b-5-p83">
+</span><span class="pl" id="b-5-p84">  질문 8 / 8     대상: lifecycle #8 의 칸 Paid, Cancel
+</span><span class="pl" id="b-5-p85" style="--h:4ch">    시나리오 : Submit(o1) → PaymentApproved(o1) → Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]
+</span><span class="pl" id="b-5-p86" style="--h:4ch">    현재 진술: RefundOrder 기능이 처리  (lifecycle #8)
+</span><span class="pl" id="b-5-p87" style="--h:4ch">    변이     : 무시  (lifecycle #8)      (무시(ignored)로 바꿈)
+</span><span class="pl" id="b-5-p88" style="--h:4ch">    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+</span></pre></div></section>
+<section class="step" id="b-6" aria-labelledby="b-6-h"><h2 id="b-6-h">6. 의미 diff: 늦은 승인을 무시하도록 바꾼 변경본</h2><div class="proof"><p class="ph">교정지 · <code lang="en" translate="no">python3 goethe.py diff place_order.goethe place_order_v2.goethe</code> · 종료 코드 1</p><pre class="out" id="b-6-proof"><span class="pl" id="b-6-p1">의미 diff: place_order.goethe → place_order_v2.goethe
+</span><span class="pl" id="b-6-p2">
+</span><span class="pl" id="b-6-p3">동작의 차이
+</span><span class="pl" id="b-6-p4">  시나리오: Submit(o1) → Cancel(o1) → PaymentApproved(o1)
+</span><span class="pl" id="b-6-p5" style="--h:4ch">    이전: o1: Cancelled → Cancelled, emits RefundRequested(o1)  (lifecycle #11)
+</span><span class="pl" id="b-6-p6" style="--h:4ch">    이후: 무시  (lifecycle #12)
+</span><span class="pl" id="b-6-p7">
+</span><span class="pl" id="b-6-p8">보증의 변화
+</span><span class="pl" id="b-6-p9" style="--h:8ch">  <span class="lab spot">약화</span>  I5: 요구 증거에서 checked 이(가) 빠졌습니다
+</span><span class="pl" id="b-6-p10">
+</span><span class="pl" id="b-6-p11">두 진술의 자체 검사 (각자의 어휘와 범위로)
+</span><span class="pl" id="b-6-p12" style="--h:8ch">  <span class="lab spot">오류</span>  place_order_v2.goethe:12: observes 의 송신 사건 RefundRequested 을(를) 내보내는 행이 없습니다
+</span><span class="pl" id="b-6-p13" style="--h:8ch">  <span class="lab spot">오류</span>  place_order_v2.goethe:45: [I5] 불변식이 깨집니다   시나리오: Submit(o1) → Cancel(o1) → PaymentApproved(o1)
+</span><span class="pl" id="b-6-p14">
+</span><span class="pl" id="b-6-p15">사람이 이전에 답한 예시와의 충돌
+</span><span class="pl" id="b-6-p16" style="--h:8ch">  <span class="lab spot">충돌</span>  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  count of RefundRequested(o1) equals 1
+</span><span class="pl" id="b-6-p17">
+</span><span class="pl" id="b-6-p18">판정: 보증이 약해졌습니다 (I5) (사람의 재승인이 필요합니다)
+</span></pre></div></section>
+<section class="step" id="b-7" aria-labelledby="b-7-h"><h2 id="b-7-h">7. 운영 로그 감시: 정상 로그</h2><div class="proof"><p class="ph">교정지 · <code lang="en" translate="no">python3 goethe.py monitor place_order.goethe log_ok.jsonl</code> · 종료 코드 0</p><pre class="out" id="b-7-proof"><span class="pl" id="b-7-p1">로그 log_ok.jsonl: 수신 사건 5개, 송신 사건 8개를 기능 PlaceOrder 와(과) 대조
+</span><span class="pl" id="b-7-p2">
+</span><span class="pl" id="b-7-p3">  위반 없음. 동작이 진술과 일치하고, 가정과 기한이 지켜졌습니다.
+</span><span class="pl" id="b-7-p4">
+</span><span class="pl" id="b-7-p5">결과: 통과. &#x27;monitored&#x27; 증거를 장부에 기록했습니다.
+</span></pre></div></section>
+<section class="step" id="b-8" aria-labelledby="b-8-h"><h2 id="b-8-h">8. 운영 로그 감시: 타임아웃이 늦게 발화하고 가정이 깨진 로그</h2><div class="proof"><p class="ph">교정지 · <code lang="en" translate="no">python3 goethe.py monitor place_order.goethe log_late.jsonl</code> · 종료 코드 1</p><pre class="out" id="b-8-proof"><span class="pl" id="b-8-p1">로그 log_late.jsonl: 수신 사건 3개, 송신 사건 6개를 기능 PlaceOrder 와(과) 대조
+</span><span class="pl" id="b-8-p2">
+</span><span class="pl" id="b-8-p3" style="--h:8ch">  <span class="lab spot">발견</span>  기한 L1 위반: o1 가 0s 의 PaymentRequested 이후 35초 안에 조건을 만족하지 못했습니다 (t=35s 시점 상태 AwaitingPayment)
+</span><span class="pl" id="b-8-p4" style="--h:8ch">  <span class="lab spot">발견</span>  t=55s PaymentApproved(o3): 가정 A1 이(가) 깨진 것이 관측되었습니다
+</span><span class="pl" id="b-8-p5">
+</span><span class="pl" id="b-8-p6">결과: 위반이 관측되었습니다.
+</span></pre></div></section>
+<section class="step" id="b-9" aria-labelledby="b-9-h"><h2 id="b-9-h">9. 감사 보고: 문장별 요구 증거와 달성 증거</h2><div class="proof"><p class="ph">교정지 · <code lang="en" translate="no">python3 goethe.py audit place_order.goethe</code> · 종료 코드 1</p><pre class="out" id="b-9-proof"><span class="pl" id="b-9-p1">감사 보고: PlaceOrder   진술 해시 29369ad268b9   approved: human, 3 questions
+</span><span class="pl" id="b-9-p2">  위반  로그 log_late.jsonl 을(를) 다시 대조했더니 위반 2건이 관측됩니다(L1, A1). 위반이 관측된 문장의 monitored 증거는 다른 로그가 있어도 무효입니다
+</span><span class="pl" id="b-9-p3" style="--h:8ch">        기한 L1 위반: o1 가 0s 의 PaymentRequested 이후 35초 안에 조건을 만족하지 못했습니다 (t=35s 시점 상태 AwaitingPayment)
+</span><span class="pl" id="b-9-p4" style="--h:8ch">        t=55s PaymentApproved(o3): 가정 A1 이(가) 깨진 것이 관측되었습니다
+</span><span class="pl" id="b-9-p5">
+</span><span class="pl" id="b-9-p6">  문장      요구                상태  달성한 증거
+</span><span class="pl" id="b-9-p7">  lifecycle checked, tested     충족  [checked up to small; tested 135835 cases, order_service.py@c40fa197db20]
+</span><span class="pl" id="b-9-p8">  A1        monitored           미달  [없음]
+</span><span class="pl" id="b-9-p9">  A2        assumed             신뢰  [증거 없음]
+</span><span class="pl" id="b-9-p10">  I1        checked             충족  [checked up to small; tested 135835 cases, order_service.py@c40fa197db20]
+</span><span class="pl" id="b-9-p11">  I2        checked, tested     충족  [checked up to small; tested 135835 cases, order_service.py@c40fa197db20]
+</span><span class="pl" id="b-9-p12">  I3        checked             충족  [checked up to small; tested 135835 cases, order_service.py@c40fa197db20]
+</span><span class="pl" id="b-9-p13">  I4        checked             충족  [checked up to small; tested 135835 cases, order_service.py@c40fa197db20]
+</span><span class="pl" id="b-9-p14">  I5        checked, tested     충족  [checked up to small; tested 135835 cases, order_service.py@c40fa197db20]
+</span><span class="pl" id="b-9-p15">  L1        checked, monitored  미달  [checked up to small]
+</span><span class="pl" id="b-9-p16">
+</span><span class="pl" id="b-9-p17">신뢰 목록
+</span><span class="pl" id="b-9-p18">  가정 2개: A1, A2   (그중 기계가 확인할 수 없는 것: A2)
+</span><span class="pl" id="b-9-p19">  위임 2개: D1, D2
+</span><span class="pl" id="b-9-p20">  관할 밖 1개: O1
+</span><span class="pl" id="b-9-p21">  다른 기능에 넘긴 칸 1개: #8 → RefundOrder
+</span><span class="pl" id="b-9-p22">  이 기능 밖의 문장에 기댄 것 1개 (확인하지 않음): I1 given Inventory.I2
+</span><span class="pl" id="b-9-p23">
+</span><span class="pl" id="b-9-p24" style="--h:8ch">  주의  승인이 기록 파일 place_order.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 4ce859402e1b 를 적으면 승인 뒤의 변경을 감사가 잡습니다
+</span><span class="pl" id="b-9-p25">
+</span><span class="pl" id="b-9-p26">결과: 실패. 요구 증거 미달 2건. 기록된 로그 1개에서 위반이 관측되었습니다.
+</span></pre></div></section>
+<nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="appendix-a.html"><span class="dir">앞 쪽</span> 부록 가 예시 전문</a><a class="next" rel="next" href="colophon.html"><span class="dir">다음 쪽</span> 판권</a></nav>
+<footer class="colophon" id="colophon">
+<p>데모의 명령 · <code lang="en" translate="no">goethe-lang/prototype/run_demo.sh</code> (파일의 sha256 <code lang="en" translate="no">2434b12df464</code>)</p>
+<p>데모의 기대 출력 · <code lang="en" translate="no">goethe-lang/prototype/demo_output.txt</code> (파일의 sha256 <code lang="en" translate="no">add9ca221a00</code>)</p>
+</footer>
+</article>
+</main>
+</body>
+</html>
