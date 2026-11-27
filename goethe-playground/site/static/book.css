@@ -467,3 +467,92 @@ figure.plate.touched > p.verdict { position: sticky; bottom: 0; z-index: 1; marg
 .imprint-page > h3 { margin: 20px 0 6px; font-size: 16px; font-weight: var(--w-head); }
 .imprint-page > p { text-indent: 0; font-size: 15px; color: var(--sub); }
 .imprint-page pre.notice { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; color: var(--sub); }
+
+/* 결과의 자리와 방주의 라벨 (설계 3.2절 "방주", 3.4절, 3.7절. 10절 4단계 PG-06b). press/typeset.py 가 짓는 조각의 양식이다.
+   방주에는 라벨과 번호(a.mn)만 둔다. 한 행이나 문장에 표시가 둘 이상이면 첫 표시와 +n 이다. 1000px 미만과 넓은 표(.wide)에서는
+   라벨을 그 줄 아래로 접는다. 1000px 부터는 방주 단(판면에서 2.5em 떨어진 15em)에 놓는다.
+   - 표의 행: 마지막 칸(position: relative)에서 표의 오른쪽 끝부터 방주 단까지 내어 놓는다(--tw 는 # 칸을 뺀 표의 폭).
+     판면의 실제 폭은 도판을 크기 컨테이너로 두어 100cqw 로 읽는다(창 폭과 스크롤 막대에 따라 612px 보다 좁을 수 있다).
+     넓은 표(.wide)는 조판기가 라벨을 행 아래의 결과 행 머리에 둔다(설계 3.3절).
+   - 문장과 자리(부록 나): 그 블록이 flex 이므로 라벨의 제자리가 블록의 머리다. 1000px 미만에서는 원문 다음에 온다(order) */
+a.mn { display: block; width: max-content; max-width: 100%; margin: 2px 0 0; font-family: var(--serif); font-size: 14px; line-height: 1.5;
+  color: var(--sub); text-decoration: none; white-space: normal; word-break: keep-all; }
+a.mn:hover, a.mn:focus-visible { text-decoration: underline; }
+a.mn .more { color: var(--sub); }
+table.lc tr.struck a.mn { visibility: hidden; }
+.stmts, .places { position: relative; }
+.st, .place { display: flex; flex-direction: column; }
+.st > pre { order: 0; } .st > a.mn, .place > a.mn { order: 1; } .st > .res, .place > .res { order: 2; }
+@media (min-width: 1000px) {
+  table.lc:not(.wide) :is(td, th):last-child { position: relative; }
+  figure.plate { container-type: inline-size; }
+  table.lc:not(.wide) a.mn { position: absolute; top: 3px; left: calc(100% + 100cqw + var(--gap) - var(--tw)); width: var(--side); max-width: none; margin: 0; }
+  .stmts a.mn, .places a.mn { position: absolute; left: calc(100% + var(--gap)); width: var(--side); max-width: none; margin: 0; }
+}
+
+/* 문장의 자리: 원문의 줄 그대로, 줄 번호는 왼쪽 여백에 내어 건다. 문장의 조판은 PG-06c 다 */
+.stmts { margin: 0 0 12px; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); padding: 6px 0; }
+.stmts .sh { margin: 6px 0 2px; font-size: 14px; color: var(--sub); }
+.stmts .sh.missing { border-top: 1px dashed var(--rule); border-bottom: 1px dashed var(--rule); }
+.stmts .st { margin: 0 0 6px; }
+figure.plate .stmts pre.stx, .stmts pre.stx { padding: 0; border: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.stmts pre.stx .l { padding-left: 4ch; text-indent: 0; }
+@media (min-width: 720px) {
+  .stmts pre.stx .l { margin-left: -4ch; }
+}
+/* 문장 아래, 표와 문장 밖의 결과: 검사기의 문장과 시나리오, 구현 대조의 세 줄 */
+.res .msg, .res .trace, .cmp, .places .msg, .diff .msg { margin: 0; }
+:is(.stmts, .places, .audit, .diff, .qs) .res, .places .res { font-size: 15px; line-height: 1.6; }
+.res { margin: 2px 0 6px; font-size: 15px; line-height: 1.6; }
+.res .msg code, .cmp code, .diff code, .qs code, .usage code, .exs code { font-size: 13px; }
+:is(.res, .diff) .trace, table.lc tr.res .cmp, .res .cmp, .diff .cmp, .qs .cmp {
+  margin-left: 1em; padding-left: 10px; border-left: 1px solid var(--rule); }
+.res .trace, .diff .trace { font-family: var(--mono); font-size: 13px; }
+.cmp { font-size: 15px; line-height: 1.6; }
+.cmp .k { color: var(--sub); margin-right: 0.5em; }
+.cmp .obj { color: var(--sub); }
+table.lc tr.res .cmp { font-family: var(--serif); white-space: normal; }
+
+/* 자리별 결과(부록 나): 진술을 싣지 않는 쪽에서는 자리의 이름이 행과 문장 대신 선다 */
+.step .results { margin: 0 0 8px; }
+.places .place { margin: 8px 0; }
+.places .pk { margin: 0; font-size: 15px; line-height: 1.6; color: var(--sub); }
+
+/* 용례 목록과 예시 (3.4절 표의 4): 행별 시나리오의 인쇄 상태와, 예시마다의 통과(먹)와 충돌(별색) */
+.usage, .exs { margin: 12px 0; font-size: 15px; line-height: 1.6; }
+.usage .uh, .exs .uh { margin: 0 0 4px; color: var(--sub); }
+.usage ol, .exs ul { margin: 0; padding: 0; list-style: none; }
+.usage li, .exs li { margin: 0 0 4px; padding-left: 4ch; text-indent: -4ch; }
+.usage .no { display: inline-block; min-width: 3.5ch; text-indent: 0; font-family: var(--mono); font-size: 13px; color: var(--sub); }
+.usage .out { display: block; text-indent: 0; }
+
+/* 판별 질문 (3.4절 표의 6): 지문과 현재 진술과 변이. 답 단추는 스크립트가 붙인다(5단계). 나머지 무리는 끝에 작은 글씨 */
+.qs { margin: 12px 0; }
+.qs .qhead { margin: 0 0 6px; font-size: 15px; color: var(--sub); }
+.qs .q { margin: 0 0 12px; }
+.qs .qh { margin: 0 0 2px; font-size: 15px; line-height: 1.6; }
+.qs .qrest { margin: 16px 0 0; padding-top: 6px; border-top: 1px solid var(--rule); font-size: 13px; line-height: 1.6; color: var(--sub); }
+.qs .qrest .rh { margin: 8px 0 2px; }
+.qs .qrest ul { margin: 0; padding-left: 1.4em; }
+.qs .qrest code { font-size: 12px; }
+.qs .qrest .msg { font-size: 13px; }
+
+/* 의미 diff (3.4절 표의 7): 무리마다의 머리, 이전과 이후 두 줄, 약화는 별색, 판정 */
+.diff { margin: 12px 0; font-size: 15px; line-height: 1.6; }
+.diff .dg { margin: 0 0 10px; }
+.diff .dh { margin: 0 0 2px; color: var(--sub); }
+.diff .dv { margin: 8px 0 0; }
+
+/* 감사 (3.4절 표의 8): 전체 표, 신뢰 목록(진술 끝의 후기, 본문 크기), 승인의 주의 */
+.audit { margin: 12px 0; }
+.audit table.tb { font-size: 15px; }
+.audit table.tb caption { caption-side: top; padding: 0 0 6px; text-align: left; font-size: 14px; color: var(--sub); }
+.audit table.tb td code { white-space: normal; overflow-wrap: anywhere; }
+.trust { margin: 16px 0 8px; font-size: 18px; line-height: 1.8; }
+.trust .th { margin: 0; font-weight: var(--w-head); }
+.trust ul { margin: 0; padding-left: 1.2em; }
+
+/* 해석 오류 (3.4절 표의 1): 조판하지 않은 원문, 그 줄 왼쪽에 별색 세로 괘선, 줄 아래에 검사기의 문장 */
+.perror pre.src .l.bad { border-left: 3px solid var(--spot); margin-left: -3px; }
+.perror pre.src .perr { display: block; padding-left: 4ch; white-space: normal; font-family: var(--serif); font-size: 15px; }
+.perror .ph { margin: 0 0 4px; font-size: 14px; color: var(--sub); }

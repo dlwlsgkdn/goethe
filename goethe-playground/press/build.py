@@ -639,14 +639,16 @@ def source_cells(line):
 
 TABLE_ROW = re.compile(r'<tr id="[^"]*-r[^"]*" data-row="([^"]*)"[^>]*>(.*?)</tr>')
 TABLE_CELL = re.compile(r"<t[hd][^>]*>(.*?)</t[hd]>")
+MARGIN_LABEL = re.compile(r'<a class="mn"[^>]*>.*?</a>')
 
 
 def printed_rows(table):
     """조판기가 찍은 표의 HTML 에서 행마다의 칸. {행 번호: [번호, in, 칸…]} 이다.
 
     in 은 그 행이 든 묶음 머리(<tbody data-in>)에서, 칸은 <th scope="row"> 와 <td> 의 글에서 읽는다. <br> 은
-    쉼표 뒤의 줄바꿈이므로 공백 하나로 읽는다."""
+    쉼표 뒤의 줄바꿈이므로 공백 하나로 읽는다. 행의 마지막 칸 끝의 방주 라벨(a.mn)은 빼고 읽는다."""
     out = {}
+    table = MARGIN_LABEL.sub("", table)   # 방주의 라벨(a.mn)은 칸의 낱말이 아니다
     for body in re.findall(r'<tbody data-in="([^"]*)">(.*?)</tbody>', table):
         state, inner = html.unescape(body[0]), body[1]
         for rid, cells in TABLE_ROW.findall(inner):
@@ -764,55 +766,243 @@ def live_plate(plate, parts, samples, where):
     return out
 
 
+FIGURE_KEYS = ("id", "after", "show", "run")
+COMMANDS = ("check", "test", "questions", "diff", "monitor", "audit")
+
+
+def figure_parts(part, where):
+    """조판 지시서의 show.part: 'lifecycle' 하나, 표 밖의 절 하나나 그 목록, 또는 없음(None). 절의 튜플을 돌려준다."""
+    if part is None:
+        return ()
+    secs = [part] if isinstance(part, str) else part
+    if not isinstance(secs, list) or not secs or any(not isinstance(x, str) for x in secs):
+        raise BuildError(f"{where}: part 는 절 이름 하나나 그 목록입니다: {part!r}")
+    if secs == ["lifecycle"]:
+        return ("lifecycle",)
+    bad = [x for x in secs if x not in typeset.STATEMENT_SECTIONS]
+    if bad or len(set(secs)) != len(secs):
+        raise BuildError(f"{where}: 조판기는 lifecycle 절 하나나 표 밖의 절({', '.join(typeset.STATEMENT_SECTIONS)})을 "
+                         f"조판합니다: {part!r}")
+    return tuple(secs)
+
+
+def check_part_order(feat, parts, where):
+    """여러 절을 보이는 도판은 원문에서 이어진 절들을 원문의 차례로 적는다. 사이에 보이지 않는 절이 끼면 캡션의 줄 범위가
+    보이지 않는 절까지 덮으므로 멈춘다."""
+    heads = sorted((ln, sec) for sec, ln in (getattr(feat, "section_lines", None) or {}).items())
+    names = [sec for _ln, sec in heads]
+    if any(p not in names for p in parts):
+        return   # 진술에 없는 절은 part_lines 가 멈춘다
+    k = names.index(parts[0])
+    if tuple(names[k:k + len(parts)]) != tuple(parts):
+        raise BuildError(f"{where}: 여러 절은 원문에서 이어진 차례로 적습니다(원문의 절: {', '.join(names)}): {list(parts)}")
+
+
+_FIGURE_RUNS = {}
+
+
+def figure_runs(files, argvs, where):
+    """도판의 명령들을 한 폴더에서 차례로 돌린다(장부를 함께 쓴다). 격리 실행 층(runner.py)의 결과와 별도 프로세스의 CLI 의
+    출력이 명령마다 글자까지 같아야 한다(결정 16). 명령마다 종료 코드가 0 이나 1 이어야 한다. 같은 파일과 명령이면 한 번만 돈다."""
+    key = sha256(dump_json({"files": {k: sha256(v.encode("utf-8")) for k, v in sorted(files.items())}, "argvs": argvs,
+                            "tree": {k: sha256(v) for k, v in engine_tree().items()}}))
+    if key not in _FIGURE_RUNS:
+        runs, _count = runner.run_job(files, argvs)
+        clis = cli_run(engine_tree(), files, argvs)
+        for got, cli in zip(runs, clis):
+            cmd = " ".join(got["argv"])
+            if got["exit"] not in (0, 1) or got["crash"]:
+                raise BuildError(f"{where}: {cmd} 가 도판의 진술을 읽지 못합니다 (종료 코드 {got['exit']}).")
+            if (got["stdout"], got["exit"]) != (cli["stdout"], cli["exit"]) or cli["stderr"]:
+                raise BuildError(f"{where}: 격리 실행 층으로 찍은 {cmd} 의 교정지가 CLI 의 출력과 다릅니다.")
+        _FIGURE_RUNS[key] = runs
+    return _FIGURE_RUNS[key]
+
+
+def figure_commands(fig, where):
+    """도판의 명령들(argv 의 목록). run 을 적지 않으면 check <show.file> 하나다. 마지막 명령의 결과가 도판의 결과다."""
+    run = fig.get("run")
+    if run is None:
+        return [["check", fig["show"]["file"]]]
+    if not isinstance(run, list) or not run or any(not isinstance(c, str) or not c.strip() for c in run):
+        raise BuildError(f"{where}: run 은 명령 글의 비지 않은 목록입니다(예: \"test place_order.goethe --impl order_service.py\").")
+    argvs = [c.split() for c in run]
+    for a in argvs:
+        if a[0] not in COMMANDS:
+            raise BuildError(f"{where}: 모르는 명령입니다: {a[0]} (명령: {', '.join(COMMANDS)})")
+    return argvs
+
+
+def assemble_figure(fid, caption, feat, lines, start, end, parts, argvs, runs, where, show_file, live_attrs="", blocks=True):
+    """도판 하나의 인쇄 상태를 짓는다. (HTML, 인쇄 상태의 조각 {table, verdict, outside, proof}) 을 돌려준다.
+
+    차례는 설계 3.1절의 와이어프레임이다: 캡션, 조판자 주, 조판된 표나 문장, 원문 보기, 명령마다의 결과(용례 목록, 예시, 판별
+    질문, 의미 diff, 감사 표와 신뢰 목록), 판정 줄, 이 도판 밖, 교정지. 결과는 마지막 명령의 것이다.
+
+    살아 있는 도판은 blocks 를 끈다. 독자가 자리를 고치면 워커가 표와 판정 줄과 이 도판 밖과 교정지만 다시 짓기 때문이다
+    (press/slots.py 의 plate_parts). 그 밖의 결과를 실으면 고친 뒤에도 인쇄 상태의 글이 남는다."""
+    result, text = runs[-1]["result"], runs[-1]["stdout"]
+    body = lines[start - 1:end] if parts else []
+    out = [caption]
+    comments = sum(1 for t in body if "--" in t)
+    if comments and parts == ("lifecycle",):
+        out.append(f'<p class="tnote"><span class="lab">조판자 주</span> 주석 {comments}줄은 원문 보기에 있습니다.</p>')
+    table = None
+    if parts == ("lifecycle",):
+        table = typeset.lifecycle_table(feat, result, text, fid)
+        check_words(feat, body, start, where, table)
+        spans = "".join(f'<span class="l" data-line="{start + k}">{html_escape(t)}\n</span>' for k, t in enumerate(body))
+        out += [f'<div class="scroll lcwrap">{table}</div>',
+                f'<details class="srcview"><summary>원문</summary><div class="scroll">'
+                f'<pre class="src" id="{fid}-src" lang="en" translate="no">{spans}</pre></div></details>']
+    elif parts:
+        audit = result if result.get("command") == "audit" else None
+        out.append(typeset.statements_html(feat, lines, result, text, fid, parts, audit))
+    if blocks:
+        out.append(typeset.result_blocks(result, text, fid, linked=parts == ("lifecycle",)))
+    printed = {"table": table, "verdict": typeset.verdict_line(result, text, fid),
+               "outside": typeset.outside_line(result, text, fid, parts) if parts else "",
+               "proof": typeset.proof_sheet(text, fid)}
+    before = (" · 앞서 " + ", ".join(f'<code lang="en" translate="no">{html_escape(" ".join(a))}</code>' for a in argvs[:-1])
+              if len(argvs) > 1 else "")
+    out += [printed["verdict"], printed["outside"],
+            f'<div class="proof"><p class="ph">교정지 · <code lang="en" translate="no">'
+            f'{html_escape("python3 goethe.py " + " ".join(argvs[-1]))}</code>{before}</p>{printed["proof"]}</div>']
+    html_ = (f'<figure class="plate" id="{fid}" data-src="{html_escape(show_file)}'
+             + (f':{start}-{end}' if parts else "") + f'"{live_attrs}>' + "".join(p for p in out if p) + "</figure>")
+    return html_, printed
+
+
 def figure_html(fig, where, live=None):
     """도판 하나의 인쇄 상태. (HTML, 진술 파일의 저장소 경로, 그 파일의 sha256) 을 돌려준다.
 
-    조판된 표(typeset.lifecycle_table)와 행 아래의 결과, 원문 보기, 판정 줄, 이 도판 밖, 교정지다(설계 3.1절의
-    차례). 스크립트 없이 읽힌다. 원문 보기는 <details> 라서 스크립트가 없어도 열린다. 원문의 줄 번호는 CSS 가
-    data-line 에서 그리므로 원문 pre 의 textContent 는 원문의 그 줄들과 같다. 교정지 pre 의 textContent 는
-    검사기의 출력과 같다.
+    show 는 진술 파일과 보일 절(part)이다. part 가 lifecycle 이면 조판된 표(typeset.lifecycle_table)와 행 아래의 결과, 행의
+    방주 라벨, 원문 보기다. 표 밖의 절이면 그 절의 문장(원문의 줄)과 문장 아래의 결과, 문장의 방주 라벨이다. 없으면 진술을
+    싣지 않고 명령의 결과만 싣는다(판별 질문, 의미 diff). run 은 도판의 명령들이고(없으면 check 하나) 마지막 명령의 결과를
+    싣는다(설계 3.4절 표의 자리: 6장 test 와 audit, 7장 questions, 8장 diff). 스크립트 없이 읽힌다. 원문 보기는 <details>
+    라서 스크립트가 없어도 열린다. 교정지 pre 의 textContent 는 검사기의 출력과 같다.
 
     살아 있는 도판(LIVE 에 든 도판)이면 figure 에 data-plate 와 data-slots(지울 수 있는 행)를 단다. 단추는 static/book.js 가
     붙이므로 스크립트가 꺼진 화면에는 아무것도 더해지지 않는다(설계 3.2절 "살아 있는 자리"). live 에 목록을 주면 도판의
     정의와 견본을 확인해 {plate, samples} 를 더한다(build 가 plates.json 과 selftest.json 에 싣는다)."""
-    src, start, body, feat, others = part_lines(fig["show"], where)
-    if fig["show"]["part"] != "lifecycle":
-        raise BuildError(f"{where}: 3단계의 조판기는 lifecycle 절만 조판합니다: {fig['show']['part']}")
-    path = os.path.join(REPO, *src.split("/"))
-    argv, result, text = run_plate(path, others, where)
-    end = start + len(body) - 1
+    show = fig["show"]
+    need_keys(show, ("dir", "file", "part"), ("dir", "file"), where)
+    parts = figure_parts(show.get("part"), where)
+    argvs = figure_commands(fig, where)
     fid = f"fig-{fig['id']}"
-    name = html_escape(fig["show"]["file"])
-    comments = sum(1 for t in body if "--" in t)
-    spans = "".join(f'<span class="l" data-line="{start + k}">{html_escape(t)}\n</span>' for k, t in enumerate(body))
-    specs = slot_specs(fig["id"], feat, body, start, fig["show"]["file"], where)
+    name = html_escape(show["file"])
+    path = os.path.join(REPO, *show["dir"].split("/"), show["file"])
+    if not os.path.isfile(path):
+        raise BuildError(f"{where}: 진술 파일이 없습니다: {show['dir']}/{show['file']}")
+    src = rel(path)
+    if parts:
+        src, start, body, feat, others = part_lines(dict(show, part=parts[0]), where)
+        check_part_order(feat, parts, where)
+        lines = read_text(path).split("\n")
+        end = start + len(body) - 1
+        if len(parts) > 1:   # 여러 절이면 첫 절의 머리부터 마지막 절의 끝까지다
+            last = part_lines(dict(show, part=parts[-1]), where)
+            end = last[1] + len(last[2]) - 1
+    else:
+        feat, others, lines, start, end = None, [], [], 0, 0
+    if fig.get("run") is None:
+        if parts != ("lifecycle",):
+            raise BuildError(f"{where}: 명령(run)을 적지 않은 도판은 lifecycle 절을 check 로 조판합니다: {show.get('part')!r}")
+        argv, result, text = run_plate(path, others, where)
+        runs = [{"argv": argv, "result": result, "stdout": text}]
+    else:
+        if show["dir"] != "goethe-lang/prototype":
+            raise BuildError(f"{where}: 명령(run)이 있는 도판은 goethe-lang/prototype 의 예시로 돕니다: {show['dir']}")
+        names = example_names()
+        for a in argvs:
+            missing = [x for x in a[1:] if "." in x and not x.startswith("-") and x not in names]
+            if missing:
+                raise BuildError(f"{where}: 명령 {' '.join(a)} 이(가) 예시에 없는 파일을 씁니다: {', '.join(missing)}")
+            if show["file"] not in a:
+                raise BuildError(f"{where}: 명령 {' '.join(a)} 이(가) 도판의 진술 {show['file']} 을(를) 읽지 않습니다.")
+        files = {n: read_text(os.path.join(PROTOTYPE, n)) for n in names}
+        runs = figure_runs(files, argvs, where)
+    if parts:
+        cap = (f'<figcaption>도판 {html_escape(fig["id"])} · <code lang="en" translate="no">{name}</code> {start}–{end}행'
+               + (f' · <code lang="en" translate="no">{html_escape(" ".join(argvs[-1]))}</code>' if fig.get("run") is not None else "")
+               + "</figcaption>")
+    else:
+        cap = (f'<figcaption>도판 {html_escape(fig["id"])} · <code lang="en" translate="no">'
+               f'{html_escape(" ".join(argvs[-1]))}</code></figcaption>')
+    specs = slot_specs(fig["id"], feat, lines[start - 1:end], start, show["file"], where) if parts == ("lifecycle",) else []
+    if specs and fig.get("run") is not None:
+        raise BuildError(f"{where}: 살아 있는 도판은 check 하나로 돕니다(run 을 적지 않습니다).")
     live_attrs = ""
     if specs:
         marks = [{"id": sp["id"], "row": sp["row"]} for sp in specs]
         live_attrs = (f' data-plate="{html_escape(fig["id"])}"'
                       f' data-slots="{html_escape(json.dumps(marks, ensure_ascii=False, separators=(",", ":")))}"')
-    parts = [f'<figure class="plate" id="{fid}" data-src="{html_escape(src)}:{start}-{end}"{live_attrs}>',
-             f'<figcaption>도판 {html_escape(fig["id"])} · <code lang="en" translate="no">{name}</code> {start}–{end}행</figcaption>']
-    if comments:
-        parts.append(f'<p class="tnote"><span class="lab">조판자 주</span> 주석 {comments}줄은 원문 보기에 있습니다.</p>')
-    table = typeset.lifecycle_table(feat, result, text, fid)
-    check_words(feat, body, start, where, table)
-    printed = {"table": table, "verdict": typeset.verdict_line(result, text, fid),
-               "outside": typeset.outside_line(result, text, fid, "lifecycle"), "proof": typeset.proof_sheet(text, fid)}
-    parts += [f'<div class="scroll lcwrap">{table}</div>',
-              f'<details class="srcview"><summary>원문</summary><div class="scroll">'
-              f'<pre class="src" id="{fid}-src" lang="en" translate="no">{spans}</pre></div></details>',
-              printed["verdict"],
-              printed["outside"],
-              f'<div class="proof"><p class="ph">교정지 · <code lang="en" translate="no">'
-              f'{html_escape("python3 goethe.py " + " ".join(argv))}</code></p>{printed["proof"]}</div>',
-              "</figure>"]
+    html_, printed = assemble_figure(fid, cap, feat, lines, start, end, parts, argvs, runs, where, src, live_attrs,
+                                     blocks=not specs)
     if specs and live is not None:
         files = {os.path.basename(p): read_text(p) for p in [path] + others}
-        plate = {"id": fig["id"], "fig": fid, "part": fig["show"]["part"], "feature": fig["show"]["file"],
+        argv, text = argvs[-1], runs[-1]["stdout"]
+        plate = {"id": fig["id"], "fig": fid, "part": "lifecycle", "feature": show["file"],
                  "argv": argv + ["--max-states", str(plate_max_states())], "files": files, "slots": specs, "printed": text}
         live.append({"plate": plate, "samples": live_plate(plate, printed, LIVE[fig["id"]]["samples"], where)})
-    return "".join(p for p in parts if p), src, sha256(read_bytes(path))
+    return html_, src, sha256(read_bytes(path))
+
+
+# 방주의 견본(4단계 조건 3): 2행의 조건을 틀리게 고쳐 한 행에 결과 넷이 몰리는 경우. 책에 싣지 않는다. 시험(test_press)이
+# 결과의 자리를 스냅숏으로 보고, 브라우저 selftest(tools/selftest_browser.py)가 5장의 쪽에 넣어 방주 상자가 겹치지 않는지 잰다.
+MARGIN_SPECIMEN = {
+    "file": "place_order.goethe",
+    "row": "2",
+    "guard": ("not all_lines_fit(order)",
+              "count of RefundRequested(order) at least 4 and count of PaymentRequested(order) at least 5 and "
+              "count of RefundRequested(order) at most 9"),
+}
+
+
+def margin_specimen():
+    """방주의 견본 도판의 HTML. 2행의 조건(when 칸)을 틀린 식으로 바꾼 place_order.goethe 를 check 로 돌려 조판한다.
+
+    도판의 id 는 fig-m-1 이다. 살아 있는 도판이 아니다(data-plate 없음)."""
+    return margin_specimen_parts()[0]
+
+
+def margin_specimen_parts():
+    """방주의 견본: (도판의 HTML, check 의 결과, 교정지의 글)."""
+    sp = MARGIN_SPECIMEN
+    where = "방주의 견본"
+    runner.prepare(PROTOTYPE)
+    import goethe
+    text = read_text(os.path.join(PROTOTYPE, sp["file"]))
+    lines = text.split("\n")
+    with tempfile.TemporaryDirectory(prefix="goethe-specimen-") as d:
+        for n in ("commerce.goethe", "small.world"):
+            shutil.copy(os.path.join(PROTOTYPE, n), os.path.join(d, n))
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            _v, feat0, _w = goethe.load(os.path.join(PROTOTYPE, sp["file"]))
+        row = next(r for r in feat0.rows if str(r["id"]) == sp["row"])
+        old, new = sp["guard"]
+        k = row["line"] - 1
+        if lines[k].count(old + " ") != 1:
+            raise BuildError(f"{where}: {sp['file']} 의 {sp['row']}행에 조건 {old!r} 이(가) 없습니다.")
+        lines[k] = lines[k].replace(old + " ", new + " ")
+        changed = "\n".join(lines)
+        files = {"commerce.goethe": read_text(os.path.join(PROTOTYPE, "commerce.goethe")),
+                 "small.world": read_text(os.path.join(PROTOTYPE, "small.world")), sp["file"]: changed}
+        runs = figure_runs(files, [["check", sp["file"]]], where)
+        with open(os.path.join(d, sp["file"]), "w", encoding="utf-8") as fh:
+            fh.write(changed)
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            _v, feat, _w = goethe.load(os.path.join(d, sp["file"]))
+    start = feat.section_lines["lifecycle"]
+    heads = sorted(v for v in feat.section_lines.values() if v > start)
+    end = (heads[0] if heads else len(lines) + 1) - 1
+    while end > start and not lines[end - 1].strip():
+        end -= 1
+    cap = (f'<figcaption>방주의 견본 · <code lang="en" translate="no">{html_escape(sp["file"])}</code>의 {sp["row"]}행 조건을 '
+           f'틀리게 고친 판</figcaption>')
+    html_, _printed = assemble_figure("fig-m-1", cap, feat, lines, start, end, ("lifecycle",), [["check", sp["file"]]], runs,
+                                      where, "margin-specimen")
+    return html_, runs[-1]["result"], runs[-1]["stdout"]
 
 
 def html_escape(s):
@@ -1048,16 +1238,32 @@ def appendix_sources(paths, where):
 
 
 def appendix_demo(demo, where):
-    """부록 나: run_demo.sh 의 아홉 단계. 단계마다 제목과 교정지다. 교정지의 textContent 는 demo_output.txt 의 그 단계의
-    출력과 같다(4단계 조건 2. demo_expected 가 토막을 찾아 견주었다). (본문 HTML, 판의 출처들) 을 돌려준다."""
+    """부록 나: run_demo.sh 의 아홉 단계. 단계마다 제목, 결과의 자리, 판정 줄, 교정지다. 교정지의 textContent 는
+    demo_output.txt 의 그 단계의 출력과 같다(4단계 조건 2. demo_expected 가 토막을 찾아 견주었다). (본문 HTML, 판의 출처들) 을
+    돌려준다.
+
+    결과의 자리는 같은 아홉 명령을 격리 실행 층(runner.py)으로 한 폴더에서 다시 돌린 구조화된 결과에서 짓는다(설계 3.4절의
+    여덟 종류. 진술을 싣지 않으므로 행과 문장의 자리는 그 이름이 대신 선다). 다시 돌린 출력은 데모의 출력과 글자까지 같아야
+    한다."""
     if demo != rel(DEMO):
         raise BuildError(f"{where}: 데모는 {rel(DEMO)} 하나입니다: {demo}")
     runs = demo_runs()
+    names = example_names()
+    files = {n: read_text(os.path.join(PROTOTYPE, n)) for n in names}
+    structured = figure_runs(files, [r["argv"] for r in runs], where)
     parts = []
-    for k, r in enumerate(runs, 1):
+    for k, (r, sr) in enumerate(zip(runs, structured), 1):
+        if (sr["stdout"], sr["exit"]) != (r["stdout"], r["exit"]):
+            raise BuildError(f"{where}: {k}단계의 격리 실행 층 출력이 데모의 출력과 다릅니다.")
         fid = f"b-{k}"
         cmd = "python3 goethe.py " + " ".join(r["argv"])
+        result, text = sr["result"], sr["stdout"]
+        places = ""
+        if result.get("command") in ("check", "test", "monitor"):
+            places = typeset.places_html(result, text, fid, skip_sections=("examples",) if result.get("command") == "check" else ())
         parts.append(f'<section class="step" id="{fid}" aria-labelledby="{fid}-h"><h2 id="{fid}-h">{html_escape(r["title"])}</h2>'
+                     f'<div class="results">{places}{typeset.result_blocks(result, text, fid)}</div>'
+                     f'{typeset.verdict_line(result, text, fid)}'
                      f'<div class="proof"><p class="ph">교정지 · {code_tag(cmd)} · 종료 코드 {r["exit"]}</p>'
                      f'{typeset.proof_sheet(r["stdout"], fid)}</div></section>')
     out = os.path.join(PROTOTYPE, "demo_output.txt")
@@ -1166,7 +1372,7 @@ def build_chapters(guide_text=None, imposition=None, live=None):
         after, sources = {}, [("원고", source, f" {first}–{last}행", source_sha)]
         for fig in c.get("figures", []):
             fw = f"{cw}의 도판 {fig.get('id')}"
-            need_keys(fig, ("id", "after", "show"), ("id", "after", "show"), fw)
+            need_keys(fig, FIGURE_KEYS, ("id", "after", "show"), fw)
             if not re.fullmatch(rf"{c['chapter']}-\d+", str(fig["id"])):
                 raise BuildError(f"{fw}: 도판 번호는 '<장>-<번호>' 꼴입니다.")
             k = find_anchor(blocks, fig["after"], fw)

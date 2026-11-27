@@ -992,7 +992,8 @@ class BookTest(unittest.TestCase):
         for k, (title, cmd, out, code) in enumerate(blocks, 1):
             with self.subTest(step=k):
                 self.assertEqual(p.texts[f"b-{k}-proof"], out)
-                self.assertIn(f"{title}교정지 · {cmd} · 종료 코드 {code}", p.texts[f"b-{k}"])
+                self.assertEqual(p.texts[f"b-{k}-h"], title)
+                self.assertIn(f"교정지 · {cmd} · 종료 코드 {code}", p.texts[f"b-{k}"])
 
     def test_appendix_a_keeps_a_missing_final_newline(self):
         with tempfile.TemporaryDirectory(dir=build.PROTOTYPE) as d:
@@ -2023,8 +2024,9 @@ class TypesetTest(unittest.TestCase):
 
     def test_four_cell_rows_put_their_ending_in_one_cell(self):
         for rid, end in (("4", "impossible since A1, T1, I4"), ("7", "ignored"), ("8", "handled by RefundOrder")):
+            # 끝말 뒤에는 그 행의 방주 라벨(a.mn)이 올 수 있다(8행의 참고)
             self.assertRegex(self.table, rf'id="fig-t-r{rid}"[^>]*><th scope="row" class="no">{rid}</th><td>[^<]*(<br>[^<]*)*</td>'
-                                         rf'<td colspan="3" class="end">{re.escape(end)}</td></tr>')
+                                         rf'<td colspan="3" class="end">{re.escape(end)}(<a class="mn"[^>]*>.*?</a>)?</td></tr>')
 
     def test_cells_keep_the_words_of_the_source(self):
         """조판된 칸의 낱말이 원문의 칸과 같다(조판 원칙 1). 읽히는 진술 모두에서 본다."""
@@ -2054,7 +2056,7 @@ class TypesetTest(unittest.TestCase):
         """on / when / next / emits 는 16 + 24 + 15 + 23 자이고 반각 7px, 칸 사이 12px 이다(설계 3.3절)."""
         self.assertEqual(typeset.column_px(self.feat.rows),
                          {"on": 16 * 7 + 12, "when": 24 * 7 + 12, "next": 15 * 7 + 12, "emits": 23 * 7})
-        self.assertIn('<table class="lc" lang="en" translate="no" style="width:622px">', self.table)
+        self.assertIn('<table class="lc" lang="en" translate="no" style="width:622px;--tw:582px">', self.table)
         self.assertLessEqual(sum(typeset.column_px(self.feat.rows).values()), 612)   # 판면 612px 에 든다
         self.assertEqual(typeset.width("가a"), 3)
 
@@ -2096,8 +2098,10 @@ class TypesetTest(unittest.TestCase):
         탐색의 문장과 시나리오가 놓인다(설계 3.4절 2, 3단계 조건 3의 자리)."""
         self.assertEqual(self.rows_by_group(self.mtable)[-1], ["Cancelled", ["12"]])
         cancelled = self.mtable.split('data-in="Cancelled"', 1)[1]
-        self.assertIn('<tr class="empty" data-cell="Cancelled PaymentApproved"><th scope="row" class="no"></th>'
-                      '<td>PaymentApproved</td><td></td><td></td><td></td></tr>', cancelled)
+        self.assertIn('<tr class="empty" id="fig-t-c-Cancelled-PaymentApproved" data-cell="Cancelled PaymentApproved">'
+                      '<th scope="row" class="no"></th><td>PaymentApproved</td><td></td><td></td><td>'
+                      '<a class="mn" href="#fig-t-c-Cancelled-PaymentApproved" lang="ko" data-marks="2"><span class="lab spot">오류</span>'
+                      ' <span class="more">+1</span></a></td></tr>', cancelled)
         under = cancelled.split('<tr class="empty"', 1)[1]
         self.assertEqual(text_of(under.split("</tr>", 2)[1] + "</tr>"),
                          "오류 빈칸: 상태 Cancelled 에서 사건 PaymentApproved 에 대한 행이 없습니다"
@@ -2168,7 +2172,8 @@ class TypesetTest(unittest.TestCase):
     def test_table_is_english_and_results_under_rows_are_korean(self):
         """Goethe 낱말에는 lang="en" 을 준다(설계 3.8절). 행 아래의 검사기 문장은 한국어다."""
         self.assertTrue(self.table.startswith('<table class="lc" lang="en" translate="no"'))
-        self.assertEqual(self.table.count('lang="ko"'), self.table.count('class="res"'))
+        # 방주의 라벨(a.mn)도 한국어 낱말이다
+        self.assertEqual(self.table.count('lang="ko"'), self.table.count('class="res"') + self.table.count('class="mn"'))
         self.assertEqual(text_of(re.search(r"<caption>.*?</caption>", self.table).group(0)),
                          "lifecycle Order.state resting: Draft, Paid, Cancelled")
         head = build.read_text(os.path.join(build.PROTOTYPE, "place_order.goethe")).split("\n")[17]
@@ -2317,6 +2322,308 @@ class PlateTest(unittest.TestCase):
         self.assertIn("-- 주석 한 줄", page(h).texts["fig-5-1-src"])
 
 
+# ───────────────────────── 결과의 자리와 방주 (4단계 PG-06b) ─────────────────────────
+
+ALL_FILES = {n: example(n) for n in build.example_names()}
+_RESULT_RUNS = {}
+
+
+def results_of(*argvs):
+    """예시 파일 전부를 한 폴더에 두고 명령들을 차례로 돌린 결과들(장부를 함께 쓴다). [(result, stdout)] 이다."""
+    key = tuple(tuple(a) for a in argvs)
+    if key not in _RESULT_RUNS:
+        runs, _n = runner.run_job(ALL_FILES, [list(a) for a in argvs])
+        _RESULT_RUNS[key] = [(r["result"], r["stdout"]) for r in runs]
+    return _RESULT_RUNS[key]
+
+
+def table_places(table):
+    """조판된 표에서 행의 차례대로 (자리, 그 행의 방주 라벨 글, 그 행 아래의 결과 문장들). 자리는 행 번호나 'cell 상태 사건'이다."""
+    out = []
+    for tr in re.findall(r"<tr\b[^>]*>.*?</tr>", table, flags=re.S):
+        head = re.match(r"<tr\b([^>]*)>", tr).group(1)
+        mn = re.findall(r'<a class="mn"[^>]*>(.*?)</a>', tr)
+        mark = text_of(mn[0]) if mn else None
+        if 'class="res"' in head:
+            msgs = [re.sub(r"^\S+ ", "", text_of(m)) for m in re.findall(r'<p class="msg">(.*?)</p>', tr)]
+            if not out:   # 절 머리(표 위)의 결과
+                out.append(["head", None, []])
+            out[-1][2].extend(msgs)
+            if mark is not None:   # 판면보다 넓은 표는 방주의 라벨을 행 아래로 내린다(설계 3.3절)
+                out[-1][1] = mark
+        elif "data-row=" in head:
+            out.append([re.search(r'data-row="([^"]*)"', head).group(1), mark, []])
+        elif 'class="empty"' in head:
+            out.append(["cell " + html.unescape(re.search(r'data-cell="([^"]*)"', head).group(1)), mark, []])
+    return out
+
+
+class ResultPlacesTest(unittest.TestCase):
+    """여덟 종류 결과의 자리(설계 3.4절)와 방주의 라벨(3.2절). 4단계 조건 3: 행 아래의 결과와 방주의 라벨이 놓인 자리가
+    구조화된 결과의 ref 와 같다(스냅숏). 방주 상자가 겹치지 않는 것은 브라우저 selftest 가 잰다(tools/selftest_browser.py)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.spec_html, cls.spec, cls.spec_text = build.margin_specimen_parts()
+        cls.chapters = build.build_chapters()
+
+    def expected_places(self, result):
+        """구조화된 결과에서 셈한 자리: {자리: [문장]} (행은 번호, 빈칸은 'cell 상태 사건'). 표에 놓이는 lifecycle 의 것만이다."""
+        want = {}
+        for d in result["diagnostics"]:
+            sec, row, _st = typeset.ref_of(d)
+            if sec != "lifecycle":
+                continue
+            p = d.get("params") or {}
+            if row is not None:
+                key = row
+            elif d["code"] in ("empty-cell", "empty-cell-reached"):
+                key = f"cell {p['state']} {p['event']}"
+            else:
+                continue
+            want.setdefault(key, []).append(d["message"])
+        return want
+
+    def test_specimen_crowds_four_results_on_row_two(self):
+        # 견본: 2행의 조건을 틀리게 고쳐 2행에 결과 넷이 몰린다(포화 주의 셋과 공허함 하나), 1행에는 조건 확인 하나
+        by_row = {}
+        for d in self.spec["diagnostics"]:
+            if typeset.ref_of(d)[1]:
+                by_row.setdefault(typeset.ref_of(d)[1], []).append(d["code"])
+        self.assertEqual(by_row["2"], ["count-over-cap"] * 3 + ["vacuous"])
+        self.assertEqual(by_row["1"], ["guard-pair"])
+        self.assertEqual(self.spec["exit"], 1)
+
+    def test_places_snapshot(self):
+        """스냅숏: 견본과 도판 6-1 에서 행마다(빈칸은 'cell 상태 사건') 놓인 결과의 수와 첫 문장, 방주의 라벨. 값을 글로 적어 둔다."""
+        def snap(table):
+            return {k: (len(msgs), msgs[0] if msgs else None, m) for k, m, msgs in table_places(table) if msgs or m}
+        self.assertEqual(snap(self.spec_html), {
+            "head": (1, "조건이 정확히 하나만 성립해야 하는데 0개가 성립합니다", None),
+            "1": (1, "조건 확인 필요: Draft × Submit 의 조건들이 서로 배타적이고 전체를 덮는지 구문만으로는 알 수 없습니다", "오류 #2"),
+            "2": (4, "lifecycle #2: 사건 횟수는 3 에서 멈추므로(포화) 'at least 4' 비교는 실제 횟수와 다를 수 있습니다", "오류 #1 +4"),
+            "8": (1, "lifecycle #8 은 RefundOrder 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다", "참고")})
+        t61 = re.search(r'<table class="lc.*?</table>', self.chapters["ch06.html"].decode(), re.S).group(0)
+        self.assertEqual(snap(t61), {"11": (1, "불일치 발견  (가장 짧은 반례, 사건 3개)", "불일치")})
+        t51 = re.search(r'<table class="lc.*?</table>', self.chapters["ch05.html"].decode(), re.S).group(0)
+        self.assertEqual(snap(t51), {"8": (1, "lifecycle #8 은 RefundOrder 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다", "참고")})
+
+    def test_results_under_rows_are_the_refs_of_the_result(self):
+        for name, table, result in [
+                ("견본", re.search(r'<table class="lc.*?</table>', self.spec_html, re.S).group(0), self.spec),
+                ("도판 6-1", re.search(r'<table class="lc.*?</table>', self.chapters["ch06.html"].decode(), re.S).group(0),
+                 results_of(["test", "place_order.goethe", "--impl", "order_service_buggy.py"])[0][0])]:
+            with self.subTest(name):
+                got = {k: msgs for k, _m, msgs in table_places(table) if msgs and k != "head"}
+                self.assertEqual(got, self.expected_places(result))
+
+    def test_one_margin_label_per_row_first_mark_and_plus_n(self):
+        places = {k: m for k, m, _ in table_places(self.spec_html)}
+        # 2행: 주의 셋(포화), 1행의 조건 확인의 짝 번호(오류 #1), 공허함(오류)이다. 첫 표시는 무게가 가장 큰 것(오류) 가운데
+        # 결과의 차례로 앞선 것이다. 조건 확인(닫힘 검사)이 공허함(탐색)보다 먼저 찍히므로 '오류 #1' 이고, 나머지 넷이 +4 다
+        self.assertEqual(places["2"], "오류 #1 +4")
+        self.assertEqual(places["1"], "오류 #2")
+        self.assertEqual(places["8"], "참고")
+        self.assertIsNone(places["3"])
+        self.assertEqual(self.spec_html.count('class="mn"'),
+                         sum(1 for m in places.values() if m) + self.spec_html.count('<p class="sh'))
+        # 견본의 표는 틀린 조건이 길어 판면보다 넓다. 그래서 라벨은 방주 단이 아니라 그 행 아래(결과의 행 머리)에 있다
+        self.assertIn('<table class="lc wide"', self.spec_html)
+        row2 = re.search(r'<tr id="fig-m-1-r2".*?</tr>(<tr class="res">.*?</tr>)', self.spec_html).group(1)
+        self.assertIn('<td colspan="4" lang="ko"><a class="mn" href="#fig-m-1-r2" lang="ko" data-marks="5">'
+                      '<span class="lab spot">오류 #1</span> <span class="more">+4</span></a><p class="msg">', row2)
+        self.assertNotIn('class="mn"', re.search(r'<tr id="fig-m-1-r2".*?</tr>', self.spec_html).group(0))
+        # 방주의 라벨은 칸의 낱말이 아니다: 빌드가 읽는 칸은 원문과 같다
+        self.assertEqual(build.printed_rows(self.spec_html)["2"][2], "Submit")
+
+    def test_margin_first_mark_is_the_heaviest(self):
+        marks = [("주의", False, 1, 0), ("오류 나중", True, 0, 5), ("참고", False, 2, 1), ("오류 먼저", True, 0, 3)]
+        self.assertEqual(text_of(typeset.margin_html(marks, "x")), "오류 먼저 +3")
+        self.assertEqual(typeset.margin_html([], "x"), "")
+
+    def test_paired_rows_carry_each_others_number(self):
+        d = {"code": "overlap", "label": "오류", "severity": "error", "message": "겹침", "params": {"rids": ["6", "7"]},
+             "location": {"section": "lifecycle", "row": "7"}}
+        marks = typeset.row_marks({"7": [d]}, {id(d): 4})
+        self.assertEqual(marks, {"7": [("오류 #6", True, 0, 4)], "6": [("오류 #7", True, 0, 4)]})
+
+    def test_test_mismatch_sits_under_the_row_it_expected(self):
+        result, text = results_of(["test", "place_order.goethe", "--impl", "order_service_buggy.py"])[0]
+        self.assertEqual(typeset.ref_of(result["mismatch"]), ("lifecycle", "11", None))
+        fig = page(self.chapters["ch06.html"]).texts["fig-6-1"]
+        self.assertIn("불일치 불일치 발견  (가장 짧은 반례, 사건 3개)"
+                      "시나리오 Submit(o1) → Cancel(o1) → PaymentApproved(o1)"
+                      "진술이 요구하는 것 o1: Cancelled → Cancelled, emits RefundRequested(o1)  (lifecycle #11)"
+                      "구현이 한 것 emits nothing", fig)
+        # 세 줄의 머리 낱말은 교정지의 머리와 같다
+        for k in typeset.MISMATCH:
+            self.assertTrue(any(ln.strip().startswith(k) and ":" in ln for ln in text.split("\n")), k)
+        self.assertIn("결과: 실패 · 불일치 1", fig)
+
+    def test_statements_carry_evidence_in_the_margin_and_results_below(self):
+        result, text = results_of(["check", "place_order.goethe"], ["test", "place_order.goethe", "--impl", "order_service.py"],
+                                  ["audit", "place_order.goethe"])[-1]
+        body = self.chapters["ch06.html"].decode()
+        fig = re.search(r'<figure class="plate" id="fig-6-2".*?</figure>', body, re.S).group(0)
+        sts = re.findall(r'<div class="st" id="fig-6-2-s([^"]+)" data-statement="\1" data-section="always">(.*?)</pre>'
+                         r'(<a class="mn".*?</a>)', fig, re.S)
+        rows = {r["statement"]: r for r in result["rows"]}
+        self.assertEqual([s for s, _b, _m in sts], ["I1", "I2", "I3", "I4", "I5"])
+        for sid, _b, mn in sts:
+            r = rows[sid]
+            self.assertEqual(text_of(mn), f"{', '.join(r['requires'])} {typeset.STATUS[r['status']]}")
+        # 감사가 미달로 친 문장(A1, L1)은 이 도판 밖이다
+        self.assertIn("이 도판 밖: assumes A1, within L1", text_of(fig))
+        # 상태 낱말과 표의 머리는 교정지의 낱말과 같다
+        lines = text.split("\n")
+        head = next(ln for ln in lines if ln.strip().startswith("문장"))
+        self.assertEqual(head.split(), " ".join(typeset.AUDIT_HEAD).split())
+        for r in result["rows"]:
+            self.assertTrue(any(ln.split()[:1] == [r["statement"]] and f" {typeset.STATUS[r['status']]}  [" in ln for ln in lines))
+        self.assertIn("신뢰 목록", text_of(fig))
+
+    def test_monitor_findings_sit_under_their_statements(self):
+        result, text = results_of(["monitor", "place_order.goethe", "log_late.jsonl"])[0]
+        with contextlib.redirect_stdout(io.StringIO()):
+            import goethe
+            _v, feat, _w = goethe.load(os.path.join(build.PROTOTYPE, "place_order.goethe"))
+        lines = example("place_order.goethe").split("\n")
+        h = typeset.statements_html(feat, lines, result, text, "fig-t", ["assumes", "within"], only_marked=True)
+        got = re.findall(r'data-statement="([^"]+)".*?<a class="mn"[^>]*>(.*?)</a><div class="res" lang="ko">(.*?)</div></div>', h, re.S)
+        self.assertEqual([(s, text_of(m)) for s, m, _r in got], [("A1", "발견"), ("L1", "발견")])
+        self.assertIn("가정 A1 이(가) 깨진 것이 관측되었습니다", text_of(got[0][2]))
+        self.assertIn("기한 L1 위반", text_of(got[1][2]))
+        self.assertNotIn('data-statement="A2"', h)
+
+    def test_appendix_b_places_are_the_refs(self):
+        body = self.chapters["appendix-b.html"].decode()
+        runs = build.demo_runs()
+        res = results_of(*[r["argv"] for r in runs])
+        for k, (result, _text) in enumerate(res, 1):
+            sec = re.search(rf'<section class="step" id="b-{k}".*?</section>', body, re.S).group(0)
+            got = re.findall(r'data-place="([^"]+)"', sec)
+            want = []
+            if result["command"] in ("check", "test", "monitor"):
+                for d in result["diagnostics"]:
+                    key = typeset.place_key(d)
+                    if key and not (result["command"] == "check" and typeset.ref_of(d)[0] == "examples"):
+                        name = " ".join(str(x) for x in key)
+                        if name not in want:
+                            want.append(name)
+            with self.subTest(step=k):
+                self.assertEqual([html.unescape(g) for g in got], want)
+        self.assertIn('data-place="row 11"', re.search(r'<section class="step" id="b-4".*?</section>', body, re.S).group(0))
+
+    def test_questions_and_diff_words_are_the_proofs(self):
+        q, qtext = results_of(["questions", "place_order.goethe"])[0]
+        h = typeset.questions_html(q, qtext, "fig-t")
+        self.assertEqual(h.count('<section class="q"'), len(q["open"]))
+        self.assertNotIn("<button", h)
+        for k in typeset.QUESTION:
+            self.assertTrue(any(ln.strip().startswith(k) for ln in qtext.split("\n")), k)
+        t = text_of(h)
+        self.assertIn("사람이 답해야 하는 질문 8개", t)
+        self.assertIn("검토되지 않은 문장이 기각한 변이 25개", t)
+        self.assertIn("이미 답한 변이 1개", t)
+        self.assertIn("결과: 통과 · 주의 1 · 질문 8", text_of(typeset.verdict_line(q, qtext, "fig-t")))
+        d, dtext = results_of(["diff", "place_order.goethe", "place_order_v2.goethe"])[0]
+        h = typeset.diff_html(d, dtext, "fig-t")
+        for _key, title in typeset.DIFF_GROUPS:
+            self.assertTrue(any(ln.startswith(title) for ln in dtext.split("\n")), title)
+            self.assertIn(title, text_of(h))
+        for k in typeset.BEFORE_AFTER:
+            self.assertTrue(any(ln.strip().startswith(k + ":") for ln in dtext.split("\n")), k)
+        self.assertIn('<span class="lab spot">약화</span>', h)
+        self.assertIn("판정: 보증이 약해졌습니다 (I5)", text_of(h))
+        self.assertIn("[I5] 불변식이 깨집니다", text_of(h))
+        self.assertIn("결과: 실패 · 약화 1 · 오류 2 · 충돌 1", text_of(typeset.verdict_line(d, dtext, "fig-t")))
+
+    def test_usage_list_and_examples(self):
+        result, text = results_of(["check", "place_order_missing_row.goethe"])[0]
+        u = typeset.usage_html(result, text, "fig-t", linked=True)
+        self.assertEqual(re.findall(r'<li id="fig-t-u(\d+)">', u), [r["row"] for r in result["rows"]])
+        self.assertIn('<a href="#fig-t-r1">#1</a>', u)
+        self.assertIn("⇒ ", text_of(u))
+        e = typeset.examples_html(result, text, "fig-t")
+        self.assertIn('<span class="lab">통과</span> <code lang="en" translate="no">E1</code>', e)
+        self.assertIn('<span class="lab spot">충돌</span>', e)
+        self.assertEqual(typeset.usage_html({"command": "test"}, "", "f"), "")
+
+    def test_parse_error_shows_the_source_with_the_line_marked(self):
+        files = dict(DEMO_FILES)
+        files["place_order.goethe"] = files["place_order.goethe"].replace("observes", "observez", 1)
+        runs, _n = runner.run_job(files, [["check", "place_order.goethe"]])
+        r = runs[0]
+        self.assertEqual(r["exit"], 2)
+        h = typeset.parse_error_html(files, r["result"], "fig-t")
+        err = r["result"]["errors"][0]
+        line = err["location"]["line"]
+        self.assertIn(f'<span class="l bad" data-line="{line}">', h)
+        self.assertIn(err["message"], text_of(h))
+        self.assertEqual(h.count('class="l bad"'), 1)
+        no_line = {"exit": 2, "errors": [{"label": "오류", "message": "어휘를 읽지 못합니다",
+                                           "location": {"file": "commerce.goethe", "line": None}}]}
+        h2 = typeset.parse_error_html(files, no_line, "fig-t")
+        self.assertIn('<div class="res" lang="ko"><p class="msg">', h2)
+        self.assertNotIn("l bad", h2)
+        self.assertIn("검사기가 이 원고를 읽다가 멈췄습니다", typeset.parse_error_html(files, {"exit": 3}, "fig-t"))
+        self.assertEqual(typeset.parse_error_html(files, {"exit": 0}, "fig-t"), "")
+
+    def test_figures_of_chapters_six_to_eight_are_print_state(self):
+        for f, fid in [("ch06.html", "fig-6-1"), ("ch06.html", "fig-6-2"), ("ch07.html", "fig-7-1"), ("ch08.html", "fig-8-1")]:
+            body = self.chapters[f].decode()
+            fig = re.search(rf'<figure class="plate" id="{fid}"[^>]*>', body).group(0)
+            self.assertNotIn("data-plate", fig)
+            self.assertNotIn("<button", body)
+            p = page(body)
+            hrefs = [a["href"] for a in p.attrs if a.get("href", "").startswith("#fig-")]
+            self.assertTrue(hrefs)
+            for href in hrefs:
+                self.assertIn(href[1:], p.texts, href)
+
+    def test_outside_names_come_from_the_ref(self):
+        result, text = results_of(["test", "place_order.goethe", "--impl", "order_service_buggy.py"])[0]
+        self.assertEqual(text_of(typeset.outside_line(result, text, "fig-t", ("always",))), "이 도판 밖: lifecycle #11")
+        row_less = {"code": "test-mismatch", "label": "불일치", "severity": "error", "message": "불일치 발견",
+                    "location": {"section": None}, "params": {"row": None}}
+        self.assertEqual(typeset.ref_of(row_less), ("lifecycle", None, None))
+
+    def test_proof_links_reach_diff_self_check_and_audit_rows(self):
+        d, dtext = results_of(["diff", "place_order.goethe", "place_order_v2.goethe"])[0]
+        where = typeset.proof_map(d, typeset.proof_lines(dtext))
+        for x in d["self_check"]:
+            self.assertIn(id(x), where, x["code"])
+        a, atext = results_of(*[r["argv"] for r in build.demo_runs()])[-1]
+        lines = typeset.proof_lines(atext)
+        where = typeset.proof_map(a, lines)
+        unmet = [x for x in a["diagnostics"] if x["code"] == "evidence-unmet"]
+        self.assertTrue(unmet)
+        for x in unmet:
+            self.assertEqual(lines[where[id(x)]].split()[0], x["params"]["id"])
+
+    def test_statement_figures_stay_in_source_order(self):
+        with contextlib.redirect_stdout(io.StringIO()):
+            import goethe
+            _v, feat, _w = goethe.load(os.path.join(build.PROTOTYPE, "place_order.goethe"))
+        build.check_part_order(feat, ("delegated", "outside"), "시험")
+        for bad in (("within", "assumes"), ("assumes", "always")):
+            with self.assertRaises(build.BuildError):
+                build.check_part_order(feat, bad, "시험")
+
+    def test_figure_keys_and_parts(self):
+        where = "시험"
+        self.assertEqual(build.figure_parts("lifecycle", where), ("lifecycle",))
+        self.assertEqual(build.figure_parts(["assumes", "within"], where), ("assumes", "within"))
+        self.assertEqual(build.figure_parts(None, where), ())
+        for bad in ("policies", ["lifecycle", "always"], ["always", "always"], 3):
+            with self.assertRaises(build.BuildError):
+                build.figure_parts(bad, where)
+        with self.assertRaises(build.BuildError):
+            build.figure_commands({"show": {"file": "x"}, "run": ["format place_order.goethe"]}, where)
+        with self.assertRaises(build.BuildError):
+            build.figure_commands({"show": {"file": "x"}, "run": []}, where)
+
+
 class GradeTest(unittest.TestCase):
     """채점기의 골격 press/grade.py: 조건 언어의 평가(설계 6.3절. 3단계에 골격, PG-05c)."""
 
@@ -2447,7 +2754,7 @@ class SlotsTest(unittest.TestCase):
         self.assertEqual(j["struck"], ["11"])
         groups = re.findall(r'<tbody data-in="([^"]*)">(.*?)</tbody>', j["html"]["table"])
         cancelled = dict(groups)["Cancelled"]
-        self.assertIn('<tr class="empty" data-cell="Cancelled PaymentApproved">', cancelled)
+        self.assertIn('<tr class="empty" id="fig-5-1-c-Cancelled-PaymentApproved" data-cell="Cancelled PaymentApproved">', cancelled)
         self.assertNotIn('data-row="11"', j["html"]["table"])
         self.assertIn("결과: 실패 · 오류 3 · 충돌 1", text_of(j["html"]["verdict"]))
         self.assertIn("이 도판 밖: observes, examples E2", text_of(j["html"]["outside"]))

@@ -1,5 +1,5 @@
 {
-  "_about": "조판 지시서(설계 8.1절, 8.2절). 원고를 건드리지 않고 책의 쪽을 짠다. press/build.py 가 읽는다. 원고의 장과 뒷붙이마다 찍을 파일, 장에 붙일 도판, 원고의 코드 블록마다 그 블록이 무엇을 인용하는지(cites)를 적는다. 붙일 자리와 코드 블록은 블록의 첫 글(paragraph_starts_with, fence_starts_with)로 찾고 그 장에서 정확히 하나여야 한다. 원고의 코드 블록은 모두 여기에 있어야 한다(4단계 조건 1). 찾지 못하거나 둘 이상 찾으면, 적히지 않은 코드 블록이 있으면, 모르는 열쇠가 있으면 빌드가 멈춘다. cites 는 셋이다. session 은 '$ ' 줄의 명령과 그 출력, excerpt 는 of 가 가리키는 파일의 토막, commands 는 독자가 따라 칠 명령이다. 빌드는 이 셋을 실제로 돌리거나 파일과 견주어 원고 인용 대조 보고를 낸다(빌드를 멈추지 않는다). contents 는 차례(index.html)에 싣는 것, appendices 는 원고에 없는 부록이다. 부록 가는 sources 의 파일을 글자 그대로, 부록 나는 demo 의 아홉 단계를 네이티브 CLI 로 돌린 교정지로 찍는다.",
+  "_about": "조판 지시서(설계 8.1절, 8.2절). 원고를 건드리지 않고 책의 쪽을 짠다. press/build.py 가 읽는다. 원고의 장과 뒷붙이마다 찍을 파일, 장에 붙일 도판, 원고의 코드 블록마다 그 블록이 무엇을 인용하는지(cites)를 적는다. 붙일 자리와 코드 블록은 블록의 첫 글(paragraph_starts_with, fence_starts_with)로 찾고 그 장에서 정확히 하나여야 한다. 원고의 코드 블록은 모두 여기에 있어야 한다(4단계 조건 1). 찾지 못하거나 둘 이상 찾으면, 적히지 않은 코드 블록이 있으면, 모르는 열쇠가 있으면 빌드가 멈춘다. cites 는 셋이다. session 은 '$ ' 줄의 명령과 그 출력, excerpt 는 of 가 가리키는 파일의 토막, commands 는 독자가 따라 칠 명령이다. 빌드는 이 셋을 실제로 돌리거나 파일과 견주어 원고 인용 대조 보고를 낸다(빌드를 멈추지 않는다). 도판(figures)은 show 의 진술 파일과 보일 절(part: lifecycle, 표 밖의 절 하나나 그 목록, 또는 없음)과 run(도판의 명령들. 없으면 check 하나이고, 마지막 명령의 결과를 싣는다)을 적는다. contents 는 차례(index.html)에 싣는 것, appendices 는 원고에 없는 부록이다. 부록 가는 sources 의 파일을 글자 그대로, 부록 나는 demo 의 아홉 단계를 네이티브 CLI 로 돌린 교정지로 찍는다.",
   "book": "Goethe 읽는 법",
   "manuscript": "goethe-lang/docs/guide-human.md",
   "contents": {
@@ -40,6 +40,20 @@
     {
       "chapter": 6,
       "file": "ch06.html",
+      "figures": [
+        {
+          "id": "6-1",
+          "after": {"paragraph_starts_with": "`checked`와 `tested`는 서로를 대신하지 않습니다"},
+          "show": {"dir": "goethe-lang/prototype", "file": "place_order.goethe", "part": "lifecycle"},
+          "run": ["test place_order.goethe --impl order_service_buggy.py"]
+        },
+        {
+          "id": "6-2",
+          "after": {"paragraph_starts_with": "감사 보고 아래의 신뢰 목록은 반드시 읽습니다"},
+          "show": {"dir": "goethe-lang/prototype", "file": "place_order.goethe", "part": "always"},
+          "run": ["check place_order.goethe", "test place_order.goethe --impl order_service.py", "audit place_order.goethe"]
+        }
+      ],
       "fences": [
         {"fence_starts_with": "$ python3 goethe.py check place_order.goethe", "cites": "session"}
       ]
@@ -47,6 +61,14 @@
     {
       "chapter": 7,
       "file": "ch07.html",
+      "figures": [
+        {
+          "id": "7-1",
+          "after": {"fence_starts_with": "$ python3 goethe.py questions place_order.goethe"},
+          "show": {"dir": "goethe-lang/prototype", "file": "place_order.goethe"},
+          "run": ["questions place_order.goethe"]
+        }
+      ],
       "fences": [
         {"fence_starts_with": "$ python3 goethe.py questions place_order.goethe", "cites": "session"},
         {"fence_starts_with": "examples", "cites": "excerpt", "of": "goethe-lang/prototype/place_order.goethe"}
@@ -55,6 +77,14 @@
     {
       "chapter": 8,
       "file": "ch08.html",
+      "figures": [
+        {
+          "id": "8-1",
+          "after": {"fence_starts_with": "$ python3 goethe.py diff place_order.goethe place_order_v2.goethe"},
+          "show": {"dir": "goethe-lang/prototype", "file": "place_order.goethe"},
+          "run": ["diff place_order.goethe place_order_v2.goethe"]
+        }
+      ],
       "fences": [
         {"fence_starts_with": "$ python3 goethe.py diff place_order.goethe place_order_v2.goethe", "cites": "session"},
         {"fence_starts_with": "$ sed 's/handled by RefundOrder/", "cites": "session"},
