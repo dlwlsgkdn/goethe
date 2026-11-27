@@ -20,6 +20,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import build  # noqa: E402
 import grade  # noqa: E402
+import lexicon  # noqa: E402
 import markdown  # noqa: E402
 import runner  # noqa: E402
 import slots  # noqa: E402
@@ -2490,7 +2491,9 @@ class ResultPlacesTest(unittest.TestCase):
         lines = example("place_order.goethe").split("\n")
         h = typeset.statements_html(feat, lines, result, text, "fig-t", ["assumes", "within"], only_marked=True)
         got = re.findall(r'data-statement="([^"]+)".*?<a class="mn"[^>]*>(.*?)</a><div class="res" lang="ko">(.*?)</div></div>', h, re.S)
-        self.assertEqual([(s, text_of(m)) for s, m, _r in got], [("A1", "발견"), ("L1", "발견")])
+        # 라벨은 발견이고, 감사가 없는 도판이므로 같은 방주 상자의 다음 줄에 원문의 requires 줄이 증거 표시로 있다(PG-06c)
+        self.assertEqual([(s, text_of(re.sub(r'<span class="ev".*?</span>', "", m)), text_of(re.search(r'<span class="ev".*?</span>', m).group(0)))
+                          for s, m, _r in got], [("A1", "발견", "requires monitored"), ("L1", "발견", "requires checked, monitored")])
         self.assertIn("가정 A1 이(가) 깨진 것이 관측되었습니다", text_of(got[0][2]))
         self.assertIn("기한 L1 위반", text_of(got[1][2]))
         self.assertNotIn('data-statement="A2"', h)
@@ -2622,6 +2625,248 @@ class ResultPlacesTest(unittest.TestCase):
             build.figure_commands({"show": {"file": "x"}, "run": ["format place_order.goethe"]}, where)
         with self.assertRaises(build.BuildError):
             build.figure_commands({"show": {"file": "x"}, "run": []}, where)
+
+
+# ───────────────────────── 기능 파일 전체의 조판 (4단계 PG-06c) ─────────────────────────
+
+
+def load_example(name, d=None):
+    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+        import goethe
+        return goethe.load(os.path.join(d or build.PROTOTYPE, name))
+
+
+class FeatureTypesetTest(unittest.TestCase):
+    """기능 파일 전체의 조판(설계 3.3절, 10절 4단계의 산출물): 문장, 내어 건 번호, 증거 표시, 격자, 이름 풀이. 조판 원칙 1
+    (낱말을 바꾸지 않는다)은 빌드의 대조(check_lines, check_feature_words)가 지키고, 그 대조가 실제로 멈추는지도 본다."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.chapters = build.build_chapters()
+        cls.vocab, cls.feat, _w = load_example("place_order.goethe")
+        cls.lines = example("place_order.goethe").split("\n")
+        _f, cls.states, cls.glossary = build.feature_context(os.path.join(build.PROTOTYPE, "place_order.goethe"), "시험")
+        cls.full = typeset.feature_html(cls.feat, cls.lines, "ft", glossary=cls.glossary, states=cls.states)
+
+    def test_statements_hang_their_number_and_keep_every_word(self):
+        sts = typeset.statements_of(self.feat)
+        for sec, sid, a, b in typeset.statement_spans(self.feat, self.lines):
+            with self.subTest(sid):
+                hung, body, req = typeset.statement_lines(self.lines, a, b, sid, sts[sid].get("requires"))
+                got = ([sid] if hung else []) + [w for _n, t in body for w in t.split()] + (req[1].split() if req else [])
+                want = [w for n in range(a, b + 1) for w in typeset.strip_comment(self.lines[n - 1]).split()]
+                self.assertEqual(got, want)
+                self.assertEqual(hung, sid != "T1")   # timer T1 : … 은 번호가 줄의 맨 앞이 아니다
+                self.assertEqual(req is not None, bool(sts[sid].get("requires")))
+        # I2: 이어진 줄은 첫 줄의 글이 시작하는 칸까지 들여쓰기를 걷는다
+        a = sts["I2"]["line"]
+        _h, body, req = typeset.statement_lines(self.lines, a, a + 3, "I2", sts["I2"]["requires"])
+        self.assertEqual([t for _n, t in body], ["for every stock in stocks: stock.reserved equals",
+                                                 "sum of line.quantity for line in lines of orders in AwaitingPayment, Paid",
+                                                 "where line.sku equals stock.sku"])
+        self.assertEqual(req, (a + 3, "requires checked, tested"))
+
+    def test_requires_becomes_the_evidence_in_the_margin(self):
+        h = typeset.statements_html(self.feat, self.lines, {}, "", "fig-t", ("always",))
+        for sid, block in re.findall(r'<div class="st" id="fig-t-s([^"]+)"[^>]*>(.*?)</div>', h):
+            st = typeset.statements_of(self.feat)[sid]
+            pre = re.search(r"<pre.*?</pre>", block).group(0)
+            self.assertNotIn("requires", pre)
+            ev = re.search(r'<a class="mn" href="#fig-t-s%s"[^>]*><span class="ev" lang="en" translate="no" data-line="(\d+)">(.*?)</span></a>' % sid, block)
+            self.assertIsNotNone(ev, sid)
+            self.assertEqual(ev.group(2).replace(",", " ").split()[1:], sorted(st["requires"], key=ev.group(2).index))
+            self.assertEqual(self.lines[int(ev.group(1)) - 1].strip(), ev.group(2))
+        # 감사가 있는 도판(6-2)은 감사의 표시가 그 자리에 서고 원문의 requires 줄을 따로 두지 않는다
+        f62 = re.search(r'<figure class="plate" id="fig-6-2".*?</figure>', self.chapters["ch06.html"].decode(), re.S).group(0)
+        self.assertNotIn('class="ev"', f62)
+        self.assertIn('<span class="sn" lang="en" translate="no" data-line="35">I1</span>', f62)
+        # 결과가 있는 문장은 라벨이 첫 줄이고 증거 표시는 +n 에 세지 않는다
+        self.assertEqual(text_of(typeset.margin_html([("오류", True, 0, 0)], "x", (9, "requires checked"))), "오류requires checked")
+        self.assertIn('data-marks="1"', typeset.margin_html([("오류", True, 0, 0)], "x", (9, "requires checked")))
+
+    def test_names_open_their_definitions_under_the_row(self):
+        body = self.chapters["ch06.html"].decode()
+        t61 = re.search(r'<table class="lc.*?</table>', body, re.S).group(0)
+        self.assertIn('<td>not <a class="nm" href="#fig-6-1-g-r2-all_lines_fit">all_lines_fit</a>(order)</td>', t61)
+        gloss = re.search(r'<tr class="gloss" id="fig-6-1-g-r2-all_lines_fit">.*?</tr>', t61).group(0)
+        defs = re.findall(r'<pre class="def"[^>]*data-vline="(\d+)">(.*?)</pre>', gloss)
+        # 부른 정의와, 그 정의가 부르는 정의(파서가 읽은 식에서)가 차례로 펴진다. 글은 어휘 파일의 원문이다
+        self.assertEqual([html.unescape(d).split("(")[0] for _l, d in defs],
+                         ["define all_lines_fit", "define line_fits", "define available"])
+        lex = {d["name"]: d for d in lexicon.extract(os.path.join(build.PROTOTYPE, "commerce.goethe"))["defines"]}
+        for line, d in defs:
+            name = html.unescape(d).split("(")[0].split()[1]
+            self.assertEqual(html.unescape(d), "\n".join(lex[name]["lines"]))
+            self.assertEqual(int(line), lex[name]["line"])
+        # 이름의 고리마다 과녁이 쪽에 있다. 풀이 행은 빌드가 읽는 표의 칸을 흐리지 않는다
+        p = page(body)
+        for href in re.findall(r'class="nm" href="#([^"]+)"', body):
+            self.assertIn(href, p.texts)
+        self.assertEqual(build.printed_rows(t61)["2"][3], "not all_lines_fit(order)")
+        # 정의를 부르지 않는 식에는 고리가 없다
+        self.assertEqual(typeset.link_names("always", [], "f", "r3"), "always")
+        self.assertEqual(typeset.glossed(("call", "nope", []), self.glossary), [])
+
+    def test_live_plate_has_no_names_and_no_grid(self):
+        f51 = re.search(r'<figure class="plate" id="fig-5-1".*?</figure>', self.chapters["ch05.html"].decode(), re.S).group(0)
+        self.assertNotIn('class="nm"', f51)
+        self.assertNotIn("details class=\"grid\"", f51)
+        self.assertIn('<details class="grid" id="fig-6-1-grid">', self.chapters["ch06.html"].decode())
+
+    def test_grid_lists_rows_per_state_and_event(self):
+        g = typeset.grid_html(self.feat, self.states, "fig-t")
+        self.assertIn("<summary>격자 · 상태 4 × 사건 5 = 20칸 · 빈칸 0</summary>", g)
+        rows = re.findall(r'<tr><th scope="row">([^<]+)</th>(.*?)</tr>', g)
+        self.assertEqual([r[0] for r in rows], ["Draft", "AwaitingPayment", "Paid", "Cancelled"])
+        self.assertEqual(re.findall(r'<th scope="col">([^<]+)</th>', g), list(self.feat.received))
+        cell = {st: [text_of(c) for c in re.findall(r"<td[^>]*>(.*?)</td>", cells)] for st, cells in rows}
+        self.assertEqual(cell["Draft"][0], "1 AwaitingPayment2 Draft")
+        self.assertEqual(cell["Draft"][2], "4 impossible")
+        self.assertEqual(cell["Paid"][1], "8 handled")
+        self.assertEqual(cell["Cancelled"][2], "11 Cancelled")
+        self.assertIn('<a href="#fig-t-r11">11</a>', g)
+        # 행이 빠진 진술: 빈칸은 빈 상자이고, check 의 빈칸 진단이 있으면 표의 점선 빈 행으로 간다
+        _v, feat, _w = load_example("place_order_missing_row.goethe")
+        result, _text = results_of(["check", "place_order_missing_row.goethe"])[0]
+        g = typeset.grid_html(feat, self.states, "fig-t", result)
+        self.assertIn("빈칸 1</summary>", g)
+        self.assertIn(f'<td class="void"><a href="#{typeset.cell_id("fig-t", "Cancelled", "PaymentApproved")}">'
+                      '<span class="box" lang="ko">빈칸</span></a></td>', g)
+        self.assertIn('<td class="void"><span class="box" lang="ko">빈칸</span></td>', typeset.grid_html(feat, self.states, "fig-t"))
+
+    def test_feature_typeset_keeps_the_source_order_and_every_line(self):
+        build.check_feature_words(self.feat, self.lines, self.full, "시험")
+        # 절은 원문의 차례다. lifecycle 은 표와 requires 줄과 격자, policy 는 머리와 원문의 줄이다
+        order = re.findall(r'id="ft-h-([a-z]+)"|<table class="lc', self.full)
+        self.assertEqual([o or "lifecycle" for o in order],
+                         ["assumes", "observes", "lifecycle", "always", "within", "policy", "delegated", "outside", "examples"])
+        self.assertIn('<p class="req"><span class="ev" lang="en" translate="no" data-line="32">requires checked, tested</span></p>', self.full)
+        self.assertIn('<span class="l" data-line="13">received : Submit, Cancel, PaymentApproved, PaymentDeclined, PaymentTimeout\n</span>', self.full)
+        self.assertIn('<span class="l" data-line="55">none\n</span>', self.full)
+        self.assertNotIn("조판자 주", self.full)   # 주석이 없는 파일
+
+    def test_words_check_stops_on_a_changed_or_lost_word(self):
+        for bad in (self.full.replace("stock.reserved at most stock.on_hand", "stock.reserved ≤ stock.on_hand"),
+                    self.full.replace("requires checked, tested</span></p>", "requires checked</span></p>"),
+                    re.sub(r'<span class="l" data-line="9">.*?</span>', "", self.full, flags=re.S),
+                    self.full.replace("lifecycle Order.state", "lifecycle Order")):
+            with self.assertRaises(build.BuildError):
+                build.check_feature_words(self.feat, self.lines, bad, "시험")
+        with self.assertRaises(build.BuildError):
+            build.check_lines('<span class="l" data-line="5">A1 PaymentApproved</span>', self.lines, "시험")
+
+    def test_comments_are_left_to_the_source_view(self):
+        with tempfile.TemporaryDirectory(dir=build.PROTOTYPE) as d:
+            for n in ("commerce.goethe", "small.world"):
+                shutil.copy(os.path.join(build.PROTOTYPE, n), os.path.join(d, n))
+            text = example("place_order.goethe").replace("\nalways\n", "\n-- 불변식\nalways  -- 절 머리\n", 1)
+            text = text.replace("given Inventory.I2", "given Inventory.I2   -- 재고 쪽의 불변식")
+            path = os.path.join(d, "place_order.goethe")
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(text)
+            feat, states, glossary = build.feature_context(path, "시험")
+        lines = text.split("\n")
+        h = typeset.feature_html(feat, lines, "ft", glossary=glossary, states=states)
+        build.check_feature_words(feat, lines, h, "시험")
+        self.assertIn('<p class="tnote"><span class="lab">조판자 주</span> 주석 3줄은 원문 보기에 있습니다.</p>', h)
+        for c in ("불변식", "절 머리", "재고 쪽의"):
+            self.assertNotIn(c, h)
+        self.assertIn('>given Inventory.I2\n</span>', h)
+
+    def typeset_variant(self, edit):
+        """place_order.goethe 를 edit(글 → 글)로 고친 사본을 조판하고 빌드의 낱말 대조를 돌린다. (진술, 줄, 조판) 이다."""
+        with tempfile.TemporaryDirectory(dir=build.PROTOTYPE) as d:
+            for n in ("commerce.goethe", "small.world"):
+                shutil.copy(os.path.join(build.PROTOTYPE, n), os.path.join(d, n))
+            text = edit(example("place_order.goethe"))
+            path = os.path.join(d, "place_order.goethe")
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(text)
+            out = subprocess.run([sys.executable, "goethe.py", "check", path], cwd=build.PROTOTYPE,
+                                 capture_output=True, text=True)
+            self.assertIn(out.returncode, (0, 1), out.stdout + out.stderr)   # 검사기가 읽는 원문이다
+            feat, states, glossary = build.feature_context(path, "시험")
+        lines = text.split("\n")
+        h = typeset.feature_html(feat, lines, "ft", glossary=glossary, states=states)
+        build.check_feature_words(feat, lines, h, "시험")
+        return feat, lines, h
+
+    def stmt_lines(self, h, sid):
+        block = re.search(rf'<div class="st[^"]*" id="ft-s{sid}".*?</pre>', h, re.S).group(0)
+        return [int(n) for n in re.findall(r'<span class="l" data-line="(\d+)">', block)]
+
+    def test_statement_blocks_follow_the_parser(self):
+        # 타이머는 한 줄이다: received 따위가 타이머 뒤에 와도 문장이 아닌 줄로 싣는다
+        def timer_first(t):
+            ls = t.split("\n")
+            k = next(i for i, x in enumerate(ls) if x.strip().startswith("timer T1"))
+            timer = ls.pop(k)
+            ls.insert(ls.index("observes") + 1, timer)
+            return "\n".join(ls)
+        _f, lines, h = self.typeset_variant(timer_first)
+        self.assertEqual(self.stmt_lines(h, "T1"), [13])
+        self.assertIn('<pre class="stx plain" lang="en" translate="no"><span class="l" data-line="14">received :', h)
+        # 문장 안의 none 줄은 파서가 건너뛰므로 문장의 글이 아니다
+        _f, lines, h = self.typeset_variant(lambda t: t.replace("      requires checked\n  I4", "      requires checked\n  none\n  I4"))
+        k = lines.index("  none") + 1
+        self.assertNotIn(k, self.stmt_lines(h, "I3"))
+        self.assertIn(f'<span class="l" data-line="{k}">none\n</span>', h)
+        # requires: 꼴(파서가 받는 쌍점)도 방주의 증거 표시가 된다
+        _f, lines, h = self.typeset_variant(lambda t: t.replace("      requires monitored", "      requires: monitored"))
+        self.assertIn('<span class="ev" lang="en" translate="no" data-line="7">requires: monitored</span>', h)
+
+    def test_lifecycle_tail_and_caption_spacing_do_not_stop_the_build(self):
+        # lifecycle 의 requires 줄이 둘이면(파서는 뒤의 것을 쓴다) 둘 다 표 아래에 원문 그대로 싣는다
+        feat, lines, h = self.typeset_variant(lambda t: t.replace("  requires checked, tested\n\nalways",
+                                                                  "  requires checked\n  requires checked, tested\n\nalways"))
+        self.assertEqual(len(re.findall(r'<p class="req">', h)), 2)
+        # 머리줄의 resting 목록을 쉼표 뒤 띄어쓰기 없이 써도 캡션의 대조는 멈추지 않는다
+        self.typeset_variant(lambda t: t.replace("resting: Draft, Paid, Cancelled", "resting: Draft,Paid,Cancelled"))
+
+    def test_other_worlds_are_found_for_typesetting(self):
+        for name in ("lend_book.goethe", "refund_order.goethe"):
+            with self.subTest(name):
+                path = os.path.join(build.PROTOTYPE, name)
+                feat, states, glossary = build.feature_context(path, "시험")
+                lines = example(name).split("\n")
+                build.check_feature_words(feat, lines, typeset.feature_html(feat, lines, "ft", glossary=glossary, states=states), "시험")
+
+    def test_feature_typeset_with_a_result(self):
+        # 결과를 주면: 탐색의 상태 상한은 머리에 한 번, 빠진 절의 점선 머리는 정해진 차례의 제자리
+        bound = {"code": "truncated", "label": "주의", "severity": "warning", "message": "상한", "location": {"section": "lifecycle"}}
+        miss = {"code": "missing-section", "label": "오류", "severity": "error", "message": "within 절이 없습니다",
+                "location": {"section": "within"}, "params": {"section": "within"}}
+        feat, lines, _h = self.typeset_variant(lambda t: t.replace(
+            "within\n  L1  within 35 seconds of PaymentRequested(order): order.state is one of Paid, Cancelled\n"
+            "      requires checked, monitored\n\n", ""))
+        h = typeset.feature_html(feat, lines, "ft", {"diagnostics": [bound, miss]}, "", glossary=None, states=[])
+        self.assertEqual(h.count("탐색이 상태 상한에서 멈췄습니다"), 1)
+        order = re.findall(r'id="ft-h-([a-z]+)"', h)
+        self.assertEqual(order[order.index("always") + 1], "within")
+        self.assertIn('<p class="sh missing" id="ft-h-within">', h)
+
+    def test_statement_plate_keeps_its_source_view(self):
+        f62 = re.search(r'<figure class="plate" id="fig-6-2".*?</figure>', self.chapters["ch06.html"].decode(), re.S).group(0)
+        src = page(f62).texts["fig-6-2-src"]
+        self.assertEqual(src, "\n".join(self.lines[33:48]) + "\n")
+        self.assertIn("requires checked, tested", src)
+
+    def test_appendix_a_typesets_the_feature_files_and_keeps_the_source(self):
+        body = self.chapters["appendix-a.html"].decode()
+        for name, aid in [("place_order.goethe", "a-place-order-goethe"), ("place_order_v2.goethe", "a-place-order-v2-goethe")]:
+            sec = re.search(rf'<section class="listing feature" id="{aid}".*?</section>', body, re.S).group(0)
+            self.assertIn(f'<div class="ftype" id="{aid}-t">', sec)
+            self.assertIn(f'<details class="srcview"><summary>원문</summary><div class="scroll"><pre class="src" id="{aid}-src"', sec)
+            self.assertIn(f'<details class="grid" id="{aid}-t-grid">', sec)
+        for aid in ("a-commerce-goethe", "a-small-world"):
+            sec = re.search(rf'<section class="listing" id="{aid}".*?</section>', body, re.S).group(0)
+            self.assertNotIn("ftype", sec)
+            self.assertIn("원문 그대로", sec)
+        # v2 는 11행을 지우고 12행이 PaymentApproved 를 덮는다. requires 는 I5 의 것이 tested 하나다
+        self.assertIn('<a href="#a-place-order-v2-goethe-t-r12">12</a> ignored', body)
+        self.assertIn(">requires tested</span>", body)
+        self.assertFalse(build.is_feature_file("x.goethe", "vocabulary Commerce\n"))
+        self.assertTrue(build.is_feature_file("x.goethe", "feature PlaceOrder uses Commerce\n"))
 
 
 class GradeTest(unittest.TestCase):
