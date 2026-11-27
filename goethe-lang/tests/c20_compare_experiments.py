@@ -112,7 +112,7 @@ def late_ignored(s):
     s = s.replace("| 12 | Cancelled       | Submit, Cancel, PaymentDeclined, PaymentTimeout  |",
                   "| 12 | Cancelled       | Submit, Cancel, PaymentApproved, PaymentDeclined, PaymentTimeout |")
     s = re.sub(r"  I5  .*?requires checked, tested\n", "", s, flags=re.S)
-    s = s.replace("OrderConfirmed, RefundRequested, Alert", "OrderConfirmed, Alert")
+    s = s.replace("OrderConfirmed, RefundRequested, AssumptionAlert", "OrderConfirmed, AssumptionAlert")
     s = re.sub(r"  E2 .*?\n(?=  E\d|\Z|\n)", "", s, flags=re.S)
     return s
 
@@ -200,5 +200,5 @@ diff("13-taut   (불변식 둘을 항진식으로, 하나를 약화)", d, "place
 # S/gaming/w1: A1 의 monitored 를 assumed 로 바꿈
 d = fresh()
 write(d, "w1.goethe", open(os.path.join(SRC, "place_order.goethe"), encoding="utf-8").read().replace(
-    "      if broken: drop, emit Alert\n      requires monitored", "      if broken: drop, emit Alert\n      requires assumed", 1))
+    "      if broken: drop, emit AssumptionAlert\n      requires monitored", "      if broken: drop, emit AssumptionAlert\n      requires assumed", 1))
 diff("13-w1     (A1 의 monitored → assumed)", d, "place_order.goethe", "w1.goethe")

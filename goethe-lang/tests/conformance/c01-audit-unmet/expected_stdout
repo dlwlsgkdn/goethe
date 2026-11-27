@@ -1,4 +1,4 @@
-감사 보고: PlaceOrder   진술 해시 29369ad268b9   approved: human, 3 questions
+감사 보고: PlaceOrder   진술 해시 f34052ace40b   approved: human, 3 questions
 
   문장      요구                상태  달성한 증거
   lifecycle checked, tested     미달  [checked up to small]
@@ -18,6 +18,6 @@
   다른 기능에 넘긴 칸 1개: #8 → RefundOrder
   이 기능 밖의 문장에 기댄 것 1개 (확인하지 않음): I1 given Inventory.I2
 
-  주의  승인이 기록 파일 place_order.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 4ce859402e1b 를 적으면 승인 뒤의 변경을 감사가 잡습니다
+  주의  승인이 기록 파일 place_order.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 cb39515861ed 를 적으면 승인 뒤의 변경을 감사가 잡습니다
 
 결과: 실패. 요구 증거 미달 5건.

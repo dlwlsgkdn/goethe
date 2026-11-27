@@ -1997,7 +1997,7 @@ class VocabularyPageTest(unittest.TestCase):
                 self.assertEqual(sec.count("<table"), bool(want["entities"]) + bool(want["events"]))
                 counts.append((len(want["entities"]), sum(len(f) for _e, f in want["entities"]),
                                len(want["events"]), len(want["defines"])))
-        self.assertEqual(counts, [(6, 16, 7, 7), (3, 6, 12, 7), (1, 1, 0, 0), (1, 1, 0, 0), (3, 6, 2, 2), (2, 5, 0, 4)])
+        self.assertEqual(counts, [(6, 16, 11, 7), (3, 6, 12, 7), (1, 1, 0, 0), (1, 1, 0, 0), (3, 6, 2, 2), (2, 5, 0, 4)])
         has_room = [d for _n, _s, g in self.sections for d in g["defines"] if d[1][0].startswith("define has_room")]
         self.assertEqual(len(has_room[0][1]), 3)   # 여러 줄의 정의도 줄을 그대로 둔다
 

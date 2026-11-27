@@ -37,7 +37,8 @@ class Service:
 
     # --- 주문 쪽에서 오는 사건 ---
 
-    def _on_Cancel(self, rid, r):
+    def _on_RefundCancelRequested(self, rid, r):
+        # 결제된 주문의 취소가 이 환불 자리에 온 것이다(주문 접수 8행의 Cancel 과 짝).
         if r["state"] == "NotRequested":
             r["state"] = "AwaitingRefund"
             r["submitted"] = True
@@ -49,7 +50,7 @@ class Service:
 
     def _on_RefundApproved(self, rid, r):
         if not self._answer_allowed(r):
-            return [("Alert", rid)]
+            return [("AssumptionAlert", rid)]
         r["answers"] += 1
         if r["state"] in ("AwaitingRefund", "RefundFailed"):
             # 시간 초과로 실패한 뒤에 늦게 온 승인도 돈은 돌려준 것이므로 완료로 본다.
@@ -59,7 +60,7 @@ class Service:
 
     def _on_RefundDeclined(self, rid, r):
         if not self._answer_allowed(r):
-            return [("Alert", rid)]
+            return [("AssumptionAlert", rid)]
         r["answers"] += 1
         if r["state"] == "AwaitingRefund":
             r["state"] = "RefundFailed"
@@ -70,7 +71,7 @@ class Service:
 
     def _on_RefundTimeout(self, rid, r):
         if not r["submitted"] or r["timeouts"] >= 1:
-            return [("Alert", rid)]
+            return [("AssumptionAlert", rid)]
         r["timeouts"] += 1
         if r["state"] == "AwaitingRefund":
             r["state"] = "RefundFailed"
@@ -79,5 +80,5 @@ class Service:
 
     @staticmethod
     def _answer_allowed(r):
-        # 결제사의 답은 요청 뒤에만, 승인과 거절을 합쳐 한 번만 온다. 어기면 버리고 알린다.
+        # 결제사의 답은 요청 뒤에만, 승인과 거절을 합쳐 한 번만 온다. 어기면 버리고 AssumptionAlert 로 알린다.
         return r["submitted"] and r["answers"] < 1

@@ -16,7 +16,7 @@
   "mismatch": null,
   "evidence": {
     "kind": "tested",
-    "detail": "tested 135835 cases, order_service.py@c40fa197db20",
+    "detail": "tested 135835 cases, order_service.py@8d35ea2a6a23",
     "statements": [
       "lifecycle",
       "I1",
@@ -25,7 +25,7 @@
       "I4",
       "I5"
     ],
-    "impl_hash": "c40fa197db20"
+    "impl_hash": "8d35ea2a6a23"
   },
   "spec_ok": true,
   "impl_output": {

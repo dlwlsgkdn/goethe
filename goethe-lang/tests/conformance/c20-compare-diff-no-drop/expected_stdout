@@ -2,20 +2,20 @@
 
 동작의 차이
   시나리오: PaymentApproved(o1)
-    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits Alert(o1)
+    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)
     이후: 일어날 수 없다고 진술한 칸  (lifecycle #4)
   시나리오: Cancel(o1) → PaymentApproved(o1)
-    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits Alert(o1)
-    이후: o1: Cancelled → Cancelled, emits Alert(o1), RefundRequested(o1)  (lifecycle #11, 가정 A1 위반이지만 사건을 버리지 않음)
+    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)
+    이후: o1: Cancelled → Cancelled, emits AssumptionAlert(o1), RefundRequested(o1)  (lifecycle #11, 가정 A1 위반이지만 사건을 버리지 않음)
   시나리오: Cancel(o1) → PaymentDeclined(o1)
-    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits Alert(o1)
-    이후: 무시 (emits Alert(o1))  (lifecycle #12, 가정 A1 위반이지만 사건을 버리지 않음)
+    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)
+    이후: 무시 (emits AssumptionAlert(o1))  (lifecycle #12, 가정 A1 위반이지만 사건을 버리지 않음)
   시나리오: Submit(o1) → PaymentApproved(o1) → PaymentApproved(o1)
-    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits Alert(o1)
+    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)
     이후: 일어날 수 없다고 진술한 칸  (lifecycle #10)
 
 보증의 변화
-  변경  A1: if broken 이(가) 바뀌었습니다: drop, emit Alert → emit Alert
+  변경  A1: if broken 이(가) 바뀌었습니다: drop, emit AssumptionAlert → emit AssumptionAlert
   참고  approved: 줄이 바뀌었습니다: approved: human, 3 questions → unapproved. 사람의 승인을 다시 받습니다
 
 두 진술의 자체 검사 (각자의 어휘와 범위로)

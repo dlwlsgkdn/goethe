@@ -16,7 +16,7 @@ class Service(_Correct):
 
     def _on_RefundApproved(self, rid, r):
         if not r["submitted"] or r["approvals"] >= 1:   # 버그: 거절을 세지 않는다
-            return [("Alert", rid)]
+            return [("AssumptionAlert", rid)]
         r["approvals"] += 1
         if r["state"] in ("AwaitingRefund", "RefundFailed"):
             r["state"] = "Refunded"
@@ -25,7 +25,7 @@ class Service(_Correct):
 
     def _on_RefundDeclined(self, rid, r):
         if not r["submitted"] or r["declines"] >= 1:    # 버그: 승인을 세지 않는다
-            return [("Alert", rid)]
+            return [("AssumptionAlert", rid)]
         r["declines"] += 1
         if r["state"] == "AwaitingRefund":
             r["state"] = "RefundFailed"

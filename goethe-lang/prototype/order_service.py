@@ -58,7 +58,7 @@ class Service:
 
     def _on_PaymentApproved(self, oid, o):
         if not o["requested"] or o["answered"]:
-            return [("Alert", oid)]
+            return [("AssumptionAlert", oid)]
         o["answered"] = True
         if o["state"] == "AwaitingPayment":
             o["state"] = "Paid"
@@ -70,7 +70,7 @@ class Service:
 
     def _on_PaymentDeclined(self, oid, o):
         if not o["requested"] or o["answered"]:
-            return [("Alert", oid)]
+            return [("AssumptionAlert", oid)]
         o["answered"] = True
         if o["state"] == "AwaitingPayment":
             return self._cancel_and_release(oid, o)
@@ -80,7 +80,7 @@ class Service:
 
     def _on_PaymentTimeout(self, oid, o):
         if not o["requested"] or o["timed_out"]:
-            return [("Alert", oid)]
+            return [("AssumptionAlert", oid)]
         o["timed_out"] = True
         if o["state"] == "AwaitingPayment":
             return self._cancel_and_release(oid, o)

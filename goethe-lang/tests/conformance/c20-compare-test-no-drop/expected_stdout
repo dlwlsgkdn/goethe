@@ -2,7 +2,7 @@
 
 불일치 발견  (가장 짧은 반례, 사건 2개)
   시나리오          : Cancel(o1) → PaymentApproved(o1)
-  진술이 요구하는 것: o1: Cancelled → Cancelled, emits Alert(o1), RefundRequested(o1)  (lifecycle #11, 가정 A1 위반이지만 사건을 버리지 않음)
-  구현이 한 것      : emits Alert(o1)
+  진술이 요구하는 것: o1: Cancelled → Cancelled, emits AssumptionAlert(o1), RefundRequested(o1)  (lifecycle #11, 가정 A1 위반이지만 사건을 버리지 않음)
+  구현이 한 것      : emits AssumptionAlert(o1)
 
 결과: 실패. 증거를 기록하지 않았습니다.

@@ -155,7 +155,7 @@ def late_ignored(s):
     s = s.replace("| 12 | Cancelled       | Submit, Cancel, PaymentDeclined, PaymentTimeout  |",
                   "| 12 | Cancelled       | Submit, Cancel, PaymentApproved, PaymentDeclined, PaymentTimeout |")
     s = re.sub(r"  I5  .*?requires checked, tested\n", "", s, flags=re.S)
-    s = s.replace("OrderConfirmed, RefundRequested, Alert", "OrderConfirmed, Alert")
+    s = s.replace("OrderConfirmed, RefundRequested, AssumptionAlert", "OrderConfirmed, AssumptionAlert")
     s = re.sub(r"  E2 .*?\n(?=  E\d|\Z|\n)", "", s, flags=re.S)
     return s
 edit(d, "place_order.goethe", late_ignored)

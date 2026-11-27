@@ -111,7 +111,7 @@ Goethe의 단어는 뜻이 하나입니다. 일상어의 느낌으로 읽으면 
 $ python3 goethe.py check place_order.goethe
 $ python3 goethe.py test place_order.goethe --impl order_service.py
 $ python3 goethe.py audit place_order.goethe
-  I5        checked, tested     충족  [checked up to small; tested 135835 cases, order_service.py@c40fa197db20]
+  I5        checked, tested     충족  [checked up to small; tested 135835 cases, order_service.py@8d35ea2a6a23]
 ```
 
 I5는 두 가지 증거를 요구했고 둘 다 갖췄습니다. `checked up to small`은 `small.world`의 범위에서 검사했다는 뜻입니다. `@` 뒤는 검사한 구현의 해시입니다. 구현이나 진술이 바뀌면 이 증거는 무효가 됩니다. 감사는 장부에 적힌 것을 믿지 않고, 장부에 적힌 실행으로 `check`, `test`, `monitor`를 다시 돌려 같은 증거가 나오는지 봅니다. 손으로 고친 장부의 증거는 다시 돌려 같은 증거가 나오지 않으면 무효가 됩니다. 장부에서 실행의 기록을 지우는 것은 감사가 알아채지 못합니다. 장부(`.goethe-evidence.json`)는 기능의 이름마다 하나씩 기록하므로, 같은 폴더에서 같은 이름의 기능 사본에 명령을 돌리면 원본의 기록이 덮어써집니다.
@@ -350,6 +350,6 @@ python3 goethe.py questions place_order.goethe --world ex4.world
 
 1. 6행에 따라 취소되고 재고가 풀립니다. 그 뒤의 승인은 11행에 따라 환불 요청을 내보냅니다.
 2. 9행에 따라 무시됩니다.
-3. 4행은 이 칸이 불가능하다고 말합니다. 근거는 A1, T1, I4입니다. 그래도 일어난다면 A1이 깨진 것이고, A1의 `if broken`에 따라 사건을 버리고 `Alert`를 내보냅니다.
+3. 4행은 이 칸이 불가능하다고 말합니다. 근거는 A1, T1, I4입니다. 그래도 일어난다면 A1이 깨진 것이고, A1의 `if broken`에 따라 사건을 버리고 `AssumptionAlert`를 내보냅니다.
 4. A의 재고 3개가 o1의 2개와 o2의 1개로 모두 예약되어 있습니다. o3는 2행에 따라 거절됩니다.
 5. 이 기능은 말하지 않습니다. 8행이 `RefundOrder` 기능으로 넘깁니다. 그 기능의 진술을 봐야 합니다.

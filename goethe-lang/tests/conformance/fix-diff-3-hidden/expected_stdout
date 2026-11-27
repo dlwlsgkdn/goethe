@@ -5,7 +5,7 @@
 
 보증의 변화
   변경  I1: 문장이 바뀌었습니다
-  변경  observes: emitted 이(가) 바뀌었습니다: Alert, OrderConfirmed, OrderRejected, PaymentRequested, RefundRequested, StockReleased, StockReserved → Alert, OrderConfirmed, PaymentRequested, RefundRequested, StockReleased, StockReserved
+  변경  observes: emitted 이(가) 바뀌었습니다: AssumptionAlert, OrderConfirmed, OrderRejected, PaymentRequested, RefundRequested, StockReleased, StockReserved → AssumptionAlert, OrderConfirmed, PaymentRequested, RefundRequested, StockReleased, StockReserved
   변경  어휘 파일의 내용이 바뀌었습니다: commerce.goethe → new/commerce.goethe (줄 2개)
   변경  범위 파일의 내용이 바뀌었습니다: small.world → new/small.world (줄 4개)
 
