@@ -385,6 +385,21 @@ SHEET_LABELS_JS = """(three) => {
   return {bad: bad.slice(0, 5), n: seen.length, xs: [...new Set(seen)]};
 }"""
 
+# 인쇄의 글 크기: 그려진 글 가운데 머리(h1~h3) 밖에서 본문(body)보다 큰 글자 크기를 가진 것
+PRINT_SIZES_JS = """() => {
+  const body = parseFloat(getComputedStyle(document.body).fontSize), big = [];
+  let n = 0;
+  for (const e of document.querySelectorAll('main *')) {
+    if (!e.getClientRects().length || e.closest('h1, h2, h3')) continue;
+    const own = [...e.childNodes].some((t) => t.nodeType === 3 && t.textContent.trim());
+    if (!own) continue;
+    n += 1;
+    const sz = parseFloat(getComputedStyle(e).fontSize);
+    if (sz > body + 0.01) big.push(`${e.tagName.toLowerCase()}${e.className && typeof e.className === 'string' ? '.' + e.className.split(' ')[0] : ''} ${sz}px`);
+  }
+  return {body: body + 'px', bg: getComputedStyle(document.body).backgroundColor, n, big: [...new Set(big)].slice(0, 6)};
+}"""
+
 OPEN_READING_JS = """() => { const d = document.querySelector('details.reading'); if (!d) return false; d.open = true; return true; }"""
 READING_KEY = "goethe-book:reading"
 
@@ -448,6 +463,26 @@ def run_book_reflow(browser, base):
             out.append({"name": name, "ok": False, "detail": f"{type(e).__name__}: {e}"[:500]})
         finally:
             ctx.close()
+    # 인쇄: 머리(h1~h3)가 아닌 글이 종이의 본문보다 크지 않다. Chromium 의 인쇄는 A4 의 폭(793px)으로 미디어 쿼리를 본다
+    name = "책을 인쇄할 때 머리가 아닌 글이 본문보다 크지 않다 (A4 폭, 어두운 지면을 골라 둔 채)"
+    ctx = browser.new_context(viewport={"width": 793, "height": 1122}, color_scheme="dark")
+    try:
+        ctx.add_init_script(f"try {{ localStorage.setItem({json.dumps(READING_KEY)}, JSON.stringify({{theme: 'dark'}})); }} catch (e) {{}}")
+        page = ctx.new_page()
+        page.emulate_media(media="print")
+        bad, n = [], 0
+        for pname in pages:
+            page.goto(base + pname)
+            page.evaluate(FONTS_READY_JS)
+            m = page.evaluate(PRINT_SIZES_JS)
+            n += m["n"]
+            if m["big"] or m["bg"] != "rgb(255, 255, 255)":
+                bad.append(f"{pname}: 본문 {m['body']} · 지면 {m['bg']} · 본문보다 큰 글 {m['big']}")
+        out.append({"name": name, "ok": not bad and n > 0, "detail": "\n".join(bad) or f"쪽 {len(pages)}개의 글 {n:,}개 모두 본문 이하, 흰 종이"})
+    except Exception as e:  # noqa: BLE001
+        out.append({"name": name, "ok": False, "detail": f"{type(e).__name__}: {e}"[:500]})
+    finally:
+        ctx.close()
     # 대비
     for scheme, theme in (("light", None), ("dark", None), ("dark", "light"), ("light", "dark")):
         what = {None: "기기의 설정", "light": "읽기 설정의 밝은 지면", "dark": "읽기 설정의 어두운 지면"}[theme]

@@ -760,6 +760,10 @@ table.lc tr.res .cmp { font-family: var(--serif); white-space: normal; }
   .tb, .audit table.tb { font-size: 9.5pt; }
   table.lc tr.res td, .res, :is(.stmts, .places, .audit, .diff, .qs) .res, .cmp, .verdict, .usage, .exs, .diff { font-size: 9.5pt; }
   .trust { font-size: 10.5pt; }   /* 신뢰 목록은 본문 크기(설계 3.4절 표의 8) */
+  /* 화면에서 본문(18px)보다 작게 둔 보조의 글(캡션, 자리, 요약 줄, 판권의 문단, 차례의 머리)도 종이의 본문보다 크지 않게 */
+  figure.plate figcaption, .appendix p.src, .imprint-page > section > p, .away, details.srcview > summary, details.grid > summary,
+  .qs .qhead, .qs .qh, .places .pk, .tnote, .contents > .imprint, .contents > p.lede, .contents .others span, .colophon { font-size: 9.5pt; }
+  .contents > .stamp, .contents .book-toc ol { font-size: 10.5pt; }
   .runhead, details.reading, .pager, figure.plate .side, .proof .view, .proof .band, .engnote { display: none !important; }
   main { padding-bottom: 0; }
   h1 { margin-top: 0; }
