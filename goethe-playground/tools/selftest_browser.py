@@ -368,6 +368,23 @@ CONTRAST_JS = """() => {
 
 PAPER = {"light": "rgb(250, 247, 240)", "dark": "rgb(27, 26, 23)"}   # 설계 3.2절의 미색과 어두운 지면
 
+# 별지의 문장 라벨(a.mn)이 놓인 곳: 1248px 부터는 별지의 방주 단(별지의 오른쪽 끝 - 24 - 288px), 그보다 좁으면 그 문장 아래
+# (진술 단의 첫 칸). 둘이 아니면 그 라벨을 낸다
+SHEET_LABELS_JS = """(three) => {
+  const bad = [], seen = [];
+  for (const f of document.querySelectorAll('.listing.feature > .ftype')) {
+    const fr = f.getBoundingClientRect(), c = getComputedStyle(f);
+    const colLeft = fr.left + parseFloat(c.paddingLeft);
+    for (const a of f.querySelectorAll('.stmts a.mn')) {
+      const r = a.getBoundingClientRect();
+      const want = three ? fr.right - 24 - 288 : colLeft;
+      seen.push(Math.round(r.left));
+      if (Math.abs(r.left - want) > 1 || (three && Math.abs(r.width - 288) > 1)) bad.push(`${a.closest('.st') ? a.closest('.st').id : f.id}: ${Math.round(r.left)} (바람 ${Math.round(want)})`);
+    }
+  }
+  return {bad: bad.slice(0, 5), n: seen.length, xs: [...new Set(seen)]};
+}"""
+
 OPEN_READING_JS = """() => { const d = document.querySelector('details.reading'); if (!d) return false; d.open = true; return true; }"""
 READING_KEY = "goethe-book:reading"
 
@@ -416,6 +433,21 @@ def run_book_reflow(browser, base):
         out.append({"name": name, "ok": False, "detail": f"{type(e).__name__}: {e}"[:500]})
     finally:
         ctx.close()
+    # 별지의 문장 라벨: 1440px 은 방주 단, 1024px 은 그 문장 아래(설계 3.7절)
+    for w, three in ((1440, True), (1024, False)):
+        name = f"책 폭 {w}px: 부록 가의 별지에서 문장의 라벨이 " + ("별지의 방주 단에 선다" if three else "그 문장 아래에 접힌다")
+        ctx = browser.new_context(viewport={"width": w, "height": 900})
+        try:
+            page = ctx.new_page()
+            page.goto(base + "appendix-a.html")
+            page.evaluate(FONTS_READY_JS)
+            m = page.evaluate(SHEET_LABELS_JS, three)
+            out.append({"name": name, "ok": m["n"] > 0 and not m["bad"],
+                        "detail": f"라벨 {m['n']}개, x {m['xs']}" + (f" · 어긋남 {m['bad']}" if m["bad"] else "")})
+        except Exception as e:  # noqa: BLE001
+            out.append({"name": name, "ok": False, "detail": f"{type(e).__name__}: {e}"[:500]})
+        finally:
+            ctx.close()
     # 대비
     for scheme, theme in (("light", None), ("dark", None), ("dark", "light"), ("light", "dark")):
         what = {None: "기기의 설정", "light": "읽기 설정의 밝은 지면", "dark": "읽기 설정의 어두운 지면"}[theme]

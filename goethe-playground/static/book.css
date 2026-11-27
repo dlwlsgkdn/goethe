@@ -668,7 +668,9 @@ table.grid td.void .box { display: inline-block; width: 4ch; height: 1.1em; vert
 .appendix .listing.feature > .ftype .st:not(.nh) > .sn { text-align: right; padding-right: 12px; }
 /* 1000px 부터 판의 방주 단에 놓던 라벨은 별지에서는 별지의 방주 단(1248px 부터)에만 놓는다 */
 .appendix .listing.feature > .ftype table.lc :is(td, th):last-child { position: static; }
-.appendix .listing.feature > .ftype :is(table.lc:not(.wide), .stmts) a.mn { position: static; width: max-content; max-width: 100%; margin: 2px 0 0; }
+/* 선택자를 둘로 나눠 쓴다. :is() 는 가장 무거운 인자의 무게를 받아 아래 1248px 의 문장 라벨 규칙을 이겨 버린다 */
+.appendix .listing.feature > .ftype table.lc:not(.wide) a.mn { position: static; width: max-content; max-width: 100%; margin: 2px 0 0; }
+.appendix .listing.feature > .ftype .stmts a.mn { position: static; width: max-content; max-width: 100%; margin: 2px 0 0; }
 @container page (min-width: 768px) {
   .appendix .listing.feature > .ftype { --num: 88px; }
 }
@@ -756,7 +758,8 @@ table.lc tr.res .cmp { font-family: var(--serif); white-space: normal; }
   body { font-size: 10.5pt; line-height: 1.75; background: var(--paper); }
   /* 화면에서 px 로 둔 표와 결과의 글은 종이의 본문(10.5pt)보다 크지 않게 줄인다 */
   .tb, .audit table.tb { font-size: 9.5pt; }
-  table.lc tr.res td, .res, .cmp, .verdict, .usage, .exs, .diff { font-size: 9.5pt; }
+  table.lc tr.res td, .res, :is(.stmts, .places, .audit, .diff, .qs) .res, .cmp, .verdict, .usage, .exs, .diff { font-size: 9.5pt; }
+  .trust { font-size: 10.5pt; }   /* 신뢰 목록은 본문 크기(설계 3.4절 표의 8) */
   .runhead, details.reading, .pager, figure.plate .side, .proof .view, .proof .band, .engnote { display: none !important; }
   main { padding-bottom: 0; }
   h1 { margin-top: 0; }

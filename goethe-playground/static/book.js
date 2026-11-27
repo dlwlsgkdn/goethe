@@ -129,7 +129,13 @@ function attachReading() {
   if (ban) r.insertBefore(d, ban), r.insertBefore(document.createTextNode(" · "), ban);
   else r.append(" · ", d);
   // 펼친 판은 Esc 와 바깥 누름으로 닫는다. 닫을 때 Esc 면 표지로 초점을 돌린다
-  d.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && d.open) { d.open = false; sum.focus(); } });
+  // 마우스로 연 판에서 초점이 판 밖(본문)에 있어도 Esc 가 닫도록 문서에서 듣는다(Safari 와 macOS 의 Firefox 는 누른 표지에 초점을 주지 않는다)
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key !== "Escape" || !d.open) return;
+    const inside = d.contains(document.activeElement);
+    d.open = false;
+    if (inside) sum.focus();
+  });
   document.addEventListener("click", (ev) => { if (d.open && !d.contains(ev.target)) d.open = false; });
   // 초점이 판 밖으로 나가면(Tab) 닫는다. 펼친 판이 초점을 받은 본문을 덮지 않게 한다
   d.addEventListener("focusout", (ev) => { if (d.open && ev.relatedTarget && !d.contains(ev.relatedTarget)) d.open = false; });
