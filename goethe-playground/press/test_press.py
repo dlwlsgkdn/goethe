@@ -2395,9 +2395,10 @@ class PlateTest(unittest.TestCase):
         self.assertEqual(rows, [str(n) for n in range(1, 13)])
         self.assertEqual([a["data-in"] for t, a in self.page.order if t == "tbody" and "data-in" in a],
                          ["Draft", "AwaitingPayment", "Paid", "Cancelled"])
-        # 스크립트는 살아 있는 도판의 book.js 하나이고(PG-05c), 쪽에는 단추도 이벤트 속성도 없다. 단추는 그 스크립트가
-        # 붙이므로 스크립트가 꺼진 화면에 죽은 단추가 남지 않는다(설계 3.2절 "살아 있는 자리")
-        self.assertEqual([a for t, a in self.page.order if t == "script"], [{"type": "module", "src": "static/book.js"}])
+        # 스크립트는 쪽 머리의 짧은 스크립트(읽기 설정의 값을 첫 그림 전에 담. PG-06d)와 살아 있는 도판의 book.js 하나이고
+        # (PG-05c), 쪽에는 단추도 이벤트 속성도 없다. 단추는 그 스크립트가 붙이므로 스크립트가 꺼진 화면에 죽은 단추가
+        # 남지 않는다(설계 3.2절 "살아 있는 자리")
+        self.assertEqual([a for t, a in self.page.order if t == "script"], [{}, {"type": "module", "src": "static/book.js"}])
         self.assertEqual([t for t, _ in self.page.order if t in ("button", "input", "textarea", "select")], [])
         self.assertNotRegex(self.html, r"\son[a-z]+=")
 
