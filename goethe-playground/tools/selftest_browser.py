@@ -21,6 +21,13 @@ PR 마다는 돌지 않는다(최상위 CONVENTIONS.md 의 "검사").
      지운 교정 상태에서도 잰다.
   6. 책의 5장을 같은 세 폭으로 열어 글꼴 요청이 모두 같은 출처이고 전송 합계가 1.5MB(1,500,000바이트) 이하인지,
      본명조(Noto Serif KR)의 조각이 실제로 받아져 쓰이고 받지 못한 글꼴이 없는지 본다(3단계 조건 6의 나머지. PG-05d).
+  7. 책의 쪽 모두를 320px 폭(과 200% 확대에 맞먹는 640px 폭)으로 열어 쪽 전체의 가로 스크롤이 없는지(표와 코드 블록
+     안은 예외), 읽기 설정을 펼친 채로도 그런지 보고, 부록 가를 1024px 폭으로 열어 별지(기능 파일 전체의 조판)의 진술 단이 판면(612px) 이상이고 별지가 창을
+     넘지 않는지 잰다. 읽기 설정으로 고른 지면이 book.js 없이 쪽 머리의 짧은 스크립트만으로 드는지 본다. 쪽마다 글(제목, 문단, 목록, 표, 원문, 교정지, 캡션)의 글자색과 지면색의 대비가 모두 4.5:1 이상인지 밝은 지면, 어두운 지면(기기의 설정),
+     읽기 설정으로 고른 지면에서 잰다(10절 4단계 완료 조건 5. PG-06d).
+  8. 스크립트를 끈 브라우저로 책의 쪽 모두를 390, 1024px 폭으로 열어 쪽의 글(제목, 문단, 목록, 표, 원문과 교정지, 도판의
+     판정 줄)이 모두 그려지고, 스크립트가 붙이는 것(단추, 읽기 설정)이 없고, 쪽 사이의 고리가 모두 있는 쪽을 가리키는지
+     본다(10절 4단계 완료 조건 6. PG-06d).
 
 쓰는 법 (Playwright 가 필요합니다. Actions 의 작업은 판을 고정해 설치합니다):
     pip install playwright==1.59.0 && python3 -m playwright install --with-deps chromium
@@ -202,7 +209,9 @@ MARGIN_JS = """(sel) => {
 # 방주의 견본(조건 3의 견본: 2행의 조건을 틀리게 고쳐 한 행에 결과 넷이 몰리는 경우)을 5장의 도판 5-1 뒤에 넣는다.
 # 견본은 책에 싣지 않으므로 빌드의 함수(press/build.py 의 margin_specimen)로 그 자리에서 짓는다
 INSERT_JS = """(h) => { document.getElementById('fig-5-1').insertAdjacentHTML('afterend', h); return true; }"""
-MARGIN_PAGES = [("ch05.html", "figure.plate"), ("ch06.html", "figure.plate"), ("appendix-b.html", "section.step")]   # 방주가 있는 쪽
+# 방주가 있는 쪽. 부록 가는 별지(기능 파일 전체의 조판)의 방주 단에 증거 표시가 있다(PG-06c 가 넘기고 PG-06d 가 더함)
+MARGIN_PAGES = [("ch05.html", "figure.plate"), ("ch06.html", "figure.plate"), ("appendix-b.html", "section.step"),
+                ("appendix-a.html", "div.ftype")]
 
 
 def specimen_html():
@@ -299,6 +308,304 @@ def run_book_fonts(browser, base):
     return out
 
 
+# ───────────── 4단계 조건 5와 6 (PG-06d): 폭별 배치, 별지, 대비, 스크립트 없이 읽기 ─────────────
+
+def book_pages():
+    """책의 쪽 파일들(차례, 장, 뒷붙이, 부록, 판권). 조판 지시서(manuscript/imposition.json)의 차례다."""
+    with open(os.path.join(os.path.dirname(HERE), "manuscript", "imposition.json"), encoding="utf-8") as fh:
+        imp = json.load(fh)
+    return (["index.html"] + [c["file"] for c in imp["chapters"]] + [b["file"] for b in imp["back"]]
+            + [a["file"] for a in imp["appendices"]] + [imp["colophon"]["file"]])
+
+
+# 쪽 전체의 가로 넘침. 넘친 요소가 블록 안에서 가로로 미는 곳(overflow-x 가 auto 나 scroll) 안에 있으면 예외다(조건 5의 괄호).
+# 닫힌 <details> 의 안(표지 말고)은 그려지지 않으므로 보지 않는다(브라우저가 상자를 셈해 두기도 한다)
+REFLOW_JS = """() => {
+  const d = document.documentElement, over = [];
+  for (const e of document.querySelectorAll('body *')) {
+    const fold = e.parentElement && e.parentElement.closest('details');
+    if (fold && !fold.open && !e.closest('summary')) continue;
+    const r = e.getBoundingClientRect();
+    if (!r.width || r.right <= innerWidth + 0.5 && r.left >= -0.5) continue;
+    let p = e.parentElement, inner = false;
+    while (p && p !== document.body) { const o = getComputedStyle(p).overflowX; if (o === 'auto' || o === 'scroll') { inner = true; break; } p = p.parentElement; }
+    if (!inner) over.push(`${e.tagName.toLowerCase()}${e.className && typeof e.className === 'string' ? '.' + e.className.split(' ')[0] : ''} ${Math.round(r.left)}..${Math.round(r.right)}px`);
+  }
+  // 접어 둔 이름 풀이(과녁일 때만 보임)가 그려졌는가. 좁은 폭의 쌓은 표가 그것을 펴 버린 적이 있다(PG-06d 의 검토)
+  const gloss = [...document.querySelectorAll('.gloss')].filter((g) => !g.matches(':target') && g.getClientRects().length).length;
+  return {w: d.clientWidth, scrollW: d.scrollWidth, over: over.slice(0, 4), gloss};
+}"""
+
+# 별지: 진술 단(별지의 내용 상자. 번호 단과 방주 단을 뺀 폭)과 별지 상자
+SHEET_JS = """() => [...document.querySelectorAll('.listing.feature > .ftype')].map((e) => {
+  const r = e.getBoundingClientRect(), c = getComputedStyle(e);
+  const col = e.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight);
+  const kids = [...e.querySelectorAll(':scope > *')].map((k) => k.getBoundingClientRect()).filter((k) => k.width);
+  const out = kids.filter((k) => k.left < r.left - 0.5 || k.right > r.right + 0.5).length;
+  return {id: e.id, left: r.left, right: r.right, column: col, out};
+})"""
+
+# 대비: 쪽의 글(제목, 문단, 목록, 표의 칸, 원문과 교정지, 캡션, 고리와 방주의 라벨, 별색의 라벨 낱말, 문장 번호)마다 글자색과 그 뒤의 지면색의 대비를 재어 가장 낮은 것을 낸다.
+# 지면색은 그 요소에서 위로 올라가며 처음 칠한 배경이다. 그려지지 않은 것(접어 둔 것)은 뺀다
+CONTRAST_JS = """() => {
+  const rgb = (s) => (s.match(/[\\d.]+/g) || []).slice(0, 4).map(Number);
+  const lum = ([r, g, b]) => [r, g, b].map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; })
+    .reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const paper = (e) => { for (let p = e; p; p = p.parentElement) { const c = rgb(getComputedStyle(p).backgroundColor);
+    if (c.length === 3 || (c.length === 4 && c[3] > 0)) return c; } return [255, 255, 255]; };
+  let worst = null, n = 0;
+  for (const e of document.querySelectorAll('main article :is(p, li, th, td, pre, h1, h2, h3, figcaption, caption, summary, a, .lab, .sn, .ev, .k)')) {
+    if (!e.getClientRects().length || !e.textContent.trim() || getComputedStyle(e).visibility === 'hidden') continue;
+    const fg = rgb(getComputedStyle(e).color), bg = paper(e);
+    const [a, b] = [lum(fg), lum(bg)].sort((x, y) => y - x);
+    const r = (a + 0.05) / (b + 0.05);
+    n += 1;
+    if (!worst || r < worst.ratio) worst = {ratio: r, fg: getComputedStyle(e).color, bg: `rgb(${bg.slice(0, 3).join(', ')})`, what: e.tagName.toLowerCase() + (e.className ? '.' + e.className : '')};
+  }
+  const body = getComputedStyle(document.body);
+  return Object.assign(worst || {ratio: 0}, {n, body: `${body.color} / ${body.backgroundColor}`});
+}"""
+
+PAPER = {"light": "rgb(250, 247, 240)", "dark": "rgb(27, 26, 23)"}   # 설계 3.2절의 미색과 어두운 지면
+
+# 별지의 문장 라벨(a.mn)이 놓인 곳: 1248px 부터는 별지의 방주 단(별지의 오른쪽 끝 - 24 - 288px), 그보다 좁으면 그 문장 아래
+# (진술 단의 첫 칸). 둘이 아니면 그 라벨을 낸다
+SHEET_LABELS_JS = """(three) => {
+  const bad = [], seen = [];
+  for (const f of document.querySelectorAll('.listing.feature > .ftype')) {
+    const fr = f.getBoundingClientRect(), c = getComputedStyle(f);
+    const colLeft = fr.left + parseFloat(c.paddingLeft);
+    for (const a of f.querySelectorAll('.stmts a.mn')) {
+      const r = a.getBoundingClientRect();
+      const want = three ? fr.right - 24 - 288 : colLeft;
+      seen.push(Math.round(r.left));
+      if (Math.abs(r.left - want) > 1 || (three && Math.abs(r.width - 288) > 1)) bad.push(`${a.closest('.st') ? a.closest('.st').id : f.id}: ${Math.round(r.left)} (바람 ${Math.round(want)})`);
+    }
+  }
+  return {bad: bad.slice(0, 5), n: seen.length, xs: [...new Set(seen)]};
+}"""
+
+# 인쇄의 글 크기: 그려진 글 가운데 머리(h1~h3) 밖에서 본문(body)보다 큰 글자 크기를 가진 것
+PRINT_SIZES_JS = """() => {
+  const body = parseFloat(getComputedStyle(document.body).fontSize), big = [];
+  let n = 0;
+  for (const e of document.querySelectorAll('main *')) {
+    if (!e.getClientRects().length || e.closest('h1, h2, h3')) continue;
+    const own = [...e.childNodes].some((t) => t.nodeType === 3 && t.textContent.trim());
+    if (!own) continue;
+    n += 1;
+    const sz = parseFloat(getComputedStyle(e).fontSize);
+    if (sz > body + 0.01) big.push(`${e.tagName.toLowerCase()}${e.className && typeof e.className === 'string' ? '.' + e.className.split(' ')[0] : ''} ${sz}px`);
+  }
+  return {body: body + 'px', bg: getComputedStyle(document.body).backgroundColor, n, big: [...new Set(big)].slice(0, 6)};
+}"""
+
+OPEN_READING_JS = """() => { const d = document.querySelector('details.reading'); if (!d) return false; d.open = true; return true; }"""
+READING_KEY = "goethe-book:reading"
+
+
+def run_book_reflow(browser, base):
+    """4단계 조건 5: 320px 에서 쪽 전체의 가로 스크롤이 없음(읽기 설정을 펼친 채로도), 1024px 에서 별지의 진술 단이 612px 이상이고
+    가로 넘침이 없음, 본문 대비가 4.5:1 이상(밝은 지면, 어두운 지면, 읽기 설정으로 고른 지면)."""
+    out, pages = [], book_pages()
+    # 320px(조건 5. 1280px 창의 400% 확대와 같은 폭)과 640px(설계 3.8절의 200% 확대)
+    for w, what in ((320, "조건 5"), (640, "200% 확대")):
+        bad, rows = [], []
+        ctx = browser.new_context(viewport={"width": w, "height": 720})
+        try:
+            page = ctx.new_page()
+            for name in pages:
+                page.goto(base + name)
+                page.evaluate(FONTS_READY_JS)
+                m = page.evaluate(REFLOW_JS)
+                opened = page.evaluate(OPEN_READING_JS)
+                m2 = page.evaluate(REFLOW_JS) if opened else {"scrollW": 0, "w": 0, "over": []}
+                if m["scrollW"] > m["w"] or m["over"] or m2["scrollW"] > m2["w"] or m2["over"] or not opened or m["gloss"]:
+                    bad.append(f"{name}: 쪽 폭 {m['scrollW']}/{m['w']}px {m['over']} · 읽기 설정을 편 채 {m2['scrollW']}/{m2['w']}px {m2['over']}"
+                               + ("" if opened else " · 읽기 설정이 없음") + (f" · 과녁이 아닌데 펴진 이름 풀이 {m['gloss']}" if m["gloss"] else ""))
+                rows.append(name)
+        except Exception as e:  # noqa: BLE001
+            bad.append(f"{type(e).__name__}: {e}"[:300])
+        finally:
+            ctx.close()
+        out.append({"name": f"책 폭 {w}px({what}): 쪽 전체의 가로 스크롤이 없고 접어 둔 이름 풀이가 펴지지 않았다 (표와 코드 블록 안은 예외, 읽기 설정을 편 채로도)",
+                    "ok": not bad and len(rows) == len(pages), "detail": "\n".join(bad) or f"쪽 {len(rows)}개 모두 넘침 없음"})
+    # 1024px 의 별지
+    name = "책 폭 1024px: 부록 가의 별지의 진술 단이 판면(612px) 이상이고 가로 넘침이 없다"
+    ctx = browser.new_context(viewport={"width": 1024, "height": 768})
+    try:
+        page = ctx.new_page()
+        page.goto(base + "appendix-a.html")
+        page.evaluate(FONTS_READY_JS)
+        sheets = page.evaluate(SHEET_JS)
+        m = page.evaluate(REFLOW_JS)
+        ok = (bool(sheets) and all(x["column"] >= 612 and x["left"] >= -0.5 and x["right"] <= m["w"] + 0.5 and not x["out"] for x in sheets)
+              and m["scrollW"] <= m["w"] and not m["over"])
+        out.append({"name": name, "ok": ok, "detail": " · ".join(
+            f"{x['id']}: 진술 단 {x['column']:.0f}px, 별지 {x['left']:.0f}..{x['right']:.0f}px, 넘친 자식 {x['out']}" for x in sheets)
+            + f" · 쪽 폭 {m['scrollW']}/{m['w']}px" + (f" · 넘침 {m['over']}" if m["over"] else "")})
+    except Exception as e:  # noqa: BLE001
+        out.append({"name": name, "ok": False, "detail": f"{type(e).__name__}: {e}"[:500]})
+    finally:
+        ctx.close()
+    # 별지의 문장 라벨: 1440px 은 방주 단, 1024px 은 그 문장 아래(설계 3.7절)
+    for w, three in ((1440, True), (1024, False)):
+        name = f"책 폭 {w}px: 부록 가의 별지에서 문장의 라벨이 " + ("별지의 방주 단에 선다" if three else "그 문장 아래에 접힌다")
+        ctx = browser.new_context(viewport={"width": w, "height": 900})
+        try:
+            page = ctx.new_page()
+            page.goto(base + "appendix-a.html")
+            page.evaluate(FONTS_READY_JS)
+            m = page.evaluate(SHEET_LABELS_JS, three)
+            out.append({"name": name, "ok": m["n"] > 0 and not m["bad"],
+                        "detail": f"라벨 {m['n']}개, x {m['xs']}" + (f" · 어긋남 {m['bad']}" if m["bad"] else "")})
+        except Exception as e:  # noqa: BLE001
+            out.append({"name": name, "ok": False, "detail": f"{type(e).__name__}: {e}"[:500]})
+        finally:
+            ctx.close()
+    # 인쇄: 머리(h1~h3)가 아닌 글이 종이의 본문보다 크지 않다. Chromium 의 인쇄는 A4 의 폭(793px)으로 미디어 쿼리를 본다
+    name = "책을 인쇄할 때 머리가 아닌 글이 본문보다 크지 않다 (A4 폭, 어두운 지면을 골라 둔 채)"
+    ctx = browser.new_context(viewport={"width": 793, "height": 1122}, color_scheme="dark")
+    try:
+        ctx.add_init_script(f"try {{ localStorage.setItem({json.dumps(READING_KEY)}, JSON.stringify({{theme: 'dark'}})); }} catch (e) {{}}")
+        page = ctx.new_page()
+        page.emulate_media(media="print")
+        bad, n = [], 0
+        for pname in pages:
+            page.goto(base + pname)
+            page.evaluate(FONTS_READY_JS)
+            m = page.evaluate(PRINT_SIZES_JS)
+            n += m["n"]
+            if m["big"] or m["bg"] != "rgb(255, 255, 255)":
+                bad.append(f"{pname}: 본문 {m['body']} · 지면 {m['bg']} · 본문보다 큰 글 {m['big']}")
+        out.append({"name": name, "ok": not bad and n > 0, "detail": "\n".join(bad) or f"쪽 {len(pages)}개의 글 {n:,}개 모두 본문 이하, 흰 종이"})
+    except Exception as e:  # noqa: BLE001
+        out.append({"name": name, "ok": False, "detail": f"{type(e).__name__}: {e}"[:500]})
+    finally:
+        ctx.close()
+    # 대비
+    for scheme, theme in (("light", None), ("dark", None), ("dark", "light"), ("light", "dark")):
+        what = {None: "기기의 설정", "light": "읽기 설정의 밝은 지면", "dark": "읽기 설정의 어두운 지면"}[theme]
+        name = f"책의 본문 대비가 4.5:1 이상이다 (기기 {'어두움' if scheme == 'dark' else '밝음'}, {what})"
+        ctx = browser.new_context(viewport={"width": 1024, "height": 768}, color_scheme=scheme)
+        try:
+            if theme:
+                ctx.add_init_script(f"try {{ localStorage.setItem({json.dumps(READING_KEY)}, JSON.stringify({{theme: {json.dumps(theme)}}})); }} catch (e) {{}}")
+            page = ctx.new_page()
+            low, seen = [], []
+            for pname in pages:
+                page.goto(base + pname)
+                page.wait_for_load_state("load")
+                c = page.evaluate(CONTRAST_JS)
+                seen.append(c)
+                if c["ratio"] < 4.5 or not c["n"]:
+                    low.append(f"{pname}: 가장 낮은 대비 {c['ratio']:.2f} ({c.get('what')}: {c.get('fg')} / {c.get('bg')}), 잰 글 {c['n']}개")
+            # 고른 지면이 실제로 들었는가: 지면색이 그 지면의 색이다(대비만 보면 기기의 지면으로 남아도 통과한다)
+            want_bg = PAPER["dark" if (theme or scheme) == "dark" else "light"]
+            off = [pn for pn, c in zip(pages, seen) if not c["body"].endswith(want_bg)]
+            if off:
+                low.append(f"지면이 {want_bg} 가 아닌 쪽: {off[:5]} ({seen[pages.index(off[0])]['body']})")
+            worst = min(seen, key=lambda c: c["ratio"])
+            out.append({"name": name, "ok": not low and len(seen) == len(pages),
+                        "detail": "\n".join(low) or (f"쪽 {len(seen)}개의 글 {sum(c['n'] for c in seen):,}개, 가장 낮은 대비 {worst['ratio']:.2f} "
+                                                      f"({worst['what']}: {worst['fg']} / {worst['bg']}) · 본문 {seen[1]['body']}")})
+        except Exception as e:  # noqa: BLE001
+            out.append({"name": name, "ok": False, "detail": f"{type(e).__name__}: {e}"[:500]})
+        finally:
+            ctx.close()
+    # 쪽 머리의 짧은 스크립트(press/build.py 의 READING_BOOT)만으로 고른 지면이 드는가: book.js 를 막고 연다.
+    # 이것이 든다는 것은 모듈(book.js)을 기다리지 않고 첫 그림부터 고른 지면이라는 뜻이다
+    name = "책: 읽기 설정으로 고른 지면이 book.js 없이 쪽 머리의 스크립트만으로 첫 그림 전에 든다"
+    ctx = browser.new_context(viewport={"width": 1024, "height": 768}, color_scheme="light")
+    try:
+        ctx.add_init_script(f"try {{ localStorage.setItem({json.dumps(READING_KEY)}, JSON.stringify({{theme: 'dark', justify: 'on'}})); }} catch (e) {{}}")
+        ctx.route("**/static/book.js", lambda r: r.abort())
+        page = ctx.new_page()
+        bad = []
+        for pname in pages:
+            page.goto(base + pname)
+            got = page.evaluate("() => [document.documentElement.dataset.theme || '', document.documentElement.dataset.justify || '', "
+                                "getComputedStyle(document.body).backgroundColor, !!document.querySelector('details.reading')]")
+            if got[0] != "dark" or got[1] != "on" or got[2] != PAPER["dark"] or got[3]:
+                bad.append(f"{pname}: {got}")
+        out.append({"name": name, "ok": not bad, "detail": "\n".join(bad) or f"쪽 {len(pages)}개 모두 data-theme=dark, data-justify=on, 지면 {PAPER['dark']}"})
+    except Exception as e:  # noqa: BLE001
+        out.append({"name": name, "ok": False, "detail": f"{type(e).__name__}: {e}"[:500]})
+    finally:
+        ctx.close()
+    return out
+
+
+# 스크립트 없이: 쪽의 글이 그려졌는가. 접어 둔 것(<details> 의 안, 이름 풀이)과 화면 읽기만을 위한 것(감춘 머리행)은 뺀다
+NOSCRIPT_JS = """() => {
+  const art = document.querySelector('main article');
+  const folded = (e) => (e.closest('details') && !e.closest('details').open && !e.matches('summary') && !e.closest('summary')) || e.closest('.gloss');
+  const items = [...art.querySelectorAll('h1, h2, h3, p, li, pre, table, figure, figcaption, caption, summary, nav, .verdict')].filter((e) => !folded(e));
+  const blank = items.filter((e) => !e.getClientRects().length || !e.textContent.trim()).map((e) => `${e.tagName.toLowerCase()}.${e.className || ''}`);
+  const hidden = [...art.querySelectorAll('[hidden]')].length;
+  const links = [...document.querySelectorAll('a[href]')].map((a) => a.getAttribute('href'))
+    .filter((h) => !/^[a-z]+:/.test(h) && !h.startsWith('#'));
+  const ids = new Set([...document.querySelectorAll('[id]')].map((e) => e.id));
+  const anchors = [...document.querySelectorAll('a[href^="#"]')].map((a) => a.getAttribute('href').slice(1)).filter((h) => h && !ids.has(h));
+  return {items: items.length, blank: blank.slice(0, 5), nblank: blank.length, hidden, text: art.innerText.length,
+          buttons: document.querySelectorAll('button, input, select, textarea').length, reading: !!document.querySelector('details.reading'),
+          links: [...new Set(links)], anchors: anchors.slice(0, 5)};
+}"""
+
+
+def run_book_noscript(browser, base):
+    """4단계 조건 6: 스크립트를 끈 브라우저에서 책 전체가 읽힌다. 쪽마다 글이 그려지고, 스크립트가 붙이는 것이 없고, 쪽 사이와
+    쪽 안의 고리가 모두 과녁을 가리키는지 390, 1024px 에서 본다."""
+    import urllib.request
+    out, pages = [], book_pages()
+    for w, h in ((390, 844), (1024, 768)):
+        name = f"스크립트를 끈 책 폭 {w}px: 쪽 모두의 글이 그려지고 고리가 모두 과녁을 가리킨다"
+        ctx = browser.new_context(viewport={"width": w, "height": h}, java_script_enabled=False)
+        bad, total, chars, links = [], 0, 0, set()
+        try:
+            page = ctx.new_page()
+            for pname in pages:
+                page.goto(base + pname)
+                page.wait_for_load_state("load")
+                m = page.evaluate(NOSCRIPT_JS)
+                total += m["items"]
+                chars += m["text"]
+                links |= set(m["links"])
+                if m["nblank"] or m["hidden"] or m["buttons"] or m["reading"] or m["anchors"] or m["text"] < 200:
+                    bad.append(f"{pname}: 빈 블록 {m['nblank']} {m['blank']} · 감춘 것 {m['hidden']} · 단추 {m['buttons']} · "
+                               f"읽기 설정 {m['reading']} · 과녁 없는 고리 {m['anchors']} · 글자 {m['text']}")
+            if "ch05.html" in pages:
+                page.goto(base + "ch05.html")
+                v = page.evaluate("() => { const e = document.querySelector('#fig-5-1 p.verdict'); return e && e.getClientRects().length ? e.textContent : ''; }")
+                if not v.startswith("결과:"):
+                    bad.append(f"ch05.html: 도판 5-1 의 인쇄 상태 판정 줄이 보이지 않음 ({v!r})")
+            # 쪽 사이의 고리: 그 쪽이 있고, #과녁이 있으면 그 쪽에 그 id 가 있다
+            missing, bodies = [], {}
+            for href in sorted(links):
+                target, _, frag = href.partition("#")
+                if target in ("", ".", "./"):
+                    target = "index.html"   # 차례의 고리(./)
+                try:
+                    if target not in bodies:
+                        with urllib.request.urlopen(base + target, timeout=30) as r:
+                            bodies[target] = r.read().decode("utf-8", "replace") if r.status == 200 else None
+                    if bodies[target] is None:
+                        missing.append(f"{href} (쪽 없음)")
+                    elif frag and f'id="{frag}"' not in bodies[target]:
+                        missing.append(f"{href} (과녁 없음)")
+                except Exception as e:  # noqa: BLE001
+                    missing.append(f"{href} {type(e).__name__}")
+            if missing:
+                bad.append(f"없는 쪽을 가리키는 고리: {missing[:5]}")
+            out.append({"name": name, "ok": not bad, "detail": "\n".join(bad) or
+                        f"쪽 {len(pages)}개, 그려진 블록 {total}개, 글자 {chars:,}자, 쪽 밖으로 가는 고리 {len(links)}개 모두 있음"})
+        except Exception as e:  # noqa: BLE001
+            out.append({"name": name, "ok": False, "detail": f"{type(e).__name__}: {e}"[:500]})
+        finally:
+            ctx.close()
+    return out
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="헤드리스 브라우저로 작업실과 책의 자체 검사를 돌립니다.")
     ap.add_argument("--browser", default="chromium", choices=["chromium", "firefox", "webkit"])
@@ -349,6 +656,14 @@ def main(argv=None):
                 items += run_book_fonts(browser, base)
             except Exception as e:  # noqa: BLE001
                 items.append({"name": "책의 글꼴 요청", "ok": False, "detail": f"{type(e).__name__}: {e}"[:500]})
+            try:
+                items += run_book_reflow(browser, base)
+            except Exception as e:  # noqa: BLE001
+                items.append({"name": "책의 폭별 배치와 대비", "ok": False, "detail": f"{type(e).__name__}: {e}"[:500]})
+            try:
+                items += run_book_noscript(browser, base)
+            except Exception as e:  # noqa: BLE001
+                items.append({"name": "스크립트 없이 읽는 책", "ok": False, "detail": f"{type(e).__name__}: {e}"[:500]})
             try:
                 browser.close()
             except Exception:  # noqa: BLE001

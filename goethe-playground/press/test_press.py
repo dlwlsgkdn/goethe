@@ -1034,9 +1034,64 @@ class BookTest(unittest.TestCase):
                 want["next"] = BOOK_PAGES[k + 1]
             self.assertEqual(rels, want, name)
 
-    def test_only_pages_with_live_plates_load_the_script(self):
-        for name, h in self.html.items():
-            self.assertEqual("static/book.js" in h, name == "ch05.html", name)
+    def test_every_page_loads_the_script_once_and_prints_no_controls(self):
+        """쪽마다 book.js 를 하나 싣는다(면주의 읽기 설정. PG-06d). 단추와 입력은 그 스크립트가 붙이므로 찍힌 쪽에는 없다:
+        스크립트가 꺼진 화면에 죽은 단추가 남지 않는다(설계 3.2절 "살아 있는 자리", 4단계 조건 6)."""
+        for name, p in self.pages.items():
+            with self.subTest(page=name):
+                # 머리의 짧은 스크립트(읽기 설정의 값을 첫 그림 전에 담)와 book.js 하나
+                self.assertEqual([a for t, a in p.order if t == "script"], [{}, {"type": "module", "src": "static/book.js"}])
+                self.assertIn(build.READING_BOOT, self.html[name])
+                self.assertEqual([t for t, _ in p.order if t in ("button", "input", "select", "textarea")], [])
+                self.assertNotIn("details", [t for t, a in p.order if "reading" in a.get("class", "")])
+                self.assertNotRegex(self.html[name], r"\son[a-z]+=")
+                # 스크립트 없이 읽히는 쪽: 감춘 글이 없고, 면주에 차례와 판의 고리가 있다
+                self.assertEqual([a for t, a in p.order if "hidden" in a], [])
+                self.assertRegex(self.html[name], r'<div class="r"><a href="\./">차례</a> · <a href="#colophon">판</a></div>')
+
+    def test_tables_have_captions_and_scoped_heads(self):
+        """표는 실제 <table> 에 <caption> 과 <th scope> 를 단다(설계 3.8절. PG-06d). 원고의 표는 장마다 "표 <장>-<번호>" 다."""
+        for name, p in self.pages.items():
+            with self.subTest(page=name):
+                h = self.html[name]
+                self.assertEqual(h.count("<table"), len(re.findall(r"<table[^>]*>(?:<colgroup>.*?</colgroup>)?<caption", h, re.S)), name)
+                self.assertEqual([a for t, a in p.order if t == "th" and "scope" not in a], [])
+        want = {}
+        for b in markdown.book(self.text)["chapters"]:
+            n = sum(1 for x in b["blocks"] if x["kind"] == "table")
+            if n:
+                want[f"ch{b['number']:02d}.html"] = [f"표 {b['number']}-{k}" for k in range(1, n + 1)]
+        self.assertTrue(want)
+        for name, caps in want.items():
+            self.assertEqual(re.findall(r'<table class="tb"><caption>(표 [^<]*)</caption>', self.html[name]), caps, name)
+
+    def test_contents_is_doc_toc_and_colophon_is_doc_colophon(self):
+        """차례는 doc-toc, 판권면은 doc-colophon 이다(설계 3.8절. PG-06d)."""
+        toc = [a for t, a in self.pages["index.html"].order if a.get("role") == "doc-toc"]
+        self.assertEqual(len(toc), 1)
+        self.assertEqual(toc[0].get("aria-label"), "차례")
+        self.assertIn('<nav class="toc book-toc" role="doc-toc" aria-label="차례"><ol><li><a href="ch01.html">',
+                      self.html["index.html"])
+        cp = self.pages["colophon.html"]
+        col = [(t, a) for t, a in cp.order if a.get("role") == "doc-colophon"]
+        self.assertEqual(col, [("section", {"role": "doc-colophon", "aria-labelledby": "colophon-h"})])
+        self.assertEqual(cp.texts["colophon-h"], "판권")
+        for name in BOOK_PAGES:
+            if name not in ("index.html", "colophon.html"):
+                self.assertNotIn("doc-toc", self.html[name], name)
+                self.assertNotIn("doc-colophon", self.html[name], name)
+
+    def test_appendix_a_feature_files_sit_in_the_sheet(self):
+        """부록 가의 기능 파일은 별지(.listing.feature > .ftype)이고 원문 보기의 블록도 별지 폭이다(설계 3.1절 (나), 3.7절.
+        PG-06d). static/book.css 의 별지 양식이 이 구조를 가리킨다."""
+        h = self.html["appendix-a.html"]
+        feats = re.findall(r'<section class="listing feature" id="([^"]+)"', h)
+        self.assertEqual(len(feats), 2)
+        for fid in feats:
+            sec = h[h.index(f'id="{fid}"'):]
+            sec = sec[:sec.index("</section>")]
+            self.assertRegex(sec, r'</p><div class="ftype" id="' + re.escape(fid) + '-t">')
+            self.assertRegex(sec, r'<details class="srcview"><summary>[^<]*</summary><div class="scroll"><pre class="src"')
 
     def test_running_heads(self):
         self.assertIn('<span class="ch">8장 변경 검토하기: 의미 diff</span>', self.html["ch08.html"])
@@ -1061,6 +1116,120 @@ class BookTest(unittest.TestCase):
         pages = {n: d.decode("utf-8") for n, d in self.out.items()}
         counts = build.check_glyphs(pages, {}, {})
         self.assertGreater(counts["본문"], 500)
+
+
+def css_tokens(css, block_start):
+    """양식에서 block_start 로 시작하는 규칙 안의 색 토큰(--ink 따위)."""
+    at = css.index(block_start)
+    body = css[at:css.index("}", at)]
+    return dict(re.findall(r"--([a-z]+):\s*(#[0-9a-f]{6})", body))
+
+
+def contrast(a, b):
+    def lum(h):
+        c = [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        c = [x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c]
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+    x, y = sorted([lum(a), lum(b)], reverse=True)
+    return (x + 0.05) / (y + 0.05)
+
+
+class PageStyleTest(unittest.TestCase):
+    """판면의 양식과 읽기 설정(10절 4단계 PG-06d): 어두운 지면과 읽기 설정의 지면, 대비, 인쇄용, 별지, 휴대 전화 폭의 표.
+    폭마다의 실제 배치(320px 의 가로 넘침, 1024px 의 별지, 스크립트 없이 읽기)는 브라우저 selftest 가 잰다
+    (tools/selftest_browser.py 의 run_book_reflow, run_book_noscript)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.css = build.read_text(os.path.join(build.STATIC, "book.css"))
+        cls.js = build.read_text(os.path.join(build.STATIC, "book.js"))
+
+    def test_text_colours_reach_four_and_a_half_to_one_on_every_paper(self):
+        """본문 대비가 4.5:1 이상이다(4단계 조건 5). 글자에 쓰는 색(먹, 보조, 별색)마다 밝은 지면, 어두운 지면, 인쇄에서 본다.
+        괘선(rule)은 글자에 쓰지 않으므로 3:1(비글자 대비) 이상만 본다."""
+        light = css_tokens(self.css, ":root {")
+        dark = css_tokens(self.css, ':root[data-theme="dark"] {')
+        auto_dark = css_tokens(self.css, ':root:not([data-theme="light"]) {')
+        prn = css_tokens(self.css, ':root:not([data-print]) {')
+        self.assertEqual(dark, auto_dark)   # 기기의 어두운 설정과 읽기 설정의 어두운 지면은 같은 색이다
+        # 인쇄는 밝은 지면의 먹과 별색 2도이고 종이는 흰색이다
+        self.assertEqual({k: v for k, v in prn.items() if k != "paper"}, {k: v for k, v in light.items() if k != "paper"})
+        self.assertEqual(prn["paper"], "#ffffff")
+        for name, pal in (("밝은 지면", light), ("어두운 지면", dark), ("인쇄", prn)):
+            for k in ("ink", "sub", "spot"):
+                with self.subTest(paper=name, colour=k):
+                    self.assertGreaterEqual(contrast(pal[k], pal["paper"]), 4.5)
+            self.assertGreaterEqual(contrast(pal["rule"], pal["paper"]), 3.0, name)
+        # 설계 3.2절의 값: 먹/미색 16.0:1, 어두운 지면 13.2:1
+        self.assertAlmostEqual(contrast(light["ink"], light["paper"]), 16.0, places=1)
+        self.assertAlmostEqual(contrast(dark["ink"], dark["paper"]), 13.2, places=1)
+
+    def test_reading_settings_in_script_match_the_style(self):
+        """읽기 설정(설계 3.2절): 지면, 맞춤, 문단. book.js 가 html 에 다는 값마다 양식에 규칙이 있고, 기본값(첫 값)은 속성을
+        지운다. 양끝맞춤은 40em(720px) 아래에서 걸지 않는다. 면주의 "차례 · 판" 사이에 붙는다."""
+        got = re.findall(r'\{ key: "(\w+)", legend: "([^"]+)", options: \[(.*?)\] \}', self.js)
+        self.assertEqual([(k, lg) for k, lg, _ in got], [("theme", "지면"), ("justify", "맞춤"), ("spacing", "문단")])
+        opts = {k: re.findall(r'\["(\w+)", "([^"]+)"\]', o) for k, _, o in got}
+        self.assertEqual(opts["theme"], [("auto", "기기를 따름"), ("light", "밝은 지면"), ("dark", "어두운 지면")])
+        self.assertEqual([v for v, _ in opts["justify"]], ["off", "on"])
+        self.assertEqual([v for v, _ in opts["spacing"]], ["off", "on"])
+        for k, values in opts.items():
+            for v, _ in values[1:]:
+                self.assertIn(f':root[data-{k}="{v}"]', self.css, (k, v))
+        just = self.css.index(':root[data-justify="on"]')
+        self.assertIn("@media (min-width: 720px)", self.css[just - 60:just])
+        self.assertIn('sum.textContent = "읽기 설정"', self.js)
+        self.assertIn('r.querySelector(\'a[href="#colophon"]\')', self.js)
+        self.assertIn('const READING_KEY = "goethe-book:reading";', self.js)
+        # 쪽 머리의 짧은 스크립트(press/build.py 의 READING_BOOT)는 같은 열쇠에서 기본값이 아닌 값만 그대로 단다
+        boot = build.READING_BOOT
+        self.assertIn('localStorage.getItem("goethe-book:reading")', boot)
+        for k, values in opts.items():
+            for v, _ in values[1:]:
+                self.assertIn(f'"{v}"', boot, (k, v))
+                self.assertRegex(boot, rf"r\.dataset\.{k}=(v\.{k}|\"{v}\")")
+            self.assertNotIn(f'"{values[0][0]}"', boot.split("dataset." + k)[0][-60:], k)
+        self.assertTrue(boot.startswith("<script>try{") and boot.endswith("}catch(e){}</script>"))
+        # 저장이 막혀도 돈다
+        self.assertRegex(self.js, r"try \{ v = JSON\.parse\(localStorage\.getItem")
+
+    def test_print_style_hides_screen_things_and_keeps_two_colours(self):
+        at = self.css.index("@media print {")
+        prn = self.css[at:]
+        for sel in (".runhead", "details.reading", ".pager", "figure.plate .side", ".proof .view"):
+            self.assertIn(sel, prn[:prn.index("display: none !important")])
+        self.assertIn("white-space: pre-wrap", prn)
+        self.assertIn("break-inside: avoid", prn)
+        self.assertIn("@page", self.css)
+
+    def test_sheet_and_narrow_table_rules(self):
+        """별지(설계 3.1절 (나), 3.7절): 최대 1400px, 640px 부터 번호 64px + 사이 24px, 1248px 부터 방주 288px. 휴대 전화 폭에서
+        lifecycle 표는 행마다 쌓은 블록이고 지우기는 머리줄의 낱말 단추다."""
+        self.assertIn("--sheet: min(100cqw, 1400px)", self.css)
+        self.assertIn("main { container: page / inline-size; }", self.css)
+        css = re.sub(r"/\*.*?\*/", "", self.css, flags=re.S)
+        css = re.sub(r"\s+", " ", css)
+        sheet = ".appendix .listing.feature > .ftype"
+        self.assertIn("@container page (min-width: 768px) { " + sheet + " { --num: 88px; }", css)   # 설계 3.7절의 768px 행부터
+        self.assertIn(sheet + " .st:not(.nh) { margin-left: calc(-1 * var(--num)); grid-template-columns: var(--num) minmax(0, 1fr); column-gap: 0; }", css)
+        self.assertIn(sheet + " .scroll.lcwrap { margin-left: calc(-1 * var(--num)); margin-right: 0; padding-left: calc(var(--num) - 40px); }", css)
+        self.assertIn("@container page (min-width: 1248px) { " + sheet + " { padding-right: calc(24px + 24px + 288px); }", css)
+        self.assertIn(sheet + " .scroll.lcwrap { margin-right: calc(-1 * (24px + 288px)); }", css)   # 행의 라벨이 표의 블록 안에 든다
+        # 별지의 규칙은 모두 별지의 선택자로 건다. 판면 안의 .ftype(6단계의 조판 화면, 도판 3-1)은 PG-06c 의 규칙 그대로다
+        self.assertNotRegex(css, r"(^|[}] )\.ftype \.(st|scroll|stmts)[^{]*\{[^}]*--num")
+        self.assertIn("@media (min-width: 720px) { .ftype .scroll.lcwrap { margin-left: calc(-1 * var(--hang)); padding-left: calc(var(--hang) - 40px); }", css)
+        narrow = self.css[self.css.index("/* 휴대 전화 폭의 lifecycle 표"):]
+        narrow = narrow[:narrow.index("/* 원문 보기")]
+        self.assertIn("@media (max-width: 639px)", narrow)
+        for word in ('"on"', '"when"', '"next"', '"emits"', '" · 지우기"', '" · 되살리기"'):
+            self.assertIn(word, narrow)
+        # 쌓은 표에서도 이름 풀이는 과녁일 때만 보인다(table.lc tr 의 display: block 이 .gloss 를 덮지 않게)
+        self.assertIn("table.lc tr.gloss:not(:target) { display: none; }", narrow)
+        # 캡션은 위 굵은 선 위에, 빈칸의 점선 빈 행은 행 하나에 점선 한 쌍
+        self.assertIn("table.lc > tbody:first-of-type { border-top: 2px solid var(--ink); }", narrow)
+        self.assertIn("table.lc tr.empty { padding: 4px 0; border-top: 1px dashed var(--rule); border-bottom: 1px dashed var(--rule); }", narrow)
+        # 낱말 단추의 글자는 book.js 의 자리 이름과 같은 낱말이다(글꼴의 글자 범위가 같다)
+        self.assertIn('`${m.row}행 ${deleted ? "되살리기" : "지우기"}`', self.js)
 
 
 class CitationReportTest(unittest.TestCase):
@@ -2226,9 +2395,10 @@ class PlateTest(unittest.TestCase):
         self.assertEqual(rows, [str(n) for n in range(1, 13)])
         self.assertEqual([a["data-in"] for t, a in self.page.order if t == "tbody" and "data-in" in a],
                          ["Draft", "AwaitingPayment", "Paid", "Cancelled"])
-        # 스크립트는 살아 있는 도판의 book.js 하나이고(PG-05c), 쪽에는 단추도 이벤트 속성도 없다. 단추는 그 스크립트가
-        # 붙이므로 스크립트가 꺼진 화면에 죽은 단추가 남지 않는다(설계 3.2절 "살아 있는 자리")
-        self.assertEqual([a for t, a in self.page.order if t == "script"], [{"type": "module", "src": "static/book.js"}])
+        # 스크립트는 쪽 머리의 짧은 스크립트(읽기 설정의 값을 첫 그림 전에 담. PG-06d)와 살아 있는 도판의 book.js 하나이고
+        # (PG-05c), 쪽에는 단추도 이벤트 속성도 없다. 단추는 그 스크립트가 붙이므로 스크립트가 꺼진 화면에 죽은 단추가
+        # 남지 않는다(설계 3.2절 "살아 있는 자리")
+        self.assertEqual([a for t, a in self.page.order if t == "script"], [{}, {"type": "module", "src": "static/book.js"}])
         self.assertEqual([t for t, _ in self.page.order if t in ("button", "input", "textarea", "select")], [])
         self.assertNotRegex(self.html, r"\son[a-z]+=")
 
@@ -3128,11 +3298,13 @@ class LivePlateTest(unittest.TestCase):
 
     def test_book_script_does_not_read_results(self):
         """book.js 는 워커가 지은 조각을 갈아 끼울 뿐 결과를 해석하지 않는다(설계 3.5절, 4절). 결과의 필드
-        가운데 읽는 것은 조각(html)과 지운 행(struck)과 시간(ms)뿐이다."""
+        가운데 읽는 것은 조각(html)과 지운 행(struck)과 시간(ms)뿐이다. 결과의 summary 는 필드로 읽는 꼴(.summary,
+        ["summary"], summary:)만 본다. 읽기 설정의 <details> 가 표지 요소 <summary> 를 만든다(PG-06d)."""
         js = build.read_text(os.path.join(build.STATIC, "book.js"))
         self.assertIn('cmd: "plate"', js)
-        for field in ("diagnostics", ".exit", "summary", ".stdout", ".location", ".result.result"):
+        for field in ("diagnostics", ".exit", ".summary", '["summary"]', "summary:", ".stdout", ".location", ".result.result"):
             self.assertFalse(field in js, field)
+        self.assertEqual(re.findall(r"\bsummary\b", re.sub(r"//.*", "", js)), ['summary'])   # createElement("summary") 하나
         self.assertIn("아래는 고치기 전의 결과입니다", js)
         self.assertIn("이 기기에서는 예제를 고쳐 볼 수 없습니다. 인쇄된 결과는 정확합니다.", js)
 

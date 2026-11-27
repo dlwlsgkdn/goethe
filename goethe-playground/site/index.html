@@ -10,14 +10,16 @@
   press/build.py 가 goethe-lang/docs/guide-human.md 의 1–5행(쪽 머리와 앞붙이)과 manuscript/imposition.json 의 contents 에서 찍었다.
   손으로 고치지 않는다. 고칠 것은 원고, 조판 지시서, press/markdown.py, static/book.css 다.
 -->
+<script>try{var v=JSON.parse(localStorage.getItem("goethe-book:reading")||"{}")||{},r=document.documentElement;if(v.theme==="light"||v.theme==="dark")r.dataset.theme=v.theme;if(v.justify==="on")r.dataset.justify="on";if(v.spacing==="on")r.dataset.spacing="on"}catch(e){}</script>
 <link rel="preload" href="fonts/GoetheMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="static/book.css">
+<script type="module" src="static/book.js"></script>
 </head>
 <body>
 <header class="runhead">
   <div class="wrap full">
     <p class="l"><span class="book">Goethe 읽는 법 · </span><span class="ch">차례</span></p>
-    <p class="r"><a href="./">차례</a> · <a href="#colophon">판</a></p>
+    <div class="r"><a href="./">차례</a> · <a href="#colophon">판</a></div>
   </div>
 </header>
 <main>
@@ -27,7 +29,7 @@
 <p class="stamp">가제본</p>
 <p>Goethe 진술을 읽고, 승인하고, 변경을 검토하는 분을 위한 문서입니다. 처음부터 끝까지 따라 하면 한 시간쯤 걸립니다. 연습 문제는 <code lang="en" translate="no">prototype/</code> 폴더에서 실행합니다.</p>
 <p>이 문서는 언어의 설계와 지금 돌아가는 프로토타입을 함께 다룹니다. 설계에는 있지만 프로토타입에 없는 것은 그때마다 표시했습니다.</p>
-<nav class="toc book-toc" aria-label="차례"><ol><li><a href="ch01.html">1장 여러분이 하는 일</a></li><li><a href="ch02.html">2장 파일 세 종류</a></li><li><a href="ch03.html">3장 기능 파일을 읽는 순서</a></li><li><a href="ch04.html">4장 단어의 정확한 뜻</a></li><li><a href="ch05.html">5장 생애 주기 표 읽기</a></li><li><a href="ch06.html">6장 증거 읽기</a></li><li><a href="ch07.html">7장 승인하기: 질문에 답합니다</a></li><li><a href="ch08.html">8장 변경 검토하기: 의미 diff</a></li><li><a href="ch09.html">9장 의심해야 할 곳</a></li><li><a href="ch10.html">10장 사람이 직접 쓰는 것</a></li><li><a href="ch11.html">11장 연습 문제</a></li><li><a href="ch12.html">12장 지금 도구가 하지 못하는 것</a></li><li><a href="answers.html">연습 1의 답</a></li><li><a href="appendix-a.html">부록 가 예시 전문</a></li><li><a href="appendix-b.html">부록 나 데모 9단계</a></li><li><a href="colophon.html">판권</a></li></ol></nav>
+<nav class="toc book-toc" role="doc-toc" aria-label="차례"><ol><li><a href="ch01.html">1장 여러분이 하는 일</a></li><li><a href="ch02.html">2장 파일 세 종류</a></li><li><a href="ch03.html">3장 기능 파일을 읽는 순서</a></li><li><a href="ch04.html">4장 단어의 정확한 뜻</a></li><li><a href="ch05.html">5장 생애 주기 표 읽기</a></li><li><a href="ch06.html">6장 증거 읽기</a></li><li><a href="ch07.html">7장 승인하기: 질문에 답합니다</a></li><li><a href="ch08.html">8장 변경 검토하기: 의미 diff</a></li><li><a href="ch09.html">9장 의심해야 할 곳</a></li><li><a href="ch10.html">10장 사람이 직접 쓰는 것</a></li><li><a href="ch11.html">11장 연습 문제</a></li><li><a href="ch12.html">12장 지금 도구가 하지 못하는 것</a></li><li><a href="answers.html">연습 1의 답</a></li><li><a href="appendix-a.html">부록 가 예시 전문</a></li><li><a href="appendix-b.html">부록 나 데모 9단계</a></li><li><a href="colophon.html">판권</a></li></ol></nav>
 <p class="lede">이 사이트는 책과 작업실을 짓는 동안 쓰는 가제본입니다. 로그인한 사람만 볼 수 있도록 Vercel 인증 뒤에 두었고, 라이선스를 정한 뒤에 공개합니다.</p>
 <h2>가제본의 다른 쪽</h2>
 <ol class="others"><li><a href="cheatsheet.html">코어 문법 치트북</a><span>지금 검사기가 받는 Goethe의 문법(파일 세 종류, 어휘와 범위, 기능 파일의 절, 생애 주기 표, 조건식, 예시와 증거, 명령)을 한 쪽에 모은 참조서입니다. 상자의 예는 빌드가 검사기에 돌려 원고의 말과 맞는지 봅니다.</span></li><li><a href="guide-ai.html">AI용 작성법</a><span>AI에게 그대로 주는 작업 지침 <code lang="en" translate="no">goethe-lang/docs/guide-ai.md</code>를 고치지 않고 한 쪽으로 찍었습니다. 진술을 쓰고, 검사를 돌리고, 구현을 만들고, 사람에게 보고하는 일을 다룹니다. 작업실의 청탁서가 싣는 것과 같은 글입니다.</span></li><li><a href="vocabulary.html">도메인별 어휘 정리</a><span>예시 어휘(주문 접수, 도서 대출, 작업실 틀의 견본이 쓰는 어휘)의 엔티티와 필드, 사건, 낱말의 정의를 어휘 파일에서 뽑아 한 쪽에 찍었습니다. 빌드가 검사기의 파서로 읽고, 정의는 원문 그대로 보입니다.</span></li><li><a href="workshop.html">작업실</a><span>어휘, 범위, 기능 세 파일을 넣고 브라우저 안에서 검사기를 돌려 교정지를 봅니다. 틀 셋 안에서 고쳐 쓰고, 에이전트가 쓴 파일을 끌어다 놓아 다시 찍습니다. 1단계의 작업실 0입니다.</span></li><li><a href="specimen/">견본</a><span>5장의 한 쪽을 손으로 짠 조판 견본입니다. 활자와 맞춤을 견주어 보고 고르는 데 씁니다.</span></li><li><a href="lab/">실험 페이지</a><span>검사기 <code lang="en" translate="no">goethe.py</code>의 원본을 브라우저의 Pyodide에서 돌려, 데모 아홉 명령의 출력과 종료 코드가 네이티브와 같은지 봅니다. 처음 열 때 약 6.2MB를 받습니다.</span></li><li><a href="selftest.html">자체 검사</a><span>작업실의 교정지가 네이티브 검사기의 출력과 글자까지 같은지 이 브라우저에서 확인합니다. CI가 헤드리스 브라우저로 같은 쪽을 엽니다.</span></li></ol>
