@@ -2773,6 +2773,84 @@ class FeatureTypesetTest(unittest.TestCase):
             self.assertNotIn(c, h)
         self.assertIn('>given Inventory.I2\n</span>', h)
 
+    def typeset_variant(self, edit):
+        """place_order.goethe 를 edit(글 → 글)로 고친 사본을 조판하고 빌드의 낱말 대조를 돌린다. (진술, 줄, 조판) 이다."""
+        with tempfile.TemporaryDirectory(dir=build.PROTOTYPE) as d:
+            for n in ("commerce.goethe", "small.world"):
+                shutil.copy(os.path.join(build.PROTOTYPE, n), os.path.join(d, n))
+            text = edit(example("place_order.goethe"))
+            path = os.path.join(d, "place_order.goethe")
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(text)
+            out = subprocess.run([sys.executable, "goethe.py", "check", path], cwd=build.PROTOTYPE,
+                                 capture_output=True, text=True)
+            self.assertIn(out.returncode, (0, 1), out.stdout + out.stderr)   # 검사기가 읽는 원문이다
+            feat, states, glossary = build.feature_context(path, "시험")
+        lines = text.split("\n")
+        h = typeset.feature_html(feat, lines, "ft", glossary=glossary, states=states)
+        build.check_feature_words(feat, lines, h, "시험")
+        return feat, lines, h
+
+    def stmt_lines(self, h, sid):
+        block = re.search(rf'<div class="st[^"]*" id="ft-s{sid}".*?</pre>', h, re.S).group(0)
+        return [int(n) for n in re.findall(r'<span class="l" data-line="(\d+)">', block)]
+
+    def test_statement_blocks_follow_the_parser(self):
+        # 타이머는 한 줄이다: received 따위가 타이머 뒤에 와도 문장이 아닌 줄로 싣는다
+        def timer_first(t):
+            ls = t.split("\n")
+            k = next(i for i, x in enumerate(ls) if x.strip().startswith("timer T1"))
+            timer = ls.pop(k)
+            ls.insert(ls.index("observes") + 1, timer)
+            return "\n".join(ls)
+        _f, lines, h = self.typeset_variant(timer_first)
+        self.assertEqual(self.stmt_lines(h, "T1"), [13])
+        self.assertIn('<pre class="stx plain" lang="en" translate="no"><span class="l" data-line="14">received :', h)
+        # 문장 안의 none 줄은 파서가 건너뛰므로 문장의 글이 아니다
+        _f, lines, h = self.typeset_variant(lambda t: t.replace("      requires checked\n  I4", "      requires checked\n  none\n  I4"))
+        k = lines.index("  none") + 1
+        self.assertNotIn(k, self.stmt_lines(h, "I3"))
+        self.assertIn(f'<span class="l" data-line="{k}">none\n</span>', h)
+        # requires: 꼴(파서가 받는 쌍점)도 방주의 증거 표시가 된다
+        _f, lines, h = self.typeset_variant(lambda t: t.replace("      requires monitored", "      requires: monitored"))
+        self.assertIn('<span class="ev" lang="en" translate="no" data-line="7">requires: monitored</span>', h)
+
+    def test_lifecycle_tail_and_caption_spacing_do_not_stop_the_build(self):
+        # lifecycle 의 requires 줄이 둘이면(파서는 뒤의 것을 쓴다) 둘 다 표 아래에 원문 그대로 싣는다
+        feat, lines, h = self.typeset_variant(lambda t: t.replace("  requires checked, tested\n\nalways",
+                                                                  "  requires checked\n  requires checked, tested\n\nalways"))
+        self.assertEqual(len(re.findall(r'<p class="req">', h)), 2)
+        # 머리줄의 resting 목록을 쉼표 뒤 띄어쓰기 없이 써도 캡션의 대조는 멈추지 않는다
+        self.typeset_variant(lambda t: t.replace("resting: Draft, Paid, Cancelled", "resting: Draft,Paid,Cancelled"))
+
+    def test_other_worlds_are_found_for_typesetting(self):
+        for name in ("lend_book.goethe", "refund_order.goethe"):
+            with self.subTest(name):
+                path = os.path.join(build.PROTOTYPE, name)
+                feat, states, glossary = build.feature_context(path, "시험")
+                lines = example(name).split("\n")
+                build.check_feature_words(feat, lines, typeset.feature_html(feat, lines, "ft", glossary=glossary, states=states), "시험")
+
+    def test_feature_typeset_with_a_result(self):
+        # 결과를 주면: 탐색의 상태 상한은 머리에 한 번, 빠진 절의 점선 머리는 정해진 차례의 제자리
+        bound = {"code": "truncated", "label": "주의", "severity": "warning", "message": "상한", "location": {"section": "lifecycle"}}
+        miss = {"code": "missing-section", "label": "오류", "severity": "error", "message": "within 절이 없습니다",
+                "location": {"section": "within"}, "params": {"section": "within"}}
+        feat, lines, _h = self.typeset_variant(lambda t: t.replace(
+            "within\n  L1  within 35 seconds of PaymentRequested(order): order.state is one of Paid, Cancelled\n"
+            "      requires checked, monitored\n\n", ""))
+        h = typeset.feature_html(feat, lines, "ft", {"diagnostics": [bound, miss]}, "", glossary=None, states=[])
+        self.assertEqual(h.count("탐색이 상태 상한에서 멈췄습니다"), 1)
+        order = re.findall(r'id="ft-h-([a-z]+)"', h)
+        self.assertEqual(order[order.index("always") + 1], "within")
+        self.assertIn('<p class="sh missing" id="ft-h-within">', h)
+
+    def test_statement_plate_keeps_its_source_view(self):
+        f62 = re.search(r'<figure class="plate" id="fig-6-2".*?</figure>', self.chapters["ch06.html"].decode(), re.S).group(0)
+        src = page(f62).texts["fig-6-2-src"]
+        self.assertEqual(src, "\n".join(self.lines[33:48]) + "\n")
+        self.assertIn("requires checked, tested", src)
+
     def test_appendix_a_typesets_the_feature_files_and_keeps_the_source(self):
         body = self.chapters["appendix-a.html"].decode()
         for name, aid in [("place_order.goethe", "a-place-order-goethe"), ("place_order_v2.goethe", "a-place-order-v2-goethe")]:

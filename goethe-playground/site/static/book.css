@@ -504,6 +504,11 @@ figure.plate .stmts pre.stx, .stmts pre.stx { padding: 0; border: 0; white-space
 pre.stx .l { display: block; padding-left: 2ch; text-indent: -2ch; }
 .st.nh { grid-template-columns: minmax(0, 1fr); }
 .st.nh > * { grid-column: 1; }
+.st > .gloss { order: 1; }   /* 풀이는 DOM 의 차례대로 방주의 라벨 뒤, 결과 앞이다 */
+@media (max-width: 719px) {
+  /* 왼쪽 여백이 없을 때는 번호 칸(4칸)이 판면 안에 있으므로, 번호 없는 줄도 문장의 글과 같은 칸에서 시작한다 */
+  .stmts > pre.plain, .stmts > .st.nh { margin-left: 4ch; }
+}
 @media (min-width: 720px) {
   .st:not(.nh) { margin-left: -4ch; }
 }
@@ -517,6 +522,8 @@ a.nm:hover, a.nm:focus-visible { text-decoration-color: var(--ink); }
 .gloss { display: none; }
 .gloss:target { display: block; }
 tr.gloss:target { display: table-row; }
+/* 감춘 풀이 행이 표의 마지막 행이어도 표의 아래 굵은 선이 남게 묶음에 긋는다 */
+table.lc > tbody:last-of-type { border-bottom: 2px solid var(--ink); }
 .gloss:target, tr.gloss:target > td:last-child > .gh:first-child { scroll-margin-top: 96px; }
 div.gloss, tr.gloss > td:last-child { font-family: var(--serif); white-space: normal; }
 div.gloss { margin: 2px 0 6px; padding-left: 10px; border-left: 1px solid var(--rule); }
@@ -553,7 +560,7 @@ table.grid td.void .box { display: inline-block; width: 4ch; height: 1.1em; vert
 }
 @media (min-width: 1000px) {
   .ftype { container-type: inline-size; }
-  .ftype .scroll.lcwrap { margin-right: calc(-1 * (var(--gap) + var(--side))); }
+  .ftype .scroll.lcwrap, .ftype details.grid > .scroll { margin-right: calc(-1 * (var(--gap) + var(--side))); }
 }
 .appendix .listing.feature details.srcview { margin-top: 8px; }
 /* 문장 아래, 표와 문장 밖의 결과: 검사기의 문장과 시나리오, 구현 대조의 세 줄 */

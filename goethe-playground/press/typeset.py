@@ -668,14 +668,18 @@ def statements_of(feat):
 
 def statement_spans(feat, lines):
     """진술의 문장마다 (절, 번호, 첫 줄, 끝 줄). 줄 번호는 1부터다. 첫 줄은 파서가 읽은 문장의 line 이고, 끝 줄은 다음 문장이나
-    다음 절 머리의 앞이다. 끝의 빈 줄과 주석뿐인 줄은 뺀다. lines 는 그 진술 파일의 줄 목록이다."""
+    다음 절 머리의 앞이다. 끝의 빈 줄과 주석뿐인 줄은 뺀다. lines 는 그 진술 파일의 줄 목록이다.
+
+    파서가 문장을 묶는 규칙을 따른다(goethe_lang/syntax.py 의 parse_stmts, parse_feature). 타이머(observes 의 timer)는 한 줄이고,
+    맨 앞 칸에서 시작하는 줄(머리줄)에서 문장이 끝난다. 문장 안의 'none' 줄은 statement_lines 가 뺀다."""
     starts = sorted((s["line"], sec, s["id"]) for sec, attr in SECTION_OF
                     for s in getattr(feat, attr, None) or [] if s.get("line"))
     heads = sorted((getattr(feat, "section_lines", None) or {}).values())
+    tops = [n for n in range(1, len(lines) + 1) if lines[n - 1][:1].strip() and not lines[n - 1].startswith("--")]
     out = []
     for k, (ln, sec, sid) in enumerate(starts):
-        nxt = ([starts[k + 1][0]] if k + 1 < len(starts) else []) + [h for h in heads if h > ln]
-        end = min(nxt + [len(lines) + 1]) - 1
+        nxt = ([starts[k + 1][0]] if k + 1 < len(starts) else []) + [h for h in heads if h > ln] + [t for t in tops if t > ln]
+        end = ln if sec == "observes" else min(nxt + [len(lines) + 1]) - 1
         while end > ln and (not lines[end - 1].strip() or lines[end - 1].strip().startswith("--")):
             end -= 1
         out.append((sec, sid, ln, end))
@@ -683,9 +687,11 @@ def statement_spans(feat, lines):
 
 
 def requires_words(line):
-    """'requires checked, tested' 꼴의 줄이면 그 낱말들, 아니면 None."""
-    w = strip_comment(line).replace(",", " ").split()
-    return set(w[1:]) if w[:1] == ["requires"] and len(w) > 1 else None
+    """'requires checked, tested'(또는 'requires: …') 꼴의 줄이면 그 낱말들, 아니면 None. 파서의 부속 절 규칙과 같다."""
+    m = re.match(r"^requires\b\s*:?\s*(.*)$", strip_comment(line).strip())
+    if m is None:
+        return None
+    return {x.strip() for x in m.group(1).split(",") if x.strip()} or None
 
 
 def statement_lines(lines, a, b, sid, requires=None):
@@ -705,7 +711,7 @@ def statement_lines(lines, a, b, sid, requires=None):
     out, req = [(a, body)], None
     for n in range(a + 1, b + 1):
         t = strip_comment(lines[n - 1]).rstrip()
-        if not t.strip():
+        if not t.strip() or t.strip() == "none":   # 파서는 문장 안의 none 줄을 건너뛴다. 그 줄은 문장이 아닌 줄로 싣는다
             continue
         lead = len(t) - len(t.lstrip())
         if req is None and requires and requires_words(t) == set(requires):
@@ -760,7 +766,7 @@ def section_bounds(feat, lines, sec):
     return h, min([ln for ln in heads.values() if ln > h] + [len(lines) + 1]) - 1
 
 
-def statements_html(feat, lines, result, text, fig, sections, audit=None, only_marked=False, glossary=None):
+def statements_html(feat, lines, result, text, fig, sections, audit=None, only_marked=False, glossary=None, bound_note=True):
     """표 밖의 절의 문장과 그 아래의 결과(설계 3.4절 2). sections 의 절을 원문의 차례로 싣는다.
 
     절마다 머리줄(원문 그대로)을 작은 표제로 두고, 문장마다 div.st(id <fig>-s<번호>)에 조판된 문장과 방주의 라벨과 그
@@ -779,7 +785,7 @@ def statements_html(feat, lines, result, text, fig, sections, audit=None, only_m
     missing = {(d.get("params") or {}).get("section") for d in head if d.get("code") == "missing-section"}
     out = ['<div class="stmts">']
     bound = [d for d in head if d.get("code") == "truncated"]   # 탐색의 상태 상한: 도판 머리의 조판자 주
-    if bound:
+    if bound and bound_note:
         out.append('<div class="res" lang="ko">' + "".join(note_html(d, fig, where) for d in bound) + "</div>")
     for sec in [s for s in STATEMENT_SECTIONS if s in sections_of(sections)]:
         sec_head = [d for d in head if (d.get("location") or {}).get("section") == sec]
@@ -797,11 +803,14 @@ def statements_html(feat, lines, result, text, fig, sections, audit=None, only_m
             sid = f"{fig}-h-{sec}"
             out.append(f'<div class="res" lang="ko">' + margin_html(diag_marks(sec_head, order), sid)
                        + "".join(note_html(d, fig, where) for d in sec_head) + "</div>")
-        covered = {n for _s, _i, a, b in mine for n in range(a, b + 1)}
         plain = []
         if sec in heads and not only_marked:
             h, e = section_bounds(feat, lines, sec)
-            covered |= {n for _s, _i, a, b in spans if _s == sec for n in range(a, b + 1)}
+            covered = set()
+            for _s, sid_, a, b in spans:
+                if _s == sec:
+                    _hung, body, req = statement_lines(lines, a, b, sid_, (sts.get(sid_) or {}).get("requires"))
+                    covered |= {n for n, _t in body} | ({req[0]} if req else set())
             plain = [(n, strip_comment(lines[n - 1]).strip()) for n in range(h + 1, e + 1)
                      if n not in covered and strip_comment(lines[n - 1]).strip()]
         items = sorted([(a, "st", sp) for sp in mine for a in [sp[2]]] + [(n, "pl", (n, t)) for n, t in plain],
@@ -825,7 +834,8 @@ def statements_html(feat, lines, result, text, fig, sections, audit=None, only_m
 
 
 def lifecycle_requires_line(feat, lines):
-    """lifecycle 절의 requires 줄 (줄 번호, 글). 파서가 읽은 요구 증거와 낱말이 같은 줄이다. 없으면 None."""
+    """lifecycle 절의 requires 줄 (줄 번호, 글). 파서가 읽은 요구 증거와 낱말이 같은 줄이다(파서는 마지막 requires 줄을 쓰므로
+    뒤에서부터 찾는다). 없으면 None."""
     req = getattr(feat, "lifecycle_requires", None)
     if not req or "lifecycle" not in (getattr(feat, "section_lines", None) or {}):
         return None
@@ -836,34 +846,63 @@ def lifecycle_requires_line(feat, lines):
     return None
 
 
+def lifecycle_tail(feat, lines):
+    """lifecycle 절에서 표의 줄(| 로 시작)이 아닌 줄들 [(줄 번호, 글)]. requires 줄이 여기에 든다. 표 아래에 원문 그대로 싣는다."""
+    h, e = section_bounds(feat, lines, "lifecycle")
+    out = []
+    for n in range(h + 1, e + 1):
+        t = strip_comment(lines[n - 1]).strip()
+        if t and not t.startswith("|"):
+            out.append((n, t))
+    return out
+
+
+# 기능 파일의 절의 정해진 차례(goethe-lang design.md 의 절 순서). 빠진 절의 점선 머리를 제자리에 두는 데 쓴다(3.4절 표의 2)
+SECTION_ORDER = ("assumes", "observes", "lifecycle", "always", "within", "policy", "delegated", "outside", "examples")
+
+
 def feature_html(feat, lines, fig, result=None, text="", audit=None, glossary=None, states=None):
     """기능 파일 전체의 조판(설계 3.3절. 10절 4단계의 산출물 "기능 파일 전체의 조판"). 부록 가가 싣고, 6단계의 조판 화면이
     다시 쓴다.
 
-    머리줄(feature, approved:)은 원문의 줄 그대로, 절은 원문의 차례로 둔다. lifecycle 은 조판된 표(lifecycle_table)와 그
-    requires 줄과 접어 둔 격자(grid_html)이고, 표 밖의 절은 조판된 문장(statements_html)이고, 그 밖의 절(policy)은 머리와
-    원문의 줄이다. result 와 text 를 주면 결과가 그 자리에 놓인다(없으면 결과 없이 진술만이다). 주석은 싣지 않으므로 머리에
-    "주석 n줄은 원문 보기에 있습니다"를 적는다(설계 3.2절 조판 원칙 3). id 는 fig 를 앞에 단다."""
+    머리줄(feature, approved:)은 원문의 줄 그대로, 절은 원문의 차례로 둔다. lifecycle 은 조판된 표(lifecycle_table)와 표가
+    아닌 줄(requires 줄. 증거 표시의 꼴)과 접어 둔 격자(grid_html)이고, 표 밖의 절은 조판된 문장(statements_html)이고, 그 밖의
+    절(policy)은 머리와 원문의 줄이다. result 와 text 를 주면 결과가 그 자리에 놓인다(없으면 결과 없이 진술만이다). 탐색의 상태
+    상한은 머리에 한 번, 진술에 없는 절의 점선 머리는 정해진 차례의 제자리에 둔다. 주석은 싣지 않으므로 머리에 "주석 n줄은 원문
+    보기에 있습니다"를 적는다(설계 3.2절 조판 원칙 3). id 는 fig 를 앞에 단다."""
     result = result or {}
-    heads = sorted((ln, sec) for sec, ln in (getattr(feat, "section_lines", None) or {}).items())
-    first = heads[0][0] if heads else len(lines) + 1
+    where = proof_map(result, proof_lines(text)) if result else {}
+    present = sorted((ln, sec) for sec, ln in (getattr(feat, "section_lines", None) or {}).items())
+    first = present[0][0] if present else len(lines) + 1
     out = [f'<div class="ftype" id="{esc(fig)}">']
     comments = sum(1 for t in lines if "--" in t)
     if comments:
         out.append(f'<p class="tnote"><span class="lab">조판자 주</span> 주석 {comments}줄은 원문 보기에 있습니다.</p>')
+    bound = [d for d in result.get("diagnostics") or [] if d.get("code") == "truncated"]
+    if bound:
+        out.append('<div class="res" lang="ko">' + "".join(note_html(d, fig, where) for d in bound) + "</div>")
     top = [(n, strip_comment(lines[n - 1]).rstrip()) for n in range(1, first) if strip_comment(lines[n - 1]).strip()]
     if top:
         out.append('<pre class="stx fhead" lang="en" translate="no">'
                    + "".join(f'<span class="l" data-line="{n}">{esc(t)}\n</span>' for n, t in top) + "</pre>")
-    for ln, sec in heads:
+    # 진술에 없는데 빠졌다는 진단이 있는 절은 정해진 차례로 그 뒤에 오는 첫 절 앞에 둔다
+    names = [sec for _ln, sec in present]
+    missing = [(d.get("params") or {}).get("section") for d in result.get("diagnostics") or []
+               if d.get("code") == "missing-section"]
+    seq = list(names)
+    for m in [m for m in SECTION_ORDER if m in missing and m not in names and m in STATEMENT_SECTIONS]:
+        later = [k for k, sec in enumerate(seq) if sec in SECTION_ORDER and SECTION_ORDER.index(sec) > SECTION_ORDER.index(m)]
+        seq.insert(later[0] if later else len(seq), m)
+    for sec in seq:
         if sec == "lifecycle":
-            out.append(f'<div class="scroll lcwrap">{lifecycle_table(feat, result, text, fig, glossary)}</div>')
-            req = lifecycle_requires_line(feat, lines)
-            if req:
-                out.append(f'<p class="req"><span class="ev" lang="en" translate="no" data-line="{req[0]}">{esc(req[1])}</span></p>')
+            # 상태 상한은 머리에 한 번 두었으므로 표의 머리에는 다시 두지 않는다
+            lc = dict(result, diagnostics=[d for d in result.get("diagnostics") or [] if d.get("code") != "truncated"]) if bound else result
+            out.append(f'<div class="scroll lcwrap">{lifecycle_table(feat, lc, text, fig, glossary)}</div>')
+            for n, t in lifecycle_tail(feat, lines):
+                out.append(f'<p class="req"><span class="ev" lang="en" translate="no" data-line="{n}">{esc(t)}</span></p>')
             out.append(grid_html(feat, states, fig, result))
         elif sec in STATEMENT_SECTIONS:
-            out.append(statements_html(feat, lines, result, text, fig, sec, audit, glossary=glossary))
+            out.append(statements_html(feat, lines, result, text, fig, sec, audit, glossary=glossary, bound_note=False))
         else:
             h, e = section_bounds(feat, lines, sec)
             hl = strip_comment(lines[h - 1]).rstrip()

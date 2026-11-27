@@ -754,6 +754,11 @@ def check_lines(fragment, lines, where, want=None):
     return p.caption
 
 
+def comma_words(s):
+    """캡션의 대조용 낱말. 캡션은 파서가 읽은 resting 목록을 ', ' 로 이어 짓으므로 쉼표 둘레의 띄어쓰기만 가리지 않는다."""
+    return words(re.sub(r"\s*,\s*", ", ", s))
+
+
 def check_feature_words(feat, lines, fragment, where):
     """기능 파일 전체의 조판(typeset.feature_html)이 원문의 낱말을 빠짐없이, 바꾸지 않고 싣는지 본다.
 
@@ -773,7 +778,7 @@ def check_feature_words(feat, lines, fragment, where):
         check_words(feat, lines[h - 1:e], h, where, tables[0])
     want = {n for n in range(1, len(lines) + 1) if typeset.strip_comment(lines[n - 1]).strip()} - skip
     cap = check_lines(fragment, lines, where, want)
-    if "lifecycle" in heads and words(cap or "") != words(typeset.strip_comment(lines[heads["lifecycle"] - 1])):
+    if "lifecycle" in heads and comma_words(cap or "") != comma_words(typeset.strip_comment(lines[heads["lifecycle"] - 1])):
         raise BuildError(f"{where}: 조판된 표의 캡션이 lifecycle 의 머리줄과 다릅니다: {cap!r}")
 
 
@@ -790,16 +795,25 @@ def glossary_of(vocab, where):
     return {"vocab": lex["name"], "defines": defs}
 
 
-def feature_context(path, where):
-    """진술 파일 하나의 조판 재료: (진술, 어휘가 정한 상태의 차례, 이름 풀이)."""
+def feature_context(path, where, world=None):
+    """진술 파일 하나의 조판 재료: (진술, 어휘가 정한 상태의 차례, 이름 풀이).
+
+    조판에는 어휘와 진술만 쓰지만 검사기의 load 는 범위도 읽는다. world 를 주지 않으면 검사기의 기본(같은 폴더의 small.world)을
+    먼저 보고, 읽지 못하면 같은 폴더의 다른 범위 파일을 차례로 본다(lend_book.goethe 는 library.world 와 함께 읽힌다)."""
     runner.prepare(PROTOTYPE)
     import goethe
-    try:
-        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-            vocab, feat, _world = goethe.load(path)
-    except Exception as e:  # noqa: BLE001
-        raise BuildError(f"{where}: 검사기가 {os.path.basename(path)} 을(를) 읽지 못합니다 ({type(e).__name__}).")
-    return feat, list(getattr(vocab, "states", None) or []), glossary_of(vocab, where)
+    d = os.path.dirname(os.path.abspath(path))
+    tries = [world] if world else [None] + sorted(os.path.join(d, n) for n in os.listdir(d)
+                                                   if n.endswith(".world") and n != "small.world")
+    err = None
+    for w in tries:
+        try:
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                vocab, feat, _world = goethe.load(path, w)
+            return feat, list(getattr(vocab, "states", None) or []), glossary_of(vocab, where)
+        except Exception as e:  # noqa: BLE001
+            err = e
+    raise BuildError(f"{where}: 검사기가 {os.path.basename(path)} 을(를) 읽지 못합니다 ({type(err).__name__}).")
 
 
 # ───────────────────────── 살아 있는 도판 (3단계, PG-05c) ─────────────────────────
@@ -977,7 +991,7 @@ def assemble_figure(fid, caption, feat, lines, start, end, parts, argvs, runs, w
     body = lines[start - 1:end] if parts else []
     out = [caption]
     comments = sum(1 for t in body if "--" in t)
-    if comments and parts == ("lifecycle",):
+    if comments:
         out.append(f'<p class="tnote"><span class="lab">조판자 주</span> 주석 {comments}줄은 원문 보기에 있습니다.</p>')
     table = None
     if parts == ("lifecycle",):
@@ -992,7 +1006,10 @@ def assemble_figure(fid, caption, feat, lines, start, end, parts, argvs, runs, w
         audit = result if result.get("command") == "audit" else None
         stmts = typeset.statements_html(feat, lines, result, text, fid, parts, audit, glossary=glossary)
         check_lines(stmts, lines, where)
-        out.append(stmts)
+        # 문장은 조판 화면이 기본이고 원문은 전환이다(설계 3.3절). 주석과 원문의 줄은 원문 보기에 있다
+        spans = "".join(f'<span class="l" data-line="{start + k}">{html_escape(t)}\n</span>' for k, t in enumerate(body))
+        out += [stmts, f'<details class="srcview"><summary>원문</summary><div class="scroll">'
+                       f'<pre class="src" id="{fid}-src" lang="en" translate="no">{spans}</pre></div></details>']
     if blocks:
         out.append(typeset.result_blocks(result, text, fid, linked=parts == ("lifecycle",)))
     printed = {"table": table, "verdict": typeset.verdict_line(result, text, fid),
