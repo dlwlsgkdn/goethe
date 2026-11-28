@@ -1189,6 +1189,37 @@ def audit_html(result, text, fig):
     return "".join(out)
 
 
+def audit_column_html(fig, heads, stages, text):
+    """감사 열(설계 3.4절 표의 8. 10절 5단계 조건 3, PG-07c). 장부를 비운 데서 증거를 한 명령씩 쌓으며 돌린 감사를 열 하나씩
+    놓은 표다. heads 는 열마다 머리의 HTML, stages 는 열마다 감사의 구조화된 결과, text 는 마지막 열의 교정지 글(캡션은 그 첫 줄,
+    감사 표와 같다)이다. 행은 문장이고(마지막 감사의 차례), 칸은 그 감사의 상태 낱말(충족, 신뢰, 미달. 미달은 별색)이다. 끝 행은
+    열마다의 미달 건수다. 열과 그 칸에는 data-stage 를 단다(static/book.js 가 그 열까지만 보인다). 스크립트가 없으면 모든 열이
+    보인다."""
+    ids = [r["statement"] for r in stages[-1]["rows"]]
+    for res in stages:
+        if [r["statement"] for r in res["rows"]] != ids:
+            raise ValueError("감사 열의 감사마다 문장이 다릅니다.")
+    by = [{r["statement"]: r for r in res["rows"]} for res in stages]
+    lines = proof_lines(text)
+    cap = esc(lines[0]) if lines else ""
+    out = [f'<div class="scroll"><table class="tb audit column" id="{esc(fig)}-col"><caption>{cap}</caption><thead><tr>'
+           + f'<th scope="col">{esc(AUDIT_HEAD[0])}</th><th scope="col">{esc(AUDIT_HEAD[1])}</th>'
+           + "".join(f'<th scope="col" data-stage="{k}">{h}</th>' for k, h in enumerate(heads)) + "</tr></thead><tbody>"]
+    for sid in ids:
+        last = by[-1][sid]
+        cells = []
+        for k, rows in enumerate(by):
+            r = rows[sid]
+            word = STATUS.get(r.get("status"), str(r.get("status")))
+            cells.append(f'<td data-stage="{k}">{lab_html(word, r.get("status") == "unmet")}</td>')
+        out.append(f'<tr id="{esc(fig)}-c{esc(sid)}"><th scope="row">{code(sid)}</th>'
+                   f'<td>{code(", ".join(last.get("requires") or []) or "-")}</td>' + "".join(cells) + "</tr>")
+    out.append(f'</tbody><tfoot><tr><th scope="row" colspan="2">{lab_html(STATUS["unmet"], False)}</th>'
+               + "".join(f'<td data-stage="{k}">{int(res.get("unmet") or 0)}건</td>' for k, res in enumerate(stages))
+               + "</tr></tfoot></table></div>")
+    return "".join(out)
+
+
 def trust_html(lines, fig):
     """신뢰 목록: 교정지의 '신뢰 목록' 머리줄과 그 아래 줄들을 글자 그대로 목록으로 싣는다(진술 끝의 후기, 본문 크기)."""
     k = find_line(lines, lambda ln: ln == "신뢰 목록")

@@ -756,6 +756,8 @@ async function main() {
   await bookChecks(fidelity);
   await specimenChecks(fidelity);
   await lessonChecks(fidelity, await getJSON("engine/proofs.json"));
+  await columnChecks(fidelity);
+  await versionChecks(await getJSON("engine/proofs.json"));
 
   const ok = items.every((i) => i.ok || i.advisory || i.skipped);
   window.selftestResult.status = ok ? "pass" : "fail";
@@ -1119,14 +1121,15 @@ async function specimenChecks(fidelity) {
 
 async function lessonChecks(fidelity, proofsData) {
   const byPlate = Object.fromEntries((fidelity.plates || []).map((g) => [g.plate, g]));
-  const pages = [...new Set((fidelity.plates || []).filter((g) => g.plate !== "5-1").map((g) => g.chapter))];
+  const lessonPlates = (fidelity.plates || []).filter((g) => g.plate !== "5-1" && !g.column);   // 감사 열은 columnChecks 가 본다
+  const pages = [...new Set(lessonPlates.map((g) => g.chapter))];
   for (const page of pages) {
     const w = await openBook("", page);
     const api = w.book;
     let info = null;
     try { info = await api.ready(); } catch (e) { info = null; }
     if (!info) { row(`책: ${page} 의 엔진이 뜬다`, false, "엔진이 뜨지 않았습니다"); continue; }
-    for (const g of fidelity.plates.filter((x) => x.chapter === page)) {
+    for (const g of lessonPlates.filter((x) => x.chapter === page)) {
       const gfig = w.document.getElementById("fig-" + g.plate);
       if (gfig && gfig.dataset.states === "1") {
         // 워커가 다 돌리지 못하는 연습(연습 6): 빌드가 찍어 둔 조합의 결과를 쪽이 제자리에 놓는지 본다
@@ -1191,6 +1194,108 @@ async function lessonChecks(fidelity, proofsData) {
       }
     }
   }
+  if (bookFrame) bookFrame.remove();
+  bookFrame = null;
+}
+
+// ───────────────────────── 책: 감사 열 (5단계, PG-07c) ─────────────────────────
+//
+// 6장의 도판 6-3(5단계 조건 3). 빌드가 열마다 네이티브로 돌린 감사(selftest.json 의 그 도판의 견본, plates.json 의 stages)를 쪽이
+// 그대로 놓는지 본다. 인쇄 상태(모든 열, 마지막 감사의 교정지)가 빌드의 글과 같고(설계 8.4절 selftest 의 (가)), 빈 장부의 열부터
+// 열 머리를 차례로 누르면 판정 줄, 교정지 머리, 교정지가 그 열의 견본과 같고 미달이 8 → 5 → 2 → 0 으로 준다. 다음 열 너머는 누를 수
+// 없고(한 명령씩), 워커는 받지 않는다(엔진이 idle 그대로).
+
+async function columnChecks(fidelity) {
+  const groups = (fidelity.plates || []).filter((g) => g.column);
+  if (!groups.length) { row("책: 감사 열의 견본", false, "selftest.json 에 감사 열의 견본이 없습니다"); return; }
+  for (const g of groups) {
+    const w = await openBook("", g.chapter);
+    const api = w.book;
+    const fig = w.document.getElementById("fig-" + g.plate);
+    const last = g.samples[g.samples.length - 1];
+    const out = () => fig.querySelector("pre.out");
+    const later = () => fig.querySelectorAll("table.column .later").length;
+    const nowStage = api.stage(g.plate);
+    row(`책: 도판 ${g.plate} 의 인쇄 상태가 빌드의 글과 같다(모든 열, 마지막 감사)`,
+      out().textContent === last.expected.stdout && later() === 0 && nowStage.stage === g.samples.length - 1 && nowStage.state === "print"
+      && fig.querySelector("p.verdict").outerHTML === last.expected.html.verdict,
+      firstDiff(out().textContent, last.expected.stdout) || `열 ${nowStage.stage + 1} · 감춘 칸 ${later()} · ${fig.querySelector("p.verdict").textContent}`);
+    const seen = [];
+    for (const s of g.samples) {
+      const r = await api.stage(g.plate, s.stage);
+      const diffs = [];
+      if (!r || r.stage !== s.stage) diffs.push(JSON.stringify(r));
+      if (fig.querySelector("p.verdict").outerHTML !== s.expected.html.verdict) diffs.push("판정 줄: " + firstDiff(fig.querySelector("p.verdict").outerHTML, s.expected.html.verdict));
+      if (fig.querySelector(".proof > p.ph").outerHTML !== s.expected.html.head) diffs.push("교정지 머리: " + firstDiff(fig.querySelector(".proof > p.ph").outerHTML, s.expected.html.head));
+      if (out().outerHTML !== s.expected.html.proof) diffs.push("교정지: " + firstDiff(out().outerHTML, s.expected.html.proof));
+      if (out().textContent !== s.expected.stdout) diffs.push("교정지의 글: " + firstDiff(out().textContent, s.expected.stdout));
+      const shown = [...fig.querySelectorAll("table.column tfoot td[data-stage]")].filter((td) => !td.classList.contains("later")).length;
+      if (shown !== s.stage + 1) diffs.push(`보이는 열 ${shown} (기대 ${s.stage + 1})`);
+      const next = fig.querySelector(`button.stage[data-stage="${s.stage + 2}"]`);
+      if (next && !next.disabled) diffs.push(`열 ${s.stage + 3} 의 단추가 눌립니다(한 명령씩 쌓아야 합니다)`);
+      seen.push(r && r.unmet);
+      row(`책: 도판 ${g.plate} 의 ${s.title}(${s.stage ? "앞서 명령 " + (s.expected.exits.length - 1) + "개" : "빈 장부"}) — 판정 줄, 교정지가 빌드와 같다`,
+        diffs.length === 0, diffs.join("\n") || `미달 ${r.unmet}건 · ${fig.querySelector("p.verdict").textContent}`);
+    }
+    const want = g.samples.map((s) => s.expected.unmet);
+    row(`책: 도판 ${g.plate} 에서 열 머리를 차례로 누르면 미달이 ${want.join(" → ")} 으로 준다(워커에 묻지 않음)`,
+      JSON.stringify(seen) === JSON.stringify(want) && api.engineState() === "idle",
+      `미달 ${seen.join(" → ")} · 엔진 ${api.engineState()}`);
+  }
+  if (bookFrame) bookFrame.remove();
+  bookFrame = null;
+}
+
+// ───────────────────────── 책: 연습 5 의 전환 도판 (5단계, PG-07c) ─────────────────────────
+//
+// 살아 있는 별지의 [원본 | v2] 전환(설계 3.7절): 원본의 조판에서 시작하고, 판을 바꿔도 창의 스크롤 위치와 원문 블록의 가로 스크롤이
+// 그대로이고, [조판 | 원문]은 두 판이 같이 쓰며, 달라진 줄의 세로줄은 답을 낸 뒤에만 그어진다(빌드가 판마다 적은 줄 번호 그대로).
+
+async function versionChecks(proofsData) {
+  const w = await openBook("", "ch11.html");
+  const api = w.book;
+  const fig = w.document.getElementById("fig-11-5");
+  const leaf = fig && fig.querySelector(".leaf");
+  if (!leaf) { row("책: 연습 5 의 전환 도판", false, "11장에 전환 도판(div.leaf)이 없습니다"); return; }
+  const vers = [...leaf.querySelectorAll(":scope > .ver")];
+  const want = vers.map((v) => (v.dataset.chg || "").split(" ").filter(Boolean).map(Number));
+  let st = api.leaf("fig-11-5");
+  row("책: 연습 5 의 전환 도판은 원본의 조판에서 시작하고 세로줄이 없다",
+    st.version === 0 && st.face === "typeset" && !st.answered && st.chg.every((a) => !a.length) && !vers[0].hidden && vers[1].hidden
+    && !vers[0].querySelector(".ts-face").hidden && vers[0].querySelector(".src-face").hidden,
+    `판 ${st.version} · 얼굴 ${st.face} · 세로줄 ${st.chg.map((a) => a.length)}`);
+  // 원본 12행이 화면 가운데에 오게 두고 판을 바꾼다: 창의 스크롤 위치와 별지의 자리가 그대로다
+  w.document.getElementById("fig-11-5-v0-t-r12").scrollIntoView({ block: "center" });
+  const y0 = w.scrollY, top0 = leaf.getBoundingClientRect().top;
+  st = api.leaf("fig-11-5", { version: 1 });
+  const y1 = w.scrollY, top1 = leaf.getBoundingClientRect().top;
+  row("책: [원본 | v2]를 바꿔도 창의 스크롤 위치가 그대로다", st.version === 1 && y1 === y0 && top1 === top0 && vers[0].hidden && !vers[1].hidden
+    && leaf.dataset.version === "1", `scrollY ${y0} → ${y1} · 별지 머리 ${Math.round(top0)} → ${Math.round(top1)}px`);
+  st = api.leaf("fig-11-5", { face: "source" });
+  const sc1 = vers[1].querySelector(".src-face .scroll");
+  sc1.scrollLeft = 160;
+  const left1 = sc1.scrollLeft;
+  const y2 = w.scrollY;
+  st = api.leaf("fig-11-5", { version: 0 });
+  const sc0 = vers[0].querySelector(".src-face .scroll");
+  row("책: [조판 | 원문]은 두 판이 같이 쓰고, 판을 바꿔도 원문 블록의 가로 스크롤이 그대로다",
+    st.face === "source" && !vers[0].querySelector(".src-face").hidden && vers[0].querySelector(".ts-face").hidden
+    && sc0.scrollLeft === left1 && w.scrollY === y2 && leaf.dataset.face === "source",
+    `얼굴 ${st.face} · 가로 스크롤 ${left1} → ${sc0.scrollLeft} · scrollY ${y2} → ${w.scrollY}`);
+  api.leaf("fig-11-5", { face: "typeset" });
+  const p = proofsData.lessons.find((x) => x.lesson === "ex05-review-a-change");
+  const ref = p && p.samples.find((s) => s.is === "pass");
+  if (!ref) { row("책: 연습 5 의 모범 답안", false, "proofs.json 에 연습 5 의 합격 견본이 없습니다"); return; }
+  const before = api.leaf("fig-11-5").chg.every((a) => !a.length);
+  await api.answer("fig-11-5", ref.quiz);
+  st = api.leaf("fig-11-5");
+  const uniq = (a) => [...new Set(a)].sort((x, y) => x - y);
+  const same = st.chg.every((a, k) => JSON.stringify(uniq(a)) === JSON.stringify(want[k]));
+  const r11 = w.document.querySelector("#fig-11-5-v0-t-r11 > :first-child");
+  const bar = r11 ? w.getComputedStyle(r11).boxShadow : "";
+  row("책: 연습 5 에 답을 낸 뒤에야 달라진 줄에 세로줄이 그어진다(원본 30, 31, 48행 · v2 30, 47행)",
+    before && st.answered && same && bar.includes("inset") && api.quizHint("fig-11-5") === "pass",
+    `답하기 전 세로줄 없음 ${before} · 그은 줄 ${st.chg.map((a) => uniq(a).join(",")).join(" / ")} (기대 ${want.map((a) => a.join(",")).join(" / ")}) · 11행 ${bar}`);
   if (bookFrame) bookFrame.remove();
   bookFrame = null;
 }
