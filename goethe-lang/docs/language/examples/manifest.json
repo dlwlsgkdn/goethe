@@ -20,6 +20,10 @@
     "ch05": {
       "feature": "share_basket.goethe",
       "exit": 0
+    },
+    "ch07": {
+      "feature": "share_basket.goethe",
+      "exit": 0
     }
   },
   "chapters": {
@@ -657,6 +661,81 @@
           "base": "ch05",
           "file": "share_basket.goethe",
           "replace": "always\n  none"
+        }
+      }
+    ],
+    "07-invariants.md": [
+      {
+        "starts": "always",
+        "snippet": {
+          "base": "ch07",
+          "file": "share_basket.goethe",
+          "replace": "always\n  I1  for every shelf in shelfs: shelf.set_aside + shelf.given at most shelf.on_hand\n      given Restock.I1\n      requires checked\n  I2  for every shelf in shelfs: shelf.set_aside equals\n      sum of line.quantity for line in lines of baskets in Ready where line.item equals shelf.item\n      requires checked\n  I3  for every shelf in shelfs: shelf.given equals\n      sum of line.quantity for line in lines of baskets in Collected where line.item equals shelf.item\n      requires checked\n  I4  for every basket in baskets: count of PickupNotice(basket) at most 1\n      requires checked\n  I5  for every basket in baskets in Draft: count of PickupNotice(basket) equals 0\n      requires checked"
+        }
+      },
+      {
+        "starts": "  | 6  |",
+        "snippet": {
+          "base": "ch07",
+          "file": "share_basket.goethe",
+          "replace": "  | 6  | Ready     | Cancel         | always           | Cancelled | ItemFreed per line                     |"
+        }
+      },
+      {
+        "starts": "  | 5  |",
+        "snippet": {
+          "base": "ch07",
+          "file": "share_basket.goethe",
+          "replace": "  | 5  | Ready     | Collect        | always           | Collected | ItemFreed per line, ItemGiven per line |"
+        }
+      },
+      {
+        "starts": "  I1  for every shelf",
+        "snippet": {
+          "base": "ch07",
+          "file": "share_basket.goethe",
+          "replace": "  I1  for every shelf in shelfs: shelf.set_aside + shelf.given at most shelf.on_hand\n      given Restock.I1\n      requires checked"
+        }
+      },
+      {
+        "starts": "  I1  for every shelf",
+        "snippet": {
+          "base": "ch07",
+          "file": "share_basket.goethe",
+          "replace": "  I1  for every shelf in shelfs: shelf.set_aside + shelf.given at most shelf.on_hand\n      given Restock.I1\n      requires checked"
+        }
+      },
+      {
+        "starts": "  I1  for every shelf",
+        "snippet": {
+          "base": "ch07",
+          "file": "share_basket.goethe",
+          "replace": "  I1  for every shelf in shelfs: shelf.set_aside + shelf.given at most shelf.on_hand\n      given Restock.I1\n      requires checked"
+        }
+      },
+      {
+        "starts": "-- 선반에서 아직",
+        "snippet": {
+          "base": "ch07",
+          "file": "pantry.goethe",
+          "replace": "-- 선반에서 아직 아무에게도 떼어 두거나 내주지 않은 수.\ndefine free(shelf) : Count\n  is shelf.on_hand - shelf.set_aside - shelf.given\n  since ShareBasket.I1\n\n-- 이 줄을 이 선반에서 더 떼어 둘 수 있다.\ndefine line_fits(shelf, line) : yes or no\n  is free(shelf) at least line.quantity"
+        }
+      },
+      {
+        "starts": "  I6  for every shelf",
+        "snippet": {
+          "base": "ch07",
+          "file": "share_basket.goethe",
+          "replace": "  I1  for every shelf in shelfs: shelf.set_aside + shelf.given at most shelf.on_hand\n      given Restock.I1\n      requires checked"
+        }
+      },
+      {
+        "starts": "$ python3 $GOETHE check",
+        "session": {
+          "base": "ch07",
+          "exits": [
+            0
+          ]
         }
       }
     ]
