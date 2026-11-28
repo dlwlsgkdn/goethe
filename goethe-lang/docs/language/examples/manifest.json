@@ -40,6 +40,10 @@
     "ch11": {
       "feature": "share_basket.goethe",
       "exit": 0
+    },
+    "ch12": {
+      "feature": "share_basket.goethe",
+      "exit": 0
     }
   },
   "chapters": {
@@ -1095,6 +1099,119 @@
           "exits": [
             0
           ]
+        }
+      }
+    ],
+    "12-evidence.md": [
+      {
+        "starts": "  | 11 |",
+        "snippet": {
+          "base": "ch12",
+          "file": "share_basket.goethe",
+          "replace": "  | 11 | Cancelled | Submit, Cancel, PickupExpired | ignored |\n  requires checked, tested"
+        }
+      },
+      {
+        "starts": "within",
+        "snippet": {
+          "base": "ch12",
+          "file": "share_basket.goethe",
+          "replace": "within\n  L1  within 172800 seconds of PickupNotice(basket): basket.state is one of Collected, Cancelled\n      requires checked, monitored"
+        }
+      },
+      {
+        "starts": "  I4  for every",
+        "snippet": {
+          "base": "ch12",
+          "file": "share_basket.goethe",
+          "replace": "  I4  for every basket in baskets: count of PickupNotice(basket) at most 1\n      requires checked"
+        }
+      },
+      {
+        "starts": "class Service:",
+        "excerpt": "ch12/basket_service.py"
+      },
+      {
+        "starts": "$ python3 $GOETHE test",
+        "session": {
+          "base": "ch12",
+          "exits": [
+            0
+          ]
+        }
+      },
+      {
+        "starts": "$ python3 $GOETHE test",
+        "session": {
+          "base": "ch12",
+          "exits": [
+            1
+          ]
+        }
+      },
+      {
+        "starts": "{\"t\": 0",
+        "file": "ch12/log_ok.jsonl"
+      },
+      {
+        "starts": "$ python3 $GOETHE monitor",
+        "session": {
+          "base": "ch12",
+          "exits": [
+            0
+          ]
+        }
+      },
+      {
+        "starts": "$ python3 $GOETHE monitor",
+        "session": {
+          "base": "ch12",
+          "exits": [
+            1
+          ]
+        }
+      },
+      {
+        "starts": "$ python3 $GOETHE check",
+        "session": {
+          "base": "ch12",
+          "exits": [
+            0,
+            0,
+            0,
+            1
+          ]
+        }
+      },
+      {
+        "starts": "$ python3 $GOETHE check",
+        "session": {
+          "base": "ch12",
+          "exits": [
+            0,
+            0,
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "starts": "  I4  for every",
+        "snippet": {
+          "base": "ch12",
+          "file": "share_basket.goethe",
+          "replace": "  I4  for every basket in baskets: count of PickupNotice(basket) at most 1\n      requires checked\n  I5  for every basket in baskets in Draft: count of PickupNotice(basket) equals 0\n      requires checked"
+        }
+      },
+      {
+        "starts": "$ python3 $GOETHE check",
+        "session": {
+          "base": "ch12",
+          "exits": [
+            0,
+            1
+          ],
+          "after": "previous"
         }
       }
     ]

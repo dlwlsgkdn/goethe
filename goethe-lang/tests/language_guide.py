@@ -16,6 +16,7 @@
   session   '$ ' 로 시작하는 줄은 폴더(base)의 사본에서 돌릴 명령이고, 나머지 줄은 바로 앞 명령의 출력에 같은 차례로
             나와야 한다(사이의 줄은 생략할 수 있다. tests/doc_outputs.py 와 같은 규칙). 명령마다의 종료 코드는 exits 에 적는다.
             after 가 previous 이면 바로 앞 snippet(과 그것이 함께 넣은 것)을 넣은 폴더에서 돌린다
+  excerpt   상자가 예시 파일 하나의 한 토막과 글자까지 같다(파일 안에 그대로 있다). 뒤에 '검사:' 문단을 둘 수 없다
   text      검사기에 넣지 않는 상자(문법 요약, 꼴). why 에 까닭을 적는다. 뒤에 '검사:' 문단을 둘 수 없다
 
 '검사:' 문단의 꼴은 '검사: 통과합니다(종료 코드 0).', '검사: 실패합니다(종료 코드 1).', '검사: 읽지 못합니다(종료 코드 2).'
@@ -46,7 +47,7 @@ MARKDOWN = os.path.join(os.path.dirname(GOETHE_LANG), "goethe-playground", "pres
 CLAIM = re.compile(r"^검사: (통과합니다\(종료 코드 0\)\.|실패합니다\(종료 코드 1\)\.|읽지 못합니다\(종료 코드 2\)\.)"
                    r"((?: `[^`]+`)*)$")
 CLAIM_EXIT = {"통과합니다": 0, "실패합니다": 1, "읽지 못합니다": 2}
-KINDS = ("file", "snippet", "session", "text")
+KINDS = ("file", "snippet", "session", "excerpt", "text")
 OPS = ("whole", "replace", "before", "append")
 
 
@@ -242,6 +243,15 @@ def check_chapter(name, entries, manifest):
             if claim is not None:
                 problems.append("%s: text 상자 뒤에 '검사:' 문단이 있습니다" % where)
             continue
+        if kind == "excerpt":
+            path = os.path.join(EXAMPLES, *entry["excerpt"].split("/"))
+            if not os.path.isfile(path):
+                problems.append("%s: 예시 파일 %s 이(가) 없습니다" % (where, entry["excerpt"]))
+            elif box.text not in read(path):
+                problems.append("%s: 상자의 글이 예시 파일 %s 의 한 토막이 아닙니다" % (where, entry["excerpt"]))
+            if claim is not None:
+                problems.append("%s: excerpt 상자 뒤에 '검사:' 문단이 있습니다" % where)
+            continue
         if kind == "file":
             path = os.path.join(EXAMPLES, *entry["file"].split("/"))
             if not os.path.isfile(path):
@@ -333,7 +343,8 @@ def check_folders(manifest):
 
 def check_coverage(manifest):
     """예시 파일이 모두 folders 의 폴더나 file 항목에 드는지."""
-    used = {e["file"] for es in manifest["chapters"].values() for e in es if "file" in e}
+    used = {e.get("file") or e.get("excerpt") for es in manifest["chapters"].values() for e in es
+            if "file" in e or "excerpt" in e}
     problems = []
     for dirpath, dirnames, filenames in os.walk(EXAMPLES):
         dirnames[:] = [d for d in dirnames if d != "__pycache__"]
