@@ -26,8 +26,10 @@
 돌린다. 세션의 명령에서 $GOETHE 는 복사한 goethe.py 이고, python3 은 이 시험을 돌리는 인터프리터다. 그래서 장부는
 docs/language/examples/ 에 남지 않는다.
 
-그 밖에 셋을 본다. folders 의 예시 폴더마다 check 의 종료 코드가 적은 대로다. 예시 파일은 모두 어느 폴더나 file 항목에
+그 밖에 다섯을 본다. folders 의 예시 폴더마다 check 의 종료 코드가 적은 대로다. 예시 파일은 모두 어느 폴더나 file 항목에
 든다. goethe-playground/press/markdown.py 가 있으면 장마다 그 넓힌 구문(document(text, extended=True))으로 읽힌다.
+부록 나(예약된 낱말)와 부록 다(명령)가 검사기 쪽의 목록(절 이름, 증거의 낱말, 명령, 명령의 선택)을 빠짐없이 싣는다.
+채택되지 않은 문법 제안의 구문(PROPOSED)이 든 상자는 검사기가 읽지 못한다는(종료 코드 2) '검사:' 문단을 단다.
 """
 import importlib.util
 import json
@@ -50,6 +52,10 @@ CLAIM = re.compile(r"^검사: (통과합니다\(종료 코드 0\)\.|실패합니
 CLAIM_EXIT = {"통과합니다": 0, "실패합니다": 1, "읽지 못합니다": 2}
 KINDS = ("file", "snippet", "session", "excerpt", "text")
 OPS = ("whole", "replace", "before", "append")
+# 채택되지 않은 문법 제안의 구문(docs/proposals/vocabulary-grammar.md 는 어휘 파일의 꼴을 바꾸므로 여기서 낱말로 잡지 않는다).
+# 2026-11-28의 제안 넷: within 의 시간 단위, next 칸의 same, handled by <기능> as <사건>, either A or B.
+PROPOSED = [re.compile(p) for p in (r"\bwithin \d+ (minutes?|hours?|days?)\b", r"\|\s*same\s*\|",
+                                    r"\bhandled by \w+ as\b", r"\beither\b")]
 
 
 def read(path):
@@ -364,6 +370,48 @@ def check_coverage(manifest):
     return problems
 
 
+def check_lists():
+    """부록 나, 다가 검사기의 목록을 빠짐없이 싣는지. 낱말은 인라인 코드(`…`)로 있어야 한다."""
+    sys.path.insert(0, PROTOTYPE)
+    try:
+        from goethe_lang.cli import arg_parser
+        from goethe_lang.ir import SECTIONS
+        from goethe_lang.lint import EVIDENCE
+    finally:
+        sys.path.remove(PROTOTYPE)
+    words = read(os.path.join(GUIDE, "appendix-b-words.md"))
+    commands = read(os.path.join(GUIDE, "appendix-c-commands.md"))
+    codes = lambda text: set(re.findall(r"`([^`]+)`", text))
+    problems = []
+    for w in list(SECTIONS) + list(EVIDENCE):
+        if w not in codes(words):
+            problems.append("appendix-b-words.md: 검사기의 낱말 %s 이(가) 없습니다" % w)
+    sub = arg_parser()._subparsers._group_actions[0].choices
+    for name, p in sub.items():
+        if name not in codes(commands):
+            problems.append("appendix-c-commands.md: 명령 %s 이(가) 없습니다" % name)
+        for a in p._actions:
+            for opt in a.option_strings:
+                if opt in ("-h", "--help"):
+                    continue
+                if not any(c == opt or c.startswith(opt + " ") for c in codes(commands)):
+                    problems.append("appendix-c-commands.md: %s 의 선택 %s 이(가) 없습니다" % (name, opt))
+    return problems
+
+
+def check_proposals(names):
+    """채택되지 않은 제안의 구문이 든 상자는 '검사: 읽지 못합니다(종료 코드 2).' 를 단다."""
+    problems = []
+    for name in names:
+        for box in boxes(read(os.path.join(GUIDE, name))):
+            if any(p.search(box.text) for p in PROPOSED):
+                claim = parse_claim(box.claim[1]) if box.claim else None
+                if claim is None or claim[0] != 2:
+                    problems.append("%s:%d: 채택되지 않은 문법 제안의 구문이 든 상자인데, 읽지 못한다는 '검사:' 문단이 없습니다"
+                                    % (name, box.line))
+    return problems
+
+
 def markdown_module():
     """goethe-playground 의 조판기(press/markdown.py). 없으면 None."""
     if not os.path.isfile(MARKDOWN):
@@ -394,7 +442,9 @@ def problems(names=None, jobs=None):
     manifest = load_manifest()
     everything = not names
     names = names or chapters()
-    out = check_coverage(manifest) + check_markdown(names)
+    out = check_coverage(manifest) + check_markdown(names) + check_proposals(names)
+    if everything:
+        out += check_lists()
     jobs = jobs or min(8, os.cpu_count() or 1)
     with ThreadPoolExecutor(max_workers=jobs) as pool:
         futures = [pool.submit(check_chapter, name, manifest["chapters"].get(name, []), manifest)

@@ -84,6 +84,21 @@ class MarkdownTest(unittest.TestCase):
             md.document(chapter_text().replace("이 장에서는", "[이 장]에서는", 1), extended=True)
 
 
+class ListsTest(unittest.TestCase):
+    def test_appendices_carry_the_checker_lists(self):
+        self.assertEqual(lg.check_lists(), [])
+
+    def test_proposed_syntax_is_caught(self):
+        for text in ("  L1  within 2 days of PickupNotice(basket): x", "  | 9 | Ready | Submit | always | same | nothing |",
+                     "  | 8 | Paid | Cancel | handled by RefundOrder as RefundCancelRequested |", "either a or b"):
+            self.assertTrue(any(p.search(text) for p in lg.PROPOSED), text)
+        for text in ("  L1  within 172800 seconds of PickupNotice(basket): x", "  | 8 | Paid | Cancel | handled by WalkIn |"):
+            self.assertFalse(any(p.search(text) for p in lg.PROPOSED), text)
+
+    def test_chapters_carry_no_unrejected_proposal(self):
+        self.assertEqual(lg.check_proposals(lg.chapters()), [])
+
+
 class CoverageTest(unittest.TestCase):
     def test_every_chapter_and_example_file_is_listed(self):
         self.assertEqual(lg.check_coverage(lg.load_manifest()), [])

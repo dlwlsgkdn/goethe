@@ -212,7 +212,7 @@ $ python3 $GOETHE audit share_basket.goethe
 
 ## 7. 요구할 수 없는 증거
 
-`proved`는 검사기에 없으므로 요구하면 미달로 남고, `assumed`는 `opaque` 가정 말고는 요구할 수 없습니다. 증거 없이 믿고 넘기는 문장이 늘어나지 않게 하려는 것입니다. I4와 I5에 그렇게 적어 봅니다.
+`proved`는 검사기에 없으므로 요구하면 미달로 남고, `assumed`는 `opaque` 가정 말고는 요구할 수 없습니다. I4와 I5에 그렇게 적어 봅니다.
 
 ```
   I4  for every basket in baskets: count of PickupNotice(basket) at most 1
