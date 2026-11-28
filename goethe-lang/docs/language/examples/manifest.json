@@ -24,6 +24,10 @@
     "ch07": {
       "feature": "share_basket.goethe",
       "exit": 0
+    },
+    "ch08": {
+      "feature": "share_basket.goethe",
+      "exit": 0
     }
   },
   "chapters": {
@@ -733,6 +737,129 @@
         "starts": "$ python3 $GOETHE check",
         "session": {
           "base": "ch07",
+          "exits": [
+            0
+          ]
+        }
+      }
+    ],
+    "08-deadlines.md": [
+      {
+        "starts": "  timer T1",
+        "snippet": {
+          "base": "ch08",
+          "file": "share_basket.goethe",
+          "replace": "  timer T1 : PickupExpired: only after PickupNotice, at most 1 in total; if broken: drop"
+        }
+      },
+      {
+        "starts": "  timer T1",
+        "snippet": {
+          "base": "ch08",
+          "file": "share_basket.goethe",
+          "replace": "  timer T1 : PickupExpired: only after PickupNotice, at most 1 in total; if broken: drop"
+        }
+      },
+      {
+        "starts": "  timer T1",
+        "snippet": {
+          "base": "ch08",
+          "file": "share_basket.goethe",
+          "replace": "  timer T1 : PickupExpired: only after PickupNotice, at most 1 in total; if broken: drop"
+        }
+      },
+      {
+        "starts": "lifecycle Basket.state",
+        "snippet": {
+          "base": "ch08",
+          "file": "share_basket.goethe",
+          "replace": "lifecycle Basket.state                    resting: Draft, Collected, Cancelled\n  | #  | in        | on                            | when             | next      | emits                                  |\n  | 1  | Draft     | Submit                        | fits(basket)     | Ready     | ItemHeld per line, PickupNotice        |\n  | 2  | Draft     | Submit                        | not fits(basket) | Draft     | Refused                                |\n  | 3  | Draft     | Cancel                        | always           | Cancelled | nothing                                |\n  | 4  | Draft     | Collect                       | always           | Draft     | Refused                                |\n  | 12 | Draft     | PickupExpired                 | impossible since T1 |\n  | 5  | Ready     | Collect                       | always           | Collected | ItemFreed per line, ItemGiven per line |\n  | 6  | Ready     | Cancel, PickupExpired         | always           | Cancelled | ItemFreed per line                     |\n  | 7  | Ready     | Submit                        | ignored |\n  | 8  | Collected | Submit, Cancel, PickupExpired | ignored |\n  | 9  | Collected | Collect                       | always           | Collected | Refused                                |\n  | 10 | Cancelled | Collect                       | always           | Cancelled | Refused                                |\n  | 11 | Cancelled | Submit, Cancel, PickupExpired | ignored |\n  requires checked"
+        }
+      },
+      {
+        "starts": "  | 12 |",
+        "snippet": {
+          "base": "ch08",
+          "file": "share_basket.goethe",
+          "replace": "  | 12 | Draft     | PickupExpired                 | impossible since T1 |"
+        }
+      },
+      {
+        "starts": "within",
+        "snippet": {
+          "base": "ch08",
+          "file": "share_basket.goethe",
+          "replace": "within\n  L1  within 172800 seconds of PickupNotice(basket): basket.state is one of Collected, Cancelled\n      requires checked"
+        }
+      },
+      {
+        "starts": "  L1  within",
+        "snippet": {
+          "base": "ch08",
+          "file": "share_basket.goethe",
+          "replace": "  L1  within 172800 seconds of PickupNotice(basket): basket.state is one of Collected, Cancelled"
+        }
+      },
+      {
+        "starts": "  L1  within",
+        "snippet": {
+          "base": "ch08",
+          "file": "share_basket.goethe",
+          "replace": "  L1  within 172800 seconds of PickupNotice(basket): basket.state is one of Collected, Cancelled"
+        }
+      },
+      {
+        "starts": "  | 6  |",
+        "snippet": {
+          "base": "ch08",
+          "file": "share_basket.goethe",
+          "replace": "  | 6  | Ready     | Cancel, PickupExpired         | always           | Cancelled | ItemFreed per line                     |"
+        }
+      },
+      {
+        "starts": "  L1  within",
+        "snippet": {
+          "base": "ch08",
+          "file": "share_basket.goethe",
+          "replace": "  L1  within 172800 seconds of PickupNotice(basket): basket.state is one of Collected, Cancelled"
+        }
+      },
+      {
+        "starts": "  L1  within",
+        "snippet": {
+          "base": "ch08",
+          "file": "share_basket.goethe",
+          "replace": "  L1  within 172800 seconds of PickupNotice(basket): basket.state is one of Collected, Cancelled"
+        }
+      },
+      {
+        "starts": "within",
+        "snippet": {
+          "base": "ch08",
+          "file": "share_basket.goethe",
+          "replace": "within\n  L1  within 172800 seconds of PickupNotice(basket): basket.state is one of Collected, Cancelled\n      requires checked"
+        }
+      },
+      {
+        "starts": "lifecycle Basket.state",
+        "snippet": {
+          "base": "ch08",
+          "file": "share_basket.goethe",
+          "replace": "lifecycle Basket.state                    resting: Draft, Collected, Cancelled"
+        }
+      },
+      {
+        "starts": "  L1  within",
+        "snippet": {
+          "base": "ch08",
+          "file": "share_basket.goethe",
+          "replace": "  L1  within 172800 seconds of PickupNotice(basket): basket.state is one of Collected, Cancelled"
+        }
+      },
+      {
+        "starts": "$ python3 $GOETHE check",
+        "session": {
+          "base": "ch08",
           "exits": [
             0
           ]
