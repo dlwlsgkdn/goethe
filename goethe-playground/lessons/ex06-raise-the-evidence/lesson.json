@@ -1,0 +1,138 @@
+{
+  "_about": "연습의 레슨 데이터(설계 6.1절, 6.4절. 10절 5단계 PG-07b). press/build.py 가 읽어 시작 파일을 원본의 치환으로 짓고, 자리와 명령과 채점을 도판에 싣고, 빌드의 증명(시작 상태, 모범 답안, 견본, 전 조합)을 돌린다. say, 보기의 글, 풀이, 물음(연습 5)은 소유자가 2026-11-28 에 승인한 글이다(새 글 (가)). 글을 바꾸면 press/test_press.py 의 승인본 해시가 어긋난다.",
+  "id": "ex06-raise-the-evidence",
+  "number": 6,
+  "title": "요구 증거 올리기",
+  "book_states": true,
+  "files": {
+    "place_order.goethe": {
+      "from": "place_order.goethe"
+    },
+    "ex6.goethe": {
+      "from": "place_order.goethe"
+    },
+    "commerce.goethe": {
+      "from": "commerce.goethe"
+    },
+    "small.world": {
+      "from": "small.world"
+    },
+    "order_service.py": {
+      "from": "order_service.py"
+    },
+    "log_ok.jsonl": {
+      "from": "log_ok.jsonl"
+    }
+  },
+  "show": {
+    "file": "ex6.goethe",
+    "part": "lifecycle"
+  },
+  "runs": [
+    [
+      "check",
+      "place_order.goethe"
+    ],
+    [
+      "test",
+      "place_order.goethe",
+      "--impl",
+      "order_service.py"
+    ],
+    [
+      "monitor",
+      "place_order.goethe",
+      "log_ok.jsonl"
+    ],
+    [
+      "check",
+      "ex6.goethe"
+    ],
+    [
+      "audit",
+      "ex6.goethe"
+    ]
+  ],
+  "slots": [
+    {
+      "id": "i1-requires",
+      "kind": "word",
+      "file": "ex6.goethe",
+      "find": "requires checked",
+      "below": "  I1  ",
+      "old": "checked",
+      "choices": [
+        "checked",
+        "proved"
+      ]
+    }
+  ],
+  "pass": {
+    "all": [
+      {
+        "run": 4,
+        "path": "result.unmet",
+        "eq": 6
+      },
+      {
+        "run": 4,
+        "path": "result.rows",
+        "some": {
+          "statement": "I1",
+          "status": "unmet"
+        }
+      }
+    ]
+  },
+  "hints": [
+    {
+      "id": "6-1",
+      "when": {
+        "run": 4,
+        "path": "exit",
+        "eq": 0
+      },
+      "say": "I1이 원본 그대로 `requires checked`이고 감사가 통과합니다. 감사 표의 \"달성한 증거\" 칸에서 I1과 I2의 줄을 봐 두십시오. 그다음 I1의 `checked`를 눌러 `proved`로 바꾸고, I1의 줄만이 아니라 다른 문장의 줄도 어떻게 바뀌는지 견주어 보십시오."
+    }
+  ],
+  "reference": {
+    "slots": {
+      "i1-requires": {
+        "choice": "proved"
+      }
+    }
+  },
+  "reference_says": [
+    "  I1        proved              미달  [checked up to small]",
+    "결과: 실패. 요구 증거 미달 6건."
+  ],
+  "wrong": [
+    {
+      "name": "사본이 원본과 같은 글",
+      "slots": {},
+      "fires": "6-1"
+    }
+  ],
+  "expect": [
+    {
+      "match": {
+        "slots": {
+          "i1-requires": {
+            "choice": "proved"
+          }
+        }
+      },
+      "is": "pass"
+    },
+    {
+      "match": {
+        "slots": {
+          "i1-requires": {
+            "choice": "checked"
+          }
+        }
+      },
+      "is": "6-1"
+    }
+  ]
+}

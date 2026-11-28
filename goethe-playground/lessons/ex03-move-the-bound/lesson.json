@@ -1,0 +1,111 @@
+{
+  "_about": "연습의 레슨 데이터(설계 6.1절, 6.4절. 10절 5단계 PG-07b). press/build.py 가 읽어 시작 파일을 원본의 치환으로 짓고, 자리와 명령과 채점을 도판에 싣고, 빌드의 증명(시작 상태, 모범 답안, 견본, 전 조합)을 돌린다. say, 보기의 글, 풀이, 물음(연습 5)은 소유자가 2026-11-28 에 승인한 글이다(새 글 (가)). 글을 바꾸면 press/test_press.py 의 승인본 해시가 어긋난다.",
+  "id": "ex03-move-the-bound",
+  "number": 3,
+  "title": "경계 바꾸기",
+  "files": {
+    "place_order.goethe": {
+      "from": "place_order.goethe"
+    },
+    "commerce.goethe": {
+      "from": "commerce.goethe"
+    },
+    "small.world": {
+      "from": "small.world"
+    }
+  },
+  "show": {
+    "file": "place_order.goethe",
+    "part": "lifecycle"
+  },
+  "runs": [
+    [
+      "check",
+      "place_order.goethe"
+    ]
+  ],
+  "slots": [
+    {
+      "id": "bound",
+      "kind": "word",
+      "file": "commerce.goethe",
+      "find": "at least line.quantity",
+      "old": "at least",
+      "choices": [
+        "at least",
+        "more than"
+      ]
+    }
+  ],
+  "pass": {
+    "all": [
+      {
+        "run": 0,
+        "path": "result.examples",
+        "some": {
+          "id": "E1",
+          "ok": false
+        }
+      },
+      {
+        "run": 0,
+        "path": "result.examples",
+        "some": {
+          "id": "E2",
+          "ok": false
+        }
+      }
+    ]
+  },
+  "hints": [
+    {
+      "id": "3-1",
+      "when": {
+        "run": 0,
+        "path": "exit",
+        "eq": 0
+      },
+      "say": "정의가 원본 그대로이고 예시 E1과 E2가 통과합니다. `at least`를 눌러 `more than`으로 바꿔 보십시오. 누르기 전에 `small.world`에서 재고 B의 수와 o1이 담은 B의 수량을 견주어, o1의 제출이 어떻게 될지 먼저 짐작해 보십시오."
+    }
+  ],
+  "reference": {
+    "slots": {
+      "bound": {
+        "choice": "more than"
+      }
+    }
+  },
+  "reference_says": [
+    "도달 가능한 상태 224개, 전이 1780개를 모두 확인했습니다",
+    "  충돌  E1  Submit(o1)  ⇒  o1.state equals AwaitingPayment"
+  ],
+  "wrong": [
+    {
+      "name": "원본 그대로",
+      "slots": {},
+      "fires": "3-1"
+    }
+  ],
+  "expect": [
+    {
+      "match": {
+        "slots": {
+          "bound": {
+            "choice": "more than"
+          }
+        }
+      },
+      "is": "pass"
+    },
+    {
+      "match": {
+        "slots": {
+          "bound": {
+            "choice": "at least"
+          }
+        }
+      },
+      "is": "3-1"
+    }
+  ]
+}

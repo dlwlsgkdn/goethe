@@ -1,0 +1,107 @@
+{
+  "_about": "연습의 레슨 데이터(설계 6.1절, 6.4절. 10절 5단계 PG-07b). press/build.py 가 읽어 시작 파일을 원본의 치환으로 짓고, 자리와 명령과 채점을 도판에 싣고, 빌드의 증명(시작 상태, 모범 답안, 견본, 전 조합)을 돌린다. say, 보기의 글, 풀이, 물음(연습 5)은 소유자가 2026-11-28 에 승인한 글이다(새 글 (가)). 글을 바꾸면 press/test_press.py 의 승인본 해시가 어긋난다.",
+  "id": "ex02-make-a-gap",
+  "number": 2,
+  "title": "빈칸 만들기",
+  "files": {
+    "place_order.goethe": {
+      "from": "place_order.goethe"
+    },
+    "commerce.goethe": {
+      "from": "commerce.goethe"
+    },
+    "small.world": {
+      "from": "small.world"
+    }
+  },
+  "show": {
+    "file": "place_order.goethe",
+    "part": "lifecycle"
+  },
+  "runs": [
+    [
+      "check",
+      "place_order.goethe"
+    ]
+  ],
+  "slots": [
+    {
+      "kind": "row",
+      "row": "7"
+    }
+  ],
+  "pass": {
+    "run": 0,
+    "path": "result.closure.problems",
+    "some": {
+      "code": "empty-cell",
+      "params": {
+        "state": "AwaitingPayment",
+        "event": "Submit"
+      }
+    }
+  },
+  "hints": [
+    {
+      "id": "2-1",
+      "when": {
+        "run": 0,
+        "path": "exit",
+        "eq": 0
+      },
+      "say": "표가 원본 그대로입니다. 검사기는 \"상태 4 × 수신 사건 5 = 20칸이 모두 채워져 있습니다\"라고 합니다. 7행의 번호를 눌러 행을 지우고, 검사기가 어느 칸을 빈칸이라고 하는지 보십시오."
+    }
+  ],
+  "reference": {
+    "slots": {
+      "row7": {
+        "deleted": true
+      }
+    }
+  },
+  "reference_says": [
+    "빈칸: 상태 AwaitingPayment 에서 사건 Submit",
+    "시나리오: Submit(o1) → Submit(o1)"
+  ],
+  "wrong": [
+    {
+      "name": "원본 그대로",
+      "slots": {},
+      "fires": "2-1"
+    }
+  ],
+  "expect": [
+    {
+      "match": {
+        "slots": {
+          "row7": {
+            "deleted": true
+          }
+        }
+      },
+      "is": "pass"
+    },
+    {
+      "match": {
+        "slots": {
+          "row7": {
+            "deleted": false
+          }
+        }
+      },
+      "is": "2-1"
+    }
+  ],
+  "shell": [
+    {
+      "cmd": "grep -v \"^  | 7 \" place_order.goethe > ex2.goethe",
+      "makes": "ex2.goethe",
+      "is": "place_order.goethe",
+      "slots": {
+        "row7": {
+          "deleted": true
+        }
+      }
+    }
+  ]
+}
