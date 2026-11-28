@@ -15,6 +15,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -1376,10 +1377,11 @@ class PageStyleTest(unittest.TestCase):
         self.assertIn("main { container: page / inline-size; }", self.css)
         css = re.sub(r"/\*.*?\*/", "", self.css, flags=re.S)
         css = re.sub(r"\s+", " ", css)
-        # 별지는 부록 가의 기능 파일과 3장의 도판 3-1(PG-06e)이다. 규칙마다 두 선택자를 같이 건다
+        # 별지는 부록 가의 기능 파일과 3장의 도판 3-1(PG-06e), 살아 있는 별지의 판들(.leaf. PG-07c)이다. 규칙마다 세 선택자를 같이 건다
 
         def sheet(tail=""):
-            return f".appendix .listing.feature > .ftype{tail}, figure.plate.sheet > .ftype{tail}"
+            return (f".appendix .listing.feature > .ftype{tail}, figure.plate.sheet > .ftype{tail}, "
+                    f"figure.plate.sheet > .leaf .ftype{tail}")
         self.assertIn("@container page (min-width: 768px) { " + sheet() + " { --num: 88px; }", css)   # 설계 3.7절의 768px 행부터
         self.assertIn(sheet(" .st:not(.nh)") + " { margin-left: calc(-1 * var(--num)); grid-template-columns: var(--num) minmax(0, 1fr); column-gap: 0; }", css)
         self.assertIn(sheet(" .scroll.lcwrap") + " { margin-left: calc(-1 * var(--num)); margin-right: 0; padding-left: calc(var(--num) - 40px); }", css)
@@ -3817,8 +3819,8 @@ class FontTest(unittest.TestCase):
         self.assertEqual([n for n, _ in build.book_fonts(chapters, live, js)], [n for n, _ in build.font_files()])
         pages, frags, scripts = build.glyph_inputs(chapters, live, js)
         self.assertEqual(sorted(pages), sorted(BOOK_PAGES))   # 책의 쪽 모두(PG-06a)
-        # 도판 5-1 의 견본 넷과 연습의 도판(PG-07b)의 견본 열다섯(4-1 둘, 11-2 셋, 11-3 셋, 11-4 넷, 11-6 셋)
-        self.assertEqual(len(frags), 4 + 15)
+        # 도판 5-1 의 견본 넷과 연습의 도판(PG-07b)의 견본 열다섯(4-1 둘, 11-2 셋, 11-3 셋, 11-4 넷, 11-6 셋), 감사 열(PG-07c)의 열 넷
+        self.assertEqual(len(frags), 4 + 15 + 4)
         bad = dict(chapters, **{"ch05.html": chapters["ch05.html"].replace("차례".encode("utf-8"), "차례뷁".encode("utf-8"))})
         with self.assertRaises(build.BuildError) as cm:
             build.book_fonts(bad, live, js)
@@ -3841,27 +3843,48 @@ class FontTest(unittest.TestCase):
 
 
 class BuildTest(unittest.TestCase):
+    """build.py --check 의 길(main): 커밋된 site/ 와의 일치, 다른 바이트, 빌드가 찍지 않은 파일.
+
+    빌드는 같은 프로세스에서 한 번만 돌리고(앞 시험들이 돌린 검사기의 결과를 다시 쓴다) 세 시험이 그 산출물을 함께 쓴다. 예전에는
+    별도 프로세스의 build.py --check 를 한 번 더 돌렸으나(3.9 에서 그 시험 하나가 약 170초), 같은 명령을 scripts/check.py 의 검사
+    pg-site(커밋된 site/ 와 원본의 일치)가 두 판(3.9, 3.14)의 별도 프로세스로 돌리므로 여기서는 돌리지 않는다(PG-07c. 빌드의 테스트가
+    check.sh 의 검사마다의 제한 20분에 가까워져서다). 남은 파일은 진짜 site/ 에 파일을 만들지 않고 산출물에서 한 파일을 빼서 본다
+    (같은 때에 다른 판의 build.py --check 가 돌아도 거짓으로 실패하지 않는다)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.built = build.build()
+        cls.report = build.citation_report()
+
+    def check(self, outputs=None):
+        built = self.built if outputs is None else (outputs, self.built[1])
+        out = io.StringIO()
+        with mock.patch.object(build, "build", lambda: built), \
+                mock.patch.object(build, "citation_report", lambda *a, **k: self.report), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            code = build.main(["--check"])
+        return code, out.getvalue()
+
     def test_check_passes_on_committed_site(self):
-        """커밋된 site/ 가 지금의 원본에서 찍은 것과 같다. 빌드는 결정적이다."""
-        p = subprocess.run([sys.executable, "-B", os.path.join(HERE, "build.py"), "--check"],
-                           stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-        self.assertEqual(p.returncode, 0, p.stdout.decode("utf-8") + p.stderr.decode("utf-8"))
+        """커밋된 site/ 가 지금의 원본에서 찍은 것과 같다."""
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+        self.assertIn("site/ 가 지금의 원본과 같습니다", out)
+
+    def test_check_flags_bytes_that_differ(self):
+        path = os.path.join(build.SITE, "ch06.html")
+        outputs = dict(self.built[0], **{path: self.built[0][path] + b"\n"})
+        code, out = self.check(outputs)
+        self.assertEqual(code, 1)
+        self.assertEqual([ln.strip() for ln in out.splitlines() if ln.startswith("  ")], ["다름  goethe-playground/site/ch06.html"])
 
     def test_check_flags_files_the_build_did_not_write(self):
         """빌드가 맡는 폴더에 남은 파일(옛 스크립트 따위)은 --check 가 잡는다."""
-        orphan = os.path.join(build.SITE, "static", "orphan-test.js")
-        with open(orphan, "w", encoding="utf-8") as fh:
-            fh.write("// 시험\n")
-        try:
-            # 같은 프로세스에서 돈다(앞 시험들이 돌린 검사기의 결과를 다시 쓴다. 연습의 증명(PG-07b)으로 빌드가 길어져서다).
-            # 별도 프로세스의 --check 는 바로 위 시험이 본다
-            out = io.StringIO()
-            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
-                code = build.main(["--check"])
-            self.assertEqual(code, 1)
-            self.assertIn("orphan-test.js", out.getvalue())
-        finally:
-            os.remove(orphan)
+        drop = os.path.join(build.SITE, "static", "book.js")
+        outputs = {k: v for k, v in self.built[0].items() if k != drop}
+        code, out = self.check(outputs)
+        self.assertEqual(code, 1)
+        self.assertIn("남음  goethe-playground/site/static/book.js (빌드가 찍지 않은 파일)", out)
 
     def test_site_engine_is_byte_copy(self):
         manifest = build.read_json(os.path.join(build.ENGINE_DIR, "manifest.json"))

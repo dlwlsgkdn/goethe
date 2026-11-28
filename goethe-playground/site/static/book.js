@@ -1086,7 +1086,7 @@ class Versions {
       if (v.tagName === "DETAILS") {
         box = el("div", "ver");
         for (const a of v.getAttributeNames()) box.setAttribute(a, v.getAttribute(a));
-        const sum = v.querySelector(":scope > summary");
+        const sum = v.querySelector(":scope > .vh");   // 접은 판의 머리(press/build.py 의 versions_leaf)
         const head = el("p", "vh");
         head.append(...sum.childNodes);
         const rest = [...v.childNodes].filter((n) => n !== sum);
