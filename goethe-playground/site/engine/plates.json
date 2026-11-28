@@ -236,7 +236,7 @@
           "id": "stock-b",
           "kind": "number",
           "line": 4,
-          "max": 4,
+          "max": 3,
           "min": 0,
           "old": "1",
           "text": "  stock B: on_hand 1, max_per_line 1"

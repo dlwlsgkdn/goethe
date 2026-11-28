@@ -2289,8 +2289,11 @@ _LESSON_RUNS = {}
 
 
 def lesson_state_run(plate, state, root):
-    """조합 하나를 워커와 같은 함수(slots.plate_job)로 네이티브에서 돈다. 같은 도판과 조합이면 한 번만 돈다."""
-    key = sha256(dump_json({"plate": plate, "state": state}))
+    """조합 하나를 워커와 같은 함수(slots.plate_job)로 네이티브에서 돈다. 같은 도판과 조합이면 한 번만 돈다.
+
+    열쇠에서 printed(자리 없는 판의 교정지 글)와 states(조합의 결과)는 뺀다. 둘 다 같은 도판에서 이 함수가 낸 것이어서 도판을
+    가르지 않는다. printed 는 고친 판의 교정지에 달라진 줄을 표시하는 데만 쓰이고, 자리 없는 판을 처음 돌린 뒤에 채워진다."""
+    key = sha256(dump_json({"plate": {k: v for k, v in plate.items() if k not in ("printed", "states")}, "state": state}))
     if key not in _LESSON_RUNS:
         _LESSON_RUNS[key] = slots.plate_job(plate, state, root)
     return _LESSON_RUNS[key]
@@ -2417,7 +2420,8 @@ def lesson_html(entry, exercises, where, live=None, proofs=None, legend=None):
     srcs = [("연습의 레슨 데이터", rel(os.path.join(LESSONS, les["id"], "lesson.json")), "",
              sha256(read_bytes(os.path.join(LESSONS, les["id"], "lesson.json"))))]
     if les["slots"]:
-        html_, plate, specs, printed_runs = lesson_plate(les, files, fid, entry["id"], lw, legend)
+        html_, plate, specs, printed_runs = lesson_plate(les, files, fid, entry["id"], lw, legend,
+                                                         lesson_grading(les) if with_hints else None)
     else:
         plate, specs = None, []
         printed_runs = figure_runs(files, argvs, lw) if argvs else []
@@ -2426,14 +2430,13 @@ def lesson_html(entry, exercises, where, live=None, proofs=None, legend=None):
     grading = lesson_grading(les)
     proof = None
     if with_hints:
-        proof = proof_of(les, dict(plate, grading=grading) if plate is not None else None, specs, printed_runs, lw)
+        proof = proof_of(les, plate, specs, printed_runs, lw)
         start = next(s for s in proof["samples"] if s["name"] == "시작 상태")["is"]
         hints = hints_html(les, fid, start)
     else:
         hints = ""
     if plate is not None:
         if with_hints:
-            plate["grading"] = grading
             html_ = _after_verdict(html_, hints)
         if live is not None:
             with tempfile.TemporaryDirectory(prefix="goethe-plate-") as root:
@@ -2481,8 +2484,11 @@ def _after_verdict(html_, piece):
     return html_[:j + 4] + piece + html_[j + 4:]
 
 
-def lesson_plate(les, files, fid, plate_id, where, legend=None):
-    """자리가 있는 연습의 살아 있는 도판(lifecycle 의 표). (HTML, 도판의 정의, 자리, 명령의 결과) 을 돌려준다."""
+def lesson_plate(les, files, fid, plate_id, where, legend=None, grading=None):
+    """자리가 있는 연습의 살아 있는 도판(lifecycle 의 표). (HTML, 도판의 정의, 자리, 명령의 결과) 을 돌려준다.
+
+    인쇄 상태의 명령은 워커와 같은 함수(slots.plate_job)로 한 번 돌리고(그 결과를 증명이 다시 쓴다), 같은 명령을 별도 프로세스의
+    CLI 로도 돌려 글자까지 같은지 본다(결정 16). grading 을 주면 도판의 정의에 싣는다(워커가 판정을 돌려준다)."""
     show = les["show"]
     need_keys(show, ("file", "part"), ("file", "part"), f"{where} 의 show")
     if show["part"] != "lifecycle" or show["file"] not in files:
@@ -2492,7 +2498,23 @@ def lesson_plate(les, files, fid, plate_id, where, legend=None):
         raise BuildError(f"{where}: 마지막 명령이 보이는 진술 {show['file']} 을(를) 읽어야 합니다.")
     feat = lesson_feature(files, show["file"], where)
     specs = lesson_slot_specs(les, files, feat, where)
-    runs = figure_runs(files, argvs, where)
+    plate = {"id": plate_id, "fig": fid, "part": "lifecycle", "feature": show["file"], "argv": argvs[-1], "runs": argvs,
+             "files": files, "slots": specs}
+    if len(argvs) == 1:
+        del plate["runs"]
+    if grading is not None:
+        plate["grading"] = grading
+    with tempfile.TemporaryDirectory(prefix="goethe-plate-") as root:
+        again = lesson_state_run(plate, {}, root)
+    runs = again["runs"]
+    clis = cli_run(engine_tree(), files, argvs)
+    for got, cli in zip(runs, clis):
+        cmd = " ".join(got["argv"])
+        if got["exit"] not in (0, 1) or got["crash"]:
+            raise BuildError(f"{where}: {cmd} 가 연습의 진술을 읽지 못합니다 (종료 코드 {got['exit']}).")
+        if (got["stdout"], got["exit"]) != (cli["stdout"], cli["exit"]) or cli["stderr"]:
+            raise BuildError(f"{where}: 격리 실행 층으로 찍은 {cmd} 의 교정지가 CLI 의 출력과 다릅니다.")
+    plate["printed"] = runs[-1]["stdout"]
     lines = files[show["file"]].split("\n")
     heads = feat.section_lines
     start = heads["lifecycle"]
@@ -2507,12 +2529,6 @@ def lesson_plate(les, files, fid, plate_id, where, legend=None):
                   + f' data-slots="{html_escape(json.dumps(marks, ensure_ascii=False, separators=(",", ":")))}"')
     html_, printed = assemble_figure(fid, cap, feat, lines, start, end, ("lifecycle",), argvs, runs, where,
                                      f"lessons/{les['id']}:{show['file']}", live_attrs, blocks=False, legend=legend)
-    plate = {"id": plate_id, "fig": fid, "part": "lifecycle", "feature": show["file"], "argv": argvs[-1], "runs": argvs,
-             "files": files, "slots": specs, "printed": runs[-1]["stdout"]}
-    if len(argvs) == 1:
-        del plate["runs"]
-    with tempfile.TemporaryDirectory(prefix="goethe-plate-") as root:
-        again = lesson_state_run(plate, {}, root)
     if again["html"] != dict(printed, perror=""):
         diff = [k for k in again["html"] if again["html"].get(k) != dict(printed, perror="").get(k)]
         raise BuildError(f"{where}: 워커가 쓰는 함수로 다시 지은 도판이 인쇄 상태와 다릅니다 ({', '.join(diff)}).")

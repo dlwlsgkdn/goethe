@@ -3853,10 +3853,13 @@ class BuildTest(unittest.TestCase):
         with open(orphan, "w", encoding="utf-8") as fh:
             fh.write("// 시험\n")
         try:
-            p = subprocess.run([sys.executable, "-B", os.path.join(HERE, "build.py"), "--check"],
-                               stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-            self.assertEqual(p.returncode, 1)
-            self.assertIn("orphan-test.js", p.stdout.decode("utf-8"))
+            # 같은 프로세스에서 돈다(앞 시험들이 돌린 검사기의 결과를 다시 쓴다. 연습의 증명(PG-07b)으로 빌드가 길어져서다).
+            # 별도 프로세스의 --check 는 바로 위 시험이 본다
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+                code = build.main(["--check"])
+            self.assertEqual(code, 1)
+            self.assertIn("orphan-test.js", out.getvalue())
         finally:
             os.remove(orphan)
 
@@ -3986,7 +3989,7 @@ class LessonTest(unittest.TestCase):
     def test_lessons_are_the_six_folders_and_each_is_proved(self):
         self.assertEqual(sorted(os.listdir(build.LESSONS)), LESSON_NAMES)
         self.assertEqual([p["lesson"] for p in self.proofs], LESSON_NAMES)
-        self.assertEqual([p["states"] for p in self.proofs], [1024, 2, 2, 5, 256, 2])
+        self.assertEqual([p["states"] for p in self.proofs], [1024, 2, 2, 4, 256, 2])
         for p in self.proofs:
             samples = {s["name"]: s for s in p["samples"]}
             self.assertNotEqual(samples["시작 상태"]["is"], "pass", p["lesson"])
