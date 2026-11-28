@@ -1054,7 +1054,7 @@ PG 작업의 산출물과 완료 조건은 `goethe-playground/docs/design.md` 10
   3. 병합. PG-16a는 새로 쓰는 글이므로 그 PR은 소유자가 읽고 승인한 뒤에만 병합한다. 결정 47의 가(프로젝트 세션의 병합 승인)를 쓰지 않는다고 읽었다(Claude의 읽기).
   4. 치트북. PG-13은 지우지 않고 빠른 참조로 남긴다(PG-13 절의 덧붙임).
   5. 차례. PG-16a는 PG-07의 단위들과 파일이 겹치지 않아 병렬로 간다. PG-16b는 PG-08(작업실 본판) 앞에 둔다. 소유자가 2026-11-26에 가장 중요한 것은 goethe 코어라고 했다(결정 66의 2).
-- **진행.** 프로젝트 세션에 따르면 PG-16a는 2026-11-28에 다른 Claude Code 세션이 시작했다(브랜치 `pg16-language-guide`). 이 절을 넣을 때 원격 저장소에서 그 브랜치와 PR을 찾지 못했다. 이 절은 그 세션이 받은 지시를 대신하지 않는다. 아래의 권고가 그 PR과 다르면 그 PR의 "프로젝트 세션에 넘길 것"에 적는다.
+- **진행.** PG-16a는 2026-11-28에 다른 Claude Code 세션이 시작했고, 브랜치 `pg16-language-guide`의 초안 PR #111로 열려 있다. 이 절을 넣을 때 그 PR은 원고를 `goethe-lang/docs/language/`에, 시험을 `goethe-lang/tests/language_guide.py`에 두고 있었다. 이 절은 그 세션이 받은 지시를 대신하지 않는다. 아래의 권고가 그 PR과 다르면 그 PR의 "프로젝트 세션에 넘길 것"에 적는다.
 - **권고와 정한 것의 경계.** 위 "정한 것"은 프로젝트 세션이 정한 문장이다. 아래의 읽을 것, 할 일의 세부, 완료 조건, 공수, 맡는 파일, 상태 칸은 넘겨받은 내용에 없어 이 절을 넣은 Claude Code 세션이 권고로 적었다. 소유자와 프로젝트 세션이 확인하지 않았다. 세부에서 이 문서와 설계 문서에 없는 판단이 필요하면 멈추고 묻는다(§0.4).
 - **P-20.** 거친다고 정한 말은 없다. 프로젝트 세션이 범위와 단위를 정했으므로 선행에 P-20을 넣지 않았다(PG-13~PG-15와 같은 꼴. Claude의 읽기).
 - **읽을 것(권고).** `goethe-lang/README.md`, `guide-ai.md` §4·§5·§8, `design.md` §4~§6, 파서(`prototype/goethe_lang/syntax.py`, `expr.py`), 명령줄(`prototype/goethe_lang/cli.py`)과 진단 레지스트리(`prototype/goethe_lang/registry.py`), 빠른 참조로 남는 `cheatsheet.md`, 겹침을 보기 위한 `guide-human.md`(검토하는 사람의 책), 문서 출력 검사(`goethe-lang/tests/doc_outputs.py`), 싣지 않을 것을 가리기 위한 어휘 문법 제안(`docs/proposals/vocabulary-grammar.md`). PG-16b는 더해서 `goethe-playground/press/markdown.py`, `press/build.py`의 치트북과 AI용 작성법 쪽, 설계 문서 3.2절(조판 규칙)과 8.2절(빌드).
@@ -1066,7 +1066,7 @@ PG 작업의 산출물과 완료 조건은 `goethe-playground/docs/design.md` 10
     4. 부록 넷을 싣는다. 문법 요약(EBNF 꼴)은 파서가 받는 것만큼이다. 예약된 낱말, 명령과 종료 코드는 시험이 검사기 쪽의 목록과 견준다.
     5. 시험을 `goethe-lang/tests/`에 둔다. 원고의 예마다 검사기로 돌리고, 원고가 적은 결과(출력과 종료 코드)와 글자까지 같은지 본다(결정 16). 어휘 문법 제안의 구문이 원고에 없는지도 본다. "지금 없는 것" 부록은 없는 것을 적되 제안의 구문을 문법처럼 보이지 않게 한다.
   - PG-16b
-    6. playground의 빌드가 원고의 장들을 책과 같은 판면의 쪽들로 찍고, 안내서의 차례를 두고, 표지(`site/index.html`)에 안내서로 가는 링크를 단다. 변환기는 원고가 쓰는 구문만큼 넓히고, 모르는 구문에서 멈추는 성질은 지킨다(설계 8.2절). 낱말을 바꾸지 않는다(설계 3.2절의 조판 원칙 1).
+    6. playground의 빌드가 원고의 장들을 책과 같은 판면의 쪽들로 찍고, 안내서의 차례를 두고, 표지(`site/index.html`)에 안내서로 가는 링크를 단다. 지금 `site/index.html`의 다른 쪽 링크는 조판 지시서 `manuscript/imposition.json`의 `contents.others`가 정한다(치트북의 링크도 거기 있다). 변환기는 원고가 쓰는 구문만큼 넓히고, 모르는 구문에서 멈추는 성질은 지킨다(설계 8.2절). 낱말을 바꾸지 않는다(설계 3.2절의 조판 원칙 1).
     7. 원고가 바뀌면 다음 빌드의 쪽도 따라 바뀌고, 커밋된 `site/`가 낡으면 `build.py --check`가 실패한다.
 - **완료 조건(권고).**
   - PG-16a
@@ -1112,7 +1112,7 @@ goethe-lang의 작업과 goethe-playground의 작업을 한 표에 놓는다.
 | playground 3단계부터 | PG-05~PG-10을 한 번에 하나 | 단계마다 P-20. P-20은 P-19의 할 일 2·3(정해짐)만 기다린다(결정 44). PG-05의 선행 PG-12는 끝났다 | 차례는 PG-05, PG-13, PG-14·PG-15, PG-06, PG-07, PG-08, PG-09다(2026-11-26의 결정 66. 결정 40의 차례 PG-05, PG-08, PG-06, PG-07, PG-09를 대체). 소유자가 정한 것은 책과 새 작업 셋을 PG-08 앞에 두는 것이고, 새 작업 셋을 책 앞에 둔 것과 PG-09의 자리는 결정 66의 가·나다(프로젝트 세션이 권장안대로 정함). 단계마다의 P-20은 책(PG-06)부터 다시 쓴다. goethe-lang의 물결과 나란히 간다. 고치는 파일이 겹치지 않는다. 관문 작업을 밀어내지 않는지는 P-17과 P-20이 본다. 3단계는 P-20이 2026-11-25에 열었다(결정 63). PG-05를 PG-05a~d의 넷으로 나눠 차례로 하나씩 연다(§4의 "PG-05를 연 것"). 그때의 P-17 점검으로는 goethe-lang에서 지시할 수 있는 관문 작업이 없었고(P-03은 끝났고, P-08은 P-07을, P-11은 P-08, P-10, C-11, C-12를 기다린다), playground의 PR은 한 번에 하나라 관문 작업을 밀어내지 않는다. 4단계는 P-20이 2026-11-26에 열었다(결정 67). PG-06을 PG-06a~e의 다섯으로 나눠 a, b, c, d를 차례로 하나씩 열고 e는 c 뒤에 연다(§4의 "PG-06을 연 것"). 그때의 P-17 점검으로도 playground 때문에 밀리는 관문 작업은 없었다(P-07은 단계 0의 넘어갈 조건을 기다린다). 5단계는 P-20이 2026-11-28에 열었다(결정 72). PG-07을 PG-07a~g의 일곱으로 나눠 한 번에 하나씩 열고, a, b, c 다음은 d, f, e 가운데 선행과 글의 승인이 갖춰진 것부터, g는 맨 끝에 연다(§4의 "PG-07을 연 것"). 그때의 P-17 점검으로도 Claude Code 쪽에서 밀리는 관문 작업은 없었다. 5단계의 소유자 일과 단계 0의 소유자 일의 앞뒤는 소유자가 정한다. 6단계(PG-08) 앞에 PG-16b(언어 안내서를 찍기)를 둔다(2026-11-28의 결정 74. 프로젝트 세션의 권고) |
 | PG-05 뒤 | PG-13(문법 치트북) | PG-05a~d(병합되었다) | 끝났다(묶음 PR #86). 2026-11-26에 다른 세션이 진행했다. 작업실 본판 앞이다(결정 66). 3단계 바로 뒤, 책 앞에 둔 것과 P-20을 거치지 않는 것은 결정 66의 가·다다(프로젝트 세션이 권장안대로 정함). playground의 PR이라 PG-14, PG-15와 함께 열지 않는다(§5.1의 7) |
 | PG-13 뒤 | PG-14(AI용 작성법), PG-15(도메인별 어휘 정리)를 한 번에 하나 | PG-13의 병합. PG-15는 PG-14의 병합도 | 둘은 `press/build.py`와 `site/`에서 겹친다. PG-14가 먼저다(결정 66의 마. 프로젝트 세션이 권장안대로 정함). 둘 다 병합되었고(묶음 PR #89), PG-06(4단계)은 P-20이 2026-11-26에 열었다(결정 67) |
-| PG-07과 나란히 | PG-16a(언어 안내서의 원고와 시험) | 없다. 2026-11-28에 다른 세션이 시작했다(결정 74) | `goethe-lang/docs/`의 새 원고와 예시 파일, `goethe-lang/tests/`의 시험만 고치고 `goethe-playground/`는 건드리지 않으므로 PG-07의 단위들과 파일이 겹치지 않는다. 새로 쓰는 글이라 소유자가 읽고 승인한 뒤에만 병합한다. P-20을 거치지 않는다(Claude의 읽기) |
+| PG-07과 나란히 | PG-16a(언어 안내서의 원고와 시험) | 없다. 2026-11-28에 다른 세션이 시작했다(초안 PR #111. 결정 74) | `goethe-lang/docs/`의 새 원고와 예시 파일, `goethe-lang/tests/`의 시험만 고치고 `goethe-playground/`는 건드리지 않으므로 PG-07의 단위들과 파일이 겹치지 않는다. 새로 쓰는 글이라 소유자가 읽고 승인한 뒤에만 병합한다. P-20을 거치지 않는다(Claude의 읽기) |
 | PG-16a 뒤, PG-08 앞 | PG-16b(언어 안내서를 playground에 찍기) | PG-16a의 병합. `press/build.py`를 고치는 PG-07의 단위가 열려 있지 않을 때 | playground의 PR이라 PG-07의 단위와 함께 열지 않는다(§5.1의 7). PG-08 앞에 둔 까닭은 소유자가 2026-11-26에 가장 중요한 것은 goethe 코어라고 한 것이다(결정 66의 2, 결정 74의 5) |
 | 끝남 | PG-11(새 어휘 틀) | 끝났다 | PR #51. 2단계 뒤, PG-05 앞이고 P-20을 거치지 않았다(2026-11-25에 소유자가 정함, 결정 41). 완료 조건 8(소유자가 써 본 기록)이 남았다 |
 | 끝남 | PG-12(작업실 0의 유지) | 끝났다 | PR #53. PG-11 바로 뒤, PG-05 앞이고 P-20을 거치지 않았다(2026-11-25에 소유자가 정함) |
@@ -1173,8 +1173,8 @@ goethe-lang의 작업과 goethe-playground의 작업을 한 표에 놓는다.
 | PG-13 | §4의 PG-13 절의 "맡는 파일(권고)". `goethe-lang/docs/`의 새 원고 하나를 포함한다 |
 | PG-14 | §4의 PG-14 절의 "맡는 파일(권고)". `guide-ai.md`는 고치지 않는다 |
 | PG-15 | §4의 PG-15 절의 "맡는 파일(권고)" |
-| PG-16a | `goethe-lang/docs/` 아래 한 폴더의 장별 원고와 예시 파일(새로), `goethe-lang/tests/`의 그 시험(새로). `goethe-playground/`, `prototype/`, `guide-human.md`, `guide-ai.md`, `cheatsheet.md`, `design.md`는 고치지 않는다(§4의 PG-16 절) |
-| PG-16b | `goethe-playground/press/build.py`의 안내서 쪽 찍기와 차례, 표지(`site/index.html`)의 링크를 찍는 부분, 필요하면 `press/markdown.py`의 원고가 쓰는 구문, `press/test_press.py`의 그 시험, 필요하면 `static/book.css`의 그 쪽 양식, `goethe-playground/README.md`의 그 쪽 한 줄. 그리고 PG 작업 모두의 몫 |
+| PG-16a | `goethe-lang/docs/` 아래 한 폴더의 장별 원고와 예시 파일(새로), `goethe-lang/tests/`의 그 시험(새로), 필요하면 `scripts/check.py`의 그 시험을 돌리는 goethe-lang 검사 항목 하나. `goethe-playground/`, `prototype/`, `guide-human.md`, `guide-ai.md`, `cheatsheet.md`, `design.md`는 고치지 않는다(§4의 PG-16 절) |
+| PG-16b | `goethe-playground/press/build.py`의 안내서 쪽 찍기와 차례, `manuscript/imposition.json`의 차례(`contents.others`)에 더하는 안내서 항목(표지 `site/index.html`의 링크), 필요하면 안내서의 조판 지시(`manuscript/` 아래), 필요하면 `press/markdown.py`의 원고가 쓰는 구문, `press/test_press.py`의 그 시험, 필요하면 `static/book.css`의 그 쪽 양식, `goethe-playground/README.md`의 그 쪽 한 줄. 그리고 PG 작업 모두의 몫 |
 | PG 작업 모두 | 자기 PR이 찍은 `site/`, `goethe-playground/docs/measurements/`, `scripts/check.py`의 playground 검사(옛 `ci.yml`의 playground 작업). 그 모듈의 버전과 변경 기록은 조각의 `## 모듈: goethe-playground` 절로 |
 
 여럿이 함께 고치는 파일의 규칙은 넷이다.

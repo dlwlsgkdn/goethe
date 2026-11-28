@@ -58,7 +58,7 @@ Goethe의 작성법을 익히고 프로토타이핑을 해 볼 수 있는 웹 �
 
 ## 다음 단계
 
-2단계까지의 작업(PG-00~PG-04)과, 그 뒤 3단계 앞에 두었던 새 어휘 틀(PG-11)과 작업실 0의 유지(PG-12)는 병합되었습니다. 남은 작업(PG-05~PG-10, PG-13~PG-16)은 [`goethe-lang/docs/work/claude-code.md`](../goethe-lang/docs/work/claude-code.md)에 적혀 있습니다.
+2단계까지의 작업(PG-00~PG-04)과, 그 뒤 3단계 앞에 두었던 새 어휘 틀(PG-11)과 작업실 0의 유지(PG-12)는 병합되었습니다. 남은 작업(PG-05, PG-07~PG-10, PG-16)은 [`goethe-lang/docs/work/claude-code.md`](../goethe-lang/docs/work/claude-code.md)에 적혀 있습니다.
 
 1. **소유자의 P-19**([`goethe-lang/docs/work/project-session.md`](../goethe-lang/docs/work/project-session.md)). 설계 문서가 소유자에게 남긴 일입니다. 2026-11-25에 넷을 정했고, 1단계의 완료 조건 7 하나가 남았습니다(설계 문서 13절, `goethe-lang/docs/decisions.md`의 결정 39~42).
    - 정함. 0단계의 완료 조건 1: 활자와 맞춤(13절 3번). 조판된 진술은 고정폭(Goethe Mono), 산문은 왼쪽 맞춤, 나머지는 기본값입니다.
