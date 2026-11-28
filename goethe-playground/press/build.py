@@ -975,7 +975,7 @@ def figure_commands(fig, where):
 
 
 def assemble_figure(fid, caption, feat, lines, start, end, parts, argvs, runs, where, show_file, live_attrs="", blocks=True,
-                    glossary=None, states=None):
+                    glossary=None, states=None, legend=None):
     """도판 하나의 인쇄 상태를 짓는다. (HTML, 인쇄 상태의 조각 {table, verdict, outside, proof}) 을 돌려준다.
 
     차례는 설계 3.1절의 와이어프레임이다: 캡션, 조판자 주, 조판된 표나 문장, 원문 보기, 명령마다의 결과(용례 목록, 예시, 판별
@@ -1019,13 +1019,13 @@ def assemble_figure(fid, caption, feat, lines, start, end, parts, argvs, runs, w
               if len(argvs) > 1 else "")
     out += [printed["verdict"], printed["outside"],
             f'<div class="proof"><p class="ph">교정지 · <code lang="en" translate="no">'
-            f'{html_escape("python3 goethe.py " + " ".join(argvs[-1]))}</code>{before}</p>{printed["proof"]}</div>']
+            f'{html_escape("python3 goethe.py " + " ".join(argvs[-1]))}</code>{before}{legend_link(legend)}</p>{printed["proof"]}</div>']
     html_ = (f'<figure class="plate" id="{fid}" data-src="{html_escape(show_file)}'
              + (f':{start}-{end}' if parts else "") + f'"{live_attrs}>' + "".join(p for p in out if p) + "</figure>")
     return html_, printed
 
 
-def figure_html(fig, where, live=None):
+def figure_html(fig, where, live=None, legend=None):
     """도판 하나의 인쇄 상태. (HTML, 진술 파일의 저장소 경로, 그 파일의 sha256) 을 돌려준다.
 
     show 는 진술 파일과 보일 절(part)이다. part 가 lifecycle 이면 조판된 표(typeset.lifecycle_table)와 행 아래의 결과, 행의
@@ -1093,7 +1093,7 @@ def figure_html(fig, where, live=None):
     if parts and not specs:
         _f, states, glossary = feature_context(path, where)
     html_, printed = assemble_figure(fid, cap, feat, lines, start, end, parts, argvs, runs, where, src, live_attrs,
-                                     blocks=not specs, glossary=glossary, states=states)
+                                     blocks=not specs, glossary=glossary, states=states, legend=legend)
     if specs and live is not None:
         files = {os.path.basename(p): read_text(p) for p in [path] + others}
         argv, text = argvs[-1], runs[-1]["stdout"]
@@ -1193,7 +1193,8 @@ def find_anchor(blocks, anchor, where):
 # 원고의 코드 블록은 모두 조판 지시서에 그 블록이 인용하는 것(cites)과 함께 적혀 있어야 한다(4단계 조건 1). 인용을 실제
 # 출력과 견주는 원고 인용 대조 보고(citation_report)는 빌드를 멈추지 않고 보고만 한다(설계 8.4절 press 의 "보고").
 
-BOOK_TOP = ("_about", "book", "manuscript", "contents", "chapters", "back", "appendices", "colophon")
+BOOK_TOP = ("_about", "book", "manuscript", "contents", "front", "chapters", "back", "appendices", "colophon")
+BOOK_REQUIRED = ("book", "manuscript", "contents", "chapters", "back", "appendices", "colophon")   # front 는 없어도 된다
 CITES = ("session", "excerpt", "commands")
 SOURCE_SUFFIX = (".goethe", ".world")   # 부록 가에 싣고 excerpt 로 견줄 수 있는 원문. 주석('--' 뒤)을 읽는 규칙이 같다
 DEMO = os.path.join(PROTOTYPE, "run_demo.sh")
@@ -1315,7 +1316,7 @@ def pager_html(order, k):
 
 def check_imposition(imp, where, parsed):
     """조판 지시서의 꼴이 원고와 맞는지 본다. 장과 뒷붙이는 원고의 차례 그대로 하나씩 적혀 있어야 한다."""
-    need_keys(imp, BOOK_TOP, BOOK_TOP[1:], where)
+    need_keys(imp, BOOK_TOP, BOOK_REQUIRED, where)
     if imp["manuscript"] != rel(os.path.join(REPO, "goethe-lang", "docs", "guide-human.md")):
         raise BuildError(f"{where}: 원고는 goethe-lang/docs/guide-human.md 하나입니다: {imp['manuscript']}")
     nums = [c.get("chapter") if isinstance(c, dict) and type(c.get("chapter")) is int else None for c in imp["chapters"]]
@@ -1326,10 +1327,22 @@ def check_imposition(imp, where, parsed):
     if titles != [b["title"] for b in parsed["back"]]:
         raise BuildError(f"{where}: back 은 원고의 뒷붙이를 차례대로 적습니다: {[b['title'] for b in parsed['back']]}")
     files = []
+    front = imp.get("front", [])
+    if not isinstance(front, list):
+        raise BuildError(f"{where}: front 는 목록이어야 합니다.")
+    for k, w in enumerate(front):
+        need_keys(w, WRITING_KEYS, ("file", "source"), f"{where} 의 front {k + 1}")
+        files.append(w["file"])
     for c in imp["chapters"]:
-        need_keys(c, ("chapter", "file", "figures", "fences"), ("chapter", "file"), f"{where} 의 {c['chapter']}장")
+        need_keys(c, ("chapter", "file", "before", "figures", "sheets", "fences"), ("chapter", "file"), f"{where} 의 {c['chapter']}장")
         if type(c["chapter"]) is not int or c["file"] != f"ch{c['chapter']:02d}.html":
             raise BuildError(f"{where} 의 {c['chapter']}장: 파일 이름은 ch{{두 자리 장 번호}}.html 입니다: {c['file']}")
+        before = c.get("before", [])
+        if not isinstance(before, list):
+            raise BuildError(f"{where} 의 {c['chapter']}장: before 는 목록이어야 합니다.")
+        for k, w in enumerate(before):
+            need_keys(w, WRITING_KEYS, ("file", "source"), f"{where} 의 {c['chapter']}장 앞의 새 글 {k + 1}")
+            files.append(w["file"])
         files.append(c["file"])
     for b in imp["back"]:
         need_keys(b, ("title", "file", "fences"), ("title", "file"), f"{where} 의 뒷붙이 {b['title']}")
@@ -1352,6 +1365,171 @@ def check_imposition(imp, where, parsed):
             raise BuildError(f"{where}: 쪽의 파일 이름이 맞지 않습니다: {f}")
     if len(set(files)) != len(files):
         raise BuildError(f"{where}: 같은 파일을 두 번 찍습니다.")
+
+
+# ───────────────────────── 새 글과 도판 3-1 (4단계, PG-06e) ─────────────────────────
+#
+# 원고를 건드리지 않고 조판 지시서로 붙이는 새 글 둘(설계 6.5절. 문장은 사용자가 승인한다: 10절 4단계 조건 7).
+#   이 책을 읽는 법   manuscript/reading.md. 앞붙이 한 쪽(front). 차례 다음, 1장 앞이다
+#   의뢰서           manuscript/brief.md. 5장 앞의 별지(5장의 before). 4장과 5장 사이의 한 쪽이다
+# 새 글은 변환기의 문서 한 벌(markdown.document 의 넓힌 구문)로 읽고, 첫 줄의 '# ' 가 쪽 이름이다. 문단과 목록만 받는다. lists 는
+# 글의 목록마다(차례대로) 붙일 id 와, 항목마다 붙일 id 의 머리(items)다. 교정지 머리의 범례 링크(설계 3.4절 4)는 id 가 legend 인
+# 목록을 가리키고, 의뢰서의 문장 번호(5단계의 문답 도판과 연습이 가리킨다)는 항목의 id 로 잡는다.
+#
+# 도판 3-1 은 3장의 "`place_order.goethe`를 열어 놓고 따라 읽습니다"(guide-human.md:31)에 붙이는 기능 전문의 별지다(설계 6.5절).
+# 장의 sheets 가 적는다. 기능 파일 전체의 조판(typeset.feature_html. PG-06c)을 결과 없이 싣고, 절마다 원고의 표(asks 의 두 머리를 가진
+# 표 하나)에서 그 절의 "읽으면서 물을 것"을 절 표제 바로 아래에 싣는다(lifecycle 은 표의 머리줄 아래). 원문은 그 아래 <details> 다.
+
+WRITING_KEYS = ("file", "source", "lists")
+WRITING_DIR = "goethe-playground/manuscript/"
+SHEET_KEYS = ("id", "after", "show", "asks")
+LEGEND_ID = "legend"
+HTML_ID = re.compile(r"[a-z][a-z0-9-]*")
+
+
+def writing_page(entry, where):
+    """새 글 한 쪽. (쪽 이름, 본문 HTML, 저장소 경로, 파일의 sha256, 글의 id 들) 을 돌려준다. 모르는 구문이나 문단과 목록 밖의
+    블록이면 멈춘다. 낱말은 바꾸지 않는다(변환기가 HTML 의 꼴만 바꾼다)."""
+    src = entry["source"]
+    tail = src[len(WRITING_DIR):] if isinstance(src, str) and src.startswith(WRITING_DIR) else ""
+    path = os.path.join(REPO, *src.split("/")) if tail else ""
+    if not tail or "/" in tail or not tail.endswith(".md") or not os.path.isfile(path):
+        raise BuildError(f"{where}: 새 글은 {WRITING_DIR} 의 .md 파일 하나입니다: {src!r}")
+    text = read_text(path)
+    try:
+        blocks = markdown.document(text, extended=True)
+    except markdown.MarkdownError as e:
+        raise BuildError(f"{src}:{e.line}: {e.what}" + (f" ({e.text[:60]!r})" if e.text else "")
+                         + ". 변환기(press/markdown.py)가 모르는 구문입니다.")
+    if not blocks or blocks[0]["kind"] != "title":
+        raise BuildError(f"{src}:1: 새 글의 첫 줄은 '# <쪽 이름>' 입니다.")
+    for b in blocks[1:]:
+        if b["kind"] not in ("paragraph", "list") or any(it["blocks"] for it in b.get("items", [])):
+            raise BuildError(f"{src}:{b['line']}: 새 글은 문단과 한 줄짜리 항목의 목록만 씁니다({b['kind']}).")
+    lists = entry.get("lists", [])
+    found = [b for b in blocks if b["kind"] == "list"]
+    if not isinstance(lists, list) or len(lists) != len(found):
+        raise BuildError(f"{where}: lists 는 글의 목록마다 하나씩 적습니다(글의 목록 {len(found)}개).")
+    ids, parts, k = [], [], 0
+    for b in blocks:
+        h = markdown.render(b)
+        if b["kind"] == "list":
+            spec = lists[k]
+            k += 1
+            lw = f"{where} 의 lists {k}"
+            need_keys(spec, ("id", "items"), ("id",), lw)
+            if not isinstance(spec["id"], str) or not HTML_ID.fullmatch(spec["id"]):
+                raise BuildError(f"{lw}: id 는 소문자로 시작하는 영문 소문자, 숫자, '-' 입니다: {spec['id']!r}")
+            tag = "ol" if b["ordered"] else "ul"
+            h = h.replace(f"<{tag}>", f'<{tag} id="{spec["id"]}">', 1)
+            ids.append(spec["id"])
+            if "items" in spec:
+                pre = spec["items"]
+                if not isinstance(pre, str) or not HTML_ID.fullmatch(pre + "1"):
+                    raise BuildError(f"{lw}: items 는 항목의 id 앞에 붙일 머리입니다(예: \"brief-\"): {pre!r}")
+                pieces = h.split("<li>")
+                h = pieces[0] + "".join(f'<li id="{pre}{n}">' + x for n, x in enumerate(pieces[1:], 1))
+                ids += [f"{pre}{n}" for n in range(1, len(pieces))]
+        parts.append(h)
+    if len(set(ids)) != len(ids):
+        raise BuildError(f"{where}: 글의 id 가 겹칩니다.")
+    return markdown._text(blocks[0]["html"]), "\n".join(parts), src, sha256(read_bytes(path)), ids
+
+
+def source_block(text, pid):
+    """원문을 글자 그대로 싣는 블록(줄 번호는 CSS 가 data-line 에서 그린다). (HTML, 줄 수) 를 돌려준다. 끝 줄바꿈이 없는 파일은
+    마지막 줄에 줄바꿈을 붙이지 않는다(pre 의 textContent 가 파일과 글자까지 같다)."""
+    lines = text.split("\n")
+    ends = bool(lines) and lines[-1] == ""
+    if ends:
+        lines.pop()
+    spans = "".join(f'<span class="l" data-line="{k + 1}">{html_escape(t)}{"" if k == len(lines) - 1 and not ends else chr(10)}</span>'
+                    for k, t in enumerate(lines))
+    return f'<div class="scroll"><pre class="src" id="{pid}" lang="en" translate="no">{spans}</pre></div>', len(lines)
+
+
+def sheet_asks(blocks, asks, where):
+    """원고의 장에서 asks 의 두 머리(절의 이름 칸, 물을 것의 칸)를 가진 표 하나를 찾아 {절 이름: 물을 것의 HTML} 과 물을 것의
+    칸 머리(HTML)를 돌려준다. 표가 없거나 둘 이상이면, 절 이름이 겹치면 멈춘다."""
+    need_keys(asks, ("section", "ask"), ("section", "ask"), where)
+    hits = []
+    for b in blocks:
+        if b["kind"] == "table":
+            heads = [markdown._text(h) for h in b["head"]]
+            if asks["section"] in heads and asks["ask"] in heads:
+                hits.append((b, heads))
+    if len(hits) != 1:
+        raise BuildError(f"{where}: 머리 {asks['section']!r} 와 {asks['ask']!r} 를 가진 표가 원고의 장에 {len(hits)}개입니다 (하나여야 합니다).")
+    b, heads = hits[0]
+    si, ai = heads.index(asks["section"]), heads.index(asks["ask"])
+    out = {}
+    for r in b["rows"]:
+        sec = markdown._text(r[si]).strip()
+        if sec in out:
+            raise BuildError(f"{where}: 원고의 표에 절 {sec} 이(가) 두 번 있습니다.")
+        out[sec] = r[ai]
+    return out, b["head"][ai]
+
+
+def with_asks(fragment, feat, tid, asks, head, where):
+    """기능 파일 전체의 조판(fragment)에 절마다 물을 것을 넣는다. 절 표제(p.sh) 바로 아래, lifecycle 은 표의 머리줄 아래의 행이다.
+    진술의 절과 원고의 표의 절이 하나씩 맞아야 한다(하나라도 남거나 모자라면 멈춘다)."""
+    secs = list(getattr(feat, "section_lines", None) or {})
+    extra = [s for s in asks if s not in secs]
+    missing = [s for s in secs if s not in asks]
+    if extra or missing:
+        raise BuildError(f"{where}: 원고의 표의 절과 진술의 절이 다릅니다"
+                         + (f" (표에만 있음: {', '.join(extra)})" if extra else "") + (f" (진술에만 있음: {', '.join(missing)})" if missing else "") + ".")
+    for sec in secs:
+        ask = f'<p class="ask"><span class="lab">{head}</span> {asks[sec]}</p>'
+        if sec == "lifecycle":
+            i = fragment.find('<table class="lc')
+            j = fragment.find("</thead>", i) if i >= 0 else -1
+            if j < 0 or fragment.count('<table class="lc') != 1:
+                raise BuildError(f"{where}: 조판에서 lifecycle 의 표를 하나 찾지 못했습니다.")
+            j += len("</thead>")
+            fragment = fragment[:j] + f'<tbody class="ask"><tr><td></td><td colspan="4" lang="ko">{ask}</td></tr></tbody>' + fragment[j:]
+            continue
+        mark = f'<p class="sh" id="{tid}-h-{sec}"'
+        i = fragment.find(mark)
+        if i < 0 or fragment.count(mark) != 1:
+            raise BuildError(f"{where}: 조판에서 절 {sec} 의 표제를 하나 찾지 못했습니다.")
+        j = fragment.find("</p>", i) + len("</p>")
+        fragment = fragment[:j] + ask + fragment[j:]
+    return fragment
+
+
+def sheet_html(fig, blocks, where):
+    """도판 3-1 꼴의 별지: 기능 전문의 조판(결과 없이), 절마다의 물을 것, 원문 보기. (HTML, 진술 파일의 저장소 경로, sha256) 을 돌려준다.
+    검사기를 돌리지 않으므로 판정 줄과 교정지가 없다(설계 6.5절은 기능 전문과 물을 것만 싣는다)."""
+    need_keys(fig, SHEET_KEYS, ("id", "after", "show"), where)
+    show = fig["show"]
+    need_keys(show, ("dir", "file"), ("dir", "file"), where)
+    path = os.path.join(REPO, *str(show["dir"]).split("/"), str(show["file"]))
+    if not os.path.isfile(path):
+        raise BuildError(f"{where}: 진술 파일이 없습니다: {show['dir']}/{show['file']}")
+    text = read_text(path)
+    if not is_feature_file(path, text):
+        raise BuildError(f"{where}: 별지에는 기능 파일을 싣습니다: {show['file']}")
+    fid = f"fig-{fig['id']}"
+    tid = f"{fid}-t"
+    feat, states, glossary = feature_context(path, where)
+    lines = text.split("\n")
+    typeset_html = typeset.feature_html(feat, lines, tid, glossary=glossary, states=states)
+    check_feature_words(feat, lines, typeset_html, where)
+    if "asks" in fig:
+        asks, head = sheet_asks(blocks, fig["asks"], where)
+        typeset_html = with_asks(typeset_html, feat, tid, asks, head, where)
+    source, n = source_block(text, f"{fid}-src")
+    cap = (f'<figcaption>도판 {html_escape(fig["id"])} · <code lang="en" translate="no">{html_escape(show["file"])}</code> '
+           f'1–{n}행</figcaption>')
+    return (f'<figure class="plate sheet" id="{fid}" data-src="{html_escape(rel(path))}:1-{n}">{cap}{typeset_html}'
+            f'<details class="srcview"><summary>원문</summary>{source}</details></figure>', rel(path), sha256(read_bytes(path)))
+
+
+def legend_link(legend):
+    """교정지 머리의 범례 링크(설계 3.4절 4). check 의 네 단계 [n/4] 와 장부를 원고가 설명하지 않기 때문이다. 없으면 빈 글."""
+    return f' · <a class="legend" href="{html_escape(legend)}">범례</a>' if legend else ""
 
 
 _DEMO_RUNS = {}
@@ -1394,14 +1572,7 @@ def appendix_sources(paths, where):
             raise BuildError(f"{where}: 같은 파일이거나 쪽 안의 자리 이름({aid})이 겹치는 파일을 두 번 싣습니다: {p}")
         seen.add(aid)
         text = read_text(path)
-        lines = text.split("\n")
-        ends = bool(lines) and lines[-1] == ""
-        if ends:
-            lines.pop()
-        # 끝 줄바꿈이 없는 파일은 마지막 줄에 줄바꿈을 붙이지 않는다(textContent 가 파일과 글자까지 같다)
-        spans = "".join(f'<span class="l" data-line="{k + 1}">{html_escape(t)}{"" if k == len(lines) - 1 and not ends else chr(10)}</span>'
-                        for k, t in enumerate(lines))
-        source = f'<div class="scroll"><pre class="src" id="{aid}-src" lang="en" translate="no">{spans}</pre></div>'
+        source, nlines = source_block(text, f"{aid}-src")
         if is_feature_file(path, text):
             # 기능 파일은 조판 화면이 기본이고 원문은 전환이다(설계 3.3절). 원문은 스크립트 없이도 열리는 <details> 다
             feat, states, glossary = feature_context(path, f"{where}: {p}")
@@ -1409,20 +1580,20 @@ def appendix_sources(paths, where):
             check_feature_words(feat, text.split("\n"), typeset_html, f"{where}: {p}")
             parts.append(f'<section class="listing feature" id="{aid}" aria-labelledby="{aid}-h">'
                          f'<h2 id="{aid}-h">{code_tag(name)}</h2>'
-                         f'<p class="src">{code_tag(p)} · {len(lines)}행 · 조판 (원문은 아래에 그대로)</p>'
+                         f'<p class="src">{code_tag(p)} · {nlines}행 · 조판 (원문은 아래에 그대로)</p>'
                          f'{typeset_html}'
                          f'<details class="srcview"><summary>원문</summary>{source}</details></section>')
         else:
             parts.append(f'<section class="listing" id="{aid}" aria-labelledby="{aid}-h">'
                          f'<h2 id="{aid}-h">{code_tag(name)}</h2>'
-                         f'<p class="src">{code_tag(p)} · {len(lines)}행 · 원문 그대로</p>{source}</section>')
+                         f'<p class="src">{code_tag(p)} · {nlines}행 · 원문 그대로</p>{source}</section>')
         sources.append((name, p, "", sha256(read_bytes(path))))
     nav = "".join(f'<li><a href="#{"a-" + re.sub(r"[^a-z0-9]+", "-", os.path.basename(p).lower()).strip("-")}">'
                   f'{code_tag(os.path.basename(p))}</a></li>' for p in paths)
     return f'<nav class="toc" aria-label="이 쪽의 차례"><ol>{nav}</ol></nav>\n' + "\n".join(parts), sources
 
 
-def appendix_demo(demo, where):
+def appendix_demo(demo, where, legend=None):
     """부록 나: run_demo.sh 의 아홉 단계. 단계마다 제목, 결과의 자리, 판정 줄, 교정지다. 교정지의 textContent 는
     demo_output.txt 의 그 단계의 출력과 같다(4단계 조건 2. demo_expected 가 토막을 찾아 견주었다). (본문 HTML, 판의 출처들) 을
     돌려준다.
@@ -1449,7 +1620,7 @@ def appendix_demo(demo, where):
         parts.append(f'<section class="step" id="{fid}" aria-labelledby="{fid}-h"><h2 id="{fid}-h">{html_escape(r["title"])}</h2>'
                      f'<div class="results">{places}{typeset.result_blocks(result, text, fid)}</div>'
                      f'{typeset.verdict_line(result, text, fid)}'
-                     f'<div class="proof"><p class="ph">교정지 · {code_tag(cmd)} · 종료 코드 {r["exit"]}</p>'
+                     f'<div class="proof"><p class="ph">교정지 · {code_tag(cmd)} · 종료 코드 {r["exit"]}{legend_link(legend)}</p>'
                      f'{typeset.proof_sheet(r["stdout"], fid)}</div></section>')
     out = os.path.join(PROTOTYPE, "demo_output.txt")
     sources = [("데모의 명령", rel(DEMO), "", sha256(read_bytes(DEMO))),
@@ -1517,7 +1688,7 @@ def build_chapters(guide_text=None, imposition=None, live=None):
     where = rel(IMPOSITION)
     imp = read_json(IMPOSITION) if imposition is None else imposition
     if not isinstance(imp, dict) or "manuscript" not in imp:
-        need_keys(imp, BOOK_TOP, BOOK_TOP[1:], where)
+        need_keys(imp, BOOK_TOP, BOOK_REQUIRED, where)
     src_path = os.path.join(REPO, *str(imp["manuscript"]).split("/"))
     if imp["manuscript"] != rel(os.path.join(REPO, "goethe-lang", "docs", "guide-human.md")):
         raise BuildError(f"{where}: 원고는 goethe-lang/docs/guide-human.md 하나입니다: {imp['manuscript']}")
@@ -1531,11 +1702,26 @@ def build_chapters(guide_text=None, imposition=None, live=None):
             raise BuildError(f"{source}:{b['line']}: 앞붙이의 코드 블록은 조판 지시서에 자리가 없습니다.")
     nested_fences(parsed["front"], f"{source} 의 앞붙이")
 
-    # 쪽의 차례: 차례, 장, 뒷붙이, 부록, 판권. 앞뒤 쪽의 고리가 이 차례를 따른다
+    # 새 글(PG-06e): 앞붙이(front)와 장 앞의 쪽(before). 범례 링크는 id 가 legend 인 목록을 가진 새 글을 가리킨다
+    writings = {}
+    for k, w in enumerate(imp.get("front", [])):
+        writings[w["file"]] = (w, f"{where} 의 front {k + 1}")
+    for c in imp["chapters"]:
+        for k, w in enumerate(c.get("before", [])):
+            writings[w["file"]] = (w, f"{where} 의 {c['chapter']}장 앞의 새 글 {k + 1}")
+    written = {f: writing_page(w, ww) for f, (w, ww) in writings.items()}
+    legends = [f"{f}#{LEGEND_ID}" for f, x in written.items() if LEGEND_ID in x[4]]
+    if len(legends) > 1:
+        raise BuildError(f"{where}: 범례(id {LEGEND_ID} 의 목록)를 가진 새 글이 둘 이상입니다: {', '.join(legends)}")
+    legend = legends[0] if legends else None
+
+    # 쪽의 차례: 차례, 앞붙이의 새 글, 장(장 앞의 새 글과 함께), 뒷붙이, 부록, 판권. 앞뒤 쪽의 고리가 이 차례를 따른다
     order = [("index.html", "차례")]
+    order += [(w["file"], written[w["file"]][0]) for w in imp.get("front", [])]
     # 쪽 이름(면주, 차례, 앞뒤 쪽의 고리, <title>)은 제목을 찍은 HTML 의 글이다(인라인 코드의 백틱이나 강조의 '**' 를 빼고)
-    order += [(c["file"], f"{p['number']}장 {markdown._text(p['blocks'][0]['html'])}")
-              for c, p in zip(imp["chapters"], parsed["chapters"])]
+    for c, p in zip(imp["chapters"], parsed["chapters"]):
+        order += [(w["file"], written[w["file"]][0]) for w in c.get("before", [])]
+        order.append((c["file"], f"{p['number']}장 {markdown._text(p['blocks'][0]['html'])}"))
     order += [(b["file"], markdown._text(p["blocks"][0]["html"])) for b, p in zip(imp["back"], parsed["back"])]
     order += [(a["file"], f"{a['label']} {a['title']}") for a in imp["appendices"]]
     order.append((imp["colophon"]["file"], imp["colophon"]["title"]))
@@ -1570,12 +1756,21 @@ def build_chapters(guide_text=None, imposition=None, live=None):
                 raise BuildError(f"{fw}: 도판 번호는 '<장>-<번호>' 꼴입니다.")
             k = find_anchor(blocks, fig["after"], fw)
             got = [] if live is not None else None
-            fig_html, fig_src, fig_sha = figure_html(fig, fw, got)
+            fig_html, fig_src, fig_sha = figure_html(fig, fw, got, legend=legend)
             for g in got or []:
                 live.append(dict(g, chapter=c["file"]))
             after.setdefault(k, []).append(fig_html)
             sources.append((f"도판 {fig['id']}의 진술", fig_src, "", fig_sha))
-        ids = [f["id"] for f in c.get("figures", [])]
+        for sh in c.get("sheets", []):
+            sw = f"{cw}의 별지 {sh.get('id') if isinstance(sh, dict) else sh!r}"
+            need_keys(sh, SHEET_KEYS, ("id", "after", "show"), sw)
+            if not re.fullmatch(rf"{c['chapter']}-\d+", str(sh["id"])):
+                raise BuildError(f"{sw}: 도판 번호는 '<장>-<번호>' 꼴입니다.")
+            k = find_anchor(blocks, sh["after"], sw)
+            sh_html, sh_src, sh_sha = sheet_html(sh, blocks, sw)
+            after.setdefault(k, []).append(sh_html)
+            sources.append((f"도판 {sh['id']}의 진술", sh_src, "", sh_sha))
+        ids = [f["id"] for f in c.get("figures", []) + c.get("sheets", [])]
         if len(set(ids)) != len(ids):
             raise BuildError(f"{cw}: 도판 번호가 겹칩니다.")
         body = prose(blocks, after, c["chapter"])
@@ -1606,7 +1801,7 @@ def build_chapters(guide_text=None, imposition=None, live=None):
             body, sources = appendix_sources(a["sources"], aw)
             what = "예시 파일을 글자 그대로 실었다"
         else:
-            body, sources = appendix_demo(a["demo"], aw)
+            body, sources = appendix_demo(a["demo"], aw, legend)
             what = "데모의 아홉 명령을 네이티브 CLI 로 돌려 교정지로 실었다. 교정지는 demo_output.txt 의 그 토막과 같다"
         body = f'<h1><span class="no">{html_escape(a["label"])}</span> {html_escape(a["title"])}</h1>\n' + body
         comment = (f"  press/build.py 가 manuscript/imposition.json 의 {a['label']}({what}).\n"
@@ -1614,6 +1809,15 @@ def build_chapters(guide_text=None, imposition=None, live=None):
         page = book_page(book, head, a["file"][:-5], ",".join(s[1] for s in sources), body, colophon_lines(sources),
                          comment, pager_html(order, at[a["file"]]), article_class="wrap prose appendix")
         out[a["file"]] = page.encode("utf-8")
+
+    # 새 글
+    for f, (title, body, src, sha, _ids) in written.items():
+        kind = "앞붙이" if any(w["file"] == f for w in imp.get("front", [])) else "장 앞의 별지"
+        comment = (f"  press/build.py 가 {src}({kind}의 새 글. 설계 6.5절)과 manuscript/imposition.json 에서 찍었다.\n"
+                   "  손으로 고치지 않는다. 고칠 것은 그 글(문장은 사용자가 승인한다), 조판 지시서, press/markdown.py, static/book.css 다.")
+        page = book_page(book, title, f[:-5], src, body, colophon_lines([("글", src, "", sha)]), comment,
+                         pager_html(order, at[f]), article_class="wrap prose writing")
+        out[f] = page.encode("utf-8")
 
     # 차례
     ct = imp["contents"]

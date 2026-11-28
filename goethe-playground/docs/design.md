@@ -739,7 +739,8 @@ goethe/
     │                              selftest_browser.py (CI 의 selftest 구동기. 1단계)
     └── site/                      찍어 낸 것. 커밋한다. 배포의 루트
         ├── workshop.html (1단계), selftest.html (1단계)
-        ├── index.html, ch01.html … ch12.html, answers.html, appendix-a.html, appendix-b.html, colophon.html (3단계부터)
+        ├── index.html, ch01.html … ch12.html, answers.html, appendix-a.html, appendix-b.html, colophon.html (3단계부터),
+        │   reading.html(이 책을 읽는 법), brief.html(의뢰서) (4단계 PG-06e)
         ├── static/*.js, *.css, fonts/ (static/ 의 사본)
         └── engine/goethe.<해시>.py.txt, engine/goethe_lang/*.py.txt, engine/press/*.py.txt, engine/examples.json, engine/frames.json, engine/brief.json, engine/proofs.json
 ```
