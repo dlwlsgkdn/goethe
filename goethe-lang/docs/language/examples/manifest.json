@@ -1,0 +1,25 @@
+{
+  "_about": "언어 안내서(goethe-lang/docs/language/)의 상자마다의 항목. goethe-lang/tests/language_guide.py 가 읽는다. 꼴은 그 파일의 머리글에 있다.",
+  "folders": {
+    "ch01": {"feature": "share_basket.goethe", "exit": 0}
+  },
+  "chapters": {
+    "README.md": [],
+    "00-preface.md": [],
+    "01-getting-started.md": [
+      {"starts": "export GOETHE=", "text": "셸 설정. 저장소의 자리가 사람마다 다르다"},
+      {"starts": "mkdir pantry", "text": "셸 명령. 폴더를 만든다"},
+      {"starts": "vocabulary Pantry", "text": "짓는 중의 첫 줄. 바로 다음 상자가 완결된 파일이다"},
+      {"starts": "vocabulary Pantry", "file": "ch01/pantry.goethe"},
+      {"starts": "world pantry_small", "file": "ch01/small.world"},
+      {"starts": "feature ShareBasket", "snippet": {"base": "ch01", "file": "share_basket.goethe", "whole": true}},
+      {"starts": "$ python3 $GOETHE check", "session": {"base": "ch01", "after": "previous", "exits": [1]}},
+      {"starts": "feature ShareBasket", "file": "ch01/share_basket.goethe"},
+      {"starts": "$ python3 $GOETHE check", "session": {"base": "ch01", "exits": [0]}},
+      {"starts": "  | # |", "snippet": {"base": "ch01", "file": "share_basket.goethe", "replace": "  | # | in    | on     | when   | next  | emits        |\n  | 1 | Draft | Submit | always | Ready | PickupNotice |\n  | 2 | Ready | Submit | ignored |\n  requires checked"}},
+      {"starts": "lifecycle Basket.state", "snippet": {"base": "ch01", "file": "share_basket.goethe", "replace": "lifecycle Basket.state                    resting: Draft, Ready"}},
+      {"starts": "feature ShareBasket", "snippet": {"base": "ch01", "file": "share_basket.goethe", "replace": "feature ShareBasket                              uses Pantry"}},
+      {"starts": "world pantry_small", "snippet": {"base": "ch01", "file": "small.world", "whole": true}}
+    ]
+  }
+}

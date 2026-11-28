@@ -1,0 +1,4 @@
+vocabulary Pantry                          owner: human
+
+entity Basket
+  state : one of Draft, Ready
