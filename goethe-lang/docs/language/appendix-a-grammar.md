@@ -52,33 +52,35 @@
 
 ```
 기능 파일   = "feature" 이름 "uses" 이름 ⏎ [ 승인 ⏎ ] { 절 } ;
-승인        = "unapproved" | "approved:" 글 ;
+승인        = ( "unapproved" | "approved" ) [ ":" ] [ 글 ] ;
 절          = "assumes" ⏎ ( 없음 | { 가정 } )
             | "observes" ⏎ { 관찰 줄 }
             | "lifecycle" 이름 "." 이름 [ "resting:" 이름 { "," 이름 } ] ⏎ { 행 } [ 증거 요구 ⏎ ]
-            | "always" ⏎ ( 없음 | { 문장 번호 조건 ⏎ { 부속 절 } } )
-            | "within" ⏎ ( 없음 | { 문장 번호 기한 ⏎ { 부속 절 } } )
+            | "always" ⏎ ( 없음 | { 문장 번호 문장 글 { 부속 절 } } )          (문장 글이 조건)
+            | "within" ⏎ ( 없음 | { 문장 번호 문장 글 { 부속 절 } } )          (문장 글이 기한)
             | "policy" ⏎ 없음
-            | "delegated" ⏎ ( 없음 | { 문장 번호 글 ⏎ } )
-            | "outside" ⏎ ( 없음 | { 문장 번호 글 ⏎ } )
-            | "examples" ⏎ { 문장 번호 "trace:" 사건열 ⏎ "expect:" 조건 ⏎ } ;
+            | "delegated" ⏎ ( 없음 | { 문장 번호 문장 글 { 부속 절 } } )
+            | "outside" ⏎ ( 없음 | { 문장 번호 문장 글 { 부속 절 } } )
+            | "examples" ⏎ { 문장 번호 "trace:" 사건열 ⏎ { 부속 절 } } ;  (expect 부속 절이 꼭 있음)
 없음        = "none" ⏎ ;
 문장 번호   = 대문자 하나 수 ;
+문장 글     = 글 ⏎ { 들여쓰기 글 ⏎ } ;        (뒤의 줄은 문장 번호로도 부속 절의 낱말로도 시작하지 않는 줄)
 부속 절     = ( "if broken" [ ":" ] 동작 { "," 동작 }
-              | "requires" 증거 { "," 증거 }
-              | "given" 이름 "." 문장 번호 { "," 이름 "." 문장 번호 }
+              | "requires" [ ":" ] 증거 { "," 증거 }
+              | "given" [ ":" ] 이름 "." 이름 { "," 이름 "." 이름 }
               | "expect" [ ":" ] 조건
-              | "since" 글 ) ⏎ ;
-가정        = 문장 번호 ( 제약 | "opaque:" 글 ) ⏎ { 부속 절 } ;
+              | "since" [ ":" ] 글 ) ⏎ ;
+가정        = 문장 번호 문장 글 { 부속 절 } ;                       (문장 글이 제약이거나 "opaque:" 글)
 제약        = 이름 { "," 이름 } ":" "only after" 이름 "," "at most" 수 "in total" ;
 동작        = "drop" | "emit" 이름 ;
 관찰 줄     = "received" ":" 이름 { "," 이름 } ⏎
             | "emitted" ":" 이름 { "," 이름 } ⏎
             | "state" ":" 글 ⏎
             | "timer" 이름 ":" 제약 [ "; if broken:" 동작 { "," 동작 } ] ⏎ ;
-행          = "|" 번호 "|" 상태들 "|" 사건들 "|" 조건 칸 "|" 이름 "|" 내보냄 "|" ⏎
-            | "|" 번호 "|" 상태들 "|" 사건들 "|" 끝 "|" ⏎
+행          = "|" 행 번호 "|" 상태들 "|" 사건들 "|" 조건 칸 "|" 이름 "|" 내보냄 "|" ⏎
+            | "|" 행 번호 "|" 상태들 "|" 사건들 "|" 끝 "|" ⏎
             | "|" "#" "|" 글 ⏎ ;
+행 번호     = 글 ;                                 (세로 막대가 없는 글. 보통 1, 2, …)
 상태들      = 이름 { "," 이름 } ;
 사건들      = 이름 { "," 이름 } ;
 조건 칸     = "always" | 조건 ;
@@ -125,17 +127,17 @@
 | 규칙 | 파서의 자리 | 손으로 옮기며 본 것 |
 | --- | --- | --- |
 | 주석, 줄 끝 공백 | `syntax.py`의 `read_lines` | 줄의 첫 `--`부터 지웁니다 |
-| 어휘 파일, 선언의 나눔 | `syntax.py`의 `parse_vocab` | 머리의 첫 낱말이 다섯 가지가 아니면 그 선언을 버립니다 |
+| 어휘 파일, 선언의 나눔 | `syntax.py`의 `parse_vocab` | 머리가 다섯 낱말 가운데 하나로 시작하지 않으면 그 선언을 버립니다. 낱말을 견주지 않고 앞머리만 보므로, 그 낱말로 시작하기만 하는 머리(`entitys` 따위)는 그 선언으로 읽습니다 |
 | 어휘 머리 | `syntax.py`의 `parse_vocab` | `owner:`마다 값이 `human`인지 봅니다 |
 | 타입 | `syntax.py`의 `parse_vocab` | `type <이름> is integer`나 `decimal`만 수 타입으로 거둡니다. 나머지 글은 버립니다 |
 | 엔티티, 필드 타입 | `syntax.py`의 `parse_vocab`, `field_kind` | 필드 타입의 첫 쉼표 뒤를 버립니다(`one of`는 빼고) |
-| 정의 | `syntax.py`의 `parse_vocab`, `check_define_result` | 본문은 `is` 줄과 그 뒤 들여 쓴 줄을 이어 붙입니다 |
+| 정의 | `syntax.py`의 `parse_vocab`, `check_define_result` | 본문은 `is` 줄과 그 뒤 들여 쓴 줄을 이어 붙입니다. 머리줄의 이름과 여는 괄호 사이에는 빈칸을 두지 않습니다(`define fits(basket)`). 사건의 머리줄은 빈칸을 두어도 됩니다 |
 | 결과 타입 | `syntax.py`의 `result_kind` | `yes or no`는 낱말 사이의 빈칸 수를 가리지 않습니다 |
 | 사건, 효과 | `syntax.py`의 `parse_vocab`, `bind_subject`, `target_kind` | 효과의 대상은 `expr.py`의 `term`으로, 양은 `arith`로 읽습니다 |
 | 범위 파일, 인스턴스, 항목 | `syntax.py`의 `parse_world`, `check_world` | 인스턴스 줄은 낱말, 빈칸 하나, 낱말, 콜론입니다. 항목은 쉼표로 나누고, 빈칸 하나를 사이에 둔 두 낱말이거나 `x`를 사이에 둔 이름과 수입니다 |
 | 기능 파일, 절 | `syntax.py`의 `parse_feature` | 절 이름은 `ir.py`의 `SECTIONS` |
 | 첫 줄 | `syntax.py`의 `load`, `parse_feature` | `load`가 첫 줄에서 `uses <이름>`을 찾습니다 |
-| 승인 | `syntax.py`의 `parse_feature` | 줄의 첫 낱말이 `approved:`나 `unapproved`인 줄입니다 |
+| 승인 | `syntax.py`의 `parse_feature` | 줄의 첫 낱말에서 끝의 콜론을 뗀 것이 `approved`나 `unapproved`인 줄입니다. 그래서 콜론과 글이 없는 `approved`도 승인 줄로 읽습니다 |
 | 문장 번호, 이어 쓰기, 부속 절 | `syntax.py`의 `parse_stmts` | 번호는 대문자 하나와 숫자이고 뒤에 빈칸이 있어야 합니다. 부속 절은 다섯 낱말로 시작하는 줄이고 낱말 뒤의 콜론은 있어도 없어도 됩니다 |
 | 없음 | `syntax.py`의 `parse_stmts`, `parse_feature` | `none` 줄은 어느 문장 절에서나 건너뜁니다 |
 | 가정, 제약, 동작 | `syntax.py`의 `parse_feature`, `parse_constraint` | 제약은 글 전체가 그 꼴이어야 합니다. 동작은 쉼표로 나누고, `drop` 한 낱말이거나 `emit`과 이름 두 낱말입니다 |

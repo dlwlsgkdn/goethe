@@ -15,7 +15,7 @@ always
 
 검사: 통과합니다(종료 코드 0).
 
-이 문장은 "모든 선반에서 떼어 둔 수는 선반에 있는 수를 넘지 않는다"는 뜻입니다. 문장마다 붙이는 증거의 요구(`requires`)는 12장에서 덧붙입니다. 이 장의 예에는 적지 않았습니다.
+이 문장은 "모든 선반에서 떼어 둔 수는 선반에 있는 수를 넘지 않는다"는 뜻입니다. `shelfs`는 모든 선반의 모음이고, `for every … :`는 그 모음의 모든 원소에 대해 참이라는 양화입니다. 양화는 6절에서, 모음은 7절에서 자세히 봅니다. 문장마다 붙이는 증거의 요구(`requires`)는 7장부터 적고 그 뜻은 12장에서 봅니다. 이 장의 예에는 적지 않았습니다.
 
 ## 2. 값과 이름
 
@@ -24,13 +24,13 @@ always
 - 정수: `0`, `1`, `172800`. 소수와 음수는 적을 수 없습니다.
 - 이름: 변수(`shelf`, `line`), 어휘의 `one of` 값(`Ready`), 범위의 인스턴스 이름(`b1`, `rice`).
 - 필드: `<이름>.<필드>`. `shelf.on_hand`는 그 선반의 `on_hand`입니다.
-- 찾기: `<엔티티의 소문자 이름> of <경로>`. 경로의 값을 이름으로 가진 인스턴스입니다. `shelf of line.item`은 품목이 그 줄의 품목인 선반입니다.
+- 찾기: `<엔티티의 소문자 이름> of <경로>`. 경로의 값을 이름으로 가진 인스턴스입니다. `shelf of line.item`은 그 줄의 품목(`rice` 따위)을 이름으로 가진 선반입니다. 범위 파일에서 선반의 `item`을 적지 않으면 선반 자신의 이름이 되므로(3장 4절), 그 품목의 선반을 찾게 됩니다.
 
 필드는 변수에 한 번만 붙입니다. 찾은 인스턴스에 바로 필드를 붙일 수는 없습니다.
 
 ```
 always
-  I1  for every basket in baskets in Ready: for every line in basket.lines: line.quantity at most (shelf of line.item).on_hand
+  I1  for every basket in baskets: for every line in basket.lines: line.quantity at most (shelf of line.item).on_hand
 ```
 
 검사: 읽지 못합니다(종료 코드 2). `식을 해석하지 못했습니다 (해석되지 않은 부분이 남음)`
@@ -53,7 +53,7 @@ always
 | `a between b and c inclusive` | `b ≤ a ≤ c` |
 | `a is one of X, Y` | a가 X나 Y 가운데 하나 |
 
-한계를 낱말로 적는 것은 설계의 읽기 규칙입니다(설계 문서 6절의 규칙 3). `between`은 양 끝을 포함하는 구간이고, 그 뜻을 글에 드러내려고 `inclusive`를 꼭 적습니다. 빼면 오류입니다. 기본값을 두지 않는다는 규칙 1의 한 경우입니다.
+한계를 낱말로 적는 것은 설계의 읽기 규칙입니다(설계 문서 6절의 규칙 3). `between`은 양 끝을 포함하는 구간이고(결정 62), `inclusive`를 꼭 적습니다. 빼면 오류입니다.
 
 ```
 always
@@ -178,15 +178,24 @@ always
 
 ## 9. 쓸 수 있는 자리
 
-`whenever`, `exactly when`, `between … inclusive`는 쓸 수 있는 자리가 정해져 있습니다(결정 62). `always`의 문장, `within`의 조건(8장), 예시의 `expect`(11장)입니다. 생애 주기 표의 `when` 칸에는 쓰지 않습니다. 그 칸은 `G`와 `not G`의 짝이기 때문입니다(5장 8절). 어휘의 정의와 효과에도 쓸 수 없습니다(2장 4절). 쓸 수 없는 자리에 쓰면 오류입니다.
+`whenever`, `exactly when`, `between … inclusive`는 쓸 수 있는 자리가 정해져 있습니다(결정 62). `always`의 문장, `within`의 조건(8장), 예시의 `expect`(11장)입니다. 생애 주기 표의 `when` 칸에는 쓰지 않습니다. 그 칸은 `G`와 `not G`의 짝이기 때문입니다(5장 8절). 어휘의 정의와 효과에도 쓸 수 없습니다(2장 4절, 7절). 쓸 수 없는 자리에 쓰면 오류입니다.
 
 | 자리 | 쓸 수 있는 것 | 이름이 가리키는 것 |
 | --- | --- | --- |
-| `when` 칸 | 이 장의 모든 것. 다만 `whenever`, `exactly when`, `between`은 빼고 | `basket`은 지금 사건을 받은 꾸러미 |
+| `when` 칸 | 이 장의 모든 것. 다만 `whenever`, `exactly when`, `between`은 빼고, `count of`는 아래의 조건이 붙습니다 | `basket`은 지금 사건을 받은 꾸러미 |
 | 어휘의 정의 | 위와 같음 | 인자 |
 | `always`의 문장 | 모두 | 양화로 묶은 변수 |
 | `within`의 조건 | 모두 | 문장에 적은 변수(8장) |
 | `expect` | 모두 | 범위의 인스턴스 이름(11장) |
+
+`when` 칸과 어휘의 정의에 쓴 `count of`(10절)는, 같은 사건을 다른 곳이 이미 세고 있을 때만 읽힙니다. 검사기는 `always`의 문장, `within`의 조건, `expect`에 쓴 `count of`의 사건과, 가정, 타이머, 기한이 쓰는 사건만 셉니다. 5장의 표에서 신청을 한 번 거절당한 꾸러미는 다시 받지 않게 고쳐 보면 그것이 드러납니다.
+
+```
+  | 1  | Draft     | Submit         | count of Refused(basket) at most 0     | Ready     | ItemHeld per line, PickupNotice        |
+  | 2  | Draft     | Submit         | not count of Refused(basket) at most 0 | Draft     | Refused                                |
+```
+
+검사: 읽지 못합니다(종료 코드 2). `횟수를 추적하지 않는 사건: Refused`
 
 ## 10. count of
 
@@ -199,7 +208,7 @@ always
 
 검사: 통과합니다(종료 코드 0).
 
-검사기는 횟수를 3까지만 셉니다(`goethe-lang/docs/guide-ai.md` 10절). 3을 넘는 수와 견주면 `주의`를 냅니다. 거절(`Refused`)은 한 꾸러미에 몇 번이고 일어날 수 있어서, 횟수가 상한에 이른다는 `주의`도 함께 나옵니다.
+검사기는 횟수를 3까지만 셉니다(`goethe-lang/docs/guide-ai.md` 10절). 그래서 `at least`와 `less than`은 3보다 큰 수와, `at most`, `more than`, `equals`는 3 이상의 수와 견주면 `주의`를 냅니다. 센 횟수로 본 답과 실제 횟수로 본 답이 갈릴 수 있기 때문입니다. 거절(`Refused`)은 한 꾸러미에 몇 번이고 일어날 수 있어서, 횟수가 상한에 이른다는 `주의`도 함께 나옵니다.
 
 ```
 always

@@ -632,6 +632,14 @@
         }
       },
       {
+        "starts": "  | 1  |",
+        "snippet": {
+          "base": "ch05",
+          "file": "share_basket.goethe",
+          "replace": "  | 1  | Draft     | Submit         | fits(basket)     | Ready     | ItemHeld per line, PickupNotice        |\n  | 2  | Draft     | Submit         | not fits(basket) | Draft     | Refused                                |"
+        }
+      },
+      {
         "starts": "always",
         "snippet": {
           "base": "ch05",

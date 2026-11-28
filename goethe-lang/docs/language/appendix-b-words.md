@@ -23,7 +23,7 @@ Goethe가 뜻을 정해 둔 낱말을 자리마다 모았습니다. 검사기는
 | --- | --- | --- |
 | `assumes`, `observes`, `lifecycle`, `always`, `within`, `policy`, `delegated`, `outside`, `examples` | 절의 머리 | 4장 |
 | `none` | 내용이 없는 절 | 4장 |
-| `if broken:`, `requires`, `given`, `expect:`, `since` | 문장의 부속 절 | 4장 |
+| `if broken`, `requires`, `given`, `expect`, `since` | 문장의 부속 절. 낱말 뒤의 콜론은 있어도 없어도 됩니다 | 4장 |
 | `only after`, `at most`, `in total` | 가정과 타이머의 고정된 꼴 | 8장, 9장 |
 | `opaque:` | 기계가 확인할 수 없는 가정 | 9장 |
 | `drop`, `emit` | 깨졌을 때의 동작 | 9장 |
