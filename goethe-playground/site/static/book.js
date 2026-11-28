@@ -450,7 +450,14 @@ class Plate {
     const hint = el("p", "slotnote");
     const says = [];
     if (rows.length) says.push(`▸ ${rows.map((r) => r + "행").join("과 ")}의 번호를 눌러 그 행을 지워 볼 수 있습니다.`);
-    if (rows.length < this.marks.length) says.push("▸ 아래 자리 줄에서 낱말과 수를 바꾸고, 행을 짓고, 원문을 고쳐 볼 수 있습니다. 원문 칸은 Enter(여러 줄이면 Ctrl+Enter나 Command+Enter)나 [찍기]로 찍습니다.");
+    // 자리 줄의 안내. 낱말과 수의 자리만 있는 도판(연습 3, 4, 6과 도판 4-1. PG-07b)에는 없는 조작(행 짓기, 원문 칸)을 말하지 않는다
+    const kinds = new Set(this.marks.map(kindOf).filter((k) => k !== "row"));
+    if (kinds.size && [...kinds].every((k) => k === "word" || k === "number")) {
+      const what = kinds.has("word") && kinds.has("number") ? "낱말과 수를" : kinds.has("word") ? "낱말을" : "수를";
+      says.push(`▸ 아래 자리 줄에서 ${what} 바꿔 볼 수 있습니다.`);
+    } else if (kinds.size) {
+      says.push("▸ 아래 자리 줄에서 낱말과 수를 바꾸고, 행을 짓고, 원문을 고쳐 볼 수 있습니다. 원문 칸은 Enter(여러 줄이면 Ctrl+Enter나 Command+Enter)나 [찍기]로 찍습니다.");
+    }
     hint.textContent = says.join(" ");
     this.hint = hint;
     this.status = el("p", "engnote");
