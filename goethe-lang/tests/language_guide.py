@@ -11,10 +11,11 @@
   file      상자가 예시 파일 하나의 글 전부와 같다. 상자 뒤에 '검사:' 문단이 있으면 그 파일이 든 폴더의 기능을 check 한다
   snippet   상자를 폴더(base) 파일 하나에 넣고 그 폴더의 기능을 check 한다. 넣는 법은 whole(파일 전부를 상자로),
             replace(적은 글을 상자로), before(적은 글 바로 앞에), append(파일 끝에) 가운데 하나다. 상자 뒤에 '검사:' 문단이
-            꼭 있어야 한다
+            꼭 있어야 한다. with_previous 가 참이면 바로 앞 snippet(과 그것이 함께 넣은 것)을 먼저 넣는다(두 파일을 함께
+            고치는 예)
   session   '$ ' 로 시작하는 줄은 폴더(base)의 사본에서 돌릴 명령이고, 나머지 줄은 바로 앞 명령의 출력에 같은 차례로
             나와야 한다(사이의 줄은 생략할 수 있다. tests/doc_outputs.py 와 같은 규칙). 명령마다의 종료 코드는 exits 에 적는다.
-            after 가 previous 이면 바로 앞 snippet 을 넣은 폴더에서 돌린다
+            after 가 previous 이면 바로 앞 snippet(과 그것이 함께 넣은 것)을 넣은 폴더에서 돌린다
   text      검사기에 넣지 않는 상자(문법 요약, 꼴). why 에 까닭을 적는다. 뒤에 '검사:' 문단을 둘 수 없다
 
 '검사:' 문단의 꼴은 '검사: 통과합니다(종료 코드 0).', '검사: 실패합니다(종료 코드 1).', '검사: 읽지 못합니다(종료 코드 2).'
@@ -222,7 +223,7 @@ def check_chapter(name, entries, manifest):
     problems = []
     if len(bs) != len(entries):
         problems.append("%s: 상자가 %d개인데 manifest 의 항목은 %d개입니다" % (name, len(bs), len(entries)))
-    previous = None   # 바로 앞 snippet 항목 (session 의 after: previous)
+    chain = []   # 바로 앞 snippet 이 넣은 것: [(snippet, 상자의 글)] (with_previous, session 의 after: previous)
     for box, entry in zip(bs, entries):
         where = "%s:%d" % (name, box.line)
         first = box.lines[0] if box.lines else ""
@@ -263,7 +264,7 @@ def check_chapter(name, entries, manifest):
             continue
         if kind == "snippet":
             sn = entry["snippet"]
-            previous = sn
+            chain = (chain if sn.get("with_previous") else []) + [(sn, box.text)]
             if claim is None:
                 problems.append("%s: snippet 상자 뒤에 '검사:' 문단이 없습니다" % where)
                 continue
@@ -271,9 +272,12 @@ def check_chapter(name, entries, manifest):
             if folder is None:
                 problems.append("%s: 폴더 %s 이(가) folders 에 없습니다" % (where, sn["base"]))
                 continue
+            if any(s["base"] != sn["base"] for s, _ in chain):
+                problems.append("%s: with_previous 의 snippet 들은 같은 폴더(base)에 넣어야 합니다" % where)
+                continue
             work = Work(sn["base"])
             try:
-                bad = place(work, sn, box.text) or compare_claim(claim, *work.check(folder))
+                bad = place_all(work, chain) or compare_claim(claim, *work.check(folder))
             finally:
                 work.close()
             if bad:
@@ -286,10 +290,10 @@ def check_chapter(name, entries, manifest):
         work = Work(se["base"])
         try:
             if se.get("after") == "previous":
-                if previous is None:
-                    problems.append("%s: after: previous 인데 앞의 snippet 이 없습니다" % where)
+                if not chain or chain[-1][0]["base"] != se["base"]:
+                    problems.append("%s: after: previous 인데 앞에 같은 폴더의 snippet 이 없습니다" % where)
                     continue
-                bad = place(work, previous, prev_box_text(bs, box))
+                bad = place_all(work, chain)
                 if bad:
                     problems.append("%s: %s" % (where, bad))
                     continue
@@ -299,10 +303,13 @@ def check_chapter(name, entries, manifest):
     return problems
 
 
-def prev_box_text(bs, box):
-    """box 바로 앞의 상자 글."""
-    i = bs.index(box)
-    return bs[i - 1].text
+def place_all(work, chain):
+    """[(snippet, 상자의 글)] 을 차례로 넣는다. 처음 난 문제의 글, 없으면 None."""
+    for sn, text in chain:
+        bad = place(work, sn, text)
+        if bad:
+            return bad
+    return None
 
 
 def check_folders(manifest):

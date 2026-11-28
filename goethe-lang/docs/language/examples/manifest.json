@@ -1,25 +1,293 @@
 {
   "_about": "언어 안내서(goethe-lang/docs/language/)의 상자마다의 항목. goethe-lang/tests/language_guide.py 가 읽는다. 꼴은 그 파일의 머리글에 있다.",
   "folders": {
-    "ch01": {"feature": "share_basket.goethe", "exit": 0}
+    "ch01": {
+      "feature": "share_basket.goethe",
+      "exit": 0
+    },
+    "ch02": {
+      "feature": "share_basket.goethe",
+      "exit": 0
+    },
+    "ch03": {
+      "feature": "share_basket.goethe",
+      "exit": 0
+    }
   },
   "chapters": {
     "README.md": [],
     "00-preface.md": [],
     "01-getting-started.md": [
-      {"starts": "export GOETHE=", "text": "셸 설정. 저장소의 자리가 사람마다 다르다"},
-      {"starts": "mkdir pantry", "text": "셸 명령. 폴더를 만든다"},
-      {"starts": "vocabulary Pantry", "text": "짓는 중의 첫 줄. 바로 다음 상자가 완결된 파일이다"},
-      {"starts": "vocabulary Pantry", "file": "ch01/pantry.goethe"},
-      {"starts": "world pantry_small", "file": "ch01/small.world"},
-      {"starts": "feature ShareBasket", "snippet": {"base": "ch01", "file": "share_basket.goethe", "whole": true}},
-      {"starts": "$ python3 $GOETHE check", "session": {"base": "ch01", "after": "previous", "exits": [1]}},
-      {"starts": "feature ShareBasket", "file": "ch01/share_basket.goethe"},
-      {"starts": "$ python3 $GOETHE check", "session": {"base": "ch01", "exits": [0]}},
-      {"starts": "  | # |", "snippet": {"base": "ch01", "file": "share_basket.goethe", "replace": "  | # | in    | on     | when   | next  | emits        |\n  | 1 | Draft | Submit | always | Ready | PickupNotice |\n  | 2 | Ready | Submit | ignored |\n  requires checked"}},
-      {"starts": "lifecycle Basket.state", "snippet": {"base": "ch01", "file": "share_basket.goethe", "replace": "lifecycle Basket.state                    resting: Draft, Ready"}},
-      {"starts": "feature ShareBasket", "snippet": {"base": "ch01", "file": "share_basket.goethe", "replace": "feature ShareBasket                              uses Pantry"}},
-      {"starts": "world pantry_small", "snippet": {"base": "ch01", "file": "small.world", "whole": true}}
+      {
+        "starts": "export GOETHE=",
+        "text": "셸 설정. 저장소의 자리가 사람마다 다르다"
+      },
+      {
+        "starts": "mkdir pantry",
+        "text": "셸 명령. 폴더를 만든다"
+      },
+      {
+        "starts": "vocabulary Pantry",
+        "text": "짓는 중의 첫 줄. 바로 다음 상자가 완결된 파일이다"
+      },
+      {
+        "starts": "vocabulary Pantry",
+        "file": "ch01/pantry.goethe"
+      },
+      {
+        "starts": "world pantry_small",
+        "file": "ch01/small.world"
+      },
+      {
+        "starts": "feature ShareBasket",
+        "snippet": {
+          "base": "ch01",
+          "file": "share_basket.goethe",
+          "whole": true
+        }
+      },
+      {
+        "starts": "$ python3 $GOETHE check",
+        "session": {
+          "base": "ch01",
+          "exits": [
+            1
+          ],
+          "after": "previous"
+        }
+      },
+      {
+        "starts": "feature ShareBasket",
+        "file": "ch01/share_basket.goethe"
+      },
+      {
+        "starts": "$ python3 $GOETHE check",
+        "session": {
+          "base": "ch01",
+          "exits": [
+            0
+          ]
+        }
+      },
+      {
+        "starts": "  | # |",
+        "snippet": {
+          "base": "ch01",
+          "file": "share_basket.goethe",
+          "replace": "  | # | in    | on     | when   | next  | emits        |\n  | 1 | Draft | Submit | always | Ready | PickupNotice |\n  | 2 | Ready | Submit | ignored |\n  requires checked"
+        }
+      },
+      {
+        "starts": "lifecycle Basket.state",
+        "snippet": {
+          "base": "ch01",
+          "file": "share_basket.goethe",
+          "replace": "lifecycle Basket.state                    resting: Draft, Ready"
+        }
+      },
+      {
+        "starts": "feature ShareBasket",
+        "snippet": {
+          "base": "ch01",
+          "file": "share_basket.goethe",
+          "replace": "feature ShareBasket                              uses Pantry"
+        }
+      },
+      {
+        "starts": "world pantry_small",
+        "snippet": {
+          "base": "ch01",
+          "file": "small.world",
+          "whole": true
+        }
+      }
+    ],
+    "02-vocabulary.md": [
+      {
+        "starts": "vocabulary Pantry",
+        "snippet": {
+          "base": "ch02",
+          "file": "pantry.goethe",
+          "replace": "vocabulary Pantry                          owner: human"
+        }
+      },
+      {
+        "starts": "type Count",
+        "snippet": {
+          "base": "ch02",
+          "file": "pantry.goethe",
+          "replace": "type Count is integer, at least 0"
+        }
+      },
+      {
+        "starts": "-- 선반.",
+        "snippet": {
+          "base": "ch02",
+          "file": "pantry.goethe",
+          "replace": "-- 선반. 품목마다 하나다.\nentity Shelf\n  item      : Item\n  on_hand   : Count\n  set_aside : Count\n\n-- 꾸러미의 한 줄. 품목 하나와 그 수다.\nentity Line\n  item     : Item\n  quantity : Count\n\n-- 꾸러미 신청.\nentity Basket\n  lines : list of Line\n  state : one of Draft, Ready"
+        }
+      },
+      {
+        "starts": "-- 이 줄을",
+        "snippet": {
+          "base": "ch02",
+          "file": "pantry.goethe",
+          "replace": "-- 이 줄을 이 선반에서 더 떼어 둘 수 있다.\ndefine line_fits(shelf, line) : yes or no\n  is shelf.set_aside + line.quantity at most shelf.on_hand\n\n-- 이 꾸러미의 모든 줄을 떼어 둘 수 있다.\ndefine fits(basket) : yes or no\n  is for every line in basket.lines: line_fits(shelf of line.item, line)"
+        }
+      },
+      {
+        "starts": "define has_stock",
+        "snippet": {
+          "base": "ch02",
+          "file": "pantry.goethe",
+          "append": true
+        }
+      },
+      {
+        "starts": "define free",
+        "snippet": {
+          "base": "ch02",
+          "file": "pantry.goethe",
+          "append": true
+        }
+      },
+      {
+        "starts": "define fits",
+        "snippet": {
+          "base": "ch02",
+          "file": "pantry.goethe",
+          "replace": "define fits(basket) : yes or no\n  is for every line in basket.lines: line_fits(shelf of line.item, line)"
+        }
+      },
+      {
+        "starts": "-- 받는 사건",
+        "snippet": {
+          "base": "ch02",
+          "file": "pantry.goethe",
+          "replace": "-- 받는 사건\nevent Submit(basket)\n\n-- 내보내는 사건\nevent PickupNotice(basket)\nevent Refused(basket)"
+        }
+      },
+      {
+        "starts": "event ItemHeld",
+        "snippet": {
+          "base": "ch02",
+          "file": "pantry.goethe",
+          "replace": "event ItemHeld(basket, line)\n  effect: shelf of line.item set_aside increases by line.quantity"
+        }
+      },
+      {
+        "starts": "event ItemHeld",
+        "snippet": {
+          "base": "ch02",
+          "file": "pantry.goethe",
+          "replace": "event ItemHeld(basket, line)\n  effect: shelf of line.item set_aside increases by line.quantity"
+        }
+      },
+      {
+        "starts": "event ItemHeld",
+        "snippet": {
+          "base": "ch02",
+          "file": "pantry.goethe",
+          "replace": "event ItemHeld(basket, line)\n  effect: shelf of line.item set_aside increases by line.quantity"
+        }
+      },
+      {
+        "starts": "event ItemHeld",
+        "snippet": {
+          "base": "ch02",
+          "file": "pantry.goethe",
+          "replace": "event ItemHeld(basket, line)\n  effect: shelf of line.item set_aside increases by line.quantity"
+        }
+      },
+      {
+        "starts": "vocabulary Pantry",
+        "file": "ch02/pantry.goethe"
+      }
+    ],
+    "03-world.md": [
+      {
+        "starts": "-- 쌀 두 봉지",
+        "file": "ch03/small.world"
+      },
+      {
+        "starts": "$ python3 $GOETHE check",
+        "session": {
+          "base": "ch03",
+          "exits": [
+            0
+          ]
+        }
+      },
+      {
+        "starts": "  shelf beans:",
+        "snippet": {
+          "base": "ch03",
+          "file": "small.world",
+          "replace": "  shelf beans: on_hand 1"
+        }
+      },
+      {
+        "starts": "  basket b2:",
+        "snippet": {
+          "base": "ch03",
+          "file": "small.world",
+          "replace": "  basket b2: rice x 1"
+        }
+      },
+      {
+        "starts": "  basket b2:",
+        "snippet": {
+          "base": "ch03",
+          "file": "small.world",
+          "replace": "  basket b2: rice x 1"
+        }
+      },
+      {
+        "starts": "  shelf beans:",
+        "snippet": {
+          "base": "ch03",
+          "file": "small.world",
+          "replace": "  shelf beans: on_hand 1"
+        }
+      },
+      {
+        "starts": "  shelf beans:",
+        "snippet": {
+          "base": "ch03",
+          "file": "small.world",
+          "replace": "  shelf beans: on_hand 1"
+        }
+      },
+      {
+        "starts": "-- 창고의 방.",
+        "snippet": {
+          "base": "ch03",
+          "file": "pantry.goethe",
+          "replace": "-- 선반. 품목마다 하나다.\nentity Shelf\n  item      : Item\n  on_hand   : Count\n  set_aside : Count"
+        }
+      },
+      {
+        "starts": "  room front:",
+        "snippet": {
+          "base": "ch03",
+          "file": "small.world",
+          "replace": "  shelf rice: on_hand 2\n  shelf beans: on_hand 1",
+          "with_previous": true
+        }
+      },
+      {
+        "starts": "world pantry_tiny",
+        "file": "ch03/tiny.world"
+      },
+      {
+        "starts": "$ python3 $GOETHE check",
+        "session": {
+          "base": "ch03",
+          "exits": [
+            0
+          ]
+        }
+      }
     ]
   }
 }

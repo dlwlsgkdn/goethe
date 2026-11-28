@@ -1,0 +1,275 @@
+# 2장. 어휘
+
+어휘 파일은 이 도메인에 무엇이 있는지 적습니다. 어떤 종류의 것(엔티티)이 있고, 그것이 어떤 값(필드)을 가지며, 어떤 일(사건)이 일어나는지입니다. 기능 파일은 어휘에 있는 낱말만 쓸 수 있습니다. 어휘는 사람이 쓰고 확정합니다. 틀리면 그 위의 모든 진술이 뜻을 잃기 때문입니다(결정 9).
+
+이 장에서는 1장의 작은 어휘를 나눔 창고의 어휘로 키웁니다. 창고에는 품목마다 선반이 하나 있고, 선반에는 물건의 수가 적혀 있습니다. 꾸러미 신청에는 줄이 여럿 있고, 줄마다 품목 하나와 그 수가 있습니다. 신청을 받으면 창고는 줄마다 물건을 선반에서 떼어 둡니다.
+
+## 1. 어휘 파일의 모양
+
+어휘 파일은 선언을 차례로 늘어놓은 것입니다. 줄의 맨 앞에서 시작하는 줄이 선언의 머리이고, 그 아래에 들여 쓴 줄이 그 선언의 내용입니다. 머리의 첫 낱말은 다섯 가지입니다.
+
+| 머리 | 선언하는 것 |
+| --- | --- |
+| `vocabulary` | 어휘의 이름. 파일의 첫 줄입니다 |
+| `type` | 수 타입 |
+| `entity` | 엔티티와 그 필드 |
+| `define` | 이름 붙은 정의 |
+| `event` | 사건과 그 효과 |
+
+줄에서 `--`부터 줄 끝까지는 주석이고 검사기가 읽지 않습니다. 빈 줄은 뜻이 없습니다. 머리가 이 다섯 가지가 아니면 검사기는 그 머리와 아래 줄을 말없이 버립니다. 오타를 낸 선언이 그대로 사라지므로 머리의 낱말은 눈으로 확인하십시오(부록 라).
+
+첫 줄의 `owner:`는 빼도 되지만, 적으면 `human`이어야 합니다.
+
+```
+vocabulary Pantry                          owner: robot
+```
+
+검사: 읽지 못합니다(종료 코드 2). `어휘 Pantry 의 owner 가 robot 입니다. 어휘는 사람이 쓰고 확정하므로 owner: human 이어야 합니다`
+
+## 2. 타입
+
+수를 담는 필드에는 수 타입을 씁니다. 수 타입은 `type` 줄로 선언합니다.
+
+```
+type Count is integer, at least 0
+```
+
+검사: 통과합니다(종료 코드 0).
+
+`integer`(정수)나 `decimal`(소수)로 선언한 타입이 수 타입입니다. 검사기는 지금 둘을 똑같이 정수로 다룹니다. 쉼표 뒤의 `at least 0`은 읽는 사람을 위한 글이고, 검사기는 읽고 버립니다. 0보다 작아지지 않는다는 것을 검사기가 확인하게 하려면 불변식으로 적어야 합니다(7장). `Count`라는 이름은 선언하지 않아도 수 타입으로 읽힙니다. 그래도 읽는 사람을 위해 선언해 두는 편이 낫습니다.
+
+수 타입이 아닌 타입 이름(아래의 `Item`)은 선언하지 않습니다. 그런 필드의 값은 이름 하나이고, 검사기는 그 이름이 같은지 다른지만 견줍니다.
+
+## 3. 엔티티와 필드
+
+엔티티는 `entity <이름>` 머리 아래에 필드를 한 줄에 하나씩 `<필드> : <타입>` 꼴로 적습니다. 나눔 창고의 엔티티는 셋입니다.
+
+```
+-- 선반. 품목마다 하나다.
+entity Shelf
+  item      : Item
+  on_hand   : Count
+  set_aside : Count
+
+-- 꾸러미의 한 줄. 품목 하나와 그 수다.
+entity Line
+  item     : Item
+  quantity : Count
+
+-- 꾸러미 신청.
+entity Basket
+  lines : list of Line
+  state : one of Draft, Ready
+```
+
+검사: 통과합니다(종료 코드 0).
+
+선반 `Shelf`는 품목(`item`)과 수 둘을 가집니다. `on_hand`는 선반에 있는 물건의 수, `set_aside`는 신청을 받아 떼어 둔 수입니다. 줄 `Line`은 품목과 그 수(`quantity`)입니다. 꾸러미 `Basket`은 줄의 목록(`lines`)과 상태(`state`)를 가집니다.
+
+필드의 타입은 다섯 가지로 읽힙니다.
+
+- `one of <값>, <값>`은 적은 값 가운데 하나입니다. 생애 주기 표의 대상이 되는 필드(여기서는 `Basket.state`)는 지금의 상태이고, 처음에는 첫 값(`Draft`)입니다.
+- `list of <엔티티>`는 그 엔티티의 항목을 늘어놓은 목록입니다. 항목 엔티티(`Line`)는 이름 필드 하나와 수 필드 하나로 되어 있어야 합니다. 범위 파일이 항목을 `rice x 2`처럼 적기 때문입니다(3장).
+- 수 타입(`Count`)은 수입니다.
+- 다른 엔티티의 이름을 타입으로 쓰면 그 엔티티의 인스턴스 하나를 가리킵니다. 값은 그 인스턴스의 이름입니다(3장 5절에 예가 있습니다).
+- 그 밖의 타입(`Item`)은 이름입니다.
+
+타입 뒤에 쉼표를 두고 덧붙인 글(`list of Line, at least 1 item` 따위)은 검사기가 읽고 버립니다. `one of`에서만 쉼표가 값을 가릅니다.
+
+## 4. 정의
+
+정의는 자주 쓰는 조건이나 수에 이름을 붙인 것입니다. 기능 파일에는 별칭이나 매크로가 없고, 이름 붙은 식은 어휘에만 둡니다(설계 문서 6절의 규칙 6). 그래서 진술을 읽는 사람은 어휘 하나만 보면 낱말의 뜻을 모두 찾을 수 있습니다.
+
+나눔 창고에서 자주 묻는 것은 "이 꾸러미의 줄을 모두 떼어 둘 수 있는가"입니다. 그것을 두 정의로 적습니다.
+
+```
+-- 이 줄을 이 선반에서 더 떼어 둘 수 있다.
+define line_fits(shelf, line) : yes or no
+  is shelf.set_aside + line.quantity at most shelf.on_hand
+
+-- 이 꾸러미의 모든 줄을 떼어 둘 수 있다.
+define fits(basket) : yes or no
+  is for every line in basket.lines: line_fits(shelf of line.item, line)
+```
+
+검사: 통과합니다(종료 코드 0).
+
+머리줄 `define line_fits(shelf, line) : yes or no`는 정의의 이름, 인자, 결과 타입입니다. 아래의 `is` 뒤가 본문입니다. 본문이 길면 다음 줄로 이어 써도 됩니다.
+
+인자의 이름이 엔티티 이름의 소문자(`shelf`, `line`, `basket`)이면 그 엔티티의 인스턴스로 읽힙니다. 그래서 `shelf.on_hand`는 그 선반의 `on_hand` 필드입니다.
+
+본문에 쓴 식의 낱말은 6장에서 모두 다룹니다. 여기서는 이 두 정의를 읽는 데 필요한 만큼만 적습니다.
+
+- `a at most b`는 a가 b보다 크지 않다는 비교입니다. Goethe는 `<=` 같은 기호 대신 낱말을 씁니다(설계 문서 6절의 규칙 3).
+- `+`는 덧셈입니다.
+- `for every line in basket.lines: <조건>`은 꾸러미의 모든 줄에 대해 조건이 참이라는 뜻입니다.
+- `shelf of line.item`은 품목이 `line.item`인 선반을 찾습니다.
+- `line_fits(…, line)`은 앞의 정의를 부르는 것입니다.
+
+결과 타입은 본문과 맞아야 합니다. `yes or no`이면 본문은 조건이어야 하고, 수 타입이면 본문은 수여야 합니다.
+
+```
+define has_stock(shelf) : yes or no
+  is shelf.on_hand
+```
+
+검사: 읽지 못합니다(종료 코드 2). `정의 has_stock: 결과 타입 yes or no 은(는) 조건(yes or no)인데 본문은 수입니다`
+
+결과 타입을 빼면 검사기는 견주지 않습니다. 빼지 말고 적으십시오.
+
+정의의 본문에 뺄셈이 있으면, 그 결과가 음수가 되지 않는다는 근거를 `since`로 적어야 합니다(설계 문서 6절의 규칙 4). 근거는 기능 파일의 불변식 번호입니다.
+
+```
+define free(shelf) : Count
+  is shelf.on_hand - shelf.set_aside
+```
+
+검사: 실패합니다(종료 코드 1). `정의 free: 뺄셈에 since 근거가 없습니다`
+
+근거가 될 불변식은 7장에서 씁니다. 그때 이 정의를 `since`와 함께 어휘에 넣습니다. 그 전에는 뺄셈 없이 쓴 `line_fits`로 충분합니다.
+
+정의의 본문에는 쓸 수 없는 낱말이 있습니다. 6장의 `whenever`, `exactly when`, `between … inclusive`는 정의에 쓰면 오류입니다.
+
+```
+define fits(basket) : yes or no
+  is for every line in basket.lines: whenever line.quantity at least 1: line_fits(shelf of line.item, line)
+```
+
+검사: 읽지 못합니다(종료 코드 2). `whenever 은(는) 어휘의 정의 fits 에 쓸 수 없습니다. 쓸 수 있는 자리는 always 문장, within 문장의 조건, examples 의 expect 입니다`
+
+식에 쓰는 이름은 영문자, 숫자, `_`로만 씁니다. 한글 이름은 식에서 읽지 못합니다.
+
+## 5. 사건과 효과
+
+사건은 `event <이름>(<인자>, <인자>)`로 선언합니다. 첫 인자는 사건이 가리키는 생애 주기 대상의 인스턴스입니다. 나눔 창고에서는 꾸러미 하나입니다.
+
+```
+-- 받는 사건
+event Submit(basket)
+
+-- 내보내는 사건
+event PickupNotice(basket)
+event Refused(basket)
+```
+
+검사: 통과합니다(종료 코드 0).
+
+어떤 사건은 관찰할 수 있는 수를 바꿉니다. 꾸러미의 줄 하나만큼 물건을 떼어 두면 그 선반의 `set_aside`가 그만큼 늘어납니다. 이것을 사건 아래의 `effect:` 줄로 적습니다.
+
+```
+event ItemHeld(basket, line)
+  effect: shelf of line.item set_aside increases by line.quantity
+```
+
+검사: 통과합니다(종료 코드 0).
+
+`ItemHeld`는 꾸러미의 줄마다 하나씩 내보내는 사건입니다(5장의 `per line`). 그래서 인자가 둘이고, 둘째 인자 `line`이 그 줄입니다. 효과는 `<대상> <수 필드> increases by <식>`(또는 `decreases by`) 꼴입니다. 대상은 `shelf of line.item`, 곧 그 줄의 품목이 놓인 선반이고, 바뀌는 필드는 `set_aside`, 늘어나는 양은 그 줄의 수입니다.
+
+효과가 바꾸는 필드는 사건이 일어날 때마다 달라지는 값입니다. 그래서 범위 파일에서 그 필드를 적지 않으면 0에서 시작합니다(3장).
+
+효과는 사건 하나에 한 줄입니다. 대상이 될 수 있는 것은 선반처럼 다른 엔티티의 인스턴스이고, 꾸러미의 줄(목록의 항목)은 대상이 될 수 없습니다.
+
+```
+event ItemHeld(basket, line)
+  effect: line quantity decreases by 1
+```
+
+검사: 읽지 못합니다(종료 코드 2). `효과로 목록의 항목을 바꿀 수는 없습니다: line quantity decreases by 1`
+
+```
+event ItemHeld(basket, line)
+  effect: shelf of line.item set_aside increases by line.quantity
+  effect: shelf of line.item on_hand decreases by line.quantity
+```
+
+검사: 읽지 못합니다(종료 코드 2). `사건 ItemHeld 에 effect: 줄이 둘 이상 있습니다. 사건 하나에는 효과를 하나만 적을 수 있습니다: shelf of line.item on_hand decreases by line.quantity`
+
+바뀌는 필드는 수 필드여야 합니다.
+
+```
+event ItemHeld(basket, line)
+  effect: shelf of line.item item increases by line.quantity
+```
+
+검사: 읽지 못합니다(종료 코드 2). `효과의 대상이 어휘에 선언된 수 필드가 아닙니다: shelf of line.item item increases by line.quantity`
+
+## 6. 이 장의 어휘
+
+지금까지 쓴 것을 모은 어휘입니다. 1장의 `pantry.goethe`를 이것으로 바꿉니다.
+
+```
+vocabulary Pantry                          owner: human
+
+type Count is integer, at least 0
+
+-- 선반. 품목마다 하나다.
+entity Shelf
+  item      : Item
+  on_hand   : Count
+  set_aside : Count
+
+-- 꾸러미의 한 줄. 품목 하나와 그 수다.
+entity Line
+  item     : Item
+  quantity : Count
+
+-- 꾸러미 신청.
+entity Basket
+  lines : list of Line
+  state : one of Draft, Ready
+
+-- 이 줄을 이 선반에서 더 떼어 둘 수 있다.
+define line_fits(shelf, line) : yes or no
+  is shelf.set_aside + line.quantity at most shelf.on_hand
+
+-- 이 꾸러미의 모든 줄을 떼어 둘 수 있다.
+define fits(basket) : yes or no
+  is for every line in basket.lines: line_fits(shelf of line.item, line)
+
+-- 받는 사건
+event Submit(basket)
+
+-- 내보내는 사건
+event PickupNotice(basket)
+event Refused(basket)
+
+event ItemHeld(basket, line)
+  effect: shelf of line.item set_aside increases by line.quantity
+```
+
+검사: 통과합니다(종료 코드 0).
+
+1장의 기능 파일과 범위 파일을 그대로 두고 검사기를 돌리면 통과합니다. 기능은 아직 선반도 정의도 쓰지 않으니까요. 3장에서 범위에 선반과 줄을 놓고, 5장에서 기능이 정의와 사건을 쓰게 합니다. 기능이 받거나 내보내는 사건을 어휘에 선언하지 않아도 검사기는 지금 오류를 내지 않지만(부록 라), 읽는 사람이 낱말을 한곳에서 찾을 수 있게 모두 선언해 둡니다.
+
+## 7. 정확한 규칙
+
+| 선언 | 꼴 | 규칙 |
+| --- | --- | --- |
+| 머리 | `vocabulary <이름>  owner: human` | 파일의 첫 줄. `owner:`를 적으면 `human`이어야 합니다 |
+| 수 타입 | `type <이름> is integer` 또는 `type <이름> is decimal` | 쉼표 뒤는 읽고 버립니다. `Count`는 선언하지 않아도 수입니다 |
+| 엔티티 | `entity <이름>` 아래 `<필드> : <타입>` | 필드 타입의 첫 쉼표 뒤는 읽고 버립니다(`one of`는 쉼표가 값을 가릅니다) |
+| 정의 | `define <이름>(<인자>, …) : <결과 타입>` 아래 `is <식>` | 결과 타입이 `yes or no`면 본문은 조건, 수 타입이면 수, 그 밖이면 값입니다. 뺄셈이 있으면 `since <기능>.<문장 번호>`가 있어야 합니다 |
+| 사건 | `event <이름>(<인자>, …)` | 첫 인자는 생애 주기 대상의 인스턴스, `per line` 사건의 둘째 인자는 그 항목입니다 |
+| 효과 | `effect: <대상> <수 필드> increases by <식>` | `decreases by`도 씁니다. 사건마다 한 줄까지입니다. 대상은 `<엔티티> of <경로>`, 사건의 첫 인자, 다른 엔티티를 가리키는 필드입니다. 목록의 항목은 대상이 될 수 없습니다 |
+
+| 필드의 타입 | 값 |
+| --- | --- |
+| `one of <값>, <값>` | 그 값 가운데 하나. 생애 주기 대상의 이 필드는 지금 상태이고 처음에는 첫 값입니다 |
+| `list of <엔티티>` | 항목의 목록. 항목 엔티티는 이름(또는 엔티티) 필드 하나와 수 필드 하나입니다 |
+| `<엔티티>` | 그 인스턴스의 이름 |
+| 수 타입 | 정수 |
+| 그 밖의 타입 | 이름 |
+
+정의, 효과, 그리고 기능 파일의 모든 식에서 이름은 영문자, 숫자, `_`로만 씁니다. 정의와 효과에는 `whenever`, `exactly when`, `between … inclusive`를 쓸 수 없습니다.
+
+## 8. 이 장의 요약
+
+- 어휘는 다섯 가지 선언(`vocabulary`, `type`, `entity`, `define`, `event`)으로 이루어지고, 사람이 씁니다.
+- 필드의 타입은 `one of`, `list of`, 수 타입, 다른 엔티티, 그 밖의 이름 가운데 하나로 읽힙니다.
+- 정의는 이름 붙은 식이고, 결과 타입이 본문과 맞아야 합니다. 뺄셈에는 `since` 근거가 있어야 합니다.
+- 사건의 효과는 다른 엔티티의 수 필드를 늘리거나 줄입니다. 효과가 바꾸는 필드는 범위에서 적지 않으면 0에서 시작합니다.
+- 이 장의 파일은 `examples/ch02/`에 있습니다.
+
+## 9. 해 볼 것
+
+- 해 볼 것 2-1. 선반이 비었는지를 묻는 정의 `empty(shelf) : yes or no`를 뺄셈 없이 써 보십시오. 답은 부록 마에 있습니다.
