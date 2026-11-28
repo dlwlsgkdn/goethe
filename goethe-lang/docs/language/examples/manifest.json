@@ -36,6 +36,10 @@
     "ch10": {
       "feature": "share_basket.goethe",
       "exit": 0
+    },
+    "ch11": {
+      "feature": "share_basket.goethe",
+      "exit": 0
     }
   },
   "chapters": {
@@ -1002,6 +1006,92 @@
         "starts": "$ python3 $GOETHE check",
         "session": {
           "base": "ch10",
+          "exits": [
+            0
+          ]
+        }
+      }
+    ],
+    "11-examples.md": [
+      {
+        "starts": "$ python3 $GOETHE questions",
+        "session": {
+          "base": "ch10",
+          "exits": [
+            0
+          ]
+        }
+      },
+      {
+        "starts": "examples",
+        "snippet": {
+          "base": "ch11",
+          "file": "share_basket.goethe",
+          "replace": "examples\n  E1  trace: Submit(b1)\n      expect: b1.state equals Ready\n  E2  trace: Submit(b1), Submit(b2)\n      expect: b2.state equals Draft and count of Refused(b2) equals 1\n  E3  trace: Submit(b1), Cancel(b1), Collect(b1)\n      expect: count of Refused(b1) equals 1\n  E4  trace: Cancel(b1)\n      expect: b1.state equals Cancelled\n  E5  trace: Submit(b1), Cancel(b1)\n      expect: free(shelf of rice) equals 2"
+        }
+      },
+      {
+        "starts": "$ python3 $GOETHE questions",
+        "session": {
+          "base": "ch11",
+          "exits": [
+            0
+          ]
+        }
+      },
+      {
+        "starts": "$ python3 $GOETHE check",
+        "session": {
+          "base": "ch11",
+          "exits": [
+            0
+          ]
+        }
+      },
+      {
+        "starts": "  | 10 |",
+        "snippet": {
+          "base": "ch11",
+          "file": "share_basket.goethe",
+          "replace": "  | 10 | Cancelled | Collect                       | always           | Cancelled | Refused                                |"
+        }
+      },
+      {
+        "starts": "  E4  trace:",
+        "snippet": {
+          "base": "ch11",
+          "file": "share_basket.goethe",
+          "replace": "  E4  trace: Cancel(b1)"
+        }
+      },
+      {
+        "starts": "  E4  trace:",
+        "snippet": {
+          "base": "ch11",
+          "file": "share_basket.goethe",
+          "replace": "  E4  trace: Cancel(b1)"
+        }
+      },
+      {
+        "starts": "      expect: rice",
+        "snippet": {
+          "base": "ch11",
+          "file": "share_basket.goethe",
+          "replace": "      expect: free(shelf of rice) equals 2"
+        }
+      },
+      {
+        "starts": "  E4  trace:",
+        "snippet": {
+          "base": "ch11",
+          "file": "share_basket.goethe",
+          "replace": "  E4  trace: Cancel(b1)\n      expect: b1.state equals Cancelled"
+        }
+      },
+      {
+        "starts": "$ python3 $GOETHE check",
+        "session": {
+          "base": "ch11",
           "exits": [
             0
           ]
