@@ -22,7 +22,7 @@ PR 마다는 돌지 않는다(최상위 CONVENTIONS.md 의 "검사").
   6. 책의 5장을 같은 세 폭으로 열어 글꼴 요청이 모두 같은 출처이고 전송 합계가 1.5MB(1,500,000바이트) 이하인지,
      본명조(Noto Serif KR)의 조각이 실제로 받아져 쓰이고 받지 못한 글꼴이 없는지 본다(3단계 조건 6의 나머지. PG-05d).
   7. 책의 쪽 모두를 320px 폭(과 200% 확대에 맞먹는 640px 폭)으로 열어 쪽 전체의 가로 스크롤이 없는지(표와 코드 블록
-     안은 예외), 읽기 설정을 펼친 채로도 그런지 보고, 부록 가를 1024px 폭으로 열어 별지(기능 파일 전체의 조판)의 진술 단이 판면(612px) 이상이고 별지가 창을
+     안은 예외), 읽기 설정을 펼친 채로도 그런지 보고, 부록 가와 3장(도판 3-1. PG-06e)을 1024px 폭으로 열어 별지(기능 파일 전체의 조판)의 진술 단이 판면(612px) 이상이고 별지가 창을
      넘지 않는지 잰다. 읽기 설정으로 고른 지면이 book.js 없이 쪽 머리의 짧은 스크립트만으로 드는지 본다. 쪽마다 글(제목, 문단, 목록, 표, 원문, 교정지, 캡션)의 글자색과 지면색의 대비가 모두 4.5:1 이상인지 밝은 지면, 어두운 지면(기기의 설정),
      읽기 설정으로 고른 지면에서 잰다(10절 4단계 완료 조건 5. PG-06d).
   8. 스크립트를 끈 브라우저로 책의 쪽 모두를 390, 1024px 폭으로 열어 쪽의 글(제목, 문단, 목록, 표, 원문과 교정지, 도판의
@@ -209,9 +209,12 @@ MARGIN_JS = """(sel) => {
 # 방주의 견본(조건 3의 견본: 2행의 조건을 틀리게 고쳐 한 행에 결과 넷이 몰리는 경우)을 5장의 도판 5-1 뒤에 넣는다.
 # 견본은 책에 싣지 않으므로 빌드의 함수(press/build.py 의 margin_specimen)로 그 자리에서 짓는다
 INSERT_JS = """(h) => { document.getElementById('fig-5-1').insertAdjacentHTML('afterend', h); return true; }"""
-# 방주가 있는 쪽. 부록 가는 별지(기능 파일 전체의 조판)의 방주 단에 증거 표시가 있다(PG-06c 가 넘기고 PG-06d 가 더함)
+# 방주가 있는 쪽. 부록 가와 3장의 도판 3-1 은 별지(기능 파일 전체의 조판)의 방주 단에 증거 표시가 있다(PG-06c 가 넘기고
+# PG-06d 가 더함. 도판 3-1 은 PG-06e)
 MARGIN_PAGES = [("ch05.html", "figure.plate"), ("ch06.html", "figure.plate"), ("appendix-b.html", "section.step"),
-                ("appendix-a.html", "div.ftype")]
+                ("appendix-a.html", "div.ftype"), ("ch03.html", "div.ftype")]
+# 별지가 있는 쪽: 부록 가의 기능 파일들과 3장의 도판 3-1(PG-06e)
+SHEET_PAGES = ["appendix-a.html", "ch03.html"]
 
 
 def specimen_html():
@@ -311,10 +314,12 @@ def run_book_fonts(browser, base):
 # ───────────── 4단계 조건 5와 6 (PG-06d): 폭별 배치, 별지, 대비, 스크립트 없이 읽기 ─────────────
 
 def book_pages():
-    """책의 쪽 파일들(차례, 장, 뒷붙이, 부록, 판권). 조판 지시서(manuscript/imposition.json)의 차례다."""
+    """책의 쪽 파일들(차례, 앞붙이의 새 글, 장과 장 앞의 새 글, 뒷붙이, 부록, 판권). 조판 지시서(manuscript/imposition.json)의
+    차례다. 새 글(이 책을 읽는 법, 의뢰서)은 PG-06e 부터다."""
     with open(os.path.join(os.path.dirname(HERE), "manuscript", "imposition.json"), encoding="utf-8") as fh:
         imp = json.load(fh)
-    return (["index.html"] + [c["file"] for c in imp["chapters"]] + [b["file"] for b in imp["back"]]
+    chapters = [f for c in imp["chapters"] for f in [w["file"] for w in c.get("before", [])] + [c["file"]]]
+    return (["index.html"] + [w["file"] for w in imp.get("front", [])] + chapters + [b["file"] for b in imp["back"]]
             + [a["file"] for a in imp["appendices"]] + [imp["colophon"]["file"]])
 
 
@@ -337,7 +342,7 @@ REFLOW_JS = """() => {
 }"""
 
 # 별지: 진술 단(별지의 내용 상자. 번호 단과 방주 단을 뺀 폭)과 별지 상자
-SHEET_JS = """() => [...document.querySelectorAll('.listing.feature > .ftype')].map((e) => {
+SHEET_JS = """() => [...document.querySelectorAll('.listing.feature > .ftype, figure.plate.sheet > .ftype')].map((e) => {
   const r = e.getBoundingClientRect(), c = getComputedStyle(e);
   const col = e.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight);
   const kids = [...e.querySelectorAll(':scope > *')].map((k) => k.getBoundingClientRect()).filter((k) => k.width);
@@ -372,7 +377,7 @@ PAPER = {"light": "rgb(250, 247, 240)", "dark": "rgb(27, 26, 23)"}   # 설계 3.
 # (진술 단의 첫 칸). 둘이 아니면 그 라벨을 낸다
 SHEET_LABELS_JS = """(three) => {
   const bad = [], seen = [];
-  for (const f of document.querySelectorAll('.listing.feature > .ftype')) {
+  for (const f of document.querySelectorAll('.listing.feature > .ftype, figure.plate.sheet > .ftype')) {
     const fr = f.getBoundingClientRect(), c = getComputedStyle(f);
     const colLeft = fr.left + parseFloat(c.paddingLeft);
     for (const a of f.querySelectorAll('.stmts a.mn')) {
@@ -430,39 +435,41 @@ def run_book_reflow(browser, base):
             ctx.close()
         out.append({"name": f"책 폭 {w}px({what}): 쪽 전체의 가로 스크롤이 없고 접어 둔 이름 풀이가 펴지지 않았다 (표와 코드 블록 안은 예외, 읽기 설정을 편 채로도)",
                     "ok": not bad and len(rows) == len(pages), "detail": "\n".join(bad) or f"쪽 {len(rows)}개 모두 넘침 없음"})
-    # 1024px 의 별지
-    name = "책 폭 1024px: 부록 가의 별지의 진술 단이 판면(612px) 이상이고 가로 넘침이 없다"
-    ctx = browser.new_context(viewport={"width": 1024, "height": 768})
-    try:
-        page = ctx.new_page()
-        page.goto(base + "appendix-a.html")
-        page.evaluate(FONTS_READY_JS)
-        sheets = page.evaluate(SHEET_JS)
-        m = page.evaluate(REFLOW_JS)
-        ok = (bool(sheets) and all(x["column"] >= 612 and x["left"] >= -0.5 and x["right"] <= m["w"] + 0.5 and not x["out"] for x in sheets)
-              and m["scrollW"] <= m["w"] and not m["over"])
-        out.append({"name": name, "ok": ok, "detail": " · ".join(
-            f"{x['id']}: 진술 단 {x['column']:.0f}px, 별지 {x['left']:.0f}..{x['right']:.0f}px, 넘친 자식 {x['out']}" for x in sheets)
-            + f" · 쪽 폭 {m['scrollW']}/{m['w']}px" + (f" · 넘침 {m['over']}" if m["over"] else "")})
-    except Exception as e:  # noqa: BLE001
-        out.append({"name": name, "ok": False, "detail": f"{type(e).__name__}: {e}"[:500]})
-    finally:
-        ctx.close()
-    # 별지의 문장 라벨: 1440px 은 방주 단, 1024px 은 그 문장 아래(설계 3.7절)
-    for w, three in ((1440, True), (1024, False)):
-        name = f"책 폭 {w}px: 부록 가의 별지에서 문장의 라벨이 " + ("별지의 방주 단에 선다" if three else "그 문장 아래에 접힌다")
-        ctx = browser.new_context(viewport={"width": w, "height": 900})
+    # 1024px 의 별지(부록 가와 3장의 도판 3-1)
+    for sp in SHEET_PAGES:
+        name = f"책 폭 1024px: {sp} 의 별지의 진술 단이 판면(612px) 이상이고 가로 넘침이 없다"
+        ctx = browser.new_context(viewport={"width": 1024, "height": 768})
         try:
             page = ctx.new_page()
-            page.goto(base + "appendix-a.html")
+            page.goto(base + sp)
             page.evaluate(FONTS_READY_JS)
-            m = page.evaluate(SHEET_LABELS_JS, three)
-            out.append({"name": name, "ok": m["n"] > 0 and not m["bad"],
-                        "detail": f"라벨 {m['n']}개, x {m['xs']}" + (f" · 어긋남 {m['bad']}" if m["bad"] else "")})
+            sheets = page.evaluate(SHEET_JS)
+            m = page.evaluate(REFLOW_JS)
+            ok = (bool(sheets) and all(x["column"] >= 612 and x["left"] >= -0.5 and x["right"] <= m["w"] + 0.5 and not x["out"] for x in sheets)
+                  and m["scrollW"] <= m["w"] and not m["over"])
+            out.append({"name": name, "ok": ok, "detail": " · ".join(
+                f"{x['id']}: 진술 단 {x['column']:.0f}px, 별지 {x['left']:.0f}..{x['right']:.0f}px, 넘친 자식 {x['out']}" for x in sheets)
+                + f" · 쪽 폭 {m['scrollW']}/{m['w']}px" + (f" · 넘침 {m['over']}" if m["over"] else "")})
         except Exception as e:  # noqa: BLE001
             out.append({"name": name, "ok": False, "detail": f"{type(e).__name__}: {e}"[:500]})
         finally:
             ctx.close()
+    # 별지의 문장 라벨: 1440px 은 방주 단, 1024px 은 그 문장 아래(설계 3.7절)
+    for sp in SHEET_PAGES:
+        for w, three in ((1440, True), (1024, False)):
+            name = f"책 폭 {w}px: {sp} 의 별지에서 문장의 라벨이 " + ("별지의 방주 단에 선다" if three else "그 문장 아래에 접힌다")
+            ctx = browser.new_context(viewport={"width": w, "height": 900})
+            try:
+                page = ctx.new_page()
+                page.goto(base + sp)
+                page.evaluate(FONTS_READY_JS)
+                m = page.evaluate(SHEET_LABELS_JS, three)
+                out.append({"name": name, "ok": m["n"] > 0 and not m["bad"],
+                            "detail": f"라벨 {m['n']}개, x {m['xs']}" + (f" · 어긋남 {m['bad']}" if m["bad"] else "")})
+            except Exception as e:  # noqa: BLE001
+                out.append({"name": name, "ok": False, "detail": f"{type(e).__name__}: {e}"[:500]})
+            finally:
+                ctx.close()
     # 인쇄: 머리(h1~h3)가 아닌 글이 종이의 본문보다 크지 않다. Chromium 의 인쇄는 A4 의 폭(793px)으로 미디어 쿼리를 본다
     name = "책을 인쇄할 때 머리가 아닌 글이 본문보다 크지 않다 (A4 폭, 어두운 지면을 골라 둔 채)"
     ctx = browser.new_context(viewport={"width": 793, "height": 1122}, color_scheme="dark")

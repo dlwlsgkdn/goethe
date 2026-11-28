@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<title>의뢰서: 주문 접수 · Goethe 읽는 법 · Goethe 가제본</title>
+<!--
+  press/build.py 가 goethe-playground/manuscript/brief.md(장 앞의 별지의 새 글. 설계 6.5절)과 manuscript/imposition.json 에서 찍었다.
+  손으로 고치지 않는다. 고칠 것은 그 글(문장은 사용자가 승인한다), 조판 지시서, press/markdown.py, static/book.css 다.
+-->
+<script>try{var v=JSON.parse(localStorage.getItem("goethe-book:reading")||"{}")||{},r=document.documentElement;if(v.theme==="light"||v.theme==="dark")r.dataset.theme=v.theme;if(v.justify==="on")r.dataset.justify="on";if(v.spacing==="on")r.dataset.spacing="on"}catch(e){}</script>
+<link rel="preload" href="fonts/GoetheMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="static/book.css">
+<script type="module" src="static/book.js"></script>
+</head>
+<body>
+<header class="runhead">
+  <div class="wrap full">
+    <p class="l"><span class="book">Goethe 읽는 법 · </span><span class="ch">의뢰서: 주문 접수</span></p>
+    <div class="r"><a href="./">차례</a> · <a href="#colophon">판</a></div>
+  </div>
+</header>
+<main>
+<article class="wrap prose writing" id="brief" data-src="goethe-playground/manuscript/brief.md">
+<h1>의뢰서: 주문 접수</h1>
+<p>이 책의 예시 기능 PlaceOrder(주문 접수)를 맡기면서 의뢰한 사람이 적은 요구입니다. 진술이 이 요구와 맞는지 견주어 읽으십시오.</p>
+<ol id="requests">
+<li id="brief-1">손님이 주문을 제출하면, 주문의 모든 줄이 남은 재고(보유 수량에서 이미 잡아 둔 수량을 뺀 것) 안에 들 때에만 주문을 받습니다.</li>
+<li id="brief-2">주문을 받으면 줄마다 재고를 잡아 두고, 결제사에 결제를 요청한 뒤 결제의 결과를 기다립니다.</li>
+<li id="brief-3">한 줄이라도 남은 재고를 넘으면 주문을 거절하고 거절을 알립니다. 이때 재고는 잡지 않고, 주문은 작성 중인 채로 남습니다.</li>
+<li id="brief-4">작성 중인 주문은 손님이 취소할 수 있습니다. 이때는 풀 재고도 알릴 것도 없습니다.</li>
+<li id="brief-5">결제가 승인되면 주문을 결제 완료로 하고 확정을 알립니다.</li>
+<li id="brief-6">결제를 기다리는 동안 결제가 거절되거나, 손님이 취소하거나, 정해 둔 시간이 지나도록 결제사의 답이 없으면 주문을 취소하고 잡아 둔 재고를 줄마다 풉니다.</li>
+<li id="brief-7">결제를 요청한 뒤 35초 안에 주문은 결제 완료나 취소 가운데 하나가 되어 있어야 합니다.</li>
+<li id="brief-8">한 주문에 결제는 많아야 한 번 요청합니다. 받지 않은 주문에는 결제를 요청하지 않습니다.</li>
+<li id="brief-9">취소된 주문에 결제 승인이 뒤늦게 오면 환불을 요청합니다. 취소된 주문마다 환불 요청의 수는 그 주문에 온 결제 승인의 수와 같아야 합니다.</li>
+<li id="brief-10">결제가 끝난 주문의 취소는 이 기능이 아니라 환불 기능이 맡습니다.</li>
+<li id="brief-11">결제를 기다리거나 결제가 끝난 주문을 다시 제출하는 것은 무시합니다. 결제가 끝난 주문에 뒤늦게 오는 시간 초과도 무시합니다. 취소된 주문에 오는 제출, 취소, 결제 거절, 시간 초과도 무시합니다.</li>
+<li id="brief-12">어느 때에도 품목마다 잡아 둔 재고는 보유 수량을 넘지 않고, 결제를 기다리거나 결제가 끝난 주문들의 그 품목 수량을 합한 것과 같아야 합니다.</li>
+<li id="brief-13">결제사는 요청하지 않은 결제에는 답하지 않고, 한 주문에 답(승인이나 거절)을 많아야 한 번 한다고 믿습니다. 이 믿음이 깨지면 그 답은 버리고 경보를 냅니다. 시간 초과도 같습니다.</li>
+<li id="brief-14">결제사는 같은 주문의 돈을 두 번 받지 않는다고 믿습니다. 주문마다 열쇠 하나로 요청하기 때문입니다. 이 믿음이 깨진 것을 알게 되면 경보를 냅니다.</li>
+<li id="brief-15">줄마다 재고를 잡는 차례, 저장하는 방식, 결제사로 다시 보내는 방식은 만드는 쪽에 맡깁니다. 응답 속도, 처리량, 비용, 가용성은 이 의뢰의 범위가 아닙니다.</li>
+</ol>
+<nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="ch04.html"><span class="dir">앞 쪽</span> 4장 단어의 정확한 뜻</a><a class="next" rel="next" href="ch05.html"><span class="dir">다음 쪽</span> 5장 생애 주기 표 읽기</a></nav>
+<footer class="colophon" id="colophon">
+<p>글 · <code lang="en" translate="no">goethe-playground/manuscript/brief.md</code> (파일의 sha256 <code lang="en" translate="no">fda97b854ca7</code>)</p>
+</footer>
+</article>
+</main>
+</body>
+</html>

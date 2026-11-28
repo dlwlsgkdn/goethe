@@ -769,8 +769,8 @@ class ChapterTest(unittest.TestCase):
         inner = {r for r in refs if r.startswith("#fig-")}   # 도판 안의 고리(판정 줄, 행 아래의 라벨 → 교정지의 줄)
         self.assertTrue(inner and all(r[1:] in ids for r in inner), inner)
         self.assertEqual(sorted(set(refs) - inner),
-                         ["#colophon", "./", "ch04.html", "ch06.html", "fonts/GoetheMono-Regular.woff2", "static/book.css",
-                          "static/book.js"])
+                         ["#colophon", "./", "brief.html", "ch06.html", "fonts/GoetheMono-Regular.woff2", "reading.html#legend",
+                          "static/book.css", "static/book.js"])
         css = build.read_text(os.path.join(build.STATIC, "book.css"))
         self.assertNotIn("@import", css)
         record = build.read_json(build.SERIF_RECORD)
@@ -788,8 +788,9 @@ class ChapterTest(unittest.TestCase):
                          build.read_bytes(os.path.join(build.STATIC, "book.css")))
 
 
-BOOK_PAGES = ["index.html"] + [f"ch{n:02d}.html" for n in range(1, 13)] + [
-    "answers.html", "appendix-a.html", "appendix-b.html", "colophon.html"]
+# 이 책을 읽는 법(앞붙이)은 차례 다음, 의뢰서는 5장 앞의 쪽이다(PG-06e)
+BOOK_PAGES = (["index.html", "reading.html"] + [f"ch{n:02d}.html" for n in range(1, 5)] + ["brief.html"]
+              + [f"ch{n:02d}.html" for n in range(5, 13)] + ["answers.html", "appendix-a.html", "appendix-b.html", "colophon.html"])
 
 
 def manuscript_fences(text):
@@ -911,7 +912,8 @@ class BookTest(unittest.TestCase):
     def test_every_line_of_the_manuscript_is_on_the_pages_in_order(self):
         """원고의 머리, 문단, 목록 항목, 표의 칸, 코드 블록의 글이 모두 책의 쪽에 원고의 차례로 있다(변환기와 따로 선 잣대)."""
         ids = {"index.html": "contents", "answers.html": "answers"}
-        flow = "".join(self.pages[n].texts[ids.get(n, n[:-5])] for n in BOOK_PAGES[:14])
+        flow = "".join(self.pages[n].texts[ids.get(n, n[:-5])] for n in BOOK_PAGES
+                       if n == "index.html" or n.startswith("ch") or n == "answers.html")
         pos = 0
         for kind, no, s in guide_pieces(self.text):
             if kind == "marker":
@@ -1070,7 +1072,7 @@ class BookTest(unittest.TestCase):
         toc = [a for t, a in self.pages["index.html"].order if a.get("role") == "doc-toc"]
         self.assertEqual(len(toc), 1)
         self.assertEqual(toc[0].get("aria-label"), "차례")
-        self.assertIn('<nav class="toc book-toc" role="doc-toc" aria-label="차례"><ol><li><a href="ch01.html">',
+        self.assertIn('<nav class="toc book-toc" role="doc-toc" aria-label="차례"><ol><li><a href="reading.html">',
                       self.html["index.html"])
         cp = self.pages["colophon.html"]
         col = [(t, a) for t, a in cp.order if a.get("role") == "doc-colophon"]
@@ -1132,6 +1134,171 @@ def contrast(a, b):
         return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
     x, y = sorted([lum(a), lum(b)], reverse=True)
     return (x + 0.05) / (y + 0.05)
+
+
+READING_MD = os.path.join(build.PLAYGROUND, "manuscript", "reading.md")
+BRIEF_MD = os.path.join(build.PLAYGROUND, "manuscript", "brief.md")
+# 새 글 둘은 프로젝트 세션이 초안을 쓰고 소유자가 2026-11-28 에 문장을 승인한 확정본이다(10절 4단계 조건 7). 글을 바꾸면 이 값이
+# 어긋나 시험이 실패한다. 바꾸려면 문장의 승인을 다시 받고 이 값을 고친다
+APPROVED_SHA = {"reading.md": "01cc1142dbfe", "brief.md": "fda97b854ca7"}
+
+
+class NewWritingTest(unittest.TestCase):
+    """새 글과 도판 3-1 (4단계, PG-06e. 설계 6.5절): 이 책을 읽는 법(앞붙이), 의뢰서(5장 앞의 쪽), 3장의 기능 전문의 별지와
+    절마다의 "읽으면서 물을 것", 교정지 머리의 범례 링크."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.out = build.build_chapters()
+        cls.pages = {n: page(d) for n, d in cls.out.items()}
+        cls.html = {n: d.decode("utf-8") for n, d in cls.out.items()}
+        cls.text = build.read_text(GUIDE_HUMAN)
+        cls.imposition = build.read_json(build.IMPOSITION)
+
+    def test_the_approved_text_is_unchanged(self):
+        for path in (READING_MD, BRIEF_MD):
+            name = os.path.basename(path)
+            self.assertEqual(build.sha256(build.read_bytes(path))[:12], APPROVED_SHA[name], name)
+
+    def test_new_writings_are_printed_word_for_word_in_order(self):
+        """글의 줄(머리, 문단, 목록 항목)이 그 쪽의 글에 차례대로 있다(변환기와 따로 선 잣대. 인라인의 표지만 뺀다)."""
+        for name, path, aid in (("reading.html", READING_MD, "reading"), ("brief.html", BRIEF_MD, "brief")):
+            flow, pos = self.pages[name].texts[aid], 0
+            pieces = guide_pieces(build.read_text(path))
+            self.assertTrue(pieces)
+            for kind, no, s in pieces:
+                self.assertEqual(kind, "line")
+                at = flow.find(plain(s), pos)
+                self.assertGreaterEqual(at, 0, f"{name} {no}: {s[:40]!r}")
+                pos = at + len(plain(s))
+            self.assertIn(f'(파일의 sha256 <code lang="en" translate="no">{build.sha256(build.read_bytes(path))[:12]}</code>)',
+                          self.html[name])
+
+    def test_reading_is_front_matter_and_brief_comes_before_chapter_five(self):
+        order = list(self.out)
+        self.assertEqual(order[:2], ["index.html", "reading.html"])
+        self.assertEqual(order[order.index("brief.html") - 1:order.index("brief.html") + 2], ["ch04.html", "brief.html", "ch05.html"])
+        toc = re.search(r'<nav class="toc book-toc".*?</nav>', self.html["index.html"]).group(0)
+        self.assertIn('<li><a href="reading.html">이 책을 읽는 법</a></li>', toc)
+        self.assertIn('<li><a href="ch04.html">4장 단어의 정확한 뜻</a></li><li><a href="brief.html">의뢰서: 주문 접수</a></li>', toc)
+        self.assertIn("<title>의뢰서: 주문 접수 · Goethe 읽는 법 · Goethe 가제본</title>", self.html["brief.html"])
+
+    def test_brief_numbers_and_legend_have_ids(self):
+        """의뢰서의 문장 번호는 항목의 id(brief-1~15)로 잡는다(5단계의 문답 도판과 연습이 가리킨다). 범례는 id legend 의 목록이다."""
+        b = self.html["brief.html"]
+        self.assertIn('<ol id="requests">', b)
+        self.assertEqual(re.findall(r'<li id="(brief-\d+)">', b), [f"brief-{n}" for n in range(1, 16)])
+        r = self.html["reading.html"]
+        self.assertIn('<ul id="legend">', r)
+        self.assertIn('<ul id="steps">', r)
+        legend = self.pages["reading.html"].texts["legend"]
+        for word in ("도판.", "판정 줄.", "교정지.", "방주의 라벨.", "점선 밑줄.", "점선 빈 행."):
+            self.assertIn(word, legend)
+        steps = self.pages["reading.html"].texts["steps"]
+        for n, word in enumerate(("닫힘 검사", "유한 범위 탐색", "행별 시나리오", "예시"), 1):
+            self.assertIn(f"[{n}/4] {word}.", steps)
+
+    def test_the_check_steps_in_the_legend_are_the_checker_headings(self):
+        """읽는 법이 풀이하는 네 단계의 머리가 검사기가 교정지에 찍는 머리와 같다(demo_output.txt 의 check)."""
+        out = build.read_text(os.path.join(build.PROTOTYPE, "demo_output.txt"))
+        steps = self.pages["reading.html"].texts["steps"]
+        for head in re.findall(r"^(\[\d/4\] [^(\n]+?)(?: \(|$)", out, re.M):
+            self.assertIn(head + ".", steps)
+        self.assertIn("'checked up to small' 증거를 장부에 기록했습니다", out)
+
+    def test_every_proof_head_links_to_the_legend(self):
+        """교정지 머리마다 읽는 법의 범례로 가는 링크 하나(설계 3.4절 4)."""
+        n = 0
+        for name, h in self.html.items():
+            heads = re.findall(r'<p class="ph">교정지 · .*?</p>', h)
+            for ph in heads:
+                self.assertEqual(ph.count('<a class="legend" href="reading.html#legend">범례</a>'), 1, (name, ph[:80]))
+            n += len(heads)
+        self.assertEqual(n, 14)   # 도판 5-1, 6-1, 6-2, 7-1, 8-1 과 부록 나의 아홉 단계
+
+    def test_sheet_3_1_is_the_whole_feature_with_the_questions_of_each_section(self):
+        """도판 3-1: 3장의 "열어 놓고 따라 읽습니다" 문단 바로 뒤의 별지. 기능 전문의 조판(결과 없이)과 원문 보기이고, 절마다 원고의
+        표의 "읽으면서 물을 것"을 그 절 표제 바로 아래에 싣는다(lifecycle 은 표의 머리줄 아래)."""
+        h = self.html["ch03.html"]
+        at = h.index("는 강제하지 않으므로, 순서가 다르면 AI에게 고쳐 달라고 합니다.</p>\n")
+        fig = re.search(r'<figure class="plate sheet" id="fig-3-1".*?</figure>', h, re.S)
+        self.assertEqual(fig.start(), h.index("\n", at) + 1)
+        f = fig.group(0)
+        self.assertIn('<figcaption>도판 3-1 · <code lang="en" translate="no">place_order.goethe</code> 1–68행</figcaption>', f)
+        self.assertNotIn('class="verdict"', f)   # 검사기를 돌리지 않는다
+        src = build.read_text(os.path.join(build.PROTOTYPE, "place_order.goethe"))
+        self.assertEqual(self.pages["ch03.html"].texts["fig-3-1-src"], src)
+        # 원고의 표(절 | 읽으면서 물을 것)의 행마다 하나, 진술의 절의 차례로
+        rows = [b for b in markdown.book(self.text)["chapters"][2]["blocks"] if b["kind"] == "table"][0]["rows"]
+        want = {markdown._text(r[1]): markdown._text(r[2]) for r in rows}
+        got = re.findall(r'<p class="ask"><span class="lab">읽으면서 물을 것</span> (.*?)</p>', f)
+        self.assertEqual([markdown._text(g) for g in got],
+                         [want[s] for s in ("assumes", "observes", "lifecycle", "always", "within", "policy", "delegated",
+                                            "outside", "examples")])
+        for sec in ("assumes", "observes", "always", "within", "policy", "delegated", "outside", "examples"):
+            self.assertRegex(f, rf'<p class="sh" id="fig-3-1-t-h-{sec}"[^>]*>.*?</p><p class="ask">')
+        self.assertRegex(f, r'</thead><tbody class="ask"><tr><td></td><td colspan="4" lang="ko"><p class="ask">')
+        # 조판은 부록 가의 그것과 같다(id 의 머리만 다르다)
+        a = self.html["appendix-a.html"]
+        ta = re.search(r'<div class="ftype" id="a-place-order-goethe-t">.*?</details></section>', a, re.S).group(0)
+        tf = re.sub(r'<tbody class="ask">.*?</tbody>|<p class="ask">.*?</p>', "", f)
+        self.assertIn(ta.split('<details class="srcview">')[0].replace("a-place-order-goethe-t", "fig-3-1-t"), tf)
+        self.assertIn("도판 3-1의 진술 · <code", h)
+
+    def test_build_stops_on_a_bad_new_writing_or_sheet(self):
+        bad = []
+
+        def imp_with(fn):
+            imp = json.loads(json.dumps(self.imposition))
+            fn(imp)
+            bad.append(imp)
+        imp_with(lambda imp: imp["front"][0].update(source="goethe-lang/docs/guide-human.md"))
+        imp_with(lambda imp: imp["front"][0].update(source="goethe-playground/manuscript/none.md"))
+        imp_with(lambda imp: imp["front"][0].update(lists=[{"id": "legend"}]))   # 목록은 둘이다
+        imp_with(lambda imp: imp["front"][0].update(lists=[{"id": "Legend"}, {"id": "steps"}]))
+        imp_with(lambda imp: imp["front"][0].update(place=1))
+        imp_with(lambda imp: chapter_entry(imp)["before"][0].update(lists=[{"id": "requests", "items": "B"}]))
+        imp_with(lambda imp: chapter_entry(imp)["before"][0].update(lists=[{"id": "legend", "items": "brief-"}]))   # 범례가 둘
+        imp_with(lambda imp: chapter_entry(imp, 3)["sheets"][0].update(asks={"section": "절", "ask": "물을 것"}))
+        imp_with(lambda imp: chapter_entry(imp, 3)["sheets"][0].update(id="4-1"))
+        imp_with(lambda imp: chapter_entry(imp, 3)["sheets"][0].update(after={"paragraph_starts_with": "없는 문단"}))
+        imp_with(lambda imp: chapter_entry(imp, 3)["sheets"][0]["show"].update(file="commerce.goethe"))
+        imp_with(lambda imp: chapter_entry(imp, 3)["sheets"][0].update(run=["check place_order.goethe"]))
+        for imp in bad:
+            with self.subTest(imp=json.dumps(imp, ensure_ascii=False)[-200:]), self.assertRaises(build.BuildError):
+                build.build_chapters(imposition=imp)
+        # 원고의 표에 진술에 없는 절이 있으면 멈춘다(빠뜨린 절이 조용히 사라지지 않는다)
+        text = self.text.replace("| 9 | `examples` |", "| 10 | `ledger` | 장부는? |\n| 9 | `examples` |")
+        self.assertNotEqual(text, self.text)
+        with self.assertRaises(build.BuildError) as cm:
+            build.build_chapters(guide_text=text)
+        self.assertIn("표에만 있음: ledger", str(cm.exception))
+
+    def test_new_writing_takes_only_paragraphs_and_lists(self):
+        """새 글은 manuscript/ 바로 아래의 .md 하나이고, '# ' 머리 뒤에 문단과 한 줄짜리 항목의 목록만 쓴다."""
+        folder = os.path.join(build.PLAYGROUND, "manuscript")
+        good = "# 제목\n\n글입니다.\n\n- **가.** 하나\n"
+        for body in (good, "# 제목\n\n## 1. 절\n\n글\n", "# 제목\n\n| a | b |\n| --- | --- |\n| 1 | 2 |\n", "글만\n",
+                     "# 제목\n\n```\nx\n```\n", "# 제목\n\n[링크](x)\n", "# 제목\n\n- 가\n\n  딸린 문단\n"):
+            fd, path = tempfile.mkstemp(suffix=".md", prefix="test-", dir=folder)
+            try:
+                with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                    fh.write(body)
+                entry = {"file": "x.html", "source": build.rel(path), "lists": [{"id": "x"}] if "- " in body else []}
+                with self.subTest(body=body):
+                    if body == good:
+                        title, html_, _src, _sha, ids = build.writing_page(entry, "시험")
+                        self.assertEqual((title, ids), ("제목", ["x"]))
+                        self.assertIn('<ul id="x">\n<li><strong>가.</strong> 하나</li>\n</ul>', html_)
+                    else:
+                        with self.assertRaises(build.BuildError):
+                            build.writing_page(entry, "시험")
+            finally:
+                os.remove(path)
+        for src in ("goethe-playground/manuscript/reading.txt", "goethe-playground/manuscript/x/reading.md",
+                    "goethe-lang/docs/guide-human.md", "goethe-playground/manuscript/none.md"):
+            with self.subTest(src=src), self.assertRaises(build.BuildError):
+                build.writing_page({"file": "x.html", "source": src}, "시험")
 
 
 class PageStyleTest(unittest.TestCase):
@@ -1209,12 +1376,17 @@ class PageStyleTest(unittest.TestCase):
         self.assertIn("main { container: page / inline-size; }", self.css)
         css = re.sub(r"/\*.*?\*/", "", self.css, flags=re.S)
         css = re.sub(r"\s+", " ", css)
-        sheet = ".appendix .listing.feature > .ftype"
-        self.assertIn("@container page (min-width: 768px) { " + sheet + " { --num: 88px; }", css)   # 설계 3.7절의 768px 행부터
-        self.assertIn(sheet + " .st:not(.nh) { margin-left: calc(-1 * var(--num)); grid-template-columns: var(--num) minmax(0, 1fr); column-gap: 0; }", css)
-        self.assertIn(sheet + " .scroll.lcwrap { margin-left: calc(-1 * var(--num)); margin-right: 0; padding-left: calc(var(--num) - 40px); }", css)
-        self.assertIn("@container page (min-width: 1248px) { " + sheet + " { padding-right: calc(24px + 24px + 288px); }", css)
-        self.assertIn(sheet + " .scroll.lcwrap { margin-right: calc(-1 * (24px + 288px)); }", css)   # 행의 라벨이 표의 블록 안에 든다
+        # 별지는 부록 가의 기능 파일과 3장의 도판 3-1(PG-06e)이다. 규칙마다 두 선택자를 같이 건다
+
+        def sheet(tail=""):
+            return f".appendix .listing.feature > .ftype{tail}, figure.plate.sheet > .ftype{tail}"
+        self.assertIn("@container page (min-width: 768px) { " + sheet() + " { --num: 88px; }", css)   # 설계 3.7절의 768px 행부터
+        self.assertIn(sheet(" .st:not(.nh)") + " { margin-left: calc(-1 * var(--num)); grid-template-columns: var(--num) minmax(0, 1fr); column-gap: 0; }", css)
+        self.assertIn(sheet(" .scroll.lcwrap") + " { margin-left: calc(-1 * var(--num)); margin-right: 0; padding-left: calc(var(--num) - 40px); }", css)
+        self.assertIn("@container page (min-width: 1248px) { " + sheet() + " { padding-right: calc(24px + 24px + 288px); }", css)
+        self.assertIn(sheet(" .scroll.lcwrap") + " { margin-right: calc(-1 * (24px + 288px)); }", css)   # 행의 라벨이 표의 블록 안에 든다
+        # 별지인 도판은 크기 컨테이너가 아니다(별지의 폭 --sheet 의 100cqw 를 main 의 폭으로 셈한다)
+        self.assertIn("@media (min-width: 1000px) { figure.plate.sheet { container-type: normal; } }", css)
         # 별지의 규칙은 모두 별지의 선택자로 건다. 판면 안의 .ftype(6단계의 조판 화면, 도판 3-1)은 PG-06c 의 규칙 그대로다
         self.assertNotRegex(css, r"(^|[}] )\.ftype \.(st|scroll|stmts)[^{]*\{[^}]*--num")
         self.assertIn("@media (min-width: 720px) { .ftype .scroll.lcwrap { margin-left: calc(-1 * var(--hang)); padding-left: calc(var(--hang) - 40px); }", css)

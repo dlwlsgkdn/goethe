@@ -7,12 +7,13 @@
     ]
   },
   "basis": {
-    "chars": 623,
+    "chars": 632,
     "manuscript": "goethe-lang/docs/guide-human.md",
     "pages": [
       "goethe-playground/site/answers.html",
       "goethe-playground/site/appendix-a.html",
       "goethe-playground/site/appendix-b.html",
+      "goethe-playground/site/brief.html",
       "goethe-playground/site/ch01.html",
       "goethe-playground/site/ch02.html",
       "goethe-playground/site/ch03.html",
@@ -29,15 +30,16 @@
       "goethe-playground/site/colophon.html",
       "goethe-playground/site/guide-ai.html",
       "goethe-playground/site/index.html",
+      "goethe-playground/site/reading.html",
       "goethe-playground/site/vocabulary.html"
     ],
-    "printed": 611,
+    "printed": 620,
     "samples": "살아 있는 도판의 견본(goethe-playground/site/engine/selftest.json 의 plates)",
     "scripts": [
       "goethe-playground/static/book.js"
     ]
   },
-  "bytes": 1065384,
+  "bytes": 1115704,
   "display": "swap",
   "family": "Noto Serif KR",
   "ofl": {
@@ -59,6 +61,16 @@
       "key": "3",
       "sha256": "5a982b56ab19288123cc761e61efc321429f1c4f38a9616d13139791a95fb1f5",
       "unicodeRange": "U+d679-d68b,U+d68e-d69e,U+d6a0,U+d6a2-d6a7,U+d6a9-d6c3,U+d6c6-d6c7,U+d6c9-d6cb,U+d6cd-d6d3,U+d6d5-d6d6,U+d6d8-d6e3,U+d6e5-d6e7,U+d6e9-d6fb,U+d6fd-d717,U+d719-d71f,U+d721-d722"
+    },
+    {
+      "bytes": 50320,
+      "cmap": [
+        "0020-0022 00A0 D464-D477 D47A-D47B D47D-D47F D481-D487 D489-D48A D48C D48E-D4E7 D4E9-D503 D505-D506"
+      ],
+      "file": "noto-serif-kr-6-wght-normal.woff2",
+      "key": "6",
+      "sha256": "e29297da253621d53cbf757b4ba4d06f0dcaf869f3587b8d744c2912b135e8c6",
+      "unicodeRange": "U+d464-d477,U+d47a-d47b,U+d47d-d47f,U+d481-d487,U+d489-d48a,U+d48c,U+d48e-d4e7,U+d4e9-d503,U+d505-d506"
     },
     {
       "bytes": 44008,
