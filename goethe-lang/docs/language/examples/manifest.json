@@ -1377,6 +1377,82 @@
           "after": "previous"
         }
       }
+    ],
+    "14-mistakes.md": [
+      {
+        "starts": "  | 2  |",
+        "snippet": {
+          "base": "ch12",
+          "file": "share_basket.goethe",
+          "replace": "  | 2  | Draft     | Submit                        | not fits(basket) | Draft     | Refused                                |"
+        }
+      },
+      {
+        "starts": "  | 6  |",
+        "snippet": {
+          "base": "ch12",
+          "file": "share_basket.goethe",
+          "replace": "  | 6  | Ready     | Cancel, PickupExpired         | always           | Cancelled | ItemFreed per line                     |\n  | 7  | Ready     | Submit                        | ignored |"
+        }
+      },
+      {
+        "starts": "$ python3 $GOETHE check",
+        "session": {
+          "base": "ch12",
+          "exits": [
+            1
+          ],
+          "after": "previous"
+        }
+      },
+      {
+        "starts": "  I4  for every",
+        "snippet": {
+          "base": "ch12",
+          "file": "share_basket.goethe",
+          "replace": "  I4  for every basket in baskets: count of PickupNotice(basket) at most 1"
+        }
+      },
+      {
+        "starts": "  I4  for every",
+        "snippet": {
+          "base": "ch12",
+          "file": "share_basket.goethe",
+          "replace": "  I4  for every basket in baskets: count of PickupNotice(basket) at most 1"
+        }
+      },
+      {
+        "starts": "  I4  for every",
+        "snippet": {
+          "base": "ch12",
+          "file": "share_basket.goethe",
+          "replace": "  I4  for every basket in baskets: count of PickupNotice(basket) at most 1"
+        }
+      },
+      {
+        "starts": "  I4  for every",
+        "snippet": {
+          "base": "ch12",
+          "file": "share_basket.goethe",
+          "replace": "  I4  for every basket in baskets: count of PickupNotice(basket) at most 1"
+        }
+      },
+      {
+        "starts": "  | 2  |",
+        "snippet": {
+          "base": "ch12",
+          "file": "share_basket.goethe",
+          "replace": "  | 2  | Draft     | Submit                        | not fits(basket) | Draft     | Refused                                |"
+        }
+      },
+      {
+        "starts": "  always",
+        "snippet": {
+          "base": "ch12",
+          "file": "share_basket.goethe",
+          "replace": "always\n  I1  for every shelf in shelfs: shelf.set_aside + shelf.given at most shelf.on_hand"
+        }
+      }
     ]
   }
 }
