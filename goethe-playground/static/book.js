@@ -1076,6 +1076,16 @@ function attachFaces(box) {
 // 바꿔도 창의 스크롤 위치(와 원문 블록의 가로 스크롤)는 그대로다: 같은 자리에서 바꿔 본다. 얼굴은 두 판이 같이 쓴다. 고른 판과 얼굴은
 // leaf 의 data-version, data-face 에 남는다(PG-07f 의 독해 기록이 읽는다). 달라진 줄(빌드가 판마다 data-chg 에 적은 줄 번호)의
 // 세로줄은 답을 낸 뒤에만 긋는다(reveal).
+let runheadTracked = false;
+function trackRunhead() {
+  if (runheadTracked) return;
+  runheadTracked = true;
+  const rh = document.querySelector(".runhead");
+  const set = () => document.documentElement.style.setProperty("--rh", (rh ? rh.offsetHeight : 0) + "px");
+  set();
+  if (rh && "ResizeObserver" in window) new ResizeObserver(set).observe(rh);
+}
+
 class Versions {
   constructor(leaf) {
     this.leaf = leaf;
@@ -1109,9 +1119,11 @@ class Versions {
     };
     this.vb = this.vers.map((v, k) => mk(v.box.dataset.label, () => this.version(k)));
     this.fb = { typeset: mk("조판", () => this.face("typeset")), source: mk("원문", () => this.face("source")) };
+    // 전환은 별지를 읽는 동안 면주 바로 아래에 붙어 있다(비교하는 그 자리에서 바꾼다). 면주의 높이를 --rh 로 준다
     const bar = el("p", "verview");
     bar.append(this.vb[0], " | ", this.vb[1], " · ", this.fb.typeset, " | ", this.fb.source);
     leaf.prepend(bar);
+    trackRunhead();
     this.v = 0;
     this.f = "typeset";
     this.paint();
@@ -1201,10 +1213,7 @@ class Column {
 
   // 지금 열까지 보이고, 다음 열까지 누를 수 있다
   paint() {
-    for (const c of this.el.querySelectorAll("table.column [data-stage]")) {
-      if (c.tagName === "TH") continue;
-      c.classList.toggle("later", Number(c.dataset.stage) > this.stage);
-    }
+    for (const c of this.el.querySelectorAll("table.column td[data-stage]")) c.classList.toggle("later", Number(c.dataset.stage) > this.stage);
     this.buttons.forEach((b, k) => {
       b.setAttribute("aria-pressed", String(k <= this.stage));
       b.disabled = k > this.stage + 1;
@@ -1217,7 +1226,9 @@ class Column {
 
   swap(html) {
     const put = (sel, h) => { const now = this.el.querySelector(sel); now.replaceWith(fragment(h)); };
-    put("p.verdict", html.verdict);
+    // 판정 줄은 role="status" 인 그 요소의 안만 바꾼다(새 요소로 갈면 화면 낭독기가 알리지 않는다. Plate 와 같다)
+    const v = fragment(html.verdict).firstElementChild;
+    this.el.querySelector("p.verdict").innerHTML = v.innerHTML;
     put(".proof > p.ph", html.head);
     put("pre.out", html.proof);
   }

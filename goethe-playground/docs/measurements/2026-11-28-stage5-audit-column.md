@@ -48,7 +48,16 @@ A2(`requires assumed`)는 네 열 모두 "신뢰"입니다. 감사마다 "주의
 
 ## 시험 시간
 
-(시간을 여기에 적는다)
+묶음 PR #114(`main` 35b6d0b)의 `--full`에서 `goethe-playground: 빌드의 테스트`(3.9)가 1172.1초로 검사마다의 제한 1200초에 28초 남았습니다. 이 단위를 시작할 때 같은 커밋을 이 세션에서 `--full`로 돌리면 894.0초였습니다(동시에 도는 검사의 부하로 크게 흔들립니다). 시험마다의 시간은 `unittest.TextTestResult`의 startTest/stopTest로 3.9 단독(다른 검사 없이)에서 쟀습니다.
+
+| 시험 | `main` 35b6d0b | 이 단위 |
+| --- | --- | --- |
+| `test_press` 전체 | 506.2초(시험 267개) | 365.2초(시험 277개) |
+| `BuildTest.test_check_passes_on_committed_site` | 153.0초(별도 프로세스의 `build.py --check`) | 같은 프로세스의 빌드 한 번을 세 시험이 함께 씀 |
+| `BuildTest.test_check_flags_files_the_build_did_not_write` | 59.1초(같은 프로세스의 `build.main(["--check"])`) | (위와 같음) |
+| `AuditColumnTest`(새로) | — | 21.8초(감사 열을 처음 돌리는 몫. 그 뒤의 빌드는 결과를 다시 씀) |
+
+별도 프로세스의 `build.py --check`는 `scripts/check.py`의 검사 `pg-site`(커밋된 site/ 와 원본의 일치)가 두 판(3.9, 3.14)에서 같은 명령으로 돌리므로 `test_press`에서는 돌리지 않습니다. 남은 파일은 진짜 `site/`에 파일을 만들지 않고 산출물에서 한 파일을 빼서 봅니다. 이 단위의 `--full`에서 잰 값은 PR 본문의 확인 칸에 적습니다.
 
 ## 글꼴
 

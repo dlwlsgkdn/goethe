@@ -515,7 +515,10 @@ CONTRAST_JS = """() => {
   return Object.assign(worst || {ratio: 0}, {n, body: `${body.color} / ${body.backgroundColor}`});
 }"""
 
-PAPER = {"light": "rgb(250, 247, 240)", "dark": "rgb(27, 26, 23)"}   # 설계 3.2절의 미색과 어두운 지면
+PAPER = {"light": "rgb(250, 247, 240)", "dark": "rgb(27, 26, 23)"}
+
+# 전환 도판(살아 있는 별지. PG-07c)의 둘째 판(v2)으로 바꾼다. 감춘 판은 재지 못하므로 별지의 측정은 두 판을 차례로 본다
+SHOW_V2_JS = """() => { const b = document.querySelectorAll('figure.plate.sheet > .leaf > .verview button')[1]; if (!b) return false; b.click(); return true; }"""   # 설계 3.2절의 미색과 어두운 지면
 
 # 별지의 문장 라벨(a.mn)이 놓인 곳: 1248px 부터는 별지의 방주 단(별지의 오른쪽 끝 - 24 - 288px), 그보다 좁으면 그 문장 아래
 # (진술 단의 첫 칸). 둘이 아니면 그 라벨을 낸다
@@ -590,6 +593,10 @@ def run_book_reflow(browser, base):
             page.evaluate(FONTS_READY_JS)
             sheets = page.evaluate(SHEET_JS)
             m = page.evaluate(REFLOW_JS)
+            if page.evaluate(SHOW_V2_JS):   # 전환 도판이면 v2 의 판도 잰다
+                sheets += page.evaluate(SHEET_JS)
+                m2 = page.evaluate(REFLOW_JS)
+                m = dict(m, scrollW=max(m["scrollW"], m2["scrollW"]), over=m["over"] + m2["over"])
             ok = (bool(sheets) and all(x["column"] >= 612 and x["left"] >= -0.5 and x["right"] <= m["w"] + 0.5 and not x["out"] for x in sheets)
                   and m["scrollW"] <= m["w"] and not m["over"])
             out.append({"name": name, "ok": ok, "detail": " · ".join(
@@ -609,6 +616,9 @@ def run_book_reflow(browser, base):
                 page.goto(base + sp)
                 page.evaluate(FONTS_READY_JS)
                 m = page.evaluate(SHEET_LABELS_JS, three)
+                if page.evaluate(SHOW_V2_JS):   # 전환 도판이면 v2 의 판의 라벨도 잰다
+                    m2 = page.evaluate(SHEET_LABELS_JS, three)
+                    m = {"bad": m["bad"] + m2["bad"], "n": m["n"] + m2["n"], "xs": sorted(set(m["xs"]) | set(m2["xs"]))}
                 out.append({"name": name, "ok": m["n"] > 0 and not m["bad"],
                             "detail": f"라벨 {m['n']}개, x {m['xs']}" + (f" · 어긋남 {m['bad']}" if m["bad"] else "")})
             except Exception as e:  # noqa: BLE001

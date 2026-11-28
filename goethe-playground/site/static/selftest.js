@@ -1231,6 +1231,10 @@ async function columnChecks(fidelity) {
       if (out().textContent !== s.expected.stdout) diffs.push("교정지의 글: " + firstDiff(out().textContent, s.expected.stdout));
       const shown = [...fig.querySelectorAll("table.column tfoot td[data-stage]")].filter((td) => !td.classList.contains("later")).length;
       if (shown !== s.stage + 1) diffs.push(`보이는 열 ${shown} (기대 ${s.stage + 1})`);
+      // 열 머리의 단추 이름은 어느 열에서나 보인다(뒤 열의 칸만 비운다)
+      const hiddenHeads = [...fig.querySelectorAll("button.stage")].filter((b) => !b.textContent.trim()
+        || [...b.querySelectorAll("*")].concat([b]).some((n) => w.getComputedStyle(n).visibility !== "visible")).map((b) => b.dataset.stage);
+      if (hiddenHeads.length) diffs.push(`감춰진 열 머리 ${hiddenHeads}`);
       const next = fig.querySelector(`button.stage[data-stage="${s.stage + 2}"]`);
       if (next && !next.disabled) diffs.push(`열 ${s.stage + 3} 의 단추가 눌립니다(한 명령씩 쌓아야 합니다)`);
       seen.push(r && r.unmet);

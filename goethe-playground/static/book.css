@@ -733,7 +733,8 @@ figure.plate.sheet > .leaf {
 figure.plate.sheet > .leaf .vh, figure.plate.sheet > .leaf > .verview, figure.plate.sheet > .leaf .src-face > .scroll,
 figure.plate.sheet > .leaf details.src-face > summary { padding: 0 16px; }
 figure.plate.sheet > .leaf .src-face > .scroll { margin: 0; }
-figure.plate.sheet > .leaf > .verview { margin: 0 0 6px; font-size: 14px; color: var(--sub); }
+figure.plate.sheet > .leaf > .verview { position: sticky; top: var(--rh, 0px); z-index: 1; margin: 0 0 6px; padding-top: 4px; padding-bottom: 4px;
+  background: var(--paper); font-size: 14px; color: var(--sub); }
 figure.plate.sheet > .leaf > .verview button { font: inherit; color: var(--sub); background: none; border: 0; padding: 0 2px; min-height: 24px; cursor: pointer;
   text-decoration: underline dotted 1px; text-underline-offset: 3px; }
 figure.plate.sheet > .leaf > .verview button[aria-pressed="true"] { color: var(--ink); text-decoration: none; }
@@ -745,6 +746,11 @@ figure.plate.sheet > .leaf details.ver > summary.vh, figure.plate.sheet > .leaf 
 figure[data-answered] .leaf pre.src .l.chg, figure[data-answered] .leaf pre.stx .l.chg { box-shadow: inset 3px 0 0 var(--ink); }
 figure[data-answered] .leaf table.lc tr.chg > :first-child { box-shadow: inset 3px 0 0 var(--ink); }
 figure[data-answered] .leaf .ev.chg { box-shadow: -6px 0 0 -3px var(--ink); }
+@media (max-width: 639px) {
+  /* 쌓은 표(휴대 전화 폭)에서는 행의 블록 전체에 긋는다 */
+  figure[data-answered] .leaf table.lc tr.chg { box-shadow: inset 3px 0 0 var(--ink); }
+  figure[data-answered] .leaf table.lc tr.chg > :first-child { box-shadow: none; }
+}
 @media (min-width: 640px) {
   figure.plate.sheet > .leaf .vh, figure.plate.sheet > .leaf > .verview, figure.plate.sheet > .leaf .src-face > .scroll,
   figure.plate.sheet > .leaf details.src-face > summary { padding: 0 24px; }
@@ -846,6 +852,8 @@ table.lc tr.res .cmp { font-family: var(--serif); white-space: normal; }
    끝 행은 열마다의 미달 건수다. static/book.js 가 열 머리를 단추로 바꾸고, 지금 열 뒤의 칸(.later)은 자리를 남긴 채 비운다
    (열을 고를 때 표의 폭이 흔들리지 않게). 열 머리의 단추는 살아 있는 자리와 같은 점선 밑줄이고, 고른 열까지는 밑줄을 거둔다 */
 figure.plate[data-column] { position: relative; }
+/* 감사 열의 표는 방주 단까지 넓으므로 방주의 안내와 알림은 캡션 아래에 흐름대로 둔다(1000px 부터도 열 머리를 덮지 않게) */
+figure.plate[data-column] > .side { position: static; width: auto; margin: 0 0 8px; }
 table.tb.column { font-size: 15px; }
 table.tb.column caption { caption-side: top; padding: 0 0 6px; text-align: left; font-size: 14px; color: var(--sub); }
 table.tb.column td code { white-space: normal; overflow-wrap: anywhere; }
@@ -860,6 +868,7 @@ table.tb.column button.stage {
 table.tb.column button.stage[aria-pressed="true"] { text-decoration: none; }
 table.tb.column button.stage:disabled { cursor: default; text-decoration: none; color: var(--sub); }
 table.tb.column button.stage:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+table.tb.column th:last-child button.stage { margin-right: 0; padding-right: 0; }   /* 끝 칸은 오른쪽 안쪽 여백이 없다: 표를 넘지 않게 */
 
 /* 해석 오류 (3.4절 표의 1): 조판하지 않은 원문, 그 줄 왼쪽에 별색 세로 괘선, 줄 아래에 검사기의 문장 */
 .perror pre.src .l.bad { border-left: 3px solid var(--spot); margin-left: -3px; }
@@ -888,7 +897,9 @@ table.tb.column button.stage:focus-visible { outline: 2px solid var(--ink); outl
   .contents > .stamp, .contents .book-toc ol { font-size: 10.5pt; }
   .quiz .qa, .quiz .ask, .quiz li.opt, .quiz label.opt, .hints .hint { font-size: 10.5pt; }   /* 연습의 문항과 힌트는 본문 크기 */
   .quiz details.explain, .faces details.ts-face > summary, figure.lesson details.srcview > summary,
-  figure.plate.sheet > .leaf .vh, figure.plate.sheet > .leaf details.src-face > summary { font-size: 9.5pt; }
+  figure.plate.sheet > .leaf .vh, figure.plate.sheet > .leaf details.src-face > summary,
+  figure.plate.sheet > .leaf details.ver > summary.vh { font-size: 9.5pt; }
+  table.tb.column button.stage { text-decoration: none; }
   .runhead, details.reading, .pager, figure.plate .side, figure.plate .slots, .proof .view, .proof .band, .engnote, .quiz .answer, .faces .faceview, .leaf > .verview { display: none !important; }
   main { padding-bottom: 0; }
   h1 { margin-top: 0; }

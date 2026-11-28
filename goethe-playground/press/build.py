@@ -2708,7 +2708,7 @@ def quiz_figure(les, files, fid, fig_id, runs, hints, where, legend=None):
         cap = (f'<figcaption>도판 {html_escape(fig_id)} · 연습 {les["number"]} · <code lang="en" translate="no">'
                f'{html_escape(" ".join(les["runs"][-1]))}</code></figcaption>')
     else:
-        raise BuildError(f"{where}: 문항만 있는 연습의 show.face 는 source 나 result 입니다: {face!r}")
+        raise BuildError(f"{where}: 문항만 있는 연습의 show.face 는 source, result, versions 가운데 하나입니다: {face!r}")
     after = ""
     if face in ("result", "versions"):
         r = runs[-1]
@@ -2734,7 +2734,9 @@ def quiz_figure(les, files, fid, fig_id, runs, hints, where, legend=None):
 
 def version_changes(a, b):
     """두 글의 줄을 견줘 판마다 달라진 줄의 번호(1부터) 목록 둘을 돌려준다(지워지거나 바뀐 줄, 더해지거나 바뀐 줄)."""
-    la, lb = a.split("\n"), b.split("\n")
+    # 끝 줄바꿈 하나는 줄로 치지 않는다(원문 보기 source_block 과 같다)
+    la, lb = (t[:-1] if t.endswith("\n") else t for t in (a, b))
+    la, lb = la.split("\n"), lb.split("\n")
     ca, cb = set(), set()
     for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, la, lb, autojunk=False).get_opcodes():
         if tag != "equal":
