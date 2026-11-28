@@ -12,6 +12,14 @@
     "ch03": {
       "feature": "share_basket.goethe",
       "exit": 0
+    },
+    "ch04": {
+      "feature": "share_basket.goethe",
+      "exit": 0
+    },
+    "ch05": {
+      "feature": "share_basket.goethe",
+      "exit": 0
     }
   },
   "chapters": {
@@ -286,6 +294,215 @@
           "exits": [
             0
           ]
+        }
+      }
+    ],
+    "04-feature-file.md": [
+      {
+        "starts": "feature ShareBasket",
+        "snippet": {
+          "base": "ch04",
+          "file": "share_basket.goethe",
+          "replace": "feature ShareBasket                              uses Pantry"
+        }
+      },
+      {
+        "starts": "feature ShareBasket",
+        "snippet": {
+          "base": "ch04",
+          "file": "share_basket.goethe",
+          "replace": "feature ShareBasket                              uses Pantry"
+        }
+      },
+      {
+        "starts": "lifecycle",
+        "snippet": {
+          "base": "ch04",
+          "file": "share_basket.goethe",
+          "replace": "lifecycle Basket.state                    resting: Draft, Ready\n  | # | in    | on     | when   | next  | emits        |\n  | 1 | Draft | Submit | always | Ready | PickupNotice |\n  | 2 | Ready | Submit | ignored |\n  requires checked"
+        }
+      },
+      {
+        "starts": "policies",
+        "snippet": {
+          "base": "ch04",
+          "file": "share_basket.goethe",
+          "replace": "policy\n  none"
+        }
+      },
+      {
+        "starts": "unapproved",
+        "snippet": {
+          "base": "ch04",
+          "file": "share_basket.goethe",
+          "replace": "unapproved"
+        }
+      },
+      {
+        "starts": "outside",
+        "snippet": {
+          "base": "ch04",
+          "file": "share_basket.goethe",
+          "replace": "outside\n  O1  how people hear of PickupNotice (text message, phone call, a note at the desk):\n      the notification service of the pantry"
+        }
+      },
+      {
+        "starts": "outside",
+        "snippet": {
+          "base": "ch04",
+          "file": "share_basket.goethe",
+          "replace": "outside\n  O1  how people hear of PickupNotice (text message, phone call, a note at the desk):\n      the notification service of the pantry"
+        }
+      },
+      {
+        "starts": "outside",
+        "snippet": {
+          "base": "ch04",
+          "file": "share_basket.goethe",
+          "replace": "outside\n  O1  how people hear of PickupNotice (text message, phone call, a note at the desk):\n      the notification service of the pantry"
+        }
+      },
+      {
+        "starts": "outside",
+        "snippet": {
+          "base": "ch04",
+          "file": "share_basket.goethe",
+          "replace": "outside\n  O1  how people hear of PickupNotice (text message, phone call, a note at the desk):\n      the notification service of the pantry"
+        }
+      },
+      {
+        "starts": "feature ShareBasket",
+        "file": "ch04/share_basket.goethe"
+      }
+    ],
+    "05-lifecycle.md": [
+      {
+        "starts": "vocabulary Pantry",
+        "file": "ch05/pantry.goethe"
+      },
+      {
+        "starts": "feature ShareBasket",
+        "file": "ch05/share_basket.goethe"
+      },
+      {
+        "starts": "$ python3 $GOETHE check",
+        "session": {
+          "base": "ch05",
+          "exits": [
+            0
+          ]
+        }
+      },
+      {
+        "starts": "  received :",
+        "snippet": {
+          "base": "ch05",
+          "file": "share_basket.goethe",
+          "replace": "  received : Submit, Cancel, Collect"
+        }
+      },
+      {
+        "starts": "  | 10 |",
+        "snippet": {
+          "base": "ch05",
+          "file": "share_basket.goethe",
+          "replace": "  | 10 | Cancelled | Collect        | always           | Cancelled | Refused                                |"
+        }
+      },
+      {
+        "starts": "  | 7  |",
+        "snippet": {
+          "base": "ch05",
+          "file": "share_basket.goethe",
+          "replace": "  | 7  | Ready     | Submit         | ignored |"
+        }
+      },
+      {
+        "starts": "  | 10 |",
+        "snippet": {
+          "base": "ch05",
+          "file": "share_basket.goethe",
+          "replace": "  | 10 | Cancelled | Collect        | always           | Cancelled | Refused                                |"
+        }
+      },
+      {
+        "starts": "  | 10 |",
+        "snippet": {
+          "base": "ch05",
+          "file": "share_basket.goethe",
+          "replace": "  | 10 | Cancelled | Collect        | always           | Cancelled | Refused                                |"
+        }
+      },
+      {
+        "starts": "  | 10 |",
+        "snippet": {
+          "base": "ch05",
+          "file": "share_basket.goethe",
+          "replace": "  | 10 | Cancelled | Collect        | always           | Cancelled | Refused                                |"
+        }
+      },
+      {
+        "starts": "  | 10 |",
+        "snippet": {
+          "base": "ch05",
+          "file": "share_basket.goethe",
+          "replace": "  | 10 | Cancelled | Collect        | always           | Cancelled | Refused                                |"
+        }
+      },
+      {
+        "starts": "  | 2  |",
+        "snippet": {
+          "base": "ch05",
+          "file": "share_basket.goethe",
+          "replace": "  | 2  | Draft     | Submit         | not fits(basket) | Draft     | Refused                                |"
+        }
+      },
+      {
+        "starts": "  | 1  |",
+        "snippet": {
+          "base": "ch05",
+          "file": "share_basket.goethe",
+          "replace": "  | 1  | Draft     | Submit         | fits(basket)     | Ready     | ItemHeld per line, PickupNotice        |"
+        }
+      },
+      {
+        "starts": "  | 1  |",
+        "snippet": {
+          "base": "ch05",
+          "file": "share_basket.goethe",
+          "replace": "  | 1  | Draft     | Submit         | fits(basket)     | Ready     | ItemHeld per line, PickupNotice        |"
+        }
+      },
+      {
+        "starts": "  | 3  |",
+        "snippet": {
+          "base": "ch05",
+          "file": "share_basket.goethe",
+          "replace": "  | 3  | Draft     | Cancel         | always           | Cancelled | nothing                                |"
+        }
+      },
+      {
+        "starts": "  | 1  |",
+        "snippet": {
+          "base": "ch05",
+          "file": "share_basket.goethe",
+          "replace": "  | 1  | Draft     | Submit         | fits(basket)     | Ready     | ItemHeld per line, PickupNotice        |"
+        }
+      },
+      {
+        "starts": "  shelf rice:",
+        "snippet": {
+          "base": "ch05",
+          "file": "small.world",
+          "replace": "  shelf rice: on_hand 2\n  shelf beans: on_hand 1"
+        }
+      },
+      {
+        "starts": "  | 6  |",
+        "snippet": {
+          "base": "ch05",
+          "file": "share_basket.goethe",
+          "replace": "  | 6  | Ready     | Cancel         | always           | Cancelled | ItemFreed per line                     |"
         }
       }
     ]

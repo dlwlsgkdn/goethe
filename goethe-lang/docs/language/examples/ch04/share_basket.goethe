@@ -1,0 +1,32 @@
+feature ShareBasket                              uses Pantry
+unapproved
+
+assumes
+  none
+
+observes
+  received : Submit
+  emitted  : PickupNotice
+  state    : Basket.state
+
+lifecycle Basket.state                    resting: Draft, Ready
+  | # | in    | on     | when   | next  | emits        |
+  | 1 | Draft | Submit | always | Ready | PickupNotice |
+  | 2 | Ready | Submit | ignored |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  O1  how people hear of PickupNotice (text message, phone call, a note at the desk):
+      the notification service of the pantry
