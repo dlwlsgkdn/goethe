@@ -452,6 +452,40 @@ figure.plate > .perror { margin: 8px 0; }
 .proof .view button[aria-pressed="true"] { color: var(--ink); text-decoration: none; }
 .proof.only-changed pre.out .pl:not(.chg) { display: none; }
 
+/* 연습(5단계 PG-07b. 설계 6.3절): 힌트의 자리, 정답 대조 문항, 두 얼굴. 힌트는 하나만 보인다(나머지는 hidden).
+   힌트는 판정 줄 바로 아래의 가는 세로줄 문단이고, 합격은 라벨 하나다. 문항의 보기는 줄마다 하나이고 풀이는 접어 둔다 */
+.hints { margin: 8px 0 0; }
+.hints .hint { margin: 0; padding: 2px 0 2px 10px; border-left: 3px solid var(--rule); font-size: 16px; line-height: 1.7; word-break: keep-all; }
+.hints .hint[hidden], .lesson [hidden] { display: none; }
+.hints .hint .lab { color: var(--sub); }
+.hints .hint.pass .lab { color: var(--ink); font-weight: var(--w-head); }
+.quiz { margin: 12px 0 0; }
+.quiz .qi { margin: 0 0 14px; }
+.quiz .qa, .quiz .ask { margin: 0 0 4px; font-size: 16px; line-height: 1.7; word-break: keep-all; }
+.quiz .qa .no { color: var(--sub); }
+.quiz ul.opts { margin: 0; padding: 0; list-style: none; }
+.quiz li.opt, .quiz label.opt { display: flex; gap: 6px; align-items: baseline; font-size: 16px; line-height: 1.7; word-break: keep-all; }
+.quiz li.opt { margin: 0 0 2px; }
+.quiz label.opt { flex: 1 1 auto; margin: 0; cursor: pointer; }
+.quiz label.opt input { flex: none; margin: 0; transform: translateY(1px); }
+.quiz .key { flex: none; color: var(--sub); }
+.quiz .ot { flex: 1 1 auto; min-width: 0; }
+.quiz details.explain { margin: 4px 0 0; font-size: 15px; line-height: 1.7; color: var(--sub); }
+.quiz details.explain > summary { cursor: pointer; }
+.quiz details.explain p { margin: 4px 0 0; word-break: keep-all; }
+.quiz .answer { margin: 4px 0 0; }
+.quiz button.submit { font: inherit; font-size: 15px; color: var(--ink); background: none; border: 1px solid var(--rule); padding: 0 10px; min-height: 28px; cursor: pointer; }
+.quiz button.submit:disabled { color: var(--sub); cursor: default; }
+.quiz :is(input, button, summary):focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.faces { margin: 0 0 12px; }
+.faces .faceview { margin: 0 0 6px; font-size: 14px; color: var(--sub); }
+.faces .faceview button { font: inherit; color: var(--sub); background: none; border: 0; padding: 0 2px; cursor: pointer; text-decoration: underline dotted 1px; text-underline-offset: 3px; }
+.faces .faceview button[aria-pressed="true"] { color: var(--ink); text-decoration: none; }
+.faces .face[hidden] { display: none; }
+.faces details.ts-face > summary, figure.lesson details.srcview > summary { font-size: 15px; color: var(--sub); cursor: pointer; }
+figure.plate p.fn { margin: 8px 0 4px; font-size: 14px; color: var(--sub); }
+figure.lesson .after { margin: 12px 0 0; padding-top: 6px; border-top: 1px solid var(--rule); }
+
 /* 판: 장 끝의 출처 줄 */
 .colophon { margin: 56px 0 0; padding-top: 10px; border-top: 1px solid var(--rule); font-size: 14px; line-height: 1.75; color: var(--sub); }
 .colophon p { margin: 0 0 6px; }
@@ -807,7 +841,7 @@ table.lc tr.res .cmp { font-family: var(--serif); white-space: normal; }
   figure.plate figcaption, .appendix p.src, .imprint-page > section > p, .away, details.srcview > summary, details.grid > summary,
   .qs .qhead, .qs .qh, .places .pk, .tnote, .contents > .imprint, .contents > p.lede, .contents .others span, .colophon, .ftype p.ask { font-size: 9.5pt; }
   .contents > .stamp, .contents .book-toc ol { font-size: 10.5pt; }
-  .runhead, details.reading, .pager, figure.plate .side, figure.plate .slots, .proof .view, .proof .band, .engnote { display: none !important; }
+  .runhead, details.reading, .pager, figure.plate .side, figure.plate .slots, .proof .view, .proof .band, .engnote, .quiz .answer, .faces .faceview { display: none !important; }
   main { padding-bottom: 0; }
   h1 { margin-top: 0; }
   a { text-decoration: none; }

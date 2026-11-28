@@ -1,0 +1,148 @@
+{
+  "_about": "연습의 레슨 데이터(설계 6.1절, 6.4절. 10절 5단계 PG-07b). press/build.py 가 읽어 시작 파일을 원본의 치환으로 짓고, 자리와 명령과 채점을 도판에 싣고, 빌드의 증명(시작 상태, 모범 답안, 견본, 전 조합)을 돌린다. say, 보기의 글, 풀이, 물음(연습 5)은 소유자가 2026-11-28 에 승인한 글이다(새 글 (가)). 글을 바꾸면 press/test_press.py 의 승인본 해시가 어긋난다.",
+  "id": "ex04-world-changes-questions",
+  "number": 4,
+  "title": "범위가 질문을 바꿉니다",
+  "files": {
+    "place_order.goethe": {
+      "from": "place_order.goethe"
+    },
+    "commerce.goethe": {
+      "from": "commerce.goethe"
+    },
+    "small.world": {
+      "from": "small.world"
+    }
+  },
+  "show": {
+    "file": "place_order.goethe",
+    "part": "lifecycle"
+  },
+  "runs": [
+    [
+      "questions",
+      "place_order.goethe"
+    ]
+  ],
+  "slots": [
+    {
+      "id": "stock-b",
+      "kind": "number",
+      "file": "small.world",
+      "find": "stock B: on_hand 1",
+      "old": "1",
+      "min": 0,
+      "max": 4
+    }
+  ],
+  "pass": {
+    "run": 0,
+    "path": "result.open",
+    "count": 9
+  },
+  "hints": [
+    {
+      "id": "4-1",
+      "when": {
+        "all": [
+          {
+            "run": 0,
+            "path": "result.open",
+            "count": 8
+          },
+          {
+            "run": 0,
+            "path": "result.answered",
+            "count": 1
+          }
+        ]
+      },
+      "say": "범위가 원본 그대로입니다. 검사기는 \"사람이 답해야 하는 질문 8개\"를 내밀고, `at least`를 `more than`으로 바꾼 변이는 \"이미 답한 변이 1개\"에 넣었습니다. 재고 B의 `on_hand 1`을 눌러 2로 바꾸고, 그 변이가 어디로 가는지 보십시오."
+    },
+    {
+      "id": "4-2",
+      "when": {
+        "run": 0,
+        "path": "result.open",
+        "count": 0
+      },
+      "say": "재고 B가 0개이면 \"사람이 답해야 하는 질문 0개\"가 됩니다. 진술이 다 검토되었다는 뜻이 아닙니다. \"이미 답한 변이 10개\"의 줄 끝을 보십시오. 모두 E1, E2가 배제했다고 나옵니다. 이 범위에서는 o1이 처음부터 거절되어 두 예시가 원본 진술과도 맞지 않기 때문입니다. 수를 2로 바꿔 보십시오."
+    }
+  ],
+  "reference": {
+    "slots": {
+      "stock-b": {
+        "value": 2
+      }
+    }
+  },
+  "reference_says": [
+    "이미 답한 변이 0개  (examples 가 배제합니다)",
+    "사람이 답해야 하는 질문 9개",
+    "  질문 1 / 9     대상: 정의 line_fits 의 'at least'"
+  ],
+  "wrong": [
+    {
+      "name": "원본 그대로",
+      "slots": {},
+      "fires": "4-1"
+    },
+    {
+      "name": "재고 B 0개",
+      "slots": {
+        "stock-b": {
+          "value": 0
+        }
+      },
+      "fires": "4-2"
+    }
+  ],
+  "expect": [
+    {
+      "match": {
+        "slots": {
+          "stock-b": {
+            "value": [
+              2,
+              3,
+              4
+            ]
+          }
+        }
+      },
+      "is": "pass"
+    },
+    {
+      "match": {
+        "slots": {
+          "stock-b": {
+            "value": 1
+          }
+        }
+      },
+      "is": "4-1"
+    },
+    {
+      "match": {
+        "slots": {
+          "stock-b": {
+            "value": 0
+          }
+        }
+      },
+      "is": "4-2"
+    }
+  ],
+  "shell": [
+    {
+      "cmd": "sed 's/stock B: on_hand 1/stock B: on_hand 2/' small.world > ex4.world",
+      "makes": "ex4.world",
+      "is": "small.world",
+      "slots": {
+        "stock-b": {
+          "value": 2
+        }
+      }
+    }
+  ]
+}

@@ -32,6 +32,13 @@
 // 지면은 기기의 설정을 따르고 맞춤과 문단은 기본값이다. 이 부분은 살아 있는 도판이 없는 쪽에서도 돈다. 모듈은 쪽을 읽은
 // 뒤에 돌므로, 첫 그림 전에 고른 값을 html 에 다는 일은 쪽 머리의 짧은 스크립트(press/build.py 의 READING_BOOT)가 한다.
 //
+// 연습(설계 6.3절. 10절 5단계 PG-07b): 연습의 살아 있는 도판(data-lesson 이 있는 것)은 워커가 채점해 준 판정(lesson: 합격이나
+// 보일 힌트의 id)대로 힌트의 자리(div.hints)에서 그 문단만 보이고 나머지를 감춘다. 힌트의 글은 빌드가 찍어 둔 것이다.
+// 문항만 있는 연습(figure.lesson[data-quiz]. 연습 1, 5)은 검사기를 돌리지 않는다. [답 내기]를 누르면 고른 답의 판정을 빌드의
+// 판정표(site/engine/proofs.json. 빌드가 전 조합을 채점기로 증명한 것)에서 읽어 힌트를 보이고, 접어 둔 풀이를 연다. 답을 낸
+// 뒤에야 보일 결과(div.after: 연습 5 의 diff)는 그때 보인다. 모든 문항에 답해야 [답 내기]가 눌린다. 연습 1 의 두 얼굴
+// (div.faces)은 [조판 | 원문] 전환이 되고, 원문이 먼저다(설계 3.3절, 6.4절). 스크립트가 없으면 인쇄 상태 그대로다.
+//
 // 자체 검사(static/selftest.js)를 위한 인자는 ?selftest=1 과 함께일 때만 듣는다.
 //   manual=1  저절로 받지 않고 첫 누름에서 받는다(받는 중의 띠를 확실히 보려고)
 //   block=1   엔진을 막은 상태: Pyodide 를 같은 출처의 없는 주소에서 받게 해 받기가 실패한다
@@ -423,6 +430,9 @@ class Plate {
       proof: figure.querySelector("pre.out").cloneNode(true),
     };
     this.order = [...this.printed.table.querySelectorAll("tr[data-row]")].map((tr) => tr.dataset.row);
+    // 연습의 도판: 인쇄 상태에 보이는 힌트(합격이면 "pass", 없으면 null)
+    this.hints = figure.querySelector("div.hints");
+    this.printed.hint = openHints(this.hints);
     this.build();
     this.decorate();
     this.paint();
@@ -745,6 +755,14 @@ class Plate {
     this.el.querySelector("pre.out").replaceWith(this.printed.proof.cloneNode(true));
     this.el.classList.remove("touched", "unread");
     this.setDiffView(false);
+    this.showHint(this.printed.hint);
+  }
+
+  // 힌트의 자리에서 그 문단 하나만 보인다(합격이면 "pass" 의 문단, null 이면 아무것도). 판정을 해석하지 않는다.
+  showHint(id) {
+    if (!this.hints) return;
+    for (const p of this.hints.querySelectorAll("p.hint")) p.hidden = p.dataset.hint !== id;
+    this.el.dataset.hint = id || "";
   }
 
   // 표를 갈아 끼운다. 초점이 표 안의 자리 단추에 있었으면 새 표의 같은 자리 단추로 옮긴다(키보드로 쓰는 독자).
@@ -794,6 +812,7 @@ class Plate {
     this.el.querySelector("pre.out").replaceWith(fragment(html.proof).firstElementChild);
     this.el.classList.add("touched");
     this.setDiffView(this.diffOnly);
+    if (res.lesson) this.showHint(res.lesson.pass ? "pass" : res.lesson.hint);
   }
 
   placeStruck(table, row) {
@@ -884,6 +903,148 @@ class Plate {
   }
 }
 
+// ───────────────────────── 연습: 문항과 두 얼굴 (PG-07b) ─────────────────────────
+
+// 힌트의 자리: 찍힌 쪽에는 인쇄 상태의 문단 하나와 모든 문단을 담은 <template> 이 있다(press/typeset.py 의 hints_html).
+// template 의 문단을 모두 꺼내 놓고 인쇄 상태의 것만 보인다. 인쇄 상태에 보이던 힌트의 id(없으면 null)를 돌려준다.
+function openHints(box) {
+  if (!box) return null;
+  const tpl = box.querySelector("template");
+  const now = box.querySelector(":scope > p.hint");
+  const shown = now ? now.dataset.hint : null;
+  if (tpl) {
+    box.replaceChildren(...tpl.content.cloneNode(true).children);
+    for (const p of box.querySelectorAll("p.hint")) p.hidden = p.dataset.hint !== shown;
+  }
+  return shown;
+}
+
+let proofsPromise = null;
+function proofs() {
+  if (!proofsPromise) proofsPromise = getJSON(new URL("proofs.json", ENGINE_BASE)).catch((e) => { proofsPromise = null; throw e; });
+  return proofsPromise;
+}
+
+class Quiz {
+  constructor(figure) {
+    this.el = figure;
+    this.lesson = figure.dataset.quiz;
+    const box = figure.querySelector("div.quiz");
+    this.mode = box.dataset.form;
+    // 찍힌 문항을 폼으로 바꾸고 보기마다 고르는 칸을 붙인다(찍힌 쪽에는 조작이 없다)
+    this.form = document.createElement("form");
+    this.form.className = "quiz";
+    this.form.id = box.id;
+    this.form.dataset.form = this.mode;
+    this.form.dataset.lesson = box.dataset.lesson;
+    this.form.append(...box.childNodes);
+    box.replaceWith(this.form);
+    for (const qi of this.form.querySelectorAll("div.qi")) {
+      const ask = qi.querySelector("p.qa, p.ask");
+      const list = qi.querySelector("ul.opts");
+      list.setAttribute("role", this.mode === "choose" ? "radiogroup" : "group");
+      if (ask) list.setAttribute("aria-labelledby", ask.id);
+      for (const li of list.querySelectorAll("li.opt")) {
+        const input = document.createElement("input");
+        input.type = this.mode === "choose" ? "radio" : "checkbox";
+        input.value = li.dataset.value;
+        if (this.mode === "choose") input.name = `${figure.id}-${qi.dataset.item}`;
+        else input.dataset.item = li.dataset.item;
+        const label = el("label", "opt");
+        label.append(input, " ", ...li.childNodes);
+        li.append(label);
+      }
+    }
+    this.marks = this.form.querySelector("div.qi.marks");
+    this.hints = figure.querySelector("div.hints");
+    openHints(this.hints);
+    this.after = figure.querySelector("div.after");
+    this.explains = [...figure.querySelectorAll("details.explain")];
+    this.items = this.mode === "choose"
+      ? [...this.form.querySelectorAll("div.qi")].map((f) => f.dataset.item)
+      : [...this.form.querySelectorAll("input[data-item]")].map((i) => i.dataset.item);
+    // 답을 내기 전에는 풀이와 답을 낸 뒤의 결과를 감춘다(스크립트가 없으면 인쇄 상태 그대로 보인다)
+    this.explains.forEach((d) => { d.hidden = true; });
+    if (this.after) this.after.hidden = true;
+    const bar = el("p", "answer");
+    this.btn = el("button", "submit", "답 내기");
+    this.btn.type = "submit";
+    bar.append(this.btn);
+    this.form.append(bar);
+    this.form.addEventListener("change", () => this.sync());
+    this.form.addEventListener("submit", (ev) => { ev.preventDefault(); this.op = this.submit(); });
+    this.sync();
+  }
+
+  answers() {
+    const out = {};
+    if (this.mode === "choose") {
+      for (const id of this.items) {
+        const c = this.form.querySelector(`div.qi[data-item="${CSS.escape(id)}"] input:checked`);
+        if (c) out[id] = c.value;
+      }
+    } else {
+      for (const i of this.form.querySelectorAll("input[data-item]")) out[i.dataset.item] = i.checked ? this.marks.dataset.on : this.marks.dataset.off;
+    }
+    return out;
+  }
+
+  sync() { const a = this.answers(); this.btn.disabled = !this.items.every((id) => id in a); }
+
+  // 판정표의 열쇠는 문항의 차례대로 답을 '|' 로 이은 것이다(press/build.py 의 quiz_key)
+  async submit() {
+    const a = this.answers();
+    if (!this.items.every((id) => id in a)) return null;
+    const key = this.items.map((id) => a[id]).join("|");
+    let got;
+    try {
+      const p = (await proofs()).lessons.find((x) => x.lesson === this.lesson);
+      got = p && key in p.table ? p.table[key] : undefined;
+    } catch (e) { got = undefined; }
+    this.explains.forEach((d) => { d.hidden = false; });
+    if (this.after) this.after.hidden = false;
+    if (got === undefined) { this.show(null); return { error: true }; }
+    this.show(got);
+    return { is: got, key };
+  }
+
+  show(id) {
+    if (!this.hints) return;
+    for (const p of this.hints.querySelectorAll("p.hint")) p.hidden = p.dataset.hint !== id;
+    this.el.dataset.hint = id || "";
+  }
+}
+
+// 두 얼굴(설계 3.3절): 원문이 먼저이고 [조판 | 원문]으로 바꾼다. 고른 얼굴은 data-face 에 남는다.
+function attachFaces(box) {
+  const src = box.querySelector(".src-face");
+  const ts = box.querySelector("details.ts-face");
+  const tsBody = el("div", "face ts-face");
+  [...ts.childNodes].filter((n) => !(n.nodeType === 1 && n.tagName === "SUMMARY")).forEach((n) => tsBody.append(n));
+  ts.replaceWith(tsBody);
+  const sw = el("p", "faceview");
+  const mk = (text, face) => {
+    const b = el("button", "", text);
+    b.type = "button";
+    b.dataset.face = face;
+    b.addEventListener("click", () => set(face));
+    return b;
+  };
+  const bt = mk("조판", "typeset");
+  const bs = mk("원문", "source");
+  sw.append(bt, " | ", bs);
+  box.prepend(sw);
+  const set = (face) => {
+    box.dataset.face = face;
+    src.hidden = face !== "source";
+    tsBody.hidden = face !== "typeset";
+    bt.setAttribute("aria-pressed", String(face === "typeset"));
+    bs.setAttribute("aria-pressed", String(face === "source"));
+  };
+  set("source");
+  return set;
+}
+
 // ───────────────────────── 쪽 ─────────────────────────
 
 function eager() {
@@ -906,6 +1067,8 @@ const engine = new Engine();
 // 탭이 죽으면 pagehide 가 오지 않는다.
 addEventListener("pagehide", () => { if (engine.state === "loading") session.del(LOADING_MARK); });
 const plates = [...document.querySelectorAll("figure.plate[data-plate][data-slots]")].map((el) => new Plate(el, engine));
+const quizzes = [...document.querySelectorAll("figure.lesson[data-quiz]")].map((el) => new Quiz(el));
+const faces = [...document.querySelectorAll("div.faces")].map((box) => ({ box, set: attachFaces(box) }));
 
 if (plates.length && eager() && "IntersectionObserver" in window) {
   const io = new IntersectionObserver((entries) => {
@@ -934,6 +1097,25 @@ if (SELFTEST) {
       return p.op;
     },
     settled: (id) => byId(id).op || Promise.resolve(),
+    // 연습의 도판에서 지금 보이는 힌트(합격이면 "pass")
+    hint: (id) => byId(id).el.dataset.hint || null,
+    // 문항만 있는 연습: 답을 고르고 [답 내기]를 누른다. 판정(합격이면 "pass", 힌트의 id)을 돌려준다
+    quizzes: quizzes.map((q) => q.el.id),
+    answer: async (figId, answers) => {
+      const q = quizzes.find((x) => x.el.id === figId);
+      for (const [item, v] of Object.entries(answers)) {
+        if (q.mode === "choose") {
+          q.form.querySelector(`div.qi[data-item="${CSS.escape(item)}"] input[value="${CSS.escape(v)}"]`).checked = true;
+        } else {
+          q.form.querySelector(`input[data-item="${CSS.escape(item)}"]`).checked = v === q.marks.dataset.on;
+        }
+      }
+      q.sync();
+      q.btn.click();
+      return q.op;
+    },
+    quizHint: (figId) => quizzes.find((x) => x.el.id === figId).el.dataset.hint || null,
+    face: (figId, face) => { const f = faces.find((x) => x.box.closest("figure").id === figId); if (face) f.set(face); return f.box.dataset.face; },
     // 쪽을 건드리지 않고 워커에 견본 하나를 묻는다. 자체 검사가 빌드의 견본과 견준다
     job: (id, slotsReq, expect) => engine.submit("selftest:" + id, id, { slots: slotsReq, expect: expect || null }, () => {}),
     stop: (id) => engine.stop(id),

@@ -1353,3 +1353,56 @@ def proof_sheet(text, fig, base=None):
         nl = "\n" if k < len(lines) - 1 or text.endswith("\n") else ""
         out.append(f'<span class="{cls}" id="{fig}-p{k + 1}"{style}>{body}{nl}</span>')
     return f'<pre class="out" id="{fig}-proof">' + "".join(out) + "</pre>"
+
+
+# ───────────────────────── 연습: 힌트, 정답 대조 문항, 두 얼굴 (5단계 PG-07b) ─────────────────────────
+#
+# 글(힌트의 say, 문항의 물음과 보기와 풀이)은 부르는 쪽(press/build.py)이 원고의 인라인 꼴로 이미 찍어 넘긴다(HTML). 여기서는
+# 자리를 짜기만 한다. 스크립트가 없어도 읽힌다: 인쇄 상태의 힌트가 보이고, 문항의 보기와 접은 풀이가 있다. 고른 답을 판정하고
+# 힌트를 바꾸는 일은 static/book.js 가 빌드의 판정표(site/engine/proofs.json)나 워커의 채점으로 한다.
+
+
+def hints_html(items, fig, shown):
+    """힌트의 자리(설계 6.3절: 위에서부터 처음 맞는 것 하나만 보인다). items 는 [(힌트 id, HTML)] 이고 shown 은 인쇄 상태에
+    보일 힌트의 id(합격이면 "pass", 없으면 None)다. 인쇄 상태에는 그 문단 하나만 찍고, 모든 문단(힌트마다 하나와 합격의 문단)은
+    <template> 에 둔다. 찍힌 쪽에 감춘 글이 없고(PG-06d), static/book.js 가 판정에 따라 template 의 문단 하나를 보인다."""
+    para = {hid: f'<p class="hint" data-hint="{esc(hid)}"><span class="lab">힌트</span> {body}</p>' for hid, body in items}
+    para["pass"] = '<p class="hint pass" data-hint="pass"><span class="lab">합격</span></p>'
+    return (f'<div class="hints" id="{esc(fig)}-hints" aria-live="polite">{para.get(shown, "") if shown else ""}'
+            f'<template>{"".join(para.values())}</template></div>')
+
+
+KEYS = "①②③④⑤⑥⑦⑧⑨⑩"
+
+
+def quiz_html(quiz, fig, lesson):
+    """정답 대조 문항(설계 6.3절 2). form 이 choose 면 문항마다 물음과 보기의 목록과 접은 풀이, mark 면 물음 하나와 항목의 목록과
+    접은 풀이다. 찍힌 쪽에는 조작이 없다(PG-06d: 단추와 입력은 스크립트가 붙인다). static/book.js 가 보기마다 고르는 칸(choose 는
+    라디오, mark 는 체크 상자: 고르면 values 의 첫 값, 고르지 않으면 둘째 값)과 [답 내기]를 붙인다."""
+    fid = esc(fig)
+    out = [f'<div class="quiz" id="{fid}-quiz" data-form="{esc(quiz["form"])}" data-lesson="{esc(lesson)}">']
+    if quiz["form"] == "choose":
+        for n, it in enumerate(quiz["items"], 1):
+            iid = esc(it["id"])
+            out.append(f'<div class="qi" data-item="{iid}"><p class="qa" id="{fid}-{iid}-ask"><span class="no">{n}.</span> {it["ask"]}</p>'
+                       f'<ul class="opts">')
+            for o in it["options"]:
+                out.append(f'<li class="opt" data-value="{esc(o["key"])}"><span class="key">{esc(o["key"])}</span> <span class="ot">{o["text"]}</span></li>')
+            out.append(f'</ul><details class="explain"><summary>풀이</summary><p>{it["explain"]}</p></details></div>')
+    else:
+        on, off = quiz["values"]
+        out.append(f'<div class="qi marks" data-on="{esc(on)}" data-off="{esc(off)}"><p class="ask" id="{fid}-ask">{quiz["ask"]}</p><ul class="opts">')
+        for n, it in enumerate(quiz["items"]):
+            out.append(f'<li class="opt" data-item="{esc(it["id"])}" data-value="{esc(on)}"><span class="key">{KEYS[n]}</span>'
+                       f' <span class="ot">{it["text"]}</span></li>')
+        out.append('</ul><details class="explain"><summary>풀이</summary>'
+                   + "".join(f'<p>{it["explain"]}</p>' for it in quiz["items"]) + "</details></div>")
+    out.append("</div>")
+    return "".join(out)
+
+
+def faces_html(fig, source, typeset_html):
+    """두 얼굴(설계 3.3절): 원문(먼저 보인다)과 조판. 스크립트가 없으면 조판은 접어 둔 <details> 이고, static/book.js 가 이것을
+    [조판 | 원문] 전환으로 바꾼다. 어느 얼굴을 보았는지는 data-face 에 남는다(PG-07f 의 독해 기록이 읽는다)."""
+    return (f'<div class="faces" id="{esc(fig)}-faces" data-face="source"><div class="face src-face">{source}</div>'
+            f'<details class="face ts-face"><summary>조판</summary>{typeset_html}</details></div>')
