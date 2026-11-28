@@ -37,6 +37,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 
 from tests.conformance import GOETHE_LANG, PACKAGE, PROTOTYPE, TIMEOUT
 
@@ -218,9 +219,11 @@ def run_session(work, box, entry):
     return problems
 
 
-def check_chapter(name, entries, manifest):
-    """장 하나의 상자들을 manifest 의 항목과 견주고 돌린다. 문제의 글 목록(앞에 '<장>:<줄>')."""
-    text = read(os.path.join(GUIDE, name))
+def check_chapter(name, entries, manifest, text=None):
+    """장 하나의 상자들을 manifest 의 항목과 견주고 돌린다. 문제의 글 목록(앞에 '<장>:<줄>').
+
+    text 를 주면 원고의 파일 대신 그 글을 본다(시험이 원고를 일부러 틀리게 고쳐 볼 때)."""
+    text = read(os.path.join(GUIDE, name)) if text is None else text
     bs = boxes(text)
     problems = []
     if len(bs) != len(entries):
@@ -384,14 +387,23 @@ def check_markdown(names):
     return problems
 
 
-def problems(names=None):
+def problems(names=None, jobs=None):
+    """모든 검사의 문제 목록. 장마다(와 예시 폴더의 검사) 따로 돌 수 있어 jobs 개의 스레드로 나눠 돌린다.
+
+    장 안의 상자는 차례대로 돈다(session 의 after: previous 가 앞 상자에 기댄다)."""
     manifest = load_manifest()
+    everything = not names
     names = names or chapters()
     out = check_coverage(manifest) + check_markdown(names)
-    for name in names:
-        out += check_chapter(name, manifest["chapters"].get(name, []), manifest)
-    if not names or set(names) == set(chapters()):
-        out += check_folders(manifest)
+    jobs = jobs or min(8, os.cpu_count() or 1)
+    with ThreadPoolExecutor(max_workers=jobs) as pool:
+        futures = [pool.submit(check_chapter, name, manifest["chapters"].get(name, []), manifest)
+                   for name in names]
+        folders = pool.submit(check_folders, manifest) if everything else None
+        for f in futures:
+            out += f.result()
+        if folders is not None:
+            out += folders.result()
     return out
 
 

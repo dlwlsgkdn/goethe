@@ -8,8 +8,8 @@
   sh scripts/check.sh --module goethe-lang --module repo
   sh scripts/check.sh --list          무엇을 돌릴지만 보인다
 
-빠른 검사: 검사기 회귀 테스트, 시연 재현, 적합성 묶음, 문서 출력 검사, §8 표의 일치, 두 모듈의
-VERSION 과 CHANGELOG 의 일치, 커밋된 site/ 와 원본의 일치, 변경 조각의 스크립트 시험과 꼴, PR 규칙(pr-check).
+빠른 검사: 검사기 회귀 테스트, 시연 재현, 적합성 묶음, 문서 출력 검사, 언어 안내서의 예, §8 표의
+일치, 두 모듈의 VERSION 과 CHANGELOG 의 일치, 커밋된 site/ 와 원본의 일치, 변경 조각의 스크립트 시험과 꼴, PR 규칙(pr-check).
 전체 검사: 빠른 검사에 더해 goethe-lang 단위 시험(조각으로 나눠 동시에), playground 빌드의 시험,
 브라우저 selftest, 그리고 CI 의 Python 판 행렬(goethe-lang 3.9·3.13·3.14, press 3.9·3.14, 변경 조각 3.9)을
 찾을 수 있는 만큼 돌린다. 찾지 못한 판과 Playwright 가 없어 돌지 못한 selftest 는 "건너뜀"으로 요약에 남는다.
@@ -188,6 +188,8 @@ def checks():
               ["{py}", "-m", "tests.conformance"], cwd="goethe-lang", cost=60),
         Check("lang-doc-outputs", "goethe-lang", "문서 출력 검사",
               ["{py}", "-m", "tests.doc_outputs"], cwd="goethe-lang", cost=8),
+        Check("lang-guide", "goethe-lang", "언어 안내서(docs/language/)의 예와 검사기의 결과",
+              ["{py}", "-m", "tests.language_guide"], cwd="goethe-lang", cost=45),
         Check("lang-diag-table", "goethe-lang", "guide-ai.md §8 의 표와 진단 레지스트리의 일치",
               ["{py}", "tools/diagnostics_table.py", "--check"], cwd="goethe-lang", cost=2),
         Check("lang-unit", "goethe-lang", "단위 시험(적합성 묶음, 문서 출력 검사, 진단 레지스트리 따위)",

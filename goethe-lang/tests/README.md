@@ -7,6 +7,7 @@ python3 -m tests.conformance             적합성 묶음: 모든 사례를 돌�
 python3 -m tests.conformance <이름>...   이름을 준 사례만 돌립니다
 python3 -m tests.conformance --bless     실제 출력으로 기대 출력을 갱신합니다
 python3 -m tests.doc_outputs             문서 출력 검사: 문서에 옮긴 출력이 실제 출력과 맞는지 봅니다
+python3 -m tests.language_guide          언어 안내서(docs/language/)의 상자가 예시 파일, 검사기의 결과와 맞는지 봅니다
 python3 -m unittest discover -s tests -t .   위 두 도구 자체의 테스트와 진단 레지스트리의 테스트
 python3 tools/diagnostics_table.py --check   docs/guide-ai.md §8 의 표가 진단 레지스트리와 같은지 봅니다
 ```

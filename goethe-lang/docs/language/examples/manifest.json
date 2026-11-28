@@ -1453,6 +1453,237 @@
           "replace": "always\n  I1  for every shelf in shelfs: shelf.set_aside + shelf.given at most shelf.on_hand"
         }
       }
+    ],
+    "appendix-a-grammar.md": [
+      {
+        "starts": "어휘 파일",
+        "text": "문법 요약(EBNF 꼴). 파서에서 손으로 옮겼다"
+      },
+      {
+        "starts": "범위 파일",
+        "text": "문법 요약"
+      },
+      {
+        "starts": "기능 파일",
+        "text": "문법 요약"
+      },
+      {
+        "starts": "조건",
+        "text": "문법 요약"
+      }
+    ],
+    "appendix-b-words.md": [],
+    "appendix-c-commands.md": [],
+    "appendix-d-limits.md": [
+      {
+        "starts": "  I4  for every",
+        "snippet": {
+          "base": "ch12",
+          "file": "share_basket.goethe",
+          "replace": "  I4  for every basket in baskets: count of PickupNotice(basket) at most 1"
+        }
+      },
+      {
+        "starts": "entitiy Room",
+        "snippet": {
+          "base": "ch12",
+          "file": "pantry.goethe",
+          "before": "entity Line"
+        }
+      },
+      {
+        "starts": "  shelf beans:",
+        "snippet": {
+          "base": "ch12",
+          "file": "small.world",
+          "replace": "  shelf beans: on_hand 1"
+        }
+      },
+      {
+        "starts": "  received :",
+        "snippet": {
+          "base": "ch12",
+          "file": "share_basket.goethe",
+          "replace": "  received : Submit, Cancel, Collect, PickupExpired"
+        }
+      },
+      {
+        "starts": "  state    :",
+        "snippet": {
+          "base": "ch12",
+          "file": "share_basket.goethe",
+          "replace": "  state    : Basket.state, Shelf.set_aside, Shelf.given"
+        }
+      },
+      {
+        "starts": "lifecycle Basket.state",
+        "snippet": {
+          "base": "ch12",
+          "file": "share_basket.goethe",
+          "replace": "lifecycle Basket.state                    resting: Draft, Collected, Cancelled"
+        }
+      },
+      {
+        "starts": "      if broken: drop, emit Alert",
+        "snippet": {
+          "base": "ch12",
+          "file": "share_basket.goethe",
+          "replace": "      if broken: drop, emit Alarm"
+        }
+      },
+      {
+        "starts": "      if broken: shout",
+        "snippet": {
+          "base": "ch12",
+          "file": "share_basket.goethe",
+          "replace": "      if broken: emit Alarm"
+        }
+      },
+      {
+        "starts": "  I4  for every",
+        "snippet": {
+          "base": "ch12",
+          "file": "share_basket.goethe",
+          "replace": "  I4  for every basket in baskets: count of PickupNotice(basket) at most 1"
+        }
+      },
+      {
+        "starts": "policy",
+        "snippet": {
+          "base": "ch12",
+          "file": "share_basket.goethe",
+          "replace": "policy\n  none"
+        }
+      },
+      {
+        "starts": "  basket b3:",
+        "snippet": {
+          "base": "ch12",
+          "file": "small.world",
+          "replace": "  basket b3: beans x 1"
+        }
+      }
+    ],
+    "appendix-e-answers.md": [
+      {
+        "starts": "  state : one of",
+        "snippet": {
+          "base": "ch01",
+          "file": "pantry.goethe",
+          "replace": "  state : one of Draft, Ready"
+        }
+      },
+      {
+        "starts": "feature ShareBasket",
+        "snippet": {
+          "base": "ch01",
+          "file": "share_basket.goethe",
+          "whole": true,
+          "with_previous": true
+        }
+      },
+      {
+        "starts": "define empty",
+        "snippet": {
+          "base": "ch02",
+          "file": "pantry.goethe",
+          "append": true
+        }
+      },
+      {
+        "starts": "  basket b3:",
+        "snippet": {
+          "base": "ch03",
+          "file": "small.world",
+          "replace": "  basket b3: beans x 1"
+        }
+      },
+      {
+        "starts": "$ python3 $GOETHE check",
+        "session": {
+          "base": "ch03",
+          "exits": [
+            0
+          ],
+          "after": "previous"
+        }
+      },
+      {
+        "starts": "always",
+        "snippet": {
+          "base": "ch05",
+          "file": "share_basket.goethe",
+          "replace": "always\n  none"
+        }
+      },
+      {
+        "starts": "always",
+        "snippet": {
+          "base": "ch05",
+          "file": "share_basket.goethe",
+          "replace": "always\n  none"
+        }
+      },
+      {
+        "starts": "  | 1  |",
+        "snippet": {
+          "base": "ch07",
+          "file": "share_basket.goethe",
+          "replace": "  | 1  | Draft     | Submit         | fits(basket)     | Ready     | ItemHeld per line, PickupNotice        |"
+        }
+      },
+      {
+        "starts": "  L1  within",
+        "snippet": {
+          "base": "ch08",
+          "file": "share_basket.goethe",
+          "replace": "  L1  within 172800 seconds of PickupNotice(basket): basket.state is one of Collected, Cancelled"
+        }
+      },
+      {
+        "starts": "  A1  Collect",
+        "snippet": {
+          "base": "ch09",
+          "file": "share_basket.goethe",
+          "replace": "  A1  Collect: only after PickupNotice, at most 1 in total\n      if broken: drop, emit Alarm\n      requires monitored"
+        }
+      },
+      {
+        "starts": "  is free(shelf)",
+        "snippet": {
+          "base": "ch11",
+          "file": "pantry.goethe",
+          "replace": "  is free(shelf) at least line.quantity"
+        }
+      },
+      {
+        "starts": "$ grep -v",
+        "session": {
+          "base": "ch12",
+          "exits": [
+            0,
+            1
+          ]
+        }
+      },
+      {
+        "starts": "  | 4  |",
+        "snippet": {
+          "base": "ch13",
+          "file": "share_basket.goethe",
+          "replace": "  | 4  | Draft     | Collect, PickupExpired        | impossible since A1, T1 |"
+        }
+      },
+      {
+        "starts": "$ python3 $GOETHE diff",
+        "session": {
+          "base": "ch13",
+          "exits": [
+            1
+          ],
+          "after": "previous"
+        }
+      }
     ]
   }
 }
