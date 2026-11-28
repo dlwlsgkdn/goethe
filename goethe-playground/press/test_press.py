@@ -15,6 +15,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -1214,7 +1215,7 @@ class NewWritingTest(unittest.TestCase):
             for ph in heads:
                 self.assertEqual(ph.count('<a class="legend" href="reading.html#legend">범례</a>'), 1, (name, ph[:80]))
             n += len(heads)
-        self.assertEqual(n, 20)   # 도판 5-1, 6-1, 6-2, 7-1, 8-1 과 부록 나의 아홉 단계, 연습의 도판 여섯(4-1, 11-2~11-6. PG-07b)
+        self.assertEqual(n, 21)   # 도판 5-1, 6-1, 6-2, 7-1, 8-1 과 부록 나의 아홉 단계, 연습의 도판 여섯(4-1, 11-2~11-6. PG-07b), 감사 열 6-3(PG-07c)
 
     def test_sheet_3_1_is_the_whole_feature_with_the_questions_of_each_section(self):
         """도판 3-1: 3장의 "열어 놓고 따라 읽습니다" 문단 바로 뒤의 별지. 기능 전문의 조판(결과 없이)과 원문 보기이고, 절마다 원고의
@@ -1376,10 +1377,11 @@ class PageStyleTest(unittest.TestCase):
         self.assertIn("main { container: page / inline-size; }", self.css)
         css = re.sub(r"/\*.*?\*/", "", self.css, flags=re.S)
         css = re.sub(r"\s+", " ", css)
-        # 별지는 부록 가의 기능 파일과 3장의 도판 3-1(PG-06e)이다. 규칙마다 두 선택자를 같이 건다
+        # 별지는 부록 가의 기능 파일과 3장의 도판 3-1(PG-06e), 살아 있는 별지의 판들(.leaf. PG-07c)이다. 규칙마다 세 선택자를 같이 건다
 
         def sheet(tail=""):
-            return f".appendix .listing.feature > .ftype{tail}, figure.plate.sheet > .ftype{tail}"
+            return (f".appendix .listing.feature > .ftype{tail}, figure.plate.sheet > .ftype{tail}, "
+                    f"figure.plate.sheet > .leaf .ftype{tail}")
         self.assertIn("@container page (min-width: 768px) { " + sheet() + " { --num: 88px; }", css)   # 설계 3.7절의 768px 행부터
         self.assertIn(sheet(" .st:not(.nh)") + " { margin-left: calc(-1 * var(--num)); grid-template-columns: var(--num) minmax(0, 1fr); column-gap: 0; }", css)
         self.assertIn(sheet(" .scroll.lcwrap") + " { margin-left: calc(-1 * var(--num)); margin-right: 0; padding-left: calc(var(--num) - 40px); }", css)
@@ -3643,7 +3645,7 @@ class SlotSpecimenTest(unittest.TestCase):
             if name.endswith(".html"):
                 self.assertNotIn("fig-s-1", build.read_text(os.path.join(build.SITE, name)), name)
         plates = build.read_json(os.path.join(build.ENGINE_DIR, "plates.json"))["plates"]
-        self.assertEqual([p["id"] for p in plates], ["4-1", "5-1", "11-2", "11-3", "11-4", "11-6"])   # 연습의 도판(PG-07b)
+        self.assertEqual([p["id"] for p in plates], ["4-1", "5-1", "6-3", "11-2", "11-3", "11-4", "11-6"])   # 연습의 도판(PG-07b), 감사 열(PG-07c)
 
     def test_marks_carry_what_the_strip_draws(self):
         fig = re.search(r'<figure[^>]*>', self.spec["html"]).group(0)
@@ -3817,8 +3819,8 @@ class FontTest(unittest.TestCase):
         self.assertEqual([n for n, _ in build.book_fonts(chapters, live, js)], [n for n, _ in build.font_files()])
         pages, frags, scripts = build.glyph_inputs(chapters, live, js)
         self.assertEqual(sorted(pages), sorted(BOOK_PAGES))   # 책의 쪽 모두(PG-06a)
-        # 도판 5-1 의 견본 넷과 연습의 도판(PG-07b)의 견본 열다섯(4-1 둘, 11-2 셋, 11-3 셋, 11-4 넷, 11-6 셋)
-        self.assertEqual(len(frags), 4 + 15)
+        # 도판 5-1 의 견본 넷과 연습의 도판(PG-07b)의 견본 열다섯(4-1 둘, 11-2 셋, 11-3 셋, 11-4 넷, 11-6 셋), 감사 열(PG-07c)의 열 넷
+        self.assertEqual(len(frags), 4 + 15 + 4)
         bad = dict(chapters, **{"ch05.html": chapters["ch05.html"].replace("차례".encode("utf-8"), "차례뷁".encode("utf-8"))})
         with self.assertRaises(build.BuildError) as cm:
             build.book_fonts(bad, live, js)
@@ -3841,27 +3843,48 @@ class FontTest(unittest.TestCase):
 
 
 class BuildTest(unittest.TestCase):
+    """build.py --check 의 길(main): 커밋된 site/ 와의 일치, 다른 바이트, 빌드가 찍지 않은 파일.
+
+    빌드는 같은 프로세스에서 한 번만 돌리고(앞 시험들이 돌린 검사기의 결과를 다시 쓴다) 세 시험이 그 산출물을 함께 쓴다. 예전에는
+    별도 프로세스의 build.py --check 를 한 번 더 돌렸으나(3.9 에서 그 시험 하나가 약 170초), 같은 명령을 scripts/check.py 의 검사
+    pg-site(커밋된 site/ 와 원본의 일치)가 두 판(3.9, 3.14)의 별도 프로세스로 돌리므로 여기서는 돌리지 않는다(PG-07c. 빌드의 테스트가
+    check.sh 의 검사마다의 제한 20분에 가까워져서다). 남은 파일은 진짜 site/ 에 파일을 만들지 않고 산출물에서 한 파일을 빼서 본다
+    (같은 때에 다른 판의 build.py --check 가 돌아도 거짓으로 실패하지 않는다)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.built = build.build()
+        cls.report = build.citation_report()
+
+    def check(self, outputs=None):
+        built = self.built if outputs is None else (outputs, self.built[1])
+        out = io.StringIO()
+        with mock.patch.object(build, "build", lambda: built), \
+                mock.patch.object(build, "citation_report", lambda *a, **k: self.report), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            code = build.main(["--check"])
+        return code, out.getvalue()
+
     def test_check_passes_on_committed_site(self):
-        """커밋된 site/ 가 지금의 원본에서 찍은 것과 같다. 빌드는 결정적이다."""
-        p = subprocess.run([sys.executable, "-B", os.path.join(HERE, "build.py"), "--check"],
-                           stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-        self.assertEqual(p.returncode, 0, p.stdout.decode("utf-8") + p.stderr.decode("utf-8"))
+        """커밋된 site/ 가 지금의 원본에서 찍은 것과 같다."""
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+        self.assertIn("site/ 가 지금의 원본과 같습니다", out)
+
+    def test_check_flags_bytes_that_differ(self):
+        path = os.path.join(build.SITE, "ch06.html")
+        outputs = dict(self.built[0], **{path: self.built[0][path] + b"\n"})
+        code, out = self.check(outputs)
+        self.assertEqual(code, 1)
+        self.assertEqual([ln.strip() for ln in out.splitlines() if ln.startswith("  ")], ["다름  goethe-playground/site/ch06.html"])
 
     def test_check_flags_files_the_build_did_not_write(self):
         """빌드가 맡는 폴더에 남은 파일(옛 스크립트 따위)은 --check 가 잡는다."""
-        orphan = os.path.join(build.SITE, "static", "orphan-test.js")
-        with open(orphan, "w", encoding="utf-8") as fh:
-            fh.write("// 시험\n")
-        try:
-            # 같은 프로세스에서 돈다(앞 시험들이 돌린 검사기의 결과를 다시 쓴다. 연습의 증명(PG-07b)으로 빌드가 길어져서다).
-            # 별도 프로세스의 --check 는 바로 위 시험이 본다
-            out = io.StringIO()
-            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
-                code = build.main(["--check"])
-            self.assertEqual(code, 1)
-            self.assertIn("orphan-test.js", out.getvalue())
-        finally:
-            os.remove(orphan)
+        drop = os.path.join(build.SITE, "static", "book.js")
+        outputs = {k: v for k, v in self.built[0].items() if k != drop}
+        code, out = self.check(outputs)
+        self.assertEqual(code, 1)
+        self.assertIn("남음  goethe-playground/site/static/book.js (빌드가 찍지 않은 파일)", out)
 
     def test_site_engine_is_byte_copy(self):
         manifest = build.read_json(os.path.join(build.ENGINE_DIR, "manifest.json"))
@@ -4103,6 +4126,136 @@ class LessonTest(unittest.TestCase):
             j = slots.plate_job(p, {"stock-b": {"value": 0}}, root)
         self.assertEqual(j["lesson"]["hint"], "4-2")
         self.assertFalse(j["lesson"]["pass"])
+
+
+
+class AuditColumnTest(unittest.TestCase):
+    """6장의 감사 열(5단계 조건 3, PG-07c. cur 3절 레슨 11): 빈 장부에서 check, test, monitor 를 하나씩 더하며 다시 돌린 감사의 열.
+    미달이 8 → 5 → 2 → 0 으로 준다. 워커는 test --impl 과 감사가 다시 돌리는 test 를 돌리지 못하므로 빌드가 열마다의 결과를
+    plates.json 에 싣고 책은 그것을 놓는다(연습 6 과 같은 꼴)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.h = build.read_text(os.path.join(build.SITE, "ch06.html"))
+        cls.plate = next(p for p in build.read_json(os.path.join(build.ENGINE_DIR, "plates.json"))["plates"] if p["id"] == "6-3")
+        cls.group = next(g for g in build.read_json(os.path.join(build.ENGINE_DIR, "selftest.json"))["plates"] if g["plate"] == "6-3")
+        cls.fig = re.search(r'<figure class="plate column" id="fig-6-3".*?</figure>', cls.h, re.S).group(0)
+        cls.imp = next(c for c in build.read_json(build.IMPOSITION)["chapters"] if c["chapter"] == 6)["columns"][0]
+
+    def test_unmet_falls_eight_five_two_zero(self):
+        self.assertTrue(self.plate["column"])
+        self.assertNotIn("files", self.plate)   # 워커에 보내지 않는다
+        self.assertEqual([s["unmet"] for s in self.plate["stages"]], [8, 5, 2, 0])
+        self.assertEqual([s["exits"] for s in self.plate["stages"]], [[1], [0, 1], [0, 0, 1], [0, 0, 0, 0]])
+        self.assertEqual(self.plate["heads"], ["빈 장부", "check", "test", "monitor"])
+        self.assertTrue(self.group["column"])
+        self.assertEqual([s["stage"] for s in self.group["samples"]], [0, 1, 2, 3])
+        last = self.group["samples"][-1]["expected"]["stdout"]
+        self.assertIn("결과: 통과. 문장 9개 가운데 8개가 요구한 증거를 갖췄고, 1개(A2)는 증거 없이 신뢰합니다.", last)
+        self.assertIn("결과: 실패. 요구 증거 미달 8건.", self.group["samples"][0]["expected"]["stdout"])
+
+    def test_the_column_follows_plate_six_two(self):
+        k = self.h.index('<figure class="plate" id="fig-6-2"')
+        end = self.h.index("</figure>", k) + len("</figure>")
+        self.assertEqual(self.h.index('<figure class="plate column" id="fig-6-3"'), end + 1)
+        self.assertNotIn("data-plate=", self.fig)   # 자리가 있는 도판이 아니다(워커에 묻지 않는다)
+
+    def test_printed_state_is_every_column_and_the_last_audit(self):
+        """인쇄 상태: 열 넷(빈 장부, check, test, monitor), 문장마다의 상태, 끝 행의 미달 건수, 마지막 감사의 판정 줄과 교정지."""
+        heads = re.findall(r'<th scope="col" data-stage="(\d)">(.*?)</th>', self.fig)
+        self.assertEqual([k for k, _ in heads], ["0", "1", "2", "3"])
+        self.assertEqual(text_of(heads[0][1]), "빈 장부")
+        self.assertEqual([text_of(h) for _k, h in heads[1:]], ["check", "test", "monitor"])
+        foot = re.search(r"<tfoot>.*?</tfoot>", self.fig).group(0)
+        self.assertEqual(re.findall(r'<td data-stage="\d">(\d+)건</td>', foot), ["8", "5", "2", "0"])
+        rows = dict(re.findall(r'<tr id="fig-6-3-c([^"]+)">(.*?)</tr>', self.fig))
+        self.assertEqual(list(rows), ["lifecycle", "A1", "A2", "I1", "I2", "I3", "I4", "I5", "L1"])
+        status = lambda sid: re.findall(r'<td data-stage="\d"><span class="lab[^"]*">([^<]+)</span></td>', rows[sid])  # noqa: E731
+        self.assertEqual(status("lifecycle"), ["미달", "미달", "충족", "충족"])
+        self.assertEqual(status("A1"), ["미달", "미달", "미달", "충족"])
+        self.assertEqual(status("A2"), ["신뢰"] * 4)
+        self.assertEqual(status("I1"), ["미달", "충족", "충족", "충족"])
+        self.assertEqual(status("L1"), ["미달", "미달", "미달", "충족"])
+        self.assertEqual(rows["A1"].count('class="lab spot"'), 3)   # 미달만 별색
+        last = self.group["samples"][-1]["expected"]
+        self.assertEqual(page(self.fig).texts["fig-6-3-proof"], last["stdout"])
+        self.assertIn(last["html"]["verdict"], self.fig)
+        self.assertIn(last["html"]["head"], self.fig)
+        self.assertNotIn("pl chg", self.fig)   # 인쇄 상태의 교정지에는 세로줄이 없다
+
+    def test_each_stage_marks_the_lines_that_changed_from_the_column_before(self):
+        st = self.plate["stages"]
+        self.assertNotIn("pl chg", st[0]["html"]["proof"])
+        for k in (1, 2, 3):
+            self.assertIn("pl chg", st[k]["html"]["proof"], k)
+            self.assertEqual(st[k]["html"]["proof"], typeset.proof_sheet(self.group["samples"][k]["expected"]["stdout"], "fig-6-3",
+                                                                         self.group["samples"][k - 1]["expected"]["stdout"]))
+        self.assertIn("앞서 <code", st[3]["html"]["head"])
+        self.assertNotIn("앞서", st[0]["html"]["head"])
+        self.assertIn('<a class="legend" href="reading.html#legend">범례</a>', st[0]["html"]["head"])
+
+    def test_bad_columns_stop_the_build(self):
+        cases = [
+            (dict(self.imp, expect=[8, 5, 2]), "expect 는 열마다"),
+            (dict(self.imp, steps=["audit place_order.goethe"]), "증거를 쌓는 명령"),
+            (dict(self.imp, audit="check place_order.goethe"), "audit 명령"),
+            (dict(self.imp, steps=["check place_order.goethe", "check other.goethe"]), "예시에 없는 파일"),
+            (dict(self.imp, expect=[8, 5, 2, 1]), "미달 건수가 [8, 5, 2, 0]"),
+        ]
+        for col, msg in cases:
+            with self.subTest(msg=msg):
+                with self.assertRaises(build.BuildError) as cm:
+                    build.column_html(col, "시험")
+                self.assertIn(msg, str(cm.exception))
+
+
+class VersionsLeafTest(unittest.TestCase):
+    """연습 5 의 전환 도판(5단계 PG-07c. 설계 3.7절): 살아 있는 별지에 판 둘(원본, v2)을 같은 자리에 두고, 판마다 두 얼굴(조판이
+    먼저)과 달라진 줄의 번호를 싣는다. 승인된 글(물음, 항목, 풀이, 힌트)은 그대로다(LessonTest 의 승인본 해시)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.h = build.read_text(os.path.join(build.SITE, "ch11.html"))
+        cls.fig = re.search(r'<figure class="plate lesson sheet" id="fig-11-5".*?</figure>', cls.h, re.S).group(0)
+
+    def test_version_changes_are_the_lines_that_differ(self):
+        self.assertEqual(build.version_changes("a\nb\nc\n", "a\nB\nc\n"), ([2], [2]))
+        self.assertEqual(build.version_changes("a\nb\nc", "a\nc"), ([2], []))
+        self.assertEqual(build.version_changes(example("place_order.goethe"), example("place_order_v2.goethe")), ([30, 31, 48], [30, 47]))
+
+    def test_the_leaf_carries_both_versions_in_one_place(self):
+        vers = re.findall(r'<(div|details) class="ver" data-ver="(\d)" data-file="([^"]+)" data-label="([^"]+)" data-chg="([^"]*)">', self.fig)
+        self.assertEqual(vers, [("div", "0", "place_order.goethe", "원본", "30 31 48"),
+                                ("details", "1", "place_order_v2.goethe", "v2", "30 47")])
+        self.assertIn('<div class="leaf" id="fig-11-5-leaf" data-version="0">', self.fig)
+        # 판마다 두 얼굴: 조판이 먼저이고 원문은 접어 둔다. 원문은 파일과 글자까지 같다
+        for k, name in ((0, "place_order.goethe"), (1, "place_order_v2.goethe")):
+            self.assertIn(f'<div class="faces" id="fig-11-5-v{k}-faces" data-face="typeset"><div class="face ts-face"><div class="ftype" id="fig-11-5-v{k}-t">', self.fig)
+            self.assertEqual(page(self.fig).texts[f"fig-11-5-v{k}-src"], example(name).rstrip("\n") + "\n")
+        # v2 에는 11행이 없고 12행에 PaymentApproved 가 더해졌다
+        self.assertIn('id="fig-11-5-v0-t-r11"', self.fig)
+        self.assertNotIn('id="fig-11-5-v1-t-r11"', self.fig)
+        # 세로줄은 답을 낸 뒤에 static/book.js 가 긋는다: 찍힌 쪽에는 없다
+        self.assertNotIn(' chg"', self.fig.split('<div class="quiz"')[0])
+        self.assertNotIn('class="chg"', self.fig)
+        self.assertNotIn("<details class=\"srcview\">", self.fig.split('<div class="quiz"')[0])   # PG-07b 의 접은 원문 블록 둘을 대신한다
+
+    def test_the_quiz_hints_and_after_are_kept(self):
+        self.assertIn('data-quiz="ex05-review-a-change"', self.fig)
+        self.assertIn('<div class="after" data-after="answer">', self.fig)
+        self.assertEqual(self.fig.count('<div class="quiz"'), 1)
+        self.assertLess(self.fig.index('<div class="leaf"'), self.fig.index('<div class="quiz"'))
+
+    def test_bad_versions_stop_the_build(self):
+        les = build.read_lesson("ex05-review-a-change")
+        files = build.lesson_files(les, "시험")
+        for show, msg in ((dict(les["show"], labels=["원본"]), "이름 둘"),
+                          (dict(les["show"], sources=["place_order.goethe", "place_order.goethe"]), "기능 파일 둘"),
+                          (dict(les["show"], sources=["place_order.goethe", "small.world"]), "기능 파일을 싣습니다")):
+            with self.subTest(msg=msg):
+                with self.assertRaises(build.BuildError) as cm:
+                    build.versions_leaf(les, files, "fig-x", show, "시험")
+                self.assertIn(msg, str(cm.exception))
 
 
 if __name__ == "__main__":

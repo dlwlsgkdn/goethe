@@ -23,7 +23,7 @@ PR 마다는 돌지 않는다(최상위 CONVENTIONS.md 의 "검사").
      본명조(Noto Serif KR)의 조각이 실제로 받아져 쓰이고 받지 못한 글꼴이 없는지 본다(3단계 조건 6의 나머지. PG-05d).
   7. 책의 쪽 모두를 320px 폭(과 200% 확대에 맞먹는 640px 폭)으로 열어 쪽 전체의 가로 스크롤이 없는지(표와 코드 블록
      안은 예외), 읽기 설정을 펼친 채로도 그런지 보고, 부록 가와 3장(도판 3-1. PG-06e)을 1024px 폭으로 열어 별지(기능 파일 전체의 조판)의 진술 단이 판면(612px) 이상이고 별지가 창을
-     넘지 않는지 잰다. 읽기 설정으로 고른 지면이 book.js 없이 쪽 머리의 짧은 스크립트만으로 드는지 본다. 쪽마다 글(제목, 문단, 목록, 표, 원문, 교정지, 캡션)의 글자색과 지면색의 대비가 모두 4.5:1 이상인지 밝은 지면, 어두운 지면(기기의 설정),
+     넘지 않는지 잰다(11장의 연습 5 의 전환 도판도 같은 별지다. PG-07c). 읽기 설정으로 고른 지면이 book.js 없이 쪽 머리의 짧은 스크립트만으로 드는지 본다. 쪽마다 글(제목, 문단, 목록, 표, 원문, 교정지, 캡션)의 글자색과 지면색의 대비가 모두 4.5:1 이상인지 밝은 지면, 어두운 지면(기기의 설정),
      읽기 설정으로 고른 지면에서 잰다(10절 4단계 완료 조건 5. PG-06d).
   8. 스크립트를 끈 브라우저로 책의 쪽 모두를 390, 1024px 폭으로 열어 쪽의 글(제목, 문단, 목록, 표, 원문과 교정지, 도판의
      판정 줄)이 모두 그려지고, 스크립트가 붙이는 것(단추, 읽기 설정)이 없고, 쪽 사이의 고리가 모두 있는 쪽을 가리키는지
@@ -213,8 +213,8 @@ INSERT_JS = """(h) => { document.getElementById('fig-5-1').insertAdjacentHTML('a
 # PG-06d 가 더함. 도판 3-1 은 PG-06e)
 MARGIN_PAGES = [("ch05.html", "figure.plate"), ("ch06.html", "figure.plate"), ("appendix-b.html", "section.step"),
                 ("appendix-a.html", "div.ftype"), ("ch03.html", "div.ftype")]
-# 별지가 있는 쪽: 부록 가의 기능 파일들과 3장의 도판 3-1(PG-06e)
-SHEET_PAGES = ["appendix-a.html", "ch03.html"]
+# 별지가 있는 쪽: 부록 가의 기능 파일들과 3장의 도판 3-1(PG-06e), 11장의 연습 5 의 전환 도판(살아 있는 별지. PG-07c)
+SHEET_PAGES = ["appendix-a.html", "ch03.html", "ch11.html"]
 
 
 def specimen_html():
@@ -485,7 +485,8 @@ REFLOW_JS = """() => {
 }"""
 
 # 별지: 진술 단(별지의 내용 상자. 번호 단과 방주 단을 뺀 폭)과 별지 상자
-SHEET_JS = """() => [...document.querySelectorAll('.listing.feature > .ftype, figure.plate.sheet > .ftype')].map((e) => {
+SHEET_JS = """() => [...document.querySelectorAll('.listing.feature > .ftype, figure.plate.sheet > .ftype, figure.plate.sheet > .leaf .ftype')]
+  .filter((e) => e.getClientRects().length).map((e) => {
   const r = e.getBoundingClientRect(), c = getComputedStyle(e);
   const col = e.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight);
   const kids = [...e.querySelectorAll(':scope > *')].map((k) => k.getBoundingClientRect()).filter((k) => k.width);
@@ -514,13 +515,17 @@ CONTRAST_JS = """() => {
   return Object.assign(worst || {ratio: 0}, {n, body: `${body.color} / ${body.backgroundColor}`});
 }"""
 
-PAPER = {"light": "rgb(250, 247, 240)", "dark": "rgb(27, 26, 23)"}   # 설계 3.2절의 미색과 어두운 지면
+PAPER = {"light": "rgb(250, 247, 240)", "dark": "rgb(27, 26, 23)"}
+
+# 전환 도판(살아 있는 별지. PG-07c)의 둘째 판(v2)으로 바꾼다. 감춘 판은 재지 못하므로 별지의 측정은 두 판을 차례로 본다
+SHOW_V2_JS = """() => { const b = document.querySelectorAll('figure.plate.sheet > .leaf > .verview button')[1]; if (!b) return false; b.click(); return true; }"""   # 설계 3.2절의 미색과 어두운 지면
 
 # 별지의 문장 라벨(a.mn)이 놓인 곳: 1248px 부터는 별지의 방주 단(별지의 오른쪽 끝 - 24 - 288px), 그보다 좁으면 그 문장 아래
 # (진술 단의 첫 칸). 둘이 아니면 그 라벨을 낸다
 SHEET_LABELS_JS = """(three) => {
   const bad = [], seen = [];
-  for (const f of document.querySelectorAll('.listing.feature > .ftype, figure.plate.sheet > .ftype')) {
+  for (const f of document.querySelectorAll('.listing.feature > .ftype, figure.plate.sheet > .ftype, figure.plate.sheet > .leaf .ftype')) {
+    if (!f.getClientRects().length) continue;   // 전환 도판의 감춘 판
     const fr = f.getBoundingClientRect(), c = getComputedStyle(f);
     const colLeft = fr.left + parseFloat(c.paddingLeft);
     for (const a of f.querySelectorAll('.stmts a.mn')) {
@@ -588,6 +593,10 @@ def run_book_reflow(browser, base):
             page.evaluate(FONTS_READY_JS)
             sheets = page.evaluate(SHEET_JS)
             m = page.evaluate(REFLOW_JS)
+            if page.evaluate(SHOW_V2_JS):   # 전환 도판이면 v2 의 판도 잰다
+                sheets += page.evaluate(SHEET_JS)
+                m2 = page.evaluate(REFLOW_JS)
+                m = dict(m, scrollW=max(m["scrollW"], m2["scrollW"]), over=m["over"] + m2["over"])
             ok = (bool(sheets) and all(x["column"] >= 612 and x["left"] >= -0.5 and x["right"] <= m["w"] + 0.5 and not x["out"] for x in sheets)
                   and m["scrollW"] <= m["w"] and not m["over"])
             out.append({"name": name, "ok": ok, "detail": " · ".join(
@@ -607,6 +616,9 @@ def run_book_reflow(browser, base):
                 page.goto(base + sp)
                 page.evaluate(FONTS_READY_JS)
                 m = page.evaluate(SHEET_LABELS_JS, three)
+                if page.evaluate(SHOW_V2_JS):   # 전환 도판이면 v2 의 판의 라벨도 잰다
+                    m2 = page.evaluate(SHEET_LABELS_JS, three)
+                    m = {"bad": m["bad"] + m2["bad"], "n": m["n"] + m2["n"], "xs": sorted(set(m["xs"]) | set(m2["xs"]))}
                 out.append({"name": name, "ok": m["n"] > 0 and not m["bad"],
                             "detail": f"라벨 {m['n']}개, x {m['xs']}" + (f" · 어긋남 {m['bad']}" if m["bad"] else "")})
             except Exception as e:  # noqa: BLE001

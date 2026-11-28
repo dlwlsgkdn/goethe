@@ -87,6 +87,7 @@
 """
 import argparse
 import contextlib
+import difflib
 import hashlib
 import html
 import html.parser
@@ -1148,14 +1149,18 @@ def assemble_figure(fid, caption, feat, lines, start, end, parts, argvs, runs, w
     printed = {"table": table, "verdict": typeset.verdict_line(result, text, fid),
                "outside": typeset.outside_line(result, text, fid, parts) if parts else "",
                "proof": typeset.proof_sheet(text, fid)}
-    before = (" · 앞서 " + ", ".join(f'<code lang="en" translate="no">{html_escape(" ".join(a))}</code>' for a in argvs[:-1])
-              if len(argvs) > 1 else "")
-    out += [printed["verdict"], printed["outside"],
-            f'<div class="proof"><p class="ph">교정지 · <code lang="en" translate="no">'
-            f'{html_escape("python3 goethe.py " + " ".join(argvs[-1]))}</code>{before}{legend_link(legend)}</p>{printed["proof"]}</div>']
+    out += [printed["verdict"], printed["outside"], f'<div class="proof">{proof_head(argvs, legend)}{printed["proof"]}</div>']
     html_ = (f'<figure class="plate" id="{fid}" data-src="{html_escape(show_file)}'
              + (f':{start}-{end}' if parts else "") + f'"{live_attrs}>' + "".join(p for p in out if p) + "</figure>")
     return html_, printed
+
+
+def proof_head(argvs, legend=None):
+    """교정지의 머리: 마지막 명령(python3 goethe.py …), 앞서 돈 명령들, 범례 링크."""
+    before = (" · 앞서 " + ", ".join(f'<code lang="en" translate="no">{html_escape(" ".join(a))}</code>' for a in argvs[:-1])
+              if len(argvs) > 1 else "")
+    return (f'<p class="ph">교정지 · <code lang="en" translate="no">{html_escape("python3 goethe.py " + " ".join(argvs[-1]))}</code>'
+            f'{before}{legend_link(legend)}</p>')
 
 
 def figure_html(fig, where, live=None, legend=None, live_def=None, caption=None):
@@ -1241,6 +1246,91 @@ def figure_html(fig, where, live=None, legend=None, live_def=None, caption=None)
                  "argv": argv + ["--max-states", str(plate_max_states())], "files": files, "slots": specs, "printed": text}
         live.append({"plate": plate, "samples": live_plate(plate, printed, live_def["samples"], where)})
     return html_, src, sha256(read_bytes(path))
+
+
+# 6장의 감사 열(설계 3.4절 표의 8. 10절 5단계 조건 3, PG-07c. cur 3절 레슨 11): 장부를 비운 데서 증거를 한 명령씩 쌓으며 감사를
+# 다시 돌리고, 그 감사들을 열로 놓는다. 조판 지시서의 장마다 columns 가 적는다: {"id": "<장>-<번호>", "after": 붙일 자리,
+# "show": {dir, file}, "steps": 증거를 쌓는 명령들(check, test, monitor), "audit": 감사 명령, "expect": 열마다 미달 건수}.
+# 열 k 는 한 폴더(빈 장부)에서 steps 의 앞 k 개와 audit 을 차례로 돌린 것이다(figure_runs: 격리 실행 층과 별도 프로세스의 CLI 가
+# 명령마다 글자까지 같아야 한다). 쌓는 명령은 모두 종료 0(증거를 기록함)이어야 하고, 열마다의 미달 건수가 expect 와 다르면
+# 빌드가 멈춘다(조건 3의 8 → 5 → 2 → 0).
+#
+# 브라우저의 워커는 이 열을 돌리지 못한다. test --impl 은 구현을 별도 프로세스로 돌리고, audit 도 장부의 test 를 별도 프로세스로
+# 다시 돌려 확인하는데(goethe_lang/evidence.py 의 _test_apart) Pyodide 에는 프로세스가 없다(PG-07b 에서 워커의 test --impl 이
+# 종료 2 로 끝났다). 그래서 연습 6 과 같은 꼴로(PR #113 의 남은 질문 2, 프로젝트 세션이 권고안대로 정함) 빌드가 열마다의 결과
+# (판정 줄, 교정지 머리, 교정지)를 plates.json 의 그 도판(column: true)의 stages 에 싣고, 책(static/book.js)은 워커에 묻지 않고
+# 고른 열의 결과를 놓는다. 열 k(k ≥ 1)의 교정지는 열 k-1 의 교정지와 견줘 달라진 줄에 세로줄을 긋는다(설계 3.4절 4의 "직전 판").
+# 인쇄 상태는 모든 열이 보이고 마지막 열의 판정 줄과 교정지(세로줄 없음)다.
+
+COLUMN_KEYS = ("id", "after", "show", "steps", "audit", "expect")
+COLUMN_STEPS = ("check", "test", "monitor")   # 장부에 증거를 쌓는 명령(guide-human.md 6장)
+COLUMN_EMPTY = "빈 장부"                        # 첫 열(장부를 비운 데서의 감사)의 머리
+
+
+def column_html(col, where, live=None, legend=None):
+    """감사 열의 도판 하나. (HTML, 진술 파일의 저장소 경로, sha256) 을 돌려준다. live 에 목록을 주면 {plate, samples} 를 더한다
+    (plate 는 plates.json 에 싣는 열의 정의, samples 는 열마다의 견본으로 selftest.json 에 실린다)."""
+    need_keys(col, COLUMN_KEYS, COLUMN_KEYS, where)
+    show = col["show"]
+    need_keys(show, ("dir", "file"), ("dir", "file"), where)
+    if show["dir"] != "goethe-lang/prototype":
+        raise BuildError(f"{where}: 감사 열은 goethe-lang/prototype 의 예시로 돕니다: {show['dir']}")
+    path = os.path.join(PROTOTYPE, show["file"])
+    if not os.path.isfile(path):
+        raise BuildError(f"{where}: 진술 파일이 없습니다: {show['dir']}/{show['file']}")
+    names = example_names()
+    if not isinstance(col["steps"], list) or not col["steps"] or any(not isinstance(c, str) or not c.strip() for c in col["steps"]):
+        raise BuildError(f"{where}: steps 는 명령 글의 비지 않은 목록입니다.")
+    steps = [c.split() for c in col["steps"]]
+    audit = str(col["audit"]).split()
+    for a in steps + [audit]:
+        missing = [x for x in a[1:] if "." in x and not x.startswith("-") and x not in names]
+        if missing:
+            raise BuildError(f"{where}: 명령 {' '.join(a)} 이(가) 예시에 없는 파일을 씁니다: {', '.join(missing)}")
+        if show["file"] not in a:
+            raise BuildError(f"{where}: 명령 {' '.join(a)} 이(가) 도판의 진술 {show['file']} 을(를) 읽지 않습니다.")
+    bad = [a[0] for a in steps if a[0] not in COLUMN_STEPS]
+    if bad or audit[:1] != ["audit"]:
+        raise BuildError(f"{where}: steps 는 증거를 쌓는 명령({', '.join(COLUMN_STEPS)})이고 audit 은 audit 명령입니다.")
+    expect = col["expect"]
+    if not isinstance(expect, list) or len(expect) != len(steps) + 1 or any(type(n) is not int for n in expect):
+        raise BuildError(f"{where}: expect 는 열마다(빈 장부와 명령마다) 미달 건수입니다({len(steps) + 1}개).")
+    files = {n: read_text(os.path.join(PROTOTYPE, n)) for n in names}
+    fid = f"fig-{col['id']}"
+    stages = []
+    for k in range(len(steps) + 1):
+        argvs = steps[:k] + [audit]
+        runs = figure_runs(files, argvs, f"{where}의 열 {k + 1}")
+        for r in runs[:-1]:
+            if r["exit"] != 0:
+                raise BuildError(f"{where}: {' '.join(r['argv'])} 가 증거를 기록하지 않았습니다 (종료 코드 {r['exit']}).")
+        stages.append({"argvs": argvs, "runs": runs, "result": runs[-1]["result"], "text": runs[-1]["stdout"]})
+    got = [s["result"].get("unmet") for s in stages]
+    if got != expect:
+        raise BuildError(f"{where}: 열마다의 미달 건수가 {got} 입니다 (조판 지시서의 expect: {expect}).")
+    heads = [html_escape(COLUMN_EMPTY)] + [f'<code lang="en" translate="no">{html_escape(a[0])}</code>' for a in steps]
+    table = typeset.audit_column_html(fid, heads, [s["result"] for s in stages], stages[-1]["text"])
+    states = []
+    for k, s in enumerate(stages):
+        base = stages[k - 1]["text"] if k else None
+        states.append({"stage": k, "argvs": s["argvs"], "exits": [r["exit"] for r in s["runs"]], "unmet": s["result"]["unmet"],
+                       "stdout": s["text"],
+                       "html": {"verdict": typeset.verdict_line(s["result"], s["text"], fid), "head": proof_head(s["argvs"], legend),
+                                "proof": typeset.proof_sheet(s["text"], fid, base)}})
+    last = stages[-1]
+    cap = (f'<figcaption>도판 {html_escape(col["id"])} · <code lang="en" translate="no">{html_escape(show["file"])}</code>'
+           f' · <code lang="en" translate="no">{html_escape(" ".join(audit))}</code></figcaption>')
+    html_ = (f'<figure class="plate column" id="{fid}" data-column="{html_escape(col["id"])}" data-src="{html_escape(rel(path))}">'
+             + cap + table + typeset.verdict_line(last["result"], last["text"], fid)
+             + f'<div class="proof">{proof_head(last["argvs"], legend)}{typeset.proof_sheet(last["text"], fid)}</div></figure>')
+    if live is not None:
+        plate = {"id": col["id"], "fig": fid, "column": True, "feature": show["file"], "heads": [COLUMN_EMPTY] + [a[0] for a in steps],
+                 "stages": [{"stage": st["stage"], "unmet": st["unmet"], "exits": st["exits"], "html": st["html"]} for st in states]}
+        samples = [{"id": f"열 {st['stage'] + 1}", "title": f"열 {st['stage'] + 1}", "stage": st["stage"],
+                    "expected": {"exits": st["exits"], "stdout": st["stdout"], "unmet": st["unmet"], "html": st["html"]}}
+                   for st in states]
+        live.append({"plate": plate, "samples": samples})
+    return html_, rel(path), sha256(read_bytes(path))
 
 
 # 방주의 견본(4단계 조건 3): 2행의 조건을 틀리게 고쳐 한 행에 결과 넷이 몰리는 경우. 책에 싣지 않는다. 시험(test_press)이
@@ -1489,7 +1579,7 @@ def check_imposition(imp, where, parsed):
         need_keys(w, WRITING_KEYS, ("file", "source"), f"{where} 의 front {k + 1}")
         files.append(w["file"])
     for c in imp["chapters"]:
-        need_keys(c, ("chapter", "file", "before", "figures", "sheets", "lessons", "fences"), ("chapter", "file"), f"{where} 의 {c['chapter']}장")
+        need_keys(c, ("chapter", "file", "before", "figures", "columns", "sheets", "lessons", "fences"), ("chapter", "file"), f"{where} 의 {c['chapter']}장")
         if type(c["chapter"]) is not int or c["file"] != f"ch{c['chapter']:02d}.html":
             raise BuildError(f"{where} 의 {c['chapter']}장: 파일 이름은 ch{{두 자리 장 번호}}.html 입니다: {c['file']}")
         before = c.get("before", [])
@@ -1919,6 +2009,18 @@ def build_chapters(guide_text=None, imposition=None, live=None, proofs=None):
                 live.append(dict(g, chapter=c["file"]))
             after.setdefault(k, []).append(fig_html)
             sources.append((f"도판 {fig['id']}의 진술", fig_src, "", fig_sha))
+        for co in c.get("columns", []):
+            cow = f"{cw}의 도판 {co.get('id') if isinstance(co, dict) else co!r}"
+            need_keys(co, COLUMN_KEYS, COLUMN_KEYS, cow)
+            if not re.fullmatch(rf"{c['chapter']}-\d+", str(co["id"])):
+                raise BuildError(f"{cow}: 도판 번호는 '<장>-<번호>' 꼴입니다.")
+            k = find_anchor(blocks, co["after"], cow)
+            got = [] if live is not None else None
+            co_html, co_src, co_sha = column_html(co, cow, got, legend=legend)
+            for g in got or []:
+                live.append(dict(g, chapter=c["file"]))
+            after.setdefault(k, []).append(co_html)
+            sources.append((f"도판 {co['id']}의 진술", co_src, "", co_sha))
         for sh in c.get("sheets", []):
             sw = f"{cw}의 별지 {sh.get('id') if isinstance(sh, dict) else sh!r}"
             need_keys(sh, SHEET_KEYS, ("id", "after", "show"), sw)
@@ -1946,7 +2048,7 @@ def build_chapters(guide_text=None, imposition=None, live=None, proofs=None):
             sources += le_srcs
         for k, note in notes.get(c["file"], []):
             after.setdefault(k, []).append(note)
-        ids = [f["id"] for f in c.get("figures", []) + c.get("sheets", []) + c.get("lessons", [])]
+        ids = [f["id"] for f in c.get("figures", []) + c.get("columns", []) + c.get("sheets", []) + c.get("lessons", [])]
         if len(set(ids)) != len(ids):
             raise BuildError(f"{cw}: 도판 번호가 겹칩니다.")
         body = prose(blocks, after, c["chapter"])
@@ -2591,6 +2693,11 @@ def quiz_figure(les, files, fid, fig_id, runs, hints, where, legend=None):
                                         + src + "".join(also), typeset_html))
         cap = (f'<figcaption>도판 {html_escape(fig_id)} · 연습 {les["number"]} · <code lang="en" translate="no">{html_escape(show["file"])}</code> '
                f'1–{n}행</figcaption>')
+    elif face == "versions":
+        need_keys(show, ("face", "after", "sources", "labels"), ("face", "after", "sources", "labels"), f"{where} 의 show")
+        parts.append(versions_leaf(les, files, fid, show, where))
+        cap = (f'<figcaption>도판 {html_escape(fig_id)} · 연습 {les["number"]} · <code lang="en" translate="no">'
+               f'{html_escape(" ".join(les["runs"][-1]))}</code></figcaption>')
     elif face == "result":
         need_keys(show, ("face", "after", "sources"), ("face", "after"), f"{where} 의 show")
         srcs = []
@@ -2601,17 +2708,76 @@ def quiz_figure(les, files, fid, fig_id, runs, hints, where, legend=None):
         cap = (f'<figcaption>도판 {html_escape(fig_id)} · 연습 {les["number"]} · <code lang="en" translate="no">'
                f'{html_escape(" ".join(les["runs"][-1]))}</code></figcaption>')
     else:
-        raise BuildError(f"{where}: 문항만 있는 연습의 show.face 는 source 나 result 입니다: {face!r}")
+        raise BuildError(f"{where}: 문항만 있는 연습의 show.face 는 source, result, versions 가운데 하나입니다: {face!r}")
     after = ""
-    if face == "result":
+    if face in ("result", "versions"):
         r = runs[-1]
         after = ('<div class="after" data-after="answer">' + typeset.result_blocks(r["result"], r["stdout"], fid)
                  + typeset.verdict_line(r["result"], r["stdout"], fid)
                  + f'<div class="proof"><p class="ph">교정지 · <code lang="en" translate="no">'
                  f'{html_escape("python3 goethe.py " + " ".join(les["runs"][-1]))}</code>{legend_link(legend)}</p>'
                  f'{typeset.proof_sheet(r["stdout"], fid)}</div></div>')
-    return (f'<figure class="plate lesson" id="{fid}" data-quiz="{html_escape(les["id"])}"'
+    cls = "plate lesson sheet" if face == "versions" else "plate lesson"
+    return (f'<figure class="{cls}" id="{fid}" data-quiz="{html_escape(les["id"])}"'
             f' data-src="lessons/{html_escape(les["id"])}">' + cap + "".join(parts) + form + hints + after + "</figure>")
+
+
+# 살아 있는 별지와 전환 도판(설계 3.1절 (나), 3.3절, 3.7절. 10절 5단계 PG-07c). 파일 전체를 다루는 연습은 본문 단을 깨고 창 폭까지
+# 넓힌 별지(figure.plate.sheet. 4단계의 도판 3-1 과 같은 단 구성)에 싣는다. 4단계의 별지는 결과 없는 인쇄 상태이고, 살아 있는 별지는
+# 그 위에 연습의 조작(문항, 힌트, 답을 낸 뒤의 결과)과 전환을 얹는다. 어느 연습이 별지를 쓰는지는 설계가 정하지 않았다(권고는 연습
+# 5, 7, 8, 9). 이 단위는 연습 5 의 전환 도판을 싣는다: show 가 {"face": "versions", "sources": [원본, 바뀐 판], "labels": [두 이름]} 이면
+# 두 기능 파일을 같은 자리에서 바꿔 보는 별지(div.leaf)다(설계 3.7절: 조판된 표 둘은 어느 단에도 들지 않으므로 나란히 두지 않는다).
+# 판마다 기능 파일 전체의 조판(typeset.feature_html)과 원문 보기의 두 얼굴을 두고(설계 3.3절. 원문이 먼저인 것은 연습 1 뿐이라 조판이
+# 먼저다), 판마다 다른 판과 견줘 달라진 줄의 번호를 data-chg 에 적는다. static/book.js 가 [원본 | v2]와 [조판 | 원문] 전환을 붙이고
+# (스크롤 위치를 유지한다), 답을 낸 뒤에야 그 줄에 세로줄을 긋는다. 스크립트가 없으면 첫 판의 조판이 보이고 원문과 다른 판은 접혀
+# 있다.
+
+def version_changes(a, b):
+    """두 글의 줄을 견줘 판마다 달라진 줄의 번호(1부터) 목록 둘을 돌려준다(지워지거나 바뀐 줄, 더해지거나 바뀐 줄)."""
+    # 끝 줄바꿈 하나는 줄로 치지 않는다(원문 보기 source_block 과 같다)
+    la, lb = (t[:-1] if t.endswith("\n") else t for t in (a, b))
+    la, lb = la.split("\n"), lb.split("\n")
+    ca, cb = set(), set()
+    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, la, lb, autojunk=False).get_opcodes():
+        if tag != "equal":
+            ca.update(range(i1 + 1, i2 + 1))
+            cb.update(range(j1 + 1, j2 + 1))
+    return sorted(ca), sorted(cb)
+
+
+def versions_leaf(les, files, fid, show, where):
+    """전환 도판의 별지(div.leaf): 판마다 이름, 파일, 두 얼굴(조판이 먼저, 원문은 접어 둠). 첫 판만 펼쳐 둔다."""
+    names, labels = show["sources"], show["labels"]
+    if (not isinstance(names, list) or len(names) != 2 or not isinstance(labels, list) or len(labels) != 2
+            or any(not isinstance(x, str) or not x for x in names + labels) or len(set(names)) != 2):
+        raise BuildError(f"{where}: 전환 도판의 sources 와 labels 는 기능 파일 둘과 그 이름 둘입니다.")
+    if any(n not in files for n in names):
+        raise BuildError(f"{where}: 전환 도판의 파일이 연습의 files 에 없습니다: {names}")
+    chg = version_changes(files[names[0]], files[names[1]])
+    if not chg[0] and not chg[1]:
+        raise BuildError(f"{where}: 전환 도판의 두 판이 같습니다.")
+    out = [f'<div class="leaf" id="{fid}-leaf" data-version="0">']
+    for k, (name, label) in enumerate(zip(names, labels)):
+        text = files[name]
+        if not is_feature_file(name, text):
+            raise BuildError(f"{where}: 전환 도판에는 기능 파일을 싣습니다: {name}")
+        feat = lesson_feature(files, name, where)
+        lines = text.split("\n")
+        _f, states, glossary = feature_context(os.path.join(PROTOTYPE, les["files"][name]["from"]), where)
+        ts = typeset.feature_html(feat, lines, f"{fid}-v{k}-t", glossary=glossary, states=states)
+        check_feature_words(feat, lines, ts, where)
+        src, n = source_block(text, f"{fid}-v{k}-src")
+        head = (f'<span class="vl">{html_escape(label)}</span> · <code lang="en" translate="no">{html_escape(name)}</code> 1–{n}행')
+        faces = (f'<div class="faces" id="{fid}-v{k}-faces" data-face="typeset"><div class="face ts-face">{ts}</div>'
+                 f'<details class="face src-face"><summary>원문</summary>{src}</details></div>')
+        attrs = (f'class="ver" data-ver="{k}" data-file="{html_escape(name)}" data-label="{html_escape(label)}"'
+                 f' data-chg="{" ".join(str(x) for x in chg[k])}"')
+        if k == 0:
+            out.append(f'<div {attrs}><p class="vh">{head}</p>{faces}</div>')
+        else:
+            out.append(f'<details {attrs}><summary class="vh">{head}</summary>{faces}</details>')
+    out.append("</div>")
+    return "".join(out)
 
 
 # 조판자 주(설계 6.5절 끝. 5단계 PG-07b, 결정 72의 6): 원고의 CLI 전용 문장에 붙이는 새 글이다. 조판 지시서의 notes 가 적는다:
@@ -3631,7 +3797,7 @@ def build():
     sheets.update(build_guides())
     sheets.update(build_vocabularies())
     plates_json = dump_json({
-        "_about": "책의 살아 있는 도판(static/book.js)이 워커에 보내는 도판의 정의. 진술과 함께 읽는 파일, 지울 수 있는 행의 자리(줄과 그 줄의 원문), 인쇄 상태의 교정지 글이다. press/build.py 가 만든다. 손으로 고치지 않는다.",
+        "_about": "책의 살아 있는 도판(static/book.js)이 워커에 보내는 도판의 정의. 진술과 함께 읽는 파일, 지울 수 있는 행의 자리(줄과 그 줄의 원문), 인쇄 상태의 교정지 글이다. 감사 열(column 이 참인 것. 6장)은 워커에 보내지 않는다: 빌드가 열마다 네이티브로 돌린 결과(stages 의 판정 줄, 교정지 머리, 교정지)를 책이 그대로 놓는다. press/build.py 가 만든다. 손으로 고치지 않는다.",
         "plates": [g["plate"] for g in live],
     })
 
@@ -3644,7 +3810,8 @@ def build():
         "_about": "자체 검사(static/selftest.js)가 견줄 네이티브 CLI 출력. 들인 파일의 줄 끝과 BOM 이 CLI 와 같은 결과를 내는지 본다. 책의 살아 있는 도판(plates)은 견본마다 워커와 같은 함수(press/slots.py 의 plate_job)를 네이티브에서 돌린 교정지와 도판의 HTML 이다. specimens 는 책에 싣지 않는 자리의 견본(네 종류와 원문 입력)이고, 자체 검사가 5장에 넣어 같은 길로 견준다. press/build.py 가 만든다.",
         "cases": fidelity_cases(tree, frames, common["maxStates"]),
         "questionWatch": question_watch(frames),
-        "plates": [{"plate": g["plate"]["id"], "chapter": g["chapter"], "samples": g["samples"]} for g in live],
+        "plates": [dict({"plate": g["plate"]["id"], "chapter": g["chapter"], "samples": g["samples"]},
+                        **({"column": True} if g["plate"].get("column") else {})) for g in live],
         "specimens": [dict(slot_specimen(), chapter="ch05.html")],
     })
 

@@ -42,6 +42,8 @@
 // 뒤에야 보일 결과(div.after: 연습 5 의 diff)는 그때 보인다. 모든 문항에 답해야 [답 내기]가 눌린다. 연습 1 의 두 얼굴
 // (div.faces)은 [조판 | 원문] 전환이 되고, 원문이 먼저다(설계 3.3절, 6.4절). 스크립트가 없으면 인쇄 상태 그대로다.
 //
+// 감사 열(6장의 도판 6-3)과 전환 도판(연습 5 의 살아 있는 별지)은 아래 Column 과 Versions 의 머리 주석을 본다(5단계 PG-07c).
+//
 // 자체 검사(static/selftest.js)를 위한 인자는 ?selftest=1 과 함께일 때만 듣는다.
 //   manual=1  저절로 받지 않고 첫 누름에서 받는다(받는 중의 띠를 확실히 보려고)
 //   block=1   엔진을 막은 상태: Pyodide 를 같은 출처의 없는 주소에서 받게 해 받기가 실패한다
@@ -1025,6 +1027,8 @@ class Quiz {
     } catch (e) { got = undefined; }
     this.explains.forEach((d) => { d.hidden = false; });
     if (this.after) this.after.hidden = false;
+    const leaf = this.el.querySelector(".leaf");
+    if (leaf && leaf.versions) leaf.versions.reveal();
     if (got === undefined) { this.show(null); return { error: true }; }
     this.show(got);
     return { is: got, key };
@@ -1067,6 +1071,197 @@ function attachFaces(box) {
   return set;
 }
 
+// 전환 도판(연습 5. 설계 3.7절, 3.3절. 10절 5단계 PG-07c): 살아 있는 별지(figure.plate.sheet)의 div.leaf 에 판 둘(원본과 v2)이 있다.
+// 찍힌 쪽에서는 첫 판의 조판이 보이고 원문과 둘째 판은 접혀 있다. 이 스크립트는 [원본 | v2]와 [조판 | 원문] 전환을 붙인다. 판을
+// 바꿔도 창의 스크롤 위치(와 원문 블록의 가로 스크롤)는 그대로다: 같은 자리에서 바꿔 본다. 얼굴은 두 판이 같이 쓴다. 고른 판과 얼굴은
+// leaf 의 data-version, data-face 에 남는다(PG-07f 의 독해 기록이 읽는다). 달라진 줄(빌드가 판마다 data-chg 에 적은 줄 번호)의
+// 세로줄은 답을 낸 뒤에만 긋는다(reveal).
+let runheadTracked = false;
+function trackRunhead() {
+  if (runheadTracked) return;
+  runheadTracked = true;
+  const rh = document.querySelector(".runhead");
+  const set = () => document.documentElement.style.setProperty("--rh", (rh ? rh.offsetHeight : 0) + "px");
+  set();
+  if (rh && "ResizeObserver" in window) new ResizeObserver(set).observe(rh);
+}
+
+class Versions {
+  constructor(leaf) {
+    this.leaf = leaf;
+    this.fig = leaf.closest("figure");
+    leaf.versions = this;
+    this.vers = [...leaf.querySelectorAll(":scope > .ver")].map((v) => {
+      let box = v;
+      if (v.tagName === "DETAILS") {
+        box = el("div", "ver");
+        for (const a of v.getAttributeNames()) box.setAttribute(a, v.getAttribute(a));
+        const sum = v.querySelector(":scope > .vh");   // 접은 판의 머리(press/build.py 의 versions_leaf)
+        const head = el("p", "vh");
+        head.append(...sum.childNodes);
+        const rest = [...v.childNodes].filter((n) => n !== sum);
+        box.append(head, ...rest);
+        v.replaceWith(box);
+      }
+      const faces = box.querySelector(".faces");
+      const det = faces.querySelector("details.src-face");
+      const src = el("div", "face src-face");
+      [...det.childNodes].filter((n) => !(n.nodeType === 1 && n.tagName === "SUMMARY")).forEach((n) => src.append(n));
+      det.replaceWith(src);
+      return { box, faces, ts: faces.querySelector(".ts-face"), src,
+        chg: new Set((box.dataset.chg || "").split(" ").filter(Boolean).map(Number)) };
+    });
+    const mk = (text, on) => {
+      const b = el("button", "", text);
+      b.type = "button";
+      b.addEventListener("click", on);
+      return b;
+    };
+    this.vb = this.vers.map((v, k) => mk(v.box.dataset.label, () => this.version(k)));
+    this.fb = { typeset: mk("조판", () => this.face("typeset")), source: mk("원문", () => this.face("source")) };
+    // 전환은 별지를 읽는 동안 면주 바로 아래에 붙어 있다(비교하는 그 자리에서 바꾼다). 면주의 높이를 --rh 로 준다
+    const bar = el("p", "verview");
+    bar.append(this.vb[0], " | ", this.vb[1], " · ", this.fb.typeset, " | ", this.fb.source);
+    leaf.prepend(bar);
+    trackRunhead();
+    this.v = 0;
+    this.f = "typeset";
+    this.paint();
+  }
+
+  // 보이는 판의 가로 스크롤 블록들(원문 블록, 표의 블록)
+  scrollers(k) { return [...this.vers[k].box.querySelectorAll(".scroll")].filter((x) => x.offsetParent !== null); }
+
+  // 창의 스크롤 위치와, 보이던 블록의 가로 스크롤을 그대로 둔 채 fn 으로 바꾼다(같은 차례의 블록에 옮긴다)
+  keep(fn) {
+    const x = window.scrollX, y = window.scrollY;
+    const was = this.v;
+    const lefts = this.scrollers(was).map((sc) => sc.scrollLeft);
+    fn();
+    const now = this.scrollers(this.v);
+    now.forEach((sc, k) => { if (k < lefts.length) sc.scrollLeft = lefts[k]; });
+    window.scrollTo(x, y);
+  }
+
+  version(k) { this.keep(() => { this.v = k; this.paint(); }); }
+  face(f) { this.keep(() => { this.f = f; this.paint(); }); }
+
+  paint() {
+    this.vers.forEach((v, k) => {
+      v.box.hidden = k !== this.v;
+      v.faces.dataset.face = this.f;
+      v.ts.hidden = this.f !== "typeset";
+      v.src.hidden = this.f !== "source";
+      this.vb[k].setAttribute("aria-pressed", String(k === this.v));
+    });
+    this.fb.typeset.setAttribute("aria-pressed", String(this.f === "typeset"));
+    this.fb.source.setAttribute("aria-pressed", String(this.f === "source"));
+    this.leaf.dataset.version = String(this.v);
+    this.leaf.dataset.face = this.f;
+  }
+
+  // 답을 낸 뒤: 판마다 달라진 줄(조판의 행과 문장의 줄, 원문의 줄)에 세로줄
+  reveal() {
+    for (const v of this.vers) {
+      for (const n of v.box.querySelectorAll("[data-line]")) if (v.chg.has(Number(n.dataset.line))) n.classList.add("chg");
+    }
+    this.fig.dataset.answered = "1";
+  }
+}
+
+// 감사 열(6장의 도판 6-3. 설계 3.4절 표의 8, 10절 5단계 조건 3. PG-07c): 빈 장부에서 증거를 한 명령씩 쌓으며 다시 돌린 감사를
+// 열마다 놓은 표다. 인쇄 상태는 모든 열이 보이고 교정지는 마지막 열의 감사다. 이 스크립트는 열 머리(th[data-stage])를 단추로
+// 바꾼다. 열 k 를 누르면 그 열까지만 보이고(뒤의 열은 자리를 남긴 채 비운다) 판정 줄과 교정지가 그 열의 감사로 바뀐다. 한 번에
+// 한 명령씩 쌓으므로 지금 열의 다음 열까지만 누를 수 있고, 앞의 열로는 언제든 돌아간다. 워커에 묻지 않는다: 워커는 test --impl
+// 과 감사가 다시 돌리는 test 를 돌리지 못하므로(Pyodide 에는 프로세스가 없다) 빌드가 열마다 네이티브로 돌린 결과를 plates.json 의
+// 그 도판(column 이 참)의 stages 에 실어 두었다. 열 k(k ≥ 1)의 교정지는 앞 열의 교정지와 달라진 줄에 세로줄이 있다.
+class Column {
+  constructor(figure, engine) {
+    this.el = figure;
+    this.id = figure.dataset.column;
+    this.engine = engine;
+    this.heads = [...figure.querySelectorAll("table.column thead th[data-stage]")];
+    this.last = this.heads.length - 1;
+    this.stage = this.last;
+    this.state = "print";
+    this.note = "";
+    this.op = null;
+    this.seq = 0;
+    this.printed = {
+      verdict: figure.querySelector("p.verdict").outerHTML,
+      head: figure.querySelector(".proof > p.ph").outerHTML,
+      proof: figure.querySelector("pre.out").outerHTML,
+    };
+    const side = el("div", "side");
+    this.hint = el("p", "slotnote", "▸ 열 머리를 차례로 눌러 빈 장부에서 증거를 한 명령씩 쌓아 볼 수 있습니다.");
+    this.status = el("p", "engnote");
+    this.status.setAttribute("aria-live", "polite");
+    this.status.hidden = true;
+    side.append(this.hint, this.status);
+    figure.querySelector("figcaption").after(side);
+    this.buttons = this.heads.map((th, k) => {
+      const b = el("button", "stage");
+      b.type = "button";
+      b.dataset.stage = String(k);
+      b.append(...th.childNodes);
+      b.addEventListener("click", () => { this.op = this.select(k); });
+      th.append(b);
+      return b;
+    });
+    this.paint();
+  }
+
+  // 지금 열까지 보이고, 다음 열까지 누를 수 있다
+  paint() {
+    for (const c of this.el.querySelectorAll("table.column td[data-stage]")) c.classList.toggle("later", Number(c.dataset.stage) > this.stage);
+    this.buttons.forEach((b, k) => {
+      b.setAttribute("aria-pressed", String(k <= this.stage));
+      b.disabled = k > this.stage + 1;
+    });
+    this.el.dataset.stage = String(this.stage);
+    this.el.dataset.state = this.state;
+    this.status.hidden = !this.note;
+    this.status.textContent = this.note;
+  }
+
+  swap(html) {
+    const put = (sel, h) => { const now = this.el.querySelector(sel); now.replaceWith(fragment(h)); };
+    // 판정 줄은 role="status" 인 그 요소의 안만 바꾼다(새 요소로 갈면 화면 낭독기가 알리지 않는다. Plate 와 같다)
+    const v = fragment(html.verdict).firstElementChild;
+    this.el.querySelector("p.verdict").innerHTML = v.innerHTML;
+    put(".proof > p.ph", html.head);
+    put("pre.out", html.proof);
+  }
+
+  async select(k) {
+    if (k < 0 || k > this.last || k > this.stage + 1) return { refused: true };
+    const mine = ++this.seq;
+    const was = this.stage;
+    this.stage = k;
+    this.note = "";
+    this.paint();
+    let st;
+    try {
+      const d = await this.engine.loadData();
+      st = ((d.plates.get(this.id) || {}).stages || [])[k];
+    } catch (e) { st = undefined; }
+    if (mine !== this.seq) return { superseded: true };
+    if (!st) {
+      // 빌드가 실은 결과를 받지 못했다: 인쇄 상태로 되돌린 뒤에 알린다(설계 3.6절)
+      this.stage = this.last;
+      this.state = "print";
+      this.swap(this.printed);
+      this.note = FAILED_NOTE;
+      this.paint();
+      return { failed: true, from: was };
+    }
+    this.swap(st.html);
+    this.state = "proofed";
+    this.paint();
+    return { stage: k, unmet: st.unmet };
+  }
+}
+
 // ───────────────────────── 쪽 ─────────────────────────
 
 function eager() {
@@ -1089,8 +1284,11 @@ const engine = new Engine();
 // 탭이 죽으면 pagehide 가 오지 않는다.
 addEventListener("pagehide", () => { if (engine.state === "loading") session.del(LOADING_MARK); });
 const plates = [...document.querySelectorAll("figure.plate[data-plate][data-slots]")].map((el) => new Plate(el, engine));
+const versions = [...document.querySelectorAll("figure.plate.sheet > div.leaf")].map((leaf) => new Versions(leaf));
 const quizzes = [...document.querySelectorAll("figure.lesson[data-quiz]")].map((el) => new Quiz(el));
-const faces = [...document.querySelectorAll("div.faces")].map((box) => ({ box, set: attachFaces(box) }));
+// 전환 도판의 두 얼굴은 Versions 가 두 판에 같이 건다
+const faces = [...document.querySelectorAll("div.faces")].filter((box) => !box.closest(".leaf")).map((box) => ({ box, set: attachFaces(box) }));
+const columns = [...document.querySelectorAll("figure.plate[data-column]")].map((el) => new Column(el, engine));
 
 if (plates.length && eager() && "IntersectionObserver" in window) {
   const io = new IntersectionObserver((entries) => {
@@ -1143,6 +1341,22 @@ if (SELFTEST) {
       q.sync();
       q.btn.click();
       return q.op;
+    },
+    // 전환 도판: 판(0, 1)과 얼굴(typeset, source)을 실제 단추로 고른다. 지금의 판, 얼굴, 답을 냈는지, 세로줄의 수를 돌려준다
+    leaf: (figId, pick) => {
+      const v = versions.find((x) => x.fig.id === figId);
+      if (pick && pick.version !== undefined) v.vb[pick.version].click();
+      if (pick && pick.face) v.fb[pick.face].click();
+      return { version: v.v, face: v.f, answered: v.fig.dataset.answered === "1",
+        chg: v.vers.map((x) => [...x.box.querySelectorAll(".chg")].map((n) => Number(n.dataset.line))) };
+    },
+    // 감사 열: 열 k 를 누른다(실제 단추). 지금 열과 상태를 돌려준다
+    columns: columns.map((c) => c.id),
+    stage: (id, k) => {
+      const c = columns.find((x) => x.id === id);
+      if (k === undefined) return { stage: c.stage, state: c.state, note: c.note };
+      c.buttons[k].click();
+      return c.op;
     },
     quizHint: (figId) => quizzes.find((x) => x.el.id === figId).el.dataset.hint || null,
     face: (figId, face) => { const f = faces.find((x) => x.box.closest("figure").id === figId); if (face) f.set(face); return f.box.dataset.face; },

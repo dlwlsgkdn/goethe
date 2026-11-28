@@ -723,35 +723,67 @@ table.grid td.void .box { display: inline-block; width: 4ch; height: 1.1em; vert
   margin-left: calc((100% - var(--sheet) + var(--padr) - var(--padl)) / 2);
 }
 .appendix .listing.feature > details.srcview > .scroll, figure.plate.sheet > details.srcview > .scroll { padding: 0 16px; }
-.appendix .listing.feature > .ftype, figure.plate.sheet > .ftype { --num: 40px; padding: 8px 16px 8px calc(16px + var(--num)); container-type: inline-size; }
+/* 살아 있는 별지(5단계 PG-07c. 연습 5 의 전환 도판): 별지의 폭을 쓰는 것은 판들을 담은 .leaf 하나다. 그 안의 조판(.ftype)은 위
+   별지의 단 규칙(번호 단, 진술 단, 1248px 부터의 방주 단)을 그대로 받고, 폭은 .leaf 의 폭이다. 판의 머리와 전환, 원문 보기는
+   바깥 여백(16px, 640px 부터 24px)만큼 들인다 */
+figure.plate.sheet > .leaf {
+  box-sizing: border-box; width: var(--sheet); max-width: none;
+  margin-left: calc((100% - var(--sheet) + var(--padr) - var(--padl)) / 2);
+}
+figure.plate.sheet > .leaf .vh, figure.plate.sheet > .leaf > .verview, figure.plate.sheet > .leaf .src-face > .scroll,
+figure.plate.sheet > .leaf details.src-face > summary { padding: 0 16px; }
+figure.plate.sheet > .leaf .src-face > .scroll { margin: 0; }
+figure.plate.sheet > .leaf > .verview { position: sticky; top: var(--rh, 0px); z-index: 1; margin: 0 0 6px; padding-top: 4px; padding-bottom: 4px;
+  background: var(--paper); font-size: 14px; color: var(--sub); }
+figure.plate.sheet > .leaf > .verview button { font: inherit; color: var(--sub); background: none; border: 0; padding: 0 2px; min-height: 24px; cursor: pointer;
+  text-decoration: underline dotted 1px; text-underline-offset: 3px; }
+figure.plate.sheet > .leaf > .verview button[aria-pressed="true"] { color: var(--ink); text-decoration: none; }
+figure.plate.sheet > .leaf > .verview button:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+figure.plate.sheet > .leaf .ver[hidden], figure.plate.sheet > .leaf .face[hidden] { display: none; }
+figure.plate.sheet > .leaf .vh { margin: 8px 0 4px; font-size: 15px; line-height: 1.6; color: var(--sub); }
+figure.plate.sheet > .leaf details.ver > summary.vh, figure.plate.sheet > .leaf details.src-face > summary { cursor: pointer; font-size: 15px; color: var(--sub); }
+/* 달라진 줄(답을 낸 뒤): 왼쪽에 먹색 세로줄. 별색과 섞지 않는다(설계 3.2절 "독자가 고친 곳과 달라진 줄") */
+figure[data-answered] .leaf pre.src .l.chg, figure[data-answered] .leaf pre.stx .l.chg { box-shadow: inset 3px 0 0 var(--ink); }
+figure[data-answered] .leaf table.lc tr.chg > :first-child { box-shadow: inset 3px 0 0 var(--ink); }
+figure[data-answered] .leaf .ev.chg { box-shadow: -6px 0 0 -3px var(--ink); }
+@media (max-width: 639px) {
+  /* 쌓은 표(휴대 전화 폭)에서는 행의 블록 전체에 긋는다 */
+  figure[data-answered] .leaf table.lc tr.chg { box-shadow: inset 3px 0 0 var(--ink); }
+  figure[data-answered] .leaf table.lc tr.chg > :first-child { box-shadow: none; }
+}
+@media (min-width: 640px) {
+  figure.plate.sheet > .leaf .vh, figure.plate.sheet > .leaf > .verview, figure.plate.sheet > .leaf .src-face > .scroll,
+  figure.plate.sheet > .leaf details.src-face > summary { padding: 0 24px; }
+}
+.appendix .listing.feature > .ftype, figure.plate.sheet > .ftype, figure.plate.sheet > .leaf .ftype { --num: 40px; padding: 8px 16px 8px calc(16px + var(--num)); container-type: inline-size; }
 @media (min-width: 640px) {
   .appendix .listing.feature > details.srcview > .scroll, figure.plate.sheet > details.srcview > .scroll { padding: 0 24px; }
-  .appendix .listing.feature > .ftype, figure.plate.sheet > .ftype { padding: 8px 24px 8px calc(24px + var(--num)); }
+  .appendix .listing.feature > .ftype, figure.plate.sheet > .ftype, figure.plate.sheet > .leaf .ftype { padding: 8px 24px 8px calc(24px + var(--num)); }
 }
-.appendix .listing.feature > .ftype .scroll.lcwrap, figure.plate.sheet > .ftype .scroll.lcwrap { margin-left: calc(-1 * var(--num)); margin-right: 0; padding-left: calc(var(--num) - 40px); }
-.appendix .listing.feature > .ftype details.grid > .scroll, figure.plate.sheet > .ftype details.grid > .scroll { margin-right: 0; }
-.appendix .listing.feature > .ftype .stmts > pre.plain, figure.plate.sheet > .ftype .stmts > pre.plain, .appendix .listing.feature > .ftype .stmts > .st.nh, figure.plate.sheet > .ftype .stmts > .st.nh { margin-left: 0; }
-.appendix .listing.feature > .ftype .st:not(.nh), figure.plate.sheet > .ftype .st:not(.nh) { margin-left: calc(-1 * var(--num)); grid-template-columns: var(--num) minmax(0, 1fr); column-gap: 0; }
-.appendix .listing.feature > .ftype .st:not(.nh) > .sn, figure.plate.sheet > .ftype .st:not(.nh) > .sn { text-align: right; padding-right: 12px; }
+.appendix .listing.feature > .ftype .scroll.lcwrap, figure.plate.sheet > .ftype .scroll.lcwrap, figure.plate.sheet > .leaf .ftype .scroll.lcwrap { margin-left: calc(-1 * var(--num)); margin-right: 0; padding-left: calc(var(--num) - 40px); }
+.appendix .listing.feature > .ftype details.grid > .scroll, figure.plate.sheet > .ftype details.grid > .scroll, figure.plate.sheet > .leaf .ftype details.grid > .scroll { margin-right: 0; }
+.appendix .listing.feature > .ftype .stmts > pre.plain, figure.plate.sheet > .ftype .stmts > pre.plain, .appendix .listing.feature > .ftype .stmts > .st.nh, figure.plate.sheet > .ftype .stmts > .st.nh, figure.plate.sheet > .leaf .ftype .stmts > pre.plain, figure.plate.sheet > .leaf .ftype .stmts > .st.nh { margin-left: 0; }
+.appendix .listing.feature > .ftype .st:not(.nh), figure.plate.sheet > .ftype .st:not(.nh), figure.plate.sheet > .leaf .ftype .st:not(.nh) { margin-left: calc(-1 * var(--num)); grid-template-columns: var(--num) minmax(0, 1fr); column-gap: 0; }
+.appendix .listing.feature > .ftype .st:not(.nh) > .sn, figure.plate.sheet > .ftype .st:not(.nh) > .sn, figure.plate.sheet > .leaf .ftype .st:not(.nh) > .sn { text-align: right; padding-right: 12px; }
 /* 1000px 부터 판의 방주 단에 놓던 라벨은 별지에서는 별지의 방주 단(1248px 부터)에만 놓는다 */
-.appendix .listing.feature > .ftype table.lc :is(td, th):last-child, figure.plate.sheet > .ftype table.lc :is(td, th):last-child { position: static; }
+.appendix .listing.feature > .ftype table.lc :is(td, th):last-child, figure.plate.sheet > .ftype table.lc :is(td, th):last-child, figure.plate.sheet > .leaf .ftype table.lc :is(td, th):last-child { position: static; }
 /* 선택자를 둘로 나눠 쓴다. :is() 는 가장 무거운 인자의 무게를 받아 아래 1248px 의 문장 라벨 규칙을 이겨 버린다 */
-.appendix .listing.feature > .ftype table.lc:not(.wide) a.mn, figure.plate.sheet > .ftype table.lc:not(.wide) a.mn { position: static; width: max-content; max-width: 100%; margin: 2px 0 0; }
-.appendix .listing.feature > .ftype .stmts a.mn, figure.plate.sheet > .ftype .stmts a.mn { position: static; width: max-content; max-width: 100%; margin: 2px 0 0; }
+.appendix .listing.feature > .ftype table.lc:not(.wide) a.mn, figure.plate.sheet > .ftype table.lc:not(.wide) a.mn, figure.plate.sheet > .leaf .ftype table.lc:not(.wide) a.mn { position: static; width: max-content; max-width: 100%; margin: 2px 0 0; }
+.appendix .listing.feature > .ftype .stmts a.mn, figure.plate.sheet > .ftype .stmts a.mn, figure.plate.sheet > .leaf .ftype .stmts a.mn { position: static; width: max-content; max-width: 100%; margin: 2px 0 0; }
 @container page (min-width: 768px) {
-  .appendix .listing.feature > .ftype, figure.plate.sheet > .ftype { --num: 88px; }
+  .appendix .listing.feature > .ftype, figure.plate.sheet > .ftype, figure.plate.sheet > .leaf .ftype { --num: 88px; }
 }
 @media (max-width: 639px) {
   /* 쌓은 표는 번호 단에 내어 걸지 않고 진술 단의 글과 같은 칸에서 시작한다 */
-  .appendix .listing.feature > .ftype .scroll.lcwrap, figure.plate.sheet > .ftype .scroll.lcwrap { margin-left: 0; padding-left: 0; }
+  .appendix .listing.feature > .ftype .scroll.lcwrap, figure.plate.sheet > .ftype .scroll.lcwrap, figure.plate.sheet > .leaf .ftype .scroll.lcwrap { margin-left: 0; padding-left: 0; }
 }
 @container page (min-width: 1248px) {
-  .appendix .listing.feature > .ftype, figure.plate.sheet > .ftype { padding-right: calc(24px + 24px + 288px); }
+  .appendix .listing.feature > .ftype, figure.plate.sheet > .ftype, figure.plate.sheet > .leaf .ftype { padding-right: calc(24px + 24px + 288px); }
   /* 표의 블록(가로로 미는 곳)을 방주 단까지 넓혀 행의 라벨이 그 안에서 잘리지 않게 한다(도판의 .scroll 과 같다) */
-  .appendix .listing.feature > .ftype .scroll.lcwrap, figure.plate.sheet > .ftype .scroll.lcwrap { margin-right: calc(-1 * (24px + 288px)); }
-  .appendix .listing.feature > .ftype table.lc:not(.wide) :is(td, th):last-child, figure.plate.sheet > .ftype table.lc:not(.wide) :is(td, th):last-child { position: relative; }
-  .appendix .listing.feature > .ftype table.lc:not(.wide) a.mn, figure.plate.sheet > .ftype table.lc:not(.wide) a.mn { position: absolute; top: 3px; left: calc(100% + 100cqw + 24px - var(--tw)); width: 288px; max-width: none; margin: 0; }
-  .appendix .listing.feature > .ftype .stmts a.mn, figure.plate.sheet > .ftype .stmts a.mn { position: absolute; left: calc(100% + 24px); width: 288px; max-width: none; margin: 0; }
+  .appendix .listing.feature > .ftype .scroll.lcwrap, figure.plate.sheet > .ftype .scroll.lcwrap, figure.plate.sheet > .leaf .ftype .scroll.lcwrap { margin-right: calc(-1 * (24px + 288px)); }
+  .appendix .listing.feature > .ftype table.lc:not(.wide) :is(td, th):last-child, figure.plate.sheet > .ftype table.lc:not(.wide) :is(td, th):last-child, figure.plate.sheet > .leaf .ftype table.lc:not(.wide) :is(td, th):last-child { position: relative; }
+  .appendix .listing.feature > .ftype table.lc:not(.wide) a.mn, figure.plate.sheet > .ftype table.lc:not(.wide) a.mn, figure.plate.sheet > .leaf .ftype table.lc:not(.wide) a.mn { position: absolute; top: 3px; left: calc(100% + 100cqw + 24px - var(--tw)); width: 288px; max-width: none; margin: 0; }
+  .appendix .listing.feature > .ftype .stmts a.mn, figure.plate.sheet > .ftype .stmts a.mn, figure.plate.sheet > .leaf .ftype .stmts a.mn { position: absolute; left: calc(100% + 24px); width: 288px; max-width: none; margin: 0; }
 }
 .appendix .listing.feature details.srcview, figure.plate.sheet details.srcview { margin-top: 8px; }
 @media (min-width: 1000px) {
@@ -816,6 +848,28 @@ table.lc tr.res .cmp { font-family: var(--serif); white-space: normal; }
 .trust .th { margin: 0; font-weight: var(--w-head); }
 .trust ul { margin: 0; padding-left: 1.2em; }
 
+/* 감사 열 (3.4절 표의 8. 10절 5단계 조건 3, PG-07c. 6장의 도판 6-3): 빈 장부에서 증거를 한 명령씩 쌓은 감사를 열마다 놓는다.
+   끝 행은 열마다의 미달 건수다. static/book.js 가 열 머리를 단추로 바꾸고, 지금 열 뒤의 칸(.later)은 자리를 남긴 채 비운다
+   (열을 고를 때 표의 폭이 흔들리지 않게). 열 머리의 단추는 살아 있는 자리와 같은 점선 밑줄이고, 고른 열까지는 밑줄을 거둔다 */
+figure.plate[data-column] { position: relative; }
+/* 감사 열의 표는 방주 단까지 넓으므로 방주의 안내와 알림은 캡션 아래에 흐름대로 둔다(1000px 부터도 열 머리를 덮지 않게) */
+figure.plate[data-column] > .side { position: static; width: auto; margin: 0 0 8px; }
+table.tb.column { font-size: 15px; }
+table.tb.column caption { caption-side: top; padding: 0 0 6px; text-align: left; font-size: 14px; color: var(--sub); }
+table.tb.column td code { white-space: normal; overflow-wrap: anywhere; }
+table.tb.column [data-stage] { text-align: center; }
+table.tb.column tbody tr:last-child > * { border-bottom: 1px solid var(--rule); }
+table.tb.column tfoot th, table.tb.column tfoot td { border-bottom: 2px solid var(--ink); font-weight: var(--w-head); }
+table.tb.column .later > *, table.tb.column tfoot td.later { visibility: hidden; }
+table.tb.column button.stage {
+  font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 3px 4px; margin: -3px -4px; min-height: 24px;
+  text-decoration: underline dotted 1px var(--ink); text-underline-offset: 4px;
+}
+table.tb.column button.stage[aria-pressed="true"] { text-decoration: none; }
+table.tb.column button.stage:disabled { cursor: default; text-decoration: none; color: var(--sub); }
+table.tb.column button.stage:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+table.tb.column th:last-child button.stage { margin-right: 0; padding-right: 0; }   /* 끝 칸은 오른쪽 안쪽 여백이 없다: 표를 넘지 않게 */
+
 /* 해석 오류 (3.4절 표의 1): 조판하지 않은 원문, 그 줄 왼쪽에 별색 세로 괘선, 줄 아래에 검사기의 문장 */
 .perror pre.src .l.bad { border-left: 3px solid var(--spot); margin-left: -3px; }
 .perror pre.src .perr { display: block; padding-left: 4ch; white-space: normal; font-family: var(--serif); font-size: 15px; }
@@ -834,7 +888,7 @@ table.lc tr.res .cmp { font-family: var(--serif); white-space: normal; }
   }
   body { font-size: 10.5pt; line-height: 1.75; background: var(--paper); }
   /* 화면에서 px 로 둔 표와 결과의 글은 종이의 본문(10.5pt)보다 크지 않게 줄인다 */
-  .tb, .audit table.tb { font-size: 9.5pt; }
+  .tb, .audit table.tb, table.tb.column { font-size: 9.5pt; }
   table.lc tr.res td, .res, :is(.stmts, .places, .audit, .diff, .qs) .res, .cmp, .verdict, .usage, .exs, .diff { font-size: 9.5pt; }
   .trust { font-size: 10.5pt; }   /* 신뢰 목록은 본문 크기(설계 3.4절 표의 8) */
   /* 화면에서 본문(18px)보다 작게 둔 보조의 글(캡션, 자리, 요약 줄, 판권의 문단, 차례의 머리)도 종이의 본문보다 크지 않게 */
@@ -842,8 +896,11 @@ table.lc tr.res .cmp { font-family: var(--serif); white-space: normal; }
   .qs .qhead, .qs .qh, .places .pk, .tnote, .contents > .imprint, .contents > p.lede, .contents .others span, .colophon, .ftype p.ask { font-size: 9.5pt; }
   .contents > .stamp, .contents .book-toc ol { font-size: 10.5pt; }
   .quiz .qa, .quiz .ask, .quiz li.opt, .quiz label.opt, .hints .hint { font-size: 10.5pt; }   /* 연습의 문항과 힌트는 본문 크기 */
-  .quiz details.explain, .faces details.ts-face > summary, figure.lesson details.srcview > summary { font-size: 9.5pt; }
-  .runhead, details.reading, .pager, figure.plate .side, figure.plate .slots, .proof .view, .proof .band, .engnote, .quiz .answer, .faces .faceview { display: none !important; }
+  .quiz details.explain, .faces details.ts-face > summary, figure.lesson details.srcview > summary,
+  figure.plate.sheet > .leaf .vh, figure.plate.sheet > .leaf details.src-face > summary,
+  figure.plate.sheet > .leaf details.ver > summary.vh { font-size: 9.5pt; }
+  table.tb.column button.stage { text-decoration: none; }
+  .runhead, details.reading, .pager, figure.plate .side, figure.plate .slots, .proof .view, .proof .band, .engnote, .quiz .answer, .faces .faceview, .leaf > .verview { display: none !important; }
   main { padding-bottom: 0; }
   h1 { margin-top: 0; }
   a { text-decoration: none; }

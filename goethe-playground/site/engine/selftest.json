@@ -384,6 +384,87 @@
       ]
     },
     {
+      "chapter": "ch06.html",
+      "column": true,
+      "plate": "6-3",
+      "samples": [
+        {
+          "expected": {
+            "exits": [
+              1
+            ],
+            "html": {
+              "head": "<p class=\"ph\">교정지 · <code lang=\"en\" translate=\"no\">python3 goethe.py audit place_order.goethe</code> · <a class=\"legend\" href=\"reading.html#legend\">범례</a></p>",
+              "proof": "<pre class=\"out\" id=\"fig-6-3-proof\"><span class=\"pl\" id=\"fig-6-3-p1\">감사 보고: PlaceOrder   진술 해시 f34052ace40b   approved: human, 3 questions\n</span><span class=\"pl\" id=\"fig-6-3-p2\">\n</span><span class=\"pl\" id=\"fig-6-3-p3\">  문장      요구                상태  달성한 증거\n</span><span class=\"pl\" id=\"fig-6-3-p4\">  lifecycle checked, tested     미달  [없음]\n</span><span class=\"pl\" id=\"fig-6-3-p5\">  A1        monitored           미달  [없음]\n</span><span class=\"pl\" id=\"fig-6-3-p6\">  A2        assumed             신뢰  [증거 없음]\n</span><span class=\"pl\" id=\"fig-6-3-p7\">  I1        checked             미달  [없음]\n</span><span class=\"pl\" id=\"fig-6-3-p8\">  I2        checked, tested     미달  [없음]\n</span><span class=\"pl\" id=\"fig-6-3-p9\">  I3        checked             미달  [없음]\n</span><span class=\"pl\" id=\"fig-6-3-p10\">  I4        checked             미달  [없음]\n</span><span class=\"pl\" id=\"fig-6-3-p11\">  I5        checked, tested     미달  [없음]\n</span><span class=\"pl\" id=\"fig-6-3-p12\">  L1        checked, monitored  미달  [없음]\n</span><span class=\"pl\" id=\"fig-6-3-p13\">\n</span><span class=\"pl\" id=\"fig-6-3-p14\">신뢰 목록\n</span><span class=\"pl\" id=\"fig-6-3-p15\">  가정 2개: A1, A2   (그중 기계가 확인할 수 없는 것: A2)\n</span><span class=\"pl\" id=\"fig-6-3-p16\">  위임 2개: D1, D2\n</span><span class=\"pl\" id=\"fig-6-3-p17\">  관할 밖 1개: O1\n</span><span class=\"pl\" id=\"fig-6-3-p18\">  다른 기능에 넘긴 칸 1개: #8 → RefundOrder\n</span><span class=\"pl\" id=\"fig-6-3-p19\">  이 기능 밖의 문장에 기댄 것 1개 (확인하지 않음): I1 given Inventory.I2\n</span><span class=\"pl\" id=\"fig-6-3-p20\">\n</span><span class=\"pl\" id=\"fig-6-3-p21\" style=\"--h:8ch\">  주의  승인이 기록 파일 place_order.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 cb39515861ed 를 적으면 승인 뒤의 변경을 감사가 잡습니다\n</span><span class=\"pl\" id=\"fig-6-3-p22\">\n</span><span class=\"pl\" id=\"fig-6-3-p23\">결과: 실패. 요구 증거 미달 8건.\n</span></pre>",
+              "verdict": "<p class=\"verdict\" role=\"status\"><span class=\"lab\">결과: 실패</span> · <a href=\"#fig-6-3-p4\"><span class=\"lab spot\">미달 8</span></a> · <a href=\"#fig-6-3-p21\"><span class=\"lab\">주의 1</span></a></p>"
+            },
+            "stdout": "감사 보고: PlaceOrder   진술 해시 f34052ace40b   approved: human, 3 questions\n\n  문장      요구                상태  달성한 증거\n  lifecycle checked, tested     미달  [없음]\n  A1        monitored           미달  [없음]\n  A2        assumed             신뢰  [증거 없음]\n  I1        checked             미달  [없음]\n  I2        checked, tested     미달  [없음]\n  I3        checked             미달  [없음]\n  I4        checked             미달  [없음]\n  I5        checked, tested     미달  [없음]\n  L1        checked, monitored  미달  [없음]\n\n신뢰 목록\n  가정 2개: A1, A2   (그중 기계가 확인할 수 없는 것: A2)\n  위임 2개: D1, D2\n  관할 밖 1개: O1\n  다른 기능에 넘긴 칸 1개: #8 → RefundOrder\n  이 기능 밖의 문장에 기댄 것 1개 (확인하지 않음): I1 given Inventory.I2\n\n  주의  승인이 기록 파일 place_order.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 cb39515861ed 를 적으면 승인 뒤의 변경을 감사가 잡습니다\n\n결과: 실패. 요구 증거 미달 8건.\n",
+            "unmet": 8
+          },
+          "id": "열 1",
+          "stage": 0,
+          "title": "열 1"
+        },
+        {
+          "expected": {
+            "exits": [
+              0,
+              1
+            ],
+            "html": {
+              "head": "<p class=\"ph\">교정지 · <code lang=\"en\" translate=\"no\">python3 goethe.py audit place_order.goethe</code> · 앞서 <code lang=\"en\" translate=\"no\">check place_order.goethe</code> · <a class=\"legend\" href=\"reading.html#legend\">범례</a></p>",
+              "proof": "<pre class=\"out\" id=\"fig-6-3-proof\"><span class=\"pl\" id=\"fig-6-3-p1\">감사 보고: PlaceOrder   진술 해시 f34052ace40b   approved: human, 3 questions\n</span><span class=\"pl\" id=\"fig-6-3-p2\">\n</span><span class=\"pl\" id=\"fig-6-3-p3\">  문장      요구                상태  달성한 증거\n</span><span class=\"pl chg\" id=\"fig-6-3-p4\">  lifecycle checked, tested     미달  [checked up to small]\n</span><span class=\"pl\" id=\"fig-6-3-p5\">  A1        monitored           미달  [없음]\n</span><span class=\"pl\" id=\"fig-6-3-p6\">  A2        assumed             신뢰  [증거 없음]\n</span><span class=\"pl chg\" id=\"fig-6-3-p7\">  I1        checked             충족  [checked up to small]\n</span><span class=\"pl chg\" id=\"fig-6-3-p8\">  I2        checked, tested     미달  [checked up to small]\n</span><span class=\"pl chg\" id=\"fig-6-3-p9\">  I3        checked             충족  [checked up to small]\n</span><span class=\"pl chg\" id=\"fig-6-3-p10\">  I4        checked             충족  [checked up to small]\n</span><span class=\"pl chg\" id=\"fig-6-3-p11\">  I5        checked, tested     미달  [checked up to small]\n</span><span class=\"pl chg\" id=\"fig-6-3-p12\">  L1        checked, monitored  미달  [checked up to small]\n</span><span class=\"pl\" id=\"fig-6-3-p13\">\n</span><span class=\"pl\" id=\"fig-6-3-p14\">신뢰 목록\n</span><span class=\"pl\" id=\"fig-6-3-p15\">  가정 2개: A1, A2   (그중 기계가 확인할 수 없는 것: A2)\n</span><span class=\"pl\" id=\"fig-6-3-p16\">  위임 2개: D1, D2\n</span><span class=\"pl\" id=\"fig-6-3-p17\">  관할 밖 1개: O1\n</span><span class=\"pl\" id=\"fig-6-3-p18\">  다른 기능에 넘긴 칸 1개: #8 → RefundOrder\n</span><span class=\"pl\" id=\"fig-6-3-p19\">  이 기능 밖의 문장에 기댄 것 1개 (확인하지 않음): I1 given Inventory.I2\n</span><span class=\"pl\" id=\"fig-6-3-p20\">\n</span><span class=\"pl\" id=\"fig-6-3-p21\" style=\"--h:8ch\">  주의  승인이 기록 파일 place_order.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 cb39515861ed 를 적으면 승인 뒤의 변경을 감사가 잡습니다\n</span><span class=\"pl\" id=\"fig-6-3-p22\">\n</span><span class=\"pl chg\" id=\"fig-6-3-p23\">결과: 실패. 요구 증거 미달 5건.\n</span></pre>",
+              "verdict": "<p class=\"verdict\" role=\"status\"><span class=\"lab\">결과: 실패</span> · <a href=\"#fig-6-3-p4\"><span class=\"lab spot\">미달 5</span></a> · <a href=\"#fig-6-3-p21\"><span class=\"lab\">주의 1</span></a></p>"
+            },
+            "stdout": "감사 보고: PlaceOrder   진술 해시 f34052ace40b   approved: human, 3 questions\n\n  문장      요구                상태  달성한 증거\n  lifecycle checked, tested     미달  [checked up to small]\n  A1        monitored           미달  [없음]\n  A2        assumed             신뢰  [증거 없음]\n  I1        checked             충족  [checked up to small]\n  I2        checked, tested     미달  [checked up to small]\n  I3        checked             충족  [checked up to small]\n  I4        checked             충족  [checked up to small]\n  I5        checked, tested     미달  [checked up to small]\n  L1        checked, monitored  미달  [checked up to small]\n\n신뢰 목록\n  가정 2개: A1, A2   (그중 기계가 확인할 수 없는 것: A2)\n  위임 2개: D1, D2\n  관할 밖 1개: O1\n  다른 기능에 넘긴 칸 1개: #8 → RefundOrder\n  이 기능 밖의 문장에 기댄 것 1개 (확인하지 않음): I1 given Inventory.I2\n\n  주의  승인이 기록 파일 place_order.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 cb39515861ed 를 적으면 승인 뒤의 변경을 감사가 잡습니다\n\n결과: 실패. 요구 증거 미달 5건.\n",
+            "unmet": 5
+          },
+          "id": "열 2",
+          "stage": 1,
+          "title": "열 2"
+        },
+        {
+          "expected": {
+            "exits": [
+              0,
+              0,
+              1
+            ],
+            "html": {
+              "head": "<p class=\"ph\">교정지 · <code lang=\"en\" translate=\"no\">python3 goethe.py audit place_order.goethe</code> · 앞서 <code lang=\"en\" translate=\"no\">check place_order.goethe</code>, <code lang=\"en\" translate=\"no\">test place_order.goethe --impl order_service.py</code> · <a class=\"legend\" href=\"reading.html#legend\">범례</a></p>",
+              "proof": "<pre class=\"out\" id=\"fig-6-3-proof\"><span class=\"pl\" id=\"fig-6-3-p1\">감사 보고: PlaceOrder   진술 해시 f34052ace40b   approved: human, 3 questions\n</span><span class=\"pl\" id=\"fig-6-3-p2\">\n</span><span class=\"pl\" id=\"fig-6-3-p3\">  문장      요구                상태  달성한 증거\n</span><span class=\"pl chg\" id=\"fig-6-3-p4\">  lifecycle checked, tested     충족  [checked up to small; tested 135835 cases, order_service.py@8d35ea2a6a23]\n</span><span class=\"pl\" id=\"fig-6-3-p5\">  A1        monitored           미달  [없음]\n</span><span class=\"pl\" id=\"fig-6-3-p6\">  A2        assumed             신뢰  [증거 없음]\n</span><span class=\"pl chg\" id=\"fig-6-3-p7\">  I1        checked             충족  [checked up to small; tested 135835 cases, order_service.py@8d35ea2a6a23]\n</span><span class=\"pl chg\" id=\"fig-6-3-p8\">  I2        checked, tested     충족  [checked up to small; tested 135835 cases, order_service.py@8d35ea2a6a23]\n</span><span class=\"pl chg\" id=\"fig-6-3-p9\">  I3        checked             충족  [checked up to small; tested 135835 cases, order_service.py@8d35ea2a6a23]\n</span><span class=\"pl chg\" id=\"fig-6-3-p10\">  I4        checked             충족  [checked up to small; tested 135835 cases, order_service.py@8d35ea2a6a23]\n</span><span class=\"pl chg\" id=\"fig-6-3-p11\">  I5        checked, tested     충족  [checked up to small; tested 135835 cases, order_service.py@8d35ea2a6a23]\n</span><span class=\"pl\" id=\"fig-6-3-p12\">  L1        checked, monitored  미달  [checked up to small]\n</span><span class=\"pl\" id=\"fig-6-3-p13\">\n</span><span class=\"pl\" id=\"fig-6-3-p14\">신뢰 목록\n</span><span class=\"pl\" id=\"fig-6-3-p15\">  가정 2개: A1, A2   (그중 기계가 확인할 수 없는 것: A2)\n</span><span class=\"pl\" id=\"fig-6-3-p16\">  위임 2개: D1, D2\n</span><span class=\"pl\" id=\"fig-6-3-p17\">  관할 밖 1개: O1\n</span><span class=\"pl\" id=\"fig-6-3-p18\">  다른 기능에 넘긴 칸 1개: #8 → RefundOrder\n</span><span class=\"pl\" id=\"fig-6-3-p19\">  이 기능 밖의 문장에 기댄 것 1개 (확인하지 않음): I1 given Inventory.I2\n</span><span class=\"pl\" id=\"fig-6-3-p20\">\n</span><span class=\"pl\" id=\"fig-6-3-p21\" style=\"--h:8ch\">  주의  승인이 기록 파일 place_order.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 cb39515861ed 를 적으면 승인 뒤의 변경을 감사가 잡습니다\n</span><span class=\"pl\" id=\"fig-6-3-p22\">\n</span><span class=\"pl chg\" id=\"fig-6-3-p23\">결과: 실패. 요구 증거 미달 2건.\n</span></pre>",
+              "verdict": "<p class=\"verdict\" role=\"status\"><span class=\"lab\">결과: 실패</span> · <a href=\"#fig-6-3-p5\"><span class=\"lab spot\">미달 2</span></a> · <a href=\"#fig-6-3-p21\"><span class=\"lab\">주의 1</span></a></p>"
+            },
+            "stdout": "감사 보고: PlaceOrder   진술 해시 f34052ace40b   approved: human, 3 questions\n\n  문장      요구                상태  달성한 증거\n  lifecycle checked, tested     충족  [checked up to small; tested 135835 cases, order_service.py@8d35ea2a6a23]\n  A1        monitored           미달  [없음]\n  A2        assumed             신뢰  [증거 없음]\n  I1        checked             충족  [checked up to small; tested 135835 cases, order_service.py@8d35ea2a6a23]\n  I2        checked, tested     충족  [checked up to small; tested 135835 cases, order_service.py@8d35ea2a6a23]\n  I3        checked             충족  [checked up to small; tested 135835 cases, order_service.py@8d35ea2a6a23]\n  I4        checked             충족  [checked up to small; tested 135835 cases, order_service.py@8d35ea2a6a23]\n  I5        checked, tested     충족  [checked up to small; tested 135835 cases, order_service.py@8d35ea2a6a23]\n  L1        checked, monitored  미달  [checked up to small]\n\n신뢰 목록\n  가정 2개: A1, A2   (그중 기계가 확인할 수 없는 것: A2)\n  위임 2개: D1, D2\n  관할 밖 1개: O1\n  다른 기능에 넘긴 칸 1개: #8 → RefundOrder\n  이 기능 밖의 문장에 기댄 것 1개 (확인하지 않음): I1 given Inventory.I2\n\n  주의  승인이 기록 파일 place_order.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 cb39515861ed 를 적으면 승인 뒤의 변경을 감사가 잡습니다\n\n결과: 실패. 요구 증거 미달 2건.\n",
+            "unmet": 2
+          },
+          "id": "열 3",
+          "stage": 2,
+          "title": "열 3"
+        },
+        {
+          "expected": {
+            "exits": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "html": {
+              "head": "<p class=\"ph\">교정지 · <code lang=\"en\" translate=\"no\">python3 goethe.py audit place_order.goethe</code> · 앞서 <code lang=\"en\" translate=\"no\">check place_order.goethe</code>, <code lang=\"en\" translate=\"no\">test place_order.goethe --impl order_service.py</code>, <code lang=\"en\" translate=\"no\">monitor place_order.goethe log_ok.jsonl</code> · <a class=\"legend\" href=\"reading.html#legend\">범례</a></p>",
+              "proof": "<pre class=\"out\" id=\"fig-6-3-proof\"><span class=\"pl\" id=\"fig-6-3-p1\">감사 보고: PlaceOrder   진술 해시 f34052ace40b   approved: human, 3 questions\n</span><span class=\"pl\" id=\"fig-6-3-p2\">\n</span><span class=\"pl\" id=\"fig-6-3-p3\">  문장      요구                상태  달성한 증거\n</span><span class=\"pl\" id=\"fig-6-3-p4\">  lifecycle checked, tested     충족  [checked up to small; tested 135835 cases, order_service.py@8d35ea2a6a23]\n</span><span class=\"pl chg\" id=\"fig-6-3-p5\">  A1        monitored           충족  [monitored, log_ok.jsonl]\n</span><span class=\"pl\" id=\"fig-6-3-p6\">  A2        assumed             신뢰  [증거 없음]\n</span><span class=\"pl\" id=\"fig-6-3-p7\">  I1        checked             충족  [checked up to small; tested 135835 cases, order_service.py@8d35ea2a6a23]\n</span><span class=\"pl\" id=\"fig-6-3-p8\">  I2        checked, tested     충족  [checked up to small; tested 135835 cases, order_service.py@8d35ea2a6a23]\n</span><span class=\"pl\" id=\"fig-6-3-p9\">  I3        checked             충족  [checked up to small; tested 135835 cases, order_service.py@8d35ea2a6a23]\n</span><span class=\"pl\" id=\"fig-6-3-p10\">  I4        checked             충족  [checked up to small; tested 135835 cases, order_service.py@8d35ea2a6a23]\n</span><span class=\"pl\" id=\"fig-6-3-p11\">  I5        checked, tested     충족  [checked up to small; tested 135835 cases, order_service.py@8d35ea2a6a23]\n</span><span class=\"pl chg\" id=\"fig-6-3-p12\">  L1        checked, monitored  충족  [checked up to small; monitored, log_ok.jsonl]\n</span><span class=\"pl\" id=\"fig-6-3-p13\">\n</span><span class=\"pl\" id=\"fig-6-3-p14\">신뢰 목록\n</span><span class=\"pl\" id=\"fig-6-3-p15\">  가정 2개: A1, A2   (그중 기계가 확인할 수 없는 것: A2)\n</span><span class=\"pl\" id=\"fig-6-3-p16\">  위임 2개: D1, D2\n</span><span class=\"pl\" id=\"fig-6-3-p17\">  관할 밖 1개: O1\n</span><span class=\"pl\" id=\"fig-6-3-p18\">  다른 기능에 넘긴 칸 1개: #8 → RefundOrder\n</span><span class=\"pl\" id=\"fig-6-3-p19\">  이 기능 밖의 문장에 기댄 것 1개 (확인하지 않음): I1 given Inventory.I2\n</span><span class=\"pl\" id=\"fig-6-3-p20\">\n</span><span class=\"pl\" id=\"fig-6-3-p21\" style=\"--h:8ch\">  주의  승인이 기록 파일 place_order.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 cb39515861ed 를 적으면 승인 뒤의 변경을 감사가 잡습니다\n</span><span class=\"pl\" id=\"fig-6-3-p22\">\n</span><span class=\"pl chg\" id=\"fig-6-3-p23\">결과: 통과. 문장 9개 가운데 8개가 요구한 증거를 갖췄고, 1개(A2)는 증거 없이 신뢰합니다.\n</span></pre>",
+              "verdict": "<p class=\"verdict\" role=\"status\"><span class=\"lab\">결과: 통과</span> · <a href=\"#fig-6-3-p21\"><span class=\"lab\">주의 1</span></a></p>"
+            },
+            "stdout": "감사 보고: PlaceOrder   진술 해시 f34052ace40b   approved: human, 3 questions\n\n  문장      요구                상태  달성한 증거\n  lifecycle checked, tested     충족  [checked up to small; tested 135835 cases, order_service.py@8d35ea2a6a23]\n  A1        monitored           충족  [monitored, log_ok.jsonl]\n  A2        assumed             신뢰  [증거 없음]\n  I1        checked             충족  [checked up to small; tested 135835 cases, order_service.py@8d35ea2a6a23]\n  I2        checked, tested     충족  [checked up to small; tested 135835 cases, order_service.py@8d35ea2a6a23]\n  I3        checked             충족  [checked up to small; tested 135835 cases, order_service.py@8d35ea2a6a23]\n  I4        checked             충족  [checked up to small; tested 135835 cases, order_service.py@8d35ea2a6a23]\n  I5        checked, tested     충족  [checked up to small; tested 135835 cases, order_service.py@8d35ea2a6a23]\n  L1        checked, monitored  충족  [checked up to small; monitored, log_ok.jsonl]\n\n신뢰 목록\n  가정 2개: A1, A2   (그중 기계가 확인할 수 없는 것: A2)\n  위임 2개: D1, D2\n  관할 밖 1개: O1\n  다른 기능에 넘긴 칸 1개: #8 → RefundOrder\n  이 기능 밖의 문장에 기댄 것 1개 (확인하지 않음): I1 given Inventory.I2\n\n  주의  승인이 기록 파일 place_order.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 cb39515861ed 를 적으면 승인 뒤의 변경을 감사가 잡습니다\n\n결과: 통과. 문장 9개 가운데 8개가 요구한 증거를 갖췄고, 1개(A2)는 증거 없이 신뢰합니다.\n",
+            "unmet": 0
+          },
+          "id": "열 4",
+          "stage": 3,
+          "title": "열 4"
+        }
+      ]
+    },
+    {
       "chapter": "ch11.html",
       "plate": "11-2",
       "samples": [

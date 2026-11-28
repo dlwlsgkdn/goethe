@@ -175,7 +175,7 @@
   },
   "plates": {
     "file": "plates.json",
-    "sha256": "a4be884655d20845093ca207fdebd7cac489dcad6a95addda62a568c35459717"
+    "sha256": "1d1d3c87d2b1768aefe7ea246821d15e02c2834bc9fdb3cd454d8a8c436856db"
   },
   "press": {
     "dir": "press",
@@ -193,7 +193,7 @@
       {
         "file": "press/typeset.py.txt",
         "name": "typeset.py",
-        "sha256": "978c392a409ad8a3b47112b82da36aa809edc7fe13d6821e6a682cc5015ef7bb"
+        "sha256": "ec70b56c15f74b016bd04a0a6561efcbd0599e0b88162ec25d35b08d26e17130"
       },
       {
         "file": "press/grade.py.txt",
