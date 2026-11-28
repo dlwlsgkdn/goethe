@@ -90,7 +90,10 @@ class ListsTest(unittest.TestCase):
 
     def test_proposed_syntax_is_caught(self):
         for text in ("  L1  within 2 days of PickupNotice(basket): x", "  | 9 | Ready | Submit | always | same | nothing |",
-                     "  | 8 | Paid | Cancel | handled by RefundOrder as RefundCancelRequested |", "either a or b"):
+                     "  | 8 | Paid | Cancel | handled by RefundOrder as RefundCancelRequested |", "either a or b",
+                     "entity Stock (singular: stock, plural: stocks)", "  sku : Sku, each Sku: exactly 1 Stock, fixed",
+                     "  reserved : Count, starts at 0, changed by StockReserved", "type Sku is name",
+                     "event Submit(order : Order)", "constraint V1  for every stock in stocks: x"):
             self.assertTrue(any(p.search(text) for p in lg.PROPOSED), text)
         for text in ("  L1  within 172800 seconds of PickupNotice(basket): x", "  | 8 | Paid | Cancel | handled by WalkIn |"):
             self.assertFalse(any(p.search(text) for p in lg.PROPOSED), text)
