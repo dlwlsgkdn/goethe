@@ -24,8 +24,17 @@ eq·in·gte·lte·some·count 는 거짓, ne·none 은 참이다.
 안으로 들어가 같은 규칙으로 본다. 출력의 문자열에는 묶지 않는다. 결과의 필드(exit, problems 의 code 와 ref,
 error.code)로 판정한다(설계 6.3절 1).
 
-검사 논리는 없다(설계 8.3절). 이 파일은 사람이 적은 조건을 검사기가 낸 결과에 대어 볼 뿐이다. 5단계가 힌트(say,
-fires)와 빌드의 증명(전 조합)을 이 위에 짓는다.
+검사 논리는 없다(설계 8.3절). 이 파일은 사람이 적은 조건을 검사기가 낸 결과에 대어 볼 뿐이다.
+
+연습의 채점(5단계 PG-07b. 설계 6.3절). 연습 하나의 채점은 {"pass": 조건, "hints": [{"id", "when": 조건}, …]} 이다.
+
+  verdict  합격 조건과 힌트를 모두 평가한다. 합격이면 힌트를 보이지 않고, 아니면 위에서부터 처음 맞는 힌트 하나다
+           (설계 6.2절 "순서가 뜻을 갖는다"). 틀린 조건을 빠짐없이 잡으려고 맞는 힌트를 찾은 뒤에도 끝까지 평가한다
+  first_is 힌트 k 가 처음 맞는 힌트라는 조건(조건 언어로 지은 것). 자체 검사가 워커의 채점을 한 번의 참/거짓으로 견준다
+  source_view  파서가 읽은 진술(goethe.load 의 기능)을 {source: …} 조건이 길로 읽는 사전으로 옮긴다. 파서를 부르지
+           않는다. 부르는 쪽이 읽은 것을 넘긴다(빌드는 네이티브의 파서, 워커는 Pyodide 의 같은 파서)
+
+힌트의 글(say)과 견본(fires), 전 조합의 기대(expect)는 lesson.json 에 있고 빌드(press/build.py)가 이 함수로 증명한다.
 """
 
 MISSING = object()
@@ -159,3 +168,80 @@ def evaluate(cond, runs, sources=None, quiz=None):
             raise GradeError(f"quiz 에는 eq 를 적습니다: {cond!r}")
         return _compare("eq", (quiz or {}).get(cond["quiz"], MISSING), cond["eq"])
     raise GradeError(f"모르는 조건입니다: {cond!r}")
+
+
+# ───────────────────────── 연습의 채점 (5단계 PG-07b) ─────────────────────────
+
+
+def check_grading(grading):
+    """연습의 채점 {"pass": 조건, "hints": [{"id", "when"}, …]} 의 꼴을 본다. 조건의 뜻은 평가할 때 본다."""
+    if not isinstance(grading, dict) or set(grading) != {"pass", "hints"}:
+        raise GradeError(f"채점은 {{pass, hints}} 입니다: {grading!r}")
+    hints = grading["hints"]
+    if not isinstance(hints, list):
+        raise GradeError("hints 는 목록입니다.")
+    seen = set()
+    for h in hints:
+        if not isinstance(h, dict) or set(h) != {"id", "when"} or not isinstance(h["id"], str) or not h["id"]:
+            raise GradeError(f"힌트는 {{id, when}} 입니다: {h!r}")
+        if h["id"] in seen or h["id"] == "pass":
+            raise GradeError(f"힌트의 id 가 겹치거나 'pass' 입니다: {h['id']}")
+        seen.add(h["id"])
+
+
+def verdict(grading, runs, sources=None, quiz=None):
+    """채점 하나를 평가한다. {"pass": 참/거짓, "hint": 보일 힌트의 id 나 None, "fired": 맞는 힌트의 id 들} 이다.
+
+    합격이면 hint 는 None 이다. 아니면 위에서부터 처음 맞는 힌트이고, 맞는 것이 없으면 None 이다(검사기의 글만 보인다)."""
+    check_grading(grading)
+    ok = evaluate(grading["pass"], runs, sources, quiz)
+    fired = [h["id"] for h in grading["hints"] if evaluate(h["when"], runs, sources, quiz)]
+    return {"pass": ok, "hint": None if ok else (fired[0] if fired else None), "fired": fired}
+
+
+def first_is(grading, hint):
+    """'보일 힌트가 hint 다'(hint 가 "pass" 이면 '합격이다', None 이면 '합격도 힌트도 아니다')를 조건 언어 하나로 짓는다."""
+    check_grading(grading)
+    if hint == "pass":
+        return grading["pass"]
+    ids = [h["id"] for h in grading["hints"]]
+    if hint is not None and hint not in ids:
+        raise GradeError(f"모르는 힌트입니다: {hint}")
+    k = ids.index(hint) if hint is not None else len(ids)
+    parts = [{"not": grading["pass"]}] + [{"not": h["when"]} for h in grading["hints"][:k]]
+    if hint is not None:
+        parts.append(grading["hints"][k]["when"])
+    return {"all": parts}
+
+
+def _emit_name(e):
+    name, per_line = (e[0], e[1]) if isinstance(e, (list, tuple)) else (e, False)
+    return f"{name} per line" if per_line else str(name)
+
+
+def source_view(feat):
+    """파서가 읽은 기능을 {source: …} 조건의 길이 닿는 사전으로 옮긴다.
+
+      sections              진술에 있는 절의 이름(원문의 차례)
+      lifecycle.resting     resting 의 상태들
+      lifecycle.rows.<id>   행마다 {kind, in, on, when, next, emits, since, handler}. kind 는 transition, ignored,
+                            impossible, handled 가운데 하나이고 emits 는 "StockReserved per line" 꼴의 글이다
+      lifecycle.requires    lifecycle 의 요구 증거(낱말의 정렬된 목록)
+      statements.<id>       표 밖의 문장마다 {section, requires}. requires 는 낱말의 정렬된 목록이다
+    """
+    heads = sorted((ln, sec) for sec, ln in (getattr(feat, "section_lines", None) or {}).items())
+    rows = {}
+    for r in getattr(feat, "rows", None) or []:
+        rows[str(r["id"])] = {"kind": r.get("kind"), "in": list(r.get("in") or []), "on": list(r.get("on") or []),
+                              "when": r.get("guard_text"), "next": r.get("next"),
+                              "emits": [_emit_name(e) for e in r.get("emits") or []],
+                              "since": list(r.get("since") or []), "handler": r.get("handler")}
+    statements = {}
+    for sec, attr in (("assumes", "assumptions"), ("always", "invariants"), ("within", "within")):
+        for st in getattr(feat, attr, None) or []:
+            if isinstance(st, dict) and st.get("id"):
+                statements[str(st["id"])] = {"section": sec, "requires": sorted(st.get("requires") or [])}
+    return {"sections": [sec for _ln, sec in heads],
+            "lifecycle": {"resting": list(getattr(feat, "resting", None) or []), "rows": rows,
+                          "requires": sorted(getattr(feat, "lifecycle_requires", None) or [])},
+            "statements": statements}

@@ -175,7 +175,7 @@
   },
   "plates": {
     "file": "plates.json",
-    "sha256": "4634486041e54896c0e09f601a0ce102b996859d7598b5513ad21d9a0350cda3"
+    "sha256": "a4be884655d20845093ca207fdebd7cac489dcad6a95addda62a568c35459717"
   },
   "press": {
     "dir": "press",
@@ -188,20 +188,24 @@
       {
         "file": "press/slots.py.txt",
         "name": "slots.py",
-        "sha256": "fc25944bebe32ae0c026e91d0ff28614392ee3fa26ba5186167e4e51940e4ed8"
+        "sha256": "66990b426285598920eeaa97740ec007e83894d52dd5841cd8fc294c8afcf1ef"
       },
       {
         "file": "press/typeset.py.txt",
         "name": "typeset.py",
-        "sha256": "5680ae6cefcb5bd8f1e9880e748403ad1d9c7fe54d639039cfda046389d7bbc9"
+        "sha256": "978c392a409ad8a3b47112b82da36aa809edc7fe13d6821e6a682cc5015ef7bb"
       },
       {
         "file": "press/grade.py.txt",
         "name": "grade.py",
-        "sha256": "5d0a9a5f583280b535ca3c0f7e85add7f09e02fc8c59e1c86dec85fc213b751a"
+        "sha256": "f950f2552b4492ee091d17f6ee6185b0c15d6d0be631ec6c107fc2f8db7b395e"
       }
     ],
     "source": "goethe-playground/press"
+  },
+  "proofs": {
+    "file": "proofs.json",
+    "sha256": "e1a289263aaba93e4d91426bf3930ea32f4a277e37e61189724e7bb1e27a5d45"
   },
   "pyodide": {
     "indexURL": "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/",

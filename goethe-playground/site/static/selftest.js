@@ -755,6 +755,7 @@ async function main() {
 
   await bookChecks(fidelity);
   await specimenChecks(fidelity);
+  await lessonChecks(fidelity, await getJSON("engine/proofs.json"));
 
   const ok = items.every((i) => i.ok || i.advisory || i.skipped);
   window.selftestResult.status = ok ? "pass" : "fail";
@@ -772,12 +773,12 @@ async function main() {
 // 6 가운데 첫 그리기, 7 을 여기서 본다. 조건 4(폭별로 스크롤 없이 보이는 판정)는 tools/selftest_browser.py 가 본다.
 
 let bookFrame = null;
-async function openBook(query) {
+async function openBook(query, page) {
   if (bookFrame) bookFrame.remove();
   const f = document.createElement("iframe");
   bookFrame = f;
-  f.title = "5장";
-  f.src = "ch05.html?selftest=1" + (query ? "&" + query : "");
+  f.title = page || "5장";
+  f.src = (page || "ch05.html") + "?selftest=1" + (query ? "&" + query : "");
   document.getElementById("frame-box").append(f);
   await new Promise((res) => f.addEventListener("load", res, { once: true }));
   return f.contentWindow;
@@ -1105,6 +1106,92 @@ async function specimenChecks(fidelity) {
       `받기 ${r && r.failed ? "실패" : JSON.stringify(r).slice(0, 80)} · 낱말 ${sel.value} · 닫힘 ${sel.disabled}/${ta.disabled} · 알림 "${note}"`);
   }
   bookFrame.remove();
+  bookFrame = null;
+}
+
+// ───────────────────────── 책: 연습의 증명 (5단계, PG-07b) ─────────────────────────
+//
+// 설계 8.4절 selftest 의 (나): 빌드가 proofs.json 에 실은 연습의 견본(시작 상태, 모범 답안, 틀린 답의 견본)을 브라우저의 워커
+// 경로로 다시 돌려 견준다. 자리가 있는 연습(4장의 도판 4-1, 11장의 연습 2, 3, 4, 6)은 견본마다 명령별 종료 코드, 마지막 명령의
+// 교정지 글, 도판의 HTML 조각, 워커의 채점(보일 힌트가 그 견본의 것이라는 조건 하나와 lesson 의 판정)이 빌드와 같은지 본다.
+// 문항만 있는 연습(연습 1, 5)은 검사기를 돌리지 않으므로 쪽의 [답 내기]로 고른 답의 판정이 빌드의 판정과 같은지 본다.
+// 끝으로 연습 2 를 누르기만으로 끝내 본다(7행의 번호를 누르면 합격의 문단이 보인다. 5단계 조건 2의 연습 2).
+
+async function lessonChecks(fidelity, proofsData) {
+  const byPlate = Object.fromEntries((fidelity.plates || []).map((g) => [g.plate, g]));
+  const pages = [...new Set((fidelity.plates || []).filter((g) => g.plate !== "5-1").map((g) => g.chapter))];
+  for (const page of pages) {
+    const w = await openBook("", page);
+    const api = w.book;
+    let info = null;
+    try { info = await api.ready(); } catch (e) { info = null; }
+    if (!info) { row(`책: ${page} 의 엔진이 뜬다`, false, "엔진이 뜨지 않았습니다"); continue; }
+    for (const g of fidelity.plates.filter((x) => x.chapter === page)) {
+      const gfig = w.document.getElementById("fig-" + g.plate);
+      if (gfig && gfig.dataset.states === "1") {
+        // 워커가 다 돌리지 못하는 연습(연습 6): 빌드가 찍어 둔 조합의 결과를 쪽이 제자리에 놓는지 본다
+        for (const s of g.samples) {
+          await api.choose(g.plate, s.slots);
+          const shown = gfig.querySelector("pre.out").textContent;
+          const want = s.expected.lesson ? (s.expected.lesson.pass ? "pass" : s.expected.lesson.hint) : null;
+          const isPrint = !Object.keys(s.slots).length;
+          row(`책: 도판 ${g.plate} 의 견본 ${s.title} — 빌드가 찍은 조합의 결과를 놓는다(워커에 묻지 않음)`,
+            shown === s.expected.stdout && api.hint(g.plate) === want,
+            firstDiff(shown, s.expected.stdout) || `보인 문단 ${api.hint(g.plate)} (기대 ${want}) · 도판 ${api.state(g.plate).state}${isPrint ? " (인쇄 상태)" : ""}`);
+        }
+        continue;
+      }
+      for (const s of g.samples) {
+        const r = await api.job(g.plate, s.slots, s.expect);
+        const res = r.result;
+        const e = s.expected;
+        const diffs = [];
+        if (!res) diffs.push(JSON.stringify(r).slice(0, 160));
+        else {
+          const last = res.runs[res.runs.length - 1];
+          const exits = res.runs.map((x) => x.exit);
+          if (JSON.stringify(exits) !== JSON.stringify(e.exits)) diffs.push(`종료 ${exits} (기대 ${e.exits})`);
+          if (last.stdout !== e.stdout) diffs.push("교정지의 글: " + firstDiff(last.stdout, e.stdout));
+          for (const k of ["table", "verdict", "outside", "proof"]) if (res.html[k] !== e.html[k]) diffs.push(`${k}: ` + firstDiff(String(res.html[k]), String(e.html[k])));
+          if (res.grade !== true) diffs.push(`채점 ${res.grade}`);
+          const sameLesson = (a, b) => (!a && !b) || (a && b && a.pass === b.pass && a.hint === b.hint && JSON.stringify(a.fired) === JSON.stringify(b.fired));
+          if (!sameLesson(res.lesson, e.lesson)) diffs.push(`판정 ${JSON.stringify(res.lesson)} (기대 ${JSON.stringify(e.lesson)})`);
+        }
+        row(`책: 도판 ${g.plate} 의 견본 ${s.title} — 명령, 교정지, 도판, 채점이 빌드와 같다`, diffs.length === 0,
+          diffs.join("\n") || `종료 ${e.exits}, 판정 ${e.lesson ? (e.lesson.pass ? "합격" : e.lesson.hint) : "없음"}, 워커 ${Math.round(res.ms)}ms`);
+      }
+    }
+    for (const p of proofsData.lessons.filter((x) => x.plate === null)) {
+      const fig = w.document.getElementById(p.figure);
+      if (!fig) continue;
+      for (const s of p.samples) {
+        if (!Object.keys(s.quiz).length) continue;   // 답하지 않은 시작 상태는 [답 내기]가 눌리지 않는다
+        const got = await api.answer(p.figure, s.quiz);
+        row(`책: 연습 ${p.number} 의 견본 ${s.name} — 고른 답의 판정이 빌드와 같다`, got && got.is === s.is && api.quizHint(p.figure) === s.is,
+          `판정 ${got && got.is} · 보인 문단 ${api.quizHint(p.figure)} (기대 ${s.is})`);
+      }
+    }
+    if (page === "ch11.html") {
+      const fig = w.document.getElementById("fig-11-1");
+      const faces = fig && fig.querySelector(".faces");
+      const first = api.face("fig-11-1");
+      api.face("fig-11-1", "typeset");
+      const ts = faces && !faces.querySelector(".ts-face").hidden && faces.querySelector(".src-face").hidden;
+      api.face("fig-11-1", "source");
+      row("책: 연습 1 의 도판은 원문 얼굴에서 시작하고 [조판 | 원문]으로 바뀐다", first === "source" && ts && api.face("fig-11-1") === "source",
+        `처음 ${first} · 조판으로 바꿈 ${ts}`);
+      const p2 = byPlate["11-2"];
+      if (p2) {
+        await api.press("11-2", "row7");
+        const shown = api.hint("11-2");
+        row("책: 연습 2 를 누르기만으로 끝낸다(7행을 지우면 합격의 문단이 보인다)", shown === "pass" && api.state("11-2").state === "proofed",
+          `보인 문단 ${shown} · 도판 ${api.state("11-2").state}`);
+        await api.press("11-2", "row7");
+        row("책: 연습 2 에서 7행을 되살리면 인쇄 상태의 힌트로 돌아간다", api.hint("11-2") === "2-1" && api.state("11-2").state === "print", `보인 문단 ${api.hint("11-2")}`);
+      }
+    }
+  }
+  if (bookFrame) bookFrame.remove();
   bookFrame = null;
 }
 

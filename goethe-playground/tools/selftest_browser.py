@@ -756,6 +756,37 @@ def run_book_noscript(browser, base):
     return out
 
 
+
+def run_lesson_keyboard(browser, base, kind):
+    """연습 2 를 키보드만으로 끝낸다(5단계 조건 6의 첫째, PG-07b). 11장을 처음부터 Tab 으로 지나 연습 2 의 도판(11-2)의 7행 번호에
+    닿고 Enter 로 지우면 합격의 문단이 보인다. 마우스와 시험 입구의 누르기를 쓰지 않는다(엔진을 띄우는 것만 시험 입구로 한다)."""
+    out = []
+    ctx = browser.new_context(viewport={"width": 1024, "height": 768})
+    try:
+        page = ctx.new_page()
+        page.goto(base + "ch11.html?selftest=1")
+        page.wait_for_function("window.book", timeout=30000)
+        page.evaluate("() => window.book.ready()")
+        sel = '#fig-11-2 button.slot[data-slot="row7"]'
+        steps = 0
+        while not page.evaluate("(s) => Boolean(document.activeElement && document.activeElement.matches(s))", sel):
+            page.keyboard.press("Tab")
+            steps += 1
+            if steps > 800:
+                raise AssertionError("Tab 으로 연습 2 의 7행 번호에 닿지 못했습니다")
+        page.keyboard.press("Enter")
+        page.wait_for_function("window.book.state('11-2').state === 'proofed' || window.book.state('11-2').state === 'print'",
+                               timeout=120000, polling=100)
+        hint = page.evaluate("() => window.book.hint('11-2')")
+        visible = page.evaluate("() => { const p = document.querySelector('#fig-11-2 p.hint.pass'); return Boolean(p && !p.hidden && p.offsetParent); }")
+        out.append({"name": f"연습 2 를 키보드만으로 끝낸다 ({kind}): Tab 으로 7행 번호에 가서 Enter 를 누르면 합격의 문단이 보인다",
+                    "ok": hint == "pass" and visible, "detail": f"Tab {steps}번 · 보인 문단 {hint} · 보임 {visible}"})
+    except Exception as e:  # noqa: BLE001
+        out.append({"name": f"연습 2 를 키보드만으로 끝낸다 ({kind})", "ok": False, "detail": f"{type(e).__name__}: {e}"})
+    finally:
+        ctx.close()
+    return out
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="헤드리스 브라우저로 작업실과 책의 자체 검사를 돌립니다.")
     ap.add_argument("--browser", default="chromium", choices=["chromium", "firefox", "webkit"])
@@ -804,6 +835,7 @@ def main(argv=None):
                 items.append({"name": "책의 방주 상자", "ok": False, "detail": f"{type(e).__name__}: {e}"[:500]})
             try:
                 items += run_book_slots(browser, base, args.browser)
+                items += run_lesson_keyboard(browser, base, args.browser)
             except Exception as e:  # noqa: BLE001
                 items.append({"name": "자리 키보드", "ok": False, "detail": f"{type(e).__name__}: {e}"[:500]})
             try:

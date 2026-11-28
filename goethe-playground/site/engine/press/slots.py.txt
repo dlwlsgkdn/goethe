@@ -318,22 +318,31 @@ def plate_job(plate, chosen, root="/run", expect=None):
 
     plate 는 빌드가 찍은 도판의 정의(site/engine/plates.json 의 원소)다: id, fig, part, feature, argv, files, slots,
     printed(인쇄 상태의 교정지 글). chosen 은 {자리 id: 값}. expect 를 주면 채점기로 평가한 값을 grade 에 싣는다.
+    연습의 도판(5단계 PG-07b)은 둘을 더 가질 수 있다. runs 는 한 작업(폴더 하나)에서 차례로 돌릴 명령들이고(없으면 argv
+    하나. 도판은 마지막 명령의 결과다), grading 은 연습의 채점이다(press/grade.py 의 verdict). grading 이 있으면 lesson 에
+    {pass, hint, fired} 를 싣는다. 채점과 grade 의 sources 는 작업 폴더에서 읽은 진술(feature)의 grade.source_view 다.
 
-    돌려주는 것: {runs: [run], html: {table, verdict, outside, perror, proof}, struck: [행 번호], grade, ms}.
+    돌려주는 것: {runs: [run, …], html: {table, verdict, outside, perror, proof}, struck: [행 번호], grade, ms[, lesson]}.
     자리를 하나도 고치지 않은 판에서는 교정지를 인쇄 상태와 견주지 않는다(base 없음). 그 판이 곧 인쇄 상태다."""
     files = apply(plate["files"], plate["slots"], chosen)
     rows = struck(plate["slots"], chosen)
     touched = bool(edits(plate["slots"], chosen))
+    argvs = plate.get("runs") or [plate["argv"]]
     d = runner.open_job(json.dumps(files, ensure_ascii=False), root)
     try:
-        run = json.loads(runner.run(d, json.dumps(plate["argv"], ensure_ascii=False)))
+        runs = [json.loads(runner.run(d, json.dumps(a, ensure_ascii=False))) for a in argvs]
+        run = runs[-1]
         feat = load_feature(d, plate["feature"]) if run["exit"] in (0, 1) and not run["crash"] else None
     finally:
         runner.close_job(d)
     base = plate["printed"] if touched else None
     html = plate_parts(feat, run["result"], run["stdout"], plate["fig"], plate["part"], base, files)
-    return {"runs": [run], "html": html, "struck": rows,
-            "grade": grade.evaluate(expect, [run]) if expect is not None else None, "ms": run["ms"]}
+    sources = {plate["feature"]: grade.source_view(feat)} if feat is not None else {}
+    out = {"runs": runs, "html": html, "struck": rows,
+           "grade": grade.evaluate(expect, runs, sources) if expect is not None else None, "ms": sum(r["ms"] for r in runs)}
+    if plate.get("grading") is not None:
+        out["lesson"] = grade.verdict(plate["grading"], runs, sources)
+    return out
 
 
 def plate_request(request_json, root="/run"):
