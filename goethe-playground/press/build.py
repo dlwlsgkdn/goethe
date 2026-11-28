@@ -2288,6 +2288,19 @@ def manuscript_lesson(blocks, les, where):
 _LESSON_RUNS = {}
 
 
+_LESSON_CLI = {}
+
+
+def lesson_cli(files, argvs):
+    """연습의 명령들을 별도 프로세스의 CLI 로 돌린 출력. 같은 파일과 명령과 검사기면 한 프로세스에서 한 번만 돈다."""
+    tree = engine_tree()
+    key = sha256(dump_json({"files": {k: sha256(v.encode("utf-8")) for k, v in sorted(files.items())}, "argvs": argvs,
+                            "tree": {k: sha256(v) for k, v in tree.items()}}))
+    if key not in _LESSON_CLI:
+        _LESSON_CLI[key] = cli_run(tree, files, argvs)
+    return _LESSON_CLI[key]
+
+
 def lesson_state_run(plate, state, root):
     """조합 하나를 워커와 같은 함수(slots.plate_job)로 네이티브에서 돈다. 같은 도판과 조합이면 한 번만 돈다.
 
@@ -2507,7 +2520,7 @@ def lesson_plate(les, files, fid, plate_id, where, legend=None, grading=None):
     with tempfile.TemporaryDirectory(prefix="goethe-plate-") as root:
         again = lesson_state_run(plate, {}, root)
     runs = again["runs"]
-    clis = cli_run(engine_tree(), files, argvs)
+    clis = lesson_cli(files, argvs)
     for got, cli in zip(runs, clis):
         cmd = " ".join(got["argv"])
         if got["exit"] not in (0, 1) or got["crash"]:
