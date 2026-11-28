@@ -3358,7 +3358,7 @@ class SlotsTest(unittest.TestCase):
         """빌드와 워커가 같은 파일을 쓰므로(설계 8.1절 "공용") 표준 라이브러리와 press 의 형제만 부르고 파일을 열지 않는다.
         slots 는 검사기를 goethe.load 로만 부른다(조판할 진술을 읽으려고)."""
         import ast
-        want = {"grade.py": [], "slots.py": ["contextlib", "goethe", "grade", "io", "json", "os", "runner", "sys", "typeset"]}
+        want = {"grade.py": [], "slots.py": ["contextlib", "goethe", "grade", "io", "json", "os", "re", "runner", "sys", "typeset"]}
         for name, imports in want.items():
             tree = ast.parse(build.read_text(os.path.join(HERE, name)))
             got = sorted({n.name for x in ast.walk(tree) if isinstance(x, ast.Import) for n in x.names}
@@ -3425,7 +3425,7 @@ class LivePlateTest(unittest.TestCase):
     def test_build_stops_when_a_slot_or_its_proof_fails(self):
         saved_live, saved_job = json.loads(json.dumps(build.LIVE)), slots.plate_job
         cases = [
-            ("rows", lambda: build.LIVE["5-1"].__setitem__("rows", ["11", "13"]), "지울 수 있는 행 13"),
+            ("rows", lambda: build.LIVE["5-1"]["slots"][1].__setitem__("row", "13"), "지울 수 있는 행 13"),
             ("expect", lambda: build.LIVE["5-1"]["samples"][1]["expect"]["all"].__setitem__(0, {"run": 0, "path": "exit", "eq": 0}),
              "채점기의 조건이 참이 아닙니다"),
             ("same_as", lambda: build.LIVE["5-1"]["samples"][2].__setitem__("same_as", "place_order_missing_row.goethe"),
@@ -3479,6 +3479,208 @@ class LivePlateTest(unittest.TestCase):
         self.assertEqual(re.findall(r"\bsummary\b", re.sub(r"//.*", "", js)), ['summary'])   # createElement("summary") 하나
         self.assertIn("아래는 고치기 전의 결과입니다", js)
         self.assertIn("이 기기에서는 예제를 고쳐 볼 수 없습니다. 인쇄된 결과는 정확합니다.", js)
+
+    def test_plate_html_without_slots_has_an_empty_parse_error_place(self):
+        """5-1 의 견본은 3단계의 조각 그대로이고, 해석 오류의 자리(perror)만 빈 글로 더해졌다(PG-07a)."""
+        (g,) = self.selftest["plates"]
+        for s in g["samples"]:
+            self.assertEqual(sorted(s["expected"]["html"]), ["outside", "perror", "proof", "table", "verdict"])
+            self.assertEqual(s["expected"]["html"]["perror"], "", s["id"])
+
+
+def specimen():
+    return build.read_json(os.path.join(build.ENGINE_DIR, "selftest.json"))["specimens"][0]
+
+
+class SlotKindsTest(unittest.TestCase):
+    """자리 네 종류와 원문 입력(press/slots.py. 5단계 PG-07a, 설계 3.5절). 자리의 견본(빌드가 짓는 s-1)의 정의로 본다."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.spec = specimen()
+        cls.plate = cls.spec["plate"]
+        cls.specs = cls.plate["slots"]
+        cls.files = cls.plate["files"]
+        cls.by = {s["id"]: s for s in cls.specs}
+
+    def apply(self, chosen, specs=None, files=None):
+        return slots.apply(files or self.files, specs or self.specs, chosen)
+
+    def changed(self, got):
+        """{파일: [(줄 번호, 원문 줄, 고친 줄)]} 의 줄 단위 차이(같은 줄 수일 때)."""
+        return {n: [(k, a, b) for k, (a, b) in enumerate(zip(self.files[n].split("\n"), got[n].split("\n")), 1) if a != b]
+                for n in got if got[n] != self.files[n]}
+
+    def test_kinds_of_the_specimen(self):
+        self.assertEqual([s["kind"] for s in self.specs], ["row", "row", "word", "number", "compose", "text", "text"])
+        slots.check_specs(self.specs)
+
+    def test_word_replaces_only_that_word(self):
+        """연습 3: commerce.goethe 의 at least line.quantity 를 more than line.quantity 로."""
+        got = self.apply({"word-bound": {"choice": "more than"}})
+        line = self.files["commerce.goethe"].split("\n")[39]
+        self.assertEqual(self.changed(got), {"commerce.goethe": [(40, line, line.replace("at least line.quantity", "more than line.quantity"))]})
+        self.assertEqual(self.apply({"word-bound": {"choice": "at least"}}), self.files)
+
+    def test_number_is_the_sed_of_exercise_4(self):
+        """연습 4: sed 's/stock B: on_hand 1/stock B: on_hand 2/' small.world 와 바이트까지 같다(설계 6.1절의 셸 명령 대조)."""
+        got = self.apply({"number-stock": {"value": 2}})
+        self.assertEqual(got["small.world"], self.files["small.world"].replace("stock B: on_hand 1", "stock B: on_hand 2", 1))
+        self.assertEqual(self.apply({"number-stock": {"value": 1}}), self.files)
+        for bad in ({"value": 4}, {"value": -1}, {"value": True}, {"value": "2"}, {"value": 2.0}, {"value": 2, "x": 1}):
+            with self.subTest(bad=bad), self.assertRaises(slots.SlotError):
+                self.apply({"number-stock": bad})
+
+    def test_row_is_the_grep_of_exercise_2(self):
+        """연습 2: grep -v "^  | 7 " place_order.goethe 와 바이트까지 같다."""
+        got = self.apply({"row7": {"deleted": True}})
+        lines = self.files["place_order.goethe"].split("\n")
+        self.assertEqual(got["place_order.goethe"], "\n".join(ln for ln in lines if not ln.startswith("  | 7 ")))
+
+    def test_compose_builds_one_line_after_the_row(self):
+        c = self.by["compose-row11"]
+        fields = {"when": "always", "next": "Cancelled", "emits": "RefundRequested"}
+        got = self.apply({"compose-row11": {"fields": fields}})["place_order.goethe"].split("\n")
+        lines = self.files["place_order.goethe"].split("\n")
+        self.assertEqual(got, lines[:c["after"]] + ["  | 11 | Cancelled | PaymentApproved | always | Cancelled | RefundRequested |"] + lines[c["after"]:])
+        # 11행을 지우고 지으면 지은 행이 11행의 자리에 선다
+        both = self.apply({"row11": {"deleted": True}, "compose-row11": {"fields": fields}})["place_order.goethe"].split("\n")
+        self.assertEqual(len(both), len(lines))
+        self.assertEqual(both[c["after"]], "  | 11 | Cancelled | PaymentApproved | always | Cancelled | RefundRequested |")
+        raw = self.apply({"compose-row11": {"raw": "  | 11 | x |"}})["place_order.goethe"].split("\n")
+        self.assertEqual(raw[c["after"]], "  | 11 | x |")
+        for none in ({"fields": None}, {"raw": ""}, {"raw": "   "}):
+            self.assertEqual(self.apply({"compose-row11": none}), self.files, none)
+        for bad in ({"fields": {"when": "always"}}, {"fields": dict(fields, next="Gone")}, {"raw": "a\nb"}, {"fields": fields, "raw": "x"}, {}):
+            with self.subTest(bad=bad), self.assertRaises(slots.SlotError):
+                self.apply({"compose-row11": bad})
+        no_raw = [dict(s, raw=False) if s["id"] == "compose-row11" else s for s in self.specs]
+        with self.assertRaises(slots.SlotError):
+            self.apply({"compose-row11": {"raw": "  | 11 | x |"}}, no_raw)
+
+    def test_text_replaces_its_lines(self):
+        got = self.apply({"text-e2": {"text": "  E2  trace: Submit(o1)\n      expect: o1.state equals AwaitingPayment\n  -- 덧붙인 줄"}})
+        lines = self.files["place_order.goethe"].split("\n")
+        self.assertEqual(got["place_order.goethe"].split("\n"),
+                         lines[:66] + ["  E2  trace: Submit(o1)", "      expect: o1.state equals AwaitingPayment", "  -- 덧붙인 줄"] + lines[68:])
+        self.assertEqual(self.apply({"text-e2": {"text": "\n".join(lines[66:68])}}), self.files)
+        self.assertEqual(self.apply({"text-world": {"text": "  stock A: on_hand 4, max_per_line 2"}})["small.world"],
+                         self.files["small.world"].replace("stock A: on_hand 3", "stock A: on_hand 4"))
+        for sid, bad in (("text-world", {"text": "a\nb"}), ("text-e2", {"text": "a\r\nb"}), ("text-world", {"text": 3})):
+            with self.subTest(bad=bad), self.assertRaises(slots.SlotError):
+                self.apply({sid: bad})
+
+    def test_slots_on_one_line_apply_from_the_back(self):
+        files = {"a.goethe": "x\n  count at least 1 or 2\ny"}
+        specs = [{"id": "w", "kind": "word", "file": "a.goethe", "line": 2, "text": "  count at least 1 or 2", "at": 8, "old": "at least",
+                  "choices": ["at least", "more than"]},
+                 {"id": "n", "kind": "number", "file": "a.goethe", "line": 2, "text": "  count at least 1 or 2", "at": 17, "old": "1", "min": 0, "max": 20},
+                 {"id": "r", "kind": "row", "file": "a.goethe", "row": "9", "line": 3, "text": "y"}]
+        got = slots.apply(files, specs, {"w": {"choice": "more than"}, "n": {"value": 12}, "r": {"deleted": True}})
+        self.assertEqual(got["a.goethe"], "x\n  count more than 12 or 2")
+
+    def test_bad_specs_are_refused(self):
+        w = self.by["word-bound"]
+        bad = [
+            [dict(w, at=w["at"] + 1)],                                     # at 에 old 가 없음
+            [dict(w, choices=["more than", "less than"])],                 # old 가 후보에 없음
+            [dict(w, choices=["at least"])],                               # 후보 하나
+            [dict(w, choices=["at least", "at least"])],                   # 후보가 겹침
+            [dict(w, extra=1)],                                            # 모르는 것
+            [dict(self.by["number-stock"], old="x", at=19)],               # 숫자가 아님
+            [dict(self.by["number-stock"], min=2)],                        # old 가 범위 밖
+            [dict(self.by["compose-row11"], template="  | {when} |")],     # 서식의 칸이 fields 와 맞지 않음
+            [dict(self.by["compose-row11"], template="  | {when} | {when} | {next} | {emits} |")],
+            [dict(self.by["text-world"], lines=["a", "b"])],               # 한 줄 칸인데 두 줄
+            [w, dict(w)],                                                  # id 가 겹침
+            [self.by["text-e2"], dict(self.by["row11"], line=68, text="x")],   # 원문 입력의 줄에 다른 자리
+            [w, dict(w, id="w2", at=w["at"] + 3, old="least", choices=["least", "most"])],   # 같은 줄의 자리가 겹침
+        ]
+        for specs in bad:
+            with self.subTest(specs=[s["id"] for s in specs]), self.assertRaises(slots.SlotError):
+                slots.check_specs(specs)
+
+    def test_changed_source_is_refused_for_every_kind(self):
+        """원문이 바뀌어 적힌 줄이 적힌 글과 다르면 고치지 않고 멈춘다."""
+        files = {n: "-- 머리 한 줄\n" + t for n, t in self.files.items()}
+        for chosen in ({"word-bound": {"choice": "more than"}}, {"number-stock": {"value": 2}},
+                       {"compose-row11": {"fields": {"when": "always", "next": "Paid", "emits": "nothing"}}},
+                       {"text-world": {"text": "x"}}, {"text-e2": {"text": "x"}}):
+            with self.subTest(chosen=chosen), self.assertRaises(slots.SlotError):
+                self.apply(chosen, files=files)
+
+    def test_unread_source_gets_the_parse_error_place(self):
+        """원문 입력이 해석 오류를 내면 표를 짓지 않고 해석 오류의 자리(그 파일의 원문, 그 줄의 괘선, 줄 아래의 문장)를 짓는다."""
+        with tempfile.TemporaryDirectory() as root:
+            j = slots.plate_job(self.plate, {"text-world": {"text": "  stock A: on_hand 3, max_per_line"}}, root)
+        self.assertEqual(j["runs"][0]["exit"], 2)
+        self.assertIsNone(j["html"]["table"])
+        self.assertIn('<div class="perror" data-file="small.world">', j["html"]["perror"])
+        self.assertIn('<span class="l bad" data-line="3">  stock A: on_hand 3, max_per_line\n</span>', j["html"]["perror"])
+        self.assertIn('class="pl chg"', j["html"]["proof"])   # 행을 지우지 않아도 고친 판의 교정지는 인쇄 상태와 견준다
+
+
+class SlotSpecimenTest(unittest.TestCase):
+    """자리의 견본(build.slot_specimen. PG-07a): 책에 싣지 않고 selftest.json 에 실려 자체 검사가 5장에 넣는다."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.spec = specimen()
+
+    def test_specimen_is_proved_and_not_in_the_book(self):
+        s = self.spec
+        self.assertEqual((s["plate"]["id"], s["plate"]["fig"], s["after"], s["chapter"]), ("s-1", "fig-s-1", "fig-5-1", "ch05.html"))
+        self.assertTrue(s["html"].startswith('<figure class="plate" id="fig-s-1"'))
+        self.assertIn('data-plate="s-1"', s["html"])
+        self.assertEqual([x["id"] for x in s["samples"]], ["printed", "row7", "word", "number-2", "number-0", "compose-twice",
+                                                           "compose", "compose-raw", "text-world", "text-e2"])
+        for x in s["samples"]:
+            e = x["expected"]
+            self.assertIs(e["grade"], True, x["id"])
+            self.assertEqual(e["html"]["table"] is None, bool(x.get("unread")), x["id"])
+            self.assertEqual(bool(e["html"]["perror"]), bool(x.get("unread")), x["id"])
+        for name in os.listdir(build.SITE):
+            if name.endswith(".html"):
+                self.assertNotIn("fig-s-1", build.read_text(os.path.join(build.SITE, name)), name)
+        plates = build.read_json(os.path.join(build.ENGINE_DIR, "plates.json"))["plates"]
+        self.assertEqual([p["id"] for p in plates], ["5-1"])
+
+    def test_marks_carry_what_the_strip_draws(self):
+        fig = re.search(r'<figure[^>]*>', self.spec["html"]).group(0)
+        marks = json.loads(html.unescape(re.search(r'data-slots="([^"]*)"', fig).group(1)))
+        self.assertEqual(marks[:2], [{"id": "row11", "row": "11"}, {"id": "row7", "row": "7"}])
+        self.assertEqual(marks[2:], self.spec["plate"]["slots"][2:])
+
+    def test_slot_definitions_that_do_not_resolve_stop_the_build(self):
+        feat = build.part_lines({"dir": "goethe-lang/prototype", "file": "place_order.goethe", "part": "lifecycle"}, "시험")[3]
+        files = self.spec["plate"]["files"]
+        base = build.SLOT_SPECIMEN
+
+        def with_slot(k, **kw):
+            d = json.loads(json.dumps(base))
+            d["slots"][k].update(kw)
+            return d
+        cases = [
+            (with_slot(2, find="at least"), "줄이 "),                       # 여러 줄에 있다
+            (with_slot(2, find="nothing like this"), "줄이 0개"),
+            (with_slot(3, old="o"), "find 에 한 번"),                       # old 가 find 에 두 번
+            (with_slot(4, after_row="99"), "지울 수 있는 행 99"),
+            (with_slot(2, file="other.goethe"), "함께 읽히지 않습니다"),
+            (with_slot(2, choices=["at least"]), "후보"),
+            (with_slot(5, extra=1), "자리의 꼴이 틀립니다"),
+        ]
+        for d, msg in cases:
+            with self.subTest(msg=msg), self.assertRaises(build.BuildError) as cm:
+                build.slot_specs(d, feat, files, "place_order.goethe", "시험")
+            self.assertIn(msg, str(cm.exception))
+
+    def test_book_script_handles_composition_and_commit_keys(self):
+        """원문 입력(설계 3.5절): spellcheck 끔, 한 줄은 Enter 와 여러 줄은 Ctrl/⌘+Enter, 조합 중의 Enter 는 확정이 아님,
+        조합 중에는 값을 건드리지 않음, 입력 옆의 [찍기]. 브라우저에서는 static/selftest.js 와 tools/selftest_browser.py 가 본다."""
+        js = build.read_text(os.path.join(build.STATIC, "book.js"))
+        for s in ("ta.spellcheck = false", "ev.isComposing || ev.keyCode === 229", "ev.ctrlKey || ev.metaKey",
+                  '"compositionstart"', '"compositionend"', 'el("button", "print", "찍기")', "if (composing) later = v"):
+            self.assertIn(s, js)
 
 
 class FontTest(unittest.TestCase):

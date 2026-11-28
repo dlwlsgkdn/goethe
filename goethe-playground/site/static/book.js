@@ -1,10 +1,17 @@
-// 책의 살아 있는 도판 (설계 3.5절, 3.6절, 4절. 10절 3단계, PG-05c).
+// 책의 살아 있는 도판 (설계 3.5절, 3.6절, 4절. 10절 3단계 PG-05c, 5단계 PG-07a).
 //
 // 빌드가 찍은 도판은 인쇄 상태다. 스크립트가 꺼져 있으면 거기서 끝난다. 이 스크립트는 figure.plate[data-plate] 의
-// 행 번호에 지우기 자리(단추)를 붙이고, 독자가 누르면 즉시 삭제선을 긋고 워커에 {plate, slots} 를 보낸다. 자리를
-// 원문에 적용하는 일, check, 조판, 채점은 모두 워커의 파이썬(press/slots.py 의 plate_request)이 한다. 이 스크립트는
-// 결과를 해석하지 않는다. 워커가 지어 준 HTML 조각(표, 판정 줄, 이 도판 밖, 교정지)을 제자리에 갈아 끼우고, 지운 행을
-// 인쇄 상태의 행으로 삭제선과 함께 그 자리에 다시 놓을 뿐이다(즉시 표시).
+// 자리(data-slots)를 붙이고, 독자가 고치면 즉시 표시를 하고 워커에 {plate, slots} 를 보낸다. 자리는 네 종류와 원문
+// 입력이다(press/slots.py 의 머리 주석): 행 지우기는 표의 행 번호의 단추이고, 낱말 바꾸기(<select>), 수 바꾸기([-] [+]),
+// 서식으로 한 행 짓기(칸마다 <select>, 허락되면 원문 한 줄), 원문 입력(<textarea>)은 도판의 자리 줄(div.slots)에 원문의
+// 그 줄과 함께 놓는다. 자리를 원문에 적용하는 일, check, 조판, 채점은 모두 워커의 파이썬(press/slots.py 의 plate_request)이
+// 한다. 이 스크립트는 결과를 해석하지 않는다. 워커가 지어 준 HTML 조각(표, 판정 줄, 이 도판 밖, 해석 오류의 자리, 교정지)을
+// 제자리에 갈아 끼우고, 지운 행을 인쇄 상태의 행으로 삭제선과 함께 그 자리에 다시 놓을 뿐이다(즉시 표시). 진술을 읽지
+// 못한 판(해석 오류)에서는 표를 마지막으로 읽은 판 그대로 흐리게 남긴다(설계 3.4절 표의 1).
+//
+// 원문 입력(설계 3.5절): spellcheck="false". 한 줄은 Enter, 여러 줄은 Ctrl+Enter(⌘+Enter)로 찍고 옆에 늘 [찍기]가 있다.
+// isComposing 이 참이거나 keyCode 가 229 인 keydown 은 확정으로 보지 않고, 조합 중에는 칸의 값을 건드리지 않는다.
+// 검사는 찍었을 때만 돈다.
 //
 // 도판의 네 상태(설계 3.6절): 인쇄(print) → 받는 중(loading) → 검사 중(checking) → 교정(proofed).
 //   받는 중과 검사 중: 교정지에 aria-busy 와 "아래는 고치기 전의 결과입니다" 띠, 글자는 보조색. 방주에 알림, 3초 뒤 [그만두기].
@@ -28,6 +35,7 @@
 // 자체 검사(static/selftest.js)를 위한 인자는 ?selftest=1 과 함께일 때만 듣는다.
 //   manual=1  저절로 받지 않고 첫 누름에서 받는다(받는 중의 띠를 확실히 보려고)
 //   block=1   엔진을 막은 상태: Pyodide 를 같은 출처의 없는 주소에서 받게 해 받기가 실패한다
+// 시험 입구 window.book.adopt 는 자체 검사가 쪽에 넣은 자리의 견본(책에 싣지 않는 도판)을 살린다(PG-07a).
 
 const params = new URLSearchParams(location.search);
 const SELFTEST = params.has("selftest");
@@ -173,6 +181,7 @@ class Engine {
     this.readyPromise = null;
     this.timings = {};
     this.warm = false; // 한 번이라도 떴는가. 끊긴 뒤 다시 띄우는 동안(loading)을 첫 받기와 가른다
+    this.extra = new Map(); // plates.json 밖의 도판(자체 검사가 넣는 자리의 견본. 책에 싣지 않는다)
   }
 
   on(fn) { this.listeners.add(fn); }
@@ -350,21 +359,57 @@ class Engine {
     this.pending.delete(key);
     entry.id = ++this.seq;
     this.current = entry;
-    const plate = this.data.plates.get(entry.plateId);
+    const plate = this.extra.get(entry.plateId) || this.data.plates.get(entry.plateId);
     this.worker.postMessage({ id: entry.id, cmd: "plate", plate, slots: entry.request.slots, expect: entry.request.expect || null });
   }
 }
 
 // ───────────────────────── 도판 ─────────────────────────
 
+// 자리의 종류(press/slots.py 의 머리 주석). data-slots 의 자리 가운데 kind 를 적지 않은 것은 행 지우기다(3단계의 꼴).
+// 행 지우기는 표의 행 번호에 단추를 붙이고, 다른 자리는 도판의 "자리 줄"(div.slots)에 원문의 그 줄과 함께 놓는다.
+// 자리 줄은 워커가 지어 준 조각을 갈아 끼워도 그대로 남는다(쓰던 원문 칸과 초점, 조합 중의 글을 잃지 않는다).
+const kindOf = (m) => m.kind || "row";
+
+function defaultValue(m) {
+  switch (kindOf(m)) {
+    case "row": return { deleted: false };
+    case "word": return { choice: m.old };
+    case "number": return { value: Number(m.old) };
+    case "compose": return { fields: null };
+    default: return { text: m.lines.join("\n") };
+  }
+}
+
+// 고른 값이 원문 그대로인가(지우지 않은 행, old 를 고른 낱말과 수, 짓지 않은 행, 원문과 같은 글). press/slots.py 의
+// check_value 와 같은 판단이다. 모든 자리가 원문 그대로이면 워커에 묻지 않고 인쇄 상태로 돌아간다.
+function isDefault(m, v) {
+  switch (kindOf(m)) {
+    case "row": return !v.deleted;
+    case "word": return v.choice === m.old;
+    case "number": return String(v.value) === m.old;
+    case "compose": return "raw" in v ? !v.raw.trim() : v.fields === null;
+    default: return v.text === m.lines.join("\n");
+  }
+}
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
 class Plate {
-  constructor(el, engine) {
-    this.el = el;
+  constructor(figure, engine) {
+    this.el = figure;
     this.engine = engine;
-    this.id = el.dataset.plate;
-    this.fid = el.id;
-    this.marks = JSON.parse(el.dataset.slots);
-    this.chosen = Object.fromEntries(this.marks.map((m) => [m.id, false]));
+    this.id = figure.dataset.plate;
+    this.fid = figure.id;
+    this.marks = JSON.parse(figure.dataset.slots);
+    this.rowMarks = this.marks.filter((m) => kindOf(m) === "row");
+    this.chosen = Object.fromEntries(this.marks.map((m) => [m.id, defaultValue(m)]));
+    this.controls = new Map();   // 자리 id → 자리 줄의 조작(되돌릴 때 쓴다)
     this.state = "print";
     this.seq = 0;
     this.note = "";
@@ -372,10 +417,10 @@ class Plate {
     this.disabled = false;
     // 인쇄 상태를 그대로 남긴다. 되살릴 때와, 지운 행을 그 자리에 다시 놓을 때 쓴다
     this.printed = {
-      table: el.querySelector("table.lc").cloneNode(true),
-      verdict: el.querySelector("p.verdict").innerHTML,
-      outside: el.querySelector("p.away") ? el.querySelector("p.away").outerHTML : "",
-      proof: el.querySelector("pre.out").cloneNode(true),
+      table: figure.querySelector("table.lc").cloneNode(true),
+      verdict: figure.querySelector("p.verdict").innerHTML,
+      outside: figure.querySelector("p.away") ? figure.querySelector("p.away").outerHTML : "",
+      proof: figure.querySelector("pre.out").cloneNode(true),
     };
     this.order = [...this.printed.table.querySelectorAll("tr[data-row]")].map((tr) => tr.dataset.row);
     this.build();
@@ -384,47 +429,218 @@ class Plate {
     engine.on(() => this.paint());
   }
 
-  // 방주의 안내와 알림 자리. 스크립트가 붙이므로 스크립트가 꺼진 화면에는 없다(설계 3.2절 "살아 있는 자리").
+  // 방주의 안내와 알림 자리, 자리 줄. 스크립트가 붙이므로 스크립트가 꺼진 화면에는 없다(설계 3.2절 "살아 있는 자리").
   build() {
-    const rows = this.marks.map((m) => Number(m.row)).sort((a, b) => a - b);
-    const side = document.createElement("div");
-    side.className = "side";
-    const hint = document.createElement("p");
-    hint.className = "slotnote";
-    hint.textContent = `▸ ${rows.map((r) => r + "행").join("과 ")}의 번호를 눌러 그 행을 지워 볼 수 있습니다.`;
+    const rows = this.rowMarks.map((m) => Number(m.row)).sort((a, b) => a - b);
+    const side = el("div", "side");
+    const hint = el("p", "slotnote");
+    const says = [];
+    if (rows.length) says.push(`▸ ${rows.map((r) => r + "행").join("과 ")}의 번호를 눌러 그 행을 지워 볼 수 있습니다.`);
+    if (rows.length < this.marks.length) says.push("▸ 아래 자리 줄에서 낱말과 수를 바꾸고, 행을 짓고, 원문을 고쳐 볼 수 있습니다. 원문 칸은 Enter(여러 줄이면 Ctrl+Enter나 Command+Enter)나 [찍기]로 찍습니다.");
+    hint.textContent = says.join(" ");
     this.hint = hint;
-    this.status = document.createElement("p");
-    this.status.className = "engnote";
+    this.status = el("p", "engnote");
     this.status.setAttribute("aria-live", "polite");
-    this.statusText = document.createElement("span");
-    this.stopBtn = document.createElement("button");
+    this.statusText = el("span");
+    this.stopBtn = el("button", "stop", "그만두기");
     this.stopBtn.type = "button";
-    this.stopBtn.className = "stop";
-    this.stopBtn.textContent = "그만두기";
     this.stopBtn.hidden = true;
     this.stopBtn.addEventListener("click", () => this.engine.stop(this.id));
     this.status.append(this.statusText, " ", this.stopBtn);
     side.append(hint, this.status);
     this.el.querySelector("figcaption").after(side);
-    this.band = document.createElement("p");
-    this.band.className = "band";
-    this.band.textContent = "아래는 고치기 전의 결과입니다";
+    this.band = el("p", "band", "아래는 고치기 전의 결과입니다");
     this.el.addEventListener("click", (ev) => {
-      const b = ev.target.closest("button.slot");
+      const b = ev.target.closest("table.lc button.slot");
       if (b && this.el.contains(b)) this.toggle(b.dataset.slot);
     });
+    const others = this.marks.filter((m) => kindOf(m) !== "row");
+    if (others.length) {
+      const strip = el("div", "slots");
+      strip.setAttribute("role", "group");
+      strip.setAttribute("aria-label", "고칠 수 있는 자리");
+      for (const m of others) strip.append(this.slotLine(m));
+      this.strip = strip;
+      this.el.querySelector("p.verdict").before(strip);
+    }
+  }
+
+  // ── 자리 줄: 낱말, 수, 한 행 짓기, 원문 입력 ──
+
+  // 원문의 한 줄을 고정폭으로 놓고, 자리의 낱말 자리에 조작을 끼운다. 조작 밖의 글은 원문 그대로다.
+  codeLine(text, at, len, control) {
+    const code = el("code", "sline");
+    code.lang = "en";
+    code.translate = false;
+    code.append(text.slice(0, at), control, text.slice(at + len));
+    return code;
+  }
+
+  slotLine(m) {
+    const kind = kindOf(m);
+    const box = el("div", "sl");
+    box.dataset.slot = m.id;
+    box.dataset.kind = kind;
+    const head = el("p", "sh");
+    if (kind === "compose") head.textContent = `${m.label} · ${m.file} ${m.after}행 뒤`;
+    else if (kind === "text") head.textContent = `${m.file} ${m.line}${m.lines.length > 1 ? "–" + (m.line + m.lines.length - 1) : ""}행`;
+    else head.textContent = `${m.file} ${m.line}행`;
+    box.append(head);
+    if (kind === "word") {
+      const sel = el("select", "slot");
+      sel.dataset.slot = m.id;
+      sel.setAttribute("aria-label", `${m.file} ${m.line}행의 ${m.old}`);
+      for (const c of m.choices) { const o = el("option", "", c); o.value = c; sel.append(o); }
+      sel.value = m.old;
+      sel.addEventListener("change", () => this.set(m.id, { choice: sel.value }));
+      box.append(this.codeLine(m.text, m.at, m.old.length, sel));
+      this.controls.set(m.id, { reset: (v) => { sel.value = v.choice; }, all: [sel] });
+    } else if (kind === "number") {
+      const num = el("span", "num");
+      const minus = el("button", "step", "-");
+      const plus = el("button", "step", "+");
+      const out = el("output", "", m.old);
+      minus.type = plus.type = "button";
+      minus.dataset.slot = plus.dataset.slot = m.id;
+      minus.dataset.step = "-1";
+      plus.dataset.step = "1";
+      minus.setAttribute("aria-label", `${m.file} ${m.line}행의 수를 하나 줄이기`);
+      plus.setAttribute("aria-label", `${m.file} ${m.line}행의 수를 하나 늘리기`);
+      out.setAttribute("aria-live", "polite");
+      num.append(minus, out, plus);
+      const show = (v) => {
+        out.textContent = String(v);
+        minus.disabled = this.disabled || v <= m.min;
+        plus.disabled = this.disabled || v >= m.max;
+      };
+      const step = (d) => {
+        const v = this.chosen[m.id].value + d;
+        if (v < m.min || v > m.max) return this.op || Promise.resolve();
+        show(v);
+        return this.set(m.id, { value: v });
+      };
+      minus.addEventListener("click", () => step(-1));
+      plus.addEventListener("click", () => step(1));
+      show(Number(m.old));
+      box.append(this.codeLine(m.text, m.at, m.old.length, num));
+      this.controls.set(m.id, { reset: (v) => show(v.value), all: [minus, plus], show });
+    } else if (kind === "compose") {
+      const sels = {};
+      const code = el("code", "sline");
+      code.lang = "en";
+      code.translate = false;
+      let last = 0;
+      const holes = /\{([A-Za-z_][A-Za-z0-9_]*)\}/g;
+      let hit;
+      while ((hit = holes.exec(m.template))) {
+        code.append(m.template.slice(last, hit.index));
+        const f = m.fields.find((x) => x.name === hit[1]);
+        const sel = el("select", "slot");
+        sel.dataset.slot = m.id;
+        sel.dataset.field = f.name;
+        sel.setAttribute("aria-label", `${m.label}: ${f.name}`);
+        const blank = el("option", "", "?");   // 아직 고르지 않음
+        blank.value = "";
+        sel.append(blank);
+        for (const c of f.choices) { const o = el("option", "", c); o.value = c; sel.append(o); }
+        sel.addEventListener("change", () => {
+          const vals = Object.fromEntries(Object.entries(sels).map(([k, s]) => [k, s.value]));
+          const full = Object.values(vals).every(Boolean);
+          if (raw && full) raw.setValue("");
+          this.set(m.id, { fields: full ? vals : null });
+        });
+        sels[f.name] = sel;
+        code.append(sel);
+        last = hit.index + hit[0].length;
+      }
+      code.append(m.template.slice(last));
+      box.append(code);
+      let raw = null;
+      if (m.raw) {
+        raw = this.textBox(m, [""], false, `${m.label}: 원문 한 줄`, (text) => {
+          Object.values(sels).forEach((s) => { s.value = ""; });
+          return this.set(m.id, { raw: text });
+        });
+        box.append(raw.wrap);
+      }
+      this.controls.set(m.id, {
+        reset: () => { Object.values(sels).forEach((s) => { s.value = ""; }); if (raw) raw.setValue(""); },
+        all: [...Object.values(sels), ...(raw ? raw.all : [])],
+      });
+    } else {
+      const t = this.textBox(m, m.lines, m.multiline, `${m.file} ${m.line}행의 원문`, (text) => this.set(m.id, { text }));
+      box.append(t.wrap);
+      this.controls.set(m.id, { reset: (v) => t.setValue(v.text), all: t.all });
+    }
+    return box;
+  }
+
+  // 원문 입력의 칸(설계 3.5절): <textarea> 에 spellcheck="false". 한 줄은 Enter, 여러 줄은 Ctrl+Enter(⌘+Enter)로 찍고,
+  // 옆에 늘 [찍기]가 있다. isComposing 이 참이거나 keyCode 가 229 인 keydown 은 확정으로 보지 않는다(한글 조합 중의 Enter).
+  // 조합 중에는 값을 건드리지 않는다: 되돌릴 값은 조합이 끝난 뒤에 넣는다. 검사는 찍었을 때만 돈다.
+  textBox(m, lines, multiline, label, commit) {
+    const wrap = el("div", "tin");
+    const ta = el("textarea", "src-in");
+    ta.dataset.slot = m.id;
+    ta.spellcheck = false;
+    ta.lang = "en";
+    ta.translate = false;
+    ta.setAttribute("autocapitalize", "off");
+    ta.setAttribute("autocomplete", "off");
+    ta.setAttribute("autocorrect", "off");
+    ta.setAttribute("aria-label", label);
+    ta.rows = Math.max(1, lines.length);
+    ta.wrap = "off";
+    ta.value = lines.join("\n");
+    if (!multiline) ta.setAttribute("aria-multiline", "false");
+    const btn = el("button", "print", "찍기");
+    btn.type = "button";
+    btn.dataset.slot = m.id;
+    let composing = false;
+    let later = null;   // 조합 중에 되돌리라는 값. 조합이 끝나면 넣는다
+    const value = () => (multiline ? ta.value : ta.value.replace(/\r\n|\r|\n/g, " "));
+    const fire = () => {
+      if (this.disabled) return this.op || Promise.resolve();
+      ta.dataset.committed = value();
+      return commit(value());
+    };
+    ta.addEventListener("compositionstart", () => { composing = true; });
+    ta.addEventListener("compositionend", () => {
+      composing = false;
+      if (later !== null) { ta.value = later; later = null; }
+    });
+    ta.addEventListener("keydown", (ev) => {
+      if (ev.key !== "Enter") return;
+      if (ev.isComposing || ev.keyCode === 229) return;   // 조합 중의 Enter 는 확정이 아니다
+      if (multiline && !(ev.ctrlKey || ev.metaKey)) return; // 여러 줄에서 Enter 는 줄바꿈이다
+      ev.preventDefault();
+      this.lastCommit = fire();
+    });
+    btn.addEventListener("click", () => { this.lastCommit = fire(); });
+    wrap.append(ta, " ", btn);
+    return {
+      wrap, all: [ta, btn],
+      setValue: (v) => { if (composing) later = v; else ta.value = v; },
+    };
   }
 
   label(m, deleted) { return `${m.row}행 ${deleted ? "되살리기" : "지우기"}`; }
 
+  // 그 자리의 행. 삭제선과 함께 다시 놓은 인쇄 상태의 행(data-orig)이 먼저다. 지운 행과 같은 번호의 행을 새로 지었으면
+  // 새 행은 자리가 아니다(지우기 단추를 달지 않는다).
+  rowEl(m) {
+    const t = this.el.querySelector("table.lc");
+    return t.querySelector(`tr[data-orig][data-row="${CSS.escape(m.row)}"]`) || t.querySelector(`tr#${CSS.escape(this.fid + "-r" + m.row)}`);
+  }
+
   // 표의 행 번호에 지우기 단추를 붙인다. 표를 갈아 끼울 때마다 다시 붙인다.
   decorate() {
-    for (const m of this.marks) {
-      const tr = this.el.querySelector(`table.lc tr#${CSS.escape(this.fid + "-r" + m.row)}`);
+    for (const m of this.rowMarks) {
+      const tr = this.rowEl(m);
       if (!tr) continue;
       const th = tr.querySelector("th.no");
       if (th.querySelector("button.slot")) continue;
-      const deleted = this.chosen[m.id];
+      const deleted = this.chosen[m.id].deleted;
       const b = document.createElement("button");
       b.type = "button";
       b.className = "slot";
@@ -440,24 +656,31 @@ class Plate {
     }
   }
 
-  anyChosen() { return Object.values(this.chosen).some(Boolean); }
-  request() { return { slots: Object.fromEntries(Object.entries(this.chosen).map(([k, v]) => [k, { deleted: v }])) }; }
+  anyChosen() { return this.marks.some((m) => !isDefault(m, this.chosen[m.id])); }
+  request() { return { slots: Object.fromEntries(this.marks.map((m) => [m.id, this.chosen[m.id]])) }; }
 
   // 독자가 행 번호를 눌렀다. 즉시 삭제선(또는 되살림)을 보이고 워커에 묻는다.
   toggle(sid) {
-    const m = this.marks.find((x) => x.id === sid);
+    const m = this.rowMarks.find((x) => x.id === sid);
     if (!m) return this.op || Promise.resolve();
-    this.chosen[sid] = !this.chosen[sid];
+    const deleted = !this.chosen[sid].deleted;
+    const tr = this.rowEl(m);
+    if (tr) {
+      tr.classList.toggle("struck", deleted);
+      const b = tr.querySelector("button.slot");
+      b.setAttribute("aria-pressed", String(deleted));
+      b.setAttribute("aria-label", this.label(m, deleted));
+      b.title = this.label(m, deleted);
+    }
+    return this.set(sid, { deleted });
+  }
+
+  // 자리 하나의 값을 바꾸고 워커에 묻는다. 모든 자리가 원문 그대로이면 묻지 않고 인쇄 상태로 돌아간다.
+  set(sid, value) {
+    if (this.disabled) return this.op || Promise.resolve();
+    this.chosen[sid] = value;
     this.note = "";
     this.clickedAt = performance.now();
-    const tr = this.el.querySelector(`table.lc tr#${CSS.escape(this.fid + "-r" + m.row)}`);
-    if (tr) {
-      tr.classList.toggle("struck", this.chosen[sid]);
-      const b = tr.querySelector("button.slot");
-      b.setAttribute("aria-pressed", String(this.chosen[sid]));
-      b.setAttribute("aria-label", this.label(m, this.chosen[sid]));
-      b.title = this.label(m, this.chosen[sid]);
-    }
     const mine = ++this.seq;
     if (!this.anyChosen()) {
       // 모든 자리를 되살렸다: 그 판이 곧 인쇄 상태다. 워커에 묻지 않는다
@@ -484,10 +707,11 @@ class Plate {
       this.last = { clickToProofMs: performance.now() - this.clickedAt, workerMs: r.result.ms, grade: r.result.grade };
     } else {
       // 받지 못함, 그만둠, 끊김, 워커의 오류: 자리의 조작을 모두 되돌린 뒤에 알린다(설계 3.6절)
-      for (const k of Object.keys(this.chosen)) this.chosen[k] = false;
+      for (const m of this.marks) this.chosen[m.id] = defaultValue(m);
       // 엔진이 뜨지 않았으면 이 기기에서는 고쳐 볼 수 없다고 알리므로 자리도 닫는다(쪽을 다시 열면 다시 해 본다)
       if (r.failed) { this.disabled = true; this.hint.hidden = true; }
       this.restore();
+      this.resetControls();
       this.state = "print";
       this.note = r.failed ? FAILED_NOTE
         : r.cut === "timeout" ? "검사가 30초를 넘어 끊었습니다. 인쇄된 결과로 되돌렸습니다."
@@ -500,13 +724,26 @@ class Plate {
     return r;
   }
 
+  // 자리 줄의 조작을 지금 고른 값으로 되돌린다. 엔진이 뜨지 않았으면 조작을 닫는다.
+  resetControls() {
+    for (const m of this.marks) {
+      const c = this.controls.get(m.id);
+      if (!c) continue;
+      c.reset(this.chosen[m.id]);
+      for (const x of c.all) x.disabled = this.disabled;
+      if (c.show) c.show(this.chosen[m.id].value);
+    }
+    if (this.strip) this.strip.classList.toggle("off", this.disabled);
+  }
+
   // 인쇄 상태로 되돌린다.
   restore() {
     this.swapTable(this.printed.table.cloneNode(true));
     this.el.querySelector("p.verdict").innerHTML = this.printed.verdict;
     this.setOutside(this.printed.outside);
+    this.setPerror("");
     this.el.querySelector("pre.out").replaceWith(this.printed.proof.cloneNode(true));
-    this.el.classList.remove("touched");
+    this.el.classList.remove("touched", "unread");
     this.setDiffView(false);
   }
 
@@ -531,7 +768,18 @@ class Plate {
     else if (neu) this.el.querySelector("p.verdict").after(neu);
   }
 
-  // 워커가 지은 조각을 갈아 끼운다. 지운 행은 인쇄 상태의 행을 삭제선과 함께 원문의 자리에 다시 놓는다.
+  // 해석 오류의 자리(설계 3.4절 표의 1): 조판하지 않은 원문과 그 줄의 괘선, 줄 아래의 문장. 교정지 바로 앞에 둔다.
+  setPerror(html) {
+    const old = [...this.el.children].find((c) => c.classList.contains("perror") || (c.classList.contains("tnote") && c.dataset.perror));
+    if (old) old.remove();
+    const neu = html ? fragment(html).firstElementChild : null;
+    if (!neu) return;
+    if (neu.classList.contains("tnote")) neu.dataset.perror = "1";
+    this.el.querySelector(".proof").before(neu);
+  }
+
+  // 워커가 지은 조각을 갈아 끼운다. 지운 행은 인쇄 상태의 행을 삭제선과 함께 원문의 자리에 다시 놓는다. 진술을 읽지
+  // 못했으면(해석 오류) 표는 마지막으로 읽은 판을 흐리게 남긴다(설계 3.4절 표의 1).
   apply(res) {
     const html = res.html;
     if (html.table) {
@@ -539,8 +787,10 @@ class Plate {
       for (const row of res.struck) this.placeStruck(table, row);
       this.swapTable(table);
     }
+    this.el.classList.toggle("unread", !html.table);
     this.el.querySelector("p.verdict").innerHTML = fragment(html.verdict).firstElementChild.innerHTML;
     this.setOutside(html.outside);
+    this.setPerror(html.perror || "");
     this.el.querySelector("pre.out").replaceWith(fragment(html.proof).firstElementChild);
     this.el.classList.add("touched");
     this.setDiffView(this.diffOnly);
@@ -552,6 +802,9 @@ class Plate {
     const state = src.closest("tbody").dataset.in;
     const tr = src.cloneNode(true);
     tr.classList.add("struck");
+    tr.dataset.orig = "1";
+    // 같은 번호의 행을 새로 지었으면(한 행 짓기) id 는 새 행의 것이다. 교정지와 방주의 고리가 새 행을 가리킨다
+    if (table.querySelector(`tr#${CSS.escape(tr.id)}`)) tr.removeAttribute("id");
     const here = (r) => {
       const t = table.querySelector(`tr[data-row="${CSS.escape(r)}"]`);
       return t && t.closest("tbody").dataset.in === state ? t : null;
@@ -671,7 +924,7 @@ if (SELFTEST) {
     engineState: () => engine.state,
     timings: () => ({ ...engine.timings }),
     marks: (id) => byId(id).marks,
-    state: (id) => { const p = byId(id); return { state: p.state, chosen: { ...p.chosen }, note: p.note, last: p.last }; },
+    state: (id) => { const p = byId(id); return { state: p.state, chosen: JSON.parse(JSON.stringify(p.chosen)), note: p.note, last: p.last, seq: p.seq, disabled: p.disabled }; },
     // 단추를 실제로 누른다. 도판이 자리를 잡으면(교정, 인쇄, 되돌림) 풀리는 약속을 돌려준다
     press: (id, sid) => {
       const p = byId(id);
@@ -684,5 +937,13 @@ if (SELFTEST) {
     // 쪽을 건드리지 않고 워커에 견본 하나를 묻는다. 자체 검사가 빌드의 견본과 견준다
     job: (id, slotsReq, expect) => engine.submit("selftest:" + id, id, { slots: slotsReq, expect: expect || null }, () => {}),
     stop: (id) => engine.stop(id),
+    // 자체 검사가 쪽에 넣은 자리의 견본(selftest.json 의 specimens)을 살린다. plate 는 그 도판의 정의다(PG-07a)
+    adopt: (figId, plate) => {
+      engine.extra.set(plate.id, plate);
+      const p = new Plate(document.getElementById(figId), engine);
+      plates.push(p);
+      window.book.plates.push(p.id);
+      return p.id;
+    },
   };
 }

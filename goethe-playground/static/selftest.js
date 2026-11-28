@@ -754,6 +754,7 @@ async function main() {
   }
 
   await bookChecks(fidelity);
+  await specimenChecks(fidelity);
 
   const ok = items.every((i) => i.ok || i.advisory || i.skipped);
   window.selftestResult.status = ok ? "pass" : "fail";
@@ -917,6 +918,191 @@ async function bookChecks(fidelity) {
       && btn.disabled && fig.querySelector(".slotnote").hidden && w.getComputedStyle(btn).textDecorationLine === "none"
       && fig.querySelector("pre.out").textContent === printed.stdout && !fig.querySelector(".band") && note === "이 기기에서는 예제를 고쳐 볼 수 없습니다. 인쇄된 결과는 정확합니다.",
       `받기 ${r.failed ? "실패" : JSON.stringify(r).slice(0, 80)} · 삭제선 ${r11 && r11.classList.contains("struck")} · 알림 "${note}"`);
+  }
+  bookFrame.remove();
+  bookFrame = null;
+}
+
+// ───────────────────────── 책: 자리의 견본 (5단계, PG-07a) ─────────────────────────
+//
+// 자리 네 종류(행 지우기, 낱말 바꾸기, 수 바꾸기, 서식으로 한 행 짓기)와 원문 입력을 한 도판에 모은 견본이다. 책에 싣지
+// 않으므로 빌드가 짓고 증명해 selftest.json 의 specimens 에 실은 것을 5장의 쪽에 넣고 book.adopt 로 살린다. 견주는 기준은
+// 빌드가 워커와 같은 함수를 네이티브에서 돌린 견본이다. 화면의 조작(고르기, 단추, 원문 칸)을 실제로 써서 교정지가 견본과
+// 같은지 보고, 원문 칸은 합성한 키 사건으로 조합 중의 Enter(isComposing, keyCode 229)가 찍히지 않는지 본다(5단계 조건 2와
+// 6의 바탕). 키보드만으로 쓰는 것과 실제 키 입력은 tools/selftest_browser.py 가 본다.
+
+function key(target, opts, keyCode) {
+  const ev = new KeyboardEvent("keydown", { key: "Enter", code: "Enter", bubbles: true, cancelable: true, ...opts });
+  if (keyCode !== undefined) Object.defineProperty(ev, "keyCode", { get: () => keyCode });
+  target.dispatchEvent(ev);
+  return ev;
+}
+
+async function specimenChecks(fidelity) {
+  const spec = (fidelity.specimens || []).find((s) => s.plate.id === "s-1");
+  if (!spec) { row("책: 자리의 견본", false, "selftest.json 에 자리의 견본이 없습니다"); return; }
+  const sample = Object.fromEntries(spec.samples.map((s) => [s.id, s]));
+  let w = await openBook("");
+  let api = w.book;
+  const adopt = () => {
+    w.document.getElementById(spec.after).insertAdjacentHTML("afterend", spec.html);
+    return api.adopt("fig-s-1", spec.plate);
+  };
+  adopt();
+  const fig = w.document.getElementById("fig-s-1");
+  const kinds = [...fig.querySelectorAll(".slots .sl")].map((e) => e.dataset.kind);
+  row("책: 자리의 견본에 네 종류와 원문 입력의 조작이 붙는다",
+    fig.querySelectorAll("table.lc button.slot").length === 2 && JSON.stringify(kinds) === JSON.stringify(["word", "number", "compose", "text", "text"])
+    && fig.querySelector('select[data-slot="word-bound"]') && fig.querySelectorAll('.step[data-slot="number-stock"]').length === 2
+    && fig.querySelectorAll('select[data-slot="compose-row11"]').length === 3 && fig.querySelectorAll("textarea").length === 3
+    && [...fig.querySelectorAll("textarea")].every((t) => t.spellcheck === false && t.nextElementSibling && t.nextElementSibling.textContent === "찍기"),
+    `행 단추 ${fig.querySelectorAll("table.lc button.slot").length} · 자리 줄 ${kinds.join(", ")} · 원문 칸 ${fig.querySelectorAll("textarea").length}`);
+  let info = null;
+  try { info = await api.ready(); } catch (e) { info = null; }
+  if (!info) { row("책: 자리의 견본의 엔진이 뜬다", false, "엔진이 뜨지 않았습니다"); return; }
+
+  // (1) 견본마다 워커의 교정지 글, 도판의 HTML 조각 다섯, 지운 행, 채점이 빌드가 네이티브에서 찍은 것과 같다.
+  for (const s of spec.samples) {
+    const r = await api.job("s-1", s.slots, s.expect);
+    const res = r.result;
+    const e = s.expected;
+    const diffs = [];
+    if (!res) diffs.push(JSON.stringify(r).slice(0, 160));
+    else {
+      if (res.runs[0].stdout !== e.stdout) diffs.push("교정지의 글: " + firstDiff(res.runs[0].stdout, e.stdout));
+      if (res.runs[0].exit !== e.exit) diffs.push(`종료 ${res.runs[0].exit} (기대 ${e.exit})`);
+      for (const k of ["table", "verdict", "outside", "perror", "proof"]) if (res.html[k] !== e.html[k]) diffs.push(`${k}: ` + firstDiff(String(res.html[k]), String(e.html[k])));
+      if (JSON.stringify(res.struck) !== JSON.stringify(e.struck)) diffs.push(`지운 행 ${res.struck} (기대 ${e.struck})`);
+      if (res.grade !== true) diffs.push(`채점 ${res.grade}`);
+    }
+    row(`책: 자리의 견본 ${s.title} — 교정지, 도판, 채점이 빌드와 같다`, diffs.length === 0,
+      diffs.join("\n") || `종료 ${e.exit}, 교정지 ${e.stdout.length}자, 워커 ${Math.round(res.ms)}ms`);
+  }
+
+  const proof = () => fig.querySelector("pre.out").textContent;
+  const st = () => api.state("s-1");
+  const printed = sample.printed.expected.stdout;
+  const before = fig.querySelector("table.lc").outerHTML;
+  const same = (want) => proof() === want.expected.stdout && st().state === "proofed";
+  const back = () => st().state === "print" && proof() === printed && fig.querySelector("table.lc").outerHTML === before && !fig.classList.contains("touched");
+
+  // (2) 낱말 바꾸기: <select> 에서 more than 을 고르면 교정되고, at least 로 돌리면 인쇄 상태다.
+  {
+    const sel = fig.querySelector('select[data-slot="word-bound"]');
+    sel.value = "more than";
+    sel.dispatchEvent(new Event("change", { bubbles: true }));
+    await api.settled("s-1");
+    const ok1 = same(sample.word);
+    const got = proof();
+    sel.value = "at least";
+    sel.dispatchEvent(new Event("change", { bubbles: true }));
+    await api.settled("s-1");
+    row("책: 낱말 자리에서 at least 를 more than 으로 고르면 교정되고, 되돌리면 인쇄 상태다", ok1 && back(),
+      firstDiff(got, sample.word.expected.stdout) || `되돌림 ${back()}`);
+  }
+
+  // (3) 수 바꾸기: [+] 로 2, [-] 두 번으로 0(그때 [-] 가 닫힘), [+] 로 1(원문)이면 인쇄 상태다.
+  {
+    const [minus, plus] = fig.querySelectorAll('.step[data-slot="number-stock"]');
+    const out = fig.querySelector('.sl[data-slot="number-stock"] output');
+    plus.click();
+    await api.settled("s-1");
+    const two = same(sample["number-2"]) && out.textContent === "2";
+    minus.click(); await api.settled("s-1");
+    minus.click(); await api.settled("s-1");
+    const zero = same(sample["number-0"]) && out.textContent === "0" && minus.disabled && !plus.disabled;
+    plus.click(); await api.settled("s-1");
+    row("책: 수 자리의 [+] [-] 로 재고를 2, 0 으로 바꾸면 교정되고, 1 로 돌리면 인쇄 상태다", two && zero && back() && out.textContent === "1",
+      `2: ${two} · 0: ${zero} · 되돌림 ${back()} (${out.textContent})`);
+  }
+
+  // (4) 한 행 짓기: 칸을 다 고르면 11행이 하나 더 지어지고, 11행을 지우면 지은 행이 그 자리에 선다. 원문 한 줄로 지으면
+  //     해석 오류이고 표는 흐리게 남고 해석 오류의 자리가 교정지 앞에 선다.
+  {
+    const sels = Object.fromEntries([...fig.querySelectorAll('select[data-slot="compose-row11"]')].map((s) => [s.dataset.field, s]));
+    const pick = async (vals) => {
+      for (const [k, v] of Object.entries(vals)) { sels[k].value = v; sels[k].dispatchEvent(new Event("change", { bubbles: true })); }
+      await api.settled("s-1");
+    };
+    await pick({ when: "always", next: "Cancelled" });
+    const partial = st().state === "print";
+    await pick({ emits: "RefundRequested" });
+    const twice = same(sample["compose-twice"]);
+    await api.press("s-1", "row11");
+    const built = same(sample.compose) && fig.querySelector('tr.struck[data-row="11"]') && fig.querySelector('tr[data-row="11"]:not(.struck)');
+    const raw = fig.querySelector('textarea[data-slot="compose-row11"]');
+    raw.value = "  | 11 | Cancelled | PaymentApproved | ignore |";
+    key(raw, {});
+    await api.settled("s-1");
+    const unread = same(sample["compose-raw"]) && fig.classList.contains("unread") && fig.querySelector(":scope > .perror")
+      && fig.querySelector(":scope > .perror").nextElementSibling === fig.querySelector(".proof") && Object.values(sels).every((s) => s.value === "");
+    raw.value = "";
+    key(raw, {});
+    await api.settled("s-1");
+    await api.press("s-1", "row11");
+    row("책: 한 행 짓기 자리에서 칸을 다 고르면 행이 지어지고, 원문 한 줄의 해석 오류는 표를 흐리게 남긴다",
+      partial && twice && Boolean(built) && Boolean(unread) && back() && !fig.querySelector(":scope > .perror"),
+      `칸을 덜 고르면 인쇄 ${partial} · 둘째 11행 ${twice} · 지어 바꿈 ${Boolean(built)} · 해석 오류 ${Boolean(unread)} · 되돌림 ${back()}`);
+  }
+
+  // (5) 원문 입력, 한 줄: 조합 중의 Enter(isComposing 참, keyCode 229)는 찍지 않고 칸의 글도 건드리지 않는다. 조합이 끝난 뒤의
+  //     Enter 가 찍는다. 원문 그대로 다시 찍으면 인쇄 상태다.
+  {
+    const ta = fig.querySelector('textarea[data-slot="text-world"]');
+    const orig = ta.value;
+    const half = sample["text-world"].slots["text-world"].text;
+    ta.focus();
+    ta.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true, data: "" }));
+    ta.value = half;
+    const seq0 = st().seq;
+    const e1 = key(ta, { isComposing: true });
+    const e2 = key(ta, {}, 229);
+    const held = st().seq === seq0 && st().state === "print" && !e1.defaultPrevented && !e2.defaultPrevented && ta.value === half;
+    ta.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true, data: "" }));
+    const e3 = key(ta, {});
+    await api.settled("s-1");
+    const fired = e3.defaultPrevented && same(sample["text-world"]) && fig.classList.contains("unread") && ta.value === half;
+    ta.value = orig;
+    key(ta, {});
+    await api.settled("s-1");
+    row("책: 한 줄 원문 칸에서 조합 중의 Enter 는 찍지 않고, 조합이 끝난 뒤의 Enter 가 찍는다", held && fired && back(),
+      `조합 중 ${held} (isComposing, keyCode 229) · 찍음 ${fired} · 되돌림 ${back()}`);
+  }
+
+  // (6) 원문 입력, 여러 줄: Enter 는 줄바꿈이고(찍지 않는다), Ctrl+Enter 와 [찍기] 가 찍는다.
+  {
+    const ta = fig.querySelector('textarea[data-slot="text-e2"]');
+    const orig = ta.value;
+    ta.value = sample["text-e2"].slots["text-e2"].text;
+    const seq0 = st().seq;
+    const e1 = key(ta, {});
+    const nl = !e1.defaultPrevented && st().seq === seq0;
+    const e2 = key(ta, { ctrlKey: true });
+    await api.settled("s-1");
+    const fired = e2.defaultPrevented && same(sample["text-e2"]);
+    ta.value = orig;
+    ta.nextElementSibling.click();
+    await api.settled("s-1");
+    row("책: 여러 줄 원문 칸에서 Enter 는 줄바꿈이고 Ctrl+Enter 와 [찍기] 가 찍는다", nl && fired && back(),
+      `Enter ${nl} · Ctrl+Enter ${fired} · [찍기]로 되돌림 ${back()}`);
+  }
+
+  // (7) 엔진을 막은 상태: 낱말을 고르면 받기가 실패하고, 조작이 원문으로 돌아가 닫힌다.
+  w = await openBook("manual=1&block=1");
+  api = w.book;
+  adopt();
+  {
+    const f = w.document.getElementById("fig-s-1");
+    const sel = f.querySelector('select[data-slot="word-bound"]');
+    const ta = f.querySelector('textarea[data-slot="text-world"]');
+    sel.value = "more than";
+    sel.dispatchEvent(new Event("change", { bubbles: true }));
+    const r = await api.settled("s-1");
+    const note = f.querySelector(".engnote span").textContent;
+    row("책: 엔진을 막은 상태에서는 자리 줄의 조작이 원문으로 돌아가 닫힌다",
+      Boolean(r && r.failed) && sel.value === "at least" && sel.disabled && ta.disabled && f.querySelector("pre.out").textContent === sample.printed.expected.stdout
+      && note === "이 기기에서는 예제를 고쳐 볼 수 없습니다. 인쇄된 결과는 정확합니다.",
+      `받기 ${r && r.failed ? "실패" : JSON.stringify(r).slice(0, 80)} · 낱말 ${sel.value} · 닫힘 ${sel.disabled}/${ta.disabled} · 알림 "${note}"`);
   }
   bookFrame.remove();
   bookFrame = null;

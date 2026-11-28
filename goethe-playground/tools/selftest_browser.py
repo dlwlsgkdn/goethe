@@ -261,6 +261,149 @@ def run_book_margins(browser, base):
     return out
 
 
+# 자리의 견본(5단계 PG-07a): 네 종류와 원문 입력을 모은 도판. 책에 싣지 않으므로 빌드가 selftest.json 의 specimens 에 실은
+# 것을 5장에 넣고 static/book.js 의 시험 입구(book.adopt)로 살린다. 여기서는 실제 키 입력(Playwright 의 키보드)만으로 자리를
+# 다 써 본다: Tab 으로 옮기고, Enter·Space 로 누르고, 화살표로 고르고, 원문 칸에 쳐서 Enter(여러 줄은 Ctrl+Enter)로 찍는다.
+# Chromium 에서는 CDP 의 Input.imeSetComposition 으로 실제 조합을 열어 둔 채 Enter 를 쳐서 찍히지 않는지 본다(5단계 조건 6의
+# 바탕. 실제 한글 입력기는 아니다). 합성한 키 사건(isComposing, keyCode 229)의 확인은 static/selftest.js 가 한다.
+SPEC_INSERT_JS = """(s) => {
+  document.getElementById(s.after).insertAdjacentHTML('afterend', s.html);
+  window.book.adopt('fig-s-1', s.plate);
+  return window.book.ready().then(() => true);
+}"""
+SPEC_STATE_JS = """() => { const s = window.book.state('s-1'); return {state: s.state, seq: s.seq,
+  proof: document.querySelector('#fig-s-1 pre.out').textContent,
+  unread: document.getElementById('fig-s-1').classList.contains('unread'),
+  struck: [...document.querySelectorAll('#fig-s-1 tr.struck')].map((t) => t.dataset.row)}; }"""
+SPEC_SETTLED_JS = """() => window.book.settled('s-1').then(() => true)"""
+
+
+def specimen_data():
+    with open(os.path.join(SITE, "engine", "selftest.json"), encoding="utf-8") as fh:
+        return json.load(fh)["specimens"][0]
+
+
+def run_book_slots(browser, base, kind):
+    """자리의 견본을 키보드만으로 다 써 본다(PG-07a. 5단계 조건 2와 6의 바탕). 교정지를 빌드의 견본과 견준다."""
+    out = []
+    spec = specimen_data()
+    want = {s["id"]: s["expected"]["stdout"] for s in spec["samples"]}
+    ctx = browser.new_context(viewport={"width": 1024, "height": 768})
+    try:
+        page = ctx.new_page()
+        page.goto(base + "ch05.html?selftest=1")
+        page.wait_for_function("window.book", timeout=30000)
+        page.evaluate(SPEC_INSERT_JS, spec)
+
+        def st():
+            return page.evaluate(SPEC_STATE_JS)
+
+        def settle():
+            page.evaluate(SPEC_SETTLED_JS)
+            page.wait_for_function("window.book.state('s-1').state !== 'loading' && window.book.state('s-1').state !== 'checking'",
+                                   timeout=120000, polling=100)
+            return st()
+
+        def tab_to(sel, back=False, limit=600):
+            for _ in range(limit):
+                if page.evaluate("(s) => Boolean(document.activeElement && document.activeElement.matches(s))", sel):
+                    return
+                page.keyboard.press("Shift+Tab" if back else "Tab")
+            raise AssertionError(f"Tab 으로 {sel} 에 닿지 못했습니다")
+
+        def item(name, ok, detail):
+            out.append({"name": f"자리 키보드: {name}", "ok": bool(ok), "detail": detail})
+
+        printed = want["printed"]
+        tab_to('#fig-s-1 button.slot[data-slot="row7"]')
+        page.keyboard.press("Enter")
+        a = settle()
+        page.keyboard.press("Space")
+        b = settle()
+        item("Tab 으로 7행 번호에 가서 Enter 로 지우고 Space 로 되살린다",
+             a["proof"] == want["row7"] and a["struck"] == ["7"] and b["state"] == "print" and b["proof"] == printed,
+             f"지움 {a['state']} {a['struck']} · 되살림 {b['state']}")
+
+        tab_to('#fig-s-1 select[data-slot="word-bound"]')
+        page.keyboard.press("ArrowDown")
+        a = settle()
+        page.keyboard.press("ArrowUp")
+        b = settle()
+        item("낱말 자리에서 화살표로 more than 을 고르고 at least 로 돌린다",
+             a["proof"] == want["word"] and b["state"] == "print" and b["proof"] == printed, f"{a['state']} → {b['state']}")
+
+        tab_to('#fig-s-1 .step[data-step="1"]')
+        page.keyboard.press("Space")
+        two = settle()
+        page.keyboard.press("Shift+Tab")
+        page.keyboard.press("Enter")
+        settle()
+        page.keyboard.press("Enter")
+        zero = settle()
+        page.keyboard.press("Tab")
+        page.keyboard.press("Space")
+        one = settle()
+        item("수 자리에서 [+] 와 [-] 를 키보드로 눌러 2, 0, 1 로 바꾼다",
+             two["proof"] == want["number-2"] and zero["proof"] == want["number-0"] and one["state"] == "print" and one["proof"] == printed,
+             f"2 {two['proof'] == want['number-2']} · 0 {zero['proof'] == want['number-0']} · 1 {one['state']}")
+
+        tab_to('#fig-s-1 textarea[data-slot="text-world"]')
+        page.keyboard.press("End")
+        page.keyboard.press("Backspace")
+        page.keyboard.press("Backspace")
+        page.keyboard.press("Enter")
+        a = settle()
+        page.keyboard.type(" 2")
+        page.keyboard.press("Enter")
+        b = settle()
+        item("한 줄 원문 칸에 쳐서 Enter 로 찍으면 해석 오류이고, 고쳐 Enter 로 찍으면 인쇄 상태다",
+             a["proof"] == want["text-world"] and a["unread"] and b["state"] == "print" and b["proof"] == printed,
+             f"해석 오류 {a['unread']} · {b['state']}")
+
+        name = "조합(CDP 의 Input.imeSetComposition)을 연 채 친 Enter 는 찍지 않는다"
+        if kind == "chromium":
+            cdp = ctx.new_cdp_session(page)
+            seq0 = st()["seq"]
+            cdp.send("Input.imeSetComposition", {"text": "가", "selectionStart": 1, "selectionEnd": 1})
+            page.keyboard.press("Enter")
+            page.wait_for_timeout(300)
+            mid = st()
+            val = page.evaluate("document.querySelector('#fig-s-1 textarea[data-slot=\"text-world\"]').value")
+            cdp.send("Input.insertText", {"text": ""})   # 조합을 끝낸다(조합 중의 글을 빈 글로 바꾼다)
+            page.evaluate("document.querySelector('#fig-s-1 textarea[data-slot=\"text-world\"]').value = '  stock A: on_hand 3, max_per_line 2'")
+            # CDP 가 흉내 낸 Enter 는 조합을 닫은 뒤 줄바꿈을 넣기도 한다(실제 입력기는 그 Enter 를 조합의 확정에 쓴다). 조합 중의
+            # keydown 은 기본 동작을 막지 않으므로(입력기를 깨지 않게) 줄바꿈이 남을 수 있고, 한 줄 칸은 찍을 때 줄바꿈을 빈칸으로
+            # 바꾼다. 여기서 보는 것은 찍히지 않았다는 것과 조합한 글이 그대로라는 것이다
+            item(name, mid["seq"] == seq0 and mid["state"] == "print" and "가" in val,
+                 f"찍은 수 {mid['seq'] - seq0} · 도판 {mid['state']} · 칸 {val!r}")
+        else:
+            out.append({"name": f"자리 키보드: {name}", "ok": True, "detail": "Chromium 에서만 봅니다", "skipped": True})
+
+        tab_to('#fig-s-1 textarea[data-slot="text-e2"]')
+        page.keyboard.press("Control+End")
+        seq0 = st()["seq"]
+        page.keyboard.press("Enter")
+        nl = page.evaluate("document.querySelector('#fig-s-1 textarea[data-slot=\"text-e2\"]').value.endsWith('\\n')") and st()["seq"] == seq0
+        page.keyboard.press("Backspace")
+        page.keyboard.press("Backspace")
+        page.keyboard.type("2")
+        page.keyboard.press("Control+Enter")
+        a = settle()
+        page.keyboard.press("Backspace")
+        page.keyboard.type("1")
+        page.keyboard.press("Tab")
+        page.keyboard.press("Enter")
+        b = settle()
+        item("여러 줄 원문 칸에서 Enter 는 줄바꿈이고, Ctrl+Enter 와 Tab 으로 간 [찍기] 가 찍는다",
+             nl and a["proof"] == want["text-e2"] and b["state"] == "print" and b["proof"] == printed,
+             f"줄바꿈 {nl} · Ctrl+Enter {a['proof'] == want['text-e2']} · [찍기] {b['state']}")
+    except Exception as e:  # noqa: BLE001
+        out.append({"name": "자리 키보드", "ok": False, "detail": f"{type(e).__name__}: {e}"[:500]})
+    finally:
+        ctx.close()
+    return out
+
+
 FONTS_READY_JS = """async () => { await document.fonts.ready; return true; }"""
 
 # 쪽이 쓴 글꼴: 받은 @font-face 의 이름과 상태. 받지 않은 조각(unloaded)은 그 쪽에 그 조각의 글자가 없다는 뜻이다
@@ -659,6 +802,10 @@ def main(argv=None):
                 items += run_book_margins(browser, base)
             except Exception as e:  # noqa: BLE001
                 items.append({"name": "책의 방주 상자", "ok": False, "detail": f"{type(e).__name__}: {e}"[:500]})
+            try:
+                items += run_book_slots(browser, base, args.browser)
+            except Exception as e:  # noqa: BLE001
+                items.append({"name": "자리 키보드", "ok": False, "detail": f"{type(e).__name__}: {e}"[:500]})
             try:
                 items += run_book_fonts(browser, base)
             except Exception as e:  # noqa: BLE001
