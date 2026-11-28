@@ -422,6 +422,31 @@ table.lc tr.struck button.slot { color: var(--ink); }
 .proof.stale pre.out { color: var(--sub); }
 .proof.stale pre.out .lab.spot { color: inherit; }
 figure.plate.touched > p.verdict { position: sticky; bottom: 0; z-index: 1; margin-top: 0; padding: 6px 0; background: var(--paper); border-top: 1px solid var(--rule); }
+/* 자리 줄(5단계 PG-07a): 낱말, 수, 한 행 짓기, 원문 입력. 원문의 그 줄을 고정폭으로 놓고 자리에 조작을 끼운다.
+   원문 칸만 블록 안에서 가로로 민다(설계 3.7절의 "640px 미만"). 고칠 수 있는 곳은 먹의 괘선 하나이고 별색은 쓰지 않는다.
+   누르는 범위는 24px 이상이다 */
+figure.plate .slots { margin: 10px 0 8px; padding: 6px 0 2px; border-top: 1px solid var(--rule); }
+figure.plate .slots .sl { margin: 0 0 8px; }
+figure.plate .slots .sh { margin: 0; font-size: 14px; line-height: 1.5; color: var(--sub); }
+figure.plate .slots code.sline { display: block; overflow-x: auto; white-space: pre; font-family: var(--mono); font-size: 14px; line-height: 1.9; }
+figure.plate .slots select, figure.plate .slots textarea, figure.plate .slots .step, figure.plate .slots button.print {
+  font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--ink); border-radius: 0; min-height: 24px;
+}
+figure.plate .slots select { padding: 0 2px; font-family: var(--mono); font-size: 14px; }
+figure.plate .slots .num { white-space: nowrap; }
+figure.plate .slots .num output { display: inline-block; min-width: 2ch; text-align: center; }
+figure.plate .slots .step { min-width: 24px; padding: 0 4px; margin: 0 2px; font-family: var(--mono); cursor: pointer; }
+figure.plate .slots .tin { display: flex; gap: 8px; align-items: flex-start; }
+figure.plate .slots textarea { flex: 1 1 auto; min-width: 0; padding: 2px 4px; font-family: var(--mono); font-size: 14px; line-height: 1.5;
+  white-space: pre; overflow-x: auto; resize: vertical; }
+figure.plate .slots button.print { flex: none; padding: 0 10px; font-family: var(--serif); font-size: 15px; cursor: pointer; }
+figure.plate .slots :disabled { color: var(--sub); border-color: var(--rule); cursor: default; }
+figure.plate .slots :is(select, textarea, button):focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+/* 진술을 읽지 못한 판: 표는 마지막으로 읽은 판을 흐리게 남긴다(설계 3.4절 표의 1). 해석 오류의 자리는 교정지 앞이다 */
+figure.plate.unread table.lc { color: var(--sub); }
+figure.plate.unread table.lc .lab.spot, figure.plate.unread table.lc a.mn { color: inherit; }
+figure.plate > .perror { margin: 8px 0; }
+
 /* 교정지의 [달라진 줄만 | 전문]. 전문은 DOM 에 그대로 있고 감출 뿐이다 */
 .proof .view button { font: inherit; color: var(--sub); background: none; border: 0; padding: 0 2px; cursor: pointer; text-decoration: underline dotted 1px; text-underline-offset: 3px; }
 .proof .view button[aria-pressed="true"] { color: var(--ink); text-decoration: none; }
@@ -782,7 +807,7 @@ table.lc tr.res .cmp { font-family: var(--serif); white-space: normal; }
   figure.plate figcaption, .appendix p.src, .imprint-page > section > p, .away, details.srcview > summary, details.grid > summary,
   .qs .qhead, .qs .qh, .places .pk, .tnote, .contents > .imprint, .contents > p.lede, .contents .others span, .colophon, .ftype p.ask { font-size: 9.5pt; }
   .contents > .stamp, .contents .book-toc ol { font-size: 10.5pt; }
-  .runhead, details.reading, .pager, figure.plate .side, .proof .view, .proof .band, .engnote { display: none !important; }
+  .runhead, details.reading, .pager, figure.plate .side, figure.plate .slots, .proof .view, .proof .band, .engnote { display: none !important; }
   main { padding-bottom: 0; }
   h1 { margin-top: 0; }
   a { text-decoration: none; }

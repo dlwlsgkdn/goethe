@@ -816,24 +816,37 @@ def feature_context(path, where, world=None):
     raise BuildError(f"{where}: 검사기가 {os.path.basename(path)} 을(를) 읽지 못합니다 ({type(err).__name__}).")
 
 
-# ───────────────────────── 살아 있는 도판 (3단계, PG-05c) ─────────────────────────
+# ───────────────────────── 살아 있는 도판 (3단계 PG-05c, 5단계 PG-07a) ─────────────────────────
 #
-# 도판마다 지울 수 있는 행과, 자체 검사가 브라우저의 워커로 다시 돌려 견줄 견본이다(설계 3.5절, 8.4절 selftest 의 (나)).
-# 3단계는 도판 5-1 의 11행과 7행이다(10절 3단계의 산출물. 7행은 연습 2의 행이다: guide-human.md 의 "사본에서 7행을 지우고").
+# 도판마다 고칠 수 있는 자리와, 자체 검사가 브라우저의 워커로 다시 돌려 견줄 견본이다(설계 3.5절, 8.4절 selftest 의 (나)).
+# 3단계는 도판 5-1 의 11행과 7행 지우기다(10절 3단계의 산출물. 7행은 연습 2의 행이다: guide-human.md 의 "사본에서 7행을 지우고").
 # 견본의 expect 는 채점기(press/grade.py)의 조건이다. 빌드가 네이티브에서 참인지 보고, 자체 검사가 워커의 채점이 같은지 본다.
-# same_as 를 적은 견본은 그 예시 파일을 CLI 로 돌린 출력과 교정지가 글자까지 같아야 한다(3단계 조건 3의 글).
+# same_as 를 적은 견본은 그 예시 파일을 CLI 로 돌린 출력과 교정지가 글자까지 같아야 한다(3단계 조건 3의 글). unread 를 적은
+# 견본은 해석 오류(종료 2)여야 하고, 그때 표 대신 해석 오류의 자리가 지어져야 한다.
 #
-# 이 정의는 조판 지시서(manuscript/imposition.json)가 아니라 여기에 둔다. 조판 지시서는 PG-05a 의 파일이어서다. 자리를
-# 정하는 자리는 5단계의 lesson.json 이 생기면 다시 본다(PR 의 "남은 질문").
+# 자리는 네 종류와 원문 입력이다(press/slots.py 의 머리 주석. 5단계 PG-07a). 여기에는 사람이 읽는 꼴로 적고, 빌드가 원문의
+# 줄과 그 글을 찾아 slots.py 의 정의로 바꾼다(slot_specs).
+#   {"kind": "row", "row": "11"}                                          id 는 row11. 진술의 그 행(파서가 읽은 줄)
+#   {"id", "kind": "word", "file", "find", "old", "choices"}             find 는 그 파일에서 한 줄에만 있는 글, old 는 그 안에 한 번
+#   {"id", "kind": "number", "file", "find", "old", "min", "max"}         같다. old 는 숫자열
+#   {"id", "kind": "compose", "after_row", "label", "template", "fields", "raw"}   진술의 after_row 행 뒤에 한 줄을 짓는다
+#   {"id", "kind": "text", "file", "find", "count", "multiline"}          find 가 있는 줄부터 count 줄을 독자가 쓴다
+#
+# 이 정의는 조판 지시서(manuscript/imposition.json)가 아니라 여기에 둔다. 조판 지시서는 PG-05a 의 파일이어서다. 연습의 자리는
+# 5단계의 lesson.json(PG-07b)에 둔다. 그 단위가 이 꼴을 그대로 쓸지는 그 단위가 정한다.
 
 def empty_cell(state, event):
     return {"run": 0, "path": "result.diagnostics", "some": {"code": "empty-cell", "params": {"state": state, "event": event}}}
 
 
+def has_code(code_, path="result.diagnostics"):
+    return {"run": 0, "path": path, "some": {"code": code_}}
+
+
 LIVE = {
     "5-1": {
         "file": "place_order.goethe",   # 자리는 이 진술의 행이다. 조판 지시서가 다른 진술을 보이면 살아 있는 도판이 아니다
-        "rows": ["11", "7"],
+        "slots": [{"kind": "row", "row": "11"}, {"kind": "row", "row": "7"}],
         "samples": [
             {"id": "printed", "title": "자리를 고르지 않은 판", "slots": {},
              "expect": {"all": [{"run": 0, "path": "exit", "eq": 0}, {"run": 0, "path": "result.summary.result", "eq": "pass"}]}},
@@ -852,34 +865,146 @@ LIVE = {
     },
 }
 
+# 자리의 견본(5단계 PG-07a): 네 종류와 원문 입력을 한 도판에 모은다. 책에 싣지 않는다(PG-06b 의 방주 견본과 같다). 빌드가
+# 짓고 증명해 site/engine/selftest.json 의 specimens 에 싣고, 자체 검사(static/selftest.js, tools/selftest_browser.py)가 5장의
+# 쪽에 넣어 브라우저에서 누르고 쳐 본다. 자리는 원고의 연습을 본떴다: 7행 지우기(연습 2), commerce.goethe 의 at least →
+# more than(연습 3), small.world 의 재고 B 의 on_hand(연습 4), 11행 짓기(설계 6.2절의 연습 12), 범위 한 줄과 예시 E2 두 줄의
+# 원문(연습 7, 8). 연습 자체가 아니다(연습의 자리와 증명은 PG-07b 이후의 lesson.json 이다).
+# 지을 행의 서식은 칸을 맞추지 않은 짧은 꼴이다(자리 줄이 판면에 들게. 검사기는 칸의 빈칸을 보지 않는다)
+ROW11 = "  | 11 | Cancelled | PaymentApproved | {when} | {next} | {emits} |"
+SLOT_SPECIMEN = {
+    "id": "s-1",
+    "file": "place_order.goethe",
+    "after": "fig-5-1",   # 자체 검사가 5장의 이 도판 뒤에 넣는다
+    "slots": [
+        {"kind": "row", "row": "11"},
+        {"kind": "row", "row": "7"},
+        {"id": "word-bound", "kind": "word", "file": "commerce.goethe", "find": "at least line.quantity", "old": "at least",
+         "choices": ["at least", "more than"]},
+        {"id": "number-stock", "kind": "number", "file": "small.world", "find": "stock B: on_hand 1", "old": "1", "min": 0, "max": 3},
+        {"id": "compose-row11", "kind": "compose", "after_row": "10", "label": "11행 짓기", "template": ROW11,
+         "fields": [{"name": "when", "choices": ["always"]},
+                    {"name": "next", "choices": ["Draft", "AwaitingPayment", "Paid", "Cancelled"]},
+                    {"name": "emits", "choices": ["nothing", "RefundRequested"]}], "raw": True},
+        {"id": "text-world", "kind": "text", "file": "small.world", "find": "  stock A: on_hand 3", "count": 1, "multiline": False},
+        {"id": "text-e2", "kind": "text", "file": "place_order.goethe", "find": "  E2  trace:", "count": 2, "multiline": True},
+    ],
+    "samples": [
+        {"id": "printed", "title": "자리를 고르지 않은 판", "slots": {},
+         "expect": {"all": [{"run": 0, "path": "exit", "eq": 0}, {"run": 0, "path": "result.summary.result", "eq": "pass"}]}},
+        {"id": "row7", "title": "7행을 지운 판", "slots": {"row7": {"deleted": True}},
+         "expect": {"all": [{"run": 0, "path": "exit", "eq": 1}, empty_cell("AwaitingPayment", "Submit")]}},
+        {"id": "word", "title": "at least 를 more than 으로 바꾼 판", "slots": {"word-bound": {"choice": "more than"}},
+         "expect": {"all": [{"run": 0, "path": "exit", "eq": 1}, has_code("example-conflict")]}},
+        {"id": "number-2", "title": "재고 B 를 2개로 늘린 판", "slots": {"number-stock": {"value": 2}},
+         "expect": {"all": [{"run": 0, "path": "exit", "eq": 0}, {"run": 0, "path": "result.summary.result", "eq": "pass"}]}},
+        {"id": "number-0", "title": "재고 B 를 0개로 줄인 판", "slots": {"number-stock": {"value": 0}},
+         "expect": {"all": [{"run": 0, "path": "exit", "eq": 1}, has_code("example-conflict")]}},
+        {"id": "compose-twice", "title": "11행을 그대로 두고 11행을 하나 더 지은 판",
+         "slots": {"compose-row11": {"fields": {"when": "always", "next": "Cancelled", "emits": "RefundRequested"}}},
+         "expect": {"all": [{"run": 0, "path": "exit", "eq": 1}, has_code("duplicate-row-id")]}},
+        {"id": "compose", "title": "11행을 지우고 서식으로 다시 지은 판",
+         "slots": {"row11": {"deleted": True}, "compose-row11": {"fields": {"when": "always", "next": "Cancelled", "emits": "RefundRequested"}}},
+         "expect": {"all": [{"run": 0, "path": "exit", "eq": 0}, {"run": 0, "path": "result.summary.result", "eq": "pass"}]}},
+        {"id": "compose-raw", "title": "11행을 지우고 끝말을 틀리게 쓴 원문 한 줄로 지은 판",
+         "slots": {"row11": {"deleted": True}, "compose-row11": {"raw": "  | 11 | Cancelled | PaymentApproved | ignore |"}},
+         "unread": True, "expect": {"all": [{"run": 0, "path": "exit", "eq": 2}, has_code("unknown-ending", "result.errors")]}},
+        {"id": "text-world", "title": "범위 한 줄을 반쯤 쓴 판", "slots": {"text-world": {"text": "  stock A: on_hand 3, max_per_line"}},
+         "unread": True, "expect": {"all": [{"run": 0, "path": "exit", "eq": 2}, has_code("world-syntax", "result.errors")]}},
+        {"id": "text-e2", "title": "예시 E2 의 기대를 바꿔 쓴 판",
+         "slots": {"text-e2": {"text": "  E2  trace: Submit(o1), PaymentTimeout(o1), PaymentApproved(o1)\n"
+                                         "      expect: count of RefundRequested(o1) equals 2"}},
+         "expect": {"all": [{"run": 0, "path": "exit", "eq": 1}, has_code("example-conflict")]}},
+    ],
+}
+
 
 def plate_max_states():
     """살아 있는 도판의 check 에 붙이는 상태 상한. 작업실과 같은 값이다(설계 4절 "취소와 상한")."""
     return read_json(os.path.join(FRAMES, "common.json"))["maxStates"]
 
 
-def slot_specs(fig_id, feat, lines, start, name, where):
-    """도판의 행 지우기 자리. 행의 줄은 파서가 읽은 행(feat.rows 의 line)이고, 그 줄의 원문을 함께 적는다."""
-    live = LIVE.get(fig_id)
+def slot_line(text, find, name, where):
+    """find 가 든 줄이 그 파일에 꼭 하나다. (줄 번호, 그 줄의 글)."""
+    hits = [(k, t) for k, t in enumerate(text.split("\n"), 1) if find in t]
+    if len(hits) != 1:
+        raise BuildError(f"{where}: {name} 에 {find!r} 이(가) 든 줄이 {len(hits)}개입니다 (하나여야 합니다).")
+    return hits[0]
+
+
+SLOT_KEYS = {
+    "row": ("kind", "row"),
+    "word": ("id", "kind", "file", "find", "old", "choices"),
+    "number": ("id", "kind", "file", "find", "old", "min", "max"),
+    "compose": ("id", "kind", "after_row", "label", "template", "fields", "raw"),
+    "text": ("id", "kind", "file", "find", "count", "multiline"),
+}
+
+
+def slot_specs(live, feat, files, name, where):
+    """도판의 자리 정의(press/slots.py 의 꼴). live 는 LIVE 의 원소(없으면 자리 없음), files 는 진술과 함께 읽는 파일의 원문이다.
+
+    행의 줄은 파서가 읽은 행(feat.rows 의 line)이고, 다른 자리의 줄은 find 가 든 줄이다. 그 줄의 원문을 함께 적는다.
+    다 지은 정의를 slots.check_specs 로 본다(겹침, 후보, 자리의 글)."""
     if live is None or live["file"] != name:
         return []
     by_id = {str(r["id"]): r for r in feat.rows}
-    out = []
-    for rid in live["rows"]:
+    lines = files[name].split("\n")
+
+    def row_line(rid):
         r = by_id.get(rid)
         if r is None or r.get("line") is None:
             raise BuildError(f"{where}: 지울 수 있는 행 {rid} 이(가) 진술에 없습니다.")
-        out.append({"id": f"row{rid}", "kind": "row", "file": name, "row": rid, "line": r["line"],
-                    "text": lines[r["line"] - start]})
+        return r["line"]
+
+    out = []
+    for d in live["slots"]:
+        kind = d.get("kind")
+        if kind not in SLOT_KEYS or set(d) != set(SLOT_KEYS[kind]):
+            raise BuildError(f"{where}: 자리의 꼴이 틀립니다(종류마다 {SLOT_KEYS}): {d!r}")
+        if kind == "row":
+            ln = row_line(d["row"])
+            out.append({"id": f"row{d['row']}", "kind": "row", "file": name, "row": d["row"], "line": ln, "text": lines[ln - 1]})
+            continue
+        if kind == "compose":
+            ln = row_line(d["after_row"])
+            out.append({"id": d["id"], "kind": "compose", "file": name, "after": ln, "text": lines[ln - 1], "label": d["label"],
+                        "template": d["template"], "fields": d["fields"], "raw": d["raw"]})
+            continue
+        if d["file"] not in files:
+            raise BuildError(f"{where}: 자리 {d['id']} 의 파일 {d['file']} 이(가) 도판과 함께 읽히지 않습니다.")
+        ln, text = slot_line(files[d["file"]], d["find"], d["file"], where)
+        if kind == "text":
+            ls = files[d["file"]].split("\n")[ln - 1:ln - 1 + d["count"]]
+            out.append({"id": d["id"], "kind": "text", "file": d["file"], "line": ln, "lines": ls, "multiline": d["multiline"]})
+            continue
+        if d["find"].count(d["old"]) != 1:
+            raise BuildError(f"{where}: 자리 {d['id']} 의 old {d['old']!r} 이(가) find 에 한 번 있어야 합니다.")
+        spec = {"id": d["id"], "kind": kind, "file": d["file"], "line": ln, "text": text,
+                "at": text.index(d["find"]) + d["find"].index(d["old"]), "old": d["old"]}
+        spec.update({"choices": d["choices"]} if kind == "word" else {"min": d["min"], "max": d["max"]})
+        out.append(spec)
+    try:
+        slots.check_specs(out)
+    except slots.SlotError as e:
+        raise BuildError(f"{where}: {e}")
     return out
+
+
+def slot_marks(specs):
+    """figure 의 data-slots 에 다는 자리. 행 지우기는 {id, row} 이고(3단계의 꼴 그대로. 종류를 적지 않은 자리는 행 지우기다),
+    다른 자리는 정의 그대로다(static/book.js 가 자리 줄을 그리는 데 쓴다)."""
+    return [{"id": s["id"], "row": s["row"]} if s["kind"] == "row" else s for s in specs]
 
 
 def live_plate(plate, parts, samples, where):
     """살아 있는 도판의 확인과 견본(PG-05c). 견본마다 {id, title, slots, expect, expected} 의 목록을 돌려준다.
 
     워커가 쓰는 함수(slots.plate_job)를 네이티브에서 돌린다. 자리 없이 다시 지은 도판이 인쇄 상태(parts)와 바이트까지
-    같아야 하고, 견본마다 채점기의 조건이 참이어야 하며, same_as 의 예시 파일을 CLI 로 돌린 출력과 교정지가 같아야 한다."""
+    같아야 하고, 견본마다 채점기의 조건이 참이어야 하며, same_as 의 예시 파일을 CLI 로 돌린 출력과 교정지가 같아야 한다.
+    unread 를 적은 견본은 표가 없고 해석 오류의 자리가 있어야 한다."""
     out = []
+    parts = dict(parts, perror="")
     with tempfile.TemporaryDirectory(prefix="goethe-plate-") as root:
         again = slots.plate_job(plate, {}, root)
         if again["runs"][0]["stdout"] != plate["printed"] or again["html"] != parts:
@@ -892,7 +1017,10 @@ def live_plate(plate, parts, samples, where):
             except (slots.SlotError, grade.GradeError) as e:
                 raise BuildError(f"{sw}: {e}")
             run = j["runs"][0]
-            if run["crash"] or run["exit"] not in (0, 1) or j["html"]["table"] is None:
+            if sm.get("unread"):
+                if run["crash"] or run["exit"] != 2 or j["html"]["table"] is not None or not j["html"]["perror"]:
+                    raise BuildError(f"{sw}: 해석 오류의 견본인데 check 가 진술을 읽었거나 해석 오류의 자리가 없습니다 (종료 코드 {run['exit']}).")
+            elif run["crash"] or run["exit"] not in (0, 1) or j["html"]["table"] is None:
                 raise BuildError(f"{sw}: check 가 자리를 적용한 진술을 읽지 못합니다 (종료 코드 {run['exit']}).")
             if j["grade"] is not True:
                 raise BuildError(f"{sw}: 채점기의 조건이 참이 아닙니다: {json.dumps(sm['expect'], ensure_ascii=False)}")
@@ -1025,7 +1153,7 @@ def assemble_figure(fid, caption, feat, lines, start, end, parts, argvs, runs, w
     return html_, printed
 
 
-def figure_html(fig, where, live=None, legend=None):
+def figure_html(fig, where, live=None, legend=None, live_def=None, caption=None):
     """도판 하나의 인쇄 상태. (HTML, 진술 파일의 저장소 경로, 그 파일의 sha256) 을 돌려준다.
 
     show 는 진술 파일과 보일 절(part)이다. part 가 lifecycle 이면 조판된 표(typeset.lifecycle_table)와 행 아래의 결과, 행의
@@ -1034,9 +1162,10 @@ def figure_html(fig, where, live=None, legend=None):
     싣는다(설계 3.4절 표의 자리: 6장 test 와 audit, 7장 questions, 8장 diff). 스크립트 없이 읽힌다. 원문 보기는 <details>
     라서 스크립트가 없어도 열린다. 교정지 pre 의 textContent 는 검사기의 출력과 같다.
 
-    살아 있는 도판(LIVE 에 든 도판)이면 figure 에 data-plate 와 data-slots(지울 수 있는 행)를 단다. 단추는 static/book.js 가
-    붙이므로 스크립트가 꺼진 화면에는 아무것도 더해지지 않는다(설계 3.2절 "살아 있는 자리"). live 에 목록을 주면 도판의
-    정의와 견본을 확인해 {plate, samples} 를 더한다(build 가 plates.json 과 selftest.json 에 싣는다)."""
+    살아 있는 도판(LIVE 에 든 도판)이면 figure 에 data-plate 와 data-slots(고칠 수 있는 자리. slot_marks)를 단다. 단추와 자리
+    줄은 static/book.js 가 붙이므로 스크립트가 꺼진 화면에는 아무것도 더해지지 않는다(설계 3.2절 "살아 있는 자리"). live 에
+    목록을 주면 도판의 정의와 견본을 확인해 {plate, samples} 를 더한다(build 가 plates.json 과 selftest.json 에 싣는다).
+    live_def 와 caption 은 책에 싣지 않는 자리의 견본(slot_specimen)이 LIVE 대신의 정의와 캡션을 주려고 받는다."""
     show = fig["show"]
     need_keys(show, ("dir", "file", "part"), ("dir", "file"), where)
     parts = figure_parts(show.get("part"), where)
@@ -1081,12 +1210,18 @@ def figure_html(fig, where, live=None, legend=None):
     else:
         cap = (f'<figcaption>도판 {html_escape(fig["id"])} · <code lang="en" translate="no">'
                f'{html_escape(" ".join(argvs[-1]))}</code></figcaption>')
-    specs = slot_specs(fig["id"], feat, lines[start - 1:end], start, show["file"], where) if parts == ("lifecycle",) else []
+    if caption is not None:
+        cap = caption
+    live_def = LIVE.get(fig["id"]) if live_def is None else live_def
+    specs = []
+    if parts == ("lifecycle",) and live_def is not None:
+        sources = {os.path.basename(p): read_text(p) for p in [path] + others}
+        specs = slot_specs(live_def, feat, sources, show["file"], where)
     if specs and fig.get("run") is not None:
         raise BuildError(f"{where}: 살아 있는 도판은 check 하나로 돕니다(run 을 적지 않습니다).")
     live_attrs = ""
     if specs:
-        marks = [{"id": sp["id"], "row": sp["row"]} for sp in specs]
+        marks = slot_marks(specs)
         live_attrs = (f' data-plate="{html_escape(fig["id"])}"'
                       f' data-slots="{html_escape(json.dumps(marks, ensure_ascii=False, separators=(",", ":")))}"')
     glossary = states = None
@@ -1099,7 +1234,7 @@ def figure_html(fig, where, live=None, legend=None):
         argv, text = argvs[-1], runs[-1]["stdout"]
         plate = {"id": fig["id"], "fig": fid, "part": "lifecycle", "feature": show["file"],
                  "argv": argv + ["--max-states", str(plate_max_states())], "files": files, "slots": specs, "printed": text}
-        live.append({"plate": plate, "samples": live_plate(plate, printed, LIVE[fig["id"]]["samples"], where)})
+        live.append({"plate": plate, "samples": live_plate(plate, printed, live_def["samples"], where)})
     return html_, src, sha256(read_bytes(path))
 
 
@@ -1158,6 +1293,21 @@ def margin_specimen_parts():
     html_, _printed = assemble_figure("fig-m-1", cap, feat, lines, start, end, ("lifecycle",), [["check", sp["file"]]], runs,
                                       where, "margin-specimen")
     return html_, runs[-1]["result"], runs[-1]["stdout"]
+
+
+def slot_specimen():
+    """자리의 견본(SLOT_SPECIMEN): {plate, html, after, samples}. 도판의 id 는 fig-s-1 이고 책에 싣지 않는다.
+
+    책의 살아 있는 도판과 같은 길(figure_html, live_plate)로 짓고 증명한다. 자체 검사가 html 을 5장의 after 도판 뒤에 넣고
+    static/book.js 의 시험 입구(book.adopt)로 살려, 네 종류와 원문 입력을 브라우저에서 누르고 쳐 본다."""
+    sp = SLOT_SPECIMEN
+    fig = {"id": sp["id"], "show": {"dir": "goethe-lang/prototype", "file": sp["file"], "part": "lifecycle"}}
+    cap = (f'<figcaption>자리의 견본 · <code lang="en" translate="no">{html_escape(sp["file"])}</code>의 lifecycle 과 '
+           f'함께 읽는 파일의 자리</figcaption>')
+    got = []
+    html_, _src, _sha = figure_html(fig, "자리의 견본", got, live_def=sp, caption=cap)
+    (g,) = got
+    return {"plate": g["plate"], "html": html_, "after": sp["after"], "samples": g["samples"]}
 
 
 def html_escape(s):
@@ -2842,10 +2992,11 @@ def build():
     })
 
     selftest_json = dump_json({
-        "_about": "자체 검사(static/selftest.js)가 견줄 네이티브 CLI 출력. 들인 파일의 줄 끝과 BOM 이 CLI 와 같은 결과를 내는지 본다. 책의 살아 있는 도판(plates)은 견본마다 워커와 같은 함수(press/slots.py 의 plate_job)를 네이티브에서 돌린 교정지와 도판의 HTML 이다. press/build.py 가 만든다.",
+        "_about": "자체 검사(static/selftest.js)가 견줄 네이티브 CLI 출력. 들인 파일의 줄 끝과 BOM 이 CLI 와 같은 결과를 내는지 본다. 책의 살아 있는 도판(plates)은 견본마다 워커와 같은 함수(press/slots.py 의 plate_job)를 네이티브에서 돌린 교정지와 도판의 HTML 이다. specimens 는 책에 싣지 않는 자리의 견본(네 종류와 원문 입력)이고, 자체 검사가 5장에 넣어 같은 길로 견준다. press/build.py 가 만든다.",
         "cases": fidelity_cases(tree, frames, common["maxStates"]),
         "questionWatch": question_watch(frames),
         "plates": [{"plate": g["plate"]["id"], "chapter": g["chapter"], "samples": g["samples"]} for g in live],
+        "specimens": [dict(slot_specimen(), chapter="ch05.html")],
     })
 
     guide = read_text(GUIDE_AI)
