@@ -44,6 +44,10 @@
     "ch12": {
       "feature": "share_basket.goethe",
       "exit": 0
+    },
+    "ch13": {
+      "feature": "share_basket.goethe",
+      "exit": 0
     }
   },
   "chapters": {
@@ -1207,6 +1211,165 @@
         "starts": "$ python3 $GOETHE check",
         "session": {
           "base": "ch12",
+          "exits": [
+            0,
+            1
+          ],
+          "after": "previous"
+        }
+      }
+    ],
+    "13-changes.md": [
+      {
+        "starts": "feature ShareBasket",
+        "snippet": {
+          "base": "ch13",
+          "file": "share_basket.goethe",
+          "replace": "feature ShareBasket                              uses Pantry\napproved: human, 8 questions"
+        }
+      },
+      {
+        "starts": "# 사람이 쓰는",
+        "file": "ch13/share_basket.approval"
+      },
+      {
+        "starts": "$ python3 $GOETHE check",
+        "session": {
+          "base": "ch13",
+          "exits": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "starts": "cp share_basket.goethe",
+        "text": "셸 명령. 이 장의 폴더에는 그 결과(before.goethe)가 이미 있다"
+      },
+      {
+        "starts": "feature ShareBasket",
+        "snippet": {
+          "base": "ch13",
+          "file": "share_basket.goethe",
+          "replace": "feature ShareBasket                              uses Pantry\napproved: human, 8 questions"
+        }
+      },
+      {
+        "starts": "  L1  within",
+        "snippet": {
+          "base": "ch13",
+          "file": "share_basket.goethe",
+          "replace": "  L1  within 172800 seconds of PickupNotice(basket): basket.state is one of Collected, Cancelled",
+          "with_previous": true
+        }
+      },
+      {
+        "starts": "$ python3 $GOETHE diff",
+        "session": {
+          "base": "ch13",
+          "exits": [
+            0
+          ],
+          "after": "previous"
+        }
+      },
+      {
+        "starts": "$ python3 $GOETHE check",
+        "session": {
+          "base": "ch13",
+          "exits": [
+            0,
+            1
+          ],
+          "after": "previous"
+        }
+      },
+      {
+        "starts": "  I1  for every",
+        "snippet": {
+          "base": "ch13",
+          "file": "share_basket.goethe",
+          "replace": "  I1  for every shelf in shelfs: shelf.set_aside + shelf.given at most shelf.on_hand\n      given Restock.I1\n      requires checked, tested"
+        }
+      },
+      {
+        "starts": "$ python3 $GOETHE diff",
+        "session": {
+          "base": "ch13",
+          "exits": [
+            1
+          ],
+          "after": "previous"
+        }
+      },
+      {
+        "starts": "  I4  for every",
+        "snippet": {
+          "base": "ch13",
+          "file": "share_basket.goethe",
+          "replace": "  I4  for every basket in baskets: count of PickupNotice(basket) at most 1\n      requires checked\n  I5  for every basket in baskets in Draft: count of PickupNotice(basket) equals 0\n      requires checked"
+        }
+      },
+      {
+        "starts": "$ python3 $GOETHE diff",
+        "session": {
+          "base": "ch13",
+          "exits": [
+            1
+          ],
+          "after": "previous"
+        }
+      },
+      {
+        "starts": "  | 10 |",
+        "snippet": {
+          "base": "ch13",
+          "file": "share_basket.goethe",
+          "replace": "  | 10 | Cancelled | Collect                       | always           | Cancelled | Refused                                |"
+        }
+      },
+      {
+        "starts": "$ python3 $GOETHE diff",
+        "session": {
+          "base": "ch13",
+          "exits": [
+            0
+          ],
+          "after": "previous"
+        }
+      },
+      {
+        "starts": "  | 10 |",
+        "snippet": {
+          "base": "ch13",
+          "file": "share_basket.goethe",
+          "replace": "  | 10 | Cancelled | Collect                       | always           | Cancelled | Refused                                |"
+        }
+      },
+      {
+        "starts": "$ python3 $GOETHE diff",
+        "session": {
+          "base": "ch13",
+          "exits": [
+            1
+          ],
+          "after": "previous"
+        }
+      },
+      {
+        "starts": "  L1  within",
+        "snippet": {
+          "base": "ch13",
+          "file": "share_basket.goethe",
+          "replace": "  L1  within 172800 seconds of PickupNotice(basket): basket.state is one of Collected, Cancelled"
+        }
+      },
+      {
+        "starts": "$ python3 $GOETHE check",
+        "session": {
+          "base": "ch13",
           "exits": [
             0,
             1
