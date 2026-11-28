@@ -34,6 +34,9 @@
 //
 // 연습(설계 6.3절. 10절 5단계 PG-07b): 연습의 살아 있는 도판(data-lesson 이 있는 것)은 워커가 채점해 준 판정(lesson: 합격이나
 // 보일 힌트의 id)대로 힌트의 자리(div.hints)에서 그 문단만 보이고 나머지를 감춘다. 힌트의 글은 빌드가 찍어 둔 것이다.
+// data-states 가 있는 연습의 도판(연습 6)은 워커에 묻지 않는다. 워커가 그 명령을 다 돌리지 못해서다(test --impl 은 구현을 별도
+// 프로세스로 돌리는데 Pyodide 에는 프로세스가 없다). 빌드가 자리의 전 조합을 워커와 같은 함수로 네이티브에서 돌려 plates.json 의
+// states 에 실어 두었으므로, 고른 조합의 결과를 받아 같은 길로 갈아 끼운다(엔진은 받지 않는다).
 // 문항만 있는 연습(figure.lesson[data-quiz]. 연습 1, 5)은 검사기를 돌리지 않는다. [답 내기]를 누르면 고른 답의 판정을 빌드의
 // 판정표(site/engine/proofs.json. 빌드가 전 조합을 채점기로 증명한 것)에서 읽어 힌트를 보이고, 접어 둔 풀이를 연다. 답을 낸
 // 뒤에야 보일 결과(div.after: 연습 5 의 diff)는 그때 보인다. 모든 문항에 답해야 [답 내기]가 눌린다. 연습 1 의 두 얼굴
@@ -433,6 +436,7 @@ class Plate {
     // 연습의 도판: 인쇄 상태에 보이는 힌트(합격이면 "pass", 없으면 null)
     this.hints = figure.querySelector("div.hints");
     this.printed.hint = openHints(this.hints);
+    this.statesOnly = figure.dataset.states === "1";
     this.build();
     this.decorate();
     this.paint();
@@ -699,6 +703,17 @@ class Plate {
       this.state = "print";
       this.paint();
       this.op = Promise.resolve({ printed: true });
+      return this.op;
+    }
+    if (this.statesOnly) {
+      // 빌드가 찍어 둔 조합의 결과(press/build.py 의 state_key 와 같은 열쇠)
+      this.state = "checking";
+      this.paint();
+      const key = this.marks.map((m) => JSON.stringify(this.chosen[m.id])).join("|");
+      this.op = this.engine.loadData().then((d) => {
+        const st = (d.plates.get(this.id).states || {})[key];
+        return this.settle(mine, st ? { result: st } : { error: "빌드가 찍지 않은 조합입니다" });
+      }, (e) => this.settle(mine, { failed: String(e && e.message ? e.message : e) }));
       return this.op;
     }
     this.state = this.engine.state === "ready" ? "checking" : "loading";
@@ -1097,6 +1112,14 @@ if (SELFTEST) {
       return p.op;
     },
     settled: (id) => byId(id).op || Promise.resolve(),
+    // 자리의 값을 한꺼번에 고른다(주지 않은 자리는 원문 그대로). 마지막 자리로 묻는다. 자체 검사가 data-states 의 도판을 견준다
+    choose: (id, values) => {
+      const p = byId(id);
+      for (const m of p.marks) p.chosen[m.id] = values[m.id] || defaultValue(m);
+      p.resetControls();
+      const last = p.marks[p.marks.length - 1];
+      return p.set(last.id, p.chosen[last.id]);
+    },
     // 연습의 도판에서 지금 보이는 힌트(합격이면 "pass")
     hint: (id) => byId(id).el.dataset.hint || null,
     // 문항만 있는 연습: 답을 고르고 [답 내기]를 누른다. 판정(합격이면 "pass", 힌트의 id)을 돌려준다

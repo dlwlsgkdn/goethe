@@ -1127,6 +1127,20 @@ async function lessonChecks(fidelity, proofsData) {
     try { info = await api.ready(); } catch (e) { info = null; }
     if (!info) { row(`책: ${page} 의 엔진이 뜬다`, false, "엔진이 뜨지 않았습니다"); continue; }
     for (const g of fidelity.plates.filter((x) => x.chapter === page)) {
+      const gfig = w.document.getElementById("fig-" + g.plate);
+      if (gfig && gfig.dataset.states === "1") {
+        // 워커가 다 돌리지 못하는 연습(연습 6): 빌드가 찍어 둔 조합의 결과를 쪽이 제자리에 놓는지 본다
+        for (const s of g.samples) {
+          await api.choose(g.plate, s.slots);
+          const shown = gfig.querySelector("pre.out").textContent;
+          const want = s.expected.lesson ? (s.expected.lesson.pass ? "pass" : s.expected.lesson.hint) : null;
+          const isPrint = !Object.keys(s.slots).length;
+          row(`책: 도판 ${g.plate} 의 견본 ${s.title} — 빌드가 찍은 조합의 결과를 놓는다(워커에 묻지 않음)`,
+            shown === s.expected.stdout && api.hint(g.plate) === want,
+            firstDiff(shown, s.expected.stdout) || `보인 문단 ${api.hint(g.plate)} (기대 ${want}) · 도판 ${api.state(g.plate).state}${isPrint ? " (인쇄 상태)" : ""}`);
+        }
+        continue;
+      }
       for (const s of g.samples) {
         const r = await api.job(g.plate, s.slots, s.expect);
         const res = r.result;
@@ -1140,7 +1154,8 @@ async function lessonChecks(fidelity, proofsData) {
           if (last.stdout !== e.stdout) diffs.push("교정지의 글: " + firstDiff(last.stdout, e.stdout));
           for (const k of ["table", "verdict", "outside", "proof"]) if (res.html[k] !== e.html[k]) diffs.push(`${k}: ` + firstDiff(String(res.html[k]), String(e.html[k])));
           if (res.grade !== true) diffs.push(`채점 ${res.grade}`);
-          if (JSON.stringify(res.lesson || null) !== JSON.stringify(e.lesson || null)) diffs.push(`판정 ${JSON.stringify(res.lesson)} (기대 ${JSON.stringify(e.lesson)})`);
+          const sameLesson = (a, b) => (!a && !b) || (a && b && a.pass === b.pass && a.hint === b.hint && JSON.stringify(a.fired) === JSON.stringify(b.fired));
+          if (!sameLesson(res.lesson, e.lesson)) diffs.push(`판정 ${JSON.stringify(res.lesson)} (기대 ${JSON.stringify(e.lesson)})`);
         }
         row(`책: 도판 ${g.plate} 의 견본 ${s.title} — 명령, 교정지, 도판, 채점이 빌드와 같다`, diffs.length === 0,
           diffs.join("\n") || `종료 ${e.exits}, 판정 ${e.lesson ? (e.lesson.pass ? "합격" : e.lesson.hint) : "없음"}, 워커 ${Math.round(res.ms)}ms`);

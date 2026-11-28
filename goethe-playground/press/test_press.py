@@ -4003,6 +4003,13 @@ class LessonTest(unittest.TestCase):
         self.assertIn("결과: 실패. 요구 증거 미달 6건.", ref["stdout"])
         self.assertIn("  I1        proved              미달  [checked up to small]", ref["stdout"])
         self.assertEqual(len(self.plates["11-6"]["runs"]), 5)
+        # 워커는 test --impl 을 돌리지 못하므로(Pyodide 에는 프로세스가 없다) 빌드가 두 조합의 결과를 싣고 책은 그것을 놓는다
+        states = self.plates["11-6"]["states"]
+        self.assertEqual(sorted(states), ['{"choice":"checked"}', '{"choice":"proved"}'])
+        self.assertEqual(states['{"choice":"proved"}']["lesson"]["pass"], True)
+        self.assertEqual(states['{"choice":"checked"}']["lesson"]["hint"], "6-1")
+        self.assertIn('data-states="1"', self.html["ch11.html"])
+        self.assertNotIn("states", self.plates["11-2"])
 
     def test_quiz_tables_cover_every_answer(self):
         e1 = self.by["ex01-read-the-table"]["table"]

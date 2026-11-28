@@ -3,6 +3,7 @@
   "id": "ex06-raise-the-evidence",
   "number": 6,
   "title": "요구 증거 올리기",
+  "book_states": true,
   "files": {
     "place_order.goethe": {
       "from": "place_order.goethe"

@@ -2051,6 +2051,9 @@ def build_chapters(guide_text=None, imposition=None, live=None, proofs=None):
 #     힌트와 풀이가 따옴표로 인용한 글은 그 힌트가 보이는 모든 조합의 출력에 글자 그대로 있다(설계 6.1절)
 #     {{CAP}} 같은 상수는 검사기에서 읽어 채운다. 모르는 상수는 멈춘다
 #     연습의 제목과 원고에서 온 물음(ask_from_manuscript)은 원고 11절의 글과 같다
+#   book_states 가 참인 연습(연습 6)은 브라우저의 워커가 명령을 다 돌리지 못한다(test --impl 은 구현을 별도 프로세스로 돌리는데
+#   Pyodide 에는 프로세스가 없다). 그래서 빌드가 자리의 전 조합을 워커와 같은 함수(slots.plate_job)로 네이티브에서 돌려 그 결과
+#   (도판의 조각, 지운 행, 판정)를 도판의 정의(plates.json 의 states)에 싣고, 책은 워커에 묻지 않고 그 조합의 결과를 놓는다.
 #   어긋나면 빌드가 멈춘다. 증명한 견본과 문항의 판정표는 site/engine/proofs.json 에 싣는다. 자체 검사(static/selftest.js)가
 #   자리가 있는 연습의 견본을 워커로 다시 돌려 견주고(설계 8.4절 selftest 의 (나)), 책(static/book.js)은 문항의 판정을
 #   판정표에서 읽는다(문항만 있는 연습은 검사기를 돌리지 않으므로 엔진을 받지 않는다).
@@ -2061,7 +2064,7 @@ def build_chapters(guide_text=None, imposition=None, live=None, proofs=None):
 
 LESSONS = os.path.join(PLAYGROUND, "lessons")
 LESSON_KEYS = ("_about", "id", "number", "title", "files", "show", "runs", "slots", "quiz", "pass", "hints", "reference",
-               "reference_says", "wrong", "expect", "shell")
+               "reference_says", "wrong", "expect", "shell", "book_states")
 LESSON_REQUIRED = ("id", "number", "title", "files", "show", "runs", "slots", "pass", "hints", "reference", "wrong", "expect")
 LESSON_SLOT_KEYS = {
     "row": (("kind", "row"), ()),
@@ -2371,6 +2374,11 @@ def proof_of(les, plate, specs, static_runs, where):
     return {"samples": samples, "table": table, "states": len(states), "shown": sorted(shown)}
 
 
+def state_key(specs, chosen):
+    """book_states 의 열쇠: 자리의 차례대로 고른 값(없으면 원문 그대로의 값)을 JSON 으로 적어 '|' 로 잇는다(static/book.js 와 같다)."""
+    return "|".join(json.dumps(chosen.get(s["id"], slot_values(s)[0]), ensure_ascii=False, separators=(",", ":")) for s in specs)
+
+
 def check_shell(les, files, specs, where):
     """원고의 셸 명령(설계 6.1절)을 시작 파일을 둔 임시 폴더에서 돌리고, 만든 파일이 그 자리를 적용한 파일과 바이트까지 같은지 본다."""
     for sh in les.get("shell", []):
@@ -2447,6 +2455,14 @@ def lesson_html(entry, exercises, where, live=None, proofs=None, legend=None):
                                 "expected": {"exit": j["runs"][-1]["exit"], "exits": [r["exit"] for r in j["runs"]],
                                              "stdout": j["runs"][-1]["stdout"], "html": j["html"], "struck": j["struck"],
                                              "grade": True, "lesson": j.get("lesson")}})
+            if les.get("book_states"):
+                plate["states"] = {}
+                for st in all_states(specs, None):
+                    with tempfile.TemporaryDirectory(prefix="goethe-plate-") as root:
+                        j = lesson_state_run(plate, st["slots"], root)
+                    plate["states"][state_key(specs, st["slots"])] = {
+                        "html": j["html"], "struck": j["struck"], "lesson": j.get("lesson"),
+                        "runs": [{"exit": r["exit"]} for r in j["runs"]], "ms": 0}
             live.append({"plate": plate, "samples": samples})
     else:
         html_ = quiz_figure(les, files, fid, entry["id"], printed_runs, hints, lw, legend)
@@ -2487,7 +2503,8 @@ def lesson_plate(les, files, fid, plate_id, where, legend=None):
            f'{start}–{end}행 · <code lang="en" translate="no">{html_escape(" ".join(argvs[-1]))}</code></figcaption>')
     marks = slot_marks(specs)
     live_attrs = (f' data-plate="{html_escape(plate_id)}" data-lesson="{html_escape(les["id"])}"'
-                  f' data-slots="{html_escape(json.dumps(marks, ensure_ascii=False, separators=(",", ":")))}"')
+                  + (' data-states="1"' if les.get("book_states") else "")
+                  + f' data-slots="{html_escape(json.dumps(marks, ensure_ascii=False, separators=(",", ":")))}"')
     html_, printed = assemble_figure(fid, cap, feat, lines, start, end, ("lifecycle",), argvs, runs, where,
                                      f"lessons/{les['id']}:{show['file']}", live_attrs, blocks=False, legend=legend)
     plate = {"id": plate_id, "fig": fid, "part": "lifecycle", "feature": show["file"], "argv": argvs[-1], "runs": argvs,

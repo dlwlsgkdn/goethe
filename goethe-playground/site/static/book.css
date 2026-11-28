@@ -841,6 +841,8 @@ table.lc tr.res .cmp { font-family: var(--serif); white-space: normal; }
   figure.plate figcaption, .appendix p.src, .imprint-page > section > p, .away, details.srcview > summary, details.grid > summary,
   .qs .qhead, .qs .qh, .places .pk, .tnote, .contents > .imprint, .contents > p.lede, .contents .others span, .colophon, .ftype p.ask { font-size: 9.5pt; }
   .contents > .stamp, .contents .book-toc ol { font-size: 10.5pt; }
+  .quiz .qa, .quiz .ask, .quiz li.opt, .quiz label.opt, .hints .hint { font-size: 10.5pt; }   /* 연습의 문항과 힌트는 본문 크기 */
+  .quiz details.explain { font-size: 9.5pt; }
   .runhead, details.reading, .pager, figure.plate .side, figure.plate .slots, .proof .view, .proof .band, .engnote, .quiz .answer, .faces .faceview { display: none !important; }
   main { padding-bottom: 0; }
   h1 { margin-top: 0; }

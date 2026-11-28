@@ -329,7 +329,77 @@
           "old": "checked",
           "text": "      requires checked"
         }
-      ]
+      ],
+      "states": {
+        "{\"choice\":\"checked\"}": {
+          "html": {
+            "outside": "",
+            "perror": "",
+            "proof": "<pre class=\"out\" id=\"fig-11-6-proof\"><span class=\"pl\" id=\"fig-11-6-p1\">감사 보고: PlaceOrder   진술 해시 f34052ace40b   approved: human, 3 questions\n</span><span class=\"pl\" id=\"fig-11-6-p2\">\n</span><span class=\"pl\" id=\"fig-11-6-p3\">  문장      요구                상태  달성한 증거\n</span><span class=\"pl\" id=\"fig-11-6-p4\">  lifecycle checked, tested     충족  [checked up to small; tested 135835 cases, order_service.py@8d35ea2a6a23]\n</span><span class=\"pl\" id=\"fig-11-6-p5\">  A1        monitored           충족  [monitored, log_ok.jsonl]\n</span><span class=\"pl\" id=\"fig-11-6-p6\">  A2        assumed             신뢰  [증거 없음]\n</span><span class=\"pl\" id=\"fig-11-6-p7\">  I1        checked             충족  [checked up to small; tested 135835 cases, order_service.py@8d35ea2a6a23]\n</span><span class=\"pl\" id=\"fig-11-6-p8\">  I2        checked, tested     충족  [checked up to small; tested 135835 cases, order_service.py@8d35ea2a6a23]\n</span><span class=\"pl\" id=\"fig-11-6-p9\">  I3        checked             충족  [checked up to small; tested 135835 cases, order_service.py@8d35ea2a6a23]\n</span><span class=\"pl\" id=\"fig-11-6-p10\">  I4        checked             충족  [checked up to small; tested 135835 cases, order_service.py@8d35ea2a6a23]\n</span><span class=\"pl\" id=\"fig-11-6-p11\">  I5        checked, tested     충족  [checked up to small; tested 135835 cases, order_service.py@8d35ea2a6a23]\n</span><span class=\"pl\" id=\"fig-11-6-p12\">  L1        checked, monitored  충족  [checked up to small; monitored, log_ok.jsonl]\n</span><span class=\"pl\" id=\"fig-11-6-p13\">\n</span><span class=\"pl\" id=\"fig-11-6-p14\">신뢰 목록\n</span><span class=\"pl\" id=\"fig-11-6-p15\">  가정 2개: A1, A2   (그중 기계가 확인할 수 없는 것: A2)\n</span><span class=\"pl\" id=\"fig-11-6-p16\">  위임 2개: D1, D2\n</span><span class=\"pl\" id=\"fig-11-6-p17\">  관할 밖 1개: O1\n</span><span class=\"pl\" id=\"fig-11-6-p18\">  다른 기능에 넘긴 칸 1개: #8 → RefundOrder\n</span><span class=\"pl\" id=\"fig-11-6-p19\">  이 기능 밖의 문장에 기댄 것 1개 (확인하지 않음): I1 given Inventory.I2\n</span><span class=\"pl\" id=\"fig-11-6-p20\">\n</span><span class=\"pl\" id=\"fig-11-6-p21\" style=\"--h:8ch\">  주의  승인이 기록 파일 ex6.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 cb39515861ed 를 적으면 승인 뒤의 변경을 감사가 잡습니다\n</span><span class=\"pl\" id=\"fig-11-6-p22\">\n</span><span class=\"pl\" id=\"fig-11-6-p23\">결과: 통과. 문장 9개 가운데 8개가 요구한 증거를 갖췄고, 1개(A2)는 증거 없이 신뢰합니다.\n</span></pre>",
+            "table": "<table class=\"lc\" lang=\"en\" translate=\"no\" style=\"width:622px;--tw:582px\"><caption>lifecycle Order.state <span class=\"rest\">resting: Draft, Paid, Cancelled</span></caption><colgroup><col style=\"width:40px\"><col style=\"width:124px\"><col style=\"width:180px\"><col style=\"width:117px\"><col style=\"width:161px\"></colgroup><thead><tr><th scope=\"col\" class=\"no\">#</th><th scope=\"col\">on</th><th scope=\"col\">when</th><th scope=\"col\">next</th><th scope=\"col\">emits</th></tr></thead><tbody data-in=\"Draft\"><tr class=\"grp\"><td></td><th scope=\"rowgroup\" colspan=\"4\">Draft</th></tr><tr id=\"fig-11-6-r1\" data-row=\"1\" data-line=\"20\"><th scope=\"row\" class=\"no\">1</th><td>Submit</td><td>all_lines_fit(order)</td><td>AwaitingPayment</td><td>StockReserved per line,<br>PaymentRequested</td></tr><tr id=\"fig-11-6-r2\" data-row=\"2\" data-line=\"21\"><th scope=\"row\" class=\"no\">2</th><td>Submit</td><td>not all_lines_fit(order)</td><td>Draft</td><td>OrderRejected</td></tr><tr id=\"fig-11-6-r3\" data-row=\"3\" data-line=\"22\"><th scope=\"row\" class=\"no\">3</th><td>Cancel</td><td>always</td><td>Cancelled</td><td>nothing</td></tr><tr id=\"fig-11-6-r4\" data-row=\"4\" data-line=\"23\"><th scope=\"row\" class=\"no\">4</th><td>PaymentApproved,<br>PaymentDeclined,<br>PaymentTimeout</td><td colspan=\"3\" class=\"end\">impossible since A1, T1, I4</td></tr></tbody><tbody data-in=\"AwaitingPayment\"><tr class=\"grp\"><td></td><th scope=\"rowgroup\" colspan=\"4\">AwaitingPayment</th></tr><tr id=\"fig-11-6-r5\" data-row=\"5\" data-line=\"24\"><th scope=\"row\" class=\"no\">5</th><td>PaymentApproved</td><td>always</td><td>Paid</td><td>OrderConfirmed</td></tr><tr id=\"fig-11-6-r6\" data-row=\"6\" data-line=\"25\"><th scope=\"row\" class=\"no\">6</th><td>PaymentDeclined,<br>PaymentTimeout,<br>Cancel</td><td>always</td><td>Cancelled</td><td>StockReleased per line</td></tr><tr id=\"fig-11-6-r7\" data-row=\"7\" data-line=\"26\"><th scope=\"row\" class=\"no\">7</th><td>Submit</td><td colspan=\"3\" class=\"end\">ignored</td></tr></tbody><tbody data-in=\"Paid\"><tr class=\"grp\"><td></td><th scope=\"rowgroup\" colspan=\"4\">Paid</th></tr><tr id=\"fig-11-6-r8\" data-row=\"8\" data-line=\"27\"><th scope=\"row\" class=\"no\">8</th><td>Cancel</td><td colspan=\"3\" class=\"end\">handled by RefundOrder</td></tr><tr id=\"fig-11-6-r9\" data-row=\"9\" data-line=\"28\"><th scope=\"row\" class=\"no\">9</th><td>Submit,<br>PaymentTimeout</td><td colspan=\"3\" class=\"end\">ignored</td></tr><tr id=\"fig-11-6-r10\" data-row=\"10\" data-line=\"29\"><th scope=\"row\" class=\"no\">10</th><td>PaymentApproved,<br>PaymentDeclined</td><td colspan=\"3\" class=\"end\">impossible since A1</td></tr></tbody><tbody data-in=\"Cancelled\"><tr class=\"grp\"><td></td><th scope=\"rowgroup\" colspan=\"4\">Cancelled</th></tr><tr id=\"fig-11-6-r11\" data-row=\"11\" data-line=\"30\"><th scope=\"row\" class=\"no\">11</th><td>PaymentApproved</td><td>always</td><td>Cancelled</td><td>RefundRequested</td></tr><tr id=\"fig-11-6-r12\" data-row=\"12\" data-line=\"31\"><th scope=\"row\" class=\"no\">12</th><td>Submit,<br>Cancel,<br>PaymentDeclined,<br>PaymentTimeout</td><td colspan=\"3\" class=\"end\">ignored</td></tr></tbody></table>",
+            "verdict": "<p class=\"verdict\" role=\"status\"><span class=\"lab\">결과: 통과</span> · <a href=\"#fig-11-6-p21\"><span class=\"lab\">주의 1</span></a></p>"
+          },
+          "lesson": {
+            "fired": [
+              "6-1"
+            ],
+            "hint": "6-1",
+            "pass": false
+          },
+          "ms": 0,
+          "runs": [
+            {
+              "exit": 0
+            },
+            {
+              "exit": 0
+            },
+            {
+              "exit": 0
+            },
+            {
+              "exit": 0
+            },
+            {
+              "exit": 0
+            }
+          ],
+          "struck": []
+        },
+        "{\"choice\":\"proved\"}": {
+          "html": {
+            "outside": "<p class=\"away\">이 도판 밖: <a href=\"#fig-11-6-p5\"><code lang=\"en\" translate=\"no\">assumes A1</code></a>, <a href=\"#fig-11-6-p7\"><code lang=\"en\" translate=\"no\">always I1</code></a>, <a href=\"#fig-11-6-p8\"><code lang=\"en\" translate=\"no\">always I2</code></a>, <a href=\"#fig-11-6-p11\"><code lang=\"en\" translate=\"no\">always I5</code></a>, <a href=\"#fig-11-6-p12\"><code lang=\"en\" translate=\"no\">within L1</code></a></p>",
+            "perror": "",
+            "proof": "<pre class=\"out\" id=\"fig-11-6-proof\"><span class=\"pl chg\" id=\"fig-11-6-p1\">감사 보고: PlaceOrder   진술 해시 8d91b32b952a   approved: human, 3 questions\n</span><span class=\"pl\" id=\"fig-11-6-p2\">\n</span><span class=\"pl\" id=\"fig-11-6-p3\">  문장      요구                상태  달성한 증거\n</span><span class=\"pl chg\" id=\"fig-11-6-p4\">  lifecycle checked, tested     미달  [checked up to small]\n</span><span class=\"pl chg\" id=\"fig-11-6-p5\">  A1        monitored           미달  [없음]\n</span><span class=\"pl\" id=\"fig-11-6-p6\">  A2        assumed             신뢰  [증거 없음]\n</span><span class=\"pl chg\" id=\"fig-11-6-p7\">  I1        proved              미달  [checked up to small]\n</span><span class=\"pl chg\" id=\"fig-11-6-p8\">  I2        checked, tested     미달  [checked up to small]\n</span><span class=\"pl chg\" id=\"fig-11-6-p9\">  I3        checked             충족  [checked up to small]\n</span><span class=\"pl chg\" id=\"fig-11-6-p10\">  I4        checked             충족  [checked up to small]\n</span><span class=\"pl chg\" id=\"fig-11-6-p11\">  I5        checked, tested     미달  [checked up to small]\n</span><span class=\"pl chg\" id=\"fig-11-6-p12\">  L1        checked, monitored  미달  [checked up to small]\n</span><span class=\"pl\" id=\"fig-11-6-p13\">\n</span><span class=\"pl\" id=\"fig-11-6-p14\">신뢰 목록\n</span><span class=\"pl\" id=\"fig-11-6-p15\">  가정 2개: A1, A2   (그중 기계가 확인할 수 없는 것: A2)\n</span><span class=\"pl\" id=\"fig-11-6-p16\">  위임 2개: D1, D2\n</span><span class=\"pl\" id=\"fig-11-6-p17\">  관할 밖 1개: O1\n</span><span class=\"pl\" id=\"fig-11-6-p18\">  다른 기능에 넘긴 칸 1개: #8 → RefundOrder\n</span><span class=\"pl\" id=\"fig-11-6-p19\">  이 기능 밖의 문장에 기댄 것 1개 (확인하지 않음): I1 given Inventory.I2\n</span><span class=\"pl\" id=\"fig-11-6-p20\">\n</span><span class=\"pl chg\" id=\"fig-11-6-p21\" style=\"--h:8ch\">  주의  승인이 기록 파일 ex6.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 11e1b5c376e1 를 적으면 승인 뒤의 변경을 감사가 잡습니다\n</span><span class=\"pl\" id=\"fig-11-6-p22\">\n</span><span class=\"pl chg\" id=\"fig-11-6-p23\">결과: 실패. 요구 증거 미달 6건.\n</span></pre>",
+            "table": "<table class=\"lc\" lang=\"en\" translate=\"no\" style=\"width:622px;--tw:582px\"><caption>lifecycle Order.state <span class=\"rest\">resting: Draft, Paid, Cancelled</span></caption><colgroup><col style=\"width:40px\"><col style=\"width:124px\"><col style=\"width:180px\"><col style=\"width:117px\"><col style=\"width:161px\"></colgroup><thead><tr><th scope=\"col\" class=\"no\">#</th><th scope=\"col\">on</th><th scope=\"col\">when</th><th scope=\"col\">next</th><th scope=\"col\">emits</th></tr></thead><tbody class=\"sec\"><tr class=\"res\"><td></td><td colspan=\"4\" lang=\"ko\"><p class=\"msg\"><a href=\"#fig-11-6-p4\"><span class=\"lab spot\">미달</span></a> lifecycle: 요구한 증거 tested 이(가) 없습니다</p></td></tr></tbody><tbody data-in=\"Draft\"><tr class=\"grp\"><td></td><th scope=\"rowgroup\" colspan=\"4\">Draft</th></tr><tr id=\"fig-11-6-r1\" data-row=\"1\" data-line=\"20\"><th scope=\"row\" class=\"no\">1</th><td>Submit</td><td>all_lines_fit(order)</td><td>AwaitingPayment</td><td>StockReserved per line,<br>PaymentRequested</td></tr><tr id=\"fig-11-6-r2\" data-row=\"2\" data-line=\"21\"><th scope=\"row\" class=\"no\">2</th><td>Submit</td><td>not all_lines_fit(order)</td><td>Draft</td><td>OrderRejected</td></tr><tr id=\"fig-11-6-r3\" data-row=\"3\" data-line=\"22\"><th scope=\"row\" class=\"no\">3</th><td>Cancel</td><td>always</td><td>Cancelled</td><td>nothing</td></tr><tr id=\"fig-11-6-r4\" data-row=\"4\" data-line=\"23\"><th scope=\"row\" class=\"no\">4</th><td>PaymentApproved,<br>PaymentDeclined,<br>PaymentTimeout</td><td colspan=\"3\" class=\"end\">impossible since A1, T1, I4</td></tr></tbody><tbody data-in=\"AwaitingPayment\"><tr class=\"grp\"><td></td><th scope=\"rowgroup\" colspan=\"4\">AwaitingPayment</th></tr><tr id=\"fig-11-6-r5\" data-row=\"5\" data-line=\"24\"><th scope=\"row\" class=\"no\">5</th><td>PaymentApproved</td><td>always</td><td>Paid</td><td>OrderConfirmed</td></tr><tr id=\"fig-11-6-r6\" data-row=\"6\" data-line=\"25\"><th scope=\"row\" class=\"no\">6</th><td>PaymentDeclined,<br>PaymentTimeout,<br>Cancel</td><td>always</td><td>Cancelled</td><td>StockReleased per line</td></tr><tr id=\"fig-11-6-r7\" data-row=\"7\" data-line=\"26\"><th scope=\"row\" class=\"no\">7</th><td>Submit</td><td colspan=\"3\" class=\"end\">ignored</td></tr></tbody><tbody data-in=\"Paid\"><tr class=\"grp\"><td></td><th scope=\"rowgroup\" colspan=\"4\">Paid</th></tr><tr id=\"fig-11-6-r8\" data-row=\"8\" data-line=\"27\"><th scope=\"row\" class=\"no\">8</th><td>Cancel</td><td colspan=\"3\" class=\"end\">handled by RefundOrder</td></tr><tr id=\"fig-11-6-r9\" data-row=\"9\" data-line=\"28\"><th scope=\"row\" class=\"no\">9</th><td>Submit,<br>PaymentTimeout</td><td colspan=\"3\" class=\"end\">ignored</td></tr><tr id=\"fig-11-6-r10\" data-row=\"10\" data-line=\"29\"><th scope=\"row\" class=\"no\">10</th><td>PaymentApproved,<br>PaymentDeclined</td><td colspan=\"3\" class=\"end\">impossible since A1</td></tr></tbody><tbody data-in=\"Cancelled\"><tr class=\"grp\"><td></td><th scope=\"rowgroup\" colspan=\"4\">Cancelled</th></tr><tr id=\"fig-11-6-r11\" data-row=\"11\" data-line=\"30\"><th scope=\"row\" class=\"no\">11</th><td>PaymentApproved</td><td>always</td><td>Cancelled</td><td>RefundRequested</td></tr><tr id=\"fig-11-6-r12\" data-row=\"12\" data-line=\"31\"><th scope=\"row\" class=\"no\">12</th><td>Submit,<br>Cancel,<br>PaymentDeclined,<br>PaymentTimeout</td><td colspan=\"3\" class=\"end\">ignored</td></tr></tbody></table>",
+            "verdict": "<p class=\"verdict\" role=\"status\"><span class=\"lab\">결과: 실패</span> · <a href=\"#fig-11-6-p4\"><span class=\"lab spot\">미달 6</span></a> · <a href=\"#fig-11-6-p21\"><span class=\"lab\">주의 1</span></a></p>"
+          },
+          "lesson": {
+            "fired": [],
+            "hint": null,
+            "pass": true
+          },
+          "ms": 0,
+          "runs": [
+            {
+              "exit": 0
+            },
+            {
+              "exit": 0
+            },
+            {
+              "exit": 0
+            },
+            {
+              "exit": 0
+            },
+            {
+              "exit": 1
+            }
+          ],
+          "struck": []
+        }
+      }
     }
   ]
 }
