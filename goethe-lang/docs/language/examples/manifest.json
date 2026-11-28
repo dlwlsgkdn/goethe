@@ -28,6 +28,14 @@
     "ch08": {
       "feature": "share_basket.goethe",
       "exit": 0
+    },
+    "ch09": {
+      "feature": "share_basket.goethe",
+      "exit": 0
+    },
+    "ch10": {
+      "feature": "share_basket.goethe",
+      "exit": 0
     }
   },
   "chapters": {
@@ -860,6 +868,140 @@
         "starts": "$ python3 $GOETHE check",
         "session": {
           "base": "ch08",
+          "exits": [
+            0
+          ]
+        }
+      }
+    ],
+    "09-assumptions.md": [
+      {
+        "starts": "assumes",
+        "snippet": {
+          "base": "ch09",
+          "file": "share_basket.goethe",
+          "replace": "assumes\n  A1  Collect: only after PickupNotice, at most 1 in total\n      if broken: drop, emit Alarm\n      requires monitored"
+        }
+      },
+      {
+        "starts": "assumes",
+        "snippet": {
+          "base": "ch09",
+          "file": "share_basket.goethe",
+          "replace": "assumes\n  A1  Collect: only after PickupNotice, at most 1 in total\n      if broken: drop, emit Alarm\n      requires monitored"
+        }
+      },
+      {
+        "starts": "  | 4  |",
+        "snippet": {
+          "base": "ch09",
+          "file": "share_basket.goethe",
+          "replace": "  | 4  | Draft     | Collect, PickupExpired        | impossible since A1, T1 |"
+        }
+      },
+      {
+        "starts": "  | 9  |",
+        "snippet": {
+          "base": "ch09",
+          "file": "share_basket.goethe",
+          "replace": "  | 9  | Collected | Collect                       | impossible since A1 |"
+        }
+      },
+      {
+        "starts": "  | 10 |",
+        "snippet": {
+          "base": "ch09",
+          "file": "share_basket.goethe",
+          "replace": "  | 10 | Cancelled | Collect                       | always           | Cancelled | Refused                                |"
+        }
+      },
+      {
+        "starts": "  timer T1",
+        "snippet": {
+          "base": "ch09",
+          "file": "share_basket.goethe",
+          "replace": "  timer T1 : PickupExpired: only after PickupNotice, at most 1 in total; if broken: drop, emit Alarm"
+        }
+      },
+      {
+        "starts": "assumes",
+        "snippet": {
+          "base": "ch09",
+          "file": "share_basket.goethe",
+          "replace": "assumes\n  A1  Collect: only after PickupNotice, at most 1 in total\n      if broken: drop, emit Alarm\n      requires monitored"
+        }
+      },
+      {
+        "starts": "assumes",
+        "snippet": {
+          "base": "ch09",
+          "file": "share_basket.goethe",
+          "replace": "assumes\n  A1  Collect: only after PickupNotice, at most 1 in total\n      if broken: drop, emit Alarm\n      requires monitored"
+        }
+      },
+      {
+        "starts": "assumes",
+        "snippet": {
+          "base": "ch09",
+          "file": "share_basket.goethe",
+          "replace": "assumes\n  A1  Collect: only after PickupNotice, at most 1 in total\n      if broken: drop, emit Alarm\n      requires monitored"
+        }
+      },
+      {
+        "starts": "assumes",
+        "snippet": {
+          "base": "ch09",
+          "file": "share_basket.goethe",
+          "replace": "assumes\n  A1  Collect: only after PickupNotice, at most 1 in total\n      if broken: drop, emit Alarm\n      requires monitored\n  A2  opaque: the on_hand of every shelf matches what is really on it\n      if broken: emit Alarm\n      requires assumed"
+        }
+      },
+      {
+        "starts": "assumes",
+        "snippet": {
+          "base": "ch09",
+          "file": "share_basket.goethe",
+          "replace": "assumes\n  A1  Collect: only after PickupNotice, at most 1 in total\n      if broken: drop, emit Alarm\n      requires monitored"
+        }
+      },
+      {
+        "starts": "$ python3 $GOETHE check",
+        "session": {
+          "base": "ch09",
+          "exits": [
+            0
+          ]
+        }
+      }
+    ],
+    "10-boundaries.md": [
+      {
+        "starts": "delegated",
+        "snippet": {
+          "base": "ch10",
+          "file": "share_basket.goethe",
+          "replace": "delegated\n  D1  order of ItemHeld events for the lines of one Submit: any order\n  D2  how baskets and shelves are stored: free"
+        }
+      },
+      {
+        "starts": "outside",
+        "snippet": {
+          "base": "ch10",
+          "file": "share_basket.goethe",
+          "replace": "outside\n  O1  how people hear of PickupNotice (text message, phone call, a note at the desk):\n      the notification service of the pantry\n  O2  latency, throughput, cost, availability: load tests of the desk app"
+        }
+      },
+      {
+        "starts": "policy",
+        "snippet": {
+          "base": "ch10",
+          "file": "share_basket.goethe",
+          "replace": "policy\n  none"
+        }
+      },
+      {
+        "starts": "$ python3 $GOETHE check",
+        "session": {
+          "base": "ch10",
           "exits": [
             0
           ]

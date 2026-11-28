@@ -1,0 +1,185 @@
+# 9장. 가정
+
+기능은 혼자 움직이지 않습니다. 바깥의 사람과 시스템이 사건을 보내고, 기능은 그것을 받아 처리합니다. 바깥이 어떻게 움직일지에 대한 기대가 가정입니다. 이 장에서는 가정을 적고, 가정이 깨졌을 때 무엇을 할지 적습니다.
+
+## 1. 가정과 보증
+
+설계는 기능을 가정과 보증의 짝으로 봅니다. 환경이 가정을 지키는 동안 기능은 보증을 지킵니다(설계 문서 3절). 가정은 기능의 첫머리, `assumes` 절에 둡니다(4장 2절). 진술을 읽는 사람이 이 기능이 무엇에 기대고 있는지를 먼저 보게 하려는 것입니다.
+
+가정은 사람이 확정합니다. AI가 초안을 쓰더라도 사람이 문장 하나하나를 확인합니다(결정 9). 틀린 가정 위에서는 검사가 아무리 통과해도 뜻이 없기 때문입니다. 그리고 설계는 모든 가정에 그것이 깨졌을 때의 동작을 함께 적게 합니다(설계 문서 3절). 바깥은 약속을 어길 수 있고, 그때 기능이 무엇을 하는지도 진술의 일부입니다.
+
+가정은 줄일수록 좋습니다. 환경이 지켜 주기를 기대하는 대신 표에서 직접 다룰 수 있으면 그렇게 합니다(`goethe-lang/docs/guide-ai.md` 6절). 5장의 표는 받을 수 없는 꾸러미를 받으러 와도 거절하는 행으로 다루었습니다. 그것도 좋은 진술입니다. 이 장에서는 창구의 사정을 하나 더 알게 되었다고 해 봅니다.
+
+## 2. 고정된 꼴의 가정
+
+창구의 프로그램은 받으러 오라는 알림이 간 꾸러미만 화면에 띄우고, 한 꾸러미를 두 번 내주지 않게 막습니다. 그렇다면 `Collect`는 `PickupNotice` 뒤에만, 꾸러미마다 한 번까지만 옵니다. 이것을 가정으로 적습니다.
+
+```
+assumes
+  A1  Collect: only after PickupNotice, at most 1 in total
+      if broken: drop, emit Alarm
+      requires monitored
+```
+
+검사: 통과합니다(종료 코드 0).
+
+`<사건>, <사건>: only after <사건>, at most <n> in total`은 검사기가 읽는 고정된 꼴입니다(설계 문서 5절). 생애 주기 대상의 인스턴스마다, 앞의 사건들은 뒤의 사건이 일어난 뒤에만 오고, 모두 합쳐 n번까지 온다는 뜻입니다. 8장의 타이머와 꼴이 같습니다. 타이머도 바깥이 넣는 사건에 대한 가정이기 때문입니다.
+
+`requires monitored`는 이 가정이 운영 중의 사건 기록으로 감시되기를 요구한다는 뜻입니다(12장). 가정은 검사로는 확인할 수 없고, 바깥이 실제로 약속을 지키는지를 기록에서 보아야 합니다.
+
+꼴이 틀리면 읽지 못합니다.
+
+```
+assumes
+  A1  Collect only after PickupNotice
+      if broken: drop, emit Alarm
+      requires monitored
+```
+
+검사: 읽지 못합니다(종료 코드 2). `A1: 가정의 형식을 해석하지 못했습니다: 'Collect only after PickupNotice'`
+
+## 3. 가정이 표를 바꾼다
+
+검사기는 고정된 꼴의 가정을 지키는 사건열만 따라갑니다. A1이 있으면 `Draft`의 꾸러미에 `Collect`가 오는 사건열은 없습니다. 알림이 아직 가지 않았으니까요. 받아 간 꾸러미에 `Collect`가 다시 오는 사건열도 없습니다. 두 번째이니까요. 그래서 두 칸을 `impossible`로 바꿀 수 있고, 근거는 A1입니다.
+
+```
+  | 4  | Draft     | Collect, PickupExpired        | impossible since A1, T1 |
+```
+
+검사: 통과합니다(종료 코드 0).
+
+```
+  | 9  | Collected | Collect                       | impossible since A1 |
+```
+
+검사: 통과합니다(종료 코드 0).
+
+8장의 행 12(`Draft`에서 `PickupExpired`)는 행 4에 합쳤습니다. 두 칸이 모두 `Draft`에서 일어날 수 없는 사건이고, 근거가 A1과 T1이기 때문입니다.
+
+물린 꾸러미에 `Collect`가 오는 칸(행 10)은 A1 아래에서도 일어날 수 있습니다. 알림이 간 뒤에 물렸다면 `Collect`는 A1을 어기지 않습니다. 그 칸을 `impossible`로 적으면 검사기가 잡습니다.
+
+```
+  | 10 | Cancelled | Collect                       | impossible since A1 |
+```
+
+검사: 실패합니다(종료 코드 1). `lifecycle #10 은 impossible 이라고 했지만 도달할 수 있습니다`
+
+검사기는 근거로 든 문장이 정말 그 칸을 막는지는 보지 않습니다. 근거가 이 기능에 있는지와, 범위 안에서 그 칸에 정말 이를 수 없는지만 봅니다. 그 칸을 막는 문장을 근거로 드는 것은 쓰는 사람의 몫이고, 맞는지는 사람이 읽고 판단합니다(`goethe-lang/docs/guide-ai.md` 6절).
+
+## 4. if broken
+
+가정이 깨지면 무엇을 할지를 `if broken:` 부속 절에 적습니다. 동작은 두 가지뿐이고 쉼표로 늘어놓습니다(설계 문서 5절).
+
+- `drop`은 가정을 깬 사건을 버립니다. 상태가 바뀌지 않고, 표의 행도 쓰이지 않습니다.
+- `emit <사건>`은 그 사건을 내보냅니다. 여기서는 사람이 살피도록 경보(`Alarm`)를 냅니다.
+
+`drop`이 있으면 깬 사건을 버리고 적은 사건만 내보냅니다. `drop`이 없으면 깬 사건도 표대로 처리하면서 적은 사건을 함께 내보냅니다. A1은 알림 없이 온 `Collect`를 버리고 경보를 냅니다. 창구의 프로그램이 약속을 어겼다면 물건을 내주지 않고 사람을 부르는 것입니다.
+
+경보 `Alarm`은 어휘에 사건으로 선언하고, `observes`의 `emitted`에도 더합니다. 타이머 T1도 깨졌을 때 경보를 내게 고칩니다.
+
+```
+  timer T1 : PickupExpired: only after PickupNotice, at most 1 in total; if broken: drop, emit Alarm
+```
+
+검사: 통과합니다(종료 코드 0).
+
+두 가지 밖의 낱말은 오류입니다.
+
+```
+assumes
+  A1  Collect: only after PickupNotice, at most 1 in total
+      if broken: drop, alert
+      requires monitored
+```
+
+검사: 읽지 못합니다(종료 코드 2). `A1: 깨졌을 때의 동작(if broken) 'alert' 을(를) 해석하지 못했습니다. drop 과 emit <사건> 만 쓸 수 있습니다`
+
+`if broken`을 빼면 닫힘 검사가 잡습니다.
+
+```
+assumes
+  A1  Collect: only after PickupNotice, at most 1 in total
+      requires monitored
+```
+
+검사: 실패합니다(종료 코드 1). `가정 A1: 깨졌을 때의 동작(if broken)이 없습니다`
+
+## 5. 한 사건에 걸린 가정 여럿
+
+한 사건을 가정이나 타이머 여럿이 제약하면 검사기는 모두 함께 적용합니다(결정 45). 그 사건은 모두가 지켜질 때만 일어나고, 하나라도 깨지면 가정을 깬 사건입니다. 그래서 그 문장들의 `if broken`은 모두 `drop`을 적거나 모두 적지 않아야 합니다. 섞이면 함께 깨졌을 때 사건을 버릴지 표대로 처리할지 정할 수 없습니다.
+
+```
+assumes
+  A1  Collect: only after PickupNotice, at most 1 in total
+      if broken: drop, emit Alarm
+      requires monitored
+  A3  Collect: only after Submit, at most 2 in total
+      if broken: emit Alarm
+      requires monitored
+```
+
+검사: 읽지 못합니다(종료 코드 2). `A3: 사건 Collect 에 걸린 A1 와(과) 깨졌을 때의 동작이 맞지 않습니다.`
+
+## 6. opaque
+
+모든 가정을 고정된 꼴로 적을 수 있지는 않습니다. 나눔 창고의 진술은 선반의 `on_hand`가 실제로 선반에 놓인 물건의 수와 같다고 믿습니다. 누가 몰래 가져가면 진술의 모든 수가 틀어지지만, 이것은 사건의 차례로 적을 수 있는 약속이 아닙니다. 이런 가정은 `opaque:` 뒤에 한 문장으로 적습니다. 기계가 확인할 수 없는 가정이라는 뜻입니다.
+
+```
+assumes
+  A1  Collect: only after PickupNotice, at most 1 in total
+      if broken: drop, emit Alarm
+      requires monitored
+  A2  opaque: the on_hand of every shelf matches what is really on it
+      if broken: emit Alarm
+      requires assumed
+```
+
+검사: 통과합니다(종료 코드 0).
+
+`opaque` 가정이 요구하는 것은 `assumed`입니다. 아무것도 확인하지 않고 사람이 책임진다는 뜻이고, 감사 표에 "충족"이 아니라 "신뢰"로 나옵니다(12장). `opaque` 가정의 `if broken`에는 `emit <사건>`만 적습니다. 검사기는 이 절을 해석하지 않습니다(부록 라).
+
+검사기는 `opaque` 가정을 탐색에 쓰지 않습니다. 고정된 꼴로 적을 수 있는 A1을 `opaque`로 바꿔 보면 그것이 드러납니다.
+
+```
+assumes
+  A1  opaque: people only come to collect a basket after they hear it is ready
+      if broken: emit Alarm
+      requires assumed
+```
+
+검사: 실패합니다(종료 코드 1). `lifecycle #4 은 impossible 이라고 했지만 도달할 수 있습니다`
+
+A1이 탐색을 막지 않으니, A1을 근거로 든 칸에 다시 이를 수 있게 되었습니다. 고정된 꼴로 쓸 수 있는 가정을 `opaque`로 쓰는 것은 금지된 수리입니다(`goethe-lang/docs/guide-ai.md` 8절). 기계가 확인할 수 있는 것을 확인하지 않게 만들기 때문입니다.
+
+## 7. 이 장의 진술
+
+어휘에 `event Alarm(basket)`을 더하고, 기능의 `assumes`, `emitted`, 타이머, 표의 행 4와 9를 고친 것입니다. 파일은 `examples/ch09/`에 있습니다.
+
+```
+$ python3 $GOETHE check share_basket.goethe
+  통과  상태 4 × 수신 사건 4 = 16칸이 모두 채워져 있습니다
+  통과  불변식 5개, 기한 1개의 조건, impossible 주장, 타이머 탈출, 뺄셈의 근거가 모든 상태에서 성립합니다
+결과: 통과. 'checked up to pantry_small' 증거를 장부에 기록했습니다.
+```
+
+## 8. 정확한 규칙
+
+| 자리 | 꼴 | 규칙 |
+| --- | --- | --- |
+| 고정된 꼴 | `A<n>  <사건>, …: only after <사건>, at most <n> in total` | 인스턴스마다 앞의 사건들은 뒤의 사건 뒤에만, 모두 합쳐 n번까지 옵니다. 검사기는 이것을 지키는 사건열만 따라갑니다 |
+| 기계가 확인할 수 없는 것 | `A<n>  opaque: <한 문장>` | 탐색에 쓰지 않습니다. `requires assumed`입니다 |
+| 깨졌을 때 | `if broken: drop, emit <사건>` | 동작은 `drop`과 `emit <사건>`뿐입니다. `drop`이 없으면 표대로 처리하며 함께 내보냅니다. 모든 가정과 타이머에 적습니다 |
+| 한 사건에 여럿 | 같은 사건을 제약하는 가정과 타이머 | 모두 함께 적용합니다. `if broken`은 모두 `drop`을 적거나 모두 적지 않습니다 |
+| 요구하는 증거 | 고정된 꼴은 `requires monitored`, `opaque`는 `requires assumed` | 12장 |
+
+## 9. 이 장의 요약
+
+- 가정은 환경에 대한 기대이고, 기능의 첫머리에 둡니다. 사람이 확정합니다.
+- 고정된 꼴의 가정은 검사기의 탐색을 좁힙니다. 그 덕에 이를 수 없게 된 칸은 `impossible since A…`로 적습니다.
+- 모든 가정에 `if broken`을 적습니다. 동작은 `drop`과 `emit <사건>`뿐입니다.
+- 기계가 확인할 수 없는 가정은 `opaque`로 적고 `assumed`를 요구합니다. 고정된 꼴로 쓸 수 있는 것을 `opaque`로 쓰지 않습니다.
+- 이 장의 파일은 `examples/ch09/`에 있습니다.
+
+## 10. 해 볼 것
+
+- 해 볼 것 9-1. A1의 `if broken`에서 `drop`을 빼면(`if broken: emit Alarm`) 알림 없이 온 `Collect`는 어떻게 처리될까요? 검사기는 통과라고 할까요? 답은 부록 마에 있습니다.
