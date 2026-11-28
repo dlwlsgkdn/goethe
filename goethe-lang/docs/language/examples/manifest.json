@@ -505,6 +505,160 @@
           "replace": "  | 6  | Ready     | Cancel         | always           | Cancelled | ItemFreed per line                     |"
         }
       }
+    ],
+    "06-conditions.md": [
+      {
+        "starts": "always",
+        "snippet": {
+          "base": "ch05",
+          "file": "share_basket.goethe",
+          "replace": "always\n  none"
+        }
+      },
+      {
+        "starts": "always",
+        "snippet": {
+          "base": "ch05",
+          "file": "share_basket.goethe",
+          "replace": "always\n  none"
+        }
+      },
+      {
+        "starts": "always",
+        "snippet": {
+          "base": "ch05",
+          "file": "share_basket.goethe",
+          "replace": "always\n  none"
+        }
+      },
+      {
+        "starts": "always",
+        "snippet": {
+          "base": "ch05",
+          "file": "share_basket.goethe",
+          "replace": "always\n  none"
+        }
+      },
+      {
+        "starts": "always",
+        "snippet": {
+          "base": "ch05",
+          "file": "share_basket.goethe",
+          "replace": "always\n  none"
+        }
+      },
+      {
+        "starts": "always",
+        "snippet": {
+          "base": "ch05",
+          "file": "share_basket.goethe",
+          "replace": "always\n  none"
+        }
+      },
+      {
+        "starts": "always",
+        "snippet": {
+          "base": "ch05",
+          "file": "share_basket.goethe",
+          "replace": "always\n  none"
+        }
+      },
+      {
+        "starts": "always",
+        "snippet": {
+          "base": "ch05",
+          "file": "share_basket.goethe",
+          "replace": "always\n  none"
+        }
+      },
+      {
+        "starts": "always",
+        "snippet": {
+          "base": "ch05",
+          "file": "share_basket.goethe",
+          "replace": "always\n  none"
+        }
+      },
+      {
+        "starts": "always",
+        "snippet": {
+          "base": "ch05",
+          "file": "share_basket.goethe",
+          "replace": "always\n  none"
+        }
+      },
+      {
+        "starts": "always",
+        "snippet": {
+          "base": "ch05",
+          "file": "share_basket.goethe",
+          "replace": "always\n  none"
+        }
+      },
+      {
+        "starts": "always",
+        "snippet": {
+          "base": "ch05",
+          "file": "share_basket.goethe",
+          "replace": "always\n  none"
+        }
+      },
+      {
+        "starts": "always",
+        "snippet": {
+          "base": "ch05",
+          "file": "share_basket.goethe",
+          "replace": "always\n  none"
+        }
+      },
+      {
+        "starts": "always",
+        "snippet": {
+          "base": "ch05",
+          "file": "share_basket.goethe",
+          "replace": "always\n  none"
+        }
+      },
+      {
+        "starts": "always",
+        "snippet": {
+          "base": "ch05",
+          "file": "share_basket.goethe",
+          "replace": "always\n  none"
+        }
+      },
+      {
+        "starts": "always",
+        "snippet": {
+          "base": "ch05",
+          "file": "share_basket.goethe",
+          "replace": "always\n  none"
+        }
+      },
+      {
+        "starts": "always",
+        "snippet": {
+          "base": "ch05",
+          "file": "share_basket.goethe",
+          "replace": "always\n  none"
+        }
+      },
+      {
+        "starts": "always",
+        "snippet": {
+          "base": "ch05",
+          "file": "share_basket.goethe",
+          "replace": "always\n  none"
+        }
+      },
+      {
+        "starts": "always",
+        "snippet": {
+          "base": "ch05",
+          "file": "share_basket.goethe",
+          "replace": "always\n  none"
+        }
+      }
     ]
   }
 }

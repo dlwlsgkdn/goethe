@@ -19,7 +19,7 @@
   text      검사기에 넣지 않는 상자(문법 요약, 꼴). why 에 까닭을 적는다. 뒤에 '검사:' 문단을 둘 수 없다
 
 '검사:' 문단의 꼴은 '검사: 통과합니다(종료 코드 0).', '검사: 실패합니다(종료 코드 1).', '검사: 읽지 못합니다(종료 코드 2).'
-뒤에 인용 하나(`…`)를 붙일 수 있다. 인용은 check 의 출력 가운데 한 줄 안에 그대로 있어야 한다.
+뒤에 인용(`…`)을 빈칸으로 나눠 몇 개든 붙일 수 있다. 인용마다 check 의 출력 가운데 한 줄 안에 그대로 있어야 한다.
 
 명령은 임시 폴더에서 돈다. 검사기(prototype/goethe.py 와 goethe_lang/)를 checker/ 에, 예시 폴더를 work/ 에 복사하고, work/ 에서
 돌린다. 세션의 명령에서 $GOETHE 는 복사한 goethe.py 이고, python3 은 이 시험을 돌리는 인터프리터다. 그래서 장부는
@@ -44,7 +44,7 @@ EXAMPLES = os.path.join(GUIDE, "examples")
 MANIFEST = os.path.join(EXAMPLES, "manifest.json")
 MARKDOWN = os.path.join(os.path.dirname(GOETHE_LANG), "goethe-playground", "press", "markdown.py")
 CLAIM = re.compile(r"^검사: (통과합니다\(종료 코드 0\)\.|실패합니다\(종료 코드 1\)\.|읽지 못합니다\(종료 코드 2\)\.)"
-                   r"(?: `([^`]+)`)?$")
+                   r"((?: `[^`]+`)*)$")
 CLAIM_EXIT = {"통과합니다": 0, "실패합니다": 1, "읽지 못합니다": 2}
 KINDS = ("file", "snippet", "session", "text")
 OPS = ("whole", "replace", "before", "append")
@@ -93,11 +93,11 @@ def boxes(text):
 
 
 def parse_claim(claim):
-    """'검사:' 문단을 (종료 코드, 인용 또는 None) 으로. 꼴이 틀리면 None."""
+    """'검사:' 문단을 (종료 코드, [인용…]) 으로. 꼴이 틀리면 None."""
     m = CLAIM.match(claim)
     if not m:
         return None
-    return CLAIM_EXIT[m.group(1).split("(")[0]], m.group(2)
+    return CLAIM_EXIT[m.group(1).split("(")[0]], re.findall(r"`([^`]+)`", m.group(2))
 
 
 class Work:
@@ -173,8 +173,9 @@ def compare_claim(claim, code, out):
     if want[0] != code:
         last = [ln for ln in out.splitlines() if ln.strip()][-1:] or ["(빈 출력)"]
         return "원고는 종료 코드 %d 라고 하지만 check 는 %d 입니다. 마지막 줄: %s" % (want[0], code, last[0].strip())
-    if want[1] is not None and not any(want[1] in ln for ln in out.splitlines()):
-        return "인용 %r 이(가) check 의 출력에 없습니다" % want[1]
+    for quote in want[1]:
+        if not any(quote in ln for ln in out.splitlines()):
+            return "인용 %r 이(가) check 의 출력에 없습니다" % quote
     return None
 
 
