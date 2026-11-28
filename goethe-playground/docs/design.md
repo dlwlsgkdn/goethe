@@ -779,7 +779,7 @@ goethe/
 
 GitHub Actions 워크플로 하나다. 비공개 저장소의 무료 한도는 월 $12이고 Linux 2코어로 2,000분이다(host 4.4절).
 
-저장소에는 이미 `.github/workflows/ci.yml`이 있다. job `goethe-lang`(Python 3.13)이 아래 `core`의 일을 하고, 모듈마다 `VERSION`과 `CHANGELOG.md`의 일치를 본다. 0단계에서 이 job에 3.9와 3.14를 더하는 것으로 `core`를 대신한다. 0단계에서 `release` job은 두지 않기로 정했다(2026-11-22, Claude 제안). CI가 `main`을 다른 브랜치로 자동으로 옮기면 `CONVENTIONS.md`의 "병합과 태그는 사람이 한다"와 부딪힌다. 대신 작업자가 PR을 올리기 전에 검사를 돌려 요약을 붙이고 사람이 그것을 보고 병합하므로, 사람이 병합한 `main`이 곧 배포되는 판이다(9절). 처음에는 PR마다 CI가 돌았다.
+저장소에는 이미 `.github/workflows/ci.yml`이 있다. job `goethe-lang`(Python 3.13)이 아래 `core`의 일을 하고, 모듈마다 `VERSION`과 `CHANGELOG.md`의 일치를 본다. 0단계에서 이 job에 3.9와 3.14를 더하는 것으로 `core`를 대신한다. 0단계에서 `release` job은 두지 않기로 정했다(2026-11-22, Claude 제안). CI가 `main`을 다른 브랜치로 자동으로 옮기면 `CONVENTIONS.md`의 "병합은 사람이 한다"와 부딪힌다. 대신 작업자가 PR을 올리기 전에 검사를 돌려 요약을 붙이고 사람이 그것을 보고 병합하므로, 사람이 병합한 `main`이 곧 배포되는 판이다(9절). 처음에는 PR마다 CI가 돌았다.
 
 1. **`core`** (0단계부터). Python 3.9와 3.14에서 `cd goethe-lang/prototype && python3 -m unittest test_goethe`(2단계부터 `test_goethe_json`도)와 `sh run_demo.sh | diff - demo_output.txt`를 돌린다(host 4.3절). 3.14를 넣는 것은 Pyodide 314의 파이썬이 3.14.2이고 `goethe.py`는 3.9.6과 3.13에서만 돌려 봤기 때문이다(host 3.3절, goethe-lang/README.md:56).
 2. **`press`** (1단계부터). Python 3.9와 3.14 양쪽에서 `cd goethe-playground/press && python3 -m unittest test_press`와 `build.py --check`를 돌린다. `python3 -m unittest goethe-playground/press/test_press.py` 꼴은 형제 모듈을 찾지 못한다(재실행 17). 두 판에서 `--check`가 커밋된 `site/`와 바이트까지 같아야 하므로, 조판기와 채점기가 3.14에서 같은 결과를 내는지를 브라우저 없이 본다. 빌드 안에서 확인하는 것은 다음과 같다. 도판의 글이 실제 출력과 같은가. 교정지의 글자열이 CLI 출력과 같은가. 연습의 증명이 서는가(전 조합 포함). 틀이 check를 통과하는가. 틀 카드와 힌트가 인용한 문구가 실제 출력에 있는가. 원고의 셸 명령이 자리와 같은 파일을 만드는가. 책의 모든 글자가 글꼴에 있는가. 원고의 인용이 실제 출력과 다른 곳은 어디인가(보고).
