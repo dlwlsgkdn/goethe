@@ -3136,6 +3136,10 @@ def proof_of(les, plate, specs, static_runs, where):
 
     def sample(name, state, want, says=()):
         full = {"slots": state.get("slots", {}), "quiz": state.get("quiz", {})}
+        # 견본의 문항의 답은 그 연습의 문항과 보기여야 한다(틀리게 적은 답이 '답하지 않음'과 같은 판정으로 조용히 지나가지 않게)
+        opts = {it["id"]: item_options(quiz, it) for it in quiz["items"]} if quiz is not None else {}
+        if not isinstance(full["quiz"], dict) or any(k not in opts or v not in opts[k] for k, v in full["quiz"].items()):
+            raise BuildError(f"{where}: 견본 {name} 의 문항의 답이 그 연습의 문항과 보기에 없습니다: {full['quiz']!r}")
         got, runs = judge(full)
         if want == "fail":
             if got == "pass":
@@ -3238,7 +3242,8 @@ def check_shell(les, files, specs, where):
 
 
 def inline_html(text):
-    return markdown.inline(text, 0)
+    # 연습의 글(힌트, 문항, 풀이)은 원고와 같은 규칙으로 읽는다: 링크가 될 수 없는 대괄호 한 쌍은 글자 그대로다(힌트 8-2 의 [현재 진술])
+    return markdown.inline(text, 0, brackets=True)
 
 
 def lesson_html(entry, exercises, where, live=None, proofs=None, legend=None):

@@ -697,21 +697,31 @@ class MarkdownTest(unittest.TestCase):
 
     def test_brackets_that_cannot_be_a_link_are_literal(self):
         """링크가 될 수 없는 대괄호 한 쌍은 글자 그대로다(PG-07e. 연습 8 의 본문과 힌트 8-2 가 검사기의 단추 이름을 옮긴다).
-        CommonMark 와 GitHub 도 링크의 정의가 없으면 글자 그대로 찍는다. 링크와 그림, 정의, 할 일 목록의 꼴은 여전히 멈춘다."""
-        self.assertEqual(markdown.inline("답이 [변이]였다면", 1), "답이 [변이]였다면")
-        self.assertEqual(markdown.inline("[현재 진술]   [변이]   [둘 다 아님] **굵게**", 1, True),
-                         "[현재 진술]   [변이]   [둘 다 아님] <strong>굵게</strong>")
-        self.assertEqual(markdown.inline("[1/4] 닫힘", 1), "[1/4] 닫힘")
-        for bad in ("[링크](x)", "[a][b]", "[a]: x", "[]", "[ ]", "[x]", "[X] 할 일", "가 ] 나", "가 [ 나", "[`코드`]", "[[a]]", "![a]"):
+        CommonMark 와 GitHub 도 링크의 정의가 없으면 글자 그대로 찍는다. 링크와 그림, 정의, 할 일 목록, 각주의 꼴은 여전히 멈춘다.
+        책의 원고(book)와 brackets 를 준 inline(연습의 글)에서만 읽고, 다른 문서(언어 안내서 따위)는 전처럼 멈춘다."""
+        lit = lambda t, strong=False: markdown.inline(t, 1, strong, brackets=True)  # noqa: E731
+        self.assertEqual(lit("답이 [변이]였다면"), "답이 [변이]였다면")
+        self.assertEqual(lit("[현재 진술]   [변이]   [둘 다 아님] **굵게**", True), "[현재 진술]   [변이]   [둘 다 아님] <strong>굵게</strong>")
+        self.assertEqual(lit("[1/4] 닫힘"), "[1/4] 닫힘")
+        for bad in ("[링크](x)", "[a][b]", "[a]: x", "[]", "[ ]", "[x]", "[X] 할 일", "가 ] 나", "가 [ 나", "[`코드`]", "[[a]]", "![a]",
+                    "[^주석]", "[^현재 **진술**]"):
             with self.subTest(bad=bad), self.assertRaises(markdown.MarkdownError):
-                markdown.inline(bad, 1)
+                lit(bad, True)
         with self.assertRaises(markdown.MarkdownError):   # 바깥의 다른 모르는 글자는 그대로 멈춘다
-            markdown.inline("[변이] <b>", 1)
+            lit("[변이] <b>")
         # 대괄호 안의 글도 밖의 글과 같이 본다(GitHub 은 안의 강조, 취소선, 문자 참조, HTML, 이스케이프를 구문으로 읽는다)
         for bad in ("[_강조_]", "[~~취소~~]", "[&copy;]", "[<b>x</b>]", "[a\\_b]", "[*a*]"):
             with self.subTest(bad=bad), self.assertRaises(markdown.MarkdownError):
-                markdown.inline(bad, 1)
-        self.assertEqual(markdown.inline("[**굵게**] 나", 1, True), "[<strong>굵게</strong>] 나")
+                lit(bad)
+        self.assertEqual(lit("[**굵게**] 나", True), "[<strong>굵게</strong>] 나")
+        # brackets 를 주지 않으면 전처럼 멈춘다(언어 안내서, AI용 작성법, 치트북의 문서 한 벌)
+        with self.assertRaises(markdown.MarkdownError):
+            markdown.inline("답이 [변이]였다면", 1)
+        with self.assertRaises(markdown.MarkdownError):
+            markdown.document("# 제목\n\n답이 [변이]였다면\n", extended=True)
+        b = markdown.book("# 책\n\n## 1. 하나\n\n- 답이 [변이]였다면\n\n  딸린 [글]\n")["chapters"][0]["blocks"][1]
+        self.assertIn("답이 [변이]였다면", markdown.render(b))
+        self.assertIn("딸린 [글]", markdown.render(b))
 
     def test_known_syntax_in_a_small_chapter(self):
         _t, first, lines = markdown.chapter(one_chapter("문단 `코드`.\n\n| 가 | 나 |\n| --- | --- |\n| `x` | y |"), 5)
@@ -4576,17 +4586,24 @@ class WritingLessonTest(unittest.TestCase):
                 ("ex09-loosened-assumption", lambda l: l["evidence"][0]["says"].append("없는 줄"), "없는 줄"),
                 ("ex09-loosened-assumption", lambda l: l["evidence"][0].update(says=[]), "says 는"),
                 ("ex09-loosened-assumption", lambda l: l["evidence"][0].update(says="약화"), "says 는"),
-                ("ex07-fix-a-bad-world", lambda l: l["quiz"].update(form="mark", ask="물음", values=["예", "아니요"],
-                                                                     items=[{"id": "q1", "text": "가", "answer": "예", "explain": "풀이"}]), "choose 꼴만"),
                 ("ex09-loosened-assumption", lambda l: l["quiz"]["items"][1].update(explain='`diff`는 이것을 "강화"로 알립니다.'), "풀이가 인용한 '강화'"),
                 ("ex09-loosened-assumption", lambda l: l["expect"][0]["match"]["slots"].update(a1="모범"), "start, reference"),
                 ("ex07-fix-a-bad-world", lambda l: l["wrong"][-1].update(fires="pass"), "판정이"),
                 ("ex07-fix-a-bad-world", lambda l: l["wrong"][-1].update(browser="slow"), "browser"),
+                ("ex07-fix-a-bad-world", lambda l: l["wrong"][-2].update(quiz={"q1": "4"}), "문항의 답이"),
+                ("ex07-fix-a-bad-world", lambda l: l["wrong"][-2].update(quiz={"qq": "①"}), "문항의 답이"),
+                ("ex08-record-the-answer", lambda l: l["wrong"][0].update(quiz={"q1": "①"}), "문항의 답이"),
         ):
             with self.subTest(name=name, msg=msg):
                 with self.assertRaises(build.BuildError) as cm:
                     LessonTest.build_variant(self, name, change, "11-" + name[3])
                 self.assertIn(msg, str(cm.exception))
+        # 자리가 있는 연습의 문항 도판은 choose 꼴만 짓는다(mark 꼴의 견본은 위의 문항의 답 검사가 먼저 멈추므로 따로 본다)
+        les = build.read_lesson("ex07-fix-a-bad-world")
+        les["quiz"] = {"form": "mark", "ask": "물음", "values": ["예", "아니요"], "items": [{"id": "q1", "text": "가", "answer": "예", "explain": "풀이"}]}
+        with self.assertRaises(build.BuildError) as cm:
+            build.plate_quiz(les, "fig-x")
+        self.assertIn("choose 꼴만", str(cm.exception))
 
     def test_manuscript_bodies_and_their_blocks(self):
         """본문 셋은 원고 11절의 연습 6 뒤, 12절 앞에 있고(결정 72의 4, 결정 78의 1), 5장의 행(72–91)과 10절, 11절의 앞 블록의

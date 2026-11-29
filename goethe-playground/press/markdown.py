@@ -47,7 +47,7 @@
   www., 전자 우편 주소 따위)와 제목 끝의 '#', 줄이 하나도 없는 코드 블록도 GitHub 이 다르게 찍으므로 멈춘다.
   넓힌 구문에서도 다른 깊이의 제목, '*' 나 '+' 의 목록, 여러 줄 항목, 항목 사이의 빈 줄, '*' 하나나 '***',
   닫지 않은 강조, 링크, HTML 따위는 모르는 구문이다. 링크가 될 수 없는 대괄호 한 쌍('[현재 진술]' 꼴. LITERAL_BRACKETS)만은
-  어느 구문에서든 글자 그대로 읽는다.
+  책 한 벌(book)의 산문과 brackets 를 준 inline 에서만 글자 그대로 읽는다(PG-07e). 다른 문서는 전처럼 멈춘다.
 
 책 한 벌 (book(text), PG-06a)
   책의 원고(goethe-lang/docs/guide-human.md) 전체를 읽는다. 쪽 머리('# '), 첫 장 앞의 앞붙이, '## <번호>. ' 장(1부터 하나씩),
@@ -92,8 +92,9 @@ UNKNOWN_LINE = [
 # 안에 대괄호와 백틱이 없고 바로 뒤에 '(', '[', ':' 가 오지 않는 '[글]' 이다. 이 변환기는 링크의 정의('[글]: 주소')를 읽지 않으므로
 # (그 줄은 ':' 때문에 여전히 멈춘다) CommonMark 와 GitHub 은 이것을 글자 그대로 찍는다. 그 밖의 '[' 와 ']' 는 여전히 모르는 구문이다.
 # 대괄호 안의 글은 밖의 글과 같이 본다(안의 '_', '~', '&', '<', '\' 따위는 GitHub 이 구문으로 읽으므로 여전히 멈춘다)
-# '[ ]', '[x]', '[X]' 은 목록 항목의 머리에서 GFM 의 할 일 목록(체크 상자)이 되므로 넣지 않는다
-LITERAL_BRACKETS = re.compile(r"\[(?![ xX]?\])[^\[\]`]*[^\[\]`\s][^\[\]`]*\](?![(\[:])")
+# '[ ]', '[x]', '[X]' 은 목록 항목의 머리에서 GFM 의 할 일 목록(체크 상자)이 되고, '[^' 는 GitHub 의 각주이므로 넣지 않는다.
+# 책 한 벌(book)과 brackets 를 준 inline 에서만 쓴다. 다른 문서(언어 안내서, AI용 작성법, 치트북)는 전처럼 '[' 에서 멈춘다
+LITERAL_BRACKETS = re.compile(r"\[(?!\^|[ xX]?\])[^\[\]`]*[^\[\]`\s][^\[\]`]*\](?![(\[:])")
 
 # 인라인 코드 밖에서 만나면 안 되는 글자 → 구문의 이름. 위에서부터 처음 맞는 것 하나를 알린다.
 UNKNOWN_INLINE = [
@@ -179,8 +180,9 @@ def _strong(part, before, after, state, line, text):
     return "".join(out)
 
 
-def inline(text, line, strong=False):
-    """한 줄의 글을 HTML 로 바꾼다. 인라인 코드를 알고, strong 이 참이면 강조('**')도 안다. 모르는 구문이면 MarkdownError 다."""
+def inline(text, line, strong=False, brackets=False):
+    """한 줄의 글을 HTML 로 바꾼다. 인라인 코드를 알고, strong 이 참이면 강조('**')도 안다. brackets 가 참이면 링크가 될 수
+    없는 대괄호 한 쌍(LITERAL_BRACKETS)을 글자 그대로 읽는다(책의 원고와 연습의 글. PG-07e). 모르는 구문이면 MarkdownError 다."""
     if text != text.rstrip():
         raise MarkdownError(line, "줄 끝의 공백", text)
     if "``" in text:
@@ -196,7 +198,8 @@ def inline(text, line, strong=False):
             lang = ' lang="en"' if part.isascii() else ""
             out.append(f'<code{lang} translate="no">{html.escape(part, quote=False)}</code>')
             continue
-        bare = LITERAL_BRACKETS.sub(lambda m: m.group()[1:-1], part)   # 대괄호만 빼고 안의 글은 그대로 본다
+        # 대괄호만 빼고 안의 글은 그대로 본다
+        bare = LITERAL_BRACKETS.sub(lambda m: m.group()[1:-1], part) if brackets else part
         for ch, what in UNKNOWN_INLINE:
             if ch in bare and not (strong and ch == "*"):
                 raise MarkdownError(line, f"모르는 구문입니다 ({what})", text)
@@ -224,7 +227,7 @@ def _cells(row, line):
     return [c.strip() for c in row[1:-1].split("|")]
 
 
-def parse(lines, first_line, sections=False, extended=False, nested=False, headed=True):
+def parse(lines, first_line, sections=False, extended=False, nested=False, headed=True, brackets=False):
     """장의 줄 목록을 블록 목록으로 읽는다. first_line 은 lines[0] 의 원고 줄 번호다.
 
     블록은 사전이다. 모두 kind 와 line(원고의 첫 줄 번호)을 가진다.
@@ -247,7 +250,8 @@ def parse(lines, first_line, sections=False, extended=False, nested=False, heade
     region = None   # 열린 생성 구간: (이름, 줄 번호)
 
     def il(text, no):
-        return inline(text, no, strong=extended)
+        return inline(text, no, strong=extended, brackets=brackets)
+    il.brackets = brackets   # 목록에 딸린 블록(_list 의 parse)도 같은 규칙으로 읽는다
 
     def is_marker(ln):
         return extended and not nested and (ln in (MARK_CLOSE, MARK_OUTPUT) or bool(MARK_OPEN.match(ln)))
@@ -411,7 +415,7 @@ def _list(lines, i, first_line, il, ends_block):
             while j < n and lines[j] != "" and lines[j].startswith(pad):
                 j += 1
             sub = [s[width:] for s in lines[i:j]]
-            got = parse(sub, first_line + i, extended=True, nested=True)
+            got = parse(sub, first_line + i, extended=True, nested=True, brackets=il.brackets)
             if len(got) != 1 or got[0]["kind"] != "list" or got[0]["end"] != first_line + j - 1:
                 raise MarkdownError(first_line + i, "항목에 바로 이어 들인 줄은 목록 하나여야 합니다", lines[i])
             if j < n and lines[j] == "" and j + 1 < n and lines[j + 1].startswith(pad):
@@ -426,7 +430,7 @@ def _list(lines, i, first_line, il, ends_block):
             while lines[j - 1] == "":
                 j -= 1
             sub = [s[width:] for s in lines[i + 1:j]]
-            item["blocks"] = parse(sub, first_line + i + 1, extended=True, nested=True)
+            item["blocks"] = parse(sub, first_line + i + 1, extended=True, nested=True, brackets=il.brackets)
             i = j
         items.append(item)
         if i < n and pat.match(lines[i]):
@@ -489,7 +493,7 @@ def book(text):
     front = lines[1:front_end]
     while front and front[-1] == "":
         front.pop()
-    out["front"] = parse(front, 2, extended=True, headed=False)
+    out["front"] = parse(front, 2, extended=True, headed=False, brackets=True)
     for k, start in enumerate(heads):
         end = heads[k + 1] if k + 1 < len(heads) else len(lines)
         body = lines[start:end]
@@ -508,14 +512,14 @@ def book(text):
                 raise MarkdownError(no, "뒷붙이(번호 없는 '## ' 머리) 뒤에 장이 다시 옵니다", ln)
             if m.group(1) != str(want):
                 raise MarkdownError(no, f"장 번호는 1부터 하나씩 올라야 합니다 ({want} 이어야 합니다)", ln)
-            blocks = parse(body, no, extended=True)
+            blocks = parse(body, no, extended=True, brackets=True)   # 원고의 산문은 대괄호 한 쌍을 글자 그대로 읽는다(PG-07e)
             out["chapters"].append({"number": want, "title": m.group(2), "first": no, "last": no + len(body) - 1,
                                     "blocks": blocks})
             continue
         if re.match(r"^## \d", ln):
             raise MarkdownError(no, "장 머리는 '## <번호>. <제목>' 입니다", ln)
         blocks = [{"kind": "back", "line": no, "title": head_text, "html": inline(head_text, no, strong=True)}]
-        blocks += parse(body[1:], no + 1, extended=True, headed=False)
+        blocks += parse(body[1:], no + 1, extended=True, headed=False, brackets=True)
         out["back"].append({"title": head_text, "first": no, "last": no + len(body) - 1, "blocks": blocks})
     if not out["chapters"]:
         raise MarkdownError(1, "원고에 장('## 1. ' 꼴의 머리)이 없습니다")
