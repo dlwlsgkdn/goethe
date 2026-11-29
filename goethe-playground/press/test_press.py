@@ -1996,6 +1996,203 @@ class GuideTest(unittest.TestCase):
         self.assertLess(cover.index('href="cheatsheet.html"'), cover.index('href="guide-ai.html"'))
 
 
+LANGUAGE_MD = sorted(fn for fn in os.listdir(build.LANGUAGE) if fn.endswith(".md"))
+
+
+def language_texts():
+    return {fn: build.read_text(os.path.join(build.LANGUAGE, fn)) for fn in LANGUAGE_MD}
+
+
+class LanguageTest(unittest.TestCase):
+    """언어 안내서(PG-16b): goethe-lang/docs/language/ 의 원고를 고치지 않고 파일마다 한 쪽으로 site/language/ 에 찍는다."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.texts = language_texts()
+        cls.out = build.build_language()
+        cls.html = {k: v.decode("utf-8") for k, v in cls.out.items()}
+        cls.pages = {k: page(v) for k, v in cls.html.items()}
+        cls.order = [fn for fn, _l in build.language_contents(
+            "README.md", markdown.document(cls.texts["README.md"], extended=True),
+            {fn: markdown.document(t, extended=True)[0]["title"] for fn, t in cls.texts.items() if fn != "README.md"})[0]]
+
+    @staticmethod
+    def site_name(fn):
+        return "language/" + ("index.html" if fn == "README.md" else fn[:-3] + ".html")
+
+    def with_texts(self, **changes):
+        t = dict(self.texts)
+        for fn, (old, new) in changes.items():
+            fn = fn.replace("_", "-") + ".md" if fn != "README" else "README.md"
+            self.assertEqual(t[fn].count(old), 1, old)
+            t[fn] = t[fn].replace(old, new)
+        return t
+
+    def test_builds_a_page_per_manuscript_file_and_matches_the_committed_site(self):
+        """원고 파일마다 쪽이 하나다(완료 조건 6). 커밋된 site/ 와 같고, 두 번 찍어 같은 바이트다(완료 조건 7)."""
+        self.assertEqual(sorted(self.out), sorted(self.site_name(fn) for fn in LANGUAGE_MD))
+        self.assertEqual(len(self.out), 21)
+        for name, data in self.out.items():
+            self.assertEqual(build.read_bytes(os.path.join(build.SITE, *name.split("/"))), data, name)
+        self.assertEqual(build.build_language(), self.out)
+        on_disk = sorted("language/" + fn for fn in os.listdir(os.path.join(build.SITE, "language")))
+        self.assertEqual(on_disk, sorted(self.out))   # 빌드가 찍지 않은 쪽이 남아 있지 않다
+
+    def test_pages_are_well_formed_and_ask_only_their_own_origin(self):
+        names = {self.site_name(fn)[len("language/"):] for fn in LANGUAGE_MD}
+        for fn in LANGUAGE_MD:
+            name = self.site_name(fn)
+            p, h = self.pages[name], self.html[name]
+            with self.subTest(fn=fn):
+                self.assertEqual(p.errors, [])
+                self.assertEqual(p.stack, [])
+                refs = {v for a in p.attrs for k, v in a.items() if k in ("href", "src")}
+                own = {"../static/book.css", "../fonts/GoetheMono-Regular.woff2", "#colophon", "./", "../"}
+                odd = {r for r in refs if r not in own and r not in names and not re.fullmatch(r"#s\d+", r)}
+                self.assertEqual(odd, set())
+                self.assertNotIn("book.js", h)
+                self.assertIn('<article class="wrap prose sheet guide language" id="language"', h)
+                title = markdown.document(self.texts[fn], extended=True)[0]["title"]
+                if fn == "README.md":
+                    self.assertIn("<title>Goethe 언어 안내서 · Goethe 가제본</title>", h)
+                    self.assertIn('<a href="../">차례</a>', h)   # 첫 쪽의 차례는 가제본의 차례(표지)
+                else:
+                    self.assertIn(f"<title>{html.escape(title, quote=False)} · Goethe 언어 안내서 · Goethe 가제본</title>", h)
+                    self.assertIn(f'<span class="book">Goethe 언어 안내서 · </span><span class="ch">{html.escape(title, quote=False)}</span>', h)
+                    self.assertIn('<a href="./">차례</a>', h)    # 장의 차례는 안내서의 첫 쪽
+
+    def test_every_block_is_on_its_page_word_for_word_and_in_order(self):
+        """원문의 문단, 목록의 항목, 표의 칸, 코드 블록이 모두 그 쪽에 낱말까지 같게, 원고의 차례로 있다(완료 조건 6).
+
+        잣대는 변환기가 아니라 원고의 줄이다(guide_pieces). 더한 글이나 두 번 찍힌 글도 없다(차례, 쪽 고리, 판을 뺀 본문)."""
+        total = {"fence": 0, "cell": 0, "item": 0}
+        for fn in LANGUAGE_MD:
+            name, text = self.site_name(fn), self.texts[fn]
+            h, p = self.html[name], self.pages[name]
+            pieces = guide_pieces(text)
+            with self.subTest(fn=fn):
+                got, pos = p.texts["language"], 0
+                for kind, no, piece in pieces:
+                    want = piece if kind == "fence" else plain(piece)
+                    at = got.find(want, pos)
+                    self.assertGreaterEqual(at, 0, f"{fn}:{no}: {want[:60]!r}")
+                    pos = at + len(want)
+                body = h[h.index("</nav>") + len("</nav>"):h.index('<nav class="pager"')]
+                want = "".join(pc if k == "fence" else plain(pc) for k, _n, pc in pieces)
+                self.assertEqual("".join(text_of(body).split()), "".join(want[len(plain(pieces[0][2])):].split()))
+                kinds = [k for k, _n, _p in pieces]
+                blocks = markdown.document(text, extended=True)
+                items = sum(1 for k, no, _p in pieces if k == "line" and re.match(r"^(- |\d+\. )", text.split("\n")[no - 1]))
+                lis = sum(1 for t, _a in p.order if t == "li")
+                self.assertEqual(lis - sum(1 for b in blocks if b["kind"] == "section"), items)
+                self.assertEqual(sum(1 for t, _a in p.order if t in ("th", "td")), kinds.count("cell"))
+                self.assertEqual(sum(1 for t, _a in p.order if t == "pre"), kinds.count("fence"))
+                self.assertEqual(h.count("<strong>"), text.count("**") // 2)
+                total["fence"] += kinds.count("fence")
+                total["cell"] += kinds.count("cell")
+                total["item"] += items
+        self.assertEqual(total["fence"], 203)
+        self.assertEqual(total["cell"], 968)
+        self.assertGreater(total["item"], 40)
+
+    def test_contents_table_links_each_page_in_the_manuscript_s_order(self):
+        """README.md 의 차례 표의 장 이름이 그 쪽으로 가는 고리다. 글은 원고 그대로이고, 표의 차례가 쪽 고리의 차례다."""
+        h = self.html["language/index.html"]
+        links = re.findall(r'<th scope="row" data-label="장"><a href="([^"]+)">([^<]+)</a></th>', h)
+        self.assertEqual([f for f, _l in links], [self.site_name(fn)[len("language/"):] for fn in self.order])
+        self.assertEqual(links[0], ("00-preface.html", "머리말"))
+        self.assertEqual(links[-1], ("appendix-e-answers.html", "부록 마"))
+        self.assertEqual(sorted(self.order), sorted(fn for fn in LANGUAGE_MD if fn != "README.md"))
+        chain = ["README.md"] + self.order
+        for k, fn in enumerate(chain):
+            nav = re.search(r'<nav class="pager" aria-label="앞뒤 쪽">(.*?)</nav>', self.html[self.site_name(fn)]).group(1)
+            prev = re.findall(r'rel="prev" href="([^"]+)"', nav)
+            nxt = re.findall(r'rel="next" href="([^"]+)"', nav)
+            self.assertEqual(prev, [self.site_name(chain[k - 1])[len("language/"):]] if k else [], fn)
+            self.assertEqual(nxt, [self.site_name(chain[k + 1])[len("language/"):]] if k + 1 < len(chain) else [], fn)
+        self.assertIn('<span class="dir">앞 쪽</span> 차례</a>', self.html["language/00-preface.html"])
+
+    def test_check_lines_after_boxes_are_set_as_verdicts(self):
+        """상자 바로 뒤의 '검사:' 문단만 판정 줄의 꼴(p.verdict)이다. 낱말은 원고 그대로다."""
+        n = 0
+        for fn in LANGUAGE_MD:
+            blocks = markdown.document(self.texts[fn], extended=True)
+            want = [plain(b["text"]) for k, b in enumerate(blocks) if b["kind"] == "paragraph" and b["text"].startswith("검사:")
+                    and blocks[k - 1]["kind"] == "fence"]
+            got = [text_of(m) for m in re.findall(r'<p class="verdict">(.*?)</p>', self.html[self.site_name(fn)])]
+            self.assertEqual(got, want, fn)
+            n += len(got)
+        self.assertEqual(n, 156)
+        self.assertNotIn('class="verdict">검사의', self.html["language/12-evidence.html"])
+
+    def test_unknown_syntax_stops_the_build_with_its_file_and_line(self):
+        cases = [
+            ({"01_getting_started": ("## 1. 준비\n", "## 1. 준비\n\n### 소제목\n")}, "01-getting-started.md:7: ", "제목"),
+            ({"02_vocabulary": ("# 2장. 어휘", "# 2장. [어휘](x)")}, "02-vocabulary.md:1: ", "링크"),
+            ({"README": ("## 3. 함께 읽을 문서", "## 4. 함께 읽을 문서")}, "README.md:", "절 번호"),
+        ]
+        for changes, where, what in cases:
+            with self.subTest(where=where), self.assertRaises(build.BuildError) as cm:
+                build.build_language(self.with_texts(**changes))
+            self.assertIn("goethe-lang/docs/language/" + where, str(cm.exception))
+            self.assertIn(what, str(cm.exception))
+
+    def test_contents_that_do_not_match_the_folder_stop_the_build(self):
+        """차례 표와 폴더의 원고가 하나씩 맞지 않거나, 쪽 머리가 장 이름으로 시작하지 않으면 멈춘다."""
+        row = "| 7장 | `07-invariants.md` | `always`와 `given` |\n"
+        cases = [
+            (self.with_texts(README=(row, "")), "차례 표에 없는 원고가 있습니다: 07-invariants.md"),
+            (self.with_texts(README=(row, row + row)), "같은 파일이 두 번"),
+            (self.with_texts(README=("`07-invariants.md`", "`07-invariant.md`")), "07-invariant.md 이 goethe-lang/docs/language 에 없습니다"),
+            (self.with_texts(README=("`07-invariants.md`", "07-invariants.md")), "인라인 코드로"),
+            (self.with_texts(**{"07_invariants": ("# 7장. 불변식", "# 칠장. 불변식")}), "장 이름 '7장' 로 시작하지 않습니다"),
+            (self.with_texts(README=("| 장 | 파일 | 다루는 것 |", "| 장 | 원고 | 다루는 것 |")), "차례 표가 0개"),
+            (dict(self.texts, **{"Extra.md": "# 덧"}), "원고 파일의 이름은"),
+            ({k: v for k, v in self.texts.items() if k != "README.md"}, "README.md 가 없습니다"),
+        ]
+        for texts, what in cases:
+            with self.subTest(what=what), self.assertRaises(build.BuildError) as cm:
+                build.build_language(texts)
+            self.assertIn(what, str(cm.exception))
+
+    def test_the_pages_follow_the_manuscript(self):
+        """원고가 바뀌면 다음 빌드의 쪽도 따라 바뀐다. 커밋된 쪽은 낡은 것이 되어 build.py --check 가 잡는다(할 일 7)."""
+        old = "검사기는 저장소의 `goethe-lang/prototype/goethe.py` 하나입니다."
+        got = build.build_language(self.with_texts(**{"01_getting_started": (old, old + " 덧붙인 문장입니다.")}))
+        name = "language/01-getting-started.html"
+        self.assertIn("</code> 하나입니다. 덧붙인 문장입니다. Python", got[name].decode("utf-8"))
+        self.assertNotEqual(got[name], build.read_bytes(os.path.join(build.SITE, "language", "01-getting-started.html")))
+        self.assertEqual({k for k in got if got[k] != self.out[k]}, {name})
+        self.assertNotIn(build.sha256(self.texts["01-getting-started.md"].encode("utf-8"))[:12], got[name].decode("utf-8"))
+
+    def test_a_page_the_build_no_longer_prints_is_left_over(self):
+        """site/language/ 는 빌드가 통째로 맡는 폴더다. 원고가 없어진 쪽이 남으면 --check 가 '남음' 으로 잡는다."""
+        keep = set()
+        for d in build.OWNED_DIRS:
+            for dirpath, _d, files in os.walk(d):
+                keep |= {os.path.join(dirpath, f) for f in files}
+        gone = os.path.join(build.SITE, "language", "07-invariants.html")
+        stale, case = build.stale_files(keep - {gone})
+        self.assertEqual((stale, case), ([gone], []))
+
+    def test_glyphs_are_all_in_the_committed_fonts(self):
+        """판의 글자가 모두 커밋된 글꼴에 있다. 알고 둔 예외는 부록 가의 줄바꿈 표시(⏎) 하나다."""
+        counts = build.check_glyphs(self.html, {}, {})
+        self.assertGreater(counts["본문"], 600)
+        self.assertGreater(counts["고정폭"], 300)
+        printed = build.book_chars(self.html, {}, {})
+        self.assertEqual(sorted(set(printed[("고정폭", "⏎")])), ["language/appendix-a-grammar.html"])
+        self.assertIn(("고정폭", "⏎"), build.KNOWN_FALLBACK)
+        self.assertNotIn(("본문", "⏎"), printed)
+
+    def test_cover_links_the_guide_first(self):
+        cover = build.read_text(os.path.join(build.SITE, "index.html"))
+        self.assertIn('<a href="language/">Goethe 언어 안내서</a>', cover)
+        self.assertLess(cover.index('href="language/"'), cover.index('href="cheatsheet.html"'))
+        css = build.read_text(os.path.join(build.STATIC, "book.css"))
+        self.assertIn('.language .tb th[scope="row"] { white-space: nowrap; }', css)
+
+
 VOCABULARIES = ["goethe-lang/prototype/commerce.goethe", "goethe-lang/prototype/library.goethe",
                 "goethe-lang/tests/fixtures/approval/approval.goethe", "goethe-playground/frames/machine/todo/todo.goethe",
                 "goethe-playground/frames/seats/seats/seats.goethe", "goethe-lang/tests/fixtures/booking/booking.goethe"]
@@ -3685,6 +3882,32 @@ class SlotSpecimenTest(unittest.TestCase):
             self.assertIn(s, js)
 
 
+def page_font_bytes(record, mono_bytes):
+    """커밋된 site/ 의 쪽마다 받는 글꼴의 바이트 {쪽: 바이트}. 본명조는 unicode-range 가 쪽의 본문 글자에 걸리는 조각이고,
+    book.js 를 싣는 쪽은 그 스크립트의 글과 살아 있는 도판의 견본(engine/selftest.json)의 글자도 더한다(보수적)."""
+    js = {ord(c) for c in build.script_text(build.read_text(os.path.join(build.STATIC, "book.js")))}
+    samples = build.read_json(os.path.join(build.ENGINE_DIR, "selftest.json"))["plates"]
+    live = set()
+    for g in samples:
+        for smp in g["samples"]:
+            live |= {ord(c) for c in build.font_text("\n".join(v for v in smp["expected"]["html"].values() if v))[0]}
+    ranges = [(sl["bytes"], build.parse_ranges(sl["unicodeRange"])) for sl in record["slices"]]
+    out = {}
+    for dirpath, _d, files in os.walk(build.SITE):
+        for fn in files:
+            path = os.path.join(dirpath, fn)
+            if not fn.endswith(".html"):
+                continue
+            text = build.read_text(path)
+            if "static/book.css" not in text:
+                continue
+            chars = {ord(c) for c in build.font_text(text)[0]}
+            if "static/book.js" in text:
+                chars |= js | live
+            out[os.path.relpath(path, build.SITE)] = sum(b for b, r in ranges if r & chars) + mono_bytes
+    return out
+
+
 class FontTest(unittest.TestCase):
     """본명조 조각의 자체 호스팅과 글자 포함 검사(3단계, PG-05d. 설계 3.2절, 8.2절, 8.4절)."""
 
@@ -3721,10 +3944,12 @@ class FontTest(unittest.TestCase):
         for s in self.record["slices"]:
             self.assertRegex(s["file"], self.tool.SLICE_FILE)
             self.assertEqual(s["file"], "noto-serif-kr-%s-wght-normal.woff2" % s["key"])
-        # 3단계 조건 6의 한도(1.5MB)는 쪽이 받는 조각만 센다(selftest_browser.py 가 쪽마다 잰다). 지금은 커밋된 글꼴
-        # 전부가 그 한도 안이라 어느 쪽이든 넘지 않는다. 뒤 단계에서 조각이 늘어 이 줄이 걸리면 쪽마다 잰 값으로 판단한다
+        # 3단계 조건 6의 한도(1.5MB)는 쪽이 받는 조각만 센다(selftest_browser.py 가 쪽마다 잰다). PG-16b 까지는 커밋된 글꼴
+        # 전부가 그 한도 안이어서 전부를 셌다. 언어 안내서의 글자로 조각이 늘어 전부(1,537,812바이트)가 한도를 넘은 뒤로는
+        # 쪽마다 센다: 브라우저는 unicode-range 가 쪽의 본문 글자에 걸리는 조각만 받는다. 고정폭은 두 벌을 늘 센다(보수적)
         mono = sum(f["bytes"] for f in self.mono["faces"].values())
-        self.assertLessEqual(self.record["bytes"] + mono, 1500000)
+        worst = max(page_font_bytes(self.record, mono).items(), key=lambda kv: kv[1])
+        self.assertLessEqual(worst[1], 1500000, worst[0])
 
     def test_font_files_check_hashes_and_css_block(self):
         names = [n for n, _ in build.font_files()]
@@ -3816,7 +4041,12 @@ class FontTest(unittest.TestCase):
         live = []
         chapters = build.build_chapters(live=live)
         js = build.read_text(os.path.join(build.STATIC, "book.js"))
-        self.assertEqual([n for n, _ in build.book_fonts(chapters, live, js)], [n for n, _ in build.font_files()])
+        # build() 처럼 같은 판면의 쪽도 함께 넘긴다. 고정폭 ⏎(KNOWN_FALLBACK)는 언어 안내서의 쪽에만 찍힌다(PG-16b)
+        printed = dict(chapters, **build.build_language())
+        self.assertEqual([n for n, _ in build.book_fonts(printed, live, js)], [n for n, _ in build.font_files()])
+        with self.assertRaises(build.BuildError) as cm:   # 안내서가 빠지면 ⏎ 의 예외가 낡았다고 한다
+            build.book_fonts(chapters, live, js)
+        self.assertIn("'⏎'(U+23CE)는 더는 예외가 아닙니다", str(cm.exception))
         pages, frags, scripts = build.glyph_inputs(chapters, live, js)
         self.assertEqual(sorted(pages), sorted(BOOK_PAGES))   # 책의 쪽 모두(PG-06a)
         # 도판 5-1 의 견본 넷과 연습의 도판(PG-07b)의 견본 열다섯(4-1 둘, 11-2 셋, 11-3 셋, 11-4 넷, 11-6 셋), 감사 열(PG-07c)의 열 넷
@@ -3826,10 +4056,10 @@ class FontTest(unittest.TestCase):
             build.book_fonts(bad, live, js)
         self.assertIn("'뷁'(U+BDC1) · ch05.html", str(cm.exception))
         with self.assertRaises(build.BuildError) as cm:   # ▸ 를 더는 쓰지 않으면 예외를 지우라고 한다
-            build.book_fonts(chapters, live, js.replace("▸", "▶"))
+            build.book_fonts(printed, live, js.replace("▸", "▶"))
         self.assertIn("KNOWN_FALLBACK", str(cm.exception))
         with self.assertRaises(build.BuildError):   # 끝까지 읽지 못한 스크립트
-            build.book_fonts(chapters, live, js + "\nconst broken = `열린 ${x")
+            build.book_fonts(printed, live, js + "\nconst broken = `열린 ${x")
 
     def test_chapter_glyphs_are_all_in_the_committed_fonts(self):
         """찍힌 5장과 살아 있는 도판의 견본, book.js 의 글이 모두 커밋된 글꼴에 있다(빌드가 멈추지 않은 까닭)."""

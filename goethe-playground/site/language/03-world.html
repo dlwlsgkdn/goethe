@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<title>3장. 범위 · Goethe 언어 안내서 · Goethe 가제본</title>
+<!--
+  press/build.py 가 goethe-lang/docs/language/03-world.md 의 1–187행에서 찍었다. 원고는 고치지 않는다.
+  손으로 고치지 않는다. 고칠 것은 press/markdown.py, press/build.py, static/book.css 다.
+  차례는 goethe-lang/docs/language/README.md 의 차례 표에서 짓는다. 살아 있는 도판은 없다.
+-->
+<link rel="preload" href="../fonts/GoetheMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../static/book.css">
+</head>
+<body>
+<header class="runhead">
+  <div class="wrap full">
+    <p class="l"><span class="book">Goethe 언어 안내서 · </span><span class="ch">3장. 범위</span></p>
+    <p class="r"><a href="./">차례</a> · <a href="#colophon">판</a></p>
+  </div>
+</header>
+<main>
+<article class="wrap prose sheet guide language" id="language" data-src="goethe-lang/docs/language/03-world.md:1-187">
+<h1>3장. 범위</h1>
+<nav class="toc" aria-label="이 쪽의 차례"><ol><li><a href="#s1">1. 유한한 세계</a></li><li><a href="#s2">2. 나눔 창고의 작은 세계</a></li><li><a href="#s3">3. 범위 파일의 모양</a></li><li><a href="#s4">4. 적어야 하는 필드와 적지 않는 필드</a></li><li><a href="#s5">5. 다른 엔티티를 가리키는 필드</a></li><li><a href="#s6">6. 다른 범위로 돌리기</a></li><li><a href="#s7">7. 정확한 규칙</a></li><li><a href="#s8">8. 이 장의 요약</a></li><li><a href="#s9">9. 해 볼 것</a></li></ol></nav>
+<p>범위 파일은 검사기가 살펴볼 세계 하나를 적습니다. 선반이 몇 개이고 거기에 물건이 몇 개 있는지, 꾸러미가 몇 개이고 각각 무엇을 담았는지를 하나하나 늘어놓습니다. 검사기는 이 세계에서 일어날 수 있는 모든 사건열을 빠짐없이 따라갑니다. 범위도 어휘처럼 사람이 씁니다(결정 9).</p>
+<h2 id="s1"><span class="no">1.</span> 유한한 세계</h2>
+<p>진술이 말하는 것은 대개 "모든 꾸러미에 대해", "어느 때에도" 같은 것입니다. 이 검사기는 그것을 증명하지 않습니다. 증명(<code lang="en" translate="no">proved</code>)은 아직 없습니다(부록 라). 그 대신 사람이 고른 작은 세계 하나에서 일어날 수 있는 모든 사건열을 전부 따라가 봅니다. 설계는 이 방식을 "의미론과 작은 세계를 위한 자체 참조 엔진"이라고 부르고, 규모는 다른 도구로 옮겨 얻는다고 적습니다(설계 문서 12절).</p>
+<p>검사기가 남기는 증거의 이름이 <code translate="no">checked up to &lt;범위&gt;</code>인 것도 그래서입니다(설계 문서 7절). "이 범위 안에서는 모든 사건열을 확인했다"는 뜻이고, 여전히 믿어야 하는 것은 범위 밖의 동작입니다. 꾸러미 셋에서 깨지지 않은 조건이 꾸러미 넷에서 깨질 수도 있습니다. 범위는 어휘처럼 사람이 쓰고 확정합니다. 결정 기록은 그 까닭을, 틀리면 그 위의 모든 진술이 무의미해지기 때문이라고 적습니다(결정 9). 설계 문서와 결정 기록은 범위가 왜 유한해야 하는지를 이것 말고 따로 적지 않았습니다.</p>
+<p>세계가 유한하다는 것은 머리말 4절의 닫힌 세계와 같은 생각입니다. 범위 파일에 적은 인스턴스가 이 세계의 전부이고, 적지 않은 선반이나 꾸러미는 없습니다.</p>
+<h2 id="s2"><span class="no">2.</span> 나눔 창고의 작은 세계</h2>
+<p>1장의 <code lang="en" translate="no">small.world</code>에는 빈 꾸러미 하나뿐이었습니다. 2장에서 어휘에 선반과 줄을 더했으니, 세계에도 선반과 물건이 든 꾸러미를 놓습니다.</p>
+<div class="scroll"><pre class="code" translate="no"><code>-- 쌀 두 봉지와 콩 한 봉지가 있는 창고. 꾸러미 셋이 같은 물건을 두고 다툰다.
+world pantry_small
+  shelf rice: on_hand 2
+  shelf beans: on_hand 1
+  basket b1: rice x 2, beans x 1
+  basket b2: rice x 1
+  basket b3: beans x 1
+</code></pre></div>
+<p class="verdict">검사: 통과합니다(종료 코드 0).</p>
+<p>선반은 둘입니다. <code lang="en" translate="no">rice</code>에는 물건이 둘, <code lang="en" translate="no">beans</code>에는 하나 있습니다. 꾸러미는 셋입니다. <code lang="en" translate="no">b1</code>은 쌀 둘과 콩 하나를, <code lang="en" translate="no">b2</code>는 쌀 하나를, <code lang="en" translate="no">b3</code>은 콩 하나를 신청합니다.</p>
+<p>이 수는 일부러 빠듯하게 골랐습니다. <code lang="en" translate="no">b1</code>이 먼저 신청하면 쌀과 콩이 모두 떼어져서 <code lang="en" translate="no">b2</code>와 <code lang="en" translate="no">b3</code>은 떼어 둘 물건이 없습니다. <code lang="en" translate="no">b2</code>와 <code lang="en" translate="no">b3</code>이 먼저 신청하면 <code lang="en" translate="no">b1</code>이 모자랍니다. 물건이 넉넉한 세계에서는 "모자라서 거절하는" 경우가 한 번도 일어나지 않고, 그 경우를 다루는 행은 검사되지 않습니다(5장의 공허함). 범위는 작게 고르되, 진술이 가르는 경우가 모두 일어날 수 있게 고릅니다.</p>
+<p>1장의 기능 파일로 검사기를 돌리면 이번에는 꾸러미가 셋이라 따라가는 상태가 늘어납니다.</p>
+<div class="scroll"><pre class="code" translate="no"><code>$ python3 $GOETHE check share_basket.goethe
+기능 ShareBasket  (어휘 Pantry, 범위 pantry_small: 주문 3개, 재고 0종)
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 8개, 전이 24개를 모두 확인했습니다
+결과: 통과. 'checked up to pantry_small' 증거를 장부에 기록했습니다.
+</code></pre></div>
+<p>꾸러미마다 <code lang="en" translate="no">Draft</code>와 <code lang="en" translate="no">Ready</code> 둘이 있으니 2 × 2 × 2 = 8개의 상태입니다. 꾸러미와 상태가 늘어날수록 상태의 수는 곱으로 늘어납니다.</p>
+<h2 id="s3"><span class="no">3.</span> 범위 파일의 모양</h2>
+<p>첫 줄은 <code translate="no">world &lt;이름&gt;</code>이고, 이 이름이 증거 <code translate="no">checked up to &lt;이름&gt;</code>에 들어갑니다. 그 아래 줄마다 인스턴스 하나를 적습니다.</p>
+<p>인스턴스 줄은 <code translate="no">&lt;엔티티의 소문자 이름&gt; &lt;인스턴스 이름&gt;: &lt;항목&gt;, &lt;항목&gt;</code> 꼴입니다. 엔티티 <code lang="en" translate="no">Shelf</code>의 인스턴스는 <code lang="en" translate="no">shelf</code>로 시작합니다. 콜론은 인스턴스 이름에 붙이고, 낱말 사이는 빈칸 하나입니다. 항목은 쉼표로 나눕니다. 항목이 없으면 콜론 뒤를 비우거나 <code lang="en" translate="no">-</code>를 적습니다.</p>
+<p>항목은 두 가지입니다.</p>
+<ul>
+<li><code translate="no">&lt;필드&gt; &lt;값&gt;</code>은 그 인스턴스의 필드 값입니다. 수 필드에는 수를, 그 밖의 필드에는 이름을 적습니다.</li>
+<li><code translate="no">&lt;이름&gt; x &lt;수&gt;</code>는 그 엔티티의 목록 필드에 들어갈 항목 하나입니다. <code lang="en" translate="no">rice x 2</code>는 품목이 <code lang="en" translate="no">rice</code>이고 수가 2인 줄입니다. 이 꼴은 목록의 항목 엔티티가 이름 필드 하나와 수 필드 하나일 때만 쓸 수 있습니다(2장 3절).</li>
+</ul>
+<p>모든 인스턴스는 <code lang="en" translate="no">id</code>라는 필드를 따로 가지고, 그 값은 인스턴스의 이름입니다.</p>
+<h2 id="s4"><span class="no">4.</span> 적어야 하는 필드와 적지 않는 필드</h2>
+<p>필드마다 범위 파일에 적어야 하는지가 정해져 있습니다.</p>
+<ul>
+<li>생애 주기 대상의 상태 필드(<code lang="en" translate="no">Basket.state</code>)는 적지 않습니다. 처음 상태는 어휘의 첫 값(<code lang="en" translate="no">Draft</code>)이고, 그 뒤는 사건이 정합니다.</li>
+<li>사건의 효과가 바꾸는 수 필드(<code lang="en" translate="no">Shelf.set_aside</code>)는 적지 않으면 0에서 시작합니다. 적으면 그 수에서 시작합니다.</li>
+<li>이름 타입의 필드(<code lang="en" translate="no">Shelf.item</code>)는 적지 않으면 인스턴스 자신의 이름입니다. 그래서 <code lang="en" translate="no">shelf rice</code>의 <code lang="en" translate="no">item</code>은 <code lang="en" translate="no">rice</code>이고, 꾸러미의 줄 <code lang="en" translate="no">rice x 2</code>가 이 선반을 찾을 수 있습니다.</li>
+<li>그 밖의 필드는 모두 적어야 합니다. 효과가 바꾸지 않는 수 필드(<code lang="en" translate="no">on_hand</code>), 다른 엔티티를 가리키는 필드, 상태가 아닌 <code lang="en" translate="no">one of</code> 필드가 여기에 듭니다.</li>
+</ul>
+<p>적어야 하는 필드를 빠뜨리면 검사기가 파일을 읽지 못합니다.</p>
+<div class="scroll"><pre class="code" lang="en" translate="no"><code>  shelf beans:
+</code></pre></div>
+<p class="verdict">검사: 읽지 못합니다(종료 코드 2). <code translate="no">세계 파일을 해석하지 못했습니다: shelf beans: (필드 on_hand 의 값이 없습니다)</code></p>
+<p>상태 필드를 적어도 읽지 못합니다. 처음 상태를 범위에서 바꿀 수는 없습니다.</p>
+<div class="scroll"><pre class="code" lang="en" translate="no"><code>  basket b2: state Ready, rice x 1
+</code></pre></div>
+<p class="verdict">검사: 읽지 못합니다(종료 코드 2). <code translate="no">(Basket.state 는 생애 주기의 상태라 범위 파일에 적지 않습니다)</code></p>
+<p>어휘에 없는 필드와, 수 필드에 수가 아닌 값도 읽지 못합니다.</p>
+<div class="scroll"><pre class="code" lang="en" translate="no"><code>  basket b2: rice x 1, color red
+</code></pre></div>
+<p class="verdict">검사: 읽지 못합니다(종료 코드 2). <code translate="no">(Basket 에 없는 필드 color)</code></p>
+<div class="scroll"><pre class="code" lang="en" translate="no"><code>  shelf beans: on_hand one
+</code></pre></div>
+<p class="verdict">검사: 읽지 못합니다(종료 코드 2). <code translate="no">(필드 on_hand 에는 수를 적어야 합니다)</code></p>
+<p>열을 맞추려고 낱말 사이에 빈칸을 더 넣으면 읽지 못합니다.</p>
+<div class="scroll"><pre class="code" lang="en" translate="no"><code>  shelf beans: on_hand  1
+</code></pre></div>
+<p class="verdict">검사: 읽지 못합니다(종료 코드 2). <code translate="no">세계 파일을 해석하지 못했습니다: shelf beans: on_hand  1</code></p>
+<h2 id="s5"><span class="no">5.</span> 다른 엔티티를 가리키는 필드</h2>
+<p>나눔 창고의 어휘에는 다른 엔티티를 가리키는 필드가 없지만, 범위 파일에 그런 필드를 어떻게 적는지 한 번 보아 둡니다. 창고에 방이 둘 있고 선반마다 어느 방에 있는지 적는다고 해 봅니다. 어휘의 선반을 이렇게 고칩니다. 이 절의 예는 이 절에서만 쓰고, 다음 장부터는 원래의 어휘로 돌아갑니다.</p>
+<div class="scroll"><pre class="code" translate="no"><code>-- 창고의 방.
+entity Room
+  floor : one of Ground, Upstairs
+
+-- 선반. 품목마다 하나다.
+entity Shelf
+  item      : Item
+  room      : Room
+  on_hand   : Count
+  set_aside : Count
+</code></pre></div>
+<p class="verdict">검사: 읽지 못합니다(종료 코드 2). <code translate="no">세계 파일을 해석하지 못했습니다: shelf rice: on_hand 2 (필드 room 의 값이 없습니다)</code></p>
+<p><code lang="en" translate="no">room</code>은 엔티티 <code lang="en" translate="no">Room</code>의 인스턴스를 가리키는 필드이므로 범위 파일에 적어야 합니다. 범위 파일에 방을 놓고, 선반마다 방의 이름을 적습니다.</p>
+<div class="scroll"><pre class="code" lang="en" translate="no"><code>  room front: floor Ground
+  room attic: floor Upstairs
+  shelf rice: room front, on_hand 2
+  shelf beans: room attic, on_hand 1
+</code></pre></div>
+<p class="verdict">검사: 통과합니다(종료 코드 0).</p>
+<p>방의 <code lang="en" translate="no">floor</code>는 상태가 아닌 <code lang="en" translate="no">one of</code> 필드라서 적어야 하고, 값은 어휘에 적은 것 가운데 하나여야 합니다. 선반의 <code lang="en" translate="no">room</code>에 적은 이름은 범위에 있는 방이어야 합니다. 식에서 선반의 방을 찾을 때는 <code lang="en" translate="no">room of shelf.room</code>처럼 씁니다(6장).</p>
+<h2 id="s6"><span class="no">6.</span> 다른 범위로 돌리기</h2>
+<p>검사기는 따로 말하지 않으면 기능 파일과 같은 폴더의 <code lang="en" translate="no">small.world</code>를 씁니다. 다른 범위를 쓰려면 <code lang="en" translate="no">--world</code>를 줍니다. 꾸러미 하나와 선반 하나뿐인 더 작은 세계를 <code lang="en" translate="no">tiny.world</code>로 만들어 봅니다.</p>
+<div class="scroll"><pre class="code" lang="en" translate="no"><code>world pantry_tiny
+  shelf rice: on_hand 1
+  basket b1: rice x 1
+</code></pre></div>
+<div class="scroll"><pre class="code" translate="no"><code>$ python3 $GOETHE check share_basket.goethe --world tiny.world
+기능 ShareBasket  (어휘 Pantry, 범위 pantry_tiny: 주문 1개, 재고 0종)
+  도달 가능한 상태 2개, 전이 2개를 모두 확인했습니다
+결과: 통과. 'checked up to pantry_tiny' 증거를 장부에 기록했습니다.
+</code></pre></div>
+<p>증거의 이름이 <code lang="en" translate="no">checked up to pantry_tiny</code>로 바뀌었습니다. 이 증거는 <code lang="en" translate="no">pantry_small</code>의 증거보다 약합니다. 꾸러미끼리 물건을 다투는 경우가 이 세계에는 없기 때문입니다. 어느 범위로 확인했는지는 증거에 늘 따라다닙니다.</p>
+<h2 id="s7"><span class="no">7.</span> 정확한 규칙</h2>
+<div class="scroll"><table class="tb"><thead><tr><th scope="col">줄</th><th scope="col">꼴</th><th scope="col">규칙</th></tr></thead><tbody><tr><th scope="row" data-label="줄">머리</th><td data-label="꼴"><code translate="no">world &lt;이름&gt;</code></td><td data-label="규칙"><code translate="no">checked up to &lt;이름&gt;</code>의 이름입니다</td></tr><tr><th scope="row" data-label="줄">인스턴스</th><td data-label="꼴"><code translate="no">&lt;엔티티의 소문자 이름&gt; &lt;이름&gt;: &lt;항목&gt;, &lt;항목&gt;</code></td><td data-label="규칙">항목이 없으면 콜론 뒤를 비우거나 <code lang="en" translate="no">-</code>를 적습니다. 낱말 사이는 빈칸 하나이고 콜론은 이름에 붙입니다</td></tr><tr><th scope="row" data-label="줄">필드</th><td data-label="꼴"><code translate="no">&lt;필드&gt; &lt;값&gt;</code></td><td data-label="규칙">수 필드에는 수, 그 밖에는 이름입니다</td></tr><tr><th scope="row" data-label="줄">목록의 항목</th><td data-label="꼴"><code translate="no">&lt;이름&gt; x &lt;수&gt;</code></td><td data-label="규칙">그 엔티티의 목록 필드에 들어갑니다. 목록 필드가 하나뿐이어야 합니다</td></tr></tbody></table></div>
+<div class="scroll"><table class="tb"><thead><tr><th scope="col">필드</th><th scope="col">범위 파일에</th></tr></thead><tbody><tr><th scope="row" data-label="필드">생애 주기 대상의 상태 필드</th><td data-label="범위 파일에">적지 않습니다. 처음은 어휘의 첫 값입니다</td></tr><tr><th scope="row" data-label="필드">사건의 효과가 바꾸는 수 필드</th><td data-label="범위 파일에">적지 않으면 0, 적으면 그 수에서 시작합니다</td></tr><tr><th scope="row" data-label="필드">이름 타입의 필드</th><td data-label="범위 파일에">적지 않으면 인스턴스 자신의 이름입니다</td></tr><tr><th scope="row" data-label="필드">다른 엔티티를 가리키는 필드</th><td data-label="범위 파일에">범위에 있는 인스턴스의 이름을 적어야 합니다</td></tr><tr><th scope="row" data-label="필드">그 밖의 <code lang="en" translate="no">one of</code> 필드</th><td data-label="범위 파일에">어휘의 값 가운데 하나를 적어야 합니다</td></tr><tr><th scope="row" data-label="필드">그 밖의 수 필드</th><td data-label="범위 파일에">수를 적어야 합니다</td></tr><tr><th scope="row" data-label="필드"><code lang="en" translate="no">id</code></th><td data-label="범위 파일에">적지 않습니다. 인스턴스의 이름입니다</td></tr></tbody></table></div>
+<p>같은 인스턴스나 같은 필드를 두 번 적으면 검사기는 오류 없이 뒤의 것을 씁니다. 꾸러미의 줄이 범위에 없는 선반의 품목을 가리켜도 범위 파일을 읽을 때는 오류가 없습니다(부록 라).</p>
+<h2 id="s8"><span class="no">8.</span> 이 장의 요약</h2>
+<ul>
+<li>범위는 검사기가 모든 사건열을 따라갈 유한한 세계이고, 사람이 씁니다. 증거 <code translate="no">checked up to &lt;범위&gt;</code>는 그 세계 안에서만의 확인입니다.</li>
+<li>범위는 작게 고르되, 진술이 가르는 경우(모자람, 다툼 따위)가 모두 일어날 수 있게 고릅니다.</li>
+<li>인스턴스 줄은 <code translate="no">&lt;엔티티의 소문자 이름&gt; &lt;이름&gt;: &lt;항목&gt;, …</code>이고, 항목은 <code translate="no">&lt;필드&gt; &lt;값&gt;</code>이나 <code translate="no">&lt;이름&gt; x &lt;수&gt;</code>입니다.</li>
+<li>상태 필드는 적지 않고, 효과가 바꾸는 수 필드는 적지 않으면 0입니다. 그 밖에 적어야 하는 필드를 빠뜨리면 읽지 못합니다.</li>
+<li>이 장의 파일은 <code lang="en" translate="no">examples/ch03/</code>에 있습니다.</li>
+</ul>
+<h2 id="s9"><span class="no">9.</span> 해 볼 것</h2>
+<ul>
+<li>해 볼 것 3-1. 꾸러미 <code lang="en" translate="no">b4: rice x 1, beans x 1</code>을 더하면 1장의 기능으로 검사기가 따라가는 상태는 몇 개가 될까요? 먼저 셈해 보고 돌려서 맞춰 보십시오. 답은 부록 마에 있습니다.</li>
+</ul>
+<nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="02-vocabulary.html"><span class="dir">앞 쪽</span> 2장. 어휘</a><a class="next" rel="next" href="04-feature-file.html"><span class="dir">다음 쪽</span> 4장. 기능 파일의 구조</a></nav>
+<footer class="colophon" id="colophon">
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/03-world.md</code> 1–187행 (파일의 sha256 <code lang="en" translate="no">d91c3a7fbfb4</code>)</p>
+</footer>
+</article>
+</main>
+</body>
+</html>

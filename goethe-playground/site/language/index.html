@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<title>Goethe 언어 안내서 · Goethe 가제본</title>
+<!--
+  press/build.py 가 goethe-lang/docs/language/README.md 의 1–40행에서 찍었다. 원고는 고치지 않는다.
+  손으로 고치지 않는다. 고칠 것은 press/markdown.py, press/build.py, static/book.css 다.
+  차례는 goethe-lang/docs/language/README.md 의 차례 표에서 짓는다. 살아 있는 도판은 없다.
+-->
+<link rel="preload" href="../fonts/GoetheMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../static/book.css">
+</head>
+<body>
+<header class="runhead">
+  <div class="wrap full">
+    <p class="l"><span class="ch">Goethe 언어 안내서</span></p>
+    <p class="r"><a href="../">차례</a> · <a href="#colophon">판</a></p>
+  </div>
+</header>
+<main>
+<article class="wrap prose sheet guide language" id="language" data-src="goethe-lang/docs/language/README.md:1-40">
+<h1>Goethe 언어 안내서</h1>
+<nav class="toc" aria-label="이 쪽의 차례"><ol><li><a href="#s1">1. 이 안내서를 읽는 법</a></li><li><a href="#s2">2. 차례</a></li><li><a href="#s3">3. 함께 읽을 문서</a></li></ol></nav>
+<p>Goethe를 처음 보는 분이 첫 장부터 읽어 나가면 Goethe 진술을 쓰고 읽을 수 있게 되도록 지은 안내서입니다. 프로그래밍은 하지만 Goethe는 처음인 분을 독자로 생각했습니다.</p>
+<h2 id="s1"><span class="no">1.</span> 이 안내서를 읽는 법</h2>
+<p>장마다 개념을 먼저 글로 설명하고, 예를 보인 뒤, 정확한 규칙을 적습니다. 규칙을 한눈에 보는 표는 장의 끝 가까이에 둡니다. 새 낱말은 쓰기 전에 뜻을 밝히고, 뒤 장에서 다룰 것은 앞 장에서 미리 쓰지 않습니다. 다만 1장 시작하기는 한 바퀴를 먼저 돌아보는 장이라 뒤 장의 것을 조금씩 쓰고, 그때마다 어느 장에서 자세히 다루는지 적습니다.</p>
+<p>안내서 전체가 작은 도메인 하나를 장마다 조금씩 키워 갑니다. 동네의 나눔 창고에서 이웃이 쌀이나 콩 같은 물건을 꾸러미로 신청하고, 창고가 물건을 따로 떼어 두었다가, 이웃이 와서 받아 가는 일입니다. 장마다 그 장까지 지은 파일이 <code lang="en" translate="no">examples/</code> 아래의 폴더에 있습니다.</p>
+<p>상자 아래의 <code translate="no">검사:</code> 줄은 그 상자를 검사기에 넣어 돌린 결과입니다. 이 안내서의 모든 상자는 <code lang="en" translate="no">goethe-lang/tests/test_language_guide.py</code>가 지금의 검사기로 다시 돌려, 원고가 말한 결과와 같은지 봅니다.</p>
+<h2 id="s2"><span class="no">2.</span> 차례</h2>
+<div class="scroll"><table class="tb"><thead><tr><th scope="col">장</th><th scope="col">파일</th><th scope="col">다루는 것</th></tr></thead><tbody><tr><th scope="row" data-label="장"><a href="00-preface.html">머리말</a></th><td data-label="파일"><code lang="en" translate="no">00-preface.md</code></td><td data-label="다루는 것">Goethe가 무엇이고 무엇이 아닌가, 누가 쓰고 누가 읽는가, 닫힌 세계, 문장의 뜻은 적힌 그대로</td></tr><tr><th scope="row" data-label="장"><a href="01-getting-started.html">1장</a></th><td data-label="파일"><code lang="en" translate="no">01-getting-started.md</code></td><td data-label="다루는 것">검사기를 돌리고 첫 세 파일을 빈 파일에서 짓기</td></tr><tr><th scope="row" data-label="장"><a href="02-vocabulary.html">2장</a></th><td data-label="파일"><code lang="en" translate="no">02-vocabulary.md</code></td><td data-label="다루는 것">타입, 엔티티와 필드, 정의, 사건과 효과</td></tr><tr><th scope="row" data-label="장"><a href="03-world.html">3장</a></th><td data-label="파일"><code lang="en" translate="no">03-world.md</code></td><td data-label="다루는 것">유한한 세계와 그 세계 안에서의 확인</td></tr><tr><th scope="row" data-label="장"><a href="04-feature-file.html">4장</a></th><td data-label="파일"><code lang="en" translate="no">04-feature-file.md</code></td><td data-label="다루는 것">절과 문장과 번호, 승인</td></tr><tr><th scope="row" data-label="장"><a href="05-lifecycle.html">5장</a></th><td data-label="파일"><code lang="en" translate="no">05-lifecycle.md</code></td><td data-label="다루는 것">상태와 사건, 닫힘, 네 가지 끝, <code lang="en" translate="no">when</code>의 짝, <code lang="en" translate="no">emits</code></td></tr><tr><th scope="row" data-label="장"><a href="06-conditions.html">6장</a></th><td data-label="파일"><code lang="en" translate="no">06-conditions.md</code></td><td data-label="다루는 것">값과 이름, 비교, <code lang="en" translate="no">and</code>와 <code lang="en" translate="no">not</code>, 양화, 함의, 모음, 셈과 합, 정의 부르기, <code lang="en" translate="no">or</code> 없이 쓰는 법</td></tr><tr><th scope="row" data-label="장"><a href="07-invariants.html">7장</a></th><td data-label="파일"><code lang="en" translate="no">07-invariants.md</code></td><td data-label="다루는 것"><code lang="en" translate="no">always</code>와 <code lang="en" translate="no">given</code></td></tr><tr><th scope="row" data-label="장"><a href="08-deadlines.html">8장</a></th><td data-label="파일"><code lang="en" translate="no">08-deadlines.md</code></td><td data-label="다루는 것"><code lang="en" translate="no">within</code>, 타이머, <code lang="en" translate="no">resting</code></td></tr><tr><th scope="row" data-label="장"><a href="09-assumptions.html">9장</a></th><td data-label="파일"><code lang="en" translate="no">09-assumptions.md</code></td><td data-label="다루는 것"><code lang="en" translate="no">assumes</code>, <code lang="en" translate="no">opaque</code>, <code lang="en" translate="no">if broken</code></td></tr><tr><th scope="row" data-label="장"><a href="10-boundaries.html">10장</a></th><td data-label="파일"><code lang="en" translate="no">10-boundaries.md</code></td><td data-label="다루는 것">위임, 관할 밖, 넘기기, <code lang="en" translate="no">policy</code></td></tr><tr><th scope="row" data-label="장"><a href="11-examples.html">11장</a></th><td data-label="파일"><code lang="en" translate="no">11-examples.md</code></td><td data-label="다루는 것">예시와 판별 질문</td></tr><tr><th scope="row" data-label="장"><a href="12-evidence.html">12장</a></th><td data-label="파일"><code lang="en" translate="no">12-evidence.md</code></td><td data-label="다루는 것"><code lang="en" translate="no">requires</code>, check, test, monitor, audit, 다섯 낱말</td></tr><tr><th scope="row" data-label="장"><a href="13-changes.html">13장</a></th><td data-label="파일"><code lang="en" translate="no">13-changes.md</code></td><td data-label="다루는 것">진술을 고칠 때: diff, 약화, 승인</td></tr><tr><th scope="row" data-label="장"><a href="14-mistakes.html">14장</a></th><td data-label="파일"><code lang="en" translate="no">14-mistakes.md</code></td><td data-label="다루는 것">흔한 실수와 오류 메시지 읽는 법</td></tr><tr><th scope="row" data-label="장"><a href="appendix-a-grammar.html">부록 가</a></th><td data-label="파일"><code lang="en" translate="no">appendix-a-grammar.md</code></td><td data-label="다루는 것">문법 요약</td></tr><tr><th scope="row" data-label="장"><a href="appendix-b-words.html">부록 나</a></th><td data-label="파일"><code lang="en" translate="no">appendix-b-words.md</code></td><td data-label="다루는 것">예약된 낱말</td></tr><tr><th scope="row" data-label="장"><a href="appendix-c-commands.html">부록 다</a></th><td data-label="파일"><code lang="en" translate="no">appendix-c-commands.md</code></td><td data-label="다루는 것">명령, 선택, 종료 코드</td></tr><tr><th scope="row" data-label="장"><a href="appendix-d-limits.html">부록 라</a></th><td data-label="파일"><code lang="en" translate="no">appendix-d-limits.md</code></td><td data-label="다루는 것">지금 없는 것과 검사기가 보지 않는 것</td></tr><tr><th scope="row" data-label="장"><a href="appendix-e-answers.html">부록 마</a></th><td data-label="파일"><code lang="en" translate="no">appendix-e-answers.md</code></td><td data-label="다루는 것">해 볼 것의 답</td></tr></tbody></table></div>
+<h2 id="s3"><span class="no">3.</span> 함께 읽을 문서</h2>
+<p>이미 아는 문법을 찾아볼 때는 빠른 참조인 <code lang="en" translate="no">goethe-lang/docs/cheatsheet.md</code>를 봅니다. 다른 사람이 쓴 진술을 검토하는 법은 <code lang="en" translate="no">goethe-lang/docs/guide-human.md</code>에, AI가 진술과 구현을 쓸 때 지키는 규칙은 <code lang="en" translate="no">goethe-lang/docs/guide-ai.md</code>에 있습니다. 이 안내서는 그 두 문서의 내용을 되풀이하지 않고 가리킵니다. 언어의 규칙과 그 이유는 <code lang="en" translate="no">goethe-lang/docs/design.md</code>와 <code lang="en" translate="no">goethe-lang/docs/decisions.md</code>에 있습니다.</p>
+<nav class="pager" aria-label="앞뒤 쪽"><a class="next" rel="next" href="00-preface.html"><span class="dir">다음 쪽</span> 머리말</a></nav>
+<footer class="colophon" id="colophon">
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/README.md</code> 1–40행 (파일의 sha256 <code lang="en" translate="no">cfd1e7a08234</code>)</p>
+</footer>
+</article>
+</main>
+</body>
+</html>

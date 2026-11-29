@@ -40,6 +40,9 @@
   site/vocabulary.html                           도메인별 어휘 정리. 예시 어휘 전부(prototype 의 어휘와 틀의 견본이 쓰는 어휘)의
                                                  엔티티와 필드, 사건, 낱말의 정의를 press/lexicon.py 가 검사기의 parse_vocab
                                                  으로 읽어 뽑고, 같은 판면의 한 쪽으로 찍는다. 정의는 원문 그대로다 (PG-15)
+  site/language/index.html, <원고 파일>.html     Goethe 언어 안내서. 원고 goethe-lang/docs/language/ 의 파일마다 한 쪽을 고치지
+                                                 않고 넓힌 구문으로 찍는다. 첫 쪽(index.html)은 원고의 README.md 이고 그 차례 표가
+                                                 쪽의 차례다. 표의 장 이름이 그 쪽으로 가는 고리가 된다 (PG-16b)
   site/static/*.js, *.css                        static/ 의 스크립트와 양식 (그대로 복사. 책의 양식 book.css 포함)
   site/fonts/                                    static/fonts/ 의 글꼴과 고지 (그대로 복사). 고정폭 Goethe Mono 둘과 OFL.txt,
                                                  본문 본명조의 조각과 OFL-NotoSerifKR.txt. 싣는 파일과 해시는 두 글꼴 기록
@@ -48,7 +51,7 @@
 쓰기:  python3 goethe-playground/press/build.py
 대조:  python3 goethe-playground/press/build.py --check
        쓰지 않고 site/ 가 지금의 원본에서 찍은 것과 같은지만 본다. 다르거나 빠졌거나, 빌드가 맡는
-       폴더(site/engine, site/static, site/fonts)에 빌드가 찍지 않은 파일이 남아 있으면 1 로 끝난다.
+       폴더(site/engine, site/static, site/fonts, site/language)에 빌드가 찍지 않은 파일이 남아 있으면 1 로 끝난다.
 보고:  python3 goethe-playground/press/build.py --report
        찍지 않고 원고 인용 대조 보고(citation_report)를 코드 블록마다 보인다. 찍을 때와 --check 에서는 한 줄로 보인다.
        다른 곳이 있어도 멈추지 않는다(설계 8.4절 press 의 "보고").
@@ -73,6 +76,8 @@
     부록 가의 기능 파일은 원문에서 글이 남는 줄이 모두 조판에 있고(lifecycle 의 표는 행의 칸을, 머리줄은 표의 캡션을 견준다),
     이름 풀이의 정의는 press/lexicon.py 가 파서가 읽은 대로 뽑은 원문이다(설계 3.2절 조판 원칙 1).
   - AI용 작성법(PG-14): guide-ai.md 가 변환기가 아는 구문(넓힌 구문)만 쓴다. 생성 구간의 표지가 짝이 맞는다.
+  - 언어 안내서(PG-16b): goethe-lang/docs/language/ 의 원고가 모두 넓힌 구문만 쓴다. README.md 의 차례 표의 파일이 폴더의
+    원고와 하나씩 맞고, 원고마다 쪽 머리가 그 행의 장 이름으로 시작한다.
   - 도메인별 어휘 정리(PG-15): 예시 어휘마다 검사기의 파서가 읽는다. 원문에서 찾은 필드의 줄과 정의의 머리줄이 파서가 읽은
     것과 같다(press/lexicon.py).
   - 코어 문법 치트북(PG-13): 원고의 상자마다 바로 뒤에 '검사:' 줄이 있고 조판 지시서에 넣을 자리가 하나씩 있다.
@@ -3050,11 +3055,16 @@ def check_claim(names, files, code, quote, where):
     return got["exit"], got["stdout"]
 
 
-def document_page(title, comment, article_class, article_id, source_rel, first, last, body_html, colophon, data_src=None):
-    """문서 한 벌의 쪽(치트북, AI용 작성법, 어휘 정리). 책과 같은 판면(book.css)이고 book.js 를 싣지 않는다.
+def document_page(title, comment, article_class, article_id, source_rel, first, last, body_html, colophon, data_src=None,
+                  root="", book=None, contents="./", pager=""):
+    """문서 한 벌의 쪽(치트북, AI용 작성법, 어휘 정리, 언어 안내서). 책과 같은 판면(book.css)이고 book.js 를 싣지 않는다.
 
-    comment 는 머리의 주석 줄들이다. data_src 를 주지 않으면 원고 한 벌의 자리(<원고>:<첫 줄>-<끝 줄>)를 적는다."""
+    comment 는 머리의 주석 줄들이다. data_src 를 주지 않으면 원고 한 벌의 자리(<원고>:<첫 줄>-<끝 줄>)를 적는다.
+    root 는 site/ 아래 폴더의 쪽이 양식과 글꼴을 찾는 머리("../")다. book 을 주면 면주와 제목에 문서의 이름을 쪽 이름 앞에
+    적는다(책의 면주와 같은 꼴). contents 는 면주의 "차례" 가 가리키는 곳이고, pager 는 판 앞에 두는 앞뒤 쪽의 고리다."""
     data_src = f"{source_rel}:{first}-{last}" if data_src is None else data_src
+    head = f"{html_escape(title)} · {html_escape(book)}" if book else html_escape(title)
+    run = (f'<span class="book">{html_escape(book)} · </span>' if book else "") + f'<span class="ch">{html_escape(title)}</span>'
     return f"""<!doctype html>
 <html lang="ko">
 <head>
@@ -3062,24 +3072,24 @@ def document_page(title, comment, article_class, article_id, source_rel, first, 
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="color-scheme" content="light dark">
-<title>{html_escape(title)} · Goethe 가제본</title>
+<title>{head} · Goethe 가제본</title>
 <!--
 {comment}
 -->
-<link rel="preload" href="fonts/GoetheMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="static/book.css">
+<link rel="preload" href="{root}fonts/GoetheMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{root}static/book.css">
 </head>
 <body>
 <header class="runhead">
   <div class="wrap full">
-    <p class="l"><span class="ch">{html_escape(title)}</span></p>
-    <p class="r"><a href="./">차례</a> · <a href="#colophon">판</a></p>
+    <p class="l">{run}</p>
+    <p class="r"><a href="{contents}">차례</a> · <a href="#colophon">판</a></p>
   </div>
 </header>
 <main>
 <article class="{article_class}" id="{article_id}" data-src="{html_escape(data_src)}">
 {body_html}
-<footer class="colophon" id="colophon">
+{pager}<footer class="colophon" id="colophon">
 {colophon}
 </footer>
 </article>
@@ -3339,6 +3349,126 @@ def build_vocabularies(paths=None):
     return {VOCAB_PAGE: page.encode("utf-8")}
 
 
+# ───────────────────────── 문서 여러 벌: Goethe 언어 안내서 (PG-16b) ─────────────────────────
+#
+# 원고 goethe-lang/docs/language/ 의 파일을 고치지 않고 파일마다 한 쪽으로 site/language/ 에 찍는다(PG-16a 가 쓴 원고와 시험).
+# 쪽의 이름은 원고 파일의 이름에서 .md 를 .html 로 바꾼 것이고, 폴더의 첫 쪽(index.html)은 원고의 README.md 다. 치트북과 AI용
+# 작성법과 같은 판면(.sheet, .guide)이고 살아 있는 도판도 조판 지시서도 없다. 변환기는 넓힌 구문으로 읽고 모르는 구문에서 멈춘다.
+#
+# 차례는 손으로 적지 않는다. README.md 의 차례 표(머리에 '파일' 칸이 있는 표 하나)가 쪽의 차례이고, 빌드는 그 표의 첫 칸(장의
+# 이름)을 그 쪽으로 가는 고리로 찍는다. 표의 파일과 폴더의 원고가 하나씩 맞지 않거나, 원고의 쪽 머리가 그 행의 장 이름으로
+# 시작하지 않으면 멈춘다. 상자 바로 뒤의 '검사:' 문단은 치트북처럼 판정 줄의 꼴(p.verdict)로 찍는다(낱말은 그대로다).
+# 상자의 예를 검사기로 돌려 '검사:' 줄과 견주는 일은 goethe-lang 의 시험(goethe-lang/tests/language_guide.py)이 한다.
+
+LANGUAGE = os.path.join(REPO, "goethe-lang", "docs", "language")
+LANGUAGE_DIR = "language"            # site/language/
+LANGUAGE_INDEX = "README.md"         # 폴더의 첫 쪽(index.html)이 되는 원고
+LANGUAGE_FILE = re.compile(r"[0-9a-z][0-9a-z-]*\.md")
+LANGUAGE_FILE_HEAD = "파일"          # 차례 표에서 원고 파일을 적은 칸의 머리
+
+
+def language_blocks(source, text):
+    try:
+        return markdown.document(text, extended=True)
+    except markdown.MarkdownError as e:
+        raise BuildError(f"{source}:{e.line}: {e.what}"
+                         + (f" ({e.text[:60]!r})" if e.text else "") + ". 변환기(press/markdown.py)가 모르는 구문입니다.")
+
+
+def language_contents(index_src, blocks, titles):
+    """README.md 의 차례 표에서 쪽의 차례를 읽는다. [(원고 파일, 장 이름)] 과 그 표의 블록 번호를 돌려준다.
+
+    titles 는 {원고 파일: 쪽 머리의 글} 이다(README.md 밖의 원고 전부). 표의 행이 원고 파일과 하나씩 맞아야 한다."""
+    tables = [k for k, b in enumerate(blocks) if b["kind"] == "table" and LANGUAGE_FILE_HEAD in b["labels"]]
+    if len(tables) != 1:
+        raise BuildError(f"{index_src}: 머리에 '{LANGUAGE_FILE_HEAD}' 칸이 있는 차례 표가 {len(tables)}개입니다 (하나여야 합니다).")
+    t = blocks[tables[0]]
+    col = t["labels"].index(LANGUAGE_FILE_HEAD)
+    if col == 0:
+        raise BuildError(f"{index_src}:{t['line']}: 차례 표의 첫 칸은 장의 이름이고 '{LANGUAGE_FILE_HEAD}' 칸은 그 뒤입니다.")
+    order = []
+    for k, row in enumerate(t["rows"]):
+        no = t["line"] + 2 + k
+        name = markdown._text(row[col])
+        if row[col] != f'<code lang="en" translate="no">{html_escape(name)}</code>' or not LANGUAGE_FILE.fullmatch(name):
+            raise BuildError(f"{index_src}:{no}: '{LANGUAGE_FILE_HEAD}' 칸은 원고 파일의 이름 하나를 인라인 코드로 적습니다: {name!r}")
+        if name not in titles:
+            raise BuildError(f"{index_src}:{no}: 차례 표의 {name} 이 {rel(LANGUAGE)} 에 없습니다.")
+        label = markdown._text(row[0])
+        title = titles[name]
+        if not label or not (title == label or title.startswith(label + ". ")):
+            raise BuildError(f"{index_src}:{no}: {name} 의 쪽 머리 {title!r} 가 차례 표의 장 이름 {label!r} 로 시작하지 않습니다.")
+        order.append((name, label))
+    names = [n for n, _l in order]
+    if len(set(names)) != len(names):
+        raise BuildError(f"{index_src}: 차례 표에 같은 파일이 두 번 있습니다.")
+    missing = sorted(set(titles) - set(names))
+    if missing:
+        raise BuildError(f"{index_src}: 차례 표에 없는 원고가 있습니다: {', '.join(missing)}")
+    return order, tables[0]
+
+
+def language_html(name):
+    return "index.html" if name == LANGUAGE_INDEX else name[:-3] + ".html"
+
+
+def language_body(blocks, links=None):
+    """쪽의 본문. 쪽 머리 바로 뒤에 절의 차례를 둔다. links 는 (차례 표의 블록 번호, [쪽 파일]) 이고 그 표의 첫 칸을 고리로 찍는다."""
+    parts = []
+    for k, b in enumerate(blocks):
+        if b["kind"] == "paragraph" and b["text"].startswith("검사:") and k and blocks[k - 1]["kind"] == "fence":
+            parts.append(f'<p class="verdict">{b["html"]}</p>')
+        elif links is not None and k == links[0]:
+            rows = [[f'<a href="{html_escape(f)}">{r[0]}</a>'] + r[1:] for r, f in zip(b["rows"], links[1])]
+            parts.append(markdown.render(dict(b, rows=rows), labels=True))
+        else:
+            parts.append(markdown.render(b, labels=True))
+        if k == 0:
+            parts.append(section_nav(blocks))
+    return "\n".join(parts)
+
+
+def build_language(texts=None):
+    """언어 안내서의 쪽들을 찍는다. {"language/<쪽>.html": 바이트} 를 돌려준다.
+
+    texts 는 시험이 바꿔 넣으려고 받는다({원고 파일 이름: 글}. 주면 폴더를 읽지 않고 그 글들을 원고로 쓴다)."""
+    if texts is None:
+        texts = {fn: read_text(os.path.join(LANGUAGE, fn)) for fn in sorted(os.listdir(LANGUAGE))
+                 if fn.endswith(".md") and os.path.isfile(os.path.join(LANGUAGE, fn))}
+    if LANGUAGE_INDEX not in texts:
+        raise BuildError(f"{rel(LANGUAGE)}: 안내서의 첫 쪽이 될 {LANGUAGE_INDEX} 가 없습니다.")
+    for fn in texts:
+        if not LANGUAGE_FILE.fullmatch(fn) and fn != LANGUAGE_INDEX:
+            raise BuildError(f"{rel(LANGUAGE)}/{fn}: 원고 파일의 이름은 영문 소문자, 숫자, '-' 와 .md 입니다.")
+    src = {fn: f"{rel(LANGUAGE)}/{fn}" for fn in texts}
+    blocks = {fn: language_blocks(src[fn], t) for fn, t in texts.items()}
+    titles = {fn: b[0]["title"] for fn, b in blocks.items() if fn != LANGUAGE_INDEX}
+    contents, table = language_contents(src[LANGUAGE_INDEX], blocks[LANGUAGE_INDEX], titles)
+    book = blocks[LANGUAGE_INDEX][0]["title"]
+    order = [("index.html", "차례")] + [(language_html(fn), markdown._text(blocks[fn][0]["html"])) for fn, _l in contents]
+    pages = [LANGUAGE_INDEX] + [fn for fn, _l in contents]
+    out = {}
+    for k, fn in enumerate(pages):
+        text, b = texts[fn], blocks[fn]
+        lines = text.split("\n")
+        last = len(lines) - (1 if lines and lines[-1] == "" else 0)
+        if fn == LANGUAGE_INDEX:
+            body = language_body(b, (table, [language_html(f) for f, _l in contents]))
+            title, up = book, "../"
+        else:
+            body = language_body(b)
+            title, up = markdown._text(b[0]["html"]), "./"
+        colophon = colophon_lines([("원고", src[fn], f" 1–{last}행", sha256(text.encode("utf-8")))])
+        comment = (f"  press/build.py 가 {src[fn]} 의 1–{last}행에서 찍었다. 원고는 고치지 않는다.\n"
+                   "  손으로 고치지 않는다. 고칠 것은 press/markdown.py, press/build.py, static/book.css 다.\n"
+                   f"  차례는 {src[LANGUAGE_INDEX]} 의 차례 표에서 짓는다. 살아 있는 도판은 없다.")
+        page = document_page(title, comment, "wrap prose sheet guide language", "language", src[fn], 1, last, body, colophon,
+                             root="../", book=None if fn == LANGUAGE_INDEX else book, contents=up,
+                             pager=pager_html(order, k) + "\n")
+        out[f"{LANGUAGE_DIR}/{language_html(fn)}"] = page.encode("utf-8")
+    return out
+
+
 # ───────────────────────── 글꼴: 본명조 조각과 글자 포함 검사 (3단계, PG-05d) ─────────────────────────
 
 FONTS_DIR = os.path.join(STATIC, "fonts")
@@ -3353,6 +3483,10 @@ MONO_TAGS = ("code", "pre")
 KNOWN_FALLBACK = {
     ("본문", "\u25b8"): "book.js 가 방주에 붙이는 안내의 표지(▸). 본명조(Noto Serif KR)에도 Goethe Mono 에도 없다. "
                         "한 글자의 기호라 기기의 기호 글꼴로 찍혀도 줄과 열이 흔들리지 않는다(PG-05d 에서 확인. 글을 바꿀지는 넘김)",
+    ("고정폭", "⏎"): "언어 안내서 부록 가(goethe-lang/docs/language/appendix-a-grammar.md)의 문법 요약이 줄바꿈을 적는 표시(⏎). "
+                          "Goethe Mono 에도 본명조에도 없다. 원고의 낱말은 바꾸지 않으므로 기기의 기호 글꼴로 찍힌다. 그 폭이 반각 "
+                          "한 칸과 다르면, 상자에서 이 표시 뒤의 글이 표시의 수가 다른 줄과 열이 어긋날 수 있다(PG-16b. 고정폭에 "
+                          "더할지는 넘김)",
 }
 
 
@@ -3796,6 +3930,7 @@ def build():
     sheets = build_sheets()
     sheets.update(build_guides())
     sheets.update(build_vocabularies())
+    sheets.update(build_language())
     plates_json = dump_json({
         "_about": "책의 살아 있는 도판(static/book.js)이 워커에 보내는 도판의 정의. 진술과 함께 읽는 파일, 지울 수 있는 행의 자리(줄과 그 줄의 원문), 인쇄 상태의 교정지 글이다. 감사 열(column 이 참인 것. 6장)은 워커에 보내지 않는다: 빌드가 열마다 네이티브로 돌린 결과(stages 의 판정 줄, 교정지 머리, 교정지)를 책이 그대로 놓는다. press/build.py 가 만든다. 손으로 고치지 않는다.",
         "plates": [g["plate"] for g in live],
@@ -3860,7 +3995,7 @@ def build():
     for page in PAGES:
         out[os.path.join(SITE, page)] = read_bytes(os.path.join(STATIC, page))
     for name, data in list(chapters.items()) + list(sheets.items()):
-        out[os.path.join(SITE, name)] = data
+        out[os.path.join(SITE, *name.split("/"))] = data
     for asset in ASSETS:
         out[os.path.join(SITE, "static", asset)] = read_bytes(os.path.join(STATIC, asset))
     for name, data in book_fonts(dict(chapters, **sheets), live):
@@ -3869,7 +4004,7 @@ def build():
 
 
 # 빌드가 통째로 맡는 폴더. 이 안에서 빌드가 찍지 않은 파일은 낡은 것이다(옛 해시의 엔진, 지운 스크립트 따위).
-OWNED_DIRS = [ENGINE_DIR, os.path.join(SITE, "static"), os.path.join(SITE, "fonts")]
+OWNED_DIRS = [ENGINE_DIR, os.path.join(SITE, "static"), os.path.join(SITE, "fonts"), os.path.join(SITE, "language")]
 
 
 def stale_files(outputs):
