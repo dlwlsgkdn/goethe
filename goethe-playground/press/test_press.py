@@ -461,27 +461,67 @@ class QuestionWatchTest(unittest.TestCase):
     """자체 검사의 "질문 뽑기의 감시: 변이마다 진전이 있으면 정한 시간보다 오래 돌아도 끊지 않는다"가 기대는 여유.
 
     그 항목은 진행 알림 사이의 가장 긴 간격 G 가 정한 시간보다 짧고, 질문 뽑기 전체 T 는 그보다 길어야 가를 수 있다.
-    같은 입력을 격리 실행 층(runner.py)으로 네이티브에서 돌려 G, T, 그리고 같은 입력의 check 시간 C 를 잰다.
-    브라우저의 Pyodide 는 네이티브보다 느리고(CI 의 브라우저에서 check 가 네이티브의 3배 가까이), 느린 판에서는
-    G, T, C 가 함께 늘어난다. 그래서
-    이 기계보다 s 배 느린 판(s = 1, 2, 4)을 셈하여 양쪽에 FLOOR 배의 여유가 남는지 본다.
-    다만 비는 판마다 다르다. 2026-11-25 에 잰 T/C 는 네이티브 3.9 에서 14~17, 3.13 에서 16~19, 3.14 에서 15~17,
-    브라우저(Pyodide 314.0.8)에서 12~15 였다(press/build.py 의 QUESTION_WATCH 주석). 이 시험은 그 가운데 자기를 돌린
-    네이티브 판의 비만 본다.
+    정한 시간은 같은 판에서 같은 입력으로 돌린 check 의 시간 C 에 배수(build.QUESTION_WATCH 의 idlePerCheck)를 곱한
+    것이다. 판이 느려지면 G, T, C 가 함께 늘어나므로 여유는 두 비 G/C, T/C 와 배수로 정해진다. 그래서 정한 시간의
+    양쪽에 FLOOR 배의 여유가 남는다는 것은 G/C × FLOOR ≤ 배수, 배수 × FLOOR ≤ T/C 와 같다.
 
-    C 는 한 번에 1.4~3.7초인 짧은 측정이어서 한 번만 재면 흔들린다. 같은 작업 폴더에서 다섯 번 잰 check 가운데 가장
-    긴 것이 가장 짧은 것의 1.32배(혼자 돌릴 때)에서 1.59배(scripts/check.sh --full 처럼 넷을 함께 돌릴 때)까지 났고,
-    한 번 부풀린 C 가 T/C 를 문턱 아래로 끌어내려 이 시험이 때때로 실패했다. 그래서 C 는 질문 뽑기 앞에서 셋, 뒤에서
-    둘을 재어 그 중앙값을 쓴다. 앞뒤로 나눈 것은 질문 뽑기가 도는 동안의 부하를 함께 담으려는 것이다. G 와 T 는 한
-    번의 질문 뽑기에서 잰 그대로 쓴다.
+    시험은 둘이다(PG-17). 셈하는 쪽은 시간을 재지 않고, 잰 비의 표(build.QUESTION_WATCH_MEASURED)와 배수만으로
+    여유를 셈한다. 재는 쪽은 같은 입력을 격리 실행 층(runner.py)으로 네이티브에서 돌려 자기를 돌린 판의 두 비를 다시
+    잰다. 변이 연산자나 견본이 바뀌어 비가 달라지면(P-06 에서 G/C 가 1.3~1.8 에서 5.5~5.7 로 옮겼다) 재는 쪽이 먼저
+    실패한다.
+
+    재는 쪽은 벽시계가 아니라 이 스레드의 CPU 시간(time.thread_time)으로 잰다. 다른 시험이 함께 돌아 CPU 를 기다리는
+    동안은 CPU 시간에 들지 않는다. 벽시계로 재던 때는 scripts/check.sh --full 의 부하 아래에서 G 하나가 부풀어
+    G/C 가 5.94~7.40 으로 문턱(배수 / FLOOR = 5.83)을 넘겼고 이 시험 하나만 실패했다(PR #118, #120, #121 의 다섯 번). C 는 짧은 측정이어서 질문 뽑기 앞에서 셋, 뒤에서
+    둘을 재어 그 중앙값을 쓴다. G 와 T 는 한 번의 질문 뽑기에서 잰 그대로 쓴다.
     """
-    FLOOR = 1.5
-    SLOWER = (1, 2, 4)
+    FLOOR = 1.5           # 네이티브 판에 남길 여유
+    BROWSER_FLOOR = 1.0   # 브라우저에는 가를 수 있는 것만 본다(build.py 의 주석: 모두에 1.5배를 남기는 배수는 없다)
     CHECKS_BEFORE, CHECKS_AFTER = 3, 2
 
+    def room(self, longest_per_check, total_per_check, per_check=None):
+        """정한 시간의 (아래쪽 여유, 위쪽 여유). 아래쪽은 정한 시간 / G, 위쪽은 T / 정한 시간이다."""
+        k = build.QUESTION_WATCH["idlePerCheck"] if per_check is None else per_check
+        return k / longest_per_check, total_per_check / k
+
+    def test_idle_limit_is_proportional_to_check(self):
+        """정한 시간은 check 의 시간에 배수를 곱해 반올림한 것이다(static/selftest.js 와 같은 셈)."""
+        k = build.QUESTION_WATCH["idlePerCheck"]
+        for check_ms in (1000, 1455.5, 2201, 4402):
+            self.assertEqual(build.question_watch_idle_ms(check_ms), round(k * check_ms), check_ms)
+        with open(os.path.join(build.ENGINE_DIR, "frames.json"), encoding="utf-8") as fh:
+            frames = json.load(fh)["frames"]
+        self.assertEqual(build.question_watch(frames), build.QUESTION_WATCH)   # selftest.json 에 실리는 것. 표는 싣지 않는다
+
+    def test_recorded_ratios_leave_room_on_both_sides(self):
+        """잰 비의 표에서, 배수가 네이티브 판마다 양쪽에 FLOOR 배, 브라우저에 BROWSER_FLOOR 배 넘는 여유를 남긴다.
+        시간을 재지 않는다. 배수를 바꾸면 이 시험이 먼저 본다."""
+        rows = build.QUESTION_WATCH_MEASURED
+        self.assertTrue(any(p.startswith("native ") for p in rows) and any(p.startswith("browser ") for p in rows))
+        for platform, r in rows.items():
+            (g_lo, g_hi), (t_lo, t_hi) = r["longestPerCheck"], r["totalPerCheck"]
+            self.assertLessEqual(g_lo, g_hi, platform)
+            self.assertLessEqual(t_lo, t_hi, platform)
+            floor = self.FLOOR if platform.startswith("native ") else self.BROWSER_FLOOR
+            below, above = self.room(g_hi, t_lo)
+            said = (f"{platform}: 배수 {build.QUESTION_WATCH['idlePerCheck']}, 가장 긴 간격 / check 가 {g_hi} 까지, "
+                    f"질문 뽑기 / check 가 {t_lo} 부터. 아래쪽 여유 {below:.2f}배, 위쪽 여유 {above:.2f}배 (문턱 {floor}배)")
+            self.assertGreaterEqual(below, floor, said)
+            self.assertGreaterEqual(above, floor, said)
+
+    def test_room_check_rejects_a_misplaced_limit(self):
+        """위 셈이 헛돌지 않는다: 3.13 의 G/C 아래쪽, 3.9 의 T/C 위쪽으로 배수를 어긋나게 두면 여유가 문턱 아래다."""
+        rows = build.QUESTION_WATCH_MEASURED
+        g_hi = rows["native 3.13"]["longestPerCheck"][1]
+        t_lo = rows["native 3.9"]["totalPerCheck"][0]
+        self.assertLess(self.room(g_hi, t_lo, per_check=self.FLOOR * g_hi * 0.99)[0], self.FLOOR)
+        self.assertLess(self.room(g_hi, t_lo, per_check=t_lo / self.FLOOR * 1.01)[1], self.FLOOR)
+
     def test_idle_limit_leaves_room_on_both_sides(self):
+        """자기를 돌린 네이티브 판에서 두 비를 CPU 시간으로 다시 재어, 양쪽에 FLOOR 배의 여유가 남는지 본다."""
         import statistics
         import time
+        clock = time.thread_time
         w = build.QUESTION_WATCH
         with open(os.path.join(build.ENGINE_DIR, "frames.json"), encoding="utf-8") as fh:
             frames = json.load(fh)
@@ -497,17 +537,18 @@ class QuestionWatchTest(unittest.TestCase):
             d = runner.open_job(json.dumps(files, ensure_ascii=False), root)
 
             def check_once():
+                t = clock()
                 c = json.loads(runner.run(d, check_argv))
+                checks.append((clock() - t) * 1000)
                 # 상태 상한 안에서 끝난다.
                 self.assertEqual(c["exit"], 0, c["stdout"][-300:])
-                checks.append(c["ms"])
 
             for _ in range(self.CHECKS_BEFORE):
                 check_once()
-            t0 = time.perf_counter()
+            t0 = clock()
             q = json.loads(runner.run(d, json.dumps(build.argv_for("questions", names, frames["maxStates"])),
-                                      lambda _: stamps.append(time.perf_counter())))
-            t1 = time.perf_counter()
+                                      lambda _: stamps.append(clock())))
+            t1 = clock()
             for _ in range(self.CHECKS_AFTER):
                 check_once()
             runner.close_job(d)
@@ -519,14 +560,15 @@ class QuestionWatchTest(unittest.TestCase):
         marks = [t0] + stamps + [t1]
         gaps = [(b - a) * 1000 for a, b in zip(marks, marks[1:])]
         g, total, check = max(gaps), (t1 - t0) * 1000, statistics.median(checks)
-        longest = gaps.index(max(gaps))
-        for s in self.SLOWER:
-            idle = build.question_watch_idle_ms(check * s)
-            said = (f"{s}배 느린 판: 정한 시간 {idle:.0f}ms, 가장 긴 간격 {g * s:.0f}ms (변이 {longest + 1}), "
-                    f"질문 뽑기 {total * s:.0f}ms, check {check * s:.0f}ms "
-                    f"(잰 check {', '.join(f'{x * s:.0f}' for x in checks)}ms 의 중앙값)")
-            self.assertGreaterEqual(idle, self.FLOOR * g * s, said)
-            self.assertLessEqual(idle * self.FLOOR, total * s, said)
+        idle = build.question_watch_idle_ms(check)
+        below, above = self.room(g / check, total / check)
+        said = (f"Python {sys.version.split()[0]} 의 CPU 시간: 정한 시간 {idle}ms, "
+                f"가장 긴 간격 {g:.0f}ms (변이 {gaps.index(g) + 1}), 질문 뽑기 {total:.0f}ms, check {check:.0f}ms "
+                f"(잰 check {', '.join(f'{x:.0f}' for x in checks)}ms 의 중앙값). "
+                f"가장 긴 간격 / check {g / check:.2f}, 질문 뽑기 / check {total / check:.2f}, "
+                f"아래쪽 여유 {below:.2f}배, 위쪽 여유 {above:.2f}배 (문턱 {self.FLOOR}배)")
+        self.assertGreaterEqual(idle, self.FLOOR * g, said)
+        self.assertLessEqual(idle * self.FLOOR, total, said)
 
 
 GUIDE_HUMAN = os.path.join(build.REPO, "goethe-lang", "docs", "guide-human.md")
