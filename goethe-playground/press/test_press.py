@@ -4837,7 +4837,7 @@ class RoundTest(unittest.TestCase):
         want = [(str(n), str(n), str(n), build.read_lesson(name)["title"]) for n, name in enumerate(LESSON_NAMES[:6], 1)]
         self.assertEqual(got, want)
         self.assertIn('<li><a href="ch11.html">11장 연습 문제</a><ol class="exercises">', toc)
-        self.assertEqual(re.findall(r'<figure data-exercise="(\d+)" class="plate[^"]*" id="fig-11-(\d+)"', self.html["ch11.html"]),
+        self.assertEqual(re.findall(r'<figure class="plate[^"]*" id="fig-11-(\d+)"[^>]* data-exercise="(\d+)">', self.html["ch11.html"]),
                          [(str(n), str(n)) for n in range(1, 7)])
         self.assertNotIn("data-exercise", self.html["ch04.html"])   # 도판 4-1 은 미리 만져 보는 것뿐이다(설계 6.4절)
         self.assertNotIn("span", toc.split('<ol class="exercises">')[1].split("</ol>")[0])   # ✓ 는 스크립트가 붙인다

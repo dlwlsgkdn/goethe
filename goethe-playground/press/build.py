@@ -2580,7 +2580,10 @@ def build_chapters(guide_text=None, imposition=None, live=None, proofs=None, dia
                 # 연습의 글이 있는 장(11장)의 도판만 연습이다. 진행 표시(차례의 ✓. 설계 6.3절 끝)는 이 도판에서만 남는다. 앞 장의
                 # 도판(4-1)은 같은 레슨을 미리 만져 보게 할 뿐 완료 표시를 주지 않는다(설계 6.4절. PG-07f)
                 number = read_lesson(le["lesson"])["number"]
-                le_html = le_html.replace("<figure ", f'<figure data-exercise="{number}" ', 1)
+                # 속성은 여는 태그의 끝에 붙인다(앞의 class, id 의 차례는 그대로다)
+                at = le_html.index("<figure ")
+                end = le_html.index(">", at)
+                le_html = le_html[:end] + f' data-exercise="{number}"' + le_html[end:]
                 exercise_list.append((number, read_lesson(le["lesson"])["title"], c["file"], f"fig-{le['id']}"))
             for g in got or []:
                 live.append(dict(g, chapter=c["file"]))
