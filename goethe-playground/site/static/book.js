@@ -43,6 +43,7 @@
 // (div.faces)은 [조판 | 원문] 전환이 되고, 원문이 먼저다(설계 3.3절, 6.4절). 스크립트가 없으면 인쇄 상태 그대로다.
 //
 // 감사 열(6장의 도판 6-3)과 전환 도판(연습 5 의 살아 있는 별지)은 아래 Column 과 Versions 의 머리 주석을 본다(5단계 PG-07c).
+// 7장의 문답 도판(도판 7-1)은 아래 Dialogue 의 머리 주석을 본다(5단계 PG-07d).
 //
 // 자체 검사(static/selftest.js)를 위한 인자는 ?selftest=1 과 함께일 때만 듣는다.
 //   manual=1  저절로 받지 않고 첫 누름에서 받는다(받는 중의 띠를 확실히 보려고)
@@ -1262,6 +1263,49 @@ class Column {
   }
 }
 
+// 문답 도판(7장의 도판 7-1. 설계 3.4절 표의 6, 3.8절, 6.5절. 10절 5단계 조건 4, PG-07d): 검사기의 질문 하나(section.q)에 답 단추
+// 셋을 붙인다. 단추는 fieldset 과 legend 로 묶은 실제 <button> 이고, 이름과 물음은 빌드가 교정지의 그 질문의 끝줄에서 읽어 둔 것
+// (data-answers, data-legend)이라 이 스크립트에는 글이 없다. 셋은 같은 꼴(무게가 같다)이고 정답 표시는 없다. 답마다 보일 것(글,
+// 예시의 두 줄, 다시 돌린 결과)은 빌드가 찍어 template 에 두었으므로(press/build.py 의 qa_html) 누른 답의 것만 보인다. 다른 답을
+// 누르면 그 답의 것으로 바뀐다. 워커와 엔진은 쓰지 않는다. 스크립트가 없으면 단추도 답도 없는 인쇄 상태다.
+class Dialogue {
+  constructor(item) {
+    this.el = item;
+    this.id = item.dataset.item;
+    this.chosen = null;
+    this.box = item.querySelector("div.qa-ans");
+    const tpl = this.box && this.box.querySelector("template");
+    if (tpl) this.box.replaceChildren(...tpl.content.cloneNode(true).children);
+    this.panes = this.box ? [...this.box.querySelectorAll(":scope > div.ans")] : [];
+    this.panes.forEach((p) => { p.hidden = true; });
+    const fs = document.createElement("fieldset");
+    fs.className = "answers";
+    const lg = document.createElement("legend");
+    lg.textContent = item.dataset.legend;
+    fs.append(lg);
+    this.buttons = JSON.parse(item.dataset.answers).map((name) => {
+      const b = el("button", "answer", name);
+      b.type = "button";
+      b.dataset.answer = name;
+      b.setAttribute("aria-pressed", "false");
+      b.addEventListener("click", () => this.choose(name));
+      fs.append(b);
+      return b;
+    });
+    (this.box || document.getElementById(item.dataset.q)).before(fs);
+    this.fieldset = fs;
+  }
+
+  choose(name) {
+    if (!this.buttons.some((b) => b.dataset.answer === name)) return null;
+    this.chosen = name;
+    for (const b of this.buttons) b.setAttribute("aria-pressed", String(b.dataset.answer === name));
+    for (const p of this.panes) p.hidden = p.dataset.answer !== name;
+    this.el.dataset.answer = name;
+    return name;
+  }
+}
+
 // ───────────────────────── 쪽 ─────────────────────────
 
 function eager() {
@@ -1289,6 +1333,7 @@ const quizzes = [...document.querySelectorAll("figure.lesson[data-quiz]")].map((
 // 전환 도판의 두 얼굴은 Versions 가 두 판에 같이 건다
 const faces = [...document.querySelectorAll("div.faces")].filter((box) => !box.closest(".leaf")).map((box) => ({ box, set: attachFaces(box) }));
 const columns = [...document.querySelectorAll("figure.plate[data-column]")].map((el) => new Column(el, engine));
+const dialogues = [...document.querySelectorAll("figure.plate[data-qa] div.qa-item")].map((el) => new Dialogue(el));
 
 if (plates.length && eager() && "IntersectionObserver" in window) {
   const io = new IntersectionObserver((entries) => {
@@ -1357,6 +1402,14 @@ if (SELFTEST) {
       if (k === undefined) return { stage: c.stage, state: c.state, note: c.note };
       c.buttons[k].click();
       return c.op;
+    },
+    // 문답 도판: 문항(data-item)의 답을 실제 단추로 누른다. 지금 고른 답과 보이는 답의 HTML 을 돌려준다
+    dialogues: dialogues.map((d) => d.id),
+    qa: (item, name) => {
+      const d = dialogues.find((x) => x.id === item);
+      if (name !== undefined) d.buttons.find((b) => b.dataset.answer === name).click();
+      const shown = d.panes.filter((p) => !p.hidden);
+      return { chosen: d.chosen, shown: shown.map((p) => p.dataset.answer), pressed: d.buttons.filter((b) => b.getAttribute("aria-pressed") === "true").map((b) => b.dataset.answer) };
     },
     quizHint: (figId) => quizzes.find((x) => x.el.id === figId).el.dataset.hint || null,
     face: (figId, face) => { const f = faces.find((x) => x.box.closest("figure").id === figId); if (face) f.set(face); return f.box.dataset.face; },

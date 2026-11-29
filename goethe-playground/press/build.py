@@ -1338,6 +1338,238 @@ def column_html(col, where, live=None, legend=None):
     return html_, rel(path), sha256(read_bytes(path))
 
 
+# 7장의 문답 도판(설계 3.4절 표의 6, 6.5절. 10절 5단계 조건 4, PG-07d): 검사기의 questions 가 내는 질문 하나에 무게가 같은 답 단추
+# 셋을 붙인 문항 둘이다. 조판 지시서의 장마다 qa 가 적는다: {"id": "<장>-<번호>", "after": 붙일 자리, "data": 문항의 데이터
+# (manuscript/qa.json)}. 데이터의 글(lead, say, after)은 소유자가 승인한 새 글이다. 문항마다 pick(차례 n, 대상 target, 시나리오
+# trace)이 고른 질문이 검사기의 결과에 그대로 있어야 하고, 답 단추의 이름과 물음(legend)은 교정지의 그 질문의 끝줄(어느 쪽이
+# 의도입니까?   [현재 진술]   [변이]   [둘 다 아님])에서 읽어 데이터의 answers 와 같아야 한다. 둘째 문항의 변형 진술은 원본에 낱말
+# 자리 하나를 건 것이고(edit. press/slots.py 의 apply, 자리를 원문에 적용하는 한 곳), 고친 판도 check 를 통과해야 한다.
+#
+# 답의 예시(example)는 그 두 줄을 examples 절의 끝 줄 뒤에 놓은 사본(같은 slots.apply 의 원문 입력 자리)이다. 빌드가 그 사본에서
+# check(종료 expect.check)와, 통과하면 questions 를 다시 돌린다(figure_runs: 격리 실행 층과 별도 프로세스의 CLI 가 글자까지
+# 같아야 한다). 통과한 판은 이미 답한 변이와 남은 질문의 수가 expect 와 같아야 하고 고른 질문이 이미 답한 변이로 옮겨 가야 하며,
+# 실패하는 판은 그 예시가 충돌(expect.conflict)이어야 한다. 어긋나면 빌드가 멈춘다. 변형 진술의 문항에는 예시를 두지 않는다.
+#
+# 답한 뒤에 보일 것(글, 예시의 두 줄, 다시 돌린 결과의 판정 줄과 교정지)은 빌드가 모두 찍어 문항마다 <template> 에 둔다(힌트와 같은
+# 꼴: 찍힌 쪽에 감춘 글과 죽은 단추가 없다). static/book.js 가 fieldset 과 legend 로 묶은 실제 <button> 셋을 붙이고, 누른 답의 것만
+# 보인다. 워커와 엔진은 쓰지 않는다. 정답 표시는 없다. 답마다 첫 문장 "의뢰서 n번과 견주어 보십시오." 가 의뢰서의 문장
+# (brief.html#brief-n, PG-06e)으로 가는 고리다.
+
+QA_ENTRY_KEYS = ("id", "after", "data")
+QA_KEYS = ("_about", "id", "show", "answers", "items")
+QA_ITEM_KEYS = ("id", "lead", "edit", "pick", "answers")
+QA_ANSWER_KEYS = ("brief", "say", "example", "expect", "after")
+QA_BRIEF = "의뢰서 {n}번과 견주어 보십시오."
+QA_EXAMPLE_ID = re.compile(r"^  (E\d+)  trace: ")
+
+
+def qa_edit(files, name, edit, where):
+    """둘째 문항의 변형 진술: 행 row 의 줄(find 가 든 줄)에서 old 를 new 로 바꾼 원문. 낱말 자리 하나로 slots.apply 에 건다."""
+    need_keys(edit, ("row", "find", "old", "new"), ("row", "find", "old", "new"), f"{where} 의 edit")
+    feat = lesson_feature(files, name, where)
+    row = next((r for r in feat.rows if str(r["id"]) == str(edit["row"])), None)
+    ln, text = slot_line(files[name], edit["find"], name, where)
+    if row is None or row.get("line") != ln:
+        raise BuildError(f"{where}: edit 의 find 가 든 줄({ln}행)이 lifecycle 의 행 {edit['row']} 이 아닙니다.")
+    if edit["find"].count(edit["old"]) != 1 or edit["old"] == edit["new"]:
+        raise BuildError(f"{where}: edit 의 old {edit['old']!r} 이(가) find 에 한 번 있고 new 와 달라야 합니다.")
+    spec = {"id": "edit", "kind": "word", "file": name, "line": ln, "text": text,
+            "at": text.index(edit["find"]) + edit["find"].index(edit["old"]), "old": edit["old"], "choices": [edit["old"], edit["new"]]}
+    try:
+        slots.check_specs([spec])
+        return slots.apply(files, [spec], {"edit": {"choice": edit["new"]}}), ln
+    except slots.SlotError as e:
+        raise BuildError(f"{where}: {e}")
+
+
+def qa_example(files, name, example, where):
+    """예시 두 줄을 examples 절의 끝 줄 뒤에 놓은 원문과 새 예시의 id. 원문 입력 자리 하나로 slots.apply 에 건다."""
+    if (not isinstance(example, list) or len(example) != 2 or not all(isinstance(t, str) and slots.one_line(t) and t.strip() for t in example)
+            or not QA_EXAMPLE_ID.match(example[0]) or not example[1].startswith("      expect: ")):
+        raise BuildError(f"{where}: example 은 예시 두 줄(\"  E<n>  trace: …\", \"      expect: …\")입니다.")
+    eid = QA_EXAMPLE_ID.match(example[0]).group(1)
+    feat = lesson_feature(files, name, where)
+    if any(e["id"] == eid for e in feat.examples):
+        raise BuildError(f"{where}: 예시 {eid} 이(가) 진술에 이미 있습니다.")
+    heads = feat.section_lines
+    if "examples" not in heads or max(heads.values()) != heads["examples"]:
+        raise BuildError(f"{where}: examples 절이 진술의 마지막 절이어야 예시를 그 끝에 놓습니다.")
+    lines = files[name].split("\n")
+    ln = len(lines)
+    while ln > heads["examples"] and not lines[ln - 1].strip():
+        ln -= 1
+    spec = {"id": "examples", "kind": "text", "file": name, "line": ln, "lines": [lines[ln - 1]], "multiline": True}
+    try:
+        slots.check_specs([spec])
+        return slots.apply(files, [spec], {"examples": {"text": "\n".join([lines[ln - 1]] + example)}}), eid
+    except slots.SlotError as e:
+        raise BuildError(f"{where}: {e}")
+
+
+def qa_ask(q, text, where):
+    """교정지에서 고른 질문의 끝줄(물음과 답 단추)을 읽는다. (물음, [답의 이름])."""
+    lines = typeset.proof_lines(text)
+    k = typeset.find_line(lines, lambda ln: ln.startswith(f"  질문 {q['n']} / "))
+    # 물음(…?)과 그 뒤의 [답] 둘 이상인 줄이다. 시나리오 줄도 [개체 내용]으로 끝나므로 물음표로 가른다
+    ask = typeset.find_line(lines, lambda ln: ln.split("[")[0].strip().endswith("?") and len(re.findall(r"\[[^\]]+\]", ln)) >= 2,
+                            (k or 0) + 1) if k is not None else None
+    nxt = typeset.find_line(lines, lambda ln: ln.startswith("  질문 "), (k or 0) + 1) if k is not None else None
+    if ask is None or (nxt is not None and ask > nxt):
+        raise BuildError(f"{where}: 교정지에서 질문 {q['n']} 의 답 단추 줄을 찾지 못했습니다.")
+    return lines[ask].split("[")[0].strip(), re.findall(r"\[([^\]]+)\]", lines[ask])
+
+
+def qa_html(entry, where, briefs, dialogues=None, legend=None):
+    """문답 도판 하나. (HTML, 출처 [(이름, 경로, 범위, sha256)]) 을 돌려준다. briefs 는 {의뢰서 문장의 id: 쪽 파일} 이다(새 글의 목록).
+    dialogues 에 목록을 주면 문항마다의 견본(인쇄 상태의 판정 줄과 교정지, 답마다 보일 HTML)을 더한다(selftest.json 의 dialogues)."""
+    need_keys(entry, QA_ENTRY_KEYS, QA_ENTRY_KEYS, where)
+    path = os.path.join(REPO, *str(entry["data"]).split("/"))
+    if not os.path.isfile(path):
+        raise BuildError(f"{where}: 문항의 데이터가 없습니다: {entry['data']}")
+    dw = rel(path)
+    data = read_json(path)
+    need_keys(data, QA_KEYS, ("id", "show", "answers", "items"), dw)
+    if data["id"] != entry["id"]:
+        raise BuildError(f"{dw}: 도판 번호 {data['id']!r} 이(가) 조판 지시서의 {entry['id']!r} 와 다릅니다.")
+    show = data["show"]
+    need_keys(show, ("dir", "file"), ("dir", "file"), f"{dw} 의 show")
+    if show["dir"] != "goethe-lang/prototype":
+        raise BuildError(f"{dw}: 문답 도판은 goethe-lang/prototype 의 예시로 돕니다: {show['dir']}")
+    name = show["file"]
+    names = example_names()
+    if name not in names:
+        raise BuildError(f"{dw}: 진술 파일이 예시에 없습니다: {name}")
+    files = {n: read_text(os.path.join(PROTOTYPE, n)) for n in names}
+    runner.prepare(PROTOTYPE)   # 이 도판만 따로 찍을 때도(시험) 격리 실행 층이 검사기를 읽게
+    answers = data["answers"]
+    if not isinstance(answers, list) or len(answers) != 3 or len(set(answers)) != 3:
+        raise BuildError(f"{dw}: answers 는 답의 이름 셋입니다.")
+    if not isinstance(data["items"], list) or not data["items"]:
+        raise BuildError(f"{dw}: items 는 문항의 비지 않은 목록입니다.")
+    fid = f"fig-{entry['id']}"
+    out, samples, seen = [], [], set()
+    for idx, it in enumerate(data["items"], 1):
+        iw = f"{dw} 의 문항 {it.get('id') if isinstance(it, dict) else idx}"
+        need_keys(it, QA_ITEM_KEYS, ("id", "pick", "answers"), iw)
+        if it["id"] in seen:
+            raise BuildError(f"{iw}: 문항의 id 가 겹칩니다.")
+        seen.add(it["id"])
+        ifid = fid if idx == 1 else f"{fid}-i{idx}"
+        src, argvs = files, [["questions", name]]
+        if "edit" in it:
+            src, _ln = qa_edit(files, name, it["edit"], iw)
+            argvs = [["check", name], ["questions", name]]
+        runs = figure_runs(src, argvs, iw)
+        if "edit" in it and runs[0]["exit"] != 0:
+            raise BuildError(f"{iw}: 변형 진술이 check 를 통과하지 않습니다 (종료 코드 {runs[0]['exit']}).")
+        res, text = runs[-1]["result"], runs[-1]["stdout"]
+        if runs[-1]["exit"] != 0:
+            raise BuildError(f"{iw}: questions 가 종료 {runs[-1]['exit']} 로 끝났습니다.")
+        opened = res.get("open") or []
+        pick = it["pick"]
+        need_keys(pick, ("n", "target", "trace"), ("n", "target", "trace"), f"{iw} 의 pick")
+        q = next((x for x in opened if x.get("n") == pick["n"]), None)
+        if q is None or q.get("target") != pick["target"] or typeset.trace_text(q.get("trace") or []) != pick["trace"]:
+            raise BuildError(f"{iw}: 검사기의 질문 {pick['n']} 이(가) pick 과 다릅니다"
+                             f" ({q and q.get('target')!r}, {q and typeset.trace_text(q.get('trace') or [])!r}).")
+        ask, got = qa_ask(q, text, iw)
+        if got != answers:
+            raise BuildError(f"{iw}: 교정지의 답 단추 {got} 이(가) answers {answers} 와 다릅니다.")
+        if set(it["answers"]) != set(answers):
+            raise BuildError(f"{iw}: 답마다(answers 의 이름 셋) 글이 있어야 합니다: {sorted(it['answers'])}")
+        panes, shown = [], {}
+        for j, an in enumerate(answers):
+            a = it["answers"][an]
+            aw = f"{iw} 의 [{an}]"
+            need_keys(a, QA_ANSWER_KEYS, ("brief", "say"), aw)
+            bid = f"brief-{a['brief']}"
+            if type(a["brief"]) is not int or bid not in briefs:
+                raise BuildError(f"{aw}: 의뢰서에 문장 {a['brief']!r} 이(가) 없습니다.")
+            first = QA_BRIEF.format(n=a["brief"])
+            if not isinstance(a["say"], str) or not a["say"].startswith(first):
+                raise BuildError(f"{aw}: 답 뒤의 글은 {first!r} 로 시작합니다.")
+            afid = f"{ifid}-a{j + 1}"
+            body = [f'<p class="say"><a class="brief" href="{html_escape(briefs[bid])}#{bid}">{html_escape(first)}</a>'
+                    f'{inline_html(a["say"][len(first):])}</p>']
+            if ("example" in a) != ("expect" in a) or ("after" in a and "example" not in a):
+                raise BuildError(f"{aw}: example 과 expect 는 함께 적고, after 는 예시가 있는 답에만 적습니다.")
+            if "example" in a:
+                if "edit" in it:
+                    raise BuildError(f"{aw}: 변형 진술의 문항에는 예시를 두지 않습니다.")
+                exp = a["expect"]
+                need_keys(exp, ("check", "answered", "open", "conflict"), ("check",), f"{aw} 의 expect")
+                efiles, eid = qa_example(src, name, a["example"], aw)
+                ok = exp["check"] == 0
+                need_keys(exp, ("check", "answered", "open", "conflict"), ("check",) + (("answered", "open") if ok else ("conflict",)), f"{aw} 의 expect")
+                if not ok and "after" in a:
+                    raise BuildError(f"{aw}: after 는 check 를 통과하는 예시(질문을 다시 뽑는 답)에만 적습니다.")
+                eargv = [["check", name], ["questions", name]] if ok else [["check", name]]
+                er = figure_runs(efiles, eargv, aw)
+                if er[0]["exit"] != exp["check"]:
+                    raise BuildError(f"{aw}: 예시를 놓은 판의 check 가 종료 {er[0]['exit']} 입니다 (expect: {exp['check']}).")
+                eres, etext = er[-1]["result"], er[-1]["stdout"]
+                body.append('<pre class="ex" lang="en" translate="no">' + html_escape("\n".join(a["example"])) + "</pre>")
+                # 답의 자리는 알림 영역이 아니다. 알리는 것은 판정 줄(role="status")뿐이다(설계 3.8절)
+                verdict = typeset.verdict_line(eres, etext, afid)
+                if ok:
+                    done = eres.get("answered") or []
+                    if (len(done), len(eres.get("open") or [])) != (exp["answered"], exp["open"]):
+                        raise BuildError(f"{aw}: 다시 뽑은 질문이 이미 답한 변이 {len(done)}개, 질문 {len(eres.get('open') or [])}개입니다"
+                                         f" (expect: {exp['answered']}개, {exp['open']}개).")
+                    if not any(x.get("target") == q["target"] and x.get("change") == q.get("change") and eid in (x.get("examples") or [])
+                               for x in done):
+                        raise BuildError(f"{aw}: 답한 질문이 예시 {eid} 로 이미 답한 변이에 옮겨 가지 않았습니다.")
+                    two = typeset.answered_html(eres, etext, afid)
+                    for want in (f"이미 답한 변이 {exp['answered']}개", f"사람이 답해야 하는 질문 {exp['open']}개"):
+                        if not any(ln.startswith(want) and html_escape(ln) in two for ln in typeset.proof_lines(etext)):
+                            raise BuildError(f"{aw}: 다시 뽑은 결과에 교정지의 줄 {want!r} 이(가) 실리지 않았습니다.")
+                    body += [verdict, two]
+                    if "after" in a:
+                        body.append(f'<p class="say">{inline_html(a["after"])}</p>')
+                    base = text
+                else:
+                    hit = [x["id"] for x in eres.get("examples") or [] if (x.get("diagnostic") or {}).get("label") == "충돌"]
+                    if hit != [exp["conflict"]] or exp["conflict"] != eid:
+                        raise BuildError(f"{aw}: 예시를 놓은 판의 충돌이 {hit} 입니다 (expect: {exp['conflict']}, 놓은 예시 {eid}).")
+                    body += [verdict, typeset.examples_html(eres, etext, afid)]
+                    base = None
+                body.append(f'<div class="proof">{proof_head(eargv, legend)}{typeset.proof_sheet(etext, afid, base)}</div>')
+            pane = f'<div class="ans" id="{afid}" data-answer="{html_escape(an)}">' + "".join(body) + "</div>"
+            panes.append(pane)
+            shown[an] = pane
+        box = f'<div class="qa-ans" id="{ifid}-ans"><template>{"".join(panes)}</template></div>'
+        qid = f"{ifid}-q{q['n']}"
+        if idx == 1:
+            qs = typeset.questions_html(res, text, ifid)
+        else:
+            qs = '<div class="qs">' + typeset.question_section(q, len(opened), typeset.proof_lines(text), ifid)[1] + "</div>"
+        cut = qs.find(f'<section class="q" id="{qid}"')
+        cut = qs.find("</section>", cut) + len("</section>") if cut >= 0 else -1
+        if cut < len("</section>"):
+            raise BuildError(f"{iw}: 질문 {q['n']} 의 지문을 찾지 못했습니다.")
+        qs = qs[:cut] + box + qs[cut:]
+        if "lead" in it and (not isinstance(it["lead"], str) or not it["lead"].strip()):
+            raise BuildError(f"{iw}: lead 는 비지 않은 글입니다.")
+        lead = f'<p class="lead">{inline_html(it["lead"])}</p>' if "lead" in it else ""
+        verdict = typeset.verdict_line(res, text, ifid)
+        head = proof_head(argvs, legend)
+        attrs = (f' data-item="{html_escape(it["id"])}" data-q="{qid}" data-legend="{html_escape(ask)}"'
+                 f' data-answers="{html_escape(json.dumps(answers, ensure_ascii=False, separators=(",", ":")))}"')
+        out.append(f'<div class="qa-item" id="{ifid}-item"{attrs}>{lead}{qs}{verdict}'
+                   f'<div class="proof">{head}{typeset.proof_sheet(text, ifid)}</div></div>')
+        samples.append({"item": it["id"], "fig": ifid, "q": qid, "legend": ask, "answers": answers,
+                        "printed": {"verdict": verdict, "head": head, "stdout": text}, "panes": shown})
+    cap = (f'<figcaption>도판 {html_escape(entry["id"])} · <code lang="en" translate="no">'
+           f'{html_escape("questions " + name)}</code></figcaption>')
+    spath = os.path.join(PROTOTYPE, name)
+    html_ = (f'<figure class="plate qa" id="{fid}" data-qa="{html_escape(entry["id"])}" data-src="{html_escape(rel(spath))}">'
+             + cap + "".join(out) + "</figure>")
+    if dialogues is not None:
+        dialogues.append({"plate": entry["id"], "fig": fid, "items": samples})
+    return html_, [(f"도판 {entry['id']}의 진술", rel(spath), "", sha256(read_bytes(spath))),
+                   (f"도판 {entry['id']}의 문항", dw, "", sha256(read_bytes(path)))]
+
+
 # 방주의 견본(4단계 조건 3): 2행의 조건을 틀리게 고쳐 한 행에 결과 넷이 몰리는 경우. 책에 싣지 않는다. 시험(test_press)이
 # 결과의 자리를 스냅숏으로 보고, 브라우저 selftest(tools/selftest_browser.py)가 5장의 쪽에 넣어 방주 상자가 겹치지 않는지 잰다.
 MARGIN_SPECIMEN = {
@@ -1584,7 +1816,7 @@ def check_imposition(imp, where, parsed):
         need_keys(w, WRITING_KEYS, ("file", "source"), f"{where} 의 front {k + 1}")
         files.append(w["file"])
     for c in imp["chapters"]:
-        need_keys(c, ("chapter", "file", "before", "figures", "columns", "sheets", "lessons", "fences"), ("chapter", "file"), f"{where} 의 {c['chapter']}장")
+        need_keys(c, ("chapter", "file", "before", "figures", "columns", "qa", "sheets", "lessons", "fences"), ("chapter", "file"), f"{where} 의 {c['chapter']}장")
         if type(c["chapter"]) is not int or c["file"] != f"ch{c['chapter']:02d}.html":
             raise BuildError(f"{where} 의 {c['chapter']}장: 파일 이름은 ch{{두 자리 장 번호}}.html 입니다: {c['file']}")
         before = c.get("before", [])
@@ -1929,12 +2161,13 @@ def colophon_body(imp, source, source_sha, title):
             + "\n<p>빌드 시각은 찍지 않습니다. 같은 원본에서는 같은 쪽이 찍힙니다.</p>\n</section>")
 
 
-def build_chapters(guide_text=None, imposition=None, live=None, proofs=None):
+def build_chapters(guide_text=None, imposition=None, live=None, proofs=None, dialogues=None):
     """책의 쪽마다 site/ 의 바이트를 만든다. {파일 이름: 바이트} 를 돌려준다(이름은 위 머리 주석의 쪽들).
 
     guide_text 와 imposition 은 시험이 바꿔 넣으려고 받는다. 주지 않으면 원본을 읽는다. live 에 목록을 주면 살아 있는
     도판마다 {chapter, plate, samples} 를 더한다(figure_html. 견본을 돌리므로 build 만 준다). proofs 에 목록을 주면 연습마다
-    빌드의 증명(lesson_html)을 더한다(site/engine/proofs.json).
+    빌드의 증명(lesson_html)을 더한다(site/engine/proofs.json). dialogues 에 목록을 주면 문답 도판마다 {chapter, plate, items}
+    (qa_html 의 견본)를 더한다(site/engine/selftest.json 의 dialogues).
     """
     where = rel(IMPOSITION)
     imp = read_json(IMPOSITION) if imposition is None else imposition
@@ -1965,6 +2198,8 @@ def build_chapters(guide_text=None, imposition=None, live=None, proofs=None):
     if len(legends) > 1:
         raise BuildError(f"{where}: 범례(id {LEGEND_ID} 의 목록)를 가진 새 글이 둘 이상입니다: {', '.join(legends)}")
     legend = legends[0] if legends else None
+    # 의뢰서의 문장(id 가 brief- 로 시작하는 목록의 항목. PG-06e)과 그 쪽. 문답 도판의 답이 가리킨다
+    briefs = {i: f for f, x in written.items() for i in x[4] if i.startswith("brief-")}
     notes = typesetter_notes(imp, parsed, where)
     exercises = next((p["blocks"] for p in parsed["chapters"] if p["number"] == 11), [])
 
@@ -2026,6 +2261,18 @@ def build_chapters(guide_text=None, imposition=None, live=None, proofs=None):
                 live.append(dict(g, chapter=c["file"]))
             after.setdefault(k, []).append(co_html)
             sources.append((f"도판 {co['id']}의 진술", co_src, "", co_sha))
+        for qa in c.get("qa", []):
+            qw = f"{cw}의 도판 {qa.get('id') if isinstance(qa, dict) else qa!r}"
+            need_keys(qa, QA_ENTRY_KEYS, QA_ENTRY_KEYS, qw)
+            if not re.fullmatch(rf"{c['chapter']}-\d+", str(qa["id"])):
+                raise BuildError(f"{qw}: 도판 번호는 '<장>-<번호>' 꼴입니다.")
+            k = find_anchor(blocks, qa["after"], qw)
+            got = [] if dialogues is not None else None
+            qa_html_, qa_srcs = qa_html(qa, qw, briefs, got, legend=legend)
+            for g in got or []:
+                dialogues.append(dict(g, chapter=c["file"]))
+            after.setdefault(k, []).append(qa_html_)
+            sources += qa_srcs
         for sh in c.get("sheets", []):
             sw = f"{cw}의 별지 {sh.get('id') if isinstance(sh, dict) else sh!r}"
             need_keys(sh, SHEET_KEYS, ("id", "after", "show"), sw)
@@ -2053,7 +2300,7 @@ def build_chapters(guide_text=None, imposition=None, live=None, proofs=None):
             sources += le_srcs
         for k, note in notes.get(c["file"], []):
             after.setdefault(k, []).append(note)
-        ids = [f["id"] for f in c.get("figures", []) + c.get("columns", []) + c.get("sheets", []) + c.get("lessons", [])]
+        ids = [f["id"] for f in c.get("figures", []) + c.get("columns", []) + c.get("qa", []) + c.get("sheets", []) + c.get("lessons", [])]
         if len(set(ids)) != len(ids):
             raise BuildError(f"{cw}: 도판 번호가 겹칩니다.")
         body = prose(blocks, after, c["chapter"])
@@ -3925,8 +4172,8 @@ def build():
         "engineSha256": engine_sha,
     }))
 
-    live, proofs = [], []
-    chapters = build_chapters(live=live, proofs=proofs)
+    live, proofs, dialogues = [], [], []
+    chapters = build_chapters(live=live, proofs=proofs, dialogues=dialogues)
     sheets = build_sheets()
     sheets.update(build_guides())
     sheets.update(build_vocabularies())
@@ -3942,12 +4189,13 @@ def build():
     })
 
     selftest_json = dump_json({
-        "_about": "자체 검사(static/selftest.js)가 견줄 네이티브 CLI 출력. 들인 파일의 줄 끝과 BOM 이 CLI 와 같은 결과를 내는지 본다. 책의 살아 있는 도판(plates)은 견본마다 워커와 같은 함수(press/slots.py 의 plate_job)를 네이티브에서 돌린 교정지와 도판의 HTML 이다. specimens 는 책에 싣지 않는 자리의 견본(네 종류와 원문 입력)이고, 자체 검사가 5장에 넣어 같은 길로 견준다. press/build.py 가 만든다.",
+        "_about": "자체 검사(static/selftest.js)가 견줄 네이티브 CLI 출력. 들인 파일의 줄 끝과 BOM 이 CLI 와 같은 결과를 내는지 본다. 책의 살아 있는 도판(plates)은 견본마다 워커와 같은 함수(press/slots.py 의 plate_job)를 네이티브에서 돌린 교정지와 도판의 HTML 이다. specimens 는 책에 싣지 않는 자리의 견본(네 종류와 원문 입력)이고, 자체 검사가 5장에 넣어 같은 길로 견준다. dialogues 는 문답 도판(7장)의 문항마다 인쇄 상태의 판정 줄과 교정지, 답마다 보일 HTML 이다(빌드가 찍어 쪽의 template 에 둔 것과 같다). press/build.py 가 만든다.",
         "cases": fidelity_cases(tree, frames, common["maxStates"]),
         "questionWatch": question_watch(frames),
         "plates": [dict({"plate": g["plate"]["id"], "chapter": g["chapter"], "samples": g["samples"]},
                         **({"column": True} if g["plate"].get("column") else {})) for g in live],
         "specimens": [dict(slot_specimen(), chapter="ch05.html")],
+        "dialogues": dialogues,
     })
 
     guide = read_text(GUIDE_AI)

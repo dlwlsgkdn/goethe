@@ -1,5 +1,5 @@
 {
-  "_about": "조판 지시서(설계 8.1절, 8.2절). 원고를 건드리지 않고 책의 쪽을 짠다. press/build.py 가 읽는다. 원고의 장과 뒷붙이마다 찍을 파일, 장에 붙일 도판, 원고의 코드 블록마다 그 블록이 무엇을 인용하는지(cites)를 적는다. 붙일 자리와 코드 블록은 블록의 첫 글(paragraph_starts_with, fence_starts_with)로 찾고 그 장에서 정확히 하나여야 한다. 원고의 코드 블록은 모두 여기에 있어야 한다(4단계 조건 1). 찾지 못하거나 둘 이상 찾으면, 적히지 않은 코드 블록이 있으면, 모르는 열쇠가 있으면 빌드가 멈춘다. cites 는 셋이다. session 은 '$ ' 줄의 명령과 그 출력, excerpt 는 of 가 가리키는 파일의 토막, commands 는 독자가 따라 칠 명령이다. 빌드는 이 셋을 실제로 돌리거나 파일과 견주어 원고 인용 대조 보고를 낸다(빌드를 멈추지 않는다). 도판(figures)은 show 의 진술 파일과 보일 절(part: lifecycle, 표 밖의 절 하나나 그 목록, 또는 없음)과 run(도판의 명령들. 없으면 check 하나이고, 마지막 명령의 결과를 싣는다)을 적는다. contents 는 차례(index.html)에 싣는 것, appendices 는 원고에 없는 부록이다. front 는 차례 다음에 놓는 앞붙이의 새 글이고, 장의 before 는 그 장 앞에 놓는 새 글이다(설계 6.5절의 이 책을 읽는 법과 의뢰서. source 는 goethe-playground/manuscript/ 의 .md 이고 lists 는 글의 목록마다 붙일 id 와 항목 id 의 머리다. id 가 legend 인 목록이 교정지 머리의 범례 링크가 가리키는 곳이다). 장의 columns 는 감사 열(6장의 도판 6-3. 5단계)이다: 한 폴더의 빈 장부에서 steps 의 명령을 하나씩 더해 가며 audit 을 다시 돌린 감사를 열마다 놓고, 열마다의 미달 건수가 expect 와 다르면 빌드가 멈춘다. 장의 sheets 는 명령을 돌리지 않는 기능 전문의 별지(도판 3-1)이고, asks 의 두 머리를 가진 원고의 표에서 절마다의 물을 것을 그 절 표제 아래에 싣는다. 부록 가는 sources 의 파일을 글자 그대로, 부록 나는 demo 의 아홉 단계를 네이티브 CLI 로 돌린 교정지로 찍는다. 장의 lessons 는 연습의 도판(5단계)이다: lesson 은 goethe-playground/lessons/ 의 폴더이고, 빌드가 그 레슨 데이터로 도판을 짓고 증명한다. below_list 는 붙일 문단 다음의 목록 뒤에 붙이라는 것이고, hints 가 false 이면 힌트를 싣지 않는다(4장의 도판 4-1 은 연습 3 의 자리를 미리 만져 보게 할 뿐이다). notes 는 원고의 CLI 전용 문장에 붙이는 조판자 주다: 글 하나(text, 소유자가 승인한 글)를 자리(at)마다 그 쪽(page)의 붙일 문단 뒤에 싣고, 그 문단에 sentence 가 있어야 한다.",
+  "_about": "조판 지시서(설계 8.1절, 8.2절). 원고를 건드리지 않고 책의 쪽을 짠다. press/build.py 가 읽는다. 원고의 장과 뒷붙이마다 찍을 파일, 장에 붙일 도판, 원고의 코드 블록마다 그 블록이 무엇을 인용하는지(cites)를 적는다. 붙일 자리와 코드 블록은 블록의 첫 글(paragraph_starts_with, fence_starts_with)로 찾고 그 장에서 정확히 하나여야 한다. 원고의 코드 블록은 모두 여기에 있어야 한다(4단계 조건 1). 찾지 못하거나 둘 이상 찾으면, 적히지 않은 코드 블록이 있으면, 모르는 열쇠가 있으면 빌드가 멈춘다. cites 는 셋이다. session 은 '$ ' 줄의 명령과 그 출력, excerpt 는 of 가 가리키는 파일의 토막, commands 는 독자가 따라 칠 명령이다. 빌드는 이 셋을 실제로 돌리거나 파일과 견주어 원고 인용 대조 보고를 낸다(빌드를 멈추지 않는다). 도판(figures)은 show 의 진술 파일과 보일 절(part: lifecycle, 표 밖의 절 하나나 그 목록, 또는 없음)과 run(도판의 명령들. 없으면 check 하나이고, 마지막 명령의 결과를 싣는다)을 적는다. contents 는 차례(index.html)에 싣는 것, appendices 는 원고에 없는 부록이다. front 는 차례 다음에 놓는 앞붙이의 새 글이고, 장의 before 는 그 장 앞에 놓는 새 글이다(설계 6.5절의 이 책을 읽는 법과 의뢰서. source 는 goethe-playground/manuscript/ 의 .md 이고 lists 는 글의 목록마다 붙일 id 와 항목 id 의 머리다. id 가 legend 인 목록이 교정지 머리의 범례 링크가 가리키는 곳이다). 장의 columns 는 감사 열(6장의 도판 6-3. 5단계)이다: 한 폴더의 빈 장부에서 steps 의 명령을 하나씩 더해 가며 audit 을 다시 돌린 감사를 열마다 놓고, 열마다의 미달 건수가 expect 와 다르면 빌드가 멈춘다. 장의 qa 는 문답 도판(7장의 도판 7-1. 5단계)이다: data 가 문항의 데이터(goethe-playground/manuscript/qa.json)이고, 빌드가 문항마다 검사기의 질문을 뽑아 답 단추 셋과 답한 뒤에 보일 글과 결과를 짓는다. 장의 sheets 는 명령을 돌리지 않는 기능 전문의 별지(도판 3-1)이고, asks 의 두 머리를 가진 원고의 표에서 절마다의 물을 것을 그 절 표제 아래에 싣는다. 부록 가는 sources 의 파일을 글자 그대로, 부록 나는 demo 의 아홉 단계를 네이티브 CLI 로 돌린 교정지로 찍는다. 장의 lessons 는 연습의 도판(5단계)이다: lesson 은 goethe-playground/lessons/ 의 폴더이고, 빌드가 그 레슨 데이터로 도판을 짓고 증명한다. below_list 는 붙일 문단 다음의 목록 뒤에 붙이라는 것이고, hints 가 false 이면 힌트를 싣지 않는다(4장의 도판 4-1 은 연습 3 의 자리를 미리 만져 보게 할 뿐이다). notes 는 원고의 CLI 전용 문장에 붙이는 조판자 주다: 글 하나(text, 소유자가 승인한 글)를 자리(at)마다 그 쪽(page)의 붙일 문단 뒤에 싣고, 그 문단에 sentence 가 있어야 한다.",
   "book": "Goethe 읽는 법",
   "manuscript": "goethe-lang/docs/guide-human.md",
   "contents": {
@@ -95,12 +95,11 @@
     {
       "chapter": 7,
       "file": "ch07.html",
-      "figures": [
+      "qa": [
         {
           "id": "7-1",
           "after": {"fence_starts_with": "$ python3 goethe.py questions place_order.goethe"},
-          "show": {"dir": "goethe-lang/prototype", "file": "place_order.goethe"},
-          "run": ["questions place_order.goethe"]
+          "data": "goethe-playground/manuscript/qa.json"
         }
       ],
       "fences": [

@@ -758,6 +758,7 @@ async function main() {
   await lessonChecks(fidelity, await getJSON("engine/proofs.json"));
   await columnChecks(fidelity);
   await versionChecks(await getJSON("engine/proofs.json"));
+  await dialogueChecks(fidelity);
 
   const ok = items.every((i) => i.ok || i.advisory || i.skipped);
   window.selftestResult.status = ok ? "pass" : "fail";
@@ -1300,6 +1301,64 @@ async function versionChecks(proofsData) {
   row("책: 연습 5 에 답을 낸 뒤에야 달라진 줄에 세로줄이 그어진다(원본 30, 31, 48행 · v2 30, 47행)",
     before && st.answered && same && bar.includes("inset") && api.quizHint("fig-11-5") === "pass",
     `답하기 전 세로줄 없음 ${before} · 그은 줄 ${st.chg.map((a) => uniq(a).join(",")).join(" / ")} (기대 ${want.map((a) => a.join(",")).join(" / ")}) · 11행 ${bar}`);
+  if (bookFrame) bookFrame.remove();
+  bookFrame = null;
+}
+
+// ───────────────────────── 책: 7장의 문답 도판 (5단계, PG-07d) ─────────────────────────
+//
+// 도판 7-1(5단계 조건 4). 인쇄 상태가 빌드의 글과 같고(설계 8.4절 selftest 의 (가): 문항마다 판정 줄, 교정지 머리, 교정지), 스크립트가
+// 질문의 지문 뒤에 fieldset 과 legend 로 묶은 실제 단추 셋(이름은 교정지의 그 줄 그대로)을 붙이며 셋의 꼴이 같은지(무게가 같다), 답을
+// 누르면 그 답의 것만 보이고 그 HTML 이 빌드가 찍은 것(selftest.json 의 dialogues)과 같은지 본다. 첫 문항의 [현재 진술] 뒤에는 이미
+// 답한 변이 3개와 질문 6개, 둘째 문항의 [둘 다 아님] 뒤에는 의뢰서 3번으로 가는 고리가 보인다. 정답 표시는 없고 엔진은 받지 않는다.
+
+async function dialogueChecks(fidelity) {
+  const groups = fidelity.dialogues || [];
+  if (!groups.length) { row("책: 문답 도판의 견본", false, "selftest.json 에 문답 도판의 견본이 없습니다"); return; }
+  for (const g of groups) {
+    const w = await openBook("", g.chapter);
+    const api = w.book;
+    const fig = w.document.getElementById(g.fig);
+    for (const it of g.items) {
+      const item = fig.querySelector(`div.qa-item[data-item="${it.item}"]`);
+      const verdict = [...item.querySelectorAll(":scope > p.verdict")];
+      const out = item.querySelector(":scope > .proof > pre.out");
+      const st = api.qa(it.item);
+      row(`책: 도판 ${g.plate} 의 문항 ${it.item} 의 인쇄 상태가 빌드의 글과 같고 답은 감춰져 있다`,
+        verdict.length === 1 && verdict[0].outerHTML === it.printed.verdict && item.querySelector(":scope > .proof > p.ph").outerHTML === it.printed.head
+        && out.textContent === it.printed.stdout && st.chosen === null && st.shown.length === 0 && st.pressed.length === 0,
+        firstDiff(out.textContent, it.printed.stdout) || `판정 줄 ${verdict.length} · 보이는 답 ${st.shown}`);
+      const fs = item.querySelector("fieldset.answers");
+      const buttons = fs ? [...fs.querySelectorAll(":scope > button")] : [];
+      const sec = w.document.getElementById(it.q);
+      const look = (b) => { const c = w.getComputedStyle(b); return [c.fontSize, c.fontWeight, c.color, c.backgroundColor, c.borderTopWidth, c.borderTopColor, c.paddingLeft, c.height].join(" "); };
+      const looks = buttons.map(look);
+      row(`책: 문항 ${it.item} 의 답 단추는 fieldset 과 legend 로 묶은 실제 단추 셋이고 꼴이 같다(교정지의 이름 그대로)`,
+        Boolean(fs) && fs.querySelector(":scope > legend").textContent === it.legend && buttons.length === 3
+        && JSON.stringify(buttons.map((b) => b.textContent)) === JSON.stringify(it.answers) && buttons.every((b) => b.type === "button")
+        && new Set(looks).size === 1 && sec && sec.nextElementSibling === fs && !/정답/.test(fig.textContent),
+        `${fs ? fs.querySelector("legend").textContent : "fieldset 없음"} · ${buttons.map((b) => b.textContent).join(" / ")} · 꼴 ${new Set(looks).size}가지`);
+      for (const name of it.answers) {
+        const r = api.qa(it.item, name);
+        const shown = [...item.querySelectorAll("div.qa-ans > div.ans")].filter((p) => !p.hidden);
+        // 빌드는 ' 를 &#x27; 로 찍고 브라우저는 그대로 내보낸다: 기대도 쪽의 문서에서 한 번 읽혀 같은 꼴로 내보낸 것과 견준다
+        const t = w.document.createElement("template");
+        t.innerHTML = it.panes[name];
+        const want = t.content.firstElementChild.outerHTML;
+        const got = shown.length === 1 ? shown[0].outerHTML : "";
+        const extra = [];
+        if (name === "현재 진술" && it.item === "q1") {
+          const t = shown[0] ? shown[0].textContent : "";
+          if (!t.includes("이미 답한 변이 3개") || !t.includes("사람이 답해야 하는 질문 6개")) extra.push("이미 답한 변이 3개, 질문 6개가 보이지 않습니다");
+        }
+        const link = shown[0] && shown[0].querySelector("p.say > a.brief");
+        if (!link || !link.href.endsWith("brief.html#brief-3") || link.textContent !== "의뢰서 3번과 견주어 보십시오." || link.getBoundingClientRect().height === 0) extra.push("의뢰서 3번의 고리가 보이지 않습니다");
+        row(`책: 문항 ${it.item} 에 [${name}]을 누르면 그 답의 글만 보이고 빌드가 찍은 것과 같다`,
+          r.chosen === name && JSON.stringify(r.pressed) === JSON.stringify([name]) && got === want && !extra.length && api.engineState() === "idle",
+          extra.join(" · ") || firstDiff(got, want) || `보이는 답 ${r.shown} · 엔진 ${api.engineState()}`);
+      }
+    }
+  }
   if (bookFrame) bookFrame.remove();
   bookFrame = null;
 }
