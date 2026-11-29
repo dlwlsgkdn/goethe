@@ -1423,7 +1423,7 @@ playground 5단계(`docs/work/claude-code.md`의 PG-07)를 연다. `docs/work/pr
 - 상태: 채택. 날짜: 2026-11-29. 누가: 소유자가 2026-11-25에 권장안대로 정하도록 프로젝트 세션에 맡겼고([결정 47](#d47)의 나) 프로젝트 세션이 권장안대로 정했다. 그 결과는 프로젝트 세션이 받아 Claude Code 세션에 넘겼다.
 - 이유: 적지 않음.
 - 버린 대안: 1에서 재는 쪽을 빼고 셈하는 쪽만 두는 것. 2의 남은 질문 1에서 승인된 글의 대괄호 두 곳을 인라인 코드로 바꾸는 것(PR #131의 남은 질문 1의 대안). 그 밖은 적지 않음.
-- 확인 방법: 이 결정을 넣은 PR은 PR #129와 #131이 넣은 파일을 고치지 않으므로, 지금 `main`의 `goethe-playground/press/test_press.py`의 `QuestionWatchTest`, `press/markdown.py`, `static/fonts/`, `static/book.css`, `scripts/check.py`, `scripts/test_check.py`가 그대로 받은 것이다.
+- 확인 방법: 이 결정을 넣은 PR(C-28)은 아래 파일들을 고치지 않으므로, 지금 `main`의 `goethe-playground/press/test_press.py`의 `QuestionWatchTest`, `press/markdown.py`, `static/fonts/`, `static/book.css`, `scripts/check.py`, `scripts/test_check.py`가 그대로 받은 것이다.
 - 다시 열 조건: 적지 않음.
 - 대체 관계: 없음. [결정 79](#d79)의 2(PG-17을 둠)와 [결정 78](#d78)의 1(새 글 (다))을 바꾸지 않는다.
 - 근거 문서: PR #129의 본문의 "남은 질문" 1과 2, PR #131의 본문의 "남은 질문" 1~5와 10, "프로젝트 세션에 넘길 것" 1.
