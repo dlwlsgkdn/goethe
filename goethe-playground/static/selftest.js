@@ -853,27 +853,34 @@ async function progressChecks(proofsData) {
     && b.items[0].correct === false && b.byFace.typeset.correct === items.length - 1
     && Array.isArray(file.entries) && file.entries.length === 2,
     `판정 ${r1 && r1.is} / ${r2 && r2.is} · 마친 연습 ${Object.keys(done).join(",")} · 기록 ${log.length}개 · 얼굴 ${a.face}, ${b.face} · 본 얼굴 ${JSON.stringify(b.seen)}`);
-  // 도판 4-1 에서 연습 3 의 모범 답(more than)을 골라 합격해도 연습 3 은 마친 것이 되지 않는다
+  // 도판 4-1 에서 연습 3 의 모범 답(more than)을 골라도 연습 3 은 마친 것이 되지 않는다(4-1 에는 채점이 없다). 11장의 도판 11-3 에서
+  // 같은 답을 고르면 워커의 채점이 합격이고 연습 3 이 마친 것이 된다(자리가 있는 연습의 길)
   w = await openBook("", "ch04.html");
   api = w.book;
-  // 4-1 은 힌트를 싣지 않으므로(hints: false) 합격은 워커의 채점(lesson.pass)으로 본다
   const r4 = await api.choose("4-1", { bound: { choice: "more than" } });
-  const pass4 = Boolean(r4 && r4.result && r4.result.lesson && r4.result.lesson.pass);
   const done4 = api.done();
-  row("책: 앞 장의 도판 4-1 에서 합격해도 마친 연습으로 남지 않는다", pass4 && !("3" in done4) && Object.keys(done4).length === 1,
-    `채점 ${pass4 ? "합격" : JSON.stringify(r4 && r4.result && r4.result.lesson)} · 마친 연습 ${Object.keys(done4).join(",")}`);
+  row("책: 앞 장의 도판 4-1 에서 연습 3 의 답을 골라도 마친 연습으로 남지 않는다",
+    Boolean(r4 && r4.result) && !r4.result.lesson && !("3" in done4) && Object.keys(done4).length === 1,
+    `채점 ${JSON.stringify(r4 && r4.result && r4.result.lesson)} · 마친 연습 ${Object.keys(done4).join(",")}`);
+  w = await openBook("", "ch11.html");
+  api = w.book;
+  const r3 = await api.choose("11-3", { bound: { choice: "more than" } });
+  const done3 = api.done();
+  row("책: 연습 3(도판 11-3)에 합격하면 마친 연습으로 남는다",
+    Boolean(r3 && r3.result && r3.result.lesson && r3.result.lesson.pass) && api.hint("11-3") === "pass" && Boolean(done3["3"]),
+    `채점 ${JSON.stringify(r3 && r3.result && r3.result.lesson)} · 마친 연습 ${Object.keys(done3).join(",")}`);
   w = await openBook("", "index.html");
   const marks = [...w.document.querySelectorAll("nav.book-toc li[data-exercise]")].filter((li) => li.querySelector(":scope > span.done")).map((li) => li.dataset.exercise);
   const mark = w.document.querySelector('nav.book-toc li[data-exercise="1"] > span.done');
   const box = w.document.getElementById("reading-log");
   const btns = box ? [...box.querySelectorAll("button")] : [];
-  row("책: 차례에서 마친 연습 1 에만 표시가 붙고(이름 \"마침\", 크기가 있음), 독해 기록의 단추가 켜진다",
-    JSON.stringify(marks) === JSON.stringify(["1"]) && mark && mark.getAttribute("aria-label") === "마침" && mark.getBoundingClientRect().width > 0
+  row("책: 차례에서 마친 연습 1 과 3 에만 표시가 붙고(이름 \"마침\", 크기가 있음), 독해 기록의 단추가 켜진다",
+    JSON.stringify(marks) === JSON.stringify(["1", "3"]) && mark && mark.getAttribute("aria-label") === "마침" && mark.getBoundingClientRect().width > 0
     && Boolean(box) && box.textContent.includes("적어 둔 기록 2개") && btns.length === 2 && btns.every((x) => !x.disabled),
     `표시 ${marks.join(",") || "없음"} · ${box ? box.querySelector(".count").textContent : "기록 상자 없음"}`);
   btns[1] && btns[1].click();
   row("책: 독해 기록의 [지우기]는 기록만 지우고 마친 연습은 둔다",
-    w.book.log().length === 0 && Boolean(w.book.done()["1"]) && box.textContent.includes("적어 둔 기록 0개") && btns[0].disabled,
+    w.book.log().length === 0 && Boolean(w.book.done()["1"]) && Boolean(w.book.done()["3"]) && box.textContent.includes("적어 둔 기록 0개") && btns[0].disabled,
     `기록 ${w.book.log().length}개 · 마친 연습 ${Object.keys(w.book.done()).join(",")}`);
   clear();
   if (bookFrame) bookFrame.remove();
