@@ -753,14 +753,15 @@ async function main() {
     row("30초 감시 장치", true, "?long=1 로 열어야 돕니다", { skipped: true });
   }
 
-  await roundChecks(api, w, fidelity);
-  await progressChecks(await getJSON("engine/proofs.json"));
   await bookChecks(fidelity);
   await specimenChecks(fidelity);
   await lessonChecks(fidelity, await getJSON("engine/proofs.json"));
   await columnChecks(fidelity);
   await versionChecks(await getJSON("engine/proofs.json"));
   await dialogueChecks(fidelity);
+  // 서장 도판과 진행 표시는 5장의 첫 그리기를 재는 bookChecks 뒤에 둔다(앞서 다른 쪽을 열면 캐시가 데워져 그 측정이 흔들린다)
+  await roundChecks(api, w, fidelity);
+  await progressChecks(await getJSON("engine/proofs.json"));
 
   const ok = items.every((i) => i.ok || i.advisory || i.skipped);
   window.selftestResult.status = ok ? "pass" : "fail";
@@ -855,11 +856,12 @@ async function progressChecks(proofsData) {
   // 도판 4-1 에서 연습 3 의 모범 답(more than)을 골라 합격해도 연습 3 은 마친 것이 되지 않는다
   w = await openBook("", "ch04.html");
   api = w.book;
+  // 4-1 은 힌트를 싣지 않으므로(hints: false) 합격은 워커의 채점(lesson.pass)으로 본다
   const r4 = await api.choose("4-1", { bound: { choice: "more than" } });
-  const hint4 = api.hint("4-1");
+  const pass4 = Boolean(r4 && r4.result && r4.result.lesson && r4.result.lesson.pass);
   const done4 = api.done();
-  row("책: 앞 장의 도판 4-1 에서 합격해도 마친 연습으로 남지 않는다", hint4 === "pass" && !("3" in done4) && Object.keys(done4).length === 1,
-    `힌트 ${hint4} · 마친 연습 ${Object.keys(done4).join(",")} · ${JSON.stringify(r4).slice(0, 80)}`);
+  row("책: 앞 장의 도판 4-1 에서 합격해도 마친 연습으로 남지 않는다", pass4 && !("3" in done4) && Object.keys(done4).length === 1,
+    `채점 ${pass4 ? "합격" : JSON.stringify(r4 && r4.result && r4.result.lesson)} · 마친 연습 ${Object.keys(done4).join(",")}`);
   w = await openBook("", "index.html");
   const marks = [...w.document.querySelectorAll("nav.book-toc li[data-exercise]")].filter((li) => li.querySelector(":scope > span.done")).map((li) => li.dataset.exercise);
   const mark = w.document.querySelector('nav.book-toc li[data-exercise="1"] > span.done');
