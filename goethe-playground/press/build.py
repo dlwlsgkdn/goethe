@@ -3191,9 +3191,14 @@ def lesson_evidence(les, files, where):
     for n, ev in enumerate(les.get("evidence", []), 1):
         ew = f"{where} 의 evidence {n}"
         need_keys(ev, EVIDENCE_KEYS, EVIDENCE_KEYS, ew)
+        says = ev["says"]
+        if not isinstance(says, list) or not says or not all(isinstance(x, str) and x.strip() for x in says):
+            raise BuildError(f"{ew}: says 는 비지 않은 글의 비지 않은 목록입니다: {says!r}")
+        if not isinstance(ev["replace"], list) or not ev["replace"]:
+            raise BuildError(f"{ew}: replace 는 [파일, 옛 글, 새 글] 의 비지 않은 목록입니다.")
         fs = dict(files)
         for item in ev["replace"]:
-            if not (isinstance(item, list) and len(item) == 3 and item[0] in fs):
+            if not (isinstance(item, list) and len(item) == 3 and all(isinstance(x, str) for x in item) and item[0] in fs and item[1]):
                 raise BuildError(f"{ew}: replace 는 [파일, 옛 글, 새 글] 의 목록입니다: {item!r}")
             name, old, new = item
             if fs[name].count(old) != 1:
@@ -3285,12 +3290,19 @@ def lesson_html(entry, exercises, where, live=None, proofs=None, legend=None):
             # 돌려 견주는 견본에서는 빼서 cut 에 따로 싣는다. 자체 검사(static/selftest.js 의 writingChecks)가 쪽에서 실제로 찍어 끊기는지를
             # "기준 넘음"으로 적는다(끊기지 않으면 판정이 빌드와 같아야 한다)
             cut_names = {w["name"] for w in les["wrong"] if w.get("browser") == "cut"}
-            cut = [{"id": s_["name"], "slots": s_["slots"], "is": s_["is"]} for s_ in (proof or {}).get("samples", []) if s_["name"] in cut_names]
+            cut_keys = {dump_json(s_["slots"]) for s_ in (proof or {}).get("samples", []) if s_["name"] in cut_names}
+            cut = []
+            for s_ in (proof or {}).get("samples", []):
+                if s_["name"] in cut_names:
+                    # 기대는 워커가 낼 판정이다(워커의 요청에는 문항의 답이 없다)
+                    with tempfile.TemporaryDirectory(prefix="goethe-plate-") as root:
+                        v_ = lesson_state_run(plate, s_["slots"], root)["lesson"]
+                    cut.append({"id": s_["name"], "slots": s_["slots"], "is": "pass" if v_["pass"] else v_["hint"]})
             if proof is not None and les.get("quiz") is not None:
                 # 자리와 문항이 함께 있는 연습: 워커는 문항의 답 없이 채점한다. 견본마다(자리가 같으면 하나) 워커가 낼 판정으로 견준다
                 picks, seen = [], set()
                 for s_ in proof["samples"]:
-                    if s_["name"] in cut_names:
+                    if dump_json(s_["slots"]) in cut_keys:   # 자리가 끊기는 견본과 같으면 그 견본도 끊긴다
                         continue
                     k_ = dump_json(s_["slots"])
                     if k_ in seen:
@@ -3300,7 +3312,8 @@ def lesson_html(entry, exercises, where, live=None, proofs=None, legend=None):
                         v_ = lesson_state_run(plate, s_["slots"], root)["lesson"]
                     picks.append((s_["name"], s_["slots"], grade.first_is(grading, "pass" if v_["pass"] else v_["hint"])))
             elif proof is not None:
-                picks = [(s["name"], s["slots"], grade.first_is(grading, s["is"])) for s in proof["samples"] if s["name"] not in cut_names]
+                picks = [(s["name"], s["slots"], grade.first_is(grading, s["is"])) for s in proof["samples"]
+                         if dump_json(s["slots"]) not in cut_keys]
             else:   # 힌트를 싣지 않는 도판(4-1): 시작 상태와 모범 답안의 자리만 견준다. 채점은 마지막 명령이 돈 것이다
                 ran = {"run": len(argvs) - 1, "path": "exit", "in": [0, 1]}
                 picks = [("시작 상태", {}, ran), ("모범 답안", les["reference"].get("slots", {}), ran)]
@@ -3340,6 +3353,8 @@ def plate_quiz(les, fid):
     놓는다. static/book.js 의 Quiz 가 보기마다 고르는 칸과 [답 내기]를 붙이고, [답 내기]는 접어 둔 풀이를 편다. 판정표의 값이 모두
     null 이어서(proof_of) 힌트와 합격은 이 도판이 아니라 위의 살아 있는 도판이 보인다. 캡션은 두지 않는다(위 도판의 문항이다)."""
     quiz = les["quiz"]
+    if quiz["form"] != "choose":
+        raise BuildError(f"{les['id']}: 자리가 있는 연습의 문항은 choose 꼴만 받습니다: {quiz['form']}")
     items = [dict(it, ask=inline_html(it["ask"]), explain=inline_html(it["explain"]),
                   options=[dict(o, text=inline_html(o["text"])) for o in it["options"]]) for it in quiz["items"]]
     form = typeset.quiz_html(dict(quiz, ask=None, items=items), f"{fid}-q", les["id"])
@@ -3694,6 +3709,8 @@ def citation_report(guide_text=None, imposition=None, prototype=None):
                         code, actual = _cite_shell(work, f["run"], py_dir)
                         if code is None:
                             problems.append((b["line"] + 1, lines[0], actual[0][1:-1]))
+                        elif code not in (0, 1):
+                            problems.append((b["line"] + 1, lines[0], f"'{f['run']}' 이(가) 종료 코드 {code} 로 끝납니다"))
                         else:
                             for m in _unmatched(lines, actual):
                                 problems.append((b["line"] + 1 + m, lines[m].rstrip(),

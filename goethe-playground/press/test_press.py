@@ -707,6 +707,11 @@ class MarkdownTest(unittest.TestCase):
                 markdown.inline(bad, 1)
         with self.assertRaises(markdown.MarkdownError):   # 바깥의 다른 모르는 글자는 그대로 멈춘다
             markdown.inline("[변이] <b>", 1)
+        # 대괄호 안의 글도 밖의 글과 같이 본다(GitHub 은 안의 강조, 취소선, 문자 참조, HTML, 이스케이프를 구문으로 읽는다)
+        for bad in ("[_강조_]", "[~~취소~~]", "[&copy;]", "[<b>x</b>]", "[a\\_b]", "[*a*]"):
+            with self.subTest(bad=bad), self.assertRaises(markdown.MarkdownError):
+                markdown.inline(bad, 1)
+        self.assertEqual(markdown.inline("[**굵게**] 나", 1, True), "[<strong>굵게</strong>] 나")
 
     def test_known_syntax_in_a_small_chapter(self):
         _t, first, lines = markdown.chapter(one_chapter("문단 `코드`.\n\n| 가 | 나 |\n| --- | --- |\n| `x` | y |"), 5)
@@ -4569,6 +4574,10 @@ class WritingLessonTest(unittest.TestCase):
                 ("ex07-fix-a-bad-world", lambda l: l["slots"][0].update(after="world small"), "find 와 count, 또는 after"),
                 ("ex08-record-the-answer", lambda l: l["slots"][0].update(after="  E1  trace: Submit(o1)"), "끝 줄"),
                 ("ex09-loosened-assumption", lambda l: l["evidence"][0]["says"].append("없는 줄"), "없는 줄"),
+                ("ex09-loosened-assumption", lambda l: l["evidence"][0].update(says=[]), "says 는"),
+                ("ex09-loosened-assumption", lambda l: l["evidence"][0].update(says="약화"), "says 는"),
+                ("ex07-fix-a-bad-world", lambda l: l["quiz"].update(form="mark", ask="물음", values=["예", "아니요"],
+                                                                     items=[{"id": "q1", "text": "가", "answer": "예", "explain": "풀이"}]), "choose 꼴만"),
                 ("ex09-loosened-assumption", lambda l: l["quiz"]["items"][1].update(explain='`diff`는 이것을 "강화"로 알립니다.'), "풀이가 인용한 '강화'"),
                 ("ex09-loosened-assumption", lambda l: l["expect"][0]["match"]["slots"].update(a1="모범"), "start, reference"),
                 ("ex07-fix-a-bad-world", lambda l: l["wrong"][-1].update(fires="pass"), "판정이"),

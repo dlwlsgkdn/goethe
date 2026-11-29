@@ -90,7 +90,8 @@ UNKNOWN_LINE = [
 
 # 링크가 될 수 없는 대괄호 한 쌍(5단계 PG-07e. 연습 8 의 본문과 힌트가 검사기의 단추 이름 [현재 진술], [변이]를 글자 그대로 옮긴다).
 # 안에 대괄호와 백틱이 없고 바로 뒤에 '(', '[', ':' 가 오지 않는 '[글]' 이다. 이 변환기는 링크의 정의('[글]: 주소')를 읽지 않으므로
-# (그 줄은 ':' 때문에 여전히 멈춘다) CommonMark 와 GitHub 은 이것을 글자 그대로 찍는다. 그 밖의 '[' 와 ']' 는 여전히 모르는 구문이다
+# (그 줄은 ':' 때문에 여전히 멈춘다) CommonMark 와 GitHub 은 이것을 글자 그대로 찍는다. 그 밖의 '[' 와 ']' 는 여전히 모르는 구문이다.
+# 대괄호 안의 글은 밖의 글과 같이 본다(안의 '_', '~', '&', '<', '\' 따위는 GitHub 이 구문으로 읽으므로 여전히 멈춘다)
 # '[ ]', '[x]', '[X]' 은 목록 항목의 머리에서 GFM 의 할 일 목록(체크 상자)이 되므로 넣지 않는다
 LITERAL_BRACKETS = re.compile(r"\[(?![ xX]?\])[^\[\]`]*[^\[\]`\s][^\[\]`]*\](?![(\[:])")
 
@@ -195,7 +196,7 @@ def inline(text, line, strong=False):
             lang = ' lang="en"' if part.isascii() else ""
             out.append(f'<code{lang} translate="no">{html.escape(part, quote=False)}</code>')
             continue
-        bare = LITERAL_BRACKETS.sub("", part)
+        bare = LITERAL_BRACKETS.sub(lambda m: m.group()[1:-1], part)   # 대괄호만 빼고 안의 글은 그대로 본다
         for ch, what in UNKNOWN_INLINE:
             if ch in bare and not (strong and ch == "*"):
                 raise MarkdownError(line, f"모르는 구문입니다 ({what})", text)
