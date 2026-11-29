@@ -1,0 +1,53 @@
+feature ShareBasket                              uses Pantry
+unapproved
+
+assumes
+  none
+
+observes
+  received : Submit, Cancel, Collect
+  emitted  : ItemHeld, ItemFreed, ItemGiven, PickupNotice, Refused
+  state    : Basket.state, Shelf.set_aside, Shelf.given
+
+lifecycle Basket.state                    resting: Draft, Ready, Collected, Cancelled
+  | #  | in        | on             | when             | next      | emits                                  |
+  | 1  | Draft     | Submit         | fits(basket)     | Ready     | ItemHeld per line, PickupNotice        |
+  | 2  | Draft     | Submit         | not fits(basket) | Draft     | Refused                                |
+  | 3  | Draft     | Cancel         | always           | Cancelled | nothing                                |
+  | 4  | Draft     | Collect        | always           | Draft     | Refused                                |
+  | 5  | Ready     | Collect        | always           | Collected | ItemFreed per line, ItemGiven per line |
+  | 6  | Ready     | Cancel         | always           | Cancelled | ItemFreed per line                     |
+  | 7  | Ready     | Submit         | ignored |
+  | 8  | Collected | Submit, Cancel | ignored |
+  | 9  | Collected | Collect        | always           | Collected | Refused                                |
+  | 10 | Cancelled | Collect        | always           | Cancelled | Refused                                |
+  | 11 | Cancelled | Submit, Cancel | ignored |
+  requires checked
+
+always
+  I1  for every shelf in shelfs: shelf.set_aside + shelf.given at most shelf.on_hand
+      given Restock.I1
+      requires checked
+  I2  for every shelf in shelfs: shelf.set_aside equals
+      sum of line.quantity for line in lines of baskets in Ready where line.item equals shelf.item
+      requires checked
+  I3  for every shelf in shelfs: shelf.given equals
+      sum of line.quantity for line in lines of baskets in Collected where line.item equals shelf.item
+      requires checked
+  I4  for every basket in baskets: count of PickupNotice(basket) at most 1
+      requires checked
+  I5  for every basket in baskets in Draft: count of PickupNotice(basket) equals 0
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  O1  how people hear of PickupNotice (text message, phone call, a note at the desk):
+      the notification service of the pantry

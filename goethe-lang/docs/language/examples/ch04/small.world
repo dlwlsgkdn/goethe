@@ -1,0 +1,7 @@
+-- 쌀 두 봉지와 콩 한 봉지가 있는 창고. 꾸러미 셋이 같은 물건을 두고 다툰다.
+world pantry_small
+  shelf rice: on_hand 2
+  shelf beans: on_hand 1
+  basket b1: rice x 2, beans x 1
+  basket b2: rice x 1
+  basket b3: beans x 1

@@ -1,0 +1,74 @@
+feature ShareBasket                              uses Pantry
+approved: human, 8 questions
+
+assumes
+  A1  Collect: only after PickupNotice, at most 1 in total
+      if broken: drop, emit Alarm
+      requires monitored
+  A2  opaque: the on_hand of every shelf matches what is really on it
+      if broken: emit Alarm
+      requires assumed
+
+observes
+  received : Submit, Cancel, Collect, PickupExpired
+  emitted  : ItemHeld, ItemFreed, ItemGiven, PickupNotice, Refused, Alarm
+  state    : Basket.state, Shelf.set_aside, Shelf.given
+  timer T1 : PickupExpired: only after PickupNotice, at most 1 in total; if broken: drop, emit Alarm
+
+lifecycle Basket.state                    resting: Draft, Collected, Cancelled
+  | #  | in        | on                            | when             | next      | emits                                  |
+  | 1  | Draft     | Submit                        | fits(basket)     | Ready     | ItemHeld per line, PickupNotice        |
+  | 2  | Draft     | Submit                        | not fits(basket) | Draft     | Refused                                |
+  | 3  | Draft     | Cancel                        | always           | Cancelled | nothing                                |
+  | 4  | Draft     | Collect, PickupExpired        | impossible since A1, T1 |
+  | 5  | Ready     | Collect                       | always           | Collected | ItemFreed per line, ItemGiven per line |
+  | 6  | Ready     | Cancel, PickupExpired         | always           | Cancelled | ItemFreed per line                     |
+  | 7  | Ready     | Submit                        | ignored |
+  | 8  | Collected | Submit, Cancel, PickupExpired | ignored |
+  | 9  | Collected | Collect                       | impossible since A1 |
+  | 10 | Cancelled | Collect                       | always           | Cancelled | Refused                                |
+  | 11 | Cancelled | Submit, Cancel, PickupExpired | ignored |
+  requires checked, tested
+
+always
+  I1  for every shelf in shelfs: shelf.set_aside + shelf.given at most shelf.on_hand
+      given Restock.I1
+      requires checked, tested
+  I2  for every shelf in shelfs: shelf.set_aside equals
+      sum of line.quantity for line in lines of baskets in Ready where line.item equals shelf.item
+      requires checked, tested
+  I3  for every shelf in shelfs: shelf.given equals
+      sum of line.quantity for line in lines of baskets in Collected where line.item equals shelf.item
+      requires checked, tested
+  I4  for every basket in baskets: count of PickupNotice(basket) at most 1
+      requires checked
+  I5  for every basket in baskets in Draft: count of PickupNotice(basket) equals 0
+      requires checked
+
+within
+  L1  within 172800 seconds of PickupNotice(basket): basket.state is one of Collected, Cancelled
+      requires checked, monitored
+
+policy
+  none
+
+delegated
+  D1  order of ItemHeld events for the lines of one Submit: any order
+  D2  how baskets and shelves are stored: free
+
+outside
+  O1  how people hear of PickupNotice (text message, phone call, a note at the desk):
+      the notification service of the pantry
+  O2  latency, throughput, cost, availability: load tests of the desk app
+
+examples
+  E1  trace: Submit(b1)
+      expect: b1.state equals Ready
+  E2  trace: Submit(b1), Submit(b2)
+      expect: b2.state equals Draft and count of Refused(b2) equals 1
+  E3  trace: Submit(b1), Cancel(b1), Collect(b1)
+      expect: count of Refused(b1) equals 1
+  E4  trace: Cancel(b1)
+      expect: b1.state equals Cancelled
+  E5  trace: Submit(b1), Cancel(b1)
+      expect: free(shelf of rice) equals 2

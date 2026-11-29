@@ -1,0 +1,264 @@
+# 12장. 증거와 장부
+
+지금까지는 `check` 하나로 진술을 검사했습니다. 그런데 진술이 옳아도 구현이 진술대로 움직이는지, 운영 중에 바깥이 가정을 지키는지는 `check`가 알 수 없습니다. 이 장에서는 문장마다 무엇으로 뒷받침되기를 요구하는지 적는 법(`requires`)과, 그 증거를 쌓는 세 명령(`check`, `test`, `monitor`), 그리고 쌓인 증거를 감사하는 `audit`을 봅니다.
+
+## 1. 다섯 가지 증거
+
+증거는 다섯 종류이고, 낱말로 적습니다(설계 문서 7절).
+
+| 증거 | 무엇을 했는가 | 여전히 믿어야 하는 것 |
+| --- | --- | --- |
+| `proved` | 모든 입력과 모든 사건열에 대해 증명 | 검사기, 어휘, 가정 |
+| `checked` | 정한 범위 안의 모든 사건열을 탐색 | 범위 밖의 동작 |
+| `tested` | 진술에서 만든 사례로 구현을 실행 | 표본에 없는 사례 |
+| `monitored` | 운영 중 사건 기록을 문장과 대조 | 위반은 일어난 뒤에 압니다 |
+| `assumed` | 아무것도 하지 않음. 사람이 책임 | 전부 |
+
+한 문장이 여러 증거를 함께 가질 수 있고, 증거는 순서가 있는 등급이 아니라 집합입니다(결정 7). 결정 기록은 그 까닭을 증명과 테스트가 서로 다른 결함을 잡는다는 조사의 사례로 적습니다. `checked`는 진술만 보고 구현은 보지 않습니다. `tested`는 구현을 실행하지만 표본에 든 사례만 봅니다. 그래서 하나가 다른 하나를 대신하지 못합니다.
+
+`proved`는 지금의 검사기에 없습니다. 요구하면 감사가 영원히 미달로 남습니다(부록 라).
+
+## 2. requires
+
+문장이 요구하는 증거는 문장 아래의 `requires` 부속 절에 적습니다. 생애 주기 표는 표 아래 한 줄에 적습니다. 달성한 증거는 진술 파일에 적지 않습니다. 도구가 장부에 기록합니다(설계 문서 7절).
+
+문장의 종류마다 요구할 수 있는 증거가 정해져 있습니다(`goethe-lang/docs/guide-ai.md` 4절). 그 밖의 조합은 감사에서 영원히 미달로 남습니다.
+
+| 문장 | 요구할 수 있는 증거 |
+| --- | --- |
+| `lifecycle` | `checked`, `tested` |
+| `always`의 불변식 | `checked`, `tested` |
+| `within`의 기한 | `checked`, `monitored` |
+| 고정된 꼴의 가정 | `monitored` |
+| `opaque` 가정 | `assumed` |
+
+나눔 창고의 진술에서 표와 불변식 I1부터 I3까지은 구현으로도 시험되기를 요구하고, 기한 L1은 운영 중에도 감시되기를 요구하도록 고칩니다. 먼저 표의 마지막 행 아래 줄입니다.
+
+```
+  | 11 | Cancelled | Submit, Cancel, PickupExpired | ignored |
+  requires checked, tested
+```
+
+검사: 통과합니다(종료 코드 0).
+
+```
+within
+  L1  within 172800 seconds of PickupNotice(basket): basket.state is one of Collected, Cancelled
+      requires checked, monitored
+```
+
+검사: 통과합니다(종료 코드 0).
+
+I1부터 I3까지의 `requires`도 `checked, tested`로 바꿉니다. 고친 진술은 `examples/ch12/share_basket.goethe`에 있습니다. `requires`가 없는 문장은 감사에서 미달입니다. 다섯 낱말 밖의 낱말을 적으면 `check`가 `주의`를 냅니다.
+
+```
+  I4  for every basket in baskets: count of PickupNotice(basket) at most 1
+      requires verified
+```
+
+검사: 통과합니다(종료 코드 0). `I4: requires 의 'verified' 은(는) 증거의 종류(proved, checked, tested, monitored, assumed)가 아닙니다. 쉼표가 빠졌을 수 있습니다`
+
+## 3. 장부
+
+`check`가 통과하면 마지막 줄에 증거를 장부에 기록했다고 적습니다. 장부는 기능 파일과 같은 폴더의 `.goethe-evidence.json`입니다. 장부는 명령이 쓰고, 사람도 AI도 손으로 고치지 않습니다(`goethe-lang/docs/guide-ai.md` 2절).
+
+증거는 진술의 해시와 구현의 해시에 묶입니다(설계 문서 7절의 "결속"). 진술이나 어휘나 범위가 바뀌면 그 전에 쌓은 증거는 모두 무효이고, 구현이 바뀌면 그 구현으로 쌓은 `tested`가 무효입니다. 진술이 바뀌어 증거가 무효가 되는 것은 13장 3절에서 봅니다.
+
+장부는 기능의 이름마다 기록합니다. 같은 폴더에 같은 이름의 기능을 여럿 두고 명령을 돌리면 증거가 섞이므로 그렇게 하지 않습니다.
+
+## 4. test
+
+`test`는 구현을 진술과 견줍니다. 구현은 Python 클래스 `Service` 하나를 가진 파일입니다. 구현이 갖출 접점은 셋입니다(설계 문서 11절). 초기 상태로 시작하기, 사건 하나를 받아 내보낸 사건을 돌려주기, 관찰 가능한 상태를 보여주기입니다. 나눔 창고의 구현은 `examples/ch12/basket_service.py`입니다. 그 머리 부분입니다.
+
+```
+class Service:
+    def __init__(self, world):
+        entities = world["entities"]
+        self.shelves = {
+            sid: {"on_hand": s["on_hand"], "set_aside": s.get("set_aside", 0), "given": s.get("given", 0)}
+            for sid, s in entities.get("Shelf", {}).items()
+        }
+        self.baskets = {
+            bid: {"lines": list(b["lines"]), "state": "Draft",
+                  "noticed": False,   # PickupNotice 를 내보냈는가 (A1, T1 의 '그 뒤에만')
+                  "collects": 0,      # 받아들인 Collect 의 수 (A1)
+                  "expiries": 0}      # 받아들인 PickupExpired 의 수 (T1)
+            for bid, b in entities.get("Basket", {}).items()
+        }
+
+    def observe(self):
+        return {
+            "Basket.state": {bid: b["state"] for bid, b in self.baskets.items()},
+            "Shelf.set_aside": {sid: s["set_aside"] for sid, s in self.shelves.items()},
+            "Shelf.given": {sid: s["given"] for sid, s in self.shelves.items()},
+        }
+
+    def handle(self, event, basket_id):
+        return getattr(self, "_on_" + event)(basket_id, self.baskets[basket_id])
+```
+
+`Service(world)`는 범위 파일의 값을 받아 처음 상태를 만듭니다. `handle(event, basket_id)`는 꾸러미 하나에 사건 하나를 넣고 내보낸 사건의 목록을 돌려줍니다. `per line` 사건은 `("ItemHeld", "b1", "rice", 2)`처럼 줄의 값을 붙입니다. `observe()`는 관찰할 수 있는 상태를 `"<엔티티>.<필드>"` 열쇠로 돌려줍니다. 구현은 검사기를 부르지 않는 평범한 코드이고, 위임된 항목에서 무엇을 골랐는지 주석으로 남깁니다. 구현의 계약 전체는 `goethe-lang/docs/guide-ai.md` 7절에 있습니다.
+
+구현은 가정이 깨진 사건도 받아야 합니다. 검사기는 그런 사건도 넣어 봅니다. 위 구현은 알림 없이 온 `Collect`를 `if broken: drop, emit Alarm`대로 버리고 경보를 냅니다.
+
+`test`를 돌립니다.
+
+```
+$ python3 $GOETHE test share_basket.goethe --impl basket_service.py
+구현 basket_service.py 을(를) 기능 ShareBasket 와(과) 대조
+  전수 대조  : 도달 가능한 상태 8960개 × 모든 사건 = 107520건
+  무작위 실행: 2000회 × 최대 60걸음 = 120000건
+결과: 통과. 'tested 227520 cases' 증거를 구현 해시 c341a9ba6793 에 묶어 기록했습니다.
+```
+
+`test`는 두 가지를 합니다. 전수 대조는 `check`가 찾은 모든 상태에서 모든 사건을 구현에 넣어, 내보낸 사건과 바뀐 상태가 진술과 같은지 봅니다. 무작위 실행은 사건열을 무작위로 길게 만들어 구현에 넣어 봅니다. 한 번의 `handle`이 내보낸 사건들은 진술의 `delegated`와 상관없이 언제나 차례 없이 견줍니다(`goethe-lang/docs/guide-ai.md` 7절). 이 진술에서는 위임 D1이 한 신청의 `ItemHeld` 차례를 구현에 맡겼으므로 그 대조가 진술과 어긋나지 않습니다. 출력의 "위임 D1(예약 사건의 순서)"는 주문 접수 예시의 문구가 남은 것입니다(부록 라 5절).
+
+구현이 틀리면 가장 짧은 반례를 보여 줍니다. 기한이 지난 꾸러미의 물건을 풀지 않는 틀린 구현(`basket_service_buggy.py`)으로 돌려 봅니다.
+
+```
+$ python3 $GOETHE test share_basket.goethe --impl basket_service_buggy.py
+불일치 발견  (가장 짧은 반례, 사건 2개)
+  시나리오          : Submit(b1) → PickupExpired(b1)
+  진술이 요구하는 것: b1: Ready → Cancelled, emits ItemFreed(b1, beans, 1), ItemFreed(b1, rice, 2)  (lifecycle #6)
+  구현이 한 것      : emits nothing
+결과: 실패. 증거를 기록하지 않았습니다.
+```
+
+구현은 진술과 다른 프로세스에서, 임시 폴더를 작업 폴더로 삼아, 시간 제한 안에서 돕니다. 진술과 어긋나면 고칠 것은 구현입니다. 진술이 틀렸다고 생각되면 진술을 고치지 말고 사람에게 묻습니다(`goethe-lang/docs/guide-ai.md` 8절).
+
+## 5. monitor
+
+`monitor`는 운영 중에 남은 사건 기록을 진술과 대조합니다. 기록은 한 줄에 사건 하나인 JSON 파일입니다. 줄마다 시각 `t`(초), 방향 `dir`(`in`은 받은 사건, `out`은 내보낸 사건), 사건 이름 `event`, 그리고 생애 주기 대상의 소문자 이름(`basket`)을 열쇠로 한 인스턴스가 있습니다. `per line` 사건에는 줄의 필드(`item`, `quantity`)를 붙입니다.
+
+```
+{"t": 0, "dir": "in", "event": "Submit", "basket": "b2"}
+{"t": 0, "dir": "out", "event": "ItemHeld", "basket": "b2", "item": "rice", "quantity": 1}
+{"t": 0, "dir": "out", "event": "PickupNotice", "basket": "b2"}
+{"t": 3600, "dir": "in", "event": "Collect", "basket": "b2"}
+{"t": 3600, "dir": "out", "event": "ItemFreed", "basket": "b2", "item": "rice", "quantity": 1}
+{"t": 3600, "dir": "out", "event": "ItemGiven", "basket": "b2", "item": "rice", "quantity": 1}
+{"t": 4000, "dir": "in", "event": "Submit", "basket": "b3"}
+{"t": 4000, "dir": "out", "event": "ItemHeld", "basket": "b3", "item": "beans", "quantity": 1}
+{"t": 4000, "dir": "out", "event": "PickupNotice", "basket": "b3"}
+{"t": 176800, "dir": "in", "event": "PickupExpired", "basket": "b3"}
+{"t": 176800, "dir": "out", "event": "ItemFreed", "basket": "b3", "item": "beans", "quantity": 1}
+```
+
+`b2`는 알림 한 시간 뒤에 받아 갔고, `b3`은 이틀이 다 되었을 때 기한이 지나 취소되었습니다.
+
+```
+$ python3 $GOETHE monitor share_basket.goethe log_ok.jsonl
+로그 log_ok.jsonl: 수신 사건 4개, 송신 사건 7개를 기능 ShareBasket 와(과) 대조
+  위반 없음. 동작이 진술과 일치하고, 가정과 기한이 지켜졌습니다.
+결과: 통과. 'monitored' 증거를 장부에 기록했습니다.
+```
+
+`monitor`는 표대로 내보냈는지, 가정이 지켜졌는지, 그리고 `check`가 보지 않던 초의 수를 봅니다(8장 5절). 알림 뒤 20만 초가 지나서야 받아 간 기록(`log_late.jsonl`)은 L1을 어깁니다.
+
+```
+$ python3 $GOETHE monitor share_basket.goethe log_late.jsonl
+  발견  기한 L1 위반: b2 가 0s 의 PickupNotice 이후 172800초 안에 조건을 만족하지 못했습니다 (t=172800s 시점 상태 Ready)
+결과: 위반이 관측되었습니다.
+```
+
+위반이 관측된 기록은 지우거나 고치지 않습니다. 그것도 금지된 수리입니다(`goethe-lang/docs/guide-ai.md` 8절). 기록과 진술과 구현 가운데 무엇이 틀렸는지는 사람이 정합니다.
+
+## 6. audit
+
+`audit`은 문장마다 요구한 증거와 달성한 증거를 견줍니다. `audit`은 장부를 믿지 않습니다. 장부에 적힌 실행으로 `check`, `test`, `monitor`를 다시 돌려, 다시 만들어진 증거만 증거로 칩니다(`goethe-lang/docs/guide-ai.md` 3절).
+
+증거를 쌓는 차례대로 돌려 봅니다.
+
+```
+$ python3 $GOETHE check share_basket.goethe
+결과: 통과. 'checked up to pantry_small' 증거를 장부에 기록했습니다.
+$ python3 $GOETHE test share_basket.goethe --impl basket_service.py
+결과: 통과. 'tested 227520 cases' 증거를 구현 해시 c341a9ba6793 에 묶어 기록했습니다.
+$ python3 $GOETHE monitor share_basket.goethe log_ok.jsonl
+결과: 통과. 'monitored' 증거를 장부에 기록했습니다.
+$ python3 $GOETHE audit share_basket.goethe
+감사 보고: ShareBasket   진술 해시 cd8d47c7cf86   unapproved
+  문장      요구                상태  달성한 증거
+  lifecycle checked, tested     충족  [checked up to pantry_small; tested 227520 cases, basket_service.py@c341a9ba6793]
+  A1        monitored           충족  [monitored, log_ok.jsonl]
+  A2        assumed             신뢰  [증거 없음]
+  L1        checked, monitored  충족  [checked up to pantry_small; monitored, log_ok.jsonl]
+신뢰 목록
+  가정 2개: A1, A2   (그중 기계가 확인할 수 없는 것: A2)
+  위임 2개: D1, D2
+  관할 밖 2개: O1, O2
+  이 기능 밖의 문장에 기댄 것 1개 (확인하지 않음): I1 given Restock.I1
+  주의  승인되지 않은 진술입니다.
+결과: 실패. 승인되지 않은 진술입니다.
+```
+
+요구한 증거는 모두 충족되었습니다. A2는 `assumed`라서 충족이 아니라 신뢰로 나옵니다. 아래의 신뢰 목록은 검사가 닿지 않는 곳입니다. 가정, 위임, 관할 밖, 다른 기능에 넘긴 칸, 다른 기능의 문장에 기댄 것을 모아 둡니다. AI가 보고할 때 적는 "검사가 닿지 않는 곳"과 같은 것들입니다(`goethe-lang/docs/guide-ai.md` 9절). 진술을 승인하는 사람은 이 목록을 따로 읽습니다.
+
+감사는 아직 실패입니다. 진술이 승인되지 않았기 때문입니다. 승인은 13장에서 봅니다.
+
+위반이 관측된 기록이 장부에 있으면, 감사는 그 기록을 다시 대조해 위반을 찾고 실패합니다. 위반이 관측된 문장의 `monitored`는 다른 기록이 있어도 무효입니다. 가장 나쁜 결과가 이깁니다.
+
+```
+$ python3 $GOETHE check share_basket.goethe
+결과: 통과. 'checked up to pantry_small' 증거를 장부에 기록했습니다.
+$ python3 $GOETHE monitor share_basket.goethe log_ok.jsonl
+결과: 통과. 'monitored' 증거를 장부에 기록했습니다.
+$ python3 $GOETHE monitor share_basket.goethe log_late.jsonl
+결과: 위반이 관측되었습니다.
+$ python3 $GOETHE audit share_basket.goethe
+  위반  로그 log_late.jsonl 을(를) 다시 대조했더니 위반 1건이 관측됩니다(L1). 위반이 관측된 문장의 monitored 증거는 다른 로그가 있어도 무효입니다
+  L1        checked, monitored  미달  [checked up to pantry_small]
+```
+
+## 7. 요구할 수 없는 증거
+
+`proved`는 검사기에 없으므로 요구하면 미달로 남고, `assumed`는 `opaque` 가정 말고는 요구할 수 없습니다. I4와 I5에 그렇게 적어 봅니다.
+
+```
+  I4  for every basket in baskets: count of PickupNotice(basket) at most 1
+      requires proved
+  I5  for every basket in baskets in Draft: count of PickupNotice(basket) equals 0
+      requires assumed
+```
+
+검사: 통과합니다(종료 코드 0).
+
+```
+$ python3 $GOETHE check share_basket.goethe
+결과: 통과. 'checked up to pantry_small' 증거를 장부에 기록했습니다.
+$ python3 $GOETHE audit share_basket.goethe
+  I4        proved              미달  [checked up to pantry_small]
+  I5        assumed             미달  [checked up to pantry_small]
+  미달  I5: assumed 는 opaque 가정에만 요구할 수 있습니다. 이 문장은 증거 없이 믿고 넘기지 않습니다
+```
+
+`check`는 통과하지만 감사는 미달입니다. `requires`를 낮춰 감사를 통과시키는 것은 금지된 수리입니다(`goethe-lang/docs/guide-ai.md` 8절). 13장의 `diff`는 그런 변경을 "약화"로 따로 보여 줍니다.
+
+## 8. 정확한 규칙
+
+| 명령 | 꼴 | 쌓는 증거 |
+| --- | --- | --- |
+| `check` | `check <기능>` | `checked up to <범위>` |
+| `test` | `test <기능> --impl <구현.py>` | `tested <n> cases`. 구현의 해시에 묶입니다. 무작위 실행을 끈 실행(`--walks 0`이나 `--length 0`)은 감사가 치지 않습니다 |
+| `monitor` | `monitor <기능> <로그.jsonl>` | 위반이 없으면 로그가 시험한 문장에 `monitored` |
+| `audit` | `audit <기능>` | 쌓지 않습니다. 장부의 실행을 다시 돌려 요구와 견주고, 승인을 봅니다 |
+
+| 로그의 열쇠 | 뜻 |
+| --- | --- |
+| `t` | 시각(초) |
+| `dir` | `in`(받은 사건) 또는 `out`(내보낸 사건) |
+| `event` | 사건 이름 |
+| 대상의 소문자 이름(`basket`) | 인스턴스 |
+| 줄의 필드(`item`, `quantity`) | `per line` 사건의 줄 |
+
+## 9. 이 장의 요약
+
+- 증거는 `proved`, `checked`, `tested`, `monitored`, `assumed`의 다섯이고, 순서가 아니라 집합입니다. `proved`는 지금 없습니다.
+- 문장마다 요구하는 증거를 `requires`로 적고, 문장의 종류마다 요구할 수 있는 증거가 정해져 있습니다.
+- 달성한 증거는 명령이 장부에 기록하고, 장부는 진술과 구현의 해시에 묶입니다.
+- `test`는 구현을, `monitor`는 운영 기록을 진술과 견주고, `audit`은 장부를 다시 돌려 요구와 견줍니다.
+- 이 장의 파일은 `examples/ch12/`에 있습니다.
+
+## 10. 해 볼 것
+
+- 해 볼 것 12-1. 기록 `log_ok.jsonl`에서 `b2`의 `ItemGiven` 줄을 지우고 `monitor`를 돌리면 무엇이라고 할까요? 답은 부록 마에 있습니다.

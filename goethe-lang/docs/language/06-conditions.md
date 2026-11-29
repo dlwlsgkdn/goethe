@@ -1,0 +1,306 @@
+# 6장. 조건식
+
+조건식은 참이나 거짓이 되는 식입니다. 생애 주기 표의 `when` 칸, 어휘의 정의, 그리고 7장부터 볼 불변식, 기한, 예시가 모두 조건식을 씁니다. 이 장에서는 조건식의 낱말을 하나씩 봅니다. Goethe의 조건식은 기호 대신 낱말을 쓰고, 같은 뜻을 한 가지로만 씁니다. 그래서 낱말의 수가 적습니다.
+
+## 1. 이 장의 예를 돌리는 법
+
+이 장의 예는 기능 파일의 `always` 절에 문장으로 넣어 검사기에 묻습니다. `always` 절의 문장은 도달할 수 있는 모든 상태에서 참이어야 하는 조건입니다. 7장에서 자세히 다루고, 이 장에서는 그 뜻만 알면 됩니다. 검사기는 범위 안의 모든 상태에서 그 조건을 평가하고, 거짓이 되는 상태가 있으면 그곳에 이르는 사건열을 보여 줍니다.
+
+5장의 기능 파일에서 `always` 절의 `none`을 문장으로 바꿔 넣습니다.
+
+```
+always
+  I1  for every shelf in shelfs: shelf.set_aside at most shelf.on_hand
+```
+
+검사: 통과합니다(종료 코드 0).
+
+이 문장은 "모든 선반에서 떼어 둔 수는 선반에 있는 수를 넘지 않는다"는 뜻입니다. `shelfs`는 모든 선반의 모음이고, `for every … :`는 그 모음의 모든 원소에 대해 참이라는 양화입니다. 양화는 6절에서, 모음은 7절에서 자세히 봅니다. 문장마다 붙이는 증거의 요구(`requires`)는 7장부터 적고 그 뜻은 12장에서 봅니다. 이 장의 예에는 적지 않았습니다.
+
+## 2. 값과 이름
+
+조건식의 가장 작은 조각은 값입니다.
+
+- 정수: `0`, `1`, `172800`. 소수와 음수는 적을 수 없습니다.
+- 이름: 변수(`shelf`, `line`), 어휘의 `one of` 값(`Ready`), 범위의 인스턴스 이름(`b1`, `rice`).
+- 필드: `<이름>.<필드>`. `shelf.on_hand`는 그 선반의 `on_hand`입니다.
+- 찾기: `<엔티티의 소문자 이름> of <경로>`. 경로의 값을 이름으로 가진 인스턴스입니다. `shelf of line.item`은 그 줄의 품목(`rice` 따위)을 이름으로 가진 선반입니다. 범위 파일에서 선반의 `item`을 적지 않으면 선반 자신의 이름이 되므로(3장 4절), 그 품목의 선반을 찾게 됩니다.
+
+필드는 변수에 한 번만 붙입니다. 찾은 인스턴스에 바로 필드를 붙일 수는 없습니다.
+
+```
+always
+  I1  for every basket in baskets: for every line in basket.lines: line.quantity at most (shelf of line.item).on_hand
+```
+
+검사: 읽지 못합니다(종료 코드 2). `식을 해석하지 못했습니다 (해석되지 않은 부분이 남음)`
+
+찾은 인스턴스의 필드가 필요하면 그 인스턴스를 정의의 인자로 넘깁니다. 2장의 `line_fits(shelf of line.item, line)`이 그렇게 합니다. 정의 안에서는 인자 `shelf`에 필드를 붙일 수 있습니다. 다른 엔티티를 가리키는 필드(3장 5절의 `shelf.room`)의 값도 이름이라서, `shelf.room.floor`처럼 이으면 알 수 없는 필드라는 오류가 납니다. 그때도 `room of shelf.room`을 정의에 넘깁니다.
+
+식에 쓰는 이름은 영문자, 숫자, `_`로만 씁니다(2장 4절).
+
+## 3. 비교
+
+비교는 두 값을 낱말로 견줍니다.
+
+| 꼴 | 뜻 |
+| --- | --- |
+| `a at least b` | `a ≥ b` |
+| `a at most b` | `a ≤ b` |
+| `a more than b` | `a > b` |
+| `a less than b` | `a < b` |
+| `a equals b` | `a = b`. 수끼리도, 이름끼리도 견줍니다 |
+| `a between b and c inclusive` | `b ≤ a ≤ c` |
+| `a is one of X, Y` | a가 X나 Y 가운데 하나 |
+
+한계를 낱말로 적는 것은 설계의 읽기 규칙입니다(설계 문서 6절의 규칙 3). `between`은 양 끝을 포함하는 구간이고(결정 62), `inclusive`를 꼭 적습니다. 빼면 오류입니다.
+
+```
+always
+  I1  for every shelf in shelfs: shelf.set_aside between 0 and shelf.on_hand inclusive
+```
+
+검사: 통과합니다(종료 코드 0).
+
+```
+always
+  I1  for every shelf in shelfs: shelf.set_aside between 0 and shelf.on_hand
+```
+
+검사: 읽지 못합니다(종료 코드 2). `식을 해석하지 못했습니다 ('inclusive' 가 필요함)`
+
+`is one of`는 상태를 견줄 때 자주 씁니다. `basket.state is one of Ready, Collected`는 꾸러미가 그 두 상태 가운데 하나라는 뜻입니다. `is one of` 뒤의 이름에 오타가 있어도 검사기는 오류를 내지 않고, 그 이름과는 같지 않다고 봅니다(부록 라). 상태 이름은 눈으로 확인하십시오.
+
+## 4. 셈
+
+수끼리는 `+`와 `-`로 더하고 뺍니다. 곱셈과 나눗셈은 없습니다.
+
+```
+always
+  I1  for every shelf in shelfs: shelf.set_aside + shelf.given at most shelf.on_hand
+```
+
+검사: 통과합니다(종료 코드 0).
+
+```
+always
+  I1  for every shelf in shelfs: shelf.set_aside at most shelf.on_hand * 2
+```
+
+검사: 읽지 못합니다(종료 코드 2). `식을 해석하지 못했습니다 (해석되지 않은 부분이 남음)`
+
+뺄셈의 결과가 음수가 되면 검사가 실패합니다. 어휘의 정의에 쓴 뺄셈에는 음수가 되지 않는다는 근거를 `since`로 적어야 했습니다(2장 4절). 기능 파일의 식에 쓴 뺄셈은 근거를 적지 않지만, 탐색 중에 음수가 되면 실패합니다.
+
+## 5. and와 not
+
+`A and B`는 둘 다 참이라는 뜻이고, `not A`는 A가 거짓이라는 뜻입니다. `not`은 바로 뒤의 조각 하나에 붙고, `and`보다 단단히 묶입니다. 그래서 `not A and B`는 `(not A) and B`입니다. 묶음을 바꾸려면 괄호를 씁니다.
+
+Goethe에는 `or`가 없습니다.
+
+```
+always
+  I1  for every shelf in shelfs: shelf.set_aside at most shelf.on_hand or shelf.given equals 0
+```
+
+검사: 읽지 못합니다(종료 코드 2). `식을 해석하지 못했습니다 (해석되지 않은 부분이 남음)`
+
+"A이거나 B"가 필요하면 `not (not A and not B)`로 씁니다. 둘 다 거짓인 경우가 아니라는 뜻이니 같은 말입니다.
+
+```
+always
+  I1  for every shelf in shelfs: not (not shelf.set_aside equals 0 and not shelf.given equals 0)
+```
+
+검사: 통과합니다(종료 코드 0).
+
+이렇게 쓴 식은 읽기 어렵습니다. 자주 필요하면 어휘에 그 뜻의 정의를 두어 이름으로 부르는 편이 낫습니다(`goethe-lang/docs/guide-ai.md` 5절). 상태를 고르는 "이 상태이거나 저 상태"는 `is one of`가 맡습니다. `or`를 두지 않은 까닭은 설계 문서와 결정 기록에 적혀 있지 않습니다.
+
+## 6. 양화
+
+`for every <변수> in <모음>: <조건>`은 모음의 모든 원소에 대해 조건이 참이라는 뜻입니다. `for some <변수> in <모음>: <조건>`은 조건이 참인 원소가 하나라도 있다는 뜻입니다. 모음은 유한해야 하고, 범위 파일이 그 원소를 정합니다(설계 문서 6절의 규칙 5).
+
+콜론 뒤의 조건은 문장 끝까지 갑니다. 그래서 `for every`를 두 겹으로 쓰면 둘째는 첫째의 조건 안에 있습니다. 설계는 양화를 두 겹까지 허용합니다. 검사기는 세 겹도 받지만 두 겹을 넘기지 마십시오(부록 라).
+
+```
+always
+  I1  for some basket in baskets: basket.state is one of Draft
+```
+
+검사: 실패합니다(종료 코드 1). `[I1] 불변식이 깨집니다` `시나리오: Submit(b1) → Cancel(b2) → Cancel(b3)`
+
+"늘 신청서를 쓰는 중인 꾸러미가 하나는 있다"는 문장입니다. `b1`은 준비되고 `b2`와 `b3`은 물려져서 `Draft`에 남은 꾸러미가 없는 사건열에서 깨집니다. 검사기는 깨지는 곳에 이르는 가장 짧은 사건열을 보여 줍니다.
+
+## 7. 모음
+
+양화와 합이 도는 모음은 넷입니다.
+
+| 꼴 | 뜻 | 예 |
+| --- | --- | --- |
+| `<엔티티의 소문자 이름>s` | 그 엔티티의 모든 인스턴스 | `shelfs`, `baskets` |
+| `<…>s in <상태>, <상태>` | 그 상태에 있는 대상의 인스턴스. 생애 주기 대상에만 씁니다 | `baskets in Ready, Collected` |
+| `<목록 필드> of <모음>` | 모음의 인스턴스마다 그 목록을 이어 붙인 것 | `lines of baskets in Ready` |
+| `<변수>.<목록 필드>` | 한 인스턴스의 목록 | `basket.lines` |
+
+엔티티 모음의 이름은 소문자 이름 뒤에 `s`만 붙입니다. 영어의 복수형이 달라도 그렇습니다. `Shelf`의 모음은 `shelves`가 아니라 `shelfs`입니다.
+
+```
+always
+  I1  for every shelf in shelves: shelf.set_aside at most shelf.on_hand
+```
+
+검사: 읽지 못합니다(종료 코드 2). `알 수 없는 이름: shelves`
+
+## 8. whenever와 exactly when
+
+"A이면 B"는 `whenever A: B`로 씁니다. 한 방향 함의입니다. A가 거짓이면 문장은 참이고 B는 보지 않습니다. 일반적인 `if`는 없고, 함의는 이 두 낱말로만 씁니다(설계 문서 6절의 규칙 2).
+
+```
+always
+  I1  for every basket in baskets: whenever basket.state is one of Collected: count of PickupNotice(basket) equals 1
+```
+
+검사: 통과합니다(종료 코드 0).
+
+"받아 간 꾸러미에는 받으러 오라는 알림이 꼭 한 번 갔다"는 뜻입니다. `count of`는 10절에서 봅니다.
+
+"A와 B는 참거짓이 같다"는 `A exactly when B`로 씁니다. 양방향 함의입니다. 두 방향을 모두 요구하므로 `whenever`보다 강합니다. 위의 문장을 양방향으로 바꿔 "알림이 간 적이 있는 것은 꾸러미가 준비되었거나 받아 갔을 때이고, 그때뿐이다"라고 적어 봅니다.
+
+```
+always
+  I1  for every basket in baskets: count of PickupNotice(basket) at least 1 exactly when basket.state is one of Ready, Collected
+```
+
+검사: 실패합니다(종료 코드 1). `[I1] 불변식이 깨집니다` `시나리오: Submit(b1) → Cancel(b1)`
+
+검사기가 보여 주는 사건열은 `Submit(b1) → Cancel(b1)`입니다. 준비된 꾸러미를 물리면 알림은 이미 갔는데 상태는 `Cancelled`입니다. 양방향 문장은 이것을 막지만, 진술의 표는 이것을 허락합니다. 둘 중 어느 쪽이 의도인지는 사람이 정합니다. 요청이 한 방향만 말했다면 `whenever`로 쓰고, 두 방향을 말했다면 `exactly when`으로 씁니다(`goethe-lang/docs/guide-ai.md` 6절).
+
+`whenever`의 A와 `exactly when`의 양쪽은 `and`까지의 식입니다. `whenever`의 B는 양화처럼 문장 끝까지 갑니다. `exactly when`은 이어 쓰지 않습니다. `A exactly when B and C`는 `A exactly when (B and C)`이고, 다른 식과 함께 쓰려면 괄호로 묶습니다.
+
+## 9. 쓸 수 있는 자리
+
+`whenever`, `exactly when`, `between … inclusive`는 쓸 수 있는 자리가 정해져 있습니다(결정 62). `always`의 문장, `within`의 조건(8장), 예시의 `expect`(11장)입니다. 생애 주기 표의 `when` 칸에는 쓰지 않습니다. 그 칸은 `G`와 `not G`의 짝이기 때문입니다(5장 8절). 어휘의 정의와 효과에도 쓸 수 없습니다(2장 4절, 7절). 쓸 수 없는 자리에 쓰면 오류입니다.
+
+| 자리 | 쓸 수 있는 것 | 이름이 가리키는 것 |
+| --- | --- | --- |
+| `when` 칸 | 이 장의 모든 것. 다만 `whenever`, `exactly when`, `between`은 빼고, `count of`는 아래의 조건이 붙습니다 | `basket`은 지금 사건을 받은 꾸러미 |
+| 어휘의 정의 | 위와 같음 | 인자 |
+| `always`의 문장 | 모두 | 양화로 묶은 변수 |
+| `within`의 조건 | 모두 | 문장에 적은 변수(8장) |
+| `expect` | 모두 | 범위의 인스턴스 이름(11장) |
+
+`when` 칸과 어휘의 정의에 쓴 `count of`(10절)는, 같은 사건을 다른 곳이 이미 세고 있을 때만 읽힙니다. 검사기는 `always`의 문장, `within`의 조건, `expect`에 쓴 `count of`의 사건과, 가정, 타이머, 기한이 쓰는 사건만 셉니다. 5장의 표에서 신청을 한 번 거절당한 꾸러미는 다시 받지 않게 고쳐 보면 그것이 드러납니다.
+
+```
+  | 1  | Draft     | Submit         | count of Refused(basket) at most 0     | Ready     | ItemHeld per line, PickupNotice        |
+  | 2  | Draft     | Submit         | not count of Refused(basket) at most 0 | Draft     | Refused                                |
+```
+
+검사: 읽지 못합니다(종료 코드 2). `횟수를 추적하지 않는 사건: Refused`
+
+## 10. count of
+
+`count of <사건>(<인스턴스>)`는 생애 주기 대상의 인스턴스 하나에 그 사건이 지금까지 일어난 횟수입니다. 받은 사건도, 내보낸 사건도 셉니다. 상태 필드만으로는 알 수 없는 과거, 이를테면 "알림이 몇 번 갔는가"를 묻습니다.
+
+```
+always
+  I1  for every basket in baskets: count of PickupNotice(basket) at most 1
+```
+
+검사: 통과합니다(종료 코드 0).
+
+검사기는 횟수를 3까지만 셉니다(`goethe-lang/docs/guide-ai.md` 10절). 그래서 `at least`와 `less than`은 3보다 큰 수와, `at most`, `more than`, `equals`는 3 이상의 수와 견주면 `주의`를 냅니다. 센 횟수로 본 답과 실제 횟수로 본 답이 갈릴 수 있기 때문입니다. 거절(`Refused`)은 한 꾸러미에 몇 번이고 일어날 수 있어서, 횟수가 상한에 이른다는 `주의`도 함께 나옵니다.
+
+```
+always
+  I1  for every basket in baskets: count of Refused(basket) at most 5
+```
+
+검사: 통과합니다(종료 코드 0). `사건 횟수는 3 에서 멈추므로(포화) 'at most 5' 비교는 실제 횟수와 다를 수 있습니다`
+
+`observes`에 없는 사건의 횟수는 늘 0이고, 검사기가 `주의`를 냅니다. 사건 이름의 오타는 이렇게 드러납니다.
+
+```
+always
+  I1  for every basket in baskets: count of Thanks(basket) equals 0
+```
+
+검사: 통과합니다(종료 코드 0). `count of Thanks 의 사건 Thanks 이(가) observes 에 없어서 그 횟수는 늘 0 입니다`
+
+## 11. sum of
+
+`sum of <식> for <변수> in <모음> where <조건>`은 모음의 원소 가운데 조건이 참인 것마다 식의 값을 더한 수입니다. `where <조건>`은 빼도 됩니다. 2장에서 본 떼어 둔 수 `set_aside`가 무엇과 같아야 하는지를 합으로 적어 봅니다.
+
+```
+always
+  I1  for every shelf in shelfs: shelf.set_aside equals
+      sum of line.quantity for line in lines of baskets in Ready where line.item equals shelf.item
+```
+
+검사: 통과합니다(종료 코드 0).
+
+"선반에 떼어 둔 수는, 준비된 꾸러미들의 줄 가운데 그 선반의 품목인 줄의 수를 모두 더한 것과 같다"는 뜻입니다. 문장이 길어 둘째 줄로 이어 썼습니다(4장 3절).
+
+`where`의 조건은 뒤의 `and`와 `exactly when`까지 가져갑니다. 조건이 비교 없이 끝나면 뒤의 비교까지 가져갑니다. 그래서 합을 다른 것과 견주거나 합 뒤에 다른 식을 이을 때는 `( sum of … )`처럼 합을 괄호로 묶으십시오.
+
+```
+always
+  I1  for every shelf in shelfs: (sum of line.quantity for line in lines of baskets in Ready where line.item equals shelf.item) equals shelf.set_aside
+```
+
+검사: 통과합니다(종료 코드 0).
+
+## 12. 정의 부르기
+
+어휘의 정의는 `<정의>(<식>, <식>)`으로 부릅니다. 결과 타입이 `yes or no`인 정의는 조건으로, 수 타입인 정의는 수로 쓰입니다. 5장의 `when` 칸이 `fits(basket)`을 불렀습니다. 같은 정의를 불변식에서 불러 "준비된 꾸러미는 늘 다 떼어 둘 수 있다"고 적으면 어떻게 될까요?
+
+```
+always
+  I1  for every basket in baskets in Ready: fits(basket)
+```
+
+검사: 실패합니다(종료 코드 1). `[I1] 불변식이 깨집니다` `시나리오: Submit(b1)`
+
+`Submit(b1)` 한 번에 깨집니다. `fits`는 "아직 떼어 두지 않은 물건으로 이 꾸러미를 채울 수 있는가"를 묻는데, 준비된 꾸러미의 물건은 이미 떼어져 있으니 그 수만큼 덜 남아 있습니다. 정의의 이름만 보고 뜻을 짐작하지 말고 본문을 읽어야 하는 까닭입니다.
+
+## 13. 비교가 빠진 조건
+
+조건이 와야 할 자리에 비교 없이 수를 적으면, 검사기는 0이 아닌 수를 참으로 봅니다. 오류가 나지 않으므로 직접 확인하십시오(부록 라).
+
+```
+always
+  I1  for every shelf in shelfs: shelf.set_aside
+```
+
+검사: 실패합니다(종료 코드 1). `[I1] 불변식이 깨집니다`
+
+처음 상태에서 `set_aside`가 0이라 거짓으로 보았습니다. 쓴 사람은 아마 무엇과 견주려 했을 것입니다. 정의에서는 결과 타입이 이런 실수를 잡아 주었습니다(2장 4절).
+
+## 14. 정확한 규칙
+
+느슨하게 묶이는 것부터 적었습니다. 아래 단계는 위 단계의 재료입니다. 전체 문법은 부록 가에 있습니다.
+
+| 단계 | 꼴 | 규칙 |
+| --- | --- | --- |
+| 양화 | `for every <변수> in <모음>: <조건>`, `for some …` | 콜론 뒤는 문장 끝까지 갑니다 |
+| 한 방향 함의 | `whenever <곱>: <조건>` | B는 문장 끝까지 갑니다 |
+| 양방향 함의 | `<곱> exactly when <곱>` | 이어 쓰지 않습니다 |
+| 곱 | `<부정> and <부정>` | |
+| 부정 | `not <부정>` | |
+| 비교 | `at least`, `at most`, `more than`, `less than`, `equals`, `between … and … inclusive`, `is one of …` | 하나만 씁니다 |
+| 식 | `<항> + <항> - <항>` | 곱셈, 나눗셈은 없습니다 |
+| 항 | 정수, `( <조건> )`, 이름, `<이름>.<필드>`, `<정의>(<식>, …)`, `count of <사건>(<식>)`, `sum of …`, `<엔티티> of <경로>` | 필드는 한 번만 붙입니다 |
+
+`or`, 곱셈, 나눗셈, 소수, 음수는 없습니다. `whenever`, `exactly when`, `between`은 `always`, `within`, `expect`에만 씁니다.
+
+## 15. 이 장의 요약
+
+- 비교는 낱말로 적습니다. `between`에는 `inclusive`를 꼭 적습니다.
+- `and`와 `not`이 있고 `or`는 없습니다. `not (not A and not B)`로 씁니다.
+- 양화는 유한한 모음 위에서만 돌고, 모음의 이름은 소문자 이름에 `s`를 붙입니다.
+- 함의는 `whenever`(한 방향)와 `exactly when`(양방향)뿐이고, 쓸 수 있는 자리가 정해져 있습니다.
+- `count of`는 사건의 횟수를 3까지 세고, `sum of`는 모음 위의 합입니다. 합은 괄호로 묶어 견줍니다.
+
+## 16. 해 볼 것
+
+- 해 볼 것 6-1. "취소된 꾸러미에는 물건을 내준 적이 없다"를 `count of`로 적어 보십시오. 답은 부록 마에 있습니다.
+- 해 볼 것 6-2. "꾸러미가 준비되었거나 받아 갔다"를 `or` 없이 두 가지로 적어 보십시오. 답은 부록 마에 있습니다.

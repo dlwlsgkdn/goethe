@@ -1,0 +1,52 @@
+vocabulary Pantry                          owner: human
+
+type Count is integer, at least 0
+
+-- 선반. 품목마다 하나다.
+entity Shelf
+  item      : Item
+  on_hand   : Count
+  set_aside : Count
+  given     : Count
+
+-- 꾸러미의 한 줄. 품목 하나와 그 수다.
+entity Line
+  item     : Item
+  quantity : Count
+
+-- 꾸러미 신청.
+entity Basket
+  lines : list of Line
+  state : one of Draft, Ready, Collected, Cancelled
+
+-- 선반에서 아직 아무에게도 떼어 두거나 내주지 않은 수.
+define free(shelf) : Count
+  is shelf.on_hand - shelf.set_aside - shelf.given
+  since ShareBasket.I1
+
+-- 이 줄을 이 선반에서 더 떼어 둘 수 있다.
+define line_fits(shelf, line) : yes or no
+  is free(shelf) at least line.quantity
+
+-- 이 꾸러미의 모든 줄을 떼어 둘 수 있다.
+define fits(basket) : yes or no
+  is for every line in basket.lines: line_fits(shelf of line.item, line)
+
+-- 받는 사건
+event Submit(basket)
+event Cancel(basket)
+event Collect(basket)
+event PickupExpired(basket)
+
+-- 내보내는 사건
+event PickupNotice(basket)
+event Refused(basket)
+
+event ItemHeld(basket, line)
+  effect: shelf of line.item set_aside increases by line.quantity
+
+event ItemFreed(basket, line)
+  effect: shelf of line.item set_aside decreases by line.quantity
+
+event ItemGiven(basket, line)
+  effect: shelf of line.item given increases by line.quantity

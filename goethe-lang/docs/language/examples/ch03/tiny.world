@@ -1,0 +1,3 @@
+world pantry_tiny
+  shelf rice: on_hand 1
+  basket b1: rice x 1

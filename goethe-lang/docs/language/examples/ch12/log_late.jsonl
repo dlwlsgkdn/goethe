@@ -1,0 +1,6 @@
+{"t": 0, "dir": "in", "event": "Submit", "basket": "b2"}
+{"t": 0, "dir": "out", "event": "ItemHeld", "basket": "b2", "item": "rice", "quantity": 1}
+{"t": 0, "dir": "out", "event": "PickupNotice", "basket": "b2"}
+{"t": 200000, "dir": "in", "event": "Collect", "basket": "b2"}
+{"t": 200000, "dir": "out", "event": "ItemFreed", "basket": "b2", "item": "rice", "quantity": 1}
+{"t": 200000, "dir": "out", "event": "ItemGiven", "basket": "b2", "item": "rice", "quantity": 1}
