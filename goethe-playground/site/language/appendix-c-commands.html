@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<title>부록 다. 명령과 선택과 종료 코드 · Goethe 언어 안내서 · Goethe 가제본</title>
+<!--
+  press/build.py 가 goethe-lang/docs/language/appendix-c-commands.md 의 1–47행에서 찍었다. 원고는 고치지 않는다.
+  손으로 고치지 않는다. 고칠 것은 press/markdown.py, press/build.py, static/book.css 다.
+  차례는 goethe-lang/docs/language/README.md 의 차례 표에서 짓는다. 살아 있는 도판은 없다.
+-->
+<link rel="preload" href="../fonts/GoetheMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../static/book.css">
+</head>
+<body>
+<header class="runhead">
+  <div class="wrap full">
+    <p class="l"><span class="book">Goethe 언어 안내서 · </span><span class="ch">부록 다. 명령과 선택과 종료 코드</span></p>
+    <p class="r"><a href="./">차례</a> · <a href="#colophon">판</a></p>
+  </div>
+</header>
+<main>
+<article class="wrap prose sheet guide language" id="language" data-src="goethe-lang/docs/language/appendix-c-commands.md:1-47">
+<h1>부록 다. 명령과 선택과 종료 코드</h1>
+<nav class="toc" aria-label="이 쪽의 차례"><ol><li><a href="#s1">1. 명령</a></li><li><a href="#s2">2. 선택</a></li><li><a href="#s3">3. 종료 코드</a></li><li><a href="#s4">4. 파일</a></li></ol></nav>
+<p>검사기는 <code translate="no">python3 goethe.py &lt;명령&gt; &lt;인자&gt;</code>로 부릅니다. 이 안내서에서는 <code translate="no">python3 $GOETHE &lt;명령&gt; &lt;인자&gt;</code>로 적었습니다(1장 1절). 명령의 인자와 선택은 검사기의 명령줄 정의(<code lang="en" translate="no">goethe-lang/prototype/goethe_lang/cli.py</code>의 <code lang="en" translate="no">arg_parser</code>)에서 옮겼습니다. <code translate="no">python3 $GOETHE &lt;명령&gt; --help</code>가 같은 것을 보여 줍니다.</p>
+<h2 id="s1"><span class="no">1.</span> 명령</h2>
+<div class="scroll"><table class="tb"><thead><tr><th scope="col">명령</th><th scope="col">꼴</th><th scope="col">하는 일</th><th scope="col">장</th></tr></thead><tbody><tr><th scope="row" data-label="명령"><code lang="en" translate="no">check</code></th><td data-label="꼴"><code translate="no">check &lt;기능&gt;</code></td><td data-label="하는 일">닫힘 검사, 유한 범위 탐색, 행별 시나리오, 예시. 통과하면 <code translate="no">checked up to &lt;범위&gt;</code>를 장부에 적습니다</td><td data-label="장">1장, 5장</td></tr><tr><th scope="row" data-label="명령"><code lang="en" translate="no">test</code></th><td data-label="꼴"><code translate="no">test &lt;기능&gt; --impl &lt;구현.py&gt;</code></td><td data-label="하는 일">구현을 별도 프로세스에서 돌려 진술과 대조합니다. 통과하면 <code lang="en" translate="no">tested &lt;n&gt; cases</code>를 구현의 해시에 묶어 적습니다</td><td data-label="장">12장</td></tr><tr><th scope="row" data-label="명령"><code lang="en" translate="no">questions</code></th><td data-label="꼴"><code translate="no">questions &lt;기능&gt;</code></td><td data-label="하는 일">진술을 한 군데씩 바꿔 사람이 답할 판별 질문을 뽑습니다</td><td data-label="장">11장</td></tr><tr><th scope="row" data-label="명령"><code lang="en" translate="no">diff</code></th><td data-label="꼴"><code translate="no">diff &lt;이전 기능&gt; &lt;새 기능&gt;</code></td><td data-label="하는 일">두 진술의 의미 diff입니다</td><td data-label="장">13장</td></tr><tr><th scope="row" data-label="명령"><code lang="en" translate="no">monitor</code></th><td data-label="꼴"><code translate="no">monitor &lt;기능&gt; &lt;로그.jsonl&gt;</code></td><td data-label="하는 일">운영 기록을 진술과 대조합니다. 위반이 없으면 기록이 시험한 문장에 <code lang="en" translate="no">monitored</code>를 적습니다</td><td data-label="장">12장</td></tr><tr><th scope="row" data-label="명령"><code lang="en" translate="no">audit</code></th><td data-label="꼴"><code translate="no">audit &lt;기능&gt;</code></td><td data-label="하는 일">장부의 실행을 다시 돌려 요구한 증거와 견주고, 승인을 봅니다</td><td data-label="장">12장, 13장</td></tr></tbody></table></div>
+<h2 id="s2"><span class="no">2.</span> 선택</h2>
+<div class="scroll"><table class="tb"><thead><tr><th scope="col">선택</th><th scope="col">붙는 명령</th><th scope="col">뜻</th></tr></thead><tbody><tr><th scope="row" data-label="선택"><code translate="no">--world &lt;범위&gt;</code></th><td data-label="붙는 명령">모두</td><td data-label="뜻">범위 파일. 주지 않으면 기능 파일과 같은 폴더의 <code lang="en" translate="no">small.world</code>입니다</td></tr><tr><th scope="row" data-label="선택"><code lang="en" translate="no">--max-states &lt;n&gt;</code></th><td data-label="붙는 명령"><code lang="en" translate="no">check</code>, <code lang="en" translate="no">test</code>, <code lang="en" translate="no">questions</code>, <code lang="en" translate="no">diff</code></td><td data-label="뜻">탐색할 상태의 상한. 기본은 200000입니다. 걸리면 <code lang="en" translate="no">check</code>와 <code lang="en" translate="no">test</code>는 실패(1), <code lang="en" translate="no">questions</code>와 <code lang="en" translate="no">diff</code>는 2로 끝납니다</td></tr><tr><th scope="row" data-label="선택"><code lang="en" translate="no">--json</code></th><td data-label="붙는 명령">모두</td><td data-label="뜻">결과를 JSON으로 찍습니다. 종료 코드는 같고, 3만 다릅니다(아래)</td></tr><tr><th scope="row" data-label="선택"><code translate="no">--impl &lt;구현.py&gt;</code></th><td data-label="붙는 명령"><code lang="en" translate="no">test</code></td><td data-label="뜻">구현 파일. 꼭 줍니다</td></tr><tr><th scope="row" data-label="선택"><code lang="en" translate="no">--walks &lt;n&gt;</code></th><td data-label="붙는 명령"><code lang="en" translate="no">test</code></td><td data-label="뜻">무작위 실행의 횟수. 기본 2000. 0이면 감사가 <code lang="en" translate="no">tested</code>로 치지 않습니다</td></tr><tr><th scope="row" data-label="선택"><code lang="en" translate="no">--length &lt;n&gt;</code></th><td data-label="붙는 명령"><code lang="en" translate="no">test</code></td><td data-label="뜻">무작위 실행 한 번의 최대 걸음. 기본 60. 0이면 감사가 <code lang="en" translate="no">tested</code>로 치지 않습니다</td></tr><tr><th scope="row" data-label="선택"><code lang="en" translate="no">--seed &lt;n&gt;</code></th><td data-label="붙는 명령"><code lang="en" translate="no">test</code></td><td data-label="뜻">무작위 실행의 씨앗. 기본 0</td></tr></tbody></table></div>
+<h2 id="s3"><span class="no">3.</span> 종료 코드</h2>
+<div class="scroll"><table class="tb"><thead><tr><th scope="col">코드</th><th scope="col">뜻</th></tr></thead><tbody><tr><th scope="row" data-label="코드">0</th><td data-label="뜻">통과</td></tr><tr><th scope="row" data-label="코드">1</th><td data-label="뜻">실패. <code lang="en" translate="no">diff</code>의 약화와 예시 충돌, <code lang="en" translate="no">audit</code>의 미달, <code lang="en" translate="no">monitor</code>의 위반도 여기입니다</td></tr><tr><th scope="row" data-label="코드">2</th><td data-label="뜻">파일이나 식을 읽지 못했거나 평가하지 못했습니다. 명령의 인자 오류도 여기입니다</td></tr><tr><th scope="row" data-label="코드">3</th><td data-label="뜻">검사기가 메시지를 달지 못한 예외입니다. <code lang="en" translate="no">--json</code>에서만 나옵니다. 사람용 출력에서는 Traceback이 나오고 종료 코드가 1이라 실패와 구별되지 않습니다</td></tr></tbody></table></div>
+<h2 id="s4"><span class="no">4.</span> 파일</h2>
+<div class="scroll"><table class="tb"><thead><tr><th scope="col">파일</th><th scope="col">누가 쓰는가</th><th scope="col">뜻</th></tr></thead><tbody><tr><th scope="row" data-label="파일">어휘 <code lang="en" translate="no">.goethe</code></th><td data-label="누가 쓰는가">사람</td><td data-label="뜻">첫 줄이 <code translate="no">vocabulary &lt;이름&gt;</code>. 기능 파일과 같은 폴더에 둡니다</td></tr><tr><th scope="row" data-label="파일">범위 <code lang="en" translate="no">.world</code></th><td data-label="누가 쓰는가">사람</td><td data-label="뜻"><code lang="en" translate="no">--world</code>로 주거나 같은 폴더의 <code lang="en" translate="no">small.world</code></td></tr><tr><th scope="row" data-label="파일">기능 <code lang="en" translate="no">.goethe</code></th><td data-label="누가 쓰는가">AI가 쓰고 사람이 승인</td><td data-label="뜻">첫 줄이 <code translate="no">feature &lt;이름&gt; uses &lt;어휘&gt;</code></td></tr><tr><th scope="row" data-label="파일">구현 <code lang="en" translate="no">.py</code></th><td data-label="누가 쓰는가">AI</td><td data-label="뜻"><code lang="en" translate="no">Service</code> 클래스 하나(12장 4절)</td></tr><tr><th scope="row" data-label="파일">운영 기록 <code lang="en" translate="no">.jsonl</code></th><td data-label="누가 쓰는가">운영 중인 시스템</td><td data-label="뜻">한 줄에 사건 하나(12장 5절)</td></tr><tr><th scope="row" data-label="파일">장부 <code lang="en" translate="no">.goethe-evidence.json</code></th><td data-label="누가 쓰는가">명령</td><td data-label="뜻">손으로 고치지 않습니다</td></tr><tr><th scope="row" data-label="파일">승인 기록(기능 파일 이름의 <code lang="en" translate="no">.goethe</code>를 <code lang="en" translate="no">.approval</code>로 바꾼 것)</th><td data-label="누가 쓰는가">사람</td><td data-label="뜻">승인한 진술의 해시(13장 1절)</td></tr></tbody></table></div>
+<nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="appendix-b-words.html"><span class="dir">앞 쪽</span> 부록 나. 예약된 낱말</a><a class="next" rel="next" href="appendix-d-limits.html"><span class="dir">다음 쪽</span> 부록 라. 지금 없는 것과 검사기가 보지 않는 것</a></nav>
+<footer class="colophon" id="colophon">
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/appendix-c-commands.md</code> 1–47행 (파일의 sha256 <code lang="en" translate="no">90856576a70d</code>)</p>
+</footer>
+</article>
+</main>
+</body>
+</html>

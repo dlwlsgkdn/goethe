@@ -7,7 +7,7 @@
     ]
   },
   "basis": {
-    "chars": 642,
+    "chars": 739,
     "manuscript": "goethe-lang/docs/guide-human.md",
     "pages": [
       "goethe-playground/site/answers.html",
@@ -30,16 +30,37 @@
       "goethe-playground/site/colophon.html",
       "goethe-playground/site/guide-ai.html",
       "goethe-playground/site/index.html",
+      "goethe-playground/site/language/00-preface.html",
+      "goethe-playground/site/language/01-getting-started.html",
+      "goethe-playground/site/language/02-vocabulary.html",
+      "goethe-playground/site/language/03-world.html",
+      "goethe-playground/site/language/04-feature-file.html",
+      "goethe-playground/site/language/05-lifecycle.html",
+      "goethe-playground/site/language/06-conditions.html",
+      "goethe-playground/site/language/07-invariants.html",
+      "goethe-playground/site/language/08-deadlines.html",
+      "goethe-playground/site/language/09-assumptions.html",
+      "goethe-playground/site/language/10-boundaries.html",
+      "goethe-playground/site/language/11-examples.html",
+      "goethe-playground/site/language/12-evidence.html",
+      "goethe-playground/site/language/13-changes.html",
+      "goethe-playground/site/language/14-mistakes.html",
+      "goethe-playground/site/language/appendix-a-grammar.html",
+      "goethe-playground/site/language/appendix-b-words.html",
+      "goethe-playground/site/language/appendix-c-commands.html",
+      "goethe-playground/site/language/appendix-d-limits.html",
+      "goethe-playground/site/language/appendix-e-answers.html",
+      "goethe-playground/site/language/index.html",
       "goethe-playground/site/reading.html",
       "goethe-playground/site/vocabulary.html"
     ],
-    "printed": 630,
+    "printed": 728,
     "samples": "살아 있는 도판의 견본(goethe-playground/site/engine/selftest.json 의 plates)",
     "scripts": [
       "goethe-playground/static/book.js"
     ]
   },
-  "bytes": 1115704,
+  "bytes": 1265064,
   "display": "swap",
   "family": "Noto Serif KR",
   "ofl": {
@@ -93,6 +114,36 @@
       "key": "38",
       "sha256": "affc5d9d69498ada0f66a16232eda4224901166ec37a9653eaca309820761953",
       "unicodeRange": "U+be56,U+be58,U+be5c-be5f,U+be62-be63,U+be65-be67,U+be69-be74,U+be76-be7b,U+be7e-be7f,U+be81-be8e,U+be90,U+be92-bea7,U+bea9-becf,U+bed2-bed3,U+bed5-bed6,U+bed9-bee3,U+bee6-bf06"
+    },
+    {
+      "bytes": 54704,
+      "cmap": [
+        "0020-0022 00A0 BAE6-BAFB BAFD-BB17 BB19-BB33 BB37 BB39-BB3A BB3D-BB43 BB45-BB46 BB48 BB4A-BB4F BB51-BB53 BB55-BB57 BB59-BB62 BB64-BB8F"
+      ],
+      "file": "noto-serif-kr-43-wght-normal.woff2",
+      "key": "43",
+      "sha256": "c8fb3ac22e7ea84b73126e2b4d5468ed469a7c5e125328ac355702da5e3f6e9f",
+      "unicodeRange": "U+bae6-bafb,U+bafd-bb17,U+bb19-bb33,U+bb37,U+bb39-bb3a,U+bb3d-bb43,U+bb45-bb46,U+bb48,U+bb4a-bb4f,U+bb51-bb53,U+bb55-bb57,U+bb59-bb62,U+bb64-bb8f"
+    },
+    {
+      "bytes": 51136,
+      "cmap": [
+        "0020-0022 00A0 B6A7-B6AA B6AC-B6B0 B6B2-B6EF B6F1-B727 B72A-B72B B72D-B72E B731-B737 B739-B73A B73C-B743 B745-B74C"
+      ],
+      "file": "noto-serif-kr-49-wght-normal.woff2",
+      "key": "49",
+      "sha256": "64dd111ed00c36a94c199ef84841315fcb3a50edd46f594e5008a36736e88c13",
+      "unicodeRange": "U+b6a7-b6aa,U+b6ac-b6b0,U+b6b2-b6ef,U+b6f1-b727,U+b72a-b72b,U+b72d-b72e,U+b731-b737,U+b739-b73a,U+b73c-b743,U+b745-b74c"
+    },
+    {
+      "bytes": 43520,
+      "cmap": [
+        "0020-0022 00A0 B55F B562-B583 B585-B59F B5A2-B5A3 B5A5-B5A7 B5A9-B5B2 B5B5-B5BA B5BD-B604"
+      ],
+      "file": "noto-serif-kr-51-wght-normal.woff2",
+      "key": "51",
+      "sha256": "33514b4e1a72414c81a8af217c88f1c3c5cfcac61764665e9b53adcae1cb0407",
+      "unicodeRange": "U+b55f,U+b562-b583,U+b585-b59f,U+b5a2-b5a3,U+b5a5-b5a7,U+b5a9-b5b2,U+b5b5-b5ba,U+b5bd-b604"
     },
     {
       "bytes": 45404,

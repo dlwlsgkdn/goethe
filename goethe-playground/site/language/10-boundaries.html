@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<title>10장. 위임과 관할 밖과 policy · Goethe 언어 안내서 · Goethe 가제본</title>
+<!--
+  press/build.py 가 goethe-lang/docs/language/10-boundaries.md 의 1–86행에서 찍었다. 원고는 고치지 않는다.
+  손으로 고치지 않는다. 고칠 것은 press/markdown.py, press/build.py, static/book.css 다.
+  차례는 goethe-lang/docs/language/README.md 의 차례 표에서 짓는다. 살아 있는 도판은 없다.
+-->
+<link rel="preload" href="../fonts/GoetheMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../static/book.css">
+</head>
+<body>
+<header class="runhead">
+  <div class="wrap full">
+    <p class="l"><span class="book">Goethe 언어 안내서 · </span><span class="ch">10장. 위임과 관할 밖과 policy</span></p>
+    <p class="r"><a href="./">차례</a> · <a href="#colophon">판</a></p>
+  </div>
+</header>
+<main>
+<article class="wrap prose sheet guide language" id="language" data-src="goethe-lang/docs/language/10-boundaries.md:1-86">
+<h1>10장. 위임과 관할 밖과 policy</h1>
+<nav class="toc" aria-label="이 쪽의 차례"><ol><li><a href="#s1">1. 진술은 구현을 하나로 정하지 않는다</a></li><li><a href="#s2">2. delegated</a></li><li><a href="#s3">3. outside</a></li><li><a href="#s4">4. 다른 기능에 넘기기</a></li><li><a href="#s5">5. policy</a></li><li><a href="#s6">6. 이 장의 진술</a></li><li><a href="#s7">7. 정확한 규칙</a></li><li><a href="#s8">8. 이 장의 요약</a></li></ol></nav>
+<p>진술은 모든 것을 정하지 않습니다. 구현이 마음대로 골라도 되는 것이 있고, 요구는 있지만 이 언어로 판정할 수 없는 것이 있고, 다른 기능이 맡는 것이 있습니다. 이 장에서는 그 경계를 적는 세 가지와, 아직 구현되지 않은 절 <code lang="en" translate="no">policy</code>를 봅니다.</p>
+<h2 id="s1"><span class="no">1.</span> 진술은 구현을 하나로 정하지 않는다</h2>
+<p>Goethe의 완결성은 구현을 하나로 정하는 것이 아니라 관찰할 수 있는 동작에 대한 닫힘입니다(결정 5). 상태와 사건의 모든 칸에 결과가 있으면 진술은 닫혀 있고, 그 결과를 내는 구현은 여럿일 수 있습니다. 결정 기록은 그 까닭을 이렇게 적습니다. 구현까지 정하는 강한 완결성은 쉽지 않고, 닫힘은 사람이 감당할 크기의 진술과 함께 갈 수 있다는 것입니다.</p>
+<p>진술이 정하지 않은 것도 말하지 않고 두지 않고, 정하지 않았다고 낱말로 적습니다. 머리말 5절의 기본값 없음 규칙입니다.</p>
+<h2 id="s2"><span class="no">2.</span> delegated</h2>
+<p><code lang="en" translate="no">delegated</code>는 구현이 어떻게 정해도 좋은 것과 그 한계를 적습니다(설계 문서 9절). 나눔 창고에서 꾸러미의 줄이 둘이면 <code lang="en" translate="no">ItemHeld</code>도 둘 나갑니다. 그 둘이 어느 차례로 나가는지는 진술이 정하지 않습니다. 꾸러미와 선반을 어떻게 저장하는지도 마찬가지입니다.</p>
+<div class="scroll"><pre class="code" lang="en" translate="no"><code>delegated
+  D1  order of ItemHeld events for the lines of one Submit: any order
+  D2  how baskets and shelves are stored: free
+</code></pre></div>
+<p class="verdict">검사: 통과합니다(종료 코드 0).</p>
+<p>문장은 <code translate="no">&lt;맡기는 것&gt;: &lt;그 한계&gt;</code> 꼴로 적습니다. 검사기는 이 절의 글을 해석하지 않고 번호만 봅니다. 구현을 만든 AI는 위임된 항목마다 자기가 고른 것을 보고하고, 사람은 그것을 문장으로 끌어올리거나 위임으로 남깁니다(설계 문서 9절).</p>
+<h2 id="s3"><span class="no">3.</span> outside</h2>
+<p><code lang="en" translate="no">outside</code>는 요구는 있지만 이 언어 밖에서 측정으로 다루는 것과, 그것을 다루는 곳을 적습니다(설계 문서 9절). Goethe는 사건 기록에서 참과 거짓을 가를 수 있는 요구만 진술합니다(결정 10). 응답 시간의 분포, 처리량, 비용, 가용성은 그렇게 가를 수 없으므로 진술하지 않고, 어디서 재는지만 가리킵니다.</p>
+<div class="scroll"><pre class="code" lang="en" translate="no"><code>outside
+  O1  how people hear of PickupNotice (text message, phone call, a note at the desk):
+      the notification service of the pantry
+  O2  latency, throughput, cost, availability: load tests of the desk app
+</code></pre></div>
+<p class="verdict">검사: 통과합니다(종료 코드 0).</p>
+<p>O1은 4장에서 적은 것입니다. 알림이 문자로 가는지 전화로 가는지는 알림을 맡은 쪽이 정합니다. O2는 성능과 비용입니다. 성능과 비용은 늘 <code lang="en" translate="no">outside</code>에 둡니다. <code lang="en" translate="no">delegated</code>에 두면 모든 검사를 통과하는 느린 구현도 허락되기 때문입니다(설계 문서 9절, 결정 10).</p>
+<p>경계를 긋는 기준은 기능과 비기능이 아니라 판정할 수 있느냐입니다(설계 문서 3절). 기한, 외부 호출의 횟수, 권한은 흔히 비기능으로 분류되지만 사건 기록에서 판정할 수 있으므로 진술합니다. 8장의 기한 L1이 그 예입니다. 판정할 수 있는 요구를 <code lang="en" translate="no">delegated</code>나 <code lang="en" translate="no">outside</code>로 옮겨 검사를 피하는 것은 금지된 수리입니다(<code lang="en" translate="no">goethe-lang/docs/guide-ai.md</code> 8절).</p>
+<h2 id="s4"><span class="no">4.</span> 다른 기능에 넘기기</h2>
+<p>기능 하나는 엔티티 하나의 생애만 다룹니다. 다른 기능이 맡을 일은 두 가지로 드러냅니다. 하나는 5장 7절에서 본 <code translate="no">handled by &lt;기능&gt;</code>입니다. 생애 주기 표의 칸 하나를 다른 기능에 넘깁니다. 다른 하나는 7장 4절에서 본 <code translate="no">given &lt;기능&gt;.&lt;문장 번호&gt;</code>입니다. 불변식이 다른 기능의 문장에 기댑니다.</p>
+<p>두 가지 모두 검사기는 꼴만 봅니다. 넘겨받는 기능이나 기댄 문장이 정말 있는지는 보지 않습니다(설계 문서 13절의 "기능 사이의 합성"). 그래서 감사(<code lang="en" translate="no">audit</code>)는 넘긴 칸과 기댄 문장을 신뢰 목록에 따로 늘어놓고(12장), 진술을 읽는 사람은 그 목록을 따로 확인합니다. 주문 접수 예시(<code lang="en" translate="no">goethe-lang/prototype/place_order.goethe</code>)의 행 8은 결제된 주문의 취소를 환불 기능에 넘기고, I1은 재고 기능의 문장에 기댑니다. 이 안내서를 다 읽은 뒤에 그 파일을 읽어 보십시오.</p>
+<h2 id="s5"><span class="no">5.</span> policy</h2>
+<p>설계에는 입력 조건에서 결과를 정하는 결정표 <code lang="en" translate="no">policy</code>가 있습니다(설계 문서 4절). 닫힘 검사는 결정표에 빈틈과 겹침이 없는지 보게 되어 있습니다(설계 문서 8절). 그러나 지금의 검사기는 결정표를 구현하지 않았고, <code lang="en" translate="no">policy</code> 절에는 <code lang="en" translate="no">none</code>만 적을 수 있습니다.</p>
+<div class="scroll"><pre class="code" lang="en" translate="no"><code>policy
+  | # | when         | result  |
+  | 1 | fits(basket) | accept  |
+</code></pre></div>
+<p class="verdict">검사: 읽지 못합니다(종료 코드 2). <code translate="no">policy 결정표는 아직 지원하지 않습니다. 지금은 none 이라고만 적을 수 있습니다.</code></p>
+<p>결정표가 꼭 필요하다고 느끼면 진술을 억지로 맞추지 말고 사람에게 알립니다(<code lang="en" translate="no">goethe-lang/docs/guide-ai.md</code> 8절). 결정표는 부록 라의 "지금 없는 것"에 함께 적어 두었습니다.</p>
+<h2 id="s6"><span class="no">6.</span> 이 장의 진술</h2>
+<p>9장의 기능에 <code lang="en" translate="no">delegated</code> 둘과 <code lang="en" translate="no">outside</code> 하나를 더한 것입니다. 파일은 <code lang="en" translate="no">examples/ch10/</code>에 있습니다.</p>
+<div class="scroll"><pre class="code" translate="no"><code>$ python3 $GOETHE check share_basket.goethe
+결과: 통과. 'checked up to pantry_small' 증거를 장부에 기록했습니다.
+</code></pre></div>
+<h2 id="s7"><span class="no">7.</span> 정확한 규칙</h2>
+<div class="scroll"><table class="tb"><thead><tr><th scope="col">자리</th><th scope="col">꼴</th><th scope="col">규칙</th></tr></thead><tbody><tr><th scope="row" data-label="자리">위임</th><td data-label="꼴"><code translate="no">D&lt;n&gt;  &lt;맡기는 것&gt;: &lt;그 한계&gt;</code></td><td data-label="규칙">구현이 어떻게 정해도 좋은 것입니다. 검사기는 글을 해석하지 않습니다</td></tr><tr><th scope="row" data-label="자리">관할 밖</th><td data-label="꼴"><code translate="no">O&lt;n&gt;  &lt;요구&gt;: &lt;다루는 곳&gt;</code></td><td data-label="규칙">판정할 수 없는 요구입니다. 성능과 비용은 늘 여기입니다</td></tr><tr><th scope="row" data-label="자리">넘긴 칸</th><td data-label="꼴">표의 <code translate="no">handled by &lt;기능&gt;</code></td><td data-label="규칙">이 기능 자신이 아니어야 합니다. 넘겨받는 기능이 있는지는 보지 않습니다</td></tr><tr><th scope="row" data-label="자리">기댄 문장</th><td data-label="꼴">불변식의 <code translate="no">given &lt;기능&gt;.&lt;문장 번호&gt;</code></td><td data-label="규칙">7장 4절</td></tr><tr><th scope="row" data-label="자리">결정표</th><td data-label="꼴"><code lang="en" translate="no">policy</code></td><td data-label="규칙">지금은 <code lang="en" translate="no">none</code>만 받습니다</td></tr></tbody></table></div>
+<h2 id="s8"><span class="no">8.</span> 이 장의 요약</h2>
+<ul>
+<li>진술은 관찰할 수 있는 동작을 닫을 뿐 구현을 하나로 정하지 않습니다. 정하지 않은 것도 낱말로 적습니다.</li>
+<li><code lang="en" translate="no">delegated</code>는 구현의 자유와 그 한계, <code lang="en" translate="no">outside</code>는 판정할 수 없는 요구와 그것을 다루는 곳입니다. 성능과 비용은 늘 <code lang="en" translate="no">outside</code>입니다.</li>
+<li>다른 기능의 몫은 <code lang="en" translate="no">handled by</code>와 <code lang="en" translate="no">given</code>으로 드러내고, 검사기는 그 꼴만 봅니다.</li>
+<li><code lang="en" translate="no">policy</code>에는 지금 <code lang="en" translate="no">none</code>만 적습니다.</li>
+</ul>
+<nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="09-assumptions.html"><span class="dir">앞 쪽</span> 9장. 가정</a><a class="next" rel="next" href="11-examples.html"><span class="dir">다음 쪽</span> 11장. 예시와 판별 질문</a></nav>
+<footer class="colophon" id="colophon">
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/10-boundaries.md</code> 1–86행 (파일의 sha256 <code lang="en" translate="no">e4eef77abc3b</code>)</p>
+</footer>
+</article>
+</main>
+</body>
+</html>
