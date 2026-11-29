@@ -1354,7 +1354,7 @@ playground 5단계(`docs/work/claude-code.md`의 PG-07)를 연다. `docs/work/pr
    - 답 단추 셋을 묶는 `legend`에 검사기의 글 "어느 쪽이 의도입니까?"를 글자 그대로 쓴 것. 빌드가 교정지의 그 질문의 끝줄에서 읽어 도판의 `data-legend`에 두고 `static/book.js`가 `legend`로 그린다.
    - 답 뒤의 첫 문장 "의뢰서 3번과 견주어 보십시오." 전체를 의뢰서 3번(`brief.html#brief-3`)으로 가는 고리로 한 것.
 
-   글자는 이 기록을 넣는 때(2026-11-29)의 `main`(`2a98cf2`)에서 `goethe-playground/site/ch07.html`, `goethe-playground/manuscript/qa.json`, 검사기의 `prototype/goethe_lang/questions.py`로 확인했다(이 문장은 기록을 넣은 세션이 확인해 적었다).
+   글자는 이 기록을 넣는 때(2026-11-29)의 `main`(`2a98cf2`)에서 `goethe-playground/site/ch07.html`(도판의 `data-legend`와 `brief.html#brief-3`으로 가는 고리), `goethe-playground/manuscript/qa.json`(답 뒤의 글), 검사기의 `prototype/goethe_lang/questions.py`(질문의 끝줄 "어느 쪽이 의도입니까?")로 확인했다(이 문장은 기록을 넣은 세션이 확인해 적었다).
 
 - 상태: 채택. 날짜: 2026-11-29. 누가: 사용자가 직접 정했다. 소유자가 2026-11-29에 프로젝트 세션에서 선택지로 답했고, 1과 2 모두 프로젝트 세션의 권고안을 골랐다. 1의 글은 프로젝트 세션이 쓴 초안이다. 그 답은 프로젝트 세션이 받아 Claude Code 세션에 넘겼다.
 - 이유: 1의 연습 8을 질문 6 / 8로 바꾼 것은 질문 1과 그 E3가 7장 문답 도판과 서장 도판에 이미 글자 그대로 보이기 때문이다. 그 밖은 적지 않음.
@@ -1375,7 +1375,7 @@ playground 5단계(`docs/work/claude-code.md`의 PG-07)를 연다. `docs/work/pr
    - `CHANGELOG.md` 0.2.0 선별 표의 발견 10 행. 이 행은 이미 나온 0.2.0 항목 안에 있어 작업 PR이 고치지 못하므로, 고칠 길은 그 작업의 세션이 권고안과 함께 PR의 남은 질문에 올린다.
 
    이 결정을 넣은 PR은 그 글들을 고치지 않고, 이 일을 `docs/work/claude-code.md`에 새 작업 C-28로 적기만 한다. `docs/work/claude-code.md` §2의 4(사람의 영역)와 §0.4의 저장소 예시 파일 보호 규칙은 결정 76과 별개로 그대로 둔다.
-2. 흔들리는 시험. `goethe-playground/press/test_press.py`의 `QuestionWatchTest.test_idle_limit_leaves_room_on_both_sides`를 고친다. 이 시험은 묶음 PR #118, #121과 PG-16b의 PR #120의 전체 검사(`scripts/check.sh --full`)에서 처음 실행에 실패했고(#120과 #121에서는 두 번 잇달아), 시험을 고치거나 건너뛰지 않고 다시 돌려 통과했다. 세 PR은 그 시험이 재는 엔진, 틀, `press/runner.py`, 검사기를 고치지 않았다(세 PR의 본문). 시간을 재는 방식에 기대지 않게 시험을 고치는 작은 playground 작업으로 `docs/work/claude-code.md`에 새 작업 PG-17로 적는다(PG-12와 같은 유지 작업의 꼴). 이 결정을 넣은 PR은 시험을 고치지 않는다.
+2. 흔들리는 시험. `goethe-playground/press/test_press.py`의 `QuestionWatchTest.test_idle_limit_leaves_room_on_both_sides`를 고친다. 이 시험은 묶음 PR #118, #121과 PG-16b의 PR #120의 전체 검사(`scripts/check.sh --full`)에서 이 시험 하나로 실패했고(#118은 한 번, #120과 #121은 두 번 잇달아), 시험을 고치거나 건너뛰지 않고 `--full`을 다시 돌려 통과했다. 세 PR은 그 시험이 재는 엔진, 틀, `press/runner.py`, 검사기를 고치지 않았다(세 PR의 본문). 시간을 재는 방식에 기대지 않게 시험을 고치는 작은 playground 작업으로 `docs/work/claude-code.md`에 새 작업 PG-17로 적는다(PG-12와 같은 유지 작업의 꼴). 이 결정을 넣은 PR은 시험을 고치지 않는다.
 3. 차례. PG-07f의 병합과 묶음, PG-17(흔들리는 시험의 수리), PG-07e, C-28(결정 76에 따른 글), PG-07g의 차례로 한다. PG-17, PG-07e, C-28은 셋 다 `goethe-playground/press/test_press.py`나 `docs/guide-human.md`를 고쳐 서로 겹치므로 한 번에 하나다. 이 차례는 프로젝트 세션이 정했고, 소유자가 바꿀 수 있다.
 
 - 상태: 채택. 날짜: 2026-11-29. 누가: 1과 2는 사용자가 직접 정했다. 소유자가 2026-11-29에 프로젝트 세션에서 선택지로 답했다. 2는 프로젝트 세션의 권고안을 골랐고, 1은 권고안과 다른 쪽을 골랐다. 3의 차례는 프로젝트 세션이 정했고 소유자가 바꿀 수 있다. 그 답과 차례는 프로젝트 세션이 받아 Claude Code 세션에 넘겼다. 작업 번호 C-28과 PG-17, 그리고 1을 C-22의 한 단위가 아니라 새 번호로 둔 것은 이 기록을 넣은 Claude Code 세션이 문서의 관례에 맞춰 정했다(그 PR의 남은 질문).
