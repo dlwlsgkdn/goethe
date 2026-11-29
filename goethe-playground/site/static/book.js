@@ -1334,8 +1334,9 @@ class Dialogue {
 // 아직 도판을 누르지 않았어도(첫 그리기 뒤에 저절로 받기 시작한 때) 무엇을 받는지 보이게 하려는 것이다. 다 받거나 실패하면 지운다(실패의
 // 알림은 누른 도판이 띄운다).
 
-const DONE_KEY = "goethe-book:done";
-const LOG_KEY = "goethe-book:reading-log";
+// 자체 검사(?selftest=1)는 독자의 기록을 건드리지 않도록 따로 된 열쇠를 쓴다(작업실의 저장과 같은 꼴)
+const DONE_KEY = SELFTEST ? "goethe-book:selftest:done" : "goethe-book:done";
+const LOG_KEY = SELFTEST ? "goethe-book:selftest:reading-log" : "goethe-book:reading-log";
 const LOG_FILE = "goethe-reading-log.json";
 const store = {
   get(k, fallback) {
@@ -1424,6 +1425,7 @@ function attachLog() {
   logBox.setAttribute("aria-labelledby", "reading-log-h");
   const h = el("h2", "", "독해 기록");
   h.id = "reading-log-h";
+  h.tabIndex = -1;   // 지운 뒤 초점을 둘 곳(꺼진 단추에서 초점이 사라지지 않게)
   const p = el("p", "", "연습 1과 5에 답을 낼 때마다, 그때 보던 얼굴(조판이나 원문)과 문항마다 맞게 골랐는지를 이 브라우저에만 적어 둡니다. 어디로도 보내지 않습니다.");
   const bar = el("p", "logbar");
   const count = el("span", "count");
@@ -1433,7 +1435,14 @@ function attachLog() {
   down.addEventListener("click", () => downloadLog());
   const clear = el("button", "", "지우기");
   clear.type = "button";
-  clear.addEventListener("click", () => { store.del(LOG_KEY); paintLog(); });
+  // 되돌릴 수 없으므로 한 번 더 묻는다
+  clear.addEventListener("click", () => {
+    const n = readingLog().length;
+    if (!n || !confirm(`적어 둔 기록 ${n}개를 지웁니다. 지운 기록은 되살릴 수 없습니다.`)) return;
+    store.del(LOG_KEY);
+    paintLog();
+    h.focus();
+  });
   bar.append(count, " ", down, " ", clear);
   logBox.append(h, p, bar);
   toc.after(logBox);
@@ -1556,18 +1565,27 @@ if (SELFTEST) {
     hint: (id) => byId(id).el.dataset.hint || null,
     // 문항만 있는 연습: 답을 고르고 [답 내기]를 누른다. 판정(합격이면 "pass", 힌트의 id)을 돌려준다
     quizzes: quizzes.map((q) => q.el.id),
-    answer: async (figId, answers) => {
+    // 답을 고르는 것(pick)과 [답 내기](submit)를 나눠서도 쓴다. 고를 때마다 실제 change 사건을 내므로 문항마다 고를 때의 얼굴이
+    // 독해 기록에 남는다(PG-07f)
+    pick: (figId, answers) => {
       const q = quizzes.find((x) => x.el.id === figId);
       for (const [item, v] of Object.entries(answers)) {
+        let input;
         if (q.mode === "choose") {
-          q.form.querySelector(`div.qi[data-item="${CSS.escape(item)}"] input[value="${CSS.escape(v)}"]`).checked = true;
+          input = q.form.querySelector(`div.qi[data-item="${CSS.escape(item)}"] input[value="${CSS.escape(v)}"]`);
+          input.checked = true;
         } else {
-          q.form.querySelector(`input[data-item="${CSS.escape(item)}"]`).checked = v === q.marks.dataset.on;
+          input = q.form.querySelector(`input[data-item="${CSS.escape(item)}"]`);
+          input.checked = v === q.marks.dataset.on;
         }
+        input.dispatchEvent(new Event("change", { bubbles: true }));
       }
       q.sync();
-      q.btn.click();
-      return q.op;
+    },
+    submit: (figId) => { const q = quizzes.find((x) => x.el.id === figId); q.btn.click(); return q.op; },
+    answer: async (figId, answers) => {
+      window.book.pick(figId, answers);
+      return window.book.submit(figId);
     },
     // 전환 도판: 판(0, 1)과 얼굴(typeset, source)을 실제 단추로 고른다. 지금의 판, 얼굴, 답을 냈는지, 세로줄의 수를 돌려준다
     leaf: (figId, pick) => {
