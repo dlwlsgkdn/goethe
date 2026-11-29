@@ -753,6 +753,8 @@ async function main() {
     row("30초 감시 장치", true, "?long=1 로 열어야 돕니다", { skipped: true });
   }
 
+  await roundChecks(api, w, fidelity);
+  await progressChecks(await getJSON("engine/proofs.json"));
   await bookChecks(fidelity);
   await specimenChecks(fidelity);
   await lessonChecks(fidelity, await getJSON("engine/proofs.json"));
@@ -766,6 +768,114 @@ async function main() {
   document.getElementById("summary").textContent = (ok ? `모두 통과했습니다 (${items.length}개).` : `실패 ${items.filter((i) => !i.ok && !i.advisory).length}개 / ${items.length}개.`)
     + (over ? ` 측정 ${over}개가 기준을 넘었습니다.` : "");
   document.documentElement.dataset.selftest = ok ? "pass" : "fail";
+}
+
+// ───────────────────────── 책: 서장 도판 "한 바퀴" (5단계, PG-07f) ─────────────────────────
+//
+// 서장 도판(앞붙이의 round.html)은 모두 인쇄 상태다. 설계 8.4절 selftest 의 (가)대로, 명령을 돌린 도판마다 그 진술의 원문(selftest.json 의
+// round 의 feature. 의뢰서의 첫 초안, 원본, 예시 E3 를 넣은 판)을 작업실의 워커로 다시 돌려 교정지가 빌드의 것과 글자까지 같은지 보고,
+// 찍힌 쪽의 도판이 빌드의 HTML 과 같으며 도판에 고른 줄이 워커의 교정지의 그 줄들과 같은지 본다. 쪽에는 엔진이 뜨지 않는다.
+async function roundChecks(api, w, fidelity) {
+  const groups = fidelity.round || [];
+  if (!groups.length) { row("책: 서장 도판의 견본", false, "selftest.json 에 서장 도판의 견본이 없습니다"); return; }
+  const got = {};
+  for (const g of groups) {
+    if (!g.runs) continue;
+    api.selectFrame("order", "place-order");
+    const files = api.sampleFiles("order", "place-order");
+    files.feature.text = g.feature;
+    api.loadFiles(files);
+    await api.print();
+    let ps = proofs(w);
+    if (g.runs.questions && ps.length < 2) { await api.questions(); ps = proofs(w); }
+    got[g.plate] = {};
+    ["check", "questions"].forEach((cmd, k) => {
+      if (!g.runs[cmd]) return;
+      const p = ps[k];
+      const text = p ? p.textContent : "";
+      got[g.plate][cmd] = text;
+      const want = g.runs[cmd];
+      row(`책: 서장 도판 ${g.plate} 의 ${cmd} 를 워커로 다시 돌린 교정지가 빌드의 것과 같다`,
+        Boolean(p) && text === want.stdout && p.dataset.exit === String(want.exit),
+        firstDiff(text, want.stdout) || `${text.length}자, 종료 ${p ? p.dataset.exit : "없음"} (빌드 ${want.exit})`);
+    });
+  }
+  const bw = await openBook("", groups[0].page);
+  for (const g of groups) {
+    const fig = bw.document.getElementById(g.fig);
+    const t = bw.document.createElement("template");
+    t.innerHTML = g.html;
+    const want = t.content.firstElementChild.outerHTML;
+    const html = fig ? fig.outerHTML : "";
+    const extra = [];
+    for (const [cmd, pk] of Object.entries(g.picks || {})) {
+      const lines = ((got[g.plate] || {})[cmd] || "").split("\n");
+      const pre = bw.document.getElementById(pk.fig + "-proof");
+      const shown = pre ? pre.textContent.split("\n") : [];
+      if (JSON.stringify(shown) !== JSON.stringify(pk.lines.map((n) => lines[n - 1]))) extra.push(`${cmd} 의 고른 줄이 워커의 교정지의 줄 ${pk.lines.join(", ")} 과 다릅니다`);
+    }
+    row(`책: 서장 도판 ${g.plate} 의 인쇄 상태가 빌드의 글과 같다` + (g.picks && Object.keys(g.picks).length ? "(고른 줄은 워커의 교정지 그대로)" : ""),
+      html === want && !extra.length && bw.book.engineState() === "idle",
+      extra.join(" · ") || firstDiff(html, want) || `엔진 ${bw.book.engineState()}`);
+  }
+  if (bookFrame) bookFrame.remove();
+  bookFrame = null;
+}
+
+// 진행 표시와 독해 기록(PG-07f. 설계 6.3절 끝, 7.6절). 연습 1 에 원문 얼굴로 맞게 답하고, 조판 얼굴로 한 문항을 틀리게 다시 답한 뒤
+// 저장된 마친 연습과 독해 기록(얼굴, 문항마다의 맞음, 얼굴마다의 수)을 보고, 차례에서 연습 1 에만 마친 표시가 붙고 기록의 단추가 켜지는지
+// 본다. 앞 장의 도판 4-1 은 같은 레슨이어도 완료 표시를 주지 않는다. 시험 전후에 두 저장소 열쇠를 지운다.
+async function progressChecks(proofsData) {
+  const keys = ["goethe-book:done", "goethe-book:reading-log"];
+  const clear = () => { try { keys.forEach((k) => localStorage.removeItem(k)); } catch { /* 막혀 있으면 아래가 실패로 알린다 */ } };
+  clear();
+  const ex1 = proofsData.lessons.find((x) => x.lesson === "ex01-read-the-table");
+  const key = ex1 && ex1.key;
+  if (!key) { row("책: 진행 표시와 독해 기록", false, "proofs.json 의 연습 1 에 key 가 없습니다"); return; }
+  const items = Object.keys(key);
+  const wrong = Object.fromEntries(items.map((id, k) => [id, k === 0 ? (key[id] === "①" ? "②" : "①") : key[id]]));
+  let w = await openBook("", "ch11.html");
+  let api = w.book;
+  api.face("fig-11-1", "source");
+  const r1 = await api.answer("fig-11-1", key);
+  api.face("fig-11-1", "typeset");
+  const r2 = await api.answer("fig-11-1", wrong);
+  const done = api.done();
+  const log = api.log();
+  const a = log[0] || {}, b = log[1] || {};
+  const file = JSON.parse(api.logFile());
+  row("책: 연습 1 에 합격하면 마친 연습으로 남고, 답마다 본 얼굴과 문항마다의 맞음이 독해 기록에 남는다",
+    r1 && r1.is === "pass" && r1.logged === true && Boolean(done["1"]) && Object.keys(done).length === 1 && log.length === 2
+    && a.exercise === 1 && a.face === "source" && a.verdict === "pass" && a.items.every((x) => x.correct === true && x.face === "source")
+    && a.byFace.source.answered === items.length && a.byFace.source.correct === items.length
+    && b.face === "typeset" && JSON.stringify(b.seen) === JSON.stringify(["source", "typeset"]) && b.verdict === (r2 && r2.is) && b.verdict !== "pass"
+    && b.items[0].correct === false && b.byFace.typeset.correct === items.length - 1
+    && Array.isArray(file.entries) && file.entries.length === 2,
+    `판정 ${r1 && r1.is} / ${r2 && r2.is} · 마친 연습 ${Object.keys(done).join(",")} · 기록 ${log.length}개 · 얼굴 ${a.face}, ${b.face} · 본 얼굴 ${JSON.stringify(b.seen)}`);
+  // 도판 4-1 에서 연습 3 의 모범 답(more than)을 골라 합격해도 연습 3 은 마친 것이 되지 않는다
+  w = await openBook("", "ch04.html");
+  api = w.book;
+  const r4 = await api.choose("4-1", { bound: { choice: "more than" } });
+  const hint4 = api.hint("4-1");
+  const done4 = api.done();
+  row("책: 앞 장의 도판 4-1 에서 합격해도 마친 연습으로 남지 않는다", hint4 === "pass" && !("3" in done4) && Object.keys(done4).length === 1,
+    `힌트 ${hint4} · 마친 연습 ${Object.keys(done4).join(",")} · ${JSON.stringify(r4).slice(0, 80)}`);
+  w = await openBook("", "index.html");
+  const marks = [...w.document.querySelectorAll("nav.book-toc li[data-exercise]")].filter((li) => li.querySelector(":scope > span.done")).map((li) => li.dataset.exercise);
+  const mark = w.document.querySelector('nav.book-toc li[data-exercise="1"] > span.done');
+  const box = w.document.getElementById("reading-log");
+  const btns = box ? [...box.querySelectorAll("button")] : [];
+  row("책: 차례에서 마친 연습 1 에만 표시가 붙고(이름 \"마침\", 크기가 있음), 독해 기록의 단추가 켜진다",
+    JSON.stringify(marks) === JSON.stringify(["1"]) && mark && mark.getAttribute("aria-label") === "마침" && mark.getBoundingClientRect().width > 0
+    && Boolean(box) && box.textContent.includes("적어 둔 기록 2개") && btns.length === 2 && btns.every((x) => !x.disabled),
+    `표시 ${marks.join(",") || "없음"} · ${box ? box.querySelector(".count").textContent : "기록 상자 없음"}`);
+  btns[1] && btns[1].click();
+  row("책: 독해 기록의 [지우기]는 기록만 지우고 마친 연습은 둔다",
+    w.book.log().length === 0 && Boolean(w.book.done()["1"]) && box.textContent.includes("적어 둔 기록 0개") && btns[0].disabled,
+    `기록 ${w.book.log().length}개 · 마친 연습 ${Object.keys(w.book.done()).join(",")}`);
+  clear();
+  if (bookFrame) bookFrame.remove();
+  bookFrame = null;
 }
 
 // ───────────────────────── 책: 5장의 살아 있는 도판 (3단계, PG-05c) ─────────────────────────

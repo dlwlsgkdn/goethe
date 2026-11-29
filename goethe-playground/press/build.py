@@ -577,8 +577,8 @@ def question_watch(frames):
 # 절 머리의 줄 번호에서 얻는다. playground 는 원문을 따로 읽지 않는다(설계 3.3절, 8.3절).
 
 IMPOSITION = os.path.join(PLAYGROUND, "manuscript", "imposition.json")
-ANCHORS = ("paragraph_starts_with", "fence_starts_with")   # 붙일 자리를 찾는 꼴. 블록의 원고 글이 이것으로 시작한다
-ANCHOR_KIND = {"paragraph_starts_with": "paragraph", "fence_starts_with": "fence"}
+ANCHORS = ("paragraph_starts_with", "fence_starts_with", "list_starts_with")   # 붙일 자리를 찾는 꼴. 블록의 원고 글이 이것으로 시작한다
+ANCHOR_KIND = {"paragraph_starts_with": "paragraph", "fence_starts_with": "fence", "list_starts_with": "list"}   # 목록은 첫 항목의 글
 
 
 def need_keys(obj, allowed, required, where):
@@ -1654,7 +1654,8 @@ def find_anchor(blocks, anchor, where):
     (key, prefix), = anchor.items()
     if not isinstance(prefix, str) or not prefix:
         raise BuildError(f"{where}: {key} 의 값이 비었습니다.")
-    hits = [k for k, b in enumerate(blocks) if b["kind"] == ANCHOR_KIND[key] and b["text"].startswith(prefix)]
+    hits = [k for k, b in enumerate(blocks) if b["kind"] == ANCHOR_KIND[key]
+            and (b["items"][0]["text"] if b["kind"] == "list" else b["text"]).startswith(prefix)]
     if len(hits) != 1:
         raise BuildError(f"{where}: {key} {prefix!r} 에 맞는 블록이 원고에 {len(hits)}개입니다 (하나여야 합니다). "
                          "원고가 바뀌었으면 조판 지시서를 고쳐 주십시오.")
@@ -1816,7 +1817,8 @@ def check_imposition(imp, where, parsed):
         need_keys(w, WRITING_KEYS, ("file", "source"), f"{where} 의 front {k + 1}")
         files.append(w["file"])
     for c in imp["chapters"]:
-        need_keys(c, ("chapter", "file", "before", "figures", "columns", "qa", "sheets", "lessons", "fences"), ("chapter", "file"), f"{where} 의 {c['chapter']}장")
+        need_keys(c, ("chapter", "file", "before", "figures", "columns", "qa", "sheets", "lessons", "fences", "bridge"), ("chapter", "file"),
+                  f"{where} 의 {c['chapter']}장")
         if type(c["chapter"]) is not int or c["file"] != f"ch{c['chapter']:02d}.html":
             raise BuildError(f"{where} 의 {c['chapter']}장: 파일 이름은 ch{{두 자리 장 번호}}.html 입니다: {c['file']}")
         before = c.get("before", [])
@@ -1824,6 +1826,8 @@ def check_imposition(imp, where, parsed):
             raise BuildError(f"{where} 의 {c['chapter']}장: before 는 목록이어야 합니다.")
         for k, w in enumerate(before):
             need_keys(w, WRITING_KEYS, ("file", "source"), f"{where} 의 {c['chapter']}장 앞의 새 글 {k + 1}")
+            if "plates" in w:
+                raise BuildError(f"{where} 의 {c['chapter']}장 앞의 새 글 {k + 1}: 서장 도판(plates)은 앞붙이(front)의 새 글에만 붙입니다.")
             files.append(w["file"])
         files.append(c["file"])
     for b in imp["back"]:
@@ -1862,16 +1866,17 @@ def check_imposition(imp, where, parsed):
 # 장의 sheets 가 적는다. 기능 파일 전체의 조판(typeset.feature_html. PG-06c)을 결과 없이 싣고, 절마다 원고의 표(asks 의 두 머리를 가진
 # 표 하나)에서 그 절의 "읽으면서 물을 것"을 절 표제 바로 아래에 싣는다(lifecycle 은 표의 머리줄 아래). 원문은 그 아래 <details> 다.
 
-WRITING_KEYS = ("file", "source", "lists")
+WRITING_KEYS = ("file", "source", "lists", "plates")
 WRITING_DIR = "goethe-playground/manuscript/"
 SHEET_KEYS = ("id", "after", "show", "asks")
 LEGEND_ID = "legend"
 HTML_ID = re.compile(r"[a-z][a-z0-9-]*")
 
 
-def writing_page(entry, where):
+def writing_page(entry, where, plates=None):
     """새 글 한 쪽. (쪽 이름, 본문 HTML, 저장소 경로, 파일의 sha256, 글의 id 들) 을 돌려준다. 모르는 구문이나 문단과 목록 밖의
-    블록이면 멈춘다. 낱말은 바꾸지 않는다(변환기가 HTML 의 꼴만 바꾼다)."""
+    블록이면 멈춘다. 낱말은 바꾸지 않는다(변환기가 HTML 의 꼴만 바꾼다). plates 를 주면 plates(블록 목록)이 돌려주는
+    {블록 번호: [HTML]} 을 그 블록 뒤에 놓는다(서장 도판. PG-07f)."""
     src = entry["source"]
     tail = src[len(WRITING_DIR):] if isinstance(src, str) and src.startswith(WRITING_DIR) else ""
     path = os.path.join(REPO, *src.split("/")) if tail else ""
@@ -1893,7 +1898,8 @@ def writing_page(entry, where):
     if not isinstance(lists, list) or len(lists) != len(found):
         raise BuildError(f"{where}: lists 는 글의 목록마다 하나씩 적습니다(글의 목록 {len(found)}개).")
     ids, parts, k = [], [], 0
-    for b in blocks:
+    after = plates(blocks) if plates is not None else {}
+    for at, b in enumerate(blocks):
         h = markdown.render(b)
         if b["kind"] == "list":
             spec = lists[k]
@@ -1913,6 +1919,7 @@ def writing_page(entry, where):
                 h = pieces[0] + "".join(f'<li id="{pre}{n}">' + x for n, x in enumerate(pieces[1:], 1))
                 ids += [f"{pre}{n}" for n in range(1, len(pieces))]
         parts.append(h)
+        parts.extend(after.get(at, []))
     if len(set(ids)) != len(ids):
         raise BuildError(f"{where}: 글의 id 가 겹칩니다.")
     return markdown._text(blocks[0]["html"]), "\n".join(parts), src, sha256(read_bytes(path)), ids
@@ -2012,6 +2019,256 @@ def sheet_html(fig, blocks, where):
 def legend_link(legend):
     """교정지 머리의 범례 링크(설계 3.4절 4). check 의 네 단계 [n/4] 와 장부를 원고가 설명하지 않기 때문이다. 없으면 빈 글."""
     return f' · <a class="legend" href="{html_escape(legend)}">범례</a>' if legend else ""
+
+
+# ───────────────────────── 서장 도판 "한 바퀴"와 12장 끝의 다리 (5단계, PG-07f) ─────────────────────────
+#
+# 서장 도판(설계 6.5절): 앞붙이의 새 글 manuscript/frontmatter.md(쪽 이름 '서장')의 단계 문단마다 그 뒤에 인쇄 상태의 도판 하나를
+# 붙인다. 글은 소유자가 2026-11-29 에 승인한 새 글 (라)이고(decisions.md 의 결정 77의 2) 글자 그대로 싣는다. 도판은 front 의 그 글의
+# plates 가 적는다: {"id": "0-<번호>", "after": 붙일 문단, "file": 진술 파일(goethe-lang/prototype 의 예시), "example": 예시를 넣은 판
+# (qa.json 의 문항과 답. 그 답의 예시 두 줄을 examples 절 끝에 놓은 사본으로 돌린다), "pieces": 도판의 조각들}. 조각은 넷이다.
+#   {"brief": n}                       의뢰서의 n번 문장(brief.md 의 목록 항목 그대로. 의뢰서 쪽의 그 문장으로 잇는다)
+#   {"table": 상태, "results": 참거짓}   생애 주기 표에서 in 칸이 그 상태인 묶음 하나. results 가 참이면 check 의 결과(방주, 빈칸)도 싣는다
+#   {"proof": 명령, "lines": [...]}     그 명령(check 나 questions)의 교정지에서 고른 줄만 글자 그대로. 줄마다 앞 공백을 뺀 글의 머리
+#                                       하나, 또는 [처음, 끝] 의 범위다. 머리마다 교정지에서 정확히 한 줄이어야 하고 차례대로다
+#   {"example": true}                  예시를 넣은 판의 예시 두 줄
+# 도판은 모두 인쇄 상태이고 살아 있지 않다(결정 77의 2). 명령은 도판마다 한 폴더에서 차례로 돌리고(figure_runs: 격리 실행 층과
+# 별도 프로세스의 CLI 가 글자까지 같다), 견본(명령마다의 교정지와 도판의 HTML)을 selftest.json 의 round 에 싣는다. 자체 검사가 같은
+# 원고를 브라우저의 워커로 다시 돌려 고른 줄이 같은지 본다(설계 8.4절 selftest 의 (가)).
+#
+# 12장 끝의 다리(설계 6.5절): manuscript/workshop.md 의 한 문단(승인된 새 글 (라)의 다리)을 장의 bridge 가 적은 자리(원고의 목록 뒤)에
+# 붙이고, 글의 link.text(첫 자리 하나)를 link.href 로 잇는다. 글에 마크다운의 표지가 없으므로 변환기로 읽지 않고 글자 그대로 싣는다.
+
+ROUND_KEYS = ("id", "after", "file", "example", "pieces")
+ROUND_ID = re.compile(r"0-[1-9]\d*")
+ROUND_PROOFS = ("check", "questions")
+ROUND_DIR = "goethe-lang/prototype"
+BRIDGE_KEYS = ("source", "after", "link")
+
+
+def round_example(spec, where):
+    """도판의 example: 문답 도판의 데이터(qa.json)에서 문항과 답 하나의 예시 두 줄. (두 줄, 예시의 id, 그 답의 expect, 데이터의 출처)."""
+    need_keys(spec, ("data", "item", "answer"), ("data", "item", "answer"), where)
+    path = os.path.join(REPO, *str(spec["data"]).split("/"))
+    if not os.path.isfile(path):
+        raise BuildError(f"{where}: example 의 data 가 없습니다: {spec['data']}")
+    data = read_json(path)
+    it = next((x for x in data.get("items", []) if isinstance(x, dict) and x.get("id") == spec["item"]), None)
+    a = ((it or {}).get("answers") or {}).get(spec["answer"])
+    if not isinstance(a, dict) or "example" not in a or (a.get("expect") or {}).get("check") != 0:
+        raise BuildError(f"{where}: {spec['data']} 의 문항 {spec['item']!r} 의 [{spec['answer']}] 에 check 를 통과하는 예시가 없습니다.")
+    m = QA_EXAMPLE_ID.match(a["example"][0] if a["example"] else "")
+    if not m:
+        raise BuildError(f"{where}: 예시의 첫 줄이 \"  E<n>  trace: …\" 꼴이 아닙니다.")
+    return a["example"], m.group(1), a["expect"], ("도판의 예시", rel(path), "", sha256(read_bytes(path)))
+
+
+def excerpt_lines(lines, picks, where):
+    """교정지의 줄 lines 에서 picks 가 고른 줄의 번호(0부터, 차례대로)."""
+    if not isinstance(picks, list) or not picks:
+        raise BuildError(f"{where}: lines 는 고를 줄의 비지 않은 목록입니다.")
+    out, pos = [], 0
+    for p in picks:
+        rng = [p] if isinstance(p, str) else p
+        if not isinstance(rng, list) or len(rng) not in (1, 2) or not all(isinstance(x, str) and x.strip() for x in rng):
+            raise BuildError(f"{where}: 고를 줄은 줄 머리의 글 하나나 [처음, 끝] 입니다: {p!r}")
+        hits = [k for k, ln in enumerate(lines) if ln.strip().startswith(rng[0])]
+        if len(hits) != 1:
+            raise BuildError(f"{where}: 교정지에서 {rng[0]!r} 로 시작하는 줄이 {len(hits)}개입니다 (하나여야 합니다).")
+        a = b = hits[0]
+        if len(rng) == 2:
+            ends = [k for k in range(a, len(lines)) if lines[k].strip().startswith(rng[1])]
+            if not ends:
+                raise BuildError(f"{where}: 교정지에서 {rng[0]!r} 뒤에 {rng[1]!r} 로 시작하는 줄이 없습니다.")
+            b = ends[0]
+        if a < pos:
+            raise BuildError(f"{where}: 고를 줄은 교정지의 차례대로 적습니다: {rng[0]!r}")
+        out += list(range(a, b + 1))
+        pos = b + 1
+    return out
+
+
+_ONE_LINE = re.compile(r'<pre class="out" id="x-proof"><span class="pl" id="x-p1"([^>]*)>(.*)</span></pre>', re.S)
+
+
+def proof_excerpt(text, ks, fid, argv, legend=None):
+    """교정지에서 고른 줄(ks)만 싣는 교정지. 줄마다의 꼴(라벨 낱말의 별색, 내어쓰기)은 교정지(typeset.proof_sheet)와 같고, 줄의 id 는
+    전문의 줄 번호다(<fid>-p<n>, data-line). 건너뛴 줄 뒤의 줄은 class gap 이다(양식이 틈을 둔다). pre 의 textContent 는 고른 줄을
+    줄바꿈으로 이은 것이다."""
+    lines = typeset.proof_lines(text)
+    spans, prev = [], None
+    for j, k in enumerate(ks):
+        m = _ONE_LINE.fullmatch(typeset.proof_sheet(lines[k] + ("\n" if j < len(ks) - 1 else ""), "x"))
+        if m is None:
+            raise BuildError(f"{fid}: 교정지의 줄 {k + 1} 을(를) 조판하지 못했습니다.")
+        cls = "pl gap" if prev is not None and k != prev + 1 else "pl"
+        spans.append(f'<span class="{cls}" id="{fid}-p{k + 1}" data-line="{k + 1}"{m.group(1)}>{m.group(2)}</span>')
+        prev = k
+    head = (f'<p class="ph">교정지 · <code lang="en" translate="no">{html_escape("python3 goethe.py " + " ".join(argv))}</code>'
+            f' · 발췌{legend_link(legend)}</p>')
+    return f'<div class="proof excerpt">{head}<pre class="out" id="{fid}-proof">' + "".join(spans) + "</pre></div>"
+
+
+def table_group(feat, lines, result, text, fid, state, where):
+    """생애 주기 표에서 in 칸이 state 인 묶음 하나만 남긴 조판(머리줄과 그 묶음). (HTML, 그 묶음의 행) 을 돌려준다. 찍힌 칸이 원문의
+    칸과 낱말까지 같아야 한다(check_words 와 같은 잣대를 그 묶음에)."""
+    table = typeset.lifecycle_table(feat, result, text, fid)
+    rows = [r for r in feat.rows if ", ".join(r["in"]) == state]
+    groups_ = re.findall(r'<tbody data-in="([^"]*)">.*?</tbody>', table, re.S)
+    if not rows or groups_.count(html_escape(state)) != 1:
+        raise BuildError(f"{where}: 생애 주기 표에 in 칸이 {state!r} 인 묶음이 하나 있어야 합니다.")
+    body = re.search(rf'<tbody data-in="{re.escape(html_escape(state))}">.*?</tbody>', table, re.S).group(0)
+    cut = table[:table.index("</thead>") + len("</thead>")] + body + "</table>"
+    printed = printed_rows(cut)
+    if sorted(printed) != sorted(str(r["id"]) for r in rows):
+        raise BuildError(f"{where}: 조판된 묶음의 행이 진술의 행과 다릅니다: {sorted(printed)}")
+    for r in rows:
+        src = source_cells(lines[r["line"] - 1])
+        if printed[str(r["id"])] != src:
+            raise BuildError(f"{where}: 조판된 {r['id']}행의 칸이 원문과 다릅니다: {printed[str(r['id'])]} / 원문 {src}")
+    return cut, rows
+
+
+def brief_items(path, where):
+    """의뢰서(brief.md)의 번호 붙은 목록에서 {번호: 항목의 HTML}."""
+    blocks = markdown.document(read_text(path), extended=True)
+    lists = [b for b in blocks if b["kind"] == "list" and b["ordered"]]
+    if len(lists) != 1:
+        raise BuildError(f"{where}: 의뢰서에 번호 붙은 목록이 하나 있어야 합니다.")
+    return {n: it["html"] for n, it in enumerate(lists[0]["items"], 1)}
+
+
+def round_plate(plate, where, briefs, briefs_html, legend, samples):
+    """서장 도판 하나의 인쇄 상태(HTML)와 출처들. samples 에 견본 {plate, fig, feature, runs, picks, html} 을 더한다."""
+    need_keys(plate, ROUND_KEYS, ("id", "after", "pieces"), where)
+    if not isinstance(plate["id"], str) or not ROUND_ID.fullmatch(plate["id"]):
+        raise BuildError(f"{where}: 서장 도판의 번호는 '0-<번호>' 꼴입니다: {plate['id']!r}")
+    pieces = plate["pieces"]
+    if not isinstance(pieces, list) or not pieces:
+        raise BuildError(f"{where}: pieces 는 도판 조각의 비지 않은 목록입니다.")
+    fid = f"fig-{plate['id']}"
+    name = plate.get("file")
+    names = example_names()
+    needs_file = any(isinstance(p, dict) and ({"table", "proof", "example"} & set(p)) for p in pieces)
+    if needs_file and name not in names:
+        raise BuildError(f"{where}: 진술을 싣는 도판은 file 에 {ROUND_DIR} 의 예시를 적습니다: {name!r}")
+    files = {n: read_text(os.path.join(PROTOTYPE, n)) for n in names} if name else {}
+    sources, example, eid = [], None, None
+    if name:
+        sources.append((f"도판 {plate['id']}의 진술", rel(os.path.join(PROTOTYPE, name)), "", sha256(read_bytes(os.path.join(PROTOTYPE, name)))))
+    if "example" in plate:
+        example, eid, _expect, src = round_example(plate["example"], f"{where} 의 example")
+        files, _eid = qa_example(files, name, example, f"{where} 의 example")
+        sources.append(src)
+    # 명령: check 가 먼저다(장부를 함께 쓴다). 도판에 필요한 것만 돌린다
+    want = []
+    for p in pieces:
+        if isinstance(p, dict) and "proof" in p:
+            if p["proof"] not in ROUND_PROOFS:
+                raise BuildError(f"{where}: proof 는 {', '.join(ROUND_PROOFS)} 가운데 하나입니다: {p['proof']!r}")
+            want.append(p["proof"])
+        if isinstance(p, dict) and p.get("results"):
+            want.append("check")
+    argvs = [[c, name] for c in ROUND_PROOFS if c in want]
+    runs = {a[0]: r for a, r in zip(argvs, figure_runs(files, argvs, where))} if argvs else {}
+    caps, body, picks = [f"도판 {html_escape(plate['id'])}"], [], {}
+    if example is not None and any(isinstance(p, dict) and ({"table", "proof"} & set(p)) for p in pieces):
+        caps.append(f"예시 {html_escape(eid)}를 넣은 판")
+    feat = lesson_feature(files, name, where) if any(isinstance(p, dict) and "table" in p for p in pieces) else None
+    lines = files[name].split("\n") if name else []
+    for k, p in enumerate(pieces, 1):
+        pw = f"{where} 의 조각 {k}"
+        if not isinstance(p, dict) or len(set(p) & {"brief", "table", "proof", "example"}) != 1:
+            raise BuildError(f"{pw}: 조각은 brief, table, proof, example 가운데 하나입니다.")
+        if "brief" in p:
+            need_keys(p, ("brief",), ("brief",), pw)
+            n, bid = p["brief"], f"brief-{p['brief']}"
+            if type(n) is not int or bid not in briefs or n not in briefs_html:
+                raise BuildError(f"{pw}: 의뢰서에 문장 {n!r} 이(가) 없습니다.")
+            caps.append(f'<a class="brief" href="{html_escape(briefs[bid])}#{bid}">의뢰서 {n}번</a>')
+            body.append(f'<ol class="brief-q" start="{n}"><li>{briefs_html[n]}</li></ol>')
+        elif "table" in p:
+            need_keys(p, ("table", "results"), ("table",), pw)
+            if "check" in runs and p.get("results"):
+                result, text = runs["check"]["result"], runs["check"]["stdout"]
+            else:
+                result, text = {}, ""
+            table, rows = table_group(feat, lines, result, text, f"{fid}-t{k}", str(p["table"]), pw)
+            a, b = min(r["line"] for r in rows), max(r["line"] for r in rows)
+            caps.append(f'<code lang="en" translate="no">{html_escape(name)}</code> ' + (f"{a}행" if a == b else f"{a}–{b}행"))
+            spans = "".join(f'<span class="l" data-line="{n}">{html_escape(lines[n - 1])}\n</span>' for n in range(a, b + 1))
+            body += [f'<div class="scroll lcwrap">{table}</div>',
+                     f'<details class="srcview"><summary>원문</summary><div class="scroll">'
+                     f'<pre class="src" id="{fid}-t{k}-src" lang="en" translate="no">{spans}</pre></div></details>']
+        elif "proof" in p:
+            need_keys(p, ("proof", "lines"), ("proof", "lines"), pw)
+            r = runs[p["proof"]]
+            ks = excerpt_lines(typeset.proof_lines(r["stdout"]), p["lines"], pw)
+            pf = f"{fid}-{p['proof'][0]}"
+            caps.append(f'<code lang="en" translate="no">{html_escape(p["proof"] + " " + name)}</code>')
+            body.append(proof_excerpt(r["stdout"], ks, pf, [p["proof"], name], legend))
+            picks[p["proof"]] = {"fig": pf, "lines": [x + 1 for x in ks]}
+        else:
+            need_keys(p, ("example",), ("example",), pw)
+            if p["example"] is not True or example is None:
+                raise BuildError(f"{pw}: example 조각은 도판의 example 이 있을 때 true 로 적습니다.")
+            caps.append(f"예시 {html_escape(eid)}")
+            body.append('<pre class="ex" lang="en" translate="no">' + html_escape("\n".join(example)) + "</pre>")
+    src_attr = f' data-src="{html_escape(ROUND_DIR + "/" + name)}"' if name else ""
+    html_ = (f'<figure class="plate round" id="{fid}"{src_attr}><figcaption>{" · ".join(caps)}</figcaption>'
+             + "".join(body) + "</figure>")
+    if runs:
+        samples.append({"plate": plate["id"], "fig": fid, "feature": files[name],
+                        "runs": {c: {"argv": r["argv"], "exit": r["exit"], "stdout": r["stdout"]} for c, r in runs.items()},
+                        "picks": picks, "html": html_})
+    else:
+        samples.append({"plate": plate["id"], "fig": fid, "html": html_})
+    return html_, sources
+
+
+def round_plates(entry, where, briefs, briefs_html, legend, samples, sources):
+    """front 의 새 글의 plates 를 그 글의 블록 뒤에 붙일 {블록 번호: [HTML]} 을 짓는 함수(writing_page 의 plates)."""
+    plates = entry.get("plates")
+    if not isinstance(plates, list) or not plates:
+        raise BuildError(f"{where}: plates 는 서장 도판의 비지 않은 목록입니다.")
+    ids = [p.get("id") if isinstance(p, dict) else None for p in plates]
+    if len(set(ids)) != len(ids) or ids != [f"0-{n}" for n in range(1, len(ids) + 1)]:
+        raise BuildError(f"{where}: 서장 도판의 번호는 0-1 부터 차례대로 겹치지 않게 적습니다: {ids}")
+
+    def place(blocks):
+        after = {}
+        for p in plates:
+            pw = f"{where} 의 도판 {p.get('id')}"
+            k = find_anchor(blocks, p["after"], pw) if isinstance(p, dict) and "after" in p else None
+            if k is None:
+                raise BuildError(f"{pw}: after 가 없습니다.")
+            h, srcs = round_plate(p, pw, briefs, briefs_html, legend, samples)
+            after.setdefault(k, []).append(h)
+            sources.extend(x for x in srcs if x not in sources)
+        return after
+    return place
+
+
+def bridge_html(bridge, where):
+    """12장 끝의 다리 한 문단(HTML)과 그 글의 출처. 글은 한 줄이고 link.text 가 정확히 한 번 있어야 한다."""
+    need_keys(bridge, BRIDGE_KEYS, BRIDGE_KEYS, where)
+    src = bridge["source"]
+    tail = src[len(WRITING_DIR):] if isinstance(src, str) and src.startswith(WRITING_DIR) else ""
+    path = os.path.join(REPO, *src.split("/")) if tail else ""
+    if not tail or "/" in tail or not tail.endswith(".md") or not os.path.isfile(path):
+        raise BuildError(f"{where}: 다리의 글은 {WRITING_DIR} 의 .md 파일 하나입니다: {src!r}")
+    text = read_text(path)
+    if not text.endswith("\n") or "\n" in text[:-1] or text[:-1] != text[:-1].strip() or not text.strip():
+        raise BuildError(f"{src}: 다리의 글은 비지 않은 한 줄(끝에 줄바꿈 하나)입니다.")
+    line = text[:-1]
+    link = bridge["link"]
+    need_keys(link, ("text", "href"), ("text", "href"), f"{where} 의 link")
+    if not isinstance(link["text"], str) or not link["text"] or line.count(link["text"]) < 1:
+        raise BuildError(f"{where}: 다리의 글에 고리의 글 {link.get('text')!r} 이(가) 없습니다.")
+    at = line.index(link["text"])
+    inner = (html_escape(line[:at]) + f'<a href="{html_escape(link["href"])}">{html_escape(link["text"])}</a>'
+             + html_escape(line[at + len(link["text"]):]))
+    return f'<p class="bridge" id="bridge">{inner}</p>', ("다리의 글", src, "", sha256(read_bytes(path)))
 
 
 _DEMO_RUNS = {}
@@ -2161,13 +2418,14 @@ def colophon_body(imp, source, source_sha, title):
             + "\n<p>빌드 시각은 찍지 않습니다. 같은 원본에서는 같은 쪽이 찍힙니다.</p>\n</section>")
 
 
-def build_chapters(guide_text=None, imposition=None, live=None, proofs=None, dialogues=None):
+def build_chapters(guide_text=None, imposition=None, live=None, proofs=None, dialogues=None, rounds=None):
     """책의 쪽마다 site/ 의 바이트를 만든다. {파일 이름: 바이트} 를 돌려준다(이름은 위 머리 주석의 쪽들).
 
     guide_text 와 imposition 은 시험이 바꿔 넣으려고 받는다. 주지 않으면 원본을 읽는다. live 에 목록을 주면 살아 있는
     도판마다 {chapter, plate, samples} 를 더한다(figure_html. 견본을 돌리므로 build 만 준다). proofs 에 목록을 주면 연습마다
     빌드의 증명(lesson_html)을 더한다(site/engine/proofs.json). dialogues 에 목록을 주면 문답 도판마다 {chapter, plate, items}
-    (qa_html 의 견본)를 더한다(site/engine/selftest.json 의 dialogues).
+    (qa_html 의 견본)를 더한다(site/engine/selftest.json 의 dialogues). rounds 에 목록을 주면 서장 도판마다의 견본(round_plate)을
+    더한다(selftest.json 의 round).
     """
     where = rel(IMPOSITION)
     imp = read_json(IMPOSITION) if imposition is None else imposition
@@ -2193,6 +2451,7 @@ def build_chapters(guide_text=None, imposition=None, live=None, proofs=None, dia
     for c in imp["chapters"]:
         for k, w in enumerate(c.get("before", [])):
             writings[w["file"]] = (w, f"{where} 의 {c['chapter']}장 앞의 새 글 {k + 1}")
+    # 서장 도판(plates. PG-07f)이 있는 글은 범례와 의뢰서의 문장을 안 뒤에 다시 찍는다(도판이 둘을 가리킨다)
     written = {f: writing_page(w, ww) for f, (w, ww) in writings.items()}
     legends = [f"{f}#{LEGEND_ID}" for f, x in written.items() if LEGEND_ID in x[4]]
     if len(legends) > 1:
@@ -2200,8 +2459,22 @@ def build_chapters(guide_text=None, imposition=None, live=None, proofs=None, dia
     legend = legends[0] if legends else None
     # 의뢰서의 문장(id 가 brief- 로 시작하는 목록의 항목. PG-06e)과 그 쪽. 문답 도판의 답이 가리킨다
     briefs = {i: f for f, x in written.items() for i in x[4] if i.startswith("brief-")}
+    writing_sources = {}
+    for f, (w, ww) in writings.items():
+        if "plates" not in w:
+            continue
+        files_ = {briefs[i] for i in briefs}
+        if len(files_) != 1:
+            raise BuildError(f"{ww}: 서장 도판이 가리킬 의뢰서(id 가 brief- 로 시작하는 항목의 목록)를 가진 새 글이 하나여야 합니다.")
+        bw, _bww = writings[files_.pop()]
+        bhtml = brief_items(os.path.join(REPO, *bw["source"].split("/")), ww)
+        got, srcs = ([] if rounds is None else rounds), []
+        clean = {k: v for k, v in w.items() if k != "plates"}
+        written[f] = writing_page(clean, ww, round_plates(w, ww, briefs, bhtml, legend, got, srcs))
+        writing_sources[f] = srcs
     notes = typesetter_notes(imp, parsed, where)
     exercises = next((p["blocks"] for p in parsed["chapters"] if p["number"] == 11), [])
+    exercise_list = []   # (번호, 제목, 쪽, 도판의 id). 차례의 연습 목록(진행 표시. PG-07f)
 
     # 쪽의 차례: 차례, 앞붙이의 새 글, 장(장 앞의 새 글과 함께), 뒷붙이, 부록, 판권. 앞뒤 쪽의 고리가 이 차례를 따른다
     order = [("index.html", "차례")]
@@ -2294,12 +2567,25 @@ def build_chapters(guide_text=None, imposition=None, live=None, proofs=None, dia
                 k += 1
             got = [] if live is not None else None
             le_html, le_srcs = lesson_html(le, exercises, lw, got, proofs, legend)
+            if p["number"] == 11:
+                # 연습의 글이 있는 장(11장)의 도판만 연습이다. 진행 표시(차례의 ✓. 설계 6.3절 끝)는 이 도판에서만 남는다. 앞 장의
+                # 도판(4-1)은 같은 레슨을 미리 만져 보게 할 뿐 완료 표시를 주지 않는다(설계 6.4절. PG-07f)
+                number = read_lesson(le["lesson"])["number"]
+                le_html = le_html.replace("<figure ", f'<figure data-exercise="{number}" ', 1)
+                exercise_list.append((number, read_lesson(le["lesson"])["title"], c["file"], f"fig-{le['id']}"))
             for g in got or []:
                 live.append(dict(g, chapter=c["file"]))
             after.setdefault(k, []).append(le_html)
             sources += le_srcs
         for k, note in notes.get(c["file"], []):
             after.setdefault(k, []).append(note)
+        if "bridge" in c:
+            bw = f"{cw}의 다리"
+            need_keys(c["bridge"], BRIDGE_KEYS, BRIDGE_KEYS, bw)
+            k = find_anchor(blocks, c["bridge"]["after"], bw)
+            br_html, br_src = bridge_html(c["bridge"], bw)
+            after.setdefault(k, []).append(br_html)
+            sources.append(br_src)
         ids = [f["id"] for f in c.get("figures", []) + c.get("columns", []) + c.get("qa", []) + c.get("sheets", []) + c.get("lessons", [])]
         if len(set(ids)) != len(ids):
             raise BuildError(f"{cw}: 도판 번호가 겹칩니다.")
@@ -2345,7 +2631,7 @@ def build_chapters(guide_text=None, imposition=None, live=None, proofs=None, dia
         kind = "앞붙이" if any(w["file"] == f for w in imp.get("front", [])) else "장 앞의 별지"
         comment = (f"  press/build.py 가 {src}({kind}의 새 글. 설계 6.5절)과 manuscript/imposition.json 에서 찍었다.\n"
                    "  손으로 고치지 않는다. 고칠 것은 그 글(문장은 사용자가 승인한다), 조판 지시서, press/markdown.py, static/book.css 다.")
-        page = book_page(book, title, f[:-5], src, body, colophon_lines([("글", src, "", sha)]), comment,
+        page = book_page(book, title, f[:-5], src, body, colophon_lines([("글", src, "", sha)] + writing_sources.get(f, [])), comment,
                          pager_html(order, at[f]), article_class="wrap prose writing")
         out[f] = page.encode("utf-8")
 
@@ -2353,7 +2639,14 @@ def build_chapters(guide_text=None, imposition=None, live=None, proofs=None, dia
     ct = imp["contents"]
     items = []
     for f, name in order[1:]:
-        items.append(f'<li><a href="{html_escape(f)}">{html_escape(name)}</a></li>')
+        sub = ""
+        here = sorted(x for x in exercise_list if x[2] == f)
+        if here:
+            # 연습마다 그 도판으로 가는 고리. 잠금은 없다(어느 연습이든 여기서 바로 연다). 마친 연습의 ✓는 static/book.js 가 붙인다
+            sub = '<ol class="exercises">' + "".join(
+                f'<li data-exercise="{n}"><a href="{html_escape(pf)}#{html_escape(fg)}">연습 {n}. {html_escape(t)}</a></li>'
+                for n, t, pf, fg in here) + "</ol>"
+        items.append(f'<li><a href="{html_escape(f)}">{html_escape(name)}</a>{sub}</li>')
     others = []
     for k, o in enumerate(ct["others"]):
         need_keys(o, ("href", "title", "about"), ("href", "title", "about"), f"{where} 의 contents 의 others {k + 1}")
@@ -2837,8 +3130,12 @@ def lesson_html(entry, exercises, where, live=None, proofs=None, legend=None):
     else:
         html_ = quiz_figure(les, files, fid, entry["id"], printed_runs, hints, lw, legend)
     if proofs is not None and with_hints:
-        proofs.append({"lesson": les["id"], "number": les["number"], "figure": fid, "plate": plate["id"] if plate else None,
-                       "states": proof["states"], "hints": proof["shown"], "samples": proof["samples"], "table": proof["table"]})
+        entry_ = {"lesson": les["id"], "number": les["number"], "figure": fid, "plate": plate["id"] if plate else None,
+                  "states": proof["states"], "hints": proof["shown"], "samples": proof["samples"], "table": proof["table"]}
+        if "quiz" in les:
+            # 문항마다의 정답(lesson.json 의 answer). 독해 기록(PG-07f. 설계 7.6절)이 독자가 문항마다 맞게 골랐는지 적는 데 쓴다
+            entry_["key"] = {it["id"]: it["answer"] for it in les["quiz"]["items"]}
+        proofs.append(entry_)
     return html_, srcs
 
 
@@ -4172,8 +4469,8 @@ def build():
         "engineSha256": engine_sha,
     }))
 
-    live, proofs, dialogues = [], [], []
-    chapters = build_chapters(live=live, proofs=proofs, dialogues=dialogues)
+    live, proofs, dialogues, rounds = [], [], [], []
+    chapters = build_chapters(live=live, proofs=proofs, dialogues=dialogues, rounds=rounds)
     sheets = build_sheets()
     sheets.update(build_guides())
     sheets.update(build_vocabularies())
@@ -4189,13 +4486,14 @@ def build():
     })
 
     selftest_json = dump_json({
-        "_about": "자체 검사(static/selftest.js)가 견줄 네이티브 CLI 출력. 들인 파일의 줄 끝과 BOM 이 CLI 와 같은 결과를 내는지 본다. 책의 살아 있는 도판(plates)은 견본마다 워커와 같은 함수(press/slots.py 의 plate_job)를 네이티브에서 돌린 교정지와 도판의 HTML 이다. specimens 는 책에 싣지 않는 자리의 견본(네 종류와 원문 입력)이고, 자체 검사가 5장에 넣어 같은 길로 견준다. dialogues 는 문답 도판(7장)의 문항마다 인쇄 상태의 판정 줄과 교정지, 답마다 보일 HTML 이다(빌드가 찍어 쪽의 template 에 둔 것과 같다). press/build.py 가 만든다.",
+        "_about": "자체 검사(static/selftest.js)가 견줄 네이티브 CLI 출력. 들인 파일의 줄 끝과 BOM 이 CLI 와 같은 결과를 내는지 본다. 책의 살아 있는 도판(plates)은 견본마다 워커와 같은 함수(press/slots.py 의 plate_job)를 네이티브에서 돌린 교정지와 도판의 HTML 이다. specimens 는 책에 싣지 않는 자리의 견본(네 종류와 원문 입력)이고, 자체 검사가 5장에 넣어 같은 길로 견준다. dialogues 는 문답 도판(7장)의 문항마다 인쇄 상태의 판정 줄과 교정지, 답마다 보일 HTML 이다(빌드가 찍어 쪽의 template 에 둔 것과 같다). round 는 서장 도판(앞붙이의 한 바퀴)마다 도판의 HTML 과, 명령을 돌린 도판이면 그 진술의 원문(feature), 명령마다의 교정지, 도판에 고른 줄(picks)이다. 자체 검사가 같은 원문을 워커로 다시 돌려 견준다. press/build.py 가 만든다.",
         "cases": fidelity_cases(tree, frames, common["maxStates"]),
         "questionWatch": question_watch(frames),
         "plates": [dict({"plate": g["plate"]["id"], "chapter": g["chapter"], "samples": g["samples"]},
                         **({"column": True} if g["plate"].get("column") else {})) for g in live],
         "specimens": [dict(slot_specimen(), chapter="ch05.html")],
         "dialogues": dialogues,
+        "round": [dict(g, page=next(w["file"] for w in read_json(IMPOSITION).get("front", []) if "plates" in w)) for g in rounds],
     })
 
     guide = read_text(GUIDE_AI)

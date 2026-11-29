@@ -205,7 +205,7 @@
   },
   "proofs": {
     "file": "proofs.json",
-    "sha256": "e1a289263aaba93e4d91426bf3930ea32f4a277e37e61189724e7bb1e27a5d45"
+    "sha256": "b1d1bc403dbaacf207bbd285f06561ceb16b25a01ee2b019ebc760a44ef9263c"
   },
   "pyodide": {
     "indexURL": "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/",

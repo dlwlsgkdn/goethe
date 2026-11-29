@@ -923,6 +923,31 @@ table.tb.column th:last-child button.stage { margin-right: 0; padding-right: 0; 
    밀던 원문과 교정지는 종이에서 잘리지 않게 접는다(이어진 줄은 그 줄의 칸에서 이어진다). 표의 행, 문장, 도판의 머리는 쪽 사이에서
    끊지 않는다. 접어 둔 것(원문 보기, 격자, 이름 풀이)은 접힌 채다: 조판이 곧 읽기 보기다 */
 @page { margin: 16mm 14mm; }
+/* 서장 도판 "한 바퀴"와 12장 끝의 다리, 진행 표시, 독해 기록, 적재 표시 (5단계 PG-07f)
+   서장 도판은 모두 인쇄 상태다. 교정지의 발췌(.proof.excerpt)는 전문과 같은 꼴이고, 건너뛴 줄 뒤의 줄(.gap)에 틈과 점선을 둔다.
+   의뢰서의 문장(ol.brief-q)은 의뢰서 쪽의 번호 그대로 싣는다. 차례의 연습 목록에서 마친 연습의 표시(span.done)는 글꼴에 기대지
+   않고 선으로 그린다(본명조와 Goethe Mono 에 ✓ 글자가 없다). */
+figure.plate.round ol.brief-q { margin: 0; padding: 8px 0 8px 2.2em; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+figure.plate.round ol.brief-q li { margin: 0; }
+figure.plate.round .lcwrap { margin-bottom: 0; }
+figure.plate.round > .proof:first-of-type { margin-top: 12px; }
+figure.plate.round > pre.ex { margin: 0; padding: 6px 10px; font-family: var(--mono); font-size: 14px; line-height: 1.6; white-space: pre-wrap;
+  overflow-wrap: anywhere; border: 1px solid var(--rule); }
+.proof.excerpt pre.out .pl.gap { margin-top: 0.4em; padding-top: 0.4em; border-top: 1px dotted var(--rule); }
+p.bridge { margin: 32px 0 0; padding: 12px 0; text-indent: 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.contents .book-toc ol.exercises { margin: 0 0 4px 1.5em; padding: 0; border: 0; font-size: 16px; line-height: 1.9; }
+.contents .book-toc span.done { display: inline-block; width: 0.35em; height: 0.7em; margin-left: 0.3em; border: solid var(--ink);
+  border-width: 0 2px 2px 0; transform: rotate(45deg) translateY(-0.15em); }
+.contents .readlog { margin: 0 0 24px; padding: 8px 0 12px; border-bottom: 1px solid var(--rule); }
+.contents .readlog h2 { margin: 0; font-size: 17px; line-height: 1.6; font-weight: var(--w-head); }
+.contents .readlog p { margin: 4px 0 0; text-indent: 0; font-size: 15px; line-height: 1.7; color: var(--sub); }
+.contents .readlog .logbar button { font: inherit; color: var(--ink); background: none; border: 1px solid var(--rule); padding: 0 8px; min-height: 24px;
+  cursor: pointer; }
+.contents .readlog .logbar button:disabled { color: var(--sub); cursor: default; }
+.contents .readlog .logbar button:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.runhead .loadnote { flex: none; font-size: 14px; color: var(--sub); }
+@media (max-width: 639px) { .runhead .loadnote { display: none; } }
+
 @media print {
   :root:not([data-print]) {   /* 어두운 지면의 두 규칙(:root:not(…), :root[data-theme]) 과 같은 무게이고 뒤에 있어 이긴다 */
     --ink: #1f1b16; --paper: #ffffff; --sub: #5b544a; --rule: #8a8378; --spot: #a32e1b; --w: 400; --w-head: 600; color-scheme: light;
@@ -943,7 +968,7 @@ table.tb.column th:last-child button.stage { margin-right: 0; padding-right: 0; 
   figure.plate.qa .lead, figure.plate.qa .qa-ans .say { font-size: 10.5pt; }   /* 문답 도판의 글은 본문 크기 */
   figure.plate.qa fieldset.answers legend, figure.plate.qa button.answer, figure.plate.qa .qa-ans .qs.answered, figure.plate.qa .qa-ans pre.ex { font-size: 9.5pt; }
   table.tb.column button.stage { text-decoration: none; }
-  .runhead, details.reading, .pager, figure.plate .side, figure.plate .slots, .proof .view, .proof .band, .engnote, .quiz .answer, .faces .faceview, .leaf > .verview { display: none !important; }
+  .contents .readlog, .contents .book-toc span.done, .runhead, details.reading, .pager, figure.plate .side, figure.plate .slots, .proof .view, .proof .band, .engnote, .quiz .answer, .faces .faceview, .leaf > .verview { display: none !important; }
   main { padding-bottom: 0; }
   h1 { margin-top: 0; }
   a { text-decoration: none; }
