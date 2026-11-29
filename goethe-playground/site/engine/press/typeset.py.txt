@@ -1033,6 +1033,41 @@ def examples_html(result, text, fig):
 QUESTION = ("시나리오", "현재 진술", "변이")   # 판별 질문의 지문. 낱말은 교정지의 머리와 같다(test_press 가 견준다)
 
 
+def question_section(q, n_all, lines, fig):
+    """판별 질문 하나의 지문(질문의 머리, 시나리오와 개체 내용, 현재 진술, 변이). (교정지의 그 머리줄 번호, HTML) 을 돌려준다.
+    questions_html 과 문답 도판(press/build.py 의 qa_html)이 같이 쓴다."""
+    k = find_line(lines, lambda ln: ln.startswith(f"  질문 {q['n']} / {n_all} "))
+    obj = f' <span class="obj">[{esc(q.get("order", ""))}: {esc(q.get("lines", ""))}]</span>' if q.get("order") else ""
+    return k, (f'<section class="q" id="{esc(fig)}-q{esc(q["n"])}" aria-labelledby="{esc(fig)}-q{esc(q["n"])}-h">'
+               f'<p class="qh" id="{esc(fig)}-q{esc(q["n"])}-h">{proof_link(fig, k, esc("질문 %s / %s" % (q["n"], n_all)))} '
+               f'{code(q.get("target", ""))}</p>'
+               + cmp_line(QUESTION[0], trace_text(q.get("trace") or []), obj)
+               + cmp_line(QUESTION[1], str(q.get("current", "")))
+               + cmp_line(QUESTION[2], str(q.get("mutant", "")), f' <span class="obj">({esc(q.get("change", ""))})</span>')
+               + "</section>")
+
+
+def answered_html(result, text, fig):
+    """질문을 다시 뽑은 뒤의 두 줄(문답 도판의 [현재 진술] 뒤. 10절 5단계 조건 4): 교정지의 "이미 답한 변이 n개" 머리줄과 그
+    변이들, "사람이 답해야 하는 질문 n개" 머리줄. 두 머리줄은 교정지의 그 줄 그대로이고 교정지의 그 줄로 잇는다. 변이들은
+    questions_html 의 끝 작은 글씨와 같은 꼴로 구조화된 결과에서 짓는다."""
+    if result.get("command") != "questions":
+        return ""
+    lines = proof_lines(text)
+    out = ['<div class="qs answered">']
+    items = result.get("answered") or []
+    if items:
+        hk = find_line(lines, lambda ln: ln.startswith("이미 답한 변이 "))
+        out.append(f'<div class="qg"><p class="rh">{proof_link(fig, hk, esc(lines[hk]) if hk is not None else "")}</p><ul>'
+                   + "".join(f'<li>{code(x.get("target", ""))}: {esc(x.get("change", ""))}  ⇒  {esc(", ".join(x.get("examples") or []))}</li>'
+                             for x in items) + "</ul></div>")
+    k = find_line(lines, lambda ln: ln.startswith("사람이 답해야 하는 질문 "))
+    if k is not None:
+        out.append(f'<p class="qhead">{proof_link(fig, k, esc(lines[k]))}</p>')
+    out.append("</div>")
+    return "".join(out)
+
+
 def questions_html(result, text, fig):
     """판별 질문의 인쇄 상태(설계 3.4절 표의 6. 7장의 본문 속 문답). 질문마다 지문(시나리오와 개체 내용), 현재 진술, 변이다.
 
@@ -1048,16 +1083,9 @@ def questions_html(result, text, fig):
     n_all = len(opened)
     first = None
     for q in opened:
-        k = find_line(lines, lambda ln, q=q: ln.startswith(f"  질문 {q['n']} / {n_all} "))
+        k, sec = question_section(q, n_all, lines, fig)
         first = k if first is None else first
-        obj = f' <span class="obj">[{esc(q.get("order", ""))}: {esc(q.get("lines", ""))}]</span>' if q.get("order") else ""
-        out.append(f'<section class="q" id="{esc(fig)}-q{esc(q["n"])}" aria-labelledby="{esc(fig)}-q{esc(q["n"])}-h">'
-                   f'<p class="qh" id="{esc(fig)}-q{esc(q["n"])}-h">{proof_link(fig, k, esc("질문 %s / %s" % (q["n"], n_all)))} '
-                   f'{code(q.get("target", ""))}</p>'
-                   + cmp_line(QUESTION[0], trace_text(q.get("trace") or []), obj)
-                   + cmp_line(QUESTION[1], str(q.get("current", "")))
-                   + cmp_line(QUESTION[2], str(q.get("mutant", "")), f' <span class="obj">({esc(q.get("change", ""))})</span>')
-                   + "</section>")
+        out.append(sec)
     h = heading_at(lines, first)
     if h is not None:
         out.insert(1, f'<p class="qhead">{proof_link(fig, h, esc(lines[h]))}</p>')

@@ -1215,7 +1215,9 @@ class NewWritingTest(unittest.TestCase):
             for ph in heads:
                 self.assertEqual(ph.count('<a class="legend" href="reading.html#legend">범례</a>'), 1, (name, ph[:80]))
             n += len(heads)
-        self.assertEqual(n, 21)   # 도판 5-1, 6-1, 6-2, 7-1, 8-1 과 부록 나의 아홉 단계, 연습의 도판 여섯(4-1, 11-2~11-6. PG-07b), 감사 열 6-3(PG-07c)
+        # 도판 5-1, 6-1, 6-2, 8-1 과 부록 나의 아홉 단계, 연습의 도판 여섯(4-1, 11-2~11-6. PG-07b), 감사 열 6-3(PG-07c), 문답 도판 7-1 의
+        # 넷(문항마다 하나와, 첫 문항의 [현재 진술]과 [변이] 뒤에 다시 돌린 결과의 것. template 안. PG-07d)
+        self.assertEqual(n, 24)
 
     def test_sheet_3_1_is_the_whole_feature_with_the_questions_of_each_section(self):
         """도판 3-1: 3장의 "열어 놓고 따라 읽습니다" 문단 바로 뒤의 별지. 기능 전문의 조판(결과 없이)과 원문 보기이고, 절마다 원고의
@@ -3116,7 +3118,7 @@ class ResultPlacesTest(unittest.TestCase):
     def test_figures_of_chapters_six_to_eight_are_print_state(self):
         for f, fid in [("ch06.html", "fig-6-1"), ("ch06.html", "fig-6-2"), ("ch07.html", "fig-7-1"), ("ch08.html", "fig-8-1")]:
             body = self.chapters[f].decode()
-            fig = re.search(rf'<figure class="plate" id="{fid}"[^>]*>', body).group(0)
+            fig = re.search(rf'<figure class="plate[^"]*" id="{fid}"[^>]*>', body).group(0)   # 7-1 은 문답 도판(plate qa. PG-07d)
             self.assertNotIn("data-plate", fig)
             self.assertNotIn("<button", body)
             p = page(body)
@@ -4487,6 +4489,183 @@ class VersionsLeafTest(unittest.TestCase):
                 with self.assertRaises(build.BuildError) as cm:
                     build.versions_leaf(les, files, "fig-x", show, "시험")
                 self.assertIn(msg, str(cm.exception))
+
+
+QA_JSON = os.path.join(build.PLAYGROUND, "manuscript", "qa.json")
+# 문답 도판의 글(lead, 답마다의 say, after)은 소유자가 2026-11-29 에 프로젝트 세션에서 승인한 새 글 (나)다. 글을 바꾸면 이 값이
+# 어긋나 시험이 실패한다. 바꾸려면 문장의 승인을 다시 받고 이 값을 고친다
+APPROVED_QA_SHA = "b39d2622bb4b"
+
+
+def qa_texts(data):
+    """승인된 글을 정해진 차례로 모은다: 문항마다 lead, 답(answers 의 차례)마다 say 와 after."""
+    out = []
+    for it in data["items"]:
+        if "lead" in it:
+            out.append(it["lead"])
+        for a in data["answers"]:
+            x = it["answers"][a]
+            out.append(x["say"])
+            if "after" in x:
+                out.append(x["after"])
+    return out
+
+
+class QaPlateTest(unittest.TestCase):
+    """7장의 문답 도판(도판 7-1. 5단계 조건 4, PG-07d): 검사기의 질문에 무게가 같은 답 단추 셋을 붙인 문항 둘. 답한 뒤의 글과 결과는
+    빌드가 찍어 문항마다 template 에 두고(찍힌 쪽에 단추와 감춘 글이 없다), 첫 문항의 [현재 진술]은 예시 E3 를 놓은 사본에서 질문을
+    다시 뽑아 이미 답한 변이 3개, 질문 6개가 되고, 답마다의 첫 문장이 의뢰서 3번으로 간다."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.h = build.read_text(os.path.join(build.SITE, "ch07.html"))
+        cls.fig = re.search(r'<figure class="plate qa" id="fig-7-1".*?</figure>', cls.h, re.S).group(0)
+        cls.data = build.read_json(QA_JSON)
+        cls.group = next(g for g in build.read_json(os.path.join(build.ENGINE_DIR, "selftest.json"))["dialogues"] if g["plate"] == "7-1")
+        cls.items = {it["item"]: it for it in cls.group["items"]}
+        cls.entry = next(c for c in build.read_json(build.IMPOSITION)["chapters"] if c["chapter"] == 7)["qa"][0]
+
+    def pane(self, item, answer):
+        return self.items[item]["panes"][answer]
+
+    def test_the_approved_text_is_unchanged(self):
+        texts = qa_texts(self.data)
+        self.assertEqual(len(texts), 8)
+        self.assertEqual(build.sha256(json.dumps(texts, ensure_ascii=False).encode("utf-8"))[:12], APPROVED_QA_SHA)
+        say = {(it["id"], a): it["answers"][a]["say"] for it in self.data["items"] for a in self.data["answers"]}
+        self.assertEqual(say[("q2", "현재 진술")], say[("q2", "변이")])   # 나-2-현과 나-2-변은 같은 글이다
+
+    def test_approved_text_is_printed_word_for_word(self):
+        page_text = text_of(self.fig)
+        for t in qa_texts(self.data):
+            self.assertIn(t.replace("`", ""), page_text, t)
+
+    def test_the_plate_follows_the_questions_session(self):
+        k = self.h.index("$ python3 goethe.py questions place_order.goethe")
+        end = self.h.index("</pre></div>", k) + len("</pre></div>")
+        self.assertEqual(self.h.index('<figure class="plate qa" id="fig-7-1"'), end + 1)
+        self.assertNotIn("data-plate=", self.fig)   # 워커에 묻지 않는다
+        self.assertEqual(self.h.count('<figure class="plate'), 1)
+
+    def test_question_one_is_the_checkers_question_one_of_eight(self):
+        q1 = self.items["q1"]
+        sec = re.search(r'<section class="q" id="fig-7-1-q1".*?</section>', self.fig, re.S).group(0)
+        self.assertEqual(text_of(sec), "질문 1 / 8 lifecycle #2 의 emits OrderRejected"
+                         "시나리오 Submit(o1) → Submit(o3) [o3: A x 2]"
+                         "현재 진술 o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)"
+                         "변이 o3: Draft → Draft, emits nothing  (lifecycle #2) (OrderRejected 을(를) 내보내지 않음)")
+        self.assertIn("  질문 1 / 8     대상: lifecycle #2 의 emits OrderRejected", q1["printed"]["stdout"])
+        self.assertEqual(q1["legend"], "어느 쪽이 의도입니까?")
+        self.assertEqual(q1["answers"], ["현재 진술", "변이", "둘 다 아님"])
+        self.assertIn("    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]", q1["printed"]["stdout"])
+        # 답의 자리는 그 질문의 지문 바로 뒤다(스크립트가 그 앞에 단추를 붙인다)
+        self.assertIn('</section><div class="qa-ans" id="fig-7-1-ans"><template>', self.fig)
+
+    def test_condition_four_current_answer_records_e3_and_leaves_three_and_six(self):
+        """조건 4: 첫 문항에 [현재 진술]을 누르면 이미 답한 변이 3개, 사람이 답해야 하는 질문 6개(판정 줄 아래 검사기의 두 줄)."""
+        h = self.pane("q1", "현재 진술")
+        self.assertIn("<pre class=\"ex\" lang=\"en\" translate=\"no\">  E3  trace: Submit(o1), Submit(o3)\n"
+                      "      expect: o3.state equals Draft and count of OrderRejected(o3) equals 1</pre>", h)
+        t = text_of(h)
+        self.assertIn("이미 답한 변이 3개  (examples 가 배제합니다)", t)
+        self.assertIn("사람이 답해야 하는 질문 6개", t)
+        self.assertIn("lifecycle #2 의 emits OrderRejected: OrderRejected 을(를) 내보내지 않음  ⇒  E3", t)
+        self.assertIn("lifecycle #2 의 다음 상태: Draft → Cancelled  ⇒  E3", t)
+        order = [t.index(x) for x in ("결과: 통과", "이미 답한 변이 3개", "사람이 답해야 하는 질문 6개", "질문 하나에 답했는데")]
+        self.assertEqual(order, sorted(order))
+        proof = page(h).texts["fig-7-1-a1-proof"]
+        self.assertIn("이미 답한 변이 3개  (examples 가 배제합니다)\n", proof)
+        self.assertIn("\n사람이 답해야 하는 질문 6개\n", proof)
+        self.assertIn("pl chg", h)   # 인쇄 상태의 교정지와 견줘 달라진 줄에 세로줄
+        self.assertIn("앞서 <code", h)
+        self.assertEqual(h.count('role="status"'), 1)   # 알리는 것은 판정 줄뿐이다(설계 3.8절). 답의 자리는 알림 영역이 아니다
+        self.assertNotIn("aria-live", self.fig)
+
+    def test_mutant_answer_conflicts_with_e3(self):
+        h = self.pane("q1", "변이")
+        self.assertIn("count of OrderRejected(o3) equals 0</pre>", h)
+        t = text_of(h)
+        self.assertIn("결과: 실패 · 오류 0 · 충돌 1", t)
+        self.assertIn("충돌 E3 Submit(o1) → Submit(o3)  ⇒  o3.state equals Draft and count of OrderRejected(o3) equals 0", t)
+        proof = page(h).texts["fig-7-1-a2-proof"]
+        self.assertIn("  충돌  E3  Submit(o1) → Submit(o3)  ⇒  o3.state equals Draft and count of OrderRejected(o3) equals 0\n", proof)
+        self.assertIn("결과: 실패. 위 오류를 해결해야 합니다.", proof)
+
+    def test_every_answer_starts_with_the_link_to_brief_three(self):
+        """조건 4의 뒤: 답한 뒤에는 정답 표시 대신 의뢰서의 문장 번호(의뢰서 3번, brief.html#brief-3)가 보인다."""
+        for it in ("q1", "q2"):
+            for a in ("현재 진술", "변이", "둘 다 아님"):
+                h = self.pane(it, a)
+                self.assertTrue(h.startswith(f'<div class="ans" id="'), (it, a))
+                self.assertIn('<p class="say"><a class="brief" href="brief.html#brief-3">의뢰서 3번과 견주어 보십시오.</a>', h, (it, a))
+                self.assertIn(h, self.fig)   # 쪽의 template 에 그대로 있다
+        brief = build.read_text(os.path.join(build.SITE, "brief.html"))
+        self.assertIn('id="brief-3"', brief)
+        self.assertIn("주문은 작성 중인 채로 남습니다", text_of(brief))
+
+    def test_second_item_is_the_variant_without_examples(self):
+        q2 = self.items["q2"]
+        self.assertIn("    현재 진술: o3: Draft → Cancelled, emits OrderRejected(o3)  (lifecycle #2)", q2["printed"]["stdout"])
+        self.assertIn("  질문 1 / 8     대상: lifecycle #2 의 emits OrderRejected", q2["printed"]["stdout"])
+        self.assertIn("앞서 <code", q2["printed"]["head"])   # 고쳐진 진술도 check 를 통과했다
+        for a in ("현재 진술", "변이", "둘 다 아님"):
+            self.assertNotIn("<pre", self.pane("q2", a))   # 둘째 문항에서는 어느 답 뒤에도 예시를 제안하지 않는다
+            self.assertNotIn("class=\"proof\"", self.pane("q2", a))
+        item = re.search(r'<div class="qa-item" id="fig-7-1-i2-item".*', self.fig, re.S).group(0)
+        self.assertTrue(item.startswith('<div class="qa-item" id="fig-7-1-i2-item" data-item="q2" data-q="fig-7-1-i2-q1"'))
+        self.assertIn('<p class="lead">이번에는 진술이 한 군데 고쳐져서 돌아왔습니다.', item)
+        # 변형 진술은 원본의 21행(표의 2행) 하나만 다르다
+        files = {n: build.read_text(os.path.join(build.PROTOTYPE, n)) for n in build.example_names()}
+        got, ln = build.qa_edit(files, "place_order.goethe", self.data["items"][1]["edit"], "시험")
+        self.assertEqual(ln, 21)
+        a, b = files["place_order.goethe"].split("\n"), got["place_order.goethe"].split("\n")
+        self.assertEqual([k + 1 for k in range(len(a)) if a[k] != b[k]], [21])
+        self.assertEqual(b[20], a[20].replace("| Draft           | OrderRejected", "| Cancelled           | OrderRejected"))
+
+    def test_printed_state_has_no_buttons_no_answers_and_no_right_answer(self):
+        outside = re.sub(r"<template>.*?</template>", "", self.fig, flags=re.S)
+        self.assertNotIn("<button", self.fig)
+        self.assertNotIn('class="ans"', outside)
+        self.assertNotIn("의뢰서 3번", outside)
+        self.assertNotIn("정답", text_of(self.fig))
+        self.assertEqual(self.fig.count("<template>"), 2)
+        for it in self.group["items"]:
+            self.assertIn(it["printed"]["verdict"], outside)
+            self.assertIn(it["printed"]["head"], outside)
+            self.assertEqual(page(self.fig).texts[f"{it['fig']}-proof"], it["printed"]["stdout"])
+
+    def test_bad_data_stops_the_build(self):
+        briefs = {f"brief-{n}": "brief.html" for n in range(1, 16)}
+
+        def broken(fn):
+            d = json.loads(json.dumps(self.data))
+            fn(d)
+            return d
+        q1, q2 = 0, 1
+        cases = [
+            (broken(lambda d: d["items"][q1]["pick"].update(target="lifecycle #5 의 emits OrderConfirmed")), "pick 과 다릅니다"),
+            (broken(lambda d: d["items"][q1]["answers"]["현재 진술"]["expect"].update(answered=2)), "이미 답한 변이 3개, 질문 6개"),
+            (broken(lambda d: d["items"][q1]["answers"]["변이"].update(say="이 답은 진술을 고치라는 지시입니다.")), "로 시작합니다"),
+            (broken(lambda d: d["items"][q1]["answers"]["둘 다 아님"].update(brief=99)), "의뢰서에 문장"),
+            (broken(lambda d: d["items"][q2]["answers"]["현재 진술"].update(
+                example=self.data["items"][q1]["answers"]["현재 진술"]["example"], expect={"check": 0, "answered": 3, "open": 6})),
+             "예시를 두지 않습니다"),
+            (broken(lambda d: d["items"][q2]["edit"].update(row="3")), "행 3 이 아닙니다"),
+            (broken(lambda d: d.update(answers=["현재 진술", "변이", "모름"])), "답 단추"),
+            (broken(lambda d: d["items"][q1]["answers"]["변이"]["expect"].update(conflict="E2")), "충돌이"),
+            (broken(lambda d: d["items"][q1]["answers"]["변이"].update(after="글")), "after 는 check 를 통과하는"),
+            (broken(lambda d: d["items"][q1]["answers"]["현재 진술"].update(expect=3)), "사전이어야"),
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            for data, msg in cases:
+                with self.subTest(msg=msg):
+                    path = os.path.join(tmp, "qa.json")
+                    with open(path, "w", encoding="utf-8") as f:
+                        json.dump(data, f, ensure_ascii=False)
+                    entry = dict(self.entry, data=os.path.relpath(path, build.REPO).replace(os.sep, "/"))
+                    with self.assertRaises(build.BuildError) as cm:
+                        build.qa_html(entry, "시험", briefs)
+                    self.assertIn(msg, str(cm.exception))
 
 
 if __name__ == "__main__":

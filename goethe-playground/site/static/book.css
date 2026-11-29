@@ -855,6 +855,25 @@ table.lc tr.res .cmp { font-family: var(--serif); white-space: normal; }
 .qs .qrest code { font-size: 12px; }
 .qs .qrest .msg { font-size: 13px; }
 
+/* 문답 도판 (3.4절 표의 6, 3.8절. 7장의 도판 7-1, 5단계 PG-07d): 답 단추 셋은 같은 꼴이다(무게가 같다. 정답 표시가 없다).
+   누른 단추만 먹으로 채운다. 답한 뒤의 글은 의뢰서의 문장으로 가는 고리로 시작한다. 예시의 두 줄은 원문(고정폭)이다 */
+figure.plate.qa .qa-item + .qa-item { margin-top: 28px; padding-top: 10px; border-top: 1px solid var(--rule); }
+figure.plate.qa .lead { margin: 0 0 8px; font-size: 16px; line-height: 1.7; word-break: keep-all; }
+figure.plate.qa fieldset.answers { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin: -4px 0 12px 1em; padding: 0; border: 0; min-width: 0; }
+figure.plate.qa fieldset.answers legend { float: left; margin: 0 4px 0 0; padding: 0; font-size: 15px; line-height: 28px; color: var(--sub); }
+figure.plate.qa button.answer { font: inherit; font-size: 15px; color: var(--ink); background: none; border: 1px solid var(--rule); padding: 0 12px; min-height: 28px; cursor: pointer; }
+/* 누른 단추: 채우지 않고 먹색 테와 밑줄(인쇄와 강제 색 모드에서도 남는다) */
+figure.plate.qa button.answer[aria-pressed="true"] { border-color: var(--ink); text-decoration: underline 2px; text-underline-offset: 4px; }
+figure.plate.qa button.answer:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+figure.plate.qa .qa-ans .ans { margin: 0 0 16px 1em; padding: 2px 0 2px 10px; border-left: 3px solid var(--rule); }
+figure.plate.qa .qa-ans .ans[hidden] { display: none; }
+figure.plate.qa .qa-ans .say { margin: 0 0 6px; font-size: 16px; line-height: 1.7; word-break: keep-all; }
+figure.plate.qa .qa-ans pre.ex { margin: 6px 0; padding: 6px 10px; font-family: var(--mono); font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid var(--rule); }
+figure.plate.qa .qa-ans .qs.answered { margin: 6px 0; font-size: 15px; line-height: 1.6; }
+figure.plate.qa .qa-ans .qs.answered .rh { margin: 0 0 2px; }
+figure.plate.qa .qa-ans .qs.answered ul { margin: 0 0 4px; padding-left: 1.4em; }
+figure.plate.qa .qa-ans .verdict { margin-top: 6px; }
+
 /* 의미 diff (3.4절 표의 7): 무리마다의 머리, 이전과 이후 두 줄, 약화는 별색, 판정 */
 .diff { margin: 12px 0; font-size: 15px; line-height: 1.6; }
 .diff .dg { margin: 0 0 10px; }
@@ -921,6 +940,8 @@ table.tb.column th:last-child button.stage { margin-right: 0; padding-right: 0; 
   .quiz details.explain, .faces details.ts-face > summary, figure.lesson details.srcview > summary,
   figure.plate.sheet > .leaf .vh, figure.plate.sheet > .leaf details.src-face > summary,
   figure.plate.sheet > .leaf details.ver > summary.vh { font-size: 9.5pt; }
+  figure.plate.qa .lead, figure.plate.qa .qa-ans .say { font-size: 10.5pt; }   /* 문답 도판의 글은 본문 크기 */
+  figure.plate.qa fieldset.answers legend, figure.plate.qa button.answer, figure.plate.qa .qa-ans .qs.answered, figure.plate.qa .qa-ans pre.ex { font-size: 9.5pt; }
   table.tb.column button.stage { text-decoration: none; }
   .runhead, details.reading, .pager, figure.plate .side, figure.plate .slots, .proof .view, .proof .band, .engnote, .quiz .answer, .faces .faceview, .leaf > .verview { display: none !important; }
   main { padding-bottom: 0; }
