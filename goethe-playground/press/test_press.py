@@ -4885,6 +4885,9 @@ class RoundTest(unittest.TestCase):
             (plate(3, pieces=[{"proof": "check", "lines": ["결과: ", "오류  빈칸: "]}]), "차례대로"),
             (plate(3, pieces=[{"proof": "audit", "lines": ["결과: "]}]), "proof 는"),
             (plate(3, file="none.goethe"), "file 에"),
+            (plate(1, file="none.goethe"), "file 에"),   # 의뢰서만 싣는 도판이어도 적은 파일은 예시여야 한다
+            # 결과를 실은 초안의 묶음: 빈칸의 방주가 교정지의 줄로 가는데 서장 도판에는 교정지의 전문이 없다
+            (plate(2, pieces=[{"table": "Cancelled", "results": True}, {"proof": "check", "lines": ["결과: "]}]), "고리가 갈 교정지의 줄"),
             (plate(6, pieces=[{"example": True}], example={"data": "goethe-playground/manuscript/qa.json", "item": "q1", "answer": "변이"}),
              "통과하는 예시"),
             (plate(6, example=None), "사전이어야"),
@@ -4894,18 +4897,25 @@ class RoundTest(unittest.TestCase):
             with self.subTest(msg=msg), self.assertRaises(build.BuildError) as cm:
                 build.round_plate(p, "시험", briefs, bhtml, None, [])
             self.assertIn(msg, str(cm.exception))
-        # 번호가 차례대로가 아니거나, 붙일 문단이 없거나, 장 앞의 새 글에 붙이면 멈춘다
-        for fn in (lambda imp: next(w for w in imp["front"] if "plates" in w)["plates"].reverse(),
-                   lambda imp: next(w for w in imp["front"] if "plates" in w)["plates"][0].update(after={"paragraph_starts_with": "**영.**"}),
-                   lambda imp: chapter_entry(imp)["before"][0].update(plates=[]),
-                   lambda imp: chapter_entry(imp, 12)["bridge"].update(after={"list_starts_with": "없는 항목"}),
-                   lambda imp: chapter_entry(imp, 12)["bridge"]["link"].update(text="공방"),
-                   lambda imp: chapter_entry(imp, 12)["bridge"].update(source="goethe-playground/manuscript/brief.md")):
+        # 번호가 차례대로가 아니거나, 붙일 문단이 없거나, 장 앞의 새 글에 붙이거나, 다리의 자리와 고리와 글이 어긋나거나, 조판자 주를 목록에
+        # 붙이면 멈춘다
+        front = lambda imp: next(w for w in imp["front"] if "plates" in w)
+        bad_imps = [
+            (lambda imp: front(imp)["plates"].reverse(), "0-1 부터 차례대로"),
+            (lambda imp: front(imp)["plates"][0].update(after={"paragraph_starts_with": "**영.**"}), "블록이 원고에 0개"),
+            (lambda imp: chapter_entry(imp)["before"][0].update(plates=[]), "앞붙이(front)의 새 글에만"),
+            (lambda imp: chapter_entry(imp, 12)["bridge"].update(after={"list_starts_with": "없는 항목"}), "블록이 원고에 0개"),
+            (lambda imp: chapter_entry(imp, 12)["bridge"]["link"].update(text="공방"), "고리의 글 '공방'"),
+            (lambda imp: chapter_entry(imp, 12)["bridge"].update(source="goethe-playground/manuscript/brief.md"), "비지 않은 한 줄"),
+            (lambda imp: imp["notes"][0]["at"].append({"page": "ch12.html", "after": {"list_starts_with": "증명이 없습니다."}, "sentence": "증명"}),
+             "조판자 주는 문단 뒤에"),
+        ]
+        for fn, msg in bad_imps:
             bad = json.loads(json.dumps(imp))
             fn(bad)
-            with self.subTest(imp=json.dumps(bad, ensure_ascii=False)[:0]), self.assertRaises(build.BuildError):
+            with self.subTest(msg=msg), self.assertRaises(build.BuildError) as cm:
                 build.build_chapters(imposition=bad)
-
+            self.assertIn(msg, str(cm.exception))
 
 if __name__ == "__main__":
     unittest.main()

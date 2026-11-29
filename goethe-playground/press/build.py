@@ -2113,6 +2113,8 @@ def table_group(feat, lines, result, text, fid, state, where):
     """생애 주기 표에서 in 칸이 state 인 묶음 하나만 남긴 조판(머리줄과 그 묶음). (HTML, 그 묶음의 행) 을 돌려준다. 찍힌 칸이 원문의
     칸과 낱말까지 같아야 한다(check_words 와 같은 잣대를 그 묶음에)."""
     table = typeset.lifecycle_table(feat, result, text, fid)
+    if '<tbody class="sec">' in table:
+        raise BuildError(f"{where}: 생애 주기 표의 머리에 걸린 결과가 있어 묶음 하나만 잘라 실으면 그 결과가 빠집니다.")
     rows = [r for r in feat.rows if ", ".join(r["in"]) == state]
     groups_ = re.findall(r'<tbody data-in="([^"]*)">.*?</tbody>', table, re.S)
     if not rows or groups_.count(html_escape(state)) != 1:
@@ -2150,8 +2152,10 @@ def round_plate(plate, where, briefs, briefs_html, legend, samples):
     name = plate.get("file")
     names = example_names()
     needs_file = any(isinstance(p, dict) and ({"table", "proof", "example"} & set(p)) for p in pieces)
-    if needs_file and name not in names:
+    if (needs_file or name is not None) and name not in names:
         raise BuildError(f"{where}: 진술을 싣는 도판은 file 에 {ROUND_DIR} 의 예시를 적습니다: {name!r}")
+    if name:
+        runner.prepare(PROTOTYPE)   # 이 도판만 따로 찍을 때도(시험) 격리 실행 층과 파서가 검사기를 읽게(qa_html 과 같다)
     files = {n: read_text(os.path.join(PROTOTYPE, n)) for n in names} if name else {}
     sources, example, eid = [], None, None
     if name:
@@ -2194,6 +2198,10 @@ def round_plate(plate, where, briefs, briefs_html, legend, samples):
             else:
                 result, text = {}, ""
             table, rows = table_group(feat, lines, result, text, f"{fid}-t{k}", str(p["table"]), pw)
+            if f'href="#{fid}-t{k}-p' in table:
+                # 방주와 행 아래의 결과는 교정지의 줄로 잇는데, 서장 도판에는 교정지의 전문이 없다(발췌뿐이다). 고리가 갈 곳이 없으므로 멈춘다
+                raise BuildError(f"{pw}: 이 묶음에 검사기의 결과(방주, 행 아래의 결과)가 걸려 그 고리가 갈 교정지의 줄이 도판에 없습니다. "
+                                 "결과가 없는 묶음을 고르거나 results 를 끄십시오.")
             a, b = min(r["line"] for r in rows), max(r["line"] for r in rows)
             caps.append(f'<code lang="en" translate="no">{html_escape(name)}</code> ' + (f"{a}행" if a == b else f"{a}–{b}행"))
             spans = "".join(f'<span class="l" data-line="{n}">{html_escape(lines[n - 1])}\n</span>' for n in range(a, b + 1))
@@ -2250,7 +2258,8 @@ def round_plates(entry, where, briefs, briefs_html, legend, samples, sources):
 
 
 def bridge_html(bridge, where):
-    """12장 끝의 다리 한 문단(HTML)과 그 글의 출처. 글은 한 줄이고 link.text 가 정확히 한 번 있어야 한다."""
+    """12장 끝의 다리 한 문단(HTML)과 그 글의 출처. 글은 한 줄이고 link.text 가 한 번 이상 있어야 하며, 그 첫 자리에 고리를 단다
+    (승인된 다리에는 "작업실"이 두 번 있고, 고리는 "작업실로 가십시오"의 것이다)."""
     need_keys(bridge, BRIDGE_KEYS, BRIDGE_KEYS, where)
     src = bridge["source"]
     tail = src[len(WRITING_DIR):] if isinstance(src, str) and src.startswith(WRITING_DIR) else ""
@@ -3356,6 +3365,8 @@ def typesetter_notes(imp, parsed, where):
                 raise BuildError(f"{aw}: 조판자 주를 붙일 쪽은 차례(index.html)나 장의 쪽입니다: {at['page']}")
             blocks = pages[at["page"]]
             k = find_anchor(blocks, at["after"], aw)
+            if blocks[k]["kind"] == "list":
+                raise BuildError(f"{aw}: 조판자 주는 문단 뒤에 붙입니다(list_starts_with 는 다리의 자리에만 씁니다).")
             if at["sentence"] not in blocks[k]["text"]:
                 raise BuildError(f"{aw}: 붙일 문단에 원고의 글 {at['sentence']!r} 이(가) 없습니다. 원고가 바뀌었으면 조판 지시서를 고쳐 주십시오.")
             nid = f"note-{n}-{m}"
