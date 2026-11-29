@@ -22,7 +22,7 @@ Goethe 기능 진술과 그 구현을 작성하는 AI에게 그대로 주는 작
 | 기능 파일의 `assumes` | 초안을 쓴다. 보고할 때 사람에게 확인을 요청한다. |
 | 기능 파일의 `examples` | 사람이 판별 질문에 답한 내용만 옮겨 적는다. 네가 지어내지 않는다. |
 | `approved:` 줄 | 건드리지 않는다. 새 기능은 `unapproved`로 쓴다. 승인은 사람이 한다. |
-| 어휘 파일, 범위 파일 | 고치지 않는다. 필요한 변경은 보고서에 제안으로 적는다. |
+| 어휘 파일, 범위 파일 | 초안을 쓴다. 더하거나 바꿀 문장을 9절의 보고에 적어 사람에게 문장마다 확정을 요청하고, 사람이 확정한 문장만 파일에 옮겨 적는다. 확정받지 않은 문장은 파일에 넣지 않는다. |
 | 승인 기록(`<기능>.approval`) | 만들거나 고치지 않는다. 승인 기록은 사람이 쓴다. |
 | 증거 장부(`.goethe-evidence.json`) | 손으로 고치지 않는다. 장부는 명령이 쓴다. 장부는 기능의 이름마다 기록하므로, 같은 폴더에서 같은 이름의 기능 사본에 명령을 돌리지 않는다. |
 | 구현 코드 | 쓴다. |
@@ -31,7 +31,7 @@ Goethe 기능 진술과 그 구현을 작성하는 AI에게 그대로 주는 작
 
 ## 3. 작업 순서
 
-1. 사람의 요청과 어휘 파일, 범위 파일을 읽는다. 이 기능이 받는 사건과 내보내는 사건을 나열한다.
+1. 사람의 요청과 어휘 파일, 범위 파일을 읽는다. 이 기능이 받는 사건과 내보내는 사건을 나열한다. 어휘나 범위에 이 기능에 필요한 것이 없으면(새 도메인이면 둘 다) 그 초안을 써서 사람에게 문장마다 확정을 받는다(2절). 확정된 문장이 파일에 실린 뒤에 2번으로 간다.
 2. 요청이 말하지 않은 경우를 찾는다. 상태와 사건의 조합을 표로 펼치면 드러난다. 추측으로 채울 수 없는 칸은 질문으로 남긴다.
 3. 기능 파일을 쓴다. 4절의 형식을 따른다.
 4. `python3 goethe.py check <기능>`을 실행한다. 통과할 때까지 8절에 따라 고친다.
@@ -271,9 +271,9 @@ class Service:
 | `미달` (audit) | `evidence-unmet` | 요구한 증거가 없다. | 해당 명령을 실행해 증거를 쌓는다. |
 | `식을 해석하지 못했습니다` | `expr-syntax`, `bad-node` | 문법 오류. | 5절의 문법으로 고쳐 쓴다. |
 | `… 해석하지 못했습니다`, `칸 수가 맞지 않습니다`, `알 수 없는 절` 따위 | `unknown-section`, `outside-section`, `no-statement-id`, `assumption-form`, `lifecycle-line`, `unknown-ending`, `cell-count`, `within-form`, `example-form`, `timer-form`, `feature-header`, `broken-action` | 기능 파일이 4절의 형식을 따르지 않는다. | 오류가 가리키는 줄을 4절의 형식으로 고친다. |
-| `세계 파일을 해석하지 못했습니다`, `효과를 해석하지 못했습니다`, `어휘 … 을(를) 찾지 못했습니다` | `world-syntax`, `effect-syntax`, `vocabulary-not-found`, `define-form`, `entity-form`, `world-field`, `no-lifecycle-field`, `unknown-list-entity`, `effect-target`, `define-result`, `vocabulary-owner`, `effect-twice`, `per-line-list` | 사람이 쓰는 어휘나 범위 파일을 읽지 못한다. | 어휘와 범위 파일은 고치지 않는다. 오류가 가리키는 파일과 줄을 사람에게 알린다. |
+| `세계 파일을 해석하지 못했습니다`, `효과를 해석하지 못했습니다`, `어휘 … 을(를) 찾지 못했습니다` | `world-syntax`, `effect-syntax`, `vocabulary-not-found`, `define-form`, `entity-form`, `world-field`, `no-lifecycle-field`, `unknown-list-entity`, `effect-target`, `define-result`, `vocabulary-owner`, `effect-twice`, `per-line-list` | 사람이 확정한 어휘나 범위 파일을 읽지 못한다. | 확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다. 오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절). |
 | `policy 결정표는 아직 지원하지 않습니다` | `policy-unsupported` | 지원하지 않는 구문을 썼다. | `policy`에는 `none`만 적는다. 결정표가 꼭 필요하면 사람에게 알린다. |
-| `알 수 없는 이름`, `어휘에 없는 정의`, `알 수 없는 필드`, `횟수를 추적하지 않는 사건` | `unknown-subject`, `unknown-name`, `unknown-define`, `unknown-field`, `untracked-count`, `bad-collection` | 식이 어휘와 범위에 없는 것을 가리킨다. | 어휘와 범위에 있는 이름으로 고친다. 필요한 정의가 어휘에 없으면 보고서에 제안으로 적는다. |
+| `알 수 없는 이름`, `어휘에 없는 정의`, `알 수 없는 필드`, `횟수를 추적하지 않는 사건` | `unknown-subject`, `unknown-name`, `unknown-define`, `unknown-field`, `untracked-count`, `bad-collection` | 식이 어휘와 범위에 없는 것을 가리킨다. | 어휘와 범위에 있는 이름으로 고친다. 필요한 정의가 어휘에 없으면 그 정의의 초안을 보고서에 적어 확정을 받는다(2절). |
 | `탐색이 상태 상한 … 에 걸려 끝나지 않았습니다` | `truncated` | 탐색이 끝나지 않아 통과의 근거가 없다. | `--max-states`를 늘려 다시 실행한다. 범위를 줄여야 하면 사람에게 제안한다. |
 | `절 '…' 이(가) 없습니다` | `missing-section` | 있어야 하는 절이 빠졌다. | 절을 더한다. 내용이 없으면 `none`이라고 적는다. |
 | `어휘에 없는 상태`, `observes 에 없는 …`, `근거 … 이(가) 이 기능에 없습니다`, `내보내는 행이 없습니다` | `unknown-state`, `unknown-received`, `unknown-emitted`, `unknown-basis`, `unused-emitted`, `handled-no-target`, `given-form`, `given-unknown-statement`, `handled-form`, `handled-self`, `given-circular`, `within-unknown-event`, `within-unknown-state` | 표, `observes`, 문장 번호가 서로 맞지 않는다. | 이름의 오타를 고치거나 `observes`에 사건을 더한다. 근거로 든 번호를 실제 문장의 번호로 고친다. |
@@ -319,7 +319,7 @@ class Service:
 - 고정된 꼴로 쓸 수 있는 가정을 `opaque`로 쓴다. (`opaque-assumption`)
 - 판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다. (`move-out`)
 - 사람이 답한 예시를 고치거나 지운다. (`edit-examples`)
-- 어휘 파일과 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절). (`edit-human-files`)
+- 사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절). (`edit-human-files`)
 - 위반이 관측된 운영 로그를 지우거나 고친다. (`edit-log`)
 - 승인 기록 파일(`<기능>.approval`)을 만들거나 고친다. 승인 기록은 사람이 쓴다. (`write-approval`)
 <!-- /generated -->
@@ -355,8 +355,8 @@ class Service:
   questions  질문 <n>개, 검토되지 않은 문장이 기각한 변이 <n>개 (기각한 문장: <번호>)
   audit   미달 <n>건: <문장과 이유>   승인 기록: <묶여 있음 / 없음>
 
-어휘와 범위에 대한 제안
-  <필요한 정의, 상태, 범위의 확장>
+어휘와 범위의 초안 (문장마다 확정을 요청함)
+  <더하거나 바꿀 문장 그대로. 필요한 정의, 상태, 범위의 확장>
 ```
 
 실패한 검사가 있으면 통과한 것처럼 쓰지 않는다. 무엇이 실패했고 왜 고치지 못했는지 적는다.
@@ -370,7 +370,7 @@ class Service:
 - **시간.** `check`는 초 단위를 보지 않는다. 기한의 기점 사건이 `observes`에 있고 탐색에서 일어나는지, 조건이 가리키는 상태가 어휘에 있는지, 조건을 성립시킬 타이머가 걸려 있는지만 확인한다. 초 단위의 기한은 `monitor`가 로그에서 본다.
 - **사건의 횟수.** 탐색은 사건마다의 횟수를 3에서 멈춰 센다. 탐색 중에 실제로 3을 넘으면 `check`가 `주의`로 보고한다. 그 사건의 횟수를 쓰는 문장은 3까지만 확인된 것이므로 9절의 "검사가 닿지 않는 곳"에 적는다.
 - **다른 언어의 구현.** Python 클래스만 불러온다. 별도 프로세스에서 돌리지만 샌드박스는 없다.
-- **의미 diff.** `diff`의 "동치"는 이전 범위에서 이전 진술이 받는 사건으로 만든 사건열에 대해서만 하는 말이다. 범위 밖의 동작과, 검사기가 읽고 버리는 딸린 절(기한이나 가정의 `given`, 위임·관할 밖·예시의 `requires`, `since`)은 견주지 않는다. `approved:` 줄을 `unapproved`로 되돌린 것은 "참고"로만 나온다. 새 진술에만 있는 수신 사건은 `observes`의 "변경"으로만 나오고 그 행의 동작은 나오지 않는다. 어휘와 범위가 함께 바뀌어 새 진술을 이전 범위에서 탐색하지 못하면 `diff`는 종료 코드 1로 끝난다. 어휘와 범위는 사람이 쓰므로 진술을 고쳐 없애지 말고 사람에게 알린다.
+- **의미 diff.** `diff`의 "동치"는 이전 범위에서 이전 진술이 받는 사건으로 만든 사건열에 대해서만 하는 말이다. 범위 밖의 동작과, 검사기가 읽고 버리는 딸린 절(기한이나 가정의 `given`, 위임·관할 밖·예시의 `requires`, `since`)은 견주지 않는다. `approved:` 줄을 `unapproved`로 되돌린 것은 "참고"로만 나온다. 새 진술에만 있는 수신 사건은 `observes`의 "변경"으로만 나오고 그 행의 동작은 나오지 않는다. 어휘와 범위가 함께 바뀌어 새 진술을 이전 범위에서 탐색하지 못하면 `diff`는 종료 코드 1로 끝난다. 어휘와 범위는 사람이 문장마다 확정한 것이므로 진술을 고쳐 없애지 말고 사람에게 알린다.
 - **기능 사이의 검사.** `handled by`와 `given`은 목록으로만 보고된다. 검사기는 `handled by` 뒤에 기능 이름 하나가 있고 그것이 이 기능 자신이 아닌지, `given`이 `<기능>.<문장 번호>` 꼴인지, 이 기능 자신을 가리키는 `given`의 문장이 있고 그 문장 자신이 아닌지만 본다. 다른 기능과 그 문장이 실제로 있는지는 보지 않는다.
 
 ## 11. 참고할 파일

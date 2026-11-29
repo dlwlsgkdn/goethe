@@ -2,7 +2,7 @@
   "_about": "엔진과 작업실 자료의 이름과 해시, Pyodide 의 판. press/build.py 가 만든다. 손으로 고치지 않는다.",
   "brief": {
     "file": "brief.json",
-    "sha256": "a6d8d21c10a1d405eb8c818229b968c745e4055b31d552e8d3cf23171fb8f9ef"
+    "sha256": "d5a2ae053284d2db9c3d8bdfeaadb6bf40484e1dc12a4bcbe81222887cfba43e"
   },
   "engine": {
     "bytes": 1732,
@@ -119,10 +119,10 @@
           "sha256": "f3b1c8404b1507cf946ae08ec6871c1c2ade2b8258c96c87d4c74e475ef275ae"
         },
         {
-          "bytes": 53477,
-          "file": "goethe_lang/registry.60f289c69ca3.py.txt",
+          "bytes": 53665,
+          "file": "goethe_lang/registry.2fad730d0331.py.txt",
           "name": "registry.py",
-          "sha256": "60f289c69ca39bcb91b3ae7ee180dd9be82eb5d44ce0ef7512ed7b5ee476c845"
+          "sha256": "2fad730d0331f62d8ef18ec23f05028d31f4de7043a603f8395c5733c7ee2821"
         },
         {
           "bytes": 4745,
