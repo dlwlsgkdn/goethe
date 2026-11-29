@@ -274,7 +274,7 @@ goethe/                        저장소 최상위
 | PG-14 | AI용 작성법 | 문서 | PG-13 | 완료 |
 | PG-15 | 도메인별 어휘 정리 | 문서 | PG-14 | 완료 |
 | PG-16 | Goethe 언어 안내서 | 안내서 | 없음 | 완료 |
-| PG-17 | 흔들리는 시험 `QuestionWatchTest`의 수리 | 유지 | PG-07f | 대기 |
+| PG-17 | 흔들리는 시험 `QuestionWatchTest`의 수리 | 유지 | PG-07f | 완료 |
 
 ## 4. 작업
 
