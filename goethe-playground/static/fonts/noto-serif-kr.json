@@ -7,7 +7,7 @@
     ]
   },
   "basis": {
-    "chars": 743,
+    "chars": 746,
     "manuscript": "goethe-lang/docs/guide-human.md",
     "pages": [
       "goethe-playground/site/answers.html",
@@ -55,13 +55,13 @@
       "goethe-playground/site/round.html",
       "goethe-playground/site/vocabulary.html"
     ],
-    "printed": 732,
+    "printed": 735,
     "samples": "살아 있는 도판의 견본(goethe-playground/site/engine/selftest.json 의 plates)",
     "scripts": [
       "goethe-playground/static/book.js"
     ]
   },
-  "bytes": 1265064,
+  "bytes": 1316760,
   "display": "swap",
   "family": "Noto Serif KR",
   "ofl": {
@@ -115,6 +115,17 @@
       "key": "38",
       "sha256": "affc5d9d69498ada0f66a16232eda4224901166ec37a9653eaca309820761953",
       "unicodeRange": "U+be56,U+be58,U+be5c-be5f,U+be62-be63,U+be65-be67,U+be69-be74,U+be76-be7b,U+be7e-be7f,U+be81-be8e,U+be90,U+be92-bea7,U+bea9-becf,U+bed2-bed3,U+bed5-bed6,U+bed9-bee3,U+bee6-bf06"
+    },
+    {
+      "bytes": 51696,
+      "cmap": [
+        "0020-0022 00A0 BB90-BBA3 BBA5-BBAB BBAD-BBBF BBC1-BBF7 BBFA-BBFB BBFD-BBFE BC01-BC07 BC09-BC0A BC0E BC10 BC12-BC13 BC17 BC19-BC1A BC1E",
+        "BC20-BC23 BC26 BC28 BC2A-BC2C BC2E-BC2F BC32-BC33 BC35-BC37 BC39-BC3F BC41-BC42 BC44 BC46-BC48 BC4A-BC4D"
+      ],
+      "file": "noto-serif-kr-42-wght-normal.woff2",
+      "key": "42",
+      "sha256": "c9161bc1437e80ffbb28de7d282e48267eaad2370076233815dd37f8f0bc1c15",
+      "unicodeRange": "U+bb90-bba3,U+bba5-bbab,U+bbad-bbbf,U+bbc1-bbf7,U+bbfa-bbfb,U+bbfd-bbfe,U+bc01-bc07,U+bc09-bc0a,U+bc0e,U+bc10,U+bc12-bc13,U+bc17,U+bc19-bc1a,U+bc1e,U+bc20-bc23,U+bc26,U+bc28,U+bc2a-bc2c,U+bc2e-bc2f,U+bc32-bc33,U+bc35-bc37,U+bc39-bc3f,U+bc41-bc42,U+bc44,U+bc46-bc48,U+bc4a-bc4d"
     },
     {
       "bytes": 54704,

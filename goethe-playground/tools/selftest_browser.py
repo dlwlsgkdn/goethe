@@ -74,7 +74,9 @@ def serve():
 
 def run_selftest(page, base, long):
     page.goto(base + "selftest.html" + ("?long=1" if long else ""))
-    page.wait_for_function("document.documentElement.dataset.selftest", timeout=8 * 60 * 1000, polling=1000)
+    # 연습 7~9(PG-07e)의 견본 서른넷을 워커로 다시 돌리면서(견본마다 check 와 questions 로 6~7초) 클라우드 세션의 Chromium 에서
+    # 7분 반쯤 걸렸다(2026-11-29). 8분이던 기다림을 15분으로 늘린다
+    page.wait_for_function("document.documentElement.dataset.selftest", timeout=15 * 60 * 1000, polling=1000)
     return page.evaluate("window.selftestResult")
 
 
