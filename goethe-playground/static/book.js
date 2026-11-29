@@ -42,6 +42,7 @@
 // 뒤에야 보일 결과(div.after: 연습 5 의 diff)는 그때 보인다. 모든 문항에 답해야 [답 내기]가 눌린다. 연습 1 의 두 얼굴
 // (div.faces)은 [조판 | 원문] 전환이 되고, 원문이 먼저다(설계 3.3절, 6.4절). 스크립트가 없으면 인쇄 상태 그대로다.
 //
+// 진행 표시, 독해 기록, 적재 표시(10절 5단계 PG-07f)는 아래 "진행 표시와 독해 기록"의 머리 주석을 본다.
 // 감사 열(6장의 도판 6-3)과 전환 도판(연습 5 의 살아 있는 별지)은 아래 Column 과 Versions 의 머리 주석을 본다(5단계 PG-07c).
 // 7장의 문답 도판(도판 7-1)은 아래 Dialogue 의 머리 주석을 본다(5단계 PG-07d).
 //
@@ -838,6 +839,7 @@ class Plate {
     this.el.classList.add("touched");
     this.setDiffView(this.diffOnly);
     if (res.lesson) this.showHint(res.lesson.pass ? "pass" : res.lesson.hint);
+    if (res.lesson && res.lesson.pass) markDone(this.el);
   }
 
   placeStruck(table, row) {
@@ -996,7 +998,13 @@ class Quiz {
     this.btn.type = "submit";
     bar.append(this.btn);
     this.form.append(bar);
-    this.form.addEventListener("change", () => this.sync());
+    this.faceAt = {};   // 문항마다 마지막으로 답을 고를 때 보이던 얼굴(독해 기록. PG-07f)
+    this.form.addEventListener("change", (ev) => {
+      const t = ev.target;
+      const item = t && (t.dataset.item || (t.closest && t.closest("div.qi") ? t.closest("div.qi").dataset.item : null));
+      if (item) this.faceAt[item] = faceOf(this.el);
+      this.sync();
+    });
     this.form.addEventListener("submit", (ev) => { ev.preventDefault(); this.op = this.submit(); });
     this.sync();
   }
@@ -1032,7 +1040,9 @@ class Quiz {
     if (leaf && leaf.versions) leaf.versions.reveal();
     if (got === undefined) { this.show(null); return { error: true }; }
     this.show(got);
-    return { is: got, key };
+    if (got === "pass") markDone(this.el);
+    const logged = await logReading(this, a, got);
+    return { is: got, key, logged };
   }
 
   show(id) {
@@ -1061,8 +1071,10 @@ function attachFaces(box) {
   const bs = mk("원문", "source");
   sw.append(bt, " | ", bs);
   box.prepend(sw);
+  box.seen = [];   // 독자가 본 얼굴의 차례(독해 기록. PG-07f)
   const set = (face) => {
     box.dataset.face = face;
+    if (!box.seen.includes(face)) box.seen.push(face);
     src.hidden = face !== "source";
     tsBody.hidden = face !== "typeset";
     bt.setAttribute("aria-pressed", String(face === "typeset"));
@@ -1159,6 +1171,8 @@ class Versions {
     this.fb.source.setAttribute("aria-pressed", String(this.f === "source"));
     this.leaf.dataset.version = String(this.v);
     this.leaf.dataset.face = this.f;
+    this.leaf.seen = this.leaf.seen || [];   // 독자가 본 얼굴의 차례(독해 기록. PG-07f)
+    if (!this.leaf.seen.includes(this.f)) this.leaf.seen.push(this.f);
   }
 
   // 답을 낸 뒤: 판마다 달라진 줄(조판의 행과 문장의 줄, 원문의 줄)에 세로줄
@@ -1306,6 +1320,180 @@ class Dialogue {
   }
 }
 
+// ───────────────────────── 진행 표시와 독해 기록 (PG-07f) ─────────────────────────
+//
+// 진행 표시(설계 6.3절 끝): 연습(11장의 도판 가운데 data-exercise 가 있는 것)에 합격하면 그 번호를 이 브라우저의 localStorage 에
+// 남기고, 차례(index.html)의 연습 목록에서 마친 연습 옆에 표시(span.done. 모양은 양식이 그린다)를 단다. 잠금은 없다. 앞 장의 도판(4-1)은
+// 같은 레슨이어도 data-exercise 가 없어 남기지 않는다. 합격은 워커의 채점(lesson.pass)이나, 문항만 있는 연습의 판정표의 pass 다.
+//
+// 독해 기록(설계 7.6절): 결함을 찾는 연습(문항만 있는 연습 1, 5)에 답을 낼 때마다 한 줄을 localStorage 에 남긴다. 그때 보이던 얼굴(조판,
+// 원문), 본 얼굴의 차례, 문항마다 고른 답과 맞았는지와 고를 때 보이던 얼굴, 판정이다. 정답은 빌드의 판정표(proofs.json 의 key)에서 읽는다.
+// 서버로 보내지 않는다. 차례 쪽에 그 기록을 파일(JSON)로 내려받는 단추와 지우는 단추를 붙인다(스크립트가 없으면 아무것도 붙지 않는다).
+//
+// 적재 표시(설계 3.6절의 받는 중을 쪽 전체로): 엔진을 받는 동안 면주에 "조판기를 받는 중입니다 (약 6MB, 처음 한 번)"를 띄운다. 독자가
+// 아직 도판을 누르지 않았어도(첫 그리기 뒤에 저절로 받기 시작한 때) 무엇을 받는지 보이게 하려는 것이다. 다 받거나 실패하면 지운다(실패의
+// 알림은 누른 도판이 띄운다).
+
+// 자체 검사(?selftest=1)는 독자의 기록을 건드리지 않도록 따로 된 열쇠를 쓴다(작업실의 저장과 같은 꼴)
+const DONE_KEY = SELFTEST ? "goethe-book:selftest:done" : "goethe-book:done";
+const LOG_KEY = SELFTEST ? "goethe-book:selftest:reading-log" : "goethe-book:reading-log";
+const LOG_FILE = "goethe-reading-log.json";
+const store = {
+  get(k, fallback) {
+    try { const v = JSON.parse(localStorage.getItem(k)); return v === null || v === undefined ? fallback : v; } catch { return fallback; }
+  },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } },
+  del(k) { try { localStorage.removeItem(k); return true; } catch { return false; } },
+};
+
+function doneMap() {
+  const d = store.get(DONE_KEY, {});
+  return d && typeof d === "object" && !Array.isArray(d) ? d : {};
+}
+
+function markDone(fig) {
+  const n = fig && fig.dataset.exercise;
+  if (!n) return false;
+  const d = doneMap();
+  if (!d[n]) { d[n] = new Date().toISOString(); store.set(DONE_KEY, d); }
+  paintDone();
+  return true;
+}
+
+function paintDone() {
+  const d = doneMap();
+  for (const li of document.querySelectorAll("nav.book-toc li[data-exercise]")) {
+    let m = li.querySelector(":scope > span.done");
+    const on = Boolean(d[li.dataset.exercise]);
+    if (on && !m) {
+      m = el("span", "done");
+      m.setAttribute("role", "img");
+      m.setAttribute("aria-label", "마침");
+      li.append(" ", m);
+    } else if (!on && m) {
+      if (m.previousSibling && m.previousSibling.nodeType === 3) m.previousSibling.remove();
+      m.remove();
+    }
+  }
+}
+
+// 도판에서 지금 보이는 얼굴: 연습 1 의 두 얼굴(div.faces)이나 연습 5 의 전환 도판(div.leaf)
+function faceBox(fig) { return fig.querySelector("div.leaf") || fig.querySelector("div.faces"); }
+function faceOf(fig) { const b = faceBox(fig); return b ? b.dataset.face || null : null; }
+
+function readingLog() {
+  const v = store.get(LOG_KEY, []);
+  return Array.isArray(v) ? v : [];
+}
+
+async function logReading(quiz, answers, verdict) {
+  const fig = quiz.el;
+  const box = faceBox(fig);
+  if (!fig.dataset.exercise || !box) return false;
+  let key = {};
+  try {
+    const p = (await proofs()).lessons.find((x) => x.lesson === quiz.lesson);
+    key = (p && p.key) || {};
+  } catch (e) { key = {}; }
+  const items = quiz.items.map((id) => ({
+    item: id, answer: answers[id], correct: id in key ? answers[id] === key[id] : null, face: quiz.faceAt[id] || faceOf(fig),
+  }));
+  const byFace = {};
+  for (const it of items) {
+    const f = it.face || "unknown";
+    byFace[f] = byFace[f] || { answered: 0, correct: 0 };
+    byFace[f].answered += 1;
+    if (it.correct) byFace[f].correct += 1;
+  }
+  const entry = {
+    exercise: Number(fig.dataset.exercise), lesson: quiz.lesson, at: new Date().toISOString(),
+    face: faceOf(fig), seen: [...(box.seen || [])], verdict, items, byFace,
+  };
+  const log = readingLog();
+  log.push(entry);
+  const ok = store.set(LOG_KEY, log);
+  paintLog();
+  return ok;
+}
+
+let logBox = null;
+function attachLog() {
+  const toc = document.querySelector("nav.book-toc");
+  if (!toc || !toc.querySelector("li[data-exercise]")) return;
+  logBox = el("section", "readlog");
+  logBox.id = "reading-log";
+  logBox.setAttribute("aria-labelledby", "reading-log-h");
+  const h = el("h2", "", "독해 기록");
+  h.id = "reading-log-h";
+  h.tabIndex = -1;   // 지운 뒤 초점을 둘 곳(꺼진 단추에서 초점이 사라지지 않게)
+  const p = el("p", "", "연습 1과 5에 답을 낼 때마다, 그때 보던 얼굴(조판이나 원문)과 문항마다 맞게 골랐는지를 이 브라우저에만 적어 둡니다. 어디로도 보내지 않습니다.");
+  const bar = el("p", "logbar");
+  const count = el("span", "count");
+  count.setAttribute("aria-live", "polite");
+  const down = el("button", "", "내려받기");
+  down.type = "button";
+  down.addEventListener("click", () => downloadLog());
+  const clear = el("button", "", "지우기");
+  clear.type = "button";
+  // 되돌릴 수 없으므로 한 번 더 묻는다
+  clear.addEventListener("click", () => {
+    const n = readingLog().length;
+    if (!n || !confirm(`적어 둔 기록 ${n}개를 지웁니다. 지운 기록은 되살릴 수 없습니다.`)) return;
+    store.del(LOG_KEY);
+    paintLog();
+    h.focus();
+  });
+  bar.append(count, " ", down, " ", clear);
+  logBox.append(h, p, bar);
+  toc.after(logBox);
+  logBox.parts = { count, down, clear };
+  paintLog();
+}
+
+function paintLog() {
+  if (!logBox) return;
+  const n = readingLog().length;
+  logBox.parts.count.textContent = `적어 둔 기록 ${n}개`;
+  logBox.parts.down.disabled = n === 0;
+  logBox.parts.clear.disabled = n === 0;
+}
+
+function logFile() {
+  return JSON.stringify({ book: "Goethe 읽는 법", made: new Date().toISOString(), entries: readingLog() }, null, 2) + "\n";
+}
+
+function downloadLog() {
+  const url = URL.createObjectURL(new Blob([logFile()], { type: "application/json" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = LOG_FILE;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+addEventListener("storage", (ev) => {
+  if (ev.key === null || ev.key === DONE_KEY) paintDone();
+  if (ev.key === null || ev.key === LOG_KEY) paintLog();
+});
+addEventListener("pageshow", () => { paintDone(); paintLog(); });
+
+let loadNote = null;
+function paintLoad(engine) {
+  const head = document.querySelector(".runhead .wrap");
+  if (!head) return;
+  const on = engine.state === "loading" && !engine.warm;
+  if (on && !loadNote) {
+    loadNote = el("p", "loadnote", "조판기를 받는 중입니다 (약 6MB, 처음 한 번)");
+    loadNote.setAttribute("role", "status");
+    head.append(loadNote);
+  } else if (!on && loadNote) {
+    loadNote.remove();
+    loadNote = null;
+  }
+}
+
 // ───────────────────────── 쪽 ─────────────────────────
 
 function eager() {
@@ -1324,6 +1512,7 @@ function afterFirstPaint() {
 }
 
 const engine = new Engine();
+engine.on(() => paintLoad(engine));
 // 받는 중에 쪽을 떠나면(링크, 닫기) 받기 전의 표시를 지운다. 표시는 탭이 죽은 경우만 남겨야 한다(설계 3.7절).
 // 탭이 죽으면 pagehide 가 오지 않는다.
 addEventListener("pagehide", () => { if (engine.state === "loading") session.del(LOADING_MARK); });
@@ -1334,6 +1523,8 @@ const quizzes = [...document.querySelectorAll("figure.lesson[data-quiz]")].map((
 const faces = [...document.querySelectorAll("div.faces")].filter((box) => !box.closest(".leaf")).map((box) => ({ box, set: attachFaces(box) }));
 const columns = [...document.querySelectorAll("figure.plate[data-column]")].map((el) => new Column(el, engine));
 const dialogues = [...document.querySelectorAll("figure.plate[data-qa] div.qa-item")].map((el) => new Dialogue(el));
+paintDone();
+attachLog();
 
 if (plates.length && eager() && "IntersectionObserver" in window) {
   const io = new IntersectionObserver((entries) => {
@@ -1374,18 +1565,27 @@ if (SELFTEST) {
     hint: (id) => byId(id).el.dataset.hint || null,
     // 문항만 있는 연습: 답을 고르고 [답 내기]를 누른다. 판정(합격이면 "pass", 힌트의 id)을 돌려준다
     quizzes: quizzes.map((q) => q.el.id),
-    answer: async (figId, answers) => {
+    // 답을 고르는 것(pick)과 [답 내기](submit)를 나눠서도 쓴다. 고를 때마다 실제 change 사건을 내므로 문항마다 고를 때의 얼굴이
+    // 독해 기록에 남는다(PG-07f)
+    pick: (figId, answers) => {
       const q = quizzes.find((x) => x.el.id === figId);
       for (const [item, v] of Object.entries(answers)) {
+        let input;
         if (q.mode === "choose") {
-          q.form.querySelector(`div.qi[data-item="${CSS.escape(item)}"] input[value="${CSS.escape(v)}"]`).checked = true;
+          input = q.form.querySelector(`div.qi[data-item="${CSS.escape(item)}"] input[value="${CSS.escape(v)}"]`);
+          input.checked = true;
         } else {
-          q.form.querySelector(`input[data-item="${CSS.escape(item)}"]`).checked = v === q.marks.dataset.on;
+          input = q.form.querySelector(`input[data-item="${CSS.escape(item)}"]`);
+          input.checked = v === q.marks.dataset.on;
         }
+        input.dispatchEvent(new Event("change", { bubbles: true }));
       }
       q.sync();
-      q.btn.click();
-      return q.op;
+    },
+    submit: (figId) => { const q = quizzes.find((x) => x.el.id === figId); q.btn.click(); return q.op; },
+    answer: async (figId, answers) => {
+      window.book.pick(figId, answers);
+      return window.book.submit(figId);
     },
     // 전환 도판: 판(0, 1)과 얼굴(typeset, source)을 실제 단추로 고른다. 지금의 판, 얼굴, 답을 냈는지, 세로줄의 수를 돌려준다
     leaf: (figId, pick) => {
@@ -1412,6 +1612,11 @@ if (SELFTEST) {
       return { chosen: d.chosen, shown: shown.map((p) => p.dataset.answer), pressed: d.buttons.filter((b) => b.getAttribute("aria-pressed") === "true").map((b) => b.dataset.answer) };
     },
     quizHint: (figId) => quizzes.find((x) => x.el.id === figId).el.dataset.hint || null,
+    // 진행 표시와 독해 기록(PG-07f): 저장된 값과 내려받을 파일의 글
+    done: () => doneMap(),
+    log: () => readingLog(),
+    logFile: () => logFile(),
+    loadNote: () => (loadNote ? loadNote.textContent : null),
     face: (figId, face) => { const f = faces.find((x) => x.box.closest("figure").id === figId); if (face) f.set(face); return f.box.dataset.face; },
     // 쪽을 건드리지 않고 워커에 견본 하나를 묻는다. 자체 검사가 빌드의 견본과 견준다
     job: (id, slotsReq, expect) => engine.submit("selftest:" + id, id, { slots: slotsReq, expect: expect || null }, () => {}),

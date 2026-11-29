@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<title>서장 · Goethe 읽는 법 · Goethe 가제본</title>
+<!--
+  press/build.py 가 goethe-playground/manuscript/frontmatter.md(앞붙이의 새 글. 설계 6.5절)과 manuscript/imposition.json 에서 찍었다.
+  손으로 고치지 않는다. 고칠 것은 그 글(문장은 사용자가 승인한다), 조판 지시서, press/markdown.py, static/book.css 다.
+-->
+<script>try{var v=JSON.parse(localStorage.getItem("goethe-book:reading")||"{}")||{},r=document.documentElement;if(v.theme==="light"||v.theme==="dark")r.dataset.theme=v.theme;if(v.justify==="on")r.dataset.justify="on";if(v.spacing==="on")r.dataset.spacing="on"}catch(e){}</script>
+<link rel="preload" href="fonts/GoetheMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="static/book.css">
+<script type="module" src="static/book.js"></script>
+</head>
+<body>
+<header class="runhead">
+  <div class="wrap full">
+    <p class="l"><span class="book">Goethe 읽는 법 · </span><span class="ch">서장</span></p>
+    <div class="r"><a href="./">차례</a> · <a href="#colophon">판</a></div>
+  </div>
+</header>
+<main>
+<article class="wrap prose writing" id="round" data-src="goethe-playground/manuscript/frontmatter.md">
+<h1>서장</h1>
+<p><strong>한 바퀴.</strong> 이 책이 가르치는 일은 고리 하나입니다. 사람이 바라는 것을 적고, AI가 진술을 쓰고, 검사기가 빈 곳을 찾고, 사람이 질문에 답합니다. 본문에 들어가기 전에 그 고리를 한 번 돌아봅니다. 아래의 도판은 모두 인쇄된 상태이고, 낯선 낱말은 뒤의 장들이 풉니다.</p>
+<p><strong>하나.</strong> 사람이 주문 접수에 바라는 것을 문장으로 적습니다. 이 책의 의뢰서는 열다섯 문장이고, 아래는 그 가운데 9번입니다.</p>
+<figure class="plate round" id="fig-0-1"><figcaption>도판 0-1 · <a class="brief" href="brief.html#brief-9">의뢰서 9번</a></figcaption><ol class="brief-q" start="9"><li>취소된 주문에 결제 승인이 뒤늦게 오면 환불을 요청합니다. 취소된 주문마다 환불 요청의 수는 그 주문에 온 결제 승인의 수와 같아야 합니다.</li></ol></figure>
+<p><strong>둘.</strong> AI가 의뢰서를 읽고 진술을 씁니다. 아래는 그 첫 초안의 생애 주기 표에서 취소된 주문을 말하는 부분입니다. 행이 하나뿐입니다.</p>
+<figure class="plate round" id="fig-0-2" data-src="goethe-lang/prototype/place_order_missing_row.goethe"><figcaption>도판 0-2 · <code lang="en" translate="no">place_order_missing_row.goethe</code> 30행</figcaption><div class="scroll lcwrap"><table class="lc" lang="en" translate="no" style="width:622px;--tw:582px"><caption>lifecycle Order.state <span class="rest">resting: Draft, Paid, Cancelled</span></caption><colgroup><col style="width:40px"><col style="width:124px"><col style="width:180px"><col style="width:117px"><col style="width:161px"></colgroup><thead><tr><th scope="col" class="no">#</th><th scope="col">on</th><th scope="col">when</th><th scope="col">next</th><th scope="col">emits</th></tr></thead><tbody data-in="Cancelled"><tr class="grp"><td></td><th scope="rowgroup" colspan="4">Cancelled</th></tr><tr id="fig-0-2-t1-r12" data-row="12" data-line="30"><th scope="row" class="no">12</th><td>Submit,<br>Cancel,<br>PaymentDeclined,<br>PaymentTimeout</td><td colspan="3" class="end">ignored</td></tr></tbody></table></div><details class="srcview"><summary>원문</summary><div class="scroll"><pre class="src" id="fig-0-2-t1-src" lang="en" translate="no"><span class="l" data-line="30">  | 12 | Cancelled       | Submit, Cancel, PaymentDeclined, PaymentTimeout  | ignored |
+</span></pre></div></details></figure>
+<p><strong>셋.</strong> 검사기는 상태마다, 받는 사건마다 표에 칸이 있는지 봅니다. 취소된 주문에 결제 승인이 오는 칸이 비어 있습니다. 검사기는 그 칸에 이르는 가장 짧은 경우를 함께 내놓습니다.</p>
+<figure class="plate round" id="fig-0-3" data-src="goethe-lang/prototype/place_order_missing_row.goethe"><figcaption>도판 0-3 · <code lang="en" translate="no">check place_order_missing_row.goethe</code></figcaption><div class="proof excerpt"><p class="ph">교정지 · <code lang="en" translate="no">python3 goethe.py check place_order_missing_row.goethe</code> · 발췌 · <a class="legend" href="reading.html#legend">범례</a></p><pre class="out" id="fig-0-3-c-proof"><span class="pl" id="fig-0-3-c-p4" data-line="4" style="--h:8ch">  <span class="lab spot">오류</span>  빈칸: 상태 Cancelled 에서 사건 PaymentApproved 에 대한 행이 없습니다
+</span><span class="pl gap" id="fig-0-3-c-p9" data-line="9" style="--h:8ch">  <span class="lab spot">오류</span>  [lifecycle] 빈칸에 도달: 상태 Cancelled 에서 사건 PaymentApproved
+</span><span class="pl" id="fig-0-3-c-p10" data-line="10" style="--h:8ch">        시나리오: Submit(o1) → Cancel(o1) → PaymentApproved(o1)
+</span><span class="pl gap" id="fig-0-3-c-p35" data-line="35">결과: 실패. 위 오류를 해결해야 합니다.</span></pre></div></figure>
+<p><strong>넷.</strong> AI가 교정지를 받아 11행을 채웁니다. 의뢰서 9번이 말한 환불 요청입니다. 이번에는 검사가 통과합니다. 통과는 small이라는 작은 세계까지 확인했다는 뜻입니다.</p>
+<figure class="plate round" id="fig-0-4" data-src="goethe-lang/prototype/place_order.goethe"><figcaption>도판 0-4 · <code lang="en" translate="no">place_order.goethe</code> 30–31행 · <code lang="en" translate="no">check place_order.goethe</code></figcaption><div class="scroll lcwrap"><table class="lc" lang="en" translate="no" style="width:622px;--tw:582px"><caption>lifecycle Order.state <span class="rest">resting: Draft, Paid, Cancelled</span></caption><colgroup><col style="width:40px"><col style="width:124px"><col style="width:180px"><col style="width:117px"><col style="width:161px"></colgroup><thead><tr><th scope="col" class="no">#</th><th scope="col">on</th><th scope="col">when</th><th scope="col">next</th><th scope="col">emits</th></tr></thead><tbody data-in="Cancelled"><tr class="grp"><td></td><th scope="rowgroup" colspan="4">Cancelled</th></tr><tr id="fig-0-4-t1-r11" data-row="11" data-line="30"><th scope="row" class="no">11</th><td>PaymentApproved</td><td>always</td><td>Cancelled</td><td>RefundRequested</td></tr><tr id="fig-0-4-t1-r12" data-row="12" data-line="31"><th scope="row" class="no">12</th><td>Submit,<br>Cancel,<br>PaymentDeclined,<br>PaymentTimeout</td><td colspan="3" class="end">ignored</td></tr></tbody></table></div><details class="srcview"><summary>원문</summary><div class="scroll"><pre class="src" id="fig-0-4-t1-src" lang="en" translate="no"><span class="l" data-line="30">  | 11 | Cancelled       | PaymentApproved                                  | always                   | Cancelled       | RefundRequested                          |
+</span><span class="l" data-line="31">  | 12 | Cancelled       | Submit, Cancel, PaymentDeclined, PaymentTimeout  | ignored |
+</span></pre></div></details><div class="proof excerpt"><p class="ph">교정지 · <code lang="en" translate="no">python3 goethe.py check place_order.goethe</code> · 발췌 · <a class="legend" href="reading.html#legend">범례</a></p><pre class="out" id="fig-0-4-c-proof"><span class="pl" id="fig-0-4-c-p35" data-line="35">결과: 통과. &#x27;checked up to small&#x27; 증거를 장부에 기록했습니다.</span></pre></div></figure>
+<p><strong>다섯.</strong> 검사를 통과한 진술이 바란 것과 맞는지는 아직 모릅니다. 검사기가 진술을 한 군데씩 바꿔 보고, 원래 것과 결과가 갈리는 경우를 찾아 사람에게 묻습니다.</p>
+<figure class="plate round" id="fig-0-5" data-src="goethe-lang/prototype/place_order.goethe"><figcaption>도판 0-5 · <code lang="en" translate="no">questions place_order.goethe</code></figcaption><div class="proof excerpt"><p class="ph">교정지 · <code lang="en" translate="no">python3 goethe.py questions place_order.goethe</code> · 발췌 · <a class="legend" href="reading.html#legend">범례</a></p><pre class="out" id="fig-0-5-q-proof"><span class="pl" id="fig-0-5-q-p42" data-line="42">  질문 1 / 8     대상: lifecycle #2 의 emits OrderRejected
+</span><span class="pl" id="fig-0-5-q-p43" data-line="43" style="--h:4ch">    시나리오 : Submit(o1) → Submit(o3)      [o3 의 주문 내용: A x 2]
+</span><span class="pl" id="fig-0-5-q-p44" data-line="44" style="--h:4ch">    현재 진술: o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)
+</span><span class="pl" id="fig-0-5-q-p45" data-line="45" style="--h:4ch">    변이     : o3: Draft → Draft, emits nothing  (lifecycle #2)      (OrderRejected 을(를) 내보내지 않음)
+</span><span class="pl" id="fig-0-5-q-p46" data-line="46" style="--h:4ch">    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]</span></pre></div></figure>
+<p><strong>여섯.</strong> 사람이 의뢰서 3번과 견주어 <code translate="no">[현재 진술]</code>을 고릅니다. 답은 예시가 되어 진술에 적힙니다.</p>
+<figure class="plate round" id="fig-0-6" data-src="goethe-lang/prototype/place_order.goethe"><figcaption>도판 0-6 · 예시 E3</figcaption><pre class="ex" lang="en" translate="no">  E3  trace: Submit(o1), Submit(o3)
+      expect: o3.state equals Draft and count of OrderRejected(o3) equals 1</pre></figure>
+<p><strong>일곱.</strong> 검사기가 그 예시를 다시 돌립니다. 이제 진술이 바뀔 때마다 이 답도 함께 검사됩니다. 남은 질문에도 같은 식으로 답합니다.</p>
+<figure class="plate round" id="fig-0-7" data-src="goethe-lang/prototype/place_order.goethe"><figcaption>도판 0-7 · 예시 E3를 넣은 판 · <code lang="en" translate="no">check place_order.goethe</code> · <code lang="en" translate="no">questions place_order.goethe</code></figcaption><div class="proof excerpt"><p class="ph">교정지 · <code lang="en" translate="no">python3 goethe.py check place_order.goethe</code> · 발췌 · <a class="legend" href="reading.html#legend">범례</a></p><pre class="out" id="fig-0-7-c-proof"><span class="pl" id="fig-0-7-c-p36" data-line="36" style="--h:8ch">  통과  E3  Submit(o1) → Submit(o3)  ⇒  o3.state equals Draft and count of OrderRejected(o3) equals 1
+</span><span class="pl gap" id="fig-0-7-c-p38" data-line="38">결과: 통과. &#x27;checked up to small&#x27; 증거를 장부에 기록했습니다.</span></pre></div><div class="proof excerpt"><p class="ph">교정지 · <code lang="en" translate="no">python3 goethe.py questions place_order.goethe</code> · 발췌 · <a class="legend" href="reading.html#legend">범례</a></p><pre class="out" id="fig-0-7-q-proof"><span class="pl" id="fig-0-7-q-p37" data-line="37">이미 답한 변이 3개  (examples 가 배제합니다)
+</span><span class="pl gap" id="fig-0-7-q-p42" data-line="42">사람이 답해야 하는 질문 6개</span></pre></div></figure>
+<p>이 고리에서 사람이 맡는 자리는 읽고, 견주고, 답하는 일입니다. 1장부터 그 일을 차례로 익힙니다.</p>
+<nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="reading.html"><span class="dir">앞 쪽</span> 이 책을 읽는 법</a><a class="next" rel="next" href="ch01.html"><span class="dir">다음 쪽</span> 1장 여러분이 하는 일</a></nav>
+<footer class="colophon" id="colophon">
+<p>글 · <code lang="en" translate="no">goethe-playground/manuscript/frontmatter.md</code> (파일의 sha256 <code lang="en" translate="no">5567e0d828c4</code>)</p>
+<p>도판 0-2의 진술 · <code lang="en" translate="no">goethe-lang/prototype/place_order_missing_row.goethe</code> (파일의 sha256 <code lang="en" translate="no">4447faf6cc26</code>)</p>
+<p>도판 0-3의 진술 · <code lang="en" translate="no">goethe-lang/prototype/place_order_missing_row.goethe</code> (파일의 sha256 <code lang="en" translate="no">4447faf6cc26</code>)</p>
+<p>도판 0-4의 진술 · <code lang="en" translate="no">goethe-lang/prototype/place_order.goethe</code> (파일의 sha256 <code lang="en" translate="no">678d5e8021ec</code>)</p>
+<p>도판 0-5의 진술 · <code lang="en" translate="no">goethe-lang/prototype/place_order.goethe</code> (파일의 sha256 <code lang="en" translate="no">678d5e8021ec</code>)</p>
+<p>도판 0-6의 진술 · <code lang="en" translate="no">goethe-lang/prototype/place_order.goethe</code> (파일의 sha256 <code lang="en" translate="no">678d5e8021ec</code>)</p>
+<p>도판의 예시 · <code lang="en" translate="no">goethe-playground/manuscript/qa.json</code> (파일의 sha256 <code lang="en" translate="no">6a8652b3d4f8</code>)</p>
+<p>도판 0-7의 진술 · <code lang="en" translate="no">goethe-lang/prototype/place_order.goethe</code> (파일의 sha256 <code lang="en" translate="no">678d5e8021ec</code>)</p>
+</footer>
+</article>
+</main>
+</body>
+</html>
