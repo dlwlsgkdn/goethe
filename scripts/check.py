@@ -75,7 +75,7 @@ class Check(object):
     """검사 하나. argv 의 {py} 는 그 판의 인터프리터로 바뀐다."""
 
     def __init__(self, cid, module, title, argv=None, cwd=".", tier="fast", versions="lang",
-                 func=None, cost=10, in_repo=False, warn_only=False, after=None):
+                 func=None, cost=10, in_repo=False, warn_only=False, after=None, min_timeout=None):
         self.cid = cid
         self.module = module
         self.title = title
@@ -88,6 +88,11 @@ class Check(object):
         self.in_repo = in_repo
         self.warn_only = warn_only
         self.after = after or []
+        self.min_timeout = min_timeout   # 이 검사만의 시간 제한의 아래 끝(분). --timeout 이 더 길면 그것을 쓴다
+
+    def timeout(self, args):
+        """이 검사의 시간 제한(분)."""
+        return max(args.timeout, self.min_timeout or 0)
 
 
 class Task(object):
@@ -203,7 +208,9 @@ def checks():
               ["{py}", "goethe-playground/press/build.py", "--check"], versions="press", cost=60),
         Check("pg-press", "goethe-playground", "빌드의 테스트",
               ["{py}", "-m", "unittest", "test_press"], cwd="goethe-playground/press",
-              tier="full", versions="press", cost=180),
+              # 연습 7~9(PG-07e)의 증명이 questions 를 서른 번 남짓 돌려, 3.9 판이 --full 안에서 20분을 넘는다(2026-11-29.
+              # 그 전에도 1172초로 제한에 가까웠다). 이 검사만 40분까지 기다린다
+              tier="full", versions="press", cost=180, min_timeout=40),
         Check("pg-selftest", "goethe-playground", "브라우저의 Pyodide 로 작업실 자체 검사",
               None, tier="full", versions="selftest", func="selftest", cost=150),
         # repo: changes.yml
@@ -515,10 +522,10 @@ class Runner(object):
                     try:
                         r = subprocess.run(argv, cwd=os.path.join(cwd, t.check.cwd), env=env,
                                            stdout=log, stderr=subprocess.STDOUT,
-                                           timeout=self.args.timeout * 60)
+                                           timeout=t.check.timeout(self.args) * 60)
                         code = r.returncode
                     except subprocess.TimeoutExpired:
-                        log.write("\n시간 제한 %d분을 넘겨 멈췄습니다\n" % self.args.timeout)
+                        log.write("\n시간 제한 %d분을 넘겨 멈췄습니다\n" % t.check.timeout(self.args))
                         code = 124
             if code == 0:
                 t.status = "통과"
