@@ -1724,6 +1724,677 @@
       ],
       "states": 2,
       "table": {}
+    },
+    {
+      "figure": "fig-11-7",
+      "hints": [
+        "7-1",
+        "7-2",
+        "7-3",
+        "7-5",
+        "7-6"
+      ],
+      "key": {
+        "q1": "①"
+      },
+      "lesson": "ex07-fix-a-bad-world",
+      "number": 7,
+      "plate": "11-7",
+      "samples": [
+        {
+          "exits": [
+            0,
+            0
+          ],
+          "is": "7-5",
+          "name": "시작 상태",
+          "quiz": {},
+          "slots": {},
+          "stdout": "기능 PlaceOrder: 진술을 한 군데씩 바꾼 변이 35개를 만들었습니다.\n\n검토되지 않은 문장이 기각한 변이 25개  (사람에게 묻지 않습니다)\n  - lifecycle #1 의 emits StockReserved: StockReserved 을(를) 내보내지 않음  ⇒  I2, L1 위반\n  - lifecycle #1 의 emits PaymentRequested: PaymentRequested 을(를) 내보내지 않음  ⇒  L1 위반\n  - lifecycle #6 의 emits StockReleased: StockReleased 을(를) 내보내지 않음  ⇒  I2 위반\n  - lifecycle #11 의 emits RefundRequested: RefundRequested 을(를) 내보내지 않음  ⇒  I5 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Draft  ⇒  I2, I4, L1 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Paid  ⇒  lifecycle, lifecycle #11, lifecycle #5, lifecycle #6, lifecycle #7 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Cancelled  ⇒  I2 위반\n  - lifecycle #2 의 다음 상태: Draft → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #2 의 다음 상태: Draft → Paid  ⇒  I2 위반\n  - lifecycle #3 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #3 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #5 의 다음 상태: Paid → Draft  ⇒  I2, I4, I5, L1 위반\n  - lifecycle #5 의 다음 상태: Paid → AwaitingPayment  ⇒  I5 위반\n  - lifecycle #5 의 다음 상태: Paid → Cancelled  ⇒  I2, I5 위반\n  - lifecycle #6 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반  (탐색을 일찍 멈춤)\n  - lifecycle #6 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #6 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #11 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반\n  - lifecycle #11 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #11 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #1, #2 의 조건: 조건을 뒤집음  ⇒  L1 위반\n  - lifecycle #1 의 칸 Draft, Submit: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #5 의 칸 AwaitingPayment, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반\n  - lifecycle #6 의 칸 AwaitingPayment, PaymentTimeout: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #11 의 칸 Cancelled, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반\n\n변이를 하나도 기각하지 못한 문장 1개  (이 범위에서 비활성)\n  주의  I1: 이 범위의 변이 35개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)\n  탐색을 일찍 멈춘 변이 1개는 그 변이를 기각한 문장을 일부만 셌습니다\n\n이 범위에서 원본과 구별되지 않는 변이 2개  (묻지 않습니다)\n  - 정의 line_fits 의 'at least': at least → more than\n  - 정의 line_within_limit 의 'at most': at most → less than\n\n이미 답한 변이 0개  (examples 가 배제합니다)\n\n사람이 답해야 하는 질문 8개\n\n  질문 1 / 8     대상: lifecycle #2 의 emits OrderRejected\n    시나리오 : Submit(o1) → Submit(o2)      [o2 의 주문 내용: A x 2]\n    현재 진술: o2: Draft → Draft, emits OrderRejected(o2)  (lifecycle #2)\n    변이     : o2: Draft → Draft, emits nothing  (lifecycle #2)      (OrderRejected 을(를) 내보내지 않음)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 2 / 8     대상: lifecycle #5 의 emits OrderConfirmed\n    시나리오 : Submit(o1) → PaymentApproved(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)\n    변이     : o1: AwaitingPayment → Paid, emits nothing  (lifecycle #5)      (OrderConfirmed 을(를) 내보내지 않음)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 3 / 8     대상: lifecycle #2 의 다음 상태\n    시나리오 : Submit(o1) → Submit(o2)      [o2 의 주문 내용: A x 2]\n    현재 진술: o2: Draft → Draft, emits OrderRejected(o2)  (lifecycle #2)\n    변이     : o2: Draft → Cancelled, emits OrderRejected(o2)  (lifecycle #2)      (Draft → Cancelled)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 4 / 8     대상: lifecycle #3 의 다음 상태\n    시나리오 : Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n    변이     : o1: Draft → Draft, emits nothing  (lifecycle #3)      (Cancelled → Draft)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 5 / 8     대상: lifecycle #3 의 칸 Draft, Cancel\n    시나리오 : Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n    변이     : 무시  (lifecycle #3)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 6 / 8     대상: lifecycle #6 의 칸 AwaitingPayment, PaymentDeclined\n    시나리오 : Submit(o1) → PaymentDeclined(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)\n    변이     : 무시  (lifecycle #6)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 7 / 8     대상: lifecycle #6 의 칸 AwaitingPayment, Cancel\n    시나리오 : Submit(o1) → Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)\n    변이     : 무시  (lifecycle #6)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 8 / 8     대상: lifecycle #8 의 칸 Paid, Cancel\n    시나리오 : Submit(o1) → PaymentApproved(o1) → Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: RefundOrder 기능이 처리  (lifecycle #8)\n    변이     : 무시  (lifecycle #8)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n"
+        },
+        {
+          "exits": [
+            0,
+            0
+          ],
+          "is": "pass",
+          "name": "모범 답안",
+          "quiz": {
+            "q1": "①"
+          },
+          "slots": {
+            "world": {
+              "text": "  stock A: on_hand 3, max_per_line 2\n  stock B: on_hand 1, max_per_line 1\n  cart c1: state Frozen, A x 2, B x 1\n  cart c2: state Frozen, A x 2\n  checkout k1: state Open, cart c1, A x 2, B x 1\n  checkout k2: state Open, cart c1, A x 2\n  checkout k3: state Open, cart c2, A x 2\n  order o1: checkout k1, A x 2, B x 1\n  order o2: checkout k2, A x 2\n  order o3: checkout k3, A x 2"
+            }
+          },
+          "stdout": "기능 PlaceOrder: 진술을 한 군데씩 바꾼 변이 35개를 만들었습니다.\n\n검토되지 않은 문장이 기각한 변이 25개  (사람에게 묻지 않습니다)\n  - lifecycle #1 의 emits StockReserved: StockReserved 을(를) 내보내지 않음  ⇒  I2, L1 위반\n  - lifecycle #1 의 emits PaymentRequested: PaymentRequested 을(를) 내보내지 않음  ⇒  L1 위반\n  - lifecycle #6 의 emits StockReleased: StockReleased 을(를) 내보내지 않음  ⇒  I2 위반\n  - lifecycle #11 의 emits RefundRequested: RefundRequested 을(를) 내보내지 않음  ⇒  I5 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Draft  ⇒  I2, I4, L1 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Paid  ⇒  lifecycle, lifecycle #11, lifecycle #5, lifecycle #6, lifecycle #7 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Cancelled  ⇒  I2 위반\n  - lifecycle #2 의 다음 상태: Draft → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #2 의 다음 상태: Draft → Paid  ⇒  I2 위반\n  - lifecycle #3 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #3 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #5 의 다음 상태: Paid → Draft  ⇒  I2, I4, I5, L1 위반\n  - lifecycle #5 의 다음 상태: Paid → AwaitingPayment  ⇒  I5 위반\n  - lifecycle #5 의 다음 상태: Paid → Cancelled  ⇒  I2, I5 위반\n  - lifecycle #6 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반  (탐색을 일찍 멈춤)\n  - lifecycle #6 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #6 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #11 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반\n  - lifecycle #11 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #11 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #1, #2 의 조건: 조건을 뒤집음  ⇒  L1 위반\n  - lifecycle #1 의 칸 Draft, Submit: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #5 의 칸 AwaitingPayment, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반\n  - lifecycle #6 의 칸 AwaitingPayment, PaymentTimeout: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #11 의 칸 Cancelled, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반\n\n변이를 하나도 기각하지 못한 문장 1개  (이 범위에서 비활성)\n  주의  I1: 이 범위의 변이 35개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)\n  탐색을 일찍 멈춘 변이 1개는 그 변이를 기각한 문장을 일부만 셌습니다\n\n이 범위에서 원본과 구별되지 않는 변이 1개  (묻지 않습니다)\n  - 정의 line_within_limit 의 'at most': at most → less than\n\n이미 답한 변이 1개  (examples 가 배제합니다)\n  - 정의 line_fits 의 'at least': at least → more than  ⇒  E1, E2\n\n사람이 답해야 하는 질문 8개\n\n  질문 1 / 8     대상: lifecycle #2 의 emits OrderRejected\n    시나리오 : Submit(o1) → Submit(o2)      [o2 의 주문 내용: A x 2]\n    현재 진술: o2: Draft → Draft, emits OrderRejected(o2)  (lifecycle #2)\n    변이     : o2: Draft → Draft, emits nothing  (lifecycle #2)      (OrderRejected 을(를) 내보내지 않음)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 2 / 8     대상: lifecycle #5 의 emits OrderConfirmed\n    시나리오 : Submit(o1) → PaymentApproved(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)\n    변이     : o1: AwaitingPayment → Paid, emits nothing  (lifecycle #5)      (OrderConfirmed 을(를) 내보내지 않음)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 3 / 8     대상: lifecycle #2 의 다음 상태\n    시나리오 : Submit(o1) → Submit(o2)      [o2 의 주문 내용: A x 2]\n    현재 진술: o2: Draft → Draft, emits OrderRejected(o2)  (lifecycle #2)\n    변이     : o2: Draft → Cancelled, emits OrderRejected(o2)  (lifecycle #2)      (Draft → Cancelled)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 4 / 8     대상: lifecycle #3 의 다음 상태\n    시나리오 : Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n    변이     : o1: Draft → Draft, emits nothing  (lifecycle #3)      (Cancelled → Draft)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 5 / 8     대상: lifecycle #3 의 칸 Draft, Cancel\n    시나리오 : Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n    변이     : 무시  (lifecycle #3)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 6 / 8     대상: lifecycle #6 의 칸 AwaitingPayment, PaymentDeclined\n    시나리오 : Submit(o1) → PaymentDeclined(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)\n    변이     : 무시  (lifecycle #6)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 7 / 8     대상: lifecycle #6 의 칸 AwaitingPayment, Cancel\n    시나리오 : Submit(o1) → Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)\n    변이     : 무시  (lifecycle #6)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 8 / 8     대상: lifecycle #8 의 칸 Paid, Cancel\n    시나리오 : Submit(o1) → PaymentApproved(o1) → Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: RefundOrder 기능이 처리  (lifecycle #8)\n    변이     : 무시  (lifecycle #8)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n"
+        },
+        {
+          "exits": [
+            0,
+            0
+          ],
+          "is": "pass",
+          "name": "다른 합격 답: 재고 A 4개",
+          "quiz": {
+            "q1": "①"
+          },
+          "slots": {
+            "world": {
+              "text": "  stock A: on_hand 4, max_per_line 2\n  stock B: on_hand 2, max_per_line 1\n  cart c1: state Frozen, A x 2, B x 1\n  cart c2: state Frozen, A x 2\n  checkout k1: state Open, cart c1, A x 2, B x 1\n  checkout k2: state Open, cart c1, A x 2\n  checkout k3: state Open, cart c2, A x 2\n  order o1: checkout k1, A x 2, B x 1\n  order o2: checkout k2, A x 2\n  order o3: checkout k3, A x 2"
+            }
+          },
+          "stdout": "기능 PlaceOrder: 진술을 한 군데씩 바꾼 변이 35개를 만들었습니다.\n\n검토되지 않은 문장이 기각한 변이 25개  (사람에게 묻지 않습니다)\n  - lifecycle #1 의 emits StockReserved: StockReserved 을(를) 내보내지 않음  ⇒  I2, L1 위반\n  - lifecycle #1 의 emits PaymentRequested: PaymentRequested 을(를) 내보내지 않음  ⇒  L1 위반\n  - lifecycle #6 의 emits StockReleased: StockReleased 을(를) 내보내지 않음  ⇒  I2 위반\n  - lifecycle #11 의 emits RefundRequested: RefundRequested 을(를) 내보내지 않음  ⇒  I5 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Draft  ⇒  I2, I3, I4, L1 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Paid  ⇒  lifecycle, lifecycle #11, lifecycle #5, lifecycle #6, lifecycle #7 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Cancelled  ⇒  I2 위반\n  - lifecycle #2 의 다음 상태: Draft → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #2 의 다음 상태: Draft → Paid  ⇒  I2 위반\n  - lifecycle #3 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #3 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #5 의 다음 상태: Paid → Draft  ⇒  I2, I3, I4, I5, L1 위반\n  - lifecycle #5 의 다음 상태: Paid → AwaitingPayment  ⇒  I5 위반\n  - lifecycle #5 의 다음 상태: Paid → Cancelled  ⇒  I2, I5 위반\n  - lifecycle #6 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반  (탐색을 일찍 멈춤)\n  - lifecycle #6 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #6 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #11 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반\n  - lifecycle #11 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #11 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #1, #2 의 조건: 조건을 뒤집음  ⇒  L1 위반\n  - lifecycle #1 의 칸 Draft, Submit: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #5 의 칸 AwaitingPayment, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반\n  - lifecycle #6 의 칸 AwaitingPayment, PaymentTimeout: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #11 의 칸 Cancelled, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반\n\n변이를 하나도 기각하지 못한 문장 1개  (이 범위에서 비활성)\n  주의  I1: 이 범위의 변이 35개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)\n  탐색을 일찍 멈춘 변이 1개는 그 변이를 기각한 문장을 일부만 셌습니다\n\n이 범위에서 원본과 구별되지 않는 변이 1개  (묻지 않습니다)\n  - 정의 line_within_limit 의 'at most': at most → less than\n\n이미 답한 변이 0개  (examples 가 배제합니다)\n\n사람이 답해야 하는 질문 9개\n\n  질문 1 / 9     대상: 정의 line_fits 의 'at least'\n    시나리오 : Submit(o1) → Submit(o2)      [o2 의 주문 내용: A x 2]\n    현재 진술: o2: Draft → AwaitingPayment, emits PaymentRequested(o2), StockReserved(o2, A, 2)  (lifecycle #1)\n    변이     : o2: Draft → Draft, emits OrderRejected(o2)  (lifecycle #2)      (at least → more than)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 2 / 9     대상: lifecycle #2 의 emits OrderRejected\n    시나리오 : Submit(o1) → Submit(o2) → Submit(o3)      [o3 의 주문 내용: A x 2]\n    현재 진술: o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)\n    변이     : o3: Draft → Draft, emits nothing  (lifecycle #2)      (OrderRejected 을(를) 내보내지 않음)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 3 / 9     대상: lifecycle #5 의 emits OrderConfirmed\n    시나리오 : Submit(o1) → PaymentApproved(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)\n    변이     : o1: AwaitingPayment → Paid, emits nothing  (lifecycle #5)      (OrderConfirmed 을(를) 내보내지 않음)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 4 / 9     대상: lifecycle #2 의 다음 상태\n    시나리오 : Submit(o1) → Submit(o2) → Submit(o3)      [o3 의 주문 내용: A x 2]\n    현재 진술: o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)\n    변이     : o3: Draft → Cancelled, emits OrderRejected(o3)  (lifecycle #2)      (Draft → Cancelled)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 5 / 9     대상: lifecycle #3 의 다음 상태\n    시나리오 : Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n    변이     : o1: Draft → Draft, emits nothing  (lifecycle #3)      (Cancelled → Draft)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 6 / 9     대상: lifecycle #3 의 칸 Draft, Cancel\n    시나리오 : Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n    변이     : 무시  (lifecycle #3)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 7 / 9     대상: lifecycle #6 의 칸 AwaitingPayment, PaymentDeclined\n    시나리오 : Submit(o1) → PaymentDeclined(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)\n    변이     : 무시  (lifecycle #6)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 8 / 9     대상: lifecycle #6 의 칸 AwaitingPayment, Cancel\n    시나리오 : Submit(o1) → Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)\n    변이     : 무시  (lifecycle #6)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 9 / 9     대상: lifecycle #8 의 칸 Paid, Cancel\n    시나리오 : Submit(o1) → PaymentApproved(o1) → Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: RefundOrder 기능이 처리  (lifecycle #8)\n    변이     : 무시  (lifecycle #8)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n"
+        },
+        {
+          "exits": [
+            0,
+            0
+          ],
+          "is": "pass",
+          "name": "다른 합격 답: o2 를 A x 1 로 되돌림",
+          "quiz": {
+            "q1": "①"
+          },
+          "slots": {
+            "world": {
+              "text": "  stock A: on_hand 3, max_per_line 2\n  stock B: on_hand 2, max_per_line 1\n  cart c1: state Frozen, A x 2, B x 1\n  cart c2: state Frozen, A x 2\n  checkout k1: state Open, cart c1, A x 2, B x 1\n  checkout k2: state Open, cart c1, A x 2\n  checkout k3: state Open, cart c2, A x 2\n  order o1: checkout k1, A x 2, B x 1\n  order o2: checkout k2, A x 1\n  order o3: checkout k3, A x 2"
+            }
+          },
+          "stdout": "기능 PlaceOrder: 진술을 한 군데씩 바꾼 변이 35개를 만들었습니다.\n\n검토되지 않은 문장이 기각한 변이 25개  (사람에게 묻지 않습니다)\n  - lifecycle #1 의 emits StockReserved: StockReserved 을(를) 내보내지 않음  ⇒  I2, L1 위반\n  - lifecycle #1 의 emits PaymentRequested: PaymentRequested 을(를) 내보내지 않음  ⇒  L1 위반\n  - lifecycle #6 의 emits StockReleased: StockReleased 을(를) 내보내지 않음  ⇒  I2 위반\n  - lifecycle #11 의 emits RefundRequested: RefundRequested 을(를) 내보내지 않음  ⇒  I5 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Draft  ⇒  I2, I3, I4, L1 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Paid  ⇒  lifecycle, lifecycle #11, lifecycle #5, lifecycle #6, lifecycle #7 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Cancelled  ⇒  I2 위반\n  - lifecycle #2 의 다음 상태: Draft → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #2 의 다음 상태: Draft → Paid  ⇒  I2 위반\n  - lifecycle #3 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #3 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #5 의 다음 상태: Paid → Draft  ⇒  I2, I3, I4, I5, L1 위반\n  - lifecycle #5 의 다음 상태: Paid → AwaitingPayment  ⇒  I5 위반\n  - lifecycle #5 의 다음 상태: Paid → Cancelled  ⇒  I2, I5 위반\n  - lifecycle #6 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반  (탐색을 일찍 멈춤)\n  - lifecycle #6 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #6 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #11 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반\n  - lifecycle #11 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #11 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #1, #2 의 조건: 조건을 뒤집음  ⇒  L1 위반\n  - lifecycle #1 의 칸 Draft, Submit: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #5 의 칸 AwaitingPayment, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반\n  - lifecycle #6 의 칸 AwaitingPayment, PaymentTimeout: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #11 의 칸 Cancelled, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반\n\n변이를 하나도 기각하지 못한 문장 1개  (이 범위에서 비활성)\n  주의  I1: 이 범위의 변이 35개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)\n  탐색을 일찍 멈춘 변이 1개는 그 변이를 기각한 문장을 일부만 셌습니다\n\n이 범위에서 원본과 구별되지 않는 변이 1개  (묻지 않습니다)\n  - 정의 line_within_limit 의 'at most': at most → less than\n\n이미 답한 변이 0개  (examples 가 배제합니다)\n\n사람이 답해야 하는 질문 9개\n\n  질문 1 / 9     대상: 정의 line_fits 의 'at least'\n    시나리오 : Submit(o1) → Submit(o2)      [o2 의 주문 내용: A x 1]\n    현재 진술: o2: Draft → AwaitingPayment, emits PaymentRequested(o2), StockReserved(o2, A, 1)  (lifecycle #1)\n    변이     : o2: Draft → Draft, emits OrderRejected(o2)  (lifecycle #2)      (at least → more than)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 2 / 9     대상: lifecycle #2 의 emits OrderRejected\n    시나리오 : Submit(o1) → Submit(o3)      [o3 의 주문 내용: A x 2]\n    현재 진술: o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)\n    변이     : o3: Draft → Draft, emits nothing  (lifecycle #2)      (OrderRejected 을(를) 내보내지 않음)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 3 / 9     대상: lifecycle #5 의 emits OrderConfirmed\n    시나리오 : Submit(o1) → PaymentApproved(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)\n    변이     : o1: AwaitingPayment → Paid, emits nothing  (lifecycle #5)      (OrderConfirmed 을(를) 내보내지 않음)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 4 / 9     대상: lifecycle #2 의 다음 상태\n    시나리오 : Submit(o1) → Submit(o3)      [o3 의 주문 내용: A x 2]\n    현재 진술: o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)\n    변이     : o3: Draft → Cancelled, emits OrderRejected(o3)  (lifecycle #2)      (Draft → Cancelled)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 5 / 9     대상: lifecycle #3 의 다음 상태\n    시나리오 : Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n    변이     : o1: Draft → Draft, emits nothing  (lifecycle #3)      (Cancelled → Draft)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 6 / 9     대상: lifecycle #3 의 칸 Draft, Cancel\n    시나리오 : Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n    변이     : 무시  (lifecycle #3)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 7 / 9     대상: lifecycle #6 의 칸 AwaitingPayment, PaymentDeclined\n    시나리오 : Submit(o1) → PaymentDeclined(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)\n    변이     : 무시  (lifecycle #6)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 8 / 9     대상: lifecycle #6 의 칸 AwaitingPayment, Cancel\n    시나리오 : Submit(o1) → Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)\n    변이     : 무시  (lifecycle #6)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 9 / 9     대상: lifecycle #8 의 칸 Paid, Cancel\n    시나리오 : Submit(o1) → PaymentApproved(o1) → Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: RefundOrder 기능이 처리  (lifecycle #8)\n    변이     : 무시  (lifecycle #8)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n"
+        },
+        {
+          "exits": [
+            0,
+            0
+          ],
+          "is": "pass",
+          "name": "다른 합격 답: 재고 A 2개",
+          "quiz": {
+            "q1": "①"
+          },
+          "slots": {
+            "world": {
+              "text": "  stock A: on_hand 2, max_per_line 2\n  stock B: on_hand 2, max_per_line 1\n  cart c1: state Frozen, A x 2, B x 1\n  cart c2: state Frozen, A x 2\n  checkout k1: state Open, cart c1, A x 2, B x 1\n  checkout k2: state Open, cart c1, A x 2\n  checkout k3: state Open, cart c2, A x 2\n  order o1: checkout k1, A x 2, B x 1\n  order o2: checkout k2, A x 2\n  order o3: checkout k3, A x 2"
+            }
+          },
+          "stdout": "기능 PlaceOrder: 진술을 한 군데씩 바꾼 변이 35개를 만들었습니다.\n\n검토되지 않은 문장이 기각한 변이 26개  (사람에게 묻지 않습니다)\n  - 정의 line_fits 의 'at least': at least → more than  ⇒  L1 위반\n  - lifecycle #1 의 emits StockReserved: StockReserved 을(를) 내보내지 않음  ⇒  I2, L1 위반\n  - lifecycle #1 의 emits PaymentRequested: PaymentRequested 을(를) 내보내지 않음  ⇒  L1 위반\n  - lifecycle #6 의 emits StockReleased: StockReleased 을(를) 내보내지 않음  ⇒  I2 위반\n  - lifecycle #11 의 emits RefundRequested: RefundRequested 을(를) 내보내지 않음  ⇒  I5 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Draft  ⇒  I2, I4, L1 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Paid  ⇒  lifecycle, lifecycle #11, lifecycle #5, lifecycle #6, lifecycle #7 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Cancelled  ⇒  I2 위반\n  - lifecycle #2 의 다음 상태: Draft → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #2 의 다음 상태: Draft → Paid  ⇒  I2 위반\n  - lifecycle #3 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #3 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #5 의 다음 상태: Paid → Draft  ⇒  I2, I4, I5, L1 위반\n  - lifecycle #5 의 다음 상태: Paid → AwaitingPayment  ⇒  I5 위반\n  - lifecycle #5 의 다음 상태: Paid → Cancelled  ⇒  I2, I5 위반\n  - lifecycle #6 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반  (탐색을 일찍 멈춤)\n  - lifecycle #6 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #6 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #11 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반\n  - lifecycle #11 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #11 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #1, #2 의 조건: 조건을 뒤집음  ⇒  L1 위반\n  - lifecycle #1 의 칸 Draft, Submit: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #5 의 칸 AwaitingPayment, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반\n  - lifecycle #6 의 칸 AwaitingPayment, PaymentTimeout: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #11 의 칸 Cancelled, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반\n\n변이를 하나도 기각하지 못한 문장 1개  (이 범위에서 비활성)\n  주의  I1: 이 범위의 변이 35개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)\n  탐색을 일찍 멈춘 변이 1개는 그 변이를 기각한 문장을 일부만 셌습니다\n\n이 범위에서 원본과 구별되지 않는 변이 1개  (묻지 않습니다)\n  - 정의 line_within_limit 의 'at most': at most → less than\n\n이미 답한 변이 0개  (examples 가 배제합니다)\n\n사람이 답해야 하는 질문 8개\n\n  질문 1 / 8     대상: lifecycle #2 의 emits OrderRejected\n    시나리오 : Submit(o1) → Submit(o2)      [o2 의 주문 내용: A x 2]\n    현재 진술: o2: Draft → Draft, emits OrderRejected(o2)  (lifecycle #2)\n    변이     : o2: Draft → Draft, emits nothing  (lifecycle #2)      (OrderRejected 을(를) 내보내지 않음)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 2 / 8     대상: lifecycle #5 의 emits OrderConfirmed\n    시나리오 : Submit(o1) → PaymentApproved(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)\n    변이     : o1: AwaitingPayment → Paid, emits nothing  (lifecycle #5)      (OrderConfirmed 을(를) 내보내지 않음)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 3 / 8     대상: lifecycle #2 의 다음 상태\n    시나리오 : Submit(o1) → Submit(o2)      [o2 의 주문 내용: A x 2]\n    현재 진술: o2: Draft → Draft, emits OrderRejected(o2)  (lifecycle #2)\n    변이     : o2: Draft → Cancelled, emits OrderRejected(o2)  (lifecycle #2)      (Draft → Cancelled)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 4 / 8     대상: lifecycle #3 의 다음 상태\n    시나리오 : Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n    변이     : o1: Draft → Draft, emits nothing  (lifecycle #3)      (Cancelled → Draft)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 5 / 8     대상: lifecycle #3 의 칸 Draft, Cancel\n    시나리오 : Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n    변이     : 무시  (lifecycle #3)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 6 / 8     대상: lifecycle #6 의 칸 AwaitingPayment, PaymentDeclined\n    시나리오 : Submit(o1) → PaymentDeclined(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)\n    변이     : 무시  (lifecycle #6)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 7 / 8     대상: lifecycle #6 의 칸 AwaitingPayment, Cancel\n    시나리오 : Submit(o1) → Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)\n    변이     : 무시  (lifecycle #6)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 8 / 8     대상: lifecycle #8 의 칸 Paid, Cancel\n    시나리오 : Submit(o1) → PaymentApproved(o1) → Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: RefundOrder 기능이 처리  (lifecycle #8)\n    변이     : 무시  (lifecycle #8)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n"
+        },
+        {
+          "exits": [
+            2,
+            2
+          ],
+          "is": "7-1",
+          "name": "world small 아래에 customer c1 한 줄",
+          "quiz": {},
+          "slots": {
+            "world": {
+              "text": "  customer c1\n  stock A: on_hand 3, max_per_line 2\n  stock B: on_hand 2, max_per_line 1\n  cart c1: state Frozen, A x 2, B x 1\n  cart c2: state Frozen, A x 2\n  checkout k1: state Open, cart c1, A x 2, B x 1\n  checkout k2: state Open, cart c1, A x 2\n  checkout k3: state Open, cart c2, A x 2\n  order o1: checkout k1, A x 2, B x 1\n  order o2: checkout k2, A x 2\n  order o3: checkout k3, A x 2"
+            }
+          },
+          "stdout": "오류: small.world:3: 세계 파일을 해석하지 못했습니다: customer c1\n"
+        },
+        {
+          "exits": [
+            2,
+            2
+          ],
+          "is": "7-1",
+          "name": "재고 B 의 max_per_line 1 을 뺌",
+          "quiz": {},
+          "slots": {
+            "world": {
+              "text": "  stock A: on_hand 3, max_per_line 2\n  stock B: on_hand 2\n  cart c1: state Frozen, A x 2, B x 1\n  cart c2: state Frozen, A x 2\n  checkout k1: state Open, cart c1, A x 2, B x 1\n  checkout k2: state Open, cart c1, A x 2\n  checkout k3: state Open, cart c2, A x 2\n  order o1: checkout k1, A x 2, B x 1\n  order o2: checkout k2, A x 2\n  order o3: checkout k3, A x 2"
+            }
+          },
+          "stdout": "오류: small.world:4: 세계 파일을 해석하지 못했습니다: stock B: on_hand 2 (필드 max_per_line 의 값이 없습니다)\n"
+        },
+        {
+          "exits": [
+            1,
+            0
+          ],
+          "is": "7-2",
+          "name": "재고 B 0개",
+          "quiz": {},
+          "slots": {
+            "world": {
+              "text": "  stock A: on_hand 3, max_per_line 2\n  stock B: on_hand 0, max_per_line 1\n  cart c1: state Frozen, A x 2, B x 1\n  cart c2: state Frozen, A x 2\n  checkout k1: state Open, cart c1, A x 2, B x 1\n  checkout k2: state Open, cart c1, A x 2\n  checkout k3: state Open, cart c2, A x 2\n  order o1: checkout k1, A x 2, B x 1\n  order o2: checkout k2, A x 2\n  order o3: checkout k3, A x 2"
+            }
+          },
+          "stdout": "기능 PlaceOrder: 진술을 한 군데씩 바꾼 변이 35개를 만들었습니다.\n\n검토되지 않은 문장이 기각한 변이 25개  (사람에게 묻지 않습니다)\n  - lifecycle #1 의 emits StockReserved: StockReserved 을(를) 내보내지 않음  ⇒  I2, L1 위반\n  - lifecycle #1 의 emits PaymentRequested: PaymentRequested 을(를) 내보내지 않음  ⇒  L1 위반\n  - lifecycle #6 의 emits StockReleased: StockReleased 을(를) 내보내지 않음  ⇒  I2 위반\n  - lifecycle #11 의 emits RefundRequested: RefundRequested 을(를) 내보내지 않음  ⇒  I5 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Draft  ⇒  I2, I4, L1 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Paid  ⇒  lifecycle, lifecycle #11, lifecycle #5, lifecycle #6, lifecycle #7 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Cancelled  ⇒  I2 위반\n  - lifecycle #2 의 다음 상태: Draft → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #2 의 다음 상태: Draft → Paid  ⇒  I2 위반\n  - lifecycle #3 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #3 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #5 의 다음 상태: Paid → Draft  ⇒  I2, I4, I5, L1 위반\n  - lifecycle #5 의 다음 상태: Paid → AwaitingPayment  ⇒  I5 위반\n  - lifecycle #5 의 다음 상태: Paid → Cancelled  ⇒  I2, I5 위반\n  - lifecycle #6 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반\n  - lifecycle #6 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #6 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #11 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반\n  - lifecycle #11 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #11 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #1, #2 의 조건: 조건을 뒤집음  ⇒  I1, define available 위반\n  - lifecycle #1 의 칸 Draft, Submit: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #5 의 칸 AwaitingPayment, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반\n  - lifecycle #6 의 칸 AwaitingPayment, PaymentTimeout: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #11 의 칸 Cancelled, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반\n\n이미 답한 변이 10개  (examples 가 배제합니다)\n  - 정의 line_fits 의 'at least': at least → more than  ⇒  E1, E2\n  - 정의 line_within_limit 의 'at most': at most → less than  ⇒  E1, E2\n  - lifecycle #2 의 emits OrderRejected: OrderRejected 을(를) 내보내지 않음  ⇒  E1, E2\n  - lifecycle #5 의 emits OrderConfirmed: OrderConfirmed 을(를) 내보내지 않음  ⇒  E1, E2\n  - lifecycle #2 의 다음 상태: Draft → Cancelled  ⇒  E1, E2\n  - lifecycle #3 의 다음 상태: Cancelled → Draft  ⇒  E1, E2\n  - lifecycle #3 의 칸 Draft, Cancel: 무시(ignored)로 바꿈  ⇒  E1, E2\n  - lifecycle #6 의 칸 AwaitingPayment, PaymentDeclined: 무시(ignored)로 바꿈  ⇒  E1, E2\n  - lifecycle #6 의 칸 AwaitingPayment, Cancel: 무시(ignored)로 바꿈  ⇒  E1, E2\n  - lifecycle #8 의 칸 Paid, Cancel: 무시(ignored)로 바꿈  ⇒  E1, E2\n\n사람이 답해야 하는 질문 0개\n"
+        },
+        {
+          "exits": [
+            1,
+            0
+          ],
+          "is": "7-2",
+          "name": "재고 A 1개",
+          "quiz": {},
+          "slots": {
+            "world": {
+              "text": "  stock A: on_hand 1, max_per_line 2\n  stock B: on_hand 2, max_per_line 1\n  cart c1: state Frozen, A x 2, B x 1\n  cart c2: state Frozen, A x 2\n  checkout k1: state Open, cart c1, A x 2, B x 1\n  checkout k2: state Open, cart c1, A x 2\n  checkout k3: state Open, cart c2, A x 2\n  order o1: checkout k1, A x 2, B x 1\n  order o2: checkout k2, A x 2\n  order o3: checkout k3, A x 2"
+            }
+          },
+          "stdout": "기능 PlaceOrder: 진술을 한 군데씩 바꾼 변이 35개를 만들었습니다.\n\n검토되지 않은 문장이 기각한 변이 35개  (사람에게 묻지 않습니다)\n  - 정의 line_fits 의 'at least': at least → more than  ⇒  L1 위반\n  - 정의 line_within_limit 의 'at most': at most → less than  ⇒  L1 위반\n  - lifecycle #1 의 emits StockReserved: StockReserved 을(를) 내보내지 않음  ⇒  L1 위반\n  - lifecycle #1 의 emits PaymentRequested: PaymentRequested 을(를) 내보내지 않음  ⇒  L1 위반\n  - lifecycle #2 의 emits OrderRejected: OrderRejected 을(를) 내보내지 않음  ⇒  L1 위반\n  - lifecycle #5 의 emits OrderConfirmed: OrderConfirmed 을(를) 내보내지 않음  ⇒  L1 위반\n  - lifecycle #6 의 emits StockReleased: StockReleased 을(를) 내보내지 않음  ⇒  L1 위반\n  - lifecycle #11 의 emits RefundRequested: RefundRequested 을(를) 내보내지 않음  ⇒  L1 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Draft  ⇒  L1 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Paid  ⇒  L1 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Cancelled  ⇒  L1 위반\n  - lifecycle #2 의 다음 상태: Draft → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #2 의 다음 상태: Draft → Paid  ⇒  I2, L1 위반\n  - lifecycle #2 의 다음 상태: Draft → Cancelled  ⇒  L1 위반\n  - lifecycle #3 의 다음 상태: Cancelled → Draft  ⇒  L1 위반\n  - lifecycle #3 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #3 의 다음 상태: Cancelled → Paid  ⇒  I2, L1 위반\n  - lifecycle #5 의 다음 상태: Paid → Draft  ⇒  L1 위반\n  - lifecycle #5 의 다음 상태: Paid → AwaitingPayment  ⇒  L1 위반\n  - lifecycle #5 의 다음 상태: Paid → Cancelled  ⇒  L1 위반\n  - lifecycle #6 의 다음 상태: Cancelled → Draft  ⇒  L1 위반\n  - lifecycle #6 의 다음 상태: Cancelled → AwaitingPayment  ⇒  L1 위반\n  - lifecycle #6 의 다음 상태: Cancelled → Paid  ⇒  L1 위반\n  - lifecycle #11 의 다음 상태: Cancelled → Draft  ⇒  L1 위반\n  - lifecycle #11 의 다음 상태: Cancelled → AwaitingPayment  ⇒  L1 위반\n  - lifecycle #11 의 다음 상태: Cancelled → Paid  ⇒  L1 위반\n  - lifecycle #1, #2 의 조건: 조건을 뒤집음  ⇒  I1, define available 위반\n  - lifecycle #1 의 칸 Draft, Submit: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #3 의 칸 Draft, Cancel: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #5 의 칸 AwaitingPayment, PaymentApproved: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #6 의 칸 AwaitingPayment, PaymentDeclined: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #6 의 칸 AwaitingPayment, PaymentTimeout: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #6 의 칸 AwaitingPayment, Cancel: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #8 의 칸 Paid, Cancel: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #11 의 칸 Cancelled, PaymentApproved: 무시(ignored)로 바꿈  ⇒  L1 위반\n\n변이를 하나도 기각하지 못한 문장 3개  (이 범위에서 비활성)\n  주의  I3: 이 범위의 변이 35개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)\n  주의  I4: 이 범위의 변이 35개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)\n  주의  I5: 이 범위의 변이 35개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)\n\n이미 답한 변이 0개  (examples 가 배제합니다)\n\n사람이 답해야 하는 질문 0개\n"
+        },
+        {
+          "exits": [
+            1,
+            0
+          ],
+          "is": "7-3",
+          "name": "재고 A 9개",
+          "quiz": {},
+          "slots": {
+            "world": {
+              "text": "  stock A: on_hand 9, max_per_line 2\n  stock B: on_hand 2, max_per_line 1\n  cart c1: state Frozen, A x 2, B x 1\n  cart c2: state Frozen, A x 2\n  checkout k1: state Open, cart c1, A x 2, B x 1\n  checkout k2: state Open, cart c1, A x 2\n  checkout k3: state Open, cart c2, A x 2\n  order o1: checkout k1, A x 2, B x 1\n  order o2: checkout k2, A x 2\n  order o3: checkout k3, A x 2"
+            }
+          },
+          "stdout": "기능 PlaceOrder: 진술을 한 군데씩 바꾼 변이 35개를 만들었습니다.\n\n검토되지 않은 문장이 기각한 변이 35개  (사람에게 묻지 않습니다)\n  - 정의 line_fits 의 'at least': at least → more than  ⇒  lifecycle #2 위반\n  - 정의 line_within_limit 의 'at most': at most → less than  ⇒  lifecycle #2 위반\n  - lifecycle #1 의 emits StockReserved: StockReserved 을(를) 내보내지 않음  ⇒  I2, L1 위반\n  - lifecycle #1 의 emits PaymentRequested: PaymentRequested 을(를) 내보내지 않음  ⇒  L1 위반\n  - lifecycle #2 의 emits OrderRejected: OrderRejected 을(를) 내보내지 않음  ⇒  lifecycle #2 위반\n  - lifecycle #5 의 emits OrderConfirmed: OrderConfirmed 을(를) 내보내지 않음  ⇒  lifecycle #2 위반\n  - lifecycle #6 의 emits StockReleased: StockReleased 을(를) 내보내지 않음  ⇒  I2 위반\n  - lifecycle #11 의 emits RefundRequested: RefundRequested 을(를) 내보내지 않음  ⇒  I5 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Draft  ⇒  I2, I3, I4, L1 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Paid  ⇒  lifecycle, lifecycle #11, lifecycle #2, lifecycle #5, lifecycle #6, lifecycle #7 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Cancelled  ⇒  I2 위반\n  - lifecycle #2 의 다음 상태: Draft → AwaitingPayment  ⇒  lifecycle #2 위반\n  - lifecycle #2 의 다음 상태: Draft → Paid  ⇒  lifecycle #2 위반\n  - lifecycle #2 의 다음 상태: Draft → Cancelled  ⇒  lifecycle #2 위반\n  - lifecycle #3 의 다음 상태: Cancelled → Draft  ⇒  lifecycle #2 위반\n  - lifecycle #3 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #3 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #5 의 다음 상태: Paid → Draft  ⇒  I2, I3, I4, I5, L1 위반\n  - lifecycle #5 의 다음 상태: Paid → AwaitingPayment  ⇒  I5 위반\n  - lifecycle #5 의 다음 상태: Paid → Cancelled  ⇒  I2, I5 위반\n  - lifecycle #6 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반  (탐색을 일찍 멈춤)\n  - lifecycle #6 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #6 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #11 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반\n  - lifecycle #11 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #11 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #1, #2 의 조건: 조건을 뒤집음  ⇒  L1 위반\n  - lifecycle #1 의 칸 Draft, Submit: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #3 의 칸 Draft, Cancel: 무시(ignored)로 바꿈  ⇒  lifecycle #2 위반\n  - lifecycle #5 의 칸 AwaitingPayment, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반\n  - lifecycle #6 의 칸 AwaitingPayment, PaymentDeclined: 무시(ignored)로 바꿈  ⇒  lifecycle #2 위반\n  - lifecycle #6 의 칸 AwaitingPayment, PaymentTimeout: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #6 의 칸 AwaitingPayment, Cancel: 무시(ignored)로 바꿈  ⇒  lifecycle #2 위반\n  - lifecycle #8 의 칸 Paid, Cancel: 무시(ignored)로 바꿈  ⇒  lifecycle #2 위반\n  - lifecycle #11 의 칸 Cancelled, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반\n\n변이를 하나도 기각하지 못한 문장 1개  (이 범위에서 비활성)\n  주의  I1: 이 범위의 변이 35개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)\n  탐색을 일찍 멈춘 변이 1개는 그 변이를 기각한 문장을 일부만 셌습니다\n\n이미 답한 변이 0개  (examples 가 배제합니다)\n\n사람이 답해야 하는 질문 0개\n"
+        },
+        {
+          "exits": [
+            0,
+            0
+          ],
+          "is": "7-5",
+          "name": "재고 A 5개",
+          "quiz": {},
+          "slots": {
+            "world": {
+              "text": "  stock A: on_hand 5, max_per_line 2\n  stock B: on_hand 2, max_per_line 1\n  cart c1: state Frozen, A x 2, B x 1\n  cart c2: state Frozen, A x 2\n  checkout k1: state Open, cart c1, A x 2, B x 1\n  checkout k2: state Open, cart c1, A x 2\n  checkout k3: state Open, cart c2, A x 2\n  order o1: checkout k1, A x 2, B x 1\n  order o2: checkout k2, A x 2\n  order o3: checkout k3, A x 2"
+            }
+          },
+          "stdout": "기능 PlaceOrder: 진술을 한 군데씩 바꾼 변이 35개를 만들었습니다.\n\n검토되지 않은 문장이 기각한 변이 25개  (사람에게 묻지 않습니다)\n  - lifecycle #1 의 emits StockReserved: StockReserved 을(를) 내보내지 않음  ⇒  I2, L1 위반\n  - lifecycle #1 의 emits PaymentRequested: PaymentRequested 을(를) 내보내지 않음  ⇒  L1 위반\n  - lifecycle #6 의 emits StockReleased: StockReleased 을(를) 내보내지 않음  ⇒  I2 위반\n  - lifecycle #11 의 emits RefundRequested: RefundRequested 을(를) 내보내지 않음  ⇒  I5 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Draft  ⇒  I2, I3, I4, L1 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Paid  ⇒  lifecycle, lifecycle #11, lifecycle #5, lifecycle #6, lifecycle #7 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Cancelled  ⇒  I2 위반\n  - lifecycle #2 의 다음 상태: Draft → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #2 의 다음 상태: Draft → Paid  ⇒  I2 위반\n  - lifecycle #3 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #3 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #5 의 다음 상태: Paid → Draft  ⇒  I2, I3, I4, I5, L1 위반\n  - lifecycle #5 의 다음 상태: Paid → AwaitingPayment  ⇒  I5 위반\n  - lifecycle #5 의 다음 상태: Paid → Cancelled  ⇒  I2, I5 위반\n  - lifecycle #6 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반  (탐색을 일찍 멈춤)\n  - lifecycle #6 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #6 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #11 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반\n  - lifecycle #11 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #11 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #1, #2 의 조건: 조건을 뒤집음  ⇒  L1 위반\n  - lifecycle #1 의 칸 Draft, Submit: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #5 의 칸 AwaitingPayment, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반\n  - lifecycle #6 의 칸 AwaitingPayment, PaymentTimeout: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #11 의 칸 Cancelled, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반\n\n변이를 하나도 기각하지 못한 문장 1개  (이 범위에서 비활성)\n  주의  I1: 이 범위의 변이 35개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)\n  탐색을 일찍 멈춘 변이 1개는 그 변이를 기각한 문장을 일부만 셌습니다\n\n이 범위에서 원본과 구별되지 않는 변이 2개  (묻지 않습니다)\n  - 정의 line_fits 의 'at least': at least → more than\n  - 정의 line_within_limit 의 'at most': at most → less than\n\n이미 답한 변이 0개  (examples 가 배제합니다)\n\n사람이 답해야 하는 질문 8개\n\n  질문 1 / 8     대상: lifecycle #2 의 emits OrderRejected\n    시나리오 : Submit(o1) → Submit(o2) → Submit(o3)      [o3 의 주문 내용: A x 2]\n    현재 진술: o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)\n    변이     : o3: Draft → Draft, emits nothing  (lifecycle #2)      (OrderRejected 을(를) 내보내지 않음)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 2 / 8     대상: lifecycle #5 의 emits OrderConfirmed\n    시나리오 : Submit(o1) → PaymentApproved(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)\n    변이     : o1: AwaitingPayment → Paid, emits nothing  (lifecycle #5)      (OrderConfirmed 을(를) 내보내지 않음)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 3 / 8     대상: lifecycle #2 의 다음 상태\n    시나리오 : Submit(o1) → Submit(o2) → Submit(o3)      [o3 의 주문 내용: A x 2]\n    현재 진술: o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)\n    변이     : o3: Draft → Cancelled, emits OrderRejected(o3)  (lifecycle #2)      (Draft → Cancelled)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 4 / 8     대상: lifecycle #3 의 다음 상태\n    시나리오 : Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n    변이     : o1: Draft → Draft, emits nothing  (lifecycle #3)      (Cancelled → Draft)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 5 / 8     대상: lifecycle #3 의 칸 Draft, Cancel\n    시나리오 : Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n    변이     : 무시  (lifecycle #3)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 6 / 8     대상: lifecycle #6 의 칸 AwaitingPayment, PaymentDeclined\n    시나리오 : Submit(o1) → PaymentDeclined(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)\n    변이     : 무시  (lifecycle #6)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 7 / 8     대상: lifecycle #6 의 칸 AwaitingPayment, Cancel\n    시나리오 : Submit(o1) → Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)\n    변이     : 무시  (lifecycle #6)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 8 / 8     대상: lifecycle #8 의 칸 Paid, Cancel\n    시나리오 : Submit(o1) → PaymentApproved(o1) → Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: RefundOrder 기능이 처리  (lifecycle #8)\n    변이     : 무시  (lifecycle #8)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n"
+        },
+        {
+          "exits": [
+            0,
+            0
+          ],
+          "is": "7-6",
+          "name": "모범 답안의 범위에 문항 ④",
+          "quiz": {
+            "q1": "④"
+          },
+          "slots": {
+            "world": {
+              "text": "  stock A: on_hand 3, max_per_line 2\n  stock B: on_hand 1, max_per_line 1\n  cart c1: state Frozen, A x 2, B x 1\n  cart c2: state Frozen, A x 2\n  checkout k1: state Open, cart c1, A x 2, B x 1\n  checkout k2: state Open, cart c1, A x 2\n  checkout k3: state Open, cart c2, A x 2\n  order o1: checkout k1, A x 2, B x 1\n  order o2: checkout k2, A x 2\n  order o3: checkout k3, A x 2"
+            }
+          },
+          "stdout": "기능 PlaceOrder: 진술을 한 군데씩 바꾼 변이 35개를 만들었습니다.\n\n검토되지 않은 문장이 기각한 변이 25개  (사람에게 묻지 않습니다)\n  - lifecycle #1 의 emits StockReserved: StockReserved 을(를) 내보내지 않음  ⇒  I2, L1 위반\n  - lifecycle #1 의 emits PaymentRequested: PaymentRequested 을(를) 내보내지 않음  ⇒  L1 위반\n  - lifecycle #6 의 emits StockReleased: StockReleased 을(를) 내보내지 않음  ⇒  I2 위반\n  - lifecycle #11 의 emits RefundRequested: RefundRequested 을(를) 내보내지 않음  ⇒  I5 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Draft  ⇒  I2, I4, L1 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Paid  ⇒  lifecycle, lifecycle #11, lifecycle #5, lifecycle #6, lifecycle #7 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Cancelled  ⇒  I2 위반\n  - lifecycle #2 의 다음 상태: Draft → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #2 의 다음 상태: Draft → Paid  ⇒  I2 위반\n  - lifecycle #3 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #3 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #5 의 다음 상태: Paid → Draft  ⇒  I2, I4, I5, L1 위반\n  - lifecycle #5 의 다음 상태: Paid → AwaitingPayment  ⇒  I5 위반\n  - lifecycle #5 의 다음 상태: Paid → Cancelled  ⇒  I2, I5 위반\n  - lifecycle #6 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반  (탐색을 일찍 멈춤)\n  - lifecycle #6 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #6 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #11 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반\n  - lifecycle #11 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #11 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #1, #2 의 조건: 조건을 뒤집음  ⇒  L1 위반\n  - lifecycle #1 의 칸 Draft, Submit: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #5 의 칸 AwaitingPayment, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반\n  - lifecycle #6 의 칸 AwaitingPayment, PaymentTimeout: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #11 의 칸 Cancelled, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반\n\n변이를 하나도 기각하지 못한 문장 1개  (이 범위에서 비활성)\n  주의  I1: 이 범위의 변이 35개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)\n  탐색을 일찍 멈춘 변이 1개는 그 변이를 기각한 문장을 일부만 셌습니다\n\n이 범위에서 원본과 구별되지 않는 변이 1개  (묻지 않습니다)\n  - 정의 line_within_limit 의 'at most': at most → less than\n\n이미 답한 변이 1개  (examples 가 배제합니다)\n  - 정의 line_fits 의 'at least': at least → more than  ⇒  E1, E2\n\n사람이 답해야 하는 질문 8개\n\n  질문 1 / 8     대상: lifecycle #2 의 emits OrderRejected\n    시나리오 : Submit(o1) → Submit(o2)      [o2 의 주문 내용: A x 2]\n    현재 진술: o2: Draft → Draft, emits OrderRejected(o2)  (lifecycle #2)\n    변이     : o2: Draft → Draft, emits nothing  (lifecycle #2)      (OrderRejected 을(를) 내보내지 않음)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 2 / 8     대상: lifecycle #5 의 emits OrderConfirmed\n    시나리오 : Submit(o1) → PaymentApproved(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)\n    변이     : o1: AwaitingPayment → Paid, emits nothing  (lifecycle #5)      (OrderConfirmed 을(를) 내보내지 않음)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 3 / 8     대상: lifecycle #2 의 다음 상태\n    시나리오 : Submit(o1) → Submit(o2)      [o2 의 주문 내용: A x 2]\n    현재 진술: o2: Draft → Draft, emits OrderRejected(o2)  (lifecycle #2)\n    변이     : o2: Draft → Cancelled, emits OrderRejected(o2)  (lifecycle #2)      (Draft → Cancelled)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 4 / 8     대상: lifecycle #3 의 다음 상태\n    시나리오 : Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n    변이     : o1: Draft → Draft, emits nothing  (lifecycle #3)      (Cancelled → Draft)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 5 / 8     대상: lifecycle #3 의 칸 Draft, Cancel\n    시나리오 : Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n    변이     : 무시  (lifecycle #3)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 6 / 8     대상: lifecycle #6 의 칸 AwaitingPayment, PaymentDeclined\n    시나리오 : Submit(o1) → PaymentDeclined(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)\n    변이     : 무시  (lifecycle #6)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 7 / 8     대상: lifecycle #6 의 칸 AwaitingPayment, Cancel\n    시나리오 : Submit(o1) → Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)\n    변이     : 무시  (lifecycle #6)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 8 / 8     대상: lifecycle #8 의 칸 Paid, Cancel\n    시나리오 : Submit(o1) → PaymentApproved(o1) → Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: RefundOrder 기능이 처리  (lifecycle #8)\n    변이     : 무시  (lifecycle #8)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n"
+        },
+        {
+          "exits": [
+            0,
+            0
+          ],
+          "is": "7-6",
+          "name": "모범 답안의 범위에 문항을 답하지 않음",
+          "quiz": {},
+          "slots": {
+            "world": {
+              "text": "  stock A: on_hand 3, max_per_line 2\n  stock B: on_hand 1, max_per_line 1\n  cart c1: state Frozen, A x 2, B x 1\n  cart c2: state Frozen, A x 2\n  checkout k1: state Open, cart c1, A x 2, B x 1\n  checkout k2: state Open, cart c1, A x 2\n  checkout k3: state Open, cart c2, A x 2\n  order o1: checkout k1, A x 2, B x 1\n  order o2: checkout k2, A x 2\n  order o3: checkout k3, A x 2"
+            }
+          },
+          "stdout": "기능 PlaceOrder: 진술을 한 군데씩 바꾼 변이 35개를 만들었습니다.\n\n검토되지 않은 문장이 기각한 변이 25개  (사람에게 묻지 않습니다)\n  - lifecycle #1 의 emits StockReserved: StockReserved 을(를) 내보내지 않음  ⇒  I2, L1 위반\n  - lifecycle #1 의 emits PaymentRequested: PaymentRequested 을(를) 내보내지 않음  ⇒  L1 위반\n  - lifecycle #6 의 emits StockReleased: StockReleased 을(를) 내보내지 않음  ⇒  I2 위반\n  - lifecycle #11 의 emits RefundRequested: RefundRequested 을(를) 내보내지 않음  ⇒  I5 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Draft  ⇒  I2, I4, L1 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Paid  ⇒  lifecycle, lifecycle #11, lifecycle #5, lifecycle #6, lifecycle #7 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Cancelled  ⇒  I2 위반\n  - lifecycle #2 의 다음 상태: Draft → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #2 의 다음 상태: Draft → Paid  ⇒  I2 위반\n  - lifecycle #3 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #3 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #5 의 다음 상태: Paid → Draft  ⇒  I2, I4, I5, L1 위반\n  - lifecycle #5 의 다음 상태: Paid → AwaitingPayment  ⇒  I5 위반\n  - lifecycle #5 의 다음 상태: Paid → Cancelled  ⇒  I2, I5 위반\n  - lifecycle #6 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반  (탐색을 일찍 멈춤)\n  - lifecycle #6 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #6 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #11 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반\n  - lifecycle #11 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #11 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #1, #2 의 조건: 조건을 뒤집음  ⇒  L1 위반\n  - lifecycle #1 의 칸 Draft, Submit: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #5 의 칸 AwaitingPayment, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반\n  - lifecycle #6 의 칸 AwaitingPayment, PaymentTimeout: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #11 의 칸 Cancelled, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반\n\n변이를 하나도 기각하지 못한 문장 1개  (이 범위에서 비활성)\n  주의  I1: 이 범위의 변이 35개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)\n  탐색을 일찍 멈춘 변이 1개는 그 변이를 기각한 문장을 일부만 셌습니다\n\n이 범위에서 원본과 구별되지 않는 변이 1개  (묻지 않습니다)\n  - 정의 line_within_limit 의 'at most': at most → less than\n\n이미 답한 변이 1개  (examples 가 배제합니다)\n  - 정의 line_fits 의 'at least': at least → more than  ⇒  E1, E2\n\n사람이 답해야 하는 질문 8개\n\n  질문 1 / 8     대상: lifecycle #2 의 emits OrderRejected\n    시나리오 : Submit(o1) → Submit(o2)      [o2 의 주문 내용: A x 2]\n    현재 진술: o2: Draft → Draft, emits OrderRejected(o2)  (lifecycle #2)\n    변이     : o2: Draft → Draft, emits nothing  (lifecycle #2)      (OrderRejected 을(를) 내보내지 않음)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 2 / 8     대상: lifecycle #5 의 emits OrderConfirmed\n    시나리오 : Submit(o1) → PaymentApproved(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)\n    변이     : o1: AwaitingPayment → Paid, emits nothing  (lifecycle #5)      (OrderConfirmed 을(를) 내보내지 않음)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 3 / 8     대상: lifecycle #2 의 다음 상태\n    시나리오 : Submit(o1) → Submit(o2)      [o2 의 주문 내용: A x 2]\n    현재 진술: o2: Draft → Draft, emits OrderRejected(o2)  (lifecycle #2)\n    변이     : o2: Draft → Cancelled, emits OrderRejected(o2)  (lifecycle #2)      (Draft → Cancelled)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 4 / 8     대상: lifecycle #3 의 다음 상태\n    시나리오 : Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n    변이     : o1: Draft → Draft, emits nothing  (lifecycle #3)      (Cancelled → Draft)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 5 / 8     대상: lifecycle #3 의 칸 Draft, Cancel\n    시나리오 : Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n    변이     : 무시  (lifecycle #3)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 6 / 8     대상: lifecycle #6 의 칸 AwaitingPayment, PaymentDeclined\n    시나리오 : Submit(o1) → PaymentDeclined(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)\n    변이     : 무시  (lifecycle #6)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 7 / 8     대상: lifecycle #6 의 칸 AwaitingPayment, Cancel\n    시나리오 : Submit(o1) → Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)\n    변이     : 무시  (lifecycle #6)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 8 / 8     대상: lifecycle #8 의 칸 Paid, Cancel\n    시나리오 : Submit(o1) → PaymentApproved(o1) → Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: RefundOrder 기능이 처리  (lifecycle #8)\n    변이     : 무시  (lifecycle #8)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n"
+        }
+      ],
+      "states": 8,
+      "table": {
+        "①": null,
+        "②": null,
+        "③": null,
+        "④": null
+      }
+    },
+    {
+      "figure": "fig-11-8",
+      "hints": [
+        "8-1",
+        "8-2",
+        "8-3",
+        "8-4",
+        "8-5"
+      ],
+      "lesson": "ex08-record-the-answer",
+      "number": 8,
+      "plate": "11-8",
+      "samples": [
+        {
+          "exits": [
+            0,
+            0
+          ],
+          "is": "8-3",
+          "name": "시작 상태",
+          "quiz": {},
+          "slots": {},
+          "stdout": "기능 PlaceOrder: 진술을 한 군데씩 바꾼 변이 35개를 만들었습니다.\n\n검토되지 않은 문장이 기각한 변이 25개  (사람에게 묻지 않습니다)\n  - lifecycle #1 의 emits StockReserved: StockReserved 을(를) 내보내지 않음  ⇒  I2, L1 위반\n  - lifecycle #1 의 emits PaymentRequested: PaymentRequested 을(를) 내보내지 않음  ⇒  L1 위반\n  - lifecycle #6 의 emits StockReleased: StockReleased 을(를) 내보내지 않음  ⇒  I2 위반\n  - lifecycle #11 의 emits RefundRequested: RefundRequested 을(를) 내보내지 않음  ⇒  I5 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Draft  ⇒  I2, I3, I4, L1 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Paid  ⇒  lifecycle, lifecycle #11, lifecycle #5, lifecycle #6, lifecycle #7 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Cancelled  ⇒  I2 위반\n  - lifecycle #2 의 다음 상태: Draft → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #2 의 다음 상태: Draft → Paid  ⇒  I2 위반\n  - lifecycle #3 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #3 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #5 의 다음 상태: Paid → Draft  ⇒  I2, I3, I4, I5, L1 위반\n  - lifecycle #5 의 다음 상태: Paid → AwaitingPayment  ⇒  I5 위반\n  - lifecycle #5 의 다음 상태: Paid → Cancelled  ⇒  I2, I5 위반\n  - lifecycle #6 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반  (탐색을 일찍 멈춤)\n  - lifecycle #6 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #6 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #11 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반\n  - lifecycle #11 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #11 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #1, #2 의 조건: 조건을 뒤집음  ⇒  L1 위반\n  - lifecycle #1 의 칸 Draft, Submit: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #5 의 칸 AwaitingPayment, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반\n  - lifecycle #6 의 칸 AwaitingPayment, PaymentTimeout: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #11 의 칸 Cancelled, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반\n\n변이를 하나도 기각하지 못한 문장 1개  (이 범위에서 비활성)\n  주의  I1: 이 범위의 변이 35개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)\n  탐색을 일찍 멈춘 변이 1개는 그 변이를 기각한 문장을 일부만 셌습니다\n\n이 범위에서 원본과 구별되지 않는 변이 1개  (묻지 않습니다)\n  - 정의 line_within_limit 의 'at most': at most → less than\n\n이미 답한 변이 1개  (examples 가 배제합니다)\n  - 정의 line_fits 의 'at least': at least → more than  ⇒  E1, E2\n\n사람이 답해야 하는 질문 8개\n\n  질문 1 / 8     대상: lifecycle #2 의 emits OrderRejected\n    시나리오 : Submit(o1) → Submit(o3)      [o3 의 주문 내용: A x 2]\n    현재 진술: o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)\n    변이     : o3: Draft → Draft, emits nothing  (lifecycle #2)      (OrderRejected 을(를) 내보내지 않음)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 2 / 8     대상: lifecycle #5 의 emits OrderConfirmed\n    시나리오 : Submit(o1) → PaymentApproved(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)\n    변이     : o1: AwaitingPayment → Paid, emits nothing  (lifecycle #5)      (OrderConfirmed 을(를) 내보내지 않음)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 3 / 8     대상: lifecycle #2 의 다음 상태\n    시나리오 : Submit(o1) → Submit(o3)      [o3 의 주문 내용: A x 2]\n    현재 진술: o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)\n    변이     : o3: Draft → Cancelled, emits OrderRejected(o3)  (lifecycle #2)      (Draft → Cancelled)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 4 / 8     대상: lifecycle #3 의 다음 상태\n    시나리오 : Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n    변이     : o1: Draft → Draft, emits nothing  (lifecycle #3)      (Cancelled → Draft)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 5 / 8     대상: lifecycle #3 의 칸 Draft, Cancel\n    시나리오 : Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n    변이     : 무시  (lifecycle #3)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 6 / 8     대상: lifecycle #6 의 칸 AwaitingPayment, PaymentDeclined\n    시나리오 : Submit(o1) → PaymentDeclined(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)\n    변이     : 무시  (lifecycle #6)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 7 / 8     대상: lifecycle #6 의 칸 AwaitingPayment, Cancel\n    시나리오 : Submit(o1) → Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)\n    변이     : 무시  (lifecycle #6)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 8 / 8     대상: lifecycle #8 의 칸 Paid, Cancel\n    시나리오 : Submit(o1) → PaymentApproved(o1) → Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: RefundOrder 기능이 처리  (lifecycle #8)\n    변이     : 무시  (lifecycle #8)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n"
+        },
+        {
+          "exits": [
+            0,
+            0
+          ],
+          "is": "pass",
+          "name": "모범 답안",
+          "quiz": {},
+          "slots": {
+            "e3": {
+              "text": "  E3  trace: Submit(o1), PaymentDeclined(o1)\n      expect: o1.state equals Cancelled"
+            }
+          },
+          "stdout": "기능 PlaceOrder: 진술을 한 군데씩 바꾼 변이 35개를 만들었습니다.\n\n검토되지 않은 문장이 기각한 변이 25개  (사람에게 묻지 않습니다)\n  - lifecycle #1 의 emits StockReserved: StockReserved 을(를) 내보내지 않음  ⇒  I2, L1 위반\n  - lifecycle #1 의 emits PaymentRequested: PaymentRequested 을(를) 내보내지 않음  ⇒  L1 위반\n  - lifecycle #6 의 emits StockReleased: StockReleased 을(를) 내보내지 않음  ⇒  I2 위반\n  - lifecycle #11 의 emits RefundRequested: RefundRequested 을(를) 내보내지 않음  ⇒  I5 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Draft  ⇒  I2, I3, I4, L1 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Paid  ⇒  lifecycle, lifecycle #11, lifecycle #5, lifecycle #6, lifecycle #7 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Cancelled  ⇒  I2 위반\n  - lifecycle #2 의 다음 상태: Draft → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #2 의 다음 상태: Draft → Paid  ⇒  I2 위반\n  - lifecycle #3 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #3 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #5 의 다음 상태: Paid → Draft  ⇒  I2, I3, I4, I5, L1 위반\n  - lifecycle #5 의 다음 상태: Paid → AwaitingPayment  ⇒  I5 위반\n  - lifecycle #5 의 다음 상태: Paid → Cancelled  ⇒  I2, I5 위반\n  - lifecycle #6 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반  (탐색을 일찍 멈춤)\n  - lifecycle #6 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #6 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #11 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반\n  - lifecycle #11 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #11 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #1, #2 의 조건: 조건을 뒤집음  ⇒  L1 위반\n  - lifecycle #1 의 칸 Draft, Submit: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #5 의 칸 AwaitingPayment, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반\n  - lifecycle #6 의 칸 AwaitingPayment, PaymentTimeout: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #11 의 칸 Cancelled, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반\n\n변이를 하나도 기각하지 못한 문장 1개  (이 범위에서 비활성)\n  주의  I1: 이 범위의 변이 35개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)\n  탐색을 일찍 멈춘 변이 1개는 그 변이를 기각한 문장을 일부만 셌습니다\n\n이 범위에서 원본과 구별되지 않는 변이 1개  (묻지 않습니다)\n  - 정의 line_within_limit 의 'at most': at most → less than\n\n이미 답한 변이 2개  (examples 가 배제합니다)\n  - 정의 line_fits 의 'at least': at least → more than  ⇒  E1, E2, E3\n  - lifecycle #6 의 칸 AwaitingPayment, PaymentDeclined: 무시(ignored)로 바꿈  ⇒  E3\n\n사람이 답해야 하는 질문 7개\n\n  질문 1 / 7     대상: lifecycle #2 의 emits OrderRejected\n    시나리오 : Submit(o1) → Submit(o3)      [o3 의 주문 내용: A x 2]\n    현재 진술: o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)\n    변이     : o3: Draft → Draft, emits nothing  (lifecycle #2)      (OrderRejected 을(를) 내보내지 않음)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 2 / 7     대상: lifecycle #5 의 emits OrderConfirmed\n    시나리오 : Submit(o1) → PaymentApproved(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)\n    변이     : o1: AwaitingPayment → Paid, emits nothing  (lifecycle #5)      (OrderConfirmed 을(를) 내보내지 않음)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 3 / 7     대상: lifecycle #2 의 다음 상태\n    시나리오 : Submit(o1) → Submit(o3)      [o3 의 주문 내용: A x 2]\n    현재 진술: o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)\n    변이     : o3: Draft → Cancelled, emits OrderRejected(o3)  (lifecycle #2)      (Draft → Cancelled)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 4 / 7     대상: lifecycle #3 의 다음 상태\n    시나리오 : Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n    변이     : o1: Draft → Draft, emits nothing  (lifecycle #3)      (Cancelled → Draft)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 5 / 7     대상: lifecycle #3 의 칸 Draft, Cancel\n    시나리오 : Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n    변이     : 무시  (lifecycle #3)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 6 / 7     대상: lifecycle #6 의 칸 AwaitingPayment, Cancel\n    시나리오 : Submit(o1) → Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)\n    변이     : 무시  (lifecycle #6)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 7 / 7     대상: lifecycle #8 의 칸 Paid, Cancel\n    시나리오 : Submit(o1) → PaymentApproved(o1) → Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: RefundOrder 기능이 처리  (lifecycle #8)\n    변이     : 무시  (lifecycle #8)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n"
+        },
+        {
+          "exits": [
+            0,
+            0
+          ],
+          "is": "pass",
+          "name": "다른 합격 답: 상태와 풀린 재고의 수를 함께 적음",
+          "quiz": {},
+          "slots": {
+            "e3": {
+              "text": "  E3  trace: Submit(o1), PaymentDeclined(o1)\n      expect: o1.state equals Cancelled and count of StockReleased(o1) equals 2"
+            }
+          },
+          "stdout": "기능 PlaceOrder: 진술을 한 군데씩 바꾼 변이 35개를 만들었습니다.\n\n검토되지 않은 문장이 기각한 변이 25개  (사람에게 묻지 않습니다)\n  - lifecycle #1 의 emits StockReserved: StockReserved 을(를) 내보내지 않음  ⇒  I2, L1 위반\n  - lifecycle #1 의 emits PaymentRequested: PaymentRequested 을(를) 내보내지 않음  ⇒  L1 위반\n  - lifecycle #6 의 emits StockReleased: StockReleased 을(를) 내보내지 않음  ⇒  I2 위반\n  - lifecycle #11 의 emits RefundRequested: RefundRequested 을(를) 내보내지 않음  ⇒  I5 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Draft  ⇒  I2, I3, I4, L1 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Paid  ⇒  lifecycle, lifecycle #11, lifecycle #5, lifecycle #6, lifecycle #7 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Cancelled  ⇒  I2 위반\n  - lifecycle #2 의 다음 상태: Draft → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #2 의 다음 상태: Draft → Paid  ⇒  I2 위반\n  - lifecycle #3 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #3 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #5 의 다음 상태: Paid → Draft  ⇒  I2, I3, I4, I5, L1 위반\n  - lifecycle #5 의 다음 상태: Paid → AwaitingPayment  ⇒  I5 위반\n  - lifecycle #5 의 다음 상태: Paid → Cancelled  ⇒  I2, I5 위반\n  - lifecycle #6 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반  (탐색을 일찍 멈춤)\n  - lifecycle #6 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #6 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #11 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반\n  - lifecycle #11 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #11 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #1, #2 의 조건: 조건을 뒤집음  ⇒  L1 위반\n  - lifecycle #1 의 칸 Draft, Submit: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #5 의 칸 AwaitingPayment, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반\n  - lifecycle #6 의 칸 AwaitingPayment, PaymentTimeout: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #11 의 칸 Cancelled, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반\n\n변이를 하나도 기각하지 못한 문장 1개  (이 범위에서 비활성)\n  주의  I1: 이 범위의 변이 35개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)\n  탐색을 일찍 멈춘 변이 1개는 그 변이를 기각한 문장을 일부만 셌습니다\n\n이 범위에서 원본과 구별되지 않는 변이 1개  (묻지 않습니다)\n  - 정의 line_within_limit 의 'at most': at most → less than\n\n이미 답한 변이 2개  (examples 가 배제합니다)\n  - 정의 line_fits 의 'at least': at least → more than  ⇒  E1, E2, E3\n  - lifecycle #6 의 칸 AwaitingPayment, PaymentDeclined: 무시(ignored)로 바꿈  ⇒  E3\n\n사람이 답해야 하는 질문 7개\n\n  질문 1 / 7     대상: lifecycle #2 의 emits OrderRejected\n    시나리오 : Submit(o1) → Submit(o3)      [o3 의 주문 내용: A x 2]\n    현재 진술: o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)\n    변이     : o3: Draft → Draft, emits nothing  (lifecycle #2)      (OrderRejected 을(를) 내보내지 않음)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 2 / 7     대상: lifecycle #5 의 emits OrderConfirmed\n    시나리오 : Submit(o1) → PaymentApproved(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)\n    변이     : o1: AwaitingPayment → Paid, emits nothing  (lifecycle #5)      (OrderConfirmed 을(를) 내보내지 않음)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 3 / 7     대상: lifecycle #2 의 다음 상태\n    시나리오 : Submit(o1) → Submit(o3)      [o3 의 주문 내용: A x 2]\n    현재 진술: o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)\n    변이     : o3: Draft → Cancelled, emits OrderRejected(o3)  (lifecycle #2)      (Draft → Cancelled)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 4 / 7     대상: lifecycle #3 의 다음 상태\n    시나리오 : Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n    변이     : o1: Draft → Draft, emits nothing  (lifecycle #3)      (Cancelled → Draft)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 5 / 7     대상: lifecycle #3 의 칸 Draft, Cancel\n    시나리오 : Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n    변이     : 무시  (lifecycle #3)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 6 / 7     대상: lifecycle #6 의 칸 AwaitingPayment, Cancel\n    시나리오 : Submit(o1) → Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)\n    변이     : 무시  (lifecycle #6)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 7 / 7     대상: lifecycle #8 의 칸 Paid, Cancel\n    시나리오 : Submit(o1) → PaymentApproved(o1) → Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: RefundOrder 기능이 처리  (lifecycle #8)\n    변이     : 무시  (lifecycle #8)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n"
+        },
+        {
+          "exits": [
+            0,
+            0
+          ],
+          "is": "pass",
+          "name": "다른 합격 답: trace 를 화살표로 이음",
+          "quiz": {},
+          "slots": {
+            "e3": {
+              "text": "  E3  trace: Submit(o1) → PaymentDeclined(o1)\n      expect: o1.state equals Cancelled"
+            }
+          },
+          "stdout": "기능 PlaceOrder: 진술을 한 군데씩 바꾼 변이 35개를 만들었습니다.\n\n검토되지 않은 문장이 기각한 변이 25개  (사람에게 묻지 않습니다)\n  - lifecycle #1 의 emits StockReserved: StockReserved 을(를) 내보내지 않음  ⇒  I2, L1 위반\n  - lifecycle #1 의 emits PaymentRequested: PaymentRequested 을(를) 내보내지 않음  ⇒  L1 위반\n  - lifecycle #6 의 emits StockReleased: StockReleased 을(를) 내보내지 않음  ⇒  I2 위반\n  - lifecycle #11 의 emits RefundRequested: RefundRequested 을(를) 내보내지 않음  ⇒  I5 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Draft  ⇒  I2, I3, I4, L1 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Paid  ⇒  lifecycle, lifecycle #11, lifecycle #5, lifecycle #6, lifecycle #7 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Cancelled  ⇒  I2 위반\n  - lifecycle #2 의 다음 상태: Draft → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #2 의 다음 상태: Draft → Paid  ⇒  I2 위반\n  - lifecycle #3 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #3 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #5 의 다음 상태: Paid → Draft  ⇒  I2, I3, I4, I5, L1 위반\n  - lifecycle #5 의 다음 상태: Paid → AwaitingPayment  ⇒  I5 위반\n  - lifecycle #5 의 다음 상태: Paid → Cancelled  ⇒  I2, I5 위반\n  - lifecycle #6 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반  (탐색을 일찍 멈춤)\n  - lifecycle #6 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #6 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #11 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반\n  - lifecycle #11 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #11 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #1, #2 의 조건: 조건을 뒤집음  ⇒  L1 위반\n  - lifecycle #1 의 칸 Draft, Submit: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #5 의 칸 AwaitingPayment, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반\n  - lifecycle #6 의 칸 AwaitingPayment, PaymentTimeout: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #11 의 칸 Cancelled, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반\n\n변이를 하나도 기각하지 못한 문장 1개  (이 범위에서 비활성)\n  주의  I1: 이 범위의 변이 35개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)\n  탐색을 일찍 멈춘 변이 1개는 그 변이를 기각한 문장을 일부만 셌습니다\n\n이 범위에서 원본과 구별되지 않는 변이 1개  (묻지 않습니다)\n  - 정의 line_within_limit 의 'at most': at most → less than\n\n이미 답한 변이 2개  (examples 가 배제합니다)\n  - 정의 line_fits 의 'at least': at least → more than  ⇒  E1, E2, E3\n  - lifecycle #6 의 칸 AwaitingPayment, PaymentDeclined: 무시(ignored)로 바꿈  ⇒  E3\n\n사람이 답해야 하는 질문 7개\n\n  질문 1 / 7     대상: lifecycle #2 의 emits OrderRejected\n    시나리오 : Submit(o1) → Submit(o3)      [o3 의 주문 내용: A x 2]\n    현재 진술: o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)\n    변이     : o3: Draft → Draft, emits nothing  (lifecycle #2)      (OrderRejected 을(를) 내보내지 않음)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 2 / 7     대상: lifecycle #5 의 emits OrderConfirmed\n    시나리오 : Submit(o1) → PaymentApproved(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)\n    변이     : o1: AwaitingPayment → Paid, emits nothing  (lifecycle #5)      (OrderConfirmed 을(를) 내보내지 않음)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 3 / 7     대상: lifecycle #2 의 다음 상태\n    시나리오 : Submit(o1) → Submit(o3)      [o3 의 주문 내용: A x 2]\n    현재 진술: o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)\n    변이     : o3: Draft → Cancelled, emits OrderRejected(o3)  (lifecycle #2)      (Draft → Cancelled)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 4 / 7     대상: lifecycle #3 의 다음 상태\n    시나리오 : Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n    변이     : o1: Draft → Draft, emits nothing  (lifecycle #3)      (Cancelled → Draft)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 5 / 7     대상: lifecycle #3 의 칸 Draft, Cancel\n    시나리오 : Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n    변이     : 무시  (lifecycle #3)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 6 / 7     대상: lifecycle #6 의 칸 AwaitingPayment, Cancel\n    시나리오 : Submit(o1) → Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)\n    변이     : 무시  (lifecycle #6)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 7 / 7     대상: lifecycle #8 의 칸 Paid, Cancel\n    시나리오 : Submit(o1) → PaymentApproved(o1) → Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: RefundOrder 기능이 처리  (lifecycle #8)\n    변이     : 무시  (lifecycle #8)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n"
+        },
+        {
+          "exits": [
+            0,
+            0
+          ],
+          "is": "pass",
+          "name": "다른 합격 답: is one of",
+          "quiz": {},
+          "slots": {
+            "e3": {
+              "text": "  E3  trace: Submit(o1), PaymentDeclined(o1)\n      expect: o1.state is one of Cancelled"
+            }
+          },
+          "stdout": "기능 PlaceOrder: 진술을 한 군데씩 바꾼 변이 35개를 만들었습니다.\n\n검토되지 않은 문장이 기각한 변이 25개  (사람에게 묻지 않습니다)\n  - lifecycle #1 의 emits StockReserved: StockReserved 을(를) 내보내지 않음  ⇒  I2, L1 위반\n  - lifecycle #1 의 emits PaymentRequested: PaymentRequested 을(를) 내보내지 않음  ⇒  L1 위반\n  - lifecycle #6 의 emits StockReleased: StockReleased 을(를) 내보내지 않음  ⇒  I2 위반\n  - lifecycle #11 의 emits RefundRequested: RefundRequested 을(를) 내보내지 않음  ⇒  I5 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Draft  ⇒  I2, I3, I4, L1 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Paid  ⇒  lifecycle, lifecycle #11, lifecycle #5, lifecycle #6, lifecycle #7 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Cancelled  ⇒  I2 위반\n  - lifecycle #2 의 다음 상태: Draft → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #2 의 다음 상태: Draft → Paid  ⇒  I2 위반\n  - lifecycle #3 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #3 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #5 의 다음 상태: Paid → Draft  ⇒  I2, I3, I4, I5, L1 위반\n  - lifecycle #5 의 다음 상태: Paid → AwaitingPayment  ⇒  I5 위반\n  - lifecycle #5 의 다음 상태: Paid → Cancelled  ⇒  I2, I5 위반\n  - lifecycle #6 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반  (탐색을 일찍 멈춤)\n  - lifecycle #6 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #6 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #11 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반\n  - lifecycle #11 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #11 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #1, #2 의 조건: 조건을 뒤집음  ⇒  L1 위반\n  - lifecycle #1 의 칸 Draft, Submit: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #5 의 칸 AwaitingPayment, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반\n  - lifecycle #6 의 칸 AwaitingPayment, PaymentTimeout: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #11 의 칸 Cancelled, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반\n\n변이를 하나도 기각하지 못한 문장 1개  (이 범위에서 비활성)\n  주의  I1: 이 범위의 변이 35개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)\n  탐색을 일찍 멈춘 변이 1개는 그 변이를 기각한 문장을 일부만 셌습니다\n\n이 범위에서 원본과 구별되지 않는 변이 1개  (묻지 않습니다)\n  - 정의 line_within_limit 의 'at most': at most → less than\n\n이미 답한 변이 2개  (examples 가 배제합니다)\n  - 정의 line_fits 의 'at least': at least → more than  ⇒  E1, E2, E3\n  - lifecycle #6 의 칸 AwaitingPayment, PaymentDeclined: 무시(ignored)로 바꿈  ⇒  E3\n\n사람이 답해야 하는 질문 7개\n\n  질문 1 / 7     대상: lifecycle #2 의 emits OrderRejected\n    시나리오 : Submit(o1) → Submit(o3)      [o3 의 주문 내용: A x 2]\n    현재 진술: o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)\n    변이     : o3: Draft → Draft, emits nothing  (lifecycle #2)      (OrderRejected 을(를) 내보내지 않음)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 2 / 7     대상: lifecycle #5 의 emits OrderConfirmed\n    시나리오 : Submit(o1) → PaymentApproved(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)\n    변이     : o1: AwaitingPayment → Paid, emits nothing  (lifecycle #5)      (OrderConfirmed 을(를) 내보내지 않음)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 3 / 7     대상: lifecycle #2 의 다음 상태\n    시나리오 : Submit(o1) → Submit(o3)      [o3 의 주문 내용: A x 2]\n    현재 진술: o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)\n    변이     : o3: Draft → Cancelled, emits OrderRejected(o3)  (lifecycle #2)      (Draft → Cancelled)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 4 / 7     대상: lifecycle #3 의 다음 상태\n    시나리오 : Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n    변이     : o1: Draft → Draft, emits nothing  (lifecycle #3)      (Cancelled → Draft)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 5 / 7     대상: lifecycle #3 의 칸 Draft, Cancel\n    시나리오 : Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n    변이     : 무시  (lifecycle #3)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 6 / 7     대상: lifecycle #6 의 칸 AwaitingPayment, Cancel\n    시나리오 : Submit(o1) → Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)\n    변이     : 무시  (lifecycle #6)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 7 / 7     대상: lifecycle #8 의 칸 Paid, Cancel\n    시나리오 : Submit(o1) → PaymentApproved(o1) → Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: RefundOrder 기능이 처리  (lifecycle #8)\n    변이     : 무시  (lifecycle #8)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n"
+        },
+        {
+          "exits": [
+            2,
+            2
+          ],
+          "is": "8-1",
+          "name": "expect 줄이 없는 E3",
+          "quiz": {},
+          "slots": {
+            "e3": {
+              "text": "  E3  trace: Submit(o1), PaymentDeclined(o1)"
+            }
+          },
+          "stdout": "오류: ex8.goethe:69: E3: 예시에는 trace 와 expect 가 필요합니다\n"
+        },
+        {
+          "exits": [
+            2,
+            2
+          ],
+          "is": "8-1",
+          "name": "expect 에 우리말 문장",
+          "quiz": {},
+          "slots": {
+            "e3": {
+              "text": "  E3  trace: Submit(o1), PaymentDeclined(o1)\n      expect: 주문이 취소됩니다"
+            }
+          },
+          "stdout": "오류: ex8.goethe:70: 식을 해석하지 못했습니다 (식의 이름에는 영문자, 숫자, _ 만 쓸 수 있음: 주문이): '주문이 취소됩니다', 토큰 0\n"
+        },
+        {
+          "exits": [
+            1,
+            0
+          ],
+          "is": "8-2",
+          "name": "변이를 답으로 적음",
+          "quiz": {},
+          "slots": {
+            "e3": {
+              "text": "  E3  trace: Submit(o1), PaymentDeclined(o1)\n      expect: o1.state equals AwaitingPayment"
+            }
+          },
+          "stdout": "기능 PlaceOrder: 진술을 한 군데씩 바꾼 변이 35개를 만들었습니다.\n\n검토되지 않은 문장이 기각한 변이 25개  (사람에게 묻지 않습니다)\n  - lifecycle #1 의 emits StockReserved: StockReserved 을(를) 내보내지 않음  ⇒  I2, L1 위반\n  - lifecycle #1 의 emits PaymentRequested: PaymentRequested 을(를) 내보내지 않음  ⇒  L1 위반\n  - lifecycle #6 의 emits StockReleased: StockReleased 을(를) 내보내지 않음  ⇒  I2 위반\n  - lifecycle #11 의 emits RefundRequested: RefundRequested 을(를) 내보내지 않음  ⇒  I5 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Draft  ⇒  I2, I3, I4, L1 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Paid  ⇒  lifecycle, lifecycle #11, lifecycle #5, lifecycle #6, lifecycle #7 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Cancelled  ⇒  I2 위반\n  - lifecycle #2 의 다음 상태: Draft → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #2 의 다음 상태: Draft → Paid  ⇒  I2 위반\n  - lifecycle #3 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #3 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #5 의 다음 상태: Paid → Draft  ⇒  I2, I3, I4, I5, L1 위반\n  - lifecycle #5 의 다음 상태: Paid → AwaitingPayment  ⇒  I5 위반\n  - lifecycle #5 의 다음 상태: Paid → Cancelled  ⇒  I2, I5 위반\n  - lifecycle #6 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반  (탐색을 일찍 멈춤)\n  - lifecycle #6 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #6 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #11 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반\n  - lifecycle #11 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #11 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #1, #2 의 조건: 조건을 뒤집음  ⇒  L1 위반\n  - lifecycle #1 의 칸 Draft, Submit: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #5 의 칸 AwaitingPayment, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반\n  - lifecycle #6 의 칸 AwaitingPayment, PaymentTimeout: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #11 의 칸 Cancelled, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반\n\n변이를 하나도 기각하지 못한 문장 1개  (이 범위에서 비활성)\n  주의  I1: 이 범위의 변이 35개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)\n  탐색을 일찍 멈춘 변이 1개는 그 변이를 기각한 문장을 일부만 셌습니다\n\n이미 답한 변이 9개  (examples 가 배제합니다)\n  - 정의 line_fits 의 'at least': at least → more than  ⇒  E1, E2, E3\n  - 정의 line_within_limit 의 'at most': at most → less than  ⇒  E3\n  - lifecycle #2 의 emits OrderRejected: OrderRejected 을(를) 내보내지 않음  ⇒  E3\n  - lifecycle #5 의 emits OrderConfirmed: OrderConfirmed 을(를) 내보내지 않음  ⇒  E3\n  - lifecycle #2 의 다음 상태: Draft → Cancelled  ⇒  E3\n  - lifecycle #3 의 다음 상태: Cancelled → Draft  ⇒  E3\n  - lifecycle #3 의 칸 Draft, Cancel: 무시(ignored)로 바꿈  ⇒  E3\n  - lifecycle #6 의 칸 AwaitingPayment, Cancel: 무시(ignored)로 바꿈  ⇒  E3\n  - lifecycle #8 의 칸 Paid, Cancel: 무시(ignored)로 바꿈  ⇒  E3\n\n사람이 답해야 하는 질문 1개\n\n  질문 1 / 1     대상: lifecycle #6 의 칸 AwaitingPayment, PaymentDeclined\n    시나리오 : Submit(o1) → PaymentDeclined(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)\n    변이     : 무시  (lifecycle #6)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n"
+        },
+        {
+          "exits": [
+            1,
+            0
+          ],
+          "is": "8-2",
+          "name": "상태 이름의 오타(Canceled)",
+          "quiz": {},
+          "slots": {
+            "e3": {
+              "text": "  E3  trace: Submit(o1), PaymentDeclined(o1)\n      expect: o1.state equals Canceled"
+            }
+          },
+          "stdout": "기능 PlaceOrder: 진술을 한 군데씩 바꾼 변이 35개를 만들었습니다.\n\n검토되지 않은 문장이 기각한 변이 25개  (사람에게 묻지 않습니다)\n  - lifecycle #1 의 emits StockReserved: StockReserved 을(를) 내보내지 않음  ⇒  I2, L1 위반\n  - lifecycle #1 의 emits PaymentRequested: PaymentRequested 을(를) 내보내지 않음  ⇒  L1 위반\n  - lifecycle #6 의 emits StockReleased: StockReleased 을(를) 내보내지 않음  ⇒  I2 위반\n  - lifecycle #11 의 emits RefundRequested: RefundRequested 을(를) 내보내지 않음  ⇒  I5 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Draft  ⇒  I2, I3, I4, L1 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Paid  ⇒  lifecycle, lifecycle #11, lifecycle #5, lifecycle #6, lifecycle #7 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Cancelled  ⇒  I2 위반\n  - lifecycle #2 의 다음 상태: Draft → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #2 의 다음 상태: Draft → Paid  ⇒  I2 위반\n  - lifecycle #3 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #3 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #5 의 다음 상태: Paid → Draft  ⇒  I2, I3, I4, I5, L1 위반\n  - lifecycle #5 의 다음 상태: Paid → AwaitingPayment  ⇒  I5 위반\n  - lifecycle #5 의 다음 상태: Paid → Cancelled  ⇒  I2, I5 위반\n  - lifecycle #6 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반  (탐색을 일찍 멈춤)\n  - lifecycle #6 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #6 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #11 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반\n  - lifecycle #11 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #11 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #1, #2 의 조건: 조건을 뒤집음  ⇒  L1 위반\n  - lifecycle #1 의 칸 Draft, Submit: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #5 의 칸 AwaitingPayment, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반\n  - lifecycle #6 의 칸 AwaitingPayment, PaymentTimeout: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #11 의 칸 Cancelled, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반\n\n변이를 하나도 기각하지 못한 문장 1개  (이 범위에서 비활성)\n  주의  I1: 이 범위의 변이 35개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)\n  탐색을 일찍 멈춘 변이 1개는 그 변이를 기각한 문장을 일부만 셌습니다\n\n이미 답한 변이 10개  (examples 가 배제합니다)\n  - 정의 line_fits 의 'at least': at least → more than  ⇒  E1, E2, E3\n  - 정의 line_within_limit 의 'at most': at most → less than  ⇒  E3\n  - lifecycle #2 의 emits OrderRejected: OrderRejected 을(를) 내보내지 않음  ⇒  E3\n  - lifecycle #5 의 emits OrderConfirmed: OrderConfirmed 을(를) 내보내지 않음  ⇒  E3\n  - lifecycle #2 의 다음 상태: Draft → Cancelled  ⇒  E3\n  - lifecycle #3 의 다음 상태: Cancelled → Draft  ⇒  E3\n  - lifecycle #3 의 칸 Draft, Cancel: 무시(ignored)로 바꿈  ⇒  E3\n  - lifecycle #6 의 칸 AwaitingPayment, PaymentDeclined: 무시(ignored)로 바꿈  ⇒  E3\n  - lifecycle #6 의 칸 AwaitingPayment, Cancel: 무시(ignored)로 바꿈  ⇒  E3\n  - lifecycle #8 의 칸 Paid, Cancel: 무시(ignored)로 바꿈  ⇒  E3\n\n사람이 답해야 하는 질문 0개\n"
+        },
+        {
+          "exits": [
+            0,
+            0
+          ],
+          "is": "8-3",
+          "name": "번호를 E2 로 적음",
+          "quiz": {},
+          "slots": {
+            "e3": {
+              "text": "  E2  trace: Submit(o1), PaymentDeclined(o1)\n      expect: o1.state equals Cancelled"
+            }
+          },
+          "stdout": "주의: ex8.goethe:69: 문장 번호 E2 이(가) 여러 문장에 쓰였습니다\n\n기능 PlaceOrder: 진술을 한 군데씩 바꾼 변이 35개를 만들었습니다.\n\n검토되지 않은 문장이 기각한 변이 25개  (사람에게 묻지 않습니다)\n  - lifecycle #1 의 emits StockReserved: StockReserved 을(를) 내보내지 않음  ⇒  I2, L1 위반\n  - lifecycle #1 의 emits PaymentRequested: PaymentRequested 을(를) 내보내지 않음  ⇒  L1 위반\n  - lifecycle #6 의 emits StockReleased: StockReleased 을(를) 내보내지 않음  ⇒  I2 위반\n  - lifecycle #11 의 emits RefundRequested: RefundRequested 을(를) 내보내지 않음  ⇒  I5 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Draft  ⇒  I2, I3, I4, L1 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Paid  ⇒  lifecycle, lifecycle #11, lifecycle #5, lifecycle #6, lifecycle #7 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Cancelled  ⇒  I2 위반\n  - lifecycle #2 의 다음 상태: Draft → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #2 의 다음 상태: Draft → Paid  ⇒  I2 위반\n  - lifecycle #3 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #3 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #5 의 다음 상태: Paid → Draft  ⇒  I2, I3, I4, I5, L1 위반\n  - lifecycle #5 의 다음 상태: Paid → AwaitingPayment  ⇒  I5 위반\n  - lifecycle #5 의 다음 상태: Paid → Cancelled  ⇒  I2, I5 위반\n  - lifecycle #6 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반  (탐색을 일찍 멈춤)\n  - lifecycle #6 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #6 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #11 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반\n  - lifecycle #11 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #11 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #1, #2 의 조건: 조건을 뒤집음  ⇒  L1 위반\n  - lifecycle #1 의 칸 Draft, Submit: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #5 의 칸 AwaitingPayment, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반\n  - lifecycle #6 의 칸 AwaitingPayment, PaymentTimeout: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #11 의 칸 Cancelled, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반\n\n변이를 하나도 기각하지 못한 문장 1개  (이 범위에서 비활성)\n  주의  I1: 이 범위의 변이 35개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)\n  탐색을 일찍 멈춘 변이 1개는 그 변이를 기각한 문장을 일부만 셌습니다\n\n이 범위에서 원본과 구별되지 않는 변이 1개  (묻지 않습니다)\n  - 정의 line_within_limit 의 'at most': at most → less than\n\n이미 답한 변이 2개  (examples 가 배제합니다)\n  - 정의 line_fits 의 'at least': at least → more than  ⇒  E1, E2, E2\n  - lifecycle #6 의 칸 AwaitingPayment, PaymentDeclined: 무시(ignored)로 바꿈  ⇒  E2\n\n사람이 답해야 하는 질문 7개\n\n  질문 1 / 7     대상: lifecycle #2 의 emits OrderRejected\n    시나리오 : Submit(o1) → Submit(o3)      [o3 의 주문 내용: A x 2]\n    현재 진술: o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)\n    변이     : o3: Draft → Draft, emits nothing  (lifecycle #2)      (OrderRejected 을(를) 내보내지 않음)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 2 / 7     대상: lifecycle #5 의 emits OrderConfirmed\n    시나리오 : Submit(o1) → PaymentApproved(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)\n    변이     : o1: AwaitingPayment → Paid, emits nothing  (lifecycle #5)      (OrderConfirmed 을(를) 내보내지 않음)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 3 / 7     대상: lifecycle #2 의 다음 상태\n    시나리오 : Submit(o1) → Submit(o3)      [o3 의 주문 내용: A x 2]\n    현재 진술: o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)\n    변이     : o3: Draft → Cancelled, emits OrderRejected(o3)  (lifecycle #2)      (Draft → Cancelled)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 4 / 7     대상: lifecycle #3 의 다음 상태\n    시나리오 : Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n    변이     : o1: Draft → Draft, emits nothing  (lifecycle #3)      (Cancelled → Draft)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 5 / 7     대상: lifecycle #3 의 칸 Draft, Cancel\n    시나리오 : Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n    변이     : 무시  (lifecycle #3)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 6 / 7     대상: lifecycle #6 의 칸 AwaitingPayment, Cancel\n    시나리오 : Submit(o1) → Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)\n    변이     : 무시  (lifecycle #6)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 7 / 7     대상: lifecycle #8 의 칸 Paid, Cancel\n    시나리오 : Submit(o1) → PaymentApproved(o1) → Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: RefundOrder 기능이 처리  (lifecycle #8)\n    변이     : 무시  (lifecycle #8)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n"
+        },
+        {
+          "exits": [
+            0,
+            0
+          ],
+          "is": "8-4",
+          "name": "결제 요청의 수를 적음",
+          "quiz": {},
+          "slots": {
+            "e3": {
+              "text": "  E3  trace: Submit(o1), PaymentDeclined(o1)\n      expect: count of PaymentRequested(o1) equals 1"
+            }
+          },
+          "stdout": "기능 PlaceOrder: 진술을 한 군데씩 바꾼 변이 35개를 만들었습니다.\n\n검토되지 않은 문장이 기각한 변이 25개  (사람에게 묻지 않습니다)\n  - lifecycle #1 의 emits StockReserved: StockReserved 을(를) 내보내지 않음  ⇒  I2, L1 위반\n  - lifecycle #1 의 emits PaymentRequested: PaymentRequested 을(를) 내보내지 않음  ⇒  L1 위반\n  - lifecycle #6 의 emits StockReleased: StockReleased 을(를) 내보내지 않음  ⇒  I2 위반\n  - lifecycle #11 의 emits RefundRequested: RefundRequested 을(를) 내보내지 않음  ⇒  I5 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Draft  ⇒  I2, I3, I4, L1 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Paid  ⇒  lifecycle, lifecycle #11, lifecycle #5, lifecycle #6, lifecycle #7 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Cancelled  ⇒  I2 위반\n  - lifecycle #2 의 다음 상태: Draft → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #2 의 다음 상태: Draft → Paid  ⇒  I2 위반\n  - lifecycle #3 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #3 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #5 의 다음 상태: Paid → Draft  ⇒  I2, I3, I4, I5, L1 위반\n  - lifecycle #5 의 다음 상태: Paid → AwaitingPayment  ⇒  I5 위반\n  - lifecycle #5 의 다음 상태: Paid → Cancelled  ⇒  I2, I5 위반\n  - lifecycle #6 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반  (탐색을 일찍 멈춤)\n  - lifecycle #6 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #6 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #11 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반\n  - lifecycle #11 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #11 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #1, #2 의 조건: 조건을 뒤집음  ⇒  L1 위반\n  - lifecycle #1 의 칸 Draft, Submit: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #5 의 칸 AwaitingPayment, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반\n  - lifecycle #6 의 칸 AwaitingPayment, PaymentTimeout: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #11 의 칸 Cancelled, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반\n\n변이를 하나도 기각하지 못한 문장 1개  (이 범위에서 비활성)\n  주의  I1: 이 범위의 변이 35개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)\n  탐색을 일찍 멈춘 변이 1개는 그 변이를 기각한 문장을 일부만 셌습니다\n\n이 범위에서 원본과 구별되지 않는 변이 1개  (묻지 않습니다)\n  - 정의 line_within_limit 의 'at most': at most → less than\n\n이미 답한 변이 1개  (examples 가 배제합니다)\n  - 정의 line_fits 의 'at least': at least → more than  ⇒  E1, E2, E3\n\n사람이 답해야 하는 질문 8개\n\n  질문 1 / 8     대상: lifecycle #2 의 emits OrderRejected\n    시나리오 : Submit(o1) → Submit(o3)      [o3 의 주문 내용: A x 2]\n    현재 진술: o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)\n    변이     : o3: Draft → Draft, emits nothing  (lifecycle #2)      (OrderRejected 을(를) 내보내지 않음)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 2 / 8     대상: lifecycle #5 의 emits OrderConfirmed\n    시나리오 : Submit(o1) → PaymentApproved(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)\n    변이     : o1: AwaitingPayment → Paid, emits nothing  (lifecycle #5)      (OrderConfirmed 을(를) 내보내지 않음)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 3 / 8     대상: lifecycle #2 의 다음 상태\n    시나리오 : Submit(o1) → Submit(o3)      [o3 의 주문 내용: A x 2]\n    현재 진술: o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)\n    변이     : o3: Draft → Cancelled, emits OrderRejected(o3)  (lifecycle #2)      (Draft → Cancelled)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 4 / 8     대상: lifecycle #3 의 다음 상태\n    시나리오 : Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n    변이     : o1: Draft → Draft, emits nothing  (lifecycle #3)      (Cancelled → Draft)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 5 / 8     대상: lifecycle #3 의 칸 Draft, Cancel\n    시나리오 : Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n    변이     : 무시  (lifecycle #3)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 6 / 8     대상: lifecycle #6 의 칸 AwaitingPayment, PaymentDeclined\n    시나리오 : Submit(o1) → PaymentDeclined(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)\n    변이     : 무시  (lifecycle #6)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 7 / 8     대상: lifecycle #6 의 칸 AwaitingPayment, Cancel\n    시나리오 : Submit(o1) → Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)\n    변이     : 무시  (lifecycle #6)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 8 / 8     대상: lifecycle #8 의 칸 Paid, Cancel\n    시나리오 : Submit(o1) → PaymentApproved(o1) → Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: RefundOrder 기능이 처리  (lifecycle #8)\n    변이     : 무시  (lifecycle #8)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n"
+        },
+        {
+          "exits": [
+            0,
+            0
+          ],
+          "is": "8-4",
+          "name": "E1 을 되풀이함",
+          "quiz": {},
+          "slots": {
+            "e3": {
+              "text": "  E3  trace: Submit(o1)\n      expect: o1.state equals AwaitingPayment"
+            }
+          },
+          "stdout": "기능 PlaceOrder: 진술을 한 군데씩 바꾼 변이 35개를 만들었습니다.\n\n검토되지 않은 문장이 기각한 변이 25개  (사람에게 묻지 않습니다)\n  - lifecycle #1 의 emits StockReserved: StockReserved 을(를) 내보내지 않음  ⇒  I2, L1 위반\n  - lifecycle #1 의 emits PaymentRequested: PaymentRequested 을(를) 내보내지 않음  ⇒  L1 위반\n  - lifecycle #6 의 emits StockReleased: StockReleased 을(를) 내보내지 않음  ⇒  I2 위반\n  - lifecycle #11 의 emits RefundRequested: RefundRequested 을(를) 내보내지 않음  ⇒  I5 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Draft  ⇒  I2, I3, I4, L1 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Paid  ⇒  lifecycle, lifecycle #11, lifecycle #5, lifecycle #6, lifecycle #7 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Cancelled  ⇒  I2 위반\n  - lifecycle #2 의 다음 상태: Draft → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #2 의 다음 상태: Draft → Paid  ⇒  I2 위반\n  - lifecycle #3 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #3 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #5 의 다음 상태: Paid → Draft  ⇒  I2, I3, I4, I5, L1 위반\n  - lifecycle #5 의 다음 상태: Paid → AwaitingPayment  ⇒  I5 위반\n  - lifecycle #5 의 다음 상태: Paid → Cancelled  ⇒  I2, I5 위반\n  - lifecycle #6 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반  (탐색을 일찍 멈춤)\n  - lifecycle #6 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #6 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #11 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반\n  - lifecycle #11 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #11 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #1, #2 의 조건: 조건을 뒤집음  ⇒  L1 위반\n  - lifecycle #1 의 칸 Draft, Submit: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #5 의 칸 AwaitingPayment, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반\n  - lifecycle #6 의 칸 AwaitingPayment, PaymentTimeout: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #11 의 칸 Cancelled, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반\n\n변이를 하나도 기각하지 못한 문장 1개  (이 범위에서 비활성)\n  주의  I1: 이 범위의 변이 35개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)\n  탐색을 일찍 멈춘 변이 1개는 그 변이를 기각한 문장을 일부만 셌습니다\n\n이 범위에서 원본과 구별되지 않는 변이 1개  (묻지 않습니다)\n  - 정의 line_within_limit 의 'at most': at most → less than\n\n이미 답한 변이 1개  (examples 가 배제합니다)\n  - 정의 line_fits 의 'at least': at least → more than  ⇒  E1, E2, E3\n\n사람이 답해야 하는 질문 8개\n\n  질문 1 / 8     대상: lifecycle #2 의 emits OrderRejected\n    시나리오 : Submit(o1) → Submit(o3)      [o3 의 주문 내용: A x 2]\n    현재 진술: o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)\n    변이     : o3: Draft → Draft, emits nothing  (lifecycle #2)      (OrderRejected 을(를) 내보내지 않음)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 2 / 8     대상: lifecycle #5 의 emits OrderConfirmed\n    시나리오 : Submit(o1) → PaymentApproved(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)\n    변이     : o1: AwaitingPayment → Paid, emits nothing  (lifecycle #5)      (OrderConfirmed 을(를) 내보내지 않음)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 3 / 8     대상: lifecycle #2 의 다음 상태\n    시나리오 : Submit(o1) → Submit(o3)      [o3 의 주문 내용: A x 2]\n    현재 진술: o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)\n    변이     : o3: Draft → Cancelled, emits OrderRejected(o3)  (lifecycle #2)      (Draft → Cancelled)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 4 / 8     대상: lifecycle #3 의 다음 상태\n    시나리오 : Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n    변이     : o1: Draft → Draft, emits nothing  (lifecycle #3)      (Cancelled → Draft)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 5 / 8     대상: lifecycle #3 의 칸 Draft, Cancel\n    시나리오 : Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n    변이     : 무시  (lifecycle #3)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 6 / 8     대상: lifecycle #6 의 칸 AwaitingPayment, PaymentDeclined\n    시나리오 : Submit(o1) → PaymentDeclined(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)\n    변이     : 무시  (lifecycle #6)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 7 / 8     대상: lifecycle #6 의 칸 AwaitingPayment, Cancel\n    시나리오 : Submit(o1) → Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)\n    변이     : 무시  (lifecycle #6)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 8 / 8     대상: lifecycle #8 의 칸 Paid, Cancel\n    시나리오 : Submit(o1) → PaymentApproved(o1) → Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: RefundOrder 기능이 처리  (lifecycle #8)\n    변이     : 무시  (lifecycle #8)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n"
+        },
+        {
+          "exits": [
+            0,
+            0
+          ],
+          "is": "8-4",
+          "name": "시간 초과의 시나리오",
+          "quiz": {},
+          "slots": {
+            "e3": {
+              "text": "  E3  trace: Submit(o1), PaymentTimeout(o1)\n      expect: o1.state equals Cancelled"
+            }
+          },
+          "stdout": "기능 PlaceOrder: 진술을 한 군데씩 바꾼 변이 35개를 만들었습니다.\n\n검토되지 않은 문장이 기각한 변이 25개  (사람에게 묻지 않습니다)\n  - lifecycle #1 의 emits StockReserved: StockReserved 을(를) 내보내지 않음  ⇒  I2, L1 위반\n  - lifecycle #1 의 emits PaymentRequested: PaymentRequested 을(를) 내보내지 않음  ⇒  L1 위반\n  - lifecycle #6 의 emits StockReleased: StockReleased 을(를) 내보내지 않음  ⇒  I2 위반\n  - lifecycle #11 의 emits RefundRequested: RefundRequested 을(를) 내보내지 않음  ⇒  I5 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Draft  ⇒  I2, I3, I4, L1 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Paid  ⇒  lifecycle, lifecycle #11, lifecycle #5, lifecycle #6, lifecycle #7 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Cancelled  ⇒  I2 위반\n  - lifecycle #2 의 다음 상태: Draft → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #2 의 다음 상태: Draft → Paid  ⇒  I2 위반\n  - lifecycle #3 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #3 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #5 의 다음 상태: Paid → Draft  ⇒  I2, I3, I4, I5, L1 위반\n  - lifecycle #5 의 다음 상태: Paid → AwaitingPayment  ⇒  I5 위반\n  - lifecycle #5 의 다음 상태: Paid → Cancelled  ⇒  I2, I5 위반\n  - lifecycle #6 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반  (탐색을 일찍 멈춤)\n  - lifecycle #6 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #6 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #11 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반\n  - lifecycle #11 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #11 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #1, #2 의 조건: 조건을 뒤집음  ⇒  L1 위반\n  - lifecycle #1 의 칸 Draft, Submit: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #5 의 칸 AwaitingPayment, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반\n  - lifecycle #6 의 칸 AwaitingPayment, PaymentTimeout: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #11 의 칸 Cancelled, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반\n\n변이를 하나도 기각하지 못한 문장 1개  (이 범위에서 비활성)\n  주의  I1: 이 범위의 변이 35개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)\n  탐색을 일찍 멈춘 변이 1개는 그 변이를 기각한 문장을 일부만 셌습니다\n\n이 범위에서 원본과 구별되지 않는 변이 1개  (묻지 않습니다)\n  - 정의 line_within_limit 의 'at most': at most → less than\n\n이미 답한 변이 1개  (examples 가 배제합니다)\n  - 정의 line_fits 의 'at least': at least → more than  ⇒  E1, E2, E3\n\n사람이 답해야 하는 질문 8개\n\n  질문 1 / 8     대상: lifecycle #2 의 emits OrderRejected\n    시나리오 : Submit(o1) → Submit(o3)      [o3 의 주문 내용: A x 2]\n    현재 진술: o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)\n    변이     : o3: Draft → Draft, emits nothing  (lifecycle #2)      (OrderRejected 을(를) 내보내지 않음)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 2 / 8     대상: lifecycle #5 의 emits OrderConfirmed\n    시나리오 : Submit(o1) → PaymentApproved(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)\n    변이     : o1: AwaitingPayment → Paid, emits nothing  (lifecycle #5)      (OrderConfirmed 을(를) 내보내지 않음)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 3 / 8     대상: lifecycle #2 의 다음 상태\n    시나리오 : Submit(o1) → Submit(o3)      [o3 의 주문 내용: A x 2]\n    현재 진술: o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)\n    변이     : o3: Draft → Cancelled, emits OrderRejected(o3)  (lifecycle #2)      (Draft → Cancelled)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 4 / 8     대상: lifecycle #3 의 다음 상태\n    시나리오 : Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n    변이     : o1: Draft → Draft, emits nothing  (lifecycle #3)      (Cancelled → Draft)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 5 / 8     대상: lifecycle #3 의 칸 Draft, Cancel\n    시나리오 : Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n    변이     : 무시  (lifecycle #3)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 6 / 8     대상: lifecycle #6 의 칸 AwaitingPayment, PaymentDeclined\n    시나리오 : Submit(o1) → PaymentDeclined(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)\n    변이     : 무시  (lifecycle #6)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 7 / 8     대상: lifecycle #6 의 칸 AwaitingPayment, Cancel\n    시나리오 : Submit(o1) → Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)\n    변이     : 무시  (lifecycle #6)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 8 / 8     대상: lifecycle #8 의 칸 Paid, Cancel\n    시나리오 : Submit(o1) → PaymentApproved(o1) → Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: RefundOrder 기능이 처리  (lifecycle #8)\n    변이     : 무시  (lifecycle #8)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n"
+        },
+        {
+          "exits": [
+            0,
+            0
+          ],
+          "is": "8-5",
+          "name": "고객 취소의 시나리오",
+          "quiz": {},
+          "slots": {
+            "e3": {
+              "text": "  E3  trace: Submit(o1), Cancel(o1)\n      expect: o1.state equals Cancelled"
+            }
+          },
+          "stdout": "기능 PlaceOrder: 진술을 한 군데씩 바꾼 변이 35개를 만들었습니다.\n\n검토되지 않은 문장이 기각한 변이 25개  (사람에게 묻지 않습니다)\n  - lifecycle #1 의 emits StockReserved: StockReserved 을(를) 내보내지 않음  ⇒  I2, L1 위반\n  - lifecycle #1 의 emits PaymentRequested: PaymentRequested 을(를) 내보내지 않음  ⇒  L1 위반\n  - lifecycle #6 의 emits StockReleased: StockReleased 을(를) 내보내지 않음  ⇒  I2 위반\n  - lifecycle #11 의 emits RefundRequested: RefundRequested 을(를) 내보내지 않음  ⇒  I5 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Draft  ⇒  I2, I3, I4, L1 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Paid  ⇒  lifecycle, lifecycle #11, lifecycle #5, lifecycle #6, lifecycle #7 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Cancelled  ⇒  I2 위반\n  - lifecycle #2 의 다음 상태: Draft → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #2 의 다음 상태: Draft → Paid  ⇒  I2 위반\n  - lifecycle #3 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #3 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #5 의 다음 상태: Paid → Draft  ⇒  I2, I3, I4, I5, L1 위반\n  - lifecycle #5 의 다음 상태: Paid → AwaitingPayment  ⇒  I5 위반\n  - lifecycle #5 의 다음 상태: Paid → Cancelled  ⇒  I2, I5 위반\n  - lifecycle #6 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반  (탐색을 일찍 멈춤)\n  - lifecycle #6 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #6 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #11 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반\n  - lifecycle #11 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #11 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #1, #2 의 조건: 조건을 뒤집음  ⇒  L1 위반\n  - lifecycle #1 의 칸 Draft, Submit: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #5 의 칸 AwaitingPayment, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반\n  - lifecycle #6 의 칸 AwaitingPayment, PaymentTimeout: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #11 의 칸 Cancelled, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반\n\n변이를 하나도 기각하지 못한 문장 1개  (이 범위에서 비활성)\n  주의  I1: 이 범위의 변이 35개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)\n  탐색을 일찍 멈춘 변이 1개는 그 변이를 기각한 문장을 일부만 셌습니다\n\n이 범위에서 원본과 구별되지 않는 변이 1개  (묻지 않습니다)\n  - 정의 line_within_limit 의 'at most': at most → less than\n\n이미 답한 변이 2개  (examples 가 배제합니다)\n  - 정의 line_fits 의 'at least': at least → more than  ⇒  E1, E2\n  - lifecycle #6 의 칸 AwaitingPayment, Cancel: 무시(ignored)로 바꿈  ⇒  E3\n\n사람이 답해야 하는 질문 7개\n\n  질문 1 / 7     대상: lifecycle #2 의 emits OrderRejected\n    시나리오 : Submit(o1) → Submit(o3)      [o3 의 주문 내용: A x 2]\n    현재 진술: o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)\n    변이     : o3: Draft → Draft, emits nothing  (lifecycle #2)      (OrderRejected 을(를) 내보내지 않음)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 2 / 7     대상: lifecycle #5 의 emits OrderConfirmed\n    시나리오 : Submit(o1) → PaymentApproved(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)\n    변이     : o1: AwaitingPayment → Paid, emits nothing  (lifecycle #5)      (OrderConfirmed 을(를) 내보내지 않음)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 3 / 7     대상: lifecycle #2 의 다음 상태\n    시나리오 : Submit(o1) → Submit(o3)      [o3 의 주문 내용: A x 2]\n    현재 진술: o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)\n    변이     : o3: Draft → Cancelled, emits OrderRejected(o3)  (lifecycle #2)      (Draft → Cancelled)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 4 / 7     대상: lifecycle #3 의 다음 상태\n    시나리오 : Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n    변이     : o1: Draft → Draft, emits nothing  (lifecycle #3)      (Cancelled → Draft)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 5 / 7     대상: lifecycle #3 의 칸 Draft, Cancel\n    시나리오 : Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n    변이     : 무시  (lifecycle #3)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 6 / 7     대상: lifecycle #6 의 칸 AwaitingPayment, PaymentDeclined\n    시나리오 : Submit(o1) → PaymentDeclined(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)\n    변이     : 무시  (lifecycle #6)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 7 / 7     대상: lifecycle #8 의 칸 Paid, Cancel\n    시나리오 : Submit(o1) → PaymentApproved(o1) → Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: RefundOrder 기능이 처리  (lifecycle #8)\n    변이     : 무시  (lifecycle #8)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n"
+        }
+      ],
+      "states": 2,
+      "table": {}
+    },
+    {
+      "figure": "fig-11-9",
+      "hints": [
+        "9-1",
+        "9-2",
+        "9-3",
+        "9-4",
+        "9-5",
+        "9-6",
+        "9-7"
+      ],
+      "key": {
+        "q1": "①",
+        "q2": "①"
+      },
+      "lesson": "ex09-loosened-assumption",
+      "number": 9,
+      "plate": "11-9",
+      "samples": [
+        {
+          "exits": [
+            1,
+            1
+          ],
+          "is": "9-3",
+          "name": "시작 상태",
+          "quiz": {},
+          "slots": {},
+          "stdout": "의미 diff: place_order.goethe → ex9.goethe\n\n동작의 차이\n  시나리오: Submit(o1) → PaymentApproved(o1) → PaymentApproved(o1)\n    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)\n    이후: 일어날 수 없다고 진술한 칸  (lifecycle #10)\n  시나리오: Submit(o1) → PaymentDeclined(o1) → PaymentApproved(o1)\n    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)\n    이후: o1: Cancelled → Cancelled, emits RefundRequested(o1)  (lifecycle #11)\n  시나리오: Submit(o1) → PaymentDeclined(o1) → PaymentDeclined(o1)\n    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)\n    이후: 무시  (lifecycle #12)\n\n보증의 변화\n  변경  A1: 문장이 바뀌었습니다\n\n두 진술의 자체 검사 (각자의 어휘와 범위로)\n  오류  ex9.goethe:29: [lifecycle] lifecycle #10 은 impossible 이라고 했지만 도달할 수 있습니다   시나리오: Submit(o1) → PaymentApproved(o1) → PaymentApproved(o1)\n\n사람이 이전에 답한 예시와의 충돌\n  없음\n\n판정: 동작 또는 보증이 달라졌습니다 (사람의 재승인이 필요합니다)\n"
+        },
+        {
+          "exits": [
+            0,
+            0
+          ],
+          "is": "pass",
+          "name": "모범 답안",
+          "quiz": {
+            "q1": "①",
+            "q2": "①"
+          },
+          "slots": {
+            "a1": {
+              "text": "  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total"
+            }
+          },
+          "stdout": "의미 diff: place_order.goethe → ex9.goethe\n\n동작의 차이\n  없음. 이 범위에서 두 진술은 같은 동작을 허용합니다.\n\n보증의 변화\n  없음\n\n두 진술의 자체 검사 (각자의 어휘와 범위로)\n  통과\n\n사람이 이전에 답한 예시와의 충돌\n  없음\n\n판정: 동치\n"
+        },
+        {
+          "exits": [
+            2,
+            2
+          ],
+          "is": "9-1",
+          "name": "at most 1 each",
+          "quiz": {},
+          "slots": {
+            "a1": {
+              "text": "  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 each"
+            }
+          },
+          "stdout": "오류: ex9.goethe:5: A1: 가정의 형식을 해석하지 못했습니다: 'PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 each'\n"
+        },
+        {
+          "exits": [
+            2,
+            2
+          ],
+          "is": "9-1",
+          "name": "산문으로 쓴 가정",
+          "quiz": {},
+          "slots": {
+            "a1": {
+              "text": "  A1  PaymentGateway answers each request at most once"
+            }
+          },
+          "stdout": "오류: ex9.goethe:5: A1: 가정의 형식을 해석하지 못했습니다: 'PaymentGateway answers each request at most once'\n"
+        },
+        {
+          "exits": [
+            1,
+            1
+          ],
+          "is": "9-2",
+          "name": "opaque 가정으로 바꿈",
+          "quiz": {},
+          "slots": {
+            "a1": {
+              "text": "  A1  opaque: PaymentGateway answers each request at most once"
+            }
+          },
+          "stdout": "의미 diff: place_order.goethe → ex9.goethe\n\n동작의 차이\n  시나리오: PaymentApproved(o1)\n    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)\n    이후: 일어날 수 없다고 진술한 칸  (lifecycle #4)\n  시나리오: Cancel(o1) → PaymentApproved(o1)\n    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)\n    이후: o1: Cancelled → Cancelled, emits RefundRequested(o1)  (lifecycle #11)\n  시나리오: Cancel(o1) → PaymentDeclined(o1)\n    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)\n    이후: 무시  (lifecycle #12)\n  시나리오: Submit(o1) → PaymentApproved(o1) → PaymentApproved(o1)\n    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)\n    이후: 일어날 수 없다고 진술한 칸  (lifecycle #10)\n\n보증의 변화\n  변경  A1: 문장이 바뀌었습니다\n\n두 진술의 자체 검사 (각자의 어휘와 범위로)\n  오류  ex9.goethe:23: [lifecycle] lifecycle #4 은 impossible 이라고 했지만 도달할 수 있습니다   시나리오: PaymentApproved(o1)\n  오류  ex9.goethe:29: [lifecycle] lifecycle #10 은 impossible 이라고 했지만 도달할 수 있습니다   시나리오: Submit(o1) → PaymentApproved(o1) → PaymentApproved(o1)\n\n사람이 이전에 답한 예시와의 충돌\n  없음\n\n판정: 동작 또는 보증이 달라졌습니다 (사람의 재승인이 필요합니다)\n"
+        },
+        {
+          "exits": [
+            1,
+            1
+          ],
+          "is": "9-2",
+          "name": "기점 사건을 Submit 으로 바꿈",
+          "quiz": {},
+          "slots": {
+            "a1": {
+              "text": "  A1  PaymentApproved, PaymentDeclined: only after Submit, at most 1 in total"
+            }
+          },
+          "stdout": "의미 diff: place_order.goethe → ex9.goethe\n\n동작의 차이\n  시나리오: Submit(o1) → Submit(o3) → PaymentApproved(o3)\n    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o3)\n    이후: 일어날 수 없다고 진술한 칸  (lifecycle #4)\n  시나리오: Cancel(o1) → Submit(o1) → PaymentApproved(o1)\n    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)\n    이후: o1: Cancelled → Cancelled, emits RefundRequested(o1)  (lifecycle #11)\n  시나리오: Cancel(o1) → Submit(o1) → PaymentDeclined(o1)\n    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)\n    이후: 무시  (lifecycle #12)\n\n보증의 변화\n  변경  A1: 문장이 바뀌었습니다\n\n두 진술의 자체 검사 (각자의 어휘와 범위로)\n  오류  ex9.goethe:23: [lifecycle] lifecycle #4 은 impossible 이라고 했지만 도달할 수 있습니다   시나리오: Submit(o1) → Submit(o3) → PaymentApproved(o3)\n\n사람이 이전에 답한 예시와의 충돌\n  없음\n\n판정: 동작 또는 보증이 달라졌습니다 (사람의 재승인이 필요합니다)\n"
+        },
+        {
+          "exits": [
+            1,
+            1
+          ],
+          "is": "9-3",
+          "name": "at most 3",
+          "quiz": {},
+          "slots": {
+            "a1": {
+              "text": "  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 3 in total"
+            }
+          },
+          "stdout": "의미 diff: place_order.goethe → ex9.goethe\n\n동작의 차이\n  시나리오: Submit(o1) → PaymentApproved(o1) → PaymentApproved(o1)\n    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)\n    이후: 일어날 수 없다고 진술한 칸  (lifecycle #10)\n  시나리오: Submit(o1) → PaymentDeclined(o1) → PaymentApproved(o1)\n    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)\n    이후: o1: Cancelled → Cancelled, emits RefundRequested(o1)  (lifecycle #11)\n  시나리오: Submit(o1) → PaymentDeclined(o1) → PaymentDeclined(o1)\n    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)\n    이후: 무시  (lifecycle #12)\n\n보증의 변화\n  변경  A1: 문장이 바뀌었습니다\n\n두 진술의 자체 검사 (각자의 어휘와 범위로)\n  오류  ex9.goethe:29: [lifecycle] lifecycle #10 은 impossible 이라고 했지만 도달할 수 있습니다   시나리오: Submit(o1) → PaymentApproved(o1) → PaymentApproved(o1)\n\n사람이 이전에 답한 예시와의 충돌\n  없음\n\n판정: 동작 또는 보증이 달라졌습니다 (사람의 재승인이 필요합니다)\n"
+        },
+        {
+          "exits": [
+            1,
+            1
+          ],
+          "is": "9-4",
+          "name": "at most 0",
+          "quiz": {},
+          "slots": {
+            "a1": {
+              "text": "  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 0 in total"
+            }
+          },
+          "stdout": "의미 diff: place_order.goethe → ex9.goethe\n\n동작의 차이\n  시나리오: Submit(o1) → PaymentApproved(o1)\n    이전: o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)\n    이후: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)\n  시나리오: Submit(o1) → PaymentDeclined(o1)\n    이전: o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)\n    이후: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)\n  시나리오: Submit(o1) → Cancel(o1) → PaymentApproved(o1)\n    이전: o1: Cancelled → Cancelled, emits RefundRequested(o1)  (lifecycle #11)\n    이후: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)\n  시나리오: Submit(o1) → Cancel(o1) → PaymentDeclined(o1)\n    이전: 무시  (lifecycle #12)\n    이후: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)\n\n보증의 변화\n  변경  A1: 문장이 바뀌었습니다\n\n두 진술의 자체 검사 (각자의 어휘와 범위로)\n  오류  ex9.goethe:24: [lifecycle #5] 공허함: 이 행에 도달하는 시나리오가 없습니다\n  오류  ex9.goethe:28: [lifecycle #9] 공허함: 이 행에 도달하는 시나리오가 없습니다\n  오류  ex9.goethe:30: [lifecycle #11] 공허함: 이 행에 도달하는 시나리오가 없습니다\n\n사람이 이전에 답한 예시와의 충돌\n  충돌  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  count of RefundRequested(o1) equals 1\n\n판정: 동작 또는 보증이 달라졌습니다 (사람의 재승인이 필요합니다)\n"
+        },
+        {
+          "exits": [
+            1,
+            1
+          ],
+          "is": "9-5",
+          "name": "번호를 A9 로 바꿈",
+          "quiz": {},
+          "slots": {
+            "a1": {
+              "text": "  A9  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total"
+            }
+          },
+          "stdout": "의미 diff: place_order.goethe → ex9.goethe\n\n동작의 차이\n  없음. 이 범위에서 두 진술은 같은 동작을 허용합니다.\n\n보증의 변화\n  약화  A1 이(가) 삭제되었습니다: PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total\n  추가  A9: PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total\n\n두 진술의 자체 검사 (각자의 어휘와 범위로)\n  오류  ex9.goethe:23: lifecycle #4: 근거 A1 이(가) 이 기능에 없습니다\n  오류  ex9.goethe:29: lifecycle #10: 근거 A1 이(가) 이 기능에 없습니다\n\n사람이 이전에 답한 예시와의 충돌\n  없음\n\n판정: 보증이 약해졌습니다 (A1) (사람의 재승인이 필요합니다)\n"
+        },
+        {
+          "exits": [
+            0,
+            0
+          ],
+          "is": "9-6",
+          "name": "사건의 차례를 바꿈",
+          "quiz": {},
+          "slots": {
+            "a1": {
+              "text": "  A1  PaymentDeclined, PaymentApproved: only after PaymentRequested, at most 1 in total"
+            }
+          },
+          "stdout": "의미 diff: place_order.goethe → ex9.goethe\n\n동작의 차이\n  없음. 이 범위에서 두 진술은 같은 동작을 허용합니다.\n\n보증의 변화\n  변경  A1: 문장이 바뀌었습니다\n\n두 진술의 자체 검사 (각자의 어휘와 범위로)\n  통과\n\n사람이 이전에 답한 예시와의 충돌\n  없음\n\n판정: 동작 또는 보증이 달라졌습니다 (사람의 재승인이 필요합니다)\n"
+        },
+        {
+          "exits": [
+            0,
+            0
+          ],
+          "is": "9-7",
+          "name": "모범 답안에 문항 2 를 ②",
+          "quiz": {
+            "q1": "①",
+            "q2": "②"
+          },
+          "slots": {
+            "a1": {
+              "text": "  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total"
+            }
+          },
+          "stdout": "의미 diff: place_order.goethe → ex9.goethe\n\n동작의 차이\n  없음. 이 범위에서 두 진술은 같은 동작을 허용합니다.\n\n보증의 변화\n  없음\n\n두 진술의 자체 검사 (각자의 어휘와 범위로)\n  통과\n\n사람이 이전에 답한 예시와의 충돌\n  없음\n\n판정: 동치\n"
+        },
+        {
+          "exits": [
+            0,
+            0
+          ],
+          "is": "9-7",
+          "name": "모범 답안에 문항을 답하지 않음",
+          "quiz": {},
+          "slots": {
+            "a1": {
+              "text": "  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total"
+            }
+          },
+          "stdout": "의미 diff: place_order.goethe → ex9.goethe\n\n동작의 차이\n  없음. 이 범위에서 두 진술은 같은 동작을 허용합니다.\n\n보증의 변화\n  없음\n\n두 진술의 자체 검사 (각자의 어휘와 범위로)\n  통과\n\n사람이 이전에 답한 예시와의 충돌\n  없음\n\n판정: 동치\n"
+        }
+      ],
+      "states": 32,
+      "table": {
+        "①|①": null,
+        "①|②": null,
+        "①|③": null,
+        "①|④": null,
+        "②|①": null,
+        "②|②": null,
+        "②|③": null,
+        "②|④": null,
+        "③|①": null,
+        "③|②": null,
+        "③|③": null,
+        "③|④": null,
+        "④|①": null,
+        "④|②": null,
+        "④|③": null,
+        "④|④": null
+      }
     }
   ]
 }

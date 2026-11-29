@@ -334,6 +334,37 @@ python3 goethe.py questions place_order.goethe --world ex4.world
 
 **연습 6. 요구 증거 올리기.** 사본에서 I1의 `requires checked`를 `requires proved`로 바꾸고 `check`와 `audit`를 실행합니다. I1이 "미달"로 나오고 감사가 실패합니다. 프로토타입은 증명을 하지 못합니다. `tested`나 `monitored`를 요구하는 문장도 함께 미달로 나오는데, 진술이 바뀌어서 이전에 쌓은 그 증거가 무효가 되었기 때문입니다. `checked`만 요구하는 I3, I4는 새로 돌린 `check`가 증거를 다시 쌓아 충족입니다.
 
+**연습 7. 나쁜 범위 고치기.** 연습 4에서 예시와 검사 결과가 범위에 묶여 있다는 것을 보았습니다. 이번에는 경계가 드러나지 않는 범위를 받아서 고칩니다. 아래 범위는 재고 B가 2개이고 주문 셋이 모두 A를 2개씩 담습니다.
+
+```
+sed -e 's/stock B: on_hand 1/stock B: on_hand 2/' -e 's/A x 1/A x 2/' small.world > ex7.world
+python3 goethe.py check place_order.goethe --world ex7.world
+python3 goethe.py questions place_order.goethe --world ex7.world
+```
+
+`check`는 통과합니다. 그런데 `questions`의 "이 범위에서 원본과 구별되지 않는 변이"에 `line_fits`의 `at least`를 `more than`으로 바꾼 변이가 있습니다. 이 범위에는 주문의 수량과 남은 재고가 같아지는 경우가 없어서 두 낱말의 차이가 한 번도 드러나지 않습니다. 통과는 했지만 경계를 확인한 통과가 아닙니다. `ex7.world`를 고쳐 그 변이가 이 목록에서 빠지게 합니다. 수 하나만 바꿔도 됩니다. 고친 뒤에도 `check`는 통과해야 합니다. 같은 목록의 `line_within_limit` 변이는 `small.world`에서도 남아 있던 것입니다. 주문 접수가 그 정의를 쓰지 않기 때문입니다.
+
+**연습 8. 답을 예시로 남기기.** `questions`가 내미는 질문 가운데 결제 거절을 묻는 것이 있습니다.
+
+```
+  질문 6 / 8     대상: lifecycle #6 의 칸 AwaitingPayment, PaymentDeclined
+    시나리오 : Submit(o1) → PaymentDeclined(o1)      [o1 의 주문 내용: A x 2, B x 1]
+    현재 진술: o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)
+    변이     : 무시  (lifecycle #6)      (무시(ignored)로 바꿈)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+```
+
+의도는 이렇다고 합시다. 결제를 기다리는 동안 결제가 거절되면 주문을 취소하고 잡아 둔 재고를 줄마다 풉니다. 이 의도에 비추어 답을 정하고, 그 답을 사본의 `examples` 절 끝에 E3로 적습니다. 예시는 두 줄입니다. `trace:`에는 시나리오의 사건을 쉼표로 이어 적고, `expect:`에는 그 사건들 뒤에 성립해야 하는 것을 E1, E2와 같은 꼴의 식으로 적습니다. 그다음 `check`와 `questions`를 다시 실행합니다. `check`가 E3를 "통과"로 보이고 `questions`의 "이미 답한 변이"에 이 질문의 대상이 E3와 함께 나오면 답이 기록된 것입니다. 질문은 8개에서 7개로 줍니다. 답이 [변이]였다면 E3는 "충돌"로 나옵니다. 그때 고칠 것은 예시가 아니라 진술입니다(7절).
+
+**연습 9. 느슨해진 가정.** 사본에서 A1의 `at most 1 in total`을 `at most 2 in total`로 바꾸고 검사합니다. 결제사가 한 주문에 답을 두 번까지 할 수 있다고 가정을 느슨하게 한 것입니다.
+
+```
+sed 's/PaymentRequested, at most 1 in total$/PaymentRequested, at most 2 in total/' place_order.goethe > ex9.goethe
+python3 goethe.py check ex9.goethe
+```
+
+"lifecycle #10 은 impossible 이라고 했지만 도달할 수 있습니다"와 시나리오 `Submit(o1) → PaymentApproved(o1) → PaymentApproved(o1)`이 나옵니다. 표는 한 글자도 바뀌지 않았습니다. 무너진 것은 10행이 `impossible since A1`로 기대고 있던 가정입니다. 시나리오의 사건을 하나씩 표에 대어 보며 둘째 승인이 왜 10행에 닿는지 읽습니다. 그다음 가정을 확정합니다. 가정은 AI가 초안을 내도 사람이 확정합니다(10절). 오류를 없애는 길이 하나만은 아니므로, 어느 길이 의도와 맞는지를 먼저 정합니다. 결제사가 한 주문에 답을 많아야 한 번 한다면 A1을 그렇게 고쳐 적고, `check`가 통과하는지와 `diff place_order.goethe ex9.goethe`의 판정이 "판정: 동치"인지 봅니다.
+
 ## 12. 지금 도구가 하지 못하는 것
 
 - 증명이 없습니다. 가장 강한 증거는 범위 안의 전수 탐색입니다.

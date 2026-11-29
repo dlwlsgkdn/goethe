@@ -1693,7 +1693,7 @@ def find_anchor(blocks, anchor, where):
 
 BOOK_TOP = ("_about", "book", "manuscript", "contents", "front", "chapters", "back", "appendices", "colophon", "notes")
 BOOK_REQUIRED = ("book", "manuscript", "contents", "chapters", "back", "appendices", "colophon")   # front 는 없어도 된다
-CITES = ("session", "excerpt", "commands")
+CITES = ("session", "excerpt", "commands", "output")   # output: 명령 없이 발췌한 출력(연습 8 의 질문 블록. PG-07e). run 의 출력에 있어야 한다
 SOURCE_SUFFIX = (".goethe", ".world")   # 부록 가에 싣고 excerpt 로 견줄 수 있는 원문. 주석('--' 뒤)을 읽는 규칙이 같다
 DEMO = os.path.join(PROTOTYPE, "run_demo.sh")
 
@@ -1734,11 +1734,13 @@ def fence_cites(blocks, fences, where):
     out = {}
     for k, f in enumerate(fences):
         fw = f"{where}의 코드 블록 {k + 1}"
-        need_keys(f, ("fence_starts_with", "cites", "of"), ("fence_starts_with", "cites"), fw)
+        need_keys(f, ("fence_starts_with", "cites", "of", "run"), ("fence_starts_with", "cites"), fw)
         if f["cites"] not in CITES:
             raise BuildError(f"{fw}: cites 는 {', '.join(CITES)} 가운데 하나입니다: {f['cites']}")
         if (f["cites"] == "excerpt") != ("of" in f):
             raise BuildError(f"{fw}: of(인용한 파일)는 excerpt 에만, excerpt 에는 꼭 적습니다.")
+        if (f["cites"] == "output") != ("run" in f) or ("run" in f and (not isinstance(f["run"], str) or not f["run"].strip())):
+            raise BuildError(f"{fw}: run(출력을 낸 명령)은 output 에만, output 에는 꼭 적습니다.")
         if "of" in f and not os.path.isfile(os.path.join(REPO, *str(f["of"]).split("/"))):
             raise BuildError(f"{fw}: 인용한 파일이 없습니다: {f['of']}")
         at = find_anchor(blocks, {"fence_starts_with": f["fence_starts_with"]}, fw)
@@ -2738,13 +2740,17 @@ def build_chapters(guide_text=None, imposition=None, live=None, proofs=None, dia
 
 LESSONS = os.path.join(PLAYGROUND, "lessons")
 LESSON_KEYS = ("_about", "id", "number", "title", "files", "show", "runs", "slots", "quiz", "pass", "hints", "reference",
-               "reference_says", "wrong", "expect", "shell", "book_states")
+               "reference_says", "wrong", "expect", "shell", "book_states", "evidence")
 LESSON_REQUIRED = ("id", "number", "title", "files", "show", "runs", "slots", "pass", "hints", "reference", "wrong", "expect")
 LESSON_SLOT_KEYS = {
     "row": (("kind", "row"), ()),
     "word": (("id", "kind", "file", "find", "old", "choices"), ("below",)),
     "number": (("id", "kind", "file", "find", "old", "min", "max"), ("below",)),
+    # 원문 입력(5단계 PG-07e. 연습 7~9). find 가 든 줄부터 count 줄을 독자가 고쳐 쓰거나(연습 7 의 범위 열 줄, 연습 9 의 A1 한 줄),
+    # after 가 든 줄이 파일의 끝 줄이면 그 뒤에 독자가 줄을 더한다(연습 8 의 E3 두 줄). 둘 가운데 하나만 적는다
+    "text": (("id", "kind", "file", "multiline"), ("find", "count", "after")),
 }
+TEXT_LABELS = ("start", "reference")   # expect 의 규칙이 원문 입력 자리를 가리키는 이름: 시작 상태의 글, 모범 답안의 글
 LESSON_ENTRY_KEYS = ("id", "lesson", "after", "below_list", "hints")
 QUOTE = re.compile(r'"([^"\n]+)"')
 CONSTANT = re.compile(r"\{\{([A-Z_]+)\}\}")
@@ -2815,6 +2821,8 @@ def read_lesson(name):
         keys, optional = LESSON_SLOT_KEYS.get(s.get("kind"), (None, None))
         if keys is None or not set(keys) <= set(s) or set(s) - set(keys) - set(optional):
             raise BuildError(f"{where}: 자리의 꼴이 틀립니다: {s!r}")
+        if s["kind"] == "text" and sorted(set(s) & set(optional)) not in (["count", "find"], ["after"]):
+            raise BuildError(f"{where}: 원문 입력 {s.get('id')} 에는 find 와 count, 또는 after 하나만 적습니다: {s!r}")
     return les
 
 
@@ -2871,6 +2879,9 @@ def lesson_slot_specs(les, files, feat, where):
         if d["file"] not in files:
             raise BuildError(f"{where}: 자리 {d['id']} 의 파일 {d['file']} 이(가) 연습의 파일에 없습니다.")
         lines = files[d["file"]].split("\n")
+        if d["kind"] == "text":
+            out.append(lesson_text_spec(d, lines, where))
+            continue
         if "below" in d:
             tops = [k for k, t in enumerate(lines) if d["below"] in t]
             if len(tops) != 1:
@@ -2895,19 +2906,88 @@ def lesson_slot_specs(les, files, feat, where):
     return out
 
 
-def slot_values(spec):
-    """자리 하나가 받는 값 전부(유한하다). 첫 값이 원문 그대로다."""
+def lesson_text_spec(d, lines, where):
+    """원문 입력의 자리 정의(press/slots.py 의 text). find 는 그 글이 든 줄(꼭 하나)부터 count 줄을 고쳐 쓰는 자리이고, after 는
+    그 글이 든 줄(꼭 하나)이 파일의 끝 줄일 때 그 뒤에 줄을 더하는 자리다. 더하는 자리는 원문의 끝 줄바꿈 뒤의 빈 줄(split 의 마지막
+    빈 글)을 고쳐 쓰는 자리로 둔다. press/slots.py 의 원문 입력은 있는 줄을 바꾸는 꼴뿐이어서, 그 꼴을 고치지 않고 줄을 더하는
+    길이다. 시작 상태의 글은 빈 글이고(고치지 않은 것), 독자가 쓴 글이 그 빈 줄을 바꾼다(파일 끝의 줄바꿈은 독자의 글이 정한다)."""
+    if sorted(k for k in ("find", "count", "after") if k in d) not in (["count", "find"], ["after"]):
+        raise BuildError(f"{where}: 원문 입력 {d['id']} 에는 find 와 count, 또는 after 하나만 적습니다: {d!r}")
+    key = "find" if "find" in d else "after"
+    hits = [k for k, t in enumerate(lines) if d[key] in t]
+    if len(hits) != 1:
+        raise BuildError(f"{where}: 자리 {d['id']} 의 {key} {d[key]!r} 이(가) 든 줄이 {len(hits)}개입니다 (하나여야 합니다).")
+    k = hits[0]
+    if key == "find":
+        n = d["count"]
+        if not isinstance(n, int) or isinstance(n, bool) or n < 1 or k + n > len(lines) or (not d["multiline"] and n != 1):
+            raise BuildError(f"{where}: 자리 {d['id']} 의 count 가 올바르지 않습니다: {n!r}")
+        return {"id": d["id"], "kind": "text", "file": d["file"], "line": k + 1, "lines": lines[k:k + n], "multiline": d["multiline"]}
+    if k != len(lines) - 2 or lines[-1] != "":
+        raise BuildError(f"{where}: 자리 {d['id']} 의 after 는 끝 줄바꿈으로 끝나는 파일의 끝 줄이어야 합니다(줄을 더하는 자리).")
+    return {"id": d["id"], "kind": "text", "file": d["file"], "line": k + 2, "lines": [""], "multiline": d["multiline"]}
+
+
+def text_start(spec):
+    return {"text": "\n".join(spec["lines"])}
+
+
+def resolve_value(spec, value, where):
+    """lesson.json 의 자리 값을 press/slots.py 의 값으로 옮긴다. 원문 입력에는 {"edit": [[옛 글, 새 글], …]} 을 적을 수 있다: 시작
+    상태의 글에서 옛 글(꼭 한 번 있어야 한다)을 새 글로 차례로 바꾼 {"text": …} 이다(설계 6.1절의 치환과 같은 꼴)."""
+    if spec["kind"] != "text" or not isinstance(value, dict) or "edit" not in value:
+        return value
+    if set(value) != {"edit"} or not isinstance(value["edit"], list):
+        raise BuildError(f"{where}: 원문 입력 {spec['id']} 의 값은 {{\"text\": 글}} 이나 {{\"edit\": [[옛 글, 새 글], …]}} 입니다: {value!r}")
+    text = text_start(spec)["text"]
+    for pair in value["edit"]:
+        if not (isinstance(pair, list) and len(pair) == 2 and all(isinstance(x, str) for x in pair)):
+            raise BuildError(f"{where}: 원문 입력 {spec['id']} 의 edit 는 [옛 글, 새 글] 의 목록입니다: {pair!r}")
+        old, new = pair
+        if text.count(old) != 1:
+            raise BuildError(f"{where}: 원문 입력 {spec['id']} 의 edit {old!r} 이(가) 시작 상태의 글에 {text.count(old)}번 있습니다 (한 번이어야 합니다).")
+        text = text.replace(old, new)
+    return {"text": text}
+
+
+def resolve_slots(specs, chosen, where):
+    by_id = {s["id"]: s for s in specs}
+    return {k: resolve_value(by_id[k], v, where) if k in by_id else v for k, v in (chosen or {}).items()}
+
+
+def resolve_lesson(les, specs, where):
+    """reference, wrong, evidence 의 자리 값을 press/slots.py 의 값으로 옮긴 사본."""
+    out = dict(les)
+    out["reference"] = dict(les["reference"], slots=resolve_slots(specs, les["reference"].get("slots", {}), where))
+    out["wrong"] = [dict(w, slots=resolve_slots(specs, w.get("slots", {}), where)) for w in les["wrong"]]
+    return out
+
+
+def text_labels(specs, les):
+    """원문 입력 자리마다 expect 가 가리키는 이름의 값: {자리 id: {"start": 시작 상태의 글, "reference": 모범 답안의 글}}."""
+    ref = les["reference"].get("slots", {})
+    return {s["id"]: {"start": text_start(s), "reference": ref.get(s["id"], text_start(s))} for s in specs if s["kind"] == "text"}
+
+
+def slot_values(spec, labels=None):
+    """자리 하나가 받는 값 전부(유한하다). 첫 값이 원문 그대로다. 원문 입력은 끝이 없으므로 전 조합에는 시작 상태의 글과 모범
+    답안의 글만 넣는다(labels. 나머지 글은 견본이 증명한다)."""
     if spec["kind"] == "row":
         return [{"deleted": False}, {"deleted": True}]
     if spec["kind"] == "word":
         return [{"choice": spec["old"]}] + [{"choice": c} for c in spec["choices"] if c != spec["old"]]
+    if spec["kind"] == "text":
+        lab = (labels or {}).get(spec["id"], {})
+        start = text_start(spec)
+        ref = lab.get("reference", start)
+        return [start] + ([ref] if ref != start else [])
     return [{"value": int(spec["old"])}] + [{"value": v} for v in range(spec["min"], spec["max"] + 1) if v != int(spec["old"])]
 
 
-def all_states(specs, quiz):
+def all_states(specs, quiz, labels=None):
     """자리와 문항의 전 조합. [{"slots": {id: 값}, "quiz": {문항: 답}}]."""
     import itertools
-    axes = [(("slots", s["id"]), slot_values(s)) for s in specs]
+    axes = [(("slots", s["id"]), slot_values(s, labels)) for s in specs]
     if quiz is not None:
         axes += [(("quiz", it["id"]), item_options(quiz, it)) for it in quiz["items"]]
     out = []
@@ -2919,12 +2999,19 @@ def all_states(specs, quiz):
     return out
 
 
-def rule_matches(match, state):
+def rule_matches(match, state, labels=None):
     need_keys(match, ("slots", "quiz"), (), "expect 의 match")
     for kind in ("slots", "quiz"):
         for key, want in match.get(kind, {}).items():
             got = state[kind].get(key)
-            if kind == "slots":
+            if kind == "slots" and key in (labels or {}):
+                # 원문 입력: "start"(시작 상태의 글)나 "reference"(모범 답안의 글), 또는 그 목록
+                names = want if isinstance(want, list) else [want]
+                if any(n not in TEXT_LABELS for n in names):
+                    raise BuildError(f"expect 의 원문 입력 {key} 은(는) {', '.join(TEXT_LABELS)} 로 가리킵니다: {want!r}")
+                if got not in [labels[key][n] for n in names]:
+                    return False
+            elif kind == "slots":
                 for f, v in want.items():
                     if (got or {}).get(f) not in (v if isinstance(v, list) else [v]):
                         return False
@@ -2987,21 +3074,34 @@ def lesson_state_run(plate, state, root):
 
 
 def proof_of(les, plate, specs, static_runs, where):
-    """빌드의 증명(설계 6.3절 3). 증명한 견본과 판정표 {samples, table, states, shown} 를 돌려준다.
+    """빌드의 증명(설계 6.3절 3). 증명한 견본과 판정표 {samples, table, states, shown, pool} 를 돌려준다.
 
     plate 가 있으면(자리가 있는 연습) 조합마다 slots.plate_job 을 돌린다. 없으면 static_runs(자리 없이 한 번 돈 명령들)에 문항의
-    답만 바꿔 채점한다."""
+    답만 바꿔 채점한다. 자리와 문항이 함께 있는 연습(연습 7, 9. PG-07e)은 워커가 돌린 명령의 결과에 문항의 답을 더해 같은 채점을
+    다시 평가한다(워커의 요청에는 문항의 답이 없다). 원문 입력이 있는 연습은 독자가 읽지 못하는 글을 쓸 수 있으므로 종료 코드 2 를
+    받는다(그 판정도 힌트로 증명한다). pool 은 증명에서 돈 모든 출력이다(문항의 풀이가 인용한 문구를 견준다)."""
     grading = lesson_grading(les)
     quiz = les.get("quiz")
+    labels = text_labels(specs, les)
+    unread_ok = any(s["kind"] == "text" for s in specs)
     shown = {}   # 힌트 id → 그 힌트가 보인 조합들의 출력(따옴표 인용을 견준다)
+    pool = ["\n".join(r["stdout"] for r in static_runs)]
 
     def judge(state):
         if plate is not None:
             with tempfile.TemporaryDirectory(prefix="goethe-lesson-") as root:
-                j = lesson_state_run(plate, state["slots"], root)
+                try:
+                    j = lesson_state_run(plate, state["slots"], root)
+                except slots.SlotError as e:
+                    raise BuildError(f"{where}: {e}")
             runs, v = j["runs"], j["lesson"]
-            if any(r["crash"] or r["exit"] not in (0, 1) for r in runs):
+            if any(r["crash"] or r["exit"] not in ((0, 1, 2) if unread_ok else (0, 1)) for r in runs):
                 raise BuildError(f"{where}: 조합 {dump_json(state).decode()} 에서 명령이 진술을 읽지 못합니다.")
+            if quiz is not None:
+                try:
+                    v = grade.verdict(grading, runs, None, state["quiz"])
+                except grade.GradeError as e:
+                    raise BuildError(f"{where}: 자리와 문항이 함께 있는 연습의 채점은 진술의 구조({{source: …}})를 쓰지 않습니다: {e}")
         else:
             runs = static_runs
             try:
@@ -3009,15 +3109,17 @@ def proof_of(les, plate, specs, static_runs, where):
             except grade.GradeError as e:
                 raise BuildError(f"{where}: {e}")
         got = "pass" if v["pass"] else v["hint"]
+        out = "\n".join(r["stdout"] for r in runs)
         if got not in (None, "pass"):
-            shown.setdefault(got, []).append("\n".join(r["stdout"] for r in runs))
+            shown.setdefault(got, []).append(out)
+        pool.append(out)
         return got, runs
 
-    states = all_states(specs, quiz)
+    states = all_states(specs, quiz, labels)
     table = {}
     for st in states:
         got, _runs = judge(st)
-        rule = next((r for r in les["expect"] if rule_matches(r["match"], st)), None)
+        rule = next((r for r in les["expect"] if rule_matches(r["match"], st, labels)), None)
         if rule is None:
             raise BuildError(f"{where}: 조합 {dump_json(st).decode()} 에 맞는 expect 의 규칙이 없습니다(전 조합을 덮어야 합니다).")
         if rule["is"] != got:
@@ -3025,6 +3127,11 @@ def proof_of(les, plate, specs, static_runs, where):
         k = quiz_key(quiz, st["quiz"])
         if k is not None and plate is None:
             table[k] = got
+    if plate is not None and quiz is not None:
+        # 자리가 있는 연습의 문항(도판 아래의 문항 도판)은 문항만으로 판정하지 않는다. 합격은 자리의 결과와 문항의 답을 함께 보아야
+        # 하는데, 쪽의 문항 도판(static/book.js 의 Quiz)은 판정표만 읽고 도판의 자리를 보지 않기 때문이다. 판정표의 값을 모두 null
+        # 로 두면 [답 내기]가 풀이만 펴고 힌트와 합격을 보이지 않는다(진행 표시도 남기지 않는다)
+        table = {quiz_key(quiz, st["quiz"]): None for st in all_states([], quiz)}
     samples = []
 
     def sample(name, state, want, says=()):
@@ -3045,9 +3152,14 @@ def proof_of(les, plate, specs, static_runs, where):
     sample("시작 상태", {}, "fail")
     sample("모범 답안", les["reference"], "pass", les.get("reference_says", []))
     for w in les["wrong"]:
-        need_keys(w, ("name", "slots", "quiz", "fires"), ("name", "fires"), f"{where} 의 wrong")
+        need_keys(w, ("name", "slots", "quiz", "fires", "browser"), ("name", "fires"), f"{where} 의 wrong")
+        if w.get("browser", "cut") != "cut":
+            raise BuildError(f"{where}: wrong 의 browser 는 \"cut\" 하나입니다: {w['browser']!r}")
         sample(w["name"], w, w["fires"])
-    # 따옴표 인용: 힌트가 보인 모든 조합의 출력에, 풀이는 자리 없이 돈 명령의 출력에 글자 그대로 있어야 한다
+    names = [s["name"] for s in samples]
+    if len(set(names)) != len(names):
+        raise BuildError(f"{where}: 견본의 이름이 겹칩니다.")
+    # 따옴표 인용: 힌트가 보인 모든 조합의 출력에 글자 그대로 있어야 한다
     for h in les["hints"]:
         for quote in QUOTE.findall(h["say"] or ""):
             outs = shown.get(h["id"])
@@ -3056,12 +3168,43 @@ def proof_of(les, plate, specs, static_runs, where):
             for o in outs:
                 if quote not in o:
                     raise BuildError(f"{where}: 힌트 {h['id']} 가 인용한 {quote!r} 이(가) 그 힌트가 보이는 출력에 없습니다.")
-    base = "\n".join(r["stdout"] for r in static_runs)
-    for it in (quiz or {}).get("items", []):
+    return {"samples": samples, "table": table, "states": len(states), "shown": sorted(shown), "pool": pool}
+
+
+def check_explains(les, pool, where):
+    """문항의 풀이가 따옴표로 인용한 검사기의 문구는 증명에서 돈 출력(시작 상태, 전 조합, 견본)이나 evidence 의 출력 가운데 하나에
+    글자 그대로 있어야 한다. 문항만 있는 연습에서는 증명에서 돈 출력이 곧 자리 없이 돈 명령의 출력이다."""
+    for it in (les.get("quiz") or {}).get("items", []):
         for quote in QUOTE.findall(it["explain"]):
-            if quote not in base:
+            if not any(quote in o for o in pool):
                 raise BuildError(f"{where}: 문항 {it['id']} 의 풀이가 인용한 {quote!r} 이(가) 연습의 명령 출력에 없습니다.")
-    return {"samples": samples, "table": table, "states": len(states), "shown": sorted(shown)}
+
+
+EVIDENCE_KEYS = ("name", "replace", "says")
+
+
+def lesson_evidence(les, files, where):
+    """풀이가 말하는 검사기의 출력 가운데 자리로 닿지 않는 것(연습 9 의 문항 2 의 보기 ②: 10행의 끝을 ignored 로 바꾼 사본)의 증거.
+    시작 파일에 replace([파일, 옛 글, 새 글]. 옛 글은 꼭 한 번)를 걸어 연습의 명령을 돌리고, says 의 줄이 그 출력에 글자 그대로
+    있는지 본다. 돌린 출력의 목록을 돌려준다(문항의 풀이가 인용한 문구를 견준다)."""
+    outs = []
+    for n, ev in enumerate(les.get("evidence", []), 1):
+        ew = f"{where} 의 evidence {n}"
+        need_keys(ev, EVIDENCE_KEYS, EVIDENCE_KEYS, ew)
+        fs = dict(files)
+        for item in ev["replace"]:
+            if not (isinstance(item, list) and len(item) == 3 and item[0] in fs):
+                raise BuildError(f"{ew}: replace 는 [파일, 옛 글, 새 글] 의 목록입니다: {item!r}")
+            name, old, new = item
+            if fs[name].count(old) != 1:
+                raise BuildError(f"{ew}: {name} 에 {old!r} 이(가) {fs[name].count(old)}번 있습니다 (한 번이어야 합니다).")
+            fs[name] = fs[name].replace(old, new)
+        out = "\n".join(r["stdout"] for r in lesson_cli(fs, les["runs"]))
+        for line in ev["says"]:
+            if line not in out:
+                raise BuildError(f"{ew}: {ev['name']} 의 출력에 {line!r} 이(가) 없습니다.")
+        outs.append(out)
+    return outs
 
 
 def state_key(specs, chosen):
@@ -3072,10 +3215,13 @@ def state_key(specs, chosen):
 def check_shell(les, files, specs, where):
     """원고의 셸 명령(설계 6.1절)을 시작 파일을 둔 임시 폴더에서 돌리고, 만든 파일이 그 자리를 적용한 파일과 바이트까지 같은지 본다."""
     for sh in les.get("shell", []):
-        need_keys(sh, ("cmd", "makes", "is", "slots"), ("cmd", "makes", "is", "slots"), f"{where} 의 shell")
-        want = slots.apply(files, specs, sh["slots"])[sh["is"]]
+        need_keys(sh, ("cmd", "makes", "is", "slots", "from_original"), ("cmd", "makes", "is", "slots"), f"{where} 의 shell")
+        want = slots.apply(files, specs, resolve_slots(specs, sh["slots"], where))[sh["is"]]
+        # from_original: 원고의 명령이 원본(치환 전)에 걸리는 연습(연습 7 의 sed 는 small.world 에서 ex7.world 를, 연습 9 의 sed 는
+        # place_order.goethe 에서 ex9.goethe 를 짓는다). 그때 임시 폴더에는 연습의 파일마다 치환 전의 원본을 둔다
+        put = ({n: read_text(os.path.join(PROTOTYPE, les["files"][n]["from"])) for n in files} if sh.get("from_original") else files)
         with tempfile.TemporaryDirectory(prefix="goethe-shell-") as d:
-            for n, t in files.items():
+            for n, t in put.items():
                 with open(os.path.join(d, n), "w", encoding="utf-8", newline="") as f:
                     f.write(t)
             p = subprocess.run(["sh", "-c", sh["cmd"]], cwd=d, capture_output=True, timeout=60)
@@ -3109,6 +3255,7 @@ def lesson_html(entry, exercises, where, live=None, proofs=None, legend=None):
     if les["slots"]:
         html_, plate, specs, printed_runs = lesson_plate(les, files, fid, entry["id"], lw, legend,
                                                          lesson_grading(les) if with_hints else None)
+        les = resolve_lesson(les, specs, lw)
     else:
         plate, specs = None, []
         printed_runs = figure_runs(files, argvs, lw) if argvs else []
@@ -3118,6 +3265,7 @@ def lesson_html(entry, exercises, where, live=None, proofs=None, legend=None):
     proof = None
     if with_hints:
         proof = proof_of(les, plate, specs, printed_runs, lw)
+        check_explains(les, proof["pool"] + lesson_evidence(les, files, lw), lw)
         start = next(s for s in proof["samples"] if s["name"] == "시작 상태")["is"]
         hints = hints_html(les, fid, start)
     else:
@@ -3125,13 +3273,34 @@ def lesson_html(entry, exercises, where, live=None, proofs=None, legend=None):
     if plate is not None:
         if with_hints:
             html_ = _after_verdict(html_, hints)
+        if les.get("quiz") is not None:
+            html_ += plate_quiz(les, fid)
         if live is not None:
             with tempfile.TemporaryDirectory(prefix="goethe-plate-") as root:
                 again = lesson_state_run(plate, {}, root)
             if again["runs"][-1]["stdout"] != plate["printed"]:
                 raise BuildError(f"{lw}: 워커가 쓰는 함수로 다시 지은 도판이 인쇄 상태와 다릅니다.")
-            if proof is not None:
-                picks = [(s["name"], s["slots"], grade.first_is(grading, s["is"])) for s in proof["samples"]]
+            # browser: "cut" 인 견본(연습 9 의 "기점 사건을 Submit 으로 바꿈")은 네이티브에서 명령 둘이 약 22초 걸려 책의 작업 제한(30초.
+            # static/book.js 의 JOB_LIMIT_MS)이 브라우저에서 끊는다(2026-11-29 에 잼). 빌드의 증명에는 그대로 두고, 워커 경로로 다시
+            # 돌려 견주는 견본에서는 빼서 cut 에 따로 싣는다. 자체 검사(static/selftest.js 의 writingChecks)가 쪽에서 실제로 찍어 끊기는지를
+            # "기준 넘음"으로 적는다(끊기지 않으면 판정이 빌드와 같아야 한다)
+            cut_names = {w["name"] for w in les["wrong"] if w.get("browser") == "cut"}
+            cut = [{"id": s_["name"], "slots": s_["slots"], "is": s_["is"]} for s_ in (proof or {}).get("samples", []) if s_["name"] in cut_names]
+            if proof is not None and les.get("quiz") is not None:
+                # 자리와 문항이 함께 있는 연습: 워커는 문항의 답 없이 채점한다. 견본마다(자리가 같으면 하나) 워커가 낼 판정으로 견준다
+                picks, seen = [], set()
+                for s_ in proof["samples"]:
+                    if s_["name"] in cut_names:
+                        continue
+                    k_ = dump_json(s_["slots"])
+                    if k_ in seen:
+                        continue
+                    seen.add(k_)
+                    with tempfile.TemporaryDirectory(prefix="goethe-plate-") as root:
+                        v_ = lesson_state_run(plate, s_["slots"], root)["lesson"]
+                    picks.append((s_["name"], s_["slots"], grade.first_is(grading, "pass" if v_["pass"] else v_["hint"])))
+            elif proof is not None:
+                picks = [(s["name"], s["slots"], grade.first_is(grading, s["is"])) for s in proof["samples"] if s["name"] not in cut_names]
             else:   # 힌트를 싣지 않는 도판(4-1): 시작 상태와 모범 답안의 자리만 견준다. 채점은 마지막 명령이 돈 것이다
                 ran = {"run": len(argvs) - 1, "path": "exit", "in": [0, 1]}
                 picks = [("시작 상태", {}, ran), ("모범 답안", les["reference"].get("slots", {}), ran)]
@@ -3153,7 +3322,7 @@ def lesson_html(entry, exercises, where, live=None, proofs=None, legend=None):
                     plate["states"][state_key(specs, st["slots"])] = {
                         "html": j["html"], "struck": j["struck"], "lesson": j.get("lesson"),
                         "runs": [{"exit": r["exit"]} for r in j["runs"]], "ms": 0}
-            live.append({"plate": plate, "samples": samples})
+            live.append(dict({"plate": plate, "samples": samples}, **({"cut": cut} if cut else {})))
     else:
         html_ = quiz_figure(les, files, fid, entry["id"], printed_runs, hints, lw, legend)
     if proofs is not None and with_hints:
@@ -3164,6 +3333,18 @@ def lesson_html(entry, exercises, where, live=None, proofs=None, legend=None):
             entry_["key"] = {it["id"]: it["answer"] for it in les["quiz"]["items"]}
         proofs.append(entry_)
     return html_, srcs
+
+
+def plate_quiz(les, fid):
+    """자리가 있는 연습의 정답 대조 문항(연습 7, 9. PG-07e). 도판 바로 아래에 문항만 있는 도판(figure.plate.lesson[data-quiz])으로
+    놓는다. static/book.js 의 Quiz 가 보기마다 고르는 칸과 [답 내기]를 붙이고, [답 내기]는 접어 둔 풀이를 편다. 판정표의 값이 모두
+    null 이어서(proof_of) 힌트와 합격은 이 도판이 아니라 위의 살아 있는 도판이 보인다. 캡션은 두지 않는다(위 도판의 문항이다)."""
+    quiz = les["quiz"]
+    items = [dict(it, ask=inline_html(it["ask"]), explain=inline_html(it["explain"]),
+                  options=[dict(o, text=inline_html(o["text"])) for o in it["options"]]) for it in quiz["items"]]
+    form = typeset.quiz_html(dict(quiz, ask=None, items=items), f"{fid}-q", les["id"])
+    return (f'<figure class="plate lesson" id="{fid}-q" data-quiz="{html_escape(les["id"])}"'
+            f' data-src="lessons/{html_escape(les["id"])}">' + form + "</figure>")
 
 
 def _after_verdict(html_, piece):
@@ -3506,7 +3687,18 @@ def citation_report(guide_text=None, imposition=None, prototype=None):
                 else:
                     work = os.path.join(root, f"w{b['line']}")
                     shutil.copytree(proto, work, ignore=shutil.ignore_patterns("__pycache__", ".goethe-evidence.json"))
-                    if f["cites"] == "session":
+                    if f["cites"] == "output":
+                        # 원고가 명령('$ ' 줄) 없이 출력만 발췌한 블록. 블록의 줄이 run 의 실제 출력에 같은 차례로 있어야 한다(session 과
+                        # 같은 규칙. 줄 사이는 건너뛸 수 있고 줄 끝의 공백은 보지 않는다). 원고에 goethe-output 표지를 달면 goethe-lang 의
+                        # 문서 출력 검사가 '$ ' 줄을 찾으므로, 명령은 조판 지시서가 적는다
+                        code, actual = _cite_shell(work, f["run"], py_dir)
+                        if code is None:
+                            problems.append((b["line"] + 1, lines[0], actual[0][1:-1]))
+                        else:
+                            for m in _unmatched(lines, actual):
+                                problems.append((b["line"] + 1 + m, lines[m].rstrip(),
+                                                 f"'{f['run']}' 의 실제 출력에 이 줄이 앞 줄들 다음 차례로 없습니다"))
+                    elif f["cites"] == "session":
                         groups = []
                         for j, ln in enumerate(lines):
                             if ln.startswith("$ "):
@@ -3533,12 +3725,12 @@ def citation_report(guide_text=None, imposition=None, prototype=None):
                             if code not in (0, 1):
                                 why = f"종료 코드 {code} 로 끝납니다" if code is not None else _actual[0][1:-1]
                                 problems.append((b["line"] + 1 + j, ln, why))
-                report.append({"line": b["line"], "chapter": name, "cites": f["cites"], "of": f.get("of"),
+                report.append({"line": b["line"], "chapter": name, "cites": f["cites"], "of": f.get("of", f.get("run")),
                                "ok": not problems, "problems": problems})
     return sorted(report, key=lambda r: r["line"])
 
 
-CITE_NAMES = {"session": "명령과 출력", "excerpt": "파일의 토막", "commands": "따라 칠 명령"}
+CITE_NAMES = {"session": "명령과 출력", "excerpt": "파일의 토막", "commands": "따라 칠 명령", "output": "발췌한 출력"}
 
 
 def report_summary(report, source):
@@ -4431,7 +4623,8 @@ def glyph_inputs(chapters, live, book_js=None):
     빌드와 tools/fetch_fonts.py 가 같은 입력을 쓴다(도구는 커밋된 site/ 가 아니라 지금의 원본에서 찍은 글로 조각을 고른다).
     """
     pages = {name: data.decode("utf-8") for name, data in chapters.items()}
-    fragments = {f"{g['chapter']} 의 도판 {g['plate']['id']} 견본 {s['id']}": "\n".join(s["expected"]["html"].values())
+    # 읽지 못한 판(해석 오류의 견본. 연습 7~9 의 원문 입력)에는 표가 없다(None)
+    fragments = {f"{g['chapter']} 의 도판 {g['plate']['id']} 견본 {s['id']}": "\n".join(v for v in s["expected"]["html"].values() if v)
                  for g in live for s in g["samples"]}
     js = read_text(os.path.join(STATIC, "book.js")) if book_js is None else book_js
     return pages, fragments, {"static/book.js": js}
@@ -4519,7 +4712,8 @@ def build():
         "cases": fidelity_cases(tree, frames, common["maxStates"]),
         "questionWatch": question_watch(frames),
         "plates": [dict({"plate": g["plate"]["id"], "chapter": g["chapter"], "samples": g["samples"]},
-                        **({"column": True} if g["plate"].get("column") else {})) for g in live],
+                        **({"column": True} if g["plate"].get("column") else {}), **({"cut": g["cut"]} if g.get("cut") else {}))
+                   for g in live],
         "specimens": [dict(slot_specimen(), chapter="ch05.html")],
         "dialogues": dialogues,
         "round": [dict(g, page=next(w["file"] for w in read_json(IMPOSITION).get("front", []) if "plates" in w)) for g in rounds],

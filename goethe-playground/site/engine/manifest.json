@@ -175,7 +175,7 @@
   },
   "plates": {
     "file": "plates.json",
-    "sha256": "1d1d3c87d2b1768aefe7ea246821d15e02c2834bc9fdb3cd454d8a8c436856db"
+    "sha256": "86d9c6368a994f369f9ff0683eedef5bbced7414833a9d626861a49a77e6a7b1"
   },
   "press": {
     "dir": "press",
@@ -205,7 +205,7 @@
   },
   "proofs": {
     "file": "proofs.json",
-    "sha256": "b1d1bc403dbaacf207bbd285f06561ceb16b25a01ee2b019ebc760a44ef9263c"
+    "sha256": "af582611950a3c4743d530222d4671ba492b6db5cb445b837ff1d4990e90e701"
   },
   "pyodide": {
     "indexURL": "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/",

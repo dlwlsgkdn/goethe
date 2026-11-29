@@ -177,11 +177,17 @@
         {"id": "11-3", "lesson": "ex03-move-the-bound", "after": {"paragraph_starts_with": "**연습 3. 경계 바꾸기.**"}},
         {"id": "11-4", "lesson": "ex04-world-changes-questions", "after": {"paragraph_starts_with": "질문이 8개에서 9개로 늘어납니다"}},
         {"id": "11-5", "lesson": "ex05-review-a-change", "after": {"paragraph_starts_with": "**연습 5. 변경 검토.**"}},
-        {"id": "11-6", "lesson": "ex06-raise-the-evidence", "after": {"paragraph_starts_with": "**연습 6. 요구 증거 올리기.**"}}
+        {"id": "11-6", "lesson": "ex06-raise-the-evidence", "after": {"paragraph_starts_with": "**연습 6. 요구 증거 올리기.**"}},
+        {"id": "11-7", "lesson": "ex07-fix-a-bad-world", "after": {"paragraph_starts_with": "`check`는 통과합니다. 그런데 `questions`의"}},
+        {"id": "11-8", "lesson": "ex08-record-the-answer", "after": {"paragraph_starts_with": "의도는 이렇다고 합시다."}},
+        {"id": "11-9", "lesson": "ex09-loosened-assumption", "after": {"paragraph_starts_with": "\"lifecycle #10 은 impossible 이라고 했지만"}}
       ],
       "fences": [
         {"fence_starts_with": "grep -v \"^  | 7 \" place_order.goethe", "cites": "commands"},
-        {"fence_starts_with": "sed 's/stock B: on_hand 1/", "cites": "commands"}
+        {"fence_starts_with": "sed 's/stock B: on_hand 1/", "cites": "commands"},
+        {"fence_starts_with": "sed -e 's/stock B: on_hand 1/", "cites": "commands"},
+        {"fence_starts_with": "  질문 6 / 8", "cites": "output", "run": "python3 goethe.py questions place_order.goethe"},
+        {"fence_starts_with": "sed 's/PaymentRequested, at most 1 in total$/", "cites": "commands"}
       ]
     },
     {

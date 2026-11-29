@@ -759,6 +759,7 @@ async function main() {
   await columnChecks(fidelity);
   await versionChecks(await getJSON("engine/proofs.json"));
   await dialogueChecks(fidelity);
+  await writingChecks(fidelity, await getJSON("engine/proofs.json"));
   // 서장 도판과 진행 표시는 5장의 첫 그리기를 재는 bookChecks 뒤에 둔다(앞서 다른 쪽을 열면 캐시가 데워져 그 측정이 흔들린다)
   await roundChecks(api, w, fidelity);
   await progressChecks(await getJSON("engine/proofs.json"));
@@ -1496,6 +1497,90 @@ async function dialogueChecks(fidelity) {
     }
   }
   if (bookFrame) bookFrame.remove();
+  bookFrame = null;
+}
+
+// ───────────────────────── 책: 원문 입력으로 쓰는 연습 (5단계, PG-07e) ─────────────────────────
+//
+// 11장의 연습 7~9(도판 11-7, 11-8, 11-9). 견본마다 워커 경로로 다시 돌린 결과는 lessonChecks 가 본다(설계 8.4절 selftest 의 (나)).
+// 여기서는 (가) 인쇄 상태의 교정지와 힌트가 빌드의 시작 상태와 같은지, 원문 칸에 모범 답안을 실제로 써서 찍으면(여러 줄은
+// Ctrl+Enter, 한 줄은 Enter) 워커가 낸 판정의 문단이 보이는지(5단계 조건 2의 연습 7, 8, 9), 원문 그대로 다시 찍으면 인쇄 상태로
+// 돌아오는지 본다. 워커의 요청에는 문항의 답이 없으므로 연습 7, 9 는 모범 답안의 범위와 가정에서 "이제 문항이 남았습니다"의 힌트
+// (7-6, 9-7)가 보인다. 도판 아래의 문항 도판은 [답 내기]가 풀이만 펴고 힌트와 합격을 보이지 않는다(판정표의 값이 모두 null).
+
+async function writingChecks(fidelity, proofsData) {
+  const groups = Object.fromEntries((fidelity.plates || []).map((g) => [g.plate, g]));
+  const ids = ["11-7", "11-8", "11-9"].filter((id) => groups[id]);
+  if (ids.length !== 3) { row("책: 연습 7~9 의 견본", false, `selftest.json 에 도판이 ${ids.length}개입니다`); return; }
+  const w = await openBook("", "ch11.html");
+  const api = w.book;
+  let info = null;
+  try { info = await api.ready(); } catch (e) { info = null; }
+  if (!info) { row("책: 연습 7~9 의 엔진이 뜬다", false, "엔진이 뜨지 않았습니다"); return; }
+  const verdictOf = (s) => (s.expected.lesson ? (s.expected.lesson.pass ? "pass" : s.expected.lesson.hint) : null);
+  for (const id of ids) {
+    const g = groups[id];
+    const start = g.samples.find((s) => s.id === "시작 상태");
+    const ref = g.samples.find((s) => s.id === "모범 답안");
+    const fig = w.document.getElementById("fig-" + id);
+    const shown = fig.querySelector("pre.out").textContent;
+    // 인쇄 상태에서 보이는 힌트는 찍힌 쪽의 문단이다(도판의 data-hint 는 자리를 고친 뒤에야 붙는다)
+    const para = [...fig.querySelectorAll("div.hints p.hint")].filter((p) => !p.hidden).map((p) => p.dataset.hint);
+    row(`책: 도판 ${id} 의 인쇄 상태가 빌드의 시작 상태와 같다`, shown === start.expected.stdout && para.join() === String(verdictOf(start)),
+      firstDiff(shown, start.expected.stdout) || `보인 문단 ${para.join() || "없음"} (기대 ${verdictOf(start)})`);
+    const m = api.marks(id)[0];
+    const ta = fig.querySelector(`textarea[data-slot="${m.id}"]`);
+    const orig = ta.value;
+    ta.focus();
+    ta.value = ref.slots[m.id].text;
+    const e = key(ta, m.multiline ? { ctrlKey: true } : {});
+    await api.settled(id);
+    const got = fig.querySelector("pre.out").textContent;
+    const st = api.state(id);
+    row(`책: 연습 ${id.slice(3)} 을 원문 칸에 모범 답안을 써서 찍으면 워커의 판정이 보인다(${m.multiline ? "Ctrl+Enter" : "Enter"})`,
+      e.defaultPrevented && st.state === "proofed" && got === ref.expected.stdout && api.hint(id) === verdictOf(ref),
+      firstDiff(got, ref.expected.stdout) || `보인 문단 ${api.hint(id)} (기대 ${verdictOf(ref)}) · 도판 ${st.state} · 워커 ${Math.round((st.last || {}).workerMs || 0)}ms`);
+    ta.value = orig;
+    ta.nextElementSibling.click();
+    await api.settled(id);
+    row(`책: 연습 ${id.slice(3)} 의 원문을 그대로 되돌려 찍으면 인쇄 상태다`, api.state(id).state === "print" && api.hint(id) === verdictOf(start)
+      && fig.querySelector("pre.out").textContent === start.expected.stdout,
+      `도판 ${api.state(id).state} · 보인 문단 ${api.hint(id)}`);
+  }
+  // 브라우저에서 30초 제한에 걸리는 견본(selftest.json 의 cut. 연습 9 의 "기점 사건을 Submit 으로 바꿈", 네이티브에서 약 22초):
+  // 쪽에서 실제로 찍어 본다. 끊기면 "기준 넘음"이고(그때 도판은 인쇄 상태로 돌아가고 끊었다는 알림이 뜬다), 끊기지 않으면 판정이
+  // 빌드와 같아야 한다
+  for (const id of ids) {
+    for (const c of groups[id].cut || []) {
+      const fig = w.document.getElementById("fig-" + id);
+      const m = api.marks(id)[0];
+      const ta = fig.querySelector(`textarea[data-slot="${m.id}"]`);
+      const orig = ta.value;
+      ta.value = c.slots[m.id].text;
+      const t = performance.now();
+      key(ta, m.multiline ? { ctrlKey: true } : {});
+      const r = await api.settled(id);
+      const took = performance.now() - t;
+      const cutNow = Boolean(r && r.cut === "timeout");
+      const note = fig.querySelector(".engnote span").textContent;
+      const restored = api.state(id).state === "print" && ta.value === orig;
+      row(`책: 도판 ${id} 의 견본 ${c.id} — 브라우저에서 30초 안에 판정이 나온다`, !cutNow && api.hint(id) === c.is,
+        cutNow ? `${Math.round(took)}ms 에 끊김 · 알림 "${note}" · 인쇄 상태로 돌아감 ${restored}` : `보인 문단 ${api.hint(id)} (기대 ${c.is}) · ${Math.round(took)}ms`,
+        { advisory: cutNow && restored && note.startsWith("검사가 30초를 넘어 끊었습니다.") });
+      if (!cutNow) { ta.value = orig; ta.nextElementSibling.click(); await api.settled(id); }
+    }
+  }
+  for (const [figId, lesson] of [["fig-11-7-q", "ex07-fix-a-bad-world"], ["fig-11-9-q", "ex09-loosened-assumption"]]) {
+    const p = proofsData.lessons.find((x) => x.lesson === lesson);
+    const before = Boolean(api.done()[String(p.number)]);
+    const r = await api.answer(figId, p.key);
+    const fig = w.document.getElementById(figId);
+    const opened = [...fig.querySelectorAll("details.explain")].every((d) => !d.hidden);
+    row(`책: 연습 ${p.number} 의 문항 도판은 [답 내기]로 풀이를 펴고 판정하지 않는다`,
+      Boolean(r) && r.is === null && opened && api.quizHint(figId) === null && Boolean(api.done()[String(p.number)]) === before,
+      `판정 ${r && r.is} · 풀이 ${opened ? "폄" : "접힘"} · 진행 표시 ${Boolean(api.done()[String(p.number)])}`);
+  }
+  bookFrame.remove();
   bookFrame = null;
 }
 

@@ -1,0 +1,252 @@
+{
+  "_about": "연습의 레슨 데이터(설계 6.1절, 6.4절. 10절 5단계 PG-07e). press/build.py 가 읽어 시작 파일을 원본의 치환으로 짓고, 자리와 명령과 채점을 도판에 싣고, 빌드의 증명(시작 상태, 모범 답안, 견본, 전 조합)을 돌린다. say, 물음, 보기의 글, 풀이는 소유자가 2026-11-29 에 승인한 글이다(새 글 (다), decisions.md 의 결정 78의 1). 글을 바꾸면 press/test_press.py 의 승인본 해시가 어긋난다.",
+  "id": "ex08-record-the-answer",
+  "number": 8,
+  "title": "답을 예시로 남기기",
+  "files": {
+    "ex8.goethe": {
+      "from": "place_order.goethe"
+    },
+    "commerce.goethe": {
+      "from": "commerce.goethe"
+    },
+    "small.world": {
+      "from": "small.world"
+    }
+  },
+  "show": {
+    "file": "ex8.goethe",
+    "part": "lifecycle"
+  },
+  "runs": [
+    [
+      "check",
+      "ex8.goethe"
+    ],
+    [
+      "questions",
+      "ex8.goethe"
+    ]
+  ],
+  "slots": [
+    {
+      "id": "e3",
+      "kind": "text",
+      "file": "ex8.goethe",
+      "after": "      expect: count of RefundRequested(o1) equals 1",
+      "multiline": true
+    }
+  ],
+  "pass": {
+    "all": [
+      {
+        "run": 0,
+        "path": "exit",
+        "eq": 0
+      },
+      {
+        "run": 1,
+        "path": "result.answered",
+        "some": {
+          "target": "lifecycle #6 의 칸 AwaitingPayment, PaymentDeclined",
+          "examples": [
+            "E3"
+          ]
+        }
+      }
+    ]
+  },
+  "hints": [
+    {
+      "id": "8-1",
+      "when": {
+        "run": 0,
+        "path": "exit",
+        "eq": 2
+      },
+      "say": "예시를 읽지 못했습니다. 예시는 두 줄이 한 벌입니다. 첫 줄은 번호와 `trace:`, 둘째 줄은 `expect:`입니다. `expect:`에는 우리말 문장이 아니라 E1과 E2처럼 식을 적습니다."
+    },
+    {
+      "id": "8-2",
+      "when": {
+        "run": 0,
+        "path": "result.examples",
+        "some": {
+          "id": "E3",
+          "ok": false
+        }
+      },
+      "say": "E3가 \"충돌\"로 나옵니다. 지금의 진술이 이 예시와 다르게 움직인다는 뜻입니다. 의뢰서 6번과 견주어 답을 다시 정하십시오. 답이 [현재 진술]인데도 충돌이라면 `trace:`의 사건 이름과 `expect:`의 상태 이름의 철자를 표와 견주어 보십시오. 철자가 틀린 상태 이름을 검사기는 오류로 알리지 않습니다."
+    },
+    {
+      "id": "8-3",
+      "when": {
+        "run": 0,
+        "path": "result.examples",
+        "none": {
+          "id": "E3"
+        }
+      },
+      "say": "E3가 아직 없습니다. `examples` 절의 E2 아래에 두 줄을 적으십시오. 번호는 E3입니다. `trace:`에는 질문의 시나리오에 나온 사건을 E2처럼 쉼표로 이어 적습니다."
+    },
+    {
+      "id": "8-4",
+      "when": {
+        "run": 1,
+        "path": "result.open",
+        "count": 8
+      },
+      "say": "E3는 \"통과\"이지만 검사기는 여전히 \"사람이 답해야 하는 질문 8개\"를 내밉니다. 이 예시는 현재 진술과 변이가 갈리는 곳을 적지 않았습니다. `trace:`가 질문의 시나리오와 같은지 보고, `expect:`에는 질문의 두 줄(현재 진술, 변이)에서 서로 다르게 나오는 것을 적으십시오."
+    },
+    {
+      "id": "8-5",
+      "when": {
+        "run": 1,
+        "path": "result.answered",
+        "none": {
+          "target": "lifecycle #6 의 칸 AwaitingPayment, PaymentDeclined"
+        }
+      },
+      "say": "질문이 하나 줄었지만 이 연습의 질문이 아닙니다. \"이미 답한 변이\"에서 E3가 붙은 줄의 대상을 읽어 보십시오. 이 연습이 묻는 것은 결제를 기다리는 주문에 PaymentDeclined가 온 경우입니다."
+    }
+  ],
+  "reference": {
+    "slots": {
+      "e3": {
+        "text": "  E3  trace: Submit(o1), PaymentDeclined(o1)\n      expect: o1.state equals Cancelled"
+      }
+    }
+  },
+  "reference_says": [
+    "  통과  E3  Submit(o1) → PaymentDeclined(o1)  ⇒  o1.state equals Cancelled",
+    "사람이 답해야 하는 질문 7개"
+  ],
+  "wrong": [
+    {
+      "name": "다른 합격 답: 상태와 풀린 재고의 수를 함께 적음",
+      "slots": {
+        "e3": {
+          "text": "  E3  trace: Submit(o1), PaymentDeclined(o1)\n      expect: o1.state equals Cancelled and count of StockReleased(o1) equals 2"
+        }
+      },
+      "fires": "pass"
+    },
+    {
+      "name": "다른 합격 답: trace 를 화살표로 이음",
+      "slots": {
+        "e3": {
+          "text": "  E3  trace: Submit(o1) → PaymentDeclined(o1)\n      expect: o1.state equals Cancelled"
+        }
+      },
+      "fires": "pass"
+    },
+    {
+      "name": "다른 합격 답: is one of",
+      "slots": {
+        "e3": {
+          "text": "  E3  trace: Submit(o1), PaymentDeclined(o1)\n      expect: o1.state is one of Cancelled"
+        }
+      },
+      "fires": "pass"
+    },
+    {
+      "name": "expect 줄이 없는 E3",
+      "slots": {
+        "e3": {
+          "text": "  E3  trace: Submit(o1), PaymentDeclined(o1)"
+        }
+      },
+      "fires": "8-1"
+    },
+    {
+      "name": "expect 에 우리말 문장",
+      "slots": {
+        "e3": {
+          "text": "  E3  trace: Submit(o1), PaymentDeclined(o1)\n      expect: 주문이 취소됩니다"
+        }
+      },
+      "fires": "8-1"
+    },
+    {
+      "name": "변이를 답으로 적음",
+      "slots": {
+        "e3": {
+          "text": "  E3  trace: Submit(o1), PaymentDeclined(o1)\n      expect: o1.state equals AwaitingPayment"
+        }
+      },
+      "fires": "8-2"
+    },
+    {
+      "name": "상태 이름의 오타(Canceled)",
+      "slots": {
+        "e3": {
+          "text": "  E3  trace: Submit(o1), PaymentDeclined(o1)\n      expect: o1.state equals Canceled"
+        }
+      },
+      "fires": "8-2"
+    },
+    {
+      "name": "번호를 E2 로 적음",
+      "slots": {
+        "e3": {
+          "text": "  E2  trace: Submit(o1), PaymentDeclined(o1)\n      expect: o1.state equals Cancelled"
+        }
+      },
+      "fires": "8-3"
+    },
+    {
+      "name": "결제 요청의 수를 적음",
+      "slots": {
+        "e3": {
+          "text": "  E3  trace: Submit(o1), PaymentDeclined(o1)\n      expect: count of PaymentRequested(o1) equals 1"
+        }
+      },
+      "fires": "8-4"
+    },
+    {
+      "name": "E1 을 되풀이함",
+      "slots": {
+        "e3": {
+          "text": "  E3  trace: Submit(o1)\n      expect: o1.state equals AwaitingPayment"
+        }
+      },
+      "fires": "8-4"
+    },
+    {
+      "name": "시간 초과의 시나리오",
+      "slots": {
+        "e3": {
+          "text": "  E3  trace: Submit(o1), PaymentTimeout(o1)\n      expect: o1.state equals Cancelled"
+        }
+      },
+      "fires": "8-4"
+    },
+    {
+      "name": "고객 취소의 시나리오",
+      "slots": {
+        "e3": {
+          "text": "  E3  trace: Submit(o1), Cancel(o1)\n      expect: o1.state equals Cancelled"
+        }
+      },
+      "fires": "8-5"
+    }
+  ],
+  "expect": [
+    {
+      "match": {
+        "slots": {
+          "e3": "reference"
+        }
+      },
+      "is": "pass"
+    },
+    {
+      "match": {
+        "slots": {
+          "e3": "start"
+        }
+      },
+      "is": "8-3"
+    }
+  ]
+}

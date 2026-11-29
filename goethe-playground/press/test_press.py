@@ -695,6 +695,19 @@ class MarkdownTest(unittest.TestCase):
                 self.assertEqual(cm.exception.line, line)
                 self.assertIn(what, cm.exception.what)
 
+    def test_brackets_that_cannot_be_a_link_are_literal(self):
+        """링크가 될 수 없는 대괄호 한 쌍은 글자 그대로다(PG-07e. 연습 8 의 본문과 힌트 8-2 가 검사기의 단추 이름을 옮긴다).
+        CommonMark 와 GitHub 도 링크의 정의가 없으면 글자 그대로 찍는다. 링크와 그림, 정의, 할 일 목록의 꼴은 여전히 멈춘다."""
+        self.assertEqual(markdown.inline("답이 [변이]였다면", 1), "답이 [변이]였다면")
+        self.assertEqual(markdown.inline("[현재 진술]   [변이]   [둘 다 아님] **굵게**", 1, True),
+                         "[현재 진술]   [변이]   [둘 다 아님] <strong>굵게</strong>")
+        self.assertEqual(markdown.inline("[1/4] 닫힘", 1), "[1/4] 닫힘")
+        for bad in ("[링크](x)", "[a][b]", "[a]: x", "[]", "[ ]", "[x]", "[X] 할 일", "가 ] 나", "가 [ 나", "[`코드`]", "[[a]]", "![a]"):
+            with self.subTest(bad=bad), self.assertRaises(markdown.MarkdownError):
+                markdown.inline(bad, 1)
+        with self.assertRaises(markdown.MarkdownError):   # 바깥의 다른 모르는 글자는 그대로 멈춘다
+            markdown.inline("[변이] <b>", 1)
+
     def test_known_syntax_in_a_small_chapter(self):
         _t, first, lines = markdown.chapter(one_chapter("문단 `코드`.\n\n| 가 | 나 |\n| --- | --- |\n| `x` | y |"), 5)
         self.assertEqual([b["kind"] for b in markdown.parse(lines, first)], ["chapter", "paragraph", "table"])
@@ -970,9 +983,10 @@ class BookTest(unittest.TestCase):
             self.assertNotIn("goethe-output", self.html[f"ch{b['number']:02d}.html"].split("<main>")[1])
 
     def test_every_code_block_of_the_manuscript_is_in_the_imposition(self):
-        """4단계 조건 1: 원고의 코드 블록(지금 11개. 설계 문서가 적은 9개는 그 전의 수)이 모두 조판 지시서에 있다."""
+        """4단계 조건 1: 원고의 코드 블록(지금 14개. 설계 문서가 적은 9개는 그 전의 수이고, 11개였던 것에 PG-07e 가 연습 7~9 의
+        본문과 함께 셋을 더했다)이 모두 조판 지시서에 있다."""
         fences = manuscript_fences(self.text)
-        self.assertEqual(len(fences), 11)
+        self.assertEqual(len(fences), 14)
         entries = [(c["chapter"], f) for c in self.imposition["chapters"] for f in c.get("fences", [])]
         entries += [(b["title"], f) for b in self.imposition["back"] for f in b.get("fences", [])]
         self.assertEqual(len(entries), len(fences))
@@ -1260,8 +1274,8 @@ class NewWritingTest(unittest.TestCase):
             n += len(heads)
         # 도판 5-1, 6-1, 6-2, 8-1 과 부록 나의 아홉 단계, 연습의 도판 여섯(4-1, 11-2~11-6. PG-07b), 감사 열 6-3(PG-07c), 문답 도판 7-1 의
         # 넷(문항마다 하나와, 첫 문항의 [현재 진술]과 [변이] 뒤에 다시 돌린 결과의 것. template 안. PG-07d), 서장 도판의 발췌 다섯
-        # (0-3, 0-4, 0-5 와 0-7 의 둘. PG-07f)
-        self.assertEqual(n, 29)
+        # (0-3, 0-4, 0-5 와 0-7 의 둘. PG-07f), 원문 입력의 연습 셋(11-7~11-9. PG-07e. 그 아래의 문항 도판에는 교정지가 없다)
+        self.assertEqual(n, 32)
 
     def test_sheet_3_1_is_the_whole_feature_with_the_questions_of_each_section(self):
         """도판 3-1: 3장의 "열어 놓고 따라 읽습니다" 문단 바로 뒤의 별지. 기능 전문의 조판(결과 없이)과 원문 보기이고, 절마다 원고의
@@ -1456,14 +1470,19 @@ class CitationReportTest(unittest.TestCase):
     """원고 인용 대조 보고(설계 8.4절 press, 10절 4단계 조건 4). 빌드를 멈추지 않고 다른 곳을 블록마다 보고한다."""
 
     def test_the_manuscript_cites_the_checker_as_it_is(self):
-        """교정한 뒤의 원고: 코드 블록 11개가 모두 같다(교정 전의 기록은 docs/measurements/2026-11-27-stage4-manuscript.md)."""
+        """교정한 뒤의 원고: 코드 블록 14개가 모두 같다(교정 전의 기록은 docs/measurements/2026-11-27-stage4-manuscript.md).
+        연습 7~9 의 본문(PG-07e)이 셋을 더했다. 연습 8 의 질문 블록은 명령 없이 발췌한 출력이다(output)."""
         rep = build.citation_report()
+        fences = manuscript_fences(build.read_text(GUIDE_HUMAN))
+        self.assertEqual(len(rep), len(fences))
         self.assertEqual([(r["line"], r["cites"]) for r in rep],
-                         [(b[0], c) for b, c in zip(manuscript_fences(build.read_text(GUIDE_HUMAN)),
+                         [(b[0], c) for b, c in zip(fences,
                                                      ["excerpt", "session", "session", "excerpt", "session", "session",
-                                                      "session", "excerpt", "excerpt", "commands", "commands"])])
+                                                      "session", "excerpt", "excerpt", "commands", "commands",
+                                                      "commands", "output", "commands"])])
         self.assertEqual([r for r in rep if not r["ok"]], [])
-        self.assertIn("코드 블록 11개(명령과 출력 5, 파일의 토막 4, 따라 칠 명령 2)를 견주었습니다. 다른 곳 0곳.",
+        self.assertEqual(rep[12]["of"], "python3 goethe.py questions place_order.goethe")
+        self.assertIn("코드 블록 14개(명령과 출력 5, 파일의 토막 4, 따라 칠 명령 4, 발췌한 출력 1)를 견주었습니다. 다른 곳 0곳.",
                       build.report_summary(rep, "guide-human.md"))
 
     def test_report_catches_quotes_that_differ(self):
@@ -1473,18 +1492,22 @@ class CitationReportTest(unittest.TestCase):
                          ("  충돌  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  count of RefundRequested(o1) equals 1",
                           "  충돌  E2  ..."),
                          ("  stock B: on_hand 1, max_per_line 1\n  cart c1", "  stock B: on_hand 9, max_per_line 1\n  cart c1"),
-                         ("python3 goethe.py check ex2.goethe", "python3 goethe.py check no_such.goethe")):
+                         ("python3 goethe.py check ex2.goethe", "python3 goethe.py check no_such.goethe"),
+                         # 발췌한 출력(연습 8 의 질문 블록. PG-07e): 변이 줄의 뒤를 자른다
+                         ("    변이     : 무시  (lifecycle #6)      (무시(ignored)로 바꿈)", "    변이     : 무시  (lifecycle #6)")):
             self.assertEqual(text.count(old), 1, old)
             text = text.replace(old, new)
         rep = build.citation_report(guide_text=text)
         bad = {r["line"]: r for r in rep if not r["ok"]}
-        self.assertEqual(sorted(bad), [126, 162, 283, 315])
+        self.assertEqual(sorted(bad), [126, 162, 283, 315, 349])
+        self.assertEqual([p[0] for p in bad[349]["problems"]], [353])
+        self.assertIn("questions place_order.goethe' 의 실제 출력에", bad[349]["problems"][0][2])
         self.assertEqual([p[0] for p in bad[126]["problems"]], [133])
         self.assertEqual([p[0] for p in bad[162]["problems"]], [179])
         self.assertIn("small.world", bad[283]["problems"][0][2])
         self.assertIn("종료 코드 2", bad[315]["problems"][0][2])
         lines = build.report_lines(rep, "g.md")
-        self.assertIn("다른 곳 4곳: 126행(7장), 162행(8장), 283행(10장), 315행(11장).", lines[-1])
+        self.assertIn("다른 곳 5곳: 126행(7장), 162행(8장), 283행(10장), 315행(11장), 349행(11장).", lines[-1])
         self.assertIn("다름  g.md:126  7장  명령과 출력", lines)
 
     def test_excerpt_rules(self):
@@ -1546,7 +1569,7 @@ class CitationReportTest(unittest.TestCase):
                            stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         out = p.stdout.decode("utf-8")
         self.assertEqual(p.returncode, 0, out + p.stderr.decode("utf-8"))
-        self.assertEqual(out.count("\n같음  goethe-lang/docs/guide-human.md:") + out.startswith("같음"), 11)
+        self.assertEqual(out.count("\n같음  goethe-lang/docs/guide-human.md:") + out.startswith("같음"), 14)
         self.assertIn("다른 곳 0곳.", out)
 
 
@@ -3888,7 +3911,7 @@ class SlotSpecimenTest(unittest.TestCase):
             if name.endswith(".html"):
                 self.assertNotIn("fig-s-1", build.read_text(os.path.join(build.SITE, name)), name)
         plates = build.read_json(os.path.join(build.ENGINE_DIR, "plates.json"))["plates"]
-        self.assertEqual([p["id"] for p in plates], ["4-1", "5-1", "6-3", "11-2", "11-3", "11-4", "11-6"])   # 연습의 도판(PG-07b), 감사 열(PG-07c)
+        self.assertEqual([p["id"] for p in plates], ["4-1", "5-1", "6-3", "11-2", "11-3", "11-4", "11-6", "11-7", "11-8", "11-9"])   # 연습의 도판(PG-07b, PG-07e), 감사 열(PG-07c)
 
     def test_marks_carry_what_the_strip_draws(self):
         fig = re.search(r'<figure[^>]*>', self.spec["html"]).group(0)
@@ -4095,8 +4118,10 @@ class FontTest(unittest.TestCase):
         self.assertIn("'⏎'(U+23CE)는 더는 예외가 아닙니다", str(cm.exception))
         pages, frags, scripts = build.glyph_inputs(chapters, live, js)
         self.assertEqual(sorted(pages), sorted(BOOK_PAGES))   # 책의 쪽 모두(PG-06a)
-        # 도판 5-1 의 견본 넷과 연습의 도판(PG-07b)의 견본 열다섯(4-1 둘, 11-2 셋, 11-3 셋, 11-4 넷, 11-6 셋), 감사 열(PG-07c)의 열 넷
-        self.assertEqual(len(frags), 4 + 15 + 4)
+        # 도판 5-1 의 견본 넷과 연습의 도판(PG-07b)의 견본 열다섯(4-1 둘, 11-2 셋, 11-3 셋, 11-4 넷, 11-6 셋), 감사 열(PG-07c)의 열 넷,
+        # 원문 입력의 연습(PG-07e)의 견본 서른넷(11-7 열하나, 11-8 열넷, 11-9 아홉. 자리가 같은 견본은 하나만 싣고, 브라우저의 30초
+        # 제한에 걸리는 견본 하나는 cut 에 따로 싣는다)
+        self.assertEqual(len(frags), 4 + 15 + 4 + 34)
         bad = dict(chapters, **{"ch05.html": chapters["ch05.html"].replace("차례".encode("utf-8"), "차례뷁".encode("utf-8"))})
         with self.assertRaises(build.BuildError) as cm:
             build.book_fonts(bad, live, js)
@@ -4111,7 +4136,7 @@ class FontTest(unittest.TestCase):
         """찍힌 5장과 살아 있는 도판의 견본, book.js 의 글이 모두 커밋된 글꼴에 있다(빌드가 멈추지 않은 까닭)."""
         pages = {"ch05.html": build.read_text(os.path.join(build.SITE, "ch05.html"))}
         st = build.read_json(os.path.join(build.ENGINE_DIR, "selftest.json"))
-        frags = {f"{g['chapter']} {s['id']}": "\n".join(s["expected"]["html"].values())
+        frags = {f"{g['chapter']} {s['id']}": "\n".join(v for v in s["expected"]["html"].values() if v)   # 읽지 못한 판에는 표가 없다
                  for g in st["plates"] for s in g["samples"]}
         counts = build.check_glyphs(pages, frags, {"book.js": build.read_text(os.path.join(build.STATIC, "book.js"))})
         self.assertGreater(counts["본문"], 200)
@@ -4186,6 +4211,7 @@ class BuildTest(unittest.TestCase):
 
 LESSON_NAMES = ["ex01-read-the-table", "ex02-make-a-gap", "ex03-move-the-bound", "ex04-world-changes-questions",
                 "ex05-review-a-change", "ex06-raise-the-evidence"]
+WRITING_NAMES = ["ex07-fix-a-bad-world", "ex08-record-the-answer", "ex09-loosened-assumption"]   # 원문 입력의 연습 셋(PG-07e)
 # 연습 1~6 의 새 글(힌트의 say, 연습 1 의 보기와 풀이, 연습 5 의 물음과 항목과 풀이)과 조판자 주 주-1 은 프로젝트 세션이 초안을 쓰고
 # 소유자가 2026-11-28 에 "초안대로 승인"한 글이다(새 글 (가). 결정 72의 3). 아래 approved_texts 의 차례로 모은 글의 해시다. 글을
 # 바꾸면 이 값이 어긋나 시험이 실패한다. 바꾸려면 문장의 승인을 다시 받고 이 값을 고친다. 소유자가 2026-11-29 에 풀이 1-Q1 의
@@ -4286,10 +4312,10 @@ class LessonTest(unittest.TestCase):
         for name in ("index.html", "ch11.html"):
             self.assertEqual(text_of(self.html[name]).count(approved_texts()[-1]), 1, name)
 
-    def test_lessons_are_the_six_folders_and_each_is_proved(self):
-        self.assertEqual(sorted(os.listdir(build.LESSONS)), LESSON_NAMES)
-        self.assertEqual([p["lesson"] for p in self.proofs], LESSON_NAMES)
-        self.assertEqual([p["states"] for p in self.proofs], [1024, 2, 2, 4, 256, 2])
+    def test_lessons_are_the_nine_folders_and_each_is_proved(self):
+        self.assertEqual(sorted(os.listdir(build.LESSONS)), LESSON_NAMES + WRITING_NAMES)
+        self.assertEqual([p["lesson"] for p in self.proofs], LESSON_NAMES + WRITING_NAMES)
+        self.assertEqual([p["states"] for p in self.proofs], [1024, 2, 2, 4, 256, 2, 8, 2, 32])
         for p in self.proofs:
             samples = {s["name"]: s for s in p["samples"]}
             self.assertNotEqual(samples["시작 상태"]["is"], "pass", p["lesson"])
@@ -4297,7 +4323,8 @@ class LessonTest(unittest.TestCase):
             les = lesson_of(p["lesson"])
             for w in les["wrong"]:
                 self.assertEqual(samples[w["name"]]["is"], w["fires"])
-            self.assertEqual(p["hints"], sorted(h["id"] for h in les["hints"]))   # 힌트마다 보이는 조합이 있다
+            # 힌트마다 보이는 조합이 있다. 연습 7 의 받침 힌트 7-4 만은 견본이 없다(승인된 초안이 찾지 못했다. PG-07e)
+            self.assertEqual(p["hints"], sorted(h["id"] for h in les["hints"] if h["id"] != "7-4"))
 
     def test_exercise_six_has_six_unmet_and_runs_five_commands(self):
         p = self.by["ex06-raise-the-evidence"]
@@ -4362,13 +4389,13 @@ class LessonTest(unittest.TestCase):
         with self.assertRaises(build.BuildError):
             build.fill_constants("{{NOPE}}", "시험")
 
-    def test_chapter_eleven_carries_six_lesson_plates(self):
+    def test_chapter_eleven_carries_nine_lesson_plates(self):
         h = self.html["ch11.html"]
-        for n in range(1, 7):
+        for n in range(1, 10):
             self.assertEqual(h.count(f'id="fig-11-{n}"'), 1, n)
-        for pid in ("11-2", "11-3", "11-4", "11-6"):
+        for pid in ("11-2", "11-3", "11-4", "11-6", "11-7", "11-8", "11-9"):
             self.assertIn(f'data-plate="{pid}"', h)
-        self.assertEqual(h.count('data-quiz="'), 2)
+        self.assertEqual(h.count('data-quiz="'), 4)   # 연습 1, 5 와 연습 7, 9 의 도판 아래의 문항(PG-07e)
         # 연습 1 은 원문 얼굴에서 시작한다(조판은 접어 둔다)
         self.assertIn('<div class="faces" id="fig-11-1-faces" data-face="source">', h)
         # 인쇄 상태의 힌트는 시작 상태의 판정이다(연습 2 는 2-1, 연습 1 은 보이는 힌트가 없다)
@@ -4404,6 +4431,171 @@ class LessonTest(unittest.TestCase):
         self.assertEqual(j["lesson"]["hint"], "4-2")
         self.assertFalse(j["lesson"]["pass"])
 
+
+
+# 연습 7~9 의 새 글(본문 셋, 힌트 열여덟, 정답 대조 문항 셋의 물음과 보기와 풀이, 모범 답안 셋)은 프로젝트 세션이 초안을 쓰고 소유자가
+# 2026-11-29 에 "초안대로 승인"한 글이다(새 글 (다). 결정 78의 1). 아래 writing_texts 의 차례로 모은 글의 해시다. 글을 바꾸면 이 값이
+# 어긋나 시험이 실패한다. 바꾸려면 문장의 승인을 다시 받고 이 값을 고친다
+APPROVED_WRITING_SHA = "08ba7addbeab"
+
+
+def writing_bodies(text=None):
+    """원고 11절의 연습 7~9 의 본문(머리 문단부터 다음 연습의 머리 앞까지, 연습 9 는 12절의 머리 앞까지). 끝의 빈 줄은 뺀다."""
+    text = build.read_text(GUIDE_HUMAN) if text is None else text
+    heads = ["**연습 7. 나쁜 범위 고치기.**", "**연습 8. 답을 예시로 남기기.**", "**연습 9. 느슨해진 가정.**", "## 12. "]
+    at = [text.index("\n" + h) + 1 for h in heads]
+    return [text[a:b].rstrip("\n") for a, b in zip(at, at[1:])]
+
+
+def writing_reference(les):
+    """모범 답안의 글: 연습 7 은 고친 한 줄(edit 의 새 글), 연습 8 과 9 는 자리에 쓴 글."""
+    v = les["reference"]["slots"]
+    (sid, val), = v.items()
+    return val["edit"][0][1] if "edit" in val else val["text"]
+
+
+def writing_texts():
+    """승인된 글을 정해진 차례로 모은다: 본문 셋, 연습마다 힌트, 문항마다 물음과 보기 넷과 풀이, 모범 답안 셋."""
+    out = writing_bodies()
+    for n in WRITING_NAMES:
+        out += [h["say"] for h in lesson_of(n)["hints"]]
+    for n in WRITING_NAMES:
+        for it in (lesson_of(n).get("quiz") or {}).get("items", []):
+            out += [it["ask"]] + [o["text"] for o in it["options"]] + [it["explain"]]
+    out += [writing_reference(lesson_of(n)) for n in WRITING_NAMES]
+    return out
+
+
+class WritingLessonTest(unittest.TestCase):
+    """연습 7~9 (5단계 PG-07e. 설계 6.4절): 원문 입력으로 쓰는 연습 셋. 레슨 데이터, 승인된 글, 빌드의 증명(견본 서른아홉), 11장의
+    도판과 그 아래의 문항, 원고에 증보한 본문과 그 코드 블록."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.proofs = {p["lesson"]: p for p in build.read_json(os.path.join(build.ENGINE_DIR, "proofs.json"))["lessons"]}
+        cls.html = build.read_bytes(os.path.join(build.SITE, "ch11.html")).decode("utf-8")
+        cls.plates = {p["id"]: p for p in build.read_json(os.path.join(build.ENGINE_DIR, "plates.json"))["plates"]}
+        cls.groups = {g["plate"]: g for g in build.read_json(os.path.join(build.ENGINE_DIR, "selftest.json"))["plates"]}
+
+    def test_the_approved_text_is_unchanged(self):
+        texts = writing_texts()
+        self.assertEqual(len(texts), 3 + 18 + 3 * 6 + 3)
+        self.assertEqual(build.sha256(json.dumps(texts, ensure_ascii=False).encode("utf-8"))[:12], APPROVED_WRITING_SHA)
+
+    def test_approved_text_is_printed_word_for_word(self):
+        """승인된 힌트, 물음, 보기, 풀이가 11장의 쪽에 글자 그대로 있다(인라인 코드의 백틱만 빠진다). 본문은 원고에서 찍힌다."""
+        page_text = text_of(self.html)
+        for t in writing_texts()[3:-3]:
+            self.assertIn(t.replace("`", ""), page_text, t)
+        for body in writing_bodies():
+            for para in body.split("\n\n"):
+                if not para.startswith("```"):
+                    self.assertIn(plain(para.replace("**", "")), page_text, para[:40])
+
+    def test_each_is_proved_with_its_samples(self):
+        self.assertEqual([self.proofs[n]["states"] for n in WRITING_NAMES], [8, 2, 32])
+        self.assertEqual([len(self.proofs[n]["samples"]) for n in WRITING_NAMES], [13, 14, 12])
+        for n in WRITING_NAMES:
+            p = self.proofs[n]
+            samples = {s["name"]: s for s in p["samples"]}
+            self.assertNotEqual(samples["시작 상태"]["is"], "pass", n)
+            self.assertEqual(samples["모범 답안"]["is"], "pass", n)
+            for w in lesson_of(n)["wrong"]:
+                self.assertEqual(samples[w["name"]]["is"], w["fires"], (n, w["name"]))
+        # 받침 힌트 7-4 는 보이는 견본이 없다(초안이 찾지 못했다). 나머지 힌트는 모두 보이는 조합이 있다
+        self.assertEqual(self.proofs[WRITING_NAMES[0]]["hints"], ["7-1", "7-2", "7-3", "7-5", "7-6"])
+        self.assertEqual(self.proofs[WRITING_NAMES[1]]["hints"], ["8-1", "8-2", "8-3", "8-4", "8-5"])
+        self.assertEqual(self.proofs[WRITING_NAMES[2]]["hints"], [f"9-{k}" for k in range(1, 8)])
+        # 읽지 못하는 원문(종료 코드 2)도 견본이다
+        self.assertEqual(next(s for s in self.proofs[WRITING_NAMES[1]]["samples"] if s["name"] == "expect 줄이 없는 E3")["exits"], [2, 2])
+        # 차례만 바꾼 A1: diff 는 달라졌다고 하면서 종료 0 이다(종료 코드로는 동치를 가리지 못한다)
+        self.assertEqual(next(s for s in self.proofs[WRITING_NAMES[2]]["samples"] if s["name"] == "사건의 차례를 바꿈")["exits"], [0, 0])
+
+    def test_text_slots_are_the_approved_places(self):
+        w = self.plates["11-7"]["slots"]
+        self.assertEqual([(s["kind"], s["file"], s["line"], len(s["lines"]), s["multiline"]) for s in w], [("text", "small.world", 3, 10, True)])
+        self.assertEqual(w[0]["lines"][1], "  stock B: on_hand 2, max_per_line 1")
+        e3 = self.plates["11-8"]["slots"]
+        self.assertEqual([(s["file"], s["line"], s["lines"], s["multiline"]) for s in e3], [("ex8.goethe", 69, [""], True)])
+        self.assertEqual(self.plates["11-8"]["files"]["ex8.goethe"].split("\n")[67], "      expect: count of RefundRequested(o1) equals 1")
+        a1 = self.plates["11-9"]["slots"]
+        self.assertEqual([(s["file"], s["line"], s["multiline"]) for s in a1], [("ex9.goethe", 5, False)])
+        self.assertEqual(a1[0]["lines"], ["  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 2 in total"])
+        self.assertEqual([p["runs"] for p in (self.plates["11-7"], self.plates["11-8"], self.plates["11-9"])],
+                         [[["check", "place_order.goethe"], ["questions", "place_order.goethe"]],
+                          [["check", "ex8.goethe"], ["questions", "ex8.goethe"]],
+                          [["check", "ex9.goethe"], ["diff", "place_order.goethe", "ex9.goethe"]]])
+
+    def test_the_quiz_sits_under_the_plate_and_does_not_judge(self):
+        """연습 7, 9 의 문항은 도판 바로 아래의 문항 도판이다. 판정표의 값이 모두 null 이어서 문항만으로는 합격도 힌트도 보이지 않는다
+        (합격은 자리의 결과와 함께 보아야 한다). 진행 표시는 위의 살아 있는 도판에 달린다."""
+        for fid, lesson, n in (("fig-11-7", "ex07-fix-a-bad-world", 4), ("fig-11-9", "ex09-loosened-assumption", 16)):
+            end = self.html.index("</figure>", self.html.index(f'id="{fid}"')) + len("</figure>")
+            self.assertTrue(self.html[end:].startswith(f'<figure class="plate lesson" id="{fid}-q" data-quiz="{lesson}"'), fid)
+            self.assertNotIn("<figcaption>", self.html[end:self.html.index("</figure>", end)])
+            table = self.proofs[lesson]["table"]
+            self.assertEqual(len(table), n)
+            self.assertEqual(set(table.values()), {None})
+            self.assertIn(f'id="{fid}" data-src="lessons/{lesson}:', self.html)
+            self.assertRegex(self.html, rf'<figure class="plate"[^>]* id="{fid}"[^>]*data-exercise="{fid[-1]}"')
+        self.assertNotIn('id="fig-11-8-q"', self.html)
+        self.assertEqual(self.html.count('data-quiz="'), 4)
+
+    def test_worker_samples_are_judged_without_the_quiz(self):
+        """워커의 요청에는 문항의 답이 없다. 자체 검사의 견본은 워커가 낼 판정이다: 연습 7 의 모범 답안의 범위는 7-6 이다."""
+        g = self.groups["11-7"]
+        by = {s["id"]: s for s in g["samples"]}
+        self.assertEqual(by["모범 답안"]["expected"]["lesson"]["hint"], "7-6")
+        self.assertNotIn("모범 답안의 범위에 문항 ④", by)   # 자리가 같은 견본은 하나만 싣는다
+        self.assertEqual(len(g["samples"]), 11)
+        self.assertEqual(by["world small 아래에 customer c1 한 줄"]["expected"]["exits"], [2, 2])
+        self.assertIsNone(by["world small 아래에 customer c1 한 줄"]["expected"]["html"]["table"])
+        self.assertEqual(len(self.groups["11-8"]["samples"]), 14)
+        self.assertEqual(len(self.groups["11-9"]["samples"]), 9)
+        # 네이티브에서 약 22초 걸리는 견본은 워커 경로로 다시 돌리지 않고 cut 에 싣는다(자체 검사가 끊기는지를 "기준 넘음"으로 적는다)
+        self.assertEqual(self.groups["11-9"]["cut"], [{"id": "기점 사건을 Submit 으로 바꿈", "is": "9-2", "slots": by_text(
+            "a1", "  A1  PaymentApproved, PaymentDeclined: only after Submit, at most 1 in total")}])
+        self.assertNotIn("cut", self.groups["11-7"])
+        self.assertIn("기점 사건을 Submit 으로 바꿈", [s["name"] for s in self.proofs[WRITING_NAMES[2]]["samples"]])   # 증명에는 있다
+        with tempfile.TemporaryDirectory() as root:
+            j = slots.plate_job(self.plates["11-9"], by_text("a1", "  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 0 in total"), root)
+        self.assertEqual(j["lesson"]["hint"], "9-4")
+
+    def test_shell_commands_make_the_start_files_from_the_originals(self):
+        for name, change, msg in (
+                ("ex07-fix-a-bad-world", lambda l: l["shell"][0].update(cmd="sed -e 's/A x 1/A x 2/' small.world > ex7.world"), "셸 명령"),
+                ("ex09-loosened-assumption", lambda l: l["shell"][0].update(cmd="sed 's/at most 1 in total/at most 2 in total/' place_order.goethe > ex9.goethe"), "셸 명령"),
+                ("ex07-fix-a-bad-world", lambda l: l["wrong"][0]["slots"]["world"].update(edit=[["stock A: on_hand 7", "x"]]), "0번 있습니다"),
+                ("ex07-fix-a-bad-world", lambda l: l["slots"][0].update(after="world small"), "find 와 count, 또는 after"),
+                ("ex08-record-the-answer", lambda l: l["slots"][0].update(after="  E1  trace: Submit(o1)"), "끝 줄"),
+                ("ex09-loosened-assumption", lambda l: l["evidence"][0]["says"].append("없는 줄"), "없는 줄"),
+                ("ex09-loosened-assumption", lambda l: l["quiz"]["items"][1].update(explain='`diff`는 이것을 "강화"로 알립니다.'), "풀이가 인용한 '강화'"),
+                ("ex09-loosened-assumption", lambda l: l["expect"][0]["match"]["slots"].update(a1="모범"), "start, reference"),
+                ("ex07-fix-a-bad-world", lambda l: l["wrong"][-1].update(fires="pass"), "판정이"),
+                ("ex07-fix-a-bad-world", lambda l: l["wrong"][-1].update(browser="slow"), "browser"),
+        ):
+            with self.subTest(name=name, msg=msg):
+                with self.assertRaises(build.BuildError) as cm:
+                    LessonTest.build_variant(self, name, change, "11-" + name[3])
+                self.assertIn(msg, str(cm.exception))
+
+    def test_manuscript_bodies_and_their_blocks(self):
+        """본문 셋은 원고 11절의 연습 6 뒤, 12절 앞에 있고(결정 72의 4, 결정 78의 1), 5장의 행(72–91)과 10절, 11절의 앞 블록의
+        행(283, 315)은 그대로다. 연습 8 의 질문 블록은 검사기의 실제 출력에서 줄 다섯을 그대로 옮긴 것이다."""
+        text = build.read_text(GUIDE_HUMAN)
+        lines = text.split("\n")
+        self.assertTrue(lines[71].startswith("## 5. "))
+        self.assertEqual([no for no, _f in manuscript_fences(text)], [76, 110, 126, 145, 162, 198, 213, 275, 283, 315, 326, 339, 349, 361])
+        block = writing_bodies(text)[1].split("```\n")[1].rstrip("\n").split("\n")
+        q = build.cli_run(build.engine_tree(), {n: example(n) for n in ("place_order.goethe", "commerce.goethe", "small.world")},
+                          [["questions", "place_order.goethe"]])[0]["stdout"].split("\n")
+        k = q.index(block[0])
+        self.assertEqual(q[k:k + 5], block)
+        self.assertNotIn("goethe-output", "\n".join(lines[336:]))
+
+
+def by_text(sid, text):
+    return {sid: {"text": text}}
 
 
 class AuditColumnTest(unittest.TestCase):
@@ -4876,11 +5068,11 @@ class RoundTest(unittest.TestCase):
     def test_contents_lists_the_exercises_and_only_chapter_11_marks_them(self):
         toc = re.search(r'<nav class="toc book-toc".*?</nav>', self.html["index.html"]).group(0)
         got = re.findall(r'<li data-exercise="(\d+)"><a href="ch11.html#fig-11-(\d+)">연습 (\d+)\. ([^<]+)</a></li>', toc)
-        want = [(str(n), str(n), str(n), build.read_lesson(name)["title"]) for n, name in enumerate(LESSON_NAMES[:6], 1)]
+        want = [(str(n), str(n), str(n), build.read_lesson(name)["title"]) for n, name in enumerate(LESSON_NAMES + WRITING_NAMES, 1)]
         self.assertEqual(got, want)
         self.assertIn('<li><a href="ch11.html">11장 연습 문제</a><ol class="exercises">', toc)
         self.assertEqual(re.findall(r'<figure class="plate[^"]*" id="fig-11-(\d+)"[^>]* data-exercise="(\d+)">', self.html["ch11.html"]),
-                         [(str(n), str(n)) for n in range(1, 7)])
+                         [(str(n), str(n)) for n in range(1, 10)])
         self.assertNotIn("data-exercise", self.html["ch04.html"])   # 도판 4-1 은 미리 만져 보는 것뿐이다(설계 6.4절)
         self.assertNotIn("span", toc.split('<ol class="exercises">')[1].split("</ol>")[0])   # ✓ 는 스크립트가 붙인다
 

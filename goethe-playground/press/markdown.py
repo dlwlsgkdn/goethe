@@ -46,7 +46,8 @@
   블록 안까지 어디서든 받지 않는다. CommonMark 가 이 변환기와 다르게 읽기 때문이다. 인라인 코드 밖의 자동 링크(http://,
   www., 전자 우편 주소 따위)와 제목 끝의 '#', 줄이 하나도 없는 코드 블록도 GitHub 이 다르게 찍으므로 멈춘다.
   넓힌 구문에서도 다른 깊이의 제목, '*' 나 '+' 의 목록, 여러 줄 항목, 항목 사이의 빈 줄, '*' 하나나 '***',
-  닫지 않은 강조, 링크, HTML 따위는 모르는 구문이다.
+  닫지 않은 강조, 링크, HTML 따위는 모르는 구문이다. 링크가 될 수 없는 대괄호 한 쌍('[현재 진술]' 꼴. LITERAL_BRACKETS)만은
+  어느 구문에서든 글자 그대로 읽는다.
 
 책 한 벌 (book(text), PG-06a)
   책의 원고(goethe-lang/docs/guide-human.md) 전체를 읽는다. 쪽 머리('# '), 첫 장 앞의 앞붙이, '## <번호>. ' 장(1부터 하나씩),
@@ -86,6 +87,12 @@ UNKNOWN_LINE = [
     (re.compile(r"^ {1,3}\S"), "줄 머리의 공백"),
     (re.compile(r"^ {0,3}(=+|-+) *$"), "밑줄 제목"),
 ]
+
+# 링크가 될 수 없는 대괄호 한 쌍(5단계 PG-07e. 연습 8 의 본문과 힌트가 검사기의 단추 이름 [현재 진술], [변이]를 글자 그대로 옮긴다).
+# 안에 대괄호와 백틱이 없고 바로 뒤에 '(', '[', ':' 가 오지 않는 '[글]' 이다. 이 변환기는 링크의 정의('[글]: 주소')를 읽지 않으므로
+# (그 줄은 ':' 때문에 여전히 멈춘다) CommonMark 와 GitHub 은 이것을 글자 그대로 찍는다. 그 밖의 '[' 와 ']' 는 여전히 모르는 구문이다
+# '[ ]', '[x]', '[X]' 은 목록 항목의 머리에서 GFM 의 할 일 목록(체크 상자)이 되므로 넣지 않는다
+LITERAL_BRACKETS = re.compile(r"\[(?![ xX]?\])[^\[\]`]*[^\[\]`\s][^\[\]`]*\](?![(\[:])")
 
 # 인라인 코드 밖에서 만나면 안 되는 글자 → 구문의 이름. 위에서부터 처음 맞는 것 하나를 알린다.
 UNKNOWN_INLINE = [
@@ -188,8 +195,9 @@ def inline(text, line, strong=False):
             lang = ' lang="en"' if part.isascii() else ""
             out.append(f'<code{lang} translate="no">{html.escape(part, quote=False)}</code>')
             continue
+        bare = LITERAL_BRACKETS.sub("", part)
         for ch, what in UNKNOWN_INLINE:
-            if ch in part and not (strong and ch == "*"):
+            if ch in bare and not (strong and ch == "*"):
                 raise MarkdownError(line, f"모르는 구문입니다 ({what})", text)
         if strong and AUTOLINK.search(part):
             # GitHub 의 GFM 은 이런 글을 저절로 링크로 바꾼다(뒤의 '**' 까지 링크에 넣기도 한다). 인라인 코드로 감싸면 된다
