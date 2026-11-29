@@ -846,7 +846,7 @@ goethe/                        저장소 최상위
   - 레지스트리를 고쳐 적합성 사례의 기대 출력(`--json` 출력에 금지되는 수리가 실린다)이나 `site/`(빌드가 검사기와 `guide-ai.md`를 싣는다)가 바뀌면 같은 PR에서 `--bless`와 다시 찍기로 맞추고, 바뀐 사례와 이유를 PR에 적는다. 이 작업이 말한 자리 밖의 출력이 바뀌면 멈추고 묻는다(§0.4).
   - 문서 출력 검사, `guide-ai.md` §8의 표와 진단 레지스트리의 일치, `scripts/check.sh --full`이 통과한다.
 - **맡는 파일.** §5.3의 C-28 행이다.
-- **지키는 것.** §2의 4(사람의 영역)와 §0.4의 저장소 예시 파일 보호 규칙은 결정 76과 별개로 그대로 둔다(결정 79의 1). 이 작업은 `prototype/`의 예시 어휘·범위 파일과 기능 파일의 `examples`·`approved:` 줄을 고치지 않는다. C 작업이지만 `goethe-playground/`의 `press/test_press.py`와 `docs/design.md`를 고치는 것은 결정 79가 정한 것이므로 §0.4의 "다른 모듈을 고쳐야 할 것 같다"에 걸리지 않는다. 그 밖의 playground 파일을 고쳐야 할 것 같으면 멈춘다.
+- **지키는 것.** `guide-human.md`, `guide-ai.md` §2·§9, `project-session.md`는 §2의 6이 그것을 고치는 일을 맡은 세션만 고친다고 한 문서이고, 이 작업은 결정 79의 1이 그 자리를 맡긴 세션이다. 맡은 자리(위 할 일 1~4) 밖은 고치지 않는다. §2의 4(사람의 영역)와 §0.4의 저장소 예시 파일 보호 규칙은 결정 76과 별개로 그대로 둔다(결정 79의 1). 이 작업은 `prototype/`의 예시 어휘·범위 파일과 기능 파일의 `examples`·`approved:` 줄을 고치지 않는다. C 작업이지만 `goethe-playground/`의 `press/test_press.py`와 `docs/design.md`를 고치는 것은 결정 79가 정한 것이므로 §0.4의 "다른 모듈을 고쳐야 할 것 같다"에 걸리지 않는다. 그 밖의 playground 파일을 고쳐야 할 것 같으면 멈춘다.
 - **상태 칸.** 조각에 `상태: C-28 완료`를 적는다. 조각에는 `## 모듈: goethe-lang` 절과, `test_press.py`나 `site/`나 설계 문서를 고쳤으면 `## 모듈: goethe-playground` 절을 둔다.
 
 ### PG 작업의 읽는 법
@@ -1116,7 +1116,7 @@ PG 작업의 산출물과 완료 조건은 `goethe-playground/docs/design.md` 10
 ### PG-17 흔들리는 시험 `QuestionWatchTest`의 수리
 
 - **정한 것.** 소유자가 2026-11-29에 프로젝트 세션에서 직접 정했다(`decisions.md`의 결정 79의 2. 프로젝트 세션의 권고안을 골랐다). 버린 것은 그대로 두는 것과 5단계 뒤로 미루는 것이다.
-- **사정.** `goethe-playground/press/test_press.py`의 `QuestionWatchTest.test_idle_limit_leaves_room_on_both_sides`는 격리 실행 층(`press/runner.py`)으로 질문 뽑기와 check를 네이티브에서 돌려 진행 알림 사이의 가장 긴 간격, 질문 뽑기 전체, check의 시간을 벽시계로 재고, `build.QUESTION_WATCH`의 정한 시간(`build.question_watch_idle_ms`)이 양쪽에 1.5배의 여유를 남기는지 본다. 묶음 PR #118(3.14 쪽), PG-16b의 PR #120(3.9 쪽, 두 번 잇달아), 묶음 PR #121(3.9 쪽, 두 번 잇달아)의 `scripts/check.sh --full`에서 이 시험 하나만 실패했고, 세 PR은 그 시험이 재는 엔진, 틀, `runner.py`, 검사기를 고치지 않았고, `--full`을 통째로 다시 돌려 통과했다. #120과 #121에서는 그 시험을 혼자 돌리면 통과했다(세 PR의 본문). 시험의 docstring도 넷을 함께 돌릴 때 측정이 흔들려 때때로 실패했다고 적는다.
+- **사정.** `goethe-playground/press/test_press.py`의 `QuestionWatchTest.test_idle_limit_leaves_room_on_both_sides`는 격리 실행 층(`press/runner.py`)으로 질문 뽑기와 check를 네이티브에서 돌려 진행 알림 사이의 가장 긴 간격, 질문 뽑기 전체, check의 시간을 벽시계로 재고, `build.QUESTION_WATCH`의 정한 시간(`build.question_watch_idle_ms`)이 양쪽에 1.5배의 여유를 남기는지 본다. 묶음 PR #118(3.14 쪽), PG-16b의 PR #120(3.9 쪽, 두 번 잇달아), 묶음 PR #121(3.9 쪽, 두 번 잇달아)의 `scripts/check.sh --full`에서 이 시험 하나만 실패했고, #118은 `goethe-playground/`를 고치지 않은 묶음이고 #120과 #121은 그 시험이 재는 엔진, 틀, `runner.py`, 검사기를 고치지 않았으며, 세 PR 모두 `--full`을 통째로 다시 돌려 통과했다. #120과 #121에서는 그 시험을 혼자 돌리면 통과했다(세 PR의 본문). 시험의 docstring도 넷을 함께 돌릴 때 측정이 흔들려 때때로 실패했다고 적는다.
 - **선행.** PG-07f(그 병합과 묶음 뒤에 연다). 차례는 PG-07f의 병합과 묶음, PG-17, PG-07e, C-28, PG-07g다(결정 79의 3. 프로젝트 세션이 정했고 소유자가 바꿀 수 있다). `press/test_press.py`를 고치는 PG-07e, C-28과 함께 열지 않는다(§5.1의 7). goethe-lang의 변경은 필요 없다.
 - **P-20.** 거치지 않는다. 소유자가 직접 정한 유지 작업이다(PG-12와 같은 꼴).
 - **할 일.**
@@ -1224,8 +1224,8 @@ goethe-lang의 작업과 goethe-playground의 작업을 한 표에 놓는다.
 | PG-14 | §4의 PG-14 절의 "맡는 파일(권고)". `guide-ai.md`는 고치지 않는다 |
 | PG-15 | §4의 PG-15 절의 "맡는 파일(권고)" |
 | PG-16a | `goethe-lang/docs/` 아래 한 폴더의 장별 원고와 예시 파일(새로), `goethe-lang/tests/`의 그 시험(새로), 필요하면 `scripts/check.py`의 그 시험을 돌리는 goethe-lang 검사 항목 하나. `goethe-playground/`, `prototype/`, `guide-human.md`, `guide-ai.md`, `cheatsheet.md`, `design.md`는 고치지 않는다(§4의 PG-16 절) |
-| PG-17 | `goethe-playground/press/test_press.py`의 `QuestionWatchTest`, 필요하면 `press/build.py`의 `QUESTION_WATCH`와 `question_watch_idle_ms`(시험이 부를 수 있게 나누는 것). 그리고 PG 작업 모두의 몫(§4의 PG-17 절) |
 | PG-16b | `goethe-playground/press/build.py`의 안내서 쪽 찍기와 차례, `manuscript/imposition.json`의 차례(`contents.others`)에 더하는 안내서 항목(표지 `site/index.html`의 링크), 필요하면 안내서의 조판 지시(`manuscript/` 아래), 필요하면 `press/markdown.py`의 원고가 쓰는 구문, `press/test_press.py`의 그 시험, 필요하면 `static/book.css`의 그 쪽 양식, `goethe-playground/README.md`의 그 쪽 한 줄. 그리고 PG 작업 모두의 몫 |
+| PG-17 | `goethe-playground/press/test_press.py`의 `QuestionWatchTest`, 필요하면 `press/build.py`의 `QUESTION_WATCH`와 `question_watch_idle_ms`(시험이 부를 수 있게 나누는 것). 그리고 PG 작업 모두의 몫(§4의 PG-17 절) |
 | PG 작업 모두 | 자기 PR이 찍은 `site/`, `goethe-playground/docs/measurements/`, `scripts/check.py`의 playground 검사(옛 `ci.yml`의 playground 작업). 그 모듈의 버전과 변경 기록은 조각의 `## 모듈: goethe-playground` 절로 |
 
 여럿이 함께 고치는 파일의 규칙은 넷이다.
