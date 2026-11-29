@@ -3882,6 +3882,32 @@ class SlotSpecimenTest(unittest.TestCase):
             self.assertIn(s, js)
 
 
+def page_font_bytes(record, mono_bytes):
+    """커밋된 site/ 의 쪽마다 받는 글꼴의 바이트 {쪽: 바이트}. 본명조는 unicode-range 가 쪽의 본문 글자에 걸리는 조각이고,
+    book.js 를 싣는 쪽은 그 스크립트의 글과 살아 있는 도판의 견본(engine/selftest.json)의 글자도 더한다(보수적)."""
+    js = {ord(c) for c in build.script_text(build.read_text(os.path.join(build.STATIC, "book.js")))}
+    samples = build.read_json(os.path.join(build.ENGINE_DIR, "selftest.json"))["plates"]
+    live = set()
+    for g in samples:
+        for smp in g["samples"]:
+            live |= {ord(c) for c in build.font_text("\n".join(v for v in smp["expected"]["html"].values() if v))[0]}
+    ranges = [(sl["bytes"], build.parse_ranges(sl["unicodeRange"])) for sl in record["slices"]]
+    out = {}
+    for dirpath, _d, files in os.walk(build.SITE):
+        for fn in files:
+            path = os.path.join(dirpath, fn)
+            if not fn.endswith(".html"):
+                continue
+            text = build.read_text(path)
+            if "static/book.css" not in text:
+                continue
+            chars = {ord(c) for c in build.font_text(text)[0]}
+            if "static/book.js" in text:
+                chars |= js | live
+            out[os.path.relpath(path, build.SITE)] = sum(b for b, r in ranges if r & chars) + mono_bytes
+    return out
+
+
 class FontTest(unittest.TestCase):
     """본명조 조각의 자체 호스팅과 글자 포함 검사(3단계, PG-05d. 설계 3.2절, 8.2절, 8.4절)."""
 
@@ -3918,10 +3944,12 @@ class FontTest(unittest.TestCase):
         for s in self.record["slices"]:
             self.assertRegex(s["file"], self.tool.SLICE_FILE)
             self.assertEqual(s["file"], "noto-serif-kr-%s-wght-normal.woff2" % s["key"])
-        # 3단계 조건 6의 한도(1.5MB)는 쪽이 받는 조각만 센다(selftest_browser.py 가 쪽마다 잰다). 지금은 커밋된 글꼴
-        # 전부가 그 한도 안이라 어느 쪽이든 넘지 않는다. 뒤 단계에서 조각이 늘어 이 줄이 걸리면 쪽마다 잰 값으로 판단한다
+        # 3단계 조건 6의 한도(1.5MB)는 쪽이 받는 조각만 센다(selftest_browser.py 가 쪽마다 잰다). PG-16b 까지는 커밋된 글꼴
+        # 전부가 그 한도 안이어서 전부를 셌다. 언어 안내서의 글자로 조각이 늘어 전부(1,537,812바이트)가 한도를 넘은 뒤로는
+        # 쪽마다 센다: 브라우저는 unicode-range 가 쪽의 본문 글자에 걸리는 조각만 받는다. 고정폭은 두 벌을 늘 센다(보수적)
         mono = sum(f["bytes"] for f in self.mono["faces"].values())
-        self.assertLessEqual(self.record["bytes"] + mono, 1500000)
+        worst = max(page_font_bytes(self.record, mono).items(), key=lambda kv: kv[1])
+        self.assertLessEqual(worst[1], 1500000, worst[0])
 
     def test_font_files_check_hashes_and_css_block(self):
         names = [n for n, _ in build.font_files()]
@@ -4013,7 +4041,12 @@ class FontTest(unittest.TestCase):
         live = []
         chapters = build.build_chapters(live=live)
         js = build.read_text(os.path.join(build.STATIC, "book.js"))
-        self.assertEqual([n for n, _ in build.book_fonts(chapters, live, js)], [n for n, _ in build.font_files()])
+        # build() 처럼 같은 판면의 쪽도 함께 넘긴다. 고정폭 ⏎(KNOWN_FALLBACK)는 언어 안내서의 쪽에만 찍힌다(PG-16b)
+        printed = dict(chapters, **build.build_language())
+        self.assertEqual([n for n, _ in build.book_fonts(printed, live, js)], [n for n, _ in build.font_files()])
+        with self.assertRaises(build.BuildError) as cm:   # 안내서가 빠지면 ⏎ 의 예외가 낡았다고 한다
+            build.book_fonts(chapters, live, js)
+        self.assertIn("'⏎'(U+23CE)는 더는 예외가 아닙니다", str(cm.exception))
         pages, frags, scripts = build.glyph_inputs(chapters, live, js)
         self.assertEqual(sorted(pages), sorted(BOOK_PAGES))   # 책의 쪽 모두(PG-06a)
         # 도판 5-1 의 견본 넷과 연습의 도판(PG-07b)의 견본 열다섯(4-1 둘, 11-2 셋, 11-3 셋, 11-4 넷, 11-6 셋), 감사 열(PG-07c)의 열 넷
@@ -4023,10 +4056,10 @@ class FontTest(unittest.TestCase):
             build.book_fonts(bad, live, js)
         self.assertIn("'뷁'(U+BDC1) · ch05.html", str(cm.exception))
         with self.assertRaises(build.BuildError) as cm:   # ▸ 를 더는 쓰지 않으면 예외를 지우라고 한다
-            build.book_fonts(chapters, live, js.replace("▸", "▶"))
+            build.book_fonts(printed, live, js.replace("▸", "▶"))
         self.assertIn("KNOWN_FALLBACK", str(cm.exception))
         with self.assertRaises(build.BuildError):   # 끝까지 읽지 못한 스크립트
-            build.book_fonts(chapters, live, js + "\nconst broken = `열린 ${x")
+            build.book_fonts(printed, live, js + "\nconst broken = `열린 ${x")
 
     def test_chapter_glyphs_are_all_in_the_committed_fonts(self):
         """찍힌 5장과 살아 있는 도판의 견본, book.js 의 글이 모두 커밋된 글꼴에 있다(빌드가 멈추지 않은 까닭)."""
