@@ -28,9 +28,15 @@ PR 마다는 돌지 않는다(최상위 CONVENTIONS.md 의 "검사").
   8. 스크립트를 끈 브라우저로 책의 쪽 모두를 390, 1024px 폭으로 열어 쪽의 글(제목, 문단, 목록, 표, 원문과 교정지, 도판의
      판정 줄)이 모두 그려지고, 스크립트가 붙이는 것(단추, 읽기 설정)이 없고, 쪽 사이의 고리가 모두 있는 쪽을 가리키는지
      본다(10절 4단계 완료 조건 6. PG-06d).
+  9. 자리의 견본(PG-07a)을 실제 키 입력만으로 다 써 보고, 11장을 처음부터 Tab 으로 지나 연습 2 를 키보드만으로 끝낸다(5단계 조건 6의
+     첫째). 세 브라우저에서 같은 단계를 돈다. macOS 에서는 그 플랫폼의 키로 친다(keys). 조합을 연 채 친 Enter 는 Chromium 에서만 CDP 로
+     실제 조합을 열어 본다(5단계 조건 6의 둘째의 바탕. 합성한 조합 사건은 selftest.html 이 세 브라우저 모두에서 본다. PG-07g).
+
+세 브라우저(5단계 조건 6, PG-07g): --browser 를 chromium, firefox, webkit 으로 바꿔 한 번씩 돌린다. Firefox 와 WebKit 의 실패는
+설계 8.4절대로 기록만 하되, 조건 6의 두 가지(연습 2 를 키보드만으로, 조합 중의 Enter)는 세 브라우저 모두 통과해야 한다(결정 72의 7).
 
 쓰는 법 (Playwright 가 필요합니다. Actions 의 작업은 판을 고정해 설치합니다):
-    pip install playwright==1.59.0 && python3 -m playwright install --with-deps chromium
+    pip install playwright==1.59.0 && python3 -m playwright install --with-deps chromium firefox webkit
     python3 goethe-playground/tools/selftest_browser.py [--browser chromium|firefox|webkit] [--channel chrome] [--short]
 
 하나라도 실패하면 1 로, 브라우저를 띄우지 못하면 2 로 끝난다.
@@ -47,6 +53,17 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.join(os.path.dirname(HERE), "site")
 WIDTHS = [(390, 844), (1024, 768), (1440, 900)]
+MAC = sys.platform == "darwin"
+
+
+def keys(kind):
+    """키보드 확인이 누르는 키(5단계 조건 6의 세 브라우저, PG-07g). Linux 와 Windows 에서는 그대로다. macOS 에서는 셋이 다르다.
+    WebKit(Safari)은 기본 설정에서 Tab 이 글 칸과 고르기 칸에만 가고 단추와 고리를 건너뛰므로 ⌥(Alt)+Tab 으로 옮긴다(Playwright 의
+    시험도 그렇게 한다). Firefox 는 macOS 의 키보드 탐색 설정을 따르므로 띄울 때 accessibility.tabfocus 를 7(모든 것)로 준다(main). 글 칸 안에서 End 와 Ctrl+End 는 커서를 옮기지 않고 스크롤만 하므로 ⌘+→, ⌘+↓ 를 쓴다. 여러 줄 칸의 찍기는
+    macOS 의 단축키인 ⌘+Enter 로 친다(책은 Ctrl+Enter 와 ⌘+Enter 를 함께 받는다. ControlOrMeta 는 macOS 에서 ⌘ 이다)."""
+    alt = "Alt+" if MAC and kind == "webkit" else ""
+    return {"tab": alt + "Tab", "back": alt + "Shift+Tab", "end": "Meta+ArrowRight" if MAC else "End",
+            "doc_end": "Meta+ArrowDown" if MAC else "Control+End", "commit": "ControlOrMeta+Enter"}
 
 
 def free_port():
@@ -290,6 +307,7 @@ def run_book_slots(browser, base, kind):
     out = []
     spec = specimen_data()
     want = {s["id"]: s["expected"]["stdout"] for s in spec["samples"]}
+    k = keys(kind)
     ctx = browser.new_context(viewport={"width": 1024, "height": 768})
     try:
         page = ctx.new_page()
@@ -310,7 +328,7 @@ def run_book_slots(browser, base, kind):
             for _ in range(limit):
                 if page.evaluate("(s) => Boolean(document.activeElement && document.activeElement.matches(s))", sel):
                     return
-                page.keyboard.press("Shift+Tab" if back else "Tab")
+                page.keyboard.press(k["back"] if back else k["tab"])
             raise AssertionError(f"Tab 으로 {sel} 에 닿지 못했습니다")
 
         def item(name, ok, detail):
@@ -337,12 +355,12 @@ def run_book_slots(browser, base, kind):
         tab_to('#fig-s-1 .step[data-step="1"]')
         page.keyboard.press("Space")
         two = settle()
-        page.keyboard.press("Shift+Tab")
+        page.keyboard.press(k["back"])
         page.keyboard.press("Enter")
         settle()
         page.keyboard.press("Enter")
         zero = settle()
-        page.keyboard.press("Tab")
+        page.keyboard.press(k["tab"])
         page.keyboard.press("Space")
         one = settle()
         item("수 자리에서 [+] 와 [-] 를 키보드로 눌러 2, 0, 1 로 바꾼다",
@@ -350,7 +368,7 @@ def run_book_slots(browser, base, kind):
              f"2 {two['proof'] == want['number-2']} · 0 {zero['proof'] == want['number-0']} · 1 {one['state']}")
 
         tab_to('#fig-s-1 textarea[data-slot="text-world"]')
-        page.keyboard.press("End")
+        page.keyboard.press(k["end"])
         page.keyboard.press("Backspace")
         page.keyboard.press("Backspace")
         page.keyboard.press("Enter")
@@ -379,26 +397,30 @@ def run_book_slots(browser, base, kind):
             item(name, mid["seq"] == seq0 and mid["state"] == "print" and "가" in val,
                  f"찍은 수 {mid['seq'] - seq0} · 도판 {mid['state']} · 칸 {val!r}")
         else:
-            out.append({"name": f"자리 키보드: {name}", "ok": True, "detail": "Chromium 에서만 봅니다", "skipped": True})
+            # Firefox 와 WebKit 에는 Playwright 가 입력기의 조합을 여는 길이 없다. 합성한 조합 사건(compositionstart, isComposing,
+            # keyCode 229)의 확인은 selftest.html 의 "한 줄 원문 칸에서 조합 중의 Enter 는 찍지 않고…" 항목이 이 브라우저에서도 본다.
+            # 실제 한글 입력기의 조합은 소유자가 손으로 본다(docs/measurements/2026-11-30-stage5-browsers.md)
+            out.append({"name": f"자리 키보드: {name}", "ok": True, "skipped": True,
+                        "detail": "Chromium 에서만 봅니다. 합성한 조합 사건은 selftest.html 의 항목이 이 브라우저에서도 보고, 실제 입력기는 손으로 봅니다"})
 
         tab_to('#fig-s-1 textarea[data-slot="text-e2"]')
-        page.keyboard.press("Control+End")
+        page.keyboard.press(k["doc_end"])
         seq0 = st()["seq"]
         page.keyboard.press("Enter")
         nl = page.evaluate("document.querySelector('#fig-s-1 textarea[data-slot=\"text-e2\"]').value.endsWith('\\n')") and st()["seq"] == seq0
         page.keyboard.press("Backspace")
         page.keyboard.press("Backspace")
         page.keyboard.type("2")
-        page.keyboard.press("Control+Enter")
+        page.keyboard.press(k["commit"])
         a = settle()
         page.keyboard.press("Backspace")
         page.keyboard.type("1")
-        page.keyboard.press("Tab")
+        page.keyboard.press(k["tab"])
         page.keyboard.press("Enter")
         b = settle()
-        item("여러 줄 원문 칸에서 Enter 는 줄바꿈이고, Ctrl+Enter 와 Tab 으로 간 [찍기] 가 찍는다",
+        item("여러 줄 원문 칸에서 Enter 는 줄바꿈이고, " + ("⌘+Enter" if MAC else "Ctrl+Enter") + " 와 Tab 으로 간 [찍기] 가 찍는다",
              nl and a["proof"] == want["text-e2"] and b["state"] == "print" and b["proof"] == printed,
-             f"줄바꿈 {nl} · Ctrl+Enter {a['proof'] == want['text-e2']} · [찍기] {b['state']}")
+             f"줄바꿈 {nl} · {k['commit']} {a['proof'] == want['text-e2']} · [찍기] {b['state']}")
     except Exception as e:  # noqa: BLE001
         out.append({"name": "자리 키보드", "ok": False, "detail": f"{type(e).__name__}: {e}"[:500]})
     finally:
@@ -782,9 +804,10 @@ def run_lesson_keyboard(browser, base, kind):
         page.wait_for_function("window.book", timeout=30000)
         page.evaluate("() => window.book.ready()")
         sel = '#fig-11-2 button.slot[data-slot="row7"]'
+        tab = keys(kind)["tab"]
         steps = 0
         while not page.evaluate("(s) => Boolean(document.activeElement && document.activeElement.matches(s))", sel):
-            page.keyboard.press("Tab")
+            page.keyboard.press(tab)
             steps += 1
             if steps > 800:
                 raise AssertionError("Tab 으로 연습 2 의 7행 번호에 닿지 못했습니다")
@@ -794,7 +817,7 @@ def run_lesson_keyboard(browser, base, kind):
         hint = page.evaluate("() => window.book.hint('11-2')")
         visible = page.evaluate("() => { const p = document.querySelector('#fig-11-2 p.hint.pass'); return Boolean(p && !p.hidden && p.offsetParent); }")
         out.append({"name": f"연습 2 를 키보드만으로 끝낸다 ({kind}): Tab 으로 7행 번호에 가서 Enter 를 누르면 합격의 문단이 보인다",
-                    "ok": hint == "pass" and visible, "detail": f"Tab {steps}번 · 보인 문단 {hint} · 보임 {visible}"})
+                    "ok": hint == "pass" and visible, "detail": f"{tab} {steps}번 · 보인 문단 {hint} · 보임 {visible}"})
     except Exception as e:  # noqa: BLE001
         out.append({"name": f"연습 2 를 키보드만으로 끝낸다 ({kind})", "ok": False, "detail": f"{type(e).__name__}: {e}"})
     finally:
@@ -818,8 +841,9 @@ def main(argv=None):
     try:
         with serve() as base, sync_playwright() as p:
             kind = getattr(p, args.browser)
+            opts = {"firefox_user_prefs": {"accessibility.tabfocus": 7}} if args.browser == "firefox" and MAC else {}
             try:
-                browser = kind.launch(channel=args.channel) if args.channel else kind.launch()
+                browser = kind.launch(channel=args.channel, **opts) if args.channel else kind.launch(**opts)
             except Exception as e:  # noqa: BLE001
                 print(f"브라우저를 띄우지 못했습니다: {e}")
                 items.append({"name": "브라우저 띄우기", "ok": False, "detail": str(e)[:500]})
