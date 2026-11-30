@@ -348,13 +348,20 @@ def _triage_tables(lines, lo, hi):
     """[lo, hi) 안의 선별 표들의 (머리 위치, 끝 위치).
 
     선별 표는 머리 행에 이름이 '결정'인 열과 이름에 '상태'가 든 열이 있는 표다(발견마다 수용, 보류, 기각을
-    정한 표). 묶음이 옮겨 실은 본문의 결과 표('| 발견 | 실험 | … | 상태 |' 따위)는 '결정' 열이 없어 들지 않는다.
+    정한 표). 묶음이 옮겨 실은 본문의 결과 표('| 발견 | 실험 | … | 상태 |' 따위)는 '결정' 열이 없어 들지 않고,
+    코드 울타리(``` 나 ~~~) 안의 표도 예시이므로 들지 않는다.
     """
     out = []
+    fence = None
     i = lo
     while i < hi:
+        mark = lines[i].lstrip()[:3]
+        if mark in ("```", "~~~") and fence in (None, mark):
+            fence = None if fence else mark
+            i += 1
+            continue
         cells = _cells(lines[i])
-        if cells is None:
+        if cells is None or fence:
             i += 1
             continue
         top = i

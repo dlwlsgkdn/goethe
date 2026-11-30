@@ -808,7 +808,7 @@ class ReleasedTableTest(TempRepo):
 
     def test_pending_row_in_any_status_table_keeps_the_old_rule(self):
         # 옛 규칙이 '(준비 중)' 절에서 찾던 행(이름에 '상태'가 든 열이 있는 표의 행)은 '결정' 열이 없는 표에 있어도
-        # 그대로 그 행을 고친다. 나온 항목에 같은 번호의 행이 있어도 그쪽으로 가지 않는다.
+        # 그대로 그 행을 고친다. 나온 항목에 같은 번호의 행이 있을 때는 다음 시험이 본다.
         self.log(with_pending(CHANGELOG_RELEASED, PENDING_OTHER_TABLES))
         before, after = self.bundle(5)
         self.assertIn("| 5 | 재실험 | 닫힘. 0.1.4(C-01): 결정 76으로 결정 9를 부분 번복함(C-28) |", after)
@@ -818,6 +818,30 @@ class ReleasedTableTest(TempRepo):
         before, after = self.bundle(1)
         self.assertIn("| 1 | 재실험 | 닫힘. 0.1.4(C-01): 결정 76으로", after)
         self.assertIn("| 1 | 하나 | 열림 | 보류 |", after)
+
+    def test_pending_rows_twice_still_stop(self):
+        # 옛 규칙대로 '(준비 중)' 절에 그 행이 여럿이면 멈추고, 나온 항목으로 가지 않는다.
+        self.log(with_pending(CHANGELOG_RELEASED, PENDING_WITH_TABLE.replace(
+            "| 1 | 새 하나 | 열림 | 수용 |", "| 1 | 새 하나 | 열림 | 수용 |\n| 1 | 또 새 하나 | 열림 | 수용 |")))
+        with self.assertRaises(C.Problem) as cm:
+            self.validate(1)
+        self.assertIn("여럿", str(cm.exception))
+        os.remove(os.path.join(self.root, C.FRAG_DIR, "c01-row.md"))
+        with self.assertRaises(C.Problem):
+            self.bundle(1)
+
+    def test_table_in_a_code_fence_of_a_newer_entry_is_skipped(self):
+        # 본문의 코드 블록에 든 선별 표 꼴의 예시는 선별 표가 아니다.
+        fence = "```\n| # | 발견 | 상태 | 결정 |\n| --- | --- | --- | --- |\n| 1 | 예 | 예시 | 예 |\n```\n"
+        for f in (fence, fence.replace("```", "~~~")):
+            self.log(CHANGELOG_RELEASED.replace("예전 항목입니다.\n", "예전 항목입니다.\n\n" + f, 1))
+            self.validate(1)
+            os.remove(os.path.join(self.root, C.FRAG_DIR, "c01-row.md"))
+            before, after = self.bundle(1)
+            self.assert_only_row_changed(
+                before, after, "| 1 | 하나 | 열림 | 보류 |",
+                "| 1 | 하나 | 열림. 0.1.4(C-01): 결정 76으로 결정 9를 부분 번복함(C-28) | 보류 |")
+            C.write(os.path.join(self.root, "mod-a", "VERSION"), "0.1.3\n")
 
     def test_results_table_in_a_newer_entry_is_skipped(self):
         # 묶음이 옮겨 실은 본문의 결과 표는 선별 표가 아니므로, 행이 여럿이거나 칸 수가 어긋나도 건너뛴다.
