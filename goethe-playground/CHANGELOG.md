@@ -2,6 +2,18 @@
 
 버전 규칙과 작업 주기는 저장소 최상위의 [`CONVENTIONS.md`](../CONVENTIONS.md)에 있습니다. 최신 버전이 위에 옵니다.
 
+## 0.1.35 (2026-11-30)
+
+변경 조각 1개를 묶은 버전입니다(`tools/changes.py bundle`). 올림은 묶인 조각 가운데 가장 큰 것을 따라 끝자리입니다.
+
+### C-30: 결정 76에 맞춘 `vocabulary-owner`의 문안과 결정 83, 84의 기록 (PR #138)
+
+- **`site/`.** goethe-lang의 레지스트리와 `syntax.py`(엔진 사본), `guide-ai.md`, 언어 안내서가 바뀌어 다시 찍었습니다. playground 쪽의 같은 뜻의 글은 고치지 않았습니다. `frames/newvocab/card.json`의 문구는 결정 82의 2가 다음 PG 작업에 두었고, `static/workshop.js`의 363행과 `static/workshop.html`의 99행은 PR #133의 목록에 없던 줄(PR #135의 남은 질문)로 C-30의 완료 조건이 이 작업에서 고치지 않는다고 적은 것입니다.
+
+### 묶음 전체
+
+보증의 약화는 없습니다.
+
 ## 0.1.34 (2026-11-30)
 
 변경 조각 1개를 묶은 버전입니다(`tools/changes.py bundle`). 올림은 묶인 조각 가운데 가장 큰 것을 따라 끝자리입니다.
