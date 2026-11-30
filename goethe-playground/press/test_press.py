@@ -1289,8 +1289,9 @@ class NewWritingTest(unittest.TestCase):
             n += len(heads)
         # 도판 5-1, 6-1, 6-2, 8-1 과 부록 나의 아홉 단계, 연습의 도판 여섯(4-1, 11-2~11-6. PG-07b), 감사 열 6-3(PG-07c), 문답 도판 7-1 의
         # 넷(문항마다 하나와, 첫 문항의 [현재 진술]과 [변이] 뒤에 다시 돌린 결과의 것. template 안. PG-07d), 서장 도판의 발췌 다섯
-        # (0-3, 0-4, 0-5 와 0-7 의 둘. PG-07f), 원문 입력의 연습 셋(11-7~11-9. PG-07e. 그 아래의 문항 도판에는 교정지가 없다)
-        self.assertEqual(n, 32)
+        # (0-3, 0-4, 0-5 와 0-7 의 둘. PG-07f), 원문 입력의 연습 셋(11-7~11-9. PG-07e. 그 아래의 문항 도판에는 교정지가 없다)과
+        # 그 셋의 앞서 돈 check 의 교정지 셋(PG-18)
+        self.assertEqual(n, 35)
 
     def test_sheet_3_1_is_the_whole_feature_with_the_questions_of_each_section(self):
         """도판 3-1: 3장의 "열어 놓고 따라 읽습니다" 문단 바로 뒤의 별지. 기능 전문의 조판(결과 없이)과 원문 보기이고, 절마다 원고의
@@ -4134,9 +4135,9 @@ class FontTest(unittest.TestCase):
         pages, frags, scripts = build.glyph_inputs(chapters, live, js)
         self.assertEqual(sorted(pages), sorted(BOOK_PAGES))   # 책의 쪽 모두(PG-06a)
         # 도판 5-1 의 견본 넷과 연습의 도판(PG-07b)의 견본 열다섯(4-1 둘, 11-2 셋, 11-3 셋, 11-4 넷, 11-6 셋), 감사 열(PG-07c)의 열 넷,
-        # 원문 입력의 연습(PG-07e)의 견본 서른넷(11-7 열하나, 11-8 열넷, 11-9 아홉. 자리가 같은 견본은 하나만 싣고, 브라우저의 30초
-        # 제한에 걸리는 견본 하나는 cut 에 따로 싣는다)
-        self.assertEqual(len(frags), 4 + 15 + 4 + 34)
+        # 원문 입력의 연습(PG-07e)의 견본 서른여덟(11-7 열셋, 11-8 열넷, 11-9 열하나. 자리와 문항의 답이 같은 견본은 하나만 싣고,
+        # 작업 전체에 30초를 걸던 때 끊기던 견본 하나는 cut 에 따로 싣는다. PG-18)
+        self.assertEqual(len(frags), 4 + 15 + 4 + 38)
         bad = dict(chapters, **{"ch05.html": chapters["ch05.html"].replace("차례".encode("utf-8"), "차례뷁".encode("utf-8"))})
         with self.assertRaises(build.BuildError) as cm:
             build.book_fonts(bad, live, js)
@@ -4633,7 +4634,8 @@ class WritingLessonTest(unittest.TestCase):
             plate = self.plates[pid]
             self.assertTrue(plate["prior"], pid)
             self.assertEqual(len(plate["printed_prior"]), 1, pid)
-            head = (f'<div class="prior"><p class="ph">교정지 · <code lang="en" translate="no">python3 goethe.py {cmd}</code></p>'
+            head = (f'<div class="prior"><p class="ph">교정지 · <code lang="en" translate="no">python3 goethe.py {cmd}</code>'
+                    ' · <a class="legend" href="reading.html#legend">범례</a></p>'
                     f'<pre class="out" id="fig-{pid}-c1-proof">')
             self.assertEqual(self.html.count(head), 1, pid)
             fig = self.html[self.html.index(f'id="fig-{pid}"'):]

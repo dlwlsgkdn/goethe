@@ -1174,7 +1174,7 @@ def assemble_figure(fid, caption, feat, lines, start, end, parts, argvs, runs, w
                "outside": typeset.outside_line(result, text, fid, parts) if parts else "",
                "proof": typeset.proof_sheet(text, fid)}
     if prior:
-        printed["prior"] = typeset.prior_sheets([(r["argv"], r["stdout"]) for r in runs[:-1]], fid)
+        printed["prior"] = typeset.prior_sheets([(r["argv"], r["stdout"]) for r in runs[:-1]], fid, None, legend)
     out += [printed["verdict"], printed["outside"],
             f'<div class="proof">{proof_head(argvs, legend)}{printed["proof"]}{printed.get("prior", "")}</div>']
     html_ = (f'<figure class="plate" id="{fid}" data-src="{html_escape(show_file)}'
@@ -3419,6 +3419,8 @@ def lesson_plate(les, files, fid, plate_id, where, legend=None, grading=None):
         del plate["runs"]
     elif len(argvs) == 2:
         plate["prior"] = True   # 명령이 둘인 연습(7, 8, 9)은 앞서 돈 명령의 교정지도 싣는다(PG-18. slots.plate_job)
+        if legend:
+            plate["legend"] = legend   # 그 교정지 머리의 범례 고리(워커가 같은 머리를 짓는다)
     if grading is not None:
         plate["grading"] = grading
     with tempfile.TemporaryDirectory(prefix="goethe-plate-") as root:

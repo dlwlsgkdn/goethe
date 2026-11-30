@@ -1414,16 +1414,18 @@ def proof_sheet(text, fig, base=None):
     return f'<pre class="out" id="{fig}-proof">' + "".join(out) + "</pre>"
 
 
-def prior_sheets(prior, fig, bases=None):
+def prior_sheets(prior, fig, bases=None, legend=None):
     """앞서 돈 명령마다의 교정지(명령이 둘인 연습의 도판. PG-18). prior 는 [(argv, 출력)] 이고 bases 는 그 명령들의 인쇄 상태의
-    글이다(주면 달라진 줄에 표시가 붙는다). 도판의 교정지(마지막 명령) 뒤에 div.prior 하나로 놓고, 명령마다 머리(교정지 · 명령)와
-    출력 전문을 싣는다. 머리의 꼴은 도판의 교정지 머리와 같다. 앞선 명령이 없으면 빈 글이다."""
+    글이다(주면 달라진 줄에 표시가 붙는다). 도판의 교정지(마지막 명령) 뒤에 div.prior 하나로 놓고, 명령마다 머리(교정지 · 명령 ·
+    범례)와 출력 전문을 싣는다. 머리의 꼴은 도판의 교정지 머리와 같다(legend 는 범례의 고리. 교정지 머리마다 하나다, 설계 3.4절 4).
+    앞선 명령이 없으면 빈 글이다."""
     if not prior:
         return ""
     out = []
     for k, (argv, text) in enumerate(prior):
         base = bases[k] if bases is not None and k < len(bases) else None
-        out.append(f'<p class="ph">교정지 · <code lang="en" translate="no">{esc("python3 goethe.py " + " ".join(argv))}</code></p>'
+        link = f' · <a class="legend" href="{esc(legend)}">범례</a>' if legend else ""
+        out.append(f'<p class="ph">교정지 · <code lang="en" translate="no">{esc("python3 goethe.py " + " ".join(argv))}</code>{link}</p>'
                    + proof_sheet(text, f"{fig}-c{k + 1}", base))
     return '<div class="prior">' + "".join(out) + "</div>"
 

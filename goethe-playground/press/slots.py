@@ -295,7 +295,7 @@ def load_feature(job_dir, feature):
             del sys.modules[name]
 
 
-def plate_parts(feat, result, text, fig, part, base=None, files=None, prior=None, prior_base=None):
+def plate_parts(feat, result, text, fig, part, base=None, files=None, prior=None, prior_base=None, legend=None):
     """도판의 살아 있는 부분의 HTML. {table, verdict, outside, perror, proof} 이고, prior 를 주면 prior 가 더해진다.
 
     table 은 조판된 표(typeset.lifecycle_table)이고 진술을 읽지 못했으면 None 이다. verdict 는 판정 줄, outside 는 "이 도판
@@ -303,7 +303,7 @@ def plate_parts(feat, result, text, fig, part, base=None, files=None, prior=None
     proof 는 교정지의 pre 다. base(인쇄 상태의 글)를 주면 교정지의 달라진 줄에 표시가 붙는다.
 
     prior 는 앞서 돈 명령들의 [(argv, 출력)] 이다(명령이 둘인 연습의 도판, PG-18). 주면 그 명령마다의 교정지(typeset.prior_sheets)를
-    prior 에 싣는다. prior_base 는 그 명령들의 인쇄 상태의 글이다(달라진 줄의 표시).
+    prior 에 싣는다. prior_base 는 그 명령들의 인쇄 상태의 글이다(달라진 줄의 표시). legend 는 그 머리의 범례 고리다.
 
     files 는 자리를 적용한 원문이다. 해석 오류는 조판하지 않고 그 파일을 고정폭 원문으로 보이므로(설계 3.4절 표의 1) 원문이
     든다. 표는 브라우저가 마지막으로 읽은 판을 흐리게 남긴다."""
@@ -315,7 +315,7 @@ def plate_parts(feat, result, text, fig, part, base=None, files=None, prior=None
         "proof": typeset.proof_sheet(text, fig, base),
     }
     if prior is not None:
-        out["prior"] = typeset.prior_sheets(prior, fig, prior_base)
+        out["prior"] = typeset.prior_sheets(prior, fig, prior_base, legend)
     return out
 
 
@@ -332,7 +332,7 @@ def plate_job(plate, chosen, root="/run", expect=None, quiz=None, progress=None,
     연습의 도판(5단계 PG-07b)은 둘을 더 가질 수 있다. runs 는 한 작업(폴더 하나)에서 차례로 돌릴 명령들이고(없으면 argv
     하나. 도판은 마지막 명령의 결과다), grading 은 연습의 채점이다(press/grade.py 의 verdict). grading 이 있으면 lesson 에
     {pass, hint, fired} 를 싣는다. 채점과 grade 의 sources 는 작업 폴더에서 읽은 진술(feature)의 grade.source_view 다.
-    prior 가 참인 도판(명령이 둘인 연습, PG-18)은 앞서 돈 명령마다의 교정지를 html 의 prior 에 싣는다. printed_prior 는 그
+    prior 가 참인 도판(명령이 둘인 연습, PG-18)은 앞서 돈 명령마다의 교정지를 html 의 prior 에 싣는다. legend 는 그 교정지 머리의 범례 고리이고, printed_prior 는 그
     명령들의 인쇄 상태의 글이다.
 
     quiz 는 정답 대조 문항의 답 {문항: 답} 이다(자리와 문항이 함께 있는 연습 7, 9. PG-18). 채점과 expect 의 평가에 넘긴다.
@@ -373,7 +373,8 @@ def plate_job(plate, chosen, root="/run", expect=None, quiz=None, progress=None,
     base = plate["printed"] if touched else None
     prior = [(r["argv"], r["stdout"]) for r in runs[:-1]] if plate.get("prior") else None
     prior_base = plate.get("printed_prior") if touched else None
-    html = plate_parts(feat, run["result"], run["stdout"], plate["fig"], plate["part"], base, files, prior, prior_base)
+    html = plate_parts(feat, run["result"], run["stdout"], plate["fig"], plate["part"], base, files, prior, prior_base,
+                       plate.get("legend"))
     sources = {plate["feature"]: grade.source_view(feat)} if feat is not None else {}
     out = {"runs": runs, "html": html, "struck": rows,
            "grade": grade.evaluate(expect, runs, sources, quiz) if expect is not None else None, "ms": sum(r["ms"] for r in runs)}
