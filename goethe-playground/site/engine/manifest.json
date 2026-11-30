@@ -175,7 +175,7 @@
   },
   "plates": {
     "file": "plates.json",
-    "sha256": "1423d41e5cfa75ffa7abf6790df1a8d81861518aca63bfcd5c73a9cc88afd721"
+    "sha256": "b08fa22386b5047a209ef3f53246f4b81342a81e44bdb2de4d03541865a651d0"
   },
   "press": {
     "dir": "press",

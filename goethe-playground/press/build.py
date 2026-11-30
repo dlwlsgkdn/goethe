@@ -3076,10 +3076,15 @@ def lesson_state_run(plate, state, root, quiz=None):
     것이어서 도판을 가르지 않는다. printed 는 고친 판의 교정지에 달라진 줄을 표시하는 데만 쓰이고, 자리 없는 판을 처음 돌린 뒤에
     채워진다. quiz 는 워커의 요청에 싣는 문항의 답이다(PG-18)."""
     key = sha256(dump_json({"plate": {k: v for k, v in plate.items() if k not in ("printed", "printed_prior", "states")},
-                            "state": state, "quiz": quiz or {}}))
+                            "state": state}))
     if key not in _LESSON_RUNS:
-        _LESSON_RUNS[key] = slots.plate_job(plate, state, root, quiz=quiz or None)
-    return _LESSON_RUNS[key]
+        _LESSON_RUNS[key] = slots.plate_job(plate, state, root)
+    j = _LESSON_RUNS[key]
+    if not quiz or plate.get("grading") is None:
+        return j
+    # 문항의 답만 다른 조합은 명령을 다시 돌리지 않고 같은 결과를 그 답으로 다시 채점한다(워커의 slots._REUSE 와 같은 셈).
+    # 자리와 문항이 함께 있는 연습의 채점은 진술의 구조({source: …})를 쓰지 않는다(proof_of 가 막는다)
+    return dict(j, lesson=grade.verdict(plate["grading"], j["runs"], None, quiz))
 
 
 def proof_of(les, plate, specs, static_runs, where):
@@ -3412,8 +3417,8 @@ def lesson_plate(les, files, fid, plate_id, where, legend=None, grading=None):
              "files": files, "slots": specs}
     if len(argvs) == 1:
         del plate["runs"]
-    else:
-        plate["prior"] = True   # 앞서 돈 명령마다의 교정지도 싣는다(PG-18. slots.plate_job)
+    elif len(argvs) == 2:
+        plate["prior"] = True   # 명령이 둘인 연습(7, 8, 9)은 앞서 돈 명령의 교정지도 싣는다(PG-18. slots.plate_job)
     if grading is not None:
         plate["grading"] = grading
     with tempfile.TemporaryDirectory(prefix="goethe-plate-") as root:
@@ -3427,7 +3432,7 @@ def lesson_plate(les, files, fid, plate_id, where, legend=None, grading=None):
         if (got["stdout"], got["exit"]) != (cli["stdout"], cli["exit"]) or cli["stderr"]:
             raise BuildError(f"{where}: 격리 실행 층으로 찍은 {cmd} 의 교정지가 CLI 의 출력과 다릅니다.")
     plate["printed"] = runs[-1]["stdout"]
-    if len(runs) > 1:
+    if plate.get("prior"):
         plate["printed_prior"] = [r["stdout"] for r in runs[:-1]]
     lines = files[show["file"]].split("\n")
     heads = feat.section_lines
@@ -3443,7 +3448,7 @@ def lesson_plate(les, files, fid, plate_id, where, legend=None, grading=None):
                   + f' data-slots="{html_escape(json.dumps(marks, ensure_ascii=False, separators=(",", ":")))}"')
     html_, printed = assemble_figure(fid, cap, feat, lines, start, end, ("lifecycle",), argvs, runs, where,
                                      f"lessons/{les['id']}:{show['file']}", live_attrs, blocks=False, legend=legend,
-                                     prior=len(argvs) > 1)
+                                     prior=bool(plate.get("prior")))
     if again["html"] != dict(printed, perror=""):
         diff = [k for k in again["html"] if again["html"].get(k) != dict(printed, perror="").get(k)]
         raise BuildError(f"{where}: 워커가 쓰는 함수로 다시 지은 도판이 인쇄 상태와 다릅니다 ({', '.join(diff)}).")

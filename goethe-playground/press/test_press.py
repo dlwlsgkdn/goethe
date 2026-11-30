@@ -4642,6 +4642,8 @@ class WritingLessonTest(unittest.TestCase):
             pre = fig[fig.index(head) + len(head) - len(f'<pre class="out" id="fig-{pid}-c1-proof">'):]
             self.assertEqual(text_of(pre[:pre.index("</pre>") + 6]), plate["printed_prior"][0], pid)
         self.assertNotIn("prior", self.plates["5-1"])
+        self.assertNotIn("prior", self.plates["11-6"])   # 명령이 다섯인 연습 6 은 그대로다(질문 2 는 명령이 둘인 도판)
+        self.assertNotIn('id="fig-11-6-c1-proof"', self.html)
         world = self.plates["11-7"]["slots"][0]
         lines = list(world["lines"])
         lines[0] = "  stock A: on_hand 1, max_per_line 2"   # 견본 "재고 A 1개"(힌트 7-2: 예시 E1이 "충돌")
