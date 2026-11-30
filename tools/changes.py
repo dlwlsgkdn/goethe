@@ -340,6 +340,47 @@ def pending_section(lines, where):
     return s, e
 
 
+def _section_end(lines, start):
+    return next((j for j in range(start + 1, len(lines)) if lines[j].startswith("## ")), len(lines))
+
+
+def _has_status_table(lines, lo, hi):
+    """[lo, hi) 안에 이름에 '상태'가 든 열이 있는 표(선별 표)가 있는가. find_table_row 가 보는 표와 같다."""
+    for i in range(lo, hi):
+        cells = _cells(lines[i])
+        if cells and (i == lo or _cells(lines[i - 1]) is None) and any("상태" in c for c in cells):
+            return True
+    return False
+
+
+def triage_row(lines, num, where):
+    """조각의 '## 선별 표: <모듈> <num>' 절이 가리키는 행. (행의 위치, 열의 위치).
+
+    '(준비 중)' 절에 선별 표가 있으면 그 절에서만 찾는다. 그 절이 없거나 그 절에 선별 표가 없으면,
+    나온 항목('## X.Y.Z (YYYY-MM-DD)')을 위에서부터(최신 버전이 위에 온다) 보아 그 발견의 행이 있는
+    첫 항목, 곧 가장 최근 항목의 표에서 찾는다(C-29). 어디에도 없거나 한 항목에 여럿이면 멈춘다.
+    """
+    key = str(num)
+    sec = pending_section(lines, where)
+    if sec is not None and _has_status_table(lines, sec[0], sec[1]):
+        found = find_table_row(lines, key, sec[0], sec[1])
+        if len(found) != 1:
+            raise Problem("%s의 '(준비 중)' 절의 선별 표에 발견 %d의 행이 %s" % (
+                where, num, "없습니다" if not found else "여럿입니다"))
+        return found[0]
+    for s, line in enumerate(lines):
+        if not RELEASED.match(line):
+            continue
+        found = find_table_row(lines, key, s, _section_end(lines, s))
+        if len(found) > 1:
+            raise Problem("%s의 %s 항목의 선별 표에 발견 %d의 행이 여럿입니다" % (
+                where, line[3:].split(" ")[0], num))
+        if found:
+            return found[0]
+    raise Problem("%s의 %s 나온 항목의 선별 표 어디에도 발견 %d의 행이 없습니다" % (
+        where, "'(준비 중)' 절에 선별 표가 없고" if sec is not None else "'(준비 중)' 절이 없고", num))
+
+
 def state_targets(root, docs):
     """상태 표의 행이 있는 곳. 작업 ID -> [(문서, 행, 열)]"""
     out = {}
@@ -371,12 +412,10 @@ def validate(root, frags):
                               "정하지 않았습니다(CONVENTIONS.md의 버전 규칙)" % where)
         for mod, num, _ in f.rows:
             path = os.path.join(root, mod, "CHANGELOG.md")
-            lines = read(path).split("\n")
-            sec = pending_section(lines, "%s/CHANGELOG.md" % mod)
-            if sec is None:
-                raise Problem("%s: %s/CHANGELOG.md에 '(준비 중)' 절이 없어 선별 표가 없습니다" % (where, mod))
-            if len(find_table_row(lines, str(num), sec[0], sec[1])) != 1:
-                raise Problem("%s: %s/CHANGELOG.md의 선별 표에 발견 %d의 행이 없습니다" % (where, mod, num))
+            try:
+                triage_row(read(path).split("\n"), num, "%s/CHANGELOG.md" % mod)
+            except Problem as e:
+                raise Problem("%s: %s" % (where, e))
         for path in f.docs:
             if path not in docs:
                 raise Problem("%s: %s는 '문서 버전' 줄이 있는 문서가 아닙니다. 그런 문서: %s"
@@ -530,12 +569,8 @@ def insert_changelog(text, new, date, body, where):
 
 def apply_rows(text, rows, new, where):
     lines = text.split("\n")
-    sec = pending_section(lines, where)
     for f, num, add in rows:
-        found = find_table_row(lines, str(num), sec[0], sec[1]) if sec else []
-        if len(found) != 1:
-            raise Problem("%s: 선별 표에 발견 %d의 행이 없습니다" % (where, num))
-        i, col = found[0]
+        i, col = triage_row(lines, num, where)
         cells = _cells(lines[i])
         cur = cells[col].rstrip()
         sep = " " if cur.endswith(".") else ". "
