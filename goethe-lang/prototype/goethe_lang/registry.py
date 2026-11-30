@@ -364,7 +364,7 @@ entry("define-result", "error", "오류", "정의 {name}: 결과 타입 {result}
       "human-file", "syntax",
       parts={"number": "수", "condition": "조건(yes or no)", "value": "수도 조건도 아닌 값"})
 entry("vocabulary-owner", "error", "오류",
-      "어휘 {name} 의 owner 가 {owner} 입니다. 어휘는 사람이 쓰고 확정하므로 owner: human 이어야 합니다",
+      "어휘 {name} 의 owner 가 {owner} 입니다. 어휘는 사람이 문장마다 확정하므로 owner: human 이어야 합니다",
       "human-file", "syntax")
 entry("effect-twice", "error", "오류",
       "사건 {event} 에 effect: 줄이 둘 이상 있습니다. 사건 하나에는 효과를 하나만 적을 수 있습니다: {text}",

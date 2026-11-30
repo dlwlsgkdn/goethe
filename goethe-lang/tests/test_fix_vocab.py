@@ -137,7 +137,7 @@ class OwnerTest(FixVocab):
         self.use("commerce_owner_robot.goethe")
         code, out = self.check()
         self.assert_error(out, code, "오류: commerce.goethe:1: 어휘 Commerce 의 owner 가 robot 입니다. "
-                                     "어휘는 사람이 쓰고 확정하므로 owner: human 이어야 합니다")
+                                     "어휘는 사람이 문장마다 확정하므로 owner: human 이어야 합니다")
 
     def test_e6_json(self):
         self.use("commerce_owner_robot.goethe")
