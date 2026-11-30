@@ -690,10 +690,10 @@ FRAG_ROW = """작업: C-01
 PENDING_WITHOUT_TABLE = "## 0.2.0 (준비 중)\n\n아직 선별 표가 없습니다.\n\n"
 PENDING_WITH_TABLE = ("## 0.2.0 (준비 중)\n\n"
                       "| # | 발견 | 상태 | 결정 |\n| --- | --- | --- | --- |\n| 1 | 새 하나 | 열림 | 수용 |\n\n")
-# 선별 표가 아닌 표만 있는 '(준비 중)' 절. 결과 표('상태'는 있고 '결정'은 없음), '상태'가 없는 표,
-# '결정'과 '상태'가 머리가 아닌 행에만 있는 표. 셋 다 발견 3의 행을 가졌다.
+# 선별 표가 아닌 표만 있는 '(준비 중)' 절. 결과 표('상태'는 있고 '결정'은 없음. 발견 5의 행),
+# '상태'가 없는 표와 '결정'과 '상태'가 머리가 아닌 행에만 있는 표(둘 다 발견 3의 행).
 PENDING_OTHER_TABLES = ("## 0.2.0 (준비 중)\n\n"
-                        "| 발견 | 실험 | 상태 |\n| --- | --- | --- |\n| 3 | 재실험 | 닫힘 |\n\n"
+                        "| 발견 | 실험 | 상태 |\n| --- | --- | --- |\n| 5 | 재실험 | 닫힘 |\n\n"
                         "| 항목 | 설명 |\n| --- | --- |\n| 3 | 다른 표 |\n\n"
                         "| 항목 | 설명 |\n| --- | --- |\n| 결정 | 0.1.1에서의 상태 |\n| 3 | 셋 |\n\n")
 # 더 새 항목의 본문에 든 결과 표. 발견 1의 행이 둘이고, 발견 3의 행은 칸 안의 '|' 때문에 칸 수가 어긋난다.
@@ -805,6 +805,19 @@ class ReleasedTableTest(TempRepo):
         self.assert_only_row_changed(
             before, after, "| 3 | 셋 | 열림. 다시 돌리지 않음. | 수용 |",
             "| 3 | 셋 | 열림. 다시 돌리지 않음. 0.1.4(C-01): 결정 76으로 결정 9를 부분 번복함(C-28) | 수용 |")
+
+    def test_pending_row_in_any_status_table_keeps_the_old_rule(self):
+        # 옛 규칙이 '(준비 중)' 절에서 찾던 행(이름에 '상태'가 든 열이 있는 표의 행)은 '결정' 열이 없는 표에 있어도
+        # 그대로 그 행을 고친다. 나온 항목에 같은 번호의 행이 있어도 그쪽으로 가지 않는다.
+        self.log(with_pending(CHANGELOG_RELEASED, PENDING_OTHER_TABLES))
+        before, after = self.bundle(5)
+        self.assertIn("| 5 | 재실험 | 닫힘. 0.1.4(C-01): 결정 76으로 결정 9를 부분 번복함(C-28) |", after)
+
+    def test_pending_row_wins_over_a_released_row_with_the_same_number(self):
+        self.log(with_pending(CHANGELOG_RELEASED, PENDING_OTHER_TABLES.replace("| 5 | 재실험 |", "| 1 | 재실험 |")))
+        before, after = self.bundle(1)
+        self.assertIn("| 1 | 재실험 | 닫힘. 0.1.4(C-01): 결정 76으로", after)
+        self.assertIn("| 1 | 하나 | 열림 | 보류 |", after)
 
     def test_results_table_in_a_newer_entry_is_skipped(self):
         # 묶음이 옮겨 실은 본문의 결과 표는 선별 표가 아니므로, 행이 여럿이거나 칸 수가 어긋나도 건너뛴다.

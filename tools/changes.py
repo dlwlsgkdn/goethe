@@ -376,19 +376,23 @@ def _triage_rows(lines, key, lo, hi):
 def triage_row(lines, num, where):
     """조각의 '## 선별 표: <모듈> <num>' 절이 가리키는 행. (행의 위치, 열의 위치).
 
-    선별 표는 _triage_tables 의 것이다. '(준비 중)' 절에 선별 표가 있으면 전처럼 그 절에서만
-    find_table_row 로 찾는다. 그 절이 없거나 그 절에 선별 표가 없으면, 나온 항목('## X.Y.Z (YYYY-MM-DD)')을
-    위에서부터(최신 버전이 위에 온다) 보아 선별 표에 그 발견의 행이 있는 첫 항목, 곧 가장 최근 항목의
-    행을 쓴다(C-29). 선별 표가 아닌 표는 보지 않는다. 어디에도 없거나 한 항목에 여럿이면 멈춘다.
+    '(준비 중)' 절이 있으면 먼저 전처럼 그 절 전체에서 find_table_row 로 찾는다(이름에 '상태'가 든 열이 있는
+    표면 무엇이든). 거기서 행이 나오면 전과 같고, 여럿이면 멈춘다. 행이 없을 때, 그 절에 선별 표
+    (_triage_tables)가 있으면 전처럼 멈춘다. 곧 전에 행을 찾던 경우는 하나도 바뀌지 않는다.
+    그 절이 없거나, 행도 선별 표도 없으면 나온 항목('## X.Y.Z (YYYY-MM-DD)')을 위에서부터(최신 버전이 위에
+    온다) 보아 선별 표에 그 발견의 행이 있는 첫 항목, 곧 가장 최근 항목의 행을 쓴다(C-29). 나온 항목에서는
+    선별 표가 아닌 표(묶음이 옮겨 실은 결과 표 따위)를 보지 않는다. 어디에도 없거나 한 항목에 여럿이면 멈춘다.
     """
     key = str(num)
     sec = pending_section(lines, where)
-    if sec is not None and _triage_tables(lines, sec[0], sec[1]):
+    if sec is not None:
         found = find_table_row(lines, key, sec[0], sec[1])
-        if len(found) != 1:
-            raise Problem("%s의 '(준비 중)' 절의 선별 표에 발견 %d의 행이 %s" % (
-                where, num, "없습니다" if not found else "여럿입니다"))
-        return found[0]
+        if len(found) > 1:
+            raise Problem("%s의 '(준비 중)' 절의 표에 발견 %d의 행이 여럿입니다" % (where, num))
+        if found:
+            return found[0]
+        if _triage_tables(lines, sec[0], sec[1]):
+            raise Problem("%s의 '(준비 중)' 절의 선별 표에 발견 %d의 행이 없습니다" % (where, num))
     for s, line in enumerate(lines):
         if not RELEASED.match(line):
             continue
