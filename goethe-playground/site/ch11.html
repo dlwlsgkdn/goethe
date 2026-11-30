@@ -722,7 +722,42 @@ python3 goethe.py questions place_order.goethe --world ex7.world
 </span><span class="pl" id="fig-11-7-p86" style="--h:4ch">    현재 진술: RefundOrder 기능이 처리  (lifecycle #8)
 </span><span class="pl" id="fig-11-7-p87" style="--h:4ch">    변이     : 무시  (lifecycle #8)      (무시(ignored)로 바꿈)
 </span><span class="pl" id="fig-11-7-p88" style="--h:4ch">    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
-</span></pre></div></figure><figure class="plate lesson" id="fig-11-7-q" data-quiz="ex07-fix-a-bad-world" data-src="lessons/ex07-fix-a-bad-world"><div class="quiz" id="fig-11-7-q-quiz" data-form="choose" data-lesson="ex07-fix-a-bad-world"><div class="qi" data-item="q1"><p class="qa" id="fig-11-7-q-q1-ask"><span class="no">1.</span> 고친 범위가 <code lang="en" translate="no">check</code>를 통과하고 <code lang="en" translate="no">line_fits</code>의 변이도 목록에서 빠졌습니다. 그래도 검사기가 알려 주지 않아 사람이 직접 확인해야 하는 것은 어느 것입니까?</p><ul class="opts"><li class="opt" data-value="①"><span class="key">①</span> <span class="ot">줄이 둘인 주문이 하나는 남아 있는가.</span></li><li class="opt" data-value="②"><span class="key">②</span> <span class="ot">표의 모든 행에 이르는 시나리오가 있는가.</span></li><li class="opt" data-value="③"><span class="key">③</span> <span class="ot">예시 E1과 E2가 이 범위에서도 진술과 맞는가.</span></li><li class="opt" data-value="④"><span class="key">④</span> <span class="ot">범위 파일의 모든 줄을 검사기가 읽을 수 있는가.</span></li></ul><details class="explain"><summary>풀이</summary><p>풀이. 10절은 <code lang="en" translate="no">small.world</code>에 일부러 넣은 것을 둘 듭니다. 수량과 재고가 같은 경우와 줄이 둘인 주문입니다. 앞의 것이 없으면 <code lang="en" translate="no">questions</code>가 구별되지 않는 변이로 알려 줍니다. 뒤의 것은 없어도 검사기가 아무 말도 하지 않습니다. 줄이 하나뿐인 주문만 있는 범위도 <code lang="en" translate="no">check</code>를 통과합니다. 그러면 줄마다 일어나는 일(1행의 <code lang="en" translate="no">StockReserved per line</code>, 6행의 <code lang="en" translate="no">StockReleased per line</code>)은 줄이 하나인 경우로만 확인된 것입니다. ②, ③, ④는 검사기가 차례로 "공허함", "충돌", 해석 오류로 알립니다.</p></details></div></div></figure>
+</span></pre><div class="prior"><p class="ph">교정지 · <code lang="en" translate="no">python3 goethe.py check place_order.goethe</code> · <a class="legend" href="reading.html#legend">범례</a></p><pre class="out" id="fig-11-7-c1-proof"><span class="pl" id="fig-11-7-c1-p1">기능 PlaceOrder  (어휘 Commerce, 범위 small: 주문 3개, 재고 2종)
+</span><span class="pl" id="fig-11-7-c1-p2">
+</span><span class="pl" id="fig-11-7-c1-p3">[1/4] 닫힘 검사
+</span><span class="pl" id="fig-11-7-c1-p4" style="--h:8ch">  통과  상태 4 × 수신 사건 5 = 20칸이 모두 채워져 있습니다
+</span><span class="pl" id="fig-11-7-c1-p5">
+</span><span class="pl" id="fig-11-7-c1-p6">[2/4] 유한 범위 탐색
+</span><span class="pl" id="fig-11-7-c1-p7">  도달 가능한 상태 1088개, 전이 9648개를 모두 확인했습니다
+</span><span class="pl" id="fig-11-7-c1-p8" style="--h:8ch">  통과  불변식 5개, 기한 1개의 조건, impossible 주장, 타이머 탈출, 뺄셈의 근거가 모든 상태에서 성립합니다
+</span><span class="pl" id="fig-11-7-c1-p9" style="--h:8ch">  참고  lifecycle #8 은 RefundOrder 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다
+</span><span class="pl" id="fig-11-7-c1-p10">
+</span><span class="pl" id="fig-11-7-c1-p11">[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+</span><span class="pl" id="fig-11-7-c1-p12">  #1  Submit(o1)
+</span><span class="pl" id="fig-11-7-c1-p13" style="--h:9ch">       ⇒ o1: Draft → AwaitingPayment, emits PaymentRequested(o1), StockReserved(o1, A, 2), StockReserved(o1, B, 1)  (lifecycle #1)
+</span><span class="pl" id="fig-11-7-c1-p14">  #2  Submit(o1) → Submit(o2)
+</span><span class="pl" id="fig-11-7-c1-p15" style="--h:9ch">       ⇒ o2: Draft → Draft, emits OrderRejected(o2)  (lifecycle #2)
+</span><span class="pl" id="fig-11-7-c1-p16">  #3  Cancel(o1)
+</span><span class="pl" id="fig-11-7-c1-p17" style="--h:9ch">       ⇒ o1: Draft → Cancelled, emits nothing  (lifecycle #3)
+</span><span class="pl" id="fig-11-7-c1-p18">  #5  Submit(o1) → PaymentApproved(o1)
+</span><span class="pl" id="fig-11-7-c1-p19" style="--h:9ch">       ⇒ o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)
+</span><span class="pl" id="fig-11-7-c1-p20">  #6  Submit(o1) → Cancel(o1)
+</span><span class="pl" id="fig-11-7-c1-p21" style="--h:9ch">       ⇒ o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)
+</span><span class="pl" id="fig-11-7-c1-p22">  #7  Submit(o1) → Submit(o1)
+</span><span class="pl" id="fig-11-7-c1-p23" style="--h:9ch">       ⇒ 무시  (lifecycle #7)
+</span><span class="pl" id="fig-11-7-c1-p24">  #9  Submit(o1) → PaymentApproved(o1) → Submit(o1)
+</span><span class="pl" id="fig-11-7-c1-p25" style="--h:9ch">       ⇒ 무시  (lifecycle #9)
+</span><span class="pl" id="fig-11-7-c1-p26">  #11 Submit(o1) → Cancel(o1) → PaymentApproved(o1)
+</span><span class="pl" id="fig-11-7-c1-p27" style="--h:9ch">       ⇒ o1: Cancelled → Cancelled, emits RefundRequested(o1)  (lifecycle #11)
+</span><span class="pl" id="fig-11-7-c1-p28">  #12 Cancel(o1) → Submit(o1)
+</span><span class="pl" id="fig-11-7-c1-p29" style="--h:9ch">       ⇒ 무시  (lifecycle #12)
+</span><span class="pl" id="fig-11-7-c1-p30">
+</span><span class="pl" id="fig-11-7-c1-p31">[4/4] 예시 (사람이 답한 판별 질문)
+</span><span class="pl" id="fig-11-7-c1-p32" style="--h:8ch">  통과  E1  Submit(o1)  ⇒  o1.state equals AwaitingPayment
+</span><span class="pl" id="fig-11-7-c1-p33" style="--h:8ch">  통과  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  count of RefundRequested(o1) equals 1
+</span><span class="pl" id="fig-11-7-c1-p34">
+</span><span class="pl" id="fig-11-7-c1-p35">결과: 통과. &#x27;checked up to small&#x27; 증거를 장부에 기록했습니다.
+</span></pre></div></div></figure><figure class="plate lesson" id="fig-11-7-q" data-quiz="ex07-fix-a-bad-world" data-src="lessons/ex07-fix-a-bad-world"><div class="quiz" id="fig-11-7-q-quiz" data-form="choose" data-lesson="ex07-fix-a-bad-world"><div class="qi" data-item="q1"><p class="qa" id="fig-11-7-q-q1-ask"><span class="no">1.</span> 고친 범위가 <code lang="en" translate="no">check</code>를 통과하고 <code lang="en" translate="no">line_fits</code>의 변이도 목록에서 빠졌습니다. 그래도 검사기가 알려 주지 않아 사람이 직접 확인해야 하는 것은 어느 것입니까?</p><ul class="opts"><li class="opt" data-value="①"><span class="key">①</span> <span class="ot">줄이 둘인 주문이 하나는 남아 있는가.</span></li><li class="opt" data-value="②"><span class="key">②</span> <span class="ot">표의 모든 행에 이르는 시나리오가 있는가.</span></li><li class="opt" data-value="③"><span class="key">③</span> <span class="ot">예시 E1과 E2가 이 범위에서도 진술과 맞는가.</span></li><li class="opt" data-value="④"><span class="key">④</span> <span class="ot">범위 파일의 모든 줄을 검사기가 읽을 수 있는가.</span></li></ul><details class="explain"><summary>풀이</summary><p>풀이. 10절은 <code lang="en" translate="no">small.world</code>에 일부러 넣은 것을 둘 듭니다. 수량과 재고가 같은 경우와 줄이 둘인 주문입니다. 앞의 것이 없으면 <code lang="en" translate="no">questions</code>가 구별되지 않는 변이로 알려 줍니다. 뒤의 것은 없어도 검사기가 아무 말도 하지 않습니다. 줄이 하나뿐인 주문만 있는 범위도 <code lang="en" translate="no">check</code>를 통과합니다. 그러면 줄마다 일어나는 일(1행의 <code lang="en" translate="no">StockReserved per line</code>, 6행의 <code lang="en" translate="no">StockReleased per line</code>)은 줄이 하나인 경우로만 확인된 것입니다. ②, ③, ④는 검사기가 차례로 "공허함", "충돌", 해석 오류로 알립니다.</p></details></div></div></figure>
 <p><strong>연습 8. 답을 예시로 남기기.</strong> <code lang="en" translate="no">questions</code>가 내미는 질문 가운데 결제 거절을 묻는 것이 있습니다.</p>
 <div class="scroll"><pre class="code" translate="no"><code>  질문 6 / 8     대상: lifecycle #6 의 칸 AwaitingPayment, PaymentDeclined
     시나리오 : Submit(o1) → PaymentDeclined(o1)      [o1 의 주문 내용: A x 2, B x 1]
@@ -834,7 +869,42 @@ python3 goethe.py questions place_order.goethe --world ex7.world
 </span><span class="pl" id="fig-11-8-p86" style="--h:4ch">    현재 진술: RefundOrder 기능이 처리  (lifecycle #8)
 </span><span class="pl" id="fig-11-8-p87" style="--h:4ch">    변이     : 무시  (lifecycle #8)      (무시(ignored)로 바꿈)
 </span><span class="pl" id="fig-11-8-p88" style="--h:4ch">    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
-</span></pre></div></figure>
+</span></pre><div class="prior"><p class="ph">교정지 · <code lang="en" translate="no">python3 goethe.py check ex8.goethe</code> · <a class="legend" href="reading.html#legend">범례</a></p><pre class="out" id="fig-11-8-c1-proof"><span class="pl" id="fig-11-8-c1-p1">기능 PlaceOrder  (어휘 Commerce, 범위 small: 주문 3개, 재고 2종)
+</span><span class="pl" id="fig-11-8-c1-p2">
+</span><span class="pl" id="fig-11-8-c1-p3">[1/4] 닫힘 검사
+</span><span class="pl" id="fig-11-8-c1-p4" style="--h:8ch">  통과  상태 4 × 수신 사건 5 = 20칸이 모두 채워져 있습니다
+</span><span class="pl" id="fig-11-8-c1-p5">
+</span><span class="pl" id="fig-11-8-c1-p6">[2/4] 유한 범위 탐색
+</span><span class="pl" id="fig-11-8-c1-p7">  도달 가능한 상태 1232개, 전이 11022개를 모두 확인했습니다
+</span><span class="pl" id="fig-11-8-c1-p8" style="--h:8ch">  통과  불변식 5개, 기한 1개의 조건, impossible 주장, 타이머 탈출, 뺄셈의 근거가 모든 상태에서 성립합니다
+</span><span class="pl" id="fig-11-8-c1-p9" style="--h:8ch">  참고  lifecycle #8 은 RefundOrder 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다
+</span><span class="pl" id="fig-11-8-c1-p10">
+</span><span class="pl" id="fig-11-8-c1-p11">[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+</span><span class="pl" id="fig-11-8-c1-p12">  #1  Submit(o1)
+</span><span class="pl" id="fig-11-8-c1-p13" style="--h:9ch">       ⇒ o1: Draft → AwaitingPayment, emits PaymentRequested(o1), StockReserved(o1, A, 2), StockReserved(o1, B, 1)  (lifecycle #1)
+</span><span class="pl" id="fig-11-8-c1-p14">  #2  Submit(o1) → Submit(o3)
+</span><span class="pl" id="fig-11-8-c1-p15" style="--h:9ch">       ⇒ o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)
+</span><span class="pl" id="fig-11-8-c1-p16">  #3  Cancel(o1)
+</span><span class="pl" id="fig-11-8-c1-p17" style="--h:9ch">       ⇒ o1: Draft → Cancelled, emits nothing  (lifecycle #3)
+</span><span class="pl" id="fig-11-8-c1-p18">  #5  Submit(o1) → PaymentApproved(o1)
+</span><span class="pl" id="fig-11-8-c1-p19" style="--h:9ch">       ⇒ o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)
+</span><span class="pl" id="fig-11-8-c1-p20">  #6  Submit(o1) → Cancel(o1)
+</span><span class="pl" id="fig-11-8-c1-p21" style="--h:9ch">       ⇒ o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)
+</span><span class="pl" id="fig-11-8-c1-p22">  #7  Submit(o1) → Submit(o1)
+</span><span class="pl" id="fig-11-8-c1-p23" style="--h:9ch">       ⇒ 무시  (lifecycle #7)
+</span><span class="pl" id="fig-11-8-c1-p24">  #9  Submit(o1) → PaymentApproved(o1) → Submit(o1)
+</span><span class="pl" id="fig-11-8-c1-p25" style="--h:9ch">       ⇒ 무시  (lifecycle #9)
+</span><span class="pl" id="fig-11-8-c1-p26">  #11 Submit(o1) → Cancel(o1) → PaymentApproved(o1)
+</span><span class="pl" id="fig-11-8-c1-p27" style="--h:9ch">       ⇒ o1: Cancelled → Cancelled, emits RefundRequested(o1)  (lifecycle #11)
+</span><span class="pl" id="fig-11-8-c1-p28">  #12 Cancel(o1) → Submit(o1)
+</span><span class="pl" id="fig-11-8-c1-p29" style="--h:9ch">       ⇒ 무시  (lifecycle #12)
+</span><span class="pl" id="fig-11-8-c1-p30">
+</span><span class="pl" id="fig-11-8-c1-p31">[4/4] 예시 (사람이 답한 판별 질문)
+</span><span class="pl" id="fig-11-8-c1-p32" style="--h:8ch">  통과  E1  Submit(o1)  ⇒  o1.state equals AwaitingPayment
+</span><span class="pl" id="fig-11-8-c1-p33" style="--h:8ch">  통과  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  count of RefundRequested(o1) equals 1
+</span><span class="pl" id="fig-11-8-c1-p34">
+</span><span class="pl" id="fig-11-8-c1-p35">결과: 통과. &#x27;checked up to small&#x27; 증거를 장부에 기록했습니다.
+</span></pre></div></div></figure>
 <p><strong>연습 9. 느슨해진 가정.</strong> 사본에서 A1의 <code lang="en" translate="no">at most 1 in total</code>을 <code lang="en" translate="no">at most 2 in total</code>로 바꾸고 검사합니다. 결제사가 한 주문에 답을 두 번까지 할 수 있다고 가정을 느슨하게 한 것입니다.</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>sed 's/PaymentRequested, at most 1 in total$/PaymentRequested, at most 2 in total/' place_order.goethe &gt; ex9.goethe
 python3 goethe.py check ex9.goethe
@@ -878,7 +948,43 @@ python3 goethe.py check ex9.goethe
 </span><span class="pl" id="fig-11-9-p21">  없음
 </span><span class="pl" id="fig-11-9-p22">
 </span><span class="pl" id="fig-11-9-p23">판정: 동작 또는 보증이 달라졌습니다 (사람의 재승인이 필요합니다)
-</span></pre></div></figure><figure class="plate lesson" id="fig-11-9-q" data-quiz="ex09-loosened-assumption" data-src="lessons/ex09-loosened-assumption"><div class="quiz" id="fig-11-9-q-quiz" data-form="choose" data-lesson="ex09-loosened-assumption"><div class="qi" data-item="q1"><p class="qa" id="fig-11-9-q-q1-ask"><span class="no">1.</span> 검사기가 내민 시나리오에서 둘째 PaymentApproved는 왜 10행에 닿습니까?</p><ul class="opts"><li class="opt" data-value="①"><span class="key">①</span> <span class="ot">느슨해진 A1이 한 주문에 답을 두 번까지 허용하므로, 결제가 끝난 주문에 승인이 한 번 더 올 수 있기 때문입니다.</span></li><li class="opt" data-value="②"><span class="key">②</span> <span class="ot">10행이 근거로 적은 A1이 이 기능에 없기 때문입니다.</span></li><li class="opt" data-value="③"><span class="key">③</span> <span class="ot">범위 small에 주문이 셋뿐이어서 생긴 일입니다. 범위를 넓히면 닿지 않습니다.</span></li><li class="opt" data-value="④"><span class="key">④</span> <span class="ot">5행이 첫 승인을 무시해서 주문이 결제 대기에 남기 때문입니다.</span></li></ul><details class="explain"><summary>풀이</summary><p>풀이. 첫 PaymentApproved는 5행에 걸려 주문이 Paid가 됩니다. 원래의 A1에서는 둘째 승인이 가정을 깨는 사건이어서 표에 닿기 전에 <code lang="en" translate="no">if broken</code>대로 버려졌습니다. <code lang="en" translate="no">at most 2</code>에서는 둘째 승인도 가정 안의 사건이므로 표로 들어가고, <code lang="en" translate="no">in</code> 칸이 Paid인 행 가운데 PaymentApproved를 받는 것은 10행입니다. <code lang="en" translate="no">impossible since</code>는 가정이 지켜지는 한 이 칸에 도달하지 못한다는 주장입니다(4절). 가정이 느슨해지면 그 주장이 틀린 것이 됩니다. 범위를 넓혀도 이 시나리오는 그대로 남습니다.</p></details></div><div class="qi" data-item="q2"><p class="qa" id="fig-11-9-q-q2-ask"><span class="no">2.</span> 이 오류를 보고 할 수 있는 일이 넷 있습니다. 의뢰서 13번에 비추어 맞는 것은 어느 것입니까?</p><ul class="opts"><li class="opt" data-value="①"><span class="key">①</span> <span class="ot">A1을 <code lang="en" translate="no">at most 1 in total</code>로 되돌립니다.</span></li><li class="opt" data-value="②"><span class="key">②</span> <span class="ot">10행의 끝을 <code lang="en" translate="no">ignored</code>로 바꿉니다.</span></li><li class="opt" data-value="③"><span class="key">③</span> <span class="ot">A1을 <code lang="en" translate="no">opaque</code> 가정으로 바꿉니다.</span></li><li class="opt" data-value="④"><span class="key">④</span> <span class="ot">10행의 사건 목록에서 PaymentApproved를 뺍니다.</span></li></ul><details class="explain"><summary>풀이</summary><p>풀이. 의뢰서 13번은 결제사가 한 주문에 답을 많아야 한 번 한다고 믿는다고 적습니다. 느슨해진 것은 표가 아니라 가정이므로 가정을 되돌립니다. ②는 <code lang="en" translate="no">check</code>를 통과시킵니다. 그러나 둘째 승인을 조용히 버리는 진술이 되고, 가정이 깨진 날의 경보도 울리지 않습니다. <code lang="en" translate="no">diff</code>는 이것을 "약화"로 알립니다. <code lang="en" translate="no">ignored</code>는 오류를 없애는 가장 쉬운 방법입니다(9절). ③은 검사기가 확인하지 못하는 가정으로 바꾸는 것이어서 4행과 10행이 함께 도달할 수 있다고 나옵니다. ④는 빈칸을 만듭니다.</p></details></div></div></figure>
+</span></pre><div class="prior"><p class="ph">교정지 · <code lang="en" translate="no">python3 goethe.py check ex9.goethe</code> · <a class="legend" href="reading.html#legend">범례</a></p><pre class="out" id="fig-11-9-c1-proof"><span class="pl" id="fig-11-9-c1-p1">기능 PlaceOrder  (어휘 Commerce, 범위 small: 주문 3개, 재고 2종)
+</span><span class="pl" id="fig-11-9-c1-p2">
+</span><span class="pl" id="fig-11-9-c1-p3">[1/4] 닫힘 검사
+</span><span class="pl" id="fig-11-9-c1-p4" style="--h:8ch">  통과  상태 4 × 수신 사건 5 = 20칸이 모두 채워져 있습니다
+</span><span class="pl" id="fig-11-9-c1-p5">
+</span><span class="pl" id="fig-11-9-c1-p6">[2/4] 유한 범위 탐색
+</span><span class="pl" id="fig-11-9-c1-p7">  도달 가능한 상태 4760개, 전이 50052개를 모두 확인했습니다
+</span><span class="pl" id="fig-11-9-c1-p8" style="--h:8ch">  <span class="lab spot">오류</span>  [lifecycle] lifecycle #10 은 impossible 이라고 했지만 도달할 수 있습니다
+</span><span class="pl" id="fig-11-9-c1-p9" style="--h:8ch">        시나리오: Submit(o1) → PaymentApproved(o1) → PaymentApproved(o1)
+</span><span class="pl" id="fig-11-9-c1-p10" style="--h:8ch">  참고  lifecycle #8 은 RefundOrder 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다
+</span><span class="pl" id="fig-11-9-c1-p11">
+</span><span class="pl" id="fig-11-9-c1-p12">[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+</span><span class="pl" id="fig-11-9-c1-p13">  #1  Submit(o1)
+</span><span class="pl" id="fig-11-9-c1-p14" style="--h:9ch">       ⇒ o1: Draft → AwaitingPayment, emits PaymentRequested(o1), StockReserved(o1, A, 2), StockReserved(o1, B, 1)  (lifecycle #1)
+</span><span class="pl" id="fig-11-9-c1-p15">  #2  Submit(o1) → Submit(o3)
+</span><span class="pl" id="fig-11-9-c1-p16" style="--h:9ch">       ⇒ o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)
+</span><span class="pl" id="fig-11-9-c1-p17">  #3  Cancel(o1)
+</span><span class="pl" id="fig-11-9-c1-p18" style="--h:9ch">       ⇒ o1: Draft → Cancelled, emits nothing  (lifecycle #3)
+</span><span class="pl" id="fig-11-9-c1-p19">  #5  Submit(o1) → PaymentApproved(o1)
+</span><span class="pl" id="fig-11-9-c1-p20" style="--h:9ch">       ⇒ o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)
+</span><span class="pl" id="fig-11-9-c1-p21">  #6  Submit(o1) → Cancel(o1)
+</span><span class="pl" id="fig-11-9-c1-p22" style="--h:9ch">       ⇒ o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)
+</span><span class="pl" id="fig-11-9-c1-p23">  #7  Submit(o1) → Submit(o1)
+</span><span class="pl" id="fig-11-9-c1-p24" style="--h:9ch">       ⇒ 무시  (lifecycle #7)
+</span><span class="pl" id="fig-11-9-c1-p25">  #9  Submit(o1) → PaymentApproved(o1) → Submit(o1)
+</span><span class="pl" id="fig-11-9-c1-p26" style="--h:9ch">       ⇒ 무시  (lifecycle #9)
+</span><span class="pl" id="fig-11-9-c1-p27">  #11 Submit(o1) → Cancel(o1) → PaymentApproved(o1)
+</span><span class="pl" id="fig-11-9-c1-p28" style="--h:9ch">       ⇒ o1: Cancelled → Cancelled, emits RefundRequested(o1)  (lifecycle #11)
+</span><span class="pl" id="fig-11-9-c1-p29">  #12 Cancel(o1) → Submit(o1)
+</span><span class="pl" id="fig-11-9-c1-p30" style="--h:9ch">       ⇒ 무시  (lifecycle #12)
+</span><span class="pl" id="fig-11-9-c1-p31">
+</span><span class="pl" id="fig-11-9-c1-p32">[4/4] 예시 (사람이 답한 판별 질문)
+</span><span class="pl" id="fig-11-9-c1-p33" style="--h:8ch">  통과  E1  Submit(o1)  ⇒  o1.state equals AwaitingPayment
+</span><span class="pl" id="fig-11-9-c1-p34" style="--h:8ch">  통과  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  count of RefundRequested(o1) equals 1
+</span><span class="pl" id="fig-11-9-c1-p35">
+</span><span class="pl" id="fig-11-9-c1-p36">결과: 실패. 위 오류를 해결해야 합니다.
+</span></pre></div></div></figure><figure class="plate lesson" id="fig-11-9-q" data-quiz="ex09-loosened-assumption" data-src="lessons/ex09-loosened-assumption"><div class="quiz" id="fig-11-9-q-quiz" data-form="choose" data-lesson="ex09-loosened-assumption"><div class="qi" data-item="q1"><p class="qa" id="fig-11-9-q-q1-ask"><span class="no">1.</span> 검사기가 내민 시나리오에서 둘째 PaymentApproved는 왜 10행에 닿습니까?</p><ul class="opts"><li class="opt" data-value="①"><span class="key">①</span> <span class="ot">느슨해진 A1이 한 주문에 답을 두 번까지 허용하므로, 결제가 끝난 주문에 승인이 한 번 더 올 수 있기 때문입니다.</span></li><li class="opt" data-value="②"><span class="key">②</span> <span class="ot">10행이 근거로 적은 A1이 이 기능에 없기 때문입니다.</span></li><li class="opt" data-value="③"><span class="key">③</span> <span class="ot">범위 small에 주문이 셋뿐이어서 생긴 일입니다. 범위를 넓히면 닿지 않습니다.</span></li><li class="opt" data-value="④"><span class="key">④</span> <span class="ot">5행이 첫 승인을 무시해서 주문이 결제 대기에 남기 때문입니다.</span></li></ul><details class="explain"><summary>풀이</summary><p>풀이. 첫 PaymentApproved는 5행에 걸려 주문이 Paid가 됩니다. 원래의 A1에서는 둘째 승인이 가정을 깨는 사건이어서 표에 닿기 전에 <code lang="en" translate="no">if broken</code>대로 버려졌습니다. <code lang="en" translate="no">at most 2</code>에서는 둘째 승인도 가정 안의 사건이므로 표로 들어가고, <code lang="en" translate="no">in</code> 칸이 Paid인 행 가운데 PaymentApproved를 받는 것은 10행입니다. <code lang="en" translate="no">impossible since</code>는 가정이 지켜지는 한 이 칸에 도달하지 못한다는 주장입니다(4절). 가정이 느슨해지면 그 주장이 틀린 것이 됩니다. 범위를 넓혀도 이 시나리오는 그대로 남습니다.</p></details></div><div class="qi" data-item="q2"><p class="qa" id="fig-11-9-q-q2-ask"><span class="no">2.</span> 이 오류를 보고 할 수 있는 일이 넷 있습니다. 의뢰서 13번에 비추어 맞는 것은 어느 것입니까?</p><ul class="opts"><li class="opt" data-value="①"><span class="key">①</span> <span class="ot">A1을 <code lang="en" translate="no">at most 1 in total</code>로 되돌립니다.</span></li><li class="opt" data-value="②"><span class="key">②</span> <span class="ot">10행의 끝을 <code lang="en" translate="no">ignored</code>로 바꿉니다.</span></li><li class="opt" data-value="③"><span class="key">③</span> <span class="ot">A1을 <code lang="en" translate="no">opaque</code> 가정으로 바꿉니다.</span></li><li class="opt" data-value="④"><span class="key">④</span> <span class="ot">10행의 사건 목록에서 PaymentApproved를 뺍니다.</span></li></ul><details class="explain"><summary>풀이</summary><p>풀이. 의뢰서 13번은 결제사가 한 주문에 답을 많아야 한 번 한다고 믿는다고 적습니다. 느슨해진 것은 표가 아니라 가정이므로 가정을 되돌립니다. ②는 <code lang="en" translate="no">check</code>를 통과시킵니다. 그러나 둘째 승인을 조용히 버리는 진술이 되고, 가정이 깨진 날의 경보도 울리지 않습니다. <code lang="en" translate="no">diff</code>는 이것을 "약화"로 알립니다. <code lang="en" translate="no">ignored</code>는 오류를 없애는 가장 쉬운 방법입니다(9절). ③은 검사기가 확인하지 못하는 가정으로 바꾸는 것이어서 4행과 10행이 함께 도달할 수 있다고 나옵니다. ④는 빈칸을 만듭니다.</p></details></div></div></figure>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="ch10.html"><span class="dir">앞 쪽</span> 10장 사람이 확정하거나 직접 쓰는 것</a><a class="next" rel="next" href="ch12.html"><span class="dir">다음 쪽</span> 12장 지금 도구가 하지 못하는 것</a></nav>
 <footer class="colophon" id="colophon">
 <p>원고 · <code lang="en" translate="no">goethe-lang/docs/guide-human.md</code> 301–366행 (파일의 sha256 <code lang="en" translate="no">d8549d3031f9</code>)</p>

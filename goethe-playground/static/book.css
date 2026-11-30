@@ -413,6 +413,8 @@ details.srcview[open] > summary { margin-bottom: 6px; }
 .proof { margin: 16px 0 0; padding-top: 6px; border-top: 1px solid var(--rule); }
 .proof .ph { margin: 0 0 6px; font-size: 14px; color: var(--sub); }
 .proof .ph code { font-size: 13px; }
+/* 앞서 돈 명령의 교정지(명령이 둘인 연습의 도판. PG-18). 도판의 교정지 뒤에 같은 꼴로 잇는다 */
+.proof > .prior > .ph { margin-top: 14px; }
 pre.out { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
 pre.out .pl { display: block; padding-left: calc(var(--h, 2ch) + 6px); text-indent: calc(-1 * var(--h, 2ch)); border-left: 3px solid transparent; margin-left: -9px; }
 pre.out .pl.chg { border-left-color: var(--ink); }

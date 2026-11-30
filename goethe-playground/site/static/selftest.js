@@ -1283,7 +1283,7 @@ async function lessonChecks(fidelity, proofsData) {
         continue;
       }
       for (const s of g.samples) {
-        const r = await api.job(g.plate, s.slots, s.expect);
+        const r = await api.job(g.plate, s.slots, s.expect, s.quiz);
         const res = r.result;
         const e = s.expected;
         const diffs = [];
@@ -1293,7 +1293,7 @@ async function lessonChecks(fidelity, proofsData) {
           const exits = res.runs.map((x) => x.exit);
           if (JSON.stringify(exits) !== JSON.stringify(e.exits)) diffs.push(`종료 ${exits} (기대 ${e.exits})`);
           if (last.stdout !== e.stdout) diffs.push("교정지의 글: " + firstDiff(last.stdout, e.stdout));
-          for (const k of ["table", "verdict", "outside", "proof"]) if (res.html[k] !== e.html[k]) diffs.push(`${k}: ` + firstDiff(String(res.html[k]), String(e.html[k])));
+          for (const k of ["table", "verdict", "outside", "proof", "prior"]) if (res.html[k] !== e.html[k]) diffs.push(`${k}: ` + firstDiff(String(res.html[k]), String(e.html[k])));
           if (res.grade !== true) diffs.push(`채점 ${res.grade}`);
           const sameLesson = (a, b) => (!a && !b) || (a && b && a.pass === b.pass && a.hint === b.hint && JSON.stringify(a.fired) === JSON.stringify(b.fired));
           if (!sameLesson(res.lesson, e.lesson)) diffs.push(`판정 ${JSON.stringify(res.lesson)} (기대 ${JSON.stringify(e.lesson)})`);
@@ -1503,10 +1503,11 @@ async function dialogueChecks(fidelity) {
 // ───────────────────────── 책: 원문 입력으로 쓰는 연습 (5단계, PG-07e) ─────────────────────────
 //
 // 11장의 연습 7~9(도판 11-7, 11-8, 11-9). 견본마다 워커 경로로 다시 돌린 결과는 lessonChecks 가 본다(설계 8.4절 selftest 의 (나)).
-// 여기서는 (가) 인쇄 상태의 교정지와 힌트가 빌드의 시작 상태와 같은지, 원문 칸에 모범 답안을 실제로 써서 찍으면(여러 줄은
-// Ctrl+Enter, 한 줄은 Enter) 워커가 낸 판정의 문단이 보이는지(5단계 조건 2의 연습 7, 8, 9), 원문 그대로 다시 찍으면 인쇄 상태로
-// 돌아오는지 본다. 워커의 요청에는 문항의 답이 없으므로 연습 7, 9 는 모범 답안의 범위와 가정에서 "이제 문항이 남았습니다"의 힌트
-// (7-6, 9-7)가 보인다. 도판 아래의 문항 도판은 [답 내기]가 풀이만 펴고 힌트와 합격을 보이지 않는다(판정표의 값이 모두 null).
+// 여기서는 (가) 인쇄 상태의 교정지와 앞서 돈 명령의 교정지와 힌트가 빌드의 시작 상태와 같은지, 원문 칸에 모범 답안을 실제로 써서
+// 찍으면(여러 줄은 Ctrl+Enter, 한 줄은 Enter) 워커가 낸 판정의 문단이 보이는지(5단계 조건 2의 연습 7, 8, 9), 원문 그대로 다시 찍으면
+// 인쇄 상태로 돌아오는지 본다. 자리와 문항이 함께 있는 연습 7, 9 는 문항에 답하기 전에는 "이제 문항이 남았습니다"의 힌트(7-6, 9-7)가
+// 보이고, 도판 아래의 문항 도판에서 정답으로 [답 내기]를 하면 위의 도판이 그 답으로 다시 채점해 합격과 차례의 ✓ 가 보인다(PG-18).
+// 문항 도판 자신은 풀이만 펴고 힌트와 합격을 보이지 않는다(판정표의 값이 모두 null). 연습 8 은 모범 답안으로 곧 합격과 ✓ 다.
 
 async function writingChecks(fidelity, proofsData) {
   const groups = Object.fromEntries((fidelity.plates || []).map((g) => [g.plate, g]));
@@ -1518,16 +1519,25 @@ async function writingChecks(fidelity, proofsData) {
   try { info = await api.ready(); } catch (e) { info = null; }
   if (!info) { row("책: 연습 7~9 의 엔진이 뜬다", false, "엔진이 뜨지 않았습니다"); return; }
   const verdictOf = (s) => (s.expected.lesson ? (s.expected.lesson.pass ? "pass" : s.expected.lesson.hint) : null);
+  const priorText = (fig) => [...fig.querySelectorAll(".proof > div.prior pre.out")].map((p) => p.textContent);
   for (const id of ids) {
     const g = groups[id];
     const start = g.samples.find((s) => s.id === "시작 상태");
     const ref = g.samples.find((s) => s.id === "모범 답안");
+    const before = g.samples.find((s) => s.id === "모범 답안, 문항에 답하기 전");
     const fig = w.document.getElementById("fig-" + id);
+    const qfig = w.document.getElementById("fig-" + id + "-q");
+    const p = proofsData.lessons.find((x) => x.plate === id);
     const shown = fig.querySelector("pre.out").textContent;
     // 인쇄 상태에서 보이는 힌트는 찍힌 쪽의 문단이다(도판의 data-hint 는 자리를 고친 뒤에야 붙는다)
-    const para = [...fig.querySelectorAll("div.hints p.hint")].filter((p) => !p.hidden).map((p) => p.dataset.hint);
+    const para = [...fig.querySelectorAll("div.hints p.hint")].filter((x) => !x.hidden).map((x) => x.dataset.hint);
     row(`책: 도판 ${id} 의 인쇄 상태가 빌드의 시작 상태와 같다`, shown === start.expected.stdout && para.join() === String(verdictOf(start)),
       firstDiff(shown, start.expected.stdout) || `보인 문단 ${para.join() || "없음"} (기대 ${verdictOf(start)})`);
+    // 앞서 돈 명령(check)의 교정지가 도판에 있다. 힌트가 인용하는 check 의 문구("충돌", "공허함", "통과")가 독자에게 보인다(PG-18)
+    const prior = priorText(fig);
+    const wantPrior = (start.expected.html.prior || "") !== "";
+    row(`책: 도판 ${id} 에 앞서 돈 명령의 교정지가 있다`, wantPrior && prior.length === start.expected.exits.length - 1,
+      `앞선 교정지 ${prior.length}개 (명령 ${start.expected.exits.length}개)`);
     const m = api.marks(id)[0];
     const ta = fig.querySelector(`textarea[data-slot="${m.id}"]`);
     const orig = ta.value;
@@ -1537,19 +1547,36 @@ async function writingChecks(fidelity, proofsData) {
     await api.settled(id);
     const got = fig.querySelector("pre.out").textContent;
     const st = api.state(id);
+    const first = qfig ? before : ref;   // 문항이 있는 연습은 아직 답하지 않았다
     row(`책: 연습 ${id.slice(3)} 을 원문 칸에 모범 답안을 써서 찍으면 워커의 판정이 보인다(${m.multiline ? "Ctrl+Enter" : "Enter"})`,
-      e.defaultPrevented && st.state === "proofed" && got === ref.expected.stdout && api.hint(id) === verdictOf(ref),
-      firstDiff(got, ref.expected.stdout) || `보인 문단 ${api.hint(id)} (기대 ${verdictOf(ref)}) · 도판 ${st.state} · 워커 ${Math.round((st.last || {}).workerMs || 0)}ms`);
+      Boolean(first) && e.defaultPrevented && st.state === "proofed" && got === ref.expected.stdout && api.hint(id) === verdictOf(first),
+      firstDiff(got, ref.expected.stdout) || `보인 문단 ${api.hint(id)} (기대 ${first && verdictOf(first)}) · 도판 ${st.state} · 워커 ${Math.round((st.last || {}).workerMs || 0)}ms`);
+    if (qfig) {
+      // 문항 도판에서 정답으로 [답 내기]: 문항 도판은 풀이만 펴고, 위의 도판이 그 답으로 다시 채점한다(워커는 명령을 다시 돌리지 않는다)
+      const r = await api.answer(qfig.id, p.key);
+      const opened = [...qfig.querySelectorAll("details.explain")].every((d) => !d.hidden);
+      row(`책: 연습 ${p.number} 의 문항 도판은 [답 내기]로 풀이를 펴고 스스로 판정하지 않는다`,
+        Boolean(r) && r.is === null && opened && api.quizHint(qfig.id) === null, `판정 ${r && r.is} · 풀이 ${opened ? "폄" : "접힘"}`);
+      await api.settled(id);
+      const st2 = api.state(id);
+      row(`책: 연습 ${p.number} 의 모범 답안에 문항의 정답을 내면 위의 도판에 합격과 차례의 ✓ 가 보인다`,
+        st2.state === "proofed" && api.hint(id) === verdictOf(ref) && verdictOf(ref) === "pass" && Boolean(api.done()[String(p.number)]),
+        `보인 문단 ${api.hint(id)} (기대 ${verdictOf(ref)}) · 진행 표시 ${Boolean(api.done()[String(p.number)])} · 다시 채점 ${Math.round((st2.last || {}).clickToProofMs || 0)}ms`);
+    } else {
+      row(`책: 연습 ${p.number} 의 모범 답안이 합격이면 차례의 ✓ 가 남는다`, api.hint(id) === "pass" && Boolean(api.done()[String(p.number)]),
+        `보인 문단 ${api.hint(id)} · 진행 표시 ${Boolean(api.done()[String(p.number)])}`);
+    }
     ta.value = orig;
     ta.nextElementSibling.click();
     await api.settled(id);
     row(`책: 연습 ${id.slice(3)} 의 원문을 그대로 되돌려 찍으면 인쇄 상태다`, api.state(id).state === "print" && api.hint(id) === verdictOf(start)
-      && fig.querySelector("pre.out").textContent === start.expected.stdout,
+      && fig.querySelector("pre.out").textContent === start.expected.stdout && priorText(fig).join("\n") === prior.join("\n"),
       `도판 ${api.state(id).state} · 보인 문단 ${api.hint(id)}`);
   }
-  // 브라우저에서 30초 제한에 걸리는 견본(selftest.json 의 cut. 연습 9 의 "기점 사건을 Submit 으로 바꿈", 네이티브에서 약 22초):
-  // 쪽에서 실제로 찍어 본다. 끊기면 "기준 넘음"이고(그때 도판은 인쇄 상태로 돌아가고 끊었다는 알림이 뜬다), 끊기지 않으면 판정이
-  // 빌드와 같아야 한다
+  // 작업 전체에 30초를 걸던 때(PG-07e) 브라우저에서 끊기던 견본(selftest.json 의 cut. 연습 9 의 "기점 사건을 Submit 으로 바꿈", 네이티브
+  // 에서 명령 둘이 약 22초): 쪽에서 실제로 찍어 본다. 감시 장치가 명령 하나마다 30초를 거는 뒤로(PG-18) 판정이 빌드와 같아야 한다. 그래도
+  // 끊기면 "기준 넘음"이고, 그때 도판은 인쇄 상태로 돌아가고 원문 칸의 글은 남으며 끊었다는 알림(CUT_NOTE)이 뜬다. 기대는 문항에 정답을
+  // 낸 뒤의 판정이다(위에서 답을 냈다)
   for (const id of ids) {
     for (const c of groups[id].cut || []) {
       const fig = w.document.getElementById("fig-" + id);
@@ -1563,22 +1590,36 @@ async function writingChecks(fidelity, proofsData) {
       const took = performance.now() - t;
       const cutNow = Boolean(r && r.cut === "timeout");
       const note = fig.querySelector(".engnote span").textContent;
-      const restored = api.state(id).state === "print" && ta.value === orig;
-      row(`책: 도판 ${id} 의 견본 ${c.id} — 브라우저에서 30초 안에 판정이 나온다`, !cutNow && api.hint(id) === c.is,
-        cutNow ? `${Math.round(took)}ms 에 끊김 · 알림 "${note}" · 인쇄 상태로 돌아감 ${restored}` : `보인 문단 ${api.hint(id)} (기대 ${c.is}) · ${Math.round(took)}ms`,
-        { advisory: cutNow && restored && note.startsWith("검사가 30초를 넘어 끊었습니다.") });
-      if (!cutNow) { ta.value = orig; ta.nextElementSibling.click(); await api.settled(id); }
+      const kept = api.state(id).state === "print" && ta.value === c.slots[m.id].text && note === api.cutNote(true);
+      row(`책: 도판 ${id} 의 견본 ${c.id} — 브라우저에서 명령마다 30초 안에 판정이 나온다`, !cutNow && api.hint(id) === c.is,
+        cutNow ? `${Math.round(took)}ms 에 끊김(마지막 진전 뒤 ${Math.round(r.sinceProgressMs || 0)}ms) · 알림 "${note}" · 인쇄 상태로 돌아가고 글이 남음 ${kept}`
+          : `보인 문단 ${api.hint(id)} (기대 ${c.is}) · ${Math.round(took)}ms`,
+        { advisory: cutNow && kept });
+      ta.value = orig;
+      ta.nextElementSibling.click();
+      await api.settled(id);
     }
   }
-  for (const [figId, lesson] of [["fig-11-7-q", "ex07-fix-a-bad-world"], ["fig-11-9-q", "ex09-loosened-assumption"]]) {
-    const p = proofsData.lessons.find((x) => x.lesson === lesson);
-    const before = Boolean(api.done()[String(p.number)]);
-    const r = await api.answer(figId, p.key);
-    const fig = w.document.getElementById(figId);
-    const opened = [...fig.querySelectorAll("details.explain")].every((d) => !d.hidden);
-    row(`책: 연습 ${p.number} 의 문항 도판은 [답 내기]로 풀이를 펴고 판정하지 않는다`,
-      Boolean(r) && r.is === null && opened && api.quizHint(figId) === null && Boolean(api.done()[String(p.number)]) === before,
-      `판정 ${r && r.is} · 풀이 ${opened ? "폄" : "접힘"} · 진행 표시 ${Boolean(api.done()[String(p.number)])}`);
+  // 끊겼을 때 원문 칸의 글을 남긴다(PG-18): 도판 11-7 에 오래 도는 범위를 써서 찍고, 감시 장치의 한도를 잠깐 줄여 끊는다
+  {
+    const id = "11-7";
+    const fig = w.document.getElementById("fig-" + id);
+    const m = api.marks(id)[0];
+    const ta = fig.querySelector(`textarea[data-slot="${m.id}"]`);
+    const orig = ta.value;
+    const draft = orig.replace("  stock A: on_hand 3", "  stock A: on_hand 4");
+    api.limit(1);
+    ta.value = draft;
+    key(ta, { ctrlKey: true });
+    const r = await api.settled(id);
+    api.limit(null);
+    const note = fig.querySelector(".engnote span").textContent;
+    row("책: 감시 장치가 끊으면 인쇄 상태로 돌아가고 원문 칸의 글은 남으며 알림이 뜬다",
+      Boolean(r && r.cut === "timeout") && api.state(id).state === "print" && ta.value === draft && note === api.cutNote(true)
+        && fig.querySelector("pre.out").textContent === groups[id].samples.find((s) => s.id === "시작 상태").expected.stdout,
+      `끊김 ${r && r.cut} · 도판 ${api.state(id).state} · 칸의 글 ${ta.value === draft ? "남음" : "바뀜"} · 알림 "${note}"`);
+    ta.value = orig;
+    await api.settled(id);
   }
   bookFrame.remove();
   bookFrame = null;

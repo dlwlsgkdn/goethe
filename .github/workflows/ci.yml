@@ -75,8 +75,10 @@ jobs:
     name: goethe-playground (selftest, ${{ matrix.browser }})
     if: github.event_name == 'schedule' || inputs.browsers != '[]'
     runs-on: ubuntu-24.04
-    # 실행 기록에서 3분 안팎이었다(Playwright 설치 포함).
-    timeout-minutes: 10
+    # 2026-11-30(PG-18)에 클라우드 세션의 Chromium 으로 잰 실행은 selftest.html 과 폭별 배치까지 445~475초였다(Playwright
+    # 설치는 빼고. goethe-playground/docs/measurements/2026-11-30-pg18-plate-followups.md). PG-07e 뒤로 연습 7~9 의 견본을 워커로
+    # 다시 돌려 7분 반 안팎이 되었고, 러너의 설치까지 더하면 10분을 넘을 수 있어 제한을 20분으로 두었다.
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
