@@ -24,7 +24,7 @@
 vocabulary Pantry                          owner: robot
 ```
 
-검사: 읽지 못합니다(종료 코드 2). `어휘 Pantry 의 owner 가 robot 입니다. 어휘는 사람이 쓰고 확정하므로 owner: human 이어야 합니다`
+검사: 읽지 못합니다(종료 코드 2). `어휘 Pantry 의 owner 가 robot 입니다. 어휘는 사람이 문장마다 확정하므로 owner: human 이어야 합니다`
 
 ## 2. 타입
 

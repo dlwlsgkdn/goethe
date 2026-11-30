@@ -14,7 +14,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "어휘 Commerce 의 owner 가 robot 입니다. 어휘는 사람이 쓰고 확정하므로 owner: human 이어야 합니다",
+      "message": "어휘 Commerce 의 owner 가 robot 입니다. 어휘는 사람이 문장마다 확정하므로 owner: human 이어야 합니다",
       "who": null,
       "location": {
         "file": "commerce.goethe",
@@ -50,7 +50,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "어휘 Commerce 의 owner 가 robot 입니다. 어휘는 사람이 쓰고 확정하므로 owner: human 이어야 합니다",
+      "message": "어휘 Commerce 의 owner 가 robot 입니다. 어휘는 사람이 문장마다 확정하므로 owner: human 이어야 합니다",
       "who": null,
       "location": {
         "file": "commerce.goethe",

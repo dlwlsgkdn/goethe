@@ -178,7 +178,7 @@ def parse_vocab(path, errs=None):
             head = b[0]
             if head.startswith("vocabulary"):
                 v.name = head.split()[1]
-                # 머리의 owner 를 읽는다. 어휘는 사람이 쓰고 확정한다(결정 9). 적지 않은 어휘는 예전처럼 읽는다
+                # 머리의 owner 를 읽는다. 어휘의 초안은 AI 가 내더라도 사람이 문장마다 확정한다(결정 76). 적지 않은 어휘는 예전처럼 읽는다
                 # 머리줄의 owner: 마다 본다. 값이 비었거나 human 이 아닌 것이 하나라도 있으면 오류다
                 for who in re.findall(r"\bowner:[ \t]*(\S*)", head):
                     if who != "human":
