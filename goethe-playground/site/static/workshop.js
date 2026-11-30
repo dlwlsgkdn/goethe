@@ -360,7 +360,7 @@ const checkVerdict = (run) => (isVocabFrame() ? vocabVerdictParts(run) : verdict
 const FRAME_OFF = {
   questions: "이 틀의 기능 파일은 작업실이 대는 뼈대라 뽑을 질문이 없습니다.",
   diff: "이 틀의 기능 파일은 작업실이 대는 뼈대라 견줄 진술이 없습니다. 작업실의 [직전 판과 견주기]는 기능 파일만 견줍니다.",
-  brief: "청탁서는 기능의 진술을 AI에게 맡기는 글입니다. 어휘는 사람이 쓰고 확정하므로 이 틀에서는 싣지 않습니다.",
+  brief: "청탁서는 기능의 진술을 AI에게 맡기는 글입니다. 어휘는 사람이 문장마다 확정하므로 이 틀에서는 싣지 않습니다.",
 };
 
 function currentFiles() {
