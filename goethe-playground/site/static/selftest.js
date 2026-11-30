@@ -6,6 +6,10 @@
 const params = new URLSearchParams(location.search);
 const LONG = params.has("long");
 const items = [];
+// 책의 도판 가운데 어느 확인이 본 것(id). 끝에서 책 전체의 도판과 견주어 빠진 도판을 실패로 적는다(5단계 조건 5, PG-07g).
+const covered = new Set();
+const cover = (...ids) => ids.forEach((id) => covered.add(id));
+const unrun = [];   // 워커로 다시 돌리지 못해 건너뛴 도판(인쇄 상태만 있는 도판의 test --impl)
 window.selftestResult = { status: "running", items };
 
 // advisory 인 항목은 기계의 빠르기에 달린 측정이다. 기준을 넘기면 "기준 넘음"으로 적되 전체를 실패로 만들지 않는다.
@@ -762,7 +766,10 @@ async function main() {
   await writingChecks(fidelity, await getJSON("engine/proofs.json"));
   // 서장 도판과 진행 표시는 5장의 첫 그리기를 재는 bookChecks 뒤에 둔다(앞서 다른 쪽을 열면 캐시가 데워져 그 측정이 흔들린다)
   await roundChecks(api, w, fidelity);
+  await printedChecks(api, examples, await getJSON("engine/proofs.json"));
+  const plates = await sourceChecks(examples, await getJSON("engine/plates.json"));
   await progressChecks(await getJSON("engine/proofs.json"));
+  coverageRow(plates);
 
   const ok = items.every((i) => i.ok || i.advisory || i.skipped);
   window.selftestResult.status = ok ? "pass" : "fail";
@@ -770,6 +777,148 @@ async function main() {
   document.getElementById("summary").textContent = (ok ? `모두 통과했습니다 (${items.length}개).` : `실패 ${items.filter((i) => !i.ok && !i.advisory).length}개 / ${items.length}개.`)
     + (over ? ` 측정 ${over}개가 기준을 넘었습니다.` : "");
   document.documentElement.dataset.selftest = ok ? "pass" : "fail";
+}
+
+// ───────────────────────── 책: 빠진 도판 (5단계, PG-07g) ─────────────────────────
+//
+// 앞 단위들이 selftest 에 넣지 않은 도판을 채운다(설계 8.4절 selftest 의 (가), 5단계 조건 5).
+//
+// (1) 인쇄 상태만 있는 도판. 6장의 도판 6-1, 6-2 와 8장의 도판 8-1 은 4단계부터 쪽에 엔진이 뜨지 않는 도판이고, 11장의 연습 5(도판 11-5)는
+//     문항만 있는 연습이라 lessonChecks 가 검사기를 돌리지 않는다. 그 명령을 작업실의 워커로 다시 돌려 마지막 명령의 교정지가 쪽에 찍힌 빌드의
+//     글과 글자까지 같은지 본다(연습 5 는 proofs.json 의 시작 상태의 견본과 종료 코드도). 명령은 조판 지시서(manuscript/imposition.json 의
+//     run. 연습 5 는 lessons/ex05-…/lesson.json 의 runs)를 옮겨 적은 것이다. 사이트에는 그 파일이 실리지 않으므로 여기에 두고, 마지막 명령이
+//     쪽의 교정지 머리와 다르면 실패로 적어 옮겨 적은 것이 낡았음을 알린다. 파일은 예시 파일 전부(engine/examples.json)다.
+//     워커는 test --impl 을 돌리지 못한다(검사기가 구현을 별도 프로세스로 돌리는데 Pyodide 에는 프로세스가 없다). 그 명령이 종료 2 로 끝나
+//     교정지가 다르면 건너뛴 것으로 적는다. 쪽에는 빌드가 네이티브로 돌린 결과가 찍혀 있다.
+// (2) 도판의 원문. 원문 얼굴(pre.src)이 있는 도판마다 줄(span.l 의 data-line)이 워커가 받는 원문(도판의 정의 plates.json 의 files, 없으면
+//     examples.json)의 그 줄과 같은지 본다. 교정지가 없는 도판(도판 3-1 의 기능 전문)은 이것이 시작 상태의 견줌이다.
+// (3) 책의 도판 모두(차례가 가리키는 쪽의 figure.plate)가 위의 확인이나 앞 단위들의 확인(cover) 가운데 하나에 들었는지 본다.
+const PRINTED = [
+  { page: "ch06.html", fig: "fig-6-1", runs: [["test", "place_order.goethe", "--impl", "order_service_buggy.py"]] },
+  { page: "ch06.html", fig: "fig-6-2", runs: [["check", "place_order.goethe"], ["test", "place_order.goethe", "--impl", "order_service.py"], ["audit", "place_order.goethe"]] },
+  { page: "ch08.html", fig: "fig-8-1", runs: [["diff", "place_order.goethe", "place_order_v2.goethe"]] },
+  { page: "ch11.html", fig: "fig-11-5", runs: [["diff", "place_order.goethe", "place_order_v2.goethe"]], lesson: 5 },
+];
+
+async function fetchDoc(page) {
+  const r = await fetch(page);
+  if (!r.ok) throw new Error(`${page}: HTTP ${r.status}`);
+  return new DOMParser().parseFromString(await r.text(), "text/html");
+}
+
+async function printedChecks(api, examples, proofsData) {
+  const S = api.state();
+  const docs = {};
+  for (const g of PRINTED) {
+    const name = `책: 도판 ${g.fig.slice(4)} 의 명령을 워커로 다시 돌린 교정지가 쪽에 찍힌 빌드의 글과 같다`;
+    try {
+      const doc = docs[g.page] || (docs[g.page] = await fetchDoc(g.page));
+      const fig = doc.getElementById(g.fig);
+      const pre = fig && doc.getElementById(g.fig + "-proof");
+      const head = pre && pre.closest(".proof").querySelector(":scope > p.ph code");
+      if (!pre || !head) { row(name, false, `${g.page} 에 ${g.fig} 의 교정지가 없습니다`); continue; }
+      const last = g.runs[g.runs.length - 1];
+      if (head.textContent !== "python3 goethe.py " + last.join(" ")) {
+        row(name, false, `교정지 머리 '${head.textContent}' 가 selftest.js 의 명령 '${last.join(" ")}' 과 다릅니다. PRINTED 를 조판 지시서에 맞추십시오`);
+        continue;
+      }
+      cover(g.fig);
+      const want = pre.textContent;
+      const t0 = performance.now();
+      const r = await S.engine.submit({ kind: "selftest", files: { ...examples.files }, argvs: g.runs, limitMs: 60000, gen: S.gen });
+      const runs = r.result.runs;
+      const got = runs[runs.length - 1].stdout;
+      const exits = runs.map((x) => x.exit);
+      const impl = runs.findIndex((x, i) => g.runs[i].includes("--impl") && x.exit === 2);
+      if (got !== want && impl >= 0) {
+        const said = ((runs[impl].stdout || "") + "\n" + (runs[impl].stderr || "")).split("\n").map((l) => l.trim()).filter(Boolean);
+        const why = said.find((l) => /오류|Error|error/.test(l)) || said[said.length - 1] || "";
+        unrun.push(g.fig);
+        row(name, true, `워커는 test --impl 을 돌리지 못합니다(${runs[impl].argv.join(" ")}: 종료 2 · ${why}). 쪽에는 빌드가 네이티브로 돌린 결과가 찍혀 있습니다`, { skipped: true });
+        continue;
+      }
+      const extra = [];
+      if (g.lesson) {
+        const p = proofsData.lessons.find((x) => x.number === g.lesson);
+        const s0 = p && p.samples.find((x) => !Object.keys(x.quiz).length);
+        if (!s0) extra.push(`proofs.json 에 연습 ${g.lesson} 의 시작 상태가 없습니다`);
+        else {
+          if (s0.stdout !== want) extra.push("proofs.json 의 시작 상태와 쪽의 교정지: " + firstDiff(want, s0.stdout));
+          if (JSON.stringify(s0.exits) !== JSON.stringify(exits)) extra.push(`종료 ${exits} (proofs.json ${s0.exits})`);
+        }
+      }
+      row(name, got === want && !extra.length,
+        firstDiff(got, want) || extra.join("\n") || `${want.length}자, 종료 ${exits}, 워커 ${Math.round(performance.now() - t0)}ms`);
+    } catch (e) {
+      row(name, false, `${e && e.message ? e.message : JSON.stringify(e).slice(0, 300)}`);
+    }
+  }
+}
+
+// 차례(index.html)가 가리키는 책의 쪽. 작업실과 자체 검사는 뺀다
+async function bookPages() {
+  const doc = await fetchDoc("index.html");
+  const out = ["index.html"];
+  for (const a of doc.querySelectorAll("a[href]")) {
+    const h = a.getAttribute("href").split("#")[0];
+    if (!/^[\w-]+\.html$/.test(h) || h === "workshop.html" || h === "selftest.html" || out.includes(h)) continue;
+    out.push(h);
+  }
+  return out;
+}
+
+function sourceFile(pre, fig) {
+  const ver = pre.closest("[data-file]");
+  if (ver) return ver.dataset.file;
+  const box = pre.closest(".scroll");
+  const fn = box && box.previousElementSibling;
+  if (fn && fn.matches("p.fn") && fn.querySelector("code")) return fn.querySelector("code").textContent;
+  const src = (fig.dataset.src || "").split(":");
+  return src[0].startsWith("lessons/") ? src[1] : src[0].split("/").pop();
+}
+
+async function sourceChecks(examples, platesData) {
+  const own = Object.fromEntries((platesData.plates || []).map((p) => [p.fig, p.files || {}]));
+  const all = [];
+  for (const page of await bookPages()) {
+    const doc = await fetchDoc(page);
+    const figs = [...doc.querySelectorAll("figure.plate[id]")];
+    if (!figs.length) continue;
+    const bad = [];
+    let lines = 0, n = 0;
+    for (const fig of figs) {
+      all.push({ page, id: fig.id });
+      const pres = [...fig.querySelectorAll("pre.src")];
+      if (!pres.length) continue;
+      n += 1;
+      let ok = true;
+      for (const pre of pres) {
+        const file = sourceFile(pre, fig);
+        const text = (own[fig.id] || {})[file] ?? examples.files[file];
+        if (text === undefined) { bad.push(`${fig.id}: ${file} 를 찾지 못했습니다`); ok = false; continue; }
+        const src = text.split("\n");
+        for (const l of pre.querySelectorAll("span.l[data-line]")) {
+          lines += 1;
+          const k = Number(l.dataset.line);
+          if (l.textContent.replace(/\n$/, "") !== src[k - 1]) {
+            ok = false;
+            bad.push(`${fig.id}: ${file}:${k} ${JSON.stringify(l.textContent.slice(0, 50))} (원문 ${JSON.stringify((src[k - 1] || "").slice(0, 50))})`);
+            break;
+          }
+        }
+      }
+      if (ok && !fig.querySelector("pre.out")) cover(fig.id);   // 교정지가 없는 도판은 원문이 곧 시작 상태다
+    }
+    if (n) row(`책: ${page} 의 도판 ${n}개의 원문 얼굴이 워커가 받는 원문과 줄마다 같다`, !bad.length, bad.slice(0, 5).join("\n") || `${lines}줄`);
+  }
+  return all;
+}
+
+function coverageRow(plates) {
+  const miss = plates.filter((p) => !covered.has(p.id));
+  row(`책의 도판 ${plates.length}개가 모두 자체 검사의 어느 확인에 든다 (설계 8.4절 selftest 의 (가)·(나))`, plates.length > 0 && !miss.length,
+    (miss.length ? "빠진 도판: " + miss.map((p) => `${p.page}#${p.id}`).join(", ") : plates.map((p) => p.id.slice(4)).join(" "))
+    + (unrun.length ? `\n워커로 다시 돌리지 못해 원문 얼굴만 견준 도판: ${unrun.map((id) => id.slice(4)).join(", ")}` : ""));
 }
 
 // ───────────────────────── 책: 서장 도판 "한 바퀴" (5단계, PG-07f) ─────────────────────────
@@ -805,6 +954,7 @@ async function roundChecks(api, w, fidelity) {
   const bw = await openBook("", groups[0].page);
   for (const g of groups) {
     const fig = bw.document.getElementById(g.fig);
+    if (fig) cover(g.fig);
     const t = bw.document.createElement("template");
     t.innerHTML = g.html;
     const want = t.content.firstElementChild.outerHTML;
@@ -934,6 +1084,7 @@ async function until(fn, ms) {
 async function bookChecks(fidelity) {
   const group = (fidelity.plates || []).find((g) => g.plate === "5-1");
   if (!group) { row("책: 도판 5-1 의 견본", false, "selftest.json 에 도판 5-1 의 견본이 없습니다"); return; }
+  cover("fig-5-1");
   const sample = Object.fromEntries(group.samples.map((s) => [s.id, s]));
   const printed = sample.printed.expected;
   const html = (s) => { const t = document.createElement("template"); t.innerHTML = s; return t.content.firstElementChild; };
@@ -1269,6 +1420,7 @@ async function lessonChecks(fidelity, proofsData) {
     if (!info) { row(`책: ${page} 의 엔진이 뜬다`, false, "엔진이 뜨지 않았습니다"); continue; }
     for (const g of lessonPlates.filter((x) => x.chapter === page)) {
       const gfig = w.document.getElementById("fig-" + g.plate);
+      if (gfig) cover(gfig.id);
       if (gfig && gfig.dataset.states === "1") {
         // 워커가 다 돌리지 못하는 연습(연습 6): 빌드가 찍어 둔 조합의 결과를 쪽이 제자리에 놓는지 본다
         for (const s of g.samples) {
@@ -1305,6 +1457,7 @@ async function lessonChecks(fidelity, proofsData) {
     for (const p of proofsData.lessons.filter((x) => x.plate === null)) {
       const fig = w.document.getElementById(p.figure);
       if (!fig) continue;
+      cover(p.figure);
       for (const s of p.samples) {
         if (!Object.keys(s.quiz).length) continue;   // 답하지 않은 시작 상태는 [답 내기]가 눌리지 않는다
         const got = await api.answer(p.figure, s.quiz);
@@ -1350,6 +1503,7 @@ async function columnChecks(fidelity) {
     const w = await openBook("", g.chapter);
     const api = w.book;
     const fig = w.document.getElementById("fig-" + g.plate);
+    if (fig) cover(fig.id);
     const last = g.samples[g.samples.length - 1];
     const out = () => fig.querySelector("pre.out");
     const later = () => fig.querySelectorAll("table.column .later").length;
@@ -1399,6 +1553,7 @@ async function versionChecks(proofsData) {
   const fig = w.document.getElementById("fig-11-5");
   const leaf = fig && fig.querySelector(".leaf");
   if (!leaf) { row("책: 연습 5 의 전환 도판", false, "11장에 전환 도판(div.leaf)이 없습니다"); return; }
+  cover("fig-11-5");
   const vers = [...leaf.querySelectorAll(":scope > .ver")];
   const want = vers.map((v) => (v.dataset.chg || "").split(" ").filter(Boolean).map(Number));
   let st = api.leaf("fig-11-5");
@@ -1456,6 +1611,7 @@ async function dialogueChecks(fidelity) {
     const w = await openBook("", g.chapter);
     const api = w.book;
     const fig = w.document.getElementById(g.fig);
+    if (fig) cover(g.fig);
     for (const it of g.items) {
       const item = fig.querySelector(`div.qa-item[data-item="${it.item}"]`);
       const verdict = [...item.querySelectorAll(":scope > p.verdict")];
@@ -1527,6 +1683,8 @@ async function writingChecks(fidelity, proofsData) {
     const before = g.samples.find((s) => s.id === "모범 답안, 문항에 답하기 전");
     const fig = w.document.getElementById("fig-" + id);
     const qfig = w.document.getElementById("fig-" + id + "-q");
+    if (fig) cover(fig.id);
+    if (qfig) cover(qfig.id);
     const p = proofsData.lessons.find((x) => x.plate === id);
     const shown = fig.querySelector("pre.out").textContent;
     // 인쇄 상태에서 보이는 힌트는 찍힌 쪽의 문단이다(도판의 data-hint 는 자리를 고친 뒤에야 붙는다)
