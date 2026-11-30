@@ -340,6 +340,79 @@ def pending_section(lines, where):
     return s, e
 
 
+def _section_end(lines, start):
+    return next((j for j in range(start + 1, len(lines)) if lines[j].startswith("## ")), len(lines))
+
+
+def _triage_tables(lines, lo, hi):
+    """[lo, hi) 안의 선별 표들의 (머리 위치, 끝 위치).
+
+    선별 표는 머리 행에 이름이 '결정'인 열과 이름에 '상태'가 든 열이 있는 표다(발견마다 수용, 보류, 기각을
+    정한 표). 묶음이 옮겨 실은 본문의 결과 표('| 발견 | 실험 | … | 상태 |' 따위)는 '결정' 열이 없어 들지 않고,
+    코드 울타리(``` 나 ~~~) 안의 표도 예시이므로 들지 않는다.
+    """
+    out = []
+    fence = None
+    i = lo
+    while i < hi:
+        mark = lines[i].lstrip()[:3]
+        if mark in ("```", "~~~") and fence in (None, mark):
+            fence = None if fence else mark
+            i += 1
+            continue
+        cells = _cells(lines[i])
+        if cells is None or fence:
+            i += 1
+            continue
+        top = i
+        while i < hi and _cells(lines[i]) is not None:
+            i += 1
+        if "결정" in cells and any("상태" in c for c in cells):
+            out.append((top, i))
+    return out
+
+
+def _triage_rows(lines, key, lo, hi):
+    """[lo, hi) 안의 선별 표에서 첫 칸이 key 인 행들. find_table_row 와 같은 꼴로 돌려준다."""
+    out = []
+    for top, end in _triage_tables(lines, lo, hi):
+        out += find_table_row(lines, key, top, end)
+    return out
+
+
+def triage_row(lines, num, where):
+    """조각의 '## 선별 표: <모듈> <num>' 절이 가리키는 행. (행의 위치, 열의 위치).
+
+    '(준비 중)' 절이 있으면 먼저 전처럼 그 절 전체에서 find_table_row 로 찾는다(이름에 '상태'가 든 열이 있는
+    표면 무엇이든). 거기서 행이 나오면 전과 같고, 여럿이면 멈춘다. 행이 없을 때, 그 절에 선별 표
+    (_triage_tables)가 있으면 전처럼 멈춘다. 곧 전에 행을 찾던 경우는 하나도 바뀌지 않는다.
+    그 절이 없거나, 행도 선별 표도 없으면 나온 항목('## X.Y.Z (YYYY-MM-DD)')을 위에서부터(최신 버전이 위에
+    온다) 보아 선별 표에 그 발견의 행이 있는 첫 항목, 곧 가장 최근 항목의 행을 쓴다(C-29). 나온 항목에서는
+    선별 표가 아닌 표(묶음이 옮겨 실은 결과 표 따위)를 보지 않는다. 어디에도 없거나 한 항목에 여럿이면 멈춘다.
+    """
+    key = str(num)
+    sec = pending_section(lines, where)
+    if sec is not None:
+        found = find_table_row(lines, key, sec[0], sec[1])
+        if len(found) > 1:
+            raise Problem("%s의 '(준비 중)' 절의 표에 발견 %d의 행이 여럿입니다" % (where, num))
+        if found:
+            return found[0]
+        if _triage_tables(lines, sec[0], sec[1]):
+            raise Problem("%s의 '(준비 중)' 절의 선별 표에 발견 %d의 행이 없습니다" % (where, num))
+    for s, line in enumerate(lines):
+        if not RELEASED.match(line):
+            continue
+        found = _triage_rows(lines, key, s, _section_end(lines, s))
+        if len(found) > 1:
+            raise Problem("%s의 %s 항목의 선별 표에 발견 %d의 행이 여럿입니다" % (
+                where, line[3:].split(" ")[0], num))
+        if found:
+            return found[0]
+    raise Problem("%s의 %s 나온 항목의 선별 표 어디에도 발견 %d의 행이 없습니다" % (
+        where, "'(준비 중)' 절에 선별 표가 없고" if sec is not None else "'(준비 중)' 절이 없고", num))
+
+
 def state_targets(root, docs):
     """상태 표의 행이 있는 곳. 작업 ID -> [(문서, 행, 열)]"""
     out = {}
@@ -371,12 +444,10 @@ def validate(root, frags):
                               "정하지 않았습니다(CONVENTIONS.md의 버전 규칙)" % where)
         for mod, num, _ in f.rows:
             path = os.path.join(root, mod, "CHANGELOG.md")
-            lines = read(path).split("\n")
-            sec = pending_section(lines, "%s/CHANGELOG.md" % mod)
-            if sec is None:
-                raise Problem("%s: %s/CHANGELOG.md에 '(준비 중)' 절이 없어 선별 표가 없습니다" % (where, mod))
-            if len(find_table_row(lines, str(num), sec[0], sec[1])) != 1:
-                raise Problem("%s: %s/CHANGELOG.md의 선별 표에 발견 %d의 행이 없습니다" % (where, mod, num))
+            try:
+                triage_row(read(path).split("\n"), num, "%s/CHANGELOG.md" % mod)
+            except Problem as e:
+                raise Problem("%s: %s" % (where, e))
         for path in f.docs:
             if path not in docs:
                 raise Problem("%s: %s는 '문서 버전' 줄이 있는 문서가 아닙니다. 그런 문서: %s"
@@ -530,12 +601,8 @@ def insert_changelog(text, new, date, body, where):
 
 def apply_rows(text, rows, new, where):
     lines = text.split("\n")
-    sec = pending_section(lines, where)
     for f, num, add in rows:
-        found = find_table_row(lines, str(num), sec[0], sec[1]) if sec else []
-        if len(found) != 1:
-            raise Problem("%s: 선별 표에 발견 %d의 행이 없습니다" % (where, num))
-        i, col = found[0]
+        i, col = triage_row(lines, num, where)
         cells = _cells(lines[i])
         cur = cells[col].rstrip()
         sep = " " if cur.endswith(".") else ". "

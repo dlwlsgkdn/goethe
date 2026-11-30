@@ -4,6 +4,8 @@
 작은 가짜 저장소(모듈 둘, 작업 문서 하나)를 임시 폴더에 만들어 조각의 해석, 묶음, PR 검사를 본다.
 PR 검사의 시험은 git 저장소를 만들어 병합 커밋까지 쌓는다.
 """
+import contextlib
+import io
 import os
 import shutil
 import subprocess
@@ -430,10 +432,14 @@ class GitRepo(TempRepo):
 
     def setUp(self):
         super().setUp()
+        self.prepare()
         run(self.root, "init", "-q")
         run(self.root, "add", "-A")
         run(self.root, "commit", "-q", "-m", "처음")
         self.pr = 0
+
+    def prepare(self):
+        """git 저장소를 만들기 전에 가짜 저장소를 고칠 자리."""
 
     def branch(self, name, edit):
         run(self.root, "checkout", "-q", "-b", name, "main")
@@ -636,6 +642,255 @@ class BundlePrTest(GitRepo):
 
 def self_code(root):
     C.write(os.path.join(root, "mod-a", "code.py"), "x = 3\n")
+
+
+# '(준비 중)' 절이 없고, 선별 표(머리에 '결정' 열과 이름에 '상태'가 든 열)가 이미 나온 항목에만 있는 변경 기록(C-29).
+# 발견 1 의 행은 0.1.2 와 0.1.1 에 다 있고, 3 은 0.1.2 에만, 4 는 0.1.1 에만 있다.
+CHANGELOG_RELEASED = """# 변경 기록: mod-a
+
+머리말입니다. 최신 버전이 위에 옵니다.
+
+## 0.1.3 (2026-11-20)
+
+예전 항목입니다.
+
+## 0.1.2 (2026-11-19)
+
+선별 표입니다.
+
+| # | 발견 | 0.1.1에서의 상태 | 결정 |
+| --- | --- | --- | --- |
+| 1 | 하나 | 열림 | 보류 |
+| 3 | 셋 | 열림. 다시 돌리지 않음. | 수용 |
+
+선별 표 뒤의 글입니다.
+
+## 0.1.1 (2026-11-18)
+
+| # | 발견 | 상태 | 결정 |
+| --- | --- | --- | --- |
+| 1 | 옛 하나 | 열림 | 수용 |
+| 4 | 넷 | 열림 | 수용 |
+"""
+
+# 행만 고쳐 쓰는 조각. 상태 줄과 문서 절은 없다.
+FRAG_ROW = """작업: C-01
+제목: 나온 표의 행
+약화: 없음
+
+## 모듈: mod-a (끝자리)
+
+나온 표의 행을 고칩니다.
+
+## 선별 표: mod-a %d
+
+결정 76으로 결정 9를 부분 번복함(C-28)
+"""
+
+PENDING_WITHOUT_TABLE = "## 0.2.0 (준비 중)\n\n아직 선별 표가 없습니다.\n\n"
+PENDING_WITH_TABLE = ("## 0.2.0 (준비 중)\n\n"
+                      "| # | 발견 | 상태 | 결정 |\n| --- | --- | --- | --- |\n| 1 | 새 하나 | 열림 | 수용 |\n\n")
+# 선별 표가 아닌 표만 있는 '(준비 중)' 절. 결과 표('상태'는 있고 '결정'은 없음. 발견 5의 행),
+# '상태'가 없는 표와 '결정'과 '상태'가 머리가 아닌 행에만 있는 표(둘 다 발견 3의 행).
+PENDING_OTHER_TABLES = ("## 0.2.0 (준비 중)\n\n"
+                        "| 발견 | 실험 | 상태 |\n| --- | --- | --- |\n| 5 | 재실험 | 닫힘 |\n\n"
+                        "| 항목 | 설명 |\n| --- | --- |\n| 3 | 다른 표 |\n\n"
+                        "| 항목 | 설명 |\n| --- | --- |\n| 결정 | 0.1.1에서의 상태 |\n| 3 | 셋 |\n\n")
+# 더 새 항목의 본문에 든 결과 표. 발견 1의 행이 둘이고, 발견 3의 행은 칸 안의 '|' 때문에 칸 수가 어긋난다.
+RESULTS_IN_NEWER = ("| 발견 | 실험 | 이 변경 전 | 이 변경 | 상태 |\n| --- | --- | --- | --- | --- |\n"
+                    "| 1 | 재실험 | 통과 | 실패 | 닫힘 |\n| 1 | 또 재실험 | 통과 | 실패 | 열림 |\n"
+                    "| 3 | `a | b` | 통과 | 실패 | 닫힘 |\n\n")
+
+
+def with_pending(log, section):
+    """변경 기록의 첫 나온 항목 앞에 '(준비 중)' 절을 넣는다."""
+    at = log.index("## 0.1.3 ")
+    return log[:at] + section + log[at:]
+
+
+class ReleasedTableTest(TempRepo):
+    """'(준비 중)' 절에 선별 표가 없으면, 그 발견의 행이 있는 가장 최근 항목의 표를 가리킨다(C-29)."""
+
+    def setUp(self):
+        super().setUp()
+        self.log(CHANGELOG_RELEASED)
+
+    def log(self, text):
+        C.write(os.path.join(self.root, "mod-a", "CHANGELOG.md"), text)
+
+    def validate(self, num):
+        put(self.root, "c01-row.md", FRAG_ROW % num)
+        frags = C.load_fragments(self.root)
+        C.validate(self.root, frags)
+        C.plan(self.root, frags)
+
+    def bundle(self, num):
+        put(self.root, "c01-row.md", FRAG_ROW % num)
+        before = self.text("mod-a", "CHANGELOG.md")
+        C.bundle(self.root, date="2026-11-23")
+        return before, self.text("mod-a", "CHANGELOG.md")
+
+    def assert_only_row_changed(self, before, after, old_row, new_row):
+        """새 항목과 그 행 말고는 바이트까지 그대로다."""
+        s, e = after.index("## 0.1.4 (2026-11-23)\n"), after.index("## 0.1.3 (2026-11-20)\n")
+        self.assertEqual(after[:s] + after[e:], before.replace(old_row, new_row))
+        self.assertEqual(before.count(old_row), 1)
+
+    def test_check_finds_a_row_in_a_released_entry(self):
+        self.validate(3)
+        self.validate(4)
+
+    def test_bundle_appends_to_the_most_recent_entry_with_the_row(self):
+        before, after = self.bundle(1)
+        self.assert_only_row_changed(
+            before, after, "| 1 | 하나 | 열림 | 보류 |",
+            "| 1 | 하나 | 열림. 0.1.4(C-01): 결정 76으로 결정 9를 부분 번복함(C-28) | 보류 |")
+        self.assertIn("| 1 | 옛 하나 | 열림 | 수용 |", after)
+
+    def test_bundle_reaches_an_older_entry_when_newer_ones_lack_the_row(self):
+        before, after = self.bundle(4)
+        self.assert_only_row_changed(
+            before, after, "| 4 | 넷 | 열림 | 수용 |",
+            "| 4 | 넷 | 열림. 0.1.4(C-01): 결정 76으로 결정 9를 부분 번복함(C-28) | 수용 |")
+
+    def test_new_entry_goes_above_the_released_ones(self):
+        _, after = self.bundle(3)
+        self.assertTrue(after.startswith(
+            "# 변경 기록: mod-a\n\n머리말입니다. 최신 버전이 위에 옵니다.\n\n## 0.1.4 (2026-11-23)\n"))
+        self.assertIn("| 3 | 셋 | 열림. 다시 돌리지 않음. 0.1.4(C-01): 결정 76으로 결정 9를 부분 번복함(C-28) | 수용 |",
+                      after)
+
+    def test_row_in_no_entry_still_stops(self):
+        with self.assertRaises(C.Problem) as cm:
+            self.validate(9)
+        self.assertIn("발견 9", str(cm.exception))
+        os.remove(os.path.join(self.root, C.FRAG_DIR, "c01-row.md"))
+        with self.assertRaises(C.Problem) as cm:
+            self.bundle(9)
+        self.assertIn("발견 9", str(cm.exception))
+
+    def test_row_twice_in_one_entry_stops(self):
+        self.log(CHANGELOG_RELEASED.replace("| 3 | 셋 |", "| 1 | 또 하나 | 열림 | 보류 |\n| 3 | 셋 |"))
+        with self.assertRaises(C.Problem) as cm:
+            self.validate(1)
+        self.assertIn("발견 1", str(cm.exception))
+
+    def test_pending_section_without_a_table_falls_back(self):
+        self.log(with_pending(CHANGELOG_RELEASED, PENDING_WITHOUT_TABLE))
+        self.validate(3)
+        os.remove(os.path.join(self.root, C.FRAG_DIR, "c01-row.md"))
+        _, after = self.bundle(3)
+        self.assertIn("0.1.4(C-01): 결정 76으로", after)
+        self.assertIn("아직 선별 표가 없습니다.", after)
+
+    def test_pending_table_keeps_the_old_rule(self):
+        # 준비 중 절에 선별 표가 있으면 그 절에서만 찾는다. 나온 항목에 행이 있어도 멈춘다.
+        self.log(with_pending(CHANGELOG_RELEASED, PENDING_WITH_TABLE))
+        with self.assertRaises(C.Problem) as cm:
+            self.validate(3)
+        self.assertIn("(준비 중)", str(cm.exception))
+        self.assertIn("발견 3", str(cm.exception))
+        os.remove(os.path.join(self.root, C.FRAG_DIR, "c01-row.md"))
+        before, after = self.bundle(1)
+        self.assertIn("| 1 | 새 하나 | 열림. 0.1.4(C-01): 결정 76으로 결정 9를 부분 번복함(C-28) |", after)
+        self.assertIn("| 1 | 하나 | 열림 | 보류 |", after)
+        self.assertIn("| 1 | 옛 하나 | 열림 | 수용 |", after)
+
+    def test_pending_section_with_only_other_tables_falls_back(self):
+        # '결정' 열이 없는 결과 표, '상태' 열이 없는 표, 머리가 아닌 행에만 '결정'과 '상태'가 든 표는 선별 표가 아니다.
+        self.log(with_pending(CHANGELOG_RELEASED, PENDING_OTHER_TABLES))
+        self.validate(3)
+        os.remove(os.path.join(self.root, C.FRAG_DIR, "c01-row.md"))
+        before, after = self.bundle(3)
+        self.assert_only_row_changed(
+            before, after, "| 3 | 셋 | 열림. 다시 돌리지 않음. | 수용 |",
+            "| 3 | 셋 | 열림. 다시 돌리지 않음. 0.1.4(C-01): 결정 76으로 결정 9를 부분 번복함(C-28) | 수용 |")
+
+    def test_pending_row_in_any_status_table_keeps_the_old_rule(self):
+        # 옛 규칙이 '(준비 중)' 절에서 찾던 행(이름에 '상태'가 든 열이 있는 표의 행)은 '결정' 열이 없는 표에 있어도
+        # 그대로 그 행을 고친다. 나온 항목에 같은 번호의 행이 있을 때는 다음 시험이 본다.
+        self.log(with_pending(CHANGELOG_RELEASED, PENDING_OTHER_TABLES))
+        before, after = self.bundle(5)
+        self.assertIn("| 5 | 재실험 | 닫힘. 0.1.4(C-01): 결정 76으로 결정 9를 부분 번복함(C-28) |", after)
+
+    def test_pending_row_wins_over_a_released_row_with_the_same_number(self):
+        self.log(with_pending(CHANGELOG_RELEASED, PENDING_OTHER_TABLES.replace("| 5 | 재실험 |", "| 1 | 재실험 |")))
+        before, after = self.bundle(1)
+        self.assertIn("| 1 | 재실험 | 닫힘. 0.1.4(C-01): 결정 76으로", after)
+        self.assertIn("| 1 | 하나 | 열림 | 보류 |", after)
+
+    def test_pending_rows_twice_still_stop(self):
+        # 옛 규칙대로 '(준비 중)' 절에 그 행이 여럿이면 멈추고, 나온 항목으로 가지 않는다.
+        self.log(with_pending(CHANGELOG_RELEASED, PENDING_WITH_TABLE.replace(
+            "| 1 | 새 하나 | 열림 | 수용 |", "| 1 | 새 하나 | 열림 | 수용 |\n| 1 | 또 새 하나 | 열림 | 수용 |")))
+        with self.assertRaises(C.Problem) as cm:
+            self.validate(1)
+        self.assertIn("여럿", str(cm.exception))
+        os.remove(os.path.join(self.root, C.FRAG_DIR, "c01-row.md"))
+        with self.assertRaises(C.Problem):
+            self.bundle(1)
+
+    def test_table_in_a_code_fence_of_a_newer_entry_is_skipped(self):
+        # 본문의 코드 블록에 든 선별 표 꼴의 예시는 선별 표가 아니다.
+        fence = "```\n| # | 발견 | 상태 | 결정 |\n| --- | --- | --- | --- |\n| 1 | 예 | 예시 | 예 |\n```\n"
+        for f in (fence, fence.replace("```", "~~~")):
+            self.log(CHANGELOG_RELEASED.replace("예전 항목입니다.\n", "예전 항목입니다.\n\n" + f, 1))
+            self.validate(1)
+            os.remove(os.path.join(self.root, C.FRAG_DIR, "c01-row.md"))
+            before, after = self.bundle(1)
+            self.assert_only_row_changed(
+                before, after, "| 1 | 하나 | 열림 | 보류 |",
+                "| 1 | 하나 | 열림. 0.1.4(C-01): 결정 76으로 결정 9를 부분 번복함(C-28) | 보류 |")
+            C.write(os.path.join(self.root, "mod-a", "VERSION"), "0.1.3\n")
+
+    def test_results_table_in_a_newer_entry_is_skipped(self):
+        # 묶음이 옮겨 실은 본문의 결과 표는 선별 표가 아니므로, 행이 여럿이거나 칸 수가 어긋나도 건너뛴다.
+        log = CHANGELOG_RELEASED.replace("예전 항목입니다.\n", "예전 항목입니다.\n\n" + RESULTS_IN_NEWER, 1)
+        self.log(log)
+        self.validate(3)
+        os.remove(os.path.join(self.root, C.FRAG_DIR, "c01-row.md"))
+        before, after = self.bundle(1)
+        self.assert_only_row_changed(
+            before, after, "| 1 | 하나 | 열림 | 보류 |",
+            "| 1 | 하나 | 열림. 0.1.4(C-01): 결정 76으로 결정 9를 부분 번복함(C-28) | 보류 |")
+        self.assertIn(RESULTS_IN_NEWER, after)
+
+
+class ReleasedTablePrTest(GitRepo):
+    """pending, pr-check(작업 PR과 묶음 PR)도 같은 길로 나온 항목의 행을 찾는다(C-29)."""
+
+    def prepare(self):
+        C.write(os.path.join(self.root, "mod-a", "CHANGELOG.md"), CHANGELOG_RELEASED)
+
+    def test_work_pr_pending_and_bundle_pr(self):
+        self.branch("w1", lambda: put(self.root, "c01-row.md", FRAG_ROW % 1))
+        r = self.check("w1")
+        self.assertEqual(r["errors"], [])
+        self.merge("w1")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(C.main(["--root", self.root, "check"]), 0)
+            self.assertEqual(C.main(["--root", self.root, "pending"]), 0)
+        self.assertIn("mod-a 0.1.3 → 0.1.4 (끝자리)", out.getvalue())
+        self.assertIn("c01-row.md  C-01: 나온 표의 행 (PR #1)", out.getvalue())
+        self.branch("bundle/2026-11-23",
+                    lambda: C.bundle(self.root, date="2026-11-23", repo=self.root, rev="HEAD"))
+        self.assertIn("| 1 | 하나 | 열림. 0.1.4(C-01): 결정 76으로 결정 9를 부분 번복함(C-28) | 보류 |",
+                      self.text("mod-a", "CHANGELOG.md"))
+        r = self.check("bundle/2026-11-23")
+        self.assertEqual(r["errors"], [])
+
+    def test_bundle_pr_with_a_hand_edited_row_fails(self):
+        self.branch("w1", lambda: put(self.root, "c01-row.md", FRAG_ROW % 1))
+        self.merge("w1")
+
+        def edit():
+            C.bundle(self.root, date="2026-11-23", repo=self.root, rev="HEAD")
+            p = os.path.join(self.root, "mod-a", "CHANGELOG.md")
+            C.write(p, C.read(p).replace("| 4 | 넷 | 열림 |", "| 4 | 넷 | 닫힘 |"))
+        self.branch("bundle/2026-11-23", edit)
+        self.assertIn("mod-a/CHANGELOG.md: 스크립트의 결과와 다릅니다",
+                      "\n".join(self.check("bundle/2026-11-23")["errors"]))
 
 
 class RealRepoTest(unittest.TestCase):
