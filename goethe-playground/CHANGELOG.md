@@ -2,6 +2,23 @@
 
 버전 규칙과 작업 주기는 저장소 최상위의 [`CONVENTIONS.md`](../CONVENTIONS.md)에 있습니다. 최신 버전이 위에 옵니다.
 
+## 0.1.37 (2026-11-30)
+
+변경 조각 1개를 묶은 버전입니다(`tools/changes.py bundle`). 올림은 묶인 조각 가운데 가장 큰 것을 따라 끝자리입니다.
+
+### C-22: 결정 76에 맞춘 사람용 글과 화면 문구 셋, 결정 86의 기록 (PR #142)
+
+결정 86에 따라 화면 문구 셋을 고쳤습니다. 문장의 나머지는 글자 그대로입니다. 이 셋에 글자로 묶인 시험과 기대값은 없었습니다(`static/selftest.js`의 새 어휘 확인은 `frame-off` 문단에서 "질문 뽑기", "직전 판과 견주기", "청탁서 복사", "뼈대"만 찾습니다).
+
+- **`frames/newvocab/card.json`.** `owner-robot` 항목의 까닭 "어휘는 사람이 쓰고 확정합니다."를 "어휘는 사람이 문장마다 확정합니다."로 바꿨습니다.
+- **`static/workshop.js`.** `FRAME_OFF.brief`의 "어휘는 사람이 쓰고 확정하므로 이 틀에서는 싣지 않습니다."를 "어휘는 사람이 문장마다 확정하므로 이 틀에서는 싣지 않습니다."로 바꿨습니다.
+- **`static/workshop.html`.** `frame-off` 문단의 "어휘는 사람이 쓰고 확정하기 때문입니다."를 "어휘는 사람이 문장마다 확정하기 때문입니다."로 바꿨습니다.
+- **`site/`.** 위의 셋과 goethe-lang의 원고(`guide-human.md`), 치트북, 언어 안내서가 바뀌어 `python3 goethe-playground/press/build.py`로 다시 찍었습니다. 책의 쪽들(`index.html`, `ch01.html`~`ch12.html`, `answers.html`, `colophon.html`)은 원고의 해시가, `ch02.html`은 그에 더해 표 2-1의 두 칸이 바뀝니다. `cheatsheet.html`과 `language/`의 다섯 쪽은 고친 글과 원고의 해시가, `engine/frames.json`, `static/workshop.js`, `workshop.html`은 고친 글만큼, `engine/manifest.json`은 `frames.json`의 해시가 바뀝니다. `goethe-playground/docs/design.md`에 남은 같은 뜻의 글은 고치지 않았습니다(결정 82의 2가 다음 PG 작업에 둠).
+
+### 묶음 전체
+
+보증의 약화는 없습니다.
+
 ## 0.1.36 (2026-11-30)
 
 변경 조각 1개를 묶은 버전입니다(`tools/changes.py bundle`). 올림은 묶인 조각 가운데 가장 큰 것을 따라 끝자리입니다.
