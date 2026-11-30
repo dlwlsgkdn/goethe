@@ -13,13 +13,13 @@
 - **`docs/guide-ai.md`.**
   - §5의 두 줄: "어휘는 사람이 쓰고 확정한다"를 "어휘의 초안은 네가 쓰더라도 사람이 문장마다 확정한다(2절)"로, "어휘를 고치지 않고 사람에게 알린다(8절)"를 "확정받지 않은 글로 어휘를 고치지 않는다. 오류가 가리키는 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절, 8절)"로 바꿨습니다.
   - §3 작업 순서의 1: 끝에 "초안을 냈으면 사람의 확정을 받은 뒤에 3번으로 간다."를 붙였습니다(결정 83). 같은 줄에 붙여 파일의 줄 수(386행)는 그대로입니다.
-  - §8 생성 구간은 `tools/diagnostics_table.py`로 다시 만들었고 바뀐 것이 없습니다(§8은 진단의 문안을 싣지 않습니다).
+  - §8 생성 구간은 `tools/diagnostics_table.py`로 다시 만들었고 바뀐 것이 없습니다(§8의 표는 `vocabulary-owner`를 코드로만 싣고 그 문안은 싣지 않습니다).
 - **언어 안내서 `docs/language/02-vocabulary.md`.** 1절 `owner: robot` 상자 뒤의 `검사:` 줄을 새 문안으로 맞췄습니다.
 - **`docs/decisions.md`.** 새 절과 결정 83(PR #133의 남은 질문 4. `guide-ai.md` §3에 "확정을 받은 뒤에 3번으로 간다"는 차례 규칙을 넣는다. 사용자가 직접 정했고, 그 PR의 권고와 다른 쪽), 결정 84(PR #135의 남은 질문 5. `docs/work/claude-code.md` §2의 4의 첫 줄을 그 권고 문안으로 고친다. 프로젝트 세션이 권장안대로 정함)를 실었습니다. 목록 표와 그 아래의 글에도 적었습니다. 결정 82의 1과 5, 대체 관계의 이 두 질문을 정하지 않았다는 글에 새 결정을 가리키는 말을 붙였습니다.
 
 ## 모듈: goethe-playground (끝자리)
 
-- **`site/`.** goethe-lang의 레지스트리, `guide-ai.md`, 언어 안내서가 바뀌어 다시 찍었습니다. playground 쪽의 같은 뜻의 글(`frames/newvocab/card.json`, `static/workshop.js`, `static/workshop.html`)은 고치지 않았습니다(결정 82의 2가 다음 PG 작업에 둠).
+- **`site/`.** goethe-lang의 레지스트리와 `syntax.py`(엔진 사본), `guide-ai.md`, 언어 안내서가 바뀌어 다시 찍었습니다. playground 쪽의 같은 뜻의 글은 고치지 않았습니다. `frames/newvocab/card.json`의 문구는 결정 82의 2가 다음 PG 작업에 두었고, `static/workshop.js`의 363행과 `static/workshop.html`의 99행은 PR #133의 목록에 없던 줄(PR #135의 남은 질문)로 C-30의 완료 조건이 이 작업에서 고치지 않는다고 적은 것입니다.
 
 ## 문서: goethe-lang/docs/work/claude-code.md
 
