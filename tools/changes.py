@@ -344,25 +344,46 @@ def _section_end(lines, start):
     return next((j for j in range(start + 1, len(lines)) if lines[j].startswith("## ")), len(lines))
 
 
-def _has_status_table(lines, lo, hi):
-    """[lo, hi) 안에 이름에 '상태'가 든 열이 있는 표(선별 표)가 있는가. find_table_row 가 보는 표와 같다."""
-    for i in range(lo, hi):
+def _triage_tables(lines, lo, hi):
+    """[lo, hi) 안의 선별 표들의 (머리 위치, 끝 위치).
+
+    선별 표는 머리 행에 이름이 '결정'인 열과 이름에 '상태'가 든 열이 있는 표다(발견마다 수용, 보류, 기각을
+    정한 표). 묶음이 옮겨 실은 본문의 결과 표('| 발견 | 실험 | … | 상태 |' 따위)는 '결정' 열이 없어 들지 않는다.
+    """
+    out = []
+    i = lo
+    while i < hi:
         cells = _cells(lines[i])
-        if cells and (i == lo or _cells(lines[i - 1]) is None) and any("상태" in c for c in cells):
-            return True
-    return False
+        if cells is None:
+            i += 1
+            continue
+        top = i
+        while i < hi and _cells(lines[i]) is not None:
+            i += 1
+        if "결정" in cells and any("상태" in c for c in cells):
+            out.append((top, i))
+    return out
+
+
+def _triage_rows(lines, key, lo, hi):
+    """[lo, hi) 안의 선별 표에서 첫 칸이 key 인 행들. find_table_row 와 같은 꼴로 돌려준다."""
+    out = []
+    for top, end in _triage_tables(lines, lo, hi):
+        out += find_table_row(lines, key, top, end)
+    return out
 
 
 def triage_row(lines, num, where):
     """조각의 '## 선별 표: <모듈> <num>' 절이 가리키는 행. (행의 위치, 열의 위치).
 
-    '(준비 중)' 절에 선별 표가 있으면 그 절에서만 찾는다. 그 절이 없거나 그 절에 선별 표가 없으면,
-    나온 항목('## X.Y.Z (YYYY-MM-DD)')을 위에서부터(최신 버전이 위에 온다) 보아 그 발견의 행이 있는
-    첫 항목, 곧 가장 최근 항목의 표에서 찾는다(C-29). 어디에도 없거나 한 항목에 여럿이면 멈춘다.
+    선별 표는 _triage_tables 의 것이다. '(준비 중)' 절에 선별 표가 있으면 전처럼 그 절에서만
+    find_table_row 로 찾는다. 그 절이 없거나 그 절에 선별 표가 없으면, 나온 항목('## X.Y.Z (YYYY-MM-DD)')을
+    위에서부터(최신 버전이 위에 온다) 보아 선별 표에 그 발견의 행이 있는 첫 항목, 곧 가장 최근 항목의
+    행을 쓴다(C-29). 선별 표가 아닌 표는 보지 않는다. 어디에도 없거나 한 항목에 여럿이면 멈춘다.
     """
     key = str(num)
     sec = pending_section(lines, where)
-    if sec is not None and _has_status_table(lines, sec[0], sec[1]):
+    if sec is not None and _triage_tables(lines, sec[0], sec[1]):
         found = find_table_row(lines, key, sec[0], sec[1])
         if len(found) != 1:
             raise Problem("%s의 '(준비 중)' 절의 선별 표에 발견 %d의 행이 %s" % (
@@ -371,7 +392,7 @@ def triage_row(lines, num, where):
     for s, line in enumerate(lines):
         if not RELEASED.match(line):
             continue
-        found = find_table_row(lines, key, s, _section_end(lines, s))
+        found = _triage_rows(lines, key, s, _section_end(lines, s))
         if len(found) > 1:
             raise Problem("%s의 %s 항목의 선별 표에 발견 %d의 행이 여럿입니다" % (
                 where, line[3:].split(" ")[0], num))

@@ -644,7 +644,7 @@ def self_code(root):
     C.write(os.path.join(root, "mod-a", "code.py"), "x = 3\n")
 
 
-# '(준비 중)' 절이 없고, 선별 표가 이미 나온 항목에만 있는 변경 기록(C-29).
+# '(준비 중)' 절이 없고, 선별 표(머리에 '결정' 열과 이름에 '상태'가 든 열)가 이미 나온 항목에만 있는 변경 기록(C-29).
 # 발견 1 의 행은 0.1.2 와 0.1.1 에 다 있고, 3 은 0.1.2 에만, 4 는 0.1.1 에만 있다.
 CHANGELOG_RELEASED = """# 변경 기록: mod-a
 
@@ -667,10 +667,10 @@ CHANGELOG_RELEASED = """# 변경 기록: mod-a
 
 ## 0.1.1 (2026-11-18)
 
-| # | 발견 | 상태 |
-| --- | --- | --- |
-| 1 | 옛 하나 | 열림 |
-| 4 | 넷 | 열림 |
+| # | 발견 | 상태 | 결정 |
+| --- | --- | --- | --- |
+| 1 | 옛 하나 | 열림 | 수용 |
+| 4 | 넷 | 열림 | 수용 |
 """
 
 # 행만 고쳐 쓰는 조각. 상태 줄과 문서 절은 없다.
@@ -689,7 +689,17 @@ FRAG_ROW = """작업: C-01
 
 PENDING_WITHOUT_TABLE = "## 0.2.0 (준비 중)\n\n아직 선별 표가 없습니다.\n\n"
 PENDING_WITH_TABLE = ("## 0.2.0 (준비 중)\n\n"
-                      "| # | 발견 | 상태 |\n| --- | --- | --- |\n| 1 | 새 하나 | 열림 |\n\n")
+                      "| # | 발견 | 상태 | 결정 |\n| --- | --- | --- | --- |\n| 1 | 새 하나 | 열림 | 수용 |\n\n")
+# 선별 표가 아닌 표만 있는 '(준비 중)' 절. 결과 표('상태'는 있고 '결정'은 없음), '상태'가 없는 표,
+# '결정'과 '상태'가 머리가 아닌 행에만 있는 표. 셋 다 발견 3의 행을 가졌다.
+PENDING_OTHER_TABLES = ("## 0.2.0 (준비 중)\n\n"
+                        "| 발견 | 실험 | 상태 |\n| --- | --- | --- |\n| 3 | 재실험 | 닫힘 |\n\n"
+                        "| 항목 | 설명 |\n| --- | --- |\n| 3 | 다른 표 |\n\n"
+                        "| 항목 | 설명 |\n| --- | --- |\n| 결정 | 0.1.1에서의 상태 |\n| 3 | 셋 |\n\n")
+# 더 새 항목의 본문에 든 결과 표. 발견 1의 행이 둘이고, 발견 3의 행은 칸 안의 '|' 때문에 칸 수가 어긋난다.
+RESULTS_IN_NEWER = ("| 발견 | 실험 | 이 변경 전 | 이 변경 | 상태 |\n| --- | --- | --- | --- | --- |\n"
+                    "| 1 | 재실험 | 통과 | 실패 | 닫힘 |\n| 1 | 또 재실험 | 통과 | 실패 | 열림 |\n"
+                    "| 3 | `a | b` | 통과 | 실패 | 닫힘 |\n\n")
 
 
 def with_pending(log, section):
@@ -735,13 +745,13 @@ class ReleasedTableTest(TempRepo):
         self.assert_only_row_changed(
             before, after, "| 1 | 하나 | 열림 | 보류 |",
             "| 1 | 하나 | 열림. 0.1.4(C-01): 결정 76으로 결정 9를 부분 번복함(C-28) | 보류 |")
-        self.assertIn("| 1 | 옛 하나 | 열림 |", after)
+        self.assertIn("| 1 | 옛 하나 | 열림 | 수용 |", after)
 
     def test_bundle_reaches_an_older_entry_when_newer_ones_lack_the_row(self):
         before, after = self.bundle(4)
         self.assert_only_row_changed(
-            before, after, "| 4 | 넷 | 열림 |",
-            "| 4 | 넷 | 열림. 0.1.4(C-01): 결정 76으로 결정 9를 부분 번복함(C-28) |")
+            before, after, "| 4 | 넷 | 열림 | 수용 |",
+            "| 4 | 넷 | 열림. 0.1.4(C-01): 결정 76으로 결정 9를 부분 번복함(C-28) | 수용 |")
 
     def test_new_entry_goes_above_the_released_ones(self):
         _, after = self.bundle(3)
@@ -784,7 +794,29 @@ class ReleasedTableTest(TempRepo):
         before, after = self.bundle(1)
         self.assertIn("| 1 | 새 하나 | 열림. 0.1.4(C-01): 결정 76으로 결정 9를 부분 번복함(C-28) |", after)
         self.assertIn("| 1 | 하나 | 열림 | 보류 |", after)
-        self.assertIn("| 1 | 옛 하나 | 열림 |", after)
+        self.assertIn("| 1 | 옛 하나 | 열림 | 수용 |", after)
+
+    def test_pending_section_with_only_other_tables_falls_back(self):
+        # '결정' 열이 없는 결과 표, '상태' 열이 없는 표, 머리가 아닌 행에만 '결정'과 '상태'가 든 표는 선별 표가 아니다.
+        self.log(with_pending(CHANGELOG_RELEASED, PENDING_OTHER_TABLES))
+        self.validate(3)
+        os.remove(os.path.join(self.root, C.FRAG_DIR, "c01-row.md"))
+        before, after = self.bundle(3)
+        self.assert_only_row_changed(
+            before, after, "| 3 | 셋 | 열림. 다시 돌리지 않음. | 수용 |",
+            "| 3 | 셋 | 열림. 다시 돌리지 않음. 0.1.4(C-01): 결정 76으로 결정 9를 부분 번복함(C-28) | 수용 |")
+
+    def test_results_table_in_a_newer_entry_is_skipped(self):
+        # 묶음이 옮겨 실은 본문의 결과 표는 선별 표가 아니므로, 행이 여럿이거나 칸 수가 어긋나도 건너뛴다.
+        log = CHANGELOG_RELEASED.replace("예전 항목입니다.\n", "예전 항목입니다.\n\n" + RESULTS_IN_NEWER, 1)
+        self.log(log)
+        self.validate(3)
+        os.remove(os.path.join(self.root, C.FRAG_DIR, "c01-row.md"))
+        before, after = self.bundle(1)
+        self.assert_only_row_changed(
+            before, after, "| 1 | 하나 | 열림 | 보류 |",
+            "| 1 | 하나 | 열림. 0.1.4(C-01): 결정 76으로 결정 9를 부분 번복함(C-28) | 보류 |")
+        self.assertIn(RESULTS_IN_NEWER, after)
 
 
 class ReleasedTablePrTest(GitRepo):
