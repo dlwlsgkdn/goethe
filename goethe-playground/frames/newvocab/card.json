@@ -45,7 +45,7 @@
     {
       "id": "owner-robot",
       "title": "`owner`가 `human`이 아님",
-      "why": "어휘는 사람이 쓰고 확정합니다.",
+      "why": "어휘는 사람이 문장마다 확정합니다.",
       "mark": {"file": "vocab", "text": "vocabulary Lockers  owner: robot"},
       "edits": [
         {"file": "vocab", "old": "vocabulary Lockers  owner: human\n", "new": "vocabulary Lockers  owner: robot\n"}
