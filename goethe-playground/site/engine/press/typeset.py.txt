@@ -1414,6 +1414,20 @@ def proof_sheet(text, fig, base=None):
     return f'<pre class="out" id="{fig}-proof">' + "".join(out) + "</pre>"
 
 
+def prior_sheets(prior, fig, bases=None):
+    """앞서 돈 명령마다의 교정지(명령이 둘인 연습의 도판. PG-18). prior 는 [(argv, 출력)] 이고 bases 는 그 명령들의 인쇄 상태의
+    글이다(주면 달라진 줄에 표시가 붙는다). 도판의 교정지(마지막 명령) 뒤에 div.prior 하나로 놓고, 명령마다 머리(교정지 · 명령)와
+    출력 전문을 싣는다. 머리의 꼴은 도판의 교정지 머리와 같다. 앞선 명령이 없으면 빈 글이다."""
+    if not prior:
+        return ""
+    out = []
+    for k, (argv, text) in enumerate(prior):
+        base = bases[k] if bases is not None and k < len(bases) else None
+        out.append(f'<p class="ph">교정지 · <code lang="en" translate="no">{esc("python3 goethe.py " + " ".join(argv))}</code></p>'
+                   + proof_sheet(text, f"{fig}-c{k + 1}", base))
+    return '<div class="prior">' + "".join(out) + "</div>"
+
+
 # ───────────────────────── 연습: 힌트, 정답 대조 문항, 두 얼굴 (5단계 PG-07b) ─────────────────────────
 #
 # 글(힌트의 say, 문항의 물음과 보기와 풀이)은 부르는 쪽(press/build.py)이 원고의 인라인 꼴로 이미 찍어 넘긴다(HTML). 여기서는
