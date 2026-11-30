@@ -10,7 +10,7 @@
 - **`docs/cheatsheet.md`의 파일 표.** 어휘와 범위의 "쓰는 사람"을 같은 뜻으로 바꿨습니다(PR #135의 남은 질문 2. 프로젝트 세션이 권고안대로 C-22에 둠). 줄 수는 그대로입니다.
 - **`README.md`의 "언어 개요" 표.** 어휘와 범위의 "누가 쓰나요"를 같은 뜻으로 바꿨습니다.
 - **`docs/design.md`.** 2절의 "어휘와 범위는 사람이 직접 쓰고"를 "어휘와 범위는 AI가 초안을 내고 사람이 문장 단위로 확정해야 실리며"로, 4절의 파일 표에서 어휘와 범위의 "누가 쓰는가"를, 7절의 "`owner: human`(사람이 직접 씀)"을 "`owner: human`(AI가 초안을 내더라도 사람이 문장 단위로 확정함)"으로 바꿨습니다. 결정 82의 2가 맡긴 그 자리만 고쳤습니다.
-- **언어 안내서 `docs/language/`.** 결정 82의 2와 C-22의 할 일이 적은 줄만 고쳤습니다. `00-preface.md`의 3절 첫 문단과 요약 목록의 한 줄, `01-getting-started.md`의 `owner: human` 설명, `02-vocabulary.md`의 머리 문단과 요약 목록의 한 줄, `03-world.md`의 머리 문단, 1절의 한 문장, 요약 목록의 한 줄, `appendix-c-commands.md` 4절의 파일 표에서 어휘와 범위의 "누가 쓰는가"입니다. 결정을 가리키는 괄호는 어휘와 범위의 확정에 결정 76을 더했고, 그 까닭(틀리면 위의 진술이 뜻을 잃는다)을 가리키는 결정 9는 남겼습니다. 상자, `검사:` 줄, `examples/manifest.json`은 고치지 않았습니다.
+- **언어 안내서 `docs/language/`.** 결정 82의 2와 C-22의 할 일이 적은 줄만 고쳤습니다. `00-preface.md`의 3절 둘째 문단과 요약 목록의 한 줄, `01-getting-started.md`의 `owner: human` 설명, `02-vocabulary.md`의 머리 문단과 요약 목록의 한 줄, `03-world.md`의 머리 문단, 1절의 한 문장, 요약 목록의 한 줄, `appendix-c-commands.md` 4절의 파일 표에서 어휘와 범위의 "누가 쓰는가"입니다. 결정을 가리키는 괄호는 어휘와 범위의 확정에 결정 76을 더했고, 그 까닭(틀리면 위의 진술이 뜻을 잃는다)을 가리키는 결정 9는 남겼습니다. 상자, `검사:` 줄, `examples/manifest.json`은 고치지 않았습니다.
 - **`docs/decisions.md`.** 새 절과 결정 86(PR #140의 남은 질문 4. playground의 화면 문구 셋에서 "사람이 쓰고 확정"을 "사람이 문장마다 확정"으로 고친다. 사용자가 직접 정함)을 실었습니다. 목록 표와 그 아래의 글에도 적었고, 결정 82의 2의 playground의 둘에 결정 86을 가리키는 말을 붙였습니다.
 
 ## 모듈: goethe-playground (끝자리)
@@ -20,4 +20,4 @@
 - **`frames/newvocab/card.json`.** `owner-robot` 항목의 까닭 "어휘는 사람이 쓰고 확정합니다."를 "어휘는 사람이 문장마다 확정합니다."로 바꿨습니다.
 - **`static/workshop.js`.** `FRAME_OFF.brief`의 "어휘는 사람이 쓰고 확정하므로 이 틀에서는 싣지 않습니다."를 "어휘는 사람이 문장마다 확정하므로 이 틀에서는 싣지 않습니다."로 바꿨습니다.
 - **`static/workshop.html`.** `frame-off` 문단의 "어휘는 사람이 쓰고 확정하기 때문입니다."를 "어휘는 사람이 문장마다 확정하기 때문입니다."로 바꿨습니다.
-- **`site/`.** 위의 셋과 goethe-lang의 원고(`guide-human.md`), 치트북, 언어 안내서가 바뀌어 `python3 goethe-playground/press/build.py`로 다시 찍었습니다. 책의 쪽들(`index.html`, `ch01.html`~`ch12.html`, `answers.html`, `colophon.html`)은 원고의 해시가, `ch02.html`은 그에 더해 표 2-1의 두 칸이 바뀝니다. `cheatsheet.html`, `language/`의 다섯 쪽, `engine/frames.json`, `static/workshop.js`, `workshop.html`은 고친 글만큼, `engine/manifest.json`은 `frames.json`의 해시가 바뀝니다. `goethe-playground/docs/design.md`에 남은 같은 뜻의 글은 고치지 않았습니다(결정 82의 2가 다음 PG 작업에 둠).
+- **`site/`.** 위의 셋과 goethe-lang의 원고(`guide-human.md`), 치트북, 언어 안내서가 바뀌어 `python3 goethe-playground/press/build.py`로 다시 찍었습니다. 책의 쪽들(`index.html`, `ch01.html`~`ch12.html`, `answers.html`, `colophon.html`)은 원고의 해시가, `ch02.html`은 그에 더해 표 2-1의 두 칸이 바뀝니다. `cheatsheet.html`과 `language/`의 다섯 쪽은 고친 글과 원고의 해시가, `engine/frames.json`, `static/workshop.js`, `workshop.html`은 고친 글만큼, `engine/manifest.json`은 `frames.json`의 해시가 바뀝니다. `goethe-playground/docs/design.md`에 남은 같은 뜻의 글은 고치지 않았습니다(결정 82의 2가 다음 PG 작업에 둠).
