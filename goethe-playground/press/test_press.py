@@ -4556,25 +4556,114 @@ class WritingLessonTest(unittest.TestCase):
         self.assertNotIn('id="fig-11-8-q"', self.html)
         self.assertEqual(self.html.count('data-quiz="'), 4)
 
-    def test_worker_samples_are_judged_without_the_quiz(self):
-        """워커의 요청에는 문항의 답이 없다. 자체 검사의 견본은 워커가 낼 판정이다: 연습 7 의 모범 답안의 범위는 7-6 이다."""
+    def test_worker_samples_carry_the_quiz(self):
+        """워커의 요청에 문항의 답을 싣는다(PG-18). 자체 검사의 견본은 그 답으로 채점한 판정이다: 연습 7 의 모범 답안(문항 ①)은 합격이고,
+        문항에 답하기 전의 모범 답안은 7-6 이다. 자리와 답이 같은 견본은 하나만 싣는다."""
         g = self.groups["11-7"]
         by = {s["id"]: s for s in g["samples"]}
-        self.assertEqual(by["모범 답안"]["expected"]["lesson"]["hint"], "7-6")
-        self.assertNotIn("모범 답안의 범위에 문항 ④", by)   # 자리가 같은 견본은 하나만 싣는다
-        self.assertEqual(len(g["samples"]), 11)
+        self.assertEqual(by["모범 답안"]["quiz"], {"q1": "①"})
+        self.assertTrue(by["모범 답안"]["expected"]["lesson"]["pass"])
+        self.assertNotIn("quiz", by["모범 답안, 문항에 답하기 전"])
+        self.assertEqual(by["모범 답안, 문항에 답하기 전"]["expected"]["lesson"]["hint"], "7-6")
+        self.assertEqual(by["모범 답안의 범위에 문항 ④"]["expected"]["lesson"]["hint"], "7-6")
+        self.assertNotIn("모범 답안의 범위에 문항을 답하지 않음", by)   # 자리와 답이 "문항에 답하기 전"과 같다
+        self.assertEqual(len(g["samples"]), 13)
         self.assertEqual(by["world small 아래에 customer c1 한 줄"]["expected"]["exits"], [2, 2])
         self.assertIsNone(by["world small 아래에 customer c1 한 줄"]["expected"]["html"]["table"])
         self.assertEqual(len(self.groups["11-8"]["samples"]), 14)
-        self.assertEqual(len(self.groups["11-9"]["samples"]), 9)
-        # 네이티브에서 약 22초 걸리는 견본은 워커 경로로 다시 돌리지 않고 cut 에 싣는다(자체 검사가 끊기는지를 "기준 넘음"으로 적는다)
-        self.assertEqual(self.groups["11-9"]["cut"], [{"id": "기점 사건을 Submit 으로 바꿈", "is": "9-2", "slots": by_text(
+        self.assertEqual(len(self.groups["11-9"]["samples"]), 11)
+        # 작업 전체에 30초를 걸던 때 끊기던 견본은 cut 에 따로 싣는다. 자체 검사는 문항에 정답을 낸 뒤에 찍으므로 그 답으로 채점한다
+        key = {"q1": "①", "q2": "①"}
+        self.assertEqual(self.groups["11-9"]["cut"], [{"id": "기점 사건을 Submit 으로 바꿈", "is": "9-2", "quiz": key, "slots": by_text(
             "a1", "  A1  PaymentApproved, PaymentDeclined: only after Submit, at most 1 in total")}])
         self.assertNotIn("cut", self.groups["11-7"])
         self.assertIn("기점 사건을 Submit 으로 바꿈", [s["name"] for s in self.proofs[WRITING_NAMES[2]]["samples"]])   # 증명에는 있다
+        ref = by_text("a1", "  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total")
+        with tempfile.TemporaryDirectory() as root:
+            self.assertTrue(slots.plate_job(self.plates["11-9"], ref, root, quiz=key)["lesson"]["pass"])
+        with tempfile.TemporaryDirectory() as root:
+            self.assertEqual(slots.plate_job(self.plates["11-9"], ref, root)["lesson"]["hint"], "9-7")
         with tempfile.TemporaryDirectory() as root:
             j = slots.plate_job(self.plates["11-9"], by_text("a1", "  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 0 in total"), root)
         self.assertEqual(j["lesson"]["hint"], "9-4")
+
+    def test_the_worker_regrades_new_answers_without_running_again(self):
+        """워커의 입구(plate_request)는 같은 원문과 명령이면 명령을 다시 돌리지 않고 문항의 답만 바꿔 채점한다(PG-18). 책이 문항
+        도판의 [답 내기] 뒤에 고친 도판을 다시 물을 때다. 빌드의 plate_job 은 다시 쓰지 않는다(reuse 는 워커만)."""
+        plate = self.plates["11-9"]
+        ref = by_text("a1", "  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total")
+        real = runner.run
+        calls = []
+
+        def counted(*a, **k):
+            calls.append(a[1])
+            return real(*a, **k)
+
+        slots._REUSE.clear()
+        with tempfile.TemporaryDirectory() as root, mock.patch.object(runner, "run", counted):
+            first = json.loads(slots.plate_request(json.dumps({"plate": plate, "slots": ref}), root))
+            again = json.loads(slots.plate_request(json.dumps({"plate": plate, "slots": ref, "quiz": {"q1": "①", "q2": "①"}}), root))
+            other = json.loads(slots.plate_request(json.dumps({"plate": plate, "slots": {}, "quiz": {"q1": "①", "q2": "①"}}), root))
+        slots._REUSE.clear()
+        self.assertEqual(len(calls), 4)   # 명령 둘이 두 원문에서 한 번씩
+        self.assertEqual((first["lesson"]["hint"], again["lesson"]["pass"]), ("9-7", True))
+        self.assertEqual(first["html"], again["html"])
+        self.assertEqual(first["runs"], again["runs"])
+        self.assertEqual(other["lesson"]["hint"], "9-3")   # 인쇄 상태는 문항의 정답과 함께여도 합격이 아니다
+
+    def test_the_worker_reports_progress_per_command_and_mutant(self):
+        """plate_job 은 명령 하나가 끝날 때마다 {i, run}, questions 의 변이 하나가 끝날 때마다 {i, mutant} 를 알린다(PG-18). 책의
+        감시 장치가 이것을 진전으로 세어, 명령이 둘인 도판도 명령 하나와 변이 하나마다 30초를 받는다(설계 4절)."""
+        events = []
+        with tempfile.TemporaryDirectory() as root:
+            j = slots.plate_job(self.plates["11-8"], {}, root, progress=lambda t: events.append(json.loads(t)))
+        runs = [e for e in events if "run" in e]
+        self.assertEqual([e["i"] for e in runs], [0, 1])
+        self.assertEqual([e["run"]["exit"] for e in runs], [r["exit"] for r in j["runs"]])
+        mutants = [e for e in events if "mutant" in e]
+        self.assertGreater(len(mutants), 1)
+        self.assertEqual({e["i"] for e in mutants}, {1})   # 질문 뽑기(둘째 명령)에서만
+        self.assertLess(events.index(runs[0]), events.index(mutants[0]))
+        self.assertEqual(events[-1], runs[-1])
+
+    def test_two_command_plates_show_each_proof(self):
+        """명령이 둘인 연습의 도판(연습 7, 8, 9)은 교정지 뒤에 앞서 돈 check 의 교정지(div.prior)를 싣는다(PG-18). 힌트가 인용하는
+        check 의 문구("충돌")가 독자가 보는 교정지에 있다. 인쇄 상태와 워커가 다시 지은 판은 같은 함수에서 나온다(빌드가 견준다)."""
+        for pid, cmd in (("11-7", "check place_order.goethe"), ("11-8", "check ex8.goethe"), ("11-9", "check ex9.goethe")):
+            plate = self.plates[pid]
+            self.assertTrue(plate["prior"], pid)
+            self.assertEqual(len(plate["printed_prior"]), 1, pid)
+            head = (f'<div class="prior"><p class="ph">교정지 · <code lang="en" translate="no">python3 goethe.py {cmd}</code></p>'
+                    f'<pre class="out" id="fig-{pid}-c1-proof">')
+            self.assertEqual(self.html.count(head), 1, pid)
+            fig = self.html[self.html.index(f'id="fig-{pid}"'):]
+            fig = fig[:fig.index("</figure>")]
+            self.assertLess(fig.index(f'id="fig-{pid}-proof"'), fig.index(head))   # 도판의 교정지(마지막 명령) 뒤다
+            pre = fig[fig.index(head) + len(head) - len(f'<pre class="out" id="fig-{pid}-c1-proof">'):]
+            self.assertEqual(text_of(pre[:pre.index("</pre>") + 6]), plate["printed_prior"][0], pid)
+        self.assertNotIn("prior", self.plates["5-1"])
+        world = self.plates["11-7"]["slots"][0]
+        lines = list(world["lines"])
+        lines[0] = "  stock A: on_hand 1, max_per_line 2"   # 견본 "재고 A 1개"(힌트 7-2: 예시 E1이 "충돌")
+        with tempfile.TemporaryDirectory() as root:
+            j = slots.plate_job(self.plates["11-7"], {"world": {"text": "\n".join(lines)}}, root)
+        self.assertEqual(j["lesson"]["hint"], "7-2")
+        self.assertIn("충돌", text_of(j["html"]["prior"]))
+        self.assertNotIn("충돌", text_of(j["html"]["proof"]))
+        self.assertIn(' chg"', j["html"]["prior"])   # 인쇄 상태와 달라진 줄의 표시
+
+    def test_the_cut_note_is_in_one_place(self):
+        """끊겼을 때의 알림은 static/book.js 의 CUT_NOTE 한 곳에 있다(PG-18. 문구는 소유자가 고른다). 감시 장치는 마지막 진전 뒤의
+        시간으로 끊고, 끊긴 뒤에도 원문 칸의 글은 남긴다. 워커는 진행과 문항의 답을 넘긴다."""
+        js = build.read_text(os.path.join(build.STATIC, "book.js"))
+        self.assertEqual(js.count("const CUT_NOTE = {"), 1)
+        self.assertNotIn("30초를 넘어", js)
+        self.assertEqual(len(re.findall(r'"[^"\n]*끊었습니다[^"\n]*"', js)), 1)
+        self.assertIn("cur.sinceProgressMs > jobLimitMs", js)
+        self.assertIn("this.resetControls(!r.failed)", js)
+        self.assertIn("quiz: entry.request.quiz || null", js)
+        worker = build.read_text(os.path.join(build.STATIC, "worker.js"))
+        self.assertIn('quiz: req.quiz || null }),\n    "/run", onProgress)', worker)
 
     def test_shell_commands_make_the_start_files_from_the_originals(self):
         for name, change, msg in (

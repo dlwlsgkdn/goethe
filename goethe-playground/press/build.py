@@ -1129,7 +1129,7 @@ def figure_commands(fig, where):
 
 
 def assemble_figure(fid, caption, feat, lines, start, end, parts, argvs, runs, where, show_file, live_attrs="", blocks=True,
-                    glossary=None, states=None, legend=None):
+                    glossary=None, states=None, legend=None, prior=False):
     """도판 하나의 인쇄 상태를 짓는다. (HTML, 인쇄 상태의 조각 {table, verdict, outside, proof}) 을 돌려준다.
 
     차례는 설계 3.1절의 와이어프레임이다: 캡션, 조판자 주, 조판된 표나 문장, 원문 보기, 명령마다의 결과(용례 목록, 예시, 판별
@@ -1140,7 +1140,11 @@ def assemble_figure(fid, caption, feat, lines, start, end, parts, argvs, runs, w
 
     glossary(이름 풀이)와 states(격자의 상태)는 살아 있지 않은 도판에만 준다(PG-06c). 워커가 다시 짓는 표에는 이름 풀이가
     없고, 격자는 워커가 다시 짓지 않으므로 고친 뒤에 인쇄 상태의 격자가 남기 때문이다. states 를 주면 lifecycle 도판의 표
-    뒤에 접어 둔 격자를 둔다."""
+    뒤에 접어 둔 격자를 둔다.
+
+    prior 가 참이면(명령이 둘인 연습의 도판. PG-18) 앞서 돈 명령마다의 교정지(typeset.prior_sheets)를 도판의 교정지 뒤에 싣고
+    인쇄 상태의 조각에 prior 로 더한다. 그 명령의 출력에만 나오는 검사기의 문구(check 의 "충돌", "공허함", "통과")가 독자에게
+    보이게 하려는 것이다."""
     result, text = runs[-1]["result"], runs[-1]["stdout"]
     body = lines[start - 1:end] if parts else []
     out = [caption]
@@ -1169,7 +1173,10 @@ def assemble_figure(fid, caption, feat, lines, start, end, parts, argvs, runs, w
     printed = {"table": table, "verdict": typeset.verdict_line(result, text, fid),
                "outside": typeset.outside_line(result, text, fid, parts) if parts else "",
                "proof": typeset.proof_sheet(text, fid)}
-    out += [printed["verdict"], printed["outside"], f'<div class="proof">{proof_head(argvs, legend)}{printed["proof"]}</div>']
+    if prior:
+        printed["prior"] = typeset.prior_sheets([(r["argv"], r["stdout"]) for r in runs[:-1]], fid)
+    out += [printed["verdict"], printed["outside"],
+            f'<div class="proof">{proof_head(argvs, legend)}{printed["proof"]}{printed.get("prior", "")}</div>']
     html_ = (f'<figure class="plate" id="{fid}" data-src="{html_escape(show_file)}'
              + (f':{start}-{end}' if parts else "") + f'"{live_attrs}>' + "".join(p for p in out if p) + "</figure>")
     return html_, printed
@@ -3062,14 +3069,16 @@ def lesson_cli(files, argvs):
     return _LESSON_CLI[key]
 
 
-def lesson_state_run(plate, state, root):
-    """조합 하나를 워커와 같은 함수(slots.plate_job)로 네이티브에서 돈다. 같은 도판과 조합이면 한 번만 돈다.
+def lesson_state_run(plate, state, root, quiz=None):
+    """조합 하나를 워커와 같은 함수(slots.plate_job)로 네이티브에서 돈다. 같은 도판과 조합(과 문항의 답)이면 한 번만 돈다.
 
-    열쇠에서 printed(자리 없는 판의 교정지 글)와 states(조합의 결과)는 뺀다. 둘 다 같은 도판에서 이 함수가 낸 것이어서 도판을
-    가르지 않는다. printed 는 고친 판의 교정지에 달라진 줄을 표시하는 데만 쓰이고, 자리 없는 판을 처음 돌린 뒤에 채워진다."""
-    key = sha256(dump_json({"plate": {k: v for k, v in plate.items() if k not in ("printed", "states")}, "state": state}))
+    열쇠에서 printed·printed_prior(자리 없는 판의 교정지 글)와 states(조합의 결과)는 뺀다. 모두 같은 도판에서 이 함수가 낸
+    것이어서 도판을 가르지 않는다. printed 는 고친 판의 교정지에 달라진 줄을 표시하는 데만 쓰이고, 자리 없는 판을 처음 돌린 뒤에
+    채워진다. quiz 는 워커의 요청에 싣는 문항의 답이다(PG-18)."""
+    key = sha256(dump_json({"plate": {k: v for k, v in plate.items() if k not in ("printed", "printed_prior", "states")},
+                            "state": state, "quiz": quiz or {}}))
     if key not in _LESSON_RUNS:
-        _LESSON_RUNS[key] = slots.plate_job(plate, state, root)
+        _LESSON_RUNS[key] = slots.plate_job(plate, state, root, quiz=quiz or None)
     return _LESSON_RUNS[key]
 
 
@@ -3078,7 +3087,7 @@ def proof_of(les, plate, specs, static_runs, where):
 
     plate 가 있으면(자리가 있는 연습) 조합마다 slots.plate_job 을 돌린다. 없으면 static_runs(자리 없이 한 번 돈 명령들)에 문항의
     답만 바꿔 채점한다. 자리와 문항이 함께 있는 연습(연습 7, 9. PG-07e)은 워커가 돌린 명령의 결과에 문항의 답을 더해 같은 채점을
-    다시 평가한다(워커의 요청에는 문항의 답이 없다). 원문 입력이 있는 연습은 독자가 읽지 못하는 글을 쓸 수 있으므로 종료 코드 2 를
+    다시 평가한다(명령은 자리마다 한 번 돈다. 워커의 요청에 문항의 답을 싣는 것은 PG-18 이고, 같은 채점이다). 원문 입력이 있는 연습은 독자가 읽지 못하는 글을 쓸 수 있으므로 종료 코드 2 를
     받는다(그 판정도 힌트로 증명한다). pool 은 증명에서 돈 모든 출력이다(문항의 풀이가 인용한 문구를 견준다)."""
     grading = lesson_grading(les)
     quiz = les.get("quiz")
@@ -3290,45 +3299,54 @@ def lesson_html(entry, exercises, where, live=None, proofs=None, legend=None):
                 again = lesson_state_run(plate, {}, root)
             if again["runs"][-1]["stdout"] != plate["printed"]:
                 raise BuildError(f"{lw}: 워커가 쓰는 함수로 다시 지은 도판이 인쇄 상태와 다릅니다.")
-            # browser: "cut" 인 견본(연습 9 의 "기점 사건을 Submit 으로 바꿈")은 네이티브에서 명령 둘이 약 22초 걸려 책의 작업 제한(30초.
-            # static/book.js 의 JOB_LIMIT_MS)이 브라우저에서 끊는다(2026-11-29 에 잼). 빌드의 증명에는 그대로 두고, 워커 경로로 다시
-            # 돌려 견주는 견본에서는 빼서 cut 에 따로 싣는다. 자체 검사(static/selftest.js 의 writingChecks)가 쪽에서 실제로 찍어 끊기는지를
-            # "기준 넘음"으로 적는다(끊기지 않으면 판정이 빌드와 같아야 한다)
+            # browser: "cut" 인 견본(연습 9 의 "기점 사건을 Submit 으로 바꿈")은 네이티브에서 명령 둘이 약 22초 걸려, 작업 전체에 30초를
+            # 걸던 때(PG-07e)에는 책이 브라우저에서 끊었다(2026-11-29 에 잼). PG-18 뒤로 책의 감시 장치는 명령 하나와 질문 뽑기의 변이
+            # 하나마다 30초를 건다(static/book.js 의 JOB_LIMIT_MS, 설계 4절). 빌드의 증명에는 그대로 두고, 워커 경로로 다시 돌려 견주는
+            # 견본에서는 빼서 cut 에 따로 싣는다. 자체 검사(static/selftest.js 의 writingChecks)가 쪽에서 실제로 찍어 판정이 빌드와 같은지
+            # 보고, 그래도 끊기면 "기준 넘음"으로 적는다. 자체 검사는 문항에 정답을 낸 뒤에 찍으므로 기대는 그 답으로 채점한 판정이다
+            key_ = {it["id"]: it["answer"] for it in les["quiz"]["items"]} if les.get("quiz") is not None else {}
             cut_names = {w["name"] for w in les["wrong"] if w.get("browser") == "cut"}
             cut_keys = {dump_json(s_["slots"]) for s_ in (proof or {}).get("samples", []) if s_["name"] in cut_names}
             cut = []
             for s_ in (proof or {}).get("samples", []):
                 if s_["name"] in cut_names:
-                    # 기대는 워커가 낼 판정이다(워커의 요청에는 문항의 답이 없다)
                     with tempfile.TemporaryDirectory(prefix="goethe-plate-") as root:
-                        v_ = lesson_state_run(plate, s_["slots"], root)["lesson"]
-                    cut.append({"id": s_["name"], "slots": s_["slots"], "is": "pass" if v_["pass"] else v_["hint"]})
+                        v_ = lesson_state_run(plate, s_["slots"], root, key_)["lesson"]
+                    cut.append({"id": s_["name"], "slots": s_["slots"], "quiz": key_, "is": "pass" if v_["pass"] else v_["hint"]})
             if proof is not None and les.get("quiz") is not None:
-                # 자리와 문항이 함께 있는 연습: 워커는 문항의 답 없이 채점한다. 견본마다(자리가 같으면 하나) 워커가 낼 판정으로 견준다
+                # 자리와 문항이 함께 있는 연습: 워커의 요청에 문항의 답을 싣는다(PG-18). 견본마다(자리와 답이 같으면 하나) 견준다.
+                # 문항에 답하기 전의 모범 답안(그 판정은 "이제 문항이 남았습니다"의 힌트)도 하나 더한다. 자체 검사가 원문 칸에 모범
+                # 답안을 쓰고 문항에 답하기 전에 보이는 판정이다
+                ref_ = next(s_ for s_ in proof["samples"] if s_["name"] == "모범 답안")
+                # (자리와 답이 같은 견본이 있으면 그 이름 대신 이 이름으로 싣는다)
+                pool_ = [dict(ref_, name="모범 답안, 문항에 답하기 전", quiz={})] + list(proof["samples"])
                 picks, seen = [], set()
-                for s_ in proof["samples"]:
-                    if dump_json(s_["slots"]) in cut_keys:   # 자리가 끊기는 견본과 같으면 그 견본도 끊긴다
+                for s_ in pool_:
+                    if dump_json(s_["slots"]) in cut_keys:   # 자리가 끊길 수 있는 견본과 같으면 cut 에서 본다
                         continue
-                    k_ = dump_json(s_["slots"])
+                    k_ = dump_json([s_["slots"], s_["quiz"]])
                     if k_ in seen:
                         continue
                     seen.add(k_)
                     with tempfile.TemporaryDirectory(prefix="goethe-plate-") as root:
-                        v_ = lesson_state_run(plate, s_["slots"], root)["lesson"]
-                    picks.append((s_["name"], s_["slots"], grade.first_is(grading, "pass" if v_["pass"] else v_["hint"])))
+                        v_ = lesson_state_run(plate, s_["slots"], root, s_["quiz"])["lesson"]
+                    got_ = "pass" if v_["pass"] else v_["hint"]
+                    if s_["name"] != "모범 답안, 문항에 답하기 전" and got_ != s_["is"]:
+                        raise BuildError(f"{lw}: 견본 {s_['name']} 을(를) 워커의 요청(문항의 답을 실음)으로 채점한 판정 {got_} 이 증명({s_['is']})과 다릅니다.")
+                    picks.append((s_["name"], s_["slots"], grade.first_is(grading, got_), s_["quiz"]))
             elif proof is not None:
-                picks = [(s["name"], s["slots"], grade.first_is(grading, s["is"])) for s in proof["samples"]
+                picks = [(s["name"], s["slots"], grade.first_is(grading, s["is"]), {}) for s in proof["samples"]
                          if dump_json(s["slots"]) not in cut_keys]
             else:   # 힌트를 싣지 않는 도판(4-1): 시작 상태와 모범 답안의 자리만 견준다. 채점은 마지막 명령이 돈 것이다
                 ran = {"run": len(argvs) - 1, "path": "exit", "in": [0, 1]}
-                picks = [("시작 상태", {}, ran), ("모범 답안", les["reference"].get("slots", {}), ran)]
+                picks = [("시작 상태", {}, ran, {}), ("모범 답안", les["reference"].get("slots", {}), ran, {})]
             samples = []
-            for name, chosen, expect in picks:
+            for name, chosen, expect, answers in picks:
                 with tempfile.TemporaryDirectory(prefix="goethe-plate-") as root:
-                    j = lesson_state_run(plate, chosen, root)   # 증명에서 이미 돈 조합이다(같은 도판, 같은 자리)
-                if grade.evaluate(expect, j["runs"]) is not True:
+                    j = lesson_state_run(plate, chosen, root, answers)   # 증명에서 이미 돈 조합이다(같은 도판, 같은 자리)
+                if grade.evaluate(expect, j["runs"], None, answers or None) is not True:
                     raise BuildError(f"{lw}: 견본 {name} 의 채점이 빌드의 증명과 다릅니다.")
-                samples.append({"id": name, "title": name, "slots": chosen, "expect": expect,
+                samples.append({"id": name, "title": name, "slots": chosen, "expect": expect, **({"quiz": answers} if answers else {}),
                                 "expected": {"exit": j["runs"][-1]["exit"], "exits": [r["exit"] for r in j["runs"]],
                                              "stdout": j["runs"][-1]["stdout"], "html": j["html"], "struck": j["struck"],
                                              "grade": True, "lesson": j.get("lesson")}})
@@ -3394,6 +3412,8 @@ def lesson_plate(les, files, fid, plate_id, where, legend=None, grading=None):
              "files": files, "slots": specs}
     if len(argvs) == 1:
         del plate["runs"]
+    else:
+        plate["prior"] = True   # 앞서 돈 명령마다의 교정지도 싣는다(PG-18. slots.plate_job)
     if grading is not None:
         plate["grading"] = grading
     with tempfile.TemporaryDirectory(prefix="goethe-plate-") as root:
@@ -3407,6 +3427,8 @@ def lesson_plate(les, files, fid, plate_id, where, legend=None, grading=None):
         if (got["stdout"], got["exit"]) != (cli["stdout"], cli["exit"]) or cli["stderr"]:
             raise BuildError(f"{where}: 격리 실행 층으로 찍은 {cmd} 의 교정지가 CLI 의 출력과 다릅니다.")
     plate["printed"] = runs[-1]["stdout"]
+    if len(runs) > 1:
+        plate["printed_prior"] = [r["stdout"] for r in runs[:-1]]
     lines = files[show["file"]].split("\n")
     heads = feat.section_lines
     start = heads["lifecycle"]
@@ -3420,7 +3442,8 @@ def lesson_plate(les, files, fid, plate_id, where, legend=None, grading=None):
                   + (' data-states="1"' if les.get("book_states") else "")
                   + f' data-slots="{html_escape(json.dumps(marks, ensure_ascii=False, separators=(",", ":")))}"')
     html_, printed = assemble_figure(fid, cap, feat, lines, start, end, ("lifecycle",), argvs, runs, where,
-                                     f"lessons/{les['id']}:{show['file']}", live_attrs, blocks=False, legend=legend)
+                                     f"lessons/{les['id']}:{show['file']}", live_attrs, blocks=False, legend=legend,
+                                     prior=len(argvs) > 1)
     if again["html"] != dict(printed, perror=""):
         diff = [k for k in again["html"] if again["html"].get(k) != dict(printed, perror="").get(k)]
         raise BuildError(f"{where}: 워커가 쓰는 함수로 다시 지은 도판이 인쇄 상태와 다릅니다 ({', '.join(diff)}).")

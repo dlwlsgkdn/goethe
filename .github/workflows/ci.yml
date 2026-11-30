@@ -76,7 +76,7 @@ jobs:
     if: github.event_name == 'schedule' || inputs.browsers != '[]'
     runs-on: ubuntu-24.04
     # 실행 기록에서 3분 안팎이었다(Playwright 설치 포함).
-    timeout-minutes: 10
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:

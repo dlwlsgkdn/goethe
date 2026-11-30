@@ -16,15 +16,18 @@
 //       pressFiles 는 책이 주는 press 의 모듈(slots.py, typeset.py, grade.py)이고 /engine 에 그 이름으로 쓴다(PG-05c).
 //       작업실은 주지 않는다. 빌드가 같은 파일을 site/engine/press/ 에 싣는다(설계 4절 "싣는 법").
 //       {id, cmd: "job", files: {이름: 글}, argvs: [[명령, 인자…], …], count: {feature, world} | null}
-//       {id, cmd: "plate", plate, slots: {자리 id: 값}, expect: 조건 | null}
+//       {id, cmd: "plate", plate, slots: {자리 id: 값}, expect: 조건 | null, quiz: {문항: 답} | null}
 //       책의 살아 있는 도판(PG-05c). plate 는 site/engine/plates.json 의 도판 정의다. 자리를 원문에 적용하고 check 를
 //       돌리고 도판을 다시 짓는 일은 모두 파이썬의 press/slots.py 의 plate_request 가 한다(설계 3.5절). 워커는 넘길 뿐이다.
+//       quiz 는 자리와 문항이 함께 있는 연습(연습 7, 9)의 문항의 답이다. 채점에 들어간다(PG-18).
 // 응답  {id, ok: true, result} | {id, ok: false, error}
 //       job 은 시작할 때 {id, started: true} 를, 명령이 하나 끝날 때마다 {id, progress: {i, run}} 을 먼저 보낸다.
 //       questions 는 변이 하나를 끝낼 때마다 {id, progress: {i, mutant: {command, done, total, target, change}}} 도
 //       보낸다(goethe.run 의 progress, G7). 파이썬이 도는 동안 보내므로 쪽은 작업이 끝나기 전에 받는다.
 //       run 은 {argv, exit, stdout, stderr, result, crash, ms} 다(press/runner.py 의 run).
-//       plate 는 시작할 때 {id, started: true} 를 보내고, 결과는 {runs, html: {table, verdict, outside, proof}, struck, grade, ms} 다.
+//       plate 는 시작할 때 {id, started: true} 를, 명령 하나가 끝날 때마다 {id, progress: {i, run: {exit, ms}}} 를, questions 의
+//       변이 하나가 끝날 때마다 {id, progress: {i, mutant}} 를 보낸다(PG-18. 책의 감시 장치가 진전으로 센다). 결과는
+//       {runs, html: {table, verdict, outside, perror, proof[, prior]}, struck, grade, ms[, lesson]} 다.
 //       count 를 주면 마지막 명령이 종료 0 일 때 questions 가 만들 변이의 수를 result.mutants 로 돌려준다.
 
 let py = null;
@@ -103,7 +106,9 @@ function plate(id, req) {
   if (!hasPress) throw new Error("이 워커는 press 의 모듈을 싣지 않았습니다");
   if (!slots) slots = py.pyimport("slots");
   self.postMessage({ id, started: true });
-  return JSON.parse(slots.plate_request(JSON.stringify({ plate: req.plate, slots: req.slots || {}, expect: req.expect || null })));
+  const onProgress = (text) => { self.postMessage({ id, progress: JSON.parse(text) }); };
+  return JSON.parse(slots.plate_request(JSON.stringify({ plate: req.plate, slots: req.slots || {}, expect: req.expect || null, quiz: req.quiz || null }),
+    "/run", onProgress));
 }
 
 function job(id, req) {

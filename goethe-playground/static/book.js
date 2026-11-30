@@ -22,8 +22,11 @@
 // 쪽의 첫 그리기가 끝난 뒤에 받기 시작한다(글꼴과 본문이 먼저다). 640px 미만, 터치 기기, 데이터 절약 설정에서는 독자가
 // 처음 누를 때 받는다. 받기 전에 sessionStorage 에 표시를 남기고 성공하면 지운다. 표시가 남아 있으면(탭이 죽어 다시
 // 열림) 저절로 받지 않는다(설계 3.7절). 받는 동안은 3초 뒤 [그만두기], 90초에 끊는다. 작업의 시계는 워커가 작업을
-// 시작했다고 알린 때부터 탭이 보이는 동안만 세고, 3초 뒤 [그만두기], 30초에 워커를 끝내고 다시 만든다. 도판마다
-// 가장 최근 작업 하나만 남긴다.
+// 시작했다고 알린 때부터 탭이 보이는 동안만 세고, 3초 뒤 [그만두기]를 보인다. 감시 장치는 진전으로 잰다(설계 4절. PG-18):
+// 워커는 명령 하나가 끝날 때마다, questions 는 변이 하나가 끝날 때마다 진행을 알리고, 마지막 진전(없으면 작업 시작) 뒤로
+// 30초가 지나면 워커를 끝내고 다시 만든다. 그래서 명령이 둘인 연습의 도판도 명령 하나와 변이 하나마다 30초를 받는다(작업실과
+// 같은 선). 끊기거나 그만두거나 검사기가 멈추면 결과는 인쇄 상태로 되돌리고 독자가 원문 칸에 쓴 글은 칸에 그대로 둔다(PG-18).
+// 끊겼을 때의 알림은 아래 CUT_NOTE 한 곳에 있다. 도판마다 가장 최근 작업 하나만 남긴다.
 //
 // 읽기 설정(설계 3.2절 "읽기 설정". 10절 4단계 PG-06d): 지면(기기를 따름, 밝은 지면, 어두운 지면), 맞춤(왼쪽 맞춤,
 // 양끝맞춤), 문단(들여쓰기, 문단 띄우기). 면주의 "차례 · 판" 사이에 <details> 하나를 붙인다(표지는 세모가 아닌 낱말).
@@ -34,6 +37,10 @@
 //
 // 연습(설계 6.3절. 10절 5단계 PG-07b): 연습의 살아 있는 도판(data-lesson 이 있는 것)은 워커가 채점해 준 판정(lesson: 합격이나
 // 보일 힌트의 id)대로 힌트의 자리(div.hints)에서 그 문단만 보이고 나머지를 감춘다. 힌트의 글은 빌드가 찍어 둔 것이다.
+// 자리와 문항이 함께 있는 연습(연습 7, 9)은 도판 바로 아래에 문항 도판(id 가 도판의 id 에 "-q")이 있다. 도판은 그 문항에 마지막으로
+// [답 내기]를 한 답을 워커의 요청(quiz)에 싣고, [답 내기]를 누르면 고친 도판을 그 답으로 다시 채점한다(워커는 같은 원문과 명령을
+// 다시 돌리지 않는다. press/slots.py 의 reuse). 합격과 진행 표시(차례의 ✓)는 위의 도판이 보인다(PG-18).
+// 명령이 둘인 연습의 도판(연습 7~9)은 교정지 뒤에 앞서 돈 명령의 교정지(div.prior)를 싣고, 워커가 지어 준 것으로 함께 갈아 끼운다.
 // data-states 가 있는 연습의 도판(연습 6)은 워커에 묻지 않는다. 워커가 그 명령을 다 돌리지 못해서다(test --impl 은 구현을 별도
 // 프로세스로 돌리는데 Pyodide 에는 프로세스가 없다). 빌드가 자리의 전 조합을 워커와 같은 함수로 네이티브에서 돌려 plates.json 의
 // states 에 실어 두었으므로, 고른 조합의 결과를 받아 같은 길로 갈아 끼운다(엔진은 받지 않는다).
@@ -60,7 +67,16 @@ const ENGINE_BASE = new URL("../engine/", import.meta.url);
 const SLOW_MS = 3000;
 const LOAD_LIMIT_MS = 90000;
 const JOB_LIMIT_MS = 30000;
+let jobLimitMs = JOB_LIMIT_MS;   // 자체 검사만 바꾼다(window.book.limit)
 const FAILED_NOTE = "이 기기에서는 예제를 고쳐 볼 수 없습니다. 인쇄된 결과는 정확합니다.";
+// 감시 장치가 작업을 끊었을 때의 알림(PG-18). 문구는 이 한 곳에서 바꾼다. kept 는 독자가 원문 칸에 쓴 글이 칸에 남아 있을 때만
+// cut 과 advice 사이에 붙는다. 후보와 승인은 PG-18 의 PR 본문의 "남은 질문"이다
+const CUT_NOTE = {
+  cut: "검사가 30초 동안 진전이 없어 끊었습니다. 인쇄된 결과로 되돌렸습니다.",
+  kept: "쓰신 원문은 칸에 그대로 두었습니다.",
+  advice: "범위가 크면 탐색이 오래 걸립니다.",
+};
+function cutNote(kept) { return [CUT_NOTE.cut, kept ? CUT_NOTE.kept : "", CUT_NOTE.advice].filter(Boolean).join(" "); }
 
 const session = {
   get(k) { try { return sessionStorage.getItem(k); } catch { return null; } },
@@ -292,6 +308,12 @@ class Engine {
       cur.onStarted();
       return;
     }
+    if (msg.progress) {
+      // 명령 하나나 질문 뽑기의 변이 하나가 끝났다. 감시의 시계는 이것을 진전으로 센다(진전 뒤의 보이는 시간을 0 부터 다시 센다)
+      cur.sinceProgressMs = 0;
+      cur.progress = msg.progress;
+      return;
+    }
     this.stopClock(cur);
     this.current = null;
     this.next();
@@ -299,25 +321,28 @@ class Engine {
     cur.resolve(msg.ok ? { result: msg.result, startedAt: cur.startedAt } : { error: msg.error });
   }
 
-  // 탭이 보이는 동안의 시간만 센다(작업실과 같은 셈). 한 번에 1초를 넘게 더하지 않는다.
+  // 탭이 보이는 동안의 시간만 센다(작업실과 같은 셈). 한 번에 1초를 넘게 더하지 않는다. visibleMs 는 작업 시작부터,
+  // sinceProgressMs 는 마지막 진전(없으면 작업 시작)부터다. 감시 장치는 sinceProgressMs 가 JOB_LIMIT_MS 를 넘으면 끊는다(PG-18).
   startClock(cur) {
     cur.visibleMs = 0;
+    cur.sinceProgressMs = 0;
+    const add = (d) => { cur.visibleMs += d; cur.sinceProgressMs += d; };
     let last = performance.now();
     let wasVisible = document.visibilityState === "visible";
     cur.onVis = () => {
       const now = performance.now();
       if (document.visibilityState === "visible") { last = now; wasVisible = true; }
-      else { if (wasVisible) cur.visibleMs += Math.min(now - last, 1000); last = now; wasVisible = false; }
+      else { if (wasVisible) add(Math.min(now - last, 1000)); last = now; wasVisible = false; }
     };
     document.addEventListener("visibilitychange", cur.onVis);
     cur.clock = setInterval(() => {
       const now = performance.now();
       const visible = document.visibilityState === "visible";
-      if (visible && wasVisible) cur.visibleMs += Math.min(now - last, 1000);
+      if (visible && wasVisible) add(Math.min(now - last, 1000));
       last = now;
       wasVisible = visible;
       if (!cur.slow && cur.visibleMs > SLOW_MS) { cur.slow = true; this.changed(); }
-      if (cur.visibleMs > JOB_LIMIT_MS) this.cut("timeout");
+      if (cur.sinceProgressMs > jobLimitMs) this.cut("timeout");
     }, 200);
   }
 
@@ -336,7 +361,7 @@ class Engine {
     this.worker = null;
     this.state = "idle";
     this.start();
-    cur.resolve({ cut: reason, detail });
+    cur.resolve({ cut: reason, detail, visibleMs: cur.visibleMs, sinceProgressMs: cur.sinceProgressMs, progress: cur.progress || null });
   }
 
   // [그만두기]: 처음 받는 중이면 받기를 그만두고, 검사 중이면 그 도판의 작업을 끊는다. 끊긴 뒤 워커를 다시 띄우는
@@ -374,7 +399,8 @@ class Engine {
     entry.id = ++this.seq;
     this.current = entry;
     const plate = this.extra.get(entry.plateId) || this.data.plates.get(entry.plateId);
-    this.worker.postMessage({ id: entry.id, cmd: "plate", plate, slots: entry.request.slots, expect: entry.request.expect || null });
+    this.worker.postMessage({ id: entry.id, cmd: "plate", plate, slots: entry.request.slots, expect: entry.request.expect || null,
+      quiz: entry.request.quiz || null });
   }
 }
 
@@ -435,7 +461,9 @@ class Plate {
       verdict: figure.querySelector("p.verdict").innerHTML,
       outside: figure.querySelector("p.away") ? figure.querySelector("p.away").outerHTML : "",
       proof: figure.querySelector("pre.out").cloneNode(true),
+      prior: figure.querySelector(".proof > div.prior") ? figure.querySelector(".proof > div.prior").cloneNode(true) : null,
     };
+    this.quiz = null;   // 도판 아래의 문항 도판(연습 7, 9). 쪽을 다 읽은 뒤에 이어 준다(linkQuizzes)
     this.order = [...this.printed.table.querySelectorAll("tr[data-row]")].map((tr) => tr.dataset.row);
     // 연습의 도판: 인쇄 상태에 보이는 힌트(합격이면 "pass", 없으면 null)
     this.hints = figure.querySelector("div.hints");
@@ -589,13 +617,15 @@ class Plate {
         box.append(raw.wrap);
       }
       this.controls.set(m.id, {
-        reset: () => { Object.values(sels).forEach((s) => { s.value = ""; }); if (raw) raw.setValue(""); },
+        // keepText 이면 원문 한 줄의 칸은 그대로 둔다(끊긴 뒤에도 독자가 쓴 글을 남긴다. PG-18)
+        reset: (_v, keepText) => { Object.values(sels).forEach((s) => { s.value = ""; }); if (raw && !keepText) raw.setValue(""); },
         all: [...Object.values(sels), ...(raw ? raw.all : [])],
+        draft: raw ? () => Boolean(raw.value().trim()) : null,
       });
     } else {
       const t = this.textBox(m, m.lines, m.multiline, `${m.file} ${m.line}행의 원문`, (text) => this.set(m.id, { text }));
       box.append(t.wrap);
-      this.controls.set(m.id, { reset: (v) => t.setValue(v.text), all: t.all });
+      this.controls.set(m.id, { reset: (v) => t.setValue(v.text), all: t.all, draft: () => t.value() !== m.lines.join("\n") });
     }
     return box;
   }
@@ -646,6 +676,7 @@ class Plate {
     return {
       wrap, all: [ta, btn],
       setValue: (v) => { if (composing) later = v; else ta.value = v; },
+      value: () => (composing && later !== null ? later : value()),
     };
   }
 
@@ -682,7 +713,11 @@ class Plate {
   }
 
   anyChosen() { return this.marks.some((m) => !isDefault(m, this.chosen[m.id])); }
-  request() { return { slots: Object.fromEntries(this.marks.map((m) => [m.id, this.chosen[m.id]])) }; }
+  request() {
+    const req = { slots: Object.fromEntries(this.marks.map((m) => [m.id, this.chosen[m.id]])) };
+    if (this.quiz) req.quiz = { ...this.quiz.given };
+    return req;
+  }
 
   // 독자가 행 번호를 눌렀다. 즉시 삭제선(또는 되살림)을 보이고 워커에 묻는다.
   toggle(sid) {
@@ -727,12 +762,25 @@ class Plate {
       }, (e) => this.settle(mine, { failed: String(e && e.message ? e.message : e) }));
       return this.op;
     }
+    return this.ask(mine);
+  }
+
+  ask(mine) {
     this.state = this.engine.state === "ready" ? "checking" : "loading";
     this.paint();
     this.op = this.engine.submit(this.id, this.id, this.request(), () => {
       if (mine === this.seq) { this.state = "checking"; this.paint(); }
     }).then((r) => this.settle(mine, r));
     return this.op;
+  }
+
+  // 문항 도판에서 [답 내기]를 눌렀다(연습 7, 9). 고친 도판이면 그 답으로 다시 묻는다. 워커는 같은 원문과 명령을 다시 돌리지
+  // 않고 채점만 다시 한다(press/slots.py 의 reuse). 고치지 않은 도판(인쇄 상태)은 문항과 함께 보아도 합격이 아니다(빌드의 증명)
+  requiz() {
+    if (this.disabled || this.statesOnly || !this.anyChosen()) return this.op || Promise.resolve();
+    this.note = "";
+    this.clickedAt = performance.now();
+    return this.ask(++this.seq);
   }
 
   settle(mine, r) {
@@ -742,15 +790,16 @@ class Plate {
       this.state = "proofed";
       this.last = { clickToProofMs: performance.now() - this.clickedAt, workerMs: r.result.ms, grade: r.result.grade };
     } else {
-      // 받지 못함, 그만둠, 끊김, 워커의 오류: 자리의 조작을 모두 되돌린 뒤에 알린다(설계 3.6절)
+      // 받지 못함, 그만둠, 끊김, 워커의 오류: 자리의 조작을 되돌린 뒤에 알린다(설계 3.6절). 엔진이 뜨지 않은 때 말고는 독자가
+      // 원문 칸에 쓴 글을 칸에 그대로 둔다(PG-18). 그 글은 찍지 않은 글이 되고, 다시 찍으면 다시 묻는다
       for (const m of this.marks) this.chosen[m.id] = defaultValue(m);
       // 엔진이 뜨지 않았으면 이 기기에서는 고쳐 볼 수 없다고 알리므로 자리도 닫는다(쪽을 다시 열면 다시 해 본다)
       if (r.failed) { this.disabled = true; this.hint.hidden = true; }
       this.restore();
-      this.resetControls();
+      const kept = this.resetControls(!r.failed);
       this.state = "print";
       this.note = r.failed ? FAILED_NOTE
-        : r.cut === "timeout" ? "검사가 30초를 넘어 끊었습니다. 인쇄된 결과로 되돌렸습니다."
+        : r.cut === "timeout" ? cutNote(kept)
         : r.cut === "stopped" ? "검사를 그만두었습니다. 인쇄된 결과로 되돌렸습니다."
         : r.cut ? `검사기가 멈췄습니다. 인쇄된 결과로 되돌렸습니다.`
         : `검사기가 결과를 내지 못했습니다. 인쇄된 결과로 되돌렸습니다.`;
@@ -760,16 +809,21 @@ class Plate {
     return r;
   }
 
-  // 자리 줄의 조작을 지금 고른 값으로 되돌린다. 엔진이 뜨지 않았으면 조작을 닫는다.
-  resetControls() {
+  // 자리 줄의 조작을 지금 고른 값으로 되돌린다. 엔진이 뜨지 않았으면 조작을 닫는다. keepText 이면 원문 칸(원문 입력과 한 행
+  // 짓기의 원문 한 줄)의 글은 그대로 둔다(PG-18). 원문 그대로가 아닌 글이 칸에 남았으면 참을 돌려준다.
+  resetControls(keepText) {
+    let kept = false;
     for (const m of this.marks) {
       const c = this.controls.get(m.id);
       if (!c) continue;
-      c.reset(this.chosen[m.id]);
+      const draft = keepText && c.draft ? c.draft() : false;
+      if (!(draft && kindOf(m) === "text")) c.reset(this.chosen[m.id], draft);
+      kept = kept || draft;
       for (const x of c.all) x.disabled = this.disabled;
       if (c.show) c.show(this.chosen[m.id].value);
     }
     if (this.strip) this.strip.classList.toggle("off", this.disabled);
+    return kept;
   }
 
   // 인쇄 상태로 되돌린다.
@@ -779,6 +833,7 @@ class Plate {
     this.setOutside(this.printed.outside);
     this.setPerror("");
     this.el.querySelector("pre.out").replaceWith(this.printed.proof.cloneNode(true));
+    this.setPrior(this.printed.prior ? this.printed.prior.outerHTML : "");
     this.el.classList.remove("touched", "unread");
     this.setDiffView(false);
     this.showHint(this.printed.hint);
@@ -836,10 +891,20 @@ class Plate {
     this.setOutside(html.outside);
     this.setPerror(html.perror || "");
     this.el.querySelector("pre.out").replaceWith(fragment(html.proof).firstElementChild);
+    if (html.prior !== undefined) this.setPrior(html.prior);
     this.el.classList.add("touched");
     this.setDiffView(this.diffOnly);
     if (res.lesson) this.showHint(res.lesson.pass ? "pass" : res.lesson.hint);
     if (res.lesson && res.lesson.pass) markDone(this.el);
+  }
+
+  // 앞서 돈 명령의 교정지(div.prior. 명령이 둘인 연습의 도판)를 갈아 끼운다. 도판의 교정지(pre.out) 바로 뒤다.
+  setPrior(html) {
+    const old = this.el.querySelector(".proof > div.prior");
+    const neu = html ? fragment(html).firstElementChild : null;
+    if (old && neu) old.replaceWith(neu);
+    else if (old) old.remove();
+    else if (neu) this.el.querySelector(".proof > pre.out").after(neu);
   }
 
   placeStruck(table, row) {
@@ -999,6 +1064,8 @@ class Quiz {
     bar.append(this.btn);
     this.form.append(bar);
     this.faceAt = {};   // 문항마다 마지막으로 답을 고를 때 보이던 얼굴(독해 기록. PG-07f)
+    this.given = {};    // 마지막으로 [답 내기]를 한 답. 위의 도판(연습 7, 9)이 워커의 요청에 싣는다(PG-18)
+    this.plate = null;
     this.form.addEventListener("change", (ev) => {
       const t = ev.target;
       const item = t && (t.dataset.item || (t.closest && t.closest("div.qi") ? t.closest("div.qi").dataset.item : null));
@@ -1029,6 +1096,9 @@ class Quiz {
     const a = this.answers();
     if (!this.items.every((id) => id in a)) return null;
     const key = this.items.map((id) => a[id]).join("|");
+    this.given = { ...a };
+    // 위의 도판(연습 7, 9)이 그 답으로 다시 채점한다. 이 도판의 판정표는 값이 모두 null 이어서 이 도판은 풀이만 편다
+    if (this.plate) this.plate.requiz();
     let got;
     try {
       const p = (await proofs()).lessons.find((x) => x.lesson === this.lesson);
@@ -1519,6 +1589,11 @@ addEventListener("pagehide", () => { if (engine.state === "loading") session.del
 const plates = [...document.querySelectorAll("figure.plate[data-plate][data-slots]")].map((el) => new Plate(el, engine));
 const versions = [...document.querySelectorAll("figure.plate.sheet > div.leaf")].map((leaf) => new Versions(leaf));
 const quizzes = [...document.querySelectorAll("figure.lesson[data-quiz]")].map((el) => new Quiz(el));
+// 도판 아래의 문항 도판(id 가 도판의 id 에 "-q". 연습 7, 9)을 그 도판에 잇는다
+for (const q of quizzes) {
+  const p = plates.find((x) => x.fid + "-q" === q.el.id);
+  if (p) { p.quiz = q; q.plate = p; }
+}
 // 전환 도판의 두 얼굴은 Versions 가 두 판에 같이 건다
 const faces = [...document.querySelectorAll("div.faces")].filter((box) => !box.closest(".leaf")).map((box) => ({ box, set: attachFaces(box) }));
 const columns = [...document.querySelectorAll("figure.plate[data-column]")].map((el) => new Column(el, engine));
@@ -1619,7 +1694,11 @@ if (SELFTEST) {
     loadNote: () => (loadNote ? loadNote.textContent : null),
     face: (figId, face) => { const f = faces.find((x) => x.box.closest("figure").id === figId); if (face) f.set(face); return f.box.dataset.face; },
     // 쪽을 건드리지 않고 워커에 견본 하나를 묻는다. 자체 검사가 빌드의 견본과 견준다
-    job: (id, slotsReq, expect) => engine.submit("selftest:" + id, id, { slots: slotsReq, expect: expect || null }, () => {}),
+    job: (id, slotsReq, expect, quiz) => engine.submit("selftest:" + id, id, { slots: slotsReq, expect: expect || null, quiz: quiz || null }, () => {}),
+    // 끊겼을 때의 알림(CUT_NOTE). 자체 검사가 쪽의 알림과 견준다
+    cutNote: (kept) => cutNote(kept),
+    // 감시 장치의 한도(ms)를 바꾼다. null 이면 JOB_LIMIT_MS 로 되돌린다. 끊겼을 때를 짧게 보려는 것이다
+    limit: (ms) => { jobLimitMs = ms || JOB_LIMIT_MS; },
     stop: (id) => engine.stop(id),
     // 자체 검사가 쪽에 넣은 자리의 견본(selftest.json 의 specimens)을 살린다. plate 는 그 도판의 정의다(PG-07a)
     adopt: (figId, plate) => {
