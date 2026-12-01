@@ -2,6 +2,22 @@
 
 버전 규칙과 작업 주기는 저장소 최상위의 [`CONVENTIONS.md`](../CONVENTIONS.md)에 있습니다. 최신 버전이 위에 옵니다.
 
+## 0.1.41 (2026-12-01)
+
+변경 조각 1개를 묶은 버전입니다(`tools/changes.py bundle`). 올림은 묶인 조각 가운데 가장 큰 것을 따라 끝자리입니다.
+
+### PG-19: 승인 기록을 playground 빌드에 싣기(`example_names()`의 `.approval`) (PR #154)
+
+`press/build.py`의 `example_names()`가 `goethe-lang/prototype/`의 승인 기록(`<진술>.approval`)도 예시 파일로 싣습니다(`goethe-lang/docs/work/claude-code.md`의 PG-19 절. 프로젝트 세션이 2026-12-01에 PR #152의 남은 질문 3을 권고안대로 정함). `audit`은 진술 옆의 승인 기록을 읽는데, 지금까지는 `.goethe`, `.world`, `.jsonl`, `.py`만 실어 빌드의 임시 폴더(`cli_run`, `figure_runs`)와 브라우저의 작업 폴더(`engine/examples.json`. 실험 페이지와 자체 검사)에 승인 기록이 들어가지 않았습니다. 그래서 C-32가 `prototype/place_order.approval`을 더하고 `demo_output.txt`를 다시 만들면 빌드 안의 `audit`만 "승인이 기록 파일 place_order.approval 에 묶여 있지 않습니다"를 내어 `demo_expected()`가 멈췄을 것입니다.
+
+- 지금 `prototype/`에는 승인 기록이 없어 빌드의 결과는 그대로입니다. `site/`를 다시 찍어도 바뀐 파일이 없습니다.
+- 저장소 밖 사본에 `place_order.approval`(지금의 승인 해시 `cb39515861ed`)을 임시로 두고 `demo_output.txt`를 다시 만들면, 고친 빌드는 멈추지 않고 고치기 전의 거르개로는 `demo_expected()`가 멈추는 것을 확인했습니다. 그 파일은 C-32가 만듭니다.
+- 시험(`press/test_press.py`의 `ExampleNamesTest`): 거르개가 `.approval`을 싣고 폴더와 다른 파일은 그대로 거르는지, 예시 폴더의 사본에 지금의 승인 해시로 `place_order.approval`을 두면 빌드가 예시 파일을 실어 돌린 `audit`의 출력에서 그 주의 한 줄만 빠지는지 봅니다.
+
+### 묶음 전체
+
+보증의 약화는 없습니다.
+
 ## 0.1.40 (2026-12-01)
 
 변경 조각 1개를 묶은 버전입니다(`tools/changes.py bundle`). 올림은 묶인 조각 가운데 가장 큰 것을 따라 끝자리입니다.
