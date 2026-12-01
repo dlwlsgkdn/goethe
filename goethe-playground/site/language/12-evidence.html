@@ -41,7 +41,7 @@
 </code></pre></div>
 <p class="verdict">검사: 통과합니다(종료 코드 0).</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>within
-  L1  within 172800 seconds of PickupNotice(basket): basket.state is one of Collected, Cancelled
+  L1  within 2 days of PickupNotice(basket): basket.state is one of Collected, Cancelled
       requires checked, monitored
 </code></pre></div>
 <p class="verdict">검사: 통과합니다(종료 코드 0).</p>
@@ -122,7 +122,7 @@
 </code></pre></div>
 <p><code lang="en" translate="no">monitor</code>는 표대로 내보냈는지, 가정이 지켜졌는지, 그리고 <code lang="en" translate="no">check</code>가 보지 않던 초의 수를 봅니다(8장 5절). 알림 뒤 20만 초가 지나서야 받아 간 기록(<code lang="en" translate="no">log_late.jsonl</code>)은 L1을 어깁니다.</p>
 <div class="scroll"><pre class="code" translate="no"><code>$ python3 $GOETHE monitor share_basket.goethe log_late.jsonl
-  발견  기한 L1 위반: b2 가 0s 의 PickupNotice 이후 172800초 안에 조건을 만족하지 못했습니다 (t=172800s 시점 상태 Ready)
+  발견  기한 L1 위반: b2 가 0s 의 PickupNotice 이후 2일 안에 조건을 만족하지 못했습니다 (t=172800s 시점 상태 Ready)
 결과: 위반이 관측되었습니다.
 </code></pre></div>
 <p>위반이 관측된 기록은 지우거나 고치지 않습니다. 그것도 금지된 수리입니다(<code lang="en" translate="no">goethe-lang/docs/guide-ai.md</code> 8절). 기록과 진술과 구현 가운데 무엇이 틀렸는지는 사람이 정합니다.</p>
@@ -136,7 +136,7 @@ $ python3 $GOETHE test share_basket.goethe --impl basket_service.py
 $ python3 $GOETHE monitor share_basket.goethe log_ok.jsonl
 결과: 통과. 'monitored' 증거를 장부에 기록했습니다.
 $ python3 $GOETHE audit share_basket.goethe
-감사 보고: ShareBasket   진술 해시 cd8d47c7cf86   unapproved
+감사 보고: ShareBasket   진술 해시 9e9650c40e5d   unapproved
   문장      요구                상태  달성한 증거
   lifecycle checked, tested     충족  [checked up to pantry_small; tested 227520 cases, basket_service.py@c341a9ba6793]
   A1        monitored           충족  [monitored, log_ok.jsonl]
@@ -196,7 +196,7 @@ $ python3 $GOETHE audit share_basket.goethe
 </ul>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="11-examples.html"><span class="dir">앞 쪽</span> 11장. 예시와 판별 질문</a><a class="next" rel="next" href="13-changes.html"><span class="dir">다음 쪽</span> 13장. 진술을 고칠 때</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/12-evidence.md</code> 1–264행 (파일의 sha256 <code lang="en" translate="no">dafeb7aef169</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/12-evidence.md</code> 1–264행 (파일의 sha256 <code lang="en" translate="no">4fe00f9c60b2</code>)</p>
 </footer>
 </article>
 </main>
