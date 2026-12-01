@@ -210,11 +210,14 @@ def cli_run(engine, files, argvs):
 
 
 def example_names():
+    """goethe-lang/prototype 에서 빌드와 브라우저의 작업 폴더에 싣는 예시 파일의 이름. 진술 옆의 승인 기록(<진술>.approval)도
+    싣는다. audit 이 그 파일을 읽으므로, 빠지면 빌드의 임시 폴더(cli_run, figure_runs)와 브라우저의 작업 폴더(engine/examples.json.
+    실험 페이지와 자체 검사)에서 돈 audit 이 run_demo.sh 의 audit 과 달라져 demo_expected 가 멈춘다(PG-19)."""
     names = []
     for fn in sorted(os.listdir(PROTOTYPE)):
         if not os.path.isfile(os.path.join(PROTOTYPE, fn)) or fn in NOT_EXAMPLES:
             continue
-        if fn.endswith((".goethe", ".world", ".jsonl")):
+        if fn.endswith((".goethe", ".world", ".jsonl", ".approval")):
             names.append(fn)
         elif fn.endswith(".py") and not fn.startswith("test_"):
             names.append(fn)
