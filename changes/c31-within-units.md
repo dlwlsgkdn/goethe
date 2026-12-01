@@ -5,11 +5,11 @@
 
 ## 모듈: goethe-lang (끝자리)
 
-**깨는 변경.** `within`의 기한은 이제 단위 다섯(`seconds`, `minutes`, `hours`, `days`, `weeks`)으로 쓰고, 기한의 초를 나머지 없이 나누는 가장 큰 단위로 쓴 꼴(표준형)이 아니면 읽을 때의 오류(종료 코드 2)입니다(결정 88). 그 전에 받던 `within <n> seconds` 가운데 n이 60으로 나누어떨어지는 것은 표준형이 아니어서, 다시 쓰기 전에는 `check`, `test`, `questions`, `monitor`, `audit`이 읽지 못합니다. 예외는 `diff`의 이전 진술 하나입니다.
+**깨는 변경.** `within`의 기한은 이제 단위 다섯(`seconds`, `minutes`, `hours`, `days`, `weeks`)으로 쓰고, 기한의 초를 나머지 없이 나누는 가장 큰 단위로 쓴 꼴(표준형)이 아니면 읽을 때의 오류(종료 코드 2)입니다(결정 88). 그 전에 받던 `within <n> seconds` 가운데 n이 0이 아니고 60으로 나누어떨어지는 것은 표준형이 아니어서, 다시 쓰기 전에는 `check`, `test`, `questions`, `monitor`, `audit`이 읽지 못합니다. 예외는 `diff`의 이전 진술 하나입니다.
 
 옮기는 법:
 
-- 기한의 초 n을 604800(`weeks`), 86400(`days`), 3600(`hours`), 60(`minutes`)의 차례로 나누어 보고, 처음 나머지 없이 떨어지는 단위로 씁니다. 하나도 떨어지지 않으면 `seconds` 그대로입니다. 단위 낱말은 수가 1이어도 복수입니다. 예: `within 1209600 seconds` → `within 2 weeks`, `within 259200 seconds` → `within 3 days`, `within 86400 seconds` → `within 1 days`, `within 600 seconds` → `within 10 minutes`, `within 60 seconds` → `within 1 minutes`, `within 35 seconds`는 그대로입니다.
+- 기한의 초 n을 604800(`weeks`), 86400(`days`), 3600(`hours`), 60(`minutes`)의 차례로 나누어 보고, 처음 나머지 없이 떨어지는 단위로 씁니다. 하나도 떨어지지 않거나 n이 0이면 `seconds` 그대로입니다. 단위 낱말은 수가 1이어도 복수입니다. 예: `within 1209600 seconds` → `within 2 weeks`, `within 259200 seconds` → `within 3 days`, `within 86400 seconds` → `within 1 days`, `within 600 seconds` → `within 10 minutes`, `within 60 seconds` → `within 1 minutes`, `within 35 seconds`는 그대로입니다.
 - 읽지 못하는 파일은 오류 `within-unit`이 줄과 표준형을 함께 보입니다(`L1: within 60 seconds 은(는) 표준형이 아닙니다. 표준형은 within 1 minutes 입니다(…)`). 그 표준형으로 고쳐 쓰면 됩니다. 기한의 뜻(초)은 바뀌지 않습니다.
 - 다시 쓴 진술은 진술 해시와 승인 해시가 바뀌므로(해시의 셈은 그대로입니다) 그 진술의 증거를 명령을 다시 돌려 다시 쌓습니다. 승인 기록(`<기능>.approval`)이 있으면 감사가 승인 뒤의 변경으로 잡습니다. 승인 기록은 고치지 않고, `diff <옛 파일> <새 파일>`이 "판정: 동치"인 것을 보여 사람에게 다시 승인을 청합니다(언어 안내서 13장 6절).
 

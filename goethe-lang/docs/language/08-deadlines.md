@@ -190,7 +190,7 @@ $ python3 $GOETHE check share_basket.goethe
 | --- | --- | --- |
 | 머물러도 되는 상태 | `lifecycle … resting: <상태>, …` | 여기 없는 상태에는 타이머와 `within` 문장이 있어야 하고, 그 상태에서 타이머의 사건을 받으면 머물러도 되는 상태로 가야 합니다 |
 | 타이머 | `timer <번호> : <사건>: only after <사건>, at most <n> in total; if broken: <동작>` | 한 줄에 씁니다. `if broken`이 있어야 하고, `opaque` 꼴은 받지 않습니다. 타이머의 사건은 `received`에도 적습니다 |
-| 기한 | `L<n>  within <n> <단위> of <사건>(<변수>): <조건>` | 단위는 `seconds`, `minutes`, `hours`, `days`, `weeks`이고 수가 1이어도 복수입니다. 기한의 초를 나머지 없이 나누는 가장 큰 단위로 씁니다(표준형). 기점 사건은 `observes`에 있어야 하고, 조건이 가리키는 상태는 어휘에 있어야 합니다 |
+| 기한 | `L<n>  within <n> <단위> of <사건>(<변수>): <조건>` | 단위는 `seconds`, `minutes`, `hours`, `days`, `weeks`이고 수가 1이어도 복수입니다. 기한의 초를 나머지 없이 나누는 가장 큰 단위로 씁니다(표준형. 0초는 `within 0 seconds`). 기점 사건은 `observes`에 있어야 하고, 조건이 가리키는 상태는 어휘에 있어야 합니다 |
 | 기한의 평가 | 기한 시점 | `check`는 기한의 길이를 보지 않고, 조건을 성립시킬 타이머가 걸려 있는지 봅니다. 길이는 `monitor`가 봅니다 |
 
 ## 9. 이 장의 요약

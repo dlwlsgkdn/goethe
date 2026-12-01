@@ -145,7 +145,7 @@
 | 관찰 줄, 타이머 | `syntax.py`의 `parse_feature` | 타이머는 `; if broken:`에서 나눕니다. 다른 줄은 첫 콜론에서 나누고 모르는 열쇠는 버립니다 |
 | `lifecycle` 머리, 행, 끝, 내보냄 | `syntax.py`의 `parse_feature` | 칸은 세로 막대로 나누고, 6칸이나 4칸만 받습니다 |
 | 증거 요구 | `syntax.py`의 `req_set`, `lint.py`의 `EVIDENCE` | 다섯 낱말 밖은 `주의`입니다 |
-| 기한 | `syntax.py`의 `parse_feature`, `deadline` | 문장의 글이 `within <수> <단위> of <사건>(<변수>):`로 시작해야 하고, 그 뒤가 조건입니다. 단위는 다섯이고 복수로만 씁니다. 기한의 초를 나머지 없이 나누는 가장 큰 단위로 쓴 꼴(표준형)이 아니거나 단수이면 오류(`within-unit`)이고, 다섯 밖의 낱말은 꼴의 오류(`within-form`)입니다. `diff`의 이전 진술만은 옛 글(`within <n> seconds`)을 표준형이 아니어도 읽습니다 |
+| 기한 | `syntax.py`의 `parse_feature`, `deadline` | 문장의 글이 `within <수> <단위> of <사건>(<변수>):`로 시작해야 하고, 그 뒤가 조건입니다. 단위는 다섯이고 복수로만 씁니다. 기한의 초를 나머지 없이 나누는 가장 큰 단위로 쓴 꼴(표준형. 0초는 `within 0 seconds`)이 아니거나 단수이면 오류(`within-unit`)이고, 다섯 밖의 낱말은 꼴의 오류(`within-form`)입니다. `diff`의 이전 진술만은 옛 글(`within <n> seconds`)을 표준형이 아니어도 읽습니다 |
 | `policy` | `syntax.py`의 `parse_feature` | `none` 밖의 줄은 오류입니다 |
 | 예시, 사건열 | `syntax.py`의 `parse_feature` | 글이 `trace:`로 시작하고 `expect` 부속 절이 있어야 합니다. 사건열은 `이름(이름)` 꼴을 모두 찾아 읽고, 그 사이의 글은 보지 않습니다 |
 | 조건 | `expr.py`의 `Parser.bool` | `for every`, `for some`, `whenever`, `exactly when` |
