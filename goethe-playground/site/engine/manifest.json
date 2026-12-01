@@ -2,7 +2,7 @@
   "_about": "엔진과 작업실 자료의 이름과 해시, Pyodide 의 판. press/build.py 가 만든다. 손으로 고치지 않는다.",
   "brief": {
     "file": "brief.json",
-    "sha256": "98c6a572baffcfa38e502609a13fee564c3e8a2f8872983afdd40d76a8e22d99"
+    "sha256": "8da6fff8c02b4582f35210087d52652e5c017e0a5ac10aca543141e6f9546dee"
   },
   "engine": {
     "bytes": 1732,

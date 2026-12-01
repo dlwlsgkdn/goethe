@@ -86,6 +86,7 @@
 | 기계가 확인할 수 없는 가정 | `opaque: <자유 문장>` |
 | 타이머 | `timer <번호> : <가정과 같은 꼴>; if broken: <동작>` |
 | 깨졌을 때의 동작 | `drop`, `emit <사건>` |
+| 기한 | `within <n> <단위> of …`. 단위는 `seconds`, `minutes`, `hours`, `days`, `weeks`이고 수가 1이어도 복수로 쓴다. 표준형은 기한의 초를 나머지 없이 나누는 가장 큰 단위로 쓴 꼴이고(259200초는 `within 3 days`, 0초는 `within 0 seconds`), 표준형이 아니면 오류다(결정 88) |
 | 합 | `sum of <식> for <변수> in <모음> where <조건>` |
 | 예시 | `trace: <사건열>`과 `expect: <식>` |
 
