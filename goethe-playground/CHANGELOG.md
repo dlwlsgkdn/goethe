@@ -2,6 +2,21 @@
 
 버전 규칙과 작업 주기는 저장소 최상위의 [`CONVENTIONS.md`](../CONVENTIONS.md)에 있습니다. 최신 버전이 위에 옵니다.
 
+## 0.1.39 (2026-12-01)
+
+변경 조각 1개를 묶은 버전입니다(`tools/changes.py bundle`). 올림은 묶인 조각 가운데 가장 큰 것을 따라 끝자리입니다.
+
+### C-31: `within`의 시간 단위(문법 제안 2, 결정 88) (PR #150)
+
+- **틀 견본과 연구 자료.** 결정 88의 6에 따라 `frames/seats/seats/book_seats.goethe`(`within 5 minutes`)와 `research/` 아래의 `.goethe` 열(`within 3 days`, `10 minutes`, `5 minutes`, `2 days`, `7 minutes`, `1 days`)을 표준형으로 다시 썼습니다. 기록인 글(`research/roundtrip/*/request.md`의 그때의 청탁서)은 다시 쓰지 않았습니다.
+- **`site/`.** goethe-lang의 검사기, 레지스트리, `guide-ai.md`, 치트북, 언어 안내서, 예시가 바뀌어 다시 찍었습니다. 조판기(`press/`)의 코드는 고치지 않았습니다.
+
+### 묶음 전체
+
+**약화.** 보증이 약해지는 변경입니다.
+
+- C-31: `diff`가 `within`의 기한을 초로 견주어, 초가 같고 단위만 바뀐 변경(`within 172800 seconds` → `within 2 days`)에는 사람의 재승인을 요구하지 않는다. 그 전에는 문장이 바뀌었다는 '변경'으로 재승인을 요구했다(결정 88의 6). 승인 기록(`.approval`)의 해시는 글에 묶이므로 감사는 그대로 맞지 않음을 잡는다
+
 ## 0.1.38 (2026-11-30)
 
 변경 조각 1개를 묶은 버전입니다(`tools/changes.py bundle`). 올림은 묶인 조각 가운데 가장 큰 것을 따라 끝자리입니다.
