@@ -2,6 +2,20 @@
 
 버전 규칙과 작업 주기는 저장소 최상위의 [`CONVENTIONS.md`](../CONVENTIONS.md)에 있습니다. 최신 버전이 위에 옵니다.
 
+## 0.1.42 (2026-12-01)
+
+변경 조각 1개를 묶은 버전입니다(`tools/changes.py bundle`). 올림은 묶인 조각 가운데 가장 큰 것을 따라 끝자리입니다.
+
+### C-32: 주문 접수의 승인 기록 `place_order.approval` (PR #156)
+
+`site/`를 다시 찍었습니다(goethe-lang의 C-32. 주문 접수의 승인 기록 `place_order.approval`). 빌드가 PG-19 뒤로 승인 기록도 예시 파일로 실어, 감사의 출력에서 "승인이 기록 파일 place_order.approval 에 묶여 있지 않습니다"라는 주의 한 줄이 빠졌습니다.
+
+- 바뀐 파일: `ch06.html`(도판 6-2, 6-3의 교정지와 판정 줄에서 주의 1이 빠짐), `appendix-b.html`(데모의 9단계와 기대 출력의 해시), `engine/examples.json`과 `engine/manifest.json`(예시 파일에 `place_order.approval`이 들고 해시가 바뀜), `engine/plates.json`, `engine/selftest.json`, `lab/expected.json`(같은 주의가 빠진 출력과 해시). 빌드와 시험의 코드는 고치지 않았습니다.
+
+### 묶음 전체
+
+보증의 약화는 없습니다.
+
 ## 0.1.41 (2026-12-01)
 
 변경 조각 1개를 묶은 버전입니다(`tools/changes.py bundle`). 올림은 묶인 조각 가운데 가장 큰 것을 따라 끝자리입니다.
