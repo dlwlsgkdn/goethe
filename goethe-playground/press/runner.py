@@ -3,7 +3,8 @@
 # 검사기를 같은 인터프리터의 입구로 부른다(설계 4절, 2단계 방식. goethe-lang C-21 의 G1, G4, G7).
 # goethe.run(argv, progress=…) 가 돌려준 결과를 그대로 싣고, 교정지의 글은 goethe.render(결과) 로 얻는다.
 # 1단계에서는 sys.argv 를 바꿔 끼우고 redirect_stdout 안에서 명령줄의 입구 main 을 불렀다(PG-03 에서 바꿈).
-# 작업 하나 = 폴더 하나다. open_job 이 새 폴더에 그 작업의 파일만 쓰고, 명령은 그 폴더를
+# 작업 하나 = 폴더 하나다. open_job 이 새 폴더에 그 작업의 파일만 쓰고(하위 폴더 하나까지. 작업실이 직전 쇄를
+# 싣는 자리다. PG-08a), 명령은 그 폴더를
 # 함께 쓰며(장부도 그 안에 생긴다), close_job 이 폴더를 지운다. 명령이 끝날 때마다 cwd 와
 # sys.path 를 되돌리고 새로 생긴 sys.modules 항목을 지운다.
 #
@@ -35,17 +36,45 @@ def prepare(engine_dir):
     return round((time.perf_counter() - t) * 1000, 1)
 
 
-def _check_name(name):
-    if not isinstance(name, str) or not name or os.path.basename(name) != name or name.startswith("."):
+def _check_part(part, name):
+    if not part or os.path.basename(part) != part or part.startswith(".") or "\\" in part or "\0" in part:
         raise ValueError("파일 이름이 올바르지 않습니다: " + repr(name))
 
 
+def _check_name(name):
+    """작업 안의 파일 이름. 이름 하나이거나, 하위 폴더 하나 아래의 이름 하나('<폴더>/<이름>')다.
+
+    하위 폴더는 작업실의 쇄와 교정 내역이 직전 판의 세 파일(어휘, 범위, 기능)을 따로 싣는 자리다(설계 7.4절, PG-08a).
+    diff 는 진술마다 제 폴더의 어휘와 small.world 를 읽으므로(goethe-lang C-20 발견 13) 검사기를 고치지 않고 두 판을
+    제 어휘와 범위로 견줄 수 있다. 폴더는 한 단계까지만 받는다. 점으로 시작하는 이름(증거 장부 따위)은 어디서도 받지 않는다.
+    """
+    if not isinstance(name, str) or not name:
+        raise ValueError("파일 이름이 올바르지 않습니다: " + repr(name))
+    parts = name.split("/")
+    if len(parts) > 2:
+        raise ValueError("파일 이름이 올바르지 않습니다: " + repr(name))
+    for part in parts:
+        _check_part(part, name)
+
+
+def _check_names(names):
+    """이름마다 _check_name 을 하고, 하위 폴더의 이름이 같은 작업의 파일 이름과 겹치지 않는지 본다."""
+    for name in names:
+        _check_name(name)
+    dirs = {n.split("/")[0] for n in names if "/" in n}
+    clash = sorted(dirs & {n for n in names if "/" not in n})
+    if clash:
+        raise ValueError("하위 폴더의 이름이 파일 이름과 겹칩니다: " + repr(clash[0]))
+
+
 def open_job(files_json, root="/run"):
-    """새 폴더 root/<n>/ 을 만들고 {이름: 글} 을 쓴다. 폴더 경로를 돌려준다."""
+    """새 폴더 root/<n>/ 을 만들고 {이름: 글} 을 쓴다. 폴더 경로를 돌려준다.
+
+    이름은 '<이름>' 이거나 '<폴더>/<이름>' 이다(_check_name). 하위 폴더는 여기서 만든다.
+    """
     global _count
     files = json.loads(files_json)
-    for name in files:
-        _check_name(name)
+    _check_names(list(files))
     _count += 1
     d = os.path.join(root, str(_count))
     while os.path.exists(d):
@@ -53,7 +82,9 @@ def open_job(files_json, root="/run"):
         d = os.path.join(root, str(_count))
     os.makedirs(d)
     for name, text in files.items():
-        with open(os.path.join(d, name), "w", encoding="utf-8", newline="") as fh:
+        if "/" in name:
+            os.makedirs(os.path.join(d, name.split("/")[0]), exist_ok=True)
+        with open(os.path.join(d, *name.split("/")), "w", encoding="utf-8", newline="") as fh:
             fh.write(text)
     importlib.invalidate_caches()
     return d
@@ -128,8 +159,18 @@ def mutant_count(job_dir, feature, world=None):
 
 
 def close_job(job_dir):
-    """작업 폴더를 지운다. 지우기 전에 있던 파일 이름을 JSON 글로 돌려준다."""
-    names = sorted(os.listdir(job_dir))
+    """작업 폴더를 지운다. 지우기 전에 있던 파일 이름을 JSON 글로 돌려준다.
+
+    하위 폴더 안의 파일은 '<폴더>/<이름>' 으로 적는다(폴더 자체는 적지 않는다).
+    """
+    names = []
+    for name in os.listdir(job_dir):
+        path = os.path.join(job_dir, name)
+        if os.path.isdir(path):
+            names.extend(name + "/" + sub for sub in os.listdir(path))
+        else:
+            names.append(name)
+    names.sort()
     shutil.rmtree(job_dir)
     for key in [k for k in sys.path_importer_cache if k == job_dir or k.startswith(job_dir + os.sep)]:
         del sys.path_importer_cache[key]
