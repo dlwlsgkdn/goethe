@@ -98,6 +98,16 @@ async function openWorkshop() {
 
 const proofs = (w) => [...w.document.querySelectorAll("#runs pre.out")];
 
+// 작업실의 자체 검사 열쇠에서 쇄를 지운다. 쇄가 남아 있으면 그 뒤의 [찍기]마다 교정 내역의 diff 가 더 돌기 때문이다(PG-08a).
+function clearImpressions(w) {
+  const k = "goethe-workshop:v1:selftest";
+  try {
+    const b = JSON.parse(w.localStorage.getItem(k)) || {};
+    b.impressions = {};
+    w.localStorage.setItem(k, JSON.stringify(b));
+  } catch { /* 저장이 막혀 있으면 쇄도 없다 */ }
+}
+
 async function main() {
   const [manifest, frames, examples, expected, fidelity] = await Promise.all([
     getJSON("engine/manifest.json"), getJSON("engine/frames.json"), getJSON("engine/examples.json"), getJSON("lab/expected.json"),
@@ -622,6 +632,8 @@ async function main() {
   }
 
   // [직전 판과 견주기]: 데모의 6번(늦은 승인을 무시하도록 바꾼 변경본)과 같은 diff 가 나온다.
+  // 위의 들이기는 같은 이름의 파일을 다시 들여 쇄를 남겼다. 그 뒤의 [찍기]가 교정 내역을 더 돌리지 않게 지운다.
+  clearImpressions(w);
   {
     api.selectFrame("order", "place-order");
     await api.print();
@@ -672,26 +684,126 @@ async function main() {
       `diff 종료 ${r.run ? r.run.exit : JSON.stringify(r).slice(0, 80)} · 오류 ${errs ? errs.length : "?"}개 · 자리 줄 ${spot.hidden ? "감춤" : spot.textContent} · 초점 ${w.document.activeElement && w.document.activeElement.id}`);
   }
 
-  // 작업실의 글에 PR #36 전의 diff(새 진술의 어휘와 범위를 버리고 옛것으로 양쪽을 돌림)를 설명하는 문장이 없다(PG-12).
+  // [직전 판과 견주기]는 어휘나 범위가 바뀐 판도 견준다(PG-08a. PR #44 가 넘긴 일). 직전 판의 세 파일을 작업 안의 하위 폴더에
+  // 따로 싣고 --world 를 주지 않으므로 두 판이 각자의 어휘와 범위로 돈다. 작업실의 글에 PR #36 전의 diff(새 진술의 어휘와
+  // 범위를 버리고 옛것으로 양쪽을 돌림)를 설명하는 문장도, PG-08a 전의 "기능 파일만 견줍니다"도 없다(PG-12, PG-08a).
   {
     api.selectFrame("order", "place-order");
     await api.print();
-    const ff = w.document.getElementById("f-feature");
-    ff.value = examples.files["place_order_v2.goethe"];
-    ff.dispatchEvent(new w.Event("input"));
     const fw = w.document.getElementById("f-world");
-    fw.value = fw.value + "-- 범위를 고침\n";
+    const old = "  order o3: checkout k3, A x 2\n";
+    const fits = fw.value.split(old).length === 2;
+    fw.value = fw.value.replace(old, "");
     fw.dispatchEvent(new w.Event("input"));
     const b = w.document.getElementById("btn-diff");
-    const why = b.title;
-    fw.value = fw.value.replace("-- 범위를 고침\n", "");
-    fw.dispatchEvent(new w.Event("input"));
-    await api.compare();
+    const r = await api.compare();
     const notes = w.document.getElementById("notes").textContent;
-    const stale = /옛것으로|버리고|차이를 보지 못합니다/;
-    row("직전 판과 견주기: 꺼진 까닭과 조판자 주가 지금의 diff 를 말한다", b.disabled === false && why.includes("직전 판의 기능 파일만") && !stale.test(why)
-      && notes.includes("직전 판의 기능 파일만") && !stale.test(notes),
-      `꺼진 까닭 "${why}" · 조판자 주 "${notes.slice(0, 160)}"`);
+    const codes = r.run ? r.run.result.diagnostics.map((d) => d.code) : [];
+    const stale = /옛것으로|버리고|차이를 보지 못합니다|기능 파일만/;
+    row("직전 판과 견주기: 범위가 바뀐 판도 두 판을 각자의 어휘와 범위로 견준다", fits && b.disabled === false && Boolean(r.run) && r.run.exit !== 2
+      && r.run.argv[1].startsWith("직전판/") && !r.run.argv.includes("--world") && codes.includes("world-changed") && !codes.includes("vocabulary-changed")
+      && r.run.stdout.includes("직전판/small.world → small.world") && notes.includes("폴더 직전판/") && !stale.test(notes) && !stale.test(b.title),
+      r.run ? `diff 종료 ${r.run.exit} · ${r.run.argv.join(" ")} · 코드 ${codes.join(", ")} · 조판자 주 "${notes.slice(0, 120)}"` : JSON.stringify(r).slice(0, 160));
+  }
+
+  // 사람의 범위 파일 이름이 small.world 가 아니어도 견준다. 교정지에는 small.world 로 찍히고 조판자 주가 그렇다고 알리며,
+  // 지금 원고의 범위 파일에 놓인 오류는 범위 칸의 줄을 고른다.
+  {
+    api.selectFrame("order", "place-order");
+    const files = api.sampleFiles("order", "place-order");
+    files.world = { name: "docs.world", text: files.world.text };
+    api.loadFiles(files);
+    await api.print();
+    const fw = w.document.getElementById("f-world");
+    fw.value = fw.value.replace("order o1: checkout k1, A x 2, B x 1", "order o1: checkout k1, A x 2, B x 1 total 30000");
+    fw.dispatchEvent(new w.Event("input"));
+    const r = await api.compare();
+    const notes = w.document.getElementById("notes").textContent;
+    const want = fw.value.split("\n").findIndex((l) => l.includes("total 30000")) + 1;
+    const line = fw.value.slice(0, fw.selectionStart).split("\n").length;
+    const spot = w.document.getElementById("spot");
+    row("직전 판과 견주기: 범위 파일의 이름이 달라도 견주고, 조판자 주가 small.world 로 찍힌다고 알린다", Boolean(r.run) && r.run.exit === 2
+      && notes.includes("docs.world 은(는) 이 교정지에 small.world 로 찍힙니다") && line === want && !spot.hidden && spot.textContent.includes("docs.world"),
+      r.run ? `diff 종료 ${r.run.exit} · 고른 줄 ${line} (기대 ${want}) · ${spot.textContent} · 조판자 주 "${notes.slice(0, 200)}"` : JSON.stringify(r).slice(0, 160));
+  }
+
+  // 쇄와 교정 내역(설계 7.4절, 6단계 조건 3. PG-08a). [쇄 남기기]가 쇄를 남기고, [찍기]가 직전 쇄와 지금 원고의 의미 diff 를
+  // 저절로 돌려 면주 아래의 교정 내역에 싣는다. 약화 줄은 별색이고, resting 확대와 예시의 변경은 diff 의 종류 코드로 조판자 주가 뜬다.
+  {
+    clearImpressions(w);
+    api.selectFrame("order", "place-order");
+    await api.print();
+    const box = w.document.getElementById("revisions");
+    const noneBefore = box.hidden;
+    const first = api.impress();
+    const again = api.impress();
+    const ff = w.document.getElementById("f-feature");
+    const cuts = [
+      ["  I5  for every order in orders in Cancelled:\n      count of RefundRequested(order) equals count of PaymentApproved(order)\n      requires checked, tested\n", ""],
+      ["resting: Draft, Paid, Cancelled", "resting: Draft, AwaitingPayment, Paid, Cancelled"],
+      ["expect: o1.state equals AwaitingPayment", "expect: o1.state equals Paid"],
+    ];
+    const fits = cuts.every(([a]) => ff.value.split(a).length === 2);
+    for (const [a, b] of cuts) ff.value = ff.value.replace(a, b);
+    ff.dispatchEvent(new w.Event("input"));
+    const r = await api.print();
+    const rv = r.revision || {};
+    const weak = [...box.querySelectorAll("pre.out .l.weak")].map((e) => e.textContent);
+    const spotNotes = [...box.querySelectorAll(".notes p.spot")].map((e) => e.textContent);
+    const notes = box.querySelector(".notes") ? box.querySelector(".notes").textContent : "";
+    const red = weak.length ? w.getComputedStyle(box.querySelector("pre.out .l.weak")).color : "";
+    const ink = w.getComputedStyle(box.querySelector("pre.out .l:not(.weak)") || box).color;
+    row("쇄: [쇄 남기기]가 1쇄를 남기고, 같은 원고는 다시 남기지 않는다", noneBefore && Boolean(first.added) && first.added.n === 1 && Boolean(again.same) && again.same.n === 1
+      && api.impressions().length === 1 && w.document.querySelectorAll("#impression-list li").length === 1 && !w.document.getElementById("impressions").hidden,
+      `처음 ${JSON.stringify(first.added ? first.added.n : first)} · 다시 ${JSON.stringify(again.same ? again.same.n : again)} · 쇄 ${api.impressions().length}벌`);
+    row("교정 내역(조건 3): I5를 지운 쇄의 약화가 별색으로, resting 확대와 예시의 변경이 조판자 주로 뜬다", fits && !box.hidden && Boolean(rv.run)
+      && rv.run.argv.join(" ") === "diff 1쇄/place_order.goethe place_order.goethe --max-states " + frames.maxStates
+      && weak.length === 1 && weak[0].startsWith("  약화  I5 이(가) 삭제되었습니다") && red !== ink
+      && notes.includes("머물 수 있는 상태(resting)를 넓혔습니다") && spotNotes.some((t) => t.includes("이 쇄는 예시를 바꿨습니다 (E1)"))
+      && spotNotes.some((t) => t.includes("진술의 보증을 약하게 고쳤습니다")) && box.querySelector(".rev-head").textContent.startsWith("1쇄("),
+      rv.run ? `diff 종료 ${rv.run.exit} · 약화 줄 ${JSON.stringify(weak).slice(0, 120)} · 색 ${red} / ${ink} · 조판자 주 "${notes.slice(0, 300)}"` : JSON.stringify(r).slice(0, 200));
+    // 찍은 뒤 원고를 고치면 교정 내역이 찍은 판의 것임을 밝힌다.
+    ff.value += "-- 고침\n";
+    ff.dispatchEvent(new w.Event("input"));
+    const staleShown = box.classList.contains("is-stale") && w.getComputedStyle(box.querySelector(".rev-stale")).display !== "none";
+    row("교정 내역: 찍은 뒤 원고를 고치면 찍은 판의 내역임을 밝힌다", staleShown, `is-stale ${box.classList.contains("is-stale")}`);
+  }
+
+  // 같은 이름의 파일을 다시 들이면 새 쇄로 받는다(설계 7.4절). 들이기 전의 원고가 먼저 쇄로 남으므로 다음 [찍기]의 교정 내역이 그것과 견준다.
+  {
+    clearImpressions(w);
+    api.selectFrame("order", "place-order");
+    await api.print();
+    const order = frames.frames.find((f) => f.id === "order").samples[0];
+    const name = order.names.feature;
+    const text = order.files[name].replace("      requires checked, monitored\n", "      requires checked\n");
+    const res = await api.importFiles([new File([new TextEncoder().encode(text)], name)]);
+    const list = api.impressions();
+    const r = await api.print();
+    const rv = r.revision || {};
+    const weak = [...w.document.querySelectorAll("#revisions pre.out .l.weak")].map((e) => e.textContent);
+    row("쇄: 같은 이름의 파일을 다시 들이면 새 쇄로 받고, 교정 내역이 들이기 전의 원고와 견준다", text !== order.files[name] && res.impression === 2
+      && list.length === 2 && list[0].why === "파일을 다시 들이기 전의 원고" && list[1].why === "다시 들인 파일" && Boolean(rv.run) && rv.base.n === 1
+      && weak.length === 1 && weak[0].includes("L1: 요구 증거에서 monitored 이(가) 빠졌습니다"),
+      `쇄 ${JSON.stringify(list.map((e) => [e.n, e.why]))} · 교정 내역 ${rv.run ? rv.run.argv.join(" ") : JSON.stringify(rv).slice(0, 80)} · 약화 ${JSON.stringify(weak)}`);
+    clearImpressions(w);
+  }
+
+  // 횟수 비교(6단계 조건 2, 설계 7.3절의 3): count of Submit(order) at most 3 에 검사기의 주의 줄과 조판자 주가 뜬다.
+  {
+    api.selectFrame("order", "place-order");
+    const ff = w.document.getElementById("f-feature");
+    const at = "  I4  for every order";
+    const fits = ff.value.split(at).length === 2;
+    ff.value = ff.value.replace(at, "  I9  for every order in orders: count of Submit(order) at most 3\n      requires checked\n" + at);
+    ff.dispatchEvent(new w.Event("input"));
+    const r = await api.print();
+    const warn = r.run ? r.run.stdout.split("\n").find((l) => l.startsWith("주의: ") && l.includes("I9:") && l.includes("'at most 3'")) : null;
+    const notes = w.document.getElementById("notes").textContent;
+    const shown = proofs(w)[0] ? proofs(w)[0].textContent : "";
+    row("횟수 비교(조건 2): count of Submit(order) at most 3 에 검사기의 주의 줄과 조판자 주가 뜬다", fits && Boolean(warn) && shown.includes(warn)
+      && r.run.result.diagnostics.some((d) => d.code === "count-over-cap") && notes.includes("I9: 이 문장의 통과는 믿을 수 없습니다"),
+      `주의 "${warn}" · 조판자 주 "${notes.slice(0, 240)}"`);
   }
 
   // 청탁서: 지침 전문과 원고가 실린다.

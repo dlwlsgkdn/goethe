@@ -16,6 +16,9 @@
 //       pressFiles 는 책이 주는 press 의 모듈(slots.py, typeset.py, grade.py)이고 /engine 에 그 이름으로 쓴다(PG-05c).
 //       작업실은 주지 않는다. 빌드가 같은 파일을 site/engine/press/ 에 싣는다(설계 4절 "싣는 법").
 //       {id, cmd: "job", files: {이름: 글}, argvs: [[명령, 인자…], …], count: {feature, world} | null}
+//       files 의 이름은 '<이름>' 이거나 하위 폴더 하나 아래의 '<폴더>/<이름>' 이다(press/runner.py 의 _check_name). 작업실의
+//       [직전 판과 견주기]와 교정 내역이 직전 판(쇄)의 세 파일을 그 폴더에 따로 싣는다(PG-08a). 워커는 이름을 가리지 않고
+//       격리 실행 층에 넘긴다. 받을 수 없는 이름이면 작업이 {ok: false} 로 끝난다.
 //       {id, cmd: "plate", plate, slots: {자리 id: 값}, expect: 조건 | null, quiz: {문항: 답} | null}
 //       책의 살아 있는 도판(PG-05c). plate 는 site/engine/plates.json 의 도판 정의다. 자리를 원문에 적용하고 check 를
 //       돌리고 도판을 다시 짓는 일은 모두 파이썬의 press/slots.py 의 plate_request 가 한다(설계 3.5절). 워커는 넘길 뿐이다.

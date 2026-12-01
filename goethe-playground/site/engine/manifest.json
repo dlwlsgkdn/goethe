@@ -184,7 +184,7 @@
       {
         "file": "press/runner.py.txt",
         "name": "runner.py",
-        "sha256": "22b8f9463a904e0cea32582e8747aa20e8e152882776267aba6a6a4b7a67297c"
+        "sha256": "c0dea88e25c1fc16233be5ad0522153528aa1eccbdd51e2f976ed2ba910834dc"
       },
       {
         "file": "press/slots.py.txt",
@@ -215,7 +215,7 @@
   },
   "runner": {
     "file": "press/runner.py.txt",
-    "sha256": "22b8f9463a904e0cea32582e8747aa20e8e152882776267aba6a6a4b7a67297c",
+    "sha256": "c0dea88e25c1fc16233be5ad0522153528aa1eccbdd51e2f976ed2ba910834dc",
     "source": "goethe-playground/press/runner.py"
   },
   "versionsSource": "goethe-playground/press/versions.json"
