@@ -126,7 +126,7 @@ I2가 깨집니다. 준비된 꾸러미의 줄만큼 떼어 둔 수가 늘지 �
 거절된 꾸러미는 `Draft`에 남습니다. `Draft`는 기한의 조건(`Collected`나 `Cancelled`)을 만족하지 않고, `Draft`에서 빠져나가게 해 줄 타이머도 없습니다. 8장의 진술에 고쳐 넣었습니다.
 
 ```
-  L1  within 172800 seconds of Refused(basket): basket.state is one of Collected, Cancelled
+  L1  within 2 days of Refused(basket): basket.state is one of Collected, Cancelled
 ```
 
 검사: 실패합니다(종료 코드 1). `[L1] Refused(b1) 뒤에 기한의 조건이 성립하지 않는데, 그것을 성립시킬 타이머가 걸려 있지 않습니다 (b1 의 상태 Draft)`

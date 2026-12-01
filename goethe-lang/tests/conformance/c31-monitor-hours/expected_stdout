@@ -1,0 +1,5 @@
+로그 late_2h.jsonl: 수신 사건 2개, 송신 사건 5개를 기능 PlaceOrder 와(과) 대조
+
+  발견  기한 L1 위반: o1 가 0s 의 PaymentRequested 이후 2시간 안에 조건을 만족하지 못했습니다 (t=7200s 시점 상태 AwaitingPayment)
+
+결과: 위반이 관측되었습니다.

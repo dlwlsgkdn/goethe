@@ -78,11 +78,11 @@
       "ask_human": "never"
     },
     {
-      "code": "within-form",
+      "code": "within-unit",
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "L1: within 문장을 해석하지 못했습니다",
+      "message": "L1: 단위 second 은(는) 받지 않습니다. 수가 1이어도 복수 seconds 로 씁니다",
       "who": null,
       "location": {
         "file": "c03_many_errors.goethe",
@@ -94,7 +94,9 @@
       },
       "trace": null,
       "params": {
-        "id": "L1"
+        "id": "L1",
+        "unit": "second",
+        "detail": "단위 second 은(는) 받지 않습니다. 수가 1이어도 복수 seconds 로 씁니다"
       },
       "repairs": {
         "allowed": [
@@ -212,11 +214,11 @@
       "ask_human": "never"
     },
     {
-      "code": "within-form",
+      "code": "within-unit",
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "L1: within 문장을 해석하지 못했습니다",
+      "message": "L1: 단위 second 은(는) 받지 않습니다. 수가 1이어도 복수 seconds 로 씁니다",
       "who": null,
       "location": {
         "file": "c03_many_errors.goethe",
@@ -228,7 +230,9 @@
       },
       "trace": null,
       "params": {
-        "id": "L1"
+        "id": "L1",
+        "unit": "second",
+        "detail": "단위 second 은(는) 받지 않습니다. 수가 1이어도 복수 seconds 로 씁니다"
       },
       "repairs": {
         "allowed": [

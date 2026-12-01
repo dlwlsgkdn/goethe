@@ -1,0 +1,2 @@
+# C-31(결정 88의 2): 60초를 'within 60 seconds' 로 쓰면 표준형이 아니어서 읽을 때의 오류다(종료 코드 2). 표준형을 함께 보인다
+check po_60_seconds.goethe

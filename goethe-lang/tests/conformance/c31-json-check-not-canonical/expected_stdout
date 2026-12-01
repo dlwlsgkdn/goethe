@@ -1,0 +1,90 @@
+{
+  "format": 3,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "within-unit",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "L1: within 60 seconds 은(는) 표준형이 아닙니다. 표준형은 within 1 minutes 입니다(기한의 초를 나머지 없이 나누는 가장 큰 단위)",
+      "who": null,
+      "location": {
+        "file": "po_60_seconds.goethe",
+        "role": "feature",
+        "line": 51,
+        "section": "within",
+        "row": null,
+        "statement": "L1"
+      },
+      "trace": null,
+      "params": {
+        "id": "L1",
+        "unit": "seconds",
+        "written": "within 60 seconds",
+        "canonical": "within 1 minutes",
+        "seconds": 60,
+        "detail": "within 60 seconds 은(는) 표준형이 아닙니다. 표준형은 within 1 minutes 입니다(기한의 초를 나머지 없이 나누는 가장 큰 단위)"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [
+    {
+      "code": "within-unit",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "L1: within 60 seconds 은(는) 표준형이 아닙니다. 표준형은 within 1 minutes 입니다(기한의 초를 나머지 없이 나누는 가장 큰 단위)",
+      "who": null,
+      "location": {
+        "file": "po_60_seconds.goethe",
+        "role": "feature",
+        "line": 51,
+        "section": "within",
+        "row": null,
+        "statement": "L1"
+      },
+      "trace": null,
+      "params": {
+        "id": "L1",
+        "unit": "seconds",
+        "written": "within 60 seconds",
+        "canonical": "within 1 minutes",
+        "seconds": 60,
+        "detail": "within 60 seconds 은(는) 표준형이 아닙니다. 표준형은 within 1 minutes 입니다(기한의 초를 나머지 없이 나누는 가장 큰 단위)"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "warnings": []
+}

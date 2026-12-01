@@ -1,0 +1,2 @@
+# C-31: 위 사례의 --json. deadline-missed 의 deadline 값
+monitor po_2_hours.goethe late_2h.jsonl --json

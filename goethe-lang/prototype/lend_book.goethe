@@ -82,9 +82,9 @@ always
       requires checked, tested
 
 within
-  L1  within 1209600 seconds of LoanStarted(loan): loan.state is one of Overdue, Returned
+  L1  within 2 weeks of LoanStarted(loan): loan.state is one of Overdue, Returned
       requires checked, monitored
-  L2  within 259200 seconds of HoldNotice(loan): loan.state is one of OnLoan, Overdue, Returned, Expired
+  L2  within 3 days of HoldNotice(loan): loan.state is one of OnLoan, Overdue, Returned, Expired
       requires checked, monitored
 
 policy

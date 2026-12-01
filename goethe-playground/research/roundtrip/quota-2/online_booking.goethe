@@ -56,9 +56,9 @@ always
       requires checked, tested
 
 within
-  L1  within 600 seconds of SeatsHeld(order): order.state is one of Confirmed, Released
+  L1  within 10 minutes of SeatsHeld(order): order.state is one of Confirmed, Released
       requires checked, monitored
-  L2  within 420 seconds of SeatsHeld(order):
+  L2  within 7 minutes of SeatsHeld(order):
       not (order.state equals Held and count of ReminderSent(order) equals 0)
       requires checked, monitored
 

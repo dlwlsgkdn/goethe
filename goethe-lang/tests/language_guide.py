@@ -52,12 +52,12 @@ CLAIM = re.compile(r"^검사: (통과합니다\(종료 코드 0\)\.|실패합니
 CLAIM_EXIT = {"통과합니다": 0, "실패합니다": 1, "읽지 못합니다": 2}
 KINDS = ("file", "snippet", "session", "excerpt", "text")
 OPS = ("whole", "replace", "before", "append")
-# 채택되지 않은 문법 제안의 구문. 2026-11-28의 제안 넷(within 의 시간 단위, next 칸의 same, handled by <기능> as <사건>,
-# either A or B. docs/reviews/2026-11-28-proposals-grammar-2-5.md)과 어휘 문법 제안(docs/proposals/vocabulary-grammar.md)의
+# 채택되지 않은 문법 제안의 구문. 2026-11-28의 제안 가운데 미룬 셋(next 칸의 same, handled by <기능> as <사건>,
+# either A or B. docs/reviews/2026-11-28-proposals-grammar-2-5.md, 결정 89. within 의 시간 단위는 결정 88로 채택)과 어휘 문법 제안(docs/proposals/vocabulary-grammar.md)의
 # 꼴: 찾기 낱말과 복수형, 역방향 개수, fixed·starts at·changed by, 이름·열거 타입, effect: none, 타입을 단 사건의 인자,
 # constraint, 경계 없음.
 PROPOSED = [re.compile(p, re.M) for p in (
-    r"\bwithin \d+ (minutes?|hours?|days?)\b", r"\|\s*same\s*\|", r"\bhandled by \w+ as\b", r"\beither\b",
+    r"\|\s*same\s*\|", r"\bhandled by \w+ as\b", r"\beither\b",
     r"\(singular:", r"\bplural:", r"\beach \w+:", r",\s*fixed\s*$", r"\bstarts at\b", r"\bchanged by\b",
     r"^type \w+ is (name|one of)\b", r"\beffect: none\b", r"^event \w+\(\w+ :", r"^constraint \w+",
     r"\bno (upper|lower) bound\b")]

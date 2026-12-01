@@ -1,0 +1,124 @@
+{
+  "format": 3,
+  "command": "diff",
+  "exit": 1,
+  "summary": {
+    "result": "fail",
+    "errors": 0,
+    "warnings": 1,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "deadline-extended",
+      "severity": "warning",
+      "label": "약화",
+      "kind": null,
+      "message": "L1: 기한이 늘었습니다: within 1 minutes → within 2 minutes",
+      "who": null,
+      "location": {
+        "file": "po_2_minutes.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": "L1"
+      },
+      "trace": null,
+      "params": {
+        "id": "L1",
+        "before": "within 1 minutes",
+        "after": "within 2 minutes",
+        "before_seconds": 60,
+        "after_seconds": 120
+      },
+      "repairs": {
+        "allowed": [
+          "의도한 변경이 아니면 되돌린다.",
+          "의도한 변경이면 이유와 함께 사람에게 보고한다."
+        ],
+        "forbidden": [
+          {
+            "id": "lower-requires",
+            "text": "`requires`를 낮춘다."
+          },
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          },
+          {
+            "id": "edit-examples",
+            "text": "사람이 답한 예시를 고치거나 지운다."
+          },
+          {
+            "id": "move-out",
+            "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "old": "po_1_minutes.goethe",
+  "new": "po_2_minutes.goethe",
+  "behaviour": [],
+  "guarantees": [
+    {
+      "code": "deadline-extended",
+      "severity": "warning",
+      "label": "약화",
+      "kind": null,
+      "message": "L1: 기한이 늘었습니다: within 1 minutes → within 2 minutes",
+      "who": null,
+      "location": {
+        "file": "po_2_minutes.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": "L1"
+      },
+      "trace": null,
+      "params": {
+        "id": "L1",
+        "before": "within 1 minutes",
+        "after": "within 2 minutes",
+        "before_seconds": 60,
+        "after_seconds": 120
+      },
+      "repairs": {
+        "allowed": [
+          "의도한 변경이 아니면 되돌린다.",
+          "의도한 변경이면 이유와 함께 사람에게 보고한다."
+        ],
+        "forbidden": [
+          {
+            "id": "lower-requires",
+            "text": "`requires`를 낮춘다."
+          },
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          },
+          {
+            "id": "edit-examples",
+            "text": "사람이 답한 예시를 고치거나 지운다."
+          },
+          {
+            "id": "move-out",
+            "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "self_check": [],
+  "conflicts": [],
+  "changed": true,
+  "weakened": [
+    "L1"
+  ]
+}

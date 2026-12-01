@@ -306,6 +306,11 @@ entry("lifecycle-line", "error", "오류", "lifecycle 안의 알 수 없는 줄:
 entry("unknown-ending", "error", "오류", "lifecycle #{rid}: 알 수 없는 결과 {text!r}", "form", "syntax")
 entry("cell-count", "error", "오류", "lifecycle #{rid}: 칸 수가 맞지 않습니다 ({n})", "form", "syntax")
 entry("within-form", "error", "오류", "{id}: within 문장을 해석하지 못했습니다", "form", "syntax")
+# C-31(결정 88): within 의 기한은 단위 다섯(seconds, minutes, hours, days, weeks)의 표준형으로만 쓴다
+entry("within-unit", "error", "오류", "{id}: {detail}", "form", "syntax",
+      parts={"not-canonical": "{written} 은(는) 표준형이 아닙니다. 표준형은 {canonical} 입니다"
+                              "(기한의 초를 나머지 없이 나누는 가장 큰 단위)",
+             "singular": "단위 {unit} 은(는) 받지 않습니다. 수가 1이어도 복수 {plural} 로 씁니다"})
 entry("example-form", "error", "오류", "{id}: 예시에는 trace 와 expect 가 필요합니다", "form", "syntax")
 entry("policy-unsupported", "error", "오류",
       "policy 결정표는 아직 지원하지 않습니다. 지금은 none 이라고만 적을 수 있습니다.", "policy", "syntax")
@@ -529,6 +534,8 @@ entry("requires-lowered", "warning", "약화", "{id}: 요구 증거에서 {kinds
 entry("statement-added", "note", "추가", "{id}: {text}", "changed")
 entry("requires-raised", "note", "강화", "{id}: 요구 증거에 {kinds} 이(가) 추가되었습니다", "changed")
 entry("statement-changed", "note", "변경", "{id}: 문장이 바뀌었습니다", "changed")
+# C-31(결정 88의 4): within 의 기한을 초로 견주어 늘어난 기한은 약화다. 줄어든 기한은 statement-changed 다
+entry("deadline-extended", "warning", "약화", "{id}: 기한이 늘었습니다: {before} → {after}", "weakened")
 entry("clause-changed", "note", "변경", "{id}: {clause} 이(가) 바뀌었습니다: {before} → {after}", "changed")
 # C-20 발견 13: diff 가 새 쪽의 어휘와 범위를 읽는다. 강화·약화로 나누는 규칙이 없어 '변경'으로 둔다(동치 아님)
 entry("vocabulary-changed", "note", "변경", "어휘 파일의 내용이 바뀌었습니다: {before} → {after} (줄 {n}개)", "changed")
@@ -562,7 +569,7 @@ entry("missing-output", "error", "발견", "t={t}s {event}: 진술이 요구한 
 entry("unexpected-output", "error", "발견", "t={t}s: 진술에 없는 출력 {event}", "observed")
 entry("assumption-broken", "error", "발견", "t={t}s {event}: 가정 {id} 이(가) 깨진 것이 관측되었습니다", "observed")
 entry("deadline-missed", "error", "발견",
-      "기한 {id} 위반: {order} 가 {start}s 의 {event} 이후 {seconds}초 안에 조건을 만족하지 못했습니다 "
+      "기한 {id} 위반: {order} 가 {start}s 의 {event} 이후 {deadline} 안에 조건을 만족하지 못했습니다 "
       "(t={due}s 시점 상태 {state})", "observed")
 entry("deadline-undecided", "note", "참고", "로그가 끝나서 판정하지 못한 기한 {n}건", "unexercised")
 entry("log-no-evidence", "note", None, "위반 없음. 다만 이 로그에는 감시 대상 문장을 시험하는 사건이 하나도 없습니다.",

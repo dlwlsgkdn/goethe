@@ -22,7 +22,7 @@ approved: human, 8 questions
 approved by: pantry desk
 date: 2026-11-28
 questions: 8
-hash: 4a8792131f87
+hash: 2d2530498fba
 ```
 
 해시는 승인 기록 없이 `audit`을 돌리면 "지금의 해시"로 알려 줍니다. 해시는 기능, 어휘, 범위의 글로 만들고, 승인 줄은 뺍니다. 그래서 승인 줄만 바꿔도 해시는 그대로입니다. 이 장의 폴더 `examples/ch13/`에는 승인한 진술과 그 기록이 있습니다. 증거를 다시 쌓고 감사를 돌립니다.
@@ -35,7 +35,7 @@ $ python3 $GOETHE test share_basket.goethe --impl basket_service.py
 $ python3 $GOETHE monitor share_basket.goethe log_ok.jsonl
 결과: 통과. 'monitored' 증거를 장부에 기록했습니다.
 $ python3 $GOETHE audit share_basket.goethe
-감사 보고: ShareBasket   진술 해시 2783a2576912   approved: human, 8 questions
+감사 보고: ShareBasket   진술 해시 05e6ca4fda6e   approved: human, 8 questions
 결과: 통과. 문장 9개 가운데 8개가 요구한 증거를 갖췄고, 1개(A2)는 증거 없이 신뢰합니다.
 ```
 
@@ -59,7 +59,7 @@ unapproved
 검사: 통과합니다(종료 코드 0).
 
 ```
-  L1  within 259200 seconds of PickupNotice(basket): basket.state is one of Collected, Cancelled
+  L1  within 3 days of PickupNotice(basket): basket.state is one of Collected, Cancelled
 ```
 
 검사: 통과합니다(종료 코드 0).
@@ -74,14 +74,14 @@ $ python3 $GOETHE diff before.goethe share_basket.goethe
 동작의 차이
   없음. 이 범위에서 두 진술은 같은 동작을 허용합니다.
 보증의 변화
-  변경  L1: 문장이 바뀌었습니다
+  약화  L1: 기한이 늘었습니다: within 2 days → within 3 days
   참고  approved: 줄이 바뀌었습니다: approved: human, 8 questions → unapproved. 사람의 승인을 다시 받습니다
-판정: 동작 또는 보증이 달라졌습니다 (사람의 재승인이 필요합니다)
+판정: 보증이 약해졌습니다 (L1) (사람의 재승인이 필요합니다)
 ```
 
-출력은 네 부분입니다. 동작의 차이는 이전 진술이 받는 사건으로 사건열을 만들어 두 진술을 돌려, 결과가 갈리는 사건열을 보여 줍니다. 기한의 초는 `check`가 보지 않으므로(8장 5절) 동작의 차이는 없습니다. 보증의 변화는 문장과 `requires`가 어떻게 달라졌는지입니다. 두 진술의 자체 검사는 각자를 `check`한 결과이고, 예시와의 충돌은 이전 진술의 예시가 새 진술에서 어긋나는지입니다.
+출력은 네 부분입니다. 동작의 차이는 이전 진술이 받는 사건으로 사건열을 만들어 두 진술을 돌려, 결과가 갈리는 사건열을 보여 줍니다. 기한의 길이는 `check`가 보지 않으므로(8장 5절) 동작의 차이는 없습니다. 보증의 변화는 문장과 `requires`가 어떻게 달라졌는지입니다. 두 진술의 자체 검사는 각자를 `check`한 결과이고, 예시와의 충돌은 이전 진술의 예시가 새 진술에서 어긋나는지입니다.
 
-L1의 변경은 "변경"으로만 나옵니다. 기한을 늘린 것은 보증을 느슨하게 한 것이지만, `diff`는 문장이 바뀌었다는 것만 압니다. 바뀐 문장을 읽고 그 뜻을 판단하는 것은 사람입니다. 승인 줄을 되돌린 것은 판정에 세지 않는 "참고"입니다(결정 46).
+기한을 늘린 것은 보증을 느슨하게 한 것이므로 "약화"로 나오고, `diff`는 종료 코드 1로 끝납니다(4절). `diff`는 기한을 초로 견주어, 줄인 기한은 "변경"으로 보이고, 같은 기한을 다른 단위로 고쳐 쓴 것은 바뀌지 않은 것으로 봅니다(결정 88). 승인 줄을 되돌린 것은 판정에 세지 않는 "참고"입니다(결정 46).
 
 감사도 다시 돌려 봅니다. 진술이 바뀌었으니 그 전에 쌓은 증거는 무효이고(12장 3절), 승인도 다시 받아야 합니다.
 
@@ -95,7 +95,7 @@ $ python3 $GOETHE audit share_basket.goethe
 
 ## 4. 약화
 
-보증이 약해지는 변경은 `diff`가 "약화"로 따로 보여 주고, 종료 코드 1로 끝납니다(설계 문서 7절의 "약화의 가시화"). 무엇이 약화인지는 결정 46과 `goethe-lang/docs/guide-ai.md` 8절의 표가 정합니다. 문장을 지운 것, 요구한 증거를 낮춘 것, `impossible`로 끝나던 칸을 다른 끝으로 바꾼 것, 문장을 `delegated`나 `outside`로 옮긴 것, 예시를 지운 것입니다.
+보증이 약해지는 변경은 `diff`가 "약화"로 따로 보여 주고, 종료 코드 1로 끝납니다(설계 문서 7절의 "약화의 가시화"). 무엇이 약화인지는 결정 46과 `goethe-lang/docs/guide-ai.md` 8절의 표가 정합니다. 문장을 지운 것, 요구한 증거를 낮춘 것, `impossible`로 끝나던 칸을 다른 끝으로 바꾼 것, 문장을 `delegated`나 `outside`로 옮긴 것, 예시를 지운 것, 기한을 늘린 것(결정 88)입니다.
 
 I1의 `requires`에서 `tested`를 빼 봅니다.
 
@@ -172,7 +172,7 @@ $ python3 $GOETHE diff before.goethe share_basket.goethe
 승인 줄을 그대로 둔 채 진술을 고치면 어떻게 될까요? 승인 기록의 해시가 지금의 진술과 맞지 않으므로 감사가 잡습니다.
 
 ```
-  L1  within 259200 seconds of PickupNotice(basket): basket.state is one of Collected, Cancelled
+  L1  within 3 days of PickupNotice(basket): basket.state is one of Collected, Cancelled
 ```
 
 검사: 통과합니다(종료 코드 0).
@@ -181,7 +181,7 @@ $ python3 $GOETHE diff before.goethe share_basket.goethe
 $ python3 $GOETHE check share_basket.goethe
 결과: 통과. 'checked up to pantry_small' 증거를 장부에 기록했습니다.
 $ python3 $GOETHE audit share_basket.goethe
-  오류  승인 뒤에 진술, 어휘, 범위 가운데 하나가 바뀌었습니다 (기록 share_basket.approval 의 해시 4a8792131f87, 지금 4a7de23558c6)
+  오류  승인 뒤에 진술, 어휘, 범위 가운데 하나가 바뀌었습니다 (기록 share_basket.approval 의 해시 2d2530498fba, 지금 028a869e7b8e)
 결과: 실패. 요구 증거 미달 6건. 승인 뒤에 진술이 바뀌었습니다.
 ```
 
@@ -201,17 +201,17 @@ $ python3 $GOETHE audit share_basket.goethe
 
 | diff의 분류 | 무엇 |
 | --- | --- |
-| 약화 | 문장의 삭제, `requires`를 낮춤, `impossible`로 끝나던 칸을 다른 끝으로, 문장을 `delegated`나 `outside`로 옮김, 예시의 삭제 |
+| 약화 | 문장의 삭제, `requires`를 낮춤, `impossible`로 끝나던 칸을 다른 끝으로, 문장을 `delegated`나 `outside`로 옮김, 예시의 삭제, 기한을 늘림 |
 | 강화 | `requires`를 높임, 칸이 새로 `impossible`이 됨, 문장을 `delegated`나 `outside`에서 검사하는 절로 옮김 |
 | 추가 | 문장이나 예시를 더함 |
-| 변경 | 그 밖의 글의 차이. 어휘나 범위 파일의 내용이 바뀐 것도 여기에 듭니다 |
+| 변경 | 그 밖의 글의 차이. 기한을 줄인 것과 어휘나 범위 파일의 내용이 바뀐 것도 여기에 듭니다. 기한의 초가 같고 단위만 다른 것은 차이가 아닙니다 |
 | 참고 | 승인 줄을 `unapproved`로 되돌림 |
 
 ## 9. 이 장의 요약
 
 - 승인은 사람이 승인 줄과 승인 기록에 남깁니다. 승인 기록의 해시가 진술, 어휘, 범위를 묶습니다.
 - 진술을 고치기 전의 사본을 남기고, `diff`로 동작의 차이, 보증의 변화, 예시와의 충돌을 봅니다.
-- 보증이 약해지는 변경은 "약화"로 따로 나오고 `diff`가 1로 끝납니다. 기한을 늘리는 것처럼 "변경"으로만 나오는 약화도 있으니 바뀐 문장을 읽습니다.
+- 보증이 약해지는 변경은 "약화"로 따로 나오고 `diff`가 1로 끝납니다. 조건을 넓히는 것처럼 "변경"으로만 나오는 약화도 있으니 바뀐 문장을 읽습니다.
 - 승인 뒤에 바뀐 진술은 감사가 잡습니다. 승인 기록은 고치지 않고 다시 승인을 청합니다.
 - 이 장의 파일은 `examples/ch13/`에 있습니다.
 

@@ -10,7 +10,7 @@
 | 증명 `proved` | 설계 문서 7절 | 요구하면 감사가 영원히 미달입니다(12장 7절) |
 | `or`, 곱셈, 나눗셈, 소수, 음수 | | 식에 없습니다(6장) |
 | 0이 될 수 있는 나눗셈의 `since` | 설계 문서 6절의 규칙 4 | 나눗셈이 없으므로 뺄셈의 `since`만 있습니다 |
-| 기한의 다른 단위 | | 초(`seconds`)뿐입니다(8장 4절) |
+| 기한의 다른 단위(달, 해) | | `seconds`, `minutes`, `hours`, `days`, `weeks` 다섯뿐입니다(8장 4절) |
 | 기능 사이의 검사 | 설계 문서 13절 | `handled by`와 `given`의 꼴만 봅니다. 넘겨받는 기능과 기댄 문장이 있는지는 보지 않습니다(7장 4절, 10장 4절) |
 | 기능 하나에 생애 주기 여럿 | | 생애 주기는 기능 하나에 하나이고, 사건은 대상의 인스턴스 하나만 가리킵니다 |
 | 다른 효과 | | 효과는 수 필드를 늘리거나 줄이는 것뿐입니다. 목록의 항목과 범위의 정적 필드는 바뀌지 않습니다 |
@@ -28,7 +28,7 @@
 | 제안 | 문서 |
 | --- | --- |
 | 어휘 문법 제안 | `goethe-lang/docs/proposals/vocabulary-grammar.md`, 평가 보고서 `goethe-lang/docs/reviews/2026-11-24-proposal-vocabulary-grammar.md` |
-| 2026-11-28의 문법 제안 넷: `within`의 시간 단위, `next` 칸의 `same`, `handled by <기능> as <사건>`, `either A or B` | 평가 보고서 `goethe-lang/docs/reviews/2026-11-28-proposals-grammar-2-5.md` |
+| 2026-11-28의 문법 제안 가운데 미룬 셋: `next` 칸의 `same`, `handled by <기능> as <사건>`, `either A or B`(결정 89. 함께 낸 `within`의 시간 단위는 결정 88로 채택되어 8장에 실었습니다) | 평가 보고서 `goethe-lang/docs/reviews/2026-11-28-proposals-grammar-2-5.md` |
 
 ## 3. 설계에 있지만 검사기가 확인하지 않는 규칙
 

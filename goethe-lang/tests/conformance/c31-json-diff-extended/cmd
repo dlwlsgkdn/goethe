@@ -1,0 +1,2 @@
+# C-31: 위 사례의 --json. before_seconds, after_seconds
+diff po_1_minutes.goethe po_2_minutes.goethe --json

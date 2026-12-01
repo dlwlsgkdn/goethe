@@ -78,27 +78,27 @@ lifecycle Basket.state                    resting: Draft, Collected, Cancelled
 
 ## 4. within
 
-이제 기한을 적습니다. `within` 절의 문장은 `within <n> seconds of <사건>(<변수>): <조건>` 꼴입니다.
+이제 기한을 적습니다. `within` 절의 문장은 `within <n> <단위> of <사건>(<변수>): <조건>` 꼴입니다. 단위는 `seconds`, `minutes`, `hours`, `days`, `weeks` 다섯이고, 수가 1이어도 복수로 씁니다(`within 1 days`).
 
 ```
 within
-  L1  within 172800 seconds of PickupNotice(basket): basket.state is one of Collected, Cancelled
+  L1  within 2 days of PickupNotice(basket): basket.state is one of Collected, Cancelled
       requires checked
 ```
 
 검사: 통과합니다(종료 코드 0).
 
-"꾸러미에 `PickupNotice`가 일어나고 172800초(이틀) 뒤에는, 그 꾸러미가 받아 가졌거나 취소되어 있다"는 뜻입니다. 기점 사건의 괄호 안 변수 `basket`이 그 꾸러미이고, 조건에서 그 이름으로 가리킵니다. 조건은 기한 시점에 평가합니다(결정 62). 조건에는 6장의 모든 낱말을 쓸 수 있습니다. 시간의 단위는 초뿐입니다. 다른 단위를 쓰면 읽지 못합니다.
+"꾸러미에 `PickupNotice`가 일어나고 이틀 뒤에는, 그 꾸러미가 받아 가졌거나 취소되어 있다"는 뜻입니다. 기점 사건의 괄호 안 변수 `basket`이 그 꾸러미이고, 조건에서 그 이름으로 가리킵니다. 조건은 기한 시점에 평가합니다(결정 62). 조건에는 6장의 모든 낱말을 쓸 수 있습니다. 같은 기한은 한 가지로만 씁니다. 기한의 초를 나머지 없이 나누는 가장 큰 단위로 쓴 꼴(표준형)만 받고, 같은 이틀을 다른 단위로 쓰면 읽지 못합니다(결정 88). 단수(`1 day`)도 읽지 못합니다.
 
 ```
-  L1  within 2 days of PickupNotice(basket): basket.state is one of Collected, Cancelled
+  L1  within 48 hours of PickupNotice(basket): basket.state is one of Collected, Cancelled
 ```
 
-검사: 읽지 못합니다(종료 코드 2). `L1: within 문장을 해석하지 못했습니다`
+검사: 읽지 못합니다(종료 코드 2). `L1: within 48 hours 은(는) 표준형이 아닙니다. 표준형은 within 2 days 입니다(기한의 초를 나머지 없이 나누는 가장 큰 단위)`
 
 ## 5. 검사기가 기한에서 보는 것
 
-검사기의 탐색에는 시계가 없습니다. 그래서 `check`는 초의 수를 보지 않습니다. 172800초가 맞는지는 운영 중의 사건 기록을 대조하는 `monitor`가 봅니다(12장). `check`가 보는 것은 이렇습니다(`goethe-lang/docs/guide-ai.md` 10절).
+검사기의 탐색에는 시계가 없습니다. 그래서 `check`는 기한의 길이를 보지 않습니다. 이틀이 맞는지는 운영 중의 사건 기록을 대조하는 `monitor`가 봅니다(12장). `check`가 보는 것은 이렇습니다(`goethe-lang/docs/guide-ai.md` 10절).
 
 - 기점 사건이 `observes`에 있고 탐색에서 실제로 일어나는가.
 - 조건이 가리키는 상태가 어휘에 있는가.
@@ -111,7 +111,7 @@ within
 조건에서 `Cancelled`를 빼 봅니다. 타이머가 꾸러미를 `Cancelled`로 보내도 조건이 성립하지 않으니, 조건을 성립시킬 타이머가 없게 됩니다.
 
 ```
-  L1  within 172800 seconds of PickupNotice(basket): basket.state is one of Collected
+  L1  within 2 days of PickupNotice(basket): basket.state is one of Collected
 ```
 
 검사: 실패합니다(종료 코드 1). `[L1] PickupNotice(b1) 뒤에 기한의 조건이 성립하지 않는데, 그것을 성립시킬 타이머가 걸려 있지 않습니다 (b1 의 상태 Ready)`
@@ -128,7 +128,7 @@ within
 조건의 상태 이름에 오타가 있으면, 6장의 `is one of`와 달리 기한에서는 오류입니다.
 
 ```
-  L1  within 172800 seconds of PickupNotice(basket): basket.state is one of Colected, Cancelled
+  L1  within 2 days of PickupNotice(basket): basket.state is one of Colected, Cancelled
 ```
 
 검사: 실패합니다(종료 코드 1). `L1: 기한의 조건이 가리키는 상태 Colected 이(가) 어휘에 없습니다`
@@ -136,7 +136,7 @@ within
 기점 사건이 `observes`에 없으면 오류입니다.
 
 ```
-  L1  within 172800 seconds of PickupSent(basket): basket.state is one of Collected, Cancelled
+  L1  within 2 days of PickupSent(basket): basket.state is one of Collected, Cancelled
 ```
 
 검사: 실패합니다(종료 코드 1). `L1: 기한의 기점 사건 PickupSent 이(가) observes 에 없습니다`
@@ -165,7 +165,7 @@ lifecycle Basket.state                    resting: Draft, Ready, Collected, Canc
 조건을 넓히는 것도 마찬가지입니다. 조건에 `Draft`를 더해도 통과합니다.
 
 ```
-  L1  within 172800 seconds of PickupNotice(basket): basket.state is one of Collected, Cancelled, Draft
+  L1  within 2 days of PickupNotice(basket): basket.state is one of Collected, Cancelled, Draft
 ```
 
 검사: 통과합니다(종료 코드 0).
@@ -190,14 +190,14 @@ $ python3 $GOETHE check share_basket.goethe
 | --- | --- | --- |
 | 머물러도 되는 상태 | `lifecycle … resting: <상태>, …` | 여기 없는 상태에는 타이머와 `within` 문장이 있어야 하고, 그 상태에서 타이머의 사건을 받으면 머물러도 되는 상태로 가야 합니다 |
 | 타이머 | `timer <번호> : <사건>: only after <사건>, at most <n> in total; if broken: <동작>` | 한 줄에 씁니다. `if broken`이 있어야 하고, `opaque` 꼴은 받지 않습니다. 타이머의 사건은 `received`에도 적습니다 |
-| 기한 | `L<n>  within <n> seconds of <사건>(<변수>): <조건>` | 단위는 초뿐입니다. 기점 사건은 `observes`에 있어야 하고, 조건이 가리키는 상태는 어휘에 있어야 합니다 |
-| 기한의 평가 | 기한 시점 | `check`는 초를 보지 않고, 조건을 성립시킬 타이머가 걸려 있는지 봅니다. 초는 `monitor`가 봅니다 |
+| 기한 | `L<n>  within <n> <단위> of <사건>(<변수>): <조건>` | 단위는 `seconds`, `minutes`, `hours`, `days`, `weeks`이고 수가 1이어도 복수입니다. 기한의 초를 나머지 없이 나누는 가장 큰 단위로 씁니다(표준형). 기점 사건은 `observes`에 있어야 하고, 조건이 가리키는 상태는 어휘에 있어야 합니다 |
+| 기한의 평가 | 기한 시점 | `check`는 기한의 길이를 보지 않고, 조건을 성립시킬 타이머가 걸려 있는지 봅니다. 길이는 `monitor`가 봅니다 |
 
 ## 9. 이 장의 요약
 
 - 기한 없는 "언젠가"는 쓸 수 없습니다. 머물 수 없는 상태에는 타이머와 `within` 문장을 둡니다.
 - 타이머는 시계가 아니라 바깥이 넣어 주는 사건이고, 가정과 같은 꼴로 언제 오는지와 깨졌을 때의 동작을 적습니다.
-- `within`은 기점 사건 뒤 n초 시점에 조건이 참이라는 문장입니다. `check`는 초가 아니라 탈출 경로를 봅니다.
+- `within`은 기점 사건 뒤 그 기한 시점에 조건이 참이라는 문장입니다. 기한은 표준형 하나로만 씁니다. `check`는 기한의 길이가 아니라 탈출 경로를 봅니다.
 - 타이머의 약속 덕에 이를 수 없는 칸은 `impossible since T1`으로 적습니다.
 - 이 장의 파일은 `examples/ch08/`에 있습니다.
 
