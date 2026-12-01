@@ -2,6 +2,18 @@
 
 버전 규칙과 작업 주기는 저장소 최상위의 [`CONVENTIONS.md`](../CONVENTIONS.md)에 있습니다. 최신 버전이 위에 옵니다.
 
+## 0.1.40 (2026-12-01)
+
+변경 조각 1개를 묶은 버전입니다(`tools/changes.py bundle`). 올림은 묶인 조각 가운데 가장 큰 것을 따라 끝자리입니다.
+
+### C-22: 기한의 단위에 맞춘 안내서와 설계 문서의 글, 결정 90~94(P-06을 닫음, PG-08d의 선행, 주문 접수의 재승인, PR #150의 남은 질문) (PR #152)
+
+goethe-lang의 `docs/guide-ai.md`와 원고 `docs/guide-human.md`가 바뀌어 `python3 goethe-playground/press/build.py`로 `site/`를 다시 찍었습니다. playground의 다른 파일은 고치지 않았습니다.
+
+### 묶음 전체
+
+보증의 약화는 없습니다.
+
 ## 0.1.39 (2026-12-01)
 
 변경 조각 1개를 묶은 버전입니다(`tools/changes.py bundle`). 올림은 묶인 조각 가운데 가장 큰 것을 따라 끝자리입니다.
