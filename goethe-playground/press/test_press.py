@@ -4225,6 +4225,47 @@ class BuildTest(unittest.TestCase):
             self.assertIn(f["sha256"][:12], f["file"])
 
 
+class ExampleNamesTest(unittest.TestCase):
+    """example_names() 가 싣는 예시 파일(PG-19). 진술 옆의 승인 기록 <진술>.approval 도 싣는다. audit 이 그 파일을 읽으므로, 빠지면
+    빌드의 임시 폴더에서 돈 audit 이 run_demo.sh 의 audit(진짜 prototype/ 에서 돎)과 달라져 demo_expected 가 멈춘다."""
+
+    # 승인 기록이 없을 때 audit 이 내는 주의의 줄과 그 뒤의 빈 줄. 기록이 맞으면 이것만 빠진다
+    NOT_BOUND = re.compile(r"^  주의  승인이 기록 파일 place_order\.approval 에 묶여 있지 않습니다\. .*?지금의 해시 ([0-9a-f]{12}) .*\n\n", re.M)
+
+    def test_names_take_approval_records(self):
+        with tempfile.TemporaryDirectory() as d:
+            for fn in ("a.goethe", "a.approval", "b.world", "c.jsonl", "svc.py", "test_x.py", "goethe.py",
+                       "demo_output.txt", "run_demo.sh", "a.request.md"):
+                with open(os.path.join(d, fn), "w", encoding="utf-8"):
+                    pass
+            os.mkdir(os.path.join(d, "x.approval"))   # 폴더는 싣지 않는다
+            with mock.patch.object(build, "PROTOTYPE", d):
+                self.assertEqual(build.example_names(), ["a.approval", "a.goethe", "b.world", "c.jsonl", "svc.py"])
+
+    def test_audit_in_the_build_reads_the_approval_record(self):
+        """예시 폴더의 사본에 place_order.approval 을 지금의 승인 해시로 두면, 빌드가 예시 파일을 실어 돌린 audit 이 그 기록을 본다.
+        출력에서 승인이 기록 파일에 묶이지 않았다는 주의만 빠진다. 진짜 prototype/ 에 기록이 있든 없든 같은 것을 본다(C-32 앞뒤)."""
+        tree, src = build.engine_tree(), build.PROTOTYPE
+
+        def audit():
+            files = {n: build.read_text(os.path.join(build.PROTOTYPE, n)) for n in build.example_names()}
+            return build.cli_run(tree, files, [["audit", "place_order.goethe"]])[0]["stdout"]
+
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(build, "PROTOTYPE", d):
+            for n in os.listdir(src):
+                if os.path.isfile(os.path.join(src, n)) and n != "place_order.approval":
+                    shutil.copy(os.path.join(src, n), d)
+            bare = audit()
+            m = self.NOT_BOUND.search(bare)
+            self.assertIsNotNone(m, bare)
+            questions = re.search(r"^approved: .*?(\d+) questions", example("place_order.goethe"), re.M).group(1)
+            with open(os.path.join(d, "place_order.approval"), "w", encoding="utf-8") as fh:
+                fh.write(f"# 시험이 쓴 승인 기록\napproved by: test\ndate: 2026-12-01\nquestions: {questions}\nhash: {m.group(1)}\n")
+            self.assertIn("place_order.approval", build.example_names())
+            bound = audit()
+        self.assertEqual(bound, bare[:m.start()] + bare[m.end():])
+
+
 LESSON_NAMES = ["ex01-read-the-table", "ex02-make-a-gap", "ex03-move-the-bound", "ex04-world-changes-questions",
                 "ex05-review-a-change", "ex06-raise-the-evidence"]
 WRITING_NAMES = ["ex07-fix-a-bad-world", "ex08-record-the-answer", "ex09-loosened-assumption"]   # 원문 입력의 연습 셋(PG-07e)
