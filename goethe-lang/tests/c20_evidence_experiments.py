@@ -28,10 +28,11 @@ PY = sys.executable
 
 
 def fresh():
+    # 예시의 승인 기록(C-32, 결정 93)은 복사하지 않는다. 실험은 기록이 없는 승인에서 시작하고, 기록은 bind() 가 쓴다.
     d = tempfile.mkdtemp(prefix="c20ev-")
     for n in os.listdir(SRC):
         p = os.path.join(SRC, n)
-        if n in ("__pycache__", ".goethe-evidence.json"):
+        if n in ("__pycache__", ".goethe-evidence.json", "place_order.approval"):
             continue
         if os.path.isdir(p):
             shutil.copytree(p, os.path.join(d, n), ignore=shutil.ignore_patterns("__pycache__"))

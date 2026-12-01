@@ -214,7 +214,10 @@ for _name in [n for n in vars(AuditTest) if n.startswith("test_")]:
 
 class ApprovalTest(Workspace):
     def test_unbound_approval_is_only_a_warning(self):
-        """P-10 까지: 기록 파일이 없는 승인은 주의만 찍고 종료 코드를 바꾸지 않는다."""
+        """P-10 까지: 기록 파일이 없는 승인은 주의만 찍고 종료 코드를 바꾸지 않는다.
+
+        C-32(결정 93) 뒤로 예시에는 승인 기록이 있으므로, 기록이 없는 경우를 보려고 사본에서 치운다."""
+        os.remove(os.path.join(self.dir, "place_order.approval"))
         code, out, res = self.audit()
         self.assertEqual(code, 0, out)
         self.assertIn("  주의  승인이 기록 파일 place_order.approval 에 묶여 있지 않습니다.", out)
