@@ -157,6 +157,7 @@
       "log_ok.jsonl",
       "order_service.py",
       "order_service_buggy.py",
+      "place_order.approval",
       "place_order.goethe",
       "place_order_missing_row.goethe",
       "place_order_v2.goethe",
@@ -167,7 +168,7 @@
       "refund_service_buggy_answers.py",
       "small.world"
     ],
-    "sha256": "a12b18c94e44472a9bd7e269fc2e78d8addf35aea01b4980d9b19fcfc54e03b9"
+    "sha256": "8adfd41f187d2f51a88df1b97f3cd52268947145a07a45b4ed6c8ea43d2c2c66"
   },
   "frames": {
     "file": "frames.json",
@@ -175,7 +176,7 @@
   },
   "plates": {
     "file": "plates.json",
-    "sha256": "0e2e32d0b199ab49da66ae17fb6e9aa112cd97ebbfeb58b38e586f44f569213f"
+    "sha256": "8954ae0084519266fc79b4dda79c829cb1cd110e06e033e7aa538414c0deb15f"
   },
   "press": {
     "dir": "press",
