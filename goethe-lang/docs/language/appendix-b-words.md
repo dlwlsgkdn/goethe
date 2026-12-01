@@ -33,7 +33,7 @@ Goethe가 뜻을 정해 둔 낱말을 자리마다 모았습니다. 검사기는
 | `always` | 조건 없는 `when` 칸 | 5장 |
 | `nothing`, `per line` | `emits` 칸 | 5장 |
 | `ignored`, `impossible since`, `handled by` | 네 칸 행의 끝 | 5장 |
-| `within`, `seconds of` | 기한 문장 | 8장 |
+| `within`, `of`, `seconds`, `minutes`, `hours`, `days`, `weeks` | 기한 문장과 그 단위. 단위는 수가 1이어도 복수입니다 | 8장 |
 | `trace:` | 예시의 사건열 | 11장 |
 | `proved`, `checked`, `tested`, `monitored`, `assumed` | 증거의 다섯 낱말 | 12장 |
 
@@ -64,4 +64,4 @@ Goethe가 뜻을 정해 둔 낱말을 자리마다 모았습니다. 검사기는
 | `<`, `<=`, `>`, `>=`, `==`, `!=` | `less than`, `at most`, `more than`, `at least`, `equals`, `not … equals` |
 | `*`, `/` | 없습니다 |
 | `True`, `False` | 조건 그 자체 |
-| 기한의 `minutes`, `hours`, `days` | 초(`seconds`)로 셈합니다 |
+| 기한의 단수 단위(`minute`, `day`) | 복수(`1 minutes`, `1 days`) |

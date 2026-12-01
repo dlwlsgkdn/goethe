@@ -512,8 +512,46 @@ def check_broken_together(placed, errs):
             seen[e].append(c)
 
 
-def parse_feature(path, enums, errs=None, names=None):
-    """기능 하나. errs 는 parse_vocab 과 같고, names 는 어휘의 이름표(ir.Names)다."""
+# within 의 기한(결정 88). 단위는 다섯으로 닫고, 큰 것부터 적는다. 표준형은 기한의 초를 나머지 없이 나누는
+# 가장 큰 단위로 쓴 꼴이고, 단위 낱말은 수가 1이어도 복수다. 표준형이 아니면 읽을 때의 오류(within-unit)다.
+UNITS = (("weeks", 604800), ("days", 86400), ("hours", 3600), ("minutes", 60), ("seconds", 1))
+UNIT_SECONDS = dict(UNITS)
+UNIT_KO = {"weeks": "주", "days": "일", "hours": "시간", "minutes": "분", "seconds": "초"}   # 사람용 메시지(monitor)
+WITHIN = re.compile(r"within (\d+) (\w+) of (\w+)\((\w+)\):\s*(.*)$")
+DEADLINE = re.compile(r"within (\d+) (\w+) ")
+
+
+def canonical_deadline(seconds):
+    """기한의 초 → 표준형 (수, 단위). 0초는 0 seconds 로 둔다(어느 단위로도 나누어떨어지지만 뜻이 없으므로)."""
+    if seconds == 0:
+        return 0, "seconds"
+    for unit, size in UNITS:
+        if seconds % size == 0:
+            return seconds // size, unit
+
+
+def deadline(amount_text, unit, sid, where, legacy=False):
+    """within 의 '<수> <단위>' → (초, 수, 단위). 단수와 표준형이 아닌 꼴은 within-unit, 단위가 아닌 낱말은 within-form
+    오류다.
+    legacy 는 diff 의 옛 쪽이다. 결정 88 전의 글(표준형이 아닌 'within <n> seconds')을 그대로 읽는다(결정 88의 6)."""
+    if unit not in UNIT_SECONDS:
+        if unit + "s" in UNIT_SECONDS:
+            raise GoetheError("within-unit", where, id=sid, unit=unit,
+                              detail=part("within-unit", "singular", unit=unit, plural=unit + "s"))
+        raise GoetheError("within-form", where, id=sid)       # 단위가 아닌 낱말은 예전처럼 꼴의 오류다
+    seconds = int(amount_text) * UNIT_SECONDS[unit]
+    amount, canon = canonical_deadline(seconds)
+    if f"{amount_text} {unit}" != f"{amount} {canon}" and not (legacy and unit == "seconds"):
+        written, canonical = f"within {amount_text} {unit}", f"within {amount} {canon}"
+        raise GoetheError("within-unit", where, id=sid, unit=unit, written=written, canonical=canonical,
+                          seconds=seconds,
+                          detail=part("within-unit", "not-canonical", written=written, canonical=canonical))
+    return seconds, int(amount_text), unit
+
+
+def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
+    """기능 하나. errs 는 parse_vocab 과 같고, names 는 어휘의 이름표(ir.Names)다.
+    legacy_within 은 diff 의 옛 쪽에서만 참이다(deadline 의 legacy)."""
     own = errs is None
     errs = Collect() if own else errs
     f = Feature()
@@ -664,12 +702,13 @@ def parse_feature(path, enums, errs=None, names=None):
     f.within = []
     for s in parse_stmts(buf["within"], "within", errs):
         with errs.item():
-            m = re.match(r"within (\d+) seconds of (\w+)\((\w+)\):\s*(.*)$", s["text"])
+            m = WITHIN.match(s["text"])
             if not m:
                 raise GoetheError("within-form", stmt_at(s, "within"), id=s["id"])
-            e = parse_expr(m.group(4), enums, at=stmt_at(s, "within"), names=names)
-            f.within.append({"id": s["id"], "text": s["text"], "seconds": int(m.group(1)),
-                             "event": m.group(2), "var": m.group(3), "expr": e,
+            seconds, amount, unit = deadline(m.group(1), m.group(2), s["id"], stmt_at(s, "within"), legacy_within)
+            e = parse_expr(m.group(5), enums, at=stmt_at(s, "within"), names=names)
+            f.within.append({"id": s["id"], "text": s["text"], "seconds": seconds, "amount": amount, "unit": unit,
+                             "event": m.group(3), "var": m.group(4), "expr": e,
                              "requires": req_set(s["clauses"].get("requires")), "line": s["line"]})
 
     f.policy_none = all(l == "none" for l in buf["policy"])
@@ -729,7 +768,7 @@ def need_file(role, path):
                           what=part("file-not-found", role), path=rel(path))
 
 
-def load(feature_path, world_path=None):
+def load(feature_path, world_path=None, legacy_within=False):
     need_file("feature", feature_path)
     with open(feature_path, encoding="utf-8") as fh:
         first = fh.readline()
@@ -746,7 +785,7 @@ def load(feature_path, world_path=None):
     verrs, ferrs = Collect(), Collect()
     vocab = parse_vocab(vocab_path, verrs)
     errors += [e.locate(file=rel(vocab_path), role="vocabulary") for e in verrs.errors]
-    feat = parse_feature(feature_path, vocab.enums, ferrs, vocab.names)
+    feat = parse_feature(feature_path, vocab.enums, ferrs, vocab.names, legacy_within)
     errors += [e.locate(file=rel(feature_path), role="feature") for e in ferrs.errors]
     if world_path is None:
         world_path = os.path.join(os.path.dirname(os.path.abspath(feature_path)), "small.world")

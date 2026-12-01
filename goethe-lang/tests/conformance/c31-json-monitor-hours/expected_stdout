@@ -1,0 +1,111 @@
+{
+  "format": 3,
+  "command": "monitor",
+  "exit": 1,
+  "summary": {
+    "result": "fail",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "deadline-missed",
+      "severity": "error",
+      "label": "발견",
+      "kind": null,
+      "message": "기한 L1 위반: o1 가 0s 의 PaymentRequested 이후 2시간 안에 조건을 만족하지 못했습니다 (t=7200s 시점 상태 AwaitingPayment)",
+      "who": null,
+      "location": {
+        "file": "late_2h.jsonl",
+        "role": "log",
+        "line": 5,
+        "section": "within",
+        "row": null,
+        "statement": "L1"
+      },
+      "trace": null,
+      "params": {
+        "id": "L1",
+        "order": "o1",
+        "start": 0,
+        "event": "PaymentRequested",
+        "seconds": 7200,
+        "deadline": "2시간",
+        "due": 7200,
+        "state": "AwaitingPayment"
+      },
+      "repairs": {
+        "allowed": [
+          "로그의 사건과 진술 가운데 어느 쪽이 틀렸는지 사람에게 보고한다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          },
+          {
+            "id": "move-out",
+            "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "feature": "PlaceOrder",
+  "log": "late_2h.jsonl",
+  "received": 2,
+  "sent": 5,
+  "findings": [
+    {
+      "code": "deadline-missed",
+      "severity": "error",
+      "label": "발견",
+      "kind": null,
+      "message": "기한 L1 위반: o1 가 0s 의 PaymentRequested 이후 2시간 안에 조건을 만족하지 못했습니다 (t=7200s 시점 상태 AwaitingPayment)",
+      "who": null,
+      "location": {
+        "file": "late_2h.jsonl",
+        "role": "log",
+        "line": 5,
+        "section": "within",
+        "row": null,
+        "statement": "L1"
+      },
+      "trace": null,
+      "params": {
+        "id": "L1",
+        "order": "o1",
+        "start": 0,
+        "event": "PaymentRequested",
+        "seconds": 7200,
+        "deadline": "2시간",
+        "due": 7200,
+        "state": "AwaitingPayment"
+      },
+      "repairs": {
+        "allowed": [
+          "로그의 사건과 진술 가운데 어느 쪽이 틀렸는지 사람에게 보고한다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          },
+          {
+            "id": "move-out",
+            "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "undecided": null,
+  "no_evidence": null,
+  "unexercised": [],
+  "evidence": null
+}

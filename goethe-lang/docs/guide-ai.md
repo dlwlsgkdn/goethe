@@ -81,7 +81,7 @@ always
       requires checked, tested
 
 within
-  L1  within <n> seconds of <사건>(order): <조건식>
+  L1  within <n> <단위> of <사건>(order): <조건식>
       requires checked, monitored
 
 policy
@@ -270,7 +270,7 @@ class Service:
 | `불일치 발견` (test) | `test-mismatch` | 구현이 진술과 다르다. | 구현을 고친다. 진술이 틀렸다고 판단되면 멈추고 사람에게 묻는다. |
 | `미달` (audit) | `evidence-unmet` | 요구한 증거가 없다. | 해당 명령을 실행해 증거를 쌓는다. |
 | `식을 해석하지 못했습니다` | `expr-syntax`, `bad-node` | 문법 오류. | 5절의 문법으로 고쳐 쓴다. |
-| `… 해석하지 못했습니다`, `칸 수가 맞지 않습니다`, `알 수 없는 절` 따위 | `unknown-section`, `outside-section`, `no-statement-id`, `assumption-form`, `lifecycle-line`, `unknown-ending`, `cell-count`, `within-form`, `example-form`, `timer-form`, `feature-header`, `broken-action` | 기능 파일이 4절의 형식을 따르지 않는다. | 오류가 가리키는 줄을 4절의 형식으로 고친다. |
+| `… 해석하지 못했습니다`, `칸 수가 맞지 않습니다`, `알 수 없는 절` 따위 | `unknown-section`, `outside-section`, `no-statement-id`, `assumption-form`, `lifecycle-line`, `unknown-ending`, `cell-count`, `within-form`, `within-unit`, `example-form`, `timer-form`, `feature-header`, `broken-action` | 기능 파일이 4절의 형식을 따르지 않는다. | 오류가 가리키는 줄을 4절의 형식으로 고친다. |
 | `세계 파일을 해석하지 못했습니다`, `효과를 해석하지 못했습니다`, `어휘 … 을(를) 찾지 못했습니다` | `world-syntax`, `effect-syntax`, `vocabulary-not-found`, `define-form`, `entity-form`, `world-field`, `no-lifecycle-field`, `unknown-list-entity`, `effect-target`, `define-result`, `vocabulary-owner`, `effect-twice`, `per-line-list` | 사람이 확정한 어휘나 범위 파일을 읽지 못한다. | 확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다. 오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절). |
 | `policy 결정표는 아직 지원하지 않습니다` | `policy-unsupported` | 지원하지 않는 구문을 썼다. | `policy`에는 `none`만 적는다. 결정표가 꼭 필요하면 사람에게 알린다. |
 | `알 수 없는 이름`, `어휘에 없는 정의`, `알 수 없는 필드`, `횟수를 추적하지 않는 사건` | `unknown-subject`, `unknown-name`, `unknown-define`, `unknown-field`, `untracked-count`, `bad-collection` | 식이 어휘와 범위에 없는 것을 가리킨다. | 어휘와 범위에 있는 이름으로 고친다. 필요한 정의가 어휘에 없으면 그 정의의 초안을 보고서에 적어 확정을 받는다(2절). |
@@ -284,7 +284,7 @@ class Service:
 | `… 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다` (참고) | `handed-off` | 다른 기능에 넘긴 칸이라 이 탐색이 따라가지 않았다. | 9절 보고의 "검사가 닿지 않는 곳"에 넘긴 칸으로 적는다. |
 | `진술 자체가 check 를 통과하지 못합니다` (test) | `spec-not-checked` | 진술이 check를 통과하지 못해 대조하지 않았다. | check를 실행해 진술을 먼저 고친다. |
 | `사람이 답해야 하는 질문` (questions) | `open-question` | 진술과 예시가 배제하지 못한 변이다. | 질문을 시나리오와 함께 그대로 사람에게 보고한다. 답을 짐작해 예시로 적지 않는다. |
-| `약화` (diff) | `statement-removed`, `requires-lowered`, `impossible-removed`, `statement-moved-out` | 보증이 약해졌다. diff 는 종료 코드 1로 끝난다. | 의도한 변경이 아니면 되돌린다. 의도한 변경이면 이유와 함께 사람에게 보고한다. |
+| `약화` (diff) | `statement-removed`, `requires-lowered`, `deadline-extended`, `impossible-removed`, `statement-moved-out` | 보증이 약해졌다. diff 는 종료 코드 1로 끝난다. | 의도한 변경이 아니면 되돌린다. 의도한 변경이면 이유와 함께 사람에게 보고한다. |
 | `강화`, `추가`, `변경`, 동작의 차이 (diff) | `behaviour-changed`, `statement-added`, `requires-raised`, `statement-changed`, `clause-changed`, `vocabulary-changed`, `world-changed`, `ending-changed`, `impossible-added`, `statement-moved-in`, `statement-moved`, `behaviour-uncompared` | 진술이 허용하는 동작이나 보증이 달라졌다. | 달라진 것을 사람에게 보고하고 다시 승인을 받는다. |
 | `참고  approved: 줄이 바뀌었습니다` (diff) | `approval-reset` | 진술을 고치며 `approved:` 줄을 `unapproved`로 되돌렸다. diff 의 판정에 세지 않는다. | 사람에게 승인을 요청한다. |
 | `새 진술을 이전 범위 … 에서 탐색하지 못했습니다` (diff) | `old-world-unexplored` | 어휘와 범위가 함께 바뀌어, 범위를 줄여 실패를 감추지 않았는지 diff 가 볼 수 없다. diff 는 종료 코드 1로 끝난다. | 어휘를 바꾼 변경과 범위를 바꾼 변경을 나눠 diff 를 따로 돌린다. 나눌 수 없으면(필드 이름을 바꾼 경우 따위) 새 범위가 이전 범위의 개체를 모두 담는지 사람에게 확인을 받는다. |

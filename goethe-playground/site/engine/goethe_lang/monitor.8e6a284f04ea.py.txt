@@ -17,7 +17,12 @@ from .lint import load
 from .model import Model, View, ev, safe_step
 from .registry import diag, part
 from .result import add, failed, finish, new, warn
-from .syntax import need_file, rel
+from .syntax import UNIT_KO, need_file, rel
+
+
+def shown_deadline(w):
+    """사람용 메시지의 기한: 진술에 쓴 수와 단위를 한국어로(2 days → 2일, 35 seconds → 35초). 결정 88의 5."""
+    return f"{w['amount']}{UNIT_KO[w['unit']]}"
 
 
 def read_record(line, no, lpath, key="order"):
@@ -86,7 +91,8 @@ def run_monitor(args):
                 if not held:
                     findings.append(diag("deadline-missed", log_at(no, d["w"]["id"], "within"),
                                          id=d["w"]["id"], order=d["o"], start=d["start"], event=d["w"]["event"],
-                                         seconds=d["w"]["seconds"], due=d["due"], state=model.ostate(st, d["o"])))
+                                         seconds=d["w"]["seconds"], deadline=shown_deadline(d["w"]),
+                                         due=d["due"], state=model.ostate(st, d["o"])))
                 exercised.add(d["w"]["id"])
                 deadlines.remove(d)
 

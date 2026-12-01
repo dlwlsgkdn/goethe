@@ -43,7 +43,7 @@
 
 ```
 within
-  L1  within 172800 seconds of PickupNotice(basket): basket.state is one of Collected, Cancelled
+  L1  within 2 days of PickupNotice(basket): basket.state is one of Collected, Cancelled
       requires checked, monitored
 ```
 
@@ -157,7 +157,7 @@ $ python3 $GOETHE monitor share_basket.goethe log_ok.jsonl
 
 ```
 $ python3 $GOETHE monitor share_basket.goethe log_late.jsonl
-  발견  기한 L1 위반: b2 가 0s 의 PickupNotice 이후 172800초 안에 조건을 만족하지 못했습니다 (t=172800s 시점 상태 Ready)
+  발견  기한 L1 위반: b2 가 0s 의 PickupNotice 이후 2일 안에 조건을 만족하지 못했습니다 (t=172800s 시점 상태 Ready)
 결과: 위반이 관측되었습니다.
 ```
 
@@ -177,7 +177,7 @@ $ python3 $GOETHE test share_basket.goethe --impl basket_service.py
 $ python3 $GOETHE monitor share_basket.goethe log_ok.jsonl
 결과: 통과. 'monitored' 증거를 장부에 기록했습니다.
 $ python3 $GOETHE audit share_basket.goethe
-감사 보고: ShareBasket   진술 해시 cd8d47c7cf86   unapproved
+감사 보고: ShareBasket   진술 해시 9e9650c40e5d   unapproved
   문장      요구                상태  달성한 증거
   lifecycle checked, tested     충족  [checked up to pantry_small; tested 227520 cases, basket_service.py@c341a9ba6793]
   A1        monitored           충족  [monitored, log_ok.jsonl]

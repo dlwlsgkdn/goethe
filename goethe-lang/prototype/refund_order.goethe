@@ -51,7 +51,7 @@ always
       requires checked, tested
 
 within
-  L1  within 60 seconds of RefundSubmitted(refund): refund.state is one of Refunded, RefundFailed
+  L1  within 1 minutes of RefundSubmitted(refund): refund.state is one of Refunded, RefundFailed
       requires checked, monitored
 
 policy

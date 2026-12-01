@@ -35,7 +35,7 @@ always
       requires checked
 
 within
-  L1  within 300 seconds of SeatsHeld(order): order.state is one of Confirmed, Released
+  L1  within 5 minutes of SeatsHeld(order): order.state is one of Confirmed, Released
       requires checked
 
 policy

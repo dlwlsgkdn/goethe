@@ -1,0 +1,2 @@
+# C-31: 위 사례의 --json. 진단 within-unit 의 값(written, canonical, seconds)
+check po_60_seconds.goethe --json

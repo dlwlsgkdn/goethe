@@ -14,9 +14,10 @@ from .syntax import load as load_files, rel
 EVIDENCE = ("proved", "checked", "tested", "monitored", "assumed")
 
 
-def load(feature_path, world_path=None):
-    """(어휘, 기능, 범위, 경고) 를 돌려준다. 읽지 못하면 GoetheError 다."""
-    vocab, feat, world = load_files(feature_path, world_path)
+def load(feature_path, world_path=None, legacy_within=False):
+    """(어휘, 기능, 범위, 경고) 를 돌려준다. 읽지 못하면 GoetheError 다.
+    legacy_within 은 diff 의 옛 쪽만 쓴다(결정 88 전의 'within <n> seconds' 를 읽음. syntax.deadline)."""
+    vocab, feat, world = load_files(feature_path, world_path, legacy_within)
     return vocab, feat, world, warnings(vocab, feat, world)
 
 

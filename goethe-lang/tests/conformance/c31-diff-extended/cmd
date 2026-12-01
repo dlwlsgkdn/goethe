@@ -1,0 +1,2 @@
+# C-31(결정 88의 4): 기한을 1분에서 2분으로 늘림. 'deadline-extended' 의 약화, 종료 코드 1(그 전에는 '변경', 종료 코드 0)
+diff po_1_minutes.goethe po_2_minutes.goethe

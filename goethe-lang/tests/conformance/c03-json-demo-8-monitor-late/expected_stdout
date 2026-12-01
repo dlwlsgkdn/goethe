@@ -31,6 +31,7 @@
         "start": 0,
         "event": "PaymentRequested",
         "seconds": 35,
+        "deadline": "35초",
         "due": 35,
         "state": "AwaitingPayment"
       },
@@ -119,6 +120,7 @@
         "start": 0,
         "event": "PaymentRequested",
         "seconds": 35,
+        "deadline": "35초",
         "due": 35,
         "state": "AwaitingPayment"
       },

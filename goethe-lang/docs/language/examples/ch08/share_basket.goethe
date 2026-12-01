@@ -42,7 +42,7 @@ always
       requires checked
 
 within
-  L1  within 172800 seconds of PickupNotice(basket): basket.state is one of Collected, Cancelled
+  L1  within 2 days of PickupNotice(basket): basket.state is one of Collected, Cancelled
       requires checked
 
 policy

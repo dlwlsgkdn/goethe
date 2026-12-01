@@ -1,0 +1,2 @@
+# C-31(결정 88의 6): 옛 쪽의 옛 글(within 60 seconds)과 새 쪽의 표준형(within 1 minutes)은 초가 같아 단위만 바뀐 것이다. 동치, 재승인 없음
+diff po_60_seconds.goethe po_1_minutes.goethe

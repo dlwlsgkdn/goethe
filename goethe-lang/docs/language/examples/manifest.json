@@ -817,7 +817,7 @@
         "snippet": {
           "base": "ch08",
           "file": "share_basket.goethe",
-          "replace": "within\n  L1  within 172800 seconds of PickupNotice(basket): basket.state is one of Collected, Cancelled\n      requires checked"
+          "replace": "within\n  L1  within 2 days of PickupNotice(basket): basket.state is one of Collected, Cancelled\n      requires checked"
         }
       },
       {
@@ -825,7 +825,7 @@
         "snippet": {
           "base": "ch08",
           "file": "share_basket.goethe",
-          "replace": "  L1  within 172800 seconds of PickupNotice(basket): basket.state is one of Collected, Cancelled"
+          "replace": "  L1  within 2 days of PickupNotice(basket): basket.state is one of Collected, Cancelled"
         }
       },
       {
@@ -833,7 +833,7 @@
         "snippet": {
           "base": "ch08",
           "file": "share_basket.goethe",
-          "replace": "  L1  within 172800 seconds of PickupNotice(basket): basket.state is one of Collected, Cancelled"
+          "replace": "  L1  within 2 days of PickupNotice(basket): basket.state is one of Collected, Cancelled"
         }
       },
       {
@@ -849,7 +849,7 @@
         "snippet": {
           "base": "ch08",
           "file": "share_basket.goethe",
-          "replace": "  L1  within 172800 seconds of PickupNotice(basket): basket.state is one of Collected, Cancelled"
+          "replace": "  L1  within 2 days of PickupNotice(basket): basket.state is one of Collected, Cancelled"
         }
       },
       {
@@ -857,7 +857,7 @@
         "snippet": {
           "base": "ch08",
           "file": "share_basket.goethe",
-          "replace": "  L1  within 172800 seconds of PickupNotice(basket): basket.state is one of Collected, Cancelled"
+          "replace": "  L1  within 2 days of PickupNotice(basket): basket.state is one of Collected, Cancelled"
         }
       },
       {
@@ -865,7 +865,7 @@
         "snippet": {
           "base": "ch08",
           "file": "share_basket.goethe",
-          "replace": "within\n  L1  within 172800 seconds of PickupNotice(basket): basket.state is one of Collected, Cancelled\n      requires checked"
+          "replace": "within\n  L1  within 2 days of PickupNotice(basket): basket.state is one of Collected, Cancelled\n      requires checked"
         }
       },
       {
@@ -881,7 +881,7 @@
         "snippet": {
           "base": "ch08",
           "file": "share_basket.goethe",
-          "replace": "  L1  within 172800 seconds of PickupNotice(basket): basket.state is one of Collected, Cancelled"
+          "replace": "  L1  within 2 days of PickupNotice(basket): basket.state is one of Collected, Cancelled"
         }
       },
       {
@@ -1128,7 +1128,7 @@
         "snippet": {
           "base": "ch12",
           "file": "share_basket.goethe",
-          "replace": "within\n  L1  within 172800 seconds of PickupNotice(basket): basket.state is one of Collected, Cancelled\n      requires checked, monitored"
+          "replace": "within\n  L1  within 2 days of PickupNotice(basket): basket.state is one of Collected, Cancelled\n      requires checked, monitored"
         }
       },
       {
@@ -1269,7 +1269,7 @@
         "snippet": {
           "base": "ch13",
           "file": "share_basket.goethe",
-          "replace": "  L1  within 172800 seconds of PickupNotice(basket): basket.state is one of Collected, Cancelled",
+          "replace": "  L1  within 2 days of PickupNotice(basket): basket.state is one of Collected, Cancelled",
           "with_previous": true
         }
       },
@@ -1278,7 +1278,7 @@
         "session": {
           "base": "ch13",
           "exits": [
-            0
+            1
           ],
           "after": "previous"
         }
@@ -1371,7 +1371,7 @@
         "snippet": {
           "base": "ch13",
           "file": "share_basket.goethe",
-          "replace": "  L1  within 172800 seconds of PickupNotice(basket): basket.state is one of Collected, Cancelled"
+          "replace": "  L1  within 2 days of PickupNotice(basket): basket.state is one of Collected, Cancelled"
         }
       },
       {
@@ -1645,7 +1645,7 @@
         "snippet": {
           "base": "ch08",
           "file": "share_basket.goethe",
-          "replace": "  L1  within 172800 seconds of PickupNotice(basket): basket.state is one of Collected, Cancelled"
+          "replace": "  L1  within 2 days of PickupNotice(basket): basket.state is one of Collected, Cancelled"
         }
       },
       {

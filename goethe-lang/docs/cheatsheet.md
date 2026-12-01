@@ -160,7 +160,7 @@ policies
 | --- | --- | --- |
 | `always` | `I1  <조건>` | 도달할 수 있는 모든 상태에서 참입니다 |
 | 부속 절 | `given <기능>.<문장 번호>, <기능>.<문장 번호>` | 기댄 다른 기능의 문장입니다. 불변식에만 적습니다. 검사기는 꼴과 이 기능 안의 참조만 보고, 다른 기능과 그 문장이 있는지는 보지 않습니다. 다른 문장에 적은 `given`은 말없이 버립니다 |
-| `within` | `L1  within <n> seconds of <사건>(<변수>): <조건>` | 기점 사건 뒤 n초 시점에 조건이 참입니다. 사건은 `observes`에 있어야 합니다 |
+| `within` | `L1  within <n> <단위> of <사건>(<변수>): <조건>` | 기점 사건 뒤 그 기한 시점에 조건이 참입니다. 단위는 `seconds`, `minutes`, `hours`, `days`, `weeks`이고 수가 1이어도 복수입니다. 기한의 초를 나머지 없이 나누는 가장 큰 단위로만 씁니다(`within 2 days`, `within 1 minutes`. 0초는 `within 0 seconds`). 사건은 `observes`에 있어야 합니다 |
 
 ```
   I6  for every order in orders: whenever order.state is one of Paid:

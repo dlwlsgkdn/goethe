@@ -1,0 +1,2 @@
+# C-31(결정 88의 3): 단위 낱말은 수가 1이어도 복수다. 'within 1 minute' 은 오류다
+check po_1_minute.goethe

@@ -1,0 +1,2 @@
+# C-31(결정 88의 6): 옛 글을 읽는 것은 옛 쪽뿐이다. 새 쪽의 'within 60 seconds' 는 오류(종료 코드 2)
+diff po_1_minutes.goethe po_60_seconds.goethe

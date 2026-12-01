@@ -38,7 +38,7 @@ approved: human, 8 questions
 approved by: pantry desk
 date: 2026-11-28
 questions: 8
-hash: 4a8792131f87
+hash: 2d2530498fba
 </code></pre></div>
 <p>해시는 승인 기록 없이 <code lang="en" translate="no">audit</code>을 돌리면 "지금의 해시"로 알려 줍니다. 해시는 기능, 어휘, 범위의 글로 만들고, 승인 줄은 뺍니다. 그래서 승인 줄만 바꿔도 해시는 그대로입니다. 이 장의 폴더 <code lang="en" translate="no">examples/ch13/</code>에는 승인한 진술과 그 기록이 있습니다. 증거를 다시 쌓고 감사를 돌립니다.</p>
 <div class="scroll"><pre class="code" translate="no"><code>$ python3 $GOETHE check share_basket.goethe
@@ -48,7 +48,7 @@ $ python3 $GOETHE test share_basket.goethe --impl basket_service.py
 $ python3 $GOETHE monitor share_basket.goethe log_ok.jsonl
 결과: 통과. 'monitored' 증거를 장부에 기록했습니다.
 $ python3 $GOETHE audit share_basket.goethe
-감사 보고: ShareBasket   진술 해시 2783a2576912   approved: human, 8 questions
+감사 보고: ShareBasket   진술 해시 05e6ca4fda6e   approved: human, 8 questions
 결과: 통과. 문장 9개 가운데 8개가 요구한 증거를 갖췄고, 1개(A2)는 증거 없이 신뢰합니다.
 </code></pre></div>
 <p>감사가 처음으로 통과했습니다.</p>
@@ -61,7 +61,7 @@ $ python3 $GOETHE audit share_basket.goethe
 unapproved
 </code></pre></div>
 <p class="verdict">검사: 통과합니다(종료 코드 0).</p>
-<div class="scroll"><pre class="code" lang="en" translate="no"><code>  L1  within 259200 seconds of PickupNotice(basket): basket.state is one of Collected, Cancelled
+<div class="scroll"><pre class="code" lang="en" translate="no"><code>  L1  within 3 days of PickupNotice(basket): basket.state is one of Collected, Cancelled
 </code></pre></div>
 <p class="verdict">검사: 통과합니다(종료 코드 0).</p>
 <h2 id="s3"><span class="no">3.</span> 의미 diff</h2>
@@ -71,12 +71,12 @@ unapproved
 동작의 차이
   없음. 이 범위에서 두 진술은 같은 동작을 허용합니다.
 보증의 변화
-  변경  L1: 문장이 바뀌었습니다
+  약화  L1: 기한이 늘었습니다: within 2 days → within 3 days
   참고  approved: 줄이 바뀌었습니다: approved: human, 8 questions → unapproved. 사람의 승인을 다시 받습니다
-판정: 동작 또는 보증이 달라졌습니다 (사람의 재승인이 필요합니다)
+판정: 보증이 약해졌습니다 (L1) (사람의 재승인이 필요합니다)
 </code></pre></div>
-<p>출력은 네 부분입니다. 동작의 차이는 이전 진술이 받는 사건으로 사건열을 만들어 두 진술을 돌려, 결과가 갈리는 사건열을 보여 줍니다. 기한의 초는 <code lang="en" translate="no">check</code>가 보지 않으므로(8장 5절) 동작의 차이는 없습니다. 보증의 변화는 문장과 <code lang="en" translate="no">requires</code>가 어떻게 달라졌는지입니다. 두 진술의 자체 검사는 각자를 <code lang="en" translate="no">check</code>한 결과이고, 예시와의 충돌은 이전 진술의 예시가 새 진술에서 어긋나는지입니다.</p>
-<p>L1의 변경은 "변경"으로만 나옵니다. 기한을 늘린 것은 보증을 느슨하게 한 것이지만, <code lang="en" translate="no">diff</code>는 문장이 바뀌었다는 것만 압니다. 바뀐 문장을 읽고 그 뜻을 판단하는 것은 사람입니다. 승인 줄을 되돌린 것은 판정에 세지 않는 "참고"입니다(결정 46).</p>
+<p>출력은 네 부분입니다. 동작의 차이는 이전 진술이 받는 사건으로 사건열을 만들어 두 진술을 돌려, 결과가 갈리는 사건열을 보여 줍니다. 기한의 길이는 <code lang="en" translate="no">check</code>가 보지 않으므로(8장 5절) 동작의 차이는 없습니다. 보증의 변화는 문장과 <code lang="en" translate="no">requires</code>가 어떻게 달라졌는지입니다. 두 진술의 자체 검사는 각자를 <code lang="en" translate="no">check</code>한 결과이고, 예시와의 충돌은 이전 진술의 예시가 새 진술에서 어긋나는지입니다.</p>
+<p>기한을 늘린 것은 보증을 느슨하게 한 것이므로 "약화"로 나오고, <code lang="en" translate="no">diff</code>는 종료 코드 1로 끝납니다(4절). <code lang="en" translate="no">diff</code>는 기한을 초로 견주어, 줄인 기한은 "변경"으로 보이고, 같은 기한을 다른 단위로 고쳐 쓴 것은 바뀌지 않은 것으로 봅니다(결정 88). 승인 줄을 되돌린 것은 판정에 세지 않는 "참고"입니다(결정 46).</p>
 <p>감사도 다시 돌려 봅니다. 진술이 바뀌었으니 그 전에 쌓은 증거는 무효이고(12장 3절), 승인도 다시 받아야 합니다.</p>
 <div class="scroll"><pre class="code" translate="no"><code>$ python3 $GOETHE check share_basket.goethe
 결과: 통과. 'checked up to pantry_small' 증거를 장부에 기록했습니다.
@@ -85,7 +85,7 @@ $ python3 $GOETHE audit share_basket.goethe
 결과: 실패. 요구 증거 미달 6건. 승인되지 않은 진술입니다.
 </code></pre></div>
 <h2 id="s4"><span class="no">4.</span> 약화</h2>
-<p>보증이 약해지는 변경은 <code lang="en" translate="no">diff</code>가 "약화"로 따로 보여 주고, 종료 코드 1로 끝납니다(설계 문서 7절의 "약화의 가시화"). 무엇이 약화인지는 결정 46과 <code lang="en" translate="no">goethe-lang/docs/guide-ai.md</code> 8절의 표가 정합니다. 문장을 지운 것, 요구한 증거를 낮춘 것, <code lang="en" translate="no">impossible</code>로 끝나던 칸을 다른 끝으로 바꾼 것, 문장을 <code lang="en" translate="no">delegated</code>나 <code lang="en" translate="no">outside</code>로 옮긴 것, 예시를 지운 것입니다.</p>
+<p>보증이 약해지는 변경은 <code lang="en" translate="no">diff</code>가 "약화"로 따로 보여 주고, 종료 코드 1로 끝납니다(설계 문서 7절의 "약화의 가시화"). 무엇이 약화인지는 결정 46과 <code lang="en" translate="no">goethe-lang/docs/guide-ai.md</code> 8절의 표가 정합니다. 문장을 지운 것, 요구한 증거를 낮춘 것, <code lang="en" translate="no">impossible</code>로 끝나던 칸을 다른 끝으로 바꾼 것, 문장을 <code lang="en" translate="no">delegated</code>나 <code lang="en" translate="no">outside</code>로 옮긴 것, 예시를 지운 것, 기한을 늘린 것(결정 88)입니다.</p>
 <p>I1의 <code lang="en" translate="no">requires</code>에서 <code lang="en" translate="no">tested</code>를 빼 봅니다.</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>  I1  for every shelf in shelfs: shelf.set_aside + shelf.given at most shelf.on_hand
       given Restock.I1
@@ -131,13 +131,13 @@ $ python3 $GOETHE audit share_basket.goethe
 </code></pre></div>
 <h2 id="s6"><span class="no">6.</span> 승인 뒤에 바뀐 진술</h2>
 <p>승인 줄을 그대로 둔 채 진술을 고치면 어떻게 될까요? 승인 기록의 해시가 지금의 진술과 맞지 않으므로 감사가 잡습니다.</p>
-<div class="scroll"><pre class="code" lang="en" translate="no"><code>  L1  within 259200 seconds of PickupNotice(basket): basket.state is one of Collected, Cancelled
+<div class="scroll"><pre class="code" lang="en" translate="no"><code>  L1  within 3 days of PickupNotice(basket): basket.state is one of Collected, Cancelled
 </code></pre></div>
 <p class="verdict">검사: 통과합니다(종료 코드 0).</p>
 <div class="scroll"><pre class="code" translate="no"><code>$ python3 $GOETHE check share_basket.goethe
 결과: 통과. 'checked up to pantry_small' 증거를 장부에 기록했습니다.
 $ python3 $GOETHE audit share_basket.goethe
-  오류  승인 뒤에 진술, 어휘, 범위 가운데 하나가 바뀌었습니다 (기록 share_basket.approval 의 해시 4a8792131f87, 지금 4a7de23558c6)
+  오류  승인 뒤에 진술, 어휘, 범위 가운데 하나가 바뀌었습니다 (기록 share_basket.approval 의 해시 2d2530498fba, 지금 028a869e7b8e)
 결과: 실패. 요구 증거 미달 6건. 승인 뒤에 진술이 바뀌었습니다.
 </code></pre></div>
 <p>해시는 어휘와 범위도 묶으므로, 어휘나 범위만 바뀌어도 승인은 낡습니다. 승인 기록은 고치지 않습니다. 사람에게 다시 승인을 청하고, 승인 뒤에 무엇이 바뀌었는지는 <code lang="en" translate="no">diff</code>로 보여 줍니다.</p>
@@ -145,12 +145,12 @@ $ python3 $GOETHE audit share_basket.goethe
 <p><code lang="en" translate="no">diff</code>의 "같은 동작"은 이전 범위에서, 이전 진술이 받는 사건으로 만든 사건열에 대해서만의 말입니다. 범위 밖의 동작과, 검사기가 읽고 버리는 딸린 절(기한과 가정의 <code lang="en" translate="no">given</code>, 위임과 관할 밖과 예시의 <code lang="en" translate="no">requires</code>, 기능 파일의 문장 아래에 적은 <code lang="en" translate="no">since</code>)은 견주지 않습니다. 어휘의 <code lang="en" translate="no">since</code>는 검사기가 읽어 확인하고(7장 5절), 바꾸면 어휘가 바뀐 것으로 나옵니다. 어휘와 범위를 함께 바꿔 새 진술을 이전 범위에서 탐색할 수 없으면 <code lang="en" translate="no">diff</code>는 종료 코드 1로 끝납니다. 범위를 줄여 실패를 감추지 않았는지 볼 수 없기 때문입니다. 그때는 어휘를 바꾼 변경과 범위를 바꾼 변경을 나눠 따로 견줍니다(<code lang="en" translate="no">goethe-lang/docs/guide-ai.md</code> 8절, 10절).</p>
 <h2 id="s8"><span class="no">8.</span> 정확한 규칙</h2>
 <div class="scroll"><table class="tb"><thead><tr><th scope="col">명령과 파일</th><th scope="col">꼴</th><th scope="col">규칙</th></tr></thead><tbody><tr><th scope="row" data-label="명령과 파일">승인 줄</th><td data-label="꼴"><code translate="no">approved: &lt;누가&gt;, &lt;무엇&gt;</code></td><td data-label="규칙">사람이 씁니다. 진술을 고치면 <code lang="en" translate="no">unapproved</code>로 되돌립니다</td></tr><tr><th scope="row" data-label="명령과 파일">승인 기록</th><td data-label="꼴">기능 파일 이름의 <code lang="en" translate="no">.goethe</code>를 <code lang="en" translate="no">.approval</code>로 바꾼 파일</td><td data-label="규칙">사람이 씁니다. <code lang="en" translate="no">hash:</code>는 기능, 어휘, 범위(같은 폴더의 <code lang="en" translate="no">small.world</code>가 있으면 그것)의 해시이고 승인 줄은 뺍니다</td></tr><tr><th scope="row" data-label="명령과 파일">의미 diff</th><td data-label="꼴"><code translate="no">diff &lt;이전 기능&gt; &lt;새 기능&gt;</code></td><td data-label="규칙">약화가 있거나, 두 진술 가운데 하나라도 자체 검사를 통과하지 못하거나, 예시와 충돌하거나, 이전 범위에서 탐색하지 못하면 종료 코드 1입니다</td></tr></tbody></table></div>
-<div class="scroll"><table class="tb"><thead><tr><th scope="col">diff의 분류</th><th scope="col">무엇</th></tr></thead><tbody><tr><th scope="row" data-label="diff의 분류">약화</th><td data-label="무엇">문장의 삭제, <code lang="en" translate="no">requires</code>를 낮춤, <code lang="en" translate="no">impossible</code>로 끝나던 칸을 다른 끝으로, 문장을 <code lang="en" translate="no">delegated</code>나 <code lang="en" translate="no">outside</code>로 옮김, 예시의 삭제</td></tr><tr><th scope="row" data-label="diff의 분류">강화</th><td data-label="무엇"><code lang="en" translate="no">requires</code>를 높임, 칸이 새로 <code lang="en" translate="no">impossible</code>이 됨, 문장을 <code lang="en" translate="no">delegated</code>나 <code lang="en" translate="no">outside</code>에서 검사하는 절로 옮김</td></tr><tr><th scope="row" data-label="diff의 분류">추가</th><td data-label="무엇">문장이나 예시를 더함</td></tr><tr><th scope="row" data-label="diff의 분류">변경</th><td data-label="무엇">그 밖의 글의 차이. 어휘나 범위 파일의 내용이 바뀐 것도 여기에 듭니다</td></tr><tr><th scope="row" data-label="diff의 분류">참고</th><td data-label="무엇">승인 줄을 <code lang="en" translate="no">unapproved</code>로 되돌림</td></tr></tbody></table></div>
+<div class="scroll"><table class="tb"><thead><tr><th scope="col">diff의 분류</th><th scope="col">무엇</th></tr></thead><tbody><tr><th scope="row" data-label="diff의 분류">약화</th><td data-label="무엇">문장의 삭제, <code lang="en" translate="no">requires</code>를 낮춤, <code lang="en" translate="no">impossible</code>로 끝나던 칸을 다른 끝으로, 문장을 <code lang="en" translate="no">delegated</code>나 <code lang="en" translate="no">outside</code>로 옮김, 예시의 삭제, 기한을 늘림</td></tr><tr><th scope="row" data-label="diff의 분류">강화</th><td data-label="무엇"><code lang="en" translate="no">requires</code>를 높임, 칸이 새로 <code lang="en" translate="no">impossible</code>이 됨, 문장을 <code lang="en" translate="no">delegated</code>나 <code lang="en" translate="no">outside</code>에서 검사하는 절로 옮김</td></tr><tr><th scope="row" data-label="diff의 분류">추가</th><td data-label="무엇">문장이나 예시를 더함</td></tr><tr><th scope="row" data-label="diff의 분류">변경</th><td data-label="무엇">그 밖의 글의 차이. 기한을 줄인 것과 어휘나 범위 파일의 내용이 바뀐 것도 여기에 듭니다. 기한의 초가 같고 단위만 다른 것은 차이가 아닙니다</td></tr><tr><th scope="row" data-label="diff의 분류">참고</th><td data-label="무엇">승인 줄을 <code lang="en" translate="no">unapproved</code>로 되돌림</td></tr></tbody></table></div>
 <h2 id="s9"><span class="no">9.</span> 이 장의 요약</h2>
 <ul>
 <li>승인은 사람이 승인 줄과 승인 기록에 남깁니다. 승인 기록의 해시가 진술, 어휘, 범위를 묶습니다.</li>
 <li>진술을 고치기 전의 사본을 남기고, <code lang="en" translate="no">diff</code>로 동작의 차이, 보증의 변화, 예시와의 충돌을 봅니다.</li>
-<li>보증이 약해지는 변경은 "약화"로 따로 나오고 <code lang="en" translate="no">diff</code>가 1로 끝납니다. 기한을 늘리는 것처럼 "변경"으로만 나오는 약화도 있으니 바뀐 문장을 읽습니다.</li>
+<li>보증이 약해지는 변경은 "약화"로 따로 나오고 <code lang="en" translate="no">diff</code>가 1로 끝납니다. 조건을 넓히는 것처럼 "변경"으로만 나오는 약화도 있으니 바뀐 문장을 읽습니다.</li>
 <li>승인 뒤에 바뀐 진술은 감사가 잡습니다. 승인 기록은 고치지 않고 다시 승인을 청합니다.</li>
 <li>이 장의 파일은 <code lang="en" translate="no">examples/ch13/</code>에 있습니다.</li>
 </ul>
@@ -160,7 +160,7 @@ $ python3 $GOETHE audit share_basket.goethe
 </ul>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="12-evidence.html"><span class="dir">앞 쪽</span> 12장. 증거와 장부</a><a class="next" rel="next" href="14-mistakes.html"><span class="dir">다음 쪽</span> 14장. 흔한 실수와 오류 메시지 읽는 법</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/13-changes.md</code> 1–220행 (파일의 sha256 <code lang="en" translate="no">89e2b18675fb</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/13-changes.md</code> 1–220행 (파일의 sha256 <code lang="en" translate="no">a4df3f5b9c14</code>)</p>
 </footer>
 </article>
 </main>

@@ -43,7 +43,7 @@ always
       requires checked
 
 within
-  L1  within 600 seconds of HoldPlaced(reservation): reservation.state is one of Confirmed, Cancelled, Expired
+  L1  within 10 minutes of HoldPlaced(reservation): reservation.state is one of Confirmed, Cancelled, Expired
       requires checked, monitored
 
 policy

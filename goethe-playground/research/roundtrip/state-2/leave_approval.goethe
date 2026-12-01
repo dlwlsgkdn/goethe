@@ -52,9 +52,9 @@ always
       requires checked
 
 within
-  L1  within 86400 seconds of ReviewRequested(order): not (order.state equals InReview and count of ReminderSent(order) equals 0)
+  L1  within 1 days of ReviewRequested(order): not (order.state equals InReview and count of ReminderSent(order) equals 0)
       requires checked, monitored
-  L2  within 259200 seconds of ReviewRequested(order): order.state is one of Approved, Rejected
+  L2  within 3 days of ReviewRequested(order): order.state is one of Approved, Rejected
       requires checked, monitored
 
 policy

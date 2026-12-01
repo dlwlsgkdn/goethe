@@ -15,6 +15,8 @@
   생애 주기의 대상, 예시, 기능의 이름과 uses)도 견주어 '변경'으로 보인다. 예시의 삭제와 impossible 이 빠진 칸은 '약화',
   예시의 추가는 '추가', 새로 impossible 이 된 칸은 '강화'다. approved: 줄을 unapproved 로 되돌린 것은 '참고'이고
   판정에 세지 않는다(PR #45 의 구멍 2).
+- within 의 기한(결정 88): 초로 견준다. 늘어난 기한은 '약화'(deadline-extended), 줄어든 기한은 '변경'이고, 초가 같아
+  단위만 바뀐 것은 같은 문장으로 본다. 이전 진술에 한해 결정 88 전의 글('within <n> seconds', 표준형이 아니어도)을 읽는다.
 - 이전 범위의 탐색: 범위가 바뀌었는데 새 어휘로 이전 범위를 읽지 못하면 새 진술을 이전 범위에서 탐색할 수 없으므로
   자체 검사의 오류로 둔다(PR #45 의 구멍 3).
 
@@ -32,7 +34,7 @@ from .model import Model
 from .questions import distinguish
 from .registry import diag, part
 from .result import add, failed, finish, new, place, warn
-from .syntax import in_file, parse_world, read_lines, rel
+from .syntax import DEADLINE, in_file, parse_world, read_lines, rel
 
 
 def norm(s):
@@ -56,7 +58,7 @@ def stmt_index(feat, subject=None):
 
     idx, seen = {}, {}
 
-    def put(sid, section, entry):
+    def put(sid, section, entry, extra=()):
         # 예시는 사람이 답한 것이어서 다른 문장과 짝짓지 않는다. 열쇠의 앞에 '\x7f'를 붙여 이름표를 나눈다
         # (보이는 이름은 그대로 sid 이고, '\x7f'는 영문자보다 뒤이므로 정렬하면 문장 뒤에 온다)
         base = ("\x7f" + sid) if section == "examples" else sid
@@ -64,7 +66,7 @@ def stmt_index(feat, subject=None):
         if key in idx:
             seen[base] = seen.get(base, 1) + 1
             key = f"{base} ({section} {seen[base]}번째)"
-        idx[key] = entry + (sid, section)
+        idx[key] = entry + (sid, section) + tuple(extra)
 
     # resting 은 lifecycle 의 딸린 절로 견준다(발견 13). 적은 차례는 뜻이 없으므로 정렬해 둔다
     if subject is None and feat.subject:
@@ -82,8 +84,11 @@ def stmt_index(feat, subject=None):
         put(t["id"], "observes", (norm(t["text"]), set(), {"if broken": norm(t["broken"])}))
     for i in feat.invariants:
         put(i["id"], "always", (norm(i["text"]), i["requires"], {"given": norm(i["given"])}))
+    # within 은 기한을 초로 견준다(결정 88의 4, 6). 여섯째 값은 (기한의 초, 기한을 뺀 글, 기한의 글)이다
     for w in feat.within:
-        put(w["id"], "within", (norm(w["text"]), w["requires"], {}))
+        text = norm(w["text"])
+        m = DEADLINE.match(text)
+        put(w["id"], "within", (text, w["requires"], {}), [(w["seconds"], text[m.end():], m.group(0).strip())])
     for d in feat.delegated:
         put(d["id"], "delegated", (norm(d["text"]), set(), {}))
     for d in feat.outside:
@@ -218,13 +223,29 @@ def guarantee_changes(old, new, at, subjects=(None, None)):
             if gained:
                 out.append(diag("requires-raised", where, id=name, kinds=", ".join(sorted(gained))))
             if io[key][0] != inw[key][0]:
-                out.append(diag("statement-changed", where, id=name))
+                out += text_change(io[key], inw[key], where, name)
             for clause in sorted(set(io[key][2]) | set(inw[key][2])):
                 before, after = io[key][2].get(clause), inw[key][2].get(clause)
                 if before != after:
                     out.append(diag("clause-changed", where, id=name, clause=clause,
                                     before=before or "(없음)", after=after or "(없음)"))
     return out + approval_change(old, new, at) + ending_changes(old, new, at)
+
+
+def text_change(before, after, where, name):
+    """같은 번호의 문장의 글이 바뀌었을 때의 진단. within 의 기한은 초로 견준다(결정 88의 4, 6). 초가 같고 나머지
+    글도 같으면 단위만 바꾼 것이어서 아무것도 내지 않는다. 늘어난 기한은 약화(deadline-extended)이고, 줄어든
+    기한과 기한 밖의 글의 변경은 지금처럼 statement-changed 다."""
+    if len(before) < 6 or len(after) < 6:
+        return [diag("statement-changed", where, id=name)]
+    (s0, rest0, text0), (s1, rest1, text1) = before[5], after[5]
+    out = []
+    if rest0 != rest1 or s1 < s0:
+        out.append(diag("statement-changed", where, id=name))
+    if s1 > s0:
+        out.append(diag("deadline-extended", where, id=name, before=text0, after=text1,
+                        before_seconds=s0, after_seconds=s1))
+    return out
 
 
 def content(path):
@@ -273,7 +294,7 @@ def self_check(vocab, feat, world, max_states, skip=()):
 def run_diff(args):
     res = new("diff")
     try:
-        vocab, old, world, ws = load(args.old, args.world)
+        vocab, old, world, ws = load(args.old, args.world, legacy_within=True)     # 옛 쪽만 옛 글을 읽는다(결정 88의 6)
         warn(res, ws)
         vocab_new, new_, world_new, ws = load(args.new, args.world)
         def wkey(w):

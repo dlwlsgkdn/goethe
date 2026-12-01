@@ -1,0 +1,2 @@
+# C-31(결정 88): 표준형 'within 1 minutes' 를 읽는다. check 는 기한의 길이를 보지 않으므로 35초 판과 같은 결과다
+check po_1_minutes.goethe

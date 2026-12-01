@@ -59,9 +59,9 @@ always
       requires checked, tested
 
 within
-  L1  within 259200 seconds of DepositRequested(order): order.state is one of Paid, Cancelled
+  L1  within 3 days of DepositRequested(order): order.state is one of Paid, Cancelled
       requires checked, monitored
-  L2  within 172800 seconds of DepositRequested(order):
+  L2  within 2 days of DepositRequested(order):
       not (order.state equals AwaitingPayment and count of DepositReminder(order) equals 0)
       requires checked, monitored
 

@@ -1,0 +1,2 @@
+# C-31(결정 88의 5): 기한 'within 2 hours' 를 넘긴 로그. 위반의 메시지는 기한을 진술에 쓴 단위(2시간)로 보인다
+monitor po_2_hours.goethe late_2h.jsonl
