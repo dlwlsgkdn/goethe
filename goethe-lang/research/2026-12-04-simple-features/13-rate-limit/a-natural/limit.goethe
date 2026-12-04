@@ -1,0 +1,33 @@
+feature LimitRequests                           uses Rate
+unapproved
+
+assumes
+  none
+
+observes
+  received : Request, MinutePassed
+  emitted  : RequestAccepted, RequestRejected
+  state    : Client.state
+
+lifecycle Client.state                          resting: Active
+  | # | in     | on           | when                                              | next   | emits           |
+  | 1 | Active | Request      | count of RequestAccepted(client) less than 100     | Active | RequestAccepted |
+  | 2 | Active | Request      | not count of RequestAccepted(client) less than 100 | Active | RequestRejected |
+  | 3 | Active | MinutePassed | always                                            | Active | nothing         |
+  requires checked, tested
+
+always
+  I1  for every client in clients: count of RequestAccepted(client) at most 100
+      requires checked, tested
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none

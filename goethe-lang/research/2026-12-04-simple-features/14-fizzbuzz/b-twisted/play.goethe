@@ -1,0 +1,49 @@
+feature PlayFizzBuzz                            uses Fizz
+unapproved
+
+assumes
+  none
+
+observes
+  received : Tick
+  emitted  : SaidNumber, SaidFizz, SaidBuzz, SaidFizzBuzz, Advanced
+  state    : Game.state, Game.n
+
+lifecycle Game.state                            resting: P1, P2, P3, P4, P5, P6, P7, P8, P9, P10, P11, P12, P13, P14, P15, Finished
+  | #  | in        | on   | when                     | next     | emits                  |
+  | 1  | P1       | Tick | always                   | P2       | SaidNumber, Advanced   |
+  | 2  | P2       | Tick | always                   | P3       | SaidNumber, Advanced   |
+  | 3  | P3       | Tick | always                   | P4       | SaidFizz, Advanced     |
+  | 4  | P4       | Tick | always                   | P5       | SaidNumber, Advanced   |
+  | 5  | P5       | Tick | always                   | P6       | SaidBuzz, Advanced     |
+  | 6  | P6       | Tick | always                   | P7       | SaidFizz, Advanced     |
+  | 7  | P7       | Tick | always                   | P8       | SaidNumber, Advanced   |
+  | 8  | P8       | Tick | always                   | P9       | SaidNumber, Advanced   |
+  | 9  | P9       | Tick | always                   | P10      | SaidFizz, Advanced     |
+  | 10 | P10      | Tick | always                   | P11      | SaidBuzz, Advanced     |
+  | 11 | P11      | Tick | game.n less than 100     | P12      | SaidNumber, Advanced   |
+  | 12 | P11      | Tick | not game.n less than 100 | Finished | nothing                |
+  | 13 | P12      | Tick | always                   | P13      | SaidFizz, Advanced     |
+  | 14 | P13      | Tick | always                   | P14      | SaidNumber, Advanced   |
+  | 15 | P14      | Tick | always                   | P15      | SaidNumber, Advanced   |
+  | 16 | P15      | Tick | always                   | P1       | SaidFizzBuzz, Advanced |
+  | 17 | Finished  | Tick | ignored |
+  requires checked, tested
+
+always
+  I1  for every game in games: game.n at most 100
+      requires checked, tested
+  I2  for every game in games in Finished: game.n equals 100
+      requires checked, tested
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  O1  the number said by SaidNumber: events carry no values; it is n after the event

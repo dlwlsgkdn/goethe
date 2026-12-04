@@ -1,0 +1,327 @@
+$ cd a-natural && python3 goethe.py check lock.goethe --world login.world
+종료 코드: 1
+걸린 시간: 0.1초
+주의: lock.goethe:24: I1: 사건 횟수는 3 에서 멈추므로(포화) 'at least 5' 비교는 실제 횟수와 다를 수 있습니다
+주의: lock.goethe:16: lifecycle #2: 사건 횟수는 3 에서 멈추므로(포화) 'at least 4' 비교는 실제 횟수와 다를 수 있습니다
+주의: lock.goethe:17: lifecycle #3: 사건 횟수는 3 에서 멈추므로(포화) 'at least 4' 비교는 실제 횟수와 다를 수 있습니다
+
+기능 LockAccount  (어휘 Login, 범위 login_small: 주문 1개, 재고 0종)
+
+[1/4] 닫힘 검사
+  통과  상태 2 × 수신 사건 3 = 6칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 4개, 전이 8개를 모두 확인했습니다
+  오류  [lifecycle #2] 공허함: 이 행에 도달하는 시나리오가 없습니다
+  오류  [lifecycle #4] 공허함: 이 행에 도달하는 시나리오가 없습니다
+  오류  [lifecycle #5] 공허함: 이 행에 도달하는 시나리오가 없습니다
+  오류  [L1] 공허함: 기점 사건 AccountLocked 이(가) 탐색에서 한 번도 일어나지 않아 이 기한을 시험하지 못했습니다
+  주의  사건 BadPassword 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다
+        시나리오: BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1)
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  GoodPassword(u1)
+       ⇒ u1: Open → Open, emits LoginSucceeded(u1)  (lifecycle #1)
+  #3  BadPassword(u1)
+       ⇒ u1: Open → Open, emits LoginRejected(u1)  (lifecycle #3)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  (없음)
+
+결과: 실패. 위 오류를 해결해야 합니다.
+
+$ cd b0-assume && python3 goethe.py check lock.goethe --world login.world
+종료 코드: 1
+걸린 시간: 0.2초
+기능 LockAccount  (어휘 Login, 범위 login_small: 주문 1개, 재고 0종)
+
+[1/4] 닫힘 검사
+  통과  상태 2 × 수신 사건 3 = 6칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 41개, 전이 101개를 모두 확인했습니다
+  오류  [L1] AccountLocked(u1) 뒤에 기한의 조건이 성립하지 않는데, 그것을 성립시킬 타이머가 걸려 있지 않습니다 (u1 의 상태 Locked)
+        시나리오: BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1)
+  주의  사건 AccountLocked 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다
+        시나리오: BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → UnlockDue(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → UnlockDue(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → UnlockDue(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1)
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  GoodPassword(u1)
+       ⇒ u1: Open → Open, emits Cleared(u1), LoginSucceeded(u1)  (lifecycle #1)
+  #2  BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1)
+       ⇒ u1: Open → Locked, emits AccountLocked(u1), Cleared(u1)  (lifecycle #2)
+  #3  BadPassword(u1)
+       ⇒ u1: Open → Open, emits FailureCounted(u1), LoginRejected(u1)  (lifecycle #3)
+  #4  BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → GoodPassword(u1)
+       ⇒ u1: Locked → Locked, emits LoginRejected(u1)  (lifecycle #4)
+  #5  BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → UnlockDue(u1)
+       ⇒ u1: Locked → Open, emits AccountUnlocked(u1)  (lifecycle #5)
+  #6  BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → UnlockDue(u1) → UnlockDue(u1)
+       ⇒ 무시  (lifecycle #6)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  (없음)
+
+결과: 실패. 위 오류를 해결해야 합니다.
+
+$ cd b1-timer9-impossible && python3 goethe.py check lock.goethe --world login.world
+종료 코드: 1
+걸린 시간: 0.1초
+기능 LockAccount  (어휘 Login, 범위 login_small: 주문 1개, 재고 0종)
+
+[1/4] 닫힘 검사
+  통과  상태 2 × 수신 사건 3 = 6칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 24개, 전이 67개를 모두 확인했습니다
+  오류  [lifecycle] lifecycle #6 은 impossible 이라고 했지만 도달할 수 있습니다
+        시나리오: BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → UnlockDue(u1) → UnlockDue(u1)
+  주의  사건 AccountLocked 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다
+        시나리오: BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → UnlockDue(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → UnlockDue(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → UnlockDue(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1)
+  주의  사건 UnlockDue 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다
+        시나리오: BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → UnlockDue(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → UnlockDue(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → UnlockDue(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → UnlockDue(u1)
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  GoodPassword(u1)
+       ⇒ u1: Open → Open, emits Cleared(u1), LoginSucceeded(u1)  (lifecycle #1)
+  #2  BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1)
+       ⇒ u1: Open → Locked, emits AccountLocked(u1), Cleared(u1)  (lifecycle #2)
+  #3  BadPassword(u1)
+       ⇒ u1: Open → Open, emits FailureCounted(u1), LoginRejected(u1)  (lifecycle #3)
+  #4  BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → GoodPassword(u1)
+       ⇒ u1: Locked → Locked, emits LoginRejected(u1)  (lifecycle #4)
+  #5  BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → UnlockDue(u1)
+       ⇒ u1: Locked → Open, emits AccountUnlocked(u1)  (lifecycle #5)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  (없음)
+
+결과: 실패. 위 오류를 해결해야 합니다.
+
+$ cd b2-timer3 && python3 goethe.py check lock.goethe --world login.world
+종료 코드: 1
+걸린 시간: 0.1초
+기능 LockAccount  (어휘 Login, 범위 login_small: 주문 1개, 재고 0종)
+
+[1/4] 닫힘 검사
+  통과  상태 2 × 수신 사건 3 = 6칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 41개, 전이 101개를 모두 확인했습니다
+  오류  [L1] 상태 Locked 에서 벗어나게 해 줄 타이머가 걸려 있지 않습니다 (주문 u1)
+        시나리오: BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → UnlockDue(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → UnlockDue(u1) → UnlockDue(u1) → BadPassword(u1)
+  오류  [L1] AccountLocked(u1) 뒤에 기한의 조건이 성립하지 않는데, 그것을 성립시킬 타이머가 걸려 있지 않습니다 (u1 의 상태 Locked)
+        시나리오: BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → UnlockDue(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → UnlockDue(u1) → UnlockDue(u1) → BadPassword(u1)
+  주의  사건 AccountLocked 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다
+        시나리오: BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → UnlockDue(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → UnlockDue(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → UnlockDue(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1)
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  GoodPassword(u1)
+       ⇒ u1: Open → Open, emits Cleared(u1), LoginSucceeded(u1)  (lifecycle #1)
+  #2  BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1)
+       ⇒ u1: Open → Locked, emits AccountLocked(u1), Cleared(u1)  (lifecycle #2)
+  #3  BadPassword(u1)
+       ⇒ u1: Open → Open, emits FailureCounted(u1), LoginRejected(u1)  (lifecycle #3)
+  #4  BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → GoodPassword(u1)
+       ⇒ u1: Locked → Locked, emits LoginRejected(u1)  (lifecycle #4)
+  #5  BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → UnlockDue(u1)
+       ⇒ u1: Locked → Open, emits AccountUnlocked(u1)  (lifecycle #5)
+  #6  BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → UnlockDue(u1) → UnlockDue(u1)
+       ⇒ 무시  (lifecycle #6)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  (없음)
+
+결과: 실패. 위 오류를 해결해야 합니다.
+
+$ cd b-twisted && python3 goethe.py check lock.goethe --world login.world
+종료 코드: 0
+걸린 시간: 0.2초
+기능 LockAccount  (어휘 Login, 범위 login_small: 주문 1개, 재고 0종)
+
+[1/4] 닫힘 검사
+  통과  상태 2 × 수신 사건 3 = 6칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 41개, 전이 118개를 모두 확인했습니다
+  통과  불변식 2개, 기한 1개의 조건, impossible 주장, 타이머 탈출, 뺄셈의 근거가 모든 상태에서 성립합니다
+  주의  사건 AccountLocked 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다
+        시나리오: BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → UnlockDue(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → UnlockDue(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → UnlockDue(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1)
+  주의  사건 UnlockDue 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다
+        시나리오: BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → UnlockDue(u1) → UnlockDue(u1) → UnlockDue(u1) → UnlockDue(u1)
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  GoodPassword(u1)
+       ⇒ u1: Open → Open, emits Cleared(u1), LoginSucceeded(u1)  (lifecycle #1)
+  #2  BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1)
+       ⇒ u1: Open → Locked, emits AccountLocked(u1), Cleared(u1)  (lifecycle #2)
+  #3  BadPassword(u1)
+       ⇒ u1: Open → Open, emits FailureCounted(u1), LoginRejected(u1)  (lifecycle #3)
+  #4  BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → GoodPassword(u1)
+       ⇒ u1: Locked → Locked, emits LoginRejected(u1)  (lifecycle #4)
+  #5  BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → UnlockDue(u1)
+       ⇒ u1: Locked → Open, emits AccountUnlocked(u1)  (lifecycle #5)
+  #6  BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → UnlockDue(u1) → UnlockDue(u1)
+       ⇒ 무시  (lifecycle #6)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  (없음)
+
+결과: 통과. 'checked up to login_small' 증거를 장부에 기록했습니다.
+
+$ cd b-twisted && python3 goethe.py questions lock.goethe --world login.world
+종료 코드: 0
+걸린 시간: 0.1초
+기능 LockAccount: 진술을 한 군데씩 바꾼 변이 19개를 만들었습니다.
+
+검토되지 않은 문장이 기각한 변이 10개  (사람에게 묻지 않습니다)
+  - lifecycle #2 의 emits AccountLocked: AccountLocked 을(를) 내보내지 않음  ⇒  L1 위반
+  - lifecycle #2 의 emits Cleared: Cleared 을(를) 내보내지 않음  ⇒  I2 위반
+  - lifecycle #3 의 emits FailureCounted: FailureCounted 을(를) 내보내지 않음  ⇒  L1 위반
+  - lifecycle #1 의 다음 상태: Open → Locked  ⇒  L1 위반
+  - lifecycle #2 의 다음 상태: Locked → Open  ⇒  lifecycle #4, lifecycle #5 위반
+  - lifecycle #3 의 다음 상태: Open → Locked  ⇒  I2, L1 위반
+  - lifecycle #5 의 다음 상태: Open → Locked  ⇒  L1 위반
+  - lifecycle #2, #3 의 조건: 조건을 뒤집음  ⇒  lifecycle #3 위반
+  - lifecycle #2 의 칸 Open, BadPassword: 무시(ignored)로 바꿈  ⇒  L1 위반
+  - lifecycle #5 의 칸 Locked, UnlockDue: 무시(ignored)로 바꿈  ⇒  L1 위반
+
+변이를 하나도 기각하지 못한 문장 1개  (이 범위에서 비활성)
+  주의  I1: 이 범위의 변이 19개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)
+
+이미 답한 변이 0개  (examples 가 배제합니다)
+
+사람이 답해야 하는 질문 9개
+
+  질문 1 / 9     대상: lifecycle #1 의 emits LoginSucceeded
+    시나리오 : GoodPassword(u1)      [u1 의 주문 내용: ]
+    현재 진술: u1: Open → Open, emits Cleared(u1), LoginSucceeded(u1)  (lifecycle #1)
+    변이     : u1: Open → Open, emits Cleared(u1)  (lifecycle #1)      (LoginSucceeded 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 2 / 9     대상: lifecycle #1 의 emits Cleared
+    시나리오 : GoodPassword(u1)      [u1 의 주문 내용: ]
+    현재 진술: u1: Open → Open, emits Cleared(u1), LoginSucceeded(u1)  (lifecycle #1)
+    변이     : u1: Open → Open, emits LoginSucceeded(u1)  (lifecycle #1)      (Cleared 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 3 / 9     대상: lifecycle #3 의 emits LoginRejected
+    시나리오 : BadPassword(u1)      [u1 의 주문 내용: ]
+    현재 진술: u1: Open → Open, emits FailureCounted(u1), LoginRejected(u1)  (lifecycle #3)
+    변이     : u1: Open → Open, emits FailureCounted(u1)  (lifecycle #3)      (LoginRejected 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 4 / 9     대상: lifecycle #4 의 emits LoginRejected
+    시나리오 : BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → GoodPassword(u1)      [u1 의 주문 내용: ]
+    현재 진술: u1: Locked → Locked, emits LoginRejected(u1)  (lifecycle #4)
+    변이     : u1: Locked → Locked, emits nothing  (lifecycle #4)      (LoginRejected 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 5 / 9     대상: lifecycle #5 의 emits AccountUnlocked
+    시나리오 : BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → UnlockDue(u1)      [u1 의 주문 내용: ]
+    현재 진술: u1: Locked → Open, emits AccountUnlocked(u1)  (lifecycle #5)
+    변이     : u1: Locked → Open, emits nothing  (lifecycle #5)      (AccountUnlocked 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 6 / 9     대상: lifecycle #4 의 다음 상태
+    시나리오 : BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → GoodPassword(u1)      [u1 의 주문 내용: ]
+    현재 진술: u1: Locked → Locked, emits LoginRejected(u1)  (lifecycle #4)
+    변이     : u1: Locked → Open, emits LoginRejected(u1)  (lifecycle #4)      (Locked → Open)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 7 / 9     대상: lifecycle #1 의 칸 Open, GoodPassword
+    시나리오 : GoodPassword(u1)      [u1 의 주문 내용: ]
+    현재 진술: u1: Open → Open, emits Cleared(u1), LoginSucceeded(u1)  (lifecycle #1)
+    변이     : 무시  (lifecycle #1)      (무시(ignored)로 바꿈)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 8 / 9     대상: lifecycle #4 의 칸 Locked, GoodPassword
+    시나리오 : BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → GoodPassword(u1)      [u1 의 주문 내용: ]
+    현재 진술: u1: Locked → Locked, emits LoginRejected(u1)  (lifecycle #4)
+    변이     : 무시  (lifecycle #4)      (무시(ignored)로 바꿈)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 9 / 9     대상: lifecycle #4 의 칸 Locked, BadPassword
+    시나리오 : BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1)      [u1 의 주문 내용: ]
+    현재 진술: u1: Locked → Locked, emits LoginRejected(u1)  (lifecycle #4)
+    변이     : 무시  (lifecycle #4)      (무시(ignored)로 바꿈)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+$ cd b-twisted && python3 goethe.py test lock.goethe --world login.world --impl lock_service_buggy.py
+종료 코드: 1
+걸린 시간: 0.3초
+구현 lock_service_buggy.py 을(를) 기능 LockAccount 와(과) 대조
+
+불일치 발견  (가장 짧은 반례, 사건 4개)
+  시나리오          : BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1)
+  진술이 요구하는 것: u1: Open → Open, emits FailureCounted(u1), LoginRejected(u1)  (lifecycle #3)
+  구현이 한 것      : emits AccountLocked(u1), Cleared(u1)
+
+결과: 실패. 증거를 기록하지 않았습니다.
+
+$ cd b-twisted && python3 goethe.py test lock.goethe --world login.world --impl lock_service.py
+종료 코드: 1
+걸린 시간: 0.4초
+구현 lock_service.py 을(를) 기능 LockAccount 와(과) 대조
+
+불일치 발견  (가장 짧은 반례, 사건 59개)
+  시나리오          : BadPassword(u1) → UnlockDue(u1) → GoodPassword(u1) → GoodPassword(u1) → BadPassword(u1) → BadPassword(u1) → GoodPassword(u1) → UnlockDue(u1) → UnlockDue(u1) → GoodPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → GoodPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → UnlockDue(u1) → UnlockDue(u1) → BadPassword(u1) → UnlockDue(u1) → GoodPassword(u1) → GoodPassword(u1) → GoodPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → UnlockDue(u1) → BadPassword(u1) → UnlockDue(u1) → BadPassword(u1) → GoodPassword(u1) → UnlockDue(u1) → GoodPassword(u1) → UnlockDue(u1) → UnlockDue(u1) → BadPassword(u1) → UnlockDue(u1) → GoodPassword(u1) → UnlockDue(u1) → BadPassword(u1) → GoodPassword(u1) → BadPassword(u1) → BadPassword(u1) → GoodPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → BadPassword(u1) → UnlockDue(u1) → BadPassword(u1) → BadPassword(u1) → GoodPassword(u1) → BadPassword(u1) → BadPassword(u1) → UnlockDue(u1)
+  진술이 요구하는 것: u1: Locked → Open, emits AccountUnlocked(u1)  (lifecycle #5)
+  구현이 한 것      : emits nothing
+
+결과: 실패. 증거를 기록하지 않았습니다.
+
+$ cd b-twisted && python3 goethe.py audit lock.goethe --world login.world
+종료 코드: 1
+걸린 시간: 0.1초
+감사 보고: LockAccount   진술 해시 8e0c48d7e16f   unapproved
+
+  문장      요구                상태  달성한 증거
+  lifecycle checked, tested     미달  [checked up to login_small]
+  I1        checked, tested     미달  [checked up to login_small]
+  I2        checked, tested     미달  [checked up to login_small]
+  L1        checked, monitored  미달  [checked up to login_small]
+
+신뢰 목록
+  가정 0개: 
+  위임 0개: 
+  관할 밖 1개: O1
+  다른 기능에 넘긴 칸 0개: 
+  이 기능 밖의 문장에 기댄 것 0개 (확인하지 않음): 
+
+  주의  승인되지 않은 진술입니다.
+
+결과: 실패. 요구 증거 미달 4건. 승인되지 않은 진술입니다.
+
+$ cd b-twisted && python3 goethe.py test lock.goethe --world login.world --impl lock_service_unlimited.py
+종료 코드: 0
+걸린 시간: 1.4초
+구현 lock_service_unlimited.py 을(를) 기능 LockAccount 와(과) 대조
+
+  전수 대조  : 도달 가능한 상태 41개 × 모든 사건 = 123건
+  무작위 실행: 2000회 × 최대 60걸음 = 120000건
+  위임 D1(예약 사건의 순서)은 순서를 무시하고 비교했습니다
+
+결과: 통과. 'tested 120123 cases' 증거를 구현 해시 680eeacb800f 에 묶어 기록했습니다.
+
+$ cd b-twisted && python3 goethe.py audit lock.goethe --world login.world
+종료 코드: 1
+걸린 시간: 1.6초
+감사 보고: LockAccount   진술 해시 8e0c48d7e16f   unapproved
+
+  문장      요구                상태  달성한 증거
+  lifecycle checked, tested     충족  [checked up to login_small; tested 120123 cases, lock_service_unlimited.py@680eeacb800f]
+  I1        checked, tested     충족  [checked up to login_small; tested 120123 cases, lock_service_unlimited.py@680eeacb800f]
+  I2        checked, tested     충족  [checked up to login_small; tested 120123 cases, lock_service_unlimited.py@680eeacb800f]
+  L1        checked, monitored  미달  [checked up to login_small]
+
+신뢰 목록
+  가정 0개: 
+  위임 0개: 
+  관할 밖 1개: O1
+  다른 기능에 넘긴 칸 0개: 
+  이 기능 밖의 문장에 기댄 것 0개 (확인하지 않음): 
+
+  주의  승인되지 않은 진술입니다.
+
+결과: 실패. 요구 증거 미달 1건. 승인되지 않은 진술입니다.

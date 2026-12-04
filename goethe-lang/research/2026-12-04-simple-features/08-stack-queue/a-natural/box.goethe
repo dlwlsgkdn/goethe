@@ -1,0 +1,19 @@
+vocabulary Box                                 owner: human
+-- 시도: 쌓인 값의 목록을 두고 넣기와 꺼내기가 목록을 바꾼다.
+
+type Number is integer
+
+entity Value
+  n : Number
+
+entity Stack
+  items : list of Value
+  state : one of Active
+
+event Push(stack, value)
+event Pop(stack)
+event PopRefused(stack)
+event Pushed(stack, value)
+  effect: stack items append value
+event Popped(stack, value)
+  effect: stack items remove last

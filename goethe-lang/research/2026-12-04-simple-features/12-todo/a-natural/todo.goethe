@@ -1,0 +1,22 @@
+vocabulary Todo                                owner: human
+-- 시도: 목록에 할 일을 만들어 넣고, 이름을 바꾸고, 완료하고, 되돌리고, 지운다.
+
+entity Item
+  title : Title
+  state : one of Open, Done
+
+entity TodoList
+  items : list of Item
+  state : one of Active
+
+event Add(todolist, title)
+event Rename(item, title)
+event Complete(item)
+event Undo(item)
+event Delete(item)
+event Added(todolist, title)
+  effect: todolist items append new Item(title)
+event Renamed(item, title)
+  effect: item title becomes title
+event Deleted(item)
+  effect: todolist items remove item

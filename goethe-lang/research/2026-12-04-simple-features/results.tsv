@@ -1,0 +1,112 @@
+예제	폴더	인자	종료 코드	초
+01-addition	a-natural	check add.goethe --world calc.world	2	0.1
+01-addition	a2-natural-increase	check add.goethe --world calc.world	2	0.1
+01-addition	b-twisted	check add.goethe --world calc.world	0	0.1
+01-addition	b-twisted	questions add.goethe --world calc.world	0	0.4
+01-addition	b-twisted	test add.goethe --world calc.world --impl add_service_buggy.py	1	0.3
+01-addition	b-twisted	test add.goethe --world calc.world --impl add_service_buggy_large.py	0	1.3
+01-addition	b-twisted	test add.goethe --world calc.world --impl add_service.py	0	1.2
+01-addition	b-twisted	audit add.goethe --world calc.world	1	1.4
+01-addition	c-negative	check add.goethe --world calc.world	2	0.1
+02-division	a-natural	check divide.goethe --world div.world	2	0.1
+02-division	b-twisted	check divide.goethe --world div.world	0	0.1
+02-division	b-twisted	questions divide.goethe --world div.world	2	32.1
+02-division	b-twisted	test divide.goethe --world div.world --impl div_service_buggy.py	1	0.3
+02-division	b-twisted	test divide.goethe --world div.world --impl div_service.py	0	2.0
+02-division	b-twisted	audit divide.goethe --world div.world	1	2.1
+03-max-sort	a-natural	check maxsort.goethe --world nums.world	2	0.1
+03-max-sort	b0-twisted-across	check maxsort.goethe --world nums.world	1	0.1
+03-max-sort	b-twisted	check maxsort.goethe --world nums.world	0	0.1
+03-max-sort	b-twisted	questions maxsort.goethe --world nums.world	2	30.5
+03-max-sort	b-twisted	test maxsort.goethe --world nums.world --impl maxsort_service_buggy.py	1	0.3
+03-max-sort	b-twisted	test maxsort.goethe --world nums.world --impl maxsort_service.py	0	1.7
+03-max-sort	b-twisted	audit maxsort.goethe --world nums.world	1	1.7
+03-max-sort	c-tie	check maxsort.goethe --world nums.world	1	0.1
+04-password	a-natural	check password.goethe --world signup.world	2	0.1
+04-password	b-twisted	check password.goethe --world signup.world	0	0.1
+04-password	b-twisted	questions password.goethe --world signup.world	0	0.1
+04-password	b-twisted	test password.goethe --world signup.world --impl password_service_buggy.py	1	0.3
+04-password	b-twisted	test password.goethe --world signup.world --impl password_service.py	0	1.2
+04-password	b-twisted	audit password.goethe --world signup.world	1	1.5
+05-temperature	a-natural	check convert.goethe --world temp.world	2	0.1
+05-temperature	b-twisted	check convert.goethe --world temp.world	0	7.4
+05-temperature	b-twisted	questions convert.goethe --world temp.world	2	61.8
+05-temperature	b-twisted	test convert.goethe --world temp.world --impl convert_service_buggy.py	1	10.8
+05-temperature	b-twisted	test convert.goethe --world temp.world --impl convert_service.py	0	29.4
+05-temperature	b-twisted	audit convert.goethe --world temp.world	1	37.5
+05-temperature	c-body-temp	check convert.goethe --world temp.world	1	45.0
+06-counter	a-natural	check count.goethe --world counter.world	1	4.7
+06-counter	b-twisted	check count.goethe --world counter.world	0	0.1
+06-counter	b-twisted	questions count.goethe --world counter.world	0	0.1
+06-counter	b-twisted	test count.goethe --world counter.world --impl count_service_buggy.py	1	0.3
+06-counter	b-twisted	test count.goethe --world counter.world --impl count_service.py	0	1.2
+06-counter	b-twisted	audit count.goethe --world counter.world	1	1.5
+07-traffic-light	a-natural	check cycle.goethe --world light.world	0	0.1
+07-traffic-light	a-natural	questions cycle.goethe --world light.world	0	0.1
+07-traffic-light	a-natural	test cycle.goethe --world light.world --impl light_service_buggy.py	1	0.4
+07-traffic-light	a-natural	test cycle.goethe --world light.world --impl light_service.py	0	1.3
+07-traffic-light	a-natural	audit cycle.goethe --world light.world	1	1.4
+07-traffic-light	b-timer	check cycle.goethe --world light.world	1	0.1
+07-traffic-light	b-timer	check cycle3.goethe --world light.world	1	0.1
+08-stack-queue	a-natural	check stack.goethe --world box.world	2	0.1
+08-stack-queue	b0-shared-world	check stack.goethe --world box.world	2	0.1
+08-stack-queue	b0-shared-world	check queue.goethe --world box.world	2	0.1
+08-stack-queue	b1-shared-world-state	check stack.goethe --world box.world	2	0.1
+08-stack-queue	b1-shared-world-state	check queue.goethe --world box.world	2	0.1
+08-stack-queue	b-twisted	check stack.goethe --world stack.world	0	0.1
+08-stack-queue	b-twisted	questions stack.goethe --world stack.world	0	0.1
+08-stack-queue	b-twisted	test stack.goethe --world stack.world --impl stack_service_buggy_empty.py	1	0.3
+08-stack-queue	b-twisted	test stack.goethe --world stack.world --impl stack_service_fifo.py	0	1.2
+08-stack-queue	b-twisted	test stack.goethe --world stack.world --impl stack_service.py	0	1.3
+08-stack-queue	b-twisted	audit stack.goethe --world stack.world	1	1.5
+08-stack-queue	b-twisted	check queue.goethe --world queue.world	0	0.1
+08-stack-queue	b-twisted	questions queue.goethe --world queue.world	0	0.1
+08-stack-queue	b-twisted	test queue.goethe --world queue.world --impl queue_service.py	0	1.3
+08-stack-queue	b-twisted	audit queue.goethe --world queue.world	1	1.6
+09-login-lock	a-natural	check lock.goethe --world login.world	1	0.1
+09-login-lock	b0-assume	check lock.goethe --world login.world	1	0.2
+09-login-lock	b1-timer9-impossible	check lock.goethe --world login.world	1	0.1
+09-login-lock	b2-timer3	check lock.goethe --world login.world	1	0.1
+09-login-lock	b-twisted	check lock.goethe --world login.world	0	0.2
+09-login-lock	b-twisted	questions lock.goethe --world login.world	0	0.1
+09-login-lock	b-twisted	test lock.goethe --world login.world --impl lock_service_buggy.py	1	0.3
+09-login-lock	b-twisted	test lock.goethe --world login.world --impl lock_service.py	1	0.4
+09-login-lock	b-twisted	audit lock.goethe --world login.world	1	0.1
+09-login-lock	b-twisted	test lock.goethe --world login.world --impl lock_service_unlimited.py	0	1.4
+09-login-lock	b-twisted	audit lock.goethe --world login.world	1	1.6
+10-vending	a-natural	check vend.goethe --world vending.world	2	0.1
+10-vending	b-twisted	check vend.goethe --world vending.world	0	0.1
+10-vending	b-twisted	questions vend.goethe --world vending.world	0	3.0
+10-vending	b-twisted	test vend.goethe --world vending.world --impl vend_service_buggy.py	1	0.3
+10-vending	b-twisted	test vend.goethe --world vending.world --impl vend_service.py	0	1.7
+10-vending	b-twisted	audit vend.goethe --world vending.world	1	1.7
+11-cart	a-natural	check price.goethe --world shop.world	2	0.1
+11-cart	b-twisted	check price.goethe --world shop.world	0	0.1
+11-cart	b-twisted	questions price.goethe --world shop.world	0	4.3
+11-cart	b-twisted	test price.goethe --world shop.world --impl price_service_buggy.py	1	0.4
+11-cart	b-twisted	test price.goethe --world shop.world --impl price_service.py	0	1.9
+11-cart	b-twisted	audit price.goethe --world shop.world	1	2.0
+11-cart	c-percent	check price.goethe --world shop.world	0	0.1
+11-cart	c-percent	test price.goethe --world shop.world --impl price_service.py	1	0.3
+11-cart	d-quantity	check price.goethe --world shop.world	0	0.1
+11-cart	d-quantity	test price.goethe --world shop.world --impl price_service.py	1	0.3
+12-todo	a-natural	check manage.goethe --world todo.world	2	0.1
+12-todo	b-twisted	check manage.goethe --world todo.world	0	0.1
+12-todo	b-twisted	questions manage.goethe --world todo.world	0	1.0
+12-todo	b-twisted	test manage.goethe --world todo.world --impl manage_service_buggy.py	1	0.3
+12-todo	b-twisted	test manage.goethe --world todo.world --impl manage_service.py	0	1.5
+12-todo	b-twisted	audit manage.goethe --world todo.world	1	1.6
+13-rate-limit	a-natural	check limit.goethe --world rate.world	1	0.1
+13-rate-limit	b-twisted	check limit.goethe --world rate.world	0	0.1
+13-rate-limit	b-twisted	questions limit.goethe --world rate.world	0	0.1
+13-rate-limit	b-twisted	test limit.goethe --world rate.world --impl limit_service_buggy.py	1	0.3
+13-rate-limit	b-twisted	test limit.goethe --world rate.world --impl limit_service.py	0	1.2
+13-rate-limit	b-twisted	audit limit.goethe --world rate.world	1	1.3
+14-fizzbuzz	a-natural	check play.goethe --world fizz.world	2	0.1
+14-fizzbuzz	a2-natural-guards	check play.goethe --world fizz.world	1	3.3
+14-fizzbuzz	b0-pairs-everywhere	check play.goethe --world fizz.world	1	0.1
+14-fizzbuzz	b-twisted	check play.goethe --world fizz.world	0	0.1
+14-fizzbuzz	b-twisted	questions play.goethe --world fizz.world	0	5.2
+14-fizzbuzz	b-twisted	test play.goethe --world fizz.world --impl play_service_buggy.py	1	0.4
+14-fizzbuzz	b-twisted	test play.goethe --world fizz.world --impl play_service.py	0	1.6
+14-fizzbuzz	b-twisted	audit play.goethe --world fizz.world	1	1.7

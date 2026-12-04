@@ -1,0 +1,27 @@
+vocabulary Todo                                owner: human
+-- 우회: 할 일을 만들 수 없어 범위에 빈 자리(슬롯)를 미리 두고, 추가는 빈 자리를 여는 것으로 쓴다(어느 자리인지는
+-- 사건을 보내는 쪽이 고른다). 제목을 바꿀 수 없어(이름 필드는 바뀌지 않고 사건에 글을 실을 수 없다) 이름 바꾸기는
+-- 사건 Renamed 를 내보내고 바꾼 횟수(renames)만 센다. 되돌리기는 '완료의 되돌리기'로 읽었다.
+-- 탐색이 끝나도록 이름 바꾸기 횟수에 상한(max_renames)을 범위에 둔다.
+
+type Number is integer
+
+entity Item
+  max_renames : Number
+  renames     : Number
+  state       : one of Empty, Open, Done
+
+event Add(item)
+event Rename(item)
+event Complete(item)
+event Undo(item)
+event Delete(item)
+event Added(item)
+event Completed(item)
+event Reopened(item)
+event Deleted(item)
+event Refused(item)
+event Renamed(item)
+  effect: item renames increases by 1
+event RenamesCleared(item)
+  effect: item renames decreases by item.renames

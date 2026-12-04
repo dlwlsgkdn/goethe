@@ -1,0 +1,34 @@
+feature MaxAndSort                              uses Nums
+unapproved
+
+assumes
+  none
+
+observes
+  received : Process
+  emitted  : MaxFound, Sorted
+  state    : Job.state, Job.max, Job.sorted
+
+lifecycle Job.state                             resting: Ready, Done
+  | # | in    | on      | when   | next | emits            |
+  | 1 | Ready | Process | always | Done | MaxFound, Sorted |
+  | 2 | Done  | Process | ignored |
+  requires checked, tested
+
+always
+  I1  for every job in jobs in Done: for every v in job.values: job.max at least v
+      requires checked, tested
+  I2  for every job in jobs in Done: for some v in job.values: job.max equals v
+      requires checked, tested
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  O1  latency: not requested

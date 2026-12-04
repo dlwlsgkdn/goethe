@@ -1,0 +1,43 @@
+feature DivideNumbers                           uses Div
+unapproved
+
+assumes
+  none
+
+observes
+  received : Divide, Step
+  emitted  : Divided, DivisionRefused, QuotientStep, Consumed
+  state    : Division.state, Division.quotient, Division.used
+
+lifecycle Division.state                        resting: Ready, Dividing, Done, Refused
+  | # | in       | on     | when                                     | next     | emits                  |
+  | 1 | Ready    | Divide | division.b equals 0                      | Refused  | DivisionRefused        |
+  | 2 | Ready    | Divide | not division.b equals 0                  | Dividing | nothing                |
+  | 3 | Ready    | Step   | ignored |
+  | 4 | Dividing | Step   | remaining(division) at least division.b     | Dividing | QuotientStep, Consumed |
+  | 5 | Dividing | Step   | not remaining(division) at least division.b | Done     | Divided                |
+  | 6 | Dividing | Divide | ignored |
+  | 7 | Done, Refused | Divide, Step | ignored |
+  requires checked, tested
+
+always
+  I1  for every division in divisions: division.used at most division.a
+      requires checked, tested
+  I2  for every division in divisions in Done: remaining(division) less than division.b
+      requires checked, tested
+  I3  for every division in divisions in Refused: division.b equals 0 and division.quotient equals 0
+      requires checked, tested
+  I4  for every division in divisions in Dividing, Done: division.b more than 0
+      requires checked, tested
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  O1  latency: not requested

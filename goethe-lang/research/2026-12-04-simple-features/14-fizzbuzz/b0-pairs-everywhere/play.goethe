@@ -1,0 +1,63 @@
+feature PlayFizzBuzz                            uses Fizz
+unapproved
+
+assumes
+  none
+
+observes
+  received : Tick
+  emitted  : SaidNumber, SaidFizz, SaidBuzz, SaidFizzBuzz, Advanced
+  state    : Game.state, Game.n
+
+lifecycle Game.state                            resting: P1, P2, P3, P4, P5, P6, P7, P8, P9, P10, P11, P12, P13, P14, P15, Finished
+  | #  | in        | on   | when                     | next     | emits                  |
+  | 1  | P1       | Tick | game.n less than 100     | P2       | SaidNumber, Advanced   |
+  | 2  | P1       | Tick | not game.n less than 100 | Finished | nothing                |
+  | 3  | P2       | Tick | game.n less than 100     | P3       | SaidNumber, Advanced   |
+  | 4  | P2       | Tick | not game.n less than 100 | Finished | nothing                |
+  | 5  | P3       | Tick | game.n less than 100     | P4       | SaidFizz, Advanced     |
+  | 6  | P3       | Tick | not game.n less than 100 | Finished | nothing                |
+  | 7  | P4       | Tick | game.n less than 100     | P5       | SaidNumber, Advanced   |
+  | 8  | P4       | Tick | not game.n less than 100 | Finished | nothing                |
+  | 9  | P5       | Tick | game.n less than 100     | P6       | SaidBuzz, Advanced     |
+  | 10 | P5       | Tick | not game.n less than 100 | Finished | nothing                |
+  | 11 | P6       | Tick | game.n less than 100     | P7       | SaidFizz, Advanced     |
+  | 12 | P6       | Tick | not game.n less than 100 | Finished | nothing                |
+  | 13 | P7       | Tick | game.n less than 100     | P8       | SaidNumber, Advanced   |
+  | 14 | P7       | Tick | not game.n less than 100 | Finished | nothing                |
+  | 15 | P8       | Tick | game.n less than 100     | P9       | SaidNumber, Advanced   |
+  | 16 | P8       | Tick | not game.n less than 100 | Finished | nothing                |
+  | 17 | P9       | Tick | game.n less than 100     | P10      | SaidFizz, Advanced     |
+  | 18 | P9       | Tick | not game.n less than 100 | Finished | nothing                |
+  | 19 | P10      | Tick | game.n less than 100     | P11      | SaidBuzz, Advanced     |
+  | 20 | P10      | Tick | not game.n less than 100 | Finished | nothing                |
+  | 21 | P11      | Tick | game.n less than 100     | P12      | SaidNumber, Advanced   |
+  | 22 | P11      | Tick | not game.n less than 100 | Finished | nothing                |
+  | 23 | P12      | Tick | game.n less than 100     | P13      | SaidFizz, Advanced     |
+  | 24 | P12      | Tick | not game.n less than 100 | Finished | nothing                |
+  | 25 | P13      | Tick | game.n less than 100     | P14      | SaidNumber, Advanced   |
+  | 26 | P13      | Tick | not game.n less than 100 | Finished | nothing                |
+  | 27 | P14      | Tick | game.n less than 100     | P15      | SaidNumber, Advanced   |
+  | 28 | P14      | Tick | not game.n less than 100 | Finished | nothing                |
+  | 29 | P15      | Tick | game.n less than 100     | P1       | SaidFizzBuzz, Advanced |
+  | 30 | P15      | Tick | not game.n less than 100 | Finished | nothing                |
+  | 31 | Finished  | Tick | ignored |
+  requires checked, tested
+
+always
+  I1  for every game in games: game.n at most 100
+      requires checked, tested
+  I2  for every game in games in Finished: game.n equals 100
+      requires checked, tested
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  O1  the number said by SaidNumber: events carry no values; it is n after the event

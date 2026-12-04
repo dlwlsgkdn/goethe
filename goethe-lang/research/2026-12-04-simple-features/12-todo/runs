@@ -1,0 +1,8 @@
+# 시도: 할 일을 만들어 목록에 넣고, 제목을 바꾸고, 지운다
+a-natural check manage.goethe --world todo.world
+# 우회: 미리 둔 자리, 제목 없이 바꾼 횟수만, 되돌리기는 완료의 되돌리기
+b-twisted check manage.goethe --world todo.world
+b-twisted questions manage.goethe --world todo.world
+b-twisted test manage.goethe --world todo.world --impl manage_service_buggy.py
+b-twisted test manage.goethe --world todo.world --impl manage_service.py
+b-twisted audit manage.goethe --world todo.world

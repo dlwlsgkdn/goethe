@@ -1,0 +1,10 @@
+vocabulary Rate                                owner: human
+-- 시도: 받아들인 요청의 횟수로 한도를 보고, 1분이 지나면 다시 센다.
+
+entity Client
+  state : one of Active
+
+event Request(client)
+event MinutePassed(client)
+event RequestAccepted(client)
+event RequestRejected(client)

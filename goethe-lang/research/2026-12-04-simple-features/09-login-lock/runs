@@ -1,0 +1,16 @@
+# 시도: 실패 수를 사건의 횟수로, 해제를 타이머로
+a-natural check lock.goethe --world login.world
+# 우회의 첫 판: 실패 수를 수 필드로, 자기 값만큼 줄여 0으로. 해제를 바깥 시계(가정 A1)로 받고 기한 L1 을 둠
+b0-assume check lock.goethe --world login.world
+# 우회의 둘째 판: 해제를 타이머 T1(at most 9 in total)로, 열린 계정의 UnlockDue 를 impossible 로
+b1-timer9-impossible check lock.goethe --world login.world
+# 우회의 셋째 판: 타이머를 at most 3 in total 로, 열린 계정의 UnlockDue 는 ignored
+b2-timer3 check lock.goethe --world login.world
+# 우회: 타이머 at most 9 in total, 열린 계정의 UnlockDue 는 ignored
+b-twisted check lock.goethe --world login.world
+b-twisted questions lock.goethe --world login.world
+b-twisted test lock.goethe --world login.world --impl lock_service_buggy.py
+b-twisted test lock.goethe --world login.world --impl lock_service.py
+b-twisted audit lock.goethe --world login.world
+b-twisted test lock.goethe --world login.world --impl lock_service_unlimited.py
+b-twisted audit lock.goethe --world login.world

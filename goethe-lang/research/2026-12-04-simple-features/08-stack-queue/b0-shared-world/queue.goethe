@@ -1,0 +1,34 @@
+feature UseQueue                                uses Box
+unapproved
+
+assumes
+  none
+
+observes
+  received : Enqueue, Dequeue
+  emitted  : Enqueued, Dequeued, EnqueueRefused, DequeueRefused
+  state    : Queue.state, Queue.size
+
+lifecycle Queue.state                           resting: Open
+  | # | in   | on      | when                                | next | emits          |
+  | 1 | Open | Enqueue | queue.size less than queue.capacity     | Open | Enqueued       |
+  | 2 | Open | Enqueue | not queue.size less than queue.capacity | Open | EnqueueRefused |
+  | 3 | Open | Dequeue | queue.size at least 1                   | Open | Dequeued       |
+  | 4 | Open | Dequeue | not queue.size at least 1               | Open | DequeueRefused |
+  requires checked, tested
+
+always
+  I1  for every queue in queues: queue.size between 0 and queue.capacity inclusive
+      requires checked, tested
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  O1  which value Dequeue returns (first enqueued first): cannot be written here

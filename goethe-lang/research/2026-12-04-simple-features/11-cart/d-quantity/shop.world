@@ -1,0 +1,5 @@
+-- 우회본의 범위에 수량을 'A x 2'로 적어 본다. 진술의 subtotal 은 수량을 보지 않는다.
+world shop_small
+  product A: price 10000
+  coupon n0: kind NoCoupon, amount 0, min_order 0
+  cart c1: coupon n0, A x 2

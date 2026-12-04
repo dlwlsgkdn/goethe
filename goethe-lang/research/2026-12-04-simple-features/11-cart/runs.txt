@@ -1,0 +1,176 @@
+$ cd a-natural && python3 goethe.py check price.goethe --world shop.world
+종료 코드: 2
+걸린 시간: 0.1초
+오류: shop.goethe:26: 식을 해석하지 못했습니다 ('for' 가 필요함): 'sum of price_of(product of line.product) * line.quantity for line in cart.lines', 토큰 10
+오류: shop.goethe:32: 식을 해석하지 못했습니다 ('for' 가 필요함): 'sum of c.amount for c in coupons where c.id equals cart.coupon and c.kind is one of Fixed and subtotal(cart) at least c.min_order + sum of subtotal(cart) * c.rate / 100 for c in coupons where c.id equals cart.coupon and c.kind is one of Percent and subtotal(cart) at least c.min_order', 토큰 42
+오류: shop.goethe:38: 식을 해석하지 못했습니다 (해석되지 않은 부분이 남음): 'subtotal(cart) - discount(cart) + (subtotal(cart) less than 50000) * 3000', 토큰 19
+오류: shop.world:7: 세계 파일을 해석하지 못했습니다: cart c1: coupon n0, B x 1, A x 2 (필드 payable 의 값이 없습니다)
+오류: shop.world:8: 세계 파일을 해석하지 못했습니다: cart c2: coupon p1, A x 3 (필드 payable 의 값이 없습니다)
+
+$ cd b-twisted && python3 goethe.py check price.goethe --world shop.world
+종료 코드: 0
+걸린 시간: 0.1초
+기능 PriceCart  (어휘 Shop, 범위 shop_small: 주문 5개, 재고 0종)
+
+[1/4] 닫힘 검사
+  통과  상태 2 × 수신 사건 1 = 2칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 32개, 전이 160개를 모두 확인했습니다
+  통과  불변식 4개, 기한 0개의 조건, impossible 주장, 타이머 탈출, 뺄셈의 근거가 모든 상태에서 성립합니다
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Checkout(c1)
+       ⇒ c1: Open → Priced, emits TotalComputed(c1)  (lifecycle #1)
+  #2  Checkout(c1) → Checkout(c1)
+       ⇒ 무시  (lifecycle #2)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  (없음)
+
+결과: 통과. 'checked up to shop_small' 증거를 장부에 기록했습니다.
+
+$ cd b-twisted && python3 goethe.py questions price.goethe --world shop.world
+종료 코드: 0
+걸린 시간: 4.3초
+기능 PriceCart: 진술을 한 군데씩 바꾼 변이 7개를 만들었습니다.
+
+검토되지 않은 문장이 기각한 변이 4개  (사람에게 묻지 않습니다)
+  - 정의 shipping 의 'less than': less than → at most  ⇒  I4 위반
+  - lifecycle #1 의 emits TotalComputed: TotalComputed 을(를) 내보내지 않음  ⇒  I2 위반
+  - lifecycle #1 의 다음 상태: Priced → Open  ⇒  I3 위반  (탐색을 일찍 멈춤)
+  - lifecycle #1 의 칸 Open, Checkout: 무시(ignored)로 바꿈  ⇒  lifecycle #2 위반
+
+변이를 하나도 기각하지 못한 문장 1개  (이 범위에서 비활성)
+  주의  I1: 이 범위의 변이 7개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)
+  탐색을 일찍 멈춘 변이 1개는 그 변이를 기각한 문장을 일부만 셌습니다
+
+이 범위에서 원본과 구별되지 않는 변이 2개  (묻지 않습니다)
+  - always I4 의 'whenever': whenever A: B → whenever B: A
+  - always I4 의 'whenever': whenever → exactly when
+
+이미 답한 변이 0개  (examples 가 배제합니다)
+
+사람이 답해야 하는 질문 1개
+
+  질문 1 / 1     대상: 정의 discount 의 'at least'
+    시나리오 : Checkout(c4)      [c4 의 주문 내용: A x 1, A x 1, A x 1]
+    현재 진술: c4: Open → Priced, emits TotalComputed(c4)  (lifecycle #1)
+    변이     : c4: Open → Priced, emits TotalComputed(c4)  (lifecycle #1)      (at least → more than)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+$ cd b-twisted && python3 goethe.py test price.goethe --world shop.world --impl price_service_buggy.py
+종료 코드: 1
+걸린 시간: 0.4초
+구현 price_service_buggy.py 을(를) 기능 PriceCart 와(과) 대조
+
+불일치 발견  (가장 짧은 반례, 사건 1개)
+  시나리오          : Checkout(c1)
+  진술이 요구하는 것: c1: Open → Priced, emits TotalComputed(c1)  (lifecycle #1)
+  구현이 한 것      : 사건은 같지만 상태가 다릅니다: Cart.payable {'c1': 53000, 'c2': 0, 'c3': 0, 'c4': 0, 'c5': 0}, Cart.state {'c1': 'Priced', 'c2': 'Open', 'c3': 'Open', 'c4': 'Open', 'c5': 'Open'}
+
+결과: 실패. 증거를 기록하지 않았습니다.
+
+$ cd b-twisted && python3 goethe.py test price.goethe --world shop.world --impl price_service.py
+종료 코드: 0
+걸린 시간: 1.9초
+구현 price_service.py 을(를) 기능 PriceCart 와(과) 대조
+
+  전수 대조  : 도달 가능한 상태 32개 × 모든 사건 = 160건
+  무작위 실행: 2000회 × 최대 60걸음 = 120000건
+  위임 D1(예약 사건의 순서)은 순서를 무시하고 비교했습니다
+
+결과: 통과. 'tested 120160 cases' 증거를 구현 해시 93b5f76dd4f1 에 묶어 기록했습니다.
+
+$ cd b-twisted && python3 goethe.py audit price.goethe --world shop.world
+종료 코드: 1
+걸린 시간: 2.0초
+감사 보고: PriceCart   진술 해시 37736beb7d1f   unapproved
+
+  문장      요구                상태  달성한 증거
+  lifecycle checked, tested     충족  [checked up to shop_small; tested 120160 cases, price_service.py@93b5f76dd4f1]
+  I1        checked, tested     충족  [checked up to shop_small; tested 120160 cases, price_service.py@93b5f76dd4f1]
+  I2        checked, tested     충족  [checked up to shop_small; tested 120160 cases, price_service.py@93b5f76dd4f1]
+  I3        checked, tested     충족  [checked up to shop_small; tested 120160 cases, price_service.py@93b5f76dd4f1]
+  I4        checked, tested     충족  [checked up to shop_small; tested 120160 cases, price_service.py@93b5f76dd4f1]
+
+신뢰 목록
+  가정 0개: 
+  위임 0개: 
+  관할 밖 2개: O1, O2
+  다른 기능에 넘긴 칸 0개: 
+  이 기능 밖의 문장에 기댄 것 0개 (확인하지 않음): 
+
+  주의  승인되지 않은 진술입니다.
+
+결과: 실패. 승인되지 않은 진술입니다.
+
+$ cd c-percent && python3 goethe.py check price.goethe --world shop.world
+종료 코드: 0
+걸린 시간: 0.1초
+기능 PriceCart  (어휘 Shop, 범위 shop_small: 주문 1개, 재고 0종)
+
+[1/4] 닫힘 검사
+  통과  상태 2 × 수신 사건 1 = 2칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 2개, 전이 2개를 모두 확인했습니다
+  통과  불변식 4개, 기한 0개의 조건, impossible 주장, 타이머 탈출, 뺄셈의 근거가 모든 상태에서 성립합니다
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Checkout(c1)
+       ⇒ c1: Open → Priced, emits TotalComputed(c1)  (lifecycle #1)
+  #2  Checkout(c1) → Checkout(c1)
+       ⇒ 무시  (lifecycle #2)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  (없음)
+
+결과: 통과. 'checked up to shop_small' 증거를 장부에 기록했습니다.
+
+$ cd c-percent && python3 goethe.py test price.goethe --world shop.world --impl price_service.py
+종료 코드: 1
+걸린 시간: 0.3초
+구현 price_service.py 을(를) 기능 PriceCart 와(과) 대조
+
+불일치 발견  (가장 짧은 반례, 사건 1개)
+  시나리오          : Checkout(c1)
+  진술이 요구하는 것: c1: Open → Priced, emits TotalComputed(c1)  (lifecycle #1)
+  구현이 한 것      : 사건은 같지만 상태가 다릅니다: Cart.payable {'c1': 30000}, Cart.state {'c1': 'Priced'}
+
+결과: 실패. 증거를 기록하지 않았습니다.
+
+$ cd d-quantity && python3 goethe.py check price.goethe --world shop.world
+종료 코드: 0
+걸린 시간: 0.1초
+기능 PriceCart  (어휘 Shop, 범위 shop_small: 주문 1개, 재고 0종)
+
+[1/4] 닫힘 검사
+  통과  상태 2 × 수신 사건 1 = 2칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 2개, 전이 2개를 모두 확인했습니다
+  통과  불변식 4개, 기한 0개의 조건, impossible 주장, 타이머 탈출, 뺄셈의 근거가 모든 상태에서 성립합니다
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Checkout(c1)
+       ⇒ c1: Open → Priced, emits TotalComputed(c1)  (lifecycle #1)
+  #2  Checkout(c1) → Checkout(c1)
+       ⇒ 무시  (lifecycle #2)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  (없음)
+
+결과: 통과. 'checked up to shop_small' 증거를 장부에 기록했습니다.
+
+$ cd d-quantity && python3 goethe.py test price.goethe --world shop.world --impl price_service.py
+종료 코드: 1
+걸린 시간: 0.3초
+구현 price_service.py 을(를) 기능 PriceCart 와(과) 대조
+
+불일치 발견  (가장 짧은 반례, 사건 1개)
+  시나리오          : Checkout(c1)
+  진술이 요구하는 것: c1: Open → Priced, emits TotalComputed(c1)  (lifecycle #1)
+  구현이 한 것      : 사건은 같지만 상태가 다릅니다: Cart.payable {'c1': 23000}, Cart.state {'c1': 'Priced'}
+
+결과: 실패. 증거를 기록하지 않았습니다.

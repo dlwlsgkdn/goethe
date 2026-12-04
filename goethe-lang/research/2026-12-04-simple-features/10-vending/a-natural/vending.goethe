@@ -1,0 +1,19 @@
+vocabulary Vending                             owner: human
+-- 시도: 동전 사건에 금액을 싣고, 거스름돈 사건에도 금액을 싣는다.
+
+type Money is integer
+
+entity Machine
+  price  : Money
+  credit : Money
+  state  : one of Idle, Paying
+
+event InsertCoin(machine, amount)
+event Buy(machine)
+event Return(machine)
+event BuyRefused(machine)
+event Vended(machine)
+event Credited(machine, amount)
+  effect: machine credit increases by amount
+event ChangeReturned(machine, amount)
+  effect: machine credit decreases by amount

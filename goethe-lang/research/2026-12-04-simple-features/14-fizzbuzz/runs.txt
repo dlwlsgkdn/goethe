@@ -1,0 +1,591 @@
+$ cd a-natural && python3 goethe.py check play.goethe --world fizz.world
+종료 코드: 2
+걸린 시간: 0.1초
+오류: play.goethe:14: 식을 해석하지 못했습니다 (해석되지 않은 부분이 남음): 'game.n + 1 mod 15 equals 0', 토큰 5
+오류: play.goethe:15: 식을 해석하지 못했습니다 (해석되지 않은 부분이 남음): 'game.n + 1 mod 3 equals 0 and not game.n + 1 mod 5 equals 0', 토큰 5
+오류: play.goethe:16: 식을 해석하지 못했습니다 (해석되지 않은 부분이 남음): 'game.n + 1 mod 5 equals 0 and not game.n + 1 mod 3 equals 0', 토큰 5
+오류: play.goethe:17: 식을 해석하지 못했습니다 (해석되지 않은 부분이 남음): 'not game.n + 1 mod 3 equals 0 and not game.n + 1 mod 5 equals 0', 토큰 6
+
+$ cd a2-natural-guards && python3 goethe.py check play.goethe --world fizz.world
+종료 코드: 1
+걸린 시간: 3.3초
+기능 PlayFizzBuzz  (어휘 Fizz, 범위 fizz_small: 주문 1개, 재고 0종)
+
+[1/4] 닫힘 검사
+  오류  조건 확인 필요: Running × Tick 의 조건들이 서로 배타적이고 전체를 덮는지 구문만으로는 알 수 없습니다
+
+[2/4] 유한 범위 탐색
+  상태 200000개, 전이 200000개까지만 확인했습니다
+  오류  [탐색] 탐색이 상태 상한 200000개에 걸려 끝나지 않았습니다. 범위를 줄이거나 --max-states 를 늘려야 합니다
+  오류  [I1] 불변식이 깨집니다
+        시나리오: Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1)
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1)
+       ⇒ g1: Running → Running, emits Advanced(g1), SaidFizzBuzz(g1)  (lifecycle #1)
+  #2  Tick(g1) → Tick(g1) → Tick(g1)
+       ⇒ g1: Running → Running, emits Advanced(g1), SaidFizz(g1)  (lifecycle #2)
+  #3  Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1)
+       ⇒ g1: Running → Running, emits Advanced(g1), SaidBuzz(g1)  (lifecycle #3)
+  #4  Tick(g1)
+       ⇒ g1: Running → Running, emits Advanced(g1), SaidNumber(g1)  (lifecycle #4)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  (없음)
+
+결과: 실패. 위 오류를 해결해야 합니다.
+
+$ cd b0-pairs-everywhere && python3 goethe.py check play.goethe --world fizz.world
+종료 코드: 1
+걸린 시간: 0.1초
+기능 PlayFizzBuzz  (어휘 Fizz, 범위 fizz_small: 주문 1개, 재고 0종)
+
+[1/4] 닫힘 검사
+  통과  상태 16 × 수신 사건 1 = 16칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 102개, 전이 102개를 모두 확인했습니다
+  오류  [lifecycle #2] 공허함: 이 행에 도달하는 시나리오가 없습니다
+  오류  [lifecycle #4] 공허함: 이 행에 도달하는 시나리오가 없습니다
+  오류  [lifecycle #6] 공허함: 이 행에 도달하는 시나리오가 없습니다
+  오류  [lifecycle #8] 공허함: 이 행에 도달하는 시나리오가 없습니다
+  오류  [lifecycle #10] 공허함: 이 행에 도달하는 시나리오가 없습니다
+  오류  [lifecycle #12] 공허함: 이 행에 도달하는 시나리오가 없습니다
+  오류  [lifecycle #14] 공허함: 이 행에 도달하는 시나리오가 없습니다
+  오류  [lifecycle #16] 공허함: 이 행에 도달하는 시나리오가 없습니다
+  오류  [lifecycle #18] 공허함: 이 행에 도달하는 시나리오가 없습니다
+  오류  [lifecycle #20] 공허함: 이 행에 도달하는 시나리오가 없습니다
+  오류  [lifecycle #24] 공허함: 이 행에 도달하는 시나리오가 없습니다
+  오류  [lifecycle #26] 공허함: 이 행에 도달하는 시나리오가 없습니다
+  오류  [lifecycle #28] 공허함: 이 행에 도달하는 시나리오가 없습니다
+  오류  [lifecycle #30] 공허함: 이 행에 도달하는 시나리오가 없습니다
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Tick(g1)
+       ⇒ g1: P1 → P2, emits Advanced(g1), SaidNumber(g1)  (lifecycle #1)
+  #3  Tick(g1) → Tick(g1)
+       ⇒ g1: P2 → P3, emits Advanced(g1), SaidNumber(g1)  (lifecycle #3)
+  #5  Tick(g1) → Tick(g1) → Tick(g1)
+       ⇒ g1: P3 → P4, emits Advanced(g1), SaidFizz(g1)  (lifecycle #5)
+  #7  Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1)
+       ⇒ g1: P4 → P5, emits Advanced(g1), SaidNumber(g1)  (lifecycle #7)
+  #9  Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1)
+       ⇒ g1: P5 → P6, emits Advanced(g1), SaidBuzz(g1)  (lifecycle #9)
+  #11 Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1)
+       ⇒ g1: P6 → P7, emits Advanced(g1), SaidFizz(g1)  (lifecycle #11)
+  #13 Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1)
+       ⇒ g1: P7 → P8, emits Advanced(g1), SaidNumber(g1)  (lifecycle #13)
+  #15 Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1)
+       ⇒ g1: P8 → P9, emits Advanced(g1), SaidNumber(g1)  (lifecycle #15)
+  #17 Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1)
+       ⇒ g1: P9 → P10, emits Advanced(g1), SaidFizz(g1)  (lifecycle #17)
+  #19 Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1)
+       ⇒ g1: P10 → P11, emits Advanced(g1), SaidBuzz(g1)  (lifecycle #19)
+  #21 Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1)
+       ⇒ g1: P11 → P12, emits Advanced(g1), SaidNumber(g1)  (lifecycle #21)
+  #22 Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1)
+       ⇒ g1: P11 → Finished, emits nothing  (lifecycle #22)
+  #23 Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1)
+       ⇒ g1: P12 → P13, emits Advanced(g1), SaidFizz(g1)  (lifecycle #23)
+  #25 Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1)
+       ⇒ g1: P13 → P14, emits Advanced(g1), SaidNumber(g1)  (lifecycle #25)
+  #27 Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1)
+       ⇒ g1: P14 → P15, emits Advanced(g1), SaidNumber(g1)  (lifecycle #27)
+  #29 Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1)
+       ⇒ g1: P15 → P1, emits Advanced(g1), SaidFizzBuzz(g1)  (lifecycle #29)
+  #31 Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1)
+       ⇒ 무시  (lifecycle #31)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  (없음)
+
+결과: 실패. 위 오류를 해결해야 합니다.
+
+$ cd b-twisted && python3 goethe.py check play.goethe --world fizz.world
+종료 코드: 0
+걸린 시간: 0.1초
+기능 PlayFizzBuzz  (어휘 Fizz, 범위 fizz_small: 주문 1개, 재고 0종)
+
+[1/4] 닫힘 검사
+  통과  상태 16 × 수신 사건 1 = 16칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 102개, 전이 102개를 모두 확인했습니다
+  통과  불변식 2개, 기한 0개의 조건, impossible 주장, 타이머 탈출, 뺄셈의 근거가 모든 상태에서 성립합니다
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Tick(g1)
+       ⇒ g1: P1 → P2, emits Advanced(g1), SaidNumber(g1)  (lifecycle #1)
+  #2  Tick(g1) → Tick(g1)
+       ⇒ g1: P2 → P3, emits Advanced(g1), SaidNumber(g1)  (lifecycle #2)
+  #3  Tick(g1) → Tick(g1) → Tick(g1)
+       ⇒ g1: P3 → P4, emits Advanced(g1), SaidFizz(g1)  (lifecycle #3)
+  #4  Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1)
+       ⇒ g1: P4 → P5, emits Advanced(g1), SaidNumber(g1)  (lifecycle #4)
+  #5  Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1)
+       ⇒ g1: P5 → P6, emits Advanced(g1), SaidBuzz(g1)  (lifecycle #5)
+  #6  Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1)
+       ⇒ g1: P6 → P7, emits Advanced(g1), SaidFizz(g1)  (lifecycle #6)
+  #7  Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1)
+       ⇒ g1: P7 → P8, emits Advanced(g1), SaidNumber(g1)  (lifecycle #7)
+  #8  Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1)
+       ⇒ g1: P8 → P9, emits Advanced(g1), SaidNumber(g1)  (lifecycle #8)
+  #9  Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1)
+       ⇒ g1: P9 → P10, emits Advanced(g1), SaidFizz(g1)  (lifecycle #9)
+  #10 Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1)
+       ⇒ g1: P10 → P11, emits Advanced(g1), SaidBuzz(g1)  (lifecycle #10)
+  #11 Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1)
+       ⇒ g1: P11 → P12, emits Advanced(g1), SaidNumber(g1)  (lifecycle #11)
+  #12 Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1)
+       ⇒ g1: P11 → Finished, emits nothing  (lifecycle #12)
+  #13 Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1)
+       ⇒ g1: P12 → P13, emits Advanced(g1), SaidFizz(g1)  (lifecycle #13)
+  #14 Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1)
+       ⇒ g1: P13 → P14, emits Advanced(g1), SaidNumber(g1)  (lifecycle #14)
+  #15 Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1)
+       ⇒ g1: P14 → P15, emits Advanced(g1), SaidNumber(g1)  (lifecycle #15)
+  #16 Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1)
+       ⇒ g1: P15 → P1, emits Advanced(g1), SaidFizzBuzz(g1)  (lifecycle #16)
+  #17 Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1)
+       ⇒ 무시  (lifecycle #17)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  (없음)
+
+결과: 통과. 'checked up to fizz_small' 증거를 장부에 기록했습니다.
+
+$ cd b-twisted && python3 goethe.py questions play.goethe --world fizz.world
+종료 코드: 0
+걸린 시간: 5.2초
+기능 PlayFizzBuzz: 진술을 한 군데씩 바꾼 변이 286개를 만들었습니다.
+
+검토되지 않은 문장이 기각한 변이 267개  (사람에게 묻지 않습니다)
+  - lifecycle #1 의 emits Advanced: Advanced 을(를) 내보내지 않음  ⇒  I1, I2 위반
+  - lifecycle #2 의 emits Advanced: Advanced 을(를) 내보내지 않음  ⇒  I1, I2 위반
+  - lifecycle #3 의 emits Advanced: Advanced 을(를) 내보내지 않음  ⇒  I1, I2 위반
+  - lifecycle #4 의 emits Advanced: Advanced 을(를) 내보내지 않음  ⇒  I1, I2 위반
+  - lifecycle #5 의 emits Advanced: Advanced 을(를) 내보내지 않음  ⇒  I1, I2 위반
+  - lifecycle #6 의 emits Advanced: Advanced 을(를) 내보내지 않음  ⇒  I1, I2 위반
+  - lifecycle #7 의 emits Advanced: Advanced 을(를) 내보내지 않음  ⇒  I1, I2 위반
+  - lifecycle #8 의 emits Advanced: Advanced 을(를) 내보내지 않음  ⇒  I1, I2 위반
+  - lifecycle #9 의 emits Advanced: Advanced 을(를) 내보내지 않음  ⇒  I1, I2 위반
+  - lifecycle #10 의 emits Advanced: Advanced 을(를) 내보내지 않음  ⇒  I1, I2 위반
+  - lifecycle #11 의 emits Advanced: Advanced 을(를) 내보내지 않음  ⇒  I1, I2 위반
+  - lifecycle #13 의 emits Advanced: Advanced 을(를) 내보내지 않음  ⇒  I1, I2 위반
+  - lifecycle #14 의 emits Advanced: Advanced 을(를) 내보내지 않음  ⇒  I1, I2 위반
+  - lifecycle #15 의 emits Advanced: Advanced 을(를) 내보내지 않음  ⇒  I1, I2 위반
+  - lifecycle #16 의 emits Advanced: Advanced 을(를) 내보내지 않음  ⇒  I1, I2 위반
+  - lifecycle #1 의 다음 상태: P2 → P1  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #1 의 다음 상태: P2 → P3  ⇒  I1, I2 위반
+  - lifecycle #1 의 다음 상태: P2 → P4  ⇒  I1, I2 위반
+  - lifecycle #1 의 다음 상태: P2 → P5  ⇒  I1, I2 위반
+  - lifecycle #1 의 다음 상태: P2 → P6  ⇒  I1, I2 위반
+  - lifecycle #1 의 다음 상태: P2 → P7  ⇒  I1, I2 위반
+  - lifecycle #1 의 다음 상태: P2 → P8  ⇒  I1, I2 위반
+  - lifecycle #1 의 다음 상태: P2 → P9  ⇒  I1, I2 위반
+  - lifecycle #1 의 다음 상태: P2 → P10  ⇒  lifecycle #2, lifecycle #3, lifecycle #4, lifecycle #5, lifecycle #6, lifecycle #7, lifecycle #8, lifecycle #9 위반
+  - lifecycle #1 의 다음 상태: P2 → P11  ⇒  I1, I2 위반
+  - lifecycle #1 의 다음 상태: P2 → P12  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #1 의 다음 상태: P2 → P13  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #1 의 다음 상태: P2 → P14  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #1 의 다음 상태: P2 → P15  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #1 의 다음 상태: P2 → Finished  ⇒  I2 위반
+  - lifecycle #2 의 다음 상태: P3 → P1  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #2 의 다음 상태: P3 → P2  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #2 의 다음 상태: P3 → P4  ⇒  I1, I2 위반
+  - lifecycle #2 의 다음 상태: P3 → P5  ⇒  I1, I2 위반
+  - lifecycle #2 의 다음 상태: P3 → P6  ⇒  I1, I2 위반
+  - lifecycle #2 의 다음 상태: P3 → P7  ⇒  I1, I2 위반
+  - lifecycle #2 의 다음 상태: P3 → P8  ⇒  I1, I2 위반
+  - lifecycle #2 의 다음 상태: P3 → P9  ⇒  I1, I2 위반
+  - lifecycle #2 의 다음 상태: P3 → P10  ⇒  I1, I2 위반
+  - lifecycle #2 의 다음 상태: P3 → P11  ⇒  lifecycle #10, lifecycle #3, lifecycle #4, lifecycle #5, lifecycle #6, lifecycle #7, lifecycle #8, lifecycle #9 위반
+  - lifecycle #2 의 다음 상태: P3 → P12  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #2 의 다음 상태: P3 → P13  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #2 의 다음 상태: P3 → P14  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #2 의 다음 상태: P3 → P15  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #2 의 다음 상태: P3 → Finished  ⇒  I2 위반
+  - lifecycle #3 의 다음 상태: P4 → P1  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #3 의 다음 상태: P4 → P2  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #3 의 다음 상태: P4 → P3  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #3 의 다음 상태: P4 → P5  ⇒  I1, I2 위반
+  - lifecycle #3 의 다음 상태: P4 → P6  ⇒  I1, I2 위반
+  - lifecycle #3 의 다음 상태: P4 → P7  ⇒  I1, I2 위반
+  - lifecycle #3 의 다음 상태: P4 → P8  ⇒  I1, I2 위반
+  - lifecycle #3 의 다음 상태: P4 → P9  ⇒  I1, I2 위반
+  - lifecycle #3 의 다음 상태: P4 → P10  ⇒  I1, I2 위반
+  - lifecycle #3 의 다음 상태: P4 → P11  ⇒  I1, I2 위반
+  - lifecycle #3 의 다음 상태: P4 → P12  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #3 의 다음 상태: P4 → P13  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #3 의 다음 상태: P4 → P14  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #3 의 다음 상태: P4 → P15  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #3 의 다음 상태: P4 → Finished  ⇒  I2 위반
+  - lifecycle #4 의 다음 상태: P5 → P1  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #4 의 다음 상태: P5 → P2  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #4 의 다음 상태: P5 → P3  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #4 의 다음 상태: P5 → P4  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #4 의 다음 상태: P5 → P6  ⇒  I1, I2 위반
+  - lifecycle #4 의 다음 상태: P5 → P7  ⇒  I1, I2 위반
+  - lifecycle #4 의 다음 상태: P5 → P8  ⇒  I1, I2 위반
+  - lifecycle #4 의 다음 상태: P5 → P9  ⇒  I1, I2 위반
+  - lifecycle #4 의 다음 상태: P5 → P10  ⇒  I1, I2 위반
+  - lifecycle #4 의 다음 상태: P5 → P11  ⇒  I1, I2 위반
+  - lifecycle #4 의 다음 상태: P5 → P12  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #4 의 다음 상태: P5 → P13  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #4 의 다음 상태: P5 → P14  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #4 의 다음 상태: P5 → P15  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #4 의 다음 상태: P5 → Finished  ⇒  I2 위반
+  - lifecycle #5 의 다음 상태: P6 → P1  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #5 의 다음 상태: P6 → P2  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #5 의 다음 상태: P6 → P3  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #5 의 다음 상태: P6 → P4  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #5 의 다음 상태: P6 → P5  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #5 의 다음 상태: P6 → P7  ⇒  I1, I2 위반
+  - lifecycle #5 의 다음 상태: P6 → P8  ⇒  I1, I2 위반
+  - lifecycle #5 의 다음 상태: P6 → P9  ⇒  I1, I2 위반
+  - lifecycle #5 의 다음 상태: P6 → P10  ⇒  I1, I2 위반
+  - lifecycle #5 의 다음 상태: P6 → P11  ⇒  I1, I2 위반
+  - lifecycle #5 의 다음 상태: P6 → P12  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #5 의 다음 상태: P6 → P13  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #5 의 다음 상태: P6 → P14  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #5 의 다음 상태: P6 → P15  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #5 의 다음 상태: P6 → Finished  ⇒  I2 위반
+  - lifecycle #6 의 다음 상태: P7 → P1  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #6 의 다음 상태: P7 → P2  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #6 의 다음 상태: P7 → P3  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #6 의 다음 상태: P7 → P4  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #6 의 다음 상태: P7 → P5  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #6 의 다음 상태: P7 → P6  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #6 의 다음 상태: P7 → P8  ⇒  I1, I2 위반
+  - lifecycle #6 의 다음 상태: P7 → P9  ⇒  I1, I2 위반
+  - lifecycle #6 의 다음 상태: P7 → P10  ⇒  I1, I2 위반
+  - lifecycle #6 의 다음 상태: P7 → P11  ⇒  I1, I2 위반
+  - lifecycle #6 의 다음 상태: P7 → P12  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #6 의 다음 상태: P7 → P13  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #6 의 다음 상태: P7 → P14  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #6 의 다음 상태: P7 → P15  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #6 의 다음 상태: P7 → Finished  ⇒  I2 위반
+  - lifecycle #7 의 다음 상태: P8 → P1  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #7 의 다음 상태: P8 → P2  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #7 의 다음 상태: P8 → P3  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #7 의 다음 상태: P8 → P4  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #7 의 다음 상태: P8 → P5  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #7 의 다음 상태: P8 → P6  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #7 의 다음 상태: P8 → P7  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #7 의 다음 상태: P8 → P9  ⇒  I1, I2 위반
+  - lifecycle #7 의 다음 상태: P8 → P10  ⇒  I1, I2 위반
+  - lifecycle #7 의 다음 상태: P8 → P11  ⇒  I1, I2 위반
+  - lifecycle #7 의 다음 상태: P8 → P12  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #7 의 다음 상태: P8 → P13  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #7 의 다음 상태: P8 → P14  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #7 의 다음 상태: P8 → P15  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #7 의 다음 상태: P8 → Finished  ⇒  I2 위반
+  - lifecycle #8 의 다음 상태: P9 → P1  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #8 의 다음 상태: P9 → P2  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #8 의 다음 상태: P9 → P3  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #8 의 다음 상태: P9 → P4  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #8 의 다음 상태: P9 → P5  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #8 의 다음 상태: P9 → P6  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #8 의 다음 상태: P9 → P7  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #8 의 다음 상태: P9 → P8  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #8 의 다음 상태: P9 → P10  ⇒  I1, I2 위반
+  - lifecycle #8 의 다음 상태: P9 → P11  ⇒  I1, I2 위반
+  - lifecycle #8 의 다음 상태: P9 → P12  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #8 의 다음 상태: P9 → P13  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #8 의 다음 상태: P9 → P14  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #8 의 다음 상태: P9 → P15  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #8 의 다음 상태: P9 → Finished  ⇒  I2 위반
+  - lifecycle #9 의 다음 상태: P10 → P1  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #9 의 다음 상태: P10 → P2  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #9 의 다음 상태: P10 → P3  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #9 의 다음 상태: P10 → P4  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #9 의 다음 상태: P10 → P5  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #9 의 다음 상태: P10 → P6  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #9 의 다음 상태: P10 → P7  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #9 의 다음 상태: P10 → P8  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #9 의 다음 상태: P10 → P9  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #9 의 다음 상태: P10 → P11  ⇒  I1, I2 위반
+  - lifecycle #9 의 다음 상태: P10 → P12  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #9 의 다음 상태: P10 → P13  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #9 의 다음 상태: P10 → P14  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #9 의 다음 상태: P10 → P15  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #9 의 다음 상태: P10 → Finished  ⇒  I2 위반
+  - lifecycle #10 의 다음 상태: P11 → P1  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #10 의 다음 상태: P11 → P2  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #10 의 다음 상태: P11 → P3  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #10 의 다음 상태: P11 → P4  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #10 의 다음 상태: P11 → P5  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #10 의 다음 상태: P11 → P6  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #10 의 다음 상태: P11 → P7  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #10 의 다음 상태: P11 → P8  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #10 의 다음 상태: P11 → P9  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #10 의 다음 상태: P11 → P10  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #10 의 다음 상태: P11 → P12  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #10 의 다음 상태: P11 → P13  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #10 의 다음 상태: P11 → P14  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #10 의 다음 상태: P11 → P15  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #10 의 다음 상태: P11 → Finished  ⇒  I2 위반
+  - lifecycle #11 의 다음 상태: P12 → P1  ⇒  I1, I2 위반
+  - lifecycle #11 의 다음 상태: P12 → P2  ⇒  lifecycle #13, lifecycle #14, lifecycle #15, lifecycle #16 위반
+  - lifecycle #11 의 다음 상태: P12 → P3  ⇒  lifecycle #13, lifecycle #14, lifecycle #15, lifecycle #16 위반
+  - lifecycle #11 의 다음 상태: P12 → P4  ⇒  I1, I2 위반
+  - lifecycle #11 의 다음 상태: P12 → P5  ⇒  I1, I2 위반
+  - lifecycle #11 의 다음 상태: P12 → P6  ⇒  lifecycle #13, lifecycle #14, lifecycle #15, lifecycle #16 위반
+  - lifecycle #11 의 다음 상태: P12 → P7  ⇒  lifecycle #13, lifecycle #14, lifecycle #15, lifecycle #16 위반
+  - lifecycle #11 의 다음 상태: P12 → P8  ⇒  I1, I2 위반
+  - lifecycle #11 의 다음 상태: P12 → P9  ⇒  lifecycle #13, lifecycle #14, lifecycle #15, lifecycle #16 위반
+  - lifecycle #11 의 다음 상태: P12 → P10  ⇒  lifecycle #13, lifecycle #14, lifecycle #15, lifecycle #16 위반
+  - lifecycle #11 의 다음 상태: P12 → P11  ⇒  lifecycle #13, lifecycle #14, lifecycle #15, lifecycle #16 위반
+  - lifecycle #11 의 다음 상태: P12 → P13  ⇒  I1, I2 위반
+  - lifecycle #11 의 다음 상태: P12 → P14  ⇒  I1, I2 위반
+  - lifecycle #11 의 다음 상태: P12 → P15  ⇒  I1, I2 위반
+  - lifecycle #11 의 다음 상태: P12 → Finished  ⇒  I2 위반
+  - lifecycle #12 의 다음 상태: Finished → P1  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #12 의 다음 상태: Finished → P2  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #12 의 다음 상태: Finished → P3  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #12 의 다음 상태: Finished → P4  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #12 의 다음 상태: Finished → P5  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #12 의 다음 상태: Finished → P6  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #12 의 다음 상태: Finished → P7  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #12 의 다음 상태: Finished → P8  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #12 의 다음 상태: Finished → P9  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #12 의 다음 상태: Finished → P10  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #12 의 다음 상태: Finished → P11  ⇒  lifecycle #17 위반
+  - lifecycle #12 의 다음 상태: Finished → P12  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #12 의 다음 상태: Finished → P13  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #12 의 다음 상태: Finished → P14  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #12 의 다음 상태: Finished → P15  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #13 의 다음 상태: P13 → P1  ⇒  I1, I2 위반
+  - lifecycle #13 의 다음 상태: P13 → P2  ⇒  I1, I2 위반
+  - lifecycle #13 의 다음 상태: P13 → P3  ⇒  lifecycle #14, lifecycle #15, lifecycle #16 위반
+  - lifecycle #13 의 다음 상태: P13 → P4  ⇒  lifecycle #14, lifecycle #15, lifecycle #16 위반
+  - lifecycle #13 의 다음 상태: P13 → P5  ⇒  I1, I2 위반
+  - lifecycle #13 의 다음 상태: P13 → P6  ⇒  I1, I2 위반
+  - lifecycle #13 의 다음 상태: P13 → P7  ⇒  lifecycle #14, lifecycle #15, lifecycle #16 위반
+  - lifecycle #13 의 다음 상태: P13 → P8  ⇒  lifecycle #14, lifecycle #15, lifecycle #16 위반
+  - lifecycle #13 의 다음 상태: P13 → P9  ⇒  I1, I2 위반
+  - lifecycle #13 의 다음 상태: P13 → P10  ⇒  lifecycle #14, lifecycle #15, lifecycle #16 위반
+  - lifecycle #13 의 다음 상태: P13 → P11  ⇒  lifecycle #14, lifecycle #15, lifecycle #16 위반
+  - lifecycle #13 의 다음 상태: P13 → P12  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #13 의 다음 상태: P13 → P14  ⇒  I1, I2 위반
+  - lifecycle #13 의 다음 상태: P13 → P15  ⇒  I1, I2 위반
+  - lifecycle #13 의 다음 상태: P13 → Finished  ⇒  I2 위반
+  - lifecycle #14 의 다음 상태: P14 → P1  ⇒  I1, I2 위반
+  - lifecycle #14 의 다음 상태: P14 → P2  ⇒  I1, I2 위반
+  - lifecycle #14 의 다음 상태: P14 → P3  ⇒  I1, I2 위반
+  - lifecycle #14 의 다음 상태: P14 → P4  ⇒  lifecycle #15, lifecycle #16 위반
+  - lifecycle #14 의 다음 상태: P14 → P5  ⇒  lifecycle #15, lifecycle #16 위반
+  - lifecycle #14 의 다음 상태: P14 → P6  ⇒  I1, I2 위반
+  - lifecycle #14 의 다음 상태: P14 → P7  ⇒  I1, I2 위반
+  - lifecycle #14 의 다음 상태: P14 → P8  ⇒  lifecycle #15, lifecycle #16 위반
+  - lifecycle #14 의 다음 상태: P14 → P9  ⇒  lifecycle #15, lifecycle #16 위반
+  - lifecycle #14 의 다음 상태: P14 → P10  ⇒  I1, I2 위반
+  - lifecycle #14 의 다음 상태: P14 → P11  ⇒  lifecycle #15, lifecycle #16 위반
+  - lifecycle #14 의 다음 상태: P14 → P12  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #14 의 다음 상태: P14 → P13  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #14 의 다음 상태: P14 → P15  ⇒  I1, I2 위반
+  - lifecycle #14 의 다음 상태: P14 → Finished  ⇒  I2 위반
+  - lifecycle #15 의 다음 상태: P15 → P1  ⇒  I1, I2 위반
+  - lifecycle #15 의 다음 상태: P15 → P2  ⇒  I1, I2 위반
+  - lifecycle #15 의 다음 상태: P15 → P3  ⇒  I1, I2 위반
+  - lifecycle #15 의 다음 상태: P15 → P4  ⇒  I1, I2 위반
+  - lifecycle #15 의 다음 상태: P15 → P5  ⇒  lifecycle #16 위반
+  - lifecycle #15 의 다음 상태: P15 → P6  ⇒  lifecycle #16 위반
+  - lifecycle #15 의 다음 상태: P15 → P7  ⇒  I1, I2 위반
+  - lifecycle #15 의 다음 상태: P15 → P8  ⇒  I1, I2 위반
+  - lifecycle #15 의 다음 상태: P15 → P9  ⇒  lifecycle #16 위반
+  - lifecycle #15 의 다음 상태: P15 → P10  ⇒  lifecycle #16 위반
+  - lifecycle #15 의 다음 상태: P15 → P11  ⇒  I1, I2 위반
+  - lifecycle #15 의 다음 상태: P15 → P12  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #15 의 다음 상태: P15 → P13  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #15 의 다음 상태: P15 → P14  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #15 의 다음 상태: P15 → Finished  ⇒  I2 위반
+  - lifecycle #16 의 다음 상태: P1 → P2  ⇒  I1, I2 위반
+  - lifecycle #16 의 다음 상태: P1 → P3  ⇒  I1, I2 위반
+  - lifecycle #16 의 다음 상태: P1 → P4  ⇒  I1, I2 위반
+  - lifecycle #16 의 다음 상태: P1 → P5  ⇒  I1, I2 위반
+  - lifecycle #16 의 다음 상태: P1 → P8  ⇒  I1, I2 위반
+  - lifecycle #16 의 다음 상태: P1 → P9  ⇒  I1, I2 위반
+  - lifecycle #16 의 다음 상태: P1 → P12  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #16 의 다음 상태: P1 → P13  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #16 의 다음 상태: P1 → P14  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #16 의 다음 상태: P1 → P15  ⇒  I1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #16 의 다음 상태: P1 → Finished  ⇒  I2 위반
+  - lifecycle #11, #12 의 조건: 조건을 뒤집음  ⇒  I2 위반
+  - lifecycle #1 의 칸 P1, Tick: 무시(ignored)로 바꿈  ⇒  lifecycle #10, lifecycle #11, lifecycle #12, lifecycle #13, lifecycle #14, lifecycle #15, lifecycle #16, lifecycle #17, lifecycle #2, lifecycle #3, lifecycle #4, lifecycle #5, lifecycle #6, lifecycle #7, lifecycle #8, lifecycle #9 위반
+  - lifecycle #2 의 칸 P2, Tick: 무시(ignored)로 바꿈  ⇒  lifecycle #10, lifecycle #11, lifecycle #12, lifecycle #13, lifecycle #14, lifecycle #15, lifecycle #16, lifecycle #17, lifecycle #3, lifecycle #4, lifecycle #5, lifecycle #6, lifecycle #7, lifecycle #8, lifecycle #9 위반
+  - lifecycle #3 의 칸 P3, Tick: 무시(ignored)로 바꿈  ⇒  lifecycle #10, lifecycle #11, lifecycle #12, lifecycle #13, lifecycle #14, lifecycle #15, lifecycle #16, lifecycle #17, lifecycle #4, lifecycle #5, lifecycle #6, lifecycle #7, lifecycle #8, lifecycle #9 위반
+  - lifecycle #4 의 칸 P4, Tick: 무시(ignored)로 바꿈  ⇒  lifecycle #10, lifecycle #11, lifecycle #12, lifecycle #13, lifecycle #14, lifecycle #15, lifecycle #16, lifecycle #17, lifecycle #5, lifecycle #6, lifecycle #7, lifecycle #8, lifecycle #9 위반
+  - lifecycle #5 의 칸 P5, Tick: 무시(ignored)로 바꿈  ⇒  lifecycle #10, lifecycle #11, lifecycle #12, lifecycle #13, lifecycle #14, lifecycle #15, lifecycle #16, lifecycle #17, lifecycle #6, lifecycle #7, lifecycle #8, lifecycle #9 위반
+  - lifecycle #6 의 칸 P6, Tick: 무시(ignored)로 바꿈  ⇒  lifecycle #10, lifecycle #11, lifecycle #12, lifecycle #13, lifecycle #14, lifecycle #15, lifecycle #16, lifecycle #17, lifecycle #7, lifecycle #8, lifecycle #9 위반
+  - lifecycle #7 의 칸 P7, Tick: 무시(ignored)로 바꿈  ⇒  lifecycle #10, lifecycle #11, lifecycle #12, lifecycle #13, lifecycle #14, lifecycle #15, lifecycle #16, lifecycle #17, lifecycle #8, lifecycle #9 위반
+  - lifecycle #8 의 칸 P8, Tick: 무시(ignored)로 바꿈  ⇒  lifecycle #10, lifecycle #11, lifecycle #12, lifecycle #13, lifecycle #14, lifecycle #15, lifecycle #16, lifecycle #17, lifecycle #9 위반
+  - lifecycle #9 의 칸 P9, Tick: 무시(ignored)로 바꿈  ⇒  lifecycle #10, lifecycle #11, lifecycle #12, lifecycle #13, lifecycle #14, lifecycle #15, lifecycle #16, lifecycle #17 위반
+  - lifecycle #10 의 칸 P10, Tick: 무시(ignored)로 바꿈  ⇒  lifecycle #11, lifecycle #12, lifecycle #13, lifecycle #14, lifecycle #15, lifecycle #16, lifecycle #17 위반
+  - lifecycle #11 의 칸 P11, Tick: 무시(ignored)로 바꿈  ⇒  lifecycle #13, lifecycle #14, lifecycle #15, lifecycle #16, lifecycle #17 위반
+  - lifecycle #13 의 칸 P12, Tick: 무시(ignored)로 바꿈  ⇒  lifecycle #12, lifecycle #14, lifecycle #15, lifecycle #16, lifecycle #17 위반
+  - lifecycle #14 의 칸 P13, Tick: 무시(ignored)로 바꿈  ⇒  lifecycle #12, lifecycle #15, lifecycle #16, lifecycle #17 위반
+  - lifecycle #15 의 칸 P14, Tick: 무시(ignored)로 바꿈  ⇒  lifecycle #12, lifecycle #16, lifecycle #17 위반
+  - lifecycle #16 의 칸 P15, Tick: 무시(ignored)로 바꿈  ⇒  lifecycle #12, lifecycle #17 위반
+
+이미 답한 변이 0개  (examples 가 배제합니다)
+
+사람이 답해야 하는 질문 19개
+
+  질문 1 / 19     대상: lifecycle #1 의 emits SaidNumber
+    시나리오 : Tick(g1)      [g1 의 주문 내용: ]
+    현재 진술: g1: P1 → P2, emits Advanced(g1), SaidNumber(g1)  (lifecycle #1)
+    변이     : g1: P1 → P2, emits Advanced(g1)  (lifecycle #1)      (SaidNumber 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 2 / 19     대상: lifecycle #2 의 emits SaidNumber
+    시나리오 : Tick(g1) → Tick(g1)      [g1 의 주문 내용: ]
+    현재 진술: g1: P2 → P3, emits Advanced(g1), SaidNumber(g1)  (lifecycle #2)
+    변이     : g1: P2 → P3, emits Advanced(g1)  (lifecycle #2)      (SaidNumber 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 3 / 19     대상: lifecycle #3 의 emits SaidFizz
+    시나리오 : Tick(g1) → Tick(g1) → Tick(g1)      [g1 의 주문 내용: ]
+    현재 진술: g1: P3 → P4, emits Advanced(g1), SaidFizz(g1)  (lifecycle #3)
+    변이     : g1: P3 → P4, emits Advanced(g1)  (lifecycle #3)      (SaidFizz 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 4 / 19     대상: lifecycle #4 의 emits SaidNumber
+    시나리오 : Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1)      [g1 의 주문 내용: ]
+    현재 진술: g1: P4 → P5, emits Advanced(g1), SaidNumber(g1)  (lifecycle #4)
+    변이     : g1: P4 → P5, emits Advanced(g1)  (lifecycle #4)      (SaidNumber 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 5 / 19     대상: lifecycle #5 의 emits SaidBuzz
+    시나리오 : Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1)      [g1 의 주문 내용: ]
+    현재 진술: g1: P5 → P6, emits Advanced(g1), SaidBuzz(g1)  (lifecycle #5)
+    변이     : g1: P5 → P6, emits Advanced(g1)  (lifecycle #5)      (SaidBuzz 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 6 / 19     대상: lifecycle #6 의 emits SaidFizz
+    시나리오 : Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1)      [g1 의 주문 내용: ]
+    현재 진술: g1: P6 → P7, emits Advanced(g1), SaidFizz(g1)  (lifecycle #6)
+    변이     : g1: P6 → P7, emits Advanced(g1)  (lifecycle #6)      (SaidFizz 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 7 / 19     대상: lifecycle #7 의 emits SaidNumber
+    시나리오 : Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1)      [g1 의 주문 내용: ]
+    현재 진술: g1: P7 → P8, emits Advanced(g1), SaidNumber(g1)  (lifecycle #7)
+    변이     : g1: P7 → P8, emits Advanced(g1)  (lifecycle #7)      (SaidNumber 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 8 / 19     대상: lifecycle #8 의 emits SaidNumber
+    시나리오 : Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1)      [g1 의 주문 내용: ]
+    현재 진술: g1: P8 → P9, emits Advanced(g1), SaidNumber(g1)  (lifecycle #8)
+    변이     : g1: P8 → P9, emits Advanced(g1)  (lifecycle #8)      (SaidNumber 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 9 / 19     대상: lifecycle #9 의 emits SaidFizz
+    시나리오 : Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1)      [g1 의 주문 내용: ]
+    현재 진술: g1: P9 → P10, emits Advanced(g1), SaidFizz(g1)  (lifecycle #9)
+    변이     : g1: P9 → P10, emits Advanced(g1)  (lifecycle #9)      (SaidFizz 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 10 / 19     대상: lifecycle #10 의 emits SaidBuzz
+    시나리오 : Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1)      [g1 의 주문 내용: ]
+    현재 진술: g1: P10 → P11, emits Advanced(g1), SaidBuzz(g1)  (lifecycle #10)
+    변이     : g1: P10 → P11, emits Advanced(g1)  (lifecycle #10)      (SaidBuzz 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 11 / 19     대상: lifecycle #11 의 emits SaidNumber
+    시나리오 : Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1)      [g1 의 주문 내용: ]
+    현재 진술: g1: P11 → P12, emits Advanced(g1), SaidNumber(g1)  (lifecycle #11)
+    변이     : g1: P11 → P12, emits Advanced(g1)  (lifecycle #11)      (SaidNumber 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 12 / 19     대상: lifecycle #13 의 emits SaidFizz
+    시나리오 : Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1)      [g1 의 주문 내용: ]
+    현재 진술: g1: P12 → P13, emits Advanced(g1), SaidFizz(g1)  (lifecycle #13)
+    변이     : g1: P12 → P13, emits Advanced(g1)  (lifecycle #13)      (SaidFizz 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 13 / 19     대상: lifecycle #14 의 emits SaidNumber
+    시나리오 : Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1)      [g1 의 주문 내용: ]
+    현재 진술: g1: P13 → P14, emits Advanced(g1), SaidNumber(g1)  (lifecycle #14)
+    변이     : g1: P13 → P14, emits Advanced(g1)  (lifecycle #14)      (SaidNumber 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 14 / 19     대상: lifecycle #15 의 emits SaidNumber
+    시나리오 : Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1)      [g1 의 주문 내용: ]
+    현재 진술: g1: P14 → P15, emits Advanced(g1), SaidNumber(g1)  (lifecycle #15)
+    변이     : g1: P14 → P15, emits Advanced(g1)  (lifecycle #15)      (SaidNumber 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 15 / 19     대상: lifecycle #16 의 emits SaidFizzBuzz
+    시나리오 : Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1)      [g1 의 주문 내용: ]
+    현재 진술: g1: P15 → P1, emits Advanced(g1), SaidFizzBuzz(g1)  (lifecycle #16)
+    변이     : g1: P15 → P1, emits Advanced(g1)  (lifecycle #16)      (SaidFizzBuzz 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 16 / 19     대상: lifecycle #16 의 다음 상태
+    시나리오 : Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1)      [g1 의 주문 내용: ]
+    현재 진술: g1: P15 → P1, emits Advanced(g1), SaidFizzBuzz(g1)  (lifecycle #16)
+    변이     : g1: P15 → P6, emits Advanced(g1), SaidFizzBuzz(g1)  (lifecycle #16)      (P1 → P6)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 17 / 19     대상: lifecycle #16 의 다음 상태
+    시나리오 : Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1)      [g1 의 주문 내용: ]
+    현재 진술: g1: P15 → P1, emits Advanced(g1), SaidFizzBuzz(g1)  (lifecycle #16)
+    변이     : g1: P15 → P7, emits Advanced(g1), SaidFizzBuzz(g1)  (lifecycle #16)      (P1 → P7)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 18 / 19     대상: lifecycle #16 의 다음 상태
+    시나리오 : Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1)      [g1 의 주문 내용: ]
+    현재 진술: g1: P15 → P1, emits Advanced(g1), SaidFizzBuzz(g1)  (lifecycle #16)
+    변이     : g1: P15 → P10, emits Advanced(g1), SaidFizzBuzz(g1)  (lifecycle #16)      (P1 → P10)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 19 / 19     대상: lifecycle #16 의 다음 상태
+    시나리오 : Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1)      [g1 의 주문 내용: ]
+    현재 진술: g1: P15 → P1, emits Advanced(g1), SaidFizzBuzz(g1)  (lifecycle #16)
+    변이     : g1: P15 → P11, emits Advanced(g1), SaidFizzBuzz(g1)  (lifecycle #16)      (P1 → P11)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+$ cd b-twisted && python3 goethe.py test play.goethe --world fizz.world --impl play_service_buggy.py
+종료 코드: 1
+걸린 시간: 0.4초
+구현 play_service_buggy.py 을(를) 기능 PlayFizzBuzz 와(과) 대조
+
+불일치 발견  (가장 짧은 반례, 사건 10개)
+  시나리오          : Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1) → Tick(g1)
+  진술이 요구하는 것: g1: P10 → P11, emits Advanced(g1), SaidBuzz(g1)  (lifecycle #10)
+  구현이 한 것      : emits Advanced(g1), SaidNumber(g1)
+
+결과: 실패. 증거를 기록하지 않았습니다.
+
+$ cd b-twisted && python3 goethe.py test play.goethe --world fizz.world --impl play_service.py
+종료 코드: 0
+걸린 시간: 1.6초
+구현 play_service.py 을(를) 기능 PlayFizzBuzz 와(과) 대조
+
+  전수 대조  : 도달 가능한 상태 102개 × 모든 사건 = 102건
+  무작위 실행: 2000회 × 최대 60걸음 = 120000건
+  위임 D1(예약 사건의 순서)은 순서를 무시하고 비교했습니다
+
+결과: 통과. 'tested 120102 cases' 증거를 구현 해시 a7a4f0b1f407 에 묶어 기록했습니다.
+
+$ cd b-twisted && python3 goethe.py audit play.goethe --world fizz.world
+종료 코드: 1
+걸린 시간: 1.7초
+감사 보고: PlayFizzBuzz   진술 해시 f8dfa4965987   unapproved
+
+  문장      요구                상태  달성한 증거
+  lifecycle checked, tested     충족  [checked up to fizz_small; tested 120102 cases, play_service.py@a7a4f0b1f407]
+  I1        checked, tested     충족  [checked up to fizz_small; tested 120102 cases, play_service.py@a7a4f0b1f407]
+  I2        checked, tested     충족  [checked up to fizz_small; tested 120102 cases, play_service.py@a7a4f0b1f407]
+
+신뢰 목록
+  가정 0개: 
+  위임 0개: 
+  관할 밖 1개: O1
+  다른 기능에 넘긴 칸 0개: 
+  이 기능 밖의 문장에 기댄 것 0개 (확인하지 않음): 
+
+  주의  승인되지 않은 진술입니다.
+
+결과: 실패. 승인되지 않은 진술입니다.

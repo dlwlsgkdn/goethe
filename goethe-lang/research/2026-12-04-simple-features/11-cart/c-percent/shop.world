@@ -1,0 +1,5 @@
+-- 정률 쿠폰(10%, 최소 2만 원)을 쓴 장바구니 하나를 둔다. 진술의 discount 는 Fixed 만 고른다.
+world shop_small
+  product A: price 10000
+  coupon p1: kind Percent, amount 0, rate 10, min_order 20000
+  cart c1: coupon p1, A x 1, A x 1, A x 1

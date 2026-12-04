@@ -1,0 +1,12 @@
+vocabulary Calc                                owner: human
+-- 시도: 요청에 두 수를 실어 보내고 결과를 그 합으로 둔다.
+
+type Number is integer
+
+entity Calculator
+  result : Number
+  state  : one of Ready, Done
+
+event AddRequested(calculator, x, y)
+event Added(calculator, x, y)
+  effect: calculator result becomes x + y

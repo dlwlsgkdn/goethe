@@ -1,0 +1,8 @@
+# 시도: 동전과 거스름돈의 금액을 사건에 싣는다
+a-natural check vend.goethe --world vending.world
+# 우회: 동전마다 사건, 거스름돈은 수 필드, 가격에 이르면 동전을 받지 않음
+b-twisted check vend.goethe --world vending.world
+b-twisted questions vend.goethe --world vending.world
+b-twisted test vend.goethe --world vending.world --impl vend_service_buggy.py
+b-twisted test vend.goethe --world vending.world --impl vend_service.py
+b-twisted audit vend.goethe --world vending.world

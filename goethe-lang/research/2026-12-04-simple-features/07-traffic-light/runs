@@ -1,0 +1,9 @@
+# 요구 그대로: 바깥 시계의 Tick 을 받는다
+a-natural check cycle.goethe --world light.world
+a-natural questions cycle.goethe --world light.world
+a-natural test cycle.goethe --world light.world --impl light_service_buggy.py
+a-natural test cycle.goethe --world light.world --impl light_service.py
+a-natural audit cycle.goethe --world light.world
+# 시도: Tick 을 진술의 타이머로, 색마다의 시간을 within 으로. 타이머는 'at most <n> in total' 이 있어야 한다
+b-timer check cycle.goethe --world light.world
+b-timer check cycle3.goethe --world light.world

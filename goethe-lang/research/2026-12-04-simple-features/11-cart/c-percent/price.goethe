@@ -1,0 +1,39 @@
+feature PriceCart                               uses Shop
+unapproved
+
+assumes
+  none
+
+observes
+  received : Checkout
+  emitted  : TotalComputed
+  state    : Cart.state, Cart.payable
+
+lifecycle Cart.state                            resting: Open, Priced
+  | # | in     | on       | when   | next   | emits         |
+  | 1 | Open   | Checkout | always | Priced | TotalComputed |
+  | 2 | Priced | Checkout | ignored |
+  requires checked, tested
+
+always
+  I1  for every cart in carts: discount(cart) at most subtotal(cart)
+      requires checked, tested
+  I2  for every cart in carts in Priced: cart.payable equals payable_of(cart)
+      requires checked, tested
+  I3  for every cart in carts in Open: cart.payable equals 0
+      requires checked, tested
+  I4  for every cart in carts: whenever subtotal(cart) at least 50000: shipping(cart) equals 0
+      requires checked, tested
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  O1  shipping fee of 3000 won and whether free shipping looks at the total before the discount: assumed, not given in the request
+  O2  percentage coupons: cannot be written without multiplication and division

@@ -1,0 +1,19 @@
+# 시도: 값의 목록을 넣기와 꺼내기가 바꾼다
+a-natural check stack.goethe --world box.world
+# 우회의 첫 판: 스택과 큐가 한 범위를 쓰고, size 를 적지 않음
+b0-shared-world check stack.goethe --world box.world
+b0-shared-world check queue.goethe --world box.world
+# 우회의 둘째 판: 한 범위에 size 와 state 를 모두 적음
+b1-shared-world-state check stack.goethe --world box.world
+b1-shared-world-state check queue.goethe --world box.world
+# 우회: 개수만, 용량을 범위에. 스택과 큐의 범위를 나눔
+b-twisted check stack.goethe --world stack.world
+b-twisted questions stack.goethe --world stack.world
+b-twisted test stack.goethe --world stack.world --impl stack_service_buggy_empty.py
+b-twisted test stack.goethe --world stack.world --impl stack_service_fifo.py
+b-twisted test stack.goethe --world stack.world --impl stack_service.py
+b-twisted audit stack.goethe --world stack.world
+b-twisted check queue.goethe --world queue.world
+b-twisted questions queue.goethe --world queue.world
+b-twisted test queue.goethe --world queue.world --impl queue_service.py
+b-twisted audit queue.goethe --world queue.world

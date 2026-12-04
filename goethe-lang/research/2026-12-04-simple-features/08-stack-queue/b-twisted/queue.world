@@ -1,0 +1,2 @@
+world queue_small
+  queue q1: capacity 3

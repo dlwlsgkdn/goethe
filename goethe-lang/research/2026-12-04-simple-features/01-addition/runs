@@ -1,0 +1,13 @@
+# 시도 1: 요청에 두 수를 싣고 결과를 대입한다
+a-natural check add.goethe --world calc.world
+# 시도 2: 대입 대신 늘림으로, 두 수는 사건의 인자로. 불변식은 수를 쓰지 않는 것으로 줄였다
+a2-natural-increase check add.goethe --world calc.world
+# 우회: 두 수를 범위의 정적 필드로
+b-twisted check add.goethe --world calc.world
+b-twisted questions add.goethe --world calc.world
+b-twisted test add.goethe --world calc.world --impl add_service_buggy.py
+b-twisted test add.goethe --world calc.world --impl add_service_buggy_large.py
+b-twisted test add.goethe --world calc.world --impl add_service.py
+b-twisted audit add.goethe --world calc.world
+# 음수를 범위에 적어 본다
+c-negative check add.goethe --world calc.world

@@ -1,0 +1,50 @@
+feature SellDrink                               uses Vending
+unapproved
+
+assumes
+  none
+
+observes
+  received : Insert100, Insert500, Insert1000, Buy, Return
+  emitted  : Credited100, Credited500, Credited1000, CoinRejected, Vended, BuyRefused, ChangeGiven, CreditReturned, CreditCleared, ChangeReset
+  state    : Machine.state, Machine.credit, Machine.change
+
+lifecycle Machine.state                         resting: Idle, Paying
+  | #  | in     | on         | when                                     | next   | emits                              |
+  | 1  | Idle   | Insert100  | always                                   | Paying | Credited100, ChangeReset           |
+  | 2  | Idle   | Insert500  | always                                   | Paying | Credited500, ChangeReset           |
+  | 3  | Idle   | Insert1000 | always                                   | Paying | Credited1000, ChangeReset          |
+  | 4  | Idle   | Buy        | always                                   | Idle   | BuyRefused                         |
+  | 5  | Idle   | Return     | ignored |
+  | 6  | Paying | Insert100  | machine.credit less than machine.price      | Paying | Credited100                        |
+  | 7  | Paying | Insert100  | not machine.credit less than machine.price  | Paying | CoinRejected                       |
+  | 8  | Paying | Insert500  | machine.credit less than machine.price      | Paying | Credited500                        |
+  | 9  | Paying | Insert500  | not machine.credit less than machine.price  | Paying | CoinRejected                       |
+  | 10 | Paying | Insert1000 | machine.credit less than machine.price      | Paying | Credited1000                       |
+  | 11 | Paying | Insert1000 | not machine.credit less than machine.price  | Paying | CoinRejected                       |
+  | 12 | Paying | Buy        | machine.credit at least machine.price       | Idle   | Vended, ChangeGiven, CreditCleared |
+  | 13 | Paying | Buy        | not machine.credit at least machine.price   | Paying | BuyRefused                         |
+  | 14 | Paying | Return     | always                                   | Idle   | CreditReturned, CreditCleared      |
+  requires checked, tested
+
+always
+  I1  for every machine in machines: machine.credit at most machine.price + 900
+      requires checked, tested
+  I2  for every machine in machines in Idle: machine.credit equals 0
+      requires checked, tested
+  I3  for every machine in machines in Paying: machine.change equals 0
+      requires checked, tested
+  I4  for every machine in machines: machine.change at most machine.price + 900
+      requires checked, tested
+
+within
+  none
+
+policy
+  none
+
+delegated
+  D1  which coins make up the change: free
+
+outside
+  none

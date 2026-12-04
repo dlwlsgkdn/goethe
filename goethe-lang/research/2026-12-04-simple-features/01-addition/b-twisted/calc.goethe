@@ -1,0 +1,14 @@
+vocabulary Calc                                owner: human
+-- 우회: 두 수를 요청이 아니라 범위의 계산기마다 정적 필드로 둔다. 결과는 0에서 합만큼 늘린다.
+
+type Number is integer
+
+entity Calculator
+  a      : Number
+  b      : Number
+  result : Number
+  state  : one of Ready, Done
+
+event Compute(calculator)
+event Added(calculator)
+  effect: calculator result increases by calculator.a + calculator.b

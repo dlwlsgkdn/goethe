@@ -1,0 +1,193 @@
+$ cd a-natural && python3 goethe.py check cycle.goethe --world light.world
+종료 코드: 0
+걸린 시간: 0.1초
+기능 CycleLight  (어휘 Light, 범위 light_small: 주문 2개, 재고 0종)
+
+[1/4] 닫힘 검사
+  통과  상태 3 × 수신 사건 1 = 3칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 121개, 전이 242개를 모두 확인했습니다
+  통과  불변식 2개, 기한 0개의 조건, impossible 주장, 타이머 탈출, 뺄셈의 근거가 모든 상태에서 성립합니다
+  주의  사건 TurnedGreen 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다
+        시나리오: Tick(s1) → Tick(s1) → Tick(s1) → Tick(s1) → Tick(s1) → Tick(s1) → Tick(s1) → Tick(s1) → Tick(s1) → Tick(s1)
+  주의  사건 TurnedYellow 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다
+        시나리오: Tick(s1) → Tick(s1) → Tick(s1) → Tick(s1) → Tick(s1) → Tick(s1) → Tick(s1) → Tick(s1) → Tick(s1) → Tick(s1) → Tick(s1)
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Tick(s1)
+       ⇒ s1: Red → Green, emits TurnedGreen(s1)  (lifecycle #1)
+  #2  Tick(s1) → Tick(s1)
+       ⇒ s1: Green → Yellow, emits TurnedYellow(s1)  (lifecycle #2)
+  #3  Tick(s1) → Tick(s1) → Tick(s1)
+       ⇒ s1: Yellow → Red, emits TurnedRed(s1)  (lifecycle #3)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  (없음)
+
+결과: 통과. 'checked up to light_small' 증거를 장부에 기록했습니다.
+
+$ cd a-natural && python3 goethe.py questions cycle.goethe --world light.world
+종료 코드: 0
+걸린 시간: 0.1초
+기능 CycleLight: 진술을 한 군데씩 바꾼 변이 12개를 만들었습니다.
+
+검토되지 않은 문장이 기각한 변이 8개  (사람에게 묻지 않습니다)
+  - lifecycle #1 의 emits TurnedGreen: TurnedGreen 을(를) 내보내지 않음  ⇒  I1 위반
+  - lifecycle #2 의 emits TurnedYellow: TurnedYellow 을(를) 내보내지 않음  ⇒  I2 위반
+  - lifecycle #1 의 다음 상태: Green → Red  ⇒  lifecycle #2, lifecycle #3 위반
+  - lifecycle #1 의 다음 상태: Green → Yellow  ⇒  I2 위반
+  - lifecycle #2 의 다음 상태: Yellow → Red  ⇒  lifecycle #3 위반
+  - lifecycle #2 의 다음 상태: Yellow → Green  ⇒  lifecycle #3 위반
+  - lifecycle #1 의 칸 Red, Tick: 무시(ignored)로 바꿈  ⇒  lifecycle #2, lifecycle #3 위반
+  - lifecycle #2 의 칸 Green, Tick: 무시(ignored)로 바꿈  ⇒  lifecycle #3 위반
+
+이미 답한 변이 0개  (examples 가 배제합니다)
+
+사람이 답해야 하는 질문 4개
+
+  질문 1 / 4     대상: lifecycle #3 의 emits TurnedRed
+    시나리오 : Tick(s1) → Tick(s1) → Tick(s1)      [s1 의 주문 내용: ]
+    현재 진술: s1: Yellow → Red, emits TurnedRed(s1)  (lifecycle #3)
+    변이     : s1: Yellow → Red, emits nothing  (lifecycle #3)      (TurnedRed 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 2 / 4     대상: lifecycle #3 의 다음 상태
+    시나리오 : Tick(s1) → Tick(s1) → Tick(s1)      [s1 의 주문 내용: ]
+    현재 진술: s1: Yellow → Red, emits TurnedRed(s1)  (lifecycle #3)
+    변이     : s1: Yellow → Green, emits TurnedRed(s1)  (lifecycle #3)      (Red → Green)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 3 / 4     대상: lifecycle #3 의 다음 상태
+    시나리오 : Tick(s1) → Tick(s1) → Tick(s1)      [s1 의 주문 내용: ]
+    현재 진술: s1: Yellow → Red, emits TurnedRed(s1)  (lifecycle #3)
+    변이     : s1: Yellow → Yellow, emits TurnedRed(s1)  (lifecycle #3)      (Red → Yellow)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 4 / 4     대상: lifecycle #3 의 칸 Yellow, Tick
+    시나리오 : Tick(s1) → Tick(s1) → Tick(s1)      [s1 의 주문 내용: ]
+    현재 진술: s1: Yellow → Red, emits TurnedRed(s1)  (lifecycle #3)
+    변이     : 무시  (lifecycle #3)      (무시(ignored)로 바꿈)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+$ cd a-natural && python3 goethe.py test cycle.goethe --world light.world --impl light_service_buggy.py
+종료 코드: 1
+걸린 시간: 0.4초
+구현 light_service_buggy.py 을(를) 기능 CycleLight 와(과) 대조
+
+불일치 발견  (가장 짧은 반례, 사건 3개)
+  시나리오          : Tick(s1) → Tick(s1) → Tick(s1)
+  진술이 요구하는 것: s1: Yellow → Red, emits TurnedRed(s1)  (lifecycle #3)
+  구현이 한 것      : emits TurnedGreen(s1)
+
+결과: 실패. 증거를 기록하지 않았습니다.
+
+$ cd a-natural && python3 goethe.py test cycle.goethe --world light.world --impl light_service.py
+종료 코드: 0
+걸린 시간: 1.3초
+구현 light_service.py 을(를) 기능 CycleLight 와(과) 대조
+
+  전수 대조  : 도달 가능한 상태 121개 × 모든 사건 = 242건
+  무작위 실행: 2000회 × 최대 60걸음 = 120000건
+  위임 D1(예약 사건의 순서)은 순서를 무시하고 비교했습니다
+
+결과: 통과. 'tested 120242 cases' 증거를 구현 해시 78066753a98a 에 묶어 기록했습니다.
+
+$ cd a-natural && python3 goethe.py audit cycle.goethe --world light.world
+종료 코드: 1
+걸린 시간: 1.4초
+감사 보고: CycleLight   진술 해시 65c82435a46f   unapproved
+
+  문장      요구                상태  달성한 증거
+  lifecycle checked, tested     충족  [checked up to light_small; tested 120242 cases, light_service.py@78066753a98a]
+  I1        checked, tested     충족  [checked up to light_small; tested 120242 cases, light_service.py@78066753a98a]
+  I2        checked, tested     충족  [checked up to light_small; tested 120242 cases, light_service.py@78066753a98a]
+
+신뢰 목록
+  가정 0개: 
+  위임 0개: 
+  관할 밖 1개: O1
+  다른 기능에 넘긴 칸 0개: 
+  이 기능 밖의 문장에 기댄 것 0개 (확인하지 않음): 
+
+  주의  승인되지 않은 진술입니다.
+
+결과: 실패. 승인되지 않은 진술입니다.
+
+$ cd b-timer && python3 goethe.py check cycle.goethe --world light.world
+종료 코드: 1
+걸린 시간: 0.1초
+기능 CycleLight  (어휘 Light, 범위 light_small: 주문 2개, 재고 0종)
+
+[1/4] 닫힘 검사
+  통과  상태 4 × 수신 사건 2 = 8칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 144개, 전이 552개를 모두 확인했습니다
+  오류  [L1, L2, L3] 상태 Red 에서 벗어나게 해 줄 타이머가 걸려 있지 않습니다 (주문 s1)
+        시나리오: Start(s1)
+  오류  [L1, L2, L3] 상태 Green 에서 벗어나게 해 줄 타이머가 걸려 있지 않습니다 (주문 s1)
+        시나리오: Start(s1) → Tick(s1)
+  오류  [L1, L2, L3] 상태 Yellow 에서 벗어나게 해 줄 타이머가 걸려 있지 않습니다 (주문 s1)
+        시나리오: Start(s1) → Tick(s1) → Tick(s1)
+  주의  사건 Tick 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다
+        시나리오: Start(s1) → Tick(s1) → Tick(s1) → Tick(s1) → Tick(s1)
+  주의  사건 TurnedGreen 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다
+        시나리오: Start(s1) → Tick(s1) → Tick(s1) → Tick(s1) → Tick(s1) → Tick(s1) → Tick(s1) → Tick(s1) → Tick(s1) → Tick(s1) → Tick(s1)
+  주의  사건 TurnedRed 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다
+        시나리오: Start(s1) → Tick(s1) → Tick(s1) → Tick(s1) → Tick(s1) → Tick(s1) → Tick(s1) → Tick(s1) → Tick(s1) → Tick(s1)
+  주의  사건 TurnedYellow 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다
+        시나리오: Start(s1) → Tick(s1) → Tick(s1) → Tick(s1) → Tick(s1) → Tick(s1) → Tick(s1) → Tick(s1) → Tick(s1) → Tick(s1) → Tick(s1) → Tick(s1)
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Start(s1)
+       ⇒ s1: Off → Red, emits TurnedRed(s1)  (lifecycle #1)
+  #3  Start(s1) → Tick(s1)
+       ⇒ s1: Red → Green, emits TurnedGreen(s1)  (lifecycle #3)
+  #4  Start(s1) → Tick(s1) → Tick(s1)
+       ⇒ s1: Green → Yellow, emits TurnedYellow(s1)  (lifecycle #4)
+  #5  Start(s1) → Tick(s1) → Tick(s1) → Tick(s1)
+       ⇒ s1: Yellow → Red, emits TurnedRed(s1)  (lifecycle #5)
+  #6  Start(s1) → Start(s1)
+       ⇒ 무시  (lifecycle #6)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  (없음)
+
+결과: 실패. 위 오류를 해결해야 합니다.
+
+$ cd b-timer && python3 goethe.py check cycle3.goethe --world light.world
+종료 코드: 1
+걸린 시간: 0.1초
+기능 CycleLight  (어휘 Light, 범위 light_small: 주문 2개, 재고 0종)
+
+[1/4] 닫힘 검사
+  통과  상태 4 × 수신 사건 2 = 8칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 25개, 전이 80개를 모두 확인했습니다
+  오류  [L1, L2, L3] 상태 Red 에서 벗어나게 해 줄 타이머가 걸려 있지 않습니다 (주문 s1)
+        시나리오: Start(s1)
+  오류  [L1, L2, L3] 상태 Green 에서 벗어나게 해 줄 타이머가 걸려 있지 않습니다 (주문 s1)
+        시나리오: Start(s1) → Tick(s1)
+  오류  [L1, L2, L3] 상태 Yellow 에서 벗어나게 해 줄 타이머가 걸려 있지 않습니다 (주문 s1)
+        시나리오: Start(s1) → Tick(s1) → Tick(s1)
+  오류  [L1] TurnedRed(s1) 뒤에 기한의 조건이 성립하지 않는데, 그것을 성립시킬 타이머가 걸려 있지 않습니다 (s1 의 상태 Red)
+        시나리오: Start(s1) → Tick(s1) → Tick(s1) → Tick(s1)
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Start(s1)
+       ⇒ s1: Off → Red, emits TurnedRed(s1)  (lifecycle #1)
+  #3  Start(s1) → Tick(s1)
+       ⇒ s1: Red → Green, emits TurnedGreen(s1)  (lifecycle #3)
+  #4  Start(s1) → Tick(s1) → Tick(s1)
+       ⇒ s1: Green → Yellow, emits TurnedYellow(s1)  (lifecycle #4)
+  #5  Start(s1) → Tick(s1) → Tick(s1) → Tick(s1)
+       ⇒ s1: Yellow → Red, emits TurnedRed(s1)  (lifecycle #5)
+  #6  Start(s1) → Start(s1)
+       ⇒ 무시  (lifecycle #6)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  (없음)
+
+결과: 실패. 위 오류를 해결해야 합니다.

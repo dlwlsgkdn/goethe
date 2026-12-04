@@ -1,0 +1,19 @@
+vocabulary Signup                              owner: human
+-- 우회: 글자열이 없어 비밀번호마다 미리 센 수(길이, 숫자, 대문자, 공백의 개수)를 범위에 둔다.
+
+type Number is integer
+
+entity Account
+  length  : Number
+  digits  : Number
+  uppers  : Number
+  spaces  : Number
+  state   : one of Draft, Accepted, Rejected
+
+define acceptable(account) : yes or no
+  is account.length at least 12 and account.digits at least 1
+     and account.uppers at least 1 and account.spaces equals 0
+
+event Submit(account)
+event PasswordAccepted(account)
+event PasswordRejected(account)

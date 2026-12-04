@@ -1,0 +1,39 @@
+feature SellDrink                               uses Vending
+unapproved
+
+assumes
+  A1  opaque: InsertCoin carries 100, 500 or 1000
+      if broken: emit ChangeReturned
+      requires assumed
+
+observes
+  received : InsertCoin, Buy, Return
+  emitted  : Credited, Vended, BuyRefused, ChangeReturned
+  state    : Machine.state, Machine.credit
+
+lifecycle Machine.state                         resting: Idle, Paying
+  | # | in     | on         | when                                   | next   | emits                  |
+  | 1 | Idle   | InsertCoin | always                                 | Paying | Credited               |
+  | 2 | Idle   | Buy        | always                                 | Idle   | BuyRefused             |
+  | 3 | Idle   | Return     | ignored |
+  | 4 | Paying | InsertCoin | always                                 | Paying | Credited               |
+  | 5 | Paying | Buy        | machine.credit at least machine.price     | Idle   | Vended, ChangeReturned |
+  | 6 | Paying | Buy        | not machine.credit at least machine.price | Paying | BuyRefused             |
+  | 7 | Paying | Return     | always                                 | Idle   | ChangeReturned         |
+  requires checked, tested
+
+always
+  I1  for every machine in machines in Idle: machine.credit equals 0
+      requires checked, tested
+
+within
+  none
+
+policy
+  none
+
+delegated
+  D1  which coins make up the change: free
+
+outside
+  none

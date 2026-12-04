@@ -1,0 +1,22 @@
+vocabulary Login                               owner: human
+-- 우회: 사건의 횟수는 3에서 멈춰 세므로 실패 수를 수 필드(failures)에 둔다. 0으로 되돌리는 대입이 없어
+-- 자기 값만큼 줄인다(Cleared). 잠금 해제는 바깥 시계가 보내는 UnlockDue 로 받는다(타이머는 'at most 1 in total' 뒤
+-- 다시 잠그지 못한다). b-timer3, b-timer9 는 타이머로 둔다.
+
+type Number is integer
+
+entity Account
+  failures : Number
+  state    : one of Open, Locked
+
+event GoodPassword(account)
+event BadPassword(account)
+event UnlockDue(account)
+event LoginSucceeded(account)
+event LoginRejected(account)
+event AccountLocked(account)
+event AccountUnlocked(account)
+event FailureCounted(account)
+  effect: account failures increases by 1
+event Cleared(account)
+  effect: account failures decreases by account.failures

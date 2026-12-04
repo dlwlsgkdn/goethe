@@ -1,0 +1,37 @@
+feature MaxAndSort                              uses Nums
+unapproved
+
+assumes
+  none
+
+observes
+  received : Process
+  emitted  : MaxFound, Ranked
+  state    : Job.state, Job.max, Item.rank
+
+lifecycle Job.state                             resting: Ready, Done
+  | # | in    | on      | when   | next | emits                     |
+  | 1 | Ready | Process | always | Done | MaxFound, Ranked per line |
+  | 2 | Done  | Process | ignored |
+  requires checked, tested
+
+always
+  I1  for every job in jobs in Done: for every e in job.entries: job.max at least e.value
+      requires checked, tested
+  I2  for every job in jobs in Done: for some e in job.entries: job.max equals e.value
+      requires checked, tested
+  I3  for every job in jobs in Done: for every x in job.entries: for every y in job.entries:
+      whenever x.value less than y.value: rank_of(item of x.item) less than rank_of(item of y.item)
+      requires checked, tested
+
+within
+  none
+
+policy
+  none
+
+delegated
+  D1  sorting algorithm: free
+
+outside
+  O1  latency: not requested

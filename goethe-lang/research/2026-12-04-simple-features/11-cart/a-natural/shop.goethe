@@ -1,0 +1,38 @@
+vocabulary Shop                                owner: human
+-- 시도: 단가 × 수량의 합, 정률·정액 쿠폰과 최소 주문 금액, 5만 원 이상 무료 배송(배송비 3000원은 가정).
+
+type Money is integer
+type Count is integer
+
+entity Product
+  price : Money
+
+entity Line
+  product  : Product
+  quantity : Count
+
+entity Coupon
+  kind      : one of NoCoupon, Fixed, Percent
+  amount    : Money
+  rate      : Count
+  min_order : Money
+
+entity Cart
+  lines   : list of Line
+  coupon  : Coupon
+  payable : Money
+  state   : one of Open, Priced
+
+define subtotal(cart) : Money
+  is sum of price_of(product of line.product) * line.quantity for line in cart.lines
+
+define price_of(product) : Money
+  is product.price
+
+define discount(cart) : Money
+  is sum of c.amount for c in coupons where c.id equals cart.coupon and c.kind is one of Fixed and subtotal(cart) at least c.min_order
+     + sum of subtotal(cart) * c.rate / 100 for c in coupons where c.id equals cart.coupon and c.kind is one of Percent and subtotal(cart) at least c.min_order
+
+event Checkout(cart)
+event TotalComputed(cart)
+  effect: cart payable increases by subtotal(cart) - discount(cart) + (subtotal(cart) less than 50000) * 3000

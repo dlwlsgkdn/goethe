@@ -1,0 +1,6 @@
+-- t2 를 체온 36.6°C 로 바꿨다(→ 97.9°F, 몫 659).
+world temp_small
+  reading t1: c10 0
+  reading t2: c10 366
+  reading t3: c10 15
+  reading t4: c10 1

@@ -1,0 +1,16 @@
+vocabulary Fizz                                owner: human
+-- 시도 2: 나머지(mod) 없이, 한 칸을 조건 넷으로 나눌 수 있는지만 본다. 조건은 자리만 채운 것이다.
+
+type Number is integer
+
+entity Game
+  n     : Number
+  state : one of Running, Finished
+
+event Tick(game)
+event SaidNumber(game)
+event SaidFizz(game)
+event SaidBuzz(game)
+event SaidFizzBuzz(game)
+event Advanced(game)
+  effect: game n increases by 1

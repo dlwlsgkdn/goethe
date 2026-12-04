@@ -1,0 +1,30 @@
+feature ManageTodos                             uses Todo
+unapproved
+
+assumes
+  none
+
+observes
+  received : Add
+  emitted  : Added
+  state    : TodoList.state, TodoList.items
+
+lifecycle TodoList.state                        resting: Active
+  | # | in     | on  | when   | next   | emits |
+  | 1 | Active | Add | always | Active | Added |
+  requires checked, tested
+
+always
+  none
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none

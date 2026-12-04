@@ -1,0 +1,18 @@
+vocabulary Fizz                                owner: human
+-- 우회의 첫 판: 나머지 셈이 없고 한 칸을 조건 둘로만 나눌 수 있어, '다음에 말할 수를 15로 나눈 나머지'를 상태 열다섯(P1~P15)으로
+-- 풀어 쓴다. Pk 는 다음 수가 15로 나누어 k 가 남는다는 뜻이다(P15 는 0). 말한 수의 개수 n 은 100에서 멈춘다.
+-- 말하는 수 자체는 사건에 실을 수 없어 SaidNumber 만 내보낸다(그 수는 n 으로 본다).
+
+type Number is integer
+
+entity Game
+  n     : Number
+  state : one of P1, P2, P3, P4, P5, P6, P7, P8, P9, P10, P11, P12, P13, P14, P15, Finished
+
+event Tick(game)
+event SaidNumber(game)
+event SaidFizz(game)
+event SaidBuzz(game)
+event SaidFizzBuzz(game)
+event Advanced(game)
+  effect: game n increases by 1

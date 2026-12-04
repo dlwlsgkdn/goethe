@@ -1,0 +1,16 @@
+vocabulary Nums                                owner: human
+-- 시도: 수의 목록을 받아 최댓값과 정렬한 목록을 낸다.
+
+type Number is integer
+
+entity Job
+  values : list of Number
+  max    : Number
+  sorted : list of Number
+  state  : one of Ready, Done
+
+event Process(job)
+event MaxFound(job)
+  effect: job max becomes max of job.values
+event Sorted(job)
+  effect: job sorted becomes sort of job.values

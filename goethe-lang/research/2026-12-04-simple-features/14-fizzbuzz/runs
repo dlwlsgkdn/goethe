@@ -1,0 +1,12 @@
+# 시도 1: 나머지(mod)로 조건 넷
+a-natural check play.goethe --world fizz.world
+# 시도 2: 나머지 없이 한 칸을 조건 넷으로
+a2-natural-guards check play.goethe --world fizz.world
+# 우회의 첫 판: 15로 나눈 나머지를 상태 열다섯으로, 모든 상태에 100에서 멈추는 조건의 짝
+b0-pairs-everywhere check play.goethe --world fizz.world
+# 우회: 멈춤의 조건은 P11 에만
+b-twisted check play.goethe --world fizz.world
+b-twisted questions play.goethe --world fizz.world
+b-twisted test play.goethe --world fizz.world --impl play_service_buggy.py
+b-twisted test play.goethe --world fizz.world --impl play_service.py
+b-twisted audit play.goethe --world fizz.world

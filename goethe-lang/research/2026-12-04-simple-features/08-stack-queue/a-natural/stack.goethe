@@ -1,0 +1,32 @@
+feature UseStack                                uses Box
+unapproved
+
+assumes
+  none
+
+observes
+  received : Push, Pop
+  emitted  : Pushed, Popped, PopRefused
+  state    : Stack.state, Stack.items
+
+lifecycle Stack.state                           resting: Active
+  | # | in     | on   | when                              | next   | emits      |
+  | 1 | Active | Push | always                            | Active | Pushed     |
+  | 2 | Active | Pop  | sum of 1 for x in stack.items at least 1     | Active | Popped     |
+  | 3 | Active | Pop  | not sum of 1 for x in stack.items at least 1 | Active | PopRefused |
+  requires checked, tested
+
+always
+  none
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none

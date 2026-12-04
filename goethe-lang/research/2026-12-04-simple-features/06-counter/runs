@@ -1,0 +1,8 @@
+# 시도: 요구 그대로(상한 없음)
+a-natural check count.goethe --world counter.world
+# 우회: 범위에 상한을 둠
+b-twisted check count.goethe --world counter.world
+b-twisted questions count.goethe --world counter.world
+b-twisted test count.goethe --world counter.world --impl count_service_buggy.py
+b-twisted test count.goethe --world counter.world --impl count_service.py
+b-twisted audit count.goethe --world counter.world

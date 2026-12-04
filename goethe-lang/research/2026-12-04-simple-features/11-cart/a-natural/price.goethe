@@ -1,0 +1,32 @@
+feature PriceCart                               uses Shop
+unapproved
+
+assumes
+  none
+
+observes
+  received : Checkout
+  emitted  : TotalComputed
+  state    : Cart.state, Cart.payable
+
+lifecycle Cart.state                            resting: Open, Priced
+  | # | in     | on       | when   | next   | emits         |
+  | 1 | Open   | Checkout | always | Priced | TotalComputed |
+  | 2 | Priced | Checkout | ignored |
+  requires checked, tested
+
+always
+  I1  for every cart in carts: discount(cart) at most subtotal(cart)
+      requires checked, tested
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  O1  shipping fee of 3000 won: assumed, not given in the request

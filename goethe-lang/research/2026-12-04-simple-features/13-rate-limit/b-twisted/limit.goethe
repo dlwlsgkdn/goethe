@@ -1,0 +1,35 @@
+feature LimitRequests                           uses Rate
+unapproved
+
+assumes
+  A1  opaque: MinutePassed arrives once every 60 seconds
+      if broken: emit RequestRejected
+      requires assumed
+
+observes
+  received : Request, MinutePassed
+  emitted  : RequestAccepted, RequestRejected, WindowCleared
+  state    : Client.state, Client.used
+
+lifecycle Client.state                          resting: Active
+  | # | in     | on           | when                                 | next   | emits           |
+  | 1 | Active | Request      | client.used less than client.limit     | Active | RequestAccepted |
+  | 2 | Active | Request      | not client.used less than client.limit | Active | RequestRejected |
+  | 3 | Active | MinutePassed | always                               | Active | WindowCleared   |
+  requires checked, tested
+
+always
+  I1  for every client in clients: client.used between 0 and client.limit inclusive
+      requires checked, tested
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  O1  a sliding one-minute window (the last 60 seconds at each request): cannot be written; fixed windows instead

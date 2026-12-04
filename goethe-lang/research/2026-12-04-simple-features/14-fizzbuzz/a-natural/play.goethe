@@ -1,0 +1,35 @@
+feature PlayFizzBuzz                            uses Fizz
+unapproved
+
+assumes
+  none
+
+observes
+  received : Tick
+  emitted  : SaidNumber, SaidFizz, SaidBuzz, SaidFizzBuzz, Advanced
+  state    : Game.state, Game.n
+
+lifecycle Game.state                            resting: Running, Finished
+  | # | in       | on   | when                                                                | next     | emits                  |
+  | 1 | Running  | Tick | game.n + 1 mod 15 equals 0                                          | Running  | SaidFizzBuzz, Advanced |
+  | 2 | Running  | Tick | game.n + 1 mod 3 equals 0 and not game.n + 1 mod 5 equals 0         | Running  | SaidFizz, Advanced     |
+  | 3 | Running  | Tick | game.n + 1 mod 5 equals 0 and not game.n + 1 mod 3 equals 0         | Running  | SaidBuzz, Advanced     |
+  | 4 | Running  | Tick | not game.n + 1 mod 3 equals 0 and not game.n + 1 mod 5 equals 0     | Running  | SaidNumber, Advanced   |
+  | 5 | Finished | Tick | ignored |
+  requires checked, tested
+
+always
+  I1  for every game in games: game.n at most 100
+      requires checked, tested
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none

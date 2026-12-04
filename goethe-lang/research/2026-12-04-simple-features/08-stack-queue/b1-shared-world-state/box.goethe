@@ -1,0 +1,33 @@
+vocabulary Box                                 owner: human
+-- 우회: 값을 실을 수 없어 쌓인 개수(size)만 둔다. 탐색이 끝나도록 용량(capacity)을 범위에 둔다.
+-- 스택과 큐가 같은 어휘를 쓴다. 넣고 꺼내는 차례(나중 것 먼저, 먼저 것 먼저)는 적을 자리가 없다.
+
+type Number is integer
+
+entity Stack
+  capacity : Number
+  size     : Number
+  state    : one of Active
+
+entity Queue
+  capacity : Number
+  size     : Number
+  state    : one of Open
+
+event Push(stack)
+event Pop(stack)
+event PushRefused(stack)
+event PopRefused(stack)
+event Pushed(stack)
+  effect: stack size increases by 1
+event Popped(stack)
+  effect: stack size decreases by 1
+
+event Enqueue(queue)
+event Dequeue(queue)
+event EnqueueRefused(queue)
+event DequeueRefused(queue)
+event Enqueued(queue)
+  effect: queue size increases by 1
+event Dequeued(queue)
+  effect: queue size decreases by 1

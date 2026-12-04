@@ -1,0 +1,16 @@
+vocabulary Signup                              owner: human
+-- 시도: 비밀번호 글자열을 두고 규칙을 글자열의 술어로 쓴다.
+
+entity Account
+  password : Text
+  state    : one of Draft, Accepted, Rejected
+
+define acceptable(account) : yes or no
+  is length of account.password at least 12
+     and account.password contains digit
+     and account.password contains uppercase
+     and not account.password contains space
+
+event Submit(account)
+event PasswordAccepted(account)
+event PasswordRejected(account)

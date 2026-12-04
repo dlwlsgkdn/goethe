@@ -1,0 +1,33 @@
+feature ConvertTemperature                      uses Temp
+unapproved
+
+assumes
+  none
+
+observes
+  received : Convert
+  emitted  : Converted
+  state    : Reading.state, Reading.fahrenheit
+
+lifecycle Reading.state                         resting: Ready, Done
+  | # | in    | on      | when   | next | emits     |
+  | 1 | Ready | Convert | always | Done | Converted |
+  | 2 | Done  | Convert | ignored |
+  requires checked, tested
+
+always
+  I1  for every reading in readings in Done:
+      reading.fahrenheit equals round(reading.celsius * 9 / 5 + 32, 1)
+      requires checked, tested
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  O1  latency: not requested

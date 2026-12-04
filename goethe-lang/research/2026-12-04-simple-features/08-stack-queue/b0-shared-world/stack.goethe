@@ -1,0 +1,34 @@
+feature UseStack                                uses Box
+unapproved
+
+assumes
+  none
+
+observes
+  received : Push, Pop
+  emitted  : Pushed, Popped, PushRefused, PopRefused
+  state    : Stack.state, Stack.size
+
+lifecycle Stack.state                           resting: Active
+  | # | in     | on   | when                                | next   | emits       |
+  | 1 | Active | Push | stack.size less than stack.capacity     | Active | Pushed      |
+  | 2 | Active | Push | not stack.size less than stack.capacity | Active | PushRefused |
+  | 3 | Active | Pop  | stack.size at least 1                   | Active | Popped      |
+  | 4 | Active | Pop  | not stack.size at least 1               | Active | PopRefused  |
+  requires checked, tested
+
+always
+  I1  for every stack in stacks: stack.size between 0 and stack.capacity inclusive
+      requires checked, tested
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  O1  which value Pop returns (last pushed first): cannot be written here

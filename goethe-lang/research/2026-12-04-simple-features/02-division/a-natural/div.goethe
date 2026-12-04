@@ -1,0 +1,15 @@
+vocabulary Div                                 owner: human
+-- 시도: 01의 우회(두 수를 범위에 둠)를 빌리고, 몫을 a / b 로 쓴다.
+
+type Number is integer
+
+entity Division
+  a        : Number
+  b        : Number
+  quotient : Number
+  state    : one of Ready, Done, Refused
+
+event Divide(division)
+event DivisionRefused(division)
+event Divided(division)
+  effect: division quotient increases by division.a / division.b
