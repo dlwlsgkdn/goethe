@@ -1,0 +1,129 @@
+$ cd a-natural && python3 goethe.py check maxsort.goethe --world nums.world
+종료 코드: 2
+걸린 시간: 0.1초
+오류: nums.goethe:14: 효과를 해석하지 못했습니다: job max becomes max of job.values
+오류: nums.goethe:16: 효과를 해석하지 못했습니다: job sorted becomes sort of job.values
+오류: nums.goethe: 어휘의 필드 values 이(가) 가리키는 엔티티 Number 이(가) 어휘에 없습니다
+
+$ cd b0-twisted-across && python3 goethe.py check maxsort.goethe --world nums.world
+종료 코드: 1
+걸린 시간: 0.1초
+기능 MaxAndSort  (어휘 Nums, 범위 nums_small: 주문 2개, 재고 0종)
+
+[1/4] 닫힘 검사
+  통과  상태 2 × 수신 사건 1 = 2칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 4개, 전이 8개를 모두 확인했습니다
+  오류  [I3] 불변식이 깨집니다
+        시나리오: Process(j1) → Process(j2)
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Process(j1)
+       ⇒ j1: Ready → Done, emits MaxFound(j1), Ranked(j1, i1, 4), Ranked(j1, i2, 2), Ranked(j1, i3, 9)  (lifecycle #1)
+  #2  Process(j1) → Process(j1)
+       ⇒ 무시  (lifecycle #2)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  (없음)
+
+결과: 실패. 위 오류를 해결해야 합니다.
+
+$ cd b-twisted && python3 goethe.py check maxsort.goethe --world nums.world
+종료 코드: 0
+걸린 시간: 0.1초
+기능 MaxAndSort  (어휘 Nums, 범위 nums_small: 주문 2개, 재고 0종)
+
+[1/4] 닫힘 검사
+  통과  상태 2 × 수신 사건 1 = 2칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 4개, 전이 8개를 모두 확인했습니다
+  통과  불변식 3개, 기한 0개의 조건, impossible 주장, 타이머 탈출, 뺄셈의 근거가 모든 상태에서 성립합니다
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Process(j1)
+       ⇒ j1: Ready → Done, emits MaxFound(j1), Ranked(j1, i1, 4), Ranked(j1, i2, 2), Ranked(j1, i3, 9)  (lifecycle #1)
+  #2  Process(j1) → Process(j1)
+       ⇒ 무시  (lifecycle #2)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  (없음)
+
+결과: 통과. 'checked up to nums_small' 증거를 장부에 기록했습니다.
+
+$ cd b-twisted && python3 goethe.py questions maxsort.goethe --world nums.world
+종료 코드: 2
+걸린 시간: 30.5초
+기능 MaxAndSort: 진술을 한 군데씩 바꾼 변이 8개를 만들었습니다.
+
+오류: nums.world: 탐색이 상태 상한 200000개에 걸려 끝나지 않았습니다. 범위를 줄이거나 --max-states 를 늘려야 합니다
+
+$ cd b-twisted && python3 goethe.py test maxsort.goethe --world nums.world --impl maxsort_service_buggy.py
+종료 코드: 1
+걸린 시간: 0.3초
+구현 maxsort_service_buggy.py 을(를) 기능 MaxAndSort 와(과) 대조
+
+불일치 발견  (가장 짧은 반례, 사건 1개)
+  시나리오          : Process(j1)
+  진술이 요구하는 것: j1: Ready → Done, emits MaxFound(j1), Ranked(j1, i1, 4), Ranked(j1, i2, 2), Ranked(j1, i3, 9)  (lifecycle #1)
+  구현이 한 것      : 사건은 같지만 상태가 다릅니다: Item.rank {'i1': 2, 'i2': 1, 'i3': 3, 'i4': 0, 'i5': 0}, Job.max {'j1': 4, 'j2': 0}, Job.state {'j1': 'Done', 'j2': 'Ready'}
+
+결과: 실패. 증거를 기록하지 않았습니다.
+
+$ cd b-twisted && python3 goethe.py test maxsort.goethe --world nums.world --impl maxsort_service.py
+종료 코드: 0
+걸린 시간: 1.7초
+구현 maxsort_service.py 을(를) 기능 MaxAndSort 와(과) 대조
+
+  전수 대조  : 도달 가능한 상태 4개 × 모든 사건 = 8건
+  무작위 실행: 2000회 × 최대 60걸음 = 120000건
+  위임 D1(예약 사건의 순서)은 순서를 무시하고 비교했습니다
+
+결과: 통과. 'tested 120008 cases' 증거를 구현 해시 9f841c1e21d0 에 묶어 기록했습니다.
+
+$ cd b-twisted && python3 goethe.py audit maxsort.goethe --world nums.world
+종료 코드: 1
+걸린 시간: 1.7초
+감사 보고: MaxAndSort   진술 해시 25d590efd893   unapproved
+
+  문장      요구                상태  달성한 증거
+  lifecycle checked, tested     충족  [checked up to nums_small; tested 120008 cases, maxsort_service.py@9f841c1e21d0]
+  I1        checked, tested     충족  [checked up to nums_small; tested 120008 cases, maxsort_service.py@9f841c1e21d0]
+  I2        checked, tested     충족  [checked up to nums_small; tested 120008 cases, maxsort_service.py@9f841c1e21d0]
+  I3        checked, tested     충족  [checked up to nums_small; tested 120008 cases, maxsort_service.py@9f841c1e21d0]
+
+신뢰 목록
+  가정 0개: 
+  위임 1개: D1
+  관할 밖 1개: O1
+  다른 기능에 넘긴 칸 0개: 
+  이 기능 밖의 문장에 기댄 것 0개 (확인하지 않음): 
+
+  주의  승인되지 않은 진술입니다.
+
+결과: 실패. 승인되지 않은 진술입니다.
+
+$ cd c-tie && python3 goethe.py check maxsort.goethe --world nums.world
+종료 코드: 1
+걸린 시간: 0.1초
+기능 MaxAndSort  (어휘 Nums, 범위 nums_small: 주문 1개, 재고 0종)
+
+[1/4] 닫힘 검사
+  통과  상태 2 × 수신 사건 1 = 2칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 2개, 전이 2개를 모두 확인했습니다
+  오류  [I2] 불변식이 깨집니다
+        시나리오: Process(j1)
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Process(j1)
+       ⇒ j1: Ready → Done, emits MaxFound(j1), Ranked(j1, i1, 5), Ranked(j1, i2, 5), Ranked(j1, i3, 1)  (lifecycle #1)
+  #2  Process(j1) → Process(j1)
+       ⇒ 무시  (lifecycle #2)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  (없음)
+
+결과: 실패. 위 오류를 해결해야 합니다.

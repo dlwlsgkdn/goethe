@@ -1,0 +1,3 @@
+world box_small
+  stack s1: capacity 3
+  queue q1: capacity 3

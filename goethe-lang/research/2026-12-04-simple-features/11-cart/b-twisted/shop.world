@@ -1,0 +1,12 @@
+-- c1 은 꼭 5만 원(무료 배송), c2 는 1만 원 + 배송비, c3 은 6만 원에서 정액 5천 원, c4 는 3만 원에서 정액 5천 원 + 배송비,
+-- c5 는 2만 원이라 최소 주문 금액(3만 원)에 못 미쳐 쿠폰이 들지 않음.
+world shop_small
+  product A: price 10000
+  product B: price 30000
+  coupon n0: kind NoCoupon, amount 0, min_order 0
+  coupon f1: kind Fixed, amount 5000, min_order 30000
+  cart c1: coupon n0, B x 1, A x 1, A x 1
+  cart c2: coupon n0, A x 1
+  cart c3: coupon f1, B x 1, B x 1
+  cart c4: coupon f1, A x 1, A x 1, A x 1
+  cart c5: coupon f1, A x 1, A x 1

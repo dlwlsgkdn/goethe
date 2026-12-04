@@ -1,0 +1,5 @@
+world div_small
+  division d1: a 7, b 2
+  division d2: a 5, b 0
+  division d3: a 3, b 5
+  division d4: a 6, b 3

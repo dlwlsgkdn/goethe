@@ -1,0 +1,32 @@
+vocabulary Temp                                owner: human
+-- 우회: 소수와 곱셈, 나눗셈이 없다. 온도를 0.1도 단위의 정수로 두고(c10 = 섭씨 × 10),
+-- 9 × c10 은 c10 을 아홉 번 더해 쓰고, 5로 나눈 몫은 한 걸음(Step)에 1씩 센다.
+-- 반올림은 나누기 전에 2를 더해 맞춘다(9 × c10 / 5 의 소수부는 0, .2, .4, .6, .8 뿐이라 반에 걸리지 않는다).
+-- 화씨 × 10 = 320 + 몫이다.
+
+type Number is integer
+
+entity Reading
+  c10   : Number
+  q     : Number
+  used  : Number
+  state : one of Ready, Converting, Done
+
+define scaled(reading) : Number
+  is reading.c10 + reading.c10 + reading.c10 + reading.c10 + reading.c10
+     + reading.c10 + reading.c10 + reading.c10 + reading.c10 + 2
+
+define remaining(reading) : Number
+  is scaled(reading) - reading.used
+  since ConvertTemperature.I1
+
+define f10(reading) : Number
+  is reading.q + 320
+
+event Convert(reading)
+event Step(reading)
+event Converted(reading)
+event QStep(reading)
+  effect: reading q increases by 1
+event Consumed(reading)
+  effect: reading used increases by 5

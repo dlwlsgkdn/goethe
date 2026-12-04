@@ -1,0 +1,8 @@
+# 시도: 받아들인 요청의 횟수(count of)로 한도 100을 본다
+a-natural check limit.goethe --world rate.world
+# 우회: 이번 구간의 수를 수 필드로, 바깥 시계로 구간을 끊음
+b-twisted check limit.goethe --world rate.world
+b-twisted questions limit.goethe --world rate.world
+b-twisted test limit.goethe --world rate.world --impl limit_service_buggy.py
+b-twisted test limit.goethe --world rate.world --impl limit_service.py
+b-twisted audit limit.goethe --world rate.world

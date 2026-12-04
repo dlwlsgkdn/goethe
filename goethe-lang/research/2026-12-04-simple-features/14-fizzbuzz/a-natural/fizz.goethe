@@ -1,0 +1,16 @@
+vocabulary Fizz                                owner: human
+-- 시도: 수를 하나씩 올리며 3의 배수는 Fizz, 5의 배수는 Buzz, 15의 배수는 FizzBuzz, 나머지는 수를 말한다.
+
+type Number is integer
+
+entity Game
+  n     : Number
+  state : one of Running, Finished
+
+event Tick(game)
+event SaidNumber(game)
+event SaidFizz(game)
+event SaidBuzz(game)
+event SaidFizzBuzz(game)
+event Advanced(game)
+  effect: game n increases by 1

@@ -1,0 +1,35 @@
+feature CycleLight                              uses Light
+unapproved
+
+assumes
+  none
+
+observes
+  received : Tick
+  emitted  : TurnedGreen, TurnedYellow, TurnedRed
+  state    : Light.state
+
+lifecycle Light.state                           resting: Red, Green, Yellow
+  | # | in     | on   | when   | next   | emits        |
+  | 1 | Red    | Tick | always | Green  | TurnedGreen  |
+  | 2 | Green  | Tick | always | Yellow | TurnedYellow |
+  | 3 | Yellow | Tick | always | Red    | TurnedRed    |
+  requires checked, tested
+
+always
+  I1  for every light in lights in Green: count of TurnedGreen(light) at least 1
+      requires checked, tested
+  I2  for every light in lights in Yellow: count of TurnedYellow(light) at least 1
+      requires checked, tested
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  O1  how long each colour stays lit: not requested

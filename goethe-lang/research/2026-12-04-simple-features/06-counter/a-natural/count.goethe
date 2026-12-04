@@ -1,0 +1,36 @@
+feature CountUpDown                             uses Counter
+unapproved
+
+assumes
+  none
+
+observes
+  received : Increment, Decrement
+  emitted  : Incremented, Decremented, DecrementRefused
+  state    : Counter.state, Counter.value
+
+lifecycle Counter.state                         resting: Active
+  | # | in     | on        | when                         | next   | emits            |
+  | 1 | Active | Increment | always                       | Active | Incremented      |
+  | 2 | Active | Decrement | counter.value at least 1     | Active | Decremented      |
+  | 3 | Active | Decrement | not counter.value at least 1 | Active | DecrementRefused |
+  requires checked, tested
+
+always
+  I1  for every counter in counters: counter.value at least 0
+      requires checked, tested
+  I2  for every counter in counters: whenever count of DecrementRefused(counter) at least 1:
+      count of Decrement(counter) at least 1
+      requires checked, tested
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  O1  latency: not requested

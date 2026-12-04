@@ -1,0 +1,13 @@
+vocabulary Temp                                owner: human
+-- 시도: 섭씨를 소수로 두고 화씨를 공식으로 구해 소수 한 자리로 반올림한다.
+
+type Degree is decimal
+
+entity Reading
+  celsius    : Degree
+  fahrenheit : Degree
+  state      : one of Ready, Done
+
+event Convert(reading)
+event Converted(reading)
+  effect: reading fahrenheit increases by round(reading.celsius * 9 / 5 + 32, 1)

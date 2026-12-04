@@ -1,0 +1,120 @@
+$ cd a-natural && python3 goethe.py check convert.goethe --world temp.world
+종료 코드: 2
+걸린 시간: 0.1초
+오류: temp.goethe:13: 식을 해석하지 못했습니다 (')' 가 필요함): 'round(reading.celsius * 9 / 5 + 32, 1)', 토큰 5
+오류: convert.goethe:19: 식을 해석하지 못했습니다 (')' 가 필요함): 'for every reading in readings in Done: reading.fahrenheit equals round(reading.celsius * 9 / 5 + 32, 1)', 토큰 17
+오류: temp.world:2: 세계 파일을 해석하지 못했습니다: reading r1: celsius 36.6
+오류: temp.world:3: 세계 파일을 해석하지 못했습니다: reading r2: celsius -40
+
+$ cd b-twisted && python3 goethe.py check convert.goethe --world temp.world
+종료 코드: 0
+걸린 시간: 7.4초
+기능 ConvertTemperature  (어휘 Temp, 범위 temp_small: 주문 4개, 재고 0종)
+
+[1/4] 닫힘 검사
+  통과  상태 3 × 수신 사건 2 = 6칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 31500개, 전이 252000개를 모두 확인했습니다
+  통과  불변식 2개, 기한 0개의 조건, impossible 주장, 타이머 탈출, 뺄셈의 근거가 모든 상태에서 성립합니다
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Convert(t1)
+       ⇒ t1: Ready → Converting, emits nothing  (lifecycle #1)
+  #2  Step(t1)
+       ⇒ 무시  (lifecycle #2)
+  #3  Convert(t2) → Step(t2)
+       ⇒ t2: Converting → Converting, emits Consumed(t2), QStep(t2)  (lifecycle #3)
+  #4  Convert(t1) → Step(t1)
+       ⇒ t1: Converting → Done, emits Converted(t1)  (lifecycle #4)
+  #5  Convert(t1) → Convert(t1)
+       ⇒ 무시  (lifecycle #5)
+  #6  Convert(t1) → Step(t1) → Convert(t1)
+       ⇒ 무시  (lifecycle #6)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  (없음)
+
+결과: 통과. 'checked up to temp_small' 증거를 장부에 기록했습니다.
+
+$ cd b-twisted && python3 goethe.py questions convert.goethe --world temp.world
+종료 코드: 2
+걸린 시간: 61.8초
+기능 ConvertTemperature: 진술을 한 군데씩 바꾼 변이 14개를 만들었습니다.
+
+오류: temp.world: 탐색이 상태 상한 200000개에 걸려 끝나지 않았습니다. 범위를 줄이거나 --max-states 를 늘려야 합니다
+
+$ cd b-twisted && python3 goethe.py test convert.goethe --world temp.world --impl convert_service_buggy.py
+종료 코드: 1
+걸린 시간: 10.8초
+구현 convert_service_buggy.py 을(를) 기능 ConvertTemperature 와(과) 대조
+
+불일치 발견  (가장 짧은 반례, 사건 3개)
+  시나리오          : Convert(t4) → Step(t4) → Step(t4)
+  진술이 요구하는 것: t4: Converting → Converting, emits Consumed(t4), QStep(t4)  (lifecycle #3)
+  구현이 한 것      : emits Converted(t4)
+
+결과: 실패. 증거를 기록하지 않았습니다.
+
+$ cd b-twisted && python3 goethe.py test convert.goethe --world temp.world --impl convert_service.py
+종료 코드: 0
+걸린 시간: 29.4초
+구현 convert_service.py 을(를) 기능 ConvertTemperature 와(과) 대조
+
+  전수 대조  : 도달 가능한 상태 31500개 × 모든 사건 = 252000건
+  무작위 실행: 2000회 × 최대 60걸음 = 120000건
+  위임 D1(예약 사건의 순서)은 순서를 무시하고 비교했습니다
+
+결과: 통과. 'tested 372000 cases' 증거를 구현 해시 ffb019fb1a2a 에 묶어 기록했습니다.
+
+$ cd b-twisted && python3 goethe.py audit convert.goethe --world temp.world
+종료 코드: 1
+걸린 시간: 37.5초
+감사 보고: ConvertTemperature   진술 해시 9f2998e2d5fc   unapproved
+
+  문장      요구                상태  달성한 증거
+  lifecycle checked, tested     충족  [checked up to temp_small; tested 372000 cases, convert_service.py@ffb019fb1a2a]
+  I1        checked, tested     충족  [checked up to temp_small; tested 372000 cases, convert_service.py@ffb019fb1a2a]
+  I2        checked, tested     충족  [checked up to temp_small; tested 372000 cases, convert_service.py@ffb019fb1a2a]
+
+신뢰 목록
+  가정 0개: 
+  위임 0개: 
+  관할 밖 2개: O1, O2
+  다른 기능에 넘긴 칸 0개: 
+  이 기능 밖의 문장에 기댄 것 0개 (확인하지 않음): 
+
+  주의  승인되지 않은 진술입니다.
+
+결과: 실패. 승인되지 않은 진술입니다.
+
+$ cd c-body-temp && python3 goethe.py check convert.goethe --world temp.world
+종료 코드: 1
+걸린 시간: 45.0초
+기능 ConvertTemperature  (어휘 Temp, 범위 temp_small: 주문 4개, 재고 0종)
+
+[1/4] 닫힘 검사
+  통과  상태 3 × 수신 사건 2 = 6칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  상태 200000개, 전이 1600000개까지만 확인했습니다
+  오류  [탐색] 탐색이 상태 상한 200000개에 걸려 끝나지 않았습니다. 범위를 줄이거나 --max-states 를 늘려야 합니다
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Convert(t1)
+       ⇒ t1: Ready → Converting, emits nothing  (lifecycle #1)
+  #2  Step(t1)
+       ⇒ 무시  (lifecycle #2)
+  #3  Convert(t2) → Step(t2)
+       ⇒ t2: Converting → Converting, emits Consumed(t2), QStep(t2)  (lifecycle #3)
+  #4  Convert(t1) → Step(t1)
+       ⇒ t1: Converting → Done, emits Converted(t1)  (lifecycle #4)
+  #5  Convert(t1) → Convert(t1)
+       ⇒ 무시  (lifecycle #5)
+  #6  Convert(t1) → Step(t1) → Convert(t1)
+       ⇒ 무시  (lifecycle #6)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  (없음)
+
+결과: 실패. 위 오류를 해결해야 합니다.

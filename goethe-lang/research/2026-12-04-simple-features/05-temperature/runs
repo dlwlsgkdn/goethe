@@ -1,0 +1,10 @@
+# 시도: 소수, 곱셈, 나눗셈, 반올림
+a-natural check convert.goethe --world temp.world
+# 우회: 0.1도 단위 정수, 아홉 번 더하기, 걸음으로 세는 몫
+b-twisted check convert.goethe --world temp.world
+b-twisted questions convert.goethe --world temp.world
+b-twisted test convert.goethe --world temp.world --impl convert_service_buggy.py
+b-twisted test convert.goethe --world temp.world --impl convert_service.py
+b-twisted audit convert.goethe --world temp.world
+# 범위의 한 온도를 체온 36.6도로
+c-body-temp check convert.goethe --world temp.world

@@ -1,0 +1,38 @@
+feature LockAccount                             uses Login
+unapproved
+
+assumes
+  none
+
+observes
+  received : GoodPassword, BadPassword, UnlockDue
+  emitted  : LoginSucceeded, LoginRejected, AccountLocked, AccountUnlocked
+  state    : Account.state
+  timer T1 : UnlockDue: only after AccountLocked, at most 1 in total; if broken: drop
+
+lifecycle Account.state                         resting: Open
+  | # | in     | on           | when                                          | next   | emits          |
+  | 1 | Open   | GoodPassword | always                                        | Open   | LoginSucceeded |
+  | 2 | Open   | BadPassword  | count of BadPassword(account) at least 4      | Locked | AccountLocked  |
+  | 3 | Open   | BadPassword  | not count of BadPassword(account) at least 4  | Open   | LoginRejected  |
+  | 4 | Locked | GoodPassword, BadPassword | always                           | Locked | LoginRejected  |
+  | 5 | Locked | UnlockDue    | always                                        | Open   | AccountUnlocked |
+  | 6 | Open   | UnlockDue    | impossible since T1 |
+  requires checked, tested
+
+always
+  I1  for every account in accounts in Locked: count of BadPassword(account) at least 5
+      requires checked, tested
+
+within
+  L1  within 15 minutes of AccountLocked(account): account.state is one of Open
+      requires checked, monitored
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none

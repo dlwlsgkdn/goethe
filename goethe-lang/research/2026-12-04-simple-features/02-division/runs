@@ -1,0 +1,8 @@
+# 시도: 두 수는 범위에(01의 우회), 몫은 a / b
+a-natural check divide.goethe --world div.world
+# 우회: 몫을 Step 마다 1씩 늘린다
+b-twisted check divide.goethe --world div.world
+b-twisted questions divide.goethe --world div.world
+b-twisted test divide.goethe --world div.world --impl div_service_buggy.py
+b-twisted test divide.goethe --world div.world --impl div_service.py
+b-twisted audit divide.goethe --world div.world

@@ -1,0 +1,8 @@
+-- u1 은 길이 14로 통과, u2 는 11자, u3 는 숫자 없음, u4 는 대문자 없음, u5 는 공백 하나, u6 은 꼭 12자.
+world signup_small
+  account u1: length 14, digits 2, uppers 1, spaces 0
+  account u2: length 11, digits 2, uppers 1, spaces 0
+  account u3: length 13, digits 0, uppers 2, spaces 0
+  account u4: length 13, digits 1, uppers 0, spaces 0
+  account u5: length 13, digits 1, uppers 1, spaces 1
+  account u6: length 12, digits 1, uppers 1, spaces 0

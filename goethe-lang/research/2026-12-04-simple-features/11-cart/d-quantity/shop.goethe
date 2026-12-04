@@ -1,0 +1,45 @@
+vocabulary Shop                                owner: human
+-- 우회: 곱셈이 없어 수량을 '수량 1인 줄'의 반복으로 적는다(A 두 개는 A x 1, A x 1). 정률 쿠폰은 나눗셈과 곱셈이
+-- 있어야 해서 쓰지 못했다. 조건에 따라 값을 고르는 식이 없어 '조건을 채우는 하나의 합'(sum ... where)으로 고른다.
+-- 배송비 3000원은 요청에 없어 가정했다.
+
+type Money is integer
+type Count is integer
+
+entity Product
+  price : Money
+
+entity Line
+  product  : Product
+  quantity : Count
+
+entity Coupon
+  kind      : one of NoCoupon, Fixed, Percent
+  amount    : Money
+  min_order : Money
+
+entity Cart
+  lines   : list of Line
+  coupon  : Coupon
+  payable : Money
+  state   : one of Open, Priced
+
+define price_of(product) : Money
+  is product.price
+
+define subtotal(cart) : Money
+  is sum of price_of(product of line.product) for line in cart.lines
+
+define discount(cart) : Money
+  is sum of c.amount for c in coupons where c.id equals cart.coupon and c.kind is one of Fixed and subtotal(cart) at least c.min_order
+
+define shipping(cart) : Money
+  is sum of 3000 for k in carts where k.id equals cart.id and subtotal(k) less than 50000
+
+define payable_of(cart) : Money
+  is subtotal(cart) - discount(cart) + shipping(cart)
+  since PriceCart.I1
+
+event Checkout(cart)
+event TotalComputed(cart)
+  effect: cart payable increases by payable_of(cart)

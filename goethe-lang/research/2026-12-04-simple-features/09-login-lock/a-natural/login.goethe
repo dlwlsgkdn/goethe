@@ -1,0 +1,13 @@
+vocabulary Login                               owner: human
+-- 계정 하나. 비밀번호가 맞았는지는 사건을 둘로 나눠 싣는다(사건에 값을 실을 수 없다).
+
+entity Account
+  state : one of Open, Locked
+
+event GoodPassword(account)
+event BadPassword(account)
+event UnlockDue(account)
+event LoginSucceeded(account)
+event LoginRejected(account)
+event AccountLocked(account)
+event AccountUnlocked(account)

@@ -1,0 +1,6 @@
+-- t1 0.0°C → 32.0°F, t2 3.7°C → 38.7°F, t3 1.5°C → 34.7°F, t4 0.1°C → 32.2°F
+world temp_small
+  reading t1: c10 0
+  reading t2: c10 37
+  reading t3: c10 15
+  reading t4: c10 1

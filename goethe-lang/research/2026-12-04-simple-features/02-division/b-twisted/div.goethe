@@ -1,0 +1,24 @@
+vocabulary Div                                 owner: human
+-- 우회: 나눗셈이 없어 몫을 한 걸음(Step)에 1씩 늘리고, 쓴 양(used)을 b씩 늘린다. 남은 양은 a - used 다.
+
+type Number is integer
+
+entity Division
+  a        : Number
+  b        : Number
+  quotient : Number
+  used     : Number
+  state    : one of Ready, Dividing, Done, Refused
+
+define remaining(division) : Number
+  is division.a - division.used
+  since DivideNumbers.I1
+
+event Divide(division)
+event Step(division)
+event DivisionRefused(division)
+event Divided(division)
+event QuotientStep(division)
+  effect: division quotient increases by 1
+event Consumed(division)
+  effect: division used increases by division.b

@@ -1,0 +1,3 @@
+world todo_small
+  item t1: max_renames 2
+  item t2: max_renames 2

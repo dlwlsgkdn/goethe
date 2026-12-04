@@ -1,0 +1,8 @@
+world nums_small
+  item i1:
+  item i2:
+  item i3:
+  item i4:
+  item i5:
+  job j1: i1 x 4, i2 x 2, i3 x 9
+  job j2: i4 x 7, i5 x 3

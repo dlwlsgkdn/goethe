@@ -1,0 +1,41 @@
+feature ConvertTemperature                      uses Temp
+unapproved
+
+assumes
+  none
+
+observes
+  received : Convert, Step
+  emitted  : Converted, QStep, Consumed
+  state    : Reading.state, Reading.q, Reading.used
+
+lifecycle Reading.state                         resting: Ready, Converting, Done
+  | # | in         | on      | when                            | next       | emits           |
+  | 1 | Ready      | Convert | always                          | Converting | nothing         |
+  | 2 | Ready      | Step    | ignored |
+  | 3 | Converting | Step    | remaining(reading) at least 5     | Converting | QStep, Consumed |
+  | 4 | Converting | Step    | not remaining(reading) at least 5 | Done       | Converted       |
+  | 5 | Converting | Convert | ignored |
+  | 6 | Done       | Convert, Step | ignored |
+  requires checked, tested
+
+always
+  I1  for every reading in readings: reading.used at most scaled(reading)
+      requires checked, tested
+  I2  for every reading in readings in Done:
+      scaled(reading) between reading.q + reading.q + reading.q + reading.q + reading.q
+      and reading.q + reading.q + reading.q + reading.q + reading.q + 4 inclusive
+      requires checked, tested
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  O1  latency: not requested
+  O2  negative temperatures: the world cannot hold negative numbers

@@ -1,0 +1,11 @@
+vocabulary Light                               owner: human
+-- 신호등 하나. 시도: Tick 을 바깥 시계가 아니라 진술의 타이머로 둔다. 켜는 사건 Start 를 더했다.
+
+entity Light
+  state : one of Off, Red, Green, Yellow
+
+event Start(light)
+event Tick(light)
+event TurnedGreen(light)
+event TurnedYellow(light)
+event TurnedRed(light)

@@ -1,0 +1,18 @@
+vocabulary Counter                             owner: human
+-- 우회: 탐색이 끝나도록 상한(limit)을 범위에 두고 상한에서는 늘리지 않는다. 요구에 없던 상한이다.
+
+type Number is integer
+
+entity Counter
+  limit : Number
+  value : Number
+  state : one of Active
+
+event Increment(counter)
+event Decrement(counter)
+event DecrementRefused(counter)
+event IncrementRefused(counter)
+event Incremented(counter)
+  effect: counter value increases by 1
+event Decremented(counter)
+  effect: counter value decreases by 1

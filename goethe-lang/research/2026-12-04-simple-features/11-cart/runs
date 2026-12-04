@@ -1,0 +1,14 @@
+# 시도: 단가 × 수량, 정률 쿠폰의 곱셈과 나눗셈, 조건으로 고르는 배송비
+a-natural check price.goethe --world shop.world
+# 우회: 수량은 '수량 1인 줄'의 반복, 정액 쿠폰만, 고르기는 sum ... where
+b-twisted check price.goethe --world shop.world
+b-twisted questions price.goethe --world shop.world
+b-twisted test price.goethe --world shop.world --impl price_service_buggy.py
+b-twisted test price.goethe --world shop.world --impl price_service.py
+b-twisted audit price.goethe --world shop.world
+# 우회본에 정률 쿠폰을 쓴 장바구니를 넣어 본다
+c-percent check price.goethe --world shop.world
+c-percent test price.goethe --world shop.world --impl price_service.py
+# 우회본의 범위에 수량 2를 적어 본다
+d-quantity check price.goethe --world shop.world
+d-quantity test price.goethe --world shop.world --impl price_service.py

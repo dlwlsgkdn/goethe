@@ -1,0 +1,41 @@
+feature CycleLight                              uses Light
+unapproved
+
+assumes
+  none
+
+observes
+  received : Start, Tick
+  emitted  : TurnedGreen, TurnedYellow, TurnedRed
+  state    : Light.state
+  timer T1 : Tick: only after TurnedRed, at most 3 in total; if broken: drop
+
+lifecycle Light.state                           resting: Off
+  | # | in     | on    | when   | next   | emits        |
+  | 1 | Off    | Start | always | Red    | TurnedRed    |
+  | 2 | Off    | Tick  | impossible since T1 |
+  | 3 | Red    | Tick  | always | Green  | TurnedGreen  |
+  | 4 | Green  | Tick  | always | Yellow | TurnedYellow |
+  | 5 | Yellow | Tick  | always | Red    | TurnedRed    |
+  | 6 | Red, Green, Yellow | Start | ignored |
+  requires checked, tested
+
+always
+  none
+
+within
+  L1  within 30 seconds of TurnedRed(light): light.state is one of Green, Yellow
+      requires checked, monitored
+  L2  within 30 seconds of TurnedGreen(light): light.state is one of Yellow, Red
+      requires checked, monitored
+  L3  within 5 seconds of TurnedYellow(light): light.state is one of Red, Green
+      requires checked, monitored
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none

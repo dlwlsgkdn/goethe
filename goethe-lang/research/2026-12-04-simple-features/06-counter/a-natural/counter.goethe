@@ -1,0 +1,16 @@
+vocabulary Counter                             owner: human
+-- 카운터 하나. 값은 효과로 늘리고 줄인다.
+
+type Number is integer
+
+entity Counter
+  value : Number
+  state : one of Active
+
+event Increment(counter)
+event Decrement(counter)
+event DecrementRefused(counter)
+event Incremented(counter)
+  effect: counter value increases by 1
+event Decremented(counter)
+  effect: counter value decreases by 1

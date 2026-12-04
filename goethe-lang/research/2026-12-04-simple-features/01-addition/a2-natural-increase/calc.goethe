@@ -1,0 +1,12 @@
+vocabulary Calc                                owner: human
+-- 시도 2: 대입 대신 늘림(increases by)으로 쓰고, 두 수는 사건의 인자에 둔다.
+
+type Number is integer
+
+entity Calculator
+  result : Number
+  state  : one of Ready, Done
+
+event AddRequested(calculator, x, y)
+event Added(calculator, x, y)
+  effect: calculator result increases by x + y

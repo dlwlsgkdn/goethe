@@ -1,0 +1,363 @@
+$ cd a-natural && python3 goethe.py check manage.goethe --world todo.world
+종료 코드: 2
+걸린 시간: 0.1초
+오류: todo.goethe:18: 효과를 해석하지 못했습니다: todolist items append new Item(title)
+오류: todo.goethe:20: 효과를 해석하지 못했습니다: item title becomes title
+오류: todo.goethe:22: 효과를 해석하지 못했습니다: todolist items remove item
+
+$ cd b-twisted && python3 goethe.py check manage.goethe --world todo.world
+종료 코드: 0
+걸린 시간: 0.1초
+기능 ManageTodos  (어휘 Todo, 범위 todo_small: 주문 2개, 재고 0종)
+
+[1/4] 닫힘 검사
+  통과  상태 3 × 수신 사건 5 = 15칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 49개, 전이 490개를 모두 확인했습니다
+  통과  불변식 2개, 기한 0개의 조건, impossible 주장, 타이머 탈출, 뺄셈의 근거가 모든 상태에서 성립합니다
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Add(t1)
+       ⇒ t1: Empty → Open, emits Added(t1)  (lifecycle #1)
+  #2  Rename(t1)
+       ⇒ t1: Empty → Empty, emits Refused(t1)  (lifecycle #2)
+  #3  Add(t1) → Add(t1)
+       ⇒ t1: Open → Open, emits Refused(t1)  (lifecycle #3)
+  #4  Add(t1) → Rename(t1)
+       ⇒ t1: Open → Open, emits Renamed(t1)  (lifecycle #4)
+  #5  Add(t1) → Rename(t1) → Rename(t1) → Rename(t1)
+       ⇒ t1: Open → Open, emits Refused(t1)  (lifecycle #5)
+  #6  Add(t1) → Complete(t1)
+       ⇒ t1: Open → Done, emits Completed(t1)  (lifecycle #6)
+  #7  Add(t1) → Undo(t1)
+       ⇒ t1: Open → Open, emits Refused(t1)  (lifecycle #7)
+  #8  Add(t1) → Delete(t1)
+       ⇒ t1: Open → Empty, emits Deleted(t1), RenamesCleared(t1)  (lifecycle #8)
+  #9  Add(t1) → Complete(t1) → Add(t1)
+       ⇒ t1: Done → Done, emits Refused(t1)  (lifecycle #9)
+  #10 Add(t1) → Complete(t1) → Rename(t1)
+       ⇒ t1: Done → Done, emits Renamed(t1)  (lifecycle #10)
+  #11 Add(t1) → Rename(t1) → Rename(t1) → Complete(t1) → Rename(t1)
+       ⇒ t1: Done → Done, emits Refused(t1)  (lifecycle #11)
+  #12 Add(t1) → Complete(t1) → Complete(t1)
+       ⇒ t1: Done → Done, emits Refused(t1)  (lifecycle #12)
+  #13 Add(t1) → Complete(t1) → Undo(t1)
+       ⇒ t1: Done → Open, emits Reopened(t1)  (lifecycle #13)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  (없음)
+
+결과: 통과. 'checked up to todo_small' 증거를 장부에 기록했습니다.
+
+$ cd b-twisted && python3 goethe.py questions manage.goethe --world todo.world
+종료 코드: 0
+걸린 시간: 1.0초
+기능 ManageTodos: 진술을 한 군데씩 바꾼 변이 57개를 만들었습니다.
+
+검토되지 않은 문장이 기각한 변이 17개  (사람에게 묻지 않습니다)
+  - lifecycle #8 의 emits RenamesCleared: RenamesCleared 을(를) 내보내지 않음  ⇒  I1 위반
+  - lifecycle #1 의 다음 상태: Open → Empty  ⇒  lifecycle #10, lifecycle #11, lifecycle #12, lifecycle #13, lifecycle #3, lifecycle #4, lifecycle #5, lifecycle #6, lifecycle #7, lifecycle #8, lifecycle #9 위반
+  - lifecycle #3 의 다음 상태: Open → Empty  ⇒  I1 위반
+  - lifecycle #4 의 다음 상태: Open → Empty  ⇒  I1 위반
+  - lifecycle #5 의 다음 상태: Open → Empty  ⇒  I1 위반
+  - lifecycle #6 의 다음 상태: Done → Empty  ⇒  I1 위반
+  - lifecycle #6 의 다음 상태: Done → Open  ⇒  lifecycle #10, lifecycle #11, lifecycle #12, lifecycle #13, lifecycle #9 위반
+  - lifecycle #7 의 다음 상태: Open → Empty  ⇒  I1 위반
+  - lifecycle #9 의 다음 상태: Done → Empty  ⇒  I1 위반
+  - lifecycle #10 의 다음 상태: Done → Empty  ⇒  I1 위반
+  - lifecycle #11 의 다음 상태: Done → Empty  ⇒  I1 위반
+  - lifecycle #12 의 다음 상태: Done → Empty  ⇒  I1 위반
+  - lifecycle #13 의 다음 상태: Open → Empty  ⇒  I1 위반
+  - lifecycle #4, #5 의 조건: 조건을 뒤집음  ⇒  I2 위반  (탐색을 일찍 멈춤)
+  - lifecycle #10, #11 의 조건: 조건을 뒤집음  ⇒  I2 위반  (탐색을 일찍 멈춤)
+  - lifecycle #1 의 칸 Empty, Add: 무시(ignored)로 바꿈  ⇒  lifecycle #10, lifecycle #11, lifecycle #12, lifecycle #13, lifecycle #3, lifecycle #4, lifecycle #5, lifecycle #6, lifecycle #7, lifecycle #8, lifecycle #9 위반
+  - lifecycle #6 의 칸 Open, Complete: 무시(ignored)로 바꿈  ⇒  lifecycle #10, lifecycle #11, lifecycle #12, lifecycle #13, lifecycle #9 위반
+
+이미 답한 변이 0개  (examples 가 배제합니다)
+
+사람이 답해야 하는 질문 40개
+
+  질문 1 / 40     대상: lifecycle #1 의 emits Added
+    시나리오 : Add(t1)      [t1: max_renames 2]
+    현재 진술: t1: Empty → Open, emits Added(t1)  (lifecycle #1)
+    변이     : t1: Empty → Open, emits nothing  (lifecycle #1)      (Added 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 2 / 40     대상: lifecycle #2 의 emits Refused
+    시나리오 : Rename(t1)      [t1: max_renames 2]
+    현재 진술: t1: Empty → Empty, emits Refused(t1)  (lifecycle #2)
+    변이     : t1: Empty → Empty, emits nothing  (lifecycle #2)      (Refused 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 3 / 40     대상: lifecycle #3 의 emits Refused
+    시나리오 : Add(t1) → Add(t1)      [t1: max_renames 2]
+    현재 진술: t1: Open → Open, emits Refused(t1)  (lifecycle #3)
+    변이     : t1: Open → Open, emits nothing  (lifecycle #3)      (Refused 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 4 / 40     대상: lifecycle #4 의 emits Renamed
+    시나리오 : Add(t1) → Rename(t1)      [t1: max_renames 2]
+    현재 진술: t1: Open → Open, emits Renamed(t1)  (lifecycle #4)
+    변이     : t1: Open → Open, emits nothing  (lifecycle #4)      (Renamed 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 5 / 40     대상: lifecycle #5 의 emits Refused
+    시나리오 : Add(t1) → Rename(t1) → Rename(t1) → Rename(t1)      [t1: max_renames 2]
+    현재 진술: t1: Open → Open, emits Refused(t1)  (lifecycle #5)
+    변이     : t1: Open → Open, emits nothing  (lifecycle #5)      (Refused 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 6 / 40     대상: lifecycle #6 의 emits Completed
+    시나리오 : Add(t1) → Complete(t1)      [t1: max_renames 2]
+    현재 진술: t1: Open → Done, emits Completed(t1)  (lifecycle #6)
+    변이     : t1: Open → Done, emits nothing  (lifecycle #6)      (Completed 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 7 / 40     대상: lifecycle #7 의 emits Refused
+    시나리오 : Add(t1) → Undo(t1)      [t1: max_renames 2]
+    현재 진술: t1: Open → Open, emits Refused(t1)  (lifecycle #7)
+    변이     : t1: Open → Open, emits nothing  (lifecycle #7)      (Refused 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 8 / 40     대상: lifecycle #8 의 emits Deleted
+    시나리오 : Add(t1) → Delete(t1)      [t1: max_renames 2]
+    현재 진술: t1: Open → Empty, emits Deleted(t1), RenamesCleared(t1)  (lifecycle #8)
+    변이     : t1: Open → Empty, emits RenamesCleared(t1)  (lifecycle #8)      (Deleted 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 9 / 40     대상: lifecycle #9 의 emits Refused
+    시나리오 : Add(t1) → Complete(t1) → Add(t1)      [t1: max_renames 2]
+    현재 진술: t1: Done → Done, emits Refused(t1)  (lifecycle #9)
+    변이     : t1: Done → Done, emits nothing  (lifecycle #9)      (Refused 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 10 / 40     대상: lifecycle #10 의 emits Renamed
+    시나리오 : Add(t1) → Complete(t1) → Rename(t1)      [t1: max_renames 2]
+    현재 진술: t1: Done → Done, emits Renamed(t1)  (lifecycle #10)
+    변이     : t1: Done → Done, emits nothing  (lifecycle #10)      (Renamed 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 11 / 40     대상: lifecycle #11 의 emits Refused
+    시나리오 : Add(t1) → Rename(t1) → Rename(t1) → Complete(t1) → Rename(t1)      [t1: max_renames 2]
+    현재 진술: t1: Done → Done, emits Refused(t1)  (lifecycle #11)
+    변이     : t1: Done → Done, emits nothing  (lifecycle #11)      (Refused 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 12 / 40     대상: lifecycle #12 의 emits Refused
+    시나리오 : Add(t1) → Complete(t1) → Complete(t1)      [t1: max_renames 2]
+    현재 진술: t1: Done → Done, emits Refused(t1)  (lifecycle #12)
+    변이     : t1: Done → Done, emits nothing  (lifecycle #12)      (Refused 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 13 / 40     대상: lifecycle #13 의 emits Reopened
+    시나리오 : Add(t1) → Complete(t1) → Undo(t1)      [t1: max_renames 2]
+    현재 진술: t1: Done → Open, emits Reopened(t1)  (lifecycle #13)
+    변이     : t1: Done → Open, emits nothing  (lifecycle #13)      (Reopened 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 14 / 40     대상: lifecycle #1 의 다음 상태
+    시나리오 : Add(t1)      [t1: max_renames 2]
+    현재 진술: t1: Empty → Open, emits Added(t1)  (lifecycle #1)
+    변이     : t1: Empty → Done, emits Added(t1)  (lifecycle #1)      (Open → Done)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 15 / 40     대상: lifecycle #2 의 다음 상태
+    시나리오 : Rename(t1)      [t1: max_renames 2]
+    현재 진술: t1: Empty → Empty, emits Refused(t1)  (lifecycle #2)
+    변이     : t1: Empty → Open, emits Refused(t1)  (lifecycle #2)      (Empty → Open)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 16 / 40     대상: lifecycle #2 의 다음 상태
+    시나리오 : Rename(t1)      [t1: max_renames 2]
+    현재 진술: t1: Empty → Empty, emits Refused(t1)  (lifecycle #2)
+    변이     : t1: Empty → Done, emits Refused(t1)  (lifecycle #2)      (Empty → Done)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 17 / 40     대상: lifecycle #3 의 다음 상태
+    시나리오 : Add(t1) → Add(t1)      [t1: max_renames 2]
+    현재 진술: t1: Open → Open, emits Refused(t1)  (lifecycle #3)
+    변이     : t1: Open → Done, emits Refused(t1)  (lifecycle #3)      (Open → Done)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 18 / 40     대상: lifecycle #4 의 다음 상태
+    시나리오 : Add(t1) → Rename(t1)      [t1: max_renames 2]
+    현재 진술: t1: Open → Open, emits Renamed(t1)  (lifecycle #4)
+    변이     : t1: Open → Done, emits Renamed(t1)  (lifecycle #4)      (Open → Done)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 19 / 40     대상: lifecycle #5 의 다음 상태
+    시나리오 : Add(t1) → Rename(t1) → Rename(t1) → Rename(t1)      [t1: max_renames 2]
+    현재 진술: t1: Open → Open, emits Refused(t1)  (lifecycle #5)
+    변이     : t1: Open → Done, emits Refused(t1)  (lifecycle #5)      (Open → Done)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 20 / 40     대상: lifecycle #7 의 다음 상태
+    시나리오 : Add(t1) → Undo(t1)      [t1: max_renames 2]
+    현재 진술: t1: Open → Open, emits Refused(t1)  (lifecycle #7)
+    변이     : t1: Open → Done, emits Refused(t1)  (lifecycle #7)      (Open → Done)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 21 / 40     대상: lifecycle #8 의 다음 상태
+    시나리오 : Add(t1) → Delete(t1)      [t1: max_renames 2]
+    현재 진술: t1: Open → Empty, emits Deleted(t1), RenamesCleared(t1)  (lifecycle #8)
+    변이     : t1: Open → Open, emits Deleted(t1), RenamesCleared(t1)  (lifecycle #8)      (Empty → Open)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 22 / 40     대상: lifecycle #8 의 다음 상태
+    시나리오 : Add(t1) → Delete(t1)      [t1: max_renames 2]
+    현재 진술: t1: Open → Empty, emits Deleted(t1), RenamesCleared(t1)  (lifecycle #8)
+    변이     : t1: Open → Done, emits Deleted(t1), RenamesCleared(t1)  (lifecycle #8)      (Empty → Done)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 23 / 40     대상: lifecycle #9 의 다음 상태
+    시나리오 : Add(t1) → Complete(t1) → Add(t1)      [t1: max_renames 2]
+    현재 진술: t1: Done → Done, emits Refused(t1)  (lifecycle #9)
+    변이     : t1: Done → Open, emits Refused(t1)  (lifecycle #9)      (Done → Open)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 24 / 40     대상: lifecycle #10 의 다음 상태
+    시나리오 : Add(t1) → Complete(t1) → Rename(t1)      [t1: max_renames 2]
+    현재 진술: t1: Done → Done, emits Renamed(t1)  (lifecycle #10)
+    변이     : t1: Done → Open, emits Renamed(t1)  (lifecycle #10)      (Done → Open)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 25 / 40     대상: lifecycle #11 의 다음 상태
+    시나리오 : Add(t1) → Rename(t1) → Rename(t1) → Complete(t1) → Rename(t1)      [t1: max_renames 2]
+    현재 진술: t1: Done → Done, emits Refused(t1)  (lifecycle #11)
+    변이     : t1: Done → Open, emits Refused(t1)  (lifecycle #11)      (Done → Open)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 26 / 40     대상: lifecycle #12 의 다음 상태
+    시나리오 : Add(t1) → Complete(t1) → Complete(t1)      [t1: max_renames 2]
+    현재 진술: t1: Done → Done, emits Refused(t1)  (lifecycle #12)
+    변이     : t1: Done → Open, emits Refused(t1)  (lifecycle #12)      (Done → Open)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 27 / 40     대상: lifecycle #13 의 다음 상태
+    시나리오 : Add(t1) → Complete(t1) → Undo(t1)      [t1: max_renames 2]
+    현재 진술: t1: Done → Open, emits Reopened(t1)  (lifecycle #13)
+    변이     : t1: Done → Done, emits Reopened(t1)  (lifecycle #13)      (Open → Done)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 28 / 40     대상: lifecycle #2 의 칸 Empty, Rename
+    시나리오 : Rename(t1)      [t1: max_renames 2]
+    현재 진술: t1: Empty → Empty, emits Refused(t1)  (lifecycle #2)
+    변이     : 무시  (lifecycle #2)      (무시(ignored)로 바꿈)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 29 / 40     대상: lifecycle #2 의 칸 Empty, Complete
+    시나리오 : Complete(t1)      [t1: max_renames 2]
+    현재 진술: t1: Empty → Empty, emits Refused(t1)  (lifecycle #2)
+    변이     : 무시  (lifecycle #2)      (무시(ignored)로 바꿈)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 30 / 40     대상: lifecycle #2 의 칸 Empty, Undo
+    시나리오 : Undo(t1)      [t1: max_renames 2]
+    현재 진술: t1: Empty → Empty, emits Refused(t1)  (lifecycle #2)
+    변이     : 무시  (lifecycle #2)      (무시(ignored)로 바꿈)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 31 / 40     대상: lifecycle #2 의 칸 Empty, Delete
+    시나리오 : Delete(t1)      [t1: max_renames 2]
+    현재 진술: t1: Empty → Empty, emits Refused(t1)  (lifecycle #2)
+    변이     : 무시  (lifecycle #2)      (무시(ignored)로 바꿈)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 32 / 40     대상: lifecycle #3 의 칸 Open, Add
+    시나리오 : Add(t1) → Add(t1)      [t1: max_renames 2]
+    현재 진술: t1: Open → Open, emits Refused(t1)  (lifecycle #3)
+    변이     : 무시  (lifecycle #3)      (무시(ignored)로 바꿈)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 33 / 40     대상: lifecycle #4 의 칸 Open, Rename
+    시나리오 : Add(t1) → Rename(t1)      [t1: max_renames 2]
+    현재 진술: t1: Open → Open, emits Renamed(t1)  (lifecycle #4)
+    변이     : 무시  (lifecycle #4)      (무시(ignored)로 바꿈)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 34 / 40     대상: lifecycle #7 의 칸 Open, Undo
+    시나리오 : Add(t1) → Undo(t1)      [t1: max_renames 2]
+    현재 진술: t1: Open → Open, emits Refused(t1)  (lifecycle #7)
+    변이     : 무시  (lifecycle #7)      (무시(ignored)로 바꿈)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 35 / 40     대상: lifecycle #8 의 칸 Open, Delete
+    시나리오 : Add(t1) → Delete(t1)      [t1: max_renames 2]
+    현재 진술: t1: Open → Empty, emits Deleted(t1), RenamesCleared(t1)  (lifecycle #8)
+    변이     : 무시  (lifecycle #8)      (무시(ignored)로 바꿈)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 36 / 40     대상: lifecycle #8 의 칸 Done, Delete
+    시나리오 : Add(t1) → Complete(t1) → Delete(t1)      [t1: max_renames 2]
+    현재 진술: t1: Done → Empty, emits Deleted(t1), RenamesCleared(t1)  (lifecycle #8)
+    변이     : 무시  (lifecycle #8)      (무시(ignored)로 바꿈)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 37 / 40     대상: lifecycle #9 의 칸 Done, Add
+    시나리오 : Add(t1) → Complete(t1) → Add(t1)      [t1: max_renames 2]
+    현재 진술: t1: Done → Done, emits Refused(t1)  (lifecycle #9)
+    변이     : 무시  (lifecycle #9)      (무시(ignored)로 바꿈)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 38 / 40     대상: lifecycle #10 의 칸 Done, Rename
+    시나리오 : Add(t1) → Complete(t1) → Rename(t1)      [t1: max_renames 2]
+    현재 진술: t1: Done → Done, emits Renamed(t1)  (lifecycle #10)
+    변이     : 무시  (lifecycle #10)      (무시(ignored)로 바꿈)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 39 / 40     대상: lifecycle #12 의 칸 Done, Complete
+    시나리오 : Add(t1) → Complete(t1) → Complete(t1)      [t1: max_renames 2]
+    현재 진술: t1: Done → Done, emits Refused(t1)  (lifecycle #12)
+    변이     : 무시  (lifecycle #12)      (무시(ignored)로 바꿈)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 40 / 40     대상: lifecycle #13 의 칸 Done, Undo
+    시나리오 : Add(t1) → Complete(t1) → Undo(t1)      [t1: max_renames 2]
+    현재 진술: t1: Done → Open, emits Reopened(t1)  (lifecycle #13)
+    변이     : 무시  (lifecycle #13)      (무시(ignored)로 바꿈)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+$ cd b-twisted && python3 goethe.py test manage.goethe --world todo.world --impl manage_service_buggy.py
+종료 코드: 1
+걸린 시간: 0.3초
+구현 manage_service_buggy.py 을(를) 기능 ManageTodos 와(과) 대조
+
+불일치 발견  (가장 짧은 반례, 사건 2개)
+  시나리오          : Add(t1) → Undo(t1)
+  진술이 요구하는 것: t1: Open → Open, emits Refused(t1)  (lifecycle #7)
+  구현이 한 것      : emits Reopened(t1)
+
+결과: 실패. 증거를 기록하지 않았습니다.
+
+$ cd b-twisted && python3 goethe.py test manage.goethe --world todo.world --impl manage_service.py
+종료 코드: 0
+걸린 시간: 1.5초
+구현 manage_service.py 을(를) 기능 ManageTodos 와(과) 대조
+
+  전수 대조  : 도달 가능한 상태 49개 × 모든 사건 = 490건
+  무작위 실행: 2000회 × 최대 60걸음 = 120000건
+  위임 D1(예약 사건의 순서)은 순서를 무시하고 비교했습니다
+
+결과: 통과. 'tested 120490 cases' 증거를 구현 해시 f55e0ecc2d01 에 묶어 기록했습니다.
+
+$ cd b-twisted && python3 goethe.py audit manage.goethe --world todo.world
+종료 코드: 1
+걸린 시간: 1.6초
+감사 보고: ManageTodos   진술 해시 18f3126c3637   unapproved
+
+  문장      요구                상태  달성한 증거
+  lifecycle checked, tested     충족  [checked up to todo_small; tested 120490 cases, manage_service.py@f55e0ecc2d01]
+  I1        checked, tested     충족  [checked up to todo_small; tested 120490 cases, manage_service.py@f55e0ecc2d01]
+  I2        checked, tested     충족  [checked up to todo_small; tested 120490 cases, manage_service.py@f55e0ecc2d01]
+
+신뢰 목록
+  가정 0개: 
+  위임 0개: 
+  관할 밖 1개: O1
+  다른 기능에 넘긴 칸 0개: 
+  이 기능 밖의 문장에 기댄 것 0개 (확인하지 않음): 
+
+  주의  승인되지 않은 진술입니다.
+
+결과: 실패. 승인되지 않은 진술입니다.

@@ -1,0 +1,4 @@
+-- 두 기능이 한 범위를 쓴다. 상대 엔티티의 상태 필드도 적어야 해서 둘 다 적었다.
+world box_small
+  stack s1: capacity 3, size 0, state Active
+  queue q1: capacity 3, size 0, state Open

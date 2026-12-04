@@ -1,0 +1,36 @@
+vocabulary Nums                                owner: human
+-- 우회: 목록의 항목을 '이름 x 값'으로 두고, 값마다 순위를 담을 엔티티 Item 을 따로 둔다.
+-- 최댓값은 '모든 항목 이상인 항목의 값의 합'으로 구한다(같은 값이 둘이면 두 배가 된다).
+-- 정렬한 목록은 낼 수 없어서 항목마다 오름차순 순위(1부터)를 매긴다.
+
+type Number is integer
+
+entity Item
+  rank : Number
+
+entity Entry
+  item  : Item
+  value : Number
+
+entity Job
+  entries : list of Entry
+  max     : Number
+  state   : one of Ready, Done
+
+define is_top(job, line) : yes or no
+  is for every o in job.entries: line.value at least o.value
+
+define top(job) : Number
+  is sum of e.value for e in job.entries where is_top(job, e)
+
+define below(job, line) : Number
+  is sum of 1 for o in job.entries where o.value less than line.value
+
+define rank_of(item) : Number
+  is item.rank
+
+event Process(job)
+event MaxFound(job)
+  effect: job max increases by top(job)
+event Ranked(job, line)
+  effect: item of line.item rank increases by below(job, line) + 1

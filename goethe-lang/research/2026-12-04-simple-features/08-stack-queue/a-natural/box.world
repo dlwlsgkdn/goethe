@@ -1,0 +1,4 @@
+world box_small
+  value v1: n 1
+  value v2: n 2
+  stack s1:

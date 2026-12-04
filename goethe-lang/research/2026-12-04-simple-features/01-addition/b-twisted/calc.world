@@ -1,0 +1,4 @@
+world calc_small
+  calculator c1: a 2, b 3
+  calculator c2: a 0, b 7
+  calculator c3: a 40, b 2

@@ -1,0 +1,10 @@
+vocabulary Light                               owner: human
+-- 신호등 하나. 바깥의 시계가 Tick 을 보낸다.
+
+entity Light
+  state : one of Red, Green, Yellow
+
+event Tick(light)
+event TurnedGreen(light)
+event TurnedYellow(light)
+event TurnedRed(light)

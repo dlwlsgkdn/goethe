@@ -1,0 +1,32 @@
+feature AddNumbers                              uses Calc
+unapproved
+
+assumes
+  none
+
+observes
+  received : AddRequested
+  emitted  : Added
+  state    : Calculator.state, Calculator.result
+
+lifecycle Calculator.state                      resting: Ready, Done
+  | # | in    | on           | when   | next | emits |
+  | 1 | Ready | AddRequested | always | Done | Added |
+  | 2 | Done  | AddRequested | always | Done | Added |
+  requires checked, tested
+
+always
+  I1  for every calculator in calculators in Ready: calculator.result equals 0
+      requires checked, tested
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  O1  latency: not requested

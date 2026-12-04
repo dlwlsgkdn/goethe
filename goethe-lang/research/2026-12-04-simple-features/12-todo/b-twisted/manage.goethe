@@ -1,0 +1,45 @@
+feature ManageTodos                             uses Todo
+unapproved
+
+assumes
+  none
+
+observes
+  received : Add, Rename, Complete, Undo, Delete
+  emitted  : Added, Completed, Reopened, Deleted, Refused, Renamed, RenamesCleared
+  state    : Item.state, Item.renames
+
+lifecycle Item.state                            resting: Empty, Open, Done
+  | #  | in         | on       | when                                  | next  | emits                   |
+  | 1  | Empty | Add      | always                                | Open  | Added                   |
+  | 2  | Empty | Rename, Complete, Undo, Delete | always          | Empty | Refused                 |
+  | 3  | Open  | Add      | always                                | Open  | Refused                 |
+  | 4  | Open  | Rename   | item.renames less than item.max_renames     | Open  | Renamed                 |
+  | 5  | Open  | Rename   | not item.renames less than item.max_renames | Open  | Refused                 |
+  | 6  | Open  | Complete | always                                | Done  | Completed               |
+  | 7  | Open  | Undo     | always                                | Open  | Refused                 |
+  | 8  | Open, Done | Delete | always                              | Empty | Deleted, RenamesCleared |
+  | 9  | Done  | Add      | always                                | Done  | Refused                 |
+  | 10 | Done  | Rename   | item.renames less than item.max_renames     | Done  | Renamed                 |
+  | 11 | Done  | Rename   | not item.renames less than item.max_renames | Done  | Refused                 |
+  | 12 | Done  | Complete | always                                | Done  | Refused                 |
+  | 13 | Done  | Undo     | always                                | Open  | Reopened                |
+  requires checked, tested
+
+always
+  I1  for every item in items in Empty: item.renames equals 0
+      requires checked, tested
+  I2  for every item in items: item.renames at most item.max_renames
+      requires checked, tested
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  O1  the title text and its new value on rename: cannot be carried by events

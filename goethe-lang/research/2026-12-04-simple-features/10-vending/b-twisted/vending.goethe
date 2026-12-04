@@ -1,0 +1,36 @@
+vocabulary Vending                             owner: human
+-- 우회: 동전의 금액을 사건에 실을 수 없어 동전마다 사건을 따로 둔다. 거스름돈도 사건에 실을 수 없어
+-- 수 필드 change 에 둔다. 대입이 없어 0으로 되돌릴 때는 자기 값만큼 줄인다. 한 사건이 내보낸 사건들의
+-- 효과는 모두 그 사건 앞의 값으로 셈한다(ChangeGiven 과 CreditCleared 가 같은 credit 을 본다).
+-- 탐색이 끝나도록 가격에 이른 뒤에는 동전을 받지 않는다(요구에 없던 제한).
+
+type Money is integer
+
+entity Machine
+  price  : Money
+  credit : Money
+  change : Money
+  state  : one of Idle, Paying
+
+event Insert100(machine)
+event Insert500(machine)
+event Insert1000(machine)
+event Buy(machine)
+event Return(machine)
+event BuyRefused(machine)
+event CoinRejected(machine)
+event Vended(machine)
+event Credited100(machine)
+  effect: machine credit increases by 100
+event Credited500(machine)
+  effect: machine credit increases by 500
+event Credited1000(machine)
+  effect: machine credit increases by 1000
+event ChangeGiven(machine)
+  effect: machine change increases by machine.credit - machine.price
+event CreditReturned(machine)
+  effect: machine change increases by machine.credit
+event CreditCleared(machine)
+  effect: machine credit decreases by machine.credit
+event ChangeReset(machine)
+  effect: machine change decreases by machine.change

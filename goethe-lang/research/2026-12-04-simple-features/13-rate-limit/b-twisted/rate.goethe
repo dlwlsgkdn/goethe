@@ -1,0 +1,19 @@
+vocabulary Rate                                owner: human
+-- 우회: 사건의 횟수는 3에서 멈춰 세므로 이번 구간에 받아들인 수를 수 필드(used)에 둔다. 한도는 범위에 둔다.
+-- '지난 1분'을 셀 수 없어 바깥 시계가 1분마다 보내는 MinutePassed 로 구간을 끊는다(고정 구간). 0으로 되돌리는
+-- 대입이 없어 자기 값만큼 줄인다.
+
+type Number is integer
+
+entity Client
+  limit : Number
+  used  : Number
+  state : one of Active
+
+event Request(client)
+event MinutePassed(client)
+event RequestRejected(client)
+event RequestAccepted(client)
+  effect: client used increases by 1
+event WindowCleared(client)
+  effect: client used decreases by client.used

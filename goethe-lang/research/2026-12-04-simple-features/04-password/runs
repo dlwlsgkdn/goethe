@@ -1,0 +1,8 @@
+# 시도: 비밀번호 글자열과 글자열의 술어
+a-natural check password.goethe --world signup.world
+# 우회: 미리 센 수를 범위에
+b-twisted check password.goethe --world signup.world
+b-twisted questions password.goethe --world signup.world
+b-twisted test password.goethe --world signup.world --impl password_service_buggy.py
+b-twisted test password.goethe --world signup.world --impl password_service.py
+b-twisted audit password.goethe --world signup.world

@@ -1,0 +1,12 @@
+# 시도: 수의 목록, 최댓값과 정렬한 목록을 필드로
+a-natural check maxsort.goethe --world nums.world
+# 우회의 첫 판: 정렬 불변식을 두 겹(설계의 상한)으로 쓰느라 작업 사이의 항목까지 견줌
+b0-twisted-across check maxsort.goethe --world nums.world
+# 우회: 최댓값은 합으로, 정렬은 순위로, 정렬 불변식은 세 겹
+b-twisted check maxsort.goethe --world nums.world
+b-twisted questions maxsort.goethe --world nums.world
+b-twisted test maxsort.goethe --world nums.world --impl maxsort_service_buggy.py
+b-twisted test maxsort.goethe --world nums.world --impl maxsort_service.py
+b-twisted audit maxsort.goethe --world nums.world
+# 같은 값이 둘인 범위
+c-tie check maxsort.goethe --world nums.world

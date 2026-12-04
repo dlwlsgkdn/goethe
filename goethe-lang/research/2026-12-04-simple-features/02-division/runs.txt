@@ -1,0 +1,93 @@
+$ cd a-natural && python3 goethe.py check divide.goethe --world div.world
+종료 코드: 2
+걸린 시간: 0.1초
+오류: div.goethe:15: 식을 해석하지 못했습니다 (해석되지 않은 부분이 남음): 'division.a / division.b', 토큰 3
+오류: divide.goethe:20: 식을 해석하지 못했습니다 (해석되지 않은 부분이 남음): 'for every division in divisions in Done: division.quotient equals division.a / division.b', 토큰 15
+오류: div.world:2: 세계 파일을 해석하지 못했습니다: division d1: a 7, b 2 (필드 quotient 의 값이 없습니다)
+오류: div.world:3: 세계 파일을 해석하지 못했습니다: division d2: a 5, b 0 (필드 quotient 의 값이 없습니다)
+
+$ cd b-twisted && python3 goethe.py check divide.goethe --world div.world
+종료 코드: 0
+걸린 시간: 0.1초
+기능 DivideNumbers  (어휘 Div, 범위 div_small: 주문 4개, 재고 0종)
+
+[1/4] 닫힘 검사
+  통과  상태 4 × 수신 사건 2 = 8칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 180개, 전이 1440개를 모두 확인했습니다
+  통과  불변식 4개, 기한 0개의 조건, impossible 주장, 타이머 탈출, 뺄셈의 근거가 모든 상태에서 성립합니다
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Divide(d2)
+       ⇒ d2: Ready → Refused, emits DivisionRefused(d2)  (lifecycle #1)
+  #2  Divide(d1)
+       ⇒ d1: Ready → Dividing, emits nothing  (lifecycle #2)
+  #3  Step(d1)
+       ⇒ 무시  (lifecycle #3)
+  #4  Divide(d1) → Step(d1)
+       ⇒ d1: Dividing → Dividing, emits Consumed(d1), QuotientStep(d1)  (lifecycle #4)
+  #5  Divide(d3) → Step(d3)
+       ⇒ d3: Dividing → Done, emits Divided(d3)  (lifecycle #5)
+  #6  Divide(d1) → Divide(d1)
+       ⇒ 무시  (lifecycle #6)
+  #7  Divide(d2) → Divide(d2)
+       ⇒ 무시  (lifecycle #7)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  (없음)
+
+결과: 통과. 'checked up to div_small' 증거를 장부에 기록했습니다.
+
+$ cd b-twisted && python3 goethe.py questions divide.goethe --world div.world
+종료 코드: 2
+걸린 시간: 32.1초
+기능 DivideNumbers: 진술을 한 군데씩 바꾼 변이 20개를 만들었습니다.
+
+오류: div.world: 탐색이 상태 상한 200000개에 걸려 끝나지 않았습니다. 범위를 줄이거나 --max-states 를 늘려야 합니다
+
+$ cd b-twisted && python3 goethe.py test divide.goethe --world div.world --impl div_service_buggy.py
+종료 코드: 1
+걸린 시간: 0.3초
+구현 div_service_buggy.py 을(를) 기능 DivideNumbers 와(과) 대조
+
+불일치 발견  (가장 짧은 반례, 사건 3개)
+  시나리오          : Divide(d4) → Step(d4) → Step(d4)
+  진술이 요구하는 것: d4: Dividing → Dividing, emits Consumed(d4), QuotientStep(d4)  (lifecycle #4)
+  구현이 한 것      : emits Divided(d4)
+
+결과: 실패. 증거를 기록하지 않았습니다.
+
+$ cd b-twisted && python3 goethe.py test divide.goethe --world div.world --impl div_service.py
+종료 코드: 0
+걸린 시간: 2.0초
+구현 div_service.py 을(를) 기능 DivideNumbers 와(과) 대조
+
+  전수 대조  : 도달 가능한 상태 180개 × 모든 사건 = 1440건
+  무작위 실행: 2000회 × 최대 60걸음 = 120000건
+  위임 D1(예약 사건의 순서)은 순서를 무시하고 비교했습니다
+
+결과: 통과. 'tested 121440 cases' 증거를 구현 해시 dd4a4195ac2c 에 묶어 기록했습니다.
+
+$ cd b-twisted && python3 goethe.py audit divide.goethe --world div.world
+종료 코드: 1
+걸린 시간: 2.1초
+감사 보고: DivideNumbers   진술 해시 6097ebb22142   unapproved
+
+  문장      요구                상태  달성한 증거
+  lifecycle checked, tested     충족  [checked up to div_small; tested 121440 cases, div_service.py@dd4a4195ac2c]
+  I1        checked, tested     충족  [checked up to div_small; tested 121440 cases, div_service.py@dd4a4195ac2c]
+  I2        checked, tested     충족  [checked up to div_small; tested 121440 cases, div_service.py@dd4a4195ac2c]
+  I3        checked, tested     충족  [checked up to div_small; tested 121440 cases, div_service.py@dd4a4195ac2c]
+  I4        checked, tested     충족  [checked up to div_small; tested 121440 cases, div_service.py@dd4a4195ac2c]
+
+신뢰 목록
+  가정 0개: 
+  위임 0개: 
+  관할 밖 1개: O1
+  다른 기능에 넘긴 칸 0개: 
+  이 기능 밖의 문장에 기댄 것 0개 (확인하지 않음): 
+
+  주의  승인되지 않은 진술입니다.
+
+결과: 실패. 승인되지 않은 진술입니다.
