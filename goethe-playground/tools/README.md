@@ -212,3 +212,27 @@ python3 -m venv ~/.venvs/goethe-selftest
 ```
 
 하나라도 실패하면 종료 코드 1, 브라우저를 띄우지 못하면 2입니다. `--out 경로`를 주면 결과를 JSON으로 남깁니다. Actions의 주 1회 예약 실행은 Chromium, Firefox, WebKit으로 돌립니다. Firefox와 WebKit의 실패는 기록만 하고 실행을 실패로 만들지 않습니다. 손으로 시작할 때는 브라우저를 고르고, 기본값은 Chromium입니다.
+
+### Firefox와 WebKit으로 돌리기
+
+`--browser`로 브라우저를 고릅니다(`chromium`, `firefox`, `webkit`. 기본값은 `chromium`). Playwright가 그 브라우저를 받아 두어야 하므로, 위의 가상환경에 세 브라우저를 한 번 받습니다. 설계 8.4절대로 Firefox와 WebKit의 결과는 기록만 하고, 완료 조건은 Chromium의 결과로 봅니다. 6단계에서는 단위가 병합될 때마다가 아니라 원문 보기(PG-08e)의 병합 뒤 한 번 돌려 결과 파일을 PR이나 프로젝트 세션에 넘깁니다(`goethe-lang/docs/work/claude-code.md`의 "PG-08을 연 것"). 5단계의 기록은 [`docs/measurements/2026-11-30-stage5-browsers.md`](../docs/measurements/2026-11-30-stage5-browsers.md)에 있습니다.
+
+```bash
+~/.venvs/goethe-selftest/bin/python -m playwright install chromium firefox webkit
+```
+
+저장소 최상위에서 브라우저마다:
+
+```bash
+~/.venvs/goethe-selftest/bin/python goethe-playground/tools/selftest_browser.py --browser chromium --out selftest-chromium.json
+```
+
+```bash
+~/.venvs/goethe-selftest/bin/python goethe-playground/tools/selftest_browser.py --browser firefox --out selftest-firefox.json
+```
+
+```bash
+~/.venvs/goethe-selftest/bin/python goethe-playground/tools/selftest_browser.py --browser webkit --out selftest-webkit.json
+```
+
+`scripts/check.sh --full`은 Chromium으로만 돌립니다. 클라우드 세션은 `cdn.jsdelivr.net`이 막혀 있어 이 스크립트가 그대로는 돌지 않습니다. 그때 세션이 Pyodide를 npm의 같은 판으로 받아 대 주는 우회로로 돌린 결과는 PR 본문에 따로 적습니다.

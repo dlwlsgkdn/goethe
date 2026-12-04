@@ -180,9 +180,54 @@ class RunnerTest(unittest.TestCase):
         self.assertIn("미달", runs[1]["stdout"])
 
     def test_rejects_bad_file_names(self):
-        for bad in ["", "../x.goethe", "a/b.goethe", ".hidden"]:
-            with self.assertRaises(ValueError):
+        for bad in ["", "../x.goethe", "a/b/c.goethe", ".hidden", "/x.goethe", "a/", "/a", "a//b", "./a",
+                    "a/.hidden", ".d/a.goethe", "a\\b.goethe", "a/b\\c.goethe", "../a/b.goethe"]:
+            with self.assertRaises(ValueError, msg=repr(bad)):
                 runner.open_job(json.dumps({bad: "x"}), tempfile.gettempdir())
+        with self.assertRaises(ValueError):   # 하위 폴더의 이름이 같은 작업의 파일 이름과 겹친다
+            runner.open_job(json.dumps({"a": "x", "a/b.goethe": "y"}), tempfile.gettempdir())
+
+    def test_one_subfolder_holds_the_previous_impression(self):
+        """한 작업 안에 하위 폴더 하나를 받는다(PG-08a). 작업실이 직전 쇄의 세 파일을 싣는 자리다.
+        close_job 은 하위 폴더 안의 파일을 '<폴더>/<이름>' 으로 적는다."""
+        root = tempfile.mkdtemp()
+        try:
+            d = runner.open_job(json.dumps({"a.goethe": "x", "직전판/a.goethe": "y", "직전판/small.world": "z"},
+                                           ensure_ascii=False), root)
+            with open(os.path.join(d, "직전판", "a.goethe"), encoding="utf-8") as fh:
+                self.assertEqual(fh.read(), "y")
+            self.assertEqual(json.loads(runner.close_job(d)), ["a.goethe", "직전판/a.goethe", "직전판/small.world"])
+            self.assertFalse(os.path.exists(d))
+        finally:
+            shutil.rmtree(root)
+
+    def test_diff_reads_each_folder_with_its_own_vocabulary_and_world(self):
+        """직전 판을 하위 폴더에 두고 --world 없이 돌리면 diff 가 두 판을 제 어휘와 범위로 견준다(PG-08a, 결정 87의 3의 2).
+        작업실의 [직전 판과 견주기]와 교정 내역이 쓰는 꼴이다. 검사기를 고치지 않는다. 별도 프로세스의 CLI 와 같다."""
+        world2 = DEMO_FILES["small.world"].replace("order o3: checkout k3, A x 2\n", "")
+        self.assertNotEqual(world2, DEMO_FILES["small.world"])
+        files = {"commerce.goethe": DEMO_FILES["commerce.goethe"], "small.world": world2,
+                 "place_order.goethe": DEMO_FILES["place_order.goethe"],
+                 "직전판/commerce.goethe": DEMO_FILES["commerce.goethe"], "직전판/small.world": DEMO_FILES["small.world"],
+                 "직전판/place_order.goethe": DEMO_FILES["place_order.goethe"]}
+        argv = ["diff", "직전판/place_order.goethe", "place_order.goethe", "--max-states", "20000"]
+        mine, _ = runner.run_job(files, [argv])
+        r = mine[0]
+        codes = [d["code"] for d in r["result"]["diagnostics"]]
+        self.assertIn("world-changed", codes)
+        self.assertNotIn("vocabulary-changed", codes)
+        self.assertNotEqual(r["exit"], 2, r["stdout"])
+        root = tempfile.mkdtemp()
+        try:
+            os.makedirs(os.path.join(root, "직전판"))
+            for name, text in files.items():
+                with open(os.path.join(root, *name.split("/")), "w", encoding="utf-8", newline="") as fh:
+                    fh.write(text)
+            p = subprocess.run([sys.executable, "-B", os.path.join(build.PROTOTYPE, "goethe.py")] + argv, cwd=root,
+                               capture_output=True, text=True, encoding="utf-8")
+        finally:
+            shutil.rmtree(root)
+        self.assertEqual((p.returncode, p.stdout), (r["exit"], r["stdout"]))
 
     def test_mutant_count_matches_questions(self):
         """변이 수는 questions 가 첫 줄에 적는 수와 같다."""
@@ -191,6 +236,83 @@ class RunnerTest(unittest.TestCase):
         q, _ = runner.run_job(DEMO_FILES, [["questions", "place_order.goethe"]])
         self.assertEqual(runs[0]["exit"], 0)
         self.assertIn(f"변이 {count}개를 만들었습니다", q[0]["stdout"])
+
+
+WORKSHOP_JS = os.path.join(build.STATIC, "workshop.js")
+
+
+def js_list(src, name):
+    """workshop.js 의 `const NAME = ["a", "b"];` 한 줄에서 글자열 목록을 읽는다."""
+    m = re.search(r"^const " + name + r" = \[([^\]]*)\];$", src, re.M)
+    return re.findall(r'"([^"]+)"', m.group(1)) if m else None
+
+
+class WorkshopRevisionTest(unittest.TestCase):
+    """작업실의 쇄와 교정 내역, 조판자 주(6단계 조건 2, 3. PG-08a). 화면은 selftest 가 보고, 여기서는 작업실이 기대는
+    검사기의 결과(진단의 종류 코드, params, 자리)를 네이티브로 본다. 작업실은 출력의 글자가 아니라 종류 코드로 조판자 주를
+    고르므로(설계 4절, 결정 87의 3의 3), 그 코드가 검사기의 레지스트리에서 사라지거나 뜻이 바뀌면 여기서 걸린다."""
+
+    @classmethod
+    def setUpClass(cls):
+        from goethe_lang import registry
+        cls.entries = registry.ENTRIES
+        cls.src = build.read_text(WORKSHOP_JS)
+
+    def test_codes_the_workshop_keys_on_are_in_the_registry(self):
+        weakened = js_list(self.src, "WEAKENED")
+        examples = js_list(self.src, "EXAMPLE_TEXT")
+        self.assertTrue(weakened and examples)
+        for code in weakened:
+            self.assertEqual(self.entries[code].label, "약화", code)
+        for code in examples + ["clause-changed", "count-over-cap"]:
+            self.assertIn(code, self.entries)
+        self.assertEqual(self.entries["count-over-cap"].severity, "warning")
+        # 약화로 보이는 diff 의 진단은 모두 별색의 조판자 주가 받는다
+        diff_weak = sorted(c for c, e in self.entries.items() if e.label == "약화" and e.zone == "diff")
+        self.assertEqual(sorted(weakened), diff_weak)
+
+    def test_revision_of_condition_3(self):
+        """I5 를 지우고 resting 을 넓히고 예시를 바꾼 원고를 직전 쇄(하위 폴더)와 견준다. 작업실이 읽는 셋이 온다:
+        약화 줄 `약화  I5 이(가) 삭제되었습니다`, resting 의 clause-changed(params 의 before, after), 자리가 examples 인 진단."""
+        cur = DEMO_FILES["place_order.goethe"]
+        for a, b in [("  I5  for every order in orders in Cancelled:\n      count of RefundRequested(order) equals count of PaymentApproved(order)\n      requires checked, tested\n", ""),
+                     ("resting: Draft, Paid, Cancelled", "resting: Draft, AwaitingPayment, Paid, Cancelled"),
+                     ("expect: o1.state equals AwaitingPayment", "expect: o1.state equals Paid")]:
+            self.assertEqual(cur.count(a), 1, a)
+            cur = cur.replace(a, b)
+        files = {"commerce.goethe": DEMO_FILES["commerce.goethe"], "small.world": DEMO_FILES["small.world"], "place_order.goethe": cur,
+                 "1쇄/commerce.goethe": DEMO_FILES["commerce.goethe"], "1쇄/small.world": DEMO_FILES["small.world"],
+                 "1쇄/place_order.goethe": DEMO_FILES["place_order.goethe"]}
+        runs, _ = runner.run_job(files, [["diff", "1쇄/place_order.goethe", "place_order.goethe", "--max-states", "20000"]])
+        r = runs[0]
+        self.assertEqual(r["exit"], 1)
+        self.assertIn("\n  약화  I5 이(가) 삭제되었습니다: ", r["stdout"])
+        ds = r["result"]["diagnostics"]
+        resting = [d for d in ds if d["code"] == "clause-changed" and d["params"]["clause"] == "resting"]
+        self.assertEqual([(d["params"]["before"], d["params"]["after"]) for d in resting],
+                         [("Cancelled, Draft, Paid", "AwaitingPayment, Cancelled, Draft, Paid")])
+        examples = js_list(self.src, "EXAMPLE_TEXT")
+        changed = [d["params"]["id"] for d in ds if d["code"] in examples and d["location"]["section"] == "examples"]
+        self.assertEqual(changed, ["E1"])
+
+    def test_count_comparison_warning_of_condition_2(self):
+        """count of Submit(order) at most 3 에 검사기가 count-over-cap 주의를 내고, 그 params 에 조판자 주가 쓰는 셋이 있다."""
+        text = DEMO_FILES["place_order.goethe"].replace(
+            "  I4  for every order", "  I9  for every order in orders: count of Submit(order) at most 3\n      requires checked\n  I4  for every order")
+        files = dict(DEMO_FILES, **{"place_order.goethe": text})
+        runs, _ = runner.run_job(files, [["check", "place_order.goethe", "--max-states", "2000"]])
+        d = [x for x in runs[0]["result"]["diagnostics"] if x["code"] == "count-over-cap"]
+        self.assertEqual(len(d), 1)
+        self.assertEqual({k: d[0]["params"][k] for k in ("where", "cap", "op", "n")}, {"where": "I9", "cap": 3, "op": "at most", "n": 3})
+        self.assertIn("주의: place_order.goethe:", runs[0]["stdout"])
+
+    def test_diff_job_puts_both_worlds_under_small_world(self):
+        """작업실의 diffJob 은 두 폴더의 범위 파일을 small.world 로 놓고 --world 를 주지 않는다(결정 87의 3의 2)."""
+        self.assertIn('const DIFF_WORLD = "small.world";', self.src)
+        body = re.search(r"^function diffJob\(base, f, folder\) \{\n(.*?)^\}", self.src, re.M | re.S).group(1)
+        self.assertNotIn("--world", body)
+        self.assertIn("[DIFF_WORLD]: f.world.text", body)
+        self.assertIn("files[`${folder}/${DIFF_WORLD}`] = base.world.text;", body)
 
 
 class FramesTest(unittest.TestCase):

@@ -149,4 +149,17 @@ button.primary:disabled { background: var(--sub); color: var(--paper); }
 .run .lab { color: var(--spot); }
 [aria-busy="true"] .run { color: var(--sub); }
 [aria-busy="true"] .run pre { color: var(--sub); }
+/* 교정 내역: 면주 아래(설계 7.4절, PG-08a). 보증의 약화는 줄 전체를 별색으로 */
+.revisions { border-top: 2px solid var(--ink); border-bottom: 1px solid var(--rule); padding: 8px 0 10px; }
+.revisions h2 { margin: 0; }
+.revisions .rev-head { margin: 0 0 4px; font-family: var(--mono); font-size: 14px; color: var(--sub); }
+.revisions .rev-verdict { margin: 0 0 6px; font-weight: var(--w-head); }
+.revisions .rev-note { margin: 0; color: var(--sub); font-size: 15px; }
+.revisions .rev-notes { margin: 6px 0 0; }
+.revisions .rev-stale { display: none; margin: 0 0 6px; color: var(--sub); font-size: 15px; }
+.revisions.is-stale .rev-stale { display: block; }
+.revisions.is-stale .run, .revisions.is-stale .rev-verdict { color: var(--sub); }
+.run .l.weak { color: var(--spot); }
+.notes p.spot { color: var(--spot); }
+.impressions li button.try { font-size: 13px; padding: 2px 8px; min-height: 28px; }
 .stale-band { margin: 8px 0 0; padding: 4px 10px; border: 1px dashed var(--rule); color: var(--sub); font-size: 15px; }

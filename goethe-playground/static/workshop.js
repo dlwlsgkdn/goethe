@@ -1,4 +1,4 @@
-// 작업실 0 (설계 3.1절 (다), 4절, 7절, 10절 1단계).
+// 작업실 (설계 3.1절 (다), 4절, 7절, 10절 1단계. 6단계의 본판은 이 위에 얹는다: PG-08a 의 쇄와 교정 내역부터).
 //
 // 이 스크립트는 검사 결과를 해석하지 않는다. 검사기의 출력 글(goethe.render 의 글)을 교정지에 그대로
 // 싣고, 판정 줄은 그 글의 라벨 낱말을 세어 만든다(설계 3.4절, 1단계 방식). 2단계(PG-03)부터는 워커가
@@ -6,6 +6,13 @@
 // (location 의 file 과 line: 틀린 줄을 원문 칸에서 고른다), 진단의 종류 코드(code: 조판자 주를 고른다),
 // questions 의 진행 알림(변이 n / N)이다. 원문을 읽는 규칙도 없다. 파일을 가려 넣을 때 첫 줄의 첫
 // 낱말(vocabulary, feature)과 확장자만 본다(설계 3.1절).
+//
+// 쇄와 교정 내역(설계 7.4절, 10절 6단계, PG-08a): [쇄 남기기]를 누르거나 같은 이름의 파일을 다시 들이면 지금의 세 파일이
+// 한 쇄로 이 브라우저에 남는다. [찍기]를 누르면 직전 쇄와 지금 원고의 의미 diff 를 저절로 돌려 면주 아래의 교정 내역에
+// 싣는다. 직전 판(또는 쇄)의 세 파일은 작업 안의 하위 폴더에 따로 싣고 diff 에 --world 를 주지 않는다. diff 가 진술마다
+// 제 폴더의 어휘와 small.world 를 읽으므로(goethe-lang C-20 발견 13) 두 판이 각자의 어휘와 범위로 돈다(결정 87의 3의 2).
+// 그래서 두 폴더의 범위 파일은 small.world 라는 이름으로 놓는다. 교정 내역의 조판자 주도 진단의 종류 코드로 고른다
+// (결정 87의 3의 3).
 //
 // 엔진: 쪽마다 모듈 워커 하나(static/worker.js). 대기열은 가장 최근 작업 하나만 남긴다. 탐색의
 // 시계는 워커가 작업 시작을 알린 때부터, 탭이 보이는 동안만 센다. 3초가 넘으면 [그만두기]를
@@ -267,6 +274,7 @@ const S = {
   orig: { vocab: null, world: null, feature: null },
   printed: null, previous: null,
   shown: [],
+  revision: null,  // 교정 내역: 마지막으로 낸 {files, base: 쇄, run} 또는 {files, base, error}
   maxStates: 20000,
   questionsIdleMs: 30000, // questions 의 감시: 진행 알림 없이 이만큼 지나면 끊는다(설계 4절). 시험에서만 바꾼다
   spot: null,      // 마지막으로 찍은 판의 틀린 자리 {role, line, statement, message}. 원문 칸에서 고른다
@@ -359,7 +367,7 @@ const checkVerdict = (run) => (isVocabFrame() ? vocabVerdictParts(run) : verdict
 
 const FRAME_OFF = {
   questions: "이 틀의 기능 파일은 작업실이 대는 뼈대라 뽑을 질문이 없습니다.",
-  diff: "이 틀의 기능 파일은 작업실이 대는 뼈대라 견줄 진술이 없습니다. 작업실의 [직전 판과 견주기]는 기능 파일만 견줍니다.",
+  diff: "이 틀의 기능 파일은 작업실이 대는 뼈대라 견줄 진술이 없습니다. 작업실의 [직전 판과 견주기]와 교정 내역은 기능의 진술을 견줍니다.",
   brief: "청탁서는 기능의 진술을 AI에게 맡기는 글입니다. 어휘는 사람이 문장마다 확정하므로 이 틀에서는 싣지 않습니다.",
 };
 
@@ -427,6 +435,7 @@ function normBook(v) {
     sample: typeof b.sample === "string" ? b.sample : null,
     drafts: isObj(b.drafts) ? b.drafts : {},
     history: isObj(b.history) ? b.history : {},
+    impressions: isObj(b.impressions) ? b.impressions : {},
   };
 }
 function readBook() { return normBook(storageOK ? store.get() : mem.book); }
@@ -572,6 +581,83 @@ function restoreHistory(ref) {
   S.trial = null;
   selectFrame(S.frame.id, S.sample.id, { noSave: true });
   toast("지난 원고를 되살렸습니다. 되살리기 전의 원고는 지난 원고에 남겼습니다.");
+}
+
+// ───────────────────────── 쇄 ─────────────────────────
+//
+// 쇄는 틀과 견본마다 쌓인다(impressions[key], 최근 IMPRESSION_MAX 벌). 번호(n쇄)는 지워진 쇄가 있어도 이어서 붙인다.
+// 쇄가 남는 때는 둘이다: [쇄 남기기]를 누름, 같은 이름의 파일을 다시 들임(그 전의 원고와 들인 원고가 함께 남는다).
+// 지금 원고가 마지막 쇄와 같으면 새로 남기지 않는다. 쇄는 화면이 손대지 않은 원문 그대로이고 [내려받기]로 zip 이 된다.
+
+const IMPRESSION_MAX = 24;
+const impressionsOf = (b, key) => (Array.isArray(b.impressions[key]) ? b.impressions[key].filter((e) => validDraft(e) && Number.isInteger(e.n)) : []);
+
+function currentImpressions() {
+  return S.frame && S.sample ? impressionsOf(readBook(), draftKey()) : [];
+}
+
+// 지금 원고를 쇄로 남긴다. 남긴 쇄(또는 이미 같은 쇄가 있으면 그 쇄)를 돌려준다. 이름이 받을 수 없는 원고는 남기지 않는다.
+function addImpression(why) {
+  const f = currentFiles();
+  const bad = checkFilesValid(f);
+  if (bad) return { refused: bad };
+  const key = draftKey();
+  const b = readBook();
+  const list = impressionsOf(b, key);
+  const last = list[list.length - 1];
+  if (last && sameFiles(last.files, f)) return { same: last };
+  const entry = { id: newId(), n: last ? last.n + 1 : 1, at: new Date().toISOString(), why, files: f };
+  b.impressions[key] = [...list, entry].slice(-IMPRESSION_MAX);
+  writeBook(b);
+  renderImpressions();
+  return { added: entry };
+}
+
+// [쇄 남기기]. 넣어 보는 입력(견본, 카드의 입력)은 아직 이 자리의 원고가 아니므로 남기지 않는다.
+function impress() {
+  if (S.trial) {
+    const why = "넣어 보는 입력은 쇄로 남기지 않습니다. 고치기 시작하면 이 자리의 원고가 되고, 그때 남길 수 있습니다.";
+    toast(why);
+    return { refused: why };
+  }
+  const r = addImpression("쇄 남기기");
+  if (r.refused) toast(`쇄로 남기지 않았습니다. ${r.refused}`);
+  else if (r.same) toast(`지금 원고는 이미 ${r.same.n}쇄로 남아 있습니다.`);
+  else toast(`지금 원고를 ${r.added.n}쇄로 남겼습니다. 다음에 [찍기]를 누르면 이 쇄와 견준 교정 내역이 면주 아래에 실립니다.`);
+  updateButtons();
+  return r;
+}
+
+// 교정 내역이 견줄 직전 쇄: 지금 원고와 다른 가장 최근의 쇄. 마지막 쇄가 지금 원고와 같으면 그 앞의 쇄다.
+function revisionBase(f) {
+  const list = currentImpressions();
+  for (let i = list.length - 1; i >= 0; i--) {
+    if (!sameFiles(list[i].files, f)) return list[i];
+  }
+  return null;
+}
+
+function downloadImpression(entry) {
+  const roles = downloadRoles();
+  const enc = new TextEncoder();
+  const stem = (entry.files[isVocabFrame() ? "vocab" : "feature"].name || "goethe").replace(/\.goethe$/, "");
+  const a = el("a", { href: URL.createObjectURL(zipStore(roles.map((r) => ({ name: entry.files[r].name, bytes: enc.encode(entry.files[r].text) })))),
+    download: `${stem}.${entry.n}쇄.zip` });
+  document.body.append(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  toast(`${entry.n}쇄를 ${stem}.${entry.n}쇄.zip 으로 내려받았습니다.`);
+}
+
+function renderImpressions() {
+  const box = $("impressions");
+  if (!S.frame) { box.hidden = true; return; }
+  const list = currentImpressions();
+  box.hidden = list.length === 0;
+  $("impression-count").textContent = String(list.length);
+  $("impression-list").replaceChildren(...list.slice().reverse().map((e) => el("li", { "data-n": String(e.n) },
+    `${e.n}쇄 · ${fmtTime(e.at)} · ${e.why || "쇄"} `,
+    el("button", { type: "button", class: "try", onclick: () => downloadImpression(e) }, "내려받기"))));
 }
 
 // ───────────────────────── 틀과 카드 ─────────────────────────
@@ -721,6 +807,9 @@ function selectFrame(frameId, sampleId, opts = {}) {
   S.dirty = false;
   S.printed = null;
   S.previous = null;
+  S.revision = null;
+  renderRevision();
+  renderImpressions();
   $("frame-name").textContent = S.frame.title + (S.frame.samples.length > 1 ? ` (${S.sample.title})` : "");
   renderSampleList();
   renderCard();
@@ -821,6 +910,11 @@ function notesFor(run, kind) {
   if (hasCode(run, "vacuous")) {
     out.push("공허함은 범위 안에서 그 행에 닿는 시나리오가 없다는 뜻입니다. 범위는 모든 행이 쓰이도록 골라야 합니다.");
   }
+  // 횟수 비교(설계 7.3절의 3, 6단계 조건 2): 검사기의 주의 줄과 함께 책의 말을 단다. 문장마다 하나다.
+  for (const d of diagnosticsOf(run, "count-over-cap")) {
+    const p = d.params || {};
+    out.push(`${p.where || "이 문장"}: 이 문장의 통과는 믿을 수 없습니다. 검사기는 사건 횟수를 ${p.cap} 에서 멈추어 세므로(포화) '${p.op} ${p.n}' 비교가 실제 횟수와 다를 수 있습니다(위의 주의 줄).`);
+  }
   if (isVocabFrame() && kind === "check" && !run.crash) {
     const rd = vocabReading(run);
     out.push(`이 교정지는 작업실이 댄 뼈대(${S.frame.skeleton.name})와 함께 돌린 것입니다.`
@@ -838,19 +932,76 @@ function notesFor(run, kind) {
   if (S.frame.id !== "order" && /주문/.test(run.stdout)) {
     out.push("출력에 남는 \"주문\" 낱말은 검사기의 주문 도메인에서 온 것입니다. 이 틀에서는 청탁한 대상으로 읽으십시오.");
   }
-  if (kind === "diff") {
-    out.push("작업실은 직전 판의 기능 파일만 지금의 어휘와 범위 옆에 놓고 견줍니다. 두 판 모두 지금의 어휘와 범위로 돌았습니다.");
-  }
+  if (kind === "diff" || kind === "revision") out.push(...diffNotes(run, kind));
   if (hasCode(run, "bad-arguments")) {
     out.push("검사기가 명령의 인자를 받지 못했습니다. 파일 이름에 공백이나 특수한 글자가 없는지 보십시오.");
   }
   return out;
 }
 
+// 조판자 주는 글이거나 {t, spot} 이다. spot 이면 별색으로 띄운다(예: "이 쇄는 예시를 바꿨습니다").
+const noteText = (n) => (typeof n === "string" ? n : n.t);
+const noteNode = (n) => el("p", typeof n === "string" || !n.spot ? {} : { class: "spot" }, el("span", { class: "tag", text: "조판자 주" }), noteText(n));
+const uniqNotes = (list) => list.filter((n, i, a) => a.findIndex((m) => noteText(m) === noteText(n)) === i);
+
 function setNotes(list) {
   const box = $("notes");
   box.hidden = list.length === 0;
-  box.replaceChildren(...list.map((t) => el("p", {}, el("span", { class: "tag", text: "조판자 주" }), t)));
+  box.replaceChildren(...list.map(noteNode));
+}
+
+// ───────────────────────── 의미 diff 의 꼴과 조판자 주 ─────────────────────────
+//
+// [직전 판과 견주기]와 교정 내역은 같은 꼴의 작업을 맡긴다. 지금 원고는 작업 폴더의 맨 위에, 직전 판(쇄)의 세 파일은 하위
+// 폴더 하나에 둔다(press/runner.py 가 한 단계의 하위 폴더를 받는다). diff 에 --world 를 주지 않으면 검사기가 진술마다 제
+// 폴더의 어휘와 small.world 를 읽으므로, 두 폴더의 범위 파일은 그 이름으로 놓는다. 사람의 범위 파일 이름이 다르면 교정지에는
+// small.world 로 찍히고, 조판자 주가 그렇다고 알린다(결정 87의 3의 2). 검사기는 고치지 않는다.
+
+const DIFF_WORLD = "small.world";
+const WEAKENED = ["statement-removed", "requires-lowered", "deadline-extended", "impossible-removed", "statement-moved-out"];
+const EXAMPLE_TEXT = ["statement-removed", "statement-added", "statement-changed", "clause-changed", "statement-moved", "statement-moved-in", "statement-moved-out"];
+
+function diffJob(base, f, folder) {
+  const files = { [f.vocab.name]: f.vocab.text, [DIFF_WORLD]: f.world.text, [f.feature.name]: f.feature.text };
+  files[`${folder}/${base.vocab.name}`] = base.vocab.text;
+  files[`${folder}/${DIFF_WORLD}`] = base.world.text;
+  files[`${folder}/${base.feature.name}`] = base.feature.text;
+  const argv = ["diff", `${folder}/${base.feature.name}`, f.feature.name, "--max-states", String(S.maxStates)];
+  return { files, argv, folder, worlds: [base.world.name, f.world.name] };
+}
+
+function diagnosticsOf(run, code) {
+  const res = run.result;
+  return res ? (res.diagnostics || []).filter((d) => d.code === code) : [];
+}
+
+const listOf = (s) => String(s || "").split(",").map((x) => x.trim()).filter(Boolean);
+
+function diffNotes(run, kind) {
+  const out = [];
+  const folder = String(run.argv[1] || "").split("/")[0];
+  const who = kind === "revision" ? "직전 쇄" : "직전 판";
+  out.push(`${who}${kind === "revision" ? "는" : "은"} 그 판의 어휘와 범위로, 지금 원고는 지금의 어휘와 범위로 돌았습니다. 작업실은 ${who}의 세 파일을 작업 안의 폴더 ${folder}/ 에 따로 싣고 diff 에 범위를 주지 않습니다.`);
+  const worlds = (run.worlds || []).filter((w, i, a) => w && w !== DIFF_WORLD && a.indexOf(w) === i);
+  if (worlds.length) {
+    out.push(`범위 파일 ${worlds.join(", ")} 은(는) 이 교정지에 ${DIFF_WORLD} 로 찍힙니다. diff 는 범위를 주지 않으면 폴더마다 ${DIFF_WORLD} 를 읽으므로 작업실이 두 판의 범위 파일을 그 이름으로 놓았습니다. 원고와 내려받는 파일의 이름은 그대로입니다.`);
+  }
+  if (WEAKENED.some((c) => diagnosticsOf(run, c).length)) {
+    out.push({ t: `${kind === "revision" ? "이 쇄는" : "이 판은"} 진술의 보증을 약하게 고쳤습니다(별색의 약화 줄). 검사를 통과하려고 진술을 약하게 고친 것이 아닌지 보십시오. 사람의 재승인이 필요합니다.`, spot: true });
+  }
+  for (const d of diagnosticsOf(run, "clause-changed").filter((x) => (x.params || {}).clause === "resting")) {
+    const before = listOf(d.params.before);
+    const after = listOf(d.params.after);
+    const wider = after.length > before.length && before.every((x) => after.includes(x));
+    out.push(`머물 수 있는 상태(resting)를 ${wider ? "넓혔습니다" : "바꿨습니다"}: ${d.params.before || "없음"} → ${d.params.after || "없음"}. 검사기는 이것을 약화가 아니라 '변경'으로 보입니다. ${wider ? "넓힌 상태에 머문 채 끝나는 시나리오를 검사기가 더는 잡지 않으니" : "머물 수 있는 상태가 달라지면 검사기가 잡는 시나리오도 달라지니"} 까닭을 확인하십시오.`);
+  }
+  const res = run.result;
+  const examples = res ? (res.diagnostics || []).filter((d) => EXAMPLE_TEXT.includes(d.code) && (d.location || {}).section === "examples") : [];
+  if (examples.length) {
+    const ids = [...new Set(examples.map((d) => (d.params || {}).id).filter(Boolean))];
+    out.push({ t: `${kind === "revision" ? "이 쇄는" : "이 판은"} 예시를 바꿨습니다${ids.length ? ` (${ids.join(", ")})` : ""}. 예시는 사람이 답한 것입니다. AI가 돌려준 원고라면 예시를 고치지 말라고 다시 청하십시오.`, spot: true });
+  }
+  return out;
 }
 
 let toastTimer = null;
@@ -861,7 +1012,7 @@ function toast(text) {
   toastTimer = setTimeout(() => { t.textContent = ""; }, 8000);
 }
 
-const KIND_TEXT = { check: "검사 중입니다…", questions: "질문을 뽑는 중입니다…", diff: "직전 판과 견주는 중입니다…" };
+const KIND_TEXT = { check: "검사 중입니다…", questions: "질문을 뽑는 중입니다…", diff: "직전 판과 견주는 중입니다…", revision: "교정 내역을 내는 중입니다(직전 쇄와 견줌)…" };
 
 // 진행 줄과 [그만두기]와 교정지의 aria-busy 는 작업의 약속이 아니라 엔진의 상태에서 정한다.
 // 그래야 대기열의 작업이 바뀌거나 앞 작업이 끊겨도 도는 작업의 [그만두기]가 사라지지 않는다.
@@ -941,7 +1092,8 @@ function splitLines(text) {
 }
 
 function lineSpan(line, changed) {
-  const span = el("span", { class: changed ? "l chg" : "l" });
+  const weak = /^ *약화  /.test(line);   // 보증의 약화는 줄 전체를 별색으로 보인다(설계 7.4절의 교정 내역)
+  const span = el("span", { class: "l" + (changed ? " chg" : "") + (weak ? " weak" : "") });
   const h = hangOf(line);
   if (h) span.style.setProperty("--h", h + "px");
   const m = LABEL_LINE.exec(line) || /^()(오류)(: )/.exec(line);
@@ -968,9 +1120,14 @@ function renderRun(run, kind, prevRun, skeleton) {
   const fig = el("figure", { class: "run", "data-kind": kind },
     el("figcaption", { text: `$ python3 goethe.py ${cmdLine(run.argv)}  · 종료 ${run.exit} · ${secs}` }), pre);
   if (run.stderr) fig.append(el("pre", { class: "err", lang: "en", text: run.stderr }));
-  if (kind === "diff") fig.append(el("p", { class: "runnote", text: `${run.argv[1]} 은(는) 직전에 찍은 판의 기능 파일입니다. 작업실 안에서만 있는 이름이라 내려받은 원고에는 없습니다.` }));
+  if (kind === "diff" || kind === "revision") fig.append(el("p", { class: "runnote", text: diffRunNote(run, kind) }));
   if (skeleton) fig.append(el("p", { class: "runnote", text: `${run.argv[1]} 은(는) 작업실이 댄 뼈대입니다. 사람이 쓴 기능이 아니고 내려받은 원고에는 없습니다.` }));
   return fig;
+}
+
+function diffRunNote(run, kind) {
+  const folder = String(run.argv[1] || "").split("/")[0];
+  return `${folder}/ 은(는) ${kind === "revision" ? `${folder}의` : "직전에 찍은 판의"} 세 파일(어휘, 범위, 기능)을 실은 작업실 안의 폴더입니다. 두 판의 범위 파일은 ${DIFF_WORLD} 라는 이름으로 놓입니다. 내려받은 원고에는 없습니다.`;
 }
 
 function clearProof() {
@@ -986,11 +1143,11 @@ function showRuns(entries) {
   S.shown = entries;
   $("runs").replaceChildren(...entries.map((e) => renderRun(e.run, e.kind, e.prev, e.skeleton)));
   $("btn-copy-proof").disabled = entries.length === 0;
-  setNotes(entries.flatMap((e) => notesFor(e.run, e.kind)).filter((t, i, a) => a.indexOf(t) === i).concat(S.extraNotes || []));
+  setNotes(uniqNotes(entries.flatMap((e) => notesFor(e.run, e.kind))).concat(S.extraNotes || []));
 }
 
 function proofText() {
-  return S.shown.map((e) => (e.kind === "diff" ? `# ${e.run.argv[1]} 은(는) 직전에 찍은 판의 기능 파일이다(작업실 안에서만 있는 이름).\n` : "")
+  return S.shown.map((e) => (e.kind === "diff" ? `# ${diffRunNote(e.run, e.kind)}\n` : "")
     + (e.skeleton ? `# ${e.run.argv[1]} 은(는) 작업실이 댄 뼈대다(사람이 쓴 기능이 아니다). 기능 쪽의 오류는 뼈대의 것이다.\n` : "")
     + `$ python3 goethe.py ${cmdLine(e.run.argv)}\n${e.run.stdout}${e.run.stderr}(종료 코드 ${e.run.exit})\n`
     + (e.run.crash ? `[조판자 주] 검사기가 이 원고를 읽다가 멈췄습니다 (${e.run.crash.exception}, ${e.run.crash.function}).\n` : "")).join("\n");
@@ -1005,13 +1162,14 @@ function proofText() {
 
 const ROLE_OF = { vocabulary: "vocab", world: "world", feature: "feature" };
 
-function spotOf(run, f) {
+// alias 는 작업이 칸의 이름과 다른 이름으로 놓은 파일({이름: 자리}. diff 의 small.world)이다.
+function spotOf(run, f, alias) {
   const res = run.result;
   if (!res) return null;
   const pool = [...(res.errors || []), ...(res.diagnostics || []).filter((d) => d.severity === "error")];
   for (const d of pool) {
     const at = d.location || {};
-    const role = ROLES.find((r) => f[r].name === at.file);
+    const role = ROLES.find((r) => f[r].name === at.file) || (alias && alias[at.file]);
     if (!role) continue;
     if (isVocabFrame() && role === "feature") continue;   // 뼈대는 사람이 고칠 수 없다
     return { role, line: Number.isInteger(at.line) && at.line > 0 ? at.line : null, statement: at.statement || null,
@@ -1067,7 +1225,7 @@ function renderSpot() {
 // 글과 맞지 않으므로 고르지 않는다(자리 줄도 renderSpot 이 감춘다). keepOld 면 이 결과에 고를 자리가 없을 때
 // 앞서 적은 자리를 그대로 둔다(diff 의 오류가 칸에 없는 직전 판에서 났을 때).
 function showSpot(run, f, opts = {}) {
-  const sp = spotOf(run, f);
+  const sp = spotOf(run, f, opts.alias);
   if (!sp && opts.keepOld) return;
   S.spot = sp;
   renderSpot();
@@ -1126,6 +1284,7 @@ function updateButtons() {
   $("verdict").classList.toggle("is-stale", stale);
   updateScope(p ? (fresh ? p.check : "stale") : null);
   renderSpot();
+  if (S.revision) $("revisions").classList.toggle("is-stale", !sameFiles(S.revision.files, f));
   const q = $("btn-questions");
   const d = $("btn-diff");
   const off = isVocabFrame();
@@ -1148,15 +1307,15 @@ function updateButtons() {
   d.textContent = "직전 판과 견주기";
 }
 
+// 직전 판: 마지막으로 찍은 판이 지금 원고와 다르면 그 판, 같으면 그 앞에 찍은 판이다. 어휘나 범위가 바뀐 판도 견준다.
+// 직전 판의 세 파일을 하위 폴더에 따로 실어 각자의 어휘와 범위로 돌리기 때문이다(PG-08a. diffJob).
 function diffBase(f) {
   const p = S.printed;
   if (!p) return { ok: false, why: "아직 찍은 판이 없습니다." };
-  const base = f.feature.text !== p.files.feature.text ? p : S.previous;
-  if (!base) return { ok: false, why: "견줄 직전 판이 없습니다. 기능 파일을 고친 뒤에 누르십시오." };
-  if (base.files.vocab.text !== f.vocab.text || base.files.world.text !== f.world.text) {
-    return { ok: false, why: "어휘나 범위가 바뀌어 직전 판과 견줄 수 없습니다. 작업실은 직전 판의 기능 파일만 지금의 어휘와 범위 옆에 놓고 돌리므로, 직전 판을 제 어휘와 범위로 돌리지 못하기 때문입니다." };
-  }
-  if (base.files.feature.text === f.feature.text) return { ok: false, why: "직전 판과 기능 파일이 같습니다." };
+  const base = !sameFiles(p.files, f) ? p : S.previous;
+  if (!base) return { ok: false, why: "견줄 직전 판이 없습니다. 원고를 고친 뒤에 누르십시오." };
+  if (sameFiles(base.files, f)) return { ok: false, why: "직전 판과 원고가 같습니다." };
+  if (checkFilesValid(base.files)) return { ok: false, why: "직전 판의 파일 이름을 작업실이 받지 못합니다." };
   return { ok: true, base };
 }
 
@@ -1240,7 +1399,61 @@ async function print() {
   const est = estimateMs(S.printed);
   const out = { run, mutants: res.result.mutants, timing: timing.last };
   if (!keepQ && est !== null && est <= 3000) out.questions = await questions({ auto: true, prevQuestions: before ? before.questions : null });
+  if (!staleSince(gen)) out.revision = await revise(f, run);
   return out;
+}
+
+// 교정 내역(설계 7.4절, 6단계 조건 3): [찍기]마다 직전 쇄와 지금 원고의 의미 diff 를 저절로 돌려 면주 아래에 싣는다.
+// 읽지 못한 원고(check 의 종료 2)와 검사기가 멈춘 원고에서는 돌리지 않는다. 같은 쇄와 같은 원고로 이미 낸 내역은 다시 돌리지 않는다.
+async function revise(f, checkRun) {
+  if (isVocabFrame()) return { refused: FRAME_OFF.diff };
+  const base = revisionBase(f);
+  if (!base) { S.revision = null; renderRevision(); return { none: true }; }
+  if (checkRun.exit === 2 || checkRun.crash) {
+    S.revision = { files: f, base, skipped: "지금 원고를 검사기가 읽지 못해 교정 내역을 내지 않았습니다. 원고를 고쳐 다시 찍으십시오." };
+    renderRevision();
+    return { skipped: true };
+  }
+  const old = S.revision;
+  if (old && old.run && old.base.id === base.id && sameFiles(old.files, f)) { renderRevision(); return { run: old.run, base, reused: true }; }
+  const job = diffJob(base.files, f, `${base.n}쇄`);
+  const gen = S.gen;
+  let res;
+  try {
+    res = await S.engine.submit({ kind: "revision", files: job.files, argvs: [job.argv], limitMs: 30000, gen });
+  } catch (e) {
+    if (staleSince(gen) || (e && e.superseded)) return { stale: true, detail: e };
+    const why = e && e.cut ? (e.cut === "stopped" ? "교정 내역을 그만두었습니다." : `교정 내역의 diff 가 ${Math.round((e.visibleMs || 0) / 1000)}초를 넘겨 끊었습니다. 범위를 줄이거나 터미널에서 돌려 보십시오.`)
+      : `교정 내역을 내지 못했습니다 (${lastLine(e && (e.error || e.failed) ? (e.error || e.failed) : e)}).`;
+    S.revision = { files: f, base, error: why };
+    renderRevision();
+    return { error: why, detail: e };
+  }
+  if (staleSince(gen)) return { stale: true };
+  const run = res.result.runs[0];
+  run.worlds = job.worlds;
+  S.revision = { files: f, base, run };
+  renderRevision();
+  return { run, base };
+}
+
+function renderRevision() {
+  const box = $("revisions");
+  const rv = S.revision;
+  if (!rv) { box.hidden = true; $("revision-body").replaceChildren(); return; }
+  box.hidden = false;
+  box.classList.toggle("is-stale", !sameFiles(rv.files, currentFiles()));
+  const kids = [el("p", { class: "rev-head" }, `${rv.base.n}쇄(${fmtTime(rv.base.at)}) → 지금 원고`)];
+  if (rv.run) {
+    const notes = uniqNotes(notesFor(rv.run, "revision"));
+    const verdict = lineStarting(rv.run.stdout, "판정: ");
+    if (verdict) kids.push(el("p", { class: "rev-verdict" + (rv.run.exit !== 0 ? " spot" : "") }, verdict));
+    if (notes.length) kids.push(el("div", { class: "notes rev-notes" }, notes.map(noteNode)));
+    kids.push(renderRun(rv.run, "revision", null, false));
+  } else {
+    kids.push(el("p", { class: "rev-note" }, rv.error || rv.skipped));
+  }
+  $("revision-body").replaceChildren(...kids);
 }
 
 async function questions(opts = {}) {
@@ -1279,15 +1492,11 @@ async function compare() {
   if (!b.ok) { toast(b.why); return { refused: b.why }; }
   const bad = checkFilesValid(f);
   if (bad) { setVerdict([{ t: bad, spot: true }]); return { refused: bad }; }
-  let prevName = f.feature.name.replace(/\.goethe$/, "") + ".직전.goethe";
-  while (ROLES.some((r) => f[r].name === prevName)) prevName = "_" + prevName;
-  const files = jobFiles(f);
-  files[prevName] = b.base.files.feature.text;
-  const argv = ["diff", prevName, f.feature.name, "--world", f.world.name, "--max-states", String(S.maxStates)];
+  const job = diffJob(b.base.files, f, "직전판");
   const gen = S.gen;
   let res;
   try {
-    res = await S.engine.submit({ kind: "diff", files, argvs: [argv], limitMs: 30000, gen });
+    res = await S.engine.submit({ kind: "diff", files: job.files, argvs: [job.argv], limitMs: 30000, gen });
   } catch (e) {
     if (staleSince(gen)) return { stale: true, detail: e };
     return { error: handleJobError(e, "의미 diff"), detail: e };
@@ -1295,10 +1504,11 @@ async function compare() {
   if (staleSince(gen)) return { stale: true };
   S.extraNotes = [];
   const run = res.result.runs[0];
+  run.worlds = job.worlds;
   showRuns([...S.shown, { run, kind: "diff", prev: null }]);
   // 읽지 못한 판(종료 2)뿐 아니라 자체 검사가 실패한 판(종료 1)에서도 지금 원고에 놓인 첫 오류를 고른다.
   // 고를 오류가 없으면(보증만 약해졌거나 오류가 칸에 없는 직전 판에 놓였으면) 앞서 적은 자리를 그대로 둔다.
-  if (run.exit !== 0) showSpot(run, f, { keepOld: true });
+  if (run.exit !== 0) showSpot(run, f, { keepOld: true, alias: { [DIFF_WORLD]: "world" } });
   setVerdict(verdictParts(run, "diff"));
   revealVerdict();
   return { run };
@@ -1368,6 +1578,11 @@ async function importFiles(fileList) {
   }
   if (refused.length) took = [];
   const boms = took.filter((r) => got[r].text.startsWith("﻿")).map((r) => got[r].name);
+  // 같은 이름의 파일을 다시 들이면 새 쇄로 받는다(설계 7.4절). 들이기 전의 원고를 먼저 쇄로 남기고(넣어 보는 입력은 빼고),
+  // 들인 원고를 다음 쇄로 남긴다. 그래야 다음 [찍기]의 교정 내역이 들이기 전의 원고와 견준다.
+  const again = took.length > 0 && took.some((r) => got[r].name === S.names[r]);
+  let impression = null;
+  if (again && !S.trial) addImpression("파일을 다시 들이기 전의 원고");
   if (took.length) {
     saveDraft();  // 아직 저장하지 않은 입력을 먼저 저장한다
     const why = S.trial ? `'${S.trial.label}'을(를) 넣고 파일을 들이기 전의 원고` : "파일을 들이기 전의 원고";
@@ -1379,16 +1594,21 @@ async function importFiles(fileList) {
     manuscriptReplaced();
     S.dirty = true;
     saveDraft(why);
+    if (again) {
+      const r = addImpression("다시 들인 파일");
+      impression = r.added || r.same || null;
+    }
     invalidate();
   }
   const parts = [];
   if (took.length) parts.push(`들였습니다: ${took.map((r) => `${ROLE_NAME[r]} ${got[r].name}`).join(", ")}.`);
+  if (impression) parts.push(`같은 이름의 파일을 다시 들여 ${impression.n}쇄로 받았습니다. [찍기]를 누르면 직전 쇄와 견준 교정 내역이 면주 아래에 실립니다.`);
   if (refused.length) parts.push(`아무것도 들이지 않았습니다. 받지 못한 파일이 있습니다: ${refused.join(", ")}.`);
   if (!took.length && !refused.length) parts.push("들인 파일이 없습니다. .goethe 와 .world 파일만 받습니다.");
   if (ignored.length) parts.push(`원고 파일이 아니라 건너뛴 것: ${ignored.join(", ")}.`);
   if (boms.length) parts.push(`${boms.join(", ")} 은(는) 맨 앞에 BOM 이 있습니다. 검사기도 이 글자를 읽으므로 실패할 수 있습니다.`);
   toast(parts.join(" "));
-  return { took, refused, ignored, boms };
+  return { took, refused, ignored, boms, impression: impression ? impression.n : null };
 }
 
 // 새 어휘 틀에서는 어휘와 범위 둘만 내려받는다. 뼈대는 사람이 쓴 글이 아니다.
@@ -1603,8 +1823,8 @@ async function main() {
   $("request").addEventListener("input", () => markEdited());
   // 탭을 닫거나 가릴 때 아직 저장하지 않은 입력(400ms 안의 것)을 저장한다.
   window.addEventListener("pagehide", () => saveDraft());
-  window.addEventListener("storage", (e) => { if (e.key === STORE_KEY) renderHistory(); });
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") saveDraft(); else renderHistory(); });
+  window.addEventListener("storage", (e) => { if (e.key === STORE_KEY) { renderHistory(); renderImpressions(); } });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") saveDraft(); else { renderHistory(); renderImpressions(); } });
   $("btn-print").addEventListener("click", () => print());
   $("btn-questions").addEventListener("click", () => questions());
   $("btn-diff").addEventListener("click", () => compare());
@@ -1612,6 +1832,7 @@ async function main() {
   $("btn-brief-chat").addEventListener("click", () => { if (!isVocabFrame()) copyWith("대화창용 청탁서", briefChat()); });
   $("btn-brief-agent").addEventListener("click", () => { if (!isVocabFrame()) copyWith("에이전트용 청탁서", briefAgent()); });
   $("btn-download").addEventListener("click", download);
+  $("btn-impress").addEventListener("click", () => impress());
   $("btn-stop").addEventListener("click", () => S.engine.stop());
   $("btn-import").addEventListener("click", () => $("file-input").click());
   $("file-input").addEventListener("change", (e) => { if (e.target.files.length) importFiles(e.target.files); e.target.value = ""; });
@@ -1664,6 +1885,7 @@ window.workshop = {
   loadFiles: (files) => { loadFiles(files); },
   sampleFiles: (f, s, edits) => sampleFiles(frameById(f), sampleOf(frameById(f), s), edits),
   print, questions, compare, importFiles, downloadEntries, zipBlob,
+  impress, impressions: () => JSON.parse(JSON.stringify(currentImpressions())), revision: () => S.revision,
   lastImport: null,
   briefChat, briefAgent, proofText,
   setMaxStates: (n) => { S.maxStates = n; updateButtons(); },
