@@ -2459,7 +2459,7 @@ goethe-playground의 책과 치트북의 원고를 goethe 2로 고치는 일은 
 - 상태: 채택. 날짜: 2026-12-05. 누가: 소유자가 2026-11-25에 권장안대로 정하도록 프로젝트 세션에 맡겼고([결정 47](#d47)의 나) 프로젝트 세션이 C-39의 PR의 권장안대로 정했다.
 - 이유: 적지 않음. 그 PR의 권고는 사가 병합되면 원고의 예가 검사기에서 실패하므로 2단계 뒤로 미루지 않는다고 적었다.
 - 버린 대안: 2단계 뒤로 미루는 것(그 PR이 견준 길). 프로젝트 세션이 고르지 않은 쪽이다.
-- 확인 방법: 제안 문서 15절의 표, 16.3의 13, 17.1의 goethe-playground와 문서, `docs/work/claude-code.md`의 C-37 절. 책의 원고(`docs/guide-human.md`)와 치트북의 원고(`docs/cheatsheet.md`)는 goethe-lang에 있고 playground의 `manuscript/`와 `lessons/`가 그것을 찍는다. 이 결정이 goethe-lang의 두 원고까지 덮는지와, 사의 PR이 `scripts/check.sh --full`을 통과시키려고 원고에서 고칠 곳(문서 출력 검사의 출력 블록 따위)은 C-39의 PR의 남은 질문에 있다.
+- 확인 방법: 제안 문서 15절의 표, 16.3의 13, 17.1의 goethe-playground와 문서, `docs/work/claude-code.md`의 C-37 절. 책의 원고(`docs/guide-human.md`)와 치트북의 원고(`docs/cheatsheet.md`)는 goethe-lang에 있다. playground의 `manuscript/`에는 그 둘을 찍는 조판 지시서(`imposition.json`, `cheatsheet.json`)와 책의 새 글, 문답 도판의 데이터가 있고, `lessons/`의 `lesson.json`은 예제 진술에 거는 치환을 갖는다. 이 결정이 goethe-lang의 두 원고와 playground의 `manuscript/`·`lessons/`까지 덮는지와, 사의 PR이 `scripts/check.sh --full`을 통과시키려고 고칠 수 있는 곳(문서 출력 검사가 보는 `docs/guide-human.md`의 출력 블록, playground의 빌드가 `check`로 돌려 `검사:` 줄과 견주는 치트북의 상자)은 정해지지 않았고 C-39의 PR의 남은 질문에 있다.
 - 다시 열 조건: 적지 않음.
 - 대체 관계: [결정 139](#d139)가 다루지 않았던 원고를 정한다. 결정 139는 그대로다.
 - 근거 문서: `docs/proposals/goethe-2-core-grammar.md` 17.1, PR #165 본문의 "남은 질문".
