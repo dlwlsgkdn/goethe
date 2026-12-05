@@ -41,6 +41,33 @@ OPS = {"bin": None, "times": "times", "div": "divided by", "rem": "remainder of"
 
 # ───────────────────────── 식이 적힌 곳 ─────────────────────────
 
+def instance_env(vocab, feat, world=None):
+    """예시 밖의 자리에서 범위의 인스턴스 이름이 가리키는 엔티티. 탐색은 이름을 변수, 대상의 인스턴스, 열거 값,
+    다른 인스턴스의 차례로 푼다(model.ev). 그래서 대상의 인스턴스가 먼저이고, 열거 값과 같은 이름이나 여러
+    엔티티에 걸친 이름은 알 수 없음(None)으로 둔다."""
+    src = world.ents.items() if world is not None else getattr(feat, "instance_lists", {}).items()
+    kinds = {}
+    for k, recs in src:
+        for i in recs:
+            kinds.setdefault(i, set()).add(k)
+    out = {}
+    for i, ks in kinds.items():
+        if vocab.subject in ks and i not in vocab.enums:
+            out[i] = vocab.subject
+        else:
+            out[i] = next(iter(ks)) if len(ks) == 1 and i not in vocab.enums else None
+    return out
+
+
+def effect_env(vocab, d, inst):
+    """사건의 효과의 환경. 첫 인자는 대상이고(core.expand_emit), 나머지 인자(per line 의 줄 따위)는 알 수 없다."""
+    env = dict(inst, **{p: None for p in d["params"]})
+    env[vocab.subject_var] = vocab.subject
+    if d["params"]:
+        env[d["params"][0]] = vocab.subject
+    return env
+
+
 def places(vocab, feat, world=None):
     """새 꼴의 식마다 (식을 꺼내고 넣는 열쇠, 환경, 자리, 이름). 환경은 {변수: 엔티티}다."""
     vat = {"file": rel(vocab.path), "role": "vocabulary"}
@@ -51,17 +78,14 @@ def places(vocab, feat, world=None):
     names = getattr(feat, "instance_kinds", {})
     if world is not None:
         names = {i: k for k, recs in world.ents.items() for i in recs}
-    # 다른 자리에서도 탐색은 인스턴스 이름을 그 개체로 푼다(model.ev). 열거 값과 같은 이름은 열거 값으로 둔다
-    inst = {i: k for i, k in names.items() if i not in vocab.enums}
+    inst = instance_env(vocab, feat, world)
     for nm, d in vocab.defines.items():
         env = dict(inst, **{p: lookups.get(p) for p in d["params"]})
         out.append(((d, "expr"), env, dict(vat, line=d.get("line")), f"정의 {nm}"))
     for evn, d in vocab.events.items():
         eff = d["effect"]
         if eff:
-            env = dict(inst, **{vocab.subject_var: vocab.subject})
-            if d["params"]:
-                env[d["params"][0]] = vocab.subject
+            env = effect_env(vocab, d, inst)
             out.append(((eff, "amount"), env, dict(vat, line=getattr(eff["text"], "no", None)), f"사건 {evn} 의 효과"))
     subj = dict(inst, **{vocab.subject_var: vocab.subject})
     for r in feat.rows:
@@ -87,6 +111,7 @@ def check_new_form(vocab, feat, world):
     """읽을 때의 오류의 목록(GoetheError). 호출을 풀어 식을 바꿔 넣고, 정의의 bounds 와 basis 를 적는다."""
     errors, seen = [], set()
     feat.instance_kinds = {i: k for k, recs in world.ents.items() for i in recs}
+    feat.instance_lists = {k: list(recs) for k, recs in world.ents.items()}
 
     def attempt(fn, *a):
         try:
@@ -113,7 +138,7 @@ def check_new_form(vocab, feat, world):
         if ty is None:
             continue
         at = {"file": rel(vocab.path), "role": "vocabulary", "line": d.get("line")}
-        inst = {i: k for i, k in feat.instance_kinds.items() if i not in vocab.enums}     # places 와 같다
+        inst = instance_env(vocab, feat)     # places 와 같다
         attempt(Units(vocab, at).store, d["expr"], dict(inst, **{p: vocab.names.lookups.get(p) for p in d["params"]}),
                 ty.unit,
                 f"정의 {nm} 의 결과 {ty.name}")
@@ -128,10 +153,7 @@ def check_new_form(vocab, feat, world):
         if eff and eff.get("kind"):
             ty = vocab.types.get(vocab.field_types.get((eff["kind"], eff["field"])))
             want = ty.unit if ty else None
-            env = dict({i: k for i, k in feat.instance_kinds.items() if i not in vocab.enums},
-                       **{vocab.subject_var: vocab.subject})
-            if d["params"]:
-                env[d["params"][0]] = vocab.subject
+            env = effect_env(vocab, d, instance_env(vocab, feat))
             at = {"file": rel(vocab.path), "role": "vocabulary", "line": getattr(eff["text"], "no", None)}
             attempt(Units(vocab, at).store, eff["amount"], env, want, f"{eff['kind']}.{eff['field']}")
     return errors
@@ -345,8 +367,8 @@ class Units:
                 self.cond(e[4], env2)
             return self.n(e[1], env2)
         if k == "count":       # count of 사건(인자): 인자는 사건이 가리키는 개체다(부록)
-            ev = self.v.events.get(e[1])
-            want = self.v.names.lookups.get(ev["params"][0]) if ev and ev.get("params") else None
+            ev = self.v.events.get(e[1])     # 횟수는 사건마다 대상의 인스턴스로 센다(model.count_index)
+            want = self.v.subject if ev and ev.get("params") else None
             if self.u(e[2], env) not in (ANY, VALUE) or not self.points(e[2], env, want):
                 raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "count", text=show(e[2])))
             return None
