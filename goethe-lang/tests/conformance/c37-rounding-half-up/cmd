@@ -1,0 +1,2 @@
+# C-37 나: half up 은 가운데 값을 0에서 먼 쪽으로, half even 은 짝수 쪽으로, toward zero 는 0 쪽으로 맞춘다(결정 148의 1)
+check w/vend.goethe

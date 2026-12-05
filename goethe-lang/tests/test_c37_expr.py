@@ -302,10 +302,10 @@ class Evaluation(unittest.TestCase):
     """새 꼴의 식의 값(결정 110, 111)."""
 
     def test_rounding_directions(self):
-        """down 은 바닥, up 은 천장, toward zero 는 0 쪽, half up 은 반이면 위로, half even 은 반이면 짝수로
-        (남은 질문: 반올림 방향의 뜻은 제안 문서가 낱말만 정했다)."""
+        """down 은 바닥, up 은 천장, toward zero 는 0 쪽, half up 은 반이면 0에서 먼 쪽으로, half even 은 반이면
+        짝수로(결정 148의 1)."""
         cases = [("down", 0, -4, 3), ("up", 0, -3, 4), ("toward zero", 0, -3, 3),
-                 ("half up", 0, -3, 4), ("half even", 0, -4, 4)]
+                 ("half up", 0, -4, 4), ("half even", 0, -4, 4)]
         for d, _, neg, pos in cases:
             with self.subTest(direction=d):
                 self.assertEqual(value(f"(machine.credit - 700) divided by 200 rounded {d} to 1", credit=0), neg)
@@ -314,6 +314,24 @@ class Evaluation(unittest.TestCase):
         self.assertEqual(value("machine.credit divided by 3 rounded half up to 100", credit=1000), 300)
         self.assertEqual(value("machine.credit divided by 3 rounded down to 100", credit=1000), 300)
         self.assertEqual(value("machine.credit divided by 3 rounded up to 100", credit=1000), 400)
+
+    def test_half_up_is_away_from_zero(self):
+        """half up 은 가운데 값을 0에서 먼 쪽으로 올린다(−2.5 → −3, 2.5 → 3. Java BigDecimal 과 Python decimal 의
+        HALF_UP 과 같은 뜻). half even 은 짝수 쪽, toward zero 는 0 쪽 그대로다(결정 148의 1)."""
+        cases = [(-25, "half up", -3), (25, "half up", 3), (-15, "half up", -2), (15, "half up", 2),
+                 (-5, "half up", -1), (5, "half up", 1), (-24, "half up", -2), (-26, "half up", -3),
+                 (24, "half up", 2), (26, "half up", 3),
+                 (-25, "half even", -2), (25, "half even", 2), (-15, "half even", -2), (15, "half even", 2),
+                 (-5, "half even", 0), (5, "half even", 0),
+                 (-25, "toward zero", -2), (25, "toward zero", 2), (-26, "toward zero", -2)]
+        for tenths, d, want in cases:
+            with self.subTest(value=tenths / 10, direction=d):
+                expr = f"(machine.credit {'-' if tenths < 0 else '+'} {abs(tenths)}) divided by 10 rounded {d} to 1"
+                self.assertEqual(value(expr, credit=0), want)
+        # 단위가 1이 아닐 때도 가운데 값은 0에서 먼 쪽이다: −250 / 100 단위 → −300, 250 → 300
+        self.assertEqual(value("(machine.credit - 2500) divided by 10 rounded half up to 100", credit=0), -300)
+        self.assertEqual(value("(machine.credit + 2500) divided by 10 rounded half up to 100", credit=0), 300)
+        self.assertEqual(value("(machine.credit - 2500) divided by 10 rounded half even to 100", credit=0), -200)
 
     def test_remainder_is_euclidean(self):
         """나머지는 나누는 수의 부호와 상관없이 0 이상이다(남은 질문: Lean 의 Int 나머지와 같다)."""
