@@ -258,6 +258,11 @@ class Parser2(Parser):
             self.kind_error("number")
         return e
 
+    def term_of(self, e):
+        if kind_of(e) == "bool":
+            self.kind_error("term")
+        return e
+
     def kind_error(self, want):
         """조건과 수의 자리가 맞지 않음(expr-kind). 경로와 호출처럼 꼴로 가를 수 없는 것은 numeric.Units 가 같은 코드로 본다."""
         raise GoetheError("expr-kind", reason=part("expr-kind", want, text=f"'{self.text}' 의 토큰 {self.i} 앞"),
@@ -314,11 +319,13 @@ class Parser2(Parser):
             if self.take(*ws):
                 if bare:
                     self.fail("need-paren")
-                self.number(left)
+                # equals 와 is not 은 같은 갈래의 항끼리 견준다(numeric.Units). 괄호 친 조건은 항이 아니다(부록의 term)
+                check = self.number if ws not in (("equals",), ("is", "not")) else self.term_of
+                check(left)
                 right, rbare, _ = self.operand()
                 if rbare:
                     self.fail("need-paren")
-                return ("cmp", " ".join(ws), left, self.number(right)), False
+                return ("cmp", " ".join(ws), left, check(right)), False
         if self.take("is", "one", "of"):
             if bare:
                 self.fail("need-paren")

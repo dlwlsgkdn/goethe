@@ -221,6 +221,14 @@ def parse_vocab(path, errs=None):
                     declared.add(m.group(1))   # 선언이 한계 검사에 걸려도 선언한 이름이다(builtin 오류를 덧붙이지 않음)
                     if v.grammar == 2:   # 새 꼴만 한계를 읽고 검사한다. 옛 꼴은 지금처럼 이름만 읽는다(결정 140)
                         v.types[m.group(1)] = parse_num_type(m.group(1), m.group(3), head)
+                elif v.grammar == 2:    # 새 꼴의 조건·열거 타입은 식의 종류를 가르는 데만 쓴다(부록의 typedecl). 옛 꼴은 지금처럼 버린다
+                    m = re.match(r"type\s+(\w+)\s+is\s+(.*\S)\s*$", head.split("--")[0])
+                    if m and " ".join(m.group(2).split()) == "yes or no":
+                        v.bool_types.add(m.group(1))
+                    elif m and m.group(2).startswith("one of"):
+                        vals = [x.strip() for x in m.group(2)[len("one of"):].split(",") if x.strip()]
+                        v.enum_types[m.group(1)] = vals
+                        v.enums.update(vals)
             elif head.startswith("entity"):
                 if len(head.split()) < 2:
                     for f in b[1:]:     # 이름이 없어도 열거값은 거둔다. 뒤의 식이 덩달아 실패하지 않게
@@ -269,8 +277,11 @@ def parse_vocab(path, errs=None):
     for ent, nm, ty, f in raw_fields:
         ent.fields.append((nm, field_kind(ty, v)))
         words = ty.split(",")[0].split()
-        if " ".join(ty.split()) == "yes or no":
+        base = " ".join(ty.split(",")[0].replace("(changes)", " ").split())   # 부록: Name ":" Type [ "(changes)" ]
+        if base == "yes or no" or (words and words[0] in v.bool_types):
             v.bool_fields.add((ent.name, nm))      # 조건인 필드(새 꼴의 조건과 수의 자리, numeric.Units)
+        elif base.startswith("one of") or (words and words[0] in v.enum_types):
+            v.enum_fields.add((ent.name, nm))      # 열거인 필드(is one of 의 왼쪽, numeric.Units)
         if words and words[0] in v.types:
             v.field_types[(ent.name, nm)] = words[0]
         elif words and v.grammar == 2 and words[0] in UNBOUNDED and words[0] not in declared:
@@ -409,7 +420,7 @@ def field_kind(ty, v):
 
 def result_kind(result, v):
     """정의의 결과 타입 글의 종류: number, condition, value. 필드의 타입을 읽는 field_kind 와 같은 규칙이다."""
-    if " ".join(result.split()) == "yes or no":   # 낱말 사이의 빈칸 수는 가리지 않는다
+    if " ".join(result.split()) == "yes or no" or result.strip() in v.bool_types:   # 빈칸 수는 가리지 않는다
         return "condition"
     if result.startswith(("one of", "list of")):   # field_kind 가 열거값을 거두지 않게 먼저 가른다
         return "value"
@@ -443,6 +454,8 @@ def expr_kind(e, env, v, seen=()):
         sp = v.entities[owner].spec(e[2]) if owner else None
         if sp is None:
             return None
+        if v.grammar == 2 and (owner, e[2]) in v.bool_fields:   # 새 꼴의 yes or no 필드는 조건이다(numeric.Units 와 같다)
+            return "condition"
         return "number" if sp[0] == "num" else "value"
     return None
 
