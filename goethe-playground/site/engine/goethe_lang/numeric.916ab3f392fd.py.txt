@@ -79,6 +79,8 @@ def places(vocab, feat, world=None):
     if world is not None:
         names = {i: k for k, recs in world.ents.items() for i in recs}
     inst = instance_env(vocab, feat, world)
+    # 예시도 탐색처럼 대상의 인스턴스가 먼저다. 나머지는 지금처럼 범위의 이름을 그대로 쓴다
+    names = dict(names, **{i: k for i, k in inst.items() if k == vocab.subject})
     for nm, d in vocab.defines.items():
         env = dict(inst, **{p: lookups.get(p) for p in d["params"]})
         out.append(((d, "expr"), env, dict(vat, line=d.get("line")), f"정의 {nm}"))
