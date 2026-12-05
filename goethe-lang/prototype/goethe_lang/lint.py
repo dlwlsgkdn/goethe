@@ -143,10 +143,10 @@ def over_cap(n):
         op, k = n[1], b[1]
     elif b[0] == "count" and a[0] == "num":
         op, k = {"at least": "at most", "at most": "at least", "more than": "less than",
-                 "less than": "more than", "equals": "equals"}[n[1]], a[1]
+                 "less than": "more than", "equals": "equals", "is not": "is not"}[n[1]], a[1]
     else:
         return False
     cap = Model.CAP
     # 횟수 c 는 min(실제, cap) 이다. c 로 본 답과 실제로 본 답이 갈리는 비교를 찾는다.
     return {"at least": k > cap, "more than": k >= cap, "at most": k >= cap,
-            "less than": k > cap, "equals": k >= cap}[op]
+            "less than": k > cap, "equals": k >= cap, "is not": k >= cap}[op]   # is not: 새 꼴(C-37 나)

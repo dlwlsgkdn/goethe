@@ -1,0 +1,220 @@
+{
+  "format": 3,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 3,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "call-args",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "change_due 을(를) 부르는 인자가 맞지 않습니다: holder 은(는) change_due 의 매개변수가 아닙니다. 매개변수는 machine 입니다",
+      "who": null,
+      "location": {
+        "file": "w/vend.goethe",
+        "role": "feature",
+        "line": 33,
+        "section": "always",
+        "row": null,
+        "statement": "I7"
+      },
+      "trace": null,
+      "params": {
+        "name": "change_due",
+        "reason": "holder 은(는) change_due 의 매개변수가 아닙니다. 매개변수는 machine 입니다"
+      },
+      "repairs": {
+        "allowed": [
+          "어휘와 범위에 있는 이름으로 고친다.",
+          "필요한 정의가 어휘에 없으면 그 정의의 초안을 보고서에 적어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "call-args",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "half_credit 을(를) 부르는 인자가 맞지 않습니다: 인자 machine 이(가) 두 번 있습니다",
+      "who": null,
+      "location": {
+        "file": "w/vend.goethe",
+        "role": "feature",
+        "line": 34,
+        "section": "always",
+        "row": null,
+        "statement": "I8"
+      },
+      "trace": null,
+      "params": {
+        "name": "half_credit",
+        "reason": "인자 machine 이(가) 두 번 있습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "어휘와 범위에 있는 이름으로 고친다.",
+          "필요한 정의가 어휘에 없으면 그 정의의 초안을 보고서에 적어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "call-args",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "coins 을(를) 부르는 인자가 맞지 않습니다: 매개변수 machine 의 인자가 없습니다",
+      "who": null,
+      "location": {
+        "file": "w/vend.goethe",
+        "role": "feature",
+        "line": 35,
+        "section": "always",
+        "row": null,
+        "statement": "I9"
+      },
+      "trace": null,
+      "params": {
+        "name": "coins",
+        "reason": "매개변수 machine 의 인자가 없습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "어휘와 범위에 있는 이름으로 고친다.",
+          "필요한 정의가 어휘에 없으면 그 정의의 초안을 보고서에 적어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    }
+  ],
+  "errors": [
+    {
+      "code": "call-args",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "change_due 을(를) 부르는 인자가 맞지 않습니다: holder 은(는) change_due 의 매개변수가 아닙니다. 매개변수는 machine 입니다",
+      "who": null,
+      "location": {
+        "file": "w/vend.goethe",
+        "role": "feature",
+        "line": 33,
+        "section": "always",
+        "row": null,
+        "statement": "I7"
+      },
+      "trace": null,
+      "params": {
+        "name": "change_due",
+        "reason": "holder 은(는) change_due 의 매개변수가 아닙니다. 매개변수는 machine 입니다"
+      },
+      "repairs": {
+        "allowed": [
+          "어휘와 범위에 있는 이름으로 고친다.",
+          "필요한 정의가 어휘에 없으면 그 정의의 초안을 보고서에 적어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "call-args",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "half_credit 을(를) 부르는 인자가 맞지 않습니다: 인자 machine 이(가) 두 번 있습니다",
+      "who": null,
+      "location": {
+        "file": "w/vend.goethe",
+        "role": "feature",
+        "line": 34,
+        "section": "always",
+        "row": null,
+        "statement": "I8"
+      },
+      "trace": null,
+      "params": {
+        "name": "half_credit",
+        "reason": "인자 machine 이(가) 두 번 있습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "어휘와 범위에 있는 이름으로 고친다.",
+          "필요한 정의가 어휘에 없으면 그 정의의 초안을 보고서에 적어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "call-args",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "coins 을(를) 부르는 인자가 맞지 않습니다: 매개변수 machine 의 인자가 없습니다",
+      "who": null,
+      "location": {
+        "file": "w/vend.goethe",
+        "role": "feature",
+        "line": 35,
+        "section": "always",
+        "row": null,
+        "statement": "I9"
+      },
+      "trace": null,
+      "params": {
+        "name": "coins",
+        "reason": "매개변수 machine 의 인자가 없습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "어휘와 범위에 있는 이름으로 고친다.",
+          "필요한 정의가 어휘에 없으면 그 정의의 초안을 보고서에 적어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    }
+  ],
+  "warnings": []
+}

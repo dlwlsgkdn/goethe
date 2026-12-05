@@ -2,7 +2,7 @@
 """변이와 판별 질문(명령 questions).
 
 진술을 한 군데씩 바꾼 변이를 만들고, 진술 스스로나 예시가 배제하지 못한 것만 사람에게 묻는다.
-변이 연산자는 여덟이다(mutants 의 차례).
+변이 연산자는 아홉이다(mutants 의 차례).
   flip      정의 안 부등호의 엄격성 뒤집기(flip_nth)
   emit      행의 emits 항목 하나 지우기
   next      전이 행의 다음 상태를 다른 상태로(C-20 비교, 발견 6)
@@ -11,7 +11,9 @@
   converse  한 방향 함의의 방향 바꾸기: whenever A: B → whenever B: A(C-05)
   iff       양방향과 한 방향 사이의 교체: whenever A: B → A exactly when B, A exactly when B → 두 방향 하나씩(C-05)
   endpoint  구간 끝의 포함과 배제 바꾸기: between 의 아래 끝이나 위 끝 하나를 뺀다(C-05)
-뒤의 셋은 그 구문을 쓸 수 있는 자리(always, within 의 조건, expect)의 문장을 바꾼다. 문장을 바꾼 변이를
+  as        단위를 바꿔 붙인 식(as <단위>) 안의 수 리터럴 하나를 1 올리거나 내리기(C-37 나, 결정 132). 새 꼴의
+            정의와 always, within 의 조건, expect 에서 바꾼다. 단위를 바꾸는 곳은 사람이 판정할 자리이기 때문이다
+converse, iff, endpoint 는 그 구문을 쓸 수 있는 자리(always, within 의 조건, expect)의 문장을 바꾼다. 문장을 바꾼 변이를
 그 문장 스스로가 기각하는 것은 그 문장이 다른 변이를 기각한 것으로 세지 않는다(비활성 보고가 약해지지 않게).
 기각한 변이는 숨기지 않고 기각한 문장과 함께 보이며, 어떤 변이도 기각하지 못한 불변식과 기한은
 "이 범위에서 비활성"으로 보고한다(발견 1). 이 범위에서 원본과 구별되지 않는 변이는 따로 센다.
@@ -103,12 +105,31 @@ CONSTRUCT_MUTATIONS = {
 CONSTRUCT_WORDS = {"implies": "whenever", "iff": "exactly when", "between": "between"}
 
 
+def as_mutants(e):
+    """식 e 의 as 노드마다 그 안의 수 리터럴 하나를 1 올리거나 내린 변이 [(대상, 바꾼 것, 새 식)](결정 132)."""
+    sites = [n for n in walk(e) if n[0] == "as"]
+    out = []
+    for i, site in enumerate(sites):
+        nums = [n for n in walk(site[1]) if n[0] == "num"]
+        nth = f" {i + 1}번째" if len(sites) > 1 else ""
+        for j, num in enumerate(nums):
+            for delta in (1, -1):
+                def bump(n, j=j, delta=delta):
+                    return ("as", replace_nth(n[1], "num", j, lambda x: ("num", x[1] + delta)), n[2])
+                out.append((f"'as {site[2]}'{nth}", f"{num[1]} → {num[1] + delta}", replace_nth(e, "as", i, bump)))
+    return out
+
+
 def statement_mutants(vocab, feat):
-    """always 문장, within 문장의 조건, examples 의 expect 에 쓴 세 구문의 변이(C-05)."""
+    """always 문장, within 문장의 조건, examples 의 expect 에 쓴 세 구문의 변이(C-05)와 as 의 변이(C-37 나)."""
     out = []
     places = [("always", "invariants", "expr"), ("within", "within", "expr"), ("examples", "examples", "expect")]
     for sec, attr, key in places:
         for si, stmt in enumerate(getattr(feat, attr)):
+            for target, change, new in as_mutants(stmt[key]):
+                f2 = copy.deepcopy(feat)
+                getattr(f2, attr)[si][key] = new
+                out.append((f"{sec} {stmt['id']} 의 {target}", change, vocab, f2, "as", stmt["id"]))
             for tag, changes in CONSTRUCT_MUTATIONS.items():
                 sites = [n for n in walk(stmt[key]) if n[0] == tag]
                 for i, site in enumerate(sites):
@@ -136,6 +157,11 @@ def mutants_with_operator(vocab, feat):
             v2.path = vocab.path
             v2.defines[nm]["expr"] = flip_nth(d["expr"], i)
             out.append((f"정의 {nm} 의 '{site[1]}'", f"{site[1]} → {FLIP[site[1]]}", v2, feat, "flip"))
+        for target, change, new in as_mutants(d["expr"]):     # 새 꼴의 as(C-37 나, 결정 132)
+            v2 = copy.deepcopy(vocab)
+            v2.path = vocab.path
+            v2.defines[nm]["expr"] = new
+            out.append((f"정의 {nm} 의 {target}", change, v2, feat, "as"))
     for ri, r in enumerate(feat.rows):
         for ei, (name, per) in enumerate(r["emits"]):
             f2 = copy.deepcopy(feat)

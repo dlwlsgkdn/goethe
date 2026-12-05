@@ -1,0 +1,28 @@
+기능 Vend  (어휘 Wallet, 범위 small: 주문 1개, 재고 0종)
+
+[1/4] 닫힘 검사
+  통과  상태 2 × 수신 사건 2 = 4칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 7개, 전이 14개를 모두 확인했습니다
+  오류  [I7] 불변식이 깨집니다
+        시나리오: Insert(m1) → Insert(m1) → Insert(m1) → Insert(m1)
+  오류  [I8] 불변식이 깨집니다
+        시나리오: Insert(m1) → Insert(m1) → Insert(m1) → Insert(m1)
+  오류  [define total] 정의 total 의 값 3500 이(가) Won 의 한계 0~3000 밖입니다
+        시나리오: Insert(m1) → Insert(m1) → Insert(m1) → Insert(m1)
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Insert(m1)
+       ⇒ m1: Idle → Collecting, emits CreditAdded(m1)  (lifecycle #1)
+  #2  Insert(m1) → Insert(m1) → Insert(m1) → Insert(m1) → Insert(m1) → Insert(m1) → Insert(m1)
+       ⇒ m1: Collecting → Collecting, emits nothing  (lifecycle #2)
+  #3  Insert(m1) → Refund(m1)
+       ⇒ m1: Collecting → Idle, emits CreditCleared(m1)  (lifecycle #3)
+  #4  Refund(m1)
+       ⇒ 무시  (lifecycle #4)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  통과  E1  Insert(m1) → Insert(m1)  ⇒  (m1.credit times 2) equals 2000
+
+결과: 실패. 위 오류를 해결해야 합니다.

@@ -51,8 +51,9 @@ def explore(model, max_states=MAX_STATES):
             if not ok:
                 rep["inv"][inv["id"]] = trace(st)
         for nm, d in model.vocab.defines.items():
-            if d["has_sub"] and nm not in rep["wd"]:
-                for ent in model.entities_for(d["params"][0]):
+            # 옛 꼴은 뺄셈이 있는 정의, 새 꼴은 결과 타입의 한계가 있는 정의(C-37 나, 결정 109, 111)
+            if (d["has_sub"] or d.get("bounds")) and nm not in rep["wd"]:
+                for ent in model.entities_for(d["params"][0]) if d["params"] else [None]:
                     try:
                         model.defined(nm, d, ent, st, v)
                     except WDViolation as w:

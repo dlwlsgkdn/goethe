@@ -1,0 +1,424 @@
+{
+  "format": 3,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 6,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "type-limit",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "타입 Won: step 0 은(는) 1 이상이어야 합니다. 단위의 1보다 잘게 재는 양은 더 작은 단위의 타입으로 선언합니다",
+      "who": null,
+      "location": {
+        "file": "w/wallet.goethe",
+        "role": "vocabulary",
+        "line": 5,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "Won",
+        "reason": "step 0 은(는) 1 이상이어야 합니다. 단위의 1보다 잘게 재는 양은 더 작은 단위의 타입으로 선언합니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "type-limit",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "타입 Grams: 아래 한계 0.5 은(는) 정수가 아닙니다. step 과 한계는 정수입니다",
+      "who": null,
+      "location": {
+        "file": "w/wallet.goethe",
+        "role": "vocabulary",
+        "line": 6,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "Grams",
+        "reason": "아래 한계 0.5 은(는) 정수가 아닙니다. step 과 한계는 정수입니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "type-limit",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "타입 Pieces: step 2.5 은(는) 정수가 아닙니다. step 과 한계는 정수입니다",
+      "who": null,
+      "location": {
+        "file": "w/wallet.goethe",
+        "role": "vocabulary",
+        "line": 7,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "Pieces",
+        "reason": "step 2.5 은(는) 정수가 아닙니다. step 과 한계는 정수입니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "type-limit",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "타입 Big: 아래 한계와 위 한계가 함께 있어야 합니다. 한계 없는 정수는 선언할 수 없습니다",
+      "who": null,
+      "location": {
+        "file": "w/wallet.goethe",
+        "role": "vocabulary",
+        "line": 8,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "Big",
+        "reason": "아래 한계와 위 한계가 함께 있어야 합니다. 한계 없는 정수는 선언할 수 없습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "type-limit",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "타입 Rev: 아래 한계 10 이(가) 위 한계 5 보다 큽니다",
+      "who": null,
+      "location": {
+        "file": "w/wallet.goethe",
+        "role": "vocabulary",
+        "line": 9,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "Rev",
+        "reason": "아래 한계 10 이(가) 위 한계 5 보다 큽니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "type-limit",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "타입 Odd: 한계 'around 5' 을(를) 해석하지 못했습니다. at least, at most, between … and … inclusive, step, one of 만 쓸 수 있습니다",
+      "who": null,
+      "location": {
+        "file": "w/wallet.goethe",
+        "role": "vocabulary",
+        "line": 10,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "Odd",
+        "reason": "한계 'around 5' 을(를) 해석하지 못했습니다. at least, at most, between … and … inclusive, step, one of 만 쓸 수 있습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "errors": [
+    {
+      "code": "type-limit",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "타입 Won: step 0 은(는) 1 이상이어야 합니다. 단위의 1보다 잘게 재는 양은 더 작은 단위의 타입으로 선언합니다",
+      "who": null,
+      "location": {
+        "file": "w/wallet.goethe",
+        "role": "vocabulary",
+        "line": 5,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "Won",
+        "reason": "step 0 은(는) 1 이상이어야 합니다. 단위의 1보다 잘게 재는 양은 더 작은 단위의 타입으로 선언합니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "type-limit",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "타입 Grams: 아래 한계 0.5 은(는) 정수가 아닙니다. step 과 한계는 정수입니다",
+      "who": null,
+      "location": {
+        "file": "w/wallet.goethe",
+        "role": "vocabulary",
+        "line": 6,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "Grams",
+        "reason": "아래 한계 0.5 은(는) 정수가 아닙니다. step 과 한계는 정수입니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "type-limit",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "타입 Pieces: step 2.5 은(는) 정수가 아닙니다. step 과 한계는 정수입니다",
+      "who": null,
+      "location": {
+        "file": "w/wallet.goethe",
+        "role": "vocabulary",
+        "line": 7,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "Pieces",
+        "reason": "step 2.5 은(는) 정수가 아닙니다. step 과 한계는 정수입니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "type-limit",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "타입 Big: 아래 한계와 위 한계가 함께 있어야 합니다. 한계 없는 정수는 선언할 수 없습니다",
+      "who": null,
+      "location": {
+        "file": "w/wallet.goethe",
+        "role": "vocabulary",
+        "line": 8,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "Big",
+        "reason": "아래 한계와 위 한계가 함께 있어야 합니다. 한계 없는 정수는 선언할 수 없습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "type-limit",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "타입 Rev: 아래 한계 10 이(가) 위 한계 5 보다 큽니다",
+      "who": null,
+      "location": {
+        "file": "w/wallet.goethe",
+        "role": "vocabulary",
+        "line": 9,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "Rev",
+        "reason": "아래 한계 10 이(가) 위 한계 5 보다 큽니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "type-limit",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "타입 Odd: 한계 'around 5' 을(를) 해석하지 못했습니다. at least, at most, between … and … inclusive, step, one of 만 쓸 수 있습니다",
+      "who": null,
+      "location": {
+        "file": "w/wallet.goethe",
+        "role": "vocabulary",
+        "line": 10,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "Odd",
+        "reason": "한계 'around 5' 을(를) 해석하지 못했습니다. at least, at most, between … and … inclusive, step, one of 만 쓸 수 있습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "warnings": []
+}

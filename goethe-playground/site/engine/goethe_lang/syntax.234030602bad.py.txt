@@ -1,0 +1,950 @@
+# -*- coding: utf-8 -*-
+"""파일의 구문: 어휘·범위·기능 파일을 읽어 IR(ir.Vocab, ir.World, ir.Feature)로 바꾼다.
+
+load 가 기능 파일 하나에서 시작해 같은 폴더의 어휘와 범위(주지 않으면 small.world)를 함께 읽는다.
+엔티티, 그 필드, 모음의 이름은 어휘에서 읽고, 생애 주기의 대상은 기능 파일의 lifecycle 머리줄에서 읽는다.
+"""
+import contextlib
+import os
+import re
+
+from .errors import GoetheError
+from .expr import Parser, Parser2
+from .ir import SECTIONS, Entity, Feature, Names, NumType, Vocab, World, walk
+from .numeric import check_new_form
+from .registry import part
+
+
+class Line(str):
+    """원본의 줄 번호(no, 1부터)를 달고 다니는 문자열. strip() 따위는 보통의 str 을 돌려주므로 다시 싼다."""
+    no = None
+
+
+def numbered(text, no):
+    s = Line(text)
+    s.no = no
+    return s
+
+
+def read_lines(path):
+    """주석(-- 뒤)과 줄 끝 공백을 지운 줄들. 줄마다 원본의 줄 번호(.no)가 붙는다."""
+    out = []
+    with open(path, encoding="utf-8") as fh:
+        for no, raw in enumerate(fh, 1):
+            ln = raw.rstrip("\n")
+            i = ln.find("--")
+            if i >= 0:
+                ln = ln[:i]
+            out.append(numbered(ln.rstrip(), no))
+    return out
+
+
+class Collect:
+    """해석 오류를 모은다. 'with errs.item():' 안에서 난 오류는 모아 두고 다음 항목으로 넘어간다.
+
+    오류 하나에서 멈추지 않고 파일의 모든 오류를 한 번에 보고하려는 것이다(AI 의 수리 반복에 맞다).
+    """
+
+    def __init__(self):
+        self.errors = []
+
+    @contextlib.contextmanager
+    def item(self):
+        try:
+            yield
+        except GoetheError as e:
+            self.errors.append(e)
+
+    def check(self):
+        if self.errors:
+            raise GoetheError.collect(self.errors)
+
+
+def at_line(s, **at):
+    """줄 s 의 자리. 줄 번호를 모르면 None 으로 둔다."""
+    return dict(at, line=getattr(s, "no", None))
+
+
+def parse_world(path, vocab):
+    """범위 파일을 읽는다. 줄마다 '<엔티티> <이름>: <항목>, <항목>' 이다.
+
+    항목은 '<필드> <값>'(정적 필드) 이거나 '<이름> x <수>'(그 엔티티의 목록 필드의 항목)다.
+    항목이 없으면 콜론 뒤를 비우거나 '-' 로 적는다.
+    """
+    w, errs = World(), Collect()
+    kinds = {e.lower(): e for e in vocab.entities}
+    for ln in read_lines(path):
+        with errs.item():
+            s = numbered(ln.strip(), ln.no)
+            if not s:
+                continue
+            bad = GoetheError("world-syntax", at_line(s), text=s)
+            if s.startswith("world"):
+                parts = s.split()
+                if len(parts) < 2:
+                    raise bad
+                w.name = parts[1]
+                continue
+            m = re.match(r"(\w+) (\w+):\s*(.*)$", s)
+            if not m or m.group(1) not in kinds:
+                raise bad
+            rec = {"fields": {}, "items": [], "line": s}
+            rest = m.group(3).strip()
+            if rest != "-":
+                for item in [x.strip() for x in rest.split(",")] if rest else []:
+                    ml, mf = re.match(r"(\w+) x (\d+)$", item), re.match(r"(\w+) (\w+)$", item)
+                    if ml:
+                        rec["items"].append((ml.group(1), int(ml.group(2))))
+                    elif mf:
+                        v = mf.group(2)
+                        rec["fields"][mf.group(1)] = int(v) if v.isdigit() else v
+                    else:
+                        raise bad
+            w.ents.setdefault(kinds[m.group(1)], {})[m.group(2)] = rec
+    errs.check()
+    check_world(w, vocab)
+    w.orders = {i: r["items"] for i, r in w.ents.get(vocab.subject, {}).items()}
+    w.stocks = {i: r["fields"].get("on_hand", 0) for i, r in w.ents.get("Stock", {}).items()}
+    w.order_lines = {i: r["line"].no for i, r in w.ents.get(vocab.subject, {}).items()}   # lint 가 쓴다
+    subj = vocab.entities[vocab.subject]
+    lst = subj.list_field()
+    elem = [nm for nm, _ in vocab.entities[subj.spec(lst)[1]].fields] if lst else []
+    w.sku_index = elem.index("sku") if "sku" in elem else None   # 범위에 없는 재고의 오류(lint)가 쓴다
+    return w
+
+
+def check_world(w, vocab):
+    """범위 파일의 값이 어휘의 필드와 맞는지 본다. 적지 않아도 되는 필드는 model.Model.field 가 값을 정한다."""
+    dynamic, errs = set(vocab.dynamic), Collect()
+    for ename, recs in w.ents.items():
+        ent = vocab.entities[ename]
+        lst = ent.list_field()
+        for iid, rec in recs.items():
+            with errs.item():
+                def bad(why, **kw):
+                    return GoetheError("world-field", at_line(rec["line"]), text=rec["line"],
+                                       reason=part("world-field", why, **kw))
+                for f, val in list(rec["fields"].items()):
+                    sp = ent.spec(f)
+                    if ename == vocab.subject and f == vocab.state_field:
+                        raise bad("state", entity=ename, field=f)
+                    if sp is None or sp[0] == "list":
+                        raise bad("unknown", entity=ename, field=f)
+                    if sp[0] == "num" and not isinstance(val, int):
+                        raise bad("number", field=f)
+                    over = out_of_type(vocab, ename, f, val)
+                    if over:
+                        raise bad("limit", field=f, value=val, **over)
+                    if sp[0] != "num":
+                        rec["fields"][f] = val = str(val)   # 이름은 늘 글자다 (room 1 의 1 도 이름)
+                    if sp[0] == "enum" and val not in sp[1]:
+                        raise bad("value", field=f, value=val)
+                    if sp[0] == "ref" and val not in w.ents.get(sp[1], {}):
+                        raise bad("ref", field=f, entity=sp[1], value=val)
+                if rec["items"]:
+                    if lst is None:
+                        raise bad("no-list", entity=ename)
+                    elem = vocab.entities[ent.spec(lst)[1]]
+                    kinds = [sp[0] for _, sp in elem.fields]
+                    if sorted(kinds) not in (["name", "num"], ["num", "ref"]):
+                        raise bad("item-shape", entity=elem.name)
+                    # 항목을 어휘의 필드 순서로 둔다. 이름은 이름 필드로, 수는 수 필드로 간다.
+                    rec["items"] = [tuple(b if k == "num" else a for k in kinds) for a, b in rec["items"]]
+                for f, sp in ent.fields:
+                    if f in rec["fields"] or sp[0] in ("list", "name"):
+                        continue
+                    if ename == vocab.subject and f == vocab.state_field:
+                        continue
+                    if sp[0] == "num" and (ename, f) in dynamic:
+                        over = out_of_type(vocab, ename, f, 0)
+                        if over:   # 적지 않은 값 0 도 새 꼴에서는 필드 타입의 한계 안이어야 한다(C-37 나)
+                            raise bad("limit", field=f, value=0, **over)
+                        continue   # 효과가 바꾸는 수 필드는 적지 않으면 0
+                    raise bad("missing", field=f)
+    errs.check()
+
+
+def out_of_type(vocab, ename, field, val):
+    """새 꼴의 수 필드의 값 val 이 그 타입의 한계 밖이면 {type, lo, hi}, 안이거나 한계가 없으면 None(C-37 나)."""
+    ty = vocab.types.get(vocab.field_types.get((ename, field)))
+    if ty is None or ty.lo <= val <= ty.hi:
+        return None
+    return {"type": ty.name, "lo": ty.lo, "hi": ty.hi}
+
+
+def grammar_mark(line):
+    """머리줄의 꼴의 표지: 없으면 None, 있으면 grammar: 뒤의 글(C-37 나)."""
+    m = re.search(r"\bgrammar:[ \t]*(\S*)", line)
+    return m.group(1) if m else None
+
+
+def grammar_of(mark, at):
+    """표지의 글 → 꼴(1 또는 2). 받지 않는 표지는 오류다."""
+    if mark is None:
+        return 1
+    if mark != "2":
+        raise GoetheError("grammar-form", at, value=mark, reason=part("grammar-form", "value", value=mark or "(빈칸)"))
+    return 2
+
+
+def parse_vocab(path, errs=None):
+    """어휘 하나. errs(Collect)를 주면 해석 오류를 거기에 모으고, 주지 않으면 모두 모아 끝에 낸다."""
+    own = errs is None
+    errs = Collect() if own else errs
+    v = Vocab()
+    v.path = path
+    blocks, cur = [], None
+    for ln in read_lines(path):
+        if not ln.strip():
+            continue
+        if not ln[0].isspace():
+            cur = [numbered(ln.strip(), ln.no)]
+            blocks.append(cur)
+        elif cur is not None:
+            cur.append(numbered(ln.strip(), ln.no))
+    raw_defs, raw_events, raw_fields = [], [], []
+    for b in blocks:
+        with errs.item():
+            head = b[0]
+            if head.startswith("vocabulary"):
+                v.name = head.split()[1]
+                # 머리의 owner 를 읽는다. 어휘의 초안은 AI 가 내더라도 사람이 문장마다 확정한다(결정 76). 적지 않은 어휘는 예전처럼 읽는다
+                # 머리줄의 owner: 마다 본다. 값이 비었거나 human 이 아닌 것이 하나라도 있으면 오류다
+                for who in re.findall(r"\bowner:[ \t]*(\S*)", head):
+                    if who != "human":
+                        raise GoetheError("vocabulary-owner", at_line(head), name=v.name, owner=who or "(빈칸)")
+                v.grammar = grammar_of(grammar_mark(head), at_line(head))
+            elif head.startswith("type"):
+                m = re.match(r"type\s+(\w+)\s+is\s+(integer|decimal)\b(.*)$", head)
+                if m:
+                    v.numeric.add(m.group(1))
+                    if v.grammar == 2:   # 새 꼴만 한계를 읽고 검사한다. 옛 꼴은 지금처럼 이름만 읽는다(결정 140)
+                        v.types[m.group(1)] = parse_num_type(m.group(1), m.group(3), head)
+            elif head.startswith("entity"):
+                if len(head.split()) < 2:
+                    for f in b[1:]:     # 이름이 없어도 열거값은 거둔다. 뒤의 식이 덩달아 실패하지 않게
+                        ty = f.partition(":")[2].strip()
+                        if ty.startswith("one of"):
+                            v.enums.update(x.strip() for x in ty[len("one of"):].split(","))
+                    raise GoetheError("entity-form", at_line(head), text=head)
+                ent = Entity(head.split()[1])
+                v.entities[ent.name] = ent
+                for f in b[1:]:
+                    nm, _, ty = f.partition(":")
+                    raw_fields.append((ent, nm.strip(), ty.strip()))
+            elif head.startswith("define"):
+                m = re.match(r"define\s+(\w+)\(([\w, ]*)\)\s*(?::\s*(.*\S))?", head)
+                if not m or (v.grammar == 2 and not m.group(3)):   # 새 꼴의 정의는 결과 타입을 늘 적는다(부록의 define)
+                    raise GoetheError("define-form", at_line(head), text=head)
+                body, since, in_body = [], None, False
+                for l in b[1:]:
+                    if v.grammar == 2:   # 새 꼴의 since 는 식의 꼬리다(부록의 expr). is 뒤의 줄을 모두 본문으로 잇는다
+                        if l.startswith("is ") and not in_body:
+                            body.append(l[3:])
+                            in_body = True
+                        elif in_body:
+                            body.append(l)
+                    elif l.startswith("since"):
+                        since, in_body = l.split(None, 1)[1].strip(), False
+                    elif l.startswith("is "):
+                        body.append(l[3:])
+                        in_body = True
+                    elif in_body:
+                        body.append(l)
+                params = [p.strip() for p in m.group(2).split(",") if p.strip()]
+                raw_defs.append((m.group(1), params, " ".join(body), since, head, m.group(3)))
+            elif head.startswith("event"):
+                m = re.match(r"event\s+(\w+)\s*(?:\(([\w, ]*)\))?", head)
+                eff = None
+                for l in b[1:]:
+                    if l.startswith("effect:"):
+                        text = numbered(l[len("effect:"):].strip(), l.no)
+                        if eff is None:
+                            eff = text
+                        else:   # 예전에는 둘째 줄이 첫째를 말없이 덮었다. 사건은 버리지 않고 오류만 모은다
+                            errs.errors.append(GoetheError("effect-twice", at_line(l), event=m.group(1), text=text))
+                params = [p.strip() for p in (m.group(2) or "").split(",") if p.strip()]
+                raw_events.append((m.group(1), params, eff))
+    for ent, nm, ty in raw_fields:
+        ent.fields.append((nm, field_kind(ty, v)))
+        words = ty.split(",")[0].split()
+        if words and words[0] in v.types:
+            v.field_types[(ent.name, nm)] = words[0]
+    first_enum = [(e, nm, sp[1]) for e in v.entities.values() for nm, sp in e.fields if sp[0] == "enum"]
+    if first_enum:   # lifecycle 머리줄이 대상을 적지 않았을 때의 대상. bind_subject 가 머리줄로 다시 정한다.
+        v.subject, v.state_field, v.states = first_enum[0][0].name, first_enum[0][1], first_enum[0][2]
+    v.names = Names(v.entities)
+    for nm, params, text, since, head, result in raw_defs:
+        with errs.item():
+            e = parse_expr(text, v.enums, head, names=v.names, grammar=v.grammar)
+            check_place(e, "define", at_line(head), name=nm)
+            # 옛 꼴의 뺄셈의 근거(sub-no-since). 새 꼴의 근거는 담는 자리마다 numeric 이 본다(결정 109, 133)
+            has_sub = v.grammar == 1 and any(n[0] == "bin" and n[1] == "-" for n in walk(e))
+            v.defines[nm] = {"params": params, "expr": e, "since": since, "text": text, "has_sub": has_sub,
+                             "line": head.no, "result": result, "head": head}
+    for nm, d in v.defines.items():
+        with errs.item():
+            check_define_result(nm, d, v)
+    for nm, params, eff in raw_events:
+        with errs.item():
+            d = {"params": params, "effect": None}
+            v.events[nm] = d
+            if eff:
+                m = re.match(r"^(.*\S)\s+(\w+)\s+(increases|decreases)\s+by\s+(.+)$", eff)
+                if not m:
+                    raise GoetheError("effect-syntax", at_line(eff), text=eff)
+                try:
+                    p = Parser(m.group(1), v.enums, v.names)
+                    target = p.term()
+                    p.done()
+                    if v.grammar == 2:
+                        p = Parser2(m.group(4), v.enums, v.names)
+                        amount = p.prop()
+                    else:
+                        p = Parser(m.group(4), v.enums, v.names)
+                        amount = p.arith()
+                    p.done()
+                except GoetheError as err:
+                    raise err.locate(**at_line(eff))
+                for e in (target, amount):
+                    check_place(e, "effect", at_line(eff), event=nm)
+                d["effect"] = {"target": target, "field": m.group(2),
+                               "sign": 1 if m.group(3) == "increases" else -1,
+                               "amount": amount, "kind": None, "text": eff}
+    if own:
+        errs.check()
+    return v
+
+
+NUM = r"-?\d+(?:\.\d+)?"
+
+
+def parse_num_type(name, rest, head):
+    """새 꼴의 수 타입 'type <이름> is integer [<단위>] {, <한계>}' 의 단위와 한계(C-37 나, 결정 109, 143, 145, 146).
+
+    한계는 at least, at most, between … and … inclusive, step, one of 이다(부록의 limit). 한계 없는 정수는 선언할 수 없으므로
+    아래와 위 한계가 함께 있어야 한다(4절). step 과 한계는 정수이고 step 은 1 이상이다. decimal 은 지금처럼 읽어
+    integer 와 같게 본다(오류로 올리는 것은 1단계의 사, 결정 146)."""
+    def bad(why, **kw):
+        return GoetheError("type-limit", at_line(head), name=name, reason=part("type-limit", why, **kw))
+
+    def number(text, what):
+        if "." in text:
+            raise bad("fraction", what=what, value=text)
+        return int(text)
+
+    unit, _, tail = rest.strip().partition(",")
+    unit = unit.strip() or None
+    if unit is not None and not re.match(r"^[A-Za-z_]\w*$", unit):
+        raise bad("form", text=unit)
+    items = [x.strip() for x in tail.split(",")] if tail.strip() else []
+    lo = hi = values = None
+    step, i = 1, 0
+    while i < len(items):
+        x = items[i]
+        i += 1
+        m = re.match(rf"^(at least|at most|step)\s+({NUM})$", x)
+        mb = re.match(rf"^between\s+({NUM})\s+and\s+({NUM})\s+inclusive$", x)
+        mo = re.match(rf"^one of\s+({NUM})$", x)
+        if m and m.group(1) == "step":
+            step = number(m.group(2), "step")
+            if step < 1:
+                raise bad("step", step=step)
+        elif m:
+            what = part("type-limit", "lower" if m.group(1) == "at least" else "upper")
+            if m.group(1) == "at least":
+                lo = number(m.group(2), what)
+            else:
+                hi = number(m.group(2), what)
+        elif mb:
+            lo, hi = number(mb.group(1), part("type-limit", "lower")), number(mb.group(2), part("type-limit", "upper"))
+        elif mo:
+            values = [number(mo.group(1), part("type-limit", "lower"))]
+            while i < len(items) and re.match(rf"^{NUM}$", items[i]):   # one of 의 값은 쉼표로 이어진다
+                values.append(number(items[i], part("type-limit", "upper")))
+                i += 1
+            lo, hi = min(values), max(values)
+        else:
+            raise bad("form", text=x)
+    if lo is None or hi is None:
+        raise bad("unbounded")
+    if lo > hi:
+        raise bad("order", lo=lo, hi=hi)
+    return NumType(name, unit, lo, hi, step, tuple(values) if values else None, head.no)
+
+
+def field_kind(ty, v):
+    """어휘의 필드 타입 글을 ir.Entity 의 종류로 바꾼다."""
+    if ty.startswith("one of"):
+        vals = [x.strip() for x in ty[len("one of"):].split(",")]
+        v.enums.update(vals)
+        return ("enum", vals)
+    if ty.startswith("list of"):
+        return ("list", ty[len("list of"):].split(",")[0].strip())
+    words = ty.split(",")[0].split()   # "Count, at least 0" 의 제약은 타입이 아니다
+    head = words[0] if words else ""
+    if head in v.numeric:
+        return ("num",)
+    if head in v.entities:
+        return ("ref", head)
+    return ("name",)
+
+
+def result_kind(result, v):
+    """정의의 결과 타입 글의 종류: number, condition, value. 필드의 타입을 읽는 field_kind 와 같은 규칙이다."""
+    if " ".join(result.split()) == "yes or no":   # 낱말 사이의 빈칸 수는 가리지 않는다
+        return "condition"
+    if result.startswith(("one of", "list of")):   # field_kind 가 열거값을 거두지 않게 먼저 가른다
+        return "value"
+    return "number" if field_kind(result, v) == ("num",) else "value"
+
+
+def expr_kind(e, env, v, seen=()):
+    """식 e 의 종류: number, condition, value, 또는 알 수 없으면 None. env 는 {변수: 엔티티 또는 None} 이다.
+
+    정의의 결과 타입과 본문을 견주는 데만 쓴다(check_define_result). 확실히 아는 것만 답한다."""
+    k = e[0]
+    if k in ("num", "bin", "count", "sum", "times", "div", "rem", "larger", "smaller"):
+        return "number"
+    if k in ("as", "since"):     # 새 꼴의 꼬리는 식의 종류를 바꾸지 않는다(C-37 나)
+        return expr_kind(e[1], env, v, seen)
+    if k in ("cmp", "oneof", "not", "and", "forall", "forsome", "implies", "iff", "between"):
+        return "condition"
+    if k == "lookup":
+        return "value"
+    if k == "call":
+        d = v.defines.get(e[1])
+        if d is None or e[1] in seen:
+            return None
+        if d.get("result"):
+            return result_kind(d["result"], v)
+        return expr_kind(d["expr"], {p: v.names.lookups.get(p) for p in d["params"]}, v, seen + (e[1],))
+    if k == "var":
+        return "value" if env.get(e[1]) or e[1] in v.enums else None
+    if k == "field":
+        owner = expr_entity(e[1], env, v)
+        sp = v.entities[owner].spec(e[2]) if owner else None
+        if sp is None:
+            return None
+        return "number" if sp[0] == "num" else "value"
+    return None
+
+
+def expr_entity(e, env, v):
+    """경로 식 e 가 가리키는 엔티티의 이름. 알 수 없으면 None."""
+    if e[0] == "var":
+        return env.get(e[1])
+    if e[0] == "field":
+        owner = expr_entity(e[1], env, v)
+        sp = v.entities[owner].spec(e[2]) if owner else None
+        return sp[1] if sp and sp[0] == "ref" else None
+    return None
+
+
+def check_define_result(name, d, v):
+    """정의의 결과 타입(': Count', ': yes or no')을 읽어 본문의 종류와 견준다. 예전에는 읽지 않고 버렸다.
+
+    매개변수는 이름이 엔티티의 소문자 이름이면(stock, order) 그 엔티티로 읽는다(model.Model.entities_for 와 같다).
+    결과 타입을 적지 않았거나 본문의 종류를 알 수 없으면 판정하지 않는다."""
+    if not d.get("result"):
+        return
+    want = result_kind(d["result"], v)
+    got = expr_kind(d["expr"], {p: v.names.lookups.get(p) for p in d["params"]}, v, (name,))
+    if got is not None and got != want:
+        raise GoetheError("define-result", at_line(d["head"]), name=name, result=d["result"],
+                          expect=part("define-result", want), got=part("define-result", got))
+
+
+def bind_subject(vocab, feat):
+    """lifecycle 머리줄의 대상을 어휘에 묶고, 사건의 효과가 바꾸는 필드를 정한다."""
+    if feat.subject is not None:
+        ename, field = feat.subject
+        ent = vocab.entities.get(ename)
+        sp = ent.spec(field) if ent else None
+        if sp is None or sp[0] != "enum":
+            raise GoetheError("unknown-subject", {"file": rel(feat.path), "role": "feature", "section": "lifecycle",
+                                                  "line": feat.section_lines.get("lifecycle")},
+                              subject=f"{ename}.{field}")
+        vocab.subject, vocab.state_field, vocab.states = ename, field, sp[1]
+    if vocab.subject is None:
+        raise GoetheError("no-lifecycle-field", {"file": rel(vocab.path), "role": "vocabulary"})
+    vocab.subject_var = vocab.subject.lower()
+    subj = vocab.entities[vocab.subject]
+    vat = {"file": rel(vocab.path), "role": "vocabulary"}
+    for nm, sp in [f for e in vocab.entities.values() for f in e.fields]:
+        if sp[0] == "list" and sp[1] not in vocab.entities:
+            raise GoetheError("unknown-list-entity", vat, field=nm, entity=sp[1])
+    lst = subj.list_field()
+    elem = vocab.entities[subj.spec(lst)[1]].name if lst else None
+    vocab.dynamic = []
+    errs = Collect()
+    for evn, d in vocab.events.items():
+        eff = d["effect"]
+        if not eff:
+            continue
+        with errs.item():
+            binds = {vocab.subject_var: vocab.subject, "line": elem}
+            if d["params"]:
+                binds[d["params"][0]] = vocab.subject
+            if len(d["params"]) > 1:
+                binds[d["params"][1]] = elem
+            kind = target_kind(eff["target"], binds, vocab)
+            sp = vocab.entities[kind].spec(eff["field"]) if kind else None
+            at = dict(vat, line=getattr(eff["text"], "no", None))
+            if kind is None or sp is None or sp[0] != "num":
+                raise GoetheError("effect-target", at, text=eff["text"], reason=part("effect-target", "not-numeric"))
+            if kind == elem:
+                raise GoetheError("effect-target", at, text=eff["text"], reason=part("effect-target", "item"))
+            eff["kind"] = kind
+            if (kind, eff["field"]) not in vocab.dynamic:
+                vocab.dynamic.append((kind, eff["field"]))
+    errs.check()
+
+
+def target_kind(e, binds, vocab):
+    """효과의 대상 식이 가리키는 엔티티의 이름. 알 수 없으면 None."""
+    if e[0] == "lookup":
+        return e[1]
+    if e[0] == "var":
+        return binds.get(e[1])
+    if e[0] == "field":
+        owner = target_kind(e[1], binds, vocab)
+        sp = vocab.entities[owner].spec(e[2]) if owner else None
+        return sp[1] if sp and sp[0] == "ref" else None
+    return None
+
+
+def parse_stmts(lines, section=None, errs=None):
+    """번호 붙은 문장들. 문장마다 시작 줄(line)과 부속 절의 줄(clause_lines)이 붙는다."""
+    stmts, cur, orphan = [], None, False
+    for s in lines:
+        m = re.match(r"^([A-Z]\d+)\s+(.*)$", s)
+        if m:
+            cur = {"id": m.group(1), "text": m.group(2).strip(), "clauses": {},
+                   "line": getattr(s, "no", None), "clause_lines": {}}
+            stmts.append(cur)
+            continue
+        if s == "none":
+            continue
+        if cur is None:
+            err = GoetheError("no-statement-id", at_line(s, section=section), text=s)
+            if errs is None:
+                raise err
+            if not orphan:          # 번호 없는 줄이 이어지면 첫 줄만 보고한다
+                errs.errors.append(err)
+            orphan = True
+            continue
+        mc = re.match(r"^(if broken|requires|given|expect|since)\b\s*:?\s*(.*)$", s)
+        if mc:
+            cur["clauses"][mc.group(1)] = mc.group(2).strip()
+            cur["clause_lines"][mc.group(1)] = getattr(s, "no", None)
+        else:
+            cur["text"] += " " + s
+    return stmts
+
+
+def stmt_at(s, section, clause=None):
+    """문장 s 의 자리. clause 를 주면 그 부속 절의 줄을 쓴다."""
+    line = s["clause_lines"].get(clause) if clause else None
+    return {"section": section, "statement": s["id"], "line": line or s["line"]}
+
+
+def parse_expr(text, enums, line=None, at=None, names=None, grammar=1):
+    """조건식 하나. 해석하지 못하면 그 식이 적힌 자리(at, 없으면 줄 line)를 붙여 오류를 낸다.
+    grammar 2 는 새 꼴의 식이다(expr.Parser2, C-37 나)."""
+    try:
+        # 한글 이름의 오류는 Parser 를 만들 때 난다. 그것에도 자리를 붙인다(발견 13)
+        p = Parser2(text, enums, names) if grammar == 2 else Parser(text, enums, names)
+        e = p.prop() if grammar == 2 else p.bool()
+        p.done()
+    except GoetheError as err:
+        raise err.locate(**(at or at_line(line)))
+    return e
+
+
+# design.md §6 의 규칙 2·3 의 세 구문(식 트리의 꼬리표 → 원문의 낱말). 쓸 수 있는 자리는 always 문장,
+# within 문장의 조건, examples 의 expect 다(결정 62). 그 밖의 자리(lifecycle 의 when 칸, 어휘의 정의와 사건의 효과)에서
+# 읽으면 check_place 가 전용 진단 construct-place 를 낸다(C-05). when 칸은 G 와 not G 의 짝이라 쓰지 않는다.
+CONSTRUCTS = {"implies": "whenever", "iff": "exactly when", "between": "between … inclusive"}
+
+
+def check_place(e, place, at, **params):
+    """식 e 에 쓸 수 없는 자리(place)의 구문이 있으면 오류를 낸다. place 는 construct-place 의 조각 이름이다."""
+    for n in walk(e):
+        if n[0] in CONSTRUCTS:
+            raise GoetheError("construct-place", at, construct=CONSTRUCTS[n[0]],
+                              place=part("construct-place", place, **params))
+
+
+def check_where(e, at, where):
+    """새 꼴에서 sum of … where 의 조건은 조건의 자리다(부록의 cond, 결정 120). 명제를 적는 문장 안에서도 본다."""
+    for n in walk(e):
+        if n[0] == "sum" and n[4] is not None:
+            check_place(n[4], "where", at, where=where)
+
+
+def req_set(clause):
+    return {x.strip() for x in clause.split(",") if x.strip()} if clause else set()
+
+
+def parse_constraint(cid, text, broken, at=None):
+    m = re.match(r"^([\w, ]+?):\s*only after (\w+), at most (\d+) in total$", text)
+    if not m:
+        raise GoetheError("assumption-form", at, id=cid, text=text)
+    emits, drop = [], False
+    if broken:
+        # 깨졌을 때의 동작은 drop 과 emit <사건> 뿐이다(design.md 5절). drop 이 없으면 사건을 버리지 않고
+        # 표대로 처리한다(C-20 비교, 발견 12). drop 에 뜻이 생겼으므로 알 수 없는 낱말(오타)은 받지 않는다.
+        for x in broken.split(","):
+            words = x.split()
+            if words == ["drop"]:
+                drop = True
+            elif len(words) == 2 and words[0] == "emit":
+                emits.append(words[1])
+            else:
+                raise GoetheError("broken-action", at, id=cid, text=x.strip())
+    return {"id": cid, "text": text, "events": [x.strip() for x in m.group(1).split(",")],
+            "after": m.group(2), "max": int(m.group(3)), "broken": broken, "broken_emits": emits, "drop": drop}
+
+
+def check_broken_together(placed, errs):
+    """한 사건을 제약하는 가정과 타이머는 모두 함께 적용한다(model.Model.broken). 함께 깨지면 깨진 문장마다의
+    동작을 모으는데, drop 이 있는 문장과 없는 문장이 섞이면 사건을 버릴지 표대로 처리할지 정할 수 없다.
+    그런 짝마다(짝 하나에 오류 하나) 파일에서 뒤에 적힌 문장의 자리(가정은 if broken 줄, 타이머는 그 줄)에 오류를 둔다.
+    if broken 이 없거나 비어 있는 문장은 닫힘 검사(no-if-broken)가 짚으므로 넘어간다."""
+    seen, told = {}, set()
+    for c, at in sorted(placed, key=lambda p: p[1].get("line") or 0):   # 절의 차례와 무관하게 파일의 줄 차례로
+        if not c["broken"]:
+            continue
+        for e in c["events"]:
+            for prev in seen.setdefault(e, []):
+                if prev["drop"] == c["drop"] or (prev["id"], c["id"]) in told:
+                    continue
+                told.add((prev["id"], c["id"]))
+                drop, keep = (prev, c) if prev["drop"] else (c, prev)
+                errs.errors.append(GoetheError("broken-conflict", at, id=c["id"], other=prev["id"], event=e,
+                                               drop_id=drop["id"], keep_id=keep["id"]))
+            seen[e].append(c)
+
+
+# within 의 기한(결정 88). 단위는 다섯으로 닫고, 큰 것부터 적는다. 표준형은 기한의 초를 나머지 없이 나누는
+# 가장 큰 단위로 쓴 꼴이고, 단위 낱말은 수가 1이어도 복수다. 표준형이 아니면 읽을 때의 오류(within-unit)다.
+UNITS = (("weeks", 604800), ("days", 86400), ("hours", 3600), ("minutes", 60), ("seconds", 1))
+UNIT_SECONDS = dict(UNITS)
+UNIT_KO = {"weeks": "주", "days": "일", "hours": "시간", "minutes": "분", "seconds": "초"}   # 사람용 메시지(monitor)
+WITHIN = re.compile(r"within (\d+) (\w+) of (\w+)\((\w+)\):\s*(.*)$")
+DEADLINE = re.compile(r"within (\d+) (\w+) ")
+
+
+def canonical_deadline(seconds):
+    """기한의 초 → 표준형 (수, 단위). 0초는 0 seconds 로 둔다(어느 단위로도 나누어떨어지지만 뜻이 없으므로)."""
+    if seconds == 0:
+        return 0, "seconds"
+    for unit, size in UNITS:
+        if seconds % size == 0:
+            return seconds // size, unit
+
+
+def deadline(amount_text, unit, sid, where, legacy=False):
+    """within 의 '<수> <단위>' → (초, 수, 단위). 단수와 표준형이 아닌 꼴은 within-unit, 단위가 아닌 낱말은 within-form
+    오류다.
+    legacy 는 diff 의 옛 쪽이다. 결정 88 전의 글(표준형이 아닌 'within <n> seconds')을 그대로 읽는다(결정 88의 6)."""
+    if unit not in UNIT_SECONDS:
+        if unit + "s" in UNIT_SECONDS:
+            raise GoetheError("within-unit", where, id=sid, unit=unit,
+                              detail=part("within-unit", "singular", unit=unit, plural=unit + "s"))
+        raise GoetheError("within-form", where, id=sid)       # 단위가 아닌 낱말은 예전처럼 꼴의 오류다
+    seconds = int(amount_text) * UNIT_SECONDS[unit]
+    amount, canon = canonical_deadline(seconds)
+    if f"{amount_text} {unit}" != f"{amount} {canon}" and not (legacy and unit == "seconds"):
+        written, canonical = f"within {amount_text} {unit}", f"within {amount} {canon}"
+        raise GoetheError("within-unit", where, id=sid, unit=unit, written=written, canonical=canonical,
+                          seconds=seconds,
+                          detail=part("within-unit", "not-canonical", written=written, canonical=canonical))
+    return seconds, int(amount_text), unit
+
+
+def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
+    """기능 하나. errs 는 parse_vocab 과 같고, names 는 어휘의 이름표(ir.Names)다.
+    legacy_within 은 diff 의 옛 쪽에서만 참이다(deadline 의 legacy)."""
+    own = errs is None
+    errs = Collect() if own else errs
+    f = Feature()
+    f.path, f.name, f.uses, f.approval, f.grammar = path, None, None, "unapproved", 1
+    f.present, headers, sec = [], {}, None
+    f.section_lines = {}   # 절 이름 → 절 머리의 줄 번호
+    buf = {s: [] for s in SECTIONS}
+    skipping = False
+    for ln in read_lines(path):
+        if not ln.strip():
+            continue
+        if not ln[0].isspace():
+            w = ln.split()[0]
+            if w == "feature":
+                m = re.match(r"feature\s+(\w+)\s+uses\s+(\w+)", ln)
+                if m is None:   # 첫 줄은 load 가 먼저 본다. 여기는 뒤에 다시 나온 feature 줄이다
+                    errs.errors.append(GoetheError("feature-header", at_line(ln), text=ln.strip()))
+                    continue
+                f.name, f.uses = m.group(1), m.group(2)
+                with errs.item():
+                    f.grammar = grammar_of(grammar_mark(ln), at_line(ln))
+            elif w.rstrip(":") in ("approved", "unapproved"):
+                f.approval = ln.strip()
+            elif w in SECTIONS:
+                sec = w
+                f.present.append(w)
+                headers[w] = ln.strip()
+                f.section_lines[w] = ln.no
+            else:
+                sec = None   # 알 수 없는 절의 내용은 다시 '절 밖' 오류로 세지 않고 건너뛴다
+                errs.errors.append(GoetheError("unknown-section", at_line(ln), text=ln.strip()))
+                skipping = True
+                continue
+            skipping = False
+        else:
+            if sec is None:
+                if not skipping:
+                    errs.errors.append(GoetheError("outside-section", at_line(ln), text=ln.strip()))
+                    skipping = True
+                continue
+            buf[sec].append(numbered(ln.strip(), ln.no))
+
+    # assumes
+    f.assumptions = []
+    placed = []   # (가정이나 타이머, 그 if broken 의 자리). 한 사건에 걸린 것끼리 견준다(check_broken_together)
+    for s in parse_stmts(buf["assumes"], "assumes", errs):
+        with errs.item():
+            opaque = s["text"].startswith("opaque:")
+            broken = s["clauses"].get("if broken")
+            f.assumptions.append({
+                "id": s["id"], "text": s["text"], "opaque": opaque, "broken": broken,
+                "constraint": None if opaque else parse_constraint(s["id"], s["text"], broken,
+                                                                   stmt_at(s, "assumes")),
+                "requires": req_set(s["clauses"].get("requires")), "line": s["line"]})
+            if f.assumptions[-1]["constraint"]:
+                placed.append((f.assumptions[-1]["constraint"], stmt_at(s, "assumes", "if broken")))
+
+    # observes
+    f.received, f.emitted, f.observed_state, f.timers = [], [], [], []
+    for l in buf["observes"]:
+        with errs.item():
+            if l.startswith("timer"):
+                m = re.match(r"timer\s+(\w+)\s*:\s*(.*)$", l)
+                if not m:
+                    raise GoetheError("timer-form", at_line(l, section="observes"), text=l)
+                body, _, br = m.group(2).partition("; if broken:")
+                t = parse_constraint(m.group(1), body.strip(), br.strip() or None,
+                                     at_line(l, section="observes", statement=m.group(1)))
+                t["line"] = l.no
+                f.timers.append(t)
+                placed.append((t, at_line(l, section="observes", statement=t["id"])))
+            else:
+                key, _, val = l.partition(":")
+                vals = [x.strip() for x in val.split(",") if x.strip()]
+                if key.strip() == "received":
+                    f.received = vals
+                elif key.strip() == "emitted":
+                    f.emitted = vals
+                elif key.strip() == "state":
+                    f.observed_state = vals
+
+    check_broken_together(placed, errs)
+
+    # lifecycle
+    m = re.search(r"resting:\s*(.*)$", headers.get("lifecycle", ""))
+    f.resting = [x.strip() for x in m.group(1).split(",")] if m else []
+    m = re.match(r"lifecycle\s+(\w+)\.(\w+)", headers.get("lifecycle", ""))
+    f.subject = (m.group(1), m.group(2)) if m else None
+    f.rows, f.lifecycle_requires = [], set()
+    stray = False
+    for l in buf["lifecycle"]:
+        with errs.item():
+            if l.startswith("requires"):
+                f.lifecycle_requires = req_set(l[len("requires"):])
+                continue
+            if not l.startswith("|"):
+                if stray:           # 표가 아닌 줄이 이어지면 첫 줄만 보고한다(절 머리를 들여 쓴 경우 따위)
+                    continue
+                stray = True
+                raise GoetheError("lifecycle-line", at_line(l, section="lifecycle"), text=l)
+            stray = False
+            cells = [c.strip() for c in l.strip().strip("|").split("|")]
+            if cells[0] == "#":
+                continue
+            where = at_line(l, section="lifecycle", row=cells[0])
+            if len(cells) not in (4, 6):
+                raise GoetheError("cell-count", where, rid=cells[0], n=len(cells))
+            row = {"id": cells[0], "in": [x.strip() for x in cells[1].split(",")],
+                   "on": [x.strip() for x in cells[2].split(",")],
+                   "guard": None, "guard_text": "always", "next": None, "emits": [],
+                   "since": [], "handler": None, "line": l.no}
+            if len(cells) == 6:
+                row["kind"] = "transition"
+                row["guard_text"] = cells[3]
+                if cells[3] != "always":
+                    row["guard"] = parse_expr(cells[3], enums, at=where, names=names, grammar=f.grammar)
+                    check_place(row["guard"], "lifecycle-when", where, rid=cells[0])
+                row["next"] = cells[4]
+                if cells[5] != "nothing":
+                    for item in cells[5].split(","):
+                        item = item.strip()
+                        per = item.endswith(" per line")
+                        row["emits"].append((item[:-len(" per line")].strip() if per else item, per))
+            elif len(cells) == 4:
+                out = cells[3]
+                if out == "ignored":
+                    row["kind"] = "ignored"
+                elif out.startswith("impossible since"):
+                    row["kind"] = "impossible"
+                    row["since"] = [x.strip() for x in out[len("impossible since"):].split(",")]
+                elif out.startswith("handled by"):
+                    row["kind"] = "handled"
+                    row["handler"] = out[len("handled by"):].strip()
+                else:
+                    raise GoetheError("unknown-ending", where, rid=cells[0], text=out)
+            else:
+                raise GoetheError("cell-count", where, rid=cells[0], n=len(cells))
+            f.rows.append(row)
+
+    # always
+    f.invariants = []
+    for s in parse_stmts(buf["always"], "always", errs):
+        with errs.item():
+            e = parse_expr(s["text"], enums, at=stmt_at(s, "always"), names=names, grammar=f.grammar)
+            if f.grammar == 2:
+                check_where(e, stmt_at(s, "always"), f"always {s['id']}")
+            f.invariants.append({"id": s["id"], "text": s["text"], "expr": e,
+                                 "given": s["clauses"].get("given"),
+                                 "requires": req_set(s["clauses"].get("requires")), "line": s["line"]})
+
+    # within
+    f.within = []
+    for s in parse_stmts(buf["within"], "within", errs):
+        with errs.item():
+            m = WITHIN.match(s["text"])
+            if not m:
+                raise GoetheError("within-form", stmt_at(s, "within"), id=s["id"])
+            seconds, amount, unit = deadline(m.group(1), m.group(2), s["id"], stmt_at(s, "within"), legacy_within)
+            e = parse_expr(m.group(5), enums, at=stmt_at(s, "within"), names=names, grammar=f.grammar)
+            if f.grammar == 2:
+                check_where(e, stmt_at(s, "within"), f"within {s['id']}")
+            f.within.append({"id": s["id"], "text": s["text"], "seconds": seconds, "amount": amount, "unit": unit,
+                             "event": m.group(3), "var": m.group(4), "expr": e,
+                             "requires": req_set(s["clauses"].get("requires")), "line": s["line"]})
+
+    f.policy_none = all(l == "none" for l in buf["policy"])
+    if not f.policy_none:
+        errs.errors.append(GoetheError("policy-unsupported",
+                                       {"section": "policy", "line": f.section_lines.get("policy")}))
+    f.delegated = parse_stmts(buf["delegated"], "delegated", errs)
+    f.outside = parse_stmts(buf["outside"], "outside", errs)
+
+    # examples
+    f.examples = []
+    for s in parse_stmts(buf["examples"], "examples", errs):
+        with errs.item():
+            if not s["text"].startswith("trace:") or "expect" not in s["clauses"]:
+                raise GoetheError("example-form", stmt_at(s, "examples"), id=s["id"])
+            e = parse_expr(s["clauses"]["expect"], enums, at=stmt_at(s, "examples", "expect"), names=names,
+                           grammar=f.grammar)
+            if f.grammar == 2:
+                check_where(e, stmt_at(s, "examples", "expect"), f"examples {s['id']}")
+            f.examples.append({"id": s["id"], "trace": re.findall(r"(\w+)\((\w+)\)", s["text"]),
+                               "expect": e, "expect_text": s["clauses"]["expect"], "line": s["line"]})
+    if own:
+        errs.check()
+    return f
+
+
+def find_vocab(feature_path, name):
+    d = os.path.dirname(os.path.abspath(feature_path))
+    for fn in sorted(os.listdir(d)):
+        if fn.endswith(".goethe"):
+            try:
+                with open(os.path.join(d, fn), encoding="utf-8") as fh:
+                    first = fh.readline().split()
+            except UnicodeDecodeError:   # UTF-8 이 아닌 다른 파일은 어휘가 아니다
+                continue
+            if first[:2] == ["vocabulary", name]:
+                return os.path.join(d, fn)
+    raise GoetheError("vocabulary-not-found", {"line": 1}, name=name)
+
+
+def rel(path):
+    """진단에 싣는 파일 이름: 지금 폴더에서 본 상대 경로."""
+    try:
+        return os.path.relpath(path)
+    except ValueError:      # 다른 드라이브(Windows)
+        return path
+
+
+def in_file(role, path, fn, *a):
+    """fn 을 부르고, 그 안에서 난 해석 오류에 파일(path)과 그 구실(role)을 붙인다."""
+    try:
+        return fn(*a)
+    except GoetheError as e:
+        raise e.locate(file=rel(path), role=role)
+
+
+def need_file(role, path):
+    if not os.path.isfile(path):
+        raise GoetheError("file-not-found", {"file": rel(path), "role": role},
+                          what=part("file-not-found", role), path=rel(path))
+
+
+def load(feature_path, world_path=None, legacy_within=False):
+    need_file("feature", feature_path)
+    with open(feature_path, encoding="utf-8") as fh:
+        first = fh.readline()
+    # 첫 줄의 'uses <어휘>' 로 어휘를 찾는다. 첫 줄에 그것이 없으면(빈 파일, 앞의 빈 줄이나 주석 따위)
+    # 오류 한 줄이다(G5). 예전에는 Traceback 이었다. 받던 첫 줄은 그대로 받는다.
+    m = re.search(r"uses\s+(\w+)", first)
+    if m is None:
+        raise GoetheError("feature-header", {"file": rel(feature_path), "role": "feature", "line": 1},
+                          text=first.rstrip("\r\n"))
+    vocab_path = in_file("feature", feature_path, find_vocab, feature_path, m.group(1))
+    check_forms(feature_path, first, vocab_path)
+    # 세 파일의 해석 오류를 모두 모아 한 번에 낸다. 어휘의 오류가 기능 파일을 읽는 데 쓰는 열거값(enums)을
+    # 흐리지 않으므로(엔티티 줄은 따로 읽는다) 어휘에 오류가 있어도 기능 파일을 끝까지 읽는다.
+    errors = []
+    verrs, ferrs = Collect(), Collect()
+    vocab = parse_vocab(vocab_path, verrs)
+    errors += [e.locate(file=rel(vocab_path), role="vocabulary") for e in verrs.errors]
+    feat = parse_feature(feature_path, vocab.enums, ferrs, vocab.names, legacy_within)
+    errors += [e.locate(file=rel(feature_path), role="feature") for e in ferrs.errors]
+    if world_path is None:
+        world_path = os.path.join(os.path.dirname(os.path.abspath(feature_path)), "small.world")
+    world = None
+    try:
+        bind_subject(vocab, feat)        # 범위 파일은 생애 주기의 대상과 효과를 알아야 읽을 수 있다
+    except GoetheError as e:
+        errors.append(e)
+    else:
+        try:
+            need_file("world", world_path)
+            world = in_file("world", world_path, parse_world, world_path, vocab)
+            world.path = world_path
+        except GoetheError as e:
+            errors.append(e)
+        if vocab.grammar == 2 and not errors:     # 새 꼴의 호출 인자, 단위, 리터럴 0 으로 나눔(C-37 나)
+            errors += check_new_form(vocab, feat, world)
+    if errors:
+        raise GoetheError.collect(errors)
+    return vocab, feat, world
+
+
+def check_forms(feature_path, first, vocab_path):
+    """기능과 어휘의 머리줄의 꼴의 표지를 본다(C-37 나). 받지 않는 표지와, 기능과 어휘의 꼴이 다른 것은 읽기 전에 멈춘다."""
+    fat = {"file": rel(feature_path), "role": "feature", "line": 1}
+    feature_form = grammar_of(grammar_mark(first), fat)
+    with open(vocab_path, encoding="utf-8") as fh:
+        vhead = fh.readline()
+    vat = {"file": rel(vocab_path), "role": "vocabulary", "line": 1}
+    vocab_form = grammar_of(grammar_mark(vhead.split("--")[0]), vat)
+    if feature_form != vocab_form:
+        words = {1: part("grammar-form", "old"), 2: part("grammar-form", "new")}
+        fname, vname = first.split()[1], vhead.split()[1]
+        raise GoetheError("grammar-form", fat, feature=fname, vocab=vname, feature_form=feature_form,
+                          vocab_form=vocab_form,
+                          reason=part("grammar-form", "mismatch", feature=fname, vocab=vname,
+                                      feature_form=words[feature_form], vocab_form=words[vocab_form]))

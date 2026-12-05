@@ -1,0 +1,208 @@
+# -*- coding: utf-8 -*-
+"""유한 범위 탐색: 한 진술이 범위 안에서 도달하는 모든 상태를 너비 우선으로 훑으며 문제를 모은다.
+
+상태 상한(MAX_STATES, --max-states)에 걸린 탐색은 통과의 근거가 되지 않는다.
+사건의 횟수가 상한(Model.CAP)에 이른 뒤에도 일어나면 그 사건을 포화로 기록한다. check 가 주의로 보고한다.
+"""
+from collections import deque
+
+from .errors import GoetheError, WDViolation
+from .model import View, ev, safe_step
+from .registry import diag
+from .syntax import rel
+
+
+MAX_STATES = 200000
+
+
+def within_holds(model, w, st, o):
+    try:
+        return model.truth(w["expr"], w["var"], o, st)
+    except WDViolation:
+        return False
+
+
+def explore(model, max_states=MAX_STATES):
+    init = model.initial()
+    parent, q, order = {init: None}, deque([init]), []
+    rep = {"errors": {}, "reached": {}, "frontier": {}, "inv": {}, "wd": {},
+           "edges": 0, "truncated": False, "max_states": max_states,
+           "within_hit": set(), "saturated": {}}
+
+    def trace(st):
+        out = []
+        while parent[st] is not None:
+            p, e, o = parent[st]
+            out.append((e, o))
+            st = p
+        return out[::-1]
+
+    while q:
+        st = q.popleft()
+        order.append(st)
+        v = View(model, st)
+        for inv in model.f.invariants:
+            if inv["id"] in rep["inv"]:
+                continue
+            try:
+                ok = model.truth(inv["expr"], None, None, st)
+            except WDViolation:
+                ok = False
+            if not ok:
+                rep["inv"][inv["id"]] = trace(st)
+        for nm, d in model.vocab.defines.items():
+            # 옛 꼴은 뺄셈이 있는 정의, 새 꼴은 결과 타입의 한계가 있는 정의(C-37 나, 결정 109, 111)
+            if (d["has_sub"] or d.get("bounds")) and nm not in rep["wd"]:
+                for ent in model.entities_for(d["params"][0]) if d["params"] else [None]:
+                    try:
+                        model.defined(nm, d, ent, st, v)
+                    except WDViolation as w:
+                        rep["wd"][nm] = (str(w), trace(st))
+                        break
+        for o in model.order_ids:
+            cur = model.ostate(st, o)
+            if cur in model.f.resting or ("timer-exit", cur) in rep["errors"]:
+                continue
+            ok = False
+            for t in model.f.timers:
+                for tev in t["events"]:
+                    if model.allowed(st, tev, o):   # 그 사건을 제약하는 다른 가정과 타이머도 함께 본다
+                        r = safe_step(model, st, tev, o)
+                        if r.kind == "transition" and model.ostate(r.st, o) in model.f.resting:
+                            ok = True
+            if not ok:
+                rep["errors"][("timer-exit", cur)] = ({"state": cur, "order": o}, trace(st))
+        # 기한의 조건. 모델에 시간이 없으므로 초 단위는 보지 못하고, 기점 사건이 일어난 뒤
+        # 조건이 성립하지 않는 모든 상태에 그 조건을 성립시키는 타이머가 걸려 있는지만 본다.
+        for w in model.f.within:
+            if ("within", w["id"]) in rep["errors"]:
+                continue
+            for o in model.order_ids:
+                if model.count(st, w["event"], o) < 1:
+                    continue
+                rep["within_hit"].add(w["id"])
+                if within_holds(model, w, st, o):
+                    continue
+                ok = False
+                for t in model.f.timers:
+                    for tev in t["events"]:
+                        if model.allowed(st, tev, o):
+                            r = safe_step(model, st, tev, o)
+                            if r.kind == "transition" and within_holds(model, w, r.st, o):
+                                ok = True
+                if not ok:
+                    rep["errors"][("within", w["id"])] = (
+                        {"event": w["event"], "order": o, "state": model.ostate(st, o)}, trace(st))
+                    break
+        for o in model.order_ids:
+            for evn in model.f.received:
+                if not model.allowed(st, evn, o):
+                    continue  # 가정 아래에서는 일어나지 않는 사건(그 사건에 걸린 가정과 타이머 가운데 하나라도 깨짐)
+                r = safe_step(model, st, evn, o)
+                rep["edges"] += 1
+
+                def tr():   # 시나리오는 처음 기록할 때만 만든다(변이마다 탐색하는 questions 가 빨라진다)
+                    return trace(st) + [(evn, o)]
+                for sat in model.last_saturated:
+                    if sat not in rep["saturated"]:
+                        rep["saturated"][sat] = (o, tr())
+                if r.kind == "handled":
+                    rep["frontier"].setdefault(r.row, r.info)
+                    continue
+                key = None
+                if r.kind == "impossible":
+                    key, params = ("impossible", r.row), {"rid": r.row}
+                elif r.kind == "no-row":
+                    key, params = ("no-row", r.info), {"state": r.info[0], "event": r.info[1]}
+                elif r.kind == "guard-error":
+                    key = ("guard", model.ostate(st, o), evn)
+                    params = {"n": len(r.info), "state": model.ostate(st, o), "event": evn, "rids": r.info}
+                elif r.kind == "wd":
+                    key, params = ("wd", r.info), {"detail": r.info}
+                if key is not None:
+                    if key not in rep["errors"]:
+                        rep["errors"][key] = (params, tr())
+                    continue
+                if r.row and r.row not in rep["reached"]:
+                    rep["reached"][r.row] = (tr(), st, r, o)
+                if r.st not in parent:
+                    if len(parent) >= max_states:
+                        rep["truncated"] = True
+                        continue
+                    parent[r.st] = (st, evn, o)
+                    q.append(r.st)
+    rep["order"], rep["trace"], rep["states"] = order, trace, len(order)
+    return rep
+
+
+def run_example(model, ex):
+    st = model.initial()
+    for evn, o in ex["trace"]:
+        st = safe_step(model, st, evn, o).st
+    try:
+        return bool(ev(ex["expect"], {}, View(model, st)))
+    except (WDViolation, GoetheError):
+        return False
+
+
+CODES = {"timer-exit": "timer-exit", "within": "within", "impossible": "impossible-reached",
+         "no-row": "empty-cell-reached", "guard": "guard", "wd": "negative-reached"}
+
+
+def exploration_problems(model, rep):
+    """탐색에서 드러난 문제를 진단의 목록으로 모은다. 진단의 who 는 문제가 걸린 문장이다."""
+    f = model.f
+    fpath = rel(f.path)
+    stmt_line = {s["id"]: s.get("line") for s in f.invariants + f.within}
+    row_line = {r["id"]: r.get("line") for r in f.rows}
+
+    def at(**kw):
+        d = {"file": fpath, "role": "feature"}
+        d.update(kw)
+        return d
+
+    lifecycle = at(section="lifecycle", line=f.section_lines.get("lifecycle"))
+    out = []
+    if rep["truncated"]:      # 끝내지 못한 탐색은 통과의 근거가 될 수 없다
+        out.append(diag("truncated", {"file": rel(model.world.path), "role": "world"}, who="탐색",
+                        limit=rep["max_states"]))
+    for key, (params, tr) in rep["errors"].items():
+        if key[0] == "timer-exit":
+            who, where = ", ".join(w["id"] for w in f.within), lifecycle
+        elif key[0] == "within":
+            who, where = key[1], at(section="within", statement=key[1], line=stmt_line.get(key[1]))
+        elif key[0] == "impossible":
+            who, where = "lifecycle", at(section="lifecycle", row=key[1], line=row_line.get(key[1]))
+        else:
+            who, where = "lifecycle", lifecycle
+        out.append(diag(CODES[key[0]], where, who=who, trace=tr, **params))
+    for iid, tr in rep["inv"].items():
+        out.append(diag("invariant-broken", at(section="always", statement=iid, line=stmt_line.get(iid)),
+                        who=iid, trace=tr))
+    for nm, (msg, tr) in rep["wd"].items():
+        vat = {"file": rel(model.vocab.path), "role": "vocabulary",
+               "line": model.vocab.defines[nm].get("line")}
+        out.append(diag("negative", vat, who=f"define {nm}", trace=tr, detail=msg, define=nm))
+    for t in model.core.transitions:    # 처리하거나 ignored 로 끝나는 행(펼친 꼴의 전이)
+        if t.id not in rep["reached"] and not rep["truncated"]:
+            out.append(diag("vacuous", at(section="lifecycle", row=t.id, line=t.line),
+                            who=f"lifecycle #{t.id}", rid=t.id))
+    # 기점 사건이 한 번도 일어나지 않은 기한은 시험되지 않았다(발견 8). observes 에 없는 사건은 닫힘 검사가 보고한다.
+    events = set(f.received) | set(f.emitted)
+    for w in f.within:
+        if w["id"] not in rep["within_hit"] and w["event"] in events and not rep["truncated"]:
+            out.append(diag("within-vacuous", at(section="within", statement=w["id"], line=stmt_line.get(w["id"])),
+                            who=w["id"], event=w["event"]))
+    return out
+
+
+def saturation_notes(model, rep):
+    """탐색 중에 실제로 포화된 사건의 주의(발견 13). 통과와 실패는 바꾸지 않는다.
+
+    식에 적은 비교가 상한을 넘는지(lint 의 count-over-cap)가 아니라, 탐색이 도달한 상태에서
+    횟수가 상한에 이른 뒤에도 그 사건이 일어난 경우다. 시나리오는 처음 포화된 걸음까지다.
+    """
+    at = {"file": rel(model.f.path), "role": "feature", "section": "lifecycle",
+          "line": model.f.section_lines.get("lifecycle")}
+    return [diag("saturated", at, who="탐색", trace=tr, event=e, order=o, cap=model.CAP)
+            for e, (o, tr) in sorted(rep["saturated"].items())]

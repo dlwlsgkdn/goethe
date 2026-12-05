@@ -13,6 +13,7 @@
   implies 는 'whenever A: B', iff 는 'A exactly when B', between 은 'x between A and B inclusive' 다(C-05).
   원문의 between 은 늘 양 끝을 포함한다. 끝을 뺀 between 은 questions 의 변이(endpoint)만 만든다.
   lookup 은 '<엔티티> of <경로>'(예: stock of line.sku)다. 경로의 값을 이름으로 가진 그 엔티티의 인스턴스.
+  새 꼴(grammar: 2, C-37 나)의 노드는 expr 의 Parser2 머리말에 있다(times, div, rem, larger, smaller, as, since).
 모음
   ("ents", 엔티티, 상태 목록 또는 None)  ("listof", 목록 필드, 모음)  ("pathcoll", 경로)
   ents 는 엔티티 이름의 복수형(orders, stocks, documents), listof 는 '<목록 필드> of <모음>'(lines of orders)이다.
@@ -23,6 +24,7 @@
   수는 int, 상태와 이름은 str 이다.
 """
 
+from collections import namedtuple
 
 ITEM = "@item"     # 목록 항목 튜플의 꼬리표. 엔티티 이름과 겹치지 않는다.
 
@@ -30,6 +32,10 @@ ITEM = "@item"     # 목록 항목 튜플의 꼬리표. 엔티티 이름과 겹�
 # 대상 엔티티의 'lines : list of OrderLine' 을 검사기가 두었는데, 2026-11-24의 소유자 결정으로 없앴다
 # (평가 보고서 2026-11-24-proposal-vocabulary-grammar 의 발견 2, 실험 x2).
 NUMERIC = {"Count"}   # 어휘에 type 선언이 없어도 수로 읽는 타입
+
+# 새 꼴(grammar: 2) 어휘의 수 타입 하나(C-37 나). unit 은 단위(없으면 None), lo 와 hi 는 아래와 위 한계,
+# step 은 1 이상의 정수, values 는 'one of' 의 값들(없으면 None), line 은 선언 줄이다.
+NumType = namedtuple("NumType", "name unit lo hi step values line")
 
 SECTIONS = ["assumes", "observes", "lifecycle", "always", "within",
             "policy", "delegated", "outside", "examples"]
@@ -67,16 +73,19 @@ class Names:
 # defines 는 {이름: {params, expr, since, text, has_sub, line, result, head}}. result 는 결과 타입의 글(없으면 None)이다.
 # events 는 {이름: {"params": [변수…], "effect": None 또는 {target, field, sign, amount, kind, text}}}.
 # dynamic 은 사건의 효과가 바꾸는 [(엔티티, 필드)] 이다.
+# grammar 는 꼴(1 은 옛 꼴, 2 는 머리줄에 grammar: 2 를 단 새 꼴)이다. 새 꼴만 types({이름: NumType})와
+# field_types({(엔티티, 필드): 타입 이름})를 채운다. 옛 꼴의 수 타입은 지금처럼 numeric 에 이름만 있다.
 class Vocab:
     def __init__(self):
         self.name, self.enums, self.states = None, set(), []
         self.defines, self.events, self.path = {}, {}, None
         self.entities, self.numeric, self.names = {}, set(NUMERIC), Names({})
         self.subject, self.state_field, self.subject_var, self.dynamic = None, None, None, []
+        self.grammar, self.types, self.field_types = 1, {}, {}
 
 
 # 기능 파일 하나. syntax.parse_feature 가 속성을 채운다.
-#   머리: path, name, uses, approval, present(나온 절의 이름들), subject(lifecycle 머리줄의 (엔티티, 필드) 또는 None)
+#   머리: path, name, uses, grammar(어휘와 같은 뜻), approval, present(나온 절의 이름들), subject(lifecycle 머리줄의 (엔티티, 필드) 또는 None)
 #   assumes: assumptions    observes: received, emitted, observed_state, timers
 #   lifecycle: resting, rows, lifecycle_requires. 행은 사전이다(id, in, on, kind, guard, guard_text, next, emits, since, handler)
 #   always: invariants    within: within    policy: policy_none

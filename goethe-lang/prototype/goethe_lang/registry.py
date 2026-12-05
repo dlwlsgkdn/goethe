@@ -163,7 +163,7 @@ guide("vacuous", "`공허함: 이 행에 도달하는 시나리오가 없습니�
       ["edit-human-files"], "conditional")
 guide("timer", "`타이머가 걸려 있지 않습니다`", "머물 수 없는 상태에서 빠져나갈 길이 없다.",
       ["타이머와 그 사건의 행을 확인한다."], ["move-out"])
-guide("negative", "`뺄셈 결과가 음수`", "정의가 잘 정의되지 않는다.",
+guide("negative", "`뺄셈 결과가 음수`, `… 의 한계 … 밖입니다`, `0 으로 나눕니다`", "정의나 효과가 잘 정의되지 않는다.",
       ["표가 그 양을 음수로 만들지 않게 고치거나 근거가 되는 불변식을 쓴다."], ["weaken-invariant"])
 guide("conflict", "`충돌 E1`", "사람이 이전에 답한 예시와 어긋난다.",
       ["멈추고 사람에게 묻는다.", "예시를 고치지 않는다."], ["edit-examples"], "always")
@@ -205,8 +205,8 @@ guide("if-broken", "`깨졌을 때의 동작(if broken)이 없습니다`", "가�
 guide("no-exit", "`머물 수 있다고 선언하지 않은 상태 …`", "머물 수 없는 상태에 타이머와 기한이 없다.",
       ["그 상태를 `resting`에 넣을지, 타이머와 `within` 문장이 필요한지 판단해 고친다.", "판단할 수 없으면 묻는다."],
       ["move-out"], "conditional")
-guide("sub-basis", "`뺄셈에 since 근거가 없습니다`, `정의 …: 근거 … 이(가) 없습니다`",
-      "어휘의 뺄셈이 기댈 근거 문장이 없다.",
+guide("sub-basis", "`뺄셈에 since 근거가 없습니다`, `정의 …: 근거 … 이(가) 없습니다`, `… since 근거가 없습니다`",
+      "어휘의 뺄셈이나 새 꼴의 담는 자리와 나눗셈이 기댈 근거가 없다.",
       ["어휘가 근거로 가리킨 문장을 이 기능에 쓴다.",
        "어휘에 `since`가 없으면 확정받지 않은 글로 어휘를 고치지 않고 사람에게 알린다.",
        "고칠 문장은 초안으로 내어 확정을 받는다(2절)."],
@@ -317,12 +317,18 @@ entry("policy-unsupported", "error", "오류",
 entry("expr-syntax", "error", "오류", "식을 해석하지 못했습니다 ({reason}): {text!r}, 토큰 {pos}", "expr", "syntax",
       parts={"need-symbol": "'{c}' 가 필요함", "need-word": "'{c}' 가 필요함", "need-name": "이름이 필요함",
              "trailing": "해석되지 않은 부분이 남음", "need-term": "항이 필요함",
-             "ascii-name": "식의 이름에는 영문자, 숫자, _ 만 쓸 수 있음: {name}"})
+             "ascii-name": "식의 이름에는 영문자, 숫자, _ 만 쓸 수 있음: {name}",
+             # C-37 나: 새 꼴(grammar: 2)의 식
+             "need-paren": "괄호가 필요함. 다른 연산을 섞거나 비교를 산술·and 와 섞을 때는 괄호로 묶음",
+             "fraction": "정수가 아닌 수 {text}. 식의 수와 반올림 단위는 정수임",
+             "direction": "반올림 방향(down, up, toward zero, half up, half even)이 필요함",
+             "positional": "{name} 의 인자에 이름이 필요함. '{name}(<매개변수>: <식>)' 꼴로 씀"})
 entry("construct-place", "error", "오류",
       "{construct} 은(는) {place} 에 쓸 수 없습니다. 쓸 수 있는 자리는 always 문장, within 문장의 조건, "
       "examples 의 expect 입니다", "construct-place", "syntax",
       parts={"lifecycle-when": "lifecycle #{rid} 의 when 칸",
-             "define": "어휘의 정의 {name}", "effect": "어휘의 사건 {event} 의 효과"})
+             "define": "어휘의 정의 {name}", "effect": "어휘의 사건 {event} 의 효과",
+             "where": "{where} 의 sum of … where 조건"})
 entry("file-not-found", "error", "오류", "{what} 파일 {path} 을(를) 찾지 못했습니다", "not-found", "usage",
       parts={"feature": "기능", "world": "범위", "log": "로그", "impl": "구현"})
 entry("timer-form", "error", "오류", "timer 줄을 해석하지 못했습니다: {text}", "form", "syntax")
@@ -345,7 +351,8 @@ entry("world-field", "error", "오류", "세계 파일을 해석하지 못했습
              "no-list": "{entity} 에 '<이름> x <수>' 항목을 받을 목록 필드가 하나 있어야 합니다",
              "item-shape": "'<이름> x <수>' 항목은 이름 필드 하나와 수 필드 하나로 된 엔티티의 목록에만 적을 수 있습니다. "
                            "{entity} 은(는) 그렇지 않습니다",
-             "missing": "필드 {field} 의 값이 없습니다"})
+             "missing": "필드 {field} 의 값이 없습니다",
+             "limit": "필드 {field} 의 값 {value} 이(가) {type} 의 한계 {lo}~{hi} 밖입니다"})
 entry("unknown-subject", "error", "오류", "lifecycle 의 대상 {subject} 이(가) 어휘에 없습니다", "names", "syntax")
 entry("no-lifecycle-field", "error", "오류", "어휘에 생애 주기로 쓸 one of 필드가 없습니다", "human-file", "syntax")
 entry("unknown-list-entity", "error", "오류", "어휘의 필드 {field} 이(가) 가리키는 엔티티 {entity} 이(가) 어휘에 없습니다",
@@ -387,6 +394,33 @@ entry("broken-conflict", "error", "오류",
       "{id}: 사건 {event} 에 걸린 {other} 와(과) 깨졌을 때의 동작이 맞지 않습니다. {drop_id} 은(는) drop 으로 사건을 버리고 "
       "{keep_id} 은(는) 표대로 처리하므로, 함께 깨지면 어느 쪽을 따를지 정할 수 없습니다",
       "if-broken-conflict", "syntax")
+
+
+# C-37 나(goethe 2 1단계): 새 꼴(grammar: 2)의 표지, 수 타입의 한계, 호출 인자의 이름, 단위, 리터럴 0 으로 나눔.
+# 새 코드는 지금 있는 §8 행에 묶는다(새 행을 더하지 않는다).
+entry("grammar-form", "error", "오류", "{reason}", "form", "syntax",
+      parts={"value": "꼴의 표지 grammar: {value} 은(는) 받지 않습니다. 새 꼴의 표지는 grammar: 2 뿐입니다",
+             "mismatch": "기능 {feature} 은(는) {feature_form} 인데 어휘 {vocab} 은(는) {vocab_form} 입니다. "
+                         "기능과 그 어휘는 같은 꼴이어야 합니다",
+             "old": "옛 꼴(표지 없음)", "new": "새 꼴(grammar: 2)"})
+entry("type-limit", "error", "오류", "타입 {name}: {reason}", "human-file", "syntax",
+      parts={"step": "step {step} 은(는) 1 이상이어야 합니다. 단위의 1보다 잘게 재는 양은 더 작은 단위의 타입으로 선언합니다",
+             "fraction": "{what} {value} 은(는) 정수가 아닙니다. step 과 한계는 정수입니다",
+             "unbounded": "아래 한계와 위 한계가 함께 있어야 합니다. 한계 없는 정수는 선언할 수 없습니다",
+             "order": "아래 한계 {lo} 이(가) 위 한계 {hi} 보다 큽니다",
+             "form": "한계 {text!r} 을(를) 해석하지 못했습니다. at least, at most, between … and … inclusive, step, "
+                     "one of 만 쓸 수 있습니다",
+             "lower": "아래 한계", "upper": "위 한계"})
+entry("call-args", "error", "오류", "{name} 을(를) 부르는 인자가 맞지 않습니다: {reason}", "names", "syntax",
+      parts={"unknown": "{arg} 은(는) {name} 의 매개변수가 아닙니다. 매개변수는 {params} 입니다",
+             "twice": "인자 {arg} 이(가) 두 번 있습니다",
+             "missing": "매개변수 {arg} 의 인자가 없습니다"})
+entry("unit-mismatch", "error", "오류", "단위가 맞지 않습니다: {reason}", "expr", "syntax",
+      parts={"add": "{op} 의 양쪽 단위가 {a} 와(과) {b} 로 다릅니다. 더하기, 빼기, 견주기는 같은 단위끼리만 합니다",
+             "times": "{op} 의 양쪽에 단위 {a} 와(과) {b} 이(가) 있습니다. 결과의 단위를 as <단위> 로 적어야 합니다",
+             "store": "{what} 은(는) {want} 인데 식의 단위는 {got} 입니다",
+             "none": "단위 없음"})
+entry("zero-divisor", "error", "오류", "{where}: 리터럴 0 으로 나눕니다({op})", "expr", "syntax")
 
 
 # ───────────────────────── 구역: lint (조용히 받던 입력의 경고, G9와 발견 13) ─────────────────────────
@@ -459,6 +493,16 @@ entry("given-circular", "error", "오류", "{id}: given {ref} 이(가) 이 문�
 entry("within-unknown-event", "error", "오류", "{id}: 기한의 기점 사건 {event} 이(가) observes 에 없습니다", "references")
 entry("within-unknown-state", "error", "오류", "{id}: 기한의 조건이 가리키는 상태 {state} 이(가) 어휘에 없습니다",
       "references")
+# C-37 나: 새 꼴의 근거(결정 109, 111, 133). 담는 자리에 닿는 식은 타입의 한계로 안전하거나 since 근거가 있어야 하고,
+# 0 일 수 있는 수로 나누는 식은 since 근거가 있어야 한다. 근거가 정말 성립하는지는 탐색이 본다(negative)
+entry("no-basis", "error", "오류", "{where}: {reason}", "sub-basis",
+      parts={"define": "결과가 {type} 의 한계 {lo}~{hi} 를 넘을 수 있는데 since 근거가 없습니다(식의 범위 {range})",
+             "divisor": "나누는 수 {text} 이(가) 0 일 수 있는데 since 근거가 없습니다",
+             "unknown-range": "타입으로 정할 수 없음"})
+entry("since-unknown", "error", "오류", "{where}: 근거 {ref} 이(가) 이 기능에 없습니다", "references")
+entry("since-guard", "error", "오류",
+      "{where}: since guard 를 쓸 수 없는 자리입니다. 지금 since guard 는 어휘의 효과에만 씁니다(그 사건을 내보내는 행의 when)",
+      "references")
 
 
 # ───────────────────────── 구역: explore (유한 범위 탐색, check [2/4]) ─────────────────────────
@@ -478,7 +522,10 @@ entry("within", "error", "오류",
 entry("invariant-broken", "error", "오류", "불변식이 깨집니다", "invariant")
 entry("negative", "error", "오류", "{detail}", "negative",
       parts={"subtraction": "뺄셈 결과가 음수입니다 ({a} - {b})", "reserved": "Stock({sku}).reserved 가 음수가 됩니다",
-             "field": "{kind}({id}).{field} 가 음수가 됩니다"})   # field: C-06 의 일반형. reserved 와 같은 글을 낸다
+             "field": "{kind}({id}).{field} 가 음수가 됩니다",   # field: C-06 의 일반형. reserved 와 같은 글을 낸다
+             # C-37 나: 새 꼴의 담는 자리(정의의 결과, 효과가 바꾸는 필드)는 타입의 한계 안이어야 한다(결정 109)
+             "limit": "{what} 의 값 {value} 이(가) {type} 의 한계 {lo}~{hi} 밖입니다",
+             "zero": "{a} 을(를) 0 으로 나눕니다"})
 entry("vacuous", "error", "오류", "공허함: 이 행에 도달하는 시나리오가 없습니다", "vacuous")
 entry("handed-off", "note", "참고", "lifecycle #{rid} 은 {handler} 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다",
       "handed-off")
