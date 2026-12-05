@@ -119,10 +119,10 @@
           "sha256": "8e6a284f04ea8b37c23233aca44cf8e6219cd7fdec3ac5ca3c3dc5898a884638"
         },
         {
-          "bytes": 24313,
-          "file": "goethe_lang/numeric.010bbfce6a51.py.txt",
+          "bytes": 24776,
+          "file": "goethe_lang/numeric.0531450b9ea7.py.txt",
           "name": "numeric.py",
-          "sha256": "010bbfce6a514ae23e76142e33c7a22b6125be58f8e78f95cd9d1eefac751e9a"
+          "sha256": "0531450b9ea70489f8b4b245007578540bd91cef273d8166398bea3189c0fba1"
         },
         {
           "bytes": 21701,
@@ -143,10 +143,10 @@
           "sha256": "d6d0b8ee73e645413faba236c8552a3fc500520528b5b42f6fba1e83260bbb51"
         },
         {
-          "bytes": 51650,
-          "file": "goethe_lang/syntax.f87a26ce34d4.py.txt",
+          "bytes": 51940,
+          "file": "goethe_lang/syntax.879d68e745d2.py.txt",
           "name": "syntax.py",
-          "sha256": "f87a26ce34d4bbd16b4d788a290fbf6d5aaba210ae0ceb86b41fa698ebcb4a99"
+          "sha256": "879d68e745d29b5aab829e23ddecb0fe83cc02152f05e81a0cdd9883776ad51e"
         }
       ],
       "source": "goethe-lang/prototype/goethe_lang"

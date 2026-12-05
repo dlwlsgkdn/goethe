@@ -276,6 +276,8 @@ def parse_vocab(path, errs=None):
                 params = [p.strip() for p in (m.group(2) or "").split(",") if p.strip()]
                 raw_events.append((m.group(1), params, eff))
     for ent, nm, ty, f in raw_fields:
+        if v.grammar == 2:      # 새 꼴은 타입 글의 빈칸 수를 가리지 않는다(one  of …). 옛 꼴은 지금처럼 읽는다
+            ty = " ".join(ty.split())
         ent.fields.append((nm, field_kind(ty, v)))
         words = ty.split(",")[0].split()
         base = " ".join(ty.split(",")[0].replace("(changes)", " ").split())   # 부록: Name ":" Type [ "(changes)" ]
@@ -494,8 +496,9 @@ def check_define_result(name, d, v):
 
 def value_sort(result, v):
     """새 꼴의 결과 타입이 가리키는 수가 아닌 값의 갈래: "enum", 엔티티 이름, 또는 알 수 없으면 None."""
-    base = " ".join(result.split(",")[0].split()) if not result.lstrip().startswith("one of") else "one of"
-    if base == "one of" or base in v.enum_types:
+    whole = " ".join(result.split())      # 낱말 사이의 빈칸 수는 가리지 않는다
+    base = whole.split(",")[0].strip()
+    if whole.startswith("one of") or base in v.enum_types:
         return "enum"
     return base if base in v.entities else None
 
@@ -504,6 +507,8 @@ def body_sort(e, env, v):
     """정의의 본문이 내는 수가 아닌 값의 갈래(value_sort 와 같은 말). 경로, 변수, 호출만 답한다."""
     while e[0] == "since":
         e = e[1]
+    if e[0] == "lookup":     # <엔티티> of <경로>
+        return e[1]
     if e[0] == "var":
         if env.get(e[1]):
             return env[e[1]]

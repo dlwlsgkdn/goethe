@@ -236,8 +236,12 @@ class Units:
         if e[0] == "var":
             return env.get(e[1])
         if e[0] == "call":      # 결과 타입이 엔티티인 정의의 호출
-            res = self.v.defines.get(e[1], {}).get("result") or ""
-            return res.strip() if res.strip() in self.v.entities else None
+            res = (self.v.defines.get(e[1], {}).get("result") or "").split(",")[0].strip()
+            return res if res in self.v.entities else None
+        if e[0] == "lookup":    # <엔티티> of <경로>
+            return e[1]
+        if e[0] == "since":
+            return self.entity(e[1], env)
         if e[0] == "field":
             owner = self.entity(e[1], env)
             sp = self.v.entities[owner].spec(e[2]) if owner else None
@@ -267,6 +271,9 @@ class Units:
             return ENUM if e[1] not in env and e[1] in self.v.enums else ANY
         if k == "field":
             return self.field_unit(e, env)
+        if k == "lookup":      # <엔티티> of <경로> 는 개체다
+            self.u(e[2], env)
+            return VALUE
         if k == "call":
             d = self.v.defines.get(e[1])
             for i, a in enumerate(e[2]):
@@ -274,9 +281,12 @@ class Units:
                 p = d["params"][i] if d is not None and i < len(d["params"]) else None
                 want = self.v.names.lookups.get(p) if p else None
                 ent = self.entity(a, env)
+                inner = a
+                while inner[0] == "since":      # 근거를 붙인 인자도 그 값으로 본다
+                    inner = inner[1]
                 # 주인을 아는 필드와 결과 타입을 적은 호출은 개체를 가리키는지 안다
-                known = ((a[0] == "field" and self.entity(a[1], env) is not None)
-                         or (a[0] == "call" and bool(self.v.defines.get(a[1], {}).get("result"))))
+                known = ((inner[0] == "field" and self.entity(inner[1], env) is not None)
+                         or (inner[0] == "call" and bool(self.v.defines.get(inner[1], {}).get("result"))))
                 if want and (got not in (ANY, VALUE) or ent not in (None, want) or (known and ent is None)):
                     # 엔티티 매개변수에는 그 엔티티를 가리키는 값을 준다(수, 조건, 열거, 다른 엔티티는 오류)
                     raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "argument", name=e[1], param=p,
