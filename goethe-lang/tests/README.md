@@ -294,6 +294,12 @@ C-20 마무리는 이전 평가의 실험을 세 기록으로 다시 돌립니�
 | `fix-diff-3-hidden` | 구멍 3. `commerce_onhand.goethe`(`on_hand`를 `onhand`로), `onhand_one_order.world`(주문 o1 하나), `onhand_always_reserve.goethe`(재고를 보지 않고 늘 예약). 새 진술은 자기 범위에서 통과하지만 주문 셋의 범위(`onhand_three_orders.world`)에서는 I1을 깸. 이전 범위에서 탐색하지 못했다는 오류(`old-world-unexplored`), 종료 코드 1 | "동작 또는 보증이 달라졌습니다", 종료 코드 0 |
 | `fix-diff-json-3-hidden` | 위의 `--json` 판 | |
 
+### 핵심 꼴 (C-37 가)
+
+적합성 사례는 더하지 않았습니다. goethe 2 1단계의 첫 단위(제안 문서 `docs/proposals/goethe-2-core-grammar.md` 17.2의 가, 결정 115)는 생애 주기 표의 행과 어휘의 효과를 전이(조건, 갱신 묶음, 내보냄 목록, 다음 상태)와 처리하지 않는 끝으로 펼치는 `prototype/goethe_lang/core.py`를 들이고, 실행(`model.py`의 걸음), 닫힘 검사(`closure.py`), 탐색이 읽지 않은 행(`explore.py`의 `vacuous`)을 그 펼친 꼴 위로 옮겼습니다. 옛 문법을 그대로 읽으므로(결정 140) 모든 사례의 기대 출력이 그대로이고, 그것이 이 단위의 완료 조건입니다. 펼친 꼴을 보는 명령은 2단계에 넣으므로(결정 106의 4) 출력으로 고정할 것이 없습니다.
+
+`test_c37_core.py`가 단위 시험입니다. 주문 접수의 열두 행을 펼친 꼴(조건의 세 부분, 이름이 풀린 내보냄의 인자, 어휘의 효과가 든 갱신 묶음, `ignored`는 빈 전이, `impossible since`와 `handled by`는 의무), 모든 적합성 사례가 읽는 기능 파일에서 펼친 꼴의 칸이 표면의 칸과 같은지, 판정이 표면의 행이 아니라 펼친 꼴을 읽는지(모델을 만든 뒤 표면의 행을 지워도 탐색이 같고, 펼친 꼴의 갱신이나 조건을 고치면 걸음과 닫힘 검사가 그것을 따름), 갱신 묶음의 값이 사건 전의 값을 읽는지를 봅니다.
+
 ## 문서 출력 검사
 
 `README.md`와 `docs/guide-*.md`에서 도구 출력을 옮긴 코드 블록은 바로 앞 줄에 표지를 답니다.
