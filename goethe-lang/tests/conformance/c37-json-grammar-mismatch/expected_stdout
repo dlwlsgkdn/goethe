@@ -1,0 +1,88 @@
+{
+  "format": 3,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "grammar-form",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "기능 Vend 은(는) 옛 꼴(표지 없음) 인데 어휘 Wallet 은(는) 새 꼴(grammar: 2) 입니다. 기능과 그 어휘는 같은 꼴이어야 합니다",
+      "who": null,
+      "location": {
+        "file": "w/vend.goethe",
+        "role": "feature",
+        "line": 1,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "feature": "Vend",
+        "vocab": "Wallet",
+        "feature_form": 1,
+        "vocab_form": 2,
+        "reason": "기능 Vend 은(는) 옛 꼴(표지 없음) 인데 어휘 Wallet 은(는) 새 꼴(grammar: 2) 입니다. 기능과 그 어휘는 같은 꼴이어야 합니다"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [
+    {
+      "code": "grammar-form",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "기능 Vend 은(는) 옛 꼴(표지 없음) 인데 어휘 Wallet 은(는) 새 꼴(grammar: 2) 입니다. 기능과 그 어휘는 같은 꼴이어야 합니다",
+      "who": null,
+      "location": {
+        "file": "w/vend.goethe",
+        "role": "feature",
+        "line": 1,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "feature": "Vend",
+        "vocab": "Wallet",
+        "feature_form": 1,
+        "vocab_form": 2,
+        "reason": "기능 Vend 은(는) 옛 꼴(표지 없음) 인데 어휘 Wallet 은(는) 새 꼴(grammar: 2) 입니다. 기능과 그 어휘는 같은 꼴이어야 합니다"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "warnings": []
+}

@@ -1,0 +1,2 @@
+# C-37 나: 조건 자리의 수가 아닌 값과 산술의 항의 열거 필드(부록의 cond 와 expr). 경로는 단위의 검사가 본다
+check w/vend.goethe --json

@@ -265,22 +265,22 @@ class Service:
 | `불변식이 깨집니다` | `invariant-broken` | 표와 불변식이 어긋난다. | 시나리오를 보고 어느 쪽이 사람의 의도인지 판단해 그쪽에 맞춘다. 판단할 수 없으면 묻는다. |
 | `공허함: 이 행에 도달하는 시나리오가 없습니다` | `vacuous` | 쓰이지 않는 행이다. | 조건이 틀렸으면 고친다. 범위가 좁아서라면 범위의 확장을 사람에게 제안한다. |
 | `타이머가 걸려 있지 않습니다` | `timer-exit`, `within` | 머물 수 없는 상태에서 빠져나갈 길이 없다. | 타이머와 그 사건의 행을 확인한다. |
-| `뺄셈 결과가 음수` | `negative-reached`, `negative` | 정의가 잘 정의되지 않는다. | 표가 그 양을 음수로 만들지 않게 고치거나 근거가 되는 불변식을 쓴다. |
+| `뺄셈 결과가 음수`, `… 의 한계 … 밖입니다`, `0 으로 나눕니다` | `negative-reached`, `negative` | 정의나 효과가 잘 정의되지 않는다. | 표가 그 양을 음수로 만들지 않게 고치거나 근거가 되는 불변식을 쓴다. |
 | `충돌 E1` | `example-conflict` | 사람이 이전에 답한 예시와 어긋난다. | 멈추고 사람에게 묻는다. 예시를 고치지 않는다. |
 | `불일치 발견` (test) | `test-mismatch` | 구현이 진술과 다르다. | 구현을 고친다. 진술이 틀렸다고 판단되면 멈추고 사람에게 묻는다. |
 | `미달` (audit) | `evidence-unmet` | 요구한 증거가 없다. | 해당 명령을 실행해 증거를 쌓는다. |
-| `식을 해석하지 못했습니다` | `expr-syntax`, `bad-node` | 문법 오류. | 5절의 문법으로 고쳐 쓴다. |
-| `… 해석하지 못했습니다`, `칸 수가 맞지 않습니다`, `알 수 없는 절` 따위 | `unknown-section`, `outside-section`, `no-statement-id`, `assumption-form`, `lifecycle-line`, `unknown-ending`, `cell-count`, `within-form`, `within-unit`, `example-form`, `timer-form`, `feature-header`, `broken-action` | 기능 파일이 4절의 형식을 따르지 않는다. | 오류가 가리키는 줄을 4절의 형식으로 고친다. |
-| `세계 파일을 해석하지 못했습니다`, `효과를 해석하지 못했습니다`, `어휘 … 을(를) 찾지 못했습니다` | `world-syntax`, `effect-syntax`, `vocabulary-not-found`, `define-form`, `entity-form`, `world-field`, `no-lifecycle-field`, `unknown-list-entity`, `effect-target`, `define-result`, `vocabulary-owner`, `effect-twice`, `per-line-list` | 사람이 확정한 어휘나 범위 파일을 읽지 못한다. | 확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다. 오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절). |
+| `식을 해석하지 못했습니다` | `expr-syntax`, `unit-mismatch`, `expr-kind`, `zero-divisor`, `bad-node` | 문법 오류. | 5절의 문법으로 고쳐 쓴다. |
+| `… 해석하지 못했습니다`, `칸 수가 맞지 않습니다`, `알 수 없는 절` 따위 | `unknown-section`, `outside-section`, `no-statement-id`, `assumption-form`, `lifecycle-line`, `unknown-ending`, `cell-count`, `within-form`, `within-unit`, `example-form`, `timer-form`, `feature-header`, `broken-action`, `grammar-form` | 기능 파일이 4절의 형식을 따르지 않는다. | 오류가 가리키는 줄을 4절의 형식으로 고친다. |
+| `세계 파일을 해석하지 못했습니다`, `효과를 해석하지 못했습니다`, `어휘 … 을(를) 찾지 못했습니다` | `world-syntax`, `effect-syntax`, `vocabulary-not-found`, `define-form`, `entity-form`, `world-field`, `no-lifecycle-field`, `unknown-list-entity`, `effect-target`, `define-result`, `vocabulary-owner`, `effect-twice`, `type-limit`, `per-line-list` | 사람이 확정한 어휘나 범위 파일을 읽지 못한다. | 확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다. 오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절). |
 | `policy 결정표는 아직 지원하지 않습니다` | `policy-unsupported` | 지원하지 않는 구문을 썼다. | `policy`에는 `none`만 적는다. 결정표가 꼭 필요하면 사람에게 알린다. |
-| `알 수 없는 이름`, `어휘에 없는 정의`, `알 수 없는 필드`, `횟수를 추적하지 않는 사건` | `unknown-subject`, `unknown-name`, `unknown-define`, `unknown-field`, `untracked-count`, `bad-collection` | 식이 어휘와 범위에 없는 것을 가리킨다. | 어휘와 범위에 있는 이름으로 고친다. 필요한 정의가 어휘에 없으면 그 정의의 초안을 보고서에 적어 확정을 받는다(2절). |
+| `알 수 없는 이름`, `어휘에 없는 정의`, `알 수 없는 필드`, `횟수를 추적하지 않는 사건` | `unknown-subject`, `call-args`, `unknown-name`, `unknown-define`, `unknown-field`, `untracked-count`, `bad-collection` | 식이 어휘와 범위에 없는 것을 가리킨다. | 어휘와 범위에 있는 이름으로 고친다. 필요한 정의가 어휘에 없으면 그 정의의 초안을 보고서에 적어 확정을 받는다(2절). |
 | `탐색이 상태 상한 … 에 걸려 끝나지 않았습니다` | `truncated` | 탐색이 끝나지 않아 통과의 근거가 없다. | `--max-states`를 늘려 다시 실행한다. 범위를 줄여야 하면 사람에게 제안한다. |
 | `절 '…' 이(가) 없습니다` | `missing-section` | 있어야 하는 절이 빠졌다. | 절을 더한다. 내용이 없으면 `none`이라고 적는다. |
 | `어휘에 없는 상태`, `observes 에 없는 …`, `근거 … 이(가) 이 기능에 없습니다`, `내보내는 행이 없습니다` | `unknown-state`, `unknown-received`, `unknown-emitted`, `unknown-basis`, `unused-emitted`, `handled-no-target`, `given-form`, `given-unknown-statement`, `handled-form`, `handled-self`, `given-circular`, `within-unknown-event`, `within-unknown-state` | 표, `observes`, 문장 번호가 서로 맞지 않는다. | 이름의 오타를 고치거나 `observes`에 사건을 더한다. 근거로 든 번호를 실제 문장의 번호로 고친다. |
 | `겹침: … 에 행이 여럿입니다` | `overlap` | 한 칸에 결과가 다른 행이 여럿이다. | 그 칸의 행을 하나로 합친다. 조건으로 나눌 때는 6칸 행의 짝으로 쓴다. |
 | `깨졌을 때의 동작(if broken)이 없습니다` | `no-if-broken` | 가정이나 타이머가 깨졌을 때의 동작이 없다. | `if broken` 절을 쓴다. 동작을 요청에서 알 수 없으면 질문에 올린다. |
 | `머물 수 있다고 선언하지 않은 상태 …` | `no-exit` | 머물 수 없는 상태에 타이머와 기한이 없다. | 그 상태를 `resting`에 넣을지, 타이머와 `within` 문장이 필요한지 판단해 고친다. 판단할 수 없으면 묻는다. |
-| `뺄셈에 since 근거가 없습니다`, `정의 …: 근거 … 이(가) 없습니다` | `sub-no-since`, `sub-unknown-basis` | 어휘의 뺄셈이 기댈 근거 문장이 없다. | 어휘가 근거로 가리킨 문장을 이 기능에 쓴다. 어휘에 `since`가 없으면 확정받지 않은 글로 어휘를 고치지 않고 사람에게 알린다. 고칠 문장은 초안으로 내어 확정을 받는다(2절). |
+| `뺄셈에 since 근거가 없습니다`, `정의 …: 근거 … 이(가) 없습니다`, `… since 근거가 없습니다`, `since guard …` | `sub-no-since`, `sub-unknown-basis`, `no-basis`, `since-unknown`, `since-guard` | 어휘의 뺄셈이나 새 꼴의 담는 자리와 나눗셈이 기댈 근거가 없다. | 어휘가 근거로 가리킨 문장을 이 기능에 쓴다. 어휘에 `since`가 없으면 확정받지 않은 글로 어휘를 고치지 않고 사람에게 알린다. 고칠 문장은 초안으로 내어 확정을 받는다(2절). |
 | `… 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다` (참고) | `handed-off` | 다른 기능에 넘긴 칸이라 이 탐색이 따라가지 않았다. | 9절 보고의 "검사가 닿지 않는 곳"에 넘긴 칸으로 적는다. |
 | `진술 자체가 check 를 통과하지 못합니다` (test) | `spec-not-checked` | 진술이 check를 통과하지 못해 대조하지 않았다. | check를 실행해 진술을 먼저 고친다. |
 | `사람이 답해야 하는 질문` (questions) | `open-question` | 진술과 예시가 배제하지 못한 변이다. | 질문을 시나리오와 함께 그대로 사람에게 보고한다. 답을 짐작해 예시로 적지 않는다. |

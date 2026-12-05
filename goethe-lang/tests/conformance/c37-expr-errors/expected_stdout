@@ -1,0 +1,7 @@
+오류: w/vend.goethe:33: 식을 해석하지 못했습니다 (괄호가 필요함. 다른 연산을 섞거나 비교를 산술·and 와 섞을 때는 괄호로 묶음): 'for every machine in machines: machine.credit + 500 at most 3500', 토큰 13
+오류: w/vend.goethe:34: 식을 해석하지 못했습니다 (괄호가 필요함. 다른 연산을 섞거나 비교를 산술·and 와 섞을 때는 괄호로 묶음): 'for every machine in machines: machine.credit at most 3000 and machine.price at least 0', 토큰 12
+오류: w/vend.goethe:35: 식을 해석하지 못했습니다 (괄호가 필요함. 다른 연산을 섞거나 비교를 산술·and 와 섞을 때는 괄호로 묶음): 'for every machine in machines: (machine.credit + machine.price times 2) at most 9000', 토큰 14
+오류: w/vend.goethe:36: 식을 해석하지 못했습니다 (괄호가 필요함. 다른 연산을 섞거나 비교를 산술·and 와 섞을 때는 괄호로 묶음): 'for every machine in machines: not machine.credit at most 3000', 토큰 13
+오류: w/vend.goethe:37: 식을 해석하지 못했습니다 (정수가 아닌 수 1.5. 식의 수와 반올림 단위는 정수임): 'for every machine in machines: (machine.credit times 1.5) at most 4500', 토큰 12
+오류: w/vend.goethe:38: 식을 해석하지 못했습니다 (정수가 아닌 수 0.1. 식의 수와 반올림 단위는 정수임): 'for every machine in machines: (machine.credit divided by 3 rounded half up to 0.1) at most 1000', 토큰 18
+오류: w/vend.goethe:39: 식을 해석하지 못했습니다 (change_due 의 인자에 이름이 필요함. 'change_due(<매개변수>: <식>)' 꼴로 씀): 'for every machine in machines: change_due(machine) at most 3000', 토큰 8
