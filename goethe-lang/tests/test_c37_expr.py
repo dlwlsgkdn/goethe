@@ -517,6 +517,38 @@ class Review(unittest.TestCase):
         Files().always("  I9  for every machine in machines: machine.state is not Idle",
                        "  I10 for every machine in machines: (machine.state is one of Idle) and (machine.credit equals 0)").load()
 
+    def test_kinds_of_values(self):
+        """이름 필드, 열거·참조 결과의 정의, 경로 모음의 변수도 종류를 가른다. 같은 종류끼리는 equals 로 견준다(4절)."""
+        extra = ("\ntype Phase is one of Idle, Collecting\n"
+                 "\nentity Item\n  sku : Sku\n  quantity : Pieces\n"
+                 "\ndefine phase(machine) : Phase\n  is machine.state\n"
+                 "\ndefine rich(machine) : yes or no\n  is machine.credit at least 1000\n"
+                 "\ndefine poor(machine) : yes or no\n  is machine.credit at most 999\n")
+        base = lambda: Files().add("wallet.goethe", extra).edit("wallet.goethe", "  weight : Grams",
+                                                                "  weight : Grams\n  items  : list of Item\n  label  : Sku\n  open   : yes or no")
+        ok = ["rich(machine: machine) equals poor(machine: machine)",
+              "rich(machine: machine) is not rich(machine: machine)",
+              "machine.open",
+              "whenever machine.open: machine.credit at least 0",
+              "machine.state is one of Idle",
+              "phase(machine: machine) is one of Idle, Collecting",
+              "for every i in machine.items: i.quantity at most 6"]
+        for src in ok:
+            with self.subTest(src=src):
+                base().always(f"  I9  for every machine in machines: {src}").load()
+        bad = ["machine.label", "(machine.label + 1) at most 3", "phase(machine: machine)",
+               "(phase(machine: machine) + 1) at most 3", "for every i in machine.items: i.quantity",
+               "(sum of i.sku for i in machine.items) at most 3", "machine.state equals 3",
+               "machine.state equals rich(machine: machine)", "machine.credit is one of Idle",
+               "rich(machine: machine) is one of Idle"]
+        for src in bad:
+            with self.subTest(src=src):
+                errs = base().always(f"  I9  for every machine in machines: {src}").errors()
+                self.assertEqual(codes(errs), ["expr-kind"])
+        errs = base().always("  I9  for every machine in machines: "
+                             "(sum of i.quantity for i in machine.items) at most machine.credit").errors()
+        self.assertEqual(codes(errs), ["unit-mismatch"])
+
     def test_old_form_two_parameter_define_is_unchanged(self):
         """옛 꼴의 매개변수 여럿인 정의는 지금처럼 첫 매개변수만 묶어 탐색한다(결정 140)."""
         work = tempfile.mkdtemp(prefix="goethe-c37-")

@@ -81,7 +81,7 @@ class Vocab:
         self.defines, self.events, self.path = {}, {}, None
         self.entities, self.numeric, self.names = {}, set(NUMERIC), Names({})
         self.subject, self.state_field, self.subject_var, self.dynamic = None, None, None, []
-        self.grammar, self.types, self.field_types = 1, {}, {}
+        self.grammar, self.types, self.field_types, self.bool_fields = 1, {}, {}, set()
 
 
 # 기능 파일 하나. syntax.parse_feature 가 속성을 채운다.

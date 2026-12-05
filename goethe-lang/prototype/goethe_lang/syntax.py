@@ -269,6 +269,8 @@ def parse_vocab(path, errs=None):
     for ent, nm, ty, f in raw_fields:
         ent.fields.append((nm, field_kind(ty, v)))
         words = ty.split(",")[0].split()
+        if " ".join(ty.split()) == "yes or no":
+            v.bool_fields.add((ent.name, nm))      # 조건인 필드(새 꼴의 조건과 수의 자리, numeric.Units)
         if words and words[0] in v.types:
             v.field_types[(ent.name, nm)] = words[0]
         elif words and v.grammar == 2 and words[0] in UNBOUNDED and words[0] not in declared:

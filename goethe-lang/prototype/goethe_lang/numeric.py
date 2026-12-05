@@ -218,7 +218,9 @@ class Units:
         if owner is None:
             return ANY
         sp = self.v.entities[owner].spec(e[2])
-        if sp is not None and sp[0] in ("enum", "ref", "list"):
+        if (owner, e[2]) in self.v.bool_fields:
+            return BOOL
+        if sp is not None and sp[0] in ("enum", "ref", "list", "name"):
             return VALUE
         if sp is None or sp[0] != "num":
             return ANY
@@ -237,6 +239,10 @@ class Units:
     def coll_entity(self, c, env):
         if c[0] == "ents":
             return c[1]
+        if c[0] == "pathcoll" and c[1][0] == "field":      # for every l in machine.lines
+            owner = self.entity(c[1][1], env)
+            sp = self.v.entities[owner].spec(c[1][2]) if owner else None
+            return sp[1] if sp and sp[0] == "list" else None
         if c[0] == "listof":
             owner = self.coll_entity(c[2], env)
             sp = self.v.entities[owner].spec(c[1]) if owner else None
@@ -260,7 +266,7 @@ class Units:
             ty = self.v.types.get(d["result"].split(",")[0].strip())
             if ty is not None:
                 return ty.unit
-            return None if d["result"].split(",")[0].strip() in self.v.numeric else ANY
+            return None if d["result"].split(",")[0].strip() in self.v.numeric else VALUE
         if k == "bin":
             return self.same(self.n(e[2], env), self.n(e[3], env), "+" if e[1] == "+" else "-")
         if k in ("larger", "smaller"):
@@ -295,8 +301,12 @@ class Units:
             return None
         if k == "cmp":
             a, b = self.u(e[2], env), self.u(e[3], env)
-            if e[1] in ("is", "is not", "equals") and VALUE in (a, b):
-                return ANY       # 열거와 참조의 값은 같은지만 견준다
+            if e[1] in ("equals", "is not") and ({a, b} & {VALUE, BOOL}):
+                # 열거, 참조, 조건의 값은 같은지만 견준다(4절의 표). 다른 종류끼리는 견주지 못한다(암묵적인 변환이 없음)
+                if ANY not in (a, b) and a != b:
+                    raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "compare", a=show(e[2]),
+                                                                        b=show(e[3])))
+                return ANY
             self.same(self.num(a, e[2]), self.num(b, e[3]), e[1])
             return ANY
         if k == "between":
@@ -315,7 +325,8 @@ class Units:
             self.cond(e[1], env)
             return ANY
         if k == "oneof":
-            self.u(e[1], env)
+            if self.u(e[1], env) not in (ANY, VALUE):
+                raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "oneof", text=show(e[1])))
             return ANY
         return ANY
 

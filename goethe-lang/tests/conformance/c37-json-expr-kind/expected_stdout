@@ -46,7 +46,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "식의 종류가 맞지 않습니다: machine.state 은(는) 수가 아닙니다. 산술의 항, 비교의 양쪽, 담는 자리에는 수를 씁니다",
+      "message": "식의 종류가 맞지 않습니다: machine.state 은(는) 수가 아닙니다. 산술의 항, 크기를 견주는 비교(at most 따위)의 양쪽, 담는 자리에는 수를 씁니다",
       "who": null,
       "location": {
         "file": "w/vend.goethe",
@@ -58,7 +58,7 @@
       },
       "trace": null,
       "params": {
-        "reason": "machine.state 은(는) 수가 아닙니다. 산술의 항, 비교의 양쪽, 담는 자리에는 수를 씁니다"
+        "reason": "machine.state 은(는) 수가 아닙니다. 산술의 항, 크기를 견주는 비교(at most 따위)의 양쪽, 담는 자리에는 수를 씁니다"
       },
       "repairs": {
         "allowed": [
@@ -112,7 +112,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "식의 종류가 맞지 않습니다: machine.state 은(는) 수가 아닙니다. 산술의 항, 비교의 양쪽, 담는 자리에는 수를 씁니다",
+      "message": "식의 종류가 맞지 않습니다: machine.state 은(는) 수가 아닙니다. 산술의 항, 크기를 견주는 비교(at most 따위)의 양쪽, 담는 자리에는 수를 씁니다",
       "who": null,
       "location": {
         "file": "w/vend.goethe",
@@ -124,7 +124,7 @@
       },
       "trace": null,
       "params": {
-        "reason": "machine.state 은(는) 수가 아닙니다. 산술의 항, 비교의 양쪽, 담는 자리에는 수를 씁니다"
+        "reason": "machine.state 은(는) 수가 아닙니다. 산술의 항, 크기를 견주는 비교(at most 따위)의 양쪽, 담는 자리에는 수를 씁니다"
       },
       "repairs": {
         "allowed": [
