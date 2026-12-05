@@ -23,7 +23,10 @@ from .ir import walk
 from .registry import diag, part
 
 LIT, ANY, NEEDAS = "<lit>", "<any>", "<as>"
-BOOL, VALUE = "<bool>", "<value>"     # 조건(yes or no 의 정의), 수가 아닌 값(열거, 참조, 목록의 필드)
+# 조건(yes or no 의 필드와 정의), 열거의 값(열거 필드, 열거 결과의 정의, 열거 값의 이름),
+# 그 밖의 수가 아닌 값(개체, 참조·목록·이름 타입의 필드). 견주기는 같은 갈래끼리만 한다(4절의 표)
+BOOL, ENUM, VALUE = "<bool>", "<enum>", "<value>"
+NOT_NUMBER = (BOOL, ENUM, VALUE)
 
 
 def rel(path):
@@ -193,7 +196,7 @@ class Units:
 
     def num(self, x, e):
         """산술의 항과 담는 자리: 조건이나 수가 아닌 값이면 오류다."""
-        if x in (BOOL, VALUE):
+        if x in NOT_NUMBER:
             raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "number", text=show(e)))
         return x
 
@@ -220,6 +223,8 @@ class Units:
         sp = self.v.entities[owner].spec(e[2])
         if (owner, e[2]) in self.v.bool_fields:
             return BOOL
+        if (owner, e[2]) in self.v.enum_fields:
+            return ENUM
         if sp is not None and sp[0] in ("enum", "ref", "list", "name"):
             return VALUE
         if sp is None or sp[0] != "num":
@@ -253,16 +258,31 @@ class Units:
         k = e[0]
         if k == "num":
             return LIT
+        if k == "var":     # 범위의 개체에 묶인 변수는 개체, 묶이지 않은 열거 값의 이름은 열거의 값이다
+            if env.get(e[1]):
+                return VALUE
+            return ENUM if e[1] not in env and e[1] in self.v.enums else ANY
         if k == "field":
             return self.field_unit(e, env)
         if k == "call":
             d = self.v.defines.get(e[1])
-            for a in e[2]:
-                self.u(a, env)
+            for i, a in enumerate(e[2]):
+                got = self.u(a, env)
+                p = d["params"][i] if d is not None and i < len(d["params"]) else None
+                want = self.v.names.lookups.get(p) if p else None
+                ent = self.entity(a, env)
+                known = a[0] == "field" and self.entity(a[1], env) is not None   # 주인을 아는 필드는 참조인지 안다
+                if want and (got not in (ANY, VALUE) or ent not in (None, want) or (known and ent is None)):
+                    # 엔티티 매개변수에는 그 엔티티를 가리키는 값을 준다(수, 조건, 열거, 다른 엔티티는 오류)
+                    raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "argument", name=e[1], param=p,
+                                                                        entity=want, text=show(a)))
             if d is None or not d.get("result"):
                 return ANY
-            if " ".join(d["result"].split()) == "yes or no":
+            res = d["result"].split(",")[0].strip()
+            if " ".join(d["result"].split()) == "yes or no" or res in self.v.bool_types:
                 return BOOL
+            if d["result"].startswith("one of") or res in self.v.enum_types:
+                return ENUM
             ty = self.v.types.get(d["result"].split(",")[0].strip())
             if ty is not None:
                 return ty.unit
@@ -301,7 +321,7 @@ class Units:
             return None
         if k == "cmp":
             a, b = self.u(e[2], env), self.u(e[3], env)
-            if e[1] in ("equals", "is not") and ({a, b} & {VALUE, BOOL}):
+            if e[1] in ("equals", "is not") and ({a, b} & set(NOT_NUMBER)):
                 # 열거, 참조, 조건의 값은 같은지만 견준다(4절의 표). 다른 종류끼리는 견주지 못한다(암묵적인 변환이 없음)
                 if ANY not in (a, b) and a != b:
                     raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "compare", a=show(e[2]),
@@ -325,7 +345,7 @@ class Units:
             self.cond(e[1], env)
             return ANY
         if k == "oneof":
-            if self.u(e[1], env) not in (ANY, VALUE):
+            if self.u(e[1], env) not in (ANY, ENUM):
                 raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "oneof", text=show(e[1])))
             return ANY
         return ANY

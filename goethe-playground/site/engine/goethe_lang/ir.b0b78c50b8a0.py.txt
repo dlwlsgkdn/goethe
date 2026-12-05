@@ -82,6 +82,8 @@ class Vocab:
         self.entities, self.numeric, self.names = {}, set(NUMERIC), Names({})
         self.subject, self.state_field, self.subject_var, self.dynamic = None, None, None, []
         self.grammar, self.types, self.field_types, self.bool_fields = 1, {}, {}, set()
+        # 새 꼴의 이름 붙은 조건·열거 타입(type Flag is yes or no, type Phase is one of …)과 열거인 필드(C-37 나)
+        self.bool_types, self.enum_types, self.enum_fields = set(), {}, set()
 
 
 # 기능 파일 하나. syntax.parse_feature 가 속성을 채운다.
