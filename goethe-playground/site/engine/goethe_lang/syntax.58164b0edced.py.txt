@@ -10,7 +10,7 @@ import re
 
 from .errors import GoetheError
 from .expr import Parser, Parser2
-from .ir import SECTIONS, Entity, Feature, Names, NumType, Vocab, World, walk
+from .ir import NUMERIC, SECTIONS, Entity, Feature, Names, NumType, Vocab, World, walk
 from .numeric import check_new_form
 from .registry import part
 
@@ -173,8 +173,8 @@ def out_of_type(vocab, ename, field, val):
 
 
 def grammar_mark(line):
-    """머리줄의 꼴의 표지: 없으면 None, 있으면 grammar: 뒤의 글(C-37 나)."""
-    m = re.search(r"\bgrammar:[ \t]*(\S*)", line)
+    """머리줄의 꼴의 표지: 없으면 None, 있으면 grammar: 뒤의 글(C-37 나). 주석(-- 뒤)은 read_lines 처럼 보지 않는다."""
+    m = re.search(r"\bgrammar:[ \t]*(\S*)", line.split("--")[0])
     return m.group(1) if m else None
 
 
@@ -231,7 +231,7 @@ def parse_vocab(path, errs=None):
                 v.entities[ent.name] = ent
                 for f in b[1:]:
                     nm, _, ty = f.partition(":")
-                    raw_fields.append((ent, nm.strip(), ty.strip()))
+                    raw_fields.append((ent, nm.strip(), ty.strip(), f))
             elif head.startswith("define"):
                 m = re.match(r"define\s+(\w+)\(([\w, ]*)\)\s*(?::\s*(.*\S))?", head)
                 if not m or (v.grammar == 2 and not m.group(3)):   # 새 꼴의 정의는 결과 타입을 늘 적는다(부록의 define)
@@ -265,18 +265,21 @@ def parse_vocab(path, errs=None):
                             errs.errors.append(GoetheError("effect-twice", at_line(l), event=m.group(1), text=text))
                 params = [p.strip() for p in (m.group(2) or "").split(",") if p.strip()]
                 raw_events.append((m.group(1), params, eff))
-    for ent, nm, ty in raw_fields:
+    for ent, nm, ty, f in raw_fields:
         ent.fields.append((nm, field_kind(ty, v)))
         words = ty.split(",")[0].split()
         if words and words[0] in v.types:
             v.field_types[(ent.name, nm)] = words[0]
+        elif words and v.grammar == 2 and words[0] in UNBOUNDED:
+            with errs.item():
+                builtin_type(words[0], f)
     first_enum = [(e, nm, sp[1]) for e in v.entities.values() for nm, sp in e.fields if sp[0] == "enum"]
     if first_enum:   # lifecycle 머리줄이 대상을 적지 않았을 때의 대상. bind_subject 가 머리줄로 다시 정한다.
         v.subject, v.state_field, v.states = first_enum[0][0].name, first_enum[0][1], first_enum[0][2]
     v.names = Names(v.entities)
     for nm, params, text, since, head, result in raw_defs:
         with errs.item():
-            e = parse_expr(text, v.enums, head, names=v.names, grammar=v.grammar)
+            e = parse_expr(text, v.enums, head, names=v.names, grammar=v.grammar, cond=False)
             check_place(e, "define", at_line(head), name=nm)
             # 옛 꼴의 뺄셈의 근거(sub-no-since). 새 꼴의 근거는 담는 자리마다 numeric 이 본다(결정 109, 133)
             has_sub = v.grammar == 1 and any(n[0] == "bin" and n[1] == "-" for n in walk(e))
@@ -284,6 +287,9 @@ def parse_vocab(path, errs=None):
                              "line": head.no, "result": result, "head": head}
     for nm, d in v.defines.items():
         with errs.item():
+            ty = (d["result"] or "").split(",")[0].strip()
+            if v.grammar == 2 and ty in UNBOUNDED and ty not in v.types:
+                builtin_type(ty, d["head"])
             check_define_result(nm, d, v)
     for nm, params, eff in raw_events:
         with errs.item():
@@ -299,7 +305,7 @@ def parse_vocab(path, errs=None):
                     p.done()
                     if v.grammar == 2:
                         p = Parser2(m.group(4), v.enums, v.names)
-                        amount = p.prop()
+                        amount = p.expr()
                     else:
                         p = Parser(m.group(4), v.enums, v.names)
                         amount = p.arith()
@@ -317,6 +323,14 @@ def parse_vocab(path, errs=None):
 
 
 NUM = r"-?\d+(?:\.\d+)?"
+
+
+UNBOUNDED = NUMERIC | {"integer", "decimal"}    # 새 꼴에서 선언 없이 필드나 결과에 쓸 수 없는 수의 낱말
+
+
+def builtin_type(name, line):
+    """새 꼴에서 선언 없이 쓴 기본 수 타입(Count)은 한계가 없어 담는 자리의 한계와 근거를 볼 수 없다(결정 109, 146)."""
+    raise GoetheError("type-limit", at_line(line), name=name, reason=part("type-limit", "builtin", name=name))
 
 
 def parse_num_type(name, rest, head):
@@ -359,9 +373,9 @@ def parse_num_type(name, rest, head):
         elif mb:
             lo, hi = number(mb.group(1), part("type-limit", "lower")), number(mb.group(2), part("type-limit", "upper"))
         elif mo:
-            values = [number(mo.group(1), part("type-limit", "lower"))]
+            values = [number(mo.group(1), part("type-limit", "member"))]
             while i < len(items) and re.match(rf"^{NUM}$", items[i]):   # one of 의 값은 쉼표로 이어진다
-                values.append(number(items[i], part("type-limit", "upper")))
+                values.append(number(items[i], part("type-limit", "member")))
                 i += 1
             lo, hi = min(values), max(values)
         else:
@@ -549,13 +563,14 @@ def stmt_at(s, section, clause=None):
     return {"section": section, "statement": s["id"], "line": line or s["line"]}
 
 
-def parse_expr(text, enums, line=None, at=None, names=None, grammar=1):
+def parse_expr(text, enums, line=None, at=None, names=None, grammar=1, cond=True):
     """조건식 하나. 해석하지 못하면 그 식이 적힌 자리(at, 없으면 줄 line)를 붙여 오류를 낸다.
-    grammar 2 는 새 꼴의 식이다(expr.Parser2, C-37 나)."""
+    grammar 2 는 새 꼴의 식이다(expr.Parser2, C-37 나). 새 꼴에서 cond=False 는 조건과 수를 가리지 않는
+    자리(정의의 본문. 결과 타입과의 대조는 check_define_result 가 함)다."""
     try:
         # 한글 이름의 오류는 Parser 를 만들 때 난다. 그것에도 자리를 붙인다(발견 13)
         p = Parser2(text, enums, names) if grammar == 2 else Parser(text, enums, names)
-        e = p.prop() if grammar == 2 else p.bool()
+        e = (p.cond() if cond else p.prop()) if grammar == 2 else p.bool()
         p.done()
     except GoetheError as err:
         raise err.locate(**(at or at_line(line)))
@@ -940,7 +955,7 @@ def check_forms(feature_path, first, vocab_path):
     with open(vocab_path, encoding="utf-8") as fh:
         vhead = fh.readline()
     vat = {"file": rel(vocab_path), "role": "vocabulary", "line": 1}
-    vocab_form = grammar_of(grammar_mark(vhead.split("--")[0]), vat)
+    vocab_form = grammar_of(grammar_mark(vhead), vat)
     if feature_form != vocab_form:
         words = {1: part("grammar-form", "old"), 2: part("grammar-form", "new")}
         fname, vname = first.split()[1], vhead.split()[1]

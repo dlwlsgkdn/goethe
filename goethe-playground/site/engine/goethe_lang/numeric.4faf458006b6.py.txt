@@ -64,7 +64,8 @@ def places(vocab, feat, world=None):
     for w in feat.within:
         out.append(((w, "expr"), {w["var"]: vocab.subject}, dict(fat, section="within", statement=w["id"],
                                                                line=w.get("line")), f"within {w['id']}"))
-    names = {}
+    # examples 의 expect 는 범위의 인스턴스 이름을 쓴다. 닫힘 검사는 범위를 받지 않으므로 읽을 때 적어 둔 것을 쓴다
+    names = getattr(feat, "instance_kinds", {})
     if world is not None:
         names = {i: k for k, recs in world.ents.items() for i in recs}
     for x in feat.examples:
@@ -77,18 +78,25 @@ def places(vocab, feat, world=None):
 
 def check_new_form(vocab, feat, world):
     """읽을 때의 오류의 목록(GoetheError). 호출을 풀어 식을 바꿔 넣고, 정의의 bounds 와 basis 를 적는다."""
-    errors = []
+    errors, seen = [], set()
+    feat.instance_kinds = {i: k for k, recs in world.ents.items() for i in recs}
 
     def attempt(fn, *a):
         try:
             fn(*a)
         except GoetheError as e:
-            errors.append(e)
+            key = (str(e), tuple(sorted(e.diagnostics[0].at.items())))
+            if key not in seen:      # 담는 자리의 단위는 식 안의 단위를 다시 걷는다. 같은 오류를 두 번 내지 않는다
+                seen.add(key)
+                errors.append(e)
 
     def one(holder, key, env, at, who):
         holder[key] = resolve_calls(holder[key], vocab, at)
         zero_divisors(holder[key], at, who)
-        Units(vocab, at).check(holder[key], env)
+        if key in ("guard", "expect") or (key == "expr" and "statement" in at):
+            Units(vocab, at).cond(holder[key], env)      # 조건 자리(표의 when, 문장, 예시의 expect)
+        else:
+            Units(vocab, at).check(holder[key], env)
     for (holder, key), env, at, who in places(vocab, feat, world):
         attempt(one, holder, key, env, at, who)
     for nm, d in vocab.defines.items():
@@ -174,6 +182,11 @@ class Units:
 
     def check(self, e, env):
         self.u(e, env)
+
+    def cond(self, e, env):
+        """조건 자리. 수(필드, 산술, 수를 내는 정의)를 쓰면 오류다(부록의 cond). 파서가 가르지 못한 경로와 호출을 본다."""
+        if self.u(e, env) != ANY:
+            raise self.bad("condition", text=show(e))
 
     def store(self, e, env, want, what):
         """담는 자리(정의의 결과, 효과가 바꾸는 필드). 리터럴은 담는 자리의 단위를 받는다(결정 131)."""
@@ -263,7 +276,7 @@ class Units:
         if k == "sum":
             env2 = dict(env, **{e[2]: self.coll_entity(e[3], env)})
             if e[4] is not None:
-                self.u(e[4], env2)
+                self.cond(e[4], env2)
             return self.u(e[1], env2)
         if k == "count":
             return None
@@ -276,13 +289,16 @@ class Units:
             self.same(x, self.u(e[3], env), "between")
             return ANY
         if k in ("forall", "forsome"):
-            self.u(e[3], dict(env, **{e[1]: self.coll_entity(e[2], env)}))
+            self.cond(e[3], dict(env, **{e[1]: self.coll_entity(e[2], env)}))
             return ANY
         if k in ("and", "implies", "iff"):
-            self.u(e[1], env)
-            self.u(e[2], env)
+            self.cond(e[1], env)
+            self.cond(e[2], env)
             return ANY
-        if k in ("not", "oneof"):
+        if k == "not":
+            self.cond(e[1], env)
+            return ANY
+        if k == "oneof":
             self.u(e[1], env)
             return ANY
         return ANY
@@ -371,8 +387,8 @@ def show(e):
     return "식"
 
 
-def basis_problems(feat, vocab, ids):
-    """새 꼴의 근거의 문제(진단의 사전 목록). ids 는 이 기능의 문장 번호들이다."""
+def basis_problems(feat, vocab, ids, core=None):
+    """새 꼴의 근거의 문제(진단의 사전 목록). ids 는 이 기능의 문장 번호들이다. core 는 펼친 꼴(core.expand)이다."""
     out = []
     for (holder, key), env, at, who in places(vocab, feat):
         in_vocab = at["role"] == "vocabulary"
@@ -382,7 +398,9 @@ def basis_problems(feat, vocab, ids):
             for ref in refs:
                 if ref == "guard":
                     if not is_effect:
-                        out.append(diag("since-guard", at, where=who))
+                        out.append(diag("since-guard", at, where=who, reason=part("since-guard", "place")))
+                    else:
+                        out += guard_rows(holder, at, who, vocab, core)
                     continue
                 fname, dot, sid = ref.rpartition(".")
                 if dot and fname != feat.name:
@@ -404,6 +422,16 @@ def basis_problems(feat, vocab, ids):
         out.append(diag("no-basis", at, where=f"정의 {nm}",
                         reason=part("no-basis", "define", type=ty.name, lo=ty.lo, hi=ty.hi, range=shown)))
     return out
+
+
+def guard_rows(eff, at, who, vocab, core):
+    """효과의 since guard 는 그 사건을 내보내는 행마다의 when 이 근거다(결정 111의 2, 135의 5). when 이 없는 행
+    (always)이 그 사건을 내보내면 근거가 없다."""
+    if core is None:
+        return []
+    evn = next((n for n, d in vocab.events.items() if d["effect"] is eff), None)
+    return [diag("since-guard", at, where=who, reason=part("since-guard", "always", event=evn, rid=t.id))
+            for t in core.transitions if t.cond.guard is None and any(e.event == evn for e in t.emits)]
 
 
 def since_refs(e):
