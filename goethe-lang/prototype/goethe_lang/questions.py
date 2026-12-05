@@ -106,12 +106,18 @@ CONSTRUCT_WORDS = {"implies": "whenever", "iff": "exactly when", "between": "bet
 
 
 def as_mutants(e):
-    """식 e 의 as 노드마다 그 안의 수 리터럴 하나를 1 올리거나 내린 변이 [(대상, 바꾼 것, 새 식)](결정 132)."""
+    """식 e 의 as 노드마다 그 안의 수 리터럴 하나를 1 올리거나 내린 변이 [(대상, 바꾼 것, 새 식)](결정 132).
+    안에 리터럴이 없는 as(단위만 바꿔 붙임)는 그 값 전체에 1 을 더하거나 뺀다."""
     sites = [n for n in walk(e) if n[0] == "as"]
     out = []
     for i, site in enumerate(sites):
         nums = [n for n in walk(site[1]) if n[0] == "num"]
         nth = f" {i + 1}번째" if len(sites) > 1 else ""
+        if not nums:
+            for delta, op in ((1, "+"), (-1, "-")):
+                def shift(n, op=op):
+                    return ("as", ("bin", op, n[1], ("num", 1)), n[2])
+                out.append((f"'as {site[2]}'{nth}", f"값 → 값 {op} 1", replace_nth(e, "as", i, shift)))
         for j, num in enumerate(nums):
             for delta in (1, -1):
                 def bump(n, j=j, delta=delta):

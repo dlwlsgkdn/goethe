@@ -276,11 +276,11 @@ class Service:
 | `알 수 없는 이름`, `어휘에 없는 정의`, `알 수 없는 필드`, `횟수를 추적하지 않는 사건` | `unknown-subject`, `call-args`, `unknown-name`, `unknown-define`, `unknown-field`, `untracked-count`, `bad-collection` | 식이 어휘와 범위에 없는 것을 가리킨다. | 어휘와 범위에 있는 이름으로 고친다. 필요한 정의가 어휘에 없으면 그 정의의 초안을 보고서에 적어 확정을 받는다(2절). |
 | `탐색이 상태 상한 … 에 걸려 끝나지 않았습니다` | `truncated` | 탐색이 끝나지 않아 통과의 근거가 없다. | `--max-states`를 늘려 다시 실행한다. 범위를 줄여야 하면 사람에게 제안한다. |
 | `절 '…' 이(가) 없습니다` | `missing-section` | 있어야 하는 절이 빠졌다. | 절을 더한다. 내용이 없으면 `none`이라고 적는다. |
-| `어휘에 없는 상태`, `observes 에 없는 …`, `근거 … 이(가) 이 기능에 없습니다`, `내보내는 행이 없습니다` | `unknown-state`, `unknown-received`, `unknown-emitted`, `unknown-basis`, `unused-emitted`, `handled-no-target`, `given-form`, `given-unknown-statement`, `handled-form`, `handled-self`, `given-circular`, `within-unknown-event`, `within-unknown-state`, `since-unknown`, `since-guard` | 표, `observes`, 문장 번호가 서로 맞지 않는다. | 이름의 오타를 고치거나 `observes`에 사건을 더한다. 근거로 든 번호를 실제 문장의 번호로 고친다. |
+| `어휘에 없는 상태`, `observes 에 없는 …`, `근거 … 이(가) 이 기능에 없습니다`, `내보내는 행이 없습니다` | `unknown-state`, `unknown-received`, `unknown-emitted`, `unknown-basis`, `unused-emitted`, `handled-no-target`, `given-form`, `given-unknown-statement`, `handled-form`, `handled-self`, `given-circular`, `within-unknown-event`, `within-unknown-state` | 표, `observes`, 문장 번호가 서로 맞지 않는다. | 이름의 오타를 고치거나 `observes`에 사건을 더한다. 근거로 든 번호를 실제 문장의 번호로 고친다. |
 | `겹침: … 에 행이 여럿입니다` | `overlap` | 한 칸에 결과가 다른 행이 여럿이다. | 그 칸의 행을 하나로 합친다. 조건으로 나눌 때는 6칸 행의 짝으로 쓴다. |
 | `깨졌을 때의 동작(if broken)이 없습니다` | `no-if-broken` | 가정이나 타이머가 깨졌을 때의 동작이 없다. | `if broken` 절을 쓴다. 동작을 요청에서 알 수 없으면 질문에 올린다. |
 | `머물 수 있다고 선언하지 않은 상태 …` | `no-exit` | 머물 수 없는 상태에 타이머와 기한이 없다. | 그 상태를 `resting`에 넣을지, 타이머와 `within` 문장이 필요한지 판단해 고친다. 판단할 수 없으면 묻는다. |
-| `뺄셈에 since 근거가 없습니다`, `정의 …: 근거 … 이(가) 없습니다`, `… since 근거가 없습니다` | `sub-no-since`, `sub-unknown-basis`, `no-basis` | 어휘의 뺄셈이나 새 꼴의 담는 자리와 나눗셈이 기댈 근거가 없다. | 어휘가 근거로 가리킨 문장을 이 기능에 쓴다. 어휘에 `since`가 없으면 확정받지 않은 글로 어휘를 고치지 않고 사람에게 알린다. 고칠 문장은 초안으로 내어 확정을 받는다(2절). |
+| `뺄셈에 since 근거가 없습니다`, `정의 …: 근거 … 이(가) 없습니다`, `… since 근거가 없습니다`, `since guard …` | `sub-no-since`, `sub-unknown-basis`, `no-basis`, `since-unknown`, `since-guard` | 어휘의 뺄셈이나 새 꼴의 담는 자리와 나눗셈이 기댈 근거가 없다. | 어휘가 근거로 가리킨 문장을 이 기능에 쓴다. 어휘에 `since`가 없으면 확정받지 않은 글로 어휘를 고치지 않고 사람에게 알린다. 고칠 문장은 초안으로 내어 확정을 받는다(2절). |
 | `… 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다` (참고) | `handed-off` | 다른 기능에 넘긴 칸이라 이 탐색이 따라가지 않았다. | 9절 보고의 "검사가 닿지 않는 곳"에 넘긴 칸으로 적는다. |
 | `진술 자체가 check 를 통과하지 못합니다` (test) | `spec-not-checked` | 진술이 check를 통과하지 못해 대조하지 않았다. | check를 실행해 진술을 먼저 고친다. |
 | `사람이 답해야 하는 질문` (questions) | `open-question` | 진술과 예시가 배제하지 못한 변이다. | 질문을 시나리오와 함께 그대로 사람에게 보고한다. 답을 짐작해 예시로 적지 않는다. |

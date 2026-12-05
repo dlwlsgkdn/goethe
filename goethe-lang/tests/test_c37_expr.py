@@ -421,5 +421,212 @@ class Questions(unittest.TestCase):
         self.assertEqual([m for m in mutants_with_operator(vocab, feat) if m[4] == "as"], [])
 
 
+class Review(unittest.TestCase):
+    """독립 검토(PR 전)가 찾은 것. 고치기 전의 검사기에서는 모두 실패했다."""
+
+    def test_marker_in_a_comment_is_not_a_marker(self):
+        """머리줄의 주석(-- 뒤)은 read_lines 처럼 표지로 보지 않는다. 옛 꼴의 파일은 그대로 읽는다(결정 140)."""
+        work = tempfile.mkdtemp(prefix="goethe-c37-")
+        self.addCleanup(shutil.rmtree, work, True)
+        for fn in ("commerce.goethe", "small.world", "place_order.goethe"):
+            shutil.copy(os.path.join(conformance.PROTOTYPE, fn), work)
+        path = os.path.join(work, "place_order.goethe")
+        with open(path, encoding="utf-8") as fh:
+            lines = fh.read().split("\n")
+        lines[0] += "   -- grammar: 2 is coming"
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write("\n".join(lines))
+        _, feat, _ = syntax.load(path)
+        self.assertEqual(feat.grammar, 1)
+        errs = Files().edit("vend.goethe", "uses Wallet  grammar: 2", "uses Wallet  -- grammar: 2").errors()
+        self.assertEqual(codes(errs), ["grammar-form"])
+        self.assertIn("옛 꼴", errs[0][1].message)
+
+    def statement_error(self, src):
+        errs = Files().always(f"  I9  for every machine in machines: {src}").errors()
+        self.assertEqual(codes(errs), ["expr-syntax"])
+        return errs[0][1].params["why"]
+
+    def test_rounding_unit_must_be_positive(self):
+        self.assertEqual(self.statement_error("(machine.credit divided by 3 rounded down to 0) at most 1000"),
+                         "round-unit")
+        errs = Files().edit("wallet.goethe", "rounded down to 100", "rounded down to 0").errors()
+        self.assertEqual(codes(errs), ["expr-syntax"])
+
+    def test_since_inside_call_arguments(self):
+        """호출의 인자에도 since 가 붙는다(부록의 call 과 expr). ', <이름>:' 은 다음 인자다."""
+        f = Files().add("wallet.goethe", "\ndefine gap(left, right) : Won\n  is larger of (left.credit - right.price) and 0\n")
+        _, feat, _ = f.always("  I9  for every machine in machines: "
+                              "gap(left: machine since I1, right: machine) at most 3000").load()
+        call = feat.invariants[-1]["expr"][3][2]
+        self.assertEqual((call[0], call[3]), ("call", ["left", "right"]))
+        self.assertEqual(call[2][0][0], "since")
+
+    def test_conditions_and_numbers_are_kept_apart(self):
+        """조건 자리에 수를, 수 자리에 조건을 쓰면 오류다(부록의 cond 와 expr)."""
+        for src, why in [("machine.credit + 500", "need-condition"),
+                         ("(machine.credit - 2500)", "need-condition"),
+                         ("((machine.credit at most 1) times 2) equals 2", "need-number"),
+                         ("(larger of (machine.credit at most 1) and 0) equals 0", "need-number")]:
+            with self.subTest(src=src):
+                self.assertEqual(self.statement_error(src), why)
+        errs = Files().edit("wallet.goethe", "effect: machine credit increases by 500",
+                            "effect: machine credit increases by (machine.credit at most 2500)").errors()
+        self.assertEqual(codes(errs), ["expr-syntax"])
+        self.assertEqual(errs[0][1].params["why"], "need-number")
+        # 경로와 수를 내는 정의는 파서가 가르지 못하므로 단위의 검사가 본다
+        for src in ["(machine.credit at most 1) and (machine.price)", "not (machine.credit)",
+                    "half_credit(machine: machine)", "(sum of m.credit for m in machines where m.price) at most 9000"]:
+            with self.subTest(src=src):
+                errs = Files().always(f"  I9  for every machine in machines: {src}").errors()
+                self.assertEqual(codes(errs), ["unit-mismatch"])
+        errs = Files().edit("vend.goethe", "| (machine.credit + 500) at most 3000       |",
+                            "| machine.credit |").edit("vend.goethe", "| not ((machine.credit + 500) at most 3000) |",
+                                                       "| not (machine.credit) |").errors()
+        self.assertEqual(codes(errs), ["unit-mismatch", "unit-mismatch"])
+
+    def test_define_with_two_parameters_is_explored(self):
+        """매개변수가 둘인 정의도 탐색이 범위의 개체를 짝지어 결과 타입의 한계를 본다."""
+        tray = "\nentity Tray\n  load : Won\n"
+        f = Files().edit("wallet.goethe", "\ndefine change_due", tray + "\ndefine change_due")
+        f.add("wallet.goethe", "\ndefine fill(machine, tray) : Won\n  is smaller of machine.credit and tray.load\n")
+        f.add("small.world", "  tray t1: load 2500\n")
+        vocab, feat, world = f.load()
+        self.assertEqual(vocab.defines["fill"]["basis"], "type")
+        self.assertEqual(problems(vocab, feat, world), [])
+        f = Files().edit("wallet.goethe", "\ndefine change_due", tray + "\ndefine change_due")
+        f.add("wallet.goethe", "\ndefine both(machine, tray) : Won\n  is machine.credit + tray.load since Vend.I1\n")
+        f.add("small.world", "  tray t1: load 2500\n")
+        vocab, feat, world = f.load()
+        self.assertIn("negative", problems(vocab, feat, world))
+
+    def test_example_divisor_uses_the_world_names(self):
+        """examples 의 expect 는 범위의 인스턴스 이름을 쓴다. 0 을 포함하지 않는 타입의 필드로 나누면 근거가 필요 없다."""
+        f = Files().edit("wallet.goethe", "type Grams  is integer g, between 0 and 1000 inclusive",
+                         "type Grams  is integer g, between 1 and 1000 inclusive")
+        f.edit("vend.goethe", "expect: (m1.credit times 2) equals 2000",
+               "expect: (m1.weight divided by m1.weight rounded down to 1) equals 1")
+        vocab, feat, world = f.load()
+        self.assertEqual([p["code"] for p in closure(feat, vocab)], [])
+
+    def test_builtin_count_is_not_a_new_form_type(self):
+        """새 꼴에서 선언 없이 쓴 Count 는 한계가 없으므로 오류다(결정 109, 146)."""
+        errs = Files().edit("wallet.goethe", "  weight : Grams", "  weight : Count").errors()
+        self.assertEqual(codes(errs), ["type-limit"])
+        self.assertIn("Count", errs[0][1].message)
+        errs = Files().add("wallet.goethe", "\ndefine n(machine) : Count\n  is machine.credit - machine.price\n").errors()
+        self.assertEqual(codes(errs), ["type-limit"])
+        errs = Files().edit("wallet.goethe", "  weight : Grams", "  weight : integer").errors()
+        self.assertEqual(codes(errs), ["type-limit"])
+
+    def test_since_guard_needs_a_when(self):
+        """효과의 since guard 는 그 사건을 내보내는 행의 when 이 근거다. always 행이 내보내면 근거가 없다(결정 111의 2)."""
+        f = Files().edit("wallet.goethe", "effect: machine credit decreases by machine.credit",
+                         "effect: machine credit decreases by machine.credit since guard")
+        vocab, feat, world = f.load()
+        got = [(p["code"], p["params"]["reason"]) for p in closure(feat, vocab)]
+        self.assertEqual([c for c, _ in got], ["since-guard"])
+        self.assertIn("#3", got[0][1])
+        vocab, feat, _ = Files().edit("wallet.goethe", "effect: machine credit increases by 500",
+                                      "effect: machine credit increases by 500 since guard").load()
+        self.assertEqual(closure(feat, vocab), [])
+
+    def test_unit_mismatch_is_reported_once(self):
+        errs = Files().edit("wallet.goethe", "is larger of (machine.credit - machine.price) and 0",
+                            "is larger of (machine.credit - machine.weight) and 0").errors()
+        self.assertEqual(codes(errs), ["unit-mismatch"])
+
+    def test_effects_are_limited_on_the_bundle(self):
+        """한 필드에 닿는 효과는 더한 새 값 하나로 한계를 본다. 더하는 중간값에는 한계가 없다(결정 110, 135)."""
+        f = Files().add("wallet.goethe", "\nevent Big(machine)\n  effect: machine credit increases by 3000\n"
+                        "\nevent Back(machine)\n  effect: machine credit decreases by 3000\n")
+        f.edit("vend.goethe", "emitted  : CreditAdded, CreditCleared", "emitted  : CreditAdded, CreditCleared, Big, Back")
+        for emits in ("CreditAdded, Big, Back", "Back, CreditAdded, Big"):
+            g = Files()
+            g.texts = dict(f.texts)
+            g.edit("vend.goethe", "| Collecting | CreditAdded   |", f"| Collecting | {emits} |")
+            vocab, feat, world = g.load()
+            with self.subTest(emits=emits):
+                self.assertEqual(problems(vocab, feat, world), [])
+
+    def test_as_without_a_literal_is_a_question(self):
+        """리터럴이 없는 as(단위만 바꿔 붙임)도 판별 질문의 대상이다(결정 132). 값 전체에 1 을 더하고 뺀다."""
+        f = Files().edit("wallet.goethe", "is (machine.credit divided by 500 rounded down to 1) as pieces",
+                         "is (machine.credit divided by machine.price rounded down to 1 since Vend.I1) as pieces")
+        vocab, feat, _ = f.load()
+        ops = [m for m in mutants_with_operator(vocab, feat) if m[4] == "as"]
+        self.assertEqual([m[1] for m in ops], ["값 → 값 + 1", "값 → 값 - 1"])
+
+    def test_one_of_member_is_named(self):
+        errs = Files().edit("wallet.goethe", "type Pieces is integer pieces, between 0 and 6 inclusive",
+                            "type Pieces is integer pieces, one of 0, 2.5, 6").errors()
+        self.assertEqual(codes(errs), ["type-limit"])
+        self.assertIn("one of 의 값", errs[0][1].message)
+
+
+class Coverage(unittest.TestCase):
+    """독립 검토가 시험이 지키지 않는다고 짚은 곳(구간의 셈, 단위의 규칙, 자리 제한, 문장의 as 변이, 진단의 글)."""
+
+    def test_intervals(self):
+        """선언된 전체에서 한계 안이면 "type", 넘을 수 있으면 근거가 없다(결정 133)."""
+        cases = [("machine.credit divided by 7 rounded up to 100", "type"),       # 0~500
+                 ("machine.credit divided by 1 rounded up to 7", None),           # 3003 까지
+                 ("(machine.credit - 1500) times 2", None),                       # -3000~3000
+                 ("(machine.credit - 1500) times 1", None),                       # 아래로 넘음
+                 ("smaller of machine.credit and machine.price", "type"),
+                 ("smaller of (machine.credit - 1) and 5", None),                 # -1 까지
+                 ("remainder of machine.credit by 3001", "type"),                 # 0~3000
+                 ("remainder of machine.credit by 3002", None),                   # 0~3001
+                 ("larger of (machine.credit + 1) and 0", None),                  # 3001 까지
+                 ("smaller of half_credit(machine: machine) and 3000", "type"),   # 정의의 결과는 그 타입 안
+                 ("half_credit(machine: machine) + 1", None),                     # Won 의 위 3000 + 1
+                 ]
+        for body, want in cases:
+            with self.subTest(body=body):
+                vocab, feat, _ = Files().add("wallet.goethe", f"\ndefine probe(machine) : Won\n  is {body}\n").load()
+                self.assertEqual(vocab.defines["probe"]["basis"], want)
+                if want is None:
+                    self.assertIn("no-basis", [p["code"] for p in closure(feat, vocab)])
+
+    def test_unit_rules_beyond_add_and_times(self):
+        for src in ["(remainder of machine.credit by machine.weight) equals 0",
+                    "machine.credit between 0 and machine.weight inclusive",
+                    "(sum of m.credit for m in machines where (m.weight at most m.price)) at most 9000",
+                    "((count of Insert(machine)) + machine.credit) at most 9000"]:
+            with self.subTest(src=src):
+                errs = Files().always(f"  I9  for every machine in machines: {src}").errors()
+                self.assertEqual(codes(errs), ["unit-mismatch"])
+        errs = Files().edit("wallet.goethe", "type Grams  is integer g,", "type Grams  is integer 1abc,").errors()
+        self.assertEqual(codes(errs), ["type-limit"])
+
+    def test_where_is_checked_in_within_and_examples(self):
+        f = Files().edit("vend.goethe", "expect: (m1.credit times 2) equals 2000",
+                         "expect: (sum of m.credit for m in machines where whenever m.credit equals 0: "
+                         "m.price equals 0) equals 1000")
+        self.assertEqual(codes(f.errors()), ["construct-place"])
+
+    def test_statement_as_mutants(self):
+        vocab, feat, _ = Files().always("  I9  for every machine in machines: "
+                                        "((machine.credit divided by 500 rounded down to 1) as pieces) at most 6").load()
+        ops = [m for m in mutants_with_operator(vocab, feat) if m[4] == "as" and m[5] == "I9"]
+        self.assertEqual(len(ops), 2)
+
+    def test_omitted_dynamic_field_starts_at_zero(self):
+        """범위에 적지 않은 동적 필드는 0 으로 시작하고, 그 0 도 필드 타입의 한계 안이어야 한다."""
+        errs = Files().edit("wallet.goethe", "between 0 and 3000 inclusive, step 100",
+                            "between 100 and 3000 inclusive, step 100").errors()
+        self.assertEqual(codes(errs), ["world-field"])
+        self.assertIn("credit", errs[0][1].message)
+
+    def test_messages_of_new_parts(self):
+        with self.assertRaises(WDViolation) as cm:
+            value("machine.credit divided by machine.price rounded down to 1 since I1", price=0)
+        self.assertIn("0 으로 나눕니다", str(cm.exception))
+        vocab, feat, _ = Files().add("wallet.goethe", "\ndefine total(machine) : Won\n"
+                                     "  is sum of m.credit for m in machines\n").load()
+        msgs = [p["message"] for p in closure(feat, vocab) if p["code"] == "no-basis"]
+        self.assertTrue(any("타입으로 정할 수 없음" in m for m in msgs), msgs)
+
+
 if __name__ == "__main__":
     unittest.main()

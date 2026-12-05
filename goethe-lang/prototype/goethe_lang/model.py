@@ -307,7 +307,10 @@ class Model:
             raise self.place(err, self.define_at(d))
 
     def _defined(self, name, d, ent, st, v):
-        env = {d["params"][0]: ent} if d["params"] else {}
+        if len(d["params"]) > 1:     # 새 꼴의 매개변수 여럿: ent 는 매개변수마다의 개체의 짝이다(explore.define_args)
+            env = dict(zip(d["params"], ent))
+        else:
+            env = {d["params"][0]: ent} if d["params"] else {}
         if self.memo is None:
             check_stored(d, name, ev(d["expr"], env, v))
             return
@@ -419,7 +422,7 @@ class Model:
         # 내보냄 목록을 차례대로 펼치고, 내보낸 사건마다 그 사건이 낳은 갱신(어휘의 효과)을 같은 환경에서 셈한다.
         # 갱신 묶음의 값은 모두 이전 상태(v)로 셈하고 같은 칸에 닿는 양은 더한다. 지금 문법의 '0 아래로 내려가지
         # 않음'은 지금처럼 더하는 차례마다 본다(결정 140: 단계 안에서는 옛 문법의 판정을 바꾸지 않는다)
-        em = []
+        em, limits = [], {}
         for j, e in enumerate(t.emits):
             if e.foreach is not None and e.foreach[1] is None:
                 raise GoetheError("per-line-list", {"file": rel(self.f.path) if self.f.path else None, "role": "feature",
@@ -444,11 +447,13 @@ class Model:
                     i = self.didx[(u.entity, target[1], u.field)]
                     rs[i] += (1 if u.op == "+" else -1) * amount   # 수가 아닌 양의 오류도 지금과 같게 곱으로 셈한다
                     ty = self.vocab.types.get(self.vocab.field_types.get((u.entity, u.field)))
-                    if ty is not None and not ty.lo <= rs[i] <= ty.hi:   # 새 꼴: 필드 타입의 한계(결정 109, 135)
-                        raise WDViolation("limit", what=f"{u.entity}({target[1]}).{u.field}", value=rs[i],
-                                          type=ty.name, lo=ty.lo, hi=ty.hi)
-                    if ty is None and rs[i] < 0:
+                    if ty is not None:   # 새 꼴: 갱신 묶음의 새 값을 본다. 더하는 중간값에는 한계가 없다(결정 109, 110, 135)
+                        limits.setdefault(i, (f"{u.entity}({target[1]}).{u.field}", ty))
+                    elif rs[i] < 0:
                         raise WDViolation("field", kind=u.entity, id=target[1], field=u.field)
+        for i, (what, ty) in limits.items():
+            if not ty.lo <= rs[i] <= ty.hi:
+                raise WDViolation("limit", what=what, value=rs[i], type=ty.name, lo=ty.lo, hi=ty.hi)
         return Res((tuple(os_), tuple(rs), tuple(cs)), em, t.id, "transition", None)
 
 

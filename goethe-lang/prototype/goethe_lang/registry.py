@@ -205,7 +205,8 @@ guide("if-broken", "`깨졌을 때의 동작(if broken)이 없습니다`", "가�
 guide("no-exit", "`머물 수 있다고 선언하지 않은 상태 …`", "머물 수 없는 상태에 타이머와 기한이 없다.",
       ["그 상태를 `resting`에 넣을지, 타이머와 `within` 문장이 필요한지 판단해 고친다.", "판단할 수 없으면 묻는다."],
       ["move-out"], "conditional")
-guide("sub-basis", "`뺄셈에 since 근거가 없습니다`, `정의 …: 근거 … 이(가) 없습니다`, `… since 근거가 없습니다`",
+guide("sub-basis", "`뺄셈에 since 근거가 없습니다`, `정의 …: 근거 … 이(가) 없습니다`, `… since 근거가 없습니다`, "
+      "`since guard …`",
       "어휘의 뺄셈이나 새 꼴의 담는 자리와 나눗셈이 기댈 근거가 없다.",
       ["어휘가 근거로 가리킨 문장을 이 기능에 쓴다.",
        "어휘에 `since`가 없으면 확정받지 않은 글로 어휘를 고치지 않고 사람에게 알린다.",
@@ -322,7 +323,10 @@ entry("expr-syntax", "error", "오류", "식을 해석하지 못했습니다 ({r
              "need-paren": "괄호가 필요함. 다른 연산을 섞거나 비교를 산술·and 와 섞을 때는 괄호로 묶음",
              "fraction": "정수가 아닌 수 {text}. 식의 수와 반올림 단위는 정수임",
              "direction": "반올림 방향(down, up, toward zero, half up, half even)이 필요함",
-             "positional": "{name} 의 인자에 이름이 필요함. '{name}(<매개변수>: <식>)' 꼴로 씀"})
+             "positional": "{name} 의 인자에 이름이 필요함. '{name}(<매개변수>: <식>)' 꼴로 씀",
+             "round-unit": "반올림 단위 {n} 은(는) 1 이상이어야 함",
+             "need-condition": "조건이 필요함. 이 자리에는 비교, 술어, and, not 을 씀",
+             "need-number": "수가 필요함. 조건은 산술이나 비교의 항이 될 수 없음"})
 entry("construct-place", "error", "오류",
       "{construct} 은(는) {place} 에 쓸 수 없습니다. 쓸 수 있는 자리는 always 문장, within 문장의 조건, "
       "examples 의 expect 입니다", "construct-place", "syntax",
@@ -410,7 +414,9 @@ entry("type-limit", "error", "오류", "타입 {name}: {reason}", "human-file", 
              "order": "아래 한계 {lo} 이(가) 위 한계 {hi} 보다 큽니다",
              "form": "한계 {text!r} 을(를) 해석하지 못했습니다. at least, at most, between … and … inclusive, step, "
                      "one of 만 쓸 수 있습니다",
-             "lower": "아래 한계", "upper": "위 한계"})
+             "builtin": "새 꼴에서는 선언하지 않은 기본 타입 {name} 을(를) 쓸 수 없습니다. 한계가 있는 수 타입을 "
+                        "선언해 씁니다",
+             "lower": "아래 한계", "upper": "위 한계", "member": "one of 의 값"})
 entry("call-args", "error", "오류", "{name} 을(를) 부르는 인자가 맞지 않습니다: {reason}", "names", "syntax",
       parts={"unknown": "{arg} 은(는) {name} 의 매개변수가 아닙니다. 매개변수는 {params} 입니다",
              "twice": "인자 {arg} 이(가) 두 번 있습니다",
@@ -419,6 +425,7 @@ entry("unit-mismatch", "error", "오류", "단위가 맞지 않습니다: {reaso
       parts={"add": "{op} 의 양쪽 단위가 {a} 와(과) {b} 로 다릅니다. 더하기, 빼기, 견주기는 같은 단위끼리만 합니다",
              "times": "{op} 의 양쪽에 단위 {a} 와(과) {b} 이(가) 있습니다. 결과의 단위를 as <단위> 로 적어야 합니다",
              "store": "{what} 은(는) {want} 인데 식의 단위는 {got} 입니다",
+             "condition": "{text} 은(는) 수입니다. 조건 자리에는 비교나 술어를 씁니다",
              "none": "단위 없음"})
 entry("zero-divisor", "error", "오류", "{where}: 리터럴 0 으로 나눕니다({op})", "expr", "syntax")
 
@@ -499,10 +506,10 @@ entry("no-basis", "error", "오류", "{where}: {reason}", "sub-basis",
       parts={"define": "결과가 {type} 의 한계 {lo}~{hi} 를 넘을 수 있는데 since 근거가 없습니다(식의 범위 {range})",
              "divisor": "나누는 수 {text} 이(가) 0 일 수 있는데 since 근거가 없습니다",
              "unknown-range": "타입으로 정할 수 없음"})
-entry("since-unknown", "error", "오류", "{where}: 근거 {ref} 이(가) 이 기능에 없습니다", "references")
-entry("since-guard", "error", "오류",
-      "{where}: since guard 를 쓸 수 없는 자리입니다. 지금 since guard 는 어휘의 효과에만 씁니다(그 사건을 내보내는 행의 when)",
-      "references")
+entry("since-unknown", "error", "오류", "{where}: 근거 {ref} 이(가) 이 기능에 없습니다", "sub-basis")
+entry("since-guard", "error", "오류", "{where}: {reason}", "sub-basis",
+      parts={"place": "since guard 를 쓸 수 없는 자리입니다. 지금 since guard 는 어휘의 효과에만 씁니다(그 사건을 내보내는 행의 when)",
+             "always": "since guard 의 근거가 될 when 이 없습니다. {event} 을(를) 내보내는 lifecycle #{rid} 에 when 조건이 없습니다"})
 
 
 # ───────────────────────── 구역: explore (유한 범위 탐색, check [2/4]) ─────────────────────────

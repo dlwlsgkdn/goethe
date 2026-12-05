@@ -61,16 +61,23 @@
       },
       "trace": null,
       "params": {
-        "where": "정의 guarded"
+        "where": "정의 guarded",
+        "reason": "since guard 를 쓸 수 없는 자리입니다. 지금 since guard 는 어휘의 효과에만 씁니다(그 사건을 내보내는 행의 when)"
       },
       "repairs": {
         "allowed": [
-          "이름의 오타를 고치거나 `observes`에 사건을 더한다.",
-          "근거로 든 번호를 실제 문장의 번호로 고친다."
+          "어휘가 근거로 가리킨 문장을 이 기능에 쓴다.",
+          "어휘에 `since`가 없으면 확정받지 않은 글로 어휘를 고치지 않고 사람에게 알린다.",
+          "고칠 문장은 초안으로 내어 확정을 받는다(2절)."
         ],
-        "forbidden": []
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
       },
-      "ask_human": "never"
+      "ask_human": "conditional"
     },
     {
       "code": "sub-unknown-basis",
@@ -129,12 +136,18 @@
       },
       "repairs": {
         "allowed": [
-          "이름의 오타를 고치거나 `observes`에 사건을 더한다.",
-          "근거로 든 번호를 실제 문장의 번호로 고친다."
+          "어휘가 근거로 가리킨 문장을 이 기능에 쓴다.",
+          "어휘에 `since`가 없으면 확정받지 않은 글로 어휘를 고치지 않고 사람에게 알린다.",
+          "고칠 문장은 초안으로 내어 확정을 받는다(2절)."
         ],
-        "forbidden": []
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
       },
-      "ask_human": "never"
+      "ask_human": "conditional"
     },
     {
       "code": "no-basis",
@@ -370,16 +383,23 @@
         },
         "trace": null,
         "params": {
-          "where": "정의 guarded"
+          "where": "정의 guarded",
+          "reason": "since guard 를 쓸 수 없는 자리입니다. 지금 since guard 는 어휘의 효과에만 씁니다(그 사건을 내보내는 행의 when)"
         },
         "repairs": {
           "allowed": [
-            "이름의 오타를 고치거나 `observes`에 사건을 더한다.",
-            "근거로 든 번호를 실제 문장의 번호로 고친다."
+            "어휘가 근거로 가리킨 문장을 이 기능에 쓴다.",
+            "어휘에 `since`가 없으면 확정받지 않은 글로 어휘를 고치지 않고 사람에게 알린다.",
+            "고칠 문장은 초안으로 내어 확정을 받는다(2절)."
           ],
-          "forbidden": []
+          "forbidden": [
+            {
+              "id": "edit-human-files",
+              "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+            }
+          ]
         },
-        "ask_human": "never"
+        "ask_human": "conditional"
       },
       {
         "code": "sub-unknown-basis",
@@ -438,12 +458,18 @@
         },
         "repairs": {
           "allowed": [
-            "이름의 오타를 고치거나 `observes`에 사건을 더한다.",
-            "근거로 든 번호를 실제 문장의 번호로 고친다."
+            "어휘가 근거로 가리킨 문장을 이 기능에 쓴다.",
+            "어휘에 `since`가 없으면 확정받지 않은 글로 어휘를 고치지 않고 사람에게 알린다.",
+            "고칠 문장은 초안으로 내어 확정을 받는다(2절)."
           ],
-          "forbidden": []
+          "forbidden": [
+            {
+              "id": "edit-human-files",
+              "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+            }
+          ]
         },
-        "ask_human": "never"
+        "ask_human": "conditional"
       },
       {
         "code": "no-basis",
