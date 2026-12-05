@@ -23,6 +23,7 @@ from .ir import walk
 from .registry import diag, part
 
 LIT, ANY, NEEDAS = "<lit>", "<any>", "<as>"
+BOOL, VALUE = "<bool>", "<value>"     # 조건(yes or no 의 정의), 수가 아닌 값(열거, 참조, 목록의 필드)
 
 
 def rel(path):
@@ -69,7 +70,8 @@ def places(vocab, feat, world=None):
     if world is not None:
         names = {i: k for k, recs in world.ents.items() for i in recs}
     for x in feat.examples:
-        out.append(((x, "expect"), dict(names), dict(fat, section="examples", statement=x["id"], line=x.get("line")),
+        out.append(((x, "expect"), dict(names), dict(fat, section="examples", statement=x["id"],
+                                                     line=x.get("expect_line") or x.get("line")),
                     f"examples {x['id']}"))
     return out
 
@@ -184,13 +186,20 @@ class Units:
         self.u(e, env)
 
     def cond(self, e, env):
-        """조건 자리. 수(필드, 산술, 수를 내는 정의)를 쓰면 오류다(부록의 cond). 파서가 가르지 못한 경로와 호출을 본다."""
-        if self.u(e, env) != ANY:
-            raise self.bad("condition", text=show(e))
+        """조건 자리. 수(필드, 산술, 수를 내는 정의)나 수가 아닌 값(열거 필드)을 쓰면 오류다(부록의 cond).
+        파서가 꼴로 가르지 못한 경로와 호출을 본다."""
+        if self.u(e, env) not in (ANY, BOOL):
+            raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "condition", text=show(e)))
+
+    def num(self, x, e):
+        """산술의 항과 담는 자리: 조건이나 수가 아닌 값이면 오류다."""
+        if x in (BOOL, VALUE):
+            raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "number", text=show(e)))
+        return x
 
     def store(self, e, env, want, what):
         """담는 자리(정의의 결과, 효과가 바꾸는 필드). 리터럴은 담는 자리의 단위를 받는다(결정 131)."""
-        got = self.u(e, env)
+        got = self.num(self.u(e, env), e)
         if got in (LIT, ANY) or got == want:
             return
         raise self.bad("store", what=what, want=show_unit(want), got=show_unit(got))
@@ -209,6 +218,8 @@ class Units:
         if owner is None:
             return ANY
         sp = self.v.entities[owner].spec(e[2])
+        if sp is not None and sp[0] in ("enum", "ref", "list"):
+            return VALUE
         if sp is None or sp[0] != "num":
             return ANY
         ty = self.v.types.get(self.v.field_types.get((owner, e[2])))
@@ -244,23 +255,25 @@ class Units:
                 self.u(a, env)
             if d is None or not d.get("result"):
                 return ANY
+            if " ".join(d["result"].split()) == "yes or no":
+                return BOOL
             ty = self.v.types.get(d["result"].split(",")[0].strip())
             if ty is not None:
                 return ty.unit
             return None if d["result"].split(",")[0].strip() in self.v.numeric else ANY
         if k == "bin":
-            return self.same(self.u(e[2], env), self.u(e[3], env), "+" if e[1] == "+" else "-")
+            return self.same(self.n(e[2], env), self.n(e[3], env), "+" if e[1] == "+" else "-")
         if k in ("larger", "smaller"):
-            return self.same(self.u(e[1], env), self.u(e[2], env), OPS[k])
+            return self.same(self.n(e[1], env), self.n(e[2], env), OPS[k])
         if k == "times":
-            return self.product(self.u(e[1], env), self.u(e[2], env), "times", in_as)
+            return self.product(self.n(e[1], env), self.n(e[2], env), "times", in_as)
         if k == "div":
-            a, b = self.u(e[1], env), self.u(e[2], env)
+            a, b = self.n(e[1], env), self.n(e[2], env)
             if a not in (None, LIT, ANY) and a == b:
                 return None      # 같은 단위끼리 나누면 단위 없는 수다
             return self.product(a, b, "divided by", in_as)
         if k == "rem":
-            a, b = self.u(e[1], env), self.u(e[2], env)
+            a, b = self.n(e[1], env), self.n(e[2], env)
             if ANY in (a, b) or b in (None, LIT):
                 return a
             if a == LIT:
@@ -269,7 +282,7 @@ class Units:
                 raise self.bad("add", op="remainder of", a=show_unit(a), b=show_unit(b))
             return a
         if k == "as":
-            self.u(e[1], env, in_as=True)
+            self.num(self.u(e[1], env, in_as=True), e[1])
             return e[2]
         if k == "since":
             return self.u(e[1], env, in_as)
@@ -277,16 +290,19 @@ class Units:
             env2 = dict(env, **{e[2]: self.coll_entity(e[3], env)})
             if e[4] is not None:
                 self.cond(e[4], env2)
-            return self.u(e[1], env2)
+            return self.n(e[1], env2)
         if k == "count":
             return None
         if k == "cmp":
-            self.same(self.u(e[2], env), self.u(e[3], env), e[1])
+            a, b = self.u(e[2], env), self.u(e[3], env)
+            if e[1] in ("is", "is not", "equals") and VALUE in (a, b):
+                return ANY       # 열거와 참조의 값은 같은지만 견준다
+            self.same(self.num(a, e[2]), self.num(b, e[3]), e[1])
             return ANY
         if k == "between":
-            x = self.u(e[1], env)
-            self.same(x, self.u(e[2], env), "between")
-            self.same(x, self.u(e[3], env), "between")
+            x = self.n(e[1], env)
+            self.same(x, self.n(e[2], env), "between")
+            self.same(x, self.n(e[3], env), "between")
             return ANY
         if k in ("forall", "forsome"):
             self.cond(e[3], dict(env, **{e[1]: self.coll_entity(e[2], env)}))
@@ -302,6 +318,10 @@ class Units:
             self.u(e[1], env)
             return ANY
         return ANY
+
+    def n(self, e, env):
+        """수 자리의 항의 단위."""
+        return self.num(self.u(e, env), e)
 
     def product(self, a, b, op, in_as):
         """곱하기와 나누기: 한쪽에 단위가 없으면 다른 쪽의 단위를 이어받는다. 둘 다 단위면 as 가 있어야 한다."""
@@ -384,6 +404,8 @@ def show(e):
         return e[1]
     if e[0] == "field":
         return f"{show(e[1])}.{e[2]}"
+    if e[0] == "call":
+        return f"{e[1]}(…)"
     return "식"
 
 

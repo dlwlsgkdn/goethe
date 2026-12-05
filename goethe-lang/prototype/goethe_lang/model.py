@@ -307,7 +307,7 @@ class Model:
             raise self.place(err, self.define_at(d))
 
     def _defined(self, name, d, ent, st, v):
-        if len(d["params"]) > 1:     # 새 꼴의 매개변수 여럿: ent 는 매개변수마다의 개체의 짝이다(explore.define_args)
+        if self.vocab.grammar == 2 and len(d["params"]) > 1:   # 새 꼴의 매개변수 여럿: ent 는 개체의 짝(explore.define_args)
             env = dict(zip(d["params"], ent))
         else:
             env = {d["params"][0]: ent} if d["params"] else {}

@@ -462,28 +462,77 @@ class Review(unittest.TestCase):
         self.assertEqual((call[0], call[3]), ("call", ["left", "right"]))
         self.assertEqual(call[2][0][0], "since")
 
+    def kind_error(self, src):
+        errs = Files().always(f"  I9  for every machine in machines: {src}").errors()
+        self.assertEqual(codes(errs), ["expr-kind"])
+        return errs[0][1]
+
     def test_conditions_and_numbers_are_kept_apart(self):
-        """조건 자리에 수를, 수 자리에 조건을 쓰면 오류다(부록의 cond 와 expr)."""
-        for src, why in [("machine.credit + 500", "need-condition"),
-                         ("(machine.credit - 2500)", "need-condition"),
-                         ("((machine.credit at most 1) times 2) equals 2", "need-number"),
-                         ("(larger of (machine.credit at most 1) and 0) equals 0", "need-number")]:
+        """조건 자리에 수를, 수 자리에 조건을 쓰면 오류다(부록의 cond 와 expr). 꼴로 가를 수 있는 것은 파서가,
+        경로와 정의의 호출은 단위의 검사가 같은 코드(expr-kind)로 본다."""
+        for src, want in [("machine.credit + 500", "condition"),
+                          ("(machine.credit - 2500)", "condition"),
+                          ("((machine.credit at most 1) times 2) equals 2", "number"),
+                          ("(larger of (machine.credit at most 1) and 0) equals 0", "number"),
+                          ("(machine.credit at most 1) and (machine.price)", "condition"),
+                          ("not (machine.credit)", "condition"),
+                          ("half_credit(machine: machine)", "condition"),
+                          ("machine.state", "condition"),
+                          ("(sum of m.credit for m in machines where m.price) at most 9000", "condition"),
+                          ("(machine.state divided by 2 rounded down to 1) equals 0", "number"),
+                          ("(larger of machine.state and 3) equals 0", "number"),
+                          ("machine.state at most 3", "number")]:
             with self.subTest(src=src):
-                self.assertEqual(self.statement_error(src), why)
+                d = self.kind_error(src)
+                self.assertIn("조건이 아닙니다" if want == "condition" else "수가 아닙니다", d.message)
+        self.assertIn("half_credit(…)", self.kind_error("half_credit(machine: machine)").message)
         errs = Files().edit("wallet.goethe", "effect: machine credit increases by 500",
                             "effect: machine credit increases by (machine.credit at most 2500)").errors()
-        self.assertEqual(codes(errs), ["expr-syntax"])
-        self.assertEqual(errs[0][1].params["why"], "need-number")
-        # 경로와 수를 내는 정의는 파서가 가르지 못하므로 단위의 검사가 본다
-        for src in ["(machine.credit at most 1) and (machine.price)", "not (machine.credit)",
-                    "half_credit(machine: machine)", "(sum of m.credit for m in machines where m.price) at most 9000"]:
-            with self.subTest(src=src):
-                errs = Files().always(f"  I9  for every machine in machines: {src}").errors()
-                self.assertEqual(codes(errs), ["unit-mismatch"])
+        self.assertEqual(codes(errs), ["expr-kind"])
         errs = Files().edit("vend.goethe", "| (machine.credit + 500) at most 3000       |",
                             "| machine.credit |").edit("vend.goethe", "| not ((machine.credit + 500) at most 3000) |",
                                                        "| not (machine.credit) |").errors()
-        self.assertEqual(codes(errs), ["unit-mismatch", "unit-mismatch"])
+        self.assertEqual(codes(errs), ["expr-kind", "expr-kind"])
+        # 예시의 expect 의 오류는 expect 줄을 가리킨다
+        errs = Files().edit("vend.goethe", "expect: (m1.credit times 2) equals 2000", "expect: m1.credit").errors()
+        self.assertEqual(codes(errs), ["expr-kind"])
+        self.assertEqual(errs[0][1].at["line"], 48)
+
+    def test_yes_or_no_define_is_a_condition(self):
+        """결과가 yes or no 인 정의는 조건이다. 조건 자리에는 쓰고, 산술의 항이나 담는 자리에는 쓰지 못한다."""
+        rich = "\ndefine is_rich(machine) : yes or no\n  is machine.credit at least 1000\n"
+        Files().add("wallet.goethe", rich).always("  I9  for every machine in machines: "
+                                                  "whenever is_rich(machine: machine): machine.credit at least 1000").load()
+        for src in ["(is_rich(machine: machine) + 1) at most 3", "is_rich(machine: machine) at most 1",
+                    "(is_rich(machine: machine) times 5) at most 5"]:
+            with self.subTest(src=src):
+                errs = Files().add("wallet.goethe", rich).always(f"  I9  for every machine in machines: {src}").errors()
+                self.assertEqual(codes(errs), ["expr-kind"])
+        errs = Files().add("wallet.goethe", rich).edit(
+            "wallet.goethe", "effect: machine credit increases by 500",
+            "effect: machine credit increases by (is_rich(machine: machine) times 500)").errors()
+        self.assertEqual(codes(errs), ["expr-kind"])
+
+    def test_enum_fields_compare_by_name(self):
+        Files().always("  I9  for every machine in machines: machine.state is not Idle",
+                       "  I10 for every machine in machines: (machine.state is one of Idle) and (machine.credit equals 0)").load()
+
+    def test_old_form_two_parameter_define_is_unchanged(self):
+        """옛 꼴의 매개변수 여럿인 정의는 지금처럼 첫 매개변수만 묶어 탐색한다(결정 140)."""
+        work = tempfile.mkdtemp(prefix="goethe-c37-")
+        self.addCleanup(shutil.rmtree, work, True)
+        for fn in ("commerce.goethe", "small.world", "place_order.goethe"):
+            shutil.copy(os.path.join(conformance.PROTOTYPE, fn), work)
+        path = os.path.join(work, "commerce.goethe")
+        with open(path, encoding="utf-8") as fh:
+            t = fh.read()
+        assert "\ndefine line_fits" in t
+        t = t.replace("\ndefine line_fits", "\ndefine spare(stock, line) : Count\n  is stock.on_hand - stock.reserved\n"
+                      "  since PlaceOrder.I1\n\ndefine line_fits", 1)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(t)
+        vocab, feat, world = syntax.load(os.path.join(work, "place_order.goethe"))
+        self.assertNotIn("negative", problems(vocab, feat, world))
 
     def test_define_with_two_parameters_is_explored(self):
         """매개변수가 둘인 정의도 탐색이 범위의 개체를 짝지어 결과 타입의 한계를 본다."""
@@ -573,10 +622,14 @@ class Coverage(unittest.TestCase):
                  ("machine.credit divided by 1 rounded up to 7", None),           # 3003 까지
                  ("(machine.credit - 1500) times 2", None),                       # -3000~3000
                  ("(machine.credit - 1500) times 1", None),                       # 아래로 넘음
+                 ("(1500 - machine.credit) times (0 - 1)", None),                 # -1500~1500: 음수끼리의 곱
+                 ("((3000 - machine.credit) times (0 - 1)) + 3000", "type"),      # 0~3000
                  ("smaller of machine.credit and machine.price", "type"),
                  ("smaller of (machine.credit - 1) and 5", None),                 # -1 까지
                  ("remainder of machine.credit by 3001", "type"),                 # 0~3000
                  ("remainder of machine.credit by 3002", None),                   # 0~3001
+                 ("remainder of machine.credit by (machine.price + 2)", None),    # 나누는 수 2~3002 → 0~3001
+                 ("remainder of machine.credit by (machine.price + 1)", "type"),  # 1~3001 → 0~3000
                  ("larger of (machine.credit + 1) and 0", None),                  # 3001 까지
                  ("smaller of half_credit(machine: machine) and 3000", "type"),   # 정의의 결과는 그 타입 안
                  ("half_credit(machine: machine) + 1", None),                     # Won 의 위 3000 + 1
@@ -591,6 +644,7 @@ class Coverage(unittest.TestCase):
     def test_unit_rules_beyond_add_and_times(self):
         for src in ["(remainder of machine.credit by machine.weight) equals 0",
                     "machine.credit between 0 and machine.weight inclusive",
+                    "machine.credit between machine.weight and 3000 inclusive",
                     "(sum of m.credit for m in machines where (m.weight at most m.price)) at most 9000",
                     "((count of Insert(machine)) + machine.credit) at most 9000"]:
             with self.subTest(src=src):
@@ -598,6 +652,23 @@ class Coverage(unittest.TestCase):
                 self.assertEqual(codes(errs), ["unit-mismatch"])
         errs = Files().edit("wallet.goethe", "type Grams  is integer g,", "type Grams  is integer 1abc,").errors()
         self.assertEqual(codes(errs), ["type-limit"])
+
+    def test_since_inside_as_is_a_basis(self):
+        vocab, _, _ = Files().edit("wallet.goethe", "is (machine.credit divided by 500 rounded down to 1) as pieces",
+                                   "is ((machine.credit divided by 499 rounded down to 1) since Vend.I1) as pieces").load()
+        self.assertEqual(vocab.defines["coins"]["basis"], "since")
+
+    def test_one_of_in_any_order(self):
+        vocab, _, _ = Files().edit("wallet.goethe", "type Pieces is integer pieces, between 0 and 6 inclusive",
+                                   "type Pieces is integer pieces, one of 6, 0, 2").load()
+        self.assertEqual((vocab.types["Pieces"].lo, vocab.types["Pieces"].hi), (0, 6))
+
+    def test_where_is_checked_in_within(self):
+        f = Files().edit("vend.goethe", "within\n  none",
+                         "within\n  W1  within 1 minutes of Insert(machine): "
+                         "(sum of m.credit for m in machines where whenever m.credit equals 0: m.price equals 0) "
+                         "at least 0\n      requires checked")
+        self.assertEqual(codes(f.errors()), ["construct-place"])
 
     def test_where_is_checked_in_within_and_examples(self):
         f = Files().edit("vend.goethe", "expect: (m1.credit times 2) equals 2000",
