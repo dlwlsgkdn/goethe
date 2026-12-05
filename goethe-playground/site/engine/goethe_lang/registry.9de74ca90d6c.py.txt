@@ -427,7 +427,10 @@ entry("unit-mismatch", "error", "오류", "단위가 맞지 않습니다: {reaso
 entry("expr-kind", "error", "오류", "식의 종류가 맞지 않습니다: {reason}", "expr", "syntax",
       parts={"condition": "{text} 은(는) 조건이 아닙니다. 이 자리(표의 when, 문장, where, and·not·whenever 의 항)에는 "
                           "비교, 술어, and, not 을 씁니다",
-             "number": "{text} 은(는) 수가 아닙니다. 산술의 항, 비교의 양쪽, 담는 자리에는 수를 씁니다"})
+             "number": "{text} 은(는) 수가 아닙니다. 산술의 항, 크기를 견주는 비교(at most 따위)의 양쪽, 담는 자리에는 "
+                       "수를 씁니다",
+             "compare": "{a} 와(과) {b} 은(는) 종류가 달라 견줄 수 없습니다. equals 와 is not 은 같은 종류끼리 씁니다",
+             "oneof": "{text} 은(는) 열거 값이 아닙니다. is one of 는 열거 필드에 씁니다"})
 entry("zero-divisor", "error", "오류", "{where}: 리터럴 0 으로 나눕니다({op})", "expr", "syntax")
 
 
