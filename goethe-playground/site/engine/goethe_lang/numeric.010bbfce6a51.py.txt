@@ -235,6 +235,9 @@ class Units:
     def entity(self, e, env):
         if e[0] == "var":
             return env.get(e[1])
+        if e[0] == "call":      # 결과 타입이 엔티티인 정의의 호출
+            res = self.v.defines.get(e[1], {}).get("result") or ""
+            return res.strip() if res.strip() in self.v.entities else None
         if e[0] == "field":
             owner = self.entity(e[1], env)
             sp = self.v.entities[owner].spec(e[2]) if owner else None
@@ -271,7 +274,9 @@ class Units:
                 p = d["params"][i] if d is not None and i < len(d["params"]) else None
                 want = self.v.names.lookups.get(p) if p else None
                 ent = self.entity(a, env)
-                known = a[0] == "field" and self.entity(a[1], env) is not None   # 주인을 아는 필드는 참조인지 안다
+                # 주인을 아는 필드와 결과 타입을 적은 호출은 개체를 가리키는지 안다
+                known = ((a[0] == "field" and self.entity(a[1], env) is not None)
+                         or (a[0] == "call" and bool(self.v.defines.get(a[1], {}).get("result"))))
                 if want and (got not in (ANY, VALUE) or ent not in (None, want) or (known and ent is None)):
                     # 엔티티 매개변수에는 그 엔티티를 가리키는 값을 준다(수, 조건, 열거, 다른 엔티티는 오류)
                     raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "argument", name=e[1], param=p,
@@ -281,7 +286,7 @@ class Units:
             res = d["result"].split(",")[0].strip()
             if " ".join(d["result"].split()) == "yes or no" or res in self.v.bool_types:
                 return BOOL
-            if d["result"].startswith("one of") or res in self.v.enum_types:
+            if " ".join(d["result"].split()).startswith("one of") or res in self.v.enum_types:
                 return ENUM
             ty = self.v.types.get(d["result"].split(",")[0].strip())
             if ty is not None:
