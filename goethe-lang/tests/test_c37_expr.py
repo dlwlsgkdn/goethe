@@ -611,6 +611,31 @@ class Review(unittest.TestCase):
         self.assertIn("Item 개체", base().add("wallet.goethe", "\ndefine it(machine) : Item\n  is machine.state\n")
                       .errors()[0][1].message)
 
+    def test_kinds_after_fifth_review(self):
+        """다섯째 검토: 결과의 one  of, 근거를 붙인 인자, 조회(<엔티티> of <경로>), 필드의 one  of, 결과의 꼬리."""
+        extra = ("\nentity Item\n  sku : Sku\n  maker : one  of Acme, Bolt\n"
+                 "\ndefine rich(machine) : yes or no\n  is machine.credit at least 1000\n"
+                 "\ndefine itemok(item) : yes or no\n  is item.maker equals Acme\n"
+                 "\ndefine b(machine) : Item, at least 1\n  is machine.best\n")
+        fields = "  weight : Grams\n  best   : Item\n  label  : Sku"
+        base = lambda: (Files().add("wallet.goethe", extra).edit("wallet.goethe", "  weight : Grams", fields)
+                        .edit("small.world", "weight 200", "weight 200, best i1, label s1")
+                        .add("small.world", "  item i1: sku s1, maker Acme\n"))
+        for src in ["itemok(item: b(machine: machine))", "machine.best.maker is one of Acme",
+                    "machine.best.maker equals Bolt"]:
+            with self.subTest(src=src):
+                base().always(f"  I9  for every machine in machines: {src}").load()
+        for src in ["rich(machine: b(machine: machine) since Vend.I1)", "rich(machine: machine.best since Vend.I1)",
+                    "itemok(item: machine since Vend.I1)", "itemok(item: machine of machine.label)",
+                    "(machine of machine.label) equals Acme", "machine.best.maker equals 3"]:
+            with self.subTest(src=src):
+                errs = base().always(f"  I9  for every machine in machines: {src}").errors()
+                self.assertEqual(codes(errs), ["expr-kind"])
+        for body in ["define p3(machine) : one  of Idle, Collecting\n  is machine.best\n",
+                     "define own3(item) : Item\n  is machine of item.sku\n"]:
+            with self.subTest(body=body):
+                self.assertEqual(codes(base().add("wallet.goethe", "\n" + body).errors()), ["define-result"])
+
     def test_old_form_two_parameter_define_is_unchanged(self):
         """옛 꼴의 매개변수 여럿인 정의는 지금처럼 첫 매개변수만 묶어 탐색한다(결정 140)."""
         work = tempfile.mkdtemp(prefix="goethe-c37-")
