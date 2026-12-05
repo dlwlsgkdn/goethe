@@ -171,7 +171,9 @@ class OldGrammarExpansion(unittest.TestCase):
 def case_features(case_dir, work):
     """적합성 사례 하나의 폴더를 실행기처럼 꾸미고, 그 명령이 읽는 기능 파일마다 (기능 경로, 범위 경로 또는 None)."""
     conformance.copy_prototype(work)
-    assert not conformance.place_inputs(case_dir, GOETHE_LANG, work)
+    problems = conformance.place_inputs(case_dir, GOETHE_LANG, work)
+    if problems:
+        raise AssertionError(problems)
     (cmd,) = conformance.command_lines(os.path.join(case_dir, "cmd"))
     words = shlex.split(cmd)
     world = words[words.index("--world") + 1] if "--world" in words else None
@@ -263,7 +265,13 @@ class JudgedOnTheCoreForm(unittest.TestCase):
         m = Model(vocab, feat, world)
         rep = explore(m, 20000)
         rep["reached"].pop("9")
-        self.assertEqual([p["code"] for p in exploration_problems(m, rep)], ["vacuous"])
+        feat.rows = []     # 표면의 행을 지워도 읽지 않은 행을 펼친 꼴에서 찾는다
+        self.assertEqual([(p["code"], p["location"]["row"]) for p in exploration_problems(m, rep)], [("vacuous", "9")])
+        # 펼친 꼴에서 9행을 빼면 읽지 않은 행으로 보이지 않는다
+        nine = [t for t in m.core.transitions if t.id == "9"][0]
+        m.core.entries.remove(nine)
+        m.core._index()
+        self.assertEqual(exploration_problems(m, rep), [])
 
 
 class SimultaneousUpdates(unittest.TestCase):

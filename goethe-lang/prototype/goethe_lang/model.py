@@ -399,7 +399,7 @@ class Model:
                     except GoetheError as err:      # 어휘의 그 효과 줄에 자리를 둔다(발견 13)
                         raise self.place(err, dict(self.define_at({}), line=getattr(u.text, "no", None)))
                     i = self.didx[(u.entity, target[1], u.field)]
-                    rs[i] += amount if u.op == "+" else -amount
+                    rs[i] += (1 if u.op == "+" else -1) * amount   # 수가 아닌 양의 오류도 지금과 같게 곱으로 셈한다
                     if rs[i] < 0:
                         raise WDViolation("field", kind=u.entity, id=target[1], field=u.field)
         return Res((tuple(os_), tuple(rs), tuple(cs)), em, t.id, "transition", None)
