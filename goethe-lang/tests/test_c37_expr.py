@@ -706,6 +706,9 @@ class Review(unittest.TestCase):
         twin = (Files().edit("wallet.goethe", "\ndefine change_due", "\nentity Item\n  credit : Won\n\ndefine change_due")
                 .add("small.world", "  item m1: credit 100\n"))
         twin.always("  I9  change_due(machine: m1) at least 0", "  I10 (count of CreditAdded(m1)) at least 0").load()
+        (Files().edit("wallet.goethe", "\ndefine change_due", "\nentity Item\n  credit : Won\n\ndefine change_due")
+         .add("small.world", "  item m1: credit 100\n")
+         .edit("vend.goethe", "expect: (m1.credit times 2) equals 2000", "expect: (count of CreditAdded(m1)) equals 2")).load()
         line = (Files().edit("wallet.goethe", "\ndefine change_due",
                              "\nentity Line\n  quantity : Grams\n\nentity Box\n  quantity : Won\n\ndefine change_due")
                 .edit("wallet.goethe", "  weight : Grams", "  weight : Grams\n  lines  : list of Line")
