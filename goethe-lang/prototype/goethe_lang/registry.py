@@ -376,7 +376,8 @@ entry("broken-action", "error", "오류",
 # 소유자 결정 2026-11-24). 어휘에 적혀 있지만 버리던 글을 읽는다. 새 구문은 없다.
 entry("define-result", "error", "오류", "정의 {name}: 결과 타입 {result} 은(는) {expect}인데 본문은 {got}입니다",
       "human-file", "syntax",
-      parts={"number": "수", "condition": "조건(yes or no)", "value": "수도 조건도 아닌 값"})
+      parts={"number": "수", "condition": "조건(yes or no)", "value": "수도 조건도 아닌 값",
+             "enum": "열거의 값", "entity": "{entity} 개체"})
 entry("vocabulary-owner", "error", "오류",
       "어휘 {name} 의 owner 가 {owner} 입니다. 어휘는 사람이 문장마다 확정하므로 owner: human 이어야 합니다",
       "human-file", "syntax")

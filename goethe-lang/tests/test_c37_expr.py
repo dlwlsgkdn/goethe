@@ -586,6 +586,31 @@ class Review(unittest.TestCase):
         errs = base().add("wallet.goethe", "\ndefine badkind(machine) : Sku\n  is machine.open\n").errors()
         self.assertEqual(codes(errs), ["define-result"])
 
+    def test_kinds_after_fourth_review(self):
+        """넷째 검토: 개체를 내는 호출을 인자로 줌, 열거·개체 결과의 정의의 본문, one of 의 빈칸."""
+        extra = ("\ntype Phase is  one  of Idle, Collecting\n"
+                 "\nentity Item\n  sku : Sku\n"
+                 "\ndefine rich(machine) : yes or no\n  is machine.credit at least 1000\n"
+                 "\ndefine b(machine) : Item\n  is machine.best\n"
+                 "\ndefine p2(machine) : one  of Idle, Collecting\n  is machine.state\n")
+        fields = "  weight : Grams\n  best   : Item\n  label  : Sku\n  mode   : Phase"
+        base = lambda: (Files().add("wallet.goethe", extra).edit("wallet.goethe", "  weight : Grams", fields)
+                        .edit("small.world", "weight 200", "weight 200, best i1, label s1, mode Idle")
+                        .add("small.world", "  item i1: sku s1\n"))
+        for src in ["machine.mode is one of Idle", "machine.mode equals Idle", "p2(machine: machine) is one of Idle",
+                    "b(machine: machine) equals machine.best"]:
+            with self.subTest(src=src):
+                base().always(f"  I9  for every machine in machines: {src}").load()
+        errs = base().always("  I9  for every machine in machines: rich(machine: b(machine: machine))").errors()
+        self.assertEqual(codes(errs), ["expr-kind"])
+        for body in ["define st(machine) : Phase\n  is machine.best\n", "define it(machine) : Item\n  is machine.state\n",
+                     "define m2(machine) : Item\n  is machine\n"]:
+            with self.subTest(body=body):
+                errs = base().add("wallet.goethe", "\n" + body).errors()
+                self.assertEqual(codes(errs), ["define-result"])
+        self.assertIn("Item 개체", base().add("wallet.goethe", "\ndefine it(machine) : Item\n  is machine.state\n")
+                      .errors()[0][1].message)
+
     def test_old_form_two_parameter_define_is_unchanged(self):
         """옛 꼴의 매개변수 여럿인 정의는 지금처럼 첫 매개변수만 묶어 탐색한다(결정 140)."""
         work = tempfile.mkdtemp(prefix="goethe-c37-")

@@ -223,10 +223,11 @@ def parse_vocab(path, errs=None):
                         v.types[m.group(1)] = parse_num_type(m.group(1), m.group(3), head)
                 elif v.grammar == 2:    # 새 꼴의 조건·열거 타입은 식의 종류를 가르는 데만 쓴다(부록의 typedecl). 옛 꼴은 지금처럼 버린다
                     m = re.match(r"type\s+(\w+)\s+is\s+(.*\S)\s*$", head.split("--")[0])
-                    if m and " ".join(m.group(2).split()) == "yes or no":
+                    base = " ".join(m.group(2).split()) if m else ""     # 낱말 사이의 빈칸 수는 가리지 않는다
+                    if base == "yes or no":
                         v.bool_types.add(m.group(1))
-                    elif m and m.group(2).startswith("one of"):
-                        vals = [x.strip() for x in m.group(2)[len("one of"):].split(",") if x.strip()]
+                    elif base.startswith("one of"):
+                        vals = [x.strip() for x in base[len("one of"):].split(",") if x.strip()]
                         v.enum_types[m.group(1)] = vals
                         v.enums.update(vals)
             elif head.startswith("entity"):
@@ -483,6 +484,45 @@ def check_define_result(name, d, v):
     if got is not None and got != want:
         raise GoetheError("define-result", at_line(d["head"]), name=name, result=d["result"],
                           expect=part("define-result", want), got=part("define-result", got))
+    if v.grammar == 2 and want == got == "value":    # 새 꼴은 수가 아닌 값을 열거와 개체로 더 가른다(numeric.Units 와 같다)
+        env = {p: v.names.lookups.get(p) for p in d["params"]}
+        a, b = value_sort(d["result"], v), body_sort(d["expr"], env, v)
+        if None not in (a, b) and a != b:
+            raise GoetheError("define-result", at_line(d["head"]), name=name, result=d["result"],
+                              expect=sort_part(a), got=sort_part(b))
+
+
+def value_sort(result, v):
+    """새 꼴의 결과 타입이 가리키는 수가 아닌 값의 갈래: "enum", 엔티티 이름, 또는 알 수 없으면 None."""
+    base = " ".join(result.split(",")[0].split()) if not result.lstrip().startswith("one of") else "one of"
+    if base == "one of" or base in v.enum_types:
+        return "enum"
+    return base if base in v.entities else None
+
+
+def body_sort(e, env, v):
+    """정의의 본문이 내는 수가 아닌 값의 갈래(value_sort 와 같은 말). 경로, 변수, 호출만 답한다."""
+    while e[0] == "since":
+        e = e[1]
+    if e[0] == "var":
+        if env.get(e[1]):
+            return env[e[1]]
+        return "enum" if e[1] not in env and e[1] in v.enums else None
+    if e[0] == "field":
+        owner = expr_entity(e[1], env, v)
+        sp = v.entities[owner].spec(e[2]) if owner else None
+        if sp is None:
+            return None
+        if sp[0] == "enum" or (owner, e[2]) in v.enum_fields:
+            return "enum"
+        return sp[1] if sp[0] == "ref" else None
+    if e[0] == "call" and v.defines.get(e[1], {}).get("result"):
+        return value_sort(v.defines[e[1]]["result"], v)
+    return None
+
+
+def sort_part(s):
+    return part("define-result", "enum") if s == "enum" else part("define-result", "entity", entity=s)
 
 
 def bind_subject(vocab, feat):
