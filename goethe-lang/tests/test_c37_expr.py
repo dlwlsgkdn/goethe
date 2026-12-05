@@ -672,6 +672,29 @@ class Review(unittest.TestCase):
                 errs = base().always(f"  I9  for every machine in machines: (count of CreditAdded({arg})) at least 0").errors()
                 self.assertEqual(codes(errs), ["expr-kind"])
 
+    def test_kinds_after_seventh_review(self):
+        """일곱째 검토: 예시 밖의 인스턴스 이름, count of 의 인자와 사건의 엔티티, 수인 조회의 열쇠."""
+        extra = ("\ntype Phase is one of Idle, Collecting\n\nentity Item\n  sku : Sku\n"
+                 "\ndefine itemok(item) : yes or no\n  is item.sku equals item.sku\n")
+        fields = "  weight : Grams\n  items  : list of Item\n  best   : Item\n  label  : Sku\n  mode   : Phase"
+        base = lambda: (Files().add("wallet.goethe", extra).edit("wallet.goethe", "  weight : Grams", fields)
+                        .edit("small.world", "weight 200", "weight 200, best i1, label s1, mode Idle")
+                        .add("small.world", "  item i1: sku s1\n"))
+        for src in ["m1.credit at least 0", "m1.mode is one of Idle", "itemok(item: i1)",
+                    "(count of CreditAdded(m1)) at least 0", "machine.best equals item of machine.label"]:
+            with self.subTest(src=src):
+                base().always(f"  I9  for every machine in machines: {src}").load()
+        for src in ["(m1.state + 1) at least 0", "itemok(item: m1)", "(count of CreditAdded(machine.best)) at least 0",
+                    "(count of CreditAdded(machine.items)) at least 0", "(count of CreditAdded(machine.label)) at least 0",
+                    "(count of CreditAdded(i1)) at least 0", "machine.best equals item of machine.credit"]:
+            with self.subTest(src=src):
+                errs = base().always(f"  I9  for every machine in machines: {src}").errors()
+                self.assertEqual(codes(errs), ["expr-kind"])
+        errs = base().edit("vend.goethe", "(machine.credit + 500) at most 3000", "(m1.mode + 500) at most 3000").errors()
+        self.assertEqual(codes(errs), ["expr-kind"])
+        errs = base().add("wallet.goethe", "\ndefine bad(machine) : Won\n  is m1.mode\n").errors()
+        self.assertIn("expr-kind", codes(errs))
+
     def test_old_form_two_parameter_define_is_unchanged(self):
         """옛 꼴의 매개변수 여럿인 정의는 지금처럼 첫 매개변수만 묶어 탐색한다(결정 140)."""
         work = tempfile.mkdtemp(prefix="goethe-c37-")
