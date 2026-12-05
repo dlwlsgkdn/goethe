@@ -695,6 +695,26 @@ class Review(unittest.TestCase):
         errs = base().add("wallet.goethe", "\ndefine bad(machine) : Won\n  is m1.mode\n").errors()
         self.assertIn("expr-kind", codes(errs))
 
+    def test_instances_and_counts_follow_the_model(self):
+        """여덟째 검토(일곱째 고침의 회귀): count of 는 대상의 인스턴스로 세고, 이름이 겹치면 대상의 인스턴스가 먼저이며,
+        효과의 둘째 인자(per line 의 줄)는 같은 이름의 인스턴스가 아니다(model.ev, core.expand_emit)."""
+        tray = (Files().edit("wallet.goethe", "\ndefine change_due", "\nentity Tray\n  load : Won\n\ndefine change_due")
+                .add("wallet.goethe", "\nevent TrayFilled(tray)\n").add("small.world", "  tray t1: load 2500\n")
+                .edit("vend.goethe", "emitted  : CreditAdded, CreditCleared", "emitted  : CreditAdded, CreditCleared, TrayFilled")
+                .edit("vend.goethe", "| Collecting | nothing       |", "| Collecting | TrayFilled    |"))
+        tray.always("  I9  for every machine in machines: (count of TrayFilled(machine)) at most 3").load()
+        twin = (Files().edit("wallet.goethe", "\ndefine change_due", "\nentity Item\n  credit : Won\n\ndefine change_due")
+                .add("small.world", "  item m1: credit 100\n"))
+        twin.always("  I9  change_due(machine: m1) at least 0", "  I10 (count of CreditAdded(m1)) at least 0").load()
+        line = (Files().edit("wallet.goethe", "\ndefine change_due",
+                             "\nentity Line\n  quantity : Grams\n\nentity Box\n  quantity : Won\n\ndefine change_due")
+                .edit("wallet.goethe", "  weight : Grams", "  weight : Grams\n  lines  : list of Line")
+                .add("wallet.goethe", "\nevent Loaded(machine, line)\n  effect: machine weight increases by line.quantity\n")
+                .add("small.world", "  box line: quantity 1\n")
+                .edit("vend.goethe", "emitted  : CreditAdded, CreditCleared", "emitted  : CreditAdded, CreditCleared, Loaded")
+                .edit("vend.goethe", "| Collecting | nothing       |", "| Collecting | Loaded per line |"))
+        line.load()
+
     def test_old_form_two_parameter_define_is_unchanged(self):
         """옛 꼴의 매개변수 여럿인 정의는 지금처럼 첫 매개변수만 묶어 탐색한다(결정 140)."""
         work = tempfile.mkdtemp(prefix="goethe-c37-")
