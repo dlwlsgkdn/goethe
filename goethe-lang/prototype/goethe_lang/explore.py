@@ -17,11 +17,11 @@ MAX_STATES = 200000
 
 
 def define_args(model, d):
-    """정의를 상태마다 평가해 볼 인자들. 옛 꼴은 첫 매개변수만 묶는다(지금과 같음). 새 꼴은 매개변수마다
+    """새 꼴의 정의를 상태마다 평가해 볼 인자들. 옛 꼴은 explore 가 지금처럼 첫 매개변수만 묶는다. 새 꼴은 매개변수마다
     범위의 개체를 모두 짝지어 본다(결과 타입의 한계는 매개변수가 몇이든 담는 자리다, C-37 나)."""
     if not d["params"]:
         return [None]
-    if model.vocab.grammar == 2 and len(d["params"]) > 1:
+    if len(d["params"]) > 1:
         return list(product(*(model.entities_for(p) for p in d["params"])))
     return model.entities_for(d["params"][0])
 
@@ -64,7 +64,8 @@ def explore(model, max_states=MAX_STATES):
         for nm, d in model.vocab.defines.items():
             # 옛 꼴은 뺄셈이 있는 정의, 새 꼴은 결과 타입의 한계가 있는 정의(C-37 나, 결정 109, 111)
             if (d["has_sub"] or d.get("bounds")) and nm not in rep["wd"]:
-                for ent in define_args(model, d):
+                # 옛 꼴은 지금 그대로다(매개변수가 없는 정의에서 멈추는 것까지, 결정 140)
+                for ent in (define_args(model, d) if model.vocab.grammar == 2 else model.entities_for(d["params"][0])):
                     try:
                         model.defined(nm, d, ent, st, v)
                     except WDViolation as w:
