@@ -324,9 +324,7 @@ entry("expr-syntax", "error", "오류", "식을 해석하지 못했습니다 ({r
              "fraction": "정수가 아닌 수 {text}. 식의 수와 반올림 단위는 정수임",
              "direction": "반올림 방향(down, up, toward zero, half up, half even)이 필요함",
              "positional": "{name} 의 인자에 이름이 필요함. '{name}(<매개변수>: <식>)' 꼴로 씀",
-             "round-unit": "반올림 단위 {n} 은(는) 1 이상이어야 함",
-             "need-condition": "조건이 필요함. 이 자리에는 비교, 술어, and, not 을 씀",
-             "need-number": "수가 필요함. 조건은 산술이나 비교의 항이 될 수 없음"})
+             "round-unit": "반올림 단위 {n} 은(는) 1 이상이어야 함"})
 entry("construct-place", "error", "오류",
       "{construct} 은(는) {place} 에 쓸 수 없습니다. 쓸 수 있는 자리는 always 문장, within 문장의 조건, "
       "examples 의 expect 입니다", "construct-place", "syntax",
@@ -425,8 +423,11 @@ entry("unit-mismatch", "error", "오류", "단위가 맞지 않습니다: {reaso
       parts={"add": "{op} 의 양쪽 단위가 {a} 와(과) {b} 로 다릅니다. 더하기, 빼기, 견주기는 같은 단위끼리만 합니다",
              "times": "{op} 의 양쪽에 단위 {a} 와(과) {b} 이(가) 있습니다. 결과의 단위를 as <단위> 로 적어야 합니다",
              "store": "{what} 은(는) {want} 인데 식의 단위는 {got} 입니다",
-             "condition": "{text} 은(는) 수입니다. 조건 자리에는 비교나 술어를 씁니다",
              "none": "단위 없음"})
+entry("expr-kind", "error", "오류", "식의 종류가 맞지 않습니다: {reason}", "expr", "syntax",
+      parts={"condition": "{text} 은(는) 조건이 아닙니다. 이 자리(표의 when, 문장, where, and·not·whenever 의 항)에는 "
+                          "비교, 술어, and, not 을 씁니다",
+             "number": "{text} 은(는) 수가 아닙니다. 산술의 항, 비교의 양쪽, 담는 자리에는 수를 씁니다"})
 entry("zero-divisor", "error", "오류", "{where}: 리터럴 0 으로 나눕니다({op})", "expr", "syntax")
 
 

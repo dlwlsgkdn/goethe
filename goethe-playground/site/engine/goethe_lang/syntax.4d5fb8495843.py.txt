@@ -202,7 +202,7 @@ def parse_vocab(path, errs=None):
             blocks.append(cur)
         elif cur is not None:
             cur.append(numbered(ln.strip(), ln.no))
-    raw_defs, raw_events, raw_fields = [], [], []
+    raw_defs, raw_events, raw_fields, declared = [], [], [], set()
     for b in blocks:
         with errs.item():
             head = b[0]
@@ -218,6 +218,7 @@ def parse_vocab(path, errs=None):
                 m = re.match(r"type\s+(\w+)\s+is\s+(integer|decimal)\b(.*)$", head)
                 if m:
                     v.numeric.add(m.group(1))
+                    declared.add(m.group(1))   # 선언이 한계 검사에 걸려도 선언한 이름이다(builtin 오류를 덧붙이지 않음)
                     if v.grammar == 2:   # 새 꼴만 한계를 읽고 검사한다. 옛 꼴은 지금처럼 이름만 읽는다(결정 140)
                         v.types[m.group(1)] = parse_num_type(m.group(1), m.group(3), head)
             elif head.startswith("entity"):
@@ -270,7 +271,7 @@ def parse_vocab(path, errs=None):
         words = ty.split(",")[0].split()
         if words and words[0] in v.types:
             v.field_types[(ent.name, nm)] = words[0]
-        elif words and v.grammar == 2 and words[0] in UNBOUNDED:
+        elif words and v.grammar == 2 and words[0] in UNBOUNDED and words[0] not in declared:
             with errs.item():
                 builtin_type(words[0], f)
     first_enum = [(e, nm, sp[1]) for e in v.entities.values() for nm, sp in e.fields if sp[0] == "enum"]
@@ -288,7 +289,7 @@ def parse_vocab(path, errs=None):
     for nm, d in v.defines.items():
         with errs.item():
             ty = (d["result"] or "").split(",")[0].strip()
-            if v.grammar == 2 and ty in UNBOUNDED and ty not in v.types:
+            if v.grammar == 2 and ty in UNBOUNDED and ty not in declared:
                 builtin_type(ty, d["head"])
             check_define_result(nm, d, v)
     for nm, params, eff in raw_events:
@@ -865,7 +866,8 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
             if f.grammar == 2:
                 check_where(e, stmt_at(s, "examples", "expect"), f"examples {s['id']}")
             f.examples.append({"id": s["id"], "trace": re.findall(r"(\w+)\((\w+)\)", s["text"]),
-                               "expect": e, "expect_text": s["clauses"]["expect"], "line": s["line"]})
+                               "expect": e, "expect_text": s["clauses"]["expect"], "line": s["line"],
+                               "expect_line": s["clause_lines"].get("expect")})
     if own:
         errs.check()
     return f

@@ -250,13 +250,18 @@ class Parser2(Parser):
 
     def condition(self, e):
         if kind_of(e) == "num":
-            self.fail("need-condition")
+            self.kind_error("condition")
         return e
 
     def number(self, e):
         if kind_of(e) == "bool":
-            self.fail("need-number")
+            self.kind_error("number")
         return e
+
+    def kind_error(self, want):
+        """조건과 수의 자리가 맞지 않음(expr-kind). 경로와 호출처럼 꼴로 가를 수 없는 것은 numeric.Units 가 같은 코드로 본다."""
+        raise GoetheError("expr-kind", reason=part("expr-kind", want, text=f"'{self.text}' 의 토큰 {self.i} 앞"),
+                          why=want)
 
     def nterm(self):
         return self.number(self.term())
