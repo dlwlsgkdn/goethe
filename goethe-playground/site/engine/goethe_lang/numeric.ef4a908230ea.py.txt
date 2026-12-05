@@ -47,31 +47,33 @@ def places(vocab, feat, world=None):
     fat = {"file": rel(feat.path), "role": "feature"}
     lookups = vocab.names.lookups
     out = []
+    # examples 의 expect 는 범위의 인스턴스 이름을 쓴다. 닫힘 검사는 범위를 받지 않으므로 읽을 때 적어 둔 것을 쓴다
+    names = getattr(feat, "instance_kinds", {})
+    if world is not None:
+        names = {i: k for k, recs in world.ents.items() for i in recs}
+    # 다른 자리에서도 탐색은 인스턴스 이름을 그 개체로 푼다(model.ev). 열거 값과 같은 이름은 열거 값으로 둔다
+    inst = {i: k for i, k in names.items() if i not in vocab.enums}
     for nm, d in vocab.defines.items():
-        env = {p: lookups.get(p) for p in d["params"]}
+        env = dict(inst, **{p: lookups.get(p) for p in d["params"]})
         out.append(((d, "expr"), env, dict(vat, line=d.get("line")), f"정의 {nm}"))
     for evn, d in vocab.events.items():
         eff = d["effect"]
         if eff:
-            env = {vocab.subject_var: vocab.subject}
+            env = dict(inst, **{vocab.subject_var: vocab.subject})
             if d["params"]:
                 env[d["params"][0]] = vocab.subject
             out.append(((eff, "amount"), env, dict(vat, line=getattr(eff["text"], "no", None)), f"사건 {evn} 의 효과"))
-    subj = {vocab.subject_var: vocab.subject}
+    subj = dict(inst, **{vocab.subject_var: vocab.subject})
     for r in feat.rows:
         if r["guard"] is not None:
             out.append(((r, "guard"), subj, dict(fat, section="lifecycle", row=r["id"], line=r.get("line")),
                         f"lifecycle #{r['id']}"))
     for i in feat.invariants:
-        out.append(((i, "expr"), {}, dict(fat, section="always", statement=i["id"], line=i.get("line")),
+        out.append(((i, "expr"), dict(inst), dict(fat, section="always", statement=i["id"], line=i.get("line")),
                     f"always {i['id']}"))
     for w in feat.within:
-        out.append(((w, "expr"), {w["var"]: vocab.subject}, dict(fat, section="within", statement=w["id"],
+        out.append(((w, "expr"), dict(inst, **{w["var"]: vocab.subject}), dict(fat, section="within", statement=w["id"],
                                                                line=w.get("line")), f"within {w['id']}"))
-    # examples 의 expect 는 범위의 인스턴스 이름을 쓴다. 닫힘 검사는 범위를 받지 않으므로 읽을 때 적어 둔 것을 쓴다
-    names = getattr(feat, "instance_kinds", {})
-    if world is not None:
-        names = {i: k for k, recs in world.ents.items() for i in recs}
     for x in feat.examples:
         out.append(((x, "expect"), dict(names), dict(fat, section="examples", statement=x["id"],
                                                      line=x.get("expect_line") or x.get("line")),
@@ -111,7 +113,9 @@ def check_new_form(vocab, feat, world):
         if ty is None:
             continue
         at = {"file": rel(vocab.path), "role": "vocabulary", "line": d.get("line")}
-        attempt(Units(vocab, at).store, d["expr"], {p: vocab.names.lookups.get(p) for p in d["params"]}, ty.unit,
+        inst = {i: k for i, k in feat.instance_kinds.items() if i not in vocab.enums}     # places 와 같다
+        attempt(Units(vocab, at).store, d["expr"], dict(inst, **{p: vocab.names.lookups.get(p) for p in d["params"]}),
+                ty.unit,
                 f"정의 {nm} 의 결과 {ty.name}")
         if has_since(d["expr"]):
             d["basis"] = "since"
@@ -124,7 +128,8 @@ def check_new_form(vocab, feat, world):
         if eff and eff.get("kind"):
             ty = vocab.types.get(vocab.field_types.get((eff["kind"], eff["field"])))
             want = ty.unit if ty else None
-            env = {vocab.subject_var: vocab.subject}
+            env = dict({i: k for i, k in feat.instance_kinds.items() if i not in vocab.enums},
+                       **{vocab.subject_var: vocab.subject})
             if d["params"]:
                 env[d["params"][0]] = vocab.subject
             at = {"file": rel(vocab.path), "role": "vocabulary", "line": getattr(eff["text"], "no", None)}
@@ -261,6 +266,20 @@ class Units:
             return sp[1] if sp and sp[0] == "list" else None
         return None
 
+    def points(self, a, env, want):
+        """a 가 엔티티 want 의 개체를 가리킬 수 있는가. want 가 없으면 갈래만 걷는다."""
+        got = self.u(a, env)
+        if not want:
+            return True
+        ent = self.entity(a, env)
+        inner = a
+        while inner[0] == "since":      # 근거를 붙인 인자도 그 값으로 본다
+            inner = inner[1]
+        # 주인을 아는 필드와 결과 타입을 적은 호출은 개체를 가리키는지 안다
+        known = ((inner[0] == "field" and self.entity(inner[1], env) is not None)
+                 or (inner[0] == "call" and bool(self.v.defines.get(inner[1], {}).get("result"))))
+        return not (got not in (ANY, VALUE) or ent not in (None, want) or (known and ent is None))
+
     def u(self, e, env, in_as=False):
         k = e[0]
         if k == "num":
@@ -272,23 +291,15 @@ class Units:
         if k == "field":
             return self.field_unit(e, env)
         if k == "lookup":      # <엔티티> of <경로> 는 개체다. 열쇠는 조건이 될 수 없다
-            if self.u(e[2], env) == BOOL:
+            if self.u(e[2], env) not in (ANY, ENUM, VALUE):     # 수와 조건은 개체의 이름이 아니다
                 raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "key", text=show(e[2])))
             return VALUE
         if k == "call":
             d = self.v.defines.get(e[1])
             for i, a in enumerate(e[2]):
-                got = self.u(a, env)
                 p = d["params"][i] if d is not None and i < len(d["params"]) else None
                 want = self.v.names.lookups.get(p) if p else None
-                ent = self.entity(a, env)
-                inner = a
-                while inner[0] == "since":      # 근거를 붙인 인자도 그 값으로 본다
-                    inner = inner[1]
-                # 주인을 아는 필드와 결과 타입을 적은 호출은 개체를 가리키는지 안다
-                known = ((inner[0] == "field" and self.entity(inner[1], env) is not None)
-                         or (inner[0] == "call" and bool(self.v.defines.get(inner[1], {}).get("result"))))
-                if want and (got not in (ANY, VALUE) or ent not in (None, want) or (known and ent is None)):
+                if not self.points(a, env, want):
                     # 엔티티 매개변수에는 그 엔티티를 가리키는 값을 준다(수, 조건, 열거, 다른 엔티티는 오류)
                     raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "argument", name=e[1], param=p,
                                                                         entity=want, text=show(a)))
@@ -334,7 +345,9 @@ class Units:
                 self.cond(e[4], env2)
             return self.n(e[1], env2)
         if k == "count":       # count of 사건(인자): 인자는 사건이 가리키는 개체다(부록)
-            if self.u(e[2], env) not in (ANY, VALUE):
+            ev = self.v.events.get(e[1])
+            want = self.v.names.lookups.get(ev["params"][0]) if ev and ev.get("params") else None
+            if self.u(e[2], env) not in (ANY, VALUE) or not self.points(e[2], env, want):
                 raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "count", text=show(e[2])))
             return None
         if k == "cmp":
