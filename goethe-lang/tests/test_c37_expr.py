@@ -636,6 +636,42 @@ class Review(unittest.TestCase):
             with self.subTest(body=body):
                 self.assertEqual(codes(base().add("wallet.goethe", "\n" + body).errors()), ["define-result"])
 
+    def test_kinds_after_sixth_review(self):
+        """여섯째 검토: 조건식을 인자와 is one of 의 왼쪽에 씀, 이름·목록 본문과 결과, 조회의 열쇠와 count of 의 인자."""
+        extra = ("\ntype Phase is one of Idle, Collecting\n"
+                 "\nentity Item\n  sku : Sku\n"
+                 "\ndefine rich(machine) : yes or no\n  is machine.credit at least 1000\n")
+        fields = "  weight : Grams\n  items  : list of Item\n  best   : Item\n  label  : Sku\n  open   : yes or no\n  mode   : Phase"
+        base = lambda: (Files().add("wallet.goethe", extra).edit("wallet.goethe", "  weight : Grams", fields)
+                        .edit("small.world", "weight 200", "weight 200, best i1, label s1, mode Idle")
+                        .add("small.world", "  item i1: sku s1\n"))
+        for src in ["rich(machine: machine.credit at least 5)", "rich(machine: not rich(machine: machine))",
+                    "rich(machine: machine.mode is one of Idle)",
+                    "rich(machine: for every i in machine.items: i.sku equals machine.label)",
+                    "(machine.credit at most 5) is one of Idle", "(not rich(machine: machine)) is one of Idle",
+                    "(machine of machine.open) equals machine"]:
+            with self.subTest(src=src):
+                errs = base().always(f"  I9  for every machine in machines: {src}").errors()
+                self.assertEqual(codes(errs), ["expr-kind"])
+        self.assertIn("조건식", base().always("  I9  for every machine in machines: "
+                                           "rich(machine: machine.credit at least 5)").errors()[0][1].message)
+        for body in ["define b1(machine) : Item\n  is machine.label\n", "define b2(machine) : Item\n  is machine.items\n",
+                     "define b3(machine) : Phase\n  is machine.label\n", "define b5(machine) : Sku\n  is machine.mode\n",
+                     "define b6(machine) : Sku\n  is machine\n"]:
+            with self.subTest(body=body):
+                self.assertEqual(codes(base().add("wallet.goethe", "\n" + body).errors()), ["define-result"])
+        base().add("wallet.goethe", "\ndefine b7(machine) : Sku\n  is machine.label\n").load()
+        base().add("wallet.goethe", "\ndefine b8(machine) : list of Item\n  is machine.items\n").load()
+
+    def test_count_argument_kind(self):
+        """count of 의 인자는 사건이 가리키는 개체다(여섯째 검토)."""
+        base = lambda: Files().edit("wallet.goethe", "  weight : Grams", "  weight : Grams\n  open   : yes or no")
+        base().always("  I9  for every machine in machines: (count of CreditAdded(machine)) at least 0").load()
+        for arg in ["machine.open", "machine.state", "5"]:
+            with self.subTest(arg=arg):
+                errs = base().always(f"  I9  for every machine in machines: (count of CreditAdded({arg})) at least 0").errors()
+                self.assertEqual(codes(errs), ["expr-kind"])
+
     def test_old_form_two_parameter_define_is_unchanged(self):
         """옛 꼴의 매개변수 여럿인 정의는 지금처럼 첫 매개변수만 묶어 탐색한다(결정 140)."""
         work = tempfile.mkdtemp(prefix="goethe-c37-")

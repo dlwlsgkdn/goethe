@@ -500,7 +500,9 @@ def value_sort(result, v):
     base = whole.split(",")[0].strip()
     if whole.startswith("one of") or base in v.enum_types:
         return "enum"
-    return base if base in v.entities else None
+    if base in v.entities:
+        return base
+    return "other" if whole.startswith("list of") or field_kind(base, v) == ("name",) else None
 
 
 def body_sort(e, env, v):
@@ -520,14 +522,18 @@ def body_sort(e, env, v):
             return None
         if sp[0] == "enum" or (owner, e[2]) in v.enum_fields:
             return "enum"
-        return sp[1] if sp[0] == "ref" else None
+        if sp[0] == "ref":
+            return sp[1]
+        return "other" if sp[0] in ("list", "name") and (owner, e[2]) not in v.bool_fields else None
     if e[0] == "call" and v.defines.get(e[1], {}).get("result"):
         return value_sort(v.defines[e[1]]["result"], v)
     return None
 
 
 def sort_part(s):
-    return part("define-result", "enum") if s == "enum" else part("define-result", "entity", entity=s)
+    if s in ("enum", "other"):
+        return part("define-result", s)
+    return part("define-result", "entity", entity=s)
 
 
 def bind_subject(vocab, feat):

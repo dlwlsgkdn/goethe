@@ -377,7 +377,7 @@ entry("broken-action", "error", "오류",
 entry("define-result", "error", "오류", "정의 {name}: 결과 타입 {result} 은(는) {expect}인데 본문은 {got}입니다",
       "human-file", "syntax",
       parts={"number": "수", "condition": "조건(yes or no)", "value": "수도 조건도 아닌 값",
-             "enum": "열거의 값", "entity": "{entity} 개체"})
+             "enum": "열거의 값", "entity": "{entity} 개체", "other": "열거도 개체도 아닌 값"})
 entry("vocabulary-owner", "error", "오류",
       "어휘 {name} 의 owner 가 {owner} 입니다. 어휘는 사람이 문장마다 확정하므로 owner: human 이어야 합니다",
       "human-file", "syntax")
@@ -434,6 +434,8 @@ entry("expr-kind", "error", "오류", "식의 종류가 맞지 않습니다: {re
                      "조건끼리는 exactly when 으로 잇습니다",
              "compare": "{a} 와(과) {b} 은(는) 종류가 달라 견줄 수 없습니다. equals 와 is not 은 같은 종류끼리 씁니다",
              "argument": "{name} 의 인자 {param} 에 {text} 을(를) 줍니다. 이 매개변수에는 {entity} 개체를 씁니다",
+             "key": "{text} 은(는) 조회(<엔티티> of …)의 열쇠가 될 수 없습니다. 열쇠에는 조건이 아닌 값을 씁니다",
+             "count": "{text} 은(는) count of 의 사건 인자가 될 수 없습니다. 사건이 가리키는 개체를 씁니다",
              "oneof": "{text} 은(는) 열거 값이 아닙니다. is one of 는 열거 필드에 씁니다"})
 entry("zero-divisor", "error", "오류", "{where}: 리터럴 0 으로 나눕니다({op})", "expr", "syntax")
 

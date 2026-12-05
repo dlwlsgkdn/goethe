@@ -271,8 +271,9 @@ class Units:
             return ENUM if e[1] not in env and e[1] in self.v.enums else ANY
         if k == "field":
             return self.field_unit(e, env)
-        if k == "lookup":      # <엔티티> of <경로> 는 개체다
-            self.u(e[2], env)
+        if k == "lookup":      # <엔티티> of <경로> 는 개체다. 열쇠는 조건이 될 수 없다
+            if self.u(e[2], env) == BOOL:
+                raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "key", text=show(e[2])))
             return VALUE
         if k == "call":
             d = self.v.defines.get(e[1])
@@ -332,7 +333,9 @@ class Units:
             if e[4] is not None:
                 self.cond(e[4], env2)
             return self.n(e[1], env2)
-        if k == "count":
+        if k == "count":       # count of 사건(인자): 인자는 사건이 가리키는 개체다(부록)
+            if self.u(e[2], env) not in (ANY, VALUE):
+                raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "count", text=show(e[2])))
             return None
         if k == "cmp":
             a, b = self.u(e[2], env), self.u(e[3], env)
@@ -341,28 +344,28 @@ class Units:
                 if ANY not in (a, b) and a != b:
                     raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "compare", a=show(e[2]),
                                                                         b=show(e[3])))
-                return ANY
+                return BOOL
             self.same(self.num(a, e[2]), self.num(b, e[3]), e[1])
-            return ANY
+            return BOOL
         if k == "between":
             x = self.n(e[1], env)
             self.same(x, self.n(e[2], env), "between")
             self.same(x, self.n(e[3], env), "between")
-            return ANY
+            return BOOL
         if k in ("forall", "forsome"):
             self.cond(e[3], dict(env, **{e[1]: self.coll_entity(e[2], env)}))
-            return ANY
+            return BOOL
         if k in ("and", "implies", "iff"):
             self.cond(e[1], env)
             self.cond(e[2], env)
-            return ANY
+            return BOOL
         if k == "not":
             self.cond(e[1], env)
-            return ANY
+            return BOOL
         if k == "oneof":
             if self.u(e[1], env) not in (ANY, ENUM):
                 raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "oneof", text=show(e[1])))
-            return ANY
+            return BOOL
         return ANY
 
     def n(self, e, env):
@@ -452,6 +455,8 @@ def show(e):
         return f"{show(e[1])}.{e[2]}"
     if e[0] == "call":
         return f"{e[1]}(…)"
+    if e[0] in ("cmp", "oneof", "between", "and", "not", "implies", "iff", "forall", "forsome"):
+        return "조건식"
     return "식"
 
 
