@@ -4,9 +4,11 @@
 상태는 (생애 주기 대상의 인스턴스마다의 상태, 사건의 효과가 바꾸는 필드의 값, 추적하는 사건의 횟수)의 튜플이다.
 주문 접수라면 (주문마다의 상태, 재고마다의 예약 수, 사건의 횟수)다.
 탐색, 구현 대조, 변이, diff, 감시가 모두 이 모델 위에서 돈다.
+걸음은 표면의 행이 아니라 그것을 펼친 핵심 꼴(core.expand 의 전이와 끝)을 읽는다(C-37 가, 결정 115).
 """
 from collections import namedtuple
 
+from .core import EACH, expand
 from .errors import GoetheError, WDViolation
 from .ir import ITEM, walk
 from .syntax import rel
@@ -110,7 +112,8 @@ class Model:
         subj = vocab.entities[self.subject]
         self.list_field = subj.list_field()
         self.item_fields = self.elem_fields(self.subject, self.list_field) if self.list_field else []
-        self.per_line = {name for r in feat.rows for name, per in r["emits"] if per}
+        self.core = expand(feat, vocab)     # 판정은 이 펼친 꼴 위에서 한다. 만든 뒤에는 feat.rows 를 읽지 않는다
+        self.per_line = {e.event for t in self.core.transitions for e in t.emits if e.foreach is not None}
         # 사건의 효과가 바꾸는 필드의 칸. 주문 접수라면 재고마다의 reserved 다.
         self.dyn = [(k, i, f) for k, f in vocab.dynamic for i in world.ents.get(k, {})]
         self.didx = {d: j for j, d in enumerate(self.dyn)}
@@ -139,11 +142,6 @@ class Model:
                     self.constraints_for[e].append(c)
         self.last_saturated = []   # 마지막 step 에서 상한 CAP 에 이른 뒤에도 일어난 사건들(포화). 탐색이 보고한다
         self.where = expr_places(feat)
-        self.rows = {}
-        for r in feat.rows:
-            for s in r["in"]:
-                for e in r["on"]:
-                    self.rows.setdefault((s, e), []).append(r)
 
     def elem_fields(self, kind, list_field):
         """목록 필드의 항목 엔티티의 필드 이름들(선언 순서)."""
@@ -313,8 +311,7 @@ class Model:
         cell = (st[0][self.oidx[o]], evn)
         ck = self._cellkeys.get(cell)
         if ck is None:
-            ck = self._cellkeys[cell] = repr([(r["id"], r["kind"], r["guard"], r["next"], r["emits"], r.get("handler"))
-                                              for r in self.rows.get(cell, [])])
+            ck = self._cellkeys[cell] = repr([step_key(x) for x in self.core.cells.get(cell, [])])
         key = ("step", self.step_key, ck, st, evn, o, constraints)
         hit = self.memo.get(key)
         if hit is not None:
@@ -358,59 +355,62 @@ class Model:
                 return Res(r.st, em + r.em, r.row, r.kind, info)
             return r
         cur = os_[self.oidx[o]]
-        rows = self.rows.get((cur, evn), [])
-        if not rows:
+        entries = self.core.cells.get((cur, evn), [])
+        if not entries:
             return Res(st, [], None, "no-row", (cur, evn))
-        special = [r for r in rows if r["kind"] != "transition"]
+        special = [x for x in entries if x.kind != "transition"]
         if special:
-            r = special[0]
-            if r["kind"] == "ignored":
+            x = special[0]
+            if x.kind == "ignored":     # 갱신 묶음과 내보냄 목록이 비고 상태가 그대로인 전이
                 bump(evn)
-                return Res((st[0], st[1], tuple(cs)), [], r["id"], "ignored", None)
-            return Res(st, [], r["id"], r["kind"], r.get("handler"))
+                return Res((st[0], st[1], tuple(cs)), [], x.id, "ignored", None)
+            return Res(st, [], x.id, x.kind, x.handler)
         me = self.ref(o)
         v, env = View(self, st), {self.subj_var: me}
-        hit = [r for r in rows if r["guard"] is None or self.truth(r["guard"], self.subj_var, o, st)]
+        hit = [t for t in entries if t.cond.guard is None or self.truth(t.cond.guard, self.subj_var, o, st)]
         if len(hit) != 1:
-            return Res(st, [], None, "guard-error", [r["id"] for r in hit])
-        r = hit[0]
+            return Res(st, [], None, "guard-error", [t.id for t in hit])
+        t = hit[0]
         bump(evn)
-        os_[self.oidx[o]] = r["next"]
+        os_[self.oidx[o]] = t.next
+        # 내보냄 목록을 차례대로 펼치고, 내보낸 사건마다 그 사건이 낳은 갱신(어휘의 효과)을 같은 환경에서 셈한다.
+        # 갱신 묶음의 값은 모두 이전 상태(v)로 셈하고 같은 칸에 닿는 양은 더한다. 지금 문법의 '0 아래로 내려가지
+        # 않음'은 지금처럼 더하는 차례마다 본다(결정 140: 단계 안에서는 옛 문법의 판정을 바꾸지 않는다)
         em = []
-        for name, per in r["emits"]:
-            if per and not self.list_field:
+        for j, e in enumerate(t.emits):
+            if e.foreach is not None and e.foreach[1] is None:
                 raise GoetheError("per-line-list", {"file": rel(self.f.path) if self.f.path else None, "role": "feature",
-                                                    "section": "lifecycle", "row": r["id"], "line": r.get("line")},
-                                 rid=r["id"], entity=self.subject)
-            lines = self.field(st, me, self.list_field) if per else [None]
-            decl = self.vocab.events.get(name, {})
-            params = decl.get("params", [])
+                                                    "section": "lifecycle", "row": t.id, "line": t.line},
+                                 rid=t.id, entity=self.subject)
+            lines = self.field(st, me, e.foreach[1]) if e.foreach is not None else [None]
+            effects = [u for u in t.updates if u.via == j]
             for ln in lines:
                 env2 = dict(env)
-                if params:
-                    env2[params[0]] = me
-                if ln is not None:
-                    env2["line"] = ln
-                    if len(params) > 1:
-                        env2[params[1]] = ln
-                    em.append((name, o) + tuple(self.field(st, ln, f) for f in self.item_fields))
-                else:
-                    em.append((name, o))
-                bump(name)
-                eff = decl.get("effect")
-                if eff:
+                for p, src in e.args:
+                    env2[p] = ln if src is EACH else ev(src, env2, v)
+                em.append((e.event, o) + tuple(ev(x, env2, v) for _, x in e.values))
+                bump(e.event)
+                for u in effects:
                     try:
-                        target = ev(eff["target"], env2, v)
+                        target = ev(u.target, env2, v)
                         if not isinstance(target, tuple):   # 다른 엔티티를 가리키는 필드의 값은 이름이다
-                            target = self.lookup(eff["kind"], target)
-                        amount = ev(eff["amount"], env2, v)
+                            target = self.lookup(u.entity, target)
+                        amount = ev(u.amount, env2, v)
                     except GoetheError as err:      # 어휘의 그 효과 줄에 자리를 둔다(발견 13)
-                        raise self.place(err, dict(self.define_at({}), line=getattr(eff["text"], "no", None)))
-                    i = self.didx[(eff["kind"], target[1], eff["field"])]
-                    rs[i] += eff["sign"] * amount
+                        raise self.place(err, dict(self.define_at({}), line=getattr(u.text, "no", None)))
+                    i = self.didx[(u.entity, target[1], u.field)]
+                    rs[i] += amount if u.op == "+" else -amount
                     if rs[i] < 0:
-                        raise WDViolation("field", kind=eff["kind"], id=target[1], field=eff["field"])
-        return Res((tuple(os_), tuple(rs), tuple(cs)), em, r["id"], "transition", None)
+                        raise WDViolation("field", kind=u.entity, id=target[1], field=u.field)
+        return Res((tuple(os_), tuple(rs), tuple(cs)), em, t.id, "transition", None)
+
+
+def step_key(x):
+    """칸의 항목 x 가 걸음에 주는 것. 변이끼리 걸음을 나눠 쓰는 열쇠(Model.step)에 든다. 어휘의 효과는 열쇠의
+    어휘(id)가 가른다."""
+    if x.kind in ("transition", "ignored"):
+        return (x.id, x.kind, x.cond.guard, x.next, tuple((e.event, e.foreach is not None) for e in x.emits), None)
+    return (x.id, x.kind, x.cond.guard, None, (), x.handler)
 
 
 def expr_places(feat):

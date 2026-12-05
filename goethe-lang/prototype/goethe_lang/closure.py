@@ -2,15 +2,20 @@
 """닫힘 검사(정적): 상태와 사건의 모든 칸에 행이 있는지, 쓴 이름과 근거가 선언되어 있는지 본다.
 
 탐색하지 않고 진술만 보며, 문제를 진단(registry.diag 의 사전)의 목록으로 돌려준다. check, test, diff 가 쓴다.
+생애 주기 표는 표면의 행이 아니라 그것을 펼친 핵심 꼴(core.expand)로 본다(C-37 가, 결정 115).
 """
 import re
 
+from .core import Transition, expand
 from .ir import REQUIRED_SECTIONS, walk
 from .registry import diag, part
 from .syntax import rel
 
 
-def closure(feat, vocab):
+def closure(feat, vocab, core=None):
+    """core 를 주지 않으면 feat 를 펼쳐서 본다(시험은 고친 펼친 꼴을 준다)."""
+    if core is None:
+        core = expand(feat, vocab)
     problems = []
     fpath = rel(feat.path)
 
@@ -22,55 +27,54 @@ def closure(feat, vocab):
     def sec(name):
         return at(section=name, line=feat.section_lines.get(name))
 
-    def row_at(r):
-        return at(section="lifecycle", row=r["id"], line=r.get("line"))
-
     for s in REQUIRED_SECTIONS:
         if s not in feat.present:
             problems.append(diag("missing-section", at(section=s), section=s))
     ids = ({a["id"] for a in feat.assumptions} | {t["id"] for t in feat.timers}
            | {i["id"] for i in feat.invariants} | {w["id"] for w in feat.within})
-    by_cell = {}
-    for r in feat.rows:
-        for s in r["in"]:
+    for x in core.entries:
+        where = at(section="lifecycle", row=x.id, line=x.line)
+        for s in x.cond.states:
             if s not in vocab.states:
-                problems.append(diag("unknown-state", row_at(r), rid=r["id"], state=s))
-            for e in r["on"]:
+                problems.append(diag("unknown-state", where, rid=x.id, state=s))
+            for e in x.cond.events:
                 if e not in feat.received:
-                    problems.append(diag("unknown-received", row_at(r), rid=r["id"], event=e))
-                by_cell.setdefault((s, e), []).append(r)
-        for name, _ in r["emits"]:
-            if name not in feat.emitted:
-                problems.append(diag("unknown-emitted", row_at(r), rid=r["id"], event=name))
-        for ref in r["since"]:
+                    problems.append(diag("unknown-received", where, rid=x.id, event=e))
+        if isinstance(x, Transition):
+            for e in x.emits:
+                if e.event not in feat.emitted:
+                    problems.append(diag("unknown-emitted", where, rid=x.id, event=e.event))
+            continue
+        for ref in x.since:
             if ref not in ids:
-                problems.append(diag("unknown-basis", row_at(r), rid=r["id"], ref=ref))
-        if r["kind"] == "handled":
-            if not r["handler"]:
-                problems.append(diag("handled-no-target", row_at(r), rid=r["id"]))
-            elif not NAME.match(r["handler"]):
-                problems.append(diag("handled-form", row_at(r), rid=r["id"], text=r["handler"]))
-            elif r["handler"] == feat.name:
-                problems.append(diag("handled-self", row_at(r), rid=r["id"], feature=feat.name))
+                problems.append(diag("unknown-basis", where, rid=x.id, ref=ref))
+        if x.kind == "handled":
+            if not x.handler:
+                problems.append(diag("handled-no-target", where, rid=x.id))
+            elif not NAME.match(x.handler):
+                problems.append(diag("handled-form", where, rid=x.id, text=x.handler))
+            elif x.handler == feat.name:
+                problems.append(diag("handled-self", where, rid=x.id, feature=feat.name))
+    # 닫힘: 칸마다 끝이 하나이거나, 전이들의 조건이 정확히 하나 참이다. 지금 문법은 조건이 G 와 not G 둘까지다
     for s in vocab.states:
         for e in feat.received:
-            rows = by_cell.get((s, e), [])
-            if not rows:
+            xs = core.cells.get((s, e), [])
+            if not xs:
                 problems.append(diag("empty-cell", sec("lifecycle"), state=s, event=e))
                 continue
-            trans = [r for r in rows if r["kind"] == "transition"]
-            if len(trans) != len(rows) and len(rows) > 1:
-                problems.append(diag("overlap", row_at(rows[1]), state=s, event=e,
-                                     rows=f"#{', #'.join(r['id'] for r in rows)}",
-                                     rids=[r["id"] for r in rows]))
+            trans = [x for x in xs if x.kind == "transition"]
+            if len(trans) != len(xs) and len(xs) > 1:
+                problems.append(diag("overlap", at(section="lifecycle", row=xs[1].id, line=xs[1].line),
+                                     state=s, event=e, rows=f"#{', #'.join(x.id for x in xs)}",
+                                     rids=[x.id for x in xs]))
             elif len(trans) > 1:
-                gs = [r["guard"] for r in trans]
+                gs = [t.cond.guard for t in trans]
                 complementary = (len(gs) == 2 and
                                  (gs[0] == ("not", gs[1]) or gs[1] == ("not", gs[0])))
                 if not complementary:
-                    problems.append(diag("guard-pair", row_at(trans[0]), state=s, event=e,
-                                         rids=[r["id"] for r in trans]))
-    used = {name for r in feat.rows for name, _ in r["emits"]}
+                    problems.append(diag("guard-pair", at(section="lifecycle", row=trans[0].id, line=trans[0].line),
+                                         state=s, event=e, rids=[t.id for t in trans]))
+    used = {e.event for t in core.transitions for e in t.emits}
     for c in [a["constraint"] for a in feat.assumptions if a["constraint"]] + feat.timers:
         used.update(c["broken_emits"])
     for a in feat.assumptions:

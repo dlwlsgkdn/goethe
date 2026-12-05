@@ -182,11 +182,10 @@ def exploration_problems(model, rep):
         vat = {"file": rel(model.vocab.path), "role": "vocabulary",
                "line": model.vocab.defines[nm].get("line")}
         out.append(diag("negative", vat, who=f"define {nm}", trace=tr, detail=msg, define=nm))
-    live = [r for r in f.rows if r["kind"] in ("transition", "ignored")]
-    for r in live:
-        if r["id"] not in rep["reached"] and not rep["truncated"]:
-            out.append(diag("vacuous", at(section="lifecycle", row=r["id"], line=r.get("line")),
-                            who=f"lifecycle #{r['id']}", rid=r["id"]))
+    for t in model.core.transitions:    # 처리하거나 ignored 로 끝나는 행(펼친 꼴의 전이)
+        if t.id not in rep["reached"] and not rep["truncated"]:
+            out.append(diag("vacuous", at(section="lifecycle", row=t.id, line=t.line),
+                            who=f"lifecycle #{t.id}", rid=t.id))
     # 기점 사건이 한 번도 일어나지 않은 기한은 시험되지 않았다(발견 8). observes 에 없는 사건은 닫힘 검사가 보고한다.
     events = set(f.received) | set(f.emitted)
     for w in f.within:
