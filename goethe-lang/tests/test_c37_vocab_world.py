@@ -921,7 +921,7 @@ class TypeGrid(Base):
 
     def test_the_limits_of_a_type_with_one_of_are_its_values(self):
         """one of 를 적은 타입의 값은 one of 의 값이므로 그 타입의 한계는 one of 의 가장 작은 값과 가장 큰 값이다. 다른 한계를
-        앞에 적든 뒤에 적든 같다(결정 157의 가장 좁은 꼴)."""
+        앞에 적든 뒤에 적든 같다(결정 160)."""
         for decl in ("type C5 is integer KRW, between 0 and 3000 inclusive, one of 0, 500, 1000, step 100",
                      "type C5 is integer KRW, one of 0, 500, 1000, between 0 and 3000 inclusive, step 100"):
             vocab, _, _ = self.declare(decl).load()
@@ -932,7 +932,7 @@ class TypeGrid(Base):
             self.assertEqual(codes(f.errors()), ["world-bound"], decl)
 
     def test_a_limit_written_twice_is_refused(self):
-        """같은 한계(아래 한계, 위 한계, step, one of)를 두 번 적으면 어느 것을 읽는지 고르지 않고 막는다(가장 좁은 꼴)."""
+        """같은 한계(아래 한계, 위 한계, step, one of)를 두 번 적으면 타입 선언의 오류다(결정 160)."""
         for decl, piece in (("at least 50, at least 100, at most 1000, step 100", "아래 한계"),
                             ("at least 150, at least 0, at most 1000, one of 100, 200", "아래 한계"),
                             ("between 0 and 1000 inclusive, at most 900", "위 한계"),
@@ -964,7 +964,7 @@ class TypeGrid(Base):
 
 class BareDefineCalls(Base):
     """소유자가 정한 것: 매개변수 없는 정의는 괄호 없는 이름(cap)으로도 부르고 cap() 도 받는다(결정 158). 매개변수와 묶은
-    변수가 정의보다 먼저다. 괄호 없는 이름이 다른 뜻과 겹치는 이름은 막는다(가장 좁은 꼴, PR 의 남은 질문)."""
+    변수가 정의보다 먼저다. 괄호 없는 이름이 다른 뜻과 겹치는 이름은 선언에서 막는다(결정 159)."""
 
     CAP = "\ndefine cap : Won\n  is 3000\n"
     I4 = ("      requires checked\n\nwithin",
@@ -1131,7 +1131,7 @@ class BareDefineCalls(Base):
         self.assertEqual(codes(errs), ["unknown-name"])
 
     def test_a_name_that_clashes_is_refused(self):
-        """괄호 없이 부를 수 있는 정의의 이름은 열거 값, 엔티티의 소문자 이름, now 와 겹치지 않아야 한다(가장 좁은 꼴)."""
+        """괄호 없이 부를 수 있는 정의의 이름은 열거 값, 엔티티의 소문자 이름, now 와 겹치지 않아야 한다(결정 159)."""
         for name, what in (("Card", "열거 값 Card"), ("machine", "엔티티 Machine"), ("now", "now")):
             errs = Files().add("shop.goethe", f"\ndefine {name} : Won\n  is 100\n").errors()
             self.assertEqual(codes(errs), ["vocab-head"], name)
@@ -1139,7 +1139,7 @@ class BareDefineCalls(Base):
         Files().add("shop.goethe", "\ndefine machine(m: Machine) : Won\n  is m.credit\n").load()   # 괄호로만 부름
 
     def test_a_name_like_an_event_value_is_refused(self):
-        """사건의 값의 이름(Insert 의 coin, 내보내는 사건의 amount)도 괄호 없는 이름의 다른 뜻이라 겹치면 막는다(가장 좁은 꼴).
+        """사건의 값의 이름(Insert 의 coin, 내보내는 사건의 amount)도 괄호 없는 이름의 다른 뜻이라 겹치면 막는다(결정 159).
         표와 효과가 사건의 값을 읽는 꼴은 라의 몫이고, 겹친 정의가 그 자리를 말없이 차지하면 안 된다."""
         errs = Files().add("shop.goethe", "\ndefine coin : Won\n  is 500\n").errors()
         self.assertEqual(codes(errs), ["vocab-head"])
