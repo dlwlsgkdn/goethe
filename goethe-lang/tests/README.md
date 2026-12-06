@@ -332,7 +332,7 @@ goethe 2 1단계의 둘째 단위(제안 문서 17.2의 나: 할 일 3의 타입
 | 사례 | 고정 자료와 바꾼 곳 | 고치기 전 |
 | --- | --- | --- |
 | `c40-check-uses-suffix` | 발견 1. `bonuses.goethe`: 기능 이름을 `Bonuses`로. 어휘 `Commerce`를 찾아 통과 | 첫 줄의 `Bonuses` 안의 `uses`를 잡아 "어휘 uses 을(를) 찾지 못했습니다" |
-| `c40-reading-errors`, `c40-json-reading-errors` | 발견 2~4와 이웃. `reading/place_order.goethe`(opaque 가정 A2의 `if broken: emit`), `reading/commerce.goethe`(정의 아래 `since`만 있는 줄, `eventually RefundTimeout(refund)`, 끝에 이름 없는 `vocabulary`). 오류 넷(`define-form`, `event-form`, `vocabulary-form`, `broken-action`), 종료 코드 2 | 첫 줄의 `uses`에서 멈춤. 하나씩 넣으면 넷 모두 내부 오류(IndexError, AttributeError) |
+| `c40-reading-errors`, `c40-json-reading-errors` | 발견 2~4와 이웃. `reading/place_order.goethe`(opaque 가정 A2의 `if broken: emit`. 기능 이름도 `Bonuses`라서 발견 1을 함께 지남), `reading/commerce.goethe`(정의 아래 `since`만 있는 줄, `eventually RefundTimeout(refund)`, 끝에 이름 없는 `vocabulary`). 오류 넷(`define-form`, `event-form`, `vocabulary-form`, `broken-action`), 종료 코드 2 | 기능 이름 `Bonuses` 때문에 첫 줄의 `uses`에서 멈춤(발견 1). `PlaceOrder`로 두고 하나씩 넣으면 넷 모두 내부 오류(IndexError, AttributeError) |
 | `c40-expr-either` | 발견 10. `vend_either.goethe`: 새 꼴의 `either (…) or (…)`와 괄호 없는 `either … or …`. 둘 다 "either … or 는 아직 받지 않는 꼴임"(`expr-syntax`), 종료 코드 2 | 괄호가 있는 것은 호출로 읽어 "either 의 인자에 이름이 필요함. 'either(<매개변수>: <식>)' 꼴로 씀", 괄호가 없는 것은 "해석되지 않은 부분이 남음" |
 
 ## 문서 출력 검사

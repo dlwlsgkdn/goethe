@@ -159,9 +159,21 @@ class EitherTest(unittest.TestCase):
                 self.assertNotIn("인자에 이름이 필요함", msg)
 
     def test_other_calls_keep_their_guidance(self):
-        """either 가 아닌 호출의 위치 인자는 지금처럼 positional 안내다."""
-        res = self.run_with("change_due(machine) at most 3000")
-        self.assertIn("인자에 이름이 필요함", res["diagnostics"][0]["message"])
+        """either 가 아닌 호출과, 뒤에 or 가 없는 either 호출의 위치 인자는 지금처럼 positional 안내다."""
+        for stmt in ("change_due(machine) at most 3000", "either(machine) at most 3000"):
+            with self.subTest(stmt=stmt):
+                res = self.run_with(stmt)
+                self.assertIn("인자에 이름이 필요함", res["diagnostics"][0]["message"])
+
+    def test_either_and_or_as_names_still_read(self):
+        """고침은 이미 받지 않던 식의 안내만 바꾼다. either 와 or 를 이름(양화의 변수)으로 쓴 식은 받던 대로 받는다
+        (PR 전 독립 검토가 찾은 것. 처음 고침은 뒤에 or 가 있기만 하면 막았다)."""
+        res = self.run_with("for every either in machines: (either.credit at most 3000) and "
+                            "(machine.credit at most 3000)")
+        self.assertEqual(codes(res), [], res["diagnostics"])
+        res = self.run_with("for every either in machines: for every or in machines: "
+                            "(either.credit at most 3000) and (or.credit at most 3000)")
+        self.assertEqual(codes(res), [], res["diagnostics"])
 
 
 def section(text, start, end):
