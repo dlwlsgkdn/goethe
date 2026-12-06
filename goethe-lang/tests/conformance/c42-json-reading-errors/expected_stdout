@@ -1,0 +1,354 @@
+{
+  "format": 3,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 5,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "event-form",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "event 줄을 해석하지 못했습니다: event",
+      "who": null,
+      "location": {
+        "file": "commerce.goethe",
+        "role": "vocabulary",
+        "line": 77,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "event"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "vocab-head",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "어휘의 머리를 해석하지 못했습니다: record 는 아직 받지 않는 꼴입니다(레코드는 4단계): record Line",
+      "who": null,
+      "location": {
+        "file": "commerce.goethe",
+        "role": "vocabulary",
+        "line": 98,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "record Line",
+        "reason": "record 는 아직 받지 않는 꼴입니다(레코드는 4단계)"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "vocab-head",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "어휘의 머리를 해석하지 못했습니다: text 은(는) 아직 받지 않는 타입입니다(글과 모음은 4단계): type Title is text",
+      "who": null,
+      "location": {
+        "file": "commerce.goethe",
+        "role": "vocabulary",
+        "line": 101,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "type Title is text",
+        "reason": "text 은(는) 아직 받지 않는 타입입니다(글과 모음은 4단계)"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "vocab-head",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "어휘의 머리를 해석하지 못했습니다: created by 와 removed by 는 아직 받지 않는 꼴입니다(만들고 지우는 엔티티는 4단계): entity Box created by PlaceOrder",
+      "who": null,
+      "location": {
+        "file": "commerce.goethe",
+        "role": "vocabulary",
+        "line": 103,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "entity Box created by PlaceOrder",
+        "reason": "created by 와 removed by 는 아직 받지 않는 꼴입니다(만들고 지우는 엔티티는 4단계)"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "entity-form",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "엔티티 Stock 의 필드 on_hand 에 타입이 없습니다. 필드 줄은 '<이름> : <타입>' 꼴입니다: on_hand      :",
+      "who": null,
+      "location": {
+        "file": "commerce.goethe",
+        "role": "vocabulary",
+        "line": 11,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "on_hand      :",
+        "reason": "엔티티 Stock 의 필드 on_hand 에 타입이 없습니다. 필드 줄은 '<이름> : <타입>' 꼴입니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "errors": [
+    {
+      "code": "event-form",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "event 줄을 해석하지 못했습니다: event",
+      "who": null,
+      "location": {
+        "file": "commerce.goethe",
+        "role": "vocabulary",
+        "line": 77,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "event"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "vocab-head",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "어휘의 머리를 해석하지 못했습니다: record 는 아직 받지 않는 꼴입니다(레코드는 4단계): record Line",
+      "who": null,
+      "location": {
+        "file": "commerce.goethe",
+        "role": "vocabulary",
+        "line": 98,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "record Line",
+        "reason": "record 는 아직 받지 않는 꼴입니다(레코드는 4단계)"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "vocab-head",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "어휘의 머리를 해석하지 못했습니다: text 은(는) 아직 받지 않는 타입입니다(글과 모음은 4단계): type Title is text",
+      "who": null,
+      "location": {
+        "file": "commerce.goethe",
+        "role": "vocabulary",
+        "line": 101,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "type Title is text",
+        "reason": "text 은(는) 아직 받지 않는 타입입니다(글과 모음은 4단계)"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "vocab-head",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "어휘의 머리를 해석하지 못했습니다: created by 와 removed by 는 아직 받지 않는 꼴입니다(만들고 지우는 엔티티는 4단계): entity Box created by PlaceOrder",
+      "who": null,
+      "location": {
+        "file": "commerce.goethe",
+        "role": "vocabulary",
+        "line": 103,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "entity Box created by PlaceOrder",
+        "reason": "created by 와 removed by 는 아직 받지 않는 꼴입니다(만들고 지우는 엔티티는 4단계)"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "entity-form",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "엔티티 Stock 의 필드 on_hand 에 타입이 없습니다. 필드 줄은 '<이름> : <타입>' 꼴입니다: on_hand      :",
+      "who": null,
+      "location": {
+        "file": "commerce.goethe",
+        "role": "vocabulary",
+        "line": 11,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "on_hand      :",
+        "reason": "엔티티 Stock 의 필드 on_hand 에 타입이 없습니다. 필드 줄은 '<이름> : <타입>' 꼴입니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "warnings": []
+}

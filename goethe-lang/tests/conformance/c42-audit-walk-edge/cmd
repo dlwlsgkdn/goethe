@@ -1,0 +1,2 @@
+# C-42 결정 163: audit 의 범위의 끝에 test 가 끊은 무작위 실행의 수를 적는다
+audit b/vend.goethe --world b/bound.world

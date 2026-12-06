@@ -302,6 +302,9 @@ zone("syntax")
 entry("world-syntax", "error", "오류", "세계 파일을 해석하지 못했습니다: {text}", "human-file", "syntax")
 entry("effect-syntax", "error", "오류", "효과를 해석하지 못했습니다: {text}", "human-file", "syntax")
 entry("vocabulary-not-found", "error", "오류", "어휘 {name} 을(를) 찾지 못했습니다", "human-file", "syntax")
+# C-42(결정 162): 새 꼴의 기능 옆에 같은 이름의 어휘 파일이 둘 이상이면 말없이 고르지 않는다. 옛 꼴은 지금처럼 첫 파일이다
+entry("vocabulary-twice", "error", "오류", "어휘 {name} 이(가) 이 폴더의 파일 {n}개({files})에 있습니다. 같은 폴더에는 "
+      "같은 이름의 어휘를 하나만 둡니다(결정 162)", "human-file", "syntax")
 entry("unknown-section", "error", "오류", "알 수 없는 절: {text}", "form", "syntax")
 entry("outside-section", "error", "오류", "절 밖에 있는 줄: {text}", "form", "syntax")
 entry("no-statement-id", "error", "오류", "문장 번호 없이 시작한 줄: {text}", "form", "syntax")
@@ -343,9 +346,17 @@ entry("construct-place", "error", "오류",
              "where": "{where} 의 sum of … where 조건"})
 entry("file-not-found", "error", "오류", "{what} 파일 {path} 을(를) 찾지 못했습니다", "not-found", "usage",
       parts={"feature": "기능", "world": "범위", "log": "로그", "impl": "구현"})
+# C-42(평가 반복 2바퀴의 오류 4): 기능, 어휘, 범위 파일에 UTF-8 로 읽을 수 없는 바이트가 있으면 어느 파일이든 이 한 줄이다.
+# 자리의 줄은 처음 읽지 못한 바이트가 있는 줄이다(syntax.utf8_file)
+entry("file-encoding", "error", "오류", "UTF-8이 아닌 파일입니다: 바이트 {bytes} 을(를) UTF-8 로 읽을 수 없습니다. "
+      "기능, 어휘, 범위 파일은 UTF-8 로 저장합니다", "human-file", "syntax")
 entry("timer-form", "error", "오류", "timer 줄을 해석하지 못했습니다: {text}", "form", "syntax")
 entry("define-form", "error", "오류", "define 줄을 해석하지 못했습니다: {text}", "human-file", "syntax")
-entry("entity-form", "error", "오류", "entity 줄에 이름이 없습니다: {text}", "human-file", "syntax")
+# C-42(평가 반복 2바퀴의 오류 2): 옛 꼴의 타입이 빈 필드 줄도 이 코드다(예전에는 글 필드로 읽어 탐색이 TypeError 로 멈춤).
+# 까닭(reason)을 parts 로 가른다. 이름이 없는 entity 줄의 글은 예전 그대로다
+entry("entity-form", "error", "오류", "{reason}: {text}", "human-file", "syntax",
+      parts={"name": "entity 줄에 이름이 없습니다",
+             "field": "엔티티 {entity} 의 필드 {field} 에 타입이 없습니다. 필드 줄은 '<이름> : <타입>' 꼴입니다"})
 # 평가 반복 1바퀴(C-40)의 발견 4와 그 이웃: event 나 vocabulary 로 시작하지만 꼴이 틀린 어휘의 머리(예전에는 Traceback)
 entry("event-form", "error", "오류", "event 줄을 해석하지 못했습니다: {text}", "human-file", "syntax")
 entry("vocabulary-form", "error", "오류", "vocabulary 줄에 이름이 없습니다: {text}", "human-file", "syntax")
@@ -362,6 +373,7 @@ entry("world-field", "error", "오류", "세계 파일을 해석하지 못했습
              "unknown": "{entity} 에 없는 필드 {field}",
              "number": "필드 {field} 에는 수를 적어야 합니다",
              "value": "필드 {field} 의 값 {value} 이(가) 어휘에 없습니다",
+             "yesno": "필드 {field} 은(는) 예·아니오 값이라 yes 나 no 를 적습니다. {value} 은(는) 받지 않습니다(결정 161)",
              "ref": "필드 {field} 이(가) 가리키는 {entity} {value} 이(가) 범위에 없습니다",
              "no-list": "{entity} 에 '<이름> x <수>' 항목을 받을 목록 필드가 하나 있어야 합니다",
              "item-shape": "'<이름> x <수>' 항목은 이름 필드 하나와 수 필드 하나로 된 엔티티의 목록에만 적을 수 있습니다. "
@@ -459,7 +471,11 @@ entry("expr-kind", "error", "오류", "식의 종류가 맞지 않습니다: {re
              "argument": "{name} 의 인자 {param} 에 {text} 을(를) 줍니다. 이 매개변수에는 {entity} 개체를 씁니다",
              "key": "{text} 은(는) 조회(<엔티티> of …)의 열쇠가 될 수 없습니다. 열쇠에는 조건이 아닌 값을 씁니다",
              "count": "{text} 은(는) count of 의 사건 인자가 될 수 없습니다. 사건이 가리키는 개체를 씁니다",
-             "oneof": "{text} 은(는) 열거 값이 아닙니다. is one of 는 열거 필드에 씁니다"})
+             "oneof": "{text} 은(는) 열거 값이 아닙니다. is one of 는 열거 필드에 씁니다",
+             # C-42(결정 161): 새 꼴의 예·아니오 값(yes or no 필드)은 조건이 아니고 equals yes, equals no 로만 견준다
+             "yesno-bare": "{text} 은(는) 예·아니오 값이라 그대로 조건이 되지 않습니다. 조건에는 '{text} equals yes' 나 "
+                           "'{text} equals no' 를 씁니다(결정 161)",
+             "yesno": "{text}: 예·아니오 값은 '<경로> equals yes' 나 '<경로> equals no' 로만 견줍니다(결정 161)"})
 entry("zero-divisor", "error", "오류", "{where}: 리터럴 0 으로 나눕니다({op})", "expr", "syntax")
 
 
@@ -474,6 +490,8 @@ entry("vocab-head", "error", "오류", "어휘의 머리를 해석하지 못했�
                           "입니다",
              "type-later": "{base} 은(는) 아직 받지 않는 타입입니다(글과 모음은 4단계)",
              "twice": "{word} {name} 은(는) 이미 앞에 선언되었습니다",
+             # C-42(결정 162): 종류가 달라도 같은 이름이면 어느 쪽을 읽을지 말없이 고르게 된다
+             "twice-other": "{name} 은(는) 이미 앞에 {other} 로 선언되었습니다. {word} 에는 다른 이름을 씁니다(결정 162)",
              "entity-later": "created by 와 removed by 는 아직 받지 않는 꼴입니다(만들고 지우는 엔티티는 4단계)",
              "entity-form": "entity 줄은 'entity <이름>' 꼴입니다",
              "define-name": "매개변수 없는 정의 {name} 은(는) 괄호 없이도 부르므로 {what} 와(과) 이름이 겹치면 안 됩니다. "
@@ -485,7 +503,8 @@ entry("vocab-line", "error", "오류", "어휘의 줄을 해석하지 못했습�
                       "one of …, list of <이름> 입니다",
              "event": "event 아래에는 effect: 줄만 씁니다",
              "define": "정의의 본문은 is 로 시작하고, 그 앞에는 줄을 쓰지 않습니다",
-             "none": "{head} 줄 아래에는 줄을 쓰지 않습니다"})
+             "none": "{head} 줄 아래에는 줄을 쓰지 않습니다",
+             "twice": "엔티티 {entity} 의 필드 {field} 은(는) 이미 앞에 선언되었습니다(결정 162)"})
 entry("event-value", "error", "오류", "사건 {event} 의 인자 {name}: {reason}", "human-file", "syntax",
       parts={"unknown": "타입 {type} 이(가) 어휘에 없습니다",
              "builtin": "{type} 은(는) 한계가 없어 사건의 값에 쓸 수 없습니다. 한계가 있는 타입을 선언해 씁니다",
@@ -566,6 +585,9 @@ entry("unknown-define", "error", "오류", "어휘에 없는 정의: {name}", "n
 entry("unknown-field", "error", "오류", "알 수 없는 필드: {name}", "names", "eval")
 entry("untracked-count", "error", "오류", "횟수를 추적하지 않는 사건: {event}", "names", "eval")
 entry("bad-node", "error", "오류", "평가할 수 없는 노드: {node}", "expr", "eval")
+# C-42(평가 반복 2바퀴의 오류 2): 옛 꼴의 식은 값의 종류를 미리 보지 않아, 수와 글이나 목록의 항목을 견주면 탐색이
+# TypeError 로 멈췄다. 옛 꼴에 타입 규칙을 새로 두지 않고 셈하지 못한 자리만 알린다(model.mismatch)
+entry("value-kind", "error", "오류", "{op}: 값 {values} 은(는) 종류가 맞지 않아 견주거나 셈할 수 없습니다", "expr", "eval")
 # C-06: 어휘에서 읽은 엔티티의 평가
 entry("unknown-instance", "error", "오류", "범위에 없는 {kind}: {name}", "world-ref", "eval")
 entry("bad-collection", "error", "오류", "상태로 고를 수 없는 모음: {entity}", "names", "eval")

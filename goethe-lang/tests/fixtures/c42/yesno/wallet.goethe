@@ -1,0 +1,36 @@
+vocabulary Wallet                             owner: human  grammar: 2
+-- C-42 의 적합성 사례 c42-yesno-*: tests/fixtures/c37/wallet.goethe 에 예·아니오 필드 lit 과 그 값을 견주는 정의를 더했다(결정 161)
+
+-- goethe 2 1단계의 나(C-37 나)의 시험 자료. 머리줄의 grammar: 2 가 새 꼴의 표지다.
+-- 수 타입은 integer 뒤에 단위를 선택으로 붙이고(결정 146), 한계와 step 은 정수다(결정 143, 145).
+type Won    is integer KRW, between 0 and 3000 inclusive, step 100
+type Grams  is integer g, between 0 and 1000 inclusive
+type Pieces is integer pieces, between 0 and 6 inclusive
+
+entity Machine
+  credit : Won
+  price  : Won
+  weight : Grams
+  state  : one of Idle, Collecting
+  lit    : yes or no
+
+-- 결과 0~3000 이 Won 의 한계 안이므로 근거 없이 "타입으로 확인"이다(결정 133)
+define change_due(machine) : Won
+  is larger of (machine.credit - machine.price) and 0
+
+-- 0이 아닌 리터럴로 나누므로 근거가 필요 없다(결정 111)
+define half_credit(machine) : Won
+  is machine.credit divided by 2 rounded down to 100
+
+-- as 로 단위를 바꿔 붙인다(결정 132)
+define coins(machine) : Pieces
+  is (machine.credit divided by 500 rounded down to 1) as pieces
+
+event CreditAdded(machine)
+  effect: machine credit increases by 500
+
+event CreditCleared(machine)
+  effect: machine credit decreases by machine.credit
+
+define lit_on(machine) : yes or no
+  is machine.lit equals yes

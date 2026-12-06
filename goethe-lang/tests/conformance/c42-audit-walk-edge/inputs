@@ -1,0 +1,4 @@
+tests/fixtures/c42/bound/wallet.goethe b/wallet.goethe
+tests/fixtures/c42/bound/bound.world b/bound.world
+tests/fixtures/c42/bound/vend.goethe b/vend.goethe
+tests/fixtures/c42/bound/svc.py b/svc.py

@@ -27,6 +27,7 @@ from tests import conformance
 sys.path.insert(0, conformance.PROTOTYPE)
 
 from goethe_lang import syntax  # noqa: E402
+from goethe_lang.errors import GoetheError  # noqa: E402
 from goethe_lang.check import print_check, run_check  # noqa: E402
 from goethe_lang.closure import closure  # noqa: E402
 from goethe_lang.errors import GoetheError  # noqa: E402
@@ -155,15 +156,21 @@ class Heads(Base):
         self.assertEqual(codes(Files().add("shop.goethe", "\nevent Tick\n").errors()), ["event-form"])
 
     def test_the_old_form_still_drops_unknown_heads(self):
-        """옛 꼴은 지금처럼 접두로 가르고 모르는 머리를 버린다(결정 140)."""
+        """옛 꼴은 지금처럼 접두로 가르고 모르는 머리를 버린다(결정 140). 다만 record 는 C-42 뒤로 옛 꼴에서도
+        '아직 받지 않는 꼴'의 오류다(결정 162. 그 줄을 쓰는 기존 파일과 사례가 없어 옛 꼴에도 넣었다)."""
         work = tempfile.mkdtemp(prefix="goethe-c37-")
         self.addCleanup(shutil.rmtree, work, True)
         for fn in ("commerce.goethe", "small.world", "place_order.goethe"):
             shutil.copy(os.path.join(conformance.PROTOTYPE, fn), work)
         with open(os.path.join(work, "commerce.goethe"), "a", encoding="utf-8") as fh:
-            fh.write("\nrecord Line\n  quantity : Count\n\ntypo Something\n")
+            fh.write("\ntypo Something\n")
         vocab, _, _ = syntax.load(os.path.join(work, "place_order.goethe"))
         self.assertEqual(vocab.grammar, 1)
+        with open(os.path.join(work, "commerce.goethe"), "a", encoding="utf-8") as fh:
+            fh.write("\nrecord Line\n  quantity : Count\n")
+        with self.assertRaises(GoetheError) as cm:
+            syntax.load(os.path.join(work, "place_order.goethe"))
+        self.assertEqual(cm.exception.code, "vocab-head")
 
 
 class EventValues(Base):
@@ -699,6 +706,7 @@ class ReviewFixes(Base):
     def test_yes_and_no_are_not_parameter_names(self):
         """yes, no 는 결정 103의 '매개변수가 아닌 이름'으로 막지 않는다. 그 낱말을 어떻게 읽는지는 지금처럼 둔다."""
         f = (Files().edit("shop.goethe", "  price  : Won\n", "  price  : Won\n  paid   : yes or no\n")
+             .edit("shop.world", "machine m1: price 1000", "machine m1: price 1000, paid no")   # C-42 뒤로 값을 적는다(결정 161)
              .add("shop.goethe", "\ndefine is_paid(machine: Machine) : yes or no\n  is (machine.paid equals yes)\n"))
         vocab, _, _ = f.load()
         self.assertIn("is_paid", vocab.defines)

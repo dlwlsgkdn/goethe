@@ -1,0 +1,4 @@
+-- C-42: credit 의 bound 1000. 늘 500을 더하는 구현은 세 걸음째에 이 끝을 넘는다
+world bound
+  bound Machine.credit: up to 1000
+  machine m1: price 1000

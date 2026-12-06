@@ -1,0 +1,2 @@
+# C-42 결정 161: 예·아니오 값의 조건은 equals yes, equals no 만 둔다. 맨 경로, is not no, 수와 yes 의 견주기는 expr-kind 오류다(is not 은 남은 질문이라 지금은 가장 좁게 둔다)
+check w/vend.goethe

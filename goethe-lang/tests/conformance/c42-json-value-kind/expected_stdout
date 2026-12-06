@@ -1,0 +1,94 @@
+{
+  "format": 3,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "value-kind",
+      "severity": "error",
+      "label": "오류",
+      "kind": "eval",
+      "message": "at least: 값 3, Order o1 의 lines 의 1번째 항목 은(는) 종류가 맞지 않아 견주거나 셈할 수 없습니다",
+      "who": null,
+      "location": {
+        "file": "commerce.goethe",
+        "role": "vocabulary",
+        "line": 39,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "op": "at least",
+        "values": "3, Order o1 의 lines 의 1번째 항목"
+      },
+      "repairs": {
+        "allowed": [
+          "5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [
+    {
+      "code": "value-kind",
+      "severity": "error",
+      "label": "오류",
+      "kind": "eval",
+      "message": "at least: 값 3, Order o1 의 lines 의 1번째 항목 은(는) 종류가 맞지 않아 견주거나 셈할 수 없습니다",
+      "who": null,
+      "location": {
+        "file": "commerce.goethe",
+        "role": "vocabulary",
+        "line": 39,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "op": "at least",
+        "values": "3, Order o1 의 lines 의 1번째 항목"
+      },
+      "repairs": {
+        "allowed": [
+          "5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "warnings": [],
+  "feature": "PlaceOrder",
+  "vocabulary": "Commerce",
+  "world": {
+    "name": "small",
+    "orders": 3,
+    "stocks": 2
+  },
+  "closure": {
+    "states": 4,
+    "received": 5,
+    "problems": []
+  }
+}

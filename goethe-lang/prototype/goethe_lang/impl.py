@@ -351,6 +351,7 @@ def compare_all(args, res, model, rep, feat, vocab, world, run):
 
     rng = random.Random(args.seed)
     walks = []                                   # 걸음은 모델만으로 미리 정한다. 구현의 출력은 걸음을 바꾸지 않는다
+    edges = {}      # (엔티티, 필드) → 범위의 끝에서 끊은 무작위 실행의 수(결정 163)
     for _ in range(args.walks):
         st, steps = model.initial(), []
         for _ in range(args.length):
@@ -360,6 +361,12 @@ def compare_all(args, res, model, rep, feat, vocab, world, run):
                 continue
             steps.append((evn, o, st, r))
             st = r.st
+            if model.bounds and model.beyond(st):
+                # 범위의 끝: bound 를 넘는 걸음까지 견주고 그 뒤로는 걷지 않는다. 탐색이 그 자리에서 끊는 것과 같다
+                # (결정 138을 test 에 그대로 댐, 결정 163). 전수 대조는 탐색이 끊은 상태에서 나아가지 않으므로 이미 그렇다
+                for field in {model.dyn[j][::2] for j, n in model.bounds.items() if st[1][j] > n}:
+                    edges[field] = edges.get(field, 0) + 1
+                break
         walks.append(steps)
     jobs += [("walks", walks[k:k + WALK_CHUNK]) for k in range(0, len(walks), WALK_CHUNK)]
     if jobs and run.pending is None:
@@ -397,6 +404,9 @@ def compare_all(args, res, model, rep, feat, vocab, world, run):
     cases = exhaustive + sum(len(w) for w in walks)
     res.update(states=rep["states"], exhaustive=exhaustive, walks=args.walks, length=args.length,
                random=cases - exhaustive, cases=cases)
+    if vocab.grammar == 2:      # 범위의 끝에서 끊은 무작위 실행(결정 163). 옛 꼴의 범위에는 bound 가 없어 키를 두지 않는다(결정 140)
+        res["scope_edges"] = [{"field": f"{k}.{f}", "n": world.bounds[(k, f)], "count": c}
+                              for (k, f), c in sorted(edges.items())]
     ih = file_hash(args.impl)
     ids = ["lifecycle"] + [i["id"] for i in feat.invariants]
     rel_impl = os.path.relpath(os.path.abspath(args.impl), os.path.dirname(ledger_path(args.feature)))
@@ -434,5 +444,7 @@ def print_test(res):
         return
     print(f"  전수 대조  : 도달 가능한 상태 {res['states']}개 × 모든 사건 = {res['exhaustive']}건")
     print(f"  무작위 실행: {res['walks']}회 × 최대 {res['length']}걸음 = {res['random']}건")
+    for e in res.get("scope_edges", []):
+        print(f"  범위의 끝  : {e['field']} 이(가) bound {e['n']} 을(를) 넘은 걸음에서 무작위 실행 {e['count']}회를 끊었습니다")
     print(f"  위임 D1(예약 사건의 순서)은 순서를 무시하고 비교했습니다")
     print(f"\n결과: 통과. 'tested {res['cases']} cases' 증거를 구현 해시 {res['evidence']['impl_hash']} 에 묶어 기록했습니다.")

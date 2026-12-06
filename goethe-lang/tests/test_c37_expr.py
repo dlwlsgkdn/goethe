@@ -542,12 +542,14 @@ class Review(unittest.TestCase):
                  "\ndefine phase(machine) : Phase\n  is machine.state\n"
                  "\ndefine rich(machine) : yes or no\n  is machine.credit at least 1000\n"
                  "\ndefine poor(machine) : yes or no\n  is machine.credit at most 999\n")
-        base = lambda: Files().add("wallet.goethe", extra).edit("wallet.goethe", "  weight : Grams",
-                                                                "  weight : Grams\n  items  : list of Item\n  label  : Sku\n  open   : yes or no")
+        base = lambda: (Files().add("wallet.goethe", extra).edit("wallet.goethe", "  weight : Grams",
+                                                                 "  weight : Grams\n  items  : list of Item\n  label  : Sku\n  open   : yes or no")
+                        .edit("small.world", "weight 200", "weight 200, open yes"))
+        # 예·아니오 필드는 equals yes, equals no 로 조건이 된다. 맨 경로는 C-42 뒤로 오류다(결정 161)
         ok = ["rich(machine: machine) equals poor(machine: machine)",
               "rich(machine: machine) is not rich(machine: machine)",
-              "machine.open",
-              "whenever machine.open: machine.credit at least 0",
+              "machine.open equals yes",
+              "whenever machine.open equals no: machine.credit at least 0",
               "machine.state is one of Idle",
               "phase(machine: machine) is one of Idle, Collecting",
               "for every i in machine.items: i.quantity at most 6"]
@@ -558,7 +560,7 @@ class Review(unittest.TestCase):
                "(phase(machine: machine) + 1) at most 3", "for every i in machine.items: i.quantity",
                "(sum of i.sku for i in machine.items) at most 3", "machine.state equals 3",
                "machine.state equals rich(machine: machine)", "machine.credit is one of Idle",
-               "rich(machine: machine) is one of Idle"]
+               "rich(machine: machine) is one of Idle", "machine.open", "whenever machine.open: machine.credit at least 0"]
         for src in bad:
             with self.subTest(src=src):
                 errs = base().always(f"  I9  for every machine in machines: {src}").errors()
@@ -577,10 +579,10 @@ class Review(unittest.TestCase):
         fields = ("  weight : Grams\n  items  : list of Item\n  best   : Item\n  label  : Sku\n"
                   "  open   : yes or no (changes)\n  shut   : Flag\n  mode   : Phase")
         base = lambda: (Files().add("wallet.goethe", extra).edit("wallet.goethe", "  weight : Grams", fields)
-                        .edit("small.world", "weight 200", "weight 200, best i1, label s1, mode Idle")
+                        .edit("small.world", "weight 200", "weight 200, best i1, label s1, mode Idle, open yes, shut no")
                         .add("small.world", "  item i1: sku s1\n"))
-        ok = ["machine.open", "machine.shut", "whenever machine.open: machine.credit at least 0",
-              "machine.open equals machine.shut", "machine.open equals rich(machine: machine)",
+        # 맨 경로와 예·아니오 값끼리의 견주기는 C-42 뒤로 오류다(결정 161. 예·아니오 값끼리는 남은 질문이라 가장 좁게 둔다)
+        ok = ["machine.open equals yes", "machine.shut equals no", "whenever machine.open equals yes: machine.credit at least 0",
               "machine.mode is one of Idle", "phase(machine: machine) equals machine.state",
               "machine.state equals Idle", "machine.mode is not Collecting", "rich(machine: machine)"]
         for src in ok:
@@ -591,7 +593,9 @@ class Review(unittest.TestCase):
                "machine.items is one of Idle", "machine.label is one of Idle",
                "rich(machine: 5)", "rich(machine: machine.open)", "rich(machine: machine.label)",
                "rich(machine: machine.best)", "machine.open equals (machine.credit at most 5)",
-               "(machine.credit at most 5) is not machine.open"]
+               "(machine.credit at most 5) is not machine.open",
+               "machine.open", "machine.shut", "whenever machine.open: machine.credit at least 0",
+               "machine.open equals machine.shut", "machine.open equals rich(machine: machine)"]
         for src in bad:
             with self.subTest(src=src):
                 errs = base().always(f"  I9  for every machine in machines: {src}").errors()
@@ -600,7 +604,9 @@ class Review(unittest.TestCase):
                                                      "machine.open equals (machine.credit at most 5)").errors()[0][1].message)
         self.assertIn("Machine 개체", base().always("  I9  for every machine in machines: "
                                                   "rich(machine: machine.best)").errors()[0][1].message)
-        base().add("wallet.goethe", "\ndefine isopen(machine) : yes or no\n  is machine.open\n").load()
+        base().add("wallet.goethe", "\ndefine isopen(machine) : yes or no\n  is machine.open equals yes\n").load()
+        errs = base().add("wallet.goethe", "\ndefine isopen(machine) : yes or no\n  is machine.open\n").errors()
+        self.assertEqual(codes(errs), ["expr-kind"])   # 결정 161
         errs = base().add("wallet.goethe", "\ndefine badkind(machine) : Sku\n  is machine.open\n").errors()
         self.assertEqual(codes(errs), ["define-result"])
 
@@ -661,7 +667,7 @@ class Review(unittest.TestCase):
                  "\ndefine rich(machine) : yes or no\n  is machine.credit at least 1000\n")
         fields = "  weight : Grams\n  items  : list of Item\n  best   : Item\n  label  : Sku\n  open   : yes or no\n  mode   : Phase"
         base = lambda: (Files().add("wallet.goethe", extra).edit("wallet.goethe", "  weight : Grams", fields)
-                        .edit("small.world", "weight 200", "weight 200, best i1, label s1, mode Idle")
+                        .edit("small.world", "weight 200", "weight 200, best i1, label s1, mode Idle, open yes")
                         .add("small.world", "  item i1: sku s1\n"))
         for src in ["rich(machine: machine.credit at least 5)", "rich(machine: not rich(machine: machine))",
                     "rich(machine: machine.mode is one of Idle)",
@@ -683,7 +689,8 @@ class Review(unittest.TestCase):
 
     def test_count_argument_kind(self):
         """count of 의 인자는 사건이 가리키는 개체다(여섯째 검토)."""
-        base = lambda: Files().edit("wallet.goethe", "  weight : Grams", "  weight : Grams\n  open   : yes or no")
+        base = lambda: (Files().edit("wallet.goethe", "  weight : Grams", "  weight : Grams\n  open   : yes or no")
+                        .edit("small.world", "weight 200", "weight 200, open yes"))
         base().always("  I9  for every machine in machines: (count of CreditAdded(machine)) at least 0").load()
         for arg in ["machine.open", "machine.state", "5"]:
             with self.subTest(arg=arg):

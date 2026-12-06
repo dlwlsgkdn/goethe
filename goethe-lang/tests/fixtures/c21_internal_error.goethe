@@ -1,4 +1,4 @@
-feature PlaceOrder                                   uses Commerce
+feature PlaceOrder                                   uses CrashCommerce
 approved: human, 3 questions
 
 assumes
@@ -32,7 +32,7 @@ lifecycle Order.state                     resting: Draft, Paid, Cancelled
   requires checked, tested
 
 always
-  I1  for every stock in stocks: stock.sku at most stock.on_hand
+  I1  for every stock in stocks: stock.reserved at most stock.on_hand
       given Inventory.I2
       requires checked
   I2  for every stock in stocks: stock.reserved equals

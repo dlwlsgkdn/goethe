@@ -1,0 +1,86 @@
+{
+  "format": 3,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "vocabulary-twice",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "어휘 Wallet 이(가) 이 폴더의 파일 2개(bad_types.goethe, wallet.goethe)에 있습니다. 같은 폴더에는 같은 이름의 어휘를 하나만 둡니다(결정 162)",
+      "who": null,
+      "location": {
+        "file": "w/vend.goethe",
+        "role": "feature",
+        "line": 1,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "Wallet",
+        "n": 2,
+        "files": "bad_types.goethe, wallet.goethe"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "errors": [
+    {
+      "code": "vocabulary-twice",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "어휘 Wallet 이(가) 이 폴더의 파일 2개(bad_types.goethe, wallet.goethe)에 있습니다. 같은 폴더에는 같은 이름의 어휘를 하나만 둡니다(결정 162)",
+      "who": null,
+      "location": {
+        "file": "w/vend.goethe",
+        "role": "feature",
+        "line": 1,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "Wallet",
+        "n": 2,
+        "files": "bad_types.goethe, wallet.goethe"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "warnings": []
+}

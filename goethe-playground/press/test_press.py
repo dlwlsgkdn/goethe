@@ -52,20 +52,21 @@ class RunnerTest(unittest.TestCase):
             self.assertIsNone(b["crash"])
 
     def test_crash_is_caught_without_traceback(self):
-        """불변식이 이름(sku)을 수와 비교하는 원고는 CLI 라면 Traceback 이다. 격리 실행 층은 예외의 이름과 함수만 남긴다.
+        """매개변수가 없고 본문에 뺄셈이 있는 옛 꼴의 정의를 더한 원고는 CLI 라면 Traceback 이다(탐색의 IndexError).
+        격리 실행 층은 예외의 이름과 함수만 남긴다.
 
         예전 견본(빈 기능 파일)은 goethe-lang C-21 뒤로 '오류:' 한 줄이 되어, 아직 Traceback 인 입력으로 바꿨다
-        (잘못된 입력 97종의 E05). PG-03 뒤로는 goethe.run() 의 internal-error 다. 종료 코드는 3이고 교정지의 글은
-        비어 있다(render 가 CLI 의 표준 출력과 같은 글을 내고, CLI 는 Traceback 전에 아무것도 찍지 않는다)."""
-        text = DEMO_FILES["place_order.goethe"].replace("stock in stocks: stock.reserved at most",
-                                                        "stock in stocks: stock.sku at most")
-        self.assertNotEqual(text, DEMO_FILES["place_order.goethe"])
-        files = dict(DEMO_FILES, **{"place_order.goethe": text})
+        (잘못된 입력 97종의 E05). 그 견본(불변식이 이름 sku 를 수와 비교함)도 goethe-lang C-42(평가 반복 2바퀴의
+        오류 2) 뒤로 '오류:' 한 줄(value-kind)이 되어 다시 바꿨다. PG-03 뒤로는 goethe.run() 의 internal-error 다.
+        종료 코드는 3이고 교정지의 글은 비어 있다(render 가 CLI 의 표준 출력과 같은 글을 내고, CLI 는 Traceback 전에
+        아무것도 찍지 않는다)."""
+        text = DEMO_FILES["commerce.goethe"] + "\ndefine spare() : Count\n  is 3 - 1\n"
+        files = dict(DEMO_FILES, **{"commerce.goethe": text})
         runs, count = runner.run_job(files, [["check", "place_order.goethe"]], feature_for_count="place_order.goethe")
         r = runs[0]
         self.assertEqual(r["exit"], 3)
-        self.assertEqual(r["crash"]["exception"], "TypeError")
-        self.assertEqual(r["crash"]["function"], "ev")
+        self.assertEqual(r["crash"]["exception"], "IndexError")
+        self.assertEqual(r["crash"]["function"], "explore")
         self.assertEqual(r["stdout"], "")
         self.assertNotIn("Traceback", r["stdout"] + r["stderr"])
         self.assertEqual([d["code"] for d in r["result"]["errors"]], ["internal-error"])
@@ -2550,27 +2551,40 @@ class VocabularyPageTest(unittest.TestCase):
         self.assertIn(f"{build.rel(path)}:1: 검사기가 어휘의 이름을 읽지 못했습니다", str(cm.exception))
 
     def test_a_checker_crash_is_a_build_error(self):
-        """파서가 메시지를 달지 못하고 멈춘 어휘(머리만 있는 event 줄)도 Traceback 이 아니라 그 파일을 알리고 멈춘다."""
+        """파서가 메시지를 달지 못하고 멈춘 어휘도 Traceback 이 아니라 그 파일을 알리고 멈춘다.
+
+        예전 본보기(머리만 있는 event 줄)는 goethe-lang C-42(평가 반복 2바퀴의 오류 1) 뒤로 event-form 오류 한 줄이
+        되었다. 그 뒤로 파서가 멈추는 어휘를 찾지 못해, 파서가 멈춘 것으로 갈음한다."""
+        path = self.copy_of(VOCABULARIES[1])
+        with mock.patch("goethe_lang.syntax.parse_vocab", side_effect=IndexError("list index out of range")), \
+                self.assertRaises(build.BuildError) as cm:
+            build.build_vocabularies([path])
+        self.assertIn(f"{build.rel(path)}: 검사기가 어휘를 읽다가 멈췄습니다 (IndexError)", str(cm.exception))
+        # 머리만 있는 event 줄은 이제 검사기의 오류 한 줄이다
         path = self.copy_of(VOCABULARIES[1], "event Return(loan)\n", "event\n")
         with self.assertRaises(build.BuildError) as cm:
             build.build_vocabularies([path])
-        self.assertIn(f"{build.rel(path)}: 검사기가 어휘를 읽다가 멈췄습니다", str(cm.exception))
+        self.assertIn("검사기가 어휘를 읽지 못합니다: event 줄을 해석하지 못했습니다: event", str(cm.exception))
 
     def test_the_page_follows_the_vocabulary_file(self):
         """어휘 파일이 바뀌면 다음 빌드의 쪽도 따라 바뀐다. 커밋된 쪽은 낡은 것이 되어 build.py --check 가 잡는다."""
         path = self.copy_of(VOCABULARIES[4], "  held     : Count\n",
                             "  held     : Count\n  closed   : one of No, Yes\n\nevent ShowClosed(booking)\n"
-                            "\nentity Venue\n\nentity Note\n  memo :\n\nevent Ping\n")
+                            "\nentity Venue\n\nevent Ping\n")
         got = build.build_vocabularies([path])["vocabulary.html"].decode("utf-8")
         (_n, _s, sec), = vocab_sections(got)
         self.assertIn(("closed", "one of No, Yes"), dict(sec["entities"])["Show"])
         self.assertIn(("ShowClosed", ["booking"], None), sec["events"])
-        # 필드가 없는 엔티티, 타입이 빈 필드, 인자가 없는 사건도 파서가 읽은 대로 싣는다
+        # 필드가 없는 엔티티, 인자가 없는 사건도 파서가 읽은 대로 싣는다
         self.assertEqual(dict(sec["entities"])["Venue"], [])
-        self.assertEqual(dict(sec["entities"])["Note"], [("memo", "")])
         self.assertIn(("Ping", [], None), sec["events"])
         self.assertEqual(sec, declared(build.read_text(path)))
         self.assertNotIn(build.sha256(build.read_bytes(os.path.join(build.REPO, VOCABULARIES[4])))[:12], got)
+        # 타입이 빈 필드는 goethe-lang C-42(평가 반복 2바퀴의 오류 2) 뒤로 검사기의 오류 한 줄이라 싣지 않고 멈춘다
+        path = self.copy_of(VOCABULARIES[4], "  held     : Count\n", "  held     : Count\n\nentity Note\n  memo :\n")
+        with self.assertRaises(build.BuildError) as cm:
+            build.build_vocabularies([path])
+        self.assertIn("검사기가 어휘를 읽지 못합니다: 엔티티 Note 의 필드 memo 에 타입이 없습니다", str(cm.exception))
 
     def test_colophon_names_every_file_and_its_hash(self):
         for src in VOCABULARIES:

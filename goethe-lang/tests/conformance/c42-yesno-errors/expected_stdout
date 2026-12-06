@@ -1,0 +1,3 @@
+오류: w/vend.goethe:33: 식의 종류가 맞지 않습니다: machine.lit 은(는) 예·아니오 값이라 그대로 조건이 되지 않습니다. 조건에는 'machine.lit equals yes' 나 'machine.lit equals no' 를 씁니다(결정 161)
+오류: w/vend.goethe:35: 식의 종류가 맞지 않습니다: machine.lit is not no: 예·아니오 값은 '<경로> equals yes' 나 '<경로> equals no' 로만 견줍니다(결정 161)
+오류: w/vend.goethe:37: 식의 종류가 맞지 않습니다: machine.credit equals yes: 예·아니오 값은 '<경로> equals yes' 나 '<경로> equals no' 로만 견줍니다(결정 161)
