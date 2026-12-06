@@ -448,6 +448,10 @@ class Parser2(Parser):
             self.i += 2
             return ("lookup", self.names.lookups[v], self.path()), "lookup"
         if k == "word":
+            # either A or B 는 2단계의 낱말이다(제안 문서 15절). 받지 않되, 호출로 읽어 인자에 이름을 붙이라는 엉뚱한
+            # 안내를 내지 않는다(C-40, 발견 10). 1단계의 식에는 낱말 or 가 없으므로 뒤에 or 가 있을 때만 가른다
+            if v == "either" and ("word", "or") in self.t[self.i + 1:]:
+                self.fail("not-yet", words="either … or")
             if self.peek(1) == ("sym", "("):
                 return self.call(), "call"
             return self.path(), "path"

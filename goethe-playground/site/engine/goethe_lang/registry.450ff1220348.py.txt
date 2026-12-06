@@ -324,7 +324,9 @@ entry("expr-syntax", "error", "오류", "식을 해석하지 못했습니다 ({r
              "fraction": "정수가 아닌 수 {text}. 식의 수와 반올림 단위는 정수임",
              "direction": "반올림 방향(down, up, toward zero, half up, half even)이 필요함",
              "positional": "{name} 의 인자에 이름이 필요함. '{name}(<매개변수>: <식>)' 꼴로 씀",
-             "round-unit": "반올림 단위 {n} 은(는) 1 이상이어야 함"})
+             "round-unit": "반올림 단위 {n} 은(는) 1 이상이어야 함",
+             # 평가 반복 1바퀴(C-40)의 발견 10: 2단계의 낱말을 호출로 읽어 엉뚱한 안내를 내던 곳
+             "not-yet": "{words} 는 아직 받지 않는 꼴임"})
 entry("construct-place", "error", "오류",
       "{construct} 은(는) {place} 에 쓸 수 없습니다. 쓸 수 있는 자리는 always 문장, within 문장의 조건, "
       "examples 의 expect 입니다", "construct-place", "syntax",
@@ -336,6 +338,9 @@ entry("file-not-found", "error", "오류", "{what} 파일 {path} 을(를) 찾지
 entry("timer-form", "error", "오류", "timer 줄을 해석하지 못했습니다: {text}", "form", "syntax")
 entry("define-form", "error", "오류", "define 줄을 해석하지 못했습니다: {text}", "human-file", "syntax")
 entry("entity-form", "error", "오류", "entity 줄에 이름이 없습니다: {text}", "human-file", "syntax")
+# 평가 반복 1바퀴(C-40)의 발견 4와 그 이웃: event 나 vocabulary 로 시작하지만 꼴이 틀린 어휘의 머리(예전에는 Traceback)
+entry("event-form", "error", "오류", "event 줄을 해석하지 못했습니다: {text}", "human-file", "syntax")
+entry("vocabulary-form", "error", "오류", "vocabulary 줄에 이름이 없습니다: {text}", "human-file", "syntax")
 entry("unknown-stock", "error", "오류", "범위 {world} 의 주문 {order} 이(가) 범위에 없는 재고 {sku} 을(를) 가리킵니다",
       "world-ref", "syntax")
 entry("unknown-order", "error", "오류", "{where}: 범위 {world} 에 없는 주문 {order} 을(를) 가리킵니다", "world-ref",
