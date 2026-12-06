@@ -910,6 +910,36 @@ class TypeGrid(Base):
         self.assert_limit("type C3 is integer KRW, at least 150, one of 100, 200",
                           "one of 의 값 100 이(가) 아래 한계 150 밖입니다")
 
+    def test_a_limit_after_one_of_gives_the_same_error(self):
+        """다른 한계를 one of 뒤에 적어 one of 의 값이 모두 그 밖이어도 순서의 오류가 아니라 one of 의 오류다(결정 157)."""
+        for decl, piece in (("one of 100, 300, at least 400", "one of 의 값 100 이(가) 아래 한계 400 밖입니다"),
+                            ("at least 400, one of 100, 300", "one of 의 값 100 이(가) 아래 한계 400 밖입니다"),
+                            ("one of 100, 300, at most 50", "one of 의 값 100 이(가) 위 한계 50 밖입니다"),
+                            ("at most 50, one of 100, 300", "one of 의 값 100 이(가) 위 한계 50 밖입니다")):
+            self.assert_limit(f"type X is integer KRW, {decl}", piece)
+        self.assert_limit("type X is integer KRW, at least 500, at most 100, one of 300", "아래 한계 500 이(가) 위 한계 100 보다 큽니다")
+
+    def test_the_limits_of_a_type_with_one_of_are_its_values(self):
+        """one of 를 적은 타입의 값은 one of 의 값이므로 그 타입의 한계는 one of 의 가장 작은 값과 가장 큰 값이다. 다른 한계를
+        앞에 적든 뒤에 적든 같다(결정 157의 가장 좁은 꼴)."""
+        for decl in ("type C5 is integer KRW, between 0 and 3000 inclusive, one of 0, 500, 1000, step 100",
+                     "type C5 is integer KRW, one of 0, 500, 1000, between 0 and 3000 inclusive, step 100"):
+            vocab, _, _ = self.declare(decl).load()
+            ty = vocab.types["C5"]
+            self.assertEqual((ty.lo, ty.hi), (0, 1000), decl)
+            f = (self.declare(decl).edit("shop.goethe", "  credit : Won (changes)", "  credit : C5 (changes)")
+                 .add("shop.world", "  bound Machine.credit: up to 2000\n"))
+            self.assertEqual(codes(f.errors()), ["world-bound"], decl)
+
+    def test_a_limit_written_twice_is_refused(self):
+        """같은 한계(아래 한계, 위 한계, step, one of)를 두 번 적으면 어느 것을 읽는지 고르지 않고 막는다(가장 좁은 꼴)."""
+        for decl, piece in (("at least 50, at least 100, at most 1000, step 100", "아래 한계"),
+                            ("at least 150, at least 0, at most 1000, one of 100, 200", "아래 한계"),
+                            ("between 0 and 1000 inclusive, at most 900", "위 한계"),
+                            ("one of 150, step 100, step 50", "step"),
+                            ("one of 100, 200, one of 300", "one of")):
+            self.assert_limit(f"type X is integer KRW, {decl}", piece + " 을(를) 두 번 적었습니다")
+
     def test_one_of_inside_every_limit_is_read(self):
         for decl in ("type C4 is integer KRW, one of 100, 200, between 0 and 300 inclusive, step 100",
                      "type C4 is integer KRW, between 0 and 300 inclusive, one of 100, 200"):
@@ -978,6 +1008,55 @@ class BareDefineCalls(Base):
         self.assertIn(("call", "coin_size", [], []), list(walk_nodes(vocab.events["CreditAdded"]["effect"]["amount"])))
         self.assertEqual(problems(vocab, feat, world), [])
 
+    def test_a_within_variable_comes_first(self):
+        """within 문장이 묶은 변수도 정의보다 먼저다(결정 158의 2)."""
+        f = (Files().add("shop.goethe", self.CAP).edit("till.goethe", *self.I4)
+             .edit("till.goethe", "within\n  none", "within\n  W1  within 1 minutes of Insert(cap): cap.credit at least 0\n"
+                   "      requires checked"))
+        vocab, feat, world = f.load()
+        self.assertEqual(feat.within[0]["expr"], ("cmp", "at least", ("field", ("var", "cap"), "credit"), ("num", 0)))
+        self.assertEqual(problems(vocab, feat, world), [])
+
+    def test_a_name_in_a_path_or_a_collection_stays_a_name(self):
+        """정의의 결과는 수, 조건, 열거 값이라 경로의 머리, 모음, 조회, 사건의 인자가 되지 못한다. 그 자리의 괄호 없는 이름은
+        지금처럼 이름이고(알 수 없는 이름), 검사기가 멈추지 않는다."""
+        for stmt in ("for every x in cap: x at most 3000", "for some x in cap: x at most 3000",
+                     "(sum of 1 for x in cap) at most 3", "(count of Insert(cap)) at most 3", "cap.credit at most 3000"):
+            f = (Files().add("shop.goethe", self.CAP)
+                 .edit("till.goethe", "  I1  for every machine in machines: machine.credit at most 3000", f"  I1  {stmt}"))
+            try:
+                vocab, feat, world = f.load()
+                problems(vocab, feat, world)
+            except GoetheError as e:
+                self.assertEqual([d.code for d in e.diagnostics], ["unknown-name"], stmt)
+            else:
+                self.fail(f"오류가 나지 않았습니다: {stmt}")
+
+    def test_a_define_that_calls_itself_is_refused(self):
+        """정의가 자기 자신을 다시 부르면(괄호를 쓰든 안 쓰든, 다른 정의를 돌든) 값이 정해지지 않으므로 읽을 때 막는다."""
+        for body in ("cap", "cap()", "cap + 100"):
+            errs = Files().add("shop.goethe", f"\ndefine cap : Won\n  is {body}\n").errors()
+            self.assertEqual(codes(errs), ["define-reads"], body)
+            self.assertIn("cap → cap", errs[0][1].message, body)
+        errs = Files().add("shop.goethe", "\ndefine cap : Won\n  is low\n\ndefine low : Won\n  is cap\n").errors()
+        self.assertEqual(codes(errs), ["define-reads", "define-reads"])
+        self.assertIn("cap → low → cap", errs[0][1].message)
+        errs = Files().add("shop.goethe", "\ndefine twice(machine: Machine) : Won\n  is twice(machine: machine)\n").errors()
+        self.assertEqual(codes(errs), ["define-reads"])
+
+    def test_not_and_and_take_a_bare_name(self):
+        """괄호 없는 이름은 cap() 과 같은 호출이라, not 과 and 의 짝(부록의 atom)이 된다(결정 158의 1)."""
+        strict = "\ndefine strict : yes or no\n  is 1 equals 1\n"
+        f = (Files().add("shop.goethe", self.CAP + strict)
+             .edit("till.goethe", "  I1  for every machine in machines: machine.credit at most 3000", "  I1  not (not strict)")
+             .edit("till.goethe", "(machine.credit + 500) at most machine.price       |",
+                   "strict and ((machine.credit + 500) at most cap)    |")
+             .edit("till.goethe", "not ((machine.credit + 500) at most machine.price) |",
+                   "not (strict and ((machine.credit + 500) at most cap)) |"))
+        vocab, feat, world = f.load()
+        self.assertEqual(feat.rows[0]["guard"][1], ("call", "strict", [], []))
+        self.assertEqual(problems(vocab, feat, world), [])
+
     def test_parameters_and_bound_variables_come_first(self):
         f = (Files().add("shop.goethe", self.CAP + "\ndefine full(cap: Machine) : yes or no\n  is cap.credit at least 3000\n")
              .edit("till.goethe", *self.I4)
@@ -1002,6 +1081,16 @@ class BareDefineCalls(Base):
             self.assertEqual(codes(errs), ["vocab-head"], name)
             self.assertIn(what, errs[0][1].message, name)
         Files().add("shop.goethe", "\ndefine machine(m: Machine) : Won\n  is m.credit\n").load()   # 괄호로만 부름
+
+    def test_a_name_like_an_event_value_is_refused(self):
+        """사건의 값의 이름(Insert 의 coin, 내보내는 사건의 amount)도 괄호 없는 이름의 다른 뜻이라 겹치면 막는다(가장 좁은 꼴).
+        표와 효과가 사건의 값을 읽는 꼴은 라의 몫이고, 겹친 정의가 그 자리를 말없이 차지하면 안 된다."""
+        errs = Files().add("shop.goethe", "\ndefine coin : Won\n  is 500\n").errors()
+        self.assertEqual(codes(errs), ["vocab-head"])
+        self.assertIn("사건 Insert 의 값 coin", errs[0][1].message)
+        f = (Files().edit("shop.goethe", "event CreditAdded(machine)", "event CreditAdded(machine, amount: Won)")
+             .add("shop.goethe", "\ndefine amount : Won\n  is 500\n"))
+        self.assertEqual(codes(f.errors()), ["vocab-head"])
 
     def test_an_instance_named_like_it_is_refused(self):
         f = Files().add("shop.goethe", self.CAP).edit("shop.world", "machine m1: price 1000",

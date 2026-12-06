@@ -475,9 +475,14 @@ def parse_vocab(path, errs=None):
     v.names = Names(v.entities)
     if v.grammar == 2:      # 매개변수 없는 정의는 괄호 없는 이름으로도 부른다(결정 158). 그 이름이 다른 뜻과 겹치면 막는다
         v.names.bare = {nm for nm, raw, *_ in raw_defs if not raw}
+        value_names = {}   # 사건의 값의 이름 → 사건(표와 효과가 그 값을 읽는 꼴은 라의 몫)
+        for evn, params, _, _ in raw_events:
+            for p, ty in params:
+                if ty is not None:
+                    value_names.setdefault(p, evn)
         for nm, raw, text, since, head, result in raw_defs:
             with errs.item():
-                bare_name_clash(nm, raw, v, head)
+                bare_name_clash(nm, raw, v, head, value_names)
     for nm, raw, text, since, head, result in raw_defs:
         with errs.item():
             params = [p for p, _ in raw]
@@ -493,6 +498,10 @@ def parse_vocab(path, errs=None):
             # 엔티티의 소문자 이름일 때 그 엔티티다. 새 꼴에서 타입을 적으면 그 타입이다(C-37 다)
             v.defines[nm] = {"params": params, "ptypes": ptypes, "expr": e, "since": since, "text": text,
                              "has_sub": has_sub, "line": head.no, "result": result, "head": head}
+    if v.grammar == 2:      # 자기 자신을 다시 부르는 정의는 값이 정해지지 않는다(괄호 없는 부름으로 쉽게 생김, 결정 158)
+        for nm, d in v.defines.items():
+            with errs.item():
+                define_cycle(nm, v.defines, d["head"])
     for nm, d in v.defines.items():
         with errs.item():
             ty = (d["result"] or "").split(",")[0].strip()
@@ -707,8 +716,10 @@ def parse_num_type(name, rest, head):
 
     한계는 at least, at most, between … and … inclusive, step, one of 이다(부록의 limit). 한계 없는 정수는 선언할 수 없으므로
     아래와 위 한계가 함께 있어야 한다(4절). step 과 한계는 정수이고 step 은 1 이상이다. step 의 눈금은 0 에서 세므로 적은
-    한계는 step 의 배수다(결정 155). one of 의 값은 step 의 눈금 위에 있고 적은 다른 한계 안이다(결정 157). decimal 은
-    지금처럼 읽어 integer 와 같게 본다(오류로 올리는 것은 1단계의 사, 결정 146)."""
+    한계는 step 의 배수다(결정 155). one of 의 값은 step 의 눈금 위에 있고 적은 다른 한계 안이다(결정 157). one of 를 적은
+    타입의 값은 one of 의 값이므로 그 한계(lo, hi)는 one of 의 가장 작은 값과 가장 큰 값이다. 같은 한계(아래 한계, 위 한계,
+    step, one of)를 두 번 적으면 막는다. 이 둘은 적는 차례와 상관없이 같은 뜻이 되게 고른 가장 좁은 꼴이다(PR #169 의 남은
+    질문). decimal 은 지금처럼 읽어 integer 와 같게 본다(오류로 올리는 것은 1단계의 사, 결정 146)."""
     def bad(why, **kw):
         return GoetheError("type-limit", at_line(head), name=name, reason=part("type-limit", why, **kw))
 
@@ -722,9 +733,17 @@ def parse_num_type(name, rest, head):
     if unit is not None and not re.match(r"^[A-Za-z_]\w*$", unit):
         raise bad("form", text=unit)
     items = [x.strip() for x in tail.split(",")] if tail.strip() else []
-    lo = hi = values = None
-    limits = {}     # 적은 한계(at least, at most, between). one of 가 lo 와 hi 를 덮어도 그 값을 견줄 수 있게 따로 둔다
+    values = None
+    limits = {}     # 적은 한계(at least, at most, between)
     step, i = 1, 0
+    seen = set()
+
+    def once(*whats):   # 같은 한계는 한 번만 적는다
+        for w in whats:
+            if w in seen:
+                raise bad("twice", what=part("type-limit", w))
+            seen.add(w)
+
     while i < len(items):
         x = items[i]
         i += 1
@@ -732,30 +751,30 @@ def parse_num_type(name, rest, head):
         mb = re.match(rf"^between\s+({NUM})\s+and\s+({NUM})\s+inclusive$", x)
         mo = re.match(rf"^one of\s+({NUM})$", x)
         if m and m.group(1) == "step":
+            once("step-word")
             step = number(m.group(2), "step")
             if step < 1:
                 raise bad("step", step=step)
         elif m:
-            what = part("type-limit", "lower" if m.group(1) == "at least" else "upper")
-            if m.group(1) == "at least":
-                lo = limits["lower"] = number(m.group(2), what)
-            else:
-                hi = limits["upper"] = number(m.group(2), what)
+            which = "lower" if m.group(1) == "at least" else "upper"
+            once(which)
+            limits[which] = number(m.group(2), part("type-limit", which))
         elif mb:
-            lo, hi = number(mb.group(1), part("type-limit", "lower")), number(mb.group(2), part("type-limit", "upper"))
-            limits.update(lower=lo, upper=hi)
+            once("lower", "upper")
+            limits.update(lower=number(mb.group(1), part("type-limit", "lower")),
+                          upper=number(mb.group(2), part("type-limit", "upper")))
         elif mo:
+            once("one-of")
             values = [number(mo.group(1), part("type-limit", "member"))]
             while i < len(items) and re.match(rf"^{NUM}$", items[i]):   # one of 의 값은 쉼표로 이어진다
                 values.append(number(items[i], part("type-limit", "member")))
                 i += 1
-            lo, hi = min(values), max(values)
         else:
             raise bad("form", text=x)
-    if lo is None or hi is None:
+    if not values and len(limits) < 2:
         raise bad("unbounded")
-    if lo > hi:
-        raise bad("order", lo=lo, hi=hi)
+    if len(limits) == 2 and limits["lower"] > limits["upper"]:
+        raise bad("order", lo=limits["lower"], hi=limits["upper"])
     for x in values or ():      # one of 의 값은 step 의 눈금 위에 있고 적은 다른 한계 안이다(결정 157)
         if x % step:
             raise bad("grid", what=part("type-limit", "member"), value=x, step=step)
@@ -765,6 +784,7 @@ def parse_num_type(name, rest, head):
     for which in ("lower", "upper"):    # step 의 눈금은 0 에서 센다. 적은 한계도 step 의 배수다(결정 155)
         if which in limits and limits[which] % step:
             raise bad("grid", what=part("type-limit", which), value=limits[which], step=step)
+    lo, hi = (min(values), max(values)) if values else (limits["lower"], limits["upper"])
     return NumType(name, unit, lo, hi, step, tuple(values) if values else None, head.no)
 
 
@@ -997,10 +1017,13 @@ def stmt_at(s, section, clause=None):
 def parse_expr(text, enums, line=None, at=None, names=None, grammar=1, cond=True, bound=()):
     """조건식 하나. 해석하지 못하면 그 식이 적힌 자리(at, 없으면 줄 line)를 붙여 오류를 낸다.
     grammar 2 는 새 꼴의 식이다(expr.Parser2, C-37 나). 새 꼴에서 cond=False 는 조건과 수를 가리지 않는
-    자리(정의의 본문. 결과 타입과의 대조는 check_define_result 가 함)다. bound 는 정의의 매개변수다(결정 158의 차례)."""
+    자리(정의의 본문. 결과 타입과의 대조는 check_define_result 가 함)다. bound 는 정의의 매개변수와 within 문장의 변수다
+    (결정 158의 차례)."""
     try:
         # 한글 이름의 오류는 Parser 를 만들 때 난다. 그것에도 자리를 붙인다(발견 13)
         p = Parser2(text, enums, names) if grammar == 2 else Parser(text, enums, names)
+        if grammar == 2:
+            p.bound = frozenset(bound)
         e = (p.cond() if cond else p.prop()) if grammar == 2 else p.bool()
         p.done()
     except GoetheError as err:
@@ -1010,8 +1033,10 @@ def parse_expr(text, enums, line=None, at=None, names=None, grammar=1, cond=True
 
 def bare_calls(e, names, bound=()):
     """새 꼴에서 괄호 없이 적은 매개변수 없는 정의의 이름(cap)을 그 정의를 부르는 식 ("call", cap, [], [])으로 바꾼다
-    (결정 158. cap() 과 같음). 정의의 매개변수(bound)와 for every, for some, sum of 가 묶은 변수가 정의보다 먼저다.
-    정의의 이름이 열거 값, 엔티티의 소문자 이름, now, 범위의 인스턴스 이름과 겹치는 것은 따로 막는다(bare_name_clash,
+    (결정 158. cap() 과 같음). 정의의 매개변수와 within 문장의 변수(bound), for every, for some, sum of 가 묶은 변수가
+    정의보다 먼저다. 정의의 결과는 수, 조건, 열거 값이라 경로의 머리(cap.credit), 모음(for x in cap), 조회(stock of cap),
+    사건의 인자(count of Insert(cap))가 되지 못하므로 그 자리의 이름은 바꾸지 않는다(지금처럼 알 수 없는 이름). 정의의
+    이름이 열거 값, 엔티티의 소문자 이름, now, 범위의 인스턴스 이름과 겹치는 것은 따로 막는다(bare_name_clash,
     parse_world)."""
     bare = getattr(names, "bare", None)
     if not bare:
@@ -1025,6 +1050,8 @@ def bare_calls(e, names, bound=()):
         tag = x[0]
         if tag == "var":
             return ("call", x[1], [], []) if x[1] in bare and x[1] not in shadow else x
+        if tag in ("field", "pathcoll", "lookup", "count", "ents", "listof"):
+            return x
         if tag in ("forall", "forsome"):    # (꼬리표, 변수, 모음, 몸)
             return (tag, x[1], go(x[2], shadow), go(x[3], shadow | {x[1]})) + x[4:]
         if tag == "sum":                     # ("sum", 식, 변수, 모음, where)
@@ -1033,13 +1060,31 @@ def bare_calls(e, names, bound=()):
     return go(e, frozenset(bound))
 
 
-def bare_name_clash(name, raw, v, head):
-    """괄호 없이 부를 수 있는 정의(매개변수 없는 정의)의 이름은 괄호 없는 이름의 다른 뜻과 겹치지 않아야 한다(결정 158).
+def define_cycle(name, defines, head):
+    """정의 name 이 다른 정의를 돌아(또는 곧바로) 자기 자신을 다시 부르면 define-reads 의 cycle 이다. 가장 짧은 고리를 적는다."""
+    def calls(nm):
+        return [n[1] for n in walk(defines[nm]["expr"]) if n[0] == "call" and n[1] in defines]
+    queue, seen = [[name]], {name}
+    while queue:
+        path = queue.pop(0)
+        for c in calls(path[-1]):
+            if c == name:
+                raise GoetheError("define-reads", at_line(head), name=name,
+                                  reason=part("define-reads", "cycle", path=" → ".join(path + [c])))
+            if c not in seen:
+                seen.add(c)
+                queue.append(path + [c])
+
+
+def bare_name_clash(name, raw, v, head, value_names):
+    """괄호 없이 부를 수 있는 정의(매개변수 없는 정의)의 이름은 괄호 없는 이름의 다른 뜻(열거 값, 엔티티의 소문자 이름,
+    사건의 값의 이름, now)과 겹치지 않아야 한다(결정 158).
     겹치는 쪽을 고르지 않고 막는다(가장 좁은 꼴, PR #169 의 남은 질문). 매개변수가 있는 정의는 괄호로만 부르므로 보지 않는다."""
     if raw:
         return
     what = (part("vocab-head", "clash-enum", value=name) if name in v.enums
             else part("vocab-head", "clash-entity", entity=v.names.lookups[name]) if name in v.names.lookups
+            else part("vocab-head", "clash-value", event=value_names[name], value=name) if name in value_names
             else part("vocab-head", "clash-now") if name == "now" else None)
     if what:
         raise GoetheError("vocab-head", at_line(head), text=head,
@@ -1320,7 +1365,8 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
             if not m:
                 raise GoetheError("within-form", stmt_at(s, "within"), id=s["id"])
             seconds, amount, unit = deadline(m.group(1), m.group(2), s["id"], stmt_at(s, "within"), legacy_within)
-            e = parse_expr(m.group(5), enums, at=stmt_at(s, "within"), names=names, grammar=f.grammar)
+            e = parse_expr(m.group(5), enums, at=stmt_at(s, "within"), names=names, grammar=f.grammar,
+                           bound=(m.group(4),))
             if f.grammar == 2:
                 check_where(e, stmt_at(s, "within"), f"within {s['id']}")
             f.within.append({"id": s["id"], "text": s["text"], "seconds": seconds, "amount": amount, "unit": unit,

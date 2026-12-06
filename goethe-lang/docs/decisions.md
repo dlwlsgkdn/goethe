@@ -15,7 +15,7 @@
 | `docs/decisions.md` | 이 문서: 문서 지도, 결정 기록(결정마다 상태, 날짜, 버린 대안, 다시 열 조건, 대체 관계), 하지 않을 일 | 왜 그렇게 정했는지, 이미 버린 안인지 볼 때 |
 | `docs/research.md` | 선행 연구 조사 보고서. 출처와 자료별 신뢰도 표기 포함 | 근거를 확인할 때 |
 | `docs/research-strategy.md` | 외부 사례 조사 보고서 「외부 사례로 본 goethe 진행 전략」(2026-11-22). 작업 문서가 정한 진행 계획의 근거. 권리 관계와 직장 파일럿 부분은 비공개 저장소 `goethe-private`에 둠 | 진행 계획의 근거를 확인하거나 계획을 바꾸려 할 때 |
-| `docs/proposals/` | 설계 제안. 상태(제안, 채택 따위)는 문서마다 머리에 적는다. 지금은 `vocabulary-grammar.md`(어휘 문법 제안, 2026-11-24, 상태: 대체됨. 결정 129), `vocabulary-grammar-comparison.md`(그 제안의 비교), `p06/`(P-06의 초안), `implementation-binding.md`(C-33), `goethe-2-core-grammar.md`(goethe 2 코어 문법 안내서, 2026-12-04, 상태: 채택 방향이 정해진 제안, 구현 전)가 있다. 어휘 문법 제안을 두고 소유자가 정한 것은 결정 28~33이고, goethe 2를 두고 정한 것은 결정 95~158이다 | 제안된 구문이나 규칙을 검토할 때. 결정 28~33, 95~151의 근거를 볼 때 |
+| `docs/proposals/` | 설계 제안. 상태(제안, 채택 따위)는 문서마다 머리에 적는다. 지금은 `vocabulary-grammar.md`(어휘 문법 제안, 2026-11-24, 상태: 대체됨. 결정 129), `vocabulary-grammar-comparison.md`(그 제안의 비교), `p06/`(P-06의 초안), `implementation-binding.md`(C-33), `goethe-2-core-grammar.md`(goethe 2 코어 문법 안내서, 2026-12-04, 상태: 채택 방향이 정해진 제안, 구현 전)가 있다. 어휘 문법 제안을 두고 소유자가 정한 것은 결정 28~33이고, goethe 2를 두고 정한 것은 결정 95~158이다 | 제안된 구문이나 규칙을 검토할 때. 결정 28~33, 95~158의 근거를 볼 때 |
 | `docs/guide-human.md` | 사람을 위한 안내서: 진술을 읽고, 승인하고, 변경을 검토하는 법과 연습 문제 | Goethe 진술을 처음 검토하게 되었을 때 |
 | `docs/guide-ai.md` | AI를 위한 작성 지침: 형식, 문법, 작업 순서, 금지된 지름길, 보고 형식 | AI에게 진술이나 구현을 쓰게 할 때 지침으로 준다 |
 | `docs/work/project-session.md` | 진행 계획과 프로젝트 세션(claude.ai 프로젝트의 대화)의 작업: 단계와 관문, 작업 목록과 상태 표, 하지 않을 일. 프로젝트 세션은 진행 관리, 모니터링, 작업 분배를 맡고 저장소는 읽기만 한다 | 다음에 무엇을 할지 정할 때. 프로젝트 세션을 시작할 때 |
@@ -2688,15 +2688,15 @@ goethe-playground의 책과 치트북의 원고를 goethe 2로 고치는 일은 
 - 버린 대안: (나) 교집합(모든 한계를 채우는 `one of`의 값만 타입의 값). (다) `one of`가 다른 한계에 앞선다.
 - 확인 방법: `prototype/goethe_lang/syntax.py`의 `parse_num_type`. `tests/test_c37_vocab_world.py`의 `TypeGrid`와 `ReviewFixes.test_one_of_off_the_step_is_a_type_error`. 적합성 사례 `c37-type-grid`.
 - 다시 열 조건: 적지 않음.
-- 대체 관계: [결정 155](#d155)와 함께 본다.
+- 대체 관계: [결정 155](#d155)와 함께 본다. 같은 한계(아래 한계, 위 한계, `step`, `one of`)를 두 번 적는 것을 막는 것과, `one of`를 적은 타입의 한계를 `one of`의 가장 작은 값과 가장 큰 값으로 두는 것(적는 차례와 상관없이 같은 뜻이 되게)은 소유자가 정하지 않았고, 그 PR이 고른 가장 좁은 꼴이다. 그 PR의 남은 질문이다.
 - 근거 문서: PR #169 본문의 "남은 질문" (5)의 9.
 
 <a id="d158"></a>
 #### 158. 매개변수 없는 정의는 괄호 없는 이름으로도 부른다
 
 1. 새 꼴에서 매개변수 없는 정의(`define price : Won`)는 괄호 없는 이름(`price`)으로도 부르고 `price()`도 받는다. 둘은 같은 호출이다. 기능의 표, 문장, 예시와 어휘의 정의, 효과에서 모두 그렇다.
-2. 이름을 찾는 차례는 정의의 매개변수와 묶은 변수(`for every`, `for some`, `sum of`)가 먼저이고 그다음이 정의다.
-3. 제안 문서 8절과 11절의 예(`less than price`)는 그대로 둔다. 부록의 `term`에서 `Path`가 이름 하나인 경우가 이것이다.
+2. 이름을 찾는 차례는 정의의 매개변수와 묶은 변수(`for every`, `for some`, `sum of`, `within … of <사건>(<변수>)`)가 먼저이고 그다음이 정의다.
+3. 제안 문서 8절과 11절의 예는 그대로 둔다. 괄호 없이 부르는 예는 8절의 `less than price`(10절에도 같은 식)이고, 11절의 `define limit`은 범위의 `scale limit:` 줄에서 이름으로 가리킬 뿐 식에서 부르지 않는다. 부록의 `term`에서 `Path`가 이름 하나인 꼴이 이것이고, 뜻은 호출이라 `not`과 `and`의 짝(부록의 `atom`)도 된다.
 4. 매개변수가 있는 정의의 괄호 없는 이름은 지금처럼 이름으로 남는다(정의 안에서는 `unknown-name`).
 
 - 상태: 채택. 날짜: 2026-12-06. 누가: 사용자가 2026-12-06에 직접 정했다. 그 PR의 권고 (가)대로다.
@@ -2704,7 +2704,7 @@ goethe-playground의 책과 치트북의 원고를 goethe 2로 고치는 일은 
 - 버린 대안: (나) 부록대로 괄호를 붙여 부르고 8절과 11절의 예를 고친다. 괄호 없는 이름은 읽을 때 "정의는 `price()`로 부름"이라고 알린다.
 - 확인 방법: `prototype/goethe_lang/syntax.py`의 `bare_calls`와 `parse_expr`. `tests/test_c37_vocab_world.py`의 `BareDefineCalls`와 `SpecFixes.test_a_define_named_without_parentheses_inside_a_define`. 적합성 사례 `c37-check-bare-call`.
 - 다시 열 조건: 적지 않음.
-- 대체 관계: C-37 다가 처음 둔 "괄호 없는 이름은 기능에서처럼 `unknown-name`"을 대체한다. 괄호 없는 이름이 기능에서 다른 뜻(열거 값, 엔티티의 소문자 이름으로 묶인 변수, `now`, 범위의 인스턴스 이름)과 겹칠 때 어느 쪽인지는 소유자가 정하지 않았다. 그 PR은 고르지 않고 그런 이름의 매개변수 없는 정의와 인스턴스를 막았다(`vocab-head`의 `define-name`, `world-field`의 `define`. 적합성 사례 `c37-bare-call-clash`). 그 PR의 남은 질문이다.
+- 대체 관계: C-37 다가 처음 둔 "괄호 없는 이름은 기능에서처럼 `unknown-name`"을 대체한다. 괄호 없는 이름이 기능에서 다른 뜻(열거 값, 엔티티의 소문자 이름으로 묶인 변수, 사건의 값의 이름, `now`, 범위의 인스턴스 이름)과 겹칠 때 어느 쪽인지는 소유자가 정하지 않았다. 그 PR은 고르지 않고 그런 이름의 매개변수 없는 정의와 인스턴스를 막았다(`vocab-head`의 `define-name`, `world-field`의 `define`. 적합성 사례 `c37-bare-call-clash`). 그 PR의 남은 질문이다.
 - 근거 문서: PR #169 본문의 "남은 질문" (5)의 13.
 
 ## 조사로 고친 것
