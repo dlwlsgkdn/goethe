@@ -1,0 +1,2 @@
+# C-42 결정 163: test --impl 의 무작위 실행도 범위의 bound 에서 그 걸음을 끊고 끊은 수를 적는다(예전에는 bound 를 넘어 걸으며 말이 없었다)
+test b/vend.goethe --world b/bound.world --impl b/svc.py

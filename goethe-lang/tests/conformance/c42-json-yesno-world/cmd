@@ -1,0 +1,2 @@
+# C-42 결정 161: 새 꼴의 yes or no 필드에는 범위가 yes 나 no 를 적는다(world-field. 예전에는 아무 이름이나 받았다)
+check w/vend.goethe --json

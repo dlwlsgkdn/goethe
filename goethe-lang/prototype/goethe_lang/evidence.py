@@ -75,9 +75,10 @@ def _test_apart(args, impl, run):
     return res if isinstance(res, dict) and res.get("exit") == p.returncode else None
 
 
-def rerun(args, entry, items):
+def rerun(args, entry, items, runs=None):
     """장부에 적힌 실행으로 기계 증거를 다시 만든다.
-    (다시 만든 증거 {문장: {종류: {글, …}}}, [(종류, 무효의 이유)], [(로그, 위반 진단들)]) 를 돌려준다."""
+    (다시 만든 증거 {문장: {종류: {글, …}}}, [(종류, 무효의 이유)], [(로그, 위반 진단들)]) 를 돌려준다.
+    runs(사전)를 주면 다시 만든 tested 의 test 결과를 runs["tested"] 에 둔다(범위의 끝에서 끊은 무작위 실행, 결정 163)."""
     claimed = {}
     for sid, got in items.items():
         for k, d in got.items():
@@ -118,6 +119,8 @@ def rerun(args, entry, items):
             r = _test_apart(args, os.path.join(base, run["path"]), run)
             if _ok(r):
                 confirm("tested", r)
+                if runs is not None:
+                    runs["tested"] = r
             else:
                 voids.append(("tested", part("tested-void", "failed", path=run["path"])))
     # 로그의 기록은 장부 폴더에서 본 경로로 묶인다. 증거의 글은 'monitored, <로그 파일 이름>' 이다.
@@ -182,8 +185,9 @@ def _void(kind, at, why):
 # 탐색으로 확인, 결정 111)를 적는다. 도달한 값은 다시 만든 checked 증거와 같은 실행(상태 상한)으로 탐색해 센다.
 # 경계와 검사기의 판은 아직 적지 않는다(남은 질문). 옛 꼴의 기능에는 이 절이 없다(결정 140).
 
-def reliance(vocab, feat, world, max_states):
-    """새 꼴의 기능이 기대는 것의 사전. max_states 가 None 이면(다시 만든 checked 증거가 없음) 탐색하지 않는다."""
+def reliance(vocab, feat, world, max_states, tested=None):
+    """새 꼴의 기능이 기대는 것의 사전. max_states 가 None 이면(다시 만든 checked 증거가 없음) 탐색하지 않는다.
+    tested 는 다시 만든 tested 의 test 결과다. 없으면(다시 만든 tested 증거가 없음) walk_edges 는 None 이다."""
     rep = model = None
     if max_states is not None:
         model = Model(vocab, feat, world)
@@ -194,6 +198,8 @@ def reliance(vocab, feat, world, max_states):
     if rep is not None:
         out["scope_edges"] = [{"field": f"{k}.{f}", "n": world.bounds[(k, f)], "count": c}
                               for (k, f), (c, _, _) in sorted(rep["scope_edges"].items())]
+    # test 의 무작위 실행이 범위의 끝에서 끊은 수(결정 163). 탐색의 끊은 곳과 따로 센다
+    out["walk_edges"] = list(tested.get("scope_edges") or []) if isinstance(tested, dict) else None
     for evn in feat.received:     # values 줄이 연 값이거나, 줄이 없으면 선언된 전체(yes or no 와 열거 타입, 결정 150)
         for val in (vocab.events.get(evn) or {}).get("values", []):
             ty = val["type"]
@@ -293,11 +299,13 @@ def print_reliance(rel):
         for ln in lines[1:]:
             print(f"            {ln}")
     print_block("축소", [f"bound {b['field']}: up to {b['n']}" for b in rel["bounds"]])
+    walked = [f"{e['field']}: bound {e['n']} 을(를) 넘은 걸음에서 test 의 무작위 실행 {e['count']}회를 끊음"
+              for e in rel.get("walk_edges") or []]
     if rel["explored"]:
         print_block("범위의 끝", [f"{e['field']}: bound {e['n']} 을(를) 넘는 갱신 {e['count']}곳에서 탐색을 끊음"
-                         for e in rel["scope_edges"]])
+                         for e in rel["scope_edges"]] + walked)
     else:
-        print_block("범위의 끝", [unexplored])
+        print_block("범위의 끝", [unexplored] + walked)
     lines = []
     for i in rel["inputs"]:
         vals = ", ".join(map(str, i["values"])) if i["values"] is not None else "없음"
@@ -312,7 +320,9 @@ def print_reliance(rel):
         lines.append(f"상태: {unexplored}")
     print_block("전수", lines)
     where = "도달한 값에서" if rel["explored"] else unexplored
-    print_block("겹침·빈틈", [f"{'·'.join('#' + r for r in b['rows'])}: {where}" for b in rel["branches"]])
+    # 1단계의 닫힘 검사는 한 칸의 두 조건이 G 와 not G 의 짝인지 구문으로 본다(closure.py). 탐색의 도달한 값으로 보지
+    # 않으므로, 여러 갈래의 조건이 들어올 때까지 그렇게 적는다(C-42, 평가 반복 2바퀴의 발견 14)
+    print_block("겹침·빈틈", [f"{'·'.join('#' + r for r in b['rows'])}: 구문으로(G와 not G)" for b in rel["branches"]])
     lim, lines = rel["limits"], []
     if lim["declared"]:
         lines.append(f"정의 {', '.join(lim['declared'])}: 선언된 전체에서(타입으로 확인)")
@@ -382,7 +392,8 @@ def run_audit(args):
     items = {sid: {k: d for k, d in got.items() if k in ("checked", "tested", "monitored")}
              for sid, got in items.items()}
     try:
-        made, voids, violated = rerun(args, {} if stale else entry, items)
+        runs = {}
+        made, voids, violated = rerun(args, {} if stale else entry, items, runs)
     except GoetheError as e:
         return failed(res, e)
     for kind, why in voids:
@@ -448,7 +459,7 @@ def run_audit(args):
         run = entry.get("checked_run") if not stale else None
         max_states = run.get("max_states") if isinstance(run, dict) and "checked" in res["verified"] else None
         try:
-            res["reliance"] = reliance(vocab, feat, world, max_states)
+            res["reliance"] = reliance(vocab, feat, world, max_states, runs.get("tested"))
         except GoetheError as e:
             return failed(res, e)
     res["approved"] = approved

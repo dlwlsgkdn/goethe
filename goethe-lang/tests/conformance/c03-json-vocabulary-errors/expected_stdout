@@ -26,7 +26,8 @@
       },
       "trace": null,
       "params": {
-        "text": "entity"
+        "text": "entity",
+        "reason": "entity 줄에 이름이 없습니다"
       },
       "repairs": {
         "allowed": [
@@ -127,7 +128,8 @@
       },
       "trace": null,
       "params": {
-        "text": "entity"
+        "text": "entity",
+        "reason": "entity 줄에 이름이 없습니다"
       },
       "repairs": {
         "allowed": [

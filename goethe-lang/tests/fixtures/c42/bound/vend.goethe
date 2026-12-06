@@ -1,0 +1,31 @@
+feature Vend                                  uses Wallet  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Insert
+  emitted  : CreditAdded
+  state    : Machine.state, Machine.credit
+
+lifecycle Machine.state                       resting: Idle, Collecting
+  | # | in               | on     | when   | next       | emits       |
+  | 1 | Idle, Collecting | Insert | always | Collecting | CreditAdded |
+  requires checked, tested
+
+always
+  I1  for every machine in machines: machine.credit at most 1000
+      requires checked, tested
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none

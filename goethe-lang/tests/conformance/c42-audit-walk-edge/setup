@@ -1,0 +1,2 @@
+check b/vend.goethe --world b/bound.world
+test b/vend.goethe --world b/bound.world --impl b/svc.py

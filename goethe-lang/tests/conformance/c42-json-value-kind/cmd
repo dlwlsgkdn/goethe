@@ -1,0 +1,2 @@
+# C-42(평가 반복 2바퀴)의 발견 2: 옛 꼴에서 종류가 맞지 않는 값을 견주면 value-kind 오류 한 줄. c42-value-kind 의 --json 판
+check place_order.goethe --json

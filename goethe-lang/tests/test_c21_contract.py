@@ -193,12 +193,13 @@ class RunTest(unittest.TestCase):
         """검사기가 메시지를 달지 못한 예외는 종료 3과 kind internal 의 진단이다(G4). CLI 의 사람용 출력은 그대로다."""
         with demo_folder() as d:
             copy_fixture(d, "c21_internal_error.goethe")
+            copy_fixture(d, "c21_internal_error_vocab.goethe")   # 어휘 CrashCommerce(C-42 에서 바꾼 자료)
             argv = ["check", "c21_internal_error.goethe"]
             res = self.run_quietly(argv)
             self.assertEqual(res["exit"], 3)
             self.assertEqual(res["summary"]["result"], "error")
             (e,) = res["errors"]
-            self.assertEqual((e["code"], e["kind"], e["params"]["exception"]), ("internal-error", "internal", "TypeError"))
+            self.assertEqual((e["code"], e["kind"], e["params"]["exception"]), ("internal-error", "internal", "IndexError"))
             self.assertEqual(goethe.render(res), "")
             code, out, err = conformance.run_goethe(d, line_of(argv))
             self.assertEqual((code, out), (1, ""))

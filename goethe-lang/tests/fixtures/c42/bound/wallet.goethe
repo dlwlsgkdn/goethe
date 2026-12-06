@@ -1,0 +1,12 @@
+vocabulary Wallet                             owner: human  grammar: 2
+-- C-42 의 적합성 사례 c42-test-walk-edge, c42-audit-walk-edge 의 어휘(결정 163)
+
+type Won    is integer KRW, between 0 and 3000 inclusive, step 100
+
+entity Machine
+  credit : Won (changes)
+  price  : Won
+  state  : one of Idle, Collecting
+
+event CreditAdded(machine)
+  effect: machine credit increases by 500

@@ -1,0 +1,2 @@
+# C-42(평가 반복 2바퀴)의 발견 4: UTF-8이 아닌 파일은 자리(기능, 어휘, 범위)와 상관없이 같은 file-encoding 오류 한 줄이다. 고정 자료는 2행의 주석에 EUC-KR 바이트(b0 a1)를 둔 범위다
+check place_order.goethe --json

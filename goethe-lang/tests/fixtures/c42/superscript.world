@@ -1,0 +1,12 @@
+-- "checked up to small" 이 가리키는 유한 범위. 재고 2종, 장바구니 2개, 주문서 3장, 주문 3건. 장바구니 c1에 주문서가 둘(k1, k2).
+world small
+  stock A: on_hand ², max_per_line 2
+  stock B: on_hand 1, max_per_line 1
+  cart c1: state Frozen, A x 2, B x 1
+  cart c2: state Frozen, A x 2
+  checkout k1: state Open, cart c1, A x 2, B x 1
+  checkout k2: state Open, cart c1, A x 1
+  checkout k3: state Open, cart c2, A x 2
+  order o1: checkout k1, A x 2, B x 1
+  order o2: checkout k2, A x 1
+  order o3: checkout k3, A x 2

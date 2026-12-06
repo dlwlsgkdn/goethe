@@ -1,0 +1,104 @@
+vocabulary Commerce                          owner: human
+-- C-42(평가 반복 2바퀴)의 적합성 사례 c42-reading-errors, c42-json-reading-errors 의 어휘(첫 줄은 vocabulary 줄이어야 해 주석을 그 뒤에 둔다). prototype/commerce.goethe 에서
+-- 9행의 타입을 비우고(오류 2), RefundTimeout 의 event 줄을 머리만 남기고(오류 1), 끝에 아직 받지 않는 선언 셋을 더했다
+
+type Money is decimal KRW, at least 0, step 1
+type Count is integer, at least 0
+
+-- 재고. SKU마다 하나.
+entity Stock
+  sku          : Sku
+  on_hand      :
+  reserved     : Count
+  max_per_line : Count
+
+-- 장바구니, 주문서, 주문이 함께 쓰는 줄.
+entity Line
+  sku      : Sku
+  quantity : Count
+
+-- 장바구니
+entity Cart
+  lines : list of Line, unique by sku
+  state : one of Active, Frozen, Ordered
+
+-- 주문서. 한 장바구니에 열린 주문서가 여럿일 수 있다.
+entity Checkout
+  cart  : Cart
+  lines : list of Line, at least 1 item, unique by sku
+  state : one of Open, Ordered, Expired
+
+-- 주문
+entity Order
+  checkout : Checkout
+  lines    : list of Line, at least 1 item, unique by sku
+  state    : one of Draft, AwaitingPayment, Paid, Cancelled
+
+define available(stock) : Count
+  is stock.on_hand - stock.reserved
+  since PlaceOrder.I1          -- 뺄셈 결과가 음수가 아니라는 근거
+
+define line_fits(stock, line) : yes or no
+  is available(stock) at least line.quantity
+
+define line_within_limit(stock, line) : yes or no
+  is line.quantity at most stock.max_per_line
+
+define all_lines_fit(holder) : yes or no
+  is for every line in holder.lines: line_fits(stock of line.sku, line)
+
+define all_lines_within_limit(holder) : yes or no
+  is for every line in holder.lines: line_within_limit(stock of line.sku, line)
+
+define submittable(holder) : yes or no
+  is all_lines_fit(holder) and all_lines_within_limit(holder)
+
+define orders_of(checkout) : Count
+  is sum of 1 for o in orders where o.checkout equals checkout.id
+
+-- 사건이 관찰 가능한 상태에 주는 효과. 설계안에는 없던 선언으로, 실행하려면 필요했다.
+event StockReserved(order, line)
+  effect: stock of line.sku reserved increases by line.quantity
+
+event StockReleased(order, line)
+  effect: stock of line.sku reserved decreases by line.quantity
+
+-- 아래는 환불(RefundOrder)의 줄이다. P-06에서 소유자가 2026-11-25에 확정했다. 위의 줄은 바꾸지 않았고, Order.state 에는 상태를 더하지 않는다.
+
+-- 환불. 결제된 주문 하나에 환불 자리 하나. 환불의 진행은 주문이 아니라 이 자리의 상태로 본다.
+entity Refund
+  order : Order
+  state : one of NotRequested, AwaitingRefund, Refunded, RefundFailed
+
+-- 결제사와 주고받는 환불의 사건. 인자는 환불 자리 하나다. 관찰 가능한 상태에 주는 효과는 없다.
+event RefundSubmitted(refund)
+event RefundApproved(refund)
+event RefundDeclined(refund)
+event
+event RefundCompleted(refund)
+
+-- 아래는 2026-11-26에 소유자가 정한 줄이다. 위의 줄은 바꾸지 않았다. 금액 필드는 더하지 않는다(전액 환불만).
+
+-- 주문의 취소. 주문 접수(PlaceOrder)가 받는다.
+-- 결제된 주문의 취소는 주문 접수의 8행(Paid 에서 Cancel, handled by RefundOrder)이 환불(RefundOrder)에 넘긴다.
+-- 환불은 그것을 그 주문의 환불 자리에 온 RefundCancelRequested 로 받는다. 8행의 Cancel 과 이 사건이 짝이다.
+event Cancel(order)
+
+-- 환불이 받는 취소. 결제된 주문의 취소가 그 주문의 환불 자리에 온 것이다. 위의 Cancel 과 짝이다.
+event RefundCancelRequested(refund)
+
+-- 환불이 실패로 끝나 사람이 처리하도록 내는 경보.
+event Alert(refund)
+
+-- 가정이나 타이머가 깨졌을 때 기능의 if broken 이 내는 경보. Alert 와 따로 센다.
+-- 인자는 그 기능의 생애 주기의 대상이다(주문 접수는 주문, 환불은 환불 자리).
+event AssumptionAlert(subject)
+
+-- C-42: 아직 받지 않는 선언(결정 162). 옛 꼴도 말없이 버리지 않는다
+record Line
+  sku : Sku
+
+type Title is text
+
+entity Box created by PlaceOrder
+  size : Count

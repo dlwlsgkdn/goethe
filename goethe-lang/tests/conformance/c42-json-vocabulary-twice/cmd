@@ -1,0 +1,2 @@
+# C-42 결정 162: 새 꼴의 기능이 쓰는 어휘의 이름이 같은 폴더의 두 파일에 있으면 말없이 고르지 않는다(vocabulary-twice). tests/fixtures/c37 에서 vend.goethe 를 바로 돌리면 bad_types.goethe 를 고르던 것
+check w/vend.goethe --json

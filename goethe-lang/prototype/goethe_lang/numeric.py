@@ -26,7 +26,10 @@ LIT, ANY, NEEDAS = "<lit>", "<any>", "<as>"
 # 조건(yes or no 의 필드와 정의), 열거의 값(열거 필드, 열거 결과의 정의, 열거 값의 이름),
 # 그 밖의 수가 아닌 값(개체, 참조·목록·이름 타입의 필드). 견주기는 같은 갈래끼리만 한다(4절의 표)
 BOOL, ENUM, VALUE = "<bool>", "<enum>", "<value>"
-NOT_NUMBER = (BOOL, ENUM, VALUE)
+# 예·아니오 값(yes or no 타입의 필드)과 그 값의 이름 yes, no(C-42, 결정 161). 예·아니오 값은 조건이 아니고,
+# '<경로> equals yes' 와 '<경로> equals no' 로만 조건이 된다
+YESNO, YESLIT = "<yesno>", "<yes/no>"
+NOT_NUMBER = (BOOL, ENUM, VALUE, YESNO, YESLIT)
 
 
 def rel(path):
@@ -228,7 +231,10 @@ class Units:
     def cond(self, e, env):
         """조건 자리. 수(필드, 산술, 수를 내는 정의)나 수가 아닌 값(열거 필드)을 쓰면 오류다(부록의 cond).
         파서가 꼴로 가르지 못한 경로와 호출을 본다."""
-        if self.u(e, env) not in (ANY, BOOL):
+        got = self.u(e, env)
+        if got == YESNO:        # 맨 경로(machine.lit)는 조건이 아니다(결정 161)
+            raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "yesno-bare", text=show(e)))
+        if got not in (ANY, BOOL):
             raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "condition", text=show(e)))
 
     def num(self, x, e):
@@ -259,7 +265,7 @@ class Units:
             return ANY
         sp = self.v.entities[owner].spec(e[2])
         if (owner, e[2]) in self.v.bool_fields:
-            return BOOL
+            return YESNO
         if (owner, e[2]) in self.v.enum_fields:
             return ENUM
         if sp is not None and sp[0] in ("enum", "ref", "list", "name"):
@@ -319,7 +325,9 @@ class Units:
         if k == "var":     # 범위의 개체에 묶인 변수는 개체, 묶이지 않은 열거 값의 이름은 열거의 값이다
             if env.get(e[1]):
                 return VALUE
-            return ENUM if e[1] not in env and e[1] in self.v.enums else ANY
+            if e[1] not in env and e[1] in self.v.enums:
+                return ENUM
+            return YESLIT if e[1] not in env and e[1] in ("yes", "no") else ANY
         if k == "field":
             return self.field_unit(e, env)
         if k == "lookup":      # <엔티티> of <경로> 는 개체다. 열쇠는 조건이 될 수 없다
@@ -384,6 +392,13 @@ class Units:
             return None
         if k == "cmp":
             a, b = self.u(e[2], env), self.u(e[3], env)
+            if YESNO in (a, b) or YESLIT in (a, b):
+                # 예·아니오 값의 조건은 '<경로> equals yes', '<경로> equals no' 뿐이다(결정 161). is not yes, is not no 는
+                # 받지 않고(결정 164), 그 밖의 견주기는 소유자가 정하지 않아 가장 좁게 오류로 둔다
+                if not (e[1] == "equals" and a in (YESNO, ANY) and b == YESLIT):
+                    raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "yesno",
+                                                                        text=f"{show(e[2])} {e[1]} {show(e[3])}"))
+                return BOOL
             if e[1] in ("equals", "is not") and ({a, b} & set(NOT_NUMBER)):
                 # 열거, 참조, 조건의 값은 같은지만 견준다(4절의 표). 다른 종류끼리는 견주지 못한다(암묵적인 변환이 없음)
                 if ANY not in (a, b) and a != b:

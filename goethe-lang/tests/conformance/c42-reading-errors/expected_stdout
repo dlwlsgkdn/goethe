@@ -1,0 +1,5 @@
+오류: commerce.goethe:77: event 줄을 해석하지 못했습니다: event
+오류: commerce.goethe:98: 어휘의 머리를 해석하지 못했습니다: record 는 아직 받지 않는 꼴입니다(레코드는 4단계): record Line
+오류: commerce.goethe:101: 어휘의 머리를 해석하지 못했습니다: text 은(는) 아직 받지 않는 타입입니다(글과 모음은 4단계): type Title is text
+오류: commerce.goethe:103: 어휘의 머리를 해석하지 못했습니다: created by 와 removed by 는 아직 받지 않는 꼴입니다(만들고 지우는 엔티티는 4단계): entity Box created by PlaceOrder
+오류: commerce.goethe:11: 엔티티 Stock 의 필드 on_hand 에 타입이 없습니다. 필드 줄은 '<이름> : <타입>' 꼴입니다: on_hand      :

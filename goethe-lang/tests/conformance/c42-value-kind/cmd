@@ -1,0 +1,2 @@
+# C-42(평가 반복 2바퀴)의 발견 2: 옛 꼴에서 종류가 맞지 않는 값을 견주면(수와 항목) 탐색 중의 TypeError 대신 value-kind 오류 한 줄. 옛 꼴의 식에 타입 규칙을 새로 두지는 않는다
+check place_order.goethe

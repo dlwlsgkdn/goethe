@@ -1,0 +1,7 @@
+기능 PlaceOrder  (어휘 Commerce, 범위 small: 주문 3개, 재고 2종)
+
+[1/4] 닫힘 검사
+  통과  상태 4 × 수신 사건 5 = 20칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+오류: commerce.goethe:39: at least: 값 3, Order o1 의 lines 의 1번째 항목 은(는) 종류가 맞지 않아 견주거나 셈할 수 없습니다

@@ -120,7 +120,7 @@ goethe-playground가 같은 인터프리터에서 부르는 `goethe.run(argv, pr
 | --- | --- |
 | `c21-feature-header` | 첫 줄에 `uses`가 없는 기능 파일(`fixtures/c21_no_uses.goethe`). 예전에는 Traceback이었습니다 |
 | `c21-json-feature-header` | 빈 기능 파일(`fixtures/c21_empty.goethe`)의 `--json` |
-| `c21-json-internal-error` | 검사기가 메시지를 달지 못한 예외(`fixtures/c21_internal_error.goethe`: 불변식이 이름을 수와 비교함). 사람용 출력은 아직 Traceback이고, `--json`은 `internal-error`와 종료 코드 3입니다 |
+| `c21-json-internal-error` | 검사기가 메시지를 달지 못한 예외(`fixtures/c21_internal_error.goethe`와 그 어휘 `fixtures/c21_internal_error_vocab.goethe`: 매개변수가 없고 본문에 뺄셈이 있는 옛 꼴의 정의). 사람용 출력은 아직 Traceback이고, `--json`은 `internal-error`와 종료 코드 3입니다. 예전 자료(불변식이 이름을 수와 비교함)는 C-42 뒤로 오류 한 줄(`value-kind`)이라 바꿨습니다 |
 | `c21-json-bad-arguments` | 인자 오류(`check --json`). `--json`을 주면 결과를 표준 출력에 찍고, usage는 전처럼 표준 오류로 갑니다 |
 
 `test_c21_contract.py`가 접점을 봅니다. 적합성 사례마다 `render(run(argv))`가 기대 출력과 같은지(`--json` 사례는 결과가 같은지), goethe-playground의 잘못된 입력 97종(`goethe-playground/research/bad-inputs-97/robust.py`의 사례를 그 자리에서 읽습니다)에서 `run()` 밖으로 새는 예외가 없고 글과 종료 코드가 CLI와 같은지(CLI가 Traceback으로 죽는 입력은 빈 글과 종료 코드 3), `questions`가 변이마다 진행을 알리는지, 조판기가 읽는 파서의 속성이 그대로인지 봅니다. 97종의 시험은 1분 남짓 걸립니다.
@@ -355,6 +355,26 @@ goethe 2 1단계의 셋째 단위(제안 문서 17.2의 다: 할 일 3의 사건
 | `c40-check-uses-suffix` | 발견 1. `bonuses.goethe`: 기능 이름을 `Bonuses`로. 어휘 `Commerce`를 찾아 통과 | 첫 줄의 `Bonuses` 안의 `uses`를 잡아 "어휘 uses 을(를) 찾지 못했습니다" |
 | `c40-reading-errors`, `c40-json-reading-errors` | 발견 2~4와 이웃. `reading/place_order.goethe`(opaque 가정 A2의 `if broken: emit`. 기능 이름도 `Bonuses`라서 발견 1을 함께 지남), `reading/commerce.goethe`(정의 아래 `since`만 있는 줄, `eventually RefundTimeout(refund)`, 끝에 이름 없는 `vocabulary`). 오류 넷(`define-form`, `event-form`, `vocabulary-form`, `broken-action`), 종료 코드 2 | 기능 이름 `Bonuses` 때문에 첫 줄의 `uses`에서 멈춤(발견 1). `PlaceOrder`로 두고 하나씩 넣으면 넷 모두 내부 오류(IndexError, AttributeError) |
 | `c40-expr-either` | 발견 10. `vend_either.goethe`: 새 꼴의 `either (…) or (…)`와 괄호 없는 `either … or …`. 둘 다 "either … or 는 아직 받지 않는 꼴임"(`expr-syntax`), 종료 코드 2 | 괄호가 있는 것은 호출로 읽어 "either 의 인자에 이름이 필요함. 'either(<매개변수>: <식>)' 꼴로 씀", 괄호가 없는 것은 "해석되지 않은 부분이 남음" |
+
+### 평가 반복 2바퀴의 반영 (C-42)
+
+`c42-`로 시작하는 사례입니다. 소유자가 2026-12-06에 정한 평가 반복의 둘째 바퀴(goethe-lang 0.2.31, `b53e8cd`)의 발견 가운데 검사기의 것(1, 2, 5, 6, C-37 다가 넘긴 위 첨자)과 소유자가 정한 설계 변경 셋(결정 161~163), 그 PR의 남은 질문 넷을 소유자가 정한 것 가운데 검사기를 고친 하나(결정 167)를 고정합니다. 발견과 처리는 `docs/reviews/2026-12-06-review-loop-2.md`에 있습니다. 고정 자료는 `fixtures/c42/`이고, `reading/`, `value_kind.goethe`, `define_cycle.goethe`, `superscript.world`, `not_utf8.world`는 `prototype/`의 주문 접수, `yesno/`와 `one_of_twice/`는 `fixtures/c37/`의 자판기에서 만들었고, `bound/`는 bound 하나와 늘 500을 더하는 구현입니다. 아래 표의 "고치기 전"은 이 작업을 고치기 전의 검사기(`aabe00c`)가 낸 것입니다. 같은 입력과 그 이웃을 `test_c42_review_fixes.py`가 시험으로 확인합니다. `not_utf8.world`는 일부러 UTF-8이 아닌 바이트(EUC-KR의 `b0 a1`)를 둔 파일이라 편집기로 열어 다시 저장하지 않습니다. 기능과 어휘가 UTF-8이 아닌 경우(발견 4의 나머지 두 자리)는 그 시험이 사본에서 만들어 봅니다.
+
+| 사례 | 고정 자료와 바꾼 곳 | 고치기 전 |
+| --- | --- | --- |
+| `c42-reading-errors`, `c42-json-reading-errors` | 발견 1, 2와 결정 162. `reading/commerce.goethe`(`on_hand`의 타입을 비움, `RefundTimeout`의 event 줄을 `event`만 남김, 끝에 `record Line`, `type Title is text`, `entity Box created by PlaceOrder`). 오류 다섯(`event-form`, `vocab-head` 셋, `entity-form`), 종료 코드 2 | `event` 줄에서 내부 오류(AttributeError). 그 줄을 두지 않으면 빈 타입은 탐색 중의 TypeError, 아직 받지 않는 선언 셋은 말없이 버림 |
+| `c42-value-kind` | 발견 2. `value_kind.goethe`: `is available(stock) at least line.quantity`를 `… at least line`으로. "at least: 값 3, Order o1 의 lines 의 1번째 항목 은(는) 종류가 맞지 않아 견주거나 셈할 수 없습니다"(`value-kind`), 종료 코드 2 | 내부 오류(TypeError: '>=' not supported between instances of 'int' and 'tuple') |
+| `c42-json-value-kind` | 발견 2. `c42-value-kind`의 `--json` 판. `value-kind`(params `op`, `values`) | 내부 오류(TypeError), 종료 코드 3 |
+| `c42-json-file-encoding` | 발견 4. `not_utf8.world`: `prototype/small.world`의 2행에 EUC-KR 바이트의 주석. "UTF-8이 아닌 파일입니다: 바이트 b0 을(를) UTF-8 로 읽을 수 없습니다"(`file-encoding`, 자리 `small.world:2`), 종료 코드 2 | 내부 오류(UnicodeDecodeError), 종료 코드 3 |
+| `c42-json-define-cycle-old` | 발견 5. `define_cycle.goethe`: `available`의 본문을 `is available(stock)`으로. `define-cycle`("available → available"), 종료 코드 2 | 내부 오류(RecursionError), 종료 코드 3 |
+| `c42-world-superscript` | C-37 다가 넘긴 멈춤. `superscript.world`: `on_hand ²`. "필드 on_hand 에는 수를 적어야 합니다"(`world-field`), 종료 코드 2 | 내부 오류(ValueError: invalid literal for int() with base 10: '²') |
+| `c42-yesno-equals` | 발견 6과 결정 161. `yesno/`: 엔티티 `Machine`에 `lit : yes or no`, 범위에 `lit yes`, 어휘에 `define lit_on(machine) : yes or no / is machine.lit equals yes`, 기능에 I7 `machine.lit equals yes`, I8 `lit_on(machine: machine)`, I9 `whenever machine.lit equals no: …`. 통과 | "알 수 없는 이름: yes" |
+| `c42-yesno-errors` | 결정 161. `yesno/vend_errors.goethe`: I7 맨 경로 `machine.lit`, I8 `machine.lit is not no`, I9 `machine.credit equals yes`. 오류 셋(`expr-kind`), 종료 코드 2 | I7은 말없이 참(값 `yes`, `no`가 늘 참인 글), I8은 "알 수 없는 이름: no" |
+| `c42-json-yesno-world` | 결정 161. `yesno/maybe.world`: `lit maybe`. "필드 lit 은(는) 예·아니오 값이라 yes 나 no 를 적습니다"(`world-field`), 종료 코드 2 | 범위는 받고 I7에서 "알 수 없는 이름: yes" |
+| `c42-json-vocabulary-twice` | 결정 162. `fixtures/c37/`의 `wallet.goethe`와 `bad_types.goethe`(둘 다 `vocabulary Wallet`)를 한 폴더에. "어휘 Wallet 이(가) 이 폴더의 파일 2개(bad_types.goethe, wallet.goethe)에 있습니다"(`vocabulary-twice`), 종료 코드 2 | 이름 차례로 `bad_types.goethe`를 말없이 골라 그 파일의 `type-limit` 여섯 |
+| `c42-test-walk-edge` | 결정 163. `bound/`: `bound Machine.credit: up to 1000`, 늘 500을 더하는 구현. 무작위 실행 6000건, "범위의 끝  : Machine.credit 이(가) bound 1000 을(를) 넘은 걸음에서 무작위 실행 2000회를 끊었습니다", 통과 | bound를 넘어 걸어 무작위 실행 12000건(`tested 12003 cases`), 끊은 말이 없음 |
+| `c42-audit-walk-edge` | 결정 163. 같은 자료로 `check`와 `test`를 한 뒤의 `audit`. 범위의 끝에 "Machine.credit: bound 1000 을(를) 넘은 걸음에서 test 의 무작위 실행 2000회를 끊음" | 범위의 끝에 탐색의 줄만 있음 |
+| `c42-one-of-twice` | 결정 167. `one_of_twice/`: 한 `one of` 안에 값을 두 번 적은 자리 넷(수 타입 `Pieces`의 `one of 0, 3, 3, 6`, 필드 `state : one of Idle, Collecting, Idle`, 열거 타입 `Phase is one of On, Off, On`, 정의 `phase_of`의 결과 타입 `one of Idle, Collecting, Collecting`)과 `Phase`의 `On`을 같이 쓰는 필드 `lamp : one of On, Dim`. "one of 의 값 … 을(를) 두 번 적었습니다"(`type-limit`, `vocab-head` 둘, `vocab-line`), 종료 코드 2. `lamp`는 받음 | 말없이 받아 통과. 필드 `state`는 닫힘 검사가 상태를 셋으로 셈("상태 3 × 수신 사건 2 = 6칸") |
 
 ## 문서 출력 검사
 

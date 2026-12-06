@@ -14,7 +14,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "internal",
-      "message": "검사기가 이 입력을 처리하다가 멈췄습니다 (TypeError, ev)",
+      "message": "검사기가 이 입력을 처리하다가 멈췄습니다 (IndexError, explore)",
       "who": null,
       "location": {
         "file": null,
@@ -26,9 +26,9 @@
       },
       "trace": null,
       "params": {
-        "exception": "TypeError",
-        "function": "ev",
-        "detail": "'>=' not supported between instances of 'str' and 'int'"
+        "exception": "IndexError",
+        "function": "explore",
+        "detail": "list index out of range"
       },
       "repairs": {
         "allowed": [
@@ -55,7 +55,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "internal",
-      "message": "검사기가 이 입력을 처리하다가 멈췄습니다 (TypeError, ev)",
+      "message": "검사기가 이 입력을 처리하다가 멈췄습니다 (IndexError, explore)",
       "who": null,
       "location": {
         "file": null,
@@ -67,9 +67,9 @@
       },
       "trace": null,
       "params": {
-        "exception": "TypeError",
-        "function": "ev",
-        "detail": "'>=' not supported between instances of 'str' and 'int'"
+        "exception": "IndexError",
+        "function": "explore",
+        "detail": "list index out of range"
       },
       "repairs": {
         "allowed": [

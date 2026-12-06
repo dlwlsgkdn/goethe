@@ -5,13 +5,14 @@ load 가 기능 파일 하나에서 시작해 같은 폴더의 어휘와 범위(
 엔티티, 그 필드, 모음의 이름은 어휘에서 읽고, 생애 주기의 대상은 기능 파일의 lifecycle 머리줄에서 읽는다.
 """
 import contextlib
+import io
 import os
 import re
 
 from .errors import GoetheError
 from .expr import Parser, Parser2
 from .ir import NUMERIC, SECTIONS, Entity, Feature, Names, NumType, Vocab, World, walk
-from .numeric import check_new_form, param_kinds
+from .numeric import check_new_form, param_kinds, show
 from .registry import part
 
 
@@ -26,10 +27,26 @@ def numbered(text, no):
     return s
 
 
+def utf8_file(path, role=None):
+    """파일을 UTF-8 로 연 글 흐름(open(path, encoding="utf-8") 과 같게 읽음). 파일에 UTF-8 로 읽을 수 없는 바이트가
+    있으면 읽기 전에 그 줄에 file-encoding 오류 한 줄이다(C-42, 평가 반복 2바퀴의 오류 4). 예전에는 어휘를 찾을 때
+    그 파일을 건너뛰어 '어휘를 찾지 못했습니다'라는 틀린 안내가 나거나, 읽는 도중에 UnicodeDecodeError 로 멈췄다."""
+    with open(path, "rb") as fh:
+        data = fh.read()
+    try:
+        data.decode("utf-8")
+    except UnicodeDecodeError as e:
+        at = {"file": rel(path), "line": data[:e.start].count(b"\n") + 1}
+        if role is not None:
+            at["role"] = role
+        raise GoetheError("file-encoding", at, bytes=" ".join(f"{b:02x}" for b in data[e.start:e.end])) from None
+    return io.TextIOWrapper(io.BytesIO(data), encoding="utf-8")
+
+
 def read_lines(path):
     """주석(-- 뒤)과 줄 끝 공백을 지운 줄들. 줄마다 원본의 줄 번호(.no)가 붙는다."""
     out = []
-    with open(path, encoding="utf-8") as fh:
+    with utf8_file(path) as fh:
         for no, raw in enumerate(fh, 1):
             ln = raw.rstrip("\n")
             i = ln.find("--")
@@ -106,7 +123,7 @@ def parse_world(path, vocab):
                         rec["items"].append((ml.group(1), int(ml.group(2))))
                     elif mf:
                         v = mf.group(2)
-                        rec["fields"][mf.group(1)] = int(v) if v.isdigit() else v
+                        rec["fields"][mf.group(1)] = int(v) if v.isdecimal() else v   # 위 첨자(²)는 수가 아니다(C-42)
                     elif mn:
                         rec["fields"][mn.group(1)] = int(mn.group(2))
                     else:
@@ -129,6 +146,12 @@ def parse_world(path, vocab):
 def check_world(w, vocab):
     """범위 파일의 값이 어휘의 필드와 맞는지 본다. 적지 않아도 되는 필드는 model.Model.field 가 값을 정한다."""
     dynamic, errs = set(vocab.dynamic), Collect()
+
+    def yesno(ename, f):
+        """새 꼴의 yes or no 필드. 값은 yes 나 no 이고 적지 않으면 오류다(C-42, 결정 161, 165. 예전에는 아무 이름이나
+        받고, 적지 않으면 인스턴스의 이름이 값이었다. 식이 yes, no 를 읽게 된 뒤에 그대로 두면 equals yes 와 equals no 가
+        둘 다 거짓이 된다)"""
+        return vocab.grammar == 2 and (ename, f) in vocab.bool_fields
     for ename, recs in w.ents.items():
         ent = vocab.entities[ename]
         lst = ent.list_field()
@@ -152,6 +175,8 @@ def check_world(w, vocab):
                         rec["fields"][f] = val = str(val)   # 이름은 늘 글자다 (room 1 의 1 도 이름)
                     if sp[0] == "enum" and val not in sp[1]:
                         raise bad("value", field=f, value=val)
+                    if yesno(ename, f) and val not in ("yes", "no"):
+                        raise bad("yesno", field=f, value=val)
                     if sp[0] == "ref" and val not in w.ents.get(sp[1], {}):
                         raise bad("ref", field=f, entity=sp[1], value=val)
                 if rec["items"]:
@@ -164,7 +189,7 @@ def check_world(w, vocab):
                     # 항목을 어휘의 필드 순서로 둔다. 이름은 이름 필드로, 수는 수 필드로 간다.
                     rec["items"] = [tuple(b if k == "num" else a for k in kinds) for a, b in rec["items"]]
                 for f, sp in ent.fields:
-                    if f in rec["fields"] or sp[0] in ("list", "name"):
+                    if f in rec["fields"] or (sp[0] in ("list", "name") and not yesno(ename, f)):
                         continue
                     if ename == vocab.subject and f == vocab.state_field:
                         continue
@@ -325,6 +350,11 @@ def parse_vocab(path, errs=None):
                     raise GoetheError("vocab-head", at_line(head), text=head,
                                       reason=part("vocab-head", "twice", word=kind, name=named.group(1)))
                 seen.add((kind, named.group(1)))
+                # 종류가 다른 선언(type 과 entity, define 과 event 따위)도 이름이 같으면 어느 쪽인지 말없이 고르게 된다(C-42, 결정 162)
+                other = next((k for k, n in seen if n == named.group(1) and k not in (kind, "vocabulary")), None)
+                if other is not None and kind != "vocabulary":
+                    raise GoetheError("vocab-head", at_line(head), text=head,
+                                      reason=part("vocab-head", "twice-other", word=kind, name=named.group(1), other=other))
             if kind == "vocabulary":
                 if len(head.split()) < 2:   # 이름이 없는 vocabulary 줄(C-40, 발견 4의 이웃. 예전에는 IndexError)
                     raise GoetheError("vocabulary-form", at_line(head), text=head)
@@ -355,8 +385,9 @@ def parse_vocab(path, errs=None):
                         v.bool_types.add(m.group(1))
                     elif base.startswith("one of"):
                         vals = [x.strip() for x in base[len("one of"):].split(",") if x.strip()]
-                        v.enum_types[m.group(1)] = vals
+                        v.enum_types[m.group(1)] = list(dict.fromkeys(vals))   # 값은 한 번씩 등록한다(범위의 values 오류가 받는 값을 한 번씩 적음)
                         v.enums.update(vals)
+                        one_of_once(vals, head)
                     else:   # 새 꼴은 읽지 않는 type 줄을 버리지 않는다. 글과 모음은 부록에 있으나 4단계다
                         if named:   # 그 이름을 쓰는 곳은 이 선언의 오류만 낸다(뒤따르는 오류를 내지 않음)
                             v.broken_types.add(named.group(1))
@@ -364,19 +395,27 @@ def parse_vocab(path, errs=None):
                         raise GoetheError("vocab-head", at_line(head), text=head,
                                           reason=part("vocab-head", "type-later", base=later.group(1)) if later
                                           else part("vocab-head", "type-form"))
+                else:   # 옛 꼴은 읽지 않는 type 줄을 지금처럼 버리되, 아직 받지 않는 글과 모음은 오류다(C-42, 결정 162)
+                    later = re.match(r"type\s+\w+\s+is\s+(text|list of|set of)\b", head)
+                    if later:
+                        raise GoetheError("vocab-head", at_line(head), text=head,
+                                          reason=part("vocab-head", "type-later", base=later.group(1)))
             elif kind == "entity":
                 if len(head.split()) < 2:
                     for f in b[1:]:     # 이름이 없어도 열거값은 거둔다. 뒤의 식이 덩달아 실패하지 않게
                         ty = f.partition(":")[2].strip()
                         if ty.startswith("one of"):
                             v.enums.update(x.strip() for x in ty[len("one of"):].split(","))
-                    raise GoetheError("entity-form", at_line(head), text=head)
+                    raise GoetheError("entity-form", at_line(head), text=head, reason=part("entity-form", "name"))
                 ent = Entity(head.split()[1])
                 v.entities[ent.name] = ent
                 if v.grammar == 2 and len(head.split()) > 2:    # 엔티티는 등록하고 머리의 오류만 모은다
                     later = re.search(r"\b(created|removed) by\b", head)
                     errs.errors.append(GoetheError("vocab-head", at_line(head), text=head,
                                                    reason=part("vocab-head", "entity-later" if later else "entity-form")))
+                elif re.search(r"\b(created|removed) by\b", head):   # 옛 꼴도 아직 받지 않는 꼴은 오류다(C-42, 결정 162)
+                    errs.errors.append(GoetheError("vocab-head", at_line(head), text=head,
+                                                   reason=part("vocab-head", "entity-later")))
                 for f in b[1:]:
                     nm, _, ty = f.partition(":")
                     raw_fields.append((ent, nm.strip(), ty.strip(), f))
@@ -421,12 +460,9 @@ def parse_vocab(path, errs=None):
                         raise GoetheError("event-form", at_line(head), text=head)
                 else:
                     m = re.match(r"event\s+(\w+)\s*(?:\(([\w, ]*)\))?", head)
-                # event 로 시작하지만 꼴이 틀린 머리(C-40, 발견 4. 예전에는 AttributeError). 다만 머리만 있는
-                # event 줄은 아직 막지 않는다. goethe-playground 의 press/test_press.py
-                # (test_a_checker_crash_is_a_build_error)가 그 멈춤으로 '검사기가 어휘를 읽다가 멈췄습니다'를 보고,
-                # C 작업은 site/ 말고는 playground 를 고치지 않는다(작업 문서 §0.4, §5.3). 그 시험의 본보기가 바뀌면
-                # 아래의 'and head.strip() != "event"' 를 지워 막을 수 있다(C-40 의 남은 질문, 소유자의 답을 기다림)
-                if m is None and head.strip() != "event":
+                # event 로 시작하지만 꼴이 틀린 머리(C-40, 발견 4. 예전에는 AttributeError). 머리만 있는 event 줄도
+                # 같다(C-42, 평가 반복 2바퀴의 오류 1). goethe-playground 의 test_press 는 본보기를 다른 멈춤으로 바꿨다
+                if m is None:
                     raise GoetheError("event-form", at_line(head), text=head)
                 eff = None
                 for l in b[1:]:
@@ -445,6 +481,11 @@ def parse_vocab(path, errs=None):
                 raw_events.append((m.group(1), params, eff, head))
     for ent, nm, ty, f in raw_fields:
         marked = False
+        if v.grammar == 2 and nm and any(nm == n for n, _ in ent.fields):
+            # 새 꼴은 같은 필드를 두 번 받지 않는다. 예전에는 뒤의 타입이 한계를 말없이 덮었다(C-42, 결정 162). 앞의 것을 둔다
+            errs.errors.append(GoetheError("vocab-line", at_line(f), text=f,
+                                           reason=part("vocab-line", "twice", entity=ent.name, field=nm)))
+            continue
         if v.grammar == 2:      # 새 꼴은 타입 글의 빈칸 수를 가리지 않는다(one  of …). 옛 꼴은 지금처럼 읽는다
             toks = ty.split()
             marked = toks[-1:] == ["(changes)"]     # 부록: Name ":" Type [ "(changes)" ]. 표지는 타입의 끝에 둔다
@@ -453,6 +494,12 @@ def parse_vocab(path, errs=None):
                 errs.errors.append(GoetheError("vocab-line", at_line(f), text=f, reason=part("vocab-line", "field")))
                 if ":" not in f:
                     continue
+            elif ty.startswith("one of "):     # 한 one of 안의 겹친 값(결정 167)
+                with errs.item():
+                    one_of_once([x.strip() for x in ty[len("one of "):].split(",")], f, field=True)
+        elif not ty:    # 옛 꼴의 타입이 빈 필드(C-42, 오류 2). 예전에는 글 필드로 읽어 탐색이 TypeError 로 멈췄다
+            errs.errors.append(GoetheError("entity-form", at_line(f), text=f,
+                                           reason=part("entity-form", "field", entity=ent.name, field=nm)))
         ent.fields.append((nm, field_kind(ty, v)))
         words = ty.split(",")[0].split()
         base = " ".join(ty.split(",")[0].replace("(changes)", " ").split())   # 부록: Name ":" Type [ "(changes)" ]
@@ -513,6 +560,9 @@ def parse_vocab(path, errs=None):
             ty = (d["result"] or "").split(",")[0].strip()
             if v.grammar == 2 and ty in UNBOUNDED and ty not in declared:
                 builtin_type(ty, d["head"])
+            result = " ".join((d["result"] or "").split())
+            if v.grammar == 2 and result.startswith("one of"):    # 결정 167. 값을 가르는 것은 열거 타입의 줄과 같다(빈 칸은 값이 아님)
+                one_of_once([x.strip() for x in result[len("one of"):].split(",") if x.strip()], d["head"])
             check_define_result(nm, d, v)
     for nm, raw, eff, head in raw_events:
         with errs.item():
@@ -558,12 +608,24 @@ def head_kind(head, grammar):
     새 꼴은 첫 낱말로 가른다. 머리 낱말이 아닌 낱말(eventually, defineX 따위)과 아직 받지 않는 record 는 오류다
     (PR #168 이 다로 넘긴 것). 블록은 차례로 읽으므로, 새 꼴의 표지는 vocabulary 줄 뒤의 블록부터 적용된다."""
     if grammar != 2:
+        if head.split()[:1] == ["record"]:   # 옛 꼴도 아직 받지 않는 record 를 말없이 버리지 않는다(C-42, 결정 162)
+            raise GoetheError("vocab-head", at_line(head), text=head, reason=part("vocab-head", "record"))
         return next((h for h in HEADS if head.startswith(h)), None)
     word = head.split()[0]      # 빈칸까지가 머리 낱말이다(entity-x, type: 따위는 머리가 아님)
     if word in HEADS:
         return word
     raise GoetheError("vocab-head", at_line(head), text=head,
                       reason=part("vocab-head", "record" if word == "record" else "unknown", word=word))
+
+
+def one_of_once(vals, line, field=False):
+    """새 꼴에서 한 one of 안의 값은 한 번씩 적는다(C-42, 결정 167). 서로 다른 one of 가 같은 값을 쓰는 것은 받는다.
+    오류는 그 one of 가 있는 줄의 것이다: 열거 타입과 정의의 머리는 vocab-head, 필드(field)는 vocab-line 이다."""
+    for k, x in enumerate(vals):
+        if x in vals[:k] and field:
+            raise GoetheError("vocab-line", at_line(line), text=line, reason=part("vocab-line", "one-of-twice", value=x))
+        if x in vals[:k]:
+            raise GoetheError("vocab-head", at_line(line), text=line, reason=part("vocab-head", "one-of-twice", value=x))
 
 
 def no_lines(b, kind, v, errs):
@@ -778,6 +840,9 @@ def parse_num_type(name, rest, head):
             raise bad("form", text=x)
     if not values and len(limits) < 2:
         raise bad("unbounded")
+    for k, x in enumerate(values or ()):    # 한 one of 안의 겹친 값(결정 167)
+        if x in values[:k]:
+            raise bad("one-of-twice", value=x)
     if len(limits) == 2 and limits["lower"] > limits["upper"]:
         raise bad("order", lo=limits["lower"], hi=limits["upper"])
     for x in values or ():      # one of 의 값은 step 의 눈금 위에 있고 적은 다른 한계 안이다(결정 157)
@@ -846,8 +911,8 @@ def expr_kind(e, env, v, seen=()):
         sp = v.entities[owner].spec(e[2]) if owner else None
         if sp is None:
             return None
-        if v.grammar == 2 and (owner, e[2]) in v.bool_fields:   # 새 꼴의 yes or no 필드는 조건이다(numeric.Units 와 같다)
-            return "condition"
+        if v.grammar == 2 and (owner, e[2]) in v.bool_fields:   # 새 꼴의 yes or no 필드는 예·아니오 값이다(결정 161)
+            return "yesno"
         return "number" if sp[0] == "num" else "value"
     return None
 
@@ -872,6 +937,10 @@ def check_define_result(name, d, v):
         return
     want = result_kind(d["result"], v)
     got = expr_kind(d["expr"], param_kinds(d, v), v, (name,))
+    if got == "yesno":      # 예·아니오 값을 그대로 돌려주는 조건의 정의는 맨 경로의 조건이다(결정 161, numeric.Units.cond)
+        if want == "condition":
+            raise GoetheError("expr-kind", at_line(d["head"]), reason=part("expr-kind", "yesno-bare", text=show(d["expr"])))
+        got = "condition"   # 수나 이름의 결과에는 예·아니오 값을 담지 않는다(C-42 전과 같은 define-result)
     if got is not None and got != want:
         raise GoetheError("define-result", at_line(d["head"]), name=name, result=d["result"],
                           expect=part("define-result", want), got=part("define-result", got))
@@ -1421,18 +1490,25 @@ def trace_items(text):
     return items + [cur.strip()] if text.strip() else []
 
 
-def find_vocab(feature_path, name):
+def find_vocab(feature_path, name, only=False):
+    """기능 옆의 .goethe 파일 가운데 첫 줄이 'vocabulary <name>' 인 것. 둘 이상이면 옛 꼴은 지금처럼 이름 차례로 첫
+    파일을 고르고(결정 140), only(새 꼴의 기능)면 말없이 고르지 않고 vocabulary-twice 다(C-42, 결정 162)."""
     d = os.path.dirname(os.path.abspath(feature_path))
+    found = []
     for fn in sorted(os.listdir(d)):
         if fn.endswith(".goethe"):
-            try:
-                with open(os.path.join(d, fn), encoding="utf-8") as fh:
-                    first = fh.readline().split()
-            except UnicodeDecodeError:   # UTF-8 이 아닌 다른 파일은 어휘가 아니다
-                continue
+            # 첫 줄만 보고 고른다. UTF-8 이 아닌 파일도 건너뛰지 않고(C-42, 오류 4) 고른 뒤 읽을 때 file-encoding 이다
+            with open(os.path.join(d, fn), "rb") as fh:
+                first = fh.readline().decode("utf-8", "replace").split()
             if first[:2] == ["vocabulary", name]:
-                return os.path.join(d, fn)
-    raise GoetheError("vocabulary-not-found", {"line": 1}, name=name)
+                found.append(fn)
+                if not only:
+                    break
+    if not found:
+        raise GoetheError("vocabulary-not-found", {"line": 1}, name=name)
+    if len(found) > 1:
+        raise GoetheError("vocabulary-twice", {"line": 1}, name=name, n=len(found), files=", ".join(found))
+    return os.path.join(d, found[0])
 
 
 def rel(path):
@@ -1459,7 +1535,7 @@ def need_file(role, path):
 
 def load(feature_path, world_path=None, legacy_within=False):
     need_file("feature", feature_path)
-    with open(feature_path, encoding="utf-8") as fh:
+    with utf8_file(feature_path, "feature") as fh:
         first = fh.readline()
     # 첫 줄의 'uses <어휘>' 로 어휘를 찾는다. 첫 줄에 그것이 없으면(빈 파일, 앞의 빈 줄이나 주석 따위)
     # 오류 한 줄이다(G5). 예전에는 Traceback 이었다. 받던 첫 줄은 그대로 받는다.
@@ -1468,7 +1544,7 @@ def load(feature_path, world_path=None, legacy_within=False):
     if m is None:
         raise GoetheError("feature-header", {"file": rel(feature_path), "role": "feature", "line": 1},
                           text=first.rstrip("\r\n"))
-    vocab_path = in_file("feature", feature_path, find_vocab, feature_path, m.group(1))
+    vocab_path = in_file("feature", feature_path, find_vocab, feature_path, m.group(1), grammar_mark(first) == "2")
     check_forms(feature_path, first, vocab_path)
     # 세 파일의 해석 오류를 모두 모아 한 번에 낸다. 어휘의 오류가 기능 파일을 읽는 데 쓰는 열거값(enums)을
     # 흐리지 않으므로(엔티티 줄은 따로 읽는다) 어휘에 오류가 있어도 기능 파일을 끝까지 읽는다.
@@ -1540,7 +1616,7 @@ def check_forms(feature_path, first, vocab_path):
     """기능과 어휘의 머리줄의 꼴의 표지를 본다(C-37 나). 받지 않는 표지와, 기능과 어휘의 꼴이 다른 것은 읽기 전에 멈춘다."""
     fat = {"file": rel(feature_path), "role": "feature", "line": 1}
     feature_form = grammar_of(grammar_mark(first), fat)
-    with open(vocab_path, encoding="utf-8") as fh:
+    with utf8_file(vocab_path, "vocabulary") as fh:
         vhead = fh.readline()
     vat = {"file": rel(vocab_path), "role": "vocabulary", "line": 1}
     vocab_form = grammar_of(grammar_mark(vhead), vat)

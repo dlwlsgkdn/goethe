@@ -1,0 +1,2 @@
+# C-42(평가 반복 2바퀴)의 발견 5: 옛 꼴에서 자기를 부르는 정의는 RecursionError 대신 탐색 중에 define-cycle 오류 한 줄(새 꼴은 C-37 다가 읽을 때 막는다)
+check place_order.goethe --json

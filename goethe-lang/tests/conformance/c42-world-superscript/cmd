@@ -1,0 +1,2 @@
+# C-42(평가 반복 2바퀴): 범위의 인스턴스 줄에 위 첨자 숫자(on_hand ²)를 적으면 int('²')의 ValueError 대신 world-field 오류 한 줄(C-37 다가 넘긴 멈춤)
+check place_order.goethe

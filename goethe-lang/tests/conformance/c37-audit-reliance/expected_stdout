@@ -19,7 +19,7 @@
   전수      입력 Insert.coin: 열거한 값 100, 500, 1000 (이 값을 읽는 식이 아직 없어 탐색은 값마다 가르지 않음)
             입력 Insert.kind: 열거한 값 Cash, Card (이 값을 읽는 식이 아직 없어 탐색은 값마다 가르지 않음)
             상태 Machine.credit: 도달한 값 0부터 1000까지 500 간격 3개
-  겹침·빈틈  #1·#2: 도달한 값에서
+  겹침·빈틈  #1·#2: 구문으로(G와 not G)
   타입 한계  정의 change_due, gap: 선언된 전체에서(타입으로 확인)
             필드 Machine.credit: 도달한 값에서
   since     정의 change_due, gap: 타입으로 확인
