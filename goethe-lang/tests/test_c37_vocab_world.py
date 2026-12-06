@@ -441,8 +441,8 @@ class Bound(Base):
 class Audit(Base):
     """audit 가 새 꼴의 단위가 기대는 것(9절의 예)을 적는다: 축소(bound), 범위의 끝, 전수의 셋, 타입 한계, since."""
 
-    def audit(self, world="shop.world", checked=True):
-        f = Files(world)
+    def audit(self, world="shop.world", checked=True, files=None):
+        f = files or Files(world)
         path = f.write()
         self.addCleanup(shutil.rmtree, f.dir, True)
         os.environ.pop(NO_LEDGER, None)        # 감사는 장부의 checked 를 다시 만들어 본다
@@ -717,6 +717,55 @@ class SpecFixes(Base):
         self.assertIn({"places": ["사건 CreditAdded, CreditCleared 의 효과"], "refs": [], "how": "unbased"},
                       res["reliance"]["since"])
         self.assertIn("사건 CreditAdded, CreditCleared 의 효과: 근거 없이 탐색으로 확인(도달한 값에서)", out)
+
+
+class AuditFixes(Base):
+    """탐색과 audit 를 검토해 찾은 것(결정 111의 1, 138)."""
+
+    LOGIN = 'vocabulary Login                               owner: human  grammar: 2\n\ntype Tries is integer tries, between 0 and 100 inclusive\n\nentity Account\n  failures : Tries (changes)\n  state    : one of Open, Locked\n\nevent GoodPassword(account)\nevent BadPassword(account)\nevent UnlockDue(account)\nevent LoginSucceeded(account)\nevent LoginRejected(account)\nevent AccountLocked(account)\nevent AccountUnlocked(account)\nevent FailureCounted(account)\n  effect: account failures increases by 1\nevent FailuresCleared(account)\n  effect: account failures decreases by account.failures\n'
+
+    LOCK = 'feature LockAccount                             uses Login  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  received : GoodPassword, BadPassword, UnlockDue\n  emitted  : LoginSucceeded, LoginRejected, AccountLocked, AccountUnlocked, FailureCounted, FailuresCleared\n  state    : Account.state, Account.failures\n  timer T1 : UnlockDue: only after AccountLocked, at most 1 in total; if broken: drop\n\nlifecycle Account.state                         resting: Open\n  | # | in     | on           | when                                 | next   | emits          |\n  | 1 | Open   | GoodPassword | always                               | Open   | LoginSucceeded, FailuresCleared |\n  | 2 | Open   | BadPassword  | account.failures at least 4          | Locked | AccountLocked, FailureCounted  |\n  | 3 | Open   | BadPassword  | not (account.failures at least 4)    | Open   | LoginRejected, FailureCounted  |\n  | 4 | Locked | GoodPassword, BadPassword | always                  | Locked | LoginRejected  |\n  | 5 | Locked | UnlockDue    | always                               | Open   | AccountUnlocked, FailuresCleared |\n  | 6 | Open   | UnlockDue    | impossible since T1 |\n  requires checked\n\nalways\n  I1  for every account in accounts in Locked: account.failures at least 5\n      requires checked\n\nwithin\n  L1  within 15 minutes of AccountLocked(account): account.state is one of Open\n      requires checked\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n'
+
+    def test_a_bound_cut_does_not_claim_that_no_scenario_reaches_a_row(self):
+        """bound 를 500 으로 줄이면 #2 는 bound 너머에서만 쓰인다. 끊은 탐색은 '도달하는 시나리오가 없다'고 하지 않는다(결정 138)."""
+        f = Files("shop_bound.world").edit("shop.world", "up to 1000", "up to 500")
+        self.assertEqual(problems(*f.load()), [])
+        f = Files("shop_bound.world").edit("shop.world", "up to 1000", "up to 500")
+        path = f.write()
+        self.addCleanup(shutil.rmtree, f.dir, True)
+        res, out = run(run_check, print_check, cmd="check", feature=path, world=None, max_states=200000, json=False)
+        self.assertEqual(res["exit"], 0)
+        self.assertEqual([d["code"] for d in res["diagnostics"]], ["scope-edge"])
+        self.assertIn("그 너머의 상태와 공허함은 확인하지 않았습니다(결정 138)", out)
+
+    def test_a_bound_cut_does_not_claim_that_a_within_never_started(self):
+        """12절의 bound Account.failures: up to 4. AccountLocked 는 끊은 갱신에서만 일어난다."""
+        work = tempfile.mkdtemp(prefix="goethe-c37-")
+        self.addCleanup(shutil.rmtree, work, True)
+        for name, body in (("login.goethe", self.LOGIN), ("lock.goethe", self.LOCK),
+                           ("small.world", "world login_small\n  bound Account.failures: up to 4\n  account u1:\n")):
+            with open(os.path.join(work, name), "w", encoding="utf-8") as fh:
+                fh.write(body)
+        vocab, feat, world = syntax.load(os.path.join(work, "lock.goethe"))
+        found = problems(vocab, feat, world)
+        self.assertNotIn("vacuous", found)
+        self.assertNotIn("within-vacuous", found)
+
+    def bonus(self):
+        return (Files("shop_bound.world")
+                .add("shop.goethe", "\nevent Bonus(machine)\n  effect: machine credit increases by 2900 since Till.I1\n"
+                                    "\nevent Gift(machine)\n  effect: machine credit increases by 100\n"))
+
+    def test_effects_of_events_the_exploration_never_raised_are_not_claimed(self):
+        """Bonus 와 Gift 는 이 기능이 내보내지 않으므로 탐색이 그 효과를 셈한 적이 없다."""
+        res, out = Audit.audit(self, files=self.bonus())
+        since = res["reliance"]["since"]
+        self.assertIn({"places": ["사건 CreditAdded, CreditCleared 의 효과"], "refs": [], "how": "unbased"}, since)
+        self.assertIn({"places": ["사건 Bonus 의 효과"], "refs": ["Till.I1"], "how": "not-occurred"}, since)
+        self.assertIn({"places": ["사건 Gift 의 효과"], "refs": [], "how": "not-occurred"}, since)
+        self.assertIn("사건 Bonus 의 효과: 근거 Till.I1, 확인하지 않음(탐색에서 일어나지 않은 사건)", out)
+        self.assertIn("사건 Gift 의 효과: 근거 없음, 확인하지 않음(탐색에서 일어나지 않은 사건)", out)
+        self.assertNotIn("Bonus 의 효과: 근거 Till.I1, 탐색으로 확인", out)
 
 
 if __name__ == "__main__":

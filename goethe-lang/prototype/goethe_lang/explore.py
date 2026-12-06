@@ -39,7 +39,7 @@ def explore(model, max_states=MAX_STATES):
     parent, q, order = {init: None}, deque([init]), []
     rep = {"errors": {}, "reached": {}, "frontier": {}, "inv": {}, "wd": {},
            "edges": 0, "truncated": False, "max_states": max_states,
-           "within_hit": set(), "saturated": {}, "scope_edges": {}}
+           "within_hit": set(), "saturated": {}, "scope_edges": {}, "raised": set()}
 
     def trace(st):
         out = []
@@ -138,6 +138,7 @@ def explore(model, max_states=MAX_STATES):
                     continue
                 if r.row and r.row not in rep["reached"]:
                     rep["reached"][r.row] = (tr(), st, r, o)
+                rep["raised"].update(e[0] for e in r.em)    # 효과를 셈한 사건(audit 의 since, 결정 111의 1)
                 if model.bounds and beyond_bounds(model, r.st, rep, tr):
                     continue        # 범위의 끝: 그 자리에서 탐색을 끊는다(결정 138). 행은 쓰인 것으로 친다
                 if r.st not in parent:
@@ -212,14 +213,16 @@ def exploration_problems(model, rep):
         vat = {"file": rel(model.vocab.path), "role": "vocabulary",
                "line": model.vocab.defines[nm].get("line")}
         out.append(diag("negative", vat, who=f"define {nm}", trace=tr, detail=msg, define=nm))
+    # 끊은 탐색(상태의 수나 범위의 끝, 결정 138)은 그 너머에서 쓰일 행과 기한을 모르므로 공허함을 판정하지 않는다
+    cut = rep["truncated"] or bool(rep["scope_edges"])
     for t in model.core.transitions:    # 처리하거나 ignored 로 끝나는 행(펼친 꼴의 전이)
-        if t.id not in rep["reached"] and not rep["truncated"]:
+        if t.id not in rep["reached"] and not cut:
             out.append(diag("vacuous", at(section="lifecycle", row=t.id, line=t.line),
                             who=f"lifecycle #{t.id}", rid=t.id))
     # 기점 사건이 한 번도 일어나지 않은 기한은 시험되지 않았다(발견 8). observes 에 없는 사건은 닫힘 검사가 보고한다.
     events = set(f.received) | set(f.emitted)
     for w in f.within:
-        if w["id"] not in rep["within_hit"] and w["event"] in events and not rep["truncated"]:
+        if w["id"] not in rep["within_hit"] and w["event"] in events and not cut:
             out.append(diag("within-vacuous", at(section="within", statement=w["id"], line=stmt_line.get(w["id"])),
                             who=w["id"], event=w["event"]))
     return out

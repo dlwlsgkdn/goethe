@@ -14,7 +14,7 @@
       "severity": "warning",
       "label": "주의",
       "kind": null,
-      "message": "범위의 끝: Machine.credit 이(가) 범위의 bound 1000 을(를) 넘는 갱신 3곳에서 탐색을 끊었습니다. 그 너머의 상태는 확인하지 않았습니다(결정 138)",
+      "message": "범위의 끝: Machine.credit 이(가) 범위의 bound 1000 을(를) 넘는 갱신 3곳에서 탐색을 끊었습니다. 그 너머의 상태와 공허함은 확인하지 않았습니다(결정 138)",
       "who": "탐색",
       "location": {
         "file": "t/small.world",

@@ -225,16 +225,25 @@ def reliance(vocab, feat, world, max_states):
         refs = since_refs_of(d["expr"])
         if refs:
             out["since"].append({"places": [f"정의 {nm}"], "refs": refs, "how": "explored"})
-    unbased = []    # 근거 없는 효과: 담는 필드의 한계는 탐색이 도달한 값에서만 본다(결정 111의 1. 효과의 근거는 라의 does)
+    # 근거 없는 효과: 담는 필드의 한계는 탐색이 도달한 값에서만 본다(결정 111의 1. 효과의 근거는 라의 does).
+    # 탐색이 한 번도 내보내지 않은 사건의 효과는 셈한 적이 없으므로 "확인"이라 하지 않는다(not-occurred)
+    unbased, quiet = [], []
     for evn, d in vocab.events.items():
         eff = d.get("effect")
-        refs = since_refs_of(eff["amount"]) if eff else []
+        if not eff:
+            continue
+        refs = since_refs_of(eff["amount"])
+        typed = (eff.get("kind"), eff["field"]) in vocab.field_types
+        unraised = rep is not None and evn not in rep["raised"]
         if refs:
-            out["since"].append({"places": [f"사건 {evn} 의 효과"], "refs": refs, "how": "explored"})
-        elif eff and (eff.get("kind"), eff["field"]) in vocab.field_types:
-            unbased.append(evn)
+            out["since"].append({"places": [f"사건 {evn} 의 효과"], "refs": refs,
+                                 "how": "not-occurred" if unraised else "explored"})
+        elif typed:
+            (quiet if unraised else unbased).append(evn)
     if unbased:
         out["since"].append({"places": [f"사건 {', '.join(unbased)} 의 효과"], "refs": [], "how": "unbased"})
+    if quiet:
+        out["since"].append({"places": [f"사건 {', '.join(quiet)} 의 효과"], "refs": [], "how": "not-occurred"})
     return out
 
 
@@ -311,7 +320,10 @@ def print_reliance(rel):
             lines.append(f"{', '.join(s['places'])}: 타입으로 확인")
         else:
             how = "탐색으로 확인(도달한 값에서)" if rel["explored"] else "확인하지 않음"
-            if s["how"] == "unbased":
+            if s["how"] == "not-occurred":
+                how = "확인하지 않음(탐색에서 일어나지 않은 사건)"
+                lines.append(f"{', '.join(s['places'])}: 근거 {', '.join(s['refs']) or '없음'}, {how}")
+            elif s["how"] == "unbased":
                 lines.append(f"{', '.join(s['places'])}: " + ("근거 없이 " + how if rel["explored"] else "근거 없음, " + how))
             else:
                 lines.append(f"{', '.join(s['places'])}: 근거 {', '.join(s['refs'])}, {how}")
