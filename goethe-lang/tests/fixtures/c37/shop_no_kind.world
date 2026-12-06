@@ -1,0 +1,5 @@
+-- C-37 다의 적합성 사례 c37-audit-declared 의 자료. 받는 사건 Insert 의 값 kind 의 열거 타입 Kind 에 values 줄이
+-- 없다. yes or no 와 열거 타입은 values 줄 없이 선언된 전체로 연다(결정 150).
+world shop_no_kind
+  values Coin: 100, 500, 1000
+  machine m1: price 1000

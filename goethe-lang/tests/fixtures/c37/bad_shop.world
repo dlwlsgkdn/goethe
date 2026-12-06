@@ -1,0 +1,14 @@
+-- C-37 다의 적합성 사례 c37-json-world-values 의 자료. 새 꼴의 범위가 받지 않는 values 와 bound 줄.
+world shop_bad
+  values Coin: -100
+  values Won: 1.5
+  values Kind: Cheque
+  values Kind: all
+  values Nope: 1
+  values Machine: all
+  bound Machine.credit: up to 3500
+  bound Machine.credit: up to 1000
+  bound Machine.price: up to 1000
+  bound Machine.nope: up to 1
+  bound Machine.state up to 1
+  machine m1: price 1000

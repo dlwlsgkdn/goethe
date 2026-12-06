@@ -1,0 +1,3 @@
+tests/fixtures/c37/bad_shop.goethe t/shop.goethe
+tests/fixtures/c37/bad_till.goethe t/till.goethe
+tests/fixtures/c37/shop.world t/small.world

@@ -1,0 +1,5 @@
+오류: t/till.goethe:28: 식을 해석하지 못했습니다 ('-' 는 양쪽을 띄운 뺄셈(a - 1)이거나 숫자에 붙인 음수(-1)임. 한쪽만 붙인 '-' 는 쓰지 않음): 'for every machine in machines: (machine.credit -100) at most 3000', 토큰 10
+오류: t/till.goethe:30: 식을 해석하지 못했습니다 ('-' 는 양쪽을 띄운 뺄셈(a - 1)이거나 숫자에 붙인 음수(-1)임. 한쪽만 붙인 '-' 는 쓰지 않음): 'for every machine in machines: (machine.credit- 100) at most 3000', 토큰 10
+오류: t/till.goethe:32: 식을 해석하지 못했습니다 ('-' 는 양쪽을 띄운 뺄셈(a - 1)이거나 숫자에 붙인 음수(-1)임. 한쪽만 붙인 '-' 는 쓰지 않음): 'for every machine in machines: (machine.credit-100) at most 3000', 토큰 10
+오류: t/till.goethe:34: 식을 해석하지 못했습니다 ('-' 는 양쪽을 띄운 뺄셈(a - 1)이거나 숫자에 붙인 음수(-1)임. 한쪽만 붙인 '-' 는 쓰지 않음): 'for every machine in machines: -machine.credit at most 0', 토큰 6
+오류: t/till.goethe:36: 식을 해석하지 못했습니다 (정수가 아닌 수 -1.5. 식의 수와 반올림 단위는 정수임): 'for every machine in machines: (machine.credit - -1.5) at most 3000', 토큰 12

@@ -41,6 +41,14 @@ OPS = {"bin": None, "times": "times", "div": "divided by", "rem": "remainder of"
 
 # ───────────────────────── 식이 적힌 곳 ─────────────────────────
 
+def param_kinds(d, vocab):
+    """정의의 매개변수마다 그 엔티티 {매개변수: 엔티티 또는 None}. 읽을 때 적어 둔 ptypes 이고(C-37 다), 없으면 지금처럼
+    이름이 엔티티의 소문자 이름일 때 그 엔티티다."""
+    if "ptypes" in d:
+        return dict(d["ptypes"])
+    return {p: vocab.names.lookups.get(p) for p in d["params"]}
+
+
 def instance_env(vocab, feat, world=None):
     """예시 밖의 자리에서 범위의 인스턴스 이름이 가리키는 엔티티. 탐색은 이름을 변수, 대상의 인스턴스, 열거 값,
     다른 인스턴스의 차례로 푼다(model.ev). 그래서 대상의 인스턴스가 먼저이고, 열거 값과 같은 이름이나 여러
@@ -82,7 +90,7 @@ def places(vocab, feat, world=None):
     # 예시도 탐색처럼 대상의 인스턴스가 먼저다. 나머지는 지금처럼 범위의 이름을 그대로 쓴다
     names = dict(names, **{i: k for i, k in inst.items() if k == vocab.subject})
     for nm, d in vocab.defines.items():
-        env = dict(inst, **{p: lookups.get(p) for p in d["params"]})
+        env = dict(inst, **param_kinds(d, vocab))
         out.append(((d, "expr"), env, dict(vat, line=d.get("line")), f"정의 {nm}"))
     for evn, d in vocab.events.items():
         eff = d["effect"]
@@ -141,13 +149,13 @@ def check_new_form(vocab, feat, world):
             continue
         at = {"file": rel(vocab.path), "role": "vocabulary", "line": d.get("line")}
         inst = instance_env(vocab, feat)     # places 와 같다
-        attempt(Units(vocab, at).store, d["expr"], dict(inst, **{p: vocab.names.lookups.get(p) for p in d["params"]}),
+        attempt(Units(vocab, at).store, d["expr"], dict(inst, **param_kinds(d, vocab)),
                 ty.unit,
                 f"정의 {nm} 의 결과 {ty.name}")
         if has_since(d["expr"]):
             d["basis"] = "since"
         else:
-            r = interval(d["expr"], {p: vocab.names.lookups.get(p) for p in d["params"]}, vocab)
+            r = interval(d["expr"], param_kinds(d, vocab), vocab)
             if r is not None and ty.lo <= r[0] and r[1] <= ty.hi:
                 d["basis"] = "type"
     for evn, d in vocab.events.items():
@@ -322,7 +330,7 @@ class Units:
             d = self.v.defines.get(e[1])
             for i, a in enumerate(e[2]):
                 p = d["params"][i] if d is not None and i < len(d["params"]) else None
-                want = self.v.names.lookups.get(p) if p else None
+                want = param_kinds(d, self.v).get(p) if p else None
                 if not self.points(a, env, want):
                     # 엔티티 매개변수에는 그 엔티티를 가리키는 값을 준다(수, 조건, 열거, 다른 엔티티는 오류)
                     raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "argument", name=e[1], param=p,
@@ -526,7 +534,7 @@ def basis_problems(feat, vocab, ids, core=None):
         ty = d.get("bounds")
         if ty is None or d.get("basis") is not None:
             continue
-        r = interval(d["expr"], {p: vocab.names.lookups.get(p) for p in d["params"]}, vocab)
+        r = interval(d["expr"], param_kinds(d, vocab), vocab)
         shown = f"{r[0]}~{r[1]}" if r else part("no-basis", "unknown-range")
         at = {"file": rel(vocab.path), "role": "vocabulary", "line": d.get("line")}
         out.append(diag("no-basis", at, where=f"정의 {nm}",

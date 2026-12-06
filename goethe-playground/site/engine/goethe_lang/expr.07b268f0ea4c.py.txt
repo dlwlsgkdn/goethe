@@ -36,9 +36,38 @@ def tokenize(s):
     return out
 
 
+def tokenize2(s):
+    """새 꼴의 토큰(결정 149). 숫자에 붙여 쓴 '-' 는 음수 리터럴의 부호다. 앞이 식의 처음, 빈칸, '(', ',', ':' 이고 뒤에
+    숫자가 바로 붙은 '-' 는 그 숫자와 함께 ("num", "-5") 하나다. 뺄셈은 양쪽을 띄운 '-' 만이다("sym", "-"). 그 밖의 '-'
+    (한쪽만 붙임)는 ("sym", "-?") 로 남겨 Parser2.fail 이 'minus' 로 알린다. 나머지는 tokenize 와 같다."""
+    out, pos, s = [], 0, s.strip()
+    while pos < len(s):
+        m = TOK.match(s, pos)
+        if not m:
+            break
+        if m.group(3) != "-":
+            out.append(("num", m.group(1)) if m.group(1) else ("word", m.group(2)) if m.group(2)
+                       else ("sym", m.group(3)))
+            pos = m.end()
+            continue
+        at = m.end() - 1                     # '-' 의 자리
+        before = s[at - 1] if at else ""
+        after = s[at + 1] if at + 1 < len(s) else ""
+        digits = re.match(r"\d+", s[at + 1:])
+        if digits and (not before or before.isspace() or before in "(,:"):
+            out.append(("num", "-" + digits.group(0)))
+            pos = at + 1 + digits.end()
+            continue
+        out.append(("sym", "-" if before.isspace() and after.isspace() else "-?"))
+        pos = m.end()
+    return out
+
+
 class Parser:
+    LEX = staticmethod(tokenize)        # 새 꼴(Parser2)은 tokenize2 로 나눈다(결정 149)
+
     def __init__(self, text, enums, names=None):
-        self.text, self.t, self.i, self.enums = text, tokenize(text), 0, enums
+        self.text, self.t, self.i, self.enums = text, self.LEX(text), 0, enums
         for j, (k, v) in enumerate(self.t):   # 한글 따위의 이름은 기호 하나하나로 갈려 엉뚱한 이유로 실패한다(발견 13)
             if k == "sym" and v.isalpha():
                 self.i = j
@@ -238,7 +267,13 @@ class Parser2(Parser):
     """새 꼴의 식. 표의 when 칸, 문장, 정의의 본문, 효과의 양이 모두 prop 에서 시작한다.
 
     조건과 명제의 자리 제한(whenever, exactly when, between)은 옛 파서처럼 읽은 뒤에 syntax.check_place 가 본다.
-    조건 자리(cond)에 수를, 수 자리(expr)에 조건을 쓰면 오류다(부록의 cond 와 expr)."""
+    조건 자리(cond)에 수를, 수 자리(expr)에 조건을 쓰면 오류다(부록의 cond 와 expr).
+    숫자에 붙여 쓴 '-' 는 음수 리터럴이고 뺄셈은 양쪽을 띄운 '-' 만이다(결정 149, tokenize2).
+    괄호 없이 적은 매개변수 없는 정의의 이름(names.bare)은 호출과 같은 항이다(결정 158). bound 는 그 이름보다 먼저인 이름
+    (정의의 매개변수, within 의 변수와 읽고 있는 for every·for some 의 변수)이다. 노드를 call 로 바꾸는 것은 sum of 의 변수를
+    다 읽은 뒤에 syntax.bare_calls 가 한다."""
+    bound = frozenset()
+    LEX = staticmethod(tokenize2)
 
     def cond(self):
         """조건 자리(표의 when 칸, 문장, sum 의 where)의 식."""
@@ -267,8 +302,11 @@ class Parser2(Parser):
         """either A or B 는 2단계의 낱말이다(제안 문서 15절). 받지 않되, 호출로 읽어 인자에 이름을 붙이라는 엉뚱한 안내를
         내지 않는다(C-40, 발견 10). 이미 받지 않는 식만 고쳐 알리므로 받던 식은 그대로다. 항으로 읽은 either 뒤에 괄호나
         낱말이 오고 그 뒤에 낱말 or 가 있을 때만 가른다(either 와 or 를 이름으로 쓴 식은 받던 대로 받음)."""
+        # 한쪽만 붙인 '-'(a- 1, a-1, -x)와 항 자리의 '-'(at least - 1)는 음수와 뺄셈의 꼴을 알린다(결정 149)
+        if self.peek() == ("sym", "-?") or (self.peek() == ("sym", "-") and reason == "need-term"):
+            reason, params = "minus", {}
         j = getattr(self, "either_at", None)
-        if reason != "not-yet" and j is not None:
+        if reason != "not-yet" and reason != "minus" and j is not None:
             t = self.t
             nxt = t[j + 1] if j + 1 < len(t) else ("", "")
             if (nxt == ("sym", "(") or nxt[0] == "word") and ("word", "or") in t[j + 2:]:
@@ -313,7 +351,11 @@ class Parser2(Parser):
                 self.need_word("in")
                 coll = self.coll()
                 self.need(":")
-                return (tag, var, coll, self.condition(self.prop()))
+                outer, self.bound = self.bound, self.bound | {var}
+                try:
+                    return (tag, var, coll, self.condition(self.prop()))
+                finally:
+                    self.bound = outer
         return None
 
     def pitem(self):
@@ -376,7 +418,11 @@ class Parser2(Parser):
             self.need_word("in")
             coll, cond = self.coll(), None
             if self.take("where"):
-                cond = self.cond()
+                outer, self.bound = self.bound, self.bound | {var}
+                try:
+                    cond = self.cond()
+                finally:
+                    self.bound = outer
             node = ("sum", e, var, coll, cond)
         elif self.take("count", "of"):
             evn = self.name()
@@ -448,6 +494,13 @@ class Parser2(Parser):
         return self.term2()[0]
 
     def term2(self):
+        t = self.term3()
+        k, v = self.peek()
+        if k == "num" and v.startswith("-"):    # 'a -1': 항 뒤에 바로 온 음수는 한쪽만 붙인 뺄셈이다(결정 149)
+            self.fail("minus")
+        return t
+
+    def term3(self):
         k, v = self.peek()
         if k == "num":
             self.i += 1
@@ -465,6 +518,10 @@ class Parser2(Parser):
                 self.either_at = self.i   # 항으로 읽은 첫 either 의 자리(아래 fail)
             if self.peek(1) == ("sym", "("):
                 return self.call(), "call"
+            if (v in getattr(self.names, "bare", ()) and v not in self.bound
+                    and self.peek(1) != ("sym", ".")):     # 괄호 없는 정의의 부름은 호출이다(결정 158)
+                self.i += 1
+                return ("var", v), "call"
             return self.path(), "path"
         self.fail("need-term")
 

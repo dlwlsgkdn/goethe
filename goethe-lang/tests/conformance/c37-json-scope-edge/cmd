@@ -1,0 +1,2 @@
+# C-37 다: 범위의 끝의 주의(scope-edge)는 diagnostics 에만 있다. 통과와 증거는 그대로다(결정 138)
+check t/till.goethe --json

@@ -1,0 +1,7 @@
+-- C-37 다의 적합성 사례 c37-type-grid 의 범위. 선언이 틀린 타입의 values 줄은 뒤따르는 오류를 내지 않는다.
+world shop
+  values Coin: 100, 500, 1000
+  values Kind: all
+  machine m1: price 1000
+  values Odd: 150
+  values C2: all

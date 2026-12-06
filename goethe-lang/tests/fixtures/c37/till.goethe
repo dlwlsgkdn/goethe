@@ -1,0 +1,42 @@
+feature Till                                  uses Shop  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Insert, Refund
+  emitted  : CreditAdded, CreditCleared
+  state    : Machine.state, Machine.credit
+
+lifecycle Machine.state                       resting: Idle, Collecting
+  | # | in               | on     | when                                            | next       | emits         |
+  | 1 | Idle, Collecting | Insert | (machine.credit + 500) at most machine.price       | Collecting | CreditAdded   |
+  | 2 | Idle, Collecting | Insert | not ((machine.credit + 500) at most machine.price) | Collecting | nothing       |
+  | 3 | Collecting       | Refund | always                                          | Idle       | CreditCleared |
+  | 4 | Idle             | Refund | ignored |
+  requires checked
+
+always
+  I1  for every machine in machines: machine.credit at most 3000
+      requires checked
+  I2  for every machine in machines: change_due(machine: machine) at most machine.credit
+      requires checked
+  I3  for every machine in machines: gap(left: machine, right: machine) equals 0
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Insert(m1), Insert(m1)
+      expect: m1.credit equals 1000

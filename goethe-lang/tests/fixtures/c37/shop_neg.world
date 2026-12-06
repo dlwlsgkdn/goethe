@@ -1,0 +1,7 @@
+-- C-37 다의 적합성 사례 c37-check-negative 의 자료. 숫자에 붙여 쓴 '-' 는 음수다(결정 149): values 의 값과 인스턴스 줄의
+-- 처음 값. m1 의 credit 은 -500 에서 시작한다.
+world shop_neg
+  values Coin: 100, 500, 1000
+  values Kind: all
+  values Credit: -500, 0, 500
+  machine m1: price 1000, credit -500

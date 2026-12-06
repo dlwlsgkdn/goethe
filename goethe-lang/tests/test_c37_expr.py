@@ -261,7 +261,7 @@ class Grammar(unittest.TestCase):
         self.assertIn("machine", msgs[2])
 
     def test_named_arguments_follow_the_parameters(self):
-        f = Files().add("wallet.goethe", "\ndefine gap(left, right) : Won\n  is larger of (left.credit - right.price) and 0\n")
+        f = Files().add("wallet.goethe", "\ndefine gap(left: Machine, right: Machine) : Won\n  is larger of (left.credit - right.price) and 0\n")
         _, feat, _ = f.always("  I9  for every machine in machines: gap(right: machine, left: machine) at most 3000").load()
         call = feat.invariants[-1]["expr"][3][2]
         self.assertEqual(call[0], "call")
@@ -473,7 +473,7 @@ class Review(unittest.TestCase):
 
     def test_since_inside_call_arguments(self):
         """호출의 인자에도 since 가 붙는다(부록의 call 과 expr). ', <이름>:' 은 다음 인자다."""
-        f = Files().add("wallet.goethe", "\ndefine gap(left, right) : Won\n  is larger of (left.credit - right.price) and 0\n")
+        f = Files().add("wallet.goethe", "\ndefine gap(left: Machine, right: Machine) : Won\n  is larger of (left.credit - right.price) and 0\n")
         _, feat, _ = f.always("  I9  for every machine in machines: "
                               "gap(left: machine since I1, right: machine) at most 3000").load()
         call = feat.invariants[-1]["expr"][3][2]
@@ -710,8 +710,9 @@ class Review(unittest.TestCase):
                 self.assertEqual(codes(errs), ["expr-kind"])
         errs = base().edit("vend.goethe", "(machine.credit + 500) at most 3000", "(m1.mode + 500) at most 3000").errors()
         self.assertEqual(codes(errs), ["expr-kind"])
+        # 정의 안의 인스턴스 이름은 C-37 다부터 결정 103(인자로 받은 개체의 필드만 읽음)의 오류가 먼저 막는다
         errs = base().add("wallet.goethe", "\ndefine bad(machine) : Won\n  is m1.mode\n").errors()
-        self.assertIn("expr-kind", codes(errs))
+        self.assertEqual(codes(errs), ["define-reads"])
 
     def test_instances_and_counts_follow_the_model(self):
         """여덟째 검토(일곱째 고침의 회귀): count of 는 대상의 인스턴스로 세고, 이름이 겹치면 대상의 인스턴스가 먼저이며,
@@ -912,10 +913,74 @@ class Coverage(unittest.TestCase):
         with self.assertRaises(WDViolation) as cm:
             value("machine.credit divided by machine.price rounded down to 1 since I1", price=0)
         self.assertIn("0 으로 나눕니다", str(cm.exception))
-        vocab, feat, _ = Files().add("wallet.goethe", "\ndefine total(machine) : Won\n"
-                                     "  is sum of m.credit for m in machines\n").load()
+        # 모든 개체를 도는 sum of 는 C-37 다부터 결정 103의 오류라, 인자의 목록을 도는 sum of 로 본다
+        vocab, feat, _ = (Files().edit("wallet.goethe", "  weight : Grams", "  weight : Grams\n  boxes  : list of Box")
+                          .add("wallet.goethe", "\nentity Box\n  value : Won\n\ndefine total(machine) : Won\n"
+                                                "  is sum of b.value for b in machine.boxes\n").load())
         msgs = [p["message"] for p in closure(feat, vocab) if p["code"] == "no-basis"]
         self.assertTrue(any("타입으로 정할 수 없음" in m for m in msgs), msgs)
+
+
+class NegativeLiterals(unittest.TestCase):
+    """숫자에 붙여 쓴 '-' 는 음수 리터럴이고, 뺄셈은 양쪽을 띄운 '-' 만이다. 한쪽만 붙인 '-' 는 오류다(결정 149, C-37 다).
+    새 꼴에서만 그렇게 읽고 옛 꼴의 판정은 그대로다(결정 140)."""
+
+    def why(self, src):
+        errs = Files().always(f"  I9  for every machine in machines: {src}").errors()
+        self.assertEqual(codes(errs), ["expr-syntax"])
+        return errs[0][1].params["why"], errs[0][1].message
+
+    def test_an_attached_minus_is_a_negative_literal(self):
+        self.assertEqual(expr("machine.credit at least -100"),
+                         ("cmp", "at least", ("field", ("var", "machine"), "credit"), ("num", -100)))
+        self.assertEqual(expr("machine.credit between -100 and 3000 inclusive")[2:4], (("num", -100), ("num", 3000)))
+        self.assertEqual(value("machine.credit + -500", credit=1000), 500)
+        self.assertEqual(value("machine.credit - -500", credit=1000), 1500)
+        self.assertEqual(value("-5 times 3"), -15)
+        self.assertEqual(value("larger of -300 and (machine.credit - 500)", credit=0), -300)
+        self.assertEqual(value("(-7) divided by 2 rounded half up to 1"), -4)
+
+    def test_a_negative_literal_replaces_zero_minus(self):
+        """'0 - 1' 로 적던 음수를 '-1' 로 적는다. 구간의 셈도 같다(결정 133)."""
+        for body in ["(1500 - machine.credit) times -1", "(1500 - machine.credit) times (0 - 1)"]:
+            with self.subTest(body=body):
+                vocab, _, _ = Files().add("wallet.goethe", f"\ndefine probe(machine) : Won\n  is {body}\n").load()
+                self.assertIsNone(vocab.defines["probe"]["basis"])
+        vocab, _, _ = Files().add("wallet.goethe", "\ndefine probe(machine) : Won\n"
+                                                   "  is ((3000 - machine.credit) times -1) + 3000\n").load()
+        self.assertEqual(vocab.defines["probe"]["basis"], "type")
+
+    def test_subtraction_needs_spaces_on_both_sides(self):
+        for src in ["(machine.credit -100) at most 3000",
+                    "(machine.credit- 100) at most 3000",
+                    "(machine.credit-100) at most 3000",
+                    "(5 -1) at most 3000",
+                    "(machine.credit - machine.price -1) at most 3000",
+                    "-machine.credit at most 0",
+                    "machine.credit at least - 100"]:
+            with self.subTest(src=src):
+                why, msg = self.why(src)
+                self.assertEqual(why, "minus")
+                self.assertIn("양쪽을 띄운", msg)
+
+    def test_fractions_and_rounding_units_stay_errors(self):
+        self.assertEqual(self.why("(machine.credit - -1.5) at most 3000")[0], "fraction")
+        self.assertEqual(self.why("(machine.credit divided by 3 rounded down to -100) at most 1000")[0], "round-unit")
+
+    def test_an_effect_amount_may_be_negative(self):
+        vocab, _, _ = Files().edit("wallet.goethe", "machine credit increases by 500",
+                                   "machine credit increases by -500").load()
+        self.assertEqual(vocab.events["CreditAdded"]["effect"]["amount"], ("num", -500))
+
+    def test_the_old_form_reads_minus_as_before(self):
+        """표지가 없는 파일의 식은 지금처럼 읽는다: 'a -1' 과 'a-1' 은 뺄셈이고 '-1' 은 항이 아니다(결정 140)."""
+        sub = ("bin", "-", ("field", ("var", "stock"), "on_hand"), ("num", 1))
+        for src in ["stock.on_hand -1 at least 0", "stock.on_hand-1 at least 0", "stock.on_hand - 1 at least 0"]:
+            with self.subTest(src=src):
+                self.assertEqual(syntax.parse_expr(src, {}, line=1), ("cmp", "at least", sub, ("num", 0)))
+        with self.assertRaises(GoetheError) as cm:
+            syntax.parse_expr("stock.on_hand at least -1", {}, line=1)
+        self.assertEqual(cm.exception.diagnostics[0].params["why"], "need-term")
 
 
 if __name__ == "__main__":

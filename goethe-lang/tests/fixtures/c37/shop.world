@@ -1,0 +1,5 @@
+-- C-37 다의 시험 범위. 들어올 값(values)과 처음 상태(인스턴스 줄)를 따로 적는다(12절).
+world shop
+  values Coin: 100, 500, 1000
+  values Kind: all
+  machine m1: price 1000

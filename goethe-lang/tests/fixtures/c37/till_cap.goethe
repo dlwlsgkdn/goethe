@@ -1,0 +1,45 @@
+feature Till                                  uses Shop  grammar: 2
+unapproved
+-- C-37 다의 적합성 사례 c37-check-bare-call 의 자료. till.goethe 의 표와 문장, 예시에서 정의 cap 을 괄호 없이 부른다(결정 158).
+
+assumes
+  none
+
+observes
+  received : Insert, Refund
+  emitted  : CreditAdded, CreditCleared
+  state    : Machine.state, Machine.credit
+
+lifecycle Machine.state                       resting: Idle, Collecting
+  | # | in               | on     | when                                            | next       | emits         |
+  | 1 | Idle, Collecting | Insert | (machine.credit + 500) at most cap                 | Collecting | CreditAdded   |
+  | 2 | Idle, Collecting | Insert | not ((machine.credit + 500) at most cap)           | Collecting | nothing       |
+  | 3 | Collecting       | Refund | always                                          | Idle       | CreditCleared |
+  | 4 | Idle             | Refund | ignored |
+  requires checked
+
+always
+  I1  for every machine in machines: machine.credit at most 3000
+      requires checked
+  I2  for every machine in machines: change_due(machine: machine) at most machine.credit
+      requires checked
+  I3  for every machine in machines: gap(left: machine, right: machine) equals 0
+      requires checked
+  I4  for every machine in machines: (machine.credit + headroom(machine: machine)) equals cap()
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Insert(m1), Insert(m1)
+      expect: m1.credit at most cap

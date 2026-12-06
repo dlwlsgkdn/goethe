@@ -1,0 +1,2 @@
+# C-37 다: 자기 자신을 다시 부르는 정의는 값이 정해지지 않아 읽을 때 막는다(define-cycle. 괄호 없는 부름, 결정 158)
+check t/till.goethe --json

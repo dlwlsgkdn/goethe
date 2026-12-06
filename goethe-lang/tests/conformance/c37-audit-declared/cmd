@@ -1,0 +1,2 @@
+# C-37 다: 받는 사건의 yes or no 와 열거 타입의 값은 values 줄 없이 선언된 전체로 열고 audit 의 전수에 그렇게 적는다(결정 150)
+audit t/till.goethe

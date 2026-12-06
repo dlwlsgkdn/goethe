@@ -1,0 +1,764 @@
+{
+  "format": 3,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 11,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "world-values",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "범위 파일의 values 줄을 해석하지 못했습니다: values Coin: -100 (-100 은(는) 타입 Coin 의 값이 아닙니다(one of 100, 500, 1000))",
+      "who": null,
+      "location": {
+        "file": "t/small.world",
+        "role": "world",
+        "line": 3,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "values Coin: -100",
+        "reason": "-100 은(는) 타입 Coin 의 값이 아닙니다(one of 100, 500, 1000)"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "world-values",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "범위 파일의 values 줄을 해석하지 못했습니다: values Won: 1.5 (1.5 은(는) 정수가 아닙니다)",
+      "who": null,
+      "location": {
+        "file": "t/small.world",
+        "role": "world",
+        "line": 4,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "values Won: 1.5",
+        "reason": "1.5 은(는) 정수가 아닙니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "world-values",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "범위 파일의 values 줄을 해석하지 못했습니다: values Kind: Cheque (Cheque 은(는) 타입 Kind 의 값이 아닙니다(Cash, Card))",
+      "who": null,
+      "location": {
+        "file": "t/small.world",
+        "role": "world",
+        "line": 5,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "values Kind: Cheque",
+        "reason": "Cheque 은(는) 타입 Kind 의 값이 아닙니다(Cash, Card)"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "world-values",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "범위 파일의 values 줄을 해석하지 못했습니다: values Kind: all (타입 Kind 의 values 줄이 둘 이상 있습니다)",
+      "who": null,
+      "location": {
+        "file": "t/small.world",
+        "role": "world",
+        "line": 6,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "values Kind: all",
+        "reason": "타입 Kind 의 values 줄이 둘 이상 있습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "world-values",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "범위 파일의 values 줄을 해석하지 못했습니다: values Nope: 1 (어휘에 없는 타입 Nope)",
+      "who": null,
+      "location": {
+        "file": "t/small.world",
+        "role": "world",
+        "line": 7,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "values Nope: 1",
+        "reason": "어휘에 없는 타입 Nope"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "world-values",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "범위 파일의 values 줄을 해석하지 못했습니다: values Machine: all (Machine 은(는) 수 타입도 열거 타입도 아닙니다. values 는 수와 열거 타입에만 적습니다)",
+      "who": null,
+      "location": {
+        "file": "t/small.world",
+        "role": "world",
+        "line": 8,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "values Machine: all",
+        "reason": "Machine 은(는) 수 타입도 열거 타입도 아닙니다. values 는 수와 열거 타입에만 적습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "world-bound",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "범위 파일의 bound 줄을 해석하지 못했습니다: bound Machine.credit: up to 3500 (3500 이(가) Won 의 한계 0~3000 밖입니다)",
+      "who": null,
+      "location": {
+        "file": "t/small.world",
+        "role": "world",
+        "line": 9,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "bound Machine.credit: up to 3500",
+        "reason": "3500 이(가) Won 의 한계 0~3000 밖입니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "world-bound",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "범위 파일의 bound 줄을 해석하지 못했습니다: bound Machine.credit: up to 1000 (Machine.credit 의 bound 줄이 둘 이상 있습니다)",
+      "who": null,
+      "location": {
+        "file": "t/small.world",
+        "role": "world",
+        "line": 10,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "bound Machine.credit: up to 1000",
+        "reason": "Machine.credit 의 bound 줄이 둘 이상 있습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "world-bound",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "범위 파일의 bound 줄을 해석하지 못했습니다: bound Machine.price: up to 1000 (Machine.price 은(는) (changes) 필드가 아닙니다. bound 는 (changes) 수 필드에만 적습니다)",
+      "who": null,
+      "location": {
+        "file": "t/small.world",
+        "role": "world",
+        "line": 11,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "bound Machine.price: up to 1000",
+        "reason": "Machine.price 은(는) (changes) 필드가 아닙니다. bound 는 (changes) 수 필드에만 적습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "world-bound",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "범위 파일의 bound 줄을 해석하지 못했습니다: bound Machine.nope: up to 1 (Machine 에 없는 필드 nope)",
+      "who": null,
+      "location": {
+        "file": "t/small.world",
+        "role": "world",
+        "line": 12,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "bound Machine.nope: up to 1",
+        "reason": "Machine 에 없는 필드 nope"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "world-bound",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "범위 파일의 bound 줄을 해석하지 못했습니다: bound Machine.state up to 1 ('bound <엔티티>.<필드>: up to <수>' 꼴이어야 합니다)",
+      "who": null,
+      "location": {
+        "file": "t/small.world",
+        "role": "world",
+        "line": 13,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "bound Machine.state up to 1",
+        "reason": "'bound <엔티티>.<필드>: up to <수>' 꼴이어야 합니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "errors": [
+    {
+      "code": "world-values",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "범위 파일의 values 줄을 해석하지 못했습니다: values Coin: -100 (-100 은(는) 타입 Coin 의 값이 아닙니다(one of 100, 500, 1000))",
+      "who": null,
+      "location": {
+        "file": "t/small.world",
+        "role": "world",
+        "line": 3,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "values Coin: -100",
+        "reason": "-100 은(는) 타입 Coin 의 값이 아닙니다(one of 100, 500, 1000)"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "world-values",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "범위 파일의 values 줄을 해석하지 못했습니다: values Won: 1.5 (1.5 은(는) 정수가 아닙니다)",
+      "who": null,
+      "location": {
+        "file": "t/small.world",
+        "role": "world",
+        "line": 4,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "values Won: 1.5",
+        "reason": "1.5 은(는) 정수가 아닙니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "world-values",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "범위 파일의 values 줄을 해석하지 못했습니다: values Kind: Cheque (Cheque 은(는) 타입 Kind 의 값이 아닙니다(Cash, Card))",
+      "who": null,
+      "location": {
+        "file": "t/small.world",
+        "role": "world",
+        "line": 5,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "values Kind: Cheque",
+        "reason": "Cheque 은(는) 타입 Kind 의 값이 아닙니다(Cash, Card)"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "world-values",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "범위 파일의 values 줄을 해석하지 못했습니다: values Kind: all (타입 Kind 의 values 줄이 둘 이상 있습니다)",
+      "who": null,
+      "location": {
+        "file": "t/small.world",
+        "role": "world",
+        "line": 6,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "values Kind: all",
+        "reason": "타입 Kind 의 values 줄이 둘 이상 있습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "world-values",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "범위 파일의 values 줄을 해석하지 못했습니다: values Nope: 1 (어휘에 없는 타입 Nope)",
+      "who": null,
+      "location": {
+        "file": "t/small.world",
+        "role": "world",
+        "line": 7,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "values Nope: 1",
+        "reason": "어휘에 없는 타입 Nope"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "world-values",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "범위 파일의 values 줄을 해석하지 못했습니다: values Machine: all (Machine 은(는) 수 타입도 열거 타입도 아닙니다. values 는 수와 열거 타입에만 적습니다)",
+      "who": null,
+      "location": {
+        "file": "t/small.world",
+        "role": "world",
+        "line": 8,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "values Machine: all",
+        "reason": "Machine 은(는) 수 타입도 열거 타입도 아닙니다. values 는 수와 열거 타입에만 적습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "world-bound",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "범위 파일의 bound 줄을 해석하지 못했습니다: bound Machine.credit: up to 3500 (3500 이(가) Won 의 한계 0~3000 밖입니다)",
+      "who": null,
+      "location": {
+        "file": "t/small.world",
+        "role": "world",
+        "line": 9,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "bound Machine.credit: up to 3500",
+        "reason": "3500 이(가) Won 의 한계 0~3000 밖입니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "world-bound",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "범위 파일의 bound 줄을 해석하지 못했습니다: bound Machine.credit: up to 1000 (Machine.credit 의 bound 줄이 둘 이상 있습니다)",
+      "who": null,
+      "location": {
+        "file": "t/small.world",
+        "role": "world",
+        "line": 10,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "bound Machine.credit: up to 1000",
+        "reason": "Machine.credit 의 bound 줄이 둘 이상 있습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "world-bound",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "범위 파일의 bound 줄을 해석하지 못했습니다: bound Machine.price: up to 1000 (Machine.price 은(는) (changes) 필드가 아닙니다. bound 는 (changes) 수 필드에만 적습니다)",
+      "who": null,
+      "location": {
+        "file": "t/small.world",
+        "role": "world",
+        "line": 11,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "bound Machine.price: up to 1000",
+        "reason": "Machine.price 은(는) (changes) 필드가 아닙니다. bound 는 (changes) 수 필드에만 적습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "world-bound",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "범위 파일의 bound 줄을 해석하지 못했습니다: bound Machine.nope: up to 1 (Machine 에 없는 필드 nope)",
+      "who": null,
+      "location": {
+        "file": "t/small.world",
+        "role": "world",
+        "line": 12,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "bound Machine.nope: up to 1",
+        "reason": "Machine 에 없는 필드 nope"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "world-bound",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "범위 파일의 bound 줄을 해석하지 못했습니다: bound Machine.state up to 1 ('bound <엔티티>.<필드>: up to <수>' 꼴이어야 합니다)",
+      "who": null,
+      "location": {
+        "file": "t/small.world",
+        "role": "world",
+        "line": 13,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "bound Machine.state up to 1",
+        "reason": "'bound <엔티티>.<필드>: up to <수>' 꼴이어야 합니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "warnings": []
+}

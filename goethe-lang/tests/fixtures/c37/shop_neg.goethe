@@ -1,0 +1,32 @@
+vocabulary Shop                               owner: human  grammar: 2
+
+-- C-37 다의 적합성 사례 c37-check-negative 의 자료. shop.goethe 의 credit 에 아래 한계가 음수인 타입 Credit 을
+-- 주었다. 숫자에 붙여 쓴 '-' 는 음수 리터럴이다(결정 149): 타입 한계, 범위의 값, 식의 항.
+type Won   is integer KRW, between 0 and 3000 inclusive, step 100
+type Coin  is integer KRW, one of 100, 500, 1000
+type Kind  is one of Cash, Card
+type Credit is integer KRW, between -1000 and 2000 inclusive, step 100
+
+entity Machine
+  credit : Credit (changes)
+  price  : Won
+  state  : one of Idle, Collecting
+
+-- 매개변수에 엔티티 타입을 적는다(부록의 param). 결과 0~3000 이 Won 의 한계 안이라 "타입으로 확인"이다
+define change_due(machine: Machine) : Won
+  is larger of (machine.credit - machine.price) and 0
+
+-- 이름이 엔티티의 소문자 이름이 아닌 매개변수도 타입으로 그 엔티티를 읽는다
+define gap(left: Machine, right: Machine) : Won
+  is larger of (left.credit - right.credit) and 0
+
+-- 받는 사건의 값(5절). 범위의 values 가 연 값이 입력이다(결정 108)
+event Insert(machine, coin: Coin, kind: Kind)
+event Refund(machine, fee: Credit)
+
+-- 내보내는 사건이 주는 효과(결정 112, 135)
+event CreditAdded(machine)
+  effect: machine credit increases by 500
+
+event CreditCleared(machine)
+  effect: machine credit decreases by machine.credit
