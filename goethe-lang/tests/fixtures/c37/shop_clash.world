@@ -1,0 +1,6 @@
+-- C-37 다의 적합성 사례 c37-bare-call-clash 의 범위. 인스턴스 cap 이 괄호 없이 부르는 정의 cap 과 이름이 같다(결정 158).
+world shop
+  values Coin: 100, 500, 1000
+  values Kind: all
+  machine m1: price 1000
+  machine cap: price 500

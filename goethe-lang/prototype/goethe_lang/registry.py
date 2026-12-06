@@ -367,7 +367,9 @@ entry("world-field", "error", "오류", "세계 파일을 해석하지 못했습
              "item-shape": "'<이름> x <수>' 항목은 이름 필드 하나와 수 필드 하나로 된 엔티티의 목록에만 적을 수 있습니다. "
                            "{entity} 은(는) 그렇지 않습니다",
              "missing": "필드 {field} 의 값이 없습니다",
-             "limit": "필드 {field} 의 값 {value} 이(가) {type} 의 한계 {lo}~{hi} 밖입니다"})
+             "limit": "필드 {field} 의 값 {value} 이(가) {type} 의 한계 {lo}~{hi} 밖입니다",
+             "define": "인스턴스 이름 {name} 이(가) 어휘의 매개변수 없는 정의 {name} 과(와) 같습니다. 그 정의는 괄호 없이도 "
+                       "부르므로 인스턴스는 다른 이름을 씁니다"})
 entry("unknown-subject", "error", "오류", "lifecycle 의 대상 {subject} 이(가) 어휘에 없습니다", "names", "syntax")
 entry("no-lifecycle-field", "error", "오류", "어휘에 생애 주기로 쓸 one of 필드가 없습니다", "human-file", "syntax")
 entry("unknown-list-entity", "error", "오류", "어휘의 필드 {field} 이(가) 가리키는 엔티티 {entity} 이(가) 어휘에 없습니다",
@@ -431,6 +433,9 @@ entry("type-limit", "error", "오류", "타입 {name}: {reason}", "human-file", 
                      "one of 만 쓸 수 있습니다",
              "builtin": "새 꼴에서는 선언하지 않은 기본 타입 {name} 을(를) 쓸 수 없습니다. 한계가 있는 수 타입을 "
                         "선언해 씁니다",
+             "grid": "{what} {value} 이(가) step {step} 의 배수가 아닙니다. step 의 눈금은 0 에서 세므로 한계와 one of 의 "
+                     "값은 step 의 배수입니다",
+             "outside": "one of 의 값 {value} 이(가) {what} {limit} 밖입니다. one of 의 값은 다른 한계 안에 있어야 합니다",
              "lower": "아래 한계", "upper": "위 한계", "member": "one of 의 값"})
 entry("call-args", "error", "오류", "{name} 을(를) 부르는 인자가 맞지 않습니다: {reason}", "names", "syntax",
       parts={"unknown": "{arg} 은(는) {name} 의 매개변수가 아닙니다. 매개변수는 {params} 입니다",
@@ -468,7 +473,10 @@ entry("vocab-head", "error", "오류", "어휘의 머리를 해석하지 못했�
              "type-later": "{base} 은(는) 아직 받지 않는 타입입니다(글과 모음은 4단계)",
              "twice": "{word} {name} 은(는) 이미 앞에 선언되었습니다",
              "entity-later": "created by 와 removed by 는 아직 받지 않는 꼴입니다(만들고 지우는 엔티티는 4단계)",
-             "entity-form": "entity 줄은 'entity <이름>' 꼴입니다"})
+             "entity-form": "entity 줄은 'entity <이름>' 꼴입니다",
+             "define-name": "매개변수 없는 정의 {name} 은(는) 괄호 없이도 부르므로 {what} 와(과) 이름이 겹치면 안 됩니다. "
+                            "다른 이름을 씁니다",
+             "clash-enum": "열거 값 {value}", "clash-entity": "엔티티 {entity} 의 소문자 이름", "clash-now": "now"})
 entry("vocab-line", "error", "오류", "어휘의 줄을 해석하지 못했습니다: {reason}: {text}", "human-file", "syntax",
       parts={"field": "필드 줄은 '<이름> : <타입>' 이나 '<이름> : <타입> (changes)' 꼴이고, 타입은 이름, yes or no, "
                       "one of …, list of <이름> 입니다",
@@ -507,10 +515,7 @@ entry("world-values", "error", "오류", "범위 파일의 values 줄을 해석�
              "twice": "값 {value} 이(가) 두 번 있습니다",
              "line-twice": "타입 {type} 의 values 줄이 둘 이상 있습니다",
              "empty": "값이 없습니다",
-             "too-many": "타입 {type} 의 값이 {n}개라 all 로 열 수 없습니다. all 은 값이 1000개 이하인 타입에만 씁니다",
-             "grid": "타입 {type} 의 아래 한계 {lo} 이(가) step {step} 의 배수가 아니어서 values 의 값을 정할 수 없습니다",
-             "one-of": "타입 {type} 의 one of 의 값 {value} 이(가) step {step} 의 눈금이나 한계 {lo}~{hi} 밖이라 "
-                       "values 의 값을 정할 수 없습니다. 그런 값을 어떻게 읽는지 아직 정해지지 않았습니다"})
+             "too-many": "타입 {type} 의 값이 {n}개라 all 로 열 수 없습니다. all 은 값이 1000개 이하인 타입에만 씁니다"})
 entry("world-bound", "error", "오류", "범위 파일의 bound 줄을 해석하지 못했습니다: {text} ({reason})", "human-file",
       "syntax",
       parts={"form": "'bound <엔티티>.<필드>: up to <수>' 꼴이어야 합니다",

@@ -93,6 +93,8 @@ def parse_world(path, vocab):
             m = re.match(r"(\w+) (\w+):\s*(.*)$", s)
             if not m or m.group(1) not in kinds:
                 raise bad
+            if m.group(2) in (getattr(vocab.names, "bare", None) or ()):   # 괄호 없이 부르는 정의와 겹침(결정 158)
+                raise GoetheError("world-field", at_line(s), text=s, reason=part("world-field", "define", name=m.group(2)))
             rec = {"fields": {}, "items": [], "line": s}
             rest = m.group(3).strip()
             if rest != "-":
@@ -179,19 +181,14 @@ VALUES_ALL = 1000    # values <타입>: all 로 열 수 있는 값의 수(12절)
 
 
 def type_members(ty, vocab):
-    """values 의 타입 ty 가 허락하는 값을 가르는 함수와 그 글 (속하는가, 모든 값 또는 None, 허락하는 값의 글).
-    수 타입은 아래·위 한계, one of, step 의 눈금이고, 열거 타입은 그 값들이다. 아래 한계가 step 의 배수가 아닌 수 타입은
-    눈금이 0 에서 세는지 아래 한계에서 세는지 정해지지 않아 None 이고, one of 의 값이 step 의 눈금이나 다른 한계 밖인
-    타입은 그 값을 여는지 정해지지 않아 "one-of" 다(남은 질문)."""
+    """values 의 타입 ty 가 허락하는 값을 가르는 함수와 그 글 (속하는가, 모든 값 또는 값의 수, 허락하는 값의 글).
+    수 타입은 아래·위 한계, one of, step 의 눈금이고, 열거 타입은 그 값들이다. 한계가 step 의 배수가 아니거나 one of 의
+    값이 step 의 눈금이나 다른 한계 밖인 수 타입은 선언의 오류라 여기에 오지 않는다(결정 155, 157)."""
     if ty in vocab.enum_types:
         vals = vocab.enum_types[ty]
         return (lambda x: x in vals), list(vals), ", ".join(vals)
     t = vocab.types[ty]
-    if t.lo % t.step:
-        return None
-    if t.values:    # one of 의 값이 step 의 눈금이나 다른 한계 밖이면 어느 값을 여는지 정해지지 않았다(남은 질문)
-        if any(x % t.step or not t.lo <= x <= t.hi for x in t.values):
-            return "one-of"
+    if t.values:
         vals = sorted(t.values)
         return (lambda x: x in vals), vals, "one of " + ", ".join(map(str, t.values))
     n = (t.hi - t.lo) // t.step + 1
@@ -217,15 +214,7 @@ def world_values(w, s, vocab):
     w.value_lines[ty] = s
     if ty in vocab.broken_types:    # 선언이 틀린 타입은 그 선언의 오류만 낸다
         return
-    members = type_members(ty, vocab)
-    if members is None:
-        t = vocab.types[ty]
-        raise bad("grid", type=ty, lo=t.lo, step=t.step)
-    if members == "one-of":
-        t = vocab.types[ty]
-        off = next(x for x in t.values if x % t.step or not t.lo <= x <= t.hi)
-        raise bad("one-of", type=ty, value=off, step=t.step, lo=t.lo, hi=t.hi)
-    belongs, every, shown = members
+    belongs, every, shown = type_members(ty, vocab)
     if rest == "all":
         if not isinstance(every, list):
             raise bad("too-many", type=ty, n=every)
@@ -484,12 +473,17 @@ def parse_vocab(path, errs=None):
     if first_enum:   # lifecycle 머리줄이 대상을 적지 않았을 때의 대상. bind_subject 가 머리줄로 다시 정한다.
         v.subject, v.state_field, v.states = first_enum[0][0].name, first_enum[0][1], first_enum[0][2]
     v.names = Names(v.entities)
+    if v.grammar == 2:      # 매개변수 없는 정의는 괄호 없는 이름으로도 부른다(결정 158). 그 이름이 다른 뜻과 겹치면 막는다
+        v.names.bare = {nm for nm, raw, *_ in raw_defs if not raw}
+        for nm, raw, text, since, head, result in raw_defs:
+            with errs.item():
+                bare_name_clash(nm, raw, v, head)
     for nm, raw, text, since, head, result in raw_defs:
         with errs.item():
             params = [p for p, _ in raw]
             # 옛 꼴은 같은 이름을 두 번 적어도 예전처럼 읽는다(결정 140)
             ptypes = define_params(nm, raw, v, head) if v.grammar == 2 else {p: v.names.lookups.get(p) for p in params}
-            e = parse_expr(text, v.enums, head, names=v.names, grammar=v.grammar, cond=False)
+            e = parse_expr(text, v.enums, head, names=v.names, grammar=v.grammar, cond=False, bound=params)
             check_place(e, "define", at_line(head), name=nm)
             if v.grammar == 2:      # 정의는 인자로 받은 개체의 필드만 읽는다(결정 103, C-37 다)
                 define_reads(nm, e, set(params), v, head, {d[0] for d in raw_defs})
@@ -522,7 +516,7 @@ def parse_vocab(path, errs=None):
                     p.done()
                     if v.grammar == 2:
                         p = Parser2(m.group(4), v.enums, v.names)
-                        amount = p.expr()
+                        amount = bare_calls(p.expr(), v.names)
                     else:
                         p = Parser(m.group(4), v.enums, v.names)
                         amount = p.arith()
@@ -674,7 +668,9 @@ def define_reads(name, e, bound, v, head, defs=()):
         if tag == "var":
             if x[1] == "now" and x[1] not in names:
                 raise bad("now")
-            if x[1] in defs and x[1] not in names:  # 부록은 정의를 cap() 처럼 부른다. 괄호 없는 이름은 기능에서처럼 모르는 이름이다
+            # 매개변수 없는 정의의 괄호 없는 이름은 읽을 때 호출로 바뀌어 여기에 오지 않는다(결정 158). 매개변수가 있는 정의의
+            # 괄호 없는 이름은 기능에서처럼 모르는 이름이다
+            if x[1] in defs and x[1] not in names:
                 raise GoetheError("unknown-name", at_line(head), name=x[1])
             # yes, no 를 어떻게 읽는지는 결정 103 의 일이 아니라 지금처럼 둔다(검토의 발견)
             if x[1] not in names and x[1] not in v.enums and x[1] not in ("yes", "no"):
@@ -710,8 +706,9 @@ def parse_num_type(name, rest, head):
     """새 꼴의 수 타입 'type <이름> is integer [<단위>] {, <한계>}' 의 단위와 한계(C-37 나, 결정 109, 143, 145, 146).
 
     한계는 at least, at most, between … and … inclusive, step, one of 이다(부록의 limit). 한계 없는 정수는 선언할 수 없으므로
-    아래와 위 한계가 함께 있어야 한다(4절). step 과 한계는 정수이고 step 은 1 이상이다. decimal 은 지금처럼 읽어
-    integer 와 같게 본다(오류로 올리는 것은 1단계의 사, 결정 146)."""
+    아래와 위 한계가 함께 있어야 한다(4절). step 과 한계는 정수이고 step 은 1 이상이다. step 의 눈금은 0 에서 세므로 적은
+    한계는 step 의 배수다(결정 155). one of 의 값은 step 의 눈금 위에 있고 적은 다른 한계 안이다(결정 157). decimal 은
+    지금처럼 읽어 integer 와 같게 본다(오류로 올리는 것은 1단계의 사, 결정 146)."""
     def bad(why, **kw):
         return GoetheError("type-limit", at_line(head), name=name, reason=part("type-limit", why, **kw))
 
@@ -726,6 +723,7 @@ def parse_num_type(name, rest, head):
         raise bad("form", text=unit)
     items = [x.strip() for x in tail.split(",")] if tail.strip() else []
     lo = hi = values = None
+    limits = {}     # 적은 한계(at least, at most, between). one of 가 lo 와 hi 를 덮어도 그 값을 견줄 수 있게 따로 둔다
     step, i = 1, 0
     while i < len(items):
         x = items[i]
@@ -740,11 +738,12 @@ def parse_num_type(name, rest, head):
         elif m:
             what = part("type-limit", "lower" if m.group(1) == "at least" else "upper")
             if m.group(1) == "at least":
-                lo = number(m.group(2), what)
+                lo = limits["lower"] = number(m.group(2), what)
             else:
-                hi = number(m.group(2), what)
+                hi = limits["upper"] = number(m.group(2), what)
         elif mb:
             lo, hi = number(mb.group(1), part("type-limit", "lower")), number(mb.group(2), part("type-limit", "upper"))
+            limits.update(lower=lo, upper=hi)
         elif mo:
             values = [number(mo.group(1), part("type-limit", "member"))]
             while i < len(items) and re.match(rf"^{NUM}$", items[i]):   # one of 의 값은 쉼표로 이어진다
@@ -757,6 +756,15 @@ def parse_num_type(name, rest, head):
         raise bad("unbounded")
     if lo > hi:
         raise bad("order", lo=lo, hi=hi)
+    for x in values or ():      # one of 의 값은 step 의 눈금 위에 있고 적은 다른 한계 안이다(결정 157)
+        if x % step:
+            raise bad("grid", what=part("type-limit", "member"), value=x, step=step)
+        if x < limits.get("lower", x) or x > limits.get("upper", x):
+            which = "lower" if x < limits.get("lower", x) else "upper"
+            raise bad("outside", value=x, what=part("type-limit", which), limit=limits[which])
+    for which in ("lower", "upper"):    # step 의 눈금은 0 에서 센다. 적은 한계도 step 의 배수다(결정 155)
+        if which in limits and limits[which] % step:
+            raise bad("grid", what=part("type-limit", which), value=limits[which], step=step)
     return NumType(name, unit, lo, hi, step, tuple(values) if values else None, head.no)
 
 
@@ -986,10 +994,10 @@ def stmt_at(s, section, clause=None):
     return {"section": section, "statement": s["id"], "line": line or s["line"]}
 
 
-def parse_expr(text, enums, line=None, at=None, names=None, grammar=1, cond=True):
+def parse_expr(text, enums, line=None, at=None, names=None, grammar=1, cond=True, bound=()):
     """조건식 하나. 해석하지 못하면 그 식이 적힌 자리(at, 없으면 줄 line)를 붙여 오류를 낸다.
     grammar 2 는 새 꼴의 식이다(expr.Parser2, C-37 나). 새 꼴에서 cond=False 는 조건과 수를 가리지 않는
-    자리(정의의 본문. 결과 타입과의 대조는 check_define_result 가 함)다."""
+    자리(정의의 본문. 결과 타입과의 대조는 check_define_result 가 함)다. bound 는 정의의 매개변수다(결정 158의 차례)."""
     try:
         # 한글 이름의 오류는 Parser 를 만들 때 난다. 그것에도 자리를 붙인다(발견 13)
         p = Parser2(text, enums, names) if grammar == 2 else Parser(text, enums, names)
@@ -997,7 +1005,45 @@ def parse_expr(text, enums, line=None, at=None, names=None, grammar=1, cond=True
         p.done()
     except GoetheError as err:
         raise err.locate(**(at or at_line(line)))
-    return e
+    return bare_calls(e, names, bound) if grammar == 2 else e
+
+
+def bare_calls(e, names, bound=()):
+    """새 꼴에서 괄호 없이 적은 매개변수 없는 정의의 이름(cap)을 그 정의를 부르는 식 ("call", cap, [], [])으로 바꾼다
+    (결정 158. cap() 과 같음). 정의의 매개변수(bound)와 for every, for some, sum of 가 묶은 변수가 정의보다 먼저다.
+    정의의 이름이 열거 값, 엔티티의 소문자 이름, now, 범위의 인스턴스 이름과 겹치는 것은 따로 막는다(bare_name_clash,
+    parse_world)."""
+    bare = getattr(names, "bare", None)
+    if not bare:
+        return e
+
+    def go(x, shadow):
+        if isinstance(x, list):
+            return [go(y, shadow) for y in x]
+        if not isinstance(x, tuple) or not x:
+            return x
+        tag = x[0]
+        if tag == "var":
+            return ("call", x[1], [], []) if x[1] in bare and x[1] not in shadow else x
+        if tag in ("forall", "forsome"):    # (꼬리표, 변수, 모음, 몸)
+            return (tag, x[1], go(x[2], shadow), go(x[3], shadow | {x[1]})) + x[4:]
+        if tag == "sum":                     # ("sum", 식, 변수, 모음, where)
+            return (tag, go(x[1], shadow | {x[2]}), x[2], go(x[3], shadow), go(x[4], shadow | {x[2]})) + x[5:]
+        return (tag,) + tuple(go(y, shadow) for y in x[1:])
+    return go(e, frozenset(bound))
+
+
+def bare_name_clash(name, raw, v, head):
+    """괄호 없이 부를 수 있는 정의(매개변수 없는 정의)의 이름은 괄호 없는 이름의 다른 뜻과 겹치지 않아야 한다(결정 158).
+    겹치는 쪽을 고르지 않고 막는다(가장 좁은 꼴, PR #169 의 남은 질문). 매개변수가 있는 정의는 괄호로만 부르므로 보지 않는다."""
+    if raw:
+        return
+    what = (part("vocab-head", "clash-enum", value=name) if name in v.enums
+            else part("vocab-head", "clash-entity", entity=v.names.lookups[name]) if name in v.names.lookups
+            else part("vocab-head", "clash-now") if name == "now" else None)
+    if what:
+        raise GoetheError("vocab-head", at_line(head), text=head,
+                          reason=part("vocab-head", "define-name", name=name, what=what))
 
 
 # design.md §6 의 규칙 2·3 의 세 구문(식 트리의 꼬리표 → 원문의 낱말). 쓸 수 있는 자리는 always 문장,

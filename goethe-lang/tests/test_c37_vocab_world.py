@@ -341,8 +341,12 @@ class Values(Base):
         self.assert_values("  values Won 100", "꼴이어야 합니다")
 
     def test_a_step_grid_that_is_not_anchored_at_zero(self):
-        self.assert_values("  values Odd: 15", "step 10 의 배수가 아니어서",
-                           "type Odd is integer, between 5 and 95 inclusive, step 10\n")
+        """아래 한계가 step 의 배수가 아닌 타입은 values 가 아니라 타입 선언의 오류다(결정 155). values 줄은 뒤따르는 오류를 내지 않는다."""
+        f = Files().add("shop.world", "  values Odd: 15\n").edit(
+            "shop.goethe", "\nentity Machine", "type Odd is integer, between 5 and 95 inclusive, step 10\n\nentity Machine")
+        errs = f.errors()
+        self.assertEqual(codes(errs), ["type-limit"])
+        self.assertIn("아래 한계 5 이(가) step 10 의 배수가 아닙니다", errs[0][1].message)
 
     def test_negative_values_may_be_opened_with_all(self):
         f = Files().add("shop.world", "  values Temp: all\n").edit(
@@ -657,17 +661,14 @@ class ReviewFixes(Base):
         msg = Files().add("shop.goethe", "\nevent Pick(machine, n: integer KRW)\n").errors()[0][1].message
         self.assertIn("한계가 없어", msg)
 
-    def test_one_of_off_the_step_is_not_decided(self):
-        """one of 의 값이 step 의 눈금이나 다른 한계 밖이면 어느 값을 여는지 정해지지 않았다(남은 질문)."""
-        f = (Files().add("shop.goethe", "\ntype C2 is integer KRW, one of 100, 250, 300, step 100\n")
-             .add("shop.world", "  values C2: 100\n"))
-        errs = f.errors()
-        self.assertEqual(codes(errs), ["world-values"])
-        self.assertIn("250", errs[0][1].message)
-        self.assertIn("step 100", errs[0][1].message)
-        f = (Files().add("shop.goethe", "\ntype C2 is integer KRW, one of 100, 250, 300, step 100\n")
-             .add("shop.world", "  values C2: all\n"))
-        self.assertEqual(codes(f.errors()), ["world-values"])
+    def test_one_of_off_the_step_is_a_type_error(self):
+        """one of 의 값이 step 의 눈금 밖인 타입은 타입 선언의 오류다(결정 157). values 줄은 뒤따르는 오류를 내지 않는다."""
+        for line in ("  values C2: 100\n", "  values C2: all\n"):
+            f = (Files().add("shop.goethe", "\ntype C2 is integer KRW, one of 100, 250, 300, step 100\n")
+                 .add("shop.world", line))
+            errs = f.errors()
+            self.assertEqual(codes(errs), ["type-limit"], line)
+            self.assertIn("one of 의 값 250 이(가) step 100 의 배수가 아닙니다", errs[0][1].message)
 
     def test_a_world_without_a_name_is_named_by_its_file(self):
         f = (Files().edit("shop.world", "world shop\n", "")
@@ -793,11 +794,9 @@ class SpecFixes(Base):
         self.assertIn("타입도 적지 않았습니다", errs[0][1].message)
 
     def test_a_define_named_without_parentheses_inside_a_define(self):
-        """부록은 정의를 'cap()' 으로 부른다. 괄호 없는 이름은 결정 103의 판정이 아니라 알 수 없는 이름이다."""
-        f = Files().add("shop.goethe", "\ndefine cap : Won\n  is 3000\n\ndefine dearer : Won\n  is cap\n")
-        errs = f.errors()
-        self.assertEqual(codes(errs), ["unknown-name"])
-        self.assertNotIn("결정 103", errs[0][1].message)
+        """매개변수 없는 정의는 괄호 없는 이름으로도 부른다(결정 158). 정의 안에서도 결정 103의 판정에 걸리지 않는다."""
+        vocab, _, _ = Files().add("shop.goethe", "\ndefine cap : Won\n  is 3000\n\ndefine dearer : Won\n  is cap\n").load()
+        self.assertEqual(vocab.defines["dearer"]["expr"], ("call", "cap", [], []))
         Files().add("shop.goethe", "\ndefine cap : Won\n  is 3000\n\ndefine dearer : Won\n  is cap()\n").load()
 
     def test_follow_on_errors_of_a_type_that_is_not_read_yet(self):
@@ -862,6 +861,164 @@ class AuditFixes(Base):
         self.assertIn("사건 Bonus 의 효과: 근거 Till.I1, 확인하지 않음(탐색에서 일어나지 않은 사건)", out)
         self.assertIn("사건 Gift 의 효과: 근거 없음, 확인하지 않음(탐색에서 일어나지 않은 사건)", out)
         self.assertNotIn("Bonus 의 효과: 근거 Till.I1, 탐색으로 확인", out)
+
+
+class TypeGrid(Base):
+    """소유자가 정한 것: step 의 눈금은 0 에서 센다(결정 155). 타입의 한계는 step 의 배수이고, one of 의 값은 step 의 눈금과
+    다른 한계 안에 있어야 한다(결정 157). 어긋나면 values 가 아니라 타입 선언의 오류(type-limit)다."""
+
+    def declare(self, decl):
+        return Files().edit("shop.goethe", "\nentity Machine", f"{decl}\n\nentity Machine")
+
+    def assert_limit(self, decl, *pieces):
+        errs = self.declare(decl).errors()
+        self.assertEqual(codes(errs), ["type-limit"], decl)
+        for piece in pieces:
+            self.assertIn(piece, errs[0][1].message, decl)
+
+    def test_a_lower_limit_off_the_step(self):
+        self.assert_limit("type Odd is integer KRW, between 50 and 950 inclusive, step 100",
+                          "타입 Odd", "아래 한계 50 이(가) step 100 의 배수가 아닙니다")
+        self.assert_limit("type Odd is integer KRW, at least 50, at most 1000, step 100", "아래 한계 50")
+
+    def test_an_upper_limit_off_the_step(self):
+        self.assert_limit("type Up is integer KRW, between 0 and 950 inclusive, step 100",
+                          "위 한계 950 이(가) step 100 의 배수가 아닙니다")
+        self.assert_limit("type Up is integer KRW, step 100, at least 0, at most 950", "위 한계 950")
+
+    def test_negative_limits_count_from_zero(self):
+        self.assert_limit("type T is integer, between -150 and 300 inclusive, step 100", "아래 한계 -150")
+        _, _, world = self.declare("type T is integer, between -200 and 300 inclusive, step 100").add(
+            "shop.world", "  values T: all\n").load()
+        self.assertEqual(world.values["T"], [-200, -100, 0, 100, 200, 300])
+
+    def test_without_a_step_any_limits_are_read(self):
+        _, _, world = self.declare("type T is integer, between 5 and 9 inclusive").add(
+            "shop.world", "  values T: all\n").load()
+        self.assertEqual(world.values["T"], [5, 6, 7, 8, 9])
+
+    def test_one_of_off_the_step(self):
+        self.assert_limit("type C2 is integer KRW, one of 100, 250, 300, step 100",
+                          "one of 의 값 250 이(가) step 100 의 배수가 아닙니다")
+
+    def test_one_of_outside_another_limit(self):
+        """다른 한계를 one of 의 앞에 적든 뒤에 적든 같다."""
+        self.assert_limit("type C3 is integer KRW, one of 100, 200, at most 150",
+                          "one of 의 값 200 이(가) 위 한계 150 밖입니다")
+        self.assert_limit("type C3 is integer KRW, between 0 and 150 inclusive, one of 100, 200",
+                          "one of 의 값 200 이(가) 위 한계 150 밖입니다")
+        self.assert_limit("type C3 is integer KRW, at least 150, one of 100, 200",
+                          "one of 의 값 100 이(가) 아래 한계 150 밖입니다")
+
+    def test_one_of_inside_every_limit_is_read(self):
+        for decl in ("type C4 is integer KRW, one of 100, 200, between 0 and 300 inclusive, step 100",
+                     "type C4 is integer KRW, between 0 and 300 inclusive, one of 100, 200"):
+            _, _, world = self.declare(decl).add("shop.world", "  values C4: all\n").load()
+            self.assertEqual(world.values["C4"], [100, 200], decl)
+
+    def test_a_value_or_field_of_such_a_type_adds_no_error(self):
+        """선언이 틀린 타입은 그 선언의 오류만 낸다(values, 사건의 값, 필드)."""
+        f = (self.declare("type Odd is integer KRW, between 50 and 950 inclusive, step 100")
+             .add("shop.world", "  values Odd: 150\n")
+             .edit("shop.goethe", "event Refund(machine)", "event Refund(machine, back: Odd)")
+             .edit("shop.goethe", "  price  : Won\n", "  price  : Won\n  extra  : Odd\n")
+             .edit("shop.world", "machine m1: price 1000", "machine m1: price 1000, extra 150"))
+        self.assertEqual(codes(f.errors()), ["type-limit"])
+
+    def test_the_old_form_reads_such_a_type_as_before(self):
+        """옛 꼴은 수 타입의 한계를 읽지 않는다(결정 140)."""
+        path = ReviewFixes.old_form(self, "\ntype Odd is integer KRW, between 50 and 950 inclusive, step 100\n")
+        vocab, _, _ = syntax.load(path)
+        self.assertEqual(vocab.grammar, 1)
+
+
+class BareDefineCalls(Base):
+    """소유자가 정한 것: 매개변수 없는 정의는 괄호 없는 이름(cap)으로도 부르고 cap() 도 받는다(결정 158). 매개변수와 묶은
+    변수가 정의보다 먼저다. 괄호 없는 이름이 다른 뜻과 겹치는 이름은 막는다(가장 좁은 꼴, PR 의 남은 질문)."""
+
+    CAP = "\ndefine cap : Won\n  is 3000\n"
+    I4 = ("      requires checked\n\nwithin",
+          "      requires checked\n  I4  for every machine in machines: machine.credit at most cap\n"
+          "      requires checked\n\nwithin")
+
+    def test_a_feature_calls_it_without_parentheses(self):
+        vocab, feat, world = Files().add("shop.goethe", self.CAP).edit("till.goethe", *self.I4).load()
+        i4 = [i for i in feat.invariants if i["id"] == "I4"][0]
+        self.assertIn(("call", "cap", [], []), list(walk_nodes(i4["expr"])))
+        self.assertEqual(problems(vocab, feat, world), [])
+
+    def test_a_bare_name_means_what_the_call_means(self):
+        """괄호 없는 이름은 그 정의를 부르는 것이라, 정의의 결과가 틀리면 cap() 처럼 걸린다."""
+        f = (Files().add("shop.goethe", self.CAP).edit("till.goethe", *self.I4)
+             .edit("shop.goethe", "  is 3000\n", "  is 3000\n\ndefine low : Won\n  is 0\n"))
+        f.edit("till.goethe", "at most cap\n", "at most cap\n  I5  for every machine in machines: machine.credit at least low\n"
+               "      requires checked\n")
+        self.assertEqual(problems(*f.load()), [])
+        f = Files().add("shop.goethe", self.CAP + "\ndefine big : yes or no\n  is cap\n")
+        self.assertEqual(codes(f.errors()), ["define-result"])
+        f = Files().add("shop.goethe", self.CAP + "\ndefine big : yes or no\n  is cap()\n")
+        self.assertEqual(codes(f.errors()), ["define-result"])
+
+    def test_a_row_and_an_example_call_it(self):
+        f = (Files().add("shop.goethe", self.CAP)
+             .edit("till.goethe", "(machine.credit + 500) at most machine.price       |",
+                   "(machine.credit + 500) at most cap                 |")
+             .edit("till.goethe", "not ((machine.credit + 500) at most machine.price) |",
+                   "not ((machine.credit + 500) at most cap)           |")
+             .edit("till.goethe", "expect: m1.credit equals 1000", "expect: m1.credit at most cap"))
+        vocab, feat, world = f.load()
+        self.assertIn(("call", "cap", [], []), list(walk_nodes(feat.rows[0]["guard"])))
+        self.assertIn(("call", "cap", [], []), list(walk_nodes(feat.examples[0]["expect"])))
+
+    def test_an_effect_amount_calls_it(self):
+        """어휘의 효과의 양에서도 괄호 없는 이름은 그 정의를 부른다."""
+        f = (Files().add("shop.goethe", "\ndefine coin_size : Won\n  is 500\n")
+             .edit("shop.goethe", "effect: machine credit increases by 500", "effect: machine credit increases by coin_size"))
+        vocab, feat, world = f.load()
+        self.assertIn(("call", "coin_size", [], []), list(walk_nodes(vocab.events["CreditAdded"]["effect"]["amount"])))
+        self.assertEqual(problems(vocab, feat, world), [])
+
+    def test_parameters_and_bound_variables_come_first(self):
+        f = (Files().add("shop.goethe", self.CAP + "\ndefine full(cap: Machine) : yes or no\n  is cap.credit at least 3000\n")
+             .edit("till.goethe", *self.I4)
+             .edit("till.goethe", "machine.credit at most cap\n",
+                   "machine.credit at most cap\n  I5  for every cap in machines: cap.credit at most 3000\n"
+                   "      requires checked\n"))
+        vocab, feat, world = f.load()
+        self.assertEqual(vocab.defines["full"]["expr"][2], ("field", ("var", "cap"), "credit"))
+        i5 = [i for i in feat.invariants if i["id"] == "I5"][0]
+        self.assertNotIn(("call", "cap", [], []), list(walk_nodes(i5["expr"])))
+        self.assertEqual(problems(vocab, feat, world), [])
+
+    def test_a_define_with_parameters_is_not_called_without_parentheses(self):
+        """매개변수가 있는 정의의 괄호 없는 이름은 지금처럼 이름으로 남는다(정의 안에서는 알 수 없는 이름)."""
+        errs = Files().add("shop.goethe", "\ndefine dearer : Won\n  is gap\n").errors()
+        self.assertEqual(codes(errs), ["unknown-name"])
+
+    def test_a_name_that_clashes_is_refused(self):
+        """괄호 없이 부를 수 있는 정의의 이름은 열거 값, 엔티티의 소문자 이름, now 와 겹치지 않아야 한다(가장 좁은 꼴)."""
+        for name, what in (("Card", "열거 값 Card"), ("machine", "엔티티 Machine"), ("now", "now")):
+            errs = Files().add("shop.goethe", f"\ndefine {name} : Won\n  is 100\n").errors()
+            self.assertEqual(codes(errs), ["vocab-head"], name)
+            self.assertIn(what, errs[0][1].message, name)
+        Files().add("shop.goethe", "\ndefine machine(m: Machine) : Won\n  is m.credit\n").load()   # 괄호로만 부름
+
+    def test_an_instance_named_like_it_is_refused(self):
+        f = Files().add("shop.goethe", self.CAP).edit("shop.world", "machine m1: price 1000",
+                                                         "machine m1: price 1000\n  machine cap: price 500")
+        errs = f.errors()
+        self.assertEqual(codes(errs), ["world-field"])
+        self.assertIn("정의 cap", errs[0][1].message)
+
+    def test_the_old_form_is_unchanged(self):
+        """옛 꼴의 이름은 지금처럼 읽는다(결정 140)."""
+        p = syntax.Parser("cap at least 1", set())
+        self.assertEqual(p.bool(), ("cmp", "at least", ("var", "cap"), ("num", 1)))
+
+
+def walk_nodes(e):
+    from goethe_lang.ir import walk
+    return walk(e)
 
 
 if __name__ == "__main__":

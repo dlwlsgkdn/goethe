@@ -1,0 +1,2 @@
+# C-37 다: step 의 눈금은 0 에서 세고, 한계는 step 의 배수, one of 의 값은 step 의 눈금과 다른 한계 안이다. 어긋나면 타입 선언의 오류다(결정 155, 157)
+check t/till.goethe

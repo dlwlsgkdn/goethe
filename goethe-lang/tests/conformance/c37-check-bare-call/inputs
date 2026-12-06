@@ -1,0 +1,3 @@
+tests/fixtures/c37/shop_cap.goethe t/shop.goethe
+tests/fixtures/c37/till_cap.goethe t/till.goethe
+tests/fixtures/c37/shop.world t/small.world
