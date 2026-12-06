@@ -14,7 +14,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "받는 사건 Insert 의 값 kind: 타입 Kind 에 범위 shop_no_kind 의 values 줄이 없습니다. 받는 사건의 값의 타입은 범위가 values 로 열어야 합니다(결정 108)",
+      "message": "받는 사건 Insert 의 값 coin: 수 타입 Coin 에 범위 shop_no_coin 의 values 줄이 없습니다. 받는 사건의 값의 수 타입은 범위가 values 로 열어야 합니다(결정 108. yes or no 와 열거 타입은 values 줄이 없으면 선언된 전체로 엶, 결정 150)",
       "who": null,
       "location": {
         "file": "t/small.world",
@@ -27,9 +27,9 @@
       "trace": null,
       "params": {
         "event": "Insert",
-        "name": "kind",
-        "type": "Kind",
-        "reason": "타입 Kind 에 범위 shop_no_kind 의 values 줄이 없습니다. 받는 사건의 값의 타입은 범위가 values 로 열어야 합니다(결정 108)"
+        "name": "coin",
+        "type": "Coin",
+        "reason": "수 타입 Coin 에 범위 shop_no_coin 의 values 줄이 없습니다. 받는 사건의 값의 수 타입은 범위가 values 로 열어야 합니다(결정 108. yes or no 와 열거 타입은 values 줄이 없으면 선언된 전체로 엶, 결정 150)"
       },
       "repairs": {
         "allowed": [
@@ -52,7 +52,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "받는 사건 Insert 의 값 kind: 타입 Kind 에 범위 shop_no_kind 의 values 줄이 없습니다. 받는 사건의 값의 타입은 범위가 values 로 열어야 합니다(결정 108)",
+      "message": "받는 사건 Insert 의 값 coin: 수 타입 Coin 에 범위 shop_no_coin 의 values 줄이 없습니다. 받는 사건의 값의 수 타입은 범위가 values 로 열어야 합니다(결정 108. yes or no 와 열거 타입은 values 줄이 없으면 선언된 전체로 엶, 결정 150)",
       "who": null,
       "location": {
         "file": "t/small.world",
@@ -65,9 +65,9 @@
       "trace": null,
       "params": {
         "event": "Insert",
-        "name": "kind",
-        "type": "Kind",
-        "reason": "타입 Kind 에 범위 shop_no_kind 의 values 줄이 없습니다. 받는 사건의 값의 타입은 범위가 values 로 열어야 합니다(결정 108)"
+        "name": "coin",
+        "type": "Coin",
+        "reason": "수 타입 Coin 에 범위 shop_no_coin 의 values 줄이 없습니다. 받는 사건의 값의 수 타입은 범위가 values 로 열어야 합니다(결정 108. yes or no 와 열거 타입은 values 줄이 없으면 선언된 전체로 엶, 결정 150)"
       },
       "repairs": {
         "allowed": [

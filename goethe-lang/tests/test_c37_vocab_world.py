@@ -314,14 +314,20 @@ class Values(Base):
         self.assert_values("  values Grams: all", "1000개 이하",
                            "type Grams is integer g, between 0 and 5000 inclusive\n")
 
-    def test_yes_or_no_has_no_values_line_yet(self):
+    def test_yes_or_no_takes_no_values_line(self):
+        """yes or no 는 values 줄 없이 선언된 전체로 열고, values 줄은 지금처럼 받지 않는다(결정 150)."""
         self.assert_values("  values Flag: yes, no", "수 타입도 열거 타입도", "type Flag is yes or no\n")
 
     def test_unknown_type(self):
         self.assert_values("  values Nope: 1", "어휘에 없는 타입 Nope")
 
-    def test_negative_numbers_cannot_be_written_yet(self):
-        self.assert_values("  values Temp: -5, 0", "음수", "type Temp is integer, between -10 and 10 inclusive\n")
+    def test_negative_numbers_are_written_attached(self):
+        """숫자에 붙여 쓴 '-' 는 음수다(결정 149). 타입 밖의 음수와 정수가 아닌 음수는 다른 값처럼 오류다."""
+        f = Files().add("shop.world", "  values Temp: -5, 0\n").edit(
+            "shop.goethe", "\nentity Machine", "type Temp is integer, between -10 and 10 inclusive\n\nentity Machine")
+        self.assertEqual(f.load()[2].values["Temp"], [-5, 0])
+        self.assert_values("  values Won: -100", "Won 의 값이 아닙니다")
+        self.assert_values("  values Temp: -1.5", "정수가 아닙니다", "type Temp is integer, between -10 and 10 inclusive\n")
 
     def test_fraction(self):
         self.assert_values("  values Won: 2.5", "정수가 아닙니다")
@@ -357,19 +363,29 @@ class Values(Base):
 
 
 class MissingValues(Base):
-    """받는 사건의 값이 쓰는 타입에 values 가 없으면 오류다(결정 108)."""
+    """받는 사건의 값이 쓰는 수 타입에 values 가 없으면 오류다(결정 108). yes or no 와 열거 타입은 values 줄 없이 선언된
+    전체로 연다(결정 150)."""
 
-    def test_a_received_value_needs_a_values_line(self):
-        errs = Files().edit("shop.world", "  values Kind: all\n", "").errors()
+    def test_a_received_number_needs_a_values_line(self):
+        errs = Files().edit("shop.world", "  values Coin: 100, 500, 1000\n", "").errors()
         self.assertEqual(codes(errs), ["values-missing"])
-        self.assertIn("Kind", errs[0][1].message)
+        self.assertIn("Coin", errs[0][1].message)
 
-    def test_yes_or_no_cannot_be_opened_yet(self):
-        f = (Files().edit("shop.goethe", "event Refund(machine)", "event Refund(machine, all_of_it: Flag)")
+    def test_an_enum_is_opened_as_declared_whole(self):
+        _, _, world = Files().edit("shop.world", "  values Kind: all\n", "").load()
+        self.assertNotIn("Kind", world.values)
+
+    def test_yes_or_no_is_opened_as_declared_whole(self):
+        """이름 붙은 yes or no 타입과 괄호 안에 적은 yes or no 가 모두 그렇다."""
+        f = (Files().edit("shop.goethe", "event Refund(machine)", "event Refund(machine, all_of_it: Flag, now: yes or no)")
              .edit("shop.goethe", "\nentity Machine", "type Flag is yes or no\n\nentity Machine"))
-        errs = f.errors()
-        self.assertEqual(codes(errs), ["values-missing"])
-        self.assertIn("yes or no", errs[0][1].message)
+        _, _, world = f.load()
+        self.assertEqual(world.values, {"Coin": [100, 500, 1000], "Kind": ["Cash", "Card"]})
+
+    def test_an_enum_may_still_be_narrowed_by_a_values_line(self):
+        """열거 타입에 values 줄을 적어 좁히는 꼴은 지금 받는 대로 둔다(남은 질문)."""
+        _, _, world = Files().edit("shop.world", "  values Kind: all", "  values Kind: Cash").load()
+        self.assertEqual(world.values["Kind"], ["Cash"])
 
     def test_an_emitted_value_needs_no_values_line(self):
         f = Files().edit("shop.goethe", "event CreditAdded(machine)", "event CreditAdded(machine, amount: Won)")
@@ -424,7 +440,7 @@ class Bound(Base):
 
     def test_inside_the_type(self):
         self.assert_bound("  bound Machine.credit: up to 5000", "Won 의 한계 0~3000 밖입니다")
-        self.assert_bound("  bound Machine.credit: up to -1", "음수")
+        self.assert_bound("  bound Machine.credit: up to -1", "Won 의 한계 0~3000 밖입니다")    # 음수도 한계로 본다(결정 149)
 
     def test_twice_and_form(self):
         f = Files("shop_bound.world").add("shop.world", "  bound Machine.credit: up to 2000\n")
@@ -436,6 +452,69 @@ class Bound(Base):
         errs = f.errors()
         self.assertEqual(codes(errs), ["world-bound"])
         self.assertIn("m2 의 처음 값 1500", errs[0][1].message)
+
+
+class WorldNegatives(Base):
+    """범위의 values 와 bound, 인스턴스 줄의 음수(결정 149). 숫자에 붙여 쓴 '-' 만 음수이고, 새 꼴의 어휘를 쓰는 범위에서만
+    받는다. 옛 꼴의 범위는 지금처럼 해석 오류다(결정 140)."""
+
+    NEG = ("type Won   is integer KRW, between 0 and 3000 inclusive, step 100",
+           "type Won   is integer KRW, between -1000 and 3000 inclusive, step 100")
+
+    def test_bound_and_first_value_below_zero(self):
+        f = (Files().edit("shop.goethe", *self.NEG)
+             .edit("shop.world", "machine m1: price 1000", "machine m1: price 1000, credit -500")
+             .add("shop.world", "  bound Machine.credit: up to -100\n"))
+        _, _, world = f.load()
+        self.assertEqual(world.bounds, {("Machine", "credit"): -100})
+        self.assertEqual(world.ents["Machine"]["m1"]["fields"]["credit"], -500)
+
+    def test_a_negative_first_value_is_inside_the_type(self):
+        f = Files().edit("shop.world", "machine m1: price 1000", "machine m1: price 1000, credit -500")
+        errs = f.errors()
+        self.assertEqual(codes(errs), ["world-field"])
+        self.assertIn("-500", errs[0][1].message)
+        self.assertIn("0~3000", errs[0][1].message)
+
+    def test_the_first_value_is_inside_a_negative_bound(self):
+        f = (Files().edit("shop.goethe", *self.NEG)
+             .edit("shop.world", "machine m1: price 1000", "machine m1: price 1000, credit -100")
+             .add("shop.world", "  bound Machine.credit: up to -500\n"))
+        errs = f.errors()
+        self.assertEqual(codes(errs), ["world-bound"])
+        self.assertIn("m1 의 처음 값 -100", errs[0][1].message)
+
+    def test_a_detached_minus_is_not_a_number(self):
+        for line in ("machine m1: price 1000, credit - 500", "machine m1: price 1000, credit -5.5"):
+            with self.subTest(line=line):
+                f = Files().edit("shop.goethe", *self.NEG).edit("shop.world", "machine m1: price 1000", line)
+                self.assertEqual(codes(f.errors()), ["world-syntax"])
+        f = Files().edit("shop.goethe", *self.NEG).add("shop.world", "  bound Machine.credit: up to - 100\n")
+        self.assertIn("꼴이어야 합니다", f.errors()[0][1].message)
+
+    def test_the_old_form_does_not_read_negatives(self):
+        work = tempfile.mkdtemp(prefix="goethe-c37-")
+        self.addCleanup(shutil.rmtree, work, True)
+        for fn in ("commerce.goethe", "small.world", "place_order.goethe"):
+            shutil.copy(os.path.join(conformance.PROTOTYPE, fn), work)
+        path = os.path.join(work, "small.world")
+        with open(path, encoding="utf-8") as fh:
+            t = fh.read()
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(t.replace("stock A: on_hand 3,", "stock A: on_hand -3,"))
+        with self.assertRaises(GoetheError) as cm:
+            syntax.load(os.path.join(work, "place_order.goethe"))
+        self.assertEqual([d.code for d in cm.exception.diagnostics], ["world-syntax"])
+
+
+class LifecycleState(Base):
+    """새 꼴의 인스턴스 줄도 생애 주기의 상태를 적지 않는다. 상태 목록의 첫 값이 처음 상태다(결정 151, 설계 변경 2-1).
+    지금 판정을 지키는 시험이라 고치기 전에도 통과한다."""
+
+    def test_the_instance_line_does_not_set_the_state(self):
+        errs = Files().edit("shop.world", "machine m1: price 1000", "machine m1: price 1000, state Collecting").errors()
+        self.assertEqual(codes(errs), ["world-field"])
+        self.assertIn("생애 주기의 상태라 범위 파일에 적지 않습니다", errs[0][1].message)
 
 
 class Audit(Base):
@@ -461,9 +540,10 @@ class Audit(Base):
         self.assertTrue(rel["explored"])
         self.assertEqual(rel["bounds"], [{"field": "Machine.credit", "n": 1000}])
         self.assertEqual(rel["scope_edges"], [{"field": "Machine.credit", "n": 1000, "count": 3}])
-        self.assertEqual(rel["inputs"], [{"event": "Insert", "name": "coin", "type": "Coin", "values": [100, 500, 1000]},
+        self.assertEqual(rel["inputs"], [{"event": "Insert", "name": "coin", "type": "Coin", "values": [100, 500, 1000],
+                                          "opened": "values"},
                                          {"event": "Insert", "name": "kind", "type": "Kind",
-                                          "values": ["Cash", "Card"]}])
+                                          "values": ["Cash", "Card"], "opened": "values"}])
         self.assertEqual(rel["states"], [{"field": "Machine.credit", "values": [0, 500, 1000]}])
         self.assertIn("이 단위가 기대는 것", out)
         self.assertIn("축소      bound Machine.credit: up to 1000", out)
@@ -473,6 +553,22 @@ class Audit(Base):
         self.assertIn("정의 change_due, gap: 선언된 전체에서(타입으로 확인)", out)
         self.assertIn("since     정의 change_due, gap: 타입으로 확인", out)
 
+
+    def test_inputs_opened_as_declared_whole(self):
+        """values 줄 없이 연 yes or no 와 열거 타입은 전수의 줄에 '선언된 전체' 로 적는다(결정 150)."""
+        f = (Files().edit("shop.world", "  values Kind: all\n", "")
+             .edit("shop.goethe", "event Refund(machine)", "event Refund(machine, all_of_it: Flag, now: yes or no)")
+             .edit("shop.goethe", "\nentity Machine", "type Flag is yes or no\n\nentity Machine"))
+        res, out = self.audit(files=f)
+        self.assertEqual(res["reliance"]["inputs"], [
+            {"event": "Insert", "name": "coin", "type": "Coin", "values": [100, 500, 1000], "opened": "values"},
+            {"event": "Insert", "name": "kind", "type": "Kind", "values": ["Cash", "Card"], "opened": "declared"},
+            {"event": "Refund", "name": "all_of_it", "type": "Flag", "values": ["yes", "no"], "opened": "declared"},
+            {"event": "Refund", "name": "now", "type": "yes or no", "values": ["yes", "no"], "opened": "declared"}])
+        self.assertIn("입력 Insert.coin: 열거한 값 100, 500, 1000 (", out)
+        self.assertIn("입력 Insert.kind: 선언된 전체 Cash, Card (values 줄 없이 엶.", out)
+        self.assertIn("입력 Refund.all_of_it: 선언된 전체 yes, no (values 줄 없이 엶.", out)
+        self.assertIn("입력 Refund.now: 선언된 전체 yes, no (values 줄 없이 엶.", out)
     def test_without_a_checked_run_nothing_is_claimed(self):
         res, out = self.audit(checked=False)
         self.assertFalse(res["reliance"]["explored"])

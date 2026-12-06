@@ -1,0 +1,4 @@
+-- C-37 다의 적합성 사례 c37-json-values-missing 의 자료. 받는 사건 Insert 의 값 coin 의 수 타입 Coin 을 열지 않았다(결정 108).
+-- 열거 타입 Kind 는 values 줄이 없어도 선언된 전체로 열므로 오류가 아니다(결정 150).
+world shop_no_coin
+  machine m1: price 1000

@@ -332,7 +332,9 @@ entry("expr-syntax", "error", "오류", "식을 해석하지 못했습니다 ({r
              "positional": "{name} 의 인자에 이름이 필요함. '{name}(<매개변수>: <식>)' 꼴로 씀",
              "round-unit": "반올림 단위 {n} 은(는) 1 이상이어야 함",
              # 평가 반복 1바퀴(C-40)의 발견 10: 2단계의 낱말을 호출로 읽어 엉뚱한 안내를 내던 곳
-             "not-yet": "{words} 는 아직 받지 않는 꼴임"})
+             "not-yet": "{words} 는 아직 받지 않는 꼴임",
+             # C-37 다(결정 149): 숫자에 붙여 쓴 '-' 는 음수 리터럴이고 뺄셈은 양쪽을 띄운 '-' 만이다
+             "minus": "'-' 는 양쪽을 띄운 뺄셈(a - 1)이거나 숫자에 붙인 음수(-1)임. 한쪽만 붙인 '-' 는 쓰지 않음"})
 entry("construct-place", "error", "오류",
       "{construct} 은(는) {place} 에 쓸 수 없습니다. 쓸 수 있는 자리는 always 문장, within 문장의 조건, "
       "examples 의 expect 입니다", "construct-place", "syntax",
@@ -502,7 +504,6 @@ entry("world-values", "error", "오류", "범위 파일의 values 줄을 해석�
              "kind": "{type} 은(는) 수 타입도 열거 타입도 아닙니다. values 는 수와 열거 타입에만 적습니다",
              "member": "{value} 은(는) 타입 {type} 의 값이 아닙니다({allowed})",
              "fraction": "{value} 은(는) 정수가 아닙니다",
-             "negative": "음수 {value} 은(는) 범위에 적을 수 없습니다. 음수를 적는 꼴이 아직 정해지지 않았습니다",
              "twice": "값 {value} 이(가) 두 번 있습니다",
              "line-twice": "타입 {type} 의 values 줄이 둘 이상 있습니다",
              "empty": "값이 없습니다",
@@ -517,14 +518,11 @@ entry("world-bound", "error", "오류", "범위 파일의 bound 줄을 해석하
              "kind": "{entity}.{field} 은(는) 한계가 있는 수 타입의 필드가 아닙니다",
              "changes": "{entity}.{field} 은(는) (changes) 필드가 아닙니다. bound 는 (changes) 수 필드에만 적습니다",
              "outside": "{n} 이(가) {type} 의 한계 {lo}~{hi} 밖입니다",
-             "negative": "음수 {n} 은(는) 범위에 적을 수 없습니다. 음수를 적는 꼴이 아직 정해지지 않았습니다",
              "twice": "{entity}.{field} 의 bound 줄이 둘 이상 있습니다",
              "initial": "{entity} {id} 의 처음 값 {value} 이(가) bound {n} 을(를) 넘습니다"})
 entry("values-missing", "error", "오류", "받는 사건 {event} 의 값 {name}: {reason}", "human-file", "syntax",
-      parts={"missing": "타입 {type} 에 범위 {world} 의 values 줄이 없습니다. 받는 사건의 값의 타입은 범위가 values 로 "
-                        "열어야 합니다(결정 108)",
-             "yes-no": "yes or no 의 값(타입 {type})을 범위에 여는 꼴이 아직 없습니다. values 는 수와 열거 타입에만 "
-                       "적습니다(결정 108)"})
+      parts={"missing": "수 타입 {type} 에 범위 {world} 의 values 줄이 없습니다. 받는 사건의 값의 수 타입은 범위가 values "
+                        "로 열어야 합니다(결정 108. yes or no 와 열거 타입은 values 줄이 없으면 선언된 전체로 엶, 결정 150)"})
 
 
 # ───────────────────────── 구역: lint (조용히 받던 입력의 경고, G9와 발견 13) ─────────────────────────

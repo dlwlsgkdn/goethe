@@ -14,7 +14,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "범위 파일의 values 줄을 해석하지 못했습니다: values Coin: -100 (음수 -100 은(는) 범위에 적을 수 없습니다. 음수를 적는 꼴이 아직 정해지지 않았습니다)",
+      "message": "범위 파일의 values 줄을 해석하지 못했습니다: values Coin: -100 (-100 은(는) 타입 Coin 의 값이 아닙니다(one of 100, 500, 1000))",
       "who": null,
       "location": {
         "file": "t/small.world",
@@ -27,7 +27,7 @@
       "trace": null,
       "params": {
         "text": "values Coin: -100",
-        "reason": "음수 -100 은(는) 범위에 적을 수 없습니다. 음수를 적는 꼴이 아직 정해지지 않았습니다"
+        "reason": "-100 은(는) 타입 Coin 의 값이 아닙니다(one of 100, 500, 1000)"
       },
       "repairs": {
         "allowed": [
@@ -390,7 +390,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "범위 파일의 values 줄을 해석하지 못했습니다: values Coin: -100 (음수 -100 은(는) 범위에 적을 수 없습니다. 음수를 적는 꼴이 아직 정해지지 않았습니다)",
+      "message": "범위 파일의 values 줄을 해석하지 못했습니다: values Coin: -100 (-100 은(는) 타입 Coin 의 값이 아닙니다(one of 100, 500, 1000))",
       "who": null,
       "location": {
         "file": "t/small.world",
@@ -403,7 +403,7 @@
       "trace": null,
       "params": {
         "text": "values Coin: -100",
-        "reason": "음수 -100 은(는) 범위에 적을 수 없습니다. 음수를 적는 꼴이 아직 정해지지 않았습니다"
+        "reason": "-100 은(는) 타입 Coin 의 값이 아닙니다(one of 100, 500, 1000)"
       },
       "repairs": {
         "allowed": [
