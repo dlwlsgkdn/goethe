@@ -1,0 +1,15 @@
+vocabulary Tally                              owner: human  grammar: 2
+
+-- 상태 없는 feature 의 reactions 표(결정 102, C-37 라)의 시험 자료. Tally 에는 상태 필드가 없다.
+type Count is integer, between 0 and 3 inclusive
+type Step  is integer, one of 1, 2
+
+entity Tally
+  total : Count (changes)
+
+event Add(tally, amount: Step)
+event Clear(tally)
+event Peek(tally)
+event Added(tally, total: Count)
+event Full(tally)
+event Cleared(tally)

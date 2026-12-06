@@ -18,6 +18,7 @@ from .model import Model, View, ev, safe_step
 from .registry import diag, part
 from .result import add, failed, finish, new, warn
 from .syntax import UNIT_KO, need_file, rel
+from .table import refuse_values
 
 
 def shown_deadline(w):
@@ -59,6 +60,9 @@ def run_monitor(args):
     try:
         vocab, feat, world, ws = load(args.feature, args.world)
         warn(res, ws)
+        refusal = refuse_values(feat, "monitor")     # 받는 사건의 값을 싣는 로그는 아직 없다(C-37 라)
+        if refusal is not None:
+            raise refusal
     except GoetheError as e:
         return failed(res, e)
     model = Model(vocab, feat, world)

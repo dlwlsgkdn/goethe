@@ -1,5 +1,8 @@
 기능 Vend: 진술을 한 군데씩 바꾼 변이 13개를 만들었습니다.
 
+단위를 바꿔 붙인 식 1개  (사람이 판정할 자리. 변이는 정의와 문장의 것만 만듭니다)
+  - 정의 coins 의 'as pieces'
+
 검토되지 않은 문장이 기각한 변이 7개  (사람에게 묻지 않습니다)
   - lifecycle #1 의 emits CreditAdded: CreditAdded 을(를) 내보내지 않음  ⇒  lifecycle #2 위반
   - lifecycle #3 의 emits CreditCleared: CreditCleared 을(를) 내보내지 않음  ⇒  I3 위반

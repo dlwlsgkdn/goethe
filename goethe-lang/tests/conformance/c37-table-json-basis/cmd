@@ -1,0 +1,2 @@
+# C-37 라: 행이 담는 값의 근거(결정 169). since guard 는 when 이 있는 행에만, since 가 없으면 타입으로 확인
+check w/basis_rows.goethe --world w/vending.world --json

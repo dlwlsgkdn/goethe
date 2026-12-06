@@ -1,0 +1,372 @@
+# -*- coding: utf-8 -*-
+"""goethe 2 1단계의 라: 표의 새 꼴(C-37 라).
+
+  cd goethe-lang
+  python3 -m unittest tests.test_c37_tables
+
+제안 문서 docs/proposals/goethe-2-core-grammar.md 17.2의 할 일 4와 5를 본다. 생애 주기 표의 does 칸(7칸), 갱신 세 낱말,
+한 행의 식은 모두 이전 값을 읽는다는 규칙, 같은 필드를 한 행에서 두 번 갱신하면 오류, for every 안의 합산(결정 114),
+내보냄의 값과 for every, 이름의 묶음(결정 113), 상태 없는 feature 의 reactions 표(결정 102). 그리고 소유자가
+2026-12-06에 정한 when 칸의 any(결정 168)와 효과의 근거(결정 169).
+새 꼴은 머리줄에 'grammar: 2' 를 단 파일에서만 받고, 6칸 행과 표지가 없는 파일은 지금 그대로 읽는다(결정 140).
+시험 자료는 tests/fixtures/c37/ 의 vending.goethe·vend_table.goethe(8절의 자판기), counter.goethe·count_table.goethe
+(13절의 카운터), light.goethe·cycle_table.goethe(13절의 신호등), tally.goethe·tally_table.goethe(reactions 표),
+pantry.goethe·pick_table.goethe(for every)다. 출력째로 지키는 것은 적합성 사례 c37-table-* 이다.
+"""
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+
+from tests import conformance
+
+sys.path.insert(0, conformance.PROTOTYPE)
+
+from goethe_lang import syntax  # noqa: E402
+from goethe_lang.closure import closure  # noqa: E402
+from goethe_lang.errors import GoetheError  # noqa: E402
+from goethe_lang.explore import explore, exploration_problems, run_example  # noqa: E402
+from goethe_lang.fmt import describe, fmt_trace  # noqa: E402
+from goethe_lang.model import Model, safe_step  # noqa: E402
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+FIX = os.path.join(HERE, "fixtures", "c37")
+
+SETS = {
+    "vend": ("vending.goethe", "vend_table.goethe", "vending.world"),
+    "counter": ("counter.goethe", "count_table.goethe", "counter.world"),
+    "light": ("light.goethe", "cycle_table.goethe", "light.world"),
+    "tally": ("tally.goethe", "tally_table.goethe", "tally.world"),
+    "pantry": ("pantry.goethe", "pick_table.goethe", "pantry.world"),
+}
+
+
+def text(name):
+    with open(os.path.join(FIX, name), encoding="utf-8") as fh:
+        return fh.read()
+
+
+class Files:
+    """시험 자료 한 벌(어휘, 기능, 범위)의 사본을 임시 폴더에 두고 읽는다. 고칠 파일은 'vocab', 'feature', 'world' 다."""
+
+    def __init__(self, which="vend", world=None):
+        vocab, feature, w = SETS[which]
+        self.names = {"vocab": vocab, "feature": feature, "world": "small.world"}
+        self.texts = {"vocab": text(vocab), "feature": text(feature), "world": text(world or w)}
+
+    def edit(self, part, old, new):
+        assert old in self.texts[part], old
+        self.texts[part] = self.texts[part].replace(old, new, 1)
+        return self
+
+    def add(self, part, extra):
+        self.texts[part] += extra
+        return self
+
+    def load(self):
+        d = tempfile.mkdtemp(prefix="goethe-c37-tables-")
+        try:
+            for part, t in self.texts.items():
+                with open(os.path.join(d, self.names[part]), "w", encoding="utf-8") as fh:
+                    fh.write(t)
+            return syntax.load(os.path.join(d, self.names["feature"]))
+        finally:
+            shutil.rmtree(d, True)
+
+    def errors(self):
+        try:
+            self.load()
+        except GoetheError as e:
+            return [(d.code, d) for d in e.diagnostics]
+        raise AssertionError("오류가 나지 않았습니다")
+
+    def problems(self):
+        """닫힘 검사와 탐색의 문제(코드의 목록)."""
+        vocab, feat, world = self.load()
+        out = [p["code"] for p in closure(feat, vocab)]
+        m = Model(vocab, feat, world)
+        return out + [p["code"] for p in exploration_problems(m, explore(m))]
+
+
+def codes(errs):
+    return [c for c, _ in errs]
+
+
+def reason(errs):
+    return " ".join(str(d.params.get("reason", "")) for _, d in errs)
+
+
+class NewRowsAreRead(unittest.TestCase):
+    """7칸 행은 grammar: 2 에서만 새 꼴이다. 6칸 행과 옛 꼴의 7칸 행은 지금 그대로다."""
+
+    def test_seven_cells_expand_to_updates_and_named_values(self):
+        vocab, feat, world = Files().load()
+        m = Model(vocab, feat, world)
+        one, two, three = m.core.transitions[:3]
+        self.assertEqual([(u.field, u.op) for u in one.updates], [("credit", "+")])
+        self.assertEqual([(u.field, u.op) for u in two.updates], [("credit", "=")])
+        self.assertEqual([e.event for e in two.emits], ["Vended", "ChangeGiven"])
+        self.assertEqual([n for n, _ in two.emits[1].values], ["amount"])
+        self.assertIsNone(three.cond.guard)      # any 는 조건이 없는 행이다
+
+    def test_the_new_examples_pass_check(self):
+        for which in SETS:
+            with self.subTest(which):
+                self.assertEqual(Files(which).problems(), [])
+
+    def test_old_form_keeps_rejecting_seven_cells(self):
+        """표지가 없는 파일의 7칸 행은 지금처럼 칸 수의 오류다(결정 140)."""
+        f = Files().edit("vocab", "owner: human  grammar: 2", "owner: human")
+        f.edit("feature", "uses Vending  grammar: 2", "uses Vending")
+        self.assertIn("cell-count", codes(f.errors()))
+
+    def test_always_is_not_the_unconditional_word_of_new_rows(self):
+        """새 꼴의 행에서 조건이 없으면 any 다(결정 168). always 는 문장의 낱말이다."""
+        errs = Files().edit("feature", "| Collecting       | Refund | any    ", "| Collecting       | Refund | always ").errors()
+        self.assertEqual(codes(errs), ["row-form"])
+        self.assertIn("any", reason(errs))
+
+    def test_per_line_is_gone_from_new_rows(self):
+        errs = Files("pantry").edit("feature", "for every line in order.lines: Reserved(line: line),",
+                                    "Reserved per line,").errors()
+        self.assertEqual(codes(errs), ["row-form"])
+        self.assertIn("for every", reason(errs))
+
+    def test_emitted_events_carry_parentheses(self):
+        errs = Files().edit("feature", "| Vended(), ChangeGiven", "| Vended, ChangeGiven").errors()
+        self.assertEqual(codes(errs), ["row-form"])
+
+    def test_does_needs_an_update_word(self):
+        errs = Files().edit("feature", "machine.credit increases by coin since guard",
+                            "machine.credit grows by coin since guard    ").errors()
+        self.assertEqual(codes(errs), ["row-form"])
+
+
+class Updates(unittest.TestCase):
+    """does 칸: 대상의 (changes) 필드만, 같은 필드는 한 번, does 와 효과가 같은 필드를 함께 바꾸지 않음(결정 114, 135)."""
+
+    def test_only_changes_fields_of_the_target(self):
+        f = Files().edit("vocab", "credit : Won (changes)", "credit : Won")
+        self.assertEqual(codes(f.errors()), ["row-update", "row-update", "row-update"])
+
+    def test_the_state_field_is_changed_by_next(self):
+        errs = Files().edit("feature", "machine.credit becomes 0                     | ChangeGiven(amount: machine",
+                            "machine.state becomes Idle                   | ChangeGiven(amount: machine").errors()
+        self.assertEqual(codes(errs), ["row-update"])
+
+    def test_a_field_is_updated_once_per_row(self):
+        errs = Files().edit("feature", "machine.credit becomes 0                     | ChangeGiven(amount: machine",
+                            "machine.credit becomes 0; machine.credit becomes 0 | ChangeGiven(amount: machine").errors()
+        self.assertEqual(codes(errs), ["row-update"])
+        self.assertIn("두 번", reason(errs))
+
+    def test_becomes_does_not_go_inside_for_every(self):
+        errs = Files("pantry").edit("feature", "order.picked increases by line.quantity since guard",
+                                    "order.picked becomes line.quantity                 ").errors()
+        self.assertEqual(codes(errs), ["row-form"])
+
+    def test_does_and_an_effect_do_not_share_a_field(self):
+        """한 전이에서 같은 필드를 does 와 내보낸 사건의 효과가 함께 바꾸면 오류다(결정 135의 3)."""
+        f = Files().edit("vocab", "event Vended(machine)", "event Vended(machine)\n  effect: machine credit decreases by 0")
+        errs = f.errors()
+        self.assertEqual(codes(errs), ["row-update"])
+        self.assertIn("Vended", reason(errs))
+
+    def test_for_every_sums_the_updates(self):
+        vocab, feat, world = Files("pantry").load()
+        m = Model(vocab, feat, world)
+        r = safe_step(m, m.initial(), "Place", "o1")
+        self.assertEqual(r.kind, "transition")
+        obs = m.observe(r.st)[1]
+        self.assertEqual(obs["Order.picked"], {"o1": 3})
+        self.assertEqual(obs["Stock.reserved"], {"A": 2, "B": 1})
+        self.assertEqual(sorted(str(x) for x in r.em),
+                         sorted(["('Placed', 'o1', count: 3)", "('Reserved', 'o1', 'A', 2)",
+                                 "('Reserved', 'o1', 'B', 1)"]))
+
+
+class PriorValues(unittest.TestCase):
+    """한 행의 when, does, emits 는 모두 사건이 오기 전의 값을 읽는다(8절)."""
+
+    def setUp(self):
+        self.vocab, self.feat, self.world = Files(world="vending_1000.world").load()
+        self.m = Model(self.vocab, self.feat, self.world)
+
+    def test_change_reads_the_credit_before_it_becomes_zero(self):
+        m = self.m
+        st = safe_step(m, m.initial(), "Insert", "m1", (("coin", 1000),)).st
+        r = safe_step(m, st, "Insert", "m1", (("coin", 1000),))
+        self.assertEqual(r.row, "2")
+        self.assertEqual(m.observe(r.st)[1]["Machine.credit"], {"m1": 0})
+        self.assertIn("ChangeGiven(m1, amount: 500)", describe(m, st, r, "m1"))
+        self.assertIn("credit 1000 → 0", describe(m, st, r, "m1"))
+
+    def test_the_row_scenario_shows_the_values_of_received_events(self):
+        rep = explore(self.m)
+        tr, pre, r, o = rep["reached"]["2"]
+        self.assertEqual(fmt_trace(tr), "Insert(m1, coin: 1000) → Insert(m1, coin: 1000)")
+        self.assertEqual(describe(self.m, pre, r, o),
+                         "m1: Collecting → Idle, credit 1000 → 0, emits ChangeGiven(m1, amount: 500), Vended(m1)"
+                         "  (lifecycle #2)")
+
+
+class ReceivedValues(unittest.TestCase):
+    """받는 사건의 값을 읽는 행이 있으면 탐색이 열거한 값마다 가른다(다의 남은 질문)."""
+
+    def test_exploration_splits_by_the_enumerated_coins(self):
+        vocab, feat, world = Files().load()
+        m = Model(vocab, feat, world)
+        rep = explore(m)
+        credits = sorted({m.observe(st)[1]["Machine.credit"]["m1"] for st in rep["order"]})
+        self.assertEqual(credits, list(range(0, 1500, 100)))
+
+    def test_events_whose_values_are_not_read_are_not_split(self):
+        vocab, feat, world = Files("tally").load()
+        m = Model(vocab, feat, world)
+        self.assertEqual(m.inputs("Clear"), [()])
+        self.assertEqual(m.inputs("Add"), [(("amount", 1),), (("amount", 2),)])
+
+    def test_an_emitted_value_is_kept_within_its_type(self):
+        """내보낸 사건의 값은 담는 자리다(8절의 판정). 넘으면 탐색이 잘 정의되지 않음으로 보고한다."""
+        f = Files().edit("vocab", "event ChangeGiven(machine, amount: Won)", "event ChangeGiven(machine, amount: Small)")
+        f.edit("vocab", "type Coin", "type Small is integer KRW, between 0 and 400 inclusive\ntype Coin")
+        f.edit("feature", "ChangeGiven(amount: machine.credit)    ", "ChangeGiven(amount: 0)                 ")
+        self.assertIn("negative-reached", f.problems())
+
+    def test_yes_or_no_values_of_events_follow_decisions_161_and_164(self):
+        """사건의 예·아니오 값도 'equals yes', 'equals no' 로만 조건이 된다(결정 161, 164. PR #171 이 넘긴 것)."""
+        f = Files().edit("vocab", "event Insert(machine, coin: Coin)", "event Insert(machine, coin: Coin, fake: yes or no)")
+        for x in ("1000", "500"):     # 표가 읽는 값은 예시의 trace 에도 적는다
+            f.edit("feature", f"Insert(m1, coin: {x}), Insert(m1, coin: {x})",
+                   f"Insert(m1, coin: {x}, fake: no), Insert(m1, coin: {x}, fake: no)")
+        guarded = f.edit("feature", "| (machine.credit + coin) less than price       |",
+                         "| fake                                          |")
+        self.assertEqual(codes(guarded.errors()), ["expr-kind"])
+        self.assertIn("equals yes", reason(guarded.errors()))
+
+
+class NameBinding(unittest.TestCase):
+    """행에서 쓰는 이름은 정해진 규칙으로만 묶인다(결정 113). 그 밖의 묶음은 오류다."""
+
+    def test_values_of_other_events_are_not_bound(self):
+        errs = Files().edit("feature", "ChangeGiven(amount: machine.credit)", "ChangeGiven(amount: coin)          ").errors()
+        self.assertEqual(codes(errs), ["row-name"])
+        self.assertIn("coin", reason(errs))
+
+    def test_several_events_share_only_common_values(self):
+        """on 칸에 사건이 여럿이면 모든 사건이 같은 이름과 같은 타입으로 싣는 값만 쓴다. 한 행의 한 이름은 한 번 알린다."""
+        errs = Files().edit("feature", "| 1 | Idle, Collecting | Insert |", "| 1 | Idle, Collecting | Insert, Refund |").errors()
+        self.assertEqual(codes(errs), ["row-name"])
+        self.assertIn("Refund", reason(errs))
+
+    def test_instance_names_are_not_bound_in_new_rows(self):
+        errs = Files().edit("feature", "ChangeGiven(amount: machine.credit)", "ChangeGiven(amount: m1.credit)     ").errors()
+        self.assertEqual(codes(errs), ["row-name"])
+
+    def test_the_loop_variable_lives_in_its_item_only(self):
+        errs = Files("pantry").edit("feature", "Placed(count: (sum of line.quantity for line in order.lines) since guard)",
+                                    "Placed(count: line.quantity)").errors()
+        self.assertEqual(codes(errs), ["row-name"])
+
+    def test_emitted_values_are_named_and_complete(self):
+        for old, new, why in (("ChangeGiven(amount: machine.credit)", "ChangeGiven()", "missing"),
+                              ("ChangeGiven(amount: machine.credit)", "ChangeGiven(amount: 0, change: 0)", "unknown"),
+                              ("ChangeGiven(amount: machine.credit)", "ChangeGiven(amount: 0, amount: 0)", "twice")):
+            with self.subTest(why):
+                errs = Files().edit("feature", old, new).errors()
+                self.assertEqual(codes(errs), ["row-emit"])
+
+    def test_other_entities_are_named(self):
+        """내보내는 사건의 엔티티 인자를 빼면 행의 대상이다. 대상과 다른 엔티티는 이름으로 적어야 한다(결정 113)."""
+        errs = Files("pantry").edit("feature", "for every line in order.lines: Reserved(line: line),", "Reserved(),").errors()
+        self.assertEqual(codes(errs), ["row-emit"])
+
+
+class Basis(unittest.TestCase):
+    """담는 자리의 근거(결정 109, 111, 133)와 소유자가 2026-12-06에 정한 효과의 근거(결정 169)."""
+
+    def test_since_guard_needs_a_when(self):
+        errs = Files().edit("feature", "ChangeGiven(amount: machine.credit)", "ChangeGiven(amount: machine.credit since guard)")
+        vocab, feat, _ = errs.load()
+        self.assertEqual([p["code"] for p in closure(feat, vocab)], ["since-guard"])
+
+    def test_an_update_without_since_is_confirmed_by_type_or_has_no_basis(self):
+        vocab, feat, _ = Files("counter").edit("feature", "counter.value increases by 1 since guard",
+                                               "counter.value increases by 1            ").load()
+        self.assertEqual([p["code"] for p in closure(feat, vocab)], ["no-basis"])
+        vocab, feat, _ = Files("counter").edit("feature", "counter.value decreases by 1 since guard",
+                                               "counter.value becomes 0                 ").load()
+        self.assertEqual([p["code"] for p in closure(feat, vocab)], [])
+
+    def test_effects_carry_no_since(self):
+        """효과의 근거는 어휘에 적지 않는다. 내보내는 행의 when 이 근거다(결정 169)."""
+        errs = Files("pantry").edit("vocab", "increases by line.quantity", "increases by line.quantity since guard").errors()
+        self.assertEqual(codes(errs), ["effect-target"])
+        self.assertIn("when", reason(errs))
+
+    def test_an_unconditional_row_needs_a_typed_effect(self):
+        """조건 없는 행(any)이 효과가 있는 사건을 내보내면 그 효과는 타입으로 확인되어야 한다(결정 169)."""
+        f = Files("pantry").edit("feature", "| (order.picked + (sum of line.quantity for line in order.lines)) at most 9       |",
+                                 "| any                                                                             |")
+        f.edit("feature", "| 2 | Draft  | Place | not ((order.picked + (sum of line.quantity for line in order.lines)) at most 9) | Draft  | nothing                                                                            | nothing                                                                                                |\n", "")
+        f.edit("feature", "order.picked increases by line.quantity since guard", "order.picked becomes 0                             ")
+        f.edit("feature", "for every line in order.lines: order.picked", "order.picked")
+        f.edit("feature", "Placed(count: (sum of line.quantity for line in order.lines) since guard)", "Placed(count: 0)")
+        vocab, feat, _ = f.load()
+        got = closure(feat, vocab)
+        self.assertEqual([p["code"] for p in got], ["no-basis"])
+        self.assertIn("Reserved", got[0]["params"]["reason"])
+
+
+class Examples(unittest.TestCase):
+    """예시의 trace 는 받는 사건의 값을 이름으로 싣는다: Insert(m1, coin: 1000)(이 단위가 정한 꼴)."""
+
+    def test_values_in_the_trace(self):
+        vocab, feat, world = Files().load()
+        m = Model(vocab, feat, world)
+        self.assertEqual([run_example(m, ex) for ex in feat.examples], [True, True])
+
+    def test_a_read_value_must_be_given(self):
+        errs = Files().edit("feature", "trace: Insert(m1, coin: 500), Insert(m1, coin: 500)",
+                            "trace: Insert(m1), Insert(m1)").errors()
+        self.assertEqual(codes(errs), ["example-trace"])
+
+    def test_the_value_must_belong_to_its_type(self):
+        errs = Files().edit("feature", "trace: Insert(m1, coin: 500), Insert(m1, coin: 500)",
+                            "trace: Insert(m1, coin: 50), Insert(m1, coin: 500)").errors()
+        self.assertEqual(codes(errs), ["example-trace"])
+
+
+class Reactions(unittest.TestCase):
+    """상태 없는 feature 의 reactions 표(결정 102, 8절)."""
+
+    def test_rows_without_states(self):
+        vocab, feat, world = Files("tally").load()
+        m = Model(vocab, feat, world)
+        rep = explore(m)
+        tr, pre, r, o = rep["reached"]["1"]
+        self.assertEqual(describe(m, pre, r, o), "t1: total 0 → 1, emits Added(t1, total: 1)  (reactions #1)")
+
+    def test_exactly_one_table(self):
+        f = Files("tally").edit("feature", "reactions Tally", "lifecycle Tally.state  resting: Idle\n  requires checked\nreactions Tally")
+        self.assertIn("row-form", codes(f.errors()))
+
+    def test_every_received_event_has_a_row(self):
+        f = Files("tally").edit("feature", "  | 4 | Peek  | ignored |\n", "")
+        vocab, feat, _ = f.load()
+        self.assertEqual([p["code"] for p in closure(feat, vocab)], ["reactions-missing"])
+
+    def test_branches_are_g_and_not_g(self):
+        f = Files("tally").edit("feature", "not ((tally.total + amount) at most 3) ", "(tally.total + amount) more than 2    ")
+        vocab, feat, _ = f.load()
+        self.assertEqual([p["code"] for p in closure(feat, vocab)], ["guard-pair"])
+
+    def test_old_form_has_no_reactions(self):
+        f = Files("tally").edit("vocab", "owner: human  grammar: 2", "owner: human")
+        f.edit("feature", "uses Tally  grammar: 2", "uses Tally")
+        self.assertIn("unknown-section", codes(f.errors()))
+
+
+if __name__ == "__main__":
+    unittest.main()

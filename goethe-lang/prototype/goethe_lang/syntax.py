@@ -11,7 +11,7 @@ import re
 
 from .errors import GoetheError
 from .expr import Parser, Parser2
-from .ir import NUMERIC, SECTIONS, Entity, Feature, Names, NumType, Vocab, World, walk
+from .ir import NUMERIC, SECTIONS, Entity, Feature, Names, NumType, Vocab, World, step_of, walk
 from .numeric import check_new_form, param_kinds, show
 from .registry import part
 
@@ -590,6 +590,9 @@ def parse_vocab(path, errs=None):
                     raise err.locate(**at_line(eff))
                 for e in (target, amount):
                     check_place(e, "effect", at_line(eff), event=nm)
+                if v.grammar == 2 and any(n[0] == "since" for n in walk(amount)):
+                    # 효과의 근거는 어휘에 적지 않는다. 내보내는 행의 when 이 근거다(결정 169, C-37 라)
+                    raise GoetheError("effect-target", at_line(eff), text=eff, reason=part("effect-target", "since"))
                 d["effect"] = {"target": target, "field": m.group(2),
                                "sign": 1 if m.group(3) == "increases" else -1,
                                "amount": amount, "kind": None, "text": eff}
@@ -996,7 +999,16 @@ def sort_part(s):
 
 def bind_subject(vocab, feat):
     """lifecycle 머리줄의 대상을 어휘에 묶고, 사건의 효과가 바꾸는 필드를 정한다."""
-    if feat.subject is not None:
+    if getattr(feat, "table", "lifecycle") == "reactions" and feat.subject is not None:
+        # 상태 없는 feature(결정 102, C-37 라): 엔티티에 상태 필드가 없어도 된다. 펼친 꼴의 칸은 머무는 자리 하나다
+        from .table import REST
+        ename = feat.subject[0]
+        if ename not in vocab.entities:
+            raise GoetheError("unknown-subject", {"file": rel(feat.path), "role": "feature", "section": "reactions",
+                                                  "line": feat.section_lines.get("reactions")}, subject=ename)
+        vocab.subject, vocab.state_field, vocab.states = ename, None, [REST]
+        feat.resting = [REST]
+    elif feat.subject is not None:
         ename, field = feat.subject
         ent = vocab.entities.get(ename)
         sp = ent.spec(field) if ent else None
@@ -1037,6 +1049,13 @@ def bind_subject(vocab, feat):
             eff["kind"] = kind
             if (kind, eff["field"]) not in vocab.dynamic:
                 vocab.dynamic.append((kind, eff["field"]))
+    # 새 꼴의 행의 does 가 바꾸는 대상의 수 필드(C-37 라). 대상과 (changes) 가 맞지 않는 갱신은 check_rows 가 알린다
+    for r in getattr(feat, "rows", []):
+        for u in r.get("does", []):
+            sp = subj.spec(u["field"])
+            key = (vocab.subject, u["field"])
+            if sp is not None and sp[0] == "num" and key in vocab.changes and key not in vocab.dynamic:
+                vocab.dynamic.append(key)
     errs.check()
 
 
@@ -1287,7 +1306,7 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
     f.path, f.name, f.uses, f.approval, f.grammar = path, None, None, "unapproved", 1
     f.present, headers, sec = [], {}, None
     f.section_lines = {}   # 절 이름 → 절 머리의 줄 번호
-    buf = {s: [] for s in SECTIONS}
+    buf = {s: [] for s in SECTIONS + ["reactions"]}
     skipping = False
     for ln in read_lines(path):
         if not ln.strip():
@@ -1304,7 +1323,7 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
                     f.grammar = grammar_of(grammar_mark(ln), at_line(ln))
             elif w.rstrip(":") in ("approved", "unapproved"):
                 f.approval = ln.strip()
-            elif w in SECTIONS:
+            elif w in SECTIONS or (w == "reactions" and f.grammar == 2):   # reactions 표는 새 꼴에만 있다(C-37 라)
                 sec = w
                 f.present.append(w)
                 headers[w] = ln.strip()
@@ -1366,14 +1385,27 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
 
     check_broken_together(placed, errs)
 
-    # lifecycle
+    # lifecycle 이나 reactions(새 꼴은 둘 가운데 정확히 하나, 결정 102)
     m = re.search(r"resting:\s*(.*)$", headers.get("lifecycle", ""))
     f.resting = [x.strip() for x in m.group(1).split(",")] if m else []
     m = re.match(r"lifecycle\s+(\w+)\.(\w+)", headers.get("lifecycle", ""))
     f.subject = (m.group(1), m.group(2)) if m else None
+    f.table = "lifecycle"
     f.rows, f.lifecycle_requires = [], set()
+    if "reactions" in f.present:
+        f.table = "reactions"
+        rat = {"section": "reactions", "line": f.section_lines.get("reactions")}
+        if "lifecycle" in f.present:
+            errs.errors.append(GoetheError("row-form", rat, place="reactions", reason=part("row-form", "both")))
+        m = re.match(r"reactions\s+(\w+)\s*$", headers["reactions"])
+        if m is None:
+            errs.errors.append(GoetheError("row-form", rat, place="reactions",
+                                           reason=part("row-form", "header", text=headers["reactions"])))
+        else:
+            f.subject = (m.group(1), None)
+        f.section_lines.setdefault("lifecycle", f.section_lines.get("reactions"))
     stray = False
-    for l in buf["lifecycle"]:
+    for l in buf[f.table]:
         with errs.item():
             if l.startswith("requires"):
                 f.lifecycle_requires = req_set(l[len("requires"):])
@@ -1387,7 +1419,13 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
             cells = [c.strip() for c in l.strip().strip("|").split("|")]
             if cells[0] == "#":
                 continue
-            where = at_line(l, section="lifecycle", row=cells[0])
+            where = at_line(l, section=f.table, row=cells[0])
+            if f.grammar == 2:      # 7칸 행과 reactions 표의 행(C-37 라). 6칸 행과 4칸 행은 아래에서 지금처럼 읽는다
+                from .table import parse_row
+                row = parse_row(cells, f, enums, names, where, f.table)
+                if row is not None:
+                    f.rows.append(row)
+                    continue
             if len(cells) not in (4, 6):
                 raise GoetheError("cell-count", where, rid=cells[0], n=len(cells))
             row = {"id": cells[0], "in": [x.strip() for x in cells[1].split(",")],
@@ -1421,6 +1459,14 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
             else:
                 raise GoetheError("cell-count", where, rid=cells[0], n=len(cells))
             f.rows.append(row)
+    if f.grammar == 2:      # 6칸 행과 7칸 행을 한 표에 섞지 않는다(C-37 라). 끝(4칸 행)은 어느 표에나 쓴다
+        new_rows = [r for r in f.rows if r.get("form") == 2 and r["kind"] == "transition"]
+        old_rows = [r for r in f.rows if r.get("form") != 2 and r["kind"] == "transition"]
+        if new_rows and old_rows:
+            errs.errors.append(GoetheError("row-form", {"section": f.table, "row": old_rows[0]["id"],
+                                                        "line": old_rows[0]["line"]},
+                                           place=f"{f.table} #{old_rows[0]['id']}", reason=part("row-form", "mixed")))
+    f.new_table = f.table == "reactions" or any(r.get("form") == 2 for r in f.rows)
 
     # always
     f.invariants = []
@@ -1464,12 +1510,21 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
                 raise GoetheError("example-form", stmt_at(s, "examples"), id=s["id"])
             e = parse_expr(s["clauses"]["expect"], enums, at=stmt_at(s, "examples", "expect"), names=names,
                            grammar=f.grammar)
+            trace = re.findall(r"(\w+)\((\w+)\)", s["text"])
+            items = []
             if f.grammar == 2:
                 check_where(e, stmt_at(s, "examples", "expect"), f"examples {s['id']}")
-                for item in trace_items(s["text"][len("trace:"):]):     # 읽지 못하는 항목을 말없이 버리지 않는다
-                    if not re.match(r"^\w+\(\w+\)$", item):
-                        raise GoetheError("example-trace", stmt_at(s, "examples"), id=s["id"], item=item)
-            f.examples.append({"id": s["id"], "trace": re.findall(r"(\w+)\((\w+)\)", s["text"]),
+                items = trace_items(s["text"][len("trace:"):])
+                trace = []
+                for item in items:     # 읽지 못하는 항목을 말없이 버리지 않는다
+                    from .table import parse_trace_item
+                    got = parse_trace_item(item)
+                    why = "form" if got is None else "old-table" if got[2] and not f.new_table else None
+                    if why:     # 값을 싣는 꼴은 7칸 행의 표와 reactions 표에서만 받는다(C-37 라)
+                        raise GoetheError("example-trace", stmt_at(s, "examples"), id=s["id"], item=item,
+                                          reason=part("example-trace", why))
+                    trace.append(step_of(*got))
+            f.examples.append({"id": s["id"], "trace": trace, "trace_text": items,
                                "expect": e, "expect_text": s["clauses"]["expect"], "line": s["line"],
                                "expect_line": s["clause_lines"].get("expect")})
     if own:
@@ -1570,6 +1625,8 @@ def load(feature_path, world_path=None, legacy_within=False):
             errors.append(e)
         if vocab.grammar == 2:      # 받는 사건의 effect: 와 값의 values(C-37 다). effect: 는 범위와 상관없이 본다
             errors += check_received(vocab, feat, world)
+            from .table import check_rows    # 새 꼴의 표의 이름, 갱신, 내보냄과 예시가 싣는 값(C-37 라)
+            errors += check_rows(vocab, feat)
         if vocab.grammar == 2 and not errors:     # 새 꼴의 호출 인자, 단위, 리터럴 0 으로 나눔(C-37 나)
             errors += check_new_form(vocab, feat, world)
     if errors:

@@ -28,13 +28,14 @@ def closure(feat, vocab, core=None):
     def sec(name):
         return at(section=name, line=feat.section_lines.get(name))
 
-    for s in REQUIRED_SECTIONS:
+    table = getattr(feat, "table", "lifecycle")      # 상태 없는 feature 는 reactions 표다(결정 102, C-37 라)
+    for s in [table if x == "lifecycle" else x for x in REQUIRED_SECTIONS]:
         if s not in feat.present:
             problems.append(diag("missing-section", at(section=s), section=s))
     ids = ({a["id"] for a in feat.assumptions} | {t["id"] for t in feat.timers}
            | {i["id"] for i in feat.invariants} | {w["id"] for w in feat.within})
     for x in core.entries:
-        where = at(section="lifecycle", row=x.id, line=x.line)
+        where = at(section=table, row=x.id, line=x.line)
         for s in x.cond.states:
             if s not in vocab.states:
                 problems.append(diag("unknown-state", where, rid=x.id, state=s))
@@ -60,12 +61,15 @@ def closure(feat, vocab, core=None):
     for s in vocab.states:
         for e in feat.received:
             xs = core.cells.get((s, e), [])
+            if not xs and table == "reactions":
+                problems.append(diag("reactions-missing", sec(table), event=e))
+                continue
             if not xs:
                 problems.append(diag("empty-cell", sec("lifecycle"), state=s, event=e))
                 continue
             trans = [x for x in xs if x.kind == "transition"]
             if len(trans) != len(xs) and len(xs) > 1:
-                problems.append(diag("overlap", at(section="lifecycle", row=xs[1].id, line=xs[1].line),
+                problems.append(diag("overlap", at(section=table, row=xs[1].id, line=xs[1].line),
                                      state=s, event=e, rows=f"#{', #'.join(x.id for x in xs)}",
                                      rids=[x.id for x in xs]))
             elif len(trans) > 1:
@@ -73,7 +77,7 @@ def closure(feat, vocab, core=None):
                 complementary = (len(gs) == 2 and
                                  (gs[0] == ("not", gs[1]) or gs[1] == ("not", gs[0])))
                 if not complementary:
-                    problems.append(diag("guard-pair", at(section="lifecycle", row=trans[0].id, line=trans[0].line),
+                    problems.append(diag("guard-pair", at(section=table, row=trans[0].id, line=trans[0].line),
                                          state=s, event=e, rids=[t.id for t in trans]))
     used = {e.event for t in core.transitions for e in t.emits}
     for c in [a["constraint"] for a in feat.assumptions if a["constraint"]] + feat.timers:

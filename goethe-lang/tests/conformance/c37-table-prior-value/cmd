@@ -1,0 +1,2 @@
+# C-37 라: 한 행의 식은 모두 이전 값을 읽는다(8절). 2행의 ChangeGiven 은 credit 을 0 으로 바꾸기 전의 값을 싣는다
+check w/vend_table.goethe --world w/vending_1000.world

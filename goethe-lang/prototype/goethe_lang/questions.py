@@ -25,7 +25,7 @@ from collections import Counter, deque
 from .errors import GoetheError
 from .explore import MAX_STATES, exploration_problems, explore, run_example
 from .fmt import describe, fmt_trace
-from .ir import walk
+from .ir import step_of, trace_json, walk
 from .lint import check_example_orders, check_world_stocks, load
 from .model import Model, safe_step
 from .registry import diag
@@ -148,6 +148,35 @@ def statement_mutants(vocab, feat):
     return out
 
 
+def as_sites(vocab, feat):
+    """단위를 바꿔 붙인 식(as <단위>)의 자리 [{target, unit, mutated}](결정 132, 170). questions 가 늘 보인다. mutated 는 그
+    자리의 변이를 만드는가이다. 변이는 지금처럼 정의와 문장(always, within 의 조건, expect)의 것만 만들고, 표의 행과
+    어휘의 효과의 자리는 보이기만 한다(판별 질문의 수는 그대로, 넓힐지는 소유자가 정한다)."""
+    out = []
+
+    def add_sites(where, e, mutated):
+        sites = [n for n in walk(e) if n[0] == "as"]
+        for i, site in enumerate(sites):
+            nth = f" {i + 1}번째" if len(sites) > 1 else ""
+            out.append({"target": f"{where} 의 'as {site[2]}'{nth}", "unit": site[2], "mutated": mutated})
+    for nm, d in vocab.defines.items():
+        add_sites(f"정의 {nm}", d["expr"], True)
+    for evn, d in vocab.events.items():
+        if d.get("effect"):
+            add_sites(f"사건 {evn} 의 효과", d["effect"]["amount"], False)
+    table = getattr(feat, "table", "lifecycle")
+    for r in feat.rows:
+        exprs = [r["guard"]] if r.get("guard") is not None else []
+        exprs += [u["amount"] for u in r.get("does", [])]
+        exprs += [a["expr"] for snd in r.get("sends", []) for a in snd["args"]]
+        add_sites(f"{table} #{r['id']}", list(exprs), False)
+    for sec, attr, key in (("always", "invariants", "expr"), ("within", "within", "expr"),
+                           ("examples", "examples", "expect")):
+        for stmt in getattr(feat, attr):
+            add_sites(f"{sec} {stmt['id']}", stmt[key], True)
+    return out
+
+
 def mutants(vocab, feat):
     """변이의 목록 [(대상, 바꾼 것, 어휘, 기능)]. goethe-playground 가 변이의 수를 세려고 부른다(runner.mutant_count)."""
     return [m[:4] for m in mutants_with_operator(vocab, feat)]
@@ -168,11 +197,17 @@ def mutants_with_operator(vocab, feat):
             v2.path = vocab.path
             v2.defines[nm]["expr"] = new
             out.append((f"정의 {nm} 의 {target}", change, v2, feat, "as"))
+    table = getattr(feat, "table", "lifecycle")
     for ri, r in enumerate(feat.rows):
         for ei, (name, per) in enumerate(r["emits"]):
             f2 = copy.deepcopy(feat)
             del f2.rows[ri]["emits"][ei]
             out.append((f"lifecycle #{r['id']} 의 emits {name}", f"{name} 을(를) 내보내지 않음", vocab, f2, "emit"))
+        for ei, snd in enumerate(r.get("sends", [])):      # 새 꼴의 행(C-37 라)
+            f2 = copy.deepcopy(feat)
+            del f2.rows[ri]["sends"][ei]
+            name = snd["event"]
+            out.append((f"{table} #{r['id']} 의 emits {name}", f"{name} 을(를) 내보내지 않음", vocab, f2, "emit"))
     # C-20 비교(발견 6): 다음 상태, 조건, 칸 종류
     for ri, r in enumerate(feat.rows):
         if r["kind"] != "transition":
@@ -252,8 +287,8 @@ def distinguish(m1, m2, collect_all=False, max_states=MAX_STATES):
     def trace(p):
         out = []
         while parent[p] is not None:
-            pp, e, o = parent[p]
-            out.append((e, o))
+            pp, e, o, args = parent[p]
+            out.append(step_of(e, o, args))
             p = pp
         return out[::-1]
 
@@ -261,15 +296,16 @@ def distinguish(m1, m2, collect_all=False, max_states=MAX_STATES):
         pair = q.popleft()
         a, b = pair
         for o in m1.order_ids:
-            for evn in m1.f.received:
+            # 두 표가 읽는 받은 사건의 값을 합친 조합마다 넣는다(C-37 라). 모델마다 제 표가 읽는 값만 받는다
+            for evn, args in ((e, x) for e in m1.f.received for x in m1.inputs(e, m2.reads.get(e, ()))):
                 # 가정을 깨는 사건도 넣는다. if broken 의 동작과 가정 자체의 변경이 여기서 갈린다.
-                r1, r2 = safe_step(m1, a, evn, o), safe_step(m2, b, evn, o)
+                r1, r2 = safe_step(m1, a, evn, o, m1.own(evn, args)), safe_step(m2, b, evn, o, m2.own(evn, args))
                 if r1.kind == "handled" and r2.kind == "handled":
                     continue
                 same = (r1.kind == r2.kind and Counter(r1.em) == Counter(r2.em)
                         and m1.observe(r1.st) == m2.observe(r2.st))
                 if not same:
-                    hit = (trace(pair) + [(evn, o)], a, b, r1, r2, o)
+                    hit = (trace(pair) + [step_of(evn, o, args)], a, b, r1, r2, o)
                     if not collect_all:
                         return hit
                     which = tuple(r.info if r.kind == "broken" else None for r in (r1, r2))
@@ -281,7 +317,7 @@ def distinguish(m1, m2, collect_all=False, max_states=MAX_STATES):
                 if nxt not in parent:
                     if len(parent) >= max_states:   # 끝내지 못한 비교로 "차이 없음"이라 할 수 없다
                         raise GoetheError("truncated", limit=max_states)
-                    parent[nxt] = (pair, evn, o)
+                    parent[nxt] = (pair, evn, o, args)
                     q.append(nxt)
     return list(found.values()) if collect_all else None
 
@@ -313,6 +349,9 @@ def run_questions(args, progress=None):
     tracked = base.tracked
     ms = mutants_with_operator(vocab, feat)
     res.update(feature=feat.name, mutants=len(ms))
+    sites = as_sites(vocab, feat)
+    if sites:       # 단위를 바꿔 붙인 식이 없으면 지금 출력 그대로다
+        res["as_sites"] = sites
     auto, same, answered, open_q = [], [], [], []
     stated_ids = [i["id"] for i in feat.invariants] + [w["id"] for w in feat.within]
     kills = {sid: 0 for sid in stated_ids}
@@ -364,7 +403,7 @@ def run_questions(args, progress=None):
                                        "line": line[sid]}, who=sid, id=sid, n=len(ms) - own_count[sid])))
     for n, (target, change, op, hit, m2) in enumerate(open_q, 1):
         tr, a, b, r1, r2, o = hit
-        q = {"n": n, "target": target, "change": change, "operator": op, "trace": [list(x) for x in tr], "order": o,
+        q = {"n": n, "target": target, "change": change, "operator": op, "trace": trace_json(tr), "order": o,
              "lines": ", ".join(f"{s} x {q}" for s, q in world.orders[o]),
              "current": describe(base, a, r1, o), "mutant": describe(m2, b, r2, o)}
         if not world.ents[base.subject][o]["items"] and world.ents[base.subject][o]["fields"]:
@@ -379,6 +418,11 @@ def print_questions(res):
     if "mutants" not in res:
         return
     print(f"기능 {res['feature']}: 진술을 한 군데씩 바꾼 변이 {res['mutants']}개를 만들었습니다.\n")
+    if res.get("as_sites"):     # 결정 170: 단위를 바꾸는 곳은 사람이 판정할 자리라 늘 보인다
+        print(f"단위를 바꿔 붙인 식 {len(res['as_sites'])}개  (사람이 판정할 자리. 변이는 정의와 문장의 것만 만듭니다)")
+        for x in res["as_sites"]:
+            print(f"  - {x['target']}" + ("" if x["mutated"] else "  (변이를 만들지 않음)"))
+        print()
     if "open" not in res:
         return
     auto, answered, open_q = res["excluded"], res["answered"], res["open"]

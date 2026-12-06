@@ -1,0 +1,34 @@
+feature Count                                 uses Tally  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Add, Clear, Peek
+  emitted  : Added, Full, Cleared
+  state    : Tally.total
+
+reactions Tally
+  | # | on    | when                                    | does                                        | emits                                           |
+  | 1 | Add   | (tally.total + amount) at most 3        | tally.total increases by amount since guard | Added(total: (tally.total + amount) since guard) |
+  | 2 | Add   | not ((tally.total + amount) at most 3)  | nothing                                     | Full()                                          |
+  | 3 | Clear | any                                     | tally.total becomes 0                       | Cleared()                                       |
+  | 4 | Peek  | ignored |
+  requires checked
+
+always
+  I1  for every tally in tallys: tally.total at most 3
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none

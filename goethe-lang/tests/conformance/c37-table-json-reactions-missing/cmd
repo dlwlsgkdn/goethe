@@ -1,0 +1,2 @@
+# C-37 라: reactions 표는 받는 사건마다 행이 있어야 한다(결정 102)
+check w/tally_missing.goethe --world w/tally.world --json

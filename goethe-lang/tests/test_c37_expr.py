@@ -796,16 +796,13 @@ class Review(unittest.TestCase):
         self.assertEqual(codes(errs), ["type-limit"])
 
     def test_since_guard_needs_a_when(self):
-        """효과의 since guard 는 그 사건을 내보내는 행의 when 이 근거다. always 행이 내보내면 근거가 없다(결정 111의 2)."""
-        f = Files().edit("wallet.goethe", "effect: machine credit decreases by machine.credit",
-                         "effect: machine credit decreases by machine.credit since guard")
-        vocab, feat, world = f.load()
-        got = [(p["code"], p["params"]["reason"]) for p in closure(feat, vocab)]
-        self.assertEqual([c for c, _ in got], ["since-guard"])
-        self.assertIn("#3", got[0][1])
-        vocab, feat, _ = Files().edit("wallet.goethe", "effect: machine credit increases by 500",
-                                      "effect: machine credit increases by 500 since guard").load()
-        self.assertEqual(closure(feat, vocab), [])
+        """효과에는 근거(since)를 적지 않는다. 효과의 근거는 그 사건을 내보내는 행의 when 이다(결정 169, C-37 라).
+        예전(C-37 나)에는 효과의 since guard 를 받고 always 행이 내보내면 since-guard 였다."""
+        for old in ("effect: machine credit decreases by machine.credit", "effect: machine credit increases by 500"):
+            with self.subTest(old):
+                errs = Files().edit("wallet.goethe", old, old + " since guard").errors()
+                self.assertEqual(codes(errs), ["effect-target"])
+                self.assertIn("결정 169", errs[0][1].message)
 
     def test_unit_mismatch_is_reported_once(self):
         errs = Files().edit("wallet.goethe", "is larger of (machine.credit - machine.price) and 0",

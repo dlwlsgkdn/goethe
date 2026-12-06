@@ -28,7 +28,8 @@ import os
 from .closure import closure
 from .errors import GoetheError
 from .explore import exploration_problems, explore, run_example
-from .fmt import describe, fmt_trace
+from .fmt import describe, fmt_ev, fmt_trace
+from .ir import trace_json
 from .lint import check_example_orders, check_world_stocks, load
 from .model import Model
 from .questions import distinguish
@@ -95,7 +96,7 @@ def stmt_index(feat, subject=None):
         put(d["id"], "outside", (norm(d["text"]), set(), {}))
     # 예시는 사람이 답한 것이다. 지우면 '약화'(statement-removed), 더하면 '추가', 사건열이나 expect 를 바꾸면 '변경'이다
     for x in feat.examples:
-        put(x["id"], "examples", ("trace: " + ", ".join(f"{e}({o})" for e, o in x["trace"]), set(),
+        put(x["id"], "examples", ("trace: " + ", ".join(fmt_ev(e) for e in x["trace"]), set(),
                                   {"expect": norm(x["expect_text"])}))
     return idx
 
@@ -344,7 +345,7 @@ def run_diff(args):
     res["behaviour"] = []
     for tr, a, b, r1, r2, o in sorted(hits, key=lambda h: len(h[0])):
         d = add(res, diag("behaviour-changed", new_at, trace=tr, trace_text=fmt_trace(tr)))
-        res["behaviour"].append({"trace": [list(x) for x in tr], "before": describe(m_old, a, r1, o),
+        res["behaviour"].append({"trace": trace_json(tr), "before": describe(m_old, a, r1, o),
                                  "after": describe(m_new, b, r2, o), "diagnostic": d})
     if uncompared is not None:
         res["behaviour"] = None

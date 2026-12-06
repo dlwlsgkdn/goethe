@@ -1,0 +1,23 @@
+vocabulary Pantry                             owner: human  grammar: 2
+
+-- 내보냄과 갱신의 for every(결정 114, C-37 라)의 시험 자료. 줄마다 다른 재고에 주는 효과는 어휘에 남는다(결정 112).
+type Qty is integer, between 0 and 9 inclusive
+
+entity Stock
+  sku      : Sku
+  reserved : Qty (changes)
+
+entity Line
+  sku      : Sku
+  quantity : Qty
+
+entity Order
+  lines  : list of Line
+  picked : Qty (changes)
+  state  : one of Draft, Placed
+
+event Place(order)
+event Reset(order)
+event Reserved(order, line)
+  effect: stock of line.sku reserved increases by line.quantity
+event Placed(order, count: Qty)

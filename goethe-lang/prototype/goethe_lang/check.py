@@ -8,6 +8,7 @@ from .closure import closure
 from .errors import GoetheError
 from .explore import exploration_problems, explore, run_example, saturation_notes, scope_edge_notes
 from .fmt import describe, fmt_trace
+from .ir import trace_json
 from .ledger import hashes, ledger_record
 from .lint import check_example_orders, check_world_stocks, load
 from .model import Model
@@ -37,6 +38,8 @@ def run_check(args):
                world={"name": world.name, "orders": len(world.orders), "stocks": len(world.stocks)})
     problems = [add(res, p) for p in closure(feat, vocab)]
     res["closure"] = {"states": len(vocab.states), "received": len(feat.received), "problems": problems}
+    if getattr(feat, "table", "lifecycle") == "reactions":      # 상태 없는 feature(C-37 라): 받는 사건마다 행이 있다
+        res["closure"]["table"] = "reactions"
     model = Model(vocab, feat, world)
     try:
         rep = explore(model, args.max_states)
@@ -56,7 +59,8 @@ def run_check(args):
     for row, handler in sorted(rep["frontier"].items(), key=lambda x: row_order(x[0])):
         if not handler or row in bad_handler:
             continue
-        frontier.append(add(res, diag("handed-off", {"file": fpath, "role": "feature", "section": "lifecycle",
+        frontier.append(add(res, diag("handed-off", {"file": fpath, "role": "feature",
+                                                     "section": getattr(feat, "table", "lifecycle"),
                                                      "row": row, "line": row_line.get(row)},
                                       rid=row, handler=handler)))
     res["exploration"] = {"truncated": rep["truncated"], "states": rep["states"], "edges": rep["edges"],
@@ -66,7 +70,7 @@ def run_check(args):
     for r in feat.rows:
         if r["id"] in rep["reached"]:
             tr, pre, got, o = rep["reached"][r["id"]]
-            res["rows"].append({"row": r["id"], "line": r.get("line"), "trace": [list(x) for x in tr],
+            res["rows"].append({"row": r["id"], "line": r.get("line"), "trace": trace_json(tr),
                                 "outcome": {"kind": got.kind, "order": o, "text": describe(model, pre, got, o)}})
     res["examples"] = []
     for ex in feat.examples:
@@ -74,7 +78,7 @@ def run_check(args):
             ok = run_example(model, ex)
         except GoetheError as e:
             return failed(res, e)
-        item = {"id": ex["id"], "line": ex.get("line"), "ok": ok, "trace": [list(x) for x in ex["trace"]],
+        item = {"id": ex["id"], "line": ex.get("line"), "ok": ok, "trace": trace_json(ex["trace"]),
                 "expect": ex["expect_text"], "diagnostic": None}
         if not ok:
             item["diagnostic"] = add(res, diag(
@@ -107,7 +111,9 @@ def print_check(res):
     c = res["closure"]
     for p in c["problems"]:
         print(f"  오류  {p['message']}")
-    if not c["problems"]:
+    if not c["problems"] and c.get("table") == "reactions":
+        print(f"  통과  받는 사건 {c['received']}개마다 reactions 표의 행이 있습니다")
+    elif not c["problems"]:
         print(f"  통과  상태 {c['states']} × 수신 사건 {c['received']} = "
               f"{c['states'] * c['received']}칸이 모두 채워져 있습니다")
 

@@ -1,0 +1,2 @@
+# C-37 라: 7칸 행의 표(does, 내보내는 사건의 값, when 칸의 any). 8절의 자판기에서 2행의 when 을 1행의 부정으로 바꾼 판(17.2의 완료 조건)
+check w/vend_table.goethe --world w/vending.world

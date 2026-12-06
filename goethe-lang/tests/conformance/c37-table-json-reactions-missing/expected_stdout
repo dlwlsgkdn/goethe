@@ -1,0 +1,245 @@
+{
+  "format": 3,
+  "command": "check",
+  "exit": 1,
+  "summary": {
+    "result": "fail",
+    "errors": 2,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "reactions-missing",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "reactions: 받는 사건 Peek 에 대한 행이 없습니다",
+      "who": null,
+      "location": {
+        "file": "w/tally_missing.goethe",
+        "role": "feature",
+        "line": 12,
+        "section": "reactions",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "event": "Peek"
+      },
+      "repairs": {
+        "allowed": [
+          "행을 추가한다.",
+          "동작을 요청에서 알 수 없으면 질문에 올린다."
+        ],
+        "forbidden": [
+          {
+            "id": "fill-unknown-cell",
+            "text": "답을 모르는 칸을 `ignored`나 `impossible`로 채운다."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "empty-cell-reached",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "빈칸에 도달: 상태 (상태 없음) 에서 사건 Peek",
+      "who": "lifecycle",
+      "location": {
+        "file": "w/tally_missing.goethe",
+        "role": "feature",
+        "line": 12,
+        "section": "reactions",
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Peek",
+          "t1"
+        ]
+      ],
+      "params": {
+        "state": "(상태 없음)",
+        "event": "Peek"
+      },
+      "repairs": {
+        "allowed": [
+          "행을 추가한다.",
+          "동작을 요청에서 알 수 없으면 질문에 올린다."
+        ],
+        "forbidden": [
+          {
+            "id": "fill-unknown-cell",
+            "text": "답을 모르는 칸을 `ignored`나 `impossible`로 채운다."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "feature": "CountGap",
+  "vocabulary": "Tally",
+  "world": {
+    "name": "tally",
+    "orders": 1,
+    "stocks": 0
+  },
+  "closure": {
+    "states": 1,
+    "received": 3,
+    "problems": [
+      {
+        "code": "reactions-missing",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "reactions: 받는 사건 Peek 에 대한 행이 없습니다",
+        "who": null,
+        "location": {
+          "file": "w/tally_missing.goethe",
+          "role": "feature",
+          "line": 12,
+          "section": "reactions",
+          "row": null,
+          "statement": null
+        },
+        "trace": null,
+        "params": {
+          "event": "Peek"
+        },
+        "repairs": {
+          "allowed": [
+            "행을 추가한다.",
+            "동작을 요청에서 알 수 없으면 질문에 올린다."
+          ],
+          "forbidden": [
+            {
+              "id": "fill-unknown-cell",
+              "text": "답을 모르는 칸을 `ignored`나 `impossible`로 채운다."
+            }
+          ]
+        },
+        "ask_human": "conditional"
+      }
+    ],
+    "table": "reactions"
+  },
+  "exploration": {
+    "truncated": false,
+    "states": 4,
+    "edges": 16,
+    "invariants": 1,
+    "within": 0,
+    "problems": [
+      {
+        "code": "empty-cell-reached",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "빈칸에 도달: 상태 (상태 없음) 에서 사건 Peek",
+        "who": "lifecycle",
+        "location": {
+          "file": "w/tally_missing.goethe",
+          "role": "feature",
+          "line": 12,
+          "section": "reactions",
+          "row": null,
+          "statement": null
+        },
+        "trace": [
+          [
+            "Peek",
+            "t1"
+          ]
+        ],
+        "params": {
+          "state": "(상태 없음)",
+          "event": "Peek"
+        },
+        "repairs": {
+          "allowed": [
+            "행을 추가한다.",
+            "동작을 요청에서 알 수 없으면 질문에 올린다."
+          ],
+          "forbidden": [
+            {
+              "id": "fill-unknown-cell",
+              "text": "답을 모르는 칸을 `ignored`나 `impossible`로 채운다."
+            }
+          ]
+        },
+        "ask_human": "conditional"
+      }
+    ],
+    "frontier": []
+  },
+  "rows": [
+    {
+      "row": "1",
+      "line": 14,
+      "trace": [
+        [
+          "Add",
+          "t1",
+          {
+            "amount": 1
+          }
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "t1",
+        "text": "t1: total 0 → 1, emits Added(t1, total: 1)  (reactions #1)"
+      }
+    },
+    {
+      "row": "2",
+      "line": 15,
+      "trace": [
+        [
+          "Add",
+          "t1",
+          {
+            "amount": 2
+          }
+        ],
+        [
+          "Add",
+          "t1",
+          {
+            "amount": 2
+          }
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "t1",
+        "text": "t1: emits Full(t1)  (reactions #2)"
+      }
+    },
+    {
+      "row": "3",
+      "line": 16,
+      "trace": [
+        [
+          "Clear",
+          "t1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "t1",
+        "text": "t1: total 0 → 0, emits Cleared(t1)  (reactions #3)"
+      }
+    }
+  ],
+  "examples": [],
+  "evidence": null
+}

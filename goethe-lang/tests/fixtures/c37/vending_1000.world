@@ -1,0 +1,4 @@
+-- 8절의 "이전 값" 시나리오를 그대로 보이는 범위: 1000원짜리만 들어온다.
+world vending
+  values Coin: 1000
+  machine m1: credit 0

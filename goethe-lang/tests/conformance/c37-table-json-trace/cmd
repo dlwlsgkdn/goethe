@@ -1,0 +1,2 @@
+# C-37 라: --json 의 시나리오는 받은 사건의 값을 셋째 칸 {이름: 값} 으로 싣는다
+check w/vend_table.goethe --world w/vending_1000.world --json

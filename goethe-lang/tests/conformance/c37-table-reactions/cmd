@@ -1,0 +1,2 @@
+# C-37 라: 상태 없는 feature 의 reactions 표(결정 102). 받는 사건마다 행이 있고 when 갈래는 G 와 not G
+check w/tally_table.goethe --world w/tally.world

@@ -1,0 +1,4 @@
+-- C-37 라의 시험 범위. 받는 사건의 값(coin)을 values 로 연다(결정 108).
+world vending
+  values Coin: 100, 500, 1000
+  machine m1: credit 0

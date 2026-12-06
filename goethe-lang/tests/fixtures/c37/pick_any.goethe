@@ -1,0 +1,34 @@
+feature PickAny                                 uses Pantry  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Place, Reset
+  emitted  : Reserved, Placed
+  state    : Order.state, Order.picked
+
+lifecycle Order.state                         resting: Draft, Placed
+  | # | in     | on    | when                                                                          | next   | does                                                                               | emits                                                                                                  |
+  | 1 | Draft  | Place | any                                                                             | Placed | nothing                                                                            | for every line in order.lines: Reserved(line: line), Placed(count: 1) |
+  | 3 | Placed | Place | ignored |
+  | 4 | Draft  | Reset | ignored |
+  | 5 | Placed | Reset | any                                                                           | Draft  | nothing                                                                            | nothing                                                                                                |
+  requires checked
+
+always
+  I1  for every order in orders: order.picked equals 0
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none

@@ -1,6 +1,6 @@
 # goethe 2 코어 문법 안내서 (제안)
 
-> **상태: 채택 방향이 정해진 제안, 구현 전.** 소유자가 2026-12-04에 이 문서의 설계대로 가기로 정했습니다. 간단한 프로그램 기능을 goethe로 설계할 수 있게 코어 문법을 바꾸는 것까지 허용하고, Lean의 철학은 유지합니다. 72시간 규칙은 goethe 2의 네 단계 모두에서 건너뜁니다. 비판적 평가(C-34)와 예제의 실행 확인(C-36)은 다른 세션이 동시에 했습니다. 구현은 17절의 단계대로 하고, 1단계(C-37)는 17.2의 시작 조건 넷이 채워진 뒤에 엽니다. 넷째 조건(16.2의 "1단계를 막는 것"이 소유자의 답으로 닫힘)은 C-39의 병합으로 찹니다. 그 답들이 정하지 않았던 곳(16.3의 첫 표)도 같은 날 소유자가 답했습니다. 결정 기록은 `docs/decisions.md`의 결정 95~167입니다.
+> **상태: 채택 방향이 정해진 제안, 구현 전.** 소유자가 2026-12-04에 이 문서의 설계대로 가기로 정했습니다. 간단한 프로그램 기능을 goethe로 설계할 수 있게 코어 문법을 바꾸는 것까지 허용하고, Lean의 철학은 유지합니다. 72시간 규칙은 goethe 2의 네 단계 모두에서 건너뜁니다. 비판적 평가(C-34)와 예제의 실행 확인(C-36)은 다른 세션이 동시에 했습니다. 구현은 17절의 단계대로 하고, 1단계(C-37)는 17.2의 시작 조건 넷이 채워진 뒤에 엽니다. 넷째 조건(16.2의 "1단계를 막는 것"이 소유자의 답으로 닫힘)은 C-39의 병합으로 찹니다. 그 답들이 정하지 않았던 곳(16.3의 첫 표)도 같은 날 소유자가 답했습니다. 결정 기록은 `docs/decisions.md`의 결정 95~170입니다.
 
 - 날짜: 2026-12-04
 - 원문: 같은 날 프로젝트 세션이 넘긴 첨부 문서. C-35(`docs/work/claude-code.md`)가 저장소에 들였습니다.
@@ -369,7 +369,7 @@ lifecycle Machine.state                      resting: Idle, Collecting
   | # | in               | on     | when                                    | next       | does                                         | emits                               |
   | 1 | Idle, Collecting | Insert | (machine.credit + coin) less than price | Collecting | machine.credit increases by coin since guard | nothing                             |
   | 2 | Idle, Collecting | Insert | (machine.credit + coin) at least price  | Idle       | machine.credit becomes 0                     | Vended(), ChangeGiven(amount: (machine.credit + coin) - price since guard) |
-  | 3 | Collecting       | Refund | always                                  | Idle       | machine.credit becomes 0                     | ChangeGiven(amount: machine.credit) |
+  | 3 | Collecting       | Refund | any                                     | Idle       | machine.credit becomes 0                     | ChangeGiven(amount: machine.credit) |
   | 4 | Idle             | Refund | ignored |
   requires checked, tested
 always
@@ -392,12 +392,12 @@ outside
 | --- | --- |
 | `in` | 사건이 올 때의 상태 |
 | `on` | 받은 사건 |
-| `when` | 이 행이 적용되는 조건. 조건이 없으면 `always` |
+| `when` | 이 행이 적용되는 조건. 조건이 없으면 `any`(결정 168. 결정표의 `any`와 같은 낱말이고, `always`는 문장의 낱말로 남습니다) |
 | `next` | 다음 상태 |
 | `does` | 대상 자신의 `(changes)` 필드의 갱신. 없으면 `nothing` |
 | `emits` | 내보내는 사건과 그 값. 없으면 `nothing` |
 
-1행의 `increases by`에는 `credit`이 `Won`의 위 한계를 넘지 않는 근거가 필요하고(결정 109), `since guard`는 그 행의 `when`입니다. `when`의 `machine.credit + coin`은 담는 자리가 없는 중간값이어서 한계를 보지 않습니다(결정 110).
+1행의 `increases by`는 `credit`과 `coin`의 타입만으로는 `Won`의 위 한계를 넘지 않는다고 확인되지 않으므로 근거가 필요하고(결정 109, 169), `since guard`는 그 행의 `when`입니다. `when`의 `machine.credit + coin`은 담는 자리가 없는 중간값이어서 한계를 보지 않습니다(결정 110).
 
 `I1`과 `I2`의 `requires` 줄은 9절의 `audit` 예(`checked up to small, tested`)에 맞춰 평가 반복 1바퀴의 반영(C-40)이 더했습니다. 그 전의 이 예에는 두 문장에 증거 줄이 없었습니다.
 
@@ -443,8 +443,11 @@ outside
 그래서 2행은 `credit`을 0으로 바꾸면서도 거스름돈을 `(machine.credit + coin) - price`로 적을 수 있습니다. 여기서 `machine.credit`은 0이 아니라 바꾸기 전의 값입니다. 검사기의 행별 시나리오는 이전 값과 이후 값을 나란히 보여 줍니다.
 
 ```
-#2  Insert(coin: 1000)  credit 1000 → 0   내보냄: Vended(), ChangeGiven(amount: 500)
+  #2  Insert(m1, coin: 1000) → Insert(m1, coin: 1000)
+       ⇒ m1: Collecting → Idle, credit 1000 → 0, emits ChangeGiven(m1, amount: 500), Vended(m1)  (lifecycle #2)
 ```
+
+위 출력은 C-37 라가 정한 꼴로, 범위가 넣는 동전을 1000 하나로 둔 적합성 사례 `c37-table-prior-value`의 것입니다(이 절 끝의 "핵심 꼴로 펼치기"). 처음 이 자리에는 `#2  Insert(coin: 1000)  credit 1000 → 0   내보냄: Vended(), ChangeGiven(amount: 500)`이라는 초안이 있었습니다.
 
 ### 조건은 여러 갈래로 나눌 수 있습니다
 
@@ -463,8 +466,8 @@ entity Todo created by Add, removed by Delete
 생기는 행은 `in` 칸에 `new`를, 없어지는 행은 `next` 칸에 `gone`을 적습니다.
 
 ```
-  | 1 | new        | Add    | always | Open | todo.title becomes title | Added(title: title) |
-  | 7 | Open, Done | Delete | always | gone | nothing                  | nothing             |
+  | 1 | new        | Add    | any    | Open | todo.title becomes title | Added(title: title) |
+  | 7 | Open, Done | Delete | any    | gone | nothing                  | nothing             |
 ```
 
 범위 파일은 한 번에 있을 수 있는 개체의 수를 `slots Todo: 3`처럼 정합니다. 자리가 다 찼을 때의 `Add`는 진술의 일부가 아니라 범위의 끝입니다. 검사기는 그 자리에서 탐색을 끊고, 끊었다는 사실을 `audit`에 올립니다(12절).
@@ -488,7 +491,7 @@ entity Stack
 ```
 reactions Stack
   | # | on   | when                     | does                                                     | emits                                         |
-  | 1 | Push | always                   | stack.items becomes stack.items with item added at end   | nothing                                       |
+  | 1 | Push | any                      | stack.items becomes stack.items with item added at end   | nothing                                       |
   | 2 | Pop  | stack.items is not empty | stack.items becomes stack.items without last since guard | Popped(item: last of stack.items since guard) |
   | 3 | Pop  | stack.items is empty     | nothing                                                  | WasEmpty()                                    |
   requires checked, tested
@@ -506,16 +509,16 @@ reactions Stack
 
 | 부분 | 무엇입니까 | 표면에서 오는 곳 |
 | --- | --- | --- |
-| 조건 | 이전 상태와 받은 사건의 값을 읽는 조건 하나 | `in` 칸(상태 필드가 그 상태들 가운데 하나), `on` 칸(받은 사건이 그 사건들 가운데 하나), `when` 칸의 논리곱. `always`는 참입니다 |
+| 조건 | 이전 상태와 받은 사건의 값을 읽는 조건 하나 | `in` 칸(상태 필드가 그 상태들 가운데 하나), `on` 칸(받은 사건이 그 사건들 가운데 하나), `when` 칸의 논리곱. `any`(옛 꼴의 `always`)는 참입니다 |
 | 갱신 묶음 | 필드마다 새 값을 하나씩 정하는 동시 갱신의 모음 | `does` 칸의 갱신과, `emits`의 사건마다 어휘의 `effect:`에 적힌 효과. 모든 새 값은 이전 상태에서 셈합니다 |
 | 내보냄 목록 | 차례가 있는 사건과 값의 목록 | `emits` 칸. 값은 이전 상태에서 셈하고, `for every`는 모음의 차례대로 펼칩니다 |
 | 다음 상태 | 상태 필드의 새 값 | `next` 칸. `gone`이면 개체가 없어집니다 |
 
 - 갱신 묶음 안에서 한 필드는 한 번만 나옵니다. `for every`가 같은 필드에 여러 번 닿으면 `increases by`와 `decreases by`의 양을 모두 더한 갱신 하나가 되고, `becomes`가 섞이면 펼치는 단계에서 오류입니다(결정 114). 내보낸 사건마다 붙는 어휘의 효과도 같은 규칙으로 더합니다.
-- `increases by e`와 `decreases by e`는 "새 값 = 이전 값 + e", "새 값 = 이전 값 − e"로 펼쳐지고, 붙은 `since`는 새 값이 그 필드의 타입 한계 안에 있다는 의무가 됩니다(결정 109).
+- `increases by e`와 `decreases by e`는 "새 값 = 이전 값 + e", "새 값 = 이전 값 − e"로 펼쳐지고, 붙은 `since`는 새 값이 그 필드의 타입 한계 안에 있다는 의무가 됩니다(결정 109). `since`가 없으면 그 의무를 타입으로 확인합니다(결정 133, 169).
 - 이름은 이 절의 규칙(결정 113)대로 풀린 뒤에 들어옵니다. 펼친 꼴에는 적히지 않은 묶음이 없고, 내보내는 사건의 엔티티 인자도 채워져 있습니다.
 - `in` 칸의 `new`는 조건에 "자리가 남음"을 더하고 개체를 하나 만드는 전이이고, `next` 칸의 `gone`은 개체를 없애는 전이입니다.
-- 어휘의 효과는 `does`와 같은 갱신 묶음에 들어가 이전 상태를 읽습니다. 한 전이에서 같은 필드를 `does`와 어휘의 효과가 함께 바꾸면 펼치는 단계에서 오류입니다. 효과에 쓰인 `increases by`와 `decreases by`의 한계 의무는 그 사건을 내보내는 행마다 지고, 그 행의 `when`을 근거로 봅니다(결정 135).
+- 어휘의 효과는 `does`와 같은 갱신 묶음에 들어가 이전 상태를 읽습니다. 한 전이에서 같은 필드를 `does`와 어휘의 효과가 함께 바꾸면 펼치는 단계에서 오류입니다. 효과에 쓰인 `increases by`와 `decreases by`의 한계 의무는 그 사건을 내보내는 행마다 지고, 그 행의 `when`을 근거로 봅니다(결정 135). 근거는 어휘에 적지 않고(효과에 `since`를 적으면 오류), 조건 없는 행(`any`)이 내보내면 그 효과는 타입으로 확인되어야 합니다(결정 169).
 
 **처리하지 않는 끝.** `ignored`는 갱신 묶음과 내보냄 목록이 비고 다음 상태가 이전 상태인 전이입니다. `impossible since <문장>`에는 전이가 없고, 인용한 문장이 성립하는 모든 상태에서 그 칸의 조건이 거짓이라는 의무가 됩니다. `handled by <기능>`도 이 기능 안에는 전이가 없고, 그 기능이 같은 칸을 처리한다는 의무가 됩니다.
 
@@ -543,7 +546,11 @@ reactions Stack
 
 15절의 주문 접수 1행이면 갱신 묶음에 `StockReserved`의 어휘 효과가 줄마다 들어갑니다. `unique by sku` 덕분에 줄마다 다른 재고에 닿지만, 두 줄이 같은 재고에 닿는 도메인이라면 두 `increases by`가 하나로 더해집니다.
 
-`examples`의 행별 시나리오를 펼친 꼴로 어떻게 보여 줄지(이전 값과 이후 값을 나란히 적는 꼴)와, 펼친 꼴을 보는 명령(결정 106의 4)의 출력 꼴은 1단계의 첫 PR이 정합니다(17.2의 "먼저 정할 것").
+`examples`의 `trace`에서 값을 싣는 사건을 어떻게 적을지와 펼친 꼴의 시나리오를 어떻게 적을지는 그것을 쓰는 단위인 C-37 라의 PR이 정했습니다(17.2의 "먼저 정할 것"). 이 절을 처음 쓸 때는 "1단계의 첫 PR이 정한다"고 적어 17.2와 어긋났습니다.
+
+- **`trace`의 사건.** 사건 이름, 대상, 그 사건이 싣는 값을 이름과 함께 적습니다(`Insert(m1, coin: 1000)`). 값은 그 타입에 들어야 하고(범위의 `values`가 아니라 타입이 정합니다), 표가 읽는 값은 빠뜨릴 수 없으며, 표가 읽지 않는 값은 적지 않아도 됩니다. 이 꼴은 새 꼴의 표를 가진 `feature`에서만 받고, 어기면 `example-trace`입니다. 지금 꼴의 `trace`(`Insert(m1)`)는 그대로입니다.
+- **행별 시나리오.** `[3/4]`의 행마다 그 행이 쓰이는 가장 짧은 `trace`를 위의 꼴로 적고, 그 아래에 대상, 이전 상태 → 다음 상태, 바뀐 필드마다 이전 값 → 이후 값, 내보낸 사건과 그 값을 한 줄에 적은 뒤 표와 행 번호를 붙입니다(위 "한 행의 식은 모두 이전 값을 읽습니다"의 예, `reactions` 표면 `t1: total 0 → 1, emits Added(t1, total: 1)  (reactions #1)`). 내보낸 사건은 지금 출력처럼 글의 차례로 보입니다. `--json`의 `trace`는 값이 있는 걸음을 `["Insert", "m1", {"coin": 1000}]`처럼 셋째 자리에 적습니다.
+- 펼친 꼴 그대로(조건, 갱신 묶음, 내보냄 목록, 다음 상태)를 보는 명령은 2단계에 넣기로 정했고(결정 106의 4), 그 출력 꼴은 그 단계가 정합니다.
 
 ## 9. 명제와 증거
 
@@ -648,7 +655,7 @@ Vend.I2    checked up to small, tested          충족
 ### 생략할 수 없는 것
 
 - **나눗셈의 반올림.** `divided by`에는 방향과 단위가 늘 붙습니다. "원 미만 버림"은 `rounded down to 1`입니다. 기본 반올림은 없습니다. 방향 다섯의 뜻은 이렇습니다. `down`은 아래로(바닥), `up`은 위로(천장), `toward zero`는 0 쪽으로 자르고, `half up`은 가운데 값을 0에서 먼 쪽으로(−2.5 → −3, 2.5 → 3. Java `BigDecimal`과 Python `decimal`의 `HALF_UP`과 같은 뜻), `half even`은 가운데 값을 짝수 쪽으로(−2.5 → −2, 2.5 → 2) 맞춥니다. 가운데가 아닌 값은 `half up`과 `half even` 모두 가까운 쪽입니다(결정 148의 1).
-- **위험한 연산의 근거.** 아래 연산에는 `since`로 근거를 붙입니다. 검사기는 그 근거가 정말 성립하는지 확인합니다.
+- **위험한 연산의 근거.** 담는 자리마다 먼저 타입으로 확인하고, 확인되지 않은 자리에만 `since`를 요구합니다(결정 169). 연산에 든 변수의 선언된 전체(12절)에서 아래 표의 조건이 늘 성립하면 그 연산은 "타입으로 확인"되어 `since`가 필요 없고(결정 133), 그렇지 않은 아래 연산에는 `since`로 근거를 붙입니다. 검사기는 그 근거가 정말 성립하는지 확인합니다.
 
 | 연산 | 근거가 보여야 하는 것 |
 | --- | --- |
@@ -661,7 +668,8 @@ Vend.I2    checked up to small, tested          충족
 근거는 문장 번호(`since I1`, `since Discount.I1`)이거나, 같은 행이나 같은 갈래의 조건을 가리키는 `since guard`입니다. 소유자가 2026-12-04에 그 뜻을 이렇게 정했습니다(결정 111).
 
 - `since X`는 X가 성립하는 모든 값(연산에 든 변수의 타입 위에서)에서 그 연산이 안전하다는 뜻입니다. 검사기가 인용한 문장으로 그것을 보이지 못하고 탐색으로 대신 확인하면, `audit`가 그 연산에 "근거 대신 탐색으로 확인"이라고 적습니다.
-- `since guard`는 생애 주기와 `reactions` 표에서는 그 행의 `when`, 함수에서는 그 갈래의 `when`, 결정표에서는 그 행의 칸 모두입니다. `when`이 없거나 `always`인 자리의 `since guard`는 오류입니다.
+- `since guard`는 생애 주기와 `reactions` 표에서는 그 행의 `when`, 함수에서는 그 갈래의 `when`, 결정표에서는 그 행의 칸 모두입니다. `when`이 없거나 조건 없는 자리(새 꼴의 표에서 `any`인 행, 지금 꼴에서 `always`인 행)의 `since guard`는 오류입니다(결정 168).
+- 어휘의 효과에는 근거를 적지 않습니다. 그 사건을 내보내는 행의 `when`이 근거이고, 조건 없는 행(`any`)이 내보내면 그 효과는 타입으로 확인되어야 합니다. 효과에 `since`를 적으면 오류입니다(결정 135, 169).
 - 타입의 위 한계를 넘는 것은 오류입니다(결정 109). 범위의 끝으로 보고 탐색을 끊거나 구현의 자유로 두는 대안은 평가가 든 다른 길이었고, 고르지 않았습니다. 범위의 `bound` 줄이 줄인 한계를 넘는 것은 이와 다르며, 범위의 끝으로 봅니다(12절, 결정 138).
 - 연산에 든 변수의 "선언된 전체"(12절)에서 안전한 연산에는 `since`를 적지 않아도 되고, `audit`가 그 연산에 "타입으로 확인"이라고 적습니다(결정 133). 6절의 온도 변환과 13절의 `Subtotal`이 그 예입니다.
 
@@ -709,8 +717,8 @@ lifecycle Account.state                      resting: Open
   | 1 | Open   | Login  | correct equals yes                                     | Open   | account.failures becomes 0                  | LoggedIn()  |
   | 2 | Open   | Login  | (correct equals no) and (account.failures less than 4) | Open   | account.failures increases by 1 since guard | Rejected()  |
   | 3 | Open   | Login  | (correct equals no) and (account.failures equals 4)    | Locked | account.failures becomes 0                  | LockedOut() |
-  | 4 | Locked | Login  | always                                                 | Locked | nothing                                     | Rejected()  |
-  | 5 | Locked | Unlock | always                                                 | Open   | nothing                                     | nothing     |
+  | 4 | Locked | Login  | any                                                    | Locked | nothing                                     | Rejected()  |
+  | 5 | Locked | Unlock | any                                                    | Open   | nothing                                     | nothing     |
   | 6 | Open   | Unlock | impossible since T1 |
 within
   L1  within 15 minutes of LockedOut(account): account.state equals Open
@@ -905,7 +913,7 @@ event WasEmpty(stack)
 ```
 lifecycle Stack.state                        resting: Ready
   | # | in    | on   | when                        | next  | does                                                           | emits                             |
-  | 1 | Ready | Push | always                      | Ready | stack.items becomes stack.items with item added at end         | nothing                           |
+  | 1 | Ready | Push | any                         | Ready | stack.items becomes stack.items with item added at end         | nothing                           |
   | 2 | Ready | Pop  | stack.items is not empty    | Ready | stack.items becomes stack.items without last since guard       | Popped(item: last of stack.items since guard) |
   | 3 | Ready | Pop  | stack.items is empty        | Ready | nothing                                                        | WasEmpty()                        |
 ```
@@ -1209,7 +1217,7 @@ FizzBuzz와 쿠폰 할인의 계산은 처음에 2단계 줄에 있었고, 평�
   4. 평가의 "1단계 전에 고칠 것" 가운데 소유자에게 남긴 설계 변경의 발견이 소유자의 답으로 닫힌 것(16.2). 소유자가 2026-12-04에 답했고, C-39의 병합으로 찹니다.
 
   playground의 PR(지금 열린 PG-08a, PR #158 따위)과 함께 열지 않습니다.
-- **먼저 정할 것.** 16.2의 "1단계를 막는 것"은 소유자의 답으로 닫혔고, 16.3의 "소유자의 답으로 정해지지 않은 것"(1~17)도 소유자가 정했습니다(결정 131~141). 남은 것은 이 절을 쓸 때 적은 것 가운데 둘입니다. 이전 도구의 자리(C-16의 `migrate`와의 관계)와, `examples`의 `trace`에서 값을 싣는 사건과 펼친 꼴의 시나리오를 어떻게 적을지(부록은 `examples`의 꼴이 지금과 같다고 적습니다)입니다. 둘은 그것을 쓰는 단위(바와 라)의 PR이 정해 본문에 적습니다. C-39의 PR이 새로 낸 질문 둘은 2026-12-05에 정해졌고(결정 143, 144), 그 둘이 정하지 않은 곳(정수가 아닌 `step`·한계·리터럴·반올림 단위, `decimal`이라는 낱말, 결정 144의 원고의 범위, C-37의 멈추는 때)도 같은 날 정해졌습니다(결정 145~147). 그래서 가의 PR은 C-39의 병합 뒤에 열 수 있습니다.
+- **먼저 정할 것.** 16.2의 "1단계를 막는 것"은 소유자의 답으로 닫혔고, 16.3의 "소유자의 답으로 정해지지 않은 것"(1~17)도 소유자가 정했습니다(결정 131~141). 남은 것은 이 절을 쓸 때 적은 것 가운데 둘입니다. 이전 도구의 자리(C-16의 `migrate`와의 관계)와, `examples`의 `trace`에서 값을 싣는 사건과 펼친 꼴의 시나리오를 어떻게 적을지(부록은 `examples`의 꼴이 지금과 같다고 적습니다)입니다. 둘은 그것을 쓰는 단위(바와 라)의 PR이 정해 본문에 적습니다. 뒤의 것은 라의 PR이 정했고 8절 "핵심 꼴로 펼치기"의 끝에 적었습니다. C-39의 PR이 새로 낸 질문 둘은 2026-12-05에 정해졌고(결정 143, 144), 그 둘이 정하지 않은 곳(정수가 아닌 `step`·한계·리터럴·반올림 단위, `decimal`이라는 낱말, 결정 144의 원고의 범위, C-37의 멈추는 때)도 같은 날 정해졌습니다(결정 145~147). 그래서 가의 PR은 C-39의 병합 뒤에 열 수 있습니다.
 - **PR 나눔과 차례.** 1단계는 크므로 세션 하나가 PR 하나를 맡는 단위 일곱으로 나눕니다. 다시 승인은 단계마다 한 번이므로(결정 127, 140), 가부터 바까지는 옛 문법을 계속 읽고 기존 파일의 판정과 적합성 사례의 기대 출력을 바꾸지 않습니다. 기존 진술의 글과 판정이 바뀌는 것은 마지막 사뿐입니다. 차례는 가부터 사까지이고, 다와 라는 나를 함께 기대므로 나 뒤에 갑니다.
 
   | 단위 | 들어가는 것 | 기존 파일 |
@@ -1341,11 +1349,11 @@ feature    = "feature" Name header
 lifecycle  = "lifecycle" Path "resting:" states lhead { row } "requires" evidence
 lhead      = "| # | in | on | when | next | does | emits |"
 row        = "|" N "|" ( states | "new" ) "|" events "|" ( step | terminal ) "|"
-step       = ( cond | "always" ) "|" ( State | "gone" ) "|" does "|" emits
+step       = ( cond | "any" ) "|" ( State | "gone" ) "|" does "|" emits
 reactions  = "reactions" Name rhead { rrow } "requires" evidence
 rhead      = "| # | on | when | does | emits |"
 rrow       = "|" N "|" events "|" ( rstep | terminal ) "|"
-rstep      = ( cond | "always" ) "|" does "|" emits
+rstep      = ( cond | "any" ) "|" does "|" emits
 terminal   = "ignored" | "impossible since" refs | "handled by" Name
 states     = State { "," State }
 events     = Name { "," Name }
@@ -1409,7 +1417,7 @@ pitem      = simple | patom | ( "for every" | "for some" ) Name "in" collection 
 patom      = "(" prop ")" | "not" patom | call
 ```
 
-`assumes`, `observes`, `within`, `delegated`, `outside`, `examples`의 꼴은 타이머 줄을 빼면 지금 문법과 같아서 여기에 다시 적지 않았습니다. 다만 `observes`의 `received`에는 타이머가 내는 사건도 적습니다(결정 123). `within`은 `within <n> <단위> of <사건>(<변수>): <조건>`입니다(결정 88. 11절의 `L1`). 처음 원문의 11절은 `after <사건>`을 쓰고 변수를 적지 않아 이 문장과 어긋났고, 저장소에 들일 때(C-38) 11절을 고쳤습니다.
+`assumes`, `observes`, `within`, `delegated`, `outside`, `examples`의 꼴은 타이머 줄을 빼면 지금 문법과 같아서 여기에 다시 적지 않았습니다. 다만 `observes`의 `received`에는 타이머가 내는 사건도 적습니다(결정 123). `within`은 `within <n> <단위> of <사건>(<변수>): <조건>`입니다(결정 88. 11절의 `L1`). 처음 원문의 11절은 `after <사건>`을 쓰고 변수를 적지 않아 이 문장과 어긋났고, 저장소에 들일 때(C-38) 11절을 고쳤습니다. `examples`의 `trace`에서 값을 싣는 사건은 대상 다음에 값을 이름과 함께 적습니다(`Insert(m1, coin: 1000)`. C-37 라가 정했고 8절 "핵심 꼴로 펼치기"의 끝에 적었습니다). 표의 조건 없는 행은 `any`이고(결정 168), 지금 꼴의 6칸 행은 `always`를 그대로 읽습니다(결정 140).
 
 요약을 읽는 데 덧붙일 것은 다음과 같습니다.
 

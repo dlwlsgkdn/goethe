@@ -1,0 +1,76 @@
+{
+  "format": 3,
+  "command": "monitor",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "values-not-yet",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "monitor: 기능 Vend 의 표가 받는 사건의 값(Insert)을 읽습니다. 사건의 값을 싣는 구현 접점과 로그는 1단계의 마(기록 형식 2판)가 들이므로 아직 monitor 로 대조하지 않습니다",
+      "who": null,
+      "location": {
+        "file": "w/vend_table.goethe",
+        "role": "feature",
+        "line": null,
+        "section": "lifecycle",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "command": "monitor",
+        "feature": "Vend",
+        "events": "Insert"
+      },
+      "repairs": {
+        "allowed": [
+          "`policy`에는 `none`만 적는다.",
+          "결정표가 꼭 필요하면 사람에게 알린다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "conditional"
+    }
+  ],
+  "errors": [
+    {
+      "code": "values-not-yet",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "monitor: 기능 Vend 의 표가 받는 사건의 값(Insert)을 읽습니다. 사건의 값을 싣는 구현 접점과 로그는 1단계의 마(기록 형식 2판)가 들이므로 아직 monitor 로 대조하지 않습니다",
+      "who": null,
+      "location": {
+        "file": "w/vend_table.goethe",
+        "role": "feature",
+        "line": null,
+        "section": "lifecycle",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "command": "monitor",
+        "feature": "Vend",
+        "events": "Insert"
+      },
+      "repairs": {
+        "allowed": [
+          "`policy`에는 `none`만 적는다.",
+          "결정표가 꼭 필요하면 사람에게 알린다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "conditional"
+    }
+  ],
+  "warnings": []
+}
