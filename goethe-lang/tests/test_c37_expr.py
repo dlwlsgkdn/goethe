@@ -98,7 +98,7 @@ def expr(src, files=None):
 
 
 class Marker(unittest.TestCase):
-    """새 꼴의 표지(남은 질문: 표지의 꼴은 제안 문서와 결정이 정하지 않았다)."""
+    """새 꼴의 표지(결정 148의 2: 어휘와 기능의 머리 줄 끝의 grammar: 2)."""
 
     def test_marked_files_are_the_new_form(self):
         vocab, feat, _ = Files().load()
@@ -334,7 +334,7 @@ class Evaluation(unittest.TestCase):
         self.assertEqual(value("(machine.credit - 2500) divided by 10 rounded half even to 100", credit=0), -200)
 
     def test_remainder_is_euclidean(self):
-        """나머지는 나누는 수의 부호와 상관없이 0 이상이다(남은 질문: Lean 의 Int 나머지와 같다)."""
+        """나머지는 나누는 수의 부호와 상관없이 0 이상이다(결정 148의 2: Lean 의 Int 나머지 Int.emod 와 같다)."""
         self.assertEqual(value("remainder of machine.credit by 300", credit=1000), 100)
         self.assertEqual(value("remainder of (machine.credit - 1000) by 300", credit=0), 200)
 
