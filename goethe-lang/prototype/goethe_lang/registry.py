@@ -316,6 +316,9 @@ entry("within-unit", "error", "오류", "{id}: {detail}", "form", "syntax",
                               "(기한의 초를 나머지 없이 나누는 가장 큰 단위)",
              "singular": "단위 {unit} 은(는) 받지 않습니다. 수가 1이어도 복수 {plural} 로 씁니다"})
 entry("example-form", "error", "오류", "{id}: 예시에는 trace 와 expect 가 필요합니다", "form", "syntax")
+entry("example-trace", "error", "오류",
+      "{id}: trace 의 {item} 을(를) 읽지 못했습니다. trace 는 '<사건>(<인스턴스>)' 를 쉼표로 잇습니다(사건의 값을 싣는 "
+      "trace 의 꼴은 아직 정해지지 않음)", "form", "syntax")
 entry("policy-unsupported", "error", "오류",
       "policy 결정표는 아직 지원하지 않습니다. 지금은 none 이라고만 적을 수 있습니다.", "policy", "syntax")
 entry("expr-syntax", "error", "오류", "식을 해석하지 못했습니다 ({reason}): {text!r}, 토큰 {pos}", "expr", "syntax",
@@ -460,7 +463,16 @@ entry("vocab-head", "error", "오류", "어휘의 머리를 해석하지 못했�
              "record": "record 는 아직 받지 않는 꼴입니다(레코드는 4단계)",
              "type-form": "type 줄은 'type <이름> is <바탕>' 꼴이고, 지금 받는 바탕은 integer, decimal, yes or no, one of "
                           "입니다",
-             "type-later": "{base} 은(는) 아직 받지 않는 타입입니다(글과 모음은 4단계)"})
+             "type-later": "{base} 은(는) 아직 받지 않는 타입입니다(글과 모음은 4단계)",
+             "twice": "{word} {name} 은(는) 이미 앞에 선언되었습니다",
+             "entity-later": "created by 와 removed by 는 아직 받지 않는 꼴입니다(만들고 지우는 엔티티는 4단계)",
+             "entity-form": "entity 줄은 'entity <이름>' 꼴입니다"})
+entry("vocab-line", "error", "오류", "어휘의 줄을 해석하지 못했습니다: {reason}: {text}", "human-file", "syntax",
+      parts={"field": "필드 줄은 '<이름> : <타입>' 이나 '<이름> : <타입> (changes)' 꼴이고, 타입은 이름, yes or no, "
+                      "one of …, list of <이름> 입니다",
+             "event": "event 아래에는 effect: 줄만 씁니다",
+             "define": "정의의 본문은 is 로 시작하고, 그 앞에는 줄을 쓰지 않습니다",
+             "none": "{head} 줄 아래에는 줄을 쓰지 않습니다"})
 entry("event-value", "error", "오류", "사건 {event} 의 인자 {name}: {reason}", "human-file", "syntax",
       parts={"unknown": "타입 {type} 이(가) 어휘에 없습니다",
              "builtin": "{type} 은(는) 한계가 없어 사건의 값에 쓸 수 없습니다. 한계가 있는 타입을 선언해 씁니다",
@@ -468,7 +480,9 @@ entry("event-value", "error", "오류", "사건 {event} 의 인자 {name}: {reas
                        "붙여 선언해 씁니다",
              "not-yet": "{type} 은(는) 아직 사건의 값에 받지 않는 타입입니다(글과 모음은 4단계)",
              "entity": "{type} 은(는) 엔티티입니다. 사건이 가리키는 엔티티는 이름만 적습니다",
-             "twice": "같은 이름의 인자가 두 번 있습니다"})
+             "twice": "같은 이름의 인자가 두 번 있습니다",
+             "not-entity": "{name} 은(는) 엔티티의 이름이 아닙니다. 사건이 가리키는 엔티티는 그 엔티티의 소문자 이름으로 적고, "
+                           "값은 '이름: 타입'으로 적습니다"})
 entry("define-param", "error", "오류", "정의 {name} 의 매개변수 {param}: {reason}", "human-file", "syntax",
       parts={"value": "{type} 은(는) 엔티티가 아닙니다. 정의는 인자로 받은 개체의 필드만 읽으므로(결정 103) 매개변수의 "
                       "타입에는 엔티티를 적습니다",

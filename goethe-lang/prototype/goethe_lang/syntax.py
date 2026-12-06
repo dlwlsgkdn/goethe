@@ -205,12 +205,14 @@ def world_values(w, s, vocab):
     if not m:
         raise bad("form")
     ty, rest = m.group(1), m.group(2).strip()
-    if ty not in vocab.types and ty not in vocab.enum_types:
+    if ty not in vocab.types and ty not in vocab.enum_types and ty not in vocab.broken_types:
         known = ty in vocab.bool_types or ty in vocab.entities or ty in vocab.numeric
         raise bad("kind" if known else "unknown", type=ty)
     if ty in w.value_lines:     # 앞의 줄이 오류였어도 두 번째 줄은 두 번째 줄이다
         raise bad("line-twice", type=ty)
     w.value_lines[ty] = s
+    if ty in vocab.broken_types:    # 선언이 틀린 타입은 그 선언의 오류만 낸다
+        return
     members = type_members(ty, vocab)
     if members is None:
         t = vocab.types[ty]
@@ -258,6 +260,8 @@ def world_bound(w, s, vocab):
     if ent is None or ent.spec(field) is None:
         raise bad("unknown", entity=ename, field=field)
     ty = vocab.types.get(vocab.field_types.get((ename, field)))
+    if ty is None and vocab.field_words.get((ename, field)) in vocab.broken_types:
+        return      # 선언이 틀린 타입은 그 선언의 오류만 낸다
     if ty is None:
         raise bad("kind", entity=ename, field=field)
     if (ename, field) not in vocab.changes:
@@ -321,11 +325,17 @@ def parse_vocab(path, errs=None):
             blocks.append(cur)
         elif cur is not None:
             cur.append(numbered(ln.strip(), ln.no))
-    raw_defs, raw_events, raw_fields, declared = [], [], [], set()
+    raw_defs, raw_events, raw_fields, declared, seen = [], [], [], set(), set()
     for b in blocks:
         with errs.item():
             head = b[0]
             kind = head_kind(head, v.grammar)
+            named = re.match(r"\w+\s+(\w+)", head)
+            if v.grammar == 2 and named:    # 새 꼴은 같은 선언을 두 번 받지 않는다(뒤의 것이 앞의 것을 말없이 덮지 않게)
+                if (kind, named.group(1)) in seen:
+                    raise GoetheError("vocab-head", at_line(head), text=head,
+                                      reason=part("vocab-head", "twice", word=kind, name=named.group(1)))
+                seen.add((kind, named.group(1)))
             if kind == "vocabulary":
                 if len(head.split()) < 2:   # 이름이 없는 vocabulary 줄(C-40, 발견 4의 이웃. 예전에는 IndexError)
                     raise GoetheError("vocabulary-form", at_line(head), text=head)
@@ -338,13 +348,17 @@ def parse_vocab(path, errs=None):
                     if who != "human":
                         raise GoetheError("vocabulary-owner", at_line(head), name=v.name, owner=who or "(빈칸)")
                 v.grammar = grammar_of(grammar_mark(head), at_line(head))
+                no_lines(b, kind, v, errs)
             elif kind == "type":
+                no_lines(b, kind, v, errs)
                 m = re.match(r"type\s+(\w+)\s+is\s+(integer|decimal)\b(.*)$", head)
                 if m:
                     v.numeric.add(m.group(1))
                     declared.add(m.group(1))   # 선언이 한계 검사에 걸려도 선언한 이름이다(builtin 오류를 덧붙이지 않음)
                     if v.grammar == 2:   # 새 꼴만 한계를 읽고 검사한다. 옛 꼴은 지금처럼 이름만 읽는다(결정 140)
+                        v.broken_types.add(m.group(1))     # 한계를 읽고 나면 뺀다
                         v.types[m.group(1)] = parse_num_type(m.group(1), m.group(3), head)
+                        v.broken_types.discard(m.group(1))
                 elif v.grammar == 2:    # 새 꼴의 조건·열거 타입은 식의 종류를 가르는 데만 쓴다(부록의 typedecl). 옛 꼴은 지금처럼 버린다
                     m = re.match(r"type\s+(\w+)\s+is\s+(.*\S)\s*$", head.split("--")[0])
                     base = " ".join(m.group(2).split()) if m else ""     # 낱말 사이의 빈칸 수는 가리지 않는다
@@ -368,6 +382,10 @@ def parse_vocab(path, errs=None):
                     raise GoetheError("entity-form", at_line(head), text=head)
                 ent = Entity(head.split()[1])
                 v.entities[ent.name] = ent
+                if v.grammar == 2 and len(head.split()) > 2:    # 엔티티는 등록하고 머리의 오류만 모은다
+                    later = re.search(r"\b(created|removed) by\b", head)
+                    errs.errors.append(GoetheError("vocab-head", at_line(head), text=head,
+                                                   reason=part("vocab-head", "entity-later" if later else "entity-form")))
                 for f in b[1:]:
                     nm, _, ty = f.partition(":")
                     raw_fields.append((ent, nm.strip(), ty.strip(), f))
@@ -387,6 +405,8 @@ def parse_vocab(path, errs=None):
                             in_body = True
                         elif in_body:
                             body.append(l)
+                        else:   # is 앞의 줄을 말없이 버리지 않는다
+                            errs.errors.append(GoetheError("vocab-line", at_line(l), text=l, reason=part("vocab-line", "define")))
                     elif l.startswith("since"):
                         words = l.split(None, 1)
                         if len(words) < 2:     # 근거를 적지 않은 since 줄(C-40, 발견 3. 예전에는 IndexError)
@@ -425,14 +445,23 @@ def parse_vocab(path, errs=None):
                             eff = text
                         else:   # 예전에는 둘째 줄이 첫째를 말없이 덮었다. 사건은 버리지 않고 오류만 모은다
                             errs.errors.append(GoetheError("effect-twice", at_line(l), event=m.group(1), text=text))
+                    elif v.grammar == 2:    # 새 꼴은 effect: 가 아닌 줄(efect: 따위)을 말없이 버리지 않는다
+                        errs.errors.append(GoetheError("vocab-line", at_line(l), text=l, reason=part("vocab-line", "event")))
                 if v.grammar == 2:
                     params = split_params(m.group(2), head)
                 else:
                     params = [(p.strip(), None) for p in (m.group(2) or "").split(",") if p.strip()]
                 raw_events.append((m.group(1), params, eff, head))
     for ent, nm, ty, f in raw_fields:
+        marked = False
         if v.grammar == 2:      # 새 꼴은 타입 글의 빈칸 수를 가리지 않는다(one  of …). 옛 꼴은 지금처럼 읽는다
-            ty = " ".join(ty.split())
+            toks = ty.split()
+            marked = toks[-1:] == ["(changes)"]     # 부록: Name ":" Type [ "(changes)" ]. 표지는 타입의 끝에 둔다
+            ty = " ".join(toks[:-1] if marked else toks)
+            if not field_line_ok(nm, ty, f):    # 필드는 등록하고(뒤따르는 오류를 막음) 줄의 오류만 모은다
+                errs.errors.append(GoetheError("vocab-line", at_line(f), text=f, reason=part("vocab-line", "field")))
+                if ":" not in f:
+                    continue
         ent.fields.append((nm, field_kind(ty, v)))
         words = ty.split(",")[0].split()
         base = " ".join(ty.split(",")[0].replace("(changes)", " ").split())   # 부록: Name ":" Type [ "(changes)" ]
@@ -440,8 +469,10 @@ def parse_vocab(path, errs=None):
             v.bool_fields.add((ent.name, nm))      # 조건인 필드(새 꼴의 조건과 수의 자리, numeric.Units)
         elif base.startswith("one of") or (words and words[0] in v.enum_types):
             v.enum_fields.add((ent.name, nm))      # 열거인 필드(is one of 의 왼쪽, numeric.Units)
-        if v.grammar == 2 and "(changes)" in ty.split():   # 부록: Name ":" Type [ "(changes)" ]. 쓰는 곳은 범위의 bound
+        if marked:      # 쓰는 곳은 범위의 bound 다
             v.changes.add((ent.name, nm))
+        if v.grammar == 2 and words:
+            v.field_words[(ent.name, nm)] = words[0]
         if words and words[0] in v.types:
             v.field_types[(ent.name, nm)] = words[0]
         elif words and v.grammar == 2 and words[0] in UNBOUNDED and words[0] not in declared:
@@ -524,6 +555,26 @@ def head_kind(head, grammar):
                       reason=part("vocab-head", "record" if word == "record" else "unknown", word=word))
 
 
+def no_lines(b, kind, v, errs):
+    """새 꼴의 vocabulary 와 type 블록은 머리 한 줄이다. 그 아래의 줄을 말없이 버리지 않는다."""
+    if v.grammar == 2:
+        for l in b[1:]:
+            errs.errors.append(GoetheError("vocab-line", at_line(l), text=l, reason=part("vocab-line", "none", head=kind)))
+
+
+def field_line_ok(nm, ty, f):
+    """새 꼴의 필드 줄이 부록의 꼴(Name ":" Type)인가. 타입은 이름, yes or no, one of …, list of <이름> 이고, 한계 없는 수의
+    낱말(integer, Count 따위)은 뒤의 builtin 오류가 맡는다."""
+    if ":" not in f or not re.match(r"^\w+$", nm):
+        return False
+    words = ty.split()
+    if re.match(r"^\w+$", ty) or ty == "yes or no" or re.match(r"^list of \w+$", ty) or (words and words[0] in UNBOUNDED):
+        return True
+    if ty.startswith("one of "):
+        return all(re.match(r"^[\w.-]+$", x.strip()) for x in ty[len("one of "):].split(","))
+    return False
+
+
 def split_params(text, head):
     """새 꼴의 괄호 안 'p, q: T, …' → [(이름, 타입 글 또는 None)]. 타입은 쉼표 앞까지이고 낱말 사이의 빈칸은 하나로 본다.
     이름이 낱말이 아닌 인자는 그 머리의 해석 오류다."""
@@ -565,6 +616,11 @@ def event_values(event, raw, v, head):
             raise GoetheError("event-value", at_line(head), event=event, name=name, reason=part("event-value", "twice"))
         seen.add(name)
         if ty is None:
+            if v.names.lookups.get(name) is None:   # 이름만 적은 인자는 사건이 가리키는 엔티티다(5절)
+                raise GoetheError("event-value", at_line(head), event=event, name=name,
+                                  reason=part("event-value", "not-entity", name=name))
+            continue
+        if ty in v.broken_types:    # 선언이 틀린 타입은 그 선언의 오류만 낸다
             continue
         why = value_type_problem(ty, v)
         if why:
@@ -1233,12 +1289,28 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
                            grammar=f.grammar)
             if f.grammar == 2:
                 check_where(e, stmt_at(s, "examples", "expect"), f"examples {s['id']}")
+                for item in trace_items(s["text"][len("trace:"):]):     # 읽지 못하는 항목을 말없이 버리지 않는다
+                    if not re.match(r"^\w+\(\w+\)$", item):
+                        raise GoetheError("example-trace", stmt_at(s, "examples"), id=s["id"], item=item)
             f.examples.append({"id": s["id"], "trace": re.findall(r"(\w+)\((\w+)\)", s["text"]),
                                "expect": e, "expect_text": s["clauses"]["expect"], "line": s["line"],
                                "expect_line": s["clause_lines"].get("expect")})
     if own:
         errs.check()
     return f
+
+
+def trace_items(text):
+    """trace: 뒤의 글을 괄호 밖의 쉼표로 가른 항목들(새 꼴의 예시). 글이 비었으면 항목이 없다(시작 상태)."""
+    items, depth, cur = [], 0, ""
+    for ch in text:
+        depth += (ch == "(") - (ch == ")")
+        if ch == "," and depth == 0:
+            items.append(cur.strip())
+            cur = ""
+        else:
+            cur += ch
+    return items + [cur.strip()] if text.strip() else []
 
 
 def find_vocab(feature_path, name):

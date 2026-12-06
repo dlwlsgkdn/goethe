@@ -607,5 +607,85 @@ class ReviewFixes(Base):
         self.assertIn("is_paid", vocab.defines)
 
 
+class MutationFixes(Base):
+    """변이 검토가 찾은 것: 새 꼴의 어휘가 부록의 꼴 밖의 줄을 말없이 받거나 버리지 않는다. 옛 꼴은 지금 그대로다."""
+
+    def test_changes_after_an_inline_one_of(self):
+        """(changes) 는 타입 뒤의 표지다. one of 의 마지막 값에 붙지 않는다."""
+        f = (Files().edit("shop.goethe", "  state  : one of Idle, Collecting\n",
+                          "  state  : one of Idle, Collecting\n  mode   : one of Fast, Slow (changes)\n")
+             .edit("shop.world", "machine m1: price 1000", "machine m1: price 1000, mode Slow"))
+        vocab, _, _ = f.load()
+        self.assertIn(("Machine", "mode"), vocab.changes)
+        self.assertEqual(vocab.entities["Machine"].spec("mode"), ("enum", ["Fast", "Slow"]))
+
+    def test_junk_after_a_field_type(self):
+        for line in ("  credit : Won (changes), at most 5", "  credit : Won (changed)", "  credit : Won bogus words",
+                     "  credit : (changes) Won"):
+            errs = Files().edit("shop.goethe", "  credit : Won (changes)", line).errors()
+            self.assertIn("vocab-line", codes(errs), line)
+            self.assertIn("필드 줄은", [d for c, d in errs if c == "vocab-line"][0].message, line)
+
+    def test_a_line_that_is_not_a_field(self):
+        errs = Files().edit("shop.goethe", "  price  : Won\n", "  price  : Won\n  junk line here\n").errors()
+        self.assertEqual(codes(errs), ["vocab-line"])
+
+    def test_unknown_lines_under_an_event(self):
+        f = Files().edit("shop.goethe", "  effect: machine credit decreases by machine.credit",
+                         "  efect: machine credit decreases by machine.credit")
+        errs = f.errors()
+        self.assertEqual(codes(errs), ["vocab-line"])
+        self.assertIn("effect:", errs[0][1].message)
+
+    def test_lines_under_a_type_or_the_vocabulary(self):
+        for old, new in (("type Kind  is one of Cash, Card\n", "type Kind  is one of Cash, Card\n  stray: line\n"),
+                         ("owner: human  grammar: 2\n", "owner: human  grammar: 2\n  stray: line\n")):
+            self.assertEqual(codes(Files().edit("shop.goethe", old, new).errors()), ["vocab-line"], new)
+
+    def test_lines_before_the_body_of_a_define(self):
+        f = Files().edit("shop.goethe", "  is larger of (machine.credit - machine.price) and 0",
+                         "  note: x\n  is larger of (machine.credit - machine.price) and 0")
+        self.assertEqual(codes(f.errors()), ["vocab-line"])
+
+    def test_a_declaration_given_twice(self):
+        for extra in ("\nevent Insert(machine)\n", "\ntype Kind  is one of Cash\n",
+                      "\nentity Machine\n  other : Won\n", "\ndefine gap(left: Machine) : Won\n  is left.credit\n",
+                      "\ntype Coin  is one of A, B\n"):
+            errs = Files().add("shop.goethe", extra).errors()
+            self.assertEqual(codes(errs), ["vocab-head"], extra)
+            self.assertIn("이미 앞에 선언", errs[0][1].message, extra)
+
+    def test_an_entity_head_with_more_words(self):
+        errs = Files().edit("shop.goethe", "entity Machine\n", "entity Machine created by Insert, removed by Refund\n").errors()
+        self.assertEqual(codes(errs), ["vocab-head"])
+        self.assertIn("4단계", errs[0][1].message)
+        errs = Files().edit("shop.goethe", "entity Machine\n", "entity Machine extra\n").errors()
+        self.assertEqual(codes(errs), ["vocab-head"])
+
+    def test_a_bare_event_argument_is_an_entity(self):
+        for old, new in (("event Refund(machine)", "event Refund(Won)"),
+                         ("event Insert(machine, coin: Coin, kind: Kind)", "event Insert(machine, other, coin: Coin, kind: Kind)")):
+            errs = Files().edit("shop.goethe", old, new).errors()
+            self.assertEqual(codes(errs), ["event-value"], new)
+            self.assertIn("엔티티의 이름이 아닙니다", errs[0][1].message, new)
+
+    def test_a_trace_item_that_is_not_read(self):
+        """사건의 값을 싣는 trace 의 꼴은 아직 정해지지 않았다(17.2 의 먼저 정할 것). 새 꼴은 버리지 않고 알린다."""
+        for trace in ("Insert(m1, coin: 500), Insert(m1, coin: 500)", "Insert(coin: 500)", "Insert(m1) Insert(m1)"):
+            errs = Files().edit("till.goethe", "trace: Insert(m1), Insert(m1)", f"trace: {trace}").errors()
+            self.assertEqual(codes(errs), ["example-trace"], trace)
+
+    def test_old_form_traces_and_lines_are_as_before(self):
+        path = ReviewFixes.old_form(self, "\nevent Odd(order)\n  note: x\n")
+        vocab, _, _ = syntax.load(path)
+        self.assertIn("Odd", vocab.events)
+
+    def test_follow_on_errors_of_a_broken_type(self):
+        """선언이 틀린 타입은 그 선언의 오류만 낸다. 사건의 값과 values 가 '한계가 없다'거나 '수 타입이 아니다'라고 하지 않는다."""
+        f = Files().edit("shop.goethe", "type Coin  is integer KRW, one of 100, 500, 1000",
+                         "type Coin  is integer KRW, between 0 and 1000 inclusive, step 0")
+        self.assertEqual(codes(f.errors()), ["type-limit"])
+
+
 if __name__ == "__main__":
     unittest.main()
