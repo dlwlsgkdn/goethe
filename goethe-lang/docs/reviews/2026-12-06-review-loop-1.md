@@ -36,7 +36,7 @@ C-37의 다(어휘와 범위의 새 꼴)는 이 PR이 병합된 뒤에 열리므
 
 ## 3. 변이로 훑은 것과 남은 죽음
 
-발견 2~4를 고치며, 어휘(`commerce.goethe`, `library.goethe`, `wallet.goethe`), 가정과 진술(`place_order.goethe`, `refund_order.goethe`, `lend_book.goethe`, `vend.goethe`), 범위(`small.world`, `refund.world`, `library.world`)의 줄마다 변이(첫 낱말만 남김, 첫 빈칸을 붙임, 끝 낱말을 뺌, 기호에서 자름, 쉼표를 비움, 줄을 지움, 줄을 끼움)를 만들어 `check`를 돌렸습니다. 저장소 밖의 사본에서 했고 스크립트는 넣지 않았습니다. 같은 꼴(정규식의 `match`가 없음, 빈 `split`)의 죽음은 위의 넷(`event` 머리, `vocabulary` 머리, 정의의 `since`, opaque의 `emit`)이 전부였습니다. 줄을 바꾼 변이 5160개에서 내부 오류가 165개에서 FZ1_AFTER개로, 줄을 끼운 변이 9398개에서 810개에서 FZ2_AFTER개로 줄었습니다.
+발견 2~4를 고치며, 어휘(`commerce.goethe`, `library.goethe`, `wallet.goethe`), 가정과 진술(`place_order.goethe`, `refund_order.goethe`, `lend_book.goethe`, `vend.goethe`), 범위(`small.world`, `refund.world`, `library.world`)의 줄마다 변이(첫 낱말만 남김, 첫 빈칸을 붙임, 끝 낱말을 뺌, 기호에서 자름, 쉼표를 비움, 줄을 지움, 줄을 끼움)를 만들어 `check`를 돌렸습니다. 저장소 밖의 사본에서 했고 스크립트는 넣지 않았습니다. 같은 꼴(정규식의 `match`가 없음, 빈 `split`)의 죽음은 위의 넷(`event` 머리, `vocabulary` 머리, 정의의 `since`, opaque의 `emit`)이 전부였습니다. 줄을 바꾼 변이 5160개에서 내부 오류가 165개에서 49개(머리만 있는 `event` 줄 36, 아래의 다른 꼴 13)로, 줄을 끼운 변이 9398개에서 810개에서 144개(모두 머리만 있는 `event` 줄)로 줄었습니다.
 
 남은 것은 둘입니다. 하나는 같은 꼴 가운데 머리만 있는 `event` 줄(이름도 괄호도 없음)입니다. goethe-playground의 `press/test_press.py`(`test_a_checker_crash_is_a_build_error`)가 이 멈춤을 "검사기가 멈춘 어휘"의 본보기로 쓰고, 어휘를 읽다 멈추는 다른 입력은 이제 없으며, C 작업은 그 시험을 고치지 않으므로(작업 문서 §4의 C-28·C-31 절) 막지 않고 남겼습니다. 그 시험의 본보기를 다른 길(검사기가 멈추는 것을 흉내 내는 따위)로 바꾸는 PG 작업 뒤에 한 줄로 막을 수 있습니다(`syntax.py`의 그 줄에 주석). 처음 고침에서는 이것도 막았다가 `scripts/check.sh --full`에서 그 시험이 실패해 되돌렸습니다.
 
