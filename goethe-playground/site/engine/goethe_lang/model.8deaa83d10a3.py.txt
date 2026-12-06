@@ -161,6 +161,9 @@ class Model:
         # 사건의 효과가 바꾸는 필드의 칸. 주문 접수라면 재고마다의 reserved 다.
         self.dyn = [(k, i, f) for k, f in vocab.dynamic for i in world.ents.get(k, {})]
         self.didx = {d: j for j, d in enumerate(self.dyn)}
+        # 범위의 bound 줄이 줄인 위 한계 {칸: 한계}(결정 109). 넘는 갱신은 탐색이 범위의 끝으로 끊는다(결정 138, C-37 다)
+        bounds = getattr(world, "bounds", {})
+        self.bounds = {j: bounds[(k, f)] for j, (k, i, f) in enumerate(self.dyn) if (k, f) in bounds}
         self.constraints = [a["constraint"] for a in feat.assumptions if a["constraint"]] + feat.timers
         tracked = set(extra_tracked)
         for c in self.constraints:
@@ -328,7 +331,11 @@ class Model:
         if r is not None:
             raise r
 
-    def entities_for(self, param):
+    def entities_for(self, param, kind=None):
+        """매개변수 param 에 올 수 있는 범위의 개체들. kind 는 정의가 적은 매개변수의 엔티티다(C-37 다의 ptypes).
+        주지 않으면 지금처럼 대상의 변수이거나 이름이 엔티티의 소문자 이름일 때 그 엔티티다."""
+        if kind is not None:
+            return [(kind, i) for i in self.world.ents.get(kind, {})]
         if param == self.subj_var:
             return [self.ref(o) for o in self.order_ids]
         kind = self.vocab.names.lookups.get(param)

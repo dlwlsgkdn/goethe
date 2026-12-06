@@ -2,7 +2,7 @@
   "_about": "엔진과 작업실 자료의 이름과 해시, Pyodide 의 판. press/build.py 가 만든다. 손으로 고치지 않는다.",
   "brief": {
     "file": "brief.json",
-    "sha256": "835313e50c20268a68e3bda79a123a22d428daa4d057c3774af945edf26de51a"
+    "sha256": "891e2d4356eca20bdbeceba5b88a91632c27f98ba2fb0a4aa38963f77fdffc51"
   },
   "engine": {
     "bytes": 1732,
@@ -17,10 +17,10 @@
           "sha256": "e8f4f76abec74dae80af86700ba6435e7d3eeb6e4ef1bb0d808119f651d7bf38"
         },
         {
-          "bytes": 7423,
-          "file": "goethe_lang/check.800424cba62f.py.txt",
+          "bytes": 7606,
+          "file": "goethe_lang/check.3f31ea4a2fb6.py.txt",
           "name": "check.py",
-          "sha256": "800424cba62f4129c26f6a9237df815ceb84cc7f3552e2e7fae03514647f7e16"
+          "sha256": "3f31ea4a2fb67a2060b1e970eadba9d8fe84a3e1d1875933faa356bb730dd76f"
         },
         {
           "bytes": 7915,
@@ -53,16 +53,16 @@
           "sha256": "1ed7d616014978ce9fda6723e2e582ed53b2c44b1da70568e13f4d260d30b688"
         },
         {
-          "bytes": 20221,
-          "file": "goethe_lang/evidence.5d092398bff6.py.txt",
+          "bytes": 27474,
+          "file": "goethe_lang/evidence.dcd48e8d795b.py.txt",
           "name": "evidence.py",
-          "sha256": "5d092398bff688e37fb192f10409a2d52d5691e7790493a16d26072368d27b08"
+          "sha256": "dcd48e8d795b4aa09522ff8b115dade1c4c860c883c5bdf79952e82138abb172"
         },
         {
-          "bytes": 10648,
-          "file": "goethe_lang/explore.ab45a1bccf5b.py.txt",
+          "bytes": 12055,
+          "file": "goethe_lang/explore.50dd191ce0cd.py.txt",
           "name": "explore.py",
-          "sha256": "ab45a1bccf5b317069a94010f3816b99fbb0aab5184453f06b868023a7b1d1b6"
+          "sha256": "50dd191ce0cdc26029e74a95fc09da1fd5a9bbc60ac26ba64f88d2a22c1bdba3"
         },
         {
           "bytes": 19585,
@@ -89,10 +89,10 @@
           "sha256": "b465f62ec4c362b0acdbf4034836ece8463052b55c16dc4dc12fa23308be1420"
         },
         {
-          "bytes": 6924,
-          "file": "goethe_lang/ir.b0b78c50b8a0.py.txt",
+          "bytes": 7412,
+          "file": "goethe_lang/ir.a79a23e3e38c.py.txt",
           "name": "ir.py",
-          "sha256": "b0b78c50b8a0a1e5f8aa4c438af24197f55c9781695c7a30806452988cd3979c"
+          "sha256": "a79a23e3e38cf149ec7703becb12496cf8990432d6184e56ee928d28d50eb88a"
         },
         {
           "bytes": 6402,
@@ -107,10 +107,10 @@
           "sha256": "c6278b3487e86b3309a8694a8fbcf5eb9c9f676fc431c7a18005a0be84020645"
         },
         {
-          "bytes": 24561,
-          "file": "goethe_lang/model.c90ab9f9060b.py.txt",
+          "bytes": 25254,
+          "file": "goethe_lang/model.8deaa83d10a3.py.txt",
           "name": "model.py",
-          "sha256": "c90ab9f9060b1c9cfa6e7cbd010889e2a36db49287c2283677b6d69742dbbb3f"
+          "sha256": "8deaa83d10a3e979f8c1a93fa988e419b1ae76c28bce460efc3bf25cbe9d9aa5"
         },
         {
           "bytes": 11089,
@@ -119,10 +119,10 @@
           "sha256": "8e6a284f04ea8b37c23233aca44cf8e6219cd7fdec3ac5ca3c3dc5898a884638"
         },
         {
-          "bytes": 27333,
-          "file": "goethe_lang/numeric.916ab3f392fd.py.txt",
+          "bytes": 27602,
+          "file": "goethe_lang/numeric.d5e95a517140.py.txt",
           "name": "numeric.py",
-          "sha256": "916ab3f392fdc30b83499eab5cf2fc8aa7d64b6ae592fb5dafcbbfbdf65ea347"
+          "sha256": "d5e95a51714063f110a1310be9932998e1d67a801cea3bc4e41b8d174d2b9107"
         },
         {
           "bytes": 21701,
@@ -131,10 +131,10 @@
           "sha256": "0da5e20ac331b9748c7663cc7dd4fd651ea1fd225eed7be00c735677407611f6"
         },
         {
-          "bytes": 62121,
-          "file": "goethe_lang/registry.450ff1220348.py.txt",
+          "bytes": 68521,
+          "file": "goethe_lang/registry.ba0770a2eca5.py.txt",
           "name": "registry.py",
-          "sha256": "450ff1220348dd444062b338fd083ea0ba89b3a9cda8e86e7df6eb354028ac29"
+          "sha256": "ba0770a2eca59a32d6d1f09b093d7cf9f7f5ae27ec470cd01da04dc425baa1df"
         },
         {
           "bytes": 4745,
@@ -143,10 +143,10 @@
           "sha256": "d6d0b8ee73e645413faba236c8552a3fc500520528b5b42f6fba1e83260bbb51"
         },
         {
-          "bytes": 54313,
-          "file": "goethe_lang/syntax.da18e651796c.py.txt",
+          "bytes": 69053,
+          "file": "goethe_lang/syntax.5177114e65c7.py.txt",
           "name": "syntax.py",
-          "sha256": "da18e651796c74ddb2185e0d8b619496aa653f4cd3bbbde59a65ad0d990cd1e7"
+          "sha256": "5177114e65c706c248b105e3d2d4b0f0325013978ec94bf20b2db26647671c50"
         }
       ],
       "source": "goethe-lang/prototype/goethe_lang"

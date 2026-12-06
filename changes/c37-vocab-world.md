@@ -22,4 +22,4 @@ goethe 2 1단계(C-37)의 셋째 단위 "다. 어휘와 범위의 새 꼴"입니
 
 ## 모듈: goethe-playground (끝자리)
 
-`site/`를 다시 찍었습니다(goethe-lang의 C-37 다. 검사기 패키지의 여러 모듈과 `docs/guide-ai.md`의 §8 표가 바뀌어 엔진 사본, `engine/brief.json`, `guide-ai.html`이 바뀜). 기존 예시의 출력은 바뀌지 않았습니다.
+`site/`를 다시 찍었습니다(goethe-lang의 C-37 다. 검사기 패키지의 여덟 모듈과 `docs/guide-ai.md`의 §8 표가 바뀌어 엔진 사본, `engine/manifest.json`, `engine/brief.json`, `guide-ai.html`, 판권의 검사기 패키지 해시가 바뀜). 기존 예시의 출력은 바뀌지 않았습니다.

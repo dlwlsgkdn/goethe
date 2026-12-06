@@ -25,9 +25,11 @@ import tempfile
 
 from .check import run_check
 from .errors import GoetheError
+from .explore import explore
 from .ledger import (NO_LEDGER, approval_hash, approval_load, approval_path, approval_world, dry_run, file_hash,
                      hashes, ledger_load, ledger_path)
 from .lint import load
+from .model import Model
 from .monitor import run_monitor
 from .registry import diag, part
 from .result import add, failed, finish, new, warn
@@ -174,6 +176,133 @@ def _void(kind, at, why):
     return diag("monitored-void", at, reason=why)
 
 
+# ───────────────────────── 새 꼴의 단위가 기대는 것 (C-37 다) ─────────────────────────
+# 제안 문서 9절의 "이 단위가 기대는 것"의 꼴. 범위의 bound(축소, 결정 109), 범위의 끝(결정 138), 전수의 셋(입력의
+# 열거한 값, 상태의 도달한 값, 타입의 선언된 전체, 결정 107), 겹침·빈틈, 타입 한계, since(타입으로 확인, 결정 133;
+# 탐색으로 확인, 결정 111)를 적는다. 도달한 값은 다시 만든 checked 증거와 같은 실행(상태 상한)으로 탐색해 센다.
+# 경계와 검사기의 판은 아직 적지 않는다(남은 질문). 옛 꼴의 기능에는 이 절이 없다(결정 140).
+
+def reliance(vocab, feat, world, max_states):
+    """새 꼴의 기능이 기대는 것의 사전. max_states 가 None 이면(다시 만든 checked 증거가 없음) 탐색하지 않는다."""
+    rep = model = None
+    if max_states is not None:
+        model = Model(vocab, feat, world)
+        rep = explore(model, max_states)
+    out = {"explored": rep is not None,
+           "bounds": [{"field": f"{k}.{f}", "n": n} for (k, f), n in world.bounds.items()],
+           "scope_edges": [], "inputs": [], "states": [], "branches": [], "limits": {}, "since": []}
+    if rep is not None:
+        out["scope_edges"] = [{"field": f"{k}.{f}", "n": world.bounds[(k, f)], "count": c}
+                              for (k, f), (c, _, _) in sorted(rep["scope_edges"].items())]
+    for evn in feat.received:
+        for val in (vocab.events.get(evn) or {}).get("values", []):
+            out["inputs"].append({"event": evn, "name": val["name"], "type": val["type"],
+                                  "values": world.values.get(val["type"])})
+    if rep is not None:
+        for k, f in vocab.dynamic:
+            idx = [j for j, (k2, _, f2) in enumerate(model.dyn) if (k2, f2) == (k, f)]
+            if idx:
+                out["states"].append({"field": f"{k}.{f}",
+                                      "values": sorted({st[1][j] for st in rep["order"] for j in idx})})
+    cells = {}
+    for r in feat.rows:
+        if r.get("guard") is not None:
+            cells.setdefault((tuple(r["in"]), tuple(r["on"])), []).append(r["id"])
+    out["branches"] = [{"rows": ids} for ids in cells.values()]
+    declared = [nm for nm, d in vocab.defines.items() if d.get("basis") == "type"]
+    reached = [nm for nm, d in vocab.defines.items() if d.get("bounds") is not None and d.get("basis") != "type"]
+    fields = [f"{k}.{f}" for k, f in vocab.dynamic if (k, f) in vocab.field_types]
+    out["limits"] = {"declared": declared, "reached": reached, "fields": fields}
+    if declared:
+        out["since"].append({"places": ["정의 " + ", ".join(declared)], "refs": [], "how": "type"})
+    for nm, d in vocab.defines.items():
+        refs = since_refs_of(d["expr"])
+        if refs:
+            out["since"].append({"places": [f"정의 {nm}"], "refs": refs, "how": "explored"})
+    for evn, d in vocab.events.items():
+        refs = since_refs_of(d["effect"]["amount"]) if d.get("effect") else []
+        if refs:
+            out["since"].append({"places": [f"사건 {evn} 의 효과"], "refs": refs, "how": "explored"})
+    return out
+
+
+def since_refs_of(e):
+    """식 안의 since 근거들(나온 차례, 겹치지 않게)."""
+    out = []
+
+    def visit(x):
+        if isinstance(x, list):
+            for y in x:
+                visit(y)
+        elif isinstance(x, tuple):
+            if x[0] == "since":
+                out.extend(r for r in x[2] if r not in out)
+            for y in x[1:]:
+                visit(y)
+    visit(e)
+    return out
+
+
+def spread(values):
+    """도달한 값들을 짧게: 고르게 떨어지면 '0부터 1000까지 500 간격 3개', 여덟 개 이하면 그 값들, 아니면 양 끝과 개수."""
+    if len(values) == 1:
+        return str(values[0])
+    steps = {b - a for a, b in zip(values, values[1:])}
+    if len(steps) == 1:
+        return f"{values[0]}부터 {values[-1]}까지 {steps.pop()} 간격 {len(values)}개"
+    if len(values) <= 8:
+        return ", ".join(map(str, values))
+    return f"{values[0]}부터 {values[-1]}까지 {len(values)}개"
+
+
+LABELS = {"축소": "축소      ", "범위의 끝": "범위의 끝  ", "전수": "전수      ", "겹침·빈틈": "겹침·빈틈  ",
+          "타입 한계": "타입 한계  ", "since": "since     "}
+
+
+def print_reliance(rel):
+    print("\n이 단위가 기대는 것")
+    unexplored = "탐색하지 않음(다시 만든 checked 증거가 없음)"
+
+    def print_block(label, lines):
+        lines = lines or ["없음"]
+        print(f"  {LABELS[label]}{lines[0]}")
+        for ln in lines[1:]:
+            print(f"            {ln}")
+    print_block("축소", [f"bound {b['field']}: up to {b['n']}" for b in rel["bounds"]])
+    if rel["explored"]:
+        print_block("범위의 끝", [f"{e['field']}: bound {e['n']} 을(를) 넘는 갱신 {e['count']}곳에서 탐색을 끊음"
+                         for e in rel["scope_edges"]])
+    else:
+        print_block("범위의 끝", [unexplored])
+    lines = []
+    for i in rel["inputs"]:
+        vals = ", ".join(map(str, i["values"])) if i["values"] is not None else "없음"
+        lines.append(f"입력 {i['event']}.{i['name']}: 열거한 값 {vals} (이 값을 읽는 식이 아직 없어 탐색은 값마다 가르지 않음)")
+    if rel["explored"]:
+        lines += [f"상태 {s['field']}: 도달한 값 {spread(s['values'])}" for s in rel["states"]]
+    elif rel["limits"]["fields"]:
+        lines.append(f"상태: {unexplored}")
+    print_block("전수", lines)
+    where = "도달한 값에서" if rel["explored"] else unexplored
+    print_block("겹침·빈틈", [f"{'·'.join('#' + r for r in b['rows'])}: {where}" for b in rel["branches"]])
+    lim, lines = rel["limits"], []
+    if lim["declared"]:
+        lines.append(f"정의 {', '.join(lim['declared'])}: 선언된 전체에서(타입으로 확인)")
+    if lim["reached"]:
+        lines.append(f"정의 {', '.join(lim['reached'])}: {where}")
+    if lim["fields"]:
+        lines.append(f"필드 {', '.join(lim['fields'])}: {where}")
+    print_block("타입 한계", lines)
+    lines = []
+    for s in rel["since"]:
+        if s["how"] == "type":
+            lines.append(f"{', '.join(s['places'])}: 타입으로 확인")
+        else:
+            how = "탐색으로 확인(도달한 값에서)" if rel["explored"] else "확인하지 않음"
+            lines.append(f"{', '.join(s['places'])}: 근거 {', '.join(s['refs'])}, {how}")
+    print_block("since", lines)
+
+
 # ───────────────────────── 명령: audit ─────────────────────────
 
 def run_audit(args):
@@ -281,6 +410,13 @@ def run_audit(args):
         "delegated": [d["id"] for d in feat.delegated], "outside": [d["id"] for d in feat.outside],
         "handed": [{"row": i, "feature": h} for i, h in handed],
         "given": [{"statement": i["id"], "given": i["given"]} for i in feat.invariants if i["given"]]}
+    if vocab.grammar == 2:      # 새 꼴의 단위가 기대는 것(9절, C-37 다). 탐색은 다시 만든 checked 와 같은 상한으로 한다
+        run = entry.get("checked_run") if not stale else None
+        max_states = run.get("max_states") if isinstance(run, dict) and "checked" in res["verified"] else None
+        try:
+            res["reliance"] = reliance(vocab, feat, world, max_states)
+        except GoetheError as e:
+            return failed(res, e)
     res["approved"] = approved
     res["unapproved"] = res["unbound"] = res["approval_stale"] = None
     apath = rel(approval_path(args.feature))
@@ -328,6 +464,8 @@ def print_audit(res):
           + ", ".join(f"#{h['row']} → {h['feature']}" for h in tr["handed"]))
     print(f"  이 기능 밖의 문장에 기댄 것 {len(tr['given'])}개 (확인하지 않음): "
           + ", ".join(f"{g['statement']} given {g['given']}" for g in tr["given"]))
+    if "reliance" in res:
+        print_reliance(res["reliance"])
     for key in ("unapproved", "unbound", "approval_stale"):
         if res[key]:
             print(f"\n  {res[key]['label']}  {res[key]['message']}")

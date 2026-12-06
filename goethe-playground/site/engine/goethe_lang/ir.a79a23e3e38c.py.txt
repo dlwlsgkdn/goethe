@@ -84,6 +84,8 @@ class Vocab:
         self.grammar, self.types, self.field_types, self.bool_fields = 1, {}, {}, set()
         # 새 꼴의 이름 붙은 조건·열거 타입(type Flag is yes or no, type Phase is one of …)과 열거인 필드(C-37 나)
         self.bool_types, self.enum_types, self.enum_fields = set(), {}, set()
+        # 새 꼴의 (changes) 필드 {(엔티티, 필드)}(C-37 다). 지금 쓰는 곳은 범위의 bound 다
+        self.changes = set()
 
 
 # 기능 파일 하나. syntax.parse_feature 가 속성을 채운다.
@@ -100,9 +102,12 @@ class Feature:
 # fields 와 items 는 범위 파일에 적힌 그대로이고, 적지 않은 필드의 값은 model 이 정한다.
 # orders 는 {생애 주기 대상의 이름: 목록 항목}, stocks 는 {재고: on_hand} 이다(예전 꼴. 구현의 접점과 check 의 머리줄이 쓴다).
 # path 는 syntax.load 가 붙인다.
+# values 는 새 꼴의 들어올 값 {타입: [값…]}, bounds 는 bound 줄 {(엔티티, 필드): 위 한계}다(C-37 다, 12절).
+# value_lines 와 bound_lines 는 그 줄의 번호다(두 번 적은 줄을 가리고, 범위의 끝을 bound 줄에 단다).
 class World:
     def __init__(self):
         self.name, self.stocks, self.orders, self.ents = None, {}, {}, {}
+        self.values, self.bounds, self.bound_lines, self.value_lines = {}, {}, {}, {}
 
 
 def walk(e):
