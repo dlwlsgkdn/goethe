@@ -30,16 +30,21 @@ def ev(e, env, v):
             return v.m.ref(n)
         if n in v.m.enums or n in v.m.inames:
             return n
+        if n in ("yes", "no") and v.m.vocab.grammar == 2:    # 새 꼴의 예·아니오 값의 이름(C-42, 결정 161)
+            return n
         raise GoetheError("unknown-name", name=n)
     if k == "field":
         return v.m.field(v.st, ev(e[1], env, v), e[2])
     if k == "bin":
         a, b = ev(e[2], env, v), ev(e[3], env, v)
-        if e[1] == "+":
-            return a + b
-        if a - b < 0 and v.m.vocab.grammar == 1:   # 새 꼴의 중간값에는 한계가 없다(결정 110)
-            raise WDViolation("subtraction", a=a, b=b)
-        return a - b
+        try:
+            if e[1] == "+":
+                return a + b
+            if a - b < 0 and v.m.vocab.grammar == 1:   # 새 꼴의 중간값에는 한계가 없다(결정 110)
+                raise WDViolation("subtraction", a=a, b=b)
+            return a - b
+        except TypeError:
+            raise mismatch(e[1], a, b) from None
     if k in NEW_NODES:
         return ev_new(e, env, v)
     if k == "cmp":
@@ -49,7 +54,10 @@ def ev(e, env, v):
             return a == b
         if op == "is not":        # 새 꼴의 비교(C-37 나)
             return a != b
-        return {"at least": a >= b, "at most": a <= b, "more than": a > b, "less than": a < b}[op]
+        try:
+            return {"at least": a >= b, "at most": a <= b, "more than": a > b, "less than": a < b}[op]
+        except TypeError:
+            raise mismatch(op, a, b) from None
     if k == "oneof":
         return ev(e[1], env, v) in e[2]
     if k == "not":
@@ -63,7 +71,10 @@ def ev(e, env, v):
         return bool(ev(e[1], env, v)) == bool(ev(e[2], env, v))
     if k == "between":
         x, lo, hi = ev(e[1], env, v), ev(e[2], env, v), ev(e[3], env, v)
-        return (lo <= x if e[4] else lo < x) and (x <= hi if e[5] else x < hi)
+        try:
+            return (lo <= x if e[4] else lo < x) and (x <= hi if e[5] else x < hi)
+        except TypeError:
+            raise mismatch("between", x, lo, hi) from None
     if k in ("forall", "forsome"):
         items = v.m.coll(v.st, e[2], env, v)
         f = all if k == "forall" else any
@@ -76,7 +87,11 @@ def ev(e, env, v):
         for x in v.m.coll(v.st, e[3], env, v):
             env2 = {**env, e[2]: x}
             if e[4] is None or ev(e[4], env2, v):
-                total += ev(e[1], env2, v)
+                x = ev(e[1], env2, v)
+                try:
+                    total += x
+                except TypeError:
+                    raise mismatch("sum of", total, x) from None
         return total
     if k == "lookup":
         return v.m.lookup(e[1], ev(e[2], env, v))
@@ -85,13 +100,41 @@ def ev(e, env, v):
         if d is None:
             raise GoetheError("unknown-define", name=e[1])
         args = [ev(a, env, v) for a in e[2]]
+        # 같은 인자로 부르는 중인 정의를 다시 부르면 값이 정해지지 않는다(C-42, 평가 반복 2바퀴의 오류 5). 새 꼴은 읽을 때
+        # define-cycle 로 막는다(C-37 다). 옛 꼴은 읽을 때 막지 않고(쓰지 않는 정의의 판정을 바꾸지 않게) 부를 때 알린다.
+        # 예전에는 RecursionError 로 멈췄다
+        key, calling = (e[1], tuple(args)), v.m.calling
+        if key in calling:
+            path = [n for n, _ in calling[calling.index(key):]] + [e[1]]
+            raise v.m.place(GoetheError("define-cycle", name=e[1], path=" → ".join(path)), v.m.define_at(d))
+        calling.append(key)
         try:
             out = ev(d["expr"], dict(zip(d["params"], args)), v)
         except GoetheError as err:     # 정의의 본문에서 난 오류는 어휘의 그 정의에 자리를 둔다(발견 13)
             raise v.m.place(err, v.m.define_at(d))
+        finally:
+            calling.pop()
         check_stored(d, e[1], out)
         return out
     raise GoetheError("bad-node", node=k)
+
+
+def mismatch(op, *values):
+    """값의 셈에서 난 TypeError 를 오류 한 줄로 바꾼다(C-42, 평가 반복 2바퀴의 오류 2). 옛 꼴의 식은 종류를 미리 보지
+    않아(새 꼴은 numeric.Units 가 미리 봄) 수와 글, 수와 목록의 항목을 견주면 탐색 중에 TypeError 가 났다.
+    옛 꼴의 식에 타입 규칙을 새로 두지 않고, 셈하지 못한 그 자리만 알린다."""
+    return GoetheError("value-kind", op=op, values=", ".join(show_value(x) for x in values))
+
+
+def show_value(x):
+    """진단에 싣는 값의 글. 수는 그대로, 개체는 '<엔티티> <이름>', 목록의 항목은 '<주인> 의 <필드> 의 n번째 항목'."""
+    if isinstance(x, bool):
+        return "yes" if x else "no"
+    if isinstance(x, tuple) and x and x[0] == ITEM:
+        return f"{show_value(x[1])} 의 {x[2]} 의 {x[3] + 1}번째 항목"
+    if isinstance(x, tuple) and len(x) == 2:
+        return f"{x[0]} {x[1]}"
+    return str(x)
 
 
 # 새 꼴(grammar: 2)의 산술(C-37 나). 나눗셈은 정확한 분수로 셈한 뒤 방향대로 단위의 배수로 맞춘다(10절).
@@ -149,6 +192,7 @@ class Model:
         식의 글이 들어가므로 뜻이 같은 식만 나눈다."""
         self.vocab, self.f, self.world, self.enums = vocab, feat, world, vocab.enums
         self.memo, self._ekeys, self._elem, self._cidx = memo, {}, {}, {}
+        self.calling = []       # 부르는 중인 (정의, 인자)들. 자기를 다시 부르는 정의를 알린다(ev 의 call)
         self.subject, self.state_field, self.subj_var = vocab.subject, vocab.state_field, vocab.subject_var
         self.order_ids = list(world.orders)          # 생애 주기 대상의 인스턴스 (주문 접수라면 주문)
         self.oidx = {o: i for i, o in enumerate(self.order_ids)}
