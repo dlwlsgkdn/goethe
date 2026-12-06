@@ -72,11 +72,15 @@ def instance_env(vocab, feat, world=None):
     return out
 
 
-def effect_env(vocab, d, inst):
-    """사건의 효과의 환경. 첫 인자는 대상이고(core.expand_emit), 나머지 인자(per line 의 줄 따위)는 알 수 없다."""
+def effect_env(vocab, d, inst, by_name=False):
+    """사건의 효과의 환경. 6칸 행은 첫 인자가 대상이고(core.expand_emit), 나머지 인자(per line 의 줄 따위)는 알 수 없다.
+    새 꼴의 표(by_name)는 인자를 이름이 가리키는 엔티티로 묶고 사건의 값을 그 타입으로 둔다(결정 113)."""
     env = dict(inst, **{p: None for p in d["params"]})
     env[vocab.subject_var] = vocab.subject
-    if d["params"]:
+    if by_name:
+        env.update({p: vocab.names.lookups.get(p) for p in d["params"]})
+        env.update({x["name"]: (VALUE_OF, x["type"]) for x in d.get("values", [])})
+    elif d["params"]:
         env[d["params"][0]] = vocab.subject
     return env
 
@@ -100,7 +104,7 @@ def places(vocab, feat, world=None):
     for evn, d in vocab.events.items():
         eff = d["effect"]
         if eff:
-            env = effect_env(vocab, d, inst)
+            env = effect_env(vocab, d, inst, getattr(feat, "new_table", False))
             out.append(((eff, "amount"), env, dict(vat, line=getattr(eff["text"], "no", None)), f"사건 {evn} 의 효과"))
     subj = dict(inst, **{vocab.subject_var: vocab.subject})
     table = getattr(feat, "table", "lifecycle")
@@ -207,7 +211,7 @@ def check_new_form(vocab, feat, world):
         if eff and eff.get("kind"):
             ty = vocab.types.get(vocab.field_types.get((eff["kind"], eff["field"])))
             want = ty.unit if ty else None
-            env = effect_env(vocab, d, instance_env(vocab, feat))
+            env = effect_env(vocab, d, instance_env(vocab, feat), getattr(feat, "new_table", False))
             at = {"file": rel(vocab.path), "role": "vocabulary", "line": getattr(eff["text"], "no", None)}
             attempt(Units(vocab, at).store, eff["amount"], env, want, f"{eff['kind']}.{eff['field']}")
     return errors
@@ -618,11 +622,16 @@ def show(e):
 def basis_problems(feat, vocab, ids, core=None):
     """새 꼴의 근거의 문제(진단의 사전 목록). ids 는 이 기능의 문장 번호들이다. core 는 펼친 꼴(core.expand)이다."""
     out = []
-    rows = {r["id"]: r for r in feat.rows if r.get("form") == 2 and r["kind"] == "transition"}
+    rows = [r for r in feat.rows if r.get("form") == 2 and r["kind"] == "transition"]
+    # 식이 적힌 곳(holder)마다 그 행. 번호가 같은 행이 여럿이어도 행마다 따로 본다(번호는 lint 가 주의로만 알림. 독립 검토)
+    owner = {}
+    for r in rows:
+        for x in [r] + r["does"] + [a for s in r["sends"] for a in s["args"]]:
+            owner[id(x)] = r
     for (holder, key), env, at, who in places(vocab, feat):
         in_vocab = at["role"] == "vocabulary"
         e = holder[key]
-        row = rows.get(at.get("row")) if at["role"] == "feature" else None
+        row = owner.get(id(holder)) if at["role"] == "feature" else None
         for refs in since_refs(e):
             for ref in refs:
                 if ref == "guard":
@@ -643,7 +652,7 @@ def basis_problems(feat, vocab, ids, core=None):
                         out.append(diag("since-unknown", at, where=who, ref=ref))
         for div in divisors_without_basis(e, env, vocab):
             out.append(diag("no-basis", at, where=who, reason=part("no-basis", "divisor", text=show(div))))
-    for r in rows.values():
+    for r in rows:
         out += row_basis(vocab, feat, r)
     for nm, d in vocab.defines.items():
         ty = d.get("bounds")
@@ -668,7 +677,7 @@ def new_range(field_range, op, amount):
     return (field_range[0] - amount[1], field_range[1] - amount[0])
 
 
-def row_basis(vocab, feat, r):
+def row_basis(vocab, feat, r, verdict=None):
     """새 꼴의 행이 담는 값의 근거(결정 169). since 가 있으면 탐색이 보고, 없으면 담는 자리의 타입으로 확인되어야 한다
     (구간 산술, 결정 133). does 의 새 값과 내보낸 사건의 수 값을 보고, 조건 없는 행(any)이 내보내는 사건의 효과도
     타입으로 확인되어야 한다(효과의 근거는 내보내는 행의 when 이다)."""
@@ -677,9 +686,12 @@ def row_basis(vocab, feat, r):
     who = f"{table} #{r['id']}"
     env = value_env(vocab, r)
     out = []
+    verdict = {} if verdict is None else verdict    # 담는 자리(id)마다 타입으로 확인되었는가. audit 의 since 줄이 쓴다
 
-    def check(what, ty, rng):
-        if ty is None or (rng is not None and ty.lo <= rng[0] and rng[1] <= ty.hi):
+    def check(what, ty, rng, obj):
+        ok = ty is None or (rng is not None and ty.lo <= rng[0] and rng[1] <= ty.hi)
+        verdict[id(obj)] = ok and ty is not None
+        if ok:
             return
         shown = f"{rng[0]}~{rng[1]}" if rng else part("no-basis", "unknown-range")
         out.append(diag("no-basis", at, where=who, reason=part("no-basis", "row", what=what, type=ty.name, lo=ty.lo,
@@ -689,14 +701,15 @@ def row_basis(vocab, feat, r):
             continue
         ty = vocab.types.get(vocab.field_types.get((vocab.subject, u["field"])))
         amount = None if u["foreach"] else interval(u["amount"], env, vocab)    # 원소마다 더하면 그 수를 모른다
-        check(f"does 의 {vocab.subject}.{u['field']}", ty, new_range((ty.lo, ty.hi) if ty else None, u["op"], amount))
+        check(f"does 의 {vocab.subject}.{u['field']}", ty, new_range((ty.lo, ty.hi) if ty else None, u["op"], amount),
+              u)
     for s in r["sends"]:
         inner = loop_env(vocab, s["foreach"], env)
         for a in s.get("values", []):
             if has_since(a["expr"]) or value_kind(a["type"], vocab) is not None:
                 continue
             check(f"내보내는 사건 {s['event']} 의 값 {a['name']}", vocab.types.get(a["type"]),
-                  interval(a["expr"], inner, vocab))
+                  interval(a["expr"], inner, vocab), a)
         d = vocab.events.get(s["event"]) or {}
         eff = d.get("effect")
         if r["guard"] is not None or not eff or not eff.get("kind"):
@@ -707,7 +720,9 @@ def row_basis(vocab, feat, r):
         eenv.update({x["name"]: (VALUE_OF, x["type"]) for x in d.get("values", [])})
         rng = new_range((ty.lo, ty.hi) if ty else None, "+" if eff["sign"] > 0 else "-",
                         interval(eff["amount"], eenv, vocab))
-        if ty is None or (rng is not None and ty.lo <= rng[0] and rng[1] <= ty.hi):
+        ok = ty is None or (rng is not None and ty.lo <= rng[0] and rng[1] <= ty.hi)
+        verdict[("effect", s["event"])] = verdict.get(("effect", s["event"]), True) and ok
+        if ok:
             continue
         shown = f"{rng[0]}~{rng[1]}" if rng else part("no-basis", "unknown-range")
         out.append(diag("no-basis", at, where=who, reason=part("no-basis", "effect-any", event=s["event"],

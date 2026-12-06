@@ -169,7 +169,9 @@ def compare(model, r, got, obs, cache=None):
         if any(obs.get(k) != dyn[k] for k in other):
             return fields(other)
         return None
-    exp = dict(dyn, **{f"{model.subject}.{model.state_field}": states})
+    exp = dict(dyn)
+    if model.state_field is not None:   # reactions 표(상태 없는 feature)에는 상태 필드가 없다(독립 검토)
+        exp[f"{model.subject}.{model.state_field}"] = states
     if any(obs.get(k) != v for k, v in exp.items()):
         return fields(sorted(exp))
     return None

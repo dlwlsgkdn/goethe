@@ -268,6 +268,10 @@ def check_rows(vocab, feat):
         # for every 는 모음을 돈다. 수 따위를 돌면 탐색이 멈추므로 읽을 때 알린다(독립 검토 4). 이름의 오류가 난 모음은 넘긴다
         for item in r["does"] + r["sends"]:
             fe = item["foreach"]
+            if fe and (fe[0] == var or fe[0] in common):     # 대상이나 받은 값을 가리면 갱신의 대상과 양이 갈린다(독립 검토)
+                errors.append(GoetheError("row-name", where, place=f"{table} #{r['id']}", name=fe[0],
+                                          reason=part("row-name", "shadow", name=fe[0])))
+                continue
             if (fe and all(n in allowed for n in free_names(fe[1], set()))
                     and Units(vocab, None).coll_entity(fe[1], {var: subj}) is None):
                 errors.append(GoetheError("row-form", where, place=f"{table} #{r['id']}",
@@ -353,9 +357,15 @@ def check_example(vocab, feat, x, fat):
     where = dict(fat, section="examples", statement=x["id"], line=x.get("line"))
     for item, raw in zip(x["trace"], x.get("trace_text", [])):
         evn = item[0]
-        args = dict(getattr(item, "args", ()))
+        pairs = getattr(item, "args", ())
+        args = dict(pairs)
         decl = event_values(vocab, evn)
         need = feat.reads.get(evn, [])
+        twice = [n for i, (n, _) in enumerate(pairs) if n in [m for m, _ in pairs[:i]]]
+        if twice:       # 같은 값을 두 번 적으면 앞의 값을 말없이 버리지 않는다(독립 검토)
+            out.append(GoetheError("example-trace", where, id=x["id"], item=raw,
+                                   reason=part("example-trace", "twice", name=twice[0])))
+            break
 
         def bad():
             out.append(GoetheError("example-trace", where, id=x["id"], item=raw,
@@ -386,7 +396,7 @@ def parse_trace_item(item):
     if m is None:
         return None
     args = []
-    for piece in [x for x in m.group(3).split(",") if x.strip()]:
+    for piece in m.group(3).split(",")[1:]:     # 빈 조각('Insert(m1, )')은 읽지 못한 것이다(독립 검토)
         mv = VALUE_ITEM.match(piece)
         if mv is None:
             return None

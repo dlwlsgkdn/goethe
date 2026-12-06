@@ -39,6 +39,8 @@ SETS = {
     "light": ("light.goethe", "cycle_table.goethe", "light.world"),
     "tally": ("tally.goethe", "tally_table.goethe", "tally.world"),
     "pantry": ("pantry.goethe", "pick_table.goethe", "pantry.world"),
+    "basis": ("vending.goethe", "basis_rows.goethe", "vending.world"),
+    "till": ("shop.goethe", "till.goethe", "shop.world"),       # 다의 6칸 행(옛 꼴의 판정을 지킴)
 }
 
 
@@ -111,7 +113,7 @@ class NewRowsAreRead(unittest.TestCase):
         self.assertIsNone(three.cond.guard)      # any 는 조건이 없는 행이다
 
     def test_the_new_examples_pass_check(self):
-        for which in SETS:
+        for which in ("vend", "counter", "light", "tally", "pantry"):     # basis 는 일부러 근거가 없는 행을 둔다
             with self.subTest(which):
                 self.assertEqual(Files(which).problems(), [])
 
@@ -452,6 +454,128 @@ class NotYetCompared(unittest.TestCase):
 
     def test_features_without_values_are_compared(self):
         self.assertIsNone(self.refusal("light"))
+
+
+class SecondReview(unittest.TestCase):
+    """PR을 올리기 전의 둘째 독립 검토(여러 검토자)가 찾은 것."""
+
+    def test_effect_arguments_are_bound_by_name(self):
+        """새 꼴의 표에서 효과의 인자는 이름이 가리키는 엔티티다. 예전에는 차례로 묶어 'Noted(stock)' 의 stock 이
+        대상(Order)이 되어 탐색이 KeyError 로 멈추거나 effect-target 오류가 났다."""
+        f = Files("pantry").edit("vocab", "event Placed(order, count: Qty)",
+                                 "event Placed(order, count: Qty)\nevent Noted(stock)\n  effect: stock reserved increases by 1")
+        f.edit("feature", "for every line in order.lines: Reserved(line: line)",
+               "for every line in order.lines: Noted(stock: stock of line.sku)")
+        f.edit("feature", "emitted  : Reserved, Placed", "emitted  : Noted, Placed")
+        vocab, feat, world = f.load()
+        m = Model(vocab, feat, world)
+        r = safe_step(m, m.initial(), "Place", "o1")
+        self.assertEqual(m.observe(r.st)[1]["Stock.reserved"], {"A": 1, "B": 1})
+
+    def test_a_loop_variable_does_not_shadow_the_subject(self):
+        """for every 의 변수가 대상의 이름을 가리면 갱신의 대상은 대상, 양은 원소로 갈렸다. 이제 row-name 의 shadow 다."""
+        errs = Files().edit("feature", "| machine.credit increases by coin since guard |",
+                            "| for every machine in machines: machine.credit increases by 1 since guard |").errors()
+        self.assertEqual(codes(errs), ["row-name"])
+        self.assertIn("이미 묶인", reason(errs))
+
+    def test_a_trace_value_is_written_once(self):
+        """trace 의 한 걸음에 같은 값을 두 번 적으면 앞의 값을 말없이 버리지 않고 example-trace 의 twice 다."""
+        errs = Files().edit("feature", "E1  trace: Insert(m1, coin: 1000),", "E1  trace: Insert(m1, coin: 1000, coin: 100),").errors()
+        self.assertEqual(codes(errs), ["example-trace"])
+        self.assertIn("두 번", reason(errs))
+
+    def test_rows_with_the_same_number_are_each_given_a_basis(self):
+        """번호가 같은 새 꼴의 행이 여럿이어도 행마다 근거를 본다. 예전에는 마지막 행만 보아 앞의 행의 no-basis 가 빠졌다."""
+        f = Files().edit("feature", "ChangeGiven(amount: machine.credit)    ", "ChangeGiven(amount: machine.credit times 3)")
+        f.edit("feature", "  | 4 | Idle             | Refund | ignored |",
+               "  | 3 | Idle             | Refund | any    | Idle | machine.credit becomes 0 | nothing |")
+        vocab, feat, _ = f.load()
+        self.assertIn("no-basis", [p["code"] for p in closure(feat, vocab)])
+
+    def test_audit_claims_type_only_for_confirmed_stores(self):
+        """audit 의 since 줄은 구간 산술이 확인한 담는 자리만 '타입으로 확인'이라 한다. 예전에는 since 가 없으면 모두였다."""
+        from goethe_lang.evidence import row_since
+        vocab, feat, _ = Files("basis").load()
+        got = {p: x["how"] for x in row_since(vocab, feat) for p in x["places"]}
+        self.assertEqual(got["lifecycle #1 의 credit"], "unbased")
+        self.assertEqual(got["lifecycle #2 의 credit"], "type")
+
+    def test_an_empty_value_piece_is_not_read_in_old_rows(self):
+        """6칸 행의 기능에서 'Insert(m1, )' 는 a4d00f9 처럼 읽지 못한 항목이다(예전에는 Insert(m1) 로 읽어 통과했다)."""
+        errs = Files("till").edit("feature", "E1  trace: Insert(m1), Insert(m1)", "E1  trace: Insert(m1, ), Insert(m1)").errors()
+        self.assertEqual(codes(errs), ["example-trace"])
+
+    def test_old_rows_are_told_the_form_they_accept(self):
+        """6칸 행의 기능에서 읽지 못한 항목은 그 기능이 받는 꼴(값이 없는 꼴)을 알린다. 값을 싣는 꼴을 권하지 않는다."""
+        errs = Files("till").edit("feature", "E1  trace: Insert(m1), Insert(m1)", "E1  trace: Insert m1, Insert(m1)").errors()
+        self.assertEqual(codes(errs), ["example-trace"])
+        self.assertIn("7칸 행의 표와 reactions 표에서만", reason(errs))
+
+    def test_the_scenario_shows_fields_changed_by_an_effect(self):
+        """행별 시나리오는 내보낸 사건의 어휘 효과가 바꾼 대상 자신의 필드도 적는다(8절의 "바뀐 필드마다").
+        예전에는 does 가 바꾼 필드만 적어 credit 이 0 → 500 으로 바뀌어도 보이지 않았다."""
+        f = Files("till").edit("feature", "| when                                            | next       | emits         |",
+                               "| when                                            | next       | does    | emits           |")
+        f.edit("feature", "| Collecting | CreditAdded   |", "| Collecting | nothing | CreditAdded()   |")
+        f.edit("feature", "| Collecting | nothing       |", "| Collecting | nothing | nothing         |")
+        f.edit("feature", "| always                                          | Idle       | CreditCleared |",
+               "| any                                             | Idle       | nothing | CreditCleared() |")
+        vocab, feat, world = f.load()
+        m = Model(vocab, feat, world)
+        tr, pre, r, o = explore(m)["reached"]["1"]
+        self.assertEqual(describe(m, pre, r, o), "m1: Idle → Collecting, credit 0 → 500, emits CreditAdded(m1)  (lifecycle #1)")
+
+    def test_diff_reports_an_old_example_without_a_value_the_new_table_reads(self):
+        """이전 예시가 새 표가 읽는 받은 사건의 값을 싣지 않으면 diff 는 그 예시의 충돌로 알린다. 예전에는 새 표의 '알 수 없는
+        이름' 으로 멈추고 판정 줄에서 KeyError(Traceback)가 났다."""
+        new = Files().texts
+        head, rest = new["feature"].split("always\n", 1)
+        old = head.replace("coin", "500") + "always\n" + rest[:rest.index("examples\n")]
+        old += "examples\n  E1  trace: Insert(m1)\n      expect: m1.credit equals 500\n"
+        files = {"vending.goethe": new["vocab"], "old.goethe": old, "new.goethe": new["feature"], "w.world": new["world"]}
+        code, out = cli(files, "diff", "old.goethe", "new.goethe", "--world", "w.world")
+        self.assertNotIn("Traceback", out)
+        self.assertIn("충돌  E1  Insert(m1)", out)
+        self.assertIn("판정: 동작 또는 보증이 달라졌습니다", out)
+        self.assertEqual(code, 1)
+
+    def test_impl_of_a_reactions_feature_has_no_state_field(self):
+        """reactions 표(상태 없는 feature)의 test --impl 은 상태 필드를 요구하지 않는다. 예전에는 'Bell.None' 이라는 없는
+        필드를 요구해 맞는 구현도 늘 실패했다."""
+        files = {
+            "bell.goethe": "vocabulary Bell                               owner: human  grammar: 2\n\n"
+                           "entity Bell\n  name : Text\n\nevent Ring(bell)\nevent Rang(bell)\n",
+            "ringer.goethe": "feature Ringer                                uses Bell  grammar: 2\nunapproved\n\n"
+                             "assumes\n  none\n\nobserves\n  received : Ring\n  emitted  : Rang\n  state    : none\n\n"
+                             "reactions Bell\n  | # | on   | when | does    | emits  |\n  | 1 | Ring | any  | nothing | Rang() |\n"
+                             "  requires checked\n\nalways\n"
+                             "  I1  for every bell in bells: (count of Rang(bell)) at most (count of Ring(bell))\n"
+                             "      requires checked\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\n"
+                             "outside\n  none\n",
+            "w.world": "world bell\n  bell b1: name x\n",
+            "impl.py": "class Service:\n    def __init__(self, world):\n        pass\n"
+                       "    def observe(self):\n        return {}\n"
+                       "    def handle(self, event, bid):\n        return [('Rang', bid)] if event == 'Ring' else []\n",
+        }
+        code, out = cli(files, "test", "ringer.goethe", "--impl", "impl.py", "--world", "w.world")
+        self.assertNotIn("None", out)
+        self.assertEqual(code, 0, out)
+
+
+def cli(files, *argv):
+    """파일을 임시 폴더에 두고 검사기의 명령 하나를 돌린다(종료 코드, 표준 출력과 표준 오류)."""
+    import subprocess
+    d = tempfile.mkdtemp(prefix="goethe-c37-tables-cli-")
+    try:
+        for name, t in files.items():
+            with open(os.path.join(d, name), "w", encoding="utf-8") as fh:
+                fh.write(t)
+        p = subprocess.run([sys.executable, os.path.join(conformance.PROTOTYPE, "goethe.py")] + list(argv),
+                           cwd=d, capture_output=True, text=True, encoding="utf-8")
+        return p.returncode, p.stdout + p.stderr
+    finally:
+        shutil.rmtree(d, True)
 
 
 if __name__ == "__main__":
