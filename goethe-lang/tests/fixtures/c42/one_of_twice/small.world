@@ -1,0 +1,3 @@
+-- C-42 의 적합성 사례 c42-one-of-twice 의 범위. tests/fixtures/c37/small.world 에 mode 와 lamp 의 값을 더했다
+world small
+  machine m1: price 1500, weight 200, mode On, lamp On

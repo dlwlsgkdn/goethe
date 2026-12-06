@@ -384,8 +384,9 @@ def parse_vocab(path, errs=None):
                         v.bool_types.add(m.group(1))
                     elif base.startswith("one of"):
                         vals = [x.strip() for x in base[len("one of"):].split(",") if x.strip()]
-                        v.enum_types[m.group(1)] = vals
+                        v.enum_types[m.group(1)] = list(dict.fromkeys(vals))   # 값은 한 번씩 등록한다(뒤따르는 오류를 막음)
                         v.enums.update(vals)
+                        one_of_once(vals, head)
                     else:   # 새 꼴은 읽지 않는 type 줄을 버리지 않는다. 글과 모음은 부록에 있으나 4단계다
                         if named:   # 그 이름을 쓰는 곳은 이 선언의 오류만 낸다(뒤따르는 오류를 내지 않음)
                             v.broken_types.add(named.group(1))
@@ -492,6 +493,11 @@ def parse_vocab(path, errs=None):
                 errs.errors.append(GoetheError("vocab-line", at_line(f), text=f, reason=part("vocab-line", "field")))
                 if ":" not in f:
                     continue
+            elif ty.startswith("one of "):     # 한 one of 안의 겹친 값(결정 167). 필드는 값을 한 번씩 등록한다
+                vals = [x.strip() for x in ty[len("one of "):].split(",")]
+                with errs.item():
+                    one_of_once(vals, f, field=True)
+                ty = "one of " + ", ".join(dict.fromkeys(vals))
         elif not ty:    # 옛 꼴의 타입이 빈 필드(C-42, 오류 2). 예전에는 글 필드로 읽어 탐색이 TypeError 로 멈췄다
             errs.errors.append(GoetheError("entity-form", at_line(f), text=f,
                                            reason=part("entity-form", "field", entity=ent.name, field=nm)))
@@ -555,6 +561,8 @@ def parse_vocab(path, errs=None):
             ty = (d["result"] or "").split(",")[0].strip()
             if v.grammar == 2 and ty in UNBOUNDED and ty not in declared:
                 builtin_type(ty, d["head"])
+            if v.grammar == 2 and " ".join(d["result"].split()).startswith("one of "):     # 결정 167
+                one_of_once([x.strip() for x in " ".join(d["result"].split())[len("one of "):].split(",")], d["head"])
             check_define_result(nm, d, v)
     for nm, raw, eff, head in raw_events:
         with errs.item():
@@ -608,6 +616,16 @@ def head_kind(head, grammar):
         return word
     raise GoetheError("vocab-head", at_line(head), text=head,
                       reason=part("vocab-head", "record" if word == "record" else "unknown", word=word))
+
+
+def one_of_once(vals, line, field=False):
+    """새 꼴에서 한 one of 안의 값은 한 번씩 적는다(C-42, 결정 167). 서로 다른 one of 가 같은 값을 쓰는 것은 받는다.
+    오류는 그 one of 가 있는 줄의 것이다: 열거 타입과 정의의 머리는 vocab-head, 필드(field)는 vocab-line 이다."""
+    for k, x in enumerate(vals):
+        if x in vals[:k] and field:
+            raise GoetheError("vocab-line", at_line(line), text=line, reason=part("vocab-line", "one-of-twice", value=x))
+        if x in vals[:k]:
+            raise GoetheError("vocab-head", at_line(line), text=line, reason=part("vocab-head", "one-of-twice", value=x))
 
 
 def no_lines(b, kind, v, errs):
@@ -822,6 +840,9 @@ def parse_num_type(name, rest, head):
             raise bad("form", text=x)
     if not values and len(limits) < 2:
         raise bad("unbounded")
+    for k, x in enumerate(values or ()):    # 한 one of 안의 겹친 값(결정 167)
+        if x in values[:k]:
+            raise bad("one-of-twice", value=x)
     if len(limits) == 2 and limits["lower"] > limits["upper"]:
         raise bad("order", lo=limits["lower"], hi=limits["upper"])
     for x in values or ():      # one of 의 값은 step 의 눈금 위에 있고 적은 다른 한계 안이다(결정 157)

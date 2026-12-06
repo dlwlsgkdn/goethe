@@ -393,8 +393,8 @@ class Units:
         if k == "cmp":
             a, b = self.u(e[2], env), self.u(e[3], env)
             if YESNO in (a, b) or YESLIT in (a, b):
-                # 예·아니오 값의 조건은 '<경로> equals yes', '<경로> equals no' 뿐이다(결정 161). is not 과 그 밖의 견주기는
-                # 소유자가 정하지 않아 가장 좁게 오류로 둔다
+                # 예·아니오 값의 조건은 '<경로> equals yes', '<경로> equals no' 뿐이다(결정 161). is not yes, is not no 는
+                # 받지 않고(결정 164), 그 밖의 견주기는 소유자가 정하지 않아 가장 좁게 오류로 둔다
                 if not (e[1] == "equals" and a in (YESNO, ANY) and b == YESLIT):
                     raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "yesno",
                                                                         text=f"{show(e[2])} {e[1]} {show(e[3])}"))

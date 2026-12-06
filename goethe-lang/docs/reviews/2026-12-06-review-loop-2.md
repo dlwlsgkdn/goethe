@@ -71,4 +71,6 @@ C-42는 다(PR #169)가 병합된 `main`의 커밋 `aabe00c` 위에서 검사기
 
 C-41(PR #170)이 넘긴 둘도 다뤘습니다. 제안 문서 17.2와 17.3의 자판기 문장(1단계의 완료 조건은 2행을 1행의 부정으로 쓴 판, 8절 전문 그대로의 통과는 2단계)은 `tests/test_c42_review_fixes.py`의 `ProposalVendingTest`가 박습니다. 앞 글자로 가르는 머리가 말없이 받는 것(`vocabularyX Foo`, `entityX Foo` 따위)은 고치지 않고 C-42의 PR 본문의 남은 질문에 권고와 함께 냈습니다.
 
+소유자는 2026-12-07에 C-42의 PR(PR #171)이 남긴 질문 가운데 넷(1, 4, 5, 6)을 그 PR의 권고안대로 정했고, C-42가 그것을 결정 164~167로 적었습니다. 164~166은 C-42가 이미 둔 대로입니다. 예·아니오 값을 `is not yes`, `is not no`로 견주지 않고(164), 새 꼴의 범위는 예·아니오 필드의 값을 `yes`나 `no`로 꼭 적으며(165), 갈래가 다른 같은 이름과 한 엔티티 안의 같은 이름의 필드 둘도 오류입니다(166). 167에 따라 새 꼴에서 한 `one of` 안의 겹친 값(`one of Idle, Collecting, Idle` 따위)을 선언의 오류로 막았습니다(적합성 사례 `c42-one-of-twice`). 고치기 전에는 말없이 받아, 생애 주기의 대상 필드이면 닫힘 검사가 상태를 셋으로 세었습니다. 그 PR의 남은 질문 2, 3은 2단계 전에 소유자에게 묻습니다.
+
 C-42가 고치지 않고 남긴 멈춤이 하나 있습니다. 옛 꼴 `commerce.goethe`에 매개변수 없는 정의 `define spare() : Count` / `  is 3 - 1`을 더하면 탐색이 IndexError로 멈춥니다(`--json`에서는 `internal-error`). 지시에 없는 것이라 고치지 않았고, goethe-lang의 `c21-json-internal-error`와 goethe-playground의 `press/test_press.py`가 내부 오류의 본보기로 이것을 씁니다.

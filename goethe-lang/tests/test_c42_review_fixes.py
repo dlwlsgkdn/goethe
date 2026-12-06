@@ -1,12 +1,13 @@
 # -*- coding: utf-8 -*-
 """평가 반복 2바퀴의 검사기 쪽 반영(C-42). 프로젝트 세션이 main b53e8cd(goethe-lang 0.2.31)에서 한 평가의 발견과
-소유자가 2026-12-06에 정한 설계 변경 셋(결정 161~163).
+소유자가 2026-12-06에 정한 설계 변경 셋(결정 161~163)과 2026-12-07에 그 PR의 남은 질문 넷을 정한 것(결정 164~167).
 
   cd goethe-lang
   python3 -m unittest tests.test_c42_review_fixes
 
 고칠 오류(가)는 그 입력이 Traceback 이나 틀린 안내가 아니라 오류 한 줄이 되는지 본다. 설계 변경(나)은 새 꼴의
-예·아니오 값(결정 161), 겹친 선언과 아직 받지 않는 선언(결정 162), test 의 무작위 실행과 범위의 끝(결정 163)을 본다.
+예·아니오 값(결정 161, 164, 165), 겹친 선언과 아직 받지 않는 선언(결정 162, 166), 한 one of 안의 겹친 값(결정 167), test 의
+무작위 실행과 범위의 끝(결정 163)을 본다.
 옛 꼴의 기존 판정을 바꾸지 않는 것(결정 140)도 함께 본다. 문서 시험(다)은 제안 문서 17.2와 17.3의 자판기 문장을 박는다.
 출력째로 지키는 것은 적합성 사례 c42-* 이다. 발견의 글은 docs/reviews/2026-12-06-review-loop-2.md 에 있다.
 """
@@ -270,7 +271,8 @@ class YesNoTest(unittest.TestCase):
         self.assertEqual((d["code"], d["location"]["row"]), ("expr-kind", "1"))
 
     def test_other_comparisons_are_errors_for_now(self):
-        """is not yes, is not no 와 그 밖의 견주기는 소유자가 정하지 않아 가장 좁게 오류로 둔다(남은 질문)."""
+        """is not yes, is not no 는 받지 않는다(결정 164). 그 밖의 견주기는 소유자가 정하지 않아 가장 좁게 오류로 둔다
+        (PR #171 의 남은 질문 2)."""
         for statement in ("machine.lit is not no", "machine.lit is not yes", "yes equals machine.lit",
                           "machine.lit equals machine.lit", "machine.credit equals yes", "machine.state equals no"):
             with self.subTest(statement=statement):
@@ -278,8 +280,8 @@ class YesNoTest(unittest.TestCase):
                 self.assertIn("'<경로> equals yes' 나 '<경로> equals no' 로만 견줍니다", d["message"])
 
     def test_world_values(self):
-        """새 꼴의 yes or no 필드에는 범위가 yes 나 no 를 적는다. 고치기 전에는 아무 이름이나 받고, 적지 않으면
-        인스턴스의 이름이라 equals yes 와 equals no 가 둘 다 거짓이었다."""
+        """새 꼴의 yes or no 필드에는 범위가 yes 나 no 를 꼭 적는다(결정 165). 고치기 전에는 아무 이름이나 받고, 적지
+        않으면 인스턴스의 이름이라 equals yes 와 equals no 가 둘 다 거짓이었다."""
         for world, why in (("lit maybe", "yes 나 no 를 적습니다"), (None, "값이 없습니다")):
             with self.subTest(world=world):
                 d = one(self, self.vend("machine.lit equals yes", world).check("vend.goethe"), "world-field")
@@ -336,18 +338,65 @@ class DuplicateTest(unittest.TestCase):
                 c = Copy(self, ORDER).append("commerce.goethe", "\n" + extra)
                 self.assertEqual(c.check("place_order.goethe")["exit"], 0)
 
-    def test_a_field_declared_twice_in_the_new_form(self):
+    def test_a_field_declared_twice_in_the_new_form(self):    # 결정 166
         c = Copy(self, VEND, FIX37).edit("wallet.goethe", "  price  : Won\n", "  price  : Won\n  price  : Grams\n")
         d = one(self, c.check("vend.goethe"), "vocab-line")
         self.assertIn("필드 price 은(는) 이미 앞에 선언되었습니다", d["message"])
 
-    def test_the_same_name_in_two_kinds_in_the_new_form(self):
+    def test_the_same_name_in_two_kinds_in_the_new_form(self):    # 결정 166
         for extra, other in (("type Machine is integer, between 0 and 5 inclusive\n", "entity"),
                              ("define CreditAdded(machine) : Won\n  is machine.credit\n", "event")):
             with self.subTest(extra=extra):
                 c = Copy(self, VEND, FIX37).append("wallet.goethe", "\n" + extra)
                 d = one(self, c.check("vend.goethe"), "vocab-head")
                 self.assertIn(f"이미 앞에 {other} 로 선언되었습니다", d["message"])
+
+
+class OneOfTwiceTest(unittest.TestCase):
+    """결정 167: 새 꼴에서 한 one of 안의 겹친 값은 선언의 오류다. 고치기 전에는 말없이 받아, 생애 주기의 대상
+    필드(state : one of Idle, Collecting, Idle)는 닫힘 검사가 상태를 셋으로 세었다(상태 3 × 수신 사건 2 = 6칸).
+    서로 다른 열거 타입이 같은 값을 쓰는 것과 옛 꼴은 그대로다."""
+
+    WHY = "한 one of 안의 값은 한 번씩 적습니다(결정 167)"
+
+    def test_each_place_of_one_of(self):
+        for old, new, code, value in (
+                ("  state  : one of Idle, Collecting\n", "  state  : one of Idle, Collecting, Idle\n", "vocab-line", "Idle"),
+                ("  weight : Grams\n", "  weight : Grams\n  mode   : Phase\n", "vocab-head", "On"),
+                ("type Pieces is integer pieces, between 0 and 6 inclusive",
+                 "type Pieces is integer pieces, between 0 and 6 inclusive, one of 0, 3, 3, 6", "type-limit", "3"),
+                ("define change_due(machine) : Won",
+                 "define phase_of(machine) : one of Idle, Collecting, Collecting\n  is machine.state\n\n"
+                 "define change_due(machine) : Won", "vocab-head", "Collecting")):
+            with self.subTest(new=new):
+                c = Copy(self, VEND, FIX37).edit("wallet.goethe", old, new)
+                if code == "vocab-head" and "Phase" in new:
+                    c.append("wallet.goethe", "\ntype Phase is one of On, Off, On\n")
+                    c.edit("small.world", "price 1500, weight 200", "price 1500, weight 200, mode On")
+                d = one(self, c.check("vend.goethe"), code)
+                self.assertIn(f"one of 의 값 {value} 을(를) 두 번 적었습니다", d["message"])
+                self.assertIn(self.WHY, d["message"])
+
+    def test_the_lifecycle_counts_each_state_once(self):
+        """오류와 함께 필드는 한 번씩의 값으로 등록해 뒤따르는 오류를 내지 않는다."""
+        c = Copy(self, VEND, FIX37).edit("wallet.goethe", "  state  : one of Idle, Collecting\n",
+                                         "  state  : one of Idle, Collecting, Idle, Collecting\n")
+        d = one(self, c.check("vend.goethe"), "vocab-line")
+        self.assertEqual(d["params"]["text"], "state  : one of Idle, Collecting, Idle, Collecting")
+
+    def test_two_enum_types_may_share_a_value(self):
+        c = Copy(self, VEND, FIX37).edit("wallet.goethe", "  state  : one of Idle, Collecting\n",
+                                         "  state  : one of Idle, Collecting\n  mode   : Phase\n  lamp   : one of On, Dim\n")
+        c.append("wallet.goethe", "\ntype Phase is one of On, Off\n")
+        c.edit("small.world", "price 1500, weight 200", "price 1500, weight 200, mode On, lamp On")
+        res = c.check("vend.goethe")
+        self.assertEqual(res["exit"], 0, res["diagnostics"])
+
+    def test_old_form_is_unchanged(self):
+        """옛 꼴은 지금처럼 받는다(결정 140)."""
+        c = Copy(self, ORDER).edit("commerce.goethe", "  state    : one of Draft, AwaitingPayment, Paid, Cancelled\n",
+                                   "  state    : one of Draft, AwaitingPayment, Paid, Cancelled, Paid\n")
+        self.assertEqual(c.check("place_order.goethe")["exit"], 0)
 
 
 BOUND_VOCAB = """vocabulary Wallet                             owner: human  grammar: 2

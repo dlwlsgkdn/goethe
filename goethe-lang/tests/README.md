@@ -358,7 +358,7 @@ goethe 2 1단계의 셋째 단위(제안 문서 17.2의 다: 할 일 3의 사건
 
 ### 평가 반복 2바퀴의 반영 (C-42)
 
-`c42-`로 시작하는 사례입니다. 소유자가 2026-12-06에 정한 평가 반복의 둘째 바퀴(goethe-lang 0.2.31, `b53e8cd`)의 발견 가운데 검사기의 것(1, 2, 5, 6, C-37 다가 넘긴 위 첨자)과 소유자가 정한 설계 변경 셋(결정 161~163)을 고정합니다. 발견과 처리는 `docs/reviews/2026-12-06-review-loop-2.md`에 있습니다. 고정 자료는 `fixtures/c42/`이고, `reading/`, `value_kind.goethe`, `define_cycle.goethe`, `superscript.world`, `not_utf8.world`는 `prototype/`의 주문 접수, `yesno/`는 `fixtures/c37/`의 자판기에서 만들었고, `bound/`는 bound 하나와 늘 500을 더하는 구현입니다. 아래 표의 "고치기 전"은 이 작업을 고치기 전의 검사기(`aabe00c`)가 낸 것입니다. 같은 입력과 그 이웃을 `test_c42_review_fixes.py`가 시험으로 확인합니다. `not_utf8.world`는 일부러 UTF-8이 아닌 바이트(EUC-KR의 `b0 a1`)를 둔 파일이라 편집기로 열어 다시 저장하지 않습니다. 기능과 어휘가 UTF-8이 아닌 경우(발견 4의 나머지 두 자리)는 그 시험이 사본에서 만들어 봅니다.
+`c42-`로 시작하는 사례입니다. 소유자가 2026-12-06에 정한 평가 반복의 둘째 바퀴(goethe-lang 0.2.31, `b53e8cd`)의 발견 가운데 검사기의 것(1, 2, 5, 6, C-37 다가 넘긴 위 첨자)과 소유자가 정한 설계 변경 셋(결정 161~163), 그 PR의 남은 질문 넷을 소유자가 정한 것 가운데 검사기를 고친 하나(결정 167)를 고정합니다. 발견과 처리는 `docs/reviews/2026-12-06-review-loop-2.md`에 있습니다. 고정 자료는 `fixtures/c42/`이고, `reading/`, `value_kind.goethe`, `define_cycle.goethe`, `superscript.world`, `not_utf8.world`는 `prototype/`의 주문 접수, `yesno/`와 `one_of_twice/`는 `fixtures/c37/`의 자판기에서 만들었고, `bound/`는 bound 하나와 늘 500을 더하는 구현입니다. 아래 표의 "고치기 전"은 이 작업을 고치기 전의 검사기(`aabe00c`)가 낸 것입니다. 같은 입력과 그 이웃을 `test_c42_review_fixes.py`가 시험으로 확인합니다. `not_utf8.world`는 일부러 UTF-8이 아닌 바이트(EUC-KR의 `b0 a1`)를 둔 파일이라 편집기로 열어 다시 저장하지 않습니다. 기능과 어휘가 UTF-8이 아닌 경우(발견 4의 나머지 두 자리)는 그 시험이 사본에서 만들어 봅니다.
 
 | 사례 | 고정 자료와 바꾼 곳 | 고치기 전 |
 | --- | --- | --- |
@@ -374,6 +374,7 @@ goethe 2 1단계의 셋째 단위(제안 문서 17.2의 다: 할 일 3의 사건
 | `c42-json-vocabulary-twice` | 결정 162. `fixtures/c37/`의 `wallet.goethe`와 `bad_types.goethe`(둘 다 `vocabulary Wallet`)를 한 폴더에. "어휘 Wallet 이(가) 이 폴더의 파일 2개(bad_types.goethe, wallet.goethe)에 있습니다"(`vocabulary-twice`), 종료 코드 2 | 이름 차례로 `bad_types.goethe`를 말없이 골라 그 파일의 `type-limit` 여섯 |
 | `c42-test-walk-edge` | 결정 163. `bound/`: `bound Machine.credit: up to 1000`, 늘 500을 더하는 구현. 무작위 실행 6000건, "범위의 끝  : Machine.credit 이(가) bound 1000 을(를) 넘은 걸음에서 무작위 실행 2000회를 끊었습니다", 통과 | bound를 넘어 걸어 무작위 실행 12000건(`tested 12003 cases`), 끊은 말이 없음 |
 | `c42-audit-walk-edge` | 결정 163. 같은 자료로 `check`와 `test`를 한 뒤의 `audit`. 범위의 끝에 "Machine.credit: bound 1000 을(를) 넘은 걸음에서 test 의 무작위 실행 2000회를 끊음" | 범위의 끝에 탐색의 줄만 있음 |
+| `c42-one-of-twice` | 결정 167. `one_of_twice/`: 한 `one of` 안에 값을 두 번 적은 자리 넷(수 타입 `Pieces`의 `one of 0, 3, 3, 6`, 필드 `state : one of Idle, Collecting, Idle`, 열거 타입 `Phase is one of On, Off, On`, 정의 `phase_of`의 결과 타입 `one of Idle, Collecting, Collecting`)과 `Phase`의 `On`을 같이 쓰는 필드 `lamp : one of On, Dim`. "one of 의 값 … 을(를) 두 번 적었습니다"(`type-limit`, `vocab-head` 둘, `vocab-line`), 종료 코드 2. `lamp`는 받음 | 말없이 받아 통과. 필드 `state`는 닫힘 검사가 상태를 셋으로 셈("상태 3 × 수신 사건 2 = 6칸") |
 
 ## 문서 출력 검사
 

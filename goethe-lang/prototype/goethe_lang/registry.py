@@ -450,7 +450,10 @@ entry("type-limit", "error", "오류", "타입 {name}: {reason}", "human-file", 
              "outside": "one of 의 값 {value} 이(가) {what} {limit} 밖입니다. one of 의 값은 다른 한계 안에 있어야 합니다",
              "twice": "{what} 을(를) 두 번 적었습니다. 아래 한계, 위 한계, step, one of 는 한 번씩 적습니다",
              "lower": "아래 한계", "upper": "위 한계", "member": "one of 의 값", "step-word": "step",
-             "one-of": "one of"})
+             "one-of": "one of",
+             # C-42(결정 167): 한 one of 안의 겹친 값은 말없이 받지 않는다(열거의 one of 는 vocab-head, vocab-line)
+             "one-of-twice": "one of 의 값 {value} 을(를) 두 번 적었습니다. 한 one of 안의 값은 한 번씩 "
+                             "적습니다(결정 167)"})
 entry("call-args", "error", "오류", "{name} 을(를) 부르는 인자가 맞지 않습니다: {reason}", "names", "syntax",
       parts={"unknown": "{arg} 은(는) {name} 의 매개변수가 아닙니다. 매개변수는 {params} 입니다",
              "twice": "인자 {arg} 이(가) 두 번 있습니다",
@@ -497,14 +500,20 @@ entry("vocab-head", "error", "오류", "어휘의 머리를 해석하지 못했�
              "define-name": "매개변수 없는 정의 {name} 은(는) 괄호 없이도 부르므로 {what} 와(과) 이름이 겹치면 안 됩니다. "
                             "다른 이름을 씁니다",
              "clash-enum": "열거 값 {value}", "clash-entity": "엔티티 {entity} 의 소문자 이름",
-             "clash-value": "사건 {event} 의 값 {value}", "clash-now": "now"})
+             "clash-value": "사건 {event} 의 값 {value}", "clash-now": "now",
+             # C-42(결정 167): 열거 타입과 정의의 결과 타입의 one of
+             "one-of-twice": "one of 의 값 {value} 을(를) 두 번 적었습니다. 한 one of 안의 값은 한 번씩 "
+                             "적습니다(결정 167)"})
 entry("vocab-line", "error", "오류", "어휘의 줄을 해석하지 못했습니다: {reason}: {text}", "human-file", "syntax",
       parts={"field": "필드 줄은 '<이름> : <타입>' 이나 '<이름> : <타입> (changes)' 꼴이고, 타입은 이름, yes or no, "
                       "one of …, list of <이름> 입니다",
              "event": "event 아래에는 effect: 줄만 씁니다",
              "define": "정의의 본문은 is 로 시작하고, 그 앞에는 줄을 쓰지 않습니다",
              "none": "{head} 줄 아래에는 줄을 쓰지 않습니다",
-             "twice": "엔티티 {entity} 의 필드 {field} 은(는) 이미 앞에 선언되었습니다(결정 162)"})
+             "twice": "엔티티 {entity} 의 필드 {field} 은(는) 이미 앞에 선언되었습니다(결정 162)",
+             # C-42(결정 167): 필드의 one of
+             "one-of-twice": "one of 의 값 {value} 을(를) 두 번 적었습니다. 한 one of 안의 값은 한 번씩 "
+                             "적습니다(결정 167)"})
 entry("event-value", "error", "오류", "사건 {event} 의 인자 {name}: {reason}", "human-file", "syntax",
       parts={"unknown": "타입 {type} 이(가) 어휘에 없습니다",
              "builtin": "{type} 은(는) 한계가 없어 사건의 값에 쓸 수 없습니다. 한계가 있는 타입을 선언해 씁니다",

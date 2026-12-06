@@ -1,0 +1,4 @@
+오류: w/wallet.goethe:10: 타입 Pieces: one of 의 값 3 을(를) 두 번 적었습니다. 한 one of 안의 값은 한 번씩 적습니다(결정 167)
+오류: w/wallet.goethe:20: 어휘의 머리를 해석하지 못했습니다: one of 의 값 On 을(를) 두 번 적었습니다. 한 one of 안의 값은 한 번씩 적습니다(결정 167): type Phase is one of On, Off, On
+오류: w/wallet.goethe:16: 어휘의 줄을 해석하지 못했습니다: one of 의 값 Idle 을(를) 두 번 적었습니다. 한 one of 안의 값은 한 번씩 적습니다(결정 167): state  : one of Idle, Collecting, Idle
+오류: w/wallet.goethe:22: 어휘의 머리를 해석하지 못했습니다: one of 의 값 Collecting 을(를) 두 번 적었습니다. 한 one of 안의 값은 한 번씩 적습니다(결정 167): define phase_of(machine) : one of Idle, Collecting, Collecting

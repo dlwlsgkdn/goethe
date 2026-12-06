@@ -1,0 +1,2 @@
+# C-42 결정 167: 새 꼴에서 한 one of 안의 겹친 값은 선언의 오류다. 수 타입(type-limit), 필드(vocab-line), 열거 타입과 정의의 결과 타입(vocab-head)의 넷. 예전에는 말없이 받아 필드 state 의 닫힘 검사가 상태를 셋으로 세었다. 서로 다른 one of 가 같은 값(On)을 쓰는 것은 받는다
+check w/vend.goethe
