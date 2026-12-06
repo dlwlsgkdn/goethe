@@ -325,6 +325,16 @@ goethe 2 1단계의 둘째 단위(제안 문서 17.2의 나: 할 일 3의 타입
 
 `test_c37_expr.py`가 단위 시험입니다. 표지와 꼴, 수 타입의 한계와 단위, 새 꼴의 식 트리와 괄호 규칙, 반올림 방향 다섯과 나머지의 값, 중간값에 한계가 없음, 단위의 규칙, 근거의 갈래(타입으로 확인, `since`, 없음), 탐색이 근거와 한계를 확인하는지, `as`의 변이를 봅니다. `Review`는 PR 전의 독립 검토가 찾은 것(주석 안의 표지, 반올림 단위 0, 호출 인자의 `since`, 조건과 수의 자리와 값의 갈래(`yes or no`의 필드와 정의, `(changes)`와 이름 붙은 타입, 열거·이름 필드, 열거 결과의 정의, 경로 모음, 범위의 개체에 묶인 변수와 열거 값의 이름, `equals`와 `is one of`의 양쪽, 엔티티 매개변수의 인자, 개체를 내는 호출, 열거·개체 결과의 정의의 본문, `one of`의 빈칸, 근거를 붙인 인자, 조회, 조건식의 갈래, 이름·목록의 결과, 조회의 열쇠와 `count of`의 인자, 예시 밖의 인스턴스 이름과 그 고침의 회귀), 옛 꼴의 매개변수 여럿인 정의, 매개변수가 둘인 정의의 탐색, 예시의 나눗셈, 선언 없는 `Count`·`integer`, `always` 행의 `since guard`, 한 번만 내는 단위 오류, 갱신 묶음의 새 값으로 보는 한계, 리터럴 없는 `as`의 변이, `one of`의 값)이고 고치기 전에는 모두 실패했습니다. `Coverage`는 그 검토가 시험이 지키지 않는다고 짚은 곳(구간의 셈, 나머지·`between`·`where`·`count`의 단위, `within`과 예시의 자리 제한, 문장의 `as` 변이, 적지 않은 동적 필드의 0, 새 진단 조각의 글)입니다.
 
+### 평가 반복 1바퀴의 반영 (C-40)
+
+`c40-`로 시작하는 사례입니다. 소유자가 2026-12-06에 정한 평가 반복의 첫 바퀴(goethe-lang 0.2.31)의 발견 가운데 검사기의 것(1~4, 10)을 고정합니다. 발견과 처리는 `docs/reviews/2026-12-06-review-loop-1.md`에 있습니다. 고정 자료는 `fixtures/c40/`이고, `bonuses.goethe`와 `reading/`은 `prototype/`의 주문 접수, `vend_either.goethe`는 `fixtures/c37/vend.goethe`에서 만들었습니다. 아래 표의 "고치기 전"은 이 작업을 고치기 전의 검사기(`157f69a`)가 낸 것입니다. 같은 입력과 그 이웃(변이로 찾은 꼴)을 `test_c40_review_fixes.py`가 시험으로 확인하고, 그 파일은 문서의 발견(5~8)도 봅니다.
+
+| 사례 | 고정 자료와 바꾼 곳 | 고치기 전 |
+| --- | --- | --- |
+| `c40-check-uses-suffix` | 발견 1. `bonuses.goethe`: 기능 이름을 `Bonuses`로. 어휘 `Commerce`를 찾아 통과 | 첫 줄의 `Bonuses` 안의 `uses`를 잡아 "어휘 uses 을(를) 찾지 못했습니다" |
+| `c40-reading-errors`, `c40-json-reading-errors` | 발견 2~4와 이웃. `reading/place_order.goethe`(opaque 가정 A2의 `if broken: emit`. 기능 이름도 `Bonuses`라서 발견 1을 함께 지남), `reading/commerce.goethe`(정의 아래 `since`만 있는 줄, `eventually RefundTimeout(refund)`, 끝에 이름 없는 `vocabulary`). 오류 넷(`define-form`, `event-form`, `vocabulary-form`, `broken-action`), 종료 코드 2 | 기능 이름 `Bonuses` 때문에 첫 줄의 `uses`에서 멈춤(발견 1). `PlaceOrder`로 두고 하나씩 넣으면 넷 모두 내부 오류(IndexError, AttributeError) |
+| `c40-expr-either` | 발견 10. `vend_either.goethe`: 새 꼴의 `either (…) or (…)`와 괄호 없는 `either … or …`. 둘 다 "either … or 는 아직 받지 않는 꼴임"(`expr-syntax`), 종료 코드 2 | 괄호가 있는 것은 호출로 읽어 "either 의 인자에 이름이 필요함. 'either(<매개변수>: <식>)' 꼴로 씀", 괄호가 없는 것은 "해석되지 않은 부분이 남음" |
+
 ## 문서 출력 검사
 
 `README.md`와 `docs/guide-*.md`에서 도구 출력을 옮긴 코드 블록은 바로 앞 줄에 표지를 답니다.

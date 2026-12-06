@@ -263,6 +263,19 @@ class Parser2(Parser):
             self.kind_error("term")
         return e
 
+    def fail(self, reason, **params):
+        """either A or B 는 2단계의 낱말이다(제안 문서 15절). 받지 않되, 호출로 읽어 인자에 이름을 붙이라는 엉뚱한 안내를
+        내지 않는다(C-40, 발견 10). 이미 받지 않는 식만 고쳐 알리므로 받던 식은 그대로다. 항으로 읽은 either 뒤에 괄호나
+        낱말이 오고 그 뒤에 낱말 or 가 있을 때만 가른다(either 와 or 를 이름으로 쓴 식은 받던 대로 받음)."""
+        j = getattr(self, "either_at", None)
+        if reason != "not-yet" and j is not None:
+            t = self.t
+            nxt = t[j + 1] if j + 1 < len(t) else ("", "")
+            if (nxt == ("sym", "(") or nxt[0] == "word") and ("word", "or") in t[j + 2:]:
+                self.i = j
+                reason, params = "not-yet", {"words": "either … or"}
+        super().fail(reason, **params)
+
     def kind_error(self, want):
         """조건과 수의 자리가 맞지 않음(expr-kind). 경로와 호출처럼 꼴로 가를 수 없는 것은 numeric.Units 가 같은 코드로 본다."""
         raise GoetheError("expr-kind", reason=part("expr-kind", want, text=f"'{self.text}' 의 토큰 {self.i} 앞"),
@@ -448,6 +461,8 @@ class Parser2(Parser):
             self.i += 2
             return ("lookup", self.names.lookups[v], self.path()), "lookup"
         if k == "word":
+            if v == "either" and not hasattr(self, "either_at"):
+                self.either_at = self.i   # 항으로 읽은 첫 either 의 자리(아래 fail)
             if self.peek(1) == ("sym", "("):
                 return self.call(), "call"
             return self.path(), "path"

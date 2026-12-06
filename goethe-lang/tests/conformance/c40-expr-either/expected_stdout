@@ -1,0 +1,2 @@
+오류: w/vend.goethe:33: 식을 해석하지 못했습니다 (either … or 는 아직 받지 않는 꼴임): 'for every machine in machines: either (machine.credit at most 3000) or (machine.credit equals 0)', 토큰 6
+오류: w/vend.goethe:35: 식을 해석하지 못했습니다 (either … or 는 아직 받지 않는 꼴임): 'for every machine in machines: either machine.credit at most 3000 or machine.credit equals 0', 토큰 6

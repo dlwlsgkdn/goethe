@@ -1,0 +1,4 @@
+오류: commerce.goethe:37: define 줄을 해석하지 못했습니다: since
+오류: commerce.goethe:75: event 줄을 해석하지 못했습니다: eventually RefundTimeout(refund)
+오류: commerce.goethe:94: vocabulary 줄에 이름이 없습니다: vocabulary
+오류: place_order.goethe:8: A2: 깨졌을 때의 동작(if broken) 'emit' 을(를) 해석하지 못했습니다. drop 과 emit <사건> 만 쓸 수 있습니다

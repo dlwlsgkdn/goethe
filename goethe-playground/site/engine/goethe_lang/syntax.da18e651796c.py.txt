@@ -207,6 +207,8 @@ def parse_vocab(path, errs=None):
         with errs.item():
             head = b[0]
             if head.startswith("vocabulary"):
+                if len(head.split()) < 2:   # 이름이 없는 vocabulary 줄(C-40, 발견 4의 이웃. 예전에는 IndexError)
+                    raise GoetheError("vocabulary-form", at_line(head), text=head)
                 v.name = head.split()[1]
                 # 머리의 owner 를 읽는다. 어휘의 초안은 AI 가 내더라도 사람이 문장마다 확정한다(결정 76). 적지 않은 어휘는 예전처럼 읽는다
                 # 머리줄의 owner: 마다 본다. 값이 비었거나 human 이 아닌 것이 하나라도 있으면 오류다
@@ -255,7 +257,10 @@ def parse_vocab(path, errs=None):
                         elif in_body:
                             body.append(l)
                     elif l.startswith("since"):
-                        since, in_body = l.split(None, 1)[1].strip(), False
+                        words = l.split(None, 1)
+                        if len(words) < 2:     # 근거를 적지 않은 since 줄(C-40, 발견 3. 예전에는 IndexError)
+                            raise GoetheError("define-form", at_line(l), text=l)
+                        since, in_body = words[1].strip(), False
                     elif l.startswith("is "):
                         body.append(l[3:])
                         in_body = True
@@ -265,6 +270,13 @@ def parse_vocab(path, errs=None):
                 raw_defs.append((m.group(1), params, " ".join(body), since, head, m.group(3)))
             elif head.startswith("event"):
                 m = re.match(r"event\s+(\w+)\s*(?:\(([\w, ]*)\))?", head)
+                # event 로 시작하지만 꼴이 틀린 머리(C-40, 발견 4. 예전에는 AttributeError). 다만 머리만 있는
+                # event 줄은 아직 막지 않는다. goethe-playground 의 press/test_press.py
+                # (test_a_checker_crash_is_a_build_error)가 그 멈춤으로 '검사기가 어휘를 읽다가 멈췄습니다'를 보고,
+                # C 작업은 site/ 말고는 playground 를 고치지 않는다(작업 문서 §0.4, §5.3). 그 시험의 본보기가 바뀌면
+                # 아래의 'and head.strip() != "event"' 를 지워 막을 수 있다(C-40 의 남은 질문, 소유자의 답을 기다림)
+                if m is None and head.strip() != "event":
+                    raise GoetheError("event-form", at_line(head), text=head)
                 eff = None
                 for l in b[1:]:
                     if l.startswith("effect:"):
@@ -689,6 +701,15 @@ def parse_constraint(cid, text, broken, at=None):
             "after": m.group(2), "max": int(m.group(3)), "broken": broken, "broken_emits": emits, "drop": drop}
 
 
+def check_opaque_broken(cid, broken, at):
+    """opaque 가정의 if broken. 닫힘 검사(closure)는 emit 으로 시작하는 항목의 둘째 낱말을 내보내는 사건으로 거두므로,
+    그 낱말이 없는 항목은 broken-action 이다(C-40, 발견 2. 예전에는 closure 에서 IndexError).
+    그 밖의 낱말은 지금처럼 해석하지 않는다(치트북의 '검사기가 오류도 주의도 없이 넘기는 것')."""
+    for x in broken.split(","):
+        if x.strip().startswith("emit") and len(x.split()) < 2:
+            raise GoetheError("broken-action", at, id=cid, text=x.strip())
+
+
 def check_broken_together(placed, errs):
     """한 사건을 제약하는 가정과 타이머는 모두 함께 적용한다(model.Model.broken). 함께 깨지면 깨진 문장마다의
     동작을 모으는데, drop 이 있는 문장과 없는 문장이 섞이면 사건을 버릴지 표대로 처리할지 정할 수 없다.
@@ -798,6 +819,8 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
         with errs.item():
             opaque = s["text"].startswith("opaque:")
             broken = s["clauses"].get("if broken")
+            if opaque and broken:
+                check_opaque_broken(s["id"], broken, stmt_at(s, "assumes"))
             f.assumptions.append({
                 "id": s["id"], "text": s["text"], "opaque": opaque, "broken": broken,
                 "constraint": None if opaque else parse_constraint(s["id"], s["text"], broken,
@@ -981,7 +1004,8 @@ def load(feature_path, world_path=None, legacy_within=False):
         first = fh.readline()
     # 첫 줄의 'uses <어휘>' 로 어휘를 찾는다. 첫 줄에 그것이 없으면(빈 파일, 앞의 빈 줄이나 주석 따위)
     # 오류 한 줄이다(G5). 예전에는 Traceback 이었다. 받던 첫 줄은 그대로 받는다.
-    m = re.search(r"uses\s+(\w+)", first)
+    # 기능 이름이 uses 로 끝나도(Bonuses) 낱말 안의 uses 를 어휘로 읽지 않는다(C-40, 발견 1)
+    m = re.match(r"\s*feature\s+\w+\s+uses\s+(\w+)", first) or re.search(r"\buses\s+(\w+)", first)
     if m is None:
         raise GoetheError("feature-header", {"file": rel(feature_path), "role": "feature", "line": 1},
                           text=first.rstrip("\r\n"))
