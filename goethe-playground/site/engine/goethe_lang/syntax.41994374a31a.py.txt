@@ -93,7 +93,7 @@ def parse_world(path, vocab):
             m = re.match(r"(\w+) (\w+):\s*(.*)$", s)
             if not m or m.group(1) not in kinds:
                 raise bad
-            if m.group(2) in (getattr(vocab.names, "bare", None) or ()):   # 괄호 없이 부르는 정의와 겹침(결정 158)
+            if m.group(2) in (getattr(vocab.names, "bare", None) or ()):   # 괄호 없이 부르는 정의와 겹침(결정 158, 159)
                 raise GoetheError("world-field", at_line(s), text=s, reason=part("world-field", "define", name=m.group(2)))
             rec = {"fields": {}, "items": [], "line": s}
             rest = m.group(3).strip()
@@ -723,9 +723,8 @@ def parse_num_type(name, rest, head):
     한계는 at least, at most, between … and … inclusive, step, one of 이다(부록의 limit). 한계 없는 정수는 선언할 수 없으므로
     아래와 위 한계가 함께 있어야 한다(4절). step 과 한계는 정수이고 step 은 1 이상이다. step 의 눈금은 0 에서 세므로 적은
     한계는 step 의 배수다(결정 155). one of 의 값은 step 의 눈금 위에 있고 적은 다른 한계 안이다(결정 157). one of 를 적은
-    타입의 값은 one of 의 값이므로 그 한계(lo, hi)는 one of 의 가장 작은 값과 가장 큰 값이다. 같은 한계(아래 한계, 위 한계,
-    step, one of)를 두 번 적으면 막는다. 이 둘은 적는 차례와 상관없이 같은 뜻이 되게 고른 가장 좁은 꼴이다(PR #169 의 남은
-    질문). decimal 은 지금처럼 읽어 integer 와 같게 본다(오류로 올리는 것은 1단계의 사, 결정 146)."""
+    타입의 값은 one of 의 값이므로 그 한계(lo, hi)는 적는 차례와 상관없이 one of 의 가장 작은 값과 가장 큰 값이다. 같은
+    한계(아래 한계, 위 한계, step, one of)를 두 번 적으면 막는다(결정 160). decimal 은 지금처럼 읽어 integer 와 같게 본다(오류로 올리는 것은 1단계의 사, 결정 146)."""
     def bad(why, **kw):
         return GoetheError("type-limit", at_line(head), name=name, reason=part("type-limit", why, **kw))
 
@@ -1087,7 +1086,7 @@ def define_cycle(name, defines, head, clashed=frozenset()):
 def bare_name_clash(name, raw, v, head, value_names):
     """괄호 없이 부를 수 있는 정의(매개변수 없는 정의)의 이름은 괄호 없는 이름의 다른 뜻(열거 값, 엔티티의 소문자 이름,
     사건의 값의 이름, now)과 겹치지 않아야 한다(결정 158).
-    겹치는 쪽을 고르지 않고 막는다(가장 좁은 꼴, PR #169 의 남은 질문). 매개변수가 있는 정의는 괄호로만 부르므로 보지 않는다."""
+    겹치면 선언에서 막는다(결정 159. 범위의 인스턴스 이름은 parse_world 가 봄). 매개변수가 있는 정의는 괄호로만 부르므로 보지 않는다."""
     if raw:
         return
     what = (part("vocab-head", "clash-enum", value=name) if name in v.enums
