@@ -1050,8 +1050,9 @@ class BareDefineCalls(Base):
         self.assertEqual(codes(errs), ["define-cycle"])
 
     def test_a_refused_name_gives_no_made_up_cycle(self):
-        """겹쳐서 막은 정의의 본문이 겹친 이름을 쓰면 그 이름은 정의를 부르는 것으로 읽히지만, 그 고리는 사람이 적은 것이
-        아니므로 따로 알리지 않는다(겹침의 오류만 냄)."""
+        """겹쳐서 막은 정의를 지나는 고리는 따로 알리지 않는다(겹침의 오류만 냄). 그 본문이 겹친 이름(열거 값 Cash 따위)을
+        쓰면 그 이름은 정의를 부르는 것으로 읽혀 사람이 적지 않은 고리가 생기기 때문이다. 그 정의의 이름을 바꾼 뒤에도
+        고리가 있으면 그때 알린다."""
         for extra in ("\ndefine Cash : Kind\n  is Cash\n", "\ndefine machine : yes or no\n  is not machine\n",
                       "\ndefine now : Won\n  is now\n", "\ndefine coin : Won\n  is coin + 0\n"):
             errs = Files().add("shop.goethe", extra).errors()
@@ -1060,6 +1061,10 @@ class BareDefineCalls(Base):
                                           "  is usual equals Card\n").errors()
         self.assertIn("vocab-head", codes(errs))
         self.assertNotIn("define-cycle", codes(errs))
+        errs = Files().add("shop.goethe", "\ndefine a : Won\n  is Card()\n\ndefine Card : Won\n  is a\n").errors()
+        self.assertEqual(codes(errs), ["vocab-head"])
+        errs = Files().add("shop.goethe", "\ndefine a : Won\n  is Card2()\n\ndefine Card2 : Won\n  is a\n").errors()
+        self.assertEqual(codes(errs), ["define-cycle", "define-cycle"])     # 이름을 바꾸면 고리를 알린다
 
     def test_not_and_and_take_a_bare_name(self):
         """괄호 없는 이름은 cap() 과 같은 호출이라, not 과 and 의 짝(부록의 atom)이 된다(결정 158의 1)."""
@@ -1095,18 +1100,30 @@ class BareDefineCalls(Base):
         self.assertEqual(problems(vocab, feat, world), [])
 
     def test_a_bound_variable_is_read_as_a_variable_by_the_parser(self):
-        """식을 읽는 단계(Parser2)에서도 묶은 변수는 같은 이름의 정의의 부름(atom)이 아니라 변수다. 그래서 정의와 같은 이름의
-        변수는 다른 이름의 변수와 똑같이 읽힌다(not 의 짝이 되지 않음)."""
+        """식을 읽는 단계(Parser2)에서도 정의의 매개변수, within 의 변수, for every·for some 의 몸과 sum of 의 where 에서
+        묶은 변수는 같은 이름의 정의의 부름(atom)이 아니라 변수다. 그래서 정의와 같은 이름의 변수는 다른 이름의 변수와
+        똑같이 읽힌다(not 의 짝이 되지 않음). sum of 의 더하는 식은 변수를 읽기 전에 읽으므로 그 자리는 뒤의 단계
+        (bare_calls)가 변수를 먼저 둔다(뜻은 같고, not 의 짝으로 쓴 오류의 코드만 expr-kind 다)."""
         strict = "\ndefine strict : yes or no\n  is 1 equals 1\n"
+        i1 = "  I1  for every machine in machines: machine.credit at most 3000"
         for form in ("for every {v} in machines: not {v}", "(sum of 1 for {v} in machines where not {v}) at most 3"):
             got = {}
             for var in ("strict", "m"):
-                f = (Files().add("shop.goethe", strict)
-                     .edit("till.goethe", "  I1  for every machine in machines: machine.credit at most 3000",
-                           "  I1  " + form.format(v=var)))
+                f = Files().add("shop.goethe", strict).edit("till.goethe", i1, "  I1  " + form.format(v=var))
                 got[var] = codes(f.errors())
             self.assertTrue(got["m"], form)
             self.assertEqual(got["strict"], got["m"], form)
+        got = {}
+        for var in ("strict", "m"):
+            f = Files().add("shop.goethe", strict + f"\ndefine full({var}: Machine) : yes or no\n  is not {var}\n")
+            got["define", var] = codes(f.errors())
+            f = (Files().add("shop.goethe", strict)
+                 .edit("till.goethe", "within\n  none", f"within\n  W1  within 1 minutes of Insert({var}): not {var}\n"
+                       "      requires checked"))
+            got["within", var] = codes(f.errors())
+        for where in ("define", "within"):
+            self.assertTrue(got[where, "m"], where)
+            self.assertEqual(got[where, "strict"], got[where, "m"], where)
 
     def test_a_define_with_parameters_is_not_called_without_parentheses(self):
         """매개변수가 있는 정의의 괄호 없는 이름은 지금처럼 이름으로 남는다(정의 안에서는 알 수 없는 이름)."""

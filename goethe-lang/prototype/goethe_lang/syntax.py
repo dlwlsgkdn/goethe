@@ -473,7 +473,7 @@ def parse_vocab(path, errs=None):
     if first_enum:   # lifecycle 머리줄이 대상을 적지 않았을 때의 대상. bind_subject 가 머리줄로 다시 정한다.
         v.subject, v.state_field, v.states = first_enum[0][0].name, first_enum[0][1], first_enum[0][2]
     v.names = Names(v.entities)
-    clashed = set()         # 이름이 겹쳐 막은 정의. 그 본문이 겹친 이름을 써서 생기는 고리는 따로 알리지 않는다
+    clashed = set()         # 이름이 겹쳐 막은 정의. 그 정의를 지나는 고리는 이름을 바꾼 뒤에 알린다(define_cycle)
     if v.grammar == 2:      # 매개변수 없는 정의는 괄호 없는 이름으로도 부른다(결정 158). 그 이름이 다른 뜻과 겹치면 막는다
         v.names.bare = {nm for nm, raw, *_ in raw_defs if not raw}
         value_names = {}   # 사건의 값의 이름 → 사건(표와 효과가 그 값을 읽는 꼴은 라의 몫)
@@ -1068,8 +1068,9 @@ def bare_calls(e, names, bound=()):
 
 def define_cycle(name, defines, head, clashed=frozenset()):
     """정의 name 이 다른 정의를 돌아(또는 곧바로) 자기 자신을 다시 부르면 값이 정해지지 않으므로 define-cycle 이다. 가장 짧은
-    고리를 적는다. 이름이 겹쳐 막은 정의(clashed)로 가는 부름은 따라가지 않는다(그 이름은 사람이 정의를 부르려고 적은 것이
-    아닐 수 있고, 겹침의 오류가 이미 났다)."""
+    고리를 적는다. 이름이 겹쳐 막은 정의(clashed)로 가는 부름은 따라가지 않으므로 그 정의를 지나는 고리는 알리지 않는다.
+    괄호 없이 적은 겹친 이름(열거 값 Cash 따위)은 사람이 정의를 부르려고 적은 것이 아닐 수 있고, 그 정의는 겹침의 오류로
+    이름을 바꾸어야 한다. 이름을 바꾼 뒤에도 고리가 있으면 그때 알린다."""
     def calls(nm):
         return [n[1] for n in walk(defines[nm]["expr"]) if n[0] == "call" and n[1] in defines and n[1] not in clashed]
     queue, seen = [[name]], {name}
