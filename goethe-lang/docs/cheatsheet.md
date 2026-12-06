@@ -293,7 +293,7 @@ policies
 
 | 쓴 것 | 검사기가 하는 일 |
 | --- | --- |
-| 어휘에서 `vocabulary`, `type`, `entity`, `define`, `event`로 시작하지 않는 머리(`typo Foo is integer`, `record Line` 따위) | 그 머리와 아래 줄을 버립니다. 머리는 낱말이 아니라 앞 글자로 가르므로, `type`으로 시작하지만 수 타입의 꼴이 아닌 머리(`types Foo is integer`)도 버리고(2절), `entity`나 `vocabulary`로 시작하는 머리는 둘째 낱말을 이름으로 읽습니다(`entityX Foo`는 `entity Foo`). 이름이 없는 그 머리(`entityX`, `vocabularyX`)는 읽지 못합니다(종료 코드 2). `define`이나 `event`로 시작하는 머리는 앞부분만 봅니다. 앞부분이 `define <이름>(<인자>)`나 `event <이름>`(괄호의 인자는 없어도 됨)의 꼴이 아니면(`definedX foo`, `eventually X(order)`) 읽지 못하고(종료 코드 2), 그 꼴이면 그 뒤의 글을 버립니다(`define foo(stock) junk`는 `define foo(stock)`, `event Foo(order, line: Line)`은 인자가 없는 `event Foo`). 낱말 `event` 하나뿐인 머리 줄(이름도 괄호도 없음)은 Traceback으로 멈춥니다(종료 코드 1. `--json`에서는 3, 10절) |
+| 어휘에서 `vocabulary`, `type`, `entity`, `define`, `event`로 시작하지 않는 머리(`typo Foo is integer`, `record Line` 따위) | 그 머리와 아래 줄을 버립니다. 머리는 낱말이 아니라 앞 글자로 가르므로, `type`으로 시작하지만 수 타입의 꼴이 아닌 머리(`types Foo is integer`)도 버리고(2절), `entity`나 `vocabulary`로 시작하는 머리는 둘째 낱말을 이름으로 읽습니다(`entityX Foo`는 `entity Foo`). 이름이 없는 그 머리(`entityX`, `vocabularyX`)는 읽지 못합니다(종료 코드 2). `define`이나 `event`로 시작하는 머리는 앞부분만 봅니다. 앞부분이 `define <이름>(<인자>)`나 `event <이름>`(괄호의 인자는 없어도 됨)의 꼴이 아니면(`definedX foo`, `eventually X(order)`) 읽지 못하고(종료 코드 2), 그 꼴이면 그 뒤의 글을 버립니다. 다만 `define`은 `)` 바로 뒤의 `: <결과 타입>`을 읽어 본문과 견주므로(2절), 그 사이에 다른 글이 있으면 결과 타입까지 버려 견주지 않습니다(`define foo(stock) junk : yes or no`는 `define foo(stock)`). `event Foo(order, line: Line)`은 인자가 없는 `event Foo`입니다. 낱말 `event` 하나뿐인 머리 줄(이름도 괄호도 없음)은 Traceback으로 멈춥니다(종료 코드 1. `--json`에서는 3, 10절) |
 | 절의 머리 줄에서 절 이름 뒤의 글 | `lifecycle`의 대상과 `resting:` 말고는 버립니다 |
 | `observes`에서 `received`, `emitted`, `state`, `timer`가 아닌 줄 | 버립니다 |
 | 범위 파일에 같은 인스턴스나 같은 필드를 두 번 | 뒤의 것이 앞의 것을 덮습니다 |
