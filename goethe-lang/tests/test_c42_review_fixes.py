@@ -280,8 +280,8 @@ class YesNoTest(unittest.TestCase):
                 self.assertIn("'<경로> equals yes' 나 '<경로> equals no' 로만 견줍니다", d["message"])
 
     def test_world_values(self):
-        """새 꼴의 yes or no 필드에는 범위가 yes 나 no 를 꼭 적는다(결정 165). 고치기 전에는 아무 이름이나 받고, 적지
-        않으면 인스턴스의 이름이라 equals yes 와 equals no 가 둘 다 거짓이었다."""
+        """새 꼴의 yes or no 필드에는 범위가 yes 나 no 를 꼭 적는다(결정 165). 고치기 전의 범위는 아무 이름이나 받고, 적지
+        않으면 인스턴스의 이름이 값이었다(그때의 식은 yes 를 "알 수 없는 이름"으로 막았다)."""
         for world, why in (("lit maybe", "yes 나 no 를 적습니다"), (None, "값이 없습니다")):
             with self.subTest(world=world):
                 d = one(self, self.vend("machine.lit equals yes", world).check("vend.goethe"), "world-field")
@@ -377,12 +377,39 @@ class OneOfTwiceTest(unittest.TestCase):
                 self.assertIn(f"one of 의 값 {value} 을(를) 두 번 적었습니다", d["message"])
                 self.assertIn(self.WHY, d["message"])
 
-    def test_the_lifecycle_counts_each_state_once(self):
-        """오류와 함께 필드는 한 번씩의 값으로 등록해 뒤따르는 오류를 내지 않는다."""
+    def test_a_lifecycle_state_written_twice(self):
+        """생애 주기의 대상 필드에 겹친 상태는 그 줄의 오류 하나이고 뒤따르는 오류가 없다. 어휘의 오류라 닫힘 검사까지
+        가지 않는다(고치기 전에는 말없이 받아 닫힘 검사가 겹친 상태를 따로 세었다)."""
         c = Copy(self, VEND, FIX37).edit("wallet.goethe", "  state  : one of Idle, Collecting\n",
                                          "  state  : one of Idle, Collecting, Idle, Collecting\n")
         d = one(self, c.check("vend.goethe"), "vocab-line")
         self.assertEqual(d["params"]["text"], "state  : one of Idle, Collecting, Idle, Collecting")
+
+    def test_an_enum_type_keeps_each_value_once(self):
+        """겹친 값을 적은 열거 타입은 그 값을 한 번씩 등록한다. 범위의 values 오류가 받는 값을 한 번씩 적는다."""
+        c = Copy(self, VEND, FIX37).append("wallet.goethe", "\ntype Phase is one of On, Off, On\n")
+        c.append("small.world", "  values Phase: Dim\n")
+        res = c.check("vend.goethe")
+        self.assertEqual(codes(res), ["vocab-head", "world-values"], res["diagnostics"])
+        self.assertIn("타입 Phase 의 값이 아닙니다(On, Off)", errors(res)[1]["message"])
+
+    def test_empty_slots_are_not_a_value_written_twice(self):
+        """정의의 결과 타입도 값을 열거 타입의 줄처럼 가른다. 빈 칸은 값이 아니므로 두 번 적은 값이 아니다
+        (빈 칸을 받는지는 이 결정 밖이라 여기서 보지 않는다)."""
+        c = Copy(self, VEND, FIX37).edit("wallet.goethe", "define change_due(machine) : Won",
+                                         "define phase_of(machine) : one of Idle,, Collecting,\n  is machine.state\n\n"
+                                         "define change_due(machine) : Won")
+        res = c.check("vend.goethe")
+        self.assertFalse([d for d in res["diagnostics"] if "두 번 적었습니다" in d["message"]], res["diagnostics"])
+
+    def test_a_result_read_as_one_of_is_checked(self):
+        """정의의 결과 타입은 검사기가 one of 로 읽는 꼴(result_kind, value_sort)이면 겹친 값을 본다. one of 뒤의 빈칸이
+        없는 꼴(one ofIdle, Idle)도 겹친 값을 말없이 받지 않는다(그 꼴을 받는지는 이 결정 밖이라 어느 오류인지는 보지 않는다)."""
+        c = Copy(self, VEND, FIX37).edit("wallet.goethe", "define change_due(machine) : Won",
+                                         "define phase_of(machine) : one ofIdle, Idle\n  is machine.state\n\n"
+                                         "define change_due(machine) : Won")
+        res = c.check("vend.goethe")
+        self.assertEqual(res["exit"], 2, res["diagnostics"])
 
     def test_two_enum_types_may_share_a_value(self):
         c = Copy(self, VEND, FIX37).edit("wallet.goethe", "  state  : one of Idle, Collecting\n",

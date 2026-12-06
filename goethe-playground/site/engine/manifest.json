@@ -143,10 +143,10 @@
           "sha256": "d6d0b8ee73e645413faba236c8552a3fc500520528b5b42f6fba1e83260bbb51"
         },
         {
-          "bytes": 90205,
-          "file": "goethe_lang/syntax.4b90018e96a5.py.txt",
+          "bytes": 90284,
+          "file": "goethe_lang/syntax.84e3110a5806.py.txt",
           "name": "syntax.py",
-          "sha256": "4b90018e96a5c56954115c4d4ae08d9e9033562de83466d4f8593df9df48251a"
+          "sha256": "84e3110a5806347827f8f0222f95ac8adcaf1bf88bea936c40db9c1daa3397fd"
         }
       ],
       "source": "goethe-lang/prototype/goethe_lang"

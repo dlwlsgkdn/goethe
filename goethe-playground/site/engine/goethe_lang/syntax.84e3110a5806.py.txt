@@ -148,8 +148,9 @@ def check_world(w, vocab):
     dynamic, errs = set(vocab.dynamic), Collect()
 
     def yesno(ename, f):
-        """새 꼴의 yes or no 필드. 값은 yes 나 no 이고 적지 않으면 오류다(C-42, 결정 161. 예전에는 아무 이름이나 받고,
-        적지 않으면 인스턴스의 이름이라 equals yes 와 equals no 가 둘 다 거짓이었다)"""
+        """새 꼴의 yes or no 필드. 값은 yes 나 no 이고 적지 않으면 오류다(C-42, 결정 161, 165. 예전에는 아무 이름이나
+        받고, 적지 않으면 인스턴스의 이름이 값이었다. 식이 yes, no 를 읽게 된 뒤에 그대로 두면 equals yes 와 equals no 가
+        둘 다 거짓이 된다)"""
         return vocab.grammar == 2 and (ename, f) in vocab.bool_fields
     for ename, recs in w.ents.items():
         ent = vocab.entities[ename]
@@ -384,7 +385,7 @@ def parse_vocab(path, errs=None):
                         v.bool_types.add(m.group(1))
                     elif base.startswith("one of"):
                         vals = [x.strip() for x in base[len("one of"):].split(",") if x.strip()]
-                        v.enum_types[m.group(1)] = list(dict.fromkeys(vals))   # 값은 한 번씩 등록한다(뒤따르는 오류를 막음)
+                        v.enum_types[m.group(1)] = list(dict.fromkeys(vals))   # 값은 한 번씩 등록한다(범위의 values 오류가 받는 값을 한 번씩 적음)
                         v.enums.update(vals)
                         one_of_once(vals, head)
                     else:   # 새 꼴은 읽지 않는 type 줄을 버리지 않는다. 글과 모음은 부록에 있으나 4단계다
@@ -493,11 +494,9 @@ def parse_vocab(path, errs=None):
                 errs.errors.append(GoetheError("vocab-line", at_line(f), text=f, reason=part("vocab-line", "field")))
                 if ":" not in f:
                     continue
-            elif ty.startswith("one of "):     # 한 one of 안의 겹친 값(결정 167). 필드는 값을 한 번씩 등록한다
-                vals = [x.strip() for x in ty[len("one of "):].split(",")]
+            elif ty.startswith("one of "):     # 한 one of 안의 겹친 값(결정 167)
                 with errs.item():
-                    one_of_once(vals, f, field=True)
-                ty = "one of " + ", ".join(dict.fromkeys(vals))
+                    one_of_once([x.strip() for x in ty[len("one of "):].split(",")], f, field=True)
         elif not ty:    # 옛 꼴의 타입이 빈 필드(C-42, 오류 2). 예전에는 글 필드로 읽어 탐색이 TypeError 로 멈췄다
             errs.errors.append(GoetheError("entity-form", at_line(f), text=f,
                                            reason=part("entity-form", "field", entity=ent.name, field=nm)))
@@ -561,8 +560,9 @@ def parse_vocab(path, errs=None):
             ty = (d["result"] or "").split(",")[0].strip()
             if v.grammar == 2 and ty in UNBOUNDED and ty not in declared:
                 builtin_type(ty, d["head"])
-            if v.grammar == 2 and " ".join(d["result"].split()).startswith("one of "):     # 결정 167
-                one_of_once([x.strip() for x in " ".join(d["result"].split())[len("one of "):].split(",")], d["head"])
+            result = " ".join((d["result"] or "").split())
+            if v.grammar == 2 and result.startswith("one of"):    # 결정 167. 값을 가르는 것은 열거 타입의 줄과 같다(빈 칸은 값이 아님)
+                one_of_once([x.strip() for x in result[len("one of"):].split(",") if x.strip()], d["head"])
             check_define_result(nm, d, v)
     for nm, raw, eff, head in raw_events:
         with errs.item():
