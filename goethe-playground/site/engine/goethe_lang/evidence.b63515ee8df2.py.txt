@@ -33,7 +33,7 @@ from .model import Model
 from .monitor import run_monitor
 from .registry import diag, part
 from .result import add, failed, finish, new, warn
-from .syntax import rel
+from .syntax import declared_whole, rel
 
 
 # ───────────────────────── 장부의 증거를 다시 만들기 ─────────────────────────
@@ -194,10 +194,13 @@ def reliance(vocab, feat, world, max_states):
     if rep is not None:
         out["scope_edges"] = [{"field": f"{k}.{f}", "n": world.bounds[(k, f)], "count": c}
                               for (k, f), (c, _, _) in sorted(rep["scope_edges"].items())]
-    for evn in feat.received:
+    for evn in feat.received:     # values 줄이 연 값이거나, 줄이 없으면 선언된 전체(yes or no 와 열거 타입, 결정 150)
         for val in (vocab.events.get(evn) or {}).get("values", []):
-            out["inputs"].append({"event": evn, "name": val["name"], "type": val["type"],
-                                  "values": world.values.get(val["type"])})
+            ty = val["type"]
+            vals, opened = world.values.get(ty), "values"
+            if vals is None:
+                vals, opened = declared_whole(ty, vocab), "declared"
+            out["inputs"].append({"event": evn, "name": val["name"], "type": ty, "values": vals, "opened": opened})
     if rep is not None:
         for k, f in vocab.dynamic:
             idx = [j for j, (k2, _, f2) in enumerate(model.dyn) if (k2, f2) == (k, f)]
@@ -298,7 +301,11 @@ def print_reliance(rel):
     lines = []
     for i in rel["inputs"]:
         vals = ", ".join(map(str, i["values"])) if i["values"] is not None else "없음"
-        lines.append(f"입력 {i['event']}.{i['name']}: 열거한 값 {vals} (이 값을 읽는 식이 아직 없어 탐색은 값마다 가르지 않음)")
+        if i["opened"] == "declared":
+            lines.append(f"입력 {i['event']}.{i['name']}: 선언된 전체 {vals} (values 줄 없이 엶. "
+                         f"이 값을 읽는 식이 아직 없어 탐색은 값마다 가르지 않음)")
+        else:
+            lines.append(f"입력 {i['event']}.{i['name']}: 열거한 값 {vals} (이 값을 읽는 식이 아직 없어 탐색은 값마다 가르지 않음)")
     if rel["explored"]:
         lines += [f"상태 {s['field']}: 도달한 값 {spread(s['values'])}" for s in rel["states"]]
     elif rel["limits"]["fields"]:

@@ -98,11 +98,15 @@ def parse_world(path, vocab):
             if rest != "-":
                 for item in [x.strip() for x in rest.split(",")] if rest else []:
                     ml, mf = re.match(r"(\w+) x (\d+)$", item), re.match(r"(\w+) (\w+)$", item)
+                    # 새 꼴의 어휘를 쓰는 범위는 숫자에 붙여 쓴 '-' 를 음수로 읽는다(결정 149)
+                    mn = re.match(r"(\w+) (-\d+)$", item) if vocab.grammar == 2 else None
                     if ml:
                         rec["items"].append((ml.group(1), int(ml.group(2))))
                     elif mf:
                         v = mf.group(2)
                         rec["fields"][mf.group(1)] = int(v) if v.isdigit() else v
+                    elif mn:
+                        rec["fields"][mn.group(1)] = int(mn.group(2))
                     else:
                         raise bad
             w.ents.setdefault(kinds[m.group(1)], {})[m.group(2)] = rec
@@ -198,7 +202,7 @@ def type_members(ty, vocab):
 
 def world_values(w, s, vocab):
     """범위의 'values <타입>: <값>, <값>' 이나 'values <타입>: all'(12절, C-37 다). 값은 그 타입의 값이어야 한다.
-    음수는 아직 적지 않는다(평가 반복 1바퀴의 설계 변경 1, 소유자의 답을 기다림). all 로 열면 음수도 든다."""
+    음수는 숫자에 붙여 쓴 '-' 로 적는다(결정 149)."""
     def bad(why, **kw):
         return GoetheError("world-values", at_line(s), text=s, reason=part("world-values", why, **kw))
     m = re.match(r"^values\s+(\w+)\s*:\s*(.*)$", s)
@@ -233,11 +237,9 @@ def world_values(w, s, vocab):
     vals = []
     for x in items:
         if ty in vocab.types:
-            if re.match(r"^-\d+(?:\.\d+)?$", x):
-                raise bad("negative", value=x)
-            if re.match(r"^\d+\.\d+$", x):
+            if re.match(r"^-?\d+\.\d+$", x):
                 raise bad("fraction", value=x)
-            val = int(x) if re.match(r"^\d+$", x) else None
+            val = int(x) if re.match(r"^-?\d+$", x) else None
         else:
             val = x
         if val is None or not belongs(val):
@@ -269,9 +271,7 @@ def world_bound(w, s, vocab):
     if (ename, field) in w.bound_lines:     # 앞의 줄이 오류였어도 두 번째 줄은 두 번째 줄이다
         raise bad("twice", entity=ename, field=field)
     w.bound_lines[(ename, field)] = s
-    if n < 0:
-        raise bad("negative", n=n)
-    if not ty.lo <= n <= ty.hi:
+    if not ty.lo <= n <= ty.hi:     # 음수도 숫자에 붙여 적고 타입의 한계로 본다(결정 149)
         raise bad("outside", n=n, type=ty.name, lo=ty.lo, hi=ty.hi)
     w.bounds[(ename, field)] = n
 
@@ -1402,9 +1402,19 @@ def load(feature_path, world_path=None, legacy_within=False):
     return vocab, feat, world
 
 
+def declared_whole(ty, vocab):
+    """받는 사건의 값의 타입 ty 를 values 줄 없이 선언된 전체로 열 때의 값들(결정 150). yes or no(이름 붙은 것과 괄호 안의
+    것)와 열거 타입만 그렇게 열고, 수 타입은 None 이다(values 줄이 없으면 오류, 결정 108)."""
+    if ty == "yes or no" or ty in vocab.bool_types:
+        return ["yes", "no"]
+    if ty in vocab.enum_types:
+        return list(vocab.enum_types[ty])
+    return None
+
+
 def check_received(vocab, feat, world):
-    """새 꼴의 받는 사건(C-37 다). effect: 는 내보내는 사건에만 붙고(결정 135), 받는 사건의 값의 타입은 범위의 values 가
-    열어야 한다(결정 108). yes or no 는 아직 범위에 여는 꼴이 없다(평가 반복 1바퀴의 설계 변경 2, 소유자의 답을 기다림).
+    """새 꼴의 받는 사건(C-37 다). effect: 는 내보내는 사건에만 붙고(결정 135), 받는 사건의 값의 수 타입은 범위의 values 가
+    열어야 한다(결정 108). yes or no 와 열거 타입은 values 줄이 없으면 선언된 전체로 연다(결정 150, declared_whole).
     어휘에 선언하지 않은 받는 사건은 지금처럼 받는다(선언을 꼭 하게 하는 것은 사)."""
     out = []
     for evn in feat.received:
@@ -1418,13 +1428,12 @@ def check_received(vocab, feat, world):
                                    reason=part("effect-target", "received", event=evn)))
         for val in d["values"] if world is not None else []:    # 범위를 읽지 못했으면 values 는 보지 않는다
             ty = val["type"]
-            if ty in world.values:
+            if ty in world.values or declared_whole(ty, vocab) is not None:
                 continue
-            why = "yes-no" if ty == "yes or no" or ty in vocab.bool_types else "missing"
             name = world.name or os.path.basename(world.path)   # world 줄이 없는 범위는 파일 이름으로 가리킨다
             out.append(GoetheError("values-missing", {"file": rel(world.path), "role": "world"}, event=evn,
                                    name=val["name"], type=ty,
-                                   reason=part("values-missing", why, type=ty, world=name)))
+                                   reason=part("values-missing", "missing", type=ty, world=name)))
     return out
 
 
