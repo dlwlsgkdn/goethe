@@ -293,10 +293,10 @@ policies
 
 | 쓴 것 | 검사기가 하는 일 |
 | --- | --- |
-| 어휘에서 `vocabulary`, `type`, `entity`, `define`, `event`가 아닌 머리(오타 포함) | 그 머리와 아래 줄을 버립니다 |
+| 어휘에서 `vocabulary`, `type`, `entity`, `define`, `event`로 시작하지 않는 머리(`typo Foo is integer`, `record Line` 따위) | 그 머리와 아래 줄을 버립니다. 머리는 낱말이 아니라 앞 글자로 가르므로, `type`으로 시작하지만 수 타입의 꼴이 아닌 머리(`types Foo is integer`)도 버리고(2절), `entity`나 `vocabulary`로 시작하는 머리는 둘째 낱말을 이름으로 읽습니다(`entityX Foo`는 `entity Foo`). 이름이 없는 그 머리(`entityX`, `vocabularyX`)와, `define`이나 `event`로 시작하지만 꼴이 틀린 머리(`definedX foo`, `eventually X(order)`)는 버리지 않고 읽지 못합니다(종료 코드 2). 머리만 있는 `event` 줄은 Traceback으로 멈춥니다(10절의 종료 코드 3) |
 | 절의 머리 줄에서 절 이름 뒤의 글 | `lifecycle`의 대상과 `resting:` 말고는 버립니다 |
 | `observes`에서 `received`, `emitted`, `state`, `timer`가 아닌 줄 | 버립니다 |
 | 범위 파일에 같은 인스턴스나 같은 필드를 두 번 | 뒤의 것이 앞의 것을 덮습니다 |
 | 비교가 빠져 수가 된 조건(`stock.on_hand`) | 0이 아니면 참으로 봅니다 |
 | `is one of` 뒤의 이름의 오타 | 어휘에 없는 이름도 받고, 그 이름과는 같지 않다고 봅니다(`within`에서 상태를 견줄 때만 오류). `whenever`의 앞쪽이면 문장이 공허하게 통과합니다 |
-| `opaque` 가정의 `if broken` | 해석하지 않습니다 |
+| `opaque` 가정의 `if broken` | 쉼표로 가른 동작 가운데 `emit`으로 시작하는 낱말 하나뿐인 것(`emit`, `drop, emit`)만 읽지 못합니다(종료 코드 2). 그 밖은 해석하지 않아, 모르는 동작(`explode loudly`)도 선언하지 않은 사건(`emit Nope`)도 받습니다. `emit` 뒤의 사건은 `emitted`의 사건이 쓰였는지 셀 때만 봅니다 |
