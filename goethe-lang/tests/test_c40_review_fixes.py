@@ -100,8 +100,9 @@ class ReadingCrashTest(unittest.TestCase):
                 self.assertEqual(res["diagnostics"][0]["location"]["line"], 37)
 
     def test_malformed_event_head(self):
-        """발견 4와 그 이웃: event 로 시작하지만 꼴이 틀린 머리는 event-form 이다."""
-        for head in ("eventually RefundTimeout(refund)", "eventRefundTimeout(refund)", "event", "event (refund)"):
+        """발견 4와 그 이웃: event 로 시작하지만 꼴이 틀린 머리는 event-form 이다. 머리만 있는 event 줄은 아직
+        막지 않는다(goethe-playground 의 test_press 가 그 멈춤을 본보기로 씀. syntax.py 의 그 줄과 C-40 의 남은 질문)."""
+        for head in ("eventually RefundTimeout(refund)", "eventRefundTimeout(refund)", "event (refund)", "event:"):
             with self.subTest(head=head):
                 c = self.order().edit("commerce.goethe", "event RefundTimeout(refund)", head)
                 res = c.check("place_order.goethe")

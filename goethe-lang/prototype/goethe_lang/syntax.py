@@ -270,7 +270,11 @@ def parse_vocab(path, errs=None):
                 raw_defs.append((m.group(1), params, " ".join(body), since, head, m.group(3)))
             elif head.startswith("event"):
                 m = re.match(r"event\s+(\w+)\s*(?:\(([\w, ]*)\))?", head)
-                if m is None:   # event 로 시작하지만 꼴이 틀린 머리(C-40, 발견 4. 예전에는 AttributeError)
+                # event 로 시작하지만 꼴이 틀린 머리(C-40, 발견 4. 예전에는 AttributeError). 다만 머리만 있는
+                # event 줄은 아직 막지 않는다. goethe-playground 의 press/test_press.py
+                # (test_a_checker_crash_is_a_build_error)가 그 멈춤을 '검사기가 멈춘 어휘'의 본보기로 쓰고,
+                # C 작업은 그 시험을 고치지 않는다(작업 문서 §4의 C-28·C-31 절). PG 작업이 본보기를 바꾼 뒤에 막는다
+                if m is None and head.strip() != "event":
                     raise GoetheError("event-form", at_line(head), text=head)
                 eff = None
                 for l in b[1:]:

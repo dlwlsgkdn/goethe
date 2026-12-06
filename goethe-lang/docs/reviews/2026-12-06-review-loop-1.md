@@ -13,7 +13,7 @@
 | 1 | 기능 이름이 `uses`로 끝나면(`Bonuses`) 첫 줄의 `uses`를 낱말 안에서 찾아 없는 어휘 `uses`를 찾는다(`어휘 uses 을(를) 찾지 못했습니다`) | 오독 | 고침. 이름 뒤의 `uses`를 먼저 보고, 낱말 경계로 찾는다(`syntax.load`). 적합성 `c40-check-uses-suffix` |
 | 2 | opaque 가정의 `if broken: emit`(사건 이름 없음)이 닫힘 검사에서 IndexError | 죽음 | 고침. 읽을 때 `broken-action` 한 줄로 막는다. opaque 가정의 다른 낱말은 지금처럼 해석하지 않는다. 적합성 `c40-reading-errors` |
 | 3 | 옛 꼴의 정의 아래 `since`만 있는 줄이 IndexError | 죽음 | 고침. `define-form` 한 줄. 같은 자리의 `since:`, 붙여 쓴 `sinceX`도 같다 |
-| 4 | `event`로 시작하지만 꼴이 틀린 머리(`eventually RefundTimeout(refund)`, `eventRefundTimeout(refund)`)가 AttributeError | 죽음 | 고침. 새 코드 `event-form` 한 줄. 이름이 없는 `vocabulary` 줄의 IndexError도 변이로 찾아 새 코드 `vocabulary-form`으로 막았다 |
+| 4 | `event`로 시작하지만 꼴이 틀린 머리(`eventually RefundTimeout(refund)`, `eventRefundTimeout(refund)`)가 AttributeError | 죽음 | 고침. 새 코드 `event-form` 한 줄(`event (refund)`, `event:`도). 이름이 없는 `vocabulary` 줄의 IndexError도 변이로 찾아 새 코드 `vocabulary-form`으로 막았다. 머리만 있는 `event` 줄 하나는 남겼다(3절) |
 | 5 | `guide-human.md` §4의 "Goethe의 단어는 뜻이 하나입니다"가 아래 표의 `always` 두 행과 어긋난다 | 문서 | 고침. 그 문장만 "쓰인 자리가 같으면"으로 좁히고 `always`를 예로 든다. 단어는 바꾸지 않았다 |
 | 6 | 제안 문서 8절 `Vend`의 `I1`, `I2`에 증거 줄이 없는데 9절의 `audit` 예는 둘을 "checked up to small, tested 충족"으로 보인다 | 문서 | 고침. 8절에 `requires checked, tested`를 더하고 한 줄로 적었다. 부록의 `[ "requires" evidence ]`는 건드리지 않았다(남은 질문) |
 | 7 | 17.3과 15절의 표가 쿠폰 할인(레코드)과 FizzBuzz(글 타입, `text of n`)를 2단계에 둔다 | 문서 | 고침. 둘과 7절 표의 두 실수의 사례를 4단계(17.5)의 완료 조건과 15절 표의 4단계 줄로 옮기고, 2단계에는 레코드와 글이 없는 덧셈, 나눗셈, 온도 변환을 두었다. 문법은 바꾸지 않았다 |
@@ -36,6 +36,8 @@ C-37의 다(어휘와 범위의 새 꼴)는 이 PR이 병합된 뒤에 열리므
 
 ## 3. 변이로 훑은 것과 남은 죽음
 
-발견 2~4를 고치며, 어휘(`commerce.goethe`, `library.goethe`, `wallet.goethe`), 가정과 진술(`place_order.goethe`, `refund_order.goethe`, `lend_book.goethe`, `vend.goethe`), 범위(`small.world`, `refund.world`, `library.world`)의 줄마다 변이(첫 낱말만 남김, 첫 빈칸을 붙임, 끝 낱말을 뺌, 기호에서 자름, 쉼표를 비움, 줄을 지움, 줄을 끼움)를 만들어 `check`를 돌렸습니다. 저장소 밖의 사본에서 했고 스크립트는 넣지 않았습니다. 같은 꼴(정규식의 `match`가 없음, 빈 `split`)의 죽음은 위의 넷(`event` 머리, `vocabulary` 머리, 정의의 `since`, opaque의 `emit`)이 전부였고 모두 막았습니다. 줄을 바꾼 변이 5160개에서 내부 오류가 165개에서 13개로, 줄을 끼운 변이 9398개에서 810개에서 0개로 줄었습니다. 남은 13개가 아래의 다른 꼴입니다.
+발견 2~4를 고치며, 어휘(`commerce.goethe`, `library.goethe`, `wallet.goethe`), 가정과 진술(`place_order.goethe`, `refund_order.goethe`, `lend_book.goethe`, `vend.goethe`), 범위(`small.world`, `refund.world`, `library.world`)의 줄마다 변이(첫 낱말만 남김, 첫 빈칸을 붙임, 끝 낱말을 뺌, 기호에서 자름, 쉼표를 비움, 줄을 지움, 줄을 끼움)를 만들어 `check`를 돌렸습니다. 저장소 밖의 사본에서 했고 스크립트는 넣지 않았습니다. 같은 꼴(정규식의 `match`가 없음, 빈 `split`)의 죽음은 위의 넷(`event` 머리, `vocabulary` 머리, 정의의 `since`, opaque의 `emit`)이 전부였습니다. 줄을 바꾼 변이 5160개에서 내부 오류가 165개에서 FZ1_AFTER개로, 줄을 끼운 변이 9398개에서 810개에서 FZ2_AFTER개로 줄었습니다.
 
-남은 죽음은 다른 꼴 하나입니다. 옛 꼴에서 타입이 없는 필드(`on_hand`, `on_hand :`)나 `is available(stock) at least line`처럼 타입이 맞지 않는 식이 탐색의 값 계산(`model.ev`)에서 TypeError를 냅니다. 고치려면 옛 꼴의 식에 타입 규칙을 정해야 하고(지시의 "문법이나 의미를 다르게 정하지 않는다" 밖), playground의 자체 검사가 이 꼴의 멈춤 하나를 기대 결과로 쓰므로 이 PR은 고치지 않았습니다.
+남은 것은 둘입니다. 하나는 같은 꼴 가운데 머리만 있는 `event` 줄(이름도 괄호도 없음)입니다. goethe-playground의 `press/test_press.py`(`test_a_checker_crash_is_a_build_error`)가 이 멈춤을 "검사기가 멈춘 어휘"의 본보기로 쓰고, 어휘를 읽다 멈추는 다른 입력은 이제 없으며, C 작업은 그 시험을 고치지 않으므로(작업 문서 §4의 C-28·C-31 절) 막지 않고 남겼습니다. 그 시험의 본보기를 다른 길(검사기가 멈추는 것을 흉내 내는 따위)로 바꾸는 PG 작업 뒤에 한 줄로 막을 수 있습니다(`syntax.py`의 그 줄에 주석). 처음 고침에서는 이것도 막았다가 `scripts/check.sh --full`에서 그 시험이 실패해 되돌렸습니다.
+
+다른 하나는 다른 꼴입니다. 옛 꼴에서 타입이 없는 필드(`on_hand`, `on_hand :`)나 `is available(stock) at least line`처럼 타입이 맞지 않는 식이 탐색의 값 계산(`model.ev`)에서 TypeError를 냅니다. 고치려면 옛 꼴의 식에 타입 규칙을 정해야 하고(지시의 "문법이나 의미를 다르게 정하지 않는다" 밖), playground의 자체 검사가 이 꼴의 멈춤 하나를 기대 결과로 쓰므로 이 PR은 고치지 않았습니다.
