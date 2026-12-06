@@ -507,8 +507,9 @@ entry("define-reads", "error", "오류", "정의 {name}: {reason}. 정의는 인
       "human-file", "syntax",
       parts={"count": "count of 를 읽습니다", "now": "now 를 읽습니다",
              "collection": "모든 {entity} 의 모음을 읽습니다",
-             "name": "매개변수가 아닌 이름 {text} 을(를) 읽습니다",
-             "cycle": "{path} 처럼 자기 자신을 다시 부릅니다. 값이 정해지지 않습니다"})
+             "name": "매개변수가 아닌 이름 {text} 을(를) 읽습니다"})
+entry("define-cycle", "error", "오류", "정의 {name}: {path} 처럼 자기 자신을 다시 부릅니다. 값이 정해지지 않습니다",
+      "human-file", "syntax")
 entry("world-values", "error", "오류", "범위 파일의 values 줄을 해석하지 못했습니다: {text} ({reason})", "human-file",
       "syntax",
       parts={"form": "'values <타입>: <값>, <값>' 이나 'values <타입>: all' 꼴이어야 합니다",

@@ -1009,19 +1009,23 @@ class BareDefineCalls(Base):
         self.assertEqual(problems(vocab, feat, world), [])
 
     def test_a_within_variable_comes_first(self):
-        """within 문장이 묶은 변수도 정의보다 먼저다(결정 158의 2)."""
+        """within 문장이 묶은 변수도 정의보다 먼저다(결정 158의 2). 경로의 머리(cap.credit)는 어차피 이름으로 남으므로
+        변수를 괄호 없이 쓴 자리(호출의 인자)로 본다."""
         f = (Files().add("shop.goethe", self.CAP).edit("till.goethe", *self.I4)
-             .edit("till.goethe", "within\n  none", "within\n  W1  within 1 minutes of Insert(cap): cap.credit at least 0\n"
+             .edit("till.goethe", "within\n  none",
+                   "within\n  W1  within 1 minutes of Insert(cap): change_due(machine: cap) at most cap.credit\n"
                    "      requires checked"))
         vocab, feat, world = f.load()
-        self.assertEqual(feat.within[0]["expr"], ("cmp", "at least", ("field", ("var", "cap"), "credit"), ("num", 0)))
+        self.assertNotIn(("call", "cap", [], []), list(walk_nodes(feat.within[0]["expr"])))
+        self.assertIn(("field", ("var", "cap"), "credit"), list(walk_nodes(feat.within[0]["expr"])))
         self.assertEqual(problems(vocab, feat, world), [])
 
     def test_a_name_in_a_path_or_a_collection_stays_a_name(self):
         """정의의 결과는 수, 조건, 열거 값이라 경로의 머리, 모음, 조회, 사건의 인자가 되지 못한다. 그 자리의 괄호 없는 이름은
         지금처럼 이름이고(알 수 없는 이름), 검사기가 멈추지 않는다."""
         for stmt in ("for every x in cap: x at most 3000", "for some x in cap: x at most 3000",
-                     "(sum of 1 for x in cap) at most 3", "(count of Insert(cap)) at most 3", "cap.credit at most 3000"):
+                     "(sum of 1 for x in cap) at most 3", "(count of Insert(cap)) at most 3", "cap.credit at most 3000",
+                     "(machine of cap) equals (machine of cap)"):
             f = (Files().add("shop.goethe", self.CAP)
                  .edit("till.goethe", "  I1  for every machine in machines: machine.credit at most 3000", f"  I1  {stmt}"))
             try:
@@ -1036,13 +1040,26 @@ class BareDefineCalls(Base):
         """정의가 자기 자신을 다시 부르면(괄호를 쓰든 안 쓰든, 다른 정의를 돌든) 값이 정해지지 않으므로 읽을 때 막는다."""
         for body in ("cap", "cap()", "cap + 100"):
             errs = Files().add("shop.goethe", f"\ndefine cap : Won\n  is {body}\n").errors()
-            self.assertEqual(codes(errs), ["define-reads"], body)
+            self.assertEqual(codes(errs), ["define-cycle"], body)
             self.assertIn("cap → cap", errs[0][1].message, body)
+            self.assertNotIn("결정 103", errs[0][1].message, body)   # 결정 103(정의가 읽는 것)과 상관없는 오류다
         errs = Files().add("shop.goethe", "\ndefine cap : Won\n  is low\n\ndefine low : Won\n  is cap\n").errors()
-        self.assertEqual(codes(errs), ["define-reads", "define-reads"])
+        self.assertEqual(codes(errs), ["define-cycle", "define-cycle"])
         self.assertIn("cap → low → cap", errs[0][1].message)
         errs = Files().add("shop.goethe", "\ndefine twice(machine: Machine) : Won\n  is twice(machine: machine)\n").errors()
-        self.assertEqual(codes(errs), ["define-reads"])
+        self.assertEqual(codes(errs), ["define-cycle"])
+
+    def test_a_refused_name_gives_no_made_up_cycle(self):
+        """겹쳐서 막은 정의의 본문이 겹친 이름을 쓰면 그 이름은 정의를 부르는 것으로 읽히지만, 그 고리는 사람이 적은 것이
+        아니므로 따로 알리지 않는다(겹침의 오류만 냄)."""
+        for extra in ("\ndefine Cash : Kind\n  is Cash\n", "\ndefine machine : yes or no\n  is not machine\n",
+                      "\ndefine now : Won\n  is now\n", "\ndefine coin : Won\n  is coin + 0\n"):
+            errs = Files().add("shop.goethe", extra).errors()
+            self.assertEqual(codes(errs), ["vocab-head"], extra)
+        errs = Files().add("shop.goethe", "\ndefine usual : Kind\n  is Card\n\ndefine Card : yes or no\n"
+                                          "  is usual equals Card\n").errors()
+        self.assertIn("vocab-head", codes(errs))
+        self.assertNotIn("define-cycle", codes(errs))
 
     def test_not_and_and_take_a_bare_name(self):
         """괄호 없는 이름은 cap() 과 같은 호출이라, not 과 and 의 짝(부록의 atom)이 된다(결정 158의 1)."""
@@ -1058,16 +1075,38 @@ class BareDefineCalls(Base):
         self.assertEqual(problems(vocab, feat, world), [])
 
     def test_parameters_and_bound_variables_come_first(self):
-        f = (Files().add("shop.goethe", self.CAP + "\ndefine full(cap: Machine) : yes or no\n  is cap.credit at least 3000\n")
+        """정의의 매개변수와 for every, for some, sum of(where 포함)가 묶은 변수가 정의보다 먼저다(결정 158의 2). 경로의
+        머리(cap.credit)는 어차피 이름으로 남으므로 변수를 괄호 없이 쓴 자리(호출의 인자)로 본다."""
+        stmts = ("for every cap in machines: change_due(machine: cap) at most 3000",
+                 "for some cap in machines: change_due(machine: cap) at most 3000",
+                 "(sum of change_due(machine: cap) for cap in machines) at most 9000",
+                 "(sum of cap.credit for cap in machines where change_due(machine: cap) at least 0) at most 9000")
+        add = "".join(f"  I{5 + k}  {st}\n      requires checked\n" for k, st in enumerate(stmts))
+        f = (Files().add("shop.goethe", self.CAP + "\ndefine full(cap: Machine) : yes or no\n"
+                                                   "  is change_due(machine: cap) at least 0\n")
              .edit("till.goethe", *self.I4)
-             .edit("till.goethe", "machine.credit at most cap\n",
-                   "machine.credit at most cap\n  I5  for every cap in machines: cap.credit at most 3000\n"
-                   "      requires checked\n"))
+             .edit("till.goethe", "machine.credit at most cap\n      requires checked\n",
+                   "machine.credit at most cap\n      requires checked\n" + add))
         vocab, feat, world = f.load()
-        self.assertEqual(vocab.defines["full"]["expr"][2], ("field", ("var", "cap"), "credit"))
-        i5 = [i for i in feat.invariants if i["id"] == "I5"][0]
-        self.assertNotIn(("call", "cap", [], []), list(walk_nodes(i5["expr"])))
+        self.assertNotIn(("call", "cap", [], []), list(walk_nodes(vocab.defines["full"]["expr"])))
+        for k in range(len(stmts)):
+            stmt = [i for i in feat.invariants if i["id"] == f"I{5 + k}"][0]
+            self.assertNotIn(("call", "cap", [], []), list(walk_nodes(stmt["expr"])), stmts[k])
         self.assertEqual(problems(vocab, feat, world), [])
+
+    def test_a_bound_variable_is_read_as_a_variable_by_the_parser(self):
+        """식을 읽는 단계(Parser2)에서도 묶은 변수는 같은 이름의 정의의 부름(atom)이 아니라 변수다. 그래서 정의와 같은 이름의
+        변수는 다른 이름의 변수와 똑같이 읽힌다(not 의 짝이 되지 않음)."""
+        strict = "\ndefine strict : yes or no\n  is 1 equals 1\n"
+        for form in ("for every {v} in machines: not {v}", "(sum of 1 for {v} in machines where not {v}) at most 3"):
+            got = {}
+            for var in ("strict", "m"):
+                f = (Files().add("shop.goethe", strict)
+                     .edit("till.goethe", "  I1  for every machine in machines: machine.credit at most 3000",
+                           "  I1  " + form.format(v=var)))
+                got[var] = codes(f.errors())
+            self.assertTrue(got["m"], form)
+            self.assertEqual(got["strict"], got["m"], form)
 
     def test_a_define_with_parameters_is_not_called_without_parentheses(self):
         """매개변수가 있는 정의의 괄호 없는 이름은 지금처럼 이름으로 남는다(정의 안에서는 알 수 없는 이름)."""
