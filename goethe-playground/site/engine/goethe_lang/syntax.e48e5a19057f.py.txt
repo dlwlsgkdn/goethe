@@ -473,6 +473,7 @@ def parse_vocab(path, errs=None):
     if first_enum:   # lifecycle 머리줄이 대상을 적지 않았을 때의 대상. bind_subject 가 머리줄로 다시 정한다.
         v.subject, v.state_field, v.states = first_enum[0][0].name, first_enum[0][1], first_enum[0][2]
     v.names = Names(v.entities)
+    clashed = set()         # 이름이 겹쳐 막은 정의. 그 본문이 겹친 이름을 써서 생기는 고리는 따로 알리지 않는다
     if v.grammar == 2:      # 매개변수 없는 정의는 괄호 없는 이름으로도 부른다(결정 158). 그 이름이 다른 뜻과 겹치면 막는다
         v.names.bare = {nm for nm, raw, *_ in raw_defs if not raw}
         value_names = {}   # 사건의 값의 이름 → 사건(표와 효과가 그 값을 읽는 꼴은 라의 몫)
@@ -482,7 +483,11 @@ def parse_vocab(path, errs=None):
                     value_names.setdefault(p, evn)
         for nm, raw, text, since, head, result in raw_defs:
             with errs.item():
-                bare_name_clash(nm, raw, v, head, value_names)
+                try:
+                    bare_name_clash(nm, raw, v, head, value_names)
+                except GoetheError:
+                    clashed.add(nm)
+                    raise
     for nm, raw, text, since, head, result in raw_defs:
         with errs.item():
             params = [p for p, _ in raw]
@@ -500,8 +505,9 @@ def parse_vocab(path, errs=None):
                              "has_sub": has_sub, "line": head.no, "result": result, "head": head}
     if v.grammar == 2:      # 자기 자신을 다시 부르는 정의는 값이 정해지지 않는다(괄호 없는 부름으로 쉽게 생김, 결정 158)
         for nm, d in v.defines.items():
-            with errs.item():
-                define_cycle(nm, v.defines, d["head"])
+            if nm not in clashed:
+                with errs.item():
+                    define_cycle(nm, v.defines, d["head"], clashed)
     for nm, d in v.defines.items():
         with errs.item():
             ty = (d["result"] or "").split(",")[0].strip()
@@ -1060,17 +1066,18 @@ def bare_calls(e, names, bound=()):
     return go(e, frozenset(bound))
 
 
-def define_cycle(name, defines, head):
-    """정의 name 이 다른 정의를 돌아(또는 곧바로) 자기 자신을 다시 부르면 define-reads 의 cycle 이다. 가장 짧은 고리를 적는다."""
+def define_cycle(name, defines, head, clashed=frozenset()):
+    """정의 name 이 다른 정의를 돌아(또는 곧바로) 자기 자신을 다시 부르면 값이 정해지지 않으므로 define-cycle 이다. 가장 짧은
+    고리를 적는다. 이름이 겹쳐 막은 정의(clashed)로 가는 부름은 따라가지 않는다(그 이름은 사람이 정의를 부르려고 적은 것이
+    아닐 수 있고, 겹침의 오류가 이미 났다)."""
     def calls(nm):
-        return [n[1] for n in walk(defines[nm]["expr"]) if n[0] == "call" and n[1] in defines]
+        return [n[1] for n in walk(defines[nm]["expr"]) if n[0] == "call" and n[1] in defines and n[1] not in clashed]
     queue, seen = [[name]], {name}
     while queue:
         path = queue.pop(0)
         for c in calls(path[-1]):
             if c == name:
-                raise GoetheError("define-reads", at_line(head), name=name,
-                                  reason=part("define-reads", "cycle", path=" → ".join(path + [c])))
+                raise GoetheError("define-cycle", at_line(head), name=name, path=" → ".join(path + [c]))
             if c not in seen:
                 seen.add(c)
                 queue.append(path + [c])
