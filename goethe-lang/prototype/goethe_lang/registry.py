@@ -589,7 +589,9 @@ entry("row-form", "error", "오류", "{place}: {reason}", "form", "syntax",
              "mixed": "6칸 행과 7칸 행을 한 표에 섞어 쓰지 않습니다. 새 꼴의 표는 7칸 행(# in on when next does emits)으로 "
                       "적습니다",
              "both": "feature 는 lifecycle 표와 reactions 표 가운데 하나만 가집니다(결정 102)",
-             "header": "reactions 표의 머리는 'reactions <엔티티>' 입니다: {text!r}"})
+             "header": "reactions 표의 머리는 'reactions <엔티티>' 입니다: {text!r}",
+             "collection": "{text!r}: for every 는 모음을 돕니다. in 뒤에는 '<엔티티의 복수형>', '<엔티티의 복수형> in <상태>', "
+                           "'<개체>.<목록 필드>', '<목록 필드> of <모음>' 가운데 하나를 적습니다"})
 entry("row-update", "error", "오류", "{place}: 갱신 {text!r}: {reason}", "form", "syntax",
       parts={"target": "does 는 표의 대상 {var} 의 필드만 갱신합니다. 다른 엔티티에 주는 효과는 어휘의 effect: 에 "
                        "적습니다(결정 112, 135)",
@@ -612,8 +614,9 @@ entry("row-name", "error", "오류", "{place}: {reason}", "names", "syntax",
              "common": "이름 {name} 은(는) on 칸의 사건 가운데 {events} 이(가) 같은 이름과 같은 타입으로 싣지 않습니다. on 칸에 "
                        "사건이 여럿이면 모든 사건이 싣는 값만 씁니다(결정 113)"})
 entry("values-not-yet", "error", "오류",
-      "{command}: 기능 {feature} 의 표가 받는 사건의 값({events})을 읽습니다. 사건의 값을 싣는 구현 접점과 로그는 1단계의 "
-      "마(기록 형식 2판)가 들이므로 아직 {command} 로 대조하지 않습니다", "policy", "syntax")
+      "{command}: 기능 {feature} 의 표가 사건의 값을 다룹니다({events}). 사건의 값을 싣는 구현 접점과 로그는 1단계의 "
+      "마(기록 형식 2판)가 들이므로 아직 {command} 로 대조하지 않습니다", "policy", "syntax",
+      parts={"received": "받는 사건의 값을 읽음: {events}", "emitted": "내보내는 사건에 값을 실음: {events}"})
 
 
 # ───────────────────────── 구역: lint (조용히 받던 입력의 경고, G9와 발견 13) ─────────────────────────

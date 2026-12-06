@@ -279,6 +279,18 @@ def judge(m2, max_states):
 
 # ───────────────────────── 두 진술의 구별 ─────────────────────────
 
+def both_inputs(m1, m2, evn):
+    """두 모델에 함께 넣는 받은 사건 evn 의 값의 조합. 두 표가 읽는 값을 합치고, 값의 선언과 열거는 그 값을 선언한 모델의
+    것을 쓴다. 새 판에서만 선언하고 읽는 값도 새 판에 넘긴다(독립 검토 5. 예전에는 옛 판의 선언으로만 조합을 만들어 새 판이
+    '알 수 없는 이름'으로 멈췄다)."""
+    xs = m1.inputs(evn, m2.reads.get(evn, ()))
+    have = {n for c in xs for n, _ in c}
+    extra = sorted({tuple(p for p in c if p[0] not in have) for c in m2.inputs(evn, m1.reads.get(evn, ()))})
+    if extra == [()]:
+        return xs
+    return [c + e for c in xs for e in extra]
+
+
 def distinguish(m1, m2, collect_all=False, max_states=MAX_STATES):
     """두 모델의 동작이 갈리는 가장 짧은 시나리오를 찾는다."""
     start = (m1.initial(), m2.initial())
@@ -297,7 +309,7 @@ def distinguish(m1, m2, collect_all=False, max_states=MAX_STATES):
         a, b = pair
         for o in m1.order_ids:
             # 두 표가 읽는 받은 사건의 값을 합친 조합마다 넣는다(C-37 라). 모델마다 제 표가 읽는 값만 받는다
-            for evn, args in ((e, x) for e in m1.f.received for x in m1.inputs(e, m2.reads.get(e, ()))):
+            for evn, args in ((e, x) for e in m1.f.received for x in both_inputs(m1, m2, e)):
                 # 가정을 깨는 사건도 넣는다. if broken 의 동작과 가정 자체의 변경이 여기서 갈린다.
                 r1, r2 = safe_step(m1, a, evn, o, m1.own(evn, args)), safe_step(m2, b, evn, o, m2.own(evn, args))
                 if r1.kind == "handled" and r2.kind == "handled":

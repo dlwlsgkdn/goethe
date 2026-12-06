@@ -133,6 +133,15 @@ class NewRowsAreRead(unittest.TestCase):
         self.assertEqual(codes(errs), ["row-form"])
         self.assertIn("for every", reason(errs))
 
+    def test_for_every_goes_over_a_collection(self):
+        """for every 의 in 뒤가 모음이 아니면 읽을 때 row-form 이다(독립 검토 4. 예전에는 탐색이 TypeError 로 멈췄다)."""
+        for old, new in (("ChangeGiven(amount: machine.credit)    ", "for every x in machine.credit: Vended()"),
+                         ("| machine.credit becomes 0                     | ChangeGiven(amount: machine.credit)",
+                          "| for every x in machine.credit: machine.credit increases by 1 | ChangeGiven(amount: machine.credit)")):
+            errs = Files().edit("feature", old, new).errors()
+            self.assertEqual(codes(errs), ["row-form"], new)
+            self.assertIn("모음", reason(errs))
+
     def test_emitted_events_carry_parentheses(self):
         errs = Files().edit("feature", "| Vended(), ChangeGiven", "| Vended, ChangeGiven").errors()
         self.assertEqual(codes(errs), ["row-form"])
@@ -185,6 +194,45 @@ class Updates(unittest.TestCase):
                          sorted(["('Placed', 'o1', count: 3)", "('Reserved', 'o1', 'A', 2)",
                                  "('Reserved', 'o1', 'B', 1)"]))
 
+    def test_an_effect_sees_the_values_of_its_own_event(self):
+        """어휘의 효과는 그 사건의 인자와 이름 붙은 값을 본다(독립 검토 1). 예전에는 값이 묶이지 않아 탐색이 '알 수 없는
+        이름'으로 멈췄다."""
+        f = Files("pantry").edit("vocab", "event Reserved(order, line)\n  effect: stock of line.sku reserved increases by "
+                                 "line.quantity", "event Reserved(order, line, n: Qty)\n  effect: stock of line.sku "
+                                 "reserved increases by n")
+        f.edit("feature", "Reserved(line: line)", "Reserved(line: line, n: 1)")
+        vocab, feat, world = f.load()
+        m = Model(vocab, feat, world)
+        r = safe_step(m, m.initial(), "Place", "o1")
+        self.assertEqual(m.observe(r.st)[1]["Stock.reserved"], {"A": 1, "B": 1})
+
+    def test_an_effect_does_not_see_the_names_of_the_row(self):
+        """행의 이름(for every 의 변수 따위)은 효과에 새지 않는다(독립 검토 1). 효과는 사건의 인자 line 을 써야 한다."""
+        f = Files("pantry").edit("vocab", "reserved increases by line.quantity", "reserved increases by x.quantity")
+        f.edit("feature", "for every line in order.lines: Reserved(line: line)", "for every x in order.lines: Reserved(line: x)")
+        vocab, feat, world = f.load()
+        m = Model(vocab, feat, world)
+        with self.assertRaises(GoetheError) as cm:
+            safe_step(m, m.initial(), "Place", "o1")
+        self.assertIn("x", str(cm.exception))
+
+    def test_an_emitted_event_belongs_to_its_target_instance(self):
+        """내보낸 사건의 첫 엔티티 인자가 대상 엔티티의 다른 인스턴스이면 사건의 인스턴스 자리와 셈이 그 인스턴스의
+        것이다(독립 검토 2)."""
+        f = Files()
+        f.edit("world", "machine m1: credit 0", "machine m1: credit 0\n  machine m2: credit 0")
+        f.edit("feature", "ChangeGiven(amount: machine.credit)    ", "for every x in machines: Vended(machine: x)")
+        f.edit("feature", "  I2  for every machine in machines: machine.credit less than price",
+               "  I2  for every machine in machines: machine.credit less than price\n      requires checked\n"
+               "  I3  for every machine in machines: (count of Vended(machine)) at most 9")
+        vocab, feat, world = f.load()
+        m = Model(vocab, feat, world)
+        st = safe_step(m, m.initial(), "Insert", "m1", (("coin", 100),)).st
+        r = safe_step(m, st, "Refund", "m1")
+        self.assertEqual(r.row, "3")
+        self.assertEqual(sorted(r.em), [("Vended", "m1"), ("Vended", "m2")])
+        self.assertEqual((m.count(r.st, "Vended", "m1"), m.count(r.st, "Vended", "m2")), (1, 1))
+
 
 class PriorValues(unittest.TestCase):
     """한 행의 when, does, emits 는 모두 사건이 오기 전의 값을 읽는다(8절)."""
@@ -226,6 +274,20 @@ class ReceivedValues(unittest.TestCase):
         m = Model(vocab, feat, world)
         self.assertEqual(m.inputs("Clear"), [()])
         self.assertEqual(m.inputs("Add"), [(("amount", 1),), (("amount", 2),)])
+
+    def test_diff_gives_the_new_version_its_new_values(self):
+        """새 판에서만 선언하고 읽는 받은 사건의 값도 diff 의 비교가 새 판에 넘긴다(독립 검토 5. 예전에는 옛 판의 선언으로만
+        조합을 만들어 새 판이 '알 수 없는 이름'으로 멈췄다)."""
+        from goethe_lang.questions import distinguish
+        old = Files("tally").load()
+        f = Files("tally").edit("vocab", "event Peek(tally)", "event Peek(tally, amount: Step)")
+        f.edit("feature", "  | 4 | Peek  | ignored |\n",
+               "  | 4 | Peek  | amount equals 2       | nothing | Full()  |\n"
+               "  | 5 | Peek  | not (amount equals 2) | nothing | nothing |\n")
+        new = f.load()
+        hit = distinguish(Model(*old), Model(*new))
+        self.assertIsNotNone(hit)
+        self.assertRegex(fmt_trace(hit[0]), r"^Peek\(t1, amount: [12]\)$")
 
     def test_an_emitted_value_is_kept_within_its_type(self):
         """내보낸 사건의 값은 담는 자리다(8절의 판정). 넘으면 탐색이 잘 정의되지 않음으로 보고한다."""
@@ -366,6 +428,30 @@ class Reactions(unittest.TestCase):
         f = Files("tally").edit("vocab", "owner: human  grammar: 2", "owner: human")
         f.edit("feature", "uses Tally  grammar: 2", "uses Tally")
         self.assertIn("unknown-section", codes(f.errors()))
+
+
+class NotYetCompared(unittest.TestCase):
+    """사건의 값을 싣는 구현 접점과 로그는 1단계의 마가 들인다. 그 전에는 test --impl 과 monitor 가 받는 값을 읽는 기능도,
+    내보내는 사건에 값을 싣는 기능도 받지 않는다(독립 검토 3. 예전에는 내보내는 값만 있는 기능을 받아 대조가 늘 어긋났다)."""
+
+    def refusal(self, which):
+        from goethe_lang.table import refuse_values
+        vocab, feat, world = Files(which).load()
+        return refuse_values(feat, "monitor")
+
+    def test_received_and_emitted_values_are_both_named(self):
+        err = self.refusal("vend")
+        self.assertEqual(err.diagnostics[0].code, "values-not-yet")
+        self.assertIn("Insert(coin)", str(err))
+        self.assertIn("ChangeGiven(amount)", str(err))
+
+    def test_emitted_values_alone_are_refused(self):
+        err = self.refusal("pantry")
+        self.assertIsNotNone(err)
+        self.assertIn("Placed(count)", str(err))
+
+    def test_features_without_values_are_compared(self):
+        self.assertIsNone(self.refusal("light"))
 
 
 if __name__ == "__main__":

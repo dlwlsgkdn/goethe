@@ -365,7 +365,7 @@ goethe 2 1단계의 넷째 단위(제안 문서 17.2의 라: 할 일 4와 5)입�
 | `c37-table-json-errors` | `bad_rows.goethe`: 7칸 행의 `when`의 `always`(`row-form`), 한 행에서 두 번 갱신한 필드(`row-update`), 내보내는 사건의 없는 인자(`row-emit`), `on` 칸의 사건이 모두 싣지 않는 값(`row-name`), 표가 읽는 값을 빠뜨린 예시의 `trace`(`example-trace`의 `value`). 오류 다섯, 종료 코드 2 | 칸 수 오류 셋 |
 | `c37-table-questions` | 자판기의 `questions`. 7칸 행의 변이 12개(다음 상태, 조건 뒤집기, 칸을 `ignored`로, 내보내는 사건 하나를 뺌 따위)와 판별 질문 6개. 질문의 시나리오와 진술에 받은 사건의 값이 이름으로 적힘. `does`의 변이는 만들지 않음 | 칸 수 오류 셋과 예시 둘 |
 | `c37-table-audit` | 자판기의 `check` 뒤의 `audit`. 전수 줄의 입력에 "표가 이 값을 읽어 탐색은 값마다 가름"을 적고, `since` 줄에 행이 담는 값마다 근거(`guard`를 탐색으로 확인, 타입으로 확인)를 적음(결정 169). `unapproved`라서 종료 코드 1 | 칸 수 오류 셋과 예시 둘 |
-| `c37-table-json-values-not-yet` | 자판기를 `monitor`로 대조. 표가 받는 사건의 값을 읽는 기능은 기록 형식 2판(1단계의 마)이 들어오기 전에는 `monitor`와 `test --impl`이 받지 않음(`values-not-yet`), 종료 코드 2 | 칸 수 오류 셋 |
+| `c37-table-json-values-not-yet` | 자판기를 `monitor`로 대조. 표가 받는 사건의 값을 읽거나 내보내는 사건에 값을 싣는 기능은 기록 형식 2판(1단계의 마)이 들어오기 전에는 `monitor`와 `test --impl`이 받지 않음(`values-not-yet`. 글에 받는 `Insert(coin)`과 내보내는 `ChangeGiven(amount)`를 적음), 종료 코드 2 | 칸 수 오류 셋 |
 
 바뀐 기대 출력은 셋이고, 판정(종료 코드와 오류의 코드)은 모두 그대로입니다.
 
@@ -373,7 +373,7 @@ goethe 2 1단계의 넷째 단위(제안 문서 17.2의 라: 할 일 4와 5)입�
 - `c37-json-vocab-forms`: 6칸 행의 기능에서 값을 싣는 `trace`를 읽지 못하는 `example-trace`의 글. "(사건의 값을 싣는 trace 의 꼴은 아직 정해지지 않음)"이 이 단위가 정한 꼴과 그 꼴을 받는 표를 알리는 글로 바뀌고, `params`에 `reason`이 더해졌습니다(`example-trace`의 `old-table`).
 - `c37-questions-as`: 결정 170의 "단위를 바꿔 붙인 식 1개" 목록이 더해졌습니다. 질문과 변이의 수는 그대로입니다.
 
-`test_c37_tables.py`가 단위 시험입니다(37개). 고정 자료가 새 꼴로 읽히고 통과하는지(`Files`), 7칸 행과 그 오류(`NewRowsAreRead`), 갱신 세 낱말과 같은 필드를 두 번 갱신하는 오류와 `for every`의 합산(`Updates`), 이전 값을 읽는 규칙(`PriorValues`), 받은 사건의 값과 탐색이 그 값마다 가르는 것(`ReceivedValues`), 이름의 묶음(`NameBinding`), 행이 담는 값과 효과의 근거(`Basis`), 예시의 `trace`(`Examples`), `reactions` 표(`Reactions`)를 봅니다. 기존 시험 둘을 결정 169에 맞춰 고쳤습니다. `test_c37_expr.py`의 `test_since_guard_needs_a_when`(효과의 `since`는 이제 `effect-target`의 `since`)와 `test_c37_vocab_world.py`의 `test_effects_of_events_the_exploration_never_raised_are_not_claimed`(효과 `Bonus`에서 `since`를 뺌)입니다.
+`test_c37_tables.py`가 단위 시험입니다(45개). 고정 자료가 새 꼴로 읽히고 통과하는지(`Files`), 7칸 행과 그 오류(`NewRowsAreRead`. `for every`의 `in` 뒤가 모음이 아니면 `row-form`의 `collection`), 갱신 세 낱말과 같은 필드를 두 번 갱신하는 오류와 `for every`의 합산(`Updates`. 어휘의 효과는 그 사건의 인자와 값만 보고, 대상 엔티티의 다른 인스턴스로 내보낸 사건은 그 인스턴스의 것), 이전 값을 읽는 규칙(`PriorValues`), 받은 사건의 값과 탐색이 그 값마다 가르는 것(`ReceivedValues`. `diff`가 새 판에서만 선언하고 읽는 값도 새 판에 넘김), 이름의 묶음(`NameBinding`), 행이 담는 값과 효과의 근거(`Basis`), 예시의 `trace`(`Examples`), `reactions` 표(`Reactions`), `test --impl`과 `monitor`가 받지 않는 기능(`NotYetCompared`)을 봅니다. 옛 꼴을 지키는 둘을 빼고 43개가 `a4d00f9`에서 실패합니다. 이 가운데 여덟은 PR을 올리기 전의 독립 검토가 찾은 것을 고치며 더했고, 그중 일곱은 고치기 전의 이 단위의 커밋(`69296fc`)에서도 실패합니다(나머지 하나는 값이 없는 기능을 그대로 받는지 지킴). 기존 시험 둘을 결정 169에 맞춰 고쳤습니다. `test_c37_expr.py`의 `test_since_guard_needs_a_when`(효과의 `since`는 이제 `effect-target`의 `since`)와 `test_c37_vocab_world.py`의 `test_effects_of_events_the_exploration_never_raised_are_not_claimed`(효과 `Bonus`에서 `since`를 뺌)입니다.
 
 ### 평가 반복 1바퀴의 반영 (C-40)
 
