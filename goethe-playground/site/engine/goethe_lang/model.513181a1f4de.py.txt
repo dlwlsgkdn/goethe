@@ -203,6 +203,10 @@ class Model:
         """생애 주기 대상의 인스턴스 o 를 가리키는 값."""
         return (self.subject, o)
 
+    def beyond(self, st):
+        """상태 st 의 수 필드가 범위의 bound 를 넘는가(범위의 끝, 결정 138). bound 가 없으면 늘 False 다."""
+        return any(st[1][j] > n for j, n in self.bounds.items())
+
     def initial(self):
         return (tuple(self.vocab.states[0] for _ in self.order_ids),
                 tuple(self.world.ents[k][i]["fields"].get(f, 0) for k, i, f in self.dyn),
