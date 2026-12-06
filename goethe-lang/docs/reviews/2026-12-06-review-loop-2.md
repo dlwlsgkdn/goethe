@@ -12,13 +12,13 @@
 
 | # | 요약 | 갈래 | 처리 |
 | --- | --- | --- | --- |
-| 1 | 옛 꼴에서 머리만 있는 `event` 줄(이름도 괄호도 없음)이 어휘를 읽다가 AttributeError로 멈춘다. 1바퀴가 남긴 그 줄이다 | 죽음 | 고치지 않음. 검사기 쪽이라 다 뒤에 반영한다. 그 전에 goethe-playground의 `press/test_press.py`(`test_a_checker_crash_is_a_build_error`)가 이 멈춤으로 보는 본보기를 먼저 바꿔야 한다 |
+| 1 | 머리만 있는 `event` 줄(이름도 괄호도 없음)이 어휘를 읽다가 AttributeError로 멈춘다. 1바퀴가 남긴 그 줄이다. 평가는 옛 꼴에서 냈고, C-41이 보니 새 꼴의 어휘에서도 같다 | 죽음 | 고치지 않음. 검사기 쪽이라 다 뒤에 반영한다. 그 전에 goethe-playground의 `press/test_press.py`(`test_a_checker_crash_is_a_build_error`)가 이 멈춤으로 보는 본보기를 먼저 바꿔야 한다 |
 | 2 | 옛 꼴에서 타입이 빈 필드와 타입이 맞지 않는 비교가 탐색 중에 TypeError를 낸다 | 죽음 | 고치지 않음. 다 뒤에 반영 |
 | 3 | 치트북 `docs/cheatsheet.md` 11절의 "오류도 `주의`도 없이 넘기는 것" 가운데 두 행(어휘의 머리, `opaque` 가정의 `if broken`)이 구현과 다르다 | 문서 | 고침(C-41). 두 행을 지금 구현이 하는 대로 적었다. 지시가 버려진다고 적은 `entityX Foo`는 엔티티 `Foo`로 읽혀서 그렇게 적었다(3절) |
 | 4 | UTF-8이 아닌 파일의 반응이 자리마다 다르고, 그 가운데 둘은 UnicodeDecodeError로 멈춘다 | 죽음 | 고치지 않음. 다 뒤에 반영 |
-| 5 | 어휘의 `define`의 고리(자기 자신을 부르거나 서로 부르는 정의)가 RecursionError로 검사기를 멈춘다. 제안 문서 6절은 함수에 재귀가 없다고 적지만, 어휘의 `define`에는 그 문장도 17.2의 할 일에 고리를 확인하는 일도 없다 | 죽음, 문서 | 문서는 고침(C-41. 17.2의 할 일 6에 고리를 읽을 때 오류로 막는 일을 더함). 검사기는 다 뒤에 반영 |
+| 5 | 어휘의 `define`의 고리(자기 자신을 부르거나 서로 부르는 정의)가 RecursionError로 검사기를 멈춘다. 제안 문서 6절은 함수에 재귀가 없다고 적지만, 어휘의 `define`에는 그 문장도 17.2의 할 일에 고리를 확인하는 일도 없다 | 죽음, 문서 | 문서는 고침(C-41. 17.2의 할 일 6에 새 꼴의 어휘에서 고리를 읽을 때 오류로 막는 일을 더하고, 단위 표의 다에서는 뺌). 14절은 재귀를 언어 전체에 넣지 않은 것으로 이미 두므로, 빠진 것은 `define`의 문장이 아니라 할 일이었다. 검사기는 다 뒤에 반영 |
 | 6 | 새 꼴의 식에서 `equals yes`, `equals no`가 "알 수 없는 이름"이 된다 | 오독 | 고치지 않음. 다 뒤에 반영 |
-| 7 | 제안 문서 17.2의 1단계 완료 조건이 자판기(8절의 전문)의 통과를 요구하지만, 8절 `Vend`의 1행과 2행의 조건(`less than price`, `at least price`)은 `G`와 `not G`의 짝이 아니고, 여러 갈래 조건의 확인은 15절 표와 17.3에서 2단계에 있다 | 문서 | 고침(C-41). 1바퀴의 발견 7과 같은 방식으로, 1단계의 완료 조건은 2행을 1행의 부정으로 쓴 판의 통과로 적고 8절 전문 그대로의 통과는 2단계(17.3)의 완료 조건으로 옮겼다. 15절 표 아래에 그 사정을 한 문단으로 적었다. 8절의 예와 문법, 단계에 든 할 일의 자리는 바꾸지 않았다 |
+| 7 | 제안 문서 17.2의 1단계 완료 조건이 자판기(8절의 전문)의 통과를 요구하지만, 8절 `Vend`의 1행과 2행의 조건(`less than price`, `at least price`)은 `G`와 `not G`의 짝이 아니고, 여러 갈래 조건의 확인은 15절 표와 17.3에서 2단계에 있다 | 문서 | 고침(C-41). 1바퀴의 발견 7과 같은 방식으로, 1단계의 완료 조건은 2행을 1행의 부정으로 쓴 판의 통과로 적고 8절 전문 그대로의 통과는 2단계(17.3)의 완료 조건으로 옮겼다. 15절 표의 "쓸 수 있게 되는 예제" 칸도 그렇게 고치고 표 아래에 그 사정을 한 문단으로 적었다. 8절의 예와 문법, 단계에 든 할 일의 자리는 바꾸지 않았다 |
 | 8 | 어휘의 겹친 선언을 말없이 뒤의 것으로 고른다 | 설계 | 고치지 않음. 설계 변경 2-4로 옮겨 소유자에게 묻는다 |
 | 9 | "칸"(표의 열, 상태와 사건의 조합, 표의 한 자리)과 "정의"(명제의 짝, 어휘의 `define`)가 문서와 메시지에서 여러 뜻으로 쓰인다 | 문서 | 고치지 않음. 메시지를 고치면 기대 출력이 바뀌므로 C-37의 사와 함께 고친다 |
 | 10 | 아직 받지 않는 선언의 처리가 셋으로 갈린다 | 다 | 다의 PR에서 다시 확인 |
@@ -41,10 +41,10 @@
 
 C-41은 고친 발견 셋을 `b53e8cd`의 사본에서 다시 내 보았습니다. 사본은 저장소 밖에 두었고 스크립트는 넣지 않았습니다.
 
-- 발견 3의 어휘 머리: `prototype/commerce.goethe` 끝에 줄을 하나씩 더해 `check place_order.goethe`를 돌렸습니다. `typo Foo is integer`, `types Foo is integer`, `record Line`은 말없이 버려집니다(종료 코드 0). `eventually X(order)`는 `event-form`, `definedX foo`는 `define-form`, `vocabularyX`는 `vocabulary-form`으로 읽지 못합니다(종료 코드 2). 지시가 버려진다고 적은 `entityX Foo`는 버려지지 않고 엔티티 `Foo`로 읽혔습니다. 검사기가 머리를 낱말이 아니라 앞 글자로 가르고(`startswith`) 둘째 낱말을 이름으로 읽기 때문이고, `vocabularyX Foo`도 어휘 이름을 `Foo`로 읽습니다. 그래서 행에는 이 동작을 적었습니다. 머리만 있는 `event` 줄은 발견 1의 Traceback입니다.
-- 발견 3의 `if broken`: `prototype/place_order.goethe` 9행(`A2`의 `if broken:`) 뒤를 바꿔 `check`를 돌렸습니다. `explode loudly`, `emit Nope`, `drop`, `emit AssumptionAlert, explode`는 통과하고, `emit`, `drop, emit`, `emitAssumptionAlert`는 `broken-action`으로 읽지 못합니다. `emit` 뒤의 사건은 닫힘 검사가 `emitted`의 사건이 쓰였는지(`unused-emitted`) 셀 때만 봅니다.
+- 발견 3의 어휘 머리: `prototype/commerce.goethe` 끝에 줄을 하나씩 더해 `check place_order.goethe`를 돌렸습니다. `typo Foo is integer`, `types Foo is integer`, `record Line`은 말없이 버려집니다(종료 코드 0). `eventually X(order)`는 `event-form`, `definedX foo`는 `define-form`, `vocabularyX`는 `vocabulary-form`으로 읽지 못합니다(종료 코드 2). 지시가 버려진다고 적은 `entityX Foo`는 버려지지 않고 엔티티 `Foo`로 읽혔습니다. 검사기가 머리를 낱말이 아니라 앞 글자로 가르고(`startswith`) 둘째 낱말을 이름으로 읽기 때문이고, `vocabularyX Foo`도 어휘 이름을 `Foo`로 읽습니다. 그래서 행에는 이 동작을 적었습니다. 머리만 있는 `event` 줄은 발견 1의 Traceback이고, 새 꼴 `wallet.goethe`의 사본 끝에 더해도 같은 AttributeError가 납니다.
+- 발견 3의 `if broken`: `prototype/place_order.goethe` 9행(`A2`의 `if broken:`) 뒤를 바꿔 `check`를 돌렸습니다. `explode loudly`, `emit Nope`, `drop`, `emit AssumptionAlert, explode`는 통과하고, `emit`, `drop, emit`, `emitAssumptionAlert`는 `broken-action`으로 읽지 못합니다. `check`가 이 줄의 내용에서 쓰는 것은 `emit`으로 시작하는 동작의 둘째 낱말뿐이고, 닫힘 검사가 `emitted`의 사건이 쓰였는지(`unused-emitted`) 셀 때 씁니다. 앞 글자로 보므로 `emitter Foo`도 통과하고 `Foo`를 셉니다.
 - 발견 5: 새 꼴 어휘 `tests/fixtures/c37/wallet.goethe`의 사본 끝에 `define selfy(machine) : Won`과 `  is selfy(machine: machine)`을 더하면, 쓰이지 않는 정의인데도 `check vend.goethe`가 RecursionError로 멈춥니다(`--json`에서는 `internal-error`, 종료 코드 3). 서로 부르는 둘(`ping`, `pong`)도 같습니다. 옛 꼴의 `commerce.goethe`에서는 쓰이지 않는 고리는 지나가고(종료 코드 0), 쓰이는 정의의 고리(`available`의 본문을 `available(stock)`으로 바꿈)는 RecursionError로 멈춥니다.
-- 발견 7: 닫힘 검사(`closure.py`)의 조건 짝 확인은 두 조건 가운데 한쪽이 다른 쪽의 `not`인지만 봅니다. 새 꼴 `tests/fixtures/c37/vend.goethe`의 사본에서 2행의 `not ((machine.credit + 500) at most 3000)`을 같은 뜻의 `(machine.credit + 500) more than 3000`으로 바꾸면 "조건 확인 필요" 오류가 둘(`Idle`, `Collecting`) 납니다. 8절의 `less than price`와 `at least price`도 같은 꼴입니다. 13절에는 카운터와 신호등의 전문이 없어, 같은 문제가 있는지는 보지 못했습니다.
+- 발견 7: 닫힘 검사(`closure.py`)의 조건 짝 확인은 두 조건 가운데 한쪽이 다른 쪽의 `not`인지만 봅니다. 새 꼴 `tests/fixtures/c37/vend.goethe`의 사본에서 2행의 `not ((machine.credit + 500) at most 3000)`을 같은 뜻의 `(machine.credit + 500) more than 3000`으로 바꾸면 "조건 확인 필요" 오류가 둘(`Idle`, `Collecting`) 납니다. 8절의 `less than price`와 `at least price`도 같은 꼴입니다. 다만 1단계의 할 일 5는 `reactions` 표의 `when` 갈래의 겹침과 빈틈을 따로 확인하므로, 완료 조건의 문장은 생애 주기 표로 좁혀 적었습니다. 13절에는 카운터와 신호등의 전문이 없어, 같은 문제가 있는지는 보지 못했습니다.
 
 ## 4. 예제
 
