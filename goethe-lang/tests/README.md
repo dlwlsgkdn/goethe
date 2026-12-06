@@ -300,6 +300,31 @@ C-20 마무리는 이전 평가의 실험을 세 기록으로 다시 돌립니�
 
 `test_c37_core.py`가 단위 시험입니다. 주문 접수의 열두 행을 펼친 꼴(조건의 세 부분, 이름이 풀린 내보냄의 인자, 어휘의 효과가 든 갱신 묶음, `ignored`는 빈 전이, `impossible since`와 `handled by`는 의무), 모든 적합성 사례가 읽는 기능 파일에서 펼친 꼴의 칸이 표면의 칸과 같은지, 판정이 표면의 행이 아니라 펼친 꼴을 읽는지(모델을 만든 뒤 표면의 행을 지워도 탐색이 같고, 펼친 꼴의 갱신이나 조건을 고치면 걸음과 닫힘 검사가 그것을 따름), 갱신 묶음의 값이 사건 전의 값을 읽는지를 봅니다.
 
+### 식, 단위, 한계 (C-37 나)
+
+goethe 2 1단계의 둘째 단위(제안 문서 17.2의 나: 할 일 3의 타입 한계와 할 일 7)입니다. 새 식은 머리줄에 `grammar: 2`를 단 새 꼴의 파일에서만 받고, 표지가 없는 파일은 옛 문법 그대로 읽으므로(결정 140) 기존 사례 222개의 기대 출력은 그대로입니다. 기능과 그 어휘는 같은 꼴이어야 합니다. 고정 자료는 `tests/fixtures/c37/`이고, 기본은 어휘 `wallet.goethe`(`Wallet`: 단위와 한계가 있는 수 타입 셋, 결과 타입이 있는 정의 셋), 기능 `vend.goethe`(`Vend`: 자판기의 넣기와 돌려받기), 범위 `small.world`입니다. 사례마다 그 가운데 하나를 바꾼 파일을 `w/` 아래에 같은 이름으로 놓고 돌립니다(`inputs`의 놓을 곳). 아래 표의 "고치기 전"은 이 단위를 고치기 전의 검사기가 낸 것입니다(어휘의 `larger of`, `divided by`, `as`를 옛 파서가 읽지 못함). `c37-old-form-times`만 고치기 전과 같습니다(옛 꼴이 새 낱말을 받지 않는 것을 지킴).
+
+| 사례 | 고정 자료와 바꾼 곳 | 고치기 전 |
+| --- | --- | --- |
+| `c37-check-wallet` | 기본 셋. `larger of`, `divided by … rounded down to 100`, `as pieces`, `remainder of`, `is not`, `whenever`, 이름 붙은 인자, `times`를 쓰고 통과. 정의 셋은 결과가 타입의 한계 안이라 근거 없이 "타입으로 확인"(결정 133) | 어휘의 `larger of`에서 식 해석 오류 |
+| `c37-expr-errors`, `c37-json-expr-errors` | `vend_expr.goethe`: 괄호가 없는 산술과 비교, 비교와 `and`, `+`와 `times`, `not`과 비교(결정 117, 137), `times 1.5`와 `rounded half up to 0.1`(결정 145), 위치 인자(결정 116). 오류 일곱 | 어휘의 식 해석 오류 |
+| `c37-json-type-limit` | `bad_types.goethe`: `step 0`(결정 143), `between 0.5 and …`, `step 2.5`(결정 145), 위 한계 없음, 아래 한계가 위 한계보다 큼, 모르는 한계. 오류 여섯(`type-limit`) | 어휘의 식 해석 오류 |
+| `c37-json-unit-mismatch` | `wallet_units.goethe`와 `vend_units.goethe`: KRW + g, KRW times g(`as` 없음), KRW at most g, g을 KRW 의 결과에 담음(결정 110, 131, 146) | 어휘의 식 해석 오류 |
+| `c37-json-zero-divisor` | `wallet_zero.goethe`: `divided by 0`(결정 111) | 어휘의 식 해석 오류 |
+| `c37-json-basis` | `wallet_basis.goethe`와 `vend_basis.goethe`: 결과가 한계를 넘을 수 있는 `+`, 0일 수 있는 수로 나눔, 정의의 `since guard`, 없는 근거 번호(정의와 문장). 탐색은 근거가 없는 정의의 값이 한계를 넘는 것을 함께 보임 | 어휘의 식 해석 오류 |
+| `c37-since-explored`, `c37-since-explored-fail` | `wallet_cited.goethe`의 `since Vend.I7`과 `vend_cited.goethe`. 값 0인 범위 `free.world`에서는 통과하고, 기본 범위에서는 I7이 깨지며 정의의 값이 한계를 넘음(결정 111: 근거는 탐색이 확인) | 어휘의 식 해석 오류 |
+| `c37-limit-exceeded` | `vend_over.goethe`: 넣기의 조건을 3500까지로 늘림. 효과가 `Won`의 위 한계 3000을 넘음(결정 109, 135) | 어휘의 식 해석 오류 |
+| `c37-json-call-args` | `vend_calls.goethe`: 매개변수가 아닌 이름, 같은 인자 둘, 빠진 인자(결정 116) | 어휘의 식 해석 오류 |
+| `c37-json-grammar-mismatch`, `c37-grammar-value` | `vend_nomark.goethe`(기능에 표지 없음), `vend_v3.goethe`(`grammar: 3`). 읽기 전에 멈춤(`grammar-form`) | 어휘의 식 해석 오류 |
+| `c37-world-limit` | `over.world`: 값이 `Won`의 위 한계를 넘음 | 어휘의 식 해석 오류 |
+| `c37-within-canonical` | `vend_within.goethe`: 새 꼴에서도 `within 60 seconds`는 표준형이 아님(결정 119) | 어휘의 식 해석 오류 |
+| `c37-questions-as` | `vend_as.goethe`: 조건이 `coins`(본문에 `as pieces`)를 씀. `as` 안의 수를 바꾼 변이가 질문이 됨(결정 132) | 어휘의 식 해석 오류 |
+| `c37-json-expr-kind` | `vend_kind.goethe`: 조건 자리에 열거 필드(`machine.state`), 산술의 항에 열거 필드. 꼴로 가를 수 없어 단위의 검사가 `expr-kind`로 봄(PR 전 독립 검토 뒤에 더함) | 어휘의 식 해석 오류 |
+| `c37-rounding-half-up` | `vend_round.goethe`: 쉬는 상태(credit 0)에서 값이 정해지는 반올림 다섯. `half up`은 가운데 값을 0에서 먼 쪽(−0.5 → −1, 2.5 → 3), `half even`은 짝수 쪽(−0.5 → 0, 2.5 → 2), `toward zero`는 0 쪽(−2.5 → −2)이고 통과(결정 148의 1. 소유자가 PR 뒤에 답한 남은 질문 2) | 어휘의 식 해석 오류. 그 답을 넣기 전의 이 PR(`a838436`)에서는 I1이 깨짐(`half up`이 −0.5를 0으로 올림) |
+| `c37-old-form-times` | `old_times.goethe`: 주문 접수의 I1에 `times`를 씀. 표지가 없으므로 옛 파서가 읽어 해석 오류 | 같음 |
+
+`test_c37_expr.py`가 단위 시험입니다. 표지와 꼴, 수 타입의 한계와 단위, 새 꼴의 식 트리와 괄호 규칙, 반올림 방향 다섯과 나머지의 값, 중간값에 한계가 없음, 단위의 규칙, 근거의 갈래(타입으로 확인, `since`, 없음), 탐색이 근거와 한계를 확인하는지, `as`의 변이를 봅니다. `Review`는 PR 전의 독립 검토가 찾은 것(주석 안의 표지, 반올림 단위 0, 호출 인자의 `since`, 조건과 수의 자리와 값의 갈래(`yes or no`의 필드와 정의, `(changes)`와 이름 붙은 타입, 열거·이름 필드, 열거 결과의 정의, 경로 모음, 범위의 개체에 묶인 변수와 열거 값의 이름, `equals`와 `is one of`의 양쪽, 엔티티 매개변수의 인자, 개체를 내는 호출, 열거·개체 결과의 정의의 본문, `one of`의 빈칸, 근거를 붙인 인자, 조회, 조건식의 갈래, 이름·목록의 결과, 조회의 열쇠와 `count of`의 인자, 예시 밖의 인스턴스 이름과 그 고침의 회귀), 옛 꼴의 매개변수 여럿인 정의, 매개변수가 둘인 정의의 탐색, 예시의 나눗셈, 선언 없는 `Count`·`integer`, `always` 행의 `since guard`, 한 번만 내는 단위 오류, 갱신 묶음의 새 값으로 보는 한계, 리터럴 없는 `as`의 변이, `one of`의 값)이고 고치기 전에는 모두 실패했습니다. `Coverage`는 그 검토가 시험이 지키지 않는다고 짚은 곳(구간의 셈, 나머지·`between`·`where`·`count`의 단위, `within`과 예시의 자리 제한, 문장의 `as` 변이, 적지 않은 동적 필드의 0, 새 진단 조각의 글)입니다.
+
 ## 문서 출력 검사
 
 `README.md`와 `docs/guide-*.md`에서 도구 출력을 옮긴 코드 블록은 바로 앞 줄에 표지를 답니다.

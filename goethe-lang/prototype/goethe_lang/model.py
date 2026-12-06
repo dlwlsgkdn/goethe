@@ -7,6 +7,8 @@
 걸음은 표면의 행이 아니라 그것을 펼친 핵심 꼴(core.expand 의 전이와 끝)을 읽는다(C-37 가, 결정 115).
 """
 from collections import namedtuple
+from fractions import Fraction
+from math import ceil, floor
 
 from .core import EACH, expand
 from .errors import GoetheError, WDViolation
@@ -35,14 +37,18 @@ def ev(e, env, v):
         a, b = ev(e[2], env, v), ev(e[3], env, v)
         if e[1] == "+":
             return a + b
-        if a - b < 0:
+        if a - b < 0 and v.m.vocab.grammar == 1:   # 새 꼴의 중간값에는 한계가 없다(결정 110)
             raise WDViolation("subtraction", a=a, b=b)
         return a - b
+    if k in NEW_NODES:
+        return ev_new(e, env, v)
     if k == "cmp":
         a, b = ev(e[2], env, v), ev(e[3], env, v)
         op = e[1]
         if op == "equals":
             return a == b
+        if op == "is not":        # 새 꼴의 비교(C-37 나)
+            return a != b
         return {"at least": a >= b, "at most": a <= b, "more than": a > b, "less than": a < b}[op]
     if k == "oneof":
         return ev(e[1], env, v) in e[2]
@@ -80,10 +86,48 @@ def ev(e, env, v):
             raise GoetheError("unknown-define", name=e[1])
         args = [ev(a, env, v) for a in e[2]]
         try:
-            return ev(d["expr"], dict(zip(d["params"], args)), v)
+            out = ev(d["expr"], dict(zip(d["params"], args)), v)
         except GoetheError as err:     # 정의의 본문에서 난 오류는 어휘의 그 정의에 자리를 둔다(발견 13)
             raise v.m.place(err, v.m.define_at(d))
+        check_stored(d, e[1], out)
+        return out
     raise GoetheError("bad-node", node=k)
+
+
+# 새 꼴(grammar: 2)의 산술(C-37 나). 나눗셈은 정확한 분수로 셈한 뒤 방향대로 단위의 배수로 맞춘다(10절).
+#   down 은 바닥, up 은 천장, toward zero 는 0 쪽, half up 은 반이면 0에서 먼 쪽(−2.5 → −3, 2.5 → 3. Java BigDecimal 과
+#   Python decimal 의 HALF_UP), half even 은 반이면 짝수 쪽이다(결정 148의 1).
+#   나머지는 나누는 수의 부호와 상관없이 0 이상이다(Lean 의 Int 나머지 Int.emod 와 같다).
+NEW_NODES = {"times", "div", "rem", "larger", "smaller", "as", "since"}
+ROUND = {"down": floor, "up": ceil, "toward zero": lambda q: int(q),
+         "half up": lambda q: floor(q + Fraction(1, 2)) if q >= 0 else -floor(-q + Fraction(1, 2)),
+         "half even": round}
+
+
+def ev_new(e, env, v):
+    k = e[0]
+    if k in ("as", "since"):       # 단위와 근거는 값을 바꾸지 않는다
+        return ev(e[1], env, v)
+    a, b = ev(e[1], env, v), ev(e[2], env, v)
+    if k == "times":
+        return a * b
+    if k == "larger":
+        return max(a, b)
+    if k == "smaller":
+        return min(a, b)
+    if b == 0:
+        raise WDViolation("zero", a=a)
+    if k == "rem":
+        return a % abs(b)
+    n = e[4]
+    return ROUND[e[3]](Fraction(a, b) / n) * n
+
+
+def check_stored(d, name, value):
+    """새 꼴의 정의의 결과는 담는 자리라 결과 타입의 한계 안이어야 한다(결정 109). 옛 꼴의 정의는 bounds 가 없다."""
+    ty = d.get("bounds")
+    if ty is not None and not ty.lo <= value <= ty.hi:
+        raise WDViolation("limit", what=f"정의 {name}", value=value, type=ty.name, lo=ty.lo, hi=ty.hi)
 
 
 # ───────────────────────── 모델 ─────────────────────────
@@ -265,14 +309,18 @@ class Model:
             raise self.place(err, self.define_at(d))
 
     def _defined(self, name, d, ent, st, v):
+        if self.vocab.grammar == 2 and len(d["params"]) > 1:   # 새 꼴의 매개변수 여럿: ent 는 개체의 짝(explore.define_args)
+            env = dict(zip(d["params"], ent))
+        else:
+            env = {d["params"][0]: ent} if d["params"] else {}
         if self.memo is None:
-            ev(d["expr"], {d["params"][0]: ent}, v)
+            check_stored(d, name, ev(d["expr"], env, v))
             return
         key = ("wd", self.memo_key, name, ent, st)
         r = self.memo.get(key, False)
         if r is False:
             try:
-                ev(d["expr"], {d["params"][0]: ent}, v)
+                check_stored(d, name, ev(d["expr"], env, v))
                 r = None
             except WDViolation as w:
                 r = w
@@ -376,7 +424,7 @@ class Model:
         # 내보냄 목록을 차례대로 펼치고, 내보낸 사건마다 그 사건이 낳은 갱신(어휘의 효과)을 같은 환경에서 셈한다.
         # 갱신 묶음의 값은 모두 이전 상태(v)로 셈하고 같은 칸에 닿는 양은 더한다. 지금 문법의 '0 아래로 내려가지
         # 않음'은 지금처럼 더하는 차례마다 본다(결정 140: 단계 안에서는 옛 문법의 판정을 바꾸지 않는다)
-        em = []
+        em, limits = [], {}
         for j, e in enumerate(t.emits):
             if e.foreach is not None and e.foreach[1] is None:
                 raise GoetheError("per-line-list", {"file": rel(self.f.path) if self.f.path else None, "role": "feature",
@@ -400,8 +448,14 @@ class Model:
                         raise self.place(err, dict(self.define_at({}), line=getattr(u.text, "no", None)))
                     i = self.didx[(u.entity, target[1], u.field)]
                     rs[i] += (1 if u.op == "+" else -1) * amount   # 수가 아닌 양의 오류도 지금과 같게 곱으로 셈한다
-                    if rs[i] < 0:
+                    ty = self.vocab.types.get(self.vocab.field_types.get((u.entity, u.field)))
+                    if ty is not None:   # 새 꼴: 갱신 묶음의 새 값을 본다. 더하는 중간값에는 한계가 없다(결정 109, 110, 135)
+                        limits.setdefault(i, (f"{u.entity}({target[1]}).{u.field}", ty))
+                    elif rs[i] < 0:
                         raise WDViolation("field", kind=u.entity, id=target[1], field=u.field)
+        for i, (what, ty) in limits.items():
+            if not ty.lo <= rs[i] <= ty.hi:
+                raise WDViolation("limit", what=what, value=rs[i], type=ty.name, lo=ty.lo, hi=ty.hi)
         return Res((tuple(os_), tuple(rs), tuple(cs)), em, t.id, "transition", None)
 
 

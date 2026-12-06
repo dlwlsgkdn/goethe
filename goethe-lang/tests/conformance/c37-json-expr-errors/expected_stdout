@@ -1,0 +1,506 @@
+{
+  "format": 3,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 7,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "expr-syntax",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식을 해석하지 못했습니다 (괄호가 필요함. 다른 연산을 섞거나 비교를 산술·and 와 섞을 때는 괄호로 묶음): 'for every machine in machines: machine.credit + 500 at most 3500', 토큰 13",
+      "who": null,
+      "location": {
+        "file": "w/vend.goethe",
+        "role": "feature",
+        "line": 33,
+        "section": "always",
+        "row": null,
+        "statement": "I7"
+      },
+      "trace": null,
+      "params": {
+        "reason": "괄호가 필요함. 다른 연산을 섞거나 비교를 산술·and 와 섞을 때는 괄호로 묶음",
+        "why": "need-paren",
+        "text": "for every machine in machines: machine.credit + 500 at most 3500",
+        "pos": 13
+      },
+      "repairs": {
+        "allowed": [
+          "5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-syntax",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식을 해석하지 못했습니다 (괄호가 필요함. 다른 연산을 섞거나 비교를 산술·and 와 섞을 때는 괄호로 묶음): 'for every machine in machines: machine.credit at most 3000 and machine.price at least 0', 토큰 12",
+      "who": null,
+      "location": {
+        "file": "w/vend.goethe",
+        "role": "feature",
+        "line": 34,
+        "section": "always",
+        "row": null,
+        "statement": "I8"
+      },
+      "trace": null,
+      "params": {
+        "reason": "괄호가 필요함. 다른 연산을 섞거나 비교를 산술·and 와 섞을 때는 괄호로 묶음",
+        "why": "need-paren",
+        "text": "for every machine in machines: machine.credit at most 3000 and machine.price at least 0",
+        "pos": 12
+      },
+      "repairs": {
+        "allowed": [
+          "5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-syntax",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식을 해석하지 못했습니다 (괄호가 필요함. 다른 연산을 섞거나 비교를 산술·and 와 섞을 때는 괄호로 묶음): 'for every machine in machines: (machine.credit + machine.price times 2) at most 9000', 토큰 14",
+      "who": null,
+      "location": {
+        "file": "w/vend.goethe",
+        "role": "feature",
+        "line": 35,
+        "section": "always",
+        "row": null,
+        "statement": "I9"
+      },
+      "trace": null,
+      "params": {
+        "reason": "괄호가 필요함. 다른 연산을 섞거나 비교를 산술·and 와 섞을 때는 괄호로 묶음",
+        "why": "need-paren",
+        "text": "for every machine in machines: (machine.credit + machine.price times 2) at most 9000",
+        "pos": 14
+      },
+      "repairs": {
+        "allowed": [
+          "5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-syntax",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식을 해석하지 못했습니다 (괄호가 필요함. 다른 연산을 섞거나 비교를 산술·and 와 섞을 때는 괄호로 묶음): 'for every machine in machines: not machine.credit at most 3000', 토큰 13",
+      "who": null,
+      "location": {
+        "file": "w/vend.goethe",
+        "role": "feature",
+        "line": 36,
+        "section": "always",
+        "row": null,
+        "statement": "I10"
+      },
+      "trace": null,
+      "params": {
+        "reason": "괄호가 필요함. 다른 연산을 섞거나 비교를 산술·and 와 섞을 때는 괄호로 묶음",
+        "why": "need-paren",
+        "text": "for every machine in machines: not machine.credit at most 3000",
+        "pos": 13
+      },
+      "repairs": {
+        "allowed": [
+          "5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-syntax",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식을 해석하지 못했습니다 (정수가 아닌 수 1.5. 식의 수와 반올림 단위는 정수임): 'for every machine in machines: (machine.credit times 1.5) at most 4500', 토큰 12",
+      "who": null,
+      "location": {
+        "file": "w/vend.goethe",
+        "role": "feature",
+        "line": 37,
+        "section": "always",
+        "row": null,
+        "statement": "I11"
+      },
+      "trace": null,
+      "params": {
+        "reason": "정수가 아닌 수 1.5. 식의 수와 반올림 단위는 정수임",
+        "why": "fraction",
+        "text": "for every machine in machines: (machine.credit times 1.5) at most 4500",
+        "pos": 12
+      },
+      "repairs": {
+        "allowed": [
+          "5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-syntax",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식을 해석하지 못했습니다 (정수가 아닌 수 0.1. 식의 수와 반올림 단위는 정수임): 'for every machine in machines: (machine.credit divided by 3 rounded half up to 0.1) at most 1000', 토큰 18",
+      "who": null,
+      "location": {
+        "file": "w/vend.goethe",
+        "role": "feature",
+        "line": 38,
+        "section": "always",
+        "row": null,
+        "statement": "I12"
+      },
+      "trace": null,
+      "params": {
+        "reason": "정수가 아닌 수 0.1. 식의 수와 반올림 단위는 정수임",
+        "why": "fraction",
+        "text": "for every machine in machines: (machine.credit divided by 3 rounded half up to 0.1) at most 1000",
+        "pos": 18
+      },
+      "repairs": {
+        "allowed": [
+          "5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-syntax",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식을 해석하지 못했습니다 (change_due 의 인자에 이름이 필요함. 'change_due(<매개변수>: <식>)' 꼴로 씀): 'for every machine in machines: change_due(machine) at most 3000', 토큰 8",
+      "who": null,
+      "location": {
+        "file": "w/vend.goethe",
+        "role": "feature",
+        "line": 39,
+        "section": "always",
+        "row": null,
+        "statement": "I13"
+      },
+      "trace": null,
+      "params": {
+        "reason": "change_due 의 인자에 이름이 필요함. 'change_due(<매개변수>: <식>)' 꼴로 씀",
+        "why": "positional",
+        "text": "for every machine in machines: change_due(machine) at most 3000",
+        "pos": 8
+      },
+      "repairs": {
+        "allowed": [
+          "5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [
+    {
+      "code": "expr-syntax",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식을 해석하지 못했습니다 (괄호가 필요함. 다른 연산을 섞거나 비교를 산술·and 와 섞을 때는 괄호로 묶음): 'for every machine in machines: machine.credit + 500 at most 3500', 토큰 13",
+      "who": null,
+      "location": {
+        "file": "w/vend.goethe",
+        "role": "feature",
+        "line": 33,
+        "section": "always",
+        "row": null,
+        "statement": "I7"
+      },
+      "trace": null,
+      "params": {
+        "reason": "괄호가 필요함. 다른 연산을 섞거나 비교를 산술·and 와 섞을 때는 괄호로 묶음",
+        "why": "need-paren",
+        "text": "for every machine in machines: machine.credit + 500 at most 3500",
+        "pos": 13
+      },
+      "repairs": {
+        "allowed": [
+          "5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-syntax",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식을 해석하지 못했습니다 (괄호가 필요함. 다른 연산을 섞거나 비교를 산술·and 와 섞을 때는 괄호로 묶음): 'for every machine in machines: machine.credit at most 3000 and machine.price at least 0', 토큰 12",
+      "who": null,
+      "location": {
+        "file": "w/vend.goethe",
+        "role": "feature",
+        "line": 34,
+        "section": "always",
+        "row": null,
+        "statement": "I8"
+      },
+      "trace": null,
+      "params": {
+        "reason": "괄호가 필요함. 다른 연산을 섞거나 비교를 산술·and 와 섞을 때는 괄호로 묶음",
+        "why": "need-paren",
+        "text": "for every machine in machines: machine.credit at most 3000 and machine.price at least 0",
+        "pos": 12
+      },
+      "repairs": {
+        "allowed": [
+          "5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-syntax",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식을 해석하지 못했습니다 (괄호가 필요함. 다른 연산을 섞거나 비교를 산술·and 와 섞을 때는 괄호로 묶음): 'for every machine in machines: (machine.credit + machine.price times 2) at most 9000', 토큰 14",
+      "who": null,
+      "location": {
+        "file": "w/vend.goethe",
+        "role": "feature",
+        "line": 35,
+        "section": "always",
+        "row": null,
+        "statement": "I9"
+      },
+      "trace": null,
+      "params": {
+        "reason": "괄호가 필요함. 다른 연산을 섞거나 비교를 산술·and 와 섞을 때는 괄호로 묶음",
+        "why": "need-paren",
+        "text": "for every machine in machines: (machine.credit + machine.price times 2) at most 9000",
+        "pos": 14
+      },
+      "repairs": {
+        "allowed": [
+          "5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-syntax",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식을 해석하지 못했습니다 (괄호가 필요함. 다른 연산을 섞거나 비교를 산술·and 와 섞을 때는 괄호로 묶음): 'for every machine in machines: not machine.credit at most 3000', 토큰 13",
+      "who": null,
+      "location": {
+        "file": "w/vend.goethe",
+        "role": "feature",
+        "line": 36,
+        "section": "always",
+        "row": null,
+        "statement": "I10"
+      },
+      "trace": null,
+      "params": {
+        "reason": "괄호가 필요함. 다른 연산을 섞거나 비교를 산술·and 와 섞을 때는 괄호로 묶음",
+        "why": "need-paren",
+        "text": "for every machine in machines: not machine.credit at most 3000",
+        "pos": 13
+      },
+      "repairs": {
+        "allowed": [
+          "5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-syntax",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식을 해석하지 못했습니다 (정수가 아닌 수 1.5. 식의 수와 반올림 단위는 정수임): 'for every machine in machines: (machine.credit times 1.5) at most 4500', 토큰 12",
+      "who": null,
+      "location": {
+        "file": "w/vend.goethe",
+        "role": "feature",
+        "line": 37,
+        "section": "always",
+        "row": null,
+        "statement": "I11"
+      },
+      "trace": null,
+      "params": {
+        "reason": "정수가 아닌 수 1.5. 식의 수와 반올림 단위는 정수임",
+        "why": "fraction",
+        "text": "for every machine in machines: (machine.credit times 1.5) at most 4500",
+        "pos": 12
+      },
+      "repairs": {
+        "allowed": [
+          "5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-syntax",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식을 해석하지 못했습니다 (정수가 아닌 수 0.1. 식의 수와 반올림 단위는 정수임): 'for every machine in machines: (machine.credit divided by 3 rounded half up to 0.1) at most 1000', 토큰 18",
+      "who": null,
+      "location": {
+        "file": "w/vend.goethe",
+        "role": "feature",
+        "line": 38,
+        "section": "always",
+        "row": null,
+        "statement": "I12"
+      },
+      "trace": null,
+      "params": {
+        "reason": "정수가 아닌 수 0.1. 식의 수와 반올림 단위는 정수임",
+        "why": "fraction",
+        "text": "for every machine in machines: (machine.credit divided by 3 rounded half up to 0.1) at most 1000",
+        "pos": 18
+      },
+      "repairs": {
+        "allowed": [
+          "5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-syntax",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식을 해석하지 못했습니다 (change_due 의 인자에 이름이 필요함. 'change_due(<매개변수>: <식>)' 꼴로 씀): 'for every machine in machines: change_due(machine) at most 3000', 토큰 8",
+      "who": null,
+      "location": {
+        "file": "w/vend.goethe",
+        "role": "feature",
+        "line": 39,
+        "section": "always",
+        "row": null,
+        "statement": "I13"
+      },
+      "trace": null,
+      "params": {
+        "reason": "change_due 의 인자에 이름이 필요함. 'change_due(<매개변수>: <식>)' 꼴로 씀",
+        "why": "positional",
+        "text": "for every machine in machines: change_due(machine) at most 3000",
+        "pos": 8
+      },
+      "repairs": {
+        "allowed": [
+          "5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "warnings": []
+}

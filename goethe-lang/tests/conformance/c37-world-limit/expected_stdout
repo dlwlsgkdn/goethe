@@ -1,0 +1,1 @@
+오류: w/small.world:3: 세계 파일을 해석하지 못했습니다: machine m1: price 5000, weight 200 (필드 price 의 값 5000 이(가) Won 의 한계 0~3000 밖입니다)

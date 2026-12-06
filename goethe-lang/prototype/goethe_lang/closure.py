@@ -8,6 +8,7 @@ import re
 
 from .core import Transition, expand
 from .ir import REQUIRED_SECTIONS, walk
+from .numeric import basis_problems
 from .registry import diag, part
 from .syntax import rel
 
@@ -105,6 +106,8 @@ def closure(feat, vocab, core=None):
                 if fname == feat.name and sid not in ids:
                     problems.append(diag("sub-unknown-basis", vat, name=nm, since=d["since"]))
     problems += references(feat, vocab, ids, at)
+    if vocab.grammar == 2:     # 새 꼴의 근거(C-37 나, 결정 109, 111, 133)
+        problems += basis_problems(feat, vocab, ids, core)
     return problems
 
 

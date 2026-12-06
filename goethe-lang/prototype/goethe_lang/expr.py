@@ -206,3 +206,265 @@ class Parser:
                     states.append(self.name())
             return ("ents", self.names.plurals[w], states)
         return ("pathcoll", self.path())
+
+
+# ───────────────────────── 새 꼴(grammar: 2)의 식 (C-37 나) ─────────────────────────
+# 제안 문서 docs/proposals/goethe-2-core-grammar.md 10절과 부록의 '식', '조건', '명제'. 머리줄에 grammar: 2 를 단
+# 파일만 이 파서로 읽고, 표지가 없는 파일은 위의 Parser(옛 문법) 그대로다(결정 140).
+#   연산 사이에 우선순위가 없다. + 와 - 만 이어 쓰고, 다른 연산을 섞으면 괄호가 필수다(10절의 괄호 규칙).
+#   비교와 술어(is one of, between)는 항(term)끼리 견주므로 산술과 섞으면 괄호가 필수이고, and 의 짝은 괄호, not,
+#   호출이어야 한다(결정 117, 137). 호출의 인자에는 늘 이름을 붙인다(결정 116).
+#   식 안의 수와 반올림 단위는 정수다(결정 145).
+# 노드는 옛 식 트리(ir 의 머리말)에 다음을 더한다.
+#   ("times", 식, 식)  ("div", 식, 식, 방향, 단위)  ("rem", 식, 식)  ("larger", 식, 식)  ("smaller", 식, 식)
+#   ("as", 식, 단위)  ("since", 식, [근거…])  ("cmp", "is not", 식, 식)  ("call", 정의 이름, [식…], [인자 이름…])
+#   call 의 인자는 syntax.resolve_calls 가 정의의 매개변수 차례로 다시 놓는다.
+CMP2 = CMP + [("is", "not")]
+DIRECTIONS = [("toward", "zero"), ("half", "up"), ("half", "even"), ("down",), ("up",)]
+ARITH_NEXT = [("sym", "+"), ("sym", "-"), ("word", "times"), ("word", "divided")]
+# 새 꼴은 조건과 수를 자리마다 가른다(부록의 cond 와 expr). 호출, 경로, 조회는 이름을 풀어야 알므로 가르지 않는다
+BOOL_TAGS = {"cmp", "oneof", "between", "and", "or", "not", "implies", "iff", "forall", "forsome"}
+NUM_TAGS = {"num", "bin", "times", "div", "rem", "larger", "smaller", "sum", "count", "as"}
+
+
+def kind_of(e):
+    """식 트리가 조건이면 "bool", 수면 "num", 알 수 없으면 None."""
+    while e[0] == "since":
+        e = e[1]
+    return "bool" if e[0] in BOOL_TAGS else "num" if e[0] in NUM_TAGS else None
+
+
+class Parser2(Parser):
+    """새 꼴의 식. 표의 when 칸, 문장, 정의의 본문, 효과의 양이 모두 prop 에서 시작한다.
+
+    조건과 명제의 자리 제한(whenever, exactly when, between)은 옛 파서처럼 읽은 뒤에 syntax.check_place 가 본다.
+    조건 자리(cond)에 수를, 수 자리(expr)에 조건을 쓰면 오류다(부록의 cond 와 expr)."""
+
+    def cond(self):
+        """조건 자리(표의 when 칸, 문장, sum 의 where)의 식."""
+        return self.condition(self.prop())
+
+    def expr(self):
+        """수 자리(효과의 양)의 식."""
+        return self.number(self.prop())
+
+    def condition(self, e):
+        if kind_of(e) == "num":
+            self.kind_error("condition")
+        return e
+
+    def number(self, e):
+        if kind_of(e) == "bool":
+            self.kind_error("number")
+        return e
+
+    def term_of(self, e):
+        if kind_of(e) == "bool":
+            self.kind_error("term")
+        return e
+
+    def kind_error(self, want):
+        """조건과 수의 자리가 맞지 않음(expr-kind). 경로와 호출처럼 꼴로 가를 수 없는 것은 numeric.Units 가 같은 코드로 본다."""
+        raise GoetheError("expr-kind", reason=part("expr-kind", want, text=f"'{self.text}' 의 토큰 {self.i} 앞"),
+                          why=want)
+
+    def nterm(self):
+        return self.number(self.term())
+
+    def prop(self):
+        q = self.quant()
+        if q is not None:
+            return q
+        if self.take("whenever"):
+            a = self.condition(self.pitem())
+            self.need(":")
+            return ("implies", a, self.condition(self.pitem()))
+        first, atom = self.unit()
+        if self.take("exactly", "when"):
+            return ("iff", self.condition(first), self.condition(self.pitem()))
+        if self.peek() == ("word", "and"):
+            if not atom:
+                self.fail("need-paren")
+            self.condition(first)
+            while self.take("and"):
+                right, atom = self.unit()
+                if not atom:
+                    self.fail("need-paren")
+                first = ("and", first, self.condition(right))
+        return first
+
+    def quant(self):
+        for q, tag in (("every", "forall"), ("some", "forsome")):
+            if self.take("for", q):
+                var = self.name()
+                self.need_word("in")
+                coll = self.coll()
+                self.need(":")
+                return (tag, var, coll, self.condition(self.prop()))
+        return None
+
+    def pitem(self):
+        q = self.quant()
+        return q if q is not None else self.unit()[0]
+
+    def unit(self):
+        """조건의 한 칸: (노드, 짝이 될 수 있는가). 짝이 될 수 있는 것은 괄호, not, 호출이다(부록의 atom)."""
+        if self.take("not"):
+            a, atom = self.unit()
+            if not atom:
+                self.fail("need-paren")
+            return ("not", self.condition(a)), True
+        left, bare, kind = self.operand()
+        for ws in CMP2:
+            if self.take(*ws):
+                if bare:
+                    self.fail("need-paren")
+                # equals 와 is not 은 같은 갈래의 항끼리 견준다(numeric.Units). 괄호 친 조건은 항이 아니다(부록의 term)
+                check = self.number if ws not in (("equals",), ("is", "not")) else self.term_of
+                check(left)
+                right, rbare, _ = self.operand()
+                if rbare:
+                    self.fail("need-paren")
+                return ("cmp", " ".join(ws), left, check(right)), False
+        if self.take("is", "one", "of"):
+            if bare:
+                self.fail("need-paren")
+            names = [self.name()]
+            while self.sym(","):
+                names.append(self.name())
+            return ("oneof", left, names), False
+        if self.take("between"):
+            if bare:
+                self.fail("need-paren")
+            self.number(left)
+            lo = self.nterm()
+            self.need_word("and")
+            hi = self.nterm()
+            self.need_word("inclusive")
+            return ("between", left, lo, hi, True, True), False
+        return left, not bare and kind in ("paren", "call")
+
+    def operand(self):
+        """산술 하나와 뒤의 as, since: (노드, 연산이 괄호 밖에 드러났는가, 항이면 그 갈래)."""
+        bare, kind = True, None
+        if self.take("remainder", "of"):
+            a = self.nterm()
+            self.need_word("by")
+            node = ("rem", a, self.nterm())
+        elif self.take("larger", "of") or self.take("smaller", "of"):
+            tag = self.t[self.i - 2][1]
+            a = self.nterm()
+            self.need_word("and")
+            node = (tag, a, self.nterm())
+        elif self.take("sum", "of"):
+            e = self.nterm()
+            self.need_word("for")
+            var = self.name()
+            self.need_word("in")
+            coll, cond = self.coll(), None
+            if self.take("where"):
+                cond = self.cond()
+            node = ("sum", e, var, coll, cond)
+        elif self.take("count", "of"):
+            evn = self.name()
+            self.need("(")
+            arg = self.term()
+            self.need(")")
+            node = ("count", evn, arg)
+        else:
+            t, kind = self.term2()
+            if self.peek() in (("sym", "+"), ("sym", "-")):
+                self.number(t)
+                while self.peek() in (("sym", "+"), ("sym", "-")):
+                    op = self.peek()[1]
+                    self.i += 1
+                    t = ("bin", op, t, self.nterm())
+                node = t
+            elif self.take("times"):
+                node = ("times", self.number(t), self.nterm())
+            elif self.take("divided", "by"):
+                self.number(t)
+                b = self.nterm()
+                self.need_word("rounded")
+                d = self.direction()
+                self.need_word("to")
+                n = self.integer()
+                if n < 1:     # 반올림 단위는 결과를 맞출 간격이다. 0 이면 뜻이 없다(결정 145의 정수 단위)
+                    self.fail("round-unit", n=n)
+                node = ("div", t, b, d, n)
+            else:
+                node, bare = t, False
+        if bare and self.peek() in ARITH_NEXT:
+            self.fail("need-paren")
+        if self.take("as"):
+            node, bare = ("as", self.number(node), self.name()), True
+        if self.take("since"):
+            refs = [self.ref()]
+            # 호출의 인자 목록 안에서는 ', <이름>:' 이 다음 인자다(부록: call 의 인자는 expr 이고 expr 은 since 를 가짐)
+            while self.peek() == ("sym", ",") and not (self.peek(1)[0] == "word" and self.peek(2) == ("sym", ":")):
+                self.i += 1
+                refs.append(self.ref())
+            node, bare = ("since", node, refs), True
+        return node, bare, kind
+
+    def ref(self):
+        r = self.name()
+        if self.sym("."):
+            r += "." + self.name()
+        return r
+
+    def direction(self):
+        for ws in DIRECTIONS:
+            if self.take(*ws):
+                return " ".join(ws)
+        self.fail("direction")
+
+    def integer(self):
+        k, v = self.peek()
+        if k != "num":
+            self.fail("need-term")
+        self.i += 1
+        self.no_fraction(v)
+        return int(v)
+
+    def no_fraction(self, v):
+        if self.peek() == ("sym", ".") and self.peek(1)[0] == "num":
+            self.fail("fraction", text=f"{v}.{self.peek(1)[1]}")
+
+    def term(self):
+        return self.term2()[0]
+
+    def term2(self):
+        k, v = self.peek()
+        if k == "num":
+            self.i += 1
+            self.no_fraction(v)
+            return ("num", int(v)), "num"
+        if self.sym("("):
+            e = self.prop()
+            self.need(")")
+            return e, "paren"
+        if k == "word" and self.peek(1) == ("word", "of") and v in self.names.lookups:
+            self.i += 2
+            return ("lookup", self.names.lookups[v], self.path()), "lookup"
+        if k == "word":
+            if self.peek(1) == ("sym", "("):
+                return self.call(), "call"
+            return self.path(), "path"
+        self.fail("need-term")
+
+    def call(self):
+        nm = self.name()
+        self.need("(")
+        args, names = [], []
+        if not self.sym(")"):
+            while True:
+                if not (self.peek()[0] == "word" and self.peek(1) == ("sym", ":")):
+                    self.fail("positional", name=nm)
+                names.append(self.name())
+                self.need(":")
+                args.append(self.prop())
+                if not self.sym(","):
+                    break
+            self.need(")")
+        return ("call", nm, args, names)

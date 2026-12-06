@@ -1,0 +1,48 @@
+feature Vend                                  uses Wallet  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Insert, Refund
+  emitted  : CreditAdded, CreditCleared
+  state    : Machine.state, Machine.credit
+
+lifecycle Machine.state                       resting: Idle, Collecting
+  | # | in               | on     | when                                      | next       | emits         |
+  | 1 | Idle, Collecting | Insert | (machine.credit + 500) at most 3000       | Collecting | CreditAdded   |
+  | 2 | Idle, Collecting | Insert | not ((machine.credit + 500) at most 3000) | Collecting | nothing       |
+  | 3 | Collecting       | Refund | always                                    | Idle       | CreditCleared |
+  | 4 | Idle             | Refund | ignored |
+  requires checked
+
+always
+  -- 반올림의 가운데 값(결정 148의 1). 쉬는 상태에서 credit 은 0이므로 식의 값은 고정이다.
+  -- half up 은 0에서 먼 쪽: -0.5 → -1, 2.5 → 3. half even 은 짝수 쪽: -0.5 → 0, 2.5 → 2. toward zero 는 0 쪽: -2.5 → -2.
+  I1  for every machine in machines: whenever machine.state is not Collecting: (((machine.credit - 500) divided by 1000 rounded half up to 1) + 1) equals 0
+      requires checked
+  I2  for every machine in machines: whenever machine.state is not Collecting: ((machine.credit + 2500) divided by 1000 rounded half up to 1) equals 3
+      requires checked
+  I3  for every machine in machines: whenever machine.state is not Collecting: ((machine.credit - 500) divided by 1000 rounded half even to 1) equals 0
+      requires checked
+  I4  for every machine in machines: whenever machine.state is not Collecting: ((machine.credit + 2500) divided by 1000 rounded half even to 1) equals 2
+      requires checked
+  I5  for every machine in machines: whenever machine.state is not Collecting: (((machine.credit - 2500) divided by 1000 rounded toward zero to 1) + 2) equals 0
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Insert(m1), Insert(m1)
+      expect: (m1.credit times 2) equals 2000
