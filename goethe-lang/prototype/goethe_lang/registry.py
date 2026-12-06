@@ -487,7 +487,9 @@ entry("define-param", "error", "오류", "정의 {name} 의 매개변수 {param}
       parts={"value": "{type} 은(는) 엔티티가 아닙니다. 정의는 인자로 받은 개체의 필드만 읽으므로(결정 103) 매개변수의 "
                       "타입에는 엔티티를 적습니다",
              "unknown": "타입 {type} 이(가) 어휘에 없습니다",
-             "twice": "같은 이름의 매개변수가 두 번 있습니다"})
+             "twice": "같은 이름의 매개변수가 두 번 있습니다",
+             "untyped": "{param} 은(는) 엔티티의 이름이 아니고 타입도 적지 않았습니다. 정의는 인자로 받은 개체의 필드만 "
+                        "읽으므로(결정 103) '{param}: <엔티티>' 처럼 엔티티 타입을 적습니다"})
 entry("define-reads", "error", "오류", "정의 {name}: {reason}. 정의는 인자로 받은 개체의 필드만 읽습니다(결정 103)",
       "human-file", "syntax",
       parts={"count": "count of 를 읽습니다", "now": "now 를 읽습니다",

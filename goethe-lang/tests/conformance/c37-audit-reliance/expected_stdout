@@ -23,6 +23,7 @@
   타입 한계  정의 change_due, gap: 선언된 전체에서(타입으로 확인)
             필드 Machine.credit: 도달한 값에서
   since     정의 change_due, gap: 타입으로 확인
+            사건 CreditAdded, CreditCleared 의 효과: 근거 없이 탐색으로 확인(도달한 값에서)
 
   주의  승인되지 않은 진술입니다.
 

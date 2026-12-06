@@ -369,6 +369,8 @@ def parse_vocab(path, errs=None):
                         v.enum_types[m.group(1)] = vals
                         v.enums.update(vals)
                     else:   # 새 꼴은 읽지 않는 type 줄을 버리지 않는다. 글과 모음은 부록에 있으나 4단계다
+                        if named:   # 그 이름을 쓰는 곳은 이 선언의 오류만 낸다(뒤따르는 오류를 내지 않음)
+                            v.broken_types.add(named.group(1))
                         later = re.match(r"(text|list of|set of)\b", base)
                         raise GoetheError("vocab-head", at_line(head), text=head,
                                           reason=part("vocab-head", "type-later", base=later.group(1)) if later
@@ -490,7 +492,7 @@ def parse_vocab(path, errs=None):
             e = parse_expr(text, v.enums, head, names=v.names, grammar=v.grammar, cond=False)
             check_place(e, "define", at_line(head), name=nm)
             if v.grammar == 2:      # 정의는 인자로 받은 개체의 필드만 읽는다(결정 103, C-37 다)
-                define_reads(nm, e, set(params), v, head)
+                define_reads(nm, e, set(params), v, head, {d[0] for d in raw_defs})
             # 옛 꼴의 뺄셈의 근거(sub-no-since). 새 꼴의 근거는 담는 자리마다 numeric 이 본다(결정 109, 133)
             has_sub = v.grammar == 1 and any(n[0] == "bin" and n[1] == "-" for n in walk(e))
             # ptypes: 매개변수마다 그 엔티티(모르면 None). 옛 꼴과 타입을 적지 않은 매개변수는 지금처럼 이름이
@@ -639,8 +641,13 @@ def define_params(name, raw, v, head):
             raise GoetheError("define-param", at_line(head), name=name, param=p, reason=part("define-param", "twice"))
         if ty is None:
             out[p] = v.names.lookups.get(p)
+            if out[p] is None:      # 타입 없는 매개변수가 값 매개변수로 몰래 쓰이지 않게(결정 103)
+                raise GoetheError("define-param", at_line(head), name=name, param=p,
+                                  reason=part("define-param", "untyped", param=p))
         elif ty in v.entities:
             out[p] = ty
+        elif ty in v.broken_types:      # 선언이 틀리거나 아직 읽지 않는 타입은 그 선언의 오류만 낸다
+            out[p] = None
         else:
             why = "unknown" if value_type_problem(ty, v) in ("unknown", "entity") else "value"
             raise GoetheError("define-param", at_line(head), name=name, param=p, type=ty,
@@ -648,7 +655,7 @@ def define_params(name, raw, v, head):
     return out
 
 
-def define_reads(name, e, bound, v, head):
+def define_reads(name, e, bound, v, head, defs=()):
     """새 꼴의 정의가 인자로 받은 개체의 필드만 읽는지(결정 103). count of 와 now, 모든 개체의 모음, 매개변수가 아닌 이름
     (범위의 인스턴스 이름 따위)은 오류다. 매개변수의 경로에서 찾아가는 조회(stock of line.sku)는 지금처럼 받는다(15절)."""
     def bad(why, **kw):
@@ -667,6 +674,8 @@ def define_reads(name, e, bound, v, head):
         if tag == "var":
             if x[1] == "now" and x[1] not in names:
                 raise bad("now")
+            if x[1] in defs and x[1] not in names:  # 부록은 정의를 cap() 처럼 부른다. 괄호 없는 이름은 기능에서처럼 모르는 이름이다
+                raise GoetheError("unknown-name", at_line(head), name=x[1])
             # yes, no 를 어떻게 읽는지는 결정 103 의 일이 아니라 지금처럼 둔다(검토의 발견)
             if x[1] not in names and x[1] not in v.enums and x[1] not in ("yes", "no"):
                 raise bad("name", text=x[1])

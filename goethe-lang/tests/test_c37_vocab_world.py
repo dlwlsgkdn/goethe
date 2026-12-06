@@ -687,5 +687,37 @@ class MutationFixes(Base):
         self.assertEqual(codes(f.errors()), ["type-limit"])
 
 
+class SpecFixes(Base):
+    """명세 검토가 찾은 것(결정 103, 111의 1, 부록의 call)."""
+
+    def test_an_untyped_parameter_that_is_not_an_entity(self):
+        """새 꼴에서 타입을 적지 않은 매개변수는 엔티티의 소문자 이름이어야 한다. 값 매개변수로 몰래 쓰이지 않는다."""
+        errs = Files().add("shop.goethe", "\ndefine big(amount) : yes or no\n  is amount at least 1000\n").errors()
+        self.assertEqual(codes(errs), ["define-param"])
+        self.assertIn("타입도 적지 않았습니다", errs[0][1].message)
+
+    def test_a_define_named_without_parentheses_inside_a_define(self):
+        """부록은 정의를 'cap()' 으로 부른다. 괄호 없는 이름은 결정 103의 판정이 아니라 알 수 없는 이름이다."""
+        f = Files().add("shop.goethe", "\ndefine cap : Won\n  is 3000\n\ndefine dearer : Won\n  is cap\n")
+        errs = f.errors()
+        self.assertEqual(codes(errs), ["unknown-name"])
+        self.assertNotIn("결정 103", errs[0][1].message)
+        Files().add("shop.goethe", "\ndefine cap : Won\n  is 3000\n\ndefine dearer : Won\n  is cap()\n").load()
+
+    def test_follow_on_errors_of_a_type_that_is_not_read_yet(self):
+        f = (Files().add("shop.goethe", "\ntype Title is text, length between 1 and 100 inclusive\n")
+             .edit("shop.goethe", "event Refund(machine)", "event Refund(machine, note: Title)")
+             .add("shop.goethe", "\ndefine titled(machine: Machine, t: Title) : Won\n  is machine.credit\n")
+             .add("shop.world", "  values Title: a\n"))
+        self.assertEqual(codes(f.errors()), ["vocab-head"])
+
+    def test_effects_without_a_basis_are_listed_in_the_audit(self):
+        """결정 111의 1: 근거 대신 탐색으로 확인하면 audit 가 그렇게 적는다. 근거 없는 효과도 숨지 않는다."""
+        res, out = Audit.audit(self, "shop_bound.world")
+        self.assertIn({"places": ["사건 CreditAdded, CreditCleared 의 효과"], "refs": [], "how": "unbased"},
+                      res["reliance"]["since"])
+        self.assertIn("사건 CreditAdded, CreditCleared 의 효과: 근거 없이 탐색으로 확인(도달한 값에서)", out)
+
+
 if __name__ == "__main__":
     unittest.main()

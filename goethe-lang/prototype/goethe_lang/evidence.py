@@ -225,10 +225,16 @@ def reliance(vocab, feat, world, max_states):
         refs = since_refs_of(d["expr"])
         if refs:
             out["since"].append({"places": [f"정의 {nm}"], "refs": refs, "how": "explored"})
+    unbased = []    # 근거 없는 효과: 담는 필드의 한계는 탐색이 도달한 값에서만 본다(결정 111의 1. 효과의 근거는 라의 does)
     for evn, d in vocab.events.items():
-        refs = since_refs_of(d["effect"]["amount"]) if d.get("effect") else []
+        eff = d.get("effect")
+        refs = since_refs_of(eff["amount"]) if eff else []
         if refs:
             out["since"].append({"places": [f"사건 {evn} 의 효과"], "refs": refs, "how": "explored"})
+        elif eff and (eff.get("kind"), eff["field"]) in vocab.field_types:
+            unbased.append(evn)
+    if unbased:
+        out["since"].append({"places": [f"사건 {', '.join(unbased)} 의 효과"], "refs": [], "how": "unbased"})
     return out
 
 
@@ -305,7 +311,10 @@ def print_reliance(rel):
             lines.append(f"{', '.join(s['places'])}: 타입으로 확인")
         else:
             how = "탐색으로 확인(도달한 값에서)" if rel["explored"] else "확인하지 않음"
-            lines.append(f"{', '.join(s['places'])}: 근거 {', '.join(s['refs'])}, {how}")
+            if s["how"] == "unbased":
+                lines.append(f"{', '.join(s['places'])}: " + ("근거 없이 " + how if rel["explored"] else "근거 없음, " + how))
+            else:
+                lines.append(f"{', '.join(s['places'])}: 근거 {', '.join(s['refs'])}, {how}")
     print_block("since", lines)
 
 

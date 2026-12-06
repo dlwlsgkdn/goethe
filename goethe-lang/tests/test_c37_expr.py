@@ -261,7 +261,7 @@ class Grammar(unittest.TestCase):
         self.assertIn("machine", msgs[2])
 
     def test_named_arguments_follow_the_parameters(self):
-        f = Files().add("wallet.goethe", "\ndefine gap(left, right) : Won\n  is larger of (left.credit - right.price) and 0\n")
+        f = Files().add("wallet.goethe", "\ndefine gap(left: Machine, right: Machine) : Won\n  is larger of (left.credit - right.price) and 0\n")
         _, feat, _ = f.always("  I9  for every machine in machines: gap(right: machine, left: machine) at most 3000").load()
         call = feat.invariants[-1]["expr"][3][2]
         self.assertEqual(call[0], "call")
@@ -473,7 +473,7 @@ class Review(unittest.TestCase):
 
     def test_since_inside_call_arguments(self):
         """호출의 인자에도 since 가 붙는다(부록의 call 과 expr). ', <이름>:' 은 다음 인자다."""
-        f = Files().add("wallet.goethe", "\ndefine gap(left, right) : Won\n  is larger of (left.credit - right.price) and 0\n")
+        f = Files().add("wallet.goethe", "\ndefine gap(left: Machine, right: Machine) : Won\n  is larger of (left.credit - right.price) and 0\n")
         _, feat, _ = f.always("  I9  for every machine in machines: "
                               "gap(left: machine since I1, right: machine) at most 3000").load()
         call = feat.invariants[-1]["expr"][3][2]

@@ -86,7 +86,7 @@ class Vocab:
         self.bool_types, self.enum_types, self.enum_fields = set(), {}, set()
         # 새 꼴의 (changes) 필드 {(엔티티, 필드)}(C-37 다). 지금 쓰는 곳은 범위의 bound 다
         self.changes = set()
-        # 새 꼴에서 선언이 틀린 수 타입의 이름과 필드의 타입 낱말 {(엔티티, 필드): 낱말}. 뒤따르는 오류를 내지 않는 데 쓴다
+        # 새 꼴에서 선언이 틀렸거나 아직 읽지 않는 타입의 이름과 필드의 타입 낱말 {(엔티티, 필드): 낱말}. 뒤따르는 오류를 내지 않는 데 쓴다
         self.broken_types, self.field_words = set(), {}
 
 
