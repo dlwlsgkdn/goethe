@@ -204,11 +204,17 @@ def reliance(vocab, feat, world, max_states):
             if idx:
                 out["states"].append({"field": f"{k}.{f}",
                                       "values": sorted({st[1][j] for st in rep["order"] for j in idx})})
-    cells = {}
+    cells = {}      # 칸(상태, 사건)마다 조건이 있는 행들. 같은 행들의 칸은 한 번만 적는다
     for r in feat.rows:
         if r.get("guard") is not None:
-            cells.setdefault((tuple(r["in"]), tuple(r["on"])), []).append(r["id"])
-    out["branches"] = [{"rows": ids} for ids in cells.values()]
+            for s in r["in"]:
+                for e in r["on"]:
+                    cells.setdefault((s, e), []).append(r["id"])
+    groups = []
+    for ids in cells.values():
+        if ids not in groups:
+            groups.append(ids)
+    out["branches"] = [{"rows": ids} for ids in groups]
     declared = [nm for nm, d in vocab.defines.items() if d.get("basis") == "type"]
     reached = [nm for nm, d in vocab.defines.items() if d.get("bounds") is not None and d.get("basis") != "type"]
     fields = [f"{k}.{f}" for k, f in vocab.dynamic if (k, f) in vocab.field_types]

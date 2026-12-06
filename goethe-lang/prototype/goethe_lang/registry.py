@@ -457,7 +457,10 @@ entry("zero-divisor", "error", "오류", "{where}: 리터럴 0 으로 나눕니�
 entry("vocab-head", "error", "오류", "어휘의 머리를 해석하지 못했습니다: {reason}: {text}", "human-file", "syntax",
       parts={"unknown": "{word} 은(는) 어휘의 머리 낱말이 아닙니다. 머리는 vocabulary, type, entity, define, event 로 "
                         "시작합니다",
-             "record": "record 는 아직 받지 않는 꼴입니다(레코드는 4단계)"})
+             "record": "record 는 아직 받지 않는 꼴입니다(레코드는 4단계)",
+             "type-form": "type 줄은 'type <이름> is <바탕>' 꼴이고, 지금 받는 바탕은 integer, decimal, yes or no, one of "
+                          "입니다",
+             "type-later": "{base} 은(는) 아직 받지 않는 타입입니다(글과 모음은 4단계)"})
 entry("event-value", "error", "오류", "사건 {event} 의 인자 {name}: {reason}", "human-file", "syntax",
       parts={"unknown": "타입 {type} 이(가) 어휘에 없습니다",
              "builtin": "{type} 은(는) 한계가 없어 사건의 값에 쓸 수 없습니다. 한계가 있는 타입을 선언해 씁니다",
@@ -488,7 +491,9 @@ entry("world-values", "error", "오류", "범위 파일의 values 줄을 해석�
              "line-twice": "타입 {type} 의 values 줄이 둘 이상 있습니다",
              "empty": "값이 없습니다",
              "too-many": "타입 {type} 의 값이 {n}개라 all 로 열 수 없습니다. all 은 값이 1000개 이하인 타입에만 씁니다",
-             "grid": "타입 {type} 의 아래 한계 {lo} 이(가) step {step} 의 배수가 아니어서 values 의 값을 정할 수 없습니다"})
+             "grid": "타입 {type} 의 아래 한계 {lo} 이(가) step {step} 의 배수가 아니어서 values 의 값을 정할 수 없습니다",
+             "one-of": "타입 {type} 의 one of 의 값 {value} 이(가) step {step} 의 눈금이나 한계 {lo}~{hi} 밖이라 "
+                       "values 의 값을 정할 수 없습니다. 그런 값을 어떻게 읽는지 아직 정해지지 않았습니다"})
 entry("world-bound", "error", "오류", "범위 파일의 bound 줄을 해석하지 못했습니다: {text} ({reason})", "human-file",
       "syntax",
       parts={"form": "'bound <엔티티>.<필드>: up to <수>' 꼴이어야 합니다",

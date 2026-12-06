@@ -276,6 +276,8 @@ def distinguish(m1, m2, collect_all=False, max_states=MAX_STATES):
                     found.setdefault((r1.row, r2.row, r1.kind, r2.kind, which), hit)
                     continue
                 nxt = (r1.st, r2.st)
+                if m1.beyond(r1.st) or m2.beyond(r2.st):
+                    continue        # 범위의 끝: explore 처럼 bound 를 넘는 상태로는 나아가지 않는다(결정 138)
                 if nxt not in parent:
                     if len(parent) >= max_states:   # 끝내지 못한 비교로 "차이 없음"이라 할 수 없다
                         raise GoetheError("truncated", limit=max_states)

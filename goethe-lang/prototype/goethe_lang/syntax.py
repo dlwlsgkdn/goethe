@@ -177,15 +177,18 @@ VALUES_ALL = 1000    # values <타입>: all 로 열 수 있는 값의 수(12절)
 def type_members(ty, vocab):
     """values 의 타입 ty 가 허락하는 값을 가르는 함수와 그 글 (속하는가, 모든 값 또는 None, 허락하는 값의 글).
     수 타입은 아래·위 한계, one of, step 의 눈금이고, 열거 타입은 그 값들이다. 아래 한계가 step 의 배수가 아닌 수 타입은
-    눈금이 0 에서 세는지 아래 한계에서 세는지 정해지지 않아 None 이다(남은 질문)."""
+    눈금이 0 에서 세는지 아래 한계에서 세는지 정해지지 않아 None 이고, one of 의 값이 step 의 눈금이나 다른 한계 밖인
+    타입은 그 값을 여는지 정해지지 않아 "one-of" 다(남은 질문)."""
     if ty in vocab.enum_types:
         vals = vocab.enum_types[ty]
         return (lambda x: x in vals), list(vals), ", ".join(vals)
     t = vocab.types[ty]
     if t.lo % t.step:
         return None
-    if t.values:
-        vals = sorted(x for x in t.values if x % t.step == 0)
+    if t.values:    # one of 의 값이 step 의 눈금이나 다른 한계 밖이면 어느 값을 여는지 정해지지 않았다(남은 질문)
+        if any(x % t.step or not t.lo <= x <= t.hi for x in t.values):
+            return "one-of"
+        vals = sorted(t.values)
         return (lambda x: x in vals), vals, "one of " + ", ".join(map(str, t.values))
     n = (t.hi - t.lo) // t.step + 1
     shown = f"{t.lo}~{t.hi}" + (f", step {t.step}" if t.step > 1 else "")
@@ -207,11 +210,15 @@ def world_values(w, s, vocab):
         raise bad("kind" if known else "unknown", type=ty)
     if ty in w.value_lines:     # 앞의 줄이 오류였어도 두 번째 줄은 두 번째 줄이다
         raise bad("line-twice", type=ty)
-    w.value_lines[ty] = s.no
+    w.value_lines[ty] = s
     members = type_members(ty, vocab)
     if members is None:
         t = vocab.types[ty]
         raise bad("grid", type=ty, lo=t.lo, step=t.step)
+    if members == "one-of":
+        t = vocab.types[ty]
+        off = next(x for x in t.values if x % t.step or not t.lo <= x <= t.hi)
+        raise bad("one-of", type=ty, value=off, step=t.step, lo=t.lo, hi=t.hi)
     belongs, every, shown = members
     if rest == "all":
         if not isinstance(every, list):
@@ -257,7 +264,7 @@ def world_bound(w, s, vocab):
         raise bad("changes", entity=ename, field=field)
     if (ename, field) in w.bound_lines:     # 앞의 줄이 오류였어도 두 번째 줄은 두 번째 줄이다
         raise bad("twice", entity=ename, field=field)
-    w.bound_lines[(ename, field)] = s.no
+    w.bound_lines[(ename, field)] = s
     if n < 0:
         raise bad("negative", n=n)
     if not ty.lo <= n <= ty.hi:
@@ -270,8 +277,9 @@ def check_bounds(w, vocab):
     for (ename, field), n in w.bounds.items():
         for iid, rec in w.ents.get(ename, {}).items():
             val = rec["fields"].get(field, 0)
-            if isinstance(val, int) and val > n:
-                raise GoetheError("world-bound", at_line(rec["line"]), text=rec["line"],
+            if isinstance(val, int) and val > n:     # 자리와 글은 bound 줄이다. 이유가 그 개체를 가리킨다
+                line = w.bound_lines[(ename, field)]
+                raise GoetheError("world-bound", at_line(line), text=line,
                                   reason=part("world-bound", "initial", entity=ename, id=iid, value=val, n=n))
 
 
@@ -324,6 +332,8 @@ def parse_vocab(path, errs=None):
                 v.name = head.split()[1]
                 # 머리의 owner 를 읽는다. 어휘의 초안은 AI 가 내더라도 사람이 문장마다 확정한다(결정 76). 적지 않은 어휘는 예전처럼 읽는다
                 # 머리줄의 owner: 마다 본다. 값이 비었거나 human 이 아닌 것이 하나라도 있으면 오류다
+                if grammar_mark(head) == "2":   # owner 의 오류가 먼저 나도 블록은 표지대로 새 꼴로 읽는다
+                    v.grammar = 2
                 for who in re.findall(r"\bowner:[ \t]*(\S*)", head):
                     if who != "human":
                         raise GoetheError("vocabulary-owner", at_line(head), name=v.name, owner=who or "(빈칸)")
@@ -344,6 +354,11 @@ def parse_vocab(path, errs=None):
                         vals = [x.strip() for x in base[len("one of"):].split(",") if x.strip()]
                         v.enum_types[m.group(1)] = vals
                         v.enums.update(vals)
+                    else:   # 새 꼴은 읽지 않는 type 줄을 버리지 않는다. 글과 모음은 부록에 있으나 4단계다
+                        later = re.match(r"(text|list of|set of)\b", base)
+                        raise GoetheError("vocab-head", at_line(head), text=head,
+                                          reason=part("vocab-head", "type-later", base=later.group(1)) if later
+                                          else part("vocab-head", "type-form"))
             elif kind == "entity":
                 if len(head.split()) < 2:
                     for f in b[1:]:     # 이름이 없어도 열거값은 거둔다. 뒤의 식이 덩달아 실패하지 않게
@@ -439,7 +454,8 @@ def parse_vocab(path, errs=None):
     for nm, raw, text, since, head, result in raw_defs:
         with errs.item():
             params = [p for p, _ in raw]
-            ptypes = define_params(nm, raw, v, head)
+            # 옛 꼴은 같은 이름을 두 번 적어도 예전처럼 읽는다(결정 140)
+            ptypes = define_params(nm, raw, v, head) if v.grammar == 2 else {p: v.names.lookups.get(p) for p in params}
             e = parse_expr(text, v.enums, head, names=v.names, grammar=v.grammar, cond=False)
             check_place(e, "define", at_line(head), name=nm)
             if v.grammar == 2:      # 정의는 인자로 받은 개체의 필드만 읽는다(결정 103, C-37 다)
@@ -461,7 +477,8 @@ def parse_vocab(path, errs=None):
             # params 는 사건이 가리키는 엔티티의 이름들(지금처럼), values 는 새 꼴의 이름 붙은 값들이다(5절, C-37 다)
             d = {"params": [p for p, ty in raw if ty is None], "values": [], "effect": None, "line": head.no}
             v.events[nm] = d
-            d["values"] = event_values(nm, raw, v, head)
+            if v.grammar == 2:
+                d["values"] = event_values(nm, raw, v, head)
             if eff:
                 m = re.match(r"^(.*\S)\s+(\w+)\s+(increases|decreases)\s+by\s+(.+)$", eff)
                 if not m:
@@ -500,8 +517,7 @@ def head_kind(head, grammar):
     (PR #168 이 다로 넘긴 것). 블록은 차례로 읽으므로, 새 꼴의 표지는 vocabulary 줄 뒤의 블록부터 적용된다."""
     if grammar != 2:
         return next((h for h in HEADS if head.startswith(h)), None)
-    m = re.match(r"[A-Za-z_]\w*", head)
-    word = m.group(0) if m else head.split()[0]
+    word = head.split()[0]      # 빈칸까지가 머리 낱말이다(entity-x, type: 따위는 머리가 아님)
     if word in HEADS:
         return word
     raise GoetheError("vocab-head", at_line(head), text=head,
@@ -529,10 +545,11 @@ def value_type_problem(ty, v):
     if ty in v.types or ty in v.bool_types or ty in v.enum_types or ty == "yes or no":
         return None
     first = ty.split()[0]
-    if ty.startswith("one of") or (first in ("integer", "decimal") and len(ty.split()) > 1 and first not in v.numeric):
-        return "inline" if ty.startswith("one of") else "builtin"
+    if ty.startswith("one of") or first in v.types or first in v.bool_types or first in v.enum_types:
+        return "inline"     # 선언한 타입의 이름 뒤에 한계 따위를 덧붙인 글도 괄호 안에 적는 한계다
     if first in UNBOUNDED or first in v.numeric:
-        return "builtin"
+        # integer KRW 처럼 한계를 적지 않은 수는 한계가 없고, 한계를 적었으면 괄호 안에 적는 한계다
+        return "inline" if re.search(r"\b(between|at least|at most|step|one of)\b", ty) else "builtin"
     if first == "text" or ty.startswith(("list of", "set of")):
         return "not-yet"
     if ty in v.entities:
@@ -594,7 +611,8 @@ def define_reads(name, e, bound, v, head):
         if tag == "var":
             if x[1] == "now" and x[1] not in names:
                 raise bad("now")
-            if x[1] not in names and x[1] not in v.enums:
+            # yes, no 를 어떻게 읽는지는 결정 103 의 일이 아니라 지금처럼 둔다(검토의 발견)
+            if x[1] not in names and x[1] not in v.enums and x[1] not in ("yes", "no"):
                 raise bad("name", text=x[1])
             return
         if tag == "ents":
@@ -1294,7 +1312,7 @@ def load(feature_path, world_path=None, legacy_within=False):
             world.path = world_path
         except GoetheError as e:
             errors.append(e)
-        if vocab.grammar == 2 and world is not None:   # 받는 사건의 effect: 와 값의 values(C-37 다)
+        if vocab.grammar == 2:      # 받는 사건의 effect: 와 값의 values(C-37 다). effect: 는 범위와 상관없이 본다
             errors += check_received(vocab, feat, world)
         if vocab.grammar == 2 and not errors:     # 새 꼴의 호출 인자, 단위, 리터럴 0 으로 나눔(C-37 나)
             errors += check_new_form(vocab, feat, world)
@@ -1317,14 +1335,15 @@ def check_received(vocab, feat, world):
             at = {"file": rel(vocab.path), "role": "vocabulary", "line": getattr(eff["text"], "no", None)}
             out.append(GoetheError("effect-target", at, text=eff["text"],
                                    reason=part("effect-target", "received", event=evn)))
-        for val in d["values"]:
+        for val in d["values"] if world is not None else []:    # 범위를 읽지 못했으면 values 는 보지 않는다
             ty = val["type"]
             if ty in world.values:
                 continue
             why = "yes-no" if ty == "yes or no" or ty in vocab.bool_types else "missing"
+            name = world.name or os.path.basename(world.path)   # world 줄이 없는 범위는 파일 이름으로 가리킨다
             out.append(GoetheError("values-missing", {"file": rel(world.path), "role": "world"}, event=evn,
                                    name=val["name"], type=ty,
-                                   reason=part("values-missing", why, type=ty, world=world.name)))
+                                   reason=part("values-missing", why, type=ty, world=name)))
     return out
 
 

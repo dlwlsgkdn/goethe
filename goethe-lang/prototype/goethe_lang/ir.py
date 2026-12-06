@@ -103,7 +103,7 @@ class Feature:
 # orders 는 {생애 주기 대상의 이름: 목록 항목}, stocks 는 {재고: on_hand} 이다(예전 꼴. 구현의 접점과 check 의 머리줄이 쓴다).
 # path 는 syntax.load 가 붙인다.
 # values 는 새 꼴의 들어올 값 {타입: [값…]}, bounds 는 bound 줄 {(엔티티, 필드): 위 한계}다(C-37 다, 12절).
-# value_lines 와 bound_lines 는 그 줄의 번호다(두 번 적은 줄을 가리고, 범위의 끝을 bound 줄에 단다).
+# value_lines 와 bound_lines 는 그 줄(번호는 .no)이다. 두 번 적은 줄을 가리고, 범위의 끝과 처음 값의 오류를 bound 줄에 단다.
 class World:
     def __init__(self):
         self.name, self.stocks, self.orders, self.ents = None, {}, {}, {}

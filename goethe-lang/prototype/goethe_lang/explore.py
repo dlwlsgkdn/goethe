@@ -228,7 +228,7 @@ def exploration_problems(model, rep):
 def scope_edge_notes(model, rep):
     """범위의 끝에서 끊은 탐색의 주의(결정 138). 통과와 실패는 바꾸지 않는다. 시나리오는 처음 끊은 걸음까지다."""
     w = model.world
-    return [diag("scope-edge", {"file": rel(w.path), "role": "world", "line": w.bound_lines.get((k, f))},
+    return [diag("scope-edge", {"file": rel(w.path), "role": "world", "line": w.bound_lines[(k, f)].no},
                  who="탐색", trace=tr, entity=k, field=f, n=w.bounds[(k, f)], count=count)
             for (k, f), (count, tr, _) in sorted(rep["scope_edges"].items())]
 

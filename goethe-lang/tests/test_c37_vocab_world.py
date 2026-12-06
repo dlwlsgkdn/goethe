@@ -34,6 +34,8 @@ from goethe_lang.evidence import print_audit, run_audit  # noqa: E402
 from goethe_lang.explore import define_args, explore, exploration_problems  # noqa: E402
 from goethe_lang.ledger import NO_LEDGER  # noqa: E402
 from goethe_lang.model import Model  # noqa: E402
+from goethe_lang.questions import distinguish  # noqa: E402
+from goethe_lang.evidence import reliance  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FIX = os.path.join(HERE, "fixtures", "c37")
@@ -485,6 +487,124 @@ class Audit(Base):
                        world=None, json=False)
         self.assertNotIn("reliance", res)
         self.assertNotIn("이 단위가 기대는 것", out)
+
+
+class ReviewFixes(Base):
+    """독립 검토가 낸 발견(C-37 다의 PR 전). 옛 꼴은 그대로 읽고, 새 꼴의 판정과 문안이 자리와 이유를 바로 말한다."""
+
+    def old_form(self, extra):
+        work = tempfile.mkdtemp(prefix="goethe-c37-")
+        self.addCleanup(shutil.rmtree, work, True)
+        for fn in ("commerce.goethe", "small.world", "place_order.goethe"):
+            shutil.copy(os.path.join(conformance.PROTOTYPE, fn), work)
+        with open(os.path.join(work, "commerce.goethe"), "a", encoding="utf-8") as fh:
+            fh.write(extra)
+        return os.path.join(work, "place_order.goethe")
+
+    def test_old_form_names_given_twice_load_as_before(self):
+        """옛 꼴은 같은 이름의 인자와 매개변수를 두 번 적어도 예전처럼 읽는다(결정 140)."""
+        path = self.old_form("\nevent Dup(order, order)\n\ndefine twice(stock, stock) : Count\n  is stock.on_hand\n")
+        vocab, _, _ = syntax.load(path)
+        self.assertEqual(vocab.events["Dup"]["params"], ["order", "order"])
+        self.assertEqual(vocab.defines["twice"]["params"], ["stock", "stock"])
+
+    def wide(self, world):
+        """Won 의 위 한계를 크게 하고 m2 의 값을 그만큼 올린 사본. bound 가 없으면 credit 이 끝없이 늘어난다."""
+        return (Files(world).edit("shop.goethe", "between 0 and 3000 inclusive", "between 0 and 300000000 inclusive")
+                .edit("shop.world", "machine m1: price 1000", "machine m1: price 1000\n  machine m2: price 300000000"))
+
+    def test_distinguish_stops_at_the_scope_edge(self):
+        """diff 와 questions 의 구별도 bound 를 넘는 상태로 나아가지 않는다(결정 138)."""
+        bound = self.wide("shop.world").add("shop.world", "  bound Machine.credit: up to 1000\n")
+        vocab, feat, world = bound.load()
+        self.assertIsNone(distinguish(Model(vocab, feat, world), Model(vocab, feat, world), max_states=2000))
+        vocab, feat, world = self.wide("shop.world").load()
+        with self.assertRaises(GoetheError) as cm:
+            distinguish(Model(vocab, feat, world), Model(vocab, feat, world), max_states=2000)
+        self.assertEqual(cm.exception.code, "truncated")
+
+    def test_audit_branches_are_grouped_by_cell(self):
+        """겹침·빈틈은 같은 칸(상태, 사건)의 조건 행들이다. 행의 in 이 같은지가 아니다."""
+        f = (Files()
+             .edit("till.goethe", "| 2 | Idle, Collecting | Insert |", "| 2 | Idle             | Insert |")
+             .edit("till.goethe", "  | 3 | Collecting       | Refund |",
+                   "  | 5 | Collecting       | Insert | not ((machine.credit + 500) at most machine.price) "
+                   "| Collecting | nothing |\n  | 3 | Collecting       | Refund |"))
+        vocab, feat, world = f.load()
+        self.assertEqual(reliance(vocab, feat, world, None)["branches"], [{"rows": ["1", "2"]}, {"rows": ["1", "5"]}])
+        vocab, feat, world = Files().load()
+        self.assertEqual(reliance(vocab, feat, world, None)["branches"], [{"rows": ["1", "2"]}])
+
+    def test_an_owner_error_keeps_the_new_form(self):
+        """머리줄의 owner 가 틀려도 표지대로 새 꼴로 읽는다. 오류는 owner 하나다."""
+        f = Files().edit("shop.goethe", "owner: human  grammar: 2", "owner: robot  grammar: 2")
+        self.assertEqual(codes(f.errors()), ["vocabulary-owner"])
+
+    def test_a_first_value_over_the_bound_points_at_the_bound_line(self):
+        f = Files("shop_bound.world").edit("shop.world", "machine m2: price 3000", "machine m2: price 3000, credit 1500")
+        errs = f.errors()
+        self.assertEqual(codes(errs), ["world-bound"])
+        d = errs[0][1]
+        self.assertEqual(d.at.get("line"), 5)
+        self.assertIn(": bound Machine.credit: up to 1000 (", d.message)
+        self.assertIn("m2 의 처음 값 1500", d.message)
+
+    def test_a_declared_type_with_more_words_is_inline(self):
+        f = Files().add("shop.goethe", "\nevent Pick(machine, n: Coin at most 500)\n")
+        errs = f.errors()
+        self.assertEqual(codes(errs), ["event-value"])
+        self.assertIn("type 으로 이름을 붙여 선언해 씁니다", errs[0][1].message)
+        self.assertNotIn("한계가 없어", errs[0][1].message)
+        for ty in ("integer between 0 and 5 inclusive", "Won step 200"):
+            msg = Files().add("shop.goethe", f"\nevent Pick(machine, n: {ty})\n").errors()[0][1].message
+            self.assertIn("type 으로 이름을 붙여 선언해 씁니다", msg, ty)
+        msg = Files().add("shop.goethe", "\nevent Pick(machine, n: integer KRW)\n").errors()[0][1].message
+        self.assertIn("한계가 없어", msg)
+
+    def test_one_of_off_the_step_is_not_decided(self):
+        """one of 의 값이 step 의 눈금이나 다른 한계 밖이면 어느 값을 여는지 정해지지 않았다(남은 질문)."""
+        f = (Files().add("shop.goethe", "\ntype C2 is integer KRW, one of 100, 250, 300, step 100\n")
+             .add("shop.world", "  values C2: 100\n"))
+        errs = f.errors()
+        self.assertEqual(codes(errs), ["world-values"])
+        self.assertIn("250", errs[0][1].message)
+        self.assertIn("step 100", errs[0][1].message)
+        f = (Files().add("shop.goethe", "\ntype C2 is integer KRW, one of 100, 250, 300, step 100\n")
+             .add("shop.world", "  values C2: all\n"))
+        self.assertEqual(codes(f.errors()), ["world-values"])
+
+    def test_a_world_without_a_name_is_named_by_its_file(self):
+        f = (Files().edit("shop.world", "world shop\n", "")
+             .edit("shop.world", "  values Coin: 100, 500, 1000\n", ""))
+        errs = f.errors()
+        self.assertEqual(codes(errs), ["values-missing"])
+        self.assertIn("범위 small.world 의 values 줄", errs[0][1].message)
+        self.assertNotIn("None", errs[0][1].message)
+
+    def test_a_head_is_its_first_word(self):
+        for extra in ("\nentity-x Foo\n  a : Won\n", "\ntype: Foo is integer, between 0 and 1 inclusive\n",
+                      "\ntype-x Foo is integer, between 0 and 1 inclusive\n"):
+            self.assertEqual(codes(Files().add("shop.goethe", extra).errors()), ["vocab-head"], extra)
+
+    def test_a_type_line_that_is_not_read_is_an_error(self):
+        for extra, why in (("\ntype Foo is texty\n", "type <이름> is"), ("\ntype Foo\n", "type <이름> is"),
+                           ("\ntype Foo is text\n", "아직 받지 않는 타입"),
+                           ("\ntype Foo is list of Machine\n", "아직 받지 않는 타입")):
+            errs = Files().add("shop.goethe", extra).errors()
+            self.assertEqual(codes(errs), ["vocab-head"], extra)
+            self.assertIn(why, errs[0][1].message, extra)
+
+    def test_the_effect_of_a_received_event_is_reported_with_a_world_error(self):
+        f = (Files().edit("shop.goethe", "event Refund(machine)\n", "event Refund(machine)\n  effect: machine credit decreases by 0\n")
+             .add("shop.world", "  nonsense line\n"))
+        self.assertEqual(sorted(codes(f.errors())), ["effect-target", "world-syntax"])
+
+    def test_yes_and_no_are_not_parameter_names(self):
+        """yes, no 는 결정 103의 '매개변수가 아닌 이름'으로 막지 않는다. 그 낱말을 어떻게 읽는지는 지금처럼 둔다."""
+        f = (Files().edit("shop.goethe", "  price  : Won\n", "  price  : Won\n  paid   : yes or no\n")
+             .add("shop.goethe", "\ndefine is_paid(machine: Machine) : yes or no\n  is (machine.paid equals yes)\n"))
+        vocab, _, _ = f.load()
+        self.assertIn("is_paid", vocab.defines)
 
 
 if __name__ == "__main__":
