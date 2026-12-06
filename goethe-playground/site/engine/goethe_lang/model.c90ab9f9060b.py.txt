@@ -95,11 +95,13 @@ def ev(e, env, v):
 
 
 # 새 꼴(grammar: 2)의 산술(C-37 나). 나눗셈은 정확한 분수로 셈한 뒤 방향대로 단위의 배수로 맞춘다(10절).
-#   down 은 바닥, up 은 천장, toward zero 는 0 쪽, half up 은 반이면 위(+ 쪽), half even 은 반이면 짝수 쪽이다.
+#   down 은 바닥, up 은 천장, toward zero 는 0 쪽, half up 은 반이면 0에서 먼 쪽(−2.5 → −3, 2.5 → 3. Java BigDecimal 과
+#   Python decimal 의 HALF_UP), half even 은 반이면 짝수 쪽이다(결정 148의 1).
 #   나머지는 나누는 수의 부호와 상관없이 0 이상이다(Lean 의 Int 나머지 Int.emod 와 같다).
 NEW_NODES = {"times", "div", "rem", "larger", "smaller", "as", "since"}
 ROUND = {"down": floor, "up": ceil, "toward zero": lambda q: int(q),
-         "half up": lambda q: floor(q + Fraction(1, 2)), "half even": round}
+         "half up": lambda q: floor(q + Fraction(1, 2)) if q >= 0 else -floor(-q + Fraction(1, 2)),
+         "half even": round}
 
 
 def ev_new(e, env, v):
