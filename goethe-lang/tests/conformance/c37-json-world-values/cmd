@@ -1,0 +1,2 @@
+# C-37 다: 새 꼴의 범위가 받지 않는 values 와 bound 줄(결정 109, 할 일 8)
+check t/till.goethe --json

@@ -1,0 +1,2 @@
+# C-37 다: 받는 사건의 값의 타입을 범위가 values 로 열지 않으면 오류다(결정 108)
+check t/till.goethe --json

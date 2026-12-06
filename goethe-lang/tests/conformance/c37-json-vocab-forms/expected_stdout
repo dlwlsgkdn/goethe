@@ -1,0 +1,1068 @@
+{
+  "format": 3,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 15,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "vocab-head",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "어휘의 머리를 해석하지 못했습니다: eventually 은(는) 어휘의 머리 낱말이 아닙니다. 머리는 vocabulary, type, entity, define, event 로 시작합니다: eventually RefundTimeout(machine)",
+      "who": null,
+      "location": {
+        "file": "t/shop.goethe",
+        "role": "vocabulary",
+        "line": 49,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "eventually RefundTimeout(machine)",
+        "reason": "eventually 은(는) 어휘의 머리 낱말이 아닙니다. 머리는 vocabulary, type, entity, define, event 로 시작합니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "vocab-head",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "어휘의 머리를 해석하지 못했습니다: record 는 아직 받지 않는 꼴입니다(레코드는 4단계): record Line",
+      "who": null,
+      "location": {
+        "file": "t/shop.goethe",
+        "role": "vocabulary",
+        "line": 50,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "record Line",
+        "reason": "record 는 아직 받지 않는 꼴입니다(레코드는 4단계)"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "define-param",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "정의 doubled 의 매개변수 amount: Won 은(는) 엔티티가 아닙니다. 정의는 인자로 받은 개체의 필드만 읽으므로(결정 103) 매개변수의 타입에는 엔티티를 적습니다",
+      "who": null,
+      "location": {
+        "file": "t/shop.goethe",
+        "role": "vocabulary",
+        "line": 20,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "doubled",
+        "param": "amount",
+        "type": "Won",
+        "reason": "Won 은(는) 엔티티가 아닙니다. 정의는 인자로 받은 개체의 필드만 읽으므로(결정 103) 매개변수의 타입에는 엔티티를 적습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "define-param",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "정의 odd 의 매개변수 m: 타입 Nope 이(가) 어휘에 없습니다",
+      "who": null,
+      "location": {
+        "file": "t/shop.goethe",
+        "role": "vocabulary",
+        "line": 22,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "odd",
+        "param": "m",
+        "type": "Nope",
+        "reason": "타입 Nope 이(가) 어휘에 없습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "define-param",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "정의 same 의 매개변수 m: 같은 이름의 매개변수가 두 번 있습니다",
+      "who": null,
+      "location": {
+        "file": "t/shop.goethe",
+        "role": "vocabulary",
+        "line": 24,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "same",
+        "param": "m",
+        "reason": "같은 이름의 매개변수가 두 번 있습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "define-reads",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "정의 inserted: count of 를 읽습니다. 정의는 인자로 받은 개체의 필드만 읽습니다(결정 103)",
+      "who": null,
+      "location": {
+        "file": "t/shop.goethe",
+        "role": "vocabulary",
+        "line": 28,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "inserted",
+        "reason": "count of 를 읽습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "define-reads",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "정의 late: now 를 읽습니다. 정의는 인자로 받은 개체의 필드만 읽습니다(결정 103)",
+      "who": null,
+      "location": {
+        "file": "t/shop.goethe",
+        "role": "vocabulary",
+        "line": 30,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "late",
+        "reason": "now 를 읽습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "define-reads",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "정의 total: 모든 Machine 의 모음을 읽습니다. 정의는 인자로 받은 개체의 필드만 읽습니다(결정 103)",
+      "who": null,
+      "location": {
+        "file": "t/shop.goethe",
+        "role": "vocabulary",
+        "line": 32,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "total",
+        "reason": "모든 Machine 의 모음을 읽습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "define-reads",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "정의 other: 매개변수가 아닌 이름 m1 을(를) 읽습니다. 정의는 인자로 받은 개체의 필드만 읽습니다(결정 103)",
+      "who": null,
+      "location": {
+        "file": "t/shop.goethe",
+        "role": "vocabulary",
+        "line": 34,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "other",
+        "reason": "매개변수가 아닌 이름 m1 을(를) 읽습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "event-value",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "사건 Odd1 의 인자 size: 타입 Nope 이(가) 어휘에 없습니다",
+      "who": null,
+      "location": {
+        "file": "t/shop.goethe",
+        "role": "vocabulary",
+        "line": 41,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "event": "Odd1",
+        "name": "size",
+        "type": "Nope",
+        "reason": "타입 Nope 이(가) 어휘에 없습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "event-value",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "사건 Odd2 의 인자 amount: integer 은(는) 한계가 없어 사건의 값에 쓸 수 없습니다. 한계가 있는 타입을 선언해 씁니다",
+      "who": null,
+      "location": {
+        "file": "t/shop.goethe",
+        "role": "vocabulary",
+        "line": 42,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "event": "Odd2",
+        "name": "amount",
+        "type": "integer",
+        "reason": "integer 은(는) 한계가 없어 사건의 값에 쓸 수 없습니다. 한계가 있는 타입을 선언해 씁니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "event-value",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "사건 Odd3 의 인자 mode: 괄호 안에서는 쉼표가 인자를 가르므로 one of A 처럼 쉼표나 한계를 적는 타입은 type 으로 이름을 붙여 선언해 씁니다",
+      "who": null,
+      "location": {
+        "file": "t/shop.goethe",
+        "role": "vocabulary",
+        "line": 43,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "event": "Odd3",
+        "name": "mode",
+        "type": "one of A",
+        "reason": "괄호 안에서는 쉼표가 인자를 가르므로 one of A 처럼 쉼표나 한계를 적는 타입은 type 으로 이름을 붙여 선언해 씁니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "event-value",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "사건 Odd4 의 인자 note: text 은(는) 아직 사건의 값에 받지 않는 타입입니다(글과 모음은 4단계)",
+      "who": null,
+      "location": {
+        "file": "t/shop.goethe",
+        "role": "vocabulary",
+        "line": 44,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "event": "Odd4",
+        "name": "note",
+        "type": "text",
+        "reason": "text 은(는) 아직 사건의 값에 받지 않는 타입입니다(글과 모음은 4단계)"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "event-value",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "사건 Odd5 의 인자 other: Machine 은(는) 엔티티입니다. 사건이 가리키는 엔티티는 이름만 적습니다",
+      "who": null,
+      "location": {
+        "file": "t/shop.goethe",
+        "role": "vocabulary",
+        "line": 45,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "event": "Odd5",
+        "name": "other",
+        "type": "Machine",
+        "reason": "Machine 은(는) 엔티티입니다. 사건이 가리키는 엔티티는 이름만 적습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "event-value",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "사건 Odd6 의 인자 coin: 같은 이름의 인자가 두 번 있습니다",
+      "who": null,
+      "location": {
+        "file": "t/shop.goethe",
+        "role": "vocabulary",
+        "line": 46,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "event": "Odd6",
+        "name": "coin",
+        "reason": "같은 이름의 인자가 두 번 있습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "errors": [
+    {
+      "code": "vocab-head",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "어휘의 머리를 해석하지 못했습니다: eventually 은(는) 어휘의 머리 낱말이 아닙니다. 머리는 vocabulary, type, entity, define, event 로 시작합니다: eventually RefundTimeout(machine)",
+      "who": null,
+      "location": {
+        "file": "t/shop.goethe",
+        "role": "vocabulary",
+        "line": 49,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "eventually RefundTimeout(machine)",
+        "reason": "eventually 은(는) 어휘의 머리 낱말이 아닙니다. 머리는 vocabulary, type, entity, define, event 로 시작합니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "vocab-head",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "어휘의 머리를 해석하지 못했습니다: record 는 아직 받지 않는 꼴입니다(레코드는 4단계): record Line",
+      "who": null,
+      "location": {
+        "file": "t/shop.goethe",
+        "role": "vocabulary",
+        "line": 50,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "record Line",
+        "reason": "record 는 아직 받지 않는 꼴입니다(레코드는 4단계)"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "define-param",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "정의 doubled 의 매개변수 amount: Won 은(는) 엔티티가 아닙니다. 정의는 인자로 받은 개체의 필드만 읽으므로(결정 103) 매개변수의 타입에는 엔티티를 적습니다",
+      "who": null,
+      "location": {
+        "file": "t/shop.goethe",
+        "role": "vocabulary",
+        "line": 20,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "doubled",
+        "param": "amount",
+        "type": "Won",
+        "reason": "Won 은(는) 엔티티가 아닙니다. 정의는 인자로 받은 개체의 필드만 읽으므로(결정 103) 매개변수의 타입에는 엔티티를 적습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "define-param",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "정의 odd 의 매개변수 m: 타입 Nope 이(가) 어휘에 없습니다",
+      "who": null,
+      "location": {
+        "file": "t/shop.goethe",
+        "role": "vocabulary",
+        "line": 22,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "odd",
+        "param": "m",
+        "type": "Nope",
+        "reason": "타입 Nope 이(가) 어휘에 없습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "define-param",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "정의 same 의 매개변수 m: 같은 이름의 매개변수가 두 번 있습니다",
+      "who": null,
+      "location": {
+        "file": "t/shop.goethe",
+        "role": "vocabulary",
+        "line": 24,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "same",
+        "param": "m",
+        "reason": "같은 이름의 매개변수가 두 번 있습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "define-reads",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "정의 inserted: count of 를 읽습니다. 정의는 인자로 받은 개체의 필드만 읽습니다(결정 103)",
+      "who": null,
+      "location": {
+        "file": "t/shop.goethe",
+        "role": "vocabulary",
+        "line": 28,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "inserted",
+        "reason": "count of 를 읽습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "define-reads",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "정의 late: now 를 읽습니다. 정의는 인자로 받은 개체의 필드만 읽습니다(결정 103)",
+      "who": null,
+      "location": {
+        "file": "t/shop.goethe",
+        "role": "vocabulary",
+        "line": 30,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "late",
+        "reason": "now 를 읽습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "define-reads",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "정의 total: 모든 Machine 의 모음을 읽습니다. 정의는 인자로 받은 개체의 필드만 읽습니다(결정 103)",
+      "who": null,
+      "location": {
+        "file": "t/shop.goethe",
+        "role": "vocabulary",
+        "line": 32,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "total",
+        "reason": "모든 Machine 의 모음을 읽습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "define-reads",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "정의 other: 매개변수가 아닌 이름 m1 을(를) 읽습니다. 정의는 인자로 받은 개체의 필드만 읽습니다(결정 103)",
+      "who": null,
+      "location": {
+        "file": "t/shop.goethe",
+        "role": "vocabulary",
+        "line": 34,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "other",
+        "reason": "매개변수가 아닌 이름 m1 을(를) 읽습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "event-value",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "사건 Odd1 의 인자 size: 타입 Nope 이(가) 어휘에 없습니다",
+      "who": null,
+      "location": {
+        "file": "t/shop.goethe",
+        "role": "vocabulary",
+        "line": 41,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "event": "Odd1",
+        "name": "size",
+        "type": "Nope",
+        "reason": "타입 Nope 이(가) 어휘에 없습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "event-value",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "사건 Odd2 의 인자 amount: integer 은(는) 한계가 없어 사건의 값에 쓸 수 없습니다. 한계가 있는 타입을 선언해 씁니다",
+      "who": null,
+      "location": {
+        "file": "t/shop.goethe",
+        "role": "vocabulary",
+        "line": 42,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "event": "Odd2",
+        "name": "amount",
+        "type": "integer",
+        "reason": "integer 은(는) 한계가 없어 사건의 값에 쓸 수 없습니다. 한계가 있는 타입을 선언해 씁니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "event-value",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "사건 Odd3 의 인자 mode: 괄호 안에서는 쉼표가 인자를 가르므로 one of A 처럼 쉼표나 한계를 적는 타입은 type 으로 이름을 붙여 선언해 씁니다",
+      "who": null,
+      "location": {
+        "file": "t/shop.goethe",
+        "role": "vocabulary",
+        "line": 43,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "event": "Odd3",
+        "name": "mode",
+        "type": "one of A",
+        "reason": "괄호 안에서는 쉼표가 인자를 가르므로 one of A 처럼 쉼표나 한계를 적는 타입은 type 으로 이름을 붙여 선언해 씁니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "event-value",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "사건 Odd4 의 인자 note: text 은(는) 아직 사건의 값에 받지 않는 타입입니다(글과 모음은 4단계)",
+      "who": null,
+      "location": {
+        "file": "t/shop.goethe",
+        "role": "vocabulary",
+        "line": 44,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "event": "Odd4",
+        "name": "note",
+        "type": "text",
+        "reason": "text 은(는) 아직 사건의 값에 받지 않는 타입입니다(글과 모음은 4단계)"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "event-value",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "사건 Odd5 의 인자 other: Machine 은(는) 엔티티입니다. 사건이 가리키는 엔티티는 이름만 적습니다",
+      "who": null,
+      "location": {
+        "file": "t/shop.goethe",
+        "role": "vocabulary",
+        "line": 45,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "event": "Odd5",
+        "name": "other",
+        "type": "Machine",
+        "reason": "Machine 은(는) 엔티티입니다. 사건이 가리키는 엔티티는 이름만 적습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "event-value",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "사건 Odd6 의 인자 coin: 같은 이름의 인자가 두 번 있습니다",
+      "who": null,
+      "location": {
+        "file": "t/shop.goethe",
+        "role": "vocabulary",
+        "line": 46,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "event": "Odd6",
+        "name": "coin",
+        "reason": "같은 이름의 인자가 두 번 있습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "warnings": []
+}

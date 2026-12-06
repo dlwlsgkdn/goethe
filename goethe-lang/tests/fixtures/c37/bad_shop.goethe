@@ -1,0 +1,57 @@
+vocabulary Shop                               owner: human  grammar: 2
+
+-- C-37 다의 적합성 사례 c37-json-vocab-forms 의 자료. shop.goethe 에 새 꼴의 어휘가 받지 않는 줄을 더했다.
+type Won   is integer KRW, between 0 and 3000 inclusive, step 100
+type Coin  is integer KRW, one of 100, 500, 1000
+type Kind  is one of Cash, Card
+
+entity Machine
+  credit : Won (changes)
+  price  : Won
+  state  : one of Idle, Collecting
+
+define change_due(machine: Machine) : Won
+  is larger of (machine.credit - machine.price) and 0
+
+define gap(left: Machine, right: Machine) : Won
+  is larger of (left.credit - right.credit) and 0
+
+-- 정의의 매개변수: 값 매개변수는 아직 받지 않고, 모르는 타입과 두 번 적은 이름은 오류다
+define doubled(amount: Won) : Won
+  is amount
+define odd(m: Nope) : Won
+  is 0
+define same(m: Machine, m: Machine) : Won
+  is m.credit
+
+-- 정의가 읽는 것(결정 103): 횟수, now, 모든 인스턴스, 매개변수가 아닌 이름
+define inserted(machine: Machine) : Won
+  is (count of CreditAdded(machine)) times 100
+define late(machine: Machine) : Won
+  is now
+define total(machine: Machine) : Won
+  is sum of m.credit for m in machines
+define other(machine: Machine) : Won
+  is m1.credit
+
+event Insert(machine, coin: Coin, kind: Kind)
+event Refund(machine)
+
+-- 사건의 값: 모르는 타입, 한계 없는 내장 타입, 괄호 안의 one of, 아직 받지 않는 타입, 엔티티, 두 번 적은 이름
+event Odd1(machine, size: Nope)
+event Odd2(machine, amount: integer)
+event Odd3(machine, mode: one of A, B)
+event Odd4(machine, note: text)
+event Odd5(machine, other: Machine)
+event Odd6(machine, coin: Coin, coin: Coin)
+
+-- 머리는 낱말로 가른다. 모르는 낱말과 아직 받지 않는 record 는 오류다
+eventually RefundTimeout(machine)
+record Line
+  quantity : Won
+
+event CreditAdded(machine)
+  effect: machine credit increases by 500
+
+event CreditCleared(machine)
+  effect: machine credit decreases by machine.credit

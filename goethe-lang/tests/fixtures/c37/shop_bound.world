@@ -1,0 +1,7 @@
+-- C-37 다의 시험 범위. bound 로 m2 의 credit 을 1000 까지로 줄인다(결정 109, 138).
+world shop_bound
+  values Coin: 100, 500, 1000
+  values Kind: all
+  bound Machine.credit: up to 1000
+  machine m1: price 1000
+  machine m2: price 3000

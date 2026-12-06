@@ -1,0 +1,88 @@
+{
+  "format": 3,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "values-missing",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "받는 사건 Insert 의 값 kind: 타입 Kind 에 범위 shop_no_kind 의 values 줄이 없습니다. 받는 사건의 값의 타입은 범위가 values 로 열어야 합니다(결정 108)",
+      "who": null,
+      "location": {
+        "file": "t/small.world",
+        "role": "world",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "event": "Insert",
+        "name": "kind",
+        "type": "Kind",
+        "reason": "타입 Kind 에 범위 shop_no_kind 의 values 줄이 없습니다. 받는 사건의 값의 타입은 범위가 values 로 열어야 합니다(결정 108)"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "errors": [
+    {
+      "code": "values-missing",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "받는 사건 Insert 의 값 kind: 타입 Kind 에 범위 shop_no_kind 의 values 줄이 없습니다. 받는 사건의 값의 타입은 범위가 values 로 열어야 합니다(결정 108)",
+      "who": null,
+      "location": {
+        "file": "t/small.world",
+        "role": "world",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "event": "Insert",
+        "name": "kind",
+        "type": "Kind",
+        "reason": "타입 Kind 에 범위 shop_no_kind 의 values 줄이 없습니다. 받는 사건의 값의 타입은 범위가 values 로 열어야 합니다(결정 108)"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "warnings": []
+}

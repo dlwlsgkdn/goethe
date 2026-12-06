@@ -1,0 +1,491 @@
+# -*- coding: utf-8 -*-
+"""goethe 2 1단계의 다: 어휘와 범위의 새 꼴(C-37 다).
+
+  cd goethe-lang
+  python3 -m unittest tests.test_c37_vocab_world
+
+제안 문서 docs/proposals/goethe-2-core-grammar.md 17.2의 할 일 3(사건의 값, (changes), 받는 사건의 effect:), 6(정의가 읽는
+것, 결정 103), 8(범위의 values 와 bound, 결정 108, 109, 138, audit 의 전수의 셋, 결정 107, 133)을 본다. 새 꼴은 머리줄에
+'grammar: 2' 를 단 어휘를 쓰는 파일에서만 받고, 표지가 없는 파일은 옛 문법 그대로 읽는다(결정 140). 범위 파일에는
+표지가 없으므로, 범위의 새 줄(values, bound)은 새 꼴의 어휘를 쓰는 범위에서만 받는다(결정 148의 2).
+
+시험 자료는 tests/fixtures/c37/ 의 어휘 shop.goethe(Shop), 기능 till.goethe(Till), 범위 shop.world 와 shop_bound.world 다.
+수 타입의 위 한계, bound 줄, 열거할 값처럼 사람이 정할 새 값은 이 시험 자료에만 두고 기존 파일에는 싣지 않는다.
+출력째로 지키는 것은 적합성 사례 c37-* 가운데 다의 것이다(tests/README.md).
+"""
+import argparse
+import contextlib
+import io
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+
+from tests import conformance
+
+sys.path.insert(0, conformance.PROTOTYPE)
+
+from goethe_lang import syntax  # noqa: E402
+from goethe_lang.check import print_check, run_check  # noqa: E402
+from goethe_lang.closure import closure  # noqa: E402
+from goethe_lang.errors import GoetheError  # noqa: E402
+from goethe_lang.evidence import print_audit, run_audit  # noqa: E402
+from goethe_lang.explore import define_args, explore, exploration_problems  # noqa: E402
+from goethe_lang.ledger import NO_LEDGER  # noqa: E402
+from goethe_lang.model import Model  # noqa: E402
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+FIX = os.path.join(HERE, "fixtures", "c37")
+
+
+def text(name):
+    with open(os.path.join(FIX, name), encoding="utf-8") as fh:
+        return fh.read()
+
+
+class Files:
+    """시험 자료의 사본을 임시 폴더에 두고 읽는다. 바꿀 글은 어휘 shop.goethe, 기능 till.goethe, 범위 shop.world 의 이름으로 가리킨다."""
+
+    def __init__(self, world="shop.world"):
+        self.dir = tempfile.mkdtemp(prefix="goethe-c37-")
+        self.texts = {"shop.goethe": text("shop.goethe"), "till.goethe": text("till.goethe"),
+                      "shop.world": text(world)}
+
+    def edit(self, name, old, new):
+        assert old in self.texts[name], old
+        self.texts[name] = self.texts[name].replace(old, new, 1)
+        return self
+
+    def add(self, name, extra):
+        self.texts[name] += extra
+        return self
+
+    def write(self):
+        """사본을 쓰고 기능의 경로를 돌려준다. 범위는 명령이 기본으로 찾는 small.world 라는 이름으로 둔다."""
+        for name, t in self.texts.items():
+            with open(os.path.join(self.dir, "small.world" if name == "shop.world" else name), "w",
+                      encoding="utf-8") as fh:
+                fh.write(t)
+        return os.path.join(self.dir, "till.goethe")
+
+    def load(self):
+        try:
+            return syntax.load(self.write())
+        finally:
+            shutil.rmtree(self.dir, True)
+
+    def errors(self):
+        """읽을 때의 오류 [(코드, 진단)]. 오류가 없으면 시험이 실패한다."""
+        try:
+            self.load()
+        except GoetheError as e:
+            return [(d.code, d) for d in e.diagnostics]
+        raise AssertionError("오류가 나지 않았습니다")
+
+    def reasons(self, code):
+        """그 코드의 진단마다 이유 조각의 열쇠(params 의 why)나 문안. 열쇠가 없으면 문안이다."""
+        return [d.message for c, d in self.errors() if c == code]
+
+
+def codes(errs):
+    return [c for c, _ in errs]
+
+
+def problems(vocab, feat, world):
+    out = [p["code"] for p in closure(feat, vocab)]
+    model = Model(vocab, feat, world)
+    out += [p["code"] for p in exploration_problems(model, explore(model))]
+    return out
+
+
+def run(fn, printer, **kw):
+    """명령 하나를 장부에 쓰지 않고 돌려 (결과, 사람용 출력)을 돌려준다."""
+    res = fn(argparse.Namespace(**kw))
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        printer(res)
+    return res, out.getvalue()
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        # 시험은 장부를 쓰지 않는다(check 가 통과해도 시험 자료 옆에 장부가 생기지 않게)
+        old = os.environ.get(NO_LEDGER)
+        os.environ[NO_LEDGER] = "1"
+        self.addCleanup(lambda: os.environ.pop(NO_LEDGER) if old is None else os.environ.__setitem__(NO_LEDGER, old))
+
+
+class Fixture(Base):
+    """시험 자료 자체가 새 꼴로 읽히고 check 를 통과한다."""
+
+    def test_the_fixture_loads_and_passes(self):
+        vocab, feat, world = Files().load()
+        self.assertEqual(vocab.grammar, 2)
+        self.assertEqual(problems(vocab, feat, world), [])
+
+    def test_the_bound_fixture_passes_with_a_scope_edge(self):
+        vocab, feat, world = Files("shop_bound.world").load()
+        self.assertEqual(problems(vocab, feat, world), [])
+
+
+class Heads(Base):
+    """새 꼴의 어휘는 머리를 접두가 아니라 낱말로 가른다(PR #168 이 다로 넘긴 것)."""
+
+    def test_a_word_that_is_not_a_head_is_an_error(self):
+        f = Files().add("shop.goethe", "\neventually RefundTimeout(machine)\n")
+        self.assertEqual(codes(f.errors()), ["vocab-head"])
+
+    def test_a_head_glued_to_a_word_is_an_error(self):
+        f = Files().add("shop.goethe", "\ndefineX gap2(machine: Machine) : Won\n  is machine.credit\n")
+        self.assertEqual(codes(f.errors()), ["vocab-head"])
+
+    def test_record_is_not_yet(self):
+        f = Files().add("shop.goethe", "\nrecord Line\n  quantity : Won\n")
+        errs = f.errors()
+        self.assertEqual(codes(errs), ["vocab-head"])
+        self.assertIn("record", errs[0][1].message)
+
+    def test_a_bare_event_line_is_an_error_in_the_new_form(self):
+        self.assertEqual(codes(Files().add("shop.goethe", "\nevent\n").errors()), ["event-form"])
+
+    def test_an_event_needs_parentheses_in_the_new_form(self):
+        self.assertEqual(codes(Files().add("shop.goethe", "\nevent Tick\n").errors()), ["event-form"])
+
+    def test_the_old_form_still_drops_unknown_heads(self):
+        """옛 꼴은 지금처럼 접두로 가르고 모르는 머리를 버린다(결정 140)."""
+        work = tempfile.mkdtemp(prefix="goethe-c37-")
+        self.addCleanup(shutil.rmtree, work, True)
+        for fn in ("commerce.goethe", "small.world", "place_order.goethe"):
+            shutil.copy(os.path.join(conformance.PROTOTYPE, fn), work)
+        with open(os.path.join(work, "commerce.goethe"), "a", encoding="utf-8") as fh:
+            fh.write("\nrecord Line\n  quantity : Count\n\ntypo Something\n")
+        vocab, _, _ = syntax.load(os.path.join(work, "place_order.goethe"))
+        self.assertEqual(vocab.grammar, 1)
+
+
+class EventValues(Base):
+    """사건의 이름 붙은 값(5절, 할 일 3). 엔티티 인자는 이름만, 값은 이름과 타입을 적는다."""
+
+    def test_values_are_read_apart_from_the_entities(self):
+        vocab, _, _ = Files().load()
+        d = vocab.events["Insert"]
+        self.assertEqual(d["params"], ["machine"])
+        self.assertEqual([(v["name"], v["type"]) for v in d["values"]], [("coin", "Coin"), ("kind", "Kind")])
+        self.assertEqual(vocab.events["Refund"]["values"], [])
+
+    def test_an_emitted_event_may_carry_yes_or_no(self):
+        f = (Files().add("shop.goethe", "\nevent Lit(machine, on: yes or no)\n")
+             .edit("till.goethe", "emitted  : CreditAdded, CreditCleared", "emitted  : CreditAdded, CreditCleared, Lit")
+             .edit("till.goethe", "| Collecting | nothing       |", "| Collecting | Lit           |"))
+        vocab, _, _ = f.load()
+        self.assertEqual([(v["name"], v["type"]) for v in vocab.events["Lit"]["values"]], [("on", "yes or no")])
+
+    def assert_value_error(self, params, reason):
+        errs = Files().add("shop.goethe", f"\nevent Odd({params})\n").errors()
+        self.assertEqual(codes(errs), ["event-value"])
+        self.assertIn(reason, errs[0][1].message)
+
+    def test_unknown_type(self):
+        self.assert_value_error("machine, coin: Nope", "Nope 이(가) 어휘에 없습니다")
+
+    def test_unbounded_builtin(self):
+        self.assert_value_error("machine, n: Count", "한계가 없어")
+        self.assert_value_error("machine, n: integer", "한계가 없어")
+
+    def test_inline_one_of_is_not_read_inside_parentheses(self):
+        self.assert_value_error("machine, kind: one of Cash, Card", "이름을 붙여 선언해")
+
+    def test_text_and_lists_are_not_yet(self):
+        self.assert_value_error("machine, note: text", "4단계")
+        self.assert_value_error("machine, items: list of Machine", "4단계")
+
+    def test_an_entity_is_named_without_a_type(self):
+        self.assert_value_error("m: Machine", "이름만 적습니다")
+
+    def test_twice(self):
+        self.assert_value_error("machine, coin: Coin, coin: Coin", "두 번")
+        self.assert_value_error("machine, machine", "두 번")
+
+
+class ReceivedEffect(Base):
+    """effect: 는 내보내는 사건에만 붙는다(결정 135)."""
+
+    def test_an_effect_on_a_received_event_is_an_error(self):
+        f = Files().edit("shop.goethe", "event Refund(machine)\n",
+                         "event Refund(machine)\n  effect: machine credit decreases by machine.credit\n")
+        errs = f.errors()
+        self.assertEqual(codes(errs), ["effect-target"])
+        self.assertIn("받는 사건 Refund", errs[0][1].message)
+
+
+class DefineParams(Base):
+    """정의의 매개변수에 엔티티 타입을 적는다(부록의 param, PR #167 의 남은 질문 15)."""
+
+    def test_typed_parameters_name_their_entity(self):
+        vocab, feat, world = Files().load()
+        self.assertEqual(vocab.defines["gap"]["ptypes"], {"left": "Machine", "right": "Machine"})
+        self.assertEqual(vocab.defines["gap"]["basis"], "type")    # 매개변수의 필드 구간을 알아 타입으로 확인
+        model = Model(vocab, feat, world)
+        self.assertEqual(define_args(model, vocab.defines["gap"]), [(("Machine", "m1"), ("Machine", "m1"))])
+
+    def test_a_typed_define_is_explored(self):
+        """매개변수의 타입을 알면 탐색이 그 정의를 범위의 개체마다 평가한다(결과가 한계를 넘으면 오류)."""
+        f = (Files("shop_bound.world")
+             .add("shop.goethe", "\ndefine over(left: Machine, right: Machine) : Won\n"
+                                 "  is (right.credit - left.price) since Till.I1\n"))
+        self.assertIn("negative", problems(*f.load()))
+
+    def test_a_value_parameter_is_not_yet(self):
+        errs = Files().add("shop.goethe", "\ndefine twice(amount: Won) : Won\n  is amount\n").errors()
+        self.assertEqual(codes(errs), ["define-param"])
+        self.assertIn("엔티티가 아닙니다", errs[0][1].message)
+
+    def test_unknown_parameter_type(self):
+        errs = Files().add("shop.goethe", "\ndefine odd(m: Nope) : Won\n  is 0\n").errors()
+        self.assertEqual(codes(errs), ["define-param"])
+
+    def test_twice(self):
+        errs = Files().add("shop.goethe", "\ndefine odd(m: Machine, m: Machine) : Won\n  is m.credit\n").errors()
+        self.assertEqual(codes(errs), ["define-param"])
+
+    def test_parentheses_may_be_left_out_without_parameters(self):
+        vocab, _, _ = Files().add("shop.goethe", "\ndefine nothing_due : Won\n  is 0\n").load()
+        self.assertEqual(vocab.defines["nothing_due"]["params"], [])
+
+
+class DefineReads(Base):
+    """어휘의 정의는 인자로 받은 개체의 필드만 읽고 count of 와 now 를 읽지 못한다(결정 103, 할 일 6)."""
+
+    def assert_reads(self, body, reason):
+        errs = Files().add("shop.goethe", f"\ndefine odd(machine: Machine) : Won\n  is {body}\n").errors()
+        self.assertEqual(codes(errs), ["define-reads"])
+        self.assertIn(reason, errs[0][1].message)
+
+    def test_count_of(self):
+        self.assert_reads("(count of CreditAdded(machine)) times 100", "count of")
+
+    def test_now(self):
+        self.assert_reads("now", "now")
+
+    def test_a_collection_of_every_instance(self):
+        self.assert_reads("sum of m.credit for m in machines", "모든 Machine")
+
+    def test_a_name_that_is_not_a_parameter(self):
+        self.assert_reads("m1.credit", "m1")
+
+    def test_the_old_form_is_unchanged(self):
+        """옛 꼴의 정의는 지금처럼 읽는다(commerce 의 orders_of 는 모든 주문을 돈다)."""
+        vocab, _, _ = syntax.load(os.path.join(conformance.PROTOTYPE, "place_order.goethe"))
+        self.assertEqual(vocab.grammar, 1)
+
+
+class Values(Base):
+    """범위의 values 와 all(12절, 할 일 8). 값은 그 타입의 값이어야 한다(4절: 범위는 타입이 허락하는 것 가운데 고른다)."""
+
+    def test_values_are_read(self):
+        _, _, world = Files().load()
+        self.assertEqual(world.values, {"Coin": [100, 500, 1000], "Kind": ["Cash", "Card"]})
+
+    def test_all_opens_every_value(self):
+        _, _, world = Files().add("shop.world", "  values Won: all\n").load()
+        self.assertEqual(world.values["Won"], list(range(0, 3001, 100)))
+
+    def assert_values(self, line, reason, vocab_extra=""):
+        f = Files().add("shop.world", line + "\n")
+        if vocab_extra:
+            f.edit("shop.goethe", "\nentity Machine", vocab_extra + "\nentity Machine")
+        errs = f.errors()
+        self.assertEqual(codes(errs), ["world-values"])
+        self.assertIn(reason, errs[0][1].message)
+
+    def test_a_value_outside_the_type(self):
+        self.assert_values("  values Won: 3100", "Won 의 값이 아닙니다")
+        self.assert_values("  values Won: 150", "Won 의 값이 아닙니다")       # step 100 의 눈금 밖
+        self.assert_values("  values Size: Small, Huge", "Size 의 값이 아닙니다", "type Size is one of Small, Large\n")
+
+    def test_coin_values_are_members_of_one_of(self):
+        f = Files().edit("shop.world", "values Coin: 100, 500, 1000", "values Coin: 200")
+        self.assertIn("Coin 의 값이 아닙니다", f.errors()[0][1].message)
+
+    def test_too_many_for_all(self):
+        self.assert_values("  values Grams: all", "1000개 이하",
+                           "type Grams is integer g, between 0 and 5000 inclusive\n")
+
+    def test_yes_or_no_has_no_values_line_yet(self):
+        self.assert_values("  values Flag: yes, no", "수 타입도 열거 타입도", "type Flag is yes or no\n")
+
+    def test_unknown_type(self):
+        self.assert_values("  values Nope: 1", "어휘에 없는 타입 Nope")
+
+    def test_negative_numbers_cannot_be_written_yet(self):
+        self.assert_values("  values Temp: -5, 0", "음수", "type Temp is integer, between -10 and 10 inclusive\n")
+
+    def test_fraction(self):
+        self.assert_values("  values Won: 2.5", "정수가 아닙니다")
+
+    def test_twice(self):
+        self.assert_values("  values Won: 100, 100", "두 번")
+        self.assert_values("  values Coin: 100", "values 줄이 둘 이상")
+
+    def test_empty_and_form(self):
+        self.assert_values("  values Won:", "값이 없습니다")
+        self.assert_values("  values Won 100", "꼴이어야 합니다")
+
+    def test_a_step_grid_that_is_not_anchored_at_zero(self):
+        self.assert_values("  values Odd: 15", "step 10 의 배수가 아니어서",
+                           "type Odd is integer, between 5 and 95 inclusive, step 10\n")
+
+    def test_negative_values_may_be_opened_with_all(self):
+        f = Files().add("shop.world", "  values Temp: all\n").edit(
+            "shop.goethe", "\nentity Machine", "type Temp is integer, between -2 and 2 inclusive\n\nentity Machine")
+        self.assertEqual(f.load()[2].values["Temp"], [-2, -1, 0, 1, 2])
+
+    def test_the_old_form_does_not_read_values(self):
+        """표지가 없는 어휘를 쓰는 범위에서는 values 줄이 지금처럼 해석 오류다(결정 140)."""
+        work = tempfile.mkdtemp(prefix="goethe-c37-")
+        self.addCleanup(shutil.rmtree, work, True)
+        for fn in ("commerce.goethe", "small.world", "place_order.goethe"):
+            shutil.copy(os.path.join(conformance.PROTOTYPE, fn), work)
+        with open(os.path.join(work, "small.world"), "a", encoding="utf-8") as fh:
+            fh.write("  values Count: 1\n")
+        with self.assertRaises(GoetheError) as cm:
+            syntax.load(os.path.join(work, "place_order.goethe"))
+        self.assertEqual([d.code for d in cm.exception.diagnostics], ["world-syntax"])
+
+
+class MissingValues(Base):
+    """받는 사건의 값이 쓰는 타입에 values 가 없으면 오류다(결정 108)."""
+
+    def test_a_received_value_needs_a_values_line(self):
+        errs = Files().edit("shop.world", "  values Kind: all\n", "").errors()
+        self.assertEqual(codes(errs), ["values-missing"])
+        self.assertIn("Kind", errs[0][1].message)
+
+    def test_yes_or_no_cannot_be_opened_yet(self):
+        f = (Files().edit("shop.goethe", "event Refund(machine)", "event Refund(machine, all_of_it: Flag)")
+             .edit("shop.goethe", "\nentity Machine", "type Flag is yes or no\n\nentity Machine"))
+        errs = f.errors()
+        self.assertEqual(codes(errs), ["values-missing"])
+        self.assertIn("yes or no", errs[0][1].message)
+
+    def test_an_emitted_value_needs_no_values_line(self):
+        f = Files().edit("shop.goethe", "event CreditAdded(machine)", "event CreditAdded(machine, amount: Won)")
+        f.load()
+
+
+class Bound(Base):
+    """범위의 bound 줄(결정 109)과, 그것을 넘는 갱신을 범위의 끝으로 끊는 탐색(결정 138)."""
+
+    def test_bound_is_read(self):
+        _, _, world = Files("shop_bound.world").load()
+        self.assertEqual(world.bounds, {("Machine", "credit"): 1000})
+
+    def test_the_exploration_is_cut_at_the_scope_edge(self):
+        vocab, feat, world = Files("shop_bound.world").load()
+        model = Model(vocab, feat, world)
+        rep = explore(model)
+        self.assertEqual(sorted(rep["scope_edges"]), [("Machine", "credit")])
+        count, _, value = rep["scope_edges"][("Machine", "credit")]
+        self.assertEqual((count, value), (3, 1500))
+        # 끊긴 상태는 탐색하지 않는다: credit 은 bound 1000 을 넘지 않는다
+        idx = model.dyn.index(("Machine", "m2", "credit"))
+        self.assertEqual(max(st[1][idx] for st in rep["order"]), 1000)
+
+    def test_check_passes_and_warns(self):
+        f = Files("shop_bound.world")
+        path = f.write()
+        self.addCleanup(shutil.rmtree, f.dir, True)
+        res, out = run(run_check, print_check, cmd="check", feature=path, world=None, max_states=200000, json=False)
+        self.assertEqual(res["exit"], 0)
+        self.assertEqual([d["code"] for d in res["diagnostics"]], ["scope-edge"])
+        self.assertIn("주의  범위의 끝: Machine.credit 이(가) 범위의 bound 1000 을(를) 넘는 갱신 3곳", out)
+        self.assertIn("뺄셈의 근거가 모든 상태에서 성립합니다", out)   # 탐색 줄의 글은 아직 그대로(사에서 정함)
+
+    def test_the_type_limit_is_still_an_error(self):
+        """bound 가 타입의 위 한계와 같으면 범위의 끝이 아니라 결정 109의 오류다."""
+        f = (Files("shop_bound.world").edit("shop.world", "up to 1000", "up to 3000")
+             .edit("till.goethe", "(machine.credit + 500) at most machine.price)", "(machine.credit + 500) at most 3500)")
+             .edit("till.goethe", "(machine.credit + 500) at most machine.price ", "(machine.credit + 500) at most 3500 "))
+        self.assertIn("negative-reached", problems(*f.load()))
+
+    def assert_bound(self, line, reason):
+        errs = Files().add("shop.world", line + "\n").errors()
+        self.assertEqual(codes(errs), ["world-bound"])
+        self.assertIn(reason, errs[0][1].message)
+
+    def test_only_changing_numeric_fields(self):
+        self.assert_bound("  bound Machine.price: up to 1000", "(changes) 필드가 아닙니다")
+        self.assert_bound("  bound Machine.state: up to 1", "수 타입의 필드가 아닙니다")
+        self.assert_bound("  bound Machine.nope: up to 1", "Machine 에 없는 필드 nope")
+        self.assert_bound("  bound Nope.credit: up to 1", "Nope 에 없는 필드 credit")
+
+    def test_inside_the_type(self):
+        self.assert_bound("  bound Machine.credit: up to 5000", "Won 의 한계 0~3000 밖입니다")
+        self.assert_bound("  bound Machine.credit: up to -1", "음수")
+
+    def test_twice_and_form(self):
+        f = Files("shop_bound.world").add("shop.world", "  bound Machine.credit: up to 2000\n")
+        self.assertIn("둘 이상", f.errors()[0][1].message)
+        self.assert_bound("  bound Machine.credit up to 1000", "꼴이어야 합니다")
+
+    def test_the_first_value_is_inside_the_bound(self):
+        f = Files("shop_bound.world").edit("shop.world", "machine m2: price 3000", "machine m2: price 3000, credit 1500")
+        errs = f.errors()
+        self.assertEqual(codes(errs), ["world-bound"])
+        self.assertIn("m2 의 처음 값 1500", errs[0][1].message)
+
+
+class Audit(Base):
+    """audit 가 새 꼴의 단위가 기대는 것(9절의 예)을 적는다: 축소(bound), 범위의 끝, 전수의 셋, 타입 한계, since."""
+
+    def audit(self, world="shop.world", checked=True):
+        f = Files(world)
+        path = f.write()
+        self.addCleanup(shutil.rmtree, f.dir, True)
+        os.environ.pop(NO_LEDGER, None)        # 감사는 장부의 checked 를 다시 만들어 본다
+        try:
+            if checked:
+                res = run_check(argparse.Namespace(cmd="check", feature=path, world=None, max_states=200000,
+                                                   json=False))
+                self.assertEqual(res["exit"], 0)
+            return run(run_audit, print_audit, cmd="audit", feature=path, world=None, json=False)
+        finally:
+            os.environ[NO_LEDGER] = "1"
+
+    def test_the_reliance_block(self):
+        res, out = self.audit("shop_bound.world")
+        rel = res["reliance"]
+        self.assertTrue(rel["explored"])
+        self.assertEqual(rel["bounds"], [{"field": "Machine.credit", "n": 1000}])
+        self.assertEqual(rel["scope_edges"], [{"field": "Machine.credit", "n": 1000, "count": 3}])
+        self.assertEqual(rel["inputs"], [{"event": "Insert", "name": "coin", "type": "Coin", "values": [100, 500, 1000]},
+                                         {"event": "Insert", "name": "kind", "type": "Kind",
+                                          "values": ["Cash", "Card"]}])
+        self.assertEqual(rel["states"], [{"field": "Machine.credit", "values": [0, 500, 1000]}])
+        self.assertIn("이 단위가 기대는 것", out)
+        self.assertIn("축소      bound Machine.credit: up to 1000", out)
+        self.assertIn("범위의 끝  Machine.credit: bound 1000 을(를) 넘는 갱신 3곳에서 탐색을 끊음", out)
+        self.assertIn("입력 Insert.coin: 열거한 값 100, 500, 1000", out)
+        self.assertIn("상태 Machine.credit: 도달한 값 0부터 1000까지 500 간격 3개", out)
+        self.assertIn("정의 change_due, gap: 선언된 전체에서(타입으로 확인)", out)
+        self.assertIn("since     정의 change_due, gap: 타입으로 확인", out)
+
+    def test_without_a_checked_run_nothing_is_claimed(self):
+        res, out = self.audit(checked=False)
+        self.assertFalse(res["reliance"]["explored"])
+        self.assertIn("탐색하지 않음", out)
+
+    def test_the_old_form_has_no_block(self):
+        work = tempfile.mkdtemp(prefix="goethe-c37-")
+        self.addCleanup(shutil.rmtree, work, True)
+        for fn in ("commerce.goethe", "small.world", "place_order.goethe"):
+            shutil.copy(os.path.join(conformance.PROTOTYPE, fn), work)
+        res, out = run(run_audit, print_audit, cmd="audit", feature=os.path.join(work, "place_order.goethe"),
+                       world=None, json=False)
+        self.assertNotIn("reliance", res)
+        self.assertNotIn("이 단위가 기대는 것", out)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -21,9 +21,10 @@ def define_args(model, d):
     범위의 개체를 모두 짝지어 본다(결과 타입의 한계는 매개변수가 몇이든 담는 자리다, C-37 나)."""
     if not d["params"]:
         return [None]
+    kinds = d.get("ptypes") or {}
     if len(d["params"]) > 1:
-        return list(product(*(model.entities_for(p) for p in d["params"])))
-    return model.entities_for(d["params"][0])
+        return list(product(*(model.entities_for(p, kinds.get(p)) for p in d["params"])))
+    return model.entities_for(d["params"][0], kinds.get(d["params"][0]))
 
 
 def within_holds(model, w, st, o):
@@ -38,7 +39,7 @@ def explore(model, max_states=MAX_STATES):
     parent, q, order = {init: None}, deque([init]), []
     rep = {"errors": {}, "reached": {}, "frontier": {}, "inv": {}, "wd": {},
            "edges": 0, "truncated": False, "max_states": max_states,
-           "within_hit": set(), "saturated": {}}
+           "within_hit": set(), "saturated": {}, "scope_edges": {}}
 
     def trace(st):
         out = []
@@ -137,6 +138,8 @@ def explore(model, max_states=MAX_STATES):
                     continue
                 if r.row and r.row not in rep["reached"]:
                     rep["reached"][r.row] = (tr(), st, r, o)
+                if model.bounds and beyond_bounds(model, r.st, rep, tr):
+                    continue        # 범위의 끝: 그 자리에서 탐색을 끊는다(결정 138). 행은 쓰인 것으로 친다
                 if r.st not in parent:
                     if len(parent) >= max_states:
                         rep["truncated"] = True
@@ -145,6 +148,20 @@ def explore(model, max_states=MAX_STATES):
                     q.append(r.st)
     rep["order"], rep["trace"], rep["states"] = order, trace, len(order)
     return rep
+
+
+def beyond_bounds(model, st, rep, tr):
+    """상태 st 의 수 필드가 범위의 bound 를 넘으면 그 필드마다 범위의 끝을 세고 True(C-37 다, 결정 138).
+    rep["scope_edges"] 는 {(엔티티, 필드): [끊은 곳의 수, 처음 끊은 시나리오, 그때의 값]} 이다."""
+    over = [(j, st[1][j]) for j, n in model.bounds.items() if st[1][j] > n]
+    for j, val in over:
+        k, _, f = model.dyn[j]
+        edge = rep["scope_edges"].get((k, f))
+        if edge is None:
+            rep["scope_edges"][(k, f)] = [1, tr(), val]
+        else:
+            edge[0] += 1
+    return bool(over)
 
 
 def run_example(model, ex):
@@ -206,6 +223,14 @@ def exploration_problems(model, rep):
             out.append(diag("within-vacuous", at(section="within", statement=w["id"], line=stmt_line.get(w["id"])),
                             who=w["id"], event=w["event"]))
     return out
+
+
+def scope_edge_notes(model, rep):
+    """범위의 끝에서 끊은 탐색의 주의(결정 138). 통과와 실패는 바꾸지 않는다. 시나리오는 처음 끊은 걸음까지다."""
+    w = model.world
+    return [diag("scope-edge", {"file": rel(w.path), "role": "world", "line": w.bound_lines.get((k, f))},
+                 who="탐색", trace=tr, entity=k, field=f, n=w.bounds[(k, f)], count=count)
+            for (k, f), (count, tr, _) in sorted(rep["scope_edges"].items())]
 
 
 def saturation_notes(model, rep):

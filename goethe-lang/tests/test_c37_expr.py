@@ -710,8 +710,9 @@ class Review(unittest.TestCase):
                 self.assertEqual(codes(errs), ["expr-kind"])
         errs = base().edit("vend.goethe", "(machine.credit + 500) at most 3000", "(m1.mode + 500) at most 3000").errors()
         self.assertEqual(codes(errs), ["expr-kind"])
+        # 정의 안의 인스턴스 이름은 C-37 다부터 결정 103(인자로 받은 개체의 필드만 읽음)의 오류가 먼저 막는다
         errs = base().add("wallet.goethe", "\ndefine bad(machine) : Won\n  is m1.mode\n").errors()
-        self.assertIn("expr-kind", codes(errs))
+        self.assertEqual(codes(errs), ["define-reads"])
 
     def test_instances_and_counts_follow_the_model(self):
         """여덟째 검토(일곱째 고침의 회귀): count of 는 대상의 인스턴스로 세고, 이름이 겹치면 대상의 인스턴스가 먼저이며,
@@ -912,8 +913,10 @@ class Coverage(unittest.TestCase):
         with self.assertRaises(WDViolation) as cm:
             value("machine.credit divided by machine.price rounded down to 1 since I1", price=0)
         self.assertIn("0 으로 나눕니다", str(cm.exception))
-        vocab, feat, _ = Files().add("wallet.goethe", "\ndefine total(machine) : Won\n"
-                                     "  is sum of m.credit for m in machines\n").load()
+        # 모든 개체를 도는 sum of 는 C-37 다부터 결정 103의 오류라, 인자의 목록을 도는 sum of 로 본다
+        vocab, feat, _ = (Files().edit("wallet.goethe", "  weight : Grams", "  weight : Grams\n  boxes  : list of Box")
+                          .add("wallet.goethe", "\nentity Box\n  value : Won\n\ndefine total(machine) : Won\n"
+                                                "  is sum of b.value for b in machine.boxes\n").load())
         msgs = [p["message"] for p in closure(feat, vocab) if p["code"] == "no-basis"]
         self.assertTrue(any("타입으로 정할 수 없음" in m for m in msgs), msgs)
 

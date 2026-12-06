@@ -1,0 +1,188 @@
+{
+  "format": 3,
+  "command": "check",
+  "exit": 0,
+  "summary": {
+    "result": "pass",
+    "errors": 0,
+    "warnings": 1,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "scope-edge",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "범위의 끝: Machine.credit 이(가) 범위의 bound 1000 을(를) 넘는 갱신 3곳에서 탐색을 끊었습니다. 그 너머의 상태는 확인하지 않았습니다(결정 138)",
+      "who": "탐색",
+      "location": {
+        "file": "t/small.world",
+        "role": "world",
+        "line": 5,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Insert",
+          "m2"
+        ],
+        [
+          "Insert",
+          "m2"
+        ],
+        [
+          "Insert",
+          "m2"
+        ]
+      ],
+      "params": {
+        "entity": "Machine",
+        "field": "credit",
+        "n": 1000,
+        "count": 3
+      },
+      "repairs": {
+        "allowed": [
+          "9절 보고의 \"검사가 닿지 않는 곳\"에 포화된 사건으로 적는다.",
+          "상한 너머의 횟수가 뜻을 가르는 문장이면 사람에게 알린다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "feature": "Till",
+  "vocabulary": "Shop",
+  "world": {
+    "name": "shop_bound",
+    "orders": 2,
+    "stocks": 0
+  },
+  "closure": {
+    "states": 2,
+    "received": 2,
+    "problems": []
+  },
+  "exploration": {
+    "truncated": false,
+    "states": 9,
+    "edges": 36,
+    "invariants": 3,
+    "within": 0,
+    "problems": [],
+    "frontier": []
+  },
+  "rows": [
+    {
+      "row": "1",
+      "line": 14,
+      "trace": [
+        [
+          "Insert",
+          "m1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "m1",
+        "text": "m1: Idle → Collecting, emits CreditAdded(m1)  (lifecycle #1)"
+      }
+    },
+    {
+      "row": "2",
+      "line": 15,
+      "trace": [
+        [
+          "Insert",
+          "m1"
+        ],
+        [
+          "Insert",
+          "m1"
+        ],
+        [
+          "Insert",
+          "m1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "m1",
+        "text": "m1: Collecting → Collecting, emits nothing  (lifecycle #2)"
+      }
+    },
+    {
+      "row": "3",
+      "line": 16,
+      "trace": [
+        [
+          "Insert",
+          "m1"
+        ],
+        [
+          "Refund",
+          "m1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "m1",
+        "text": "m1: Collecting → Idle, emits CreditCleared(m1)  (lifecycle #3)"
+      }
+    },
+    {
+      "row": "4",
+      "line": 17,
+      "trace": [
+        [
+          "Refund",
+          "m1"
+        ]
+      ],
+      "outcome": {
+        "kind": "ignored",
+        "order": "m1",
+        "text": "무시  (lifecycle #4)"
+      }
+    }
+  ],
+  "examples": [
+    {
+      "id": "E1",
+      "line": 41,
+      "ok": true,
+      "trace": [
+        [
+          "Insert",
+          "m1"
+        ],
+        [
+          "Insert",
+          "m1"
+        ]
+      ],
+      "expect": "m1.credit equals 1000",
+      "diagnostic": null
+    }
+  ],
+  "evidence": {
+    "kind": "checked",
+    "detail": "checked up to shop_bound",
+    "statements": [
+      "lifecycle",
+      "I1",
+      "I2",
+      "I3"
+    ]
+  }
+}
