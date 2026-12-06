@@ -436,7 +436,9 @@ entry("type-limit", "error", "오류", "타입 {name}: {reason}", "human-file", 
              "grid": "{what} {value} 이(가) step {step} 의 배수가 아닙니다. step 의 눈금은 0 에서 세므로 한계와 one of 의 "
                      "값은 step 의 배수입니다",
              "outside": "one of 의 값 {value} 이(가) {what} {limit} 밖입니다. one of 의 값은 다른 한계 안에 있어야 합니다",
-             "lower": "아래 한계", "upper": "위 한계", "member": "one of 의 값"})
+             "twice": "{what} 을(를) 두 번 적었습니다. 아래 한계, 위 한계, step, one of 는 한 번씩 적습니다",
+             "lower": "아래 한계", "upper": "위 한계", "member": "one of 의 값", "step-word": "step",
+             "one-of": "one of"})
 entry("call-args", "error", "오류", "{name} 을(를) 부르는 인자가 맞지 않습니다: {reason}", "names", "syntax",
       parts={"unknown": "{arg} 은(는) {name} 의 매개변수가 아닙니다. 매개변수는 {params} 입니다",
              "twice": "인자 {arg} 이(가) 두 번 있습니다",
@@ -476,7 +478,8 @@ entry("vocab-head", "error", "오류", "어휘의 머리를 해석하지 못했�
              "entity-form": "entity 줄은 'entity <이름>' 꼴입니다",
              "define-name": "매개변수 없는 정의 {name} 은(는) 괄호 없이도 부르므로 {what} 와(과) 이름이 겹치면 안 됩니다. "
                             "다른 이름을 씁니다",
-             "clash-enum": "열거 값 {value}", "clash-entity": "엔티티 {entity} 의 소문자 이름", "clash-now": "now"})
+             "clash-enum": "열거 값 {value}", "clash-entity": "엔티티 {entity} 의 소문자 이름",
+             "clash-value": "사건 {event} 의 값 {value}", "clash-now": "now"})
 entry("vocab-line", "error", "오류", "어휘의 줄을 해석하지 못했습니다: {reason}: {text}", "human-file", "syntax",
       parts={"field": "필드 줄은 '<이름> : <타입>' 이나 '<이름> : <타입> (changes)' 꼴이고, 타입은 이름, yes or no, "
                       "one of …, list of <이름> 입니다",
@@ -504,7 +507,8 @@ entry("define-reads", "error", "오류", "정의 {name}: {reason}. 정의는 인
       "human-file", "syntax",
       parts={"count": "count of 를 읽습니다", "now": "now 를 읽습니다",
              "collection": "모든 {entity} 의 모음을 읽습니다",
-             "name": "매개변수가 아닌 이름 {text} 을(를) 읽습니다"})
+             "name": "매개변수가 아닌 이름 {text} 을(를) 읽습니다",
+             "cycle": "{path} 처럼 자기 자신을 다시 부릅니다. 값이 정해지지 않습니다"})
 entry("world-values", "error", "오류", "범위 파일의 values 줄을 해석하지 못했습니다: {text} ({reason})", "human-file",
       "syntax",
       parts={"form": "'values <타입>: <값>, <값>' 이나 'values <타입>: all' 꼴이어야 합니다",

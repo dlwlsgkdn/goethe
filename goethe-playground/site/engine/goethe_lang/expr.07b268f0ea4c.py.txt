@@ -268,7 +268,11 @@ class Parser2(Parser):
 
     조건과 명제의 자리 제한(whenever, exactly when, between)은 옛 파서처럼 읽은 뒤에 syntax.check_place 가 본다.
     조건 자리(cond)에 수를, 수 자리(expr)에 조건을 쓰면 오류다(부록의 cond 와 expr).
-    숫자에 붙여 쓴 '-' 는 음수 리터럴이고 뺄셈은 양쪽을 띄운 '-' 만이다(결정 149, tokenize2)."""
+    숫자에 붙여 쓴 '-' 는 음수 리터럴이고 뺄셈은 양쪽을 띄운 '-' 만이다(결정 149, tokenize2).
+    괄호 없이 적은 매개변수 없는 정의의 이름(names.bare)은 호출과 같은 항이다(결정 158). bound 는 그 이름보다 먼저인 이름
+    (정의의 매개변수, within 의 변수와 읽고 있는 for every·for some 의 변수)이다. 노드를 call 로 바꾸는 것은 sum of 의 변수를
+    다 읽은 뒤에 syntax.bare_calls 가 한다."""
+    bound = frozenset()
     LEX = staticmethod(tokenize2)
 
     def cond(self):
@@ -347,7 +351,11 @@ class Parser2(Parser):
                 self.need_word("in")
                 coll = self.coll()
                 self.need(":")
-                return (tag, var, coll, self.condition(self.prop()))
+                outer, self.bound = self.bound, self.bound | {var}
+                try:
+                    return (tag, var, coll, self.condition(self.prop()))
+                finally:
+                    self.bound = outer
         return None
 
     def pitem(self):
@@ -410,7 +418,11 @@ class Parser2(Parser):
             self.need_word("in")
             coll, cond = self.coll(), None
             if self.take("where"):
-                cond = self.cond()
+                outer, self.bound = self.bound, self.bound | {var}
+                try:
+                    cond = self.cond()
+                finally:
+                    self.bound = outer
             node = ("sum", e, var, coll, cond)
         elif self.take("count", "of"):
             evn = self.name()
@@ -506,6 +518,10 @@ class Parser2(Parser):
                 self.either_at = self.i   # 항으로 읽은 첫 either 의 자리(아래 fail)
             if self.peek(1) == ("sym", "("):
                 return self.call(), "call"
+            if (v in getattr(self.names, "bare", ()) and v not in self.bound
+                    and self.peek(1) != ("sym", ".")):     # 괄호 없는 정의의 부름은 호출이다(결정 158)
+                self.i += 1
+                return ("var", v), "call"
             return self.path(), "path"
         self.fail("need-term")
 
