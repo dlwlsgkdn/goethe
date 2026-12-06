@@ -702,7 +702,9 @@ def row_basis(vocab, feat, r):
         if r["guard"] is not None or not eff or not eff.get("kind"):
             continue
         ty = vocab.types.get(vocab.field_types.get((eff["kind"], eff["field"])))
+        # 효과의 환경: 그 사건의 엔티티 인자와 값(그 타입의 선언된 전체. 내보낸 값은 따로 타입 안인지 본다)
         eenv = {p: vocab.names.lookups.get(p) for p in d["params"]}
+        eenv.update({x["name"]: (VALUE_OF, x["type"]) for x in d.get("values", [])})
         rng = new_range((ty.lo, ty.hi) if ty else None, "+" if eff["sign"] > 0 else "-",
                         interval(eff["amount"], eenv, vocab))
         if ty is None or (rng is not None and ty.lo <= rng[0] and rng[1] <= ty.hi):

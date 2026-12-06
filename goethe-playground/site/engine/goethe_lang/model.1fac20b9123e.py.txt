@@ -454,8 +454,8 @@ class Model:
         os_, rs, cs = list(st[0]), list(st[1]), list(st[2])
         self.last_saturated = []
 
-        def bump(e):
-            i = self.cidx.get((e, o))
+        def bump(e, who=None):
+            i = self.cidx.get((e, o if who is None else who))
             if i is not None:
                 if cs[i] >= self.CAP:
                     self.last_saturated.append(e)
@@ -585,19 +585,27 @@ class Model:
                     vals = [NV(n, ev(x, e2, v)) for n, x in e.values]
                 except GoetheError as err:
                     raise self.place(err, where)
+                # 사건의 첫 엔티티 인자가 표의 대상 엔티티의 인스턴스이면 그 인스턴스가 사건의 대상이다. 인스턴스 자리와
+                # 사건의 셈을 그 인스턴스에 둔다(for every x in machines: Vended(machine: x)). 다른 엔티티이면 지금처럼
+                # 내보낸 인스턴스에 둔다(셈은 대상의 인스턴스마다만 있다)
+                first = ents[0][1] if ents else me
+                to = first if isinstance(first, tuple) and len(first) == 2 and first[0] == self.subject else me
                 shown = []
                 for k, (_, x) in enumerate(ents):
-                    if k == 0 and x == me:      # 대상은 인스턴스 자리에 이미 있다
+                    if k == 0 and x == to:      # 대상은 인스턴스 자리에 이미 있다
                         continue
                     shown += self.shown_arg(x)
-                em.append((e.event, o) + tuple(shown) + tuple(vals))
+                em.append((e.event, to[1]) + tuple(shown) + tuple(vals))
                 for nv in vals:
                     ty = self.value_type(e.event, nv.name)
                     if ty is not None and isinstance(nv.value, int) and not ty.lo <= nv.value <= ty.hi:
                         raise WDViolation("limit", what=f"{e.event} 의 {nv.name}", value=nv.value, type=ty.name,
                                           lo=ty.lo, hi=ty.hi)
-                bump(e.event)
-                eenv = dict(e2, **dict(ents))
+                bump(e.event, to[1])
+                # 효과는 어휘의 것이라 그 사건의 인자와 값만 본다. 행의 이름(받은 사건의 값, for every 의 변수)은 들이지 않는다
+                eenv = {self.subj_var: to}
+                eenv.update(ents)
+                eenv.update((nv.name, nv.value) for nv in vals)
                 for u in effects:
                     try:
                         target = ev(u.target, eenv, v)
