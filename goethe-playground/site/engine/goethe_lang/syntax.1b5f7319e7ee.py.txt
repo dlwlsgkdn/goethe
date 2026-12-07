@@ -112,6 +112,10 @@ def parse_world(path, vocab):
                 raise bad
             if m.group(2) in (getattr(vocab.names, "bare", None) or ()):   # 괄호 없이 부르는 정의와 겹침(결정 158, 159)
                 raise GoetheError("world-field", at_line(s), text=s, reason=part("world-field", "define", name=m.group(2)))
+            # 식의 맨 이름은 인스턴스를 먼저 가리킨다(model.ev). 새 꼴은 열거 값이나 yes, no 와 같은 이름의 인스턴스를 받지
+            # 않는다. 받으면 becomes 가 담는 값과 equals 가 견주는 값이 그 타입의 값이 아니게 된다(결정 177)
+            if vocab.grammar == 2 and (m.group(2) in vocab.enums or m.group(2) in ("yes", "no")):
+                raise GoetheError("world-field", at_line(s), text=s, reason=part("world-field", "enum-name", name=m.group(2)))
             rec = {"fields": {}, "items": [], "line": s}
             rest = m.group(3).strip()
             if rest != "-":
@@ -171,9 +175,15 @@ def check_world(w, vocab):
                     over = out_of_type(vocab, ename, f, val)
                     if over:
                         raise bad("limit", field=f, value=val, **over)
+                    off = off_type(vocab, ename, f, val)
+                    if off:
+                        raise bad("member", field=f, value=val, **off)
                     if sp[0] != "num":
                         rec["fields"][f] = val = str(val)   # 이름은 늘 글자다 (room 1 의 1 도 이름)
                     if sp[0] == "enum" and val not in sp[1]:
+                        raise bad("value", field=f, value=val)
+                    named = named_enum(vocab, ename, f)
+                    if named is not None and val not in named:     # 이름 붙은 열거 타입의 값(결정 173, 177)
                         raise bad("value", field=f, value=val)
                     if yesno(ename, f) and val not in ("yes", "no"):
                         raise bad("yesno", field=f, value=val)
@@ -188,8 +198,21 @@ def check_world(w, vocab):
                         raise bad("item-shape", entity=elem.name)
                     # 항목을 어휘의 필드 순서로 둔다. 이름은 이름 필드로, 수는 수 필드로 간다.
                     rec["items"] = [tuple(b if k == "num" else a for k in kinds) for a, b in rec["items"]]
+                    for item in rec["items"]:
+                        for (f, sp), val in zip(elem.fields, item):
+                            # 항목의 수도 인스턴스 줄의 값이다. 새 꼴은 한계와 그 타입의 값을 본다(결정 173. 옛 꼴은 그대로)
+                            if sp[0] != "num" or vocab.grammar != 2:
+                                continue
+                            over = out_of_type(vocab, elem.name, f, val)
+                            if over:
+                                raise bad("limit", field=f, value=val, **over)
+                            off = off_type(vocab, elem.name, f, val)
+                            if off:
+                                raise bad("member", field=f, value=val, **off)
                 for f, sp in ent.fields:
-                    if f in rec["fields"] or (sp[0] in ("list", "name") and not yesno(ename, f)):
+                    # does 가 바꾸는 이름 붙은 열거 필드는 적어야 한다(결정 177. 적지 않으면 처음 값이 없다)
+                    changed = (ename, f) in dynamic and named_enum(vocab, ename, f) is not None
+                    if f in rec["fields"] or (sp[0] in ("list", "name") and not yesno(ename, f) and not changed):
                         continue
                     if ename == vocab.subject and f == vocab.state_field:
                         continue
@@ -197,6 +220,9 @@ def check_world(w, vocab):
                         over = out_of_type(vocab, ename, f, 0)
                         if over:   # 적지 않은 값 0 도 새 꼴에서는 필드 타입의 한계 안이어야 한다(C-37 나)
                             raise bad("limit", field=f, value=0, **over)
+                        off = off_type(vocab, ename, f, 0)
+                        if off:     # 그 타입의 값이어야 한다(결정 173)
+                            raise bad("member", field=f, value=0, **off)
                         continue   # 효과가 바꾸는 수 필드는 적지 않으면 0
                     raise bad("missing", field=f)
     errs.check()
@@ -212,14 +238,13 @@ def type_members(ty, vocab):
     if ty in vocab.enum_types:
         vals = vocab.enum_types[ty]
         return (lambda x: x in vals), list(vals), ", ".join(vals)
+    from .numeric import is_member, members_text
     t = vocab.types[ty]
     if t.values:
-        vals = sorted(t.values)
-        return (lambda x: x in vals), vals, "one of " + ", ".join(map(str, t.values))
+        return (lambda x: is_member(t, x)), sorted(t.values), members_text(t)
     n = (t.hi - t.lo) // t.step + 1
-    shown = f"{t.lo}~{t.hi}" + (f", step {t.step}" if t.step > 1 else "")
-    return ((lambda x: t.lo <= x <= t.hi and x % t.step == 0),
-            list(range(t.lo, t.hi + 1, t.step)) if n <= VALUES_ALL else n, shown)
+    return ((lambda x: is_member(t, x)),
+            list(range(t.lo, t.hi + 1, t.step)) if n <= VALUES_ALL else n, members_text(t))
 
 
 def world_values(w, s, vocab):
@@ -307,6 +332,22 @@ def out_of_type(vocab, ename, field, val):
     if ty is None or ty.lo <= val <= ty.hi:
         return None
     return {"type": ty.name, "lo": ty.lo, "hi": ty.hi}
+
+
+def named_enum(vocab, ename, field):
+    """새 꼴에서 이름 붙은 열거 타입(type Lamp is one of …)인 필드의 값의 목록. 그 밖에는 None."""
+    if vocab.grammar != 2:
+        return None
+    return vocab.enum_types.get(vocab.field_words.get((ename, field)))
+
+
+def off_type(vocab, ename, field, val):
+    """새 꼴의 수 필드의 값 val 이 한계 안이지만 그 타입의 값(step 의 눈금, one of)이 아니면 {type, allowed}(결정 173)."""
+    from .numeric import is_member, members_text
+    ty = vocab.types.get(vocab.field_types.get((ename, field)))
+    if ty is None or not isinstance(val, int) or is_member(ty, val):
+        return None
+    return {"type": ty.name, "allowed": members_text(ty)}
 
 
 def grammar_mark(line):
@@ -1012,11 +1053,16 @@ def bind_subject(vocab, feat):
         ename, field = feat.subject
         ent = vocab.entities.get(ename)
         sp = ent.spec(field) if ent else None
-        if sp is None or sp[0] != "enum":
+        states = sp[1] if sp is not None and sp[0] == "enum" else None
+        if states is None and vocab.grammar == 2 and sp is not None:
+            # 새 꼴은 이름 붙은 열거 타입(4절)의 필드도 생애 주기 필드로 받는다(결정 176). 상태의 차례는 type 줄의 차례다
+            named = vocab.enum_types.get(vocab.field_words.get((ename, field)))
+            states = list(named) if named is not None else None
+        if states is None:
             raise GoetheError("unknown-subject", {"file": rel(feat.path), "role": "feature", "section": "lifecycle",
                                                   "line": feat.section_lines.get("lifecycle")},
                               subject=f"{ename}.{field}")
-        vocab.subject, vocab.state_field, vocab.states = ename, field, sp[1]
+        vocab.subject, vocab.state_field, vocab.states = ename, field, states
     if vocab.subject is None:
         raise GoetheError("no-lifecycle-field", {"file": rel(vocab.path), "role": "vocabulary"})
     vocab.subject_var = vocab.subject.lower()
@@ -1055,12 +1101,15 @@ def bind_subject(vocab, feat):
             eff["kind"] = kind
             if (kind, eff["field"]) not in vocab.dynamic:
                 vocab.dynamic.append((kind, eff["field"]))
-    # 새 꼴의 행의 does 가 바꾸는 대상의 수 필드(C-37 라). 대상과 (changes) 가 맞지 않는 갱신은 check_rows 가 알린다
+    # 새 꼴의 행의 does 가 바꾸는 대상의 수 필드(C-37 라)와 becomes 가 바꾸는 열거·예·아니오 필드(결정 177). 대상과
+    # (changes) 가 맞지 않는 갱신은 check_rows 가 알린다
     for r in getattr(feat, "rows", []):
         for u in r.get("does", []):
             sp = subj.spec(u["field"])
             key = (vocab.subject, u["field"])
-            if sp is not None and sp[0] == "num" and key in vocab.changes and key not in vocab.dynamic:
+            word = (key in vocab.enum_fields or key in vocab.bool_fields) and u["field"] != vocab.state_field
+            if (sp is not None and (sp[0] == "num" or word) and key in vocab.changes and key not in vocab.dynamic
+                    and not (word and u["op"] != "=")):
                 vocab.dynamic.append(key)
     errs.check()
 

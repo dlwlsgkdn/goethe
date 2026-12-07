@@ -384,9 +384,13 @@ class Parser2(Parser):
         if self.take("is", "one", "of"):
             if bare:
                 self.fail("need-paren")
-            names = [self.name()]
+            # 목록은 모두 열거 값의 이름이거나 모두 정수 리터럴이다(결정 175. 음수 리터럴은 결정 149). 섞지 않는다
+            number = self.peek()[0] == "num"
+            names = [self.integer() if number else self.name()]
             while self.sym(","):
-                names.append(self.name())
+                if (self.peek()[0] == "num") != number:
+                    self.fail("oneof-values")
+                names.append(self.integer() if number else self.name())
             return ("oneof", left, names), False
         if self.take("between"):
             if bare:

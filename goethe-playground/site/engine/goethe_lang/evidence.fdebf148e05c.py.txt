@@ -334,6 +334,8 @@ def spread(values):
     """도달한 값들을 짧게: 고르게 떨어지면 '0부터 1000까지 500 간격 3개', 여덟 개 이하면 그 값들, 아니면 양 끝과 개수."""
     if len(values) == 1:
         return str(values[0])
+    if not all(isinstance(x, int) for x in values):    # 열거 값, 예·아니오 값(결정 177)은 그 값들을 적는다
+        return ", ".join(map(str, values))
     steps = {b - a for a, b in zip(values, values[1:])}
     if len(steps) == 1:
         return f"{values[0]}부터 {values[-1]}까지 {steps.pop()} 간격 {len(values)}개"

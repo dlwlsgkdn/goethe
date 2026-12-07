@@ -15,6 +15,7 @@ from itertools import product
 from .core import EACH, expand
 from .errors import GoetheError, WDViolation
 from .ir import ITEM, NV, walk
+from .numeric import is_member, members_text
 from .syntax import declared_whole, rel
 
 
@@ -173,6 +174,13 @@ def check_stored(d, name, value):
     ty = d.get("bounds")
     if ty is not None and not ty.lo <= value <= ty.hi:
         raise WDViolation("limit", what=f"정의 {name}", value=value, type=ty.name, lo=ty.lo, hi=ty.hi)
+    stored_member(ty, f"정의 {name}", value)
+
+
+def stored_member(ty, what, value):
+    """새 꼴의 담는 자리의 값은 한계 안일 뿐 아니라 그 타입의 값(step 의 눈금, one of)이다(결정 173)."""
+    if ty is not None and isinstance(value, int) and not is_member(ty, value):
+        raise WDViolation("member", what=what, value=value, type=ty.name, allowed=members_text(ty))
 
 
 # ───────────────────────── 모델 ─────────────────────────
@@ -539,6 +547,7 @@ class Model:
         for i, (what, ty) in limits.items():
             if not ty.lo <= rs[i] <= ty.hi:
                 raise WDViolation("limit", what=what, value=rs[i], type=ty.name, lo=ty.lo, hi=ty.hi)
+            stored_member(ty, what, rs[i])
         return Res((tuple(os_), tuple(rs), tuple(cs)), em, t.id, "transition", None)
 
     def step_new(self, t, st, os_, rs, cs, o, env, v, bump):
@@ -601,6 +610,7 @@ class Model:
                     if ty is not None and isinstance(nv.value, int) and not ty.lo <= nv.value <= ty.hi:
                         raise WDViolation("limit", what=f"{e.event} 의 {nv.name}", value=nv.value, type=ty.name,
                                           lo=ty.lo, hi=ty.hi)
+                    stored_member(ty, f"{e.event} 의 {nv.name}", nv.value)
                 bump(e.event, to[1])
                 # 효과는 어휘의 것이라 그 사건의 인자와 값만 본다. 행의 이름(받은 사건의 값, for every 의 변수)은 들이지 않는다
                 eenv = {self.subj_var: to}
@@ -620,6 +630,7 @@ class Model:
         for i, (what, ty) in limits.items():
             if not ty.lo <= rs[i] <= ty.hi:
                 raise WDViolation("limit", what=what, value=rs[i], type=ty.name, lo=ty.lo, hi=ty.hi)
+            stored_member(ty, what, rs[i])
         return Res((tuple(os_), tuple(rs), tuple(cs)), em, t.id, "transition", None)
 
     def shown_arg(self, x):

@@ -2,9 +2,11 @@
 """변이와 판별 질문(명령 questions).
 
 진술을 한 군데씩 바꾼 변이를 만들고, 진술 스스로나 예시가 배제하지 못한 것만 사람에게 묻는다.
-변이 연산자는 아홉이다(mutants 의 차례).
+변이 연산자는 열하나다(mutants 의 차례).
   flip      정의 안 부등호의 엄격성 뒤집기(flip_nth)
   emit      행의 emits 항목 하나 지우기
+  update    새 꼴의 행의 does 갱신 하나 지우기(C-37 라, 결정 172)
+  sign      새 꼴의 행의 does 에서 increases by 와 decreases by 를 맞바꾸기(C-37 라, 결정 172)
   next      전이 행의 다음 상태를 다른 상태로(C-20 비교, 발견 6)
   guard     조건이 붙은 칸의 조건을 모두 뒤집기. G 와 not G 의 짝이면 두 결과를 맞바꾼다(발견 6)
   ignore    전이나 handled by 로 적은 칸 하나를 ignored 로(발견 6)
@@ -12,7 +14,8 @@
   iff       양방향과 한 방향 사이의 교체: whenever A: B → A exactly when B, A exactly when B → 두 방향 하나씩(C-05)
   endpoint  구간 끝의 포함과 배제 바꾸기: between 의 아래 끝이나 위 끝 하나를 뺀다(C-05)
   as        단위를 바꿔 붙인 식(as <단위>) 안의 수 리터럴 하나를 1 올리거나 내리기(C-37 나, 결정 132). 새 꼴의
-            정의와 always, within 의 조건, expect 에서 바꾼다. 단위를 바꾸는 곳은 사람이 판정할 자리이기 때문이다
+            정의, 어휘의 효과, 표의 행(when, does, emits), always, within 의 조건, expect 에서 바꾼다(결정 171).
+            단위를 바꾸는 곳은 사람이 판정할 자리이기 때문이다
 converse, iff, endpoint 는 그 구문을 쓸 수 있는 자리(always, within 의 조건, expect)의 문장을 바꾼다. 문장을 바꾼 변이를
 그 문장 스스로가 기각하는 것은 그 문장이 다른 변이를 기각한 것으로 세지 않는다(비활성 보고가 약해지지 않게).
 기각한 변이는 숨기지 않고 기각한 문장과 함께 보이며, 어떤 변이도 기각하지 못한 불변식과 기한은
@@ -31,6 +34,7 @@ from .model import Model, safe_step
 from .registry import diag
 from .result import add, failed, finish, new, warn
 from .syntax import rel
+from .table import REST
 
 
 # ───────────────────────── 변이 ─────────────────────────
@@ -148,10 +152,36 @@ def statement_mutants(vocab, feat):
     return out
 
 
+def row_spots(r):
+    """표의 행에서 as 를 찾는 식의 자리: when, does 의 양, 내보내는 값(이 차례로. as_sites 와 행의 as 변이가 함께 쓴다)."""
+    spots = [("guard",)] if r.get("guard") is not None else []
+    spots += [("does", k) for k in range(len(r.get("does", [])))]
+    spots += [("send", si, ai) for si, snd in enumerate(r.get("sends", [])) for ai in range(len(snd["args"]))]
+    return spots
+
+
+def spot_expr(r, sp):
+    if sp[0] == "guard":
+        return r["guard"]
+    if sp[0] == "does":
+        return r["does"][sp[1]]["amount"]
+    return r["sends"][sp[1]]["args"][sp[2]]["expr"]
+
+
+def put_spot(r, sp, e):
+    """행 r 의 자리 sp 에 식 e 를 둔다. 내보내는 값은 args 와 values 가 같은 사전을 함께 쓴다(table.check_send)."""
+    if sp[0] == "guard":
+        r["guard"] = e
+    elif sp[0] == "does":
+        r["does"][sp[1]]["amount"] = e
+    else:
+        r["sends"][sp[1]]["args"][sp[2]]["expr"] = e
+
+
 def as_sites(vocab, feat):
-    """단위를 바꿔 붙인 식(as <단위>)의 자리 [{target, unit, mutated}](결정 132, 170). questions 가 늘 보인다. mutated 는 그
-    자리의 변이를 만드는가이다. 변이는 지금처럼 정의와 문장(always, within 의 조건, expect)의 것만 만들고, 표의 행과
-    어휘의 효과의 자리는 보이기만 한다(판별 질문의 수는 그대로, 넓힐지는 소유자가 정한다)."""
+    """단위를 바꿔 붙인 식(as <단위>)의 자리 [{target, unit, mutated}](결정 132, 170, 171). questions 가 늘 보인다. 정의,
+    어휘의 효과, 표의 행(when, does, emits), 문장(always, within 의 조건, expect)의 자리마다 변이를 만든다(결정 171).
+    mutated 는 --json 의 꼴을 지키려고 남긴 칸이고 늘 참이다."""
     out = []
 
     def add_sites(where, e, mutated):
@@ -163,13 +193,10 @@ def as_sites(vocab, feat):
         add_sites(f"정의 {nm}", d["expr"], True)
     for evn, d in vocab.events.items():
         if d.get("effect"):
-            add_sites(f"사건 {evn} 의 효과", d["effect"]["amount"], False)
+            add_sites(f"사건 {evn} 의 효과", d["effect"]["amount"], True)
     table = getattr(feat, "table", "lifecycle")
     for r in feat.rows:
-        exprs = [r["guard"]] if r.get("guard") is not None else []
-        exprs += [u["amount"] for u in r.get("does", [])]
-        exprs += [a["expr"] for snd in r.get("sends", []) for a in snd["args"]]
-        add_sites(f"{table} #{r['id']}", list(exprs), False)
+        add_sites(f"{table} #{r['id']}", [spot_expr(r, sp) for sp in row_spots(r)], True)
     for sec, attr, key in (("always", "invariants", "expr"), ("within", "within", "expr"),
                            ("examples", "examples", "expect")):
         for stmt in getattr(feat, attr):
@@ -208,6 +235,35 @@ def mutants_with_operator(vocab, feat):
             del f2.rows[ri]["sends"][ei]
             name = snd["event"]
             out.append((f"{table} #{r['id']} 의 emits {name}", f"{name} 을(를) 내보내지 않음", vocab, f2, "emit"))
+    # 새 꼴의 행의 does(C-37 라, 결정 172): 갱신 하나를 지우고, increases by 와 decreases by 를 맞바꾼다. for every 의
+    # 갱신은 하나로 센다. becomes 는 지우는 변이만 만든다
+    words = {"+": "increases by", "-": "decreases by"}
+    for ri, r in enumerate(feat.rows):
+        for ui, u in enumerate(r.get("does", [])):
+            target = f"{table} #{r['id']} 의 does {u['var']}.{u['field']}"
+            f2 = copy.deepcopy(feat)
+            del f2.rows[ri]["does"][ui]
+            out.append((target, f"{u['var']}.{u['field']} 을(를) 바꾸지 않음", vocab, f2, "update"))
+            if u["op"] in words:
+                other = "-" if u["op"] == "+" else "+"
+                f2 = copy.deepcopy(feat)
+                f2.rows[ri]["does"][ui]["op"] = other
+                out.append((target, f"{words[u['op']]} → {words[other]}", vocab, f2, "sign"))
+    # 어휘의 효과와 표의 행의 as(결정 171). 행의 식은 as_sites 와 같은 차례의 한 목록으로 보고 같은 이름을 붙인다
+    for evn, d in vocab.events.items():
+        if d.get("effect"):
+            for target, change, new in as_mutants(d["effect"]["amount"]):
+                v2 = copy.deepcopy(vocab)
+                v2.path = vocab.path
+                v2.events[evn]["effect"]["amount"] = new
+                out.append((f"사건 {evn} 의 효과 의 {target}", change, v2, feat, "as"))
+    for ri, r in enumerate(feat.rows):
+        spots = row_spots(r)
+        for target, change, new in as_mutants([spot_expr(r, sp) for sp in spots]):
+            f2 = copy.deepcopy(feat)
+            for sp, e in zip(spots, new):
+                put_spot(f2.rows[ri], sp, e)
+            out.append((f"{table} #{r['id']} 의 {target}", change, vocab, f2, "as"))
     # C-20 비교(발견 6): 다음 상태, 조건, 칸 종류
     for ri, r in enumerate(feat.rows):
         if r["kind"] != "transition":
@@ -216,7 +272,7 @@ def mutants_with_operator(vocab, feat):
             if s != r["next"]:
                 f2 = copy.deepcopy(feat)
                 f2.rows[ri]["next"] = s
-                out.append((f"lifecycle #{r['id']} 의 다음 상태", f"{r['next']} → {s}", vocab, f2, "next"))
+                out.append((f"{table} #{r['id']} 의 다음 상태", f"{r['next']} → {s}", vocab, f2, "next"))
     seen = set()
     for r in feat.rows:
         if r["kind"] != "transition" or r["guard"] is None:
@@ -241,7 +297,7 @@ def mutants_with_operator(vocab, feat):
             f2.rows[j]["guard"] = ("not", f2.rows[j]["guard"])
             f2.rows[j]["guard_text"] = f"not ({f2.rows[j]['guard_text']})"
         ids = ", ".join("#" + feat.rows[j]["id"] for j in group)
-        out.append((f"lifecycle {ids} 의 조건", "조건을 뒤집음", vocab, f2, "guard"))
+        out.append((f"{table} {ids} 의 조건", "조건을 뒤집음", vocab, f2, "guard"))
     done = []
     for r in feat.rows:
         if r["kind"] not in ("transition", "handled"):
@@ -252,8 +308,9 @@ def mutants_with_operator(vocab, feat):
             done.append(cell)
             f2 = copy.deepcopy(feat)
             f2.rows, first = carve(f2.rows, cell)
-            out.append((f"lifecycle #{first['id']} 의 칸 {cell[0]}, {cell[1]}", "무시(ignored)로 바꿈", vocab, f2,
-                        "ignore"))
+            # reactions 표의 칸은 받는 사건 하나다(상태 자리 REST 는 적지 않는다)
+            where = cell[1] if cell[0] == REST else f"{cell[0]}, {cell[1]}"
+            out.append((f"{table} #{first['id']} 의 칸 {where}", "무시(ignored)로 바꿈", vocab, f2, "ignore"))
     out = [m + (None,) for m in out]
     return out + statement_mutants(vocab, feat)
 
@@ -336,6 +393,17 @@ def distinguish(m1, m2, collect_all=False, max_states=MAX_STATES):
 
 # ───────────────────────── 명령: questions ─────────────────────────
 
+def does_fields(other, r_other, r_mine):
+    """같은 새 꼴의 행이 걸었으면 다른 쪽 모델의 그 행의 does 가 바꾸는 필드들. 갱신을 지운 변이와 원본의 두 줄에 그 필드를
+    함께 보인다(결정 172. 지운 쪽은 'credit 500 → 500')."""
+    if r_other.kind != "transition" or r_mine.kind != "transition" or r_other.row != r_mine.row:
+        return ()
+    t = other.by_id.get(r_other.row)
+    if t is None or getattr(t, "form", 1) != 2:
+        return ()
+    return tuple(u.field for u in t.updates if u.via is None)
+
+
 def instance_text(world, subject, o):
     """질문의 시나리오 옆에 붙이는 인스턴스의 범위 내용."""
     rec = world.ents[subject][o]
@@ -417,7 +485,8 @@ def run_questions(args, progress=None):
         tr, a, b, r1, r2, o = hit
         q = {"n": n, "target": target, "change": change, "operator": op, "trace": trace_json(tr), "order": o,
              "lines": ", ".join(f"{s} x {q}" for s, q in world.orders[o]),
-             "current": describe(base, a, r1, o), "mutant": describe(m2, b, r2, o)}
+             "current": describe(base, a, r1, o, also=does_fields(m2, r2, r1)),
+             "mutant": describe(m2, b, r2, o, also=does_fields(base, r1, r2))}
         if not world.ents[base.subject][o]["items"] and world.ents[base.subject][o]["fields"]:
             q["instance"] = instance_text(world, base.subject, o)   # 주문 내용이 아닌 범위의 필드(C-06)
         q["diagnostic"] = add(res, diag("open-question", {"file": fpath, "role": "feature"}, trace=tr,
@@ -431,9 +500,9 @@ def print_questions(res):
         return
     print(f"기능 {res['feature']}: 진술을 한 군데씩 바꾼 변이 {res['mutants']}개를 만들었습니다.\n")
     if res.get("as_sites"):     # 결정 170: 단위를 바꾸는 곳은 사람이 판정할 자리라 늘 보인다
-        print(f"단위를 바꿔 붙인 식 {len(res['as_sites'])}개  (사람이 판정할 자리. 변이는 정의와 문장의 것만 만듭니다)")
+        print(f"단위를 바꿔 붙인 식 {len(res['as_sites'])}개  (사람이 판정할 자리. 자리마다 변이를 만듭니다)")
         for x in res["as_sites"]:
-            print(f"  - {x['target']}" + ("" if x["mutated"] else "  (변이를 만들지 않음)"))
+            print(f"  - {x['target']}")
         print()
     if "open" not in res:
         return
