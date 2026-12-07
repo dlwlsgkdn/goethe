@@ -25,7 +25,8 @@ def fmt_trace(tr):
     return " → ".join(fmt_ev(e) for e in tr) if tr else "(시작 상태)"
 
 
-def describe(m, pre, r, o):
+def describe(m, pre, r, o, also=()):
+    """걸음 하나의 글. also 는 이 걸음이 바꾸지 않았어도 함께 보일 대상의 필드다(questions 의 does 변이, 결정 172)."""
     if r.kind == "broken":
         return f"가정 {r.info} 위반으로 처리: 사건을 버리고 emits {fmt_ems(r.em)}"
     # 가정이 깨졌지만 drop 이 없어 표대로 처리한 걸음은 info 에 그 가정이 있다(C-20 비교, 발견 12)
@@ -39,7 +40,7 @@ def describe(m, pre, r, o):
         # 그 필드도 적는다(독립 검토. 8절의 "바뀐 필드마다"). reactions 표에는 상태가 없다
         me = m.ref(o)
         parts = [] if table == "reactions" else [f"{m.ostate(pre, o)} → {m.ostate(r.st, o)}"]
-        fields = [u.field for u in t.updates if u.via is None]
+        fields = [u.field for u in t.updates if u.via is None] + list(also)
         fields += [u.field for u in t.updates if u.via is not None and u.entity == m.subject
                    and m.field(pre, me, u.field) != m.field(r.st, me, u.field)]
         parts += [f"{f} {m.field(pre, me, f)} → {m.field(r.st, me, f)}" for f in dict.fromkeys(fields)]

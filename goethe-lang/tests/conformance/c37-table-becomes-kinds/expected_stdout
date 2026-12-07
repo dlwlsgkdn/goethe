@@ -1,0 +1,3 @@
+오류: w/bad.goethe:18: 식의 종류가 맞지 않습니다: 5 은(는) Machine.lit(yes or no)의 새 값이 될 수 없습니다. 그 필드의 타입의 값을 담습니다
+오류: w/bad.goethe:19: 식의 종류가 맞지 않습니다: Slow 은(는) Machine.lamp(Lamp)의 새 값이 될 수 없습니다. 그 필드의 타입의 값을 담습니다
+오류: w/bad.goethe:20: 식의 종류가 맞지 않습니다: Dark 은(는) Machine.lit(yes or no)의 새 값이 될 수 없습니다. 그 필드의 타입의 값을 담습니다

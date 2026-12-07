@@ -1,0 +1,2 @@
+# C-37 라(결정 174): 서로 다른 열거끼리의 equals, is not, is one of 는 새 꼴에서 expr-kind 오류다(행의 when, always, expect)
+check w/kinds.goethe --world w/shop.world

@@ -1,0 +1,36 @@
+feature Count                                 uses Tally  grammar: 2
+unapproved
+
+-- C-37 라(결정 175)의 시험 자료. is one of 의 왼쪽이 수이면 정수 리터럴의 목록을 받는다. 리터럴은 왼쪽의 단위를 받는다.
+
+assumes
+  none
+
+observes
+  received : Add, Clear, Peek
+  emitted  : Added, Full, Cleared
+  state    : Tally.total
+
+reactions Tally
+  | # | on    | when                             | does                                        | emits                                           |
+  | 1 | Add   | tally.total is one of 0, 1       | tally.total increases by amount since guard | Added(total: (tally.total + amount) since guard) |
+  | 2 | Add   | not (tally.total is one of 0, 1) | nothing                                     | Full()                                          |
+  | 3 | Clear | any                              | tally.total becomes 0                       | Cleared()                                       |
+  | 4 | Peek  | ignored |
+  requires checked
+
+always
+  I1  for every tally in tallys: tally.total is one of 0, 1, 2, 3
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none

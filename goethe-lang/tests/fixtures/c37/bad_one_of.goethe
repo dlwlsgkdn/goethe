@@ -1,0 +1,44 @@
+feature Vend                                  uses Vending  grammar: 2
+unapproved
+
+-- C-37 라(결정 175)의 시험 자료. is one of 의 왼쪽이 수이면 정수 리터럴을, 열거이면 그 열거의 값 이름을 적는다.
+
+assumes
+  none
+
+observes
+  received : Insert, Refund
+  emitted  : Vended, ChangeGiven
+  state    : Machine.state, Machine.credit
+
+lifecycle Machine.state                       resting: Idle, Collecting
+  | # | in               | on     | when                                          | next       | does                                         | emits                                                                      |
+  | 1 | Idle, Collecting | Insert | machine.state is one of 0                     | Collecting | machine.credit increases by coin since guard | nothing                                                                    |
+  | 2 | Idle, Collecting | Insert | coin is one of Idle                           | Idle       | machine.credit becomes 0                     | Vended(), ChangeGiven(amount: (machine.credit + coin) - price since guard) |
+  | 3 | Collecting       | Refund | any                                           | Idle       | machine.credit becomes 0                     | ChangeGiven(amount: machine.credit)                                        |
+  | 4 | Idle             | Refund | ignored |
+  requires checked
+
+always
+  I1  for every machine in machines: whenever machine.state equals Idle: machine.credit equals 0
+      requires checked
+  I2  for every machine in machines: machine.credit less than price
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Insert(m1, coin: 1000), Insert(m1, coin: 1000)
+      expect: m1.credit equals 0
+  E2  trace: Insert(m1, coin: 500), Insert(m1, coin: 500)
+      expect: m1.credit is one of 1000, 2000

@@ -1,0 +1,20 @@
+vocabulary Vending                            owner: human  grammar: 2
+
+-- goethe 2 1단계의 라(C-37 라)의 시험 자료. vending.goethe 에 동전 수(Pieces)를 더했다. 표의 행이 as 로 단위를 바꿔
+-- 붙이므로 questions 가 그 자리의 변이를 만든다(결정 171).
+type Won  is integer KRW, between 0 and 5000 inclusive, step 100
+type Coin is integer KRW, one of 100, 500, 1000
+type Pieces is integer pieces, between 0 and 50 inclusive
+
+define price : Won
+  is 1500
+
+entity Machine
+  state  : one of Idle, Collecting
+  credit : Won (changes)
+  coins  : Pieces (changes)
+
+event Insert(machine, coin: Coin)
+event Refund(machine)
+event Vended(machine, change: Pieces)
+event ChangeGiven(machine, amount: Won)

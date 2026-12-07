@@ -1,0 +1,2 @@
+# C-37 라(결정 175): is one of 의 왼쪽이 수이면 정수 리터럴의 목록을 받는다(reactions 표의 when 과 always)
+check w/count.goethe --world w/tally.world

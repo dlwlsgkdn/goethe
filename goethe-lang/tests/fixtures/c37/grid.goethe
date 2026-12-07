@@ -1,0 +1,20 @@
+vocabulary Grid                               owner: human  grammar: 2
+
+-- C-37 라(결정 173)의 시험 자료. 담는 자리(does 의 새 값, 내보내는 값, 정의의 결과, 효과, 인스턴스 줄)의 값은 한계 안일
+-- 뿐 아니라 그 타입의 값이다: step 의 눈금 위이고, one of 이면 그 값 가운데 하나다.
+type Won  is integer KRW, between 0 and 5000 inclusive, step 100
+type Coin is integer KRW, one of 100, 500, 1000
+
+define half : Won
+  is 150
+
+entity Machine
+  state  : one of Idle, Collecting
+  credit : Won (changes)
+
+event Insert(machine, coin: Coin)
+event Refund(machine)
+event Returned(machine, coin: Coin)
+event Paid(machine, amount: Won)
+event Bonus(machine)
+  effect: machine credit increases by 50

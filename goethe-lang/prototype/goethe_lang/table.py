@@ -19,7 +19,7 @@ grammar: 2 파일의 6칸 행은 지금 그대로다(결정 140). 6칸 행과 7�
 import re
 
 from .errors import GoetheError
-from .expr import Parser2
+from .expr import Parser2, kind_of
 from .registry import part
 
 REST = "(상태 없음)"    # reactions 표의 대상이 머무는 자리. 상태 필드가 없으므로 펼친 꼴의 칸을 이 하나로 둔다
@@ -106,6 +106,11 @@ def loop(p):
     return var, coll
 
 
+def word_field(vocab, ent, field):
+    """does 의 becomes 가 바꿀 수 있는 수가 아닌 필드: 열거 필드와 예·아니오 필드(결정 177)."""
+    return (ent, field) in vocab.enum_fields or (ent, field) in vocab.bool_fields
+
+
 def update(item, enums, names, where, table, rid):
     from .syntax import bare_calls
     p = Parser2(item, enums, names)
@@ -119,7 +124,11 @@ def update(item, enums, names, where, table, rid):
             raise form_error(where, table, rid, "does", text=item)
         if op == "=" and foreach is not None:      # for every 가 같은 필드에 여러 번 닿으면 becomes 는 오류(결정 114)
             raise form_error(where, table, rid, "every-becomes", text=item)
-        amount = p.number(p.prop())
+        # becomes 의 새 값은 필드에 따라 수, 열거 값, 예·아니오 값이다(결정 177). 그 갈래는 numeric.row_stores 가 본다.
+        # 조건은 어느 필드에도 담지 않으므로(결정 161) 필드를 모르는 읽을 때 막는다. 다른 오류와 함께 알린다
+        amount = p.prop()
+        if kind_of(amount) == "bool":
+            p.kind_error("number" if op != "=" else "becomes")
         p.done()
     except GoetheError as err:
         if err.diagnostics[0].code == "row-form":
@@ -235,7 +244,7 @@ def row_exprs(r):
 def check_rows(vocab, feat):
     """새 꼴의 행의 이름, 갱신, 내보냄을 보고 오류의 목록(GoetheError)을 돌려준다. 행에 reads 와 내보냄의 entities,
     values 를 채우고, feat.reads({사건: [값의 이름]})를 정한다."""
-    from .numeric import Units
+    from .numeric import Units, has_since
     from .syntax import rel
     errors = []
     fat = {"file": rel(feat.path), "role": "feature"}
@@ -291,8 +300,12 @@ def check_rows(vocab, feat):
                 bad("state", field=u["field"])
             elif sp is None or (subj, u["field"]) not in vocab.changes:
                 bad("changes", entity=subj, field=u["field"])
-            elif sp[0] != "num":
+            elif sp[0] != "num" and not word_field(vocab, subj, u["field"]):
                 bad("number", entity=subj, field=u["field"])
+            elif sp[0] != "num" and u["op"] != "=":     # 열거 필드와 예·아니오 필드는 becomes 만(결정 177)
+                bad("becomes", entity=subj, field=u["field"])
+            elif sp[0] != "num" and has_since(u["amount"]):     # since 는 담는 수의 근거다(결정 109, 169)
+                bad("word-since", entity=subj, field=u["field"])
             elif u["field"] in seen:
                 bad("twice", field=u["field"])
             seen.setdefault(u["field"], u)

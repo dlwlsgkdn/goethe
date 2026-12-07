@@ -16,7 +16,7 @@
 """
 import os
 from fractions import Fraction
-from math import ceil, floor
+from math import ceil, floor, gcd
 
 from .errors import GoetheError
 from .ir import walk
@@ -198,8 +198,8 @@ def check_new_form(vocab, feat, world):
         if has_since(d["expr"]):
             d["basis"] = "since"
         else:
-            r = interval(d["expr"], param_kinds(d, vocab), vocab)
-            if r is not None and ty.lo <= r[0] and r[1] <= ty.hi:
+            env0 = param_kinds(d, vocab)
+            if fits(ty, interval(d["expr"], env0, vocab), grid(d["expr"], env0, vocab)) is None:
                 d["basis"] = "type"
     for r in feat.rows:
         if r.get("form") == 2 and r["kind"] == "transition":
@@ -223,7 +223,11 @@ def row_stores(vocab, r, at):
     env = value_env(vocab, r)
     units = Units(vocab, at)
     for u in r["does"]:
-        ty = vocab.types.get(vocab.field_types.get((vocab.subject, u["field"])))
+        key = (vocab.subject, u["field"])
+        if key in vocab.bool_fields or key in vocab.enum_fields:    # becomes 가 담는 열거 값, 예·아니오 값(결정 177)
+            units.store_word(u["amount"], loop_env(vocab, u["foreach"], env), key)
+            continue
+        ty = vocab.types.get(vocab.field_types.get(key))
         units.store(u["amount"], loop_env(vocab, u["foreach"], env), ty.unit if ty else None,
                     f"{vocab.subject}.{u['field']}")
     for s in r["sends"]:
@@ -241,7 +245,9 @@ def row_stores(vocab, r, at):
                 units.store(a["expr"], inner, t.unit if t else None, what)
                 continue
             got = units.u(a["expr"], inner)
-            if got != ANY and got not in kind:
+            # 열거 값은 그 타입의 값이다(결정 173, 174): 맨 이름은 그 값 가운데 하나이고, 경로·값·호출은 값의 모임이 같다
+            if (got != ANY and got not in kind) or (got == ENUM and not units.enum_fits(a["expr"], inner,
+                                                                                       vocab.enum_types.get(ty))):
                 raise GoetheError("expr-kind", at, reason=part("expr-kind", "value", text=show(a["expr"]),
                                                                event=s["event"], name=a["name"], type=ty))
 
@@ -366,6 +372,87 @@ class Units:
         if t is not None:
             return t.unit
         return None if ty in self.v.numeric else ANY
+
+    def enum_values(self, e, env):
+        """열거 값인 식이 가질 수 있는 값의 목록(결정 174): 필드의 one of 나 열거 타입, 받는 사건의 값의 타입, 정의의
+        결과 타입. 맨 열거 이름은 그 이름 하나다. 알 수 없으면 None."""
+        while e[0] == "since":
+            e = e[1]
+        if e[0] == "var":
+            got = env.get(e[1])
+            if isinstance(got, tuple):
+                return self.v.enum_types.get(got[1])
+            return [e[1]] if e[1] not in env and e[1] in self.v.enums else None
+        if e[0] == "field":
+            owner = self.entity(e[1], env)
+            sp = self.v.entities[owner].spec(e[2]) if owner else None
+            if sp is not None and sp[0] == "enum":
+                return sp[1]
+            return self.v.enum_types.get(self.v.field_words.get((owner, e[2]))) if sp is not None else None
+        if e[0] == "call":
+            res = " ".join((self.v.defines.get(e[1], {}).get("result") or "").split())
+            if res.startswith("one of"):
+                return [x.strip() for x in res[len("one of"):].split(",") if x.strip()]
+            return self.v.enum_types.get(res.split(",")[0].strip())
+        return None
+
+    def field_values(self, key):
+        """열거 필드의 값의 목록: 괄호 안의 one of 이거나 이름 붙은 열거 타입의 값."""
+        sp = self.v.entities[key[0]].spec(key[1])
+        if sp is not None and sp[0] == "enum":
+            return sp[1]
+        return self.v.enum_types.get(self.v.field_words.get(key))
+
+    def enum_fits(self, e, env, vals):
+        """열거 값의 식 e 가 값의 모임 vals 인 열거의 값인가(결정 174, 177). 맨 이름은 그 안에 들어야 하고, 타입을 아는
+        식은 값의 모임이 같아야 한다. 어느 쪽이든 모르면 맞다고 본다."""
+        got = self.enum_values(e, env)
+        if got is None or vals is None:
+            return True
+        name = self.bare_enum(e, env)
+        return name in vals if name else set(got) == set(vals)
+
+    def store_word(self, e, env, key):
+        """does 의 becomes 가 열거 필드나 예·아니오 필드에 담는 새 값(결정 177): 그 필드의 타입의 값이다. 예·아니오
+        필드에는 yes, no, 예·아니오 값을 담고 조건은 담지 않는다(결정 161). 열거 필드에는 같은 열거의 값을 담는다."""
+        got = self.u(e, env)
+        if key in self.v.bool_fields:
+            word = self.v.field_words.get(key)
+            ok, ty = got in (ANY, YESNO, YESLIT), word if word in self.v.bool_types else "yes or no"
+        else:
+            vals = self.field_values(key)
+            word = self.v.field_words.get(key)
+            ok = got in (ANY, ENUM) and (got == ANY or self.enum_fits(e, env, vals))
+            ty = word if word in self.v.enum_types else "one of " + ", ".join(vals or [])
+        if not ok:
+            raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "update", text=show(e),
+                                                                field=f"{key[0]}.{key[1]}", type=ty))
+
+    def same_enum(self, a, b, env):
+        """열거끼리의 equals, is not(결정 174). 맨 이름은 다른 쪽 열거의 값이어야 하고, 타입을 아는 양쪽은 값의 모임이
+        같아야 한다(차례는 가리지 않음). 한쪽이라도 값을 모르거나 양쪽이 맨 이름이면 받는다(맨 이름에는 타입 하나가
+        없다. 결정 167의 2)."""
+        av, bv = self.enum_values(a, env), self.enum_values(b, env)
+        if av is None or bv is None:
+            return
+        abare, bbare = self.bare_enum(a, env), self.bare_enum(b, env)
+        if abare and bbare:
+            return
+        if abare or bbare:
+            name, other, vals = (abare, b, bv) if abare else (bbare, a, av)
+            if name not in vals:
+                raise GoetheError("expr-kind", self.at, reason=part(
+                    "expr-kind", "enum-value", value=name, text=show(other), values=", ".join(vals)))
+            return
+        if set(av) != set(bv):
+            raise GoetheError("expr-kind", self.at, reason=part(
+                "expr-kind", "enum-types", a=show(a), av=", ".join(av), b=show(b), bv=", ".join(bv)))
+
+    def bare_enum(self, e, env):
+        """맨 열거 이름이면 그 이름, 아니면 None."""
+        while e[0] == "since":
+            e = e[1]
+        return e[1] if e[0] == "var" and e[1] not in env and e[1] in self.v.enums else None
 
     def entity(self, e, env):
         if e[0] == "var":
@@ -500,6 +587,8 @@ class Units:
                 if ANY not in (a, b) and a != b:
                     raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "compare", a=show(e[2]),
                                                                         b=show(e[3])))
+                if a == b == ENUM:
+                    self.same_enum(e[2], e[3], env)
                 return BOOL
             self.same(self.num(a, e[2]), self.num(b, e[3]), e[1])
             return BOOL
@@ -519,8 +608,20 @@ class Units:
             self.cond(e[1], env)
             return BOOL
         if k == "oneof":
-            if self.u(e[1], env) not in (ANY, ENUM):
+            left = self.u(e[1], env)
+            if e[2] and isinstance(e[2][0], int):
+                # 수 리터럴의 목록은 수와 견준다(결정 175). 리터럴은 왼쪽의 단위를 받는다(결정 131)
+                if left in NOT_NUMBER:
+                    raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "oneof-number", text=show(e[1])))
+                return BOOL
+            if left not in (ANY, ENUM):
                 raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "oneof", text=show(e[1])))
+            # 맨 이름에는 타입 하나가 없어 목록의 이름도 맨 이름끼리 견주는 것과 같다(결정 174 의 2, equals 와 같이 받음)
+            vals = self.enum_values(e[1], env) if left == ENUM and not self.bare_enum(e[1], env) else None
+            for x in e[2] if vals is not None else []:
+                if x not in vals:   # 목록의 이름은 왼쪽 열거의 값이다(결정 174)
+                    raise GoetheError("expr-kind", self.at, reason=part(
+                        "expr-kind", "enum-value", value=x, text=show(e[1]), values=", ".join(vals)))
             return BOOL
         return ANY
 
@@ -602,6 +703,88 @@ def nonzero(b):
     return (lo, hi)
 
 
+def type_grid(ty):
+    """타입의 선언된 전체의 값이 모두 그 배수인 수(결정 173). step 의 눈금은 0 에서 세고(결정 155) one of 의 값은 그
+    눈금 위라(결정 157) one of 는 값들의 최대공약수, 그 밖은 step 이다. 0 은 '늘 0', 타입이 없으면 1(모름)."""
+    if ty is None:
+        return 1
+    if ty.values:
+        g = 0
+        for x in ty.values:
+            g = gcd(g, x)
+        return g
+    return ty.step
+
+
+def members_text(ty):
+    """수 타입이 허락하는 값의 글: 'one of 100, 500, 1000' 이나 '0~5000, step 100'(범위의 values 줄과 같은 글)."""
+    if ty.values:
+        return "one of " + ", ".join(map(str, ty.values))
+    return f"{ty.lo}~{ty.hi}" + (f", step {ty.step}" if ty.step > 1 else "")
+
+
+def is_member(ty, x):
+    """정수 x 가 수 타입 ty 의 선언된 전체(한계, step 의 눈금, one of)에 드는가."""
+    if ty.values:
+        return x in ty.values
+    return ty.lo <= x <= ty.hi and x % ty.step == 0
+
+
+def grid(e, env, vocab):
+    """식의 값이 선언된 전체에서 늘 그 배수인 수(결정 173. 0 은 늘 0, 1 은 모름). interval 과 같은 자리를 걷는다.
+    필드, 받은 값, 정의의 결과는 그 타입의 눈금 위다. 담는 자리마다 소속을 보므로 성립한다(model 의 member)."""
+    k = e[0]
+    if k == "num":
+        return abs(e[1])
+    if k == "var" and isinstance(env.get(e[1]), tuple):
+        return type_grid(vocab.types.get(env[e[1]][1]))
+    if k == "field":
+        owner = Units(vocab, None).entity(e[1], env)
+        return type_grid(vocab.types.get(vocab.field_types.get((owner, e[2])))) if owner else 1
+    if k == "call":
+        d = vocab.defines.get(e[1])
+        return type_grid(vocab.types.get((d.get("result") or "").split(",")[0].strip())) if d else 1
+    if k in ("as", "since"):
+        return grid(e[1], env, vocab)
+    if k == "rem":      # 0 <= a < |b| 이면 나머지는 a 그대로다
+        ra, rb = interval(e[1], env, vocab), interval(e[2], env, vocab)
+        rb = nonzero(rb) if rb is not None else None
+        if ra is not None and rb is not None and ra[0] >= 0 and ra[1] < min(abs(rb[0]), abs(rb[1])):
+            return grid(e[1], env, vocab)
+    if k in ("bin", "larger", "smaller", "rem"):
+        a = grid(e[2] if k == "bin" else e[1], env, vocab)
+        b = grid(e[3] if k == "bin" else e[2], env, vocab)
+        return gcd(a, b)
+    if k == "times":
+        return grid(e[1], env, vocab) * grid(e[2], env, vocab)
+    if k == "div":      # 반올림 단위의 배수다
+        return e[4] if isinstance(e[4], int) else 1
+    return 1
+
+
+def multiple(g):
+    """no-basis 의 글에 붙이는 눈금: ', 150 의 배수'. 0 이나 1 이면 빈 글이다."""
+    return f", {g} 의 배수" if g > 1 else ""
+
+
+def fits(ty, rng, g):
+    """담는 값이 타입 ty 의 선언된 전체 안인가(결정 109, 173): 구간이 한계 안이고 값이 늘 step 의 배수다. one of 타입은
+    구간이 그 값 하나일 때나, one of 가 0 에서 센 눈금의 한 토막(100, 200, 300)이라 step 처럼 볼 수 있을 때만 맞는다.
+    돌려주는 것: None(맞음), "limit", "member"."""
+    if ty is None:
+        return None
+    if rng is None or not (ty.lo <= rng[0] and rng[1] <= ty.hi):
+        return "limit"
+    if ty.values:
+        if rng[0] == rng[1] and rng[0] in ty.values:
+            return None
+        s = type_grid(ty)
+        if s and len(ty.values) == (ty.hi - ty.lo) // s + 1:
+            return None if g % s == 0 else "member"
+        return "member"
+    return None if g % ty.step == 0 else "member"
+
+
 # ───────────────────────── 닫힘 검사 ─────────────────────────
 
 def show(e):
@@ -658,9 +841,16 @@ def basis_problems(feat, vocab, ids, core=None):
         ty = d.get("bounds")
         if ty is None or d.get("basis") is not None:
             continue
-        r = interval(d["expr"], param_kinds(d, vocab), vocab)
+        env0 = param_kinds(d, vocab)
+        r = interval(d["expr"], env0, vocab)
         shown = f"{r[0]}~{r[1]}" if r else part("no-basis", "unknown-range")
         at = {"file": rel(vocab.path), "role": "vocabulary", "line": d.get("line")}
+        g = grid(d["expr"], env0, vocab)
+        if fits(ty, r, g) == "member":
+            out.append(diag("no-basis", at, where=f"정의 {nm}",
+                            reason=part("no-basis", "define-member", type=ty.name, allowed=members_text(ty), range=shown,
+                                        grid=multiple(g))))
+            continue
         out.append(diag("no-basis", at, where=f"정의 {nm}",
                         reason=part("no-basis", "define", type=ty.name, lo=ty.lo, hi=ty.hi, range=shown)))
     return out
@@ -688,12 +878,17 @@ def row_basis(vocab, feat, r, verdict=None):
     out = []
     verdict = {} if verdict is None else verdict    # 담는 자리(id)마다 타입으로 확인되었는가. audit 의 since 줄이 쓴다
 
-    def check(what, ty, rng, obj):
-        ok = ty is None or (rng is not None and ty.lo <= rng[0] and rng[1] <= ty.hi)
-        verdict[id(obj)] = ok and ty is not None
-        if ok:
+    def check(what, ty, rng, obj, g=1):
+        bad = fits(ty, rng, g)
+        verdict[id(obj)] = bad is None and ty is not None
+        if bad is None:
             return
         shown = f"{rng[0]}~{rng[1]}" if rng else part("no-basis", "unknown-range")
+        if bad == "member":
+            out.append(diag("no-basis", at, where=who, reason=part("no-basis", "row-member", what=what, type=ty.name,
+                                                                   allowed=members_text(ty), range=shown,
+                                                                   grid=multiple(g))))
+            return
         out.append(diag("no-basis", at, where=who, reason=part("no-basis", "row", what=what, type=ty.name, lo=ty.lo,
                                                                hi=ty.hi, range=shown)))
     for u in r["does"]:
@@ -701,15 +896,18 @@ def row_basis(vocab, feat, r, verdict=None):
             continue
         ty = vocab.types.get(vocab.field_types.get((vocab.subject, u["field"])))
         amount = None if u["foreach"] else interval(u["amount"], env, vocab)    # 원소마다 더하면 그 수를 모른다
+        g = grid(u["amount"], loop_env(vocab, u["foreach"], env), vocab)
+        if u["op"] != "=":      # 더하고 빼는 갱신은 이전 값(그 타입의 눈금 위)과 양의 눈금을 함께 본다
+            g = gcd(g, type_grid(ty))
         check(f"does 의 {vocab.subject}.{u['field']}", ty, new_range((ty.lo, ty.hi) if ty else None, u["op"], amount),
-              u)
+              u, g)
     for s in r["sends"]:
         inner = loop_env(vocab, s["foreach"], env)
         for a in s.get("values", []):
             if has_since(a["expr"]) or value_kind(a["type"], vocab) is not None:
                 continue
             check(f"내보내는 사건 {s['event']} 의 값 {a['name']}", vocab.types.get(a["type"]),
-                  interval(a["expr"], inner, vocab), a)
+                  interval(a["expr"], inner, vocab), a, grid(a["expr"], inner, vocab))
         d = vocab.events.get(s["event"]) or {}
         eff = d.get("effect")
         if r["guard"] is not None or not eff or not eff.get("kind"):
@@ -720,11 +918,17 @@ def row_basis(vocab, feat, r, verdict=None):
         eenv.update({x["name"]: (VALUE_OF, x["type"]) for x in d.get("values", [])})
         rng = new_range((ty.lo, ty.hi) if ty else None, "+" if eff["sign"] > 0 else "-",
                         interval(eff["amount"], eenv, vocab))
-        ok = ty is None or (rng is not None and ty.lo <= rng[0] and rng[1] <= ty.hi)
-        verdict[("effect", s["event"])] = verdict.get(("effect", s["event"]), True) and ok
-        if ok:
+        g = gcd(type_grid(ty), grid(eff["amount"], eenv, vocab))
+        bad = fits(ty, rng, g)
+        verdict[("effect", s["event"])] = verdict.get(("effect", s["event"]), True) and bad is None
+        if bad is None:
             continue
         shown = f"{rng[0]}~{rng[1]}" if rng else part("no-basis", "unknown-range")
+        if bad == "member":
+            out.append(diag("no-basis", at, where=who, reason=part(
+                "no-basis", "effect-any-member", event=s["event"], text=str(eff["text"]), rid=r["id"], type=ty.name,
+                allowed=members_text(ty), range=shown, grid=multiple(g))))
+            continue
         out.append(diag("no-basis", at, where=who, reason=part("no-basis", "effect-any", event=s["event"],
                                                                text=str(eff["text"]), rid=r["id"], type=ty.name,
                                                                lo=ty.lo, hi=ty.hi, range=shown)))

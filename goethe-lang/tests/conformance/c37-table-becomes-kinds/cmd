@@ -1,0 +1,2 @@
+# C-37 라(결정 177): becomes 가 열거 필드와 예·아니오 필드에 담는 새 값은 그 필드의 타입의 값이다(expr-kind 의 update)
+check w/bad.goethe --world w/vending.world

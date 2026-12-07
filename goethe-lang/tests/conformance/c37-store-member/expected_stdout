@@ -1,0 +1,29 @@
+기능 Pay  (어휘 Grid, 범위 grid: 주문 1개, 재고 0종)
+
+[1/4] 닫힘 검사
+  오류  lifecycle #2: does 의 Machine.credit: 새 값이 Won 의 값(0~5000, step 100)이 아닐 수 있는데 since 근거가 없습니다(새 값의 범위 150~150, 150 의 배수)
+  오류  lifecycle #2: 내보내는 사건 Paid 의 값 amount: 새 값이 Won 의 값(0~5000, step 100)이 아닐 수 있는데 since 근거가 없습니다(새 값의 범위 150~150, 150 의 배수)
+  오류  lifecycle #3: 내보내는 사건 Returned 의 값 coin: 새 값이 Coin 의 값(one of 100, 500, 1000)이 아닐 수 있는데 since 근거가 없습니다(새 값의 범위 200~200, 200 의 배수)
+  오류  정의 half: 결과가 Won 의 값(0~5000, step 100)이 아닐 수 있는데 since 근거가 없습니다(식의 범위 150~150, 150 의 배수)
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 31개, 전이 124개를 모두 확인했습니다
+  오류  [lifecycle] 잘 정의되지 않음: Returned 의 coin 의 값 200 이(가) Coin 의 값이 아닙니다(one of 100, 500, 1000)
+        시나리오: Insert(m1, coin: 100) → Refund(m1)
+  오류  [lifecycle] 잘 정의되지 않음: Paid 의 amount 의 값 150 이(가) Won 의 값이 아닙니다(0~5000, step 100)
+        시나리오: Insert(m1, coin: 100) → Insert(m1, coin: 1000) → Insert(m1, coin: 1000) → Insert(m1, coin: 1000)
+  오류  [define half] 정의 half 의 값 150 이(가) Won 의 값이 아닙니다(0~5000, step 100)
+        시나리오: (시작 상태)
+  오류  [lifecycle #2] 공허함: 이 행에 도달하는 시나리오가 없습니다
+  오류  [lifecycle #3] 공허함: 이 행에 도달하는 시나리오가 없습니다
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Insert(m1, coin: 100)
+       ⇒ m1: Idle → Collecting, credit 0 → 100, emits nothing  (lifecycle #1)
+  #4  Refund(m1)
+       ⇒ 무시  (lifecycle #4)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  (없음)
+
+결과: 실패. 위 오류를 해결해야 합니다.

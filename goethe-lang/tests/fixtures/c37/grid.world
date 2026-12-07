@@ -1,0 +1,4 @@
+-- C-37 라(결정 173)의 시험 범위.
+world grid
+  values Coin: 100, 500, 1000
+  machine m1: credit 0

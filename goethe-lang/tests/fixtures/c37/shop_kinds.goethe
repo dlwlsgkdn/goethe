@@ -1,0 +1,42 @@
+feature Kinds                                 uses Shop  grammar: 2
+unapproved
+
+-- C-37 라(결정 174)의 시험 자료. 서로 다른 열거끼리의 equals, is not, is one of 는 새 꼴에서 expr-kind 오류다.
+-- kind 는 Kind(Cash, Card)이고 machine.state 는 생애 주기의 열거(Idle, Collecting)다. 맨 이름은 다른 쪽 열거의 값이어야
+-- 하고(1행, I1, E1), 타입을 아는 양쪽은 값의 모임이 같아야 한다(2행).
+
+assumes
+  none
+
+observes
+  received : Insert, Refund
+  emitted  : nothing
+  state    : Machine.state, Machine.credit
+
+lifecycle Machine.state                       resting: Idle, Collecting
+  | # | in               | on     | when                         | next       | does                     | emits   |
+  | 1 | Idle, Collecting | Insert | kind equals Idle             | Collecting | machine.credit becomes 0 | nothing |
+  | 2 | Idle, Collecting | Insert | kind is not machine.state    | Idle       | machine.credit becomes 0 | nothing |
+  | 3 | Collecting       | Refund | any                          | Idle       | machine.credit becomes 0 | nothing |
+  | 4 | Idle             | Refund | ignored |
+  requires checked
+
+always
+  I1  for every machine in machines: machine.state is one of Idle, Cash
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Insert(m1, coin: 100, kind: Cash)
+      expect: m1.state equals Card

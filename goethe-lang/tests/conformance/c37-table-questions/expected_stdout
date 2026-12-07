@@ -1,13 +1,17 @@
-기능 Vend: 진술을 한 군데씩 바꾼 변이 12개를 만들었습니다.
+기능 Vend: 진술을 한 군데씩 바꾼 변이 16개를 만들었습니다.
 
-검토되지 않은 문장이 기각한 변이 4개  (사람에게 묻지 않습니다)
+검토되지 않은 문장이 기각한 변이 8개  (사람에게 묻지 않습니다)
+  - lifecycle #1 의 does machine.credit: machine.credit 을(를) 바꾸지 않음  ⇒  lifecycle #2 위반
+  - lifecycle #1 의 does machine.credit: increases by → decreases by  ⇒  lifecycle, lifecycle #1, lifecycle #2, lifecycle #3 위반
+  - lifecycle #2 의 does machine.credit: machine.credit 을(를) 바꾸지 않음  ⇒  I1 위반
+  - lifecycle #3 의 does machine.credit: machine.credit 을(를) 바꾸지 않음  ⇒  I1 위반
   - lifecycle #1 의 다음 상태: Collecting → Idle  ⇒  I1 위반
   - lifecycle #1, #2 의 조건: 조건을 뒤집음  ⇒  lifecycle, lifecycle #1, lifecycle #2, lifecycle #3 위반
   - lifecycle #1 의 칸 Idle, Insert: 무시(ignored)로 바꿈  ⇒  lifecycle #2, lifecycle #3 위반
   - lifecycle #1 의 칸 Collecting, Insert: 무시(ignored)로 바꿈  ⇒  lifecycle #2 위반
 
 변이를 하나도 기각하지 못한 문장 1개  (이 범위에서 비활성)
-  주의  I2: 이 범위의 변이 12개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)
+  주의  I2: 이 범위의 변이 16개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)
 
 이 범위에서 원본과 구별되지 않는 변이 2개  (묻지 않습니다)
   - always I1 의 'whenever': whenever A: B → whenever B: A

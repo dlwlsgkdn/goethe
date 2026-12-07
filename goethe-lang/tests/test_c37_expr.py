@@ -739,7 +739,7 @@ class Review(unittest.TestCase):
                              "\nentity Line\n  quantity : Grams\n\nentity Box\n  quantity : Won\n\ndefine change_due")
                 .edit("wallet.goethe", "  weight : Grams", "  weight : Grams\n  lines  : list of Line")
                 .add("wallet.goethe", "\nevent Loaded(machine, line)\n  effect: machine weight increases by line.quantity\n")
-                .add("small.world", "  box line: quantity 1\n")
+                .add("small.world", "  box line: quantity 100\n")
                 .edit("vend.goethe", "emitted  : CreditAdded, CreditCleared", "emitted  : CreditAdded, CreditCleared, Loaded")
                 .edit("vend.goethe", "| Collecting | nothing       |", "| Collecting | Loaded per line |"))
         line.load()
@@ -853,7 +853,8 @@ class Coverage(unittest.TestCase):
                  ("remainder of machine.credit by 3001", "type"),                 # 0~3000
                  ("remainder of machine.credit by 3002", None),                   # 0~3001
                  ("remainder of machine.credit by (machine.price + 2)", None),    # 나누는 수 2~3002 → 0~3001
-                 ("remainder of machine.credit by (machine.price + 1)", "type"),  # 1~3001 → 0~3000
+                 # 1~3001 → 0~3000 이지만 Won 의 step 100 의 눈금 밖일 수 있다(credit 200, price 100 이면 99. 결정 173)
+                 ("remainder of machine.credit by (machine.price + 1)", None),
                  ("larger of (machine.credit + 1) and 0", None),                  # 3001 까지
                  ("smaller of half_credit(machine: machine) and 3000", "type"),   # 정의의 결과는 그 타입 안
                  ("half_credit(machine: machine) + 1", None),                     # Won 의 위 3000 + 1

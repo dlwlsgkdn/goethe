@@ -172,7 +172,7 @@ examples
 
 모든 인스턴스에서 `id`는 그 인스턴스의 이름이다. 위의 경우 말고 범위 파일에 값이 없는 필드는 오류다.
 
-- `lifecycle <엔티티>.<필드>` 머리줄이 생애 주기의 대상을 정한다. 그 필드는 어휘에서 `one of`여야 한다.
+- `lifecycle <엔티티>.<필드>` 머리줄이 생애 주기의 대상을 정한다. 그 필드는 어휘에서 `one of`여야 한다. 새 꼴(`grammar: 2`)에서는 이름 붙은 열거 타입의 필드(`type Phase is one of Idle, Collecting`과 `state : Phase`)도 된다(결정 176).
 - `lifecycle`의 `when` 칸에서는 대상 엔티티의 소문자 이름(`order`, `document`)이 지금 다루는 인스턴스를 가리킨다. `within`에서는 문장에 적은 변수가 가리킨다.
 - `examples`의 `trace`와 `expect`에서는 범위 파일의 인스턴스 이름(`o1` 등)을 그대로 쓴다.
 - `per line`은 대상 엔티티의 목록 필드의 항목마다 하나씩 내보낸다.
@@ -236,7 +236,7 @@ class Service:
         ...
 
     def observe(self):
-        # 대상의 상태 필드와, 사건의 효과가 바꾸는 필드를 "<엔티티>.<필드>" 열쇠로 돌려준다.
+        # 대상의 상태 필드와, 사건의 효과가 바꾸는 필드를 "<엔티티>.<필드>" 열쇠로 돌려준다. 새 꼴의 does 가 바꾸는 열거·예·아니오 필드는 값의 이름("Lit", "yes", "no")으로 돌려준다(결정 177).
         return {"Order.state": {"o1": "Draft"}, "Stock.reserved": {"A": 0}}
 ```
 
