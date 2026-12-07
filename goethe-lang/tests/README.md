@@ -363,7 +363,7 @@ goethe 2 1단계의 넷째 단위(제안 문서 17.2의 라: 할 일 4와 5)입�
 | `c37-table-json-effect-any` | `pick_any.goethe`: 조건 없는 1행이 내보내는 `Reserved`의 효과가 타입으로 확인되지 않음. `no-basis`의 `effect-any`(결정 169)와, 탐색이 실제로 한계를 넘는 `negative-reached` | 칸 수 오류 둘 |
 | `c37-table-json-basis` | `basis_rows.goethe`: 1행의 `increases by coin`에 근거가 없어 `no-basis`의 `row`(새 값의 범위 100~6000), 조건 없는 3행의 `since guard`는 `since-guard`의 `any`(결정 169). 2행의 `since guard`는 탐색이 봄 | 칸 수 오류 셋과 예시 둘 |
 | `c37-table-json-errors` | `bad_rows.goethe`: 7칸 행의 `when`의 `always`(`row-form`), 한 행에서 두 번 갱신한 필드(`row-update`), 내보내는 사건의 없는 인자(`row-emit`), `on` 칸의 사건이 모두 싣지 않는 값(`row-name`), 표가 읽는 값을 빠뜨린 예시의 `trace`(`example-trace`의 `value`). 오류 다섯, 종료 코드 2 | 칸 수 오류 넷과 예시의 `trace`를 읽지 못함 둘 |
-| `c37-table-questions` | 자판기의 `questions`. 7칸 행의 변이 12개(다음 상태, 조건 뒤집기, 칸을 `ignored`로, 내보내는 사건 하나를 뺌 따위)와 판별 질문 6개. 질문의 시나리오와 진술에 받은 사건의 값이 이름으로 적힘. `does`의 변이는 만들지 않음 | 칸 수 오류 셋과 예시 둘 |
+| `c37-table-questions` | 자판기의 `questions`. 변이 12개 가운데 열은 7칸 행의 것(다음 상태, 조건 뒤집기, 칸을 `ignored`로, 내보내는 사건 하나를 뺌 따위)이고 둘은 불변식 `I1`의 `whenever`의 것(원본과 구별되지 않음). 판별 질문 6개는 모두 2행과 3행의 변이. 질문의 시나리오와 진술에 받은 사건의 값이 이름으로 적힘. `does`의 변이는 만들지 않음 | 칸 수 오류 셋과 예시 둘 |
 | `c37-table-audit` | 자판기의 `check` 뒤의 `audit`. 전수 줄의 입력에 "표가 이 값을 읽어 탐색은 값마다 가름"을 적고, `since` 줄에 행이 담는 값마다 근거(`guard`를 탐색으로 확인, 타입으로 확인)를 적음(결정 169). `unapproved`라서 종료 코드 1 | 칸 수 오류 셋과 예시 둘 |
 | `c37-table-json-values-not-yet` | 자판기를 `monitor`로 대조. 표가 받는 사건의 값을 읽거나 내보내는 사건에 값을 싣는 기능은 기록 형식 2판(1단계의 마)이 들어오기 전에는 `monitor`와 `test --impl`이 받지 않음(`values-not-yet`. 글에 받는 `Insert(coin)`과 내보내는 `ChangeGiven(amount)`를 적음), 종료 코드 2 | 칸 수 오류 셋과 예시 둘 |
 
