@@ -1,0 +1,19 @@
+vocabulary Pantry                             owner: human
+-- C-43: 꼴을 건너는 diff 의 옛 꼴. 예시 E1 이 상태 필드의 글자를 돈다(옛 꼴은 예전처럼 돎).
+
+type Qty is integer, at least 0
+
+entity Stock
+  sku      : Sku
+  reserved : Qty
+
+entity Line
+  sku      : Sku
+  quantity : Qty
+
+entity Order
+  lines  : list of Line
+  state  : one of Draft, Placed
+
+event Place(order)
+event Placed(order)

@@ -8,16 +8,19 @@
 고친 오류(가)는 고치기 전의 틀린 판정, Traceback, 틀린 안내가 맞는 판정이나 오류 한 줄이 되는지 본다.
 문법과 의미는 다르게 정하지 않았다. 판정을 바꾼 것은 오류 2(결정 161의 1대로 예·아니오 값의 오른쪽의 yes, no 를
 값으로 읽음), 멈춤 가(새 꼴은 모음이 아닌 것을 도는 식을 읽을 때 막고, 옛 꼴은 예전에 Traceback 이던 것만 오류 한 줄),
-멈춤 다(예전에 Traceback 이던 구현의 출력만 불일치)뿐이고, 오류 6과 7은 안내의 글만 고쳤다. 옛 꼴에서 예전에 멈추지
-않던 입력의 판정은 그대로다(결정 140. PR 앞의 독립 검토가 찾은 것을 시험으로 박음).
+멈춤 다(예전에 Traceback 이던 구현의 출력만 불일치)뿐이다. 오류 6은 안내의 코드와 글과 자리를, 7은 안내의 글만 고쳤다
+(받지 않는 것은 그대로). 옛 꼴에서 예전에 멈추지 않던 입력의 판정은 그대로다(결정 140. PR 앞의 독립 검토와 그 고침의
+검증이 찾은 것을 시험으로 박음).
 문서 시험(다)은 제안 문서와 안내서에 더한 문장을 박는다. 출력째로 지키는 것은 적합성 사례 c43-* 이다.
 """
 import os
 import re
+import shutil
+import tempfile
 import unittest
 
 from tests import conformance
-from tests.test_c42_review_fixes import Copy, DOCS, FIX37, ORDER, codes, errors, one, read
+from tests.test_c42_review_fixes import Copy, DOCS, FIX37, ORDER, cli, codes, errors, one, read
 
 FIX42 = os.path.join(conformance.GOETHE_LANG, "tests", "fixtures", "c42", "yesno")
 FIX43 = os.path.join(conformance.GOETHE_LANG, "tests", "fixtures", "c43")
@@ -250,6 +253,18 @@ class CollectionTest(unittest.TestCase):
         self.assertEqual((d["location"]["section"], d["location"]["statement"], d["location"]["line"]),
                          ("examples", "E1", 65))
 
+    def test_inside_a_define_it_is_at_the_define(self):
+        """예시의 expect 가 부른 어휘의 정의 안에서 모음이 아닌 것을 돌면 자리는 그 정의다(발견 13의 관례, model.place)."""
+        c = (Copy(self, ORDER)
+             .edit("commerce.goethe", "  checkout : Checkout\n", "  checkout : Checkout\n  priority : Count\n")
+             .edit("small.world", "order o1: checkout k1,", "order o1: checkout k1, priority 1,")
+             .edit("small.world", "order o2: checkout k2,", "order o2: checkout k2, priority 1,")
+             .edit("small.world", "order o3: checkout k3,", "order o3: checkout k3, priority 1,")
+             .append("commerce.goethe", "\ndefine has_priority(order) : yes or no\n  is for some x in order.priority: 1 at least 0\n")
+             .edit("place_order.goethe", "      expect: o1.state equals AwaitingPayment\n", "      expect: has_priority(o1)\n"))
+        d = one(self, c.check("place_order.goethe"), "not-collection")
+        self.assertEqual((d["location"]["file"].rsplit("/", 1)[-1], d["location"]["role"]), ("commerce.goethe", "vocabulary"))
+
     def test_entities_still_iterate(self):
         res = self.new_form("  I10 (sum of machine.credit for machine in machines) at most 3000").check("vend.goethe")
         self.assertEqual((res["exit"], codes(res)), (0, []), res["diagnostics"])
@@ -261,6 +276,37 @@ class CollectionTest(unittest.TestCase):
         self.assertEqual(d["message"], "stock.on_hand: 값 3 은(는) 모음이 아니라서 돌 수 없습니다. "
                                        "in 뒤에는 엔티티의 복수형이나 목록 필드를 적습니다")
         self.assertEqual(d["location"]["line"], 43)
+
+
+class DiffReplayTest(unittest.TestCase):
+    """diff 는 이전 진술의 예시를 새 진술의 모형에서 돌린다(PR 앞의 독립 검토의 고침을 검증한 것이 찾음). 모음이 아닌 것을
+    도는 식의 판정은 모형의 꼴을 가리지 않고, 예시의 자리는 check 만 붙인다."""
+
+    def test_an_old_example_on_its_grammar_2_version(self):
+        """옛 꼴의 예시가 상태 필드의 글자를 돌아도(sum of 1 for x in o1.state) grammar: 2 판과의 diff 에서 예전처럼
+        충돌이 없다(결정 140)."""
+        d = tempfile.mkdtemp(prefix="goethe-c43-")
+        self.addCleanup(shutil.rmtree, d, True)
+        shutil.copytree(os.path.join(FIX43, "crossdiff"), os.path.join(d, "x"))
+        res = cli.run(["diff", os.path.join(d, "x", "old", "pick.goethe"), os.path.join(d, "x", "new", "pick.goethe")])
+        self.assertEqual((res["exit"], codes(res), res["conflicts"]), (0, [], []), res["diagnostics"])
+
+    def test_a_number_in_an_old_example_is_a_conflict(self):
+        """이전 예시가 새 진술에서 수를 돌면 다른 평가 오류처럼 충돌이다. 새 파일의 이름에 이전 파일의 줄을 붙인 오류로
+        멈추지 않는다(예전에는 TypeError)."""
+        c = Copy(self, ORDER).append("place_order.goethe", "  E9  trace: Submit(o1), PaymentApproved(o1)\n"
+                                     "      expect: whenever o1.state equals Cancelled: for every line in o1.lines: "
+                                     "for every y in line.quantity: y at least 0\n")
+        res = c.check("place_order.goethe")
+        self.assertEqual((res["exit"], codes(res)), (0, []), res["diagnostics"])
+        row5 = "| 5  | AwaitingPayment | PaymentApproved                                  | always                   | Paid            | OrderConfirmed                           |"
+        assert row5 in read(c.path("place_order.goethe"))
+        c.write("place_order2.goethe", read(c.path("place_order.goethe")).replace(row5, row5.replace(
+            "| Paid            | OrderConfirmed                           |",
+            "| Cancelled       | StockReleased per line                   |")))
+        res = c.run("diff", "place_order.goethe", c.path("place_order2.goethe"))
+        self.assertNotIn("not-collection", codes(res), res["diagnostics"])
+        self.assertIn("E9", [d["params"]["id"] for d in res["conflicts"]], res["diagnostics"])
 
 
 class ImplCompareTest(unittest.TestCase):
@@ -296,6 +342,13 @@ class ImplCompareTest(unittest.TestCase):
         c = Copy(self, ("ring.goethe", "bell.goethe", "bell.world", "bell_list.py"), os.path.join(FIX43, "bell"))
         res = c.run("test", "ring.goethe", "--world", "bell.world", "--impl", "bell_list.py")
         self.assertEqual((res["exit"], codes(res)), (0, []), res["diagnostics"])
+
+    def test_observe_that_does_not_take_in_is_a_mismatch(self):
+        """견줄 것이 없어도 in 을 받지 않는 값(수)은 예전에 TypeError 로 멈췄으므로 불일치다."""
+        c = (Copy(self, ("ring.goethe", "bell.goethe", "bell.world", "bell_list.py"), os.path.join(FIX43, "bell"))
+             .edit("bell_list.py", "        return []\n", "        return 5\n"))
+        res = c.run("test", "ring.goethe", "--world", "bell.world", "--impl", "bell_list.py")
+        self.assertIn("observe() 가 사전이 아닌 값 5 을(를) 돌려줍니다", self.mismatch(res))
 
     def test_the_example_service_still_matches(self):
         res = Copy(self, ORDER + ("order_service.py",)).run("test", "place_order.goethe", "--impl", "order_service.py")

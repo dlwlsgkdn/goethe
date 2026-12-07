@@ -347,18 +347,15 @@ class Model:
         return self.items_of(ev(c[1], env, v), show(c[1]))
 
     def items_of(self, got, text):
-        """sum of, for every, for some 이 도는 값 got(평가 반복 3바퀴의 멈춤 가). 목록이면 그대로다. 새 꼴은 목록이 아니면
-        not-collection 오류다(읽을 때 못 거른 것). 옛 꼴은 판정을 바꾸지 않으므로(결정 140) 예전에 돌던 값(글자를 도는 글,
-        개체의 짝)은 예전처럼 그대로 돌고, 예전에 TypeError 로 멈추던 값(수, 예·아니오 따위 돌 수 없는 값)만 이 오류다."""
-        if isinstance(got, list):
-            return got
-        if self.vocab.grammar != 2:
-            try:
-                iter(got)
-                return got
-            except TypeError:
-                pass
-        raise GoetheError("not-collection", text=text, value=show_value(got))
+        """sum of, for every, for some 이 도는 값 got(평가 반복 3바퀴의 멈춤 가). 예전에 TypeError 로 멈추던 값(수,
+        예·아니오 따위 돌 수 없는 값)만 not-collection 오류 한 줄이고, 그 밖(목록, 글자를 도는 글, 개체의 짝)은 예전처럼
+        그대로 돈다. 판정을 바꾸지 않으려 꼴을 가리지 않는다(결정 140. diff 는 옛 꼴의 예시를 새 꼴의 모형에서도 돌린다).
+        새 꼴은 모음이 아닌 줄 아는 것을 읽을 때 막는다(numeric.Units.collection)."""
+        try:
+            iter(got)
+        except TypeError:
+            raise GoetheError("not-collection", text=text, value=show_value(got))
+        return got
 
     def place(self, err, at):
         """평가 중에 난 오류 err 에 자리 at 을 붙인다. 안쪽(어휘의 정의)에서 이미 파일을 붙였으면 그대로 둔다."""

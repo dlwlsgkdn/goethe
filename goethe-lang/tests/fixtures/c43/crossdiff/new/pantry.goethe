@@ -1,0 +1,19 @@
+vocabulary Pantry                             owner: human  grammar: 2
+-- C-43: 꼴을 건너는 diff 의 같은 기능의 grammar: 2 판. diff 가 옛 꼴의 예시를 이 모형에서 돌린다.
+
+type Qty is integer, between 0 and 9 inclusive
+
+entity Stock
+  sku      : Sku
+  reserved : Qty
+
+entity Line
+  sku      : Sku
+  quantity : Qty
+
+entity Order
+  lines  : list of Line
+  state  : one of Draft, Placed
+
+event Place(order)
+event Placed(order)
