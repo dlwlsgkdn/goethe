@@ -41,10 +41,10 @@
           "sha256": "3a99c18c426f0792f8f2fad8d4d0029398123132d3a7db3e395235dec3e6b169"
         },
         {
-          "bytes": 29487,
-          "file": "goethe_lang/diff.115e4b575e53.py.txt",
+          "bytes": 29700,
+          "file": "goethe_lang/diff.4dfe52388435.py.txt",
           "name": "diff.py",
-          "sha256": "115e4b575e53afc20e7c73ddcec974f373d53ff39bc6cb0512f6409c7e7a81da"
+          "sha256": "4dfe523884359d40ed31879831a246803403872c7abf1f2d206404fe6f1b25e7"
         },
         {
           "bytes": 1749,
@@ -59,10 +59,10 @@
           "sha256": "fdebf148e05cbffd8631ac1e29179186fe468fb84dbac7ee496eb0a8435e65dc"
         },
         {
-          "bytes": 13845,
-          "file": "goethe_lang/explore.1d99e60100ef.py.txt",
+          "bytes": 14075,
+          "file": "goethe_lang/explore.cbccb71f3d84.py.txt",
           "name": "explore.py",
-          "sha256": "1d99e60100ef156b6f4e821ce3e64f8cec4bff3a7f9d5613085456d1a028199b"
+          "sha256": "cbccb71f3d841f91c3325054403f4a7bcd22af4d37f90806e45a9eea7076ea3b"
         },
         {
           "bytes": 23625,
@@ -131,10 +131,10 @@
           "sha256": "8c7aeefdba68642a861f5b658d790d4b3f13d81fcd2af02d6c9a7c4afa403129"
         },
         {
-          "bytes": 88842,
-          "file": "goethe_lang/registry.63f370abf801.py.txt",
+          "bytes": 88836,
+          "file": "goethe_lang/registry.4dfaca372939.py.txt",
           "name": "registry.py",
-          "sha256": "63f370abf801547b96e3a621609e521c51e9552f4b2562f457b4907fad6ebe35"
+          "sha256": "4dfaca3729390e822cd1934515b595f9c7ab40471cddc3a9f4c6a91f88b392d2"
         },
         {
           "bytes": 4745,

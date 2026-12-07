@@ -691,9 +691,9 @@ entry("value-kind", "error", "오류", "{op}: 값 {values} 은(는) 종류가 �
 # C-06: 어휘에서 읽은 엔티티의 평가
 entry("unknown-instance", "error", "오류", "범위에 없는 {kind}: {name}", "world-ref", "eval")
 entry("bad-collection", "error", "오류", "상태로 고를 수 없는 모음: {entity}", "names", "eval")
-# 평가 반복 3바퀴(C-43)의 멈춤 가: 옛 꼴의 식이 돌 수 없는 값(수, 예·아니오 따위)을 돌면 탐색 중에 이 오류 한 줄이다
-# (예전에는 TypeError). 옛 꼴에서 예전에 돌던 값(이름 필드의 글자, 개체 하나)은 판정을 바꾸지 않으려 예전처럼 돈다
-# (결정 140). 새 꼴은 읽을 때 expr-kind 의 collection 으로 막고, 읽을 때 못 거른 것은 목록이 아니면 이 오류다
+# 평가 반복 3바퀴(C-43)의 멈춤 가: 식이 돌 수 없는 값(수, 예·아니오, null 따위)을 돌면 탐색 중에 이 오류 한 줄이다
+# (예전에는 TypeError. model.items_of). 예전에 돌던 값(이름 필드의 글자, 개체 하나)은 판정을 바꾸지 않으려 꼴을
+# 가리지 않고 예전처럼 돈다(결정 140). 새 꼴은 모음이 아닌 줄 아는 것을 읽을 때 expr-kind 의 collection 으로 막는다
 entry("not-collection", "error", "오류", "{text}: 값 {value} 은(는) 모음이 아니라서 돌 수 없습니다. in 뒤에는 엔티티의 "
       "복수형이나 목록 필드를 적습니다", "expr", "eval")
 entry("per-line-list", "error", "오류", "lifecycle #{rid}: {entity} 에 목록 필드가 하나가 아니어서 per line 을 쓸 수 없습니다",
