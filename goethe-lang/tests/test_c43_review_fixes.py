@@ -29,6 +29,9 @@ VEND = ("vend.goethe", "wallet.goethe", "small.world")
 WORD = ("vend_word.goethe", "vending_word.goethe", "vending_word.world")
 ANSWER = "type Answer is one of yes, no\n"
 I9 = "  I9  for every machine in machines: whenever machine.lit equals no: machine.credit equals 0\n      requires checked\n"
+BELL = ("ring.goethe", "bell.goethe", "bell.world", "bell_list.py")
+E9 = ("  E9  trace: Submit(o1), PaymentApproved(o1)\n"
+      "      expect: whenever o1.state equals Cancelled: for every line in o1.lines: for every y in line.quantity: y at least 0\n")
 
 
 def section(text, start, end):
@@ -69,15 +72,18 @@ class YesNoBesideAnswerTest(unittest.TestCase):
         res = c.check("vend_word.goethe", "--world", "vending_word.world")
         self.assertEqual((res["exit"], codes(res)), (0, []), res["diagnostics"])
 
+    def bell(self):
+        """예·아니오 필드를 견주지 않는 새 꼴의 고정 자료(bell)에 Answer 를 더한 사본. 그대로인 동작을 지키는 시험이
+        오류 2의 입력과 섞이지 않아, 고치기 전의 검사기에서도 통과한다."""
+        return Copy(self, BELL, os.path.join(FIX43, "bell")).edit("bell.goethe", "entity Bell\n", ANSWER + "entity Bell\n")
+
     def test_an_answer_typed_sent_value_stays_an_answer(self):
         """열거 타입(Answer)의 사건 값 yes 는 그 열거의 값이다. 예·아니오로 먼저 읽는 것은 예·아니오 타입의 값뿐이다."""
-        c = (Copy(self, WORD, FIX37)
-             .edit("vending_word.goethe", "type Lamp is one of Dark, Lit\n", "type Lamp is one of Dark, Lit\n" + ANSWER)
-             .edit("vending_word.goethe", "event Vended(machine)\n", "event Vended(machine)\nevent Replied(machine, reply: Answer)\n")
-             .edit("vend_word.goethe", "  emitted  : Vended, ChangeGiven\n", "  emitted  : Vended, ChangeGiven, Replied\n")
-             .edit("vend_word.goethe", "machine.lit becomes yes   | nothing                       ",
-                   "machine.lit becomes yes   | Replied(reply: yes)           "))
-        res = c.check("vend_word.goethe", "--world", "vending_word.world")
+        c = (self.bell()
+             .edit("bell.goethe", "event Rang(bell)\n", "event Rang(bell)\nevent Replied(bell, reply: Answer)\n")
+             .edit("ring.goethe", "  emitted  : Rang\n", "  emitted  : Rang, Replied\n")
+             .edit("ring.goethe", "| nothing | Rang()     |", "| nothing | Rang(), Replied(reply: yes) |"))
+        res = c.check("ring.goethe", "--world", "bell.world")
         self.assertEqual((res["exit"], codes(res)), (0, []), res["diagnostics"])
 
     def test_since_on_yes_reads_the_same(self):
@@ -90,25 +96,24 @@ class YesNoBesideAnswerTest(unittest.TestCase):
                 self.assertEqual((res["exit"], codes(res)), (0, []), res["diagnostics"])
 
     def test_a_bound_variable_named_yes_stays_a_variable(self):
-        """묶인 변수 yes 는 변수다. 개체에 묶였으므로 machine.lit equals yes 는 예·아니오 값과 개체를 견주는 expr-kind 다."""
-        c = self.base().edit("vend.goethe", I9, I9 + "  I10 for every machine in machines: for every yes in machines: "
-                             "machine.lit equals yes\n      requires checked\n")
+        """묶인 변수 yes 는 변수다. 개체에 묶였으므로 machine.lit equals yes 는 예·아니오 값과 개체를 견주는 expr-kind 다.
+        (Answer 가 없는 밑 폴더라 고치기 전의 검사기에서도 같다. 예·아니오 값으로 먼저 읽는 것이 묶인 이름을 넘지 않음)"""
+        c = Copy(self, VEND, FIX42).edit("vend.goethe", I9, I9 + "  I10 for every machine in machines: for every yes in machines: "
+                                         "machine.lit equals yes\n      requires checked\n")
         d = one(self, c.check("vend.goethe"), "expr-kind")
         self.assertIn("machine.lit equals yes", d["message"])
         self.assertEqual(d["location"]["line"], 39)
 
     def test_an_answer_value_is_still_an_answer(self):
-        """열거 타입의 자리(Answer 필드의 오른쪽)의 yes 는 지금처럼 그 열거의 값이다."""
-        c = (self.base().edit("wallet.goethe", "  lit    : yes or no\n", "  lit    : yes or no\n  reply  : Answer\n")
-             .edit("small.world", "lit yes", "lit yes, reply no")
-             .append("vend.goethe", ""))
-        c.edit("vend.goethe", "  I9  for every machine in machines: whenever machine.lit equals no: machine.credit equals 0\n",
-               "  I9  for every machine in machines: whenever machine.lit equals no: machine.credit equals 0\n"
-               "      requires checked\n  I10 for every machine in machines: machine.reply equals no\n")
-        res = c.check("vend.goethe")
+        """열거 타입의 자리(Answer 필드의 오른쪽)의 no 는 지금처럼 그 열거의 값이다."""
+        c = (self.bell().edit("bell.goethe", "  rung : yes or no\n", "  rung : yes or no\n  reply : Answer\n")
+             .edit("bell.world", "rung no", "rung no, reply no")
+             .edit("ring.goethe", "always\n  none\n",
+                   "always\n  I1  for every bell in bells: bell.reply equals no\n      requires checked\n"))
+        res = c.check("ring.goethe", "--world", "bell.world")
         self.assertEqual((res["exit"], codes(res)), (0, []), res["diagnostics"])
-        c.edit("vend.goethe", "machine.reply equals no\n", "machine.reply equals Maybe\n")
-        self.assertEqual(codes(c.check("vend.goethe")), ["unknown-name"])
+        c.edit("ring.goethe", "bell.reply equals no\n", "bell.reply equals Maybe\n")
+        self.assertEqual(codes(c.check("ring.goethe", "--world", "bell.world")), ["unknown-name"])
 
     def test_names_called_yes_stay_blocked(self):
         """결정 186: 인스턴스 이름 yes, no 와 매개변수 없는 정의의 이름 yes, no 는 그대로 막는다."""
@@ -151,6 +156,15 @@ class EmittedNoneTest(unittest.TestCase):
     def test_old_form(self):
         c = Copy(self, ORDER).edit("place_order.goethe", "  emitted  :", "  emitted  : none,")
         self.assertIn("emitted-none", codes(c.check("place_order.goethe")))
+
+    def test_old_form_none_in_an_emits_cell_is_as_before(self):
+        """옛 꼴은 emits 칸의 none 을 받으므로, 그 none 을 내보내는 행이 있으면 emitted 의 none 은 예전처럼 쓰인 것이다
+        (결정 140. 고치기 전에도 통과)."""
+        row3 = "| Cancelled       | nothing                                  |"
+        c = (Copy(self, ORDER).edit("place_order.goethe", "  emitted  :", "  emitted  : none,")
+             .edit("place_order.goethe", row3, row3.replace("| nothing ", "| none    ")))
+        res = c.check("place_order.goethe")
+        self.assertEqual((res["exit"], codes(res)), (0, []), res["diagnostics"])
 
 
 class WheneverAndTest(unittest.TestCase):
@@ -223,6 +237,10 @@ class CollectionTest(unittest.TestCase):
         new.edit("pick_table.goethe", "lines of stocks", "lines of orders")
         res = new.check("pick_table.goethe", "--world", "pantry.world")
         self.assertEqual((res["exit"], codes(res)), (0, []), res["diagnostics"])
+        new.edit("pick_table.goethe", "lines of orders", "lines of order.picked") \
+           .edit("pick_table.goethe", "  I2  (sum of 1", "  I2  for every order in orders: (sum of 1")
+        d = one(self, new.check("pick_table.goethe", "--world", "pantry.world"), "expr-kind")
+        self.assertIn("order.picked 은(는) 모음이 아닙니다", d["message"])
         old = (self.old_form("lines of stocks")
                .edit("commerce.goethe", "  max_per_line : Count\n", "  max_per_line : Count\n  lines        : Count\n")
                .edit("small.world", "stock A: on_hand 3,", "stock A: on_hand 3, lines 4,")
@@ -249,9 +267,10 @@ class CollectionTest(unittest.TestCase):
                    "      expect: 0 at most sum of 1 for x in o1.priority\n"))
         d = one(self, c.check("place_order.goethe"), "not-collection")
         self.assertIn("o1.priority: 값 1 은(는) 모음이 아니라서 돌 수 없습니다", d["message"])
-        # 자리는 example-conflict 처럼 그 예시의 줄(E1 의 trace 줄)이다
-        self.assertEqual((d["location"]["section"], d["location"]["statement"], d["location"]["line"]),
-                         ("examples", "E1", 65))
+        # 자리는 example-conflict 처럼 그 기능 파일의 그 예시의 줄(E1 의 trace 줄)이다
+        at = d["location"]
+        self.assertEqual((os.path.basename(at["file"]), at["role"], at["line"], at.get("section"), at.get("statement")),
+                         ("place_order.goethe", "feature", 65, "examples", "E1"))
 
     def test_inside_a_define_it_is_at_the_define(self):
         """예시의 expect 가 부른 어휘의 정의 안에서 모음이 아닌 것을 돌면 자리는 그 정의다(발견 13의 관례, model.place)."""
@@ -263,7 +282,10 @@ class CollectionTest(unittest.TestCase):
              .append("commerce.goethe", "\ndefine has_priority(order) : yes or no\n  is for some x in order.priority: 1 at least 0\n")
              .edit("place_order.goethe", "      expect: o1.state equals AwaitingPayment\n", "      expect: has_priority(o1)\n"))
         d = one(self, c.check("place_order.goethe"), "not-collection")
-        self.assertEqual((d["location"]["file"].rsplit("/", 1)[-1], d["location"]["role"]), ("commerce.goethe", "vocabulary"))
+        line = read(c.path("commerce.goethe")).splitlines().index("define has_priority(order) : yes or no") + 1
+        at = d["location"]
+        self.assertEqual((os.path.basename(at["file"]), at["role"], at["line"], at.get("section"), at.get("statement")),
+                         ("commerce.goethe", "vocabulary", line, None, None))
 
     def test_entities_still_iterate(self):
         res = self.new_form("  I10 (sum of machine.credit for machine in machines) at most 3000").check("vend.goethe")
@@ -280,7 +302,8 @@ class CollectionTest(unittest.TestCase):
 
 class DiffReplayTest(unittest.TestCase):
     """diff 는 이전 진술의 예시를 새 진술의 모형에서 돌린다(PR 앞의 독립 검토의 고침을 검증한 것이 찾음). 모음이 아닌 것을
-    도는 식의 판정은 모형의 꼴을 가리지 않고, 예시의 자리는 check 만 붙인다."""
+    도는 식의 판정은 모형의 꼴을 가리지 않는다. 예시의 자리는 예시를 그 진술의 모형에서 돌리는 check 와 diff 의 자체
+    검사만 붙이고, diff 의 다시 돌리기와 questions 는 다른 평가 오류처럼 거짓이다."""
 
     def test_an_old_example_on_its_grammar_2_version(self):
         """옛 꼴의 예시가 상태 필드의 글자를 돌아도(sum of 1 for x in o1.state) grammar: 2 판과의 diff 에서 예전처럼
@@ -294,9 +317,7 @@ class DiffReplayTest(unittest.TestCase):
     def test_a_number_in_an_old_example_is_a_conflict(self):
         """이전 예시가 새 진술에서 수를 돌면 다른 평가 오류처럼 충돌이다. 새 파일의 이름에 이전 파일의 줄을 붙인 오류로
         멈추지 않는다(예전에는 TypeError)."""
-        c = Copy(self, ORDER).append("place_order.goethe", "  E9  trace: Submit(o1), PaymentApproved(o1)\n"
-                                     "      expect: whenever o1.state equals Cancelled: for every line in o1.lines: "
-                                     "for every y in line.quantity: y at least 0\n")
+        c = Copy(self, ORDER).append("place_order.goethe", E9)
         res = c.check("place_order.goethe")
         self.assertEqual((res["exit"], codes(res)), (0, []), res["diagnostics"])
         row5 = "| 5  | AwaitingPayment | PaymentApproved                                  | always                   | Paid            | OrderConfirmed                           |"
@@ -307,6 +328,29 @@ class DiffReplayTest(unittest.TestCase):
         res = c.run("diff", "place_order.goethe", c.path("place_order2.goethe"))
         self.assertNotIn("not-collection", codes(res), res["diagnostics"])
         self.assertIn("E9", [d["params"]["id"] for d in res["conflicts"]], res["diagnostics"])
+
+    def test_its_own_example_is_one_line_as_in_check(self):
+        """diff 의 자체 검사는 그 진술의 예시를 그 진술의 모형에서 돌리므로 check 와 같이 그 예시 자리의 오류 한 줄이다
+        (충돌이 아님. 예전에는 TypeError)."""
+        c = Copy(self, ORDER)
+        c.write("new.goethe", read(c.path("place_order.goethe")) + "  E3  trace: Submit(o1)\n"
+                "      expect: for every s in stocks: (sum of 1 for y in s.on_hand) at least 0\n")
+        line = read(c.path("new.goethe")).splitlines().index("  E3  trace: Submit(o1)") + 1
+        for res in (c.check("new.goethe"), c.run("diff", "place_order.goethe", c.path("new.goethe"))):
+            with self.subTest(command=res["command"]):
+                d = one(self, res, "not-collection")
+                at = d["location"]
+                self.assertEqual((os.path.basename(at["file"]), at["line"], at.get("statement")), ("new.goethe", line, "E3"))
+                self.assertNotIn("example-conflict", codes(res))
+
+    def test_questions_counts_it_as_false(self):
+        """questions 는 예시를 변이의 모형에서 돌린다. 변이가 그 식을 처음 평가하게 할 수 있으므로(E9 의 whenever 를
+        뒤집은 변이) 다른 평가 오류처럼 그 예시가 거짓이고, 자기 모형에서 통과하는 예시로 멈추지 않는다(예전에는 TypeError)."""
+        c = Copy(self, ORDER).append("place_order.goethe", E9)
+        res = c.run("questions", "place_order.goethe")
+        self.assertEqual(res["exit"], 0, res["diagnostics"])
+        self.assertNotIn("not-collection", codes(res))
+        self.assertIn("E9", [e for x in res["answered"] for e in x["examples"]])
 
 
 class ImplCompareTest(unittest.TestCase):
@@ -349,6 +393,49 @@ class ImplCompareTest(unittest.TestCase):
              .edit("bell_list.py", "        return []\n", "        return 5\n"))
         res = c.run("test", "ring.goethe", "--world", "bell.world", "--impl", "bell_list.py")
         self.assertIn("observe() 가 사전이 아닌 값 5 을(를) 돌려줍니다", self.mismatch(res))
+
+    def bell(self):
+        return Copy(self, BELL, os.path.join(FIX43, "bell"))
+
+    def test_observe_when_a_field_changes(self):
+        """상태 필드가 없어도 바뀌는 필드가 있으면 견줄 것이 있어, 빈 목록의 observe() 는 불일치다(예전에는 AttributeError)."""
+        c = (self.bell().edit("bell.goethe", "  rung : yes or no\n", "  rung : yes or no (changes)\n")
+             .edit("ring.goethe", "| 1 | Ring | any  | nothing | Rang()     |", "| 1 | Ring | any  | bell.rung becomes yes | Rang() |"))
+        res = c.run("test", "ring.goethe", "--world", "bell.world", "--impl", "bell_list.py")
+        self.assertIn("observe() 가 사전이 아닌 값 [] 을(를) 돌려줍니다", self.mismatch(res))
+
+    def test_observe_with_a_state_field(self):
+        """바뀌는 필드가 없어도 상태 필드가 있으면 견줄 것이 있어, 빈 목록의 observe() 는 불일치다(예전에는 AttributeError)."""
+        c = (Copy(self, EmittedNoneTest.QUIET, os.path.join(FIX43, "quiet"))
+             .edit("toggle.goethe", "  emitted  : none\n", "")
+             .write("lamp_list.py", "class Service:\n    def __init__(self, world):\n        pass\n\n"
+                    "    def handle(self, event, i):\n        return []\n\n    def observe(self):\n        return []\n"))
+        res = c.run("test", "toggle.goethe", "--world", "lamp.world", "--impl", "lamp_list.py")
+        self.assertIn("observe() 가 사전이 아닌 값 [] 을(를) 돌려줍니다", self.mismatch(res))
+
+    def test_observe_whose_list_holds_the_key(self):
+        """견줄 것이 없어도 'order_state' 를 담은 목록은 예전에 obs["order_state"] 의 TypeError 로 멈췄으므로 불일치다."""
+        c = self.bell().edit("bell_list.py", "        return []\n", '        return ["order_state"]\n')
+        res = c.run("test", "ring.goethe", "--world", "bell.world", "--impl", "bell_list.py")
+        self.assertIn('observe() 가 사전이 아닌 값 ["order_state"] 을(를) 돌려줍니다', self.mismatch(res))
+
+    def service(self, old, new):
+        """예시 구현(order_service.py)의 한 줄을 바꾼 사본으로 test --impl 을 돌린다."""
+        c = Copy(self, ORDER + ("order_service.py",)).edit("order_service.py", old, new)
+        return c.run("test", "place_order.goethe", "--impl", "order_service.py")
+
+    def test_a_dict_or_nested_list_value(self):
+        """사건의 값에 사전이나 목록 안의 목록을 실어도 멈추지 않고 불일치다(예전에는 TypeError)."""
+        reserve = '            out.append(("StockReserved", oid, sku, qty))\n'
+        for value, text in (('{"q": qty}', "StockReserved(o1, A, {'q': 2})"), ("[[qty]]", "StockReserved(o1, A, [[2]])")):
+            with self.subTest(value=value):
+                res = self.service(reserve, reserve.replace("qty))", value + "))"))
+                self.assertIn(text, self.mismatch(res))
+
+    def test_a_dict_event_is_as_before(self):
+        """사전으로 내보낸 사건은 예전처럼 열쇠로 나눈다. 열쇠가 사건을 적으면 예전처럼 맞음이다(고치기 전에도 통과)."""
+        res = self.service('        out.append(("PaymentRequested", oid))\n', '        out.append({"PaymentRequested": 0, oid: 0})\n')
+        self.assertEqual((res["exit"], codes(res)), (0, []), res["diagnostics"])
 
     def test_the_example_service_still_matches(self):
         res = Copy(self, ORDER + ("order_service.py",)).run("test", "place_order.goethe", "--impl", "order_service.py")

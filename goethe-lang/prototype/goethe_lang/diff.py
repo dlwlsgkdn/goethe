@@ -284,7 +284,8 @@ def self_check(vocab, feat, world, max_states, skip=()):
     probs += exploration_problems(model, explore(model, max_states))
     fpath = rel(feat.path)
     for ex in feat.examples:
-        if example_key(ex) not in skip and not run_example(model, ex):
+        # 그 진술의 예시를 그 진술의 모형에서 돌리므로 check 처럼 예시의 자리를 넘긴다(모음이 아닌 것을 도는 식은 오류 한 줄)
+        if example_key(ex) not in skip and not run_example(model, ex, where={"file": fpath, "role": "feature"}):
             probs.append(diag("example-conflict", {"file": fpath, "role": "feature", "section": "examples",
                                                    "statement": ex["id"], "line": ex.get("line")},
                               trace=ex["trace"], id=ex["id"], trace_text=fmt_trace(ex["trace"]),

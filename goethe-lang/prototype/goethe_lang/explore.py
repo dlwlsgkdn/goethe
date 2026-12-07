@@ -171,10 +171,12 @@ def beyond_bounds(model, st, rep, tr):
 
 def run_example(model, ex, where=None):
     """예시 ex 의 걸음을 돌리고 expect 의 참거짓을 돌려준다. 평가 오류는 False(충돌)다. where 는 그 예시가 적힌 기능의
-    자리(check 가 넘김. 예시와 모형이 같은 파일)다. 그때 모음이 아닌 것을 도는 식(not-collection)은 식을 잘못 쓴 것이라
-    사람이 답한 예시와의 충돌이 아니므로, 그 예시의 자리를 붙여 오류 한 줄로 낸다(평가 반복 3바퀴의 멈춤 가. 예전에는
-    TypeError 로 멈췄다). 어휘의 정의 안에서 났으면 정의의 자리 그대로다(model.place). where 가 없는 diff 와 questions 는
-    이전 예시를 다른 진술의 모형에서 돌리므로 다른 평가 오류처럼 False 다."""
+    자리다. 예시를 그 진술의 모형에서 돌리는 check 와 diff 의 자체 검사가 넘긴다. 그때 모음이 아닌 것을 도는
+    식(not-collection)은 식을 잘못 쓴 것이라 사람이 답한 예시와의 충돌이 아니므로, 그 예시의 자리를 붙여 오류 한 줄로
+    낸다(평가 반복 3바퀴의 멈춤 가. 예전에는 TypeError 로 멈췄다). 어휘의 정의 안에서 났으면 정의의 자리 그대로다
+    (model.place). diff 가 이전 예시를 새 진술의 모형에서 다시 돌릴 때와 questions 가 예시를 변이의 모형에서 돌릴 때는
+    where 가 없어 다른 평가 오류처럼 False 다. 그 모형이 그 식을 처음 평가하게 할 수 있어, 자기 모형에서는 통과하는
+    예시로 멈추지 않는다."""
     st = model.initial()
     for item in ex["trace"]:
         st = safe_step(model, st, item[0], item[1], args_of(item)).st
