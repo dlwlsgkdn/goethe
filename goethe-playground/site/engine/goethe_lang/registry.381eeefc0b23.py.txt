@@ -345,7 +345,10 @@ entry("expr-syntax", "error", "오류", "식을 해석하지 못했습니다 ({r
              # C-37 다(결정 149): 숫자에 붙여 쓴 '-' 는 음수 리터럴이고 뺄셈은 양쪽을 띄운 '-' 만이다
              "minus": "'-' 는 양쪽을 띄운 뺄셈(a - 1)이거나 숫자에 붙인 음수(-1)임. 한쪽만 붙인 '-' 는 쓰지 않음",
              # C-37 라(결정 175): is one of 의 목록
-             "oneof-values": "is one of 의 값은 모두 이름이거나 모두 정수 리터럴임. 둘을 섞거나 식을 쓰지 않음"})
+             "oneof-values": "is one of 의 값은 모두 이름이거나 모두 정수 리터럴임. 둘을 섞거나 식을 쓰지 않음",
+             # 평가 반복 3바퀴(C-43)의 오류 7: whenever 의 조건과 결과는 한 칸이다(부록의 pitem)
+             "whenever-and": "whenever 의 조건과 결과는 각각 한 칸임. and 로 이은 조건은 괄호를 한 겹 더 둘러 "
+                             "'whenever ((A) and (B)): C' 나 'whenever A: ((B) and (C))' 로 씀"})
 entry("construct-place", "error", "오류",
       "{construct} 은(는) {place} 에 쓸 수 없습니다. 쓸 수 있는 자리는 always 문장, within 문장의 조건, "
       "examples 의 expect 입니다", "construct-place", "syntax",
@@ -493,6 +496,10 @@ entry("expr-kind", "error", "오류", "식의 종류가 맞지 않습니다: {re
              "argument": "{name} 의 인자 {param} 에 {text} 을(를) 줍니다. 이 매개변수에는 {entity} 개체를 씁니다",
              "key": "{text} 은(는) 조회(<엔티티> of …)의 열쇠가 될 수 없습니다. 열쇠에는 조건이 아닌 값을 씁니다",
              "count": "{text} 은(는) count of 의 사건 인자가 될 수 없습니다. 사건이 가리키는 개체를 씁니다",
+             # 평가 반복 3바퀴(C-43)의 멈춤 가: 식의 sum of, for every, for some 이 모음이 아닌 것을 돎
+             "collection": "{text} 은(는) 모음이 아닙니다. sum of, for every, for some 의 in 뒤에는 '<엔티티의 복수형>', "
+                           "'<엔티티의 복수형> in <상태>', '<개체>.<목록 필드>', '<목록 필드> of <모음>' 가운데 하나를 "
+                           "적습니다",
              "oneof": "{text} 은(는) 열거 값이 아닙니다. is one of 뒤의 이름은 열거 값과 견주고, 수와 견줄 때는 정수 "
                       "리터럴을 씁니다",
              # C-37 라(결정 175): 수 리터럴의 is one of
@@ -684,6 +691,10 @@ entry("value-kind", "error", "오류", "{op}: 값 {values} 은(는) 종류가 �
 # C-06: 어휘에서 읽은 엔티티의 평가
 entry("unknown-instance", "error", "오류", "범위에 없는 {kind}: {name}", "world-ref", "eval")
 entry("bad-collection", "error", "오류", "상태로 고를 수 없는 모음: {entity}", "names", "eval")
+# 평가 반복 3바퀴(C-43)의 멈춤 가: 옛 꼴의 식이 모음이 아닌 것(수 필드, 개체 하나)을 돌면 탐색 중에 이 오류 한 줄이다
+# (예전에는 TypeError 로 멈추거나 개체의 이름 글자를 돌았다). 새 꼴은 읽을 때 expr-kind 의 collection 으로 막는다
+entry("not-collection", "error", "오류", "{text}: 값 {value} 은(는) 모음이 아니라서 돌 수 없습니다. in 뒤에는 엔티티의 "
+      "복수형이나 목록 필드를 적습니다", "expr", "eval")
 entry("per-line-list", "error", "오류", "lifecycle #{rid}: {entity} 에 목록 필드가 하나가 아니어서 per line 을 쓸 수 없습니다",
       "human-file", "eval")
 
@@ -702,6 +713,9 @@ entry("overlap", "error", "오류", "겹침: {state} × {event} 에 행이 여�
 entry("guard-pair", "error", "오류",
       "조건 확인 필요: {state} × {event} 의 조건들이 서로 배타적이고 전체를 덮는지 구문만으로는 알 수 없습니다", "guard")
 entry("unused-emitted", "error", "오류", "observes 의 송신 사건 {event} 을(를) 내보내는 행이 없습니다", "references")
+# 평가 반복 3바퀴(C-43)의 오류 6: emitted 에 적은 none, nothing 은 사건 이름이 아니다. 받게 하지 않고 줄을 빼라고 알린다
+entry("emitted-none", "error", "오류", "observes 의 emitted 에 적은 {word} 은(는) 사건 이름이 아닙니다. 내보내는 사건이 "
+      "없으면 emitted 줄을 뺍니다", "form")
 entry("no-if-broken", "error", "오류", "{what} {id}: 깨졌을 때의 동작(if broken)이 없습니다", "if-broken",
       parts={"assumption": "가정", "timer": "타이머"})
 entry("no-exit", "error", "오류", "머물 수 있다고 선언하지 않은 상태 {states} 에 타이머와 within 문장이 없습니다", "no-exit")
@@ -798,7 +812,10 @@ entry("test-mismatch", "error", "불일치", "불일치 발견  (가장 짧은 �
       parts={"emits": "emits {emits}", "state": "사건은 같지만 상태가 다릅니다: 주문 {orders}, 예약 {reserved}",
              "fields": "사건은 같지만 상태가 다릅니다: {fields}",   # fields: C-06 의 새 꼴 구현
              # C-20 비교(발견 7): 구현은 별도 프로세스에서 돈다. 사건을 처리하다 예외를 내거나 프로세스가 끝난 경우
-             "raised": "예외 {exception}: {detail}", "exited": "구현의 프로세스가 끝났습니다 (종료 코드 {status})"})
+             "raised": "예외 {exception}: {detail}", "exited": "구현의 프로세스가 끝났습니다 (종료 코드 {status})",
+             # 평가 반복 3바퀴(C-43)의 멈춤 다의 이웃: observe() 가 사전이 아닌 값을 돌려줌(예전에는 AttributeError)
+             "observe": "사건은 같지만 observe() 가 사전이 아닌 값 {value} 을(를) 돌려줍니다. 관찰하는 상태는 "
+                        "'<엔티티>.<필드>' 를 열쇠로 하는 사전으로 돌려줍니다"})
 # C-20 비교(발견 7): 구현은 별도 프로세스와 임시 폴더에서 시간 제한을 두고 돈다(작업 문서 §2의 9)
 entry("impl-load", "error", "오류", "구현 {path} 을(를) 불러오지 못했습니다: {detail}", "impl-run", "eval")
 entry("impl-process", "error", "오류", "구현을 돌릴 별도 프로세스를 띄우지 못했습니다: {detail}", "impl-run", "eval")

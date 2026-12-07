@@ -1438,6 +1438,7 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
                     f.received = vals
                 elif key.strip() == "emitted":
                     f.emitted = vals
+                    f.emitted_line = l.no
                 elif key.strip() == "state":
                     f.observed_state = vals
 
