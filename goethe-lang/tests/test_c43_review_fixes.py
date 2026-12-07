@@ -311,7 +311,9 @@ class DiffReplayTest(unittest.TestCase):
         d = tempfile.mkdtemp(prefix="goethe-c43-")
         self.addCleanup(shutil.rmtree, d, True)
         shutil.copytree(os.path.join(FIX43, "crossdiff"), os.path.join(d, "x"))
-        res = cli.run(["diff", os.path.join(d, "x", "old", "pick.goethe"), os.path.join(d, "x", "new", "pick.goethe")])
+        # 범위의 이름이 small.world 가 아니라서 기본 범위로 읽히지 않는다(조판 시험이 저장소의 진술을 기본 범위로 읽음)
+        res = cli.run(["diff", os.path.join(d, "x", "old", "pick.goethe"), os.path.join(d, "x", "new", "pick.goethe"),
+                       "--world", os.path.join(d, "x", "new", "pantry.world")])
         self.assertEqual((res["exit"], codes(res), res["conflicts"]), (0, [], []), res["diagnostics"])
 
     def test_a_number_in_an_old_example_is_a_conflict(self):
