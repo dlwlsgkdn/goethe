@@ -35,11 +35,14 @@ def describe(m, pre, r, o):
         return f"무시{(' (emits ' + fmt_ems(r.em) + ')') if r.em else ''}  ({table} #{r.row}{kept})"
     t = getattr(m, "by_id", {}).get(r.row) if r.kind == "transition" else None
     if t is not None and t.form == 2:
-        # 새 꼴의 행(C-37 라): does 가 바꾼 필드마다 이전 값 → 새 값. reactions 표에는 상태가 없다
+        # 새 꼴의 행(C-37 라): does 가 바꾼 필드마다 이전 값 → 새 값. 내보낸 사건의 어휘 효과가 대상 자신의 필드를 바꾸면
+        # 그 필드도 적는다(독립 검토. 8절의 "바뀐 필드마다"). reactions 표에는 상태가 없다
         me = m.ref(o)
         parts = [] if table == "reactions" else [f"{m.ostate(pre, o)} → {m.ostate(r.st, o)}"]
-        parts += [f"{u.field} {m.field(pre, me, u.field)} → {m.field(r.st, me, u.field)}"
-                  for u in t.updates if u.via is None]
+        fields = [u.field for u in t.updates if u.via is None]
+        fields += [u.field for u in t.updates if u.via is not None and u.entity == m.subject
+                   and m.field(pre, me, u.field) != m.field(r.st, me, u.field)]
+        parts += [f"{f} {m.field(pre, me, f)} → {m.field(r.st, me, f)}" for f in dict.fromkeys(fields)]
         parts.append(f"emits {fmt_ems(r.em)}")
         return f"{o}: {', '.join(parts)}  ({table} #{r.row}{kept})"
     if r.kind == "transition":

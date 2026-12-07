@@ -1034,11 +1034,17 @@ def bind_subject(vocab, feat):
         if not eff:
             continue
         with errs.item():
-            binds = {vocab.subject_var: vocab.subject, "line": elem}
-            if d["params"]:
-                binds[d["params"][0]] = vocab.subject
-            if len(d["params"]) > 1:
-                binds[d["params"][1]] = elem
+            if getattr(feat, "new_table", False):
+                # 새 꼴의 표는 내보내는 사건의 엔티티 인자를 이름으로 묶는다(결정 113). 효과의 인자도 이름이 가리키는
+                # 엔티티다(독립 검토. 예전에는 차례로 묶어 'Noted(stock)' 의 stock 이 대상이 되었다)
+                binds = {vocab.subject_var: vocab.subject}
+                binds.update({p: vocab.names.lookups.get(p) for p in d["params"]})
+            else:   # 6칸 행의 걸음(core.expand_emit)은 차례로 묶는다: 첫 인자는 대상, 줄마다면 둘째 인자와 line 은 그 줄
+                binds = {vocab.subject_var: vocab.subject, "line": elem}
+                if d["params"]:
+                    binds[d["params"][0]] = vocab.subject
+                if len(d["params"]) > 1:
+                    binds[d["params"][1]] = elem
             kind = target_kind(eff["target"], binds, vocab)
             sp = vocab.entities[kind].spec(eff["field"]) if kind else None
             at = dict(vat, line=getattr(eff["text"], "no", None))
@@ -1519,7 +1525,9 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
                 for item in items:     # 읽지 못하는 항목을 말없이 버리지 않는다
                     from .table import parse_trace_item
                     got = parse_trace_item(item)
-                    why = "form" if got is None else "old-table" if got[2] and not f.new_table else None
+                    # 6칸 행의 기능에서는 읽지 못한 항목도 그 기능이 받는 꼴(값이 없는 꼴)만 알린다(독립 검토)
+                    why = (("old-table" if not f.new_table else "form") if got is None
+                           else "old-table" if got[2] and not f.new_table else None)
                     if why:     # 값을 싣는 꼴은 7칸 행의 표와 reactions 표에서만 받는다(C-37 라)
                         raise GoetheError("example-trace", stmt_at(s, "examples"), id=s["id"], item=item,
                                           reason=part("example-trace", why))

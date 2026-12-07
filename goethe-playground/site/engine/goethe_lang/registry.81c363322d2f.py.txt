@@ -326,7 +326,8 @@ entry("example-trace", "error", "오류", "{id}: trace 의 {item} 을(를) 읽�
              "old-table": "trace 는 '<사건>(<인스턴스>)' 를 쉼표로 잇습니다. 사건의 값을 싣는 꼴 "
                           "'<사건>(<인스턴스>, <이름>: <값>)' 은 7칸 행의 표와 reactions 표에서만 받습니다",
              "value": "받는 사건 {event} 의 값은 선언된 이름으로 적고 그 타입의 값이어야 하며, 표가 읽는 값({names})은 "
-                      "빠뜨리지 않습니다"})
+                      "빠뜨리지 않습니다",
+             "twice": "값 {name} 을(를) 두 번 적었습니다. 한 걸음의 값은 이름마다 하나입니다"})
 entry("policy-unsupported", "error", "오류",
       "policy 결정표는 아직 지원하지 않습니다. 지금은 none 이라고만 적을 수 있습니다.", "policy", "syntax")
 entry("expr-syntax", "error", "오류", "식을 해석하지 못했습니다 ({reason}): {text!r}, 토큰 {pos}", "expr", "syntax",
@@ -612,7 +613,9 @@ entry("row-name", "error", "오류", "{place}: {reason}", "names", "syntax",
       parts={"unbound": "이름 {name} 은(는) 이 행에서 묶이지 않습니다. 행에서 쓰는 이름은 대상({var}), on 칸의 사건이 모두 "
                         "싣는 값({values}), for every 의 변수, 열거 값, 매개변수 없는 정의입니다(결정 113)",
              "common": "이름 {name} 은(는) on 칸의 사건 가운데 {events} 이(가) 같은 이름과 같은 타입으로 싣지 않습니다. on 칸에 "
-                       "사건이 여럿이면 모든 사건이 싣는 값만 씁니다(결정 113)"})
+                       "사건이 여럿이면 모든 사건이 싣는 값만 씁니다(결정 113)",
+             "shadow": "for every 의 변수 {name} 은(는) 이 행에서 이미 묶인 이름(대상이나 받은 사건의 값)입니다. 다른 이름을 "
+                       "씁니다"})
 entry("values-not-yet", "error", "오류",
       "{command}: 기능 {feature} 의 표가 사건의 값을 다룹니다({events}). 사건의 값을 싣는 구현 접점과 로그는 1단계의 "
       "마(기록 형식 2판)가 들이므로 아직 {command} 로 대조하지 않습니다", "policy", "syntax",

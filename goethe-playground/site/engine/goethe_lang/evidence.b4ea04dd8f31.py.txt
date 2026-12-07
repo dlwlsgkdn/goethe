@@ -237,7 +237,8 @@ def reliance(vocab, feat, world, max_states, tested=None):
         refs = since_refs_of(d["expr"])
         if refs:
             out["since"].append({"places": [f"정의 {nm}"], "refs": refs, "how": "explored"})
-    out["since"] += row_since(vocab, feat)
+    verdict = {}
+    out["since"] += row_since(vocab, feat, verdict)
     # 근거 없는 효과: 담는 필드의 한계는 탐색이 도달한 값에서만 본다(결정 111의 1. 효과의 근거는 라의 does).
     # 탐색이 한 번도 내보내지 않은 사건의 효과는 셈한 적이 없으므로 "확인"이라 하지 않는다(not-occurred)
     unbased, quiet = [], []
@@ -254,7 +255,8 @@ def reliance(vocab, feat, world, max_states, tested=None):
                                      "refs": [f"{feat.table} #{r['id']} 의 when" for r in guarded],
                                      "how": "not-occurred" if unraised else "explored"})
             if len(guarded) < len(senders[evn]):    # 조건 없는 행(any)이 내보내면 타입으로 확인되어야 한다
-                out["since"].append({"places": [f"사건 {evn} 의 효과"], "refs": [], "how": "type"})
+                ok = verdict.get(("effect", evn), False)    # 확인되지 않았으면 닫힘 검사의 no-basis 다(독립 검토)
+                out["since"].append({"places": [f"사건 {evn} 의 효과"], "refs": [], "how": "type" if ok else "unbased"})
             continue
         refs = since_refs_of(eff["amount"])
         typed = (eff.get("kind"), eff["field"]) in vocab.field_types
@@ -285,23 +287,30 @@ def row_senders(feat):
     return out
 
 
-def row_since(vocab, feat):
+def row_since(vocab, feat, verdict=None):
     """새 꼴의 행이 담는 값(does 의 새 값, 내보낸 사건의 수 값)의 근거(결정 169). since 가 있으면 탐색이 보고, 없으면
-    타입으로 확인되었다(그렇지 않으면 닫힘 검사의 no-basis 다)."""
-    typed, out = [], []
+    구간 산술(numeric.row_basis)이 타입으로 확인한 것만 "타입으로 확인"이다. 확인되지 않은 것은 근거 없음이다(닫힘 검사의
+    no-basis. 독립 검토: 예전에는 since 가 없으면 모두 타입으로 확인이라 적었다). verdict 에 행의 판정을 모은다."""
+    from .numeric import row_basis
+    verdict = {} if verdict is None else verdict
+    typed, unbased, out = [], [], []
     for r in new_rows(feat):
+        row_basis(vocab, feat, r, verdict)
         where = f"{feat.table} #{r['id']}"
-        places = [(f"{where} 의 {u['field']}", u["amount"]) for u in r["does"]
+        places = [(f"{where} 의 {u['field']}", u["amount"], u) for u in r["does"]
                   if (vocab.subject, u["field"]) in vocab.field_types]
-        places += [(f"{where} 의 {snd['event']}.{a['name']}", a["expr"]) for snd in r["sends"]
+        places += [(f"{where} 의 {snd['event']}.{a['name']}", a["expr"], a) for snd in r["sends"]
                    for a in snd.get("values", []) if a.get("type") in vocab.types]
-        for name, e in places:
+        for name, e, obj in places:
             refs = since_refs_of(e)
             if refs:
                 out.append({"places": [name], "refs": refs, "how": "explored"})
-            else:
+            elif verdict.get(id(obj)):
                 typed.append(name)
-    return ([{"places": typed, "refs": [], "how": "type"}] if typed else []) + out
+            else:
+                unbased.append(name)
+    return (([{"places": typed, "refs": [], "how": "type"}] if typed else [])
+            + ([{"places": unbased, "refs": [], "how": "unbased"}] if unbased else []) + out)
 
 
 def since_refs_of(e):
