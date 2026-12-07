@@ -199,7 +199,8 @@ def check_new_form(vocab, feat, world):
             d["basis"] = "since"
         else:
             env0 = param_kinds(d, vocab)
-            if fits(ty, interval(d["expr"], env0, vocab), grid(d["expr"], env0, vocab)) is None:
+            if fits(ty, interval(d["expr"], env0, vocab), grid(d["expr"], env0, vocab),
+                    value_set(d["expr"], env0, vocab)) is None:
                 d["basis"] = "type"
     for r in feat.rows:
         if r.get("form") == 2 and r["kind"] == "transition":
@@ -762,20 +763,78 @@ def grid(e, env, vocab):
     return 1
 
 
+# one of 타입에 담는 식의 값의 모임을 셀 때의 상한(결정 178). 넘으면 모른다고 본다. 타입의 값의 모임 자신에도 쓴다
+VALUE_SET_MAX = 256
+
+
+def type_values(ty):
+    """one of 수 타입의 값의 모임. 그 밖(한계와 step 의 타입, 타입 없음)과 값이 VALUE_SET_MAX 개를 넘는 타입은 None."""
+    if ty is None or not ty.values or len(ty.values) > VALUE_SET_MAX:
+        return None
+    return frozenset(ty.values)
+
+
+def value_set(e, env, vocab):
+    """식이 선언된 전체에서 가질 수 있는 값의 모임(결정 178). 리터럴과, one of 타입의 필드·받은 값·정의의 결과, 그것들의
+    as, since, 더하기·빼기, times, larger of, smaller of 만 센다(가장 좁은 꼴). 그 밖이거나 값이 VALUE_SET_MAX 개를
+    넘으면 None. 필드와 정의의 결과는 담는 자리마다 소속을 보므로(결정 173) 그 타입의 값이다."""
+    k = e[0]
+    if k == "num":
+        return frozenset([e[1]])
+    if k == "var" and isinstance(env.get(e[1]), tuple):
+        return type_values(vocab.types.get(env[e[1]][1]))
+    if k == "field":
+        owner = Units(vocab, None).entity(e[1], env)
+        return type_values(vocab.types.get(vocab.field_types.get((owner, e[2])))) if owner else None
+    if k == "call":
+        d = vocab.defines.get(e[1])
+        return type_values(vocab.types.get((d.get("result") or "").split(",")[0].strip())) if d else None
+    if k in ("as", "since"):
+        return value_set(e[1], env, vocab)
+    if k in ("bin", "times", "larger", "smaller"):
+        a = value_set(e[2] if k == "bin" else e[1], env, vocab)
+        b = value_set(e[3] if k == "bin" else e[2], env, vocab) if a is not None else None
+        if a is None or b is None:
+            return None
+        fn = {"times": lambda x, y: x * y, "larger": max, "smaller": min}.get(k)
+        if k == "bin":
+            fn = (lambda x, y: x + y) if e[1] == "+" else (lambda x, y: x - y)
+        out = frozenset(fn(x, y) for x in a for y in b)
+        return out if len(out) <= VALUE_SET_MAX else None
+    return None
+
+
+def new_values(ty, op, vals):
+    """갱신의 새 값의 모임(결정 178). becomes 는 양의 모임 그대로, 더하고 빼는 갱신은 이전 값(one of 타입의 값)과 함께
+    센다. 모르면 None."""
+    if vals is None:
+        return None
+    if op == "=":
+        return vals
+    old = type_values(ty)
+    if old is None:
+        return None
+    out = frozenset(x + y if op == "+" else x - y for x in old for y in vals)
+    return out if len(out) <= VALUE_SET_MAX else None
+
+
 def multiple(g):
     """no-basis 의 글에 붙이는 눈금: ', 150 의 배수'. 0 이나 1 이면 빈 글이다."""
     return f", {g} 의 배수" if g > 1 else ""
 
 
-def fits(ty, rng, g):
+def fits(ty, rng, g, vals=None):
     """담는 값이 타입 ty 의 선언된 전체 안인가(결정 109, 173): 구간이 한계 안이고 값이 늘 step 의 배수다. one of 타입은
-    구간이 그 값 하나일 때나, one of 가 0 에서 센 눈금의 한 토막(100, 200, 300)이라 step 처럼 볼 수 있을 때만 맞는다.
+    식이 가질 수 있는 값의 모임(vals, value_set)을 셀 수 있고 모두 그 타입의 값일 때(결정 178), 구간이 그 값 하나일
+    때, one of 가 0 에서 센 눈금의 한 토막(100, 200, 300)이라 step 처럼 볼 수 있을 때 맞는다.
     돌려주는 것: None(맞음), "limit", "member"."""
     if ty is None:
         return None
     if rng is None or not (ty.lo <= rng[0] and rng[1] <= ty.hi):
         return "limit"
     if ty.values:
+        if vals is not None and vals <= set(ty.values):
+            return None
         if rng[0] == rng[1] and rng[0] in ty.values:
             return None
         s = type_grid(ty)
@@ -846,7 +905,7 @@ def basis_problems(feat, vocab, ids, core=None):
         shown = f"{r[0]}~{r[1]}" if r else part("no-basis", "unknown-range")
         at = {"file": rel(vocab.path), "role": "vocabulary", "line": d.get("line")}
         g = grid(d["expr"], env0, vocab)
-        if fits(ty, r, g) == "member":
+        if fits(ty, r, g, value_set(d["expr"], env0, vocab)) == "member":
             out.append(diag("no-basis", at, where=f"정의 {nm}",
                             reason=part("no-basis", "define-member", type=ty.name, allowed=members_text(ty), range=shown,
                                         grid=multiple(g))))
@@ -878,8 +937,8 @@ def row_basis(vocab, feat, r, verdict=None):
     out = []
     verdict = {} if verdict is None else verdict    # 담는 자리(id)마다 타입으로 확인되었는가. audit 의 since 줄이 쓴다
 
-    def check(what, ty, rng, obj, g=1):
-        bad = fits(ty, rng, g)
+    def check(what, ty, rng, obj, g=1, vals=None):
+        bad = fits(ty, rng, g, vals)
         verdict[id(obj)] = bad is None and ty is not None
         if bad is None:
             return
@@ -899,15 +958,16 @@ def row_basis(vocab, feat, r, verdict=None):
         g = grid(u["amount"], loop_env(vocab, u["foreach"], env), vocab)
         if u["op"] != "=":      # 더하고 빼는 갱신은 이전 값(그 타입의 눈금 위)과 양의 눈금을 함께 본다
             g = gcd(g, type_grid(ty))
+        vals = None if u["foreach"] else new_values(ty, u["op"], value_set(u["amount"], env, vocab))
         check(f"does 의 {vocab.subject}.{u['field']}", ty, new_range((ty.lo, ty.hi) if ty else None, u["op"], amount),
-              u, g)
+              u, g, vals)
     for s in r["sends"]:
         inner = loop_env(vocab, s["foreach"], env)
         for a in s.get("values", []):
             if has_since(a["expr"]) or value_kind(a["type"], vocab) is not None:
                 continue
             check(f"내보내는 사건 {s['event']} 의 값 {a['name']}", vocab.types.get(a["type"]),
-                  interval(a["expr"], inner, vocab), a, grid(a["expr"], inner, vocab))
+                  interval(a["expr"], inner, vocab), a, grid(a["expr"], inner, vocab), value_set(a["expr"], inner, vocab))
         d = vocab.events.get(s["event"]) or {}
         eff = d.get("effect")
         if r["guard"] is not None or not eff or not eff.get("kind"):
@@ -919,7 +979,8 @@ def row_basis(vocab, feat, r, verdict=None):
         rng = new_range((ty.lo, ty.hi) if ty else None, "+" if eff["sign"] > 0 else "-",
                         interval(eff["amount"], eenv, vocab))
         g = gcd(type_grid(ty), grid(eff["amount"], eenv, vocab))
-        bad = fits(ty, rng, g)
+        vals = new_values(ty, "+" if eff["sign"] > 0 else "-", value_set(eff["amount"], eenv, vocab))
+        bad = fits(ty, rng, g, vals)
         verdict[("effect", s["event"])] = verdict.get(("effect", s["event"]), True) and bad is None
         if bad is None:
             continue

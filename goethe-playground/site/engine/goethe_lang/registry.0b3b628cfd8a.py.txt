@@ -531,7 +531,7 @@ entry("vocab-head", "error", "오류", "어휘의 머리를 해석하지 못했�
              "define-name": "매개변수 없는 정의 {name} 은(는) 괄호 없이도 부르므로 {what} 와(과) 이름이 겹치면 안 됩니다. "
                             "다른 이름을 씁니다",
              "clash-enum": "열거 값 {value}", "clash-entity": "엔티티 {entity} 의 소문자 이름",
-             "clash-value": "사건 {event} 의 값 {value}", "clash-now": "now",
+             "clash-value": "사건 {event} 의 값 {value}", "clash-now": "now", "clash-yesno": "예·아니오 값 {value}",
              # C-42(결정 167): 열거 타입과 정의의 결과 타입의 one of
              "one-of-twice": "one of 의 값 {value} 을(를) 두 번 적었습니다. 한 one of 안의 값은 한 번씩 "
                              "적습니다(결정 167)"})
