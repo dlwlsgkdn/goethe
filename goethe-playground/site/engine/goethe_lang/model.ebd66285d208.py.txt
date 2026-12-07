@@ -342,11 +342,23 @@ class Model:
                 return [self.ref(o) for o in self.order_ids if c[2] is None or self.ostate(st, o) in c[2]]
             return [(c[1], i) for i in self.world.ents.get(c[1], {})]
         if c[0] == "listof":
-            return [ln for x in self.coll(st, c[2], env, v) for ln in self.field(st, x, c[1])]
-        got = ev(c[1], env, v)
-        if not isinstance(got, list):   # 목록 필드만 모음이다(평가 반복 3바퀴의 멈춤 가. 예전에는 TypeError)
-            raise GoetheError("not-collection", text=show(c[1]), value=show_value(got))
-        return got
+            return [ln for x in self.coll(st, c[2], env, v)
+                    for ln in self.items_of(self.field(st, x, c[1]), "%s.%s" % (show_value(x), c[1]))]
+        return self.items_of(ev(c[1], env, v), show(c[1]))
+
+    def items_of(self, got, text):
+        """sum of, for every, for some 이 도는 값 got(평가 반복 3바퀴의 멈춤 가). 목록이면 그대로다. 새 꼴은 목록이 아니면
+        not-collection 오류다(읽을 때 못 거른 것). 옛 꼴은 판정을 바꾸지 않으므로(결정 140) 예전에 돌던 값(글자를 도는 글,
+        개체의 짝)은 예전처럼 그대로 돌고, 예전에 TypeError 로 멈추던 값(수, 예·아니오 따위 돌 수 없는 값)만 이 오류다."""
+        if isinstance(got, list):
+            return got
+        if self.vocab.grammar != 2:
+            try:
+                iter(got)
+                return got
+            except TypeError:
+                pass
+        raise GoetheError("not-collection", text=text, value=show_value(got))
 
     def place(self, err, at):
         """평가 중에 난 오류 err 에 자리 at 을 붙인다. 안쪽(어휘의 정의)에서 이미 파일을 붙였으면 그대로 둔다."""

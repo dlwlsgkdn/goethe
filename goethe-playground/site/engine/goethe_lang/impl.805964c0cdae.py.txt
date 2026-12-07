@@ -190,8 +190,17 @@ def compare(model, r, got, obs, cache=None):
     _, want, (states, dyn) = hit
     if want != Counter(emitted(got)):
         return part("test-mismatch", "emits", emits=shown(got))
-    if not isinstance(obs, dict):       # 예전에는 obs.get 에서 AttributeError 로 멈췄다(평가 반복 3바퀴의 멈춤 다의 이웃)
-        return part("test-mismatch", "observe", value=json.dumps(obs, ensure_ascii=False))
+    if not isinstance(obs, dict):
+        # 사전이 아닌 observe() 는 견줄 것이 있으면 예전에 멈췄다(obs.get 의 AttributeError, in 과 obs[...] 의 TypeError).
+        # 그때만 불일치로 알린다(평가 반복 3바퀴의 멈춤 다의 이웃). 견줄 것이 없는 걸음(상태 필드도 바뀌는 필드도 없는
+        # reactions 표)은 예전처럼 맞음이다(판정을 바꾸지 않음)
+        try:
+            legacy = "order_state" in obs
+        except TypeError:
+            legacy = True
+        if legacy or dyn or model.state_field is not None:
+            return part("test-mismatch", "observe", value=json.dumps(obs, ensure_ascii=False))
+        return None
 
     def fields(keys):
         return part("test-mismatch", "fields", fields=", ".join(f"{k} {obs.get(k)}" for k in keys))

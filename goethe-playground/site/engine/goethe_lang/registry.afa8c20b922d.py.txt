@@ -691,8 +691,9 @@ entry("value-kind", "error", "오류", "{op}: 값 {values} 은(는) 종류가 �
 # C-06: 어휘에서 읽은 엔티티의 평가
 entry("unknown-instance", "error", "오류", "범위에 없는 {kind}: {name}", "world-ref", "eval")
 entry("bad-collection", "error", "오류", "상태로 고를 수 없는 모음: {entity}", "names", "eval")
-# 평가 반복 3바퀴(C-43)의 멈춤 가: 옛 꼴의 식이 모음이 아닌 것(수 필드, 개체 하나)을 돌면 탐색 중에 이 오류 한 줄이다
-# (예전에는 TypeError 로 멈추거나 개체의 이름 글자를 돌았다). 새 꼴은 읽을 때 expr-kind 의 collection 으로 막는다
+# 평가 반복 3바퀴(C-43)의 멈춤 가: 옛 꼴의 식이 돌 수 없는 값(수, 예·아니오 따위)을 돌면 탐색 중에 이 오류 한 줄이다
+# (예전에는 TypeError). 옛 꼴에서 예전에 돌던 값(이름 필드의 글자, 개체 하나)은 판정을 바꾸지 않으려 예전처럼 돈다
+# (결정 140). 새 꼴은 읽을 때 expr-kind 의 collection 으로 막고, 읽을 때 못 거른 것은 목록이 아니면 이 오류다
 entry("not-collection", "error", "오류", "{text}: 값 {value} 은(는) 모음이 아니라서 돌 수 없습니다. in 뒤에는 엔티티의 "
       "복수형이나 목록 필드를 적습니다", "expr", "eval")
 entry("per-line-list", "error", "오류", "lifecycle #{rid}: {entity} 에 목록 필드가 하나가 아니어서 per line 을 쓸 수 없습니다",
@@ -813,7 +814,8 @@ entry("test-mismatch", "error", "불일치", "불일치 발견  (가장 짧은 �
              "fields": "사건은 같지만 상태가 다릅니다: {fields}",   # fields: C-06 의 새 꼴 구현
              # C-20 비교(발견 7): 구현은 별도 프로세스에서 돈다. 사건을 처리하다 예외를 내거나 프로세스가 끝난 경우
              "raised": "예외 {exception}: {detail}", "exited": "구현의 프로세스가 끝났습니다 (종료 코드 {status})",
-             # 평가 반복 3바퀴(C-43)의 멈춤 다의 이웃: observe() 가 사전이 아닌 값을 돌려줌(예전에는 AttributeError)
+             # 평가 반복 3바퀴(C-43)의 멈춤 다의 이웃: 견줄 것이 있는데 observe() 가 사전이 아닌 값을 돌려줌(예전에는 AttributeError,
+             # TypeError). 견줄 것이 없는 걸음은 예전처럼 맞음이다(impl.compare)
              "observe": "사건은 같지만 observe() 가 사전이 아닌 값 {value} 을(를) 돌려줍니다. 관찰하는 상태는 "
                         "'<엔티티>.<필드>' 를 열쇠로 하는 사전으로 돌려줍니다"})
 # C-20 비교(발견 7): 구현은 별도 프로세스와 임시 폴더에서 시간 제한을 두고 돈다(작업 문서 §2의 9)

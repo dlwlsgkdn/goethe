@@ -24,7 +24,7 @@
 
 ## 모듈: goethe-playground (끝자리)
 
-goethe-lang의 C-43에 맞춰 `site/`를 다시 찍었습니다(검사기 패키지의 `numeric.py`, `closure.py`, `syntax.py`, `expr.py`, `model.py`, `impl.py`, `registry.py`가 바뀌어 엔진 사본이 바뀌고, `guide-ai.md`의 4절 한 줄과 §8의 진단표, 치트북의 `observes` 행이 바뀜).
+goethe-lang의 C-43에 맞춰 `site/`를 다시 찍었습니다(검사기 패키지의 `numeric.py`, `closure.py`, `syntax.py`, `expr.py`, `model.py`, `explore.py`, `impl.py`, `registry.py`가 바뀌어 엔진 사본이 바뀌고, `guide-ai.md`의 4절 한 줄과 §8의 진단표, 치트북의 `observes` 행이 바뀜).
 
 ## 문서: goethe-lang/docs/work/claude-code.md
 
