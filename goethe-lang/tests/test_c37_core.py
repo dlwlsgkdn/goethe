@@ -213,10 +213,13 @@ class EveryConformanceCaseExpands(unittest.TestCase):
                     surface.setdefault((s, e), []).append(r["id"])
         self.assertEqual({k: [x.id for x in v] for k, v in c.cells.items()}, surface)
         for t in c.transitions:
-            self.assertEqual(len(t.emits), len(feat.rows[c.entries.index(t)]["emits"]))
+            row = feat.rows[c.entries.index(t)]
+            new = t.form == 2       # 새 꼴의 행(C-37 라): 내보냄은 sends 에 있고, does 칸의 갱신은 via 가 없다
+            self.assertEqual(len(t.emits), len(row["sends"] if new else row["emits"]))
+            self.assertEqual(len([u for u in t.updates if u.via is None]), len(row["does"]) if new else 0)
             for u in t.updates:
-                self.assertIsNotNone(u.via)        # does 칸의 갱신은 아직 없다(1단계의 라)
-                self.assertIs(vocab.events[t.emits[u.via].event]["effect"]["amount"], u.amount)
+                if u.via is not None:
+                    self.assertIs(vocab.events[t.emits[u.via].event]["effect"]["amount"], u.amount)
 
 
 class JudgedOnTheCoreForm(unittest.TestCase):
