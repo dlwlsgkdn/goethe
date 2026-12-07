@@ -75,7 +75,7 @@ def run_check(args):
     res["examples"] = []
     for ex in feat.examples:
         try:            # 탐색이 상한에 걸려 들르지 않은 상태라면 예시의 걸음에서 평가 오류가 날 수 있다
-            ok = run_example(model, ex)
+            ok = run_example(model, ex, where={"file": fpath, "role": "feature"})
         except GoetheError as e:
             return failed(res, e)
         item = {"id": ex["id"], "line": ex.get("line"), "ok": ok, "trace": trace_json(ex["trace"]),

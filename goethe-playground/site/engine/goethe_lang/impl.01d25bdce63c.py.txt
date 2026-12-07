@@ -191,9 +191,10 @@ def compare(model, r, got, obs, cache=None):
     if want != Counter(emitted(got)):
         return part("test-mismatch", "emits", emits=shown(got))
     if not isinstance(obs, dict):
-        # 사전이 아닌 observe() 는 견줄 것이 있으면 예전에 멈췄다(obs.get 의 AttributeError, in 과 obs[...] 의 TypeError).
-        # 그때만 불일치로 알린다(평가 반복 3바퀴의 멈춤 다의 이웃). 견줄 것이 없는 걸음(상태 필드도 바뀌는 필드도 없는
-        # reactions 표)은 예전처럼 맞음이다(판정을 바꾸지 않음)
+        # 사전이 아닌 observe() 가 예전에 멈추던 때만 불일치로 알린다(평가 반복 3바퀴의 멈춤 다의 이웃): 견줄 것이 있을 때
+        # (obs.get 의 AttributeError, obs["order_state"] 의 TypeError)와 in 을 받지 않는 값(수, null, 예·아니오. in 의
+        # TypeError)일 때다. 견줄 것이 없는 걸음(상태 필드도 바뀌는 필드도 없는 reactions 표)의 목록이나 글은 예전처럼
+        # 맞음이다(판정을 바꾸지 않음)
         try:
             legacy = "order_state" in obs
         except TypeError:

@@ -169,18 +169,20 @@ def beyond_bounds(model, st, rep, tr):
     return bool(over)
 
 
-def run_example(model, ex):
+def run_example(model, ex, where=None):
+    """예시 ex 의 걸음을 돌리고 expect 의 참거짓을 돌려준다. 평가 오류는 False(충돌)다. where 는 그 예시가 적힌 기능의
+    자리(check 가 넘김. 예시와 모형이 같은 파일)다. 그때 모음이 아닌 것을 도는 식(not-collection)은 식을 잘못 쓴 것이라
+    사람이 답한 예시와의 충돌이 아니므로, 그 예시의 자리를 붙여 오류 한 줄로 낸다(평가 반복 3바퀴의 멈춤 가. 예전에는
+    TypeError 로 멈췄다). 어휘의 정의 안에서 났으면 정의의 자리 그대로다(model.place). where 가 없는 diff 와 questions 는
+    이전 예시를 다른 진술의 모형에서 돌리므로 다른 평가 오류처럼 False 다."""
     st = model.initial()
     for item in ex["trace"]:
         st = safe_step(model, st, item[0], item[1], args_of(item)).st
     try:
         return bool(ev(ex["expect"], {}, View(model, st)))
     except GoetheError as e:
-        # 모음이 아닌 것을 도는 식은 식을 잘못 쓴 것이라 사람이 답한 예시와의 충돌(example-conflict)이 아니다. 그 예시의
-        # 자리를 붙여 오류 한 줄로 낸다(평가 반복 3바퀴의 멈춤 가. 예전에는 TypeError 로 멈췄다)
-        if e.code == "not-collection":
-            raise model.place(e, {"file": rel(model.f.path) if model.f.path else None, "role": "feature",
-                                  "section": "examples", "statement": ex["id"], "line": ex.get("line")})
+        if where is not None and e.code == "not-collection":
+            raise model.place(e, dict(where, section="examples", statement=ex["id"], line=ex.get("line")))
         return False
     except WDViolation:
         return False
