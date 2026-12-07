@@ -28,7 +28,8 @@ import os
 from .closure import closure
 from .errors import GoetheError
 from .explore import exploration_problems, explore, run_example
-from .fmt import describe, fmt_trace
+from .fmt import describe, fmt_ev, fmt_trace
+from .ir import args_of, trace_json
 from .lint import check_example_orders, check_world_stocks, load
 from .model import Model
 from .questions import distinguish
@@ -95,7 +96,7 @@ def stmt_index(feat, subject=None):
         put(d["id"], "outside", (norm(d["text"]), set(), {}))
     # 예시는 사람이 답한 것이다. 지우면 '약화'(statement-removed), 더하면 '추가', 사건열이나 expect 를 바꾸면 '변경'이다
     for x in feat.examples:
-        put(x["id"], "examples", ("trace: " + ", ".join(f"{e}({o})" for e, o in x["trace"]), set(),
+        put(x["id"], "examples", ("trace: " + ", ".join(fmt_ev(e) for e in x["trace"]), set(),
                                   {"expect": norm(x["expect_text"])}))
     return idx
 
@@ -344,7 +345,7 @@ def run_diff(args):
     res["behaviour"] = []
     for tr, a, b, r1, r2, o in sorted(hits, key=lambda h: len(h[0])):
         d = add(res, diag("behaviour-changed", new_at, trace=tr, trace_text=fmt_trace(tr)))
-        res["behaviour"].append({"trace": [list(x) for x in tr], "before": describe(m_old, a, r1, o),
+        res["behaviour"].append({"trace": trace_json(tr), "before": describe(m_old, a, r1, o),
                                  "after": describe(m_new, b, r2, o), "diagnostic": d})
     if uncompared is not None:
         res["behaviour"] = None
@@ -401,8 +402,11 @@ def run_diff(args):
         m_conf = Model(vocab_own, new_, world_new)
         olds = [x for x in old.examples if all(o in world_new.orders for _, o in x["trace"])]
     for ex in olds:
+        # 새 표가 읽는 받은 사건의 값을 이전 예시가 싣지 않으면 그 예시를 새 진술에서 돌릴 수 없다. 사람이 값을 적어 다시
+        # 답해야 하므로 충돌로 알린다(독립 검토. 예전에는 새 표의 '알 수 없는 이름' 으로 멈추고 판정 줄에서 KeyError 가 났다)
+        unreplayable = any(n not in dict(args_of(item)) for item in ex["trace"] for n in m_conf.reads.get(item[0], ()))
         try:
-            ok = run_example(m_conf, ex)
+            ok = False if unreplayable else run_example(m_conf, ex)
         except GoetheError as e:
             return failed(res, e)
         if not ok:
@@ -460,6 +464,8 @@ def print_diff(res):
         print(f"  {d['label']}  {d['message']}")
     if not res["conflicts"]:
         print("  없음")
+    if "changed" not in res:    # 예시를 돌리다 멈춘 실행(failed): 판정 줄 없이 오류만 남긴다
+        return
 
     print(f"\n판정: {verdict(res)}" + (" (사람의 재승인이 필요합니다)" if res["changed"] else ""))
 

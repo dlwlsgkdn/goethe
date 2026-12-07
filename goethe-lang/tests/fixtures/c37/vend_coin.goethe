@@ -1,0 +1,45 @@
+feature Vend                                  uses Vending  grammar: 2
+unapproved
+
+-- C-37 라(결정 178)의 시험 자료. 2행은 받은 coin 을 그대로 Returned(coin: coin)으로 내보낸다. coin 의 값의 모임
+-- (100, 500, 1000)이 모두 Coin 의 값이라 since 근거 없이 타입으로 확인한다.
+
+assumes
+  none
+
+observes
+  received : Insert, Refund
+  emitted  : ChangeGiven, Returned
+  state    : Machine.state, Machine.credit
+
+lifecycle Machine.state                       resting: Idle, Collecting
+  | # | in               | on     | when                                          | next       | does                                         | emits                               |
+  | 1 | Idle, Collecting | Insert | (machine.credit + coin) less than price       | Collecting | machine.credit increases by coin since guard | nothing                             |
+  | 2 | Idle, Collecting | Insert | not ((machine.credit + coin) less than price) | Collecting | nothing                                      | Returned(coin: coin)                |
+  | 3 | Collecting       | Refund | any                                           | Idle       | machine.credit becomes 0                     | ChangeGiven(amount: machine.credit) |
+  | 4 | Idle             | Refund | ignored |
+  requires checked
+
+always
+  I1  for every machine in machines: whenever machine.state equals Idle: machine.credit equals 0
+      requires checked
+  I2  for every machine in machines: machine.credit less than price
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Insert(m1, coin: 1000), Insert(m1, coin: 1000)
+      expect: m1.credit equals 1000
+  E2  trace: Insert(m1, coin: 500), Insert(m1, coin: 500)
+      expect: m1.credit equals 1000

@@ -1,0 +1,23 @@
+기능 Count  (어휘 Tally, 범위 tally: 주문 1개, 재고 0종)
+
+[1/4] 닫힘 검사
+  통과  받는 사건 3개마다 reactions 표의 행이 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 4개, 전이 16개를 모두 확인했습니다
+  통과  불변식 1개, 기한 0개의 조건, impossible 주장, 타이머 탈출, 뺄셈의 근거가 모든 상태에서 성립합니다
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Add(t1, amount: 1)
+       ⇒ t1: total 0 → 1, emits Added(t1, total: 1)  (reactions #1)
+  #2  Add(t1, amount: 2) → Add(t1, amount: 1)
+       ⇒ t1: emits Full(t1)  (reactions #2)
+  #3  Clear(t1)
+       ⇒ t1: total 0 → 0, emits Cleared(t1)  (reactions #3)
+  #4  Peek(t1)
+       ⇒ 무시  (reactions #4)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  (없음)
+
+결과: 통과. 'checked up to tally' 증거를 장부에 기록했습니다.

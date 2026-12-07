@@ -6,7 +6,11 @@
 
 
 def fmt_ev(e):
-    return f"{e[0]}({e[1]})"
+    """시나리오의 한 걸음. 받은 사건의 값이 있으면 'Insert(m1, coin: 500)' 이다(C-37 라)."""
+    args = getattr(e, "args", ())
+    if not args and len(e) > 2 and isinstance(e[2], dict):     # --json 의 꼴(ir.trace_json)
+        args = tuple(e[2].items())
+    return f"{e[0]}({', '.join([str(e[1])] + [f'{n}: {v}' for n, v in args])})"
 
 
 def fmt_em(t):
@@ -21,13 +25,27 @@ def fmt_trace(tr):
     return " → ".join(fmt_ev(e) for e in tr) if tr else "(시작 상태)"
 
 
-def describe(m, pre, r, o):
+def describe(m, pre, r, o, also=()):
+    """걸음 하나의 글. also 는 이 걸음이 바꾸지 않았어도 함께 보일 대상의 필드다(questions 의 does 변이, 결정 172)."""
     if r.kind == "broken":
         return f"가정 {r.info} 위반으로 처리: 사건을 버리고 emits {fmt_ems(r.em)}"
     # 가정이 깨졌지만 drop 이 없어 표대로 처리한 걸음은 info 에 그 가정이 있다(C-20 비교, 발견 12)
     kept = f", 가정 {r.info} 위반이지만 사건을 버리지 않음" if r.info else ""
+    table = getattr(m.f, "table", "lifecycle")
     if r.kind == "ignored":
-        return f"무시{(' (emits ' + fmt_ems(r.em) + ')') if r.em else ''}  (lifecycle #{r.row}{kept})"
+        return f"무시{(' (emits ' + fmt_ems(r.em) + ')') if r.em else ''}  ({table} #{r.row}{kept})"
+    t = getattr(m, "by_id", {}).get(r.row) if r.kind == "transition" else None
+    if t is not None and t.form == 2:
+        # 새 꼴의 행(C-37 라): does 가 바꾼 필드마다 이전 값 → 새 값. 내보낸 사건의 어휘 효과가 대상 자신의 필드를 바꾸면
+        # 그 필드도 적는다(독립 검토. 8절의 "바뀐 필드마다"). reactions 표에는 상태가 없다
+        me = m.ref(o)
+        parts = [] if table == "reactions" else [f"{m.ostate(pre, o)} → {m.ostate(r.st, o)}"]
+        fields = [u.field for u in t.updates if u.via is None] + list(also)
+        fields += [u.field for u in t.updates if u.via is not None and u.entity == m.subject
+                   and m.field(pre, me, u.field) != m.field(r.st, me, u.field)]
+        parts += [f"{f} {m.field(pre, me, f)} → {m.field(r.st, me, f)}" for f in dict.fromkeys(fields)]
+        parts.append(f"emits {fmt_ems(r.em)}")
+        return f"{o}: {', '.join(parts)}  ({table} #{r.row}{kept})"
     if r.kind == "transition":
         return (f"{o}: {m.ostate(pre, o)} → {m.ostate(r.st, o)}, emits {fmt_ems(r.em)}"
                 f"  (lifecycle #{r.row}{kept})")

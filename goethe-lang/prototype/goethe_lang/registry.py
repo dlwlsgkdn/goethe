@@ -107,11 +107,12 @@ class Diagnostic:
         self.message = self.entry.text.format(**params)   # 틀에 없는 값이 빠지면 여기서 KeyError
 
     def to_dict(self):
+        from .ir import trace_json      # 받은 사건의 값을 싣는 걸음(C-37 라)
         e, g = self.entry, self.entry.guide
         return {
             "code": self.code, "severity": e.severity, "label": e.label, "kind": e.kind,
             "message": self.message, "who": self.who, "location": dict(self.at),
-            "trace": None if self.trace is None else [list(x) for x in self.trace],
+            "trace": None if self.trace is None else trace_json(self.trace),
             "params": jsonable(self.params),
             "repairs": {"allowed": list(g.allowed),
                         "forbidden": [{"id": f, "text": FORBIDDEN[f]} for f in g.forbidden]},
@@ -319,9 +320,14 @@ entry("within-unit", "error", "오류", "{id}: {detail}", "form", "syntax",
                               "(기한의 초를 나머지 없이 나누는 가장 큰 단위)",
              "singular": "단위 {unit} 은(는) 받지 않습니다. 수가 1이어도 복수 {plural} 로 씁니다"})
 entry("example-form", "error", "오류", "{id}: 예시에는 trace 와 expect 가 필요합니다", "form", "syntax")
-entry("example-trace", "error", "오류",
-      "{id}: trace 의 {item} 을(를) 읽지 못했습니다. trace 는 '<사건>(<인스턴스>)' 를 쉼표로 잇습니다(사건의 값을 싣는 "
-      "trace 의 꼴은 아직 정해지지 않음)", "form", "syntax")
+# C-37 라: 사건의 값을 싣는 trace 의 꼴은 'Insert(m1, coin: 1000)' 이다(7칸 행의 표와 reactions 표에서만)
+entry("example-trace", "error", "오류", "{id}: trace 의 {item} 을(를) 읽지 못했습니다. {reason}", "form", "syntax",
+      parts={"form": "trace 는 '<사건>(<인스턴스>)' 나 '<사건>(<인스턴스>, <이름>: <값>, …)' 를 쉼표로 잇습니다",
+             "old-table": "trace 는 '<사건>(<인스턴스>)' 를 쉼표로 잇습니다. 사건의 값을 싣는 꼴 "
+                          "'<사건>(<인스턴스>, <이름>: <값>)' 은 7칸 행의 표와 reactions 표에서만 받습니다",
+             "value": "받는 사건 {event} 의 값은 선언된 이름으로 적고 그 타입의 값이어야 하며, 표가 읽는 값({names})은 "
+                      "빠뜨리지 않습니다",
+             "twice": "값 {name} 을(를) 두 번 적었습니다. 한 걸음의 값은 이름마다 하나입니다"})
 entry("policy-unsupported", "error", "오류",
       "policy 결정표는 아직 지원하지 않습니다. 지금은 none 이라고만 적을 수 있습니다.", "policy", "syntax")
 entry("expr-syntax", "error", "오류", "식을 해석하지 못했습니다 ({reason}): {text!r}, 토큰 {pos}", "expr", "syntax",
@@ -337,7 +343,9 @@ entry("expr-syntax", "error", "오류", "식을 해석하지 못했습니다 ({r
              # 평가 반복 1바퀴(C-40)의 발견 10: 2단계의 낱말을 호출로 읽어 엉뚱한 안내를 내던 곳
              "not-yet": "{words} 는 아직 받지 않는 꼴임",
              # C-37 다(결정 149): 숫자에 붙여 쓴 '-' 는 음수 리터럴이고 뺄셈은 양쪽을 띄운 '-' 만이다
-             "minus": "'-' 는 양쪽을 띄운 뺄셈(a - 1)이거나 숫자에 붙인 음수(-1)임. 한쪽만 붙인 '-' 는 쓰지 않음"})
+             "minus": "'-' 는 양쪽을 띄운 뺄셈(a - 1)이거나 숫자에 붙인 음수(-1)임. 한쪽만 붙인 '-' 는 쓰지 않음",
+             # C-37 라(결정 175): is one of 의 목록
+             "oneof-values": "is one of 의 값은 모두 이름이거나 모두 정수 리터럴임. 둘을 섞거나 식을 쓰지 않음"})
 entry("construct-place", "error", "오류",
       "{construct} 은(는) {place} 에 쓸 수 없습니다. 쓸 수 있는 자리는 always 문장, within 문장의 조건, "
       "examples 의 expect 입니다", "construct-place", "syntax",
@@ -380,8 +388,13 @@ entry("world-field", "error", "오류", "세계 파일을 해석하지 못했습
                            "{entity} 은(는) 그렇지 않습니다",
              "missing": "필드 {field} 의 값이 없습니다",
              "limit": "필드 {field} 의 값 {value} 이(가) {type} 의 한계 {lo}~{hi} 밖입니다",
+             # C-37 라(결정 173): 새 꼴의 인스턴스 줄의 값은 그 타입의 값(step 의 눈금, one of)이다
+             "member": "필드 {field} 의 값 {value} 이(가) {type} 의 값이 아닙니다({allowed})",
              "define": "인스턴스 이름 {name} 이(가) 어휘의 매개변수 없는 정의 {name} 과(와) 같습니다. 그 정의는 괄호 없이도 "
-                       "부르므로 인스턴스는 다른 이름을 씁니다"})
+                       "부르므로 인스턴스는 다른 이름을 씁니다",
+             # C-37 라(결정 177): 새 꼴에서 열거 값, 예·아니오 값과 같은 이름의 인스턴스
+             "enum-name": "인스턴스 이름 {name} 이(가) 열거 값이나 예·아니오 값의 이름과 같습니다. 식에서 그 이름은 "
+                          "인스턴스를 가리키므로 인스턴스는 다른 이름을 씁니다"})
 entry("unknown-subject", "error", "오류", "lifecycle 의 대상 {subject} 이(가) 어휘에 없습니다", "names", "syntax")
 entry("no-lifecycle-field", "error", "오류", "어휘에 생애 주기로 쓸 one of 필드가 없습니다", "human-file", "syntax")
 entry("unknown-list-entity", "error", "오류", "어휘의 필드 {field} 이(가) 가리키는 엔티티 {entity} 이(가) 어휘에 없습니다",
@@ -390,7 +403,10 @@ entry("effect-target", "error", "오류", "{reason}: {text}", "human-file", "syn
       parts={"not-numeric": "효과의 대상이 어휘에 선언된 수 필드가 아닙니다", "item": "효과로 목록의 항목을 바꿀 수는 없습니다",
              # C-37 다: 새 꼴에서 effect: 는 내보내는 사건에만 붙는다(결정 135)
              "received": "받는 사건 {event} 에는 effect: 를 적지 않습니다. effect: 는 내보내는 사건이 다른 엔티티에 주는 "
-                         "효과에만 적습니다(결정 112, 135)"})
+                         "효과에만 적습니다(결정 112, 135)",
+             # C-37 라: 효과의 근거는 어휘에 적지 않는다(결정 169)
+             "since": "효과에는 근거(since)를 적지 않습니다. 효과의 근거는 그 사건을 내보내는 행의 when 이고, 조건 없는 "
+                      "행(any)이 내보내면 타입으로 확인되어야 합니다(결정 169)"})
 # C-21(G5): 기능 파일의 첫 줄. 예전에는 Traceback 이었다(PR #16 의 남은 질문 1).
 entry("feature-header", "error", "오류",
       "기능 파일의 첫 줄을 해석하지 못했습니다. 'feature <이름> uses <어휘>' 꼴이어야 합니다: {text!r}", "form", "syntax")
@@ -468,17 +484,32 @@ entry("expr-kind", "error", "오류", "식의 종류가 맞지 않습니다: {re
                           "비교, 술어, and, not 을 씁니다",
              "number": "{text} 은(는) 수가 아닙니다. 산술의 항, 크기를 견주는 비교(at most 따위)의 양쪽, 담는 자리에는 "
                        "수를 씁니다",
+             # C-37 라(결정 161, 177): becomes 의 새 값은 수, 열거 값, 예·아니오 값이고 조건은 어느 필드에도 담지 않는다
+             "becomes": "{text} 은(는) 조건이라 becomes 의 새 값이 될 수 없습니다. 새 값은 그 필드의 타입의 값(수, 열거 값, "
+                        "예·아니오 값)이고 조건은 담지 않습니다",
              "term": "{text} 은(는) equals 와 is not 이 견주는 항이 아닙니다. 양쪽에는 수, 경로, 호출을 쓰고, "
                      "조건끼리는 exactly when 으로 잇습니다",
              "compare": "{a} 와(과) {b} 은(는) 종류가 달라 견줄 수 없습니다. equals 와 is not 은 같은 종류끼리 씁니다",
              "argument": "{name} 의 인자 {param} 에 {text} 을(를) 줍니다. 이 매개변수에는 {entity} 개체를 씁니다",
              "key": "{text} 은(는) 조회(<엔티티> of …)의 열쇠가 될 수 없습니다. 열쇠에는 조건이 아닌 값을 씁니다",
              "count": "{text} 은(는) count of 의 사건 인자가 될 수 없습니다. 사건이 가리키는 개체를 씁니다",
-             "oneof": "{text} 은(는) 열거 값이 아닙니다. is one of 는 열거 필드에 씁니다",
+             "oneof": "{text} 은(는) 열거 값이 아닙니다. is one of 뒤의 이름은 열거 값과 견주고, 수와 견줄 때는 정수 "
+                      "리터럴을 씁니다",
+             # C-37 라(결정 175): 수 리터럴의 is one of
+             "oneof-number": "{text} 은(는) 수가 아닙니다. is one of 뒤의 정수 리터럴은 수와 견줍니다",
+             # C-37 라(결정 174): 새 꼴에서 서로 다른 열거끼리의 equals, is not, is one of
+             "enum-value": "{value} 은(는) {text} 의 값({values})이 아닙니다. equals, is not, is one of 는 같은 열거의 "
+                           "값끼리 견줍니다",
+             "enum-types": "{a}({av}) 와(과) {b}({bv}) 은(는) 서로 다른 열거라 견줄 수 없습니다. equals 와 is not 은 "
+                           "값의 모임이 같은 열거끼리 씁니다",
              # C-42(결정 161): 새 꼴의 예·아니오 값(yes or no 필드)은 조건이 아니고 equals yes, equals no 로만 견준다
              "yesno-bare": "{text} 은(는) 예·아니오 값이라 그대로 조건이 되지 않습니다. 조건에는 '{text} equals yes' 나 "
                            "'{text} equals no' 를 씁니다(결정 161)",
-             "yesno": "{text}: 예·아니오 값은 '<경로> equals yes' 나 '<경로> equals no' 로만 견줍니다(결정 161)"})
+             "yesno": "{text}: 예·아니오 값은 '<경로> equals yes' 나 '<경로> equals no' 로만 견줍니다(결정 161)",
+             # C-37 라: 내보내는 사건의 수가 아닌 값(예·아니오 값, 열거 값)
+             "value": "{text} 은(는) 사건 {event} 의 값 {name}({type})이 될 수 없습니다. 같은 종류의 값을 싣습니다",
+             # C-37 라(결정 177): does 의 becomes 가 열거 필드와 예·아니오 필드에 담는 값
+             "update": "{text} 은(는) {field}({type})의 새 값이 될 수 없습니다. 그 필드의 타입의 값을 담습니다"})
 entry("zero-divisor", "error", "오류", "{where}: 리터럴 0 으로 나눕니다({op})", "expr", "syntax")
 
 
@@ -500,7 +531,7 @@ entry("vocab-head", "error", "오류", "어휘의 머리를 해석하지 못했�
              "define-name": "매개변수 없는 정의 {name} 은(는) 괄호 없이도 부르므로 {what} 와(과) 이름이 겹치면 안 됩니다. "
                             "다른 이름을 씁니다",
              "clash-enum": "열거 값 {value}", "clash-entity": "엔티티 {entity} 의 소문자 이름",
-             "clash-value": "사건 {event} 의 값 {value}", "clash-now": "now",
+             "clash-value": "사건 {event} 의 값 {value}", "clash-now": "now", "clash-yesno": "예·아니오 값 {value}",
              # C-42(결정 167): 열거 타입과 정의의 결과 타입의 one of
              "one-of-twice": "one of 의 값 {value} 을(를) 두 번 적었습니다. 한 one of 안의 값은 한 번씩 "
                              "적습니다(결정 167)"})
@@ -562,6 +593,59 @@ entry("values-missing", "error", "오류", "받는 사건 {event} 의 값 {name}
       parts={"missing": "수 타입 {type} 에 범위 {world} 의 values 줄이 없습니다. 받는 사건의 값의 수 타입은 범위가 values "
                         "로 열어야 합니다(결정 108. yes or no 와 열거 타입은 values 줄이 없으면 선언된 전체로 엶, 결정 150)"})
 
+# C-37 라: 표의 새 꼴. 7칸 행(# in on when next does emits)과 reactions 표(결정 102), 이름의 묶음(결정 113),
+# 갱신의 세 낱말과 for every(결정 114), does 와 효과(결정 135), when 칸의 any(결정 168)
+entry("row-form", "error", "오류", "{place}: {reason}", "form", "syntax",
+      parts={"always": "새 꼴의 행(7칸 행과 reactions 표의 행)에서 조건이 없으면 when 칸에 any 를 적습니다. always 는 "
+                       "문장의 낱말입니다(결정 168)",
+             "per": "{text!r}: per line 은 없앴습니다. 내보냄을 줄마다 펼치려면 'for every <이름> in <모음>: <사건>(…)' 으로 "
+                    "적습니다(결정 114)",
+             "emit": "내보냄 {text!r} 은(는) '<사건>(<이름>: <식>, …)' 꼴이 아닙니다. 값이 없어도 괄호를 적습니다(5절)",
+             "does": "갱신 {text!r} 은(는) '<대상>.<필드> becomes <식>', '… increases by <식>', '… decreases by <식>' 꼴이 "
+                     "아닙니다. 갱신이 없으면 nothing 을 적고, 여럿이면 ; 로 가릅니다",
+             "every-becomes": "갱신 {text!r}: for every 안에서는 becomes 를 쓰지 않습니다. 같은 필드에 여러 번 닿는 갱신은 "
+                              "increases by 와 decreases by 끼리만 더합니다(결정 114)",
+             "cells": "칸 수가 맞지 않습니다({n}). reactions 표의 행은 번호, on, when, does, emits 의 다섯 칸이고, 끝은 번호, "
+                      "on, 끝의 세 칸입니다",
+             "mixed": "6칸 행과 7칸 행을 한 표에 섞어 쓰지 않습니다. 새 꼴의 표는 7칸 행(# in on when next does emits)으로 "
+                      "적습니다",
+             "both": "feature 는 lifecycle 표와 reactions 표 가운데 하나만 가집니다(결정 102)",
+             "header": "reactions 표의 머리는 'reactions <엔티티>' 입니다: {text!r}",
+             "collection": "{text!r}: for every 는 모음을 돕니다. in 뒤에는 '<엔티티의 복수형>', '<엔티티의 복수형> in <상태>', "
+                           "'<개체>.<목록 필드>', '<목록 필드> of <모음>' 가운데 하나를 적습니다"})
+entry("row-update", "error", "오류", "{place}: 갱신 {text!r}: {reason}", "form", "syntax",
+      parts={"target": "does 는 표의 대상 {var} 의 필드만 갱신합니다. 다른 엔티티에 주는 효과는 어휘의 effect: 에 "
+                       "적습니다(결정 112, 135)",
+             "state": "상태 필드 {field} 은(는) next 칸이 바꿉니다",
+             "changes": "{entity}.{field} 은(는) (changes) 필드가 아닙니다. (changes) 가 붙은 필드만 바뀝니다(8절)",
+             "number": "{entity}.{field} 은(는) 수, 열거, 예·아니오 필드가 아닙니다. does 의 갱신은 지금 이 세 가지 필드만 "
+                       "받습니다",
+             # C-37 라(결정 177): 열거 필드와 예·아니오 필드의 갱신
+             "becomes": "{entity}.{field} 은(는) 수 필드가 아닙니다. 열거 필드와 예·아니오 필드는 becomes 로만 갱신합니다",
+             "word-since": "{entity}.{field} 은(는) 수 필드가 아니라 새 값에 since 근거를 붙이지 않습니다. since 는 담는 "
+                           "수의 근거입니다(결정 109, 169)",
+             "twice": "필드 {field} 을(를) 한 행에서 두 번 갱신합니다. 같은 필드는 한 행에서 한 번만 갱신합니다(8절)",
+             "effect": "필드 {field} 을(를) 내보내는 사건 {event} 의 효과도 바꿉니다. 한 전이에서 같은 필드를 does 와 어휘의 "
+                       "효과가 함께 바꿀 수 없습니다(결정 135)"})
+entry("row-emit", "error", "오류", "{place}: 내보내는 사건 {event}: {reason}", "form", "syntax",
+      parts={"undeclared": "어휘에 선언되지 않은 사건은 값을 실을 수 없습니다",
+             "twice": "인자 {name} 이(가) 두 번 있습니다",
+             "unknown": "{name} 은(는) 이 사건의 인자가 아닙니다. 인자는 {allowed} 입니다",
+             "entity": "엔티티 인자 {name} 은(는) 행의 대상 {subject} 이(가) 아니라 {entity} 을(를) 가리키므로 이름으로 "
+                       "적습니다(결정 113)",
+             "missing": "값 {name} 이(가) 없습니다. 사건이 싣는 값은 모두 이름을 붙여 적습니다(5절)"})
+entry("row-name", "error", "오류", "{place}: {reason}", "names", "syntax",
+      parts={"unbound": "이름 {name} 은(는) 이 행에서 묶이지 않습니다. 행에서 쓰는 이름은 대상({var}), on 칸의 사건이 모두 "
+                        "싣는 값({values}), for every 의 변수, 열거 값, 매개변수 없는 정의입니다(결정 113)",
+             "common": "이름 {name} 은(는) on 칸의 사건 가운데 {events} 이(가) 같은 이름과 같은 타입으로 싣지 않습니다. on 칸에 "
+                       "사건이 여럿이면 모든 사건이 싣는 값만 씁니다(결정 113)",
+             "shadow": "for every 의 변수 {name} 은(는) 이 행에서 이미 묶인 이름(대상이나 받은 사건의 값)입니다. 다른 이름을 "
+                       "씁니다"})
+entry("values-not-yet", "error", "오류",
+      "{command}: 기능 {feature} 의 표가 사건의 값을 다룹니다({events}). 사건의 값을 싣는 구현 접점과 로그는 1단계의 "
+      "마(기록 형식 2판)가 들이므로 아직 {command} 로 대조하지 않습니다", "policy", "syntax",
+      parts={"received": "받는 사건의 값을 읽음: {events}", "emitted": "내보내는 사건에 값을 실음: {events}"})
+
 
 # ───────────────────────── 구역: lint (조용히 받던 입력의 경고, G9와 발견 13) ─────────────────────────
 # 종료 코드는 바꾸지 않는다. 사람용 출력에서는 맨 앞의 '주의: …' 줄이다.
@@ -613,6 +697,7 @@ entry("unknown-received", "error", "오류", "lifecycle #{rid}: observes 에 없
 entry("unknown-emitted", "error", "오류", "lifecycle #{rid}: observes 에 없는 송신 사건 {event}", "references")
 entry("unknown-basis", "error", "오류", "lifecycle #{rid}: 근거 {ref} 이(가) 이 기능에 없습니다", "references")
 entry("empty-cell", "error", "오류", "빈칸: 상태 {state} 에서 사건 {event} 에 대한 행이 없습니다", "empty-cell")
+entry("reactions-missing", "error", "오류", "reactions: 받는 사건 {event} 에 대한 행이 없습니다", "empty-cell")   # C-37 라
 entry("overlap", "error", "오류", "겹침: {state} × {event} 에 행이 여럿입니다 ({rows})", "overlap")
 entry("guard-pair", "error", "오류",
       "조건 확인 필요: {state} × {event} 의 조건들이 서로 배타적이고 전체를 덮는지 구문만으로는 알 수 없습니다", "guard")
@@ -641,11 +726,23 @@ entry("within-unknown-state", "error", "오류", "{id}: 기한의 조건이 가�
 entry("no-basis", "error", "오류", "{where}: {reason}", "sub-basis",
       parts={"define": "결과가 {type} 의 한계 {lo}~{hi} 를 넘을 수 있는데 since 근거가 없습니다(식의 범위 {range})",
              "divisor": "나누는 수 {text} 이(가) 0 일 수 있는데 since 근거가 없습니다",
-             "unknown-range": "타입으로 정할 수 없음"})
+             "unknown-range": "타입으로 정할 수 없음",
+             # C-37 라: 표의 행이 담는 값(does 의 새 값, 내보낸 사건의 값)과 조건 없는 행이 내보내는 효과(결정 169)
+             "row": "{what}: {type} 의 한계 {lo}~{hi} 를 넘을 수 있는데 since 근거가 없습니다(새 값의 범위 {range})",
+             "effect-any": "사건 {event} 의 효과 {text!r}: 조건 없는 행 #{rid} 이(가) 내보내므로 타입으로 확인되어야 하는데 "
+                           "새 값이 {type} 의 한계 {lo}~{hi} 를 넘을 수 있습니다(새 값의 범위 {range}, 결정 169)",
+             # C-37 라(결정 173): 한계 안이어도 step 의 눈금이나 one of 의 값이 아닐 수 있는 담는 값
+             "define-member": "결과가 {type} 의 값({allowed})이 아닐 수 있는데 since 근거가 없습니다(식의 범위 {range}{grid})",
+             "row-member": "{what}: 새 값이 {type} 의 값({allowed})이 아닐 수 있는데 since 근거가 없습니다"
+                           "(새 값의 범위 {range}{grid})",
+             "effect-any-member": "사건 {event} 의 효과 {text!r}: 조건 없는 행 #{rid} 이(가) 내보내므로 타입으로 확인되어야 "
+                                  "하는데 새 값이 {type} 의 값({allowed})이 아닐 수 있습니다(새 값의 범위 {range}{grid}, "
+                                  "결정 169)"})
 entry("since-unknown", "error", "오류", "{where}: 근거 {ref} 이(가) 이 기능에 없습니다", "sub-basis")
 entry("since-guard", "error", "오류", "{where}: {reason}", "sub-basis",
-      parts={"place": "since guard 를 쓸 수 없는 자리입니다. 지금 since guard 는 어휘의 효과에만 씁니다(그 사건을 내보내는 행의 when)",
-             "always": "since guard 의 근거가 될 when 이 없습니다. {event} 을(를) 내보내는 lifecycle #{rid} 에 when 조건이 없습니다"})
+      parts={"place": "since guard 를 쓸 수 없는 자리입니다. since guard 는 새 꼴의 표(7칸 행과 reactions 표)에서 when 이 "
+                      "있는 행의 does 와 emits 에만 씁니다(결정 169)",
+             "any": "since guard 의 근거가 될 when 이 없습니다. {place} 은(는) 조건 없는 행(any)입니다(결정 169)"})
 
 
 # ───────────────────────── 구역: explore (유한 범위 탐색, check [2/4]) ─────────────────────────
@@ -668,6 +765,8 @@ entry("negative", "error", "오류", "{detail}", "negative",
              "field": "{kind}({id}).{field} 가 음수가 됩니다",   # field: C-06 의 일반형. reserved 와 같은 글을 낸다
              # C-37 나: 새 꼴의 담는 자리(정의의 결과, 효과가 바꾸는 필드)는 타입의 한계 안이어야 한다(결정 109)
              "limit": "{what} 의 값 {value} 이(가) {type} 의 한계 {lo}~{hi} 밖입니다",
+             # C-37 라(결정 173): 담는 자리의 값은 그 타입의 값(step 의 눈금, one of)이다
+             "member": "{what} 의 값 {value} 이(가) {type} 의 값이 아닙니다({allowed})",
              "zero": "{a} 을(를) 0 으로 나눕니다"})
 entry("vacuous", "error", "오류", "공허함: 이 행에 도달하는 시나리오가 없습니다", "vacuous")
 entry("handed-off", "note", "참고", "lifecycle #{rid} 은 {handler} 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다",

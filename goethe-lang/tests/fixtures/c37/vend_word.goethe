@@ -1,0 +1,44 @@
+feature Vend                                  uses Vending  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Insert, Refund
+  emitted  : Vended, ChangeGiven
+  state    : Machine.state, Machine.credit, Machine.lit, Machine.lamp, Machine.mode
+
+lifecycle Machine.state                       resting: Idle, Collecting
+  | # | in               | on     | when                                          | next       | does                                                                    | emits                                                                      |
+  | 1 | Idle, Collecting | Insert | (machine.credit + coin) less than price       | Collecting | machine.credit increases by coin since guard; machine.lit becomes yes   | nothing                                                                    |
+  | 2 | Idle, Collecting | Insert | not ((machine.credit + coin) less than price) | Idle       | machine.credit becomes 0; machine.lamp becomes Lit; machine.mode becomes Fast | Vended(), ChangeGiven(amount: (machine.credit + coin) - price since guard) |
+  | 3 | Collecting       | Refund | any                                           | Idle       | machine.credit becomes 0; machine.lit becomes no                        | ChangeGiven(amount: machine.credit)                                        |
+  | 4 | Idle             | Refund | ignored |
+  requires checked
+
+always
+  I1  for every machine in machines: whenever machine.state equals Idle: machine.credit equals 0
+      requires checked
+  I2  for every machine in machines: machine.credit less than price
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Insert(m1, coin: 1000), Insert(m1, coin: 1000)
+      expect: m1.credit equals 0
+  E2  trace: Insert(m1, coin: 500), Insert(m1, coin: 500)
+      expect: m1.credit equals 1000
+  E3  trace: Insert(m1, coin: 1000), Insert(m1, coin: 1000)
+      expect: m1.lamp equals Lit

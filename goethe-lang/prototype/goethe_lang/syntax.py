@@ -11,7 +11,7 @@ import re
 
 from .errors import GoetheError
 from .expr import Parser, Parser2
-from .ir import NUMERIC, SECTIONS, Entity, Feature, Names, NumType, Vocab, World, walk
+from .ir import NUMERIC, SECTIONS, Entity, Feature, Names, NumType, Vocab, World, step_of, walk
 from .numeric import check_new_form, param_kinds, show
 from .registry import part
 
@@ -112,6 +112,10 @@ def parse_world(path, vocab):
                 raise bad
             if m.group(2) in (getattr(vocab.names, "bare", None) or ()):   # 괄호 없이 부르는 정의와 겹침(결정 158, 159)
                 raise GoetheError("world-field", at_line(s), text=s, reason=part("world-field", "define", name=m.group(2)))
+            # 식의 맨 이름은 인스턴스를 먼저 가리킨다(model.ev). 새 꼴은 열거 값이나 yes, no 와 같은 이름의 인스턴스를 받지
+            # 않는다. 받으면 becomes 가 담는 값과 equals 가 견주는 값이 그 타입의 값이 아니게 된다(결정 177)
+            if vocab.grammar == 2 and (m.group(2) in vocab.enums or m.group(2) in ("yes", "no")):
+                raise GoetheError("world-field", at_line(s), text=s, reason=part("world-field", "enum-name", name=m.group(2)))
             rec = {"fields": {}, "items": [], "line": s}
             rest = m.group(3).strip()
             if rest != "-":
@@ -171,9 +175,15 @@ def check_world(w, vocab):
                     over = out_of_type(vocab, ename, f, val)
                     if over:
                         raise bad("limit", field=f, value=val, **over)
+                    off = off_type(vocab, ename, f, val)
+                    if off:
+                        raise bad("member", field=f, value=val, **off)
                     if sp[0] != "num":
                         rec["fields"][f] = val = str(val)   # 이름은 늘 글자다 (room 1 의 1 도 이름)
                     if sp[0] == "enum" and val not in sp[1]:
+                        raise bad("value", field=f, value=val)
+                    named = named_enum(vocab, ename, f)
+                    if named is not None and val not in named:     # 이름 붙은 열거 타입의 값(결정 173, 177)
                         raise bad("value", field=f, value=val)
                     if yesno(ename, f) and val not in ("yes", "no"):
                         raise bad("yesno", field=f, value=val)
@@ -188,8 +198,22 @@ def check_world(w, vocab):
                         raise bad("item-shape", entity=elem.name)
                     # 항목을 어휘의 필드 순서로 둔다. 이름은 이름 필드로, 수는 수 필드로 간다.
                     rec["items"] = [tuple(b if k == "num" else a for k in kinds) for a, b in rec["items"]]
+                    for item in rec["items"]:
+                        for (f, sp), val in zip(elem.fields, item):
+                            # 항목의 수도 인스턴스 줄의 값이다. 새 꼴은 한계와 그 타입의 값을 본다(결정 173. 옛 꼴은 그대로)
+                            if sp[0] != "num" or vocab.grammar != 2:
+                                continue
+                            over = out_of_type(vocab, elem.name, f, val)
+                            if over:
+                                raise bad("limit", field=f, value=val, **over)
+                            off = off_type(vocab, elem.name, f, val)
+                            if off:
+                                raise bad("member", field=f, value=val, **off)
                 for f, sp in ent.fields:
-                    if f in rec["fields"] or (sp[0] in ("list", "name") and not yesno(ename, f)):
+                    # 새 꼴의 이름 붙은 열거 필드는 바뀌든 아니든 적어야 한다(결정 181, 결정 165 와 같은 방침. 적지 않으면 값이
+                    # 인스턴스의 이름이 되어 그 타입의 값이 아니다). 생애 주기의 상태 필드는 아래에서 뺀다(결정 176)
+                    named = named_enum(vocab, ename, f) is not None
+                    if f in rec["fields"] or (sp[0] in ("list", "name") and not yesno(ename, f) and not named):
                         continue
                     if ename == vocab.subject and f == vocab.state_field:
                         continue
@@ -197,6 +221,9 @@ def check_world(w, vocab):
                         over = out_of_type(vocab, ename, f, 0)
                         if over:   # 적지 않은 값 0 도 새 꼴에서는 필드 타입의 한계 안이어야 한다(C-37 나)
                             raise bad("limit", field=f, value=0, **over)
+                        off = off_type(vocab, ename, f, 0)
+                        if off:     # 그 타입의 값이어야 한다(결정 173)
+                            raise bad("member", field=f, value=0, **off)
                         continue   # 효과가 바꾸는 수 필드는 적지 않으면 0
                     raise bad("missing", field=f)
     errs.check()
@@ -212,14 +239,13 @@ def type_members(ty, vocab):
     if ty in vocab.enum_types:
         vals = vocab.enum_types[ty]
         return (lambda x: x in vals), list(vals), ", ".join(vals)
+    from .numeric import is_member, members_text
     t = vocab.types[ty]
     if t.values:
-        vals = sorted(t.values)
-        return (lambda x: x in vals), vals, "one of " + ", ".join(map(str, t.values))
+        return (lambda x: is_member(t, x)), sorted(t.values), members_text(t)
     n = (t.hi - t.lo) // t.step + 1
-    shown = f"{t.lo}~{t.hi}" + (f", step {t.step}" if t.step > 1 else "")
-    return ((lambda x: t.lo <= x <= t.hi and x % t.step == 0),
-            list(range(t.lo, t.hi + 1, t.step)) if n <= VALUES_ALL else n, shown)
+    return ((lambda x: is_member(t, x)),
+            list(range(t.lo, t.hi + 1, t.step)) if n <= VALUES_ALL else n, members_text(t))
 
 
 def world_values(w, s, vocab):
@@ -307,6 +333,22 @@ def out_of_type(vocab, ename, field, val):
     if ty is None or ty.lo <= val <= ty.hi:
         return None
     return {"type": ty.name, "lo": ty.lo, "hi": ty.hi}
+
+
+def named_enum(vocab, ename, field):
+    """새 꼴에서 이름 붙은 열거 타입(type Lamp is one of …)인 필드의 값의 목록. 그 밖에는 None."""
+    if vocab.grammar != 2:
+        return None
+    return vocab.enum_types.get(vocab.field_words.get((ename, field)))
+
+
+def off_type(vocab, ename, field, val):
+    """새 꼴의 수 필드의 값 val 이 한계 안이지만 그 타입의 값(step 의 눈금, one of)이 아니면 {type, allowed}(결정 173)."""
+    from .numeric import is_member, members_text
+    ty = vocab.types.get(vocab.field_types.get((ename, field)))
+    if ty is None or not isinstance(val, int) or is_member(ty, val):
+        return None
+    return {"type": ty.name, "allowed": members_text(ty)}
 
 
 def grammar_mark(line):
@@ -590,6 +632,9 @@ def parse_vocab(path, errs=None):
                     raise err.locate(**at_line(eff))
                 for e in (target, amount):
                     check_place(e, "effect", at_line(eff), event=nm)
+                if v.grammar == 2 and any(n[0] == "since" for n in walk(amount)):
+                    # 효과의 근거는 어휘에 적지 않는다. 내보내는 행의 when 이 근거다(결정 169, C-37 라)
+                    raise GoetheError("effect-target", at_line(eff), text=eff, reason=part("effect-target", "since"))
                 d["effect"] = {"target": target, "field": m.group(2),
                                "sign": 1 if m.group(3) == "increases" else -1,
                                "amount": amount, "kind": None, "text": eff}
@@ -996,15 +1041,29 @@ def sort_part(s):
 
 def bind_subject(vocab, feat):
     """lifecycle 머리줄의 대상을 어휘에 묶고, 사건의 효과가 바꾸는 필드를 정한다."""
-    if feat.subject is not None:
+    if getattr(feat, "table", "lifecycle") == "reactions" and feat.subject is not None:
+        # 상태 없는 feature(결정 102, C-37 라): 엔티티에 상태 필드가 없어도 된다. 펼친 꼴의 칸은 머무는 자리 하나다
+        from .table import REST
+        ename = feat.subject[0]
+        if ename not in vocab.entities:
+            raise GoetheError("unknown-subject", {"file": rel(feat.path), "role": "feature", "section": "reactions",
+                                                  "line": feat.section_lines.get("reactions")}, subject=ename)
+        vocab.subject, vocab.state_field, vocab.states = ename, None, [REST]
+        feat.resting = [REST]
+    elif feat.subject is not None:
         ename, field = feat.subject
         ent = vocab.entities.get(ename)
         sp = ent.spec(field) if ent else None
-        if sp is None or sp[0] != "enum":
+        states = sp[1] if sp is not None and sp[0] == "enum" else None
+        if states is None and vocab.grammar == 2 and sp is not None:
+            # 새 꼴은 이름 붙은 열거 타입(4절)의 필드도 생애 주기 필드로 받는다(결정 176). 상태의 차례는 type 줄의 차례다
+            named = vocab.enum_types.get(vocab.field_words.get((ename, field)))
+            states = list(named) if named is not None else None
+        if states is None:
             raise GoetheError("unknown-subject", {"file": rel(feat.path), "role": "feature", "section": "lifecycle",
                                                   "line": feat.section_lines.get("lifecycle")},
                               subject=f"{ename}.{field}")
-        vocab.subject, vocab.state_field, vocab.states = ename, field, sp[1]
+        vocab.subject, vocab.state_field, vocab.states = ename, field, states
     if vocab.subject is None:
         raise GoetheError("no-lifecycle-field", {"file": rel(vocab.path), "role": "vocabulary"})
     vocab.subject_var = vocab.subject.lower()
@@ -1022,11 +1081,17 @@ def bind_subject(vocab, feat):
         if not eff:
             continue
         with errs.item():
-            binds = {vocab.subject_var: vocab.subject, "line": elem}
-            if d["params"]:
-                binds[d["params"][0]] = vocab.subject
-            if len(d["params"]) > 1:
-                binds[d["params"][1]] = elem
+            if getattr(feat, "new_table", False):
+                # 새 꼴의 표는 내보내는 사건의 엔티티 인자를 이름으로 묶는다(결정 113). 효과의 인자도 이름이 가리키는
+                # 엔티티다(독립 검토. 예전에는 차례로 묶어 'Noted(stock)' 의 stock 이 대상이 되었다)
+                binds = {vocab.subject_var: vocab.subject}
+                binds.update({p: vocab.names.lookups.get(p) for p in d["params"]})
+            else:   # 6칸 행의 걸음(core.expand_emit)은 차례로 묶는다: 첫 인자는 대상, 줄마다면 둘째 인자와 line 은 그 줄
+                binds = {vocab.subject_var: vocab.subject, "line": elem}
+                if d["params"]:
+                    binds[d["params"][0]] = vocab.subject
+                if len(d["params"]) > 1:
+                    binds[d["params"][1]] = elem
             kind = target_kind(eff["target"], binds, vocab)
             sp = vocab.entities[kind].spec(eff["field"]) if kind else None
             at = dict(vat, line=getattr(eff["text"], "no", None))
@@ -1037,6 +1102,16 @@ def bind_subject(vocab, feat):
             eff["kind"] = kind
             if (kind, eff["field"]) not in vocab.dynamic:
                 vocab.dynamic.append((kind, eff["field"]))
+    # 새 꼴의 행의 does 가 바꾸는 대상의 수 필드(C-37 라)와 becomes 가 바꾸는 열거·예·아니오 필드(결정 177). 대상과
+    # (changes) 가 맞지 않는 갱신은 check_rows 가 알린다
+    for r in getattr(feat, "rows", []):
+        for u in r.get("does", []):
+            sp = subj.spec(u["field"])
+            key = (vocab.subject, u["field"])
+            word = (key in vocab.enum_fields or key in vocab.bool_fields) and u["field"] != vocab.state_field
+            if (sp is not None and (sp[0] == "num" or word) and key in vocab.changes and key not in vocab.dynamic
+                    and not (word and u["op"] != "=")):
+                vocab.dynamic.append(key)
     errs.check()
 
 
@@ -1110,8 +1185,8 @@ def bare_calls(e, names, bound=()):
     (결정 158. cap() 과 같음). 정의의 매개변수와 within 문장의 변수(bound), for every, for some, sum of 가 묶은 변수가
     정의보다 먼저다. 정의의 결과는 수, 조건, 열거 값이라 경로의 머리(cap.credit), 모음(for x in cap), 조회(stock of cap),
     사건의 인자(count of Insert(cap))가 되지 못하므로 그 자리의 이름은 바꾸지 않는다(지금처럼 알 수 없는 이름). 정의의
-    이름이 열거 값, 엔티티의 소문자 이름, now, 범위의 인스턴스 이름과 겹치는 것은 따로 막는다(bare_name_clash,
-    parse_world)."""
+    이름이 열거 값, yes, no, 엔티티의 소문자 이름, 사건의 값의 이름, now, 범위의 인스턴스 이름과 겹치는 것은 따로
+    막는다(bare_name_clash, parse_world)."""
     bare = getattr(names, "bare", None)
     if not bare:
         return e
@@ -1153,15 +1228,17 @@ def define_cycle(name, defines, head, clashed=frozenset()):
 
 
 def bare_name_clash(name, raw, v, head, value_names):
-    """괄호 없이 부를 수 있는 정의(매개변수 없는 정의)의 이름은 괄호 없는 이름의 다른 뜻(열거 값, 엔티티의 소문자 이름,
-    사건의 값의 이름, now)과 겹치지 않아야 한다(결정 158).
-    겹치면 선언에서 막는다(결정 159. 범위의 인스턴스 이름은 parse_world 가 봄). 매개변수가 있는 정의는 괄호로만 부르므로 보지 않는다."""
+    """괄호 없이 부를 수 있는 정의(매개변수 없는 정의)의 이름은 괄호 없는 이름의 다른 뜻(열거 값, yes, no, 엔티티의
+    소문자 이름, 사건의 값의 이름, now)과 겹치지 않아야 한다(결정 158).
+    겹치면 선언에서 막는다(결정 159. yes 와 no 는 결정 186 의 3. 범위의 인스턴스 이름은 parse_world 가 봄).
+    매개변수가 있는 정의는 괄호로만 부르므로 보지 않는다."""
     if raw:
         return
     what = (part("vocab-head", "clash-enum", value=name) if name in v.enums
             else part("vocab-head", "clash-entity", entity=v.names.lookups[name]) if name in v.names.lookups
             else part("vocab-head", "clash-value", event=value_names[name], value=name) if name in value_names
-            else part("vocab-head", "clash-now") if name == "now" else None)
+            else part("vocab-head", "clash-now") if name == "now"
+            else part("vocab-head", "clash-yesno", value=name) if name in ("yes", "no") else None)
     if what:
         raise GoetheError("vocab-head", at_line(head), text=head,
                           reason=part("vocab-head", "define-name", name=name, what=what))
@@ -1287,7 +1364,7 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
     f.path, f.name, f.uses, f.approval, f.grammar = path, None, None, "unapproved", 1
     f.present, headers, sec = [], {}, None
     f.section_lines = {}   # 절 이름 → 절 머리의 줄 번호
-    buf = {s: [] for s in SECTIONS}
+    buf = {s: [] for s in SECTIONS + ["reactions"]}
     skipping = False
     for ln in read_lines(path):
         if not ln.strip():
@@ -1304,7 +1381,7 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
                     f.grammar = grammar_of(grammar_mark(ln), at_line(ln))
             elif w.rstrip(":") in ("approved", "unapproved"):
                 f.approval = ln.strip()
-            elif w in SECTIONS:
+            elif w in SECTIONS or (w == "reactions" and f.grammar == 2):   # reactions 표는 새 꼴에만 있다(C-37 라)
                 sec = w
                 f.present.append(w)
                 headers[w] = ln.strip()
@@ -1366,14 +1443,27 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
 
     check_broken_together(placed, errs)
 
-    # lifecycle
+    # lifecycle 이나 reactions(새 꼴은 둘 가운데 정확히 하나, 결정 102)
     m = re.search(r"resting:\s*(.*)$", headers.get("lifecycle", ""))
     f.resting = [x.strip() for x in m.group(1).split(",")] if m else []
     m = re.match(r"lifecycle\s+(\w+)\.(\w+)", headers.get("lifecycle", ""))
     f.subject = (m.group(1), m.group(2)) if m else None
+    f.table = "lifecycle"
     f.rows, f.lifecycle_requires = [], set()
+    if "reactions" in f.present:
+        f.table = "reactions"
+        rat = {"section": "reactions", "line": f.section_lines.get("reactions")}
+        if "lifecycle" in f.present:
+            errs.errors.append(GoetheError("row-form", rat, place="reactions", reason=part("row-form", "both")))
+        m = re.match(r"reactions\s+(\w+)\s*$", headers["reactions"])
+        if m is None:
+            errs.errors.append(GoetheError("row-form", rat, place="reactions",
+                                           reason=part("row-form", "header", text=headers["reactions"])))
+        else:
+            f.subject = (m.group(1), None)
+        f.section_lines.setdefault("lifecycle", f.section_lines.get("reactions"))
     stray = False
-    for l in buf["lifecycle"]:
+    for l in buf[f.table]:
         with errs.item():
             if l.startswith("requires"):
                 f.lifecycle_requires = req_set(l[len("requires"):])
@@ -1387,7 +1477,13 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
             cells = [c.strip() for c in l.strip().strip("|").split("|")]
             if cells[0] == "#":
                 continue
-            where = at_line(l, section="lifecycle", row=cells[0])
+            where = at_line(l, section=f.table, row=cells[0])
+            if f.grammar == 2:      # 7칸 행과 reactions 표의 행(C-37 라). 6칸 행과 4칸 행은 아래에서 지금처럼 읽는다
+                from .table import parse_row
+                row = parse_row(cells, f, enums, names, where, f.table)
+                if row is not None:
+                    f.rows.append(row)
+                    continue
             if len(cells) not in (4, 6):
                 raise GoetheError("cell-count", where, rid=cells[0], n=len(cells))
             row = {"id": cells[0], "in": [x.strip() for x in cells[1].split(",")],
@@ -1421,6 +1517,14 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
             else:
                 raise GoetheError("cell-count", where, rid=cells[0], n=len(cells))
             f.rows.append(row)
+    if f.grammar == 2:      # 6칸 행과 7칸 행을 한 표에 섞지 않는다(C-37 라). 끝(4칸 행)은 어느 표에나 쓴다
+        new_rows = [r for r in f.rows if r.get("form") == 2 and r["kind"] == "transition"]
+        old_rows = [r for r in f.rows if r.get("form") != 2 and r["kind"] == "transition"]
+        if new_rows and old_rows:
+            errs.errors.append(GoetheError("row-form", {"section": f.table, "row": old_rows[0]["id"],
+                                                        "line": old_rows[0]["line"]},
+                                           place=f"{f.table} #{old_rows[0]['id']}", reason=part("row-form", "mixed")))
+    f.new_table = f.table == "reactions" or any(r.get("form") == 2 for r in f.rows)
 
     # always
     f.invariants = []
@@ -1464,12 +1568,23 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
                 raise GoetheError("example-form", stmt_at(s, "examples"), id=s["id"])
             e = parse_expr(s["clauses"]["expect"], enums, at=stmt_at(s, "examples", "expect"), names=names,
                            grammar=f.grammar)
+            trace = re.findall(r"(\w+)\((\w+)\)", s["text"])
+            items = []
             if f.grammar == 2:
                 check_where(e, stmt_at(s, "examples", "expect"), f"examples {s['id']}")
-                for item in trace_items(s["text"][len("trace:"):]):     # 읽지 못하는 항목을 말없이 버리지 않는다
-                    if not re.match(r"^\w+\(\w+\)$", item):
-                        raise GoetheError("example-trace", stmt_at(s, "examples"), id=s["id"], item=item)
-            f.examples.append({"id": s["id"], "trace": re.findall(r"(\w+)\((\w+)\)", s["text"]),
+                items = trace_items(s["text"][len("trace:"):])
+                trace = []
+                for item in items:     # 읽지 못하는 항목을 말없이 버리지 않는다
+                    from .table import parse_trace_item
+                    got = parse_trace_item(item)
+                    # 6칸 행의 기능에서는 읽지 못한 항목도 그 기능이 받는 꼴(값이 없는 꼴)만 알린다(독립 검토)
+                    why = (("old-table" if not f.new_table else "form") if got is None
+                           else "old-table" if got[2] and not f.new_table else None)
+                    if why:     # 값을 싣는 꼴은 7칸 행의 표와 reactions 표에서만 받는다(C-37 라)
+                        raise GoetheError("example-trace", stmt_at(s, "examples"), id=s["id"], item=item,
+                                          reason=part("example-trace", why))
+                    trace.append(step_of(*got))
+            f.examples.append({"id": s["id"], "trace": trace, "trace_text": items,
                                "expect": e, "expect_text": s["clauses"]["expect"], "line": s["line"],
                                "expect_line": s["clause_lines"].get("expect")})
     if own:
@@ -1570,6 +1685,8 @@ def load(feature_path, world_path=None, legacy_within=False):
             errors.append(e)
         if vocab.grammar == 2:      # 받는 사건의 effect: 와 값의 values(C-37 다). effect: 는 범위와 상관없이 본다
             errors += check_received(vocab, feat, world)
+            from .table import check_rows    # 새 꼴의 표의 이름, 갱신, 내보냄과 예시가 싣는 값(C-37 라)
+            errors += check_rows(vocab, feat)
         if vocab.grammar == 2 and not errors:     # 새 꼴의 호출 인자, 단위, 리터럴 0 으로 나눔(C-37 나)
             errors += check_new_form(vocab, feat, world)
     if errors:

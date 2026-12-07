@@ -1,0 +1,48 @@
+feature Vend                                  uses Vending  grammar: 2
+unapproved
+
+-- C-37 라(결정 177)의 시험 자료. becomes 가 열거 필드와 예·아니오 필드에 담는 새 값은 그 필드의 타입의 값이다.
+-- 예·아니오 필드에는 yes, no 를 담고(결정 161), 열거 필드에는 같은 열거의 값을 담는다(결정 174). 조건을 담는 것은
+-- 읽을 때 막으므로 bad_word_rows.goethe 에 있다.
+
+assumes
+  none
+
+observes
+  received : Insert, Refund
+  emitted  : Vended, ChangeGiven
+  state    : Machine.state, Machine.credit, Machine.lit, Machine.lamp, Machine.mode
+
+lifecycle Machine.state                       resting: Idle, Collecting
+  | # | in               | on     | when                                          | next       | does                                                                    | emits                                                                      |
+  | 1 | Idle, Collecting | Insert | (machine.credit + coin) less than price       | Collecting | machine.credit increases by coin since guard; machine.lit becomes 5     | nothing                                                                    |
+  | 2 | Idle, Collecting | Insert | not ((machine.credit + coin) less than price) | Idle       | machine.credit becomes 0; machine.lamp becomes Slow; machine.mode becomes machine.lamp | Vended(), ChangeGiven(amount: (machine.credit + coin) - price since guard) |
+  | 3 | Collecting       | Refund | any                                           | Idle       | machine.credit becomes 0; machine.lit becomes Dark                      | ChangeGiven(amount: machine.credit)                                        |
+  | 4 | Idle             | Refund | ignored |
+  requires checked
+
+always
+  I1  for every machine in machines: whenever machine.state equals Idle: machine.credit equals 0
+      requires checked
+  I2  for every machine in machines: machine.credit less than price
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Insert(m1, coin: 1000), Insert(m1, coin: 1000)
+      expect: m1.credit equals 0
+  E2  trace: Insert(m1, coin: 500), Insert(m1, coin: 500)
+      expect: m1.credit equals 1000
+  E3  trace: Insert(m1, coin: 1000), Insert(m1, coin: 1000)
+      expect: m1.lamp equals Lit

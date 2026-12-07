@@ -855,8 +855,9 @@ class AuditFixes(Base):
         self.assertNotIn("within-vacuous", found)
 
     def bonus(self):
+        # 효과에는 근거(since)를 적지 않는다(결정 169, C-37 라). 예전에는 Bonus 의 효과에 since Till.I1 을 적었다
         return (Files("shop_bound.world")
-                .add("shop.goethe", "\nevent Bonus(machine)\n  effect: machine credit increases by 2900 since Till.I1\n"
+                .add("shop.goethe", "\nevent Bonus(machine)\n  effect: machine credit increases by 2900\n"
                                     "\nevent Gift(machine)\n  effect: machine credit increases by 100\n"))
 
     def test_effects_of_events_the_exploration_never_raised_are_not_claimed(self):
@@ -864,11 +865,9 @@ class AuditFixes(Base):
         res, out = Audit.audit(self, files=self.bonus())
         since = res["reliance"]["since"]
         self.assertIn({"places": ["사건 CreditAdded, CreditCleared 의 효과"], "refs": [], "how": "unbased"}, since)
-        self.assertIn({"places": ["사건 Bonus 의 효과"], "refs": ["Till.I1"], "how": "not-occurred"}, since)
-        self.assertIn({"places": ["사건 Gift 의 효과"], "refs": [], "how": "not-occurred"}, since)
-        self.assertIn("사건 Bonus 의 효과: 근거 Till.I1, 확인하지 않음(탐색에서 일어나지 않은 사건)", out)
-        self.assertIn("사건 Gift 의 효과: 근거 없음, 확인하지 않음(탐색에서 일어나지 않은 사건)", out)
-        self.assertNotIn("Bonus 의 효과: 근거 Till.I1, 탐색으로 확인", out)
+        self.assertIn({"places": ["사건 Bonus, Gift 의 효과"], "refs": [], "how": "not-occurred"}, since)
+        self.assertIn("사건 Bonus, Gift 의 효과: 근거 없음, 확인하지 않음(탐색에서 일어나지 않은 사건)", out)
+        self.assertNotIn("Bonus, Gift 의 효과: 근거 없음, 탐색으로 확인", out)
 
 
 class TypeGrid(Base):

@@ -1,0 +1,2 @@
+# C-37 라(결정 183): 열거·예·아니오 필드의 becomes 를 그 타입의 다른 값으로 바꾼 변이(yes → no, Lit → Dark, Fast → Slow, no → yes)
+questions w/vend.goethe --world w/vending.world

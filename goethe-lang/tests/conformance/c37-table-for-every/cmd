@@ -1,0 +1,2 @@
+# C-37 라: does 의 for every 는 원소마다의 양을 더하고, 내보냄의 for every 는 원소마다 내보낸다(결정 114)
+check w/pick_table.goethe --world w/pantry.world

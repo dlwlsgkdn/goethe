@@ -11,6 +11,7 @@
 그것은 적합성 묶음(python3 -m tests.conformance)이 출력째로 지키고, 여기서는 펼친 꼴 자체와, 판정이 표면의
 행이 아니라 펼친 꼴을 읽는다는 것을 본다.
 """
+import copy
 import os
 import shlex
 import shutil
@@ -205,6 +206,10 @@ class EveryConformanceCaseExpands(unittest.TestCase):
 
     def same_cells(self, feat, vocab):
         c = core.expand(feat, vocab)
+        bare = copy.deepcopy(feat)      # check_rows 의 binds 가 없는 새 꼴의 행도 같은 묶음으로 펼친다(core.expand_new)
+        for r in bare.rows:
+            r.pop("binds", None)
+        self.assertEqual(core.expand(bare, vocab).entries, c.entries)
         self.assertEqual([x.id for x in c.entries], [r["id"] for r in feat.rows])
         surface = {}
         for r in feat.rows:
@@ -213,10 +218,13 @@ class EveryConformanceCaseExpands(unittest.TestCase):
                     surface.setdefault((s, e), []).append(r["id"])
         self.assertEqual({k: [x.id for x in v] for k, v in c.cells.items()}, surface)
         for t in c.transitions:
-            self.assertEqual(len(t.emits), len(feat.rows[c.entries.index(t)]["emits"]))
+            row = feat.rows[c.entries.index(t)]
+            new = t.form == 2       # 새 꼴의 행(C-37 라): 내보냄은 sends 에 있고, does 칸의 갱신은 via 가 없다
+            self.assertEqual(len(t.emits), len(row["sends"] if new else row["emits"]))
+            self.assertEqual(len([u for u in t.updates if u.via is None]), len(row["does"]) if new else 0)
             for u in t.updates:
-                self.assertIsNotNone(u.via)        # does 칸의 갱신은 아직 없다(1단계의 라)
-                self.assertIs(vocab.events[t.emits[u.via].event]["effect"]["amount"], u.amount)
+                if u.via is not None:
+                    self.assertIs(vocab.events[t.emits[u.via].event]["effect"]["amount"], u.amount)
 
 
 class JudgedOnTheCoreForm(unittest.TestCase):

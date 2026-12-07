@@ -1,0 +1,2 @@
+# C-37 라(결정 175): 열거의 왼쪽에 정수 리터럴, 수의 왼쪽에 이름을 적으면 expr-kind 다. expect 의 수 목록은 받는다
+check w/bad.goethe --world w/vending.world

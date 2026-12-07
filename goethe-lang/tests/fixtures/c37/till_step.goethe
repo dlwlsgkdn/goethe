@@ -1,0 +1,45 @@
+feature Till                                  uses Shop  grammar: 2
+unapproved
+
+-- C-37 라(결정 184, 187)의 시험 자료. till.goethe 를 7칸 행으로 적었다. 2행의 does 는 값 전체에 as 를 붙여 Won(step 100)에
+-- 담으므로 변이가 값을 100 만큼 바꾸고, 1행의 when 의 as 는 담지 않으므로 1 만큼 바꾼다.
+
+assumes
+  none
+
+observes
+  received : Insert, Refund
+  emitted  : CreditAdded
+  state    : Machine.state, Machine.credit
+
+lifecycle Machine.state                       resting: Idle, Collecting
+  | # | in               | on     | when                                                        | next       | does                                        | emits           |
+  | 1 | Idle, Collecting | Insert | (machine.credit + 500) at most (machine.price as KRW)       | Collecting | nothing                                     | CreditAdded()   |
+  | 2 | Idle, Collecting | Insert | not ((machine.credit + 500) at most (machine.price as KRW)) | Collecting | machine.credit becomes machine.price as KRW | nothing         |
+  | 3 | Collecting       | Refund | any                                                         | Idle       | machine.credit becomes 0                    | nothing         |
+  | 4 | Idle             | Refund | ignored |
+  requires checked
+
+always
+  I1  for every machine in machines: machine.credit at most 3000
+      requires checked
+  I2  for every machine in machines: change_due(machine: machine) at most machine.credit
+      requires checked
+  I3  for every machine in machines: gap(left: machine, right: machine) equals 0
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Insert(m1), Insert(m1)
+      expect: m1.credit equals 1000

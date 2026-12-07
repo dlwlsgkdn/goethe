@@ -1,0 +1,174 @@
+{
+  "format": 3,
+  "command": "check",
+  "exit": 0,
+  "summary": {
+    "result": "pass",
+    "errors": 0,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [],
+  "errors": [],
+  "warnings": [],
+  "feature": "Vend",
+  "vocabulary": "Vending",
+  "world": {
+    "name": "vending",
+    "orders": 1,
+    "stocks": 0
+  },
+  "closure": {
+    "states": 2,
+    "received": 2,
+    "problems": []
+  },
+  "exploration": {
+    "truncated": false,
+    "states": 2,
+    "edges": 4,
+    "invariants": 2,
+    "within": 0,
+    "problems": [],
+    "frontier": []
+  },
+  "rows": [
+    {
+      "row": "1",
+      "line": 14,
+      "trace": [
+        [
+          "Insert",
+          "m1",
+          {
+            "coin": 1000
+          }
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "m1",
+        "text": "m1: Idle → Collecting, credit 0 → 1000, emits nothing  (lifecycle #1)"
+      }
+    },
+    {
+      "row": "2",
+      "line": 15,
+      "trace": [
+        [
+          "Insert",
+          "m1",
+          {
+            "coin": 1000
+          }
+        ],
+        [
+          "Insert",
+          "m1",
+          {
+            "coin": 1000
+          }
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "m1",
+        "text": "m1: Collecting → Idle, credit 1000 → 0, emits ChangeGiven(m1, amount: 500), Vended(m1)  (lifecycle #2)"
+      }
+    },
+    {
+      "row": "3",
+      "line": 16,
+      "trace": [
+        [
+          "Insert",
+          "m1",
+          {
+            "coin": 1000
+          }
+        ],
+        [
+          "Refund",
+          "m1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "m1",
+        "text": "m1: Collecting → Idle, credit 1000 → 0, emits ChangeGiven(m1, amount: 1000)  (lifecycle #3)"
+      }
+    },
+    {
+      "row": "4",
+      "line": 17,
+      "trace": [
+        [
+          "Refund",
+          "m1"
+        ]
+      ],
+      "outcome": {
+        "kind": "ignored",
+        "order": "m1",
+        "text": "무시  (lifecycle #4)"
+      }
+    }
+  ],
+  "examples": [
+    {
+      "id": "E1",
+      "line": 39,
+      "ok": true,
+      "trace": [
+        [
+          "Insert",
+          "m1",
+          {
+            "coin": 1000
+          }
+        ],
+        [
+          "Insert",
+          "m1",
+          {
+            "coin": 1000
+          }
+        ]
+      ],
+      "expect": "m1.credit equals 0",
+      "diagnostic": null
+    },
+    {
+      "id": "E2",
+      "line": 41,
+      "ok": true,
+      "trace": [
+        [
+          "Insert",
+          "m1",
+          {
+            "coin": 500
+          }
+        ],
+        [
+          "Insert",
+          "m1",
+          {
+            "coin": 500
+          }
+        ]
+      ],
+      "expect": "m1.credit equals 1000",
+      "diagnostic": null
+    }
+  ],
+  "evidence": {
+    "kind": "checked",
+    "detail": "checked up to vending",
+    "statements": [
+      "lifecycle",
+      "I1",
+      "I2"
+    ]
+  }
+}

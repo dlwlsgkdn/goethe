@@ -1,0 +1,10 @@
+vocabulary Light                              owner: human  grammar: 2
+
+-- 제안 문서 13절의 신호등을 1단계 꼴로 적었다(C-37 라). 바깥의 시계가 Tick 을 보낸다.
+entity Light
+  state : one of Red, Green, Yellow
+
+event Tick(light)
+event TurnedGreen(light)
+event TurnedYellow(light)
+event TurnedRed(light)

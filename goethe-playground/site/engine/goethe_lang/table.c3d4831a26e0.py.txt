@@ -1,0 +1,436 @@
+# -*- coding: utf-8 -*-
+"""표의 새 꼴(grammar: 2): 생애 주기 표의 7칸 행과 상태 없는 feature 의 reactions 표(C-37 라).
+
+제안 문서 docs/proposals/goethe-2-core-grammar.md 8절의 "생애 주기 표", "이름은 정해진 규칙으로만 묶입니다", "갱신은 세
+낱말입니다", "한 행의 식은 모두 이전 값을 읽습니다", "상태 없는 feature: reactions 표"를 읽는다. 표지가 없는 파일과
+grammar: 2 파일의 6칸 행은 지금 그대로다(결정 140). 6칸 행과 7칸 행을 한 표에 섞지 않는다.
+
+  parse_row       읽을 때(syntax.parse_feature): 7칸 행(# in on when next does emits)과 reactions 표의 5칸 행
+                  (# on when does emits)을 행 하나로 읽는다. when 의 any 는 조건 없음이다(결정 168).
+  check_rows      어휘를 묶은 뒤(syntax.load): 이름의 묶음(결정 113), 갱신의 대상과 겹침(결정 114, 135),
+                  내보내는 사건의 인자, 예시의 trace 가 싣는 값.
+  reads           받는 사건마다 행이 읽는 값의 이름. 탐색은 이 값만 열거한 값마다 가른다(model.Model.inputs).
+
+행 하나의 새 열쇠: form(2), does([갱신]), sends([내보냄]), reads(그 행이 읽는 받은 사건의 값의 이름),
+  binds(그 행이 묶는 받은 값의 이름, 곧 on 칸의 사건 모두가 같은 이름과 같은 타입으로 싣는 값. check_rows 가 채운다).
+  갱신   {"var", "field", "op"("=", "+", "-"), "amount", "foreach"((변수, 모음) 또는 None), "text"}
+  내보냄 {"event", "args"([{"name", "expr"}]), "foreach", "text"}. check_rows 가 "entities"(엔티티 인자마다
+         (이름, 식))와 "values"(선언 차례의 [{"name", "expr", "type"}])를 더한다.
+"""
+import re
+
+from .errors import GoetheError
+from .expr import Parser2, kind_of
+from .registry import part
+
+REST = "(상태 없음)"    # reactions 표의 대상이 머무는 자리. 상태 필드가 없으므로 펼친 꼴의 칸을 이 하나로 둔다
+UPDATE_WORDS = ((("becomes",), "="), (("increases", "by"), "+"), (("decreases", "by"), "-"))
+VALUE_ITEM = re.compile(r"^\s*(\w+)\s*:\s*(-?\w+)\s*$")
+
+
+def form_error(where, table, rid, why, **kw):
+    return GoetheError("row-form", where, place=f"{table} #{rid}", reason=part("row-form", why, **kw))
+
+
+def parse_row(cells, f, enums, names, where, table):
+    """표의 행 하나(머리 행이 아닌 것). 칸 수가 새 꼴이 아니면 None 을 돌려주고, 부른 쪽이 지금처럼 읽는다."""
+    from .syntax import parse_expr, check_place     # syntax 가 이 모듈을 부르므로 늦게 가져온다
+    rid = cells[0]
+    if table == "reactions":
+        if len(cells) == 3:
+            row = base_row(rid, [REST], cells[1], where)
+            ending(row, cells[2], where, table)
+            return row
+        if len(cells) != 5:
+            raise form_error(where, table, rid, "cells", n=len(cells))
+        when, nxt, does, emits = cells[2], REST, cells[3], cells[4]
+        row = base_row(rid, [REST], cells[1], where)
+    else:
+        if len(cells) != 7:
+            return None
+        row = base_row(rid, [x.strip() for x in cells[1].split(",")], cells[2], where)
+        when, nxt, does, emits = cells[3], cells[4], cells[5], cells[6]
+    row["kind"], row["next"], row["guard_text"] = "transition", nxt, when
+    if when == "always":
+        raise form_error(where, table, rid, "always")
+    if when != "any":       # 이름의 묶음은 어휘를 묶은 뒤 check_rows 가 본다
+        row["guard"] = parse_expr(when, enums, at=where, names=names, grammar=2)
+        check_place(row["guard"], "lifecycle-when", where, rid=rid)
+    row["does"] = [] if does == "nothing" else [update(x.strip(), enums, names, where, table, rid)
+                                                  for x in does.split(";")]
+    row["sends"] = [] if emits == "nothing" else [send(x, enums, names, where, table, rid) for x in split_items(emits)]
+    return row
+
+
+def base_row(rid, states, on, where):
+    return {"id": rid, "in": states, "on": [x.strip() for x in on.split(",")], "guard": None, "guard_text": "any",
+            "next": None, "emits": [], "since": [], "handler": None, "line": where.get("line"), "form": 2,
+            "does": [], "sends": [], "reads": []}
+
+
+def ending(row, out, where, table):
+    """처리하지 않는 끝(ignored, impossible since, handled by). 생애 주기 표의 4칸 행과 같다."""
+    if out == "ignored":
+        row["kind"] = "ignored"
+    elif out.startswith("impossible since"):
+        row["kind"] = "impossible"
+        row["since"] = [x.strip() for x in out[len("impossible since"):].split(",")]
+    elif out.startswith("handled by"):
+        row["kind"] = "handled"
+        row["handler"] = out[len("handled by"):].strip()
+    else:
+        raise GoetheError("unknown-ending", where, rid=row["id"], text=out)
+
+
+def split_items(text):
+    """괄호 밖의 쉼표로 가른 항목들."""
+    items, depth, cur = [], 0, ""
+    for ch in text:
+        depth += (ch == "(") - (ch == ")")
+        if ch == "," and depth == 0:
+            items.append(cur.strip())
+            cur = ""
+        else:
+            cur += ch
+    return items + [cur.strip()]
+
+
+def loop(p):
+    """'for every <변수> in <모음>:' 이 있으면 (변수, 모음). 변수는 그 뒤의 식 하나에서만 쓴다(결정 113)."""
+    if not p.take("for", "every"):
+        return None
+    var = p.name()
+    p.need_word("in")
+    coll = p.coll()
+    p.need(":")
+    p.bound = p.bound | {var}
+    return var, coll
+
+
+def word_field(vocab, ent, field):
+    """does 의 becomes 가 바꿀 수 있는 수가 아닌 필드: 열거 필드와 예·아니오 필드(결정 177)."""
+    return (ent, field) in vocab.enum_fields or (ent, field) in vocab.bool_fields
+
+
+def update(item, enums, names, where, table, rid):
+    from .syntax import bare_calls
+    p = Parser2(item, enums, names)
+    try:
+        foreach = loop(p)
+        if not (p.peek()[0] == "word" and p.peek(1) == ("sym", ".")):
+            raise form_error(where, table, rid, "does", text=item)
+        target = p.path()
+        op = next((o for ws, o in UPDATE_WORDS if p.take(*ws)), None)
+        if op is None:
+            raise form_error(where, table, rid, "does", text=item)
+        if op == "=" and foreach is not None:      # for every 가 같은 필드에 여러 번 닿으면 becomes 는 오류(결정 114)
+            raise form_error(where, table, rid, "every-becomes", text=item)
+        # becomes 의 새 값은 필드에 따라 수, 열거 값, 예·아니오 값이다(결정 177). 그 갈래는 numeric.row_stores 가 본다.
+        # 조건은 어느 필드에도 담지 않으므로(결정 161) 필드를 모르는 읽을 때 막는다. 다른 오류와 함께 알린다
+        amount = p.prop()
+        if kind_of(amount) == "bool":
+            p.kind_error("number" if op != "=" else "becomes")
+        p.done()
+    except GoetheError as err:
+        if err.diagnostics[0].code == "row-form":
+            raise
+        raise err.locate(**where)
+    if target[0] != "field" or target[1][0] != "var":      # 대상의 필드 하나(<대상>.<필드>)만 갱신한다
+        raise form_error(where, table, rid, "does", text=item)
+    return {"var": target[1][1], "field": target[2], "op": op, "foreach": foreach, "text": item,
+            "amount": bare_calls(amount, names, (foreach[0],) if foreach else ())}
+
+
+def send(item, enums, names, where, table, rid):
+    from .syntax import bare_calls
+    if re.search(r"\bper\s+line\s*$", item):
+        raise form_error(where, table, rid, "per", text=item)
+    p = Parser2(item, enums, names)
+    try:
+        foreach = loop(p)
+        if not (p.peek()[0] == "word" and p.peek(1) == ("sym", "(")):
+            raise form_error(where, table, rid, "emit", text=item)
+        node = p.call()
+        p.done()
+    except GoetheError as err:
+        if err.diagnostics[0].code == "row-form":
+            raise
+        raise err.locate(**where)
+    shadow = (foreach[0],) if foreach else ()
+    return {"event": node[1], "foreach": foreach, "text": item,
+            "args": [{"name": n, "expr": bare_calls(a, names, shadow)} for n, a in zip(node[3], node[2])]}
+
+
+# ───────────────────────── 어휘를 묶은 뒤 ─────────────────────────
+
+def free_names(e, bound=frozenset()):
+    """식 e 에서 묶이지 않고 쓰인 이름들(나온 차례). 호출의 이름, 필드의 이름, 조회의 엔티티는 이름이 아니다."""
+    out = []
+
+    def go(x, b):
+        if isinstance(x, list):
+            for y in x:
+                go(y, b)
+            return
+        if not isinstance(x, tuple) or not x:
+            return
+        tag = x[0]
+        if tag == "var":
+            if x[1] not in b and x[1] not in out:
+                out.append(x[1])
+        elif tag == "field":
+            go(x[1], b)
+        elif tag in ("forall", "forsome"):
+            go(x[2], b)
+            go(x[3], b | {x[1]})
+        elif tag == "sum":
+            go(x[3], b)
+            go(x[1], b | {x[2]})
+            go(x[4], b | {x[2]})
+        elif tag == "call":
+            go(x[2], b)
+        elif tag == "count":
+            go(x[2], b)
+        elif tag == "lookup":
+            go(x[2], b)
+        elif tag == "pathcoll":
+            go(x[1], b)
+        elif tag == "listof":
+            go(x[2], b)
+        elif tag == "ents":
+            return
+        else:
+            for y in x[1:]:
+                go(y, b)
+    go(e, frozenset(bound))
+    return out
+
+
+def event_values(vocab, evn):
+    d = vocab.events.get(evn) or {}
+    return {v["name"]: v["type"] for v in d.get("values", [])}
+
+
+def row_values(vocab, r):
+    """행의 on 칸의 사건 모두가 같은 이름과 같은 타입으로 싣는 값 {이름: 타입}과, 일부만 싣는 값 {이름: [싣지 않는 사건]}."""
+    per = [event_values(vocab, e) for e in r["on"]]
+    common = dict(per[0]) if per else {}
+    for vals in per[1:]:
+        common = {n: t for n, t in common.items() if vals.get(n) == t}
+    some = {}
+    for vals in per:
+        for n in vals:
+            if n not in common:
+                some[n] = [e for e, v in zip(r["on"], per) if n not in v or v[n] != vals[n]]
+    return common, some
+
+
+def row_exprs(r):
+    """행의 식마다 (식, 그 식에서 묶인 반복 변수들)."""
+    out = []
+    if r["guard"] is not None:
+        out.append((r["guard"], ()))
+    for u in r["does"]:
+        if u["foreach"]:
+            out.append((u["foreach"][1], ()))
+        out.append((u["amount"], (u["foreach"][0],) if u["foreach"] else ()))
+    for s in r["sends"]:
+        if s["foreach"]:
+            out.append((s["foreach"][1], ()))
+        for a in s["args"]:
+            out.append((a["expr"], (s["foreach"][0],) if s["foreach"] else ()))
+    return out
+
+
+def check_rows(vocab, feat):
+    """새 꼴의 행의 이름, 갱신, 내보냄을 보고 오류의 목록(GoetheError)을 돌려준다. 행에 reads, binds 와 내보냄의
+    entities, values 를 채우고, feat.reads({사건: [값의 이름]})를 정한다."""
+    from .numeric import Units, has_since
+    from .syntax import rel
+    errors = []
+    fat = {"file": rel(feat.path), "role": "feature"}
+    table = feat.table
+    var, subj = vocab.subject_var, vocab.subject
+    ent = vocab.entities.get(subj)
+    feat.reads = {}
+    for r in feat.rows:
+        if r.get("form") != 2 or r["kind"] != "transition":
+            continue
+        where = dict(fat, section=table, row=r["id"], line=r.get("line"))
+        common, some = row_values(vocab, r)
+        allowed = {var, "yes", "no"} | set(common) | vocab.enums
+        told, reads = set(), []
+        for e, loopvars in row_exprs(r):
+            for n in free_names(e, set(loopvars)):
+                if n in common and n not in reads:
+                    reads.append(n)
+                if n in allowed or n in told:
+                    continue
+                told.add(n)
+                if n in some:
+                    errors.append(GoetheError("row-name", where, place=f"{table} #{r['id']}", name=n,
+                                              reason=part("row-name", "common", name=n, events=", ".join(some[n]))))
+                else:
+                    errors.append(GoetheError("row-name", where, place=f"{table} #{r['id']}", name=n,
+                                              reason=part("row-name", "unbound", name=n, var=var,
+                                                          values=", ".join(common) or "없음")))
+        r["reads"] = [n for n in reads]
+        r["binds"] = list(common)     # 행이 묶는 받은 값. 변이가 on 칸을 줄여도 그대로다(model._step)
+        # for every 는 모음을 돈다. 수 따위를 돌면 탐색이 멈추므로 읽을 때 알린다(독립 검토 4). 이름의 오류가 난 모음은 넘긴다
+        for item in r["does"] + r["sends"]:
+            fe = item["foreach"]
+            if fe and (fe[0] == var or fe[0] in common):     # 대상이나 받은 값을 가리면 갱신의 대상과 양이 갈린다(독립 검토)
+                errors.append(GoetheError("row-name", where, place=f"{table} #{r['id']}", name=fe[0],
+                                          reason=part("row-name", "shadow", name=fe[0])))
+                continue
+            if (fe and all(n in allowed for n in free_names(fe[1], set()))
+                    and Units(vocab, None).coll_entity(fe[1], {var: subj}) is None):
+                errors.append(GoetheError("row-form", where, place=f"{table} #{r['id']}",
+                                          reason=part("row-form", "collection", text=item["text"])))
+        for evn in r["on"]:
+            got = feat.reads.setdefault(evn, [])
+            got += [n for n in reads if n not in got]
+        seen = {}
+        for u in r["does"]:
+            def bad(why, **kw):
+                errors.append(GoetheError("row-update", where, place=f"{table} #{r['id']}", text=u["text"],
+                                          reason=part("row-update", why, **kw)))
+            sp = ent.spec(u["field"]) if ent else None
+            if u["var"] != var:
+                bad("target", var=var, field=u["field"])
+            elif u["field"] == vocab.state_field:
+                bad("state", field=u["field"])
+            elif sp is None or (subj, u["field"]) not in vocab.changes:
+                bad("changes", entity=subj, field=u["field"])
+            elif sp[0] != "num" and not word_field(vocab, subj, u["field"]):
+                bad("number", entity=subj, field=u["field"])
+            elif sp[0] != "num" and u["op"] != "=":     # 열거 필드와 예·아니오 필드는 becomes 만(결정 177)
+                bad("becomes", entity=subj, field=u["field"])
+            elif sp[0] != "num" and has_since(u["amount"]):     # since 는 담는 수의 근거다(결정 109, 169)
+                bad("word-since", entity=subj, field=u["field"])
+            elif u["field"] in seen:
+                bad("twice", field=u["field"])
+            seen.setdefault(u["field"], u)
+        for s in r["sends"]:
+            errors += check_send(vocab, s, where, table, r["id"])
+            eff = (vocab.events.get(s["event"]) or {}).get("effect")
+            if eff and eff.get("kind") == subj and eff["field"] in seen:     # 결정 135의 3
+                u = seen[eff["field"]]
+                errors.append(GoetheError("row-update", where, place=f"{table} #{r['id']}", text=u["text"],
+                                          reason=part("row-update", "effect", field=eff["field"], event=s["event"])))
+    for x in feat.examples:
+        errors += check_example(vocab, feat, x, fat)
+    return errors
+
+
+def check_send(vocab, s, where, table, rid):
+    d = vocab.events.get(s["event"])
+    out = []
+
+    def bad(why, **kw):
+        out.append(GoetheError("row-emit", where, place=f"{table} #{rid}", event=s["event"],
+                               reason=part("row-emit", why, **kw)))
+    s["entities"], s["values"] = [], []
+    if d is None:       # 어휘에 없는 사건은 지금처럼 받는다(observes 와 닫힘 검사가 본다). 값은 실을 수 없다
+        if s["args"]:
+            bad("undeclared")
+        return out
+    params, values = d["params"], d["values"]
+    names = [v["name"] for v in values]
+    given = {}
+    for a in s["args"]:
+        if a["name"] in given:
+            bad("twice", name=a["name"])
+            return out
+        if a["name"] not in params and a["name"] not in names:
+            bad("unknown", name=a["name"], allowed=", ".join(params + names) or "없음")
+            return out
+        given[a["name"]] = a
+    for p in params:
+        if p in given:
+            s["entities"].append((p, given[p]["expr"]))
+        elif vocab.names.lookups.get(p) == vocab.subject:
+            s["entities"].append((p, ("var", vocab.subject_var)))       # 적지 않으면 행의 대상(결정 113)
+        else:
+            bad("entity", name=p, entity=vocab.names.lookups.get(p) or p, subject=vocab.subject)
+            return out
+    for v in values:
+        if v["name"] not in given:
+            bad("missing", name=v["name"])
+            return out
+        a = given[v["name"]]
+        a["type"] = v["type"]
+        s["values"].append(a)
+    return out
+
+
+def check_example(vocab, feat, x, fat):
+    """예시의 trace 가 싣는 값(이 단위가 정한 꼴 'Insert(m1, coin: 1000)'). 값은 이름을 붙여 적고, 선언된 값이어야 하고,
+    그 사건의 값을 표가 읽으면 그 값을 적어야 한다. 값의 소속은 타입이 정한다(범위의 values 가 아님)."""
+    from .syntax import declared_whole, type_members
+    out = []
+    where = dict(fat, section="examples", statement=x["id"], line=x.get("line"))
+    for item, raw in zip(x["trace"], x.get("trace_text", [])):
+        evn = item[0]
+        pairs = getattr(item, "args", ())
+        args = dict(pairs)
+        decl = event_values(vocab, evn)
+        need = feat.reads.get(evn, [])
+        twice = [n for i, (n, _) in enumerate(pairs) if n in [m for m, _ in pairs[:i]]]
+        if twice:       # 같은 값을 두 번 적으면 앞의 값을 말없이 버리지 않는다(독립 검토)
+            out.append(GoetheError("example-trace", where, id=x["id"], item=raw,
+                                   reason=part("example-trace", "twice", name=twice[0])))
+            break
+
+        def bad():
+            out.append(GoetheError("example-trace", where, id=x["id"], item=raw,
+                                   reason=part("example-trace", "value", event=evn, names=", ".join(need) or "없음")))
+        if any(n not in decl for n in args) or any(n not in args for n in need):
+            bad()
+            break       # 예시마다 첫 오류 하나만 알린다
+        for n, val in args.items():
+            ty = decl[n]
+            members = declared_whole(ty, vocab)
+            if members is not None:
+                ok = val in members
+            elif ty in vocab.types:
+                ok = isinstance(val, int) and type_members(ty, vocab)[0](val)
+            else:
+                ok = True       # 선언이 틀린 타입은 그 선언의 오류만 낸다
+            if not ok:
+                bad()
+                break
+        if out:
+            break
+    return out
+
+
+def parse_trace_item(item):
+    """예시의 trace 의 항목 하나 → (사건, 인스턴스, ((이름, 값), …)). 읽지 못하면 None."""
+    m = re.match(r"^(\w+)\((\w+)((?:\s*,[^,()]+)*)\)$", item.strip())
+    if m is None:
+        return None
+    args = []
+    for piece in m.group(3).split(",")[1:]:     # 빈 조각('Insert(m1, )')은 읽지 못한 것이다(독립 검토)
+        mv = VALUE_ITEM.match(piece)
+        if mv is None:
+            return None
+        val = mv.group(2)
+        args.append((mv.group(1), int(val) if re.match(r"^-?\d+$", val) else val))
+    return m.group(1), m.group(2), tuple(args)
+
+
+def refuse_values(feat, command):
+    """표가 받는 사건의 값을 읽거나 내보내는 사건에 값을 싣는 기능은 구현 대조(test --impl)와 감시(monitor)가 아직 받지
+    않는다. 사건의 값을 싣는 구현 접점과 로그는 1단계의 마(기록 형식 2판)가 들인다. 둘 다 아니면 None 이다."""
+    from .syntax import rel
+    got = [f"{e}({', '.join(sorted(names))})" for e, names in sorted(getattr(feat, "reads", {}).items()) if names]
+    sent = sorted({f"{s['event']}({', '.join(a['name'] for a in s['values'])})"
+                   for r in getattr(feat, "rows", []) for s in r.get("sends", []) if s.get("values")})
+    if not got and not sent:
+        return None
+    events = "; ".join(([part("values-not-yet", "received", events=", ".join(got))] if got else [])
+                       + ([part("values-not-yet", "emitted", events=", ".join(sent))] if sent else []))
+    return GoetheError("values-not-yet", {"file": rel(feat.path), "role": "feature",
+                                          "section": getattr(feat, "table", "lifecycle")},
+                       command=command, feature=feat.name, events=events)

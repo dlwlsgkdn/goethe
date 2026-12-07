@@ -1,0 +1,2 @@
+# C-37 라(결정 173): 새 꼴의 인스턴스 줄의 값도 그 타입의 값이다(world-field 의 member)
+check w/pay.goethe --world w/grid.world

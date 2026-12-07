@@ -1,0 +1,2 @@
+# C-37 라: 조건 없는 행(any)이 내보내는 사건의 효과는 타입으로 확인되어야 한다(결정 169)
+check w/pick_any.goethe --world w/pantry.world --json

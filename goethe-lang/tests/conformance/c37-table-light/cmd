@@ -1,0 +1,2 @@
+# C-37 라: 13절의 신호등을 1단계 꼴로 쓴 진술(17.2의 완료 조건). 조건 없는 행은 when 칸에 any(결정 168)
+check w/cycle_table.goethe --world w/light.world

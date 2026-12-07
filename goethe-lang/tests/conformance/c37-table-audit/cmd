@@ -1,0 +1,2 @@
+# C-37 라: audit 의 이 단위가 기대는 것. 표가 읽는 값은 탐색이 값마다 가르고, 행이 담는 값의 근거를 적는다(결정 169)
+audit w/vend_table.goethe --world w/vending.world

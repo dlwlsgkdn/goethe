@@ -32,6 +32,7 @@ from .model import Model, safe_step
 from .registry import diag, part
 from .result import add, failed, finish, new, warn
 from .syntax import need_file, rel
+from .table import refuse_values
 
 
 HOST = os.path.join(os.path.dirname(os.path.abspath(__file__)), "implhost.py")
@@ -168,7 +169,9 @@ def compare(model, r, got, obs, cache=None):
         if any(obs.get(k) != dyn[k] for k in other):
             return fields(other)
         return None
-    exp = dict(dyn, **{f"{model.subject}.{model.state_field}": states})
+    exp = dict(dyn)
+    if model.state_field is not None:   # reactions 표(상태 없는 feature)에는 상태 필드가 없다(독립 검토)
+        exp[f"{model.subject}.{model.state_field}"] = states
     if any(obs.get(k) != v for k, v in exp.items()):
         return fields(sorted(exp))
     return None
@@ -180,6 +183,9 @@ def run_test(args):
         vocab, feat, world, ws = load(args.feature, args.world)
         warn(res, ws)
         check_world_stocks(world)
+        refusal = refuse_values(feat, "test --impl")    # 받는 사건의 값을 싣는 구현 접점은 아직 없다(C-37 라)
+        if refusal is not None:
+            raise refusal
         model = Model(vocab, feat, world, memo={})   # 무작위 실행이 같은 상태를 거듭 지나므로 걸음을 모은다
         rep = explore(model, args.max_states)
     except GoetheError as e:

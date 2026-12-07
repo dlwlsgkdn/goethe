@@ -1,0 +1,19 @@
+vocabulary Vending                            owner: human  grammar: 2
+
+-- goethe 2 1단계의 라(C-37 라)의 시험 자료. vending.goethe 에 받은 동전을 돌려주는 사건 Returned 를 더했다. one of 타입(Coin)에
+-- 담는 식은 가질 수 있는 값의 모임이 모두 그 타입의 값이면 since 없이 타입으로 확인한다(결정 178).
+type Won  is integer KRW, between 0 and 5000 inclusive, step 100
+type Coin is integer KRW, one of 100, 500, 1000
+
+define price : Won
+  is 1500
+
+entity Machine
+  state  : one of Idle, Collecting
+  credit : Won (changes)
+
+event Insert(machine, coin: Coin)
+event Refund(machine)
+event Vended(machine)
+event ChangeGiven(machine, amount: Won)
+event Returned(machine, coin: Coin)

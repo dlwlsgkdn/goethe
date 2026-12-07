@@ -1,0 +1,40 @@
+feature Pay                                   uses Grid  grammar: 2
+unapproved
+
+-- C-37 라(결정 173)의 시험 자료. 2행의 150 과 3행의 200 은 한계 안이지만 그 타입의 값이 아니다(Won 은 step 100,
+-- Coin 은 one of 100, 500, 1000). 구간 산술이 눈금을 따지므로 근거 없이 담으면 no-basis 이고, 1행처럼 받은 coin 을
+-- 더하는 갱신은 눈금 위라 since 근거는 위 한계에만 쓰인다.
+
+assumes
+  none
+
+observes
+  received : Insert, Refund
+  emitted  : Returned, Paid
+  state    : Machine.state, Machine.credit
+
+lifecycle Machine.state                       resting: Idle, Collecting
+  | # | in               | on     | when                                       | next       | does                                         | emits             |
+  | 1 | Idle, Collecting | Insert | (machine.credit + coin) at most 3000       | Collecting | machine.credit increases by coin since guard | nothing           |
+  | 2 | Idle, Collecting | Insert | not ((machine.credit + coin) at most 3000) | Idle       | machine.credit becomes 150                   | Paid(amount: 150) |
+  | 3 | Collecting       | Refund | any                                        | Idle       | machine.credit becomes 0                     | Returned(coin: 200) |
+  | 4 | Idle             | Refund | ignored |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

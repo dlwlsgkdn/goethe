@@ -37,6 +37,57 @@ NUMERIC = {"Count"}   # 어휘에 type 선언이 없어도 수로 읽는 타입
 # step 은 1 이상의 정수, values 는 'one of' 의 값들(없으면 None), line 은 선언 줄이다.
 NumType = namedtuple("NumType", "name unit lo hi step values line")
 
+class Ev(tuple):
+    """시나리오의 한 걸음: (사건, 인스턴스)로 풀리고 받은 사건의 값을 args((이름, 값)의 튜플)에 싣는다(C-37 라).
+
+    값을 싣지 않는 걸음은 지금처럼 (사건, 인스턴스) 튜플이다. 값이 있는 걸음도 'for e, o in 시나리오' 로 풀리고,
+    같은지와 해시와 repr 은 값까지 본다."""
+
+    def __new__(cls, event, inst, args=()):
+        self = tuple.__new__(cls, (event, inst))
+        self.args = tuple(args)
+        return self
+
+    def __eq__(self, other):
+        return tuple.__eq__(self, other) and self.args == getattr(other, "args", ())
+
+    def __ne__(self, other):
+        return not self == other
+
+    def __hash__(self):
+        return hash((tuple(self), self.args))
+
+    def __repr__(self):
+        return f"Ev({self[0]!r}, {self[1]!r}, {self.args!r})"
+
+    def __reduce__(self):
+        return Ev, (self[0], self[1], self.args)
+
+
+def step_of(event, inst, args=()):
+    """값이 있으면 Ev, 없으면 지금의 (사건, 인스턴스) 튜플."""
+    return Ev(event, inst, args) if args else (event, inst)
+
+
+def args_of(x):
+    """시나리오의 한 걸음이 싣는 받은 사건의 값((이름, 값)의 튜플). 없으면 빈 튜플."""
+    return getattr(x, "args", ())
+
+
+def trace_json(tr):
+    """--json 에 싣는 시나리오: 걸음마다 [사건, 인스턴스] 이고, 값이 있으면 셋째에 {이름: 값} 을 싣는다."""
+    return [list(x) + ([dict(args_of(x))] if args_of(x) else []) for x in tr]
+
+
+class NV(namedtuple("NV", "name value")):
+    """내보낸 사건이 이름으로 싣는 값(C-37 라). 출력에서는 '이름: 값' 이다."""
+
+    def __repr__(self):
+        return f"{self.name}: {self.value}"
+
+    __str__ = __repr__
+
+
 SECTIONS = ["assumes", "observes", "lifecycle", "always", "within",
             "policy", "delegated", "outside", "examples"]
 REQUIRED_SECTIONS = SECTIONS[:8]

@@ -1,0 +1,17 @@
+vocabulary Vending                            owner: human  grammar: 2
+
+-- goethe 2 1단계의 라(C-37 라)의 시험 자료. 제안 문서 8절의 자판기를 1단계 꼴로 적었다.
+type Won  is integer KRW, between 0 and 5000 inclusive, step 100
+type Coin is integer KRW, one of 100, 500, 1000
+
+define price : Won
+  is 1500
+
+entity Machine
+  state  : one of Idle, Collecting
+  credit : Won (changes)
+
+event Insert(machine, coin: Coin)
+event Refund(machine)
+event Vended(machine)
+event ChangeGiven(machine, amount: Won)

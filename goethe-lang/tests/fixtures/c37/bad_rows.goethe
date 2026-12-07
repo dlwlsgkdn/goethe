@@ -1,0 +1,42 @@
+feature BadRows                                 uses Vending  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Insert, Refund
+  emitted  : Vended, ChangeGiven
+  state    : Machine.state, Machine.credit
+
+lifecycle Machine.state                       resting: Idle, Collecting
+  | # | in               | on     | when                                          | next       | does                                                                    | emits                              |
+  | 1 | Idle, Collecting | Insert | (machine.credit + coin) less than price       | Collecting | machine.credit increases by coin since guard; machine.credit becomes 0 | nothing                            |
+  | 2 | Idle, Collecting | Insert | not ((machine.credit + coin) less than price) | Idle       | machine.credit becomes 0                                                | Vended(), ChangeGiven(change: 0)   |
+  | 3 | Collecting       | Refund | always                                        | Idle       | machine.credit becomes 0                                                | ChangeGiven(amount: machine.credit) |
+  | 4 | Idle             | Refund | any                                           | Idle       | nothing                                                                 | ChangeGiven(amount: coin)          |
+  requires checked
+
+always
+  I1  for every machine in machines: whenever machine.state equals Idle: machine.credit equals 0
+      requires checked
+  I2  for every machine in machines: machine.credit less than price
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Insert(m1), Insert(m1, coin: 1000)
+      expect: m1.credit equals 0
+  E2  trace: Insert(m1, coin: 500), Insert(m1, coin: 500)
+      expect: m1.credit equals 1000

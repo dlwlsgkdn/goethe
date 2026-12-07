@@ -206,7 +206,10 @@ def reliance(vocab, feat, world, max_states, tested=None):
             vals, opened = world.values.get(ty), "values"
             if vals is None:
                 vals, opened = declared_whole(ty, vocab), "declared"
-            out["inputs"].append({"event": evn, "name": val["name"], "type": ty, "values": vals, "opened": opened})
+            item = {"event": evn, "name": val["name"], "type": ty, "values": vals, "opened": opened}
+            if val["name"] in (getattr(feat, "reads", {}) or {}).get(evn, ()):
+                item["read"] = True     # 새 꼴의 표가 읽는 값: 탐색이 값마다 가른다(C-37 라, model.Model.inputs)
+            out["inputs"].append(item)
     if rep is not None:
         for k, f in vocab.dynamic:
             idx = [j for j, (k2, _, f2) in enumerate(model.dyn) if (k2, f2) == (k, f)]
@@ -234,12 +237,26 @@ def reliance(vocab, feat, world, max_states, tested=None):
         refs = since_refs_of(d["expr"])
         if refs:
             out["since"].append({"places": [f"정의 {nm}"], "refs": refs, "how": "explored"})
+    verdict = {}
+    out["since"] += row_since(vocab, feat, verdict)
     # 근거 없는 효과: 담는 필드의 한계는 탐색이 도달한 값에서만 본다(결정 111의 1. 효과의 근거는 라의 does).
     # 탐색이 한 번도 내보내지 않은 사건의 효과는 셈한 적이 없으므로 "확인"이라 하지 않는다(not-occurred)
     unbased, quiet = [], []
+    senders = row_senders(feat)
     for evn, d in vocab.events.items():
         eff = d.get("effect")
         if not eff:
+            continue
+        if evn in senders:      # 새 꼴의 행이 내보내는 사건의 효과: 근거는 내보내는 행의 when 이다(결정 169)
+            guarded = [r for r in senders[evn] if r["guard"] is not None]
+            unraised = rep is not None and evn not in rep["raised"]
+            if guarded:
+                out["since"].append({"places": [f"사건 {evn} 의 효과"],
+                                     "refs": [f"{feat.table} #{r['id']} 의 when" for r in guarded],
+                                     "how": "not-occurred" if unraised else "explored"})
+            if len(guarded) < len(senders[evn]):    # 조건 없는 행(any)이 내보내면 타입으로 확인되어야 한다
+                ok = verdict.get(("effect", evn), False)    # 확인되지 않았으면 닫힘 검사의 no-basis 다(독립 검토)
+                out["since"].append({"places": [f"사건 {evn} 의 효과"], "refs": [], "how": "type" if ok else "unbased"})
             continue
         refs = since_refs_of(eff["amount"])
         typed = (eff.get("kind"), eff["field"]) in vocab.field_types
@@ -254,6 +271,46 @@ def reliance(vocab, feat, world, max_states, tested=None):
     if quiet:
         out["since"].append({"places": [f"사건 {', '.join(quiet)} 의 효과"], "refs": [], "how": "not-occurred"})
     return out
+
+
+def new_rows(feat):
+    return [r for r in feat.rows if r.get("form") == 2 and r["kind"] == "transition"]
+
+
+def row_senders(feat):
+    """새 꼴의 행이 내보내는 사건마다 그 행들."""
+    out = {}
+    for r in new_rows(feat):
+        for snd in r["sends"]:
+            if r not in out.setdefault(snd["event"], []):
+                out[snd["event"]].append(r)
+    return out
+
+
+def row_since(vocab, feat, verdict=None):
+    """새 꼴의 행이 담는 값(does 의 새 값, 내보낸 사건의 수 값)의 근거(결정 169). since 가 있으면 탐색이 보고, 없으면
+    구간 산술(numeric.row_basis)이 타입으로 확인한 것만 "타입으로 확인"이다. 확인되지 않은 것은 근거 없음이다(닫힘 검사의
+    no-basis. 독립 검토: 예전에는 since 가 없으면 모두 타입으로 확인이라 적었다). verdict 에 행의 판정을 모은다."""
+    from .numeric import row_basis
+    verdict = {} if verdict is None else verdict
+    typed, unbased, out = [], [], []
+    for r in new_rows(feat):
+        row_basis(vocab, feat, r, verdict)
+        where = f"{feat.table} #{r['id']}"
+        places = [(f"{where} 의 {u['field']}", u["amount"], u) for u in r["does"]
+                  if (vocab.subject, u["field"]) in vocab.field_types]
+        places += [(f"{where} 의 {snd['event']}.{a['name']}", a["expr"], a) for snd in r["sends"]
+                   for a in snd.get("values", []) if a.get("type") in vocab.types]
+        for name, e, obj in places:
+            refs = since_refs_of(e)
+            if refs:
+                out.append({"places": [name], "refs": refs, "how": "explored"})
+            elif verdict.get(id(obj)):
+                typed.append(name)
+            else:
+                unbased.append(name)
+    return (([{"places": typed, "refs": [], "how": "type"}] if typed else [])
+            + ([{"places": unbased, "refs": [], "how": "unbased"}] if unbased else []) + out)
 
 
 def since_refs_of(e):
@@ -277,6 +334,8 @@ def spread(values):
     """도달한 값들을 짧게: 고르게 떨어지면 '0부터 1000까지 500 간격 3개', 여덟 개 이하면 그 값들, 아니면 양 끝과 개수."""
     if len(values) == 1:
         return str(values[0])
+    if not all(isinstance(x, int) for x in values):    # 열거 값, 예·아니오 값(결정 177)은 그 값들을 적는다
+        return ", ".join(map(str, values))
     steps = {b - a for a, b in zip(values, values[1:])}
     if len(steps) == 1:
         return f"{values[0]}부터 {values[-1]}까지 {steps.pop()} 간격 {len(values)}개"
@@ -309,11 +368,12 @@ def print_reliance(rel):
     lines = []
     for i in rel["inputs"]:
         vals = ", ".join(map(str, i["values"])) if i["values"] is not None else "없음"
+        split = ("표가 이 값을 읽어 탐색은 값마다 가름" if i.get("read")      # C-37 라
+                 else "이 값을 읽는 식이 아직 없어 탐색은 값마다 가르지 않음")
         if i["opened"] == "declared":
-            lines.append(f"입력 {i['event']}.{i['name']}: 선언된 전체 {vals} (values 줄 없이 엶. "
-                         f"이 값을 읽는 식이 아직 없어 탐색은 값마다 가르지 않음)")
+            lines.append(f"입력 {i['event']}.{i['name']}: 선언된 전체 {vals} (values 줄 없이 엶. {split})")
         else:
-            lines.append(f"입력 {i['event']}.{i['name']}: 열거한 값 {vals} (이 값을 읽는 식이 아직 없어 탐색은 값마다 가르지 않음)")
+            lines.append(f"입력 {i['event']}.{i['name']}: 열거한 값 {vals} ({split})")
     if rel["explored"]:
         lines += [f"상태 {s['field']}: 도달한 값 {spread(s['values'])}" for s in rel["states"]]
     elif rel["limits"]["fields"]:

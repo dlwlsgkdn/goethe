@@ -1,0 +1,45 @@
+feature Vend                                  uses Vending  grammar: 2
+unapproved
+
+-- C-37 라(결정 171, 172)의 시험 자료. 1행의 does 와 2행의 emits 가 as 를 쓰고, does 의 갱신마다 지우는 변이와
+-- increases by·decreases by 를 맞바꾸는 변이가 생긴다.
+
+assumes
+  none
+
+observes
+  received : Insert, Refund
+  emitted  : Vended, ChangeGiven
+  state    : Machine.state, Machine.credit, Machine.coins
+
+lifecycle Machine.state                       resting: Idle, Collecting
+  | # | in               | on     | when                                          | next       | does                                         | emits                                                                      |
+  | 1 | Idle, Collecting | Insert | (machine.credit + coin) less than price       | Collecting | machine.credit increases by coin since guard; machine.coins becomes (machine.credit + coin) divided by 100 rounded down to 1 as pieces since guard | nothing                                                                    |
+  | 2 | Idle, Collecting | Insert | not ((machine.credit + coin) less than price) | Idle       | machine.credit becomes 0                     | Vended(change: ((machine.credit + coin) - price) divided by 100 rounded down to 1 as pieces since guard), ChangeGiven(amount: (machine.credit + coin) - price since guard) |
+  | 3 | Collecting       | Refund | any                                           | Idle       | machine.credit becomes 0                     | ChangeGiven(amount: machine.credit)                                        |
+  | 4 | Idle             | Refund | ignored |
+  requires checked
+
+always
+  I1  for every machine in machines: whenever machine.state equals Idle: machine.credit equals 0
+      requires checked
+  I2  for every machine in machines: machine.credit less than price
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Insert(m1, coin: 1000), Insert(m1, coin: 1000)
+      expect: m1.credit equals 0
+  E2  trace: Insert(m1, coin: 500), Insert(m1, coin: 500)
+      expect: m1.credit equals 1000

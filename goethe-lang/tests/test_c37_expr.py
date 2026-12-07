@@ -739,7 +739,7 @@ class Review(unittest.TestCase):
                              "\nentity Line\n  quantity : Grams\n\nentity Box\n  quantity : Won\n\ndefine change_due")
                 .edit("wallet.goethe", "  weight : Grams", "  weight : Grams\n  lines  : list of Line")
                 .add("wallet.goethe", "\nevent Loaded(machine, line)\n  effect: machine weight increases by line.quantity\n")
-                .add("small.world", "  box line: quantity 1\n")
+                .add("small.world", "  box line: quantity 100\n")
                 .edit("vend.goethe", "emitted  : CreditAdded, CreditCleared", "emitted  : CreditAdded, CreditCleared, Loaded")
                 .edit("vend.goethe", "| Collecting | nothing       |", "| Collecting | Loaded per line |"))
         line.load()
@@ -796,16 +796,13 @@ class Review(unittest.TestCase):
         self.assertEqual(codes(errs), ["type-limit"])
 
     def test_since_guard_needs_a_when(self):
-        """효과의 since guard 는 그 사건을 내보내는 행의 when 이 근거다. always 행이 내보내면 근거가 없다(결정 111의 2)."""
-        f = Files().edit("wallet.goethe", "effect: machine credit decreases by machine.credit",
-                         "effect: machine credit decreases by machine.credit since guard")
-        vocab, feat, world = f.load()
-        got = [(p["code"], p["params"]["reason"]) for p in closure(feat, vocab)]
-        self.assertEqual([c for c, _ in got], ["since-guard"])
-        self.assertIn("#3", got[0][1])
-        vocab, feat, _ = Files().edit("wallet.goethe", "effect: machine credit increases by 500",
-                                      "effect: machine credit increases by 500 since guard").load()
-        self.assertEqual(closure(feat, vocab), [])
+        """효과에는 근거(since)를 적지 않는다. 효과의 근거는 그 사건을 내보내는 행의 when 이다(결정 169, C-37 라).
+        예전(C-37 나)에는 효과의 since guard 를 받고 always 행이 내보내면 since-guard 였다."""
+        for old in ("effect: machine credit decreases by machine.credit", "effect: machine credit increases by 500"):
+            with self.subTest(old):
+                errs = Files().edit("wallet.goethe", old, old + " since guard").errors()
+                self.assertEqual(codes(errs), ["effect-target"])
+                self.assertIn("결정 169", errs[0][1].message)
 
     def test_unit_mismatch_is_reported_once(self):
         errs = Files().edit("wallet.goethe", "is larger of (machine.credit - machine.price) and 0",
@@ -856,7 +853,8 @@ class Coverage(unittest.TestCase):
                  ("remainder of machine.credit by 3001", "type"),                 # 0~3000
                  ("remainder of machine.credit by 3002", None),                   # 0~3001
                  ("remainder of machine.credit by (machine.price + 2)", None),    # 나누는 수 2~3002 → 0~3001
-                 ("remainder of machine.credit by (machine.price + 1)", "type"),  # 1~3001 → 0~3000
+                 # 1~3001 → 0~3000 이지만 Won 의 step 100 의 눈금 밖일 수 있다(credit 200, price 100 이면 99. 결정 173)
+                 ("remainder of machine.credit by (machine.price + 1)", None),
                  ("larger of (machine.credit + 1) and 0", None),                  # 3001 까지
                  ("smaller of half_credit(machine: machine) and 3000", "type"),   # 정의의 결과는 그 타입 안
                  ("half_credit(machine: machine) + 1", None),                     # Won 의 위 3000 + 1

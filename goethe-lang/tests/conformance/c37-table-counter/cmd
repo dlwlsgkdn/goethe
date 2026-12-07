@@ -1,0 +1,2 @@
+# C-37 라: 13절의 카운터를 1단계 꼴로 쓴 진술(17.2의 완료 조건)
+check w/count_table.goethe --world w/counter.world

@@ -1,0 +1,308 @@
+{
+  "format": 3,
+  "command": "check",
+  "exit": 1,
+  "summary": {
+    "result": "fail",
+    "errors": 2,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "since-guard",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "lifecycle #3: since guard 의 근거가 될 when 이 없습니다. lifecycle #3 은(는) 조건 없는 행(any)입니다(결정 169)",
+      "who": null,
+      "location": {
+        "file": "w/basis_rows.goethe",
+        "role": "feature",
+        "line": 16,
+        "section": "lifecycle",
+        "row": "3",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "where": "lifecycle #3",
+        "reason": "since guard 의 근거가 될 when 이 없습니다. lifecycle #3 은(는) 조건 없는 행(any)입니다(결정 169)"
+      },
+      "repairs": {
+        "allowed": [
+          "어휘가 근거로 가리킨 문장을 이 기능에 쓴다.",
+          "어휘에 `since`가 없으면 확정받지 않은 글로 어휘를 고치지 않고 사람에게 알린다.",
+          "고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "no-basis",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "lifecycle #1: does 의 Machine.credit: Won 의 한계 0~5000 를 넘을 수 있는데 since 근거가 없습니다(새 값의 범위 100~6000)",
+      "who": null,
+      "location": {
+        "file": "w/basis_rows.goethe",
+        "role": "feature",
+        "line": 14,
+        "section": "lifecycle",
+        "row": "1",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "where": "lifecycle #1",
+        "reason": "does 의 Machine.credit: Won 의 한계 0~5000 를 넘을 수 있는데 since 근거가 없습니다(새 값의 범위 100~6000)"
+      },
+      "repairs": {
+        "allowed": [
+          "어휘가 근거로 가리킨 문장을 이 기능에 쓴다.",
+          "어휘에 `since`가 없으면 확정받지 않은 글로 어휘를 고치지 않고 사람에게 알린다.",
+          "고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "feature": "Basis",
+  "vocabulary": "Vending",
+  "world": {
+    "name": "vending",
+    "orders": 1,
+    "stocks": 0
+  },
+  "closure": {
+    "states": 2,
+    "received": 2,
+    "problems": [
+      {
+        "code": "since-guard",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "lifecycle #3: since guard 의 근거가 될 when 이 없습니다. lifecycle #3 은(는) 조건 없는 행(any)입니다(결정 169)",
+        "who": null,
+        "location": {
+          "file": "w/basis_rows.goethe",
+          "role": "feature",
+          "line": 16,
+          "section": "lifecycle",
+          "row": "3",
+          "statement": null
+        },
+        "trace": null,
+        "params": {
+          "where": "lifecycle #3",
+          "reason": "since guard 의 근거가 될 when 이 없습니다. lifecycle #3 은(는) 조건 없는 행(any)입니다(결정 169)"
+        },
+        "repairs": {
+          "allowed": [
+            "어휘가 근거로 가리킨 문장을 이 기능에 쓴다.",
+            "어휘에 `since`가 없으면 확정받지 않은 글로 어휘를 고치지 않고 사람에게 알린다.",
+            "고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+          ],
+          "forbidden": [
+            {
+              "id": "edit-human-files",
+              "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+            }
+          ]
+        },
+        "ask_human": "conditional"
+      },
+      {
+        "code": "no-basis",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "lifecycle #1: does 의 Machine.credit: Won 의 한계 0~5000 를 넘을 수 있는데 since 근거가 없습니다(새 값의 범위 100~6000)",
+        "who": null,
+        "location": {
+          "file": "w/basis_rows.goethe",
+          "role": "feature",
+          "line": 14,
+          "section": "lifecycle",
+          "row": "1",
+          "statement": null
+        },
+        "trace": null,
+        "params": {
+          "where": "lifecycle #1",
+          "reason": "does 의 Machine.credit: Won 의 한계 0~5000 를 넘을 수 있는데 since 근거가 없습니다(새 값의 범위 100~6000)"
+        },
+        "repairs": {
+          "allowed": [
+            "어휘가 근거로 가리킨 문장을 이 기능에 쓴다.",
+            "어휘에 `since`가 없으면 확정받지 않은 글로 어휘를 고치지 않고 사람에게 알린다.",
+            "고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+          ],
+          "forbidden": [
+            {
+              "id": "edit-human-files",
+              "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+            }
+          ]
+        },
+        "ask_human": "conditional"
+      }
+    ]
+  },
+  "exploration": {
+    "truncated": false,
+    "states": 15,
+    "edges": 60,
+    "invariants": 2,
+    "within": 0,
+    "problems": [],
+    "frontier": []
+  },
+  "rows": [
+    {
+      "row": "1",
+      "line": 14,
+      "trace": [
+        [
+          "Insert",
+          "m1",
+          {
+            "coin": 100
+          }
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "m1",
+        "text": "m1: Idle → Collecting, credit 0 → 100, emits nothing  (lifecycle #1)"
+      }
+    },
+    {
+      "row": "2",
+      "line": 15,
+      "trace": [
+        [
+          "Insert",
+          "m1",
+          {
+            "coin": 500
+          }
+        ],
+        [
+          "Insert",
+          "m1",
+          {
+            "coin": 1000
+          }
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "m1",
+        "text": "m1: Collecting → Idle, credit 500 → 0, emits ChangeGiven(m1, amount: 0), Vended(m1)  (lifecycle #2)"
+      }
+    },
+    {
+      "row": "3",
+      "line": 16,
+      "trace": [
+        [
+          "Insert",
+          "m1",
+          {
+            "coin": 100
+          }
+        ],
+        [
+          "Refund",
+          "m1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "m1",
+        "text": "m1: Collecting → Idle, credit 100 → 0, emits ChangeGiven(m1, amount: 100)  (lifecycle #3)"
+      }
+    },
+    {
+      "row": "4",
+      "line": 17,
+      "trace": [
+        [
+          "Refund",
+          "m1"
+        ]
+      ],
+      "outcome": {
+        "kind": "ignored",
+        "order": "m1",
+        "text": "무시  (lifecycle #4)"
+      }
+    }
+  ],
+  "examples": [
+    {
+      "id": "E1",
+      "line": 39,
+      "ok": true,
+      "trace": [
+        [
+          "Insert",
+          "m1",
+          {
+            "coin": 1000
+          }
+        ],
+        [
+          "Insert",
+          "m1",
+          {
+            "coin": 1000
+          }
+        ]
+      ],
+      "expect": "m1.credit equals 0",
+      "diagnostic": null
+    },
+    {
+      "id": "E2",
+      "line": 41,
+      "ok": true,
+      "trace": [
+        [
+          "Insert",
+          "m1",
+          {
+            "coin": 500
+          }
+        ],
+        [
+          "Insert",
+          "m1",
+          {
+            "coin": 500
+          }
+        ]
+      ],
+      "expect": "m1.credit equals 1000",
+      "diagnostic": null
+    }
+  ],
+  "evidence": null
+}

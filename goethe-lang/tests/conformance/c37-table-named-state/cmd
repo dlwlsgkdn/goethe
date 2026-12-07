@@ -1,0 +1,2 @@
+# C-37 라(결정 176): 이름 붙은 열거 타입(type Phase is one of Idle, Collecting)의 필드도 생애 주기 필드다. 출력은 c37-table-vend 와 같다
+check w/vend_table.goethe --world w/vending.world

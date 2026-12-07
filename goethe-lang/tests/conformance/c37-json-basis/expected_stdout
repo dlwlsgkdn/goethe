@@ -49,7 +49,7 @@
       "severity": "error",
       "label": "오류",
       "kind": null,
-      "message": "정의 guarded: since guard 를 쓸 수 없는 자리입니다. 지금 since guard 는 어휘의 효과에만 씁니다(그 사건을 내보내는 행의 when)",
+      "message": "정의 guarded: since guard 를 쓸 수 없는 자리입니다. since guard 는 새 꼴의 표(7칸 행과 reactions 표)에서 when 이 있는 행의 does 와 emits 에만 씁니다(결정 169)",
       "who": null,
       "location": {
         "file": "w/wallet.goethe",
@@ -62,7 +62,7 @@
       "trace": null,
       "params": {
         "where": "정의 guarded",
-        "reason": "since guard 를 쓸 수 없는 자리입니다. 지금 since guard 는 어휘의 효과에만 씁니다(그 사건을 내보내는 행의 when)"
+        "reason": "since guard 를 쓸 수 없는 자리입니다. since guard 는 새 꼴의 표(7칸 행과 reactions 표)에서 when 이 있는 행의 does 와 emits 에만 씁니다(결정 169)"
       },
       "repairs": {
         "allowed": [
@@ -371,7 +371,7 @@
         "severity": "error",
         "label": "오류",
         "kind": null,
-        "message": "정의 guarded: since guard 를 쓸 수 없는 자리입니다. 지금 since guard 는 어휘의 효과에만 씁니다(그 사건을 내보내는 행의 when)",
+        "message": "정의 guarded: since guard 를 쓸 수 없는 자리입니다. since guard 는 새 꼴의 표(7칸 행과 reactions 표)에서 when 이 있는 행의 does 와 emits 에만 씁니다(결정 169)",
         "who": null,
         "location": {
           "file": "w/wallet.goethe",
@@ -384,7 +384,7 @@
         "trace": null,
         "params": {
           "where": "정의 guarded",
-          "reason": "since guard 를 쓸 수 없는 자리입니다. 지금 since guard 는 어휘의 효과에만 씁니다(그 사건을 내보내는 행의 when)"
+          "reason": "since guard 를 쓸 수 없는 자리입니다. since guard 는 새 꼴의 표(7칸 행과 reactions 표)에서 when 이 있는 행의 does 와 emits 에만 씁니다(결정 169)"
         },
         "repairs": {
           "allowed": [

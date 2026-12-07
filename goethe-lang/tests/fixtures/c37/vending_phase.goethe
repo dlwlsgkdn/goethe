@@ -1,0 +1,19 @@
+vocabulary Vending                            owner: human  grammar: 2
+
+-- goethe 2 1단계의 라(C-37 라)의 시험 자료. vending.goethe 와 같고 생애 주기 필드만 이름 붙은 열거 타입(Phase)이다
+-- (결정 176). 상태의 차례는 type 줄의 차례다.
+type Won  is integer KRW, between 0 and 5000 inclusive, step 100
+type Coin is integer KRW, one of 100, 500, 1000
+type Phase is one of Idle, Collecting
+
+define price : Won
+  is 1500
+
+entity Machine
+  state  : Phase
+  credit : Won (changes)
+
+event Insert(machine, coin: Coin)
+event Refund(machine)
+event Vended(machine)
+event ChangeGiven(machine, amount: Won)

@@ -1,0 +1,2 @@
+# C-37 라(결정 171, 172): 표의 행(when, does, emits)의 as 와 does 의 갱신도 변이를 만든다. 목록의 자리 이름이 질문의 대상이다
+questions w/vend_table.goethe --world w/vending.world

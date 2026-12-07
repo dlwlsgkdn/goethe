@@ -1,0 +1,2 @@
+# C-37 라: 표의 새 꼴의 읽을 때 오류(row-form, row-update, row-emit, row-name)와 예시의 trace 가 싣는 값
+check w/bad_rows.goethe --world w/vending.world --json

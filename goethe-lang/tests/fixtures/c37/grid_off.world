@@ -1,0 +1,4 @@
+-- C-37 라(결정 173)의 시험 범위. 인스턴스 줄의 값도 그 타입의 값이다(credit 150 은 Won 의 step 100 밖).
+world grid
+  values Coin: 100, 500, 1000
+  machine m1: credit 150

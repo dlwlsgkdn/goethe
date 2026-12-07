@@ -1,0 +1,2 @@
+# C-37 라: 받는 사건의 값을 읽는 기능은 monitor 와 test --impl 이 아직 받지 않는다(1단계의 마가 들임)
+monitor w/vend_table.goethe w/vend_empty.jsonl --world w/vending.world --json
