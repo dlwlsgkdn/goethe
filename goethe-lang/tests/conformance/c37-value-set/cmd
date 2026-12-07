@@ -1,0 +1,2 @@
+# C-37 라(결정 178): one of 타입에 담는 식은 가질 수 있는 값의 모임이 모두 그 타입의 값이면 since 없이 타입으로 확인한다(Returned(coin: coin))
+check w/vend.goethe --world w/vending.world

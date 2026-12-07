@@ -1,0 +1,23 @@
+vocabulary Vending                            owner: human  grammar: 2
+
+-- goethe 2 1단계의 라(C-37 라)의 시험 자료. vending_word.goethe 에 바뀌지 않는 이름 붙은 열거 필드 glow 를 더했다. 새 꼴의
+-- 범위는 이름 붙은 열거 필드를 바뀌든 아니든 적는다(결정 181, 결정 165 와 같은 방침).
+type Won  is integer KRW, between 0 and 5000 inclusive, step 100
+type Coin is integer KRW, one of 100, 500, 1000
+type Lamp is one of Dark, Lit
+
+define price : Won
+  is 1500
+
+entity Machine
+  state  : one of Idle, Collecting
+  credit : Won (changes)
+  lit    : yes or no (changes)
+  lamp   : Lamp (changes)
+  glow   : Lamp
+  mode   : one of Slow, Fast (changes)
+
+event Insert(machine, coin: Coin)
+event Refund(machine)
+event Vended(machine)
+event ChangeGiven(machine, amount: Won)

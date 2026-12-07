@@ -1,0 +1,2 @@
+# C-37 라(결정 181): 새 꼴의 범위는 이름 붙은 열거 필드를 바뀌든 아니든 적는다. 바뀌지 않는 glow 를 적지 않으면 world-field 의 missing
+check w/vend.goethe --world w/vending.world

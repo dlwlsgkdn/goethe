@@ -210,9 +210,10 @@ def check_world(w, vocab):
                             if off:
                                 raise bad("member", field=f, value=val, **off)
                 for f, sp in ent.fields:
-                    # does 가 바꾸는 이름 붙은 열거 필드는 적어야 한다(결정 177. 적지 않으면 처음 값이 없다)
-                    changed = (ename, f) in dynamic and named_enum(vocab, ename, f) is not None
-                    if f in rec["fields"] or (sp[0] in ("list", "name") and not yesno(ename, f) and not changed):
+                    # 새 꼴의 이름 붙은 열거 필드는 바뀌든 아니든 적어야 한다(결정 181, 결정 165 와 같은 방침. 적지 않으면 값이
+                    # 인스턴스의 이름이 되어 그 타입의 값이 아니다). 생애 주기의 상태 필드는 아래에서 뺀다(결정 176)
+                    named = named_enum(vocab, ename, f) is not None
+                    if f in rec["fields"] or (sp[0] in ("list", "name") and not yesno(ename, f) and not named):
                         continue
                     if ename == vocab.subject and f == vocab.state_field:
                         continue
@@ -1184,8 +1185,8 @@ def bare_calls(e, names, bound=()):
     (결정 158. cap() 과 같음). 정의의 매개변수와 within 문장의 변수(bound), for every, for some, sum of 가 묶은 변수가
     정의보다 먼저다. 정의의 결과는 수, 조건, 열거 값이라 경로의 머리(cap.credit), 모음(for x in cap), 조회(stock of cap),
     사건의 인자(count of Insert(cap))가 되지 못하므로 그 자리의 이름은 바꾸지 않는다(지금처럼 알 수 없는 이름). 정의의
-    이름이 열거 값, 엔티티의 소문자 이름, now, 범위의 인스턴스 이름과 겹치는 것은 따로 막는다(bare_name_clash,
-    parse_world)."""
+    이름이 열거 값, yes, no, 엔티티의 소문자 이름, 사건의 값의 이름, now, 범위의 인스턴스 이름과 겹치는 것은 따로
+    막는다(bare_name_clash, parse_world)."""
     bare = getattr(names, "bare", None)
     if not bare:
         return e
@@ -1227,15 +1228,17 @@ def define_cycle(name, defines, head, clashed=frozenset()):
 
 
 def bare_name_clash(name, raw, v, head, value_names):
-    """괄호 없이 부를 수 있는 정의(매개변수 없는 정의)의 이름은 괄호 없는 이름의 다른 뜻(열거 값, 엔티티의 소문자 이름,
-    사건의 값의 이름, now)과 겹치지 않아야 한다(결정 158).
-    겹치면 선언에서 막는다(결정 159. 범위의 인스턴스 이름은 parse_world 가 봄). 매개변수가 있는 정의는 괄호로만 부르므로 보지 않는다."""
+    """괄호 없이 부를 수 있는 정의(매개변수 없는 정의)의 이름은 괄호 없는 이름의 다른 뜻(열거 값, yes, no, 엔티티의
+    소문자 이름, 사건의 값의 이름, now)과 겹치지 않아야 한다(결정 158).
+    겹치면 선언에서 막는다(결정 159. yes 와 no 는 결정 186 의 3. 범위의 인스턴스 이름은 parse_world 가 봄).
+    매개변수가 있는 정의는 괄호로만 부르므로 보지 않는다."""
     if raw:
         return
     what = (part("vocab-head", "clash-enum", value=name) if name in v.enums
             else part("vocab-head", "clash-entity", entity=v.names.lookups[name]) if name in v.names.lookups
             else part("vocab-head", "clash-value", event=value_names[name], value=name) if name in value_names
-            else part("vocab-head", "clash-now") if name == "now" else None)
+            else part("vocab-head", "clash-now") if name == "now"
+            else part("vocab-head", "clash-yesno", value=name) if name in ("yes", "no") else None)
     if what:
         raise GoetheError("vocab-head", at_line(head), text=head,
                           reason=part("vocab-head", "define-name", name=name, what=what))

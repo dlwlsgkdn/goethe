@@ -503,11 +503,17 @@ class Model:
                 return Res((st[0], st[1], tuple(cs)), [], x.id, "ignored", None)
             return Res(st, [], x.id, x.kind, x.handler)
         me = self.ref(o)
-        v, env = View(self, st), dict(args, **{self.subj_var: me})
-        hit = [t for t in entries if t.cond.guard is None or self.truth(t.cond.guard, self.subj_var, o, st, args)]
+        def mine(t):    # 새 꼴의 행은 on 칸의 사건 모두가 같은 이름과 같은 타입으로 싣는 값만 묶는다(결정 113, t.binds).
+            # 일부 사건만 싣는 이름은 그 행에서 맨 이름(열거 값 따위)이다. binds 는 표를 읽을 때 정하므로 questions 의
+            # 변이가 행의 칸 하나를 떼어 on 칸이 줄어도 남은 칸의 묶음은 그대로다. 6칸 행은 받은 값을 읽지 않는다
+            if t.form != 2:
+                return args
+            return tuple(x for x in args if x[0] in t.binds)
+        hit = [t for t in entries if t.cond.guard is None or self.truth(t.cond.guard, self.subj_var, o, st, mine(t))]
         if len(hit) != 1:
             return Res(st, [], None, "guard-error", [t.id for t in hit])
         t = hit[0]
+        v, env = View(self, st), dict(mine(t), **{self.subj_var: me})
         bump(evn)
         os_[self.oidx[o]] = t.next
         if t.form == 2:
@@ -655,10 +661,10 @@ class Model:
 
 def step_key(x):
     """칸의 항목 x 가 걸음에 주는 것. 변이끼리 걸음을 나눠 쓰는 열쇠(Model.step)에 든다. 어휘의 효과는 열쇠의
-    어휘(id)가 가른다. 새 꼴의 행은 does 의 갱신과 내보내는 사건의 인자도 든다(C-37 라)."""
+    어휘(id)가 가른다. 새 꼴의 행은 does 의 갱신과 내보내는 사건의 인자, 묶는 받은 값의 이름(binds)도 든다(C-37 라)."""
     if x.kind in ("transition", "ignored") and x.form == 2:
         return (x.id, x.kind, x.cond.guard, x.next, tuple(e[:4] for e in x.emits),
-                tuple(u[:5] + (u.foreach,) for u in x.updates if u.via is None))
+                tuple(u[:5] + (u.foreach,) for u in x.updates if u.via is None), x.binds)
     if x.kind in ("transition", "ignored"):
         return (x.id, x.kind, x.cond.guard, x.next, tuple((e.event, e.foreach is not None) for e in x.emits), None)
     return (x.id, x.kind, x.cond.guard, None, (), x.handler)

@@ -11,6 +11,7 @@
 그것은 적합성 묶음(python3 -m tests.conformance)이 출력째로 지키고, 여기서는 펼친 꼴 자체와, 판정이 표면의
 행이 아니라 펼친 꼴을 읽는다는 것을 본다.
 """
+import copy
 import os
 import shlex
 import shutil
@@ -205,6 +206,10 @@ class EveryConformanceCaseExpands(unittest.TestCase):
 
     def same_cells(self, feat, vocab):
         c = core.expand(feat, vocab)
+        bare = copy.deepcopy(feat)      # check_rows 의 binds 가 없는 새 꼴의 행도 같은 묶음으로 펼친다(core.expand_new)
+        for r in bare.rows:
+            r.pop("binds", None)
+        self.assertEqual(core.expand(bare, vocab).entries, c.entries)
         self.assertEqual([x.id for x in c.entries], [r["id"] for r in feat.rows])
         surface = {}
         for r in feat.rows:

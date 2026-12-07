@@ -118,16 +118,16 @@ class AsMutants(unittest.TestCase):
         self.assertNotEqual(vended["args"][0]["expr"], feat.rows[1]["sends"][0]["args"][0]["expr"])
 
     def test_effect_as_makes_mutants(self):
-        """어휘의 효과의 as 도 변이다. till 에서는 두 변이(500 → 501, 499)가 credit(Won, step 100)에 눈금 밖의 값을 담아
-        결정 173 의 소속 검사로 탐색이 멈추므로(행이 공허해짐) 생애 주기 표가 기각한다."""
+        """어휘의 효과의 as 도 변이다. till 의 효과는 credit(Won, step 100)에 담으므로 상수를 step 만큼 바꾼다(결정 187).
+        1 만큼 바꾸면(501, 499) 결정 173 의 소속 검사가 늘 기각했지만, 이제 두 변이는 examples(E1)가 답한다."""
         f = Files("till").edit("vocab", "effect: machine credit increases by 500",
                                "effect: machine credit increases by 500 as KRW")
-        self.assertEqual(ops(f, "as"), [("사건 CreditAdded 의 효과 의 'as KRW'", "500 → 501"),
-                                        ("사건 CreditAdded 의 효과 의 'as KRW'", "500 → 499")])
+        self.assertEqual(ops(f, "as"), [("사건 CreditAdded 의 효과 의 'as KRW'", "500 → 600"),
+                                        ("사건 CreditAdded 의 효과 의 'as KRW'", "500 → 400")])
         code, out = cli({"shop.goethe": f.texts["vocab"], "till.goethe": f.texts["feature"],
                          "shop.world": f.texts["world"]}, "questions", "till.goethe", "--world", "shop.world")
-        self.assertIn("사건 CreditAdded 의 효과 의 'as KRW': 500 → 501  ⇒", out)
-        self.assertIn("사건 CreditAdded 의 효과 의 'as KRW': 500 → 499  ⇒", out)
+        self.assertIn("사건 CreditAdded 의 효과 의 'as KRW': 500 → 600  ⇒  E1", out)
+        self.assertIn("사건 CreditAdded 의 효과 의 'as KRW': 500 → 400  ⇒  E1", out)
         self.assertNotIn("변이를 만들지 않음", out)
 
     def test_the_count_matches_the_heading(self):
@@ -149,7 +149,7 @@ class DoesMutants(unittest.TestCase):
             ("lifecycle #1 의 does machine.credit", "machine.credit 을(를) 바꾸지 않음"),
             ("lifecycle #2 의 does machine.credit", "machine.credit 을(를) 바꾸지 않음"),
             ("lifecycle #3 의 does machine.credit", "machine.credit 을(를) 바꾸지 않음")])
-        # becomes 는 지우는 변이만 만든다
+        # 수 필드의 becomes 는 지우는 변이만 만든다(결정 183 의 value 는 열거·예·아니오 필드만)
         self.assertEqual(ops(f, "sign"), [("lifecycle #1 의 does machine.credit", "increases by → decreases by")])
 
     def test_decreases_by_swaps_to_increases_by(self):
@@ -242,14 +242,22 @@ class StoreMembers(unittest.TestCase):
         self.assertEqual(len(bad_basis), 1)
         self.assertIn("Won 의 값(0~5000, step 100)이 아닐 수 있는데", bad_basis[0])
 
-    def test_one_of_needs_a_single_member_or_a_since(self):
-        """one of 타입에 담는 식은 구간이 그 값 하나이거나 one of 가 눈금의 한 토막일 때만 타입으로 확인된다(가장 좁은
-        규칙). 받은 coin 을 그대로 다시 내보내도 Coin 의 값은 띄엄띄엄해서 근거가 필요하다(남은 질문)."""
-        f = Files("grid").edit("feature", "| machine.credit increases by coin since guard | nothing           |",
-                               "| machine.credit increases by coin since guard | Returned(coin: coin) |")
-        basis = [m for c, m in messages(f) if c == "no-basis" and "Returned" in m and "lifecycle #1" in m]
-        self.assertEqual(len(basis), 1)
-        self.assertIn("Coin 의 값(one of 100, 500, 1000)이 아닐 수 있는데", basis[0])
+    def test_one_of_counts_the_value_set(self):
+        """one of 타입에 담는 식은 가질 수 있는 값의 모임을 세어 모두 그 타입의 값이면 타입으로 확인된다(결정 178).
+        받은 coin 을 그대로 다시 내보내면 근거가 필요 없다. 세면 그 타입의 값이 아닌 값이 있으면 지금처럼 no-basis 다."""
+        def returned(expr):
+            f = Files("grid").edit("feature", "| machine.credit increases by coin since guard | nothing           |",
+                                   f"| machine.credit increases by coin since guard | Returned(coin: {expr}) |")
+            return [m for c, m in messages(f) if c == "no-basis" and "Returned" in m and "lifecycle #1" in m]
+        for expr in ("coin", "coin as KRW", "smaller of coin and 500", "larger of coin and 500", "(coin + 500) - 500"):
+            with self.subTest(expr):
+                self.assertEqual(returned(expr), [])
+        got = returned("larger of coin and 200")     # 200, 500, 1000 가운데 200 은 Coin 의 값이 아니다
+        self.assertEqual(len(got), 1)
+        self.assertIn("Coin 의 값(one of 100, 500, 1000)이 아닐 수 있는데", got[0])
+        got = returned("coin + 400")     # 1400 은 한계 밖이다
+        self.assertEqual(len(got), 1)
+        self.assertIn("100~1000", got[0])
 
     def paid(self, amount):
         f = Files("grid").edit("feature", "Paid(amount: 150)", f"Paid(amount: {amount})")
@@ -301,15 +309,19 @@ class StoreMembers(unittest.TestCase):
         self.assertEqual([m for c, m in messages(f) if c == "no-basis" and "Returned" in m], [])
 
     def test_effect_member_needs_an_always_zero_effect(self):
-        """효과는 더하고 빼기만 하므로 조건 없는 행의 효과가 한계 안인 것은 양이 늘 0 일 때뿐이다. 그때도 띄엄띄엄한
-        one of 필드면 effect-any-member 다(그 밖은 effect-any 가 먼저 남)."""
-        f = (Files("grid").edit("vocab", "  credit : Won (changes)", "  credit : Won (changes)\n  coins  : Coin (changes)")
-             .edit("vocab", "effect: machine credit increases by 50", "effect: machine coins increases by 0")
-             .edit("world", "machine m1: credit 0", "machine m1: credit 0, coins 100")
-             .edit("feature", "emitted  : Returned, Paid", "emitted  : Returned, Paid, Bonus")
-             .edit("feature", "| machine.credit becomes 0                     | Returned(coin: 200) |",
-                   "| machine.credit becomes 0                     | Bonus()             |"))
-        basis = [m for c, m in messages(f) if c == "no-basis" and "Bonus" in m]
+        """효과는 더하고 빼기만 하므로 조건 없는 행의 효과가 한계 안인 것은 양이 늘 0 일 때뿐이다. 띄엄띄엄한 one of
+        필드에 늘 0 인 양을 더하면 값의 모임을 세어 타입으로 확인된다(결정 178). 양의 모임을 세지 못하면(나누기는 세지
+        않음) 지금처럼 effect-any-member 다(그 밖은 effect-any 가 먼저 남)."""
+        def bonus(amount):
+            f = (Files("grid").edit("vocab", "  credit : Won (changes)", "  credit : Won (changes)\n  coins  : Coin (changes)")
+                 .edit("vocab", "effect: machine credit increases by 50", f"effect: machine coins increases by {amount}")
+                 .edit("world", "machine m1: credit 0", "machine m1: credit 0, coins 100")
+                 .edit("feature", "emitted  : Returned, Paid", "emitted  : Returned, Paid, Bonus")
+                 .edit("feature", "| machine.credit becomes 0                     | Returned(coin: 200) |",
+                       "| machine.credit becomes 0                     | Bonus()             |"))
+            return [m for c, m in messages(f) if c == "no-basis" and "Bonus" in m]
+        self.assertEqual(bonus("0"), [])
+        basis = bonus("0 divided by 100 rounded down to 1")
         self.assertEqual(len(basis), 1, basis)
         self.assertIn("조건 없는 행 #3 이(가) 내보내므로 타입으로 확인되어야 하는데 새 값이 Coin 의 값(one of 100, 500, "
                       "1000)이 아닐 수 있습니다", basis[0])

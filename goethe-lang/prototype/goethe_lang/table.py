@@ -11,7 +11,8 @@ grammar: 2 파일의 6칸 행은 지금 그대로다(결정 140). 6칸 행과 7�
                   내보내는 사건의 인자, 예시의 trace 가 싣는 값.
   reads           받는 사건마다 행이 읽는 값의 이름. 탐색은 이 값만 열거한 값마다 가른다(model.Model.inputs).
 
-행 하나의 새 열쇠: form(2), does([갱신]), sends([내보냄]), reads(그 행이 읽는 받은 사건의 값의 이름).
+행 하나의 새 열쇠: form(2), does([갱신]), sends([내보냄]), reads(그 행이 읽는 받은 사건의 값의 이름),
+  binds(그 행이 묶는 받은 값의 이름, 곧 on 칸의 사건 모두가 같은 이름과 같은 타입으로 싣는 값. check_rows 가 채운다).
   갱신   {"var", "field", "op"("=", "+", "-"), "amount", "foreach"((변수, 모음) 또는 None), "text"}
   내보냄 {"event", "args"([{"name", "expr"}]), "foreach", "text"}. check_rows 가 "entities"(엔티티 인자마다
          (이름, 식))와 "values"(선언 차례의 [{"name", "expr", "type"}])를 더한다.
@@ -242,8 +243,8 @@ def row_exprs(r):
 
 
 def check_rows(vocab, feat):
-    """새 꼴의 행의 이름, 갱신, 내보냄을 보고 오류의 목록(GoetheError)을 돌려준다. 행에 reads 와 내보냄의 entities,
-    values 를 채우고, feat.reads({사건: [값의 이름]})를 정한다."""
+    """새 꼴의 행의 이름, 갱신, 내보냄을 보고 오류의 목록(GoetheError)을 돌려준다. 행에 reads, binds 와 내보냄의
+    entities, values 를 채우고, feat.reads({사건: [값의 이름]})를 정한다."""
     from .numeric import Units, has_since
     from .syntax import rel
     errors = []
@@ -274,6 +275,7 @@ def check_rows(vocab, feat):
                                               reason=part("row-name", "unbound", name=n, var=var,
                                                           values=", ".join(common) or "없음")))
         r["reads"] = [n for n in reads]
+        r["binds"] = list(common)     # 행이 묶는 받은 값. 변이가 on 칸을 줄여도 그대로다(model._step)
         # for every 는 모음을 돈다. 수 따위를 돌면 탐색이 멈추므로 읽을 때 알린다(독립 검토 4). 이름의 오류가 난 모음은 넘긴다
         for item in r["does"] + r["sends"]:
             fe = item["foreach"]

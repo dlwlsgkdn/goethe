@@ -20,9 +20,11 @@
       amount 로 바꾼다(op "=", becomes. C-37 라). via 는 이 갱신을 낳은 내보냄 목록의 자리(어휘의 effect:, 결정 135)이고,
       does 칸의 갱신이면 None 이다. 이름은 via 의 내보냄과 같은 환경에서 풀린다. text 는 어휘나 does 칸의 그 글이다.
       foreach 는 does 칸의 'for every <변수> in <모음>:' 의 (변수, 모음의 식)이고 모음의 원소마다의 양을 더한다(결정 114).
-  Transition(id, kind, cond, updates, emits, next, line, form)
+  Transition(id, kind, cond, updates, emits, next, line, form, binds)
       처리로 끝나는 행(kind "transition")과 ignored 행(kind "ignored". 갱신 묶음과 내보냄 목록이 비고
       next 가 None, 곧 이전 상태 그대로다). form 은 표면의 꼴이다(1 은 6칸 행, 2 는 7칸 행과 reactions 표의 행).
+      binds 는 새 꼴의 처리 행이 묶는 받은 값의 이름이다(결정 113. 표를 읽을 때 on 칸으로 정하고, 변이가 on 칸을
+      줄여도 그대로다). 6칸 행과 ignored 행은 None 이다.
   End(id, kind, cond, since, handler, line)
       전이가 없는 끝. kind "impossible" 은 since 의 문장이 성립하는 모든 상태에서 조건이 거짓이라는 의무,
       kind "handled" 는 handler 의 기능이 같은 칸을 처리한다는 의무다.
@@ -38,7 +40,7 @@ from collections import namedtuple
 Cond = namedtuple("Cond", "states events guard guard_text")
 Emit = namedtuple("Emit", "event foreach args values named", defaults=(False,))
 Update = namedtuple("Update", "entity field op target amount via text foreach", defaults=(None,))
-Transition = namedtuple("Transition", "id kind cond updates emits next line form", defaults=(1,))
+Transition = namedtuple("Transition", "id kind cond updates emits next line form binds", defaults=(1, None))
 End = namedtuple("End", "id kind cond since handler line")
 
 EACH = ("each",)        # Emit.args 의 값의 식: foreach 의 지금 원소
@@ -137,4 +139,9 @@ def expand_new(r, cond, vocab, var, line):
             op = "+" if eff["sign"] > 0 else "-"
             updates.append(Update(eff.get("kind"), eff["field"], op, eff["target"], eff["amount"], len(emits) - 1,
                                   eff["text"]))
-    return Transition(r["id"], "transition", cond, tuple(updates), tuple(emits), r["next"], line, 2)
+    if "binds" in r:
+        binds = tuple(r["binds"])
+    else:
+        from .table import row_values
+        binds = tuple(row_values(vocab, r)[0])
+    return Transition(r["id"], "transition", cond, tuple(updates), tuple(emits), r["next"], line, 2, binds)

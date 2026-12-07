@@ -2,11 +2,12 @@
 """변이와 판별 질문(명령 questions).
 
 진술을 한 군데씩 바꾼 변이를 만들고, 진술 스스로나 예시가 배제하지 못한 것만 사람에게 묻는다.
-변이 연산자는 열하나다(mutants 의 차례).
+변이 연산자는 열둘이다(mutants 의 차례).
   flip      정의 안 부등호의 엄격성 뒤집기(flip_nth)
   emit      행의 emits 항목 하나 지우기
   update    새 꼴의 행의 does 갱신 하나 지우기(C-37 라, 결정 172)
   sign      새 꼴의 행의 does 에서 increases by 와 decreases by 를 맞바꾸기(C-37 라, 결정 172)
+  value     새 꼴의 행의 does 에서 열거·예·아니오 필드의 becomes 가 담는 값의 이름을 그 타입의 다른 값으로(결정 183)
   next      전이 행의 다음 상태를 다른 상태로(C-20 비교, 발견 6)
   guard     조건이 붙은 칸의 조건을 모두 뒤집기. G 와 not G 의 짝이면 두 결과를 맞바꾼다(발견 6)
   ignore    전이나 handled by 로 적은 칸 하나를 ignored 로(발견 6)
@@ -15,7 +16,8 @@
   endpoint  구간 끝의 포함과 배제 바꾸기: between 의 아래 끝이나 위 끝 하나를 뺀다(C-05)
   as        단위를 바꿔 붙인 식(as <단위>) 안의 수 리터럴 하나를 1 올리거나 내리기(C-37 나, 결정 132). 새 꼴의
             정의, 어휘의 효과, 표의 행(when, does, emits), always, within 의 조건, expect 에서 바꾼다(결정 171).
-            단위를 바꾸는 곳은 사람이 판정할 자리이기 때문이다
+            단위를 바꾸는 곳은 사람이 판정할 자리이기 때문이다. 효과는 그 기능이 내보내는 사건의 것만 바꾸고(결정 184),
+            as 의 값을 step 이 1 보다 큰 타입에 담으면 1 대신 그 step 만큼 바꾼다(결정 187)
 converse, iff, endpoint 는 그 구문을 쓸 수 있는 자리(always, within 의 조건, expect)의 문장을 바꾼다. 문장을 바꾼 변이를
 그 문장 스스로가 기각하는 것은 그 문장이 다른 변이를 기각한 것으로 세지 않는다(비활성 보고가 약해지지 않게).
 기각한 변이는 숨기지 않고 기각한 문장과 함께 보이며, 어떤 변이도 기각하지 못한 불변식과 기한은
@@ -31,6 +33,7 @@ from .fmt import describe, fmt_trace
 from .ir import step_of, trace_json, walk
 from .lint import check_example_orders, check_world_stocks, load
 from .model import Model, safe_step
+from .numeric import Units
 from .registry import diag
 from .result import add, failed, finish, new, warn
 from .syntax import rel
@@ -109,21 +112,57 @@ CONSTRUCT_MUTATIONS = {
 CONSTRUCT_WORDS = {"implies": "whenever", "iff": "exactly when", "between": "between"}
 
 
-def as_mutants(e):
-    """식 e 의 as 노드마다 그 안의 수 리터럴 하나를 1 올리거나 내린 변이 [(대상, 바꾼 것, 새 식)](결정 132).
-    안에 리터럴이 없는 as(단위만 바꿔 붙임)는 그 값 전체에 1 을 더하거나 뺀다."""
+def store_step(ty):
+    """담는 자리의 타입 ty 가 step 이 1 보다 큰 수 타입이면 그 step, 아니면 1(결정 187. one of 타입은 1)."""
+    if ty is None or getattr(ty, "values", None) or getattr(ty, "step", 1) <= 1:
+        return 1
+    return ty.step
+
+
+def stored_as(e, ty):
+    """담는 자리의 식 e 가 바로 as 의 값이면(since 는 벗김) {그 as 노드의 id: 담는 타입의 step}(결정 187). as 가 다른 식
+    안에 섞여 있으면 담는 식을 거슬러 찾지 않고 1 로 둔다(가장 좁은 꼴. 더하기·빼기로 섞였으면 step 만큼 바꿔도 눈금 위에
+    남지만 결정 187 의 3 대로 사에서 다시 본다)."""
+    step = store_step(ty)
+    while isinstance(e, tuple) and e[0] == "since":
+        e = e[1]
+    if step > 1 and isinstance(e, tuple) and e[0] == "as":
+        return {id(e): step}
+    return {}
+
+
+def added_nums(e):
+    """식 e 의 값에 더하거나 빼기만 하는 수 리터럴의 id(결정 187). 그 리터럴을 step 만큼 바꾸면 값도 step 만큼 바뀐다."""
+    if not isinstance(e, tuple):
+        return set()
+    if e[0] == "num":
+        return {id(e)}
+    if e[0] == "bin":
+        return added_nums(e[2]) | added_nums(e[3])
+    if e[0] in ("as", "since"):
+        return added_nums(e[1])
+    return set()
+
+
+def as_mutants(e, steps=None):
+    """식 e 의 as 노드마다 그 안의 수 리터럴 하나를 올리거나 내린 변이 [(대상, 바꾼 것, 새 식)](결정 132). 바꾸는 양은
+    1 이고, 그 as 의 값을 step 이 1 보다 큰 타입에 담으면 값에 더하거나 빼기만 하는 리터럴은 그 step 이다(결정 187.
+    steps 는 as 노드의 id 마다 step). 안에 리터럴이 없는 as(단위만 바꿔 붙임)는 그 값 전체에 그 양을 더하거나 뺀다."""
     sites = [n for n in walk(e) if n[0] == "as"]
     out = []
     for i, site in enumerate(sites):
         nums = [n for n in walk(site[1]) if n[0] == "num"]
         nth = f" {i + 1}번째" if len(sites) > 1 else ""
+        size = (steps or {}).get(id(site), 1)
+        added = added_nums(site[1]) if size > 1 else set()
         if not nums:
-            for delta, op in ((1, "+"), (-1, "-")):
+            for op in ("+", "-"):
                 def shift(n, op=op):
-                    return ("as", ("bin", op, n[1], ("num", 1)), n[2])
-                out.append((f"'as {site[2]}'{nth}", f"값 → 값 {op} 1", replace_nth(e, "as", i, shift)))
+                    return ("as", ("bin", op, n[1], ("num", size)), n[2])
+                out.append((f"'as {site[2]}'{nth}", f"값 → 값 {op} {size}", replace_nth(e, "as", i, shift)))
         for j, num in enumerate(nums):
-            for delta in (1, -1):
+            d = size if id(num) in added else 1
+            for delta in (d, -d):
                 def bump(n, j=j, delta=delta):
                     return ("as", replace_nth(n[1], "num", j, lambda x: ("num", x[1] + delta)), n[2])
                 out.append((f"'as {site[2]}'{nth}", f"{num[1]} → {num[1] + delta}", replace_nth(e, "as", i, bump)))
@@ -168,6 +207,33 @@ def spot_expr(r, sp):
     return r["sends"][sp[1]]["args"][sp[2]]["expr"]
 
 
+def word_values(vocab, u, r):
+    """행 r 의 becomes 갱신 u 가 열거·예·아니오 필드에 값의 이름을 담으면 그 타입의 다른 값들(결정 183. 적은 차례). 아니면
+    빈 목록. 새 값이 경로나 받은 값이면 만들지 않는다(가장 좁은 꼴). 받은 값은 값의 이름과 같은 이름이어도 받은 값이다
+    (행에서 묶인 이름이 먼저. numeric.Units.bare_enum 과 같음). 그래서 바꿔 넣을 값도 행에서 묶인 이름과 같으면 뺀다
+    (맨 이름으로 넣으면 받은 값을 담게 된다)."""
+    from .numeric import value_env
+    from .table import word_field
+    key = (vocab.subject, u["field"])
+    if u["op"] != "=" or u["foreach"] or not word_field(vocab, *key):
+        return []
+    vals = ["yes", "no"] if key in vocab.bool_fields else list(Units(vocab, None).field_values(key) or [])
+    e = u["amount"]
+    env = value_env(vocab, r)
+    if not (isinstance(e, tuple) and e[0] == "var" and e[1] in vals) or e[1] in env:
+        return []
+    return [x for x in vals if x != e[1] and x not in env]
+
+
+def spot_type(vocab, r, sp):
+    """행의 자리 sp 의 값을 담는 수 타입(결정 187): does 는 대상의 그 필드, 내보내는 값은 사건의 그 값의 타입. 조건은 없다."""
+    if sp[0] == "does":
+        return vocab.types.get(vocab.field_types.get((vocab.subject, r["does"][sp[1]]["field"])))
+    if sp[0] == "send":
+        return vocab.types.get(r["sends"][sp[1]]["args"][sp[2]].get("type"))
+    return None
+
+
 def put_spot(r, sp, e):
     """행 r 의 자리 sp 에 식 e 를 둔다. 내보내는 값은 args 와 values 가 같은 사전을 함께 쓴다(table.check_send)."""
     if sp[0] == "guard":
@@ -178,9 +244,19 @@ def put_spot(r, sp, e):
         r["sends"][sp[1]]["args"][sp[2]]["expr"] = e
 
 
+def sent_events(feat):
+    """기능의 표가 내보내는 사건의 이름(6칸 행의 emits 와 새 꼴의 행의 sends). 효과의 as 는 이 사건의 것만 자리다(결정 184)."""
+    out = set()
+    for r in feat.rows:
+        out.update(name for name, _ in r.get("emits", []))
+        out.update(s["event"] for s in r.get("sends", []))
+    return out
+
+
 def as_sites(vocab, feat):
     """단위를 바꿔 붙인 식(as <단위>)의 자리 [{target, unit, mutated}](결정 132, 170, 171). questions 가 늘 보인다. 정의,
     어휘의 효과, 표의 행(when, does, emits), 문장(always, within 의 조건, expect)의 자리마다 변이를 만든다(결정 171).
+    어휘의 효과는 이 기능이 내보내는 사건의 것만 올린다(결정 184. 내보내지 않는 사건의 효과는 이 기능에서 돌지 않는다).
     mutated 는 --json 의 꼴을 지키려고 남긴 칸이고 늘 참이다."""
     out = []
 
@@ -191,8 +267,9 @@ def as_sites(vocab, feat):
             out.append({"target": f"{where} 의 'as {site[2]}'{nth}", "unit": site[2], "mutated": mutated})
     for nm, d in vocab.defines.items():
         add_sites(f"정의 {nm}", d["expr"], True)
+    sent = sent_events(feat)
     for evn, d in vocab.events.items():
-        if d.get("effect"):
+        if d.get("effect") and evn in sent:
             add_sites(f"사건 {evn} 의 효과", d["effect"]["amount"], True)
     table = getattr(feat, "table", "lifecycle")
     for r in feat.rows:
@@ -219,7 +296,8 @@ def mutants_with_operator(vocab, feat):
             v2.path = vocab.path
             v2.defines[nm]["expr"] = flip_nth(d["expr"], i)
             out.append((f"정의 {nm} 의 '{site[1]}'", f"{site[1]} → {FLIP[site[1]]}", v2, feat, "flip"))
-        for target, change, new in as_mutants(d["expr"]):     # 새 꼴의 as(C-37 나, 결정 132)
+        # 새 꼴의 as(C-37 나, 결정 132). 정의의 결과는 담는 자리다(결정 187)
+        for target, change, new in as_mutants(d["expr"], stored_as(d["expr"], d.get("bounds"))):
             v2 = copy.deepcopy(vocab)
             v2.path = vocab.path
             v2.defines[nm]["expr"] = new
@@ -236,7 +314,7 @@ def mutants_with_operator(vocab, feat):
             name = snd["event"]
             out.append((f"{table} #{r['id']} 의 emits {name}", f"{name} 을(를) 내보내지 않음", vocab, f2, "emit"))
     # 새 꼴의 행의 does(C-37 라, 결정 172): 갱신 하나를 지우고, increases by 와 decreases by 를 맞바꾼다. for every 의
-    # 갱신은 하나로 센다. becomes 는 지우는 변이만 만든다
+    # 갱신은 하나로 센다. 수 필드의 becomes 는 지우는 변이만 만든다(열거·예·아니오 필드는 아래의 value 도, 결정 183)
     words = {"+": "increases by", "-": "decreases by"}
     for ri, r in enumerate(feat.rows):
         for ui, u in enumerate(r.get("does", [])):
@@ -249,17 +327,30 @@ def mutants_with_operator(vocab, feat):
                 f2 = copy.deepcopy(feat)
                 f2.rows[ri]["does"][ui]["op"] = other
                 out.append((target, f"{words[u['op']]} → {words[other]}", vocab, f2, "sign"))
-    # 어휘의 효과와 표의 행의 as(결정 171). 행의 식은 as_sites 와 같은 차례의 한 목록으로 보고 같은 이름을 붙인다
+            # 열거·예·아니오 필드의 becomes 는 그 타입의 다른 값으로 바꾼다(결정 183). 새 값이 값의 이름일 때만 만든다
+            for other in word_values(vocab, u, r):
+                f2 = copy.deepcopy(feat)
+                f2.rows[ri]["does"][ui]["amount"] = ("var", other)
+                f2.rows[ri]["does"][ui]["text"] = f"{u['var']}.{u['field']} becomes {other}"
+                out.append((target, f"{u['amount'][1]} → {other}", vocab, f2, "value"))
+    # 어휘의 효과와 표의 행의 as(결정 171). 행의 식은 as_sites 와 같은 차례의 한 목록으로 보고 같은 이름을 붙인다.
+    # 효과는 이 기능이 내보내는 사건의 것만 바꾼다(결정 184)
+    sent = sent_events(feat)
     for evn, d in vocab.events.items():
-        if d.get("effect"):
-            for target, change, new in as_mutants(d["effect"]["amount"]):
+        if d.get("effect") and evn in sent:
+            eff = d["effect"]
+            ty = vocab.types.get(vocab.field_types.get((eff.get("kind"), eff.get("field"))))
+            for target, change, new in as_mutants(eff["amount"], stored_as(eff["amount"], ty)):
                 v2 = copy.deepcopy(vocab)
                 v2.path = vocab.path
                 v2.events[evn]["effect"]["amount"] = new
                 out.append((f"사건 {evn} 의 효과 의 {target}", change, v2, feat, "as"))
     for ri, r in enumerate(feat.rows):
         spots = row_spots(r)
-        for target, change, new in as_mutants([spot_expr(r, sp) for sp in spots]):
+        steps = {}
+        for sp in spots:
+            steps.update(stored_as(spot_expr(r, sp), spot_type(vocab, r, sp)))
+        for target, change, new in as_mutants([spot_expr(r, sp) for sp in spots], steps):
             f2 = copy.deepcopy(feat)
             for sp, e in zip(spots, new):
                 put_spot(f2.rows[ri], sp, e)
