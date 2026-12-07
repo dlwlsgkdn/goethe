@@ -7,7 +7,9 @@
 
 고친 오류(가)는 고치기 전의 틀린 판정, Traceback, 틀린 안내가 맞는 판정이나 오류 한 줄이 되는지 본다.
 문법과 의미는 다르게 정하지 않았다. 판정을 바꾼 것은 오류 2(결정 161의 1대로 예·아니오 값의 오른쪽의 yes, no 를
-값으로 읽음)와 멈춤 가(모음이 아닌 것을 도는 식이 Traceback 대신 오류)뿐이고, 오류 6과 7은 안내의 글만 고쳤다.
+값으로 읽음), 멈춤 가(새 꼴은 모음이 아닌 것을 도는 식을 읽을 때 막고, 옛 꼴은 예전에 Traceback 이던 것만 오류 한 줄),
+멈춤 다(예전에 Traceback 이던 구현의 출력만 불일치)뿐이고, 오류 6과 7은 안내의 글만 고쳤다. 옛 꼴에서 예전에 멈추지
+않던 입력의 판정은 그대로다(결정 140. PR 앞의 독립 검토가 찾은 것을 시험으로 박음).
 문서 시험(다)은 제안 문서와 안내서에 더한 문장을 박는다. 출력째로 지키는 것은 적합성 사례 c43-* 이다.
 """
 import os
@@ -23,6 +25,7 @@ EXAMPLES = os.path.join(DOCS, "proposals", "goethe-2-examples")
 VEND = ("vend.goethe", "wallet.goethe", "small.world")
 WORD = ("vend_word.goethe", "vending_word.goethe", "vending_word.world")
 ANSWER = "type Answer is one of yes, no\n"
+I9 = "  I9  for every machine in machines: whenever machine.lit equals no: machine.credit equals 0\n      requires checked\n"
 
 
 def section(text, start, end):
@@ -62,6 +65,34 @@ class YesNoBesideAnswerTest(unittest.TestCase):
                    "machine.lit becomes yes   | Glowed(on: yes)               "))
         res = c.check("vend_word.goethe", "--world", "vending_word.world")
         self.assertEqual((res["exit"], codes(res)), (0, []), res["diagnostics"])
+
+    def test_an_answer_typed_sent_value_stays_an_answer(self):
+        """열거 타입(Answer)의 사건 값 yes 는 그 열거의 값이다. 예·아니오로 먼저 읽는 것은 예·아니오 타입의 값뿐이다."""
+        c = (Copy(self, WORD, FIX37)
+             .edit("vending_word.goethe", "type Lamp is one of Dark, Lit\n", "type Lamp is one of Dark, Lit\n" + ANSWER)
+             .edit("vending_word.goethe", "event Vended(machine)\n", "event Vended(machine)\nevent Replied(machine, reply: Answer)\n")
+             .edit("vend_word.goethe", "  emitted  : Vended, ChangeGiven\n", "  emitted  : Vended, ChangeGiven, Replied\n")
+             .edit("vend_word.goethe", "machine.lit becomes yes   | nothing                       ",
+                   "machine.lit becomes yes   | Replied(reply: yes)           "))
+        res = c.check("vend_word.goethe", "--world", "vending_word.world")
+        self.assertEqual((res["exit"], codes(res)), (0, []), res["diagnostics"])
+
+    def test_since_on_yes_reads_the_same(self):
+        """근거를 붙인 yes(yes since I1)도 다른 선언이 있든 없든 판정이 같다(u 와 bare_enum 처럼 since 를 벗겨 봄)."""
+        old = "  I7  for every machine in machines: machine.lit equals yes\n"
+        new = "  I7  for every machine in machines: machine.lit equals (yes since I1)\n"
+        for name, c in (("Answer", self.base()), ("없음", Copy(self, VEND, FIX42))):
+            with self.subTest(answer=name):
+                res = c.edit("vend.goethe", old, new).check("vend.goethe")
+                self.assertEqual((res["exit"], codes(res)), (0, []), res["diagnostics"])
+
+    def test_a_bound_variable_named_yes_stays_a_variable(self):
+        """묶인 변수 yes 는 변수다. 개체에 묶였으므로 machine.lit equals yes 는 예·아니오 값과 개체를 견주는 expr-kind 다."""
+        c = self.base().edit("vend.goethe", I9, I9 + "  I10 for every machine in machines: for every yes in machines: "
+                             "machine.lit equals yes\n      requires checked\n")
+        d = one(self, c.check("vend.goethe"), "expr-kind")
+        self.assertIn("machine.lit equals yes", d["message"])
+        self.assertEqual(d["location"]["line"], 39)
 
     def test_an_answer_value_is_still_an_answer(self):
         """열거 타입의 자리(Answer 필드의 오른쪽)의 yes 는 지금처럼 그 열거의 값이다."""
@@ -145,12 +176,17 @@ class WheneverAndTest(unittest.TestCase):
 
 class CollectionTest(unittest.TestCase):
     """멈춤 가(PR #172가 넘긴 것): sum of … for x in <수> 가 탐색 중의 TypeError 였다. 새 꼴은 읽을 때 expr-kind,
-    옛 꼴은 탐색이 그 식을 평가할 때 오류 한 줄(not-collection)이다."""
-
-    I9 = "  I9  for every machine in machines: whenever machine.lit equals no: machine.credit equals 0\n      requires checked\n"
+    옛 꼴은 탐색이 그 식을 평가할 때 오류 한 줄(not-collection)이다. 옛 꼴에서 예전에 멈추지 않고 돌던 값(글자를 도는
+    이름 필드, 개체 하나)은 예전처럼 돈다(결정 140)."""
 
     def new_form(self, line):
-        return Copy(self, VEND, FIX42).edit("vend.goethe", self.I9, self.I9 + line + "\n      requires checked\n")
+        return Copy(self, VEND, FIX42).edit("vend.goethe", I9, I9 + line + "\n      requires checked\n")
+
+    def old_form(self, text):
+        """옛 꼴의 place_order 에서 I9 가 도는 것을 text 로 바꾼 사본."""
+        return (Copy(self, ("commerce.goethe", "small.world"))
+                .write("place_order.goethe", read(os.path.join(FIX43, "place_order_sum.goethe")))
+                .edit("place_order.goethe", "sum of 1 for x in stock.on_hand", f"sum of 1 for x in {text}"))
 
     def test_new_form_is_a_reading_error(self):
         for line in ("  I10 for every machine in machines: (sum of 1 for x in machine.credit) at least 0",
@@ -160,6 +196,59 @@ class CollectionTest(unittest.TestCase):
                 d = one(self, self.new_form(line).check("vend.goethe"), "expr-kind")
                 self.assertIn("machine.credit 은(는) 모음이 아닙니다", d["message"])
                 self.assertEqual(d["location"]["line"], 39)
+
+    def test_other_paths_that_are_not_collections(self):
+        """필드가 아닌 경로(개체 하나, yes, 열거 값)도 읽을 때 막는다."""
+        for text in ("machine", "yes", "Idle"):
+            with self.subTest(text=text):
+                line = f"  I10 for every machine in machines: for every x in {text}: machine.credit at least 0"
+                d = one(self, self.new_form(line).check("vend.goethe"), "expr-kind")
+                self.assertIn(f"{text} 은(는) 모음이 아닙니다", d["message"])
+
+    def test_a_field_of_a_collection_that_is_not_a_list(self):
+        """'<목록 필드> of <모음>' 의 이름이 그 모음의 엔티티에서 목록이 아닌 필드면 새 꼴은 읽을 때, 옛 꼴은 탐색에서
+        오류 한 줄이다(예전에는 둘 다 TypeError). 다른 엔티티의 목록 필드와 이름이 같아 '… of …' 로 읽힌다."""
+        new = (Copy(self, ("pantry.goethe", "pantry.world", "pick_table.goethe"), FIX37)
+               .edit("pantry.goethe", "  reserved : Qty (changes)\n", "  reserved : Qty (changes)\n  lines    : Qty\n")
+               .edit("pantry.world", "stock A: sku A, reserved 0", "stock A: sku A, reserved 0, lines 3")
+               .edit("pantry.world", "stock B: sku B, reserved 0", "stock B: sku B, reserved 0, lines 2")
+               .edit("pick_table.goethe", "      requires checked\n\nwithin",
+                     "      requires checked\n  I2  (sum of 1 for l in lines of stocks) at least 0\n"
+                     "      requires checked\n\nwithin"))
+        d = one(self, new.check("pick_table.goethe", "--world", "pantry.world"), "expr-kind")
+        self.assertIn("Stock.lines 은(는) 모음이 아닙니다", d["message"])
+        new.edit("pick_table.goethe", "lines of stocks", "lines of orders")
+        res = new.check("pick_table.goethe", "--world", "pantry.world")
+        self.assertEqual((res["exit"], codes(res)), (0, []), res["diagnostics"])
+        old = (self.old_form("lines of stocks")
+               .edit("commerce.goethe", "  max_per_line : Count\n", "  max_per_line : Count\n  lines        : Count\n")
+               .edit("small.world", "stock A: on_hand 3,", "stock A: on_hand 3, lines 4,")
+               .edit("small.world", "stock B: on_hand 1,", "stock B: on_hand 1, lines 2,"))
+        d = one(self, old.check("place_order.goethe"), "not-collection")
+        self.assertIn("Stock A.lines: 값 4 은(는) 모음이 아니라서 돌 수 없습니다", d["message"])
+
+    def test_old_form_keeps_iterating_what_it_iterated(self):
+        """결정 140: 옛 꼴에서 예전에 멈추지 않고 돌던 값(이름 필드의 글자, 개체 하나)은 예전처럼 돌아 판정이 그대로다."""
+        for text in ("stock.sku", "stock"):
+            with self.subTest(text=text):
+                res = self.old_form(text).check("place_order.goethe")
+                self.assertEqual((res["exit"], codes(res)), (0, []), res["diagnostics"])
+
+    def test_old_form_example_is_one_line_not_a_conflict(self):
+        """예시의 expect 가 모음이 아닌 것을 돌면 사람이 답한 예시와의 충돌(example-conflict)이 아니라 그 예시 자리의
+        오류 한 줄이다(예전에는 TypeError)."""
+        c = (Copy(self, ORDER)
+             .edit("commerce.goethe", "  checkout : Checkout\n", "  checkout : Checkout\n  priority : Count\n")
+             .edit("small.world", "order o1: checkout k1,", "order o1: checkout k1, priority 1,")
+             .edit("small.world", "order o2: checkout k2,", "order o2: checkout k2, priority 1,")
+             .edit("small.world", "order o3: checkout k3,", "order o3: checkout k3, priority 1,")
+             .edit("place_order.goethe", "      expect: o1.state equals AwaitingPayment\n",
+                   "      expect: 0 at most sum of 1 for x in o1.priority\n"))
+        d = one(self, c.check("place_order.goethe"), "not-collection")
+        self.assertIn("o1.priority: 값 1 은(는) 모음이 아니라서 돌 수 없습니다", d["message"])
+        # 자리는 example-conflict 처럼 그 예시의 줄(E1 의 trace 줄)이다
+        self.assertEqual((d["location"]["section"], d["location"]["statement"], d["location"]["line"]),
+                         ("examples", "E1", 65))
 
     def test_entities_still_iterate(self):
         res = self.new_form("  I10 (sum of machine.credit for machine in machines) at most 3000").check("vend.goethe")
@@ -176,7 +265,8 @@ class CollectionTest(unittest.TestCase):
 
 class ImplCompareTest(unittest.TestCase):
     """멈춤 다(PR #172가 넘긴 것): test --impl 에서 사건의 값에 목록을 실은 구현이 impl.compare 의 TypeError 였다.
-    멈추지 않고 불일치로 보고한다. 이웃(수 하나나 빈 값을 사건 대신 내보냄, observe() 가 사전이 아님)도 같다."""
+    멈추지 않고 불일치로 보고한다. 이웃(수 하나나 빈 값을 사건 대신 내보냄, 견줄 것이 있는데 observe() 가 사전이 아님)도
+    같다. 예전에 멈추지 않던 것(견줄 것이 없는 걸음의 사전이 아닌 observe())은 예전처럼 맞음이다."""
 
     def run_impl(self, name):
         c = Copy(self, ORDER)
@@ -200,6 +290,12 @@ class ImplCompareTest(unittest.TestCase):
     def test_observe_that_is_not_a_dict(self):
         self.assertIn("observe() 가 사전이 아닌 값 [1, 2] 을(를) 돌려줍니다",
                       self.mismatch(self.run_impl("order_service_observe.py")))
+
+    def test_observe_with_nothing_to_compare_is_as_before(self):
+        """상태 필드도 바뀌는 필드도 없는 reactions 표는 견줄 것이 없어, 빈 목록을 돌려주는 observe() 도 예전처럼 맞음이다."""
+        c = Copy(self, ("ring.goethe", "bell.goethe", "bell.world", "bell_list.py"), os.path.join(FIX43, "bell"))
+        res = c.run("test", "ring.goethe", "--world", "bell.world", "--impl", "bell_list.py")
+        self.assertEqual((res["exit"], codes(res)), (0, []), res["diagnostics"])
 
     def test_the_example_service_still_matches(self):
         res = Copy(self, ORDER + ("order_service.py",)).run("test", "place_order.goethe", "--impl", "order_service.py")

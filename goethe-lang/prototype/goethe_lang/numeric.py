@@ -457,7 +457,10 @@ class Units:
         """예·아니오 값의 자리(예·아니오 값과 견주는 equals 의 오른쪽, 예·아니오 필드의 becomes, 예·아니오 타입의 내보내는
         값)에 온 맨 이름 yes, no 인가. 그 자리에서는 다른 선언이 같은 이름을 열거 값으로 써도(type Answer is one of yes, no)
         예·아니오 값으로 읽는다(평가 반복 3바퀴의 오류 2). 예전에는 열거 값으로 먼저 읽어 바르게 쓴 machine.lit equals yes 가
-        expr-kind 오류였다. 묶인 변수는 지금처럼 변수다(탐색 model.ev 가 변수를 먼저 읽음)."""
+        expr-kind 오류였다. 묶인 변수는 지금처럼 변수다(탐색 model.ev 가 변수를 먼저 읽음). 근거를 붙인 값(yes since …)은
+        u 와 bare_enum 처럼 그 값으로 본다(다른 선언이 있든 없든 판정이 같게)."""
+        while e[0] == "since":
+            e = e[1]
         return e[0] == "var" and e[1] in ("yes", "no") and e[1] not in env
 
     def bare_enum(self, e, env):
@@ -500,8 +503,11 @@ class Units:
         """sum of, for every, for some 이 도는 모음의 엔티티(coll_entity). in 뒤의 경로가 모음이 아닌 줄 아는 때(목록이 아닌
         필드, 받은 값, 열거 값과 yes, no, 개체 하나를 가리키는 이름)는 읽을 때 expr-kind 오류다(평가 반복 3바퀴의 멈춤 가.
         예전에는 탐색이 TypeError 로 멈췄다). 모르는 것(주인을 모르는 필드, 모르는 이름)은 지금처럼 넘긴다."""
-        if c[0] == "listof":
-            self.collection(c[2], env)
+        if c[0] == "listof":      # '<목록 필드> of <모음>': 모음의 엔티티에서 그 이름이 목록이 아닌 필드면 모음이 아니다
+            owner = self.collection(c[2], env)
+            sp = self.v.entities[owner].spec(c[1]) if owner else None
+            if sp is not None and sp[0] != "list":
+                raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "collection", text=f"{owner}.{c[1]}"))
         elif c[0] == "pathcoll":
             p = c[1]
             if p[0] == "field":
