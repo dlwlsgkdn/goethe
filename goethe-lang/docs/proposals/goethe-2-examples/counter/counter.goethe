@@ -1,0 +1,15 @@
+vocabulary Counter                            owner: human  grammar: 2
+
+-- 제안 문서 13절의 카운터를 1단계 꼴로 적었다. 적합성 사례 c37-table-counter 의 시험 자료(C-37 라)를 예시로 옮겼다(C-43). 새 꼴의 수 타입에는 위 한계가 있다(결정 109).
+type Number is integer, between 0 and 5 inclusive
+
+entity Counter
+  state : one of Active
+  value : Number (changes)
+
+event Increment(counter)
+event Decrement(counter)
+event Incremented(counter)
+event IncrementRefused(counter)
+event Decremented(counter)
+event DecrementRefused(counter)

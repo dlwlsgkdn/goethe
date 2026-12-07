@@ -1,0 +1,25 @@
+기능 CycleLight  (어휘 Light, 범위 light: 주문 1개, 재고 0종)
+
+[1/4] 닫힘 검사
+  통과  상태 3 × 수신 사건 1 = 3칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 11개, 전이 11개를 모두 확인했습니다
+  통과  불변식 2개, 기한 0개의 조건, impossible 주장, 타이머 탈출, 뺄셈의 근거가 모든 상태에서 성립합니다
+  주의  사건 TurnedGreen 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다
+        시나리오: Tick(l1) → Tick(l1) → Tick(l1) → Tick(l1) → Tick(l1) → Tick(l1) → Tick(l1) → Tick(l1) → Tick(l1) → Tick(l1)
+  주의  사건 TurnedYellow 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다
+        시나리오: Tick(l1) → Tick(l1) → Tick(l1) → Tick(l1) → Tick(l1) → Tick(l1) → Tick(l1) → Tick(l1) → Tick(l1) → Tick(l1) → Tick(l1)
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Tick(l1)
+       ⇒ l1: Red → Green, emits TurnedGreen(l1)  (lifecycle #1)
+  #2  Tick(l1) → Tick(l1)
+       ⇒ l1: Green → Yellow, emits TurnedYellow(l1)  (lifecycle #2)
+  #3  Tick(l1) → Tick(l1) → Tick(l1)
+       ⇒ l1: Yellow → Red, emits TurnedRed(l1)  (lifecycle #3)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  (없음)
+
+결과: 통과. 'checked up to light' 증거를 장부에 기록했습니다.

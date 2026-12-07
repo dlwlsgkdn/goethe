@@ -1,0 +1,1 @@
+오류: w/vend.goethe:38: 식을 해석하지 못했습니다 (whenever 의 조건과 결과는 각각 한 칸임. and 로 이은 조건은 괄호를 한 겹 더 둘러 'whenever ((A) and (B)): C' 나 'whenever A: ((B) and (C))' 로 씀): 'for every machine in machines: whenever (machine.lit equals no) and (machine.credit at most 3000): machine.credit equals 0', 토큰 14

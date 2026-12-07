@@ -26,7 +26,7 @@ from .closure import closure
 from .errors import GoetheError
 from .ledger import file_hash, hashes, ledger_path, ledger_record
 from .explore import exploration_problems, explore
-from .fmt import describe, fmt_ems, fmt_trace
+from .fmt import describe, fmt_em, fmt_trace
 from .lint import check_world_stocks, load
 from .model import Model, safe_step
 from .registry import diag, part
@@ -147,6 +147,39 @@ def world_dict(vocab, world):
             "entities": ents}
 
 
+def frozen(x):
+    """구현이 JSON 으로 돌려준 값을 셀 수 있는 꼴로. 목록은 튜플로, 사전은 (열쇠, 값)의 튜플로 바꾼다."""
+    if isinstance(x, list):
+        return tuple(frozen(y) for y in x)
+    if isinstance(x, dict):
+        return tuple(sorted((str(k), frozen(v)) for k, v in x.items()))
+    return x
+
+
+def emitted(got):
+    """구현이 내보낸 사건들을 진술의 사건(튜플)과 견줄 꼴로. 사건의 값에 목록이나 사전을 실어도 멈추지 않고 어긋남이
+    된다(진술의 사건은 싣지 않음). 예전에는 Counter 가 목록을 셀 수 없어 TypeError 로 멈췄다(평가 반복 3바퀴의 멈춤 다).
+    목록이 아닌 사건은 글과 사전이면 예전처럼 글자나 열쇠로 나누고, 수 따위(예전에는 TypeError)는 그 값 하나로 본다."""
+    out = []
+    for x in got:
+        if isinstance(x, (list, tuple)):
+            out.append(tuple(frozen(y) for y in x))
+        elif isinstance(x, (str, dict)):
+            out.append(tuple(x))
+        else:
+            out.append((x,))
+    return out
+
+
+def shown(got):
+    """불일치의 글에 적을 구현의 사건들(fmt_ems 의 꼴). 실은 값은 구현이 돌려준 꼴 그대로 적고, 사건의 꼴이 아닌 것(수, 빈
+    목록 따위)은 JSON 으로 적는다(예전에는 빈 목록에서 IndexError)."""
+    def one(x):
+        t = tuple(x) if isinstance(x, (list, tuple, str, dict)) else ()
+        return fmt_em(t) if t else json.dumps(x, ensure_ascii=False)
+    return ", ".join(sorted(one(x) for x in got)) or "nothing"
+
+
 def compare(model, r, got, obs, cache=None):
     """구현의 출력(got, obs)이 진술의 걸음 r 과 다르면 그 다름의 글, 같으면 None. cache 는 r 마다의 기대를 모은다."""
     hit = cache.get(id(r)) if cache is not None else None
@@ -155,8 +188,10 @@ def compare(model, r, got, obs, cache=None):
         if cache is not None:
             cache[id(r)] = hit   # r 을 함께 두어 id 가 다시 쓰이지 않게 한다
     _, want, (states, dyn) = hit
-    if want != Counter(tuple(x) for x in got):
-        return part("test-mismatch", "emits", emits=fmt_ems([tuple(x) for x in got]))
+    if want != Counter(emitted(got)):
+        return part("test-mismatch", "emits", emits=shown(got))
+    if not isinstance(obs, dict):       # 예전에는 obs.get 에서 AttributeError 로 멈췄다(평가 반복 3바퀴의 멈춤 다의 이웃)
+        return part("test-mismatch", "observe", value=json.dumps(obs, ensure_ascii=False))
 
     def fields(keys):
         return part("test-mismatch", "fields", fields=", ".join(f"{k} {obs.get(k)}" for k in keys))

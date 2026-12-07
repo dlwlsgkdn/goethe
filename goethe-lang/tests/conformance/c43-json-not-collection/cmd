@@ -1,0 +1,2 @@
+# C-43 평가 반복 3바퀴의 멈춤 가(옛 꼴): sum of 의 in 뒤의 수 필드는 탐색이 그 식을 평가할 때 오류 한 줄이다(not-collection). 고치기 전에는 TypeError(internal-error)였다
+check place_order_sum.goethe --json

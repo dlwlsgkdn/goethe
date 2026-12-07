@@ -328,8 +328,11 @@ class Parser2(Parser):
             return q
         if self.take("whenever"):
             a = self.condition(self.pitem())
+            self.whenever_and()
             self.need(":")
-            return ("implies", a, self.condition(self.pitem()))
+            b = self.condition(self.pitem())
+            self.whenever_and()
+            return ("implies", a, b)
         first, atom = self.unit()
         if self.take("exactly", "when"):
             return ("iff", self.condition(first), self.condition(self.pitem()))
@@ -343,6 +346,13 @@ class Parser2(Parser):
                     self.fail("need-paren")
                 first = ("and", first, self.condition(right))
         return first
+
+    def whenever_and(self):
+        """whenever 의 조건과 결과는 한 칸(pitem)이라 and 로 이은 조건은 괄호를 한 겹 더 두른다(부록의 prop). 예전에는
+        whenever (A) and (B): … 가 "':' 가 필요함", whenever A: (B) and (C) 가 "해석되지 않은 부분이 남음"이라고만 했다
+        (평가 반복 3바퀴의 오류 7). 판정은 그대로이고 안내만 바꾼다."""
+        if self.peek() == ("word", "and"):
+            self.fail("whenever-and")
 
     def quant(self):
         for q, tag in (("every", "forall"), ("some", "forsome")):

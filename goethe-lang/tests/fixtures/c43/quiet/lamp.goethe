@@ -1,0 +1,7 @@
+vocabulary Lamp                               owner: human  grammar: 2
+
+-- C-43(평가 반복 3바퀴의 오류 6)의 시험 자료. 아무 사건도 내보내지 않는 기능의 어휘다.
+entity Lamp
+  state : one of Off, On
+
+event Press(lamp)

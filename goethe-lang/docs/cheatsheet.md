@@ -116,7 +116,7 @@ policies
 | 부속 절 | `if broken: drop, emit <사건>` | 동작은 `drop`과 `emit <사건>`을 쉼표로 나열한 것뿐입니다. `drop`이 있으면 깨진 사건을 버리고, 없으면 표대로 처리하며 함께 내보냅니다. `opaque` 가정에는 `emit <사건>`만 적습니다 |
 | `observes` | `timer T1 : <사건>: only after <사건>, at most <n> in total; if broken: <동작>` | 한 줄에 씁니다. 가정의 고정된 꼴만 받고 `opaque`는 받지 않습니다 |
 | `observes` | `received : <사건>, <사건>` | 표의 `on` 칸에 쓰는 사건입니다 |
-| `observes` | `emitted : <사건>, <사건>` | 내보내는 사건입니다. 표나 `if broken`이 내보내지 않는 사건은 오류입니다 |
+| `observes` | `emitted : <사건>, <사건>` | 내보내는 사건입니다. 표나 `if broken`이 내보내지 않는 사건은 오류입니다. 내보내는 사건이 없으면 이 줄을 뺍니다. `emitted : none`의 `none`은 사건 이름이 아니라서 오류입니다 |
 | `observes` | `state : <엔티티>.<필드>, <엔티티>.<필드>` | 관찰하는 상태의 목록입니다. 검사기는 항목이 어휘에 있는지 보지 않고, `diff`가 글을 견줄 뿐입니다 |
 
 모든 가정과 타이머에 `if broken`을 적습니다. 한 사건을 가정이나 타이머 여럿이 제약하면 모두 함께 적용하므로, 그 문장들의 `if broken`은 모두 `drop`을 적거나 모두 적지 않습니다.

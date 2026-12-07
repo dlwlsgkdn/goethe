@@ -1,0 +1,2 @@
+# C-43 평가 반복 3바퀴의 멈춤 가: 새 꼴에서 sum of 의 in 뒤에 모음이 아닌 수 필드를 적으면 읽을 때 expr-kind 다. 고치기 전에는 탐색 중의 TypeError(internal-error)였다
+check w/vend.goethe

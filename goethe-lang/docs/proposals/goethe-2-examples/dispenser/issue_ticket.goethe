@@ -1,0 +1,32 @@
+feature IssueTicket                           uses Dispenser  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Take
+  emitted  : Issued
+  state    : Dispenser.upcoming
+
+reactions Dispenser
+  | # | on   | when                                 | does                                          | emits                              |
+  | 1 | Take | dispenser.upcoming less than 3       | dispenser.upcoming increases by 1 since guard | Issued(number: dispenser.upcoming) |
+  | 2 | Take | not (dispenser.upcoming less than 3) | dispenser.upcoming becomes 1                  | Issued(number: dispenser.upcoming) |
+  requires checked
+
+always
+  I1  for every dispenser in dispensers: dispenser.upcoming between 1 and 3 inclusive
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none

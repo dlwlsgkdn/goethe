@@ -1,0 +1,264 @@
+# -*- coding: utf-8 -*-
+"""평가 반복 3바퀴의 반영(C-43). 프로젝트 세션이 main a4d00f9 에서 한 평가의 발견과, C-37 라의 PR(PR #172)이
+프로젝트 세션에 넘긴 멈춤 둘(가, 다).
+
+  cd goethe-lang
+  python3 -m unittest tests.test_c43_review_fixes
+
+고친 오류(가)는 고치기 전의 틀린 판정, Traceback, 틀린 안내가 맞는 판정이나 오류 한 줄이 되는지 본다.
+문법과 의미는 다르게 정하지 않았다. 판정을 바꾼 것은 오류 2(결정 161의 1대로 예·아니오 값의 오른쪽의 yes, no 를
+값으로 읽음)와 멈춤 가(모음이 아닌 것을 도는 식이 Traceback 대신 오류)뿐이고, 오류 6과 7은 안내의 글만 고쳤다.
+문서 시험(다)은 제안 문서와 안내서에 더한 문장을 박는다. 출력째로 지키는 것은 적합성 사례 c43-* 이다.
+"""
+import os
+import re
+import unittest
+
+from tests import conformance
+from tests.test_c42_review_fixes import Copy, DOCS, FIX37, ORDER, codes, errors, one, read
+
+FIX42 = os.path.join(conformance.GOETHE_LANG, "tests", "fixtures", "c42", "yesno")
+FIX43 = os.path.join(conformance.GOETHE_LANG, "tests", "fixtures", "c43")
+EXAMPLES = os.path.join(DOCS, "proposals", "goethe-2-examples")
+VEND = ("vend.goethe", "wallet.goethe", "small.world")
+WORD = ("vend_word.goethe", "vending_word.goethe", "vending_word.world")
+ANSWER = "type Answer is one of yes, no\n"
+
+
+def section(text, start, end):
+    return text.split(start, 1)[1].split(end, 1)[0]
+
+
+class YesNoBesideAnswerTest(unittest.TestCase):
+    """오류 2: 어휘의 다른 선언이 yes, no 를 값 이름으로 쓰면(type Answer is one of yes, no) 맞는 machine.lit equals yes 가
+    expr-kind 였다. 결정 161의 1대로 예·아니오 값의 오른쪽의 yes, no 는 다른 이름보다 먼저 예·아니오의 값이다."""
+
+    def base(self):
+        return Copy(self, VEND, FIX42).edit("wallet.goethe", "entity Machine\n", ANSWER + "entity Machine\n")
+
+    def test_the_base_folder_passes(self):
+        res = self.base().check("vend.goethe")
+        self.assertEqual((res["exit"], codes(res)), (0, []), res["diagnostics"])
+
+    def test_the_answer_type_before_or_after_the_entity(self):
+        c = Copy(self, VEND, FIX42).append("wallet.goethe", "\n" + ANSWER)
+        res = c.check("vend.goethe")
+        self.assertEqual((res["exit"], codes(res)), (0, []), res["diagnostics"])
+
+    def test_a_false_statement_still_fails(self):
+        """값으로 읽으므로 거짓인 문장은 여전히 실패한다(말없이 참이 되지 않는다)."""
+        c = self.base().edit("small.world", "lit yes", "lit no")
+        res = c.check("vend.goethe")
+        self.assertEqual(res["exit"], 1)
+        self.assertIn("I7", [d["who"] for d in errors(res)], res["diagnostics"])
+
+    def test_becomes_and_sent_values(self):
+        """이웃: does 의 becomes yes 와 예·아니오 타입의 사건 값 yes 도 같은 까닭으로 막혔었다."""
+        c = (Copy(self, WORD, FIX37)
+             .edit("vending_word.goethe", "type Lamp is one of Dark, Lit\n", "type Lamp is one of Dark, Lit\n" + ANSWER)
+             .edit("vending_word.goethe", "event Vended(machine)\n", "event Vended(machine)\nevent Glowed(machine, on: yes or no)\n")
+             .edit("vend_word.goethe", "  emitted  : Vended, ChangeGiven\n", "  emitted  : Vended, ChangeGiven, Glowed\n")
+             .edit("vend_word.goethe", "machine.lit becomes yes   | nothing                       ",
+                   "machine.lit becomes yes   | Glowed(on: yes)               "))
+        res = c.check("vend_word.goethe", "--world", "vending_word.world")
+        self.assertEqual((res["exit"], codes(res)), (0, []), res["diagnostics"])
+
+    def test_an_answer_value_is_still_an_answer(self):
+        """열거 타입의 자리(Answer 필드의 오른쪽)의 yes 는 지금처럼 그 열거의 값이다."""
+        c = (self.base().edit("wallet.goethe", "  lit    : yes or no\n", "  lit    : yes or no\n  reply  : Answer\n")
+             .edit("small.world", "lit yes", "lit yes, reply no")
+             .append("vend.goethe", ""))
+        c.edit("vend.goethe", "  I9  for every machine in machines: whenever machine.lit equals no: machine.credit equals 0\n",
+               "  I9  for every machine in machines: whenever machine.lit equals no: machine.credit equals 0\n"
+               "      requires checked\n  I10 for every machine in machines: machine.reply equals no\n")
+        res = c.check("vend.goethe")
+        self.assertEqual((res["exit"], codes(res)), (0, []), res["diagnostics"])
+        c.edit("vend.goethe", "machine.reply equals no\n", "machine.reply equals Maybe\n")
+        self.assertEqual(codes(c.check("vend.goethe")), ["unknown-name"])
+
+    def test_names_called_yes_stay_blocked(self):
+        """결정 186: 인스턴스 이름 yes, no 와 매개변수 없는 정의의 이름 yes, no 는 그대로 막는다."""
+        c = self.base().edit("small.world", "machine m1:", "machine yes:")
+        self.assertIn("인스턴스 이름 yes", one(self, c.check("vend.goethe"), "world-field")["message"])
+        c = self.base().append("wallet.goethe", "\ndefine yes : yes or no\n  is 1 equals 1\n")
+        self.assertIn("매개변수 없는 정의 yes", one(self, c.check("vend.goethe"), "vocab-head")["message"])
+
+
+class EmittedNoneTest(unittest.TestCase):
+    """오류 6: observes 의 emitted : none 을 사건 이름 none 으로 읽어 '송신 사건 none 을 내보내는 행이 없습니다'라고 했다.
+    받지 않는 것은 그대로이고, 그 줄을 빼라고 안내한다(emitted-none)."""
+
+    QUIET = ("toggle.goethe", "lamp.goethe", "lamp.world")
+
+    def copy(self):
+        return Copy(self, self.QUIET, os.path.join(FIX43, "quiet"))
+
+    def test_none_and_nothing(self):
+        for word in ("none", "nothing"):
+            with self.subTest(word=word):
+                c = self.copy().edit("toggle.goethe", "emitted  : none", f"emitted  : {word}")
+                res = c.check("toggle.goethe", "--world", "lamp.world")
+                self.assertEqual((res["exit"], codes(res)), (1, ["emitted-none"]))
+                d = errors(res)[0]
+                self.assertEqual(d["location"]["line"], 9)
+                self.assertEqual(d["message"], f"observes 의 emitted 에 적은 {word} 은(는) 사건 이름이 아닙니다. "
+                                               "내보내는 사건이 없으면 emitted 줄을 뺍니다")
+
+    def test_without_the_line_it_passes(self):
+        c = self.copy().edit("toggle.goethe", "  emitted  : none\n", "")
+        res = c.check("toggle.goethe", "--world", "lamp.world")
+        self.assertEqual((res["exit"], codes(res)), (0, []))
+
+    def test_a_real_unused_event_is_still_unused_emitted(self):
+        c = (self.copy().edit("toggle.goethe", "emitted  : none", "emitted  : Pressed")
+             .append("lamp.goethe", "event Pressed(lamp)\n"))
+        self.assertEqual(codes(c.check("toggle.goethe", "--world", "lamp.world")), ["unused-emitted"])
+
+    def test_old_form(self):
+        c = Copy(self, ORDER).edit("place_order.goethe", "  emitted  :", "  emitted  : none,")
+        self.assertIn("emitted-none", codes(c.check("place_order.goethe")))
+
+
+class WheneverAndTest(unittest.TestCase):
+    """오류 7: whenever (A) and (B): … 가 "':' 가 필요함"만 말했다. 괄호를 한 겹 더 두르라고 안내한다. 판정은 그대로다."""
+
+    I9 = "whenever machine.lit equals no: machine.credit equals 0"
+
+    def run_i9(self, text):
+        return Copy(self, VEND, FIX42).edit("vend.goethe", self.I9, text).check("vend.goethe")
+
+    def test_and_on_either_side_points_at_the_parentheses(self):
+        for text in ("whenever (machine.lit equals no) and (machine.credit at most 3000): machine.credit equals 0",
+                     "whenever machine.lit equals no: (machine.credit equals 0) and (machine.credit at most 3000)"):
+            with self.subTest(text=text):
+                d = one(self, self.run_i9(text), "expr-syntax")
+                self.assertIn("괄호를 한 겹 더 둘러 'whenever ((A) and (B)): C' 나 'whenever A: ((B) and (C))' 로 씀",
+                              d["message"])
+
+    def test_one_more_layer_is_read_as_before(self):
+        for text in ("whenever ((machine.lit equals no) and (machine.credit at most 3000)): machine.credit equals 0",
+                     "whenever machine.lit equals no: ((machine.credit equals 0) and (machine.credit at most 3000))"):
+            with self.subTest(text=text):
+                res = self.run_i9(text)
+                self.assertEqual((res["exit"], codes(res)), (0, []), res["diagnostics"])
+
+
+class CollectionTest(unittest.TestCase):
+    """멈춤 가(PR #172가 넘긴 것): sum of … for x in <수> 가 탐색 중의 TypeError 였다. 새 꼴은 읽을 때 expr-kind,
+    옛 꼴은 탐색이 그 식을 평가할 때 오류 한 줄(not-collection)이다."""
+
+    I9 = "  I9  for every machine in machines: whenever machine.lit equals no: machine.credit equals 0\n      requires checked\n"
+
+    def new_form(self, line):
+        return Copy(self, VEND, FIX42).edit("vend.goethe", self.I9, self.I9 + line + "\n      requires checked\n")
+
+    def test_new_form_is_a_reading_error(self):
+        for line in ("  I10 for every machine in machines: (sum of 1 for x in machine.credit) at least 0",
+                     "  I10 for every machine in machines: for every x in machine.credit: machine.credit at least 0",
+                     "  I10 for every machine in machines: for some x in machine.credit: machine.credit at least 0"):
+            with self.subTest(line=line):
+                d = one(self, self.new_form(line).check("vend.goethe"), "expr-kind")
+                self.assertIn("machine.credit 은(는) 모음이 아닙니다", d["message"])
+                self.assertEqual(d["location"]["line"], 39)
+
+    def test_entities_still_iterate(self):
+        res = self.new_form("  I10 (sum of machine.credit for machine in machines) at most 3000").check("vend.goethe")
+        self.assertEqual((res["exit"], codes(res)), (0, []), res["diagnostics"])
+
+    def test_old_form_is_one_line_at_exploration(self):
+        c = Copy(self, ("commerce.goethe", "small.world")).write(
+            "place_order.goethe", read(os.path.join(FIX43, "place_order_sum.goethe")))
+        d = one(self, c.check("place_order.goethe"), "not-collection")
+        self.assertEqual(d["message"], "stock.on_hand: 값 3 은(는) 모음이 아니라서 돌 수 없습니다. "
+                                       "in 뒤에는 엔티티의 복수형이나 목록 필드를 적습니다")
+        self.assertEqual(d["location"]["line"], 43)
+
+
+class ImplCompareTest(unittest.TestCase):
+    """멈춤 다(PR #172가 넘긴 것): test --impl 에서 사건의 값에 목록을 실은 구현이 impl.compare 의 TypeError 였다.
+    멈추지 않고 불일치로 보고한다. 이웃(수 하나나 빈 값을 사건 대신 내보냄, observe() 가 사전이 아님)도 같다."""
+
+    def run_impl(self, name):
+        c = Copy(self, ORDER)
+        c.write(name, read(os.path.join(FIX43, "impl", name)))
+        return c.run("test", "place_order.goethe", "--impl", name)
+
+    def mismatch(self, res):
+        self.assertEqual((res["exit"], codes(res)), (1, ["test-mismatch"]), res["diagnostics"])
+        return errors(res)[0]["params"]["actual"]
+
+    def test_a_list_value(self):
+        self.assertIn("emits PaymentRequested(o1), StockReserved(o1, A, [2]), StockReserved(o1, B, [1])",
+                      self.mismatch(self.run_impl("order_service_list.py")))
+
+    def test_a_number_instead_of_an_event(self):
+        self.assertIn("emits 5", self.mismatch(self.run_impl("order_service_scalar.py")))
+
+    def test_empty_values_instead_of_an_event(self):
+        self.assertIn('emits "", []', self.mismatch(self.run_impl("order_service_empty.py")))
+
+    def test_observe_that_is_not_a_dict(self):
+        self.assertIn("observe() 가 사전이 아닌 값 [1, 2] 을(를) 돌려줍니다",
+                      self.mismatch(self.run_impl("order_service_observe.py")))
+
+    def test_the_example_service_still_matches(self):
+        res = Copy(self, ORDER + ("order_service.py",)).run("test", "place_order.goethe", "--impl", "order_service.py")
+        self.assertEqual((res["exit"], codes(res)), (0, []))
+
+
+class DocsTest(unittest.TestCase):
+    """오류 3, 4, 5, 6, 7의 문서. 제안 문서와 안내서에 더한 문장, 예시 파일의 자리를 박는다."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.text = read(os.path.join(DOCS, "proposals", "goethe-2-core-grammar.md"))
+
+    def test_mutations_are_in_stage_one(self):
+        """오류 3: 16.3이 1단계에 둔 does 와 내보낸 값의 변이 연산자가 17.2의 할 일과 단위 표에 있다."""
+        part = section(self.text, "### 17.2 ", "### 17.3 ")
+        todo = re.search(r"^  13\. 판별 질문의 변이 연산자: (.*)$", part, re.M).group(1)
+        for word in ("반올림의 방향", "`larger of`와 `smaller of`", "효과의 양", "사의 몫"):
+            self.assertIn(word, todo)
+        for n in (171, 172, 183, 184, 187):
+            self.assertIn(f"결정 {n}", todo)
+        row = re.search(r"^  \| 사\. 전환 \| (.*)$", part, re.M).group(1)
+        self.assertIn("위 13의 남은 변이 연산자", row)
+
+    def test_decisions_150_and_161_to_167(self):
+        """오류 4: 15절의 표, 머리의 '고치지 않은 것', 부록의 덧붙임에 결정 150과 161~167이 있다."""
+        head = next(line for line in self.text.split("\n") if line.startswith("- 고치지 않은 것:"))
+        self.assertIn("C-42의 PR(PR #171)이", head)
+        self.assertIn("결정 161~167", head)
+        table = section(self.text, "## 15. ", "### 주문 접수를 옮기면")
+        appendix = self.text.split("요약을 읽는 데 덧붙일 것은 다음과 같습니다.", 1)[1]
+        for n in (150, 161, 162, 163, 164, 165, 166, 167):
+            with self.subTest(n=n):
+                self.assertRegex(table, rf"결정 [0-9, ]*\b{n}\b")
+                self.assertRegex(appendix, rf"결정 [0-9, ]*\b{n}\b")
+
+    def test_examples_are_pointed_at(self):
+        """오류 5: 13절과 17.2의 완료 조건이 예시의 자리를 가리키고, 그 파일이 있다."""
+        intro = section(self.text, "## 13. ", "### FizzBuzz")
+        done = section(self.text, "### 17.2 ", "### 17.3 ").split("- **완료 조건.**", 1)[1]
+        for part in (intro, done):
+            self.assertIn("`docs/proposals/goethe-2-examples/`", part)
+        for sub, names in (("counter", ("counter.goethe", "count_up_down.goethe", "counter.world")),
+                           ("light", ("light.goethe", "cycle_light.goethe", "light.world")),
+                           ("dispenser", ("dispenser.goethe", "issue_ticket.goethe", "dispenser.world"))):
+            for fn in names:
+                self.assertTrue(os.path.isfile(os.path.join(EXAMPLES, sub, fn)), (sub, fn))
+            self.assertTrue(os.path.isdir(os.path.join(conformance.HERE, f"c43-example-{sub}")))
+
+    def test_whenever_paren_rule(self):
+        """오류 7: 10절의 괄호 규칙."""
+        rules = section(self.text, "### 괄호 규칙", "### 식의 타입과 단위")
+        self.assertIn("`whenever ((A) and (B)): C`, `whenever A: ((B) and (C))`라고 씁니다", rules)
+
+    def test_emitted_line_guidance(self):
+        """오류 6: guide-ai.md 와 치트북의 observes."""
+        self.assertIn("내보내는 사건이 없으면 `emitted` 줄을 뺀다(`emitted-none`)", read(os.path.join(DOCS, "guide-ai.md")))
+        self.assertIn("내보내는 사건이 없으면 이 줄을 뺍니다", read(os.path.join(DOCS, "cheatsheet.md")))
+
+
+if __name__ == "__main__":
+    unittest.main()
