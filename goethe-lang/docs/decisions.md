@@ -3347,7 +3347,7 @@ goethe-playground의 책과 치트북의 원고를 goethe 2로 고치는 일은 
 - 상태: 채택. 날짜: 2026-12-08. 누가: 사용자가 직접 정했다. 그 PR의 권고 (가)대로다.
 - 이유: 소유자는 적지 않았다. 그 PR의 권고는 새 꼴의 식이 `yes`와 `no`를 예·아니오의 값으로 읽어([결정 161](#d161)의 1) 같은 낱말이 왼쪽에 따라 두 뜻이 되고, [결정 186](#d186)이 인스턴스 이름과 매개변수 없는 정의의 이름 `yes`, `no`를 같은 까닭으로 막았으며, 예·아니오가 필요하면 `yes or no`를 쓰면 된다고 적었다.
 - 버린 대안: (나) PR #173의 읽기대로 받는다(예·아니오 값의 자리에서는 예·아니오의 값, 열거 타입의 자리에서는 그 열거의 값).
-- 확인 방법: `prototype/goethe_lang/syntax.py`의 `no_yes_no_values`. `tests/test_c44_review_fixes.py`의 `EnumYesNo`, `tests/test_c43_review_fixes.py`의 `YesNoBesideAnswerTest`(C-43이 받던 사본이 이제 그 선언의 오류 하나로 멈춤). 적합성 사례 `c44-enum-yesno`, `c43-yesno-answer`(기대 출력이 바뀜).
+- 확인 방법: `prototype/goethe_lang/syntax.py`의 `no_yes_no_values`. `tests/test_c44_review_fixes.py`의 `EnumYesNoTest`, `tests/test_c43_review_fixes.py`의 `YesNoBesideAnswerTest`(C-43이 받던 사본이 이제 그 선언의 오류 하나로 멈춤). 적합성 사례 `c44-enum-yesno`, `c43-yesno-answer`(기대 출력이 바뀜).
 - 다시 열 조건: 적지 않음.
 - 대체 관계: PR #173(C-43)이 예·아니오 값의 자리에서 먼저 예·아니오의 값으로 읽게 한 것(평가 반복 3바퀴의 오류 2)은 그대로이고, 새 꼴에서 그 읽기가 갈리는 입력이 없어진다. [결정 167](#d167)의 2(서로 다른 `one of`가 같은 값을 쓰는 것은 받음)는 `yes`, `no`를 빼고 그대로다.
 - 근거 문서: PR #173 본문의 "남은 질문" 1.
@@ -3390,7 +3390,7 @@ goethe-playground의 책과 치트북의 원고를 goethe 2로 고치는 일은 
 - 상태: 채택. 날짜: 2026-12-08. 누가: 사용자가 직접 정했다. 평가 반복 3바퀴의 설계 변경 3-3의 권고안대로다.
 - 이유: 소유자는 적지 않았고, 평가의 보고서는 저장소 밖에 있어 그 권고의 이유를 옮기지 않는다. 두 짝은 `G`와 `not G`처럼 구문만으로 배타와 덮음을 알 수 있고, 여러 갈래의 확인(2단계)을 기다리지 않아도 된다.
 - 버린 대안: 지금 그대로 `G`와 `not G`만 받는다.
-- 확인 방법: `prototype/goethe_lang/closure.py`의 `other_pair`와 `closure`. `tests/test_c44_review_fixes.py`의 `GuardPairs`. 적합성 사례 `c44-guard-pairs`.
+- 확인 방법: `prototype/goethe_lang/closure.py`의 `other_pair`와 `closure`. `tests/test_c44_review_fixes.py`의 `GuardPairsTest`. 적합성 사례 `c44-guard-pairs`.
 - 다시 열 조건: 2단계의 여러 갈래 확인(제안 문서 17.3)이 들어올 때.
 - 대체 관계: 제안 문서 17.2의 "생애 주기 표의 닫힘 검사는 지금처럼 한쪽이 다른 쪽의 `not`인 짝만 받습니다"에 이 두 짝을 더한다.
 - 근거 문서: 평가 반복 3바퀴의 보고서(저장소 밖)의 설계 변경 3-3.
@@ -3406,7 +3406,7 @@ goethe-playground의 책과 치트북의 원고를 goethe 2로 고치는 일은 
 - 상태: 채택. 날짜: 2026-12-08. 누가: 사용자가 직접 정했다. 평가 반복 4바퀴의 설계 변경 4-1의 (가)다.
 - 이유: 소유자는 적지 않았고, 평가의 보고서는 저장소 밖에 있어 그 이유를 옮기지 않는다. [결정 174](#d174)가 막으려던 것은 늘 거짓인 비교(`kind equals Idle`)이고, 값이 겹치면 비교가 참일 수 있다. 담기는 [결정 178](#d178)이 수의 `one of` 타입에 이미 쓰는 셈과 같은 꼴이다.
 - 버린 대안: 평가가 적은 다른 선택지(지금 그대로 값의 모임이 같아야 함 따위. 보고서는 저장소 밖).
-- 확인 방법: `prototype/goethe_lang/numeric.py`의 `Units.enum_fits`, `same_enum`. `tests/test_c44_review_fixes.py`의 `EnumSubset`, `tests/test_c37_answers.py`의 `EnumTypes.test_typed_sides_need_a_common_value`. 적합성 사례 `c44-enum-subset`, `c37-enum-types`(안내의 글이 바뀜).
+- 확인 방법: `prototype/goethe_lang/numeric.py`의 `Units.enum_fits`, `same_enum`. `tests/test_c44_review_fixes.py`의 `EnumSubsetTest`, `tests/test_c37_answers.py`의 `EnumTypes.test_typed_sides_need_a_common_value`. 적합성 사례 `c44-enum-subset`, `c37-enum-types`(안내의 글이 바뀜).
 - 다시 열 조건: 4를 정할 때.
 - 대체 관계: [결정 174](#d174)의 2("타입을 아는 양쪽은 값의 모임이 같아야 같은 열거")와 3(내보내는 값과 `becomes`에 같은 규칙), [결정 177](#d177)의 2("열거 필드에는 같은 열거의 값을 담는다"), [결정 179](#d179)(같은 열거인지는 값의 모임으로 정함)를 견주기는 겹침, 담기는 포함으로 바꾼다. 값의 모임으로 본다는 것(차례를 가리지 않고, 글자 그대로 다른 이름 붙은 타입도)은 그대로다.
 - 근거 문서: 평가 반복 4바퀴의 보고서(저장소 밖)의 설계 변경 4-1.
@@ -3432,13 +3432,13 @@ goethe-playground의 책과 치트북의 원고를 goethe 2로 고치는 일은 
 <a id="d202"></a>
 #### 202. 새 꼴의 어휘의 효과의 양에 쓴 없는 이름은 읽을 때 `unknown-name`이다
 
-1. 새 꼴의 어휘를 읽을 때 사건의 효과의 양(`effect: machine credit increases by <양>`)에 쓴 이름을 그 사건의 인자와 값, 범위의 인스턴스, 열거 값, `yes`, `no`, 식 안에서 묶은 변수로 풀어 보고, 없으면 `unknown-name`(종료 코드 2)이다. 자리는 그 효과의 줄이다. 매개변수 없는 정의의 이름은 읽을 때 호출로 바뀌어 여기에 오지 않는다([결정 158](#d158)).
+1. 새 꼴의 어휘를 읽을 때 사건의 효과의 양(`effect: machine credit increases by <양>`)에 쓴 이름을 그 사건의 인자와 값, 범위의 인스턴스, 열거 값, `yes`, `no`, 식 안에서 묶은 변수로 풀어 보고, 없으면 `unknown-name`(종료 코드 2)이다. 자리는 그 효과의 줄이다. 매개변수 없는 정의의 이름은 읽을 때 호출로 바뀌어 여기에 오지 않는다([결정 158](#d158)). 기능의 표가 6칸 행이고 `X per line`으로 내보내면 탐색이 목록의 원소를 이름 `line`으로 묶으므로, 그 기능에서는 `line`도 받는다(고치기 전처럼 탐색이 셀 때 본다).
 2. 고치기 전에는 탐색이 그 효과를 셀 때에야 "알 수 없는 이름"이었고, 그 사건을 내보내는 행이 탐색에서 쓰이지 않으면(기능이 내보내지 않는 사건이면) 말없이 지나갔다. 옛 꼴은 그대로다([결정 140](#d140)).
 
 - 상태: 채택. 날짜: 2026-12-08. 누가: 프로젝트 세션이 C-44의 지시에 PR #173의 권고대로 실었다. 소유자의 답이 아니다.
 - 이유: 그 PR의 권고는 효과의 이름이 탐색에 가서야 걸리고, 쓰이지 않는 사건이면 걸리지 않는다고 적었다.
 - 버린 대안: 지금 그대로(탐색할 때만 걸림).
-- 확인 방법: `prototype/goethe_lang/numeric.py`의 `effect_names`와 `check_new_form`. `tests/test_c44_review_fixes.py`의 `EffectNames`. 적합성 사례 `c44-effect-unknown-name`.
+- 확인 방법: `prototype/goethe_lang/numeric.py`의 `effect_names`와 `check_new_form`. `tests/test_c44_review_fixes.py`의 `EffectNamesTest`. 적합성 사례 `c44-effect-unknown-name`.
 - 다시 열 조건: 소유자가 다르게 정할 때.
 - 대체 관계: 없음.
 - 근거 문서: PR #173 본문의 "남은 질문" 2.
