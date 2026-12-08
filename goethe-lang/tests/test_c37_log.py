@@ -15,11 +15,13 @@ tests/fixtures/c37-log/ 에 있다. 출력째로 지키는 것은 적합성 사�
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from collections import Counter
 
 from tests import conformance
 
@@ -72,6 +74,18 @@ def rec(seq, t, d, event, **args):
 def monitor(fs, feature="vend_table.goethe", world="vending.world", log="x.jsonl"):
     code, out = run(fs, "monitor", feature, log, "--world", world, "--json")
     return code, json.loads(out)
+
+
+def grammar1(*names, replace=()):
+    """옛 꼴의 주문 접수(place_order.goethe, commerce.goethe, small.world)와 names 의 파일을 임시 폴더에 둘 한 벌.
+    장부가 저장소의 prototype/ 에 생기지 않게 늘 베껴서 돌린다. replace 의 (옛 글, 새 글) 짝으로 모든 파일을 고친다."""
+    out = {}
+    for name in ("place_order.goethe", "commerce.goethe", "small.world") + names:
+        t = fixture(os.path.join(GRAMMAR1, name))
+        for old, new in replace:
+            t = t.replace(old, new)
+        out[name] = t
+    return out
 
 
 class Monitor(unittest.TestCase):
@@ -140,13 +154,27 @@ class Syntax(unittest.TestCase):
         r = rec(1, 0, "in", "Refund", machine="m1")
         del r["seq"]
         self.assertEqual(self.why(lines(r))[:2], ("log-syntax", "missing"))
-        self.assertEqual(self.why(lines(dict(rec(1, 0, "in", "Refund", machine="m1"), order="m1")))[1], "extra")
+        self.assertEqual(self.why(lines(dict(rec(1, 0, "in", "Refund", machine="m1"), note="m1")))[1], "extra")
 
     def test_seq(self):
         self.assertEqual(self.why(lines(rec(-1, 0, "in", "Refund", machine="m1")))[1], "seq")
         self.assertEqual(self.why(lines(rec(1.0, 0, "in", "Refund", machine="m1")))[1], "seq")
         got = self.why(lines(rec(1, 0, "in", "Refund", machine="m1"), rec(3, 0, "in", "Refund", machine="m1")))
         self.assertEqual(got[1:3], ("seq-order", 2))
+
+    def test_huge_seq(self):
+        # json 이 읽는 가장 큰 정수(4300자리)에 1을 더한 수는 글로 바꾸지 못한다. 글에는 앞 줄의 seq 를 적는다(독립 검토)
+        big = int("9" * 4300)
+        got = self.why(lines(rec(big, 0, "in", "Refund", machine="m1"), rec(0, 0, "in", "Refund", machine="m1")))
+        self.assertEqual(got[:3], ("log-syntax", "seq-order", 2))
+
+    def test_wrong_kinds_are_shown_as_written(self):
+        # 꼴이 틀린 값은 로그에 쓴 그대로의 JSON 으로 적는다. 글로 쓴 수는 따옴표가 붙는다(독립 검토)
+        self.assertIn('(받은 값: "2")', self.why(lines(dict(rec(1, 0, "in", "Refund", machine="m1"), v="2")))[3])
+        got = self.why(lines(rec(1, 0, "in", "Insert", machine="m1", coin="500")))
+        self.assertEqual(got[1], "value-kind")
+        self.assertIn('(받은 값: "500")', got[3])
+        self.assertIn("(받은 값: 5)", self.why(lines(rec(1, 0, "in", "Refund", machine=5)))[3])
 
     def test_time(self):
         self.assertEqual(self.why(lines(rec(1, 1.5, "in", "Refund", machine="m1")))[1], "t-int")
@@ -321,6 +349,162 @@ class Implementation(unittest.TestCase):
         self.assertEqual(emitted([["Lit", "m1", {"on": "yes"}]], decl), [("Lit", "m1", NV("on", "yes"))])
         self.assertNotEqual(emitted([["Lit", "m1", {"on": True}]], decl), [("Lit", "m1", NV("on", "yes"))])
 
+    def test_features_without_values_keep_the_old_interface(self):
+        # 사건이 값을 선언해도 표가 그 값을 읽지 않고 값을 싣지 않으면 예전처럼 handle(사건, 인스턴스)로 부르고
+        # 값의 조합을 세지 않는다. 고치기 전의 검사기와 같은 판정과 같은 수다(독립 검토)
+        fs = dict(files(VEND), **{"vend_noread.goethe": fixture(os.path.join(LOG, "vend_noread.goethe"))})
+        code, res = test_impl(fs, fixture(os.path.join(LOG, "vend_noread_impl.py")), feature="vend_noread.goethe")
+        self.assertEqual(code, 0, res)
+        self.assertEqual((res["exhaustive"], res["cases"]), (4, 120004), res)
+
+    def test_a_value_may_be_named_like_a_parameter(self):
+        # 값은 이름 붙은 인자로 오므로, 앞의 인자를 위치로만 받으면(/) 값의 이름이 event 나 self 여도 받는다
+        fs = files(VEND)
+        fs["vending.goethe"] = fs["vending.goethe"].replace("coin: Coin", "event: Coin")
+        fs["vend_table.goethe"] = re.sub(r"\bcoin\b", "event", fs["vend_table.goethe"])
+        impl = IMPL.replace("REFUND", "True").replace('values["coin"]', 'values["event"]')
+        code, res = test_impl(fs, impl)
+        self.assertEqual(code, 1, res)
+        self.assertIn("multiple values for argument 'event'", res["mismatch"]["params"]["actual"])
+        impl = impl.replace("def handle(self, event, machine, **values):", "def handle(self, event, machine, /, **values):")
+        code, res = test_impl(fs, impl)
+        self.assertEqual(code, 0, res)
+
+    def test_numbers_sent_as_words_are_quoted(self):
+        impl = IMPL.replace("REFUND", "True").replace('{"amount": total - PRICE}', '{"amount": str(total - PRICE)}')
+        code, res = test_impl(files(VEND), impl)
+        self.assertEqual(code, 1, res)
+        self.assertRegex(res["mismatch"]["params"]["actual"], r'ChangeGiven\(m1, amount: "\d+"\)')
+
+
+
+class SubjectOnlyOutputs(unittest.TestCase):
+    """진술이 대상만 정해 내보내는 사건(여섯 열의 행, 7열 행이나 if broken 이 내보내는 어휘에 없는 사건)을 모델은
+    (사건, 인스턴스)로 내보낸다. 2판의 로그와 구현이 다른 인자나 값까지 실어도 사건과 대상으로 견준다(독립 검토)."""
+
+    def test_undeclared_output_of_a_row_matches_by_subject(self):
+        feat = fixture(os.path.join(LOG, "vend_watch.goethe"))
+        feat = feat.replace("| ChangeGiven(amount: machine.credit)                                        |",
+                            "| ChangeGiven(amount: machine.credit), Beep()                                |")
+        feat = feat.replace("emitted  : Vended, ChangeGiven", "emitted  : Vended, ChangeGiven, Beep")
+        self.assertIn("Beep()", feat)
+        log = [rec(1, 0, "in", "Insert", machine="m1", coin=500), rec(2, 9, "in", "Refund", machine="m1"),
+               rec(3, 9, "out", "ChangeGiven", machine="m1", amount=500)]
+        code, res = monitor(files(VEND, **{"vw.goethe": feat, "x.jsonl": lines(*log, rec(4, 9, "out", "Beep",
+                                                                                           machine="m1"))}),
+                            feature="vw.goethe")
+        self.assertEqual((code, res["findings"]), (0, []), res)
+        # 대상의 이름 하나가 아니면 예전처럼 어떤 기대와도 맞지 않는다(진술에 없는 출력과 빠진 출력)
+        code, res = monitor(files(VEND, **{"vw.goethe": feat, "x.jsonl": lines(*log, rec(4, 9, "out", "Beep"))}),
+                            feature="vw.goethe")
+        self.assertEqual(sorted(f["code"] for f in res["findings"]), ["missing-output", "unexpected-output"], res)
+
+    def test_six_column_output_matches_by_subject(self):
+        fs = {name: fixture(os.path.join(LOG, name)) for name in ("pay.goethe", "pay_table.goethe", "pay.world")}
+
+        def watch(*recs):
+            return monitor(dict(fs, **{"x.jsonl": lines(*recs)}), feature="pay_table.goethe", world="pay.world")
+        code, res = watch(rec(1, 0, "in", "Insert", machine="m1"), rec(2, 0, "out", "Paid", machine="m1", bank="b1"))
+        self.assertEqual((code, res["findings"]), (0, []), res)
+        code, res = watch(rec(1, 0, "in", "Insert", machine="m1"), rec(2, 0, "out", "Paid", machine="m1"))
+        self.assertEqual((code, res["errors"][0]["params"]["why"]), (2, "args-keys"), res)   # 인자는 모두 싣는다
+        code, res = watch(rec(1, 0, "in", "Insert", machine="m1"), rec(2, 0, "out", "Paid", machine="m2", bank="b1"))
+        self.assertEqual(sorted(f["code"] for f in res["findings"]), ["missing-output", "unexpected-output"], res)
+
+    def test_statement_values_are_still_compared_in_full(self):
+        # 7열 행이 값을 정해 내보내면 (사건, 인스턴스)로 물러서지 않는다
+        log = lines(rec(1, 0, "in", "Insert", machine="m1", coin=1000), rec(2, 0, "in", "Insert", machine="m1", coin=1000),
+                    rec(3, 0, "out", "Vended", machine="m1"), rec(4, 0, "out", "ChangeGiven", machine="m1", amount=400))
+        code, res = monitor(files(VEND, **{"x.jsonl": log}))
+        self.assertEqual(sorted(f["code"] for f in res["findings"]), ["missing-output", "unexpected-output"], res)
+
+    def test_implementation_alert_with_a_value(self):
+        # if broken 이 내보내는 경보 Beep(machine, loud: yes or no)는 진술이 대상만 정한다. 구현은 값을 실어도, 싣지 않아도
+        # 맞고, 꼴이 틀린 값(예·아니오 값에 true)은 어긋남이다
+        fs = files(VEND)
+        fs["vending.goethe"] += "event Beep(machine, loud: yes or no)\n"
+        fs["vend_table.goethe"] = fs["vend_table.goethe"].replace("assumes\n  none\n", (
+            "assumes\n  A1  Refund: only after Insert, at most 1 in total\n      if broken: drop, emit Beep\n"
+            "      requires monitored\n"), 1).replace("emitted  : Vended, ChangeGiven", "emitted  : Vended, ChangeGiven, Beep", 1)
+        impl = fixture(os.path.join(LOG, "vend_impl.py"))
+        impl = impl.replace(
+            '        self.credit = {m: f.get("credit", 0) for m, f in machines.items()}\n',
+            '        self.credit = {m: f.get("credit", 0) for m, f in machines.items()}\n'
+            '        self.inserts = {m: 0 for m in machines}\n'
+            '        self.refunds = {m: 0 for m in machines}\n').replace(
+            '        if event == "Insert":\n            total',
+            '        if event == "Refund":\n'
+            '            if self.inserts[machine] == 0 or self.refunds[machine] >= 1:\n'
+            '                return [("Beep", machine, BEEP)]\n'
+            '            self.refunds[machine] += 1\n'
+            '        if event == "Insert":\n'
+            '            self.inserts[machine] += 1\n'
+            '            total')
+        self.assertIn("BEEP", impl)
+        self.assertIn("A1  Refund", fs["vend_table.goethe"])
+        for beep, code in (('{"loud": "yes"}', 0), ("", 0), ('{"loud": True}', 1)):
+            got, res = test_impl(fs, impl.replace("BEEP" if beep else ", BEEP", beep))
+            self.assertEqual(got, code, (beep, res))
+        self.assertIn("Beep(m1, loud: true)", res["mismatch"]["params"]["actual"])
+
+    def test_implementation_outputs_fall_back_to_the_subject(self):
+        sys.path.insert(0, conformance.PROTOTYPE)
+        from types import SimpleNamespace
+        from goethe_lang.impl import same
+        from goethe_lang.ir import NV
+        vocab = SimpleNamespace(events={"CreditAdded": {}, "Paid": {}})
+        model = SimpleNamespace(valued=True, vocab=vocab)
+        full = ("CreditAdded", "m1", NV("amount", 5))
+        self.assertTrue(same(model, Counter([("CreditAdded", "m1")]), [full]))
+        self.assertTrue(same(model, Counter([("Paid", "m1")]), [("Paid", "m1", "b1")]))
+        self.assertTrue(same(model, Counter([full]), [full]))
+        self.assertFalse(same(model, Counter([full]), [("CreditAdded", "m1", NV("amount", 6))]))
+        self.assertFalse(same(model, Counter([("CreditAdded", "m1")]), [full, full]))
+        self.assertFalse(same(model, Counter([("Beep", "m1")]), [("Beep", "m1", "x")]))   # 어휘에 없는 사건
+        # 값을 다루지 않는 기능은 예전처럼 돌려준 꼴 그대로 견준다
+        self.assertFalse(same(SimpleNamespace(valued=False, vocab=vocab), Counter([("Paid", "m1")]),
+                              [("Paid", "m1", "b1")]))
+
+
+class OldFormLogs(unittest.TestCase):
+    """옛 꼴의 키(t, dir, event 와 인스턴스의 열쇠)를 모두 갖춘 줄은 "v" 키가 있어도 옛 꼴로 읽는다. 고치기 전의 검사기가
+    받던 로그의 판정은 그대로다(독립 검토)."""
+
+    def result(self, fs, feature, world, log):
+        code, res = monitor(fs, feature=feature, world=world, log=log)
+        return code, res.get("received"), res.get("sent"), [f["code"] for f in res.get("findings", [])], \
+            res.get("exercised")
+
+    def test_a_subject_named_v(self):
+        src = os.path.join(HERE, "fixtures", "approval")
+        edits = (("Document.state", "V.state"), ("entity Document", "entity V"),
+                 ("for every document in documents", "for every v in vs"), ("(document)", "(v)"),
+                 ("document.state", "v.state"), ("  document ", "  v "), ('"document"', '"v"'))
+        for log, code in (("approval_ok.jsonl", 0), ("approval_late.jsonl", 1)):
+            fs = {name: fixture(os.path.join(src, name)) for name in ("approval.goethe", "approve_doc.goethe",
+                                                                      "small.world", log)}
+            want = self.result(fs, "approve_doc.goethe", "small.world", log)
+            for old, new in edits:
+                fs = {name: t.replace(old, new) for name, t in fs.items()}
+            self.assertIn('"v": "d1"', fs[log])
+            self.assertEqual(self.result(fs, "approve_doc.goethe", "small.world", log), want)
+            self.assertEqual(want[0], code, want)
+
+    def test_an_extra_key_named_v(self):
+        log = "".join(json.dumps(dict(json.loads(x), v=1)) + "\n"
+                      for x in fixture(os.path.join(GRAMMAR1, "log_ok.jsonl")).splitlines() if x.strip())
+        want = self.result(grammar1("log_ok.jsonl"), "place_order.goethe", "small.world", "log_ok.jsonl")
+        got = self.result(dict(grammar1(), **{"log_v.jsonl": log}), "place_order.goethe", "small.world", "log_v.jsonl")
+        self.assertEqual(got, want)
+        self.assertEqual(want[0], 0, want)
+
+    def test_an_item_field_named_v(self):
+        fs = grammar1("log_ok.jsonl", replace=(("quantity : Count", "v        : Count"), ("line.quantity", "line.v"),
+                                               ('"qty"', '"v"')))
+        self.assertIn('"v": 1', fs["log_ok.jsonl"])
+        want = self.result(grammar1("log_ok.jsonl"), "place_order.goethe", "small.world", "log_ok.jsonl")
+        self.assertEqual(self.result(fs, "place_order.goethe", "small.world", "log_ok.jsonl"), want)
+
 
 BOUND = os.path.join(HERE, "fixtures", "c42", "bound", "bound.world")
 
@@ -398,8 +582,8 @@ class BeyondBound(unittest.TestCase):
         self.assertEqual((code, res["beyond_bound"]), (0, 2), res)
 
     def test_grammar_1_logs_have_no_bound(self):
-        code, res = monitor({}, feature=os.path.join(GRAMMAR1, "place_order.goethe"),
-                            world=os.path.join(GRAMMAR1, "small.world"), log=os.path.join(GRAMMAR1, "log_ok.jsonl"))
+        code, res = monitor(grammar1("log_ok.jsonl"), feature="place_order.goethe", world="small.world",
+                            log="log_ok.jsonl")
         self.assertEqual(code, 0, res)
         self.assertNotIn("beyond_bound", res)
 

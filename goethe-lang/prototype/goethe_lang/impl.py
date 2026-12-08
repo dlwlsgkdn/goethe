@@ -162,9 +162,11 @@ BAD = object()      # 값을 싣는 사건을 정해진 꼴로 돌려주지 않�
 
 
 def value_decls(model):
-    """값을 싣는 사건마다 [(값의 이름, "number" 나 "word")](선언의 차례). 구현의 출력을 진술의 사건과 견줄 때 쓴다."""
+    """값을 싣는 사건마다 [(값의 이름, "number" 나 "word")](선언의 차례). 구현의 출력을 진술의 사건과 견줄 때 쓴다.
+    값을 읽거나 싣는 기능(model.valued)만 새 접점으로 견주고, 그 밖의 기능은 예전처럼 돌려준 꼴 그대로 견준다(빈 사전.
+    고치기 전의 검사기가 받던 기능의 판정을 바꾸지 않음, 독립 검토)."""
     out = {}
-    for evn in getattr(model.vocab, "events", {}) if model.vocab.grammar == 2 else ():
+    for evn in getattr(model.vocab, "events", {}) if model.vocab.grammar == 2 and model.valued else ():
         decl = model.declared(evn)
         if decl:
             out[evn] = [(d["name"], "number" if isinstance(model.vocab.types.get(d["type"]), NumType) else "word")
@@ -191,12 +193,15 @@ def emitted(got, decls=None):
     """구현이 내보낸 사건들을 진술의 사건(튜플)과 견줄 꼴로. 사건의 값에 목록이나 사전을 실어도 멈추지 않고 어긋남이
     된다(진술의 사건은 싣지 않음). 예전에는 Counter 가 목록을 셀 수 없어 TypeError 로 멈췄다(평가 반복 3바퀴의 멈춤 다).
     목록이 아닌 사건은 글과 사전이면 예전처럼 글자나 열쇠로 나누고, 수 따위(예전에는 TypeError)는 그 값 하나로 본다.
-    decls(value_decls) 의 사건, 곧 값을 싣는 사건은 끝의 {이름: 값} 사전을 NV 로 바꾸고, 그 꼴이 아니면 어긋남이다(C-37 마)."""
+    decls(value_decls) 의 사건, 곧 값을 싣는 사건은 끝의 {이름: 값} 사전을 NV 로 바꾸고, 그 사전의 꼴이 틀리면 어긋남이다
+    (C-37 마). 끝에 사전이 없고 글과 수만 실었으면 돌려준 꼴 그대로다. 진술이 값을 정해 내보내면 어긋나고, 대상만 정해 내보내면(여섯 열의 행,
+    if broken 의 경보) 맞는다(독립 검토)."""
     out = []
     for x in got:
         if isinstance(x, (list, tuple)):
             decl = (decls or {}).get(x[0]) if x and isinstance(x[0], str) else None
-            if decl is not None:
+            # 목록이나 튜플을 실은 것은 NV(이름 붙은 튜플)와 같다고 셈될 수 있어 사전이 없어도 어긋남으로 둔다
+            if decl is not None and any(isinstance(y, (list, tuple, dict)) for y in x[1:]):
                 out.append(named(x, decl) or (BAD, frozen(x)))
             else:
                 out.append(tuple(frozen(y) for y in x))
@@ -209,14 +214,46 @@ def emitted(got, decls=None):
 
 def shown(got, decls=None):
     """불일치의 글에 적을 구현의 사건들(fmt_ems 의 꼴). 실은 값은 구현이 돌려준 꼴 그대로 적고, 사건의 꼴이 아닌 것(수, 빈
-    목록 따위)은 JSON 으로 적는다(예전에는 빈 목록에서 IndexError). 값을 싣는 사건의 끝 사전은 '이름: 값' 으로 적는다."""
+    목록 따위)은 JSON 으로 적는다(예전에는 빈 목록에서 IndexError). 값을 싣는 사건의 끝 사전은 '이름: 값' 으로 적는다.
+    값은 꼴이 맞으면(수 타입의 정수, 그 밖의 이름) 그대로, 아니면 JSON 으로 적는다(글로 돌려준 수 "0" 과 0 을 가른다,
+    독립 검토)."""
+    def value(decl, k, v):
+        kind = dict(decl).get(k)
+        ok = (isinstance(v, int) and not isinstance(v, bool)) if kind == "number" else \
+            (isinstance(v, str) if kind == "word" else False)
+        return v if ok else json.dumps(v, ensure_ascii=False)
+
     def one(x):
         t = tuple(x) if isinstance(x, (list, tuple, str, dict)) else ()
         if len(t) > 1 and isinstance(x, (list, tuple)) and isinstance(t[-1], dict) and isinstance(t[0], str) \
                 and t[0] in (decls or {}):
-            t = t[:-1] + tuple(f"{k}: {v}" for k, v in t[-1].items())
+            t = t[:-1] + tuple(f"{k}: {value(decls[t[0]], k, v)}" for k, v in t[-1].items())
         return fmt_em(t) if t else json.dumps(x, ensure_ascii=False)
     return ", ".join(sorted(one(x) for x in got)) or "nothing"
+
+
+def same(model, want, got):
+    """구현의 출력(got, emitted 의 꼴)이 진술의 출력(want, Counter)과 같은가. 값을 읽거나 싣는 기능(model.valued)에서는
+    진술이 대상만 정해 내보내는 사건(여섯 열의 행, 결정 113. 모델은 (사건, 인스턴스)만 내보냄)을 구현이 다른 인자나 값까지
+    실어 돌려주어도 사건과 대상으로 견준다. 기록 형식 2판의 로그(monitor)와 같다. 그 밖의 기능은 예전처럼 돌려준 꼴
+    그대로 견준다(독립 검토. 가장 좁은 꼴, PR의 남은 질문)."""
+    if want == Counter(got):
+        return True
+    if not model.valued:
+        return False
+    left, rest = Counter(want), []
+    for g in got:
+        if left[g] > 0:
+            left[g] -= 1
+        else:
+            rest.append(g)
+    for g in rest:
+        short = g[:2] if isinstance(g, tuple) and len(g) > 2 and isinstance(g[0], str) \
+            and g[0] in model.vocab.events else None
+        if short is None or left[short] <= 0:
+            return False
+        left[short] -= 1
+    return not +left
 
 
 def compare(model, r, got, obs, cache=None):
@@ -232,7 +269,7 @@ def compare(model, r, got, obs, cache=None):
         decls = value_decls(model)
         if cache is not None:
             cache["decls"] = decls
-    if want != Counter(emitted(got, decls)):
+    if not same(model, want, emitted(got, decls)):
         return part("test-mismatch", "emits", emits=shown(got, decls))
     if not isinstance(obs, dict):
         # 사전이 아닌 observe() 가 예전에 멈추던 때만 불일치로 알린다(평가 반복 3바퀴의 멈춤 다의 이웃): 견줄 것이 있을 때
@@ -405,7 +442,10 @@ def shift(r, base, key):
 
 def full(model, evn, args):
     """구현에 넣는 받은 사건의 값: 사건이 선언한 값 모두((이름, 값), …, 선언의 차례). args 에 없는 값(표가 읽지 않아
-    탐색의 시나리오에 없는 값)은 그 값의 모임의 첫 값으로 채운다. 마지막 걸음은 모든 조합을 넣어 본다(compare_all)."""
+    탐색의 시나리오에 없는 값)은 그 값의 모임의 첫 값으로 채운다. 마지막 걸음은 모든 조합을 넣어 본다(compare_all).
+    값을 읽거나 싣지 않는 기능(model.valued 가 아님)은 예전처럼 값을 넣지 않는다(독립 검토)."""
+    if not model.valued:
+        return ()
     have = dict(args)
     out = []
     for d in model.declared(evn):
@@ -418,7 +458,8 @@ def full(model, evn, args):
 
 
 def names_of(model, evn):
-    return [d["name"] for d in model.declared(evn)]
+    """구현에 넣어 볼 받은 사건의 값의 이름들. 값을 읽거나 싣지 않는 기능은 없다(예전처럼 handle(사건, 인스턴스))."""
+    return [d["name"] for d in model.declared(evn)] if model.valued else []
 
 
 def compare_all(args, res, model, rep, feat, vocab, world, run):
@@ -452,7 +493,7 @@ def compare_all(args, res, model, rep, feat, vocab, world, run):
         n = fault["at"][1] + 1 if fault is not None else (died[2] or len(steps))
         return steps[:n]
 
-    # 받은 사건의 값의 조합(표가 읽지 않는 값까지). 값을 싣지 않는 사건은 [()] 하나다
+    # 받은 사건의 값의 조합(표가 읽지 않는 값까지). 값을 싣지 않는 사건과, 값을 읽거나 싣지 않는 기능은 [()] 하나다
     combos = {evn: model.inputs(evn, names_of(model, evn)) for evn in feat.received}
     cases = []                                   # 너비 우선 순서라 처음 찾은 반례가 가장 짧다
     for st in rep["order"]:

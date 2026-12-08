@@ -188,6 +188,15 @@ def stored_member(ty, what, value):
 Res = namedtuple("Res", "st em row kind info")
 
 
+def valued(feat):
+    """표가 받는 사건의 값을 읽거나 내보내는 사건에 값을 싣는 기능(라의 values-not-yet 이 거절하던 기능). 이런 기능만 새
+    꼴(기록 형식 2판의 로그, 값을 주고받는 구현 접점)으로 대조하고, 그 밖의 기능은 예전 꼴 그대로라 판정이 바뀌지 않는다
+    (C-37 마)."""
+    reads = any(names for names in (getattr(feat, "reads", {}) or {}).values())
+    sends = any(s.get("values") for r in getattr(feat, "rows", []) for s in r.get("sends", []))
+    return reads or sends
+
+
 class View:
     def __init__(self, model, st):
         self.m, self.st = model, st
@@ -245,6 +254,7 @@ class Model:
         self.where = expr_places(feat)
         # 받는 사건마다 표가 읽는 값의 이름(C-37 라, table.check_rows). 탐색은 이 값만 열린 값마다 가른다
         self.reads = dict(getattr(feat, "reads", {}) or {})
+        self.valued = valued(feat)
         self.by_id = {t.id: t for t in self.core.transitions}
 
     def inputs(self, evn, extra=()):

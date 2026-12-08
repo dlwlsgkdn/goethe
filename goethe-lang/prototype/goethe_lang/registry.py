@@ -381,7 +381,7 @@ entry("log-syntax", "error", "오류", "로그 {no}번째 줄을 해석하지 �
              "v": "v 는 기록 형식의 판 번호 2 여야 합니다(받은 값: {value})",
              "extra": "기록 형식 2판의 줄에 없는 키 {keys} 이(가) 있습니다. 키는 v, seq, t, dir, event, args 입니다",
              "seq": "seq 는 0 이상의 정수여야 합니다",
-             "seq-order": "seq 는 앞 줄의 seq 에 1을 더한 {want} 이어야 합니다(받은 값: {got})",
+             "seq-order": "seq 는 앞 줄의 seq {prev} 에 1을 더한 수여야 합니다(받은 값: {got})",
              "t-int": "기록 형식 2판의 t 는 0 이상의 정수(초)여야 합니다",
              "t-order": "t 가 앞 줄의 t {prev} 보다 작습니다",
              "dir": "dir 은 in 이나 out 이어야 합니다",
