@@ -210,6 +210,13 @@ class Syntax(unittest.TestCase):
 
     def test_received_events(self):
         self.assertEqual(self.why(lines(rec(1, 0, "in", "Kick", machine="m1")))[1], "undeclared")
+        # 기능이 받는 사건이어도 어휘에 선언이 없으면 2판에서는 undeclared 다(결정 190. Wallet 은 Insert 를 선언하지 않음)
+        bound = {"wallet.goethe": "../c42/bound/wallet.goethe", "vend.goethe": "../c42/bound/vend.goethe",
+                 "bound.world": "../c42/bound/bound.world"}
+        self.assertIn("received : Insert", files(bound)["vend.goethe"])
+        got = self.why(lines(rec(1, 0, "in", "Insert", machine="m1")), base=bound, feature="vend.goethe",
+                       world="bound.world")
+        self.assertEqual(got[:3], ("log-syntax", "undeclared", 1))
         self.assertEqual(self.why(lines(rec(1, 0, "in", "Insert", machine="m1")))[1], "args-keys")
         self.assertEqual(self.why(lines(rec(1, 0, "in", "Insert", machine="m1", coin=500, note="x")))[1], "args-keys")
         self.assertEqual(self.why(lines(rec(1, 0, "in", "Refund", machine=5)))[1], "entity")
@@ -233,14 +240,14 @@ class Syntax(unittest.TestCase):
     def test_word_values_are_names(self):
         # 열거 값과 예·아니오 값은 그 이름(글)만 받는다. JSON 의 true 나 수는 value-kind 다(결정 193)
         fs = files(VEND)
-        fs["vending.goethe"] += "event Beep(machine, loud: yes or no)\n"
-        for loud in (True, 1):
-            fs["x.jsonl"] = lines(rec(1, 0, "out", "Beep", machine="m1", loud=loud))
+        fs["vending.goethe"] += "type Tone is one of High, Low\n\nevent Beep(machine, loud: yes or no, tone: Tone)\n"
+        for loud, tone in ((True, "High"), (1, "High"), ("yes", 0), ("yes", True)):
+            fs["x.jsonl"] = lines(rec(1, 0, "out", "Beep", machine="m1", loud=loud, tone=tone))
             code, res = monitor(fs)
             self.assertEqual(code, 2, res)
-            self.assertEqual(res["errors"][0]["params"]["why"], "value-kind", loud)
-            self.assertIn("이름", res["errors"][0]["message"], loud)
-        fs["x.jsonl"] = lines(rec(1, 0, "out", "Beep", machine="m1", loud="yes"))
+            self.assertEqual(res["errors"][0]["params"]["why"], "value-kind", (loud, tone))
+            self.assertIn("이름", res["errors"][0]["message"], (loud, tone))
+        fs["x.jsonl"] = lines(rec(1, 0, "out", "Beep", machine="m1", loud="yes", tone="High"))
         code, res = monitor(fs)
         self.assertEqual(code, 1, res)      # 꼴은 맞고, 진술이 내보내지 않은 출력이다
         self.assertEqual([f["code"] for f in res["findings"]], ["unexpected-output"], res)

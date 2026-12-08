@@ -2397,7 +2397,7 @@ goethe 2가 어휘 문법 제안(`docs/proposals/vocabulary-grammar.md`)을 대�
 - 버린 대안: 적지 않음.
 - 확인 방법: 제안 문서 5절, 16.3, 17.2의 할 일 9. `step`이 1보다 작은 수 타입은 단위의 1로 세면 정수가 되지 않는데, 이 결정은 그 경우를 적지 않았다. 2026-12-05에 [결정 143](#d143)이 그런 타입을 오류로 정해, 이 결정은 예외 없이 선다. [결정 145](#d145)가 `step`을 1 이상의 정수로 정했다.
 - 다시 열 조건: 적지 않음.
-- 대체 관계: [결정 125](#d125)가 정하지 않은 "가장 작은 단위"와 `t`의 단위를 정한다. 2026-12-05에 [결정 143](#d143)이 `step`이 1보다 작은 수 타입을 오류로 정했다.
+- 대체 관계: [결정 125](#d125)가 정하지 않은 "가장 작은 단위"와 `t`의 단위를 정한다. 2026-12-05에 [결정 143](#d143)이 `step`이 1보다 작은 수 타입을 오류로 정했다. 2026-12-08에 [결정 191](#d191)이 2판의 `t`가 줄지 않는 차례를 더했다.
 - 근거 문서: `docs/proposals/goethe-2-core-grammar.md` 5절, 16.3의 9.
 
 <a id="d137"></a>
@@ -3230,7 +3230,7 @@ goethe-playground의 책과 치트북의 원고를 goethe 2로 고치는 일은 
 
 ### 2026-12-08에 C-37 마의 남은 질문 일곱을 정한 것
 
-189~195번은 C-37 마(기록 형식 2판과 구현 접점)의 PR(PR #174)이 "남은 질문"에 권고와 함께 적은 것 가운데 일곱을 소유자가 2026-12-08에 프로젝트 세션의 대화에서 선택지를 골라 직접 정한 것이다. 소유자의 답은 프로젝트 세션이 받아 같은 PR에 넘겼고, 그 PR이 이 항목들을 넣었다. 190번(어휘에 선언하지 않은 받는 사건)만 그 PR의 권고 (나)와 달리 (다)를 골랐고 권고 (나)는 거두었다. 나머지 여섯은 지금 그대로(가)이고 그 PR의 권고와 같다. 190번을 그 PR에 싣는 범위는 프로젝트 세션이 정했다. 그 PR은 결정 기록과 로그 쪽의 판정(지금 그대로)만 넣고, `check`가 새 꼴에서 선언하지 않은 받는 사건을 오류로 올리는 것과 그에 걸리는 시험 자료와 예시의 이전은 C-37 사에 넘겼다. 그래서 일곱 모두 검사기의 판정과 출력은 바뀌지 않았고 기록과 문서의 글이 바뀌었다(193의 로그 쪽을 지키는 단위 시험 하나를 더함). goethe 2의 결정이므로 72시간 규칙은 건너뛴다([결정 98](#d98)). 답을 넣으며 새로 고를 것이 나온 곳(190번의 진단의 코드, 선언의 꼴, 이전 도구가 선언을 더할지)은 가장 좁은 꼴(지금 그대로)로 두고 그 PR의 "남은 질문"에 권고("사에서")와 함께 적었다.
+189~195번은 C-37 마(기록 형식 2판과 구현 접점)의 PR(PR #174)이 "남은 질문"에 권고와 함께 적은 것 가운데 일곱을 소유자가 2026-12-08에 프로젝트 세션의 대화에서 선택지를 골라 직접 정한 것이다. 소유자의 답은 프로젝트 세션이 받아 같은 PR에 넘겼고, 그 PR이 이 항목들을 넣었다. 190번(어휘에 선언하지 않은 받는 사건)만 그 PR의 권고 (나)와 달리 (다)를 골랐고 권고 (나)는 거두었다. 나머지 여섯은 지금 그대로(가)이고 그 PR의 권고와 같다. 190번을 그 PR에 싣는 범위는 프로젝트 세션이 정했다. 그 PR은 결정 기록과 로그 쪽의 판정(지금 그대로)만 넣고, `check`가 새 꼴에서 선언하지 않은 받는 사건을 오류로 올리는 것과 그에 걸리는 시험 자료와 예시의 이전은 C-37 사에 넘겼다. 그래서 일곱 모두 검사기의 판정과 출력은 바뀌지 않았고 기록과 문서의 글이 바뀌었다(193의 로그 쪽을 지키는 단위 시험 하나와, 190의 로그 쪽을 지키는 단언을 더함). goethe 2의 결정이므로 72시간 규칙은 건너뛴다([결정 98](#d98)). 답을 넣으며 새로 고를 것이 나온 곳(190번의 진단의 코드, 선언의 꼴, 이전 도구가 선언을 더할지)은 가장 좁은 꼴(지금 그대로)로 두고 그 PR의 "남은 질문"에 권고("사에서")와 함께 적었다.
 
 <a id="d189"></a>
 #### 189. `monitor`가 세는 `bound`를 넘은 걸음은 받은 사건을 넣은 뒤의 상태가 `bound`를 넘은 걸음이다
@@ -3251,13 +3251,13 @@ goethe-playground의 책과 치트북의 원고를 goethe 2로 고치는 일은 
 
 1. 머리줄에 `grammar: 2`를 단 새 꼴의 기능에서 받는 사건(`observes`의 `received:`에 적은 사건)은 모두 어휘에 선언한다(`event Insert(machine)`, `event Insert(machine, coin: Coin)`).
 2. 기록 형식 2판의 로그에서 어휘에 선언하지 않은 받는 사건은 `log-syntax`의 `undeclared`(종료 코드 2)다. C-37 마의 동작 그대로다.
-3. 싣는 범위(프로젝트 세션이 정함). `check`가 새 꼴에서 선언하지 않은 받는 사건을 오류로 올리는 것과, 그에 걸리는 시험 자료와 예시를 옮기는 것은 C-37 사가 한다. 걸리는 시험 자료는 `Insert`·`Refund`를 선언하지 않은 어휘 `Wallet`(`tests/fixtures/c37/`의 `wallet*.goethe`·`bad_types.goethe`와 `tests/fixtures/c42/`, `tests/fixtures/c43/answer`의 사본)을 쓰는 새 꼴의 기능과 그것을 쓰는 적합성 사례다. 새 꼴의 예시(`docs/proposals/goethe-2-examples/`)는 받는 사건을 모두 선언하므로 지금 걸리는 것이 없다. 그때까지 `check`와 `test`, 값을 다루지 않는 새 꼴의 기능의 옛 꼴의 로그는 지금처럼 선언하지 않은 받는 사건을 받는다. 그래서 이 결정을 넣으며 검사기의 판정과 출력은 바뀌지 않았다.
+3. 싣는 범위(프로젝트 세션이 정함). `check`가 새 꼴에서 선언하지 않은 받는 사건을 오류로 올리는 것과, 그에 걸리는 시험 자료와 예시를 옮기는 것은 C-37 사가 한다. 걸리는 시험 자료는 `Insert`·`Refund`를 선언하지 않은 어휘 `Wallet`(`tests/fixtures/c37/`의 `wallet*.goethe`·`bad_types.goethe`, `tests/fixtures/c42/`와 `tests/fixtures/c43/answer`의 사본, `tests/test_c42_review_fixes.py`의 `BOUND_VOCAB`)을 쓰는 새 꼴의 기능과, 그것을 쓰는 적합성 사례와 단위 시험(`test_c37_expr.py`, `test_c40_review_fixes.py`, `test_c42_review_fixes.py`, `test_c43_review_fixes.py` 따위)이다. 파일의 글로 훑어 본 것이라 빠진 것이 있을 수 있다. 새 꼴의 예시(`docs/proposals/goethe-2-examples/`)는 받는 사건을 모두 선언하므로 지금 걸리는 것이 없다. 그때까지 `check`와 `test`, 값을 다루지 않는 새 꼴의 기능의 옛 꼴의 로그는 지금처럼 선언하지 않은 받는 사건을 받는다. 그래서 이 결정을 넣으며 검사기의 판정과 출력은 바뀌지 않았다.
 4. 가장 좁은 꼴로 둔 것. `check`의 판정은 오류다(1). 그 진단의 코드와 글(새 코드인지 기존 코드의 조각인지), 선언한 받는 사건의 엔티티 인자가 대상 하나가 아닐 때(2판의 `in-params`) `check`가 거절할지, 옛 꼴의 기능을 새 꼴로 옮길 때 어휘에 선언이 없는 받는 사건(`prototype/place_order.goethe`가 받는 `Submit` 따위. `prototype/commerce.goethe`는 그 가운데 `Cancel`만 선언함)의 선언을 이전 도구가 기계적으로 더할지 사람에게 넘길지는 정하지 않았다. 셋 다 지금 그대로 두고 그 PR의 "남은 질문"에 권고("사에서")와 함께 적었다.
 
 - 상태: 채택. 날짜: 2026-12-08. 누가: 사용자가 직접 정했다. 그 PR의 권고 (나)와 다르고, 권고 (나)는 거두었다.
 - 이유: 소유자는 적지 않았다. 그 PR의 남은 질문이 적은 지금의 꼴은 이렇다. 2판의 줄은 어휘가 선언한 사건의 인자와 값의 이름으로 `args`를 읽으므로, 선언하지 않은 받는 사건은 인스턴스의 키를 알 수 없어 `undeclared`다. (다)는 그 자리를 어휘의 선언으로 메운다.
 - 버린 대안: (가) 지금 그대로(새 꼴의 기능도 선언하지 않은 받는 사건을 받고, 2판에서만 `undeclared`). (나) 선언하지 않은 받는 사건은 `args`에 대상의 소문자 이름 하나(`{"machine": "m1"}`)만 싣는 것으로 읽는다(옛 꼴의 키와 같음. 그 PR의 권고였음).
-- 확인 방법: `prototype/goethe_lang/monitor.py`의 `Reader.received`. `tests/test_c37_log.py`의 `Syntax.test_received_events`. `check`의 확인 방법은 C-37 사가 더한다.
+- 확인 방법: `prototype/goethe_lang/monitor.py`의 `Reader.received`. `tests/test_c37_log.py`의 `Syntax.test_received_events`(기능이 받는 사건이지만 어휘에 선언이 없는 `Wallet`의 `Insert`와 기능도 받지 않는 `Kick`. 앞의 것은 이 결정을 적으며 더함). `check`의 확인 방법은 C-37 사가 더한다.
 - 다시 열 조건: C-37 사가 `check`의 진단을 넣고 옛 꼴을 옮길 때 4를 정한다.
 - 대체 관계: 없음. `prototype/goethe_lang/syntax.py`의 `check_received`가 "선언을 꼭 하게 하는 것은 사"로 남겨 둔 자리를 정한다.
 - 근거 문서: PR #174 본문(머리 `c746ff1` 판)의 "남은 질문" (2)의 3.
@@ -3296,7 +3296,7 @@ goethe-playground의 책과 치트북의 원고를 goethe 2로 고치는 일은 
 - 상태: 채택. 날짜: 2026-12-08. 누가: 사용자가 직접 정했다. 그 PR의 권고 (가)대로다.
 - 이유: 소유자는 적지 않았다. 그 PR의 권고는 꼴이 하나라 글 `"true"`와 헷갈리지 않고, `observe()`가 돌려주는 열거·예·아니오 필드의 꼴과 같다고 적었다.
 - 버린 대안: (나) 예·아니오 값을 JSON의 `true`/`false`로도 받는다.
-- 확인 방법: `prototype/goethe_lang/monitor.py`의 `Reader.kind`, `prototype/goethe_lang/impl.py`의 `named`. `tests/test_c37_log.py`의 `Syntax.test_received_values`, `Syntax.test_sent_events`, `Syntax.test_word_values_are_names`(이 결정을 적으며 더함. 지금 동작을 지킴), `Implementation.test_floats_never_pass_for_numbers`, `Implementation.test_bools_never_pass_for_numbers`, `SubjectOnlyOutputs.test_implementation_alert_with_a_value`.
+- 확인 방법: `prototype/goethe_lang/monitor.py`의 `Reader.kind`, `prototype/goethe_lang/impl.py`의 `named`. `tests/test_c37_log.py`의 `Syntax.test_received_values`, `Syntax.test_sent_events`, `Syntax.test_word_values_are_names`(이 결정을 적으며 더함. 지금 동작을 지킴. 예·아니오 값과 열거 값), `Implementation.test_floats_never_pass_for_numbers`, `Implementation.test_bools_never_pass_for_numbers`, `SubjectOnlyOutputs.test_implementation_alert_with_a_value`.
 - 다시 열 조건: 어댑터 프로토콜(C-18)이 값의 꼴을 정할 때.
 - 대체 관계: 없음. [결정 125](#d125)의 수의 꼴을 사건의 값에 그대로 쓴다.
 - 근거 문서: PR #174 본문(머리 `c746ff1` 판)의 "남은 질문" (2)의 7.
