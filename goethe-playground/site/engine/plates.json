@@ -282,9 +282,11 @@
           {
             "id": "4-2",
             "when": {
-              "count": 0,
-              "path": "result.open",
-              "run": 0
+              "path": "result.diagnostics",
+              "run": 0,
+              "some": {
+                "code": "example-conflict"
+              }
             }
           }
         ],

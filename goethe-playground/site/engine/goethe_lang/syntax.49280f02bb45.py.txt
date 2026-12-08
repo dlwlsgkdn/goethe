@@ -430,6 +430,7 @@ def parse_vocab(path, errs=None):
                         v.enum_types[m.group(1)] = list(dict.fromkeys(vals))   # 값은 한 번씩 등록한다(범위의 values 오류가 받는 값을 한 번씩 적음)
                         v.enums.update(vals)
                         one_of_once(vals, head)
+                        no_yes_no_values(vals, head)
                     else:   # 새 꼴은 읽지 않는 type 줄을 버리지 않는다. 글과 모음은 부록에 있으나 4단계다
                         if named:   # 그 이름을 쓰는 곳은 이 선언의 오류만 낸다(뒤따르는 오류를 내지 않음)
                             v.broken_types.add(named.group(1))
@@ -539,6 +540,7 @@ def parse_vocab(path, errs=None):
             elif ty.startswith("one of "):     # 한 one of 안의 겹친 값(결정 167)
                 with errs.item():
                     one_of_once([x.strip() for x in ty[len("one of "):].split(",")], f, field=True)
+                    no_yes_no_values([x.strip() for x in ty[len("one of "):].split(",")], f, field=True)
         elif not ty:    # 옛 꼴의 타입이 빈 필드(C-42, 오류 2). 예전에는 글 필드로 읽어 탐색이 TypeError 로 멈췄다
             errs.errors.append(GoetheError("entity-form", at_line(f), text=f,
                                            reason=part("entity-form", "field", entity=ent.name, field=nm)))
@@ -605,6 +607,7 @@ def parse_vocab(path, errs=None):
             result = " ".join((d["result"] or "").split())
             if v.grammar == 2 and result.startswith("one of"):    # 결정 167. 값을 가르는 것은 열거 타입의 줄과 같다(빈 칸은 값이 아님)
                 one_of_once([x.strip() for x in result[len("one of"):].split(",") if x.strip()], d["head"])
+                no_yes_no_values([x.strip() for x in result[len("one of"):].split(",") if x.strip()], d["head"])
             check_define_result(nm, d, v)
     for nm, raw, eff, head in raw_events:
         with errs.item():
@@ -671,6 +674,18 @@ def one_of_once(vals, line, field=False):
             raise GoetheError("vocab-line", at_line(line), text=line, reason=part("vocab-line", "one-of-twice", value=x))
         if x in vals[:k]:
             raise GoetheError("vocab-head", at_line(line), text=line, reason=part("vocab-head", "one-of-twice", value=x))
+
+
+def no_yes_no_values(vals, line, field=False):
+    """새 꼴에서 열거 값의 이름으로 yes, no 를 쓰지 않는다(결정 196, 평가 반복 3바퀴의 남은 질문 D-31). 새 꼴의 식은 yes 와
+    no 를 예·아니오의 값으로 읽어(결정 161의 1) 같은 이름의 열거 값과 자리마다 다르게 읽히므로, 인스턴스 이름과 매개변수
+    없는 정의의 이름(결정 186)과 같은 까닭으로 선언에서 막는다. 자리와 코드는 one_of_once 와 같다(열거 타입과 정의의 머리는
+    vocab-head, 필드는 vocab-line). 옛 꼴은 그대로다(결정 140)."""
+    for x in vals:
+        if x in ("yes", "no") and field:
+            raise GoetheError("vocab-line", at_line(line), text=line, reason=part("vocab-line", "enum-yesno", value=x))
+        if x in ("yes", "no"):
+            raise GoetheError("vocab-head", at_line(line), text=line, reason=part("vocab-head", "enum-yesno", value=x))
 
 
 def no_lines(b, kind, v, errs):
@@ -981,6 +996,12 @@ def check_define_result(name, d, v):
     if not d.get("result"):
         return
     want = result_kind(d["result"], v)
+    if (v.grammar == 2 and want == "condition" and d["expr"][0] == "var" and d["expr"][1] in ("yes", "no")
+            and d["expr"][1] not in d["params"]):
+        # 새 꼴의 조건의 정의의 본문에 쓴 맨 yes, no 는 조건이 아니다. 부록의 cond 에 맨 값이 없어 다른 조건의 자리(표의
+        # when, 문장, and·not·whenever 의 항)와 같은 오류로 막는다(평가 반복 4바퀴의 오류 1). 예전에는 견주지 않고 받아,
+        # 탐색이 no 도 참으로 평가했다
+        raise GoetheError("expr-kind", at_line(d["head"]), reason=part("expr-kind", "condition", text=show(d["expr"])))
     got = expr_kind(d["expr"], param_kinds(d, v), v, (name,))
     if got == "yesno":      # 예·아니오 값을 그대로 돌려주는 조건의 정의는 맨 경로의 조건이다(결정 161, numeric.Units.cond)
         if want == "condition":
