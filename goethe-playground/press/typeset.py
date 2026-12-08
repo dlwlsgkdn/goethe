@@ -1341,7 +1341,9 @@ def verdict_line(result, text, fig):
         piece = lab_html(f"{label} {len(ds)}", any(is_spot(d) for d in ds) if result.get("command") not in (None, "check") else bool(ds))
         k = min((where[id(d)] for d in ds if id(d) in where), default=None)
         parts.append(proof_link(fig, k, piece))
-    if result.get("command") == "questions":
+    # 원본에서 어긋나는 예시가 있으면 questions 는 변이를 만들지 않고 충돌로 끝나 open 이 없다. 그때는 질문의 수를 적지
+    # 않는다(goethe-lang C-44 의 오류 3. 작업장의 판정 줄도 "사람이 답해야 하는 질문 N개" 줄이 있을 때만 적는다)
+    if result.get("command") == "questions" and "open" in result:
         opened = result.get("open") or []
         k = find_line(lines, lambda ln: ln.startswith("  질문 1 / ")) if opened else None
         parts.append(proof_link(fig, k, lab_html(f"질문 {len(opened)}", False)))

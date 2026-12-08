@@ -1,0 +1,33 @@
+감사 보고: Vend   진술 해시 e4bdbe4472e7   unapproved
+
+  문장      요구                상태  달성한 증거
+  lifecycle checked             미달  [없음]
+  I1        checked             미달  [없음]
+  I2        checked             미달  [없음]
+  I3        checked             미달  [없음]
+  I4        checked             미달  [없음]
+  I5        checked             미달  [없음]
+  I6        checked             미달  [없음]
+
+신뢰 목록
+  가정 0개: 
+  위임 0개: 
+  관할 밖 0개: 
+  다른 기능에 넘긴 칸 0개: 
+  이 기능 밖의 문장에 기댄 것 0개 (확인하지 않음): 
+
+이 단위가 기대는 것
+  축소      없음
+  범위의 끝  탐색하지 않음(다시 만든 checked 증거가 없음)
+  전수      상태: 탐색하지 않음(다시 만든 checked 증거가 없음)
+  겹침·빈틈  #1·#2: 구문으로(G와 not G)
+            #3·#4: 구문으로(X equals yes와 X equals no)
+            #5·#6: 구문으로(A equals V와 A is not V)
+  타입 한계  정의 change_due, half_credit, coins: 선언된 전체에서(타입으로 확인)
+            필드 Machine.credit: 탐색하지 않음(다시 만든 checked 증거가 없음)
+  since     정의 change_due, half_credit, coins: 타입으로 확인
+            사건 CreditAdded, CreditCleared 의 효과: 근거 없음, 확인하지 않음
+
+  주의  승인되지 않은 진술입니다.
+
+결과: 실패. 요구 증거 미달 7건. 승인되지 않은 진술입니다.

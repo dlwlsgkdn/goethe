@@ -89,6 +89,22 @@ class DivisionIntervalTest(unittest.TestCase):
                 res = self.copy(10, direction).check("vend.goethe")
                 self.assertEqual(res["exit"], 0 if ok else 1, res["diagnostics"])
 
+    def test_the_lower_end(self):
+        """아래 끝도 그 방향대로 센다(독립 검토가 찾은 것). (credit + 100) / 500 은 0.2~6.2 라 up 이면 1~7 로 Pieces(1~7)에
+        들고, down 이면 0~6 이라 아래 끝 0 이 들지 않는다. 고치기 전에는 아래 끝을 늘 내림해 up 도 0 부터로 봤다."""
+        for direction, ok in (("up", True), ("down", False)):
+            with self.subTest(direction=direction):
+                c = (vend(self).edit("wallet.goethe", "between 0 and 6 inclusive", "between 1 and 7 inclusive")
+                     .edit("wallet.goethe", "is (machine.credit divided by 500 rounded down to 1) as pieces",
+                           f"is ((machine.credit + 100) divided by 500 rounded {direction} to 1) as pieces")
+                     .edit("vend.goethe", "coins(machine: machine) at most 6", "coins(machine: machine) at most 7"))
+                res = c.check("vend.goethe")
+                if ok:
+                    passes(self, res)
+                else:
+                    self.assertEqual(res["exit"], 1)
+                    self.assertIn("no-basis", codes(res), res["diagnostics"])
+
 
 class QuestionsConflictTest(unittest.TestCase):
     """오류 3: questions 가 원본 모형에서 어긋나는 예시(m1.credit equals 9999)를 보지 않고 변이를 만들어, 그 예시가
@@ -200,6 +216,14 @@ class EnumSubsetTest(unittest.TestCase):
     def test_store_and_compare(self):
         passes(self, self.check(self.seat()))
 
+    def test_an_emitted_value_fits(self):
+        """내보내는 사건의 값에도 담는다. Customer 타입의 by 를 Holder 타입의 값 who 에 싣는다."""
+        c = (self.seat().edit("seats.goethe", "event Refused(seat, by: Customer)\n",
+                              "event Refused(seat, by: Customer)\nevent Noted(seat, who: Holder)\n")
+             .edit("book_seat.goethe", "  emitted  : Booked, Freed, Refused\n", "  emitted  : Booked, Freed, Refused, Noted\n")
+             .edit("book_seat.goethe", "| Refused(by: by)  |\n  | 3 |", "| Refused(by: by), Noted(who: by) |\n  | 3 |"))
+        passes(self, self.check(c))
+
     def test_the_bigger_set_does_not_fit_the_smaller(self):
         """holder 에는 Nobody 가 있어 Customer 타입의 값에 담지 못한다."""
         c = self.seat().edit("book_seat.goethe", "| Refused(by: by)  |\n  | 3 |", "| Refused(by: seat.holder) |\n  | 3 |")
@@ -217,7 +241,8 @@ class EnumSubsetTest(unittest.TestCase):
         self.assertIn("겹치는 값이 없는 열거라 견줄 수 없습니다", d["message"])
 
     def test_partly_overlapping_enums_compare(self):
-        """가장 좁은 꼴로 둔 곳(결정 200의 4): "겹치지 않는 열거끼리는 오류"를 글 그대로 읽어, 일부만 겹치는 열거도 견준다."""
+        """결정 200의 4: 3의 "겹치지 않는 열거끼리는 오류"를 글 그대로 읽어, 일부만 겹치는 열거도 견준다(1의 "포함되면"으로 읽는
+        더 좁은 꼴이 아님. 그 PR 의 남은 질문)."""
         c = (self.seat().edit("seats.goethe", "type Holder   is one of Nobody, Alice, Bob\n",
                               "type Holder   is one of Nobody, Alice, Bob\ntype Guest    is one of Alice, Carol\n")
              .edit("seats.goethe", "  holder : Holder (changes)\n", "  holder : Holder (changes)\n  guest  : Guest\n")
@@ -241,6 +266,8 @@ class EffectNamesTest(unittest.TestCase):
         res = c.check("vend.goethe")
         d = one(self, res, "unknown-name")
         self.assertEqual(d["location"]["line"], 30)
+        # 읽을 때 걸려 닫힘 검사에 닿지 않는다(고치기 전에는 닫힘 검사를 지나 탐색이 셀 때 걸렸다)
+        self.assertNotIn("closure", res)
         self.assertNotIn("exploration", res)
 
     def test_names_the_effect_may_use(self):
@@ -268,6 +295,18 @@ class EffectNamesTest(unittest.TestCase):
         res = c.check("pick6.goethe", "--world", "pantry.world")
         self.assertNotIn("unknown-name", codes(res), res["diagnostics"])
         self.assertIn("exploration", res)
+
+    def test_line_only_for_an_event_emitted_per_line(self):
+        """그 line 은 6칸 행이 그 사건을 per line 으로 내보낼 때만 받는다. per line 없이 내보내거나 내보내지 않는 사건의 효과에
+        쓴 line 은 읽을 때 unknown-name 이다(고치기 전에는 앞의 것은 탐색이 셀 때 걸리고, 뒤의 것은 말없이 지나갔다)."""
+        c = Copy(self, ("pantry.goethe", "pantry.world"), FIX37)
+        c.write("pick6.goethe", read(os.path.join(FIX44, "per_line", "pick6.goethe")).replace("| Held per line |", "| Held          |"))
+        c.append("pantry.goethe", "\nevent Held(order)\n  effect: stock of line.sku reserved increases by line.quantity\n")
+        res = c.check("pick6.goethe", "--world", "pantry.world")
+        self.assertEqual(one(self, res, "unknown-name")["params"]["name"], "line")
+        self.assertNotIn("closure", res)
+        c = vend(self).append("wallet.goethe", "\nevent Spare(machine)\n  effect: machine credit increases by line.price\n")
+        self.assertEqual(one(self, c.check("vend.goethe"), "unknown-name")["params"]["name"], "line")
 
 
 class DocsTest(unittest.TestCase):

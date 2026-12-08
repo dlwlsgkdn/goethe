@@ -1,0 +1,2 @@
+# C-44 결정 199(독립 검토가 찾은 것): audit 의 겹침·빈틈은 결정 199의 두 짝을 G 와 not G 가 아니라 그 꼴('X equals yes와 X equals no', 'A equals V와 A is not V')로 적는다. 고치기 전에는 셋 모두 'G와 not G'로 적었다(그 짝은 check 에서 guard-pair)
+audit w/vend.goethe
