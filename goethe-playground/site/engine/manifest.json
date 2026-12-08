@@ -107,10 +107,10 @@
           "sha256": "c6278b3487e86b3309a8694a8fbcf5eb9c9f676fc431c7a18005a0be84020645"
         },
         {
-          "bytes": 37995,
-          "file": "goethe_lang/model.92221c76c496.py.txt",
+          "bytes": 38333,
+          "file": "goethe_lang/model.66121fe2a5cd.py.txt",
           "name": "model.py",
-          "sha256": "92221c76c496816f4e5782e1d8202dfead37e980d68e59e2705802366e6ac41e"
+          "sha256": "66121fe2a5cdc80317b4db206e8318cfd640e8f67d1fb53d890455bd9b592fe6"
         },
         {
           "bytes": 11300,
