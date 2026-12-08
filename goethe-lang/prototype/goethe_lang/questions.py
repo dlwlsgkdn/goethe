@@ -517,6 +517,22 @@ def run_questions(args, progress=None):
         return failed(res, e)
     memo = {}   # 변이들이 나눠 쓰는 식의 참거짓(Model.truth)
     base = Model(vocab, feat, world, memo=memo)
+    # 변이를 돌기 전에 원본 모형에서 예시를 돌린다(평가 반복 4바퀴의 오류 3). 원본에서 이미 거짓이거나 평가되지 않는
+    # 예시는 변이마다 거짓이라 "이미 답한" 근거로 세어져, 질문 0개와 종료 코드 0 을 냈다. check 와 같은 충돌 진단으로 끝낸다
+    fpath = rel(feat.path)
+    conflicts = []
+    try:
+        for ex in feat.examples:
+            if not run_example(base, ex, where={"file": fpath, "role": "feature"}):
+                conflicts.append(add(res, diag(
+                    "example-conflict", {"file": fpath, "role": "feature", "section": "examples",
+                                         "statement": ex["id"], "line": ex.get("line")},
+                    trace=ex["trace"], id=ex["id"], trace_text=fmt_trace(ex["trace"]), expect=ex["expect_text"])))
+    except GoetheError as e:
+        return failed(res, e)
+    if conflicts:
+        res.update(feature=feat.name, conflicts=conflicts)
+        return finish(res, 1)
     tracked = base.tracked
     ms = mutants_with_operator(vocab, feat)
     res.update(feature=feat.name, mutants=len(ms))
@@ -587,6 +603,13 @@ def run_questions(args, progress=None):
 
 
 def print_questions(res):
+    if res.get("conflicts"):    # 원본에서 어긋나는 예시(평가 반복 4바퀴의 오류 3). check 의 [4/4] 와 같은 줄로 알린다
+        print(f"기능 {res['feature']}: 원본 진술에서 어긋나는 예시가 있어 변이를 만들지 않았습니다.\n")
+        print("예시 (사람이 답한 판별 질문)")
+        for d in res["conflicts"]:
+            print(f"  {d['label']}  {d['message']}")
+        print("\n결과: 실패. 위 오류를 해결해야 합니다.")
+        return
     if "mutants" not in res:
         return
     print(f"기능 {res['feature']}: 진술을 한 군데씩 바꾼 변이 {res['mutants']}개를 만들었습니다.\n")

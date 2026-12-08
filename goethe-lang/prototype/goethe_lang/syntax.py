@@ -981,6 +981,12 @@ def check_define_result(name, d, v):
     if not d.get("result"):
         return
     want = result_kind(d["result"], v)
+    if (v.grammar == 2 and want == "condition" and d["expr"][0] == "var" and d["expr"][1] in ("yes", "no")
+            and d["expr"][1] not in d["params"]):
+        # 새 꼴의 조건의 정의의 본문에 쓴 맨 yes, no 는 조건이 아니다. 부록의 cond 에 맨 값이 없어 다른 조건의 자리(표의
+        # when, 문장, and·not·whenever 의 항)와 같은 오류로 막는다(평가 반복 4바퀴의 오류 1). 예전에는 견주지 않고 받아,
+        # 탐색이 no 도 참으로 평가했다
+        raise GoetheError("expr-kind", at_line(d["head"]), reason=part("expr-kind", "condition", text=show(d["expr"])))
     got = expr_kind(d["expr"], param_kinds(d, v), v, (name,))
     if got == "yesno":      # 예·아니오 값을 그대로 돌려주는 조건의 정의는 맨 경로의 조건이다(결정 161, numeric.Units.cond)
         if want == "condition":

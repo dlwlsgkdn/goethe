@@ -688,6 +688,13 @@ def field_bounds(e, env, vocab):
     return (ty.lo, ty.hi) if ty else None
 
 
+# 나눗셈의 반올림 방향마다 몫(분수)을 정수로 맞추는 함수(제안 문서 10절, 결정 148의 1). 탐색(model.ev_new)과 구간
+# 산술(interval)이 같이 쓴다. 다섯 모두 몫에 대해 줄지 않으므로, 몫의 범위의 양 끝에 같은 방향을 대면 결과의 범위다.
+ROUND = {"down": floor, "up": ceil, "toward zero": lambda q: int(q),
+         "half up": lambda q: floor(q + Fraction(1, 2)) if q >= 0 else -floor(-q + Fraction(1, 2)),
+         "half even": round}
+
+
 def interval(e, env, vocab):
     """식의 값이 선언된 전체에서 가질 수 있는 범위(결정 133). 알 수 없으면 None."""
     k = e[0]
@@ -725,7 +732,10 @@ def interval(e, env, vocab):
             return (0, max(abs(b[0]), abs(b[1])) - 1)
         n = e[4]
         qs = [Fraction(x, y) for x in a for y in b]
-        return (floor(min(qs) / n) * n, ceil(max(qs) / n) * n)
+        # 끝점마다 그 식의 반올림 방향을 그대로 댄다(평가 반복 4바퀴의 오류 2). 예전에는 방향을 보지 않고 아래 끝은 내림,
+        # 위 끝은 올림으로 세어, down 인 0~5400 나누기 500 을 0~11 로 넓게 보고 근거가 없다고 했다(엄격한 쪽으로만 틀림)
+        rnd = ROUND[e[3]]
+        return (rnd(min(qs) / n) * n, rnd(max(qs) / n) * n)
     return None
 
 
