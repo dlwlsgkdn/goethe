@@ -21,6 +21,7 @@ from math import ceil, floor, gcd
 from .errors import GoetheError
 from .ir import walk
 from .registry import diag, part
+from .table import free_names
 
 LIT, ANY, NEEDAS = "<lit>", "<any>", "<as>"
 # 받는 사건이 싣는 값의 이름(새 꼴의 행, C-37 라). 환경에는 (VALUE_OF, 타입)으로 적는다
@@ -214,8 +215,21 @@ def check_new_form(vocab, feat, world):
             want = ty.unit if ty else None
             env = effect_env(vocab, d, instance_env(vocab, feat), getattr(feat, "new_table", False))
             at = {"file": rel(vocab.path), "role": "vocabulary", "line": getattr(eff["text"], "no", None)}
+            attempt(effect_names, vocab, d, eff["amount"], env, at)
             attempt(Units(vocab, at).store, eff["amount"], env, want, f"{eff['kind']}.{eff['field']}")
     return errors
+
+
+def effect_names(vocab, d, amount, env, at):
+    """새 꼴의 어휘의 효과의 양에 쓴 이름을 읽을 때 푼다(결정 202. PR #173의 남은 질문 2의 권고를 C-44가 실음).
+    그 사건의 인자와 값, 범위의 인스턴스, 열거 값, yes, no 와 식 안에서 묶은 변수가 아니면 unknown-name 이다. 매개변수
+    없는 정의의 이름은 읽을 때 호출로 바뀌어 여기에 오지 않는다(결정 158). 예전에는 탐색이 그 효과를 셀 때에야 '알 수
+    없는 이름'이었고, 그 사건을 내보내는 행이 탐색에서 쓰이지 않으면 말없이 지나갔다. 옛 꼴은 이 함수를 부르지 않는다."""
+    allowed = (set(env) | set(d["params"]) | {x["name"] for x in d.get("values", [])} | vocab.enums
+               | {"yes", "no"})
+    for n in free_names(amount):
+        if n not in allowed:
+            raise GoetheError("unknown-name", at, name=n)
 
 
 def row_stores(vocab, r, at):
@@ -407,13 +421,14 @@ class Units:
         return self.v.enum_types.get(self.v.field_words.get(key))
 
     def enum_fits(self, e, env, vals):
-        """열거 값의 식 e 가 값의 모임 vals 인 열거의 값인가(결정 174, 177). 맨 이름은 그 안에 들어야 하고, 타입을 아는
-        식은 값의 모임이 같아야 한다. 어느 쪽이든 모르면 맞다고 본다."""
+        """열거 값의 식 e 가 값의 모임 vals 인 열거의 값인가(결정 174, 177, 200). 맨 이름은 그 안에 들어야 하고, 타입을
+        아는 식은 그 값의 모임이 모두 vals 안에 있어야 한다(결정 178의 규칙을 열거에 댐. 예전에는 모임이 같아야 했다).
+        어느 쪽이든 모르면 맞다고 본다."""
         got = self.enum_values(e, env)
         if got is None or vals is None:
             return True
         name = self.bare_enum(e, env)
-        return name in vals if name else set(got) == set(vals)
+        return name in vals if name else set(got) <= set(vals)
 
     def store_word(self, e, env, key):
         """does 의 becomes 가 열거 필드나 예·아니오 필드에 담는 새 값(결정 177): 그 필드의 타입의 값이다. 예·아니오
@@ -434,9 +449,9 @@ class Units:
                                                                 field=f"{key[0]}.{key[1]}", type=ty))
 
     def same_enum(self, a, b, env):
-        """열거끼리의 equals, is not(결정 174). 맨 이름은 다른 쪽 열거의 값이어야 하고, 타입을 아는 양쪽은 값의 모임이
-        같아야 한다(차례는 가리지 않음). 한쪽이라도 값을 모르거나 양쪽이 맨 이름이면 받는다(맨 이름에는 타입 하나가
-        없다. 결정 167의 2)."""
+        """열거끼리의 equals, is not(결정 174, 200). 맨 이름은 다른 쪽 열거의 값이어야 하고, 타입을 아는 양쪽은 값이 하나라도
+        겹쳐야 한다(겹치지 않으면 equals 는 늘 거짓이다. 예전에는 값의 모임이 같아야 했다). 한쪽이라도 값을 모르거나 양쪽이
+        맨 이름이면 받는다(맨 이름에는 타입 하나가 없다. 결정 167의 2)."""
         av, bv = self.enum_values(a, env), self.enum_values(b, env)
         if av is None or bv is None:
             return
@@ -449,7 +464,7 @@ class Units:
                 raise GoetheError("expr-kind", self.at, reason=part(
                     "expr-kind", "enum-value", value=name, text=show(other), values=", ".join(vals)))
             return
-        if set(av) != set(bv):
+        if not set(av) & set(bv):
             raise GoetheError("expr-kind", self.at, reason=part(
                 "expr-kind", "enum-types", a=show(a), av=", ".join(av), b=show(b), bv=", ".join(bv)))
 

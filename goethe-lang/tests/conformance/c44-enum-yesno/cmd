@@ -1,0 +1,2 @@
+# C-44 결정 196(D-31): 새 꼴에서 열거 값의 이름 yes, no 는 어휘의 오류다. 이름 붙은 열거 타입(vocab-head), one of 를 바로 적은 필드(vocab-line), 정의의 결과 타입(vocab-head)의 셋이다. 고치기 전에는 받았다
+check w/vend.goethe

@@ -1,0 +1,2 @@
+# C-44 결정 200(평가 반복 4바퀴의 설계 변경 4-1): 값의 모임이 다른 쪽에 드는 열거는 담고(becomes, 내보내는 값) 견준다(equals, is not). 좌석 예약의 by(Customer: Alice, Bob)를 holder(Holder: Nobody, Alice, Bob)에 담고 견준다. 고치기 전에는 expr-kind(update, enum-types)였다
+check w/book_seat.goethe --world w/seats.world

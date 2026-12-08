@@ -1,0 +1,4 @@
+-- C-44 의 시험 범위(결정 199). 자판기 둘. lit 과 mode 가 갈려 짝의 두 행이 모두 쓰인다.
+world small
+  machine m1: price 1500, weight 200, lit yes, mode Cash
+  machine m2: price 1500, weight 200, lit no, mode Card

@@ -1,0 +1,3 @@
+오류: w/wallet.goethe:11: 어휘의 머리를 해석하지 못했습니다: 열거 값의 이름으로 yes 을(를) 쓸 수 없습니다. yes 와 no 는 예·아니오 값의 이름이라 다른 이름을 씁니다(결정 196): type Answer is one of yes, no
+오류: w/wallet.goethe:19: 어휘의 줄을 해석하지 못했습니다: 열거 값의 이름으로 no 을(를) 쓸 수 없습니다. yes 와 no 는 예·아니오 값의 이름이라 다른 이름을 씁니다(결정 196): mode   : one of Cash, no
+오류: w/wallet.goethe:42: 어휘의 머리를 해석하지 못했습니다: 열거 값의 이름으로 yes 을(를) 쓸 수 없습니다. yes 와 no 는 예·아니오 값의 이름이라 다른 이름을 씁니다(결정 196): define phase(machine) : one of Idle, Collecting, yes

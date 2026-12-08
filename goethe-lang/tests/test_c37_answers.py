@@ -388,7 +388,8 @@ class StoreMembers(unittest.TestCase):
 
 class EnumTypes(unittest.TestCase):
     """결정 174: 서로 다른 열거끼리의 equals, is not, is one of 는 expr-kind 다. 맨 이름은 다른 쪽 열거의 값이어야 하고,
-    타입을 아는 양쪽은 값의 모임이 같아야 한다(차례는 가리지 않음)."""
+    타입을 아는 양쪽은 값의 모임이 같아야 한다(차례는 가리지 않음). C-44 의 결정 200 이 견주기를 "겹치지 않는 열거끼리는
+    오류"로, 담기를 "값의 모임이 담는 타입에 들면 받음"으로 좁혔다(test_typed_sides_need_a_common_value)."""
 
     def vend(self):
         return (Files().edit("vocab", "type Coin is integer KRW, one of 100, 500, 1000",
@@ -396,6 +397,11 @@ class EnumTypes(unittest.TestCase):
                              "type Mood is one of Idle, Busy")
                 .add("vocab", "\ndefine stage(machine: Machine) : Stage\n  is machine.state\n"
                               "\ndefine mood(machine: Machine) : Mood\n  is Idle\n"))
+
+    def shaded(self):
+        """vend 에 상태와 겹치는 값이 없는 열거 Shade 와 그 값을 돌려주는 정의 shade 를 더한 사본(C-44, 결정 200)."""
+        return (self.vend().edit("vocab", "type Mood is one of Idle, Busy", "type Mood is one of Idle, Busy\ntype Shade is one of Dark, Lit")
+                .add("vocab", "\ndefine shade(machine: Machine) : Shade\n  is Dark\n"))
 
     def always(self, f, src):
         return f.edit("feature", "  I2  for every machine in machines: machine.credit less than price",
@@ -411,10 +417,15 @@ class EnumTypes(unittest.TestCase):
                 self.assertIn(f"{name} 은(는)", reason(errs))
                 self.assertIn("같은 열거의 값끼리 견줍니다", reason(errs))
 
-    def test_typed_sides_need_the_same_values(self):
-        errs = self.always(self.vend(), "mood(machine: machine) equals machine.state").errors()
+    def test_typed_sides_need_a_common_value(self):
+        """C-37 라에서는 값의 모임이 다른 Mood(Idle, Busy)와 상태(Idle, Collecting)를 견주면 오류였다. C-44 의 결정 200 부터는
+        값이 하나라도 겹치면 받고, 겹치지 않는 열거끼리만 오류다."""
+        for src in ("mood(machine: machine) equals machine.state", "machine.state is not mood(machine: machine)"):
+            with self.subTest(src):
+                self.always(self.vend(), src).load()
+        errs = self.always(self.shaded(), "shade(machine: machine) equals machine.state").errors()
         self.assertEqual(codes(errs), ["expr-kind"])
-        self.assertIn("mood(…)(Idle, Busy) 와(과) machine.state(Idle, Collecting) 은(는) 서로 다른 열거",
+        self.assertIn("shade(…)(Dark, Lit) 와(과) machine.state(Idle, Collecting) 은(는) 겹치는 값이 없는 열거",
                       reason(errs))
 
     def test_same_values_in_another_order_are_the_same_enum(self):
