@@ -53,7 +53,7 @@ def _plain(v):
 
 
 def _handle(svc, step):
-    """걸음 하나([사건, 인스턴스] 이나 [사건, 인스턴스, {이름: 값}])를 구현에 넣는다."""
+    """걸음 하나([사건, 인스턴스] 이나 [사건, 인스턴스, {이름: 값}])를 구현에 넣는다. 값은 이름 붙은 인자로 넣는다(결정 195)."""
     if len(step) > 2:
         return svc.handle(step[0], step[1], **step[2])
     return svc.handle(step[0], step[1])
