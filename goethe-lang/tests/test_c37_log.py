@@ -136,8 +136,8 @@ class Monitor(unittest.TestCase):
 
 
 class Syntax(unittest.TestCase):
-    """기록 형식 2판의 꼴. 맞지 않으면 그 줄 번호를 단 log-syntax 이고, 까닭(why)마다 글이 있다. 정해지지 않은 곳은 가장 좁게
-    받는다(PR의 남은 질문)."""
+    """기록 형식 2판의 꼴. 맞지 않으면 그 줄 번호를 단 log-syntax 이고, 까닭(why)마다 글이 있다. 결정 190~193이 정한 곳 말고
+    정해지지 않은 곳은 가장 좁게 받는다(PR의 남은 질문)."""
 
     def why(self, log, base=VEND, **kw):
         code, res = monitor(files(base, **{"x.jsonl": log}), **kw)
@@ -229,6 +229,21 @@ class Syntax(unittest.TestCase):
             got = self.why(lines(*log, rec(3, 0, "out", "ChangeGiven", machine="m1", amount=amount)))
             self.assertEqual(got[1:3], ("value-kind", 3), amount)
         self.assertEqual(self.why(lines(*log, rec(3, 0, "out", "Vended", machine=["m1"])))[1:3], ("entity", 3))
+
+    def test_word_values_are_names(self):
+        # 열거 값과 예·아니오 값은 그 이름(글)만 받는다. JSON 의 true 나 수는 value-kind 다(결정 193)
+        fs = files(VEND)
+        fs["vending.goethe"] += "event Beep(machine, loud: yes or no)\n"
+        for loud in (True, 1):
+            fs["x.jsonl"] = lines(rec(1, 0, "out", "Beep", machine="m1", loud=loud))
+            code, res = monitor(fs)
+            self.assertEqual(code, 2, res)
+            self.assertEqual(res["errors"][0]["params"]["why"], "value-kind", loud)
+            self.assertIn("이름", res["errors"][0]["message"], loud)
+        fs["x.jsonl"] = lines(rec(1, 0, "out", "Beep", machine="m1", loud="yes"))
+        code, res = monitor(fs)
+        self.assertEqual(code, 1, res)      # 꼴은 맞고, 진술이 내보내지 않은 출력이다
+        self.assertEqual([f["code"] for f in res["findings"]], ["unexpected-output"], res)
 
     def test_item_argument_is_not_read_yet(self):
         got = self.why(fixture(os.path.join(LOG, "pick_item.jsonl")), base=PANTRY, feature="pick_table.goethe",

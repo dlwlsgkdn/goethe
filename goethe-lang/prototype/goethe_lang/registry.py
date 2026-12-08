@@ -377,7 +377,7 @@ entry("unknown-order", "error", "오류", "{where}: 범위 {world} 에 없는 �
       "syntax", parts={"log-line": "로그 {no}번째 줄"})
 entry("log-syntax", "error", "오류", "로그 {no}번째 줄을 해석하지 못했습니다: {reason}", "log", "syntax",
       parts={"not-json": "JSON 이 아닙니다", "missing": "{key} 이(가) 없습니다", "t": "기한을 세려면 t 는 수여야 합니다",
-             # C-37 마: 기록 형식 2판의 줄(제안 문서 5절, 결정 125, 136). 정해지지 않은 곳은 가장 좁게 받는다(PR의 남은 질문)
+             # C-37 마: 기록 형식 2판의 줄(제안 문서 5절, 결정 125, 136, 190~193). 정해지지 않은 곳은 가장 좁게 받는다(PR의 남은 질문)
              "v": "v 는 기록 형식의 판 번호 2 여야 합니다(받은 값: {value})",
              "extra": "기록 형식 2판의 줄에 없는 키 {keys} 이(가) 있습니다. 키는 v, seq, t, dir, event, args 입니다",
              "seq": "seq 는 0 이상의 정수여야 합니다",
