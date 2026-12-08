@@ -1,0 +1,3 @@
+world small
+  values Floor: all
+  elevator e1: floor 1, target 1

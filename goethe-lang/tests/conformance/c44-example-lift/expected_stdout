@@ -1,0 +1,31 @@
+기능 MoveElevator  (어휘 Lift, 범위 small: 주문 1개, 재고 0종)
+
+[1/4] 닫힘 검사
+  통과  상태 2 × 수신 사건 2 = 4칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 57개, 전이 456개를 모두 확인했습니다
+  통과  불변식 2개, 기한 0개의 조건, impossible 주장, 타이머 탈출, 뺄셈의 근거가 모든 상태에서 성립합니다
+  주의  사건 Arrived 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다
+        시나리오: Call(e1, floor: 2) → Passed(e1, floor: 2) → Call(e1, floor: 1) → Passed(e1, floor: 1) → Call(e1, floor: 2) → Passed(e1, floor: 2) → Call(e1, floor: 1) → Passed(e1, floor: 1)
+  주의  사건 Departed 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다
+        시나리오: Call(e1, floor: 2) → Passed(e1, floor: 2) → Call(e1, floor: 1) → Passed(e1, floor: 1) → Call(e1, floor: 2) → Passed(e1, floor: 2) → Call(e1, floor: 1)
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Call(e1, floor: 1)
+       ⇒ e1: Idle → Idle, emits DoorOpened(e1, floor: 1)  (lifecycle #1)
+  #2  Call(e1, floor: 2)
+       ⇒ e1: Idle → Moving, target 1 → 2, emits Departed(e1, to: 2)  (lifecycle #2)
+  #3  Call(e1, floor: 2) → Passed(e1, floor: 2)
+       ⇒ e1: Moving → Idle, floor 1 → 2, emits Arrived(e1, floor: 2)  (lifecycle #3)
+  #4  Call(e1, floor: 2) → Passed(e1, floor: 1)
+       ⇒ e1: Moving → Moving, floor 1 → 1, emits nothing  (lifecycle #4)
+  #5  Call(e1, floor: 2) → Call(e1, floor: 1)
+       ⇒ 무시  (lifecycle #5)
+  #6  Passed(e1, floor: 1)
+       ⇒ 무시  (lifecycle #6)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  통과  E1  Call(e1, floor: 3) → Passed(e1, floor: 2) → Passed(e1, floor: 3)  ⇒  (e1.floor equals 3) and (e1.state equals Idle)
+
+결과: 통과. 'checked up to small' 증거를 장부에 기록했습니다.

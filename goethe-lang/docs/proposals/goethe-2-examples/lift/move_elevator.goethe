@@ -1,0 +1,42 @@
+feature MoveElevator                          uses Lift  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Call, Passed
+  emitted  : DoorOpened, Departed, Arrived
+  state    : Elevator.state, Elevator.floor, Elevator.target
+
+lifecycle Elevator.state                      resting: Idle, Moving
+  | # | in     | on     | when                               | next   | does                          | emits                    |
+  | 1 | Idle   | Call   | floor equals elevator.floor        | Idle   | nothing                       | DoorOpened(floor: floor) |
+  | 2 | Idle   | Call   | not (floor equals elevator.floor)  | Moving | elevator.target becomes floor | Departed(to: floor)      |
+  | 3 | Moving | Passed | floor equals elevator.target       | Idle   | elevator.floor becomes floor  | Arrived(floor: floor)    |
+  | 4 | Moving | Passed | not (floor equals elevator.target) | Moving | elevator.floor becomes floor  | nothing                  |
+  | 5 | Moving | Call   | ignored |
+  | 6 | Idle   | Passed | ignored |
+  requires checked
+
+always
+  I1  for every elevator in elevators: whenever elevator.state equals Idle: elevator.floor equals elevator.target
+      requires checked
+  I2  for every elevator in elevators: (count of Arrived(elevator)) at most (count of Departed(elevator))
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Call(e1, floor: 3), Passed(e1, floor: 2), Passed(e1, floor: 3)
+      expect: (e1.floor equals 3) and (e1.state equals Idle)

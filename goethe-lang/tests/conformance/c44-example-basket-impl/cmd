@@ -1,0 +1,2 @@
+# C-44(예제 20): 장바구니 수량을 값을 싣는 구현과 test --impl 로 대조한다. 받은 값은 handle(사건, 인스턴스, amount=…), 내보내는 값은 끝의 {quantity, total} 사전이다(결정 194, 195)
+test w/cart_quantity.goethe --impl w/cart_impl.py --world w/basket.world

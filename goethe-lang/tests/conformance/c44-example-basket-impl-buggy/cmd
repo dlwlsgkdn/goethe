@@ -1,0 +1,2 @@
+# C-44(예제 20): 5개를 넘는 담기를 거절하지 않고 5개로 자르는 구현은 가장 짧은 반례(2개씩 세 번)로 불일치다
+test w/cart_quantity.goethe --impl w/cart_impl_buggy.py --world w/basket.world
