@@ -4718,7 +4718,10 @@ class WritingLessonTest(unittest.TestCase):
             j = slots.plate_job(self.plates["11-7"], {"world": {"text": "\n".join(lines)}}, root)
         self.assertEqual(j["lesson"]["hint"], "7-2")
         self.assertIn("충돌", text_of(j["html"]["prior"]))
-        self.assertNotIn("충돌", text_of(j["html"]["proof"]))
+        proof = text_of(j["html"]["proof"])   # questions 도 원본 진술에서 예시를 먼저 돌려 check 의 충돌로 끝난다(C-44 오류 3)
+        self.assertIn("충돌", proof)
+        self.assertIn("변이를 만들지 않았습니다", proof)
+        self.assertIn("결과: 실패", proof)
         self.assertIn(' chg"', j["html"]["prior"])   # 인쇄 상태와 달라진 줄의 표시
 
     def test_the_cut_note_is_in_one_place(self):

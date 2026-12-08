@@ -29,7 +29,7 @@
 goethe-lang의 C-44에 맞춰 `site/`를 다시 찍었습니다(검사기 패키지의 `numeric.py`, `closure.py`, `evidence.py`, `syntax.py`, `model.py`, `questions.py`, `registry.py`가 바뀌어 엔진 사본이 바뀌고, 치트북의 머리말이 바뀜).
 
 - 연습 4(범위가 질문을 바꿉니다)의 힌트 4-2: goethe-lang의 오류 3을 고쳐 `questions`가 원본 진술에서 어긋나는 예시를 충돌로 끝내게 되자, 재고 B가 0개인 조합에서 그 힌트가 가리키던 출력("사람이 답해야 하는 질문 0개", "이미 답한 변이 10개")이 없어져 빌드의 증명이 그 조합의 판정을 잃었습니다. 힌트의 조건을 충돌 진단(`example-conflict`)으로 바꾸고, 글을 새 출력에 맞게 고쳤습니다. 끝의 두 문장은 승인된 글 그대로입니다. 고친 글은 이 작업의 초안이라 소유자의 승인을 받아 병합하고, `press/test_press.py`의 승인본 해시 `APPROVED_LESSON_SHA`를 그 글에 맞춰 `72107bca0595`에서 `d923bc329b67`로 고쳤습니다. 합격 조건과 다른 힌트, 견본, 전 조합의 기대는 그대로입니다.
-- 도판의 판정 줄(`press/typeset.py`의 `verdict_line`): `questions`가 원본에서 어긋나는 예시로 변이를 만들지 않고 끝나 결과에 `open`이 없으면 "질문 N"을 적지 않습니다. 예전에는 그때도 "질문 0"을 적어, 검사기가 더는 내지 않는 수를 책이 보이고 작업장(판정 줄은 "사람이 답해야 하는 질문 N개" 줄이 있을 때만 그 수를 적음)과 어긋났습니다. 연습 4의 재고 B 0개와 같은 꼴의 견본(도판 11-4, 11-7, 11-8의 다섯)의 판정 줄에서 "질문 0"이 빠집니다(예: "결과: 실패 · 충돌 2"). `press/test_press.py`에 그 시험(`test_a_questions_conflict_has_no_question_count`)을 더했습니다.
+- 도판의 판정 줄(`press/typeset.py`의 `verdict_line`): `questions`가 원본에서 어긋나는 예시로 변이를 만들지 않고 끝나 결과에 `open`이 없으면 "질문 N"을 적지 않습니다. 예전에는 그때도 "질문 0"을 적어, 검사기가 더는 내지 않는 수를 책이 보이고 작업장(판정 줄은 "사람이 답해야 하는 질문 N개" 줄이 있을 때만 그 수를 적음)과 어긋났습니다. 연습 4의 재고 B 0개와 같은 꼴의 견본(도판 11-4, 11-7, 11-8의 다섯)의 판정 줄에서 "질문 0"이 빠집니다(예: "결과: 실패 · 충돌 2"). `press/test_press.py`에 그 시험(`test_a_questions_conflict_has_no_question_count`)을 더했습니다. 같은 까닭으로 `WritingLessonTest.test_two_command_plates_show_each_proof`가 연습 7의 견본 "재고 A 1개"(힌트 7-2)에서 `questions`의 교정지에 "충돌"이 없다고 보던 것을, 그 교정지에 충돌과 "변이를 만들지 않았습니다"가 있다고 보게 고쳤습니다. 앞서 돈 `check`의 교정지(PG-18)를 보는 나머지는 그대로입니다.
 
 ## 문서: goethe-lang/docs/work/claude-code.md
 
