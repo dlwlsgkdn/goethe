@@ -376,7 +376,32 @@ entry("unknown-stock", "error", "오류", "범위 {world} 의 주문 {order} 이
 entry("unknown-order", "error", "오류", "{where}: 범위 {world} 에 없는 주문 {order} 을(를) 가리킵니다", "world-ref",
       "syntax", parts={"log-line": "로그 {no}번째 줄"})
 entry("log-syntax", "error", "오류", "로그 {no}번째 줄을 해석하지 못했습니다: {reason}", "log", "syntax",
-      parts={"not-json": "JSON 이 아닙니다", "missing": "{key} 이(가) 없습니다", "t": "기한을 세려면 t 는 수여야 합니다"})
+      parts={"not-json": "JSON 이 아닙니다", "missing": "{key} 이(가) 없습니다", "t": "기한을 세려면 t 는 수여야 합니다",
+             # C-37 마: 기록 형식 2판의 줄(제안 문서 5절, 결정 125, 136). 정해지지 않은 곳은 가장 좁게 받는다(PR의 남은 질문)
+             "v": "v 는 기록 형식의 판 번호 2 여야 합니다(받은 값: {value})",
+             "extra": "기록 형식 2판의 줄에 없는 키 {keys} 이(가) 있습니다. 키는 v, seq, t, dir, event, args 입니다",
+             "seq": "seq 는 0 이상의 정수여야 합니다",
+             "seq-order": "seq 는 앞 줄의 seq 에 1을 더한 {want} 이어야 합니다(받은 값: {got})",
+             "t-int": "기록 형식 2판의 t 는 0 이상의 정수(초)여야 합니다",
+             "t-order": "t 가 앞 줄의 t {prev} 보다 작습니다",
+             "dir": "dir 은 in 이나 out 이어야 합니다",
+             "event": "event 는 사건의 이름(글)이어야 합니다",
+             "args": "args 는 이름을 열쇠로 하는 사전이어야 합니다",
+             "mixed": "한 로그에 기록 형식 2판의 줄과 옛 꼴의 줄을 섞어 쓰지 않습니다",
+             "grammar": "기록 형식 2판의 로그는 grammar: 2 의 기능에만 씁니다. 옛 꼴의 기능은 옛 꼴의 로그로 대조합니다",
+             "need-v2": "기능 {feature} 은(는) 사건의 값을 읽거나 실으므로 로그를 v, seq, t, dir, event, args 를 가진 "
+                        "기록 형식 2판의 줄로 씁니다",
+             "undeclared": "어휘에 선언하지 않은 받는 사건 {event} 은(는) 기록 형식 2판에서 인스턴스를 읽을 수 없습니다",
+             "in-params": "받는 사건 {event} 의 엔티티 인자가 대상 {subject} 하나가 아니라서 아직 기록 형식 2판으로 읽지 "
+                          "않습니다",
+             "out-params": "내보내는 사건 {event} 의 첫 엔티티 인자가 대상 {subject} 이(가) 아니거나 목록의 항목을 인자로 "
+                           "실어서 아직 기록 형식 2판으로 읽지 않습니다",
+             "args-keys": "사건 {event} 의 args 는 {keys} 을(를) 가져야 합니다(받은 키: {got})",
+             "entity": "사건 {event} 의 {name} 은(는) 인스턴스의 이름(글)이어야 합니다(받은 값: {value})",
+             "value-kind": "사건 {event} 의 {name} 은(는) {kind} 이어야 합니다(받은 값: {value})",
+             "kind-int": "가장 작은 단위로 센 정수",
+             "kind-name": "값의 이름(글)",
+             "value": "받는 사건 {event} 의 {name} 값 {value} 은(는) 범위가 여는 값({allowed})이 아닙니다"})
 entry("ledger-syntax", "error", "오류", "증거 장부 {path} 을(를) 읽지 못했습니다: JSON 이 아닙니다", "log", "syntax")
 # C-06: 엔티티를 어휘에서 읽으면서 생긴 오류. 범위 파일의 값을 어휘의 필드와 견준다.
 entry("world-field", "error", "오류", "세계 파일을 해석하지 못했습니다: {text} ({reason})", "human-file", "syntax",
@@ -648,10 +673,6 @@ entry("row-name", "error", "오류", "{place}: {reason}", "names", "syntax",
                        "사건이 여럿이면 모든 사건이 싣는 값만 씁니다(결정 113)",
              "shadow": "for every 의 변수 {name} 은(는) 이 행에서 이미 묶인 이름(대상이나 받은 사건의 값)입니다. 다른 이름을 "
                        "씁니다"})
-entry("values-not-yet", "error", "오류",
-      "{command}: 기능 {feature} 의 표가 사건의 값을 다룹니다({events}). 사건의 값을 싣는 구현 접점과 로그는 1단계의 "
-      "마(기록 형식 2판)가 들이므로 아직 {command} 로 대조하지 않습니다", "policy", "syntax",
-      parts={"received": "받는 사건의 값을 읽음: {events}", "emitted": "내보내는 사건에 값을 실음: {events}"})
 
 
 # ───────────────────────── 구역: lint (조용히 받던 입력의 경고, G9와 발견 13) ─────────────────────────

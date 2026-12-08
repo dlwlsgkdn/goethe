@@ -229,9 +229,9 @@ class Service:
         # 범위 파일에 적힌 값 그대로다. 적지 않은 필드의 값은 5절의 표를 따른다.
         ...
 
-    def handle(self, event, order_id):
-        # 생애 주기 대상의 인스턴스 하나에 사건 하나를 넣고, 내보낸 사건의 목록을 돌려준다.
-        #   ("OrderConfirmed", "o1")
+    def handle(self, event, order_id, **values):
+        # 생애 주기 대상의 인스턴스 하나에 사건 하나를 넣고, 내보낸 사건의 목록을 돌려준다. 값을 싣는 사건은 그 값이 이름 붙은 인자로 온다(handle("Insert", "m1", coin=500)).
+        #   ("OrderConfirmed", "o1")              값을 싣는 사건은 끝에 {이름: 값}을 붙인다: ("ChangeGiven", "m1", {"amount": 500})
         #   ("StockReserved", "o1", "A", 2)     per line 사건은 항목의 필드 값을 붙인다
         ...
 
@@ -248,7 +248,7 @@ class Service:
 - 가정이나 타이머가 깨진 사건이 들어오면 `if broken`에 적힌 대로 한다. `drop, emit AssumptionAlert`이면 상태를 바꾸지 않고 `("AssumptionAlert", order_id)`를 돌려준다. `drop` 없이 `emit AssumptionAlert`이면 사건을 표대로 처리하고 `("AssumptionAlert", order_id)`를 함께 돌려준다. 한 사건에 걸린 가정과 타이머 여럿이 함께 깨지면 깨진 문장마다의 동작을 모은다. 같은 사건은 깨진 문장들이 그것을 적은 횟수 가운데 가장 큰 만큼 돌려준다(두 가정이 모두 `emit AssumptionAlert`이면 `AssumptionAlert` 하나). 검사기는 이런 사건도 넣어 본다.
 - `handled by`로 넘긴 칸은 검사하지 않는다.
 - 구현은 검사기와 다른 프로세스에서, 임시 폴더를 작업 폴더로 삼아 시간 제한(600초) 안에서 돈다. 구현 파일과 같은 폴더와 `PYTHONPATH`의 모듈은 가져올 수 있다. 작업 폴더에 기대어 파일을 읽지 않는다. 전역 변수에 대조 사이의 상태를 두지 않는다. 대조마다 새 `Service`를 만든다.
-- `handle`과 `observe`가 돌려주는 값은 JSON으로 옮길 수 있는 값(글, 수, 목록, 튜플, 글을 열쇠로 하는 사전)으로 둔다. 검사기는 그 값만 받아 진술과 견준다.
+- `handle`과 `observe`가 돌려주는 값은 JSON으로 옮길 수 있는 값(글, 수, 목록, 튜플, 글을 열쇠로 하는 사전)으로 둔다. 검사기는 그 값만 받아 진술과 견준다. 사건의 값은 수 타입이면 그 타입의 가장 작은 단위로 센 정수로(실수와 예·아니오 값은 수가 아니다), 열거 타입과 예·아니오이면 값의 이름(`"Cash"`, `"yes"`, `"no"`)으로 받고 돌려준다. 받는 사건의 값은 표가 읽지 않는 것까지 모두 들어오고, 검사기는 범위의 `values`나 선언된 전체가 여는 값의 모든 조합을 넣어 본다. 운영 로그(`monitor`)는 같은 사건을 기록 형식 2판의 줄(`{"v": 2, "seq": 7, "t": 30, "dir": "in", "event": "Insert", "args": {"machine": "m1", "coin": 500}}`)로 싣는다.
 - `handle`이나 `observe`가 예외를 내거나 프로세스를 끝내면 그 사건까지의 시나리오가 불일치로 보고된다. 불러오다 예외를 내거나 끝나면 오류(종료 코드 2)다.
 - 위임된 항목에서 무엇을 골랐는지 코드에 주석으로 남기고 보고서에 적는다.
 
@@ -272,7 +272,7 @@ class Service:
 | `식을 해석하지 못했습니다` | `expr-syntax`, `unit-mismatch`, `expr-kind`, `zero-divisor`, `bad-node`, `value-kind`, `not-collection` | 문법 오류. | 5절의 문법으로 고쳐 쓴다. |
 | `… 해석하지 못했습니다`, `칸 수가 맞지 않습니다`, `알 수 없는 절` 따위 | `unknown-section`, `outside-section`, `no-statement-id`, `assumption-form`, `lifecycle-line`, `unknown-ending`, `cell-count`, `within-form`, `within-unit`, `example-form`, `example-trace`, `timer-form`, `feature-header`, `broken-action`, `grammar-form`, `row-form`, `row-update`, `row-emit`, `emitted-none` | 기능 파일이 4절의 형식을 따르지 않는다. | 오류가 가리키는 줄을 4절의 형식으로 고친다. |
 | `세계 파일을 해석하지 못했습니다`, `효과를 해석하지 못했습니다`, `어휘 … 을(를) 찾지 못했습니다` | `world-syntax`, `effect-syntax`, `vocabulary-not-found`, `vocabulary-twice`, `file-encoding`, `define-form`, `entity-form`, `event-form`, `vocabulary-form`, `world-field`, `no-lifecycle-field`, `unknown-list-entity`, `effect-target`, `define-result`, `vocabulary-owner`, `effect-twice`, `type-limit`, `vocab-head`, `vocab-line`, `event-value`, `define-param`, `define-reads`, `define-cycle`, `world-values`, `world-bound`, `values-missing`, `per-line-list` | 사람이 확정한 어휘나 범위 파일을 읽지 못한다. | 확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다. 오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절). |
-| `policy 결정표는 아직 지원하지 않습니다` | `policy-unsupported`, `values-not-yet` | 지원하지 않는 구문을 썼다. | `policy`에는 `none`만 적는다. 결정표가 꼭 필요하면 사람에게 알린다. |
+| `policy 결정표는 아직 지원하지 않습니다` | `policy-unsupported` | 지원하지 않는 구문을 썼다. | `policy`에는 `none`만 적는다. 결정표가 꼭 필요하면 사람에게 알린다. |
 | `알 수 없는 이름`, `어휘에 없는 정의`, `알 수 없는 필드`, `횟수를 추적하지 않는 사건` | `unknown-subject`, `call-args`, `row-name`, `unknown-name`, `unknown-define`, `unknown-field`, `untracked-count`, `bad-collection` | 식이 어휘와 범위에 없는 것을 가리킨다. | 어휘와 범위에 있는 이름으로 고친다. 필요한 정의가 어휘에 없으면 그 정의의 초안을 보고서에 적어 확정을 받는다(2절). |
 | `탐색이 상태 상한 … 에 걸려 끝나지 않았습니다` | `truncated` | 탐색이 끝나지 않아 통과의 근거가 없다. | `--max-states`를 늘려 다시 실행한다. 범위를 줄여야 하면 사람에게 제안한다. |
 | `절 '…' 이(가) 없습니다` | `missing-section` | 있어야 하는 절이 빠졌다. | 절을 더한다. 내용이 없으면 `none`이라고 적는다. |

@@ -1,0 +1,2 @@
+# C-37 마: test --impl 이 받은 사건의 값을 handle(사건, 인스턴스, coin=…)으로 넣고 내보낸 사건의 {amount: …} 를 받음
+test w/vend_table.goethe --impl w/vend_impl.py --world w/vending.world

@@ -1,0 +1,2 @@
+# C-37 마: 기록 형식 2판의 로그. 받은 사건의 값(coin)을 모델에 넣고 내보낸 값(amount)을 견줌. 기한 W1 의 증거를 기록
+monitor w/vend_watch.goethe w/vend_ok.jsonl --world w/vending.world

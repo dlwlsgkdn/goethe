@@ -1,0 +1,2 @@
+# C-37 마: 목록의 항목을 엔티티 인자로 싣는 내보낸 사건(Reserved(order, line))은 아직 2판으로 읽지 않음
+monitor w/pick_table.goethe w/pick_item.jsonl --world w/pantry.world --json

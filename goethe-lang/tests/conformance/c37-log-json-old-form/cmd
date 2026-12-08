@@ -1,0 +1,2 @@
+# C-37 마: 사건의 값을 읽거나 싣는 기능의 옛 꼴 로그는 받지 않음(2판으로 씀)
+monitor w/vend_table.goethe w/vend_old.jsonl --world w/vending.world --json

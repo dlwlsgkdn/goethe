@@ -1,0 +1,418 @@
+# -*- coding: utf-8 -*-
+"""goethe 2 1단계의 마: 기록 형식 2판과 구현 접점(C-37 마).
+
+  cd goethe-lang
+  python3 -m unittest tests.test_c37_log
+
+제안 문서 docs/proposals/goethe-2-core-grammar.md 17.2의 할 일 9를 본다. monitor 가 기록 형식 2판의 줄
+{"v": 2, "seq": …, "t": …, "dir": …, "event": …, "args": {…}} 을 읽고(5절, 결정 125, 136), test --impl 의 접점이 받은
+사건의 값을 구현에 넣고 내보낸 사건의 값을 받는다. 그래서 라가 두었던 values-not-yet 을 거둔다.
+옛 로그 꼴도 그대로 읽는다(옛 꼴을 오류로 올리는 것은 사).
+
+시험 자료는 tests/fixtures/c37/ 의 자판기(vending.goethe, vend_table.goethe, vending.world)와 신호등(light.goethe,
+cycle_table.goethe, light.world), 장보기(pantry.goethe, pick_table.goethe, pantry.world)이고, 이 단위가 더한 로그와 구현은
+tests/fixtures/c37-log/ 에 있다. 출력째로 지키는 것은 적합성 사례 c37-log-* 와 c37-test-impl-* 다.
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+from tests import conformance
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+FIX = os.path.join(HERE, "fixtures", "c37")
+LOG = os.path.join(HERE, "fixtures", "c37-log")
+GRAMMAR1 = conformance.PROTOTYPE      # 옛 꼴의 주문 접수(place_order.goethe, commerce.goethe, small.world)
+
+VEND = {"vending.goethe": "vending.goethe", "vend_table.goethe": "vend_table.goethe", "vending.world": "vending.world"}
+LIGHT = {"light.goethe": "light.goethe", "cycle_table.goethe": "cycle_table.goethe", "light.world": "light.world"}
+PANTRY = {"pantry.goethe": "pantry.goethe", "pick_table.goethe": "pick_table.goethe", "pantry.world": "pantry.world"}
+
+
+def fixture(path):
+    with open(path, encoding="utf-8") as fh:
+        return fh.read()
+
+
+def files(base, **extra):
+    """시험 자료 한 벌(이름 → 내용). base 의 파일은 tests/fixtures/c37/ 에서, extra 의 값은 그대로 둔다."""
+    out = {name: fixture(os.path.join(FIX, src)) for name, src in base.items()}
+    out.update(extra)
+    return out
+
+
+def run(fs, *argv):
+    """파일을 임시 폴더에 두고 검사기의 명령 하나를 돌린다(종료 코드, 표준 출력과 표준 오류)."""
+    d = tempfile.mkdtemp(prefix="goethe-c37-log-")
+    try:
+        for name, t in fs.items():
+            with open(os.path.join(d, name), "w", encoding="utf-8") as fh:
+                fh.write(t)
+        env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8", PYTHONDONTWRITEBYTECODE="1")
+        p = subprocess.run([sys.executable, os.path.join(conformance.PROTOTYPE, "goethe.py")] + list(argv),
+                           cwd=d, capture_output=True, text=True, encoding="utf-8", env=env)
+        return p.returncode, p.stdout + p.stderr
+    finally:
+        shutil.rmtree(d, True)
+
+
+def lines(*recs):
+    """로그의 줄들. 사전은 JSON 한 줄로, 글은 그대로 적는다."""
+    return "".join((r if isinstance(r, str) else json.dumps(r, ensure_ascii=False)) + "\n" for r in recs)
+
+
+def rec(seq, t, d, event, **args):
+    return {"v": 2, "seq": seq, "t": t, "dir": d, "event": event, "args": args}
+
+
+def monitor(fs, feature="vend_table.goethe", world="vending.world", log="x.jsonl"):
+    code, out = run(fs, "monitor", feature, log, "--world", world, "--json")
+    return code, json.loads(out)
+
+
+class Monitor(unittest.TestCase):
+    """monitor 가 기록 형식 2판의 로그를 진술의 모델에 넣는다. 받은 사건의 값은 표가 읽는 만큼 모델에 들어가고,
+    나간 사건의 값은 모델이 내보낸 사건의 값과 견준다."""
+
+    def test_v2_log_passes_and_records_evidence(self):
+        fs = files(VEND, **{"vend_watch.goethe": fixture(os.path.join(LOG, "vend_watch.goethe")),
+                            "x.jsonl": fixture(os.path.join(LOG, "vend_ok.jsonl"))})
+        code, res = monitor(fs, feature="vend_watch.goethe")
+        self.assertEqual(code, 0, res)
+        self.assertEqual((res["received"], res["sent"]), (4, 3))
+        self.assertEqual(res["findings"], [])
+        self.assertEqual(res["evidence"]["statements"], ["W1"])
+
+    def test_violation_names_the_values(self):
+        fs = files(VEND, **{"x.jsonl": fixture(os.path.join(LOG, "vend_bad.jsonl"))})
+        code, res = monitor(fs)
+        self.assertEqual(code, 1, res)
+        messages = " / ".join(f["message"] for f in res["findings"])
+        self.assertIn("ChangeGiven(m1, amount: 1000)", messages)     # 진술에 없는 출력
+        self.assertIn("Insert(m1, coin: 1000)", messages)            # 빠진 출력의 원인 사건
+        self.assertIn("ChangeGiven(m1, amount: 500)", messages)      # 빠진 출력
+        self.assertEqual(sorted(f["code"] for f in res["findings"]), ["missing-output", "unexpected-output"])
+
+    def test_values_the_table_does_not_read_still_match(self):
+        # Refund 는 값을 싣지 않고, Vended 는 값 없이 대상만 싣는다. 값이 있는 사건과 섞여도 짝이 맞는다
+        log = lines(rec(1, 0, "in", "Insert", machine="m1", coin=1000), rec(2, 1, "in", "Refund", machine="m1"),
+                    rec(3, 1, "out", "ChangeGiven", machine="m1", amount=1000))
+        code, res = monitor(files(VEND, **{"x.jsonl": log}))
+        self.assertEqual(code, 0, res)
+        self.assertEqual(res["findings"], [])
+
+    def test_empty_log_of_a_valued_feature_has_no_evidence(self):
+        # 라에서는 values-not-yet(종료 코드 2)이었다. 이제 받으므로 빈 로그는 '증거도 없음'이다
+        code, res = monitor(files(VEND, **{"x.jsonl": ""}))
+        self.assertEqual(code, 0, res)
+        self.assertIsNotNone(res["no_evidence"])
+        self.assertNotIn("values-not-yet", json.dumps(res))
+
+    def test_light_reads_both_forms_alike(self):
+        def result(name):
+            code, res = monitor(files(LIGHT, **{"x.jsonl": fixture(os.path.join(LOG, name))}),
+                                feature="cycle_table.goethe", world="light.world")
+            return code, res["received"], res["sent"], res["findings"]
+        self.assertEqual(result("light_ok.jsonl"), (0, 2, 2, []))
+        self.assertEqual(result("light_old.jsonl"), (0, 2, 2, []))
+
+
+class Syntax(unittest.TestCase):
+    """기록 형식 2판의 꼴. 맞지 않으면 그 줄 번호를 단 log-syntax 이고, 까닭(why)마다 글이 있다. 정해지지 않은 곳은 가장 좁게
+    받는다(PR의 남은 질문)."""
+
+    def why(self, log, base=VEND, **kw):
+        code, res = monitor(files(base, **{"x.jsonl": log}), **kw)
+        self.assertEqual(code, 2, res)
+        err = res["errors"][0]
+        return err["code"], err["params"].get("why"), err["location"]["line"], err["message"]
+
+    def test_version(self):
+        self.assertEqual(self.why(lines(dict(rec(1, 0, "in", "Refund", machine="m1"), v=3)))[1], "v")
+        self.assertEqual(self.why(lines(dict(rec(1, 0, "in", "Refund", machine="m1"), v=True)))[1], "v")
+        self.assertEqual(self.why(lines(dict(rec(1, 0, "in", "Refund", machine="m1"), v="2")))[1], "v")
+
+    def test_keys(self):
+        r = rec(1, 0, "in", "Refund", machine="m1")
+        del r["seq"]
+        self.assertEqual(self.why(lines(r))[:2], ("log-syntax", "missing"))
+        self.assertEqual(self.why(lines(dict(rec(1, 0, "in", "Refund", machine="m1"), order="m1")))[1], "extra")
+
+    def test_seq(self):
+        self.assertEqual(self.why(lines(rec(-1, 0, "in", "Refund", machine="m1")))[1], "seq")
+        self.assertEqual(self.why(lines(rec(1.0, 0, "in", "Refund", machine="m1")))[1], "seq")
+        got = self.why(lines(rec(1, 0, "in", "Refund", machine="m1"), rec(3, 0, "in", "Refund", machine="m1")))
+        self.assertEqual(got[1:3], ("seq-order", 2))
+
+    def test_time(self):
+        self.assertEqual(self.why(lines(rec(1, 1.5, "in", "Refund", machine="m1")))[1], "t-int")
+        self.assertEqual(self.why(lines(rec(1, -1, "in", "Refund", machine="m1")))[1], "t-int")
+        got = self.why(lines(rec(1, 5, "in", "Refund", machine="m1"), rec(2, 3, "in", "Refund", machine="m1")))
+        self.assertEqual(got[1:3], ("t-order", 2))
+
+    def test_direction_event_and_args(self):
+        self.assertEqual(self.why(lines(rec(1, 0, "IN", "Refund", machine="m1")))[1], "dir")
+        self.assertEqual(self.why(lines(rec(1, 0, "in", 5, machine="m1")))[1], "event")
+        self.assertEqual(self.why(lines(dict(rec(1, 0, "in", "Refund"), args=["m1"])))[1], "args")
+
+    def test_forms_are_not_mixed(self):
+        old = '{"t": 0, "dir": "in", "event": "Tick", "light": "l1"}'
+        new = rec(2, 0, "in", "Tick", light="l1")
+        for log in (lines(old, new), lines(new, old)):
+            got = self.why(log, base=LIGHT, feature="cycle_table.goethe", world="light.world")
+            self.assertEqual(got[1:3], ("mixed", 2))
+
+    def test_old_form_is_refused_for_a_valued_feature(self):
+        code, why, line, message = self.why(fixture(os.path.join(LOG, "vend_old.jsonl")))
+        self.assertEqual((code, why, line), ("log-syntax", "need-v2", 1))
+        self.assertIn("기록 형식 2판", message)
+
+    def test_v2_needs_a_grammar_2_feature(self):
+        fs = {"place_order.goethe": fixture(os.path.join(GRAMMAR1, "place_order.goethe")),
+              "commerce.goethe": fixture(os.path.join(GRAMMAR1, "commerce.goethe")),
+              "small.world": fixture(os.path.join(GRAMMAR1, "small.world")),
+              "x.jsonl": lines(rec(1, 0, "in", "PlaceOrder", order="o1"))}
+        code, res = monitor(fs, feature="place_order.goethe", world="small.world")
+        self.assertEqual(code, 2, res)
+        self.assertEqual(res["errors"][0]["params"]["why"], "grammar")
+
+    def test_received_events(self):
+        self.assertEqual(self.why(lines(rec(1, 0, "in", "Kick", machine="m1")))[1], "undeclared")
+        self.assertEqual(self.why(lines(rec(1, 0, "in", "Insert", machine="m1")))[1], "args-keys")
+        self.assertEqual(self.why(lines(rec(1, 0, "in", "Insert", machine="m1", coin=500, note="x")))[1], "args-keys")
+        self.assertEqual(self.why(lines(rec(1, 0, "in", "Refund", machine=5)))[1], "entity")
+        self.assertEqual(self.why(lines(rec(1, 0, "in", "Refund", machine="m9")))[:2], ("unknown-order", None))
+
+    def test_received_values(self):
+        for coin in ("500", True, 500.0, None):
+            self.assertEqual(self.why(lines(rec(1, 0, "in", "Insert", machine="m1", coin=coin)))[1], "value-kind", coin)
+        code, why, line, message = self.why(fixture(os.path.join(LOG, "vend_coin.jsonl")))
+        self.assertEqual((why, line), ("value", 2))
+        self.assertIn("100, 500, 1000", message)
+
+    def test_sent_events(self):
+        log = [rec(1, 0, "in", "Insert", machine="m1", coin=1000), rec(2, 0, "in", "Insert", machine="m1", coin=1000)]
+        self.assertEqual(self.why(lines(*log, rec(3, 0, "out", "ChangeGiven", machine="m1")))[1:3], ("args-keys", 3))
+        for amount in (1.5, True, "500"):
+            got = self.why(lines(*log, rec(3, 0, "out", "ChangeGiven", machine="m1", amount=amount)))
+            self.assertEqual(got[1:3], ("value-kind", 3), amount)
+        self.assertEqual(self.why(lines(*log, rec(3, 0, "out", "Vended", machine=["m1"])))[1:3], ("entity", 3))
+
+    def test_item_argument_is_not_read_yet(self):
+        got = self.why(fixture(os.path.join(LOG, "pick_item.jsonl")), base=PANTRY, feature="pick_table.goethe",
+                       world="pantry.world")
+        self.assertEqual(got[1:3], ("out-params", 2))
+        self.assertIn("Reserved", got[3])
+
+    def test_sent_event_outside_the_vocabulary_is_unexpected(self):
+        # 어휘에 없는 사건을 내보낸 것은 옛 꼴처럼 '진술에 없는 출력'이다(받는 사건은 인스턴스를 읽을 수 없어 오류)
+        log = lines(rec(1, 0, "out", "Beep", machine="m1", loud="yes"))
+        code, res = monitor(files(VEND, **{"x.jsonl": log}))
+        self.assertEqual(code, 1, res)
+        self.assertIn("Beep(machine: m1, loud: yes)", res["findings"][0]["message"])
+
+
+IMPL = """
+PRICE = 1500
+
+
+class Service:
+    def __init__(self, world):
+        self.state = {m: "Idle" for m in world["entities"]["Machine"]}
+        self.credit = {m: 0 for m in world["entities"]["Machine"]}
+        self.seen = []
+
+    def handle(self, event, machine, **values):
+        self.seen.append(sorted(values.items()))
+        if event == "Insert":
+            total = self.credit[machine] + values["coin"]
+            if total < PRICE:
+                self.state[machine], self.credit[machine] = "Collecting", total
+                return []
+            self.state[machine], self.credit[machine] = "Idle", 0
+            return [("Vended", machine), ("ChangeGiven", machine, {"amount": total - PRICE})]
+        if event == "Refund" and self.state[machine] == "Collecting" and REFUND:
+            amount = self.credit[machine]
+            self.state[machine], self.credit[machine] = "Idle", 0
+            return [("ChangeGiven", machine, {"amount": amount})]
+        return []
+
+    def observe(self):
+        return {"Machine.state": dict(self.state), "Machine.credit": dict(self.credit)}
+"""
+
+
+def test_impl(fs, impl, feature="vend_table.goethe", world="vending.world"):
+    fs = dict(fs, **{"impl.py": impl})
+    code, out = run(fs, "test", feature, "--impl", "impl.py", "--world", world, "--json")
+    return code, json.loads(out)
+
+
+class Implementation(unittest.TestCase):
+    """test --impl 이 받은 사건의 값을 이름 붙은 인자로 넣고(handle(사건, 인스턴스, 이름=값)), 값을 싣는 사건은 끝의
+    {이름: 값} 사전으로 받는다. 값을 싣지 않는 사건은 예전처럼 handle(사건, 인스턴스)로 부른다."""
+
+    def test_values_go_in_and_come_out(self):
+        code, res = test_impl(files(VEND), fixture(os.path.join(LOG, "vend_impl.py")))
+        self.assertEqual(code, 0, res)
+        self.assertIsNone(res["mismatch"])
+        self.assertNotIn("values-not-yet", json.dumps(res))
+
+    def test_every_value_of_a_read_value_is_tried(self):
+        code, res = test_impl(files(VEND), fixture(os.path.join(LOG, "vend_impl_coin.py")))
+        self.assertEqual(code, 1, res)
+        self.assertEqual(res["mismatch"]["trace"], [["Insert", "m1", {"coin": 100}]])
+
+    def test_sent_values_need_their_names(self):
+        code, res = test_impl(files(VEND), fixture(os.path.join(LOG, "vend_impl_plain.py")))
+        self.assertEqual(code, 1, res)
+        p = res["mismatch"]["params"]
+        self.assertIn("ChangeGiven(m1, amount: ", p["expected"])
+        self.assertRegex(p["actual"], r"ChangeGiven\(m1, \d+\)")
+
+    def test_values_the_table_does_not_read_are_tried_too(self):
+        # Refund 에 표가 읽지 않는 예·아니오 값 all 을 더한다. all 이 no 일 때 다르게 하는 구현을 잡는다
+        fs = files(VEND)
+        fs["vending.goethe"] = fs["vending.goethe"].replace("event Refund(machine)", "event Refund(machine, all: yes or no)")
+        code, res = test_impl(fs, IMPL.replace("REFUND", 'values["all"] == "yes"'))
+        self.assertEqual(code, 1, res)
+        self.assertEqual(res["mismatch"]["trace"][-1], ["Refund", "m1", {"all": "no"}])
+        code, res = test_impl(fs, IMPL.replace("REFUND", 'values["all"] in ("yes", "no")'))
+        self.assertEqual(code, 0, res)
+
+    def test_values_are_named_in_the_mismatch(self):
+        code, out = run(dict(files(VEND), **{"impl.py": fixture(os.path.join(LOG, "vend_impl_coin.py"))}),
+                        "test", "vend_table.goethe", "--impl", "impl.py", "--world", "vending.world")
+        self.assertEqual(code, 1, out)
+        self.assertIn("시나리오          : Insert(m1, coin: 100)", out)
+
+    def test_an_implementation_without_values_raises(self):
+        # 옛 접점(handle(사건, 인스턴스))만 둔 구현은 값을 싣는 사건에서 예외를 내고, 그 시나리오가 불일치다
+        impl = IMPL.replace("REFUND", "True").replace("def handle(self, event, machine, **values):",
+                                                      "def handle(self, event, machine):\n        values = {}")
+        code, res = test_impl(files(VEND), impl)
+        self.assertEqual(code, 1, res)
+        self.assertEqual(res["mismatch"]["trace"], [["Insert", "m1", {"coin": 100}]])
+        self.assertIn("TypeError", res["mismatch"]["params"]["actual"])
+
+    def test_floats_never_pass_for_numbers(self):
+        # 0.0 == 0 이지만 수는 가장 작은 단위로 센 정수다(결정 125). 실수로 실은 값은 어긋남이다
+        impl = IMPL.replace("REFUND", "True").replace('{"amount": total - PRICE}', '{"amount": float(total - PRICE)}')
+        code, res = test_impl(files(VEND), impl)
+        self.assertEqual(code, 1, res)
+        self.assertTrue(res["mismatch"]["params"]["actual"].startswith("emits "), res)
+        self.assertIn("amount: 0.0", res["mismatch"]["params"]["actual"])
+
+    def test_bools_never_pass_for_numbers(self):
+        # True == 1 이지만 예·아니오 값은 수가 아니다. 구현의 출력을 진술의 사건과 견줄 꼴로 바꾸는 곳을 바로 본다
+        sys.path.insert(0, conformance.PROTOTYPE)
+        from goethe_lang.impl import emitted
+        from goethe_lang.ir import NV
+        decl = {"ChangeGiven": [("amount", "number")], "Lit": [("on", "word")]}
+        want = ("ChangeGiven", "m1", NV("amount", 1))
+        self.assertEqual(emitted([["ChangeGiven", "m1", {"amount": 1}]], decl), [want])
+        self.assertNotEqual(emitted([["ChangeGiven", "m1", {"amount": True}]], decl), [want])
+        self.assertNotEqual(emitted([["ChangeGiven", "m1", ["amount", 1]]], decl), [want])   # 짝의 목록은 사전이 아니다
+        self.assertNotEqual(emitted([["ChangeGiven", "m1", 1]], decl), [want])
+        self.assertEqual(emitted([["Lit", "m1", {"on": "yes"}]], decl), [("Lit", "m1", NV("on", "yes"))])
+        self.assertNotEqual(emitted([["Lit", "m1", {"on": True}]], decl), [("Lit", "m1", NV("on", "yes"))])
+
+
+BOUND = os.path.join(HERE, "fixtures", "c42", "bound", "bound.world")
+
+
+def bound_files(log):
+    """결정 188 의 시험 자료: bound Machine.credit 1000 의 범위와, Insert 마다 credit 에 500 을 더하는 VendBound."""
+    return {"purse.goethe": fixture(os.path.join(LOG, "purse.goethe")),
+            "vend_bound.goethe": fixture(os.path.join(LOG, "vend_bound.goethe")),
+            "bound.world": fixture(BOUND), "x.jsonl": log}
+
+
+def inserts(n, last="CreditAdded", old=False):
+    """Insert 와 그 CreditAdded 를 n 번. 셋째 걸음부터 credit 이 bound 1000 을 넘는다. last 가 None 이면 마지막 출력을 뺀다."""
+    out = []
+    for i in range(n):
+        for d, e in (("in", "Insert"), ("out", "CreditAdded" if i < n - 1 else last)):
+            if e is None:
+                continue
+            seq = len(out) + 1
+            out.append({"t": i * 20, "dir": d, "event": e, "machine": "m1"} if old
+                       else rec(seq, i * 20, d, e, machine="m1"))
+    return lines(*out)
+
+
+def run_many(fs, *cmds):
+    """한 임시 폴더에서 명령을 차례로 돌리고 마지막 명령의 (종료 코드, 출력)을 돌려준다."""
+    d = tempfile.mkdtemp(prefix="goethe-c37-log-")
+    try:
+        for name, t in fs.items():
+            with open(os.path.join(d, name), "w", encoding="utf-8") as fh:
+                fh.write(t)
+        env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8", PYTHONDONTWRITEBYTECODE="1")
+        for argv in cmds:
+            p = subprocess.run([sys.executable, os.path.join(conformance.PROTOTYPE, "goethe.py")] + list(argv),
+                               cwd=d, capture_output=True, text=True, encoding="utf-8", env=env)
+        return p.returncode, p.stdout + p.stderr
+    finally:
+        shutil.rmtree(d, True)
+
+
+class BeyondBound(unittest.TestCase):
+    """결정 188: monitor 는 범위의 bound 를 넘은 로그를 끊지 않고 끝까지 대조하고, 상태가 bound 를 넘은 받은 사건의 수를
+    출력과 audit 에 적는다. bound 를 넘지 않은 로그의 출력은 예전과 같다."""
+
+    def watch(self, log, json_out=True):
+        argv = ["monitor", "vend_bound.goethe", "x.jsonl", "--world", "bound.world"] + (["--json"] if json_out else [])
+        code, out = run(bound_files(log), *argv)
+        return code, (json.loads(out) if json_out else out)
+
+    def test_steps_beyond_the_bound_are_counted(self):
+        code, res = self.watch(inserts(4))      # credit 500, 1000, 1500, 2000: 셋째와 넷째 걸음이 넘음
+        self.assertEqual(code, 0, res)
+        self.assertEqual((res["received"], res["beyond_bound"]), (4, 2))
+        self.assertEqual(res["evidence"]["statements"], ["W1"])
+        code, out = self.watch(inserts(4), json_out=False)
+        self.assertEqual(out.splitlines()[2], "  bound 를 넘은 걸음 2개를 진술과 대조함", out)
+        self.assertEqual(out.count("bound 를 넘은"), 1, out)
+
+    def test_logs_within_the_bound_are_unchanged(self):
+        code, res = self.watch(inserts(2))
+        self.assertEqual(code, 0, res)
+        self.assertNotIn("beyond_bound", res)
+        code, out = self.watch(inserts(2), json_out=False)
+        self.assertNotIn("bound 를 넘은", out)
+
+    def test_the_log_is_not_cut_at_the_bound(self):
+        # 넷째 걸음의 출력이 빠진 것은 bound 를 넘은 뒤의 일이어도 위반이다. 넘은 걸음도 그대로 센다
+        code, res = self.watch(inserts(4, last=None))
+        self.assertEqual(code, 1, res)
+        self.assertEqual([f["code"] for f in res["findings"]], ["missing-output"])
+        self.assertEqual(res["beyond_bound"], 2)
+
+    def test_old_form_logs_are_counted_too(self):
+        code, res = self.watch(inserts(4, old=True))
+        self.assertEqual((code, res["beyond_bound"]), (0, 2), res)
+
+    def test_grammar_1_logs_have_no_bound(self):
+        code, res = monitor({}, feature=os.path.join(GRAMMAR1, "place_order.goethe"),
+                            world=os.path.join(GRAMMAR1, "small.world"), log=os.path.join(GRAMMAR1, "log_ok.jsonl"))
+        self.assertEqual(code, 0, res)
+        self.assertNotIn("beyond_bound", res)
+
+    def test_audit_lists_the_steps_beyond_the_bound(self):
+        base = ["vend_bound.goethe", "--world", "bound.world"]
+        cmds = (["check"] + base, ["monitor", "vend_bound.goethe", "x.jsonl", "--world", "bound.world"])
+        code, out = run_many(bound_files(inserts(4)), *cmds, ["audit"] + base + ["--json"])
+        self.assertEqual(json.loads(out)["reliance"]["log_edges"], [{"log": "x.jsonl", "count": 2}], out)
+        code, out = run_many(bound_files(inserts(4)), *cmds, ["audit"] + base)
+        self.assertIn("            x.jsonl: bound 를 넘은 걸음 2개를 진술과 대조함\n", out)
+        code, out = run_many(bound_files(inserts(2)), *cmds, ["audit"] + base + ["--json"])
+        self.assertNotIn("log_edges", json.loads(out)["reliance"])
+
+
+if __name__ == "__main__":
+    unittest.main()

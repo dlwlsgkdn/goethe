@@ -195,6 +195,8 @@ $ python3 goethe.py diff place_order.goethe place_order_v2.goethe
 
 프로토타입은 구현을 별도 프로세스(`prototype/goethe_lang/implhost.py`)에서 불러 그 출력을 JSON 줄로 받지만, 그 프로세스가 불러오는 것은 Python 클래스뿐입니다. [`prototype/order_service.py`](prototype/order_service.py)가 그 접점의 예입니다. 다른 언어의 구현을 붙이려면 같은 세 접점을 그 언어에서 주고받는 어댑터가 필요하며, 아직 만들지 않았습니다.
 
+사건이 값을 실으면(새 꼴의 `event Insert(machine, coin: Coin)`) 구현 대조는 그 값을 이름 붙은 인자로 넣고(`handle("Insert", "m1", coin=500)`), 구현은 값을 싣는 사건을 끝에 `{이름: 값}`을 붙여 돌려줍니다(`("ChangeGiven", "m1", {"amount": 0})`). 수는 그 타입의 가장 작은 단위로 센 정수이고, 열거 값과 예·아니오 값은 이름입니다. 운영 로그는 줄마다 JSON 하나이고, 새 꼴의 기능은 기록 형식 2판 `{"v": 2, "seq": 7, "t": 30, "dir": "in", "event": "Insert", "args": {"machine": "m1", "coin": 500}}`으로 씁니다. `seq`는 줄마다 1씩 늘고, `t`는 초를 센 정수이며 줄지 않고, `args`에는 사건의 엔티티 인자(인스턴스의 이름)와 값을 이름으로 모두 싣습니다. 사건의 값을 읽거나 싣는 기능은 2판의 로그로만 대조합니다. 그렇지 않은 기능은 옛 꼴(`t`, `dir`, `event`와 대상의 소문자 이름을 키로 가진 줄, `prototype/log_ok.jsonl`)도 읽고, 한 로그에 두 꼴을 섞지 않습니다. 범위의 `bound`를 넘은 로그도 끊지 않고 끝까지 대조하고, "bound 를 넘은 걸음 n개를 진술과 대조함"을 `monitor`의 출력과 `audit`에 적습니다(결정 188). 정해지지 않은 곳(목록의 항목을 인자로 싣는 사건 따위)은 아직 읽지 않습니다(`tests/README.md`의 "기록 형식 2판과 구현 접점").
+
 ## 모듈 구성
 
 | 경로 | 역할 |

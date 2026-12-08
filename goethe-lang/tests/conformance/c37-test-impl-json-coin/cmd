@@ -1,0 +1,2 @@
+# C-37 마: coin 의 값을 읽지 않는 구현. 전수 대조가 coin 의 값마다 넣어 보아 coin: 100 에서 어긋남
+test w/vend_table.goethe --impl w/vend_impl_coin.py --world w/vending.world --json

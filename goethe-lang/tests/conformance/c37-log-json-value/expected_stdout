@@ -1,0 +1,76 @@
+{
+  "format": 3,
+  "command": "monitor",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "log-syntax",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "로그 2번째 줄을 해석하지 못했습니다: 받는 사건 Insert 의 coin 값 200 은(는) 범위가 여는 값(100, 500, 1000)이 아닙니다",
+      "who": null,
+      "location": {
+        "file": "w/vend_coin.jsonl",
+        "role": "log",
+        "line": 2,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "no": 2,
+        "reason": "받는 사건 Insert 의 coin 값 200 은(는) 범위가 여는 값(100, 500, 1000)이 아닙니다",
+        "why": "value"
+      },
+      "repairs": {
+        "allowed": [
+          "로그는 줄마다 t, dir, event, order 가 있는 JSON 으로 만든다.",
+          "장부가 깨졌으면 사람에게 알린다. 장부는 도구가 쓰므로 손으로 고치지 않는다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "conditional"
+    }
+  ],
+  "errors": [
+    {
+      "code": "log-syntax",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "로그 2번째 줄을 해석하지 못했습니다: 받는 사건 Insert 의 coin 값 200 은(는) 범위가 여는 값(100, 500, 1000)이 아닙니다",
+      "who": null,
+      "location": {
+        "file": "w/vend_coin.jsonl",
+        "role": "log",
+        "line": 2,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "no": 2,
+        "reason": "받는 사건 Insert 의 coin 값 200 은(는) 범위가 여는 값(100, 500, 1000)이 아닙니다",
+        "why": "value"
+      },
+      "repairs": {
+        "allowed": [
+          "로그는 줄마다 t, dir, event, order 가 있는 JSON 으로 만든다.",
+          "장부가 깨졌으면 사람에게 알린다. 장부는 도구가 쓰므로 손으로 고치지 않는다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "conditional"
+    }
+  ],
+  "warnings": []
+}
