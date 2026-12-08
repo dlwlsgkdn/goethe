@@ -215,7 +215,10 @@ def check_new_form(vocab, feat, world):
             want = ty.unit if ty else None
             env = effect_env(vocab, d, instance_env(vocab, feat), getattr(feat, "new_table", False))
             at = {"file": rel(vocab.path), "role": "vocabulary", "line": getattr(eff["text"], "no", None)}
-            attempt(effect_names, vocab, d, eff["amount"], env, at)
+            # 6칸 행이 'X per line' 으로 내보내면 탐색이 목록의 원소를 이름 line 으로 묶는다(core.LINE, expand_emit).
+            # 효과의 대상처럼 양에도 쓸 수 있으므로 그 이름은 받는다(고치기 전처럼 탐색이 셀 때 본다)
+            names_env = env if getattr(feat, "new_table", False) else dict(env, line=None)
+            attempt(effect_names, vocab, d, eff["amount"], names_env, at)
             attempt(Units(vocab, at).store, eff["amount"], env, want, f"{eff['kind']}.{eff['field']}")
     return errors
 
