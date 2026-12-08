@@ -3225,7 +3225,7 @@ goethe-playground의 책과 치트북의 원고를 goethe 2로 고치는 일은 
 - 버린 대안: `bound`를 넘은 걸음에서 로그의 대조를 끊는 것(탐색과 `test`처럼). 끊지 않되 아무 말이 없는 고치기 전의 꼴.
 - 확인 방법: `prototype/goethe_lang/monitor.py`의 `run_monitor`(`beyond`), `beyond_line`, `print_monitor`, `prototype/goethe_lang/evidence.py`의 `rerun`, `reliance`, `print_reliance`. `tests/test_c37_log.py`의 `BeyondBound`. 적합성 사례 `c37-log-bound`, `c37-log-json-bound`, `c37-log-audit-bound`.
 - 다시 열 조건: 3을 다시 볼 때. [결정 138](#d138)을 4단계 전에 발견 28과 함께 다시 볼 때 함께 본다.
-- 대체 관계: [결정 138](#d138)과 [결정 163](#d163)이 끊는 자리를 `monitor`에는 대지 않는다. `--json`에 키 둘(`beyond_bound`, `reliance.log_edges`)을 더했지만 `format`은 올리지 않았다. `format`을 올리는 일은 C-37 사의 몫이다([결정 163](#d163)과 같음). 같은 날 [결정 189](#d189)가 3의 세는 걸음을 지금 그대로 정했다(글의 자리, `--json`의 키, 위반을 본 로그는 그대로 가장 좁은 꼴이다).
+- 대체 관계: [결정 138](#d138)과 [결정 163](#d163)이 끊는 자리를 `monitor`에는 대지 않는다. `--json`에 키 둘(`beyond_bound`, `reliance.log_edges`)을 더했지만 `format`은 올리지 않았다. `format`을 올리는 일은 C-37 사의 몫이다([결정 163](#d163)과 같음). 같은 날 [결정 189](#d189)가 3의 세는 걸음을 지금 그대로 정했다(글의 자리, `--json`의 키, 위반을 본 로그, 새 꼴의 기능의 옛 꼴 로그는 그대로 가장 좁은 꼴이다).
 - 근거 문서: 평가 반복 3바퀴의 보고서(저장소 밖)의 설계 변경 3-4. C-37 마의 PR 본문의 "남은 질문".
 
 ### 2026-12-08에 C-37 마의 남은 질문 일곱을 정한 것
@@ -3251,7 +3251,7 @@ goethe-playground의 책과 치트북의 원고를 goethe 2로 고치는 일은 
 
 1. 머리줄에 `grammar: 2`를 단 새 꼴의 기능에서 받는 사건(`observes`의 `received:`에 적은 사건)은 모두 어휘에 선언한다(`event Insert(machine)`, `event Insert(machine, coin: Coin)`).
 2. 기록 형식 2판의 로그에서 어휘에 선언하지 않은 받는 사건은 `log-syntax`의 `undeclared`(종료 코드 2)다. C-37 마의 동작 그대로다.
-3. 싣는 범위(프로젝트 세션이 정함). `check`가 새 꼴에서 선언하지 않은 받는 사건을 오류로 올리는 것과, 그에 걸리는 시험 자료와 예시를 옮기는 것은 C-37 사가 한다. 걸리는 시험 자료는 `Insert`·`Refund`를 선언하지 않은 어휘 `Wallet`(`tests/fixtures/c37/`의 `wallet*.goethe`·`bad_types.goethe`, `tests/fixtures/c42/`와 `tests/fixtures/c43/answer`의 사본, `tests/test_c42_review_fixes.py`의 `BOUND_VOCAB`)을 쓰는 새 꼴의 기능과, 그것을 쓰는 적합성 사례와 단위 시험(`test_c37_expr.py`, `test_c40_review_fixes.py`, `test_c42_review_fixes.py`, `test_c43_review_fixes.py` 따위)이다. 파일의 글로 훑어 본 것이라 빠진 것이 있을 수 있다. 새 꼴의 예시(`docs/proposals/goethe-2-examples/`)는 받는 사건을 모두 선언하므로 지금 걸리는 것이 없다. 그때까지 `check`와 `test`, 값을 다루지 않는 새 꼴의 기능의 옛 꼴의 로그는 지금처럼 선언하지 않은 받는 사건을 받는다. 그래서 이 결정을 넣으며 검사기의 판정과 출력은 바뀌지 않았다.
+3. 싣는 범위(프로젝트 세션이 정함). `check`가 새 꼴에서 선언하지 않은 받는 사건을 오류로 올리는 것과, 그에 걸리는 시험 자료와 예시를 옮기는 것은 C-37 사가 한다. 걸리는 시험 자료는 `Insert`·`Refund`를 선언하지 않은 어휘 `Wallet`(`tests/fixtures/c37/`의 `wallet*.goethe`·`bad_types.goethe`, `tests/fixtures/c42/`와 `tests/fixtures/c43/answer`의 사본, `tests/test_c42_review_fixes.py`의 `BOUND_VOCAB`)을 쓰는 새 꼴의 기능과, 그것을 쓰는 적합성 사례와 단위 시험(`test_c37_expr.py`, `test_c40_review_fixes.py`, `test_c42_review_fixes.py`, `test_c43_review_fixes.py`, 이 결정의 로그 쪽을 `Wallet`으로 보는 `test_c37_log.py`의 `Syntax.test_received_events` 따위)이다. 파일의 글로 훑어 본 것이라 빠진 것이 있을 수 있다. 새 꼴의 예시(`docs/proposals/goethe-2-examples/`)는 받는 사건을 모두 선언하므로 지금 걸리는 것이 없다. 그때까지 `check`와 `test`, 값을 다루지 않는 새 꼴의 기능의 옛 꼴의 로그는 지금처럼 선언하지 않은 받는 사건을 받는다. 그래서 이 결정을 넣으며 검사기의 판정과 출력은 바뀌지 않았다.
 4. 가장 좁은 꼴로 둔 것. `check`의 판정은 오류다(1). 그 진단의 코드와 글(새 코드인지 기존 코드의 조각인지), 선언한 받는 사건의 엔티티 인자가 대상 하나가 아닐 때(2판의 `in-params`) `check`가 거절할지, 옛 꼴의 기능을 새 꼴로 옮길 때 어휘에 선언이 없는 받는 사건(`prototype/place_order.goethe`가 받는 `Submit` 따위. `prototype/commerce.goethe`는 그 가운데 `Cancel`만 선언함)의 선언을 이전 도구가 기계적으로 더할지 사람에게 넘길지는 정하지 않았다. 셋 다 지금 그대로 두고 그 PR의 "남은 질문"에 권고("사에서")와 함께 적었다.
 
 - 상태: 채택. 날짜: 2026-12-08. 누가: 사용자가 직접 정했다. 그 PR의 권고 (나)와 다르고, 권고 (나)는 거두었다.
