@@ -176,7 +176,7 @@ def value_decls(model):
 
 def named(x, decl):
     """값을 싣는 사건 하나(구현이 돌려준 목록이나 튜플)를 진술의 사건 꼴로. 끝의 사전이 선언한 값을 모두, 그 이름만 싣고
-    수는 정수(예·아니오 값과 실수는 아님), 그 밖(열거, 예·아니오)은 값의 이름(글)이어야 한다. 아니면 None."""
+    수는 정수(예·아니오 값과 실수는 아님), 그 밖(열거, 예·아니오)은 값의 이름(글)이어야 한다(결정 193, 194). 아니면 None."""
     if len(x) < 2 or not isinstance(x[-1], dict) or set(x[-1]) != {n for n, _ in decl}:
         return None
     vals = []

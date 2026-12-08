@@ -131,7 +131,7 @@ class Reader:
         return x
 
     def kind(self, no, evn, decl, x):
-        """값 x 가 그 타입의 꼴인가: 수 타입은 정수(예·아니오 값과 실수는 아님), 그 밖(열거, 예·아니오)은 값의 이름(글)."""
+        """값 x 가 그 타입의 꼴인가: 수 타입은 정수(예·아니오 값과 실수는 아님), 그 밖(열거, 예·아니오)은 값의 이름(글)(결정 193)."""
         if self.numeric(decl["type"]):
             ok, want = integer(x), "kind-int"
         else:
@@ -143,7 +143,8 @@ class Reader:
 
     def received(self, rec, no, world):
         """받은 사건 → (사건, 인스턴스, ((이름, 값), …)). 값은 범위의 values 줄이나 선언된 전체가 여는 값이어야 한다
-        (탐색과 test 가 넣어 보는 값과 같음, 결정 108, 150)."""
+        (탐색과 test 가 넣어 보는 값과 같음, 결정 108, 150). 어휘에 선언하지 않은 받는 사건은 undeclared 다(새 꼴에서는
+        받는 사건을 모두 어휘에 선언한다, 결정 190)."""
         evn, args = rec["event"], rec["args"]
         d = self.v.events.get(evn)
         if d is None:
@@ -251,7 +252,7 @@ def run_monitor(args):
 
     reader, values_needed = Reader(model, lpath), model.valued
     form, prev = None, None     # 로그의 꼴("v2" 나 "v1". 첫 줄이 정하고 섞어 쓰지 않음)과 앞 줄의 (seq, t)
-    beyond = 0      # 상태가 범위의 bound 를 넘은 받은 사건의 수. 끊지 않고 끝까지 대조하고 그 수를 적는다(결정 188)
+    beyond = 0      # 받은 사건을 넣은 뒤의 상태가 범위의 bound 를 넘은 걸음의 수(결정 189). 끊지 않고 끝까지 대조하고 그 수를 적는다(결정 188)
     no = 0
     try:
         need_file("log", args.log)
@@ -265,8 +266,9 @@ def run_monitor(args):
                 elif now != form:
                     raise bad_line(no, log_at(no), "mixed")
                 if now == "v2":
-                    if vocab.grammar != 2:
+                    if vocab.grammar != 2:      # 2판의 줄은 grammar: 2 의 기능에만 쓴다(결정 192)
                         raise bad_line(no, log_at(no), "grammar")
+                    # 첫 seq 는 0 이상의 아무 수이고, 그 뒤는 꼭 1씩 늘며 t 는 줄지 않는다(결정 191)
                     if prev is not None and rec["seq"] != prev[0] + 1:
                         raise bad_line(no, log_at(no), "seq-order", prev=prev[0], got=rec["seq"])
                     if prev is not None and rec["t"] < prev[1]:
