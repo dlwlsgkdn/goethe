@@ -18,6 +18,7 @@ import os
 from fractions import Fraction
 from math import ceil, floor, gcd
 
+from .core import LINE
 from .errors import GoetheError
 from .ir import walk
 from .registry import diag, part
@@ -208,6 +209,10 @@ def check_new_form(vocab, feat, world):
             at = {"file": rel(feat.path), "role": "feature", "section": feat.table, "row": r["id"],
                   "line": r.get("line")}
             attempt(row_stores, vocab, r, at)
+    # 6칸 행이 'X per line' 으로 내보내면 탐색이 목록의 원소를 이름 line 으로 묶는다(core.LINE, expand_emit). 그 사건의
+    # 효과의 양에도 쓸 수 있으므로 그 이름은 받는다(고치기 전처럼 탐색이 셀 때 본다. 결정 202의 1)
+    per_line = set() if getattr(feat, "new_table", False) else {
+        name for r in feat.rows if r.get("form") != 2 for name, per in r.get("emits", []) if per}
     for evn, d in vocab.events.items():
         eff = d["effect"]
         if eff and eff.get("kind"):
@@ -215,9 +220,7 @@ def check_new_form(vocab, feat, world):
             want = ty.unit if ty else None
             env = effect_env(vocab, d, instance_env(vocab, feat), getattr(feat, "new_table", False))
             at = {"file": rel(vocab.path), "role": "vocabulary", "line": getattr(eff["text"], "no", None)}
-            # 6칸 행이 'X per line' 으로 내보내면 탐색이 목록의 원소를 이름 line 으로 묶는다(core.LINE, expand_emit).
-            # 효과의 대상처럼 양에도 쓸 수 있으므로 그 이름은 받는다(고치기 전처럼 탐색이 셀 때 본다)
-            names_env = env if getattr(feat, "new_table", False) else dict(env, line=None)
+            names_env = dict(env, **{LINE: None}) if evn in per_line else env
             attempt(effect_names, vocab, d, eff["amount"], names_env, at)
             attempt(Units(vocab, at).store, eff["amount"], env, want, f"{eff['kind']}.{eff['field']}")
     return errors
