@@ -20,6 +20,7 @@ from tests.test_c42_review_fixes import Copy, DOCS, ORDER, codes, errors, one, r
 
 FIX42 = os.path.join(conformance.GOETHE_LANG, "tests", "fixtures", "c42", "yesno")
 FIX44 = os.path.join(conformance.GOETHE_LANG, "tests", "fixtures", "c44")
+FIX37 = os.path.join(conformance.GOETHE_LANG, "tests", "fixtures", "c37")
 EXAMPLES = os.path.join(DOCS, "proposals", "goethe-2-examples")
 VEND = ("vend.goethe", "wallet.goethe", "small.world")
 SEAT = ("book_seat.goethe", "seats.goethe", "seats.world")
@@ -43,9 +44,10 @@ class DefineYesTest(unittest.TestCase):
                 .edit("vend.goethe", I8, "  I8  for every machine in machines: on2(machine: machine)\n"))
 
     def test_bare_no_and_yes(self):
-        for word in ("no", "yes"):
-            with self.subTest(word=word):
-                d = one(self, self.copy(word).check("vend.goethe"), "expr-kind")
+        """근거를 붙인 값(no since I1)도 그 값으로 본다(독립 검토가 찾은 것)."""
+        for body, word in (("no", "no"), ("yes", "yes"), ("no since I1", "no")):
+            with self.subTest(body=body):
+                d = one(self, self.copy(body).check("vend.goethe"), "expr-kind")
                 self.assertIn(f"{word} 은(는) 조건이 아닙니다", d["message"])
                 self.assertEqual(d["location"]["line"], 38)
 
@@ -162,6 +164,19 @@ class GuardPairsTest(unittest.TestCase):
                 res = self.pairs().edit("vend.goethe", old, new).check("vend.goethe")
                 self.assertIn("guard-pair", codes(res), res["diagnostics"])
 
+    def test_a_row_without_a_condition_is_not_a_pair(self):
+        """조건이 없는 행(any)과 짝을 지어 보아도 내부 오류 없이 고치기 전처럼 guard-pair 다(독립 검토가 찾은 것)."""
+        row1 = "| (order.picked + (sum of line.quantity for line in order.lines)) at most 9       |"
+        row2 = "| not ((order.picked + (sum of line.quantity for line in order.lines)) at most 9) |"
+        for rows in ((row2,), (row1, row2)):
+            with self.subTest(rows=len(rows)):
+                c = Copy(self, ("pick_table.goethe", "pantry.goethe", "pantry.world"), FIX37)
+                for row in rows:
+                    c.edit("pick_table.goethe", row, "| any |")
+                res = c.check("pick_table.goethe", "--world", "pantry.world")
+                self.assertIn("guard-pair", codes(res), res["diagnostics"])
+                self.assertNotIn("internal-error", codes(res))
+
     def test_old_form_is_unchanged(self):
         c = Copy(self, ORDER).edit(
             "place_order.goethe",
@@ -226,7 +241,7 @@ class EffectNamesTest(unittest.TestCase):
         res = c.check("vend.goethe")
         d = one(self, res, "unknown-name")
         self.assertEqual(d["location"]["line"], 30)
-        self.assertNotIn("explore", res)
+        self.assertNotIn("exploration", res)
 
     def test_names_the_effect_may_use(self):
         """사건의 인자, 범위의 인스턴스, 식 안에서 묶은 변수는 받는다(고치기 전과 같음)."""
@@ -240,9 +255,19 @@ class EffectNamesTest(unittest.TestCase):
     def test_old_form_is_unchanged(self):
         """옛 꼴은 그대로 탐색이 셀 때에야 걸린다. 내보내지 않는 사건의 효과는 지나간다."""
         c = Copy(self, ORDER).edit("commerce.goethe", "event Alert(refund)\n",
-                                   "event Alert(refund)\nevent Spare(order)\n  effect: order total increases by bogus\n")
-        res = c.check("place_order.goethe")
+                                   "event Alert(refund)\nevent Spare(order, line)\n"
+                                   "  effect: stock of line.sku reserved increases by bogus\n")
+        passes(self, c.check("place_order.goethe"))
+
+    def test_the_line_of_a_six_column_row(self):
+        """6칸 행이 'X per line' 으로 내보내면 탐색이 목록의 원소를 이름 line 으로 묶으므로, 새 꼴이라도 그 표의 효과의
+        양에 쓴 line 은 받는다(고치기 전처럼 탐색이 셀 때 본다. 독립 검토가 찾은 것)."""
+        c = Copy(self, ("pantry.goethe", "pantry.world"), FIX37)
+        c.write("pick6.goethe", read(os.path.join(FIX44, "per_line", "pick6.goethe")))
+        c.append("pantry.goethe", "\nevent Held(order)\n  effect: stock of line.sku reserved increases by line.quantity\n")
+        res = c.check("pick6.goethe", "--world", "pantry.world")
         self.assertNotIn("unknown-name", codes(res), res["diagnostics"])
+        self.assertIn("exploration", res)
 
 
 class DocsTest(unittest.TestCase):

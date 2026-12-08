@@ -16,8 +16,9 @@ from .syntax import rel
 def other_pair(a, b):
     """G 와 not G 말고 구문만으로 서로 배타적이고 전체를 덮는 새 꼴의 조건 짝(결정 199. 평가 반복 3바퀴의 설계 변경 3-3).
     둘이다: 'X equals yes' 와 'X equals no'(예·아니오 값은 둘뿐이다. 결정 161), 'A equals V' 와 'A is not V'. 짝의 양쪽은
-    글자 그대로 같은 식이어야 한다(차례와 쪽을 바꾼 꼴은 짝으로 보지 않는다. 가장 좁은 꼴)."""
-    if a[0] != "cmp" or b[0] != "cmp" or a[2] != b[2]:
+    글자 그대로 같은 식이어야 한다(차례와 쪽을 바꾼 꼴은 짝으로 보지 않는다. 가장 좁은 꼴). 조건이 없는 행(always, any)의
+    조건은 None 이고 짝이 아니다(guard-pair. 고치기 전처럼)."""
+    if not a or not b or a[0] != "cmp" or b[0] != "cmp" or a[2] != b[2]:
         return False
     if a[1] == b[1] == "equals":
         return {a[3], b[3]} == {("var", "yes"), ("var", "no")}
