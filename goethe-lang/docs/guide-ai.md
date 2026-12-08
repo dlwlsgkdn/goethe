@@ -230,8 +230,7 @@ class Service:
         ...
 
     def handle(self, event, order_id, /, **values):
-        # 생애 주기 대상의 인스턴스 하나에 사건 하나를 넣고, 내보낸 사건의 목록을 돌려준다. 값을 싣는 사건은 그 값이 이름 붙은 인자로 온다(handle("Insert", "m1", coin=500)).
-        # 앞의 인자를 위치로만 받으면(/) 값의 이름이 event, self, order_id와 같아도 받는다. 사건의 값을 읽거나 싣지 않는 기능은 예전처럼 handle(event, order_id)로만 부른다.
+        # 생애 주기 대상의 인스턴스 하나에 사건 하나를 넣고, 내보낸 사건의 목록을 돌려준다. 값을 싣는 사건은 그 값이 이름 붙은 인자로 온다(handle("Insert", "m1", coin=500)). 앞의 인자를 위치로만 받으면(/) 값의 이름이 event, self, order_id와 같아도 받는다. 사건의 값을 읽거나 싣지 않는 기능은 예전처럼 handle(event, order_id)로만 부른다.
         #   ("OrderConfirmed", "o1")              값을 싣는 사건은 끝에 {이름: 값}을 붙인다: ("ChangeGiven", "m1", {"amount": 500})
         #   ("StockReserved", "o1", "A", 2)     per line 사건은 항목의 필드 값을 붙인다
         ...
