@@ -1,0 +1,4 @@
+{"v": 2, "seq": 1, "t": 0, "dir": "in", "event": "Insert", "args": {"machine": "m1"}}
+{"v": 2, "seq": 2, "t": 0, "dir": "out", "event": "CreditAdded", "args": {"machine": "m1"}}
+{"v": 2, "seq": 3, "t": 20, "dir": "in", "event": "Insert", "args": {"machine": "m1"}}
+{"v": 2, "seq": 4, "t": 20, "dir": "out", "event": "CreditAdded", "args": {"machine": "m1"}}

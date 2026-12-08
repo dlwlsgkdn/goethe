@@ -1,0 +1,2 @@
+# C-37 마: 값이 없는 새 꼴 기능(신호등)의 2판 로그. 옛 꼴 로그(c37-log-light-old)와 같은 출력
+monitor w/cycle_table.goethe w/light_ok.jsonl --world w/light.world

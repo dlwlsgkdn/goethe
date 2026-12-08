@@ -1,0 +1,4 @@
+-- C-37 마의 독립 검토의 시험 범위.
+world pw
+  bank b1: name Main
+  machine m1: bank b1

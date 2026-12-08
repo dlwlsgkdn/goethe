@@ -1,0 +1,2 @@
+# C-37 마: 내보내는 값을 이름 없이 자리로 싣는 구현. 값을 싣는 사건은 끝의 {이름: 값} 사전으로 돌려줌
+test w/vend_table.goethe --impl w/vend_impl_plain.py --world w/vending.world

@@ -1,0 +1,2 @@
+# C-37 마: 2판의 로그가 진술과 다른 값(amount: 1000)을 내보냄. 진술에 없는 출력과 빠진 출력에 값을 이름으로 적음
+monitor w/vend_table.goethe w/vend_bad.jsonl --world w/vending.world --json

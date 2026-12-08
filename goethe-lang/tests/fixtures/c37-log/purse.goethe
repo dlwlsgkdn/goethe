@@ -1,0 +1,15 @@
+vocabulary Purse                              owner: human  grammar: 2
+-- C-37 마: 결정 188 의 적합성 사례 c37-log-bound, c37-log-json-bound, c37-log-audit-bound 의 어휘.
+-- C-42 의 Wallet(tests/fixtures/c42/bound)에 받는 사건 Insert 를 선언했다. 2판의 줄은 그 선언으로 인스턴스를 읽는다
+
+type Won    is integer KRW, between 0 and 3000 inclusive, step 100
+
+entity Machine
+  credit : Won (changes)
+  price  : Won
+  state  : one of Idle, Collecting
+
+event Insert(machine)
+
+event CreditAdded(machine)
+  effect: machine credit increases by 500

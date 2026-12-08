@@ -1,0 +1,2 @@
+# C-37 마 결정 188: audit 의 "이 단위가 기대는 것"의 범위의 끝에 다시 대조한 로그가 bound 를 넘은 걸음의 수를 적음. unapproved 라서 종료 코드 1
+audit w/vend_bound.goethe --world w/bound.world

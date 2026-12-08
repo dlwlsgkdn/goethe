@@ -1,0 +1,12 @@
+vocabulary PayV                              owner: human  grammar: 2
+
+-- C-37 마의 독립 검토의 시험 자료. 내보내는 사건이 대상 밖의 엔티티 인자(bank)를 가진다.
+entity Bank
+  name : one of Main, Side
+
+entity Machine
+  state : one of Idle, Collecting
+  bank  : Bank
+
+event Insert(machine)
+event Paid(machine, bank)

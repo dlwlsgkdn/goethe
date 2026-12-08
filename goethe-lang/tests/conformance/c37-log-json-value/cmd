@@ -1,0 +1,2 @@
+# C-37 마: 받은 사건의 값 coin: 200 이 범위의 values 가 여는 값(100, 500, 1000)이 아님
+monitor w/vend_table.goethe w/vend_coin.jsonl --world w/vending.world --json

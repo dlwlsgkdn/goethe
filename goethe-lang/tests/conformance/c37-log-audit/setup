@@ -1,0 +1,2 @@
+check w/vend_watch.goethe --world w/vending.world
+monitor w/vend_watch.goethe w/vend_ok.jsonl --world w/vending.world

@@ -1,0 +1,2 @@
+# C-37 마: 같은 기능의 옛 꼴 로그는 그대로 읽음(옛 꼴을 오류로 올리는 것은 사)
+monitor w/cycle_table.goethe w/light_old.jsonl --world w/light.world

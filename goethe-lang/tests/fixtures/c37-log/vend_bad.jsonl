@@ -1,0 +1,4 @@
+{"v": 2, "seq": 1, "t": 0, "dir": "in", "event": "Insert", "args": {"machine": "m1", "coin": 1000}}
+{"v": 2, "seq": 2, "t": 3, "dir": "in", "event": "Insert", "args": {"machine": "m1", "coin": 1000}}
+{"v": 2, "seq": 3, "t": 3, "dir": "out", "event": "Vended", "args": {"machine": "m1"}}
+{"v": 2, "seq": 4, "t": 3, "dir": "out", "event": "ChangeGiven", "args": {"machine": "m1", "amount": 1000}}

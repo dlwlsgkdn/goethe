@@ -30,7 +30,7 @@ from .ledger import (NO_LEDGER, approval_hash, approval_load, approval_path, app
                      hashes, ledger_load, ledger_path)
 from .lint import load
 from .model import Model
-from .monitor import run_monitor
+from .monitor import beyond_line, run_monitor
 from .registry import diag, part
 from .result import add, failed, finish, new, warn
 from .syntax import declared_whole, rel
@@ -78,7 +78,8 @@ def _test_apart(args, impl, run):
 def rerun(args, entry, items, runs=None):
     """장부에 적힌 실행으로 기계 증거를 다시 만든다.
     (다시 만든 증거 {문장: {종류: {글, …}}}, [(종류, 무효의 이유)], [(로그, 위반 진단들)]) 를 돌려준다.
-    runs(사전)를 주면 다시 만든 tested 의 test 결과를 runs["tested"] 에 둔다(범위의 끝에서 끊은 무작위 실행, 결정 163)."""
+    runs(사전)를 주면 다시 만든 tested 의 test 결과를 runs["tested"] 에 둔다(범위의 끝에서 끊은 무작위 실행, 결정 163).
+    다시 대조한 로그가 bound 를 넘은 걸음을 대조했으면 runs["log_edges"] 에 [{"log", "count"}, …] 로 둔다(결정 188)."""
     claimed = {}
     for sid, got in items.items():
         for k, d in got.items():
@@ -139,6 +140,8 @@ def rerun(args, entry, items, runs=None):
                 continue
             r = _quietly(run_monitor, argparse.Namespace(cmd="monitor", feature=args.feature, world=args.world,
                                                          log=full, json=True))
+            if runs is not None and isinstance(r, dict) and r.get("beyond_bound"):   # 위반을 본 로그도 대조는 했다
+                runs.setdefault("log_edges", []).append({"log": p, "count": r["beyond_bound"]})
             if _ok(r):
                 confirm("monitored", r)
                 continue
@@ -185,9 +188,10 @@ def _void(kind, at, why):
 # 탐색으로 확인, 결정 111)를 적는다. 도달한 값은 다시 만든 checked 증거와 같은 실행(상태 상한)으로 탐색해 센다.
 # 경계와 검사기의 판은 아직 적지 않는다(남은 질문). 옛 꼴의 기능에는 이 절이 없다(결정 140).
 
-def reliance(vocab, feat, world, max_states, tested=None):
+def reliance(vocab, feat, world, max_states, tested=None, log_edges=None):
     """새 꼴의 기능이 기대는 것의 사전. max_states 가 None 이면(다시 만든 checked 증거가 없음) 탐색하지 않는다.
-    tested 는 다시 만든 tested 의 test 결과다. 없으면(다시 만든 tested 증거가 없음) walk_edges 는 None 이다."""
+    tested 는 다시 만든 tested 의 test 결과다. 없으면(다시 만든 tested 증거가 없음) walk_edges 는 None 이다.
+    log_edges 는 다시 대조한 로그 가운데 bound 를 넘은 걸음을 대조한 것이다(결정 188). 있을 때만 키를 둔다."""
     rep = model = None
     if max_states is not None:
         model = Model(vocab, feat, world)
@@ -200,6 +204,8 @@ def reliance(vocab, feat, world, max_states, tested=None):
                               for (k, f), (c, _, _) in sorted(rep["scope_edges"].items())]
     # test 의 무작위 실행이 범위의 끝에서 끊은 수(결정 163). 탐색의 끊은 곳과 따로 센다
     out["walk_edges"] = list(tested.get("scope_edges") or []) if isinstance(tested, dict) else None
+    if log_edges:   # monitor 는 bound 를 넘은 로그도 끊지 않고 대조한다(결정 188). 넘지 않았으면 결과는 예전과 같다
+        out["log_edges"] = list(log_edges)
     for evn in feat.received:     # values 줄이 연 값이거나, 줄이 없으면 선언된 전체(yes or no 와 열거 타입, 결정 150)
         for val in (vocab.events.get(evn) or {}).get("values", []):
             ty = val["type"]
@@ -360,6 +366,7 @@ def print_reliance(rel):
     print_block("축소", [f"bound {b['field']}: up to {b['n']}" for b in rel["bounds"]])
     walked = [f"{e['field']}: bound {e['n']} 을(를) 넘은 걸음에서 test 의 무작위 실행 {e['count']}회를 끊음"
               for e in rel.get("walk_edges") or []]
+    walked += [f"{e['log']}: {beyond_line(e['count'])}" for e in rel.get("log_edges") or []]   # 결정 188
     if rel["explored"]:
         print_block("범위의 끝", [f"{e['field']}: bound {e['n']} 을(를) 넘는 갱신 {e['count']}곳에서 탐색을 끊음"
                          for e in rel["scope_edges"]] + walked)
@@ -519,7 +526,7 @@ def run_audit(args):
         run = entry.get("checked_run") if not stale else None
         max_states = run.get("max_states") if isinstance(run, dict) and "checked" in res["verified"] else None
         try:
-            res["reliance"] = reliance(vocab, feat, world, max_states, runs.get("tested"))
+            res["reliance"] = reliance(vocab, feat, world, max_states, runs.get("tested"), runs.get("log_edges"))
         except GoetheError as e:
             return failed(res, e)
     res["approved"] = approved

@@ -1,0 +1,4 @@
+{"v": 2, "seq": 0, "t": 0, "dir": "in", "event": "Tick", "args": {"light": "l1"}}
+{"v": 2, "seq": 1, "t": 0, "dir": "out", "event": "TurnedGreen", "args": {"light": "l1"}}
+{"v": 2, "seq": 2, "t": 30, "dir": "in", "event": "Tick", "args": {"light": "l1"}}
+{"v": 2, "seq": 3, "t": 30, "dir": "out", "event": "TurnedYellow", "args": {"light": "l1"}}

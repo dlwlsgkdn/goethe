@@ -1,0 +1,4 @@
+tests/fixtures/c42/bound/bound.world w/bound.world
+tests/fixtures/c37-log/purse.goethe w/purse.goethe
+tests/fixtures/c37-log/vend_bound.goethe w/vend_bound.goethe
+tests/fixtures/c37-log/bound_over.jsonl w/bound_over.jsonl

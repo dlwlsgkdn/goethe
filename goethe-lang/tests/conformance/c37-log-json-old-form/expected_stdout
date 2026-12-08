@@ -1,0 +1,76 @@
+{
+  "format": 3,
+  "command": "monitor",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "log-syntax",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "로그 1번째 줄을 해석하지 못했습니다: 기능 Vend 은(는) 사건의 값을 읽거나 실으므로 로그를 v, seq, t, dir, event, args 를 가진 기록 형식 2판의 줄로 씁니다",
+      "who": null,
+      "location": {
+        "file": "w/vend_old.jsonl",
+        "role": "log",
+        "line": 1,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "no": 1,
+        "reason": "기능 Vend 은(는) 사건의 값을 읽거나 실으므로 로그를 v, seq, t, dir, event, args 를 가진 기록 형식 2판의 줄로 씁니다",
+        "why": "need-v2"
+      },
+      "repairs": {
+        "allowed": [
+          "로그는 줄마다 t, dir, event, order 가 있는 JSON 으로 만든다.",
+          "장부가 깨졌으면 사람에게 알린다. 장부는 도구가 쓰므로 손으로 고치지 않는다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "conditional"
+    }
+  ],
+  "errors": [
+    {
+      "code": "log-syntax",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "로그 1번째 줄을 해석하지 못했습니다: 기능 Vend 은(는) 사건의 값을 읽거나 실으므로 로그를 v, seq, t, dir, event, args 를 가진 기록 형식 2판의 줄로 씁니다",
+      "who": null,
+      "location": {
+        "file": "w/vend_old.jsonl",
+        "role": "log",
+        "line": 1,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "no": 1,
+        "reason": "기능 Vend 은(는) 사건의 값을 읽거나 실으므로 로그를 v, seq, t, dir, event, args 를 가진 기록 형식 2판의 줄로 씁니다",
+        "why": "need-v2"
+      },
+      "repairs": {
+        "allowed": [
+          "로그는 줄마다 t, dir, event, order 가 있는 JSON 으로 만든다.",
+          "장부가 깨졌으면 사람에게 알린다. 장부는 도구가 쓰므로 손으로 고치지 않는다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "conditional"
+    }
+  ],
+  "warnings": []
+}

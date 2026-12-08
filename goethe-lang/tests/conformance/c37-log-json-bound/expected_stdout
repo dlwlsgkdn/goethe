@@ -1,0 +1,89 @@
+{
+  "format": 3,
+  "command": "monitor",
+  "exit": 0,
+  "summary": {
+    "result": "pass",
+    "errors": 0,
+    "warnings": 0,
+    "notes": 1
+  },
+  "diagnostics": [
+    {
+      "code": "deadline-undecided",
+      "severity": "note",
+      "label": "참고",
+      "kind": null,
+      "message": "로그가 끝나서 판정하지 못한 기한 1건",
+      "who": null,
+      "location": {
+        "file": "w/bound_over.jsonl",
+        "role": "log",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "n": 1
+      },
+      "repairs": {
+        "allowed": [
+          "그 문장을 시험하는 사건이 든 로그로 다시 실행한다.",
+          "그런 로그가 없으면 증거가 없다고 보고한다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "feature": "VendBound",
+  "log": "bound_over.jsonl",
+  "received": 4,
+  "sent": 4,
+  "findings": [],
+  "undecided": {
+    "code": "deadline-undecided",
+    "severity": "note",
+    "label": "참고",
+    "kind": null,
+    "message": "로그가 끝나서 판정하지 못한 기한 1건",
+    "who": null,
+    "location": {
+      "file": "w/bound_over.jsonl",
+      "role": "log",
+      "line": null,
+      "section": null,
+      "row": null,
+      "statement": null
+    },
+    "trace": null,
+    "params": {
+      "n": 1
+    },
+    "repairs": {
+      "allowed": [
+        "그 문장을 시험하는 사건이 든 로그로 다시 실행한다.",
+        "그런 로그가 없으면 증거가 없다고 보고한다."
+      ],
+      "forbidden": []
+    },
+    "ask_human": "never"
+  },
+  "no_evidence": null,
+  "unexercised": [],
+  "evidence": {
+    "kind": "monitored",
+    "detail": "monitored, bound_over.jsonl",
+    "statements": [
+      "W1"
+    ]
+  },
+  "beyond_bound": 2,
+  "exercised": [
+    "W1"
+  ]
+}

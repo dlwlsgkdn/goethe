@@ -1,0 +1,4 @@
+{"t": 0, "dir": "in", "event": "Tick", "light": "l1"}
+{"t": 0, "dir": "out", "event": "TurnedGreen", "light": "l1"}
+{"t": 30, "dir": "in", "event": "Tick", "light": "l1"}
+{"t": 30, "dir": "out", "event": "TurnedYellow", "light": "l1"}

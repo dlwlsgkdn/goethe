@@ -4,6 +4,8 @@
 도달 가능한 모든 상태에서 모든 사건을 넣어 보고(전수 대조), 무작위 실행을 더한다.
 구현은 Service(world), handle(사건, 인스턴스), observe() 세 접점을 가진 Python 클래스다.
 접점의 꼴은 guide-ai.md 7절에 있다. 주문 접수의 예전 꼴(world["orders"], order_state, reserved)도 받는다.
+값을 싣는 사건(C-37 마)은 handle(사건, 인스턴스, 이름=값, …)으로 넣고, 구현은 그런 사건을 끝에 {이름: 값} 사전을 붙여
+돌려준다. 받은 사건의 값은 표가 읽지 않는 것까지 모두 넣으며, 전수 대조는 그 값의 모든 조합을 넣어 본다.
 
 구현(남이 쓴 코드)은 별도 프로세스(implhost.py)와 임시 폴더에서 시간 제한을 두고 돌린다(작업 문서 §2의 9,
 C-20 비교, 발견 7). 이 프로세스는 구현이 돌려준 출력만 데이터로 받아 진술과 견주므로, 구현이 검사기의 함수를
@@ -27,12 +29,12 @@ from .errors import GoetheError
 from .ledger import file_hash, hashes, ledger_path, ledger_record
 from .explore import exploration_problems, explore
 from .fmt import describe, fmt_em, fmt_trace
+from .ir import NV, NumType, args_of, step_of
 from .lint import check_world_stocks, load
-from .model import Model, safe_step
+from .model import Model, item_entities, safe_step
 from .registry import diag, part
 from .result import add, failed, finish, new, warn
 from .syntax import need_file, rel
-from .table import refuse_values
 
 
 HOST = os.path.join(os.path.dirname(os.path.abspath(__file__)), "implhost.py")
@@ -156,14 +158,53 @@ def frozen(x):
     return x
 
 
-def emitted(got):
+BAD = object()      # 값을 싣는 사건을 정해진 꼴로 돌려주지 않은 출력의 표지. 진술의 어떤 사건과도 같지 않다
+
+
+def value_decls(model):
+    """값을 싣는 사건마다 [(값의 이름, "number" 나 "word")](선언의 차례). 구현의 출력을 진술의 사건과 견줄 때 쓴다.
+    값을 읽거나 싣는 기능(model.valued)만 새 접점으로 견주고, 그 밖의 기능은 예전처럼 돌려준 꼴 그대로 견준다(빈 사전.
+    고치기 전의 검사기가 받던 기능의 판정을 바꾸지 않음, 독립 검토)."""
+    out = {}
+    for evn in getattr(model.vocab, "events", {}) if model.vocab.grammar == 2 and model.valued else ():
+        decl = model.declared(evn)
+        if decl:
+            out[evn] = [(d["name"], "number" if isinstance(model.vocab.types.get(d["type"]), NumType) else "word")
+                        for d in decl]
+    return out
+
+
+def named(x, decl):
+    """값을 싣는 사건 하나(구현이 돌려준 목록이나 튜플)를 진술의 사건 꼴로. 끝의 사전이 선언한 값을 모두, 그 이름만 싣고
+    수는 정수(예·아니오 값과 실수는 아님), 그 밖(열거, 예·아니오)은 값의 이름(글)이어야 한다(결정 193, 194). 아니면 None."""
+    if len(x) < 2 or not isinstance(x[-1], dict) or set(x[-1]) != {n for n, _ in decl}:
+        return None
+    vals = []
+    for n, kind in decl:
+        v = x[-1][n]
+        ok = isinstance(v, int) and not isinstance(v, bool) if kind == "number" else isinstance(v, str)
+        if not ok:
+            return None
+        vals.append(NV(n, v))
+    return tuple(frozen(y) for y in x[:-1]) + tuple(vals)
+
+
+def emitted(got, decls=None):
     """구현이 내보낸 사건들을 진술의 사건(튜플)과 견줄 꼴로. 사건의 값에 목록이나 사전을 실어도 멈추지 않고 어긋남이
     된다(진술의 사건은 싣지 않음). 예전에는 Counter 가 목록을 셀 수 없어 TypeError 로 멈췄다(평가 반복 3바퀴의 멈춤 다).
-    목록이 아닌 사건은 글과 사전이면 예전처럼 글자나 열쇠로 나누고, 수 따위(예전에는 TypeError)는 그 값 하나로 본다."""
+    목록이 아닌 사건은 글과 사전이면 예전처럼 글자나 열쇠로 나누고, 수 따위(예전에는 TypeError)는 그 값 하나로 본다.
+    decls(value_decls) 의 사건, 곧 값을 싣는 사건은 끝의 {이름: 값} 사전을 NV 로 바꾸고, 그 사전의 꼴이 틀리면 어긋남이다
+    (C-37 마). 끝에 사전이 없고 글과 수만 실었으면 돌려준 꼴 그대로다. 진술이 값을 정해 내보내면 어긋나고, 대상만 정해 내보내면(여섯 열의 행,
+    if broken 의 경보) 선언된 인자와 값을 모두 실었을 때 맞는다(same, short. 독립 검토)."""
     out = []
     for x in got:
         if isinstance(x, (list, tuple)):
-            out.append(tuple(frozen(y) for y in x))
+            decl = (decls or {}).get(x[0]) if x and isinstance(x[0], str) else None
+            # 목록이나 튜플을 실은 것은 NV(이름 붙은 튜플)와 같다고 셈될 수 있어 사전이 없어도 어긋남으로 둔다
+            if decl is not None and any(isinstance(y, (list, tuple, dict)) for y in x[1:]):
+                out.append(named(x, decl) or (BAD, frozen(x)))
+            else:
+                out.append(tuple(frozen(y) for y in x))
         elif isinstance(x, (str, dict)):
             out.append(tuple(x))
         else:
@@ -171,13 +212,71 @@ def emitted(got):
     return out
 
 
-def shown(got):
+def shown(got, decls=None):
     """불일치의 글에 적을 구현의 사건들(fmt_ems 의 꼴). 실은 값은 구현이 돌려준 꼴 그대로 적고, 사건의 꼴이 아닌 것(수, 빈
-    목록 따위)은 JSON 으로 적는다(예전에는 빈 목록에서 IndexError)."""
+    목록 따위)은 JSON 으로 적는다(예전에는 빈 목록에서 IndexError). 값을 싣는 사건의 끝 사전은 '이름: 값' 으로 적는다.
+    값은 꼴이 맞으면(수 타입의 정수, 그 밖의 이름) 그대로, 아니면 JSON 으로 적는다(글로 돌려준 수 "0" 과 0 을 가른다,
+    독립 검토)."""
+    def value(decl, k, v):
+        kind = dict(decl).get(k)
+        ok = (isinstance(v, int) and not isinstance(v, bool)) if kind == "number" else \
+            (isinstance(v, str) if kind == "word" else False)
+        return v if ok else json.dumps(v, ensure_ascii=False)
+
     def one(x):
         t = tuple(x) if isinstance(x, (list, tuple, str, dict)) else ()
+        if len(t) > 1 and isinstance(x, (list, tuple)) and isinstance(t[-1], dict) and isinstance(t[0], str) \
+                and t[0] in (decls or {}):
+            t = t[:-1] + tuple(f"{k}: {value(decls[t[0]], k, v)}" for k, v in t[-1].items())
         return fmt_em(t) if t else json.dumps(x, ensure_ascii=False)
     return ", ".join(sorted(one(x) for x in got)) or "nothing"
+
+
+def short(model, g):
+    """구현의 출력 g(emitted 의 꼴)가 어휘에 선언된 사건의 온전한 꼴(사건, 인스턴스, 다른 엔티티의 이름…, NV(이름, 값)…)이고
+    그 꼴이 (사건, 인스턴스)보다 길면 (사건, 인스턴스), 아니면 None. 기록 형식 2판의 줄이 args 의 키와 꼴을 갖추어야
+    (사건, 인스턴스)로도 견주는 것(monitor 의 Reader.sent)과 같다. 선언에 없는 인자나 값을 더 실은 것은 맞지 않는다(독립
+    검토의 두 번째 바퀴). 2판이 아직 읽지 않는 사건(엔티티 인자가 없거나 첫 엔티티 인자가 대상이 아니거나 목록의 항목을 싣는
+    사건. Reader.sent 의 out-params)은 물러서지 않고 진술의 꼴 그대로 견준다(세 번째 바퀴. 가장 좁은 꼴, PR의 남은 질문)."""
+    if not (isinstance(g, tuple) and len(g) > 2 and isinstance(g[0], str)):
+        return None
+    vocab = model.vocab
+    d = (getattr(vocab, "events", None) or {}).get(g[0])
+    if not isinstance(d, dict):
+        return None
+    params, values = d.get("params", []), [x["name"] for x in d.get("values", [])]
+    ents = [vocab.names.lookups.get(p) for p in params]
+    if not params or ents[0] != vocab.subject or set(ents[1:]) & item_entities(vocab):
+        return None
+    if len(g) != 1 + len(params) + len(values):
+        return None
+    names, vals = g[1:1 + len(params)], g[1 + len(params):]
+    if not all(isinstance(e, str) for e in names) or [v.name if isinstance(v, NV) else None for v in vals] != values:
+        return None
+    return g[:2]
+
+
+def same(model, want, got):
+    """구현의 출력(got, emitted 의 꼴)이 진술의 출력(want, Counter)과 같은가. 값을 읽거나 싣는 기능(model.valued)에서는
+    진술이 대상만 정해 내보내는 사건(여섯 열의 행, 결정 113. 모델은 (사건, 인스턴스)만 내보냄)을 구현이 선언된 인자와 값을
+    모두 실어 돌려주어도(short) 사건과 대상으로 견준다. 기록 형식 2판의 로그(monitor)와 같다. 그 밖의 기능은 예전처럼
+    돌려준 꼴 그대로 견준다(독립 검토. 가장 좁은 꼴, PR의 남은 질문)."""
+    if want == Counter(got):
+        return True
+    if not model.valued:
+        return False
+    left, rest = Counter(want), []
+    for g in got:
+        if left[g] > 0:
+            left[g] -= 1
+        else:
+            rest.append(g)
+    for g in rest:
+        s = short(model, g)
+        if s is None or left[s] <= 0:
+            return False
+        left[s] -= 1
+    return not +left
 
 
 def compare(model, r, got, obs, cache=None):
@@ -188,8 +287,13 @@ def compare(model, r, got, obs, cache=None):
         if cache is not None:
             cache[id(r)] = hit   # r 을 함께 두어 id 가 다시 쓰이지 않게 한다
     _, want, (states, dyn) = hit
-    if want != Counter(emitted(got)):
-        return part("test-mismatch", "emits", emits=shown(got))
+    decls = cache.get("decls") if cache is not None else None
+    if decls is None:
+        decls = value_decls(model)
+        if cache is not None:
+            cache["decls"] = decls
+    if not same(model, want, emitted(got, decls)):
+        return part("test-mismatch", "emits", emits=shown(got, decls))
     if not isinstance(obs, dict):
         # 사전이 아닌 observe() 가 예전에 멈추던 때만 불일치로 알린다(평가 반복 3바퀴의 멈춤 다의 이웃): 견줄 것이 있을 때
         # (obs.get 의 AttributeError, obs["order_state"] 의 TypeError)와 in 을 받지 않는 값(수, null, 예·아니오. in 의
@@ -228,9 +332,6 @@ def run_test(args):
         vocab, feat, world, ws = load(args.feature, args.world)
         warn(res, ws)
         check_world_stocks(world)
-        refusal = refuse_values(feat, "test --impl")    # 받는 사건의 값을 싣는 구현 접점은 아직 없다(C-37 라)
-        if refusal is not None:
-            raise refusal
         model = Model(vocab, feat, world, memo={})   # 무작위 실행이 같은 상태를 거듭 지나므로 걸음을 모은다
         rep = explore(model, args.max_states)
     except GoetheError as e:
@@ -337,16 +438,22 @@ class Runner:
         return None, before
 
 
+def wire_step(x):
+    """시나리오의 한 걸음을 구현의 프로세스에 보낼 꼴로: [사건, 인스턴스] 이고, 값이 있으면 셋째에 {이름: 값}."""
+    return [x[0], x[1]] + ([dict(args_of(x))] if args_of(x) else [])
+
+
 def wire(key, chunk):
     """묶음 하나를 구현의 프로세스에 보낼 꼴로."""
     if key == "cases":
-        return [[tr, evn, o] for tr, evn, o, _, _ in chunk]
-    return [[[evn, o] for evn, o, _, _ in w] for w in chunk]
+        return [[[wire_step(x) for x in tr], evn, o] + ([dict(args)] if args else [])
+                for tr, evn, o, _, _, args in chunk]
+    return [[wire_step(step_of(evn, o, args)) for evn, o, _, _, args in w] for w in chunk]
 
 
 def steps_of(key, item):
     """항목 하나가 구현에 넣는 사건열."""
-    return item[0] + [[item[1], item[2]]] if key == "cases" else item
+    return item[0] + [[item[1], item[2]] + item[3:]] if key == "cases" else item
 
 
 def shift(r, base, key):
@@ -354,6 +461,28 @@ def shift(r, base, key):
     if key == "cases":
         return [r[0], r[1], r[2] + base]
     return [[x[0], x[1], x[2] + base] for x in r]
+
+
+def full(model, evn, args):
+    """구현에 넣는 받은 사건의 값: 사건이 선언한 값 모두((이름, 값), …, 선언의 차례). args 에 없는 값(표가 읽지 않아
+    탐색의 시나리오에 없는 값)은 그 값의 모임의 첫 값으로 채운다. 마지막 걸음은 모든 조합을 넣어 본다(compare_all).
+    값을 읽거나 싣지 않는 기능(model.valued 가 아님)은 예전처럼 값을 넣지 않는다(독립 검토)."""
+    if not model.valued:
+        return ()
+    have = dict(args)
+    out = []
+    for d in model.declared(evn):
+        dom = model.domain(d["type"])
+        if d["name"] in have:
+            out.append((d["name"], have[d["name"]]))
+        elif dom:
+            out.append((d["name"], dom[0]))
+    return tuple(out)
+
+
+def names_of(model, evn):
+    """구현에 넣어 볼 받은 사건의 값의 이름들. 값을 읽거나 싣지 않는 기능은 없다(예전처럼 handle(사건, 인스턴스))."""
+    return [d["name"] for d in model.declared(evn)] if model.valued else []
 
 
 def compare_all(args, res, model, rep, feat, vocab, world, run):
@@ -369,9 +498,9 @@ def compare_all(args, res, model, rep, feat, vocab, world, run):
     def broke(tr, fault, died):
         """구현이 시나리오 tr 의 마지막 사건에서 예외를 내거나 프로세스가 끝났다."""
         st = model.initial()
-        for e, oo in tr[:-1]:
-            st = safe_step(model, st, e, oo).st
-        r = safe_step(model, st, tr[-1][0], tr[-1][1])
+        for x in tr[:-1]:
+            st = safe_step(model, st, x[0], x[1], model.own(x[0], args_of(x))).st
+        r = safe_step(model, st, tr[-1][0], tr[-1][1], model.own(tr[-1][0], args_of(tr[-1])))
         if fault is not None:
             what = part("test-mismatch", "raised", exception=fault["exception"], detail=fault["detail"])
         else:
@@ -387,14 +516,19 @@ def compare_all(args, res, model, rep, feat, vocab, world, run):
         n = fault["at"][1] + 1 if fault is not None else (died[2] or len(steps))
         return steps[:n]
 
+    # 받은 사건의 값의 조합(표가 읽지 않는 값까지). 값을 싣지 않는 사건과, 값을 읽거나 싣지 않는 기능은 [()] 하나다
+    combos = {evn: model.inputs(evn, names_of(model, evn)) for evn in feat.received}
     cases = []                                   # 너비 우선 순서라 처음 찾은 반례가 가장 짧다
     for st in rep["order"]:
-        tr = rep["trace"](st)
+        # 구현에는 받은 사건의 값을 모두 넣는다. 탐색의 시나리오가 싣지 않은 값(표가 읽지 않음)은 첫 값으로 채운다
+        tr = [step_of(x[0], x[1], full(model, x[0], args_of(x))) for x in rep["trace"](st)]
         for o in model.order_ids:
             for evn in feat.received:            # 가정을 깨는 사건도 포함한다 (if broken 대조)
-                r = safe_step(model, st, evn, o)
-                if r.kind not in skip:
-                    cases.append((tr, evn, o, st, r))
+                # 받은 사건의 값은 표가 읽지 않는 것까지 모든 조합을 넣는다. 모델에는 표가 읽는 값만 넣는다(C-37 마)
+                for vals in combos[evn]:
+                    r = safe_step(model, st, evn, o, model.own(evn, vals))
+                    if r.kind not in skip:
+                        cases.append((tr, evn, o, st, r, vals))
     exhaustive = len(cases)
     jobs = [("cases", cases[k:k + CHUNK]) for k in range(0, len(cases), CHUNK)]
     if jobs:
@@ -407,10 +541,12 @@ def compare_all(args, res, model, rep, feat, vocab, world, run):
         st, steps = model.initial(), []
         for _ in range(args.length):
             o, evn = rng.choice(model.order_ids), rng.choice(feat.received)
-            r = safe_step(model, st, evn, o)
+            # 값을 싣는 사건만 값을 고른다. 값이 없는 기능의 무작위 실행은 예전과 같은 걸음이다
+            vals = rng.choice(combos[evn]) if combos[evn] and combos[evn] != [()] else ()
+            r = safe_step(model, st, evn, o, model.own(evn, vals))
             if r.kind in skip:
                 continue
-            steps.append((evn, o, st, r))
+            steps.append((evn, o, st, r, vals))
             st = r.st
             if model.bounds and model.beyond(st):
                 # 범위의 끝: bound 를 넘는 걸음까지 견주고 그 뒤로는 걷지 않는다. 탐색이 그 자리에서 끊는 것과 같다
@@ -429,28 +565,28 @@ def compare_all(args, res, model, rep, feat, vocab, world, run):
             run.post(jobs[n_job + 1][0], wire(*jobs[n_job + 1]))   # 이 묶음을 견주는 동안 구현은 다음 묶음을 돈다
         if key == "cases":
             for j, (got, obs, pos) in enumerate(results):
-                tr, evn, o, st, r = chunk[j]
+                tr, evn, o, st, r, vals = chunk[j]
                 what = compare(model, r, got, obs, expected)
                 if what:
                     run.out.append(out[:pos])
-                    return fail(tr + [(evn, o)], st, r, o, what)
+                    return fail(tr + [step_of(evn, o, vals)], st, r, o, what)
         else:
             for j, got_steps in enumerate(results):
                 for n, (got, obs, pos) in enumerate(got_steps):
-                    evn, o, st, r = chunk[j][n]
+                    evn, o, st, r, _ = chunk[j][n]
                     what = compare(model, r, got, obs, expected)
                     if what:
                         run.out.append(out[:pos])
-                        return fail([(e, oo) for e, oo, _, _ in chunk[j][:n + 1]], st, r, o, what)
+                        return fail([step_of(e, oo, a) for e, oo, _, _, a in chunk[j][:n + 1]], st, r, o, what)
         run.out.append(out)
         unstable(died)
         if fault is not None or died is not None:
             i = fault["at"][0] if fault is not None else died[0]
             if key == "cases":
-                tr, evn, o, _, _ = chunk[i]
-                steps = tr + [(evn, o)]
+                tr, evn, o, _, _, vals = chunk[i]
+                steps = tr + [step_of(evn, o, vals)]
             else:
-                steps = [(e, oo) for e, oo, _, _ in chunk[i]]
+                steps = [step_of(e, oo, a) for e, oo, _, _, a in chunk[i]]
             return broke(cut(steps, fault, died), fault, died)
     cases = exhaustive + sum(len(w) for w in walks)
     res.update(states=rep["states"], exhaustive=exhaustive, walks=args.walks, length=args.length,

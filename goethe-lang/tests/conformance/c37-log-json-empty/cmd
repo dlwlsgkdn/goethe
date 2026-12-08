@@ -1,0 +1,2 @@
+# C-37 마: 값을 다루는 기능의 빈 로그. 라에서는 values-not-yet(종료 코드 2)이던 입력이고, 이제 위반도 증거도 없음
+monitor w/vend_table.goethe w/vend_empty.jsonl --world w/vending.world --json

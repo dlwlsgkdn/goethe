@@ -1,0 +1,35 @@
+feature VendNoRead                            uses Vending  grammar: 2
+unapproved
+
+-- C-37 마의 독립 검토의 시험 자료. Insert 는 coin 을 싣지만 표는 그 값을 읽지 않고 값을 싣지도 않는다(값을 다루지 않는 기능).
+
+assumes
+  none
+
+observes
+  received : Insert, Refund
+  emitted  : Vended
+  state    : Machine.state
+
+lifecycle Machine.state                       resting: Idle, Collecting
+  | # | in               | on     | when   | next       | emits    |
+  | 1 | Idle             | Insert | always | Collecting | nothing  |
+  | 2 | Collecting       | Insert | always | Idle       | Vended   |
+  | 3 | Collecting       | Refund | always | Idle       | nothing  |
+  | 4 | Idle             | Refund | ignored |
+  requires checked, tested
+
+always
+  none
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none

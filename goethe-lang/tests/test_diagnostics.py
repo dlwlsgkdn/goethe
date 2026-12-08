@@ -99,8 +99,9 @@ class JsonCasesTest(unittest.TestCase):
                     self.assertEqual(d["ask_human"], e.guide.ask)
                     self.assertEqual(d["repairs"]["allowed"], e.guide.allowed)
                     self.assertEqual([f["id"] for f in d["repairs"]["forbidden"]], e.guide.forbidden)
-                    if d["trace"] is not None:
-                        self.assertTrue(all(len(step) == 2 for step in d["trace"]))
+                    if d["trace"] is not None:   # [사건, 인스턴스], 받은 사건의 값이 있으면 셋째에 {이름: 값}(C-37 라, 마)
+                        self.assertTrue(all(len(step) == 2 or (len(step) == 3 and isinstance(step[2], dict))
+                                            for step in d["trace"]))
 
     def test_demo_commands_have_json_twins(self):
         """데모 아홉 명령의 --json 이 다시 읽힌다(goethe-playground 설계 10절 2단계의 조건 2)."""

@@ -432,30 +432,6 @@ class Reactions(unittest.TestCase):
         self.assertIn("unknown-section", codes(f.errors()))
 
 
-class NotYetCompared(unittest.TestCase):
-    """사건의 값을 싣는 구현 접점과 로그는 1단계의 마가 들인다. 그 전에는 test --impl 과 monitor 가 받는 값을 읽는 기능도,
-    내보내는 사건에 값을 싣는 기능도 받지 않는다(독립 검토 3. 예전에는 내보내는 값만 있는 기능을 받아 대조가 늘 어긋났다)."""
-
-    def refusal(self, which):
-        from goethe_lang.table import refuse_values
-        vocab, feat, world = Files(which).load()
-        return refuse_values(feat, "monitor")
-
-    def test_received_and_emitted_values_are_both_named(self):
-        err = self.refusal("vend")
-        self.assertEqual(err.diagnostics[0].code, "values-not-yet")
-        self.assertIn("Insert(coin)", str(err))
-        self.assertIn("ChangeGiven(amount)", str(err))
-
-    def test_emitted_values_alone_are_refused(self):
-        err = self.refusal("pantry")
-        self.assertIsNotNone(err)
-        self.assertIn("Placed(count)", str(err))
-
-    def test_features_without_values_are_compared(self):
-        self.assertIsNone(self.refusal("light"))
-
-
 class SecondReview(unittest.TestCase):
     """PR을 올리기 전의 둘째 독립 검토(여러 검토자)가 찾은 것."""
 

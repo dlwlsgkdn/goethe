@@ -22,6 +22,8 @@
 case 하나는 새 Service 에 시나리오를 차례로 넣고 마지막 사건의 결과를 낸다. walk 하나는 새 Service 에
 사건을 차례로 넣으며 걸음마다 결과를 낸다. 구현이 예외를 내면 거기서 멈추고 fail 에 그 자리
 {"at": [case 또는 walk 의 차례, 걸음], "exception", "detail"} 를 싣는다.
+값을 싣는 사건(C-37 마)은 걸음이 [사건, 인스턴스, {이름: 값}] 이고 case 의 넷째에 마지막 사건의 {이름: 값} 이 있다.
+그런 사건은 handle(사건, 인스턴스, 이름=값, …)으로 넣고, 값이 없는 사건은 예전처럼 handle(사건, 인스턴스)로 넣는다.
 """
 import os
 import sys
@@ -48,6 +50,13 @@ def _plain(v):
     if isinstance(v, (list, tuple)):
         return [_plain(x) for x in v]
     return v
+
+
+def _handle(svc, step):
+    """걸음 하나([사건, 인스턴스] 이나 [사건, 인스턴스, {이름: 값}])를 구현에 넣는다. 값은 이름 붙은 인자로 넣는다(결정 195)."""
+    if len(step) > 2:
+        return svc.handle(step[0], step[1], **step[2])
+    return svc.handle(step[0], step[1])
 
 
 def main(path):
@@ -96,14 +105,15 @@ def main(path):
         results, fail = [], None
         with contextlib.redirect_stdout(buf):
             if "cases" in msg:
-                for i, (trace, evn, o) in enumerate(msg["cases"]):
+                for i, case in enumerate(msg["cases"]):
+                    trace, last = case[0], case[1:]
                     step = 0
                     try:
                         svc = service(world)
-                        for step, (e, oo) in enumerate(trace):
-                            svc.handle(e, oo)
+                        for step, s in enumerate(trace):
+                            _handle(svc, s)
                         step = len(trace)
-                        got = svc.handle(evn, o)
+                        got = _handle(svc, last)
                         obs = _plain(svc.observe())
                         results.append([list(got), obs, buf.tell()])
                     except BaseException as e:   # noqa: BLE001
@@ -114,8 +124,8 @@ def main(path):
                     out, step = [], 0
                     try:
                         svc = service(world)
-                        for step, (e, oo) in enumerate(walk):
-                            got = svc.handle(e, oo)
+                        for step, s in enumerate(walk):
+                            got = _handle(svc, s)
                             out.append([list(got), _plain(svc.observe()), buf.tell()])
                         results.append(out)
                     except BaseException as e:   # noqa: BLE001

@@ -1,0 +1,2 @@
+# C-37 마: audit 이 2판의 로그를 다시 대조해 monitored 증거를 다시 만듦. unapproved 라서 종료 코드 1
+audit w/vend_watch.goethe --world w/vending.world

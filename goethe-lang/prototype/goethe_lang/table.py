@@ -419,18 +419,3 @@ def parse_trace_item(item):
         args.append((mv.group(1), int(val) if re.match(r"^-?\d+$", val) else val))
     return m.group(1), m.group(2), tuple(args)
 
-
-def refuse_values(feat, command):
-    """표가 받는 사건의 값을 읽거나 내보내는 사건에 값을 싣는 기능은 구현 대조(test --impl)와 감시(monitor)가 아직 받지
-    않는다. 사건의 값을 싣는 구현 접점과 로그는 1단계의 마(기록 형식 2판)가 들인다. 둘 다 아니면 None 이다."""
-    from .syntax import rel
-    got = [f"{e}({', '.join(sorted(names))})" for e, names in sorted(getattr(feat, "reads", {}).items()) if names]
-    sent = sorted({f"{s['event']}({', '.join(a['name'] for a in s['values'])})"
-                   for r in getattr(feat, "rows", []) for s in r.get("sends", []) if s.get("values")})
-    if not got and not sent:
-        return None
-    events = "; ".join(([part("values-not-yet", "received", events=", ".join(got))] if got else [])
-                       + ([part("values-not-yet", "emitted", events=", ".join(sent))] if sent else []))
-    return GoetheError("values-not-yet", {"file": rel(feat.path), "role": "feature",
-                                          "section": getattr(feat, "table", "lifecycle")},
-                       command=command, feature=feat.name, events=events)

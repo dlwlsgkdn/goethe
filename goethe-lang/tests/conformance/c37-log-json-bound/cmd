@@ -1,0 +1,2 @@
+# C-37 마 결정 188: --json 은 bound 를 넘은 걸음이 있을 때만 키 beyond_bound(그 수)를 둠
+monitor w/vend_bound.goethe w/bound_over.jsonl --world w/bound.world --json

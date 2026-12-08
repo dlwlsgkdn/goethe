@@ -188,6 +188,26 @@ def stored_member(ty, what, value):
 Res = namedtuple("Res", "st em row kind info")
 
 
+def valued(feat):
+    """표가 받는 사건의 값을 읽거나 내보내는 사건에 값을 싣는 기능(라의 values-not-yet 이 거절하던 기능). 이런 기능만 새
+    꼴(기록 형식 2판의 로그, 값을 주고받는 구현 접점)으로 대조하고, 그 밖의 기능은 예전 꼴 그대로라 판정이 바뀌지 않는다
+    (C-37 마)."""
+    reads = any(names for names in (getattr(feat, "reads", {}) or {}).values())
+    sends = any(s.get("values") for r in getattr(feat, "rows", []) for s in r.get("sends", []))
+    return reads or sends
+
+
+def item_entities(vocab):
+    """목록 필드의 항목 엔티티들(per line 사건의 항목). 범위에서 이름이 없어(A x 3) 기록 형식 2판의 args 로 아직 가리키지
+    못한다(C-37 마. 가장 좁은 꼴, PR의 남은 질문)."""
+    out = set()
+    for ent in (getattr(vocab, "entities", None) or {}).values():
+        lst = ent.list_field()
+        if lst:
+            out.add(ent.spec(lst)[1])
+    return out
+
+
 class View:
     def __init__(self, model, st):
         self.m, self.st = model, st
@@ -245,6 +265,7 @@ class Model:
         self.where = expr_places(feat)
         # 받는 사건마다 표가 읽는 값의 이름(C-37 라, table.check_rows). 탐색은 이 값만 열린 값마다 가른다
         self.reads = dict(getattr(feat, "reads", {}) or {})
+        self.valued = valued(feat)
         self.by_id = {t.id: t for t in self.core.transitions}
 
     def inputs(self, evn, extra=()):
@@ -255,14 +276,21 @@ class Model:
             return [()]
         decl = {d["name"]: d["type"] for d in self.vocab.events.get(evn, {}).get("values", [])}
         names = [n for n in decl if n in names]       # 선언의 차례
-        doms = []
-        for n in names:
-            ty = decl[n]
-            dom = getattr(self.world, "values", {}).get(ty)
-            if dom is None:
-                dom = declared_whole(ty, self.vocab) or []
-            doms.append([(n, x) for x in dom])
+        doms = [[(n, x) for x in self.domain(decl[n])] for n in names]
         return [tuple(c) for c in product(*doms)]
+
+    def domain(self, ty):
+        """받는 사건의 값의 타입 ty 가 여는 값들: 범위의 values 줄(결정 108)이나 선언된 전체(결정 150). 없으면 빈 목록."""
+        dom = getattr(self.world, "values", {}).get(ty)
+        if dom is None:
+            dom = declared_whole(ty, self.vocab) or []
+        return list(dom)
+
+    def declared(self, evn):
+        """사건 evn 이 싣는 값의 선언들([{"name", "type", …}], 선언의 차례). 새 꼴의 어휘에 선언된 사건만 값을 싣는다."""
+        if self.vocab.grammar != 2:
+            return []
+        return list((self.vocab.events.get(evn) or {}).get("values", []))
 
     def elem_fields(self, kind, list_field):
         """목록 필드의 항목 엔티티의 필드 이름들(선언 순서)."""
