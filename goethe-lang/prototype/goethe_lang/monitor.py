@@ -34,15 +34,16 @@ def shown_deadline(w):
     return f"{w['amount']}{UNIT_KO[w['unit']]}"
 
 
-def read_record(line, no, lpath, key="order"):
+def read_record(line, no, lpath, key="order", valued=False):
     """로그의 한 줄 → (줄, 꼴). 꼴은 "v2"(기록 형식 2판, read_v2)나 "v1"(옛 꼴)이다. 꼴이 맞지 않으면 그 줄 번호를 단
     log-syntax 오류다.
 
     옛 꼴의 인스턴스의 열쇠(key)는 생애 주기 대상의 소문자 이름(document 등)이고, 예전 꼴의 "order" 도 받는다. 읽은
-    인스턴스는 늘 rec["order"] 에 둔다. "v" 키가 있는 줄은 2판으로 읽되, 옛 꼴의 키(t, dir, event 와 인스턴스의 열쇠)를
-    모두 갖춘 줄은 "v" 가 있어도 예전처럼 옛 꼴로 읽는다. 옛 꼴은 다른 키를 보지 않았으므로(대상이 V 이면 열쇠가 "v" 이고,
-    목록 항목의 필드나 덧붙인 키일 수도 있다) 고치기 전의 검사기가 받던 줄의 판정은 바뀌지 않는다(독립 검토. 가장 좁은 꼴,
-    PR의 남은 질문)."""
+    인스턴스는 늘 rec["order"] 에 둔다. "v" 키가 있는 줄은 2판으로 읽되, 사건의 값을 읽거나 싣지 않는 기능(valued 가
+    거짓, 고치기 전의 검사기가 받던 기능)에서 옛 꼴의 키(t, dir, event 와 인스턴스의 열쇠)를 모두 갖춘 줄은 "v" 가 있어도
+    예전처럼 옛 꼴로 읽는다. 옛 꼴은 다른 키를 보지 않았으므로(대상이 V 이면 열쇠가 "v" 이고, 목록 항목의 필드나 덧붙인
+    키일 수도 있다) 고치기 전의 검사기가 받던 줄의 판정은 바뀌지 않는다. 값을 다루는 기능은 2판의 줄만 받으므로 대상의
+    이름이 무엇이든 "v" 가 있는 줄을 2판으로 읽는다(독립 검토. 가장 좁은 꼴, PR의 남은 질문)."""
     at = {"file": lpath, "role": "log", "line": no}
     try:
         rec = json.loads(line)
@@ -50,7 +51,7 @@ def read_record(line, no, lpath, key="order"):
         rec = None
     if not isinstance(rec, dict):
         raise bad_line(no, at, "not-json")
-    old = all(k in rec for k in ("t", "dir", "event")) and (key in rec or "order" in rec)
+    old = not valued and all(k in rec for k in ("t", "dir", "event")) and (key in rec or "order" in rec)
     if "v" in rec and not old:
         return read_v2(rec, no, at), "v2"
     if key in rec:
@@ -262,7 +263,7 @@ def run_monitor(args):
             for no, line in enumerate(fh, 1):
                 if not line.strip():
                     continue
-                rec, now = read_record(line, no, lpath, model.subj_var)
+                rec, now = read_record(line, no, lpath, model.subj_var, model.valued)
                 if form is None:
                     form = now
                 elif now != form:

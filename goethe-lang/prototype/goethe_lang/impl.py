@@ -195,7 +195,7 @@ def emitted(got, decls=None):
     목록이 아닌 사건은 글과 사전이면 예전처럼 글자나 열쇠로 나누고, 수 따위(예전에는 TypeError)는 그 값 하나로 본다.
     decls(value_decls) 의 사건, 곧 값을 싣는 사건은 끝의 {이름: 값} 사전을 NV 로 바꾸고, 그 사전의 꼴이 틀리면 어긋남이다
     (C-37 마). 끝에 사전이 없고 글과 수만 실었으면 돌려준 꼴 그대로다. 진술이 값을 정해 내보내면 어긋나고, 대상만 정해 내보내면(여섯 열의 행,
-    if broken 의 경보) 맞는다(독립 검토)."""
+    if broken 의 경보) 선언된 인자와 값을 모두 실었을 때 맞는다(same, short. 독립 검토)."""
     out = []
     for x in got:
         if isinstance(x, (list, tuple)):
@@ -232,11 +232,30 @@ def shown(got, decls=None):
     return ", ".join(sorted(one(x) for x in got)) or "nothing"
 
 
+def short(model, g):
+    """구현의 출력 g(emitted 의 꼴)가 어휘에 선언된 사건의 온전한 꼴(사건, 인스턴스, 다른 엔티티의 이름…, NV(이름, 값)…)이고
+    그 꼴이 (사건, 인스턴스)보다 길면 (사건, 인스턴스), 아니면 None. 기록 형식 2판의 줄이 args 의 키와 꼴을 갖추어야
+    (사건, 인스턴스)로도 견주는 것(monitor 의 Reader.sent)과 같다. 선언에 없는 인자나 값을 더 실은 것은 맞지 않는다(독립
+    검토의 두 번째 바퀴)."""
+    if not (isinstance(g, tuple) and len(g) > 2 and isinstance(g[0], str)):
+        return None
+    d = (getattr(model.vocab, "events", None) or {}).get(g[0])
+    if not isinstance(d, dict):
+        return None
+    params, values = d.get("params", []), [x["name"] for x in d.get("values", [])]
+    if len(g) != 1 + len(params) + len(values):
+        return None
+    ents, vals = g[1:1 + len(params)], g[1 + len(params):]
+    if not all(isinstance(e, str) for e in ents) or [v.name if isinstance(v, NV) else None for v in vals] != values:
+        return None
+    return g[:2]
+
+
 def same(model, want, got):
     """구현의 출력(got, emitted 의 꼴)이 진술의 출력(want, Counter)과 같은가. 값을 읽거나 싣는 기능(model.valued)에서는
-    진술이 대상만 정해 내보내는 사건(여섯 열의 행, 결정 113. 모델은 (사건, 인스턴스)만 내보냄)을 구현이 다른 인자나 값까지
-    실어 돌려주어도 사건과 대상으로 견준다. 기록 형식 2판의 로그(monitor)와 같다. 그 밖의 기능은 예전처럼 돌려준 꼴
-    그대로 견준다(독립 검토. 가장 좁은 꼴, PR의 남은 질문)."""
+    진술이 대상만 정해 내보내는 사건(여섯 열의 행, 결정 113. 모델은 (사건, 인스턴스)만 내보냄)을 구현이 선언된 인자와 값을
+    모두 실어 돌려주어도(short) 사건과 대상으로 견준다. 기록 형식 2판의 로그(monitor)와 같다. 그 밖의 기능은 예전처럼
+    돌려준 꼴 그대로 견준다(독립 검토. 가장 좁은 꼴, PR의 남은 질문)."""
     if want == Counter(got):
         return True
     if not model.valued:
@@ -248,11 +267,10 @@ def same(model, want, got):
         else:
             rest.append(g)
     for g in rest:
-        short = g[:2] if isinstance(g, tuple) and len(g) > 2 and isinstance(g[0], str) \
-            and g[0] in model.vocab.events else None
-        if short is None or left[short] <= 0:
+        s = short(model, g)
+        if s is None or left[s] <= 0:
             return False
-        left[short] -= 1
+        left[s] -= 1
     return not +left
 
 

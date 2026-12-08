@@ -442,21 +442,40 @@ class SubjectOnlyOutputs(unittest.TestCase):
             '            total')
         self.assertIn("BEEP", impl)
         self.assertIn("A1  Refund", fs["vend_table.goethe"])
-        for beep, code in (('{"loud": "yes"}', 0), ("", 0), ('{"loud": True}', 1)):
+        for beep, code in (('{"loud": "yes"}', 0), ("", 0), ('{"loud": True}', 1), ('"zzz", 42', 1), ('"zzz"', 1)):
             got, res = test_impl(fs, impl.replace("BEEP" if beep else ", BEEP", beep))
             self.assertEqual(got, code, (beep, res))
+        got, res = test_impl(fs, impl.replace("BEEP", '{"loud": True}'))
         self.assertIn("Beep(m1, loud: true)", res["mismatch"]["params"]["actual"])
+
+    def test_implementation_outputs_carry_only_declared_arguments(self):
+        # 7열 행이 내보내는 Vended(machine)는 선언에 다른 인자도 값도 없어 온전한 꼴이 (사건, 인스턴스)다. 구현이 더
+        # 실으면 2판의 줄의 args 의 키가 틀린 것처럼 어긋남이다(독립 검토의 두 번째 바퀴)
+        impl = fixture(os.path.join(LOG, "vend_impl.py"))
+        self.assertIn('("Vended", machine)', impl)
+        for extra in (', "m9", 42', ', {"amount": 999}', ', "zzz"'):
+            code, res = test_impl(files(VEND), impl.replace('("Vended", machine)', '("Vended", machine%s)' % extra))
+            self.assertEqual(code, 1, (extra, res))
+            self.assertIn("Vended(m1, ", res["mismatch"]["params"]["actual"])
 
     def test_implementation_outputs_fall_back_to_the_subject(self):
         sys.path.insert(0, conformance.PROTOTYPE)
         from types import SimpleNamespace
         from goethe_lang.impl import same
         from goethe_lang.ir import NV
-        vocab = SimpleNamespace(events={"CreditAdded": {}, "Paid": {}})
+        vocab = SimpleNamespace(events={"CreditAdded": {"params": ["machine"], "values": [{"name": "amount"}]},
+                                        "Paid": {"params": ["machine", "bank"], "values": []},
+                                        "Vended": {"params": ["machine"], "values": []}})
         model = SimpleNamespace(valued=True, vocab=vocab)
         full = ("CreditAdded", "m1", NV("amount", 5))
         self.assertTrue(same(model, Counter([("CreditAdded", "m1")]), [full]))
         self.assertTrue(same(model, Counter([("Paid", "m1")]), [("Paid", "m1", "b1")]))
+        # 선언된 인자와 값을 모두, 그 꼴로 실은 것만 (사건, 인스턴스)로 견준다
+        self.assertFalse(same(model, Counter([("Vended", "m1")]), [("Vended", "m1", "m9", 42)]))
+        self.assertFalse(same(model, Counter([("Paid", "m1")]), [("Paid", "m1", "b1", "zzz")]))
+        self.assertFalse(same(model, Counter([("Paid", "m1")]), [("Paid", "m1", 7)]))
+        self.assertFalse(same(model, Counter([("CreditAdded", "m1")]), [("CreditAdded", "m1", ("amount", 5))]))
+        self.assertFalse(same(model, Counter([("CreditAdded", "m1")]), [("CreditAdded", "m1", NV("coin", 5))]))
         self.assertTrue(same(model, Counter([full]), [full]))
         self.assertFalse(same(model, Counter([full]), [("CreditAdded", "m1", NV("amount", 6))]))
         self.assertFalse(same(model, Counter([("CreditAdded", "m1")]), [full, full]))
@@ -489,6 +508,21 @@ class OldFormLogs(unittest.TestCase):
             self.assertIn('"v": "d1"', fs[log])
             self.assertEqual(self.result(fs, "approve_doc.goethe", "small.world", log), want)
             self.assertEqual(want[0], code, want)
+
+    def test_a_valued_feature_with_a_subject_named_like_a_key(self):
+        # 사건의 값을 다루는 기능은 2판의 줄만 받으므로, 대상의 소문자 이름이 2판의 키(v, seq, t …)여도 2판으로 읽는다
+        # (독립 검토의 두 번째 바퀴)
+        fs = files(VEND, **{"vend_watch.goethe": fixture(os.path.join(LOG, "vend_watch.goethe")),
+                            "x.jsonl": fixture(os.path.join(LOG, "vend_ok.jsonl"))})
+        want = self.result(fs, "vend_watch.goethe", "vending.world", "x.jsonl")
+        self.assertEqual(want[0], 0, want)
+        for name in ("V", "Seq", "T", "Event"):
+            low = name.lower()
+            got = {f: t.replace('"machine"', '"%s"' % low) if f.endswith(".jsonl") else
+                   t.replace("machines", low + "s").replace("Machine", name).replace("machine", low)
+                   for f, t in fs.items()}
+            self.assertIn('"args": {"%s": "m1"' % low, got["x.jsonl"])
+            self.assertEqual(self.result(got, "vend_watch.goethe", "vending.world", "x.jsonl"), want, name)
 
     def test_an_extra_key_named_v(self):
         log = "".join(json.dumps(dict(json.loads(x), v=1)) + "\n"
@@ -564,10 +598,12 @@ class BeyondBound(unittest.TestCase):
         self.assertEqual(out.count("bound 를 넘은"), 1, out)
 
     def test_logs_within_the_bound_are_unchanged(self):
-        code, res = self.watch(inserts(2))
+        log = fixture(os.path.join(LOG, "bound_under.jsonl"))   # credit 500, 1000: bound 를 넘지 않음
+        self.assertEqual(log, inserts(2))
+        code, res = self.watch(log)
         self.assertEqual(code, 0, res)
         self.assertNotIn("beyond_bound", res)
-        code, out = self.watch(inserts(2), json_out=False)
+        code, out = self.watch(log, json_out=False)
         self.assertNotIn("bound 를 넘은", out)
 
     def test_the_log_is_not_cut_at_the_bound(self):
