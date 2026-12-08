@@ -3181,6 +3181,13 @@ class ResultPlacesTest(unittest.TestCase):
         self.assertIn("[I5] 불변식이 깨집니다", text_of(h))
         self.assertIn("결과: 실패 · 약화 1 · 오류 2 · 충돌 1", text_of(typeset.verdict_line(d, dtext, "fig-t")))
 
+    def test_a_questions_conflict_has_no_question_count(self):
+        """원본 진술에서 어긋나는 예시가 있으면 questions 는 변이를 만들지 않고 충돌로 끝나 결과에 open 이 없다. 판정 줄은
+        질문의 수를 적지 않는다(goethe-lang C-44 의 오류 3. 작업장의 판정 줄과 같다)."""
+        q, qtext = results_of(["questions", "place_order_v2.goethe"])[0]
+        self.assertNotIn("open", q)
+        self.assertEqual(text_of(typeset.verdict_line(q, qtext, "fig-t")), "결과: 실패 · 충돌 1")
+
     def test_usage_list_and_examples(self):
         result, text = results_of(["check", "place_order_missing_row.goethe"])[0]
         u = typeset.usage_html(result, text, "fig-t", linked=True)

@@ -193,6 +193,19 @@ class GuardPairsTest(unittest.TestCase):
                 self.assertIn("guard-pair", codes(res), res["diagnostics"])
                 self.assertNotIn("internal-error", codes(res))
 
+    def test_a_call_on_the_right_is_not_a_pair(self):
+        """오른쪽이 정의의 호출인 두 equals 도 내부 오류 없이 고치기 전처럼 guard-pair 이고, audit 도 죽지 않는다(호출의 노드는
+        모음에 넣지 못한다. 두 번째 독립 검토의 고침을 검증하며 찾은 것)."""
+        for right in ("top_credit", "half_credit(machine: machine)"):
+            with self.subTest(right=right):
+                c = (self.pairs().append("wallet.goethe", "\ndefine top_credit : Won\n  is 3000\n")
+                     .edit("vend.goethe", "| machine.mode equals Cash                  |", f"| machine.credit equals {right} |")
+                     .edit("vend.goethe", "| machine.mode is not Cash                  |", "| machine.credit equals 0 |"))
+                res = c.check("vend.goethe")
+                self.assertIn("guard-pair", codes(res), res["diagnostics"])
+                self.assertNotIn("internal-error", codes(res))
+                self.assertNotIn("internal-error", codes(c.run("audit", "vend.goethe")))
+
     def test_old_form_is_unchanged(self):
         c = Copy(self, ORDER).edit(
             "place_order.goethe",
@@ -297,8 +310,9 @@ class EffectNamesTest(unittest.TestCase):
         self.assertIn("exploration", res)
 
     def test_line_only_for_an_event_emitted_per_line(self):
-        """그 line 은 6칸 행이 그 사건을 per line 으로 내보낼 때만 받는다. per line 없이 내보내거나 내보내지 않는 사건의 효과에
-        쓴 line 은 읽을 때 unknown-name 이다(고치기 전에는 앞의 것은 탐색이 셀 때 걸리고, 뒤의 것은 말없이 지나갔다)."""
+        """그 line 은 어느 6칸 행이 그 사건을 per line 으로 내보낼 때만 받는다. 어느 행도 per line 으로 내보내지 않는 사건의
+        효과에 쓴 line 은 그 사건의 인자 이름이 아니면 읽을 때 unknown-name 이다(고치기 전에는 per line 없이 내보내면 탐색이 셀
+        때 걸리고, 내보내지 않으면 말없이 지나갔다)."""
         c = Copy(self, ("pantry.goethe", "pantry.world"), FIX37)
         c.write("pick6.goethe", read(os.path.join(FIX44, "per_line", "pick6.goethe")).replace("| Held per line |", "| Held          |"))
         c.append("pantry.goethe", "\nevent Held(order)\n  effect: stock of line.sku reserved increases by line.quantity\n")

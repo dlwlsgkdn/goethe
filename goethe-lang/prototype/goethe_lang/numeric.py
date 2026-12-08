@@ -228,7 +228,8 @@ def check_new_form(vocab, feat, world):
 
 def effect_names(vocab, d, amount, env, at):
     """새 꼴의 어휘의 효과의 양에 쓴 이름을 읽을 때 푼다(결정 202. PR #173의 남은 질문 2의 권고를 C-44가 실음).
-    그 사건의 인자와 값, 범위의 인스턴스, 열거 값, yes, no 와 식 안에서 묶은 변수가 아니면 unknown-name 이다. 매개변수
+    그 사건의 인자와 값, 범위의 인스턴스, 표의 대상 변수, 열거 값, yes, no 와 식 안에서 묶은 변수(어느 6칸 행이 그 사건을
+    per line 으로 내보내면 line 도. check_new_form)가 아니면 unknown-name 이다. 매개변수
     없는 정의의 이름은 읽을 때 호출로 바뀌어 여기에 오지 않는다(결정 158). 예전에는 탐색이 그 효과를 셀 때에야 '알 수
     없는 이름'이었고, 그 사건을 내보내는 행이 탐색에서 쓰이지 않으면 말없이 지나갔다. 옛 꼴은 이 함수를 부르지 않는다."""
     allowed = (set(env) | set(d["params"]) | {x["name"] for x in d.get("values", [])} | vocab.enums
@@ -268,7 +269,8 @@ def row_stores(vocab, r, at):
             got = units.u(a["expr"], inner)
             if kind[0] == YESNO and units.yes_word(a["expr"], inner):
                 got = YESLIT    # 같은 이름의 열거 값보다 먼저 예·아니오 값이다(평가 반복 3바퀴의 오류 2의 이웃)
-            # 열거 값은 그 타입의 값이다(결정 173, 174): 맨 이름은 그 값 가운데 하나이고, 경로·값·호출은 값의 모임이 같다
+            # 열거 값은 그 타입의 값이다(결정 173, 174, 200): 맨 이름은 그 값 가운데 하나이고, 경로·값·호출은 그 값의 모임이
+            # 모두 그 타입의 값 안에 있다(결정 200의 2. 결정 178의 규칙)
             if (got != ANY and got not in kind) or (got == ENUM and not units.enum_fits(a["expr"], inner,
                                                                                        vocab.enum_types.get(ty))):
                 raise GoetheError("expr-kind", at, reason=part("expr-kind", "value", text=show(a["expr"]),
