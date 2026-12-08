@@ -2,7 +2,7 @@
   "_about": "엔진과 작업실 자료의 이름과 해시, Pyodide 의 판. press/build.py 가 만든다. 손으로 고치지 않는다.",
   "brief": {
     "file": "brief.json",
-    "sha256": "c05671f9c3511c37bbf15bd1ed6963504d48a1d26894cf69bdfc3f14002f471f"
+    "sha256": "27c0b5fc27e39f8828ecc5c8ac13661a4d209d4d38a0f2f79f5832431f9473a2"
   },
   "engine": {
     "bytes": 1732,
@@ -77,10 +77,10 @@
           "sha256": "7ad31a93a06390e8218658dc91190cfc7af97f19c04adde118d21cfd45ab3173"
         },
         {
-          "bytes": 28331,
-          "file": "goethe_lang/impl.4a080ef51753.py.txt",
+          "bytes": 31034,
+          "file": "goethe_lang/impl.ebb1875fe7da.py.txt",
           "name": "impl.py",
-          "sha256": "4a080ef517533dc1d7bc4b53b5354cc2ff4e1a49d2eb879db4020d6e3eeabd75"
+          "sha256": "ebb1875fe7da2bc580b3831dcee819fda0d2b21e6223dbaa43d208127f6c1728"
         },
         {
           "bytes": 7155,
@@ -107,16 +107,16 @@
           "sha256": "c6278b3487e86b3309a8694a8fbcf5eb9c9f676fc431c7a18005a0be84020645"
         },
         {
-          "bytes": 38806,
-          "file": "goethe_lang/model.7d21936fea6f.py.txt",
+          "bytes": 39411,
+          "file": "goethe_lang/model.2e5b711d46e3.py.txt",
           "name": "model.py",
-          "sha256": "7d21936fea6f721209376de0330741fce6917c20526b47d5cd40bc9455dacc34"
+          "sha256": "2e5b711d46e3e745687844acf0d0243ebc453c3719d175546cd09f13ad31484f"
         },
         {
-          "bytes": 20909,
-          "file": "goethe_lang/monitor.44e08dab7f05.py.txt",
+          "bytes": 22199,
+          "file": "goethe_lang/monitor.68a004e537e8.py.txt",
           "name": "monitor.py",
-          "sha256": "44e08dab7f05b160836946b0b45fd2a25212c3d00fc18905ad08b389a07b54f1"
+          "sha256": "68a004e537e83bc72f3e4617549f7d9d0d99e3ce8d5675c4f0c341762dc9be27"
         },
         {
           "bytes": 54988,
@@ -132,9 +132,9 @@
         },
         {
           "bytes": 91032,
-          "file": "goethe_lang/registry.4457a3827637.py.txt",
+          "file": "goethe_lang/registry.ae092e24eb41.py.txt",
           "name": "registry.py",
-          "sha256": "4457a3827637657ad51e527b6f8fa3cd4d3df013536b413c2de02a6edcc3292f"
+          "sha256": "ae092e24eb41007069cfb76f2ecd86e382df33cf67f5e6eef3b2715ea496ade0"
         },
         {
           "bytes": 4745,

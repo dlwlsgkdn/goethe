@@ -35,11 +35,14 @@ def shown_deadline(w):
 
 
 def read_record(line, no, lpath, key="order"):
-    """로그의 한 줄. 꼴이 맞지 않으면 그 줄 번호를 단 log-syntax 오류다.
+    """로그의 한 줄 → (줄, 꼴). 꼴은 "v2"(기록 형식 2판, read_v2)나 "v1"(옛 꼴)이다. 꼴이 맞지 않으면 그 줄 번호를 단
+    log-syntax 오류다.
 
-    "v" 키가 있으면 기록 형식 2판의 줄이고(read_v2), 없으면 옛 꼴이다. 옛 꼴의 인스턴스의 열쇠(key)는 생애 주기 대상의
-    소문자 이름(document 등)이고, 예전 꼴의 "order" 도 받는다. 읽은 인스턴스는 늘 rec["order"] 에 둔다.
-    """
+    옛 꼴의 인스턴스의 열쇠(key)는 생애 주기 대상의 소문자 이름(document 등)이고, 예전 꼴의 "order" 도 받는다. 읽은
+    인스턴스는 늘 rec["order"] 에 둔다. "v" 키가 있는 줄은 2판으로 읽되, 옛 꼴의 키(t, dir, event 와 인스턴스의 열쇠)를
+    모두 갖춘 줄은 "v" 가 있어도 예전처럼 옛 꼴로 읽는다. 옛 꼴은 다른 키를 보지 않았으므로(대상이 V 이면 열쇠가 "v" 이고,
+    목록 항목의 필드나 덧붙인 키일 수도 있다) 고치기 전의 검사기가 받던 줄의 판정은 바뀌지 않는다(독립 검토. 가장 좁은 꼴,
+    PR의 남은 질문)."""
     at = {"file": lpath, "role": "log", "line": no}
     try:
         rec = json.loads(line)
@@ -47,14 +50,15 @@ def read_record(line, no, lpath, key="order"):
         rec = None
     if not isinstance(rec, dict):
         raise bad_line(no, at, "not-json")
-    if "v" in rec:
-        return read_v2(rec, no, at)
+    old = all(k in rec for k in ("t", "dir", "event")) and (key in rec or "order" in rec)
+    if "v" in rec and not old:
+        return read_v2(rec, no, at), "v2"
     if key in rec:
         rec["order"] = rec[key]
     for k in ("t", "dir", "event", "order"):
         if k not in rec:
             raise bad_line(no, at, "missing", key=key if k == "order" else k)
-    return rec
+    return rec, "v1"
 
 
 def bad_line(no, at, why, **kw):
@@ -67,15 +71,20 @@ def integer(x):
 
 
 def shown(x):
-    """오류의 글에 적는 로그의 값: 글은 그대로, 그 밖은 JSON 으로."""
+    """글에 적는 로그의 값: 글은 그대로, 그 밖은 JSON 으로. 꼴이 맞는 값(범위가 열지 않는 값, 어휘에 없는 사건의 인자)에 쓴다."""
     return x if isinstance(x, str) else json.dumps(x, ensure_ascii=False)
+
+
+def raw(x):
+    """꼴이 틀린 값을 오류의 글에 적는 꼴: 로그에 쓴 그대로의 JSON. 글은 따옴표를 붙여 수와 가른다("2" 와 2, 독립 검토)."""
+    return json.dumps(x, ensure_ascii=False)
 
 
 def read_v2(rec, no, at):
     """기록 형식 2판의 한 줄(제안 문서 5절). 여기서는 진술과 상관없는 꼴만 본다. seq 와 t 의 차례, 진술의 사건에 비춘
     args 는 run_monitor 가 본다. 수는 가장 작은 단위로 센 정수이고 t 는 초를 센 정수다(결정 125, 136)."""
     if not integer(rec["v"]) or rec["v"] != 2:
-        raise bad_line(no, at, "v", value=shown(rec["v"]))
+        raise bad_line(no, at, "v", value=raw(rec["v"]))
     for k in V2_KEYS:
         if k not in rec:
             raise bad_line(no, at, "missing", key=k)
@@ -93,14 +102,6 @@ def read_v2(rec, no, at):
     if not isinstance(rec["args"], dict):
         raise bad_line(no, at, "args")
     return rec
-
-
-def valued(feat):
-    """표가 받는 사건의 값을 읽거나 내보내는 사건에 값을 싣는 기능. 이런 기능의 로그는 기록 형식 2판으로만 대조한다.
-    라의 values-not-yet 이 거절하던 기능과 같다(그래서 옛 꼴의 로그를 받던 기능의 판정은 바뀌지 않는다)."""
-    reads = any(names for names in (getattr(feat, "reads", {}) or {}).values())
-    sends = any(s.get("values") for r in getattr(feat, "rows", []) for s in r.get("sends", []))
-    return reads or sends
 
 
 class Reader:
@@ -129,7 +130,7 @@ class Reader:
 
     def name(self, no, evn, p, x):
         if not isinstance(x, str):
-            raise bad_line(no, self.at(no), "entity", event=evn, name=p, value=shown(x))
+            raise bad_line(no, self.at(no), "entity", event=evn, name=p, value=raw(x))
         return x
 
     def kind(self, no, evn, decl, x):
@@ -140,7 +141,7 @@ class Reader:
             ok, want = isinstance(x, str), "kind-name"
         if not ok:
             raise bad_line(no, self.at(no), "value-kind", event=evn, name=decl["name"],
-                           kind=part("log-syntax", want), value=shown(x))
+                           kind=part("log-syntax", want), value=raw(x))
         return x
 
     def received(self, rec, no, world):
@@ -169,12 +170,20 @@ class Reader:
         return evn, o, tuple(vals)
 
     def sent(self, rec, no):
-        """내보낸 사건 → 모델이 내보내는 사건의 꼴((사건, 인스턴스, 다른 엔티티의 이름…, NV(이름, 값)…)). 어휘에 없는
-        사건은 어떤 기대와도 맞지 않는 꼴(옛 꼴처럼 '진술에 없는 출력')이다."""
+        """내보낸 사건 → 모델이 내보내는 사건의 꼴로 본 후보들. 앞의 것이 먼저이고 글에도 그것을 적는다.
+
+        어휘에 선언된 사건은 (사건, 인스턴스, 다른 엔티티의 이름…, NV(이름, 값)…)이고, 다른 인자나 값이 있으면
+        (사건, 인스턴스)도 후보다. 진술이 대상만 정해 내보내는 사건(여섯 열의 행, 결정 113)은 모델이 (사건, 인스턴스)만
+        내보내기 때문이다. 어휘에 없는 사건은 진술의 7열 행이나 if broken 의 경보가 (사건, 인스턴스)로 내보내므로, args 가
+        대상의 소문자 이름 하나({"machine": "m1"})이면 그 꼴이고, 아니면 어떤 기대와도 맞지 않는 꼴(옛 꼴처럼 '진술에 없는
+        출력')이다(독립 검토. 가장 좁은 꼴, PR의 남은 질문)."""
         evn, args = rec["event"], rec["args"]
         d = self.v.events.get(evn)
         if d is None:
-            return (evn,) + tuple(f"{k}: {shown(x)}" for k, x in args.items())
+            key = self.m.subj_var
+            if set(args) == {key} and isinstance(args[key], str):
+                return [(evn, args[key])]
+            return [(evn,) + tuple(f"{k}: {shown(x)}" for k, x in args.items())]
         params = d["params"]
         ents = [self.v.names.lookups.get(p) for p in params]
         if not params or ents[0] != self.v.subject or any(e in self.items for e in ents[1:]):
@@ -182,7 +191,8 @@ class Reader:
         self.keys(no, evn, args, params + [x["name"] for x in d["values"]])
         names = [self.name(no, evn, p, args[p]) for p in params]
         vals = [NV(x["name"], self.kind(no, evn, x, args[x["name"]])) for x in d["values"]]
-        return (evn,) + tuple(names) + tuple(vals)
+        full = (evn,) + tuple(names) + tuple(vals)
+        return [full] if len(full) == 2 else [full, full[:2]]
 
 
 def need_time(t, no, lpath):
@@ -242,7 +252,7 @@ def run_monitor(args):
             return []
         return [rec[f] for f in model.item_fields if f in rec]
 
-    reader, values_needed = Reader(model, lpath), valued(feat)
+    reader, values_needed = Reader(model, lpath), model.valued
     form, prev = None, None     # 로그의 꼴("v2" 나 "v1". 첫 줄이 정하고 섞어 쓰지 않음)과 앞 줄의 (seq, t)
     beyond = 0      # 상태가 범위의 bound 를 넘은 받은 사건의 수. 끊지 않고 끝까지 대조하고 그 수를 적는다(결정 188)
     no = 0
@@ -252,8 +262,7 @@ def run_monitor(args):
             for no, line in enumerate(fh, 1):
                 if not line.strip():
                     continue
-                rec = read_record(line, no, lpath, model.subj_var)
-                now = "v2" if "v" in rec else "v1"
+                rec, now = read_record(line, no, lpath, model.subj_var)
                 if form is None:
                     form = now
                 elif now != form:
@@ -262,7 +271,7 @@ def run_monitor(args):
                     if vocab.grammar != 2:
                         raise bad_line(no, log_at(no), "grammar")
                     if prev is not None and rec["seq"] != prev[0] + 1:
-                        raise bad_line(no, log_at(no), "seq-order", want=prev[0] + 1, got=rec["seq"])
+                        raise bad_line(no, log_at(no), "seq-order", prev=prev[0], got=rec["seq"])
                     if prev is not None and rec["t"] < prev[1]:
                         raise bad_line(no, log_at(no), "t-order", prev=prev[1])
                     prev = (rec["seq"], rec["t"])
@@ -305,8 +314,9 @@ def run_monitor(args):
                                 deadlines.append({"w": w, "o": em[1], "start": t, "due": t + w["seconds"]})
                 else:
                     n_out += 1
-                    if now == "v2":
-                        tup = reader.sent(rec, no)
+                    if now == "v2":     # 기대에 든 후보가 있으면 그것, 없으면 앞의 것('진술에 없는 출력'의 글)
+                        cands = reader.sent(rec, no)
+                        tup = next((c for c in cands if expected[c] > 0), cands[0])
                     else:
                         tup = tuple([rec["event"], rec["order"]] + extra(rec))
                     if expected[tup] > 0:
