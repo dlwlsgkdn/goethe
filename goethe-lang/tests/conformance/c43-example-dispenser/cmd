@@ -1,0 +1,2 @@
+# C-43 평가 반복 3바퀴의 오류 5: 제안 문서 13절이 가리키는 번호표 예시(reactions 표)가 check 를 통과한다. 2행의 when 은 1행의 부정이다(1단계의 짝)
+check w/issue_ticket.goethe --world w/dispenser.world

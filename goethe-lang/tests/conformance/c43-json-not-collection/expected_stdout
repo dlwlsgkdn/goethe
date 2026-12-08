@@ -1,0 +1,94 @@
+{
+  "format": 3,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "not-collection",
+      "severity": "error",
+      "label": "오류",
+      "kind": "eval",
+      "message": "stock.on_hand: 값 3 은(는) 모음이 아니라서 돌 수 없습니다. in 뒤에는 엔티티의 복수형이나 목록 필드를 적습니다",
+      "who": null,
+      "location": {
+        "file": "place_order_sum.goethe",
+        "role": "feature",
+        "line": 43,
+        "section": "always",
+        "row": null,
+        "statement": "I9"
+      },
+      "trace": null,
+      "params": {
+        "text": "stock.on_hand",
+        "value": "3"
+      },
+      "repairs": {
+        "allowed": [
+          "5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [
+    {
+      "code": "not-collection",
+      "severity": "error",
+      "label": "오류",
+      "kind": "eval",
+      "message": "stock.on_hand: 값 3 은(는) 모음이 아니라서 돌 수 없습니다. in 뒤에는 엔티티의 복수형이나 목록 필드를 적습니다",
+      "who": null,
+      "location": {
+        "file": "place_order_sum.goethe",
+        "role": "feature",
+        "line": 43,
+        "section": "always",
+        "row": null,
+        "statement": "I9"
+      },
+      "trace": null,
+      "params": {
+        "text": "stock.on_hand",
+        "value": "3"
+      },
+      "repairs": {
+        "allowed": [
+          "5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "warnings": [],
+  "feature": "PlaceOrder",
+  "vocabulary": "Commerce",
+  "world": {
+    "name": "small",
+    "orders": 3,
+    "stocks": 2
+  },
+  "closure": {
+    "states": 4,
+    "received": 5,
+    "problems": []
+  }
+}

@@ -1,0 +1,2 @@
+# C-43 평가 반복 3바퀴의 멈춤 다: 사건의 값에 목록을 실어 내보내는 구현은 멈추지 않고 불일치로 보고한다. 고치기 전에는 impl.compare 의 TypeError(internal-error)였다
+test place_order.goethe --impl order_service_list.py

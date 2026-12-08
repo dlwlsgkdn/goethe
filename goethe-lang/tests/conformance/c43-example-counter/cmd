@@ -1,0 +1,2 @@
+# C-43 평가 반복 3바퀴의 오류 5: 제안 문서 13절과 17.2의 완료 조건이 가리키는 카운터 예시가 check 를 통과한다
+check w/count_up_down.goethe --world w/counter.world

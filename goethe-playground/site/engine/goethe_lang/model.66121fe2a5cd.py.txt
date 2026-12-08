@@ -1,0 +1,708 @@
+# -*- coding: utf-8 -*-
+"""진술의 실행 의미: 식의 평가(ev)와, 상태 하나에 사건 하나를 넣은 결과(Model.step).
+
+상태는 (생애 주기 대상의 인스턴스마다의 상태, 사건의 효과가 바꾸는 필드의 값, 추적하는 사건의 횟수)의 튜플이다.
+주문 접수라면 (주문마다의 상태, 재고마다의 예약 수, 사건의 횟수)다.
+탐색, 구현 대조, 변이, diff, 감시가 모두 이 모델 위에서 돈다.
+걸음은 표면의 행이 아니라 그것을 펼친 핵심 꼴(core.expand 의 전이와 끝)을 읽는다(C-37 가, 결정 115).
+"""
+from collections import namedtuple
+from fractions import Fraction
+from math import ceil, floor
+
+from itertools import product
+
+from .core import EACH, expand
+from .errors import GoetheError, WDViolation
+from .ir import ITEM, NV, walk
+from .numeric import is_member, members_text, show
+from .syntax import declared_whole, rel
+
+
+# ───────────────────────── 식의 평가 ─────────────────────────
+
+def ev(e, env, v):
+    k = e[0]
+    if k == "num":
+        return e[1]
+    if k == "var":
+        n = e[1]
+        if n in env:
+            return env[n]
+        if n in v.m.oidx:
+            return v.m.ref(n)
+        if n in v.m.enums or n in v.m.inames:
+            return n
+        if n in ("yes", "no") and v.m.vocab.grammar == 2:    # 새 꼴의 예·아니오 값의 이름(C-42, 결정 161)
+            return n
+        raise GoetheError("unknown-name", name=n)
+    if k == "field":
+        return v.m.field(v.st, ev(e[1], env, v), e[2])
+    if k == "bin":
+        a, b = ev(e[2], env, v), ev(e[3], env, v)
+        try:
+            if e[1] == "+":
+                return a + b
+            if a - b < 0 and v.m.vocab.grammar == 1:   # 새 꼴의 중간값에는 한계가 없다(결정 110)
+                raise WDViolation("subtraction", a=a, b=b)
+            return a - b
+        except TypeError:
+            raise mismatch(e[1], a, b) from None
+    if k in NEW_NODES:
+        return ev_new(e, env, v)
+    if k == "cmp":
+        a, b = ev(e[2], env, v), ev(e[3], env, v)
+        op = e[1]
+        if op == "equals":
+            return a == b
+        if op == "is not":        # 새 꼴의 비교(C-37 나)
+            return a != b
+        try:
+            return {"at least": a >= b, "at most": a <= b, "more than": a > b, "less than": a < b}[op]
+        except TypeError:
+            raise mismatch(op, a, b) from None
+    if k == "oneof":
+        return ev(e[1], env, v) in e[2]
+    if k == "not":
+        return not ev(e[1], env, v)
+    if k == "and":
+        return ev(e[1], env, v) and ev(e[2], env, v)
+    # C-05(design.md §6, 결정 62). whenever 는 and 처럼 앞쪽이 거짓이면 뒤쪽을 평가하지 않는다.
+    if k == "implies":
+        return not ev(e[1], env, v) or bool(ev(e[2], env, v))
+    if k == "iff":
+        return bool(ev(e[1], env, v)) == bool(ev(e[2], env, v))
+    if k == "between":
+        x, lo, hi = ev(e[1], env, v), ev(e[2], env, v), ev(e[3], env, v)
+        try:
+            return (lo <= x if e[4] else lo < x) and (x <= hi if e[5] else x < hi)
+        except TypeError:
+            raise mismatch("between", x, lo, hi) from None
+    if k in ("forall", "forsome"):
+        items = v.m.coll(v.st, e[2], env, v)
+        f = all if k == "forall" else any
+        return f(ev(e[3], {**env, e[1]: x}, v) for x in items)
+    if k == "count":
+        x = ev(e[2], env, v)
+        return v.m.count(v.st, e[1], x[1] if isinstance(x, tuple) else x)
+    if k == "sum":
+        total = 0
+        for x in v.m.coll(v.st, e[3], env, v):
+            env2 = {**env, e[2]: x}
+            if e[4] is None or ev(e[4], env2, v):
+                x = ev(e[1], env2, v)
+                try:
+                    total += x
+                except TypeError:
+                    raise mismatch("sum of", total, x) from None
+        return total
+    if k == "lookup":
+        return v.m.lookup(e[1], ev(e[2], env, v))
+    if k == "call":
+        d = v.m.vocab.defines.get(e[1])
+        if d is None:
+            raise GoetheError("unknown-define", name=e[1])
+        args = [ev(a, env, v) for a in e[2]]
+        # 같은 인자로 부르는 중인 정의를 다시 부르면 값이 정해지지 않는다(C-42, 평가 반복 2바퀴의 오류 5). 새 꼴은 읽을 때
+        # define-cycle 로 막는다(C-37 다). 옛 꼴은 읽을 때 막지 않고(쓰지 않는 정의의 판정을 바꾸지 않게) 부를 때 알린다.
+        # 예전에는 RecursionError 로 멈췄다
+        key, calling = (e[1], tuple(args)), v.m.calling
+        if key in calling:
+            path = [n for n, _ in calling[calling.index(key):]] + [e[1]]
+            raise v.m.place(GoetheError("define-cycle", name=e[1], path=" → ".join(path)), v.m.define_at(d))
+        calling.append(key)
+        try:
+            out = ev(d["expr"], dict(zip(d["params"], args)), v)
+        except GoetheError as err:     # 정의의 본문에서 난 오류는 어휘의 그 정의에 자리를 둔다(발견 13)
+            raise v.m.place(err, v.m.define_at(d))
+        finally:
+            calling.pop()
+        check_stored(d, e[1], out)
+        return out
+    raise GoetheError("bad-node", node=k)
+
+
+def mismatch(op, *values):
+    """값의 셈에서 난 TypeError 를 오류 한 줄로 바꾼다(C-42, 평가 반복 2바퀴의 오류 2). 옛 꼴의 식은 종류를 미리 보지
+    않아(새 꼴은 numeric.Units 가 미리 봄) 수와 글, 수와 목록의 항목을 견주면 탐색 중에 TypeError 가 났다.
+    옛 꼴의 식에 타입 규칙을 새로 두지 않고, 셈하지 못한 그 자리만 알린다."""
+    return GoetheError("value-kind", op=op, values=", ".join(show_value(x) for x in values))
+
+
+def show_value(x):
+    """진단에 싣는 값의 글. 수는 그대로, 개체는 '<엔티티> <이름>', 목록의 항목은 '<주인> 의 <필드> 의 n번째 항목'."""
+    if isinstance(x, bool):
+        return "yes" if x else "no"
+    if isinstance(x, tuple) and x and x[0] == ITEM:
+        return f"{show_value(x[1])} 의 {x[2]} 의 {x[3] + 1}번째 항목"
+    if isinstance(x, tuple) and len(x) == 2:
+        return f"{x[0]} {x[1]}"
+    return str(x)
+
+
+# 새 꼴(grammar: 2)의 산술(C-37 나). 나눗셈은 정확한 분수로 셈한 뒤 방향대로 단위의 배수로 맞춘다(10절).
+#   down 은 바닥, up 은 천장, toward zero 는 0 쪽, half up 은 반이면 0에서 먼 쪽(−2.5 → −3, 2.5 → 3. Java BigDecimal 과
+#   Python decimal 의 HALF_UP), half even 은 반이면 짝수 쪽이다(결정 148의 1).
+#   나머지는 나누는 수의 부호와 상관없이 0 이상이다(Lean 의 Int 나머지 Int.emod 와 같다).
+NEW_NODES = {"times", "div", "rem", "larger", "smaller", "as", "since"}
+ROUND = {"down": floor, "up": ceil, "toward zero": lambda q: int(q),
+         "half up": lambda q: floor(q + Fraction(1, 2)) if q >= 0 else -floor(-q + Fraction(1, 2)),
+         "half even": round}
+
+
+def ev_new(e, env, v):
+    k = e[0]
+    if k in ("as", "since"):       # 단위와 근거는 값을 바꾸지 않는다
+        return ev(e[1], env, v)
+    a, b = ev(e[1], env, v), ev(e[2], env, v)
+    if k == "times":
+        return a * b
+    if k == "larger":
+        return max(a, b)
+    if k == "smaller":
+        return min(a, b)
+    if b == 0:
+        raise WDViolation("zero", a=a)
+    if k == "rem":
+        return a % abs(b)
+    n = e[4]
+    return ROUND[e[3]](Fraction(a, b) / n) * n
+
+
+def check_stored(d, name, value):
+    """새 꼴의 정의의 결과는 담는 자리라 결과 타입의 한계 안이어야 한다(결정 109). 옛 꼴의 정의는 bounds 가 없다."""
+    ty = d.get("bounds")
+    if ty is not None and not ty.lo <= value <= ty.hi:
+        raise WDViolation("limit", what=f"정의 {name}", value=value, type=ty.name, lo=ty.lo, hi=ty.hi)
+    stored_member(ty, f"정의 {name}", value)
+
+
+def stored_member(ty, what, value):
+    """새 꼴의 담는 자리의 값은 한계 안일 뿐 아니라 그 타입의 값(step 의 눈금, one of)이다(결정 173)."""
+    if ty is not None and isinstance(value, int) and not is_member(ty, value):
+        raise WDViolation("member", what=what, value=value, type=ty.name, allowed=members_text(ty))
+
+
+# ───────────────────────── 모델 ─────────────────────────
+
+Res = namedtuple("Res", "st em row kind info")
+
+
+class View:
+    def __init__(self, model, st):
+        self.m, self.st = model, st
+
+
+class Model:
+    CAP = 3  # 사건 횟수는 여기서 포화시킨다. 탐색을 유한하게 유지하기 위한 프로토타입의 제한.
+
+    def __init__(self, vocab, feat, world, extra_tracked=(), memo=None):
+        """memo 를 주면 조건, 불변식, 기한의 참거짓을 그 사전에 모아 같은 memo 를 받은 모델끼리 나눠 쓴다.
+        questions 가 변이마다 거의 같은 상태를 다시 탐색하므로 준다(C-20 비교). 열쇠에 어휘, 추적하는 사건,
+        식의 글이 들어가므로 뜻이 같은 식만 나눈다."""
+        self.vocab, self.f, self.world, self.enums = vocab, feat, world, vocab.enums
+        self.memo, self._ekeys, self._elem, self._cidx = memo, {}, {}, {}
+        self.calling = []       # 부르는 중인 (정의, 인자)들. 자기를 다시 부르는 정의를 알린다(ev 의 call)
+        self.subject, self.state_field, self.subj_var = vocab.subject, vocab.state_field, vocab.subject_var
+        self.order_ids = list(world.orders)          # 생애 주기 대상의 인스턴스 (주문 접수라면 주문)
+        self.oidx = {o: i for i, o in enumerate(self.order_ids)}
+        self.inames = {i for recs in world.ents.values() for i in recs}   # 범위의 모든 인스턴스 이름
+        subj = vocab.entities[self.subject]
+        self.list_field = subj.list_field()
+        self.item_fields = self.elem_fields(self.subject, self.list_field) if self.list_field else []
+        self.core = expand(feat, vocab)     # 판정은 이 펼친 꼴 위에서 한다. 만든 뒤에는 feat.rows 를 읽지 않는다
+        self.per_line = {e.event for t in self.core.transitions for e in t.emits if e.foreach is not None}
+        # 사건의 효과가 바꾸는 필드의 칸. 주문 접수라면 재고마다의 reserved 다.
+        self.dyn = [(k, i, f) for k, f in vocab.dynamic for i in world.ents.get(k, {})]
+        self.didx = {d: j for j, d in enumerate(self.dyn)}
+        # 범위의 bound 줄이 줄인 위 한계 {칸: 한계}(결정 109). 넘는 갱신은 탐색이 범위의 끝으로 끊는다(결정 138, C-37 다)
+        bounds = getattr(world, "bounds", {})
+        self.bounds = {j: bounds[(k, f)] for j, (k, i, f) in enumerate(self.dyn) if (k, f) in bounds}
+        self.constraints = [a["constraint"] for a in feat.assumptions if a["constraint"]] + feat.timers
+        tracked = set(extra_tracked)
+        for c in self.constraints:
+            tracked.update(c["events"])
+            tracked.add(c["after"])
+        exprs = [i["expr"] for i in feat.invariants] + [w["expr"] for w in feat.within]
+        exprs += [e["expect"] for e in feat.examples]
+        for e in exprs:
+            tracked.update(n[1] for n in walk(e) if n[0] == "count")
+        tracked.update(w["event"] for w in feat.within)
+        self.tracked = sorted(tracked)
+        self.memo_key = (id(vocab), id(world), tuple(self.tracked))
+        self.step_key = self.memo_key + (repr(self.constraints),)
+        self._cellkeys = {}
+        self.cidx = {(e, o): i for i, (e, o) in
+                     enumerate((e, o) for e in self.tracked for o in self.order_ids)}
+        # 사건마다 그 사건을 제약하는 가정과 타이머 모두(적힌 순서). 예전에는 마지막 하나만 남겨
+        # 앞의 것이 말없이 빠졌다(PR #45 의 '검사기에서 찾은 것' 4번). 모두 함께 적용한다.
+        self.constraints_for = {}
+        for c in self.constraints:
+            for e in c["events"]:
+                if c not in self.constraints_for.setdefault(e, []):
+                    self.constraints_for[e].append(c)
+        self.last_saturated = []   # 마지막 step 에서 상한 CAP 에 이른 뒤에도 일어난 사건들(포화). 탐색이 보고한다
+        self.where = expr_places(feat)
+        # 받는 사건마다 표가 읽는 값의 이름(C-37 라, table.check_rows). 탐색은 이 값만 열린 값마다 가른다
+        self.reads = dict(getattr(feat, "reads", {}) or {})
+        self.by_id = {t.id: t for t in self.core.transitions}
+
+    def inputs(self, evn, extra=()):
+        """받는 사건 evn 이 싣는 값 가운데 표가 읽는 값(과 extra 의 이름)의 조합마다 ((이름, 값), …). 값은 범위의
+        values 줄이 열거나(결정 108) 선언된 전체다(결정 150). 읽는 값이 없으면 [()] 하나이고 걸음은 지금과 같다."""
+        names = set(self.reads.get(evn, ())) | set(extra)
+        if not names:
+            return [()]
+        decl = {d["name"]: d["type"] for d in self.vocab.events.get(evn, {}).get("values", [])}
+        names = [n for n in decl if n in names]       # 선언의 차례
+        doms = []
+        for n in names:
+            ty = decl[n]
+            dom = getattr(self.world, "values", {}).get(ty)
+            if dom is None:
+                dom = declared_whole(ty, self.vocab) or []
+            doms.append([(n, x) for x in dom])
+        return [tuple(c) for c in product(*doms)]
+
+    def elem_fields(self, kind, list_field):
+        """목록 필드의 항목 엔티티의 필드 이름들(선언 순서)."""
+        key = (kind, list_field)
+        got = self._elem.get(key)
+        if got is None:
+            got = self._elem[key] = [nm for nm, _ in
+                                     self.vocab.entities[self.vocab.entities[kind].spec(list_field)[1]].fields]
+        return got
+
+    def ref(self, o):
+        """생애 주기 대상의 인스턴스 o 를 가리키는 값."""
+        return (self.subject, o)
+
+    def beyond(self, st):
+        """상태 st 의 수 필드가 범위의 bound 를 넘는가(범위의 끝, 결정 138). bound 가 없으면 늘 False 다."""
+        return any(st[1][j] > n for j, n in self.bounds.items())
+
+    def initial(self):
+        return (tuple(self.vocab.states[0] for _ in self.order_ids),
+                tuple(self.world.ents[k][i]["fields"].get(f, 0) for k, i, f in self.dyn),
+                tuple(0 for _ in self.cidx))
+
+    def ostate(self, st, o):
+        return st[0][self.oidx[o]]
+
+    def count_index(self, evn, o):
+        i = self.cidx.get((evn, o))
+        if i is None:
+            raise GoetheError("untracked-count", event=evn)
+        return i
+
+    def count(self, st, evn, o):
+        return st[2][self.count_index(evn, o)]
+
+    def observe(self, st):
+        """관찰 가능한 상태: ({인스턴스: 상태}, {"<엔티티>.<필드>": {인스턴스: 값}})."""
+        dyn = {f"{k}.{f}": {} for k, f in self.vocab.dynamic}
+        for (k, i, f), val in zip(self.dyn, st[1]):
+            dyn[f"{k}.{f}"][i] = val
+        return ({o: self.ostate(st, o) for o in self.order_ids}, dyn)
+
+    def lookup(self, kind, name):
+        """'<엔티티> of <이름>': 그 이름의 인스턴스."""
+        if name not in self.world.ents.get(kind, {}):
+            raise GoetheError("unknown-instance", kind=kind, name=name)
+        return (kind, name)
+
+    def field(self, st, val, name):
+        if isinstance(val, tuple) and val[0] == ITEM:
+            owner = val[1]
+            fields = self.elem_fields(owner[0], val[2])
+            if name in fields:
+                return self.world.ents[owner[0]][owner[1]]["items"][val[3]][fields.index(name)]
+        elif isinstance(val, tuple):
+            kind, iid = val
+            if kind == self.subject and name == self.state_field:
+                return self.ostate(st, iid)
+            j = self.didx.get((kind, iid, name))
+            if j is not None:
+                return st[1][j]
+            rec = self.world.ents[kind][iid]
+            sp = self.vocab.entities[kind].spec(name)
+            if sp is not None and sp[0] == "list":
+                return [(ITEM, val, name, i) for i in range(len(rec["items"]))]
+            if name in rec["fields"]:
+                return rec["fields"][name]
+            if (sp is not None and sp[0] == "name") or (sp is None and name == "id"):
+                return iid   # 이름 타입의 필드(Stock 의 sku)를 범위 파일에 적지 않으면 인스턴스의 이름이다
+        raise GoetheError("unknown-field", name=name)
+
+    def coll(self, st, c, env, v):
+        if c[0] == "ents":
+            if c[2] is not None and c[1] != self.subject:
+                raise GoetheError("bad-collection", entity=c[1])
+            if c[1] == self.subject:
+                return [self.ref(o) for o in self.order_ids if c[2] is None or self.ostate(st, o) in c[2]]
+            return [(c[1], i) for i in self.world.ents.get(c[1], {})]
+        if c[0] == "listof":
+            return [ln for x in self.coll(st, c[2], env, v) for ln in self.items_of(self.field(st, x, c[1]), c[1], x)]
+        return self.items_of(ev(c[1], env, v), c[1])
+
+    def items_of(self, got, what, owner=None):
+        """sum of, for every, for some 이 도는 값 got(평가 반복 3바퀴의 멈춤 가). 예전에 TypeError 로 멈추던 값(수,
+        예·아니오 따위 돌 수 없는 값)만 not-collection 오류 한 줄이고, 그 밖(목록, 글자를 도는 글, 개체의 짝)은 예전처럼
+        그대로 돈다. 판정을 바꾸지 않으려 꼴을 가리지 않는다(결정 140. diff 는 옛 꼴의 예시를 새 꼴의 모형에서도 돌린다).
+        새 꼴은 모음이 아닌 줄 아는 것을 읽을 때 막는다(numeric.Units.collection). what 은 돈 식(owner 가 있으면 그 개체의
+        목록 필드 이름)이고, 오류의 글은 오류일 때만 짓는다(탐색이 자주 지나는 길이라 맞는 값에는 글을 짓지 않는다)."""
+        if isinstance(got, (list, tuple)):
+            return got
+        try:
+            iter(got)
+        except TypeError:
+            text = show(what) if owner is None else "%s.%s" % (show_value(owner), what)
+            raise GoetheError("not-collection", text=text, value=show_value(got)) from None
+        return got
+
+    def place(self, err, at):
+        """평가 중에 난 오류 err 에 자리 at 을 붙인다. 안쪽(어휘의 정의)에서 이미 파일을 붙였으면 그대로 둔다."""
+        if at and all(d.at.get("file") is None for d in err.diagnostics):
+            err.locate(**at)
+        return err
+
+    def truth(self, expr, var, o, st, args=()):
+        """식 expr 의 참거짓. var 가 있으면 그 이름에 인스턴스 o 를 둔다. args 는 받은 사건이 싣는 값((이름, 값), …)이다.
+        WDViolation 은 그대로 낸다. 식을 평가하다 난 오류(알 수 없는 이름 따위)에는 그 식이 적힌 자리를 붙인다(발견 13)."""
+        try:
+            return self._truth(expr, var, o, st, args)
+        except GoetheError as err:
+            raise self.place(err, self.where.get(id(expr)))
+
+    def _truth(self, expr, var, o, st, args=()):
+        env = dict(args)
+        if var:
+            env[var] = self.ref(o)
+        if self.memo is None:
+            return bool(ev(expr, env, View(self, st)))
+        k = self._ekeys.get(id(expr))
+        if k is None:
+            k = self._ekeys[id(expr)] = repr(expr)
+        key = (self.memo_key, k, var, o, st, args)
+        r = self.memo.get(key)
+        if r is None:
+            try:
+                r = bool(ev(expr, env, View(self, st)))
+            except WDViolation as w:
+                r = w
+            self.memo[key] = r
+        if isinstance(r, WDViolation):
+            raise r
+        return r
+
+    def define_at(self, d):
+        """어휘의 정의 d 의 자리."""
+        return {"file": rel(self.vocab.path) if self.vocab.path else None, "role": "vocabulary", "line": d.get("line")}
+
+    def defined(self, name, d, ent, st, v):
+        """정의 name 을 ent 에 대해 평가해 본다(뺄셈이 음수가 되면 WDViolation). memo 가 있으면 나눠 쓴다.
+        평가 오류(알 수 없는 필드 따위)에는 그 정의의 자리를 붙인다(발견 13)."""
+        try:
+            return self._defined(name, d, ent, st, v)
+        except GoetheError as err:
+            raise self.place(err, self.define_at(d))
+
+    def _defined(self, name, d, ent, st, v):
+        if self.vocab.grammar == 2 and len(d["params"]) > 1:   # 새 꼴의 매개변수 여럿: ent 는 개체의 짝(explore.define_args)
+            env = dict(zip(d["params"], ent))
+        else:
+            env = {d["params"][0]: ent} if d["params"] else {}
+        if self.memo is None:
+            check_stored(d, name, ev(d["expr"], env, v))
+            return
+        key = ("wd", self.memo_key, name, ent, st)
+        r = self.memo.get(key, False)
+        if r is False:
+            try:
+                check_stored(d, name, ev(d["expr"], env, v))
+                r = None
+            except WDViolation as w:
+                r = w
+            self.memo[key] = r
+        if r is not None:
+            raise r
+
+    def entities_for(self, param, kind=None):
+        """매개변수 param 에 올 수 있는 범위의 개체들. kind 는 정의가 적은 매개변수의 엔티티다(C-37 다의 ptypes).
+        주지 않으면 지금처럼 대상의 변수이거나 이름이 엔티티의 소문자 이름일 때 그 엔티티다."""
+        if kind is not None:
+            return [(kind, i) for i in self.world.ents.get(kind, {})]
+        if param == self.subj_var:
+            return [self.ref(o) for o in self.order_ids]
+        kind = self.vocab.names.lookups.get(param)
+        return [(kind, i) for i in self.world.ents.get(kind, {})] if kind else []
+
+    def constraint_ok(self, st, c, o):
+        key = (c["id"], o)
+        idx = self._cidx.get(key)
+        if idx is None:   # 가정이 세는 사건들의 칸. 처음 한 번만 찾는다(추적하지 않는 사건이면 count 가 오류를 낸다)
+            idx = self._cidx[key] = (self.count_index(c["after"], o), [self.count_index(e, o) for e in c["events"]])
+        counts = st[2]
+        return counts[idx[0]] >= 1 and sum(counts[i] for i in idx[1]) < c["max"]
+
+    def broken(self, st, evn, o):
+        """st 에서 사건 evn(인스턴스 o)이 깨는 가정과 타이머들(적힌 순서). 비었으면 가정 아래에서 일어날 수 있는 사건이다."""
+        return [c for c in self.constraints_for.get(evn, ()) if not self.constraint_ok(st, c, o)]
+
+    def allowed(self, st, evn, o):
+        return not self.broken(st, evn, o)
+
+    def step(self, st, evn, o, constraints=True, args=()):
+        """st 에 사건 evn(인스턴스 o)을 넣은 결과. constraints 가 거짓이면 가정과 타이머를 보지 않는다.
+        args 는 받은 사건이 싣는 값 가운데 표가 읽는 것((이름, 값), …, inputs 의 한 조합)이다.
+
+        memo 가 있으면 결과를 (어휘, 가정과 타이머, 그 칸의 행들, 상태, 사건) 의 열쇠로 나눠 쓴다(C-20 비교).
+        잘 정의되지 않은 걸음(WDViolation)과 검사기 오류는 모으지 않고 그대로 낸다."""
+        if self.memo is None:
+            return self._step(st, evn, o, constraints, args)
+        cell = (st[0][self.oidx[o]], evn)
+        ck = self._cellkeys.get(cell)
+        if ck is None:
+            ck = self._cellkeys[cell] = repr([step_key(x) for x in self.core.cells.get(cell, [])])
+        key = ("step", self.step_key, ck, st, evn, o, constraints, args)
+        hit = self.memo.get(key)
+        if hit is not None:
+            self.last_saturated = list(hit[1])
+            return hit[0]
+        r = self._step(st, evn, o, constraints, args)
+        self.memo[key] = (r, tuple(self.last_saturated))
+        return r
+
+    def _step(self, st, evn, o, constraints=True, args=()):
+        os_, rs, cs = list(st[0]), list(st[1]), list(st[2])
+        self.last_saturated = []
+
+        def bump(e, who=None):
+            i = self.cidx.get((e, o if who is None else who))
+            if i is not None:
+                if cs[i] >= self.CAP:
+                    self.last_saturated.append(e)
+                cs[i] = min(self.CAP, cs[i] + 1)
+
+        bad = self.broken(st, evn, o) if constraints else []
+        if bad:
+            # 깨진 문장마다의 동작을 모은다. 내보낼 사건은 문장들이 그 사건을 내보내는 횟수 가운데 가장 큰 만큼이다
+            # (둘 다 emit Alert 이면 Alert 하나). 적힌 순서와 무관하고, 문장 하나만 깨지면 예전과 같다. 한 사건에 걸린
+            # 문장들의 drop 은 모두 같다(다르면 읽을 때 broken-conflict 오류다. if broken 이 없는 문장은 닫힘 검사가 짚는다)
+            most = {}
+            for c in bad:
+                for a in c["broken_emits"]:
+                    most[a] = max(most.get(a, 0), c["broken_emits"].count(a))
+            em = [(a, o) for a in most for _ in range(most[a])]
+            for a, _ in em:
+                bump(a)
+            info = ", ".join(c["id"] for c in bad)
+            if any(c.get("drop", True) for c in bad):
+                return Res((st[0], st[1], tuple(cs)), em, None, "broken", info)
+            # drop 이 없으면 깨진 사건도 표대로 처리하고, if broken 의 사건을 함께 내보낸다(C-20 비교, 발견 12)
+            sat = self.last_saturated
+            r = self.step((st[0], st[1], tuple(cs)), evn, o, constraints=False, args=args)
+            self.last_saturated = sat + self.last_saturated
+            if r.kind in ("transition", "ignored"):
+                return Res(r.st, em + r.em, r.row, r.kind, info)
+            return r
+        cur = os_[self.oidx[o]]
+        entries = self.core.cells.get((cur, evn), [])
+        if not entries:
+            return Res(st, [], None, "no-row", (cur, evn))
+        special = [x for x in entries if x.kind != "transition"]
+        if special:
+            x = special[0]
+            if x.kind == "ignored":     # 갱신 묶음과 내보냄 목록이 비고 상태가 그대로인 전이
+                bump(evn)
+                return Res((st[0], st[1], tuple(cs)), [], x.id, "ignored", None)
+            return Res(st, [], x.id, x.kind, x.handler)
+        me = self.ref(o)
+        def mine(t):    # 새 꼴의 행은 on 칸의 사건 모두가 같은 이름과 같은 타입으로 싣는 값만 묶는다(결정 113, t.binds).
+            # 일부 사건만 싣는 이름은 그 행에서 맨 이름(열거 값 따위)이다. binds 는 표를 읽을 때 정하므로 questions 의
+            # 변이가 행의 칸 하나를 떼어 on 칸이 줄어도 남은 칸의 묶음은 그대로다. 6칸 행은 받은 값을 읽지 않는다
+            if t.form != 2:
+                return args
+            return tuple(x for x in args if x[0] in t.binds)
+        hit = [t for t in entries if t.cond.guard is None or self.truth(t.cond.guard, self.subj_var, o, st, mine(t))]
+        if len(hit) != 1:
+            return Res(st, [], None, "guard-error", [t.id for t in hit])
+        t = hit[0]
+        v, env = View(self, st), dict(mine(t), **{self.subj_var: me})
+        bump(evn)
+        os_[self.oidx[o]] = t.next
+        if t.form == 2:
+            return self.step_new(t, st, os_, rs, cs, o, env, v, bump)
+        # 내보냄 목록을 차례대로 펼치고, 내보낸 사건마다 그 사건이 낳은 갱신(어휘의 효과)을 같은 환경에서 셈한다.
+        # 갱신 묶음의 값은 모두 이전 상태(v)로 셈하고 같은 칸에 닿는 양은 더한다. 지금 문법의 '0 아래로 내려가지
+        # 않음'은 지금처럼 더하는 차례마다 본다(결정 140: 단계 안에서는 옛 문법의 판정을 바꾸지 않는다)
+        em, limits = [], {}
+        for j, e in enumerate(t.emits):
+            if e.foreach is not None and e.foreach[1] is None:
+                raise GoetheError("per-line-list", {"file": rel(self.f.path) if self.f.path else None, "role": "feature",
+                                                    "section": "lifecycle", "row": t.id, "line": t.line},
+                                 rid=t.id, entity=self.subject)
+            lines = self.field(st, me, e.foreach[1]) if e.foreach is not None else [None]
+            effects = [u for u in t.updates if u.via == j]
+            for ln in lines:
+                env2 = dict(env)
+                for p, src in e.args:
+                    env2[p] = ln if src is EACH else ev(src, env2, v)
+                em.append((e.event, o) + tuple(ev(x, env2, v) for _, x in e.values))
+                bump(e.event)
+                for u in effects:
+                    try:
+                        target = ev(u.target, env2, v)
+                        if not isinstance(target, tuple):   # 다른 엔티티를 가리키는 필드의 값은 이름이다
+                            target = self.lookup(u.entity, target)
+                        amount = ev(u.amount, env2, v)
+                    except GoetheError as err:      # 어휘의 그 효과 줄에 자리를 둔다(발견 13)
+                        raise self.place(err, dict(self.define_at({}), line=getattr(u.text, "no", None)))
+                    i = self.didx[(u.entity, target[1], u.field)]
+                    rs[i] += (1 if u.op == "+" else -1) * amount   # 수가 아닌 양의 오류도 지금과 같게 곱으로 셈한다
+                    ty = self.vocab.types.get(self.vocab.field_types.get((u.entity, u.field)))
+                    if ty is not None:   # 새 꼴: 갱신 묶음의 새 값을 본다. 더하는 중간값에는 한계가 없다(결정 109, 110, 135)
+                        limits.setdefault(i, (f"{u.entity}({target[1]}).{u.field}", ty))
+                    elif rs[i] < 0:
+                        raise WDViolation("field", kind=u.entity, id=target[1], field=u.field)
+        for i, (what, ty) in limits.items():
+            if not ty.lo <= rs[i] <= ty.hi:
+                raise WDViolation("limit", what=what, value=rs[i], type=ty.name, lo=ty.lo, hi=ty.hi)
+            stored_member(ty, what, rs[i])
+        return Res((tuple(os_), tuple(rs), tuple(cs)), em, t.id, "transition", None)
+
+    def step_new(self, t, st, os_, rs, cs, o, env, v, bump):
+        """새 꼴의 행(C-37 라)의 걸음. 한 행의 식은 모두 이전 상태(v)를 읽는다(8절). does 의 becomes 는 새 값을 두고,
+        increases by 와 decreases by 는 이전 값에 더하고 빼며, for every 는 모음의 원소마다의 양을 더한다(결정 114).
+        내보낸 사건마다 그 사건의 효과를 같은 환경에서 셈한다. 바뀐 칸과 내보낸 사건의 값은 담는 자리라 타입의
+        한계 안이어야 한다(결정 109). 내보낸 사건은 (사건, 인스턴스, 엔티티 인자…, 이름 붙은 값…)이다."""
+        me = env[self.subj_var]
+        where = {"file": rel(self.f.path) if self.f.path else None, "role": "feature",
+                 "section": getattr(self.f, "table", "lifecycle"), "row": t.id, "line": t.line}
+        set_to, limits = {}, {}
+
+        def touch(entity, target, field, i):
+            ty = self.vocab.types.get(self.vocab.field_types.get((entity, field)))
+            if ty is not None:
+                limits.setdefault(i, (f"{entity}({target}).{field}", ty))
+
+        def each(foreach, env0):
+            if foreach is None:
+                return [env0]
+            return [dict(env0, **{foreach[0]: x}) for x in self.coll(st, foreach[1], env0, v)]
+        try:
+            for u in (u for u in t.updates if u.via is None):
+                i = self.didx[(self.subject, me[1], u.field)]
+                if u.op == "=":
+                    set_to[i] = ev(u.amount, env, v)
+                else:
+                    sign = 1 if u.op == "+" else -1
+                    rs[i] += sum(sign * ev(u.amount, e2, v) for e2 in each(u.foreach, env))
+                touch(self.subject, me[1], u.field, i)
+        except GoetheError as err:
+            raise self.place(err, where)
+        rs = [set_to.get(i, x) for i, x in enumerate(rs)]
+        em = []
+        for j, e in enumerate(t.emits):
+            effects = [u for u in t.updates if u.via == j]
+            try:
+                envs = each(e.foreach, env)
+            except GoetheError as err:
+                raise self.place(err, where)
+            for e2 in envs:
+                try:
+                    ents = [(p, ev(src, e2, v)) for p, src in e.args]
+                    vals = [NV(n, ev(x, e2, v)) for n, x in e.values]
+                except GoetheError as err:
+                    raise self.place(err, where)
+                # 사건의 첫 엔티티 인자가 표의 대상 엔티티의 인스턴스이면 그 인스턴스가 사건의 대상이다. 인스턴스 자리와
+                # 사건의 셈을 그 인스턴스에 둔다(for every x in machines: Vended(machine: x)). 다른 엔티티이면 지금처럼
+                # 내보낸 인스턴스에 둔다(셈은 대상의 인스턴스마다만 있다)
+                first = ents[0][1] if ents else me
+                to = first if isinstance(first, tuple) and len(first) == 2 and first[0] == self.subject else me
+                shown = []
+                for k, (_, x) in enumerate(ents):
+                    if k == 0 and x == to:      # 대상은 인스턴스 자리에 이미 있다
+                        continue
+                    shown += self.shown_arg(x)
+                em.append((e.event, to[1]) + tuple(shown) + tuple(vals))
+                for nv in vals:
+                    ty = self.value_type(e.event, nv.name)
+                    if ty is not None and isinstance(nv.value, int) and not ty.lo <= nv.value <= ty.hi:
+                        raise WDViolation("limit", what=f"{e.event} 의 {nv.name}", value=nv.value, type=ty.name,
+                                          lo=ty.lo, hi=ty.hi)
+                    stored_member(ty, f"{e.event} 의 {nv.name}", nv.value)
+                bump(e.event, to[1])
+                # 효과는 어휘의 것이라 그 사건의 인자와 값만 본다. 행의 이름(받은 사건의 값, for every 의 변수)은 들이지 않는다
+                eenv = {self.subj_var: to}
+                eenv.update(ents)
+                eenv.update((nv.name, nv.value) for nv in vals)
+                for u in effects:
+                    try:
+                        target = ev(u.target, eenv, v)
+                        if not isinstance(target, tuple):   # 다른 엔티티를 가리키는 필드의 값은 이름이다
+                            target = self.lookup(u.entity, target)
+                        amount = ev(u.amount, eenv, v)
+                    except GoetheError as err:      # 어휘의 그 효과 줄에 자리를 둔다(발견 13)
+                        raise self.place(err, dict(self.define_at({}), line=getattr(u.text, "no", None)))
+                    i = self.didx[(u.entity, target[1], u.field)]
+                    rs[i] += (1 if u.op == "+" else -1) * amount
+                    touch(u.entity, target[1], u.field, i)
+        for i, (what, ty) in limits.items():
+            if not ty.lo <= rs[i] <= ty.hi:
+                raise WDViolation("limit", what=what, value=rs[i], type=ty.name, lo=ty.lo, hi=ty.hi)
+            stored_member(ty, what, rs[i])
+        return Res((tuple(os_), tuple(rs), tuple(cs)), em, t.id, "transition", None)
+
+    def shown_arg(self, x):
+        """내보낸 사건에 싣는 엔티티 인자의 값들. 개체는 그 이름이고, 목록의 항목은 지금(per line)처럼 항목의 필드 값들이다."""
+        if isinstance(x, tuple) and x and x[0] == ITEM:
+            owner = x[1]
+            return list(self.world.ents[owner[0]][owner[1]]["items"][x[3]])
+        if isinstance(x, tuple) and len(x) == 2:
+            return [x[1]]
+        return [x]
+
+    def own(self, evn, args):
+        """args 가운데 이 모델의 표가 사건 evn 에서 읽는 값만."""
+        names = self.reads.get(evn, ())
+        return tuple(a for a in args if a[0] in names)
+
+    def value_type(self, evn, name):
+        d = self.vocab.events.get(evn) or {}
+        ty = next((x["type"] for x in d.get("values", []) if x["name"] == name), None)
+        return self.vocab.types.get(ty) if ty else None
+
+
+def step_key(x):
+    """칸의 항목 x 가 걸음에 주는 것. 변이끼리 걸음을 나눠 쓰는 열쇠(Model.step)에 든다. 어휘의 효과는 열쇠의
+    어휘(id)가 가른다. 새 꼴의 행은 does 의 갱신과 내보내는 사건의 인자, 묶는 받은 값의 이름(binds)도 든다(C-37 라)."""
+    if x.kind in ("transition", "ignored") and x.form == 2:
+        return (x.id, x.kind, x.cond.guard, x.next, tuple(e[:4] for e in x.emits),
+                tuple(u[:5] + (u.foreach,) for u in x.updates if u.via is None), x.binds)
+    if x.kind in ("transition", "ignored"):
+        return (x.id, x.kind, x.cond.guard, x.next, tuple((e.event, e.foreach is not None) for e in x.emits), None)
+    return (x.id, x.kind, x.cond.guard, None, (), x.handler)
+
+
+def expr_places(feat):
+    """기능 파일의 식(불변식, 기한, 예시의 expect, 행의 조건)마다 그 자리. 평가 중의 오류에 붙인다(Model.truth)."""
+    fat = {"file": rel(feat.path) if feat.path else None, "role": "feature"}
+    out = {}
+    for i in feat.invariants:
+        out[id(i["expr"])] = dict(fat, section="always", statement=i["id"], line=i.get("line"))
+    for w in feat.within:
+        out[id(w["expr"])] = dict(fat, section="within", statement=w["id"], line=w.get("line"))
+    for x in feat.examples:
+        out[id(x["expect"])] = dict(fat, section="examples", statement=x["id"], line=x.get("line"))
+    for r in feat.rows:
+        if r["guard"] is not None:
+            out[id(r["guard"])] = dict(fat, section=getattr(feat, "table", "lifecycle"), row=r["id"], line=r.get("line"))
+    return out
+
+
+def safe_step(m, st, evn, o, args=()):
+    try:
+        return m.step(st, evn, o, args=args)
+    except WDViolation as w:
+        return Res(st, [], None, "wd", str(w))

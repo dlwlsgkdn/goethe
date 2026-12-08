@@ -1,0 +1,2 @@
+# C-43 평가 반복 3바퀴의 오류 7: whenever (A) and (B): C 는 괄호를 한 겹 더 두르라고 안내한다(판정은 그대로 expr-syntax). 고치기 전에는 ':' 가 필요하다고만 했다
+check w/vend.goethe

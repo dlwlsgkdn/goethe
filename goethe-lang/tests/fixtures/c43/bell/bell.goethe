@@ -1,0 +1,8 @@
+vocabulary Bell                          owner: human  grammar: 2
+-- C-43: 상태 필드도 바뀌는 필드도 없는 reactions 표의 어휘. test --impl 의 observe() 를 견줄 것이 없는 경우다.
+
+entity Bell
+  rung : yes or no
+
+event Ring(bell)
+event Rang(bell)

@@ -86,7 +86,13 @@ def closure(feat, vocab, core=None):
         if a["broken"]:
             used.update(x.split()[1] for x in a["broken"].split(",") if x.strip().startswith("emit"))
     for name in feat.emitted:
-        if name not in used:
+        if name in ("none", "nothing") and name not in used:
+            # 내보내는 사건이 없는 기능의 emitted 에 none 이나 nothing 을 적으면 사건 이름으로 읽혀 "none 을(를) 내보내는
+            # 행이 없습니다"가 났다(평가 반복 3바퀴의 오류 6). none 을 받게 하지는 않고 그 줄을 빼라고 알린다
+            problems.append(diag("emitted-none", at(section="observes",
+                                                    line=getattr(feat, "emitted_line", None)
+                                                    or feat.section_lines.get("observes")), word=name))
+        elif name not in used:
             problems.append(diag("unused-emitted", sec("observes"), event=name))
     for a in feat.assumptions:
         if not a["broken"]:

@@ -1,0 +1,139 @@
+{
+  "format": 3,
+  "command": "check",
+  "exit": 1,
+  "summary": {
+    "result": "fail",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "emitted-none",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "observes 의 emitted 에 적은 none 은(는) 사건 이름이 아닙니다. 내보내는 사건이 없으면 emitted 줄을 뺍니다",
+      "who": null,
+      "location": {
+        "file": "w/toggle.goethe",
+        "role": "feature",
+        "line": 9,
+        "section": "observes",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "word": "none"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "feature": "Toggle",
+  "vocabulary": "Lamp",
+  "world": {
+    "name": "lamp",
+    "orders": 1,
+    "stocks": 0
+  },
+  "closure": {
+    "states": 2,
+    "received": 1,
+    "problems": [
+      {
+        "code": "emitted-none",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "observes 의 emitted 에 적은 none 은(는) 사건 이름이 아닙니다. 내보내는 사건이 없으면 emitted 줄을 뺍니다",
+        "who": null,
+        "location": {
+          "file": "w/toggle.goethe",
+          "role": "feature",
+          "line": 9,
+          "section": "observes",
+          "row": null,
+          "statement": null
+        },
+        "trace": null,
+        "params": {
+          "word": "none"
+        },
+        "repairs": {
+          "allowed": [
+            "오류가 가리키는 줄을 4절의 형식으로 고친다."
+          ],
+          "forbidden": [
+            {
+              "id": "weaken-invariant",
+              "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+            }
+          ]
+        },
+        "ask_human": "never"
+      }
+    ]
+  },
+  "exploration": {
+    "truncated": false,
+    "states": 2,
+    "edges": 2,
+    "invariants": 0,
+    "within": 0,
+    "problems": [],
+    "frontier": []
+  },
+  "rows": [
+    {
+      "row": "1",
+      "line": 14,
+      "trace": [
+        [
+          "Press",
+          "l1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "l1",
+        "text": "l1: Off → On, emits nothing  (lifecycle #1)"
+      }
+    },
+    {
+      "row": "2",
+      "line": 15,
+      "trace": [
+        [
+          "Press",
+          "l1"
+        ],
+        [
+          "Press",
+          "l1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "l1",
+        "text": "l1: On → Off, emits nothing  (lifecycle #2)"
+      }
+    }
+  ],
+  "examples": [],
+  "evidence": null
+}

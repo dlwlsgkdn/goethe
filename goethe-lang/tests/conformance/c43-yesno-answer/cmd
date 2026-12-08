@@ -1,0 +1,2 @@
+# C-43 평가 반복 3바퀴의 오류 2: 어휘의 다른 선언(type Answer is one of yes, no)이 yes, no 를 값 이름으로 써도, 예·아니오 값의 오른쪽의 yes, no 는 예·아니오의 값이다. 고치기 전에는 I7, I9, 정의 lit_on 이 expr-kind 였다
+check w/vend.goethe

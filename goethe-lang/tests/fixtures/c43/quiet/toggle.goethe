@@ -1,0 +1,31 @@
+feature Toggle                                uses Lamp  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Press
+  emitted  : none
+  state    : Lamp.state
+
+lifecycle Lamp.state                          resting: Off, On
+  | # | in  | on    | when | next | does    | emits   |
+  | 1 | Off | Press | any  | On   | nothing | nothing |
+  | 2 | On  | Press | any  | Off  | nothing | nothing |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none

@@ -1,0 +1,2 @@
+# C-43 평가 반복 3바퀴의 오류 6: observes 의 emitted : none 은 사건 이름이 아니다. 내보내는 사건이 없으면 그 줄을 빼라고 안내한다(emitted-none). 고치기 전에는 송신 사건 none 을 내보내는 행이 없다는 unused-emitted 였다
+check w/toggle.goethe --world w/lamp.world --json

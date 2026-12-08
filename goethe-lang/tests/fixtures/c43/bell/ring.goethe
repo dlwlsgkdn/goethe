@@ -1,0 +1,29 @@
+feature RingBell                           uses Bell  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Ring
+  emitted  : Rang
+
+reactions Bell
+  | # | on   | when | does    | emits      |
+  | 1 | Ring | any  | nothing | Rang()     |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none

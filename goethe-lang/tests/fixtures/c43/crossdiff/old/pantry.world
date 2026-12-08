@@ -1,0 +1,4 @@
+world pantry
+  stock A: sku A, reserved 0
+  stock B: sku B, reserved 0
+  order o1: A x 2, B x 1

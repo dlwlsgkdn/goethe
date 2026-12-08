@@ -426,6 +426,20 @@ goethe 2 1단계의 넷째 단위(제안 문서 17.2의 라: 할 일 4와 5)입�
 | `c42-audit-walk-edge` | 결정 163. 같은 자료로 `check`와 `test`를 한 뒤의 `audit`. 범위의 끝에 "Machine.credit: bound 1000 을(를) 넘은 걸음에서 test 의 무작위 실행 2000회를 끊음" | 범위의 끝에 탐색의 줄만 있음 |
 | `c42-one-of-twice` | 결정 167. `one_of_twice/`: 한 `one of` 안에 값을 두 번 적은 자리 넷(수 타입 `Pieces`의 `one of 0, 3, 3, 6`, 필드 `state : one of Idle, Collecting, Idle`, 열거 타입 `Phase is one of On, Off, On`, 정의 `phase_of`의 결과 타입 `one of Idle, Collecting, Collecting`)과 `Phase`의 `On`을 같이 쓰는 필드 `lamp : one of On, Dim`. "one of 의 값 … 을(를) 두 번 적었습니다"(`type-limit`, `vocab-head` 둘, `vocab-line`), 종료 코드 2. `lamp`는 받음 | 말없이 받아 통과. 필드 `state`는 닫힘 검사가 상태를 셋으로 셈("상태 3 × 수신 사건 2 = 6칸") |
 
+### 평가 반복 3바퀴의 반영 (C-43)
+
+`c43-`으로 시작하는 사례입니다. 소유자가 2026-12-06에 정한 평가 반복의 셋째 바퀴(`a4d00f9`)의 발견 가운데 검사기의 것(오류 2, 6, 7)과 C-37 라의 PR(PR #172)이 넘긴 멈춤 둘(가, 다), 제안 문서 13절과 17.2가 가리키게 된 예시 셋(오류 5)을 고정합니다. 발견과 처리는 `docs/reviews/2026-12-07-review-loop-3.md`에 있습니다. 고정 자료는 `fixtures/c43/`이고, `answer/`, `whenever_and.goethe`, `sum_number.goethe`는 `fixtures/c42/yesno/`의 자판기, `place_order_sum.goethe`와 `impl/`은 `prototype/`의 주문 접수에서 만들었고, `quiet/`는 아무 사건도 내보내지 않는 기능, `bell/`은 상태 필드도 바뀌는 필드도 없는 `reactions` 표와 사전이 아닌 `observe()`의 구현, `crossdiff/`는 같은 기능의 옛 꼴(`old/`)과 grammar: 2 판(`new/`)입니다. 예시 셋은 `docs/proposals/goethe-2-examples/`에 있습니다. 아래 표의 "고치기 전"은 이 작업을 고치기 전의 검사기(`b358722`)가 낸 것입니다. 같은 입력과 그 이웃(`does`의 `becomes yes`, 예·아니오 타입의 사건 값, `whenever`의 결과 쪽 `and`, `for every`와 `for some`의 `in`, 사건 대신 수나 빈 값을 내보내는 구현, 사전이 아닌 `observe()`)과 PR 앞의 독립 검토가 찾은 것(`yes since …`, `<목록 필드> of <모음>`, 예시의 `expect`, 옛 꼴에서 예전처럼 도는 이름 필드와 개체 하나, 견줄 것이 없는 걸음의 `observe()`, 꼴을 건너는 `diff`와 이전 예시를 새 진술에서 돌리는 `diff`, `diff`의 자체 검사와 `questions`의 예시, 정의 안의 자리, 구현 대조의 사전 값과 사전으로 낸 사건, 바뀌는 필드나 상태 필드만 있을 때의 `observe()`, 옛 꼴의 emits 칸의 `none`)을 `test_c43_review_fixes.py`(45개)가 시험으로 확인합니다. 그 가운데 그대로인 동작을 지키는 열넷은 고치기 전의 검사기에서도 통과합니다.
+
+| 사례 | 고정 자료와 바꾼 곳 | 고치기 전 |
+| --- | --- | --- |
+| `c43-yesno-answer` | 오류 2. `answer/wallet.goethe`: `fixtures/c42/yesno/wallet.goethe`의 `entity Machine` 앞에 `type Answer is one of yes, no`. 통과 | 예·아니오 값의 오른쪽의 `yes`, `no`를 열거 `Answer`의 값으로 읽어 `wallet.goethe:38`, `vend.goethe:33`, `vend.goethe:37`이 `expr-kind`, 종료 코드 2 |
+| `c43-json-emitted-none` | 오류 6. `quiet/toggle.goethe`: 아무 사건도 내보내지 않는 기능의 `emitted  : none`. "observes 의 emitted 에 적은 none 은(는) 사건 이름이 아닙니다. 내보내는 사건이 없으면 emitted 줄을 뺍니다"(`emitted-none`), 종료 코드 1 | "observes 의 송신 사건 none 을(를) 내보내는 행이 없습니다"(`unused-emitted`) |
+| `c43-whenever-and` | 오류 7. `whenever_and.goethe`: I9를 `whenever (machine.lit equals no) and (machine.credit at most 3000): machine.credit equals 0`으로. "whenever 의 조건과 결과는 각각 한 칸임. and 로 이은 조건은 괄호를 한 겹 더 둘러 …"(`expr-syntax`), 종료 코드 2 | 같은 `expr-syntax`이고 까닭이 "':' 가 필요함"뿐 |
+| `c43-sum-number` | 멈춤 가. `sum_number.goethe`: I10 `(sum of 1 for x in machine.credit) at least 0`. "machine.credit 은(는) 모음이 아닙니다. …"(`expr-kind`), 종료 코드 2 | 탐색 중에 Traceback(TypeError: 'int' object is not iterable), 종료 코드 1 |
+| `c43-json-not-collection` | 멈춤 가(옛 꼴). `place_order_sum.goethe`: I9 `0 at most sum of 1 for x in stock.on_hand`. 탐색이 그 식을 평가할 때 "stock.on_hand: 값 3 은(는) 모음이 아니라서 돌 수 없습니다. …"(`not-collection`), 종료 코드 2 | 내부 오류(TypeError), 종료 코드 3 |
+| `c43-test-impl-list` | 멈춤 다. `impl/order_service_list.py`: `StockReserved`의 수량을 목록 `[qty]`로 내보내는 구현. 불일치 "emits PaymentRequested(o1), StockReserved(o1, A, [2]), StockReserved(o1, B, [1])", 종료 코드 1 | `impl.compare`의 Traceback(TypeError: unhashable type: 'list'), 종료 코드 1 |
+| `c43-example-counter`, `c43-example-light`, `c43-example-dispenser` | 오류 5. `docs/proposals/goethe-2-examples/`의 카운터, 신호등, 번호표. 셋 모두 통과 | 그 파일이 없었음(카운터와 신호등은 `c37-table-counter`, `c37-table-light`의 시험 자료와 같음) |
+
 ## 문서 출력 검사
 
 `README.md`와 `docs/guide-*.md`에서 도구 출력을 옮긴 코드 블록은 바로 앞 줄에 표지를 답니다.

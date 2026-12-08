@@ -1,0 +1,35 @@
+feature Pick                                  uses Pantry  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Place
+  emitted  : Placed
+  state    : Order.state
+
+lifecycle Order.state                         resting: Draft, Placed
+  | # | in     | on    | when | next   | does    | emits    |
+  | 1 | Draft  | Place | any  | Placed | nothing | Placed() |
+  | 2 | Placed | Place | ignored |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Place(o1)
+      expect: o1.state equals Placed

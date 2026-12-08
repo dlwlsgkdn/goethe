@@ -15,7 +15,7 @@ from itertools import product
 from .core import EACH, expand
 from .errors import GoetheError, WDViolation
 from .ir import ITEM, NV, walk
-from .numeric import is_member, members_text
+from .numeric import is_member, members_text, show
 from .syntax import declared_whole, rel
 
 
@@ -342,8 +342,23 @@ class Model:
                 return [self.ref(o) for o in self.order_ids if c[2] is None or self.ostate(st, o) in c[2]]
             return [(c[1], i) for i in self.world.ents.get(c[1], {})]
         if c[0] == "listof":
-            return [ln for x in self.coll(st, c[2], env, v) for ln in self.field(st, x, c[1])]
-        return ev(c[1], env, v)
+            return [ln for x in self.coll(st, c[2], env, v) for ln in self.items_of(self.field(st, x, c[1]), c[1], x)]
+        return self.items_of(ev(c[1], env, v), c[1])
+
+    def items_of(self, got, what, owner=None):
+        """sum of, for every, for some 이 도는 값 got(평가 반복 3바퀴의 멈춤 가). 예전에 TypeError 로 멈추던 값(수,
+        예·아니오 따위 돌 수 없는 값)만 not-collection 오류 한 줄이고, 그 밖(목록, 글자를 도는 글, 개체의 짝)은 예전처럼
+        그대로 돈다. 판정을 바꾸지 않으려 꼴을 가리지 않는다(결정 140. diff 는 옛 꼴의 예시를 새 꼴의 모형에서도 돌린다).
+        새 꼴은 모음이 아닌 줄 아는 것을 읽을 때 막는다(numeric.Units.collection). what 은 돈 식(owner 가 있으면 그 개체의
+        목록 필드 이름)이고, 오류의 글은 오류일 때만 짓는다(탐색이 자주 지나는 길이라 맞는 값에는 글을 짓지 않는다)."""
+        if isinstance(got, (list, tuple)):
+            return got
+        try:
+            iter(got)
+        except TypeError:
+            text = show(what) if owner is None else "%s.%s" % (show_value(owner), what)
+            raise GoetheError("not-collection", text=text, value=show_value(got)) from None
+        return got
 
     def place(self, err, at):
         """평가 중에 난 오류 err 에 자리 at 을 붙인다. 안쪽(어휘의 정의)에서 이미 파일을 붙였으면 그대로 둔다."""

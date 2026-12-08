@@ -246,6 +246,8 @@ def row_stores(vocab, r, at):
                 units.store(a["expr"], inner, t.unit if t else None, what)
                 continue
             got = units.u(a["expr"], inner)
+            if kind[0] == YESNO and units.yes_word(a["expr"], inner):
+                got = YESLIT    # 같은 이름의 열거 값보다 먼저 예·아니오 값이다(평가 반복 3바퀴의 오류 2의 이웃)
             # 열거 값은 그 타입의 값이다(결정 173, 174): 맨 이름은 그 값 가운데 하나이고, 경로·값·호출은 값의 모임이 같다
             if (got != ANY and got not in kind) or (got == ENUM and not units.enum_fits(a["expr"], inner,
                                                                                        vocab.enum_types.get(ty))):
@@ -418,6 +420,8 @@ class Units:
         필드에는 yes, no, 예·아니오 값을 담고 조건은 담지 않는다(결정 161). 열거 필드에는 같은 열거의 값을 담는다."""
         got = self.u(e, env)
         if key in self.v.bool_fields:
+            if self.yes_word(e, env):   # 같은 이름의 열거 값보다 먼저 예·아니오 값이다(평가 반복 3바퀴의 오류 2의 이웃)
+                got = YESLIT
             word = self.v.field_words.get(key)
             ok, ty = got in (ANY, YESNO, YESLIT), word if word in self.v.bool_types else "yes or no"
         else:
@@ -448,6 +452,16 @@ class Units:
         if set(av) != set(bv):
             raise GoetheError("expr-kind", self.at, reason=part(
                 "expr-kind", "enum-types", a=show(a), av=", ".join(av), b=show(b), bv=", ".join(bv)))
+
+    def yes_word(self, e, env):
+        """예·아니오 값의 자리(예·아니오 값과 견주는 equals 의 오른쪽, 예·아니오 필드의 becomes, 예·아니오 타입의 내보내는
+        값)에 온 맨 이름 yes, no 인가. 그 자리에서는 다른 선언이 같은 이름을 열거 값으로 써도(type Answer is one of yes, no)
+        예·아니오 값으로 읽는다(평가 반복 3바퀴의 오류 2). 예전에는 열거 값으로 먼저 읽어 바르게 쓴 machine.lit equals yes 가
+        expr-kind 오류였다. 묶인 변수는 지금처럼 변수다(탐색 model.ev 가 변수를 먼저 읽음). 근거를 붙인 값(yes since …)은
+        u 와 bare_enum 처럼 그 값으로 본다(다른 선언이 있든 없든 판정이 같게)."""
+        while e[0] == "since":
+            e = e[1]
+        return e[0] == "var" and e[1] in ("yes", "no") and e[1] not in env
 
     def bare_enum(self, e, env):
         """맨 열거 이름이면 그 이름, 아니면 None."""
@@ -484,6 +498,27 @@ class Units:
             sp = self.v.entities[owner].spec(c[1]) if owner else None
             return sp[1] if sp and sp[0] == "list" else None
         return None
+
+    def collection(self, c, env):
+        """sum of, for every, for some 이 도는 모음의 엔티티(coll_entity). in 뒤의 경로가 모음이 아닌 줄 아는 때(목록이 아닌
+        필드, 받은 값, 열거 값과 yes, no, 개체 하나를 가리키는 이름)는 읽을 때 expr-kind 오류다(평가 반복 3바퀴의 멈춤 가.
+        예전에는 탐색이 TypeError 로 멈췄다). 모르는 것(주인을 모르는 필드, 모르는 이름)은 지금처럼 넘긴다."""
+        if c[0] == "listof":      # '<목록 필드> of <모음>': 모음의 엔티티에서 그 이름이 목록이 아닌 필드면 모음이 아니다
+            owner = self.collection(c[2], env)
+            sp = self.v.entities[owner].spec(c[1]) if owner else None
+            if sp is not None and sp[0] != "list":
+                raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "collection", text=f"{owner}.{c[1]}"))
+        elif c[0] == "pathcoll":
+            p = c[1]
+            if p[0] == "field":
+                owner = self.entity(p[1], env)
+                sp = self.v.entities[owner].spec(p[2]) if owner else None
+                bad = sp is not None and sp[0] != "list"
+            else:
+                bad = self.u(p, env) != ANY
+            if bad:
+                raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "collection", text=show(p)))
+        return self.coll_entity(c, env)
 
     def points(self, a, env, want):
         """a 가 엔티티 want 의 개체를 가리킬 수 있는가. want 가 없으면 갈래만 걷는다."""
@@ -564,7 +599,7 @@ class Units:
         if k == "since":
             return self.u(e[1], env, in_as)
         if k == "sum":
-            env2 = dict(env, **{e[2]: self.coll_entity(e[3], env)})
+            env2 = dict(env, **{e[2]: self.collection(e[3], env)})
             if e[4] is not None:
                 self.cond(e[4], env2)
             return self.n(e[1], env2)
@@ -576,6 +611,8 @@ class Units:
             return None
         if k == "cmp":
             a, b = self.u(e[2], env), self.u(e[3], env)
+            if a == YESNO and self.yes_word(e[3], env):
+                b = YESLIT      # 예·아니오 값의 오른쪽의 yes, no 는 같은 이름의 열거 값보다 먼저 값이다(평가 반복 3바퀴의 오류 2)
             if YESNO in (a, b) or YESLIT in (a, b):
                 # 예·아니오 값의 조건은 '<경로> equals yes', '<경로> equals no' 뿐이다(결정 161). is not yes, is not no 는
                 # 받지 않고(결정 164), 그 밖의 견주기는 소유자가 정하지 않아 가장 좁게 오류로 둔다
@@ -599,7 +636,7 @@ class Units:
             self.same(x, self.n(e[3], env), "between")
             return BOOL
         if k in ("forall", "forsome"):
-            self.cond(e[3], dict(env, **{e[1]: self.coll_entity(e[2], env)}))
+            self.cond(e[3], dict(env, **{e[1]: self.collection(e[2], env)}))
             return BOOL
         if k in ("and", "implies", "iff"):
             self.cond(e[1], env)
