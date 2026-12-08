@@ -21,7 +21,7 @@ from .fmt import fmt_em, fmt_ems, fmt_ev
 from .ir import NV, NumType, step_of
 from .ledger import hashes, ledger_path, ledger_record
 from .lint import load
-from .model import Model, View, ev, safe_step
+from .model import Model, View, ev, item_entities, safe_step
 from .registry import diag, part
 from .result import add, failed, finish, new, warn
 from .syntax import UNIT_KO, need_file, rel
@@ -112,11 +112,7 @@ class Reader:
 
     def __init__(self, model, lpath):
         self.m, self.v, self.lpath = model, model.vocab, lpath
-        self.items = set()      # 목록 필드의 항목 엔티티. 범위에 이름이 없어 2판의 args 로 아직 가리키지 못한다
-        for ent in self.v.entities.values():
-            lst = ent.list_field()
-            if lst:
-                self.items.add(ent.spec(lst)[1])
+        self.items = item_entities(self.v)      # 범위에 이름이 없어 2판의 args 로 아직 가리키지 못한다
 
     def at(self, no):
         return {"file": self.lpath, "role": "log", "line": no}

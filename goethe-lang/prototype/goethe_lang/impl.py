@@ -31,7 +31,7 @@ from .explore import exploration_problems, explore
 from .fmt import describe, fmt_em, fmt_trace
 from .ir import NV, NumType, args_of, step_of
 from .lint import check_world_stocks, load
-from .model import Model, safe_step
+from .model import Model, item_entities, safe_step
 from .registry import diag, part
 from .result import add, failed, finish, new, warn
 from .syntax import need_file, rel
@@ -236,17 +236,22 @@ def short(model, g):
     """구현의 출력 g(emitted 의 꼴)가 어휘에 선언된 사건의 온전한 꼴(사건, 인스턴스, 다른 엔티티의 이름…, NV(이름, 값)…)이고
     그 꼴이 (사건, 인스턴스)보다 길면 (사건, 인스턴스), 아니면 None. 기록 형식 2판의 줄이 args 의 키와 꼴을 갖추어야
     (사건, 인스턴스)로도 견주는 것(monitor 의 Reader.sent)과 같다. 선언에 없는 인자나 값을 더 실은 것은 맞지 않는다(독립
-    검토의 두 번째 바퀴)."""
+    검토의 두 번째 바퀴). 2판이 아직 읽지 않는 사건(첫 엔티티 인자가 대상이 아니거나 목록의 항목을 싣는 사건. Reader.sent 의
+    out-params)은 물러서지 않고 진술의 꼴 그대로 견준다(세 번째 바퀴. 가장 좁은 꼴, PR의 남은 질문)."""
     if not (isinstance(g, tuple) and len(g) > 2 and isinstance(g[0], str)):
         return None
-    d = (getattr(model.vocab, "events", None) or {}).get(g[0])
+    vocab = model.vocab
+    d = (getattr(vocab, "events", None) or {}).get(g[0])
     if not isinstance(d, dict):
         return None
     params, values = d.get("params", []), [x["name"] for x in d.get("values", [])]
+    ents = [vocab.names.lookups.get(p) for p in params]
+    if not params or ents[0] != vocab.subject or set(ents[1:]) & item_entities(vocab):
+        return None
     if len(g) != 1 + len(params) + len(values):
         return None
-    ents, vals = g[1:1 + len(params)], g[1 + len(params):]
-    if not all(isinstance(e, str) for e in ents) or [v.name if isinstance(v, NV) else None for v in vals] != values:
+    names, vals = g[1:1 + len(params)], g[1 + len(params):]
+    if not all(isinstance(e, str) for e in names) or [v.name if isinstance(v, NV) else None for v in vals] != values:
         return None
     return g[:2]
 

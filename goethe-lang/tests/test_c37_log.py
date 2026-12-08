@@ -458,6 +458,63 @@ class SubjectOnlyOutputs(unittest.TestCase):
             self.assertEqual(code, 1, (extra, res))
             self.assertIn("Vended(m1, ", res["mismatch"]["params"]["actual"])
 
+    def test_events_the_log_cannot_carry_are_compared_as_stated(self):
+        # 2판이 아직 읽지 않는 사건(목록의 항목을 싣는 Reserved(order, line), 첫 엔티티 인자가 대상이 아닌 Owed(bank, order))을
+        # if broken 이 내보내면 구현은 진술의 꼴 (사건, 인스턴스) 그대로 돌려준다(세 번째 바퀴. 가장 좁은 꼴)
+        fs = files(PANTRY)
+        fs["pantry.goethe"] = fs["pantry.goethe"].replace("event Reset(order)\n", (
+            "event Reset(order)\nevent Poke(order)\nentity Bank\n  name : one of Main, Side\nevent Owed(bank, order)\n"), 1)
+        fs["pantry.world"] += "\nbank b1: name Main\n"
+        base = fs["pick_table.goethe"].replace("  received : Place, Reset\n", "  received : Place, Reset, Poke\n", 1) \
+            .replace("  requires checked\n", "  | 6 | Draft, Placed | Poke | ignored |\n  requires checked\n", 1)
+        impl = (
+            "class Service:\n"
+            "    def __init__(self, world):\n"
+            "        self.orders = world['entities']['Order']\n"
+            "        self.state = {o: 'Draft' for o in self.orders}\n"
+            "        self.picked = {o: f.get('picked', 0) for o, f in self.orders.items()}\n"
+            "        self.reserved = {s: f.get('reserved', 0) for s, f in world['entities']['Stock'].items()}\n"
+            "        self.places = {o: 0 for o in self.orders}\n"
+            "        self.pokes = {o: 0 for o in self.orders}\n\n"
+            "    def handle(self, event, order, /, **values):\n"
+            "        lines = self.orders[order]['lines']\n"
+            "        if event == 'Poke':\n"
+            "            if self.places[order] == 0 or self.pokes[order] >= 1:\n"
+            "                return [ALERT]\n"
+            "            self.pokes[order] += 1\n"
+            "            return []\n"
+            "        if event == 'Place':\n"
+            "            self.places[order] += 1\n"
+            "            if self.state[order] != 'Draft':\n"
+            "                return []\n"
+            "            total = sum(q for _, q in lines)\n"
+            "            if self.picked[order] + total > 9:\n"
+            "                return []\n"
+            "            self.picked[order] += total\n"
+            "            for s, q in lines:\n"
+            "                self.reserved[s] += q\n"
+            "            self.state[order] = 'Placed'\n"
+            "            return [('Reserved', order, s, q) for s, q in lines] + [('Placed', order, {'count': total})]\n"
+            "        if event == 'Reset' and self.state[order] == 'Placed':\n"
+            "            self.state[order] = 'Draft'\n"
+            "        return []\n\n"
+            "    def observe(self):\n"
+            "        return {'Order.state': dict(self.state), 'Order.picked': dict(self.picked),\n"
+            "                'Stock.reserved': dict(self.reserved)}\n")
+        for event, cases in (("Reserved", (("(EV, order)", 0), ("(EV, order, 'A', 2)", 1), ("(EV, order, 'zzz')", 1))),
+                             ("Owed", (("(EV, order)", 0), ("(EV, order, 'b1')", 1), ("(EV, 'b1', order)", 1)))):
+            fs["pick_table.goethe"] = base.replace("assumes\n  none\n", (
+                "assumes\n  A1  Poke: only after Place, at most 1 in total\n      if broken: drop, emit %s\n"
+                "      requires monitored\n" % event), 1)
+            if event == "Owed":
+                fs["pick_table.goethe"] = fs["pick_table.goethe"].replace("emitted  : ", "emitted  : Owed, ", 1)
+            self.assertIn("emit " + event, fs["pick_table.goethe"])
+            self.assertIn("Poke", fs["pick_table.goethe"])
+            for alert, code in cases:
+                got, res = test_impl(fs, impl.replace("ALERT", alert.replace("EV", repr(event))), feature="pick_table.goethe",
+                                     world="pantry.world")
+                self.assertEqual(got, code, (event, alert, res))
+
     def test_implementation_outputs_fall_back_to_the_subject(self):
         sys.path.insert(0, conformance.PROTOTYPE)
         from types import SimpleNamespace
@@ -465,7 +522,11 @@ class SubjectOnlyOutputs(unittest.TestCase):
         from goethe_lang.ir import NV
         vocab = SimpleNamespace(events={"CreditAdded": {"params": ["machine"], "values": [{"name": "amount"}]},
                                         "Paid": {"params": ["machine", "bank"], "values": []},
-                                        "Vended": {"params": ["machine"], "values": []}})
+                                        "Vended": {"params": ["machine"], "values": []},
+                                        "Sent": {"params": ["machine", "bank", "shop"], "values": []},
+                                        "Owed": {"params": ["bank", "machine"], "values": []}},
+                                subject="Machine", entities={},
+                                names=SimpleNamespace(lookups={"machine": "Machine", "bank": "Bank", "shop": "Shop"}))
         model = SimpleNamespace(valued=True, vocab=vocab)
         full = ("CreditAdded", "m1", NV("amount", 5))
         self.assertTrue(same(model, Counter([("CreditAdded", "m1")]), [full]))
@@ -476,6 +537,12 @@ class SubjectOnlyOutputs(unittest.TestCase):
         self.assertFalse(same(model, Counter([("Paid", "m1")]), [("Paid", "m1", 7)]))
         self.assertFalse(same(model, Counter([("CreditAdded", "m1")]), [("CreditAdded", "m1", ("amount", 5))]))
         self.assertFalse(same(model, Counter([("CreditAdded", "m1")]), [("CreditAdded", "m1", NV("coin", 5))]))
+        self.assertTrue(same(model, Counter([("Sent", "m1")]), [("Sent", "m1", "b1", "s1")]))
+        self.assertFalse(same(model, Counter([("Sent", "m1")]), [("Sent", "m1", "b1")]))      # 선언된 인자가 빠짐
+        # 첫 엔티티 인자가 대상이 아닌 사건은 2판이 읽지 않으므로 물러서지 않는다(세 번째 바퀴)
+        self.assertTrue(same(model, Counter([("Owed", "m1")]), [("Owed", "m1")]))
+        for got in (("Owed", "m1", "b1"), ("Owed", "b1", "m1"), ("Owed", "m1", "b1", "m1")):
+            self.assertFalse(same(model, Counter([("Owed", "m1")]), [got]), got)
         self.assertTrue(same(model, Counter([full]), [full]))
         self.assertFalse(same(model, Counter([full]), [("CreditAdded", "m1", NV("amount", 6))]))
         self.assertFalse(same(model, Counter([("CreditAdded", "m1")]), [full, full]))
