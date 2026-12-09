@@ -948,7 +948,8 @@ def migrate_define(src, lines, b, v, vp, drop, rep, type_lo=None):
     try:
         syntax.define_reads(name, d["expr"], set(d["params"]), v, d["head"], set(v.defines))
     except GoetheError as err:
-        return rep.hand(src.path, b[0] + 1, f"정의 {name}: {err.diagnostics[0].message}")
+        msg = err.diagnostics[0].message
+        return rep.hand(src.path, b[0] + 1, msg if msg.startswith(f"정의 {name}") else f"정의 {name}: {msg}")
     since = d["since"]
     work = list(lines)
     params = {nm: dd["params"] for nm, dd in v.defines.items()}
