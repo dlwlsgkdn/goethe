@@ -1,4 +1,4 @@
 오류: w/kinds.goethe:18: 식의 종류가 맞지 않습니다: Idle 은(는) kind 의 값(Cash, Card)이 아닙니다. equals, is not, is one of 는 같은 열거의 값끼리 견줍니다
-오류: w/kinds.goethe:19: 식의 종류가 맞지 않습니다: kind(Cash, Card) 와(과) machine.state(Idle, Collecting) 은(는) 서로 다른 열거라 견줄 수 없습니다. equals 와 is not 은 값의 모임이 같은 열거끼리 씁니다
+오류: w/kinds.goethe:19: 식의 종류가 맞지 않습니다: kind(Cash, Card) 와(과) machine.state(Idle, Collecting) 은(는) 겹치는 값이 없는 열거라 견줄 수 없습니다. equals 와 is not 은 값이 하나라도 겹치는 열거끼리 씁니다
 오류: w/kinds.goethe:25: 식의 종류가 맞지 않습니다: Cash 은(는) machine.state 의 값(Idle, Collecting)이 아닙니다. equals, is not, is one of 는 같은 열거의 값끼리 견줍니다
 오류: w/kinds.goethe:42: 식의 종류가 맞지 않습니다: Card 은(는) m1.state 의 값(Idle, Collecting)이 아닙니다. equals, is not, is one of 는 같은 열거의 값끼리 견줍니다

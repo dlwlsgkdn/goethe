@@ -1,0 +1,42 @@
+feature Attendance                            uses Roll  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : CheckIn, Excuse
+  emitted  : Marked, Duplicate
+  state    : Student.state, Student.late
+
+lifecycle Student.state                       resting: Absent, Present, Excused
+  | # | in               | on      | when | next    | does                      | emits              |
+  | 1 | Absent, Excused  | CheckIn | any  | Present | student.late becomes late | Marked(late: late) |
+  | 2 | Present          | CheckIn | any  | Present | nothing                   | Duplicate()        |
+  | 3 | Absent           | Excuse  | any  | Excused | nothing                   | nothing            |
+  | 4 | Present, Excused | Excuse  | ignored |
+  requires checked
+
+always
+  I1  for every student in students in Absent, Excused: student.late equals no
+      requires checked
+  I2  for every student in students: (count of Marked(student)) at most 1
+      requires checked
+  I3  for some student in students: student.state is one of Absent, Present, Excused
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: CheckIn(s1, late: yes), CheckIn(s1, late: no)
+      expect: s1.late equals yes

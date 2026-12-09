@@ -3181,6 +3181,13 @@ class ResultPlacesTest(unittest.TestCase):
         self.assertIn("[I5] 불변식이 깨집니다", text_of(h))
         self.assertIn("결과: 실패 · 약화 1 · 오류 2 · 충돌 1", text_of(typeset.verdict_line(d, dtext, "fig-t")))
 
+    def test_a_questions_conflict_has_no_question_count(self):
+        """원본 진술에서 어긋나는 예시가 있으면 questions 는 변이를 만들지 않고 충돌로 끝나 결과에 open 이 없다. 판정 줄은
+        질문의 수를 적지 않는다(goethe-lang C-44 의 오류 3. 작업장의 판정 줄과 같다)."""
+        q, qtext = results_of(["questions", "place_order_v2.goethe"])[0]
+        self.assertNotIn("open", q)
+        self.assertEqual(text_of(typeset.verdict_line(q, qtext, "fig-t")), "결과: 실패 · 충돌 1")
+
     def test_usage_list_and_examples(self):
         result, text = results_of(["check", "place_order_missing_row.goethe"])[0]
         u = typeset.usage_html(result, text, "fig-t", linked=True)
@@ -4286,8 +4293,12 @@ WRITING_NAMES = ["ex07-fix-a-bad-world", "ex08-record-the-answer", "ex09-loosene
 # 연습 1~6 의 새 글(힌트의 say, 연습 1 의 보기와 풀이, 연습 5 의 물음과 항목과 풀이)과 조판자 주 주-1 은 프로젝트 세션이 초안을 쓰고
 # 소유자가 2026-11-28 에 "초안대로 승인"한 글이다(새 글 (가). 결정 72의 3). 아래 approved_texts 의 차례로 모은 글의 해시다. 글을
 # 바꾸면 이 값이 어긋나 시험이 실패한다. 바꾸려면 문장의 승인을 다시 받고 이 값을 고친다. 소유자가 2026-11-29 에 풀이 1-Q1 의
-# 한 문장("11행의 쓰임 보기를 펴면" → "5장 도판 5-1의 교정지에서 행별 시나리오의 #11을 보면")을 바꾸게 정했다(결정 75의 2)
-APPROVED_LESSON_SHA = "72107bca0595"
+# 한 문장("11행의 쓰임 보기를 펴면" → "5장 도판 5-1의 교정지에서 행별 시나리오의 #11을 보면")을 바꾸게 정했다(결정 75의 2).
+# C-44(평가 반복 4바퀴의 오류 3)가 questions 를 원본에서 어긋나는 예시가 있으면 충돌로 끝내게 고쳐, 연습 4 의 힌트 4-2 가 가리키던
+# 출력("질문 0개", "이미 답한 변이 10개")이 없어졌다. 그 PR(PR #175)이 4-2 의 조건을 고치고 끝의 두 문장 앞의 네 문장을 새
+# 두 문장으로 바꾼 초안을 넣었고, 소유자가 2026-12-09 에 그 초안대로 승인했다(결정 203. 그 PR 의 남은 질문 1의 (가)). 이 값은
+# 그 승인된 글의 것이다(전 값 72107bca0595)
+APPROVED_LESSON_SHA = "d923bc329b67"
 
 
 def lesson_of(name):
@@ -4708,7 +4719,10 @@ class WritingLessonTest(unittest.TestCase):
             j = slots.plate_job(self.plates["11-7"], {"world": {"text": "\n".join(lines)}}, root)
         self.assertEqual(j["lesson"]["hint"], "7-2")
         self.assertIn("충돌", text_of(j["html"]["prior"]))
-        self.assertNotIn("충돌", text_of(j["html"]["proof"]))
+        proof = text_of(j["html"]["proof"])   # questions 도 원본 진술에서 예시를 먼저 돌려 check 의 충돌로 끝난다(C-44 오류 3)
+        self.assertIn("충돌", proof)
+        self.assertIn("변이를 만들지 않았습니다", proof)
+        self.assertIn("결과: 실패", proof)
         self.assertIn(' chg"', j["html"]["prior"])   # 인쇄 상태와 달라진 줄의 표시
 
     def test_the_cut_note_is_in_one_place(self):

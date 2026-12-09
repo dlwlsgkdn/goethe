@@ -209,14 +209,14 @@ class Updates(unittest.TestCase):
         self.assertEqual(m.observe(r.st)[1]["Stock.reserved"], {"A": 1, "B": 1})
 
     def test_an_effect_does_not_see_the_names_of_the_row(self):
-        """행의 이름(for every 의 변수 따위)은 효과에 새지 않는다(독립 검토 1). 효과는 사건의 인자 line 을 써야 한다."""
+        """행의 이름(for every 의 변수 따위)은 효과에 새지 않는다(독립 검토 1). 효과는 사건의 인자 line 을 써야 한다.
+        C-44(결정 202)부터 새 꼴의 효과의 양에 쓴 없는 이름은 읽을 때 unknown-name 이다. 예전에는 탐색의 걸음에서 났다."""
         f = Files("pantry").edit("vocab", "reserved increases by line.quantity", "reserved increases by x.quantity")
         f.edit("feature", "for every line in order.lines: Reserved(line: line)", "for every x in order.lines: Reserved(line: x)")
-        vocab, feat, world = f.load()
-        m = Model(vocab, feat, world)
         with self.assertRaises(GoetheError) as cm:
-            safe_step(m, m.initial(), "Place", "o1")
-        self.assertIn("x", str(cm.exception))
+            f.load()
+        self.assertEqual([d.code for d in cm.exception.diagnostics], ["unknown-name"])
+        self.assertIn("알 수 없는 이름: x", str(cm.exception))
 
     def test_an_emitted_event_belongs_to_its_target_instance(self):
         """내보낸 사건의 첫 엔티티 인자가 대상 엔티티의 다른 인스턴스이면 사건의 인스턴스 자리와 셈이 그 인스턴스의

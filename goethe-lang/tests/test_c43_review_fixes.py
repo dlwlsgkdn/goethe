@@ -40,23 +40,32 @@ def section(text, start, end):
 
 class YesNoBesideAnswerTest(unittest.TestCase):
     """오류 2: 어휘의 다른 선언이 yes, no 를 값 이름으로 쓰면(type Answer is one of yes, no) 맞는 machine.lit equals yes 가
-    expr-kind 였다. 결정 161의 1대로 예·아니오 값의 오른쪽의 yes, no 는 다른 이름보다 먼저 예·아니오의 값이다."""
+    expr-kind 였다. 결정 161의 1대로 예·아니오 값의 오른쪽의 yes, no 는 다른 이름보다 먼저 예·아니오의 값이다.
+
+    C-44(결정 196, PR #173 의 남은 질문 1의 (가))부터 새 꼴은 열거 값의 이름 yes, no 를 어휘의 오류로 막는다. 그래서
+    Answer 를 더한 사본은 이제 그 선언의 오류 하나로 멈춘다(test_the_answer_type_*). 오류 2의 읽기(예·아니오 값의 자리의
+    yes, no 는 예·아니오의 값)를 지키던 시험은 Answer 없는 사본에서 같은 판정을 본다."""
 
     def base(self):
         return Copy(self, VEND, FIX42).edit("wallet.goethe", "entity Machine\n", ANSWER + "entity Machine\n")
 
-    def test_the_base_folder_passes(self):
-        res = self.base().check("vend.goethe")
-        self.assertEqual((res["exit"], codes(res)), (0, []), res["diagnostics"])
+    def refused(self, res, line):
+        """Answer 의 선언 줄 하나만 vocab-head 의 enum-yesno 다(결정 196). 뒤따르는 오류가 없다."""
+        d = one(self, res, "vocab-head")
+        self.assertEqual(res["exit"], 2)
+        self.assertIn("열거 값의 이름으로 yes 을(를) 쓸 수 없습니다", d["message"])
+        self.assertEqual(d["location"]["line"], line)
+
+    def test_the_answer_type_is_refused_since_c44(self):
+        self.refused(self.base().check("vend.goethe"), 10)
 
     def test_the_answer_type_before_or_after_the_entity(self):
         c = Copy(self, VEND, FIX42).append("wallet.goethe", "\n" + ANSWER)
-        res = c.check("vend.goethe")
-        self.assertEqual((res["exit"], codes(res)), (0, []), res["diagnostics"])
+        self.refused(c.check("vend.goethe"), 38)
 
     def test_a_false_statement_still_fails(self):
         """값으로 읽으므로 거짓인 문장은 여전히 실패한다(말없이 참이 되지 않는다)."""
-        c = self.base().edit("small.world", "lit yes", "lit no")
+        c = Copy(self, VEND, FIX42).edit("small.world", "lit yes", "lit no")
         res = c.check("vend.goethe")
         self.assertEqual(res["exit"], 1)
         self.assertIn("I7", [d["who"] for d in errors(res)], res["diagnostics"])
@@ -64,7 +73,6 @@ class YesNoBesideAnswerTest(unittest.TestCase):
     def test_becomes_and_sent_values(self):
         """이웃: does 의 becomes yes 와 예·아니오 타입의 사건 값 yes 도 같은 까닭으로 막혔었다."""
         c = (Copy(self, WORD, FIX37)
-             .edit("vending_word.goethe", "type Lamp is one of Dark, Lit\n", "type Lamp is one of Dark, Lit\n" + ANSWER)
              .edit("vending_word.goethe", "event Vended(machine)\n", "event Vended(machine)\nevent Glowed(machine, on: yes or no)\n")
              .edit("vend_word.goethe", "  emitted  : Vended, ChangeGiven\n", "  emitted  : Vended, ChangeGiven, Glowed\n")
              .edit("vend_word.goethe", "machine.lit becomes yes   | nothing                       ",
@@ -77,23 +85,22 @@ class YesNoBesideAnswerTest(unittest.TestCase):
         오류 2의 입력과 섞이지 않아, 고치기 전의 검사기에서도 통과한다."""
         return Copy(self, BELL, os.path.join(FIX43, "bell")).edit("bell.goethe", "entity Bell\n", ANSWER + "entity Bell\n")
 
-    def test_an_answer_typed_sent_value_stays_an_answer(self):
-        """열거 타입(Answer)의 사건 값 yes 는 그 열거의 값이다. 예·아니오로 먼저 읽는 것은 예·아니오 타입의 값뿐이다."""
+    def test_an_answer_typed_sent_value_is_refused_at_the_type(self):
+        """C-43 에서는 열거 타입(Answer)의 사건 값 yes 를 그 열거의 값으로 받았다. C-44(결정 196)부터는 Answer 의 선언이
+        어휘의 오류이고, 그 값을 싣는 행은 뒤따르는 오류를 내지 않는다."""
         c = (self.bell()
              .edit("bell.goethe", "event Rang(bell)\n", "event Rang(bell)\nevent Replied(bell, reply: Answer)\n")
              .edit("ring.goethe", "  emitted  : Rang\n", "  emitted  : Rang, Replied\n")
              .edit("ring.goethe", "| nothing | Rang()     |", "| nothing | Rang(), Replied(reply: yes) |"))
-        res = c.check("ring.goethe", "--world", "bell.world")
-        self.assertEqual((res["exit"], codes(res)), (0, []), res["diagnostics"])
+        self.refused(c.check("ring.goethe", "--world", "bell.world"), 4)
 
     def test_since_on_yes_reads_the_same(self):
-        """근거를 붙인 yes(yes since I1)도 다른 선언이 있든 없든 판정이 같다(u 와 bare_enum 처럼 since 를 벗겨 봄)."""
+        """근거를 붙인 yes(yes since I1)도 근거 없는 yes 와 판정이 같다(u 와 bare_enum 처럼 since 를 벗겨 봄). C-43 에서는
+        Answer 가 있을 때도 보았으나 C-44(결정 196)부터 그 사본은 선언의 오류로 멈춘다."""
         old = "  I7  for every machine in machines: machine.lit equals yes\n"
         new = "  I7  for every machine in machines: machine.lit equals (yes since I1)\n"
-        for name, c in (("Answer", self.base()), ("없음", Copy(self, VEND, FIX42))):
-            with self.subTest(answer=name):
-                res = c.edit("vend.goethe", old, new).check("vend.goethe")
-                self.assertEqual((res["exit"], codes(res)), (0, []), res["diagnostics"])
+        res = Copy(self, VEND, FIX42).edit("vend.goethe", old, new).check("vend.goethe")
+        self.assertEqual((res["exit"], codes(res)), (0, []), res["diagnostics"])
 
     def test_a_bound_variable_named_yes_stays_a_variable(self):
         """묶인 변수 yes 는 변수다. 개체에 묶였으므로 machine.lit equals yes 는 예·아니오 값과 개체를 견주는 expr-kind 다.
@@ -104,22 +111,20 @@ class YesNoBesideAnswerTest(unittest.TestCase):
         self.assertIn("machine.lit equals yes", d["message"])
         self.assertEqual(d["location"]["line"], 39)
 
-    def test_an_answer_value_is_still_an_answer(self):
-        """열거 타입의 자리(Answer 필드의 오른쪽)의 no 는 지금처럼 그 열거의 값이다."""
+    def test_an_answer_field_is_refused_at_the_type(self):
+        """C-43 에서는 열거 타입의 자리(Answer 필드의 오른쪽)의 no 를 그 열거의 값으로 받았다. C-44(결정 196)부터는
+        Answer 의 선언이 어휘의 오류이고, 그 필드를 견주는 문장은 뒤따르는 오류를 내지 않는다."""
         c = (self.bell().edit("bell.goethe", "  rung : yes or no\n", "  rung : yes or no\n  reply : Answer\n")
              .edit("bell.world", "rung no", "rung no, reply no")
              .edit("ring.goethe", "always\n  none\n",
                    "always\n  I1  for every bell in bells: bell.reply equals no\n      requires checked\n"))
-        res = c.check("ring.goethe", "--world", "bell.world")
-        self.assertEqual((res["exit"], codes(res)), (0, []), res["diagnostics"])
-        c.edit("ring.goethe", "bell.reply equals no\n", "bell.reply equals Maybe\n")
-        self.assertEqual(codes(c.check("ring.goethe", "--world", "bell.world")), ["unknown-name"])
+        self.refused(c.check("ring.goethe", "--world", "bell.world"), 4)
 
     def test_names_called_yes_stay_blocked(self):
         """결정 186: 인스턴스 이름 yes, no 와 매개변수 없는 정의의 이름 yes, no 는 그대로 막는다."""
-        c = self.base().edit("small.world", "machine m1:", "machine yes:")
+        c = Copy(self, VEND, FIX42).edit("small.world", "machine m1:", "machine yes:")
         self.assertIn("인스턴스 이름 yes", one(self, c.check("vend.goethe"), "world-field")["message"])
-        c = self.base().append("wallet.goethe", "\ndefine yes : yes or no\n  is 1 equals 1\n")
+        c = Copy(self, VEND, FIX42).append("wallet.goethe", "\ndefine yes : yes or no\n  is 1 equals 1\n")
         self.assertIn("매개변수 없는 정의 yes", one(self, c.check("vend.goethe"), "vocab-head")["message"])
 
 

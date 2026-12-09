@@ -1,0 +1,16 @@
+vocabulary Basket                             owner: human  grammar: 2
+
+-- 장바구니 수량을 1단계 꼴로 적었다(평가 반복 4바퀴의 반영 C-44, 예제 20). 1개나 2개씩 담고 빼며 5개까지이고, 바뀔
+-- 때마다 수량과 금액(개당 3000원)을 알린다.
+type Qty   is integer pieces, between 0 and 5 inclusive
+type Step  is integer pieces, one of 1, 2
+type Won   is integer KRW, between 0 and 15000 inclusive, step 3000
+
+entity Cart
+  quantity : Qty (changes)
+
+event Add(cart, amount: Step)
+event Remove(cart, amount: Step)
+event Clear(cart)
+event Updated(cart, quantity: Qty, total: Won)
+event Refused(cart)

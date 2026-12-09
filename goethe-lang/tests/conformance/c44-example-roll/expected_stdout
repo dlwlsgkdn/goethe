@@ -1,0 +1,23 @@
+기능 Attendance  (어휘 Roll, 범위 small: 주문 2개, 재고 0종)
+
+[1/4] 닫힘 검사
+  통과  상태 3 × 수신 사건 2 = 6칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 16개, 전이 96개를 모두 확인했습니다
+  통과  불변식 3개, 기한 0개의 조건, impossible 주장, 타이머 탈출, 뺄셈의 근거가 모든 상태에서 성립합니다
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  CheckIn(s1, late: yes)
+       ⇒ s1: Absent → Present, late no → yes, emits Marked(s1, late: yes)  (lifecycle #1)
+  #2  CheckIn(s1, late: yes) → CheckIn(s1, late: yes)
+       ⇒ s1: Present → Present, emits Duplicate(s1)  (lifecycle #2)
+  #3  Excuse(s1)
+       ⇒ s1: Absent → Excused, emits nothing  (lifecycle #3)
+  #4  CheckIn(s1, late: yes) → Excuse(s1)
+       ⇒ 무시  (lifecycle #4)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  통과  E1  CheckIn(s1, late: yes) → CheckIn(s1, late: no)  ⇒  s1.late equals yes
+
+결과: 통과. 'checked up to small' 증거를 장부에 기록했습니다.

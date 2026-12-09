@@ -13,6 +13,23 @@ from .registry import diag, part
 from .syntax import rel
 
 
+YES, NO = ("var", "yes"), ("var", "no")
+
+
+def other_pair(a, b):
+    """G 와 not G 말고 구문만으로 서로 배타적이고 전체를 덮는 새 꼴의 조건 짝(결정 199. 평가 반복 3바퀴의 설계 변경 3-3).
+    둘이다: 'X equals yes' 와 'X equals no'(예·아니오 값은 둘뿐이다. 결정 161), 'A equals V' 와 'A is not V'. 짝의 양쪽은
+    글자 그대로 같은 식이어야 한다(차례와 쪽을 바꾼 꼴은 짝으로 보지 않는다. 가장 좁은 꼴). 조건이 없는 행(always, any)의
+    조건은 None 이고 짝이 아니다(guard-pair. 고치기 전처럼). 짝이면 그 꼴의 이름("yes-no", "equals-is-not". audit 이 적음),
+    아니면 None 이다."""
+    if not a or not b or a[0] != "cmp" or b[0] != "cmp" or a[2] != b[2]:
+        return None
+    if a[1] == b[1] == "equals":
+        # 오른쪽이 호출이면 그 노드에 목록이 들어 있어 모음(set)으로 견주지 못한다(차례째 견줌)
+        return "yes-no" if (a[3], b[3]) in ((YES, NO), (NO, YES)) else None
+    return "equals-is-not" if {a[1], b[1]} == {"equals", "is not"} and a[3] == b[3] else None
+
+
 def closure(feat, vocab, core=None):
     """core 를 주지 않으면 feat 를 펼쳐서 본다(시험은 고친 펼친 꼴을 준다)."""
     if core is None:
@@ -75,7 +92,8 @@ def closure(feat, vocab, core=None):
             elif len(trans) > 1:
                 gs = [t.cond.guard for t in trans]
                 complementary = (len(gs) == 2 and
-                                 (gs[0] == ("not", gs[1]) or gs[1] == ("not", gs[0])))
+                                 (gs[0] == ("not", gs[1]) or gs[1] == ("not", gs[0])
+                                  or (vocab.grammar == 2 and other_pair(gs[0], gs[1]))))
                 if not complementary:
                     problems.append(diag("guard-pair", at(section=table, row=trans[0].id, line=trans[0].line),
                                          state=s, event=e, rids=[t.id for t in trans]))

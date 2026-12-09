@@ -1,10 +1,10 @@
 # Goethe 코어 문법 치트북
 
-지금 검사기(`goethe-lang/prototype/goethe.py`)가 받는 문법을 한곳에 모은 참조서입니다. 표는 꼴을 보이고, 상자는 검사기에 실제로 넣어 돌린 예를 보입니다. 꼴 안의 `<이름>`은 그 자리에 들어갈 것을 가리킵니다.
+지금 검사기(`goethe-lang/prototype/goethe.py`)가 받는 문법을 한곳에 모은 참조서입니다. 머리줄에 `grammar: 2`가 없는 옛 꼴만 다룹니다. 새 꼴은 제안 문서(`goethe-lang/docs/proposals/goethe-2-core-grammar.md`)와 `goethe-lang/docs/proposals/goethe-2-examples/`에 있습니다. 표는 꼴을 보이고, 상자는 검사기에 실제로 넣어 돌린 예를 보입니다. 꼴 안의 `<이름>`은 그 자리에 들어갈 것을 가리킵니다.
 
 상자 아래의 `검사:` 줄은 그 상자를 주문 접수 예시(`prototype/`의 `commerce.goethe`, `small.world`, `place_order.goethe`)의 알맞은 자리에 넣고 `check`를 돌린 결과입니다. goethe-playground의 빌드가 이 쪽을 찍을 때마다 상자를 다시 돌려 이 줄과 맞는지 봅니다.
 
-어휘 문법 제안(`goethe-lang/docs/proposals/vocabulary-grammar.md`)의 구문은 아직 제안 중이어서 싣지 않았습니다.
+어휘 문법 제안(`goethe-lang/docs/proposals/vocabulary-grammar.md`)은 대체되었으므로(결정 129) 그 구문을 싣지 않았습니다.
 
 ## 1. 파일 세 종류
 

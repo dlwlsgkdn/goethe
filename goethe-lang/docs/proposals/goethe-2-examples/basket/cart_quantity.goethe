@@ -1,0 +1,39 @@
+feature CartQuantity                          uses Basket  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Add, Remove, Clear
+  emitted  : Updated, Refused
+  state    : Cart.quantity
+
+reactions Cart
+  | # | on     | when                                     | does                                          | emits                                                                                                                      |
+  | 1 | Add    | (cart.quantity + amount) at most 5       | cart.quantity increases by amount since guard | Updated(quantity: (cart.quantity + amount) since guard, total: (((cart.quantity + amount) times 3000) as KRW) since guard) |
+  | 2 | Add    | not ((cart.quantity + amount) at most 5) | nothing                                       | Refused()                                                                                                                  |
+  | 3 | Remove | amount at most cart.quantity             | cart.quantity decreases by amount since guard | Updated(quantity: (cart.quantity - amount) since guard, total: (((cart.quantity - amount) times 3000) as KRW) since guard) |
+  | 4 | Remove | not (amount at most cart.quantity)       | nothing                                       | Refused()                                                                                                                  |
+  | 5 | Clear  | any                                      | cart.quantity becomes 0                       | Updated(quantity: 0, total: 0)                                                                                             |
+  requires checked
+
+always
+  I1  for every cart in carts: cart.quantity at most 5
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Add(c1, amount: 2), Add(c1, amount: 2), Add(c1, amount: 2)
+      expect: c1.quantity equals 4

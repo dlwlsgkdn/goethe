@@ -1,0 +1,16 @@
+vocabulary Lift                               owner: human  grammar: 2
+
+-- 엘리베이터 층 이동을 1단계 꼴로 적었다(평가 반복 4바퀴의 반영 C-44, 예제 19). 부르면 그 층으로 떠나고, 층 감지기가
+-- 목표 층을 알리면 선다.
+type Floor is integer, between 1 and 4 inclusive
+
+entity Elevator
+  state  : one of Idle, Moving
+  floor  : Floor (changes)
+  target : Floor (changes)
+
+event Call(elevator, floor: Floor)
+event Passed(elevator, floor: Floor)
+event DoorOpened(elevator, floor: Floor)
+event Departed(elevator, to: Floor)
+event Arrived(elevator, floor: Floor)

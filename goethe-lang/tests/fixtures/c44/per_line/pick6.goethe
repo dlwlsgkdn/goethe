@@ -1,0 +1,33 @@
+feature Pick6                                 uses Pantry  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Place, Reset
+  emitted  : Held
+  state    : Order.state
+
+lifecycle Order.state                         resting: Draft, Placed
+  | # | in     | on    | when    | next   | emits         |
+  | 1 | Draft  | Place | always  | Placed | Held per line |
+  | 3 | Placed | Place | ignored |
+  | 4 | Draft  | Reset | ignored |
+  | 5 | Placed | Reset | always  | Draft  | nothing       |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none

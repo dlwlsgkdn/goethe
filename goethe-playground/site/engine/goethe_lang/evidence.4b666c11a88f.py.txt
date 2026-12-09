@@ -24,6 +24,7 @@ import sys
 import tempfile
 
 from .check import run_check
+from .closure import other_pair
 from .errors import GoetheError
 from .explore import explore
 from .ledger import (NO_LEDGER, approval_hash, approval_load, approval_path, approval_world, dry_run, file_hash,
@@ -232,7 +233,15 @@ def reliance(vocab, feat, world, max_states, tested=None, log_edges=None):
     for ids in cells.values():
         if ids not in groups:
             groups.append(ids)
-    out["branches"] = [{"rows": ids} for ids in groups]
+    guards = {r["id"]: r.get("guard") for r in feat.rows}
+    out["branches"] = []
+    for ids in groups:
+        branch = {"rows": ids}
+        # 결정 199의 짝(G 와 not G 가 아닌 것)이면 그 꼴을 적는다. G 와 not G 의 기록은 고치기 전 그대로다
+        kind = other_pair(guards[ids[0]], guards[ids[1]]) if len(ids) == 2 and vocab.grammar == 2 else None
+        if kind:
+            branch["pair"] = kind
+        out["branches"].append(branch)
     declared = [nm for nm, d in vocab.defines.items() if d.get("basis") == "type"]
     reached = [nm for nm, d in vocab.defines.items() if d.get("bounds") is not None and d.get("basis") != "type"]
     fields = [f"{k}.{f}" for k, f in vocab.dynamic if (k, f) in vocab.field_types]
@@ -388,8 +397,11 @@ def print_reliance(rel):
     print_block("전수", lines)
     where = "도달한 값에서" if rel["explored"] else unexplored
     # 1단계의 닫힘 검사는 한 칸의 두 조건이 G 와 not G 의 짝인지 구문으로 본다(closure.py). 탐색의 도달한 값으로 보지
-    # 않으므로, 여러 갈래의 조건이 들어올 때까지 그렇게 적는다(C-42, 평가 반복 2바퀴의 발견 14)
-    print_block("겹침·빈틈", [f"{'·'.join('#' + r for r in b['rows'])}: 구문으로(G와 not G)" for b in rel["branches"]])
+    # 않으므로, 여러 갈래의 조건이 들어올 때까지 그렇게 적는다(C-42, 평가 반복 2바퀴의 발견 14). 새 꼴은 결정 199의 두 짝도
+    # 구문으로 받으므로 그 꼴을 적는다(C-44)
+    pair = {"yes-no": "X equals yes와 X equals no", "equals-is-not": "A equals V와 A is not V"}
+    print_block("겹침·빈틈", [f"{'·'.join('#' + r for r in b['rows'])}: 구문으로({pair.get(b.get('pair'), 'G와 not G')})"
+                            for b in rel["branches"]])
     lim, lines = rel["limits"], []
     if lim["declared"]:
         lines.append(f"정의 {', '.join(lim['declared'])}: 선언된 전체에서(타입으로 확인)")

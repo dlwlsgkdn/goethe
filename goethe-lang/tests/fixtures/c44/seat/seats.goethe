@@ -1,0 +1,16 @@
+vocabulary Seats                              owner: human  grammar: 2
+-- C-44 의 시험 자료(결정 200, 평가 반복 4바퀴의 설계 변경 4-1): 손님(Customer)의 값의 모임이 자리의 주인(Holder)의 값의
+-- 모임에 들므로, 사건의 값 by 를 필드 holder 에 담고 견준다.
+
+type Customer is one of Alice, Bob
+type Holder   is one of Nobody, Alice, Bob
+
+entity Seat
+  state  : one of Free, Taken
+  holder : Holder (changes)
+
+event Book(seat, by: Customer)
+event Cancel(seat, by: Customer)
+event Booked(seat, by: Customer)
+event Freed(seat, by: Customer)
+event Refused(seat, by: Customer)

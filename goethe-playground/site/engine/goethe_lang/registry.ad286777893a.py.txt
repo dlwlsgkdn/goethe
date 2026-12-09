@@ -529,11 +529,11 @@ entry("expr-kind", "error", "오류", "식의 종류가 맞지 않습니다: {re
                       "리터럴을 씁니다",
              # C-37 라(결정 175): 수 리터럴의 is one of
              "oneof-number": "{text} 은(는) 수가 아닙니다. is one of 뒤의 정수 리터럴은 수와 견줍니다",
-             # C-37 라(결정 174): 새 꼴에서 서로 다른 열거끼리의 equals, is not, is one of
+             # C-37 라(결정 174): 새 꼴에서 서로 다른 열거끼리의 equals, is not, is one of. C-44(결정 200): 겹치지 않는 열거끼리만
              "enum-value": "{value} 은(는) {text} 의 값({values})이 아닙니다. equals, is not, is one of 는 같은 열거의 "
                            "값끼리 견줍니다",
-             "enum-types": "{a}({av}) 와(과) {b}({bv}) 은(는) 서로 다른 열거라 견줄 수 없습니다. equals 와 is not 은 "
-                           "값의 모임이 같은 열거끼리 씁니다",
+             "enum-types": "{a}({av}) 와(과) {b}({bv}) 은(는) 겹치는 값이 없는 열거라 견줄 수 없습니다. equals 와 is not 은 "
+                           "값이 하나라도 겹치는 열거끼리 씁니다",
              # C-42(결정 161): 새 꼴의 예·아니오 값(yes or no 필드)은 조건이 아니고 equals yes, equals no 로만 견준다
              "yesno-bare": "{text} 은(는) 예·아니오 값이라 그대로 조건이 되지 않습니다. 조건에는 '{text} equals yes' 나 "
                            "'{text} equals no' 를 씁니다(결정 161)",
@@ -566,7 +566,10 @@ entry("vocab-head", "error", "오류", "어휘의 머리를 해석하지 못했�
              "clash-value": "사건 {event} 의 값 {value}", "clash-now": "now", "clash-yesno": "예·아니오 값 {value}",
              # C-42(결정 167): 열거 타입과 정의의 결과 타입의 one of
              "one-of-twice": "one of 의 값 {value} 을(를) 두 번 적었습니다. 한 one of 안의 값은 한 번씩 "
-                             "적습니다(결정 167)"})
+                             "적습니다(결정 167)",
+             # C-44(결정 196): 새 꼴의 열거 값의 이름 yes, no
+             "enum-yesno": "열거 값의 이름으로 {value} 을(를) 쓸 수 없습니다. yes 와 no 는 예·아니오 값의 이름이라 다른 "
+                           "이름을 씁니다(결정 196)"})
 entry("vocab-line", "error", "오류", "어휘의 줄을 해석하지 못했습니다: {reason}: {text}", "human-file", "syntax",
       parts={"field": "필드 줄은 '<이름> : <타입>' 이나 '<이름> : <타입> (changes)' 꼴이고, 타입은 이름, yes or no, "
                       "one of …, list of <이름> 입니다",
@@ -576,7 +579,10 @@ entry("vocab-line", "error", "오류", "어휘의 줄을 해석하지 못했습�
              "twice": "엔티티 {entity} 의 필드 {field} 은(는) 이미 앞에 선언되었습니다(결정 162)",
              # C-42(결정 167): 필드의 one of
              "one-of-twice": "one of 의 값 {value} 을(를) 두 번 적었습니다. 한 one of 안의 값은 한 번씩 "
-                             "적습니다(결정 167)"})
+                             "적습니다(결정 167)",
+             # C-44(결정 196): 새 꼴의 필드의 one of 에 적은 열거 값의 이름 yes, no
+             "enum-yesno": "열거 값의 이름으로 {value} 을(를) 쓸 수 없습니다. yes 와 no 는 예·아니오 값의 이름이라 다른 "
+                           "이름을 씁니다(결정 196)"})
 entry("event-value", "error", "오류", "사건 {event} 의 인자 {name}: {reason}", "human-file", "syntax",
       parts={"unknown": "타입 {type} 이(가) 어휘에 없습니다",
              "builtin": "{type} 은(는) 한계가 없어 사건의 값에 쓸 수 없습니다. 한계가 있는 타입을 선언해 씁니다",

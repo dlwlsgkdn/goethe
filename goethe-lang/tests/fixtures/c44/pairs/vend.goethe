@@ -1,0 +1,53 @@
+feature Vend                                  uses Wallet  grammar: 2
+-- C-44 의 시험 자료(결정 199): tests/fixtures/c42/yesno/vend.goethe 의 Refund 행을 새 구문 짝 둘로 나누고 예·아니오
+-- 필드를 견주던 I7~I9 를 뺐다(범위의 m2 는 lit no 다).
+-- 'X equals yes' 와 'X equals no'(#3, #4), 'A equals V' 와 'A is not V'(#5, #6). 고치기 전에는 두 칸 모두 guard-pair 였다
+unapproved
+
+assumes
+  none
+
+observes
+  received : Insert, Refund
+  emitted  : CreditAdded, CreditCleared
+  state    : Machine.state, Machine.credit
+
+lifecycle Machine.state                       resting: Idle, Collecting
+  | # | in               | on     | when                                      | next       | emits         |
+  | 1 | Idle, Collecting | Insert | (machine.credit + 500) at most 3000       | Collecting | CreditAdded   |
+  | 2 | Idle, Collecting | Insert | not ((machine.credit + 500) at most 3000) | Collecting | nothing       |
+  | 3 | Collecting       | Refund | machine.lit equals yes                    | Idle       | CreditCleared |
+  | 4 | Collecting       | Refund | machine.lit equals no                     | Idle       | CreditCleared |
+  | 5 | Idle             | Refund | machine.mode equals Cash                  | Idle       | nothing       |
+  | 6 | Idle             | Refund | machine.mode is not Cash                  | Idle       | nothing       |
+  requires checked
+
+always
+  I1  for every machine in machines: machine.credit at most 3000
+      requires checked
+  I2  for every machine in machines: (remainder of machine.credit by 500) equals 0
+      requires checked
+  I3  for every machine in machines: whenever machine.state is not Collecting: machine.credit equals 0
+      requires checked
+  I4  for every machine in machines: change_due(machine: machine) at most machine.credit
+      requires checked
+  I5  for every machine in machines: half_credit(machine: machine) at most machine.credit
+      requires checked
+  I6  for every machine in machines: coins(machine: machine) at most 6
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Insert(m1), Insert(m1)
+      expect: (m1.credit times 2) equals 2000

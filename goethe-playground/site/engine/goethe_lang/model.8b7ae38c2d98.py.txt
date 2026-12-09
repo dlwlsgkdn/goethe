@@ -8,14 +8,13 @@
 """
 from collections import namedtuple
 from fractions import Fraction
-from math import ceil, floor
 
 from itertools import product
 
 from .core import EACH, expand
 from .errors import GoetheError, WDViolation
 from .ir import ITEM, NV, walk
-from .numeric import is_member, members_text, show
+from .numeric import ROUND, is_member, members_text, show
 from .syntax import declared_whole, rel
 
 
@@ -144,10 +143,8 @@ def show_value(x):
 #   down 은 바닥, up 은 천장, toward zero 는 0 쪽, half up 은 반이면 0에서 먼 쪽(−2.5 → −3, 2.5 → 3. Java BigDecimal 과
 #   Python decimal 의 HALF_UP), half even 은 반이면 짝수 쪽이다(결정 148의 1).
 #   나머지는 나누는 수의 부호와 상관없이 0 이상이다(Lean 의 Int 나머지 Int.emod 와 같다).
+#   방향마다의 맞춤(ROUND)은 numeric 에 있다. 구간 산술(numeric.interval)도 같은 방향으로 끝점을 맞춘다(평가 반복 4바퀴의 오류 2).
 NEW_NODES = {"times", "div", "rem", "larger", "smaller", "as", "since"}
-ROUND = {"down": floor, "up": ceil, "toward zero": lambda q: int(q),
-         "half up": lambda q: floor(q + Fraction(1, 2)) if q >= 0 else -floor(-q + Fraction(1, 2)),
-         "half even": round}
 
 
 def ev_new(e, env, v):

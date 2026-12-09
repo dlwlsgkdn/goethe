@@ -1,0 +1,12 @@
+vocabulary Roll                               owner: human  grammar: 2
+
+-- 출석 부르기를 1단계 꼴로 적었다(평가 반복 4바퀴의 반영 C-44, 예제 21). 학생이 출석하면 지각인지를 적고 한 번만
+-- 알린다. 미리 사유를 낸 학생도 출석할 수 있다.
+entity Student
+  state : one of Absent, Present, Excused
+  late  : yes or no (changes)
+
+event CheckIn(student, late: yes or no)
+event Excuse(student)
+event Marked(student, late: yes or no)
+event Duplicate(student)

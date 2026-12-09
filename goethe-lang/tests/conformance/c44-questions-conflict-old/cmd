@@ -1,0 +1,2 @@
+# C-44 평가 반복 4바퀴의 오류 3(옛 꼴): 원본 모형에서 어긋나는 예시 E9 가 있으면 questions 는 check 의 충돌로 끝난다. check 를 통과하는 진술의 questions 출력은 그대로다(c-questions 사례들)
+questions place_order.goethe

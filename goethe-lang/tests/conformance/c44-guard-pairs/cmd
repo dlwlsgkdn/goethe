@@ -1,0 +1,2 @@
+# C-44 결정 199(평가 반복 3바퀴의 설계 변경 3-3): 닫힘 검사가 'X equals yes' 와 'X equals no', 'A equals V' 와 'A is not V' 를 서로 배타적이고 전체를 덮는 짝으로 본다. 고치기 전에는 두 칸 모두 guard-pair 였다
+check w/vend.goethe
