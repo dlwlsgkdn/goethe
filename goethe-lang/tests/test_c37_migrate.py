@@ -644,11 +644,30 @@ class SecondReviewTest(ReviewHelpers, Workdir):
         self.assertIn("2판의 키", bad[0][1])
 
     def test_migrated_log_the_new_monitor_cannot_read_is_handed_over(self):
-        self.files(log_ok__jsonl='{"t": 0, "dir": "in", "event": "Cancel", "order": "o9"}\n')
-        code, rep = run_json(self.src, "--out", self.out)
+        """옮긴 탓으로 새 꼴의 감시가 읽지 못하면(옛 꼴의 감시는 읽음) 그 로그를 넘기고 쓰지 않는다."""
+        real = tool.monitor_once
+
+        def fake(tmp, feature, world, log):
+            res = real(tmp, feature, world, log)
+            if os.path.basename(tmp).startswith("goethe-migrate-l-"):      # 옮긴 쪽
+                res = dict(res, exit=2, errors=[{"code": "log-form", "message": "읽지 못함", "location": {}}])
+            return res
+        with mock.patch.object(tool, "monitor_once", fake):
+            code, rep = run_json(self.src, "--out", self.out)
         self.assertEqual(self.statuses(rep)["log_ok.jsonl"], "handed-over")
         self.assertTrue(self.handed(rep, "log_ok.jsonl"))
         self.assertFalse(os.path.exists(os.path.join(self.out, "log_ok.jsonl")))
+
+    def test_log_neither_monitor_reads_is_not_blamed_on_the_migration(self):
+        """옛 꼴의 감시도 같은 범위에서 읽지 못하면(범위에 없는 인스턴스) 옮긴 탓이 아니다. 넘기지 않고 검증의 오류로 적는다."""
+        self.files(log_ok__jsonl='{"t": 0, "dir": "in", "event": "Cancel", "order": "o9"}\n')
+        code, rep = run_json(self.src, "--out", self.out)
+        self.assertEqual(self.statuses(rep)["log_ok.jsonl"], "migrated")
+        entry = next(v for v in rep["verification"] if v["file"] == "log_ok.jsonl")
+        self.assertFalse(entry["ok"])
+        self.assertIn("옮긴 탓이 아님", entry["note"])
+        self.assertFalse(any("goethe-migrate" in e for e in entry["errors"]))
+        self.assertTrue(os.path.exists(os.path.join(self.out, "log_ok.jsonl")))
 
     def test_approval_record_is_not_copied_for_the_log_comparison(self):
         """승인 기록은 도구가 읽지도 쓰지도 않는다(옛 꼴의 감시를 돌릴 사본에도 두지 않음)."""
@@ -663,6 +682,199 @@ class SecondReviewTest(ReviewHelpers, Workdir):
         self.assertTrue(copied)
         self.assertFalse(any(p.endswith(".approval") for p in copied))
         self.assertEqual(read(os.path.join(self.src, "take.approval")), "approval of take\n")
+
+
+DESK = """vocabulary Desk                               owner: human
+
+type Count is integer, at least 0
+
+entity Ticket
+  hits  : Count
+  state : one of Open, Done
+
+event Hit(ticket)
+  effect: ticket hits increases by 1
+"""
+
+CLOSE = """feature Close                                 uses Desk
+unapproved
+
+assumes
+  none
+
+observes
+  received : Go
+  emitted  : Hit
+  state    : Ticket.state, Ticket.hits
+
+lifecycle Ticket.state                    resting: Open, Done
+  | # | in   | on | when   | next | emits |
+  | 1 | Open | Go | always | Done | Hit   |
+  | 2 | Done | Go | ignored |
+  requires checked
+
+always
+  I1  for every ticket in tickets: ticket.hits at most 1
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Go(t1)
+      expect: t1.hits equals 1
+"""
+
+
+class ThirdReviewTest(ReviewHelpers, Workdir):
+    """세 번째 독립 검토(PR 본문의 '독립 검토')가 찾은 곳."""
+
+    def cautions(self, rep, file):
+        return [(c["line"], c["why"]) for c in rep["meaning_may_change"] if c["file"] == file]
+
+    # ── 뜻이 바뀔 수 있는 곳 ──
+
+    def test_old_type_line_limits_are_a_caution(self):
+        """옛 꼴은 타입 줄의 한계를 읽지 않았다(결정 140). 새 꼴이 처음 보는 한계는 판정을 바꿀 수 있다."""
+        shop = fix("shop.goethe").replace("type Money is decimal KRW, at least 0, step 1",
+                                          "type Money is decimal KRW, at least 0, step 5")
+        self.files(shop__goethe=shop)
+        code, rep = run_json(self.src)
+        self.assertTrue(any(ln == 4 and "step 5" in why for ln, why in self.cautions(rep, "shop.goethe")))
+        # 옛 꼴의 검사와 같은 한계(at least 0, step 1)만 있는 시험 자료는 적지 않는다
+        self.files(shop__goethe=fix("shop.goethe"))
+        code, rep = run_json(self.src)
+        self.assertFalse(any(why.startswith("type ") for _, why in self.cautions(rep, "shop.goethe")))
+
+    def test_subtraction_define_with_a_lower_limit_above_zero_is_a_caution(self):
+        """결과 타입의 아래 한계가 0 일 때만 옛 꼴의 검사(음수인지)와 같다."""
+        shop = (fix("shop.goethe").replace("type Count is integer, at least 0",
+                                           "type Count is integer, at least 0\ntype Pos is integer, at least 1")
+                + "\ndefine spare(stock) : Pos\n  is stock.on_hand-stock.reserved\n  since Take.I1\n")
+        self.files(shop__goethe=shop)
+        code, rep = run_json(self.src)
+        self.assertTrue(any("정의 spare" in why for _, why in self.cautions(rep, "shop.goethe")))
+        self.assertFalse(any("정의 available" in why for _, why in self.cautions(rep, "shop.goethe")))
+
+    def test_closure_is_compared_when_only_a_world_line_is_rejected(self):
+        """범위의 줄 하나를 새 꼴이 받지 않아도 기능과 어휘는 읽히므로 닫힘 검사를 견준다(결정 169의 주의를 잃지 않음)."""
+        shop = fix("shop.goethe").replace("  total : Money\n", "  total : Money\n  rush  : yes or no\n")
+        world = fix("small.world").replace("order o1: total 0, A x 2, B x 1", "order o1: total 0, A x 2, B x 1, rush on")
+        self.files(shop__goethe=shop, small__world=world)
+        code, rep = run_json(self.src)
+        self.assertTrue(any(h["line"] == 4 for h in self.handed(rep, "small.world")))
+        self.assertTrue(any(ln == 22 and "결정 169" in why for ln, why in self.cautions(rep, "take.goethe")))
+
+    def test_any_row_is_found_from_the_text_when_the_vocabulary_does_not_read(self):
+        """옮긴 어휘가 새 꼴로 읽히지 않아 닫힘 검사를 견주지 못하면, 값을 바꾸는 조건 없는 행을 글로 찾아 적는다."""
+        shop = fix("shop.goethe").replace("  lines : list of Item\n", "  lines : list of Item, unique by sku\n")
+        self.files(shop__goethe=shop)
+        code, rep = run_json(self.src)
+        self.assertTrue(any(ln == 22 and "Released" in why and "결정 169" in why
+                            for ln, why in self.cautions(rep, "take.goethe")))
+
+    def test_definition_problems_are_told_apart_by_name(self):
+        """옛 꼴에도 있던 정의의 문제가 옮긴 뒤에만 나는 다른 정의의 같은 종류의 문제를 가리지 않는다."""
+        shop = (fix("shop.goethe").replace("since Take.I1", "since Take.X9")
+                + "\ndefine plain(stock) : Count\n  is stock.on_hand\n  since Take.X8\n")
+        self.files(shop__goethe=shop)
+        code, rep = run_json(self.src)
+        self.assertTrue(any("plain" in why for _, why in self.cautions(rep, "shop.goethe")))
+
+    # ── 범위 ──
+
+    def test_feature_without_a_world_does_not_read_another_vocabularys_small_world(self):
+        """한 폴더에 어휘가 둘이고 small.world 가 다른 어휘의 것이면, 범위가 없는 기능은 범위 없이 읽는다."""
+        os.remove(os.path.join(self.src, "small.world"))
+        self.files(desk__goethe=DESK, close__goethe=CLOSE, small__world="world small\n  ticket t1: hits 0\n")
+        code, rep = run_json(self.src)
+        self.assertFalse(self.handed(rep, "small.world"))
+        self.assertEqual(self.statuses(rep)["small.world"], "unchanged")
+        take = next(v for v in rep["verification"] if v["file"] == "take.goethe")
+        self.assertTrue(take["ok"])
+        self.assertTrue(any(ln == 22 for ln, _ in self.cautions(rep, "take.goethe")))
+        self.assertTrue(any(ln == 14 for ln, _ in self.cautions(rep, "close.goethe")))
+
+    def test_fallback_lists_initial_values_of_a_named_yes_no_type(self):
+        shop = (fix("shop.goethe").replace("type Count is integer, at least 0",
+                                           "type Count is integer, at least 0\ntype Flag is yes or no")
+                .replace("  total : Money\n", "  total : Money\n  paid  : Flag\n")
+                .replace("  lines : list of Item\n", "  lines : list of Item, unique by sku\n"))
+        self.files(shop__goethe=shop)
+        code, rep = run_json(self.src)
+        self.assertIn(("small.world", 4, "Order o1: paid"), self.human(rep, "initial"))
+        self.assertFalse(any("paid" in h["why"] for h in self.handed(rep, "small.world")))
+
+    def test_received_line_with_a_comment_is_found(self):
+        shop = fix("shop.goethe") + "\nentity Shelf\n  level : Count\n  total : Money\n  state : one of Open, Closed\n"
+        take = (fix("take.goethe").replace("received : Submit, Pay, Cancel",
+                                           "received : Submit, Pay, Cancel, Ping   -- 알림")
+                .replace("  requires checked\n\nalways", "  | 11 | Draft, Waiting, Paid, Cancelled | Ping | ignored |\n"
+                                                         "  requires checked\n\nalways", 1))
+        refill = CLOSE.replace("feature Close                                 uses Desk",
+                               "feature Refill                                uses Shop") \
+            .replace("received : Go", "received : Restock").replace("emitted  : Hit", "emitted  : Ping") \
+            .replace("Ticket.state, Ticket.hits", "Shelf.state").replace("lifecycle Ticket.state", "lifecycle Shelf.state") \
+            .replace("| 1 | Open | Go | always | Done | Hit   |", "| 1 | Open | Restock | always | Closed | Ping |") \
+            .replace("| 2 | Done | Go | ignored |", "| 2 | Closed | Restock | ignored |") \
+            .replace("resting: Open, Done", "resting: Open, Closed") \
+            .replace("  I1  for every ticket in tickets: ticket.hits at most 1\n      requires checked", "  none") \
+            .replace("examples\n  E1  trace: Go(t1)\n      expect: t1.hits equals 1\n", "")
+        self.files(shop__goethe=shop, take__goethe=take, refill__goethe=refill,
+                   shelf__world="world shelf\n  shelf s1: level 0, total 0\n")
+        code, rep = run_json(self.src)
+        no = next(i for i, l in enumerate(take.split("\n"), 1) if "received" in l and "Ping" in l)
+        self.assertIn(no, [h["line"] for h in self.handed(rep, "take.goethe") if "Ping" in h["why"]])
+
+    # ── 쓰기 ──
+
+    def test_file_argument_with_dot_dot_after_a_link_is_read_like_the_system(self):
+        """link/../take.goethe 의 .. 는 링크가 가리키는 폴더의 위다(글자로 지우지 않음). 그 폴더가 --out 이면 멈춘다."""
+        os.makedirs(os.path.join(self.src, "inner"))
+        w = os.path.join(self.tmp, "w")
+        os.makedirs(w)
+        for n in ("shop.goethe", "take.goethe", "small.world"):
+            shutil.copy(os.path.join(FIX, n), os.path.join(w, n))
+        os.symlink(os.path.join(self.src, "inner"), os.path.join(w, "link"))
+        before = snapshot(self.src)
+        code, out = run_tool("link/../take.goethe", "--out", self.src, cwd=w)
+        self.assertEqual(code, 2, out)
+        self.assertEqual(snapshot(self.src), before)
+
+    def test_hard_link_in_out_to_a_file_outside_the_sources_is_broken_not_written_through(self):
+        other = os.path.join(self.tmp, "other")
+        os.makedirs(other)
+        os.makedirs(self.out)
+        write(os.path.join(other, "keep.approval"), "keep\n")
+        os.link(os.path.join(other, "keep.approval"), os.path.join(self.out, "take.goethe"))
+        code, out = run_tool(self.src, "--out", self.out)
+        self.assertEqual(code, 1, out)
+        self.assertEqual(read(os.path.join(other, "keep.approval")), "keep\n")
+        self.assertEqual(read(os.path.join(self.out, "take.goethe")), read(os.path.join(EXPECTED, "take.goethe")))
+
+    def test_out_folder_that_is_a_source_folder_under_another_name_is_refused(self):
+        """원본의 아래 폴더가 다른 이름(바인드 마운트 따위)으로 --out 안에 있으면 멈춘다. 같은 폴더인지는 장치와 아이노드로
+        본다(시험은 그 열쇠를 바꿔 끼워 흉내 냄)."""
+        sub = os.path.join(self.src, "sub")
+        os.makedirs(sub)
+        alias = os.path.join(self.out, "alias")
+        os.makedirs(alias)
+        real = tool.stat_key
+
+        def key(p):
+            return real(sub) if os.path.realpath(p) == os.path.realpath(alias) else real(p)
+        with mock.patch.object(tool, "stat_key", key):
+            why = tool.check_dests(self.out, [os.path.join(alias, "take.goethe")], [self.src], [])
+        self.assertIsNotNone(why)
 
 
 class ExprTest(unittest.TestCase):
