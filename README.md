@@ -83,7 +83,7 @@ $ python3 goethe.py test place_order.goethe --impl order_service_buggy.py
 되는 것은 다음과 같습니다.
 
 - 주문 접수 예시 하나를 진술, 구현, 검사, 변경 비교, 로그 감시까지 끝까지 돌립니다.
-- 검사기의 지금 동작을 기대 출력으로 고정한 적합성 사례 128개를, PR을 올리기 전에 로컬 검사(`scripts/check.sh`)가 돌립니다.
+- 검사기의 지금 동작을 기대 출력으로 고정한 적합성 사례([`goethe-lang/tests/conformance/`](goethe-lang/tests/conformance/))를, PR을 올리기 전에 로컬 검사(`scripts/check.sh`)가 모두 돌립니다. 지금의 사례 수는 `goethe-lang/`에서 돌린 `python3 -m tests.conformance`의 끝줄에 나옵니다.
 
 되지 않는 것은 다음과 같습니다.
 

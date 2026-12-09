@@ -269,6 +269,7 @@ goethe/                        저장소 최상위
 | C-42 | 평가 반복 2바퀴의 반영 가운데 검사기: 죽음 다섯, 예·아니오 값, 설계 변경 셋(결정 161~163)과 그 PR의 남은 질문 넷(결정 164~167) | 0 | C-37의 다 | 대기 |
 | C-43 | 평가 반복 3바퀴의 반영: 같은 이름의 열거 값 곁의 예·아니오 값, 모음이 아닌 것을 도는 식과 구현 대조의 멈춤, 엉뚱한 안내 둘, 제안 문서의 어긋남, 1단계 꼴의 예시 셋 | 0 | C-37의 라 | 대기 |
 | C-44 | 평가 반복 4바퀴의 반영: 정의의 맨 예·아니오 값, 구간 나눗셈의 반올림 방향, 어긋난 예시 곁의 `questions`, 예시와 치트북의 글, 소유자가 2026-12-08에 정한 것(결정 196~), 1단계 꼴의 예시 셋 | 0 | C-37의 마 | 대기 |
+| C-45 | 평가 반복 5바퀴의 반영 가운데 문서: 제안 문서의 상태 줄, 두 표의 `when` 갈래를 확인하는 법, 열거의 `is not`, 최상위 README의 적합성 사례 수(문서) | 0 | 없음 | 대기 |
 
 아래는 goethe-playground의 작업이다. "단계"는 그 모듈의 설계 문서 10절의 단계다. 위 표의 단계와 다른 축이다. PG-11의 "새 어휘"는 10절의 소절 "새 어휘 틀"이고, PG-12, PG-17, PG-18, PG-19의 "유지"는 10절의 단계 밖의 작은 작업이다(PG-17은 2026-11-29의 결정 79, PG-18은 2026-11-30의 결정 85, PG-19는 2026-12-01에 프로젝트 세션이 정한 PR #152의 남은 질문 3). PG-13~PG-15의 "문서"도 10절의 단계 밖의 작업이고, 소유자가 2026-11-26에 3단계 뒤, 작업실 본판 앞에 두었다(결정 66). PG-16의 "안내서"도 10절의 단계 밖의 작업이고, 프로젝트 세션이 2026-11-28에 두었다(결정 74). 행은 PG-16 하나이고 단위 둘(PG-16a, PG-16b)은 §4의 PG-16 절에 있다.
 
@@ -1084,6 +1085,15 @@ goethe/                        저장소 최상위
 - **맡는 파일.** §5.3의 C-44 행이다.
 - **상태 칸.** 조각에 `상태: C-44 완료`를 적는다. 조각에는 `## 모듈: goethe-lang (끝자리)`와 `## 모듈: goethe-playground (끝자리)` 절과, 두 작업 문서의 `## 문서:` 절을 둔다.
 
+### C-45 평가 반복 5바퀴의 반영 가운데 문서
+
+- **정한 것.** 소유자가 2026-12-06에 정한 평가 반복의 다섯째 바퀴의 반영 가운데 문서 쪽이다. 평가는 프로젝트 세션이 `main`의 `ae7ba55`에서 했고, 보고서는 저장소 밖에 있어 발견은 반영을 지시한 메시지에 적힌 것만 다룬다. 같은 모듈에서 C-37의 바(이전 도구)가 동시에 돌므로 이 작업은 문서만 고친다. 고칠 것은 오류 2(제안 문서 머리의 상태 줄 셋이 1단계의 가~마가 들어온 지금과 어긋남), 3(`reactions` 표의 `when` 갈래를 생애 주기 표와 다르게, 구문 짝의 제한 없이 도달한 값으로만 확인하는 것처럼 읽히는 글), 4(4절 타입 표의 열거 행에 `is not`이 없음), 5(최상위 README의 적합성 사례 수)이다. 오류 1(꼴이 어긋난 증거 장부 `.goethe-evidence.json`에서 `check`, `test`, `monitor`, `audit`가 Traceback으로 멈춤)은 검사기의 고침이라 C-37의 바가 병합된 뒤의 다른 PR이 맡는다. 설계 변경 5-1, 5-2, 5-3은 소유자에게 묻는 중이고, 새 예제 넷은 소유자가 값을 확인한 뒤의 PR이 넣는다. 번호는 상태 표의 다음 빈 번호다.
+- **산출물.** 제안 문서 `docs/proposals/goethe-2-core-grammar.md`의 머리 상태 줄과 "이 문서에 대하여"의 두 줄, 그리고 같은 낡은 글이 남은 16절 "이 문서가 기대는 것"의 첫 항목을 지금 상태(1단계의 가~마는 구현됨, 2~4단계의 구문은 구현 전이고 그 예제는 돌려 보지 않은 스케치)에 맞춤(오류 2). 8절의 `reactions` 표의 규칙과 "판정"의 닫힘, 17.2의 할 일 5와 완료 조건을 1단계의 판정(두 표 모두 탐색이 도달한 값에서 정확히 한 갈래를 보고, 그에 더해 갈래가 둘 이상이면 구문 짝만 받음)에 맞추고, 단계 표시가 없어 지금 동작으로 읽히던 8절 "조건은 여러 갈래로 나눌 수 있습니다"에 단계를 적음(오류 3). 같은 낡은 글인 17.2의 할 일 11의 적합성 사례 수와, 17.2의 시작 조건과 16절 "다음 단계"의 "C-39의 병합으로 찹니다"도 고침. 4절 타입 표의 열거 행에 `is not`을 더함(오류 4). 최상위 `README.md`의 적합성 사례 수를 낡지 않는 글로 고침(오류 5). 짧은 기록 `docs/reviews/2026-12-09-review-loop-5.md`.
+- **지키는 것.** 문서만 고친다. 검사기, 시험, 적합성 사례, 예시 파일, 승인 기록은 고치지 않는다. 문법이나 의미를 다르게 정하지 않고, 검사기를 문서 쪽으로 옮기지 않는다(`reactions` 표의 `when` 갈래에서 구문 짝의 제한을 풀지와 그 단계는 2단계 전에 소유자에게 묻는다). 먼저 사본에서 다시 내 보고, 고칠 수 없거나 설계 변경으로 드러난 것은 고치지 않고 PR 본문에 적는다.
+- **완료 조건.** 위 산출물이 들어가고, 기록에 발견마다 처리가 있으며, `scripts/check.sh --full`이 통과한다.
+- **맡는 파일.** §5.3의 C-45 행이다.
+- **상태 칸.** 조각에 `상태: C-45 완료`를 적는다. 조각에는 `## 모듈: goethe-lang (끝자리)` 절과, 두 작업 문서의 `## 문서:` 절을 둔다.
+
 ### PG 작업의 읽는 법
 
 PG 작업의 산출물과 완료 조건은 `goethe-playground/docs/design.md` 10절의 그 단계에 있다. 아래에는 세션이 따로 알아야 할 것만 적는다. 범위, 선행, 설계 문서와 달라진 점이다. §2의 11이 공통 규칙이다. 10절의 단계 밖의 작업 가운데 PG-12~PG-15와 PG-17은 할 일과 완료 조건을 이 문서의 그 절에 적는다.
@@ -1529,6 +1539,7 @@ goethe-lang의 작업과 goethe-playground의 작업을 한 표에 놓는다.
 | C-42 | `goethe-lang/prototype/goethe_lang/`의 `syntax.py`·`model.py`·`numeric.py`·`registry.py`·`impl.py`·`evidence.py`의 그 자리, `goethe-lang/tests/test_c42_review_fixes.py`(새로), `goethe-lang/tests/fixtures/c42/`(새로), `c42-` 적합성 사례, 기대 출력이 바뀐 기존 사례와 그것을 보는 시험(`c03-json-vocabulary-errors`, `c21-json-internal-error`와 그 자료, `c37-audit-declared`, `c37-audit-reliance`, `test_c21_contract.py`, `test_c37_expr.py`, `test_c37_vocab_world.py`), `goethe-lang/tests/README.md`의 그 절, `goethe-lang/docs/guide-ai.md` §8의 생성 구간, `goethe-lang/docs/cheatsheet.md` 11절의 한 행, `goethe-lang/docs/decisions.md`(결정 161~167)와 제안 문서 머리의 결정 범위, `goethe-lang/docs/reviews/2026-12-06-review-loop-2.md`의 5절, `goethe-playground/press/test_press.py`와 `goethe-playground/static/selftest.js`의 그 시험, 다시 찍은 `goethe-playground/site/`, 이 문서의 C-42 행과 절, §5.3, §5.5, `project-session.md` §6.1의 표(§4의 C-42 절) |
 | C-43 | `goethe-lang/prototype/goethe_lang/`의 `numeric.py`·`closure.py`·`syntax.py`·`expr.py`·`model.py`·`explore.py`·`check.py`·`diff.py`·`impl.py`·`registry.py`의 그 자리, `goethe-lang/tests/test_c43_review_fixes.py`(새로), `goethe-lang/tests/fixtures/c43/`(새로), `c43-` 적합성 사례, `goethe-lang/tests/README.md`의 그 절, `goethe-lang/docs/guide-ai.md` 4절의 한 줄과 §8의 생성 구간, `goethe-lang/docs/cheatsheet.md`의 `observes` 행, `goethe-lang/docs/proposals/goethe-2-core-grammar.md`의 머리, 10·12·13·15절, 16.3, 17.2, 부록, `goethe-lang/docs/proposals/goethe-2-examples/`(새로), `goethe-lang/docs/decisions.md`의 폴더 표, `goethe-lang/docs/reviews/2026-12-07-review-loop-3.md`(새로), 다시 찍은 `goethe-playground/site/`, 이 문서의 C-43 행과 절, §5.3, §5.5, `project-session.md` §6.1의 표(§4의 C-43 절) |
 | C-44 | `goethe-lang/prototype/goethe_lang/`의 그 자리(`numeric.py`, `syntax.py`, `questions.py`, `closure.py`, `evidence.py`, `expr.py`, `registry.py` 따위), `goethe-lang/tests/test_c44_review_fixes.py`(새로), `goethe-lang/tests/fixtures/c44/`(새로), `c44-` 적합성 사례, 기대 출력이 바뀐 기존 사례와 그것을 보는 시험, `goethe-lang/tests/README.md`의 그 절, `goethe-lang/docs/guide-ai.md` §8의 생성 구간, `goethe-lang/docs/cheatsheet.md`의 머리말 두 줄, `goethe-lang/docs/proposals/goethe-2-core-grammar.md`의 13절·17.2의 카운터를 가리키는 글과 결정 196부터가 고치는 글, `goethe-lang/docs/proposals/goethe-2-examples/`의 README와 새 폴더 셋, `goethe-lang/docs/decisions.md`(결정 196부터와 대체 관계), `goethe-lang/docs/reviews/2026-12-08-review-loop-4.md`(새로), `goethe-playground/lessons/ex04-world-changes-questions/lesson.json`의 힌트 4-2와 `goethe-playground/press/test_press.py`의 승인본 해시(오류 3의 고침이 그 힌트의 출력을 없애서), `goethe-playground/press/typeset.py`의 판정 줄의 질문 수(같은 까닭)와 `test_press.py`의 그 시험, 결정 203에 맞춘 이 문서 §4 "PG-07을 연 것"의 "새 글과 승인"과 `test_press.py`의 승인본 해시 주석, `test_press.py`의 명령이 둘인 도판의 시험이 `questions`의 교정지에서 보는 것(같은 까닭), 다시 찍은 `goethe-playground/site/`, 이 문서의 C-44 행과 절, §5.3, §5.5, `project-session.md` §6.1의 표(§4의 C-44 절) |
+| C-45 | `goethe-lang/docs/proposals/goethe-2-core-grammar.md`의 머리 상태 줄과 "이 문서에 대하여", 4절의 타입 표, 8절의 "조건은 여러 갈래로 나눌 수 있습니다"와 `reactions` 표와 "판정", 16절의 "이 문서가 기대는 것"과 "다음 단계", 17.2의 시작 조건과 할 일 5, 11과 완료 조건, 최상위 `README.md`의 "지금 되는 것과 되지 않는 것", `goethe-lang/docs/reviews/2026-12-09-review-loop-5.md`(새로), 이 문서의 C-45 행과 절, §5.3, §5.5, `project-session.md` §6.1의 표(§4의 C-45 절) |
 | 없음(CI 축소) | 최상위 `scripts/`(`check.sh`, `check.py`, `unit_shards.py`, `test_check.py`), `.githooks/pre-push`, `.github/workflows/`의 세 워크플로, `CONVENTIONS.md`의 "검사", 검사를 적은 문서의 문장 |
 | 넘겨받은 P 작업의 결과 | 넘긴 내용이 정한 파일. `project-session.md` §4의 그 작업 상태와 §7 변경 기록은 조각으로 고친다 |
 | 묶음 PR(§5.6) | `tools/changes.py bundle`이 고치는 파일만: 모듈의 `VERSION`과 `CHANGELOG.md`, 작업 문서의 문서 버전 줄·변경 기록 절·상태 칸, `changes/`의 묶은 조각 |
@@ -1596,7 +1607,7 @@ Claude Code의 작업은 단계에 이렇게 놓인다.
 
 | 단계 | 작업 |
 | --- | --- |
-| 0. 기반 | C-00~C-07, C-20, C-21, C-23(옛 P-01), C-24, C-25~C-44, C-18(goethe 2 1단계 뒤, 결정 105) |
+| 0. 기반 | C-00~C-07, C-20, C-21, C-23(옛 P-01), C-24, C-25~C-45, C-18(goethe 2 1단계 뒤, 결정 105) |
 | 1. 형성 연구와 AI 기준선 | C-08~C-13, C-22(상시, 옛 P-12) |
 | 2. 실험적 공개 | C-14 |
 | 4. 표준형, 버전, 결정표 | C-15~C-17 |
