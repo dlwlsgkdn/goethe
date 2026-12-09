@@ -10,7 +10,8 @@
 쓰므로). 파일을 주면 그 파일이 든 폴더 하나(그 아래의 폴더는 빼고)를 옮기고, 폴더를 주면 그 폴더와 그 아래의 폴더를 모두
 옮긴다. 원본은 고치지 않고, --out 이나 그 안의 쓸 자리가 원본과 겹치거나 원본 파일이나 폴더와 같으면(심볼릭 링크, 하드
 링크, 바인드 마운트 포함. 같은지는 장치와 아이노드로 봄) 아무것도 쓰지 않고 멈춘다. 쓸 때는 같은 폴더의 임시 파일에 쓰고
-이름을 바꿔 끼우므로(os.replace), 쓸 자리가 묶음 밖의 파일과 하드 링크로 이어져 있어도 그 파일은 바뀌지 않는다. 승인 기록(.approval)은 읽지도 쓰지도 않고, 기능의 approved: 줄도 그대로 둔다(결정 127,
+이름을 바꿔 끼우므로(os.replace), 쓸 자리가 묶음 밖의 파일과 하드 링크로 이어져 있어도 그 파일은 바뀌지 않는다. 새 파일의
+권한은 open(dest, "w") 와 같고(umask 나 폴더의 기본 ACL), 이미 있던 파일은 그 권한을 잇는다. 승인 기록(.approval)은 읽지도 쓰지도 않고, 기능의 approved: 줄도 그대로 둔다(결정 127,
 141). 옮기기 전과 뒤의 의미 diff 와 소유자가 돌릴 승인 기록 명령은 옮긴 파일을 커밋하는 PR(1단계의 사)이 적는다.
 
 기계적으로 옮기는 것(뜻이 같음):
@@ -35,17 +36,17 @@
   - 로그의 옛 꼴 → 기록 형식 2판({"v": 2, "seq", "t", "dir", "event", "args"}). 줄의 사건이 선언한 인자가 대상 하나일
     때만 옮긴다(옛 꼴의 로그는 대상 하나만 실었고, 2판은 선언한 인자를 모두 싣는다).
 옮겼지만 뜻(판정)이 바뀔 수 있는 곳은 보고에 따로 적는다(주의): 뺄셈(옛 꼴은 결과가 음수면 잘 정의되지 않아 실패했고, 새
-꼴은 담는 자리의 한계만 봄. 결정 110. 결과 타입의 아래 한계가 0 이 아니면 정의도), 한 행이 같은 필드를 더하고 빼는 효과를 함께 내는 곳,
+꼴은 담는 자리의 한계만 봄. 결정 110. 결과 타입의 아래 한계가 0 이 아니거나 one of 나 1 이 아닌 step 이 있으면 정의도), 한 행이 같은 필드를 더하고 빼는 효과를 함께 내는 곳,
 옛 꼴이 읽지 않던 타입 줄의 한계(옛 꼴은 타입의 이름만 읽고 수 필드는 음수가 되는지만 봄(결정 140). 새 꼴이 처음 보는
-at most, 0 이 아닌 at least, 1 이 아닌 step, between, one of), 옮기기 전과 뒤의 닫힘 검사(closure)를 견주어 옮긴 뒤에만
-나는 문제(조건 없는 행의 does 와 그 행이 내보내는 효과, since 근거가 없는 정의 따위. 결정 169. 옮긴 묶음이 새 꼴로 읽히지
+at most, 0 이 아닌 at least, 1 이 아닌 step, between, one of. 아래 한계가 음수이면 옛 꼴이 막던 음수를 받는 것도 적음),
+옮기기 전과 뒤의 닫힘 검사(closure)를 견주어 옮긴 뒤에만 나는 문제(조건 없는 행의 does 와 그 행이 내보내는 효과, since 근거가 없는 정의 따위. 결정 169. 옮긴 묶음이 새 꼴로 읽히지
 않아 견주지 못하면 값을 바꾸거나 효과가 있는 사건을 내보내는 조건 없는 행을 글로 찾아 적음), 옮기기 전과 뒤의 로그 감시의
 판정이 다른 로그.
 옮기지 않고 사람에게 넘기는 것: 옛 꼴로 읽히지 않는 파일, 대상이 여럿이라 이름을 정하지 못하는 사건 인자, 목록 필드의
 제약(unique by, at least 1 item), 소수가 있는 decimal, 받는 사건의 효과, per line 의 항목을 싣지 못하는 사건, sum of … where
 의 조건에 새 꼴이 받지 않는 꼴(결정 120), 새 꼴이 받지 않는 범위의 값(예·아니오 필드의 다른 이름, 타입의 값이 아닌 수),
 로그의 줄마다 내보낸 사건(PR #174 의 남은 질문 (2)의 1)과 선언한 인자를 다 싣지 못하는 줄, 대상의 소문자 이름이 기록
-형식 2판의 키와 같은 로그, 옮겼지만 새 꼴의 로그 감시가 읽지 못하는 로그 따위. 넘긴 곳은 원래 글을 그대로
+형식 2판의 키와 같은 로그, 옮긴 탓으로 새 꼴의 로그 감시가 읽지 못하는 로그 따위. 넘긴 곳은 원래 글을 그대로
 둔다.
 사람이 정할 새 값(수 타입의 위 한계와 옛 꼴에 없던 아래 한계, 범위의 bound 줄, 범위에 꼭 적어야 하는 처음 값)은
 파일에 넣지 않고, 초안과 그 근거를 보고에 따로 적는다(결정 128). 처음 값은 새 꼴이 꼭 적게 하는 예·아니오와 이름 붙은
@@ -55,12 +56,14 @@ at most, 0 이 아닌 at least, 1 이 아닌 step, between, one of), 옮기기 �
 두고 기능마다 새 꼴의 검사기로 읽어 본다(그 기능으로 읽히는 범위가 없으면 범위 없이). 범위의 줄에서 난 오류는 그 줄을
 넘기고, 기능과 어휘는 읽혔으므로 닫힘 검사는 범위 없이 견준다. 읽히면 옮기기 전(원본)과 뒤(사본)의 닫힘 검사를 견주어
 옮긴 뒤에만 나는 문제를 주의로 적는다. 옮긴 로그는 옮기기 전(옛 꼴의 기능과 로그)과 뒤(옮긴 기능과 로그)에 로그 감시를
-돌려(small.world 가 그 기능으로 읽히지 않으면 그 기능으로 읽히는 범위마다. 그런 범위가 없으면 돌리지 못했다고 적음), 옛
-꼴은 읽는데 새 꼴이 읽지 못하면 그 로그를 넘기고(--out 에 쓰지 않음), 둘 다 읽지 못하면 옮긴 탓이 아니므로 검증의 오류로
-적고, 판정이 다르면 주의로 적는다. 승인 기록은 이 사본에도 두지 않는다. 보고의 글에서 사본의 임시 경로는 지운다.
+돌린다. 범위는 그 기능과 새 꼴로 함께 읽힌 범위이고(small.world 가 그 가운데 없으면 범위마다. 그런 범위가 없으면 돌리지
+못했다고 적음), 범위마다 옛 꼴은 읽는데 새 꼴이 읽지 못하거나, 둘 다 읽지 못하되 새 꼴이 옛 꼴이 읽은 줄에서 멈추면 옮긴
+탓이므로 그 로그를 넘긴다(--out 에 쓰지 않음). 둘 다 같은 줄(이나 새 꼴이 더 뒤)에서 멈추면 옮긴 탓이 아니고 그 앞의 줄로
+판정을 견준다. 새 꼴이 읽은 범위가 없으면 검증의 오류로 적고, 판정이 다르면 주의로 적는다. 승인 기록은 이 사본에도
+두지 않는다. 보고의 글에서 사본의 임시 경로는 지운다.
 
 종료 코드: 0 은 모두 옮겼고 사람에게 남은 것이 없음, 1 은 사람이 정할 값, 넘긴 곳, 뜻이 바뀔 수 있는 곳, 옮기지 않은 파일이나
-검증의 오류가 있음, 2 는 쓰는 법의 오류(원본과 겹치는 --out 따위)다.
+검증의 오류가 있음, 2 는 쓰는 법의 오류(원본과 겹치는 --out 따위)나 --out 에 다 쓰지 못함(쓴 파일과 쓰지 않은 파일을 적음)이다.
 Python 3.9 표준 라이브러리만 쓴다.
 """
 import argparse
@@ -69,7 +72,9 @@ import difflib
 import json
 import os
 import re
+import secrets
 import shutil
+import stat
 import sys
 import tempfile
 from types import SimpleNamespace
@@ -748,13 +753,34 @@ class VocabPlan:
 
 
 def type_limits(rest):
-    """수 타입 줄의 꼬리(단위와 한계) → (단위, 한계 항목들, 아래 한계가 있음, 위 한계가 있음, one of 가 있음)."""
+    """수 타입 줄의 꼬리(단위와 한계) → (단위, 한계 항목들, 아래 한계가 있음, 위 한계가 있음, one of 가 있음). one of 의 값은
+    검사기(syntax.parse_num_type)처럼 쉼표로 이어지므로 한 항목('one of 1, 2, 3')으로 묶는다."""
     unit, _, tail = rest.strip().partition(",")
-    items = [x.strip() for x in tail.split(",")] if tail.strip() else []
+    items = []
+    for x in ([x.strip() for x in tail.split(",")] if tail.strip() else []):
+        if items and items[-1].startswith("one of") and re.match(r"^-?\d+$", x):
+            items[-1] += ", " + x
+        else:
+            items.append(x)
     lower = any(x.startswith(("at least", "between")) for x in items)
     upper = any(x.startswith(("at most", "between")) for x in items)
     oneof = any(x.startswith("one of") for x in items)
     return unit.strip(), items, lower, upper, oneof
+
+
+def lower_limit(items):
+    """적은 한계로 정해지는 아래 한계(one of 이면 그 가장 작은 값). 정해지지 않거나 정수가 아니면 None."""
+    for x in items:
+        mo = re.match(r"^one of\s+(.*)$", x)
+        if mo:
+            vals = [v.strip() for v in mo.group(1).split(",")]
+            return min(int(v) for v in vals) if all(re.match(r"^-?\d+$", v) for v in vals) else None
+    for x in items:
+        m = (re.match(r"^at least\s+(-?\d+)$", x)
+             or re.match(r"^between\s+(-?\d+)\s+and\s+-?\d+\s+inclusive$", x))
+        if m:
+            return int(m.group(1))
+    return None
 
 
 def migrate_vocab(src, vp, worlds, rep):
@@ -766,12 +792,14 @@ def migrate_vocab(src, vp, worlds, rep):
     blocks = vocab_blocks(src)
     for b in blocks:        # 먼저 필드의 타입 낱말(초안의 근거)과 선언한 수 타입, 그 아래 한계를 모은다
         head = src.code(b[0]).strip()
-        m = re.match(r"type\s+(\w+)\s+is\s+(integer|decimal)\b", head)
+        m = re.match(r"type\s+(\w+)\s+is\s+(integer|decimal)\b(.*)$", head)
         if m:
             declared.add(m.group(1))
-            lo = re.search(r"\b(?:at least|between)\s+(-?\d+)\b", head)
-            if lo:
-                type_lo[m.group(1)] = int(lo.group(1))
+            _, items, _, _, oneof = type_limits(m.group(3))
+            plain = not oneof and not any(re.match(r"^step\s+\d+$", x) and int(x.split()[1]) != 1 for x in items)
+            if plain and not re.search(r"\d\.\d", m.group(3)):
+                # 정의의 뺄셈을 옛 꼴의 검사(음수인지)와 같다고 볼 수 있는 결과 타입: one of 도, 1 이 아닌 step 도, 소수도 없음
+                type_lo[m.group(1)] = lower_limit(items)
         if head.split()[:1] == ["entity"] and len(head.split()) >= 2:
             for i in b[1:]:
                 nm, _, ty = src.code(i).strip().partition(":")
@@ -837,7 +865,7 @@ def world_values(worlds, field_words, tname):
 def migrate_type(src, lines, h, head, verify, field_words, worlds, rep):
     m = re.match(r"type\s+(\w+)\s+is\s+(integer|decimal)\b(.*)$", head)
     if m is None:
-        sm = re.match(r"type\s+(\w+)\s+is\s+(one of\b|yes or no\b)", head)
+        sm = re.match(r"type\s+(\w+)\s+is\s+(one of\b|yes or no\b)", " ".join(head.split()))
         if sm:
             rep.hand(src.path, h + 1, f"type {sm.group(1)}: 옛 꼴은 이 줄을 버리고 그 타입의 필드를 이름으로 읽었으나 "
                                       f"새 꼴은 {sm.group(2).strip()} 타입으로 읽는다(뜻이 바뀜)")
@@ -882,9 +910,12 @@ def migrate_type(src, lines, h, head, verify, field_words, worlds, rep):
              or (re.match(r"^at least\s+-?\d+$", x) and int(x.split()[2]) != 0)
              or (re.match(r"^step\s+\d+$", x) and int(x.split()[1]) != 1)]
     if newly:
+        lo = lower_limit(items)
+        neg = (f". 아래 한계 {lo} 이(가) 음수이므로 옛 꼴이 음수라서 막던 값({lo} 이상 0 미만)을 새 꼴은 받음"
+               if lo is not None and lo < 0 else "")
         rep.caution(src.path, h + 1, f"type {name}: 옛 꼴은 타입 줄의 한계를 읽지 않았고(이름만 읽음, 결정 140. 수 필드는 "
-                                     f"음수가 되는지만 봄) 새 꼴은 담는 값마다 {', '.join(newly)} 을(를) 봄. 탐색이 닿는 "
-                                     f"값이 그 밖이면 판정이 바뀜")
+                                     f"음수가 되는지만 봄) 새 꼴은 담는 값마다 {'; '.join(newly)} 을(를) 봄. 탐색이 닿는 "
+                                     f"값이 그 밖이면 판정이 바뀜{neg}")
     lines[h] = new + tail
     verify[h] = vline + tail
 
@@ -962,8 +993,9 @@ def migrate_define(src, lines, b, v, vp, drop, rep, type_lo=None):
     n = took_minus()
     root = isinstance(d["expr"], tuple) and d["expr"][:2] == ("bin", "-")
     if n and not (n == 1 and root and type_lo.get(d.get("result")) == 0):
-        # 본문 전체가 뺄셈 하나이고 결과 타입의 아래 한계가 0 이면, 결과를 담는 자리의 아래 한계가 옛 꼴의 검사(음수인지)와
-        # 같다. 0 보다 크면 옛 꼴이 받던 0 이상의 작은 값을 새 꼴이 받지 않고, 0 보다 작으면 그 반대다
+        # 본문 전체가 뺄셈 하나이고 결과 타입의 아래 한계가 0 이면(one of, 1 이 아닌 step, 소수가 없는 타입), 결과를 담는
+        # 자리의 아래 한계가 옛 꼴의 검사(음수인지)와 같다. 0 보다 크면 옛 꼴이 받던 0 이상의 작은 값을 새 꼴이 받지 않고,
+        # 0 보다 작으면 그 반대다. one of 와 step 은 담는 값의 소속도 본다
         rep.caution(src.path, body[0] + 1, f"정의 {name}: {SUB_NOTE}")
     for i in body:
         lines[i] = work[i]
@@ -1320,7 +1352,7 @@ def vocab_shape(path, old):
         m = re.match(r"type\s+(\w+)\s+is\s+(.*)$", code)
         if m:
             ent = None
-            name, rest = m.group(1), m.group(2).strip()
+            name, rest = m.group(1), " ".join(m.group(2).split())    # 낱말 사이의 빈칸 수는 검사기처럼 보지 않는다
             if rest.startswith("one of "):
                 shape.enum_types[name] = [x.strip() for x in rest[len("one of "):].split(",") if x.strip()]
             elif rest.startswith("yes or no"):
@@ -1515,8 +1547,9 @@ def verify_group(outputs, vtexts, feats, worlds_of, rep):
     """옮긴 묶음을 임시 폴더에 두고(사람이 정할 값과 처음 값은 초안이나 임시 값으로 채운 사본) 기능마다 새 꼴의 검사기로
     읽어 본다. 범위의 줄에서 난 오류는 그 줄을 넘긴다. 이 기능으로 읽히는 범위가 없으면 범위 없이 읽는다(폴더에 다른 어휘의
     small.world 가 있어도 집지 않음). 기능과 어휘가 읽히면(범위의 줄만 받지 않아도) 옮기기 전과 뒤의 닫힘 검사를 견주고,
-    읽히지 않으면 글로 찾은 조건 없는 행(결정 169)을 주의로 적는다."""
-    tmp, seen = tempfile.mkdtemp(prefix="goethe-migrate-"), set()
+    읽히지 않으면 글로 찾은 조건 없는 행(결정 169)을 주의로 적는다. 돌려주는 것: {기능: 새 꼴로 함께 읽힌 범위들}(기능과
+    어휘가 읽히지 않은 기능은 없음. 로그 감시는 그 범위로만 돌림)."""
+    tmp, seen, readable = tempfile.mkdtemp(prefix="goethe-migrate-"), set(), {}
     world_paths = {os.path.basename(w): w for ws in worlds_of.values() for w in ws}
     try:
         write_group(tmp, outputs, vtexts)
@@ -1525,12 +1558,14 @@ def verify_group(outputs, vtexts, feats, worlds_of, rep):
             if fp not in outputs:
                 continue
             worlds = worlds_of.get(fp) or []
-            errs, no_world, loaded, world_only = [], False, None, True
+            errs, no_world, loaded, world_only, ok_worlds = [], False, None, True, []
             for wp in worlds or [None]:
                 try:
                     vocab, feat, _ = syntax.load(os.path.join(tmp, os.path.basename(fp)),
                                                  os.path.join(tmp, os.path.basename(wp) if wp else NO_WORLD))
                     loaded = loaded or (vocab, feat)
+                    if wp:
+                        ok_worlds.append(wp)
                 except GoetheError as err:
                     for d in err.diagnostics:
                         f, ln, text = diag_text(d)
@@ -1546,6 +1581,7 @@ def verify_group(outputs, vtexts, feats, worlds_of, rep):
                             rep.hand(wpath, ln, f"새 꼴의 검사기가 이 줄을 받지 않음: {scrub(d.message)}")
             errs = sorted(set(errs), key=errs.index)
             if loaded or not errs or world_only:
+                readable[fp] = ok_worlds
                 compare_closure(fp, loaded or os.path.join(tmp, os.path.basename(fp)), outputs, rep)
             else:
                 for line, rid, what in getattr(fe, "any_rows", []):
@@ -1567,6 +1603,7 @@ def verify_group(outputs, vtexts, feats, worlds_of, rep):
             rep.verification.append(entry)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+    return readable
 
 
 def closure_of(feature_path):
@@ -1628,64 +1665,128 @@ def verdict(res):
     return res["exit"], found, res.get("received"), res.get("sent")
 
 
-def verify_logs(outputs, vtexts, logs_of, worlds_of, files, rep):
-    """옮긴 로그마다 옮기기 전(옛 꼴의 기능과 로그)과 뒤(옮긴 기능과 로그)에 로그 감시를 돌려 본다. 범위는 그 기능으로
-    읽히는 범위에 small.world 가 있으면 그것(감시가 저절로 고름), 없으면 그 기능으로 읽히는 범위 하나하나이고, 그런 범위가 없으면 돌리지 못했다고 적는다(폴더에
-    다른 어휘의 small.world 가 있어도 집지 않음. 감시는 범위가 있어야 돎). 새 꼴의 감시가 읽지 못하고 옛 꼴의 감시는 같은 범위에서 읽으면(옮긴 탓) 그
-    로그를 넘기고(--out 에 쓰지 않음), 둘 다 읽지 못하면 검증의 오류로 적되 넘기지 않는다. 판정(끝 코드, 발견, 사건의 수)이
-    다르면 뜻이 바뀔 수 있는 곳으로 적는다. 옛 꼴의 사본에는 승인 기록(.approval)을 두지 않는다."""
-    read_ok = {v["file"]: v["ok"] for v in rep.verification}
+def log_stop(res):
+    """감시가 멈춘 로그의 줄(로그의 줄에서 난 오류가 없으면 None)."""
+    ns = [(d.get("location") or {}).get("line") for d in res.get("errors") or []
+          if (d.get("location") or {}).get("role") == "log"]
+    ns = [n for n in ns if isinstance(n, int)]
+    return min(ns) if ns else None
+
+
+def verify_logs(outputs, vtexts, logs_of, readable, worlds_of, files, rep):
+    """옮긴 로그마다 옮기기 전(옛 꼴의 기능과 로그)과 뒤(옮긴 기능과 로그)에 로그 감시를 돌려 본다. 범위는 그 기능과 새 꼴로
+    함께 읽힌 범위(readable)이고, 그 가운데 small.world 가 있으면 그것(감시가 저절로 고름), 없으면 하나하나다. 그 기능으로
+    읽히는 범위가 없으면 돌리지 못했다고 적는다(폴더에 다른 어휘의 small.world 가 있어도 집지 않음. 감시는 범위가 있어야 돎).
+    범위마다 셋 가운데 하나다.
+      - 새 꼴이 읽음: 판정(끝 코드, 발견, 사건의 수)이 옛 꼴과 다르면 뜻이 바뀔 수 있는 곳으로 적는다.
+      - 옮긴 탓으로 읽지 못함: 옛 꼴은 읽는데 새 꼴이 읽지 못하거나, 둘 다 읽지 못하되 새 꼴이 옛 꼴보다 앞의 줄(옛 꼴이 읽은
+        줄)에서 멈추거나, 옛 꼴이 멈춘 줄의 앞까지만 둔 로그를 옛 꼴은 읽는데 새 꼴이 읽지 못함.
+      - 둘 다 같은 줄이나 새 꼴이 더 뒤에서 멈춤: 옮긴 탓이 아니다. 옛 꼴이 멈춘 줄의 앞까지만 둔 로그로 판정을 견준다.
+    옮긴 탓으로 읽지 못한 범위가 하나라도 있으면 그 로그를 넘기고(--out 에 쓰지 않음), 새 꼴이 읽은 범위가 없으면 검증의
+    오류로 적는다. 옛 꼴의 사본에는 승인 기록(.approval)을 두지 않는다."""
     for lp, fp in sorted(logs_of.items()):
         if fp not in outputs:
             continue
-        if not read_ok.get(rep.rel(fp), False):
+        if fp not in readable:
             rep.verification.append({"file": rep.rel(lp), "ok": False,
                                      "errors": [f"이 로그를 읽는 기능 {rep.rel(fp)} 이(가) 새 꼴로 읽히지 않아 로그 감시를 "
                                                 f"돌리지 못함"]})
             continue
-        worlds = worlds_of.get(fp) or []
-        names = [os.path.basename(w) for w in worlds]
-        if not worlds:
+        if not worlds_of.get(fp):
             # 옛 꼴과 새 꼴의 로그 감시 모두 범위가 있어야 돈다. 견줄 수 없으므로 돌리지 못했다고 적는다(넘기지 않음)
             rep.verification.append({"file": rep.rel(lp), "ok": False,
                                      "errors": [f"이 로그를 읽는 기능 {rep.rel(fp)} 으로 읽히는 범위 파일이 폴더에 없어 로그 "
                                                 f"감시를 돌리지 못함(옛 꼴의 감시도 범위가 있어야 돎)"]})
             continue
+        worlds = [w for w in worlds_of[fp] if w in readable[fp]]
+        skipped = [os.path.basename(w) for w in worlds_of[fp] if w not in readable[fp]]
+        notes = ([f"범위 {', '.join(skipped)} 에는 새 꼴이 받지 않는 줄이 있어(그 줄은 넘김) 견주지 않음"] if skipped else [])
+        if not worlds:
+            rep.verification.append({"file": rep.rel(lp), "ok": False, "note": notes[0],
+                                     "errors": [f"이 로그를 읽는 기능 {rep.rel(fp)} 으로 새 꼴이 함께 읽는 범위가 없어 로그 "
+                                                f"감시를 돌리지 못함"]})
+            continue
+        names = [os.path.basename(w) for w in worlds]
         choices = [None] if "small.world" in names else worlds
-        errors, notes, unread = [], [], False
+        old_nos = [no for no, line in enumerate((read_text(lp) or "").split("\n"), 1) if line.strip()]
+        kinds, blamed, both_errs = [], [], []
         for world in choices:
             at = f"범위 {os.path.basename(world)}: " if world and len(choices) > 1 else ""
-            new_tmp, old_tmp = tempfile.mkdtemp(prefix="goethe-migrate-l-"), tempfile.mkdtemp(prefix="goethe-migrate-o-")
-            try:
-                write_group(new_tmp, outputs, vtexts)
-                for p in files:
-                    if not p.endswith(".approval"):
-                        shutil.copyfile(p, os.path.join(old_tmp, os.path.basename(p)))
-                new = monitor_once(new_tmp, fp, world, lp)
-                old = monitor_once(old_tmp, fp, world, lp)
-            finally:
-                shutil.rmtree(new_tmp, ignore_errors=True)
-                shutil.rmtree(old_tmp, ignore_errors=True)
-            if new["exit"] == 2:
-                errors += [at + diag_line(d) for d in new.get("errors") or []]
-                unread = unread or old["exit"] != 2
-            if old["exit"] == 2:
-                notes.append(at + "옛 꼴의 로그 감시도 이 로그를 읽지 못해(옮긴 탓이 아님) 판정을 견주지 않았습니다: "
-                             + "; ".join(diag_line(d) for d in old.get("errors") or []))
-            elif new["exit"] != 2 and verdict(old) != verdict(new):
-                rep.caution(lp, None, f"{at}로그 감시의 판정이 옮기기 전과 다름(옛 꼴 {verdict_text(old)}, "
-                                      f"새 꼴 {verdict_text(new)})")
-        entry = {"file": rep.rel(lp), "ok": not errors, "errors": errors}
+            kind, note, errs, prefix = compare_log(lp, fp, world, outputs, vtexts, files, old_nos)
+            kinds.append(kind)
+            if note:
+                notes.append(at + note)
+            if kind == "new":
+                blamed += [at + e for e in errs]
+            elif kind == "both":
+                both_errs += [at + e for e in errs]
+            for old, new in prefix:
+                if verdict(old) != verdict(new):
+                    rep.caution(lp, None, f"{at}로그 감시의 판정이 옮기기 전과 다름(옛 꼴 {verdict_text(old)}, "
+                                          f"새 꼴 {verdict_text(new)})")
+        unread = "new" in kinds
+        errors = blamed + ([] if "read" in kinds else both_errs)
+        entry = {"file": rep.rel(lp), "ok": not unread and "read" in kinds, "errors": errors}
         if len(choices) > 1:
             notes.insert(0, f"범위 {len(choices)}개({', '.join(names)})마다 견줌")
         if notes:
             entry["note"] = "; ".join(notes)
         rep.verification.append(entry)
         if unread:
-            # 새 꼴의 감시가 읽지 못하는 로그는 옮겼다고 하지 않는다. 원래 글로 두고(--out 에 쓰지 않음) 넘긴다.
+            # 옮긴 탓으로 새 꼴의 감시가 읽지 못하는 로그는 옮겼다고 하지 않는다. 원래 글로 두고(--out 에 쓰지 않음) 넘긴다.
             del outputs[lp]
-            rep.hand(lp, None, "옮긴 로그를 새 꼴의 로그 감시가 읽지 못함(옛 꼴의 감시는 읽음): " + "; ".join(errors))
+            rep.hand(lp, None, "옮긴 로그를 새 꼴의 로그 감시가 읽지 못함(옛 꼴의 감시는 그 줄을 읽음): " + "; ".join(blamed))
             rep.restatus(lp, "log", "handed-over", "옮긴 로그를 새 꼴의 로그 감시가 읽지 못함(--out 에 쓰지 않음)")
+
+
+def compare_log(lp, fp, world, outputs, vtexts, files, old_nos):
+    """범위 하나에서 옮기기 전과 뒤의 로그 감시를 돌려 견준다. 돌려주는 것: (종류, 적을 말, 새 꼴의 오류들, 판정을 견줄
+    (옛 꼴, 새 꼴)들). 종류는 read(새 꼴이 읽음), new(옮긴 탓으로 읽지 못함), both(둘 다 읽지 못함. 옮긴 탓이 아님)다.
+    옮긴 로그의 k 번째 줄은 옛 로그의 빈 줄이 아닌 k 번째 줄이다(old_nos)."""
+    new_tmp, old_tmp = tempfile.mkdtemp(prefix="goethe-migrate-l-"), tempfile.mkdtemp(prefix="goethe-migrate-o-")
+    try:
+        write_group(new_tmp, outputs, vtexts)
+        for p in files:
+            if not p.endswith(".approval"):
+                shutil.copyfile(p, os.path.join(old_tmp, os.path.basename(p)))
+        new = monitor_once(new_tmp, fp, world, lp)
+        old = monitor_once(old_tmp, fp, world, lp)
+        errs = [diag_line(d) for d in new.get("errors") or []]
+        if new["exit"] != 2:
+            if old["exit"] == 2:
+                return ("read", "옛 꼴의 로그 감시는 이 로그를 읽지 못해 판정을 견주지 않았습니다: "
+                        + "; ".join(diag_line(d) for d in old.get("errors") or []), [], [])
+            return "read", None, [], [(old, new)]
+        if old["exit"] != 2:
+            return "new", None, errs, []
+        sn, so = log_stop(new), log_stop(old)
+        sn_old = old_nos[sn - 1] if sn and sn <= len(old_nos) else None
+        olds = "; ".join(diag_line(d) for d in old.get("errors") or [])
+        if so is None:
+            return "both", f"옛 꼴의 로그 감시도 로그를 읽기 전에 멈춰 판정을 견주지 않았습니다: {olds}", errs, []
+        if sn_old is not None and sn_old < so:
+            return ("new", f"옛 꼴의 로그 감시는 {sn_old}번째 줄을 읽었고 {so}번째 줄에서 멈춤: {olds}", errs, [])
+        # 옛 꼴이 멈춘 줄의 앞까지만 둔 로그로 다시 견준다(옮긴 로그는 같은 줄들)
+        head_old = [line for no, line in enumerate(read_text(lp).split("\n"), 1) if no < so]
+        keep = sum(1 for no in old_nos if no < so)
+        head_new = outputs[lp].split("\n")[:keep]
+        note = f"옛 꼴의 로그 감시도 이 로그의 {so}번째 줄에서 멈춤(옮긴 탓이 아님): {olds}"
+        if not keep:
+            return "both", note, errs, []
+        for tmp, lines in ((old_tmp, head_old), (new_tmp, head_new)):
+            with open(os.path.join(tmp, os.path.basename(lp)), "w", encoding="utf-8") as fh:
+                fh.write("\n".join(lines) + "\n")
+        new_h = monitor_once(new_tmp, fp, world, lp)
+        old_h = monitor_once(old_tmp, fp, world, lp)
+        if new_h["exit"] == 2 and old_h["exit"] != 2:
+            return ("new", f"옛 꼴의 로그 감시는 {so}번째 줄의 앞까지를 읽는데 새 꼴은 읽지 못함",
+                    [diag_line(d) for d in new_h.get("errors") or []], [])
+        if new_h["exit"] != 2 and old_h["exit"] != 2:
+            return "both", note + f". 그 앞의 {keep}줄로 판정을 견줌", errs, [(old_h, new_h)]
+        return "both", note, errs, []
+    finally:
+        shutil.rmtree(new_tmp, ignore_errors=True)
+        shutil.rmtree(old_tmp, ignore_errors=True)
 
 
 def diag_line(d):
@@ -1845,8 +1946,8 @@ def migrate_dir(d, files, rep, out_dir):
             outputs[lp] = text
             logs_of[lp] = lfe.path
             rep.file(lp, "log", "migrated", changed_lines(read_text(lp), text))
-    verify_group(outputs, vtexts, feats, worlds_of, rep)
-    verify_logs(outputs, vtexts, logs_of, worlds_of, files, rep)
+    readable = verify_group(outputs, vtexts, feats, worlds_of, rep)
+    verify_logs(outputs, vtexts, logs_of, readable, worlds_of, files, rep)
     for wp in worlds:           # 새 꼴이 받지 않는 값이 적힌 범위는 넘긴다
         n = sum(1 for h in rep.handed if h["file"] == rep.rel(wp))
         if wp in world_reads and n:
@@ -1965,19 +2066,29 @@ def check_dests(out, dests, roots, sources):
 
 def write_new(dest, text):
     """dest 에 text 를 쓴다. 같은 폴더의 새 파일에 쓰고 이름을 바꿔 넣으므로, dest 가 다른 파일과 하드 링크로 이어져 있어도
-    그 파일은 바뀌지 않는다."""
+    그 파일은 바뀌지 않는다. 새 파일은 open(dest, "w") 처럼 만들고(umask 나 폴더의 기본 ACL 을 따름), dest 가 이미 있으면
+    그 권한을 잇는다."""
     d = os.path.dirname(dest)
     os.makedirs(d, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(prefix=".migrate-", dir=d)
+    while True:
+        tmp = os.path.join(d, ".migrate-" + secrets.token_hex(8))
+        try:
+            fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o666)
+            break
+        except FileExistsError:
+            continue
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
             fh.write(text)
-        mask = os.umask(0)
-        os.umask(mask)
-        os.chmod(tmp, 0o666 & ~mask)
+        try:
+            st = os.lstat(dest)
+            if stat.S_ISREG(st.st_mode):
+                os.chmod(tmp, stat.S_IMODE(st.st_mode))
+        except FileNotFoundError:
+            pass
         os.replace(tmp, dest)
     except BaseException:
-        if os.path.exists(tmp):
+        if os.path.lexists(tmp):
             os.unlink(tmp)
         raise
 
@@ -2024,12 +2135,23 @@ def main(argv=None):
         if why:
             sys.stderr.write(f"오류: {why}. 아무 파일도 쓰지 않았습니다(이 도구는 원본을 고치지 않습니다)\n")
             return 2
+        done, failed = [], None
         for path, text in written.items():
-            write_new(dests[path], text)
+            try:
+                write_new(dests[path], text)
+            except OSError as err:
+                failed = (dests[path], err)
+                break
+            done.append(dests[path])
     if args.json:
         sys.stdout.write(json.dumps(rep.as_json(), ensure_ascii=False, indent=1) + "\n")
     else:
         print_report(rep, args.out)
+    if out and failed:
+        left = [dests[p] for p in written if dests[p] not in done]
+        sys.stderr.write(f"오류: {failed[0]} 을(를) 쓰지 못했습니다({failed[1]}). --out 에 쓴 파일: {', '.join(done) or '없음'}. "
+                         f"쓰지 않은 파일: {', '.join(left)}. 원본은 고치지 않았습니다\n")
+        return 2
     return 1 if rep.problems() else 0
 
 

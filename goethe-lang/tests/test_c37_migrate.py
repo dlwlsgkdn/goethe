@@ -877,6 +877,150 @@ class ThirdReviewTest(ReviewHelpers, Workdir):
         self.assertIsNotNone(why)
 
 
+def default_acl(path):
+    """path 에 기본 ACL(user::rwx, group::rwx, other::r-x)을 단다. 파일 시스템이 받지 않으면 False."""
+    import struct
+    undefined = 0xFFFFFFFF
+    value = struct.pack("<I", 2) + b"".join(struct.pack("<HHI", tag, perm, undefined)
+                                           for tag, perm in ((0x01, 7), (0x04, 7), (0x20, 5)))
+    try:
+        os.setxattr(path, "system.posix_acl_default", value)
+        return True
+    except (AttributeError, OSError):
+        return False
+
+
+class FourthReviewTest(ReviewHelpers, Workdir):
+    """네 번째 독립 검토가 찾은 곳과, 그 검토의 반박자가 권한 손질."""
+
+    def cautions(self, rep, file):
+        return [(c["line"], c["why"]) for c in rep["meaning_may_change"] if c["file"] == file]
+
+    def log_entry(self, rep, name):
+        return next(v for v in rep["verification"] if v["file"] == name)
+
+    # ── 쓰기 ──
+
+    def test_written_files_get_the_mode_a_plain_write_would_give(self):
+        """새 파일은 open(dest, "w") 와 같은 권한이다(폴더의 기본 ACL 을 따름). 이미 있던 파일은 그 권한을 잇는다."""
+        os.makedirs(self.out)
+        default_acl(self.out)       # 받지 않는 파일 시스템이면 umask 만 견줌
+        write(os.path.join(self.out, "plain.txt"), "x")
+        write(os.path.join(self.out, "take.goethe"), "옛 글\n")
+        os.chmod(os.path.join(self.out, "take.goethe"), 0o640)
+        code, out = run_tool(self.src, "--out", self.out)
+        self.assertEqual(code, 1, out)
+
+        def mode(n):
+            return os.stat(os.path.join(self.out, n)).st_mode & 0o777
+        self.assertEqual(mode("shop.goethe"), mode("plain.txt"))
+        self.assertEqual(mode("take.goethe"), 0o640)
+        self.assertEqual(read(os.path.join(self.out, "take.goethe")), read(os.path.join(EXPECTED, "take.goethe")))
+        self.assertFalse([n for n in os.listdir(self.out) if n.startswith(".migrate-")])
+
+    def test_write_failure_stops_with_exit_2_and_names_what_was_written(self):
+        real, calls = tool.write_new, []
+
+        def flaky(dest, text):
+            calls.append(dest)
+            if len(calls) == 2:
+                raise OSError(28, "No space left on device")
+            real(dest, text)
+        err = io.StringIO()
+        with mock.patch.object(tool, "write_new", flaky), redirect_stdout(io.StringIO()), redirect_stderr(err):
+            code = tool.main([self.src, "--out", self.out])
+        self.assertEqual(code, 2)
+        self.assertIn("쓰지 못했습니다", err.getvalue())
+        self.assertIn(calls[0], err.getvalue())
+        self.assertIn(calls[1], err.getvalue())
+
+    # ── 로그 ──
+
+    def test_log_line_the_migration_breaks_before_the_old_monitor_stops_is_handed_over(self):
+        """둘 다 읽지 못해도, 새 꼴이 옛 꼴이 읽은 줄에서 멈추면 옮긴 탓이다(넘기고 쓰지 않음)."""
+        self.files(log_mix__jsonl='{"t": 0, "dir": "out", "event": "Charged", "order": 5}\n'
+                                  '{"t": 1, "dir": "in", "event": "Submit", "order": "o9"}\n')
+        code, rep = run_json(self.src, "--out", self.out)
+        self.assertEqual(self.statuses(rep)["log_mix.jsonl"], "handed-over")
+        self.assertFalse(os.path.exists(os.path.join(self.out, "log_mix.jsonl")))
+        entry = self.log_entry(rep, "log_mix.jsonl")
+        self.assertNotIn("옮긴 탓이 아님", entry["note"])
+        self.assertIn("1번째 줄을 읽었고 2번째 줄에서 멈춤", entry["note"])
+
+    def test_log_both_monitors_stop_on_the_same_line_compares_the_lines_before_it(self):
+        """둘 다 같은 줄에서 멈추면 옮긴 탓이 아니고, 그 앞의 줄로 판정을 견준다. 빈 줄은 옮기며 빠지므로 줄을 맞춰 센다."""
+        self.files(log_p__jsonl='{"t": 0, "dir": "in", "event": "Cancel", "order": "o1"}\n\n'
+                                '{"t": 1, "dir": "in", "event": "Submit", "order": "o9"}\n')
+        code, rep = run_json(self.src, "--out", self.out)
+        self.assertEqual(self.statuses(rep)["log_p.jsonl"], "migrated")
+        entry = self.log_entry(rep, "log_p.jsonl")
+        self.assertFalse(entry["ok"])
+        self.assertIn("3번째 줄에서 멈춤(옮긴 탓이 아님)", entry["note"])
+        self.assertIn("그 앞의 1줄로 판정을 견줌", entry["note"])
+
+    def test_log_read_in_one_world_is_ok_and_the_other_world_is_noted(self):
+        """범위가 여럿이면, 옛 꼴과 새 꼴이 모두 읽는 범위가 있는 로그는 읽힌 것이다. 둘 다 읽지 못하는 범위는 말로 적는다."""
+        os.rename(os.path.join(self.src, "small.world"), os.path.join(self.src, "a.world"))
+        self.files(b__world="world b\n  stock A: on_hand 3\n  stock B: on_hand 1\n  order o1: total 0, A x 2, B x 1\n"
+                            "  order o3: total 95, A x 2\n",
+                   log2__jsonl='{"t": 0, "dir": "in", "event": "Cancel", "order": "o2"}\n')
+        code, rep = run_json(self.src)
+        entry = self.log_entry(rep, "log2.jsonl")
+        self.assertTrue(entry["ok"], entry)
+        self.assertEqual(entry["errors"], [])
+        self.assertIn("범위 b.world: 옛 꼴의 로그 감시도", entry["note"])
+        self.assertEqual(self.statuses(rep)["log2.jsonl"], "migrated")
+
+    def test_log_is_compared_in_the_worlds_that_read_when_another_world_has_a_rejected_line(self):
+        """범위 하나의 줄만 새 꼴이 받지 않으면, 기능과 함께 읽히는 다른 범위로 로그를 견준다."""
+        shop = fix("shop.goethe").replace("type Count is integer, at least 0", "type Count is integer, at least 0, step 2")
+        self.files(shop__goethe=shop,
+                   small__world="world small\n  stock A: on_hand 2\n  stock B: on_hand 2\n"
+                                "  order o1: total 0, A x 2, B x 2\n  order o2: total 95, A x 2\n",
+                   big__world="world big\n  stock A: on_hand 3\n  stock B: on_hand 2\n"
+                              "  order o1: total 0, A x 2, B x 2\n  order o2: total 95, A x 2\n")
+        code, rep = run_json(self.src)
+        self.assertTrue(any(h["line"] == 2 for h in self.handed(rep, "big.world")))
+        entry = self.log_entry(rep, "log_ok.jsonl")
+        self.assertTrue(entry["ok"], entry)
+        self.assertIn("big.world", entry["note"])
+
+    # ── 뜻이 바뀔 수 있는 곳 ──
+
+    def test_type_caution_names_every_one_of_value_and_a_negative_lower_limit(self):
+        shop = fix("shop.goethe").replace("type Count is integer, at least 0",
+                                          "type Count is integer, at least 0\ntype Size is integer, one of 1, 2, 3\n"
+                                          "type Gap is integer, between -5 and 5 inclusive")
+        self.files(shop__goethe=shop)
+        code, rep = run_json(self.src)
+        whys = [why for _, why in self.cautions(rep, "shop.goethe")]
+        self.assertTrue(any(w.startswith("type Size") and "one of 1, 2, 3" in w for w in whys), whys)
+        self.assertTrue(any(w.startswith("type Gap") and "아래 한계 -5" in w for w in whys), whys)
+
+    def test_define_with_a_one_of_or_fractional_lower_limit_is_a_caution(self):
+        """결과 타입의 아래 한계를 글자로 0 이라 읽지 않는다(0.5, one of 의 가장 작은 값)."""
+        for line in ("type Gap is integer, at least 0, one of 5, 10", "type Gap is decimal KRW, at least 0.5"):
+            with self.subTest(line=line):
+                shop = (fix("shop.goethe").replace("type Count is integer, at least 0",
+                                                   "type Count is integer, at least 0\n" + line)
+                        .replace("define available(stock) : Count", "define available(stock) : Gap"))
+                self.files(shop__goethe=shop)
+                code, rep = run_json(self.src)
+                self.assertTrue(any("정의 available" in why for _, why in self.cautions(rep, "shop.goethe")))
+
+    # ── 처음 값 ──
+
+    def test_fallback_reads_a_yes_no_type_with_extra_spaces(self):
+        shop = (fix("shop.goethe").replace("type Count is integer, at least 0",
+                                           "type Count is integer, at least 0\ntype Flag is yes  or  no")
+                .replace("  total : Money\n", "  total : Money\n  paid  : Flag\n")
+                .replace("  lines : list of Item\n", "  lines : list of Item, unique by sku\n"))
+        self.files(shop__goethe=shop)
+        code, rep = run_json(self.src)
+        self.assertIn(("small.world", 4, "Order o1: paid"), self.human(rep, "initial"))
+        self.assertFalse(any("paid" in h["why"] for h in self.handed(rep, "small.world")))
+
+
 class ExprTest(unittest.TestCase):
     """옛 꼴의 식 → 새 꼴의 식. 이름 붙은 인자(결정 116), 괄호(결정 117), 양쪽을 띄운 뺄셈(결정 149)."""
 
