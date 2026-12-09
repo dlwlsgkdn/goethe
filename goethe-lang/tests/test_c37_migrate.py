@@ -22,6 +22,7 @@ import sys
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GOETHE_LANG = os.path.dirname(HERE)
@@ -281,8 +282,8 @@ def fix(name):
     return read(os.path.join(FIX, name))
 
 
-class ReviewFixTest(Workdir):
-    """독립 검토(PR 본문의 '독립 검토')가 찾은 곳. 옛 꼴의 검사는 모두 통과하는 입력이다."""
+class ReviewHelpers:
+    """독립 검토의 시험이 보고를 읽는 손잡이."""
 
     def handed(self, rep, file):
         return [h for h in rep["handed_over"] if h["file"] == file]
@@ -292,6 +293,10 @@ class ReviewFixTest(Workdir):
 
     def statuses(self, rep):
         return {f["file"]: f["status"] for f in rep["files"]}
+
+
+class ReviewFixTest(ReviewHelpers, Workdir):
+    """독립 검토(PR 본문의 '독립 검토')가 찾은 곳. 옛 꼴의 검사는 모두 통과하는 입력이다."""
 
     # ── 식과 진술 ──
 
@@ -373,7 +378,10 @@ class ReviewFixTest(Workdir):
                    shelf__world="world shelf\n  shelf s1: level 0, total 0\n")
         code, rep = run_json(self.src, "--out", self.out)
         self.assertNotIn("event Ping(", read(os.path.join(self.out, "shop.goethe")))
-        self.assertTrue(any("Ping" in h["why"] for h in self.handed(rep, "shop.goethe")))
+        # 넘긴 곳은 받는 기능의 received 줄을 가리킨다(줄 없이 어휘만 적지 않음)
+        no = take.split("\n").index(next(l for l in take.split("\n") if "received" in l and "Ping" in l)) + 1
+        self.assertIn(no, [h["line"] for h in self.handed(rep, "take.goethe") if "Ping" in h["why"]
+                           and "shop.goethe" in h["why"]])
 
     def test_two_moved_effects_on_one_field_hand_the_row_over(self):
         """새 꼴의 행은 한 필드를 두 번 바꾸지 못한다. 그 행을 넘기고, 그 행이 받을 효과도 어휘에 그대로 둔다."""
@@ -530,6 +538,131 @@ class ReviewFixTest(Workdir):
         code, rep = run_json(os.path.join(self.src, "take.goethe"))
         self.assertFalse(any(f["file"].startswith("sub/") for f in rep["files"]))
         self.assertIn("take.goethe", self.statuses(rep))
+
+
+class SecondReviewTest(ReviewHelpers, Workdir):
+    """두 번째 독립 검토(PR 본문의 '독립 검토')가 찾은 곳."""
+
+    def cautions(self, rep, file):
+        return [(c["line"], c["why"]) for c in rep["meaning_may_change"] if c["file"] == file]
+
+    # ── 결정 169: 조건 없는 행과 근거 ──
+
+    def test_effect_emitted_by_an_any_row_is_a_caution(self):
+        """when 의 always 는 any 가 된다. 조건 없는 행이 내보내는 효과는 since 근거를 쓸 수 없어 타입으로 확인되어야
+        한다(결정 169). 옛 꼴은 탐색으로 보았으므로 판정이 바뀔 수 있다. 시험 자료의 행 #7(take.goethe 22줄)이 그렇다."""
+        code, rep = run_json(self.src)
+        self.assertTrue(any(ln == 22 and "결정 169" in why for ln, why in self.cautions(rep, "take.goethe")))
+        self.assertTrue(all(v["ok"] for v in rep["verification"] if v["file"] == "take.goethe"))
+
+    def test_moved_effect_on_an_any_row_is_a_caution(self):
+        """대상 자신의 필드를 바꾸는 효과를 조건 없는 행의 does 로 옮기면 since guard 를 잇지 못한다(결정 169)."""
+        take = fix("take.goethe").replace("| always             | Cancelled | nothing                           |",
+                                          "| always             | Cancelled | Charged                           |")
+        self.files(take__goethe=take)
+        code, rep = run_json(self.src, "--out", self.out)
+        self.assertIn("| any | Cancelled | order.total increases by 10 | Charged() |",
+                      " ".join(read(os.path.join(self.out, "take.goethe")).split()))
+        self.assertTrue(any(ln == 18 and "since" in why for ln, why in self.cautions(rep, "take.goethe")))
+
+    def test_define_without_a_basis_is_a_caution(self):
+        """새 꼴은 정의의 결과가 그 타입의 한계를 넘을 수 있으면 since 근거를 요구한다. 옛 꼴은 보지 않았다."""
+        shop = fix("shop.goethe").replace("event Reserved(o, it)",
+                                          "define held(stock) : Count\n  is stock.on_hand + stock.reserved\n\n"
+                                          "event Reserved(o, it)")
+        self.files(shop__goethe=shop)
+        code, rep = run_json(self.src)
+        self.assertTrue(any("정의 held" in why for _, why in self.cautions(rep, "shop.goethe")))
+
+    # ── 쓰기: 원본은 링크를 거쳐서도 고치지 않는다 ──
+
+    def test_symlinked_source_file_is_not_overwritten(self):
+        shared = os.path.join(self.tmp, "shared")
+        os.makedirs(shared)
+        os.replace(os.path.join(self.src, "shop.goethe"), os.path.join(shared, "shop.goethe"))
+        os.symlink(os.path.join(shared, "shop.goethe"), os.path.join(self.src, "shop.goethe"))
+        before = snapshot(shared)
+        code, out = run_tool(self.src, "--out", shared)
+        self.assertEqual(code, 2, out)
+        self.assertEqual(snapshot(shared), before)
+
+    def test_file_argument_through_a_link_writes_only_under_out(self):
+        """파일 인자가 다른 폴더의 파일을 가리키는 링크여도 묶음은 그 링크가 든 폴더다(쓸 자리가 --out 밖으로 나가지 않음)."""
+        view = os.path.join(self.tmp, "view")
+        os.makedirs(view)
+        for n in ("shop.goethe", "take.goethe", "small.world"):
+            os.symlink(os.path.join(self.src, n), os.path.join(view, n))
+        before = snapshot(self.src)
+        code, out = run_tool(os.path.join(view, "take.goethe"), "--out", self.out)
+        self.assertEqual(snapshot(self.src), before)
+        self.assertEqual(read(os.path.join(self.out, "take.goethe")), read(os.path.join(EXPECTED, "take.goethe")))
+
+    def test_hard_link_to_a_source_in_out_is_refused(self):
+        os.makedirs(self.out)
+        os.link(os.path.join(self.src, "take.goethe"), os.path.join(self.out, "take.goethe"))
+        before = snapshot(self.src)
+        code, out = run_tool(self.src, "--out", self.out)
+        self.assertEqual(code, 2, out)
+        self.assertEqual(snapshot(self.src), before)
+
+    # ── 처음 값: 옮긴 어휘가 새 꼴로 읽히지 않을 때 ──
+
+    def test_fallback_still_lists_enum_and_number_initial_values(self):
+        """옮긴 어휘가 새 꼴로 읽히지 않으면 그 글에서 타입과 필드를 바로 읽어 처음 값을 찾는다."""
+        shop = (fix("shop.goethe").replace("type Count is integer, at least 0",
+                                           "type Count is integer, at least 1\ntype Tier is one of Gold, Silver")
+                .replace("  total : Money\n", "  total : Money\n  tier  : Tier\n")
+                .replace("  lines : list of Item\n", "  lines : list of Item, unique by sku\n"))
+        self.files(shop__goethe=shop)
+        code, rep = run_json(self.src)
+        self.assertTrue(self.handed(rep, "shop.goethe"))
+        initial = self.human(rep, "initial")
+        for want in [("small.world", 2, "Stock A: reserved"), ("small.world", 4, "Order o1: tier"),
+                     ("small.world", 5, "Order o2: tier")]:
+            self.assertIn(want, initial)
+
+    # ── 로그 ──
+
+    def test_log_is_compared_in_each_world(self):
+        """small.world 가 없고 범위가 여럿이면 범위마다 견준다(견주지 않고 통과로 적지 않음)."""
+        os.remove(os.path.join(self.src, "small.world"))
+        self.files(a__world=fix("small.world").replace("world small", "world a"),
+                   b__world=fix("small.world").replace("world small", "world b"))
+        code, rep = run_json(self.src)
+        entry = next(v for v in rep["verification"] if v["file"] == "log_ok.jsonl")
+        self.assertTrue(entry["ok"])
+        self.assertIn("범위 2개", entry.get("note", ""))
+
+    def test_subject_named_like_a_record_key_is_handed_over(self):
+        """대상의 소문자 이름이 2판의 키(v, seq 따위)와 같으면 새 꼴의 감시가 옮긴 줄을 옛 꼴로 읽는다."""
+        fe = tool.Feat(os.path.join(self.src, "take.goethe"), os.path.join(self.src, "shop.goethe"))
+        fe.svar = "v"
+        lp = os.path.join(self.src, "log_ok.jsonl")
+        write(lp, '{"t": 0, "dir": "in", "event": "Cancel", "v": "o1"}\n')
+        text, bad, status, lfe = tool.migrate_log(lp, [fe], {}, tool.Report(self.src))
+        self.assertIsNone(text)
+        self.assertIn("2판의 키", bad[0][1])
+
+    def test_migrated_log_the_new_monitor_cannot_read_is_handed_over(self):
+        self.files(log_ok__jsonl='{"t": 0, "dir": "in", "event": "Cancel", "order": "o9"}\n')
+        code, rep = run_json(self.src, "--out", self.out)
+        self.assertEqual(self.statuses(rep)["log_ok.jsonl"], "handed-over")
+        self.assertTrue(self.handed(rep, "log_ok.jsonl"))
+        self.assertFalse(os.path.exists(os.path.join(self.out, "log_ok.jsonl")))
+
+    def test_approval_record_is_not_copied_for_the_log_comparison(self):
+        """승인 기록은 도구가 읽지도 쓰지도 않는다(옛 꼴의 감시를 돌릴 사본에도 두지 않음)."""
+        self.files(take__approval="approval of take\n")
+        real, copied = shutil.copyfile, []
+
+        def spy(a, b, *rest, **kw):
+            copied.append(a)
+            return real(a, b, *rest, **kw)
+        with mock.patch.object(tool.shutil, "copyfile", spy):
+            code, rep = run_json(self.src)
+        self.assertTrue(copied)
+        self.assertFalse(any(p.endswith(".approval") for p in copied))
+        self.assertEqual(read(os.path.join(self.src, "take.approval")), "approval of take\n")
 
 
 class ExprTest(unittest.TestCase):
