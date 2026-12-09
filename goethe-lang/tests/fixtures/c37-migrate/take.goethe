@@ -1,0 +1,54 @@
+feature Take                                  uses Shop
+unapproved
+
+assumes
+  A1  Pay: only after PayRequested, at most 1 in total
+      if broken: drop
+      requires monitored
+
+observes
+  received : Submit, Pay, Cancel
+  emitted  : Reserved, Released, PayRequested, Charged, Rejected
+  state    : Order.state, Stock.reserved
+
+lifecycle Order.state                     resting: Draft, Waiting, Paid, Cancelled
+  | #  | in      | on          | when               | next      | emits                             |
+  | 1  | Draft   | Submit      | all_fit(order)     | Waiting   | Reserved per line, PayRequested   |
+  | 2  | Draft   | Submit      | not all_fit(order) | Draft     | Rejected                          |
+  | 3  | Draft   | Cancel      | always             | Cancelled | nothing                           |
+  | 4  | Draft   | Pay         | impossible since A1 |
+  | 5  | Waiting | Pay         | order.total at most 90 | Paid  | Charged                           |
+  | 6  | Waiting | Pay         | not order.total at most 90 | Waiting | Rejected                  |
+  | 7  | Waiting | Cancel      | always             | Cancelled | Released per line                 |
+  | 8  | Waiting | Submit      | ignored |
+  | 9  | Paid    | Submit, Pay, Cancel | ignored |
+  | 10 | Cancelled | Submit, Pay, Cancel | ignored |
+  requires checked
+
+always
+  I1  for every stock in stocks: stock.reserved at most stock.on_hand
+      requires checked
+  I2  for every stock in stocks: stock.reserved equals
+      sum of item.quantity for item in lines of orders in Waiting, Paid
+      where item.sku equals stock.sku
+      requires checked
+  I3  for every order in orders: count of PayRequested(order) at most 1 and order.total at most 100
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Submit(o1)
+      expect: o1.state equals Waiting
+  E2  trace: Submit(o1), Pay(o1)
+      expect: count of Charged(o1) equals 1 and o1.total-10 equals 0

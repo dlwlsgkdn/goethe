@@ -1,0 +1,42 @@
+vocabulary Shop                               owner: human  grammar: 2
+
+-- 이전 도구(C-37 바)의 시험 자료. 옛 꼴의 어휘이고, expected/ 에 도구가 내야 할 꼴이 있다.
+type Money is integer KRW, at least 0, step 1
+type Count is integer, at least 0
+
+entity Item
+  sku      : Sku
+  quantity : Count
+
+entity Order
+  lines : list of Item
+  total : Money (changes)
+  state : one of Draft, Waiting, Paid, Cancelled
+
+entity Stock
+  sku      : Sku
+  on_hand  : Count
+  reserved : Count (changes)
+
+define available(stock) : Count
+  is (stock.on_hand - stock.reserved) since Take.I1          -- 뺄셈의 근거
+
+define fits(stock, item) : yes or no
+  is available(stock: stock) at least item.quantity
+
+define all_fit(order) : yes or no
+  is for every item in order.lines: fits(stock: stock of item.sku, item: item)
+
+event Reserved(order, item)
+  effect: stock of item.sku reserved increases by item.quantity
+
+event Released(order, item)
+  effect: stock of item.sku reserved decreases by item.quantity
+
+event Charged(order)
+
+event Cancel(order)
+
+-- 기능이 받는 사건의 선언. 옛 꼴은 선언 없이 받았고 새 꼴은 모두 선언한다(결정 190). 이전 도구가 더했다.
+event Submit(order)
+event Pay(order)

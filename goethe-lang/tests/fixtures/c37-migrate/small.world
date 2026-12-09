@@ -1,0 +1,5 @@
+world small
+  stock A: on_hand 3
+  stock B: on_hand 1
+  order o1: total 0, A x 2, B x 1
+  order o2: total 95, A x 2
