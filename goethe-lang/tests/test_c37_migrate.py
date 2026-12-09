@@ -995,7 +995,7 @@ class FourthReviewTest(ReviewHelpers, Workdir):
         code, rep = run_json(self.src)
         whys = [why for _, why in self.cautions(rep, "shop.goethe")]
         self.assertTrue(any(w.startswith("type Size") and "one of 1, 2, 3" in w for w in whys), whys)
-        self.assertTrue(any(w.startswith("type Gap") and "아래 한계 -5" in w for w in whys), whys)
+        self.assertTrue(any(w.startswith("type Gap") and "음수라서 막던 -5 이상 -1 이하의 값" in w for w in whys), whys)
 
     def test_define_with_a_one_of_or_fractional_lower_limit_is_a_caution(self):
         """결과 타입의 아래 한계를 글자로 0 이라 읽지 않는다(0.5, one of 의 가장 작은 값)."""
@@ -1019,6 +1019,106 @@ class FourthReviewTest(ReviewHelpers, Workdir):
         code, rep = run_json(self.src)
         self.assertIn(("small.world", 4, "Order o1: paid"), self.human(rep, "initial"))
         self.assertFalse(any("paid" in h["why"] for h in self.handed(rep, "small.world")))
+
+
+def access_acl(path, uid):
+    """path 에 접근 ACL(user::rw-, user:<uid>:rw-, group::---, mask::rw-, other::---)을 단다. 받지 않으면 None."""
+    import struct
+    undefined = 0xFFFFFFFF
+    value = struct.pack("<I", 2) + b"".join(struct.pack("<HHI", tag, perm, ident) for tag, perm, ident in
+                                           ((0x01, 6, undefined), (0x02, 6, uid), (0x04, 0, undefined),
+                                            (0x10, 6, undefined), (0x20, 0, undefined)))
+    try:
+        os.setxattr(path, "system.posix_acl_access", value)
+        return os.getxattr(path, "system.posix_acl_access")
+    except (AttributeError, OSError):
+        return None
+
+
+class FifthReviewTest(ReviewHelpers, Workdir):
+    """다섯 번째 독립 검토가 찾은 곳과, 그 검토의 반박자가 남긴 것 가운데 들인 것."""
+
+    def log_entry(self, rep, name):
+        return next(v for v in rep["verification"] if v["file"] == name)
+
+    def test_log_line_the_old_monitor_read_before_stopping_off_the_log_is_handed_over(self):
+        """옛 꼴이 로그의 줄이 아닌 곳(어휘의 재고)에서 멈춰도, 새 꼴이 멈춘 줄을 옛 꼴이 읽었으면 옮긴 탓이다. 이 범위는 옛
+        꼴의 check 가 막지만(범위에 없는 재고), 감시는 범위의 재고를 보지 않으므로 그대로 돈다(lint.check_world_stocks)."""
+        self.files(small__world="world small\n  stock A: on_hand 3\n  stock B: on_hand 1\n"
+                                "  order o1: total 0, A x 2, B x 1\n  order o9: total 0, C x 1\n",
+                   log_s__jsonl='{"t": 0, "dir": "out", "event": "Charged", "order": 5}\n'
+                                '{"t": 1, "dir": "in", "event": "Submit", "order": "o9"}\n')
+        code, rep = run_json(self.src, "--out", self.out)
+        self.assertEqual(self.statuses(rep)["log_s.jsonl"], "handed-over")
+        self.assertFalse(os.path.exists(os.path.join(self.out, "log_s.jsonl")))
+        self.assertIn("1번째 줄까지를 읽고", self.log_entry(rep, "log_s.jsonl")["note"])
+
+    def test_log_is_compared_in_every_world_even_with_small_world(self):
+        """small.world 에서 둘 다 멈춰도, 다른 범위에서 옮긴 탓으로 멈추면 넘긴다(small.world 하나만 보지 않음)."""
+        self.files(big__world="world big\n  stock A: on_hand 3\n  stock B: on_hand 1\n"
+                              "  order o1: total 0, A x 2, B x 1\n  order o2: total 95, A x 2\n"
+                              "  order o9: total 0, A x 1\n",
+                   log_x__jsonl='{"t": 0, "dir": "in", "event": "Submit", "order": "o9"}\n'
+                                '{"t": 1, "dir": "out", "event": "Charged", "order": 5}\n')
+        code, rep = run_json(self.src, "--out", self.out)
+        self.assertEqual(self.statuses(rep)["log_x.jsonl"], "handed-over")
+        self.assertFalse(os.path.exists(os.path.join(self.out, "log_x.jsonl")))
+        self.assertIn("범위 2개", self.log_entry(rep, "log_x.jsonl")["note"])
+
+    def test_existing_file_keeps_its_owner_and_access_acl(self):
+        os.makedirs(self.out)
+        dest = os.path.join(self.out, "take.goethe")
+        write(dest, "옛 글\n")
+        acl = access_acl(dest, 1001)
+        try:
+            os.chown(dest, 65534, 65534)
+            owned = True
+        except OSError:
+            owned = False
+        before = os.stat(dest)
+        code, out = run_tool(self.src, "--out", self.out)
+        self.assertEqual(code, 1, out)
+        after = os.stat(dest)
+        self.assertEqual(read(dest), read(os.path.join(EXPECTED, "take.goethe")))
+        self.assertEqual(after.st_mode & 0o777, before.st_mode & 0o777)
+        if owned:
+            self.assertEqual((after.st_uid, after.st_gid), (65534, 65534))
+        if acl is not None:
+            self.assertEqual(os.getxattr(dest, "system.posix_acl_access"), acl)
+
+    def test_report_says_when_out_was_not_fully_written(self):
+        real, calls = tool.write_new, []
+
+        def flaky(dest, text):
+            calls.append(dest)
+            if len(calls) == 2:
+                raise OSError(28, "No space left on device")
+            real(dest, text)
+        for as_json in (False, True):
+            with self.subTest(as_json=as_json):
+                shutil.rmtree(self.out, ignore_errors=True)
+                calls.clear()
+                out = io.StringIO()
+                with mock.patch.object(tool, "write_new", flaky), redirect_stdout(out), redirect_stderr(io.StringIO()):
+                    code = tool.main([self.src, "--out", self.out] + (["--json"] if as_json else []))
+                self.assertEqual(code, 2)
+                if as_json:
+                    e = json.loads(out.getvalue())["write_error"]
+                    self.assertEqual(e["written"], calls[:1])
+                    self.assertIn(calls[1], e["not_written"])
+                else:
+                    self.assertIn("다 쓰지 못했습니다", out.getvalue())
+                    self.assertNotIn("에 썼습니다", out.getvalue())
+
+    def test_negative_part_of_the_type_caution_names_only_values_of_the_type(self):
+        shop = fix("shop.goethe").replace("type Count is integer, at least 0",
+                                          "type Count is integer, at least 0\ntype E1 is integer, one of -3, 0, 3\n"
+                                          "type E2 is integer, between -10 and -4 inclusive, step 2")
+        self.files(shop__goethe=shop)
+        code, rep = run_json(self.src)
+        whys = [c["why"] for c in rep["meaning_may_change"] if c["file"] == "shop.goethe"]
+        self.assertTrue(any(w.startswith("type E1") and "음수라서 막던 음수 값 -3을" in w for w in whys), whys)
+        self.assertTrue(any(w.startswith("type E2") and "-10 이상 -4 이하의 step 2 눈금 위의 값" in w for w in whys), whys)
 
 
 class ExprTest(unittest.TestCase):
