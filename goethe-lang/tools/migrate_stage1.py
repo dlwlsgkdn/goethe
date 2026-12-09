@@ -7,32 +7,48 @@
   python3 tools/migrate_stage1.py <폴더나 파일>... --json          보고를 JSON 으로 낸다
 
 제안 문서 docs/proposals/goethe-2-core-grammar.md 17.2의 할 일 10이다. 묶음은 폴더 하나다(기능은 같은 폴더의 어휘를
-쓰므로). 파일을 주면 그 파일이 든 폴더를 옮기고, 폴더를 주면 그 아래의 폴더를 모두 옮긴다. 원본은 고치지 않고, --out 이
-원본과 같은 자리를 가리키면 멈춘다. 승인 기록(.approval)은 읽지도 쓰지도 않고, 기능의 approved: 줄도 그대로 둔다(결정 127,
+쓰므로). 파일을 주면 그 파일이 든 폴더 하나(그 아래의 폴더는 빼고)를 옮기고, 폴더를 주면 그 폴더와 그 아래의 폴더를 모두
+옮긴다. 원본은 고치지 않고, --out 이나 그 안의 쓸 자리가 원본과 겹치면(심볼릭 링크 포함) 아무것도 쓰지 않고 멈춘다. 승인 기록(.approval)은 읽지도 쓰지도 않고, 기능의 approved: 줄도 그대로 둔다(결정 127,
 141). 옮기기 전과 뒤의 의미 diff 와 소유자가 돌릴 승인 기록 명령은 옮긴 파일을 커밋하는 PR(1단계의 사)이 적는다.
 
 기계적으로 옮기는 것(뜻이 같음):
   - 어휘와 기능의 머리줄에 grammar: 2 를 단다.
   - 수 타입의 decimal <단위> → integer <단위>(결정 146).
-  - 효과가 바꾸는 필드에 (changes) 를 단다(결정 135).
+  - 효과가 바꾸는 필드에 (changes) 를 단다(결정 135). 필드의 엔티티는 그 사건을 내보내는 기능의 옛 꼴의 묶음으로 정하고,
+    내보내는 기능이 없으면 이 어휘를 쓰는 기능 모두의 묶음으로 정한다(옛 꼴의 dynamic 과 같음).
   - 사건 인자의 이름: 옛 꼴은 차례로 묶었다(첫 인자는 생애 주기의 대상, per line 사건의 둘째 인자는 목록의 항목). 그
     엔티티의 소문자 이름으로 바꾸고, 효과 안의 이름도 따라 바꾼다(결정 113).
   - 대상 자신의 필드를 바꾸는 효과는 어휘에서 지우고, 그 사건을 내보내는 행의 does 칸으로 옮긴다. 조건이 있는 행이면 효과의
-    근거였던 그 행의 when 을 since guard 로 잇는다(결정 112, 169). 다른 엔티티에 주는 효과는 어휘에 남긴다.
+    근거였던 그 행의 when 을 since guard 로 양 전체에 잇는다(결정 112, 169). 다른 엔티티에 주는 효과는 어휘에 남긴다.
+    그 사건을 내보내는 행을 모두 옮길 때만 지운다. 한 행이 같은 필드를 두 번 바꾸게 되거나(새 꼴은 받지 않음) 옮기지 못하는
+    행이 있거나 그 사건을 내보내는 행이 없으면(if broken 만 내보내면) 사건의 블록과 그 행을 원래 글로 두고 넘긴다.
   - 6칸 행 → 7칸 행: 갱신 없는 행의 does 는 nothing, when 의 always → any(결정 168), <사건> per line →
     for every <항목> in <대상>.<목록>: <사건>(<항목>: <항목>)(결정 114), 내보내는 사건의 괄호.
   - 식: 정의 호출의 위치 인자 → 이름 붙은 인자(결정 116), 비교와 and 둘레의 괄호(결정 117), 양쪽을 띄운 뺄셈(결정 149),
     정의의 since 줄 → 본문의 꼬리.
-  - 기능이 받는데 어휘에 선언이 없는 사건의 선언(결정 190): 받는 기능들의 대상이 하나로 정해지면 event <사건>(<대상>) 를
+  - 기능이 받는데 어휘에 선언이 없는 사건의 선언(결정 190): 그 사건을 받거나 내보내는 기능들의 대상이 하나로 정해지면
+    event <사건>(<대상>) 를
     어휘 끝에 더하고 보고에 따로 적는다(PR #174 의 남은 질문 (3)의 3. 이 도구의 PR 이 권고와 함께 정함).
-  - 로그의 옛 꼴 → 기록 형식 2판({"v": 2, "seq", "t", "dir", "event", "args"}).
+  - 로그의 옛 꼴 → 기록 형식 2판({"v": 2, "seq", "t", "dir", "event", "args"}). 줄의 사건이 선언한 인자가 대상 하나일
+    때만 옮긴다(옛 꼴의 로그는 대상 하나만 실었고, 2판은 선언한 인자를 모두 싣는다).
+옮겼지만 뜻(판정)이 바뀔 수 있는 곳은 보고에 따로 적는다(주의): 뺄셈(옛 꼴은 결과가 음수면 잘 정의되지 않아 실패했고, 새
+꼴은 담는 자리의 한계만 봄. 결정 110), 한 행이 같은 필드를 더하고 빼는 효과를 함께 내는 곳, 옮기기 전과 뒤의 로그 감시의
+판정이 다른 로그.
 옮기지 않고 사람에게 넘기는 것: 옛 꼴로 읽히지 않는 파일, 대상이 여럿이라 이름을 정하지 못하는 사건 인자, 목록 필드의
-제약(unique by, at least 1 item), 소수가 있는 decimal, 받는 사건의 효과, per line 의 항목을 싣지 못하는 사건, 로그의 줄마다
-내보낸 사건(PR #174 의 남은 질문 (2)의 1) 따위. 넘긴 곳은 원래 글을 그대로 둔다.
+제약(unique by, at least 1 item), 소수가 있는 decimal, 받는 사건의 효과, per line 의 항목을 싣지 못하는 사건, sum of … where
+의 조건에 새 꼴이 받지 않는 꼴(결정 120), 새 꼴이 받지 않는 범위의 값(예·아니오 필드의 다른 이름, 타입의 값이 아닌 수),
+로그의 줄마다 내보낸 사건(PR #174 의 남은 질문 (2)의 1)과 선언한 인자를 다 싣지 못하는 줄 따위. 넘긴 곳은 원래 글을 그대로
+둔다.
 사람이 정할 새 값(수 타입의 위 한계와 옛 꼴에 없던 아래 한계, 범위의 bound 줄, 범위에 꼭 적어야 하는 처음 값)은
-파일에 넣지 않고, 초안과 그 근거를 보고에 따로 적는다(결정 128). 옮긴 묶음은 사람이 정할 값만 초안이나 임시 값으로 채운 사본에서 새 꼴의 검사기로 읽어 본다.
+파일에 넣지 않고, 초안과 그 근거를 보고에 따로 적는다(결정 128). 처음 값은 새 꼴이 꼭 적게 하는 예·아니오와 이름 붙은
+열거 필드(결정 165, 181)와, 적지 않으면 0 인데 0 이 새 타입의 값이 아닌 (changes) 수 필드다. 초안은 새 꼴이 받는 값이다
+(한계는 step 의 배수, 결정 155).
+검증: 옮긴 묶음을 사람이 정할 값만 채운 사본(한계는 초안이나 넉넉한 임시 값, 처음 값은 no 나 첫 열거 값 따위의 임시 값)에
+두고 기능마다 새 꼴의 검사기로 읽어 본다. 범위의 줄에서 난 오류는 그 줄을 넘긴다. 옮긴 로그는 옮기기 전(옛 꼴의 기능과
+로그)과 뒤(옮긴 기능과 로그)에 로그 감시를 돌려, 새 꼴이 읽지 못하면 검증의 오류로, 판정이 다르면 주의로 적는다.
 
-종료 코드: 0 은 모두 옮겼고 사람에게 남은 것이 없음, 1 은 사람이 정할 값이나 넘긴 곳이 있음, 2 는 쓰는 법의 오류다.
+종료 코드: 0 은 모두 옮겼고 사람에게 남은 것이 없음, 1 은 사람이 정할 값, 넘긴 곳, 뜻이 바뀔 수 있는 곳, 옮기지 않은 파일이나
+검증의 오류가 있음, 2 는 쓰는 법의 오류(원본과 겹치는 --out 따위)다.
 Python 3.9 표준 라이브러리만 쓴다.
 """
 import argparse
@@ -44,12 +60,13 @@ import re
 import shutil
 import sys
 import tempfile
+from types import SimpleNamespace
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GOETHE_LANG = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(GOETHE_LANG, "prototype"))
 
-from goethe_lang import syntax  # noqa: E402
+from goethe_lang import monitor, syntax  # noqa: E402
 from goethe_lang.errors import GoetheError  # noqa: E402
 from goethe_lang.expr import Parser, Parser2  # noqa: E402
 
@@ -59,6 +76,27 @@ CLAUSE = re.compile(r"^(if broken|requires|given|expect|since)\b")
 STMT = re.compile(r"^([A-Z]\d+)(\s+)")
 TOK = re.compile(r"\s*(?:(\d+)|([A-Za-z_][A-Za-z0-9_]*)|(\S))")    # expr.TOK 와 같다
 FILL_SPAN = 10 ** 6         # 검증용 사본에서 초안이 없는 위 한계를 채우는 폭(step 의 배수)
+
+
+SUB_NOTE = ("뺄셈이 있음. 옛 꼴은 뺄셈의 결과가 음수면 검사가 실패했고(잘 정의되지 않음), 새 꼴은 식의 중간값에 한계가 "
+            "없어 값을 담는 자리의 타입 한계만 봄(결정 110). 음수가 되는 걸음이 있으면 판정이 바뀜")
+MINUS_SEEN = []             # convert_core 가 옮긴 식의 뺄셈 수. 자리를 아는 쪽이 took_minus 로 읽고 비운다
+
+
+def minus_count(tree):
+    """옛 꼴의 식 트리에 든 뺄셈의 수."""
+    if isinstance(tree, tuple):
+        here = 1 if len(tree) > 1 and tree[0] == "bin" and tree[1] == "-" else 0
+        return here + sum(minus_count(x) for x in tree[1:])
+    if isinstance(tree, list):
+        return sum(minus_count(x) for x in tree)
+    return 0
+
+
+def took_minus():
+    n = sum(MINUS_SEEN)
+    MINUS_SEEN.clear()
+    return n
 
 
 class HandOver(Exception):
@@ -71,6 +109,7 @@ class Report:
     def __init__(self, base):
         self.base = base
         self.files, self.human, self.handed, self.added, self.verification, self.notes = [], [], [], [], [], []
+        self.cautions = []      # 옮겼지만 새 꼴의 규칙으로 뜻(판정)이 바뀔 수 있는 곳
 
     def rel(self, path):
         return os.path.relpath(path, self.base).replace(os.sep, "/")
@@ -79,6 +118,14 @@ class Report:
         self.files.append({"file": self.rel(path), "kind": kind, "status": status, "changed_lines": changed,
                            "why": why})
 
+    def snapshot(self):
+        return {k: len(getattr(self, k)) for k in ("files", "human", "handed", "added", "verification", "notes",
+                                                   "cautions")}
+
+    def restore(self, mark):
+        for k, n in mark.items():
+            del getattr(self, k)[n:]
+
     def hand(self, path, line, why, text=None):
         self.handed.append({"file": self.rel(path), "line": line, "why": why, "text": text})
 
@@ -86,15 +133,25 @@ class Report:
         self.human.append({"file": self.rel(path), "line": line, "what": what, "place": place,
                            "draft": draft, "basis": basis})
 
+    def restatus(self, path, kind, status, why):
+        for f in self.files:
+            if f["file"] == self.rel(path) and f["kind"] == kind:
+                f["status"], f["why"] = status, why
+
+    def caution(self, path, line, why):
+        self.cautions.append({"file": self.rel(path), "line": line, "why": why})
+
     def add(self, path, line, text, basis):
         self.added.append({"file": self.rel(path), "line": line, "text": text, "basis": basis})
 
     def as_json(self):
         return {"files": self.files, "human_values": self.human, "handed_over": self.handed,
-                "added_declarations": self.added, "verification": self.verification, "notes": self.notes}
+                "added_declarations": self.added, "meaning_may_change": self.cautions,
+                "verification": self.verification, "notes": self.notes}
 
     def problems(self):
-        return (bool(self.human) or bool(self.handed) or any(f["status"] in ("unreadable", "handed-over")
+        return (bool(self.human) or bool(self.handed) or bool(self.cautions)
+                or any(f["status"] in ("unreadable", "handed-over")
                                                              for f in self.files)
                 or any(not v["ok"] for v in self.verification))
 
@@ -127,12 +184,19 @@ def print_report(rep, out_dir):
         w(f"  - {h['file']}:{h['line'] or ''}  {h['why']}\n")
     if not rep.handed:
         w("  없음\n")
+    w("\n옮겼지만 뜻이 바뀔 수 있는 곳 (새 꼴의 규칙이 옛 꼴과 달라 판정이 바뀔 수 있음. 소유자가 옮기기 전과 뒤의 check 결과를 "
+      "진술마다 대조합니다)\n")
+    for c in rep.cautions:
+        w(f"  - {c['file']}:{c['line'] or ''}  {c['why']}\n")
+    if not rep.cautions:
+        w("  없음\n")
     w("\n기계적으로 더한 받는 사건의 선언 (결정 190. 옛 꼴의 묶음대로 더했습니다. 소유자가 다시 승인할 때 확인합니다)\n")
     for a in rep.added:
         w(f"  - {a['file']}:{a['line']}  {a['text']}  ({a['basis']})\n")
     if not rep.added:
         w("  없음\n")
-    w("\n새 꼴의 검사기로 읽어 본 결과 (사람이 정할 값만 초안이나 임시 값으로 채운 사본. 줄은 옮긴 파일의 줄)\n")
+    w("\n새 꼴의 검사기로 읽어 본 결과 (사람이 정할 값만 초안이나 임시 값으로 채운 사본. 줄은 옮긴 파일의 줄. 로그는 옮기기 "
+      "전과 뒤에 로그 감시를 돌려 견줌)\n")
     for v in rep.verification:
         w(f"  {'읽힘' if v['ok'] else '읽히지 않음'}  {v['file']}\n")
         for e in v["errors"]:
@@ -145,7 +209,8 @@ def print_report(rep, out_dir):
         w(f"\n참고: {n}\n")
     n = {s: sum(1 for f in rep.files if f["status"] == s) for s in STATUS_KO}
     w(f"\n요약: 파일 {len(rep.files)}개 (" + ", ".join(f"{STATUS_KO[s]} {k}" for s, k in n.items() if k) +
-      f"). 사람이 정할 값 {len(rep.human)}, 넘긴 곳 {len(rep.handed)}, 더한 선언 {len(rep.added)}.\n")
+      f"). 사람이 정할 값 {len(rep.human)}, 넘긴 곳 {len(rep.handed)}, 뜻이 바뀔 수 있는 곳 {len(rep.cautions)}, "
+      f"더한 선언 {len(rep.added)}.\n")
 
 
 # ───────────────────────── 원본의 줄 ─────────────────────────
@@ -400,6 +465,10 @@ def parse_new(text, vocab, params, mode, bound=()):
         p.done()
     except GoetheError as err:
         raise HandOver(f"옮긴 식을 새 꼴로 읽지 못함: {err}") from None
+    try:
+        syntax.check_where(e, None, "식")
+    except GoetheError as err:
+        raise HandOver(f"새 꼴에서 sum of … where 의 조건에 쓸 수 없는 꼴(결정 120): {err}") from None
     return syntax.bare_calls(e, names, bound)
 
 
@@ -430,6 +499,7 @@ def convert_core(text, vocab, params, mode="cond", rename=None, bound=(), since=
         got = got[1]
     if norm_new(got, params) != rename_tree(tree, rename):
         raise HandOver("옮긴 식이 옛 식과 같은 뜻으로 읽히지 않음")
+    MINUS_SEEN.append(minus_count(tree))
     return edits, tree
 
 
@@ -539,6 +609,8 @@ class VocabPlan:
         self.rename = {}        # 사건 → {옛 인자: 새 인자}
         self.params = {}        # 사건 → 새 인자 목록
         self.kept = set()       # 블록째 그대로 두는 사건
+        self.kept_notes = {}    # 사건 → (줄, 넘긴 까닭). 어휘를 옮길 때(migrate_event) 보고에 적는다
+        self.failed = {}        # 사건 → [그 사건을 내보내는데 넘긴 행]. 기능을 옮길 때 채운다
         self.moved = {}         # 사건 → {"field", "op", "amount", "line"}
         self.changes = set()
         self.declare = []       # (사건, 대상의 소문자 이름, 근거)
@@ -551,9 +623,13 @@ class VocabPlan:
     def users(self, evn):
         return [f for f in self.feats if f.uses(evn)]
 
-    def keep(self, evn, why):
+    def keep(self, evn, why, line=None):
+        """사건의 블록을 원래 글 그대로 두고 넘긴다. 그 사건을 내보내는 행과 로그의 줄도 따라 넘어간다."""
         self.kept.add(evn)
-        self.rep.hand(self.path, self.lines[evn], f"사건 {evn}: {why}")
+        self.kept_notes.setdefault(evn, (line or self.lines[evn], f"사건 {evn}: {why}"))
+        self.params[evn] = list(self.v.events[evn]["params"])
+        self.rename.pop(evn, None)
+        self.moved.pop(evn, None)
 
     def event(self, evn, d):
         params, users = list(d["params"]), self.users(evn)
@@ -589,6 +665,13 @@ class VocabPlan:
         self.params[evn] = new
         ren = {a: b for a, b in zip(params, new) if a != b}
         eff = d["effect"]
+        if eff and "line" not in params and re.search(r"(?<![\w.])line\b", str(eff["text"])):
+            # 옛 꼴은 per line 사건의 효과에서 목록의 항목을 line 으로도 불렀다(core.expand_emit)
+            per = [f for f in users if f.per_line(evn)]
+            if len(new) > 1 and per and len({f.item for f in per}) == 1:
+                ren["line"] = new[1]
+            else:
+                return self.keep(evn, "효과가 per line 의 항목 이름 line 을 쓰는데 새 꼴의 인자로 정하지 못함")
         if not eff:
             self.rename[evn] = ren
             return
@@ -598,8 +681,11 @@ class VocabPlan:
         own = target[0] == "var" and (target[1] == (params[0] if params else None)
                                       or target[1] in {f.svar for f in users})
         if own:
-            if not users:
-                return self.keep(evn, "대상 자신의 필드를 바꾸는 효과인데 내보내는 기능이 없음")
+            rows = [f for f in users if any(n == evn for _, n, _ in f.emits)]
+            if not rows:
+                return self.keep(evn, "대상 자신의 필드를 바꾸는 효과인데 표의 행이 이 사건을 내보내지 않음" +
+                                 ("(if broken 이 내보내는 사건의 효과는 옛 꼴에서도 쓰이지 않았음)"
+                                  if any(evn in f.broken for f in users) else ""))
             self.moved[evn] = {"field": eff["field"], "op": "increases" if eff["sign"] > 0 else "decreases",
                                "text": eff["text"], "params": params, "line": getattr(eff["text"], "no", None)}
         self.rename[evn] = ren
@@ -613,11 +699,12 @@ class VocabPlan:
                     want.setdefault(evn, []).append(f)
         for evn in sorted(want, key=lambda e: min(self.order(f, e) for f in want[e])):
             fs = want[evn]
-            subjects = sorted({f.subject for f in fs})
+            users = self.users(evn)         # 받는 기능과 함께 내보내는 기능(if broken 포함)의 대상도 본다
+            subjects = sorted({f.subject for f in users})
             names = ", ".join(sorted({f.f.name for f in fs}))
             if len(subjects) != 1:
-                self.rep.hand(self.path, None, f"받는 사건 {evn} 의 선언: 받는 기능({names})의 대상이 "
-                                              f"{', '.join(subjects)} 로 갈려 더하지 않음")
+                self.rep.hand(self.path, None, f"받는 사건 {evn} 의 선언: 이 사건을 쓰는 기능({', '.join(sorted({f.f.name for f in users}))})"
+                                              f"의 대상이 {', '.join(subjects)} 로 갈려 더하지 않음")
                 continue
             self.declare.append((evn, subjects[0].lower(), f"{names} 가 받음. 대상 {subjects[0]}"))
 
@@ -644,13 +731,16 @@ def migrate_vocab(src, vp, worlds, rep):
     v, lines = vp.v, list(src.lines)
     verify = {}             # 줄 → 검증용 사본의 그 줄(사람이 정할 값을 채움)
     drop = set()            # 지울 줄
-    field_words, declared = {}, set()
+    field_words, declared, type_lo = {}, set(), {}
     blocks = vocab_blocks(src)
-    for b in blocks:        # 먼저 필드의 타입 낱말(초안의 근거)과 선언한 수 타입을 모은다
+    for b in blocks:        # 먼저 필드의 타입 낱말(초안의 근거)과 선언한 수 타입, 그 아래 한계를 모은다
         head = src.code(b[0]).strip()
         m = re.match(r"type\s+(\w+)\s+is\s+(integer|decimal)\b", head)
         if m:
             declared.add(m.group(1))
+            lo = re.search(r"\b(?:at least|between)\s+(-?\d+)\b", head)
+            if lo:
+                type_lo[m.group(1)] = int(lo.group(1))
         if head.split()[:1] == ["entity"] and len(head.split()) >= 2:
             for i in b[1:]:
                 nm, _, ty = src.code(i).strip().partition(":")
@@ -671,7 +761,7 @@ def migrate_vocab(src, vp, worlds, rep):
             for i in b[1:]:
                 migrate_field(src, lines, i, ename, declared, vp, rep)
         elif word == "define":
-            migrate_define(src, lines, b, v, vp, drop, rep)
+            migrate_define(src, lines, b, v, vp, drop, rep, type_lo)
         elif word == "event":
             migrate_event(src, lines, b, v, vp, drop, rep)
         else:
@@ -732,15 +822,19 @@ def migrate_type(src, lines, h, head, verify, field_words, worlds, rep):
     new = re.sub(r"\bis(\s+)decimal\b", r"is\1integer", body, count=1)
     vals = world_values(worlds, field_words, name)
     fill, values = [], []
-    if not oneof and not lower:
-        lo = min([x for x, _ in vals] + [0])
-        values.append(("lower", str(lo), "범위에 나온 값이 모두 0 이상" if lo == 0 else f"범위에 나온 가장 작은 값({lo})"))
-        fill.append(f"at least {lo}")
     step = next((int(x.split()[1]) for x in items if re.match(r"^step\s+\d+$", x)), 1)
+    grid = "" if step == 1 else f". step {step} 의 눈금(0 에서 셈, 결정 155)에 맞춤"
+    if not oneof and not lower:
+        least = min([x for x, _ in vals] + [0])
+        lo = (least // step) * step
+        values.append(("lower", str(lo), ("범위에 나온 값이 모두 0 이상" if least == 0 else f"범위에 나온 가장 작은 값({least})")
+                       + (grid if lo != least else "")))
+        fill.append(f"at least {lo}")
     if not oneof and not upper:
         if vals:
-            hi, basis = max(vals)
-            values.append(("upper", str(hi), f"범위에 나온 가장 큰 값({basis})"))
+            most, basis = max(vals)
+            hi = -(-most // step) * step
+            values.append(("upper", str(hi), f"범위에 나온 가장 큰 값({basis})" + (grid if hi != most else "")))
         else:
             hi = 0
             values.append(("upper", None, "이 타입의 값이 범위에 없음"))
@@ -786,7 +880,8 @@ def body_segments(src, lines, idxs, start_at=None):
     return segs
 
 
-def migrate_define(src, lines, b, v, vp, drop, rep):
+def migrate_define(src, lines, b, v, vp, drop, rep, type_lo=None):
+    type_lo = type_lo or {}
     head = src.code(b[0]).strip()
     m = re.match(r"define\s+(\w+)\(([\w, ]*)\)\s*(?::\s*(.*\S))?", head)
     name = m.group(1)
@@ -819,11 +914,17 @@ def migrate_define(src, lines, b, v, vp, drop, rep):
     since = d["since"]
     work = list(lines)
     params = {nm: dd["params"] for nm, dd in v.defines.items()}
+    took_minus()
     try:
         convert_segments(work, body_segments(src, work, body), v, params, mode="prop", bound=d["params"],
                          since=since)
     except HandOver as h:
         return rep.hand(src.path, body[0] + 1, f"정의 {name}: {h}")
+    n = took_minus()
+    root = isinstance(d["expr"], tuple) and d["expr"][:2] == ("bin", "-")
+    if n and not (n == 1 and root and type_lo.get(d.get("result"), -1) >= 0):
+        # 본문 전체가 뺄셈 하나이고 결과 타입의 아래 한계가 0 이상이면, 결과를 담는 자리의 한계가 옛 꼴의 검사와 같다
+        rep.caution(src.path, body[0] + 1, f"정의 {name}: {SUB_NOTE}")
     for i in body:
         lines[i] = work[i]
     if since_line is not None:
@@ -844,7 +945,8 @@ def migrate_event(src, lines, b, v, vp, drop, rep):
     m = re.match(r"event\s+(\w+)", head)
     evn = m.group(1)
     if evn in vp.kept:
-        return
+        line, why = vp.kept_notes.get(evn, (b[0] + 1, f"사건 {evn}: 넘김"))
+        return rep.hand(src.path, line, why)
     body, tail = Src.split(lines[b[0]])
     indent = body[:len(body) - len(body.lstrip())]
     lines[b[0]] = f"{indent}event {evn}({', '.join(vp.params[evn])})" + tail
@@ -867,10 +969,18 @@ def migrate_event(src, lines, b, v, vp, drop, rep):
                 raise HandOver("효과 줄을 읽지 못함")
             params = {nm: dd["params"] for nm, dd in v.defines.items()}
             tgt = convert_target(raw[k + em.start(2):k + em.end(2)], v, ren)
+            took_minus()
             amt = convert_expr(raw[k + em.start(5):], v, params, mode="expr", rename=ren)
+            if took_minus():
+                rep.caution(src.path, i + 1, f"사건 {evn} 의 효과: {SUB_NOTE}")
         except HandOver as h:
-            lines[b[0]] = src.lines[b[0]]       # 머리의 인자 이름도 바꾸지 않는다(효과 안의 이름과 맞게)
-            return rep.hand(src.path, i + 1, f"사건 {evn}: {h}")
+            # 블록째 원래 글로 둔다. 그 사건을 내보내는 행과 로그의 줄도 따라 넘어간다(머리와 행의 인자 이름이 맞게)
+            for k in b:
+                lines[k] = src.lines[k]
+                drop.discard(k)
+            vp.keep(evn, str(h), line=i + 1)
+            line, why = vp.kept_notes[evn]
+            return rep.hand(src.path, line, why)
         lines[i] = raw[:k + em.start(2)] + tgt + raw[k + em.end(2):k + em.start(5)] + amt + rest
 
 
@@ -970,9 +1080,16 @@ def migrate_feature(fe, vp, rep):
             if len(cells) == 4 or r is None or r["kind"] != "transition":
                 plan_rows.append((i, cells))
                 continue
+            notes = []
             try:
-                plan_rows.append((i, migrate_row(r, cells, fe, vp, params)))
+                plan_rows.append((i, migrate_row(r, cells, fe, vp, params, notes)))
+                for why in notes:
+                    rep.caution(src.path, i + 1, f"lifecycle #{r['id']}: {why}")
             except HandOver as h:
+                for n, _ in r["emits"]:
+                    at = f"{os.path.basename(src.path)} #{r['id']}: {h}"
+                    if at not in vp.failed.setdefault(n, []):
+                        vp.failed[n].append(at)
                 hint = [f"{n} 의 효과 '{vp.moved[n]['text']}'" for n, _ in r["emits"] if n in vp.moved]
                 rep.hand(src.path, i + 1, f"lifecycle #{r['id']}: {h}" +
                          (" (이 행의 does 로 옮길 것: " + ", ".join(hint) + ")" if hint else ""))
@@ -989,6 +1106,7 @@ def migrate_feature(fe, vp, rep):
                 lines[i] = render_table(indent, [cells], widths)[0] + src.rest(i)
     for sec in ("always", "within", "examples"):
         for st in statements(src, secs.get(sec, [])):
+            took_minus()
             try:
                 if sec == "always":
                     convert_segments(lines, st["segs"], v, params, mode="cond")
@@ -1002,19 +1120,27 @@ def migrate_feature(fe, vp, rep):
                     convert_segments(lines, [st["clauses"]["expect"]], v, params, mode="cond")
             except HandOver as h:
                 rep.hand(src.path, st["first"] + 1, f"{sec} {st['id']}: {h}")
+                continue
+            if took_minus():
+                rep.caution(src.path, st["first"] + 1, f"{sec} {st['id']}: {SUB_NOTE}")
     return "\n".join(lines)
 
 
-def migrate_row(r, cells, fe, vp, params):
-    """6칸 행 하나 → 7칸 행의 칸들. 옮길 수 없으면 HandOver."""
+def migrate_row(r, cells, fe, vp, params, notes=None):
+    """6칸 행 하나 → 7칸 행의 칸들. 옮길 수 없으면 HandOver. 옮기되 뜻이 바뀔 수 있는 곳은 notes 에 적는다."""
     v = fe.v
     rid, guard = cells[0], cells[3]
+    took_minus()
     when = "any" if guard == "always" else convert_expr(guard, v, params, mode="cond")
     does, sends = [], []
+    updated = set()         # does 가 갱신하는 대상의 필드
+    signs = {}              # (엔티티, 필드) → 이 행이 내보내는 사건들의 효과가 더하고 빼는 쪽
     for name, per in r["emits"]:
         decl = v.events.get(name)
         if name in vp.kept:
-            raise HandOver(f"내보내는 사건 {name} 의 선언을 옮기지 못함")
+            why = vp.kept_notes.get(name, (None, ""))[1]
+            raise HandOver(f"내보내는 사건 {name} 의 블록을 어휘에 원래 글로 두었으므로 이 행도 옮기지 않음"
+                           + (f"({why})" if why else ""))
         loop = None
         if per:
             if not fe.lst:
@@ -1040,8 +1166,16 @@ def migrate_row(r, cells, fe, vp, params):
                 if len(ps) > 1:
                     raise HandOver(f"내보내는 사건 {name}: 옛 꼴은 첫 인자만 묶었고 새 꼴은 나머지 인자를 적어야 함")
                 sends.append(f"{name}()")
+        eff = decl["effect"] if decl is not None and name not in vp.kept else None
+        if eff:
+            kind = fe.subject if name in vp.moved else fe.v.events[name]["effect"]["kind"]
+            signs.setdefault((kind, eff["field"]), set()).add(eff["sign"] > 0)
         if name in vp.moved:
             mv = vp.moved[name]
+            if mv["field"] in updated:
+                raise HandOver(f"한 행에서 필드 {fe.svar}.{mv['field']} 를 두 번 바꿈(새 꼴은 한 행에서 같은 필드를 한 번만 "
+                               f"갱신함. 합치는 것은 사람이 정함)")
+            updated.add(mv["field"])
             old = mv["params"]
             ren = {}
             if old:
@@ -1052,16 +1186,25 @@ def migrate_row(r, cells, fe, vp, params):
                     ren[old[1]] = fe.item.lower()
             ren = {a: b for a, b in ren.items() if a != b}
             m = re.match(r"^(.*\S)\s+(\w+)\s+(increases|decreases)\s+by\s+(.+)$", str(mv["text"]))
-            amount = convert_expr(m.group(4), v, params, mode="expr", rename=ren)
-            item = f"{fe.svar}.{mv['field']} {mv['op']} by {amount}" + (" since guard" if guard != "always" else "")
-            does.append((loop or "") + item)
+            amount = convert_expr(m.group(4), v, params, mode="expr", rename=ren,
+                                  since=None if guard == "always" else "guard")
+            does.append((loop or "") + f"{fe.svar}.{mv['field']} {mv['op']} by {amount}")
+    if notes is not None:
+        if took_minus():
+            notes.append(SUB_NOTE)
+        for (kind, field), ss in sorted(signs.items()):
+            if len(ss) > 1:
+                notes.append(f"{kind}.{field} 를 더하고 빼는 효과가 한 행에 함께 있음. 옛 꼴은 효과를 하나씩 더할 때마다 "
+                             f"음수인지 보았고 새 꼴은 행의 갱신을 마친 값만 봄(결정 110)")
     return [rid, cells[1], cells[2], when, cells[4], "; ".join(does) or "nothing", ", ".join(sends) or "nothing"]
 
 
 # ───────────────────────── 범위와 로그 ─────────────────────────
 
 def world_items(vtext_path, worlds, vp, rep):
-    """범위에 사람이 정할 값: (changes) 수 필드의 bound 줄과, 새 꼴이 꼭 적게 하는 예·아니오와 이름 붙은 열거 필드의 처음 값."""
+    """범위에 사람이 정할 값과 범위의 넘길 줄. 사람이 정할 값은 (changes) 수 필드의 bound 줄과, 새 꼴이 꼭 적게 하는 처음
+    값(예·아니오와 이름 붙은 열거 필드, 적지 않은 0 이 새 타입의 값이 아닌 (changes) 수 필드)이다. 넘길 줄은 옛 꼴이 받고
+    새 꼴이 받지 않는 값이 적힌 줄이다. 돌려주는 것: 검증 사본에만 채울 임시 값 {범위: {줄: [항목]}}."""
     # bound 줄은 범위 파일에 적는다(syntax.parse_world). 범위마다 하나씩 내고, 범위가 없으면 어휘의 자리로 낸다
     for (ename, field) in sorted(vp.changes):
         for wpath in sorted(p for p, _, _ in worlds) or [None]:
@@ -1069,23 +1212,79 @@ def world_items(vtext_path, worlds, vp, rep):
                       "(changes) 수 필드. bound 줄은 고를 수 있고, 적지 않으면 타입의 위 한계까지 탐색함(결정 109)"
                       + ("" if wpath else ". 이 어휘로 읽히는 범위가 폴더에 없음"))
     try:
-        nv = syntax.parse_vocab(vtext_path)
+        nv, new = syntax.parse_vocab(vtext_path), True
     except GoetheError:
-        return
+        # 옮긴 어휘가 새 꼴로 읽히지 않으면(넘긴 곳이 있으면) 옛 꼴의 어휘로 필드의 종류를 본다. 수 타입의 한계는 옛 꼴의
+        # 것이라 적지 않은 0 의 처음 값과 값의 한계는 보지 못한다
+        nv, new = vp.v, False
+    # 효과가 바꾸는 수 필드: 이 도구가 (changes) 를 단 필드와 새 꼴의 어휘에 이미 (changes) 가 적힌 필드. 어휘만 읽은
+    # nv.dynamic 은 기능의 행을 묶기 전이라 does 가 바꾸는 필드를 담지 않는다
+    dynamic = set(vp.changes) | set(getattr(nv, "changes", ()) if new else ())
+    fills = {}
     for wpath, w, vb in worlds:
         for ename, recs in w.ents.items():
             ent = nv.entities.get(ename)
             if ent is None:
                 continue
             for iid, rec in recs.items():
+                no = rec["line"].no
+                for f, val in rec["fields"].items():
+                    why = world_value_problem(nv, new, ename, f, val)
+                    if why:
+                        rep.hand(wpath, no, f"{ename} {iid} 의 {f} {val}: {why}")
                 for f, sp in ent.fields:
-                    named = nv.enum_types.get(nv.field_words.get((ename, f)))
                     if f in rec["fields"] or (ename == vb.subject and f == vb.state_field):
                         continue
-                    if (ename, f) in nv.bool_fields or named is not None:
-                        rep.value(wpath, rec["line"].no, "initial", f"{ename} {iid}: {f}", None,
-                                  "새 꼴은 예·아니오와 이름 붙은 열거 필드를 꼭 적음(결정 165, 181). 옛 꼴은 인스턴스의 "
-                                  "이름이 값이었음")
+                    named = nv.enum_types.get(nv.field_words.get((ename, f)))
+                    temp, why = None, None
+                    if (ename, f) in nv.bool_fields:
+                        temp = "no"
+                    elif named is not None:
+                        temp = named[0]
+                    elif new and sp[0] == "num" and (ename, f) in dynamic:
+                        over = syntax.out_of_type(nv, ename, f, 0) or syntax.off_type(nv, ename, f, 0)
+                        if not over:
+                            continue
+                        ty = nv.types[nv.field_types[(ename, f)]]
+                        temp = min(sorted(ty.values) if ty.values else [ty.lo, ty.hi], key=abs)
+                        why = (f"효과가 바꾸는 수 필드는 적지 않으면 0 인데 0 이 새 꼴의 타입 {ty.name} 의 값이 아님. 옛 꼴은 "
+                               f"범위의 값을 타입의 한계와 견주지 않았음(C-37 나)")
+                    else:
+                        continue
+                    rep.value(wpath, no, "initial", f"{ename} {iid}: {f}", None,
+                              why or "새 꼴은 예·아니오와 이름 붙은 열거 필드를 꼭 적음(결정 165, 181). 옛 꼴은 인스턴스의 "
+                                     "이름이 값이었음")
+                    fills.setdefault(wpath, {}).setdefault(no, []).append(f"{f} {temp}")
+    return fills
+
+
+def world_value_problem(nv, new, ename, f, val):
+    """범위에 적힌 값을 새 꼴이 받지 않으면 그 까닭(옛 꼴은 받았음). 받으면 None."""
+    if (ename, f) in nv.bool_fields and str(val) not in ("yes", "no"):
+        return "새 꼴의 예·아니오 필드는 yes 나 no 만 받음(결정 161, 165). 옛 꼴은 아무 이름이나 받았음"
+    named = nv.enum_types.get(nv.field_words.get((ename, f)))
+    if named is not None and str(val) not in named:
+        return f"새 꼴의 이름 붙은 열거 필드는 그 타입의 값({', '.join(named)})만 받음(결정 173, 177)"
+    if new and isinstance(val, int):
+        over = syntax.out_of_type(nv, ename, f, val)
+        if over:
+            return f"타입 {over['type']} 의 한계 {over['lo']}~{over['hi']} 밖(옛 꼴은 범위의 값을 한계와 견주지 않았음)"
+        off = syntax.off_type(nv, ename, f, val)
+        if off:
+            return f"타입 {off['type']} 의 값({off['allowed']})이 아님(결정 173. 옛 꼴은 보지 않았음)"
+    return None
+
+
+def fill_world(text, fills):
+    """범위의 글에 검증 사본에만 쓸 임시 값을 채운다. fills: {줄 번호: [항목]}."""
+    lines = text.split("\n")
+    for no, items in fills.items():
+        body, tail = Src.split(lines[no - 1])
+        head, _, rest = body.partition(":")
+        rest = rest.strip()
+        lines[no - 1] = (f"{head}: {', '.join(items)}" if rest in ("", "-")
+                         else f"{body}, {', '.join(items)}") + tail
+    return "\n".join(lines)
 
 
 def log_feature(events, feats):
@@ -1095,30 +1294,50 @@ def log_feature(events, feats):
     return cands[0] if len(subjects) == 1 else None
 
 
+V2_KEYS = ("v", "seq", "t", "dir", "event", "args")
+
+
 def migrate_log(path, feats, vplans, rep):
-    """옛 꼴의 로그 → 기록 형식 2판의 글. 옮기지 못하는 줄이 있으면 (None, [(줄, 까닭)])."""
+    """옛 꼴의 로그 → 기록 형식 2판의 글. 돌려주는 것: (글 | None, [(줄, 까닭)], 상태 | None, 기능 | None). 옮기지 못하는
+    줄이 하나라도 있으면 글은 None 이고 로그 전체를 넘긴다. 줄이 옛 꼴인지는 검사기의 로그 감시(monitor.read_record)와 같은
+    규칙으로 가른다: t, dir, event 와 인스턴스의 열쇠(대상의 소문자 이름이나 order)를 모두 갖춘 줄은 "v" 키가 있어도 옛 꼴이다
+    (옛 꼴의 기능은 사건의 값을 다루지 않음)."""
     recs, bad = [], []
     text = read_text(path)
     if text is None:
-        return None, [(None, "UTF-8 로 읽히지 않음")], None
+        return None, [(None, "UTF-8 로 읽히지 않음")], None, None
     for no, line in enumerate(text.split("\n"), 1):
         if not line.strip():
             continue
         try:
             rec = json.loads(line)
         except ValueError:
-            return None, [(no, "JSON 이 아님")], None
+            return None, [(no, "JSON 이 아님")], None, None
         if not isinstance(rec, dict):
-            return None, [(no, "JSON 객체가 아님")], None
-        if "v" in rec:
-            return None, [(no, "이미 기록 형식 2판의 줄")], "already-new"
+            return None, [(no, "JSON 객체가 아님")], None, None
+        if "event" in rec and not isinstance(rec["event"], str):
+            return None, [(no, "event 가 글이 아님")], None, None
         recs.append((no, rec))
     if not recs:
-        return None, [(None, "줄이 없음")], None
-    fe = log_feature({r.get("event") for _, r in recs}, feats)
+        return None, [(None, "줄이 없음")], None, None
+    fe = log_feature({r["event"] for _, r in recs if "event" in r}, feats)
+    keys = {fe.svar, "order"} if fe is not None else {"order"} | {f.svar for f in feats}
+
+    def old_shape(rec):
+        return all(k in rec for k in ("t", "dir", "event")) and any(k in rec for k in keys)
+
+    v2 = [(no, rec) for no, rec in recs if "v" in rec and not old_shape(rec)]
+    if v2 and len(v2) == len(recs):
+        if all(rec.get("v") == 2 and all(k in rec for k in V2_KEYS) for _, rec in recs):
+            return None, [], "already-new", None
+        return None, [(no, "옛 꼴의 줄이 아니고 기록 형식 2판의 키도 다 갖추지 않음") for no, rec in v2
+                      if not (rec.get("v") == 2 and all(k in rec for k in V2_KEYS))], None, None
+    if v2:
+        return None, [(no, "기록 형식 2판의 줄이 옛 꼴의 줄과 섞임(한 로그에는 한 꼴만 씀, 결정 192)") for no, _ in v2], None, None
     if fe is None:
-        return None, [(None, "로그의 사건을 모두 다루는 기능의 대상이 하나로 정해지지 않음")], None
+        return None, [(None, "로그의 사건을 모두 다루는 기능의 대상이 하나로 정해지지 않음")], None, None
     vp = vplans.get(fe.vocab_path)
+    declared = {evn: name for evn, name, _ in (vp.declare if vp is not None else [])}
     out, last_t = [], 0
     for seq, (no, rec) in enumerate(recs):
         key = fe.svar if fe.svar in rec else "order" if "order" in rec else None
@@ -1145,25 +1364,51 @@ def migrate_log(path, feats, vplans, rep):
         if rec["dir"] not in ("in", "out"):
             bad.append((no, "dir 이 in 이나 out 이 아님"))
             continue
-        name = fe.svar
-        if vp is not None and evn in vp.params and vp.params[evn]:
-            name = vp.params[evn][0]
+        if vp is not None and evn in vp.kept:
+            bad.append((no, f"사건 {evn} 의 선언을 넘겼으므로 2판의 args 의 이름이 정해지지 않음"))
+            continue
+        if vp is not None and evn in vp.params:
+            ps = vp.params[evn]
+            if len(ps) != 1:
+                bad.append((no, f"사건 {evn} 의 인자가 {len(ps)}개({', '.join(ps) or '없음'})인데 옛 꼴의 로그는 대상 "
+                                f"하나만 실음(2판은 선언한 인자를 모두 실음. 빠진 값은 지어내지 않음)"))
+                continue
+            name = ps[0]
+        elif evn in declared:
+            name = declared[evn]
+        elif rec["dir"] == "in":
+            bad.append((no, f"받는 사건 {evn} 의 선언을 더하지 못했으므로(어휘의 넘긴 곳) 2판으로 옮기지 않음"))
+            continue
+        else:
+            name = fe.svar         # 어휘에 없는 내보낸 사건은 대상의 소문자 이름 하나를 싣는다(C-37 마, 결정 190)
         out.append(json.dumps({"v": 2, "seq": seq, "t": t, "dir": rec["dir"], "event": evn,
                                "args": {name: rec[key]}}, ensure_ascii=False))
     if bad:
-        return None, bad, None
-    return "\n".join(out) + "\n", [], None
+        return None, bad, None, None
+    return "\n".join(out) + "\n", [], None, fe
 
 
 # ───────────────────────── 검증 ─────────────────────────
 
+def write_group(tmp, outputs, vtexts):
+    for path, text in outputs.items():
+        with open(os.path.join(tmp, os.path.basename(path)), "w", encoding="utf-8") as fh:
+            fh.write(vtexts.get(path, text))
+
+
+def diag_text(d):
+    f = os.path.basename(d.at.get("file") or "") if d.at else ""
+    ln = d.at.get("line") if d.at else None
+    return f, ln, f"{f}{':' + str(ln) if ln else ''}: {d.message}"
+
+
 def verify_group(outputs, vtexts, feat_paths, worlds_of, rep):
-    """옮긴 묶음을 임시 폴더에 두고(사람이 정할 값은 채운 사본) 기능마다 새 꼴의 검사기로 읽어 본다."""
+    """옮긴 묶음을 임시 폴더에 두고(사람이 정할 값과 처음 값은 초안이나 임시 값으로 채운 사본) 기능마다 새 꼴의 검사기로
+    읽어 본다. 범위의 줄에서 난 오류는 그 줄을 넘긴다."""
     tmp, seen = tempfile.mkdtemp(prefix="goethe-migrate-"), set()
+    world_paths = {os.path.basename(w): w for ws in worlds_of.values() for w in ws}
     try:
-        for path, text in outputs.items():
-            with open(os.path.join(tmp, os.path.basename(path)), "w", encoding="utf-8") as fh:
-                fh.write(vtexts.get(path, text))
+        write_group(tmp, outputs, vtexts)
         for fp in feat_paths:
             if fp not in outputs:
                 continue
@@ -1180,9 +1425,12 @@ def verify_group(outputs, vtexts, feat_paths, worlds_of, rep):
                             # 옮긴 결과의 오류가 아니므로 범위 없이 읽은 것으로 적는다.
                             no_world = True
                             continue
-                        f = os.path.basename(d.at.get("file") or "") if d.at else ""
-                        ln = d.at.get("line") if d.at else None
-                        errs.append(f"{f}{':' + str(ln) if ln else ''}: {d.message}")
+                        f, ln, text = diag_text(d)
+                        errs.append(text)
+                        wpath = world_paths.get(f)
+                        if wpath and ln and not any(h["file"] == rep.rel(wpath) and h["line"] == ln
+                                                    for h in rep.handed):
+                            rep.hand(wpath, ln, f"새 꼴의 검사기가 이 줄을 받지 않음: {d.message}")
             errs = sorted(set(errs), key=errs.index)
             fresh = [e for e in errs if e not in seen]
             seen.update(errs)
@@ -1195,6 +1443,73 @@ def verify_group(outputs, vtexts, feat_paths, worlds_of, rep):
             rep.verification.append(entry)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+
+
+def monitor_once(tmp, feature, world, log):
+    """임시 폴더의 기능과 로그로 로그 감시를 돌린다. 장부는 그 임시 폴더에 남는다."""
+    args = SimpleNamespace(feature=os.path.join(tmp, os.path.basename(feature)),
+                           world=os.path.join(tmp, os.path.basename(world)) if world else None,
+                           log=os.path.join(tmp, os.path.basename(log)))
+    return monitor.run_monitor(args)
+
+
+def verdict(res):
+    """로그 감시의 판정을 견줄 꼴: (끝 코드, 발견의 (코드, 문장)들, 받은 수, 보낸 수)."""
+    found = sorted((d["code"], (d.get("location") or {}).get("statement") or "") for d in res.get("findings") or [])
+    return res["exit"], found, res.get("received"), res.get("sent")
+
+
+def verify_logs(outputs, vtexts, logs_of, worlds_of, files, rep):
+    """옮긴 로그마다 옮기기 전(옛 꼴의 기능과 로그)과 뒤(옮긴 기능과 로그)에 로그 감시를 돌려 본다. 새 꼴의 감시가 로그를
+    읽지 못하면 검증의 오류이고, 판정(끝 코드, 발견, 사건의 수)이 다르면 뜻이 바뀔 수 있는 곳으로 적는다."""
+    read_ok = {v["file"]: v["ok"] for v in rep.verification}
+    for lp, fp in sorted(logs_of.items()):
+        if fp not in outputs:
+            continue
+        if not read_ok.get(rep.rel(fp), False):
+            rep.verification.append({"file": rep.rel(lp), "ok": False,
+                                     "errors": [f"이 로그를 읽는 기능 {rep.rel(fp)} 이(가) 새 꼴로 읽히지 않아 로그 감시를 "
+                                                f"돌리지 못함"]})
+            continue
+        worlds = worlds_of.get(fp) or []
+        names = [os.path.basename(w) for w in worlds]
+        world = None if "small.world" in names or not worlds else worlds[0] if len(worlds) == 1 else None
+        if world is None and worlds and "small.world" not in names:
+            rep.verification.append({"file": rep.rel(lp), "ok": True, "errors": [],
+                                     "note": "이 로그를 읽는 기능의 범위가 여럿이고 small.world 가 없어 로그 감시를 돌리지 "
+                                             "않았습니다"})
+            continue
+        new_tmp, old_tmp = tempfile.mkdtemp(prefix="goethe-migrate-l-"), tempfile.mkdtemp(prefix="goethe-migrate-o-")
+        try:
+            write_group(new_tmp, outputs, vtexts)
+            for p in files:
+                shutil.copyfile(p, os.path.join(old_tmp, os.path.basename(p)))
+            new = monitor_once(new_tmp, fp, world, lp)
+            old = monitor_once(old_tmp, fp, world, lp)
+        finally:
+            shutil.rmtree(new_tmp, ignore_errors=True)
+            shutil.rmtree(old_tmp, ignore_errors=True)
+        entry = {"file": rep.rel(lp), "ok": new["exit"] != 2,
+                 "errors": [diag_line(d) for d in new.get("errors") or []]}
+        if old["exit"] == 2:
+            entry["note"] = ("옛 꼴의 로그 감시도 이 로그를 읽지 못해 판정을 견주지 않았습니다: "
+                             + "; ".join(diag_line(d) for d in old.get("errors") or []))
+        elif new["exit"] != 2 and verdict(old) != verdict(new):
+            rep.caution(lp, None, f"로그 감시의 판정이 옮기기 전과 다름(옛 꼴 {verdict_text(old)}, "
+                                  f"새 꼴 {verdict_text(new)})")
+        rep.verification.append(entry)
+
+
+def diag_line(d):
+    loc = d.get("location") or {}
+    f = os.path.basename(loc.get("file") or "")
+    return f"{f}{':' + str(loc['line']) if loc.get('line') else ''}: {d.get('message')}"
+
+
+def verdict_text(res):
+    code, found, n_in, n_out = verdict(res)
+    head = {0: "통과", 1: "위반", 2: "오류"}.get(code, str(code))
+    return f"{head}, 발견 {len(found)}개, 받은 사건 {n_in}개, 보낸 사건 {n_out}개"
 
 
 # ───────────────────────── 묶음 ─────────────────────────
@@ -1267,12 +1582,37 @@ def migrate_dir(d, files, rep, out_dir):
                 continue
             world_reads.setdefault(wp, (wp, w, vb))
             worlds_of.setdefault(fe.path, []).append(wp)
-    vplans = {}
+    vplans, ws_of = {}, {}
     for vpath, v in old_vocab.items():
         fs = by_vocab.get(vpath, [])
-        vp = VocabPlan(v, fs, rep, vpath)
-        vplans[vpath] = vp
-        ws = [world_reads[w] for w in worlds if w in world_reads and any(w in worlds_of.get(f.path, []) for f in fs)]
+        vplans[vpath] = VocabPlan(v, fs, rep, vpath)
+        ws_of[vpath] = [world_reads[w] for w in worlds
+                        if w in world_reads and any(w in worlds_of.get(f.path, []) for f in fs)]
+    # 대상 자신의 필드를 바꾸는 효과는 그 사건을 내보내는 행이 모두 does 로 받을 때만 어휘에서 지운다. 받지 못한 행이 있으면
+    # 그 사건의 블록과 그 사건을 내보내는 행을 모두 원래 글로 둔다(효과를 잃거나 두 번 쓰지 않게). 넘긴 행이 더 생기지 않을
+    # 때까지 보고를 남기지 않고 옮겨 본다.
+    mark = rep.snapshot()
+    while True:
+        for vpath, vp in vplans.items():
+            migrate_vocab(Src(vpath), vp, ws_of[vpath], rep)
+            vp.failed = {}
+        for fe in feats:
+            migrate_feature(fe, vplans[fe.vocab_path], rep)
+        rep.restore(mark)
+        grew = False
+        for vp in vplans.values():
+            for evn in sorted(vp.moved):
+                if evn in vp.failed:
+                    line = vp.moved[evn]["line"]
+                    vp.keep(evn, f"대상 자신의 필드를 바꾸는 효과를 옮길 행({', '.join(vp.failed[evn])})을 옮기지 "
+                                 f"못해 블록째 둠(이 사건을 내보내는 행도 그대로 둠)", line=line)
+                    grew = True
+        if not grew:
+            break
+    fills = {}                  # 범위 → {줄: [검증 사본에만 채울 처음 값]}
+    for vpath, vp in vplans.items():
+        fs = by_vocab.get(vpath, [])
+        ws = ws_of[vpath]
         src = Src(vpath)
         text, vtext, _ = migrate_vocab(src, vp, ws, rep)
         outputs[vpath], vtexts[vpath] = text, vtext
@@ -1282,7 +1622,9 @@ def migrate_dir(d, files, rep, out_dir):
             tp = os.path.join(tmp, os.path.basename(vpath))
             with open(tp, "w", encoding="utf-8") as fh:
                 fh.write(vtext)
-            world_items(tp, ws, vp, rep)
+            for wp, by_line in world_items(tp, ws, vp, rep).items():
+                for no, items in by_line.items():
+                    fills.setdefault(wp, {}).setdefault(no, []).extend(items)
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
         if not fs:
@@ -1295,13 +1637,16 @@ def migrate_dir(d, files, rep, out_dir):
     for wp in worlds:
         if wp in world_reads:
             outputs[wp] = read_text(wp)
+            if wp in fills:
+                vtexts[wp] = fill_world(outputs[wp], fills[wp])
             rep.file(wp, "world", "unchanged")
         elif new_vocabs and not old_vocab:
             rep.file(wp, "world", "already-new")
         else:
             rep.file(wp, "world", "unreadable", why="옛 꼴의 기능 어느 것으로도 읽히지 않음")
+    logs_of = {}                # 옮긴 로그 → 그 로그를 읽는 기능
     for lp in logs:
-        text, bad, status = migrate_log(lp, feats, vplans, rep)
+        text, bad, status, lfe = migrate_log(lp, feats, vplans, rep)
         if status == "already-new":
             rep.file(lp, "log", "already-new")
         elif text is None:
@@ -1310,31 +1655,67 @@ def migrate_dir(d, files, rep, out_dir):
                 rep.hand(lp, no, why)
         else:
             outputs[lp] = text
+            logs_of[lp] = lfe.path
             rep.file(lp, "log", "migrated", changed_lines(read_text(lp), text))
     verify_group(outputs, vtexts, [fe.path for fe in feats], worlds_of, rep)
+    verify_logs(outputs, vtexts, logs_of, worlds_of, files, rep)
+    for wp in worlds:           # 새 꼴이 받지 않는 값이 적힌 범위는 넘긴다
+        n = sum(1 for h in rep.handed if h["file"] == rep.rel(wp))
+        if wp in world_reads and n:
+            rep.restatus(wp, "world", "handed-over", f"새 꼴이 받지 않는 줄 {n}개(--out 에는 그대로 옮겨 씀)")
     return outputs
 
 
 def collect(paths):
-    """인자 → {폴더: [파일]}. 파일을 주면 그 폴더 전체, 폴더를 주면 그 아래의 폴더 모두."""
+    """인자 → {폴더: [파일]}. 파일을 주면 그 파일이 든 폴더 하나(아래 폴더는 빼고), 폴더를 주면 그 폴더와 그 아래의
+    폴더 모두. 경로는 실제 경로(심볼릭 링크를 푼 것)다."""
     groups = {}
+
+    def take(root, names):
+        fs = [os.path.join(root, n) for n in sorted(names)
+              if n.endswith((".goethe", ".world", ".jsonl", ".approval")) and os.path.isfile(os.path.join(root, n))]
+        if fs:
+            groups[root] = fs
+
     for p in paths:
-        p = os.path.abspath(p)
+        p = os.path.realpath(p)
         if os.path.isfile(p):
-            p = os.path.dirname(p)
+            d = os.path.dirname(p)
+            take(d, os.listdir(d))
+            continue
         for root, dirs, names in os.walk(p):
             dirs[:] = sorted(x for x in dirs if not x.startswith(".") and x != "__pycache__")
-            fs = [os.path.join(root, n) for n in sorted(names)
-                  if n.endswith((".goethe", ".world", ".jsonl", ".approval"))]
-            if fs:
-                groups[root] = fs
+            take(root, names)
     return groups
+
+
+def overlaps(a, b):
+    """두 실제 경로가 같거나 한쪽이 다른 쪽 안에 있는가."""
+    return a == b or a.startswith(b.rstrip(os.sep) + os.sep) or b.startswith(a.rstrip(os.sep) + os.sep)
+
+
+def check_dests(out, dests, roots):
+    """쓸 자리마다 원본을 덮지 않는지 본다. 문제가 있으면 그 글, 없으면 None. 아무것도 쓰기 전에 본다."""
+    for dest in dests:
+        real = os.path.realpath(dest)
+        if any(overlaps(real, r) for r in roots):
+            return f"{dest} 은(는) 원본의 폴더 안을 가리킵니다(심볼릭 링크)"
+        if os.path.islink(dest):
+            return f"{dest} 이(가) 심볼릭 링크입니다"
+        if os.path.exists(dest) and not os.path.isfile(dest):
+            return f"{dest} 이(가) 파일이 아닙니다"
+        d = os.path.dirname(dest)
+        while d and d != os.path.dirname(d) and not os.path.exists(d):
+            d = os.path.dirname(d)
+        if d and os.path.exists(d) and not os.path.isdir(d):
+            return f"{d} 이(가) 폴더가 아닙니다"
+    return None
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="migrate_stage1.py",
                                  description="옛 꼴의 어휘, 기능, 범위, 로그를 goethe 2 1단계의 꼴로 옮긴다(C-37 바).")
-    ap.add_argument("paths", nargs="+", help="옮길 폴더나 파일(파일이면 그 폴더)")
+    ap.add_argument("paths", nargs="+", help="옮길 폴더나 파일(폴더면 그 아래의 폴더까지, 파일이면 그 파일이 든 폴더 하나)")
     ap.add_argument("--out", help="옮긴 파일을 쓸 폴더. 주지 않으면 미리 보기만 한다")
     ap.add_argument("--json", action="store_true", help="보고를 JSON 으로 낸다")
     args = ap.parse_args(argv)
@@ -1342,23 +1723,40 @@ def main(argv=None):
         if not os.path.exists(p):
             sys.stderr.write(f"오류: {p} 이(가) 없습니다\n")
             return 2
-    roots = [os.path.abspath(p if os.path.isdir(p) else os.path.dirname(p)) for p in args.paths]
+    roots = [os.path.realpath(p if os.path.isdir(p) else os.path.dirname(os.path.abspath(p))) for p in args.paths]
     base = os.path.commonpath(roots)
+    out = None
     if args.out:
-        out = os.path.abspath(args.out)
-        if any(out == r or out.startswith(r + os.sep) or r.startswith(out + os.sep) for r in roots):
+        out = os.path.realpath(args.out)
+        if any(overlaps(out, r) for r in roots):
             sys.stderr.write("오류: --out 은 원본의 폴더와 겹칠 수 없습니다(이 도구는 원본을 고치지 않습니다)\n")
+            return 2
+        if os.path.exists(out) and not os.path.isdir(out):
+            sys.stderr.write(f"오류: --out {args.out} 은(는) 폴더가 아닙니다\n")
             return 2
     rep = Report(base)
     groups = collect(args.paths)
     written = {}
     for d in sorted(groups):
-        written.update(migrate_dir(d, groups[d], rep, args.out))
-    if args.out:
+        mark = rep.snapshot()
+        try:
+            written.update(migrate_dir(d, groups[d], rep, out))
+        except Exception as err:  # noqa: BLE001  한 폴더의 내부 오류가 다른 폴더의 보고를 막지 않게 한다
+            rep.restore(mark)
+            for p in groups[d]:
+                rep.file(p, "other", "unreadable", why="이 폴더를 옮기다 도구의 내부 오류가 남")
+            rep.hand(d, None, f"이 폴더를 옮기다 도구의 내부 오류가 났습니다({type(err).__name__}: {err}). 이 폴더의 "
+                              f"파일은 하나도 쓰지 않았습니다")
+            sys.stderr.write(f"오류: {d}: 도구의 내부 오류 {type(err).__name__}: {err}\n")
+    if out:
+        dests = {path: os.path.join(out, os.path.relpath(path, base)) for path in written}
+        why = check_dests(out, dests.values(), roots)
+        if why:
+            sys.stderr.write(f"오류: {why}. 아무 파일도 쓰지 않았습니다(이 도구는 원본을 고치지 않습니다)\n")
+            return 2
         for path, text in written.items():
-            dest = os.path.join(os.path.abspath(args.out), os.path.relpath(path, base))
-            os.makedirs(os.path.dirname(dest), exist_ok=True)
-            with open(dest, "w", encoding="utf-8") as fh:
+            os.makedirs(os.path.dirname(dests[path]), exist_ok=True)
+            with open(dests[path], "w", encoding="utf-8") as fh:
                 fh.write(text)
     if args.json:
         sys.stdout.write(json.dumps(rep.as_json(), ensure_ascii=False, indent=1) + "\n")

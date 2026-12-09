@@ -183,8 +183,10 @@ class ReportTest(Workdir):
                                "log_ok.jsonl": "migrated", "log_lines.jsonl": "handed-over"})
 
     def test_verification_reads_the_result(self):
+        # 기능은 새 꼴의 검사기로, 옮긴 로그는 새 꼴의 로그 감시로 읽어 본다. 옮기기 전과 판정이 같은 로그는 주의가 없다
         got = {v["file"]: v["ok"] for v in self.rep["verification"]}
-        self.assertEqual(got, {"take.goethe": True})
+        self.assertEqual(got, {"take.goethe": True, "log_ok.jsonl": True})
+        self.assertNotIn("log_ok.jsonl", {c["file"] for c in self.rep["meaning_may_change"]})
 
 
 class SafetyTest(Workdir):
@@ -273,6 +275,261 @@ class HandOverTest(Workdir):
         code, rep = run_json(self.src, "--out", self.out)
         self.assertIn("  effect: order total increases by 1\n", read(os.path.join(self.out, "shop.goethe")))
         self.assertTrue(any("Cancel" in h["why"] for h in self.handed(rep, "shop.goethe")))
+
+
+def fix(name):
+    return read(os.path.join(FIX, name))
+
+
+class ReviewFixTest(Workdir):
+    """독립 검토(PR 본문의 '독립 검토')가 찾은 곳. 옛 꼴의 검사는 모두 통과하는 입력이다."""
+
+    def handed(self, rep, file):
+        return [h for h in rep["handed_over"] if h["file"] == file]
+
+    def human(self, rep, what):
+        return [(h["file"], h["line"], h["place"]) for h in rep["human_values"] if h["what"] == what]
+
+    def statuses(self, rep):
+        return {f["file"]: f["status"] for f in rep["files"]}
+
+    # ── 식과 진술 ──
+
+    def test_subtraction_is_reported_as_a_caution(self):
+        """옛 꼴은 뺄셈의 결과가 음수면 잘 정의되지 않아 실패했고 새 꼴은 담는 자리의 한계만 본다(결정 110)."""
+        take = fix("take.goethe").replace("within\n", "  I4  for every order in orders: order.total - 50 at most 100\n"
+                                                      "      requires checked\n\nwithin\n", 1)
+        self.files(take__goethe=take)
+        code, rep = run_json(self.src)
+        self.assertEqual(code, 1)
+        lines = {c["line"] for c in rep["meaning_may_change"] if c["file"] == "take.goethe"}
+        self.assertIn(38, lines)
+
+    def test_where_condition_the_new_form_rejects_is_handed_over(self):
+        """sum of … where 의 조건에 between 을 쓰면 새 꼴은 받지 않는다(결정 120). 옮기지 않고 넘긴다."""
+        stmt = "  I4  for every order in orders: sum of i.quantity for i in order.lines where i.quantity between 1 and 2 inclusive at most 5\n"
+        take = fix("take.goethe").replace("within\n", stmt + "      requires checked\n\nwithin\n", 1)
+        self.files(take__goethe=take)
+        code, rep = run_json(self.src, "--out", self.out)
+        self.assertIn(stmt, read(os.path.join(self.out, "take.goethe")))
+        self.assertTrue(any(h["line"] == 38 and "결정 120" in h["why"] for h in self.handed(rep, "take.goethe")))
+
+    def test_since_guard_covers_the_whole_moved_amount(self):
+        """does 로 옮긴 효과의 양이 sum of … where 면 since guard 가 where 의 조건이 아니라 양 전체에 붙는다."""
+        shop = (fix("shop.goethe").replace("  total : Money\n", "  total : Money\n  qty_total : Count\n")
+                .replace("  effect: order total increases by 10",
+                         "  effect: order qty_total increases by sum of l.quantity for l in order.lines "
+                         "where l.quantity at least 2"))
+        take = fix("take.goethe").replace("o1.total-10 equals 0", "o1.qty_total equals 2")
+        self.files(shop__goethe=shop, take__goethe=take)
+        code, rep = run_json(self.src, "--out", self.out)
+        row = next(ln for ln in read(os.path.join(self.out, "take.goethe")).split("\n") if ln.startswith("  | 5 "))
+        self.assertIn("order.qty_total increases by (sum of l.quantity for l in order.lines where l.quantity at least 2)"
+                      " since guard", row)
+        self.assertEqual({v["file"]: v["ok"] for v in rep["verification"]}.get("take.goethe"), True)
+
+    # ── 효과와 행 ──
+
+    def test_effect_of_an_event_only_if_broken_emits_stays(self):
+        """if broken 이 내보내는 사건의 효과는 옛 꼴에서 쓰이지 않았다. 받을 행이 없으므로 지우지 않고 넘긴다."""
+        shop = (fix("shop.goethe").replace("  total : Money\n", "  total : Money\n  alerts : Count\n")
+                + "\nevent Alerted(order)\n  effect: order alerts increases by 1\n")
+        take = (fix("take.goethe").replace("if broken: drop", "if broken: drop, emit Alerted")
+                .replace("Charged, Rejected", "Charged, Rejected, Alerted"))
+        self.files(shop__goethe=shop, take__goethe=take)
+        code, rep = run_json(self.src, "--out", self.out)
+        self.assertIn("event Alerted(order)\n  effect: order alerts increases by 1\n",
+                      read(os.path.join(self.out, "shop.goethe")))
+        self.assertTrue(any("Alerted" in h["why"] and "if broken" in h["why"] for h in self.handed(rep, "shop.goethe")))
+
+    def test_effect_that_does_not_convert_keeps_its_head_and_rows(self):
+        """효과를 옮기지 못하면 사건의 블록을 원래 글로 두고, 그 사건을 내보내는 행도 옛 인자 이름 그대로 둔다."""
+        eff = "  effect: stock of it.sku reserved increases by sum of item.quantity for item in o.lines where item.sku equals it.sku\n"
+        shop = fix("shop.goethe").replace("  effect: stock of it.sku reserved increases by it.quantity\n", eff)
+        self.files(shop__goethe=shop)
+        code, rep = run_json(self.src, "--out", self.out)
+        out = read(os.path.join(self.out, "shop.goethe"))
+        self.assertIn("event Reserved(o, it)\n" + eff, out)
+        self.assertTrue(any("Reserved" in h["why"] for h in self.handed(rep, "shop.goethe")))
+        row = fix("take.goethe").split("\n")[15]
+        self.assertIn(row, read(os.path.join(self.out, "take.goethe")).split("\n"))   # 6칸 행 그대로
+        self.assertTrue(any(h["line"] == 16 for h in self.handed(rep, "take.goethe")))
+
+    def test_received_declaration_looks_at_emitters_too(self):
+        """받는 사건의 선언은 그 사건을 내보내는 기능의 대상도 본다. 대상이 갈리면 더하지 않고 넘긴다."""
+        shop = fix("shop.goethe") + "\nentity Shelf\n  level : Count\n  total : Money\n  state : one of Open, Closed\n"
+        take = (fix("take.goethe").replace("received : Submit, Pay, Cancel", "received : Submit, Pay, Cancel, Ping")
+                .replace("  requires checked\n\nalways", "  | 11 | Draft, Waiting, Paid, Cancelled | Ping | ignored |\n"
+                                                         "  requires checked\n\nalways", 1))
+        refill = ("feature Refill                                uses Shop\nunapproved\n\nassumes\n  none\n\n"
+                  "observes\n  received : Restock\n  emitted  : Ping\n  state    : Shelf.state\n\n"
+                  "lifecycle Shelf.state                     resting: Open, Closed\n"
+                  "  | # | in     | on      | when   | next   | emits |\n"
+                  "  | 1 | Open   | Restock | always | Closed | Ping  |\n"
+                  "  | 2 | Closed | Restock | ignored |\n"
+                  "  requires checked\n\nalways\n  none\n\nwithin\n  none\n\npolicy\n  none\n\n"
+                  "delegated\n  none\n\noutside\n  none\n")
+        self.files(shop__goethe=shop, take__goethe=take, refill__goethe=refill,
+                   shelf__world="world shelf\n  shelf s1: level 0, total 0\n")
+        code, rep = run_json(self.src, "--out", self.out)
+        self.assertNotIn("event Ping(", read(os.path.join(self.out, "shop.goethe")))
+        self.assertTrue(any("Ping" in h["why"] for h in self.handed(rep, "shop.goethe")))
+
+    def test_two_moved_effects_on_one_field_hand_the_row_over(self):
+        """새 꼴의 행은 한 필드를 두 번 바꾸지 못한다. 그 행을 넘기고, 그 행이 받을 효과도 어휘에 그대로 둔다."""
+        shop = fix("shop.goethe") + "\nevent Fee(order)\n  effect: order total increases by 1\n"
+        take = (fix("take.goethe").replace("| Paid  | Charged                           |",
+                                           "| Paid  | Charged, Fee                      |")
+                .replace("Charged, Rejected", "Charged, Rejected, Fee").replace("o1.total-10", "o1.total-11"))
+        self.files(shop__goethe=shop, take__goethe=take)
+        code, rep = run_json(self.src, "--out", self.out)
+        out_shop, out_take = (read(os.path.join(self.out, n)) for n in ("shop.goethe", "take.goethe"))
+        self.assertIn("  effect: order total increases by 10\n", out_shop)
+        self.assertIn("  effect: order total increases by 1\n", out_shop)
+        self.assertIn("| Charged, Fee ", out_take)
+        self.assertTrue(any(h["line"] == 20 for h in self.handed(rep, "take.goethe")))
+        self.assertTrue(any("두 번" in h["why"] for h in self.handed(rep, "shop.goethe")))
+
+    def test_same_event_twice_in_a_row_hands_the_row_over(self):
+        take = fix("take.goethe").replace("| Paid  | Charged                           |",
+                                          "| Paid  | Charged, Charged                  |").replace("o1.total-10", "o1.total-20")
+        self.files(take__goethe=take)
+        code, rep = run_json(self.src, "--out", self.out)
+        self.assertIn("  effect: order total increases by 10\n", read(os.path.join(self.out, "shop.goethe")))
+        self.assertTrue(any(h["line"] == 20 for h in self.handed(rep, "take.goethe")))
+
+    def test_row_with_effects_of_both_signs_on_one_field_is_a_caution(self):
+        """옛 꼴은 걸음마다 뺄셈의 음수를 오류로 보았고 새 꼴은 행 전체의 결과만 본다(결정 110)."""
+        take = fix("take.goethe").replace("| Reserved per line, PayRequested   |",
+                                          "| Released per line, Reserved per line, PayRequested |")
+        self.files(take__goethe=take)
+        code, rep = run_json(self.src)
+        self.assertTrue(any(c["file"] == "take.goethe" and c["line"] == 16 for c in rep["meaning_may_change"]))
+
+    def test_line_alias_in_an_effect_is_renamed(self):
+        """옛 꼴은 per line 사건의 효과에서 목록의 항목을 line 으로도 불렀다(core.expand_emit)."""
+        shop = fix("shop.goethe").replace("  effect: stock of it.sku reserved increases by it.quantity\n",
+                                          "  effect: stock of line.sku reserved increases by line.quantity\n")
+        self.files(shop__goethe=shop)
+        code, rep = run_json(self.src, "--out", self.out)
+        out = read(os.path.join(self.out, "shop.goethe"))
+        self.assertIn("event Reserved(order, item)\n  effect: stock of item.sku reserved increases by item.quantity\n", out)
+        self.assertNotIn("line.", out)
+
+    def test_handed_over_row_keeps_the_effect_it_would_receive(self):
+        """대상 자신의 필드를 바꾸는 효과를 받을 행을 넘기면, 그 효과도 어휘에서 지우지 않는다."""
+        shop = fix("shop.goethe").replace("event Charged(order)\n", "event Charged(order, stock)\n")
+        self.files(shop__goethe=shop)
+        code, rep = run_json(self.src, "--out", self.out)
+        self.assertIn("event Charged(order, stock)\n  effect: order total increases by 10\n",
+                      read(os.path.join(self.out, "shop.goethe")))
+        self.assertTrue(any("Charged" in h["why"] for h in self.handed(rep, "shop.goethe")))
+
+    def test_changes_counts_every_feature_when_no_feature_emits_the_event(self):
+        """효과가 바꾸는 필드는 그 사건을 내보내는 기능의 묶음으로 정하고, 내보내는 기능이 없으면 이 어휘를 쓰는 기능 모두의
+        묶음으로 정한다(옛 꼴의 dynamic 과 같음)."""
+        shop = fix("shop.goethe") + "\nevent Refill(order, item)\n  effect: stock of item.sku on_hand increases by item.quantity\n"
+        self.files(shop__goethe=shop)
+        code, rep = run_json(self.src, "--out", self.out)
+        self.assertIn("  on_hand  : Count (changes)\n", read(os.path.join(self.out, "shop.goethe")))
+
+    # ── 범위 ──
+
+    def test_upper_bound_draft_is_on_the_step_grid(self):
+        """한계는 step 의 배수다(결정 155). 범위의 값 95 는 step 10 의 값이 아니므로 그 줄을 넘긴다."""
+        shop = fix("shop.goethe").replace("type Money is decimal KRW, at least 0, step 1",
+                                          "type Money is decimal KRW, at least 0, step 10")
+        self.files(shop__goethe=shop)
+        code, rep = run_json(self.src)
+        drafts = {h["place"]: h["draft"] for h in rep["human_values"] if h["what"] == "upper"}
+        self.assertEqual(drafts["type Money"], "100")
+        self.assertTrue(any(h["line"] == 5 and "Money" in h["why"] for h in self.handed(rep, "small.world")))
+        self.assertEqual(self.statuses(rep)["small.world"], "handed-over")
+
+    def test_world_value_the_new_form_rejects_is_handed_over(self):
+        """옛 꼴은 예·아니오 필드에 아무 이름이나 받았다. 새 꼴은 yes, no 만 받는다(결정 161, 165)."""
+        shop = fix("shop.goethe").replace("  total : Money\n", "  total : Money\n  rush  : yes or no\n")
+        world = fix("small.world").replace("order o1: total 0, A x 2, B x 1", "order o1: total 0, A x 2, B x 1, rush on")
+        world = world.replace("order o2: total 95, A x 2", "order o2: total 95, A x 2, rush yes")
+        self.files(shop__goethe=shop, small__world=world)
+        code, rep = run_json(self.src, "--out", self.out)
+        self.assertEqual(self.statuses(rep)["small.world"], "handed-over")
+        self.assertEqual([h["line"] for h in self.handed(rep, "small.world")], [4])
+        self.assertEqual(read(os.path.join(self.out, "small.world")), world)    # 범위는 고치지 않는다
+
+    def test_required_initial_values_are_listed_and_filled_only_in_the_verification_copy(self):
+        shop = fix("shop.goethe").replace("  total : Money\n", "  total : Money\n  rush  : yes or no\n")
+        self.files(shop__goethe=shop)
+        code, rep = run_json(self.src, "--out", self.out)
+        self.assertEqual(sorted(self.human(rep, "initial")),
+                         [("small.world", 4, "Order o1: rush"), ("small.world", 5, "Order o2: rush")])
+        self.assertEqual({v["file"]: v["ok"] for v in rep["verification"]}.get("take.goethe"), True)
+        self.assertEqual(read(os.path.join(self.out, "small.world")), fix("small.world"))
+
+    def test_initial_values_are_listed_when_the_vocabulary_does_not_read_in_the_new_form(self):
+        shop = (fix("shop.goethe").replace("  total : Money\n", "  total : Money\n  rush  : yes or no\n")
+                + "\ndefine any_waiting(order) : yes or no\n  is for some other in orders in Waiting: not other equals order\n")
+        self.files(shop__goethe=shop)
+        code, rep = run_json(self.src)
+        self.assertTrue(self.handed(rep, "shop.goethe"))
+        self.assertIn(("small.world", 4, "Order o1: rush"), self.human(rep, "initial"))
+
+    def test_unwritten_changes_field_outside_the_type_needs_an_initial_value(self):
+        """효과가 바꾸는 수 필드는 적지 않으면 0 이다. 0 이 새 타입의 값이 아니면 처음 값을 사람이 정한다."""
+        shop = fix("shop.goethe").replace("type Count is integer, at least 0", "type Count is integer, at least 1")
+        world = fix("small.world").replace("A x 2, B x 1", "A x 2, B x 1").replace("stock B: on_hand 1", "stock B: on_hand 1")
+        self.files(shop__goethe=shop, small__world=world)
+        code, rep = run_json(self.src)
+        self.assertIn(("small.world", 2, "Stock A: reserved"), self.human(rep, "initial"))
+        self.assertIn(("small.world", 3, "Stock B: reserved"), self.human(rep, "initial"))
+
+    # ── 로그 ──
+
+    def test_log_line_missing_declared_arguments_is_handed_over(self):
+        """2판의 줄은 선언한 인자를 모두 싣는다. 옛 꼴의 로그에 없는 값은 지어내지 않는다."""
+        shop = fix("shop.goethe").replace("event Cancel(order)\n", "event Cancel(order, stock)\n")
+        self.files(shop__goethe=shop)
+        code, rep = run_json(self.src, "--out", self.out)
+        self.assertEqual(self.statuses(rep)["log_ok.jsonl"], "handed-over")
+        self.assertTrue(any(h["line"] == 1 and "2개" in h["why"] for h in self.handed(rep, "log_ok.jsonl")))
+        self.assertFalse(os.path.exists(os.path.join(self.out, "log_ok.jsonl")))
+
+    def test_old_line_with_a_v_key_is_not_taken_as_new(self):
+        """검사기는 t, dir, event 와 인스턴스의 열쇠를 갖춘 줄을 "v" 가 있어도 옛 꼴로 읽는다(monitor.read_record)."""
+        self.files(log_ok__jsonl='{"t": 0, "dir": "in", "event": "Cancel", "order": "o1", "v": "web"}\n')
+        code, rep = run_json(self.src)
+        self.assertEqual(self.statuses(rep)["log_ok.jsonl"], "handed-over")
+
+    def test_log_with_an_event_that_is_not_text_is_handed_over(self):
+        self.files(log_ok__jsonl='{"t": 0, "dir": "in", "event": ["Cancel"], "order": "o1"}\n')
+        code, rep = run_json(self.src)
+        self.assertEqual(code, 1)
+        self.assertEqual(self.statuses(rep)["log_ok.jsonl"], "handed-over")
+
+    # ── 명령줄과 쓰기 ──
+
+    def test_out_with_a_link_into_the_sources_is_refused(self):
+        os.makedirs(self.out)
+        os.symlink(os.path.join(self.src, "shop.goethe"), os.path.join(self.out, "shop.goethe"))
+        before = snapshot(self.src)
+        code, out = run_tool(self.src, "--out", self.out)
+        self.assertEqual(code, 2)
+        self.assertEqual(snapshot(self.src), before)
+
+    def test_out_that_is_a_file_is_refused(self):
+        write(self.out, "x\n")
+        code, out = run_tool(self.src, "--out", self.out)
+        self.assertEqual(code, 2)
+        self.assertEqual(read(self.out), "x\n")
+
+    def test_file_argument_means_its_own_folder_only(self):
+        for n in OLD_FILES:
+            shutil.copy(os.path.join(FIX, n), os.path.join(self.src, "sub", n) if os.path.isdir(
+                os.path.join(self.src, "sub")) else (os.makedirs(os.path.join(self.src, "sub")) or
+                                                     os.path.join(self.src, "sub", n)))
+        code, rep = run_json(os.path.join(self.src, "take.goethe"))
+        self.assertFalse(any(f["file"].startswith("sub/") for f in rep["files"]))
+        self.assertIn("take.goethe", self.statuses(rep))
 
 
 class ExprTest(unittest.TestCase):
