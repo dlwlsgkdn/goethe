@@ -255,7 +255,7 @@ class EnumSubsetTest(unittest.TestCase):
 
     def test_partly_overlapping_enums_compare(self):
         """결정 200의 4: 3의 "겹치지 않는 열거끼리는 오류"를 글 그대로 읽어, 일부만 겹치는 열거도 견준다(1의 "포함되면"으로 읽는
-        더 좁은 꼴이 아님. 그 PR 의 남은 질문)."""
+        더 좁은 꼴이 아님). 소유자가 2026-12-09 에 이대로 정했다(결정 204. 그 PR 의 남은 질문 2의 (가))."""
         c = (self.seat().edit("seats.goethe", "type Holder   is one of Nobody, Alice, Bob\n",
                               "type Holder   is one of Nobody, Alice, Bob\ntype Guest    is one of Alice, Carol\n")
              .edit("seats.goethe", "  holder : Holder (changes)\n", "  holder : Holder (changes)\n  guest  : Guest\n")
