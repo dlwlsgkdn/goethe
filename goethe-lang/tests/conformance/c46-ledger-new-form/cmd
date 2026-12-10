@@ -1,0 +1,2 @@
+# C-46(평가 반복 5바퀴의 오류 1): 새 꼴의 기능 항목이 수인 증거 장부. 고치기 전에는 Traceback(AttributeError)이었다
+test w/vend_watch.goethe --impl w/vend_impl.py --world w/vending.world

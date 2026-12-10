@@ -1,0 +1,2 @@
+# C-46(평가 반복 5바퀴의 오류 1): monitored_logs 의 항목이 글인 증거 장부(나머지는 check, test, monitor 가 쓴 그대로). 고치기 전의 main 에서는 멈추지 않고 monitored 를 무효로 판정했다(종료 코드 1). 지시대로 꼴이 어긋난 장부의 오류 한 줄이다
+audit place_order.goethe

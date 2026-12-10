@@ -442,7 +442,7 @@ def run_audit(args):
     try:
         if approved:
             record = approval_load(args.feature)
-        entry = ledger_load(args.feature).get(feat.name, {})
+        entry = ledger_load(args.feature, feat.name).get(feat.name, {})   # 기능 항목의 꼴은 읽을 때 본다(C-46)
     except GoetheError as e:
         return failed(res, e)
     stale = bool(entry) and entry.get("spec_hash") != shash
@@ -459,7 +459,7 @@ def run_audit(args):
             void = part("tested-void", "no-record")
         else:
             p = os.path.join(os.path.dirname(ledger_path(args.feature)), impl["path"])
-            if not os.path.exists(p):
+            if not os.path.isfile(p):    # 폴더를 가리키는 경로(빈 글, ".")도 구현 파일이 없는 것이다(C-46)
                 void = part("tested-void", "missing", path=impl["path"])
             elif file_hash(p) != impl["hash"]:
                 void = part("tested-void", "changed", path=impl["path"], recorded=impl["hash"],

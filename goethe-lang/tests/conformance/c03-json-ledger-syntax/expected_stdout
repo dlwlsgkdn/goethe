@@ -54,7 +54,8 @@
       },
       "trace": null,
       "params": {
-        "path": ".goethe-evidence.json"
+        "path": ".goethe-evidence.json",
+        "reason": "JSON 이 아닙니다"
       },
       "repairs": {
         "allowed": [
@@ -84,7 +85,8 @@
       },
       "trace": null,
       "params": {
-        "path": ".goethe-evidence.json"
+        "path": ".goethe-evidence.json",
+        "reason": "JSON 이 아닙니다"
       },
       "repairs": {
         "allowed": [
