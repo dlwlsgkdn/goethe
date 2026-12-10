@@ -1,0 +1,3 @@
+{"t": 0, "dir": "in", "event": "Submit", "order": "o2"}
+{"t": 0, "dir": "out", "event": "Reserved", "order": "o2", "sku": "A", "qty": 2}
+{"t": 0, "dir": "out", "event": "PayRequested", "order": "o2"}
