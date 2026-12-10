@@ -1121,6 +1121,121 @@ class FifthReviewTest(ReviewHelpers, Workdir):
         self.assertTrue(any(w.startswith("type E2") and "-10 이상 -4 이하의 step 2 눈금 위의 값" in w for w in whys), whys)
 
 
+
+def named_default_acl(path, uid):
+    """path 에 이름 있는 사용자를 둔 기본 ACL(user::rwx, user:<uid>:rw-, group::r-x, mask::rwx, other::r-x)을 단다.
+    파일 시스템이 받지 않으면 False."""
+    import struct
+    undefined = 0xFFFFFFFF
+    value = struct.pack("<I", 2) + b"".join(struct.pack("<HHI", tag, perm, ident) for tag, perm, ident in
+                                           ((0x01, 7, undefined), (0x02, 6, uid), (0x04, 5, undefined),
+                                            (0x10, 7, undefined), (0x20, 5, undefined)))
+    try:
+        os.setxattr(path, "system.posix_acl_default", value)
+        return True
+    except (AttributeError, OSError):
+        return False
+
+
+class SixthReviewTest(ReviewHelpers, Workdir):
+    """여섯 번째 독립 검토가 찾은 곳."""
+
+    # 옛 꼴의 check 는 범위에 없는 재고(C)를 막지만, 감시는 범위의 재고를 보지 않으므로 그대로 돈다(lint.check_world_stocks)
+    WORLD_C = ("world small\n  stock A: on_hand 3\n  stock B: on_hand 1\n"
+               "  order o9: total 0, C x 1\n  order o1: total 0, A x 2, B x 1\n")
+
+    def log_entry(self, rep, name):
+        return next(v for v in rep["verification"] if v["file"] == name)
+
+    def test_old_monitor_that_read_the_line_counts_even_when_the_deadline_falls_on_it(self):
+        """옛 꼴이 로그의 줄이 아닌 곳에서 멈추고, 기한이 새 꼴이 멈춘 줄의 때와 같아도(로그의 끝의 기한 검사는 기한과 같은
+        때도 봄) 옛 꼴이 그 줄을 읽었으면 옮긴 탓으로 넘긴다."""
+        take = fix("take.goethe").replace(
+            "within\n  none\n",
+            "within\n  W1  within 5 seconds of PayRequested(order): for every other in orders: all_fit(other)\n"
+            "      requires monitored\n")
+        self.files(take__goethe=take, small__world=self.WORLD_C,
+                   log_d__jsonl='{"t": 0, "dir": "in", "event": "Submit", "order": "o1"}\n'
+                                '{"t": 5, "dir": "out", "event": "Charged", "order": 5}\n'
+                                '{"t": 6, "dir": "in", "event": "Cancel", "order": "o1"}\n')
+        code, rep = run_json(self.src, "--out", self.out)
+        self.assertEqual(self.statuses(rep)["log_d.jsonl"], "handed-over")
+        self.assertFalse(os.path.exists(os.path.join(self.out, "log_d.jsonl")))
+        self.assertIn("2번째 줄까지를 읽고", self.log_entry(rep, "log_d.jsonl")["note"])
+
+    def test_monitor_that_stops_with_an_exception_in_one_world_does_not_lose_the_folder(self):
+        """옛 꼴의 감시가 한 범위에서 예외로 멈춰도(기한 검사의 음수 뺄셈) 묶음은 옮기고, 그 범위는 견주지 못했다고 적는다."""
+        take = fix("take.goethe").replace(
+            "within\n  none\n",
+            "within\n  W1  within 5 seconds of PayRequested(order): whenever order.state is one of Cancelled: "
+            "order.total-10 at least 0\n      requires monitored\n").replace(
+            "o1.total-10 equals 0", "o1.total-10 equals 20")
+        self.files(take__goethe=take,
+                   small__world="world small\n  stock A: on_hand 3\n  stock B: on_hand 1\n"
+                                "  order o1: total 20, A x 2, B x 1\n  order o2: total 95, A x 2\n",
+                   big__world="world big\n  stock A: on_hand 3\n  stock B: on_hand 1\n"
+                              "  order o1: total 0, A x 2, B x 1\n",
+                   log_w__jsonl='{"t": 0, "dir": "in", "event": "Submit", "order": "o1"}\n'
+                                '{"t": 1, "dir": "in", "event": "Cancel", "order": "o1"}\n'
+                                '{"t": 6, "dir": "in", "event": "Cancel", "order": "o1"}\n')
+        code, rep = run_json(self.src, "--out", self.out)
+        st = self.statuses(rep)
+        self.assertEqual(st["take.goethe"], "migrated", rep)
+        self.assertEqual(st["log_w.jsonl"], "migrated", rep)
+        self.assertTrue(os.path.exists(os.path.join(self.out, "log_w.jsonl")))
+        self.assertIn("끝까지 돌지 못하고 멈춤(WDViolation", self.log_entry(rep, "log_w.jsonl")["note"])
+
+    def test_note_does_not_claim_a_shortened_run_when_both_stop_off_the_log(self):
+        self.files(small__world=self.WORLD_C,
+                   log_n__jsonl='{"t": 0, "dir": "in", "event": "Cancel", "order": "o1"}\n'
+                                '{"t": 1, "dir": "in", "event": "Submit", "order": "o9"}\n')
+        code, rep = run_json(self.src, "--out", self.out)
+        self.assertEqual(self.statuses(rep)["log_n.jsonl"], "migrated")
+        note = self.log_entry(rep, "log_n.jsonl")["note"]
+        self.assertIn("옛 꼴과 새 꼴의 로그 감시 모두 로그의 줄이 아닌 곳에서 멈춰", note)
+        self.assertNotIn("새 꼴이 멈춘", note)
+
+    def test_existing_file_without_acl_does_not_take_the_folder_default_acl(self):
+        os.makedirs(self.out)
+        if not named_default_acl(self.out, 1001):
+            self.skipTest("파일 시스템이 ACL 을 받지 않음")
+        dest = os.path.join(self.out, "take.goethe")
+        fd = os.open(dest, os.O_WRONLY | os.O_CREAT, 0o640)
+        os.close(fd)
+        try:                                            # 기본 ACL 에서 받은 접근 ACL 을 지워 ACL 이 없는 파일로 만든다
+            os.removexattr(dest, "system.posix_acl_access")
+        except OSError:
+            pass
+        os.chmod(dest, 0o640)
+        code, out = run_tool(self.src, "--out", self.out)
+        self.assertEqual(code, 1, out)
+        with self.assertRaises(OSError):
+            os.getxattr(dest, "system.posix_acl_access")
+        self.assertEqual(os.stat(dest).st_mode & 0o777, 0o640)
+        # 새 파일은 open(dest, "w") 처럼 폴더의 기본 ACL 을 받는다
+        self.assertTrue(os.getxattr(os.path.join(self.out, "shop.goethe"), "system.posix_acl_access"))
+
+    def test_group_is_kept_when_the_owner_cannot_be(self):
+        os.makedirs(self.out)
+        dest = os.path.join(self.out, "take.goethe")
+        write(dest, "옛 글\n")
+        try:
+            os.chown(dest, 65534, 65534)
+        except OSError:
+            self.skipTest("소유자를 바꿀 수 없음")
+        real, calls = os.chown, []
+
+        def chown(path, uid, gid, *a, **k):
+            calls.append((uid, gid))
+            if uid != -1:
+                raise PermissionError(1, "Operation not permitted")
+            return real(path, uid, gid, *a, **k)
+        with mock.patch.object(tool.os, "chown", chown), redirect_stdout(io.StringIO()):
+            code = tool.main([self.src, "--out", self.out])
+        self.assertEqual(code, 1)
+        self.assertEqual(calls, [(65534, 65534), (-1, 65534)])
+        self.assertEqual(os.stat(dest).st_gid, 65534)
+
 class ExprTest(unittest.TestCase):
     """옛 꼴의 식 → 새 꼴의 식. 이름 붙은 인자(결정 116), 괄호(결정 117), 양쪽을 띄운 뺄셈(결정 149)."""
 

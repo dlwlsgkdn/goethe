@@ -11,8 +11,8 @@
 옮긴다. 원본은 고치지 않고, --out 이나 그 안의 쓸 자리가 원본과 겹치거나 원본 파일이나 폴더와 같으면(심볼릭 링크, 하드
 링크, 바인드 마운트 포함. 같은지는 장치와 아이노드로 봄) 아무것도 쓰지 않고 멈춘다. 쓸 때는 같은 폴더의 임시 파일에 쓰고
 이름을 바꿔 끼우므로(os.replace), 쓸 자리가 묶음 밖의 파일과 하드 링크로 이어져 있어도 그 파일은 바뀌지 않는다. 새 파일의
-권한은 open(dest, "w") 와 같고(umask 나 폴더의 기본 ACL), 이미 있던 파일은 그 권한(모드와 ACL, 바꿀 수 있으면 소유자)을
-잇는다. 쓰다 멈추면 보고의 머리와 JSON 의 write_error 에 쓴 파일과 쓰지 않은 파일을 적는다. 승인 기록(.approval)은 읽지도 쓰지도 않고, 기능의 approved: 줄도 그대로 둔다(결정 127,
+권한은 open(dest, "w") 와 같고(umask 나 폴더의 기본 ACL), 이미 있던 파일은 그 권한(모드와 접근 ACL. ACL 이 없던 파일은
+폴더의 기본 ACL 도 받지 않음. 소유자는 root 일 때, 그룹은 쓰는 사람이 그 그룹에 들면)을 잇는다. 쓰다 멈추면 보고의 머리와 JSON 의 write_error 에 쓴 파일과 쓰지 않은 파일을 적는다. 승인 기록(.approval)은 읽지도 쓰지도 않고, 기능의 approved: 줄도 그대로 둔다(결정 127,
 141). 옮기기 전과 뒤의 의미 diff 와 소유자가 돌릴 승인 기록 명령은 옮긴 파일을 커밋하는 PR(1단계의 사)이 적는다.
 
 기계적으로 옮기는 것(뜻이 같음):
@@ -59,8 +59,9 @@ at most, 0 이 아닌 at least, 1 이 아닌 step, between, one of. 타입의 �
 옮긴 뒤에만 나는 문제를 주의로 적는다. 옮긴 로그는 옮기기 전(옛 꼴의 기능과 로그)과 뒤(옮긴 기능과 로그)에 로그 감시를
 돌린다. 범위는 그 기능과 새 꼴로 함께 읽힌 범위 하나하나이고(그런 범위가 없으면 돌리지 못했다고 적음), 범위마다 옛 꼴은
 읽는데 새 꼴이 읽지 못하거나, 둘 다 읽지 못하되 새 꼴이 옛 꼴이 읽은 줄에서 멈추면(옛 꼴이 로그의 줄이 아닌 곳에서 멈추면
-새 꼴이 멈춘 줄까지만 둔 옛 로그를 옛 꼴이 읽는지로 봄) 옮긴 탓이므로 그 로그를 넘긴다(--out 에 쓰지 않음). 둘 다 같은 줄(이나 새 꼴이 더 뒤)에서 멈추면 옮긴 탓이 아니고 그 앞의 줄로
-판정을 견준다. 새 꼴이 읽은 범위가 없으면 검증의 오류로 적고, 판정이 다르면 주의로 적는다. 승인 기록은 이 사본에도
+새 꼴이 멈춘 줄까지 둔 옛 로그 뒤에 JSON 이 아닌 줄 하나를 두고, 옛 꼴이 그 줄에서 멈추는지로 봄) 옮긴 탓이므로 그 로그를 넘긴다(--out 에 쓰지 않음). 둘 다 같은 줄(이나 새 꼴이 더 뒤)에서 멈추면 옮긴 탓이 아니고 그 앞의 줄로
+판정을 견준다. 감시가 예외로 멈추면 그 범위에서 로그의 줄이 아닌 곳에서 멈춘 것으로 본다(묶음은 잃지 않음). 새 꼴이 읽은
+범위가 없으면 검증의 오류로 적고, 판정이 다르면 주의로 적는다. 승인 기록은 이 사본에도
 두지 않는다. 보고의 글에서 사본의 임시 경로는 지운다.
 
 종료 코드: 0 은 모두 옮겼고 사람에게 남은 것이 없음, 1 은 사람이 정할 값, 넘긴 곳, 뜻이 바뀔 수 있는 곳, 옮기지 않은 파일이나
@@ -1668,11 +1669,17 @@ def compare_closure(fp, new, outputs, rep):
 
 
 def monitor_once(tmp, feature, world, log):
-    """임시 폴더의 기능과 로그로 로그 감시를 돌린다. 장부는 그 임시 폴더에 남는다."""
+    """임시 폴더의 기능과 로그로 로그 감시를 돌린다. 장부는 그 임시 폴더에 남는다. 감시가 오류로 끝내지 못하고 예외로
+    멈추면(옛 꼴의 기한 검사에서 뺄셈이 음수가 되는 따위) 로그의 줄이 아닌 곳에서 멈춘 것으로 돌려준다. 범위 하나의 감시가
+    멈췄다고 묶음 전체를 잃지 않으려는 것이다."""
     args = SimpleNamespace(feature=os.path.join(tmp, os.path.basename(feature)),
                            world=os.path.join(tmp, os.path.basename(world)) if world else None,
                            log=os.path.join(tmp, os.path.basename(log)))
-    return monitor.run_monitor(args)
+    try:
+        return monitor.run_monitor(args)
+    except Exception as e:      # noqa: BLE001 - 검사기의 내부 오류도 그 범위의 결과로 적는다
+        return {"exit": 2, "errors": [{"code": "internal-error", "location": {},
+                                       "message": f"로그 감시가 끝까지 돌지 못하고 멈춤({type(e).__name__}: {e})"}]}
 
 
 def verdict(res):
@@ -1696,7 +1703,8 @@ def verify_logs(outputs, vtexts, logs_of, readable, worlds_of, files, rep):
     범위마다 셋 가운데 하나다.
       - 새 꼴이 읽음: 판정(끝 코드, 발견, 사건의 수)이 옛 꼴과 다르면 뜻이 바뀔 수 있는 곳으로 적는다.
       - 옮긴 탓으로 읽지 못함: 옛 꼴은 읽는데 새 꼴이 읽지 못하거나, 둘 다 읽지 못하되 새 꼴이 옛 꼴보다 앞의 줄(옛 꼴이 읽은
-        줄)에서 멈추거나(옛 꼴이 로그의 줄이 아닌 곳에서 멈추면, 새 꼴이 멈춘 줄까지만 둔 옛 로그를 옛 꼴이 읽음), 옛 꼴이
+        줄)에서 멈추거나(옛 꼴이 로그의 줄이 아닌 곳에서 멈추면, 새 꼴이 멈춘 줄까지 둔 옛 로그 뒤에 둔 JSON 이 아닌 줄에서
+        옛 꼴이 멈춤), 옛 꼴이
         멈춘 줄의 앞까지만 둔 로그를 옛 꼴은 읽는데 새 꼴이 읽지 못함.
       - 둘 다 같은 줄이나 새 꼴이 더 뒤에서 멈춤: 옮긴 탓이 아니다. 옛 꼴이 멈춘 줄의 앞까지만 둔 로그로 판정을 견준다.
     옮긴 탓으로 읽지 못한 범위가 하나라도 있으면 그 로그를 넘기고(--out 에 쓰지 않음), 새 꼴이 읽은 범위가 없으면 검증의
@@ -1780,17 +1788,21 @@ def compare_log(lp, fp, world, outputs, vtexts, files, old_nos):
         sn_old = old_nos[sn - 1] if sn and sn <= len(old_nos) else None
         olds = "; ".join(diag_line(d) for d in old.get("errors") or [])
         if so is None:
-            # 옛 꼴은 로그의 줄이 아닌 곳에서 멈췄다(어느 줄을 걷다 멈췄는지 모름). 새 꼴이 멈춘 줄까지만 둔 옛 로그를 옛 꼴이
-            # 읽으면 그 줄은 옛 꼴이 읽은 줄이므로 옮긴 탓이다
-            if sn_old is not None:
-                head = [line for no, line in enumerate(read_text(lp).split("\n"), 1) if no <= sn_old]
-                with open(os.path.join(old_tmp, os.path.basename(lp)), "w", encoding="utf-8") as fh:
-                    fh.write("\n".join(head) + "\n")
-                if monitor_once(old_tmp, fp, world, lp)["exit"] != 2:
-                    return ("new", f"옛 꼴의 로그 감시는 {sn_old}번째 줄까지를 읽고 그 뒤에 로그의 줄이 아닌 곳에서 멈춤: "
-                                   f"{olds}", errs, [])
-            return ("both", f"옛 꼴의 로그 감시도 로그의 줄이 아닌 곳에서 멈춰(새 꼴이 멈춘 줄까지만 두어도 멈춤) 판정을 "
-                            f"견주지 않았습니다: {olds}", errs, [])
+            # 옛 꼴은 로그의 줄이 아닌 곳에서 멈췄다(어느 줄을 걷다 멈췄는지 모름). 새 꼴이 멈춘 줄까지 둔 옛 로그 뒤에 JSON 이
+            # 아닌 줄 하나를 두고 옛 꼴을 돌려, 옛 꼴이 그 줄에서 멈추면 새 꼴이 멈춘 줄은 옛 꼴이 읽은 줄이므로 옮긴 탓이다.
+            # 끝에 둔 줄이 로그의 끝에서 하는 기한 검사(기한과 같은 때도 봄)를 막는다. 걸음 사이의 기한 검사는 기한을 넘긴
+            # 때만 보므로, 로그를 그 줄에서 끊기만 하면 옛 꼴이 그 줄을 읽고도 멈출 수 있다
+            if sn_old is None:
+                return ("both", f"옛 꼴과 새 꼴의 로그 감시 모두 로그의 줄이 아닌 곳에서 멈춰 판정을 견주지 않았습니다: "
+                                f"{olds}", errs, [])
+            head = [line for no, line in enumerate(read_text(lp).split("\n"), 1) if no <= sn_old]
+            with open(os.path.join(old_tmp, os.path.basename(lp)), "w", encoding="utf-8") as fh:
+                fh.write("\n".join(head + ["x"]) + "\n")
+            if log_stop(monitor_once(old_tmp, fp, world, lp)) == sn_old + 1:
+                return ("new", f"옛 꼴의 로그 감시는 {sn_old}번째 줄까지를 읽고 그 뒤에 로그의 줄이 아닌 곳에서 멈춤: "
+                               f"{olds}", errs, [])
+            return ("both", f"옛 꼴의 로그 감시도 로그의 줄이 아닌 곳에서 멈춰(새 꼴이 멈춘 줄인 {sn_old}번째 줄을 다 읽기 전에 멈춤) "
+                            f"판정을 견주지 않았습니다: {olds}", errs, [])
         if sn_old is not None and sn_old < so:
             return ("new", f"옛 꼴의 로그 감시는 {sn_old}번째 줄을 읽었고 {so}번째 줄에서 멈춤: {olds}", errs, [])
         # 옛 꼴이 멈춘 줄의 앞까지만 둔 로그로 다시 견준다(옮긴 로그는 같은 줄들)
@@ -2094,7 +2106,8 @@ def check_dests(out, dests, roots, sources):
 def write_new(dest, text):
     """dest 에 text 를 쓴다. 같은 폴더의 새 파일에 쓰고 이름을 바꿔 넣으므로, dest 가 다른 파일과 하드 링크로 이어져 있어도
     그 파일은 바뀌지 않는다. 새 파일은 open(dest, "w") 처럼 만들고(umask 나 폴더의 기본 ACL 을 따름), dest 가 이미 있으면
-    그 권한(모드와 ACL, 바꿀 수 있으면 소유자)을 잇는다."""
+    그 권한을 잇는다: 모드와 접근 ACL(ACL 이 없던 파일은 폴더의 기본 ACL 도 받지 않음), 소유자(root 일 때)와 그룹(쓰는
+    사람이 그 그룹에 들면)."""
     d = os.path.dirname(dest)
     os.makedirs(d, exist_ok=True)
     while True:
@@ -2113,14 +2126,27 @@ def write_new(dest, text):
             st = None
         if st is not None and stat.S_ISREG(st.st_mode):
             try:
-                os.chown(tmp, st.st_uid, st.st_gid)     # root 가 아니면 대개 못 바꿈. 그때는 쓰는 사람의 것
+                os.chown(tmp, st.st_uid, st.st_gid)     # root 가 아니면 소유자는 대개 못 바꿈
             except OSError:
-                pass
-            os.chmod(tmp, stat.S_IMODE(st.st_mode))
-            try:                                        # 접근 ACL 이 있으면 그대로 옮긴다(모드의 그룹 칸은 ACL 의 mask)
-                os.setxattr(tmp, "system.posix_acl_access", os.getxattr(dest, "system.posix_acl_access"))
+                try:
+                    os.chown(tmp, -1, st.st_gid)        # 그룹만이라도(쓰는 사람이 그 그룹에 들면 됨)
+                except OSError:
+                    pass
+            try:
+                acl = os.getxattr(dest, "system.posix_acl_access")
             except (AttributeError, OSError):
-                pass
+                acl = None
+            if acl is None:                             # ACL 이 없던 파일이면 폴더의 기본 ACL 에서 받은 것을 지운다
+                try:
+                    os.removexattr(tmp, "system.posix_acl_access")
+                except (AttributeError, OSError):
+                    pass
+            os.chmod(tmp, stat.S_IMODE(st.st_mode))
+            if acl is not None:                         # 접근 ACL 을 그대로 옮긴다(모드의 그룹 칸은 ACL 의 mask)
+                try:
+                    os.setxattr(tmp, "system.posix_acl_access", acl)
+                except (AttributeError, OSError):
+                    pass
         os.replace(tmp, dest)
     except BaseException:
         if os.path.lexists(tmp):
