@@ -1,0 +1,2 @@
+# C-37 사: 항목 사전의 필드 값이 진술과 다르면 진술에 없는 출력과 빠진 출력
+monitor w/pick.goethe w/pick_item_wrong.jsonl --world w/pantry.world

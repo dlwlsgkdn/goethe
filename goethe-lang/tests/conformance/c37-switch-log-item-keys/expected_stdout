@@ -1,0 +1,1 @@
+오류: w/pick_item_keys.jsonl:2: 로그 2번째 줄을 해석하지 못했습니다: 사건 Reserved 의 line 은(는) 항목의 필드 sku, quantity 을(를) 열쇠로 가진 사전이어야 합니다(받은 값: {"sku": "A", "qty": 2})

@@ -6,7 +6,8 @@ run_check 가 결과를 만들고 print_check 가 그것을 찍는다(result).
 """
 from .closure import closure
 from .errors import GoetheError
-from .explore import exploration_problems, explore, run_example, saturation_notes, scope_edge_notes
+from .explore import (bound_unreached_notes, exploration_problems, explore, run_example, saturation_notes,
+                      scope_edge_notes)
 from .fmt import describe, fmt_trace
 from .ir import trace_json
 from .ledger import hashes, ledger_record
@@ -50,6 +51,8 @@ def run_check(args):
         add(res, d)
     for d in scope_edge_notes(model, rep):   # 범위의 끝의 주의도 diagnostics 에만 있다(코드 scope-edge, C-37 다)
         add(res, d)
+    for d in bound_unreached_notes(model, rep):   # bound 안에서 닿지 못한 행과 기한(결정 156의 (나), 1단계의 사)
+        add(res, d)
     fpath = rel(feat.path)
     row_line = {r["id"]: r.get("line") for r in feat.rows}
     frontier = []
@@ -89,7 +92,8 @@ def run_check(args):
     if problems or probs or not all(ex["ok"] for ex in res["examples"]):
         res["evidence"] = None
         return finish(res, 1)
-    ids = ["lifecycle"] + [i["id"] for i in feat.invariants] + [w["id"] for w in feat.within]
+    # 표의 증거는 표의 이름으로 적는다. reactions 표의 기능도 lifecycle 로 적던 것을 고쳤다(4바퀴의 오류 5, 1단계의 사)
+    ids = [feat.table] + [i["id"] for i in feat.invariants] + [w["id"] for w in feat.within]
     res["evidence"] = {"kind": "checked", "detail": f"checked up to {world.name}", "statements": ids}
     try:
         ledger_record(args.feature, feat.name, hashes(feat, vocab, world),
@@ -131,10 +135,12 @@ def print_check(res):
             print(f"        시나리오: {fmt_trace(p['trace'])}")
     if not x["problems"]:
         print(f"  통과  불변식 {x['invariants']}개, 기한 {x['within']}개의 조건, impossible 주장, 타이머 탈출, "
-              f"뺄셈의 근거가 모든 상태에서 성립합니다")
+              f"담는 자리의 한계와 근거가 모든 상태에서 성립합니다")
     for d in [d for d in res["diagnostics"] if d["code"] in ("saturated", "scope-edge")]:
         print(f"  {d['label']}  {d['message']}")
         print(f"        시나리오: {fmt_trace(d['trace'])}")
+    for d in [d for d in res["diagnostics"] if d["code"] == "bound-unreached"]:
+        print(f"  {d['label']}  [{d['who']}] {d['message']}")
     for d in x["frontier"]:
         print(f"  {d['label']}  {d['message']}")
 

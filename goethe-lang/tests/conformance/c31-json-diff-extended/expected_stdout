@@ -1,5 +1,5 @@
 {
-  "format": 3,
+  "format": 4,
   "command": "diff",
   "exit": 1,
   "summary": {
@@ -64,6 +64,7 @@
   "old": "po_1_minutes.goethe",
   "new": "po_2_minutes.goethe",
   "behaviour": [],
+  "scope_edges": 0,
   "guarantees": [
     {
       "code": "deadline-extended",

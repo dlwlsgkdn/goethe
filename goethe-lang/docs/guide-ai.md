@@ -48,7 +48,7 @@ Goethe 기능 진술과 그 구현을 작성하는 AI에게 그대로 주는 작
 ## 4. 기능 파일의 형식
 
 ```
-feature <이름>                                   uses <어휘 이름>
+feature <이름>                                   uses <어휘 이름>  grammar: 2
 unapproved
 
 assumes
@@ -66,13 +66,13 @@ observes
   timer T1 : <사건>: only after <사건>, at most 1 in total; if broken: drop, emit <사건>
 
 lifecycle Order.state                     resting: <상태>, <상태>
-  | # | in     | on            | when          | next   | emits                    |
-  | 1 | <상태> | <사건>        | <조건>        | <상태> | <사건> per line, <사건>  |
-  | 2 | <상태> | <사건>        | not <조건>    | <상태> | <사건>                   |
-  | 3 | <상태> | <사건>        | always        | <상태> | nothing                  |
+  | # | in     | on             | when             | next   | does                                  | emits                                                       |
+  | 1 | <상태> | <사건>         | <조건>           | <상태> | order.<필드> increases by 1 since guard | for every line in order.lines: <사건>(line: line), <사건>() |
+  | 2 | <상태> | <사건>         | not (<조건>)     | <상태> | nothing                               | <사건>(<값 이름>: <식>)                                     |
+  | 3 | <상태> | <사건>         | any              | <상태> | order.<필드> becomes <값>             | nothing                                                     |
   | 4 | <상태> | <사건>, <사건> | ignored |
-  | 5 | <상태> | <사건>        | impossible since A1, I2 |
-  | 6 | <상태> | <사건>        | handled by <다른 기능> |
+  | 5 | <상태> | <사건>         | impossible since A1, I2 |
+  | 6 | <상태> | <사건>         | handled by <다른 기능> |
   requires checked, tested
 
 always
@@ -94,19 +94,19 @@ outside
   O1  <이 언어가 진술하지 않는 요구>: <그것을 다루는 곳>
 
 examples
-  E1  trace: <사건>(<주문>), <사건>(<주문>)
+  E1  trace: <사건>(<인스턴스>), <사건>(<인스턴스>, <값 이름>: <값>)
       expect: <조건식>
 ```
 
 형식의 규칙은 다음과 같다. 어기면 검사기가 파일을 읽지 못한다.
 
-- 첫 줄은 `feature <이름> uses <어휘>`다.
+- 첫 줄은 `feature <이름> uses <어휘> grammar: 2`다. 어휘의 머리줄에도 표지를 적는다(`vocabulary <이름> owner: human grammar: 2`). 범위 파일은 기능의 꼴로 읽는다. 표지가 없는 옛 꼴의 파일은 오류(`grammar-form`)이고, 옛 꼴로 쓴 진술은 `tools/migrate_stage1.py`로 옮긴 뒤 바뀐 문장마다 사람의 확정을 받는다.
 - 절의 이름은 줄의 맨 앞에서 시작한다. 절의 내용은 들여쓴다.
 - `examples`를 뺀 여덟 절은 모두 있어야 한다. 내용이 없으면 `none`이라고 적는다. 다만 `observes`의 `emitted` 줄에는 `none`이나 `nothing`을 적지 않는다. 그 줄의 낱말은 사건 이름으로 읽히므로, 내보내는 사건이 없으면 `emitted` 줄을 뺀다(`emitted-none`).
-- 문장은 대문자 하나와 숫자로 된 번호로 시작한다. 가정은 `A`, 타이머는 `T`, 불변식은 `I`, 기한은 `L`, 위임은 `D`, 관할 밖은 `O`, 예시는 `E`를 쓴다.
+- 문장은 대문자 하나와 숫자로 된 번호로 시작한다. 가정은 `A`, 타이머는 `T`, 불변식은 `I`, 기한은 `L`, 위임은 `D`, 관할 밖은 `O`, 예시는 `E`를 쓴다. 한 기능에 같은 번호를 두 번 쓰면 오류다(`duplicate-statement-id`).
 - 문장이 길면 다음 줄로 이어 쓴다. 이어 쓴 줄이 `if broken`, `requires`, `given`, `expect`, `since`로 시작하면 그 문장의 부속 절로 읽힌다.
-- `lifecycle`의 행은 한 줄에 하나다. 칸은 6개이거나 4개다. 줄을 나누지 않는다.
-- `emits` 칸에는 `nothing`, 사건 이름, 또는 `<사건> per line`을 쉼표로 나열한다. `per line`은 주문의 줄마다 하나씩 내보낸다는 뜻이다.
+- `lifecycle`의 행은 한 줄에 하나다. 처리로 끝나는 행은 칸이 7개(`#`, `in`, `on`, `when`, `next`, `does`, `emits`)이고, `ignored`, `impossible since …`, `handled by …`로 끝나는 행은 4개다. 줄을 나누지 않는다. 조건이 없으면 `when` 칸에 `any`를 적는다(6칸 행과 `when` 칸의 `always`는 오류, `row-form`). 상태 필드가 없는 기능은 `lifecycle` 대신 `reactions <이름>` 표(칸 `#`, `on`, `when`, `does`, `emits`)를 쓴다(`docs/proposals/goethe-2-examples/dispenser/`).
+- `does` 칸에는 `nothing`이나, 대상의 `(changes)` 필드의 갱신(`<경로> becomes <식>`, `<경로> increases by <식>`, `<경로> decreases by <식>`)을 `;`로 나열한다. 한 행의 식은 모두 그 행이 시작될 때의 값을 읽는다. `emits` 칸에는 `nothing`이나 사건을 쉼표로 나열하고, 사건이 싣는 값에는 이름을 붙이며 행의 대상은 적지 않는다(`ChangeGiven(amount: <식>)`, 값이 없으면 `OrderConfirmed()`). 목록의 항목마다 내보낼 때는 `for every line in order.lines: <사건>(line: line)`로 쓴다(`per line`은 없다). `for every`는 바로 뒤의 사건 하나를 덮는다.
 - `--` 뒤는 주석이다. 문장 안에 `--`를 쓰지 않는다.
 - 모든 가정과 타이머에 `if broken`을 적는다. 동작은 `drop`과 `emit <사건>`을 쉼표로 나열한 것뿐이고, 다른 낱말은 오류다. `drop`이 있으면 깨진 사건을 버리고 적은 사건만 내보낸다. `drop`이 없으면 깨진 사건도 표대로 처리하면서 적은 사건을 함께 내보낸다.
 - 한 사건을 가정이나 타이머 여럿이 제약하면 검사기는 모두 함께 적용한다. 그 사건은 모두가 지켜질 때만 일어나고, 하나라도 깨지면 가정을 깬 사건이다. 그런 문장들의 `if broken`은 모두 `drop`을 적거나 모두 적지 않는다. 섞이면 함께 깨졌을 때 사건을 버릴지 표대로 처리할지 정할 수 없어서 오류(`broken-conflict`)다. `within`의 기한은 단위 `seconds`, `minutes`, `hours`, `days`, `weeks`로 쓰되 수가 1이어도 복수로 쓰고(`within 1 minutes`), 기한의 초를 나머지 없이 나누는 가장 큰 단위로 쓴 표준형만 받으며(259200초는 `within 3 days`, 0초는 `within 0 seconds`), 표준형이 아니거나 단수로 쓰면 오류(`within-unit`)다.
@@ -133,24 +133,24 @@ examples
         | whenever <곱>: <조건>
         | <곱> exactly when <곱>
         | <곱>
-곱     := <부정> and <부정> and ...
-부정   := not <부정> | <비교>
-비교   := <식> at least <식> | <식> at most <식>
-        | <식> more than <식> | <식> less than <식> | <식> equals <식>
-        | <식> between <식> and <식> inclusive
-        | <식> is one of <이름>, <이름>
-        | <정의 이름>(<식>)
-식     := <항> + <항> - <항> ...
-항     := <숫자> | ( <조건> ) | <경로> | <정의 이름>(<식>)
-        | count of <사건>(<식>)
-        | sum of <식> for <변수> in <모음> where <조건>
-        | <엔티티> of <경로>
+곱     := <비교> | <묶음> | <묶음> and <묶음> and ...
+묶음   := ( <조건> ) | not <묶음> | <호출>
+비교   := <항> at least <항> | <항> at most <항> | <항> more than <항> | <항> less than <항>
+        | <항> equals <항> | <항> is not <항> | <항> is one of <값>, <값>
+        | <항> between <항> and <항> inclusive
+식     := <항> + <항> - <항> ... | <항> times <항> | <항> divided by <항> rounded <방향> to <수>
+        | remainder of <항> by <항> | larger of <항> and <항> | smaller of <항> and <항>
+        | count of <사건>(<변수>) | sum of <항> for <변수> in <모음> where <조건>
+        | <식> as <단위> | <식> since <근거>, <근거>
+항     := <수> | <값> | <경로> | ( <식> ) | <엔티티> of <경로> | <호출> | <정의 이름>
+호출   := <정의 이름>(<매개변수>: <식>, <매개변수>: <식>)
+방향   := down | up | toward zero | half up | half even
 경로   := <이름>.<필드>.<필드>
 모음   := <엔티티>s | <엔티티>s in <상태>, <상태>
         | <목록 필드> of <모음> | <경로>
 ```
 
-엔티티와 필드는 어휘에서 읽는다. 식에서는 엔티티 이름을 소문자로 쓴다.
+엔티티와 필드는 어휘에서 읽는다. 식에서는 엔티티 이름을 소문자로 쓴다. 비교의 양쪽은 항이므로, 산술과 비교를 섞거나 비교를 `and`로 이으면 괄호로 묶는다(`(a + b) less than c`, `(count of X(order)) at least 1`, `(a less than b) and (c less than d)`. 없으면 `expr-syntax`).
 
 | 쓰는 곳 | 꼴 | `commerce.goethe`의 예 |
 | --- | --- | --- |
@@ -164,8 +164,8 @@ examples
 | 어휘의 타입 | 값 | 범위 파일에 적는 법 |
 | --- | --- | --- |
 | 생애 주기 대상의 `one of` 상태 필드 | 지금 상태. 처음에는 첫 값 | 적지 않는다 |
-| 그 밖의 `one of` 필드 | 그 값 | `<필드> <값>` |
-| `Count`, 어휘가 `integer`나 `decimal`로 선언한 타입 | 수 | `<필드> <수>`. 사건의 효과가 바꾸는 필드는 적지 않으면 0이다 |
+| 그 밖의 `one of` 필드, 이름 붙은 열거 타입과 `yes or no`의 필드 | 그 값 | `<필드> <값>`. 바뀌든 아니든 꼭 적는다 |
+| 어휘가 `integer`로 선언한 수 타입(`type Count is integer, between 0 and 100 inclusive`. 아래와 위 한계가 다 있어야 하고 `decimal`은 오류다) | 수 | `<필드> <수>`. 그 타입의 값(한계와 `step`, `one of` 안)이어야 한다. `(changes)` 필드는 적지 않으면 0이다 |
 | 다른 엔티티 | 그 인스턴스의 이름 | `<필드> <이름>`. 인스턴스는 `<엔티티> of`로 찾는다 |
 | 그 밖의 타입(`Sku` 등) | 이름 | `<필드> <이름>`. 적지 않으면 인스턴스 자신의 이름이다(`stock A`의 `sku`는 `A`) |
 | `list of <엔티티>` | 항목의 목록 | `<이름> x <수>`. 항목 엔티티는 이름(또는 다른 엔티티) 필드 하나와 수 필드 하나로 되어 있어야 하고, 이름과 수가 각각 그 필드로 간다 |
@@ -175,26 +175,26 @@ examples
 - `lifecycle <엔티티>.<필드>` 머리줄이 생애 주기의 대상을 정한다. 그 필드는 어휘에서 `one of`여야 한다. 새 꼴(`grammar: 2`)에서는 이름 붙은 열거 타입의 필드(`type Phase is one of Idle, Collecting`과 `state : Phase`)도 된다(결정 176).
 - `lifecycle`의 `when` 칸에서는 대상 엔티티의 소문자 이름(`order`, `document`)이 지금 다루는 인스턴스를 가리킨다. `within`에서는 문장에 적은 변수가 가리킨다.
 - `examples`의 `trace`와 `expect`에서는 범위 파일의 인스턴스 이름(`o1` 등)을 그대로 쓴다. `expect`에서 `.필드`를 바로 붙일 수 있는 것은 표(`lifecycle`이나 `reactions`)의 대상 엔티티의 인스턴스(`o1.state`)뿐이다. 다른 엔티티의 인스턴스는 `<엔티티> of <이름>`으로 찾아 정의의 인자로 넘기거나(옛 꼴 `available(stock of A)`, 새 꼴 `change(till: till of t1)`) `for some`으로 고른다(`for some stock in stocks: stock.on_hand equals 3`). `A.on_hand`(새 꼴 `t1.paid`)처럼 대상이 아닌 인스턴스에 `.필드`를 바로 붙이거나 범위에 없는 이름을 쓰면, 이름을 읽지 못했다는 오류(종료 코드 2)가 아니라 그 예시의 충돌(`example-conflict`, 종료 코드 1)로 나온다. 옛 꼴의 `stock of A.on_hand`도 충돌이지만, 새 꼴의 `till of t1.paid`는 읽을 때 식의 종류 오류(`expr-kind`, 종료 코드 2)다.
-- `per line`은 대상 엔티티의 목록 필드의 항목마다 하나씩 내보낸다.
-- 사건의 효과는 어휘에 `effect: <대상> <수 필드> increases by <식>`(또는 `decreases by`)로 적는다. 대상은 `<엔티티> of <경로>`, 사건의 인자, 또는 다른 엔티티를 가리키는 필드(`reservation.room`)다. 사건의 첫 인자는 대상 엔티티의 인스턴스이고, `per line` 사건의 둘째 인자와 `line`은 그 항목이다.
+- 받는 사건은 모두 어휘에 선언한다(`event Insert(machine, coin: Coin)`. 선언이 없으면 `received-undeclared`). 첫 엔티티 인자는 대상이고, 값은 어휘의 이름 붙은 타입이나 `yes or no`이며 그 이름은 `yes`, `no`, 열거 값과 달라야 한다. 받은 값은 `when`과 `does`에서 이름(`coin`)으로 읽는다.
+- 사건의 효과는 내보내는 사건이 다른 엔티티의 수 필드에 주는 것으로, 어휘의 사건 아래 `effect: <대상>.<수 필드> increases by <식>`(또는 `decreases by`)으로 적는다. 대상은 `<엔티티> of <경로> <필드>`(`stock of line.sku reserved`)나 사건의 다른 엔티티 인자의 필드(`event Paid(order, wallet)`의 `wallet.balance`)이고, 그 필드는 `(changes)`다. 받는 사건과 대상 자신의 필드에는 적지 않고, 대상의 필드는 행의 `does`가 바꾼다(`effect-target`). 효과에는 `since`를 적지 않고, 그 사건을 내보내는 행의 `when`이 근거다.
 - 사건 하나에는 `effect:` 줄을 하나만 적는다. 둘 이상이면 오류다(`effect-twice`).
 - 엔티티와 필드는 어휘가 선언한 것만 있다. 어휘가 선언하지 않은 `Stock`, `stocks`, `stock of`, 대상 엔티티의 `lines`를 쓰면 다른 이름과 같이 오류다. 예전에는 검사기가 주문 접수의 꼴(`Stock`, `OrderLine`, `lines : list of OrderLine`)을 대신 두었다.
-- 어휘의 정의에 적은 결과 타입(`define available(stock) : Count`의 `Count`)을 본문과 견준다. 수 타입이면 본문이 수, `yes or no`면 조건이어야 하고, 맞지 않으면 오류다(`define-result`). 인자의 이름이 엔티티의 소문자 이름(`stock`, `order`)이면 그 엔티티의 인스턴스로 읽는다. 본문의 종류를 알 수 없거나 결과 타입을 적지 않았으면 견주지 않는다.
+- 어휘의 정의(`define available(stock: Stock) : Count is …`)의 매개변수는 엔티티다. 타입을 적지 않으면 이름이 엔티티의 소문자 이름(`stock`, `order`)이어야 하고, 값 매개변수는 받지 않는다. 정의는 인자로 받은 개체의 필드만 읽는다(`count of`, `now`, 모음은 오류). 부를 때는 인자마다 매개변수의 이름을 붙이고(`available(stock: stock)`, 맞지 않으면 `call-args`), 매개변수가 없는 정의는 이름만 쓴다. 결과 타입이 수 타입이면 본문이 수, `yes or no`면 조건이어야 하고, 맞지 않으면 오류다(`define-result`).
 - 어휘의 머리줄(`vocabulary <이름>`의 줄)에 `owner:`를 적었으면 `human`이어야 한다(`vocabulary-owner`). 값이 비었거나 여럿 가운데 하나라도 `human`이 아니면 오류다. 어휘의 초안은 네가 쓰더라도 사람이 문장마다 확정한다(2절).
 - `effect-twice`, `define-result`, `vocabulary-owner`는 어휘 파일의 오류다. 확정받지 않은 글로 어휘를 고치지 않는다. 오류가 가리키는 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절, 8절).
-- 뺄셈의 결과가 음수가 되면 검사가 실패한다. 음수가 되지 않는다는 근거가 되는 불변식을 함께 쓴다.
+- 뺄셈, `does`의 갱신, 내보내는 값처럼 담는 자리의 타입 한계를 넘을 수 있는 식에는 근거를 붙인다. 근거가 행의 `when`이면 `since guard`, 불변식이면 `since I1`이다. 타입의 한계만으로 안전하면 근거 없이 받는다. 근거가 없거나 값이 한계를 넘으면 검사가 실패하므로, 넘지 않는다는 근거가 되는 불변식을 함께 쓴다.
 - 함의와 구간은 `design.md` 6절의 규칙 2·3과 결정 62를 따른다.
 
   | 구문 | 뜻 | 예 |
   | --- | --- | --- |
-  | `whenever A: B` | 한 방향 함의. A이면 B다. A가 거짓이면 참이고 B를 평가하지 않는다 | `for every order in orders: whenever order.state is one of Paid: count of PaymentApproved(order) equals 1` |
-  | `A exactly when B` | 양방향 함의. A와 B의 참거짓이 같다 | `count of OrderConfirmed(order) at least 1 exactly when order.state is one of Paid` |
+  | `whenever A: B` | 한 방향 함의. A이면 B다. A가 거짓이면 참이고 B를 평가하지 않는다 | `for every order in orders: whenever order.state is one of Paid: (count of PaymentApproved(order)) equals 1` |
+  | `A exactly when B` | 양방향 함의. A와 B의 참거짓이 같다 | `(count of OrderConfirmed(order)) at least 1 exactly when order.state is one of Paid` |
   | `x between A and B inclusive` | 양 끝을 포함하는 구간. `A ≤ x ≤ B`다. `inclusive`를 빼면 오류다 | `stock.reserved between 0 and stock.on_hand inclusive` |
 
   - `whenever`의 A와 `exactly when`의 양쪽은 `and`의 단계까지다. `whenever`의 B는 `for every`의 본문처럼 문장 끝까지 간다. `exactly when`은 이어 쓰지 않는다. 다른 식과 함께 쓰려면 괄호로 묶는다. `sum … where`의 조건은 뒤의 `and`와 `exactly when`까지 가져가므로, `between`의 아래 끝이나 `exactly when`의 왼쪽에 `sum … where`를 쓰면 괄호로 묶는다.
   - 평가 시점은 쓰인 절을 따른다. `always`는 모든 도달 상태, `within`은 기한 시점, `expect`는 trace 뒤다.
-  - 쓸 수 있는 자리는 `always` 문장, `within` 문장의 조건, `examples`의 `expect`다. `lifecycle`의 `when` 칸은 `G`와 `not G`의 짝이므로 쓰지 않고, 어휘의 정의와 사건의 효과에도 쓰지 않는다. 그 자리에 쓰면 오류다(`construct-place`).
-- `or`, 곱셈, 나눗셈은 지원하지 않는다. `or`가 필요하면 `not (not A and not B)`로 쓰거나, 어휘에 정의를 추가해 달라고 사람에게 제안한다.
+  - 쓸 수 있는 자리는 `always` 문장, `within` 문장의 조건, `examples`의 `expect`다. 표의 `when` 칸은 구문의 짝(`G`와 `not G`, `X equals yes`와 `X equals no`, `A equals V`와 `A is not V`)이므로 쓰지 않고, 어휘의 정의와 사건의 효과에도 쓰지 않는다. 그 자리에 쓰면 오류다(`construct-place`).
+- `or`, `either … or`는 아직 없다(2단계). `or`가 필요하면 `not (not (A) and not (B))`로 쓰거나, 어휘에 정의를 추가해 달라고 사람에게 제안한다. 곱셈은 `times`, 나눗셈은 `divided by … rounded <방향> to <수>`로 쓰고, 나누는 수가 0일 수 있으면 근거를 붙인다.
 
 ## 6. 좋은 진술을 쓰는 법
 
@@ -202,7 +202,7 @@ examples
 
 **`impossible`은 근거가 있을 때만 쓴다.** 검사기는 범위 안에서, 이 기능의 고정된 꼴의 가정(`opaque`는 빼고)과 타이머 아래에서 그 칸에 정말 도달할 수 없는지 확인한다. 도달할 수 있으면 검사가 실패한다. 근거로 든 번호가 이 기능의 가정, 타이머, 불변식, 기한 가운데 있는지는 보지만, 그 문장이 주장을 뒷받침하는지는 보지 않는다. 그것은 사람이 읽고 판단하므로 실제로 뒷받침하는 문장을 근거로 든다.
 
-**조건이 붙은 행은 짝으로 쓴다.** 같은 상태와 사건에 행이 둘이면 조건은 `G`와 `not G`여야 한다. 셋 이상으로 나눠야 하면 어휘에 정의를 추가해 달라고 제안한다.
+**조건이 붙은 행은 짝으로 쓴다.** 같은 상태와 사건에 행이 둘이면 조건은 `G`와 `not (G)`여야 한다(`X equals yes`와 `X equals no`, `A equals V`와 `A is not V`도 짝이다). 셋 이상으로 나눠야 하면 어휘에 정의를 추가해 달라고 제안한다.
 
 **내보내는 사건마다 그것을 지키는 불변식을 둔다.** 표에서 어떤 사건을 내보내는 것을 빠뜨렸을 때 깨지는 불변식이 있어야 한다. `place_order.goethe`에서 `StockReserved`는 I2가, `RefundRequested`는 I5가 지킨다. 지키는 불변식이 없는 사건은 판별 질문으로 사람에게 넘어간다. 질문이 많아지면 사람의 승인이 느려지고 부정확해진다.
 
@@ -231,8 +231,7 @@ class Service:
 
     def handle(self, event, order_id, /, **values):
         # 생애 주기 대상의 인스턴스 하나에 사건 하나를 넣고, 내보낸 사건의 목록을 돌려준다. 값을 싣는 사건은 그 값이 이름 붙은 인자로 온다(handle("Insert", "m1", coin=500)). 앞의 인자를 위치로만 받으면(/) 값의 이름이 event, self, order_id와 같아도 받는다. 사건의 값을 읽거나 싣지 않는 기능은 예전처럼 handle(event, order_id)로만 부른다.
-        #   ("OrderConfirmed", "o1")              값을 싣는 사건은 끝에 {이름: 값}을 붙인다: ("ChangeGiven", "m1", {"amount": 500})
-        #   ("StockReserved", "o1", "A", 2)     per line 사건은 항목의 필드 값을 붙인다
+        #   ("OrderConfirmed", "o1")   값을 싣는 사건은 끝에 {이름: 값}을 붙인다: ("ChangeGiven", "m1", {"amount": 500}). 목록의 항목을 싣는 사건은 항목의 필드 값을 차례대로 붙인다: ("StockReserved", "o1", "A", 2)
         ...
 
     def observe(self):
@@ -248,7 +247,7 @@ class Service:
 - 가정이나 타이머가 깨진 사건이 들어오면 `if broken`에 적힌 대로 한다. `drop, emit AssumptionAlert`이면 상태를 바꾸지 않고 `("AssumptionAlert", order_id)`를 돌려준다. `drop` 없이 `emit AssumptionAlert`이면 사건을 표대로 처리하고 `("AssumptionAlert", order_id)`를 함께 돌려준다. 한 사건에 걸린 가정과 타이머 여럿이 함께 깨지면 깨진 문장마다의 동작을 모은다. 같은 사건은 깨진 문장들이 그것을 적은 횟수 가운데 가장 큰 만큼 돌려준다(두 가정이 모두 `emit AssumptionAlert`이면 `AssumptionAlert` 하나). 검사기는 이런 사건도 넣어 본다.
 - `handled by`로 넘긴 칸은 검사하지 않는다.
 - 구현은 검사기와 다른 프로세스에서, 임시 폴더를 작업 폴더로 삼아 시간 제한(600초) 안에서 돈다. 구현 파일과 같은 폴더와 `PYTHONPATH`의 모듈은 가져올 수 있다. 작업 폴더에 기대어 파일을 읽지 않는다. 전역 변수에 대조 사이의 상태를 두지 않는다. 대조마다 새 `Service`를 만든다.
-- `handle`과 `observe`가 돌려주는 값은 JSON으로 옮길 수 있는 값(글, 수, 목록, 튜플, 글을 열쇠로 하는 사전)으로 둔다. 검사기는 그 값만 받아 진술과 견준다. 사건의 값은 수 타입이면 그 타입의 가장 작은 단위로 센 정수로(실수와 예·아니오 값은 수가 아니다), 열거 타입과 예·아니오이면 값의 이름(`"Cash"`, `"yes"`, `"no"`)으로 받고 돌려준다. 표가 받는 사건의 값을 읽거나 내보내는 사건에 값을 싣는 기능에서는 받는 사건의 값이 표가 읽지 않는 것까지 모두 들어오고, 검사기는 범위의 `values`나 선언된 전체가 여는 값의 모든 조합을 넣어 본다. 그런 기능에서 진술이 대상만 정해 내보내는 어휘의 사건(여섯 열의 행, `if broken`의 경보)은 사건과 대상으로 견주므로 선언된 인자와 값을 모두 그 꼴로 실어도, 대상만 실어도 된다. 어휘에 없는 사건(`AssumptionAlert` 따위)은 `(사건, 인스턴스)` 그대로 돌려준다. 진술이 대상만 정해 내보내는 사건 가운데 2판의 로그가 아직 싣지 못하는 것(엔티티 인자가 없거나, 첫 엔티티 인자가 대상이 아니거나, 목록의 항목을 싣는 사건)도 `(사건, 인스턴스)` 그대로 돌려준다. 7열의 행이 정해 내보내는 사건은 위의 예처럼 모든 인자를 싣는다. 그 밖의 기능은 예전처럼 값을 넣지 않고 돌려준 사건을 그 꼴 그대로 견주므로, 값을 싣는 사건에도 사전을 붙이지 않는다. 운영 로그(`monitor`)는 같은 사건을 기록 형식 2판의 줄(`{"v": 2, "seq": 7, "t": 30, "dir": "in", "event": "Insert", "args": {"machine": "m1", "coin": 500}}`)로 싣는다.
+- `handle`과 `observe`가 돌려주는 값은 JSON으로 옮길 수 있는 값(글, 수, 목록, 튜플, 글을 열쇠로 하는 사전)으로 둔다. 검사기는 그 값만 받아 진술과 견준다. 사건의 값은 수 타입이면 그 타입의 가장 작은 단위로 센 정수로(실수와 예·아니오 값은 수가 아니다), 열거 타입과 예·아니오이면 값의 이름(`"Cash"`, `"yes"`, `"no"`)으로 받고 돌려준다. 표가 받는 사건의 값을 읽거나 내보내는 사건에 값을 싣는 기능에서는 받는 사건의 값이 표가 읽지 않는 것까지 모두 들어오고, 검사기는 범위의 `values`나 선언된 전체가 여는 값의 모든 조합을 넣어 본다. 그런 기능에서 진술이 대상만 정해 내보내는 어휘의 사건(`if broken`의 경보)은 사건과 대상으로 견주므로 선언된 인자와 값을 모두 그 꼴로 실어도, 대상만 실어도 된다. 다 실었으면 다른 엔티티 인자는 범위의 인스턴스, 값은 그 타입의 값이어야 한다. 어휘에 없는 사건(`AssumptionAlert` 따위)은 `(사건, 인스턴스)` 그대로 돌려준다. 진술이 대상만 정해 내보내는 사건 가운데 2판의 로그가 아직 싣지 못하는 것(엔티티 인자가 없거나, 첫 엔티티 인자가 대상이 아닌 사건)도 `(사건, 인스턴스)` 그대로 돌려준다. 표의 행이 내보내는 사건은 위의 예처럼 모든 인자를 싣는다. 그 밖의 기능은 예전처럼 값을 넣지 않고 돌려준 사건을 그 꼴 그대로 견주므로, 값을 싣는 사건에도 사전을 붙이지 않는다. 운영 로그(`monitor`)는 같은 사건을 기록 형식 2판의 줄(`{"v": 2, "seq": 7, "t": 30, "dir": "in", "event": "Insert", "args": {"machine": "m1", "coin": 500}}`)로 싣고, 목록의 항목은 항목의 필드를 열쇠로 가진 사전(`"line": {"sku": "B", "quantity": 1}`)으로 싣는다. `v` 키가 없는 옛 꼴의 줄은 오류(`log-syntax`)다.
 - `handle`이나 `observe`가 예외를 내거나 프로세스를 끝내면 그 사건까지의 시나리오가 불일치로 보고된다. 불러오다 예외를 내거나 끝나면 오류(종료 코드 2)다.
 - 위임된 항목에서 무엇을 골랐는지 코드에 주석으로 남기고 보고서에 적는다.
 
@@ -260,24 +259,24 @@ class Service:
 | 결과 | 코드 | 뜻 | 할 일 |
 | --- | --- | --- | --- |
 | `빈칸: 상태 S 에서 사건 E` | `empty-cell`, `reactions-missing`, `empty-cell-reached` | 표에 행이 없다. | 행을 추가한다. 동작을 요청에서 알 수 없으면 질문에 올린다. |
-| `조건 확인 필요`, `조건이 정확히 하나만 성립해야` | `guard-pair`, `guard` | 같은 칸의 조건이 겹치거나 빈다. | 조건을 `G`와 `not G`의 짝으로 고친다. |
+| `조건 확인 필요`, `조건이 정확히 하나만 성립해야` | `guard-pair`, `guard` | 같은 칸(상태와 사건의 짝)의 조건이 겹치거나 빈다. | 조건을 `G`와 `not G`의 짝으로 고친다. |
 | `impossible 이라고 했지만 도달할 수 있습니다` | `impossible-reached` | 불가능하다는 주장이 틀렸다. | 함께 나온 시나리오를 보고 실제 동작을 행으로 쓴다. |
 | `불변식이 깨집니다` | `invariant-broken` | 표와 불변식이 어긋난다. | 시나리오를 보고 어느 쪽이 사람의 의도인지 판단해 그쪽에 맞춘다. 판단할 수 없으면 묻는다. |
 | `공허함: 이 행에 도달하는 시나리오가 없습니다` | `vacuous` | 쓰이지 않는 행이다. | 조건이 틀렸으면 고친다. 범위가 좁아서라면 범위의 확장을 사람에게 제안한다. |
 | `타이머가 걸려 있지 않습니다` | `timer-exit`, `within` | 머물 수 없는 상태에서 빠져나갈 길이 없다. | 타이머와 그 사건의 행을 확인한다. |
-| `뺄셈 결과가 음수`, `… 의 한계 … 밖입니다`, `0 으로 나눕니다` | `negative-reached`, `negative` | 정의나 효과가 잘 정의되지 않는다. | 표가 그 양을 음수로 만들지 않게 고치거나 근거가 되는 불변식을 쓴다. |
+| `뺄셈 결과가 음수`, `… 의 한계 … 밖입니다`, `0 으로 나눕니다` | `negative-reached`, `negative` | 어휘의 `define`이나 효과, 행의 식의 값이 정해지지 않는다. | 표가 그 양을 음수로 만들지 않게 고치거나 근거가 되는 불변식을 쓴다. |
 | `충돌 E1` | `example-conflict` | 사람이 이전에 답한 예시와 어긋난다. | 멈추고 사람에게 묻는다. 예시를 고치지 않는다. |
 | `불일치 발견` (test) | `test-mismatch` | 구현이 진술과 다르다. | 구현을 고친다. 진술이 틀렸다고 판단되면 멈추고 사람에게 묻는다. |
 | `미달` (audit) | `evidence-unmet` | 요구한 증거가 없다. | 해당 명령을 실행해 증거를 쌓는다. |
 | `식을 해석하지 못했습니다` | `expr-syntax`, `unit-mismatch`, `expr-kind`, `zero-divisor`, `bad-node`, `value-kind`, `not-collection` | 문법 오류. | 5절의 문법으로 고쳐 쓴다. |
-| `… 해석하지 못했습니다`, `칸 수가 맞지 않습니다`, `알 수 없는 절` 따위 | `unknown-section`, `outside-section`, `no-statement-id`, `assumption-form`, `lifecycle-line`, `unknown-ending`, `cell-count`, `within-form`, `within-unit`, `example-form`, `example-trace`, `timer-form`, `feature-header`, `broken-action`, `grammar-form`, `row-form`, `row-update`, `row-emit`, `emitted-none` | 기능 파일이 4절의 형식을 따르지 않는다. | 오류가 가리키는 줄을 4절의 형식으로 고친다. |
+| `… 해석하지 못했습니다`, `칸 수가 맞지 않습니다`, `알 수 없는 절` 따위 | `unknown-section`, `outside-section`, `no-statement-id`, `duplicate-statement-id`, `assumption-form`, `lifecycle-line`, `unknown-ending`, `cell-count`, `within-form`, `within-unit`, `example-form`, `example-trace`, `timer-form`, `feature-header`, `broken-action`, `grammar-form`, `row-form`, `row-update`, `row-emit`, `emitted-none` | 기능 파일이 4절의 형식을 따르지 않는다. | 오류가 가리키는 줄을 4절의 형식으로 고친다. |
 | `세계 파일을 해석하지 못했습니다`, `효과를 해석하지 못했습니다`, `어휘 … 을(를) 찾지 못했습니다` | `world-syntax`, `effect-syntax`, `vocabulary-not-found`, `vocabulary-twice`, `file-encoding`, `define-form`, `entity-form`, `event-form`, `vocabulary-form`, `world-field`, `no-lifecycle-field`, `unknown-list-entity`, `effect-target`, `define-result`, `vocabulary-owner`, `effect-twice`, `type-limit`, `vocab-head`, `vocab-line`, `event-value`, `define-param`, `define-reads`, `define-cycle`, `world-values`, `world-bound`, `values-missing`, `per-line-list` | 사람이 확정한 어휘나 범위 파일을 읽지 못한다. | 확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다. 오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절). |
 | `policy 결정표는 아직 지원하지 않습니다` | `policy-unsupported` | 지원하지 않는 구문을 썼다. | `policy`에는 `none`만 적는다. 결정표가 꼭 필요하면 사람에게 알린다. |
-| `알 수 없는 이름`, `어휘에 없는 정의`, `알 수 없는 필드`, `횟수를 추적하지 않는 사건` | `unknown-subject`, `call-args`, `row-name`, `unknown-name`, `unknown-define`, `unknown-field`, `untracked-count`, `bad-collection` | 식이 어휘와 범위에 없는 것을 가리킨다. | 어휘와 범위에 있는 이름으로 고친다. 필요한 정의가 어휘에 없으면 그 정의의 초안을 보고서에 적어 확정을 받는다(2절). |
+| `알 수 없는 이름`, `어휘에 없는 정의`, `알 수 없는 필드`, `횟수를 추적하지 않는 사건` | `unknown-subject`, `call-args`, `received-undeclared`, `row-name`, `unknown-name`, `unknown-define`, `unknown-field`, `untracked-count`, `bad-collection` | 식이 어휘와 범위에 없는 것을 가리킨다. | 어휘와 범위에 있는 이름으로 고친다. 필요한 정의가 어휘에 없으면 그 정의의 초안을 보고서에 적어 확정을 받는다(2절). |
 | `탐색이 상태 상한 … 에 걸려 끝나지 않았습니다` | `truncated` | 탐색이 끝나지 않아 통과의 근거가 없다. | `--max-states`를 늘려 다시 실행한다. 범위를 줄여야 하면 사람에게 제안한다. |
 | `절 '…' 이(가) 없습니다` | `missing-section` | 있어야 하는 절이 빠졌다. | 절을 더한다. 내용이 없으면 `none`이라고 적는다. |
 | `어휘에 없는 상태`, `observes 에 없는 …`, `근거 … 이(가) 이 기능에 없습니다`, `내보내는 행이 없습니다` | `unknown-state`, `unknown-received`, `unknown-emitted`, `unknown-basis`, `unused-emitted`, `handled-no-target`, `given-form`, `given-unknown-statement`, `handled-form`, `handled-self`, `given-circular`, `within-unknown-event`, `within-unknown-state` | 표, `observes`, 문장 번호가 서로 맞지 않는다. | 이름의 오타를 고치거나 `observes`에 사건을 더한다. 근거로 든 번호를 실제 문장의 번호로 고친다. |
-| `겹침: … 에 행이 여럿입니다` | `overlap` | 한 칸에 결과가 다른 행이 여럿이다. | 그 칸의 행을 하나로 합친다. 조건으로 나눌 때는 6칸 행의 짝으로 쓴다. |
+| `겹침: … 에 행이 여럿입니다` | `overlap` | 한 칸(상태와 사건의 짝)에 결과가 다른 행이 여럿이다. | 그 칸의 행을 하나로 합친다. 조건으로 나눌 때는 7칸 행의 when 칸에 `G`와 `not G`의 짝으로 쓴다. |
 | `깨졌을 때의 동작(if broken)이 없습니다` | `no-if-broken` | 가정이나 타이머가 깨졌을 때의 동작이 없다. | `if broken` 절을 쓴다. 동작을 요청에서 알 수 없으면 질문에 올린다. |
 | `머물 수 있다고 선언하지 않은 상태 …` | `no-exit` | 머물 수 없는 상태에 타이머와 기한이 없다. | 그 상태를 `resting`에 넣을지, 타이머와 `within` 문장이 필요한지 판단해 고친다. 판단할 수 없으면 묻는다. |
 | `뺄셈에 since 근거가 없습니다`, `정의 …: 근거 … 이(가) 없습니다`, `… since 근거가 없습니다`, `since guard …` | `sub-no-since`, `sub-unknown-basis`, `no-basis`, `since-unknown`, `since-guard` | 어휘의 뺄셈이나 새 꼴의 담는 자리와 나눗셈이 기댈 근거가 없다. | 어휘가 근거로 가리킨 문장을 이 기능에 쓴다. 어휘에 `since`가 없으면 확정받지 않은 글로 어휘를 고치지 않고 사람에게 알린다. 고칠 문장은 초안으로 내어 확정을 받는다(2절). |
@@ -294,12 +293,13 @@ class Service:
 | `승인되지 않은 진술입니다` (audit) | `unapproved` | 사람이 아직 승인하지 않았다. | 사람에게 승인을 요청한다. |
 | `… 파일 … 을(를) 찾지 못했습니다` | `file-not-found` | 명령에 준 파일이 없다. | 파일 이름과 경로를 고쳐 다시 실행한다. |
 | `범위 … 에 없는 주문`, `없는 재고` | `unknown-stock`, `unknown-order`, `unknown-instance` | 예시나 로그가 범위에 없는 개체를 가리킨다. | 예시라면 사람에게 알린다. 확정받지 않은 글로 범위 파일을 고치지 않는다. |
-| `로그 … 번째 줄을 해석하지 못했습니다`, `증거 장부 … 을(를) 읽지 못했습니다` | `log-syntax`, `ledger-syntax` | 로그나 증거 장부가 정해진 꼴이 아니다. | 로그는 줄마다 t, dir, event, order 가 있는 JSON 으로 만든다. 장부가 깨졌으면 사람에게 알린다. 장부는 도구가 쓰므로 손으로 고치지 않는다. |
-| `주의:` (조용히 받던 입력) | `example-unknown-event`, `count-unknown-event`, `count-over-cap`, `duplicate-row-id`, `duplicate-statement-id`, `next-unknown-state`, `comment-in-text`, `requires-unknown-kind`, `log-unknown-event` | 검사기가 읽기는 했지만 쓴 사람의 뜻과 다르게 읽었을 수 있다. | 주의가 가리키는 줄을 고친다. 예시에 걸린 주의는 고치지 않고 사람에게 알린다. 어휘와 범위에 걸린 주의는 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절). |
+| `로그 … 번째 줄을 해석하지 못했습니다`, `증거 장부 … 을(를) 읽지 못했습니다` | `log-syntax`, `ledger-syntax` | 로그나 증거 장부가 정해진 꼴이 아니다. | 로그는 줄마다 v(2), seq, t, dir, event, args 가 있는 기록 형식 2판의 JSON 으로 만든다. args 에는 사건의 엔티티 인자와 값을 이름으로 모두 싣는다. 장부가 깨졌으면 사람에게 알린다. 장부는 도구가 쓰므로 손으로 고치지 않는다. |
+| `주의:` (조용히 받던 입력) | `count-unknown-event`, `count-over-cap`, `listed-twice`, `duplicate-row-id`, `next-unknown-state`, `comment-in-text`, `requires-unknown-kind`, `log-unknown-event` | 검사기가 읽기는 했지만 쓴 사람의 뜻과 다르게 읽었을 수 있다. | 주의가 가리키는 줄을 고친다. 예시에 걸린 주의는 고치지 않고 사람에게 알린다. 어휘와 범위에 걸린 주의는 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절). |
 | `명령의 인자가 맞지 않습니다` | `bad-arguments` | 명령줄의 인자가 명령의 꼴과 맞지 않는다. | `python3 goethe.py <명령> --help`의 꼴대로 인자를 고쳐 다시 실행한다. |
 | `검사기가 이 입력을 처리하다가 멈췄습니다` (종료 코드 3) | `internal-error` | 검사기가 아직 메시지를 달지 못한 자리에서 멈췄다. 입력이 틀렸을 수도, 검사기의 결함일 수도 있다. | 마지막으로 고친 곳을 되돌려 어느 줄이 원인인지 좁힌다. 검사기를 통과시키려고 진술의 뜻을 바꾸지 않는다. 원인을 모르면 진단의 예외 이름과 함께 사람에게 알린다. |
 | `공허함: 기점 사건 … 이(가) 탐색에서 한 번도 일어나지 않아` | `within-vacuous` | 기한이 시험되지 않았다. | 기점 사건이나 조건이 틀렸으면 고친다. 범위가 좁아서라면 범위의 확장을 사람에게 제안한다. |
-| `… 포화`, `범위의 끝` (check) | `saturated`, `scope-edge` | 탐색이 사건의 횟수를 상한에서 멈춰 셌거나, 범위의 `bound`로 줄인 한계를 넘는 갱신에서 끊겼다. 그 너머는 확인하지 않았다. | 9절 보고의 "검사가 닿지 않는 곳"에 포화된 사건으로 적는다. 상한 너머의 횟수가 뜻을 가르는 문장이면 사람에게 알린다. |
+| `… 포화` (check) | `saturated` | 탐색이 사건의 횟수를 상한에서 멈춰 셌다. 상한 너머의 횟수는 확인하지 않았다. | 9절 보고의 "검사가 닿지 않는 곳"에 포화된 사건으로 적는다. 상한 너머의 횟수가 뜻을 가르는 문장이면 사람에게 알린다. |
+| `범위의 끝`, `bound 안에서 닿지 못했습니다` (check, questions, diff) | `scope-edge`, `scope-edge-compare`, `bound-unreached` | 탐색이 범위의 `bound`로 줄인 한계를 넘는 갱신에서 끊겼다. 그 너머의 상태와 공허함은 확인하지 않았다. | 9절 보고의 "검사가 닿지 않는 곳"에 범위의 끝으로 적는다. bound 너머가 뜻을 가르는 문장이면 사람에게 알린다. bound는 사람이 정한다. |
 | `변이를 하나도 기각하지 못한 문장` (questions) | `statement-inactive` | 그 문장이 이 범위의 어떤 변이도 기각하지 않았다. 지키는 것이 없거나, 변이가 그 문장이 지키는 곳을 건드리지 않는다. | 9절 보고의 "검사가 닿지 않는 곳"에 비활성 문장으로 적는다. 문장이 표를 다시 적은 것이면(6절) 지키는 양이나 한계로 고쳐 쓴다. 지우지 않는다. |
 | `구현 … 을(를) 불러오지 못했습니다`, `별도 프로세스`, `시간 제한` (test) | `impl-load`, `impl-process`, `impl-timeout`, `impl-unstable` | 구현을 별도 프로세스에서 불러오거나 돌리지 못했다. | 구현 파일이 `Service` 클래스를 두는지, 불러올 때 예외를 내거나 끝나지 않는지 확인해 고친다. 검사기를 부르거나 고치는 코드를 구현에 두지 않는다. |
 | `… 에 쓸 수 없습니다. 쓸 수 있는 자리는` | `construct-place` | `whenever`, `exactly when`, `between … inclusive`를 쓸 수 없는 자리에 썼다. | `always` 문장, `within` 문장의 조건, `expect`로 옮기거나 그 자리에서 쓸 수 있는 식으로 고쳐 쓴다(5절). `when` 칸이면 `G`와 `not G`의 짝으로 쓴다. 어휘의 정의나 사건의 효과에 쓰였으면 확정받지 않은 글로 어휘를 고치지 않고 사람에게 알린다. 고칠 문장은 초안으로 내어 확정을 받는다(2절). |
@@ -363,8 +363,8 @@ class Service:
 
 ## 10. 지금 지원하지 않는 것
 
-- **도메인.** 엔티티와 필드는 어휘에서 읽지만(5절) 다음은 안 된다. 생애 주기는 기능 하나에 하나이고, 사건은 대상 엔티티의 인스턴스 하나만 가리킨다. 사건의 효과는 수 필드를 늘리거나 줄이는 것뿐이고, 목록의 항목과 범위 파일에 적은 정적 필드는 바뀌지 않는다. 범위 파일의 목록 항목은 `<이름> x <수>` 꼴뿐이다. 출력의 일부 문구(`check`의 "주문 N개, 재고 M종", `test`의 위임 D1 줄, `questions`의 "주문 내용")는 주문 접수의 낱말로 남아 있다. 이 한계에 걸리면 진술을 억지로 맞추지 말고 사람에게 알린다.
-- **`policy`.** `none`만 쓸 수 있다.
+- **도메인.** 엔티티와 필드는 어휘에서 읽지만(5절) 다음은 안 된다. 생애 주기는 기능 하나에 하나이고, 받는 사건의 첫 엔티티 인자는 대상이다. 값이 바뀌는 것은 대상의 `(changes)` 필드(`does`)와 내보낸 사건의 효과가 닿는 다른 엔티티의 `(changes)` 수 필드뿐이고, 목록의 항목과 `(changes)`가 아닌 필드는 바뀌지 않는다. 개체를 만들고 없애는 행(`new`, `gone`)은 아직 없다. 범위 파일의 목록 항목은 `<이름> x <수>` 꼴뿐이다. 출력의 일부 문구(`check`의 "주문 N개, 재고 M종", `test`의 위임 D1 줄, `questions`의 "주문 내용")는 주문 접수의 낱말로 남아 있다. 이 한계에 걸리면 진술을 억지로 맞추지 말고 사람에게 알린다.
+- **`policy`와 뒤 단계의 구문.** `policy`에는 `none`만 쓸 수 있다. `function`, `decision`, `either … or`, 시간과 레코드·글·모음의 타입(`docs/proposals/goethe-2-core-grammar.md` 15절)은 아직 없다.
 - **문장을 바꾼 변이.** `questions`는 `always` 문장, `within`의 조건, `expect`에 쓴 `whenever`, `exactly when`, `between`을 바꾼 변이(방향 바꾸기, 양방향과 한 방향의 교체, 구간 끝 빼기)도 만든다. 이 변이는 표의 동작을 바꾸지 않으므로 사람에게 묻는 질문이 되지 않는다. 바꾼 뜻이 이 범위에서 거짓이면 바꾼 문장 스스로가 기각하고(`expect`면 그 예시가 배제하고), 참이면 원본과 구별되지 않는 변이로 남는다. 그 문장을 바꾼 변이는 그 문장이 기각한 변이로 세지 않으므로, 문장이 자기 변이만 기각했으면 비활성으로 보고된다. 그 보고의 변이 수에서도 자기 변이를 뺀다.
 - **`proved`.** 증명은 없다.
 - **시간.** `check`는 기한의 길이를 보지 않는다. 기한의 기점 사건이 `observes`에 있고 탐색에서 일어나는지, 조건이 가리키는 상태가 어휘에 있는지, 조건을 성립시킬 타이머가 걸려 있는지만 확인한다. 기한의 길이는 `monitor`가 로그에서 본다.

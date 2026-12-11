@@ -5,7 +5,7 @@
   python3 -m unittest tests.test_c37_expr
 
 제안 문서 docs/proposals/goethe-2-core-grammar.md 17.2의 할 일 3의 타입 한계와 할 일 7을 본다.
-새 식은 머리줄에 'grammar: 2' 를 단 새 꼴의 파일에서만 받고, 표지가 없는 파일은 옛 문법 그대로 읽는다(결정 140).
+새 식은 머리줄에 'grammar: 2' 를 단 새 꼴의 파일에서만 받는다. 표지가 없는 옛 꼴은 1단계의 사부터 오류다(결정 140).
 시험 자료는 tests/fixtures/c37/ 이다. 기본은 어휘 wallet.goethe(Wallet), 기능 vend.goethe(Vend), 범위 small.world 이고,
 시험마다 그 글을 조금 바꾼 사본을 임시 폴더에 두고 읽는다. 출력째로 지키는 것은 적합성 사례 c37-* 이다.
 """
@@ -80,6 +80,12 @@ def codes(errs):
     return [c for c, _ in errs]
 
 
+def bonus(effect, files=None):
+    """어휘에 받지도 내보내지도 않는 사건 Bonus 와 그 효과를 더한다. 1단계의 사부터 기능이 내보내는 사건이 대상 자신의
+    필드에 주는 효과는 오류이고(effect-target own) 그 갱신은 행의 does 가 하므로, 효과의 식을 보는 시험은 이 사건에 둔다."""
+    return (files or Files()).add("wallet.goethe", f"\nevent Bonus(machine)\n  effect: {effect}\n")
+
+
 def problems(vocab, feat, world):
     """닫힘 검사와 탐색의 문제의 코드들(check 의 [1/4]과 [2/4])."""
     out = [p["code"] for p in closure(feat, vocab)]
@@ -104,9 +110,15 @@ class Marker(unittest.TestCase):
         vocab, feat, _ = Files().load()
         self.assertEqual((vocab.grammar, feat.grammar), (2, 2))
 
-    def test_unmarked_files_are_the_old_form(self):
-        vocab, feat, _ = syntax.load(os.path.join(conformance.PROTOTYPE, "place_order.goethe"))
-        self.assertEqual((vocab.grammar, feat.grammar), (1, 1))
+    def test_unmarked_files_are_an_error(self):
+        """표지가 없는 옛 꼴은 1단계의 사부터 받지 않는다(결정 140). 예전에는 옛 문법으로 읽었다."""
+        errs = Files(feature="vend_nomark.goethe").errors()
+        self.assertEqual(codes(errs), ["grammar-form"])
+        self.assertIn("기능 Vend 의 머리줄에 꼴의 표지 grammar: 2 가 없습니다", errs[0][1].message)
+        self.assertIn("옛 꼴은 더는 받지 않습니다", errs[0][1].message)
+        errs = Files().edit("wallet.goethe", "owner: human  grammar: 2", "owner: human").errors()
+        self.assertEqual(codes(errs), ["grammar-form"])
+        self.assertIn("어휘 Wallet 의 머리줄", errs[0][1].message)
 
     def test_feature_and_vocabulary_must_agree(self):
         errs = Files().edit("vend.goethe", "uses Wallet  grammar: 2", "uses Wallet").errors()
@@ -120,23 +132,17 @@ class Marker(unittest.TestCase):
         self.assertIn("grammar: 3", errs[0][1].message)
 
     def test_old_form_rejects_new_words(self):
-        """표지가 없는 파일의 식은 옛 파서가 읽으므로 times 따위는 지금처럼 해석 오류다."""
+        """표지가 없는 파일은 식을 읽기 전에 머리줄에서 멈춘다(1단계의 사). 예전에는 옛 파서가 times 따위를 해석 오류로 냈다."""
         work = tempfile.mkdtemp(prefix="goethe-c37-")
         try:
-            for fn in ("commerce.goethe", "small.world"):
-                shutil.copy(os.path.join(conformance.PROTOTYPE, fn), work)
             shutil.copy(os.path.join(FIX, "old_times.goethe"), os.path.join(work, "place_order.goethe"))
+            with open(os.path.join(work, "commerce.goethe"), "w", encoding="utf-8") as f:
+                f.write("vocabulary Commerce owner: human  grammar: 2\n")
             with self.assertRaises(GoetheError) as cm:
                 syntax.load(os.path.join(work, "place_order.goethe"))
         finally:
             shutil.rmtree(work, True)
-        self.assertEqual([d.code for d in cm.exception.diagnostics], ["expr-syntax"])
-
-    def test_old_form_decimal_is_read_as_before(self):
-        """옛 꼴의 decimal 은 지금처럼 수 타입으로만 읽고 한계를 보지 않는다(오류로 올리는 것은 사, 결정 146)."""
-        vocab, _, _ = syntax.load(os.path.join(conformance.PROTOTYPE, "place_order.goethe"))
-        self.assertIn("Money", vocab.numeric)
-        self.assertEqual(vocab.types, {})
+        self.assertEqual([d.code for d in cm.exception.diagnostics], ["grammar-form"])
 
 
 class TypeLimits(unittest.TestCase):
@@ -165,11 +171,12 @@ class TypeLimits(unittest.TestCase):
         vocab, _, _ = f.load()
         self.assertIsNone(vocab.types["Pieces"].unit)
 
-    def test_decimal_reads_like_integer(self):
-        """새 꼴의 decimal 은 지금처럼 수 타입으로 읽고 integer 와 같게 본다(오류로 올리는 것은 사, 결정 146)."""
+    def test_decimal_is_an_error(self):
+        """decimal 은 없앴다. 새 꼴에서 decimal 로 적은 수 타입은 오류다(결정 146, 1단계의 사)."""
         f = Files().edit("wallet.goethe", "type Won    is integer KRW,", "type Won    is decimal KRW,")
-        vocab, _, _ = f.load()
-        self.assertEqual((vocab.types["Won"].unit, vocab.types["Won"].hi), ("KRW", 3000))
+        errs = f.errors()
+        self.assertEqual(codes(errs)[:1], ["type-limit"])
+        self.assertIn("decimal 은 없앴습니다", errs[0][1].message)
 
     def test_errors_are_collected(self):
         errs = Files(vocab="bad_types.goethe").errors()
@@ -379,8 +386,7 @@ class Units(unittest.TestCase):
         self.assertEqual(codes(errs), ["unit-mismatch"])
 
     def test_effect_amount_takes_the_field_unit(self):
-        errs = Files().edit("wallet.goethe", "effect: machine credit increases by 500",
-                            "effect: machine credit increases by machine.weight").errors()
+        errs = bonus("machine.credit increases by machine.weight").errors()
         self.assertEqual(codes(errs), ["unit-mismatch"])
 
     def test_zero_literal_divisor(self):
@@ -434,31 +440,18 @@ class Questions(unittest.TestCase):
         self.assertEqual(len(ops), 2)       # coins 의 리터럴 500 을 하나 올리고 하나 내린다
         self.assertEqual({m[0] for m in ops}, {"정의 coins 의 'as pieces'"})
 
-    def test_old_form_has_no_as_mutants(self):
-        vocab, feat, _ = syntax.load(os.path.join(conformance.PROTOTYPE, "place_order.goethe"))
-        self.assertEqual([m for m in mutants_with_operator(vocab, feat) if m[4] == "as"], [])
-
 
 class Review(unittest.TestCase):
     """독립 검토(PR 전)가 찾은 것. 고치기 전의 검사기에서는 모두 실패했다."""
 
     def test_marker_in_a_comment_is_not_a_marker(self):
-        """머리줄의 주석(-- 뒤)은 read_lines 처럼 표지로 보지 않는다. 옛 꼴의 파일은 그대로 읽는다(결정 140)."""
-        work = tempfile.mkdtemp(prefix="goethe-c37-")
-        self.addCleanup(shutil.rmtree, work, True)
-        for fn in ("commerce.goethe", "small.world", "place_order.goethe"):
-            shutil.copy(os.path.join(conformance.PROTOTYPE, fn), work)
-        path = os.path.join(work, "place_order.goethe")
-        with open(path, encoding="utf-8") as fh:
-            lines = fh.read().split("\n")
-        lines[0] += "   -- grammar: 2 is coming"
-        with open(path, "w", encoding="utf-8") as fh:
-            fh.write("\n".join(lines))
-        _, feat, _ = syntax.load(path)
-        self.assertEqual(feat.grammar, 1)
+        """머리줄의 주석(-- 뒤)은 read_lines 처럼 표지로 보지 않는다. 표지가 없는 꼴은 1단계의 사부터 오류다(결정 140)."""
         errs = Files().edit("vend.goethe", "uses Wallet  grammar: 2", "uses Wallet  -- grammar: 2").errors()
         self.assertEqual(codes(errs), ["grammar-form"])
         self.assertIn("옛 꼴", errs[0][1].message)
+        errs = Files().edit("wallet.goethe", "owner: human  grammar: 2", "owner: human  -- grammar: 2").errors()
+        self.assertEqual(codes(errs), ["grammar-form"])
+        self.assertIn("어휘 Wallet 의 머리줄", errs[0][1].message)
 
     def statement_error(self, src):
         errs = Files().always(f"  I9  for every machine in machines: {src}").errors()
@@ -504,8 +497,7 @@ class Review(unittest.TestCase):
                 d = self.kind_error(src)
                 self.assertIn("조건이 아닙니다" if want == "condition" else "수가 아닙니다", d.message)
         self.assertIn("half_credit(…)", self.kind_error("half_credit(machine: machine)").message)
-        errs = Files().edit("wallet.goethe", "effect: machine credit increases by 500",
-                            "effect: machine credit increases by (machine.credit at most 2500)").errors()
+        errs = bonus("machine.credit increases by (machine.credit at most 2500)").errors()
         self.assertEqual(codes(errs), ["expr-kind"])
         errs = Files().edit("vend.goethe", "| (machine.credit + 500) at most 3000       |",
                             "| machine.credit |").edit("vend.goethe", "| not ((machine.credit + 500) at most 3000) |",
@@ -526,9 +518,8 @@ class Review(unittest.TestCase):
             with self.subTest(src=src):
                 errs = Files().add("wallet.goethe", rich).always(f"  I9  for every machine in machines: {src}").errors()
                 self.assertEqual(codes(errs), ["expr-kind"])
-        errs = Files().add("wallet.goethe", rich).edit(
-            "wallet.goethe", "effect: machine credit increases by 500",
-            "effect: machine credit increases by (is_rich(machine: machine) times 500)").errors()
+        errs = bonus("machine.credit increases by (is_rich(machine: machine) times 500)",
+                     Files().add("wallet.goethe", rich)).errors()
         self.assertEqual(codes(errs), ["expr-kind"])
 
     def test_enum_fields_compare_by_name(self):
@@ -715,7 +706,11 @@ class Review(unittest.TestCase):
             with self.subTest(src=src):
                 errs = base().always(f"  I9  for every machine in machines: {src}").errors()
                 self.assertEqual(codes(errs), ["expr-kind"])
+        # 행의 인스턴스 이름은 1단계의 사부터 행에서 묶이지 않은 이름(row-name, 결정 113)이 먼저 막는다. 예전에는 expr-kind 였다
         errs = base().edit("vend.goethe", "(machine.credit + 500) at most 3000", "(m1.mode + 500) at most 3000").errors()
+        self.assertEqual(codes(errs), ["row-name"])
+        self.assertIn("m1", errs[0][1].message)
+        errs = base().edit("vend.goethe", "(machine.credit + 500) at most 3000", "(machine.mode + 500) at most 3000").errors()
         self.assertEqual(codes(errs), ["expr-kind"])
         # 정의 안의 인스턴스 이름은 C-37 다부터 결정 103(인자로 받은 개체의 필드만 읽음)의 오류가 먼저 막는다
         errs = base().add("wallet.goethe", "\ndefine bad(machine) : Won\n  is m1.mode\n").errors()
@@ -723,11 +718,17 @@ class Review(unittest.TestCase):
 
     def test_instances_and_counts_follow_the_model(self):
         """여덟째 검토(일곱째 고침의 회귀): count of 는 대상의 인스턴스로 세고, 이름이 겹치면 대상의 인스턴스가 먼저이며,
-        효과의 둘째 인자(per line 의 줄)는 같은 이름의 인스턴스가 아니다(model.ev, core.expand_emit)."""
-        tray = (Files().edit("wallet.goethe", "\ndefine change_due", "\nentity Tray\n  load : Won\n\ndefine change_due")
-                .add("wallet.goethe", "\nevent TrayFilled(tray)\n").add("small.world", "  tray t1: load 2500\n")
+        효과의 둘째 인자(per line 의 줄)는 같은 이름의 인스턴스가 아니다(model.ev, core.expand_emit).
+        1단계의 사부터 행은 일곱 칸이고 내보냄은 인자를 이름으로 적는다(결정 113). 내보내는 사건의 효과는 대상 자신의
+        필드에 닿지 못하므로 줄의 무게는 다른 개체(호퍼)의 (changes) 필드에 준다."""
+        row2 = "| nothing                                     | nothing         |"
+        tray = (Files().edit("wallet.goethe", "\nentity Machine", "\nentity Tray\n  load : Won\n\nentity Machine")
+                .edit("wallet.goethe", "  weight : Grams\n  state", "  weight : Grams\n  tray   : Tray\n  state")
+                .add("wallet.goethe", "\nevent TrayFilled(tray)\n")
+                .edit("small.world", "machine m1: price 1500, weight 200",
+                      "tray t1: load 2500\n  machine m1: price 1500, weight 200, tray t1")
                 .edit("vend.goethe", "emitted  : CreditAdded, CreditCleared", "emitted  : CreditAdded, CreditCleared, TrayFilled")
-                .edit("vend.goethe", "| Collecting | nothing       |", "| Collecting | TrayFilled    |"))
+                .edit("vend.goethe", row2, "| nothing | TrayFilled(tray: machine.tray) |"))
         tray.always("  I9  for every machine in machines: (count of TrayFilled(machine)) at most 3").load()
         twin = (Files().edit("wallet.goethe", "\ndefine change_due", "\nentity Item\n  credit : Won\n\ndefine change_due")
                 .add("small.world", "  item m1: credit 100\n"))
@@ -735,31 +736,23 @@ class Review(unittest.TestCase):
         (Files().edit("wallet.goethe", "\ndefine change_due", "\nentity Item\n  credit : Won\n\ndefine change_due")
          .add("small.world", "  item m1: credit 100\n")
          .edit("vend.goethe", "expect: (m1.credit times 2) equals 2000", "expect: (count of CreditAdded(m1)) equals 2")).load()
-        line = (Files().edit("wallet.goethe", "\ndefine change_due",
-                             "\nentity Line\n  quantity : Grams\n\nentity Box\n  quantity : Won\n\ndefine change_due")
-                .edit("wallet.goethe", "  weight : Grams", "  weight : Grams\n  lines  : list of Line")
-                .add("wallet.goethe", "\nevent Loaded(machine, line)\n  effect: machine weight increases by line.quantity\n")
-                .add("small.world", "  box line: quantity 100\n")
-                .edit("vend.goethe", "emitted  : CreditAdded, CreditCleared", "emitted  : CreditAdded, CreditCleared, Loaded")
-                .edit("vend.goethe", "| Collecting | nothing       |", "| Collecting | Loaded per line |"))
-        line.load()
 
-    def test_old_form_two_parameter_define_is_unchanged(self):
-        """옛 꼴의 매개변수 여럿인 정의는 지금처럼 첫 매개변수만 묶어 탐색한다(결정 140)."""
-        work = tempfile.mkdtemp(prefix="goethe-c37-")
-        self.addCleanup(shutil.rmtree, work, True)
-        for fn in ("commerce.goethe", "small.world", "place_order.goethe"):
-            shutil.copy(os.path.join(conformance.PROTOTYPE, fn), work)
-        path = os.path.join(work, "commerce.goethe")
-        with open(path, encoding="utf-8") as fh:
-            t = fh.read()
-        assert "\ndefine line_fits" in t
-        t = t.replace("\ndefine line_fits", "\ndefine spare(stock, line) : Count\n  is stock.on_hand - stock.reserved\n"
-                      "  since PlaceOrder.I1\n\ndefine line_fits", 1)
-        with open(path, "w", encoding="utf-8") as fh:
-            fh.write(t)
-        vocab, feat, world = syntax.load(os.path.join(work, "place_order.goethe"))
-        self.assertNotIn("negative", problems(vocab, feat, world))
+        def line(effect):
+            return (Files().edit("wallet.goethe", "\nentity Machine",
+                                 "\nentity Line\n  quantity : Grams\n\nentity Box\n  quantity : Won\n\n"
+                                 "entity Hopper\n  load : Grams (changes)\n\nentity Machine")
+                    .edit("wallet.goethe", "  weight : Grams\n  state",
+                          "  weight : Grams\n  lines  : list of Line\n  hopper : Hopper\n  state")
+                    .add("wallet.goethe", f"\nevent Loaded(machine, line)\n  effect: {effect}\n")
+                    .edit("small.world", "machine m1: price 1500, weight 200",
+                          "hopper h1: load 0\n  machine m1: price 1500, weight 200, hopper h1")
+                    .add("small.world", "  box line: quantity 100\n")
+                    .edit("vend.goethe", "emitted  : CreditAdded, CreditCleared", "emitted  : CreditAdded, CreditCleared, Loaded")
+                    .edit("vend.goethe", row2, "| nothing | for every line in machine.lines: Loaded(line: line) |"))
+        # 효과의 line 은 사건의 인자(Line, g)다. 범위의 인스턴스 line(Box, KRW)으로 읽었다면 단위가 맞지 않는다
+        line("hopper of machine.hopper load increases by line.quantity").load()
+        errs = line("hopper of machine.hopper load increases by line.quantity as KRW").errors()
+        self.assertEqual(codes(errs), ["unit-mismatch"])
 
     def test_define_with_two_parameters_is_explored(self):
         """매개변수가 둘인 정의도 탐색이 범위의 개체를 짝지어 결과 타입의 한계를 본다."""
@@ -797,10 +790,11 @@ class Review(unittest.TestCase):
 
     def test_since_guard_needs_a_when(self):
         """효과에는 근거(since)를 적지 않는다. 효과의 근거는 그 사건을 내보내는 행의 when 이다(결정 169, C-37 라).
-        예전(C-37 나)에는 효과의 since guard 를 받고 always 행이 내보내면 since-guard 였다."""
-        for old in ("effect: machine credit decreases by machine.credit", "effect: machine credit increases by 500"):
-            with self.subTest(old):
-                errs = Files().edit("wallet.goethe", old, old + " since guard").errors()
+        예전(C-37 나)에는 효과의 since guard 를 받고 always 행이 내보내면 since-guard 였다.
+        1단계의 사부터 Vend 의 사건은 효과가 없으므로 내보내지 않는 사건 Bonus 의 효과로 본다."""
+        for eff in ("machine.credit decreases by machine.credit", "machine.credit increases by 500"):
+            with self.subTest(eff):
+                errs = bonus(eff + " since guard").errors()
                 self.assertEqual(codes(errs), ["effect-target"])
                 self.assertIn("결정 169", errs[0][1].message)
 
@@ -810,14 +804,18 @@ class Review(unittest.TestCase):
         self.assertEqual(codes(errs), ["unit-mismatch"])
 
     def test_effects_are_limited_on_the_bundle(self):
-        """한 필드에 닿는 효과는 더한 새 값 하나로 한계를 본다. 더하는 중간값에는 한계가 없다(결정 110, 135)."""
-        f = Files().add("wallet.goethe", "\nevent Big(machine)\n  effect: machine credit increases by 3000\n"
-                        "\nevent Back(machine)\n  effect: machine credit decreases by 3000\n")
+        """한 필드에 닿는 효과는 더한 새 값 하나로 한계를 본다. 더하는 중간값에는 한계가 없다(결정 110, 135).
+        1단계의 사부터 내보내는 사건의 효과는 대상 자신의 필드에 닿지 못하므로 다른 개체(쟁반)의 필드에 준다."""
+        f = Files().edit("wallet.goethe", "\nentity Machine", "\nentity Tray\n  load : Won (changes)\n\nentity Machine")
+        f.edit("wallet.goethe", "  weight : Grams", "  weight : Grams\n  tray   : Tray")
+        f.add("wallet.goethe", "\nevent Big(machine)\n  effect: tray of machine.tray load increases by 3000\n"
+              "\nevent Back(machine)\n  effect: tray of machine.tray load decreases by 3000\n")
+        f.edit("small.world", "machine m1: price 1500, weight 200", "tray t1: load 0\n  machine m1: price 1500, weight 200, tray t1")
         f.edit("vend.goethe", "emitted  : CreditAdded, CreditCleared", "emitted  : CreditAdded, CreditCleared, Big, Back")
-        for emits in ("CreditAdded, Big, Back", "Back, CreditAdded, Big"):
+        for emits in ("CreditAdded(), Big(), Back()", "Back(), CreditAdded(), Big()"):
             g = Files()
             g.texts = dict(f.texts)
-            g.edit("vend.goethe", "| Collecting | CreditAdded   |", f"| Collecting | {emits} |")
+            g.edit("vend.goethe", "| CreditAdded()   |", f"| {emits} |")
             vocab, feat, world = g.load()
             with self.subTest(emits=emits):
                 self.assertEqual(problems(vocab, feat, world), [])
@@ -973,9 +971,8 @@ class NegativeLiterals(unittest.TestCase):
         self.assertEqual(self.why("(machine.credit divided by 3 rounded down to -100) at most 1000")[0], "round-unit")
 
     def test_an_effect_amount_may_be_negative(self):
-        vocab, _, _ = Files().edit("wallet.goethe", "machine credit increases by 500",
-                                   "machine credit increases by -500").load()
-        self.assertEqual(vocab.events["CreditAdded"]["effect"]["amount"], ("num", -500))
+        vocab, _, _ = bonus("machine.credit increases by -500").load()
+        self.assertEqual(vocab.events["Bonus"]["effect"]["amount"], ("num", -500))
 
     def test_the_old_form_reads_minus_as_before(self):
         """표지가 없는 파일의 식은 지금처럼 읽는다: 'a -1' 과 'a-1' 은 뺄셈이고 '-1' 은 항이 아니다(결정 140)."""

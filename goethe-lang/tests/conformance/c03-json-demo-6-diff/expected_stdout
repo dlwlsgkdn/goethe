@@ -1,5 +1,5 @@
 {
-  "format": 3,
+  "format": 4,
   "command": "diff",
   "exit": 1,
   "summary": {
@@ -177,7 +177,7 @@
       "severity": "error",
       "label": "충돌",
       "kind": null,
-      "message": "E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  count of RefundRequested(o1) equals 1",
+      "message": "E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  (count of RefundRequested(o1)) equals 1",
       "who": null,
       "location": {
         "file": "place_order_v2.goethe",
@@ -204,7 +204,7 @@
       "params": {
         "id": "E2",
         "trace_text": "Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)",
-        "expect": "count of RefundRequested(o1) equals 1"
+        "expect": "(count of RefundRequested(o1)) equals 1"
       },
       "repairs": {
         "allowed": [
@@ -290,6 +290,7 @@
       }
     }
   ],
+  "scope_edges": 0,
   "guarantees": [
     {
       "code": "requires-lowered",
@@ -418,7 +419,7 @@
       "severity": "error",
       "label": "충돌",
       "kind": null,
-      "message": "E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  count of RefundRequested(o1) equals 1",
+      "message": "E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  (count of RefundRequested(o1)) equals 1",
       "who": null,
       "location": {
         "file": "place_order_v2.goethe",
@@ -445,7 +446,7 @@
       "params": {
         "id": "E2",
         "trace_text": "Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)",
-        "expect": "count of RefundRequested(o1) equals 1"
+        "expect": "(count of RefundRequested(o1)) equals 1"
       },
       "repairs": {
         "allowed": [

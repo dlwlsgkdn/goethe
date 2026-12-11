@@ -1,4 +1,4 @@
-feature PlaceOrder                                   uses Commerce
+feature PlaceOrder                                   uses Commerce  grammar: 2
 approved: human, 3 questions
 
 assumes
@@ -16,18 +16,18 @@ observes
   timer T1 : PaymentTimeout: only after PaymentRequested, at most 1 in total; if broken: drop, emit Alert
 
 lifecycle Order.state                     resting: Draft, Paid, Cancelled
-  | #  | in              | on                                               | when                     | next            | emits                                    |
-  | 1  | Draft           | Submit                                           | all_lines_fit(order)     | AwaitingPayment | StockReserved per line, PaymentRequested |
-  | 2  | Draft           | Submit                                           | not all_lines_fit(order) | Draft           | OrderRejected                            |
-  | 3  | Draft           | Cancel                                           | always                   | Cancelled       | nothing                                  |
+  | #  | in              | on                                               | when                             | next            | does    | emits                                                                        |
+  | 1  | Draft           | Submit                                           | all_lines_fit(order: order)      | AwaitingPayment | nothing | for every line in order.lines: StockReserved(line: line), PaymentRequested() |
+  | 2  | Draft           | Submit                                           | not all_lines_fit(order: order)  | Draft           | nothing | OrderRejected()                                                              |
+  | 3  | Draft           | Cancel                                           | any                              | Cancelled       | nothing | nothing                                                                      |
   | 4  | Draft           | PaymentApproved, PaymentDeclined, PaymentTimeout | impossible since A1, T1, I4 |
-  | 5  | AwaitingPayment | PaymentApproved                                  | always                   | Paid            | OrderConfirmed                           |
-  | 6  | AwaitingPayment | PaymentDeclined, PaymentTimeout, Cancel          | always                   | Cancelled       | StockReleased per line                   |
+  | 5  | AwaitingPayment | PaymentApproved                                  | any                              | Paid            | nothing | OrderConfirmed()                                                             |
+  | 6  | AwaitingPayment | PaymentDeclined, PaymentTimeout, Cancel          | all_lines_reserved(order: order) | Cancelled       | nothing | for every line in order.lines: StockReleased(line: line)                     |
   | 7  | AwaitingPayment | Submit                                           | ignored |
   | 8  | Paid            | Cancel                                           | handled by RefundOrder |
   | 9  | Paid            | Submit, PaymentTimeout                           | ignored |
   | 10 | Paid            | PaymentApproved, PaymentDeclined                 | impossible since A1 |
-  | 11 | Cancelled       | PaymentApproved                                  | always                   | Cancelled       | RefundRequested                          |
+  | 11 | Cancelled       | PaymentApproved                                  | any                              | Cancelled       | nothing | RefundRequested()                                                            |
   | 12 | Cancelled       | Submit, Cancel, PaymentDeclined, PaymentTimeout  | ignored |
   requires checked, tested
 
@@ -36,22 +36,22 @@ always
       given Inventory.I2
       requires checked
   I2  for every stock in stocks: stock.reserved equals
-      sum of line.quantity for line in lines of orders in AwaitingPayment, Paid
-      where line.sku equals stock.sku
+      (sum of line.quantity for line in lines of orders in AwaitingPayment, Paid
+      where line.sku equals stock.sku)
       requires checked, tested
-  I3  for every order in orders: count of PaymentRequested(order) at most 1
+  I3  for every order in orders: (count of PaymentRequested(order)) at most 1
       requires checked
-  I4  for every order in orders in Draft: count of PaymentRequested(order) equals 0
+  I4  for every order in orders in Draft: (count of PaymentRequested(order)) equals 0
       requires checked
   I5  for every order in orders in Cancelled:
-      count of RefundRequested(order) equals count of PaymentApproved(order)
+      (count of RefundRequested(order)) equals (count of PaymentApproved(order))
       requires checked, tested
   I6  for every order in orders: whenever order.state is one of Paid:
-      count of PaymentApproved(order) equals 1
+      (count of PaymentApproved(order)) equals 1
       requires checked
   I7  for every order in orders:
-      count of RefundRequested(order) at least 1 exactly when
-      order.state is one of Cancelled and count of PaymentApproved(order) at least 1
+      (count of RefundRequested(order)) at least 1 exactly when
+      ((order.state is one of Cancelled) and ((count of PaymentApproved(order)) at least 1))
       requires checked
   I8  for every stock in stocks: stock.reserved between 0 and stock.on_hand inclusive
       requires checked
@@ -60,8 +60,8 @@ within
   L1  within 35 seconds of PaymentRequested(order): order.state is one of Paid, Cancelled
       requires checked, monitored
   L2  within 35 seconds of PaymentRequested(order):
-      order.state is one of Paid, Cancelled and
-      (count of OrderConfirmed(order) at least 1 exactly when order.state is one of Paid)
+      (order.state is one of Paid, Cancelled) and
+      ((count of OrderConfirmed(order)) at least 1 exactly when order.state is one of Paid)
       requires checked, monitored
 
 policy
@@ -78,6 +78,6 @@ examples
   E1  trace: Submit(o1)
       expect: o1.state equals AwaitingPayment
   E2  trace: Submit(o1), PaymentTimeout(o1), PaymentApproved(o1)
-      expect: count of RefundRequested(o1) equals 1
+      expect: (count of RefundRequested(o1)) equals 1
   E3  trace: Submit(o1), PaymentApproved(o1)
-      expect: count of OrderConfirmed(o1) between 1 and 1 inclusive
+      expect: (count of OrderConfirmed(o1)) between 1 and 1 inclusive

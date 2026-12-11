@@ -1,0 +1,405 @@
+# -*- coding: utf-8 -*-
+"""goethe 2 1단계의 사(전환): 옛 꼴을 오류로 올리고 새 꼴의 판정을 더한 것.
+
+  cd goethe-lang
+  python3 -m unittest tests.test_c37_switch
+
+시험 자료는 tests/fixtures/c37-switch/ 이다. 기본은 어휘 counter.goethe(Counter), 기능 count_up_down.goethe(CountUpDown),
+범위 counter.world(bound Counter.value: up to 2) 이고, 시험마다 그 글을 조금 바꾼 사본을 임시 폴더에 두고 읽는다.
+출력째로 지키는 것은 적합성 사례 c37-switch-* 이다.
+
+- 옛 꼴(머리줄에 grammar: 2 가 없는 파일)은 오류다(결정 140). decimal 도 오류다(결정 146).
+- 6칸 행, when 칸의 always, 경로 없는 lifecycle 머리줄은 오류다(결정 168의 3, PR #172의 남은 질문).
+- 효과의 대상은 부록의 target 꼴이고, 그 기능의 대상 자신의 필드나 (changes) 가 아닌 필드에 주는 효과는 오류다.
+- 다른 엔티티를 가리키는 참조끼리의 equals 는 expr-kind 다.
+- 받는 사건은 어휘에 선언한다(결정 190의 check). 같은 이름을 received·resting: 에 두 번 적으면 주의다(3-1).
+- 범위의 겹친 인스턴스, 겹친 필드, 둘째 world 머리줄과 기능의 겹친 문장 번호는 오류다(3-1).
+- examples 의 trace 에 받지 않는 사건은 example-trace 다(5-1). 받는 사건의 값의 이름은 yes, no, 열거 값과 다르다(5-2).
+- 엔티티 이름은 범위의 줄 낱말과 다르다(PR #169의 넘길 것).
+- 범위의 끝에서 끊은 탐색은 bound 안에서 닿지 못한 행을 주의로 적고(결정 156의 (나)), questions 와 diff 도 끊은 곳을
+  주의로 적는다(PR #169의 넘길 것).
+- 기록 형식 2판의 로그: "v" 키가 있으면 2판이고 옛 꼴의 줄은 오류다. 목록의 항목 인자는 필드의 사전이다(S-4).
+  범위가 열지 않은 받은 값도 그 타입의 값이면 받아 대조하고 센다. 대상만 정한 출력으로 견준 줄의 다른 인자와 값을 본다.
+- 결과의 형식 4: 새 키는 늘 있다.
+"""
+import io
+import json
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+
+from tests import conformance
+
+sys.path.insert(0, conformance.PROTOTYPE)
+
+from goethe_lang import result, syntax  # noqa: E402
+from goethe_lang.errors import GoetheError  # noqa: E402
+from goethe_lang.impl import short  # noqa: E402
+from goethe_lang.ir import NV  # noqa: E402
+from goethe_lang.model import Model  # noqa: E402
+
+import goethe  # noqa: E402
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+FIX = os.path.join(HERE, "fixtures", "c37-switch")
+NAMES = {"vocab": "counter.goethe", "feature": "count_up_down.goethe", "world": "counter.world"}
+
+
+def text(name):
+    with open(os.path.join(FIX, name), encoding="utf-8") as fh:
+        return fh.read()
+
+
+class Files:
+    """시험 자료의 사본을 임시 폴더에 둔다. 바꿀 글은 (옛 글, 새 글)의 짝으로 준다."""
+
+    def __init__(self, test, **names):
+        self.dir = tempfile.mkdtemp(prefix="goethe-c37-switch-")
+        test.addCleanup(shutil.rmtree, self.dir, True)
+        names = dict(NAMES, **names)
+        self.names = names
+        self.texts = {k: text(v) for k, v in names.items()}
+
+    def edit(self, key, old, new):
+        assert old in self.texts[key], old
+        self.texts[key] = self.texts[key].replace(old, new, 1)
+        return self
+
+    def put(self, name, body):
+        with open(os.path.join(self.dir, name), "w", encoding="utf-8") as fh:
+            fh.write(body)
+        return os.path.join(self.dir, name)
+
+    def write(self):
+        for k, t in self.texts.items():
+            self.put(self.names[k], t)
+        return os.path.join(self.dir, self.names["feature"]), os.path.join(self.dir, self.names["world"])
+
+    def load(self):
+        feat, world = self.write()
+        return syntax.load(feat, world)
+
+    def errors(self):
+        try:
+            self.load()
+        except GoetheError as e:
+            return [(d.code, d.message) for d in e.diagnostics]
+        raise AssertionError("오류가 나지 않았습니다")
+
+    def run(self, *argv):
+        """goethe.run 의 결과(--json 의 사전). 명령의 인자에서 {feature}, {world} 를 사본의 경로로 바꾼다."""
+        feat, world = self.write()
+        args = [a.format(feature=feat, world=world, dir=self.dir) for a in argv]
+        with redirect_stdout(io.StringIO()):
+            return goethe.run(args)
+
+
+def codes(errs):
+    return [c for c, _ in errs]
+
+
+class OldForm(unittest.TestCase):
+    def test_old_form_feature_is_an_error(self):
+        f = Files(self).edit("feature", "uses Counter  grammar: 2", "uses Counter")
+        errs = f.errors()
+        self.assertEqual(codes(errs), ["grammar-form"])
+        self.assertIn("옛 꼴", errs[0][1])
+
+    def test_old_form_vocabulary_is_an_error(self):
+        f = Files(self).edit("vocab", "owner: human  grammar: 2", "owner: human")
+        self.assertIn("grammar-form", codes(f.errors()))
+
+    def test_decimal_is_an_error(self):
+        f = Files(self).edit("vocab", "type Number is integer, between 0 and 9 inclusive",
+                             "type Number is decimal, between 0 and 9 inclusive")
+        self.assertIn("type-limit", codes(f.errors()))
+
+
+class Rows(unittest.TestCase):
+    ROW1 = "| 1 | Active | Increment | counter.value less than 9       | Active | counter.value increases by 1 since guard | Incremented()      |"
+
+    def test_six_cell_row_is_an_error(self):
+        f = Files(self).edit("feature", self.ROW1,
+                             "| 1 | Active | Increment | counter.value less than 9 | Active | Incremented() |")
+        self.assertIn("row-form", codes(f.errors()))
+
+    def test_always_in_the_when_cell_is_an_error(self):
+        f = Files(self).edit("feature", "| 4 | Active | Decrement | not (counter.value at least 1)  |",
+                             "| 4 | Active | Decrement | always                          |")
+        errs = f.errors()
+        self.assertIn("row-form", codes(errs))
+
+    def test_lifecycle_header_without_a_path_is_an_error(self):
+        f = Files(self).edit("feature", "lifecycle Counter.state ", "lifecycle               ")
+        self.assertIn("row-form", codes(f.errors()))
+
+
+class Effects(unittest.TestCase):
+    def test_spaced_target_is_an_error(self):
+        f = Files(self).edit("vocab", "event Incremented(counter)\n",
+                             "event Incremented(counter)\n  effect: counter value increases by 1\n")
+        self.assertIn("effect-target", codes(f.errors()))
+
+    def test_effect_on_the_subjects_own_field_is_an_error(self):
+        f = Files(self).edit("vocab", "event Incremented(counter)\n",
+                             "event Incremented(counter)\n  effect: counter.value increases by 1\n")
+        errs = f.errors()
+        self.assertIn("effect-target", codes(errs))
+        self.assertTrue(any("does" in m for c, m in errs if c == "effect-target"), errs)
+
+    def test_effect_on_a_field_that_does_not_change_is_an_error(self):
+        f = Files(self).edit("vocab", "entity Counter\n",
+                             "entity Box\n  total : Number\n\nentity Counter\n")
+        f.edit("vocab", "event Incremented(counter)\n",
+               "event Incremented(counter, box)\n  effect: box.total increases by 1\n")
+        f.edit("feature", "Incremented()      |", "Incremented(box: b1) |")
+        f.edit("world", "  counter c1: value 0\n", "  box b1: total 0\n  counter c1: value 0\n")
+        errs = f.errors()
+        self.assertIn("effect-target", codes(errs))
+        self.assertTrue(any("changes" in m for c, m in errs if c == "effect-target"), errs)
+
+
+class References(unittest.TestCase):
+    def test_equals_between_references_to_different_entities_is_an_error(self):
+        f = Files(self).edit("vocab", "entity Counter\n",
+                             "entity Box\n  label : Number\n\nentity Tag\n  label : Number\n\n"
+                             "entity Counter\n  box   : Box\n  tag   : Tag\n")
+        f.edit("world", "  counter c1: value 0\n", "  box b1: label 0\n  tag t1: label 0\n  counter c1: box b1, tag t1, value 0\n")
+        f.edit("feature", "  I1  for every counter in counters: counter.value at most 9\n",
+               "  I1  for every counter in counters: not (counter.box equals counter.tag)\n")
+        errs = f.errors()
+        self.assertIn("expr-kind", codes(errs))
+
+
+class Received(unittest.TestCase):
+    def test_undeclared_received_event_is_an_error(self):
+        f = Files(self, feature="count_reset.goethe")
+        errs = f.errors()
+        self.assertEqual(codes(errs), ["received-undeclared"])
+        self.assertIn("event Reset(<대상>)", errs[0][1])
+
+    def test_declaring_it_clears_the_error(self):
+        f = Files(self, feature="count_reset.goethe").edit("vocab", "event Increment(counter)\n",
+                                                           "event Increment(counter)\nevent Reset(counter)\n")
+        f.load()
+
+    def test_names_listed_twice_are_warnings(self):
+        res = Files(self, feature="count_twice.goethe").run("check", "{feature}", "--world", "{world}", "--json")
+        self.assertEqual(res["exit"], 0)
+        warns = [d for d in res["diagnostics"] if d["code"] == "listed-twice"]
+        self.assertEqual(len(warns), 2)
+        self.assertEqual({d["location"]["section"] for d in warns} >= {"observes"}, True)
+
+
+class Duplicates(unittest.TestCase):
+    def test_twice_instance(self):
+        self.assertEqual(codes(Files(self, world="twice_instance.world").errors()), ["world-field"])
+
+    def test_twice_field(self):
+        self.assertEqual(codes(Files(self, world="twice_field.world").errors()), ["world-field"])
+
+    def test_twice_world(self):
+        errs = Files(self, world="twice_world.world").errors()
+        self.assertEqual(codes(errs), ["world-field"])
+        self.assertIn("앞의 이름 counter", errs[0][1])
+
+    def test_statement_ids_used_twice_are_an_error(self):
+        errs = Files(self, feature="count_ids.goethe").errors()
+        self.assertEqual(codes(errs), ["duplicate-statement-id"])
+
+
+class Examples(unittest.TestCase):
+    def test_trace_event_that_is_not_received_is_an_error(self):
+        errs = Files(self, feature="count_trace.goethe").errors()
+        self.assertEqual(codes(errs), ["example-trace"])
+        self.assertIn("received 에 없습니다", errs[0][1])
+
+    def test_received_trace_events_still_pass(self):
+        f = Files(self, feature="count_trace.goethe").edit("feature", "Increment(c1), Incremented(c1)",
+                                                           "Increment(c1), Increment(c1)")
+        f.edit("feature", "expect: c1.value equals 1", "expect: c1.value equals 2")
+        f.load()
+
+
+class EventValues(unittest.TestCase):
+    def check(self, name, extra=""):
+        f = Files(self).edit("vocab", "event Increment(counter)", f"event Increment(counter, {name}: Number)")
+        if extra:
+            f.edit("vocab", "entity Counter\n", extra + "entity Counter\n")
+        errs = f.errors()
+        self.assertIn("event-value", codes(errs))
+        return errs
+
+    def test_yes_and_no(self):
+        self.check("yes")
+        self.check("no")
+
+    def test_enum_value(self):
+        self.check("Active")
+
+
+class WorldWords(unittest.TestCase):
+    def test_entity_named_after_a_world_word_is_an_error(self):
+        for word in ("Values", "Bound", "World"):
+            with self.subTest(word=word):
+                f = Files(self).edit("vocab", "entity Counter\n", f"entity {word}\n  size : Number\n\nentity Counter\n")
+                self.assertIn("entity-form", codes(f.errors()))
+
+
+class ScopeEdge(unittest.TestCase):
+    def test_rows_not_reached_within_the_bound_are_noted(self):
+        res = Files(self).run("check", "{feature}", "--world", "{world}", "--json")
+        self.assertEqual(res["exit"], 0)
+        notes = [d for d in res["diagnostics"] if d["code"] == "bound-unreached"]
+        self.assertEqual([(d["severity"], str(d["location"]["row"])) for d in notes], [("warning", "2")])
+
+    def test_without_a_bound_nothing_is_noted(self):
+        f = Files(self).edit("world", "  bound Counter.value: up to 2\n", "")
+        res = f.run("check", "{feature}", "--world", "{world}", "--json")
+        self.assertFalse([d for d in res["diagnostics"] if d["code"] in ("bound-unreached", "scope-edge")])
+
+    def test_questions_note_the_cut(self):
+        res = Files(self).run("questions", "{feature}", "--world", "{world}", "--json")
+        self.assertIn("scope-edge-compare", [d["code"] for d in res["diagnostics"]])
+        self.assertGreaterEqual(res["scope_edges"], 1)
+
+    def test_diff_notes_the_cut(self):
+        f = Files(self)
+        new = f.put("new.goethe", f.texts["feature"].replace("counter.value at most 9", "counter.value at most 8"))
+        res = f.run("diff", "{feature}", new, "--world", "{world}", "--json")
+        self.assertIn("scope_edges", res)
+
+
+class Mutants(unittest.TestCase):
+    """제안 문서 17.2의 할 일 13의 남은 변이 연산자: does 의 양을 step 만큼 바꿈(amount), 반올림 방향과 larger·smaller
+    맞바꿈(value-shape)."""
+
+    def test_amount_mutants_are_made(self):
+        res = Files(self).run("questions", "{feature}", "--world", "{world}", "--json")
+        ops = [x["operator"] for x in res["excluded"]] + [x.get("operator") for x in res.get("open", [])]
+        self.assertIn("amount", ops)
+        changes = [x["change"] for x in res["excluded"] if x["operator"] == "amount"]
+        self.assertTrue(any("양 → 양 - 1" in c for c in changes), changes)
+
+
+PANTRY = {"vocab": "pantry.goethe", "feature": "pick.goethe", "world": "pantry.world"}
+
+
+class Logs(unittest.TestCase):
+    def monitor(self, f, lines):
+        log = f.put("run.jsonl", "".join(json.dumps(x, ensure_ascii=False) + "\n" for x in lines))
+        return f.run("monitor", "{feature}", log, "--world", "{world}", "--json")
+
+    @staticmethod
+    def line(seq, d, evn, **args):
+        return {"v": 2, "seq": seq, "t": 0, "dir": d, "event": evn, "args": args}
+
+    def test_old_form_lines_are_an_error(self):
+        f = Files(self, **PANTRY)
+        res = self.monitor(f, [{"t": 0, "dir": "in", "event": "Place", "order": "o1"}])
+        self.assertEqual(res["exit"], 2)
+        self.assertIn("옛 꼴", res["errors"][0]["message"])
+
+    def test_a_v_key_makes_a_v2_line(self):
+        f = Files(self, **PANTRY)
+        res = self.monitor(f, [{"v": 2, "seq": 0, "t": 0, "dir": "in", "event": "Place", "args": {"order": "o1"},
+                                "order": "o1"}])
+        self.assertEqual(res["exit"], 2)
+        self.assertIn("없는 키 order", res["errors"][0]["message"])
+
+    def test_list_items_are_dicts_of_their_fields(self):
+        f = Files(self, **PANTRY)
+        res = self.monitor(f, [self.line(1, "in", "Place", order="o1"),
+                               self.line(2, "out", "Reserved", order="o1", line={"sku": "A", "quantity": 2}),
+                               self.line(3, "out", "Reserved", order="o1", line={"sku": "B", "quantity": 1}),
+                               self.line(4, "out", "Placed", order="o1", count=3)])
+        self.assertEqual((res["exit"], res["findings"]), (0, []))
+        self.assertEqual((res["beyond_bound"], res["unopened_values"]), (0, 0))
+
+    def test_item_fields_must_match(self):
+        f = Files(self, **PANTRY)
+        res = self.monitor(f, [self.line(1, "in", "Place", order="o1"),
+                               self.line(2, "out", "Reserved", order="o1", line={"sku": "A", "quantity": "2"})])
+        self.assertEqual(res["exit"], 2)
+        self.assertIn("line.quantity", res["errors"][0]["message"])
+
+    VALUED = ("event Increment(counter)", "event Increment(counter, step: Step)")
+    STEP = "type Step is integer, between 1 and 3 inclusive\n"
+
+    def valued(self):
+        f = Files(self).edit("vocab", *self.VALUED)
+        f.edit("vocab", "type Number", self.STEP + "type Number")
+        f.edit("world", "  counter c1: value 0\n", "  values Step: 1\n  counter c1: value 0\n")
+        f.edit("feature", "| Active | counter.value increases by 1 since guard | Incremented()      |",
+               "| Active | counter.value increases by 1 since guard | Incremented()      |")
+        return f
+
+    def test_values_the_world_does_not_open_are_compared_and_counted(self):
+        f = self.valued()
+        res = self.monitor(f, [self.line(1, "in", "Increment", counter="c1", step=2),
+                               self.line(2, "out", "Incremented", counter="c1")])
+        self.assertEqual(res["exit"], 0, res["errors"])
+        self.assertEqual(res["unopened_values"], 1)
+
+    def test_values_outside_the_type_are_an_error(self):
+        f = self.valued()
+        res = self.monitor(f, [self.line(1, "in", "Increment", counter="c1", step=5)])
+        self.assertEqual(res["exit"], 2)
+        self.assertIn("타입 Step 의 값", res["errors"][0]["message"])
+
+    def alarmed(self):
+        f = Files(self).edit("vocab", "event DecrementRefused(counter)\n",
+                             "event DecrementRefused(counter)\nevent Alert(counter, box, level: Level)\n"
+                             "\nentity Box\n  label : Number\n")
+        f.edit("vocab", "type Number", "type Level is integer, between 0 and 3 inclusive\ntype Number")
+        f.edit("world", "  counter c1: value 0\n", "  box b1: label 0\n  counter c1: value 0\n")
+        f.edit("feature", "assumes\n  none\n",
+               "assumes\n  A1  Decrement: only after Increment, at most 1 in total\n"
+               "      if broken: drop, emit Alert\n      requires monitored\n")
+        f.edit("feature", "emitted  : Incremented, IncrementRefused, Decremented, DecrementRefused",
+               "emitted  : Incremented, IncrementRefused, Decremented, DecrementRefused, Alert")
+        return f
+
+    def test_subject_only_outputs_check_the_other_arguments(self):
+        # 깨진 가정은 발견(종료 코드 1)이고, 경보는 대상만 정한 출력이라 (Alert, c1)로 견준다. 다른 인자가 범위에 없거나
+        # 값이 타입 밖이면 log-syntax(종료 코드 2)다
+        for box, level, code in (("b1", 2, 1), ("b9", 2, 2), ("b1", 7, 2)):
+            with self.subTest(box=box, level=level):
+                f = self.alarmed()
+                res = self.monitor(f, [self.line(1, "in", "Decrement", counter="c1"),
+                                       self.line(2, "out", "Alert", counter="c1", box=box, level=level)])
+                self.assertEqual(res["exit"], code, res.get("errors"))
+                if code == 1:
+                    self.assertEqual([d["code"] for d in res["findings"]], ["assumption-broken"])
+
+
+class Implementations(unittest.TestCase):
+    def test_item_events_compare_in_the_positional_form(self):
+        f = Files(self, **PANTRY)
+        vocab, feat, world = f.load()
+        model = Model(vocab, feat, world)
+        self.assertEqual(short(model, ("Reserved", "o1", "A", 2)), ("Reserved", "o1"))
+        self.assertIsNone(short(model, ("Reserved", "o1", "A")))
+        self.assertIsNone(short(model, ("Reserved", "o1", "A", "2")))
+        self.assertEqual(short(model, ("Placed", "o1", NV("count", 3))), ("Placed", "o1"))
+        self.assertIsNone(short(model, ("Placed", "o1", NV("count", 10))))     # Qty 0~9 밖
+
+
+class Format(unittest.TestCase):
+    def test_format_is_4(self):
+        self.assertEqual(result.FORMAT, 4)
+
+    def test_new_keys_are_always_present(self):
+        f = Files(self, **PANTRY)
+        res = f.run("monitor", "{feature}", os.path.join(FIX, "pick_ok.jsonl"), "--world", "{world}", "--json")
+        self.assertIn("beyond_bound", res)
+        self.assertIn("unopened_values", res)
+        aud = Files(self).run("audit", "{feature}", "--world", "{world}", "--json")
+        self.assertIn("log_edges", aud["reliance"])
+
+
+if __name__ == "__main__":
+    unittest.main()

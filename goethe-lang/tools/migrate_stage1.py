@@ -69,6 +69,7 @@ at most, 0 이 아닌 at least, 1 이 아닌 step, between, one of. 타입의 �
 Python 3.9 표준 라이브러리만 쓴다.
 """
 import argparse
+import contextlib
 import copy
 import difflib
 import json
@@ -1668,7 +1669,7 @@ def compare_closure(fp, new, outputs, rep):
             rep.caution(src, loc.get("line"), why)
 
 
-def monitor_once(tmp, feature, world, log):
+def monitor_once(tmp, feature, world, log, old=False):
     """임시 폴더의 기능과 로그로 로그 감시를 돌린다. 장부는 그 임시 폴더에 남는다. 감시가 오류로 끝내지 못하고 예외로
     멈추면(옛 꼴의 기한 검사에서 뺄셈이 음수가 되는 따위) 로그의 줄이 아닌 곳에서 멈춘 것으로 돌려준다. 범위 하나의 감시가
     멈췄다고 묶음 전체를 잃지 않으려는 것이다."""
@@ -1676,7 +1677,9 @@ def monitor_once(tmp, feature, world, log):
                            world=os.path.join(tmp, os.path.basename(world)) if world else None,
                            log=os.path.join(tmp, os.path.basename(log)))
     try:
-        return monitor.run_monitor(args)
+        # 옛 꼴은 명령에서 오류이므로(결정 140) 옮기기 전의 감시만 옛 꼴을 읽는 길에서 돌린다
+        with syntax.reading_old_form() if old else contextlib.nullcontext():
+            return monitor.run_monitor(args)
     except Exception as e:      # noqa: BLE001 - 검사기의 내부 오류도 그 범위의 결과로 적는다
         return {"exit": 2, "errors": [{"code": "internal-error", "location": {},
                                        "message": f"로그 감시가 끝까지 돌지 못하고 멈춤({type(e).__name__}: {e})"}]}
@@ -1775,7 +1778,7 @@ def compare_log(lp, fp, world, outputs, vtexts, files, old_nos):
             if not p.endswith(".approval"):
                 shutil.copyfile(p, os.path.join(old_tmp, os.path.basename(p)))
         new = monitor_once(new_tmp, fp, world, lp)
-        old = monitor_once(old_tmp, fp, world, lp)
+        old = monitor_once(old_tmp, fp, world, lp, old=True)
         errs = [diag_line(d) for d in new.get("errors") or []]
         if new["exit"] != 2:
             if old["exit"] == 2:
@@ -1798,7 +1801,7 @@ def compare_log(lp, fp, world, outputs, vtexts, files, old_nos):
             head = [line for no, line in enumerate(read_text(lp).split("\n"), 1) if no <= sn_old]
             with open(os.path.join(old_tmp, os.path.basename(lp)), "w", encoding="utf-8") as fh:
                 fh.write("\n".join(head + ["x"]) + "\n")
-            if log_stop(monitor_once(old_tmp, fp, world, lp)) == sn_old + 1:
+            if log_stop(monitor_once(old_tmp, fp, world, lp, old=True)) == sn_old + 1:
                 return ("new", f"옛 꼴의 로그 감시는 {sn_old}번째 줄까지를 읽고 그 뒤에 로그의 줄이 아닌 곳에서 멈춤: "
                                f"{olds}", errs, [])
             return ("both", f"옛 꼴의 로그 감시도 로그의 줄이 아닌 곳에서 멈춰(새 꼴이 멈춘 줄인 {sn_old}번째 줄을 다 읽기 전에 멈춤) "
@@ -1816,7 +1819,7 @@ def compare_log(lp, fp, world, outputs, vtexts, files, old_nos):
             with open(os.path.join(tmp, os.path.basename(lp)), "w", encoding="utf-8") as fh:
                 fh.write("\n".join(lines) + "\n")
         new_h = monitor_once(new_tmp, fp, world, lp)
-        old_h = monitor_once(old_tmp, fp, world, lp)
+        old_h = monitor_once(old_tmp, fp, world, lp, old=True)
         if new_h["exit"] == 2 and old_h["exit"] != 2:
             return ("new", f"옛 꼴의 로그 감시는 {so}번째 줄의 앞까지를 읽는데 새 꼴은 읽지 못함",
                     [diag_line(d) for d in new_h.get("errors") or []], [])

@@ -1,0 +1,4 @@
+{"v": 2, "seq": 1, "t": 0, "dir": "in", "event": "Place", "args": {"order": "o1"}}
+{"v": 2, "seq": 2, "t": 0, "dir": "out", "event": "Reserved", "args": {"order": "o1", "line": {"sku": "A", "quantity": 1}}}
+{"v": 2, "seq": 3, "t": 0, "dir": "out", "event": "Reserved", "args": {"order": "o1", "line": {"sku": "B", "quantity": 1}}}
+{"v": 2, "seq": 4, "t": 0, "dir": "out", "event": "Placed", "args": {"order": "o1", "count": 3}}

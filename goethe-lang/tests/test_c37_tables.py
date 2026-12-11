@@ -8,7 +8,7 @@
 한 행의 식은 모두 이전 값을 읽는다는 규칙, 같은 필드를 한 행에서 두 번 갱신하면 오류, for every 안의 합산(결정 114),
 내보냄의 값과 for every, 이름의 묶음(결정 113), 상태 없는 feature 의 reactions 표(결정 102). 그리고 소유자가
 2026-12-06에 정한 when 칸의 any(결정 168)와 효과의 근거(결정 169).
-새 꼴은 머리줄에 'grammar: 2' 를 단 파일에서만 받고, 6칸 행과 표지가 없는 파일은 지금 그대로 읽는다(결정 140).
+새 꼴은 머리줄에 'grammar: 2' 를 단 파일에서만 받는다. 표지가 없는 파일과 6칸 행은 1단계의 사부터 오류다(결정 140).
 시험 자료는 tests/fixtures/c37/ 의 vending.goethe·vend_table.goethe(8절의 자판기), counter.goethe·count_table.goethe
 (13절의 카운터), light.goethe·cycle_table.goethe(13절의 신호등), tally.goethe·tally_table.goethe(reactions 표),
 pantry.goethe·pick_table.goethe(for every)다. 출력째로 지키는 것은 적합성 사례 c37-table-* 이다.
@@ -40,7 +40,8 @@ SETS = {
     "tally": ("tally.goethe", "tally_table.goethe", "tally.world"),
     "pantry": ("pantry.goethe", "pick_table.goethe", "pantry.world"),
     "basis": ("vending.goethe", "basis_rows.goethe", "vending.world"),
-    "till": ("shop.goethe", "till.goethe", "shop.world"),       # 다의 6칸 행(옛 꼴의 판정을 지킴)
+    "till": ("shop.goethe", "till.goethe", "shop.world"),       # 다의 6칸 행이었다. 1단계의 사에서 7칸으로 옮김
+    "step": ("shop_step.goethe", "till_step.goethe", "shop_step.world"),    # 서랍(Drawer)에 주는 효과(1단계의 사)
 }
 
 
@@ -118,10 +119,10 @@ class NewRowsAreRead(unittest.TestCase):
                 self.assertEqual(Files(which).problems(), [])
 
     def test_old_form_keeps_rejecting_seven_cells(self):
-        """표지가 없는 파일의 7칸 행은 지금처럼 칸 수의 오류다(결정 140)."""
+        """표지가 없는 파일은 1단계의 사부터 행을 읽기 전에 머리줄의 오류다(결정 140). 예전에는 7칸 행이 칸 수의 오류였다."""
         f = Files().edit("vocab", "owner: human  grammar: 2", "owner: human")
         f.edit("feature", "uses Vending  grammar: 2", "uses Vending")
-        self.assertIn("cell-count", codes(f.errors()))
+        self.assertEqual(codes(f.errors()), ["grammar-form"])
 
     def test_always_is_not_the_unconditional_word_of_new_rows(self):
         """새 꼴의 행에서 조건이 없으면 any 다(결정 168). always 는 문장의 낱말이다."""
@@ -178,11 +179,13 @@ class Updates(unittest.TestCase):
         self.assertEqual(codes(errs), ["row-form"])
 
     def test_does_and_an_effect_do_not_share_a_field(self):
-        """한 전이에서 같은 필드를 does 와 내보낸 사건의 효과가 함께 바꾸면 오류다(결정 135의 3)."""
-        f = Files().edit("vocab", "event Vended(machine)", "event Vended(machine)\n  effect: machine credit decreases by 0")
+        """한 전이에서 같은 필드를 does 와 내보낸 사건의 효과가 함께 바꾸면 오류다(결정 135의 3). 1단계의 사부터 내보내는
+        사건이 대상 자신의 필드에 주는 효과는 그 자체로 오류라(effect-target own) 예전의 row-update 보다 먼저 막힌다."""
+        f = Files().edit("vocab", "event Vended(machine)", "event Vended(machine)\n  effect: machine.credit decreases by 0")
         errs = f.errors()
-        self.assertEqual(codes(errs), ["row-update"])
-        self.assertIn("Vended", reason(errs))
+        self.assertEqual(codes(errs), ["effect-target"])
+        self.assertIn("Vended", errs[0][1].message)
+        self.assertIn("does", errs[0][1].message)
 
     def test_for_every_sums_the_updates(self):
         vocab, feat, world = Files("pantry").load()
@@ -427,9 +430,10 @@ class Reactions(unittest.TestCase):
         self.assertEqual([p["code"] for p in closure(feat, vocab)], ["guard-pair"])
 
     def test_old_form_has_no_reactions(self):
+        # 1단계의 사부터 표지가 없는 파일은 절을 읽기 전에 머리줄의 오류다. 예전에는 reactions 가 unknown-section 이었다
         f = Files("tally").edit("vocab", "owner: human  grammar: 2", "owner: human")
         f.edit("feature", "uses Tally  grammar: 2", "uses Tally")
-        self.assertIn("unknown-section", codes(f.errors()))
+        self.assertEqual(codes(f.errors()), ["grammar-form"])
 
 
 class SecondReview(unittest.TestCase):
@@ -439,7 +443,7 @@ class SecondReview(unittest.TestCase):
         """새 꼴의 표에서 효과의 인자는 이름이 가리키는 엔티티다. 예전에는 차례로 묶어 'Noted(stock)' 의 stock 이
         대상(Order)이 되어 탐색이 KeyError 로 멈추거나 effect-target 오류가 났다."""
         f = Files("pantry").edit("vocab", "event Placed(order, count: Qty)",
-                                 "event Placed(order, count: Qty)\nevent Noted(stock)\n  effect: stock reserved increases by 1")
+                                 "event Placed(order, count: Qty)\nevent Noted(stock)\n  effect: stock.reserved increases by 1")
         f.edit("feature", "for every line in order.lines: Reserved(line: line)",
                "for every line in order.lines: Noted(stock: stock of line.sku)")
         f.edit("feature", "emitted  : Reserved, Placed", "emitted  : Noted, Placed")
@@ -482,25 +486,15 @@ class SecondReview(unittest.TestCase):
         errs = Files("till").edit("feature", "E1  trace: Insert(m1), Insert(m1)", "E1  trace: Insert(m1, ), Insert(m1)").errors()
         self.assertEqual(codes(errs), ["example-trace"])
 
-    def test_old_rows_are_told_the_form_they_accept(self):
-        """6칸 행의 기능에서 읽지 못한 항목은 그 기능이 받는 꼴(값이 없는 꼴)을 알린다. 값을 싣는 꼴을 권하지 않는다."""
-        errs = Files("till").edit("feature", "E1  trace: Insert(m1), Insert(m1)", "E1  trace: Insert m1, Insert(m1)").errors()
-        self.assertEqual(codes(errs), ["example-trace"])
-        self.assertIn("7칸 행의 표와 reactions 표에서만", reason(errs))
-
     def test_the_scenario_shows_fields_changed_by_an_effect(self):
-        """행별 시나리오는 내보낸 사건의 어휘 효과가 바꾼 대상 자신의 필드도 적는다(8절의 "바뀐 필드마다").
-        예전에는 does 가 바꾼 필드만 적어 credit 이 0 → 500 으로 바뀌어도 보이지 않았다."""
-        f = Files("till").edit("feature", "| when                                            | next       | emits         |",
-                               "| when                                            | next       | does    | emits           |")
-        f.edit("feature", "| Collecting | CreditAdded   |", "| Collecting | nothing | CreditAdded()   |")
-        f.edit("feature", "| Collecting | nothing       |", "| Collecting | nothing | nothing         |")
-        f.edit("feature", "| always                                          | Idle       | CreditCleared |",
-               "| any                                             | Idle       | nothing | CreditCleared() |")
-        vocab, feat, world = f.load()
+        """행별 시나리오는 내보낸 사건의 어휘 효과가 바꾼 필드도 적는다(8절의 "바뀐 필드마다").
+        예전에는 does 가 바꾼 필드만 적어 credit 이 0 → 500 으로 바뀌어도 보이지 않았다. 1단계의 사부터 내보내는 사건의
+        효과는 대상 자신의 필드에 닿지 못하므로(effect-target own), 서랍 d1 에 주는 효과로 본다(shop_step, till_step)."""
+        vocab, feat, world = Files("step").load()
         m = Model(vocab, feat, world)
         tr, pre, r, o = explore(m)["reached"]["1"]
-        self.assertEqual(describe(m, pre, r, o), "m1: Idle → Collecting, credit 0 → 500, emits CreditAdded(m1)  (lifecycle #1)")
+        self.assertEqual(describe(m, pre, r, o),
+                         "m1: Idle → Collecting, credit 0 → 500, d1.total 0 → 500, emits CreditAdded(m1)  (lifecycle #1)")
 
     def test_diff_reports_an_old_example_without_a_value_the_new_table_reads(self):
         """이전 예시가 새 표가 읽는 받은 사건의 값을 싣지 않으면 diff 는 그 예시의 충돌로 알린다. 예전에는 새 표의 '알 수 없는

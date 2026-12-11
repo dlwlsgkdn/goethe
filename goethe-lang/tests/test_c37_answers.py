@@ -4,8 +4,8 @@
   cd goethe-lang
   python3 -m unittest tests.test_c37_answers
 
-PR #172 의 남은 질문 가운데 문법·의미의 선택 일곱이다. 모두 새 꼴(grammar: 2)에서만 바뀌고, 옛 꼴의 판정과 기존 진술의
-질문 수는 그대로다.
+PR #172 의 남은 질문 가운데 문법·의미의 선택 일곱이다. 모두 새 꼴(grammar: 2)에서만 바뀐다. 옛 꼴은 1단계의 사부터
+오류라(결정 140) 옛 꼴의 판정과 질문 수가 그대로인지 보던 시험은 거두었다.
   171  questions 가 표의 행(when, does, emits)과 어휘의 효과의 as 도 변이로 만든다
   172  questions 가 does 의 갱신 하나를 지우는 변이와 increases by·decreases by 를 맞바꾸는 변이를 만든다
   173  담는 자리의 값은 그 타입의 값이다(step 의 눈금, one of). 구간 산술이 step 의 배수를 따진다
@@ -16,10 +16,7 @@ PR #172 의 남은 질문 가운데 문법·의미의 선택 일곱이다. 모�
 출력째로 지키는 것은 적합성 사례 c37-questions-as-table, c37-table-questions-does, c37-store-member, c37-world-member,
 c37-enum-types, c37-table-one-of-numbers, c37-one-of-errors, c37-table-named-state, c37-table-becomes-* 이다.
 """
-import os
-import shutil
 import sys
-import tempfile
 import unittest
 
 from tests import conformance
@@ -28,10 +25,8 @@ from tests.test_c37_tables import SETS, Files, cli, codes, reason, text
 sys.path.insert(0, conformance.PROTOTYPE)
 
 from goethe_lang.closure import closure  # noqa: E402
-from goethe_lang.errors import GoetheError  # noqa: E402
 from goethe_lang.evidence import spread  # noqa: E402
 from goethe_lang.explore import explore, exploration_problems  # noqa: E402
-from goethe_lang.lint import load  # noqa: E402
 from goethe_lang.model import Model, safe_step  # noqa: E402
 from goethe_lang.questions import as_sites, mutants, mutants_with_operator  # noqa: E402
 
@@ -57,24 +52,14 @@ def ops(f, op):
     return [(t, c) for t, c, _, _, o, _ in mutants_with_operator(vocab, feat) if o == op]
 
 
-def prototype_copy(*names):
-    """prototype/ 의 옛 꼴 파일들을 임시 폴더에 복사한다(장부가 저장소에 쓰이지 않게)."""
-    d = tempfile.mkdtemp(prefix="goethe-c37-answers-")
-    for fn in names:
-        shutil.copy(os.path.join(conformance.PROTOTYPE, fn), d)
-    return d
-
-
-def old_form_mutants(feature, *names):
-    d = prototype_copy(feature, *names)
-    cwd = os.getcwd()
-    try:
-        os.chdir(d)
-        vocab, feat, _, _ = load(feature, None)
-        return mutants_with_operator(vocab, feat)
-    finally:
-        os.chdir(cwd)
-        shutil.rmtree(d, True)
+def grid_tray(f, field, effect, start):
+    """grid 의 Bonus 가 기계가 아닌 쟁반(Tray t1)의 필드 field 에 효과 effect 를 주게 한다. 1단계의 사부터 기능이
+    내보내는 사건이 대상(Machine) 자신의 필드에 주는 효과는 오류이므로(effect-target own), Bonus 를 내보내는 시험은
+    다른 엔티티의 필드에 준다. start 는 t1 의 줄에 적을 처음 값이다."""
+    return (f.edit("vocab", "entity Machine", f"entity Tray\n  {field}\n\nentity Machine")
+            .edit("vocab", "  credit : Won (changes)", "  credit : Won (changes)\n  tray   : Tray")
+            .edit("vocab", "  effect: machine.credit increases by 50", f"  effect: {effect}")
+            .edit("world", "machine m1: credit 0", f"tray t1: {start}\n  machine m1: credit 0, tray t1"))
 
 
 class AsMutants(unittest.TestCase):
@@ -118,16 +103,19 @@ class AsMutants(unittest.TestCase):
         self.assertNotEqual(vended["args"][0]["expr"], feat.rows[1]["sends"][0]["args"][0]["expr"])
 
     def test_effect_as_makes_mutants(self):
-        """어휘의 효과의 as 도 변이다. till 의 효과는 credit(Won, step 100)에 담으므로 상수를 step 만큼 바꾼다(결정 187).
-        1 만큼 바꾸면(501, 499) 결정 173 의 소속 검사가 늘 기각했지만, 이제 두 변이는 examples(E1)가 답한다."""
-        f = Files("till").edit("vocab", "effect: machine credit increases by 500",
-                               "effect: machine credit increases by 500 as KRW")
-        self.assertEqual(ops(f, "as"), [("사건 CreditAdded 의 효과 의 'as KRW'", "500 → 600"),
-                                        ("사건 CreditAdded 의 효과 의 'as KRW'", "500 → 400")])
+        """어휘의 효과의 as 도 변이다. 효과는 Won(step 100)에 담으므로 상수를 step 만큼 바꾼다(결정 187). 1 만큼 바꾸면
+        (501, 499) 결정 173 의 소속 검사가 늘 기각했다. 1단계의 사부터 내보내는 사건의 효과는 대상 자신의 필드(credit)에
+        닿지 못하므로 서랍의 total 에 주는 shop_step, till_step 으로 본다. 예시는 서랍을 읽지 않으므로(examples 의 expect
+        는 대상의 필드만 읽음) 두 변이는 예전처럼 E1 이 답하지 않고 사람에게 묻는 질문이 된다(c37-questions-as-step)."""
+        f = Files("step")
+        self.assertEqual([x for x in ops(f, "as") if x[0].startswith("사건")],
+                         [("사건 CreditAdded 의 효과 의 'as KRW'", "500 → 600"),
+                          ("사건 CreditAdded 의 효과 의 'as KRW'", "500 → 400")])
         code, out = cli({"shop.goethe": f.texts["vocab"], "till.goethe": f.texts["feature"],
                          "shop.world": f.texts["world"]}, "questions", "till.goethe", "--world", "shop.world")
-        self.assertIn("사건 CreditAdded 의 효과 의 'as KRW': 500 → 600  ⇒  E1", out)
-        self.assertIn("사건 CreditAdded 의 효과 의 'as KRW': 500 → 400  ⇒  E1", out)
+        self.assertEqual(out.count("대상: 사건 CreditAdded 의 효과 의 'as KRW'"), 2, out)
+        self.assertIn("d1.total 0 → 600, emits CreditAdded(m1)  (lifecycle #1)      (500 → 600)", out)
+        self.assertIn("d1.total 0 → 400, emits CreditAdded(m1)  (lifecycle #1)      (500 → 400)", out)
         self.assertNotIn("변이를 만들지 않음", out)
 
     def test_the_count_matches_the_heading(self):
@@ -179,12 +167,6 @@ class DoesMutants(unittest.TestCase):
         self.assertIn("lifecycle #1 의 does machine.lit", targets)
         self.assertIn("lifecycle #2 의 does machine.lamp", targets)
         self.assertNotIn("machine.lit", " ".join(t for t, _ in ops(Files("word"), "sign")))
-
-    def test_old_form_makes_no_does_mutants(self):
-        """옛 꼴에는 does 가 없어 변이 연산자와 수가 그대로다(place_order 35개, 결정 140)."""
-        ms = old_form_mutants("place_order.goethe", "commerce.goethe", "small.world")
-        self.assertEqual(len(ms), 35)
-        self.assertFalse({"update", "sign", "as"} & {m[4] for m in ms})
 
 
 class DoesMutantSpots(unittest.TestCase):
@@ -313,9 +295,8 @@ class StoreMembers(unittest.TestCase):
         필드에 늘 0 인 양을 더하면 값의 모임을 세어 타입으로 확인된다(결정 178). 양의 모임을 세지 못하면(나누기는 세지
         않음) 지금처럼 effect-any-member 다(그 밖은 effect-any 가 먼저 남)."""
         def bonus(amount):
-            f = (Files("grid").edit("vocab", "  credit : Won (changes)", "  credit : Won (changes)\n  coins  : Coin (changes)")
-                 .edit("vocab", "effect: machine credit increases by 50", f"effect: machine coins increases by {amount}")
-                 .edit("world", "machine m1: credit 0", "machine m1: credit 0, coins 100")
+            f = (grid_tray(Files("grid"), "coins : Coin (changes)", f"tray of machine.tray coins increases by {amount}",
+                           "coins 100")
                  .edit("feature", "emitted  : Returned, Paid", "emitted  : Returned, Paid, Bonus")
                  .edit("feature", "| machine.credit becomes 0                     | Returned(coin: 200) |",
                        "| machine.credit becomes 0                     | Bonus()             |"))
@@ -327,15 +308,14 @@ class StoreMembers(unittest.TestCase):
                       "1000)이 아닐 수 있습니다", basis[0])
 
     def test_effects_are_checked_like_limits(self):
-        """효과가 바꾼 필드도 담는 자리다. 조건 있는 행이 내보낸 효과(새 꼴의 행)와 6칸 행의 효과 모두 탐색이 본다."""
-        f = (Files("grid").edit("feature", "emitted  : Returned, Paid", "emitted  : Returned, Paid, Bonus")
+        """효과가 바꾼 필드도 담는 자리다. 조건 있는 행이 내보낸 효과를 탐색이 본다. 1단계의 사부터 효과는 다른
+        엔티티(쟁반 t1)의 필드에 준다. 예전에 함께 보던 6칸 행의 효과는 6칸 행이 오류가 되어 거두었다."""
+        f = (grid_tray(Files("grid"), "load : Won (changes)", "tray of machine.tray load increases by 50", "load 0")
+             .edit("feature", "emitted  : Returned, Paid", "emitted  : Returned, Paid, Bonus")
              .edit("feature", "| machine.credit becomes 150                   | Paid(amount: 150) |",
                    "| nothing                                      | Bonus()           |"))
         reached = [m for c, m in messages(f) if c == "negative-reached"]
-        self.assertTrue(any("Machine(m1).credit 의 값" in m and "Won 의 값이 아닙니다" in m for m in reached), reached)
-        six = Files("till").edit("vocab", "effect: machine credit increases by 500", "effect: machine credit increases by 50")
-        reached = [m for c, m in messages(six) if c == "negative-reached"]
-        self.assertTrue(any("Machine(m1).credit 의 값 50 이(가) Won 의 값이 아닙니다" in m for m in reached), reached)
+        self.assertTrue(any("Tray(t1).load 의 값 50 이(가) Won 의 값이 아닙니다" in m for m in reached), reached)
 
     def test_instance_lines_are_members(self):
         errs = Files("grid", world="grid_off.world").errors()
@@ -370,20 +350,6 @@ class StoreMembers(unittest.TestCase):
         self.assertEqual(codes(errs), ["world-field"])
         self.assertIn("필드 quantity 의 값 20 이(가) Qty 의 한계 0~9 밖입니다", reason(errs))
         step().edit("world", "A x 2, B x 1", "A x 2, B x 4").load()
-
-    def test_old_form_items_are_unchecked(self):
-        d = prototype_copy("place_order.goethe", "commerce.goethe", "small.world")
-        cwd = os.getcwd()
-        try:
-            os.chdir(d)
-            with open("small.world", encoding="utf-8") as fh:
-                w = fh.read()
-            with open("small.world", "w", encoding="utf-8") as fh:
-                fh.write(w.replace("order o1: checkout k1, A x 2, B x 1", "order o1: checkout k1, A x 2, B x 99"))
-            load("place_order.goethe", None)
-        finally:
-            os.chdir(cwd)
-            shutil.rmtree(d, True)
 
 
 class EnumTypes(unittest.TestCase):
@@ -463,27 +429,6 @@ class EnumTypes(unittest.TestCase):
                 self.assertIn(f"{value} 은(는) 사건 Paid 의 값 kind(Kind)이 될 수 없습니다", reason(errs))
         self.assertEqual(codes(paid("Card")), ["expr-kind"] * 4)
 
-    def test_old_form_is_unchanged(self):
-        """옛 꼴은 다른 엔티티의 열거 값과 견주어도 지금처럼 받는다(결정 140)."""
-        d = prototype_copy("place_order.goethe", "commerce.goethe", "small.world")
-        try:
-            path = os.path.join(d, "place_order.goethe")
-            with open(path, encoding="utf-8") as fh:
-                t = fh.read()
-            assert "always\n" in t
-            t = t.replace("always\n", "always\n  I9  for every order in orders: not (order.state equals Refunded)\n"
-                                      "      requires checked\n", 1)
-            with open(path, "w", encoding="utf-8") as fh:
-                fh.write(t)
-            cwd = os.getcwd()
-            os.chdir(d)
-            try:
-                load("place_order.goethe", None)
-            finally:
-                os.chdir(cwd)
-        finally:
-            shutil.rmtree(d, True)
-
 
 class OneOfNumbers(unittest.TestCase):
     """결정 175: is one of 의 왼쪽이 수이면 정수 리터럴의 목록을 받는다. 리터럴은 왼쪽의 단위를 받는다(결정 131)."""
@@ -522,28 +467,6 @@ class OneOfNumbers(unittest.TestCase):
         self.guard("coin is one of 100, 500").load()
         Files("tally").edit("feature", "| (tally.total + amount) at most 3        |",
                             "| amount is one of 1                      |").load()
-
-    def test_old_form_still_needs_names(self):
-        """옛 꼴의 is one of 는 지금처럼 이름만 받는다(결정 140)."""
-        d = prototype_copy("place_order.goethe", "commerce.goethe", "small.world")
-        try:
-            path = os.path.join(d, "place_order.goethe")
-            with open(path, encoding="utf-8") as fh:
-                t = fh.read()
-            t = t.replace("always\n", "always\n  I9  for every order in orders: order.state is one of 1, 2\n"
-                                      "      requires checked\n", 1)
-            with open(path, "w", encoding="utf-8") as fh:
-                fh.write(t)
-            cwd = os.getcwd()
-            os.chdir(d)
-            try:
-                with self.assertRaises(GoetheError) as cm:
-                    load("place_order.goethe", None)
-            finally:
-                os.chdir(cwd)
-            self.assertEqual([x.params.get("why") for x in cm.exception.diagnostics], ["need-name"])
-        finally:
-            shutil.rmtree(d, True)
 
 
 class NamedLifecycleField(unittest.TestCase):
@@ -598,7 +521,8 @@ class NamedLifecycleField(unittest.TestCase):
         self.assertIn("no-lifecycle-field", codes(f.errors()))
 
     def test_old_form_keeps_unknown_subject(self):
-        """옛 꼴은 type 줄을 버리므로 이름 붙은 열거 필드는 지금처럼 생애 주기의 대상이 아니다(결정 140)."""
+        """표지가 없는 옛 꼴은 1단계의 사부터 오류다(결정 140). 예전에는 옛 꼴이 type 줄을 버려 이름 붙은 열거 필드가
+        생애 주기의 대상이 아니었다(lifecycle 의 대상이 어휘에 없음)."""
         files = {
             "v.goethe": "vocabulary Box\n\ntype Phase is one of Idle, Busy\n\nentity Machine\n  state : Phase\n\n"
                         "event Go(machine)\n",
@@ -612,7 +536,8 @@ class NamedLifecycleField(unittest.TestCase):
         }
         code, out = cli(files, "check", "f.goethe", "--world", "w.world")
         self.assertEqual(code, 2, out)
-        self.assertIn("lifecycle 의 대상 Machine.state 이(가) 어휘에 없습니다", out)
+        self.assertIn("기능 F 의 머리줄에 꼴의 표지 grammar: 2 가 없습니다", out)
+        self.assertIn("옛 꼴은 더는 받지 않습니다", out)
 
 
 class WordBecomes(unittest.TestCase):
@@ -671,24 +596,13 @@ class WordBecomes(unittest.TestCase):
 
     def test_instances_do_not_share_value_names(self):
         """식의 맨 이름은 인스턴스를 먼저 가리키므로(model.ev), 새 꼴의 범위는 열거 값이나 yes, no 와 같은 이름의 인스턴스를
-        받지 않는다. 받으면 machine.lamp becomes Lit 이 인스턴스를 담는다. 옛 꼴은 그대로 받는다."""
+        받지 않는다. 받으면 machine.lamp becomes Lit 이 인스턴스를 담는다. 옛 꼴을 그대로 받던 시험은 옛 꼴이 오류가 되어
+        거두었다(1단계의 사)."""
         for name in ("Lit", "Fast", "Collecting", "yes"):
             with self.subTest(name):
                 errs = Files("word").edit("world", "machine m1:", f"machine {name}:").errors()
                 self.assertEqual(codes(errs), ["world-field"])
                 self.assertIn(f"인스턴스 이름 {name} 이(가) 열거 값이나 예·아니오 값의 이름과 같습니다", reason(errs))
-        d = prototype_copy("place_order.goethe", "commerce.goethe", "small.world")
-        cwd = os.getcwd()
-        try:
-            os.chdir(d)
-            with open("small.world", encoding="utf-8") as fh:
-                w = fh.read()
-            with open("small.world", "w", encoding="utf-8") as fh:
-                fh.write(w.replace("o1", "Paid"))
-            load("place_order.goethe", None)
-        finally:
-            os.chdir(cwd)
-            shutil.rmtree(d, True)
 
     def test_other_kinds_are_still_refused(self):
         f = (Files("word").edit("vocab", "  mode   : one of Slow, Fast (changes)",

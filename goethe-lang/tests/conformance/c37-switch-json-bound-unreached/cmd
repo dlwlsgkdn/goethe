@@ -1,0 +1,2 @@
+# C-37 사: 범위의 끝에서 끊은 탐색에서 bound 안에서 닿지 못한 행의 주의(결정 156의 (나))
+check w/count_up_down.goethe --world w/counter.world --json

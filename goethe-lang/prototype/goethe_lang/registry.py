@@ -152,7 +152,7 @@ forbidden("edit-human-files", "사람이 문장마다 확정하지 않은 글로
 guide("empty-cell", "`빈칸: 상태 S 에서 사건 E`", "표에 행이 없다.",
       ["행을 추가한다.", "동작을 요청에서 알 수 없으면 질문에 올린다."],
       ["fill-unknown-cell"], "conditional")
-guide("guard", "`조건 확인 필요`, `조건이 정확히 하나만 성립해야`", "같은 칸의 조건이 겹치거나 빈다.",
+guide("guard", "`조건 확인 필요`, `조건이 정확히 하나만 성립해야`", "같은 칸(상태와 사건의 짝)의 조건이 겹치거나 빈다.",
       ["조건을 `G`와 `not G`의 짝으로 고친다."], ["fill-unknown-cell"])
 guide("impossible", "`impossible 이라고 했지만 도달할 수 있습니다`", "불가능하다는 주장이 틀렸다.",
       ["함께 나온 시나리오를 보고 실제 동작을 행으로 쓴다."], ["fill-unknown-cell"])
@@ -164,7 +164,7 @@ guide("vacuous", "`공허함: 이 행에 도달하는 시나리오가 없습니�
       ["edit-human-files"], "conditional")
 guide("timer", "`타이머가 걸려 있지 않습니다`", "머물 수 없는 상태에서 빠져나갈 길이 없다.",
       ["타이머와 그 사건의 행을 확인한다."], ["move-out"])
-guide("negative", "`뺄셈 결과가 음수`, `… 의 한계 … 밖입니다`, `0 으로 나눕니다`", "정의나 효과가 잘 정의되지 않는다.",
+guide("negative", "`뺄셈 결과가 음수`, `… 의 한계 … 밖입니다`, `0 으로 나눕니다`", "어휘의 `define`이나 효과, 행의 식의 값이 정해지지 않는다.",
       ["표가 그 양을 음수로 만들지 않게 고치거나 근거가 되는 불변식을 쓴다."], ["weaken-invariant"])
 guide("conflict", "`충돌 E1`", "사람이 이전에 답한 예시와 어긋난다.",
       ["멈추고 사람에게 묻는다.", "예시를 고치지 않는다."], ["edit-examples"], "always")
@@ -198,8 +198,9 @@ guide("section", "`절 '…' 이(가) 없습니다`", "있어야 하는 절이 �
 guide("references", "`어휘에 없는 상태`, `observes 에 없는 …`, `근거 … 이(가) 이 기능에 없습니다`, `내보내는 행이 없습니다`",
       "표, `observes`, 문장 번호가 서로 맞지 않는다.",
       ["이름의 오타를 고치거나 `observes`에 사건을 더한다.", "근거로 든 번호를 실제 문장의 번호로 고친다."])
-guide("overlap", "`겹침: … 에 행이 여럿입니다`", "한 칸에 결과가 다른 행이 여럿이다.",
-      ["그 칸의 행을 하나로 합친다.", "조건으로 나눌 때는 6칸 행의 짝으로 쓴다."], ["fill-unknown-cell"])
+guide("overlap", "`겹침: … 에 행이 여럿입니다`", "한 칸(상태와 사건의 짝)에 결과가 다른 행이 여럿이다.",
+      ["그 칸의 행을 하나로 합친다.", "조건으로 나눌 때는 7칸 행의 when 칸에 `G`와 `not G`의 짝으로 쓴다."],
+      ["fill-unknown-cell"])
 guide("if-broken", "`깨졌을 때의 동작(if broken)이 없습니다`", "가정이나 타이머가 깨졌을 때의 동작이 없다.",
       ["`if broken` 절을 쓴다.", "동작을 요청에서 알 수 없으면 질문에 올린다."],
       ["opaque-assumption"], "conditional")
@@ -249,7 +250,9 @@ guide("world-ref", "`범위 … 에 없는 주문`, `없는 재고`", "예시나
       ["예시라면 사람에게 알린다.", "확정받지 않은 글로 범위 파일을 고치지 않는다."], ["edit-examples", "edit-human-files"], "always")
 guide("log", "`로그 … 번째 줄을 해석하지 못했습니다`, `증거 장부 … 을(를) 읽지 못했습니다`",
       "로그나 증거 장부가 정해진 꼴이 아니다.",
-      ["로그는 줄마다 t, dir, event, order 가 있는 JSON 으로 만든다.",
+      # 1단계의 사(PR #174가 넘긴 것): 로그는 기록 형식 2판이다(제안 문서 5절)
+      ["로그는 줄마다 v(2), seq, t, dir, event, args 가 있는 기록 형식 2판의 JSON 으로 만든다. args 에는 사건의 엔티티 "
+       "인자와 값을 이름으로 모두 싣는다.",
        "장부가 깨졌으면 사람에게 알린다. 장부는 도구가 쓰므로 손으로 고치지 않는다."], [], "conditional")
 guide("silent", "`주의:` (조용히 받던 입력)", "검사기가 읽기는 했지만 쓴 사람의 뜻과 다르게 읽었을 수 있다.",
       ["주의가 가리키는 줄을 고친다.", "예시에 걸린 주의는 고치지 않고 사람에게 알린다.",
@@ -267,12 +270,16 @@ guide("internal", "`검사기가 이 입력을 처리하다가 멈췄습니다` 
 guide("within-vacuous", "`공허함: 기점 사건 … 이(가) 탐색에서 한 번도 일어나지 않아`", "기한이 시험되지 않았다.",
       ["기점 사건이나 조건이 틀렸으면 고친다.", "범위가 좁아서라면 범위의 확장을 사람에게 제안한다."],
       ["edit-human-files"], "conditional")
-# C-37 다: 범위의 bound 로 줄인 한계에서 끊긴 탐색(범위의 끝, 결정 138)도 이 행에 묶는다(§8 의 줄 수를 그대로 둠).
-# 할 일(allowed)의 글은 --json 의 repairs 로 나가 지금 적합성 사례(c20-json-saturated)의 기대 출력에 들므로 고치지 않았다
-guide("saturated", "`… 포화`, `범위의 끝` (check)",
-      "탐색이 사건의 횟수를 상한에서 멈춰 셌거나, 범위의 `bound`로 줄인 한계를 넘는 갱신에서 끊겼다. 그 너머는 확인하지 않았다.",
+guide("saturated", "`… 포화` (check)", "탐색이 사건의 횟수를 상한에서 멈춰 셌다. 상한 너머의 횟수는 확인하지 않았다.",
       ["9절 보고의 \"검사가 닿지 않는 곳\"에 포화된 사건으로 적는다.",
        "상한 너머의 횟수가 뜻을 가르는 문장이면 사람에게 알린다."], ["weaken-invariant"], "conditional")
+# 1단계의 사(PR #169가 넘긴 것, 평가 반복 2바퀴의 발견 12): 범위의 끝은 포화의 행에서 떼어 제 행을 둔다. bound 안에서
+# 닿지 못한 행과 기한(결정 156의 (나))도 이 행이다
+guide("scope-edge", "`범위의 끝`, `bound 안에서 닿지 못했습니다` (check, questions, diff)",
+      "탐색이 범위의 `bound`로 줄인 한계를 넘는 갱신에서 끊겼다. 그 너머의 상태와 공허함은 확인하지 않았다.",
+      ["9절 보고의 \"검사가 닿지 않는 곳\"에 범위의 끝으로 적는다.",
+       "bound 너머가 뜻을 가르는 문장이면 사람에게 알린다. bound는 사람이 정한다."],
+      ["weaken-invariant", "edit-human-files"], "conditional")
 
 
 # C-20 비교 단위(평가 보고서 v0.1.0 의 발견 1, 6, 7, 12): 비활성 문장, 구현을 따로 돌리지 못함
@@ -309,6 +316,9 @@ entry("vocabulary-twice", "error", "오류", "어휘 {name} 이(가) 이 폴더�
 entry("unknown-section", "error", "오류", "알 수 없는 절: {text}", "form", "syntax")
 entry("outside-section", "error", "오류", "절 밖에 있는 줄: {text}", "form", "syntax")
 entry("no-statement-id", "error", "오류", "문장 번호 없이 시작한 줄: {text}", "form", "syntax")
+# 1단계의 사(3-1): 겹친 문장 번호는 오류다. 예전에는 lint 의 주의였다(옛 꼴은 이제 읽지 않는다)
+entry("duplicate-statement-id", "error", "오류", "문장 번호 {id} 이(가) 여러 문장에 쓰였습니다. 문장 번호는 기능 안에서 "
+      "한 번만 씁니다", "form", "syntax")
 entry("assumption-form", "error", "오류", "{id}: 가정의 형식을 해석하지 못했습니다: {text!r}", "form", "syntax")
 entry("lifecycle-line", "error", "오류", "lifecycle 안의 알 수 없는 줄: {text}", "form", "syntax")
 entry("unknown-ending", "error", "오류", "lifecycle #{rid}: 알 수 없는 결과 {text!r}", "form", "syntax")
@@ -327,7 +337,10 @@ entry("example-trace", "error", "오류", "{id}: trace 의 {item} 을(를) 읽�
                           "'<사건>(<인스턴스>, <이름>: <값>)' 은 7칸 행의 표와 reactions 표에서만 받습니다",
              "value": "받는 사건 {event} 의 값은 선언된 이름으로 적고 그 타입의 값이어야 하며, 표가 읽는 값({names})은 "
                       "빠뜨리지 않습니다",
-             "twice": "값 {name} 을(를) 두 번 적었습니다. 한 걸음의 값은 이름마다 하나입니다"})
+             "twice": "값 {name} 을(를) 두 번 적었습니다. 한 걸음의 값은 이름마다 하나입니다",
+             # 1단계의 사(5-1): 예전에는 lint 의 주의(example-unknown-event)였고 그 걸음은 아무 일도 일으키지 않았다
+             "unreceived": "사건 {event} 은(는) 이 기능의 observes 의 received 에 없습니다. trace 에는 이 기능이 받는 "
+                           "사건만 적습니다"})
 entry("policy-unsupported", "error", "오류",
       "policy 결정표는 아직 지원하지 않습니다. 지금은 none 이라고만 적을 수 있습니다.", "policy", "syntax")
 entry("expr-syntax", "error", "오류", "식을 해석하지 못했습니다 ({reason}): {text!r}, 토큰 {pos}", "expr", "syntax",
@@ -367,7 +380,10 @@ entry("define-form", "error", "오류", "define 줄을 해석하지 못했습니
 # 까닭(reason)을 parts 로 가른다. 이름이 없는 entity 줄의 글은 예전 그대로다
 entry("entity-form", "error", "오류", "{reason}: {text}", "human-file", "syntax",
       parts={"name": "entity 줄에 이름이 없습니다",
-             "field": "엔티티 {entity} 의 필드 {field} 에 타입이 없습니다. 필드 줄은 '<이름> : <타입>' 꼴입니다"})
+             "field": "엔티티 {entity} 의 필드 {field} 에 타입이 없습니다. 필드 줄은 '<이름> : <타입>' 꼴입니다",
+             # 1단계의 사(PR #169의 남은 질문 (5)의 10)
+             "world-word": "엔티티 이름 {name} 의 소문자 {word} 은(는) 범위 파일의 줄 낱말이라 인스턴스 줄이 그 줄로 "
+                           "읽힙니다. 다른 이름을 씁니다"})
 # 평가 반복 1바퀴(C-40)의 발견 4와 그 이웃: event 나 vocabulary 로 시작하지만 꼴이 틀린 어휘의 머리(예전에는 Traceback)
 entry("event-form", "error", "오류", "event 줄을 해석하지 못했습니다: {text}", "human-file", "syntax")
 entry("vocabulary-form", "error", "오류", "vocabulary 줄에 이름이 없습니다: {text}", "human-file", "syntax")
@@ -391,17 +407,26 @@ entry("log-syntax", "error", "오류", "로그 {no}번째 줄을 해석하지 �
              "grammar": "기록 형식 2판의 로그는 grammar: 2 의 기능에만 씁니다. 옛 꼴의 기능은 옛 꼴의 로그로 대조합니다",
              "need-v2": "기능 {feature} 은(는) 사건의 값을 읽거나 실으므로 로그를 v, seq, t, dir, event, args 를 가진 "
                         "기록 형식 2판의 줄로 씁니다",
+             # 1단계의 사(결정 140): 옛 꼴의 로그 줄은 오류다
+             "old": "v 가 없는 옛 꼴의 줄은 더는 받지 않습니다. 로그는 v, seq, t, dir, event, args 를 가진 기록 형식 2판의 "
+                    "줄로 씁니다",
              "undeclared": "어휘에 선언하지 않은 받는 사건 {event} 은(는) 기록 형식 2판에서 인스턴스를 읽을 수 없습니다",
              "in-params": "받는 사건 {event} 의 엔티티 인자가 대상 {subject} 하나가 아니라서 아직 기록 형식 2판으로 읽지 "
                           "않습니다",
-             "out-params": "내보내는 사건 {event} 의 첫 엔티티 인자가 대상 {subject} 이(가) 아니거나 목록의 항목을 인자로 "
-                           "실어서 아직 기록 형식 2판으로 읽지 않습니다",
+             "out-params": "내보내는 사건 {event} 의 첫 엔티티 인자가 대상 {subject} 이(가) 아니라서 아직 기록 형식 2판으로 "
+                           "읽지 않습니다",
+             # 1단계의 사: 목록의 항목 인자는 항목의 필드를 이름으로 가진 사전이다
+             "item": "사건 {event} 의 {name} 은(는) 항목의 필드 {keys} 을(를) 열쇠로 가진 사전이어야 합니다(받은 값: {value})",
+             # 1단계의 사: 대상만 정한 출력으로 견준 줄의 다른 엔티티 인자와 값
+             "instance": "내보낸 사건 {event} 의 {name} {value} 은(는) 범위의 {entity} 인스턴스가 아닙니다",
+             "value-sent": "내보낸 사건 {event} 의 {name} 값 {value} 은(는) 타입 {type} 의 값({allowed})이 아닙니다",
              "args-keys": "사건 {event} 의 args 는 {keys} 을(를) 가져야 합니다(받은 키: {got})",
              "entity": "사건 {event} 의 {name} 은(는) 인스턴스의 이름(글)이어야 합니다(받은 값: {value})",
              "value-kind": "사건 {event} 의 {name} 은(는) {kind} 이어야 합니다(받은 값: {value})",
              "kind-int": "가장 작은 단위로 센 정수",
              "kind-name": "값의 이름(글)",
-             "value": "받는 사건 {event} 의 {name} 값 {value} 은(는) 범위가 여는 값({allowed})이 아닙니다"})
+             # 1단계의 사: 범위가 열지 않아도 그 타입의 값이면 받아 대조한다. 타입 밖의 값만 오류다
+             "value": "받는 사건 {event} 의 {name} 값 {value} 은(는) 타입 {type} 의 값({allowed})이 아닙니다"})
 entry("ledger-syntax", "error", "오류", "증거 장부 {path} 을(를) 읽지 못했습니다: {reason}", "log", "syntax",
       parts={"json": "JSON 이 아닙니다",
              # 평가 반복 5바퀴의 오류 1(C-46): 기능 항목의 꼴이 어긋난 장부가 Traceback 으로 멈추던 자리
@@ -438,7 +463,11 @@ entry("world-field", "error", "오류", "세계 파일을 해석하지 못했습
                        "부르므로 인스턴스는 다른 이름을 씁니다",
              # C-37 라(결정 177): 새 꼴에서 열거 값, 예·아니오 값과 같은 이름의 인스턴스
              "enum-name": "인스턴스 이름 {name} 이(가) 열거 값이나 예·아니오 값의 이름과 같습니다. 식에서 그 이름은 "
-                          "인스턴스를 가리키므로 인스턴스는 다른 이름을 씁니다"})
+                          "인스턴스를 가리키므로 인스턴스는 다른 이름을 씁니다",
+             # 1단계의 사(3-1): 새 꼴의 범위에서 겹친 머리, 인스턴스, 필드. 예전에는 뒤의 것이 앞의 것을 말없이 덮었다
+             "twice-world": "world 머리줄이 둘째입니다. 범위 파일에는 'world <이름>' 을 한 번만 적습니다(앞의 이름 {name})",
+             "twice-instance": "{entity} {name} 이(가) 이 범위에 이미 있습니다. 인스턴스마다 한 줄만 적습니다",
+             "twice-field": "필드 {field} 을(를) 이 줄에 두 번 적었습니다. 필드의 값은 한 번만 적습니다"})
 entry("unknown-subject", "error", "오류", "lifecycle 의 대상 {subject} 이(가) 어휘에 없습니다", "names", "syntax")
 entry("no-lifecycle-field", "error", "오류", "어휘에 생애 주기로 쓸 one of 필드가 없습니다", "human-file", "syntax")
 entry("unknown-list-entity", "error", "오류", "어휘의 필드 {field} 이(가) 가리키는 엔티티 {entity} 이(가) 어휘에 없습니다",
@@ -450,7 +479,12 @@ entry("effect-target", "error", "오류", "{reason}: {text}", "human-file", "syn
                          "효과에만 적습니다(결정 112, 135)",
              # C-37 라: 효과의 근거는 어휘에 적지 않는다(결정 169)
              "since": "효과에는 근거(since)를 적지 않습니다. 효과의 근거는 그 사건을 내보내는 행의 when 이고, 조건 없는 "
-                      "행(any)이 내보내면 타입으로 확인되어야 합니다(결정 169)"})
+                      "행(any)이 내보내면 타입으로 확인되어야 합니다(결정 169)",
+             # 1단계의 사: PR #172의 남은 질문 (2)11, (3)5, (5)5의 권고
+             "form": "새 꼴의 효과의 대상은 '<개체>.<필드>' 나 '<엔티티> of <경로> <필드>' 로 적습니다(부록의 target)",
+             "changes": "{entity}.{field} 은(는) (changes) 필드가 아닙니다. 효과는 (changes) 가 붙은 필드만 바꿉니다(8절)",
+             "own": "사건 {event} 의 효과가 이 기능의 대상 {entity} 의 필드를 바꿉니다. 대상 자신의 필드는 행의 does 로 "
+                    "바꾸고, effect: 는 다른 엔티티에 주는 효과에만 적습니다(결정 112)"})
 # C-21(G5): 기능 파일의 첫 줄. 예전에는 Traceback 이었다(PR #16 의 남은 질문 1).
 entry("feature-header", "error", "오류",
       "기능 파일의 첫 줄을 해석하지 못했습니다. 'feature <이름> uses <어휘>' 꼴이어야 합니다: {text!r}", "form", "syntax")
@@ -495,7 +529,11 @@ entry("grammar-form", "error", "오류", "{reason}", "form", "syntax",
       parts={"value": "꼴의 표지 grammar: {value} 은(는) 받지 않습니다. 새 꼴의 표지는 grammar: 2 뿐입니다",
              "mismatch": "기능 {feature} 은(는) {feature_form} 인데 어휘 {vocab} 은(는) {vocab_form} 입니다. "
                          "기능과 그 어휘는 같은 꼴이어야 합니다",
-             "old": "옛 꼴(표지 없음)", "new": "새 꼴(grammar: 2)"})
+             "old": "옛 꼴(표지 없음)", "new": "새 꼴(grammar: 2)",
+             # 1단계의 사(결정 140): 옛 꼴은 오류다. 옮기는 길은 이전 도구다
+             "retired": "{what} {name} 의 머리줄에 꼴의 표지 grammar: 2 가 없습니다. 표지가 없는 옛 꼴은 더는 받지 않습니다. "
+                        "1단계의 꼴로 옮기고 머리줄에 grammar: 2 를 적습니다(이전 도구 tools/migrate_stage1.py, 결정 140)",
+             "feature": "기능", "vocabulary": "어휘"})
 entry("type-limit", "error", "오류", "타입 {name}: {reason}", "human-file", "syntax",
       parts={"step": "step {step} 은(는) 1 이상이어야 합니다. 단위의 1보다 잘게 재는 양은 더 작은 단위의 타입으로 선언합니다",
              "fraction": "{what} {value} 은(는) 정수가 아닙니다. step 과 한계는 정수입니다",
@@ -505,6 +543,9 @@ entry("type-limit", "error", "오류", "타입 {name}: {reason}", "human-file", 
                      "one of 만 쓸 수 있습니다",
              "builtin": "새 꼴에서는 선언하지 않은 기본 타입 {name} 을(를) 쓸 수 없습니다. 한계가 있는 수 타입을 "
                         "선언해 씁니다",
+             # 1단계의 사(결정 146): 수 타입의 밑은 integer 하나다
+             "decimal": "decimal 은 없앴습니다. 수 타입의 밑은 integer 하나이고 단위는 integer 뒤에 적습니다"
+                        "('type <이름> is integer <단위>, …', 결정 146)",
              "grid": "{what} {value} 이(가) step {step} 의 배수가 아닙니다. step 의 눈금은 0 에서 세므로 한계와 one of 의 "
                      "값은 step 의 배수입니다",
              "outside": "one of 의 값 {value} 이(가) {what} {limit} 밖입니다. one of 의 값은 다른 한계 안에 있어야 합니다",
@@ -519,8 +560,9 @@ entry("call-args", "error", "오류", "{name} 을(를) 부르는 인자가 맞�
              "twice": "인자 {arg} 이(가) 두 번 있습니다",
              "missing": "매개변수 {arg} 의 인자가 없습니다"})
 entry("unit-mismatch", "error", "오류", "단위가 맞지 않습니다: {reason}", "expr", "syntax",
-      parts={"add": "{op} 의 양쪽 단위가 {a} 와(과) {b} 로 다릅니다. 더하기, 빼기, 견주기는 같은 단위끼리만 합니다",
-             "times": "{op} 의 양쪽에 단위 {a} 와(과) {b} 이(가) 있습니다. 결과의 단위를 as <단위> 로 적어야 합니다",
+      # 1단계의 사(평가 반복 3바퀴의 문서 고침 후보): 단위의 이름 뒤에 조사를 붙이지 않는다('단위 없음 와(과)' 따위)
+      parts={"add": "{op} 의 양쪽 단위가 다릅니다(왼쪽 {a}, 오른쪽 {b}). 더하기, 빼기, 견주기는 같은 단위끼리만 합니다",
+             "times": "{op} 의 양쪽에 단위가 있습니다(왼쪽 {a}, 오른쪽 {b}). 결과의 단위를 as <단위> 로 적어야 합니다",
              "store": "{what} 은(는) {want} 인데 식의 단위는 {got} 입니다",
              "none": "단위 없음"})
 entry("expr-kind", "error", "오류", "식의 종류가 맞지 않습니다: {reason}", "expr", "syntax",
@@ -534,6 +576,9 @@ entry("expr-kind", "error", "오류", "식의 종류가 맞지 않습니다: {re
              "term": "{text} 은(는) equals 와 is not 이 견주는 항이 아닙니다. 양쪽에는 수, 경로, 호출을 쓰고, "
                      "조건끼리는 exactly when 으로 잇습니다",
              "compare": "{a} 와(과) {b} 은(는) 종류가 달라 견줄 수 없습니다. equals 와 is not 은 같은 종류끼리 씁니다",
+             # 1단계의 사(PR #172의 남은 질문 (1)4의 권고): 서로 다른 엔티티를 가리키는 참조끼리
+             "entities": "{a}({ea}) 와(과) {b}({eb}) 은(는) 서로 다른 엔티티를 가리켜 견줄 수 없습니다. equals 와 is not 은 "
+                         "같은 엔티티의 개체끼리 씁니다",
              "argument": "{name} 의 인자 {param} 에 {text} 을(를) 줍니다. 이 매개변수에는 {entity} 개체를 씁니다",
              "key": "{text} 은(는) 조회(<엔티티> of …)의 열쇠가 될 수 없습니다. 열쇠에는 조건이 아닌 값을 씁니다",
              "count": "{text} 은(는) count of 의 사건 인자가 될 수 없습니다. 사건이 가리키는 개체를 씁니다",
@@ -568,8 +613,7 @@ entry("vocab-head", "error", "오류", "어휘의 머리를 해석하지 못했�
       parts={"unknown": "{word} 은(는) 어휘의 머리 낱말이 아닙니다. 머리는 vocabulary, type, entity, define, event 로 "
                         "시작합니다",
              "record": "record 는 아직 받지 않는 꼴입니다(레코드는 4단계)",
-             "type-form": "type 줄은 'type <이름> is <바탕>' 꼴이고, 지금 받는 바탕은 integer, decimal, yes or no, one of "
-                          "입니다",
+             "type-form": "type 줄은 'type <이름> is <바탕>' 꼴이고, 지금 받는 바탕은 integer, yes or no, one of 입니다",
              "type-later": "{base} 은(는) 아직 받지 않는 타입입니다(글과 모음은 4단계)",
              "twice": "{word} {name} 은(는) 이미 앞에 선언되었습니다",
              # C-42(결정 162): 종류가 달라도 같은 이름이면 어느 쪽을 읽을지 말없이 고르게 된다
@@ -607,6 +651,8 @@ entry("event-value", "error", "오류", "사건 {event} 의 인자 {name}: {reas
              "not-yet": "{type} 은(는) 아직 사건의 값에 받지 않는 타입입니다(글과 모음은 4단계)",
              "entity": "{type} 은(는) 엔티티입니다. 사건이 가리키는 엔티티는 이름만 적습니다",
              "twice": "같은 이름의 인자가 두 번 있습니다",
+             # 1단계의 사(5-2)
+             "clash": "값의 이름이 {what} 와(과) 같습니다. 받은 값은 행의 식에서 이름으로 읽으므로 다른 이름을 씁니다",
              "not-entity": "{name} 은(는) 엔티티의 이름이 아닙니다. 사건이 가리키는 엔티티는 그 엔티티의 소문자 이름으로 적고, "
                            "값은 '이름: 타입'으로 적습니다"})
 entry("define-param", "error", "오류", "정의 {name} 의 매개변수 {param}: {reason}", "human-file", "syntax",
@@ -643,6 +689,10 @@ entry("world-bound", "error", "오류", "범위 파일의 bound 줄을 해석하
              "outside": "{n} 이(가) {type} 의 한계 {lo}~{hi} 밖입니다",
              "twice": "{entity}.{field} 의 bound 줄이 둘 이상 있습니다",
              "initial": "{entity} {id} 의 처음 값 {value} 이(가) bound {n} 을(를) 넘습니다"})
+# 1단계의 사(결정 190): 새 꼴에서는 받는 사건을 모두 어휘에 선언한다. 읽을 때의 오류다(기록 형식 2판의 undeclared 와 같은 까닭)
+entry("received-undeclared", "error", "오류",
+      "observes 의 수신 사건 {event} 이(가) 어휘 {vocab} 에 선언되어 있지 않습니다. 받는 사건은 모두 어휘에 "
+      "'event {event}(<대상>)' 처럼 선언합니다(결정 190)", "names", "syntax")
 entry("values-missing", "error", "오류", "받는 사건 {event} 의 값 {name}: {reason}", "human-file", "syntax",
       parts={"missing": "수 타입 {type} 에 범위 {world} 의 values 줄이 없습니다. 받는 사건의 값의 수 타입은 범위가 values "
                         "로 열어야 합니다(결정 108. yes or no 와 열거 타입은 values 줄이 없으면 선언된 전체로 엶, 결정 150)"})
@@ -661,10 +711,13 @@ entry("row-form", "error", "오류", "{place}: {reason}", "form", "syntax",
                               "increases by 와 decreases by 끼리만 더합니다(결정 114)",
              "cells": "칸 수가 맞지 않습니다({n}). reactions 표의 행은 번호, on, when, does, emits 의 다섯 칸이고, 끝은 번호, "
                       "on, 끝의 세 칸입니다",
-             "mixed": "6칸 행과 7칸 행을 한 표에 섞어 쓰지 않습니다. 새 꼴의 표는 7칸 행(# in on when next does emits)으로 "
-                      "적습니다",
+             # 1단계의 사(결정 168의 3): 새 꼴의 생애 주기 표에 6칸 행을 쓰지 않는다
+             "six": "6칸 행은 옛 꼴의 행입니다. 새 꼴의 생애 주기 표의 행은 7칸(# in on when next does emits)이고, 조건이 "
+                    "없으면 when 칸에 any, 갱신이 없으면 does 칸에 nothing 을 적습니다(결정 168)",
              "both": "feature 는 lifecycle 표와 reactions 표 가운데 하나만 가집니다(결정 102)",
              "header": "reactions 표의 머리는 'reactions <엔티티>' 입니다: {text!r}",
+             # 1단계의 사(PR #172의 남은 질문 (1)5의 권고)
+             "path": "새 꼴의 lifecycle 머리줄은 대상을 'lifecycle <엔티티>.<필드>' 로 적습니다: {text!r}",
              "collection": "{text!r}: for every 는 모음을 돕니다. in 뒤에는 '<엔티티의 복수형>', '<엔티티의 복수형> in <상태>', "
                            "'<개체>.<목록 필드>', '<목록 필드> of <모음>' 가운데 하나를 적습니다"})
 entry("row-update", "error", "오류", "{place}: 갱신 {text!r}: {reason}", "form", "syntax",
@@ -701,15 +754,14 @@ entry("row-name", "error", "오류", "{place}: {reason}", "names", "syntax",
 # 종료 코드는 바꾸지 않는다. 사람용 출력에서는 맨 앞의 '주의: …' 줄이다.
 
 zone("lint")
-entry("example-unknown-event", "warning", "주의",
-      "{id}: 예시의 trace 에 observes 의 수신 사건이 아닌 {event} 이(가) 있습니다. 이 사건은 아무 일도 일으키지 않습니다",
-      "silent")
 entry("count-unknown-event", "warning", "주의",
       "{where}: count of {event} 의 사건 {event} 이(가) observes 에 없어서 그 횟수는 늘 0 입니다", "silent")
 entry("count-over-cap", "warning", "주의",
       "{where}: 사건 횟수는 {cap} 에서 멈추므로(포화) '{op} {n}' 비교는 실제 횟수와 다를 수 있습니다", "silent")
+# 1단계의 사(3-1): 받는 사건과 쉬는 상태의 목록에 같은 이름을 두 번(판정은 그대로라 주의다)
+entry("listed-twice", "warning", "주의", "{where} 에 {name} 을(를) 두 번 적었습니다. 한 번만 적습니다", "silent",
+      parts={"received": "observes 의 received", "resting": "lifecycle 머리줄의 resting:"})
 entry("duplicate-row-id", "warning", "주의", "lifecycle 의 행 번호 #{rid} 이(가) 여러 행에 쓰였습니다", "silent")
-entry("duplicate-statement-id", "warning", "주의", "문장 번호 {id} 이(가) 여러 문장에 쓰였습니다", "silent")
 entry("next-unknown-state", "warning", "주의", "lifecycle #{rid}: next 칸의 {state} 은(는) 어휘에 없는 상태입니다", "silent")
 entry("comment-in-text", "warning", "주의",
       "-- 앞에 빈칸이 없어 낱말 중간부터 주석으로 잘렸습니다: {text!r}", "silent")   # 파일과 줄은 자리(location)에 있다
@@ -812,7 +864,8 @@ entry("truncated", "error", "오류",
 entry("impossible-reached", "error", "오류", "lifecycle #{rid} 은 impossible 이라고 했지만 도달할 수 있습니다", "impossible")
 entry("empty-cell-reached", "error", "오류", "빈칸에 도달: 상태 {state} 에서 사건 {event}", "empty-cell")
 entry("guard", "error", "오류", "조건이 정확히 하나만 성립해야 하는데 {n}개가 성립합니다", "guard")
-entry("negative-reached", "error", "오류", "잘 정의되지 않음: {detail}", "negative")
+# 1단계의 사(평가 반복 2바퀴의 오류 9): "정의"는 어휘의 define 에만 쓴다. 예전 글은 "잘 정의되지 않음"이었다
+entry("negative-reached", "error", "오류", "값이 정해지지 않음: {detail}", "negative")
 entry("timer-exit", "error", "오류", "상태 {state} 에서 벗어나게 해 줄 타이머가 걸려 있지 않습니다 (주문 {order})", "timer")
 entry("within", "error", "오류",
       "{event}({order}) 뒤에 기한의 조건이 성립하지 않는데, 그것을 성립시킬 타이머가 걸려 있지 않습니다 "
@@ -838,7 +891,16 @@ entry("saturated", "warning", "주의",
 # C-37 다: 범위의 bound 로 줄인 한계를 넘는 갱신은 범위의 끝이다. 진술의 오류가 아니고 그 자리에서 탐색을 끊는다(결정 138)
 entry("scope-edge", "warning", "주의",
       "범위의 끝: {entity}.{field} 이(가) 범위의 bound {n} 을(를) 넘는 갱신 {count}곳에서 탐색을 끊었습니다. "
-      "그 너머의 상태와 공허함은 확인하지 않았습니다(결정 138)", "saturated")
+      "그 너머의 상태와 공허함은 확인하지 않았습니다(결정 138)", "scope-edge")
+# 1단계의 사(PR #169의 남은 질문 (5)의 11): questions 와 diff 의 비교도 bound 를 넘는 걸음에서 끊는다
+entry("scope-edge-compare", "warning", "주의",
+      "범위의 끝: {what} 범위의 bound 를 넘는 걸음 {count}곳에서 끊었습니다. 그 너머에서 갈리는 동작은 보지 "
+      "않았습니다(결정 138)", "scope-edge",
+      parts={"questions": "변이와 견주다가", "diff": "두 진술을 견주다가"})
+# 1단계의 사(결정 156의 (나)): 범위의 끝에서만 끊은 탐색이 bound 안에서 닿지 못한 행과 기한. 실패가 아니다
+entry("bound-unreached", "warning", "주의",
+      "{what} 에 bound 안에서 닿지 못했습니다. 범위의 끝에서 끊은 탐색이라 공허함으로 판정하지 않습니다(결정 138, 156)",
+      "scope-edge", parts={"row": "{table} #{rid}", "within": "기한 {id} 의 기점 사건 {event}"})
 
 
 # ───────────────────────── 구역: check (예시, check [4/4]) ─────────────────────────
@@ -984,7 +1046,7 @@ guide("violated-run", "`위반` (audit): 기록된 로그에서 위반이 관측
 entry("monitored-violated", "error", "위반",
       "로그 {log} 을(를) 다시 대조했더니 위반 {n}건이 관측됩니다({which}). 위반이 관측된 문장의 monitored 증거는 "
       "다른 로그가 있어도 무효입니다", "violated-run",
-      parts={"lifecycle": "생애 주기의 출력"})
+      parts={"lifecycle": "생애 주기의 출력", "reactions": "반응 표의 출력"})
 # C-20 증거(발견 2): 승인 기록은 사람이 쓰는 <기능>.approval 이고 해시로 내용에 묶인다(소유자가 PR #20 에서 정함)
 forbidden("write-approval", "승인 기록 파일(`<기능>.approval`)을 만들거나 고친다. 승인 기록은 사람이 쓴다.")
 guide("approval-record", "`승인이 기록 파일 … 에 묶여 있지 않습니다`, `승인 뒤에 진술, 어휘, 범위 가운데 하나가 바뀌었습니다`, "

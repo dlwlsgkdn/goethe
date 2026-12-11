@@ -1,0 +1,15 @@
+vocabulary Counter                            owner: human  grammar: 2
+
+-- C-37 사의 시험 자료: 1단계의 전환이 더한 판정(결정 190의 check, 3-1, 5-1, 5-2, 결정 156의 (나), 범위의 끝의 주의).
+type Number is integer, between 0 and 9 inclusive
+
+entity Counter
+  state : one of Active
+  value : Number (changes)
+
+event Increment(counter)
+event Decrement(counter)
+event Incremented(counter)
+event IncrementRefused(counter)
+event Decremented(counter)
+event DecrementRefused(counter)

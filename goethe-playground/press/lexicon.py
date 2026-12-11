@@ -50,7 +50,7 @@ def _parse(path):
     except GoetheError as e:
         d = e.diagnostics[0]
         raise LexiconError(f"검사기가 어휘를 읽지 못합니다: {d.message}", (d.at or {}).get("line"))
-    except Exception as e:  # noqa: BLE001  메시지를 달지 못한 검사기의 예외(머리만 있는 event 줄 따위)
+    except Exception as e:  # noqa: BLE001  메시지를 달지 못한 검사기의 예외
         raise LexiconError(f"검사기가 어휘를 읽다가 멈췄습니다 ({type(e).__name__})")
     return vocab, syntax.read_lines(path)
 

@@ -650,6 +650,11 @@ class Units:
                                                                         b=show(e[3])))
                 if a == b == ENUM:
                     self.same_enum(e[2], e[3], env)
+                if a == b == VALUE:     # 서로 다른 엔티티를 가리키는 참조끼리는 견주지 않는다(PR #172의 남은 질문 (1)4의 권고)
+                    ea, eb = self.entity(e[2], env), self.entity(e[3], env)
+                    if ea and eb and ea != eb:
+                        raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "entities", a=show(e[2]), ea=ea,
+                                                                            b=show(e[3]), eb=eb))
                 return BOOL
             self.same(self.num(a, e[2]), self.num(b, e[3]), e[1])
             return BOOL

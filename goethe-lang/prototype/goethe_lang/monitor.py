@@ -2,10 +2,10 @@
 """로그 감시(명령 monitor).
 
 운영 사건 로그(JSON 줄)를 진술의 모델에 차례로 넣어 빠진 출력, 진술에 없는 출력, 깨진 가정, 넘긴 기한을 찾는다.
-로그의 꼴은 둘이다. 기록 형식 2판의 줄은 {"v": 2, "seq", "t", "dir", "event", "args": {…}} 이고(제안 문서 5절, 결정 125,
-136. C-37 마), 받은 사건과 내보낸 사건의 값을 args 에 이름으로 싣는다. 옛 꼴의 줄은 t, dir, event 와 대상의 소문자 이름을
-키로 가진다. 한 로그는 한 꼴로 쓰고, 사건의 값을 읽거나 싣는 기능은 2판으로만 대조한다. 옛 꼴은 1단계 안에서는 그대로
-읽는다(옛 꼴을 오류로 올리는 것은 사).
+로그는 기록 형식 2판의 줄 {"v": 2, "seq", "t", "dir", "event", "args": {…}} 로 쓰고(제안 문서 5절, 결정 125, 136.
+C-37 마), 받은 사건과 내보낸 사건의 인자와 값을 args 에 이름으로 싣는다. 목록의 항목 인자는 항목의 필드를 이름으로 가진
+사전이다. t, dir, event 와 대상의 소문자 이름을 키로 가진 옛 꼴의 줄은 오류다(결정 140, 1단계의 사). 옛 꼴의 줄은 옛 꼴의
+기능을 읽는 이전 도구(tools/migrate_stage1.py)만 읽는다.
 증거(monitored)는 로그가 실제로 시험한 문장에만 기록한다.
 범위의 bound 를 넘은 로그도 끊지 않고 끝까지 대조하고, 상태가 bound 를 넘은 받은 사건의 수를 출력과 audit 에 적는다
 (결정 188. 탐색과 test 의 무작위 실행은 그 자리에서 끊는다, 결정 138, 163).
@@ -24,7 +24,8 @@ from .lint import load
 from .model import Model, View, ev, item_entities, safe_step
 from .registry import diag, part
 from .result import add, failed, finish, new, warn
-from .syntax import UNIT_KO, need_file, rel
+from .numeric import is_member, members_text
+from .syntax import UNIT_KO, declared_whole, need_file, rel
 
 V2_KEYS = ("v", "seq", "t", "dir", "event", "args")     # 기록 형식 2판의 줄이 가지는 키(제안 문서 5절)
 
@@ -34,16 +35,15 @@ def shown_deadline(w):
     return f"{w['amount']}{UNIT_KO[w['unit']]}"
 
 
-def read_record(line, no, lpath, key="order", valued=False):
+def read_record(line, no, lpath, key="order", valued=False, old_ok=True):
     """로그의 한 줄 → (줄, 꼴). 꼴은 "v2"(기록 형식 2판, read_v2)나 "v1"(옛 꼴)이다. 꼴이 맞지 않으면 그 줄 번호를 단
     log-syntax 오류다.
 
+    1단계의 사부터 새 꼴(grammar: 2)의 기능의 로그는 2판의 줄만 받는다(old_ok 가 거짓). "v" 키가 있으면 2판이고, 없는 줄은
+    옛 꼴의 줄이라 오류다(결정 140, 192). 옛 꼴의 줄을 읽는 것은 옛 꼴의 기능을 읽는 이전 도구뿐이다(old_ok 가 참). 그때
     옛 꼴의 인스턴스의 열쇠(key)는 생애 주기 대상의 소문자 이름(document 등)이고, 예전 꼴의 "order" 도 받는다. 읽은
-    인스턴스는 늘 rec["order"] 에 둔다. "v" 키가 있는 줄은 2판으로 읽되, 사건의 값을 읽거나 싣지 않는 기능(valued 가
-    거짓, 고치기 전의 검사기가 받던 기능)에서 옛 꼴의 키(t, dir, event 와 인스턴스의 열쇠)를 모두 갖춘 줄은 "v" 가 있어도
-    예전처럼 옛 꼴로 읽는다. 옛 꼴은 다른 키를 보지 않았으므로(대상이 V 이면 열쇠가 "v" 이고, 목록 항목의 필드나 덧붙인
-    키일 수도 있다) 고치기 전의 검사기가 받던 줄의 판정은 바뀌지 않는다. 값을 다루는 기능은 2판의 줄만 받으므로 대상의
-    이름이 무엇이든 "v" 가 있는 줄을 2판으로 읽는다(독립 검토. 가장 좁은 꼴, PR의 남은 질문)."""
+    인스턴스는 늘 rec["order"] 에 둔다. 사건의 값을 읽거나 싣지 않는 옛 꼴의 기능(valued 가 거짓)에서 옛 꼴의 키를 모두
+    갖춘 줄은 "v" 가 있어도 옛 꼴로 읽는다(고치기 전의 검사기가 받던 판정)."""
     at = {"file": lpath, "role": "log", "line": no}
     try:
         rec = json.loads(line)
@@ -51,6 +51,10 @@ def read_record(line, no, lpath, key="order", valued=False):
         rec = None
     if not isinstance(rec, dict):
         raise bad_line(no, at, "not-json")
+    if not old_ok:      # 새 꼴: "v" 키가 있으면 2판(PR #174의 남은 질문 (2)의 10의 권고, 1단계의 사)
+        if "v" in rec:
+            return read_v2(rec, no, at), "v2"
+        raise bad_line(no, at, "old")
     old = not valued and all(k in rec for k in ("t", "dir", "event")) and (key in rec or "order" in rec)
     if "v" in rec and not old:
         return read_v2(rec, no, at), "v2"
@@ -107,12 +111,13 @@ def read_v2(rec, no, at):
 
 class Reader:
     """기록 형식 2판의 args 를 진술의 사건에 비춰 읽는다. 꼴이 어긋나면 log-syntax, 범위에 없는 인스턴스는 unknown-order 다.
-    정해지지 않은 곳은 가장 좁게 받는다: 받는 사건은 대상 하나만 엔티티 인자로 가지고, 내보내는 사건의 엔티티 인자는 대상과
-    범위의 인스턴스만이다(목록의 항목은 아직 읽지 않음). PR의 남은 질문에 권고와 함께 적었다."""
+    받는 사건은 대상 하나만 엔티티 인자로 가진다(다른 엔티티 인자는 모델이 쓸 자리가 없다. 그런 선언을 check 가 거절할지는 1단계의 사의 PR의 남은 질문). 내보내는 사건의
+    목록의 항목 인자는 항목의 필드를 이름으로 가진 사전이다(1단계의 사)."""
 
     def __init__(self, model, lpath):
         self.m, self.v, self.lpath = model, model.vocab, lpath
-        self.items = item_entities(self.v)      # 범위에 이름이 없어 2판의 args 로 아직 가리키지 못한다
+        self.items = item_entities(self.v)      # 목록의 항목 엔티티. 2판의 args 에는 필드의 사전으로 싣는다
+        self.unopened = 0       # 그 타입의 값이지만 범위가 열지 않은 받은 값의 수(받아 대조한다, 1단계의 사)
 
     def at(self, no):
         return {"file": self.lpath, "role": "log", "line": no}
@@ -141,10 +146,48 @@ class Reader:
                            kind=part("log-syntax", want), value=raw(x))
         return x
 
+    def whole(self, ty):
+        """타입 ty 의 값의 글(오류에 적음)과 x 가 그 값인지 보는 함수. 이름 타입(Sku 따위)은 글이면 그 값이다."""
+        t = self.v.types.get(ty)
+        if isinstance(t, NumType):
+            return members_text(t), lambda x: is_member(t, x)
+        dom = declared_whole(ty, self.v)
+        if dom is None:
+            return None, lambda x: True
+        return ", ".join(dom), lambda x: x in dom
+
+    def in_type(self, no, evn, decl, x, sent=False):
+        """값 x 가 그 타입의 값(한계, step, one of, 열거의 값, yes·no)인가. 아니면 log-syntax 의 value 다."""
+        text, ok = self.whole(decl["type"])
+        if not ok(x):
+            raise bad_line(no, self.at(no), "value-sent" if sent else "value", event=evn, name=decl["name"],
+                           value=shown(x), type=decl["type"], allowed=text or "없음")
+        return x
+
+    def item(self, no, evn, p, ent, x):
+        """목록의 항목 인자 → 모델이 내보내는 꼴의 필드 값들(항목 엔티티의 필드 차례). 2판의 args 에는 항목의 필드를
+        이름으로 가진 사전으로 싣는다(1단계의 사. 옛 꼴이 줄에 펼쳐 싣던 값과 같다)."""
+        fields = self.v.entities[ent].fields
+        names = [nm for nm, _ in fields]
+        if not isinstance(x, dict) or set(x) != set(names):
+            raise bad_line(no, self.at(no), "item", event=evn, name=p, keys=", ".join(names), value=raw(x))
+        out = []
+        for nm, sp in fields:
+            if sp[0] == "num":
+                if not integer(x[nm]):
+                    raise bad_line(no, self.at(no), "value-kind", event=evn, name=f"{p}.{nm}",
+                                   kind=part("log-syntax", "kind-int"), value=raw(x[nm]))
+            elif not isinstance(x[nm], str):
+                raise bad_line(no, self.at(no), "value-kind", event=evn, name=f"{p}.{nm}",
+                               kind=part("log-syntax", "kind-name"), value=raw(x[nm]))
+            out.append(x[nm])
+        return out
+
     def received(self, rec, no, world):
-        """받은 사건 → (사건, 인스턴스, ((이름, 값), …)). 값은 범위의 values 줄이나 선언된 전체가 여는 값이어야 한다
-        (탐색과 test 가 넣어 보는 값과 같음, 결정 108, 150). 어휘에 선언하지 않은 받는 사건은 undeclared 다(새 꼴에서는
-        받는 사건을 모두 어휘에 선언한다, 결정 190)."""
+        """받은 사건 → (사건, 인스턴스, ((이름, 값), …)). 값은 그 타입의 값이어야 한다. 범위의 values 줄이나 선언된 전체가
+        열지 않은 값도 그 타입의 값이면 받아 대조하고 그 수를 센다(로그는 운영에서 일어난 일이라 탐색의 범위 밖이어도
+        대조할 수 있다. 결정 188과 같은 까닭, 1단계의 사). 받는 사건은 모두 어휘에 선언되어 check 가 먼저 거른다(결정 190).
+        undeclared 는 이 기능이 받지 않는 사건을 로그가 받은 경우다."""
         evn, args = rec["event"], rec["args"]
         d = self.v.events.get(evn)
         if d is None:
@@ -159,22 +202,21 @@ class Reader:
                               where=part("unknown-order", "log-line", no=no))
         vals = []
         for x in d["values"]:
-            val = self.kind(no, evn, x, args[x["name"]])
+            val = self.in_type(no, evn, x, self.kind(no, evn, x, args[x["name"]]))
             dom = self.m.domain(x["type"])
             if not any(type(val) is type(y) and val == y for y in dom):
-                raise bad_line(no, self.at(no), "value", event=evn, name=x["name"], value=shown(val),
-                               allowed=", ".join(str(y) for y in dom) or "없음")
+                self.unopened += 1
             vals.append((x["name"], val))
         return evn, o, tuple(vals)
 
     def sent(self, rec, no):
         """내보낸 사건 → 모델이 내보내는 사건의 꼴로 본 후보들. 앞의 것이 먼저이고 글에도 그것을 적는다.
 
-        어휘에 선언된 사건은 (사건, 인스턴스, 다른 엔티티의 이름…, NV(이름, 값)…)이고, 다른 인자나 값이 있으면
-        (사건, 인스턴스)도 후보다. 진술이 대상만 정해 내보내는 사건(여섯 열의 행, 결정 113)은 모델이 (사건, 인스턴스)만
-        내보내기 때문이다. 어휘에 없는 사건은 진술의 7열 행이나 if broken 의 경보가 (사건, 인스턴스)로 내보내므로, args 가
-        대상의 소문자 이름 하나({"machine": "m1"})이면 그 꼴이고, 아니면 어떤 기대와도 맞지 않는 꼴(옛 꼴처럼 '진술에 없는
-        출력')이다(독립 검토. 가장 좁은 꼴, PR의 남은 질문)."""
+        어휘에 선언된 사건은 (사건, 인스턴스, 다른 엔티티의 이름이나 항목의 필드 값…, NV(이름, 값)…)이고, 다른 인자나 값이
+        있으면 (사건, 인스턴스)도 후보다. 진술이 대상만 정해 내보내는 사건(if broken 의 경보)은 모델이 (사건, 인스턴스)만
+        내보내기 때문이다. 그 후보로 견줄 때는 check_rest 가 다른 인자와 값을 본다. 어휘에 없는 사건은 진술의 7칸 행이나
+        if broken 의 경보가 (사건, 인스턴스)로 내보내므로, args 가 대상의 소문자 이름 하나({"machine": "m1"})이면 그 꼴이고,
+        아니면 어떤 기대와도 맞지 않는 꼴(옛 꼴처럼 '진술에 없는 출력')이다."""
         evn, args = rec["event"], rec["args"]
         d = self.v.events.get(evn)
         if d is None:
@@ -184,13 +226,32 @@ class Reader:
             return [(evn,) + tuple(f"{k}: {shown(x)}" for k, x in args.items())]
         params = d["params"]
         ents = [self.v.names.lookups.get(p) for p in params]
-        if not params or ents[0] != self.v.subject or any(e in self.items for e in ents[1:]):
+        if not params or ents[0] != self.v.subject:
             raise bad_line(no, self.at(no), "out-params", event=evn, subject=self.v.subject)
         self.keys(no, evn, args, params + [x["name"] for x in d["values"]])
-        names = [self.name(no, evn, p, args[p]) for p in params]
+        names = [self.name(no, evn, params[0], args[params[0]])]
+        for p, e in zip(params[1:], ents[1:]):
+            if e in self.items:
+                names += self.item(no, evn, p, e, args[p])
+            else:
+                names.append(self.name(no, evn, p, args[p]))
         vals = [NV(x["name"], self.kind(no, evn, x, args[x["name"]])) for x in d["values"]]
         full = (evn,) + tuple(names) + tuple(vals)
         return [full] if len(full) == 2 else [full, full[:2]]
+
+    def check_rest(self, rec, no):
+        """대상만 정한 출력으로 견준 줄의 다른 인자와 값을 본다: 다른 엔티티 인자는 범위의 그 엔티티의 인스턴스이고, 값은
+        그 타입의 값이어야 한다(받은 값처럼 log-syntax. 1단계의 사). 항목 인자는 sent 가 꼴을 보았다."""
+        evn, args = rec["event"], rec["args"]
+        d = self.v.events[evn]
+        for p in d["params"][1:]:
+            e = self.v.names.lookups.get(p)
+            if e in self.items:
+                continue
+            if args[p] not in self.m.world.ents.get(e, {}):
+                raise bad_line(no, self.at(no), "instance", event=evn, name=p, value=args[p], entity=e)
+        for x in d["values"]:
+            self.in_type(no, evn, x, args[x["name"]], sent=True)
 
 
 def need_time(t, no, lpath):
@@ -250,7 +311,7 @@ def run_monitor(args):
             return []
         return [rec[f] for f in model.item_fields if f in rec]
 
-    reader, values_needed = Reader(model, lpath), model.valued
+    reader = Reader(model, lpath)
     form, prev = None, None     # 로그의 꼴("v2" 나 "v1". 첫 줄이 정하고 섞어 쓰지 않음)과 앞 줄의 (seq, t)
     beyond = 0      # 받은 사건을 넣은 뒤의 상태가 범위의 bound 를 넘은 걸음의 수(결정 189). 끊지 않고 끝까지 대조하고 그 수를 적는다(결정 188)
     no = 0
@@ -260,7 +321,10 @@ def run_monitor(args):
             for no, line in enumerate(fh, 1):
                 if not line.strip():
                     continue
-                rec, now = read_record(line, no, lpath, model.subj_var, model.valued)
+                if vocab.grammar == 2:  # 새 꼴의 로그는 기록 형식 2판의 줄만 받는다. 옛 꼴의 줄은 오류다(결정 140, 1단계의 사)
+                    rec, now = read_record(line, no, lpath, model.subj_var, True, old_ok=False)
+                else:                   # 옛 꼴의 기능은 이전 도구만 읽는다(syntax.reading_old_form)
+                    rec, now = read_record(line, no, lpath, model.subj_var, model.valued)
                 if form is None:
                     form = now
                 elif now != form:
@@ -274,8 +338,6 @@ def run_monitor(args):
                     if prev is not None and rec["t"] < prev[1]:
                         raise bad_line(no, log_at(no), "t-order", prev=prev[1])
                     prev = (rec["seq"], rec["t"])
-                elif values_needed:
-                    raise bad_line(no, log_at(no), "need-v2", feature=feat.name)
                 t = rec["t"]
                 if deadlines:
                     need_time(t, no, lpath)
@@ -316,6 +378,8 @@ def run_monitor(args):
                     if now == "v2":     # 기대에 든 후보가 있으면 그것, 없으면 앞의 것('진술에 없는 출력'의 글)
                         cands = reader.sent(rec, no)
                         tup = next((c for c in cands if expected[c] > 0), cands[0])
+                        if tup is not cands[0]:     # 대상만 정한 출력으로 견줌: 다른 인자와 값을 본다
+                            reader.check_rest(rec, no)
                     else:
                         tup = tuple([rec["event"], rec["order"]] + extra(rec))
                     if expected[tup] > 0:
@@ -331,8 +395,8 @@ def run_monitor(args):
     res.update(feature=feat.name, log=os.path.basename(args.log), received=n_in, sent=n_out,
                findings=[add(res, f_) for f_ in findings], undecided=None, no_evidence=None,
                unexercised=[], evidence=None)
-    if beyond:      # bound 를 넘지 않은 로그의 결과는 예전과 같다(결정 188. 키의 꼴은 PR의 남은 질문)
-        res["beyond_bound"] = beyond
+    res["beyond_bound"] = beyond      # 결정 188. 결과의 형식 4부터 늘 둔다(넘지 않았으면 0, 1단계의 사)
+    res["unopened_values"] = reader.unopened    # 범위가 열지 않은 받은 값의 수(1단계의 사). 늘 둔다
     if deadlines:
         res["undecided"] = add(res, diag("deadline-undecided", {"file": lpath, "role": "log"}, n=len(deadlines)))
     if findings:
@@ -385,6 +449,8 @@ def print_monitor(res):
           f"기능 {res['feature']} 와(과) 대조\n")
     if res.get("beyond_bound"):     # 결정 188
         print(f"  {beyond_line(res['beyond_bound'])}")
+    if res.get("unopened_values"):
+        print(f"  범위가 열지 않은 값 {res['unopened_values']}개를 진술과 대조함")
     for d in res["findings"]:
         print(f"  {d['label']}  {d['message']}")
     if res["undecided"]:

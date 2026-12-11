@@ -11,6 +11,8 @@
      RefundCancelRequested 를 받는다. 구현도 같은 낱말을 쓴다(결정 70).
   4. 어휘가 AssumptionAlert 를 선언하고, 주문 접수와 환불의 if broken 이 Alert 대신 그것을 낸다.
      구현도 깨진 가정에 AssumptionAlert 를 낸다(결정 71).
+     C-37 사(grammar 2)에서 경보의 인자는 그 기능의 대상이다. 주문 접수는 AssumptionAlert(order),
+     환불은 RefundAssumptionAlert(refund) 를 낸다(이전 지침의 AssumptionAlert 처리). 구현도 같은 낱말을 쓴다.
 """
 import os
 import re
@@ -55,7 +57,8 @@ class VocabularyTest(unittest.TestCase):
 
     def test_events_declared(self):
         for name, params in [("Cancel", ["order"]), ("RefundCancelRequested", ["refund"]),
-                             ("Alert", ["refund"]), ("AssumptionAlert", ["subject"])]:
+                             ("Alert", ["refund"]), ("AssumptionAlert", ["order"]),
+                             ("RefundAssumptionAlert", ["refund"])]:
             self.assertIn(name, self.vocab.events)
             self.assertEqual(self.vocab.events[name]["params"], params, name)
             self.assertFalse(self.vocab.events[name]["effect"], name)
@@ -91,8 +94,10 @@ class RefundStatementTest(unittest.TestCase):
             self.assertNotIn("Cancel", r["on"], r["id"])
 
     def test_if_broken_emits_assumption_alert(self):
-        self.assertEqual(broken_emits(self.feat), {"AssumptionAlert"})
-        self.assertIn("AssumptionAlert", self.feat.emitted)
+        # 환불의 깨진 가정은 환불 자리의 경보 RefundAssumptionAlert(refund) 를 낸다
+        self.assertEqual(broken_emits(self.feat), {"RefundAssumptionAlert"})
+        self.assertIn("RefundAssumptionAlert", self.feat.emitted)
+        self.assertNotIn("AssumptionAlert", self.feat.emitted)
         self.assertIn("Alert", self.feat.emitted)     # 실패한 환불의 경보(4행)는 그대로 Alert 다
 
     def test_o2_place(self):
@@ -123,7 +128,8 @@ class ImplementationTest(unittest.TestCase):
         for name in ("refund_service.py", "refund_service_buggy.py", "refund_service_buggy_answers.py"):
             text = read(name)
             self.assertNotIn("_on_Cancel", text, name)
-            self.assertIn("AssumptionAlert", text, name)
+            self.assertIn('("RefundAssumptionAlert"', text, name)
+            self.assertIsNone(re.search(r'\("AssumptionAlert"', text), name)
         self.assertIn("_on_RefundCancelRequested", read("refund_service.py"))
 
     def test_order_service_words(self):

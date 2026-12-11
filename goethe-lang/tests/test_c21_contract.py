@@ -190,17 +190,32 @@ class RunTest(unittest.TestCase):
                     self.assertEqual((goethe.render(res), res["exit"]), (out, code))
 
     def test_internal_error_is_wrapped(self):
-        """검사기가 메시지를 달지 못한 예외는 종료 3과 kind internal 의 진단이다(G4). CLI 의 사람용 출력은 그대로다."""
+        """검사기가 메시지를 달지 못한 예외는 종료 3과 kind internal 의 진단이다(G4). CLI 의 사람용 출력은 그대로다.
+
+        본보기는 승인 기록(place_order.approval)이 폴더일 때 audit 이 IsADirectoryError 로 멈추는 것이다(C-47 이 남긴 멈춤.
+        C-37 사는 고치지 않음). 예전 본보기(옛 꼴의 매개변수 없는 정의의 뺄셈이 탐색에서 IndexError)는 C-37 사가 옛 꼴을
+        오류로 올리며 사라졌다. 예외의 글에 임시 폴더의 절대 경로가 들어가 적합성 사례(c21-json-internal-error)로는 두지
+        못하므로, 그 사례가 보던 JSON 의 꼴을 여기서 본다. 이 멈춤을 고치는 작업은 본보기를 다시 바꾼다.
+        """
         with demo_folder() as d:
-            copy_fixture(d, "c21_internal_error.goethe")
-            copy_fixture(d, "c21_internal_error_vocab.goethe")   # 어휘 CrashCommerce(C-42 에서 바꾼 자료)
-            argv = ["check", "c21_internal_error.goethe"]
+            os.remove(os.path.join(d, "place_order.approval"))
+            os.mkdir(os.path.join(d, "place_order.approval"))
+            argv = ["audit", "place_order.goethe"]
             res = self.run_quietly(argv)
             self.assertEqual(res["exit"], 3)
-            self.assertEqual(res["summary"]["result"], "error")
+            self.assertEqual(res["summary"], {"result": "error", "errors": 1, "warnings": 0, "notes": 0})
             (e,) = res["errors"]
-            self.assertEqual((e["code"], e["kind"], e["params"]["exception"]), ("internal-error", "internal", "IndexError"))
+            self.assertEqual((e["code"], e["severity"], e["kind"], e["message"]),
+                             ("internal-error", "error", "internal",
+                              "검사기가 이 입력을 처리하다가 멈췄습니다 (IsADirectoryError, utf8_file)"))
+            self.assertEqual((e["params"]["exception"], e["params"]["function"]), ("IsADirectoryError", "utf8_file"))
+            self.assertTrue(e["params"]["detail"].endswith("place_order.approval'"), e["params"]["detail"])
+            self.assertEqual((e["who"], e["trace"], e["ask_human"]), (None, None, "conditional"))
+            self.assertEqual(set(e["location"].values()), {None})
+            self.assertEqual([f["id"] for f in e["repairs"]["forbidden"]], ["weaken-invariant", "edit-human-files"])
             self.assertEqual(goethe.render(res), "")
+            code, out, _ = conformance.run_goethe(d, line_of(argv + ["--json"]))
+            self.assertEqual((code, json.loads(out)), (3, res))
             code, out, err = conformance.run_goethe(d, line_of(argv))
             self.assertEqual((code, out), (1, ""))
             self.assertIn("Traceback", err)

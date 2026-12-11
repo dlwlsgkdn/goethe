@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""감사(명령 audit): 문장별 요구 증거와 달성 증거, 승인, 신뢰 목록.
+"""감사(명령 audit): 문장별 요구 증거와 달성 증거, 승인, 이 단위가 기대는 것.
 
 장부(ledger.py)의 증거를 문장별 요구(requires)와 견준다. 진술, 어휘, 범위가 바뀌었으면 장부는 모두 무효다.
 감사는 장부의 기계 증거를 믿지 않는다. 장부에 적힌 실행(상태 상한, 구현과 실행 인자, 로그)으로
@@ -187,12 +187,26 @@ def _void(kind, at, why):
 # 제안 문서 9절의 "이 단위가 기대는 것"의 꼴. 범위의 bound(축소, 결정 109), 범위의 끝(결정 138), 전수의 셋(입력의
 # 열거한 값, 상태의 도달한 값, 타입의 선언된 전체, 결정 107), 겹침·빈틈, 타입 한계, since(타입으로 확인, 결정 133;
 # 탐색으로 확인, 결정 111)를 적는다. 도달한 값은 다시 만든 checked 증거와 같은 실행(상태 상한)으로 탐색해 센다.
-# 경계와 검사기의 판은 아직 적지 않는다(남은 질문). 옛 꼴의 기능에는 이 절이 없다(결정 140).
+# 경계와 검사기의 판은 아직 적지 않는다(남은 질문). 옛 꼴은 이제 읽지 않는다(1단계의 사).
+
+def declared_order(vocab, k, f, values):
+    """도달한 값을 보일 차례. 열거 필드와 예·아니오 필드는 타입에 적은 차례(yes, no)이고, 수는 작은 것부터다(1단계의
+    사, PR #172의 남은 질문의 권고 (나). 예전에는 모두 글자의 차례였다)."""
+    sp = vocab.entities[k].spec(f)
+    if sp and sp[0] == "enum":
+        order = list(sp[1])
+    elif (k, f) in vocab.bool_fields:
+        order = ["yes", "no"]
+    else:
+        return sorted(values)
+    rank = {v: i for i, v in enumerate(order)}
+    return sorted(values, key=lambda v: (rank.get(v, len(order)), str(v)))
+
 
 def reliance(vocab, feat, world, max_states, tested=None, log_edges=None):
     """새 꼴의 기능이 기대는 것의 사전. max_states 가 None 이면(다시 만든 checked 증거가 없음) 탐색하지 않는다.
     tested 는 다시 만든 tested 의 test 결과다. 없으면(다시 만든 tested 증거가 없음) walk_edges 는 None 이다.
-    log_edges 는 다시 대조한 로그 가운데 bound 를 넘은 걸음을 대조한 것이다(결정 188). 있을 때만 키를 둔다."""
+    log_edges 는 다시 대조한 로그 가운데 bound 를 넘은 걸음을 대조한 것이다(결정 188). 없으면 빈 목록이다(결과의 형식 4)."""
     rep = model = None
     if max_states is not None:
         model = Model(vocab, feat, world)
@@ -205,8 +219,8 @@ def reliance(vocab, feat, world, max_states, tested=None, log_edges=None):
                               for (k, f), (c, _, _) in sorted(rep["scope_edges"].items())]
     # test 의 무작위 실행이 범위의 끝에서 끊은 수(결정 163). 탐색의 끊은 곳과 따로 센다
     out["walk_edges"] = list(tested.get("scope_edges") or []) if isinstance(tested, dict) else None
-    if log_edges:   # monitor 는 bound 를 넘은 로그도 끊지 않고 대조한다(결정 188). 넘지 않았으면 결과는 예전과 같다
-        out["log_edges"] = list(log_edges)
+    # monitor 는 bound 를 넘은 로그도 끊지 않고 대조한다(결정 188). 결과의 형식 4부터 늘 둔다(1단계의 사)
+    out["log_edges"] = list(log_edges or [])
     for evn in feat.received:     # values 줄이 연 값이거나, 줄이 없으면 선언된 전체(yes or no 와 열거 타입, 결정 150)
         for val in (vocab.events.get(evn) or {}).get("values", []):
             ty = val["type"]
@@ -222,7 +236,8 @@ def reliance(vocab, feat, world, max_states, tested=None, log_edges=None):
             idx = [j for j, (k2, _, f2) in enumerate(model.dyn) if (k2, f2) == (k, f)]
             if idx:
                 out["states"].append({"field": f"{k}.{f}",
-                                      "values": sorted({st[1][j] for st in rep["order"] for j in idx})})
+                                      "values": declared_order(vocab, k, f, {st[1][j] for st in rep["order"]
+                                                                             for j in idx})})
     cells = {}      # 칸(상태, 사건)마다 조건이 있는 행들. 같은 행들의 칸은 한 번만 적는다
     for r in feat.rows:
         if r.get("guard") is not None:
@@ -359,11 +374,14 @@ def spread(values):
     return f"{values[0]}부터 {values[-1]}까지 {len(values)}개"
 
 
-LABELS = {"축소": "축소      ", "범위의 끝": "범위의 끝  ", "전수": "전수      ", "겹침·빈틈": "겹침·빈틈  ",
+LABELS = {"가정": "가정      ", "위임": "위임      ", "관할 밖": "관할 밖   ", "넘긴 칸": "넘긴 칸   ",
+          "밖의 문장": "밖의 문장  ", "축소": "축소      ", "범위의 끝": "범위의 끝  ", "전수": "전수      ", "겹침·빈틈": "겹침·빈틈  ",
           "타입 한계": "타입 한계  ", "since": "since     "}
 
 
-def print_reliance(rel):
+def print_reliance(rel, tr):
+    """감사 보고의 "이 단위가 기대는 것"(9절). 예전의 신뢰 목록(tr, --json 의 trust)을 이 묶음의 첫 줄들로
+    합쳤다(1단계의 사, PR #169의 남은 질문 (2)의 2)."""
     print("\n이 단위가 기대는 것")
     unexplored = "탐색하지 않음(다시 만든 checked 증거가 없음)"
 
@@ -372,6 +390,14 @@ def print_reliance(rel):
         print(f"  {LABELS[label]}{lines[0]}")
         for ln in lines[1:]:
             print(f"            {ln}")
+    print_block("가정", [", ".join(tr["assumptions"])
+                       + (f"   (그중 기계가 확인할 수 없는 것: {', '.join(tr['opaque'])})" if tr["opaque"] else "")]
+                if tr["assumptions"] else [])
+    print_block("위임", [", ".join(tr["delegated"])] if tr["delegated"] else [])
+    print_block("관할 밖", [", ".join(tr["outside"])] if tr["outside"] else [])
+    print_block("넘긴 칸", [", ".join(f"#{h['row']} → {h['feature']}" for h in tr["handed"])] if tr["handed"] else [])
+    print_block("밖의 문장", [", ".join(f"{g['statement']} given {g['given']}" for g in tr["given"]) + " (확인하지 않음)"]
+                if tr["given"] else [])
     print_block("축소", [f"bound {b['field']}: up to {b['n']}" for b in rel["bounds"]])
     walked = [f"{e['field']}: bound {e['n']} 을(를) 넘은 걸음에서 test 의 무작위 실행 {e['count']}회를 끊음"
               for e in rel.get("walk_edges") or []]
@@ -486,7 +512,7 @@ def run_audit(args):
                 sids.append(sid)
         for sid in sids:
             made.get(sid, {}).pop("monitored", None)
-        which = sids + ([part("monitored-violated", "lifecycle")]
+        which = sids + ([part("monitored-violated", feat.table)]
                         if any(not (f_.get("location") or {}).get("statement") for f_ in findings) else [])
         res["voids"].append(add(res, diag("monitored-violated", {"file": lpath, "role": "ledger"}, log=log,
                                           n=len(findings), which=", ".join(which), statements=sids,
@@ -494,7 +520,8 @@ def run_audit(args):
     res["verified"] = sorted({k for got in made.values() for k in got})
     items = {sid: {k: d for k, d in got.items() if isinstance(d, str) and d in made.get(sid, {}).get(k, ())}
              for sid, got in items.items()}
-    sections = [("lifecycle", "lifecycle", feat.lifecycle_requires, feat.section_lines.get("lifecycle"))]
+    # 표의 문장 칸은 표의 이름이다(reactions 표의 기능도 lifecycle 로 적던 것을 고침, 4바퀴의 오류 5, 1단계의 사)
+    sections = [(feat.table, feat.table, feat.lifecycle_requires, feat.section_lines.get(feat.table))]
     sections += [(a["id"], "assumes", a["requires"], a.get("line")) for a in feat.assumptions]
     sections += [(i["id"], "always", i["requires"], i.get("line")) for i in feat.invariants]
     sections += [(w["id"], "within", w["requires"], w.get("line")) for w in feat.within]
@@ -509,7 +536,7 @@ def run_audit(args):
                "evidence": [got[k] for k in sorted(got)], "trusted": sorted(req & {"assumed"}),
                "diagnostic": None}
         where = {"file": fpath, "role": "feature", "section": sec, "line": line,
-                 "statement": None if sid == "lifecycle" else sid}
+                 "statement": None if sid == feat.table else sid}
         if not req:     # 요구가 없는 문장은 무엇으로도 확인되지 않는다. 충족으로 치지 않는다
             unmet += 1
             row["diagnostic"] = add(res, diag("requires-empty", where, id=sid))
@@ -534,13 +561,13 @@ def run_audit(args):
         "delegated": [d["id"] for d in feat.delegated], "outside": [d["id"] for d in feat.outside],
         "handed": [{"row": i, "feature": h} for i, h in handed],
         "given": [{"statement": i["id"], "given": i["given"]} for i in feat.invariants if i["given"]]}
-    if vocab.grammar == 2:      # 새 꼴의 단위가 기대는 것(9절, C-37 다). 탐색은 다시 만든 checked 와 같은 상한으로 한다
-        run = entry.get("checked_run") if not stale else None
-        max_states = run.get("max_states") if isinstance(run, dict) and "checked" in res["verified"] else None
-        try:
-            res["reliance"] = reliance(vocab, feat, world, max_states, runs.get("tested"), runs.get("log_edges"))
-        except GoetheError as e:
-            return failed(res, e)
+    # 단위가 기대는 것(9절, C-37 다). 탐색은 다시 만든 checked 와 같은 상한으로 한다
+    run = entry.get("checked_run") if not stale else None
+    max_states = run.get("max_states") if isinstance(run, dict) and "checked" in res["verified"] else None
+    try:
+        res["reliance"] = reliance(vocab, feat, world, max_states, runs.get("tested"), runs.get("log_edges"))
+    except GoetheError as e:
+        return failed(res, e)
     res["approved"] = approved
     res["unapproved"] = res["unbound"] = res["approval_stale"] = None
     apath = rel(approval_path(args.feature))
@@ -578,18 +605,8 @@ def print_audit(res):
         print()
     for d in empty:
         print(f"  {d['label']}  {d['message']}")
-    tr = res["trust"]
-    print("\n신뢰 목록")
-    print(f"  가정 {len(tr['assumptions'])}개: {', '.join(tr['assumptions'])}"
-          + (f"   (그중 기계가 확인할 수 없는 것: {', '.join(tr['opaque'])})" if tr["opaque"] else ""))
-    print(f"  위임 {len(tr['delegated'])}개: {', '.join(tr['delegated'])}")
-    print(f"  관할 밖 {len(tr['outside'])}개: {', '.join(tr['outside'])}")
-    print(f"  다른 기능에 넘긴 칸 {len(tr['handed'])}개: "
-          + ", ".join(f"#{h['row']} → {h['feature']}" for h in tr["handed"]))
-    print(f"  이 기능 밖의 문장에 기댄 것 {len(tr['given'])}개 (확인하지 않음): "
-          + ", ".join(f"{g['statement']} given {g['given']}" for g in tr["given"]))
     if "reliance" in res:
-        print_reliance(res["reliance"])
+        print_reliance(res["reliance"], res["trust"])
     for key in ("unapproved", "unbound", "approval_stale"):
         if res[key]:
             print(f"\n  {res[key]['label']}  {res[key]['message']}")

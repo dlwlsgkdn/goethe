@@ -27,9 +27,16 @@
      PR #45 의 구멍 셋을 고칠 때도 키는 더하지 않았다. diff 의 guarantees 에 표의 글(ending-changed), 기능의 머리와
      observes 의 목록(clause-changed 의 id feature, observes), 예시(statement-added/removed/changed, clause-changed 의
      expect)가 들고, self_check 에 이전 범위를 탐색하지 못한 것(old-world-unexplored)이 든다
+  4  C-37 사(1단계의 전환). 1단계가 더한 결과의 모양을 모아 올렸다. audit 의 reliance(explored, bounds,
+     scope_edges, inputs[{event, name, type, values, opened, read}], states, branches[{rows, pair}], limits, since,
+     walk_edges, log_edges), check 와 questions 의 시나리오 걸음의 셋째(받은 사건의 값 {이름: 값}), questions 의
+     변이 항목의 as_sites 와 mutated, test 의 scope_edges, monitor 의 beyond_bound. 옛 꼴은 이제 읽지 않으므로 이 키들은
+     늘 있다(없거나 0 이면 [] 와 0. 예전에는 새 꼴에만 있거나 값이 있을 때만 있었다). questions 와 diff 의 결과에
+     scope_edges(범위의 끝에서 끊은 걸음의 수)를, monitor 의 결과에 unopened_values(범위가 열지 않은 받은 값의 수)를
+     더했다. C-44 가 판을 올리지 않고 더한 questions 의 conflicts(원본에서 어긋나는 예시가 있을 때만 있음)도 이 판에 든다
 goethe.run() 의 인자 오류에는 command 가 None 이고 usage(argparse 가 표준 오류에 찍었을 글)가, --help 에는 help(도움말)가 있다.
 """
-FORMAT = 3
+FORMAT = 4
 
 
 def new(command):

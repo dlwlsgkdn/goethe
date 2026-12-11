@@ -1,0 +1,35 @@
+feature Pick                                  uses Pantry  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Place, Reset
+  emitted  : Reserved, Placed
+  state    : Order.state, Order.picked
+
+lifecycle Order.state                         resting: Draft, Placed
+  | # | in     | on    | when                                                                          | next   | does                                                                               | emits                                                                                                  |
+  | 1 | Draft  | Place | (order.picked + (sum of line.quantity for line in order.lines)) at most 9       | Placed | for every line in order.lines: order.picked increases by line.quantity since guard | for every line in order.lines: Reserved(line: line), Placed(count: (sum of line.quantity for line in order.lines) since guard) |
+  | 2 | Draft  | Place | not ((order.picked + (sum of line.quantity for line in order.lines)) at most 9) | Draft  | nothing                                                                            | nothing                                                                                                |
+  | 3 | Placed | Place | ignored |
+  | 4 | Draft  | Reset | ignored |
+  | 5 | Placed | Reset | any                                                                           | Draft  | nothing                                                                            | nothing                                                                                                |
+  requires checked
+
+always
+  I1  for every order in orders: whenever order.state equals Placed: order.picked at least 1
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none

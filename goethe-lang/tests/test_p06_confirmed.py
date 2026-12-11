@@ -7,7 +7,8 @@
 확정본은 예시 자리 prototype/ 에 있다. 기능 파일은 아직 없으므로(C-07의 몫) 생애 주기의 대상만 정한
 빈 기능으로 어휘와 범위를 읽는다. 지키는 것은 셋이다.
   1. 환불의 줄은 commerce.goethe 의 끝에 있고, 엔티티 Refund 와 상태 넷, 사건 다섯이다. 범위 refund.world 가 읽힌다.
-  2. 새 어휘 library.goethe 와 범위 library.world 가 읽힌다. 엔티티 셋, Loan 의 상태 일곱, 정의 일곱이다.
+  2. 새 어휘 library.goethe 와 범위 library.world 가 읽힌다. 엔티티 셋, Loan 의 상태 일곱, 정의 둘이다(C-37 사의 이전에서
+     모음을 읽던 정의 여섯을 기능의 행에 펼쳐 지우고(S-3), 반납의 근거 has_loan 을 더했다(결정 169)).
   3. 요청문 두 개가 그 자리에 있고, 소유자가 정한 문장이 들어 있다.
 """
 import os
@@ -75,9 +76,11 @@ class LibraryTest(unittest.TestCase):
         self.assertEqual(sorted(self.vocab.entities), ["Copy", "Loan", "Member"])
         self.assertEqual(self.vocab.states, ["Idle", "Waiting", "Held", "OnLoan", "Overdue", "Returned", "Expired"])
         text = read("library.goethe")
-        for name in ["copy_free", "no_hold_queue", "has_room", "in_good_standing", "member_ok", "can_borrow", "can_reserve"]:
+        for name in ["has_room", "has_loan"]:
             self.assertIn("define %s(" % name, text)
-        self.assertEqual(text.count("\ndefine "), 7)
+        for name in ["copy_free", "no_hold_queue", "in_good_standing", "member_ok", "can_borrow", "can_reserve"]:
+            self.assertNotIn("define %s(" % name, text)     # 모음을 읽던 정의는 lend_book.goethe 의 행에 펼쳤다(S-3)
+        self.assertEqual(text.count("\ndefine "), 2)
 
     def test_world(self):
         self.assertEqual(self.world.name, "library_small")

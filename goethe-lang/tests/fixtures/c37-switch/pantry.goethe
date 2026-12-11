@@ -1,0 +1,23 @@
+vocabulary Pantry                             owner: human  grammar: 2
+
+-- C-37 사: 기록 형식 2판의 로그에서 목록의 항목 인자를 항목의 필드를 이름으로 가진 사전으로 싣는 시험 자료(c37/pantry.goethe 의 사본).
+type Qty is integer, between 0 and 9 inclusive
+
+entity Stock
+  sku      : Sku
+  reserved : Qty (changes)
+
+entity Line
+  sku      : Sku
+  quantity : Qty
+
+entity Order
+  lines  : list of Line
+  picked : Qty (changes)
+  state  : one of Draft, Placed
+
+event Place(order)
+event Reset(order)
+event Reserved(order, line)
+  effect: stock of line.sku reserved increases by line.quantity
+event Placed(order, count: Qty)

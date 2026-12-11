@@ -7,7 +7,7 @@
 제안 문서 docs/proposals/goethe-2-core-grammar.md 17.2의 할 일 9를 본다. monitor 가 기록 형식 2판의 줄
 {"v": 2, "seq": …, "t": …, "dir": …, "event": …, "args": {…}} 을 읽고(5절, 결정 125, 136), test --impl 의 접점이 받은
 사건의 값을 구현에 넣고 내보낸 사건의 값을 받는다. 그래서 라가 두었던 values-not-yet 을 거둔다.
-옛 로그 꼴도 그대로 읽는다(옛 꼴을 오류로 올리는 것은 사).
+옛 로그 꼴은 1단계의 사부터 grammar 2 의 기능에서 오류다(log-syntax 의 why old). 옛 꼴의 로그를 옮기는 것은 이전 도구다.
 
 시험 자료는 tests/fixtures/c37/ 의 자판기(vending.goethe, vend_table.goethe, vending.world)와 신호등(light.goethe,
 cycle_table.goethe, light.world), 장보기(pantry.goethe, pick_table.goethe, pantry.world)이고, 이 단위가 더한 로그와 구현은
@@ -28,7 +28,6 @@ from tests import conformance
 HERE = os.path.dirname(os.path.abspath(__file__))
 FIX = os.path.join(HERE, "fixtures", "c37")
 LOG = os.path.join(HERE, "fixtures", "c37-log")
-GRAMMAR1 = conformance.PROTOTYPE      # 옛 꼴의 주문 접수(place_order.goethe, commerce.goethe, small.world)
 
 VEND = {"vending.goethe": "vending.goethe", "vend_table.goethe": "vend_table.goethe", "vending.world": "vending.world"}
 LIGHT = {"light.goethe": "light.goethe", "cycle_table.goethe": "cycle_table.goethe", "light.world": "light.world"}
@@ -76,18 +75,6 @@ def monitor(fs, feature="vend_table.goethe", world="vending.world", log="x.jsonl
     return code, json.loads(out)
 
 
-def grammar1(*names, replace=()):
-    """옛 꼴의 주문 접수(place_order.goethe, commerce.goethe, small.world)와 names 의 파일을 임시 폴더에 둘 한 벌.
-    장부가 저장소의 prototype/ 에 생기지 않게 늘 베껴서 돌린다. replace 의 (옛 글, 새 글) 짝으로 모든 파일을 고친다."""
-    out = {}
-    for name in ("place_order.goethe", "commerce.goethe", "small.world") + names:
-        t = fixture(os.path.join(GRAMMAR1, name))
-        for old, new in replace:
-            t = t.replace(old, new)
-        out[name] = t
-    return out
-
-
 class Monitor(unittest.TestCase):
     """monitor 가 기록 형식 2판의 로그를 진술의 모델에 넣는다. 받은 사건의 값은 표가 읽는 만큼 모델에 들어가고,
     나간 사건의 값은 모델이 내보낸 사건의 값과 견준다."""
@@ -126,13 +113,18 @@ class Monitor(unittest.TestCase):
         self.assertIsNotNone(res["no_evidence"])
         self.assertNotIn("values-not-yet", json.dumps(res))
 
-    def test_light_reads_both_forms_alike(self):
-        def result(name):
-            code, res = monitor(files(LIGHT, **{"x.jsonl": fixture(os.path.join(LOG, name))}),
-                                feature="cycle_table.goethe", world="light.world")
-            return code, res["received"], res["sent"], res["findings"]
-        self.assertEqual(result("light_ok.jsonl"), (0, 2, 2, []))
-        self.assertEqual(result("light_old.jsonl"), (0, 2, 2, []))
+    def test_light_reads_only_the_new_form(self):
+        """값을 다루지 않는 기능도 1단계의 사부터 2판의 줄만 받는다. 예전에는 같은 로그의 옛 꼴(light_old.jsonl)도
+        똑같이 읽었다(c37-log-light-old)."""
+        def watch(name):
+            return monitor(files(LIGHT, **{"x.jsonl": fixture(os.path.join(LOG, name))}),
+                           feature="cycle_table.goethe", world="light.world")
+        code, res = watch("light_ok.jsonl")
+        self.assertEqual((code, res["received"], res["sent"], res["findings"]), (0, 2, 2, []))
+        code, res = watch("light_old.jsonl")
+        self.assertEqual(code, 2, res)
+        err = res["errors"][0]
+        self.assertEqual((err["code"], err["params"]["why"], err["location"]["line"]), ("log-syntax", "old", 1))
 
 
 class Syntax(unittest.TestCase):
@@ -188,35 +180,41 @@ class Syntax(unittest.TestCase):
         self.assertEqual(self.why(lines(dict(rec(1, 0, "in", "Refund"), args=["m1"])))[1], "args")
 
     def test_forms_are_not_mixed(self):
+        # 1단계의 사부터 grammar 2 의 기능은 옛 꼴의 줄을 어디에 있든 그 줄에서 받지 않는다(why old). 예전에는 첫 줄이 꼴을
+        # 정하고 다른 꼴의 줄이 mixed 였다(mixed 는 이제 옛 꼴의 기능을 읽는 이전 도구에만 남는다)
         old = '{"t": 0, "dir": "in", "event": "Tick", "light": "l1"}'
         new = rec(2, 0, "in", "Tick", light="l1")
-        for log in (lines(old, new), lines(new, old)):
+        for log, at in ((lines(old, new), 1), (lines(new, old), 2)):
             got = self.why(log, base=LIGHT, feature="cycle_table.goethe", world="light.world")
-            self.assertEqual(got[1:3], ("mixed", 2))
+            self.assertEqual(got[1:3], ("old", at))
 
     def test_old_form_is_refused_for_a_valued_feature(self):
+        # 1단계의 사부터 grammar 2 의 기능은 옛 꼴의 로그를 모두 받지 않는다(why old). 예전에는 값을 다루는 기능만 need-v2 였다
         code, why, line, message = self.why(fixture(os.path.join(LOG, "vend_old.jsonl")))
-        self.assertEqual((code, why, line), ("log-syntax", "need-v2", 1))
+        self.assertEqual((code, why, line), ("log-syntax", "old", 1))
         self.assertIn("기록 형식 2판", message)
 
     def test_v2_needs_a_grammar_2_feature(self):
-        fs = {"place_order.goethe": fixture(os.path.join(GRAMMAR1, "place_order.goethe")),
-              "commerce.goethe": fixture(os.path.join(GRAMMAR1, "commerce.goethe")),
-              "small.world": fixture(os.path.join(GRAMMAR1, "small.world")),
-              "x.jsonl": lines(rec(1, 0, "in", "PlaceOrder", order="o1"))}
-        code, res = monitor(fs, feature="place_order.goethe", world="small.world")
+        # 표지가 없는 옛 꼴의 기능은 1단계의 사부터 로그를 읽기 전에 진술의 오류다(grammar-form). 예전에는 옛 꼴의 기능에
+        # 2판의 줄을 주면 log-syntax 의 why grammar 였다
+        fs = {"vend.goethe": fixture(os.path.join(FIX, "vend_nomark.goethe")),
+              "wallet.goethe": fixture(os.path.join(FIX, "wallet.goethe")),
+              "small.world": fixture(os.path.join(FIX, "small.world")),
+              "x.jsonl": lines(rec(1, 0, "in", "Insert", machine="m1"))}
+        code, res = monitor(fs, feature="vend.goethe", world="small.world")
         self.assertEqual(code, 2, res)
-        self.assertEqual(res["errors"][0]["params"]["why"], "grammar")
+        self.assertEqual([e["code"] for e in res["errors"]], ["grammar-form"])
 
     def test_received_events(self):
         self.assertEqual(self.why(lines(rec(1, 0, "in", "Kick", machine="m1")))[1], "undeclared")
-        # 기능이 받는 사건이어도 어휘에 선언이 없으면 2판에서는 undeclared 다(결정 190. Wallet 은 Insert 를 선언하지 않음)
-        bound = {"wallet.goethe": "../c42/bound/wallet.goethe", "vend.goethe": "../c42/bound/vend.goethe",
-                 "bound.world": "../c42/bound/bound.world"}
-        self.assertIn("received : Insert", files(bound)["vend.goethe"])
-        got = self.why(lines(rec(1, 0, "in", "Insert", machine="m1")), base=bound, feature="vend.goethe",
-                       world="bound.world")
-        self.assertEqual(got[:3], ("log-syntax", "undeclared", 1))
+        # 기능이 받는 사건을 어휘에 선언하지 않으면 1단계의 사부터 로그를 읽기 전에 진술의 오류다(결정 190, received-undeclared).
+        # 예전에는 진술을 받고 그 줄이 2판의 log-syntax undeclared 였다
+        fs = files(VEND, **{"x.jsonl": lines(rec(1, 0, "in", "Refund", machine="m1"))})
+        fs["vending.goethe"] = fs["vending.goethe"].replace("event Refund(machine)\n", "")
+        self.assertNotIn("event Refund", fs["vending.goethe"])
+        code, res = monitor(fs)
+        self.assertEqual(code, 2, res)
+        self.assertEqual([(e["code"], e["params"]["event"]) for e in res["errors"]], [("received-undeclared", "Refund")])
         self.assertEqual(self.why(lines(rec(1, 0, "in", "Insert", machine="m1")))[1], "args-keys")
         self.assertEqual(self.why(lines(rec(1, 0, "in", "Insert", machine="m1", coin=500, note="x")))[1], "args-keys")
         self.assertEqual(self.why(lines(rec(1, 0, "in", "Refund", machine=5)))[1], "entity")
@@ -252,11 +250,23 @@ class Syntax(unittest.TestCase):
         self.assertEqual(code, 1, res)      # 꼴은 맞고, 진술이 내보내지 않은 출력이다
         self.assertEqual([f["code"] for f in res["findings"]], ["unexpected-output"], res)
 
-    def test_item_argument_is_not_read_yet(self):
-        got = self.why(fixture(os.path.join(LOG, "pick_item.jsonl")), base=PANTRY, feature="pick_table.goethe",
-                       world="pantry.world")
-        self.assertEqual(got[1:3], ("out-params", 2))
-        self.assertIn("Reserved", got[3])
+    def test_item_argument_is_read(self):
+        """목록의 항목을 싣는 사건(Reserved(order, line))은 1단계의 사부터 2판이 항목을 필드의 사전으로 읽는다(S-4).
+        예전(C-37 마)에는 아직 읽지 않아 log-syntax out-params 였다."""
+        def watch(log):
+            return monitor(files(PANTRY, **{"x.jsonl": log}), feature="pick_table.goethe", world="pantry.world")
+        code, res = watch(fixture(os.path.join(LOG, "pick_item.jsonl")))      # 항목 A 하나만 실은 로그
+        self.assertEqual(code, 1, res)
+        self.assertEqual([f["code"] for f in res["findings"]], ["missing-output"], res)
+        self.assertIn("Reserved(o1, B, 1)", res["findings"][0]["message"])
+        full = [rec(1, 0, "in", "Place", order="o1"), rec(2, 0, "out", "Reserved", order="o1", line={"sku": "A", "quantity": 2}),
+                rec(3, 0, "out", "Reserved", order="o1", line={"sku": "B", "quantity": 1}),
+                rec(4, 0, "out", "Placed", order="o1", count=3)]
+        code, res = watch(lines(*full))
+        self.assertEqual((code, res["findings"], res["sent"]), (0, [], 3), res)
+        full[2] = rec(3, 0, "out", "Reserved", order="o1", line={"sku": "B", "quantity": "1"})
+        got = self.why(lines(*full), base=PANTRY, feature="pick_table.goethe", world="pantry.world")
+        self.assertEqual(got[:3], ("log-syntax", "value-kind", 3))
 
     def test_sent_event_outside_the_vocabulary_is_unexpected(self):
         # 어휘에 없는 사건을 내보낸 것은 옛 꼴처럼 '진술에 없는 출력'이다(받는 사건은 인스턴스를 읽을 수 없어 오류)
@@ -481,8 +491,9 @@ class SubjectOnlyOutputs(unittest.TestCase):
             self.assertIn("Vended(m1, ", res["mismatch"]["params"]["actual"])
 
     def test_events_the_log_cannot_carry_are_compared_as_stated(self):
-        # 2판이 아직 읽지 않는 사건(목록의 항목을 싣는 Reserved(order, line), 첫 엔티티 인자가 대상이 아닌 Owed(bank, order))을
-        # if broken 이 내보내면 구현은 진술의 꼴 (사건, 인스턴스) 그대로 돌려준다(세 번째 바퀴. 가장 좁은 꼴)
+        # 2판이 아직 읽지 않는 사건(첫 엔티티 인자가 대상이 아닌 Owed(bank, order))을 if broken 이 내보내면 구현은 진술의 꼴
+        # (사건, 인스턴스) 그대로 돌려준다(세 번째 바퀴. 가장 좁은 꼴). 목록의 항목을 싣는 Reserved(order, line)은 1단계의
+        # 사부터 2판이 항목을 읽으므로(S-4), 항목의 필드 값을 그 꼴대로 모두 실은 것도 (사건, 인스턴스)로 견준다
         fs = files(PANTRY)
         fs["pantry.goethe"] = fs["pantry.goethe"].replace("event Reset(order)\n", (
             "event Reset(order)\nevent Poke(order)\nentity Bank\n  name : one of Main, Side\nevent Owed(bank, order)\n"), 1)
@@ -523,7 +534,8 @@ class SubjectOnlyOutputs(unittest.TestCase):
             "    def observe(self):\n"
             "        return {'Order.state': dict(self.state), 'Order.picked': dict(self.picked),\n"
             "                'Stock.reserved': dict(self.reserved)}\n")
-        for event, cases in (("Reserved", (("(EV, order)", 0), ("(EV, order, 'A', 2)", 1), ("(EV, order, 'zzz')", 1))),
+        for event, cases in (("Reserved", (("(EV, order)", 0), ("(EV, order, 'A', 2)", 0), ("(EV, order, 'zzz')", 1),
+                                           ("(EV, order, 'A', 'x')", 1), ("(EV, order, 2, 'A')", 1))),
                              ("Owed", (("(EV, order)", 0), ("(EV, order, 'b1')", 1), ("(EV, 'b1', order)", 1)))):
             fs["pick_table.goethe"] = base.replace("assumes\n  none\n", (
                 "assumes\n  A1  Poke: only after Place, at most 1 in total\n      if broken: drop, emit %s\n"
@@ -541,15 +553,18 @@ class SubjectOnlyOutputs(unittest.TestCase):
         sys.path.insert(0, conformance.PROTOTYPE)
         from types import SimpleNamespace
         from goethe_lang.impl import same
-        from goethe_lang.ir import NV
-        vocab = SimpleNamespace(events={"CreditAdded": {"params": ["machine"], "values": [{"name": "amount"}]},
+        from goethe_lang.ir import NV, NumType
+        # 1단계의 사부터 다른 엔티티 인자는 범위의 인스턴스여야 하고 값은 그 타입의 값이어야 한다(impl.short 의 in_type)
+        vocab = SimpleNamespace(events={"CreditAdded": {"params": ["machine"], "values": [{"name": "amount", "type": "Won"}]},
                                         "Paid": {"params": ["machine", "bank"], "values": []},
                                         "Vended": {"params": ["machine"], "values": []},
                                         "Sent": {"params": ["machine", "bank", "shop"], "values": []},
                                         "Owed": {"params": ["bank", "machine"], "values": []}},
                                 subject="Machine", entities={},
+                                types={"Won": NumType("Won", None, 0, 3000, 1, None, None)}, bool_types=set(), enum_types={},
                                 names=SimpleNamespace(lookups={"machine": "Machine", "bank": "Bank", "shop": "Shop"}))
-        model = SimpleNamespace(valued=True, vocab=vocab)
+        world = SimpleNamespace(ents={"Machine": {"m1": {}}, "Bank": {"b1": {}}, "Shop": {"s1": {}}})
+        model = SimpleNamespace(valued=True, vocab=vocab, world=world)
         full = ("CreditAdded", "m1", NV("amount", 5))
         self.assertTrue(same(model, Counter([("CreditAdded", "m1")]), [full]))
         self.assertTrue(same(model, Counter([("Paid", "m1")]), [("Paid", "m1", "b1")]))
@@ -557,6 +572,8 @@ class SubjectOnlyOutputs(unittest.TestCase):
         self.assertFalse(same(model, Counter([("Vended", "m1")]), [("Vended", "m1", "m9", 42)]))
         self.assertFalse(same(model, Counter([("Paid", "m1")]), [("Paid", "m1", "b1", "zzz")]))
         self.assertFalse(same(model, Counter([("Paid", "m1")]), [("Paid", "m1", 7)]))
+        self.assertFalse(same(model, Counter([("Paid", "m1")]), [("Paid", "m1", "b9")]))     # 범위에 없는 인스턴스
+        self.assertFalse(same(model, Counter([("CreditAdded", "m1")]), [("CreditAdded", "m1", NV("amount", 5000))]))  # 한계 밖
         self.assertFalse(same(model, Counter([("CreditAdded", "m1")]), [("CreditAdded", "m1", ("amount", 5))]))
         self.assertFalse(same(model, Counter([("CreditAdded", "m1")]), [("CreditAdded", "m1", NV("coin", 5))]))
         self.assertTrue(same(model, Counter([("Sent", "m1")]), [("Sent", "m1", "b1", "s1")]))
@@ -575,8 +592,9 @@ class SubjectOnlyOutputs(unittest.TestCase):
 
 
 class OldFormLogs(unittest.TestCase):
-    """옛 꼴의 키(t, dir, event 와 인스턴스의 열쇠)를 모두 갖춘 줄은 "v" 키가 있어도 옛 꼴로 읽는다. 고치기 전의 검사기가
-    받던 로그의 판정은 그대로다(독립 검토)."""
+    """대상이나 키의 이름이 2판의 키(v, seq, t …)와 겹쳐도 판정은 그대로다(독립 검토). 1단계의 사부터 grammar 2 의 기능은
+    2판의 줄만 받으므로, 옛 꼴의 키를 갖춘 줄을 "v" 가 있어도 옛 꼴로 읽던 규칙은 이전 도구에만 남는다
+    (tests/test_c37_migrate.py). 옛 꼴의 기능에 기대던 두 시험(test_an_extra_key_named_v, test_an_item_field_named_v)은 거두었다."""
 
     def result(self, fs, feature, world, log):
         code, res = monitor(fs, feature=feature, world=world, log=log)
@@ -612,21 +630,6 @@ class OldFormLogs(unittest.TestCase):
                    for f, t in fs.items()}
             self.assertIn('"args": {"%s": "m1"' % low, got["x.jsonl"])
             self.assertEqual(self.result(got, "vend_watch.goethe", "vending.world", "x.jsonl"), want, name)
-
-    def test_an_extra_key_named_v(self):
-        log = "".join(json.dumps(dict(json.loads(x), v=1)) + "\n"
-                      for x in fixture(os.path.join(GRAMMAR1, "log_ok.jsonl")).splitlines() if x.strip())
-        want = self.result(grammar1("log_ok.jsonl"), "place_order.goethe", "small.world", "log_ok.jsonl")
-        got = self.result(dict(grammar1(), **{"log_v.jsonl": log}), "place_order.goethe", "small.world", "log_v.jsonl")
-        self.assertEqual(got, want)
-        self.assertEqual(want[0], 0, want)
-
-    def test_an_item_field_named_v(self):
-        fs = grammar1("log_ok.jsonl", replace=(("quantity : Count", "v        : Count"), ("line.quantity", "line.v"),
-                                               ('"qty"', '"v"')))
-        self.assertIn('"v": 1', fs["log_ok.jsonl"])
-        want = self.result(grammar1("log_ok.jsonl"), "place_order.goethe", "small.world", "log_ok.jsonl")
-        self.assertEqual(self.result(fs, "place_order.goethe", "small.world", "log_ok.jsonl"), want)
 
 
 BOUND = os.path.join(HERE, "fixtures", "c42", "bound", "bound.world")
@@ -691,7 +694,7 @@ class BeyondBound(unittest.TestCase):
         self.assertEqual(log, inserts(2))
         code, res = self.watch(log)
         self.assertEqual(code, 0, res)
-        self.assertNotIn("beyond_bound", res)
+        self.assertEqual(res["beyond_bound"], 0)        # 결과의 형식 4부터 키는 늘 있다(1단계의 사)
         code, out = self.watch(log, json_out=False)
         self.assertNotIn("bound 를 넘은", out)
 
@@ -702,15 +705,12 @@ class BeyondBound(unittest.TestCase):
         self.assertEqual([f["code"] for f in res["findings"]], ["missing-output"])
         self.assertEqual(res["beyond_bound"], 2)
 
-    def test_old_form_logs_are_counted_too(self):
+    def test_old_form_logs_are_refused(self):
+        # 1단계의 사부터 옛 꼴의 로그는 세지 않고 첫 줄에서 오류다. 예전에는 옛 꼴도 bound 를 넘은 걸음을 셌다.
+        # 옛 꼴의 기능(grammar 1)에 bound 가 없던 시험은 옛 꼴의 기능이 오류가 되어 거두었다(test_v2_needs_a_grammar_2_feature)
         code, res = self.watch(inserts(4, old=True))
-        self.assertEqual((code, res["beyond_bound"]), (0, 2), res)
-
-    def test_grammar_1_logs_have_no_bound(self):
-        code, res = monitor(grammar1("log_ok.jsonl"), feature="place_order.goethe", world="small.world",
-                            log="log_ok.jsonl")
-        self.assertEqual(code, 0, res)
-        self.assertNotIn("beyond_bound", res)
+        self.assertEqual(code, 2, res)
+        self.assertEqual((res["errors"][0]["code"], res["errors"][0]["params"]["why"]), ("log-syntax", "old"))
 
     def test_audit_lists_the_steps_beyond_the_bound(self):
         base = ["vend_bound.goethe", "--world", "bound.world"]
@@ -720,7 +720,7 @@ class BeyondBound(unittest.TestCase):
         code, out = run_many(bound_files(inserts(4)), *cmds, ["audit"] + base)
         self.assertIn("            x.jsonl: bound 를 넘은 걸음 2개를 진술과 대조함\n", out)
         code, out = run_many(bound_files(inserts(2)), *cmds, ["audit"] + base + ["--json"])
-        self.assertNotIn("log_edges", json.loads(out)["reliance"])
+        self.assertEqual(json.loads(out)["reliance"]["log_edges"], [])     # 형식 4부터 키는 늘 있다(1단계의 사)
 
 
 if __name__ == "__main__":

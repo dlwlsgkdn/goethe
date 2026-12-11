@@ -1,0 +1,2 @@
+# C-37 사: 범위에 같은 인스턴스를 두 번 적으면 오류(3-1)
+check w/count_up_down.goethe --world w/twice_instance.world --json

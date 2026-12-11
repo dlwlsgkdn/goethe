@@ -120,10 +120,9 @@ goethe-playground가 같은 인터프리터에서 부르는 `goethe.run(argv, pr
 | --- | --- |
 | `c21-feature-header` | 첫 줄에 `uses`가 없는 기능 파일(`fixtures/c21_no_uses.goethe`). 예전에는 Traceback이었습니다 |
 | `c21-json-feature-header` | 빈 기능 파일(`fixtures/c21_empty.goethe`)의 `--json` |
-| `c21-json-internal-error` | 검사기가 메시지를 달지 못한 예외(`fixtures/c21_internal_error.goethe`와 그 어휘 `fixtures/c21_internal_error_vocab.goethe`: 매개변수가 없고 본문에 뺄셈이 있는 옛 꼴의 정의). 사람용 출력은 아직 Traceback이고, `--json`은 `internal-error`와 종료 코드 3입니다. 예전 자료(불변식이 이름을 수와 비교함)는 C-42 뒤로 오류 한 줄(`value-kind`)이라 바꿨습니다 |
 | `c21-json-bad-arguments` | 인자 오류(`check --json`). `--json`을 주면 결과를 표준 출력에 찍고, usage는 전처럼 표준 오류로 갑니다 |
 
-`test_c21_contract.py`가 접점을 봅니다. 적합성 사례마다 `render(run(argv))`가 기대 출력과 같은지(`--json` 사례는 결과가 같은지), goethe-playground의 잘못된 입력 97종(`goethe-playground/research/bad-inputs-97/robust.py`의 사례를 그 자리에서 읽습니다)에서 `run()` 밖으로 새는 예외가 없고 글과 종료 코드가 CLI와 같은지(CLI가 Traceback으로 죽는 입력은 빈 글과 종료 코드 3), `questions`가 변이마다 진행을 알리는지, 조판기가 읽는 파서의 속성이 그대로인지 봅니다. 97종의 시험은 1분 남짓 걸립니다.
+`test_c21_contract.py`가 접점을 봅니다. 적합성 사례마다 `render(run(argv))`가 기대 출력과 같은지(`--json` 사례는 결과가 같은지), goethe-playground의 잘못된 입력 97종(`goethe-playground/research/bad-inputs-97/robust.py`의 사례를 그 자리에서 읽습니다)에서 `run()` 밖으로 새는 예외가 없고 글과 종료 코드가 CLI와 같은지(CLI가 Traceback으로 죽는 입력은 빈 글과 종료 코드 3), `questions`가 변이마다 진행을 알리는지, 조판기가 읽는 파서의 속성이 그대로인지 봅니다. 검사기가 메시지를 달지 못한 예외의 본보기는 승인 기록(`place_order.approval`)이 폴더일 때 `audit`이 `IsADirectoryError`로 멈추는 것(C-47이 남긴 멈춤)이고, 사람용 출력은 Traceback, 결과는 `internal-error`와 종료 코드 3입니다. 예외의 글에 임시 폴더의 절대 경로가 들어가 적합성 사례로 두지 못하므로 C-37 사가 사례 `c21-json-internal-error`와 그 옛 꼴 자료를 지우고 이 시험이 JSON의 꼴을 봅니다(예전 본보기인 옛 꼴의 정의의 IndexError는 옛 꼴과 함께 사라짐). 97종의 시험은 1분 남짓 걸립니다.
 
 ### 평가 보고서 v0.1.0의 반영: 모델 단위 (C-20)
 
@@ -539,6 +538,26 @@ goethe 2 1단계의 여섯째 단위(제안 문서 17.2의 바: 할 일 10)입�
 그대로인 동작을 지키는 열여덟(처음 쓰는 장부, 0과 음수, 빠진 인자, 큰 값, `test`의 인자, 문서가 적은 동작 다섯, `ledger_write`의 바르게 쓴 글, 권한, 소유자와 ACL, 하드 링크, 심볼릭 링크, 새 파일을 만들 수 없을 때와 읽기 전용 장부 둘의 그 자리에 쓰기)을 빼고 열여덟이 고친 동작을 지킵니다. 고치기 전의 저장소(`4519dd2`)에서 root로 돌리면 스물다섯이 실패하고(실제 권한의 읽기 전용 시험은 건너뜀), 그 가운데 아홉(`ledger_write`를 바로 부르는 것)은 함수가 없어서입니다. 파이프, 6000겹, 사람용 CLI로 다시 쓰는 재현, 소유자와 ACL, 하드 링크, 읽기 전용 장부 둘, 새 꼴의 `till of k1.paid`는 이 PR의 초안을 독립 검토가 보고 더한 것입니다.
 
 `test_c46_review_fixes.py`의 변이 시험은 `tested_impl`의 실행 인자를 정수가 아닌 값으로 바꾼 변이를 이제 조각 `tested_run`의 `ledger-syntax`로 봅니다(고치기 전에는 감사가 `tested`를 무효로 판정했음). 지운 변이는 그대로 `tested-void`입니다.
+
+### 전환 (C-37 사)
+
+goethe 2 1단계의 마지막 단위(제안 문서 17.2의 사)입니다. 옛 꼴(머리줄에 `grammar: 2`가 없는 파일)과 `decimal`, 6칸 행과 `when` 칸의 `always`, 새 꼴의 기능의 옛 꼴 로그를 오류로 올리고(결정 140, 146, 168의 3), 저장소의 진술, 범위, 로그, 구현, 시험 자료를 새 꼴로 옮겼습니다. 옛 꼴을 일부러 둔 시험 자료(`c37-migrate/` 따위)는 이전 도구만 읽습니다. 옮기면서 기대 출력이 바뀐 사례와 그 까닭은 그 PR의 본문에 사례마다 적었습니다.
+
+| 사례 | 입력 | 확인하는 것 |
+| --- | --- | --- |
+| `c37-switch-json-received-undeclared` | `fixtures/c37-switch/count_reset.goethe`: 어휘에 선언하지 않은 받는 사건 `Reset` | 새 꼴에서 `received-undeclared` 오류(결정 190) |
+| `c37-switch-json-duplicate-id` | `count_ids.goethe`: 불변식 `I1` 둘 | 새 꼴에서 같은 문장 번호는 오류(결정 210) |
+| `c37-switch-json-listed-twice` | `count_twice.goethe`: `received`의 `Increment` 둘, `resting:`의 `Active` 둘 | 오류가 아니라 주의(`listed-twice`, 결정 210) |
+| `c37-switch-json-twice-instance`, `c37-switch-twice-field`, `c37-switch-twice-world` | `twice_instance.world`, `twice_field.world`, `twice_world.world` | 범위의 겹친 인스턴스, 한 인스턴스 줄의 겹친 필드, 둘째 `world` 머리는 오류(결정 210) |
+| `c37-switch-json-trace-unreceived` | `count_trace.goethe`: `trace`에 내보내는 사건 `Incremented(c1)` | 받지 않는 사건을 적은 `trace`는 `example-trace` 오류(결정 211) |
+| `c37-switch-json-value-clash` | `clash.goethe`와 `count_clash.goethe`: 받는 사건의 값 이름 `yes` | 값의 이름이 `yes`, `no`, 열거 값과 같으면 어휘의 오류(결정 212) |
+| `c37-switch-json-bound-unreached` | `counter.world`(`bound Counter.value: up to 2`) | bound 안에서 닿지 못한 행의 주의(결정 156의 (나)) |
+| `c37-switch-json-scope-edge-compare` | 같은 범위의 `questions` | 변이와 견주다 범위의 끝에서 끊은 걸음의 주의(`scope-edge-compare`. `diff`도 같음) |
+| `c37-switch-json-log-item` | `pantry.goethe`, `pick.goethe`, `pick_ok.jsonl`: 목록의 항목을 싣는 내보낸 사건 | 2판의 로그에서 항목은 필드를 열쇠로 가진 사전(결정 208). 통과 |
+| `c37-switch-log-item-keys` | `pick_item_keys.jsonl`: 항목 사전의 열쇠가 `qty` | `log-syntax`의 `item` 오류 |
+| `c37-switch-log-item-wrong` | `pick_item_wrong.jsonl`: 항목의 수량이 진술과 다름 | 진술과 다른 출력(종료 코드 1) |
+
+`test_c37_switch.py`가 단위 시험입니다(37개). 옛 꼴과 `decimal`의 오류, 6칸 행과 `always`, 효과의 대상의 꼴(`counter value`), 대상 자신의 필드와 `(changes)`가 아닌 필드의 효과, 다른 엔티티를 가리키는 참조끼리의 `equals`, 결정 190과 210~212, bound 안에서 닿지 못한 행, `questions`의 범위의 끝, 사가 더한 변이(양의 `step`만큼), 2판 로그의 `v` 키·항목 사전·범위가 열지 않은 받은 값·타입 밖의 값·대상만 정한 출력의 다른 인자와 값, 구현 대조의 같은 확인, 결과의 `format` 4를 봅니다. `test_c37_approval.py`(8개)는 소유자만 돌리는 승인 기록 명령 `tools/write_approval.py`(결정 141)를 임시 사본에서 시험합니다. 저장소의 기록에는 돌리지 않습니다.
 
 ## 문서 출력 검사
 

@@ -1,5 +1,5 @@
 {
-  "format": 3,
+  "format": 4,
   "command": "check",
   "exit": 2,
   "summary": {
@@ -19,7 +19,7 @@
       "location": {
         "file": "po_60_seconds.goethe",
         "role": "feature",
-        "line": 51,
+        "line": 64,
         "section": "within",
         "row": null,
         "statement": "L1"
@@ -58,7 +58,7 @@
       "location": {
         "file": "po_60_seconds.goethe",
         "role": "feature",
-        "line": 51,
+        "line": 64,
         "section": "within",
         "row": null,
         "statement": "L1"

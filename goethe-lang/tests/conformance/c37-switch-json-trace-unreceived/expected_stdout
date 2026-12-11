@@ -1,0 +1,84 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "example-trace",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "E1: trace 의 Incremented(c1) 을(를) 읽지 못했습니다. 사건 Incremented 은(는) 이 기능의 observes 의 received 에 없습니다. trace 에는 이 기능이 받는 사건만 적습니다",
+      "who": null,
+      "location": {
+        "file": "w/count_trace.goethe",
+        "role": "feature",
+        "line": 28,
+        "section": "examples",
+        "row": null,
+        "statement": "E1"
+      },
+      "trace": null,
+      "params": {
+        "id": "E1",
+        "item": "Incremented(c1)",
+        "reason": "사건 Incremented 은(는) 이 기능의 observes 의 received 에 없습니다. trace 에는 이 기능이 받는 사건만 적습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [
+    {
+      "code": "example-trace",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "E1: trace 의 Incremented(c1) 을(를) 읽지 못했습니다. 사건 Incremented 은(는) 이 기능의 observes 의 received 에 없습니다. trace 에는 이 기능이 받는 사건만 적습니다",
+      "who": null,
+      "location": {
+        "file": "w/count_trace.goethe",
+        "role": "feature",
+        "line": 28,
+        "section": "examples",
+        "row": null,
+        "statement": "E1"
+      },
+      "trace": null,
+      "params": {
+        "id": "E1",
+        "item": "Incremented(c1)",
+        "reason": "사건 Incremented 은(는) 이 기능의 observes 의 received 에 없습니다. trace 에는 이 기능이 받는 사건만 적습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "warnings": []
+}
