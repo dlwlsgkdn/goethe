@@ -52,18 +52,18 @@
 <li><code lang="en" translate="no">Collected</code>와 <code lang="en" translate="no">Cancelled</code>에서는 무시합니다. 받아 간 뒤나 물린 뒤에 타이머가 울릴 수 있습니다(행 8, 11).</li>
 </ul>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>lifecycle Basket.state                    resting: Draft, Collected, Cancelled
-  | #  | in        | on                            | when             | next      | emits                                  |
-  | 1  | Draft     | Submit                        | fits(basket)     | Ready     | ItemHeld per line, PickupNotice        |
-  | 2  | Draft     | Submit                        | not fits(basket) | Draft     | Refused                                |
-  | 3  | Draft     | Cancel                        | always           | Cancelled | nothing                                |
-  | 4  | Draft     | Collect                       | always           | Draft     | Refused                                |
+  | #  | in        | on                            | when                           | next      | does    | emits                                                                                                        |
+  | 1  | Draft     | Submit                        | fits(basket: basket)           | Ready     | nothing | for every line in basket.lines: ItemHeld(line: line), PickupNotice()                                         |
+  | 2  | Draft     | Submit                        | not fits(basket: basket)       | Draft     | nothing | Refused()                                                                                                    |
+  | 3  | Draft     | Cancel                        | any                            | Cancelled | nothing | nothing                                                                                                      |
+  | 4  | Draft     | Collect                       | any                            | Draft     | nothing | Refused()                                                                                                    |
   | 12 | Draft     | PickupExpired                 | impossible since T1 |
-  | 5  | Ready     | Collect                       | always           | Collected | ItemFreed per line, ItemGiven per line |
-  | 6  | Ready     | Cancel, PickupExpired         | always           | Cancelled | ItemFreed per line                     |
+  | 5  | Ready     | Collect                       | all_lines_held(basket: basket) | Collected | nothing | for every line in basket.lines: ItemFreed(line: line), for every line in basket.lines: ItemGiven(line: line) |
+  | 6  | Ready     | Cancel, PickupExpired         | all_lines_held(basket: basket) | Cancelled | nothing | for every line in basket.lines: ItemFreed(line: line)                                                        |
   | 7  | Ready     | Submit                        | ignored |
   | 8  | Collected | Submit, Cancel, PickupExpired | ignored |
-  | 9  | Collected | Collect                       | always           | Collected | Refused                                |
-  | 10 | Cancelled | Collect                       | always           | Cancelled | Refused                                |
+  | 9  | Collected | Collect                       | any                            | Collected | nothing | Refused()                                                                                                    |
+  | 10 | Cancelled | Collect                       | any                            | Cancelled | nothing | Refused()                                                                                                    |
   | 11 | Cancelled | Submit, Cancel, PickupExpired | ignored |
   requires checked
 </code></pre></div>
@@ -98,14 +98,14 @@
 </code></pre></div>
 <p class="verdict">검사: 실패합니다(종료 코드 1). <code translate="no">[L1] PickupNotice(b1) 뒤에 기한의 조건이 성립하지 않는데, 그것을 성립시킬 타이머가 걸려 있지 않습니다 (b1 의 상태 Ready)</code></p>
 <p><code lang="en" translate="no">Ready</code>에서 <code lang="en" translate="no">PickupExpired</code>를 무시하게 바꾸면 타이머가 울려도 빠져나가지 못합니다.</p>
-<div class="scroll"><pre class="code" lang="en" translate="no"><code>  | 6  | Ready     | Cancel                        | always           | Cancelled | ItemFreed per line                     |
+<div class="scroll"><pre class="code" lang="en" translate="no"><code>  | 6  | Ready     | Cancel                        | all_lines_held(basket: basket) | Cancelled | nothing | for every line in basket.lines: ItemFreed(line: line)                                                        |
   | 13 | Ready     | PickupExpired                 | ignored |
 </code></pre></div>
 <p class="verdict">검사: 실패합니다(종료 코드 1). <code translate="no">[L1] 상태 Ready 에서 벗어나게 해 줄 타이머가 걸려 있지 않습니다 (주문 b1)</code></p>
-<p>조건의 상태 이름에 오타가 있으면, 6장의 <code lang="en" translate="no">is one of</code>와 달리 기한에서는 오류입니다.</p>
+<p>조건의 상태 이름에 오타가 있으면 검사기가 읽지 못합니다.</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>  L1  within 2 days of PickupNotice(basket): basket.state is one of Colected, Cancelled
 </code></pre></div>
-<p class="verdict">검사: 실패합니다(종료 코드 1). <code translate="no">L1: 기한의 조건이 가리키는 상태 Colected 이(가) 어휘에 없습니다</code></p>
+<p class="verdict">검사: 읽지 못합니다(종료 코드 2). <code translate="no">식의 종류가 맞지 않습니다: Colected 은(는) basket.state 의 값(Draft, Ready, Collected, Cancelled)이 아닙니다</code></p>
 <p>기점 사건이 <code lang="en" translate="no">observes</code>에 없으면 오류입니다.</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>  L1  within 2 days of PickupSent(basket): basket.state is one of Collected, Cancelled
 </code></pre></div>
@@ -131,7 +131,7 @@
 <div class="scroll"><pre class="code" translate="no"><code>$ python3 $GOETHE check share_basket.goethe
   통과  상태 4 × 수신 사건 4 = 16칸이 모두 채워져 있습니다
   도달 가능한 상태 244개, 전이 2469개를 모두 확인했습니다
-  통과  불변식 5개, 기한 1개의 조건, impossible 주장, 타이머 탈출, 뺄셈의 근거가 모든 상태에서 성립합니다
+  통과  불변식 5개, 기한 1개의 조건, impossible 주장, 타이머 탈출, 담는 자리의 한계와 근거가 모든 상태에서 성립합니다
 결과: 통과. 'checked up to pantry_small' 증거를 장부에 기록했습니다.
 </code></pre></div>
 <h2 id="s8"><span class="no">8.</span> 정확한 규칙</h2>
@@ -150,7 +150,7 @@
 </ul>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="07-invariants.html"><span class="dir">앞 쪽</span> 7장. 불변식</a><a class="next" rel="next" href="09-assumptions.html"><span class="dir">다음 쪽</span> 9장. 가정</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/08-deadlines.md</code> 1–206행 (파일의 sha256 <code lang="en" translate="no">f7b76c414ceb</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/08-deadlines.md</code> 1–206행 (파일의 sha256 <code lang="en" translate="no">7a822237cfdd</code>)</p>
 </footer>
 </article>
 </main>

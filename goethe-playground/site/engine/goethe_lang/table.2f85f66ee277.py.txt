@@ -212,8 +212,10 @@ def event_values(vocab, evn):
 
 
 def row_values(vocab, r):
-    """행의 on 칸의 사건 모두가 같은 이름과 같은 타입으로 싣는 값 {이름: 타입}과, 일부만 싣는 값 {이름: [싣지 않는 사건]}."""
-    per = [event_values(vocab, e) for e in r["on"]]
+    """행의 on 칸의 사건 모두가 같은 이름과 같은 타입으로 싣는 값 {이름: 타입}과, 일부만 싣는 값 {이름: [싣지 않는 사건]}.
+    이름이 yes, no, 열거 값과 겹친 값(clash 표지, 결정 212의 오류)은 행이 받은 값으로 묶지 않는다."""
+    per = [{v["name"]: v["type"] for v in (vocab.events.get(e) or {}).get("values", []) if not v.get("clash")}
+           for e in r["on"]]
     common = dict(per[0]) if per else {}
     for vals in per[1:]:
         common = {n: t for n, t in common.items() if vals.get(n) == t}
@@ -257,6 +259,11 @@ def check_rows(vocab, feat):
         if r.get("form") != 2 or r["kind"] != "transition":
             continue
         where = dict(fat, section=table, row=r["id"], line=r.get("line"))
+        # next 칸의 모르는 상태(오타, 미뤄 둔 same)는 읽을 때의 오류다(결정 214. 6-2의 (가)). 예전에는 lint 의 주의였다.
+        # reactions 표의 next 는 REST 하나다
+        if table != "reactions" and r["next"] not in vocab.states:
+            errors.append(GoetheError("next-unknown-state", where, rid=r["id"], state=r["next"],
+                                      field=f"{subj}.{vocab.state_field}", states=", ".join(vocab.states)))
         common, some = row_values(vocab, r)
         allowed = {var, "yes", "no"} | set(common) | vocab.enums
         told, reads = set(), []

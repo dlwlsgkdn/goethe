@@ -12,7 +12,7 @@
     "chatIntro": "아래는 Goethe 기능 진술을 쓰는 일의 청탁서다. 맨 앞의 작업 지침(guide-ai.md 전문)을 따른다.",
     "chatNoShell": "이번에는 3절의 5번과 6번(구현, test)을 하지 않는다. 셸이 없으므로 check와 questions의 출력은 사람이 붙여 준다. 검사는 웹 작업실에서 상태 상한 {maxStates}개로 돈다. 그 상한에 걸리지 않게 범위를 고른다."
   },
-  "engineSha256": "9bdc0982ec27b15124e65d95051bfef21bfdd87796747cbdf1bb0264dac6a636",
+  "engineSha256": "a10c9af3aa1426fe93423e90eda00f0300798efaad6aad0337d4a666bfd3ff41",
   "fixedWords": [],
   "fixedWordsNote": "2단계의 검사기는 엔티티와 필드의 이름을 어휘에서 읽으므로, 틀마다 그대로 써야 하는 낱말이 없습니다. 출력의 일부 문구(check 의 \"주문 N개, 재고 M종\" 따위)는 아직 주문 접수의 낱말로 남아 있습니다(guide-ai.md 10절).",
   "frames": [
@@ -33,8 +33,8 @@
           "edits": [
             {
               "file": "vocab",
-              "new": "define amount(line) : Count\n  is line.quantity * 1000\n\ndefine all_lines_fit(holder) : yes or no\n",
-              "old": "define all_lines_fit(holder) : yes or no\n"
+              "new": "define amount(line) : Count\n  is line.quantity * 1000\n\ndefine all_lines_fit(order) : yes or no\n",
+              "old": "define all_lines_fit(order) : yes or no\n"
             }
           ],
           "id": "order-total",
@@ -42,7 +42,7 @@
             "crash": null,
             "exit": 2,
             "lines": [
-              "오류: commerce.goethe:45: 식을 해석하지 못했습니다 (해석되지 않은 부분이 남음): 'line.quantity * 1000', 토큰 3"
+              "오류: commerce.goethe:44: 식을 해석하지 못했습니다 (해석되지 않은 부분이 남음): 'line.quantity * 1000', 토큰 3"
             ]
           },
           "sample": "place-order",
@@ -135,7 +135,7 @@
               ],
               "exit": 0,
               "stderr": "",
-              "stdout": "기능 PlaceOrder  (어휘 Commerce, 범위 small: 주문 3개, 재고 2종)\n\n[1/4] 닫힘 검사\n  통과  상태 4 × 수신 사건 5 = 20칸이 모두 채워져 있습니다\n\n[2/4] 유한 범위 탐색\n  도달 가능한 상태 1232개, 전이 11022개를 모두 확인했습니다\n  통과  불변식 5개, 기한 1개의 조건, impossible 주장, 타이머 탈출, 뺄셈의 근거가 모든 상태에서 성립합니다\n  참고  lifecycle #8 은 RefundOrder 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다\n\n[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)\n  #1  Submit(o1)\n       ⇒ o1: Draft → AwaitingPayment, emits PaymentRequested(o1), StockReserved(o1, A, 2), StockReserved(o1, B, 1)  (lifecycle #1)\n  #2  Submit(o1) → Submit(o3)\n       ⇒ o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)\n  #3  Cancel(o1)\n       ⇒ o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n  #5  Submit(o1) → PaymentApproved(o1)\n       ⇒ o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)\n  #6  Submit(o1) → Cancel(o1)\n       ⇒ o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)\n  #7  Submit(o1) → Submit(o1)\n       ⇒ 무시  (lifecycle #7)\n  #9  Submit(o1) → PaymentApproved(o1) → Submit(o1)\n       ⇒ 무시  (lifecycle #9)\n  #11 Submit(o1) → Cancel(o1) → PaymentApproved(o1)\n       ⇒ o1: Cancelled → Cancelled, emits RefundRequested(o1)  (lifecycle #11)\n  #12 Cancel(o1) → Submit(o1)\n       ⇒ 무시  (lifecycle #12)\n\n[4/4] 예시 (사람이 답한 판별 질문)\n  통과  E1  Submit(o1)  ⇒  o1.state equals AwaitingPayment\n  통과  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  count of RefundRequested(o1) equals 1\n\n결과: 통과. 'checked up to small' 증거를 장부에 기록했습니다.\n"
+              "stdout": "기능 PlaceOrder  (어휘 Commerce, 범위 small: 주문 3개, 재고 2종)\n\n[1/4] 닫힘 검사\n  통과  상태 4 × 수신 사건 5 = 20칸이 모두 채워져 있습니다\n\n[2/4] 유한 범위 탐색\n  도달 가능한 상태 1232개, 전이 11022개를 모두 확인했습니다\n  통과  불변식 10개, 기한 1개의 조건, impossible 주장, 타이머 탈출, 담는 자리의 한계와 근거가 모든 상태에서 성립합니다\n  참고  lifecycle #8 은 RefundOrder 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다\n\n[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)\n  #1  Submit(o1)\n       ⇒ o1: Draft → AwaitingPayment, A.reserved 0 → 2, B.reserved 0 → 1, emits PaymentRequested(o1), StockReserved(o1, A, 2), StockReserved(o1, B, 1)  (lifecycle #1)\n  #2  Submit(o1) → Submit(o3)\n       ⇒ o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)\n  #3  Cancel(o1)\n       ⇒ o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n  #5  Submit(o1) → PaymentApproved(o1)\n       ⇒ o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)\n  #6  Submit(o1) → Cancel(o1)\n       ⇒ o1: AwaitingPayment → Cancelled, A.reserved 2 → 0, B.reserved 1 → 0, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)\n  #7  Submit(o1) → Submit(o1)\n       ⇒ 무시  (lifecycle #7)\n  #9  Submit(o1) → PaymentApproved(o1) → Submit(o1)\n       ⇒ 무시  (lifecycle #9)\n  #11 Submit(o1) → Cancel(o1) → PaymentApproved(o1)\n       ⇒ o1: Cancelled → Cancelled, emits RefundRequested(o1)  (lifecycle #11)\n  #12 Cancel(o1) → Submit(o1)\n       ⇒ 무시  (lifecycle #12)\n\n[4/4] 예시 (사람이 답한 판별 질문)\n  통과  E1  Submit(o1)  ⇒  o1.state equals AwaitingPayment\n  통과  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  (count of RefundRequested(o1)) equals 1\n\n결과: 통과. 'checked up to small' 증거를 장부에 기록했습니다.\n"
             },
             "questions": {
               "argv": [
@@ -148,16 +148,16 @@
               ],
               "exit": 0,
               "stderr": "",
-              "stdout": "기능 PlaceOrder: 진술을 한 군데씩 바꾼 변이 35개를 만들었습니다.\n\n검토되지 않은 문장이 기각한 변이 25개  (사람에게 묻지 않습니다)\n  - lifecycle #1 의 emits StockReserved: StockReserved 을(를) 내보내지 않음  ⇒  I2, L1 위반\n  - lifecycle #1 의 emits PaymentRequested: PaymentRequested 을(를) 내보내지 않음  ⇒  L1 위반\n  - lifecycle #6 의 emits StockReleased: StockReleased 을(를) 내보내지 않음  ⇒  I2 위반\n  - lifecycle #11 의 emits RefundRequested: RefundRequested 을(를) 내보내지 않음  ⇒  I5 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Draft  ⇒  I2, I3, I4, L1 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Paid  ⇒  lifecycle, lifecycle #11, lifecycle #5, lifecycle #6, lifecycle #7 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Cancelled  ⇒  I2 위반\n  - lifecycle #2 의 다음 상태: Draft → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #2 의 다음 상태: Draft → Paid  ⇒  I2 위반\n  - lifecycle #3 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #3 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #5 의 다음 상태: Paid → Draft  ⇒  I2, I3, I4, I5, L1 위반\n  - lifecycle #5 의 다음 상태: Paid → AwaitingPayment  ⇒  I5 위반\n  - lifecycle #5 의 다음 상태: Paid → Cancelled  ⇒  I2, I5 위반\n  - lifecycle #6 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반  (탐색을 일찍 멈춤)\n  - lifecycle #6 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #6 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #11 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반\n  - lifecycle #11 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #11 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #1, #2 의 조건: 조건을 뒤집음  ⇒  L1 위반\n  - lifecycle #1 의 칸 Draft, Submit: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #5 의 칸 AwaitingPayment, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반\n  - lifecycle #6 의 칸 AwaitingPayment, PaymentTimeout: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #11 의 칸 Cancelled, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반\n\n변이를 하나도 기각하지 못한 문장 1개  (이 범위에서 비활성)\n  주의  I1: 이 범위의 변이 35개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)\n  탐색을 일찍 멈춘 변이 1개는 그 변이를 기각한 문장을 일부만 셌습니다\n\n이 범위에서 원본과 구별되지 않는 변이 1개  (묻지 않습니다)\n  - 정의 line_within_limit 의 'at most': at most → less than\n\n이미 답한 변이 1개  (examples 가 배제합니다)\n  - 정의 line_fits 의 'at least': at least → more than  ⇒  E1, E2\n\n사람이 답해야 하는 질문 8개\n\n  질문 1 / 8     대상: lifecycle #2 의 emits OrderRejected\n    시나리오 : Submit(o1) → Submit(o3)      [o3 의 주문 내용: A x 2]\n    현재 진술: o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)\n    변이     : o3: Draft → Draft, emits nothing  (lifecycle #2)      (OrderRejected 을(를) 내보내지 않음)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 2 / 8     대상: lifecycle #5 의 emits OrderConfirmed\n    시나리오 : Submit(o1) → PaymentApproved(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)\n    변이     : o1: AwaitingPayment → Paid, emits nothing  (lifecycle #5)      (OrderConfirmed 을(를) 내보내지 않음)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 3 / 8     대상: lifecycle #2 의 다음 상태\n    시나리오 : Submit(o1) → Submit(o3)      [o3 의 주문 내용: A x 2]\n    현재 진술: o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)\n    변이     : o3: Draft → Cancelled, emits OrderRejected(o3)  (lifecycle #2)      (Draft → Cancelled)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 4 / 8     대상: lifecycle #3 의 다음 상태\n    시나리오 : Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n    변이     : o1: Draft → Draft, emits nothing  (lifecycle #3)      (Cancelled → Draft)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 5 / 8     대상: lifecycle #3 의 칸 Draft, Cancel\n    시나리오 : Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n    변이     : 무시  (lifecycle #3)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 6 / 8     대상: lifecycle #6 의 칸 AwaitingPayment, PaymentDeclined\n    시나리오 : Submit(o1) → PaymentDeclined(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)\n    변이     : 무시  (lifecycle #6)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 7 / 8     대상: lifecycle #6 의 칸 AwaitingPayment, Cancel\n    시나리오 : Submit(o1) → Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)\n    변이     : 무시  (lifecycle #6)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 8 / 8     대상: lifecycle #8 의 칸 Paid, Cancel\n    시나리오 : Submit(o1) → PaymentApproved(o1) → Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: RefundOrder 기능이 처리  (lifecycle #8)\n    변이     : 무시  (lifecycle #8)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n"
+              "stdout": "기능 PlaceOrder: 진술을 한 군데씩 바꾼 변이 41개를 만들었습니다.\n\n검토되지 않은 문장이 기각한 변이 31개  (사람에게 묻지 않습니다)\n  - 정의 line_reserved 의 'at least': at least → more than  ⇒  L1 위반\n  - lifecycle #1 의 emits StockReserved: StockReserved 을(를) 내보내지 않음  ⇒  I2, L1 위반\n  - lifecycle #1 의 emits PaymentRequested: PaymentRequested 을(를) 내보내지 않음  ⇒  L1 위반\n  - lifecycle #6 의 emits StockReleased: StockReleased 을(를) 내보내지 않음  ⇒  I2 위반\n  - lifecycle #11 의 emits RefundRequested: RefundRequested 을(를) 내보내지 않음  ⇒  I5 위반\n  - 사건 StockReserved 의 효과: 양 → 양 + 1  ⇒  I1, I2, define available 위반\n  - 사건 StockReserved 의 효과: 양 → 양 - 1  ⇒  I2, L1 위반\n  - 사건 StockReleased 의 효과: 양 → 양 + 1  ⇒  I2, L1 위반\n  - 사건 StockReleased 의 효과: 양 → 양 - 1  ⇒  I2 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Draft  ⇒  I2, I3, I4, L1 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Paid  ⇒  lifecycle, lifecycle #11, lifecycle #5, lifecycle #6, lifecycle #7 위반\n  - lifecycle #1 의 다음 상태: AwaitingPayment → Cancelled  ⇒  I2 위반\n  - lifecycle #2 의 다음 상태: Draft → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #2 의 다음 상태: Draft → Paid  ⇒  I2 위반\n  - lifecycle #3 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #3 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #5 의 다음 상태: Paid → Draft  ⇒  I2, I3, I4, I5, L1 위반\n  - lifecycle #5 의 다음 상태: Paid → AwaitingPayment  ⇒  I5 위반\n  - lifecycle #5 의 다음 상태: Paid → Cancelled  ⇒  I2, I5 위반\n  - lifecycle #6 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반  (탐색을 일찍 멈춤)\n  - lifecycle #6 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #6 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #11 의 다음 상태: Cancelled → Draft  ⇒  I3, I4, L1 위반\n  - lifecycle #11 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반\n  - lifecycle #11 의 다음 상태: Cancelled → Paid  ⇒  I2 위반\n  - lifecycle #1, #2 의 조건: 조건을 뒤집음  ⇒  L1 위반\n  - lifecycle #6 의 조건: 조건을 뒤집음  ⇒  L1 위반\n  - lifecycle #1 의 칸 Draft, Submit: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #5 의 칸 AwaitingPayment, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반\n  - lifecycle #6 의 칸 AwaitingPayment, PaymentTimeout: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #11 의 칸 Cancelled, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반\n\n변이를 하나도 기각하지 못한 문장 5개  (이 범위에서 비활성)\n  주의  I6: 이 범위의 변이 41개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)\n  주의  I7: 이 범위의 변이 41개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)\n  주의  I8: 이 범위의 변이 41개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)\n  주의  I9: 이 범위의 변이 41개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)\n  주의  I10: 이 범위의 변이 41개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)\n  탐색을 일찍 멈춘 변이 1개는 그 변이를 기각한 문장을 일부만 셌습니다\n\n이 범위에서 원본과 구별되지 않는 변이 1개  (묻지 않습니다)\n  - 정의 line_within_limit 의 'at most': at most → less than\n\n이미 답한 변이 1개  (examples 가 배제합니다)\n  - 정의 line_fits 의 'at least': at least → more than  ⇒  E1, E2\n\n사람이 답해야 하는 질문 8개\n\n  질문 1 / 8     대상: lifecycle #2 의 emits OrderRejected\n    시나리오 : Submit(o1) → Submit(o3)      [o3 의 주문 내용: A x 2]\n    현재 진술: o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)\n    변이     : o3: Draft → Draft, emits nothing  (lifecycle #2)      (OrderRejected 을(를) 내보내지 않음)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 2 / 8     대상: lifecycle #5 의 emits OrderConfirmed\n    시나리오 : Submit(o1) → PaymentApproved(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)\n    변이     : o1: AwaitingPayment → Paid, emits nothing  (lifecycle #5)      (OrderConfirmed 을(를) 내보내지 않음)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 3 / 8     대상: lifecycle #2 의 다음 상태\n    시나리오 : Submit(o1) → Submit(o3)      [o3 의 주문 내용: A x 2]\n    현재 진술: o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)\n    변이     : o3: Draft → Cancelled, emits OrderRejected(o3)  (lifecycle #2)      (Draft → Cancelled)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 4 / 8     대상: lifecycle #3 의 다음 상태\n    시나리오 : Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n    변이     : o1: Draft → Draft, emits nothing  (lifecycle #3)      (Cancelled → Draft)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 5 / 8     대상: lifecycle #3 의 칸 Draft, Cancel\n    시나리오 : Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n    변이     : 무시  (lifecycle #3)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 6 / 8     대상: lifecycle #6 의 칸 AwaitingPayment, PaymentDeclined\n    시나리오 : Submit(o1) → PaymentDeclined(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Cancelled, A.reserved 2 → 0, B.reserved 1 → 0, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)\n    변이     : 무시  (lifecycle #6)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 7 / 8     대상: lifecycle #6 의 칸 AwaitingPayment, Cancel\n    시나리오 : Submit(o1) → Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: o1: AwaitingPayment → Cancelled, A.reserved 2 → 0, B.reserved 1 → 0, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)\n    변이     : 무시  (lifecycle #6)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 8 / 8     대상: lifecycle #8 의 칸 Paid, Cancel\n    시나리오 : Submit(o1) → PaymentApproved(o1) → Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]\n    현재 진술: RefundOrder 기능이 처리  (lifecycle #8)\n    변이     : 무시  (lifecycle #8)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n"
             }
           },
           "files": {
-            "commerce.goethe": "vocabulary Commerce                          owner: human\n\ntype Money is decimal KRW, at least 0, step 1\ntype Count is integer, at least 0\n\n-- 재고. SKU마다 하나.\nentity Stock\n  sku          : Sku\n  on_hand      : Count\n  reserved     : Count\n  max_per_line : Count\n\n-- 장바구니, 주문서, 주문이 함께 쓰는 줄.\nentity Line\n  sku      : Sku\n  quantity : Count\n\n-- 장바구니\nentity Cart\n  lines : list of Line, unique by sku\n  state : one of Active, Frozen, Ordered\n\n-- 주문서. 한 장바구니에 열린 주문서가 여럿일 수 있다.\nentity Checkout\n  cart  : Cart\n  lines : list of Line, at least 1 item, unique by sku\n  state : one of Open, Ordered, Expired\n\n-- 주문\nentity Order\n  checkout : Checkout\n  lines    : list of Line, at least 1 item, unique by sku\n  state    : one of Draft, AwaitingPayment, Paid, Cancelled\n\ndefine available(stock) : Count\n  is stock.on_hand - stock.reserved\n  since PlaceOrder.I1          -- 뺄셈 결과가 음수가 아니라는 근거\n\ndefine line_fits(stock, line) : yes or no\n  is available(stock) at least line.quantity\n\ndefine line_within_limit(stock, line) : yes or no\n  is line.quantity at most stock.max_per_line\n\ndefine all_lines_fit(holder) : yes or no\n  is for every line in holder.lines: line_fits(stock of line.sku, line)\n\ndefine all_lines_within_limit(holder) : yes or no\n  is for every line in holder.lines: line_within_limit(stock of line.sku, line)\n\ndefine submittable(holder) : yes or no\n  is all_lines_fit(holder) and all_lines_within_limit(holder)\n\ndefine orders_of(checkout) : Count\n  is sum of 1 for o in orders where o.checkout equals checkout.id\n\n-- 사건이 관찰 가능한 상태에 주는 효과. 설계안에는 없던 선언으로, 실행하려면 필요했다.\nevent StockReserved(order, line)\n  effect: stock of line.sku reserved increases by line.quantity\n\nevent StockReleased(order, line)\n  effect: stock of line.sku reserved decreases by line.quantity\n\n-- 아래는 환불(RefundOrder)의 줄이다. P-06에서 소유자가 2026-11-25에 확정했다. 위의 줄은 바꾸지 않았고, Order.state 에는 상태를 더하지 않는다.\n\n-- 환불. 결제된 주문 하나에 환불 자리 하나. 환불의 진행은 주문이 아니라 이 자리의 상태로 본다.\nentity Refund\n  order : Order\n  state : one of NotRequested, AwaitingRefund, Refunded, RefundFailed\n\n-- 결제사와 주고받는 환불의 사건. 인자는 환불 자리 하나다. 관찰 가능한 상태에 주는 효과는 없다.\nevent RefundSubmitted(refund)\nevent RefundApproved(refund)\nevent RefundDeclined(refund)\nevent RefundTimeout(refund)\nevent RefundCompleted(refund)\n\n-- 아래는 2026-11-26에 소유자가 정한 줄이다. 위의 줄은 바꾸지 않았다. 금액 필드는 더하지 않는다(전액 환불만).\n\n-- 주문의 취소. 주문 접수(PlaceOrder)가 받는다.\n-- 결제된 주문의 취소는 주문 접수의 8행(Paid 에서 Cancel, handled by RefundOrder)이 환불(RefundOrder)에 넘긴다.\n-- 환불은 그것을 그 주문의 환불 자리에 온 RefundCancelRequested 로 받는다. 8행의 Cancel 과 이 사건이 짝이다.\nevent Cancel(order)\n\n-- 환불이 받는 취소. 결제된 주문의 취소가 그 주문의 환불 자리에 온 것이다. 위의 Cancel 과 짝이다.\nevent RefundCancelRequested(refund)\n\n-- 환불이 실패로 끝나 사람이 처리하도록 내는 경보.\nevent Alert(refund)\n\n-- 가정이나 타이머가 깨졌을 때 기능의 if broken 이 내는 경보. Alert 와 따로 센다.\n-- 인자는 그 기능의 생애 주기의 대상이다(주문 접수는 주문, 환불은 환불 자리).\nevent AssumptionAlert(subject)\n",
-            "place_order.goethe": "feature PlaceOrder                                   uses Commerce\napproved: human, 3 questions\n\nassumes\n  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total\n      if broken: drop, emit AssumptionAlert\n      requires monitored\n  A2  opaque: PaymentGateway charges at most once per idempotency key\n      if broken: emit AssumptionAlert\n      requires assumed\n\nobserves\n  received : Submit, Cancel, PaymentApproved, PaymentDeclined, PaymentTimeout\n  emitted  : StockReserved, StockReleased, PaymentRequested, OrderRejected, OrderConfirmed, RefundRequested, AssumptionAlert\n  state    : Order.state, Stock.reserved\n  timer T1 : PaymentTimeout: only after PaymentRequested, at most 1 in total; if broken: drop, emit AssumptionAlert\n\nlifecycle Order.state                     resting: Draft, Paid, Cancelled\n  | #  | in              | on                                               | when                     | next            | emits                                    |\n  | 1  | Draft           | Submit                                           | all_lines_fit(order)     | AwaitingPayment | StockReserved per line, PaymentRequested |\n  | 2  | Draft           | Submit                                           | not all_lines_fit(order) | Draft           | OrderRejected                            |\n  | 3  | Draft           | Cancel                                           | always                   | Cancelled       | nothing                                  |\n  | 4  | Draft           | PaymentApproved, PaymentDeclined, PaymentTimeout | impossible since A1, T1, I4 |\n  | 5  | AwaitingPayment | PaymentApproved                                  | always                   | Paid            | OrderConfirmed                           |\n  | 6  | AwaitingPayment | PaymentDeclined, PaymentTimeout, Cancel          | always                   | Cancelled       | StockReleased per line                   |\n  | 7  | AwaitingPayment | Submit                                           | ignored |\n  | 8  | Paid            | Cancel                                           | handled by RefundOrder |\n  | 9  | Paid            | Submit, PaymentTimeout                           | ignored |\n  | 10 | Paid            | PaymentApproved, PaymentDeclined                 | impossible since A1 |\n  | 11 | Cancelled       | PaymentApproved                                  | always                   | Cancelled       | RefundRequested                          |\n  | 12 | Cancelled       | Submit, Cancel, PaymentDeclined, PaymentTimeout  | ignored |\n  requires checked, tested\n\nalways\n  I1  for every stock in stocks: stock.reserved at most stock.on_hand\n      given Inventory.I2\n      requires checked\n  I2  for every stock in stocks: stock.reserved equals\n      sum of line.quantity for line in lines of orders in AwaitingPayment, Paid\n      where line.sku equals stock.sku\n      requires checked, tested\n  I3  for every order in orders: count of PaymentRequested(order) at most 1\n      requires checked\n  I4  for every order in orders in Draft: count of PaymentRequested(order) equals 0\n      requires checked\n  I5  for every order in orders in Cancelled:\n      count of RefundRequested(order) equals count of PaymentApproved(order)\n      requires checked, tested\n\nwithin\n  L1  within 35 seconds of PaymentRequested(order): order.state is one of Paid, Cancelled\n      requires checked, monitored\n\npolicy\n  none\n\ndelegated\n  D1  order of StockReserved events for the lines of one Submit: any order\n  D2  storage layout and retries toward PaymentGateway: free, using one idempotency key per order\n\noutside\n  O1  latency, throughput, cost, availability: SLO catalog and load tests\n\nexamples\n  E1  trace: Submit(o1)\n      expect: o1.state equals AwaitingPayment\n  E2  trace: Submit(o1), PaymentTimeout(o1), PaymentApproved(o1)\n      expect: count of RefundRequested(o1) equals 1\n",
+            "commerce.goethe": "vocabulary Commerce                          owner: human  grammar: 2\n\ntype Money is integer KRW, between 0 and 1000000 inclusive, step 1\ntype Count is integer, between 0 and 9 inclusive\n\n-- 재고. SKU마다 하나.\nentity Stock\n  sku          : Sku\n  on_hand      : Count\n  reserved     : Count (changes)\n  max_per_line : Count\n\n-- 장바구니, 주문서, 주문이 함께 쓰는 줄.\nentity Line\n  sku      : Sku\n  quantity : Count\n\n-- 장바구니\nentity Cart\n  lines : list of Line\n  state : one of Active, Frozen, Ordered\n\n-- 주문서. 한 장바구니에 열린 주문서가 여럿일 수 있다.\nentity Checkout\n  cart  : Cart\n  lines : list of Line\n  state : one of Open, Ordered, Expired\n\n-- 주문\nentity Order\n  checkout : Checkout\n  lines    : list of Line\n  state    : one of Draft, AwaitingPayment, Paid, Cancelled\n\ndefine available(stock) : Count\n  is (stock.on_hand - stock.reserved) since PlaceOrder.I1          -- 뺄셈 결과가 음수가 아니라는 근거\n\ndefine line_fits(stock, line) : yes or no\n  is available(stock: stock) at least line.quantity\n\ndefine line_within_limit(stock, line) : yes or no\n  is line.quantity at most stock.max_per_line\n\ndefine all_lines_fit(order) : yes or no\n  is for every line in order.lines: line_fits(stock: stock of line.sku, line: line)\n\ndefine all_lines_within_limit(order) : yes or no\n  is for every line in order.lines: line_within_limit(stock: stock of line.sku, line: line)\n\ndefine submittable(order) : yes or no\n  is all_lines_fit(order: order) and all_lines_within_limit(order: order)\n\n-- 주문의 줄마다 그 재고에 줄의 수량만큼 예약이 남아 있다. 결제를 기다리는 주문을 취소할 때 예약을 푸는 근거다(결정 169).\ndefine line_reserved(stock, line) : yes or no\n  is stock.reserved at least line.quantity\n\ndefine all_lines_reserved(order) : yes or no\n  is for every line in order.lines: line_reserved(stock: stock of line.sku, line: line)\n\n-- 사건이 관찰 가능한 상태에 주는 효과. 설계안에는 없던 선언으로, 실행하려면 필요했다.\nevent StockReserved(order, line)\n  effect: stock of line.sku reserved increases by line.quantity\n\nevent StockReleased(order, line)\n  effect: stock of line.sku reserved decreases by line.quantity\n\n-- 아래는 환불(RefundOrder)의 줄이다. P-06에서 소유자가 2026-11-25에 확정했다. 위의 줄은 바꾸지 않았고, Order.state 에는 상태를 더하지 않는다.\n\n-- 환불. 결제된 주문 하나에 환불 자리 하나. 환불의 진행은 주문이 아니라 이 자리의 상태로 본다.\nentity Refund\n  order : Order\n  state : one of NotRequested, AwaitingRefund, Refunded, RefundFailed\n\n-- 결제사와 주고받는 환불의 사건. 인자는 환불 자리 하나다. 관찰 가능한 상태에 주는 효과는 없다.\nevent RefundSubmitted(refund)\nevent RefundApproved(refund)\nevent RefundDeclined(refund)\nevent RefundTimeout(refund)\nevent RefundCompleted(refund)\n\n-- 아래는 2026-11-26에 소유자가 정한 줄이다. 위의 줄은 바꾸지 않았다. 금액 필드는 더하지 않는다(전액 환불만).\n\n-- 주문의 취소. 주문 접수(PlaceOrder)가 받는다.\n-- 결제된 주문의 취소는 주문 접수의 8행(Paid 에서 Cancel, handled by RefundOrder)이 환불(RefundOrder)에 넘긴다.\n-- 환불은 그것을 그 주문의 환불 자리에 온 RefundCancelRequested 로 받는다. 8행의 Cancel 과 이 사건이 짝이다.\nevent Cancel(order)\n\n-- 환불이 받는 취소. 결제된 주문의 취소가 그 주문의 환불 자리에 온 것이다. 위의 Cancel 과 짝이다.\nevent RefundCancelRequested(refund)\n\n-- 환불이 실패로 끝나 사람이 처리하도록 내는 경보.\nevent Alert(refund)\n\n-- 가정이나 타이머가 깨졌을 때 기능의 if broken 이 내는 경보. Alert 와 따로 센다.\n-- 인자는 그 기능의 생애 주기의 대상이다. 주문 접수는 주문의 AssumptionAlert, 환불은 환불 자리의 RefundAssumptionAlert 를 낸다.\nevent AssumptionAlert(order)\nevent RefundAssumptionAlert(refund)\n\n-- 기능이 받는 사건의 선언. 옛 꼴은 선언 없이 받았고 새 꼴은 모두 선언한다(결정 190). 이전 도구가 더했다.\nevent Submit(order)\nevent PaymentApproved(order)\nevent PaymentDeclined(order)\nevent PaymentTimeout(order)\n",
+            "place_order.goethe": "feature PlaceOrder                                   uses Commerce  grammar: 2\napproved: human, 3 questions\n\nassumes\n  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total\n      if broken: drop, emit AssumptionAlert\n      requires monitored\n  A2  opaque: PaymentGateway charges at most once per idempotency key\n      if broken: emit AssumptionAlert\n      requires assumed\n\nobserves\n  received : Submit, Cancel, PaymentApproved, PaymentDeclined, PaymentTimeout\n  emitted  : StockReserved, StockReleased, PaymentRequested, OrderRejected, OrderConfirmed, RefundRequested, AssumptionAlert\n  state    : Order.state, Stock.reserved\n  timer T1 : PaymentTimeout: only after PaymentRequested, at most 1 in total; if broken: drop, emit AssumptionAlert\n\nlifecycle Order.state                     resting: Draft, Paid, Cancelled\n  | #  | in              | on                                               | when                             | next            | does    | emits                                                                        |\n  | 1  | Draft           | Submit                                           | all_lines_fit(order: order)      | AwaitingPayment | nothing | for every line in order.lines: StockReserved(line: line), PaymentRequested() |\n  | 2  | Draft           | Submit                                           | not all_lines_fit(order: order)  | Draft           | nothing | OrderRejected()                                                              |\n  | 3  | Draft           | Cancel                                           | any                              | Cancelled       | nothing | nothing                                                                      |\n  | 4  | Draft           | PaymentApproved, PaymentDeclined, PaymentTimeout | impossible since A1, T1, I4 |\n  | 5  | AwaitingPayment | PaymentApproved                                  | any                              | Paid            | nothing | OrderConfirmed()                                                             |\n  | 6  | AwaitingPayment | PaymentDeclined, PaymentTimeout, Cancel          | all_lines_reserved(order: order) | Cancelled       | nothing | for every line in order.lines: StockReleased(line: line)                     |\n  | 7  | AwaitingPayment | Submit                                           | ignored |\n  | 8  | Paid            | Cancel                                           | handled by RefundOrder |\n  | 9  | Paid            | Submit, PaymentTimeout                           | ignored |\n  | 10 | Paid            | PaymentApproved, PaymentDeclined                 | impossible since A1 |\n  | 11 | Cancelled       | PaymentApproved                                  | any                              | Cancelled       | nothing | RefundRequested()                                                            |\n  | 12 | Cancelled       | Submit, Cancel, PaymentDeclined, PaymentTimeout  | ignored |\n  requires checked, tested\n\nalways\n  I1  for every stock in stocks: stock.reserved at most stock.on_hand\n      given Inventory.I2\n      requires checked\n  I2  for every stock in stocks: stock.reserved equals\n      (sum of line.quantity for line in lines of orders in AwaitingPayment, Paid\n      where line.sku equals stock.sku)\n      requires checked, tested\n  I3  for every order in orders: (count of PaymentRequested(order)) at most 1\n      requires checked\n  I4  for every order in orders in Draft: (count of PaymentRequested(order)) equals 0\n      requires checked\n  I5  for every order in orders in Cancelled:\n      (count of RefundRequested(order)) equals (count of PaymentApproved(order))\n      requires checked, tested\n  I6  for every order in orders: (sum of 1 for line in order.lines) at least 1\n      requires checked\n  I7  for every order in orders: for every line in order.lines:\n      (sum of 1 for other in order.lines where other.sku equals line.sku) at most 1\n      requires checked\n  I8  for every checkout in checkouts: (sum of 1 for line in checkout.lines) at least 1\n      requires checked\n  I9  for every checkout in checkouts: for every line in checkout.lines:\n      (sum of 1 for other in checkout.lines where other.sku equals line.sku) at most 1\n      requires checked\n  I10 for every cart in carts: for every line in cart.lines:\n      (sum of 1 for other in cart.lines where other.sku equals line.sku) at most 1\n      requires checked\n\nwithin\n  L1  within 35 seconds of PaymentRequested(order): order.state is one of Paid, Cancelled\n      requires checked, monitored\n\npolicy\n  none\n\ndelegated\n  D1  order of StockReserved events for the lines of one Submit: any order\n  D2  storage layout and retries toward PaymentGateway: free, using one idempotency key per order\n\noutside\n  O1  latency, throughput, cost, availability: SLO catalog and load tests\n\nexamples\n  E1  trace: Submit(o1)\n      expect: o1.state equals AwaitingPayment\n  E2  trace: Submit(o1), PaymentTimeout(o1), PaymentApproved(o1)\n      expect: (count of RefundRequested(o1)) equals 1\n",
             "small.world": "-- \"checked up to small\" 이 가리키는 유한 범위. 재고 2종, 장바구니 2개, 주문서 3장, 주문 3건. 장바구니 c1에 주문서가 둘(k1, k2).\nworld small\n  stock A: on_hand 3, max_per_line 2\n  stock B: on_hand 1, max_per_line 1\n  cart c1: state Frozen, A x 2, B x 1\n  cart c2: state Frozen, A x 2\n  checkout k1: state Open, cart c1, A x 2, B x 1\n  checkout k2: state Open, cart c1, A x 1\n  checkout k3: state Open, cart c2, A x 2\n  order o1: checkout k1, A x 2, B x 1\n  order o2: checkout k2, A x 1\n  order o3: checkout k3, A x 2\n"
           },
           "id": "place-order",
-          "mutants": 35,
+          "mutants": 41,
           "names": {
             "feature": "place_order.goethe",
             "vocab": "commerce.goethe",
@@ -193,13 +193,13 @@
             },
             {
               "file": "feature",
-              "new": "  | 8 | Rejected | Submit | always | InReview | ReviewRequested |\n  | 9 | Rejected | ReviewTimeout, Approve, Reject | ignored |\n",
+              "new": "  | 8 | Rejected | Submit | any | InReview | nothing | ReviewRequested() |\n  | 9 | Rejected | ReviewTimeout, Approve, Reject | ignored |\n",
               "old": "  | 8 | Rejected | Submit, ReviewTimeout, Approve, Reject | ignored |\n"
             },
             {
               "file": "feature",
               "new": "",
-              "old": "  I1  for every document in documents: count of ReviewRequested(document) at most 1\n      requires checked\n"
+              "old": "  I1  for every document in documents: (count of ReviewRequested(document)) at most 1\n      requires checked\n"
             }
           ],
           "id": "resubmit",
@@ -226,7 +226,7 @@
             "edits": [
               {
                 "file": "feature",
-                "new": "      requires checked\n  I2  for every task in tasks in Done: count of TaskCompleted(task) equals count of TaskReopened(task) + 1\n      requires checked\n\nwithin",
+                "new": "      requires checked\n  I2  for every task in tasks in Done: (count of TaskCompleted(task)) equals ((count of TaskReopened(task)) + 1)\n      requires checked\n\nwithin",
                 "old": "      requires checked\n\nwithin"
               }
             ],
@@ -258,7 +258,7 @@
               ],
               "exit": 0,
               "stderr": "",
-              "stdout": "기능 ApproveDocument  (어휘 Approval, 범위 docs: 주문 2개, 재고 0종)\n\n[1/4] 닫힘 검사\n  통과  상태 4 × 수신 사건 4 = 16칸이 모두 채워져 있습니다\n\n[2/4] 유한 범위 탐색\n  도달 가능한 상태 64개, 전이 240개를 모두 확인했습니다\n  통과  불변식 4개, 기한 1개의 조건, impossible 주장, 타이머 탈출, 뺄셈의 근거가 모든 상태에서 성립합니다\n\n[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)\n  #1  Submit(d1)\n       ⇒ d1: Draft → InReview, emits ReviewRequested(d1)  (lifecycle #1)\n  #3  Submit(d1) → Approve(d1)\n       ⇒ d1: InReview → Approved, emits DocumentApproved(d1)  (lifecycle #3)\n  #4  Submit(d1) → Reject(d1)\n       ⇒ d1: InReview → Rejected, emits DocumentRejected(d1)  (lifecycle #4)\n  #5  Submit(d1) → Submit(d1)\n       ⇒ 무시  (lifecycle #5)\n  #6  Submit(d1) → Approve(d1) → Submit(d1)\n       ⇒ 무시  (lifecycle #6)\n  #8  Submit(d1) → Reject(d1) → Submit(d1)\n       ⇒ 무시  (lifecycle #8)\n\n[4/4] 예시 (사람이 답한 판별 질문)\n  통과  E1  Submit(d1) → ReviewTimeout(d1)  ⇒  d1.state equals Rejected and count of DocumentRejected(d1) equals 1\n\n결과: 통과. 'checked up to docs' 증거를 장부에 기록했습니다.\n"
+              "stdout": "기능 ApproveDocument  (어휘 Approval, 범위 docs: 주문 2개, 재고 0종)\n\n[1/4] 닫힘 검사\n  통과  상태 4 × 수신 사건 4 = 16칸이 모두 채워져 있습니다\n\n[2/4] 유한 범위 탐색\n  도달 가능한 상태 64개, 전이 240개를 모두 확인했습니다\n  통과  불변식 4개, 기한 1개의 조건, impossible 주장, 타이머 탈출, 담는 자리의 한계와 근거가 모든 상태에서 성립합니다\n\n[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)\n  #1  Submit(d1)\n       ⇒ d1: Draft → InReview, emits ReviewRequested(d1)  (lifecycle #1)\n  #3  Submit(d1) → Approve(d1)\n       ⇒ d1: InReview → Approved, emits DocumentApproved(d1)  (lifecycle #3)\n  #4  Submit(d1) → Reject(d1)\n       ⇒ d1: InReview → Rejected, emits DocumentRejected(d1)  (lifecycle #4)\n  #5  Submit(d1) → Submit(d1)\n       ⇒ 무시  (lifecycle #5)\n  #6  Submit(d1) → Approve(d1) → Submit(d1)\n       ⇒ 무시  (lifecycle #6)\n  #8  Submit(d1) → Reject(d1) → Submit(d1)\n       ⇒ 무시  (lifecycle #8)\n\n[4/4] 예시 (사람이 답한 판별 질문)\n  통과  E1  Submit(d1) → ReviewTimeout(d1)  ⇒  (d1.state equals Rejected) and ((count of DocumentRejected(d1)) equals 1)\n\n결과: 통과. 'checked up to docs' 증거를 장부에 기록했습니다.\n"
             },
             "questions": {
               "argv": [
@@ -275,8 +275,8 @@
             }
           },
           "files": {
-            "approval.goethe": "vocabulary Approval                          owner: human\n\nentity Document\n  state : one of Draft, InReview, Approved, Rejected\n",
-            "approve_doc.goethe": "feature ApproveDocument                              uses Approval\nunapproved\n\nassumes\n  A1  Approve, Reject: only after ReviewRequested, at most 1 in total\n      if broken: drop, emit Alert\n      requires monitored\n\nobserves\n  received : Submit, Approve, Reject, ReviewTimeout\n  emitted  : ReviewRequested, DocumentApproved, DocumentRejected, Alert\n  state    : Document.state\n  timer T1 : ReviewTimeout: only after ReviewRequested, at most 1 in total; if broken: drop, emit Alert\n\nlifecycle Document.state                     resting: Draft, Approved, Rejected\n  | # | in       | on                             | when   | next     | emits            |\n  | 1 | Draft    | Submit                         | always | InReview | ReviewRequested  |\n  | 2 | Draft    | Approve, Reject, ReviewTimeout | impossible since A1, T1, I2 |\n  | 3 | InReview | Approve                        | always | Approved | DocumentApproved |\n  | 4 | InReview | Reject, ReviewTimeout          | always | Rejected | DocumentRejected |\n  | 5 | InReview | Submit                         | ignored |\n  | 6 | Approved | Submit, ReviewTimeout          | ignored |\n  | 7 | Approved | Approve, Reject                | impossible since A1 |\n  | 8 | Rejected | Submit, ReviewTimeout, Approve, Reject | ignored |\n  requires checked, tested\n\nalways\n  I1  for every document in documents: count of ReviewRequested(document) at most 1\n      requires checked\n  I2  for every document in documents in Draft: count of ReviewRequested(document) equals 0\n      requires checked\n  I3  for every document in documents in Approved: count of DocumentApproved(document) equals 1\n      requires checked, tested\n  I4  for every document in documents: count of DocumentApproved(document) + count of DocumentRejected(document) at most 1\n      requires checked\n\nwithin\n  L1  within 3 days of ReviewRequested(document): document.state is one of Approved, Rejected\n      requires checked, monitored\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  E1  trace: Submit(d1), ReviewTimeout(d1)\n      expect: d1.state equals Rejected and count of DocumentRejected(d1) equals 1\n",
+            "approval.goethe": "vocabulary Approval                          owner: human  grammar: 2\n\nentity Document\n  state : one of Draft, InReview, Approved, Rejected\n\n-- 기능이 받는 사건의 선언. 옛 꼴은 선언 없이 받았고 새 꼴은 모두 선언한다(결정 190). 이전 도구가 더했다.\nevent Submit(document)\nevent Approve(document)\nevent Reject(document)\nevent ReviewTimeout(document)\n",
+            "approve_doc.goethe": "feature ApproveDocument                              uses Approval  grammar: 2\nunapproved\n\nassumes\n  A1  Approve, Reject: only after ReviewRequested, at most 1 in total\n      if broken: drop, emit Alert\n      requires monitored\n\nobserves\n  received : Submit, Approve, Reject, ReviewTimeout\n  emitted  : ReviewRequested, DocumentApproved, DocumentRejected, Alert\n  state    : Document.state\n  timer T1 : ReviewTimeout: only after ReviewRequested, at most 1 in total; if broken: drop, emit Alert\n\nlifecycle Document.state                     resting: Draft, Approved, Rejected\n  | # | in       | on                                     | when | next     | does    | emits              |\n  | 1 | Draft    | Submit                                 | any  | InReview | nothing | ReviewRequested()  |\n  | 2 | Draft    | Approve, Reject, ReviewTimeout         | impossible since A1, T1, I2 |\n  | 3 | InReview | Approve                                | any  | Approved | nothing | DocumentApproved() |\n  | 4 | InReview | Reject, ReviewTimeout                  | any  | Rejected | nothing | DocumentRejected() |\n  | 5 | InReview | Submit                                 | ignored |\n  | 6 | Approved | Submit, ReviewTimeout                  | ignored |\n  | 7 | Approved | Approve, Reject                        | impossible since A1 |\n  | 8 | Rejected | Submit, ReviewTimeout, Approve, Reject | ignored |\n  requires checked, tested\n\nalways\n  I1  for every document in documents: (count of ReviewRequested(document)) at most 1\n      requires checked\n  I2  for every document in documents in Draft: (count of ReviewRequested(document)) equals 0\n      requires checked\n  I3  for every document in documents in Approved: (count of DocumentApproved(document)) equals 1\n      requires checked, tested\n  I4  for every document in documents: ((count of DocumentApproved(document)) + (count of DocumentRejected(document))) at most 1\n      requires checked\n\nwithin\n  L1  within 3 days of ReviewRequested(document): document.state is one of Approved, Rejected\n      requires checked, monitored\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  E1  trace: Submit(d1), ReviewTimeout(d1)\n      expect: (d1.state equals Rejected) and ((count of DocumentRejected(d1)) equals 1)\n",
             "small.world": "world docs\n  document d1:\n  document d2:\n"
           },
           "id": "approval",
@@ -302,7 +302,7 @@
               ],
               "exit": 0,
               "stderr": "",
-              "stdout": "기능 TodoList  (어휘 Todo, 범위 tasks: 주문 2개, 재고 0종)\n\n[1/4] 닫힘 검사\n  통과  상태 3 × 수신 사건 3 = 9칸이 모두 채워져 있습니다\n\n[2/4] 유한 범위 탐색\n  도달 가능한 상태 100개, 전이 600개를 모두 확인했습니다\n  통과  불변식 1개, 기한 0개의 조건, impossible 주장, 타이머 탈출, 뺄셈의 근거가 모든 상태에서 성립합니다\n  주의  사건 TaskCompleted 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다\n        시나리오: Complete(t1) → Reopen(t1) → Complete(t1) → Reopen(t1) → Complete(t1) → Reopen(t1) → Complete(t1)\n\n[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)\n  #1  Complete(t1)\n       ⇒ t1: Open → Done, emits TaskCompleted(t1)  (lifecycle #1)\n  #2  Complete(t1) → Reopen(t1)\n       ⇒ t1: Done → Open, emits TaskReopened(t1)  (lifecycle #2)\n  #3  Complete(t1) → Archive(t1)\n       ⇒ t1: Done → Archived, emits nothing  (lifecycle #3)\n  #4  Reopen(t1)\n       ⇒ 무시  (lifecycle #4)\n  #5  Complete(t1) → Complete(t1)\n       ⇒ 무시  (lifecycle #5)\n  #6  Complete(t1) → Archive(t1) → Complete(t1)\n       ⇒ 무시  (lifecycle #6)\n\n[4/4] 예시 (사람이 답한 판별 질문)\n  통과  E1  Complete(t1) → Reopen(t1) → Complete(t1) → Archive(t1)  ⇒  t1.state equals Archived\n\n결과: 통과. 'checked up to tasks' 증거를 장부에 기록했습니다.\n"
+              "stdout": "기능 TodoList  (어휘 Todo, 범위 tasks: 주문 2개, 재고 0종)\n\n[1/4] 닫힘 검사\n  통과  상태 3 × 수신 사건 3 = 9칸이 모두 채워져 있습니다\n\n[2/4] 유한 범위 탐색\n  도달 가능한 상태 100개, 전이 600개를 모두 확인했습니다\n  통과  불변식 1개, 기한 0개의 조건, impossible 주장, 타이머 탈출, 담는 자리의 한계와 근거가 모든 상태에서 성립합니다\n  주의  사건 TaskCompleted 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다\n        시나리오: Complete(t1) → Reopen(t1) → Complete(t1) → Reopen(t1) → Complete(t1) → Reopen(t1) → Complete(t1)\n\n[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)\n  #1  Complete(t1)\n       ⇒ t1: Open → Done, emits TaskCompleted(t1)  (lifecycle #1)\n  #2  Complete(t1) → Reopen(t1)\n       ⇒ t1: Done → Open, emits TaskReopened(t1)  (lifecycle #2)\n  #3  Complete(t1) → Archive(t1)\n       ⇒ t1: Done → Archived, emits nothing  (lifecycle #3)\n  #4  Reopen(t1)\n       ⇒ 무시  (lifecycle #4)\n  #5  Complete(t1) → Complete(t1)\n       ⇒ 무시  (lifecycle #5)\n  #6  Complete(t1) → Archive(t1) → Complete(t1)\n       ⇒ 무시  (lifecycle #6)\n\n[4/4] 예시 (사람이 답한 판별 질문)\n  통과  E1  Complete(t1) → Reopen(t1) → Complete(t1) → Archive(t1)  ⇒  t1.state equals Archived\n\n결과: 통과. 'checked up to tasks' 증거를 장부에 기록했습니다.\n"
             },
             "questions": {
               "argv": [
@@ -320,8 +320,8 @@
           },
           "files": {
             "small.world": "world tasks\n  task t1: -\n  task t2: -\n",
-            "todo.goethe": "vocabulary Todo                          owner: human\n\nentity Task\n  state : one of Open, Done, Archived\n",
-            "todo_list.goethe": "feature TodoList                              uses Todo\nunapproved\n\nassumes\n  none\n\nobserves\n  received : Complete, Reopen, Archive\n  emitted  : TaskCompleted, TaskReopened\n  state    : Task.state\n\nlifecycle Task.state                     resting: Open, Done, Archived\n  | # | in       | on                        | when   | next     | emits         |\n  | 1 | Open     | Complete                  | always | Done     | TaskCompleted |\n  | 2 | Done     | Reopen                    | always | Open     | TaskReopened  |\n  | 3 | Done     | Archive                   | always | Archived | nothing       |\n  | 4 | Open     | Reopen, Archive           | ignored |\n  | 5 | Done     | Complete                  | ignored |\n  | 6 | Archived | Complete, Reopen, Archive | ignored |\n  requires checked\n\nalways\n  I1  for every task in tasks in Archived: count of TaskCompleted(task) at least 1\n      requires checked\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  E1  trace: Complete(t1), Reopen(t1), Complete(t1), Archive(t1)\n      expect: t1.state equals Archived\n"
+            "todo.goethe": "vocabulary Todo                          owner: human  grammar: 2\n\nentity Task\n  state : one of Open, Done, Archived\n\n-- 기능이 받는 사건의 선언. 옛 꼴은 선언 없이 받았고 새 꼴은 모두 선언한다(결정 190). 이전 도구가 더했다.\nevent Complete(task)\nevent Reopen(task)\nevent Archive(task)\n",
+            "todo_list.goethe": "feature TodoList                              uses Todo  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  received : Complete, Reopen, Archive\n  emitted  : TaskCompleted, TaskReopened\n  state    : Task.state\n\nlifecycle Task.state                     resting: Open, Done, Archived\n  | # | in       | on                        | when | next     | does    | emits           |\n  | 1 | Open     | Complete                  | any  | Done     | nothing | TaskCompleted() |\n  | 2 | Done     | Reopen                    | any  | Open     | nothing | TaskReopened()  |\n  | 3 | Done     | Archive                   | any  | Archived | nothing | nothing         |\n  | 4 | Open     | Reopen, Archive           | ignored |\n  | 5 | Done     | Complete                  | ignored |\n  | 6 | Archived | Complete, Reopen, Archive | ignored |\n  requires checked\n\nalways\n  I1  for every task in tasks in Archived: (count of TaskCompleted(task)) at least 1\n      requires checked\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  E1  trace: Complete(t1), Reopen(t1), Complete(t1), Archive(t1)\n      expect: t1.state equals Archived\n"
           },
           "id": "todo",
           "mutants": 11,
@@ -388,7 +388,7 @@
               ],
               "exit": 0,
               "stderr": "",
-              "stdout": "기능 BookSeats  (어휘 Seats, 범위 small: 주문 3개, 재고 0종)\n\n[1/4] 닫힘 검사\n  통과  상태 4 × 수신 사건 4 = 16칸이 모두 채워져 있습니다\n\n[2/4] 유한 범위 탐색\n  도달 가능한 상태 1120개, 전이 11484개를 모두 확인했습니다\n  통과  불변식 3개, 기한 1개의 조건, impossible 주장, 타이머 탈출, 뺄셈의 근거가 모든 상태에서 성립합니다\n  주의  사건 SoldOut 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다\n        시나리오: Request(b1) → Request(b3) → Request(b3) → Request(b3) → Request(b3)\n\n[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)\n  #1  Request(b1)\n       ⇒ b1: Requested → Held, emits SeatsHeld(b1, fri19, 2), SeatsHeld(b1, sat14, 2)  (lifecycle #1)\n  #2  Request(b1) → Request(b3)\n       ⇒ b3: Requested → Requested, emits SoldOut(b3)  (lifecycle #2)\n  #3  Cancel(b1)\n       ⇒ b1: Requested → Released, emits nothing  (lifecycle #3)\n  #4  Confirm(b1)\n       ⇒ 무시  (lifecycle #4)\n  #6  Request(b1) → Confirm(b1)\n       ⇒ b1: Held → Confirmed, emits nothing  (lifecycle #6)\n  #7  Request(b1) → Cancel(b1)\n       ⇒ b1: Held → Released, emits SeatsFreed(b1, fri19, 2), SeatsFreed(b1, sat14, 2)  (lifecycle #7)\n  #8  Request(b1) → Request(b1)\n       ⇒ 무시  (lifecycle #8)\n  #9  Request(b1) → Confirm(b1) → Request(b1)\n       ⇒ 무시  (lifecycle #9)\n  #10 Cancel(b1) → Request(b1)\n       ⇒ 무시  (lifecycle #10)\n\n[4/4] 예시 (사람이 답한 판별 질문)\n  통과  E1  Request(b1) → Request(b3)  ⇒  b3.state equals Requested and count of SoldOut(b3) equals 1\n\n결과: 통과. 'checked up to small' 증거를 장부에 기록했습니다.\n"
+              "stdout": "기능 BookSeats  (어휘 Seats, 범위 small: 주문 3개, 재고 0종)\n\n[1/4] 닫힘 검사\n  통과  상태 4 × 수신 사건 4 = 16칸이 모두 채워져 있습니다\n\n[2/4] 유한 범위 탐색\n  도달 가능한 상태 1120개, 전이 11484개를 모두 확인했습니다\n  통과  불변식 5개, 기한 1개의 조건, impossible 주장, 타이머 탈출, 담는 자리의 한계와 근거가 모든 상태에서 성립합니다\n  주의  사건 SoldOut 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다\n        시나리오: Request(b1) → Request(b3) → Request(b3) → Request(b3) → Request(b3)\n\n[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)\n  #1  Request(b1)\n       ⇒ b1: Requested → Held, fri19.held 0 → 2, sat14.held 0 → 2, emits SeatsHeld(b1, fri19, 2), SeatsHeld(b1, sat14, 2)  (lifecycle #1)\n  #2  Request(b1) → Request(b3)\n       ⇒ b3: Requested → Requested, emits SoldOut(b3)  (lifecycle #2)\n  #3  Cancel(b1)\n       ⇒ b1: Requested → Released, emits nothing  (lifecycle #3)\n  #4  Confirm(b1)\n       ⇒ 무시  (lifecycle #4)\n  #6  Request(b1) → Confirm(b1)\n       ⇒ b1: Held → Confirmed, emits nothing  (lifecycle #6)\n  #7  Request(b1) → Cancel(b1)\n       ⇒ b1: Held → Released, fri19.held 2 → 0, sat14.held 2 → 0, emits SeatsFreed(b1, fri19, 2), SeatsFreed(b1, sat14, 2)  (lifecycle #7)\n  #8  Request(b1) → Request(b1)\n       ⇒ 무시  (lifecycle #8)\n  #9  Request(b1) → Confirm(b1) → Request(b1)\n       ⇒ 무시  (lifecycle #9)\n  #10 Cancel(b1) → Request(b1)\n       ⇒ 무시  (lifecycle #10)\n\n[4/4] 예시 (사람이 답한 판별 질문)\n  통과  E1  Request(b1) → Request(b3)  ⇒  (b3.state equals Requested) and ((count of SoldOut(b3)) equals 1)\n\n결과: 통과. 'checked up to small' 증거를 장부에 기록했습니다.\n"
             },
             "questions": {
               "argv": [
@@ -401,16 +401,16 @@
               ],
               "exit": 0,
               "stderr": "",
-              "stdout": "기능 BookSeats: 진술을 한 군데씩 바꾼 변이 25개를 만들었습니다.\n\n검토되지 않은 문장이 기각한 변이 19개  (사람에게 묻지 않습니다)\n  - lifecycle #1 의 emits SeatsHeld: SeatsHeld 을(를) 내보내지 않음  ⇒  I2, L1 위반\n  - lifecycle #7 의 emits SeatsFreed: SeatsFreed 을(를) 내보내지 않음  ⇒  I2 위반\n  - lifecycle #1 의 다음 상태: Held → Requested  ⇒  I2, I3, L1 위반\n  - lifecycle #1 의 다음 상태: Held → Confirmed  ⇒  lifecycle #6, lifecycle #7, lifecycle #8 위반\n  - lifecycle #1 의 다음 상태: Held → Released  ⇒  I2 위반\n  - lifecycle #2 의 다음 상태: Requested → Held  ⇒  I2, L1 위반\n  - lifecycle #2 의 다음 상태: Requested → Confirmed  ⇒  I2 위반\n  - lifecycle #3 의 다음 상태: Released → Held  ⇒  I2, L1 위반\n  - lifecycle #3 의 다음 상태: Released → Confirmed  ⇒  I2 위반\n  - lifecycle #6 의 다음 상태: Confirmed → Requested  ⇒  I2, I3, L1 위반  (탐색을 일찍 멈춤)\n  - lifecycle #6 의 다음 상태: Confirmed → Held  ⇒  lifecycle #9 위반\n  - lifecycle #6 의 다음 상태: Confirmed → Released  ⇒  I2 위반\n  - lifecycle #7 의 다음 상태: Released → Requested  ⇒  I3, L1 위반  (탐색을 일찍 멈춤)\n  - lifecycle #7 의 다음 상태: Released → Held  ⇒  I2, L1 위반\n  - lifecycle #7 의 다음 상태: Released → Confirmed  ⇒  I2 위반\n  - lifecycle #1, #2 의 조건: 조건을 뒤집음  ⇒  L1 위반\n  - lifecycle #1 의 칸 Requested, Request: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #6 의 칸 Held, Confirm: 무시(ignored)로 바꿈  ⇒  lifecycle #9 위반\n  - lifecycle #7 의 칸 Held, HoldTimeout: 무시(ignored)로 바꿈  ⇒  L1 위반\n\n변이를 하나도 기각하지 못한 문장 1개  (이 범위에서 비활성)\n  주의  I1: 이 범위의 변이 25개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)\n  탐색을 일찍 멈춘 변이 2개는 그 변이를 기각한 문장을 일부만 셌습니다\n\n이미 답한 변이 3개  (examples 가 배제합니다)\n  - 정의 seats_fit 의 'at least': at least → more than  ⇒  E1\n  - lifecycle #2 의 emits SoldOut: SoldOut 을(를) 내보내지 않음  ⇒  E1\n  - lifecycle #2 의 다음 상태: Requested → Released  ⇒  E1\n\n사람이 답해야 하는 질문 3개\n\n  질문 1 / 3     대상: lifecycle #3 의 다음 상태\n    시나리오 : Cancel(b1)      [b1 의 주문 내용: fri19 x 2, sat14 x 2]\n    현재 진술: b1: Requested → Released, emits nothing  (lifecycle #3)\n    변이     : b1: Requested → Requested, emits nothing  (lifecycle #3)      (Released → Requested)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 2 / 3     대상: lifecycle #3 의 칸 Requested, Cancel\n    시나리오 : Cancel(b1)      [b1 의 주문 내용: fri19 x 2, sat14 x 2]\n    현재 진술: b1: Requested → Released, emits nothing  (lifecycle #3)\n    변이     : 무시  (lifecycle #3)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 3 / 3     대상: lifecycle #7 의 칸 Held, Cancel\n    시나리오 : Request(b1) → Cancel(b1)      [b1 의 주문 내용: fri19 x 2, sat14 x 2]\n    현재 진술: b1: Held → Released, emits SeatsFreed(b1, fri19, 2), SeatsFreed(b1, sat14, 2)  (lifecycle #7)\n    변이     : 무시  (lifecycle #7)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n"
+              "stdout": "기능 BookSeats: 진술을 한 군데씩 바꾼 변이 31개를 만들었습니다.\n\n검토되지 않은 문장이 기각한 변이 25개  (사람에게 묻지 않습니다)\n  - 정의 line_held 의 'at least': at least → more than  ⇒  L1 위반\n  - lifecycle #1 의 emits SeatsHeld: SeatsHeld 을(를) 내보내지 않음  ⇒  I2, L1 위반\n  - lifecycle #7 의 emits SeatsFreed: SeatsFreed 을(를) 내보내지 않음  ⇒  I2 위반\n  - 사건 SeatsHeld 의 효과: 양 → 양 + 1  ⇒  I1, I2, define free 위반\n  - 사건 SeatsHeld 의 효과: 양 → 양 - 1  ⇒  I2, L1 위반\n  - 사건 SeatsFreed 의 효과: 양 → 양 + 1  ⇒  I2, L1 위반\n  - 사건 SeatsFreed 의 효과: 양 → 양 - 1  ⇒  I2 위반\n  - lifecycle #1 의 다음 상태: Held → Requested  ⇒  I2, I3, L1 위반\n  - lifecycle #1 의 다음 상태: Held → Confirmed  ⇒  lifecycle #6, lifecycle #7, lifecycle #8 위반\n  - lifecycle #1 의 다음 상태: Held → Released  ⇒  I2 위반\n  - lifecycle #2 의 다음 상태: Requested → Held  ⇒  I2, L1 위반\n  - lifecycle #2 의 다음 상태: Requested → Confirmed  ⇒  I2 위반\n  - lifecycle #3 의 다음 상태: Released → Held  ⇒  I2, L1 위반\n  - lifecycle #3 의 다음 상태: Released → Confirmed  ⇒  I2 위반\n  - lifecycle #6 의 다음 상태: Confirmed → Requested  ⇒  I2, I3, L1 위반  (탐색을 일찍 멈춤)\n  - lifecycle #6 의 다음 상태: Confirmed → Held  ⇒  lifecycle #9 위반\n  - lifecycle #6 의 다음 상태: Confirmed → Released  ⇒  I2 위반\n  - lifecycle #7 의 다음 상태: Released → Requested  ⇒  I3, L1 위반  (탐색을 일찍 멈춤)\n  - lifecycle #7 의 다음 상태: Released → Held  ⇒  I2, L1 위반\n  - lifecycle #7 의 다음 상태: Released → Confirmed  ⇒  I2 위반\n  - lifecycle #1, #2 의 조건: 조건을 뒤집음  ⇒  L1 위반\n  - lifecycle #7 의 조건: 조건을 뒤집음  ⇒  L1 위반\n  - lifecycle #1 의 칸 Requested, Request: 무시(ignored)로 바꿈  ⇒  L1 위반\n  - lifecycle #6 의 칸 Held, Confirm: 무시(ignored)로 바꿈  ⇒  lifecycle #9 위반\n  - lifecycle #7 의 칸 Held, HoldTimeout: 무시(ignored)로 바꿈  ⇒  L1 위반\n\n변이를 하나도 기각하지 못한 문장 2개  (이 범위에서 비활성)\n  주의  I4: 이 범위의 변이 31개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)\n  주의  I5: 이 범위의 변이 31개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)\n  탐색을 일찍 멈춘 변이 2개는 그 변이를 기각한 문장을 일부만 셌습니다\n\n이미 답한 변이 3개  (examples 가 배제합니다)\n  - 정의 seats_fit 의 'at least': at least → more than  ⇒  E1\n  - lifecycle #2 의 emits SoldOut: SoldOut 을(를) 내보내지 않음  ⇒  E1\n  - lifecycle #2 의 다음 상태: Requested → Released  ⇒  E1\n\n사람이 답해야 하는 질문 3개\n\n  질문 1 / 3     대상: lifecycle #3 의 다음 상태\n    시나리오 : Cancel(b1)      [b1 의 주문 내용: fri19 x 2, sat14 x 2]\n    현재 진술: b1: Requested → Released, emits nothing  (lifecycle #3)\n    변이     : b1: Requested → Requested, emits nothing  (lifecycle #3)      (Released → Requested)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 2 / 3     대상: lifecycle #3 의 칸 Requested, Cancel\n    시나리오 : Cancel(b1)      [b1 의 주문 내용: fri19 x 2, sat14 x 2]\n    현재 진술: b1: Requested → Released, emits nothing  (lifecycle #3)\n    변이     : 무시  (lifecycle #3)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n\n  질문 3 / 3     대상: lifecycle #7 의 칸 Held, Cancel\n    시나리오 : Request(b1) → Cancel(b1)      [b1 의 주문 내용: fri19 x 2, sat14 x 2]\n    현재 진술: b1: Held → Released, fri19.held 2 → 0, sat14.held 2 → 0, emits SeatsFreed(b1, fri19, 2), SeatsFreed(b1, sat14, 2)  (lifecycle #7)\n    변이     : 무시  (lifecycle #7)      (무시(ignored)로 바꿈)\n    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]\n"
             }
           },
           "files": {
-            "book_seats.goethe": "feature BookSeats                              uses Seats\nunapproved\n\nassumes\n  none\n\nobserves\n  received : Request, Confirm, Cancel, HoldTimeout\n  emitted  : SeatsHeld, SeatsFreed, SoldOut, Alert\n  state    : Booking.state, Show.held\n  timer T1 : HoldTimeout: only after SeatsHeld, at most 1 in total; if broken: drop, emit Alert\n\nlifecycle Booking.state                   resting: Requested, Confirmed, Released\n  | #  | in        | on                   | when                     | next      | emits               |\n  | 1  | Requested | Request              | seats_fit(booking)       | Held      | SeatsHeld per line  |\n  | 2  | Requested | Request              | not seats_fit(booking)   | Requested | SoldOut             |\n  | 3  | Requested | Cancel               | always                   | Released  | nothing             |\n  | 4  | Requested | Confirm              | ignored |\n  | 5  | Requested | HoldTimeout          | impossible since T1, I3 |\n  | 6  | Held      | Confirm              | always                   | Confirmed | nothing             |\n  | 7  | Held      | Cancel, HoldTimeout  | always                   | Released  | SeatsFreed per line |\n  | 8  | Held      | Request              | ignored |\n  | 9  | Confirmed | Request, Confirm, Cancel, HoldTimeout | ignored |\n  | 10 | Released  | Request, Confirm, Cancel, HoldTimeout | ignored |\n  requires checked\n\nalways\n  I1  for every show in shows: show.held at most show.capacity\n      requires checked\n  I2  for every show in shows: show.held equals\n      sum of line.count for line in seats of bookings in Held, Confirmed\n      where line.show equals show.id\n      requires checked\n  I3  for every booking in bookings in Requested: count of SeatsHeld(booking) equals 0\n      requires checked\n\nwithin\n  L1  within 5 minutes of SeatsHeld(booking): booking.state is one of Confirmed, Released\n      requires checked\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  E1  trace: Request(b1), Request(b3)\n      expect: b3.state equals Requested and count of SoldOut(b3) equals 1\n",
-            "seats.goethe": "vocabulary Seats                          owner: human\n\ntype Count is integer, at least 0\n\nentity Booking\n  seats : list of SeatLine, at least 1 item, unique by show\n  state : one of Requested, Held, Confirmed, Released\n\nentity SeatLine\n  show  : Show\n  count : Count\n\nentity Show\n  capacity : Count\n  held     : Count\n\ndefine free(show) : Count\n  is show.capacity - show.held\n  since BookSeats.I1\n\ndefine seats_fit(booking) : yes or no\n  is for every line in booking.seats:\n       free(show of line.show) at least line.count\n\nevent SeatsHeld(booking, line)\n  effect: show of line.show held increases by line.count\n\nevent SeatsFreed(booking, line)\n  effect: show of line.show held decreases by line.count\n",
+            "book_seats.goethe": "feature BookSeats                              uses Seats  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  received : Request, Confirm, Cancel, HoldTimeout\n  emitted  : SeatsHeld, SeatsFreed, SoldOut, Alert\n  state    : Booking.state, Show.held\n  timer T1 : HoldTimeout: only after SeatsHeld, at most 1 in total; if broken: drop, emit Alert\n\nlifecycle Booking.state                   resting: Requested, Confirmed, Released\n  | #  | in        | on                                    | when                            | next      | does    | emits                                                               |\n  | 1  | Requested | Request                               | seats_fit(booking: booking)     | Held      | nothing | for every seatline in booking.seats: SeatsHeld(seatline: seatline)  |\n  | 2  | Requested | Request                               | not seats_fit(booking: booking) | Requested | nothing | SoldOut()                                                           |\n  | 3  | Requested | Cancel                                | any                             | Released  | nothing | nothing                                                             |\n  | 4  | Requested | Confirm                               | ignored |\n  | 5  | Requested | HoldTimeout                           | impossible since T1, I3 |\n  | 6  | Held      | Confirm                               | any                             | Confirmed | nothing | nothing                                                             |\n  | 7  | Held      | Cancel, HoldTimeout                   | seats_held(booking: booking)    | Released  | nothing | for every seatline in booking.seats: SeatsFreed(seatline: seatline) |\n  | 8  | Held      | Request                               | ignored |\n  | 9  | Confirmed | Request, Confirm, Cancel, HoldTimeout | ignored |\n  | 10 | Released  | Request, Confirm, Cancel, HoldTimeout | ignored |\n  requires checked\n\nalways\n  I1  for every show in shows: show.held at most show.capacity\n      requires checked\n  I2  for every show in shows: show.held equals\n      (sum of line.count for line in seats of bookings in Held, Confirmed\n      where line.show equals show.id)\n      requires checked\n  I3  for every booking in bookings in Requested: (count of SeatsHeld(booking)) equals 0\n      requires checked\n  I4  for every booking in bookings: (sum of 1 for line in booking.seats) at least 1\n      requires checked\n  I5  for every booking in bookings: for every line in booking.seats:\n      (sum of 1 for other in booking.seats where other.show equals line.show) at most 1\n      requires checked\n\nwithin\n  L1  within 5 minutes of SeatsHeld(booking): booking.state is one of Confirmed, Released\n      requires checked\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  E1  trace: Request(b1), Request(b3)\n      expect: (b3.state equals Requested) and ((count of SoldOut(b3)) equals 1)\n",
+            "seats.goethe": "vocabulary Seats                          owner: human  grammar: 2\n\ntype Count is integer, between 0 and 4 inclusive\n\nentity Booking\n  seats : list of SeatLine\n  state : one of Requested, Held, Confirmed, Released\n\nentity SeatLine\n  show  : Show\n  count : Count\n\nentity Show\n  capacity : Count\n  held     : Count (changes)\n\ndefine free(show) : Count\n  is (show.capacity - show.held) since BookSeats.I1\n\ndefine seats_fit(booking) : yes or no\n  is for every line in booking.seats:\n       free(show: show of line.show) at least line.count\n\n-- 예약의 줄마다 그 공연에 줄의 수만큼 잡힌 좌석이 남아 있다. 잡은 좌석을 풀 때의 근거다(결정 169).\ndefine line_held(show, seatline) : yes or no\n  is show.held at least seatline.count\n\ndefine seats_held(booking) : yes or no\n  is for every line in booking.seats: line_held(show: show of line.show, seatline: line)\n\nevent SeatsHeld(booking, seatline)\n  effect: show of seatline.show held increases by seatline.count\n\nevent SeatsFreed(booking, seatline)\n  effect: show of seatline.show held decreases by seatline.count\n\n-- 기능이 받는 사건의 선언. 옛 꼴은 선언 없이 받았고 새 꼴은 모두 선언한다(결정 190). 이전 도구가 더했다.\nevent Request(booking)\nevent Confirm(booking)\nevent Cancel(booking)\nevent HoldTimeout(booking)\n",
             "small.world": "world small\n  show fri19: capacity 4\n  show sat14: capacity 2\n  booking b1: fri19 x 2, sat14 x 2\n  booking b2: fri19 x 2\n  booking b3: sat14 x 1\n"
           },
           "id": "seats",
-          "mutants": 25,
+          "mutants": 31,
           "names": {
             "feature": "book_seats.goethe",
             "vocab": "seats.goethe",
@@ -437,8 +437,8 @@
           "edits": [
             {
               "file": "feature",
-              "new": "  | 2  | Requested | Request              | not slot_free(reservation) | Requested | RequestDeclined      |\n  | 2b | Requested | Request              | not fits(room of reservation.room, reservation) | Requested | RequestDeclined |\n",
-              "old": "  | 2  | Requested | Request              | not bookable(reservation) | Requested | RequestDeclined      |\n"
+              "new": "  | 2  | Requested | Request                               | not (for every other in reservations in Held, Confirmed: not clash(a: other, b: reservation)) | Requested | nothing | RequestDeclined()      |\n  | 2b | Requested | Request                               | not fits(room: room of reservation.room, reservation: reservation) | Requested | nothing | RequestDeclined()      |\n",
+              "old": "  | 2  | Requested | Request                               | not ((for every other in reservations in Held, Confirmed: not clash(a: other, b: reservation)) and fits(room: room of reservation.room, reservation: reservation)) | Requested | nothing | RequestDeclined()      |\n"
             }
           ],
           "id": "three-way",
@@ -474,7 +474,7 @@
               ],
               "exit": 0,
               "stderr": "",
-              "stdout": "기능 ReserveRoom  (어휘 Booking, 범위 small: 주문 3개, 재고 0종)\n\n[1/4] 닫힘 검사\n  통과  상태 5 × 수신 사건 4 = 20칸이 모두 채워져 있습니다\n\n[2/4] 유한 범위 탐색\n  도달 가능한 상태 4352개, 전이 32608개를 모두 확인했습니다\n  통과  불변식 4개, 기한 1개의 조건, impossible 주장, 타이머 탈출, 뺄셈의 근거가 모든 상태에서 성립합니다\n  주의  사건 RequestDeclined 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다\n        시나리오: Request(r3) → Request(r3) → Request(r3) → Request(r3)\n  참고  lifecycle #9 은 CancelReservation 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다\n\n[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)\n  #1  Request(r1)\n       ⇒ r1: Requested → Held, emits HoldPlaced(r1)  (lifecycle #1)\n  #2  Request(r3)\n       ⇒ r3: Requested → Requested, emits RequestDeclined(r3)  (lifecycle #2)\n  #3  Cancel(r1)\n       ⇒ r1: Requested → Cancelled, emits nothing  (lifecycle #3)\n  #5  Request(r1) → Confirm(r1)\n       ⇒ r1: Held → Confirmed, emits ReservationConfirmed(r1)  (lifecycle #5)\n  #6  Request(r1) → Cancel(r1)\n       ⇒ r1: Held → Cancelled, emits HoldReleased(r1)  (lifecycle #6)\n  #7  Request(r1) → HoldTimeout(r1)\n       ⇒ r1: Held → Expired, emits HoldReleased(r1)  (lifecycle #7)\n  #8  Request(r1) → Request(r1)\n       ⇒ 무시  (lifecycle #8)\n  #10 Request(r1) → Confirm(r1) → Request(r1)\n       ⇒ 무시  (lifecycle #10)\n  #12 Cancel(r1) → Request(r1)\n       ⇒ 무시  (lifecycle #12)\n  #13 Request(r1) → HoldTimeout(r1) → Request(r1)\n       ⇒ 무시  (lifecycle #13)\n\n[4/4] 예시 (사람이 답한 판별 질문)\n  통과  E1  Request(r1) → Request(r2)  ⇒  r2.state equals Requested and count of RequestDeclined(r2) equals 1\n  통과  E2  Request(r1) → HoldTimeout(r1) → Request(r2)  ⇒  r2.state equals Held\n\n결과: 통과. 'checked up to small' 증거를 장부에 기록했습니다.\n"
+              "stdout": "기능 ReserveRoom  (어휘 Booking, 범위 small: 주문 3개, 재고 0종)\n\n[1/4] 닫힘 검사\n  통과  상태 5 × 수신 사건 4 = 20칸이 모두 채워져 있습니다\n\n[2/4] 유한 범위 탐색\n  도달 가능한 상태 4352개, 전이 32608개를 모두 확인했습니다\n  통과  불변식 4개, 기한 1개의 조건, impossible 주장, 타이머 탈출, 담는 자리의 한계와 근거가 모든 상태에서 성립합니다\n  주의  사건 RequestDeclined 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다\n        시나리오: Request(r3) → Request(r3) → Request(r3) → Request(r3)\n  참고  lifecycle #9 은 CancelReservation 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다\n\n[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)\n  #1  Request(r1)\n       ⇒ r1: Requested → Held, emits HoldPlaced(r1)  (lifecycle #1)\n  #2  Request(r3)\n       ⇒ r3: Requested → Requested, emits RequestDeclined(r3)  (lifecycle #2)\n  #3  Cancel(r1)\n       ⇒ r1: Requested → Cancelled, emits nothing  (lifecycle #3)\n  #5  Request(r1) → Confirm(r1)\n       ⇒ r1: Held → Confirmed, emits ReservationConfirmed(r1)  (lifecycle #5)\n  #6  Request(r1) → Cancel(r1)\n       ⇒ r1: Held → Cancelled, emits HoldReleased(r1)  (lifecycle #6)\n  #7  Request(r1) → HoldTimeout(r1)\n       ⇒ r1: Held → Expired, emits HoldReleased(r1)  (lifecycle #7)\n  #8  Request(r1) → Request(r1)\n       ⇒ 무시  (lifecycle #8)\n  #10 Request(r1) → Confirm(r1) → Request(r1)\n       ⇒ 무시  (lifecycle #10)\n  #12 Cancel(r1) → Request(r1)\n       ⇒ 무시  (lifecycle #12)\n  #13 Request(r1) → HoldTimeout(r1) → Request(r1)\n       ⇒ 무시  (lifecycle #13)\n\n[4/4] 예시 (사람이 답한 판별 질문)\n  통과  E1  Request(r1) → Request(r2)  ⇒  (r2.state equals Requested) and ((count of RequestDeclined(r2)) equals 1)\n  통과  E2  Request(r1) → HoldTimeout(r1) → Request(r2)  ⇒  r2.state equals Held\n\n결과: 통과. 'checked up to small' 증거를 장부에 기록했습니다.\n"
             },
             "questions": {
               "argv": [
@@ -491,8 +491,8 @@
             }
           },
           "files": {
-            "booking.goethe": "vocabulary Booking                          owner: human\n\nentity Room\n  capacity : Count\n\nentity Reservation\n  room  : Room\n  slot  : Count\n  party : Count\n  state : one of Requested, Held, Confirmed, Cancelled, Expired\n\ndefine clash(a, b) : yes or no\n  is a.room equals b.room and a.slot equals b.slot\n\ndefine slot_free(reservation) : yes or no\n  is for every other in reservations in Held, Confirmed: not clash(other, reservation)\n\ndefine fits(room, reservation) : yes or no\n  is room.capacity at least reservation.party\n\ndefine bookable(reservation) : yes or no\n  is slot_free(reservation) and fits(room of reservation.room, reservation)\n",
-            "reserve_room.goethe": "feature ReserveRoom                                  uses Booking\nunapproved\n\nassumes\n  A1  Confirm: only after HoldPlaced, at most 1 in total\n      if broken: drop, emit Alert\n      requires monitored\n\nobserves\n  received : Request, Confirm, Cancel, HoldTimeout\n  emitted  : HoldPlaced, RequestDeclined, ReservationConfirmed, HoldReleased, Alert\n  state    : Reservation.state\n  timer T1 : HoldTimeout: only after HoldPlaced, at most 1 in total; if broken: drop, emit Alert\n\nlifecycle Reservation.state                     resting: Requested, Confirmed, Cancelled, Expired\n  | #  | in        | on                   | when                      | next      | emits                |\n  | 1  | Requested | Request              | bookable(reservation)     | Held      | HoldPlaced           |\n  | 2  | Requested | Request              | not bookable(reservation) | Requested | RequestDeclined      |\n  | 3  | Requested | Cancel               | always                    | Cancelled | nothing              |\n  | 4  | Requested | Confirm, HoldTimeout | impossible since A1, T1, I2 |\n  | 5  | Held      | Confirm              | always                    | Confirmed | ReservationConfirmed |\n  | 6  | Held      | Cancel               | always                    | Cancelled | HoldReleased         |\n  | 7  | Held      | HoldTimeout          | always                    | Expired   | HoldReleased         |\n  | 8  | Held      | Request              | ignored |\n  | 9  | Confirmed | Cancel               | handled by CancelReservation |\n  | 10 | Confirmed | Request, HoldTimeout | ignored |\n  | 11 | Confirmed | Confirm              | impossible since A1 |\n  | 12 | Cancelled | Request, Confirm, Cancel, HoldTimeout | ignored |\n  | 13 | Expired   | Request, Confirm, Cancel, HoldTimeout | ignored |\n  requires checked, tested\n\nalways\n  I1  for every a in reservations in Held, Confirmed:\n      for every b in reservations in Held, Confirmed: not (clash(a, b) and not a equals b)\n      requires checked, tested\n  I2  for every reservation in reservations in Requested: count of HoldPlaced(reservation) equals 0\n      requires checked\n  I3  for every reservation in reservations in Held, Confirmed:\n      fits(room of reservation.room, reservation)\n      requires checked\n  I4  for every room in rooms:\n      sum of 1 for r in reservations in Held, Confirmed where r.room equals room.id at most 1\n      requires checked\n\nwithin\n  L1  within 10 minutes of HoldPlaced(reservation): reservation.state is one of Confirmed, Cancelled, Expired\n      requires checked, monitored\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  E1  trace: Request(r1), Request(r2)\n      expect: r2.state equals Requested and count of RequestDeclined(r2) equals 1\n  E2  trace: Request(r1), HoldTimeout(r1), Request(r2)\n      expect: r2.state equals Held\n",
+            "booking.goethe": "vocabulary Booking                          owner: human  grammar: 2\n\ntype Count is integer, between 0 and 10 inclusive\n\nentity Room\n  capacity : Count\n\nentity Reservation\n  room  : Room\n  slot  : Count\n  party : Count\n  state : one of Requested, Held, Confirmed, Cancelled, Expired\n\ndefine clash(a: Reservation, b: Reservation) : yes or no\n  is (a.room equals b.room) and (a.slot equals b.slot)\n\ndefine fits(room, reservation) : yes or no\n  is room.capacity at least reservation.party\n\n-- 기능이 받는 사건의 선언. 옛 꼴은 선언 없이 받았고 새 꼴은 모두 선언한다(결정 190). 이전 도구가 더했다.\nevent Request(reservation)\nevent Confirm(reservation)\nevent Cancel(reservation)\nevent HoldTimeout(reservation)\n",
+            "reserve_room.goethe": "feature ReserveRoom                                  uses Booking  grammar: 2\nunapproved\n\nassumes\n  A1  Confirm: only after HoldPlaced, at most 1 in total\n      if broken: drop, emit Alert\n      requires monitored\n\nobserves\n  received : Request, Confirm, Cancel, HoldTimeout\n  emitted  : HoldPlaced, RequestDeclined, ReservationConfirmed, HoldReleased, Alert\n  state    : Reservation.state\n  timer T1 : HoldTimeout: only after HoldPlaced, at most 1 in total; if broken: drop, emit Alert\n\nlifecycle Reservation.state                     resting: Requested, Confirmed, Cancelled, Expired\n  | #  | in        | on                                    | when                                                                                                                                                               | next      | does    | emits                  |\n  | 1  | Requested | Request                               | (for every other in reservations in Held, Confirmed: not clash(a: other, b: reservation)) and fits(room: room of reservation.room, reservation: reservation)       | Held      | nothing | HoldPlaced()           |\n  | 2  | Requested | Request                               | not ((for every other in reservations in Held, Confirmed: not clash(a: other, b: reservation)) and fits(room: room of reservation.room, reservation: reservation)) | Requested | nothing | RequestDeclined()      |\n  | 3  | Requested | Cancel                                | any                                                                                                                                                                | Cancelled | nothing | nothing                |\n  | 4  | Requested | Confirm, HoldTimeout                  | impossible since A1, T1, I2 |\n  | 5  | Held      | Confirm                               | any                                                                                                                                                                | Confirmed | nothing | ReservationConfirmed() |\n  | 6  | Held      | Cancel                                | any                                                                                                                                                                | Cancelled | nothing | HoldReleased()         |\n  | 7  | Held      | HoldTimeout                           | any                                                                                                                                                                | Expired   | nothing | HoldReleased()         |\n  | 8  | Held      | Request                               | ignored |\n  | 9  | Confirmed | Cancel                                | handled by CancelReservation |\n  | 10 | Confirmed | Request, HoldTimeout                  | ignored |\n  | 11 | Confirmed | Confirm                               | impossible since A1 |\n  | 12 | Cancelled | Request, Confirm, Cancel, HoldTimeout | ignored |\n  | 13 | Expired   | Request, Confirm, Cancel, HoldTimeout | ignored |\n  requires checked, tested\n\nalways\n  I1  for every a in reservations in Held, Confirmed:\n      for every b in reservations in Held, Confirmed: not (clash(a: a, b: b) and not (a equals b))\n      requires checked, tested\n  I2  for every reservation in reservations in Requested: (count of HoldPlaced(reservation)) equals 0\n      requires checked\n  I3  for every reservation in reservations in Held, Confirmed:\n      fits(room: room of reservation.room, reservation: reservation)\n      requires checked\n  I4  for every room in rooms:\n      (sum of 1 for r in reservations in Held, Confirmed where r.room equals room.id) at most 1\n      requires checked\n\nwithin\n  L1  within 10 minutes of HoldPlaced(reservation): reservation.state is one of Confirmed, Cancelled, Expired\n      requires checked, monitored\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  E1  trace: Request(r1), Request(r2)\n      expect: (r2.state equals Requested) and ((count of RequestDeclined(r2)) equals 1)\n  E2  trace: Request(r1), HoldTimeout(r1), Request(r2)\n      expect: r2.state equals Held\n",
             "small.world": "-- 방 2개, 예약 3건. r1 과 r2 는 같은 방 같은 시간, r3 는 정원 초과.\nworld small\n  room R1: capacity 4\n  room R2: capacity 8\n  reservation r1: room R1, slot 9, party 3\n  reservation r2: room R1, slot 9, party 2\n  reservation r3: room R2, slot 9, party 10\n"
           },
           "id": "rooms",
@@ -522,8 +522,8 @@
       "catches": [
         {
           "files": {
-            "feature": "feature Sketch uses Lockers\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nlifecycle\n\nalways\n  none\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
-            "vocab": "vocabulary Lockers  owner: human\n\ntype Count is integer, at least 0\n\nentity Parcel\n  locker : Locker\n\nentity Locker\n  slots : Count\n  used  : Count\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
+            "feature": "feature Sketch uses Lockers  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nalways\n  none\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
+            "vocab": "vocabulary Lockers  owner: human  grammar: 2\n\ntype Count is integer, between 0 and 2 inclusive\n\nentity Parcel\n  locker : Locker\n\nentity Locker\n  slots : Count\n  used  : Count (changes)\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
             "world": "world small\n  locker L1: slots 2\n  parcel p1: locker L1\n  parcel p2: locker L1\n"
           },
           "id": "no-state-field",
@@ -548,14 +548,14 @@
         },
         {
           "files": {
-            "feature": "feature Sketch uses Lockers\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nlifecycle\n\nalways\n  none\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
-            "vocab": "vocabulary Lockers  owner: robot\n\ntype Count is integer, at least 0\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
+            "feature": "feature Sketch uses Lockers  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nalways\n  none\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
+            "vocab": "vocabulary Lockers  owner: robot  grammar: 2\n\ntype Count is integer, between 0 and 2 inclusive\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count (changes)\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
             "world": "world small\n  locker L1: slots 2\n  parcel p1: locker L1\n  parcel p2: locker L1\n"
           },
           "id": "owner-robot",
           "mark": {
             "file": "vocab",
-            "text": "vocabulary Lockers  owner: robot"
+            "text": "vocabulary Lockers  owner: robot  grammar: 2"
           },
           "outcome": {
             "crash": null,
@@ -577,8 +577,8 @@
         },
         {
           "files": {
-            "feature": "feature Sketch uses Lockers\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nlifecycle\n\nalways\n  none\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
-            "vocab": "vocabulary Lockers  owner: human\n\ntype Count is integer, at least 0\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n  effect: locker of parcel.locker slots decreases by 1\n",
+            "feature": "feature Sketch uses Lockers  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nalways\n  none\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
+            "vocab": "vocabulary Lockers  owner: human  grammar: 2\n\ntype Count is integer, between 0 and 2 inclusive\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count (changes)\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n  effect: locker of parcel.locker slots decreases by 1\n",
             "world": "world small\n  locker L1: slots 2\n  parcel p1: locker L1\n  parcel p2: locker L1\n"
           },
           "id": "effect-twice",
@@ -606,8 +606,8 @@
         },
         {
           "files": {
-            "feature": "feature Sketch uses Lockers\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nlifecycle\n\nalways\n  none\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
-            "vocab": "vocabulary Lockers  owner: human\n\ntype Count is integer, at least 0\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker state increases by 1\n",
+            "feature": "feature Sketch uses Lockers  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nalways\n  none\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
+            "vocab": "vocabulary Lockers  owner: human  grammar: 2\n\ntype Count is integer, between 0 and 2 inclusive\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count (changes)\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker state increases by 1\n",
             "world": "world small\n  locker L1: slots 2\n  parcel p1: locker L1\n  parcel p2: locker L1\n"
           },
           "id": "effect-target",
@@ -635,8 +635,8 @@
         },
         {
           "files": {
-            "feature": "feature Sketch uses Lockers\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nlifecycle\n\nalways\n  none\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
-            "vocab": "vocabulary Lockers  owner: human\n\ntype Count is integer, at least 0\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count\n\ndefine roomy(locker) : Count\n  is locker.slots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
+            "feature": "feature Sketch uses Lockers  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nalways\n  none\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
+            "vocab": "vocabulary Lockers  owner: human  grammar: 2\n\ntype Count is integer, between 0 and 2 inclusive\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count (changes)\n\ndefine roomy(locker) : Count\n  is locker.slots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
             "world": "world small\n  locker L1: slots 2\n  parcel p1: locker L1\n  parcel p2: locker L1\n"
           },
           "id": "define-result",
@@ -664,8 +664,8 @@
         },
         {
           "files": {
-            "feature": "feature Sketch uses Lockers\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nlifecycle\n\nalways\n  none\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
-            "vocab": "vocabulary Lockers  owner: human\n\ntype Count is integer, at least 0\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
+            "feature": "feature Sketch uses Lockers  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nalways\n  none\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
+            "vocab": "vocabulary Lockers  owner: human  grammar: 2\n\ntype Count is integer, between 0 and 2 inclusive\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count (changes)\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
             "world": "world small\n  locker L1: slots 2, color red\n  parcel p1: locker L1\n  parcel p2: locker L1\n"
           },
           "id": "world-unknown-field",
@@ -693,8 +693,8 @@
         },
         {
           "files": {
-            "feature": "feature Sketch uses Lockers\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nlifecycle\n\nalways\n  none\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
-            "vocab": "vocabulary Lockers  owner: human\n\ntype Count is integer, at least 0\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
+            "feature": "feature Sketch uses Lockers  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nalways\n  none\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
+            "vocab": "vocabulary Lockers  owner: human  grammar: 2\n\ntype Count is integer, between 0 and 2 inclusive\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count (changes)\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
             "world": "world small\n  locker L1:\n  parcel p1: locker L1\n  parcel p2: locker L1\n"
           },
           "id": "world-missing-value",
@@ -722,8 +722,8 @@
         },
         {
           "files": {
-            "feature": "feature Sketch uses Lockers\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nlifecycle\n\nalways\n  none\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
-            "vocab": "vocabulary Lockers  owner: human\n\ntype Count is integer, at least 0\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
+            "feature": "feature Sketch uses Lockers  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nalways\n  none\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
+            "vocab": "vocabulary Lockers  owner: human  grammar: 2\n\ntype Count is integer, between 0 and 2 inclusive\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count (changes)\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
             "world": "world small\n  locker L1: slots 2\n  parcel p1: locker L1\n  parcel p2: locker L9\n"
           },
           "id": "world-unknown-name",
@@ -748,6 +748,84 @@
           },
           "title": "범위에 없는 인스턴스를 가리킴",
           "why": "다른 엔티티를 가리키는 필드의 값은 같은 범위 파일에 적힌 인스턴스의 이름이어야 합니다."
+        },
+        {
+          "files": {
+            "feature": "feature Sketch uses Lockers  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nalways\n  none\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
+            "vocab": "vocabulary Lockers  owner: human  grammar: 2\n\ntype Count is integer, between 0 and 2 inclusive\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count (changes)\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\nrule Capacity\n  parcels per locker at most slots\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
+            "world": "world small\n  locker L1: slots 2\n  parcel p1: locker L1\n  parcel p2: locker L1\n"
+          },
+          "id": "unknown-block",
+          "mark": null,
+          "outcome": {
+            "crash": null,
+            "exit": 2,
+            "lines": [
+              "오류: vocabulary.goethe:16: 어휘의 머리를 해석하지 못했습니다: rule 은(는) 어휘의 머리 낱말이 아닙니다. 머리는 vocabulary, type, entity, define, event 로 시작합니다: rule Capacity"
+            ],
+            "others": [
+              {
+                "code": "vocab-head",
+                "line": 16,
+                "role": "vocabulary"
+              }
+            ],
+            "skeleton": []
+          },
+          "title": "알 수 없는 낱말로 시작하는 줄 묶음",
+          "why": "검사기는 어휘에서 `type`, `entity`, `define`, `event`로 시작하는 묶음만 읽고 나머지는 말없이 지나칩니다."
+        },
+        {
+          "files": {
+            "feature": "feature Sketch uses Lockers  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nalways\n  none\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
+            "vocab": "vocabulary Lockers  owner: human  grammar: 2\n\ntype Count is integer, between 0 and 2 inclusive\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Cuont\n  used  : Count (changes)\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
+            "world": "world small\n  locker L1: slots 2\n  parcel p1: locker L1\n  parcel p2: locker L1\n"
+          },
+          "id": "undeclared-type",
+          "mark": null,
+          "outcome": {
+            "crash": null,
+            "exit": 2,
+            "lines": [
+              "오류: vocabulary.goethe:13: 식의 종류가 맞지 않습니다: locker.slots 은(는) 수가 아닙니다. 산술의 항, 크기를 견주는 비교(at most 따위)의 양쪽, 담는 자리에는 수를 씁니다"
+            ],
+            "others": [
+              {
+                "code": "expr-kind",
+                "line": 13,
+                "role": "vocabulary"
+              }
+            ],
+            "skeleton": []
+          },
+          "title": "선언되지 않은 타입 이름",
+          "why": "필드의 타입 이름이 어휘에 선언되어 있는지 보지 않습니다. 철자가 틀린 타입이 그대로 읽힙니다."
+        },
+        {
+          "files": {
+            "feature": "feature Sketch uses Lockers  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nalways\n  none\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
+            "vocab": "vocabulary Lockers  owner: human  grammar: 2\n\ntype Count is integer, between 0 and 2 inclusive\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count (changes)\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
+            "world": "world small\n  locker L1: slots 2\n  parcel p1: locker L1\n  parcel p2: locker L1\n  parcel p2: locker L1\n"
+          },
+          "id": "duplicate-instance",
+          "mark": null,
+          "outcome": {
+            "crash": null,
+            "exit": 2,
+            "lines": [
+              "오류: small.world:5: 세계 파일을 해석하지 못했습니다: parcel p2: locker L1 (Parcel p2 이(가) 이 범위에 이미 있습니다. 인스턴스마다 한 줄만 적습니다)"
+            ],
+            "others": [
+              {
+                "code": "world-field",
+                "line": 5,
+                "role": "world"
+              }
+            ],
+            "skeleton": []
+          },
+          "title": "범위에 같은 인스턴스 이름 둘",
+          "why": "같은 이름을 두 번 적으면 하나로 합쳐지고 뒤에 적은 줄이 남습니다."
         }
       ],
       "id": "newvocab",
@@ -760,8 +838,8 @@
       "limits": [
         {
           "files": {
-            "feature": "feature Sketch uses Lockers\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nlifecycle\n\nalways\n  none\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
-            "vocab": "vocabulary Lockers  owner: human\n\ntype Count is integer, at least 0\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\ndefine free(locker) : Count\n  is locker.slots - locker.used\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
+            "feature": "feature Sketch uses Lockers  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nalways\n  none\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
+            "vocab": "vocabulary Lockers  owner: human  grammar: 2\n\ntype Count is integer, between 0 and 2 inclusive\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count (changes)\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\ndefine free(locker) : Count\n  is locker.slots - locker.used\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
             "world": "world small\n  locker L1: slots 2\n  parcel p1: locker L1\n  parcel p2: locker L1\n"
           },
           "id": "subtraction-since",
@@ -773,16 +851,17 @@
             "crash": null,
             "exit": 1,
             "lines": [
-              "  오류  정의 free: 뺄셈에 since 근거가 없습니다"
+              "  오류  정의 free: 결과가 Count 의 한계 0~2 를 넘을 수 있는데 since 근거가 없습니다(식의 범위 -2~2)"
             ],
             "others": [
               {
-                "code": "sub-no-since",
+                "code": "no-basis",
                 "line": 16,
                 "role": "vocabulary"
               }
             ],
             "skeleton": [
+              "missing-section",
               "no-exit",
               "timer-exit"
             ]
@@ -794,48 +873,8 @@
       "misses": [
         {
           "files": {
-            "feature": "feature Sketch uses Lockers\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nlifecycle\n\nalways\n  none\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
-            "vocab": "vocabulary Lockers  owner: human\n\ntype Count is integer, at least 0\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\nrule Capacity\n  parcels per locker at most slots\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
-            "world": "world small\n  locker L1: slots 2\n  parcel p1: locker L1\n  parcel p2: locker L1\n"
-          },
-          "id": "unknown-block",
-          "outcome": {
-            "crash": null,
-            "exit": 1,
-            "lines": [],
-            "others": [],
-            "skeleton": [
-              "no-exit",
-              "timer-exit"
-            ]
-          },
-          "title": "알 수 없는 낱말로 시작하는 줄 묶음",
-          "why": "검사기는 어휘에서 `type`, `entity`, `define`, `event`로 시작하는 묶음만 읽고 나머지는 말없이 지나칩니다."
-        },
-        {
-          "files": {
-            "feature": "feature Sketch uses Lockers\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nlifecycle\n\nalways\n  none\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
-            "vocab": "vocabulary Lockers  owner: human\n\ntype Count is integer, at least 0\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Cuont\n  used  : Count\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
-            "world": "world small\n  locker L1: slots 2\n  parcel p1: locker L1\n  parcel p2: locker L1\n"
-          },
-          "id": "undeclared-type",
-          "outcome": {
-            "crash": null,
-            "exit": 1,
-            "lines": [],
-            "others": [],
-            "skeleton": [
-              "no-exit",
-              "timer-exit"
-            ]
-          },
-          "title": "선언되지 않은 타입 이름",
-          "why": "필드의 타입 이름이 어휘에 선언되어 있는지 보지 않습니다. 철자가 틀린 타입이 그대로 읽힙니다."
-        },
-        {
-          "files": {
-            "feature": "feature Sketch uses Lockers\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nlifecycle\n\nalways\n  none\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
-            "vocab": "vocabulary Lockers  owner: human\n\ntype Count is integer, at least 0\ntype Money is decimal KRW, at least 0, step 1\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
+            "feature": "feature Sketch uses Lockers  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nalways\n  none\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
+            "vocab": "vocabulary Lockers  owner: human  grammar: 2\n\ntype Count is integer, between 0 and 2 inclusive\ntype Money is integer KRW, between 0 and 1000000 inclusive, step 1\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count (changes)\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
             "world": "world small\n  locker L1: slots 2\n  parcel p1: locker L1\n  parcel p2: locker L1\n"
           },
           "id": "unused-type",
@@ -845,6 +884,7 @@
             "lines": [],
             "others": [],
             "skeleton": [
+              "missing-section",
               "no-exit",
               "timer-exit"
             ]
@@ -854,8 +894,8 @@
         },
         {
           "files": {
-            "feature": "feature Sketch uses Lockers\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nlifecycle\n\nalways\n  none\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
-            "vocab": "vocabulary Lockers  owner: human\n\ntype Count is integer, at least 0\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count\n\ndefine roomy(locker) : yes or no\n  is locker.sloots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
+            "feature": "feature Sketch uses Lockers  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nalways\n  none\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
+            "vocab": "vocabulary Lockers  owner: human  grammar: 2\n\ntype Count is integer, between 0 and 2 inclusive\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count (changes)\n\ndefine roomy(locker) : yes or no\n  is locker.sloots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
             "world": "world small\n  locker L1: slots 2\n  parcel p1: locker L1\n  parcel p2: locker L1\n"
           },
           "id": "unused-define-field",
@@ -865,6 +905,7 @@
             "lines": [],
             "others": [],
             "skeleton": [
+              "missing-section",
               "no-exit",
               "timer-exit"
             ]
@@ -874,28 +915,8 @@
         },
         {
           "files": {
-            "feature": "feature Sketch uses Lockers\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nlifecycle\n\nalways\n  none\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
-            "vocab": "vocabulary Lockers  owner: human\n\ntype Count is integer, at least 0\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
-            "world": "world small\n  locker L1: slots 2\n  parcel p1: locker L1\n  parcel p2: locker L1\n  parcel p2: locker L1\n"
-          },
-          "id": "duplicate-instance",
-          "outcome": {
-            "crash": null,
-            "exit": 1,
-            "lines": [],
-            "others": [],
-            "skeleton": [
-              "no-exit",
-              "timer-exit"
-            ]
-          },
-          "title": "범위에 같은 인스턴스 이름 둘",
-          "why": "같은 이름을 두 번 적으면 하나로 합쳐지고 뒤에 적은 줄이 남습니다."
-        },
-        {
-          "files": {
-            "feature": "feature Sketch uses Lockers\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nlifecycle\n\nalways\n  none\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
-            "vocab": "vocabulary Lockers  owner: human\n\ntype Count is integer, at least 0\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
+            "feature": "feature Sketch uses Lockers  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nalways\n  none\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
+            "vocab": "vocabulary Lockers  owner: human  grammar: 2\n\ntype Count is integer, between 0 and 2 inclusive\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count (changes)\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
             "world": "world small\n"
           },
           "id": "empty-world",
@@ -905,6 +926,7 @@
             "lines": [],
             "others": [],
             "skeleton": [
+              "missing-section",
               "no-exit"
             ]
           },
@@ -931,9 +953,9 @@
             }
           },
           "files": {
-            "sketch.goethe": "feature Sketch uses Sketch\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nlifecycle\n\nalways\n  none\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
+            "sketch.goethe": "feature Sketch uses Sketch  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nalways\n  none\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
             "small.world": "world small\n",
-            "vocabulary.goethe": "vocabulary Sketch  owner: human\n"
+            "vocabulary.goethe": "vocabulary Sketch  owner: human  grammar: 2\n"
           },
           "id": "blank",
           "mutants": null,
@@ -948,6 +970,7 @@
       ],
       "skeleton": {
         "codes": [
+          "missing-section",
           "no-exit",
           "timer-exit"
         ],
@@ -960,11 +983,12 @@
           "lines": [],
           "others": [],
           "skeleton": [
+            "missing-section",
             "no-exit",
             "timer-exit"
           ]
         },
-        "text": "feature Sketch uses {vocabulary}\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nlifecycle\n\nalways\n  none\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n"
+        "text": "feature Sketch uses {vocabulary}  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nalways\n  none\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n"
       },
       "title": "새 어휘"
     }
@@ -986,9 +1010,9 @@
       "id": "example-unknown-event",
       "outcome": {
         "crash": null,
-        "exit": 0,
+        "exit": 2,
         "lines": [
-          "결과: 통과. 'checked up to small' 증거를 장부에 기록했습니다."
+          "오류: place_order.goethe:78: E1: trace 의 Refund(o1) 을(를) 읽지 못했습니다. 사건 Refund 은(는) 이 기능의 observes 의 received 에 없습니다. trace 에는 이 기능이 받는 사건만 적습니다"
         ]
       },
       "text": "예시의 trace에 수신 사건 목록에 없는 사건을 적어도 검사기가 알리지 않고 통과합니다.",
@@ -999,8 +1023,8 @@
         "edits": [
           {
             "file": "feature",
-            "new": "  I3  for every order in orders: count of PaymentRequestd(order) at most 1",
-            "old": "  I3  for every order in orders: count of PaymentRequested(order) at most 1"
+            "new": "  I3  for every order in orders: (count of PaymentRequestd(order)) at most 1",
+            "old": "  I3  for every order in orders: (count of PaymentRequested(order)) at most 1"
           }
         ],
         "frame": "order",
@@ -1050,8 +1074,8 @@
         "edits": [
           {
             "file": "feature",
-            "new": "  I3  for every order in orders: count of PaymentRequested(order) at most 1 -- and never after Paid",
-            "old": "  I3  for every order in orders: count of PaymentRequested(order) at most 1"
+            "new": "  I3  for every order in orders: (count of PaymentRequested(order)) at most 1 -- and never after Paid",
+            "old": "  I3  for every order in orders: (count of PaymentRequested(order)) at most 1"
           }
         ],
         "frame": "order",

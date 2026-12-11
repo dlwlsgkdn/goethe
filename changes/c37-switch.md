@@ -32,4 +32,5 @@ goethe 2 1단계의 사(goethe-lang의 C-37 사)에서 검사기가 옛 꼴을 �
 - 연구(`research/`)의 진술과 어휘를 새 꼴로 옮겼습니다. `research/bad-inputs-97/robust.py`의 바꿔 넣는 사례는 찾는 글을 같은 뜻의 새 꼴로 고쳤습니다.
 - 조판기(`press/typeset.py`)가 새 꼴 표의 `does` 칸과 `emits` 칸을 짓습니다. 빌드(`press/build.py`)의 짓기 견본과 채점기(`press/grade.py`)를 새 꼴에 맞췄고, 빌드의 시험(`press/test_press.py`)은 옛 꼴의 글이나 출력 대신 새 꼴의 것을 봅니다. 주문 접수의 표는 `does` 칸이 생겨 넓은 표가 됩니다.
 - 수업(`lessons/ex03-move-the-bound`, `ex08-record-the-answer`)과 원고(`manuscript/qa.json`, `imposition.json`, `cheatsheet.json`)에서 견본을 가리키는 글을 견본의 새 꼴에 맞췄습니다. 행 2의 `not all_lines_fit(order: order)`, 불변식 번호, 괄호를 친 `count of` 따위입니다. 연습 8의 견본 셋은 이제 읽을 때의 오류라 힌트 8-1을 받습니다. 빈 장부의 감사 미달은 13건부터 셉니다.
-- `press/lexicon.py`의 낡은 주석 한 줄을 고쳤습니다(PR #171이 넘긴 것).
+- 어휘 정리 쪽(`press/lexicon.py`)이 새 꼴의 정의 머리줄을 검사기가 읽은 대로 다시 짓습니다. 타입을 적은 매개변수(`define clash(a: Reservation, b: Reservation)`)와 괄호 없는 정의(`define three : Count`)에서 빌드가 "머리줄에 검사기가 읽지 않은 글이 있습니다"로 멈추던 것이 풀렸고, 다시 지은 글이 원문과 같아야 하는 대조는 그대로입니다. 이 파일은 S-5 밖이라 2026-12-11에 따로 허락받아 고쳤습니다. 낡은 주석 한 줄도 고쳤습니다(PR #171이 넘긴 것).
+- `site/`를 다시 찍었습니다.

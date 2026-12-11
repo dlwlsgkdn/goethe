@@ -2566,6 +2566,67 @@ class VocabularyPageTest(unittest.TestCase):
                 (_n, _s, sec), = vocab_sections(build.build_vocabularies([path])["vocabulary.html"].decode("utf-8"))
                 self.assertEqual(sec["defines"][0][1], ["define free(show) : Count"] + lines)
 
+    def test_typed_parameters_are_shown_as_written(self):
+        """새 꼴(grammar: 2. C-37 사)의 정의는 매개변수에 타입을 적을 수 있다(p: T). 파서가 읽은 조각(이름, 매개변수와 그 타입,
+        결과 타입)으로 지은 머리줄이 원문과 같으므로 원문 그대로 싣는다. 타입을 적지 않은 매개변수에는 타입을 붙이지 않는다."""
+        path = os.path.join(build.REPO, *VOCABULARIES[5].split("/"))
+        (_n, _s, booking), = vocab_sections(build.build_vocabularies([path])["vocabulary.html"].decode("utf-8"))
+        self.assertEqual(booking, declared(build.read_text(path)))
+        self.assertEqual(booking["defines"],
+                         [(14, ["define clash(a: Reservation, b: Reservation) : yes or no",
+                                "  is (a.room equals b.room) and (a.slot equals b.slot)"]),
+                          (17, ["define fits(room, reservation) : yes or no", "  is room.capacity at least reservation.party"])])
+        # 타입을 적은 것과 적지 않은 것을 섞은 머리줄, 띄어쓰기를 달리 한 머리줄도 원문 그대로다
+        heads = ["define held_for(show, line: SeatLine) : yes or no", "define held_by( line :SeatLine , show ) : yes or no"]
+        path = self.copy_of(VOCABULARIES[4], "event SeatsHeld(",
+                            "".join(f"{h}\n  is show.held at least line.count\n\n" for h in heads) + "event SeatsHeld(")
+        (_n, _s, sec), = vocab_sections(build.build_vocabularies([path])["vocabulary.html"].decode("utf-8"))
+        self.assertEqual(sec, declared(build.read_text(path)))
+        self.assertEqual(sec["defines"][-2:], [(31, [heads[0], "  is show.held at least line.count"]),
+                                               (34, [heads[1], "  is show.held at least line.count"])])
+
+    def test_definitions_without_parentheses_are_shown_as_written(self):
+        """새 꼴에서 매개변수가 없는 정의는 괄호를 빼도 된다(결정 158). 파서처럼 이름 바로 뒤에 '(' 가 있을 때만 괄호를 적어
+        머리줄을 지으므로, 괄호 없는 머리줄과 빈 괄호의 머리줄을 모두 원문 그대로 싣는다."""
+        path = self.copy_of(VOCABULARIES[4], "event SeatsHeld(", "define three : Count\n  is 3\n\ndefine four() : Count\n  is 4\n\n"
+                                                                 "define  two ( ) :  Count\n  is 2\n\nevent SeatsHeld(")
+        (_n, _s, sec), = vocab_sections(build.build_vocabularies([path])["vocabulary.html"].decode("utf-8"))
+        self.assertEqual(sec, declared(build.read_text(path)))
+        self.assertEqual(sec["defines"][-3:], [(31, ["define three : Count", "  is 3"]), (34, ["define four() : Count", "  is 4"]),
+                                               (37, ["define  two ( ) :  Count", "  is 2"])])
+
+    def test_new_form_heads_still_stop_on_what_the_parser_did_not_read(self):
+        """타입을 적거나 괄호를 뺀 머리줄도 파서가 읽은 조각으로 지은 글이 원문과 다르면, 쪽이 검사기와 다른 것을 보이게 되므로
+        멈춘다(지킴은 그대로다). 새 꼴의 파서는 머리줄을 끝까지 읽고 덜 읽은 머리줄은 스스로 거부하므로, 파서가 덜 읽거나 달리
+        읽은 경우는 파서가 돌려준 것을 바꿔 세운다. 원문의 타입을 그대로 옮겨 적는 쪽은 이 시험에서 멈추지 않아 실패한다."""
+        runner.prepare(build.PROTOTYPE)
+        from goethe_lang import syntax
+        real = syntax.parse_vocab
+        path = self.copy_of(VOCABULARIES[5], "event Request(", "define three : Count\n  is 3\n\nevent Request(")
+
+        def reading(change):
+            def parse(p, *args, **kw):
+                v = real(p, *args, **kw)
+                change(v.defines)
+                return v
+            return parse
+        cases = [
+            # 매개변수의 타입을 읽지 않은 파서(이 고침 전의 쪽이 지은 머리줄)
+            (lambda ds: ds["clash"]["ptypes"].update(a=None, b=None), 14, "clash", "define clash(a, b) : yes or no"),
+            # 원문과 다른 타입으로 읽은 파서
+            (lambda ds: ds["clash"]["ptypes"].update(b="Room"), 14, "clash", "define clash(a: Reservation, b: Room) : yes or no"),
+            # 매개변수를 하나만 읽은 파서
+            (lambda ds: ds["clash"].update(params=["a"]), 14, "clash", "define clash(a: Reservation) : yes or no"),
+            # 괄호 없는 머리줄에서 매개변수를 읽은 파서
+            (lambda ds: ds["three"].update(params=["room"], ptypes={"room": "Room"}), 21, "three", "define three(room) : Count"),
+        ]
+        for change, line, name, read in cases:
+            with self.subTest(read=read), mock.patch("goethe_lang.syntax.parse_vocab", side_effect=reading(change)):
+                self.stops_at(path, line, f"정의 {name} 의 머리줄에 검사기가 읽지 않은 글이 있습니다(검사기가 읽은 것: {read!r})")
+        # 바꾸지 않은 파서로는 같은 파일을 원문 그대로 싣는다
+        (_n, _s, sec), = vocab_sections(build.build_vocabularies([path])["vocabulary.html"].decode("utf-8"))
+        self.assertEqual(sec, declared(build.read_text(path)))
+
     def test_duplicate_names_stop_the_build(self):
         """같은 이름의 정의나 사건이 둘이면 쪽에 하나씩 싣지 못하므로 멈춘다. 새 꼴의 파서는 둘째 선언을 거부하고, 옛 꼴로 읽히는
         블록(vocabulary 줄 앞)에서는 파서가 뒤의 것으로 앞의 것을 덮으므로 lexicon 이 선언의 수로 잡는다."""

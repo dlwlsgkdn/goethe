@@ -59,6 +59,20 @@ def _words(s):
     return " ".join(s.split())
 
 
+def _params(d, head):
+    """정의의 매개변수를 파서가 읽은 대로 적는다. 새 꼴(grammar: 2)은 매개변수에 타입을 적을 수 있다(p: T. C-37 다).
+    파서는 타입을 적은 매개변수와 이름으로 엔티티를 찾은 매개변수를 같은 ptypes 에 남기므로, 원문의 그 자리에 ':'
+    이 있을 때만 파서가 읽은 타입을 붙인다. 원문의 타입이 파서가 읽은 것과 다르면 머리줄의 대조가 멈춘다."""
+    ptypes = d.get("ptypes") or {}
+    inside = "".join(head.split()).partition("(")[2].partition(")")[0]
+    written = inside.split(",") if inside else []
+    out = []
+    for k, p in enumerate(d["params"]):
+        typed = k < len(written) and ":" in written[k] and ptypes.get(p)
+        out.append(f"{p}: {ptypes[p]}" if typed else p)
+    return out
+
+
 def _same_count(kind, word, heads, read):
     """머리줄이 word 로 시작하는 선언의 수와 파서가 읽은 수가 같은지 본다. 이름이 겹치면 파서는 뒤의 것으로 앞의 것을 덮는다."""
     if heads != read:
@@ -101,10 +115,14 @@ def extract(path):
         block = blocks.get(d["line"])
         if not block or block[0].strip() != d["head"]:
             raise LexiconError(f"정의 {name} 의 머리줄이 검사기가 읽은 줄과 다릅니다", d["line"])
-        # 보이는 줄이 모두 파서가 읽은 글인지 본다. 파서가 읽은 조각(이름, 인자, 결과 타입, 본문, 근거)으로 지은 글이
+        # 보이는 줄이 모두 파서가 읽은 글인지 본다. 파서가 읽은 조각(이름, 인자와 그 타입, 결과 타입, 본문, 근거)으로 지은 글이
         # 묶음의 글과 같아야 한다(띄어쓰기는 가리지 않음). 머리줄의 ')' 뒤에서 ': ' 로 시작하지 않는 글, 'is' 앞의 줄,
         # since 뒤에 이어 쓴 줄, since 가 둘인 정의처럼 파서가 버린 글이 있으면 쪽이 검사기와 다른 것을 보이게 되므로 멈춘다
-        head = f"define {name}({', '.join(d['params'])})" + (f" : {d['result']}" if d["result"] else "")
+        # 새 꼴은 매개변수가 없으면 괄호를 빼도 된다(결정 158). 파서처럼 이름 바로 뒤에 '(' 가 있을 때 괄호를 적고, 파서가
+        # 매개변수를 읽었으면 늘 적는다(괄호 없는 원문과는 대조에서 멈춘다)
+        opened = "".join(block[0].split()).startswith(f"define{name}(")
+        args = f"({', '.join(_params(d, block[0]))})" if opened or d["params"] else ""
+        head = f"define {name}{args}" + (f" : {d['result']}" if d["result"] else "")
         if "".join(block[0].split()) != "".join(head.split()):
             raise LexiconError(f"정의 {name} 의 머리줄에 검사기가 읽지 않은 글이 있습니다(검사기가 읽은 것: {head!r})", d["line"])
         body = "is " + d["text"]
