@@ -219,13 +219,21 @@ def _emit_name(e):
     return f"{name} per line" if per_line else str(name)
 
 
+def _emits(r):
+    """행의 emits 칸의 항목. 새 꼴(grammar: 2)의 7칸 행은 파서가 괄호 밖의 쉼표에서 가른 내보냄의 글(sends 의 text)이다."""
+    if r.get("form") == 2:
+        return [str(s["text"]) for s in r.get("sends") or []]
+    return [_emit_name(e) for e in r.get("emits") or []]
+
+
 def source_view(feat):
     """파서가 읽은 기능을 {source: …} 조건의 길이 닿는 사전으로 옮긴다.
 
       sections              진술에 있는 절의 이름(원문의 차례)
       lifecycle.resting     resting 의 상태들
       lifecycle.rows.<id>   행마다 {kind, in, on, when, next, emits, since, handler}. kind 는 transition, ignored,
-                            impossible, handled 가운데 하나이고 emits 는 "StockReserved per line" 꼴의 글이다
+                            impossible, handled 가운데 하나이고 emits 는 원문의 emits 칸의 항목이다. 새 꼴(grammar: 2)은
+                            "for every line in order.lines: StockReserved(line: line)" 꼴이고 옛 꼴은 "StockReserved per line" 꼴이다
       lifecycle.requires    lifecycle 의 요구 증거(낱말의 정렬된 목록)
       statements.<id>       표 밖의 문장마다 {section, requires}. requires 는 낱말의 정렬된 목록이다
     """
@@ -234,7 +242,7 @@ def source_view(feat):
     for r in getattr(feat, "rows", None) or []:
         rows[str(r["id"])] = {"kind": r.get("kind"), "in": list(r.get("in") or []), "on": list(r.get("on") or []),
                               "when": r.get("guard_text"), "next": r.get("next"),
-                              "emits": [_emit_name(e) for e in r.get("emits") or []],
+                              "emits": _emits(r),
                               "since": list(r.get("since") or []), "handler": r.get("handler")}
     statements = {}
     for sec, attr in (("assumes", "assumptions"), ("always", "invariants"), ("within", "within")):

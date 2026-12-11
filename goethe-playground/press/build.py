@@ -899,8 +899,9 @@ LIVE = {
 # 쪽에 넣어 브라우저에서 누르고 쳐 본다. 자리는 원고의 연습을 본떴다: 7행 지우기(연습 2), commerce.goethe 의 at least →
 # more than(연습 3), small.world 의 재고 B 의 on_hand(연습 4), 11행 짓기(설계 6.2절의 연습 12), 범위 한 줄과 예시 E2 두 줄의
 # 원문(연습 7, 8). 연습 자체가 아니다(연습의 자리와 증명은 PG-07b 이후의 lesson.json 이다).
-# 지을 행의 서식은 칸을 맞추지 않은 짧은 꼴이다(자리 줄이 판면에 들게. 검사기는 칸의 빈칸을 보지 않는다)
-ROW11 = "  | 11 | Cancelled | PaymentApproved | {when} | {next} | {emits} |"
+# 지을 행의 서식은 칸을 맞추지 않은 짧은 꼴이다(자리 줄이 판면에 들게. 검사기는 칸의 빈칸을 보지 않는다). 새 꼴(grammar: 2)의
+# 7칸 행이고, 고르는 칸은 when, next, emits 셋 그대로다. does 칸은 nothing 으로 둔다(C-37 사)
+ROW11 = "  | 11 | Cancelled | PaymentApproved | {when} | {next} | nothing | {emits} |"
 SLOT_SPECIMEN = {
     "id": "s-1",
     "file": "place_order.goethe",
@@ -912,9 +913,9 @@ SLOT_SPECIMEN = {
          "choices": ["at least", "more than"]},
         {"id": "number-stock", "kind": "number", "file": "small.world", "find": "stock B: on_hand 1", "old": "1", "min": 0, "max": 3},
         {"id": "compose-row11", "kind": "compose", "after_row": "10", "label": "11행 짓기", "template": ROW11,
-         "fields": [{"name": "when", "choices": ["always"]},
+         "fields": [{"name": "when", "choices": ["any"]},
                     {"name": "next", "choices": ["Draft", "AwaitingPayment", "Paid", "Cancelled"]},
-                    {"name": "emits", "choices": ["nothing", "RefundRequested"]}], "raw": True},
+                    {"name": "emits", "choices": ["nothing", "RefundRequested()"]}], "raw": True},
         {"id": "text-world", "kind": "text", "file": "small.world", "find": "  stock A: on_hand 3", "count": 1, "multiline": False},
         {"id": "text-e2", "kind": "text", "file": "place_order.goethe", "find": "  E2  trace:", "count": 2, "multiline": True},
     ],
@@ -930,10 +931,10 @@ SLOT_SPECIMEN = {
         {"id": "number-0", "title": "재고 B 를 0개로 줄인 판", "slots": {"number-stock": {"value": 0}},
          "expect": {"all": [{"run": 0, "path": "exit", "eq": 1}, has_code("example-conflict")]}},
         {"id": "compose-twice", "title": "11행을 그대로 두고 11행을 하나 더 지은 판",
-         "slots": {"compose-row11": {"fields": {"when": "always", "next": "Cancelled", "emits": "RefundRequested"}}},
+         "slots": {"compose-row11": {"fields": {"when": "any", "next": "Cancelled", "emits": "RefundRequested()"}}},
          "expect": {"all": [{"run": 0, "path": "exit", "eq": 1}, has_code("duplicate-row-id")]}},
         {"id": "compose", "title": "11행을 지우고 서식으로 다시 지은 판",
-         "slots": {"row11": {"deleted": True}, "compose-row11": {"fields": {"when": "always", "next": "Cancelled", "emits": "RefundRequested"}}},
+         "slots": {"row11": {"deleted": True}, "compose-row11": {"fields": {"when": "any", "next": "Cancelled", "emits": "RefundRequested()"}}},
          "expect": {"all": [{"run": 0, "path": "exit", "eq": 0}, {"run": 0, "path": "result.summary.result", "eq": "pass"}]}},
         {"id": "compose-raw", "title": "11행을 지우고 끝말을 틀리게 쓴 원문 한 줄로 지은 판",
          "slots": {"row11": {"deleted": True}, "compose-row11": {"raw": "  | 11 | Cancelled | PaymentApproved | ignore |"}},
@@ -942,7 +943,7 @@ SLOT_SPECIMEN = {
          "unread": True, "expect": {"all": [{"run": 0, "path": "exit", "eq": 2}, has_code("world-syntax", "result.errors")]}},
         {"id": "text-e2", "title": "예시 E2 의 기대를 바꿔 쓴 판",
          "slots": {"text-e2": {"text": "  E2  trace: Submit(o1), PaymentTimeout(o1), PaymentApproved(o1)\n"
-                                         "      expect: count of RefundRequested(o1) equals 2"}},
+                                         "      expect: (count of RefundRequested(o1)) equals 2"}},
          "expect": {"all": [{"run": 0, "path": "exit", "eq": 1}, has_code("example-conflict")]}},
     ],
 }
