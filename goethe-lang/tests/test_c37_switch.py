@@ -37,7 +37,7 @@ from tests import conformance
 
 sys.path.insert(0, conformance.PROTOTYPE)
 
-from goethe_lang import result, syntax  # noqa: E402
+from goethe_lang import cli, result, syntax  # noqa: E402
 from goethe_lang.errors import GoetheError  # noqa: E402
 from goethe_lang.impl import short  # noqa: E402
 from goethe_lang.ir import NV  # noqa: E402
@@ -389,6 +389,54 @@ class Mutants(unittest.TestCase):
         self.assertIn("amount", ops)
         changes = [x["change"] for x in res["excluded"] if x["operator"] == "amount"]
         self.assertTrue(any("양 → 양 - 1" in c for c in changes), changes)
+
+
+PROTO = conformance.PROTOTYPE
+C37 = os.path.join(HERE, "fixtures", "c37")
+
+
+class ReviewLoopFixes(unittest.TestCase):
+    """평가 반복의 오류 가운데 1단계의 사가 문법과 의미를 바꾸지 않고 고친 것. 셋 모두 main(a55524d)의 검사기에서는
+    실패한다(같은 사본을 그 검사기로 돌려 보았다. diff 의 것은 shop_step 의 Bonus 효과를 그 검사기가 읽는 옛 대상 꼴
+    machine credit 으로 되돌려 돌렸다)."""
+
+    def test_a_timer_problem_without_within_names_its_table(self):
+        """4바퀴의 오류 5: 기한 문장이 없는 기능의 타이머 탈출 문제의 머리 낱말이 비었다([])."""
+        f = Files(self, vocab=os.path.join(PROTO, "commerce.goethe"),
+                  feature=os.path.join(PROTO, "place_order.goethe"), world=os.path.join(PROTO, "small.world"))
+        f.edit("feature", "  timer T1 : PaymentTimeout: only after PaymentRequested, at most 1 in total; "
+                          "if broken: drop, emit AssumptionAlert\n", "")
+        f.edit("feature", "  L1  within 35 seconds of PaymentRequested(order): order.state is one of Paid, Cancelled\n"
+                          "      requires checked, monitored\n", "  none\n")
+        res = f.run("check", "{feature}", "--world", "{world}", "--json")
+        self.assertEqual([d["who"] for d in res["diagnostics"] if d["code"] == "timer-exit"], ["lifecycle"])
+        self.assertIn("[lifecycle] 상태 AwaitingPayment 에서 벗어나게 해 줄 타이머가", cli.render(res))
+
+    def test_a_reactions_table_is_not_called_lifecycle(self):
+        """4바퀴의 오류 5: reactions 표의 문제를 lifecycle 이라 적었다."""
+        f = Files(self, vocab=os.path.join(C37, "tally.goethe"), feature=os.path.join(C37, "tally_table.goethe"),
+                  world=os.path.join(C37, "tally.world"))
+        f.edit("feature", "| not ((tally.total + amount) at most 3)  |", "| (tally.total + amount) at least 9       |")
+        res = f.run("check", "{feature}", "--world", "{world}", "--json")
+        self.assertEqual([d["who"] for d in res["diagnostics"] if d["code"] == "guard"], ["reactions"])
+        self.assertIn("[reactions] 조건이 정확히 하나만 성립해야 하는데 0개가 성립합니다", cli.render(res))
+
+    def test_diff_shows_what_an_effect_on_another_instance_changed(self):
+        """3바퀴의 오류 8: 다른 개체(서랍)에 주는 효과의 양만 다른 두 진술의 diff 가 같은 글의 이전·이후 두 줄을 보였다."""
+        f = Files(self, vocab=os.path.join(C37, "shop_step.goethe"), feature=os.path.join(C37, "till_step.goethe"),
+                  world=os.path.join(C37, "shop_step.world"))
+        f.write()
+        new = os.path.join(f.dir, "new")
+        os.mkdir(new)
+        for name, body in (("shop_step.goethe", f.texts["vocab"].replace("total increases by 500 as KRW",
+                                                                         "total increases by 400 as KRW")),
+                           ("till_step.goethe", f.texts["feature"]), ("shop_step.world", f.texts["world"])):
+            f.put(os.path.join("new", name), body)
+        res = f.run("diff", "{feature}", os.path.join(new, "till_step.goethe"), "--world", "{world}", "--json")
+        [x] = res["behaviour"]
+        self.assertNotEqual(x["before"], x["after"])
+        self.assertIn("d1.total 0 → 500", x["before"])
+        self.assertIn("d1.total 0 → 400", x["after"])
 
 
 PANTRY = {"vocab": "pantry.goethe", "feature": "pick.goethe", "world": "pantry.world"}
