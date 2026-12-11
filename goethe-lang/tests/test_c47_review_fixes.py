@@ -590,9 +590,10 @@ def conflicts(res):
 
 
 class ExpectNamesTest(unittest.TestCase):
-    """오류 7(문서 쪽만): guide-ai.md 177행의 expect 의 이름. 단서를 더했고, 검사기의 판정은 바꾸지 않았다.
-    아래는 그 단서가 적은 지금 동작이다. 이 진단을 오류로 올리는 것과 대상이 아닌 인스턴스의 .필드를 받는 것은
-    소유자에게 묻는 설계 변경이다(docs/reviews/2026-12-11-review-loop-6.md 의 6-1)."""
+    """오류 7(문서 쪽만): guide-ai.md 177행의 expect 의 이름. C-47 은 단서를 더하고 검사기의 판정은 바꾸지 않았다.
+    소유자가 설계 변경 6-1 에 (가)로 답해(결정 213) 1단계의 사부터 새 꼴에서 expect 가 읽지 못하는 이름(범위에 없는
+    이름, 표의 대상이 아닌 인스턴스에 바로 붙인 .필드)은 읽을 때의 오류 example-expect(종료 코드 2)다. 아래는 그 판정과
+    guide-ai.md 177행의 글이다(자세한 시험은 test_c37_switch.ExpectNames)."""
 
     def test_the_text(self):
         lines = read(os.path.join(DOCS, "guide-ai.md")).splitlines()
@@ -602,7 +603,7 @@ class ExpectNamesTest(unittest.TestCase):
         for piece in ("표(`lifecycle`이나 `reactions`)의 대상 엔티티의 인스턴스(`o1.state`)뿐이다",
                       "`<엔티티> of <이름>`으로 찾아", "`change(till: till of t1)`",
                       "`for some`으로 고른다", "(`example-expect`, 종료 코드 2)",
-                      "`till of t1.paid`는 읽을 때 식의 종류 오류(`expr-kind`, 종료 코드 2)다",
+                      "`till of t1.paid`도 안쪽의 `t1.paid`를 먼저 읽어 같은 오류다",
                       "(`example-conflict`, 종료 코드 1)"):
             self.assertIn(piece, line)
         self.assertNotIn("`available(stock of A)`", line)
@@ -630,16 +631,28 @@ class ExpectNamesTest(unittest.TestCase):
                 ["k1.paid equals 2", "zz.paid equals 2", "change(till: till of k1) equals 2",
                  "for some till in tills: till.paid equals 2", "t1.held equals 1"])))
         res = c.check("pass_turnstile.goethe", "--world", "gate.world")
-        self.assertEqual(res["exit"], 1, res["diagnostics"])
-        self.assertEqual(conflicts(res), ["E2", "E3"])
-        self.assertEqual(codes(res), ["example-conflict"] * 2)
+        # 결정 213: 대상이 아닌 인스턴스의 .필드(k1.paid)와 범위에 없는 이름(zz)은 충돌이 아니라 읽을 때의 오류다
+        self.assertEqual(res["exit"], 2, res["diagnostics"])
+        self.assertEqual([(d["code"], d["location"]["statement"]) for d in res["diagnostics"]],
+                         [("example-expect", "E2"), ("example-expect", "E3")])
+        self.assertIn("till of k1 로 찾아", res["diagnostics"][0]["message"])
+        # 그 둘을 빼면 나머지(<엔티티> of <이름>을 정의의 인자로, for some, 대상의 인스턴스의 .필드)는 읽고 통과한다
+        c.edit("pass_turnstile.goethe", "  E2  trace: Coin(t1)\n      expect: k1.paid equals 2\n", "")
+        c.edit("pass_turnstile.goethe", "  E3  trace: Coin(t1)\n      expect: zz.paid equals 2\n", "")
+        res = c.check("pass_turnstile.goethe", "--world", "gate.world")
+        self.assertEqual((res["exit"], codes(res)), (0, []), res["diagnostics"])
 
     def test_new_form_lookup_with_a_field(self):
-        """새 꼴에서 <엔티티> of <이름>.<필드> 는 충돌이 아니라 읽을 때의 식의 종류 오류다(옛 꼴은 충돌. 독립 검토)."""
+        """새 꼴에서 <엔티티> of <이름>.<필드> 는 충돌이 아니라 읽을 때의 오류다(옛 꼴은 충돌. 독립 검토). C-47 에서는 식의
+        종류 오류(expr-kind)였다. 1단계의 사부터는 대상이 아닌 인스턴스의 .필드(k1.paid)를 먼저 읽어 example-expect 이고
+        (결정 213), 대상의 인스턴스의 필드(t1.held)를 찾으면 그대로 expr-kind 다."""
         c = Copy(self, ("gate.goethe", "gate.world", "pass_turnstile.goethe"), os.path.join(EXAMPLES, "gate"))
         c.append("gate.goethe", "\nentity Till\n  paid : Coins\n")
         c.append("gate.world", "  till k1: paid 2\n")
         c.append("pass_turnstile.goethe", "  E2  trace: Coin(t1)\n      expect: till of k1.paid equals 2\n")
+        res = c.check("pass_turnstile.goethe", "--world", "gate.world")
+        self.assertEqual((res["exit"], codes(res)), (2, ["example-expect"]), res["diagnostics"])
+        c.edit("pass_turnstile.goethe", "till of k1.paid", "till of t1.held")
         res = c.check("pass_turnstile.goethe", "--world", "gate.world")
         self.assertEqual((res["exit"], codes(res)), (2, ["expr-kind"]), res["diagnostics"])
 

@@ -187,7 +187,13 @@ class TicketTest(Domain):
         self.assertEqual((code, out), (want_code, want))
 
     def test_monitor_same_as_place_order(self):
-        # 로그의 "order" 열쇠를 생애 주기 대상(ticket)의 인스턴스로 읽는다.
+        # 기록 형식 2판(C-37 사)의 args 는 사건의 매개변수 이름을 열쇠로 쓴다. 이 기능의 사건은 매개변수가 ticket 이므로
+        # prototype 의 로그에서 열쇠 "order" 를 "ticket" 으로 바꾼 같은 로그를 읽는다(예전 1판은 "order" 열쇠를 대상의
+        # 인스턴스로 읽었다).
+        with open(os.path.join(self.dir, "log_late.jsonl"), encoding="utf-8") as fh:
+            text = fh.read()
+        self.assertIn('"order": ', text)
+        self.write("log_late.jsonl", text.replace('"order": ', '"ticket": '))
         self.assert_same_as_reference("monitor place_order.goethe log_late.jsonl")
 
 
@@ -219,10 +225,11 @@ class EntityTest(Domain):
 
     def test_static_field_of_the_subject(self):
         # 생애 주기 대상의 정적 필드(금액)를 조건에 쓴다. 범위 파일에 줄 항목과 필드를 함께 적는다.
+        # C-37 사: 새 꼴의 Count 는 0~9 라 금액은 Money 로 적고, I6~I10 이 있어 문장 번호는 I11 이다.
         self.edit("commerce.goethe", "  state    : one of Draft, AwaitingPayment, Paid, Cancelled\n",
-                  "  total    : Count\n  state    : one of Draft, AwaitingPayment, Paid, Cancelled\n")
-        self.edit("place_order.goethe", "      requires checked, tested\n\nwithin",
-                  "      requires checked, tested\n  I6  for every order in orders in Paid: order.total at least 5000\n"
+                  "  total    : Money\n  state    : one of Draft, AwaitingPayment, Paid, Cancelled\n")
+        self.edit("place_order.goethe", "      requires checked\n\nwithin",
+                  "      requires checked\n  I11 for every order in orders in Paid: order.total at least 5000\n"
                   "      requires checked\n\nwithin")
         self.write("small.world", "world small\n  stock A: on_hand 3, max_per_line 2\n  stock B: on_hand 1, max_per_line 1\n"
                    "  cart c1: state Frozen, A x 2, B x 1\n  cart c2: state Frozen, A x 2\n"
@@ -236,17 +243,19 @@ class EntityTest(Domain):
         self.edit("small.world", "total 5000", "total 4000")
         code, out = self.run_goethe("check place_order.goethe")
         self.assertEqual(code, 1, out)
-        self.assertIn("[I6] 불변식이 깨집니다", out)
+        self.assertIn("[I11] 불변식이 깨집니다", out)
 
     def test_effect_on_a_declared_field(self):
         # 사건의 효과가 Stock.reserved 가 아닌, 어휘에 선언한 다른 숫자 필드를 바꾼다.
-        self.edit("commerce.goethe", "  reserved     : Count\n", "  reserved     : Count\n  held         : Count\n")
+        # C-37 사: 새 꼴에서 효과가 바꾸는 필드에는 (changes) 를 적고, I6~I10 이 있어 문장 번호는 I11 이다.
+        self.edit("commerce.goethe", "  reserved     : Count (changes)\n",
+                  "  reserved     : Count (changes)\n  held         : Count (changes)\n")
         self.edit("commerce.goethe", "  effect: stock of line.sku reserved increases by line.quantity",
                   "  effect: stock of line.sku reserved increases by line.quantity\n\n"
                   "event PaymentRequested(order)\n"
                   "  effect: stock of A held increases by 1")
-        self.edit("place_order.goethe", "      requires checked, tested\n\nwithin",
-                  "      requires checked, tested\n  I6  for every stock in stocks: stock.held at most 3\n"
+        self.edit("place_order.goethe", "      requires checked\n\nwithin",
+                  "      requires checked\n  I11 for every stock in stocks: stock.held at most 3\n"
                   "      requires checked\n\nwithin")
         code, out = self.run_goethe("check place_order.goethe")
         self.assertEqual(code, 0, out)
@@ -254,7 +263,7 @@ class EntityTest(Domain):
         self.edit("place_order.goethe", "stock.held at most 3", "stock.held at most 1")
         code, out = self.run_goethe("check place_order.goethe")
         self.assertEqual(code, 1, out)
-        self.assertIn("[I6] 불변식이 깨집니다", out)
+        self.assertIn("[I11] 불변식이 깨집니다", out)
         self.assertIn("시나리오: Submit(o1) → Submit(o2)", out)
 
 
@@ -267,7 +276,11 @@ class EntityEdgeTest(Domain):
         self.assertIn("도달 가능한 상태 1232개", out)
 
     def test_type_with_constraint_is_numeric(self):
-        self.edit("commerce.goethe", "  on_hand      : Count\n", "  on_hand      : Count, at least 0\n")
+        # C-37 사: 새 꼴의 필드 줄은 '<이름> : <타입>' 이고 제약은 타입 선언에 적는다. 예전의 'Count, at least 0' 은
+        # 이제 어휘의 줄 오류이므로, 제약을 단 다른 이름의 수 타입을 선언해 그 필드도 수로 읽는지 본다.
+        self.edit("commerce.goethe", "type Count is integer, between 0 and 9 inclusive\n",
+                  "type Count is integer, between 0 and 9 inclusive\ntype Shelf is integer, between 0 and 5 inclusive\n")
+        self.edit("commerce.goethe", "  on_hand      : Count\n", "  on_hand      : Shelf\n")
         self.check_like_reference()
 
     def test_list_field_named_like_a_plural(self):
@@ -287,8 +300,8 @@ class EntityEdgeTest(Domain):
                   "-- 재고. SKU마다 하나.\nentity Stock\n")
         self.edit("small.world", "  stock B: on_hand 1, max_per_line 1\n",
                   "  stock B: on_hand 1, max_per_line 1\n  shelf s1: c x 2, d x 1\n")
-        self.edit("place_order.goethe", "      requires checked, tested\n\nwithin",
-                  "      requires checked, tested\n  I6  for every x in slots of shelfs: x.size at least 1\n"
+        self.edit("place_order.goethe", "      requires checked\n\nwithin",
+                  "      requires checked\n  I11 for every x in slots of shelfs: x.size at least 1\n"
                   "      requires checked\n\nwithin")
         self.check_like_reference()
 
@@ -303,7 +316,10 @@ class EntityEdgeTest(Domain):
         self.write("commerce.goethe", text)
         code, out = self.run_goethe("check place_order.goethe")
         self.assertEqual(code, 2, out)
-        self.assertIn("오류: commerce.goethe:20: 식을 해석하지 못했습니다", out)
+        # C-37 사: 새 꼴은 정의의 매개변수를 엔티티 이름으로 읽으므로 선언하지 않은 stock 이 먼저 걸리고,
+        # 선언하지 않은 lines 를 도는 정의는 예전처럼 식의 해석 오류다
+        self.assertIn("오류: commerce.goethe:10: 정의 available 의 매개변수 stock: stock 은(는) 엔티티의 이름이 아니고", out)
+        self.assertIn("오류: commerce.goethe:19: 식을 해석하지 못했습니다", out)
 
 
 class BookingEffectTest(Domain):

@@ -1,4 +1,4 @@
-feature TodoArchive                           uses Todo
+feature TodoArchive                           uses Todo  grammar: 2
 unapproved
 
 assumes
@@ -10,24 +10,24 @@ observes
   state    : Order.state
 
 lifecycle Order.state                     resting: Open, Done, Archived
-  | #  | in       | on                        | when   | next     | emits         |
-  | 1  | Open     | Complete                  | always | Done     | TaskCompleted |
-  | 2  | Open     | Archive                   | always | Archived | nothing       |
+  | #  | in       | on                        | when | next     | does    | emits           |
+  | 1  | Open     | Complete                  | any  | Done     | nothing | TaskCompleted() |
+  | 2  | Open     | Archive                   | any  | Archived | nothing | nothing         |
   | 3  | Open     | Reopen                    | ignored |
-  | 4  | Open     | Restore                   | always | Open     | nothing       |
-  | 5  | Done     | Reopen                    | always | Open     | TaskReopened  |
-  | 6  | Done     | Archive                   | always | Archived | nothing       |
+  | 4  | Open     | Restore                   | any  | Open     | nothing | nothing         |
+  | 5  | Done     | Reopen                    | any  | Open     | nothing | TaskReopened()  |
+  | 6  | Done     | Archive                   | any  | Archived | nothing | nothing         |
   | 7  | Done     | Complete                  | ignored |
-  | 8  | Done     | Restore                   | always | Done     | nothing       |
-  | 9  | Archived | Restore                   | always | Open     | TaskRestored  |
+  | 8  | Done     | Restore                   | any  | Done     | nothing | nothing         |
+  | 9  | Archived | Restore                   | any  | Open     | nothing | TaskRestored()  |
   | 10 | Archived | Complete, Reopen, Archive | ignored |
   requires checked
 
 always
-  I1  for every order in orders in Done: count of TaskCompleted(order) at least 1
+  I1  for every order in orders in Done: (count of TaskCompleted(order)) at least 1
       requires checked
   I2  for every order in orders in Open:
-      count of TaskCompleted(order) at most count of TaskReopened(order) + count of TaskRestored(order)
+      (count of TaskCompleted(order)) at most ((count of TaskReopened(order)) + (count of TaskRestored(order)))
       requires checked
 
 within

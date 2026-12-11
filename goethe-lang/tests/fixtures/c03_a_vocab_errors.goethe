@@ -44,7 +44,7 @@ define line_fits(stock, line) : yes or no
 define line_within_limit(stock, line) : yes or no
   is line.quantity at most stock.max_per_line
 
-define all_lines_fit : yes or no
+define all_lines_fit(order)
   is for every line in order.lines: line_fits(stock: stock of line.sku, line: line)
 
 define all_lines_within_limit(order) : yes or no

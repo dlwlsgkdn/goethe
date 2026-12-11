@@ -44,11 +44,11 @@
       "ask_human": "always"
     },
     {
-      "code": "define-reads",
+      "code": "define-form",
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "정의 all_lines_fit: 매개변수가 아닌 이름 order 을(를) 읽습니다. 정의는 인자로 받은 개체의 필드만 읽습니다(결정 103)",
+      "message": "define 줄을 해석하지 못했습니다: define all_lines_fit(order)",
       "who": null,
       "location": {
         "file": "commerce.goethe",
@@ -60,8 +60,7 @@
       },
       "trace": null,
       "params": {
-        "name": "all_lines_fit",
-        "reason": "매개변수가 아닌 이름 order 을(를) 읽습니다"
+        "text": "define all_lines_fit(order)"
       },
       "repairs": {
         "allowed": [
@@ -147,11 +146,11 @@
       "ask_human": "always"
     },
     {
-      "code": "define-reads",
+      "code": "define-form",
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "정의 all_lines_fit: 매개변수가 아닌 이름 order 을(를) 읽습니다. 정의는 인자로 받은 개체의 필드만 읽습니다(결정 103)",
+      "message": "define 줄을 해석하지 못했습니다: define all_lines_fit(order)",
       "who": null,
       "location": {
         "file": "commerce.goethe",
@@ -163,8 +162,7 @@
       },
       "trace": null,
       "params": {
-        "name": "all_lines_fit",
-        "reason": "매개변수가 아닌 이름 order 을(를) 읽습니다"
+        "text": "define all_lines_fit(order)"
       },
       "repairs": {
         "allowed": [

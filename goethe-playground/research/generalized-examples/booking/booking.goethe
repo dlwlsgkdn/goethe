@@ -1,4 +1,6 @@
-vocabulary Booking                          owner: human
+vocabulary Booking                          owner: human  grammar: 2
+
+type Count is integer, between 0 and 10 inclusive
 
 entity Room
   capacity : Count
@@ -9,14 +11,14 @@ entity Reservation
   party : Count
   state : one of Requested, Held, Confirmed, Cancelled, Expired
 
-define clash(a, b) : yes or no
-  is a.room equals b.room and a.slot equals b.slot
-
-define slot_free(reservation) : yes or no
-  is for every other in reservations in Held, Confirmed: not clash(other, reservation)
+define clash(a: Reservation, b: Reservation) : yes or no
+  is (a.room equals b.room) and (a.slot equals b.slot)
 
 define fits(room, reservation) : yes or no
   is room.capacity at least reservation.party
 
-define bookable(reservation) : yes or no
-  is slot_free(reservation) and fits(room of reservation.room, reservation)
+-- 기능이 받는 사건의 선언. 옛 꼴은 선언 없이 받았고 새 꼴은 모두 선언한다(결정 190). 이전 도구가 더했다.
+event Request(reservation)
+event Confirm(reservation)
+event Cancel(reservation)
+event HoldTimeout(reservation)
