@@ -74,7 +74,7 @@ Goethe의 단어는 뜻이 하나입니다(쓰인 자리가 같으면). 예를 �
 표의 한 행은 "이 상태에서, 이 사건이 오고, 이 조건이면, 다음 상태로 가면서, 이 사건들을 내보낸다"로 읽습니다.
 
 ```
-| 6  | AwaitingPayment | PaymentDeclined, PaymentTimeout, Cancel | always | Cancelled | StockReleased per line |
+| 6  | AwaitingPayment | PaymentDeclined, PaymentTimeout, Cancel | all_lines_reserved(order: order) | Cancelled | nothing | for every line in order.lines: StockReleased(line: line) |
 ```
 
 결제 대기 중에 거절, 시간 초과, 취소 가운데 어느 것이 오든 주문은 취소되고 줄마다 재고 예약이 풀립니다.
@@ -274,8 +274,7 @@ $ python3 goethe.py diff place_order.goethe wide/place_order.goethe
 
 ```
 define available(stock) : Count
-  is stock.on_hand - stock.reserved
-  since PlaceOrder.I1
+  is (stock.on_hand - stock.reserved) since PlaceOrder.I1
 ```
 
 **범위.** 범위도 AI가 초안을 내고 사람이 문장마다 확정합니다. 작지만 경계가 드러나는 세계인지 봅니다. `small.world`에서 재고 B는 1개이고 주문 o1이 B를 1개 담습니다. 수량과 재고가 같은 경우가 일부러 들어 있습니다. 줄이 둘인 주문도 하나 있어야 줄마다 일어나는 일이 검사됩니다.
@@ -349,7 +348,7 @@ python3 goethe.py questions place_order.goethe --world ex7.world
 ```
   질문 6 / 8     대상: lifecycle #6 의 칸 AwaitingPayment, PaymentDeclined
     시나리오 : Submit(o1) → PaymentDeclined(o1)      [o1 의 주문 내용: A x 2, B x 1]
-    현재 진술: o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)
+    현재 진술: o1: AwaitingPayment → Cancelled, A.reserved 2 → 0, B.reserved 1 → 0, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)
     변이     : 무시  (lifecycle #6)      (무시(ignored)로 바꿈)
     어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
 ```

@@ -16,17 +16,17 @@ observes
   timer T1 : PaymentTimeout: only after PaymentRequested, at most 1 in total; if broken: drop, emit AssumptionAlert
 
 lifecycle Order.state                     resting: Draft, Paid, Cancelled
-  | #  | in              | on                                                               | when                             | next            | does    | emits                                                                        |
-  | 1  | Draft           | Submit                                                           | all_lines_fit(order: order)      | AwaitingPayment | nothing | for every line in order.lines: StockReserved(line: line), PaymentRequested() |
-  | 2  | Draft           | Submit                                                           | not all_lines_fit(order: order)  | Draft           | nothing | OrderRejected()                                                              |
-  | 3  | Draft           | Cancel                                                           | any                              | Cancelled       | nothing | nothing                                                                      |
-  | 4  | Draft           | PaymentApproved, PaymentDeclined, PaymentTimeout                 | impossible since A1, T1, I4 |
-  | 5  | AwaitingPayment | PaymentApproved                                                  | any                              | Paid            | nothing | OrderConfirmed()                                                             |
-  | 6  | AwaitingPayment | PaymentDeclined, PaymentTimeout, Cancel                          | all_lines_reserved(order: order) | Cancelled       | nothing | for every line in order.lines: StockReleased(line: line)                     |
-  | 7  | AwaitingPayment | Submit                                                           | ignored |
-  | 8  | Paid            | Cancel                                                           | handled by RefundOrder |
-  | 9  | Paid            | Submit, PaymentTimeout                                           | ignored |
-  | 10 | Paid            | PaymentApproved, PaymentDeclined                                 | impossible since A1 |
+  | #  | in              | on                                               | when                             | next            | does    | emits                                                                        |
+  | 1  | Draft           | Submit                                           | all_lines_fit(order: order)      | AwaitingPayment | nothing | for every line in order.lines: StockReserved(line: line), PaymentRequested() |
+  | 2  | Draft           | Submit                                           | not all_lines_fit(order: order)  | Draft           | nothing | OrderRejected()                                                              |
+  | 3  | Draft           | Cancel                                           | any                              | Cancelled       | nothing | nothing                                                                      |
+  | 4  | Draft           | PaymentApproved, PaymentDeclined, PaymentTimeout | impossible since A1, T1, I4 |
+  | 5  | AwaitingPayment | PaymentApproved                                  | any                              | Paid            | nothing | OrderConfirmed()                                                             |
+  | 6  | AwaitingPayment | PaymentDeclined, PaymentTimeout, Cancel          | all_lines_reserved(order: order) | Cancelled       | nothing | for every line in order.lines: StockReleased(line: line)                     |
+  | 7  | AwaitingPayment | Submit                                           | ignored |
+  | 8  | Paid            | Cancel                                           | handled by RefundOrder |
+  | 9  | Paid            | Submit, PaymentTimeout                           | ignored |
+  | 10 | Paid            | PaymentApproved, PaymentDeclined                 | impossible since A1 |
   | 12 | Cancelled       | Submit, Cancel, PaymentApproved, PaymentDeclined, PaymentTimeout | ignored |
   requires checked, tested
 

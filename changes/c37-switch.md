@@ -16,6 +16,7 @@ goethe 2 1단계(C-37)의 마지막 단위 "사. 전환"입니다(제안 문서 
 - 소유자만 돌리는 승인 기록 명령 `tools/write_approval.py`와 그 시험(결정 141). 진술을 옮겨 해시가 바뀐 승인 기록 셋(`prototype/place_order.approval`, `docs/language/examples/ch13/share_basket.approval`, `tests/fixtures/c20_approved.approval`)은 고치지 않았습니다. 소유자가 다시 승인하기 전까지 `audit`는 그 셋을 낡은 승인으로 봅니다.
 - 옮긴 것(17.2 할 일 11): `prototype/`의 주문 접수와 구현, `tests/fixtures/`, `docs/language/examples/`, `docs/proposals/goethe-2-examples/`의 기능·어휘·로그, 적합성 사례의 기대 출력, `demo_output.txt`. 옮긴 진술마다 옮기기 전과 뒤의 의미 `diff`, `check`와 `test`의 통과·실패, 질문 수를 견주었고(PR 본문), 사람이 정할 새 값(타입의 한계, 결정 169의 조건, 불변식 따위)은 소유자의 확정 전 값입니다. 결과 JSON은 판 4입니다(`format` 4).
 - 앞 단위와 평가가 사로 넘긴 것: 범위의 끝에서 끊은 걸음과 변이를 견주는 주의(`scope-edge-compare`), 치트북과 제안 문서의 부록, 감사의 신뢰 목록을 "이 단위가 기대는 것"으로 합침, `log-syntax`의 2판 글, 17.1의 문서(최상위와 `goethe-lang/`의 `README.md` 따위)의 새 꼴.
+- 원고는 결정 147의 2가 허락한 곳만 고쳤습니다: 언어 안내서(`docs/language/`)의 상자와 출력, `docs/guide-human.md`의 코드 블록 셋(5장의 표 행, 10장의 `define available`, 11장 연습 8의 질문 블록), `docs/cheatsheet.md`의 상자와 `검사:` 줄. 가르치는 글은 사 뒤의 PG 작업이 고칩니다(결정 144).
 - 평가 반복의 오류: 2바퀴의 오류 9("칸"과 "정의"가 메시지에서 여러 뜻으로 쓰임), 3바퀴의 오류 8(`diff`의 출력에 같은 글이 두 줄), 4바퀴의 오류 5(진단의 머리 낱말의 빈 `[]`와 `reactions` 표를 `lifecycle`이라 적음), `explore.py`의 매개변수 없는 정의에서 난 `IndexError`를 문법과 의미를 바꾸지 않고 고쳤습니다.
 - 새 꼴에서 입력으로 닿지 않게 된 진단 코드 다섯(`sub-no-since`, `per-line-list`, `within-unknown-state`, `value-kind`, `not-collection`)은 레지스트리에 두고, "코드마다 JSON 사례" 시험에서 까닭과 함께 뺐습니다(`tests/test_diagnostics.py`의 `OLD_FORM_ONLY`).
 

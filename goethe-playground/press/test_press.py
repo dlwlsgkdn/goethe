@@ -335,8 +335,12 @@ class NewVocabularyFrameTest(unittest.TestCase):
         self.assertEqual(self.sk["text"], build.read_text(path))
         self.assertEqual(self.sk["text"].count(self.sk["placeholder"]), 1)
         self.assertEqual(self.sk["text"].split("\n")[0], "feature Sketch uses " + self.sk["placeholder"] + "  grammar: 2")   # 새 꼴의 표지(C-37 사)
-        # 대상과 resting 을 적은 lifecycle 머리는 0칸의 표를 닫힌 것으로 보고 통과하므로(공허한 통과) 쓰지 않는다.
-        self.assertIn("\nlifecycle\n", self.sk["text"])
+        # 대상과 resting 을 적은 lifecycle 머리는 0칸의 표를 닫힌 것으로 보고 통과하므로(공허한 통과) 쓰지 않는다. 새 꼴은 대상
+        # 없는 lifecycle 머리를 읽지 않으므로(row-form, 종료 2) 뼈대에는 lifecycle 절이 없다. 생애 주기는 검사기의 기본값(어휘의
+        # 첫 one of 필드)이 정하고, 절이 없다는 진단(missing-section)은 뼈대의 진단이다(C-37 사. 소유자의 확정 전)
+        heads = [ln for ln in self.sk["text"].split("\n")[2:] if ln and not ln[0].isspace()]
+        self.assertEqual(heads, ["assumes", "observes", "always", "within", "policy", "delegated", "outside", "examples"])
+        self.assertIn("missing-section", self.sk["codes"])
         self.assertNotIn("resting", self.sk["text"])
         self.assertNotIn("approved:", self.sk["text"])
 
@@ -355,17 +359,18 @@ class NewVocabularyFrameTest(unittest.TestCase):
         self.assertIn("어휘에 생애 주기로 쓸 one of 필드가 없습니다", run["stdout"])
 
     def test_readable_manuscript_leaves_only_the_skeleton_diagnostics(self):
-        """읽히는 어휘와 범위에서 남는 것은 뼈대의 진단 둘뿐이고, 자리는 뼈대의 lifecycle 줄이다(조건 5)."""
+        """읽히는 어휘와 범위에서 남는 것은 뼈대의 진단 셋뿐이고, 자리는 뼈대의 lifecycle 절이다(조건 5). 새 꼴의 뼈대에는
+        lifecycle 절이 없으므로(C-37 사) 셋 모두 줄 없이 그 절을 가리킨다."""
         probe = self.sk["probe"]
-        self.assertEqual((probe["exit"], probe["others"], probe["skeleton"]), (1, [], ["no-exit", "timer-exit"]))
+        self.assertEqual((probe["exit"], probe["others"], probe["skeleton"]), (1, [], ["missing-section", "no-exit", "timer-exit"]))
         item = self.frame["misses"][0]
         run, o = self.run_with_skeleton(item["files"]["vocab"], item["files"]["world"])
         errs = self.errors(run)
-        self.assertEqual(sorted(d["code"] for d in errs), ["no-exit", "timer-exit"])
-        line = self.sk["text"].split("\n").index("lifecycle") + 1
+        self.assertEqual(sorted(d["code"] for d in errs), ["missing-section", "no-exit", "timer-exit"])
+        self.assertNotIn("lifecycle", [ln.split()[0] for ln in self.sk["text"].split("\n") if ln.strip()])
         for d in errs:
-            self.assertEqual((d["location"]["role"], d["location"]["file"], d["location"]["line"]),
-                             ("feature", self.names["feature"], line))
+            self.assertEqual((d["location"]["role"], d["location"]["file"], d["location"]["line"], d["location"]["section"]),
+                             ("feature", self.names["feature"], None, "lifecycle"))
         self.assertEqual(run["exit"], 1)
         # 공허한 통과가 아니다: 판정도 증거도 남기지 않는다.
         self.assertNotIn("결과: 통과", run["stdout"])
@@ -794,7 +799,7 @@ class ChapterTest(unittest.TestCase):
         """설계 8.2절의 예(fence_starts_with)도 읽는다."""
         imp = self.imposition_with(after={"fence_starts_with": "| 6  | AwaitingPayment"})
         h = build.build_chapters(imposition=imp)["ch05.html"].decode("utf-8")
-        self.assertLess(h.index("StockReleased per line |\n</code></pre>"), h.index('id="fig-5-1"'))
+        self.assertLess(h.index("StockReleased(line: line) |\n</code></pre>"), h.index('id="fig-5-1"'))
         self.assertLess(h.index('id="fig-5-1"'), h.index("결제 대기 중에"))
 
     def test_anchor_must_match_exactly_one_block(self):
@@ -1014,7 +1019,7 @@ class BookTest(unittest.TestCase):
         chapter_entry(imp, 10)["fences"].pop()
         with self.assertRaises(build.BuildError) as cm:
             build.build_chapters(imposition=imp)
-        self.assertIn("283행", str(cm.exception))
+        self.assertIn("282행", str(cm.exception))
         text = self.text.replace("## 9. 의심해야 할 곳\n", "## 9. 의심해야 할 곳\n\n```\nx\n```\n")
         with self.assertRaises(build.BuildError) as cm:
             build.build_chapters(guide_text=text)
@@ -1516,15 +1521,15 @@ class CitationReportTest(unittest.TestCase):
             text = text.replace(old, new)
         rep = build.citation_report(guide_text=text)
         bad = {r["line"]: r for r in rep if not r["ok"]}
-        self.assertEqual(sorted(bad), [126, 162, 283, 315, 349])
-        self.assertEqual([p[0] for p in bad[349]["problems"]], [353])
-        self.assertIn("questions place_order.goethe' 의 실제 출력에", bad[349]["problems"][0][2])
+        self.assertEqual(sorted(bad), [126, 162, 282, 314, 348])
+        self.assertEqual([p[0] for p in bad[348]["problems"]], [352])
+        self.assertIn("questions place_order.goethe' 의 실제 출력에", bad[348]["problems"][0][2])
         self.assertEqual([p[0] for p in bad[126]["problems"]], [133])
         self.assertEqual([p[0] for p in bad[162]["problems"]], [179])
-        self.assertIn("small.world", bad[283]["problems"][0][2])
-        self.assertIn("종료 코드 2", bad[315]["problems"][0][2])
+        self.assertIn("small.world", bad[282]["problems"][0][2])
+        self.assertIn("종료 코드 2", bad[314]["problems"][0][2])
         lines = build.report_lines(rep, "g.md")
-        self.assertIn("다른 곳 5곳: 126행(7장), 162행(8장), 283행(10장), 315행(11장), 349행(11장).", lines[-1])
+        self.assertIn("다른 곳 5곳: 126행(7장), 162행(8장), 282행(10장), 314행(11장), 348행(11장).", lines[-1])
         self.assertIn("다름  g.md:126  7장  명령과 출력", lines)
 
     def test_excerpt_rules(self):
@@ -2393,6 +2398,19 @@ class VocabularyPageTest(unittest.TestCase):
             fh.write(text)
         return path
 
+    def stops_at(self, path, line, what):
+        """build_vocabularies 가 그 파일과 줄을 알리고 멈추는지 본다. line 이 None 이면 줄 없이 파일만 알린다."""
+        with self.assertRaises(build.BuildError) as cm:
+            build.build_vocabularies([path])
+        where = f"{build.rel(path)}:{line}: " if line is not None else f"{build.rel(path)}: "
+        self.assertIn(where + what, str(cm.exception))
+
+    # 새 꼴(grammar: 2. C-37 사)의 파서는 같은 이름의 둘째 선언, 머리 낱말이 아닌 머리, 정의에서 버리던 줄을 스스로 거부한다.
+    # 그래서 아래 시험의 새 꼴 입력에서는 빌드가 검사기의 메시지로 그 파일과 줄을 알리고 멈춘다. press/lexicon.py 의 지킴은 남아
+    # 있고, 파서가 vocabulary 줄 앞의 블록을 옛 꼴로 읽으므로(syntax.head_kind: 표지는 vocabulary 줄 뒤의 블록부터) 그 블록에서는
+    # 지금도 파서가 앞의 선언을 덮거나 줄을 버린다. 그 입력으로 lexicon 의 지킴이 멈추는 것을 함께 본다
+    PRE = "\n\nvocabulary "   # vocabulary 줄 앞에 넣은 블록 뒤에 붙인다
+
     def test_builds_one_page_and_matches_the_committed_site(self):
         self.assertEqual(list(self.out), ["vocabulary.html"])
         self.assertEqual(build.read_bytes(os.path.join(build.SITE, "vocabulary.html")), self.out["vocabulary.html"])
@@ -2493,56 +2511,86 @@ class VocabularyPageTest(unittest.TestCase):
         """원문에서 찾은 글이 파서가 읽은 것과 맞지 않으면 쪽에 싣지 않고 멈춘다(같은 이름의 엔티티 선언이 둘)."""
         path = self.copy_of(VOCABULARIES[1], "entity Copy\n  title : Title\n",
                             "entity Copy\n  title : Title\n\nentity Copy\n  shelf : Shelf\n")
-        with self.assertRaises(build.BuildError) as cm:
-            build.build_vocabularies([path])
-        self.assertIn("entity 선언 4개를 검사기가 엔티티 3개로 읽었습니다", str(cm.exception))
+        self.stops_at(path, 15, "검사기가 어휘를 읽지 못합니다: 어휘의 머리를 해석하지 못했습니다: "
+                                "entity Copy 은(는) 이미 앞에 선언되었습니다: entity Copy")
+        path = self.copy_of(VOCABULARIES[1], "vocabulary Library", "entity Copy\n  shelf : Shelf" + self.PRE + "Library")
+        self.stops_at(path, None, "어휘 파일의 entity 선언 4개를 검사기가 엔티티 3개로 읽었습니다")
 
     def test_definitions_show_only_lines_the_parser_read(self):
         """정의는 원문 그대로 보이되, 파서가 버린 줄이 묶음에 있으면 쪽이 검사기와 다른 식을 보이게 되므로 멈춘다.
 
-        since 뒤에 이어 쓴 줄과 'is' 앞의 줄은 파서가 본문으로 읽지 않는다(free 의 본문이 show.capacity 로 읽힌다)."""
+        새 꼴의 근거(since)는 본문의 꼬리이고 is 뒤의 줄은 모두 본문이다. 'is' 앞의 줄, since 뒤에 이어 쓴 식, since 둘, 머리줄의
+        ')' 뒤에서 ': ' 로 시작하지 않는 글은 파서가 거부한다. 옛 꼴로 읽히는 블록에서는 파서가 그런 글을 버리므로 lexicon 이 멈춘다."""
         cases = [
-            ("  is show.capacity - show.held\n  since BookSeats.I1\n",
-             "  is show.capacity\n  since BookSeats.I1\n  - show.held\n", 17),
-            ("define free(show) : Count\n", "define free(show) : Count\n  show.held at most show.capacity\n", 17),
-            ("  since BookSeats.I1\n", "  since BookSeats.I1\n  since BookSeats.I2\n", 17),
+            # since 뒤에 이어 쓴 식
+            ("  is (show.capacity - show.held) since BookSeats.I1\n", "  is show.capacity since BookSeats.I1\n  - show.held\n", 17,
+             "검사기가 어휘를 읽지 못합니다: 식을 해석하지 못했습니다 (해석되지 않은 부분이 남음): "
+             "'show.capacity since BookSeats.I1 - show.held', 토큰 7"),
+            # 'is' 앞의 줄
+            ("define free(show) : Count\n", "define free(show) : Count\n  show.held at most show.capacity\n", 18,
+             "검사기가 어휘를 읽지 못합니다: 어휘의 줄을 해석하지 못했습니다: 정의의 본문은 is 로 시작하고, 그 앞에는 줄을 쓰지 않습니다: "
+             "show.held at most show.capacity"),
+            # since 둘
+            ("  is (show.capacity - show.held) since BookSeats.I1\n",
+             "  is (show.capacity - show.held) since BookSeats.I1\n  since BookSeats.I2\n", 17,
+             "검사기가 어휘를 읽지 못합니다: 식을 해석하지 못했습니다 (해석되지 않은 부분이 남음): "
+             "'(show.capacity - show.held) since BookSeats.I1 since BookSeats.I2', 토큰 13"),
+            # since 를 is 앞에 쓴 줄(옛 꼴은 둘 다 읽었다)
+            ("  is (show.capacity - show.held) since BookSeats.I1\n", "  since BookSeats.I1\n  is (show.capacity - show.held)\n", 18,
+             "검사기가 어휘를 읽지 못합니다: 어휘의 줄을 해석하지 못했습니다: 정의의 본문은 is 로 시작하고, 그 앞에는 줄을 쓰지 않습니다: "
+             "since BookSeats.I1"),
         ]
-        for old, new, line in cases:
-            with self.subTest(new=new[:30]), self.assertRaises(build.BuildError) as cm:
-                build.build_vocabularies([self.copy_of(VOCABULARIES[4], old, new)])
-            self.assertIn(f":{line}: 정의 free 에 검사기가 읽지 않은 줄이 있습니다", str(cm.exception))
-        # 머리줄의 ')' 뒤에서 ': ' 로 시작하지 않는 글은 파서가 읽지 않는다(결과 타입이 없는 정의로 읽힌다)
+        # 머리줄의 ')' 뒤에서 ': ' 로 시작하지 않는 글
+        cases += [("define free(show) : Count\n", f"define free(show){tail}\n", 17,
+                   f"검사기가 어휘를 읽지 못합니다: define 줄을 해석하지 못했습니다: define free(show){tail}")
+                  for tail in (" -> Count", " since BookSeats.I1")]
+        for old, new, line, what in cases:
+            with self.subTest(new=new[:30]):
+                self.stops_at(self.copy_of(VOCABULARIES[4], old, new), line, what)
+        # 옛 꼴로 읽히는 블록(vocabulary 줄 앞)에서 파서가 버리는 글은 lexicon 이 잡는다(spare 의 본문이 show.capacity 로 읽힌다)
+        for spare, what in (("  is show.capacity\n  since BookSeats.I1\n  - show.held", "정의 spare 에 검사기가 읽지 않은 줄이 있습니다"),
+                            ("  show.held at most show.capacity\n  is show.capacity", "정의 spare 에 검사기가 읽지 않은 줄이 있습니다"),
+                            ("  is show.capacity\n  since BookSeats.I1\n  since BookSeats.I2", "정의 spare 에 검사기가 읽지 않은 줄이 있습니다")):
+            with self.subTest(spare=spare[:30]):
+                path = self.copy_of(VOCABULARIES[4], "vocabulary Seats", "define spare(show) : Count\n" + spare + self.PRE + "Seats")
+                self.stops_at(path, 1, what)
         for tail in (" -> Count", " since BookSeats.I1"):
-            with self.subTest(tail=tail), self.assertRaises(build.BuildError) as cm:
-                build.build_vocabularies([self.copy_of(VOCABULARIES[4], "define free(show) : Count\n", f"define free(show){tail}\n")])
-            self.assertIn(":17: 정의 free 의 머리줄에 검사기가 읽지 않은 글이 있습니다", str(cm.exception))
-        # since 를 is 앞에 써도 파서는 둘 다 읽는다. 그대로 싣는다
-        path = self.copy_of(VOCABULARIES[4], "  is show.capacity - show.held\n  since BookSeats.I1\n",
-                            "  since BookSeats.I1\n  is show.capacity - show.held\n")
-        (_n, _s, sec), = vocab_sections(build.build_vocabularies([path])["vocabulary.html"].decode("utf-8"))
-        self.assertEqual(sec["defines"][0][1][1:], ["  since BookSeats.I1", "  is show.capacity - show.held"])
+            with self.subTest(tail=tail):
+                path = self.copy_of(VOCABULARIES[4], "vocabulary Seats", f"define spare(show){tail}\n  is show.capacity" + self.PRE + "Seats")
+                self.stops_at(path, 1, "정의 spare 의 머리줄에 검사기가 읽지 않은 글이 있습니다")
         # 줄을 나눠 쓴 본문과 근거는 그대로 싣는다
-        path = self.copy_of(VOCABULARIES[4], "  is show.capacity - show.held\n", "  is show.capacity\n     - show.held\n")
-        (_n, _s, sec), = vocab_sections(build.build_vocabularies([path])["vocabulary.html"].decode("utf-8"))
-        self.assertEqual(sec["defines"][0][1], ["define free(show) : Count", "  is show.capacity", "     - show.held",
-                                                "  since BookSeats.I1"])
+        for new, lines in (("  is (show.capacity\n     - show.held) since BookSeats.I1\n", ["  is (show.capacity", "     - show.held) since BookSeats.I1"]),
+                           ("  is (show.capacity - show.held)\n  since BookSeats.I1\n", ["  is (show.capacity - show.held)", "  since BookSeats.I1"])):
+            with self.subTest(new=new[:30]):
+                path = self.copy_of(VOCABULARIES[4], "  is (show.capacity - show.held) since BookSeats.I1\n", new)
+                (_n, _s, sec), = vocab_sections(build.build_vocabularies([path])["vocabulary.html"].decode("utf-8"))
+                self.assertEqual(sec["defines"][0][1], ["define free(show) : Count"] + lines)
 
     def test_duplicate_names_stop_the_build(self):
-        """같은 이름의 정의나 사건이 둘이면 파서는 뒤의 것으로 앞의 것을 덮는다. 쪽에 하나씩 싣지 못하므로 멈춘다."""
-        cases = [("event Return(loan)\n", "event Return(loan)\nevent Borrow(member)\n", "event 선언 13개를 검사기가 사건 12개로"),
-                 ("-- 회원에게 연체된", "define has_room(member) : yes or no\n  is member.on_loan at most 0\n\n-- 회원에게 연체된",
-                  "define 선언 8개를 검사기가 정의 7개로")]
-        for old, new, what in cases:
-            with self.subTest(what=what), self.assertRaises(build.BuildError) as cm:
-                build.build_vocabularies([self.copy_of(VOCABULARIES[1], old, new)])
-            self.assertIn(what, str(cm.exception))
+        """같은 이름의 정의나 사건이 둘이면 쪽에 하나씩 싣지 못하므로 멈춘다. 새 꼴의 파서는 둘째 선언을 거부하고, 옛 꼴로 읽히는
+        블록(vocabulary 줄 앞)에서는 파서가 뒤의 것으로 앞의 것을 덮으므로 lexicon 이 선언의 수로 잡는다."""
+        cases = [("event Return(loan)\n", "event Return(loan)\nevent Borrow(member)\n", 33,
+                  "event Borrow 은(는) 이미 앞에 선언되었습니다: event Borrow(member)"),
+                 ("-- 사건. 인자는", "define has_room(member) : yes or no\n  is member.on_loan at most 0\n\n-- 사건. 인자는", 30,
+                  "define has_room 은(는) 이미 앞에 선언되었습니다: define has_room(member) : yes or no")]
+        for old, new, line, what in cases:
+            with self.subTest(what=what):
+                self.stops_at(self.copy_of(VOCABULARIES[1], old, new), line,
+                              "검사기가 어휘를 읽지 못합니다: 어휘의 머리를 해석하지 못했습니다: " + what)
+        for block, what in (("event Borrow(member)", "event 선언 13개를 검사기가 사건 12개로"),
+                            ("define has_room(member) : yes or no\n  is member.on_loan at most 0", "define 선언 3개를 검사기가 정의 2개로")):
+            with self.subTest(what=what):
+                self.stops_at(self.copy_of(VOCABULARIES[1], "vocabulary Library", block + self.PRE + "Library"), None,
+                              "어휘 파일의 " + what)
 
     def test_entity_shadowed_by_a_later_head_stops_the_build(self):
-        """파서는 'entity' 로 시작하는 머리줄을 모두 엔티티로 읽고 이름이 같으면 뒤의 것으로 덮는다('entity: Copy' 도)."""
+        """'entity: Copy' 는 새 꼴의 머리 낱말이 아니라 파서가 거부한다. 옛 꼴로 읽히는 블록(vocabulary 줄 앞)에서는 파서가
+        'entity' 로 시작하는 머리줄을 모두 엔티티로 읽고 이름이 같으면 뒤의 것으로 덮으므로 lexicon 이 선언의 수로 잡는다."""
         path = self.copy_of(VOCABULARIES[1], "entity Copy\n  title : Title\n", "entity Copy\n  title : Title\n\nentity: Copy\n  title : Name\n")
-        with self.assertRaises(build.BuildError) as cm:
-            build.build_vocabularies([path])
-        self.assertIn("entity 선언 4개를 검사기가 엔티티 3개로", str(cm.exception))
+        self.stops_at(path, 15, "검사기가 어휘를 읽지 못합니다: 어휘의 머리를 해석하지 못했습니다: entity: 은(는) 어휘의 머리 낱말이 "
+                                "아닙니다. 머리는 vocabulary, type, entity, define, event 로 시작합니다: entity: Copy")
+        path = self.copy_of(VOCABULARIES[1], "vocabulary Library", "entity: Copy\n  title : Name" + self.PRE + "Library")
+        self.stops_at(path, None, "어휘 파일의 entity 선언 4개를 검사기가 엔티티 3개로")
 
     def test_vocabulary_without_a_name_stops_the_build(self):
         """첫 줄을 읽지 못해 이름이 없는 어휘(BOM 으로 시작하는 파일 따위)도 그 파일을 알리고 멈춘다."""
@@ -4788,18 +4836,20 @@ class WritingLessonTest(unittest.TestCase):
         self.assertIn("choose 꼴만", str(cm.exception))
 
     def test_manuscript_bodies_and_their_blocks(self):
-        """본문 셋은 원고 11절의 연습 6 뒤, 12절 앞에 있고(결정 72의 4, 결정 78의 1), 5장의 행(72–91)과 10절, 11절의 앞 블록의
-        행(283, 315)은 그대로다. 연습 8 의 질문 블록은 검사기의 실제 출력에서 줄 다섯을 그대로 옮긴 것이다."""
+        """본문 셋은 원고 11절의 연습 6 뒤, 12절 앞에 있고(결정 72의 4, 결정 78의 1), 5장의 행(72–91)은 그대로다. 10절, 11절의
+        앞 블록의 행(282, 314)은 본문 셋이 옮기지 않았다(PG-07e 때는 283, 315. C-37 사가 10절의 define 토막을 새 꼴의 한 줄 본문으로
+        바꿔 한 줄씩 당겨졌다). 연습 8 의 질문 블록은 검사기의 실제 출력에서 줄 다섯을 그대로 옮긴 것이다."""
         text = build.read_text(GUIDE_HUMAN)
         lines = text.split("\n")
         self.assertTrue(lines[71].startswith("## 5. "))
-        self.assertEqual([no for no, _f in manuscript_fences(text)], [76, 110, 126, 145, 162, 198, 213, 275, 283, 315, 326, 339, 349, 361])
+        self.assertEqual([no for no, _f in manuscript_fences(text)], [76, 110, 126, 145, 162, 198, 213, 275, 282, 314, 325, 338, 348, 360])
         block = writing_bodies(text)[1].split("```\n")[1].rstrip("\n").split("\n")
         q = build.cli_run(build.engine_tree(), {n: example(n) for n in ("place_order.goethe", "commerce.goethe", "small.world")},
                           [["questions", "place_order.goethe"]])[0]["stdout"].split("\n")
         k = q.index(block[0])
         self.assertEqual(q[k:k + 5], block)
-        self.assertNotIn("goethe-output", "\n".join(lines[336:]))
+        self.assertTrue(lines[335].startswith("**연습 7. "))
+        self.assertNotIn("goethe-output", "\n".join(lines[335:]))
 
 
 def by_text(sid, text):
