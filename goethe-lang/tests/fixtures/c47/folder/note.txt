@@ -1,0 +1,1 @@
+장부 자리(.goethe-evidence.json)를 폴더로 만들려고 그 안에 놓는 파일입니다. 적합성 사례 c47-ledger-folder 가 씁니다.

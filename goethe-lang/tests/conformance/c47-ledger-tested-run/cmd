@@ -1,0 +1,2 @@
+# C-47(평가 반복 6바퀴의 오류 4): tested_impl 의 walks 가 글("3000000")인 증거 장부(나머지는 check, test, monitor 가 쓴 그대로). test 는 정수만 받으므로 꼴이 어긋난 장부다. 고치기 전에는 감사가 tested 를 무효로 판정했다(종료 코드 1)
+audit place_order.goethe

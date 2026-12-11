@@ -9,7 +9,8 @@ monitor, audit 가 Traceback 으로 멈췄다(--json 은 internal-error). 장부
 기능의 항목의 꼴을 보고 어긋나면 ledger-syntax 오류 한 줄로 끝낸다. 꼴이 어긋난 장부는 고치기 전에 멈추지 않고 통과하거나
 감사에서 실패하던 것도 이제 ledger-syntax 다(항목의 spec_hash 가 낡았어도). 꼴이 맞는 장부와 꼴을 보지 않는 자리(증거의 글,
 spec_hash, checked_run, tested_impl 의 실행 인자)의 판정은 바꾸지 않았다. 그런 자리가 어긋난 장부는 지금처럼 감사가
-증거를 무효로 판정한다.
+증거를 무효로 판정한다. 다만 C-47(평가 반복 6바퀴의 오류 4)부터 tested_impl 의 실행 인자는 적혀 있으면 정수인지 본다
+(조각 tested_run. 값의 크기와 부호, 빠진 인자는 그대로 감사가 무효로 판정한다).
 문법과 의미는 다르게 정하지 않았다. 출력째로 지키는 것은 적합성 사례 c46-ledger-* 이다.
 발견의 목록과 처리는 docs/reviews/2026-12-09-review-loop-5.md 에 있다.
 """
@@ -48,6 +49,8 @@ REASONS = {
     "item": "의 증거는 증거의 종류를 열쇠로 하는 사전이어야 합니다",
     "tested_impl": "의 tested_impl 은 글 path 와 hash 를 가진 사전이어야 합니다",
     "monitored_logs": "의 monitored_logs 는 로그마다 글 path 를 가진 사전을 두는 사전이어야 합니다",
+    # C-47(평가 반복 6바퀴의 오류 4): tested_impl 의 실행 인자가 정수가 아니면 꼴이 어긋난 장부다
+    "tested_run": " 는 정수여야 합니다(test 의 --",
 }
 
 
@@ -201,6 +204,8 @@ def expected(at, v):
         return None if gone else "tested_impl"                   # 바꾼 값은 모두 path 와 hash 가 없다
     if len(at) == 2 and at[0] == "tested_impl" and at[1] in ("path", "hash"):
         return None if isinstance(v, str) else "tested_impl"
+    if len(at) == 2 and at[0] == "tested_impl" and at[1] in ("walks", "length", "seed", "max_states"):
+        return None if gone or (isinstance(v, int) and not isinstance(v, bool)) else "tested_run"   # C-47
     if at == ("monitored_logs",):
         return None if gone or v == {} else "monitored_logs"
     if len(at) == 2 and at[0] == "monitored_logs":
@@ -288,7 +293,8 @@ class MutationSweepTest(unittest.TestCase):
                             self.assertIn(want, [d["code"] for d in res["diagnostics"]], (form, label, res["diagnostics"]))
 
     def test_the_sweep_reaches_every_piece(self):
-        """변이가 꼴을 보는 조각 다섯과 꼴을 보지 않는 자리를 모두 지나고, 감사가 내야 할 진단도 모두 지난다."""
+        """변이가 꼴을 보는 조각 여섯(C-47 의 tested_run 포함)과 꼴을 보지 않는 자리를 모두 지나고, 감사가 내야 할 진단도
+        모두 지난다."""
         for form in FORMS:
             pieces = {piece for _, _, _, piece, _ in self.mutations(form)}
             self.assertEqual(pieces, set(REASONS) | {None}, form)
