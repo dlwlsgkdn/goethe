@@ -1,12 +1,12 @@
 {
   "format": 4,
   "command": "check",
-  "exit": 1,
+  "exit": 0,
   "summary": {
-    "result": "fail",
-    "errors": 7,
-    "warnings": 6,
-    "notes": 0
+    "result": "pass",
+    "errors": 0,
+    "warnings": 5,
+    "notes": 1
   },
   "diagnostics": [
     {
@@ -128,45 +128,6 @@
       "ask_human": "conditional"
     },
     {
-      "code": "next-unknown-state",
-      "severity": "warning",
-      "label": "주의",
-      "kind": null,
-      "message": "lifecycle #5: next 칸의 Shipped 은(는) 어휘에 없는 상태입니다",
-      "who": null,
-      "location": {
-        "file": "c03_lint.goethe",
-        "role": "feature",
-        "line": 24,
-        "section": "lifecycle",
-        "row": "5",
-        "statement": null
-      },
-      "trace": null,
-      "params": {
-        "rid": "5",
-        "state": "Shipped"
-      },
-      "repairs": {
-        "allowed": [
-          "주의가 가리키는 줄을 고친다.",
-          "예시에 걸린 주의는 고치지 않고 사람에게 알린다.",
-          "어휘와 범위에 걸린 주의는 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
-        ],
-        "forbidden": [
-          {
-            "id": "edit-examples",
-            "text": "사람이 답한 예시를 고치거나 지운다."
-          },
-          {
-            "id": "edit-human-files",
-            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
-          }
-        ]
-      },
-      "ask_human": "conditional"
-    },
-    {
       "code": "requires-unknown-kind",
       "severity": "warning",
       "label": "주의",
@@ -246,303 +207,32 @@
       "ask_human": "conditional"
     },
     {
-      "code": "timer-exit",
-      "severity": "error",
-      "label": "오류",
+      "code": "handed-off",
+      "severity": "note",
+      "label": "참고",
       "kind": null,
-      "message": "상태 Shipped 에서 벗어나게 해 줄 타이머가 걸려 있지 않습니다 (주문 o1)",
-      "who": "L1",
+      "message": "lifecycle #8 은 RefundOrder 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다",
+      "who": null,
       "location": {
         "file": "c03_lint.goethe",
         "role": "feature",
-        "line": 18,
+        "line": 27,
         "section": "lifecycle",
-        "row": null,
-        "statement": null
-      },
-      "trace": [
-        [
-          "Submit",
-          "o1"
-        ],
-        [
-          "PaymentApproved",
-          "o1"
-        ]
-      ],
-      "params": {
-        "state": "Shipped",
-        "order": "o1"
-      },
-      "repairs": {
-        "allowed": [
-          "타이머와 그 사건의 행을 확인한다."
-        ],
-        "forbidden": [
-          {
-            "id": "move-out",
-            "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
-          }
-        ]
-      },
-      "ask_human": "never"
-    },
-    {
-      "code": "within",
-      "severity": "error",
-      "label": "오류",
-      "kind": null,
-      "message": "PaymentRequested(o1) 뒤에 기한의 조건이 성립하지 않는데, 그것을 성립시킬 타이머가 걸려 있지 않습니다 (o1 의 상태 Shipped)",
-      "who": "L1",
-      "location": {
-        "file": "c03_lint.goethe",
-        "role": "feature",
-        "line": 64,
-        "section": "within",
-        "row": null,
-        "statement": "L1"
-      },
-      "trace": [
-        [
-          "Submit",
-          "o1"
-        ],
-        [
-          "PaymentApproved",
-          "o1"
-        ]
-      ],
-      "params": {
-        "event": "PaymentRequested",
-        "order": "o1",
-        "state": "Shipped"
-      },
-      "repairs": {
-        "allowed": [
-          "타이머와 그 사건의 행을 확인한다."
-        ],
-        "forbidden": [
-          {
-            "id": "move-out",
-            "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
-          }
-        ]
-      },
-      "ask_human": "never"
-    },
-    {
-      "code": "empty-cell-reached",
-      "severity": "error",
-      "label": "오류",
-      "kind": null,
-      "message": "빈칸에 도달: 상태 Shipped 에서 사건 Submit",
-      "who": "lifecycle",
-      "location": {
-        "file": "c03_lint.goethe",
-        "role": "feature",
-        "line": 18,
-        "section": "lifecycle",
-        "row": null,
-        "statement": null
-      },
-      "trace": [
-        [
-          "Submit",
-          "o1"
-        ],
-        [
-          "PaymentApproved",
-          "o1"
-        ],
-        [
-          "Submit",
-          "o1"
-        ]
-      ],
-      "params": {
-        "state": "Shipped",
-        "event": "Submit"
-      },
-      "repairs": {
-        "allowed": [
-          "행을 추가한다.",
-          "동작을 요청에서 알 수 없으면 질문에 올린다."
-        ],
-        "forbidden": [
-          {
-            "id": "fill-unknown-cell",
-            "text": "답을 모르는 칸을 `ignored`나 `impossible`로 채운다."
-          }
-        ]
-      },
-      "ask_human": "conditional"
-    },
-    {
-      "code": "empty-cell-reached",
-      "severity": "error",
-      "label": "오류",
-      "kind": null,
-      "message": "빈칸에 도달: 상태 Shipped 에서 사건 Cancel",
-      "who": "lifecycle",
-      "location": {
-        "file": "c03_lint.goethe",
-        "role": "feature",
-        "line": 18,
-        "section": "lifecycle",
-        "row": null,
-        "statement": null
-      },
-      "trace": [
-        [
-          "Submit",
-          "o1"
-        ],
-        [
-          "PaymentApproved",
-          "o1"
-        ],
-        [
-          "Cancel",
-          "o1"
-        ]
-      ],
-      "params": {
-        "state": "Shipped",
-        "event": "Cancel"
-      },
-      "repairs": {
-        "allowed": [
-          "행을 추가한다.",
-          "동작을 요청에서 알 수 없으면 질문에 올린다."
-        ],
-        "forbidden": [
-          {
-            "id": "fill-unknown-cell",
-            "text": "답을 모르는 칸을 `ignored`나 `impossible`로 채운다."
-          }
-        ]
-      },
-      "ask_human": "conditional"
-    },
-    {
-      "code": "empty-cell-reached",
-      "severity": "error",
-      "label": "오류",
-      "kind": null,
-      "message": "빈칸에 도달: 상태 Shipped 에서 사건 PaymentTimeout",
-      "who": "lifecycle",
-      "location": {
-        "file": "c03_lint.goethe",
-        "role": "feature",
-        "line": 18,
-        "section": "lifecycle",
-        "row": null,
-        "statement": null
-      },
-      "trace": [
-        [
-          "Submit",
-          "o1"
-        ],
-        [
-          "PaymentApproved",
-          "o1"
-        ],
-        [
-          "PaymentTimeout",
-          "o1"
-        ]
-      ],
-      "params": {
-        "state": "Shipped",
-        "event": "PaymentTimeout"
-      },
-      "repairs": {
-        "allowed": [
-          "행을 추가한다.",
-          "동작을 요청에서 알 수 없으면 질문에 올린다."
-        ],
-        "forbidden": [
-          {
-            "id": "fill-unknown-cell",
-            "text": "답을 모르는 칸을 `ignored`나 `impossible`로 채운다."
-          }
-        ]
-      },
-      "ask_human": "conditional"
-    },
-    {
-      "code": "invariant-broken",
-      "severity": "error",
-      "label": "오류",
-      "kind": null,
-      "message": "불변식이 깨집니다",
-      "who": "I2",
-      "location": {
-        "file": "c03_lint.goethe",
-        "role": "feature",
-        "line": 38,
-        "section": "always",
-        "row": null,
-        "statement": "I2"
-      },
-      "trace": [
-        [
-          "Submit",
-          "o1"
-        ],
-        [
-          "PaymentApproved",
-          "o1"
-        ]
-      ],
-      "params": {},
-      "repairs": {
-        "allowed": [
-          "시나리오를 보고 어느 쪽이 사람의 의도인지 판단해 그쪽에 맞춘다.",
-          "판단할 수 없으면 묻는다."
-        ],
-        "forbidden": [
-          {
-            "id": "weaken-invariant",
-            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
-          }
-        ]
-      },
-      "ask_human": "conditional"
-    },
-    {
-      "code": "vacuous",
-      "severity": "error",
-      "label": "오류",
-      "kind": null,
-      "message": "공허함: 이 행에 도달하는 시나리오가 없습니다",
-      "who": "lifecycle #9",
-      "location": {
-        "file": "c03_lint.goethe",
-        "role": "feature",
-        "line": 28,
-        "section": "lifecycle",
-        "row": "9",
+        "row": "8",
         "statement": null
       },
       "trace": null,
       "params": {
-        "rid": "9"
+        "rid": "8",
+        "handler": "RefundOrder"
       },
       "repairs": {
         "allowed": [
-          "조건이 틀렸으면 고친다.",
-          "범위가 좁아서라면 범위의 확장을 사람에게 제안한다."
+          "9절 보고의 \"검사가 닿지 않는 곳\"에 넘긴 칸으로 적는다."
         ],
-        "forbidden": [
-          {
-            "id": "edit-human-files",
-            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
-          }
-        ]
+        "forbidden": []
       },
-      "ask_human": "conditional"
+      "ask_human": "never"
     }
   ],
   "errors": [],
@@ -666,45 +356,6 @@
       "ask_human": "conditional"
     },
     {
-      "code": "next-unknown-state",
-      "severity": "warning",
-      "label": "주의",
-      "kind": null,
-      "message": "lifecycle #5: next 칸의 Shipped 은(는) 어휘에 없는 상태입니다",
-      "who": null,
-      "location": {
-        "file": "c03_lint.goethe",
-        "role": "feature",
-        "line": 24,
-        "section": "lifecycle",
-        "row": "5",
-        "statement": null
-      },
-      "trace": null,
-      "params": {
-        "rid": "5",
-        "state": "Shipped"
-      },
-      "repairs": {
-        "allowed": [
-          "주의가 가리키는 줄을 고친다.",
-          "예시에 걸린 주의는 고치지 않고 사람에게 알린다.",
-          "어휘와 범위에 걸린 주의는 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
-        ],
-        "forbidden": [
-          {
-            "id": "edit-examples",
-            "text": "사람이 답한 예시를 고치거나 지운다."
-          },
-          {
-            "id": "edit-human-files",
-            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
-          }
-        ]
-      },
-      "ask_human": "conditional"
-    },
-    {
       "code": "requires-unknown-kind",
       "severity": "warning",
       "label": "주의",
@@ -798,312 +449,41 @@
   },
   "exploration": {
     "truncated": false,
-    "states": 960,
-    "edges": 8856,
+    "states": 1232,
+    "edges": 11022,
     "invariants": 10,
     "within": 1,
-    "problems": [
+    "problems": [],
+    "frontier": [
       {
-        "code": "timer-exit",
-        "severity": "error",
-        "label": "오류",
+        "code": "handed-off",
+        "severity": "note",
+        "label": "참고",
         "kind": null,
-        "message": "상태 Shipped 에서 벗어나게 해 줄 타이머가 걸려 있지 않습니다 (주문 o1)",
-        "who": "L1",
+        "message": "lifecycle #8 은 RefundOrder 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다",
+        "who": null,
         "location": {
           "file": "c03_lint.goethe",
           "role": "feature",
-          "line": 18,
+          "line": 27,
           "section": "lifecycle",
-          "row": null,
-          "statement": null
-        },
-        "trace": [
-          [
-            "Submit",
-            "o1"
-          ],
-          [
-            "PaymentApproved",
-            "o1"
-          ]
-        ],
-        "params": {
-          "state": "Shipped",
-          "order": "o1"
-        },
-        "repairs": {
-          "allowed": [
-            "타이머와 그 사건의 행을 확인한다."
-          ],
-          "forbidden": [
-            {
-              "id": "move-out",
-              "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
-            }
-          ]
-        },
-        "ask_human": "never"
-      },
-      {
-        "code": "within",
-        "severity": "error",
-        "label": "오류",
-        "kind": null,
-        "message": "PaymentRequested(o1) 뒤에 기한의 조건이 성립하지 않는데, 그것을 성립시킬 타이머가 걸려 있지 않습니다 (o1 의 상태 Shipped)",
-        "who": "L1",
-        "location": {
-          "file": "c03_lint.goethe",
-          "role": "feature",
-          "line": 64,
-          "section": "within",
-          "row": null,
-          "statement": "L1"
-        },
-        "trace": [
-          [
-            "Submit",
-            "o1"
-          ],
-          [
-            "PaymentApproved",
-            "o1"
-          ]
-        ],
-        "params": {
-          "event": "PaymentRequested",
-          "order": "o1",
-          "state": "Shipped"
-        },
-        "repairs": {
-          "allowed": [
-            "타이머와 그 사건의 행을 확인한다."
-          ],
-          "forbidden": [
-            {
-              "id": "move-out",
-              "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
-            }
-          ]
-        },
-        "ask_human": "never"
-      },
-      {
-        "code": "empty-cell-reached",
-        "severity": "error",
-        "label": "오류",
-        "kind": null,
-        "message": "빈칸에 도달: 상태 Shipped 에서 사건 Submit",
-        "who": "lifecycle",
-        "location": {
-          "file": "c03_lint.goethe",
-          "role": "feature",
-          "line": 18,
-          "section": "lifecycle",
-          "row": null,
-          "statement": null
-        },
-        "trace": [
-          [
-            "Submit",
-            "o1"
-          ],
-          [
-            "PaymentApproved",
-            "o1"
-          ],
-          [
-            "Submit",
-            "o1"
-          ]
-        ],
-        "params": {
-          "state": "Shipped",
-          "event": "Submit"
-        },
-        "repairs": {
-          "allowed": [
-            "행을 추가한다.",
-            "동작을 요청에서 알 수 없으면 질문에 올린다."
-          ],
-          "forbidden": [
-            {
-              "id": "fill-unknown-cell",
-              "text": "답을 모르는 칸을 `ignored`나 `impossible`로 채운다."
-            }
-          ]
-        },
-        "ask_human": "conditional"
-      },
-      {
-        "code": "empty-cell-reached",
-        "severity": "error",
-        "label": "오류",
-        "kind": null,
-        "message": "빈칸에 도달: 상태 Shipped 에서 사건 Cancel",
-        "who": "lifecycle",
-        "location": {
-          "file": "c03_lint.goethe",
-          "role": "feature",
-          "line": 18,
-          "section": "lifecycle",
-          "row": null,
-          "statement": null
-        },
-        "trace": [
-          [
-            "Submit",
-            "o1"
-          ],
-          [
-            "PaymentApproved",
-            "o1"
-          ],
-          [
-            "Cancel",
-            "o1"
-          ]
-        ],
-        "params": {
-          "state": "Shipped",
-          "event": "Cancel"
-        },
-        "repairs": {
-          "allowed": [
-            "행을 추가한다.",
-            "동작을 요청에서 알 수 없으면 질문에 올린다."
-          ],
-          "forbidden": [
-            {
-              "id": "fill-unknown-cell",
-              "text": "답을 모르는 칸을 `ignored`나 `impossible`로 채운다."
-            }
-          ]
-        },
-        "ask_human": "conditional"
-      },
-      {
-        "code": "empty-cell-reached",
-        "severity": "error",
-        "label": "오류",
-        "kind": null,
-        "message": "빈칸에 도달: 상태 Shipped 에서 사건 PaymentTimeout",
-        "who": "lifecycle",
-        "location": {
-          "file": "c03_lint.goethe",
-          "role": "feature",
-          "line": 18,
-          "section": "lifecycle",
-          "row": null,
-          "statement": null
-        },
-        "trace": [
-          [
-            "Submit",
-            "o1"
-          ],
-          [
-            "PaymentApproved",
-            "o1"
-          ],
-          [
-            "PaymentTimeout",
-            "o1"
-          ]
-        ],
-        "params": {
-          "state": "Shipped",
-          "event": "PaymentTimeout"
-        },
-        "repairs": {
-          "allowed": [
-            "행을 추가한다.",
-            "동작을 요청에서 알 수 없으면 질문에 올린다."
-          ],
-          "forbidden": [
-            {
-              "id": "fill-unknown-cell",
-              "text": "답을 모르는 칸을 `ignored`나 `impossible`로 채운다."
-            }
-          ]
-        },
-        "ask_human": "conditional"
-      },
-      {
-        "code": "invariant-broken",
-        "severity": "error",
-        "label": "오류",
-        "kind": null,
-        "message": "불변식이 깨집니다",
-        "who": "I2",
-        "location": {
-          "file": "c03_lint.goethe",
-          "role": "feature",
-          "line": 38,
-          "section": "always",
-          "row": null,
-          "statement": "I2"
-        },
-        "trace": [
-          [
-            "Submit",
-            "o1"
-          ],
-          [
-            "PaymentApproved",
-            "o1"
-          ]
-        ],
-        "params": {},
-        "repairs": {
-          "allowed": [
-            "시나리오를 보고 어느 쪽이 사람의 의도인지 판단해 그쪽에 맞춘다.",
-            "판단할 수 없으면 묻는다."
-          ],
-          "forbidden": [
-            {
-              "id": "weaken-invariant",
-              "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
-            }
-          ]
-        },
-        "ask_human": "conditional"
-      },
-      {
-        "code": "vacuous",
-        "severity": "error",
-        "label": "오류",
-        "kind": null,
-        "message": "공허함: 이 행에 도달하는 시나리오가 없습니다",
-        "who": "lifecycle #9",
-        "location": {
-          "file": "c03_lint.goethe",
-          "role": "feature",
-          "line": 28,
-          "section": "lifecycle",
-          "row": "9",
+          "row": "8",
           "statement": null
         },
         "trace": null,
         "params": {
-          "rid": "9"
+          "rid": "8",
+          "handler": "RefundOrder"
         },
         "repairs": {
           "allowed": [
-            "조건이 틀렸으면 고친다.",
-            "범위가 좁아서라면 범위의 확장을 사람에게 제안한다."
+            "9절 보고의 \"검사가 닿지 않는 곳\"에 넘긴 칸으로 적는다."
           ],
-          "forbidden": [
-            {
-              "id": "edit-human-files",
-              "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
-            }
-          ]
+          "forbidden": []
         },
-        "ask_human": "conditional"
+        "ask_human": "never"
       }
-    ],
-    "frontier": []
+    ]
   },
   "rows": [
     {
@@ -1171,7 +551,7 @@
       "outcome": {
         "kind": "transition",
         "order": "o1",
-        "text": "o1: AwaitingPayment → Shipped, emits OrderConfirmed(o1)  (lifecycle #5)"
+        "text": "o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)"
       }
     },
     {
@@ -1210,6 +590,29 @@
         "kind": "ignored",
         "order": "o1",
         "text": "무시  (lifecycle #7)"
+      }
+    },
+    {
+      "row": "9",
+      "line": 28,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "PaymentApproved",
+          "o1"
+        ],
+        [
+          "Submit",
+          "o1"
+        ]
+      ],
+      "outcome": {
+        "kind": "ignored",
+        "order": "o1",
+        "text": "무시  (lifecycle #9)"
       }
     },
     {
@@ -1287,5 +690,22 @@
       "diagnostic": null
     }
   ],
-  "evidence": null
+  "evidence": {
+    "kind": "checked",
+    "detail": "checked up to small",
+    "statements": [
+      "lifecycle",
+      "I1",
+      "I2",
+      "I3",
+      "I4",
+      "I5",
+      "I6",
+      "I7",
+      "I8",
+      "I9",
+      "I10",
+      "L1"
+    ]
+  }
 }

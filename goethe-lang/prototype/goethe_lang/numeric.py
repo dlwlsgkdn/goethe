@@ -179,6 +179,8 @@ def check_new_form(vocab, feat, world):
 
     def one(holder, key, env, at, who):
         holder[key] = resolve_calls(holder[key], vocab, at)
+        if key == "expect":
+            expect_names(vocab, env, holder[key], at, holder["id"])
         zero_divisors(holder[key], at, who)
         if key in ("guard", "expect") or (key == "expr" and "statement" in at):
             Units(vocab, at).cond(holder[key], env)      # 조건 자리(표의 when, 문장, 예시의 expect)
@@ -237,6 +239,60 @@ def effect_names(vocab, d, amount, env, at):
     for n in free_names(amount):
         if n not in allowed:
             raise GoetheError("unknown-name", at, name=n)
+
+
+def expect_names(vocab, names, e, at, xid):
+    """새 꼴의 예시의 expect 가 읽지 못하는 이름을 읽을 때 알린다(결정 213. 6-1의 (가)). names 는 places 가 주는 expect 의
+    환경({범위의 인스턴스: 엔티티}, 대상의 인스턴스가 먼저)이다. 범위의 인스턴스 이름, 열거 값, yes, no 와 식 안에서 묶은
+    변수가 아닌 이름(unknown)과, 표의 대상이 아닌 인스턴스에 바로 붙인 .필드(field)가 example-expect 의 오류다. 예전에는
+    탐색이 그 예시를 견줄 때 평가가 멈춰 그 예시의 충돌(example-conflict)이었다. 대상의 인스턴스의 없는 필드(o1.zzz)는
+    여기서 보지 않는다(그 예시의 충돌 그대로)."""
+    allowed = set(names) | vocab.enums | {"yes", "no"}
+    for n in free_names(e):
+        if n not in allowed:
+            raise GoetheError("example-expect", at, id=xid, name=n, reason=part("example-expect", "unknown", name=n))
+    for n, fld in free_fields(e):
+        kind = names.get(n)
+        if n in allowed and kind is not None and kind != vocab.subject:
+            raise GoetheError("example-expect", at, id=xid, name=f"{n}.{fld}",
+                              reason=part("example-expect", "field", name=n, subject=vocab.subject, entity=kind,
+                                          lookup=kind.lower()))
+
+
+def free_fields(e):
+    """식 e 에서 묶이지 않은 이름에 바로 붙인 .필드들 [(이름, 필드)] (나온 차례). 묶는 꼴은 table.free_names 와 같다."""
+    out = []
+
+    def go(x, b):
+        if isinstance(x, list):
+            for y in x:
+                go(y, b)
+            return
+        if not isinstance(x, tuple) or not x:
+            return
+        tag = x[0]
+        if tag == "field" and isinstance(x[1], tuple) and x[1][:1] == ("var",) and x[1][1] not in b:
+            if (x[1][1], x[2]) not in out:
+                out.append((x[1][1], x[2]))
+            return
+        if tag in ("forall", "forsome"):
+            go(x[2], b)
+            go(x[3], b | {x[1]})
+        elif tag == "sum":
+            go(x[3], b)
+            go(x[1], b | {x[2]})
+            go(x[4], b | {x[2]})
+        elif tag in ("call", "count", "lookup", "listof"):
+            go(x[2], b)
+        elif tag == "pathcoll":
+            go(x[1], b)
+        elif tag in ("var", "ents"):
+            return
+        else:
+            for y in x[1:]:
+                go(y, b)
+    go(e, frozenset())
+    return out
 
 
 def row_stores(vocab, r, at):

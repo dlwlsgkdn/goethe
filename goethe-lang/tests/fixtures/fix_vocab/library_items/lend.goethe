@@ -1,4 +1,4 @@
-feature Lend                              uses Library
+feature Lend                              uses Library  grammar: 2
 unapproved
 
 assumes
@@ -10,16 +10,16 @@ observes
   state    : Loan.state
 
 lifecycle Loan.state                     resting: Free, Active, Returned
-  | # | in       | on     | when    | next     | emits       |
-  | 1 | Free     | Lend   | always  | Active   | LoanStarted |
-  | 2 | Free     | Return | ignored |
-  | 3 | Active   | Return | always  | Returned | LoanEnded   |
-  | 4 | Active   | Lend   | ignored |
+  | # | in       | on           | when | next     | does    | emits         |
+  | 1 | Free     | Lend         | any  | Active   | nothing | LoanStarted() |
+  | 2 | Free     | Return       | ignored |
+  | 3 | Active   | Return       | any  | Returned | nothing | LoanEnded()   |
+  | 4 | Active   | Lend         | ignored |
   | 5 | Returned | Lend, Return | ignored |
   requires checked
 
 always
-  I1  for every loan in loans: count of LoanStarted(loan) at most 1
+  I1  for every loan in loans: (count of LoanStarted(loan)) at most 1
       requires checked
 
 within

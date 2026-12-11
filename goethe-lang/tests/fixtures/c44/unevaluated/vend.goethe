@@ -1,6 +1,7 @@
 feature Vend                                  uses Wallet  grammar: 2
 -- C-44 의 시험 자료(평가 반복 4바퀴의 오류 3): tests/fixtures/c42/yesno/vend.goethe 끝에 원본 모형에서 어긋나는 예시
--- E2(없는 인스턴스 m9 를 읽음) 를 더했다. questions 는 변이를 만들기 전에 check 의 충돌로 끝난다
+-- E2(없는 인스턴스 m9 를 읽음) 를 더했다. questions 는 변이를 만들기 전에 check 의 충돌로 끝난다. 1단계의 사부터는
+-- 읽을 때의 오류(example-expect, 결정 213)라 변이를 만들기 전에 끝난다
 unapproved
 
 assumes

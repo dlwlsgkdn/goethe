@@ -1,5 +1,5 @@
 {
-  "format": 3,
+  "format": 4,
   "command": "check",
   "exit": 2,
   "summary": {
@@ -19,7 +19,7 @@
       "location": {
         "file": "commerce.goethe",
         "role": "vocabulary",
-        "line": 60,
+        "line": 63,
         "section": null,
         "row": null,
         "statement": null
@@ -55,7 +55,7 @@
       "location": {
         "file": "commerce.goethe",
         "role": "vocabulary",
-        "line": 60,
+        "line": 63,
         "section": null,
         "row": null,
         "statement": null

@@ -1,11 +1,11 @@
-{"t": 0, "dir": "in", "event": "Submit", "basket": "b2"}
-{"t": 0, "dir": "out", "event": "ItemHeld", "basket": "b2", "item": "rice", "quantity": 1}
-{"t": 0, "dir": "out", "event": "PickupNotice", "basket": "b2"}
-{"t": 3600, "dir": "in", "event": "Collect", "basket": "b2"}
-{"t": 3600, "dir": "out", "event": "ItemFreed", "basket": "b2", "item": "rice", "quantity": 1}
-{"t": 3600, "dir": "out", "event": "ItemGiven", "basket": "b2", "item": "rice", "quantity": 1}
-{"t": 4000, "dir": "in", "event": "Submit", "basket": "b3"}
-{"t": 4000, "dir": "out", "event": "ItemHeld", "basket": "b3", "item": "beans", "quantity": 1}
-{"t": 4000, "dir": "out", "event": "PickupNotice", "basket": "b3"}
-{"t": 176800, "dir": "in", "event": "PickupExpired", "basket": "b3"}
-{"t": 176800, "dir": "out", "event": "ItemFreed", "basket": "b3", "item": "beans", "quantity": 1}
+{"v": 2, "seq": 0, "t": 0, "dir": "in", "event": "Submit", "args": {"basket": "b2"}}
+{"v": 2, "seq": 1, "t": 0, "dir": "out", "event": "ItemHeld", "args": {"basket": "b2", "line": {"item": "rice", "quantity": 1}}}
+{"v": 2, "seq": 2, "t": 0, "dir": "out", "event": "PickupNotice", "args": {"basket": "b2"}}
+{"v": 2, "seq": 3, "t": 3600, "dir": "in", "event": "Collect", "args": {"basket": "b2"}}
+{"v": 2, "seq": 4, "t": 3600, "dir": "out", "event": "ItemFreed", "args": {"basket": "b2", "line": {"item": "rice", "quantity": 1}}}
+{"v": 2, "seq": 5, "t": 3600, "dir": "out", "event": "ItemGiven", "args": {"basket": "b2", "line": {"item": "rice", "quantity": 1}}}
+{"v": 2, "seq": 6, "t": 4000, "dir": "in", "event": "Submit", "args": {"basket": "b3"}}
+{"v": 2, "seq": 7, "t": 4000, "dir": "out", "event": "ItemHeld", "args": {"basket": "b3", "line": {"item": "beans", "quantity": 1}}}
+{"v": 2, "seq": 8, "t": 4000, "dir": "out", "event": "PickupNotice", "args": {"basket": "b3"}}
+{"v": 2, "seq": 9, "t": 176800, "dir": "in", "event": "PickupExpired", "args": {"basket": "b3"}}
+{"v": 2, "seq": 10, "t": 176800, "dir": "out", "event": "ItemFreed", "args": {"basket": "b3", "line": {"item": "beans", "quantity": 1}}}

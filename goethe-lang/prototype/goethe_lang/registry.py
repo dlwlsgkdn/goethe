@@ -341,6 +341,12 @@ entry("example-trace", "error", "오류", "{id}: trace 의 {item} 을(를) 읽�
              # 1단계의 사(5-1): 예전에는 lint 의 주의(example-unknown-event)였고 그 걸음은 아무 일도 일으키지 않았다
              "unreceived": "사건 {event} 은(는) 이 기능의 observes 의 received 에 없습니다. trace 에는 이 기능이 받는 "
                            "사건만 적습니다"})
+# 1단계의 사(6-1의 (가), 결정 213): 새 꼴의 예시의 expect 가 읽지 못하는 이름. 예전에는 그 예시의 충돌(example-conflict)이었다
+entry("example-expect", "error", "오류", "{id}: expect 의 {name} 을(를) 읽지 못했습니다. {reason}", "form", "syntax",
+      parts={"unknown": "{name} 은(는) 범위 파일의 인스턴스 이름도, 열거 값도, yes 나 no 도 아닙니다. expect 에서는 범위 "
+                        "파일의 인스턴스 이름을 그대로 씁니다",
+             "field": "{name} 은(는) 표의 대상 {subject} 의 인스턴스가 아니라 {entity} 의 인스턴스라서 .필드를 바로 붙이지 "
+                      "못합니다. {lookup} of {name} 로 찾아 정의의 인자로 넘기거나 for some 으로 고릅니다"})
 entry("policy-unsupported", "error", "오류",
       "policy 결정표는 아직 지원하지 않습니다. 지금은 none 이라고만 적을 수 있습니다.", "policy", "syntax")
 entry("expr-syntax", "error", "오류", "식을 해석하지 못했습니다 ({reason}): {text!r}, 토큰 {pos}", "expr", "syntax",
@@ -748,6 +754,10 @@ entry("row-name", "error", "오류", "{place}: {reason}", "names", "syntax",
                        "사건이 여럿이면 모든 사건이 싣는 값만 씁니다(결정 113)",
              "shadow": "for every 의 변수 {name} 은(는) 이 행에서 이미 묶인 이름(대상이나 받은 사건의 값)입니다. 다른 이름을 "
                        "씁니다"})
+# 1단계의 사(6-2의 (가), 결정 214): 새 꼴의 lifecycle 표의 next 칸의 모르는 상태. 예전에는 lint 의 주의였다
+entry("next-unknown-state", "error", "오류",
+      "lifecycle #{rid}: next 칸의 {state} 은(는) 어휘에 없는 상태입니다. next 칸에는 {field} 의 상태({states}) 가운데 "
+      "하나를 씁니다", "references", "syntax")
 
 
 # ───────────────────────── 구역: lint (조용히 받던 입력의 경고, G9와 발견 13) ─────────────────────────
@@ -762,7 +772,6 @@ entry("count-over-cap", "warning", "주의",
 entry("listed-twice", "warning", "주의", "{where} 에 {name} 을(를) 두 번 적었습니다. 한 번만 적습니다", "silent",
       parts={"received": "observes 의 received", "resting": "lifecycle 머리줄의 resting:"})
 entry("duplicate-row-id", "warning", "주의", "lifecycle 의 행 번호 #{rid} 이(가) 여러 행에 쓰였습니다", "silent")
-entry("next-unknown-state", "warning", "주의", "lifecycle #{rid}: next 칸의 {state} 은(는) 어휘에 없는 상태입니다", "silent")
 entry("comment-in-text", "warning", "주의",
       "-- 앞에 빈칸이 없어 낱말 중간부터 주석으로 잘렸습니다: {text!r}", "silent")   # 파일과 줄은 자리(location)에 있다
 entry("requires-unknown-kind", "warning", "주의",

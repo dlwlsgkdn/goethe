@@ -30,7 +30,7 @@ Goethe가 뜻을 정해 둔 낱말을 자리마다 모았습니다. 검사기는
 | `received`, `emitted`, `state`, `timer` | `observes`의 줄 | 5장, 8장 |
 | `resting:` | 머물러도 되는 상태 | 8장 |
 | `#` | 생애 주기 표의 머리 행 | 5장 |
-| `always` | 조건 없는 `when` 칸 | 5장 |
+| `any` | 조건 없는 `when` 칸 | 5장 |
 | `nothing`, `per line` | `emits` 칸 | 5장 |
 | `ignored`, `impossible since`, `handled by` | 네 칸 행의 끝 | 5장 |
 | `within`, `of`, `seconds`, `minutes`, `hours`, `days`, `weeks` | 기한 문장과 그 단위. 단위는 수가 1이어도 복수입니다 | 8장 |

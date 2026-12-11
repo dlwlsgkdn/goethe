@@ -20,16 +20,16 @@ Goethe에서 기능은 엔티티 하나의 생애를 다룹니다. 나눔 창고
 이것을 적으려면 어휘가 자라야 합니다. 상태 둘, 선반의 `given` 필드, 받는 사건 둘, 효과가 있는 사건 둘을 더하고, `line_fits`가 내준 물건도 세게 고칩니다. 바뀐 어휘 전체입니다.
 
 ```
-vocabulary Pantry                          owner: human
+vocabulary Pantry                          owner: human  grammar: 2
 
-type Count is integer, at least 0
+type Count is integer, between 0 and 9 inclusive
 
 -- 선반. 품목마다 하나다.
 entity Shelf
   item      : Item
   on_hand   : Count
-  set_aside : Count
-  given     : Count
+  set_aside : Count (changes)
+  given     : Count (changes)
 
 -- 꾸러미의 한 줄. 품목 하나와 그 수다.
 entity Line
@@ -43,11 +43,19 @@ entity Basket
 
 -- 이 줄을 이 선반에서 더 떼어 둘 수 있다.
 define line_fits(shelf, line) : yes or no
-  is shelf.set_aside + shelf.given + line.quantity at most shelf.on_hand
+  is (shelf.set_aside + shelf.given + line.quantity) at most shelf.on_hand
 
 -- 이 꾸러미의 모든 줄을 떼어 둘 수 있다.
 define fits(basket) : yes or no
-  is for every line in basket.lines: line_fits(shelf of line.item, line)
+  is for every line in basket.lines: line_fits(shelf: shelf of line.item, line: line)
+
+-- 꾸러미의 줄마다 그 선반에 줄의 수만큼 떼어 둔 것이 남아 있다. 내주거나 물릴 때 떼어 둔 수를 줄이는 근거다(결정 169).
+define line_held(shelf, line) : yes or no
+  is shelf.set_aside at least line.quantity
+
+-- 이 꾸러미의 모든 줄이 떼어 둔 채 남아 있다.
+define all_lines_held(basket) : yes or no
+  is for every line in basket.lines: line_held(shelf: shelf of line.item, line: line)
 
 -- 받는 사건
 event Submit(basket)
@@ -75,7 +83,7 @@ event ItemGiven(basket, line)
 이 생애를 적은 기능 파일입니다.
 
 ```
-feature ShareBasket                              uses Pantry
+feature ShareBasket                              uses Pantry  grammar: 2
 unapproved
 
 assumes
@@ -87,17 +95,17 @@ observes
   state    : Basket.state, Shelf.set_aside, Shelf.given
 
 lifecycle Basket.state                    resting: Draft, Ready, Collected, Cancelled
-  | #  | in        | on             | when             | next      | emits                                  |
-  | 1  | Draft     | Submit         | fits(basket)     | Ready     | ItemHeld per line, PickupNotice        |
-  | 2  | Draft     | Submit         | not fits(basket) | Draft     | Refused                                |
-  | 3  | Draft     | Cancel         | always           | Cancelled | nothing                                |
-  | 4  | Draft     | Collect        | always           | Draft     | Refused                                |
-  | 5  | Ready     | Collect        | always           | Collected | ItemFreed per line, ItemGiven per line |
-  | 6  | Ready     | Cancel         | always           | Cancelled | ItemFreed per line                     |
+  | #  | in        | on             | when                           | next      | does    | emits                                                                                                        |
+  | 1  | Draft     | Submit         | fits(basket: basket)           | Ready     | nothing | for every line in basket.lines: ItemHeld(line: line), PickupNotice()                                         |
+  | 2  | Draft     | Submit         | not fits(basket: basket)       | Draft     | nothing | Refused()                                                                                                    |
+  | 3  | Draft     | Cancel         | any                            | Cancelled | nothing | nothing                                                                                                      |
+  | 4  | Draft     | Collect        | any                            | Draft     | nothing | Refused()                                                                                                    |
+  | 5  | Ready     | Collect        | all_lines_held(basket: basket) | Collected | nothing | for every line in basket.lines: ItemFreed(line: line), for every line in basket.lines: ItemGiven(line: line) |
+  | 6  | Ready     | Cancel         | all_lines_held(basket: basket) | Cancelled | nothing | for every line in basket.lines: ItemFreed(line: line)                                                        |
   | 7  | Ready     | Submit         | ignored |
   | 8  | Collected | Submit, Cancel | ignored |
-  | 9  | Collected | Collect        | always           | Collected | Refused                                |
-  | 10 | Cancelled | Collect        | always           | Cancelled | Refused                                |
+  | 9  | Collected | Collect        | any                            | Collected | nothing | Refused()                                                                                                    |
+  | 10 | Cancelled | Collect        | any                            | Cancelled | nothing | Refused()                                                                                                    |
   | 11 | Cancelled | Submit, Cancel | ignored |
   requires checked
 
@@ -128,11 +136,11 @@ $ python3 $GOETHE check share_basket.goethe
   통과  상태 4 × 수신 사건 3 = 12칸이 모두 채워져 있습니다
 [3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
   #1  Submit(b1)
-       ⇒ b1: Draft → Ready, emits ItemHeld(b1, beans, 1), ItemHeld(b1, rice, 2), PickupNotice(b1)  (lifecycle #1)
+       ⇒ b1: Draft → Ready, rice.set_aside 0 → 2, beans.set_aside 0 → 1, emits ItemHeld(b1, beans, 1), ItemHeld(b1, rice, 2), PickupNotice(b1)  (lifecycle #1)
   #2  Submit(b1) → Submit(b2)
        ⇒ b2: Draft → Draft, emits Refused(b2)  (lifecycle #2)
   #5  Submit(b1) → Collect(b1)
-       ⇒ b1: Ready → Collected, emits ItemFreed(b1, beans, 1), ItemFreed(b1, rice, 2), ItemGiven(b1, beans, 1), ItemGiven(b1, rice, 2)  (lifecycle #5)
+       ⇒ b1: Ready → Collected, rice.set_aside 2 → 0, beans.set_aside 1 → 0, rice.given 0 → 2, beans.given 0 → 1, emits ItemFreed(b1, beans, 1), ItemFreed(b1, rice, 2), ItemGiven(b1, beans, 1), ItemGiven(b1, rice, 2)  (lifecycle #5)
 결과: 통과. 'checked up to pantry_small' 증거를 장부에 기록했습니다.
 ```
 
@@ -170,7 +178,7 @@ $ python3 $GOETHE check share_basket.goethe
 칸의 수가 맞지 않으면 읽지 못합니다.
 
 ```
-  | 10 | Cancelled | Collect        | always           | Cancelled |
+  | 10 | Cancelled | Collect        | any                            | Cancelled |
 ```
 
 검사: 읽지 못합니다(종료 코드 2). `lifecycle #10: 칸 수가 맞지 않습니다 (5)`
@@ -231,14 +239,14 @@ I1이라는 문장이 없다는 오류와, 실제로 그 칸에 이를 수 있�
 
 ## 8. when의 짝
 
-`when` 칸은 그 행이 쓰이는 조건입니다. 조건 없이 늘 쓰이는 행에는 `always`라고 적습니다. 빈칸으로 두지 않습니다.
+`when` 칸은 그 행이 쓰이는 조건입니다. 조건 없이 늘 쓰이는 행에는 `any`라고 적습니다. 빈칸으로 두지 않습니다.
 
-한 칸의 결과가 조건에 따라 갈리면 그 칸을 여섯 칸 행 둘로 나눕니다. 이때 두 조건은 어떤 조건 `G`와 그 부정 `not G`의 짝이어야 합니다. 행 1과 2가 그렇습니다. `fits(basket)`이면 행 1, `not fits(basket)`이면 행 2입니다. `not`은 조건을 뒤집습니다(6장). 짝이면 두 조건 가운데 정확히 하나만 참이라는 것을 글만 보고 알 수 있습니다.
+한 칸의 결과가 조건에 따라 갈리면 그 칸을 여섯 칸 행 둘로 나눕니다. 이때 두 조건은 어떤 조건 `G`와 그 부정 `not G`의 짝이어야 합니다. 행 1과 2가 그렇습니다. `fits(basket: basket)`이면 행 1, `not fits(basket: basket)`이면 행 2입니다. `not`은 조건을 뒤집습니다(6장). 짝이면 두 조건 가운데 정확히 하나만 참이라는 것을 글만 보고 알 수 있습니다.
 
-검사기는 이것을 글의 꼴로 확인합니다. 한쪽이 `always`이면 짝이 아닙니다.
+검사기는 이것을 글의 꼴로 확인합니다. 한쪽이 `any`이면 짝이 아닙니다.
 
 ```
-  | 2  | Draft     | Submit         | always           | Draft     | Refused                                |
+  | 2  | Draft     | Submit         | any                            | Draft     | nothing | Refused()                                                                                                    |
 ```
 
 검사: 실패합니다(종료 코드 1). `조건 확인 필요: Draft × Submit 의 조건들이 서로 배타적이고 전체를 덮는지 구문만으로는 알 수 없습니다`
@@ -248,7 +256,7 @@ I1이라는 문장이 없다는 오류와, 실제로 그 칸에 이를 수 있�
 뜻으로는 짝이어도 글의 꼴이 `G`와 `not G`가 아니면 받지 않습니다.
 
 ```
-  | 1  | Draft     | Submit         | fits(basket) and 1 at least 1 | Ready     | ItemHeld per line, PickupNotice        |
+  | 1  | Draft     | Submit         | fits(basket: basket) and (1 at least 1) | Ready     | nothing | for every line in basket.lines: ItemHeld(line: line), PickupNotice()                                         |
 ```
 
 검사: 실패합니다(종료 코드 1). `조건 확인 필요: Draft × Submit 의 조건들이 서로 배타적이고 전체를 덮는지 구문만으로는 알 수 없습니다`
@@ -266,26 +274,26 @@ I1이라는 문장이 없다는 오류와, 실제로 그 칸에 이를 수 있�
 `per line`을 빼면 사건에 줄이 따라가지 않으므로, 효과가 줄을 찾지 못합니다.
 
 ```
-  | 1  | Draft     | Submit         | fits(basket)     | Ready     | ItemHeld, PickupNotice                 |
+  | 1  | Draft     | Submit         | fits(basket: basket)           | Ready     | nothing | ItemHeld(line: line), PickupNotice()                                                                         |
 ```
 
-검사: 읽지 못합니다(종료 코드 2). `알 수 없는 이름: line`
+검사: 읽지 못합니다(종료 코드 2). `lifecycle #1: 이름 line 은(는) 이 행에서 묶이지 않습니다`
 
 `observes`의 `emitted`에 없는 사건을 내보내면 오류입니다.
 
 ```
-  | 3  | Draft     | Cancel         | always           | Cancelled | Thanks                                 |
+  | 3  | Draft     | Cancel         | any                            | Cancelled | nothing | Thanks()                                                                                                     |
 ```
 
 검사: 실패합니다(종료 코드 1). `lifecycle #3: observes 에 없는 송신 사건 Thanks`
 
-`next` 칸에 어휘에 없는 상태를 적으면 검사기는 `주의`를 내고, 그 상태에서 받는 사건마다 빈칸이 생겨 실패합니다.
+`next` 칸에 어휘에 없는 상태를 적으면 읽을 때의 오류입니다.
 
 ```
-  | 1  | Draft     | Submit         | fits(basket)     | Redy      | ItemHeld per line, PickupNotice        |
+  | 1  | Draft     | Submit         | fits(basket: basket)           | Redy      | nothing | for every line in basket.lines: ItemHeld(line: line), PickupNotice()                                         |
 ```
 
-검사: 실패합니다(종료 코드 1). `lifecycle #1: next 칸의 Redy 은(는) 어휘에 없는 상태입니다`
+검사: 읽지 못합니다(종료 코드 2). `lifecycle #1: next 칸의 Redy 은(는) 어휘에 없는 상태입니다. next 칸에는 Basket.state 의 상태(Draft, Ready, Collected, Cancelled) 가운데 하나를 씁니다`
 
 ## 10. 공허함
 
@@ -304,10 +312,10 @@ I1이라는 문장이 없다는 오류와, 실제로 그 칸에 이를 수 있�
 
 ## 11. 표가 아직 지키지 못하는 것
 
-표가 닫혀 있다고 진술이 옳은 것은 아닙니다. 행 6에서 `ItemFreed per line`을 지워 봅니다. 물린 꾸러미의 물건이 선반에 떼어진 채 남는, 분명히 틀린 진술입니다.
+표가 닫혀 있다고 진술이 옳은 것은 아닙니다. 행 6에서 `ItemFreed`를 내보내는 것을 지워 봅니다. 물린 꾸러미의 물건이 선반에 떼어진 채 남는, 분명히 틀린 진술입니다.
 
 ```
-  | 6  | Ready     | Cancel         | always           | Cancelled | nothing                                |
+  | 6  | Ready     | Cancel         | all_lines_held(basket: basket) | Cancelled | nothing | nothing                                                                                                      |
 ```
 
 검사: 통과합니다(종료 코드 0).
@@ -323,7 +331,7 @@ I1이라는 문장이 없다는 오류와, 실제로 그 칸에 이를 수 있�
 | 여섯 칸 행 | 번호, `in`, `on`, `when`, `next`, `emits` | `next`가 `in`과 같아도 됩니다 |
 | 네 칸 행 | 번호, `in`, `on`, 끝 | 끝은 `ignored`, `impossible since <문장>, …`, `handled by <기능>` 가운데 하나입니다 |
 | `in`, `on` | `<상태>, …`, `<사건>, …` | 상태와 받는 사건의 모든 칸에 행이 있어야 합니다 |
-| `when` | `always` 또는 조건 | 한 칸에 행이 둘이면 조건은 `G`와 `not G`의 짝입니다. 셋 이상은 안 됩니다 |
+| `when` | `any` 또는 조건 | 한 칸에 행이 둘이면 조건은 `G`와 `not G`의 짝입니다. 셋 이상은 안 됩니다 |
 | `emits` | `nothing`, `<사건>`, `<사건> per line`을 쉼표로 | 사건은 `observes`의 `emitted`에 있어야 합니다 |
 | 증거 | `requires <증거>, …` | 표 아래 한 줄입니다(12장) |
 
@@ -337,7 +345,7 @@ I1이라는 문장이 없다는 오류와, 실제로 그 칸에 이를 수 있�
 
 - 생애 주기 표는 상태와 받는 사건의 모든 칸에 결과를 적습니다(닫힘). 빈칸과 겹침은 오류입니다.
 - 행은 다음 상태와 내보낼 사건, `ignored`, `impossible since …`, `handled by …`의 넷 가운데 하나로 끝납니다.
-- 한 칸을 조건으로 나눌 때는 `G`와 `not G`의 짝 둘로 나눕니다. 조건이 없으면 `always`입니다.
+- 한 칸을 조건으로 나눌 때는 `G`와 `not G`의 짝 둘로 나눕니다. 조건이 없으면 `any`입니다.
 - `per line`은 목록의 항목마다 사건을 하나씩 내보냅니다.
 - 행마다 그 행이 쓰이는 사건열이 범위 안에 있어야 합니다(공허함).
 - 이 장의 파일은 `examples/ch05/`에 있습니다.

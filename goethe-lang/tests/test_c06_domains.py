@@ -147,7 +147,8 @@ class BookingTest(Domain):
     def test_capacity_is_read_from_the_world(self):
         # 방 R2 의 정원을 넉넉히 하면 r3 도 잡히므로, 정원에 막히는 경우를 가리키는 행 #2 가 r3 에서는 쓰이지 않는다.
         # 같은 방 같은 시간의 r2 가 여전히 #2 를 쓰므로 check 는 통과하고, 도달하는 상태가 달라진다.
-        self.edit("small.world", "room R2: capacity 8", "room R2: capacity 12")
+        # 1단계의 사: 새 꼴의 Count 는 0~10 이라(소유자의 확정 전 값) 정원을 12 가 아니라 10 으로 넉넉히 한다
+        self.edit("small.world", "room R2: capacity 8", "room R2: capacity 10")
         code, out = self.run_goethe("check reserve_room.goethe")
         self.assertEqual(code, 0, out)
         self.assertNotIn("도달 가능한 상태 4352개", out)
@@ -327,11 +328,12 @@ class BookingEffectTest(Domain):
 
     def setUp(self):
         super().setUp()
-        # 방을 가리키는 필드를 거쳐 방의 수 필드를 바꾸는 효과
+        # 방을 가리키는 필드를 거쳐 방의 수 필드를 바꾸는 효과. 1단계의 사: 새 꼴은 효과가 바꾸는 필드에 (changes)를 적고
+        # (결정 135), 효과 대상은 <엔티티> of 로 찾는다
         self.edit("booking.goethe", "entity Room\n  capacity : Count\n",
-                  "entity Room\n  capacity : Count\n  held     : Count\n")
+                  "entity Room\n  capacity : Count\n  held     : Count (changes)\n")
         self.write("booking.goethe", open(os.path.join(self.dir, "booking.goethe"), encoding="utf-8").read()
-                   + "\nevent HoldPlaced(reservation)\n  effect: reservation.room held increases by 1\n")
+                   + "\nevent HoldPlaced(reservation)\n  effect: room of reservation.room held increases by 1\n")
         self.edit("reserve_room.goethe", "      requires checked\n\nwithin",
                   "      requires checked\n  I5  for every room in rooms: room.held at most 2\n"
                   "      requires checked\n\nwithin")

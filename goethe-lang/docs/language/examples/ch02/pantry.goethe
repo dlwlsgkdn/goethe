@@ -1,12 +1,12 @@
-vocabulary Pantry                          owner: human
+vocabulary Pantry                          owner: human  grammar: 2
 
-type Count is integer, at least 0
+type Count is integer, between 0 and 9 inclusive
 
 -- 선반. 품목마다 하나다.
 entity Shelf
   item      : Item
   on_hand   : Count
-  set_aside : Count
+  set_aside : Count (changes)
 
 -- 꾸러미의 한 줄. 품목 하나와 그 수다.
 entity Line
@@ -20,11 +20,11 @@ entity Basket
 
 -- 이 줄을 이 선반에서 더 떼어 둘 수 있다.
 define line_fits(shelf, line) : yes or no
-  is shelf.set_aside + line.quantity at most shelf.on_hand
+  is (shelf.set_aside + line.quantity) at most shelf.on_hand
 
 -- 이 꾸러미의 모든 줄을 떼어 둘 수 있다.
 define fits(basket) : yes or no
-  is for every line in basket.lines: line_fits(shelf of line.item, line)
+  is for every line in basket.lines: line_fits(shelf: shelf of line.item, line: line)
 
 -- 받는 사건
 event Submit(basket)

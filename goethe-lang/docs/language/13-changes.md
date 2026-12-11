@@ -9,7 +9,7 @@
 승인은 두 곳에 남습니다. 하나는 기능 파일의 둘째 줄입니다.
 
 ```
-feature ShareBasket                              uses Pantry
+feature ShareBasket                              uses Pantry  grammar: 2
 approved: human, 8 questions
 ```
 
@@ -35,7 +35,7 @@ $ python3 $GOETHE test share_basket.goethe --impl basket_service.py
 $ python3 $GOETHE monitor share_basket.goethe log_ok.jsonl
 결과: 통과. 'monitored' 증거를 장부에 기록했습니다.
 $ python3 $GOETHE audit share_basket.goethe
-감사 보고: ShareBasket   진술 해시 05e6ca4fda6e   approved: human, 8 questions
+감사 보고: ShareBasket   진술 해시 69faf8070bc8   approved: human, 8 questions
 결과: 통과. 문장 9개 가운데 8개가 요구한 증거를 갖췄고, 1개(A2)는 증거 없이 신뢰합니다.
 ```
 
@@ -52,7 +52,7 @@ cp share_basket.goethe before.goethe
 기한을 바꾸고, 승인 줄을 `unapproved`로 되돌립니다. 승인은 고치기 전의 진술에 대한 것이기 때문입니다(4장 1절).
 
 ```
-feature ShareBasket                              uses Pantry
+feature ShareBasket                              uses Pantry  grammar: 2
 unapproved
 ```
 
@@ -100,7 +100,7 @@ $ python3 $GOETHE audit share_basket.goethe
 I1의 `requires`에서 `tested`를 빼 봅니다.
 
 ```
-  I1  for every shelf in shelfs: shelf.set_aside + shelf.given at most shelf.on_hand
+  I1  for every shelf in shelfs: (shelf.set_aside + shelf.given) at most shelf.on_hand
       given Restock.I1
       requires checked
 ```
@@ -117,7 +117,7 @@ $ python3 $GOETHE diff before.goethe share_basket.goethe
 불변식 하나를 지워 봅니다.
 
 ```
-  I4  for every basket in baskets: count of PickupNotice(basket) at most 1
+  I4  for every basket in baskets: (count of PickupNotice(basket)) at most 1
       requires checked
 ```
 
@@ -127,7 +127,7 @@ $ python3 $GOETHE diff before.goethe share_basket.goethe
 
 ```
 $ python3 $GOETHE diff before.goethe share_basket.goethe
-  약화  I5 이(가) 삭제되었습니다: for every basket in baskets in Draft: count of PickupNotice(basket) equals 0
+  약화  I5 이(가) 삭제되었습니다: for every basket in baskets in Draft: (count of PickupNotice(basket)) equals 0
 판정: 보증이 약해졌습니다 (I5) (사람의 재승인이 필요합니다)
 ```
 
@@ -138,7 +138,7 @@ $ python3 $GOETHE diff before.goethe share_basket.goethe
 물린 꾸러미를 받으러 오면 거절하면서 경보도 내도록 행 10을 바꿉니다.
 
 ```
-  | 10 | Cancelled | Collect                       | always           | Cancelled | Refused, Alarm                         |
+  | 10 | Cancelled | Collect                       | any                            | Cancelled | nothing | Refused(), Alarm()                                                                                           |
 ```
 
 검사: 통과합니다(종료 코드 0).
@@ -158,12 +158,12 @@ $ python3 $GOETHE diff before.goethe share_basket.goethe
   | 10 | Cancelled | Collect                       | ignored |
 ```
 
-검사: 실패합니다(종료 코드 1). `충돌  E3  Submit(b1) → Cancel(b1) → Collect(b1)  ⇒  count of Refused(b1) equals 1`
+검사: 실패합니다(종료 코드 1). `충돌  E3  Submit(b1) → Cancel(b1) → Collect(b1)  ⇒  (count of Refused(b1)) equals 1`
 
 ```
 $ python3 $GOETHE diff before.goethe share_basket.goethe
 사람이 이전에 답한 예시와의 충돌
-  충돌  E3  Submit(b1) → Cancel(b1) → Collect(b1)  ⇒  count of Refused(b1) equals 1
+  충돌  E3  Submit(b1) → Cancel(b1) → Collect(b1)  ⇒  (count of Refused(b1)) equals 1
 판정: 동작 또는 보증이 달라졌습니다 (사람의 재승인이 필요합니다)
 ```
 
@@ -181,7 +181,7 @@ $ python3 $GOETHE diff before.goethe share_basket.goethe
 $ python3 $GOETHE check share_basket.goethe
 결과: 통과. 'checked up to pantry_small' 증거를 장부에 기록했습니다.
 $ python3 $GOETHE audit share_basket.goethe
-  오류  승인 뒤에 진술, 어휘, 범위 가운데 하나가 바뀌었습니다 (기록 share_basket.approval 의 해시 2d2530498fba, 지금 028a869e7b8e)
+  오류  승인 뒤에 진술, 어휘, 범위 가운데 하나가 바뀌었습니다 (기록 share_basket.approval 의 해시 2d2530498fba, 지금 b8dcba9f0217)
 결과: 실패. 요구 증거 미달 6건. 승인 뒤에 진술이 바뀌었습니다.
 ```
 

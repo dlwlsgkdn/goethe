@@ -1,4 +1,4 @@
-feature ShareBasket                              uses Pantry
+feature ShareBasket                              uses Pantry  grammar: 2
 unapproved
 
 assumes
@@ -10,8 +10,8 @@ observes
   state    : Basket.state
 
 lifecycle Basket.state                    resting: Draft, Ready
-  | # | in    | on     | when   | next  | emits        |
-  | 1 | Draft | Submit | always | Ready | PickupNotice |
+  | # | in    | on     | when | next  | does    | emits          |
+  | 1 | Draft | Submit | any  | Ready | nothing | PickupNotice() |
   | 2 | Ready | Submit | ignored |
   requires checked
 

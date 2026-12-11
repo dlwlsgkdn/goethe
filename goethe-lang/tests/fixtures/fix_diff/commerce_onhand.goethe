@@ -1,13 +1,13 @@
-vocabulary Commerce                          owner: human
+vocabulary Commerce                          owner: human  grammar: 2
 
-type Money is decimal KRW, at least 0, step 1
-type Count is integer, at least 0
+type Money is integer KRW, between 0 and 1000000 inclusive, step 1
+type Count is integer, between 0 and 9 inclusive
 
 -- 재고. SKU마다 하나.
 entity Stock
   sku          : Sku
   onhand      : Count
-  reserved     : Count
+  reserved     : Count (changes)
   max_per_line : Count
 
 -- 장바구니, 주문서, 주문이 함께 쓰는 줄.
@@ -17,42 +17,45 @@ entity Line
 
 -- 장바구니
 entity Cart
-  lines : list of Line, unique by sku
+  lines : list of Line
   state : one of Active, Frozen, Ordered
 
 -- 주문서. 한 장바구니에 열린 주문서가 여럿일 수 있다.
 entity Checkout
   cart  : Cart
-  lines : list of Line, at least 1 item, unique by sku
+  lines : list of Line
   state : one of Open, Ordered, Expired
 
 -- 주문
 entity Order
   checkout : Checkout
-  lines    : list of Line, at least 1 item, unique by sku
+  lines    : list of Line
   state    : one of Draft, AwaitingPayment, Paid, Cancelled
 
 define available(stock) : Count
-  is stock.onhand - stock.reserved
-  since PlaceOrder.I1          -- 뺄셈 결과가 음수가 아니라는 근거
+  is (stock.onhand - stock.reserved) since PlaceOrder.I1          -- 뺄셈 결과가 음수가 아니라는 근거
 
 define line_fits(stock, line) : yes or no
-  is available(stock) at least line.quantity
+  is available(stock: stock) at least line.quantity
 
 define line_within_limit(stock, line) : yes or no
   is line.quantity at most stock.max_per_line
 
-define all_lines_fit(holder) : yes or no
-  is for every line in holder.lines: line_fits(stock of line.sku, line)
+define all_lines_fit(order) : yes or no
+  is for every line in order.lines: line_fits(stock: stock of line.sku, line: line)
 
-define all_lines_within_limit(holder) : yes or no
-  is for every line in holder.lines: line_within_limit(stock of line.sku, line)
+define all_lines_within_limit(order) : yes or no
+  is for every line in order.lines: line_within_limit(stock: stock of line.sku, line: line)
 
-define submittable(holder) : yes or no
-  is all_lines_fit(holder) and all_lines_within_limit(holder)
+define submittable(order) : yes or no
+  is all_lines_fit(order: order) and all_lines_within_limit(order: order)
 
-define orders_of(checkout) : Count
-  is sum of 1 for o in orders where o.checkout equals checkout.id
+-- 주문의 줄마다 그 재고에 줄의 수량만큼 예약이 남아 있다. 결제를 기다리는 주문을 취소할 때 예약을 푸는 근거다(결정 169).
+define line_reserved(stock, line) : yes or no
+  is stock.reserved at least line.quantity
+
+define all_lines_reserved(order) : yes or no
+  is for every line in order.lines: line_reserved(stock: stock of line.sku, line: line)
 
 -- 사건이 관찰 가능한 상태에 주는 효과. 설계안에는 없던 선언으로, 실행하려면 필요했다.
 event StockReserved(order, line)
@@ -89,5 +92,12 @@ event RefundCancelRequested(refund)
 event Alert(refund)
 
 -- 가정이나 타이머가 깨졌을 때 기능의 if broken 이 내는 경보. Alert 와 따로 센다.
--- 인자는 그 기능의 생애 주기의 대상이다(주문 접수는 주문, 환불은 환불 자리).
-event AssumptionAlert(subject)
+-- 인자는 그 기능의 생애 주기의 대상이다. 주문 접수는 주문의 AssumptionAlert, 환불은 환불 자리의 RefundAssumptionAlert 를 낸다.
+event AssumptionAlert(order)
+event RefundAssumptionAlert(refund)
+
+-- 기능이 받는 사건의 선언. 옛 꼴은 선언 없이 받았고 새 꼴은 모두 선언한다(결정 190). 이전 도구가 더했다.
+event Submit(order)
+event PaymentApproved(order)
+event PaymentDeclined(order)
+event PaymentTimeout(order)

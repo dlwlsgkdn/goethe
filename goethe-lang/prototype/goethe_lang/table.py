@@ -257,6 +257,11 @@ def check_rows(vocab, feat):
         if r.get("form") != 2 or r["kind"] != "transition":
             continue
         where = dict(fat, section=table, row=r["id"], line=r.get("line"))
+        # next 칸의 모르는 상태(오타, 미뤄 둔 same)는 읽을 때의 오류다(결정 214. 6-2의 (가)). 예전에는 lint 의 주의였다.
+        # reactions 표의 next 는 REST 하나다
+        if table != "reactions" and r["next"] not in vocab.states:
+            errors.append(GoetheError("next-unknown-state", where, rid=r["id"], state=r["next"],
+                                      field=f"{subj}.{vocab.state_field}", states=", ".join(vocab.states)))
         common, some = row_values(vocab, r)
         allowed = {var, "yes", "no"} | set(common) | vocab.enums
         told, reads = set(), []

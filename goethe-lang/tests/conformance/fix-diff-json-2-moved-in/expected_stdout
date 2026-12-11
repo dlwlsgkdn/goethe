@@ -1,5 +1,5 @@
 {
-  "format": 3,
+  "format": 4,
   "command": "diff",
   "exit": 0,
   "summary": {
@@ -49,6 +49,7 @@
   "old": "i3_delegated.goethe",
   "new": "i3_no_requires.goethe",
   "behaviour": [],
+  "scope_edges": 0,
   "guarantees": [
     {
       "code": "statement-moved-in",

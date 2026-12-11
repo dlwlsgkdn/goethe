@@ -1,0 +1,2 @@
+# C-37 사: 새 꼴에서 examples 의 expect 가 읽지 못하는 이름(표의 대상이 아닌 인스턴스에 붙인 .필드, 범위에 없는 이름)은 example-expect 오류(6-1의 (가), 결정 213)
+check w/count_expect.goethe --world w/counter.world --json

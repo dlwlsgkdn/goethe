@@ -1,0 +1,21 @@
+작업: C-37 사
+제목: goethe 2 1단계의 사: 전환
+약화: 없음
+상태: C-37 완료
+
+## 모듈: goethe-lang (가운데)
+
+goethe 2 1단계(C-37)의 마지막 단위 "사. 전환"입니다(제안 문서 `docs/proposals/goethe-2-core-grammar.md` 17.2의 "PR 나눔과 차례" 사 행과 할 일 11~13). 검사기는 이제 머리줄에 `grammar: 2`를 단 파일만 읽고, 옛 꼴은 이전 도구 `tools/migrate_stage1.py`만 읽습니다. 저장소의 옛 꼴 파일은 모두 그 도구와 손으로 옮겼습니다. 1단계가 이 PR로 끝나므로 올림은 `가운데`입니다(결정 130, 140).
+
+- 옛 꼴은 오류입니다(결정 140): 머리줄에 `grammar: 2`가 없는 어휘와 기능은 `grammar-form`(종료 코드 2)이고, 글은 이전 도구로 옮기라고 알립니다. 수 타입의 `decimal`도 오류입니다(결정 146). `monitor`는 2판의 로그만 읽고, `v` 키가 없는 옛 꼴의 줄은 `log-syntax`의 `old`입니다.
+- 결정 190의 `check` 쪽: 새 꼴에서 어휘에 선언하지 않은 받는 사건은 읽을 때의 오류 `received-undeclared`입니다.
+- 소유자가 이 단위의 지시에서 정한 것(결정 205~212): 목록 필드의 제약은 불변식으로 옮김(205), 여러 엔티티를 받던 정의는 엔티티마다 나눔(206), 모음이나 `count of`를 읽는 정의는 쓰던 문장에 펼침(207), 2판 로그의 목록 항목 인자는 항목의 필드를 열쇠로 가진 사전(208), playground는 검사 통과에 꼭 필요한 만큼만 고침(209), 범위와 기능의 겹친 이름은 오류이고 `received`와 `resting:`의 겹침은 주의(210), `trace`의 받지 않는 사건은 `example-trace`의 오류(211), 받는 사건의 값의 이름은 `yes`, `no`, 열거 값과 다름(212). 6칸 행과 `always`는 오류이고, 범위의 끝에서만 끊은 탐색은 bound 안에서 닿지 못한 행을 주의로 알립니다(결정 156의 (나)).
+- 평가 반복 6바퀴의 설계 변경 6-1, 6-2에 소유자가 2026-12-11에 답한 것(결정 213, 214): 새 꼴에서 `examples`의 `expect`가 읽지 못하는 이름(범위에 없는 이름, 표의 대상이 아닌 인스턴스에 바로 붙인 `.필드`)은 그 예시의 충돌이 아니라 읽을 때의 오류 `example-expect`(종료 코드 2)이고, 대상이 아닌 인스턴스의 `.필드`에는 `<엔티티> of <인스턴스>`로 찾으라는 글을 붙입니다. `lifecycle` 표의 `next` 칸의 모르는 상태(오타, 미뤄 둔 `same`)는 lint의 주의가 아니라 읽을 때의 오류 `next-unknown-state`(종료 코드 2)입니다. `same`을 들일지는 정하지 않았습니다(결정 106의 1). 치트북 11절의 "오류도 `주의`도 없이 넘기는 것" 표에 옛 꼴의 `expect` 이름 한 줄을 더했습니다.
+- 판별 질문의 남은 변이 연산자(17.2 할 일 13): 반올림의 방향을 한 자리에 하나씩 바꾸는 변이, `larger of`와 `smaller of`를 맞바꾸는 변이, 양을 담는 타입의 `step`(1보다 크지 않으면 1)만큼 늘이고 줄이는 변이를 `does`의 식과 `emits`가 싣는 값, 어휘의 효과의 양에 만듭니다(`questions.py`의 `value_mutants`). 그래서 옮긴 진술의 변이 수와 질문 수가 늘었습니다.
+- 소유자만 돌리는 승인 기록 명령 `tools/write_approval.py`와 그 시험(결정 141). 진술을 옮겨 해시가 바뀐 승인 기록 셋(`prototype/place_order.approval`, `docs/language/examples/ch13/share_basket.approval`, `tests/fixtures/c20_approved.approval`)은 고치지 않았습니다. 소유자가 다시 승인하기 전까지 `audit`는 그 셋을 낡은 승인으로 봅니다.
+- 옮긴 것(17.2 할 일 11): `prototype/`의 주문 접수와 구현, `tests/fixtures/`, `docs/language/examples/`, `docs/proposals/goethe-2-examples/`의 기능·어휘·로그, 적합성 사례의 기대 출력, `demo_output.txt`. 옮긴 진술마다 옮기기 전과 뒤의 의미 `diff`, `check`와 `test`의 통과·실패, 질문 수를 견주었고(PR 본문), 사람이 정할 새 값(타입의 한계, 결정 169의 조건, 불변식 따위)은 소유자의 확정 전 값입니다. 결과 JSON은 판 4입니다(`format` 4).
+- 앞 단위와 평가가 사로 넘긴 것: 범위의 끝에서 끊은 걸음과 변이를 견주는 주의(`scope-edge-compare`), 치트북과 제안 문서의 부록, 감사의 신뢰 목록을 "이 단위가 기대는 것"으로 합침, `log-syntax`의 2판 글, 17.1의 문서(최상위와 `goethe-lang/`의 `README.md` 따위)의 새 꼴.
+- 평가 반복의 오류: 2바퀴의 오류 9("칸"과 "정의"가 메시지에서 여러 뜻으로 쓰임), 3바퀴의 오류 8(`diff`의 출력에 같은 글이 두 줄), 4바퀴의 오류 5(진단의 머리 낱말의 빈 `[]`와 `reactions` 표를 `lifecycle`이라 적음), `explore.py`의 매개변수 없는 정의에서 난 `IndexError`를 문법과 의미를 바꾸지 않고 고쳤습니다.
+- 새 꼴에서 입력으로 닿지 않게 된 진단 코드 다섯(`sub-no-since`, `per-line-list`, `within-unknown-state`, `value-kind`, `not-collection`)은 레지스트리에 두고, "코드마다 JSON 사례" 시험에서 까닭과 함께 뺐습니다(`tests/test_diagnostics.py`의 `OLD_FORM_ONLY`).
+
+닫힌 발견은 평가 반복 2바퀴의 오류 9, 3바퀴의 오류 8, 4바퀴의 오류 5, `explore.py`의 `IndexError`, 6바퀴의 설계 변경 6-1과 6-2입니다. 열린 것은 C-47이 남긴 `tested_impl`의 걸음·길이의 위 한계(W-1)와 장부 쓰기의 진단, 승인 기록이 폴더이거나 `tested_impl.path`를 읽지 못할 때 `audit`의 멈춤, 이전에서 새로 찾은 검사기의 의문(`if broken`의 `emit`을 사건 선언과 견주지 않음, `when` 칸에서 다른 엔티티의 필드를 거쳐 읽는 식이 탐색에서 `unknown-field`로 멈춤)입니다.

@@ -80,7 +80,7 @@ python3 tools/diagnostics_table.py --check   docs/guide-ai.md §8 의 표가 진
 `c03-`으로 시작하는 사례입니다.
 
 - `c03-many-errors`: 해석 오류 넷을 한 번에 보고합니다. 고정 자료 `c03_many_errors.goethe`는 원본에서 네 군데를 바꿨습니다.
-- `c03-lint`: 조용히 받던 입력의 경고(`주의:` 줄) 여섯 가지의 사람용 출력입니다. C-37 사의 새 꼴에서 예시 trace 의 받지 않는 사건(`example-trace`)과 같은 문장 번호(`duplicate-statement-id`)는 오류가 되어 이 자료에서 뺐습니다.
+- `c03-lint`: 조용히 받던 입력의 경고(`주의:` 줄) 다섯 가지의 사람용 출력입니다. C-37 사의 새 꼴에서 예시 trace 의 받지 않는 사건(`example-trace`)과 같은 문장 번호(`duplicate-statement-id`)는 오류가 되어 이 자료에서 뺐고, `next` 칸의 모르는 상태(`next-unknown-state`, 결정 214)도 읽을 때의 오류가 되어 5행의 `next`를 `Paid`로 되돌렸습니다(그 오류는 `c37-switch-json-next-unknown`이 지킵니다). 경고만 남아 종료 코드는 0입니다.
 - `c03-json-*`: `--json` 사례입니다. 진단 레지스트리(`prototype/goethe_lang/registry.py`)의 코드마다 그 코드를 내는 사례가 하나 이상 있습니다. `c03-json-demo-*` 아홉 개는 `run_demo.sh`의 실행을, `c03-json-<c01 사례 이름>`은 같은 이름의 `c01-` 사례를 `--json`으로 돌린 것입니다. 나머지는 코드를 내려고 만든 입력이고, 고정 자료는 `fixtures/c03_*`에 있습니다. 무엇을 바꿨는지는 사례의 `cmd` 첫 줄에 적었습니다.
 - `fixtures/c03-ledger-*/.goethe-evidence.json`은 깨진 장부와 구현이 기록되지 않은 장부입니다. 저장소의 `.gitignore`가 장부 파일을 무시하므로 `git add -f`로 넣었습니다.
 
@@ -221,7 +221,7 @@ C-20 마무리는 이전 평가의 실험을 세 기록으로 다시 돌립니�
 | `c20-f13-diff-resting` | `resting_no_paid.goethe`: `resting`에서 `Paid`를 뺌. `resting`의 "변경", 새 쪽 `check`가 실패해 종료 코드 1 |
 | `c20-f13-json-diff-resting` | 위의 `--json` 판 |
 | `c20-f13-diff-resting-pass` | `resting_awaiting.goethe`: `check`를 통과하는 `resting`의 변경도 "변경"(동치 아님), 종료 코드 0 |
-| `c20-f13-diff-world-hide` | `hide_by_scope.goethe`(`negative_subtraction.goethe`에서 `OrderRejected`를 `emitted`에서 뺌)와 `roomy.world`: 넓힌 새 쪽 범위에서는 `check`를 통과하지만, 범위가 바뀌면 새 진술을 이전 범위에서도 탐색하므로 종료 코드 1 |
+| `c20-f13-diff-world-hide` | `hide_by_scope.goethe`(`negative_subtraction.goethe`에서 `OrderRejected`를 `emitted`에서 뺌. 1단계의 사부터 1행의 조건은 `all_lines_within_limit`이고 뺄셈의 근거로 불변식 `I11`을 둠)와 `roomy.world`: 넓힌 새 쪽 범위에서는 `check`를 통과하지만, 범위가 바뀌면 새 진술을 이전 범위에서도 탐색하므로 종료 코드 1 |
 | `c20-f13-diff-world-pass` | `roomy_b.world`: `check`를 통과하는 범위의 변경도 "변경", 종료 코드 0 |
 | `c20-f13-diff-vocab-pass` | `commerce_step.goethe`: `check`를 통과하는 어휘의 변경도 "변경", 종료 코드 0 |
 | `c20-f13-diff-vocab-comment` | `commerce_comment.goethe`: 주석과 빈 줄만 더한 어휘는 내용이 같아 "동치", 종료 코드 0 |
@@ -274,7 +274,7 @@ C-20 마무리는 이전 평가의 실험을 세 기록으로 다시 돌립니�
 
 | 사례 | 실험과 고정 자료 | 예전 |
 | --- | --- | --- |
-| `fix-diff-1-conflict` | 구멍 1. `unreceived_example.goethe`(예시 E3이 받지 않는 사건 `Refund`를 씀)와 `refund_received.goethe`(그 사건을 받아 Draft에서 취소). 새 진술의 자체 검사는 이전과 같은 E3을 건너뛰고 충돌 절에서 봄. `observes`의 "변경"과 충돌, 종료 코드 1 | "판정: 동치", 종료 코드 1 |
+| `fix-diff-1-conflict` | 구멍 1. `unreceived_example.goethe`(사건 `Recall`을 받아 무시하고, 예시 E3이 `Recall(o1)` 뒤에 Draft로 남는다고 답함)와 `refund_received.goethe`(그 사건으로 Draft에서 취소). 어휘는 `Recall`을 선언한 사본 `commerce_recall.goethe`. 새 진술의 자체 검사는 이전과 같은 E3을 건너뛰고 충돌 절에서 봄. 동작의 차이와 충돌, 종료 코드 1. 옛 꼴의 이전 진술은 받지 않는 사건 `Refund`를 예시에 써서 동작의 차이 없이 `observes`의 "변경"과 충돌이었으나, 새 꼴에서는 그런 예시가 `example-trace`의 오류다(결정 211) | "판정: 동치", 종료 코드 1 |
 | `fix-diff-2-handled` | 구멍 2. `handled_target.goethe`: `handled by`의 대상만 바꿈. `ending-changed`의 "변경", 종료 코드 0 | 동치 |
 | `fix-diff-json-2-handled` | 위의 `--json` 판 | |
 | `fix-diff-2-basis` | `impossible_basis.goethe`: 4행의 `impossible since`의 근거만 바꿈. "변경", 종료 코드 0 | 동치 |
@@ -282,7 +282,7 @@ C-20 마무리는 이전 평가의 실험을 세 기록으로 다시 돌립니�
 | `fix-diff-2-example-removed` | `example_removed.goethe`: 예시 E1을 지움. "약화", 종료 코드 1 | 동치, 종료 코드 0 |
 | `fix-diff-2-example-added` | `example_added.goethe`: 예시 E3을 더함. "추가", 종료 코드 0 | 동치 |
 | `fix-diff-2-approved` | `approval.goethe`: `approved:` 줄을 다른 승인으로 바꿈. "변경", 종료 코드 0(`unapproved`로 되돌린 것은 "참고"이고 판정에 세지 않음) | 동치 |
-| `fix-diff-2-example-id` | 처음 수리를 검토하며 찾은 회귀. `example_named_i5.goethe`(예시 E2를 I5로 부름)와 `example_named_i5_weakened.goethe`(불변식 I5를 약화). 예시가 I5를 덮지 않아 "약화", 종료 코드 1 | 처음 수리에서는 동치, 종료 코드 0 |
+| `fix-diff-2-example-id` | 처음 수리를 검토하며 찾은 회귀. `example_named_i5.goethe`(예시 E2를 I5로 부름)와 `example_named_i5_weakened.goethe`(불변식 I5를 약화). 옛 꼴에서는 예시가 I5를 덮지 않아 "약화", 종료 코드 1. 새 꼴에서는 기능 안의 같은 문장 번호가 오류(`duplicate-statement-id`)라 이전 진술을 읽는 데서 멈춤, 종료 코드 2 | 처음 수리에서는 동치, 종료 코드 0 |
 | `fix-diff-2-moved-out` | 둘째 검토가 찾은 것. `i3_no_requires.goethe`(I3의 `requires`를 뺌)와 `i3_delegated.goethe`(같은 글의 I3을 `delegated`로 옮김). `statement-moved-out`의 "약화", 종료 코드 1 | 동치, 종료 코드 0 |
 | `fix-diff-2-impossible-removed` | `impossible_into_ignored.goethe`: 10행의 `impossible`이던 Paid의 PaymentApproved를 도달 가능한 9행의 `ignored`로 옮김. `check`는 통과하고 동작도 같지만 `impossible-removed`의 "약화", 종료 코드 1 | 동치 |
 | `fix-diff-json-2-impossible-removed` | 위의 `--json` 판 | |
@@ -290,7 +290,7 @@ C-20 마무리는 이전 평가의 실험을 세 기록으로 다시 돌립니�
 | `fix-diff-json-2-moved-out` | `fix-diff-2-moved-out`의 `--json` 판 | |
 | `fix-diff-json-2-moved-in` | 위의 거꾸로: `delegated`의 I3을 `always`로. `statement-moved-in`의 "강화" | |
 | `fix-diff-json-2-moved` | `d1_outside.goethe`: D1을 `delegated`에서 `outside`로. `statement-moved`의 "변경", 종료 코드 0 | 동치 |
-| `fix-diff-3-hidden` | 구멍 3. `commerce_onhand.goethe`(`on_hand`를 `onhand`로), `onhand_one_order.world`(주문 o1 하나), `onhand_always_reserve.goethe`(재고를 보지 않고 늘 예약). 새 진술은 자기 범위에서 통과하지만 주문 셋의 범위(`onhand_three_orders.world`)에서는 I1을 깸. 이전 범위에서 탐색하지 못했다는 오류(`old-world-unexplored`), 종료 코드 1 | "동작 또는 보증이 달라졌습니다", 종료 코드 0 |
+| `fix-diff-3-hidden` | 구멍 3. `commerce_onhand.goethe`(`on_hand`를 `onhand`로), `onhand_one_order.world`(주문 o1 하나), `onhand_always_reserve.goethe`(재고를 보지 않고 예약. 새 꼴에서 조건 없는 행의 효과는 근거가 없어(결정 169) 줄마다의 한도 `all_lines_within_limit`만 조건으로 둠). 새 진술은 자기 범위에서 통과하지만 주문 셋의 범위(`onhand_three_orders.world`)에서는 I1을 깸. 이전 범위에서 탐색하지 못했다는 오류(`old-world-unexplored`), 종료 코드 1 | "동작 또는 보증이 달라졌습니다", 종료 코드 0 |
 | `fix-diff-json-3-hidden` | 위의 `--json` 판 | |
 
 ### 핵심 꼴 (C-37 가)
@@ -470,7 +470,7 @@ goethe 2 1단계의 다섯째 단위(제안 문서 17.2의 마: 할 일 9)입니
 | `c44-define-yes` | 오류 1. `define_yes/`: 어휘 끝에 `define on2(machine) : yes or no` / `is no`, 기능의 I8을 `for every machine in machines: on2(machine: machine)`으로. "no 은(는) 조건이 아닙니다"(`expr-kind`), 종료 코드 2 | 받아서 `no`도 참으로 평가해 I8이 통과, 종료 코드 0 |
 | `c44-division-rounding` | 오류 2. `division/wallet.goethe`: `Won`의 위 한계를 5400, `Pieces`의 위 한계를 10으로. 정의 `coins`의 `5400 / 500`을 내림하면 10이라 통과 | "정의 coins: … since 근거가 없습니다(식의 범위 0~11)", 종료 코드 1 |
 | `c44-questions-conflict` | 오류 3. `failing/vend.goethe`: 끝에 `E2  trace: Insert(m1)` / `expect: m1.credit equals 9999`. `questions`가 변이를 만들지 않고 "충돌  E2 …", 종료 코드 1 | 변이마다 E2를 "이미 답한" 근거로 세어 "사람이 답해야 하는 질문 0개", 종료 코드 0 |
-| `c44-questions-unevaluated` | 오류 3. `unevaluated/vend.goethe`: E2의 `expect`가 없는 인스턴스를 읽는 `coins(machine: m9) equals 0`. 위와 같이 충돌, 종료 코드 1 | 위와 같음 |
+| `c44-questions-unevaluated` | 오류 3. `unevaluated/vend.goethe`: E2의 `expect`가 없는 인스턴스를 읽는 `coins(machine: m9) equals 0`. 위와 같이 충돌, 종료 코드 1. 1단계의 사부터는 `check`처럼 읽을 때의 오류(`example-expect`, 결정 213), 종료 코드 2 | 위와 같음 |
 | `c44-questions-conflict-old` | 오류 3(옛 꼴). `failing_old/place_order.goethe`: 끝에 `E9  trace: Submit(o1)` / `expect: o1.state equals Paid`. 충돌, 종료 코드 1. 1단계의 사부터 고정 자료는 새 꼴의 주문 접수(이름은 그대로) | 질문 0개, 종료 코드 0 |
 | `c44-enum-yesno` | 결정 196. `enum_yesno/`: 열거 값의 이름 `yes`, `no`를 이름 붙은 열거 타입(11행), `one of`를 바로 적은 필드(19행), 정의의 결과 타입(42행)에. `vocab-head` 둘과 `vocab-line` 하나(조각 `enum-yesno`), 종료 코드 2 | 통과, 종료 코드 0 |
 | `c44-guard-pairs` | 결정 199. `pairs/`: `Refund`의 두 칸을 `machine.lit equals yes`와 `equals no`(#3, #4), `machine.mode equals Cash`와 `is not Cash`(#5, #6)로 나눔. 범위의 `m2`가 `lit no, mode Card`라 여섯 행이 모두 쓰임. 통과 | 두 칸 모두 "조건 확인 필요"(`guard-pair`), 종료 코드 1 |
@@ -551,6 +551,8 @@ goethe 2 1단계의 마지막 단위(제안 문서 17.2의 사)입니다. 옛 �
 | `c37-switch-json-twice-instance`, `c37-switch-twice-field`, `c37-switch-twice-world` | `twice_instance.world`, `twice_field.world`, `twice_world.world` | 범위의 겹친 인스턴스, 한 인스턴스 줄의 겹친 필드, 둘째 `world` 머리는 오류(결정 210) |
 | `c37-switch-json-trace-unreceived` | `count_trace.goethe`: `trace`에 내보내는 사건 `Incremented(c1)` | 받지 않는 사건을 적은 `trace`는 `example-trace` 오류(결정 211) |
 | `c37-switch-json-value-clash` | `clash.goethe`와 `count_clash.goethe`: 받는 사건의 값 이름 `yes` | 값의 이름이 `yes`, `no`, 열거 값과 같으면 어휘의 오류(결정 212) |
+| `c37-switch-json-expect-names` | `fixtures/c37-switch/expect/`: 표의 대상이 아닌 `Box`의 인스턴스 `b1`. `count_expect.goethe`의 E2 `b1.size`, E3 `count of Incremented(c9)` | `expect`가 읽지 못하는 이름(대상이 아닌 인스턴스의 `.필드`, 범위에 없는 이름)은 읽을 때의 오류 `example-expect`, 종료 코드 2(결정 213). E1, E4(`for some`)는 읽힘 |
+| `c37-switch-json-next-unknown` | `count_next.goethe`: `lifecycle` 표의 `next` 칸에 오타 `Actve`와 미뤄 둔 `same` | 읽을 때의 오류 `next-unknown-state`, 종료 코드 2(결정 214. 예전에는 lint의 주의) |
 | `c37-switch-json-bound-unreached` | `counter.world`(`bound Counter.value: up to 2`) | bound 안에서 닿지 못한 행의 주의(결정 156의 (나)) |
 | `c37-switch-json-scope-edge-compare` | 같은 범위의 `questions` | 변이와 견주다 범위의 끝에서 끊은 걸음의 주의(`scope-edge-compare`. `diff`도 같음) |
 | `c37-switch-json-log-item` | `pantry.goethe`, `pick.goethe`, `pick_ok.jsonl`: 목록의 항목을 싣는 내보낸 사건 | 2판의 로그에서 항목은 필드를 열쇠로 가진 사전(결정 208). 통과 |

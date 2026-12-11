@@ -106,10 +106,7 @@ def warnings(vocab, feat, world):
         seen.add(r["id"])
     # 겹친 문장 번호는 읽을 때의 오류다(syntax.check_statement_ids, 1단계의 사)
 
-    for r in feat.rows:
-        if r["kind"] == "transition" and r["next"] not in vocab.states:
-            out.append(diag("next-unknown-state", at(section="lifecycle", row=r["id"], line=r.get("line")),
-                            rid=r["id"], state=r["next"]))
+    # next 칸의 모르는 상태는 읽을 때의 오류다(table.check_rows 의 next-unknown-state, 1단계의 사)
 
     reqs = [(feat.table, feat.table, feat.lifecycle_requires, feat.section_lines.get(feat.table))]
     reqs += [(a["id"], "assumes", a["requires"], a.get("line")) for a in feat.assumptions]
