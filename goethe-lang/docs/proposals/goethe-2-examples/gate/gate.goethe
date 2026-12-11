@@ -1,0 +1,18 @@
+vocabulary Gate                               owner: human  grammar: 2
+
+-- 회전문을 1단계 꼴로 적었다(평가 반복 5바퀴의 반영 C-46, 예제 23). 동전을 넣으면 풀리고 밀고 지나가면
+-- 다시 잠긴다. 동전함은 3개까지이고 비울 수 있다.
+type Coins is integer coins, between 0 and 3 inclusive
+
+entity Turnstile
+  state : one of Locked, Unlocked
+  held  : Coins (changes)
+
+event Coin(turnstile)
+event Push(turnstile)
+event Empty(turnstile)
+event Opened(turnstile)
+event Passed(turnstile)
+event Returned(turnstile)
+event Blocked(turnstile)
+event Emptied(turnstile, coins: Coins)

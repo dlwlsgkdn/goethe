@@ -1,0 +1,3 @@
+구현 vend_impl.py 을(를) 기능 VendWatch 와(과) 대조
+
+오류: w/.goethe-evidence.json: 증거 장부 w/.goethe-evidence.json 을(를) 읽지 못했습니다: 기능 VendWatch 의 항목은 사전이어야 합니다

@@ -76,18 +76,53 @@ def ledger_path(feature_path):
     return os.path.join(os.path.dirname(os.path.abspath(feature_path)), ".goethe-evidence.json")
 
 
-def ledger_load(feature_path):
+def ledger_load(feature_path, feat_name=None):
+    """장부를 읽는다. feat_name 을 주면 그 기능의 항목이 도구가 쓰는 꼴인지도 본다. 어긋나면 ledger-syntax 오류다.
+    장부를 읽는 명령(check, test --impl, monitor, audit)은 모두 여기를 거친다(평가 반복 5바퀴의 오류 1, C-46)."""
     p = ledger_path(feature_path)
-    if os.path.exists(p):
+    if not os.path.exists(p):
+        return {}
+    try:
         with open(p, encoding="utf-8") as fh:
-            try:
-                led = json.load(fh)
-            except ValueError:
-                led = None
+            led = json.load(fh)
+    except ValueError:      # UTF-8 이 아닌 바이트(UnicodeDecodeError)도 여기다
+        why = part("ledger-syntax", "json")
+    else:
         if not isinstance(led, dict):
-            raise GoetheError("ledger-syntax", {"file": rel(p), "role": "ledger"}, path=rel(p))
-        return led
-    return {}
+            why = part("ledger-syntax", "top")
+        elif feat_name is not None and feat_name in led:
+            why = _entry_trouble(led[feat_name], feat_name)
+        else:
+            why = None
+    if why:
+        raise GoetheError("ledger-syntax", {"file": rel(p), "role": "ledger"}, path=rel(p), reason=why)
+    return led
+
+
+def _entry_trouble(entry, name):
+    """기능 항목의 꼴이 어긋난 곳(글) 하나. 맞으면 None.
+
+    명령이 손대는 자리만 본다: 항목, items 와 그 안의 문장마다의 증거, tested_impl 의 path 와 hash,
+    monitored_logs 의 로그마다의 path. 증거의 글, spec_hash, checked_run, tested_impl 의 실행 인자(walks 따위)는
+    보지 않는다. 그것이 어긋난 장부는 지금처럼 감사가 증거를 무효로 판정한다(판정은 바꾸지 않는다)."""
+    if not isinstance(entry, dict):
+        return part("ledger-syntax", "entry", feature=name)
+    items = entry.get("items")
+    if not isinstance(items, dict):
+        return part("ledger-syntax", "items", feature=name)
+    for sid, got in items.items():
+        if not isinstance(got, dict):
+            return part("ledger-syntax", "item", feature=name, statement=sid)
+    if "tested_impl" in entry:
+        impl = entry["tested_impl"]
+        if not (isinstance(impl, dict) and isinstance(impl.get("path"), str) and isinstance(impl.get("hash"), str)):
+            return part("ledger-syntax", "tested_impl", feature=name)
+    if "monitored_logs" in entry:
+        logs = entry["monitored_logs"]
+        if not (isinstance(logs, dict)
+                and all(isinstance(r, dict) and isinstance(r.get("path"), str) for r in logs.values())):
+            return part("ledger-syntax", "monitored_logs", feature=name)
+    return None
 
 
 _DRY = []
@@ -110,7 +145,7 @@ NO_LEDGER = "GOETHE_NO_LEDGER"   # 감사가 test 를 별도 프로세스로 다
 def ledger_record(feature_path, feat_name, shash, kind, detail, stmt_ids, meta=None):
     if _DRY or os.environ.get(NO_LEDGER):
         return
-    led = ledger_load(feature_path)
+    led = ledger_load(feature_path, feat_name)
     entry = led.get(feat_name)
     if not entry or entry.get("spec_hash") != shash:
         entry = {"spec_hash": shash, "items": {}}   # 진술이 바뀌면 이전 증거는 무효

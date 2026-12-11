@@ -504,6 +504,24 @@ goethe 2 1단계의 여섯째 단위(제안 문서 17.2의 바: 할 일 10)입�
 
 도구가 새 파일이므로 모두 고치기 전의 저장소(`4310344`)에서 실패합니다.
 
+### 평가 반복 5바퀴의 반영 (C-46)
+
+`c46-`으로 시작하는 사례입니다. 소유자가 2026-12-06에 정한 평가 반복의 다섯째 바퀴(`ae7ba55`)의 발견 가운데 검사기의 것(오류 1, 꼴이 어긋난 증거 장부)과, 소유자가 2026-12-09에 값을 확인한 예시 넷(예제 23, 24, 25, 12)을 고정합니다. 문서 쪽은 C-45가 맡았습니다. 발견과 처리는 `docs/reviews/2026-12-09-review-loop-5.md`에 있습니다. 고정 자료는 `fixtures/c46/`의 장부 여섯입니다. `entry/`와 `items/`는 평가가 적은 꼴 그대로이고, `tested-impl/`과 `monitored-logs/`는 `prototype/`의 주문 접수에 `check`, `test --impl order_service.py --walks 100`, `monitor log_ok.jsonl`을 돌려 쓴 장부에서 한 곳만 바꿨으며, `new-entry/`는 `fixtures/c37-log/`의 새 꼴 기능 `VendWatch`의 항목을 수로 둔 것이며, `stale-item/`은 `spec_hash`가 낡은 주문 접수의 항목에서 문장의 증거를 글로 둔 것입니다(독립 검토가 찾은 짝). 예시 넷은 `docs/proposals/goethe-2-examples/`의 `gate/`, `parking/`, `climate/`, `theater/`에 있습니다. 아래 표의 "고치기 전"은 이 작업을 고치기 전의 검사기(`021c657`)가 낸 것입니다.
+
+| 사례 | 고정 자료와 바꾼 곳 | 고치기 전 |
+| --- | --- | --- |
+| `c46-ledger-entry` | 오류 1의 꼴 1. `entry/`: `{"PlaceOrder": 5}`. `check`가 "증거 장부 … 을(를) 읽지 못했습니다: 기능 PlaceOrder 의 항목은 사전이어야 합니다"(`ledger-syntax`), 종료 코드 2 | Traceback(`AttributeError: 'int' object has no attribute 'get'`), 종료 코드 1 |
+| `c46-ledger-items` | 오류 1의 꼴 2. `items/`: `items`가 수. `audit`가 "… items 는 문장의 이름을 열쇠로 하는 사전이어야 합니다", 종료 코드 2 | Traceback(`AttributeError: … 'values'`), 종료 코드 1 |
+| `c46-ledger-tested-impl` | 오류 1의 꼴 3. `tested-impl/`: `tested_impl`의 `path`가 목록. `audit`가 "… tested_impl 은 글 path 와 hash 를 가진 사전이어야 합니다", 종료 코드 2 | Traceback(`TypeError: join() argument must be str, …`), 종료 코드 1 |
+| `c46-ledger-monitored-logs` | 오류 1의 꼴 4. `monitored-logs/`: `monitored_logs`의 항목이 글. `audit`가 "… monitored_logs 는 로그마다 글 path 를 가진 사전을 두는 사전이어야 합니다", 종료 코드 2 | 멈추지 않음. 감사가 그 기록을 거르고 `monitored`를 무효로 판정해 "요구 증거 미달 2건", 종료 코드 1 |
+| `c46-ledger-new-form` | 오류 1의 꼴 1(새 꼴). `new-entry/`: `{"VendWatch": 5}`. `test --impl`이 구현과 대조한 뒤 장부를 쓰기 전에 `ledger-syntax`, 종료 코드 2 | Traceback(`AttributeError: … 'get'`), 종료 코드 1 |
+| `c46-ledger-stale-item` | `stale-item/`: `spec_hash`가 낡은 항목의 `items`에서 문장 `lifecycle`의 증거가 글. `check`가 "… items 에서 문장 'lifecycle' 의 증거는 증거의 종류를 열쇠로 하는 사전이어야 합니다", 종료 코드 2. 장부에서 읽은 문장의 이름은 따옴표로 적음 | 낡은 항목을 새 기록으로 바꿔 통과, 종료 코드 0 |
+| `c46-example-gate`, `c46-example-parking`, `c46-example-climate`, `c46-example-theater` | 예제 23, 24, 25, 12. 회전문(상태 19개, 전이 57개. `Opened`와 `Passed`의 횟수가 상한 3에서 포화했다는 주의 둘), 주차장(4개, 8개), 온도 조절기(51개, 612개. `HeaterOff`와 `HeaterOn`의 포화 주의 둘), 좌석 예약(25개, 300개). 넷 모두 통과 | 그 파일이 없었음(같은 파일을 넣으면 같은 출력) |
+
+기대 출력이 바뀐 기존 사례는 `c03-json-ledger-syntax` 하나입니다. 진단의 글은 그대로이고, `params`에 `reason`("JSON 이 아닙니다")이 더해졌습니다.
+
+`test_c46_review_fixes.py`가 단위 시험입니다(11개). 평가가 적은 네 꼴을 옛 꼴과 새 꼴에서 네 명령(`check`, `test --impl`, `monitor`, `audit`)으로 돌려 모두 `ledger-syntax` 하나, 종료 코드 2이고 장부가 그대로인지와 지시의 첫 재현의 글(`EvaluationShapesTest`), 바른 장부의 기능 항목 안의 자리마다 값을 지우거나 다른 종류의 값(수, 글, 목록, 빈 사전, `null`, `true`)으로 바꾼 변이에서 어느 명령도 멈추지 않고, 꼴을 보는 자리가 어긋나면 그 조각의 `ledger-syntax`이며, 꼴을 보지 않는 자리(증거의 글, `spec_hash`, `checked_run`, `tested_impl`의 실행 인자)는 `ledger-syntax`가 아니고 감사가 고치기 전처럼 그 증거를 무효로 하는지(`ledger-stale`, `checked-void`, `tested-void`, `monitored-void`, 요구 증거 미달)(`MutationSweepTest`. 증거 하나를 지운 변이는 그 증거를 요구하는지에 달려 감사의 진단은 보지 않음. 장부를 쓰는 세 명령은 같은 `ledger_record`를 거치므로 모든 변이는 `monitor`로, `check`와 `test`는 조각마다 처음 변이로 돌리고, 옛 꼴의 `audit`는 꼴을 보지 않는 자리마다 처음 변이로만 돌림), `spec_hash`가 낡은 항목도 안의 꼴이 어긋나면 네 명령 모두 `ledger-syntax`이고 꼴이 맞는 낡은 항목은 지금처럼 `ledger-stale`이며 `check`가 새 기록으로 바꾸는지(`StaleEntryTest`), 처리하지 않는 기능의 항목은 읽지 않는 것과 실행 인자가 없는 손으로 쓴 장부(`c20-ledger-hand`)는 지금처럼 `tested`를 무효로 판정하는 것, 폴더를 가리키는 `tested_impl`의 `path`(빈 글, `.`, `..`)가 "구현 … 을(를) 찾을 수 없습니다"인 것(`UnreadPlacesTest`), JSON이 아닌 장부와 맨 위가 사전이 아닌 장부의 글, 줄바꿈이 든 문장의 이름도 따옴표로 적어 오류가 한 줄인 것(`MessageTest`)을 봅니다. 그대로인 동작을 지키는 셋(꼴이 맞는 낡은 항목, 처리하지 않는 기능의 항목, 손으로 쓴 장부)과 변이가 모든 조각과 감사의 진단을 지나는지 보는 하나를 빼고 일곱이 고치기 전의 검사기(`021c657`)에서 실패합니다. 폴더를 가리키는 `path`는 변이를 값의 수준까지 넓혀 본 실험에서 찾은 이웃입니다(고치기 전에는 `audit`가 `IsADirectoryError`로 멈춤).
+
 ## 문서 출력 검사
 
 `README.md`와 `docs/guide-*.md`에서 도구 출력을 옮긴 코드 블록은 바로 앞 줄에 표지를 답니다.

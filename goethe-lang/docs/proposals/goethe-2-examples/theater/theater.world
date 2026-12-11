@@ -1,0 +1,4 @@
+world small
+  values Customer: all
+  seat s1: holder Nobody
+  seat s2: holder Nobody

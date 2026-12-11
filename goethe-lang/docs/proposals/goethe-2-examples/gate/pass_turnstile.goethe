@@ -1,0 +1,43 @@
+feature PassTurnstile                         uses Gate  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Coin, Push, Empty
+  emitted  : Opened, Passed, Returned, Blocked, Emptied
+  state    : Turnstile.state, Turnstile.held
+
+lifecycle Turnstile.state                     resting: Locked, Unlocked
+  | # | in       | on    | when                             | next     | does                                      | emits                          |
+  | 1 | Locked   | Coin  | turnstile.held less than 3       | Unlocked | turnstile.held increases by 1 since guard | Opened()                       |
+  | 2 | Locked   | Coin  | not (turnstile.held less than 3) | Locked   | nothing                                   | Returned()                     |
+  | 3 | Unlocked | Coin  | any                              | Unlocked | nothing                                   | Returned()                     |
+  | 4 | Unlocked | Push  | any                              | Locked   | nothing                                   | Passed()                       |
+  | 5 | Locked   | Push  | any                              | Locked   | nothing                                   | Blocked()                      |
+  | 6 | Locked   | Empty | any                              | Locked   | turnstile.held becomes 0                  | Emptied(coins: turnstile.held) |
+  | 7 | Unlocked | Empty | ignored |
+  requires checked
+
+always
+  I1  for every turnstile in turnstiles: (count of Passed(turnstile)) at most (count of Opened(turnstile))
+      requires checked
+  I2  for every turnstile in turnstiles: whenever turnstile.state equals Unlocked: turnstile.held more than 0
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Coin(t1), Coin(t1), Push(t1), Push(t1)
+      expect: (t1.held equals 1) and (t1.state equals Locked)

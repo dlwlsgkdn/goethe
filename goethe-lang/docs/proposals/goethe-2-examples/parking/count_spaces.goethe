@@ -1,0 +1,42 @@
+feature CountSpaces                           uses Parking  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Enter, Leave
+  emitted  : Admitted, TurnedAway, Freed
+  state    : Lot.state, Lot.free
+
+lifecycle Lot.state                           resting: Open, Full
+  | # | in   | on    | when                       | next | does                                | emits                                   |
+  | 1 | Open | Enter | lot.free equals 1          | Full | lot.free becomes 0                  | Admitted(free: 0)                       |
+  | 2 | Open | Enter | lot.free is not 1          | Open | lot.free decreases by 1 since I2    | Admitted(free: (lot.free - 1) since I2) |
+  | 3 | Full | Enter | any                        | Full | nothing                             | TurnedAway()                            |
+  | 4 | Open | Leave | lot.free less than 3       | Open | lot.free increases by 1 since guard | Freed(free: (lot.free + 1) since guard) |
+  | 5 | Open | Leave | not (lot.free less than 3) | Open | nothing                             | nothing                                 |
+  | 6 | Full | Leave | any                        | Open | lot.free becomes 1                  | Freed(free: 1)                          |
+  requires checked
+
+always
+  I1  for every lot in lots: lot.state equals Full exactly when lot.free equals 0
+      requires checked
+  I2  for every lot in lots in Open: lot.free at least 1
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Enter(p1), Enter(p1), Enter(p1), Enter(p1), Leave(p1)
+      expect: (p1.free equals 1) and (p1.state equals Open)

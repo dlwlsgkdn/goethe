@@ -1,0 +1,4 @@
+world small
+  values Temp: -100, -50, 175, 180, 195, 200, 215, 220, 400
+  values Setpoint: all
+  thermostat h1: target 200

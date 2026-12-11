@@ -1,0 +1,5 @@
+tests/fixtures/c37/vending.goethe w/vending.goethe
+tests/fixtures/c37/vending.world w/vending.world
+tests/fixtures/c37-log/vend_watch.goethe w/vend_watch.goethe
+tests/fixtures/c37-log/vend_impl.py w/vend_impl.py
+tests/fixtures/c46/new-entry/.goethe-evidence.json w/.goethe-evidence.json

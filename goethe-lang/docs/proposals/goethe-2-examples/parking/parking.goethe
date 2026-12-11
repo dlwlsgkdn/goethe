@@ -1,0 +1,15 @@
+vocabulary Parking                            owner: human  grammar: 2
+
+-- 주차장 빈자리를 1단계 꼴로 적었다(평가 반복 5바퀴의 반영 C-46, 예제 24). 세 자리이고, 들어오면 빈자리가
+-- 줄고 다 차면 돌려보내며, 나가면 는다. 결정 199의 짝 A equals V 와 A is not V 의 본보기다.
+type Spaces is integer spaces, between 0 and 3 inclusive
+
+entity Lot
+  state : one of Open, Full
+  free  : Spaces (changes)
+
+event Enter(lot)
+event Leave(lot)
+event Admitted(lot, free: Spaces)
+event TurnedAway(lot)
+event Freed(lot, free: Spaces)

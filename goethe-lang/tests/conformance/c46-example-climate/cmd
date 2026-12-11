@@ -1,0 +1,2 @@
+# C-46(평가 반복 5바퀴의 반영, 예제 25): 온도 조절기 예시가 check 를 통과한다. 수 타입의 한계와 범위의 값은 소유자가 2026-12-09에 원고 그대로 확인했다(결정 128)
+check w/hold_temperature.goethe --world w/climate.world

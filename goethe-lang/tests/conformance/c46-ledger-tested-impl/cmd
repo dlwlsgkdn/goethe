@@ -1,0 +1,2 @@
+# C-46(평가 반복 5바퀴의 오류 1): tested_impl 의 path 가 목록인 증거 장부(나머지는 check, test, monitor 가 쓴 그대로). 고치기 전에는 audit 가 Traceback(TypeError)이었다
+audit place_order.goethe

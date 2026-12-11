@@ -1,0 +1,18 @@
+vocabulary Theater                            owner: human  grammar: 2
+
+-- 좌석 예약을 1단계 꼴로 적었다(평가 반복 5바퀴의 반영 C-46, 예제 12). 잡은 사람만 확정하거나 놓을 수
+-- 있다. 결정 200의 담기와 견주기의 본보기다.
+type Customer is one of Alice, Bob
+type Holder   is one of Nobody, Alice, Bob
+
+entity Seat
+  state  : one of Free, Held, Booked
+  holder : Holder (changes)
+
+event Hold(seat, by: Customer)
+event Confirm(seat, by: Customer)
+event Release(seat, by: Customer)
+event Held(seat, by: Customer)
+event Booked(seat, by: Customer)
+event Released(seat)
+event Refused(seat, by: Customer)

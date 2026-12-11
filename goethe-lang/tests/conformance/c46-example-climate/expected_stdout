@@ -1,0 +1,29 @@
+기능 HoldTemperature  (어휘 Climate, 범위 small: 주문 1개, 재고 0종)
+
+[1/4] 닫힘 검사
+  통과  상태 2 × 수신 사건 2 = 4칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 51개, 전이 612개를 모두 확인했습니다
+  통과  불변식 2개, 기한 0개의 조건, impossible 주장, 타이머 탈출, 뺄셈의 근거가 모든 상태에서 성립합니다
+  주의  사건 HeaterOff 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다
+        시나리오: Reading(h1, temp: -100) → Reading(h1, temp: 200) → Reading(h1, temp: -100) → Reading(h1, temp: 200) → Reading(h1, temp: -100) → Reading(h1, temp: 200) → Reading(h1, temp: -100) → Reading(h1, temp: 200)
+  주의  사건 HeaterOn 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다
+        시나리오: Reading(h1, temp: -100) → Reading(h1, temp: 200) → Reading(h1, temp: -100) → Reading(h1, temp: 200) → Reading(h1, temp: -100) → Reading(h1, temp: 200) → Reading(h1, temp: -100)
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Reading(h1, temp: -100)
+       ⇒ h1: Off → Heating, emits HeaterOn(h1, gap: 300)  (lifecycle #1)
+  #2  Reading(h1, temp: 200)
+       ⇒ h1: Off → Off, emits nothing  (lifecycle #2)
+  #3  Reading(h1, temp: -100) → Reading(h1, temp: 200)
+       ⇒ h1: Heating → Off, emits HeaterOff(h1)  (lifecycle #3)
+  #4  Reading(h1, temp: -100) → Reading(h1, temp: -100)
+       ⇒ h1: Heating → Heating, emits nothing  (lifecycle #4)
+  #5  SetTarget(h1, target: 180)
+       ⇒ h1: Off → Off, target 200 → 180, emits TargetChanged(h1, target: 180)  (lifecycle #5)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  통과  E1  Reading(h1, temp: -50) → Reading(h1, temp: 200) → SetTarget(h1, target: 220)  ⇒  (h1.state equals Off) and (h1.target equals 220)
+
+결과: 통과. 'checked up to small' 증거를 장부에 기록했습니다.

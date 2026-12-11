@@ -1,0 +1,41 @@
+feature HoldTemperature                       uses Climate  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Reading, SetTarget
+  emitted  : HeaterOn, HeaterOff, TargetChanged
+  state    : Thermostat.state, Thermostat.target
+
+lifecycle Thermostat.state                    resting: Off, Heating
+  | # | in           | on        | when                                   | next    | does                             | emits                                                 |
+  | 1 | Off          | Reading   | temp less than thermostat.target       | Heating | nothing                          | HeaterOn(gap: (thermostat.target - temp) since guard) |
+  | 2 | Off          | Reading   | not (temp less than thermostat.target) | Off     | nothing                          | nothing                                               |
+  | 3 | Heating      | Reading   | temp at least thermostat.target        | Off     | nothing                          | HeaterOff()                                           |
+  | 4 | Heating      | Reading   | not (temp at least thermostat.target)  | Heating | nothing                          | nothing                                               |
+  | 5 | Off, Heating | SetTarget | any                                    | Off     | thermostat.target becomes target | TargetChanged(target: target)                         |
+  requires checked
+
+always
+  I1  for every thermostat in thermostats: thermostat.target is one of 180, 200, 220
+      requires checked
+  I2  for every thermostat in thermostats: (count of HeaterOff(thermostat)) at most (count of HeaterOn(thermostat))
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Reading(h1, temp: -50), Reading(h1, temp: 200), SetTarget(h1, target: 220)
+      expect: (h1.state equals Off) and (h1.target equals 220)

@@ -1,0 +1,16 @@
+vocabulary Climate                            owner: human  grammar: 2
+
+-- 온도 조절기를 1단계 꼴로 적었다(평가 반복 5바퀴의 반영 C-46, 예제 25). 읽은 온도가 목표보다 낮으면 켜고
+-- 목표에 닿으면 끈다. 목표는 18, 20, 22도 가운데 고른다. 음수 값과 one of 수 타입의 본보기다.
+type Temp     is integer decidegC, between -100 and 400 inclusive, step 5
+type Setpoint is integer decidegC, one of 180, 200, 220
+
+entity Thermostat
+  state  : one of Off, Heating
+  target : Temp (changes)
+
+event Reading(thermostat, temp: Temp)
+event SetTarget(thermostat, target: Setpoint)
+event HeaterOn(thermostat, gap: Temp)
+event HeaterOff(thermostat)
+event TargetChanged(thermostat, target: Temp)
