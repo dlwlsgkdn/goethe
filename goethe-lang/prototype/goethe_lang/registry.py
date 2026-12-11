@@ -432,7 +432,11 @@ entry("log-syntax", "error", "오류", "로그 {no}번째 줄을 해석하지 �
              "kind-int": "가장 작은 단위로 센 정수",
              "kind-name": "값의 이름(글)",
              # 1단계의 사: 범위가 열지 않아도 그 타입의 값이면 받아 대조한다. 타입 밖의 값만 오류다
-             "value": "받는 사건 {event} 의 {name} 값 {value} 은(는) 타입 {type} 의 값({allowed})이 아닙니다"})
+             "value": "받는 사건 {event} 의 {name} 값 {value} 은(는) 타입 {type} 의 값({allowed})이 아닙니다",
+             # 1단계의 사: 받아 대조한 걸음에서 진술이 다음 상태를 정하지 못하면(값이 정해지지 않음, 조건이 정확히 하나만
+             # 성립하지 않음) 그 걸음을 지나가지 않고 멈춘다. 범위가 열지 않은 받은 값이나 bound 너머의 상태에서 닿는다
+             "undefined": "받은 사건 {event} 에서 진술이 다음 상태를 정하지 못합니다: {detail}",
+             "guard-count": "상태 {state} 에서 조건이 정확히 하나만 성립해야 하는데 {n}개가 성립합니다"})
 entry("ledger-syntax", "error", "오류", "증거 장부 {path} 을(를) 읽지 못했습니다: {reason}", "log", "syntax",
       parts={"json": "JSON 이 아닙니다",
              # 평가 반복 5바퀴의 오류 1(C-46): 기능 항목의 꼴이 어긋난 장부가 Traceback 으로 멈추던 자리

@@ -421,6 +421,8 @@ def parse_vocab(path, errs=None):
             head = b[0]
             kind = head_kind(head, v.grammar)
             named = re.match(r"\w+\s+(\w+)", head)
+            if kind == "event" and named:   # 읽기 오류로 등록되지 못한 event 줄의 이름도 둔다(check_received)
+                v.event_heads.add(named.group(1))
             if v.grammar == 2 and named:    # 새 꼴은 같은 선언을 두 번 받지 않는다(뒤의 것이 앞의 것을 말없이 덮지 않게)
                 if (kind, named.group(1)) in seen:
                     raise GoetheError("vocab-head", at_line(head), text=head,
@@ -604,7 +606,9 @@ def parse_vocab(path, errs=None):
             with errs.item():
                 builtin_type(words[0], f)
     first_enum = [(e, nm, sp[1]) for e in v.entities.values() for nm, sp in e.fields if sp[0] == "enum"]
-    if first_enum:   # lifecycle 머리줄이 대상을 적지 않았을 때의 대상. bind_subject 가 머리줄로 다시 정한다.
+    # lifecycle 머리줄이 대상을 적지 않았을 때의 대상(옛 꼴의 머리줄과, lifecycle 절이 없는 기능). bind_subject 가 머리줄로
+    # 다시 정한다. 새 꼴의 경로 없는 머리줄은 오류이고 load 는 그때 이 대상으로 검사하지 않는다(f.no_path)
+    if first_enum:
         v.subject, v.state_field, v.states = first_enum[0][0].name, first_enum[0][1], first_enum[0][2]
     v.names = Names(v.entities)
     clashed = set()         # 이름이 겹쳐 막은 정의. 그 정의를 지나는 고리는 이름을 바꾼 뒤에 알린다(define_cycle)
@@ -665,7 +669,7 @@ def parse_vocab(path, errs=None):
                                                reason=part("vocab-head", "event-name", name=nm,
                                                            what=part("vocab-head", "clash-enum", value=nm))))
             if v.grammar == 2:
-                d["values"] = event_values(nm, raw, v, head)
+                d["values"] = event_values(nm, raw, v, head, errs)
             if eff:
                 m = re.match(r"^(.*\S)\s+(\w+)\s+(increases|decreases)\s+by\s+(.+)$", eff)
                 if v.grammar == 2:      # 새 꼴의 대상은 부록의 target: '<개체>.<필드>' 나 '<엔티티> of <경로> <필드>'(#172)
@@ -819,10 +823,15 @@ def value_type_problem(ty, v):
     return "unknown"
 
 
-def event_values(event, raw, v, head):
-    """새 꼴의 사건의 이름 붙은 값 [{name, type, line}](5절). 엔티티 인자는 이름만 적는다."""
+def event_values(event, raw, v, head, errs=None):
+    """새 꼴의 사건의 이름 붙은 값 [{name, type, line}](5절). 엔티티 인자는 이름만 적는다.
+
+    errs(Collect)를 주면 값의 이름이 yes, no, 열거 값과 겹치는 오류(clash, 결정 212)는 거기에 모으고 그 값은 "clash" 표지를
+    달아 목록에 둔다. 선언된 값이므로 그 사건을 내보내는 행에 '인자가 아니다'를 덧붙이지 않는다. 표지 단 값은 행이 받은 값으로
+    묶지 않는다(table.row_values. 행은 그 이름을 예전처럼 열거 값이나 yes, no 로 읽는다). 주지 않으면 그 오류에서 멈춘다."""
     seen, out = set(), []
     for name, ty in raw:
+        clash = False
         if name in seen:
             raise GoetheError("event-value", at_line(head), event=event, name=name, reason=part("event-value", "twice"))
         seen.add(name)
@@ -834,16 +843,20 @@ def event_values(event, raw, v, head):
         # 받은 값의 이름은 행에서 그 값을 가리킨다. yes, no, 열거 값과 같으면 식에서 어느 쪽인지 갈리지 않는다(1단계의 사,
         # 5-2. 결정 159, 186, 196과 같은 방침)
         if name in ("yes", "no") or name in v.enums:
-            raise GoetheError("event-value", at_line(head), event=event, name=name,
+            err = GoetheError("event-value", at_line(head), event=event, name=name,
                               reason=part("event-value", "clash", what=part("vocab-head", "clash-yesno", value=name)
                                           if name in ("yes", "no") else part("vocab-head", "clash-enum", value=name)))
+            if errs is None:
+                raise err
+            errs.errors.append(err)
+            clash = True
         if ty in v.broken_types:    # 선언이 틀린 타입은 그 선언의 오류만 낸다
             continue
         why = value_type_problem(ty, v)
         if why:
             raise GoetheError("event-value", at_line(head), event=event, name=name, type=ty,
                               reason=part("event-value", why, type=ty))
-        out.append({"name": name, "type": ty, "line": head.no})
+        out.append(dict({"name": name, "type": ty, "line": head.no}, **({"clash": True} if clash else {})))
     return out
 
 
@@ -1146,8 +1159,12 @@ def sort_part(s):
     return part("define-result", "entity", entity=s)
 
 
-def bind_subject(vocab, feat):
-    """lifecycle 머리줄의 대상을 어휘에 묶고, 사건의 효과가 바꾸는 필드를 정한다."""
+def bind_subject(vocab, feat, later=None):
+    """lifecycle 머리줄의 대상을 어휘에 묶고, 사건의 효과가 바꾸는 필드를 정한다.
+
+    later(목록)를 주면 효과의 대상 엔티티를 정한 뒤의 검사(새 꼴의 effect-target 의 changes, own)의 오류는 멈추지 않고
+    거기에 모은다. 대상은 이미 정해졌으므로 부르는 쪽(load)이 범위와 행의 오류와 함께 낸다. 다른 오류가 있으면 지금처럼
+    모두 함께 낸다(그때 later 는 비어 있다)."""
     if getattr(feat, "table", "lifecycle") == "reactions" and feat.subject is not None:
         # 상태 없는 feature(결정 102, C-37 라): 엔티티에 상태 필드가 없어도 된다. 펼친 꼴의 칸은 머무는 자리 하나다
         from .table import REST
@@ -1182,7 +1199,7 @@ def bind_subject(vocab, feat):
     lst = subj.list_field()
     elem = vocab.entities[subj.spec(lst)[1]].name if lst else None
     vocab.dynamic = []
-    errs = Collect()
+    errs, held = Collect(), []
     for evn, d in vocab.events.items():
         eff = d["effect"]
         if not eff:
@@ -1207,12 +1224,22 @@ def bind_subject(vocab, feat):
             if kind == elem:
                 raise GoetheError("effect-target", at, text=eff["text"], reason=part("effect-target", "item"))
             if vocab.grammar == 2:      # PR #172의 남은 질문 (3)5, (5)5의 권고(1단계의 사)
+                why = None
                 if (kind, eff["field"]) not in vocab.changes:
-                    raise GoetheError("effect-target", at, text=eff["text"],
-                                      reason=part("effect-target", "changes", entity=kind, field=eff["field"]))
-                if kind == vocab.subject and evn in getattr(feat, "emitted", ()):
-                    raise GoetheError("effect-target", at, text=eff["text"],
-                                      reason=part("effect-target", "own", entity=kind, event=evn))
+                    why = part("effect-target", "changes", entity=kind, field=eff["field"])
+                elif kind == vocab.subject and evn in getattr(feat, "emitted", ()):
+                    why = part("effect-target", "own", entity=kind, event=evn)
+                if why is not None:
+                    err = GoetheError("effect-target", at, text=eff["text"], reason=why)
+                    if later is None:
+                        raise err
+                    errs.errors.append(err)
+                    held.append(err)
+                    # 그 효과의 오류만 낸다. 효과를 묶지 않으므로(kind) 행의 갱신과 같은 필드를 바꾸는지(row-update 의
+                    # effect)는 덧붙이지 않고, 범위는 그 필드를 바뀌는 필드로 읽는다(적지 않으면 0. 예전과 같음)
+                    if (kind, eff["field"]) not in vocab.dynamic:
+                        vocab.dynamic.append((kind, eff["field"]))
+                    continue
             eff["kind"] = kind
             if (kind, eff["field"]) not in vocab.dynamic:
                 vocab.dynamic.append((kind, eff["field"]))
@@ -1226,6 +1253,9 @@ def bind_subject(vocab, feat):
             if (sp is not None and (sp[0] == "num" or word) and key in vocab.changes and key not in vocab.dynamic
                     and not (word and u["op"] != "=")):
                 vocab.dynamic.append(key)
+    if held and len(held) == len(errs.errors):      # 대상을 정한 뒤의 오류뿐이면 부르는 쪽이 범위와 행의 오류와 함께 낸다
+        later.extend(held)
+        return
     errs.check()
 
 
@@ -1564,9 +1594,11 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
     f.resting = [x.strip() for x in m.group(1).split(",")] if m else []
     m = re.match(r"lifecycle\s+(\w+)\.(\w+)", headers.get("lifecycle", ""))
     f.subject = (m.group(1), m.group(2)) if m else None
-    if f.subject is None and f.grammar == 2 and "lifecycle" in f.present:
+    f.no_path = f.subject is None and f.grammar == 2 and "lifecycle" in f.present
+    if f.no_path:
         # 새 꼴의 lifecycle 머리줄은 대상의 경로를 적는다(PR #172의 남은 질문 (1)5의 권고, 1단계의 사). 예전에는 어휘의 첫
-        # one of 필드를 말없이 골랐다
+        # one of 필드를 말없이 골랐다. 경로가 없으면 대상을 모르므로 load 는 대상에 기대는 검사(범위, 행, 효과의 대상)를
+        # 건너뛰고 이 오류만 낸다(f.no_path. reactions 머리줄이 대상을 정하면 아래에서 거짓으로 돌린다)
         errs.errors.append(GoetheError("row-form", {"section": "lifecycle", "line": f.section_lines.get("lifecycle")},
                                        place="lifecycle",
                                        reason=part("row-form", "path", text=" ".join(headers["lifecycle"].split()))))
@@ -1583,6 +1615,7 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
                                            reason=part("row-form", "header", text=headers["reactions"])))
         else:
             f.subject = (m.group(1), None)
+            f.no_path = False
         f.section_lines.setdefault("lifecycle", f.section_lines.get("reactions"))
     stray = False
     for l in buf[f.table]:
@@ -1808,12 +1841,18 @@ def load(feature_path, world_path=None, legacy_within=False):
     errors += [e.locate(file=rel(feature_path), role="feature") for e in ferrs.errors]
     if world_path is None:
         world_path = os.path.join(os.path.dirname(os.path.abspath(feature_path)), "small.world")
-    world = None
-    try:
-        bind_subject(vocab, feat)        # 범위 파일은 생애 주기의 대상과 효과를 알아야 읽을 수 있다
-    except GoetheError as e:
-        errors.append(e)
-    else:
+    world, bound = None, False
+    later = []      # 효과의 대상을 정한 뒤의 오류(changes, own). 범위와 행의 검사를 막지 않고 그 앞에 함께 낸다
+    # lifecycle 머리줄에 경로가 없으면(parse_feature 의 row-form 오류) 대상을 모른다. 어휘의 첫 one of 필드를 말없이
+    # 대상으로 삼지 않고, 대상에 기대는 검사(효과의 대상, 범위, 행)를 하지 않는다
+    if not getattr(feat, "no_path", False):
+        try:
+            bind_subject(vocab, feat, later)        # 범위 파일은 생애 주기의 대상과 효과를 알아야 읽을 수 있다
+            bound = True
+        except GoetheError as e:
+            errors.append(e)
+    if bound:
+        errors += later
         try:
             need_file("world", world_path)
             world = in_file("world", world_path, parse_world, world_path, vocab)
@@ -1844,10 +1883,14 @@ def declared_whole(ty, vocab):
 def check_received(vocab, feat, world):
     """새 꼴의 받는 사건(C-37 다). effect: 는 내보내는 사건에만 붙고(결정 135), 받는 사건의 값의 수 타입은 범위의 values 가
     열어야 한다(결정 108). yes or no 와 열거 타입은 values 줄이 없으면 선언된 전체로 연다(결정 150, declared_whole).
-    받는 사건은 모두 어휘에 선언한다. 선언하지 않은 받는 사건은 오류다(결정 190, 1단계의 사)."""
+    받는 사건은 모두 어휘에 선언한다. 선언하지 않은 받는 사건은 오류다(결정 190, 1단계의 사). event 줄이 있지만 그 줄의
+    읽기 오류로 등록되지 못한 사건은 그 선언의 오류만 낸다. received 에 두 번 적은 이름은 한 번만 본다(겹침은 lint 의
+    listed-twice 주의)."""
     out = []
-    for evn in feat.received:
+    for evn in dict.fromkeys(feat.received):
         d = vocab.events.get(evn)
+        if d is None and evn in getattr(vocab, "event_heads", ()):
+            continue
         if d is None:
             out.append(GoetheError("received-undeclared",
                                    {"file": rel(feat.path), "role": "feature", "section": "observes",

@@ -9,6 +9,8 @@ C-37 마), 받은 사건과 내보낸 사건의 인자와 값을 args 에 이름
 증거(monitored)는 로그가 실제로 시험한 문장에만 기록한다.
 범위의 bound 를 넘은 로그도 끊지 않고 끝까지 대조하고, 상태가 bound 를 넘은 받은 사건의 수를 출력과 audit 에 적는다
 (결정 188. 탐색과 test 의 무작위 실행은 그 자리에서 끊는다, 결정 138, 163).
+받은 사건에서 진술이 다음 상태를 정하지 못하면(값이 정해지지 않음, 조건이 정확히 하나만 성립하지 않음) 그 걸음을 지나가지
+않고 그 줄의 log-syntax 오류로 멈춘다(undefined_step).
 위반을 본 실행은 증거를 기록하지 않지만, 감사가 그 로그를 다시 대조하도록 실행의 기록(monitored_logs)은 남긴다.
 위반이 나온 로그가 하나라도 있으면 감사는 실패한다(evidence.py, 발견 4).
 """
@@ -254,6 +256,17 @@ class Reader:
             self.in_type(no, evn, x, args[x["name"]], sent=True)
 
 
+def undefined_step(model, st, o, r, step, no, at):
+    """진술이 받은 사건의 다음 상태를 정하지 못한 걸음(safe_step 의 kind 가 wd 나 guard-error)의 log-syntax 오류. 그 걸음을
+    아무 일도 없던 걸음으로 지나가면 '위반 없음'이나 엉뚱한 '진술에 없는 출력'이 되므로 그 줄에서 멈춘다. 범위가 열지 않은
+    받은 값(1단계의 사)이나 bound 너머의 상태(결정 188)에서 탐색이 보지 못한 걸음이 닿는다."""
+    if r.kind == "wd":
+        detail = r.info
+    else:
+        detail = part("log-syntax", "guard-count", state=model.ostate(st, o), n=len(r.info))
+    return bad_line(no, at, "undefined", event=fmt_ev(step), detail=detail)
+
+
 def need_time(t, no, lpath):
     """기한을 셀 때만 t 가 수여야 한다. 기한이 없는 로그는 예전처럼 t 를 보지 않는다."""
     if isinstance(t, bool) or not isinstance(t, (int, float)) or t != t:
@@ -362,6 +375,8 @@ def run_monitor(args):
                             findings.append(diag("assumption-broken", log_at(no, c["id"], "assumes"), t=t,
                                                  event=fmt_ev(step), id=c["id"]))
                     r = safe_step(model, st, evn, o, model.own(evn, vals))   # 모델에는 표가 읽는 값만 넣는다
+                    if r.kind in ("wd", "guard-error"):
+                        raise undefined_step(model, st, o, r, step, no, log_at(no))
                     if model.beyond(st if r.kind == "handled" else r.st):
                         beyond += 1
                     if r.kind == "handled":

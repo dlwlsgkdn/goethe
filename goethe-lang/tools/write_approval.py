@@ -12,10 +12,13 @@
 (docs/guide-ai.md §8의 금지된 수리 write-approval). 세션의 시험은 임시 폴더의 사본에서만 돌린다.
 
 쓰지 않고 멈추는 경우(종료 코드 2, 기록을 건드리지 않음):
-  - 기능, 어휘, 범위를 읽지 못하거나 오류가 있다(검사기가 받지 않는 진술은 승인할 수 없다).
+  - 기능, 어휘, 범위를 읽지 못하거나 오류가 있다(검사기가 받지 않는 진술은 승인할 수 없다). check 가 읽을 때 보는 것
+    (예시와 범위가 가리키는 주문과 재고)도 본다.
   - 기능 파일에 0열의 approved 줄이 없다(감사는 승인되지 않은 기능의 기록을 읽지 않는다).
-  - --by, --questions, --date 의 값이 기록의 꼴(ledger.approval_load)에 맞지 않는다.
+  - --by, --questions, --date 의 값이 기록의 꼴(ledger.approval_load)에 맞지 않는다. 기록을 읽을 때 '--' 뒤는 주석으로
+    지워지므로 --by 에 '--' 를 쓰지 않는다.
   - 기능과 같은 폴더에 small.world 가 없다(승인이 묶일 범위가 없다).
+  - 승인 기록의 자리(<기능>.approval)가 폴더이거나, 그 밖의 까닭으로 기록 파일을 쓰지 못한다.
 """
 import argparse
 import contextlib
@@ -27,7 +30,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "prototype"))
 
-from goethe_lang import ledger, syntax  # noqa: E402
+from goethe_lang import ledger, lint, syntax  # noqa: E402
 from goethe_lang.errors import GoetheError  # noqa: E402
 
 HEAD = "# 사람이 쓰는 승인 기록. 검사기는 이 파일을 쓰지 않는다"
@@ -44,6 +47,8 @@ def record_text(by, date, questions, digest):
 def check_values(by, questions, date):
     if not by or by != by.strip() or "\n" in by or "\r" in by:
         raise Refused("--by 는 앞뒤 빈칸 없는 한 줄의 이름이어야 합니다")
+    if "--" in by:      # 기록을 읽을 때(syntax.read_lines) '--' 뒤는 주석이라 쓴 이름과 감사가 읽는 이름이 달라진다
+        raise Refused("--by 에는 '--' 를 쓰지 않습니다. 승인 기록을 읽을 때 '--' 뒤는 주석으로 지워집니다")
     if not questions.isdigit():
         raise Refused("--questions 는 0 이상의 정수여야 합니다")
     if not re.match(r"^\d{4}-\d{2}-\d{2}$", date):
@@ -60,8 +65,10 @@ def approve(feature, by, questions, date):
     world = os.path.join(os.path.dirname(os.path.abspath(feature)), "small.world")
     if not os.path.exists(world):
         raise Refused(f"{syntax.rel(feature)} 와 같은 폴더에 small.world 가 없습니다. 승인은 그 범위에 묶입니다")
-    try:
-        vocab, feat, _ = syntax.load(feature)
+    try:        # check 가 읽을 때와 같다(check.run_check): 읽기, 범위의 재고, 예시의 주문
+        vocab, feat, scope, _ = lint.load(feature)
+        lint.check_world_stocks(scope)
+        lint.check_example_orders(feat, scope)
     except GoetheError as e:
         raise Refused("\n".join(f"오류: {d.message}" for d in e.diagnostics)) from None
     if not feat.approval.startswith("approved"):
@@ -69,7 +76,12 @@ def approve(feature, by, questions, date):
                       "승인 줄을 먼저 적습니다")
     digest = ledger.approval_hash(feat, vocab, ledger.approval_world(feature, world))
     path = ledger.approval_path(feature)
-    write_atomic(path, record_text(by, date, questions, digest))
+    if os.path.isdir(path):
+        raise Refused(f"승인 기록의 자리 {syntax.rel(path)} 이(가) 파일이 아니라 폴더입니다")
+    try:
+        write_atomic(path, record_text(by, date, questions, digest))
+    except OSError as e:        # write_atomic 은 임시 파일을 지우고, 있던 기록은 바꾸지 않은 채 남는다
+        raise Refused(f"승인 기록 {syntax.rel(path)} 을(를) 쓰지 못했습니다: {e.strerror or e}") from None
     rec = ledger.approval_load(feature)   # 감사가 읽는 꼴인지 다시 읽어 본다
     assert rec["hash"] == digest, rec
     return path, digest

@@ -116,7 +116,7 @@ def warnings(vocab, feat, world):
         for k in sorted(req):
             if k not in EVIDENCE:
                 out.append(diag("requires-unknown-kind",
-                                at(section=sec, statement=None if sid == "lifecycle" else sid, line=line),
+                                at(section=sec, statement=None if sid == feat.table else sid, line=line),
                                 id=sid, kind=k))
 
     for role, path in (("vocabulary", vocab.path), ("feature", feat.path), ("world", world.path)):

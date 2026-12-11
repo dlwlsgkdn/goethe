@@ -229,7 +229,7 @@ C-20 마무리는 이전 평가의 실험을 세 기록으로 다시 돌립니�
 | `c20-f13-json-diff-uncompared` | 위의 `--json` 판(`behaviour`가 `null`) |
 | `c20-f13-diff-vocab-indent` | `commerce_indent.goethe`: `effect:` 줄의 들여쓰기만 뺌. 들여쓰기는 블록을 가르므로 어휘의 "변경"이고, 새 쪽 `check`가 실패해 종료 코드 1. 마무리 전의 독립 검토가 찾은 "동치"입니다 |
 | `c20-f13-json-diff-vocab-indent` | 위의 `--json` 판 |
-| `c20-f13-diff-subject` | `commerce_stock_subject.goethe`, `stock_subject.goethe`: 새 어휘가 생애 주기의 대상을 `Stock`으로 바꿈. 이전 예시의 주문이 새 범위에 없어 동작을 견주지 못하고(참고), 새 쪽 예시가 범위에 없는 주문을 가리켜 종료 코드 2 |
+| `c20-f13-diff-subject` | `commerce_stock_subject.goethe`, `stock_subject.goethe`: 새 어휘가 생애 주기의 대상을 `Stock`으로 바꿈. 이전 예시의 주문이 새 범위에 없어 동작을 견주지 못하고(참고), 새 쪽 예시가 범위에 없는 주문을 가리켜 종료 코드 2. 1단계의 사부터는 그 전에 새 어휘의 효과가 새 대상 `Stock` 자신의 필드를 바꾸는 오류(결정 112)와, 그 오류가 가리지 않는 행의 오류(대상 `Stock`의 행에서 묶이지 않는 `order`)로 종료 코드 2 |
 | `c20-f13-json-diff-subject` | 위의 `--json` 판 |
 | `c20-f13-diff-warnings` | `dash_comment.goethe`: 두 기능 파일의 같은 문안의 주의는 자리가 달라 둘 다 보입니다 |
 | `c20-f13-diff-both-fail` | `diff place_order_missing_row.goethe place_order_missing_row.goethe`: 차이는 없지만 `check`를 통과하지 못해 "check 를 통과하지 못한 진술이 있어 동치를 판정하지 않습니다", 종료 코드 1 |
@@ -550,7 +550,7 @@ goethe 2 1단계의 마지막 단위(제안 문서 17.2의 사)입니다. 옛 �
 | `c37-switch-json-listed-twice` | `count_twice.goethe`: `received`의 `Increment` 둘, `resting:`의 `Active` 둘 | 오류가 아니라 주의(`listed-twice`, 결정 210) |
 | `c37-switch-json-twice-instance`, `c37-switch-twice-field`, `c37-switch-twice-world` | `twice_instance.world`, `twice_field.world`, `twice_world.world` | 범위의 겹친 인스턴스, 한 인스턴스 줄의 겹친 필드, 둘째 `world` 머리는 오류(결정 210) |
 | `c37-switch-json-trace-unreceived` | `count_trace.goethe`: `trace`에 내보내는 사건 `Incremented(c1)` | 받지 않는 사건을 적은 `trace`는 `example-trace` 오류(결정 211) |
-| `c37-switch-json-value-clash` | `clash.goethe`와 `count_clash.goethe`: 받는 사건의 값 이름 `yes` | 값의 이름이 `yes`, `no`, 열거 값과 같으면 어휘의 오류(결정 212) |
+| `c37-switch-json-value-clash` | `clash.goethe`와 `count_clash.goethe`: 받는 사건의 값 이름 `yes` | 값의 이름이 `yes`, `no`, 열거 값과 같으면 어휘의 오류(결정 212). 그 값은 사건의 값으로 남으므로 범위가 수 타입 `Number`를 열지 않은 `values-missing`도 함께 난다 |
 | `c37-switch-json-expect-names` | `fixtures/c37-switch/expect/`: 표의 대상이 아닌 `Box`의 인스턴스 `b1`. `count_expect.goethe`의 E2 `b1.size`, E3 `count of Incremented(c9)` | `expect`가 읽지 못하는 이름(대상이 아닌 인스턴스의 `.필드`, 범위에 없는 이름)은 읽을 때의 오류 `example-expect`, 종료 코드 2(결정 213). E1, E4(`for some`)는 읽힘 |
 | `c37-switch-json-next-unknown` | `count_next.goethe`: `lifecycle` 표의 `next` 칸에 오타 `Actve`와 미뤄 둔 `same` | 읽을 때의 오류 `next-unknown-state`, 종료 코드 2(결정 214. 예전에는 lint의 주의) |
 | `c37-switch-json-event-name`, `c37-switch-event-name` | `stopper.goethe`와 `count_stopped.goethe`: 값 `Stopped`가 있는 열거 타입 `Mode`와 내보내는 사건 `Stopped` | 사건의 이름이 그 어휘의 열거 값(상태의 이름 포함)과 같으면 어휘의 오류 `vocab-head`(`event-name`), 종료 코드 2(결정 215. 예전에는 받아 "emits Stopped(c1)"로 읽힘) |
@@ -560,7 +560,7 @@ goethe 2 1단계의 마지막 단위(제안 문서 17.2의 사)입니다. 옛 �
 | `c37-switch-log-item-keys` | `pick_item_keys.jsonl`: 항목 사전의 열쇠가 `qty` | `log-syntax`의 `item` 오류 |
 | `c37-switch-log-item-wrong` | `pick_item_wrong.jsonl`: 항목의 수량이 진술과 다름 | 진술과 다른 출력(종료 코드 1) |
 
-`test_c37_switch.py`가 단위 시험입니다(56개). 옛 꼴과 `decimal`의 오류, 6칸 행과 `always`, 효과의 대상의 꼴(`counter value`), 대상 자신의 필드와 `(changes)`가 아닌 필드의 효과, 다른 엔티티를 가리키는 참조끼리의 `equals`, 결정 190과 210~215(`examples`의 `expect`가 읽지 못하는 이름, `next` 칸의 모르는 상태, 열거 값과 같은 사건의 이름), bound 안에서 닿지 못한 행, `questions`의 범위의 끝, 사가 더한 변이(양의 `step`만큼), 2판 로그의 `v` 키·항목 사전·범위가 열지 않은 받은 값·타입 밖의 값·대상만 정한 출력의 다른 인자와 값, 구현 대조의 같은 확인, 결과의 `format` 4, 평가 반복의 고친 오류(3바퀴의 8, 4바퀴의 5)를 봅니다. 결정 213~215와 평가 반복의 오류를 지키는 시험은 고치기 전의 검사기에서 실패하는 것을 보았습니다. `test_c37_approval.py`(8개)는 소유자만 돌리는 승인 기록 명령 `tools/write_approval.py`(결정 141)를 임시 사본에서 시험합니다. 저장소의 기록에는 돌리지 않습니다.
+`test_c37_switch.py`가 단위 시험입니다(71개). 옛 꼴과 `decimal`의 오류, 6칸 행과 `always`, 효과의 대상의 꼴(`counter value`), 대상 자신의 필드와 `(changes)`가 아닌 필드의 효과, 다른 엔티티를 가리키는 참조끼리의 `equals`, 결정 190과 210~215(`examples`의 `expect`가 읽지 못하는 이름, `next` 칸의 모르는 상태, 열거 값과 같은 사건의 이름), bound 안에서 닿지 못한 행, `questions`의 범위의 끝, 사가 더한 변이(양의 `step`만큼), 2판 로그의 `v` 키·항목 사전·범위가 열지 않은 받은 값·타입 밖의 값·대상만 정한 출력의 다른 인자와 값, 구현 대조의 같은 확인, 결과의 `format` 4, 평가 반복의 고친 오류(3바퀴의 8, 4바퀴의 5)를 봅니다. 결정 213~215와 평가 반복의 오류를 지키는 시험은 고치기 전의 검사기에서 실패하는 것을 보았습니다. 검사기 검토 뒤에 더한 `ReviewFixes`의 11개(경로 없는 `lifecycle` 머리줄이 어휘의 첫 `one of` 필드를 대상으로 짐작해 범위·행·효과를 검사함, 읽기 오류로 등록되지 못한 `event` 줄에 덧붙은 `received-undeclared`, 효과의 `changes`·`own` 오류가 가린 범위·받는 사건·행의 오류, `reactions` 표의 `requires` 주의의 문장 번호, 결정 212의 `clash` 뒤에 덧붙은 "인자가 아닙니다"와 겹친 값을 행이 받은 값으로 묶어 덧붙은 `example-trace`, `received`에 두 번 적은 선언하지 않은 사건의 오류 둘, 이름 붙은 열거 타입 필드의 도달한 값의 차례), `ReviewFixesText`의 2개(결과의 형식 4의 글, 이전 도구가 줄마다 내보낸 사건의 로그 줄을 넘기는 까닭), `ReviewFixesMonitor`의 2개(`monitor`가 받아 대조한 걸음에서 진술이 다음 상태를 정하지 못할 때(값이 타입의 한계 밖, 조건이 둘 성립) 그 걸음을 지나가지 않고 `log-syntax`의 `undefined`로 멈춤)도 고치기 전의 검사기에서 모두 실패했습니다. `test_c37_approval.py`(13개)는 소유자만 돌리는 승인 기록 명령 `tools/write_approval.py`(결정 141)를 임시 사본에서 시험합니다. 저장소의 기록에는 돌리지 않습니다. 검사기 검토 뒤에 더한 `ReviewFixes`의 5개(`check`가 읽을 때 거절하는 예시의 없는 주문과 범위의 없는 재고, `--by`의 `--`, 폴더인 기록의 자리, 쓰지 못하는 기록 파일)는 고치기 전의 명령에서 모두 실패했습니다.
 
 ## 문서 출력 검사
 

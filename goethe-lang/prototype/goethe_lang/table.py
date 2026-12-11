@@ -212,8 +212,10 @@ def event_values(vocab, evn):
 
 
 def row_values(vocab, r):
-    """행의 on 칸의 사건 모두가 같은 이름과 같은 타입으로 싣는 값 {이름: 타입}과, 일부만 싣는 값 {이름: [싣지 않는 사건]}."""
-    per = [event_values(vocab, e) for e in r["on"]]
+    """행의 on 칸의 사건 모두가 같은 이름과 같은 타입으로 싣는 값 {이름: 타입}과, 일부만 싣는 값 {이름: [싣지 않는 사건]}.
+    이름이 yes, no, 열거 값과 겹친 값(clash 표지, 결정 212의 오류)은 행이 받은 값으로 묶지 않는다."""
+    per = [{v["name"]: v["type"] for v in (vocab.events.get(e) or {}).get("values", []) if not v.get("clash")}
+           for e in r["on"]]
     common = dict(per[0]) if per else {}
     for vals in per[1:]:
         common = {n: t for n, t in common.items() if vals.get(n) == t}

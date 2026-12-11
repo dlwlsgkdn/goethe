@@ -104,7 +104,7 @@ class OutputTest(Workdir):
         self.assertEqual(code, 1, out)      # 사람이 정할 값과 넘긴 곳이 있으므로 1
         for n in ("shop.goethe", "take.goethe", "small.world", "log_ok.jsonl"):
             self.assertEqual(read(os.path.join(self.out, n)), read(os.path.join(EXPECTED, n)), n)
-        # 줄마다 내보낸 사건의 줄이 있는 로그는 옮기지 않는다(PR #174 의 남은 질문 (2)의 1)
+        # 줄마다 내보낸 사건의 줄이 있는 로그는 옮기지 않는다(2판의 꼴은 결정 208. 이 도구는 옮기지 않고 사람이 옮김)
         self.assertFalse(os.path.exists(os.path.join(self.out, "log_lines.jsonl")))
 
     def test_sources_are_not_changed(self):

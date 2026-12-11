@@ -22,7 +22,10 @@
   주의로 적는다(PR #169의 넘길 것).
 - 기록 형식 2판의 로그: "v" 키가 있으면 2판이고 옛 꼴의 줄은 오류다. 목록의 항목 인자는 필드의 사전이다(S-4).
   범위가 열지 않은 받은 값도 그 타입의 값이면 받아 대조하고 센다. 대상만 정한 출력으로 견준 줄의 다른 인자와 값을 본다.
-- 결과의 형식 4: 새 키는 늘 있다.
+- 결과의 형식 4: monitor 의 beyond_bound, unopened_values 와 audit 의 reliance 의 키는 늘 있다(있을 때만 있는 키는
+  prototype/goethe_lang/result.py 의 글).
+- 검사기 검토의 발견(F1~F10)을 고친 것: ReviewFixes(읽을 때의 오류와 audit 의 차례), ReviewFixesText(글),
+  ReviewFixesMonitor(진술이 다음 상태를 정하지 못하는 걸음에서 멈추는 monitor).
 """
 import io
 import json
@@ -605,6 +608,194 @@ class Format(unittest.TestCase):
         self.assertIn("unopened_values", res)
         aud = Files(self).run("audit", "{feature}", "--world", "{world}", "--json")
         self.assertIn("log_edges", aud["reliance"])
+
+
+ROW1_NEXT = "| 1 | Active | Increment | counter.value less than 9       | Active |"
+
+
+class ReviewFixes(unittest.TestCase):
+    """이 PR의 검사기 검토가 찾은 것 가운데 읽을 때의 오류와 audit 의 차례(F1~F7). 모두 고치기 전의 검사기에서는 실패한다."""
+
+    def test_lifecycle_header_without_a_path_reports_only_that(self):
+        """F1: 경로가 없으면 어휘의 첫 one of 필드(Mode.kind)를 대상으로 삼아 범위와 행에 거짓 오류를 냈다."""
+        f = Files(self).edit("vocab", "entity Counter\n", "entity Mode\n  kind : one of A, B\n\nentity Counter\n")
+        f.edit("feature", "lifecycle Counter.state ", "lifecycle               ")
+        errs = f.errors()
+        self.assertEqual(codes(errs), ["row-form"], errs)
+        self.assertIn("'lifecycle <엔티티>.<필드>'", errs[0][1])
+
+    def test_lifecycle_header_without_a_path_does_not_check_effects_on_a_guessed_subject(self):
+        """F1: 짐작한 대상(어휘의 첫 one of 필드의 Member)으로 effect-target 의 own 을 보았다. 이 기능의 대상은 Counter
+        이고, 경로를 적으면 오류가 없다."""
+        f = Files(self).edit("vocab", "entity Counter\n", "entity Member\n  state : one of In, Out\n"
+                             "  count : Number (changes)\n\nentity Counter\n  member : Member\n")
+        f.edit("vocab", "event Incremented(counter)\n",
+               "event Incremented(counter)\n  effect: member of counter.member count increases by 1\n")
+        f.edit("world", "  counter c1: value 0\n", "  member m1: state In, count 0\n  counter c1: value 0, member m1\n")
+        f.load()
+        f.edit("feature", "lifecycle Counter.state ", "lifecycle               ")
+        self.assertEqual(codes(f.errors()), ["row-form"])
+
+    def test_event_line_with_a_read_error_is_not_also_undeclared(self):
+        """F2: 읽기 오류로 등록되지 못한 event 줄의 사건에 '선언되어 있지 않습니다'를 덧붙였다."""
+        f = Files(self).edit("vocab", "event Increment(counter)\n", "event Increment\n")
+        self.assertEqual(codes(f.errors()), ["event-form"])
+
+    def test_event_line_with_a_clashing_name_is_not_also_undeclared(self):
+        """F2: 같은 이름의 define 뒤의 event 줄(결정 162의 twice-other)."""
+        f = Files(self).edit("vocab", "event Increment(counter)\n",
+                             "define Increment(counter) : Number\n  is counter.value\n\nevent Increment(counter)\n")
+        self.assertEqual(codes(f.errors()), ["vocab-head"])
+
+    def test_effect_errors_do_not_hide_the_other_read_errors(self):
+        """F3: 효과의 own 오류가 범위, 받는 사건, 행의 오류를 가렸다. 차례는 어휘, 범위, 받는 사건, 행이다."""
+        f = Files(self).edit("vocab", "event Incremented(counter)\n",
+                             "event Incremented(counter)\n  effect: counter.value increases by 1\n")
+        f.edit("feature", "received : Increment, Decrement", "received : Increment, Decrement, Reset")
+        f.edit("feature", ROW1_NEXT, ROW1_NEXT.replace("| Active |", "| Activ  |"))
+        f.edit("world", "  counter c1: value 0\n", "  counter c1: value 0\n  counter c1: value 1\n")
+        errs = f.errors()
+        self.assertEqual(codes(errs), ["effect-target", "world-field", "received-undeclared", "next-unknown-state"])
+        self.assertIn("does", errs[0][1])
+
+    def test_changes_errors_do_not_hide_the_other_read_errors(self):
+        """F3: (changes) 가 아닌 필드에 주는 효과의 오류도 같다. 범위에 그 필드의 값을 적지 않아도 덧붙는 오류가 없다."""
+        f = Files(self).edit("vocab", "entity Counter\n", "entity Box\n  total : Number\n\nentity Counter\n  box   : Box\n")
+        f.edit("vocab", "event Incremented(counter)\n",
+               "event Incremented(counter, box)\n  effect: box.total increases by 1\n")
+        f.edit("feature", "Incremented()      |", "Incremented(box: counter.box) |")
+        f.edit("feature", "received : Increment, Decrement", "received : Increment, Decrement, Reset")
+        f.edit("world", "  counter c1: value 0\n", "  box b1:\n  counter c1: value 0, box b1\n")
+        errs = f.errors()
+        self.assertEqual(codes(errs), ["effect-target", "received-undeclared"])
+        self.assertIn("changes", errs[0][1])
+
+    def test_requires_on_the_reactions_table_has_no_statement(self):
+        """F4: reactions 표의 requires 의 주의가 있지도 않은 문장 번호 reactions 를 가리켰다."""
+        f = Files(self, vocab=os.path.join(C37, "tally.goethe"), feature=os.path.join(C37, "tally_table.goethe"),
+                  world=os.path.join(C37, "tally.world"))
+        f.edit("feature", "  | 4 | Peek  | ignored |\n  requires checked\n",
+               "  | 4 | Peek  | ignored |\n  requires checkd\n")
+        res = f.run("check", "{feature}", "--world", "{world}", "--json")
+        [d] = [d for d in res["diagnostics"] if d["code"] == "requires-unknown-kind"]
+        self.assertEqual(d["location"]["section"], "reactions")
+        self.assertIsNone(d["location"]["statement"])
+
+    def test_clashing_value_name_reports_only_the_clash(self):
+        """F5: 결정 212의 clash 가 그 사건의 값을 모두 버려, 내보내는 행에 '인자가 아닙니다'가 덧붙었다."""
+        f = Files(self).edit("vocab", "event Incremented(counter)\n", "event Incremented(counter, Active: Number)\n")
+        f.edit("feature", "Incremented()      |", "Incremented(Active: counter.value) |")
+        errs = f.errors()
+        self.assertEqual(codes(errs), ["event-value"])
+        self.assertIn("열거 값 Active", errs[0][1])
+
+    def test_clashing_value_name_is_not_bound_by_the_rows(self):
+        """F5의 고침이 겹친 값을 행이 받은 값으로 묶어, 그 이름(열거 값)을 읽는 행의 예시에 거짓 example-trace 가 덧붙었다."""
+        f = Files(self).edit("vocab", "event Increment(counter)\n", "event Increment(counter, Active: Number)\n")
+        f.edit("world", "  counter c1: value 0\n", "  values Number: 1\n  counter c1: value 0\n")
+        f.edit("feature", "| counter.value less than 9       |", "| counter.state equals Active     |")
+        f.texts["feature"] += "\nexamples\n  E1  trace: Increment(c1)\n      expect: c1.value equals 1\n"
+        errs = f.errors()
+        self.assertEqual(codes(errs), ["event-value"], errs)
+        self.assertIn("열거 값 Active", errs[0][1])
+
+    def test_undeclared_event_listed_twice_is_reported_once(self):
+        """F6: received 에 두 번 적은 선언하지 않은 사건의 오류가 두 번 나왔다."""
+        f = Files(self).edit("feature", "received : Increment, Decrement", "received : Increment, Decrement, Zap, Zap")
+        errs = f.errors()
+        self.assertEqual(codes(errs), ["received-undeclared"])
+        self.assertIn("Zap", errs[0][1])
+
+    def test_named_enum_states_follow_the_declared_order(self):
+        """F7: 이름 붙은 열거 타입(type Lamp is one of Lit, Dark)의 필드의 도달한 값이 글자의 차례였다."""
+        from goethe_lang.evidence import declared_order
+        f = Files(self).edit("vocab", "entity Counter\n", "type Lamp is one of Lit, Dark\n\nentity Counter\n")
+        f.edit("vocab", "  value : Number (changes)\n", "  value : Number (changes)\n  lamp  : Lamp (changes)\n")
+        f.edit("world", "  counter c1: value 0\n", "  counter c1: value 0, lamp Lit\n")
+        vocab, _, _ = f.load()
+        self.assertEqual(declared_order(vocab, "Counter", "lamp", {"Dark", "Lit"}), ["Lit", "Dark"])
+        self.assertEqual(declared_order(vocab, "Counter", "state", {"Active"}), ["Active"])
+        self.assertEqual(declared_order(vocab, "Counter", "value", {2, 0, 1}), [0, 1, 2])
+
+
+class ReviewFixesText(unittest.TestCase):
+    """검사기 검토가 찾은 것 가운데 글이 사실과 달랐던 것(F8, F9). 고치기 전의 글에서는 실패한다."""
+
+    def test_format_4_history_says_which_keys_are_present_only_sometimes(self):
+        """F8: 결과의 형식 4의 글이 as_sites, inputs[].read, branches[].pair 도 늘 있다고 적었다."""
+        doc = " ".join(result.__doc__.split())
+        self.assertNotIn("이 키들은 늘 있다", doc)
+        for words in ("inputs 의 read 는 표가 읽는 값일 때", "branches 의 pair 는 결정 199의 짝일 때",
+                      "questions 의 as_sites 는 단위를 바꿔 붙인 식이 있을 때"):
+            self.assertIn(words, doc)
+        res = Files(self).run("questions", "{feature}", "--world", "{world}", "--json")
+        self.assertEqual(res["format"], 4)
+        self.assertNotIn("as_sites", res)       # as 가 붙은 식이 없다(결정 170)
+
+    def test_migrate_names_decision_208_for_per_line_log_lines(self):
+        """F9: 이전 도구가 줄마다 내보낸 사건의 로그 줄을 '꼴이 정해지지 않음'이라며 넘겼다(꼴은 결정 208이 정함)."""
+        from tests import test_c37_migrate as migrate
+        src = tempfile.mkdtemp(prefix="goethe-c37-switch-migrate-")
+        self.addCleanup(shutil.rmtree, src, True)
+        for n in migrate.OLD_FILES:
+            shutil.copy(os.path.join(migrate.FIX, n), os.path.join(src, n))
+        _, rep = migrate.run_json(src)
+        [h] = [h for h in rep["handed_over"] if h["file"] == "log_lines.jsonl"]
+        self.assertIn("결정 208", h["why"])
+        self.assertNotIn("정해지지 않음", h["why"])
+
+
+class ReviewFixesMonitor(unittest.TestCase):
+    """F10: monitor 가 받아 대조한 걸음에서 진술이 다음 상태를 정하지 못하면(safe_step 의 wd, guard-error) 그 걸음을 아무 일도
+    없던 걸음으로 지나갔다. 그래서 '위반 없음'이나 엉뚱한 '진술에 없는 출력'이 났다. 이제 그 줄의 log-syntax 오류로 멈춘다."""
+
+    line = staticmethod(Logs.line)
+
+    def monitor(self, f, lines):
+        return Logs.monitor(self, f, lines)
+
+    def stepped(self):
+        """받는 사건 Increment 가 값 step(1~3)을 싣고 1행이 value 를 step 만큼 올린다. 범위는 step 1만 연다. 그래서 check 는
+        통과하지만, 로그의 step 3 은 value 8 에서 11 을 만들어 Number 의 한계 0~9 밖이다(값이 정해지지 않음)."""
+        f = Files(self).edit("vocab", "event Increment(counter)", "event Increment(counter, step: Step)")
+        f.edit("vocab", "type Number", "type Step is integer, between 1 and 3 inclusive\ntype Number")
+        f.edit("world", "  counter c1: value 0\n", "  values Step: 1\n  counter c1: value 0\n")
+        f.edit("feature", "counter.value increases by 1 since guard", "counter.value increases by step since guard")
+        return f
+
+    def steps(self, *sizes):
+        out = []
+        for s in sizes:
+            out.append(self.line(len(out) + 1, "in", "Increment", counter="c1", step=s))
+            out.append(self.line(len(out) + 1, "out", "Incremented", counter="c1"))
+        return out
+
+    def assert_stops(self, res, no, words):
+        self.assertEqual(res["exit"], 2, res.get("findings"))
+        [err] = res["errors"]
+        self.assertEqual((err["code"], err["params"]["why"], err["location"]["line"]), ("log-syntax", "undefined", no))
+        self.assertIn("진술이 다음 상태를 정하지 못합니다", err["message"])
+        for w in words:
+            self.assertIn(w, err["message"])
+
+    def test_an_undefined_value_stops_the_monitor(self):
+        f = self.stepped()
+        self.assertEqual(f.run("check", "{feature}", "--world", "{world}", "--json")["exit"], 0)
+        res = self.monitor(f, self.steps(3, 3, 2))      # 진술이 정하는 걸음은 그대로 대조한다(value 8)
+        self.assertEqual((res["exit"], res["findings"], res["unopened_values"]), (0, [], 3))
+        # 넷째 Increment(step 3)를 받은 뒤 구현이 Incremented 를 냈든(진술의 1행) 내지 않았든 그 줄에서 멈춘다
+        for lines in (self.steps(3, 3, 2, 3), self.steps(3, 3, 2, 3)[:-1]):
+            with self.subTest(n=len(lines)):
+                self.assert_stops(self.monitor(f, lines), 7,
+                                  ["Increment(c1, step: 3)", "Counter(c1).value 의 값 11 이(가) Number 의 한계 0~9 밖입니다"])
+
+    def test_conditions_that_do_not_hold_exactly_once_stop_the_monitor(self):
+        # 2행의 조건을 1행과 겹치게 고친 진술(check 는 guard-pair 로 거절하지만 monitor 는 읽는다). value 1 에서 둘 다 성립한다
+        f = Files(self).edit("feature", "| not (counter.value less than 9) |", "| counter.value at least 1        |")
+        res = self.monitor(f, [self.line(1, "in", "Increment", counter="c1"),
+                               self.line(2, "out", "Incremented", counter="c1"),
+                               self.line(3, "in", "Increment", counter="c1")])
+        self.assert_stops(res, 3, ["Increment(c1)", "상태 Active 에서 조건이 정확히 하나만 성립해야 하는데 2개가 성립합니다"])
 
 
 if __name__ == "__main__":

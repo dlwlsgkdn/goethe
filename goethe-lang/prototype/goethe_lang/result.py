@@ -30,8 +30,11 @@
   4  C-37 사(1단계의 전환). 1단계가 더한 결과의 모양을 모아 올렸다. audit 의 reliance(explored, bounds,
      scope_edges, inputs[{event, name, type, values, opened, read}], states, branches[{rows, pair}], limits, since,
      walk_edges, log_edges), check 와 questions 의 시나리오 걸음의 셋째(받은 사건의 값 {이름: 값}), questions 의
-     변이 항목의 as_sites 와 mutated, test 의 scope_edges, monitor 의 beyond_bound. 옛 꼴은 이제 읽지 않으므로 이 키들은
-     늘 있다(없거나 0 이면 [] 와 0. 예전에는 새 꼴에만 있거나 값이 있을 때만 있었다). questions 와 diff 의 결과에
+     as_sites(항목마다 mutated), test 의 scope_edges, monitor 의 beyond_bound. 옛 꼴은 이제 읽지 않으므로 reliance 와
+     그 키, test 의 scope_edges, monitor 의 beyond_bound 는 늘 있다(없거나 0 이면 [] 와 0. walk_edges 는 다시 만든
+     tested 증거가 없으면 None. 예전에는 새 꼴에만 있거나 값이 있을 때만 있었다). 그 밖의 것은 있을 때만 있다:
+     inputs 의 read 는 표가 읽는 값일 때(값은 참), branches 의 pair 는 결정 199의 짝일 때, 시나리오 걸음의 셋째는 받은
+     사건이 값을 실을 때, questions 의 as_sites 는 단위를 바꿔 붙인 식이 있을 때(결정 170). questions 와 diff 의 결과에
      scope_edges(범위의 끝에서 끊은 걸음의 수)를, monitor 의 결과에 unopened_values(범위가 열지 않은 받은 값의 수)를
      더했다. C-44 가 판을 올리지 않고 더한 questions 의 conflicts(원본에서 어긋나는 예시가 있을 때만 있음)도 이 판에 든다
 goethe.run() 의 인자 오류에는 command 가 None 이고 usage(argparse 가 표준 오류에 찍었을 글)가, --help 에는 help(도움말)가 있다.

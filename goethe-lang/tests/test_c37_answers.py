@@ -514,11 +514,12 @@ class NamedLifecycleField(unittest.TestCase):
         self.assertEqual(codes(errs), ["world-field"])
         self.assertIn("생애 주기의 상태", reason(errs))
 
-    def test_a_headless_lifecycle_still_needs_an_inline_one_of(self):
-        """머리줄에 경로가 없는 lifecycle 은 지금처럼 첫 괄호 안의 one of 필드를 고른다(남은 질문)."""
+    def test_a_headless_lifecycle_is_only_the_header_error(self):
+        """머리줄에 경로가 없는 lifecycle 은 그 머리줄의 오류다(1단계의 사). 예전에는 첫 괄호 안의 one of 필드를 대상으로
+        짐작했고, 그런 필드가 없는 이 어휘에는 no-lifecycle-field 를 덧붙였다(검사기 검토의 F1)."""
         f = Files("phase").edit("feature", "lifecycle Machine.state                       resting",
                                 "lifecycle                                     resting")
-        self.assertIn("no-lifecycle-field", codes(f.errors()))
+        self.assertEqual(codes(f.errors()), ["row-form"])
 
     def test_old_form_keeps_unknown_subject(self):
         """표지가 없는 옛 꼴은 1단계의 사부터 오류다(결정 140). 예전에는 옛 꼴이 type 줄을 버려 이름 붙은 열거 필드가

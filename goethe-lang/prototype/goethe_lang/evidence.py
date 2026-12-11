@@ -34,7 +34,7 @@ from .model import Model
 from .monitor import beyond_line, run_monitor
 from .registry import diag, part
 from .result import add, failed, finish, new, warn
-from .syntax import declared_whole, rel
+from .syntax import declared_whole, named_enum, rel
 
 
 # ───────────────────────── 장부의 증거를 다시 만들기 ─────────────────────────
@@ -190,11 +190,14 @@ def _void(kind, at, why):
 # 경계와 검사기의 판은 아직 적지 않는다(남은 질문). 옛 꼴은 이제 읽지 않는다(1단계의 사).
 
 def declared_order(vocab, k, f, values):
-    """도달한 값을 보일 차례. 열거 필드와 예·아니오 필드는 타입에 적은 차례(yes, no)이고, 수는 작은 것부터다(1단계의
-    사, PR #172의 남은 질문의 권고 (나). 예전에는 모두 글자의 차례였다)."""
+    """도달한 값을 보일 차례. 열거 필드(인라인 one of 와 이름 붙은 열거 타입)와 예·아니오 필드는 타입에 적은 차례(yes,
+    no)이고, 수는 작은 것부터다(1단계의 사, PR #172의 남은 질문의 권고 (나). 예전에는 모두 글자의 차례였다)."""
     sp = vocab.entities[k].spec(f)
+    named = named_enum(vocab, k, f)
     if sp and sp[0] == "enum":
         order = list(sp[1])
+    elif named is not None:     # type Lamp is one of … 의 필드(Entity.spec 은 ("name",)이다)
+        order = list(named)
     elif (k, f) in vocab.bool_fields:
         order = ["yes", "no"]
     else:

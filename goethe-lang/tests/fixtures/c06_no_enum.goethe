@@ -9,11 +9,6 @@ observes
   emitted  : Pong
   state    : Thing.count
 
-lifecycle                     resting: Idle
-  | # | in   | on   | when | next | does    | emits  |
-  | 1 | Idle | Ping | any  | Idle | nothing | Pong() |
-  requires checked
-
 always
   none
 

@@ -1,2 +1,7 @@
 오류: new/commerce.goethe:62: 사건 StockReserved 의 효과가 이 기능의 대상 Stock 의 필드를 바꿉니다. 대상 자신의 필드는 행의 does 로 바꾸고, effect: 는 다른 엔티티에 주는 효과에만 적습니다(결정 112): stock of line.sku reserved increases by line.quantity
 오류: new/commerce.goethe:65: 사건 StockReleased 의 효과가 이 기능의 대상 Stock 의 필드를 바꿉니다. 대상 자신의 필드는 행의 does 로 바꾸고, effect: 는 다른 엔티티에 주는 효과에만 적습니다(결정 112): stock of line.sku reserved decreases by line.quantity
+오류: new/place_order.goethe:20: lifecycle #1: 이름 order 은(는) 이 행에서 묶이지 않습니다. 행에서 쓰는 이름은 대상(stock), on 칸의 사건이 모두 싣는 값(없음), for every 의 변수, 열거 값, 매개변수 없는 정의입니다(결정 113)
+오류: new/place_order.goethe:20: lifecycle #1: 내보내는 사건 StockReserved: 엔티티 인자 order 은(는) 행의 대상 Stock 이(가) 아니라 Order 을(를) 가리키므로 이름으로 적습니다(결정 113)
+오류: new/place_order.goethe:21: lifecycle #2: 이름 order 은(는) 이 행에서 묶이지 않습니다. 행에서 쓰는 이름은 대상(stock), on 칸의 사건이 모두 싣는 값(없음), for every 의 변수, 열거 값, 매개변수 없는 정의입니다(결정 113)
+오류: new/place_order.goethe:25: lifecycle #6: 이름 order 은(는) 이 행에서 묶이지 않습니다. 행에서 쓰는 이름은 대상(stock), on 칸의 사건이 모두 싣는 값(없음), for every 의 변수, 열거 값, 매개변수 없는 정의입니다(결정 113)
+오류: new/place_order.goethe:25: lifecycle #6: 내보내는 사건 StockReleased: 엔티티 인자 order 은(는) 행의 대상 Stock 이(가) 아니라 Order 을(를) 가리키므로 이름으로 적습니다(결정 113)
