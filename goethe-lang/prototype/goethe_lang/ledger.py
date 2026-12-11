@@ -15,6 +15,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 
 from .errors import GoetheError
 from .registry import part
@@ -78,7 +79,8 @@ def ledger_path(feature_path):
 
 def ledger_load(feature_path, feat_name=None):
     """장부를 읽는다. feat_name 을 주면 그 기능의 항목이 도구가 쓰는 꼴인지도 본다. 어긋나면 ledger-syntax 오류다.
-    장부를 읽는 명령(check, test --impl, monitor, audit)은 모두 여기를 거친다(평가 반복 5바퀴의 오류 1, C-46)."""
+    장부를 읽는 명령(check, test --impl, monitor, audit)은 모두 여기를 거친다(평가 반복 5바퀴의 오류 1, C-46).
+    읽지 못하는 장부(폴더, 권한이 없는 파일, 아주 깊이 겹친 JSON)도 Traceback 이 아니라 ledger-syntax 다(6바퀴의 오류 1, 2, C-47)."""
     p = ledger_path(feature_path)
     if not os.path.exists(p):
         return {}
@@ -87,6 +89,10 @@ def ledger_load(feature_path, feat_name=None):
             led = json.load(fh)
     except ValueError:      # UTF-8 이 아닌 바이트(UnicodeDecodeError)도 여기다
         why = part("ledger-syntax", "json")
+    except RecursionError:  # 읽어 낼 수 있는 깊이는 파이썬의 판과 스택에 따라 다르다(3.9 는 약 1000겹, 3.13 은 약 10000겹, 3.14 는 약 45000겹)
+        why = part("ledger-syntax", "deep")
+    except OSError:         # 열거나 읽지 못함. 장부 자리가 폴더이면 그렇다고 적는다
+        why = part("ledger-syntax", "folder" if os.path.isdir(p) else "unreadable")
     else:
         if not isinstance(led, dict):
             why = part("ledger-syntax", "top")
@@ -103,8 +109,11 @@ def _entry_trouble(entry, name):
     """기능 항목의 꼴이 어긋난 곳(글) 하나. 맞으면 None.
 
     명령이 손대는 자리만 본다: 항목, items 와 그 안의 문장마다의 증거, tested_impl 의 path 와 hash,
-    monitored_logs 의 로그마다의 path. 증거의 글, spec_hash, checked_run, tested_impl 의 실행 인자(walks 따위)는
-    보지 않는다. 그것이 어긋난 장부는 지금처럼 감사가 증거를 무효로 판정한다(판정은 바꾸지 않는다)."""
+    monitored_logs 의 로그마다의 path. 증거의 글, spec_hash, checked_run 은 보지 않는다. 그것이 어긋난 장부는
+    지금처럼 감사가 증거를 무효로 판정한다(판정은 바꾸지 않는다).
+    tested_impl 의 실행 인자(walks, length, seed, max_states)는 적혀 있으면 정수인지만 본다. 감사가 그 값을 test 의
+    인자로 다시 넘기는데 test 는 정수만 받기 때문이다(6바퀴의 오류 4, C-47). 값의 크기와 부호, 빠진 인자는 보지 않는다.
+    test 가 받는 값이므로 지금처럼 감사가 다룬다(1 보다 작으면 무효, 빠지면 다시 돌리지 못함)."""
     if not isinstance(entry, dict):
         return part("ledger-syntax", "entry", feature=name)
     items = entry.get("items")
@@ -117,6 +126,10 @@ def _entry_trouble(entry, name):
         impl = entry["tested_impl"]
         if not (isinstance(impl, dict) and isinstance(impl.get("path"), str) and isinstance(impl.get("hash"), str)):
             return part("ledger-syntax", "tested_impl", feature=name)
+        for key in TESTED_RUN:
+            # JSON 의 true, false 는 파이썬에서 int 의 갈래(bool)지만 test 는 받지 않는다
+            if key in impl and (not isinstance(impl[key], int) or isinstance(impl[key], bool)):
+                return part("ledger-syntax", "tested_run", feature=name, key=key, flag=key.replace("_", "-"))
     if "monitored_logs" in entry:
         logs = entry["monitored_logs"]
         if not (isinstance(logs, dict)
@@ -127,6 +140,7 @@ def _entry_trouble(entry, name):
 
 _DRY = []
 MERGED = ("monitored_logs",)   # 로그마다 따로 쌓이는 실행 기록. 덮어쓰지 않고 더한다
+TESTED_RUN = ("walks", "length", "seed", "max_states")   # test --impl 이 tested_impl 에 남기는 실행 인자(정수)
 
 
 @contextlib.contextmanager
@@ -157,8 +171,55 @@ def ledger_record(feature_path, feat_name, shash, kind, detail, stmt_ids, meta=N
     for sid in stmt_ids:
         entry["items"].setdefault(sid, {})[kind] = detail
     led[feat_name] = entry
-    with open(ledger_path(feature_path), "w", encoding="utf-8") as fh:
-        json.dump(led, fh, ensure_ascii=False, indent=2)
+    ledger_write(feature_path, led)
+
+
+def ledger_write(feature_path, led):
+    """장부를 통째로 다시 쓴다. 글을 먼저 다 지은 뒤 같은 폴더의 새 파일에 쓰고 os.replace 로 바꿔 끼우므로, 쓰다가 멈춰도
+    원래 장부가 그대로 남는다(평가 반복 6바퀴의 오류 3, C-47). 예전에는 장부를 비운 뒤 쓰다가 멈춰, 다른 기능의 항목과
+    이미 쌓인 증거를 잃고 깨진 JSON 이 남았다.
+
+    글로 짓지 못하는 장부(처리하지 않는 기능의 항목에 든 아주 깊이 겹친 값)는 파일을 건드리지 않고 ledger-syntax 로
+    끝난다. 읽을 때 같은 까닭으로 멈추는 것과 같은 글이다. 들여쓰기를 주는 json.dump 는 파이썬으로 지어 약 1000겹에서
+    멈추지만, json.dumps 는 3.13 부터 들여쓰기도 C 로 지어 그 판이 읽어 낸 깊이를 모두 쓴다(3.9 는 읽기가 먼저 멈춘다).
+    폴더에 새 파일을 만들 수 없으면(폴더에는 쓸 수 없고 장부 파일에만 쓸 수 있는 따위) 예전처럼 그 자리에 쓴다."""
+    p = ledger_path(feature_path)
+    try:
+        text = json.dumps(led, ensure_ascii=False, indent=2)
+    except RecursionError:
+        raise GoetheError("ledger-syntax", {"file": rel(p), "role": "ledger"}, path=rel(p),
+                          reason=part("ledger-syntax", "deep")) from None
+    target = os.path.realpath(p)          # 장부가 링크이면 예전처럼 링크가 가리키는 파일을 바꾼다
+    made = _new_beside(target)
+    if made is None:
+        with open(target, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        return
+    tmp, fd = made
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        if os.path.exists(target):
+            shutil.copymode(target, tmp)  # 예전처럼 있던 장부의 권한을 그대로 둔다
+        os.replace(tmp, target)
+    except BaseException:
+        with contextlib.suppress(OSError):
+            os.remove(tmp)
+        raise
+
+
+def _new_beside(target):
+    """target 과 같은 폴더에 새 임시 파일을 만들어 (경로, 파일 기술자)를 돌려준다. 만들 수 없으면 None.
+    권한은 open(…, "w") 로 새로 만든 파일과 같다(umask 를 따름)."""
+    for n in range(100):
+        tmp = f"{target}.{os.getpid()}-{n}.tmp"
+        try:
+            return tmp, os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o666)
+        except FileExistsError:
+            continue
+        except OSError:
+            return None
+    return None
 
 
 # ───────────────────────── 승인 기록 ─────────────────────────

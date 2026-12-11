@@ -1,0 +1,1 @@
+오류: .goethe-evidence.json: 증거 장부 .goethe-evidence.json 을(를) 읽지 못했습니다: 기능 PlaceOrder 의 tested_impl 의 walks 는 정수여야 합니다(test 의 --walks 에 다시 넘기는 값)

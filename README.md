@@ -5,7 +5,7 @@
 > **먼저 알아 두실 것**
 >
 > - **실험입니다.** 잘 안 될 수 있습니다. 한 사람이 취미로 진행하는 비영리 프로젝트입니다.
-> - **문법은 바뀝니다.** 호환을 약속하지 않습니다. 지금 있는 것은 설계 초안과 Python 프로토타입 하나, 예시 기능 하나입니다.
+> - **문법은 바뀝니다.** 호환을 약속하지 않습니다. 지금 있는 것은 설계 초안과 Python 프로토타입 하나, 그것으로 돌리는 작은 예시 기능 몇 개입니다.
 > - **핵심 가설은 아직 검증되지 않았습니다.** 사람이 AI가 쓴 형식 진술을 얼마나 정확히 판정하는지는 측정된 적이 없고, 이 설계 전체가 그 판정에 기댑니다. 그 측정이 이 프로젝트의 다음 일입니다.
 
 ## 왜 만드나요
@@ -82,14 +82,14 @@ $ python3 goethe.py test place_order.goethe --impl order_service_buggy.py
 
 되는 것은 다음과 같습니다.
 
-- 주문 접수 예시 하나를 진술, 구현, 검사, 변경 비교, 로그 감시까지 끝까지 돌립니다.
+- 주문 접수 예시를 진술, 구현, 검사, 변경 비교, 로그 감시, 감사까지 끝까지 돌립니다. 같은 폴더([`goethe-lang/prototype/`](goethe-lang/prototype/))에 다른 예시 기능이 있고, 새 꼴(goethe 2)로 쓴 예시는 [`goethe-lang/docs/proposals/goethe-2-examples/`](goethe-lang/docs/proposals/goethe-2-examples/)에 있습니다.
 - 검사기의 지금 동작을 기대 출력으로 고정한 적합성 사례([`goethe-lang/tests/conformance/`](goethe-lang/tests/conformance/))를, PR을 올리기 전에 로컬 검사(`scripts/check.sh`)가 모두 돌립니다. 지금의 사례 수는 `goethe-lang/`에서 돌린 `python3 -m tests.conformance`의 끝줄에 나옵니다.
 
 되지 않는 것은 다음과 같습니다.
 
 - **증명이 없습니다.** 가장 강한 증거는 주문 3개와 재고 2종이라는 작은 범위의 전수 탐색입니다. 그 밖의 범위는 아무것도 보장하지 않습니다.
-- **예시가 하나뿐입니다.** 식의 문법과 엔티티가 그 예시에 필요한 만큼만 구현되어 있습니다.
-- **승인 절차, `policy` 결정표, 기능 사이의 합성이 없습니다.**
+- **문법이 아직 좁습니다.** 식의 문법과 엔티티는 지금의 예시들에 필요한 만큼만 구현되어 있습니다. 새 꼴(goethe 2)은 단계를 나눠 구현하는 중이고, 어디까지 되었는지는 제안 문서 [`goethe-2-core-grammar.md`](goethe-lang/docs/proposals/goethe-2-core-grammar.md) 머리의 상태 줄에 있습니다.
+- **`policy` 결정표와 기능 사이의 합성이 없습니다.** 승인은 사람이 손으로 쓰는 승인 기록(`<기능>.approval`)으로 진술에 묶고, `audit`가 그 묶임을 확인합니다(본보기는 [`goethe-lang/prototype/place_order.approval`](goethe-lang/prototype/place_order.approval)). 그 기록을 쓰는 도구는 없습니다.
 - **다른 언어의 구현을 붙이는 어댑터가 없습니다.** 프로토타입은 Python 클래스만 직접 불러옵니다.
 
 첫 비판적 평가는 발견 13건을 냈고, 그중 "같은 오해로 쓴 표와 불변식은 모든 관문을 통과한다"를 포함한 여럿이 아직 열려 있습니다. 숨기지 않고 [`평가 보고서`](goethe-lang/docs/reviews/2026-11-22-v0.1.0.md)와 [`변경 기록`](goethe-lang/CHANGELOG.md)에 그대로 두었습니다.
@@ -105,7 +105,7 @@ Goethe가 시험하는 것은 그 사이의 한 가지 물음입니다. 닫힘 �
 | 모듈 | 내용 | 상태 |
 | --- | --- | --- |
 | [`goethe-lang/`](goethe-lang/) | 언어의 설계 문서, 사람용과 AI용 안내서, 프로토타입 검사기, 적합성 묶음 | 설계 초안과 프로토타입 |
-| [`goethe-playground/`](goethe-playground/) | 브라우저 안에서 검사기를 돌려 Goethe를 써 보는 웹 앱. 화면은 책의 조판처럼 짭니다 | 가장 얇은 작업실까지 구현 |
+| [`goethe-playground/`](goethe-playground/) | 브라우저 안에서 검사기를 돌려 Goethe를 써 보는 웹 앱. 화면은 책의 조판처럼 짭니다 | 책 《Goethe 읽는 법》(살아 있는 도판과 연습 포함), 치트북, AI용 작성법, 어휘 정리, 언어 안내서를 찍음. 작업실은 본판 전의 얇은 판 |
 
 처음 읽으실 문서는 다음 순서를 권합니다.
 
