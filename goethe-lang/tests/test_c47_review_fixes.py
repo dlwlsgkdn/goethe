@@ -8,7 +8,8 @@
 monitor, audit 가 Traceback 으로 멈췄다. 처리하지 않는 기능의 항목에 깊이 겹친 값이 든 장부를 다시 쓰다가 멈추면 장부가
 잘린 채 남아 이미 쌓인 증거를 잃었다(오류 3). tested_impl 의 실행 인자가 정수가 아니면 감사가 그 값을 test 에 넘겨 다시
 돌리지 못했다(오류 4의 꼴이 틀린 값). 장부를 읽는 한곳(ledger.ledger_load)과 쓰는 한곳(ledger.ledger_write)이 이제
-ledger-syntax 한 줄로 끝내고, 쓰기는 새 파일에 쓴 뒤 os.replace 로 바꿔 끼워 원래 장부를 남긴다.
+ledger-syntax 한 줄로 끝내고, 쓰기는 새 파일에 쓴 뒤 os.replace 로 바꿔 끼워 원래 장부를 남긴다. 파이프 같은 보통 파일이
+아닌 장부도 열지 않고 ledger-syntax 다(독립 검토).
 실행 인자의 크기와 부호는 보지 않는다(test 가 받는 값이라 한계를 새로 골라야 하므로 고치지 않음. PR의 남은 질문).
 오류 5~7은 문서다(README.md, 제안 문서 17.2, guide-ai.md). 문서 시험은 고친 글과 그 글이 적은 지금 동작을 함께 박는다.
 문법과 의미는 다르게 정하지 않았다. 출력째로 지키는 것은 적합성 사례 c47-* 이다.
@@ -28,6 +29,7 @@ from unittest import mock
 from tests import conformance
 from tests.test_c42_review_fixes import ORDER, Copy, cli, codes
 from tests.test_c46_review_fixes import COMMANDS, FORMS, Folder, ledger_of
+from tests.test_c37_migrate import access_acl
 
 from goethe_lang import ledger  # noqa: E402  (tests.test_c42_review_fixes 가 prototype/ 을 경로에 넣었다)
 
@@ -40,9 +42,20 @@ EXAMPLES = os.path.join(DOCS, "proposals", "goethe-2-examples")
 DEEP = "값이 너무 깊이 겹쳐 있어 다룰 수 없습니다. 장부는 고치지 않았습니다"
 FOLDER = "파일이 아니라 폴더입니다"
 UNREADABLE = "파일을 열어 읽을 수 없습니다"
+SPECIAL = "보통 파일이 아닙니다(파이프나 장치 따위)"
 TOP = "맨 위는 기능의 이름을 열쇠로 하는 사전이어야 합니다"
-# 어느 파이썬에서도 읽지 못하는 깊이. 3.9 는 약 1000겹, 3.13 은 약 10000겹, 3.14 는 약 45000겹에서 멈춘다
+# 이 시험이 쓰는 가장 깊은 장부. 3.9 는 약 1000겹, 3.13 은 약 10000겹에서 읽기를 멈추고, 3.14 는 스택의 크기에 따라
+# 8MB 에서 약 40000겹, 24MB 가 넘으면 이것도 읽어 낸다(그때는 맨 위가 사전이 아니라고 적는다. 독립 검토)
 VERY_DEEP = 100000
+
+
+def readable(depth):
+    """이 인터프리터와 스택에서 depth 겹을 읽어 내는가(json 의 읽기 한계는 판과 스택에 달렸다)."""
+    try:
+        json.loads(nested(depth))
+    except RecursionError:
+        return False
+    return True
 
 
 def read(path):
@@ -74,11 +87,11 @@ def leftovers(folder):
     return [n for n in os.listdir(folder) if n.startswith(LEDGER + ".") and n.endswith(".tmp")]
 
 
-def human(cwd, *argv):
+def human(cwd, *argv, timeout=600):
     """사람용 CLI(goethe.py)를 별도 프로세스로 돌린다. 지시의 재현과 같다."""
     env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8", PYTHONDONTWRITEBYTECODE="1")
     p = subprocess.run([sys.executable, os.path.join(conformance.PROTOTYPE, "goethe.py")] + list(argv), cwd=cwd,
-                       env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=600)
+                       env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout)
     return p.returncode, p.stdout.decode("utf-8"), p.stderr.decode("utf-8")
 
 
@@ -98,6 +111,7 @@ class DeepLedgerTest(unittest.TestCase):
     맨 위가 사전이 아니라고 적는다."""
 
     def test_all_commands_both_forms(self):
+        want = TOP if readable(VERY_DEEP) else DEEP   # 3.14 에 큰 스택을 주면 읽어 낸다
         for form in FORMS:
             for c in COMMANDS:
                 with self.subTest(form=form, command=c):
@@ -106,7 +120,7 @@ class DeepLedgerTest(unittest.TestCase):
                     with open(w.path(LEDGER), "w", encoding="utf-8") as fh:
                         fh.write(nested(VERY_DEEP))
                     before = raw(w.path(LEDGER))
-                    self.assertEqual(reason(self, w.run(c), (form, c)), DEEP)
+                    self.assertEqual(reason(self, w.run(c), (form, c)), want)
                     self.assertEqual(raw(w.path(LEDGER)), before)
 
     def test_deep_inside_the_handled_feature(self):
@@ -185,6 +199,20 @@ class FolderLedgerTest(unittest.TestCase):
                 self.assertEqual(reason(self, res, c), UNREADABLE)
                 self.assertEqual(raw(w.path(LEDGER)), before)
 
+    @unittest.skipUnless(hasattr(os, "mkfifo"), "이름 있는 파이프는 POSIX 에만 있다")
+    def test_a_pipe(self):
+        """보통 파일이 아닌 장부(이름 있는 파이프). 고치기 전에는 여는 자리에서 쓰는 쪽을 끝없이 기다렸다(독립 검토).
+        이제 열지 않는다. 고친 것이 풀려도 시험이 멈추지 않게 별도 프로세스로 시간을 두고 돌린다."""
+        for c in COMMANDS:
+            with self.subTest(command=c):
+                w = Folder("old")
+                self.addCleanup(w.remove)
+                os.mkfifo(w.path(LEDGER))
+                code, out, err = human(w.dir, *w.argv(c), timeout=120)
+                self.assertEqual((code, err), (2, ""), out)
+                self.assertEqual(last_error(self, out, c).split(": ")[-1], SPECIAL)
+                self.assertTrue(stat.S_ISFIFO(os.stat(w.path(LEDGER)).st_mode))
+
     def test_the_evaluation_repro(self):
         """지시의 재현: mkdir .goethe-evidence.json 뒤에 check."""
         w = Folder("old")
@@ -206,34 +234,28 @@ class WriteKeepsLedgerTest(unittest.TestCase):
     """오류 3: 장부를 다시 쓰다가 멈춰도 원래 장부가 남는다. 고치기 전에는 장부를 비운 뒤 json.dump 가 RecursionError 로
     멈춰 깨진 JSON 이 남았다(3.13, 3.14). 이제 글을 먼저 다 지은 뒤 새 파일에 쓰고 os.replace 로 바꿔 끼운다.
 
-    지시의 재현(다른 기능의 항목에 1100겹)에서 어디서 멈추는지는 파이썬의 판에 달렸다. 3.9 는 읽을 때 멈춘다(deep).
-    3.13 과 3.14 의 json.dumps 는 들여쓰기도 C 로 지어 1100겹을 끝까지 쓰므로 멈추지 않고 바르게 쓴다. 어느 쪽이든
-    Traceback 이 아니고 장부가 깨지지 않는다. 글을 짓다가 멈추는 경우와 쓰다가 멈추는 경우는 그 자리를 바꿔 끼워 본다."""
+    글은 예전의 json.dump 와 같은 파이썬 인코더로 지으므로 약 1000겹이 넘는 값은 어느 판에서도 짓다가 멈춘다. 지시의
+    재현(다른 기능의 항목에 1100겹)은 3.9 에서는 읽을 때, 3.13 과 3.14 에서는 글을 지을 때 멈추고, 어느 판이든 같은
+    ledger-syntax 한 줄이며 장부는 바이트까지 그대로다. 3.13 과 3.14 가 읽어 내는 더 깊은 값(6000겹)도 같다.
+    (독립 검토가 찾음: 3.13 부터 C 로 짓는 json.dumps 를 쓰면 멈추지 않고 쓰지만, 들여쓰기가 깊이의 제곱으로 늘어
+    12KB 의 장부가 72MB 가 되었다.) 쓰다가 멈추는 경우는 그 자리를 바꿔 끼워 본다."""
 
     def test_the_evaluation_repro(self):
-        for form in FORMS:
-            for c in ("check", "test", "monitor"):
-                with self.subTest(form=form, command=c):
-                    w = Folder(form)
-                    self.addCleanup(w.remove)
-                    text = with_other(ledger_of(form), 1100)
-                    with open(w.path(LEDGER), "w", encoding="utf-8") as fh:
-                        fh.write(text)
-                    res = w.run(c)
-                    self.assertNotIn("internal-error", [d["code"] for d in res["diagnostics"]], res["diagnostics"])
-                    self.assertEqual(leftovers(w.dir), [])
-                    if res["exit"] == 2:
-                        self.assertEqual(reason(self, res, (form, c)), DEEP)
+        for depth in (1100, 6000):
+            for form in FORMS:
+                for c in ("check", "test", "monitor"):
+                    with self.subTest(depth=depth, form=form, command=c):
+                        w = Folder(form)
+                        self.addCleanup(w.remove)
+                        text = with_other(ledger_of(form), depth)
+                        with open(w.path(LEDGER), "w", encoding="utf-8") as fh:
+                            fh.write(text)
+                        self.assertEqual(reason(self, w.run(c), (depth, form, c)), DEEP)
                         self.assertEqual(read(w.path(LEDGER)), text)
-                    else:
-                        self.assertEqual(res["exit"], 0, res["diagnostics"])
-                        now = read(w.path(LEDGER))
-                        self.assertIn('"Other": {\n    "spec_hash": "x",', now)
-                        self.assertEqual(now.count("["), text.count("[") - text.count('["'))   # 겹친 목록이 그대로다
-                        self.assertEqual(json.loads(now)["Other"]["spec_hash"], "x")
+                        self.assertEqual(leftovers(w.dir), [])
 
     def test_the_human_cli(self):
-        """사람용 CLI 로 지시의 재현. Traceback 이 아니고, 멈추면 한 줄 오류다."""
+        """사람용 CLI 로 지시의 재현. check 의 보고 뒤에 한 줄 오류, 종료 코드 2, 장부는 그대로다."""
         w = Folder("old")
         self.addCleanup(w.remove)
         human(w.dir, "check", "place_order.goethe")
@@ -241,25 +263,21 @@ class WriteKeepsLedgerTest(unittest.TestCase):
         with open(w.path(LEDGER), "w", encoding="utf-8") as fh:
             fh.write(text)
         code, out, err = human(w.dir, "check", "place_order.goethe")
-        self.assertNotIn("Traceback", out + err)
-        self.assertIn(code, (0, 2), (out, err))
-        if code == 2:
-            self.assertEqual(last_error(self, out, "check"), "오류: .goethe-evidence.json: 증거 장부 "
-                                                             ".goethe-evidence.json 을(를) 읽지 못했습니다: " + DEEP)
-            self.assertEqual(read(w.path(LEDGER)), text)
-        else:
-            self.assertIn('"Other": {', read(w.path(LEDGER)))
+        self.assertEqual((code, err), (2, ""), out)
+        self.assertEqual(last_error(self, out, "check"), "오류: .goethe-evidence.json: 증거 장부 "
+                                                         ".goethe-evidence.json 을(를) 읽지 못했습니다: " + DEEP)
+        self.assertEqual(read(w.path(LEDGER)), text)
         self.assertEqual(leftovers(w.dir), [])
 
     def test_when_the_text_cannot_be_made(self):
-        """글을 짓다가 RecursionError 가 나면(들여쓰기를 파이썬으로 짓는 판의 깊은 값) 장부를 건드리지 않고 ledger-syntax
-        한 줄로 끝낸다. 장부를 쓰는 세 명령, 두 꼴."""
-        real = json.dumps
+        """글을 짓다가 RecursionError 가 나면 장부를 건드리지 않고 ledger-syntax 한 줄로 끝낸다. 장부를 쓰는 세 명령, 두 꼴.
+        읽기의 한계는 판마다 다르므로, 읽히는 얕은 값을 두고 짓는 자리를 바꿔 끼워 어느 판에서나 이 길을 지난다."""
+        real = json.JSONEncoder.iterencode
 
-        def give_up(obj, *a, **k):
-            if k.get("indent") == 2 and isinstance(obj, dict) and "Other" in obj:
+        def give_up(self, o, *a, **k):
+            if isinstance(o, dict) and "Other" in o:
                 raise RecursionError("maximum recursion depth exceeded while encoding a JSON object")
-            return real(obj, *a, **k)
+            return real(self, o, *a, **k)
 
         for form in FORMS:
             for c in ("check", "test", "monitor"):
@@ -270,7 +288,7 @@ class WriteKeepsLedgerTest(unittest.TestCase):
                     led["Other"] = {"spec_hash": "x", "items": {"I1": [[[]]]}}
                     w.put(led)
                     before = raw(w.path(LEDGER))
-                    with mock.patch.object(ledger.json, "dumps", give_up):
+                    with mock.patch.object(json.JSONEncoder, "iterencode", give_up):
                         res = w.run(c)
                     self.assertEqual(reason(self, res, (form, c)), DEEP)
                     self.assertEqual(raw(w.path(LEDGER)), before)
@@ -345,6 +363,41 @@ class WriteKeepsLedgerTest(unittest.TestCase):
         ledger.ledger_write(w.path("place_order.goethe"), led)
         self.assertEqual(stat.S_IMODE(os.stat(w.path(LEDGER)).st_mode), 0o640)
 
+    @unittest.skipIf(os.name == "nt", "소유자와 ACL 은 POSIX 에서만 본다")
+    def test_the_owner_and_access_acl_stay(self):
+        """있던 장부의 소유자와 그룹(root 일 때), 접근 ACL(파일 체계가 받으면)도 예전처럼 그대로다. 바꿔 끼우는 새 파일은
+        쓰는 사람의 것으로 생기므로 옮겨 준다(독립 검토. tools/migrate_stage1.py 의 write_new 와 같다)."""
+        w, _, led = self.folder_with_ledger()
+        acl = access_acl(w.path(LEDGER), 1001)
+        try:
+            os.chown(w.path(LEDGER), 65534, 65534)
+            owned = True
+        except OSError:
+            owned = False
+        if acl is None and not owned:
+            self.skipTest("이 파일 체계와 사용자로는 소유자도 ACL 도 바꿀 수 없습니다")
+        ledger.ledger_write(w.path("place_order.goethe"), led)
+        self.assertEqual(json.loads(read(w.path(LEDGER))), led)
+        if owned:
+            after = os.stat(w.path(LEDGER))
+            self.assertEqual((after.st_uid, after.st_gid), (65534, 65534))
+        if acl is not None:
+            self.assertEqual(os.getxattr(w.path(LEDGER), "system.posix_acl_access"), acl)
+        self.assertEqual(leftovers(w.dir), [])
+
+    @unittest.skipUnless(hasattr(os, "link"), "하드 링크를 만들 수 없다")
+    def test_a_hard_linked_ledger(self):
+        """다른 이름과 하드 링크로 이어진 장부는 예전처럼 그 자리에 써서, 그 이름도 새 글을 본다(독립 검토)."""
+        w, _, led = self.folder_with_ledger()
+        try:
+            os.link(w.path(LEDGER), w.path("twin.json"))
+        except OSError as e:
+            self.skipTest(f"하드 링크를 만들 수 없습니다: {e}")
+        ledger.ledger_write(w.path("place_order.goethe"), led)
+        self.assertEqual(json.loads(read(w.path("twin.json"))), led)
+        self.assertEqual(os.stat(w.path(LEDGER)).st_nlink, 2)
+        self.assertEqual(leftovers(w.dir), [])
+
     def test_a_linked_ledger(self):
         """장부가 다른 파일을 가리키는 링크이면 예전처럼 링크는 두고 가리키는 파일을 바꾼다."""
         w, before, led = self.folder_with_ledger()
@@ -356,7 +409,7 @@ class WriteKeepsLedgerTest(unittest.TestCase):
         ledger.ledger_write(w.path("place_order.goethe"), led)
         self.assertTrue(os.path.islink(w.path(LEDGER)))
         self.assertEqual(json.loads(read(w.path("kept.json"))), led)
-        self.assertEqual(leftovers(w.dir), [])
+        self.assertEqual([n for n in os.listdir(w.dir) if n.endswith(".tmp")], [])   # 새 파일은 가리키는 파일 옆에 생긴다
 
     def test_when_no_new_file_can_be_made(self):
         """폴더에 새 파일을 만들 수 없으면 예전처럼 그 자리에 쓴다(쓰기가 되던 곳에서 실패하지 않게)."""
@@ -364,6 +417,36 @@ class WriteKeepsLedgerTest(unittest.TestCase):
         with mock.patch.object(ledger.os, "open", side_effect=PermissionError(errno.EACCES, "Permission denied")):
             ledger.ledger_write(w.path("place_order.goethe"), led)
         self.assertEqual(json.loads(read(w.path(LEDGER))), led)
+        self.assertEqual(leftovers(w.dir), [])
+
+    def test_a_read_only_ledger_is_not_replaced(self):
+        """쓸 수 없는(읽기 전용) 장부는 바꿔 끼우지 않고 예전처럼 그 자리에 쓰려다 멈춘다. 바꿔 끼우기는 폴더의 권한만
+        보므로, 그러지 않으면 보호한 장부가 바뀐다(독립 검토). root 는 권한을 넘어 쓰므로 쓸 수 없는 것으로 꾸민다."""
+        w, before, led = self.folder_with_ledger()
+        real = open
+
+        def refuse(path, mode="r", *a, **k):
+            if os.path.basename(str(path)) == LEDGER and "w" in mode:
+                raise PermissionError(errno.EACCES, "Permission denied", path)
+            return real(path, mode, *a, **k)
+
+        with mock.patch.object(ledger.os, "access", return_value=False), \
+                mock.patch.object(ledger, "open", refuse, create=True):
+            with self.assertRaises(PermissionError):
+                ledger.ledger_write(w.path("place_order.goethe"), led)
+        self.assertEqual(raw(w.path(LEDGER)), before)
+        self.assertEqual(leftovers(w.dir), [])
+
+    @unittest.skipIf(os.name == "nt" or not hasattr(os, "geteuid") or os.geteuid() == 0,
+                     "root 가 아닌 POSIX 사용자만 읽기 전용 파일에 쓰지 못한다")
+    def test_a_read_only_ledger_for_real(self):
+        """같은 것을 실제 권한으로(GitHub Actions 처럼 root 가 아닐 때)."""
+        w, before, led = self.folder_with_ledger()
+        os.chmod(w.path(LEDGER), 0o444)
+        self.addCleanup(os.chmod, w.path(LEDGER), 0o644)
+        with self.assertRaises(PermissionError):
+            ledger.ledger_write(w.path("place_order.goethe"), led)
+        self.assertEqual(raw(w.path(LEDGER)), before)
         self.assertEqual(leftovers(w.dir), [])
 
 
@@ -511,7 +594,8 @@ class ExpectNamesTest(unittest.TestCase):
         self.assertTrue(line.startswith("- `examples`의 `trace`와 `expect`에서는 범위 파일의 인스턴스 이름"), line)
         for piece in ("표(`lifecycle`이나 `reactions`)의 대상 엔티티의 인스턴스(`o1.state`)뿐이다",
                       "`<엔티티> of <이름>`으로 찾아", "`available(stock of A)`", "`change(till: till of t1)`",
-                      "`for some`으로 고른다", "(`example-conflict`, 종료 코드 1)로 나온다"):
+                      "`for some`으로 고른다", "(`example-conflict`, 종료 코드 1)로 나온다",
+                      "새 꼴의 `till of t1.paid`는 읽을 때 식의 종류 오류(`expr-kind`, 종료 코드 2)다"):
             self.assertIn(piece, line)
 
     def old_form(self, expects):
@@ -541,6 +625,15 @@ class ExpectNamesTest(unittest.TestCase):
         self.assertEqual(res["exit"], 1, res["diagnostics"])
         self.assertEqual(conflicts(res), ["E2", "E3"])
         self.assertEqual(codes(res), ["example-conflict"] * 2)
+
+    def test_new_form_lookup_with_a_field(self):
+        """새 꼴에서 <엔티티> of <이름>.<필드> 는 충돌이 아니라 읽을 때의 식의 종류 오류다(옛 꼴은 충돌. 독립 검토)."""
+        c = Copy(self, ("gate.goethe", "gate.world", "pass_turnstile.goethe"), os.path.join(EXAMPLES, "gate"))
+        c.append("gate.goethe", "\nentity Till\n  paid : Coins\n")
+        c.append("gate.world", "  till k1: paid 2\n")
+        c.append("pass_turnstile.goethe", "  E2  trace: Coin(t1)\n      expect: till of k1.paid equals 2\n")
+        res = c.check("pass_turnstile.goethe", "--world", "gate.world")
+        self.assertEqual((res["exit"], codes(res)), (2, ["expr-kind"]), res["diagnostics"])
 
     def test_the_target_of_a_reactions_table(self):
         """상태 없는 기능의 reactions 표의 대상 엔티티의 인스턴스에도 .필드를 바로 붙인다(dispenser/)."""

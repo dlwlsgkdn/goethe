@@ -1,2 +1,2 @@
-# C-47(평가 반복 6바퀴의 오류 2): 증거 장부의 자리 .goethe-evidence.json 이 폴더다(inputs 가 그 안에 파일 하나를 놓아 폴더를 만든다). 고치기 전에는 check 가 검사의 보고 뒤에 Traceback(IsADirectoryError)이었다
+# C-47(평가 반복 6바퀴의 오류 2): 증거 장부의 자리 .goethe-evidence.json 이 폴더다(inputs 가 그 안에 파일 하나를 놓아 폴더를 만든다). 고치기 전에는 check 가 보고를 찍기 전에 Traceback(IsADirectoryError)으로 멈췄다(표준 출력은 비어 있음)
 check place_order.goethe

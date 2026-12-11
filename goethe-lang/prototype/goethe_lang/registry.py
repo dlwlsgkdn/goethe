@@ -413,9 +413,10 @@ entry("ledger-syntax", "error", "오류", "증거 장부 {path} 을(를) 읽지 
              "tested_impl": "기능 {feature} 의 tested_impl 은 글 path 와 hash 를 가진 사전이어야 합니다",
              "monitored_logs": "기능 {feature} 의 monitored_logs 는 로그마다 글 path 를 가진 사전을 두는 사전이어야 합니다",
              # 평가 반복 6바퀴의 오류 1~4(C-47): 읽거나 다시 쓰다가 Traceback 으로 멈추던 장부와, test 가 받지 않는 실행 인자.
-             # deep 은 읽을 때(json.load)와 다시 쓸 때(json.dumps) 둘 다 쓴다. 어느 쪽에서 멈추는지는 파이썬의 판에 달렸다
+             # deep 은 읽을 때(json.load)와 다시 쓸 때(파이썬 인코더) 둘 다 쓴다. 어느 쪽에서 멈추는지는 파이썬의 판에 달렸다
              "deep": "값이 너무 깊이 겹쳐 있어 다룰 수 없습니다. 장부는 고치지 않았습니다",
              "folder": "파일이 아니라 폴더입니다",
+             "special": "보통 파일이 아닙니다(파이프나 장치 따위)",
              "unreadable": "파일을 열어 읽을 수 없습니다",
              "tested_run": "기능 {feature} 의 tested_impl 의 {key} 는 정수여야 합니다(test 의 --{flag} 에 다시 넘기는 값)"})
 # C-06: 엔티티를 어휘에서 읽으면서 생긴 오류. 범위 파일의 값을 어휘의 필드와 견준다.

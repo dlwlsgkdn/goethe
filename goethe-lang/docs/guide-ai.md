@@ -174,7 +174,7 @@ examples
 
 - `lifecycle <엔티티>.<필드>` 머리줄이 생애 주기의 대상을 정한다. 그 필드는 어휘에서 `one of`여야 한다. 새 꼴(`grammar: 2`)에서는 이름 붙은 열거 타입의 필드(`type Phase is one of Idle, Collecting`과 `state : Phase`)도 된다(결정 176).
 - `lifecycle`의 `when` 칸에서는 대상 엔티티의 소문자 이름(`order`, `document`)이 지금 다루는 인스턴스를 가리킨다. `within`에서는 문장에 적은 변수가 가리킨다.
-- `examples`의 `trace`와 `expect`에서는 범위 파일의 인스턴스 이름(`o1` 등)을 그대로 쓴다. `expect`에서 `.필드`를 바로 붙일 수 있는 것은 표(`lifecycle`이나 `reactions`)의 대상 엔티티의 인스턴스(`o1.state`)뿐이다. 다른 엔티티의 인스턴스는 `<엔티티> of <이름>`으로 찾아 정의의 인자로 넘기거나(옛 꼴 `available(stock of A)`, 새 꼴 `change(till: till of t1)`) `for some`으로 고른다(`for some stock in stocks: stock.on_hand equals 3`). `A.on_hand`나 `stock of A.on_hand`처럼 대상이 아닌 인스턴스에 `.필드`를 바로 붙이거나 범위에 없는 이름을 쓰면, 이름을 읽지 못했다는 오류(종료 코드 2)가 아니라 그 예시의 충돌(`example-conflict`, 종료 코드 1)로 나온다.
+- `examples`의 `trace`와 `expect`에서는 범위 파일의 인스턴스 이름(`o1` 등)을 그대로 쓴다. `expect`에서 `.필드`를 바로 붙일 수 있는 것은 표(`lifecycle`이나 `reactions`)의 대상 엔티티의 인스턴스(`o1.state`)뿐이다. 다른 엔티티의 인스턴스는 `<엔티티> of <이름>`으로 찾아 정의의 인자로 넘기거나(옛 꼴 `available(stock of A)`, 새 꼴 `change(till: till of t1)`) `for some`으로 고른다(`for some stock in stocks: stock.on_hand equals 3`). `A.on_hand`(새 꼴 `t1.paid`)처럼 대상이 아닌 인스턴스에 `.필드`를 바로 붙이거나 범위에 없는 이름을 쓰면, 이름을 읽지 못했다는 오류(종료 코드 2)가 아니라 그 예시의 충돌(`example-conflict`, 종료 코드 1)로 나온다. 옛 꼴의 `stock of A.on_hand`도 충돌이지만, 새 꼴의 `till of t1.paid`는 읽을 때 식의 종류 오류(`expr-kind`, 종료 코드 2)다.
 - `per line`은 대상 엔티티의 목록 필드의 항목마다 하나씩 내보낸다.
 - 사건의 효과는 어휘에 `effect: <대상> <수 필드> increases by <식>`(또는 `decreases by`)로 적는다. 대상은 `<엔티티> of <경로>`, 사건의 인자, 또는 다른 엔티티를 가리키는 필드(`reservation.room`)다. 사건의 첫 인자는 대상 엔티티의 인스턴스이고, `per line` 사건의 둘째 인자와 `line`은 그 항목이다.
 - 사건 하나에는 `effect:` 줄을 하나만 적는다. 둘 이상이면 오류다(`effect-twice`).
