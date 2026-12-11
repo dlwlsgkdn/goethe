@@ -33,7 +33,7 @@
       "id": "e3",
       "kind": "text",
       "file": "ex8.goethe",
-      "after": "      expect: count of RefundRequested(o1) equals 1",
+      "after": "      expect: (count of RefundRequested(o1)) equals 1",
       "multiline": true
     }
   ],
@@ -126,7 +126,7 @@
       "name": "다른 합격 답: 상태와 풀린 재고의 수를 함께 적음",
       "slots": {
         "e3": {
-          "text": "  E3  trace: Submit(o1), PaymentDeclined(o1)\n      expect: o1.state equals Cancelled and count of StockReleased(o1) equals 2"
+          "text": "  E3  trace: Submit(o1), PaymentDeclined(o1)\n      expect: (o1.state equals Cancelled) and ((count of StockReleased(o1)) equals 2)"
         }
       },
       "fires": "pass"
@@ -138,7 +138,7 @@
           "text": "  E3  trace: Submit(o1) → PaymentDeclined(o1)\n      expect: o1.state equals Cancelled"
         }
       },
-      "fires": "pass"
+      "fires": "8-1"
     },
     {
       "name": "다른 합격 답: is one of",
@@ -183,7 +183,7 @@
           "text": "  E3  trace: Submit(o1), PaymentDeclined(o1)\n      expect: o1.state equals Canceled"
         }
       },
-      "fires": "8-2"
+      "fires": "8-1"
     },
     {
       "name": "번호를 E2 로 적음",
@@ -192,13 +192,13 @@
           "text": "  E2  trace: Submit(o1), PaymentDeclined(o1)\n      expect: o1.state equals Cancelled"
         }
       },
-      "fires": "8-3"
+      "fires": "8-1"
     },
     {
       "name": "결제 요청의 수를 적음",
       "slots": {
         "e3": {
-          "text": "  E3  trace: Submit(o1), PaymentDeclined(o1)\n      expect: count of PaymentRequested(o1) equals 1"
+          "text": "  E3  trace: Submit(o1), PaymentDeclined(o1)\n      expect: (count of PaymentRequested(o1)) equals 1"
         }
       },
       "fires": "8-4"

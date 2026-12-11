@@ -444,12 +444,13 @@ def margin_html(marks, href, ev=None):
 
 
 def calls_in(obj):
-    """파서가 읽은 식(튜플의 나무)이나 진술의 사전에서 정의를 부르는 이름들. 처음 나온 차례이고 겹치지 않는다."""
+    """파서가 읽은 식(튜플의 나무)이나 진술의 사전에서 정의를 부르는 이름들. 처음 나온 차례이고 겹치지 않는다.
+    부름은 옛 꼴의 ("call", 이름, [식…]) 이거나 새 꼴(grammar: 2)의 ("call", 이름, [식…], [인자 이름…]) 이다(C-37 사)."""
     out = []
 
     def walk(x):
         if isinstance(x, tuple):
-            if len(x) == 3 and x[0] == "call" and isinstance(x[1], str):
+            if len(x) in (3, 4) and x[0] == "call" and isinstance(x[1], str):
                 if x[1] not in out:
                     out.append(x[1])
             for y in x:
@@ -1271,9 +1272,13 @@ def audit_column_html(fig, heads, stages, text):
     return "".join(out)
 
 
+TRUST_HEADS = ("신뢰 목록", "이 단위가 기대는 것")   # 감사 보고의 그 묶음의 머리줄. C-37 의 검사기는 뒤의 것이다(제안 문서 9절)
+
+
 def trust_html(lines, fig):
-    """신뢰 목록: 교정지의 '신뢰 목록' 머리줄과 그 아래 줄들을 글자 그대로 목록으로 싣는다(진술 끝의 후기, 본문 크기)."""
-    k = find_line(lines, lambda ln: ln == "신뢰 목록")
+    """신뢰 목록: 교정지의 '신뢰 목록'(C-37 의 검사기에서는 '이 단위가 기대는 것') 머리줄과 그 아래 줄들을 글자 그대로 목록으로
+    싣는다(진술 끝의 후기, 본문 크기)."""
+    k = find_line(lines, lambda ln: ln in TRUST_HEADS)
     if k is None:
         return ""
     items = []

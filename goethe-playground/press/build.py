@@ -909,7 +909,7 @@ SLOT_SPECIMEN = {
     "slots": [
         {"kind": "row", "row": "11"},
         {"kind": "row", "row": "7"},
-        {"id": "word-bound", "kind": "word", "file": "commerce.goethe", "find": "at least line.quantity", "old": "at least",
+        {"id": "word-bound", "kind": "word", "file": "commerce.goethe", "find": "available(stock: stock) at least line.quantity", "old": "at least",
          "choices": ["at least", "more than"]},
         {"id": "number-stock", "kind": "number", "file": "small.world", "find": "stock B: on_hand 1", "old": "1", "min": 0, "max": 3},
         {"id": "compose-row11", "kind": "compose", "after_row": "10", "label": "11행 짓기", "template": ROW11,
@@ -1601,9 +1601,9 @@ def qa_html(entry, where, briefs, dialogues=None, legend=None):
 MARGIN_SPECIMEN = {
     "file": "place_order.goethe",
     "row": "2",
-    "guard": ("not all_lines_fit(order)",
-              "count of RefundRequested(order) at least 4 and count of PaymentRequested(order) at least 5 and "
-              "count of RefundRequested(order) at most 9"),
+    "guard": ("not all_lines_fit(order: order)",
+              "((count of RefundRequested(order)) at least 4) and ((count of PaymentRequested(order)) at least 5) and "
+              "((count of RefundRequested(order)) at most 9)"),
 }
 
 
@@ -2004,8 +2004,9 @@ def with_asks(fragment, feat, tid, asks, head, where):
             j = fragment.find("</thead>", i) if i >= 0 else -1
             if j < 0 or fragment.count('<table class="lc') != 1:
                 raise BuildError(f"{where}: 조판에서 lifecycle 의 표를 하나 찾지 못했습니다.")
+            span = fragment[i:j].count('<th scope="col"') - 1   # # 칸 뒤의 칸 수(새 꼴의 7칸 표는 does 칸까지 5)
             j += len("</thead>")
-            fragment = fragment[:j] + f'<tbody class="ask"><tr><td></td><td colspan="4" lang="ko">{ask}</td></tr></tbody>' + fragment[j:]
+            fragment = fragment[:j] + f'<tbody class="ask"><tr><td></td><td colspan="{span}" lang="ko">{ask}</td></tr></tbody>' + fragment[j:]
             continue
         mark = f'<p class="sh" id="{tid}-h-{sec}"'
         i = fragment.find(mark)
