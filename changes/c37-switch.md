@@ -20,3 +20,14 @@ goethe 2 1단계(C-37)의 마지막 단위 "사. 전환"입니다(제안 문서 
 - 새 꼴에서 입력으로 닿지 않게 된 진단 코드 다섯(`sub-no-since`, `per-line-list`, `within-unknown-state`, `value-kind`, `not-collection`)은 레지스트리에 두고, "코드마다 JSON 사례" 시험에서 까닭과 함께 뺐습니다(`tests/test_diagnostics.py`의 `OLD_FORM_ONLY`).
 
 닫힌 발견은 평가 반복 2바퀴의 오류 9, 3바퀴의 오류 8, 4바퀴의 오류 5, `explore.py`의 `IndexError`, 6바퀴의 설계 변경 6-1과 6-2, 7바퀴의 설계 변경 7-1입니다. 열린 것은 C-47이 남긴 `tested_impl`의 걸음·길이의 위 한계(W-1)와 장부 쓰기의 진단, 승인 기록이 폴더이거나 `tested_impl.path`를 읽지 못할 때 `audit`의 멈춤, 이전에서 새로 찾은 검사기의 의문(`if broken`의 `emit`을 사건 선언과 견주지 않음, `when` 칸에서 다른 엔티티의 필드를 거쳐 읽는 식이 탐색에서 `unknown-field`로 멈춤)입니다.
+
+## 모듈: goethe-playground (끝자리)
+
+goethe 2 1단계의 사(goethe-lang의 C-37 사)에서 검사기가 옛 꼴을 오류(`grammar-form`)로 보게 되어, 놀이터의 빌드와 작업실이 검사기에 넘기는 Goethe 글을 새 꼴(`grammar: 2`)로 옮겼습니다. 결정 139와 209, 소유자가 S-5로 허락한 파일만 고쳤고, 가르치는 글과 설명 글은 고치지 않았습니다(결정 144).
+
+- 틀(`frames/`)의 진술과 어휘를 이전 도구 `tools/migrate_stage1.py`로 옮기고, 도구가 넘긴 곳을 손으로 채웠습니다. 좌석 틀의 수 타입의 한계(`between 0 and 4 inclusive`), 정의 `line_held`, `seats_held`, 불변식 I4, I5가 그것이고, 새 값은 소유자의 확정 전입니다.
+- 틀의 카드와 함정의 JSON(`frames/{booking,machine,newvocab,order}/card.json`, `frames/common.json`)에서 Goethe 글만 옮겼습니다. 고침의 옛 글과 새 글, 견본 어휘, 뼈대의 진단이 그것입니다. 새 어휘 틀의 뼈대는 대상 없는 `lifecycle` 머리줄을 지우고, 기대한 진단에 `missing-section`을 더했습니다. 지금 검사기가 잡는 misses 셋(`unknown-block`, `undeclared-type`, `duplicate-instance`)은 catches로 옮겼습니다.
+- 연구(`research/`)의 진술과 어휘를 새 꼴로 옮겼습니다. `research/bad-inputs-97/robust.py`의 바꿔 넣는 사례는 찾는 글을 같은 뜻의 새 꼴로 고쳤습니다.
+- 조판기(`press/typeset.py`)가 새 꼴 표의 `does` 칸과 `emits` 칸을 짓습니다. 빌드(`press/build.py`)의 짓기 견본과 채점기(`press/grade.py`)를 새 꼴에 맞췄고, 빌드의 시험(`press/test_press.py`)은 옛 꼴의 글이나 출력 대신 새 꼴의 것을 봅니다. 주문 접수의 표는 `does` 칸이 생겨 넓은 표가 됩니다.
+- 수업(`lessons/ex03-move-the-bound`, `ex08-record-the-answer`)과 원고(`manuscript/qa.json`, `imposition.json`, `cheatsheet.json`)에서 견본을 가리키는 글을 견본의 새 꼴에 맞췄습니다. 행 2의 `not all_lines_fit(order: order)`, 불변식 번호, 괄호를 친 `count of` 따위입니다. 연습 8의 견본 셋은 이제 읽을 때의 오류라 힌트 8-1을 받습니다. 빈 장부의 감사 미달은 13건부터 셉니다.
+- `press/lexicon.py`의 낡은 주석 한 줄을 고쳤습니다(PR #171이 넘긴 것).
