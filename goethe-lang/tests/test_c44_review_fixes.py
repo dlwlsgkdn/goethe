@@ -115,7 +115,8 @@ class DivisionIntervalTest(unittest.TestCase):
 class QuestionsConflictTest(unittest.TestCase):
     """오류 3: questions 가 원본 모형에서 어긋나는 예시(m1.credit equals 9999)를 보지 않고 변이를 만들어, 그 예시가
     변이마다 거짓이라 "이미 답함"으로 세었다(질문 0개, 종료 코드 0). 이제 원본에서 예시를 먼저 돌리고, 어긋나면 check 의
-    충돌 진단(example-conflict)으로 끝난다(종료 코드 1). check 를 통과하는 진술의 questions 는 그대로다."""
+    충돌 진단(example-conflict)으로 끝난다(종료 코드 1). check 를 통과하는 진술의 questions 는 그대로다. 1단계의 사부터
+    expect 가 읽지 못하는 이름은 읽을 때의 오류(example-expect, 결정 213)라 그 전에 끝난다."""
 
     def conflict(self, res, eid):
         self.assertEqual((res["exit"], codes(res)), (1, ["example-conflict"]), res["diagnostics"])
@@ -123,11 +124,18 @@ class QuestionsConflictTest(unittest.TestCase):
         self.assertNotIn("mutants", res)
 
     def test_new_form(self):
-        for expect in ("m1.credit equals 9999", "coins(machine: m9) equals 0"):
-            with self.subTest(expect=expect):
-                c = vend(self).append("vend.goethe", f"  E2  trace: Insert(m1)\n      expect: {expect}\n")
-                self.conflict(c.run("questions", "vend.goethe"), "E2")
-                self.assertEqual(codes(c.check("vend.goethe")), ["example-conflict"])
+        c = vend(self).append("vend.goethe", "  E2  trace: Insert(m1)\n      expect: m1.credit equals 9999\n")
+        self.conflict(c.run("questions", "vend.goethe"), "E2")
+        self.assertEqual(codes(c.check("vend.goethe")), ["example-conflict"])
+        # 1단계의 사(결정 213): 없는 인스턴스(m9)를 읽는 예시는 이제 충돌이 아니라 읽을 때의 오류다. questions 도 check 처럼
+        # 변이를 만들기 전에 끝난다
+        c = vend(self).append("vend.goethe", "  E2  trace: Insert(m1)\n      expect: coins(machine: m9) equals 0\n")
+        for command in ("questions", "check"):
+            with self.subTest(command=command):
+                res = c.run(command, "vend.goethe")
+                self.assertEqual((res["exit"], codes(res)), (2, ["example-expect"]), res["diagnostics"])
+                self.assertEqual(errors(res)[0]["location"]["statement"], "E2")
+                self.assertNotIn("mutants", res)
 
     def test_old_form(self):
         c = Copy(self, ORDER).append("place_order.goethe", "  E9  trace: Submit(o1)\n      expect: o1.state equals Paid\n")

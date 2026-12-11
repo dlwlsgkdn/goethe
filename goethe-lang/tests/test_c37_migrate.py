@@ -1289,18 +1289,22 @@ class ExprTest(unittest.TestCase):
 
 
 class CorpusTest(unittest.TestCase):
-    """저장소의 옛 꼴 파일에 미리 보기(--out 없음)로 돌려도 멈추지 않는다. 파일을 고치지 않는다."""
+    """저장소의 파일에 미리 보기(--out 없음)로 돌려도 멈추지 않는다. 파일을 고치지 않는다(1단계의 사부터 저장소의 파일은 새 꼴)."""
 
     def test_prototype_preview(self):
+        """1단계의 사가 prototype 을 새 꼴로 옮겼으므로, 미리 보기는 어느 파일도 옮기지 않고(already-new) 남은 것이 없어
+        종료 코드 0이다. 승인 기록은 옮기지 않는다는 참고만 남는다. 옛 꼴 한 벌을 옮기는 것은 tests/fixtures/c37-migrate 가 본다."""
         d = os.path.join(GOETHE_LANG, "prototype")
         before = snapshot(d)
         code, rep = run_json(d)
-        self.assertEqual(code, 1)
+        self.assertEqual(code, 0, rep)
         self.assertEqual(snapshot(d), before)
-        added = {a["text"] for a in rep["added_declarations"] if a["file"] == "commerce.goethe"}
-        self.assertIn("event Submit(order)", added)
-        self.assertTrue(any("AssumptionAlert" in h["why"] for h in rep["handed_over"]))
-        self.assertTrue(any(h["place"] == "type Money" and h["what"] == "upper" for h in rep["human_values"]))
+        goethe = [f for f in rep["files"] if f["file"].endswith(".goethe")]
+        self.assertTrue(goethe)
+        self.assertEqual({f["status"] for f in goethe}, {"already-new"})
+        for key in ("human_values", "handed_over", "added_declarations", "meaning_may_change", "verification"):
+            self.assertEqual(rep[key], [], key)
+        self.assertTrue(any(n.startswith("place_order.approval: 승인 기록은 옮기지 않습니다") for n in rep["notes"]))
 
 
 if __name__ == "__main__":

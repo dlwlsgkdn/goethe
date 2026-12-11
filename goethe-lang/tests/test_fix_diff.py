@@ -15,6 +15,7 @@
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -271,18 +272,37 @@ class ReviewTest(FixDiff):
     def test_vocabulary_change_does_not_skip_identical_examples(self):
         # 이전 어휘에만 엔티티 Widget 이 있고, 두 진술에 같은 글의 예시 E3 'for every w in widgets: …' 가 있다.
         # 새 어휘로는 widgets 를 읽지 못해 새 진술의 check 가 E3 에서 실패한다. 예전에는 E3 을 건너뛰고 충돌 절은
-        # 이전 어휘로 읽은 E3 을 돌려 통과시켜, 어디에도 나오지 않고 종료 코드 0이었다
-        os.mkdir(os.path.join(self.dir, "o"))
-        os.mkdir(os.path.join(self.dir, "n"))
-        ex = "  E3  trace: Submit(o1)\n      expect: for every w in widgets: w.size at least 0\n"
-        feat = self.read("place_order.goethe").rstrip("\n") + "\n" + ex
-        voc = self.read("commerce.goethe")
-        for d, v in (("o", voc.replace("entity Stock", "entity Widget\n  size : Count\n\nentity Stock", 1)), ("n", voc)):
-            self.write(os.path.join(d, "place_order.goethe"), feat)
-            self.write(os.path.join(d, "commerce.goethe"), v)
-            self.write(os.path.join(d, "small.world"), self.read("small.world"))
+        # 이전 어휘로 읽은 E3 을 돌려 통과시켜, 어디에도 나오지 않고 종료 코드 0이었다.
+        # 1단계의 사(결정 213): 읽지 못하는 이름 widgets 는 이제 읽을 때의 오류라 check 도 diff 도 새 쪽을 읽지 못해 2로 끝난다.
+        # 같은 글이 두 어휘에서 다르게 평가되는 길은 대상의 인스턴스의 필드(o1.size)로 남으므로 그것으로 원래의 뜻을 본다
+        def pair(ex, vocab_old, world_old):
+            for d in ("o", "n"):
+                os.makedirs(os.path.join(self.dir, d), exist_ok=True)
+            feat = self.read("place_order.goethe").rstrip("\n") + "\n" + ex
+            voc, world = self.read("commerce.goethe"), self.read("small.world")
+            for d, v, w in (("o", vocab_old(voc), world_old(world)), ("n", voc, world)):
+                self.write(os.path.join(d, "place_order.goethe"), feat)
+                self.write(os.path.join(d, "commerce.goethe"), v)
+                self.write(os.path.join(d, "small.world"), w)
+
+        pair("  E3  trace: Submit(o1)\n      expect: for every w in widgets: w.size at least 0\n",
+             lambda v: v.replace("entity Stock", "entity Widget\n  size : Count\n\nentity Stock", 1), lambda w: w)
+        code, out = self.run_goethe("check n/place_order.goethe")
+        self.assertEqual(code, 2, out)
+        self.assertIn("E3: expect 의 widgets 을(를) 읽지 못했습니다", out)
+        code, out, verdict = self.diff("o/place_order.goethe", "n/place_order.goethe")
+        self.assertEqual(code, 2, out)
+        self.assertIn("E3: expect 의 widgets 을(를) 읽지 못했습니다", out)
+
+        # 이전 어휘에만 주문의 필드 size 가 있다(이전 범위가 그 값을 줌). 새 어휘로는 o1.size 를 평가하지 못해 새 진술의 check 가
+        # E3 의 충돌로 실패하고, diff 는 그 E3 을 건너뛰지 않는다
+        state = "  state    : one of Draft, AwaitingPayment, Paid, Cancelled\n"
+        pair("  E3  trace: Submit(o1)\n      expect: o1.size equals 0\n",
+             lambda v: v.replace(state, state + "  size     : Count\n", 1),
+             lambda w: re.sub(r"(?m)^(  order o\d: checkout k\d),", r"\1, size 0,", w))
         code, out = self.run_goethe("check n/place_order.goethe")
         self.assertEqual(code, 1, out)
+        self.assertIn("충돌  E3  Submit(o1)  ⇒  o1.size equals 0", out)
         code, out, verdict = self.diff("o/place_order.goethe", "n/place_order.goethe")
         self.assertEqual(code, 1, out)
         self.assertIn("E3", out.split("두 진술의 자체 검사")[1])
