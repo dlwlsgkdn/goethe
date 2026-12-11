@@ -6,8 +6,10 @@
 
 고치기 전에는 기능 항목이나 그 안의 items, tested_impl, monitored_logs 의 꼴이 어긋난 장부를 check, test --impl,
 monitor, audit 가 Traceback 으로 멈췄다(--json 은 internal-error). 장부를 읽는 한곳(ledger.ledger_load)이 처리하는
-기능의 항목의 꼴을 보고 어긋나면 ledger-syntax 오류 한 줄로 끝낸다. 판정은 바꾸지 않았다. 꼴을 보지 않는 자리
-(증거의 글, spec_hash, checked_run, tested_impl 의 실행 인자)가 어긋난 장부는 지금처럼 감사가 증거를 무효로 판정한다.
+기능의 항목의 꼴을 보고 어긋나면 ledger-syntax 오류 한 줄로 끝낸다. 꼴이 어긋난 장부는 고치기 전에 멈추지 않고 통과하거나
+감사에서 실패하던 것도 이제 ledger-syntax 다(항목의 spec_hash 가 낡았어도). 꼴이 맞는 장부와 꼴을 보지 않는 자리(증거의 글,
+spec_hash, checked_run, tested_impl 의 실행 인자)의 판정은 바꾸지 않았다. 그런 자리가 어긋난 장부는 지금처럼 감사가
+증거를 무효로 판정한다.
 문법과 의미는 다르게 정하지 않았다. 출력째로 지키는 것은 적합성 사례 c46-ledger-* 이다.
 발견의 목록과 처리는 docs/reviews/2026-12-09-review-loop-5.md 에 있다.
 """
@@ -120,9 +122,10 @@ def ledger_syntax(test, res, piece, what):
 
 
 class EvaluationShapesTest(unittest.TestCase):
-    """평가가 적은 네 꼴. 고치기 전에는 1, 2는 네 명령 모두, 3은 audit 가 멈췄다. 4(monitored_logs 의 항목이 글)는
-    고치기 전의 main 에서 멈추지 않았다(감사가 그 기록을 거르고 monitored 를 무효로 판정, 종료 코드 1). 지시대로 꼴이 어긋난
-    장부로 보고 ledger-syntax 로 끝낸다."""
+    """평가가 적은 네 꼴. 고치기 전에는 1, 2는 네 명령 모두, 3은 audit 가 멈췄고, 3에서 장부를 쓰는 세 명령은 통과했다
+    (test --impl 만 그 기록을 덮어씀). 4(monitored_logs 의 항목이 글)는 고치기 전의 main 에서 멈추지 않았다(장부를 쓰는 세
+    명령은 통과, 감사는 그 기록을 거르고 monitored 를 무효로 판정, 종료 코드 1). 지시대로 넷 모두 꼴이 어긋난 장부로 보고
+    네 명령 모두 ledger-syntax 로 끝낸다."""
 
     def shapes(self, form):
         name = FORMS[form]["name"]
@@ -177,6 +180,9 @@ def places(entry, at=()):
 OTHERS = [5, "x", [1], {}, None, True]
 DELETED = object()
 
+# 꼴을 보지 않는 자리의 변이에서 감사가 내는 진단. 고치기 전과 같다(평가 반복 5바퀴의 기록 4절의 변이 실험)
+VOID = {"checked_run": "checked-void", "tested_impl": "tested-void", "monitored_logs": "monitored-void"}
+
 
 def kind(v):
     return type(v).__name__ if not isinstance(v, bool) else "bool"
@@ -204,9 +210,24 @@ def expected(at, v):
     return None
 
 
+def verdict(at, v):
+    """꼴을 보지 않는 자리(expected 가 None)의 변이에서 감사가 내야 할 진단. 증거 하나를 지운 것은 그 증거를
+    요구하는지에 달려 None."""
+    if at == ("spec_hash",):
+        return "ledger-stale"                                       # 지우거나 글이 아니면 다른 판의 진술로 본다
+    if at and at[0] in VOID:
+        return VOID[at[0]]                                          # 실행 인자, checked_run, 로그를 지운 것
+    if at == ("items",) or (len(at) == 2 and at[0] == "items"):
+        return "evidence-unmet"                                     # 빈 사전이거나 문장을 지운 것
+    if len(at) == 3 and at[0] == "items" and v is not DELETED:
+        return f"{at[2]}-void"                                      # 증거의 글이 글이 아니다
+    return None
+
+
 class MutationSweepTest(unittest.TestCase):
     """바른 장부의 기능 항목에서 값 하나를 지우거나 다른 종류의 값으로 바꾼 변이. 어느 명령도 멈추지 않는다.
-    꼴을 보는 자리가 어긋나면 ledger-syntax, 꼴을 보지 않는 자리는 ledger-syntax 가 아니다(판정은 그대로).
+    꼴을 보는 자리가 어긋나면 ledger-syntax 다. 꼴을 보지 않는 자리는 ledger-syntax 가 아니고, 감사는 고치기 전처럼
+    그 증거를 무효로 판정한다(verdict 의 진단이 있고 종료 코드 1).
 
     장부를 쓰는 세 명령(check, test --impl, monitor)은 같은 ledger_record 를 거친다. 모든 변이는 monitor 로 돌리고,
     check 와 test 는 조각마다 처음 변이만 돌린다. audit 는 모든 변이로 돌리되, 옛 꼴에서 꼴을 보지 않는 자리는 자리마다
@@ -236,13 +257,14 @@ class MutationSweepTest(unittest.TestCase):
                     else:
                         parent[at[-1]] = copy.deepcopy(v)
                 label = "/".join(map(str, at)) or "(항목)"
+                piece = expected(at, v)
                 yield (f"{'지움' if v is DELETED else '바꿈'} {label}" + ("" if v is DELETED else f" = {v!r}"),
-                       at, m, expected(at, v))
+                       at, m, piece, None if piece else verdict(at, v))
 
     def test_no_command_stops(self):
         for form in FORMS:
             first, audited = set(), set()
-            for label, at, led, piece in self.mutations(form):
+            for label, at, led, piece, want in self.mutations(form):
                 commands = ["monitor"]
                 if piece or form != "old" or at not in audited:
                     audited.add(at)
@@ -261,12 +283,53 @@ class MutationSweepTest(unittest.TestCase):
                             ledger_syntax(self, res, piece, (form, label, c))
                         else:
                             self.assertNotIn("ledger-syntax", codes(res), (form, label, c))
+                        if c == "audit" and want:
+                            self.assertEqual(res["exit"], 1, (form, label))
+                            self.assertIn(want, [d["code"] for d in res["diagnostics"]], (form, label, res["diagnostics"]))
 
     def test_the_sweep_reaches_every_piece(self):
-        """변이가 꼴을 보는 조각 다섯과 꼴을 보지 않는 자리를 모두 지난다."""
+        """변이가 꼴을 보는 조각 다섯과 꼴을 보지 않는 자리를 모두 지나고, 감사가 내야 할 진단도 모두 지난다."""
         for form in FORMS:
-            pieces = {piece for _, _, _, piece in self.mutations(form)}
+            pieces = {piece for _, _, _, piece, _ in self.mutations(form)}
             self.assertEqual(pieces, set(REASONS) | {None}, form)
+            wants = {want for _, _, _, piece, want in self.mutations(form) if not piece}
+            self.assertEqual(wants, set(VOID.values()) | {"ledger-stale", "evidence-unmet", None}, form)
+
+
+class StaleEntryTest(unittest.TestCase):
+    """spec_hash 가 낡은 항목도 꼴을 본다. 어느 명령도 낡은 항목의 안을 읽지 않지만(장부를 쓰는 명령은 통째로 바꾸고,
+    감사는 증거를 모두 무효로 본다), 장부는 도구가 쓰는 것이라 꼴이 어긋났으면 사람에게 알린다. 고치기 전에는 장부를
+    쓰는 세 명령이 그 항목을 덮어써 통과했고 감사는 ledger-stale 과 요구 증거 미달(종료 코드 1)이었다."""
+
+    def test_a_stale_entry_with_a_wrong_inside(self):
+        for form in FORMS:
+            name = FORMS[form]["name"]
+            for label, entry, piece in (("문장의 증거가 글", {"items": {"lifecycle": "checked"}}, "item"),
+                                        ("items 가 수", {"items": 5}, "items")):
+                led = {name: dict(entry, spec_hash="000000000000")}
+                for c in COMMANDS:
+                    with self.subTest(form=form, shape=label, command=c):
+                        w = Folder(form)
+                        self.addCleanup(w.remove)
+                        w.put(led)
+                        ledger_syntax(self, w.run(c), piece, (form, label, c))
+                        self.assertEqual(w.ledger(), led)
+
+    def test_a_stale_entry_in_shape_is_still_replaced(self):
+        """꼴이 맞는 낡은 항목은 지금처럼 다룬다. 감사는 ledger-stale, check 는 그 항목을 새 기록으로 바꾼다."""
+        for form in FORMS:
+            name = FORMS[form]["name"]
+            led = {name: {"spec_hash": "000000000000", "items": {"lifecycle": {"checked": "checked up to small"}}}}
+            with self.subTest(form=form):
+                w = Folder(form)
+                self.addCleanup(w.remove)
+                w.put(led)
+                res = w.run("audit")
+                self.assertEqual(res["exit"], 1)
+                self.assertIn("ledger-stale", [d["code"] for d in res["diagnostics"]])
+                self.assertNotIn("ledger-syntax", codes(res))
+                self.assertEqual(w.run("check")["exit"], 0)
+                self.assertNotEqual(w.ledger()[name]["spec_hash"], "000000000000")
 
 
 class UnreadPlacesTest(unittest.TestCase):
@@ -331,6 +394,17 @@ class MessageTest(unittest.TestCase):
                 d = [x for x in res["diagnostics"] if x["code"] == "ledger-syntax"][0]
                 self.assertTrue(d["message"].endswith(f".goethe-evidence.json 을(를) 읽지 못했습니다: {tail}"))
                 self.assertEqual(d["params"]["reason"], tail)
+
+    def test_a_statement_name_with_a_line_break(self):
+        """장부에서 읽은 문장의 이름은 !r 로 적어, 줄바꿈이 든 열쇠도 오류는 한 줄이다."""
+        w = Folder("old")
+        self.addCleanup(w.remove)
+        led = ledger_of("old")
+        led["PlaceOrder"]["items"]["I1\nX"] = 5
+        w.put(led)
+        d = ledger_syntax(self, w.run("audit"), "item", "audit")
+        self.assertNotIn("\n", d["message"])
+        self.assertIn("문장 'I1\\nX' 의 증거는", d["message"])
 
 
 if __name__ == "__main__":

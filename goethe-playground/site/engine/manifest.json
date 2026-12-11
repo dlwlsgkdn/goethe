@@ -131,10 +131,10 @@
           "sha256": "5c990ab38604e08c477e787dae7320fb108a0921fee28e0f38c649750cdd0ebb"
         },
         {
-          "bytes": 92606,
-          "file": "goethe_lang/registry.27b4c4a1231a.py.txt",
+          "bytes": 92743,
+          "file": "goethe_lang/registry.04f9e49c26c4.py.txt",
           "name": "registry.py",
-          "sha256": "27b4c4a1231af6bd31dffdc19c9ec5112159c234672cd92361c44d48098390dc"
+          "sha256": "04f9e49c26c45ce407641deba98f355fca359ebae6c47d5ea92a1a130527de82"
         },
         {
           "bytes": 4745,

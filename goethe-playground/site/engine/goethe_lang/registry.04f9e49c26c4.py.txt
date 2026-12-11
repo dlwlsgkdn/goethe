@@ -405,10 +405,11 @@ entry("log-syntax", "error", "오류", "로그 {no}번째 줄을 해석하지 �
 entry("ledger-syntax", "error", "오류", "증거 장부 {path} 을(를) 읽지 못했습니다: {reason}", "log", "syntax",
       parts={"json": "JSON 이 아닙니다",
              # 평가 반복 5바퀴의 오류 1(C-46): 기능 항목의 꼴이 어긋난 장부가 Traceback 으로 멈추던 자리
+             # 문장의 이름은 장부에서 읽은 열쇠라 !r 로 적는다(줄바꿈이 든 열쇠도 한 줄 오류로 남게)
              "top": "맨 위는 기능의 이름을 열쇠로 하는 사전이어야 합니다",
              "entry": "기능 {feature} 의 항목은 사전이어야 합니다",
              "items": "기능 {feature} 의 items 는 문장의 이름을 열쇠로 하는 사전이어야 합니다",
-             "item": "기능 {feature} 의 items 에서 문장 {statement} 의 증거는 증거의 종류를 열쇠로 하는 사전이어야 합니다",
+             "item": "기능 {feature} 의 items 에서 문장 {statement!r} 의 증거는 증거의 종류를 열쇠로 하는 사전이어야 합니다",
              "tested_impl": "기능 {feature} 의 tested_impl 은 글 path 와 hash 를 가진 사전이어야 합니다",
              "monitored_logs": "기능 {feature} 의 monitored_logs 는 로그마다 글 path 를 가진 사전을 두는 사전이어야 합니다"})
 # C-06: 엔티티를 어휘에서 읽으면서 생긴 오류. 범위 파일의 값을 어휘의 필드와 견준다.
