@@ -1,5 +1,5 @@
 {
-  "format": 3,
+  "format": 4,
   "command": "check",
   "exit": 2,
   "summary": {
@@ -19,7 +19,7 @@
       "location": {
         "file": "c03_unknown_order.goethe",
         "role": "feature",
-        "line": 65,
+        "line": 78,
         "section": "examples",
         "row": null,
         "statement": "E1"
@@ -60,7 +60,7 @@
       "location": {
         "file": "c03_unknown_order.goethe",
         "role": "feature",
-        "line": 65,
+        "line": 78,
         "section": "examples",
         "row": null,
         "statement": "E1"

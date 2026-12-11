@@ -38,6 +38,9 @@ import diagnostics_table  # noqa: E402
 # impl-process 는 별도 프로세스를 띄우지 못하는 곳(브라우저의 Pyodide 따위)에서, impl-timeout 은 시간 제한(600초)에서만
 # 나온다(C-20 비교). 시간 제한은 tests/test_c20_compare.py 가 제한을 줄여 확인한다.
 UNREACHABLE = {"bad-node", "impl-process", "impl-timeout"}
+# JSON 적합성 사례로 두지 못하는 코드: internal-error 의 본보기(승인 기록이 폴더일 때 audit 의 IsADirectoryError)는 글에 임시
+# 폴더의 절대 경로가 들어간다. 그 JSON 의 꼴은 test_c21_contract.RunTest.test_internal_error_is_wrapped 가 본다(C-37 사)
+NO_JSON_CASE = {"internal-error"}
 # 문안이 한 줄로 찍히지 않고 표나 묶음으로 찍히는 코드: 감사 표의 '미달' 칸, 질문의 묶음, diff 의 시나리오 묶음.
 SHOWN_AS_BLOCK = {"evidence-unmet", "open-question", "behaviour-changed"}
 # 사람용 출력에 나오지 않는 코드(C-21): 인자 오류는 argparse 의 usage 가 표준 오류로, 검사기 안의 예외는 Traceback 으로 간다.
@@ -73,7 +76,7 @@ class JsonCasesTest(unittest.TestCase):
             if is_json(c):
                 res, _ = expected_json(c)
                 seen |= {d["code"] for d in res["diagnostics"]}
-        missing = sorted(set(registry.ENTRIES) - seen - UNREACHABLE)
+        missing = sorted(set(registry.ENTRIES) - seen - UNREACHABLE - NO_JSON_CASE)
         self.assertEqual(missing, [], "JSON 적합성 사례가 없는 진단 코드")
         self.assertEqual(sorted(seen - set(registry.ENTRIES)), [], "등록되지 않은 코드가 출력에 있다")
 

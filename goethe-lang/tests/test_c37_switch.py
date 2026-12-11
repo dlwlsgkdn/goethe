@@ -15,6 +15,8 @@
 - 받는 사건은 어휘에 선언한다(결정 190의 check). 같은 이름을 received·resting: 에 두 번 적으면 주의다(3-1).
 - 범위의 겹친 인스턴스, 겹친 필드, 둘째 world 머리줄과 기능의 겹친 문장 번호는 오류다(3-1).
 - examples 의 trace 에 받지 않는 사건은 example-trace 다(5-1). 받는 사건의 값의 이름은 yes, no, 열거 값과 다르다(5-2).
+- examples 의 expect 가 읽지 못하는 이름(범위에 없는 이름, 표의 대상이 아닌 인스턴스에 붙인 .필드)은 example-expect 다(6-1의
+  (가), 결정 213). lifecycle 표의 next 칸의 모르는 상태는 읽을 때의 오류 next-unknown-state 다(6-2의 (가), 결정 214).
 - 엔티티 이름은 범위의 줄 낱말과 다르다(PR #169의 넘길 것).
 - 범위의 끝에서 끊은 탐색은 bound 안에서 닿지 못한 행을 주의로 적고(결정 156의 (나)), questions 와 diff 도 끊은 곳을
   주의로 적는다(PR #169의 넘길 것).
@@ -74,9 +76,11 @@ class Files:
         return os.path.join(self.dir, name)
 
     def write(self):
+        """사본은 한 폴더에 둔다(자료의 하위 폴더 이름은 뗀다)."""
         for k, t in self.texts.items():
-            self.put(self.names[k], t)
-        return os.path.join(self.dir, self.names["feature"]), os.path.join(self.dir, self.names["world"])
+            self.put(os.path.basename(self.names[k]), t)
+        return (os.path.join(self.dir, os.path.basename(self.names["feature"])),
+                os.path.join(self.dir, os.path.basename(self.names["world"])))
 
     def load(self):
         feat, world = self.write()
@@ -99,6 +103,11 @@ class Files:
 
 def codes(errs):
     return [c for c, _ in errs]
+
+
+def errors_of(res):
+    """결과의 진단 가운데 오류의 코드(차례대로). 읽을 때의 오류가 아닌 것(충돌, 닫힘 검사)은 errors 가 아니라 여기에 있다."""
+    return [d["code"] for d in res["diagnostics"] if d["severity"] == "error"]
 
 
 class OldForm(unittest.TestCase):
@@ -222,6 +231,103 @@ class Examples(unittest.TestCase):
                                                            "Increment(c1), Increment(c1)")
         f.edit("feature", "expect: c1.value equals 1", "expect: c1.value equals 2")
         f.load()
+
+
+EXPECT = {"vocab": "expect/counter.goethe", "feature": "expect/count_expect.goethe", "world": "expect/counter.world"}
+# expect/count_expect.goethe 의 예시 가운데 읽지 못하는 이름을 쓴 둘. E1(c1.value)과 E4(for some box in boxs)는 읽힌다
+E2E3 = ("  E2  trace: Increment(c1)\n      expect: b1.size equals 3\n"
+        "  E3  trace: Increment(c1)\n      expect: (count of Incremented(c9)) equals 0\n")
+
+
+class ExpectNames(unittest.TestCase):
+    """결정 213(6-1의 (가)): 새 꼴의 예시의 expect 가 읽지 못하는 이름은 읽을 때의 오류 example-expect(종료 코드 2)다.
+    예전에는 탐색이 그 예시를 견줄 때 평가가 멈춰 그 예시의 충돌(example-conflict, 종료 코드 1)이었고, 평가되지 않는
+    자리(whenever 의 앞쪽이 거짓일 때의 뒤쪽)면 말없이 지나갔다. 자료는 표의 대상이 아닌 엔티티 Box 와 그 인스턴스 b1 을
+    둔 expect/ 의 사본이다."""
+
+    def files(self):
+        return Files(self, **EXPECT)
+
+    def readable(self):
+        return self.files().edit("feature", E2E3, "")
+
+    def check(self, f):
+        return f.run("check", "{feature}", "--world", "{world}", "--json")
+
+    def test_unreadable_names_are_errors(self):
+        errs = self.files().errors()
+        self.assertEqual(codes(errs), ["example-expect", "example-expect"])
+        self.assertEqual(errs[0][1], "E2: expect 의 b1.size 을(를) 읽지 못했습니다. b1 은(는) 표의 대상 Counter 의 인스턴스가 "
+                                     "아니라 Box 의 인스턴스라서 .필드를 바로 붙이지 못합니다. box of b1 로 찾아 정의의 인자로 "
+                                     "넘기거나 for some 으로 고릅니다")
+        self.assertEqual(errs[1][1], "E3: expect 의 c9 을(를) 읽지 못했습니다. c9 은(는) 범위 파일의 인스턴스 이름도, 열거 값도, "
+                                     "yes 나 no 도 아닙니다. expect 에서는 범위 파일의 인스턴스 이름을 그대로 씁니다")
+
+    def test_the_result(self):
+        res = self.check(self.files())
+        self.assertEqual(res["exit"], 2)
+        got = [(e["code"], e["kind"], e["location"]["section"], e["location"]["statement"], e["location"]["line"])
+               for e in res["errors"]]
+        self.assertEqual(got, [("example-expect", "syntax", "examples", "E2", 40),
+                               ("example-expect", "syntax", "examples", "E3", 42)])
+
+    def test_readable_names_pass(self):
+        res = self.check(self.readable())
+        self.assertEqual(res["exit"], 0, res["errors"])
+
+    def test_the_place_does_not_matter(self):
+        """평가되지 않는 자리도 읽을 때 본다. 예전에는 이 셋 가운데 앞의 둘이 말없이 지나갔다."""
+        for expect in ("whenever c1.value equals 5: b1.size equals 3", "whenever c1.value equals 5: zz equals 3",
+                       "not (b1.size equals 3)"):
+            with self.subTest(expect=expect):
+                f = self.readable().edit("feature", "expect: c1.value equals 1", "expect: " + expect)
+                self.assertEqual(codes(f.errors()), ["example-expect"])
+
+    def test_a_bound_name_is_not_an_instance(self):
+        """for some 의 변수는 묶인 이름이다. 범위의 인스턴스와 이름이 같아도 그 변수다."""
+        self.readable().edit("feature", "for some box in boxs: box.size equals 3",
+                             "for some b1 in boxs: b1.size equals 3").load()
+
+    def test_a_missing_field_of_a_subject_instance_is_unchanged(self):
+        """6-1의 두 갈래에 들지 않는 것은 지금 그대로다(PR 의 남은 질문): 대상의 인스턴스의 없는 필드는 평가되면 그 예시의
+        충돌이고, whenever 의 앞쪽이 거짓이면 말없이 지나간다."""
+        f = self.readable().edit("feature", "expect: c1.value equals 1", "expect: c1.zzz equals 1")
+        res = self.check(f)
+        self.assertEqual((res["exit"], errors_of(res)), (1, ["example-conflict"]))
+        f = self.readable().edit("feature", "expect: c1.value equals 1", "expect: whenever c1.value equals 5: c1.zzz equals 1")
+        self.assertEqual(self.check(f)["exit"], 0)
+
+
+class NextCell(unittest.TestCase):
+    """결정 214(6-2의 (가)): 새 꼴의 lifecycle 표의 next 칸에 어휘에 없는 상태(오타, 미뤄 둔 same)를 적으면 읽을 때의 오류
+    next-unknown-state(종료 코드 2)다. 예전에는 lint 의 주의였고 탐색이 그 상태로 갔다."""
+
+    def test_unknown_states_are_errors(self):
+        errs = Files(self, feature="count_next.goethe").errors()
+        tail = " 은(는) 어휘에 없는 상태입니다. next 칸에는 Counter.state 의 상태(Active) 가운데 하나를 씁니다"
+        self.assertEqual(errs, [("next-unknown-state", "lifecycle #2: next 칸의 Actve" + tail),
+                                ("next-unknown-state", "lifecycle #4: next 칸의 same" + tail)])
+
+    def test_the_result(self):
+        res = Files(self, feature="count_next.goethe").run("check", "{feature}", "--world", "{world}", "--json")
+        self.assertEqual(res["exit"], 2)
+        got = [(e["code"], e["kind"], e["location"]["section"], str(e["location"]["row"])) for e in res["errors"]]
+        self.assertEqual(got, [("next-unknown-state", "syntax", "lifecycle", "2"),
+                               ("next-unknown-state", "syntax", "lifecycle", "4")])
+        self.assertEqual(res["warnings"], [])
+
+    def test_reactions_tables_are_unchanged(self):
+        """reactions 표에는 next 칸이 없다(펼친 꼴의 next 는 상태 없음 하나)."""
+        tally = os.path.join(HERE, "fixtures", "c37")
+        syntax.load(os.path.join(tally, "tally_table.goethe"), os.path.join(tally, "tally.world"))
+
+    def test_the_in_cell_is_unchanged(self):
+        """in 칸의 어휘에 없는 상태는 지금 그대로 닫힘 검사의 오류(종료 코드 1)다(PR 의 남은 질문)."""
+        f = Files(self).edit("feature", "| 1 | Active | Increment", "| 1 | Actve  | Increment")
+        f.load()
+        res = f.run("check", "{feature}", "--world", "{world}", "--json")
+        self.assertEqual(res["exit"], 1)
+        self.assertIn("unknown-state", errors_of(res))
 
 
 class EventValues(unittest.TestCase):

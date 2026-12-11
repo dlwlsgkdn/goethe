@@ -1,10 +1,10 @@
 {
-  "format": 3,
+  "format": 4,
   "command": "audit",
   "exit": 1,
   "summary": {
     "result": "fail",
-    "errors": 9,
+    "errors": 14,
     "warnings": 1,
     "notes": 0
   },
@@ -278,12 +278,177 @@
       "severity": "error",
       "label": "미달",
       "kind": null,
+      "message": "I6: 요구하는 증거(requires)가 없습니다. 요구가 없는 문장은 충족으로 치지 않습니다",
+      "who": null,
+      "location": {
+        "file": "c20_no_requires.goethe",
+        "role": "feature",
+        "line": 41,
+        "section": "always",
+        "row": null,
+        "statement": "I6"
+      },
+      "trace": null,
+      "params": {
+        "id": "I6"
+      },
+      "repairs": {
+        "allowed": [
+          "4절의 표에서 그 문장이 요구할 수 있는 증거를 `requires`로 적는다.",
+          "어떤 증거를 요구할지 정할 수 없으면 사람에게 묻는다."
+        ],
+        "forbidden": [
+          {
+            "id": "lower-requires",
+            "text": "`requires`를 낮춘다."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "requires-empty",
+      "severity": "error",
+      "label": "미달",
+      "kind": null,
+      "message": "I7: 요구하는 증거(requires)가 없습니다. 요구가 없는 문장은 충족으로 치지 않습니다",
+      "who": null,
+      "location": {
+        "file": "c20_no_requires.goethe",
+        "role": "feature",
+        "line": 42,
+        "section": "always",
+        "row": null,
+        "statement": "I7"
+      },
+      "trace": null,
+      "params": {
+        "id": "I7"
+      },
+      "repairs": {
+        "allowed": [
+          "4절의 표에서 그 문장이 요구할 수 있는 증거를 `requires`로 적는다.",
+          "어떤 증거를 요구할지 정할 수 없으면 사람에게 묻는다."
+        ],
+        "forbidden": [
+          {
+            "id": "lower-requires",
+            "text": "`requires`를 낮춘다."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "requires-empty",
+      "severity": "error",
+      "label": "미달",
+      "kind": null,
+      "message": "I8: 요구하는 증거(requires)가 없습니다. 요구가 없는 문장은 충족으로 치지 않습니다",
+      "who": null,
+      "location": {
+        "file": "c20_no_requires.goethe",
+        "role": "feature",
+        "line": 44,
+        "section": "always",
+        "row": null,
+        "statement": "I8"
+      },
+      "trace": null,
+      "params": {
+        "id": "I8"
+      },
+      "repairs": {
+        "allowed": [
+          "4절의 표에서 그 문장이 요구할 수 있는 증거를 `requires`로 적는다.",
+          "어떤 증거를 요구할지 정할 수 없으면 사람에게 묻는다."
+        ],
+        "forbidden": [
+          {
+            "id": "lower-requires",
+            "text": "`requires`를 낮춘다."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "requires-empty",
+      "severity": "error",
+      "label": "미달",
+      "kind": null,
+      "message": "I9: 요구하는 증거(requires)가 없습니다. 요구가 없는 문장은 충족으로 치지 않습니다",
+      "who": null,
+      "location": {
+        "file": "c20_no_requires.goethe",
+        "role": "feature",
+        "line": 45,
+        "section": "always",
+        "row": null,
+        "statement": "I9"
+      },
+      "trace": null,
+      "params": {
+        "id": "I9"
+      },
+      "repairs": {
+        "allowed": [
+          "4절의 표에서 그 문장이 요구할 수 있는 증거를 `requires`로 적는다.",
+          "어떤 증거를 요구할지 정할 수 없으면 사람에게 묻는다."
+        ],
+        "forbidden": [
+          {
+            "id": "lower-requires",
+            "text": "`requires`를 낮춘다."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "requires-empty",
+      "severity": "error",
+      "label": "미달",
+      "kind": null,
+      "message": "I10: 요구하는 증거(requires)가 없습니다. 요구가 없는 문장은 충족으로 치지 않습니다",
+      "who": null,
+      "location": {
+        "file": "c20_no_requires.goethe",
+        "role": "feature",
+        "line": 47,
+        "section": "always",
+        "row": null,
+        "statement": "I10"
+      },
+      "trace": null,
+      "params": {
+        "id": "I10"
+      },
+      "repairs": {
+        "allowed": [
+          "4절의 표에서 그 문장이 요구할 수 있는 증거를 `requires`로 적는다.",
+          "어떤 증거를 요구할지 정할 수 없으면 사람에게 묻는다."
+        ],
+        "forbidden": [
+          {
+            "id": "lower-requires",
+            "text": "`requires`를 낮춘다."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "requires-empty",
+      "severity": "error",
+      "label": "미달",
+      "kind": null,
       "message": "L1: 요구하는 증거(requires)가 없습니다. 요구가 없는 문장은 충족으로 치지 않습니다",
       "who": null,
       "location": {
         "file": "c20_no_requires.goethe",
         "role": "feature",
-        "line": 43,
+        "line": 51,
         "section": "within",
         "row": null,
         "statement": "L1"
@@ -311,7 +476,7 @@
       "severity": "warning",
       "label": "주의",
       "kind": null,
-      "message": "승인이 기록 파일 c20_no_requires.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 e1f9f7264636 를 적으면 승인 뒤의 변경을 감사가 잡습니다",
+      "message": "승인이 기록 파일 c20_no_requires.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 0f9be0698b86 를 적으면 승인 뒤의 변경을 감사가 잡습니다",
       "who": null,
       "location": {
         "file": "c20_no_requires.approval",
@@ -324,7 +489,7 @@
       "trace": null,
       "params": {
         "path": "c20_no_requires.approval",
-        "hash": "e1f9f7264636"
+        "hash": "0f9be0698b86"
       },
       "repairs": {
         "allowed": [
@@ -348,7 +513,7 @@
   "errors": [],
   "warnings": [],
   "feature": "PlaceOrder",
-  "spec_hash": "23fb497dd60f",
+  "spec_hash": "a6c0a5355ef4",
   "approval": "approved: human, 3 questions",
   "stale": null,
   "void": null,
@@ -708,6 +873,226 @@
       }
     },
     {
+      "statement": "I6",
+      "requires": [],
+      "ok": false,
+      "status": "unmet",
+      "evidence": [
+        "checked up to small",
+        "tested 23812 cases, order_service.py@8d35ea2a6a23"
+      ],
+      "trusted": [],
+      "diagnostic": {
+        "code": "requires-empty",
+        "severity": "error",
+        "label": "미달",
+        "kind": null,
+        "message": "I6: 요구하는 증거(requires)가 없습니다. 요구가 없는 문장은 충족으로 치지 않습니다",
+        "who": null,
+        "location": {
+          "file": "c20_no_requires.goethe",
+          "role": "feature",
+          "line": 41,
+          "section": "always",
+          "row": null,
+          "statement": "I6"
+        },
+        "trace": null,
+        "params": {
+          "id": "I6"
+        },
+        "repairs": {
+          "allowed": [
+            "4절의 표에서 그 문장이 요구할 수 있는 증거를 `requires`로 적는다.",
+            "어떤 증거를 요구할지 정할 수 없으면 사람에게 묻는다."
+          ],
+          "forbidden": [
+            {
+              "id": "lower-requires",
+              "text": "`requires`를 낮춘다."
+            }
+          ]
+        },
+        "ask_human": "conditional"
+      }
+    },
+    {
+      "statement": "I7",
+      "requires": [],
+      "ok": false,
+      "status": "unmet",
+      "evidence": [
+        "checked up to small",
+        "tested 23812 cases, order_service.py@8d35ea2a6a23"
+      ],
+      "trusted": [],
+      "diagnostic": {
+        "code": "requires-empty",
+        "severity": "error",
+        "label": "미달",
+        "kind": null,
+        "message": "I7: 요구하는 증거(requires)가 없습니다. 요구가 없는 문장은 충족으로 치지 않습니다",
+        "who": null,
+        "location": {
+          "file": "c20_no_requires.goethe",
+          "role": "feature",
+          "line": 42,
+          "section": "always",
+          "row": null,
+          "statement": "I7"
+        },
+        "trace": null,
+        "params": {
+          "id": "I7"
+        },
+        "repairs": {
+          "allowed": [
+            "4절의 표에서 그 문장이 요구할 수 있는 증거를 `requires`로 적는다.",
+            "어떤 증거를 요구할지 정할 수 없으면 사람에게 묻는다."
+          ],
+          "forbidden": [
+            {
+              "id": "lower-requires",
+              "text": "`requires`를 낮춘다."
+            }
+          ]
+        },
+        "ask_human": "conditional"
+      }
+    },
+    {
+      "statement": "I8",
+      "requires": [],
+      "ok": false,
+      "status": "unmet",
+      "evidence": [
+        "checked up to small",
+        "tested 23812 cases, order_service.py@8d35ea2a6a23"
+      ],
+      "trusted": [],
+      "diagnostic": {
+        "code": "requires-empty",
+        "severity": "error",
+        "label": "미달",
+        "kind": null,
+        "message": "I8: 요구하는 증거(requires)가 없습니다. 요구가 없는 문장은 충족으로 치지 않습니다",
+        "who": null,
+        "location": {
+          "file": "c20_no_requires.goethe",
+          "role": "feature",
+          "line": 44,
+          "section": "always",
+          "row": null,
+          "statement": "I8"
+        },
+        "trace": null,
+        "params": {
+          "id": "I8"
+        },
+        "repairs": {
+          "allowed": [
+            "4절의 표에서 그 문장이 요구할 수 있는 증거를 `requires`로 적는다.",
+            "어떤 증거를 요구할지 정할 수 없으면 사람에게 묻는다."
+          ],
+          "forbidden": [
+            {
+              "id": "lower-requires",
+              "text": "`requires`를 낮춘다."
+            }
+          ]
+        },
+        "ask_human": "conditional"
+      }
+    },
+    {
+      "statement": "I9",
+      "requires": [],
+      "ok": false,
+      "status": "unmet",
+      "evidence": [
+        "checked up to small",
+        "tested 23812 cases, order_service.py@8d35ea2a6a23"
+      ],
+      "trusted": [],
+      "diagnostic": {
+        "code": "requires-empty",
+        "severity": "error",
+        "label": "미달",
+        "kind": null,
+        "message": "I9: 요구하는 증거(requires)가 없습니다. 요구가 없는 문장은 충족으로 치지 않습니다",
+        "who": null,
+        "location": {
+          "file": "c20_no_requires.goethe",
+          "role": "feature",
+          "line": 45,
+          "section": "always",
+          "row": null,
+          "statement": "I9"
+        },
+        "trace": null,
+        "params": {
+          "id": "I9"
+        },
+        "repairs": {
+          "allowed": [
+            "4절의 표에서 그 문장이 요구할 수 있는 증거를 `requires`로 적는다.",
+            "어떤 증거를 요구할지 정할 수 없으면 사람에게 묻는다."
+          ],
+          "forbidden": [
+            {
+              "id": "lower-requires",
+              "text": "`requires`를 낮춘다."
+            }
+          ]
+        },
+        "ask_human": "conditional"
+      }
+    },
+    {
+      "statement": "I10",
+      "requires": [],
+      "ok": false,
+      "status": "unmet",
+      "evidence": [
+        "checked up to small",
+        "tested 23812 cases, order_service.py@8d35ea2a6a23"
+      ],
+      "trusted": [],
+      "diagnostic": {
+        "code": "requires-empty",
+        "severity": "error",
+        "label": "미달",
+        "kind": null,
+        "message": "I10: 요구하는 증거(requires)가 없습니다. 요구가 없는 문장은 충족으로 치지 않습니다",
+        "who": null,
+        "location": {
+          "file": "c20_no_requires.goethe",
+          "role": "feature",
+          "line": 47,
+          "section": "always",
+          "row": null,
+          "statement": "I10"
+        },
+        "trace": null,
+        "params": {
+          "id": "I10"
+        },
+        "repairs": {
+          "allowed": [
+            "4절의 표에서 그 문장이 요구할 수 있는 증거를 `requires`로 적는다.",
+            "어떤 증거를 요구할지 정할 수 없으면 사람에게 묻는다."
+          ],
+          "forbidden": [
+            {
+              "id": "lower-requires",
+              "text": "`requires`를 낮춘다."
+            }
+          ]
+        },
+        "ask_human": "conditional"
+      }
+    },
+    {
       "statement": "L1",
       "requires": [],
       "ok": false,
@@ -727,7 +1112,7 @@
         "location": {
           "file": "c20_no_requires.goethe",
           "role": "feature",
-          "line": 43,
+          "line": 51,
           "section": "within",
           "row": null,
           "statement": "L1"
@@ -753,7 +1138,7 @@
     }
   ],
   "taken_on_trust": [],
-  "unmet": 9,
+  "unmet": 14,
   "trust": {
     "assumptions": [
       "A1",
@@ -782,6 +1167,76 @@
       }
     ]
   },
+  "reliance": {
+    "explored": true,
+    "bounds": [],
+    "scope_edges": [],
+    "inputs": [],
+    "states": [
+      {
+        "field": "Stock.reserved",
+        "values": [
+          0,
+          1,
+          2,
+          3
+        ]
+      }
+    ],
+    "branches": [
+      {
+        "rows": [
+          "1",
+          "2"
+        ]
+      },
+      {
+        "rows": [
+          "6"
+        ]
+      }
+    ],
+    "limits": {
+      "declared": [],
+      "reached": [
+        "available"
+      ],
+      "fields": [
+        "Stock.reserved"
+      ]
+    },
+    "since": [
+      {
+        "places": [
+          "정의 available"
+        ],
+        "refs": [
+          "PlaceOrder.I1"
+        ],
+        "how": "explored"
+      },
+      {
+        "places": [
+          "사건 StockReserved 의 효과"
+        ],
+        "refs": [
+          "lifecycle #1 의 when"
+        ],
+        "how": "explored"
+      },
+      {
+        "places": [
+          "사건 StockReleased 의 효과"
+        ],
+        "refs": [
+          "lifecycle #6 의 when"
+        ],
+        "how": "explored"
+      }
+    ],
+    "walk_edges": [],
+    "log_edges": []
+  },
   "approved": true,
   "unapproved": null,
   "unbound": {
@@ -789,7 +1244,7 @@
     "severity": "warning",
     "label": "주의",
     "kind": null,
-    "message": "승인이 기록 파일 c20_no_requires.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 e1f9f7264636 를 적으면 승인 뒤의 변경을 감사가 잡습니다",
+    "message": "승인이 기록 파일 c20_no_requires.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 0f9be0698b86 를 적으면 승인 뒤의 변경을 감사가 잡습니다",
     "who": null,
     "location": {
       "file": "c20_no_requires.approval",
@@ -802,7 +1257,7 @@
     "trace": null,
     "params": {
       "path": "c20_no_requires.approval",
-      "hash": "e1f9f7264636"
+      "hash": "0f9be0698b86"
     },
     "repairs": {
       "allowed": [
@@ -827,7 +1282,7 @@
     "path": "c20_no_requires.approval",
     "exists": false,
     "hash": null,
-    "current_hash": "e1f9f7264636",
+    "current_hash": "0f9be0698b86",
     "bound": false
   }
 }

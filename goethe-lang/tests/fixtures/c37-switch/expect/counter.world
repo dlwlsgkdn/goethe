@@ -1,0 +1,5 @@
+-- C-37 사: 대상이 아닌 인스턴스 b1 을 둔다(결정 213)
+world counter
+  bound Counter.value: up to 2
+  counter c1: value 0
+  box b1: size 3

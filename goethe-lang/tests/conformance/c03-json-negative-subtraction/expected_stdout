@@ -1,10 +1,10 @@
 {
-  "format": 3,
+  "format": 4,
   "command": "check",
   "exit": 1,
   "summary": {
     "result": "fail",
-    "errors": 4,
+    "errors": 5,
     "warnings": 0,
     "notes": 1
   },
@@ -36,6 +36,41 @@
         "forbidden": []
       },
       "ask_human": "never"
+    },
+    {
+      "code": "no-basis",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "lifecycle #1: 사건 StockReserved 의 효과 'stock of line.sku reserved increases by line.quantity': 조건 없는 행 #1 이(가) 내보내므로 타입으로 확인되어야 하는데 새 값이 Count 의 한계 0~9 를 넘을 수 있습니다(새 값의 범위 0~18, 결정 169)",
+      "who": null,
+      "location": {
+        "file": "negative_subtraction.goethe",
+        "role": "feature",
+        "line": 20,
+        "section": "lifecycle",
+        "row": "1",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "where": "lifecycle #1",
+        "reason": "사건 StockReserved 의 효과 'stock of line.sku reserved increases by line.quantity': 조건 없는 행 #1 이(가) 내보내므로 타입으로 확인되어야 하는데 새 값이 Count 의 한계 0~9 를 넘을 수 있습니다(새 값의 범위 0~18, 결정 169)"
+      },
+      "repairs": {
+        "allowed": [
+          "어휘가 근거로 가리킨 문장을 이 기능에 쓴다.",
+          "어휘에 `since`가 없으면 확정받지 않은 글로 어휘를 고치지 않고 사람에게 알린다.",
+          "고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
     },
     {
       "code": "invariant-broken",
@@ -83,14 +118,14 @@
       "label": "오류",
       "kind": null,
       "message": "불변식이 깨집니다",
-      "who": "I6",
+      "who": "I11",
       "location": {
         "file": "negative_subtraction.goethe",
         "role": "feature",
-        "line": 48,
+        "line": 61,
         "section": "always",
         "row": null,
-        "statement": "I6"
+        "statement": "I11"
       },
       "trace": [
         [
@@ -122,7 +157,7 @@
       "severity": "error",
       "label": "오류",
       "kind": null,
-      "message": "뺄셈 결과가 음수입니다 (3 - 4)",
+      "message": "정의 available 의 값 -1 이(가) Count 의 한계 0~9 밖입니다",
       "who": "define available",
       "location": {
         "file": "commerce.goethe",
@@ -143,7 +178,7 @@
         ]
       ],
       "params": {
-        "detail": "뺄셈 결과가 음수입니다 (3 - 4)",
+        "detail": "정의 available 의 값 -1 이(가) Count 의 한계 0~9 밖입니다",
         "define": "available"
       },
       "repairs": {
@@ -228,6 +263,41 @@
           "forbidden": []
         },
         "ask_human": "never"
+      },
+      {
+        "code": "no-basis",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "lifecycle #1: 사건 StockReserved 의 효과 'stock of line.sku reserved increases by line.quantity': 조건 없는 행 #1 이(가) 내보내므로 타입으로 확인되어야 하는데 새 값이 Count 의 한계 0~9 를 넘을 수 있습니다(새 값의 범위 0~18, 결정 169)",
+        "who": null,
+        "location": {
+          "file": "negative_subtraction.goethe",
+          "role": "feature",
+          "line": 20,
+          "section": "lifecycle",
+          "row": "1",
+          "statement": null
+        },
+        "trace": null,
+        "params": {
+          "where": "lifecycle #1",
+          "reason": "사건 StockReserved 의 효과 'stock of line.sku reserved increases by line.quantity': 조건 없는 행 #1 이(가) 내보내므로 타입으로 확인되어야 하는데 새 값이 Count 의 한계 0~9 를 넘을 수 있습니다(새 값의 범위 0~18, 결정 169)"
+        },
+        "repairs": {
+          "allowed": [
+            "어휘가 근거로 가리킨 문장을 이 기능에 쓴다.",
+            "어휘에 `since`가 없으면 확정받지 않은 글로 어휘를 고치지 않고 사람에게 알린다.",
+            "고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+          ],
+          "forbidden": [
+            {
+              "id": "edit-human-files",
+              "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+            }
+          ]
+        },
+        "ask_human": "conditional"
       }
     ]
   },
@@ -235,7 +305,7 @@
     "truncated": false,
     "states": 1331,
     "edges": 11979,
-    "invariants": 6,
+    "invariants": 11,
     "within": 1,
     "problems": [
       {
@@ -284,14 +354,14 @@
         "label": "오류",
         "kind": null,
         "message": "불변식이 깨집니다",
-        "who": "I6",
+        "who": "I11",
         "location": {
           "file": "negative_subtraction.goethe",
           "role": "feature",
-          "line": 48,
+          "line": 61,
           "section": "always",
           "row": null,
-          "statement": "I6"
+          "statement": "I11"
         },
         "trace": [
           [
@@ -323,7 +393,7 @@
         "severity": "error",
         "label": "오류",
         "kind": null,
-        "message": "뺄셈 결과가 음수입니다 (3 - 4)",
+        "message": "정의 available 의 값 -1 이(가) Count 의 한계 0~9 밖입니다",
         "who": "define available",
         "location": {
           "file": "commerce.goethe",
@@ -344,7 +414,7 @@
           ]
         ],
         "params": {
-          "detail": "뺄셈 결과가 음수입니다 (3 - 4)",
+          "detail": "정의 available 의 값 -1 이(가) Count 의 한계 0~9 밖입니다",
           "define": "available"
         },
         "repairs": {
@@ -405,7 +475,7 @@
       "outcome": {
         "kind": "transition",
         "order": "o1",
-        "text": "o1: Draft → AwaitingPayment, emits PaymentRequested(o1), StockReserved(o1, A, 2), StockReserved(o1, B, 1)  (lifecycle #1)"
+        "text": "o1: Draft → AwaitingPayment, A.reserved 0 → 2, B.reserved 0 → 1, emits PaymentRequested(o1), StockReserved(o1, A, 2), StockReserved(o1, B, 1)  (lifecycle #1)"
       }
     },
     {
@@ -458,7 +528,7 @@
       "outcome": {
         "kind": "transition",
         "order": "o1",
-        "text": "o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)"
+        "text": "o1: AwaitingPayment → Cancelled, A.reserved 2 → 0, B.reserved 1 → 0, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)"
       }
     },
     {
@@ -549,7 +619,7 @@
   "examples": [
     {
       "id": "E1",
-      "line": 66,
+      "line": 79,
       "ok": true,
       "trace": [
         [
@@ -562,7 +632,7 @@
     },
     {
       "id": "E2",
-      "line": 68,
+      "line": 81,
       "ok": true,
       "trace": [
         [
@@ -578,7 +648,7 @@
           "o1"
         ]
       ],
-      "expect": "count of RefundRequested(o1) equals 1",
+      "expect": "(count of RefundRequested(o1)) equals 1",
       "diagnostic": null
     }
   ],

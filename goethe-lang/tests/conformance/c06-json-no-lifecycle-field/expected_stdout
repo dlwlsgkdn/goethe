@@ -1,14 +1,47 @@
 {
-  "format": 3,
+  "format": 4,
   "command": "check",
   "exit": 2,
   "summary": {
     "result": "error",
-    "errors": 1,
+    "errors": 2,
     "warnings": 0,
     "notes": 0
   },
   "diagnostics": [
+    {
+      "code": "row-form",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "lifecycle: 새 꼴의 lifecycle 머리줄은 대상을 'lifecycle <엔티티>.<필드>' 로 적습니다: 'lifecycle resting: Idle'",
+      "who": null,
+      "location": {
+        "file": "c06_no_enum.goethe",
+        "role": "feature",
+        "line": 12,
+        "section": "lifecycle",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "place": "lifecycle",
+        "reason": "새 꼴의 lifecycle 머리줄은 대상을 'lifecycle <엔티티>.<필드>' 로 적습니다: 'lifecycle resting: Idle'"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
     {
       "code": "no-lifecycle-field",
       "severity": "error",
@@ -42,6 +75,39 @@
     }
   ],
   "errors": [
+    {
+      "code": "row-form",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "lifecycle: 새 꼴의 lifecycle 머리줄은 대상을 'lifecycle <엔티티>.<필드>' 로 적습니다: 'lifecycle resting: Idle'",
+      "who": null,
+      "location": {
+        "file": "c06_no_enum.goethe",
+        "role": "feature",
+        "line": 12,
+        "section": "lifecycle",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "place": "lifecycle",
+        "reason": "새 꼴의 lifecycle 머리줄은 대상을 'lifecycle <엔티티>.<필드>' 로 적습니다: 'lifecycle resting: Idle'"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
     {
       "code": "no-lifecycle-field",
       "severity": "error",

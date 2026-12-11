@@ -1,5 +1,5 @@
 {
-  "format": 3,
+  "format": 4,
   "command": "check",
   "exit": 1,
   "summary": {
@@ -168,7 +168,7 @@
     "truncated": false,
     "states": 1232,
     "edges": 11022,
-    "invariants": 5,
+    "invariants": 10,
     "within": 1,
     "problems": [
       {
@@ -259,7 +259,7 @@
       "outcome": {
         "kind": "transition",
         "order": "o1",
-        "text": "o1: Draft → AwaitingPayment, emits PaymentRequested(o1), StockReserved(o1, A, 2), StockReserved(o1, B, 1)  (lifecycle #1)"
+        "text": "o1: Draft → AwaitingPayment, A.reserved 0 → 2, B.reserved 0 → 1, emits PaymentRequested(o1), StockReserved(o1, A, 2), StockReserved(o1, B, 1)  (lifecycle #1)"
       }
     },
     {
@@ -331,7 +331,7 @@
       "outcome": {
         "kind": "transition",
         "order": "o1",
-        "text": "o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)"
+        "text": "o1: AwaitingPayment → Cancelled, A.reserved 2 → 0, B.reserved 1 → 0, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)"
       }
     },
     {
@@ -403,7 +403,7 @@
   "examples": [
     {
       "id": "E1",
-      "line": 64,
+      "line": 77,
       "ok": true,
       "trace": [
         [
@@ -416,7 +416,7 @@
     },
     {
       "id": "E2",
-      "line": 66,
+      "line": 79,
       "ok": true,
       "trace": [
         [
@@ -432,7 +432,7 @@
           "o1"
         ]
       ],
-      "expect": "count of RefundRequested(o1) equals 1",
+      "expect": "(count of RefundRequested(o1)) equals 1",
       "diagnostic": null
     }
   ],

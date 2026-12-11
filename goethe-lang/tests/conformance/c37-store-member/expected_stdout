@@ -8,9 +8,9 @@
 
 [2/4] 유한 범위 탐색
   도달 가능한 상태 31개, 전이 124개를 모두 확인했습니다
-  오류  [lifecycle] 잘 정의되지 않음: Returned 의 coin 의 값 200 이(가) Coin 의 값이 아닙니다(one of 100, 500, 1000)
+  오류  [lifecycle] 값이 정해지지 않음: Returned 의 coin 의 값 200 이(가) Coin 의 값이 아닙니다(one of 100, 500, 1000)
         시나리오: Insert(m1, coin: 100) → Refund(m1)
-  오류  [lifecycle] 잘 정의되지 않음: Paid 의 amount 의 값 150 이(가) Won 의 값이 아닙니다(0~5000, step 100)
+  오류  [lifecycle] 값이 정해지지 않음: Paid 의 amount 의 값 150 이(가) Won 의 값이 아닙니다(0~5000, step 100)
         시나리오: Insert(m1, coin: 100) → Insert(m1, coin: 1000) → Insert(m1, coin: 1000) → Insert(m1, coin: 1000)
   오류  [define half] 정의 half 의 값 150 이(가) Won 의 값이 아닙니다(0~5000, step 100)
         시나리오: (시작 상태)

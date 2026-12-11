@@ -8,5 +8,7 @@ entity Machine
   price  : Won
   state  : one of Idle, Collecting
 
+-- 받는 사건도 어휘에 선언한다(결정 190). credit 의 갱신은 기능의 행의 does 가 한다(1단계의 사)
+event Insert(machine)
+
 event CreditAdded(machine)
-  effect: machine credit increases by 500

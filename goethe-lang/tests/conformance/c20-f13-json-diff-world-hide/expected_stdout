@@ -1,5 +1,5 @@
 {
-  "format": 3,
+  "format": 4,
   "command": "diff",
   "exit": 1,
   "summary": {
@@ -55,7 +55,7 @@
       "severity": "note",
       "label": "추가",
       "kind": null,
-      "message": "I6: for every stock in stocks: available(stock) at least 0",
+      "message": "I11: for every stock in stocks: available(stock: stock) at least 0",
       "who": null,
       "location": {
         "file": "new/place_order.goethe",
@@ -63,12 +63,12 @@
         "line": null,
         "section": null,
         "row": null,
-        "statement": "I6"
+        "statement": "I11"
       },
       "trace": null,
       "params": {
-        "id": "I6",
-        "text": "for every stock in stocks: available(stock) at least 0"
+        "id": "I11",
+        "text": "for every stock in stocks: available(stock: stock) at least 0"
       },
       "repairs": {
         "allowed": [
@@ -198,14 +198,14 @@
       "label": "오류",
       "kind": null,
       "message": "불변식이 깨집니다",
-      "who": "I6",
+      "who": "I11",
       "location": {
         "file": "new/place_order.goethe",
         "role": "feature",
-        "line": 48,
+        "line": 62,
         "section": "always",
         "row": null,
-        "statement": "I6"
+        "statement": "I11"
       },
       "trace": [
         [
@@ -237,7 +237,7 @@
       "severity": "error",
       "label": "오류",
       "kind": null,
-      "message": "뺄셈 결과가 음수입니다 (3 - 4)",
+      "message": "정의 available 의 값 -1 이(가) Count 의 한계 0~9 밖입니다",
       "who": "define available",
       "location": {
         "file": "new/commerce.goethe",
@@ -258,7 +258,7 @@
         ]
       ],
       "params": {
-        "detail": "뺄셈 결과가 음수입니다 (3 - 4)",
+        "detail": "정의 available 의 값 -1 이(가) Count 의 한계 0~9 밖입니다",
         "define": "available"
       },
       "repairs": {
@@ -292,7 +292,7 @@
         ]
       ],
       "before": "o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)",
-      "after": "o3: Draft → AwaitingPayment, emits PaymentRequested(o3), StockReserved(o3, A, 2)  (lifecycle #1)",
+      "after": "o3: Draft → AwaitingPayment, A.reserved 2 → 4, emits PaymentRequested(o3), StockReserved(o3, A, 2)  (lifecycle #1)",
       "diagnostic": {
         "code": "behaviour-changed",
         "severity": "note",
@@ -336,13 +336,14 @@
       }
     }
   ],
+  "scope_edges": 0,
   "guarantees": [
     {
       "code": "statement-added",
       "severity": "note",
       "label": "추가",
       "kind": null,
-      "message": "I6: for every stock in stocks: available(stock) at least 0",
+      "message": "I11: for every stock in stocks: available(stock: stock) at least 0",
       "who": null,
       "location": {
         "file": "new/place_order.goethe",
@@ -350,12 +351,12 @@
         "line": null,
         "section": null,
         "row": null,
-        "statement": "I6"
+        "statement": "I11"
       },
       "trace": null,
       "params": {
-        "id": "I6",
-        "text": "for every stock in stocks: available(stock) at least 0"
+        "id": "I11",
+        "text": "for every stock in stocks: available(stock: stock) at least 0"
       },
       "repairs": {
         "allowed": [
@@ -487,14 +488,14 @@
       "label": "오류",
       "kind": null,
       "message": "불변식이 깨집니다",
-      "who": "I6",
+      "who": "I11",
       "location": {
         "file": "new/place_order.goethe",
         "role": "feature",
-        "line": 48,
+        "line": 62,
         "section": "always",
         "row": null,
-        "statement": "I6"
+        "statement": "I11"
       },
       "trace": [
         [
@@ -526,7 +527,7 @@
       "severity": "error",
       "label": "오류",
       "kind": null,
-      "message": "뺄셈 결과가 음수입니다 (3 - 4)",
+      "message": "정의 available 의 값 -1 이(가) Count 의 한계 0~9 밖입니다",
       "who": "define available",
       "location": {
         "file": "new/commerce.goethe",
@@ -547,7 +548,7 @@
         ]
       ],
       "params": {
-        "detail": "뺄셈 결과가 음수입니다 (3 - 4)",
+        "detail": "정의 available 의 값 -1 이(가) Count 의 한계 0~9 밖입니다",
         "define": "available"
       },
       "repairs": {

@@ -27,7 +27,7 @@ import unittest
 from unittest import mock
 
 from tests import conformance
-from tests.test_c42_review_fixes import ORDER, Copy, cli, codes
+from tests.test_c42_review_fixes import ORDER, Copy, cli, codes, old_form
 from tests.test_c46_review_fixes import COMMANDS, FORMS, Folder, ledger_of
 from tests.test_c37_migrate import access_acl
 
@@ -567,16 +567,22 @@ class DefineCycleDocTest(unittest.TestCase):
 
     def test_what_it_says(self):
         """새 꼴은 쓰이지 않는 고리도 읽을 때 막고, 옛 꼴은 쓰이는 고리만 탐색에서 define-cycle 이고 쓰이지 않는 고리는
-        지나간다."""
+        지나갔다. 1단계의 사부터 옛 꼴은 grammar-form 이고 예시(prototype)가 새 꼴이라, 주문 접수에서도 쓰이는 고리와
+        쓰이지 않는 고리가 모두 읽을 때의 define-cycle 이다. 옛 꼴은 어휘까지 읽지 않는다."""
         new = Copy(self, ("gate.goethe", "gate.world", "pass_turnstile.goethe"), os.path.join(EXAMPLES, "gate"))
         new.append("gate.goethe", "\ndefine selfy(turnstile) : Coins\n  is selfy(turnstile: turnstile)\n")
         res = new.check("pass_turnstile.goethe", "--world", "gate.world")
         self.assertEqual((res["exit"], codes(res)), (2, ["define-cycle"]))
-        used = Copy(self, ORDER).edit("commerce.goethe", "  is stock.on_hand - stock.reserved", "  is available(stock)")
+        sub = "  is (stock.on_hand - stock.reserved) since PlaceOrder.I1"
+        used = Copy(self, ORDER).edit("commerce.goethe", sub, "  is available(stock: stock)")
         res = used.check("place_order.goethe")
         self.assertEqual((res["exit"], codes(res)), (2, ["define-cycle"]))
-        unused = Copy(self, ORDER).append("commerce.goethe", "\ndefine selfy(stock) : Count\n  is selfy(stock)\n")
-        self.assertEqual(unused.check("place_order.goethe")["exit"], 0)
+        unused = Copy(self, ORDER).append("commerce.goethe", "\ndefine selfy(stock) : Count\n  is selfy(stock: stock)\n")
+        res = unused.check("place_order.goethe")
+        self.assertEqual((res["exit"], codes(res)), (2, ["define-cycle"]))
+        old = old_form(Copy(self, ORDER)).append("commerce.goethe", "\ndefine selfy(stock) : Count\n  is selfy(stock)\n")
+        res = old.check("place_order.goethe")
+        self.assertEqual((res["exit"], codes(res)), (2, ["grammar-form"]))
 
 
 def conflicts(res):
@@ -592,26 +598,28 @@ class ExpectNamesTest(unittest.TestCase):
         lines = read(os.path.join(DOCS, "guide-ai.md")).splitlines()
         line = lines[176]
         self.assertTrue(line.startswith("- `examples`의 `trace`와 `expect`에서는 범위 파일의 인스턴스 이름"), line)
+        # 1단계의 사부터 옛 꼴의 예(available(stock of A))를 빼고 결정 213(example-expect)의 글로 고쳤다(주 세션)
         for piece in ("표(`lifecycle`이나 `reactions`)의 대상 엔티티의 인스턴스(`o1.state`)뿐이다",
-                      "`<엔티티> of <이름>`으로 찾아", "`available(stock of A)`", "`change(till: till of t1)`",
-                      "`for some`으로 고른다", "(`example-conflict`, 종료 코드 1)로 나온다",
-                      "새 꼴의 `till of t1.paid`는 읽을 때 식의 종류 오류(`expr-kind`, 종료 코드 2)다"):
+                      "`<엔티티> of <이름>`으로 찾아", "`change(till: till of t1)`",
+                      "`for some`으로 고른다", "(`example-expect`, 종료 코드 2)",
+                      "`till of t1.paid`는 읽을 때 식의 종류 오류(`expr-kind`, 종료 코드 2)다",
+                      "(`example-conflict`, 종료 코드 1)"):
             self.assertIn(piece, line)
+        self.assertNotIn("`available(stock of A)`", line)
 
     def old_form(self, expects):
-        c = Copy(self, ORDER)
+        c = old_form(Copy(self, ORDER))
         c.append("place_order.goethe", "".join(f"  E{8 + i}  trace: Submit(o1)\n      expect: {e}\n"
                                                 for i, e in enumerate(expects)))
         return c.check("place_order.goethe")
 
     def test_old_form(self):
-        """small.world 에서 A 의 on_hand 는 3 이다. 지시의 재현 E8 은 충돌이다."""
+        """옛 꼴은 지시의 재현 E8(A.on_hand equals 3) 따위를 충돌로 보았다(small.world 에서 A 의 on_hand 는 3). 1단계의
+        사부터 옛 꼴은 grammar-form 이라 예시까지 읽지 않는다(새 꼴의 판정은 아래 test_new_form*)."""
         res = self.old_form(["A.on_hand equals 3", "stock of A.on_hand equals 3", "zzz.on_hand equals 3",
                              "o9.state equals Draft", "available(stock of A) equals 1",
                              "for some stock in stocks: stock.on_hand equals 3", "o1.state equals AwaitingPayment"])
-        self.assertEqual(res["exit"], 1)
-        self.assertEqual(codes(res), ["example-conflict"] * 4)
-        self.assertEqual(conflicts(res), ["E8", "E9", "E10", "E11"])
+        self.assertEqual((res["exit"], codes(res)), (2, ["grammar-form"]), res["diagnostics"])
 
     def test_new_form(self):
         c = Copy(self, ("gate.goethe", "gate.world", "pass_turnstile.goethe"), os.path.join(EXAMPLES, "gate"))

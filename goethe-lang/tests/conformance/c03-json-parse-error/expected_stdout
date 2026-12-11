@@ -1,5 +1,5 @@
 {
-  "format": 3,
+  "format": 4,
   "command": "check",
   "exit": 2,
   "summary": {
@@ -14,7 +14,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "식을 해석하지 못했습니다 (항이 필요함): 'for every order in orders: count of PaymentRequested(order) at most', 토큰 14",
+      "message": "식을 해석하지 못했습니다 (항이 필요함): 'for every order in orders: (count of PaymentRequested(order)) at most', 토큰 16",
       "who": null,
       "location": {
         "file": "parse_error.goethe",
@@ -28,8 +28,8 @@
       "params": {
         "reason": "항이 필요함",
         "why": "need-term",
-        "text": "for every order in orders: count of PaymentRequested(order) at most",
-        "pos": 14
+        "text": "for every order in orders: (count of PaymentRequested(order)) at most",
+        "pos": 16
       },
       "repairs": {
         "allowed": [
@@ -51,7 +51,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "식을 해석하지 못했습니다 (항이 필요함): 'for every order in orders: count of PaymentRequested(order) at most', 토큰 14",
+      "message": "식을 해석하지 못했습니다 (항이 필요함): 'for every order in orders: (count of PaymentRequested(order)) at most', 토큰 16",
       "who": null,
       "location": {
         "file": "parse_error.goethe",
@@ -65,8 +65,8 @@
       "params": {
         "reason": "항이 필요함",
         "why": "need-term",
-        "text": "for every order in orders: count of PaymentRequested(order) at most",
-        "pos": 14
+        "text": "for every order in orders: (count of PaymentRequested(order)) at most",
+        "pos": 16
       },
       "repairs": {
         "allowed": [

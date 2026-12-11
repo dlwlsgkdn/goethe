@@ -1,5 +1,5 @@
 {
-  "format": 3,
+  "format": 4,
   "command": "check",
   "exit": 2,
   "summary": {
@@ -19,10 +19,10 @@
       "location": {
         "file": "c06_bad_collection.goethe",
         "role": "feature",
-        "line": 49,
+        "line": 62,
         "section": "always",
         "row": null,
-        "statement": "I6"
+        "statement": "I11"
       },
       "trace": null,
       "params": {
@@ -54,10 +54,10 @@
       "location": {
         "file": "c06_bad_collection.goethe",
         "role": "feature",
-        "line": 49,
+        "line": 62,
         "section": "always",
         "row": null,
-        "statement": "I6"
+        "statement": "I11"
       },
       "trace": null,
       "params": {

@@ -1,5 +1,5 @@
 {
-  "format": 3,
+  "format": 4,
   "command": "check",
   "exit": 2,
   "summary": {
@@ -17,7 +17,7 @@
       "message": "entity 줄에 이름이 없습니다: entity",
       "who": null,
       "location": {
-        "file": "c03_a_vocab_errors.goethe",
+        "file": "commerce.goethe",
         "role": "vocabulary",
         "line": 35,
         "section": null,
@@ -44,23 +44,24 @@
       "ask_human": "always"
     },
     {
-      "code": "define-form",
+      "code": "define-reads",
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "define 줄을 해석하지 못했습니다: define all_lines_fit : yes or no",
+      "message": "정의 all_lines_fit: 매개변수가 아닌 이름 order 을(를) 읽습니다. 정의는 인자로 받은 개체의 필드만 읽습니다(결정 103)",
       "who": null,
       "location": {
-        "file": "c03_a_vocab_errors.goethe",
+        "file": "commerce.goethe",
         "role": "vocabulary",
-        "line": 48,
+        "line": 47,
         "section": null,
         "row": null,
         "statement": null
       },
       "trace": null,
       "params": {
-        "text": "define all_lines_fit : yes or no"
+        "name": "all_lines_fit",
+        "reason": "매개변수가 아닌 이름 order 을(를) 읽습니다"
       },
       "repairs": {
         "allowed": [
@@ -84,9 +85,9 @@
       "message": "효과를 해석하지 못했습니다: stock of line.sku reserved drops by line.quantity",
       "who": null,
       "location": {
-        "file": "c03_a_vocab_errors.goethe",
+        "file": "commerce.goethe",
         "role": "vocabulary",
-        "line": 65,
+        "line": 68,
         "section": null,
         "row": null,
         "statement": null
@@ -119,7 +120,7 @@
       "message": "entity 줄에 이름이 없습니다: entity",
       "who": null,
       "location": {
-        "file": "c03_a_vocab_errors.goethe",
+        "file": "commerce.goethe",
         "role": "vocabulary",
         "line": 35,
         "section": null,
@@ -146,23 +147,24 @@
       "ask_human": "always"
     },
     {
-      "code": "define-form",
+      "code": "define-reads",
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "define 줄을 해석하지 못했습니다: define all_lines_fit : yes or no",
+      "message": "정의 all_lines_fit: 매개변수가 아닌 이름 order 을(를) 읽습니다. 정의는 인자로 받은 개체의 필드만 읽습니다(결정 103)",
       "who": null,
       "location": {
-        "file": "c03_a_vocab_errors.goethe",
+        "file": "commerce.goethe",
         "role": "vocabulary",
-        "line": 48,
+        "line": 47,
         "section": null,
         "row": null,
         "statement": null
       },
       "trace": null,
       "params": {
-        "text": "define all_lines_fit : yes or no"
+        "name": "all_lines_fit",
+        "reason": "매개변수가 아닌 이름 order 을(를) 읽습니다"
       },
       "repairs": {
         "allowed": [
@@ -186,9 +188,9 @@
       "message": "효과를 해석하지 못했습니다: stock of line.sku reserved drops by line.quantity",
       "who": null,
       "location": {
-        "file": "c03_a_vocab_errors.goethe",
+        "file": "commerce.goethe",
         "role": "vocabulary",
-        "line": 65,
+        "line": 68,
         "section": null,
         "row": null,
         "statement": null

@@ -1,3 +1,3 @@
-{"t": 0, "dir": "in", "event": "Submit", "order": "o1"}
+{"v": 2, "seq": 0, "t": 0, "dir": "in", "event": "Submit", "args": {"order": "o1"}}
 not json
-{"t": 1, "dir": "inbound", "event": "Cancel", "order": "o1"}
+{"v": 2, "seq": 2, "t": 1, "dir": "inbound", "event": "Cancel", "args": {"order": "o1"}}

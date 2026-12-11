@@ -411,7 +411,7 @@ class Implementation(unittest.TestCase):
 
 
 class SubjectOnlyOutputs(unittest.TestCase):
-    """진술이 대상만 정해 내보내는 사건(여섯 열의 행, 7열 행이나 if broken 이 내보내는 어휘에 없는 사건)을 모델은
+    """진술이 대상만 정해 내보내는 사건(7열 행이나 if broken 이 내보내는 어휘에 없는 사건. 여섯 열의 행은 1단계의 사부터 오류)을 모델은
     (사건, 인스턴스)로 내보낸다. 2판의 로그와 구현이 다른 인자나 값까지 실어도 사건과 대상으로 견준다(독립 검토)."""
 
     def test_undeclared_output_of_a_row_matches_by_subject(self):
@@ -431,7 +431,9 @@ class SubjectOnlyOutputs(unittest.TestCase):
                             feature="vw.goethe")
         self.assertEqual(sorted(f["code"] for f in res["findings"]), ["missing-output", "unexpected-output"], res)
 
-    def test_six_column_output_matches_by_subject(self):
+    def test_entity_argument_output_matches_in_full(self):
+        """예전(6칸 행)의 pay_table 은 대상만 정해 Paid 를 내보내 (사건, 인스턴스)로 견주었다. 1단계의 사에서 7칸 행으로 옮겨
+        Paid(bank: machine.bank)를 온전히 내보내므로, 기계의 은행이 아닌 은행을 실은 줄은 맞지 않는다."""
         fs = {name: fixture(os.path.join(LOG, name)) for name in ("pay.goethe", "pay_table.goethe", "pay.world")}
 
         def watch(*recs):
@@ -441,6 +443,9 @@ class SubjectOnlyOutputs(unittest.TestCase):
         code, res = watch(rec(1, 0, "in", "Insert", machine="m1"), rec(2, 0, "out", "Paid", machine="m1"))
         self.assertEqual((code, res["errors"][0]["params"]["why"]), (2, "args-keys"), res)   # 인자는 모두 싣는다
         code, res = watch(rec(1, 0, "in", "Insert", machine="m1"), rec(2, 0, "out", "Paid", machine="m2", bank="b1"))
+        self.assertEqual(sorted(f["code"] for f in res["findings"]), ["missing-output", "unexpected-output"], res)
+        fs["pay.world"] = fs["pay.world"].replace("  bank b1: name Main\n", "  bank b1: name Main\n  bank b2: name Side\n")
+        code, res = watch(rec(1, 0, "in", "Insert", machine="m1"), rec(2, 0, "out", "Paid", machine="m1", bank="b2"))
         self.assertEqual(sorted(f["code"] for f in res["findings"]), ["missing-output", "unexpected-output"], res)
 
     def test_statement_values_are_still_compared_in_full(self):

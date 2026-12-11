@@ -312,15 +312,15 @@ goethe 2 1단계의 둘째 단위(제안 문서 17.2의 나: 할 일 3의 타입
 | `c37-json-zero-divisor` | `wallet_zero.goethe`: `divided by 0`(결정 111) | 어휘의 식 해석 오류 |
 | `c37-json-basis` | `wallet_basis.goethe`와 `vend_basis.goethe`: 결과가 한계를 넘을 수 있는 `+`, 0일 수 있는 수로 나눔, 정의의 `since guard`, 없는 근거 번호(정의와 문장). 탐색은 근거가 없는 정의의 값이 한계를 넘는 것을 함께 보임 | 어휘의 식 해석 오류 |
 | `c37-since-explored`, `c37-since-explored-fail` | `wallet_cited.goethe`의 `since Vend.I7`과 `vend_cited.goethe`. 값 0인 범위 `free.world`에서는 통과하고, 기본 범위에서는 I7이 깨지며 정의의 값이 한계를 넘음(결정 111: 근거는 탐색이 확인) | 어휘의 식 해석 오류 |
-| `c37-limit-exceeded` | `vend_over.goethe`: 넣기의 조건을 3500까지로 늘림. 효과가 `Won`의 위 한계 3000을 넘음(결정 109, 135) | 어휘의 식 해석 오류 |
+| `c37-limit-exceeded` | `vend_over.goethe`: 넣기의 조건을 3500까지로 늘림. 효과가 `Won`의 위 한계 3000을 넘음(결정 109, 135. 1단계의 사부터 행의 `does`가 넘음) | 어휘의 식 해석 오류 |
 | `c37-json-call-args` | `vend_calls.goethe`: 매개변수가 아닌 이름, 같은 인자 둘, 빠진 인자(결정 116) | 어휘의 식 해석 오류 |
-| `c37-json-grammar-mismatch`, `c37-grammar-value` | `vend_nomark.goethe`(기능에 표지 없음), `vend_v3.goethe`(`grammar: 3`). 읽기 전에 멈춤(`grammar-form`) | 어휘의 식 해석 오류 |
+| `c37-json-grammar-mismatch`, `c37-grammar-value` | `vend_nomark.goethe`(기능에 표지 없음), `vend_v3.goethe`(`grammar: 3`). 읽기 전에 멈춤(`grammar-form`. 1단계의 사부터 표지 없음은 꼴이 다른 것이 아니라 옛 꼴 자체의 오류) | 어휘의 식 해석 오류 |
 | `c37-world-limit` | `over.world`: 값이 `Won`의 위 한계를 넘음 | 어휘의 식 해석 오류 |
 | `c37-within-canonical` | `vend_within.goethe`: 새 꼴에서도 `within 60 seconds`는 표준형이 아님(결정 119) | 어휘의 식 해석 오류 |
 | `c37-questions-as` | `vend_as.goethe`: 조건이 `coins`(본문에 `as pieces`)를 씀. `as` 안의 수를 바꾼 변이가 질문이 됨(결정 132) | 어휘의 식 해석 오류 |
 | `c37-json-expr-kind` | `vend_kind.goethe`: 조건 자리에 열거 필드(`machine.state`), 산술의 항에 열거 필드. 꼴로 가를 수 없어 단위의 검사가 `expr-kind`로 봄(PR 전 독립 검토 뒤에 더함) | 어휘의 식 해석 오류 |
 | `c37-rounding-half-up` | `vend_round.goethe`: 쉬는 상태(credit 0)에서 값이 정해지는 반올림 다섯. `half up`은 가운데 값을 0에서 먼 쪽(−0.5 → −1, 2.5 → 3), `half even`은 짝수 쪽(−0.5 → 0, 2.5 → 2), `toward zero`는 0 쪽(−2.5 → −2)이고 통과(결정 148의 1. 소유자가 PR 뒤에 답한 남은 질문 2) | 어휘의 식 해석 오류. 그 답을 넣기 전의 이 PR(`a838436`)에서는 I1이 깨짐(`half up`이 −0.5를 0으로 올림) |
-| `c37-old-form-times` | `old_times.goethe`: 주문 접수의 I1에 `times`를 씀. 표지가 없으므로 옛 파서가 읽어 해석 오류 | 같음 |
+| `c37-old-form-times` | `old_times.goethe`: 주문 접수의 I1에 `times`를 씀. 표지가 없으므로 옛 파서가 읽어 해석 오류(1단계의 사부터 옛 꼴은 머리줄의 `grammar-form`) | 같음 |
 
 `test_c37_expr.py`가 단위 시험입니다. 표지와 꼴, 수 타입의 한계와 단위, 새 꼴의 식 트리와 괄호 규칙, 반올림 방향 다섯과 나머지의 값, 중간값에 한계가 없음, 단위의 규칙, 근거의 갈래(타입으로 확인, `since`, 없음), 탐색이 근거와 한계를 확인하는지, `as`의 변이를 봅니다. `Review`는 PR 전의 독립 검토가 찾은 것(주석 안의 표지, 반올림 단위 0, 호출 인자의 `since`, 조건과 수의 자리와 값의 갈래(`yes or no`의 필드와 정의, `(changes)`와 이름 붙은 타입, 열거·이름 필드, 열거 결과의 정의, 경로 모음, 범위의 개체에 묶인 변수와 열거 값의 이름, `equals`와 `is one of`의 양쪽, 엔티티 매개변수의 인자, 개체를 내는 호출, 열거·개체 결과의 정의의 본문, `one of`의 빈칸, 근거를 붙인 인자, 조회, 조건식의 갈래, 이름·목록의 결과, 조회의 열쇠와 `count of`의 인자, 예시 밖의 인스턴스 이름과 그 고침의 회귀), 옛 꼴의 매개변수 여럿인 정의, 매개변수가 둘인 정의의 탐색, 예시의 나눗셈, 선언 없는 `Count`·`integer`, `always` 행의 `since guard`, 한 번만 내는 단위 오류, 갱신 묶음의 새 값으로 보는 한계, 리터럴 없는 `as`의 변이, `one of`의 값)이고 고치기 전에는 모두 실패했습니다. `Coverage`는 그 검토가 시험이 지키지 않는다고 짚은 곳(구간의 셈, 나머지·`between`·`where`·`count`의 단위, `within`과 예시의 자리 제한, 문장의 `as` 변이, 적지 않은 동적 필드의 0, 새 진단 조각의 글)입니다.
 
@@ -331,7 +331,7 @@ goethe 2 1단계의 셋째 단위(제안 문서 17.2의 다: 할 일 3의 사건
 | 사례 | 고정 자료와 바꾼 곳 | 고치기 전 |
 | --- | --- | --- |
 | `c37-check-scope-edge`, `c37-json-scope-edge` | `shop_bound.world`: `m2`의 credit이 bound 1000을 넘는 갱신에서 탐색을 끊고 `범위의 끝`을 주의로 알림. 통과와 증거는 그대로(결정 109, 138) | 매개변수에 타입을 적은 `define` 줄과 범위의 `values`, `bound` 줄에서 해석 오류 |
-| `c37-json-vocab-forms` | `bad_shop.goethe`: 머리 낱말이 아닌 `eventually`와 아직 받지 않는 `record`(`vocab-head`), 값 매개변수·모르는 타입·두 번 적은 매개변수(`define-param`), `count of`·`now`·모든 인스턴스·매개변수가 아닌 이름을 읽는 정의(`define-reads`, 결정 103), 사건의 값의 일곱 갈래(`event-value`), 같은 선언 둘과 만들고 지우는 엔티티(`vocab-head`), 필드 줄이 아닌 줄·`effect:`가 아닌 줄·`is` 앞의 줄·`type` 아래의 줄(`vocab-line`). 기능은 `bad_till.goethe`(사건의 값을 싣는 `trace:`, `example-trace`). 오류 스물셋 | 타입을 적은 `define` 줄과 범위의 `values` 줄에서 해석 오류, `eventually`는 C-40의 `event-form`. `record`, 잘못 적은 줄과 trace의 항목은 말없이 버림 |
+| `c37-json-vocab-forms` | `bad_shop.goethe`: 머리 낱말이 아닌 `eventually`와 아직 받지 않는 `record`(`vocab-head`), 값 매개변수·모르는 타입·두 번 적은 매개변수(`define-param`), `count of`·`now`·모든 인스턴스·매개변수가 아닌 이름을 읽는 정의(`define-reads`, 결정 103), 사건의 값의 일곱 갈래(`event-value`), 같은 선언 둘과 만들고 지우는 엔티티(`vocab-head`), 필드 줄이 아닌 줄·`effect:`가 아닌 줄·`is` 앞의 줄·`type` 아래의 줄(`vocab-line`). 기능은 `bad_till.goethe`(사건의 값을 싣는 `trace:`, `example-trace`). 오류 스물셋(1단계의 사부터 `bad_till.goethe`가 7칸 행이라 그 `trace:`를 받아 스물둘) | 타입을 적은 `define` 줄과 범위의 `values` 줄에서 해석 오류, `eventually`는 C-40의 `event-form`. `record`, 잘못 적은 줄과 trace의 항목은 말없이 버림 |
 | `c37-json-world-values` | `bad_shop.world`: `values`의 타입의 값이 아닌 음수(`Coin`의 `-100`. 결정 149로 음수도 타입의 값인지 봄)·정수가 아닌 값·타입의 값이 아님·두 번째 줄·모르는 타입·수도 열거도 아닌 타입(`world-values`), `bound`의 타입 한계 밖·두 번째 줄·`(changes)`가 아닌 필드·없는 필드·꼴(`world-bound`). 오류 열하나 | 같은 줄들에서 세계 파일의 해석 오류와 타입을 적은 `define` 줄의 해석 오류. `9b9f1fc`에서는 `-100`을 음수로 막음(`negative`) |
 | `c37-json-values-missing` | `shop_no_coin.world`: 받는 사건 `Insert`의 값 `coin`의 수 타입 `Coin`을 범위가 열지 않음(결정 108). 열거 타입 `Kind`도 `values` 줄이 없지만 선언된 전체로 열어 오류가 아님(결정 150) | 타입을 적은 `define` 줄과 `values` 줄에서 해석 오류. `9b9f1fc`에서는 `Kind`도 `values-missing`(오류 둘) |
 | `c37-audit-reliance` | `shop_bound.world`에서 `check` 뒤의 `audit`. "이 단위가 기대는 것"에 축소(bound 줄), 범위의 끝, 전수(입력의 열거한 값, 상태의 도달한 값), 겹침·빈틈, 타입 한계(선언된 전체, 도달한 값), `since`(타입으로 확인, 근거 없이 탐색으로 확인한 효과)를 적음(결정 107, 111, 133, 138, 9절의 예) | 타입을 적은 `define` 줄과 범위의 `values`, `bound` 줄에서 해석 오류 |
@@ -378,7 +378,7 @@ goethe 2 1단계의 넷째 단위(제안 문서 17.2의 라: 할 일 4와 5)입�
 | `c37-value-set` | `vending_coin.goethe`(`vending.goethe`에 사건 `Returned(machine, coin: Coin)`을 더함)와 `vend_coin.goethe`: 2행이 받은 `coin`을 `Returned(coin: coin)`으로 그대로 내보냄. 값의 모임(100, 500, 1000)이 모두 `Coin`의 값이라 `since` 없이 타입으로 확인되고 통과(결정 178) | `no-basis`의 `row-member` 하나(종료 코드 1) |
 | `c37-world-named-enum` | `vending_glow.goethe`(`vending_word.goethe`에 바뀌지 않는 이름 붙은 열거 필드 `glow : Lamp`를 더함), `vend_word.goethe`, `vending_word.world`(`glow`를 적지 않음): `world-field`의 `missing`(결정 181) | 통과(종료 코드 0. `glow`의 값이 인스턴스 이름) |
 | `c37-table-questions-word` | `vending_word.goethe`, `vend_word.goethe`, `vending_word.world`의 `questions`. 열거·예·아니오 필드의 `becomes`를 그 타입의 다른 값으로 바꾼 변이 넷(`yes → no`, `Lit → Dark`, `Fast → Slow`, `no → yes`)이 더해져 변이 24개, 질문 12개. `Lit → Dark`는 예시 E3이 답함(결정 183) | 변이 20개, 질문 9개 |
-| `c37-questions-as-step` | `shop_step.goethe`(효과 `machine credit increases by 500 as KRW`, 기능이 내보내지 않는 사건 `Bonus`의 효과 `… 100 as KRW`)와 `till_step.goethe`(`till.goethe`의 7칸 행 판. 2행의 `does`가 `machine.price as KRW`를 담고, 1행과 2행의 `when`에 `as KRW`)의 `questions`. 목록에 `Bonus`의 효과가 없고(결정 184), `Won`(`step 100`)에 담는 효과는 `500 → 600`, `500 → 400`, `does`는 `값 → 값 + 100`, `값 → 값 - 100`이며 `when`의 `as`는 1만큼(결정 187). 변이 18개, 질문 8개 | 목록 다섯(`Bonus`의 효과를 더함), 변이 20개, 질문 5개. ±1 변이 여섯은 문장이 기각 |
+| `c37-questions-as-step` | `shop_step.goethe`(효과 `machine credit increases by 500 as KRW`, 기능이 내보내지 않는 사건 `Bonus`의 효과 `… 100 as KRW`)와 `till_step.goethe`(`till.goethe`의 7칸 행 판. 2행의 `does`가 `machine.price as KRW`를 담고, 1행과 2행의 `when`에 `as KRW`)의 `questions`. 목록에 `Bonus`의 효과가 없고(결정 184), `Won`(`step 100`)에 담는 효과는 `500 → 600`, `500 → 400`, `does`는 `값 → 값 + 100`, `값 → 값 - 100`이며 `when`의 `as`는 1만큼(결정 187). 변이 18개, 질문 8개(1단계의 사: 효과는 서랍 `d1`의 `total`에 주고 범위 `shop_step.world`를 더함. 변이 25개, 효과의 `as` 변이는 예시가 답하지 않아 질문) | 목록 다섯(`Bonus`의 효과를 더함), 변이 20개, 질문 5개. ±1 변이 여섯은 문장이 기각 |
 
 `c37-questions-as-table`부터 `c37-world-member`까지 열하나는 소유자가 이 단위의 남은 질문 일곱을 정한 뒤(결정 171~177) 더한 것이고, "고치기 전"은 그 수정 전의 커밋(`a2e8e01`)이 낸 것입니다. 열하나 모두 그 커밋에서 실패합니다. `c37-value-set`부터 `c37-questions-as-step`까지 넷은 소유자가 그 일곱을 넣으며 낸 남은 질문 열을 정한 뒤(결정 178~187) 더한 것이고, "고치기 전"은 그 수정 전의 커밋(`477374b`)이 낸 것입니다. 넷 모두 그 커밋에서 실패합니다.
 
@@ -447,10 +447,10 @@ goethe 2 1단계의 다섯째 단위(제안 문서 17.2의 마: 할 일 9)입니
 | `c37-log-monitor` | `vend_watch.goethe`와 `vend_ok.jsonl`(2판의 줄 일곱, `Insert`의 `coin`과 `ChangeGiven`의 `amount`). 통과하고 `W1`에 `monitored`를 기록 | `values-not-yet`(종료 코드 2) |
 | `c37-log-json-violation` | `vend_bad.jsonl`: 둘째 `Insert`에 `ChangeGiven`의 `amount: 1000`을 냄. 진술에 없는 출력 `ChangeGiven(m1, amount: 1000)`과, `Insert(m1, coin: 1000)`에 빠진 출력 `ChangeGiven(m1, amount: 500)`, 종료 코드 1 | `values-not-yet` |
 | `c37-log-json-value` | `vend_coin.jsonl`: `coin: 200`이 범위의 `values`가 여는 값(100, 500, 1000)이 아님. `log-syntax`의 `value`, 종료 코드 2 | `values-not-yet` |
-| `c37-log-json-old-form` | `vend_old.jsonl`: 값을 다루는 기능의 옛 꼴 줄. `log-syntax`의 `need-v2`, 종료 코드 2 | `values-not-yet` |
-| `c37-log-json-item` | `pick_table.goethe`와 `pick_item.jsonl`: 목록의 항목을 인자로 싣는 `Reserved(order, line)`. `log-syntax`의 `out-params`(아직 읽지 않음, 남은 질문), 종료 코드 2 | `values-not-yet` |
+| `c37-log-json-old-form` | `vend_old.jsonl`: 값을 다루는 기능의 옛 꼴 줄. `log-syntax`의 `need-v2`, 종료 코드 2(1단계의 사부터 `old`) | `values-not-yet` |
+| `c37-log-json-item` | `pick_table.goethe`와 `pick_item.jsonl`: 목록의 항목을 인자로 싣는 `Reserved(order, line)`. `log-syntax`의 `out-params`(아직 읽지 않음, 남은 질문), 종료 코드 2(1단계의 사부터 항목을 필드의 사전으로 읽어 빠진 출력 `missing-output`, 종료 코드 1) | `values-not-yet` |
 | `c37-log-json-empty` | 라의 `c37-table-json-values-not-yet`과 같은 입력(`vend_empty.jsonl`, 빈 로그). 위반도 증거도 없음, 종료 코드 0 | `values-not-yet` |
-| `c37-log-light`, `c37-log-light-old` | 값이 없는 새 꼴 기능(신호등)의 2판 로그 `light_ok.jsonl`과 옛 꼴 로그 `light_old.jsonl`. 출력이 로그 이름 말고는 같음 | 2판의 줄을 옛 꼴로 읽어 `log-syntax`의 `missing`(`light`), 옛 꼴은 같음 |
+| `c37-log-light`, `c37-log-light-old` | 값이 없는 새 꼴 기능(신호등)의 2판 로그 `light_ok.jsonl`과 옛 꼴 로그 `light_old.jsonl`. 출력이 로그 이름 말고는 같음(1단계의 사부터 `c37-log-light-old`는 `log-syntax`의 `old`, 종료 코드 2) | 2판의 줄을 옛 꼴로 읽어 `log-syntax`의 `missing`(`light`), 옛 꼴은 같음 |
 | `c37-log-audit` | `check`와 `monitor` 뒤의 `audit`. 2판의 로그를 다시 대조해 `W1`의 `monitored`를 다시 만듦. `unapproved`라서 종료 코드 1 | `values-not-yet`(준비 단계) 뒤라서 `W1` 미달 |
 | `c37-test-impl-values` | `vend_impl.py`: `handle("Insert", "m1", coin=…)`을 받고 `("ChangeGiven", "m1", {"amount": …})`를 돌려줌. 전수 대조가 `coin`의 값마다 넣어 60건, 통과 | `values-not-yet` |
 | `c37-test-impl-json-coin` | `vend_impl_coin.py`: `coin`을 읽지 않고 늘 500으로 셈. 시나리오 `[["Insert", "m1", {"coin": 100}]]`에서 상태가 다름, 종료 코드 1 | `values-not-yet` |

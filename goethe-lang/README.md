@@ -27,19 +27,19 @@ Goethe는 그 사이를 노립니다. 쓰는 일은 AI에게 맡기고, 언어�
 
 ```
 lifecycle Order.state                     resting: Draft, Paid, Cancelled
-  | #  | in              | on                                      | when                     | next            | emits                                    |
-  | 1  | Draft           | Submit                                  | all_lines_fit(order)     | AwaitingPayment | StockReserved per line, PaymentRequested |
-  | 2  | Draft           | Submit                                  | not all_lines_fit(order) | Draft           | OrderRejected                            |
-  | 6  | AwaitingPayment | PaymentDeclined, PaymentTimeout, Cancel | always                   | Cancelled       | StockReleased per line                   |
+  | #  | in              | on                                      | when                             | next            | does    | emits                                                                        |
+  | 1  | Draft           | Submit                                  | all_lines_fit(order: order)      | AwaitingPayment | nothing | for every line in order.lines: StockReserved(line: line), PaymentRequested() |
+  | 2  | Draft           | Submit                                  | not all_lines_fit(order: order)  | Draft           | nothing | OrderRejected()                                                              |
+  | 6  | AwaitingPayment | PaymentDeclined, PaymentTimeout, Cancel | all_lines_reserved(order: order) | Cancelled       | nothing | for every line in order.lines: StockReleased(line: line)                     |
   | 8  | Paid            | Cancel                                  | handled by RefundOrder |
   | 10 | Paid            | PaymentApproved, PaymentDeclined        | impossible since A1 |
-  | 11 | Cancelled       | PaymentApproved                         | always                   | Cancelled       | RefundRequested                          |
+  | 11 | Cancelled       | PaymentApproved                         | any                              | Cancelled       | nothing | RefundRequested()                                                            |
 
 always
   I1  for every stock in stocks: stock.reserved at most stock.on_hand
       requires checked
   I5  for every order in orders in Cancelled:
-      count of RefundRequested(order) equals count of PaymentApproved(order)
+      (count of RefundRequested(order)) equals (count of PaymentApproved(order))
       requires checked, tested
 
 delegated
@@ -120,7 +120,7 @@ $ python3 goethe.py diff place_order.goethe place_order_v2.goethe
   오류  place_order_v2.goethe:12: observes 의 송신 사건 RefundRequested 을(를) 내보내는 행이 없습니다
   오류  place_order_v2.goethe:45: [I5] 불변식이 깨집니다   시나리오: Submit(o1) → Cancel(o1) → PaymentApproved(o1)
 사람이 이전에 답한 예시와의 충돌
-  충돌  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  count of RefundRequested(o1) equals 1
+  충돌  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  (count of RefundRequested(o1)) equals 1
 판정: 보증이 약해졌습니다 (I5) (사람의 재승인이 필요합니다)
 ```
 
@@ -195,7 +195,7 @@ $ python3 goethe.py diff place_order.goethe place_order_v2.goethe
 
 프로토타입은 구현을 별도 프로세스(`prototype/goethe_lang/implhost.py`)에서 불러 그 출력을 JSON 줄로 받지만, 그 프로세스가 불러오는 것은 Python 클래스뿐입니다. [`prototype/order_service.py`](prototype/order_service.py)가 그 접점의 예입니다. 다른 언어의 구현을 붙이려면 같은 세 접점을 그 언어에서 주고받는 어댑터가 필요하며, 아직 만들지 않았습니다.
 
-표가 사건의 값을 읽거나 내보내는 사건에 값을 실으면(새 꼴의 `event Insert(machine, coin: Coin)`) 구현 대조는 받는 사건의 값을 이름 붙은 인자로 넣고(`handle("Insert", "m1", coin=500)`, 결정 195), 구현은 값을 싣는 사건을 끝에 `{이름: 값}`을 붙여 돌려줍니다(`("ChangeGiven", "m1", {"amount": 0})`, 결정 194). 그렇지 않은 기능은 예전처럼 `handle(사건, 인스턴스)`로 부릅니다. 수는 그 타입의 가장 작은 단위로 센 정수이고, 열거 값과 예·아니오 값은 이름입니다(결정 193). 운영 로그는 줄마다 JSON 하나이고, 새 꼴의 기능은 기록 형식 2판 `{"v": 2, "seq": 7, "t": 30, "dir": "in", "event": "Insert", "args": {"machine": "m1", "coin": 500}}`으로 씁니다. 첫 `seq`는 0 이상의 아무 수이고 그 뒤는 줄마다 꼭 1씩 늘며, `t`는 초를 센 정수이며 줄지 않고(결정 191), `args`에는 사건의 엔티티 인자(인스턴스의 이름)와 값을 이름으로 모두 싣습니다. 사건의 값을 읽거나 싣는 기능은 2판의 로그로만 대조합니다. 그렇지 않은 기능은 옛 꼴(`t`, `dir`, `event`와 대상의 소문자 이름을 키로 가진 줄, `prototype/log_ok.jsonl`)도 읽고, 한 로그에 두 꼴을 섞지 않습니다. 2판의 줄은 새 꼴의 기능에만 씁니다(결정 192). 새 꼴에서는 받는 사건을 모두 어휘에 선언합니다(결정 190. `check`는 아직 거절하지 않고, 2판의 로그가 선언하지 않은 받는 사건을 오류로 봄). 범위의 `bound`를 넘은 로그도 끊지 않고 끝까지 대조하고, "bound 를 넘은 걸음 n개를 진술과 대조함"을 `monitor`의 출력과 `audit`에 적습니다(결정 188, 189). 정해지지 않은 곳(목록의 항목을 인자로 싣는 사건 따위)은 아직 읽지 않습니다(`tests/README.md`의 "기록 형식 2판과 구현 접점").
+표가 사건의 값을 읽거나 내보내는 사건에 값을 실으면(새 꼴의 `event Insert(machine, coin: Coin)`) 구현 대조는 받는 사건의 값을 이름 붙은 인자로 넣고(`handle("Insert", "m1", coin=500)`, 결정 195), 구현은 값을 싣는 사건을 끝에 `{이름: 값}`을 붙여 돌려줍니다(`("ChangeGiven", "m1", {"amount": 0})`, 결정 194). 그렇지 않은 기능은 예전처럼 `handle(사건, 인스턴스)`로 부릅니다. 수는 그 타입의 가장 작은 단위로 센 정수이고, 열거 값과 예·아니오 값은 이름입니다(결정 193). 운영 로그는 줄마다 JSON 하나이고, 새 꼴의 기능은 기록 형식 2판 `{"v": 2, "seq": 7, "t": 30, "dir": "in", "event": "Insert", "args": {"machine": "m1", "coin": 500}}`으로 씁니다. 첫 `seq`는 0 이상의 아무 수이고 그 뒤는 줄마다 꼭 1씩 늘며, `t`는 초를 센 정수이며 줄지 않고(결정 191), `args`에는 사건의 엔티티 인자(인스턴스의 이름)와 값을 이름으로 모두 싣습니다. 1단계의 사(C-37 사)부터 `monitor`는 2판의 로그만 읽고, 옛 꼴의 줄(`v` 키가 없는 줄)은 오류입니다(`log-syntax`의 `old`. 결정 140). 목록의 항목을 인자로 싣는 사건(`Reserved(order, line)`)은 `args`에 항목의 필드를 이름으로 가진 사전으로 싣습니다(`"line": {"sku": "A", "quantity": 2}`, 결정 208). 받는 사건은 모두 어휘에 선언하고, 선언하지 않은 받는 사건은 `check`도 읽을 때 오류로 봅니다(`received-undeclared`, 결정 190). 범위의 `bound`를 넘은 로그도 끊지 않고 끝까지 대조하고, "bound 를 넘은 걸음 n개를 진술과 대조함"을 `monitor`의 출력과 `audit`에 적습니다(결정 188, 189). 자세한 것은 `tests/README.md`의 "기록 형식 2판과 구현 접점"에 있습니다.
 
 ## 모듈 구성
 
@@ -212,7 +212,8 @@ $ python3 goethe.py diff place_order.goethe place_order_v2.goethe
 | `docs/work/claude-code.md` | Claude Code 세션의 작업 |
 | `tests/` | 적합성 묶음, 문서 출력 검사, 언어 안내서의 예 검사, 진단 레지스트리의 테스트, 같은 인터프리터 입구의 테스트. 쓰는 법은 `tests/README.md`에 있습니다 |
 | `tools/diagnostics_table.py` | `docs/guide-ai.md` §8의 표와 금지 목록을 진단 레지스트리에서 생성합니다. `--check`는 저장소 최상위의 로컬 검사 `scripts/check.sh`가 씁니다 |
-| `tools/migrate_stage1.py` | goethe 2 1단계의 이전 도구(C-37 바). 옛 꼴의 어휘, 기능, 범위, 로그를 `grammar: 2`의 꼴로 옮겨 봅니다. 원본은 고치지 않고 미리 보기로 보고하거나 `--out`의 다른 폴더에 씁니다. 사람이 정할 새 값(수 타입의 위 한계, `bound` 줄, 처음 값)은 파일에 넣지 않고 초안과 함께 보고하고(결정 128), 옮겼지만 판정이 바뀔 수 있는 곳(뺄셈 따위)도 따로 적습니다 |
+| `tools/migrate_stage1.py` | goethe 2 1단계의 이전 도구(C-37 바). 옛 꼴의 어휘, 기능, 범위, 로그를 `grammar: 2`의 꼴로 옮겨 봅니다. 원본은 고치지 않고 미리 보기로 보고하거나 `--out`의 다른 폴더에 씁니다. 1단계의 사부터 검사기는 옛 꼴을 오류로 보고, 옛 꼴을 읽는 것은 이 도구뿐입니다. 사람이 정할 새 값(수 타입의 위 한계, `bound` 줄, 처음 값)은 파일에 넣지 않고 초안과 함께 보고하고(결정 128), 옮겼지만 판정이 바뀔 수 있는 곳(뺄셈 따위)도 따로 적습니다 |
+| `tools/write_approval.py` | 승인 기록 명령(결정 141). 소유자가 기능 옆에 승인 기록 `<기능>.approval`을 지금 해시로 씁니다(`python3 tools/write_approval.py <기능> --by <이름> --questions <수>`). Claude Code 세션과 AI 작업자는 돌리지 않습니다(`docs/guide-ai.md` §8의 금지된 수리 `write-approval`) |
 | `prototype/` | 검사기와 예시 셋(주문 접수, 환불, 도서 대출). 아래 파일이 모두 여기에 있습니다 |
 | `goethe.py` | 검사기의 진입점. `goethe_lang/`의 `main`, `run`, `render`(명령줄과 같은 인터프리터의 입구)와 `load`, `mutants`를 내보냅니다 |
 | `goethe_lang/` | 검사기의 본체. 모듈은 아래 표에 있습니다 |
@@ -269,8 +270,8 @@ $ python3 goethe.py diff place_order.goethe place_order_v2.goethe
 - **탐색 모델에 시간이 없습니다.** `within`은 기점 사건 뒤에 조건이 성립하지 않는 모든 상태에서, 그 조건을 성립시키는 타이머가 걸려 있는지만 확인합니다. 기한의 길이는 로그 감시에서만 봅니다.
 - **사건의 횟수는 3에서 멈춰 셉니다.** 탐색을 유한하게 두려는 프로토타입의 제한입니다. 탐색 중에 횟수가 실제로 3을 넘으면 `check`가 `주의`로 그 사건과 시나리오를 보고하고, 그 사건의 횟수를 쓰는 확인은 3까지만 유효합니다.
 - **`policy` 결정표, 표준형 포매터, 기능 사이의 합성이 없습니다.** `handled by`로 넘긴 칸과 `given`으로 기댄 바깥 문장은 목록으로만 보고합니다. 넘겨받거나 기댄 기능이 실제로 있는지는 보지 않습니다.
-- **승인 절차가 없습니다.** `approved: human, 3 questions`는 형태를 보이려고 적어 둔 값입니다. 승인은 기능 옆의 승인 기록 `<기능>.approval`(승인한 사람, 날짜, 답한 질문 수, 해시)로 내용에 묶을 수 있고, 기록이 있으면 승인 뒤에 진술·어휘·범위가 바뀐 감사는 실패합니다. 예시 가운데 주문 접수(`place_order.goethe`)에는 소유자가 2026-12-01에 다시 승인한 기록 `place_order.approval`이 있습니다. 그것을 고친 변형(`place_order_v2.goethe`, `place_order_missing_row.goethe`)에는 기록이 없어서 감사가 "묶여 있지 않습니다"라는 주의를 찍습니다.
-- **식의 문법이 좁습니다.** 이 예시에 필요한 만큼만 지원합니다. 엔티티와 필드는 어휘에서 읽지만, 생애 주기는 기능 하나에 하나이고 사건의 효과는 수 필드를 늘리고 줄이는 것뿐입니다(`docs/guide-ai.md` 10절).
+- **승인 절차가 없습니다.** `approved: human, 3 questions`는 형태를 보이려고 적어 둔 값입니다. 승인은 기능 옆의 승인 기록 `<기능>.approval`(승인한 사람, 날짜, 답한 질문 수, 해시)로 내용에 묶을 수 있고, 기록이 있으면 승인 뒤에 진술·어휘·범위가 바뀐 감사는 실패합니다. 예시 가운데 주문 접수(`place_order.goethe`)에는 소유자가 2026-12-01에 다시 승인한 기록 `place_order.approval`이 있습니다. 1단계의 사가 진술을 새 꼴로 옮겨 그 기록은 소유자가 `tools/write_approval.py`로 다시 승인할 때까지 지금의 해시와 다르고, 그동안 감사는 실패합니다. 그것을 고친 변형(`place_order_v2.goethe`, `place_order_missing_row.goethe`)에는 기록이 없어서 감사가 "묶여 있지 않습니다"라는 주의를 찍습니다.
+- **식의 문법이 좁습니다.** 이 예시에 필요한 만큼만 지원합니다. 엔티티와 필드는 어휘에서 읽지만, 생애 주기는 기능 하나에 하나이고, 행의 `does`는 대상의 필드를 `becomes`, `increases by`, `decreases by`로 바꾸며, 어휘의 사건의 효과는 내보내는 사건이 다른 엔티티의 수 필드를 늘리고 줄이는 것뿐입니다(`docs/guide-ai.md` 10절).
 - **구현의 격리는 프로세스까지입니다.** `test`는 구현을 별도 프로세스와 임시 폴더에서 시간 제한(600초)을 두고 돌리지만, 같은 사용자의 권한으로 돌아 파일과 다른 프로세스에 닿을 수 있습니다. 샌드박스는 없습니다. 별도 프로세스를 띄우지 못하는 곳(브라우저의 Pyodide 따위)에서는 `test`가 오류로 끝납니다.
 - **판별 질문의 수를 줄이는 규칙이 없습니다.** 변이 연산자를 넓히자 예시의 질문이 2개에서 8개가 되었습니다. 어떤 변이를 먼저 묻고 몇 개까지 묻는지는 정하지 않았습니다.
 - **가장 큰 미지수는 사람입니다.** 사람이 AI가 쓴 형식 진술을 얼마나 정확히 판정하는지는 측정된 적이 없습니다. 이 설계 전체가 그 판정에 기댑니다.

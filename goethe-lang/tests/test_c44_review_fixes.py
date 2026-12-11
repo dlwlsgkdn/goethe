@@ -9,14 +9,15 @@
 조건 자리와 같은 expr-kind, 오류 2는 나누기의 구간을 반올림의 방향대로 세는 것(받던 진술은 그대로 받음), 오류 3은
 questions 가 원본에서 어긋나는 예시를 check 의 충돌로 끝내는 것이다. 소유자가 정한 것(나)은 새 꼴에서만 판정을 바꾼다
 (결정 196 열거 값의 이름 yes, no, 199 닫힘 검사의 구문 짝, 200 열거의 담기와 견주기, 202 효과의 양의 없는 이름).
-옛 꼴의 판정은 그대로다(결정 140). 문서 시험(가의 오류 4, 6)은 예시의 README, 제안 문서, 치트북에 더한 문장을 박는다.
+옛 꼴의 판정은 그대로였다(결정 140). 1단계의 사부터 옛 꼴은 grammar-form 이라, 옛 꼴에서 보던 자리는 옛 꼴이 grammar-form
+인 것을 본다. 문서 시험(가의 오류 4, 6)은 예시의 README, 제안 문서, 치트북에 더한 문장을 박는다.
 출력째로 지키는 것은 적합성 사례 c44-* 이다. 발견의 목록은 docs/reviews/2026-12-08-review-loop-4.md 에 있다.
 """
 import os
 import unittest
 
 from tests import conformance
-from tests.test_c42_review_fixes import Copy, DOCS, ORDER, codes, errors, one, read
+from tests.test_c42_review_fixes import Copy, DOCS, ORDER, codes, errors, old_form, one, read
 
 FIX42 = os.path.join(conformance.GOETHE_LANG, "tests", "fixtures", "c42", "yesno")
 FIX44 = os.path.join(conformance.GOETHE_LANG, "tests", "fixtures", "c44")
@@ -29,6 +30,11 @@ I8 = "  I8  for every machine in machines: lit_on(machine: machine)\n"
 
 def vend(test, folder=FIX42):
     return Copy(test, VEND, folder)
+
+
+def end_line(folder=FIX42):
+    """어휘 wallet.goethe 의 줄 수. 시험이 끝에 "\n<머리>" 를 붙이면 그 머리는 이 수 + 2 째 줄이다."""
+    return len(read(os.path.join(folder, "wallet.goethe")).splitlines())
 
 
 def passes(test, res):
@@ -49,7 +55,7 @@ class DefineYesTest(unittest.TestCase):
             with self.subTest(body=body):
                 d = one(self, self.copy(body).check("vend.goethe"), "expr-kind")
                 self.assertIn(f"{word} 은(는) 조건이 아닙니다", d["message"])
-                self.assertEqual(d["location"]["line"], 38)
+                self.assertEqual(d["location"]["line"], end_line() + 2)     # 1단계의 사 전에는 38
 
     def test_compared_yes_or_no_is_still_a_condition(self):
         passes(self, self.copy("machine.lit equals yes").check("vend.goethe"))
@@ -145,7 +151,7 @@ class EnumYesNoTest(unittest.TestCase):
         res = c.check("vend.goethe")
         self.assertEqual(res["exit"], 2)
         self.assertEqual([(d["code"], d["location"]["line"]) for d in errors(res)],
-                         [("vocab-head", 11), ("vocab-line", 19), ("vocab-head", 42)])
+                         [("vocab-head", 11), ("vocab-line", 19), ("vocab-head", 44)])   # 사 전에는 42
         for d in errors(res):
             self.assertIn("예·아니오 값의 이름이라 다른 이름을 씁니다(결정 196)", d["message"])
 
@@ -154,11 +160,11 @@ class EnumYesNoTest(unittest.TestCase):
         c = vend(self).edit("wallet.goethe", "entity Machine\n", "type Answer is one of Yes, No\n\nentity Machine\n")
         passes(self, c.check("vend.goethe"))
 
-    def test_old_form_is_unchanged(self):
-        c = Copy(self, ORDER).edit("commerce.goethe", "  state : one of Active, Frozen, Ordered\n",
-                                   "  state : one of Active, Frozen, Ordered, yes\n")
-        res = c.check("place_order.goethe")
-        self.assertEqual(res["exit"], 0, res["diagnostics"])
+    def test_old_form_is_not_read(self):
+        """옛 꼴은 열거 값 yes 를 받았다(결정 140). 1단계의 사부터 옛 꼴은 grammar-form 이라 어휘의 줄까지 읽지 않는다."""
+        c = old_form(Copy(self, ORDER)).edit("commerce.goethe", "  state : one of Active, Frozen, Ordered\n",
+                                             "  state : one of Active, Frozen, Ordered, yes\n")
+        one(self, c.check("place_order.goethe"), "grammar-form")
 
 
 class GuardPairsTest(unittest.TestCase):
@@ -206,13 +212,14 @@ class GuardPairsTest(unittest.TestCase):
                 self.assertNotIn("internal-error", codes(res))
                 self.assertNotIn("internal-error", codes(c.run("audit", "vend.goethe")))
 
-    def test_old_form_is_unchanged(self):
-        c = Copy(self, ORDER).edit(
+    def test_old_form_is_not_read(self):
+        """옛 꼴은 그 짝을 guard-pair 로 보았다(결정 140). 1단계의 사부터 옛 꼴은 grammar-form 이라 표까지 읽지 않는다."""
+        c = old_form(Copy(self, ORDER)).edit(
             "place_order.goethe",
-            "| all_lines_fit(order)     |", "| order.state equals yes   |").edit(
+            "| all_lines_fit(order: order)      |", "| order.state equals yes           |").edit(
             "place_order.goethe",
-            "| not all_lines_fit(order) |", "| order.state equals no    |")
-        self.assertIn("guard-pair", codes(c.check("place_order.goethe")))
+            "| not all_lines_fit(order: order)  |", "| order.state equals no            |")
+        one(self, c.check("place_order.goethe"), "grammar-form")
 
 
 class EnumSubsetTest(unittest.TestCase):
@@ -267,18 +274,28 @@ class EnumSubsetTest(unittest.TestCase):
 
 class EffectNamesTest(unittest.TestCase):
     """결정 202(PR #173 의 남은 질문 2의 권고): 새 꼴의 어휘의 효과의 양에 쓴 없는 이름은 읽을 때 unknown-name 이다.
-    예전에는 탐색이 그 효과를 셀 때에야 걸렸고, 기능이 내보내지 않는 사건의 효과는 말없이 지나갔다."""
+    예전에는 탐색이 그 효과를 셀 때에야 걸렸고, 기능이 내보내지 않는 사건의 효과는 말없이 지나갔다.
+    1단계의 사부터 기능이 내보내는 사건은 그 기능의 대상 자신의 필드에 효과를 주지 못하므로(effect-target own. 그 갱신은
+    행의 does), 자판기의 CreditAdded 의 효과에서 보던 것은 다른 엔티티에 주는 효과(pantry 의 Reserved)와 내보내지 않는
+    사건(Spare)의 효과에서 본다. 효과의 대상은 새 꼴의 꼴(machine.credit)이다."""
+
+    def spare(self, amount):
+        return vend(self).append("wallet.goethe", f"\nevent Spare(machine)\n  effect: machine.credit increases by {amount}\n")
 
     def test_an_unused_event(self):
-        c = vend(self).append("wallet.goethe", "\nevent Spare(machine)\n  effect: machine credit increases by bogus\n")
-        d = one(self, c.check("vend.goethe"), "unknown-name")
-        self.assertEqual((d["location"]["line"], d["params"]["name"]), (39, "bogus"))
+        d = one(self, self.spare("bogus").check("vend.goethe"), "unknown-name")
+        self.assertEqual((d["location"]["line"], d["params"]["name"]), (end_line() + 3, "bogus"))   # 사 전에는 39
 
     def test_a_used_event_fails_when_read(self):
-        c = vend(self).edit("wallet.goethe", "effect: machine credit increases by 500", "effect: machine credit increases by bogus")
-        res = c.check("vend.goethe")
+        """기능(pick_table)이 내보내는 Reserved 의 효과(다른 엔티티 Stock 에 줌)의 양에 쓴 없는 이름."""
+        effect = "  effect: stock of line.sku reserved increases by line.quantity\n"
+        c = Copy(self, ("pick_table.goethe", "pantry.goethe", "pantry.world"), FIX37)
+        c.edit("pantry.goethe", effect, effect.replace("line.quantity", "bogus"))
+        res = c.check("pick_table.goethe", "--world", "pantry.world")
         d = one(self, res, "unknown-name")
-        self.assertEqual(d["location"]["line"], 30)
+        self.assertEqual((d["location"]["line"], d["params"]["name"]),
+                         (read(c.path("pantry.goethe")).splitlines().index(effect.replace("line.quantity", "bogus")[:-1]) + 1,
+                          "bogus"))
         # 읽을 때 걸려 닫힘 검사에 닿지 않는다(고치기 전에는 닫힘 검사를 지나 탐색이 셀 때 걸렸다)
         self.assertNotIn("closure", res)
         self.assertNotIn("exploration", res)
@@ -288,39 +305,38 @@ class EffectNamesTest(unittest.TestCase):
         for amount in ("m1.price - m1.price + 500", "machine.price - machine.price + 500",
                        "(sum of 500 for m in machines) - 500 + 500"):
             with self.subTest(amount=amount):
-                c = vend(self).edit("wallet.goethe", "effect: machine credit increases by 500",
-                                    f"effect: machine credit increases by {amount}")
-                passes(self, c.check("vend.goethe"))
+                passes(self, self.spare(amount).check("vend.goethe"))
 
-    def test_old_form_is_unchanged(self):
-        """옛 꼴은 그대로 탐색이 셀 때에야 걸린다. 내보내지 않는 사건의 효과는 지나간다."""
-        c = Copy(self, ORDER).edit("commerce.goethe", "event Alert(refund)\n",
-                                   "event Alert(refund)\nevent Spare(order, line)\n"
-                                   "  effect: stock of line.sku reserved increases by bogus\n")
-        passes(self, c.check("place_order.goethe"))
+    def test_old_form_is_not_read(self):
+        """옛 꼴은 탐색이 셀 때에야 걸리고 내보내지 않는 사건의 효과는 지나갔다(결정 140). 1단계의 사부터 옛 꼴은
+        grammar-form 이라 어휘의 효과까지 읽지 않는다."""
+        c = old_form(Copy(self, ORDER)).edit("commerce.goethe", "event Alert(refund)\n",
+                                             "event Alert(refund)\nevent Spare(order, line)\n"
+                                             "  effect: stock of line.sku reserved increases by bogus\n")
+        one(self, c.check("place_order.goethe"), "grammar-form")
 
-    def test_the_line_of_a_six_column_row(self):
-        """6칸 행이 'X per line' 으로 내보내면 탐색이 목록의 원소를 이름 line 으로 묶으므로, 새 꼴이라도 그 표의 효과의
-        양에 쓴 line 은 받는다(고치기 전처럼 탐색이 셀 때 본다. 독립 검토가 찾은 것)."""
+    def test_a_six_column_row_is_a_row_error(self):
+        """6칸 행이 'X per line' 으로 내보내면 탐색이 목록의 원소를 이름 line 으로 묶어, 그 표의 효과의 양에 쓴 line 을
+        받았다. 1단계의 사부터 6칸 행은 row-form(six) 오류라 그 묶음까지 가지 않는다. 고정 자료 per_line/pick6.goethe 는
+        일부러 6칸 행으로 둔다."""
         c = Copy(self, ("pantry.goethe", "pantry.world"), FIX37)
         c.write("pick6.goethe", read(os.path.join(FIX44, "per_line", "pick6.goethe")))
         c.append("pantry.goethe", "\nevent Held(order)\n  effect: stock of line.sku reserved increases by line.quantity\n")
         res = c.check("pick6.goethe", "--world", "pantry.world")
-        self.assertNotIn("unknown-name", codes(res), res["diagnostics"])
-        self.assertIn("exploration", res)
+        self.assertEqual(codes(res), ["row-form", "row-form"], res["diagnostics"])
+        self.assertTrue(all("6칸 행은 옛 꼴의 행입니다" in d["message"] for d in errors(res)))
+        self.assertNotIn("exploration", res)
 
-    def test_line_only_for_an_event_emitted_per_line(self):
-        """그 line 은 어느 6칸 행이 그 사건을 per line 으로 내보낼 때만 받는다. 어느 행도 per line 으로 내보내지 않는 사건의
-        효과에 쓴 line 은 그 사건의 인자 이름이 아니면 읽을 때 unknown-name 이다(고치기 전에는 per line 없이 내보내면 탐색이 셀
-        때 걸리고, 내보내지 않으면 말없이 지나갔다)."""
-        c = Copy(self, ("pantry.goethe", "pantry.world"), FIX37)
-        c.write("pick6.goethe", read(os.path.join(FIX44, "per_line", "pick6.goethe")).replace("| Held per line |", "| Held          |"))
+    def test_line_only_as_an_argument(self):
+        """효과의 양에 쓴 line 은 그 사건의 인자 이름일 때만 받는다(Reserved(order, line)). 인자가 아니면 내보내든
+        내보내지 않든 읽을 때 unknown-name 이다(고치기 전에는 per line 없이 내보내면 탐색이 셀 때 걸리고, 내보내지 않으면
+        말없이 지나갔다)."""
+        c = Copy(self, ("pick_table.goethe", "pantry.goethe", "pantry.world"), FIX37)
         c.append("pantry.goethe", "\nevent Held(order)\n  effect: stock of line.sku reserved increases by line.quantity\n")
-        res = c.check("pick6.goethe", "--world", "pantry.world")
+        res = c.check("pick_table.goethe", "--world", "pantry.world")
         self.assertEqual(one(self, res, "unknown-name")["params"]["name"], "line")
         self.assertNotIn("closure", res)
-        c = vend(self).append("wallet.goethe", "\nevent Spare(machine)\n  effect: machine credit increases by line.price\n")
-        self.assertEqual(one(self, c.check("vend.goethe"), "unknown-name")["params"]["name"], "line")
+        self.assertEqual(one(self, self.spare("line.price").check("vend.goethe"), "unknown-name")["params"]["name"], "line")
 
 
 class DocsTest(unittest.TestCase):
