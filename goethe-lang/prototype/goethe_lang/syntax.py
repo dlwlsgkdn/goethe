@@ -657,6 +657,13 @@ def parse_vocab(path, errs=None):
             # params 는 사건이 가리키는 엔티티의 이름들(지금처럼), values 는 새 꼴의 이름 붙은 값들이다(5절, C-37 다)
             d = {"params": [p for p, ty in raw if ty is None], "values": [], "effect": None, "line": head.no}
             v.events[nm] = d
+            if v.grammar == 2 and nm in v.enums:
+                # 사건의 이름이 그 어휘의 열거 값(상태의 이름 포함)과 같으면 출력("Locked → Locked, emits Locked(t1)")과
+                # 글에서 어느 쪽인지 갈리지 않는다. 사건은 등록해 두고(뒤따르는 오류를 막음) 이 오류만 모은다(1단계의 사,
+                # 7-1의 (가), 결정 215. 결정 159, 212 와 같은 방침). 옛 꼴은 그대로다(결정 140)
+                errs.errors.append(GoetheError("vocab-head", at_line(head), text=head,
+                                               reason=part("vocab-head", "event-name", name=nm,
+                                                           what=part("vocab-head", "clash-enum", value=nm))))
             if v.grammar == 2:
                 d["values"] = event_values(nm, raw, v, head)
             if eff:

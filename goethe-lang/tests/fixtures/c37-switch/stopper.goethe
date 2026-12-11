@@ -1,0 +1,17 @@
+vocabulary Stopper                            owner: human  grammar: 2
+
+-- C-37 사의 시험 자료: 사건의 이름이 그 어휘의 열거 값(상태의 이름 포함)과 같으면 어휘의 오류다(7-1의 (가), 결정 215).
+-- counter.goethe 에 값 Stopped 가 있는 열거 타입 Mode 를 더하고, 내보내는 사건 Incremented 의 이름을 Stopped 로 바꿨다.
+type Number is integer, between 0 and 9 inclusive
+type Mode   is one of Running, Stopped
+
+entity Counter
+  state : one of Active
+  value : Number (changes)
+
+event Increment(counter)
+event Decrement(counter)
+event Stopped(counter)
+event IncrementRefused(counter)
+event Decremented(counter)
+event DecrementRefused(counter)

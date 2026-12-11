@@ -196,7 +196,7 @@ class Updates(unittest.TestCase):
         self.assertEqual(obs["Order.picked"], {"o1": 3})
         self.assertEqual(obs["Stock.reserved"], {"A": 2, "B": 1})
         self.assertEqual(sorted(str(x) for x in r.em),
-                         sorted(["('Placed', 'o1', count: 3)", "('Reserved', 'o1', 'A', 2)",
+                         sorted(["('OrderPlaced', 'o1', count: 3)", "('Reserved', 'o1', 'A', 2)",
                                  "('Reserved', 'o1', 'B', 1)"]))
 
     def test_an_effect_sees_the_values_of_its_own_event(self):
@@ -332,8 +332,8 @@ class NameBinding(unittest.TestCase):
         self.assertEqual(codes(errs), ["row-name"])
 
     def test_the_loop_variable_lives_in_its_item_only(self):
-        errs = Files("pantry").edit("feature", "Placed(count: (sum of line.quantity for line in order.lines) since guard)",
-                                    "Placed(count: line.quantity)").errors()
+        errs = Files("pantry").edit("feature", "OrderPlaced(count: (sum of line.quantity for line in order.lines) since guard)",
+                                    "OrderPlaced(count: line.quantity)").errors()
         self.assertEqual(codes(errs), ["row-name"])
 
     def test_emitted_values_are_named_and_complete(self):
@@ -379,7 +379,7 @@ class Basis(unittest.TestCase):
         f.edit("feature", "| 2 | Draft  | Place | not ((order.picked + (sum of line.quantity for line in order.lines)) at most 9) | Draft  | nothing                                                                            | nothing                                                                                                |\n", "")
         f.edit("feature", "order.picked increases by line.quantity since guard", "order.picked becomes 0                             ")
         f.edit("feature", "for every line in order.lines: order.picked", "order.picked")
-        f.edit("feature", "Placed(count: (sum of line.quantity for line in order.lines) since guard)", "Placed(count: 0)")
+        f.edit("feature", "OrderPlaced(count: (sum of line.quantity for line in order.lines) since guard)", "OrderPlaced(count: 0)")
         vocab, feat, _ = f.load()
         got = closure(feat, vocab)
         self.assertEqual([p["code"] for p in got], ["no-basis"])
@@ -442,11 +442,11 @@ class SecondReview(unittest.TestCase):
     def test_effect_arguments_are_bound_by_name(self):
         """새 꼴의 표에서 효과의 인자는 이름이 가리키는 엔티티다. 예전에는 차례로 묶어 'Noted(stock)' 의 stock 이
         대상(Order)이 되어 탐색이 KeyError 로 멈추거나 effect-target 오류가 났다."""
-        f = Files("pantry").edit("vocab", "event Placed(order, count: Qty)",
-                                 "event Placed(order, count: Qty)\nevent Noted(stock)\n  effect: stock.reserved increases by 1")
+        f = Files("pantry").edit("vocab", "event OrderPlaced(order, count: Qty)",
+                                 "event OrderPlaced(order, count: Qty)\nevent Noted(stock)\n  effect: stock.reserved increases by 1")
         f.edit("feature", "for every line in order.lines: Reserved(line: line)",
                "for every line in order.lines: Noted(stock: stock of line.sku)")
-        f.edit("feature", "emitted  : Reserved, Placed", "emitted  : Noted, Placed")
+        f.edit("feature", "emitted  : Reserved, OrderPlaced", "emitted  : Noted, OrderPlaced")
         vocab, feat, world = f.load()
         m = Model(vocab, feat, world)
         r = safe_step(m, m.initial(), "Place", "o1")

@@ -1,0 +1,1 @@
+오류: w/stopper.goethe:14: 어휘의 머리를 해석하지 못했습니다: 사건 Stopped 의 이름이 열거 값 Stopped 와(과) 같습니다. 사건의 이름과 상태·열거 값의 이름은 출력과 글에서 어느 쪽인지 갈리지 않으므로 다른 이름을 씁니다(결정 215): event Stopped(counter)

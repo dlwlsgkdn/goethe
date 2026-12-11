@@ -347,6 +347,58 @@ class EventValues(unittest.TestCase):
         self.check("Active")
 
 
+class EventNames(unittest.TestCase):
+    """새 꼴에서 어휘에 선언한 사건의 이름이 그 어휘의 열거 값(상태의 이름 포함)과 같으면 어휘의 오류다(7-1의 (가),
+    결정 215). 예전에는 받아 출력이 "c1: Active → Active, value 0 → 1, emits Active(c1)"처럼 읽혔다."""
+
+    def renamed(self, name, extra=""):
+        """내보내는 사건 Incremented 의 이름을 name 으로 바꾼 사본."""
+        f = (Files(self).edit("vocab", "event Incremented(counter)", f"event {name}(counter)")
+             .edit("feature", "  emitted  : Incremented,", f"  emitted  : {name},")
+             .edit("feature", "| Incremented()      |", "| " + f"{name}()".ljust(18) + " |"))
+        if extra:
+            f.edit("vocab", "entity Counter\n", extra + "entity Counter\n")
+        return f
+
+    def test_an_event_named_like_a_state_is_an_error(self):
+        errs = self.renamed("Active").errors()
+        self.assertEqual(codes(errs), ["vocab-head"])
+        self.assertIn("사건 Active 의 이름이 열거 값 Active 와(과) 같습니다", errs[0][1])
+
+    def test_an_event_named_like_a_value_of_an_enum_type_is_an_error(self):
+        errs = self.renamed("Stopped", "type Mode is one of Running, Stopped\n\n").errors()
+        self.assertEqual(codes(errs), ["vocab-head"])
+        self.assertIn("사건 Stopped 의 이름이 열거 값 Stopped", errs[0][1])
+
+    def test_any_declared_event(self):
+        """받는 사건이든 내보내는 사건이든 그 기능이 쓰지 않는 사건이든 어휘의 선언이면 같다."""
+        f = (Files(self).edit("vocab", "event Increment(counter)\n", "event Increment(counter)\nevent Running(counter)\n")
+             .edit("vocab", "entity Counter\n", "type Mode is one of Running, Stopped\n\nentity Counter\n"))
+        self.assertEqual(codes(f.errors()), ["vocab-head"])
+
+    def test_the_result(self):
+        res = self.renamed("Active").run("check", "{feature}", "--world", "{world}", "--json")
+        self.assertEqual(res["exit"], 2)
+        [d] = res["errors"]
+        self.assertEqual((d["code"], d["location"]["role"]), ("vocab-head", "vocabulary"))
+
+    def test_other_names_still_pass(self):
+        """열거 값과 글자가 다른 이름(대소문자만 다른 것 포함)은 그대로 받는다."""
+        for name in ("Activated", "ACTIVE"):
+            with self.subTest(name=name):
+                res = self.renamed(name).run("check", "{feature}", "--world", "{world}", "--json")
+                self.assertEqual(res["exit"], 0, errors_of(res))
+
+    def test_an_emitted_event_not_declared_in_the_vocabulary_is_unchanged(self):
+        """어휘에 선언하지 않고 기능의 observes 에만 적은 내보내는 사건은 어휘의 선언이 아니라서 지금 그대로 받는다(가장 좁은
+        꼴. C-37 사의 PR의 남은 질문)."""
+        f = (Files(self).edit("vocab", "event Incremented(counter)\n", "")
+             .edit("feature", "  emitted  : Incremented,", "  emitted  : Active,")
+             .edit("feature", "| Incremented()      |", "| Active()           |"))
+        res = f.run("check", "{feature}", "--world", "{world}", "--json")
+        self.assertEqual(res["exit"], 0, errors_of(res))
+
+
 class WorldWords(unittest.TestCase):
     def test_entity_named_after_a_world_word_is_an_error(self):
         for word in ("Values", "Bound", "World"):
@@ -469,7 +521,7 @@ class Logs(unittest.TestCase):
         res = self.monitor(f, [self.line(1, "in", "Place", order="o1"),
                                self.line(2, "out", "Reserved", order="o1", line={"sku": "A", "quantity": 2}),
                                self.line(3, "out", "Reserved", order="o1", line={"sku": "B", "quantity": 1}),
-                               self.line(4, "out", "Placed", order="o1", count=3)])
+                               self.line(4, "out", "OrderPlaced", order="o1", count=3)])
         self.assertEqual((res["exit"], res["findings"]), (0, []))
         self.assertEqual((res["beyond_bound"], res["unopened_values"]), (0, 0))
 
@@ -538,8 +590,8 @@ class Implementations(unittest.TestCase):
         self.assertEqual(short(model, ("Reserved", "o1", "A", 2)), ("Reserved", "o1"))
         self.assertIsNone(short(model, ("Reserved", "o1", "A")))
         self.assertIsNone(short(model, ("Reserved", "o1", "A", "2")))
-        self.assertEqual(short(model, ("Placed", "o1", NV("count", 3))), ("Placed", "o1"))
-        self.assertIsNone(short(model, ("Placed", "o1", NV("count", 10))))     # Qty 0~9 밖
+        self.assertEqual(short(model, ("OrderPlaced", "o1", NV("count", 3))), ("OrderPlaced", "o1"))
+        self.assertIsNone(short(model, ("OrderPlaced", "o1", NV("count", 10))))     # Qty 0~9 밖
 
 
 class Format(unittest.TestCase):

@@ -6,12 +6,12 @@ assumes
 
 observes
   received : Place
-  emitted  : Placed
+  emitted  : OrderPlaced
   state    : Order.state
 
 lifecycle Order.state                         resting: Draft, Placed
-  | # | in     | on    | when | next   | does    | emits    |
-  | 1 | Draft  | Place | any  | Placed | nothing | Placed() |
+  | # | in     | on    | when | next   | does    | emits         |
+  | 1 | Draft  | Place | any  | Placed | nothing | OrderPlaced() |
   | 2 | Placed | Place | ignored |
   requires checked
 

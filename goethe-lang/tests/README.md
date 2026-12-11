@@ -553,13 +553,14 @@ goethe 2 1단계의 마지막 단위(제안 문서 17.2의 사)입니다. 옛 �
 | `c37-switch-json-value-clash` | `clash.goethe`와 `count_clash.goethe`: 받는 사건의 값 이름 `yes` | 값의 이름이 `yes`, `no`, 열거 값과 같으면 어휘의 오류(결정 212) |
 | `c37-switch-json-expect-names` | `fixtures/c37-switch/expect/`: 표의 대상이 아닌 `Box`의 인스턴스 `b1`. `count_expect.goethe`의 E2 `b1.size`, E3 `count of Incremented(c9)` | `expect`가 읽지 못하는 이름(대상이 아닌 인스턴스의 `.필드`, 범위에 없는 이름)은 읽을 때의 오류 `example-expect`, 종료 코드 2(결정 213). E1, E4(`for some`)는 읽힘 |
 | `c37-switch-json-next-unknown` | `count_next.goethe`: `lifecycle` 표의 `next` 칸에 오타 `Actve`와 미뤄 둔 `same` | 읽을 때의 오류 `next-unknown-state`, 종료 코드 2(결정 214. 예전에는 lint의 주의) |
+| `c37-switch-json-event-name`, `c37-switch-event-name` | `stopper.goethe`와 `count_stopped.goethe`: 값 `Stopped`가 있는 열거 타입 `Mode`와 내보내는 사건 `Stopped` | 사건의 이름이 그 어휘의 열거 값(상태의 이름 포함)과 같으면 어휘의 오류 `vocab-head`(`event-name`), 종료 코드 2(결정 215. 예전에는 받아 "emits Stopped(c1)"로 읽힘) |
 | `c37-switch-json-bound-unreached` | `counter.world`(`bound Counter.value: up to 2`) | bound 안에서 닿지 못한 행의 주의(결정 156의 (나)) |
 | `c37-switch-json-scope-edge-compare` | 같은 범위의 `questions` | 변이와 견주다 범위의 끝에서 끊은 걸음의 주의(`scope-edge-compare`. `diff`도 같음) |
 | `c37-switch-json-log-item` | `pantry.goethe`, `pick.goethe`, `pick_ok.jsonl`: 목록의 항목을 싣는 내보낸 사건 | 2판의 로그에서 항목은 필드를 열쇠로 가진 사전(결정 208). 통과 |
 | `c37-switch-log-item-keys` | `pick_item_keys.jsonl`: 항목 사전의 열쇠가 `qty` | `log-syntax`의 `item` 오류 |
 | `c37-switch-log-item-wrong` | `pick_item_wrong.jsonl`: 항목의 수량이 진술과 다름 | 진술과 다른 출력(종료 코드 1) |
 
-`test_c37_switch.py`가 단위 시험입니다(37개). 옛 꼴과 `decimal`의 오류, 6칸 행과 `always`, 효과의 대상의 꼴(`counter value`), 대상 자신의 필드와 `(changes)`가 아닌 필드의 효과, 다른 엔티티를 가리키는 참조끼리의 `equals`, 결정 190과 210~212, bound 안에서 닿지 못한 행, `questions`의 범위의 끝, 사가 더한 변이(양의 `step`만큼), 2판 로그의 `v` 키·항목 사전·범위가 열지 않은 받은 값·타입 밖의 값·대상만 정한 출력의 다른 인자와 값, 구현 대조의 같은 확인, 결과의 `format` 4를 봅니다. `test_c37_approval.py`(8개)는 소유자만 돌리는 승인 기록 명령 `tools/write_approval.py`(결정 141)를 임시 사본에서 시험합니다. 저장소의 기록에는 돌리지 않습니다.
+`test_c37_switch.py`가 단위 시험입니다(56개). 옛 꼴과 `decimal`의 오류, 6칸 행과 `always`, 효과의 대상의 꼴(`counter value`), 대상 자신의 필드와 `(changes)`가 아닌 필드의 효과, 다른 엔티티를 가리키는 참조끼리의 `equals`, 결정 190과 210~215(`examples`의 `expect`가 읽지 못하는 이름, `next` 칸의 모르는 상태, 열거 값과 같은 사건의 이름), bound 안에서 닿지 못한 행, `questions`의 범위의 끝, 사가 더한 변이(양의 `step`만큼), 2판 로그의 `v` 키·항목 사전·범위가 열지 않은 받은 값·타입 밖의 값·대상만 정한 출력의 다른 인자와 값, 구현 대조의 같은 확인, 결과의 `format` 4, 평가 반복의 고친 오류(3바퀴의 8, 4바퀴의 5)를 봅니다. 결정 213~215와 평가 반복의 오류를 지키는 시험은 고치기 전의 검사기에서 실패하는 것을 보았습니다. `test_c37_approval.py`(8개)는 소유자만 돌리는 승인 기록 명령 `tools/write_approval.py`(결정 141)를 임시 사본에서 시험합니다. 저장소의 기록에는 돌리지 않습니다.
 
 ## 문서 출력 검사
 

@@ -628,6 +628,9 @@ entry("vocab-head", "error", "오류", "어휘의 머리를 해석하지 못했�
              "entity-form": "entity 줄은 'entity <이름>' 꼴입니다",
              "define-name": "매개변수 없는 정의 {name} 은(는) 괄호 없이도 부르므로 {what} 와(과) 이름이 겹치면 안 됩니다. "
                             "다른 이름을 씁니다",
+             # 1단계의 사(7-1의 (가), 결정 215): 사건의 이름과 열거 값
+             "event-name": "사건 {name} 의 이름이 {what} 와(과) 같습니다. 사건의 이름과 상태·열거 값의 이름은 출력과 글에서 "
+                           "어느 쪽인지 갈리지 않으므로 다른 이름을 씁니다(결정 215)",
              "clash-enum": "열거 값 {value}", "clash-entity": "엔티티 {entity} 의 소문자 이름",
              "clash-value": "사건 {event} 의 값 {value}", "clash-now": "now", "clash-yesno": "예·아니오 값 {value}",
              # C-42(결정 167): 열거 타입과 정의의 결과 타입의 one of

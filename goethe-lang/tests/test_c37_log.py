@@ -261,7 +261,7 @@ class Syntax(unittest.TestCase):
         self.assertIn("Reserved(o1, B, 1)", res["findings"][0]["message"])
         full = [rec(1, 0, "in", "Place", order="o1"), rec(2, 0, "out", "Reserved", order="o1", line={"sku": "A", "quantity": 2}),
                 rec(3, 0, "out", "Reserved", order="o1", line={"sku": "B", "quantity": 1}),
-                rec(4, 0, "out", "Placed", order="o1", count=3)]
+                rec(4, 0, "out", "OrderPlaced", order="o1", count=3)]
         code, res = watch(lines(*full))
         self.assertEqual((code, res["findings"], res["sent"]), (0, [], 3), res)
         full[2] = rec(3, 0, "out", "Reserved", order="o1", line={"sku": "B", "quantity": "1"})
@@ -532,7 +532,7 @@ class SubjectOnlyOutputs(unittest.TestCase):
             "            for s, q in lines:\n"
             "                self.reserved[s] += q\n"
             "            self.state[order] = 'Placed'\n"
-            "            return [('Reserved', order, s, q) for s, q in lines] + [('Placed', order, {'count': total})]\n"
+            "            return [('Reserved', order, s, q) for s, q in lines] + [('OrderPlaced', order, {'count': total})]\n"
             "        if event == 'Reset' and self.state[order] == 'Placed':\n"
             "            self.state[order] = 'Draft'\n"
             "        return []\n\n"

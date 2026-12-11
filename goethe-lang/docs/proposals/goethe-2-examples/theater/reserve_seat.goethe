@@ -6,20 +6,20 @@ assumes
 
 observes
   received : Hold, Confirm, Release
-  emitted  : Held, Booked, Released, Refused
+  emitted  : SeatHeld, SeatBooked, Released, Refused
   state    : Seat.state, Seat.holder
 
 lifecycle Seat.state                          resting: Free, Held, Booked
-  | #  | in     | on               | when                  | next   | does                       | emits           |
-  | 1  | Free   | Hold             | any                   | Held   | seat.holder becomes by     | Held(by: by)    |
-  | 2  | Held   | Hold             | any                   | Held   | nothing                    | Refused(by: by) |
-  | 3  | Booked | Hold             | any                   | Booked | nothing                    | Refused(by: by) |
-  | 4  | Held   | Confirm          | by equals seat.holder | Booked | nothing                    | Booked(by: by)  |
-  | 5  | Held   | Confirm          | by is not seat.holder | Held   | nothing                    | Refused(by: by) |
-  | 6  | Held   | Release          | by equals seat.holder | Free   | seat.holder becomes Nobody | Released()      |
-  | 7  | Held   | Release          | by is not seat.holder | Held   | nothing                    | Refused(by: by) |
-  | 8  | Booked | Release          | by equals seat.holder | Free   | seat.holder becomes Nobody | Released()      |
-  | 9  | Booked | Release          | by is not seat.holder | Booked | nothing                    | Refused(by: by) |
+  | #  | in     | on               | when                  | next   | does                       | emits              |
+  | 1  | Free   | Hold             | any                   | Held   | seat.holder becomes by     | SeatHeld(by: by)   |
+  | 2  | Held   | Hold             | any                   | Held   | nothing                    | Refused(by: by)    |
+  | 3  | Booked | Hold             | any                   | Booked | nothing                    | Refused(by: by)    |
+  | 4  | Held   | Confirm          | by equals seat.holder | Booked | nothing                    | SeatBooked(by: by) |
+  | 5  | Held   | Confirm          | by is not seat.holder | Held   | nothing                    | Refused(by: by)    |
+  | 6  | Held   | Release          | by equals seat.holder | Free   | seat.holder becomes Nobody | Released()         |
+  | 7  | Held   | Release          | by is not seat.holder | Held   | nothing                    | Refused(by: by)    |
+  | 8  | Booked | Release          | by equals seat.holder | Free   | seat.holder becomes Nobody | Released()         |
+  | 9  | Booked | Release          | by is not seat.holder | Booked | nothing                    | Refused(by: by)    |
   | 10 | Free   | Confirm, Release | ignored |
   | 11 | Booked | Confirm          | ignored |
   requires checked, tested

@@ -1,3 +1,3 @@
 # C-37 마: 목록의 항목을 엔티티 인자로 싣는 내보낸 사건(Reserved(order, line))은 아직 2판으로 읽지 않음
-# 1단계의 사: 2판이 항목을 필드의 사전으로 읽는다(S-4). 이 로그는 Reserved(o1, A, 2)만 실어 빠진 출력(Reserved(o1, B, 1), Placed)이다
+# 1단계의 사: 2판이 항목을 필드의 사전으로 읽는다(S-4). 이 로그는 Reserved(o1, A, 2)만 실어 빠진 출력(Reserved(o1, B, 1), OrderPlaced)이다
 monitor w/pick_table.goethe w/pick_item.jsonl --world w/pantry.world --json

@@ -14,7 +14,7 @@
       "severity": "error",
       "label": "발견",
       "kind": null,
-      "message": "t=0s Place(o1): 진술이 요구한 출력이 없습니다: Placed(o1, count: 3), Reserved(o1, B, 1)",
+      "message": "t=0s Place(o1): 진술이 요구한 출력이 없습니다: OrderPlaced(o1, count: 3), Reserved(o1, B, 1)",
       "who": null,
       "location": {
         "file": "w/pick_item.jsonl",
@@ -28,7 +28,7 @@
       "params": {
         "t": 0,
         "event": "Place(o1)",
-        "missing": "Placed(o1, count: 3), Reserved(o1, B, 1)"
+        "missing": "OrderPlaced(o1, count: 3), Reserved(o1, B, 1)"
       },
       "repairs": {
         "allowed": [
@@ -60,7 +60,7 @@
       "severity": "error",
       "label": "발견",
       "kind": null,
-      "message": "t=0s Place(o1): 진술이 요구한 출력이 없습니다: Placed(o1, count: 3), Reserved(o1, B, 1)",
+      "message": "t=0s Place(o1): 진술이 요구한 출력이 없습니다: OrderPlaced(o1, count: 3), Reserved(o1, B, 1)",
       "who": null,
       "location": {
         "file": "w/pick_item.jsonl",
@@ -74,7 +74,7 @@
       "params": {
         "t": 0,
         "event": "Place(o1)",
-        "missing": "Placed(o1, count: 3), Reserved(o1, B, 1)"
+        "missing": "OrderPlaced(o1, count: 3), Reserved(o1, B, 1)"
       },
       "repairs": {
         "allowed": [
