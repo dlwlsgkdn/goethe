@@ -3923,7 +3923,7 @@ goethe-playground의 책과 치트북의 원고를 goethe 2로 고치는 일은 
 - 상태: 채택. 날짜: 2026-12-12. 누가: 사용자가 직접 정했다(선택지 (가), 그 PR의 남은 질문 40, 47).
 - 이유: 소유자는 적지 않았다. 자체 검사가 멈추면 작업실과 책의 회귀를 브라우저에서 볼 수 없다.
 - 버린 대안: 고치지 않고 다음 PG 작업에 넘김(그 PR의 권고였던 것).
-- 확인 방법: `goethe-playground/static/selftest.js`의 고친 일곱 자리. 그 PR 본문의 "브라우저 selftest"(클라우드 세션에서 `tools/selftest_browser.py`를 감싸 돌린 결과).
+- 확인 방법: `goethe-playground/static/selftest.js`의 고친 일곱 자리와, 자체 검사가 집는 카드의 id를 같은 둘로 맞춘 `press/test_press.py`의 `FramesTest.test_ids_the_selftest_reads`. 그 PR 본문의 "브라우저 selftest"(클라우드 세션에서 `tools/selftest_browser.py`를 감싸 돌린 결과).
 - 다시 열 조건: 적지 않음.
 - 대체 관계: [결정 209](#d209)의 1이 허락한 파일에 `static/selftest.js`를 더한다.
 - 근거 문서: PR #180의 남은 질문 40, 47.
