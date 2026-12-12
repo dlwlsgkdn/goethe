@@ -1,10 +1,10 @@
 {
-  "format": 3,
+  "format": 4,
   "command": "audit",
   "exit": 1,
   "summary": {
     "result": "fail",
-    "errors": 8,
+    "errors": 14,
     "warnings": 1,
     "notes": 0
   },
@@ -301,12 +301,192 @@
       "severity": "error",
       "label": "미달",
       "kind": null,
-      "message": "L1: 요구한 증거 checked, monitored 이(가) 없습니다",
+      "message": "I6: 요구한 증거 checked 이(가) 없습니다",
+      "who": null,
+      "location": {
+        "file": "place_order.goethe",
+        "role": "feature",
+        "line": 49,
+        "section": "always",
+        "row": null,
+        "statement": "I6"
+      },
+      "trace": null,
+      "params": {
+        "id": "I6",
+        "missing": "checked",
+        "kinds": [
+          "checked"
+        ]
+      },
+      "repairs": {
+        "allowed": [
+          "해당 명령을 실행해 증거를 쌓는다."
+        ],
+        "forbidden": [
+          {
+            "id": "lower-requires",
+            "text": "`requires`를 낮춘다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "evidence-unmet",
+      "severity": "error",
+      "label": "미달",
+      "kind": null,
+      "message": "I7: 요구한 증거 checked 이(가) 없습니다",
       "who": null,
       "location": {
         "file": "place_order.goethe",
         "role": "feature",
         "line": 51,
+        "section": "always",
+        "row": null,
+        "statement": "I7"
+      },
+      "trace": null,
+      "params": {
+        "id": "I7",
+        "missing": "checked",
+        "kinds": [
+          "checked"
+        ]
+      },
+      "repairs": {
+        "allowed": [
+          "해당 명령을 실행해 증거를 쌓는다."
+        ],
+        "forbidden": [
+          {
+            "id": "lower-requires",
+            "text": "`requires`를 낮춘다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "evidence-unmet",
+      "severity": "error",
+      "label": "미달",
+      "kind": null,
+      "message": "I8: 요구한 증거 checked 이(가) 없습니다",
+      "who": null,
+      "location": {
+        "file": "place_order.goethe",
+        "role": "feature",
+        "line": 54,
+        "section": "always",
+        "row": null,
+        "statement": "I8"
+      },
+      "trace": null,
+      "params": {
+        "id": "I8",
+        "missing": "checked",
+        "kinds": [
+          "checked"
+        ]
+      },
+      "repairs": {
+        "allowed": [
+          "해당 명령을 실행해 증거를 쌓는다."
+        ],
+        "forbidden": [
+          {
+            "id": "lower-requires",
+            "text": "`requires`를 낮춘다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "evidence-unmet",
+      "severity": "error",
+      "label": "미달",
+      "kind": null,
+      "message": "I9: 요구한 증거 checked 이(가) 없습니다",
+      "who": null,
+      "location": {
+        "file": "place_order.goethe",
+        "role": "feature",
+        "line": 56,
+        "section": "always",
+        "row": null,
+        "statement": "I9"
+      },
+      "trace": null,
+      "params": {
+        "id": "I9",
+        "missing": "checked",
+        "kinds": [
+          "checked"
+        ]
+      },
+      "repairs": {
+        "allowed": [
+          "해당 명령을 실행해 증거를 쌓는다."
+        ],
+        "forbidden": [
+          {
+            "id": "lower-requires",
+            "text": "`requires`를 낮춘다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "evidence-unmet",
+      "severity": "error",
+      "label": "미달",
+      "kind": null,
+      "message": "I10: 요구한 증거 checked 이(가) 없습니다",
+      "who": null,
+      "location": {
+        "file": "place_order.goethe",
+        "role": "feature",
+        "line": 59,
+        "section": "always",
+        "row": null,
+        "statement": "I10"
+      },
+      "trace": null,
+      "params": {
+        "id": "I10",
+        "missing": "checked",
+        "kinds": [
+          "checked"
+        ]
+      },
+      "repairs": {
+        "allowed": [
+          "해당 명령을 실행해 증거를 쌓는다."
+        ],
+        "forbidden": [
+          {
+            "id": "lower-requires",
+            "text": "`requires`를 낮춘다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "evidence-unmet",
+      "severity": "error",
+      "label": "미달",
+      "kind": null,
+      "message": "L1: 요구한 증거 checked, monitored 이(가) 없습니다",
+      "who": null,
+      "location": {
+        "file": "place_order.goethe",
+        "role": "feature",
+        "line": 64,
         "section": "within",
         "row": null,
         "statement": "L1"
@@ -332,12 +512,51 @@
         ]
       },
       "ask_human": "never"
+    },
+    {
+      "code": "approval-stale",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "승인 뒤에 진술, 어휘, 범위 가운데 하나가 바뀌었습니다 (기록 place_order.approval 의 해시 cb39515861ed, 지금 90c9b0c15f46)",
+      "who": null,
+      "location": {
+        "file": "place_order.approval",
+        "role": "approval",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "path": "place_order.approval",
+        "recorded": "cb39515861ed",
+        "current": "90c9b0c15f46"
+      },
+      "repairs": {
+        "allowed": [
+          "사람에게 승인을 요청한다. 승인 뒤에 바뀐 것은 의미 diff로 보인다.",
+          "승인 기록은 고치지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "write-approval",
+            "text": "승인 기록 파일(`<기능>.approval`)을 만들거나 고친다. 승인 기록은 사람이 쓴다."
+          },
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
     }
   ],
   "errors": [],
   "warnings": [],
   "feature": "PlaceOrder",
-  "spec_hash": "f34052ace40b",
+  "spec_hash": "96a5fcef008f",
   "approval": "approved: human, 3 questions",
   "stale": null,
   "void": {
@@ -717,6 +936,236 @@
       }
     },
     {
+      "statement": "I6",
+      "requires": [
+        "checked"
+      ],
+      "ok": false,
+      "status": "unmet",
+      "evidence": [],
+      "trusted": [],
+      "diagnostic": {
+        "code": "evidence-unmet",
+        "severity": "error",
+        "label": "미달",
+        "kind": null,
+        "message": "I6: 요구한 증거 checked 이(가) 없습니다",
+        "who": null,
+        "location": {
+          "file": "place_order.goethe",
+          "role": "feature",
+          "line": 49,
+          "section": "always",
+          "row": null,
+          "statement": "I6"
+        },
+        "trace": null,
+        "params": {
+          "id": "I6",
+          "missing": "checked",
+          "kinds": [
+            "checked"
+          ]
+        },
+        "repairs": {
+          "allowed": [
+            "해당 명령을 실행해 증거를 쌓는다."
+          ],
+          "forbidden": [
+            {
+              "id": "lower-requires",
+              "text": "`requires`를 낮춘다."
+            }
+          ]
+        },
+        "ask_human": "never"
+      }
+    },
+    {
+      "statement": "I7",
+      "requires": [
+        "checked"
+      ],
+      "ok": false,
+      "status": "unmet",
+      "evidence": [],
+      "trusted": [],
+      "diagnostic": {
+        "code": "evidence-unmet",
+        "severity": "error",
+        "label": "미달",
+        "kind": null,
+        "message": "I7: 요구한 증거 checked 이(가) 없습니다",
+        "who": null,
+        "location": {
+          "file": "place_order.goethe",
+          "role": "feature",
+          "line": 51,
+          "section": "always",
+          "row": null,
+          "statement": "I7"
+        },
+        "trace": null,
+        "params": {
+          "id": "I7",
+          "missing": "checked",
+          "kinds": [
+            "checked"
+          ]
+        },
+        "repairs": {
+          "allowed": [
+            "해당 명령을 실행해 증거를 쌓는다."
+          ],
+          "forbidden": [
+            {
+              "id": "lower-requires",
+              "text": "`requires`를 낮춘다."
+            }
+          ]
+        },
+        "ask_human": "never"
+      }
+    },
+    {
+      "statement": "I8",
+      "requires": [
+        "checked"
+      ],
+      "ok": false,
+      "status": "unmet",
+      "evidence": [],
+      "trusted": [],
+      "diagnostic": {
+        "code": "evidence-unmet",
+        "severity": "error",
+        "label": "미달",
+        "kind": null,
+        "message": "I8: 요구한 증거 checked 이(가) 없습니다",
+        "who": null,
+        "location": {
+          "file": "place_order.goethe",
+          "role": "feature",
+          "line": 54,
+          "section": "always",
+          "row": null,
+          "statement": "I8"
+        },
+        "trace": null,
+        "params": {
+          "id": "I8",
+          "missing": "checked",
+          "kinds": [
+            "checked"
+          ]
+        },
+        "repairs": {
+          "allowed": [
+            "해당 명령을 실행해 증거를 쌓는다."
+          ],
+          "forbidden": [
+            {
+              "id": "lower-requires",
+              "text": "`requires`를 낮춘다."
+            }
+          ]
+        },
+        "ask_human": "never"
+      }
+    },
+    {
+      "statement": "I9",
+      "requires": [
+        "checked"
+      ],
+      "ok": false,
+      "status": "unmet",
+      "evidence": [],
+      "trusted": [],
+      "diagnostic": {
+        "code": "evidence-unmet",
+        "severity": "error",
+        "label": "미달",
+        "kind": null,
+        "message": "I9: 요구한 증거 checked 이(가) 없습니다",
+        "who": null,
+        "location": {
+          "file": "place_order.goethe",
+          "role": "feature",
+          "line": 56,
+          "section": "always",
+          "row": null,
+          "statement": "I9"
+        },
+        "trace": null,
+        "params": {
+          "id": "I9",
+          "missing": "checked",
+          "kinds": [
+            "checked"
+          ]
+        },
+        "repairs": {
+          "allowed": [
+            "해당 명령을 실행해 증거를 쌓는다."
+          ],
+          "forbidden": [
+            {
+              "id": "lower-requires",
+              "text": "`requires`를 낮춘다."
+            }
+          ]
+        },
+        "ask_human": "never"
+      }
+    },
+    {
+      "statement": "I10",
+      "requires": [
+        "checked"
+      ],
+      "ok": false,
+      "status": "unmet",
+      "evidence": [],
+      "trusted": [],
+      "diagnostic": {
+        "code": "evidence-unmet",
+        "severity": "error",
+        "label": "미달",
+        "kind": null,
+        "message": "I10: 요구한 증거 checked 이(가) 없습니다",
+        "who": null,
+        "location": {
+          "file": "place_order.goethe",
+          "role": "feature",
+          "line": 59,
+          "section": "always",
+          "row": null,
+          "statement": "I10"
+        },
+        "trace": null,
+        "params": {
+          "id": "I10",
+          "missing": "checked",
+          "kinds": [
+            "checked"
+          ]
+        },
+        "repairs": {
+          "allowed": [
+            "해당 명령을 실행해 증거를 쌓는다."
+          ],
+          "forbidden": [
+            {
+              "id": "lower-requires",
+              "text": "`requires`를 낮춘다."
+            }
+          ]
+        },
+        "ask_human": "never"
+      }
+    },
+    {
       "statement": "L1",
       "requires": [
         "checked",
@@ -736,7 +1185,7 @@
         "location": {
           "file": "place_order.goethe",
           "role": "feature",
-          "line": 51,
+          "line": 64,
           "section": "within",
           "row": null,
           "statement": "L1"
@@ -768,7 +1217,7 @@
   "taken_on_trust": [
     "A2"
   ],
-  "unmet": 8,
+  "unmet": 13,
   "trust": {
     "assumptions": [
       "A1",
@@ -797,15 +1246,113 @@
       }
     ]
   },
+  "reliance": {
+    "explored": false,
+    "bounds": [],
+    "scope_edges": [],
+    "inputs": [],
+    "states": [],
+    "branches": [
+      {
+        "rows": [
+          "1",
+          "2"
+        ]
+      },
+      {
+        "rows": [
+          "6"
+        ]
+      }
+    ],
+    "limits": {
+      "declared": [],
+      "reached": [
+        "available"
+      ],
+      "fields": [
+        "Stock.reserved"
+      ]
+    },
+    "since": [
+      {
+        "places": [
+          "정의 available"
+        ],
+        "refs": [
+          "PlaceOrder.I1"
+        ],
+        "how": "explored"
+      },
+      {
+        "places": [
+          "사건 StockReserved 의 효과"
+        ],
+        "refs": [
+          "lifecycle #1 의 when"
+        ],
+        "how": "explored"
+      },
+      {
+        "places": [
+          "사건 StockReleased 의 효과"
+        ],
+        "refs": [
+          "lifecycle #6 의 when"
+        ],
+        "how": "explored"
+      }
+    ],
+    "walk_edges": null,
+    "log_edges": []
+  },
   "approved": true,
   "unapproved": null,
   "unbound": null,
-  "approval_stale": null,
+  "approval_stale": {
+    "code": "approval-stale",
+    "severity": "error",
+    "label": "오류",
+    "kind": null,
+    "message": "승인 뒤에 진술, 어휘, 범위 가운데 하나가 바뀌었습니다 (기록 place_order.approval 의 해시 cb39515861ed, 지금 90c9b0c15f46)",
+    "who": null,
+    "location": {
+      "file": "place_order.approval",
+      "role": "approval",
+      "line": null,
+      "section": null,
+      "row": null,
+      "statement": null
+    },
+    "trace": null,
+    "params": {
+      "path": "place_order.approval",
+      "recorded": "cb39515861ed",
+      "current": "90c9b0c15f46"
+    },
+    "repairs": {
+      "allowed": [
+        "사람에게 승인을 요청한다. 승인 뒤에 바뀐 것은 의미 diff로 보인다.",
+        "승인 기록은 고치지 않는다."
+      ],
+      "forbidden": [
+        {
+          "id": "write-approval",
+          "text": "승인 기록 파일(`<기능>.approval`)을 만들거나 고친다. 승인 기록은 사람이 쓴다."
+        },
+        {
+          "id": "edit-human-files",
+          "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+        }
+      ]
+    },
+    "ask_human": "always"
+  },
   "approval_record": {
     "path": "place_order.approval",
     "exists": true,
     "hash": "cb39515861ed",
-    "current_hash": "cb39515861ed",
-    "bound": true
+    "current_hash": "90c9b0c15f46",
+    "bound": false
   }
 }

@@ -1,0 +1,2 @@
+# C-37 사: 범위 파일의 둘째 world 머리줄은 오류(3-1)
+check w/count_up_down.goethe --world w/twice_world.world

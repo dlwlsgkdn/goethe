@@ -1,2 +1,2 @@
-# C-05: 세 구문의 변이 연산자(converse, iff, endpoint). 자기 변이만 기각한 I8 은 비활성으로 남는다
+# C-05: 세 구문의 변이 연산자(converse, iff, endpoint). 1단계의 사: 효과의 양 변이(StockReserved 의 양 + 1)를 I8 도 기각해 비활성 문장이 없다. 자기 변이만 기각한 문장이 비활성으로 남는 것은 tests/test_c05_constructs.py 가 사본으로 본다
 questions constructs.goethe

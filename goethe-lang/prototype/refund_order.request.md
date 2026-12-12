@@ -5,7 +5,7 @@
 - 어휘: 예시 어휘 `commerce.goethe`(지금 문법). 환불의 줄은 그 끝에 더했다. 그 위의 줄은 바꾸지 않았다.
 - 범위: `refund.world`(지금 문법). 예시 범위 `small.world`는 이 기능의 범위로 쓸 수 없다(`../docs/proposals/vocabulary-grammar-comparison.md` §2.4의 rf8).
 - 수치(60초)는 일반 교과서 수준의 합성 값이다. 회사의 실제 규칙이나 수치를 따르지 않는다.
-- 낱말(소유자가 2026-11-26에 정함, `../docs/decisions.md`의 결정 68~71): 이 요청문의 "취소"는 이 기능이 받는 사건으로는 어휘의 `RefundCancelRequested`다. 주문 접수가 받는 `Cancel`(8행, `handled by RefundOrder`)과 짝이다. RQ6·RQ7의 "경보"는 `Alert`다. 결제사의 답이나 타이머가 약속을 어겼을 때의 경보는 이 요청문이 말하지 않으며, `Alert`와 따로 세는 `AssumptionAlert`다. RQ2(전액)를 다루는 곳은 결제사와의 대사이고, 어휘에 금액은 없다.
+- 낱말(소유자가 2026-11-26에 정함, `../docs/decisions.md`의 결정 68~71): 이 요청문의 "취소"는 이 기능이 받는 사건으로는 어휘의 `RefundCancelRequested`다. 주문 접수가 받는 `Cancel`(8행, `handled by RefundOrder`)과 짝이다. RQ6·RQ7의 "경보"는 `Alert`다. 결제사의 답이나 타이머가 약속을 어겼을 때의 경보는 이 요청문이 말하지 않으며, `Alert`와 따로 세는 `RefundAssumptionAlert`다(처음에는 주문 접수와 함께 쓰는 `AssumptionAlert`였다. C-37 사에서 경보의 인자를 그 기능의 대상으로 적으며 환불 자리의 경보 `RefundAssumptionAlert(refund)`로 나눴다). RQ2(전액)를 다루는 곳은 결제사와의 대사이고, 어휘에 금액은 없다.
 
 ## 요청
 

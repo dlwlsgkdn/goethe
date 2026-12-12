@@ -1,5 +1,5 @@
 {
-  "format": 3,
+  "format": 4,
   "command": "check",
   "exit": 2,
   "summary": {
@@ -19,7 +19,7 @@
       "location": {
         "file": "commerce.goethe",
         "role": "vocabulary",
-        "line": 77,
+        "line": 80,
         "section": null,
         "row": null,
         "statement": null
@@ -52,7 +52,7 @@
       "location": {
         "file": "commerce.goethe",
         "role": "vocabulary",
-        "line": 98,
+        "line": 108,
         "section": null,
         "row": null,
         "statement": null
@@ -86,7 +86,7 @@
       "location": {
         "file": "commerce.goethe",
         "role": "vocabulary",
-        "line": 101,
+        "line": 111,
         "section": null,
         "row": null,
         "statement": null
@@ -120,7 +120,7 @@
       "location": {
         "file": "commerce.goethe",
         "role": "vocabulary",
-        "line": 103,
+        "line": 113,
         "section": null,
         "row": null,
         "statement": null
@@ -145,11 +145,11 @@
       "ask_human": "always"
     },
     {
-      "code": "entity-form",
+      "code": "vocab-line",
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "엔티티 Stock 의 필드 on_hand 에 타입이 없습니다. 필드 줄은 '<이름> : <타입>' 꼴입니다: on_hand      :",
+      "message": "어휘의 줄을 해석하지 못했습니다: 필드 줄은 '<이름> : <타입>' 이나 '<이름> : <타입> (changes)' 꼴이고, 타입은 이름, yes or no, one of …, list of <이름> 입니다: on_hand      :",
       "who": null,
       "location": {
         "file": "commerce.goethe",
@@ -162,7 +162,7 @@
       "trace": null,
       "params": {
         "text": "on_hand      :",
-        "reason": "엔티티 Stock 의 필드 on_hand 에 타입이 없습니다. 필드 줄은 '<이름> : <타입>' 꼴입니다"
+        "reason": "필드 줄은 '<이름> : <타입>' 이나 '<이름> : <타입> (changes)' 꼴이고, 타입은 이름, yes or no, one of …, list of <이름> 입니다"
       },
       "repairs": {
         "allowed": [
@@ -190,7 +190,7 @@
       "location": {
         "file": "commerce.goethe",
         "role": "vocabulary",
-        "line": 77,
+        "line": 80,
         "section": null,
         "row": null,
         "statement": null
@@ -223,7 +223,7 @@
       "location": {
         "file": "commerce.goethe",
         "role": "vocabulary",
-        "line": 98,
+        "line": 108,
         "section": null,
         "row": null,
         "statement": null
@@ -257,7 +257,7 @@
       "location": {
         "file": "commerce.goethe",
         "role": "vocabulary",
-        "line": 101,
+        "line": 111,
         "section": null,
         "row": null,
         "statement": null
@@ -291,7 +291,7 @@
       "location": {
         "file": "commerce.goethe",
         "role": "vocabulary",
-        "line": 103,
+        "line": 113,
         "section": null,
         "row": null,
         "statement": null
@@ -316,11 +316,11 @@
       "ask_human": "always"
     },
     {
-      "code": "entity-form",
+      "code": "vocab-line",
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "엔티티 Stock 의 필드 on_hand 에 타입이 없습니다. 필드 줄은 '<이름> : <타입>' 꼴입니다: on_hand      :",
+      "message": "어휘의 줄을 해석하지 못했습니다: 필드 줄은 '<이름> : <타입>' 이나 '<이름> : <타입> (changes)' 꼴이고, 타입은 이름, yes or no, one of …, list of <이름> 입니다: on_hand      :",
       "who": null,
       "location": {
         "file": "commerce.goethe",
@@ -333,7 +333,7 @@
       "trace": null,
       "params": {
         "text": "on_hand      :",
-        "reason": "엔티티 Stock 의 필드 on_hand 에 타입이 없습니다. 필드 줄은 '<이름> : <타입>' 꼴입니다"
+        "reason": "필드 줄은 '<이름> : <타입>' 이나 '<이름> : <타입> (changes)' 꼴이고, 타입은 이름, yes or no, one of …, list of <이름> 입니다"
       },
       "repairs": {
         "allowed": [

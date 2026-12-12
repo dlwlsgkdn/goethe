@@ -1,0 +1,140 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 2,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "next-unknown-state",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "lifecycle #2: next 칸의 Actve 은(는) 어휘에 없는 상태입니다. next 칸에는 Counter.state 의 상태(Active) 가운데 하나를 씁니다",
+      "who": null,
+      "location": {
+        "file": "w/count_next.goethe",
+        "role": "feature",
+        "line": 15,
+        "section": "lifecycle",
+        "row": "2",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "rid": "2",
+        "state": "Actve",
+        "field": "Counter.state",
+        "states": "Active"
+      },
+      "repairs": {
+        "allowed": [
+          "이름의 오타를 고치거나 `observes`에 사건을 더한다.",
+          "근거로 든 번호를 실제 문장의 번호로 고친다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "next-unknown-state",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "lifecycle #4: next 칸의 same 은(는) 어휘에 없는 상태입니다. next 칸에는 Counter.state 의 상태(Active) 가운데 하나를 씁니다",
+      "who": null,
+      "location": {
+        "file": "w/count_next.goethe",
+        "role": "feature",
+        "line": 17,
+        "section": "lifecycle",
+        "row": "4",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "rid": "4",
+        "state": "same",
+        "field": "Counter.state",
+        "states": "Active"
+      },
+      "repairs": {
+        "allowed": [
+          "이름의 오타를 고치거나 `observes`에 사건을 더한다.",
+          "근거로 든 번호를 실제 문장의 번호로 고친다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [
+    {
+      "code": "next-unknown-state",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "lifecycle #2: next 칸의 Actve 은(는) 어휘에 없는 상태입니다. next 칸에는 Counter.state 의 상태(Active) 가운데 하나를 씁니다",
+      "who": null,
+      "location": {
+        "file": "w/count_next.goethe",
+        "role": "feature",
+        "line": 15,
+        "section": "lifecycle",
+        "row": "2",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "rid": "2",
+        "state": "Actve",
+        "field": "Counter.state",
+        "states": "Active"
+      },
+      "repairs": {
+        "allowed": [
+          "이름의 오타를 고치거나 `observes`에 사건을 더한다.",
+          "근거로 든 번호를 실제 문장의 번호로 고친다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "next-unknown-state",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "lifecycle #4: next 칸의 same 은(는) 어휘에 없는 상태입니다. next 칸에는 Counter.state 의 상태(Active) 가운데 하나를 씁니다",
+      "who": null,
+      "location": {
+        "file": "w/count_next.goethe",
+        "role": "feature",
+        "line": 17,
+        "section": "lifecycle",
+        "row": "4",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "rid": "4",
+        "state": "same",
+        "field": "Counter.state",
+        "states": "Active"
+      },
+      "repairs": {
+        "allowed": [
+          "이름의 오타를 고치거나 `observes`에 사건을 더한다.",
+          "근거로 든 번호를 실제 문장의 번호로 고친다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    }
+  ],
+  "warnings": []
+}

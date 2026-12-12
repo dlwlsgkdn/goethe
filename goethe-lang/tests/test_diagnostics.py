@@ -38,6 +38,13 @@ import diagnostics_table  # noqa: E402
 # impl-process 는 별도 프로세스를 띄우지 못하는 곳(브라우저의 Pyodide 따위)에서, impl-timeout 은 시간 제한(600초)에서만
 # 나온다(C-20 비교). 시간 제한은 tests/test_c20_compare.py 가 제한을 줄여 확인한다.
 UNREACHABLE = {"bad-node", "impl-process", "impl-timeout"}
+# JSON 적합성 사례로 두지 못하는 코드: internal-error 의 본보기(승인 기록이 폴더일 때 audit 의 IsADirectoryError)는 글에 임시
+# 폴더의 절대 경로가 들어간다. 그 JSON 의 꼴은 test_c21_contract.RunTest.test_internal_error_is_wrapped 가 본다(C-37 사)
+NO_JSON_CASE = {"internal-error"}
+# 옛 꼴에서만 나던 코드(C-37 사). 사부터 옛 꼴은 파일째로 오류라 입력으로는 닿지 않는다. sub-no-since 는 옛 꼴의 뺄셈
+# 검사(새 꼴은 근거 없는 값을 no-basis 로 봄), per-line-list 는 옛 꼴의 per line 이고, within-unknown-state, value-kind,
+# not-collection 은 새 꼴에서 읽을 때의 expr-kind 가 먼저 막는다. 레지스트리에서 거둘지는 PR 의 남은 질문이다
+OLD_FORM_ONLY = {"sub-no-since", "per-line-list", "within-unknown-state", "value-kind", "not-collection"}
 # 문안이 한 줄로 찍히지 않고 표나 묶음으로 찍히는 코드: 감사 표의 '미달' 칸, 질문의 묶음, diff 의 시나리오 묶음.
 SHOWN_AS_BLOCK = {"evidence-unmet", "open-question", "behaviour-changed"}
 # 사람용 출력에 나오지 않는 코드(C-21): 인자 오류는 argparse 의 usage 가 표준 오류로, 검사기 안의 예외는 Traceback 으로 간다.
@@ -73,7 +80,7 @@ class JsonCasesTest(unittest.TestCase):
             if is_json(c):
                 res, _ = expected_json(c)
                 seen |= {d["code"] for d in res["diagnostics"]}
-        missing = sorted(set(registry.ENTRIES) - seen - UNREACHABLE)
+        missing = sorted(set(registry.ENTRIES) - seen - UNREACHABLE - NO_JSON_CASE - OLD_FORM_ONLY)
         self.assertEqual(missing, [], "JSON 적합성 사례가 없는 진단 코드")
         self.assertEqual(sorted(seen - set(registry.ENTRIES)), [], "등록되지 않은 코드가 출력에 있다")
 

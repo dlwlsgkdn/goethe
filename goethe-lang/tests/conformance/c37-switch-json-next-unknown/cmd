@@ -1,0 +1,2 @@
+# C-37 사: 새 꼴에서 lifecycle 표의 next 칸에 어휘에 없는 상태(오타, 미뤄 둔 same)를 적으면 읽을 때의 오류 next-unknown-state(6-2의 (가), 결정 214)
+check w/count_next.goethe --world w/counter.world --json

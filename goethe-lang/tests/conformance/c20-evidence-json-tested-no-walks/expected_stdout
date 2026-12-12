@@ -1,10 +1,10 @@
 {
-  "format": 3,
+  "format": 4,
   "command": "audit",
   "exit": 1,
   "summary": {
     "result": "fail",
-    "errors": 3,
+    "errors": 4,
     "warnings": 1,
     "notes": 0
   },
@@ -148,12 +148,51 @@
         ]
       },
       "ask_human": "never"
+    },
+    {
+      "code": "approval-stale",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "승인 뒤에 진술, 어휘, 범위 가운데 하나가 바뀌었습니다 (기록 place_order.approval 의 해시 cb39515861ed, 지금 90c9b0c15f46)",
+      "who": null,
+      "location": {
+        "file": "place_order.approval",
+        "role": "approval",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "path": "place_order.approval",
+        "recorded": "cb39515861ed",
+        "current": "90c9b0c15f46"
+      },
+      "repairs": {
+        "allowed": [
+          "사람에게 승인을 요청한다. 승인 뒤에 바뀐 것은 의미 diff로 보인다.",
+          "승인 기록은 고치지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "write-approval",
+            "text": "승인 기록 파일(`<기능>.approval`)을 만들거나 고친다. 승인 기록은 사람이 쓴다."
+          },
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
     }
   ],
   "errors": [],
   "warnings": [],
   "feature": "PlaceOrder",
-  "spec_hash": "f34052ace40b",
+  "spec_hash": "96a5fcef008f",
   "approval": "approved: human, 3 questions",
   "stale": null,
   "void": null,
@@ -409,6 +448,71 @@
       }
     },
     {
+      "statement": "I6",
+      "requires": [
+        "checked"
+      ],
+      "ok": true,
+      "status": "met",
+      "evidence": [
+        "checked up to small"
+      ],
+      "trusted": [],
+      "diagnostic": null
+    },
+    {
+      "statement": "I7",
+      "requires": [
+        "checked"
+      ],
+      "ok": true,
+      "status": "met",
+      "evidence": [
+        "checked up to small"
+      ],
+      "trusted": [],
+      "diagnostic": null
+    },
+    {
+      "statement": "I8",
+      "requires": [
+        "checked"
+      ],
+      "ok": true,
+      "status": "met",
+      "evidence": [
+        "checked up to small"
+      ],
+      "trusted": [],
+      "diagnostic": null
+    },
+    {
+      "statement": "I9",
+      "requires": [
+        "checked"
+      ],
+      "ok": true,
+      "status": "met",
+      "evidence": [
+        "checked up to small"
+      ],
+      "trusted": [],
+      "diagnostic": null
+    },
+    {
+      "statement": "I10",
+      "requires": [
+        "checked"
+      ],
+      "ok": true,
+      "status": "met",
+      "evidence": [
+        "checked up to small"
+      ],
+      "trusted": [],
+      "diagnostic": null
+    },
+    {
       "statement": "L1",
       "requires": [
         "checked",
@@ -456,15 +560,123 @@
       }
     ]
   },
+  "reliance": {
+    "explored": true,
+    "bounds": [],
+    "scope_edges": [],
+    "inputs": [],
+    "states": [
+      {
+        "field": "Stock.reserved",
+        "values": [
+          0,
+          1,
+          2,
+          3
+        ]
+      }
+    ],
+    "branches": [
+      {
+        "rows": [
+          "1",
+          "2"
+        ]
+      },
+      {
+        "rows": [
+          "6"
+        ]
+      }
+    ],
+    "limits": {
+      "declared": [],
+      "reached": [
+        "available"
+      ],
+      "fields": [
+        "Stock.reserved"
+      ]
+    },
+    "since": [
+      {
+        "places": [
+          "정의 available"
+        ],
+        "refs": [
+          "PlaceOrder.I1"
+        ],
+        "how": "explored"
+      },
+      {
+        "places": [
+          "사건 StockReserved 의 효과"
+        ],
+        "refs": [
+          "lifecycle #1 의 when"
+        ],
+        "how": "explored"
+      },
+      {
+        "places": [
+          "사건 StockReleased 의 효과"
+        ],
+        "refs": [
+          "lifecycle #6 의 when"
+        ],
+        "how": "explored"
+      }
+    ],
+    "walk_edges": null,
+    "log_edges": []
+  },
   "approved": true,
   "unapproved": null,
   "unbound": null,
-  "approval_stale": null,
+  "approval_stale": {
+    "code": "approval-stale",
+    "severity": "error",
+    "label": "오류",
+    "kind": null,
+    "message": "승인 뒤에 진술, 어휘, 범위 가운데 하나가 바뀌었습니다 (기록 place_order.approval 의 해시 cb39515861ed, 지금 90c9b0c15f46)",
+    "who": null,
+    "location": {
+      "file": "place_order.approval",
+      "role": "approval",
+      "line": null,
+      "section": null,
+      "row": null,
+      "statement": null
+    },
+    "trace": null,
+    "params": {
+      "path": "place_order.approval",
+      "recorded": "cb39515861ed",
+      "current": "90c9b0c15f46"
+    },
+    "repairs": {
+      "allowed": [
+        "사람에게 승인을 요청한다. 승인 뒤에 바뀐 것은 의미 diff로 보인다.",
+        "승인 기록은 고치지 않는다."
+      ],
+      "forbidden": [
+        {
+          "id": "write-approval",
+          "text": "승인 기록 파일(`<기능>.approval`)을 만들거나 고친다. 승인 기록은 사람이 쓴다."
+        },
+        {
+          "id": "edit-human-files",
+          "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+        }
+      ]
+    },
+    "ask_human": "always"
+  },
   "approval_record": {
     "path": "place_order.approval",
     "exists": true,
     "hash": "cb39515861ed",
-    "current_hash": "cb39515861ed",
-    "bound": true
+    "current_hash": "90c9b0c15f46",
+    "bound": false
   }
 }

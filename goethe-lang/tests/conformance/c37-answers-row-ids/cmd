@@ -1,0 +1,2 @@
+# C-37 사: 표의 같은 행 번호를 두 행에 쓰면 읽을 때의 오류 duplicate-row-id 다(예전에는 lint 의 주의) (PR #180 남은 질문 35, 결정 225)
+check w/count_rows.goethe --world w/tally.world --json

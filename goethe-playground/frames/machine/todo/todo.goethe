@@ -1,4 +1,9 @@
-vocabulary Todo                          owner: human
+vocabulary Todo                          owner: human  grammar: 2
 
 entity Task
   state : one of Open, Done, Archived
+
+-- 기능이 받는 사건의 선언. 옛 꼴은 선언 없이 받았고 새 꼴은 모두 선언한다(결정 190). 이전 도구가 더했다.
+event Complete(task)
+event Reopen(task)
+event Archive(task)

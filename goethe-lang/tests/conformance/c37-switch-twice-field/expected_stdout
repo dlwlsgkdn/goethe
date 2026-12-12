@@ -1,0 +1,1 @@
+오류: w/twice_field.world:3: 세계 파일을 해석하지 못했습니다: counter c1: value 0, value 1 (필드 value 을(를) 이 줄에 두 번 적었습니다. 필드의 값은 한 번만 적습니다)

@@ -307,22 +307,41 @@ def apply_edits(files, names, edits, where):
 # 3.84~4.40 / 14.31~16.05 로 위 표의 3.9 행 안에 들었고, 같은 실행의 벽시계 비는 3.84~4.95 / 14.43~18.13 이었다.
 # 시간 대신 결정적인 셈은 쓰지 않았다. 3.13 에서 함수 호출 수의 비는 2.78 / 11.30, 상태 전이(Model.step) 수의 비는
 # 4.59 / 22.01 로 시간의 비(5.39 / 18.38)와 맞지 않았다. 호출 하나, 전이 하나에 드는 일이 check 와 변이의 탐색에서 다르다.
+# 2026-12-11(C-37 사, PR #180)에 틀 order 의 견본(주문 접수)을 새 꼴로 옮기자(불변식 I6~I10 따위가 더해졌다) 비가 옮겨,
+# 재는 쪽 시험이 세 판 모두에서 자주 위쪽 여유로 실패했다(3.14 에서 혼자 가장 긴 간격 / check 3.11, 질문 뽑기 / check
+# 12.69, 위쪽 1.45배). 다시 쟀다. 네이티브는 그 시험의 몸을 그대로 도는 스크립트로(재는 구간의 코드가 같다), 그 스레드의
+# CPU 시간과 check 다섯 번(앞 셋, 뒤 둘)의 중앙값으로 판마다 18번 쟀다: 혼자 6번, 4코어에 넷을 함께 8번, 둘을 함께
+# 4번(3.9.25, 3.13.18, 3.14.6). 브라우저(Pyodide 314.0.8, chromium 헤드리스)는 혼자 8번이고 check 는 [찍기] 처음 한
+# 번의 run.ms, 간격은 쪽이 진행 알림을 받은 시각으로 쟀다. 변이는 41개이고 가장 긴 간격은 여전히 변이 2번에서 난다.
+# 두 비가 함께 내려갔다(check 가 무거워진 만큼 질문 뽑기가 늘지 않았다). 2026-11-25 의 표는 가장 긴 간격 / check 가
+# 3.9 3.63~4.65, 3.13 4.07~5.59, 3.14 4.02~4.83, 브라우저 3.05~4.04, 질문 뽑기 / check 가 14.05~16.78, 16.09~19.01,
+# 15.28~17.17, 12.08~15.27 이었고, 새 값은 아래 표다. 양쪽에 1.5배가 남는 배수는 네이티브 3.9 에서 4.76~7.85,
+# 3.13 에서 4.67~8.28, 3.14 에서 5.10~7.67, 브라우저에서 4.29~6.48 이다. 세 네이티브 판 모두에 1.5배가 남는
+# 5.10~7.67 의 기하 가운데(약 6.26) 가까이로 배수를 6.25 로 내렸다. 여유는 아래쪽이 3.14 에서 1.83배, 3.9·3.13 에서
+# 1.97배 이상이고, 위쪽이 3.14 에서 1.84배, 3.9·3.13 에서 1.88배 이상이다. 브라우저에서는 아래쪽 2.18배, 위쪽
+# 1.55배다. 이번 표로는 브라우저와 세 네이티브 판 모두에 1.5배가 남는다(위의 "그런 배수는 없다"는 2026-11-25 의
+# 표에서 맞던 말이다). 시험의 문턱(FLOOR 1.5, BROWSER_FLOOR 1.0)과 재는 법은 그대로 두었다.
+# 아래 끝을 낸 것은 부푼 check 다. 넷을 함께 돌리면 CPU 시간으로 재도 check 가 부풀어(3.14 에서 혼자 3560~3931ms,
+# 넷 함께 4328·4359ms) 질문 뽑기 / check 의 아래 끝 11.52 가 났다. 브라우저의 첫 [찍기]도 뒤의 찍기보다 1.2배까지
+# 부풀어 아래 끝 9.73 을 냈다(뒤의 두 찍기의 평균으로 셈하면 2.51~2.92 / 11.30~12.30).
+# 배수 6.25 와 아래 표는 소유자가 2026-12-12 에 확정했다(goethe-lang 결정 218).
 QUESTION_WATCH = {
     "frame": "order", "sample": "place-order",
     "edits": [{"file": "world", "old": "  order o3: checkout k3, A x 2\n", "new": "  order o3: checkout k3, A x 2\n  order o4: checkout k3, A x 1\n"}],
-    "idlePerCheck": 8.75,
+    "idlePerCheck": 6.25,
 }
 
-# 위 주석의 표: 판마다 [가장 작은 값, 가장 큰 값]. 2026-11-25 에 쟀다. 브라우저의 check 는 자체 검사처럼 [찍기]
-# 한 번의 run.ms 다. selftest.json 에는 싣지 않는다. press/test_press.py 의 QuestionWatchTest 가 배수가 네이티브
+# 위 주석의 표: 판마다 [가장 작은 값, 가장 큰 값]. 2026-12-11(C-37 사)에 다시 쟀다(소유자가 2026-12-12 에 확정, 결정 218.
+# 2026-11-25 의 옛 값은 위 주석의 마지막 문단에 있다). 브라우저의 check 는 자체 검사처럼 [찍기] 한 번의 run.ms 다.
+# selftest.json 에는 싣지 않는다. press/test_press.py 의 QuestionWatchTest 가 배수가 네이티브
 # 판마다 양쪽에 1.5배, 브라우저에서 양쪽에 1배 넘는 여유를 남기는지 이 표로 본다. 변이 연산자나 견본이 바뀌어 비가
 # 달라지면 같은 시험의 잰 쪽이 먼저 실패한다. 그러면 다시 재어 이 표와 배수를 함께 고친다.
 QUESTION_WATCH_MEASURED = {
     #  판                          가장 긴 간격 / check       질문 뽑기 / check
-    "native 3.9":               {"longestPerCheck": [3.63, 4.65], "totalPerCheck": [14.05, 16.78]},
-    "native 3.13":              {"longestPerCheck": [4.07, 5.59], "totalPerCheck": [16.09, 19.01]},
-    "native 3.14":              {"longestPerCheck": [4.02, 4.83], "totalPerCheck": [15.28, 17.17]},
-    "browser Pyodide 314.0.8":  {"longestPerCheck": [3.05, 4.04], "totalPerCheck": [12.08, 15.27]},
+    "native 3.9":               {"longestPerCheck": [2.41, 3.17], "totalPerCheck": [11.78, 13.95]},
+    "native 3.13":              {"longestPerCheck": [2.55, 3.11], "totalPerCheck": [12.43, 14.31]},
+    "native 3.14":              {"longestPerCheck": [2.54, 3.40], "totalPerCheck": [11.51, 13.92]},
+    "browser Pyodide 314.0.8":  {"longestPerCheck": [2.28, 2.86], "totalPerCheck": [9.72, 12.26]},
 }
 
 
@@ -899,8 +918,9 @@ LIVE = {
 # 쪽에 넣어 브라우저에서 누르고 쳐 본다. 자리는 원고의 연습을 본떴다: 7행 지우기(연습 2), commerce.goethe 의 at least →
 # more than(연습 3), small.world 의 재고 B 의 on_hand(연습 4), 11행 짓기(설계 6.2절의 연습 12), 범위 한 줄과 예시 E2 두 줄의
 # 원문(연습 7, 8). 연습 자체가 아니다(연습의 자리와 증명은 PG-07b 이후의 lesson.json 이다).
-# 지을 행의 서식은 칸을 맞추지 않은 짧은 꼴이다(자리 줄이 판면에 들게. 검사기는 칸의 빈칸을 보지 않는다)
-ROW11 = "  | 11 | Cancelled | PaymentApproved | {when} | {next} | {emits} |"
+# 지을 행의 서식은 칸을 맞추지 않은 짧은 꼴이다(자리 줄이 판면에 들게. 검사기는 칸의 빈칸을 보지 않는다). 새 꼴(grammar: 2)의
+# 7칸 행이고, 고르는 칸은 when, next, emits 셋 그대로다. does 칸은 nothing 으로 둔다(C-37 사)
+ROW11 = "  | 11 | Cancelled | PaymentApproved | {when} | {next} | nothing | {emits} |"
 SLOT_SPECIMEN = {
     "id": "s-1",
     "file": "place_order.goethe",
@@ -908,13 +928,13 @@ SLOT_SPECIMEN = {
     "slots": [
         {"kind": "row", "row": "11"},
         {"kind": "row", "row": "7"},
-        {"id": "word-bound", "kind": "word", "file": "commerce.goethe", "find": "at least line.quantity", "old": "at least",
+        {"id": "word-bound", "kind": "word", "file": "commerce.goethe", "find": "available(stock: stock) at least line.quantity", "old": "at least",
          "choices": ["at least", "more than"]},
         {"id": "number-stock", "kind": "number", "file": "small.world", "find": "stock B: on_hand 1", "old": "1", "min": 0, "max": 3},
         {"id": "compose-row11", "kind": "compose", "after_row": "10", "label": "11행 짓기", "template": ROW11,
-         "fields": [{"name": "when", "choices": ["always"]},
+         "fields": [{"name": "when", "choices": ["any"]},
                     {"name": "next", "choices": ["Draft", "AwaitingPayment", "Paid", "Cancelled"]},
-                    {"name": "emits", "choices": ["nothing", "RefundRequested"]}], "raw": True},
+                    {"name": "emits", "choices": ["nothing", "RefundRequested()"]}], "raw": True},
         {"id": "text-world", "kind": "text", "file": "small.world", "find": "  stock A: on_hand 3", "count": 1, "multiline": False},
         {"id": "text-e2", "kind": "text", "file": "place_order.goethe", "find": "  E2  trace:", "count": 2, "multiline": True},
     ],
@@ -930,10 +950,11 @@ SLOT_SPECIMEN = {
         {"id": "number-0", "title": "재고 B 를 0개로 줄인 판", "slots": {"number-stock": {"value": 0}},
          "expect": {"all": [{"run": 0, "path": "exit", "eq": 1}, has_code("example-conflict")]}},
         {"id": "compose-twice", "title": "11행을 그대로 두고 11행을 하나 더 지은 판",
-         "slots": {"compose-row11": {"fields": {"when": "always", "next": "Cancelled", "emits": "RefundRequested"}}},
-         "expect": {"all": [{"run": 0, "path": "exit", "eq": 1}, has_code("duplicate-row-id")]}},
+         "slots": {"compose-row11": {"fields": {"when": "any", "next": "Cancelled", "emits": "RefundRequested()"}}},
+         # 겹친 행 번호는 goethe-lang 1단계의 사(PR #180 남은 질문 35, 결정 225)부터 읽을 때의 오류다(예전에는 주의, 종료 코드 1)
+         "unread": True, "expect": {"all": [{"run": 0, "path": "exit", "eq": 2}, has_code("duplicate-row-id", "result.errors")]}},
         {"id": "compose", "title": "11행을 지우고 서식으로 다시 지은 판",
-         "slots": {"row11": {"deleted": True}, "compose-row11": {"fields": {"when": "always", "next": "Cancelled", "emits": "RefundRequested"}}},
+         "slots": {"row11": {"deleted": True}, "compose-row11": {"fields": {"when": "any", "next": "Cancelled", "emits": "RefundRequested()"}}},
          "expect": {"all": [{"run": 0, "path": "exit", "eq": 0}, {"run": 0, "path": "result.summary.result", "eq": "pass"}]}},
         {"id": "compose-raw", "title": "11행을 지우고 끝말을 틀리게 쓴 원문 한 줄로 지은 판",
          "slots": {"row11": {"deleted": True}, "compose-row11": {"raw": "  | 11 | Cancelled | PaymentApproved | ignore |"}},
@@ -942,7 +963,7 @@ SLOT_SPECIMEN = {
          "unread": True, "expect": {"all": [{"run": 0, "path": "exit", "eq": 2}, has_code("world-syntax", "result.errors")]}},
         {"id": "text-e2", "title": "예시 E2 의 기대를 바꿔 쓴 판",
          "slots": {"text-e2": {"text": "  E2  trace: Submit(o1), PaymentTimeout(o1), PaymentApproved(o1)\n"
-                                         "      expect: count of RefundRequested(o1) equals 2"}},
+                                         "      expect: (count of RefundRequested(o1)) equals 2"}},
          "expect": {"all": [{"run": 0, "path": "exit", "eq": 1}, has_code("example-conflict")]}},
     ],
 }
@@ -1600,9 +1621,9 @@ def qa_html(entry, where, briefs, dialogues=None, legend=None):
 MARGIN_SPECIMEN = {
     "file": "place_order.goethe",
     "row": "2",
-    "guard": ("not all_lines_fit(order)",
-              "count of RefundRequested(order) at least 4 and count of PaymentRequested(order) at least 5 and "
-              "count of RefundRequested(order) at most 9"),
+    "guard": ("not all_lines_fit(order: order)",
+              "((count of RefundRequested(order)) at least 4) and ((count of PaymentRequested(order)) at least 5) and "
+              "((count of RefundRequested(order)) at most 9)"),
 }
 
 
@@ -2003,8 +2024,9 @@ def with_asks(fragment, feat, tid, asks, head, where):
             j = fragment.find("</thead>", i) if i >= 0 else -1
             if j < 0 or fragment.count('<table class="lc') != 1:
                 raise BuildError(f"{where}: 조판에서 lifecycle 의 표를 하나 찾지 못했습니다.")
+            span = fragment[i:j].count('<th scope="col"') - 1   # # 칸 뒤의 칸 수(새 꼴의 7칸 표는 does 칸까지 5)
             j += len("</thead>")
-            fragment = fragment[:j] + f'<tbody class="ask"><tr><td></td><td colspan="4" lang="ko">{ask}</td></tr></tbody>' + fragment[j:]
+            fragment = fragment[:j] + f'<tbody class="ask"><tr><td></td><td colspan="{span}" lang="ko">{ask}</td></tr></tbody>' + fragment[j:]
             continue
         mark = f'<p class="sh" id="{tid}-h-{sec}"'
         i = fragment.find(mark)

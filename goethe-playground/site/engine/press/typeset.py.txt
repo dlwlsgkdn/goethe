@@ -10,7 +10,8 @@
 만드는 것 (3단계):
   lifecycle_table   lifecycle 절을 상태별로 묶은 괘선 표. in 칸을 묶음 머리로 올리고, # 을 왼쪽 여백에
                     내어 걸고, on 과 emits 는 쉼표 뒤에서 줄을 바꾼다. 행 아래에 그 행에 걸린 결과를 편다.
-                    빈칸(empty-cell)은 그 상태 묶음 끝의 점선 빈 행이다
+                    빈칸(empty-cell)은 그 상태 묶음 끝의 점선 빈 행이다. 새 꼴(grammar: 2)의 7칸 표는 next 와
+                    emits 사이에 does 칸을 두고, does 는 세미콜론 뒤에서 줄을 바꾼다(C-37 사)
   verdict_line      판정 줄: 결과와 라벨별 개수("결과: 실패 · 오류 3 · 충돌 1"). 개수는 교정지의 그 줄로 잇는다
   outside_line      "이 도판 밖": 도판이 보이지 않는 절에 걸린 결과의 절 이름과 문장 번호
   proof_sheet       교정지. 줄마다 블록으로 싸고 textContent 는 text 와 같다. base 를 주면 줄 단위로 견줘
@@ -71,6 +72,10 @@ def row_cells(row):
     """파서가 읽은 행 하나의 칸. {"on": [조각], "when": 글, "next": 글, "emits": [조각]} 이거나,
     네 칸짜리 행이면 {"on": [조각], "end": 글} 이다. 조각은 쉼표 뒤에서 나눈 것이고 쉼표는 앞 조각에 남는다.
 
+    새 꼴(grammar: 2)의 7칸 행(파서가 form 2 를 단 행)은 does 칸도 있다: {"on", "when", "next", "does": [조각],
+    "emits": [조각]}. does 의 조각은 파서가 세미콜론에서 가른 갱신(does 의 text)이고 세미콜론은 앞 조각에 남는다. emits 의
+    조각은 파서가 괄호 밖의 쉼표에서 가른 내보냄(sends 의 text)이다. 비었으면 원문대로 nothing 이다.
+
     낱말은 원문의 칸과 같아야 한다. 빌드가 원문의 칸과 견주고(press/build.py 의 check_words), 다르면 멈춘다.
     """
     on = commas(row["on"])
@@ -81,26 +86,39 @@ def row_cells(row):
         return {"on": on, "end": "impossible since " + ", ".join(row["since"])}
     if kind == "handled":
         return {"on": on, "end": "handled by " + str(row["handler"])}
+    if row.get("form") == 2:
+        does = [u["text"] for u in row.get("does") or []] or ["nothing"]
+        emits = [s["text"] for s in row.get("sends") or []] or ["nothing"]
+        return {"on": on, "when": row["guard_text"], "next": row["next"], "does": commas(does, ";"), "emits": commas(emits)}
     emits = [name + (" per line" if per_line else "") for name, per_line in row["emits"]] or ["nothing"]
     return {"on": on, "when": row["guard_text"], "next": row["next"], "emits": commas(emits)}
 
 
-def commas(items):
-    return [t + ("," if k < len(items) - 1 else "") for k, t in enumerate(items)]
+def commas(items, mark=","):
+    return [t + (mark if k < len(items) - 1 else "") for k, t in enumerate(items)]
 
 
 def cell_words(cells):
-    """칸의 낱말을 원문의 칸 차례(on, when, next, emits 또는 on, 끝말)로 늘어놓는다. 빌드의 대조가 쓴다."""
+    """칸의 낱말을 원문의 칸 차례(on, when, next, [does,] emits 또는 on, 끝말)로 늘어놓는다. 빌드의 대조가 쓴다."""
     if "end" in cells:
         return [" ".join(cells["on"]), cells["end"]]
-    return [" ".join(cells["on"]), cells["when"], cells["next"], " ".join(cells["emits"])]
+    does = [" ".join(cells["does"])] if "does" in cells else []
+    return [" ".join(cells["on"]), cells["when"], cells["next"]] + does + [" ".join(cells["emits"])]
 
 
-def column_px(rows):
-    """on, when, next, emits 의 열 폭(px). 빌드가 센 글자 수로 고정한다(설계 3.3절, table-layout: fixed).
+def has_does(rows, feat=None):
+    """표에 does 칸을 두는가. 새 꼴(grammar: 2)의 표이거나 7칸 행이 하나라도 있으면 둔다. 한 표에 6칸 행과 7칸 행은
+    섞이지 않는다(검사기가 막는다). 네 칸짜리 행만 있는 새 꼴의 표는 feat 의 grammar 로 안다."""
+    return getattr(feat, "grammar", None) == 2 or any(r.get("form") == 2 for r in rows)
 
-    네 칸짜리 행의 끝말은 when~emits 세 칸을 합친 자리에 들어야 한다. 모자라면 emits 를 넓힌다."""
-    cols = {"on": 1, "when": 1, "next": 1, "emits": 1}
+
+def column_px(rows, does=None):
+    """on, when, next, [does,] emits 의 열 폭(px). 빌드가 센 글자 수로 고정한다(설계 3.3절, table-layout: fixed).
+
+    does 는 does 칸을 두는지다(주지 않으면 has_does 로 정한다). 네 칸짜리 행의 끝말은 when~emits 칸을 합친 자리에
+    들어야 한다. 모자라면 emits 를 넓힌다."""
+    does = has_does(rows) if does is None else does
+    cols = {"on": 1, "when": 1, "next": 1, "does": 1, "emits": 1} if does else {"on": 1, "when": 1, "next": 1, "emits": 1}
     ends = [1]
     for r in rows:
         c = row_cells(r)
@@ -110,9 +128,11 @@ def column_px(rows):
             continue
         cols["when"] = max(cols["when"], width(c["when"]))
         cols["next"] = max(cols["next"], width(str(c["next"])))
+        if does:
+            cols["does"] = max([cols["does"]] + [width(t) for t in c.get("does", [])])
         cols["emits"] = max([cols["emits"]] + [width(t) for t in c["emits"]])
     px = {k: v * MONO_PX + (CELL_GAP_PX if k != "emits" else 0) for k, v in cols.items()}
-    need = max(ends) * MONO_PX - (px["when"] + px["next"] + px["emits"])
+    need = max(ends) * MONO_PX - sum(v for k, v in px.items() if k != "on")
     if need > 0:
         px["emits"] += need
     return px
@@ -346,13 +366,14 @@ def note_html(d, fig, where):
     return out
 
 
-def notes_row(ds, fig, where, lead=""):
+def notes_row(ds, fig, where, lead="", span=4):
     """행 아래의 결과를 담는 행. 검사기의 문장은 한국어이므로 lang="ko" 다(표는 lang="en").
 
-    lead 는 그 행의 방주 라벨이다. 판면보다 넓은 표는 라벨을 방주 단 대신 행 아래로 내리므로(설계 3.3절) 그때만 준다."""
+    lead 는 그 행의 방주 라벨이다. 판면보다 넓은 표는 라벨을 방주 단 대신 행 아래로 내리므로(설계 3.3절) 그때만 준다.
+    span 은 # 칸 뒤의 칸 수다(does 칸이 있는 표는 5)."""
     if not ds and not lead:
         return ""
-    return ('<tr class="res"><td></td><td colspan="4" lang="ko">' + lead
+    return (f'<tr class="res"><td></td><td colspan="{span}" lang="ko">' + lead
             + "".join(note_html(d, fig, where) for d in ds) + "</td></tr>")
 
 
@@ -423,12 +444,13 @@ def margin_html(marks, href, ev=None):
 
 
 def calls_in(obj):
-    """파서가 읽은 식(튜플의 나무)이나 진술의 사전에서 정의를 부르는 이름들. 처음 나온 차례이고 겹치지 않는다."""
+    """파서가 읽은 식(튜플의 나무)이나 진술의 사전에서 정의를 부르는 이름들. 처음 나온 차례이고 겹치지 않는다.
+    부름은 옛 꼴의 ("call", 이름, [식…]) 이거나 새 꼴(grammar: 2)의 ("call", 이름, [식…], [인자 이름…]) 이다(C-37 사)."""
     out = []
 
     def walk(x):
         if isinstance(x, tuple):
-            if len(x) == 3 and x[0] == "call" and isinstance(x[1], str):
+            if len(x) in (3, 4) and x[0] == "call" and isinstance(x[1], str):
                 if x[1] not in out:
                     out.append(x[1])
             for y in x:
@@ -493,13 +515,13 @@ def gloss_inner(name, glossary):
     return head + body
 
 
-def glosses_html(names, glossary, fig, place, row=False):
-    """행이나 문장 아래의 풀이들. 표의 행이면 표의 행(tr)으로 짓는다."""
+def glosses_html(names, glossary, fig, place, row=False, span=4):
+    """행이나 문장 아래의 풀이들. 표의 행이면 표의 행(tr)으로 짓는다. span 은 그때 # 칸 뒤의 칸 수다."""
     out = []
     for n in names:
         gid = gloss_id(fig, place, n)
         if row:
-            out.append(f'<tr class="gloss" id="{esc(gid)}"><td></td><td colspan="4" lang="ko">{gloss_inner(n, glossary)}</td></tr>')
+            out.append(f'<tr class="gloss" id="{esc(gid)}"><td></td><td colspan="{span}" lang="ko">{gloss_inner(n, glossary)}</td></tr>')
         else:
             out.append(f'<div class="gloss" id="{esc(gid)}" lang="ko">{gloss_inner(n, glossary)}</div>')
     return "".join(out)
@@ -524,7 +546,9 @@ def lifecycle_table(feat, result, text, fig, glossary=None):
     by_row, by_cell, head, _away, _st = located(result, "lifecycle")
     order = result_order(result)
     marks = row_marks(by_row, order)
-    px = column_px(rows)
+    does = has_does(rows, feat)       # 새 꼴의 7칸 표는 next 와 emits 사이에 does 칸을 둔다
+    px = column_px(rows, does)
+    span = len(px)                    # # 칸 뒤의 칸 수(묶음 머리, 행 아래의 결과와 풀이가 차지한다)
     hang = 4 * MONO_PX + CELL_GAP_PX
     total = hang + sum(px.values())
     subject = ".".join(feat.subject) if getattr(feat, "subject", None) else ""
@@ -537,14 +561,13 @@ def lifecycle_table(feat, result, text, fig, glossary=None):
     out = [f'<table class="lc{wide}" lang="en" translate="no" style="width:{total}px;--tw:{total - hang}px">',
            f'<caption>{cap}</caption>',
            f'<colgroup><col style="width:{hang}px">' + "".join(f'<col style="width:{px[k]}px">' for k in px) + "</colgroup>",
-           '<thead><tr><th scope="col" class="no">#</th><th scope="col">on</th><th scope="col">when</th>'
-           '<th scope="col">next</th><th scope="col">emits</th></tr></thead>']
+           '<thead><tr><th scope="col" class="no">#</th>' + "".join(f'<th scope="col">{k}</th>' for k in px) + '</tr></thead>']
     if head:
-        out.append('<tbody class="sec">' + notes_row(head, fig, where) + "</tbody>")
+        out.append('<tbody class="sec">' + notes_row(head, fig, where, span=span) + "</tbody>")
     seen_cells = set()
     for state, rs in groups(rows):
         out.append(f'<tbody data-in="{esc(state)}"><tr class="grp"><td></td>'
-                   f'<th scope="rowgroup" colspan="4">{esc(state)}</th></tr>')
+                   f'<th scope="rowgroup" colspan="{span}">{esc(state)}</th></tr>')
         for r in rs:
             c = row_cells(r)
             on = "<br>".join(esc(t) for t in c["on"])
@@ -556,27 +579,28 @@ def lifecycle_table(feat, result, text, fig, glossary=None):
             lead, mn = (mn, "") if wide else ("", mn)   # 넓은 표는 라벨을 행 아래로 내린다(설계 3.3절)
             names = glossed(r.get("guard"), glossary) if "end" not in c else []
             if "end" in c:
-                cells = f'<td>{on}</td><td colspan="3" class="end">{esc(c["end"])}{mn}</td>'
+                cells = f'<td>{on}</td><td colspan="{span - 1}" class="end">{esc(c["end"])}{mn}</td>'
             else:
                 cells = (f'<td>{on}</td><td>{link_names(c["when"], names, fig, "r" + str(r["id"]))}</td><td>{esc(c["next"])}</td>'
-                         f'<td>{"<br>".join(esc(t) for t in c["emits"])}{mn}</td>')
+                         + (f'<td>{"<br>".join(esc(t) for t in c.get("does", []))}</td>' if does else "")
+                         + f'<td>{"<br>".join(esc(t) for t in c["emits"])}{mn}</td>')
             out.append(f'<tr {attrs}><th scope="row" class="no">{esc(r["id"])}</th>{cells}</tr>')
-            out.append(notes_row(by_row.get(str(r["id"]), []), fig, where, lead))
-            out.append(glosses_html(names, glossary, fig, "r" + str(r["id"]), row=True))
+            out.append(notes_row(by_row.get(str(r["id"]), []), fig, where, lead, span))
+            out.append(glosses_html(names, glossary, fig, "r" + str(r["id"]), row=True, span=span))
         # 빈칸은 그 상태 묶음 끝의 점선 빈 행이다. 어디가 빠졌는지는 원문이 말하지 않으므로 묶음 끝에 둔다
         for (st, ev), ds in by_cell.items():
             if st in [s.strip() for s in state.split(",")] and (st, ev) not in seen_cells:
                 seen_cells.add((st, ev))
-                out.append(empty_row(st, ev, ds, fig, where, bool(wide), order))
+                out.append(empty_row(st, ev, ds, fig, where, bool(wide), order, span))
         out.append("</tbody>")
     # 행이 하나도 없는 상태의 빈칸은 표 끝에 그 상태의 묶음 하나를 두고 모은다
     rest = {}
     for (st, ev), ds in by_cell.items():
         if (st, ev) not in seen_cells:
-            rest.setdefault(st, []).append(empty_row(st, ev, ds, fig, where, bool(wide), order))
+            rest.setdefault(st, []).append(empty_row(st, ev, ds, fig, where, bool(wide), order, span))
     for st, empties in rest.items():
         out.append(f'<tbody data-in="{esc(st)}"><tr class="grp"><td></td>'
-                   f'<th scope="rowgroup" colspan="4">{esc(st)}</th></tr>' + "".join(empties) + "</tbody>")
+                   f'<th scope="rowgroup" colspan="{span}">{esc(st)}</th></tr>' + "".join(empties) + "</tbody>")
     out.append("</table>")
     return "".join(out)
 
@@ -585,14 +609,14 @@ def cell_id(fig, state, event):
     return f"{fig}-c-{re.sub(r'[^A-Za-z0-9_-]+', '-', state)}-{re.sub(r'[^A-Za-z0-9_-]+', '-', event)}"
 
 
-def empty_row(state, event, ds, fig, where, wide=False, order=None):
+def empty_row(state, event, ds, fig, where, wide=False, order=None, span=4):
     """빈칸의 점선 빈 행(설계 3.4절 2). 사건 칸에 그 사건을 적고 나머지 칸은 비운다. 방주에 그 빈칸의 라벨을 둔다
-    (넓은 표면 행 아래로 내린다)."""
+    (넓은 표면 행 아래로 내린다). span 은 # 칸 뒤의 칸 수다(does 칸이 있는 표는 5)."""
     cid = cell_id(fig, state, event)
     mn = margin_html(diag_marks(ds, order), cid)
     lead, mn = (mn, "") if wide else ("", mn)
     return (f'<tr class="empty" id="{esc(cid)}" data-cell="{esc(state)} {esc(event)}"><th scope="row" class="no"></th>'
-            f'<td>{esc(event)}</td><td></td><td></td><td>{mn}</td></tr>' + notes_row(ds, fig, where, lead))
+            f'<td>{esc(event)}</td>' + "<td></td>" * (span - 2) + f'<td>{mn}</td></tr>' + notes_row(ds, fig, where, lead, span))
 
 
 # ───────────────────────── 격자 (4단계 PG-06c) ─────────────────────────
@@ -1248,9 +1272,13 @@ def audit_column_html(fig, heads, stages, text):
     return "".join(out)
 
 
+TRUST_HEADS = ("신뢰 목록", "이 단위가 기대는 것")   # 감사 보고의 그 묶음의 머리줄. C-37 의 검사기는 뒤의 것이다(제안 문서 9절)
+
+
 def trust_html(lines, fig):
-    """신뢰 목록: 교정지의 '신뢰 목록' 머리줄과 그 아래 줄들을 글자 그대로 목록으로 싣는다(진술 끝의 후기, 본문 크기)."""
-    k = find_line(lines, lambda ln: ln == "신뢰 목록")
+    """신뢰 목록: 교정지의 '신뢰 목록'(C-37 의 검사기에서는 '이 단위가 기대는 것') 머리줄과 그 아래 줄들을 글자 그대로 목록으로
+    싣는다(진술 끝의 후기, 본문 크기)."""
+    k = find_line(lines, lambda ln: ln in TRUST_HEADS)
     if k is None:
         return ""
     items = []

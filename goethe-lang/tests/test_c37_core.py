@@ -10,6 +10,7 @@
 이 단위는 옛 문법을 그대로 읽으므로 기존 파일의 판정과 적합성 사례의 기대 출력은 하나도 바뀌지 않는다.
 그것은 적합성 묶음(python3 -m tests.conformance)이 출력째로 지키고, 여기서는 펼친 꼴 자체와, 판정이 표면의
 행이 아니라 펼친 꼴을 읽는다는 것을 본다.
+C-37 사(1단계의 전환)부터 prototype 의 파일은 새 꼴(grammar: 2)이다. 아래의 기대 값은 새 꼴을 펼친 것이다.
 """
 import copy
 import os
@@ -71,22 +72,27 @@ class PlaceOrderExpansion(unittest.TestCase):
         self.assertEqual(t.cond.states, ("Draft",))
         self.assertEqual(t.cond.events, ("Submit",))
         self.assertIs(t.cond.guard, self.feat.rows[0]["guard"])   # 식은 표면의 것을 그대로 가리킨다(자리를 붙이려고)
-        self.assertEqual(t.cond.guard_text, "all_lines_fit(order)")
+        self.assertEqual(t.cond.guard_text, "all_lines_fit(order: order)")
         six = self.entry("6")
         self.assertEqual(six.cond.states, ("AwaitingPayment",))
         self.assertEqual(six.cond.events, ("PaymentDeclined", "PaymentTimeout", "Cancel"))
-        self.assertIsNone(six.cond.guard)
-        self.assertEqual(six.cond.guard_text, "always")
+        # 6행의 when 은 예약을 푸는 근거다(결정 169, C-37 사에서 더함)
+        self.assertIs(six.cond.guard, self.feat.rows[5]["guard"])
+        self.assertEqual(six.cond.guard_text, "all_lines_reserved(order: order)")
+        five = self.entry("5")     # 조건이 없는 행(when 칸의 any)은 식이 없다
+        self.assertEqual((five.cond.states, five.cond.events), (("AwaitingPayment",), ("PaymentApproved",)))
+        self.assertIsNone(five.cond.guard)
+        self.assertEqual(five.cond.guard_text, "any")
 
     def test_emits_list_binds_every_name(self):
         # 이름의 묶음(결정 113)이 풀린 채로 들어온다. 내보내는 사건의 엔티티 인자도 채워져 있다
         t = self.entry("1")
         self.assertEqual([e.event for e in t.emits], ["StockReserved", "PaymentRequested"])
         reserved, requested = t.emits
-        self.assertEqual(reserved.foreach, ("line", "lines"))
-        self.assertEqual(reserved.args, (("order", ("var", "order")), ("line", core.EACH)))
-        self.assertEqual(reserved.values, (("sku", ("field", ("var", "line"), "sku")),
-                                           ("quantity", ("field", ("var", "line"), "quantity"))))
+        # 새 꼴의 내보냄 목록은 for every line in order.lines: StockReserved(line: line) 이다. 줄은 값 하나로 실린다
+        self.assertEqual(reserved.foreach, ("line", ("pathcoll", ("field", ("var", "order"), "lines"))))
+        self.assertEqual(reserved.args, (("order", ("var", "order")), ("line", ("var", "line"))))
+        self.assertEqual(reserved.values, ())
         self.assertIsNone(requested.foreach)
         self.assertEqual(requested.args, ())     # 어휘에 선언이 없는 사건은 이름 붙은 인자가 없다(지금 문법)
         self.assertEqual(requested.values, ())
@@ -135,7 +141,7 @@ class PlaceOrderExpansion(unittest.TestCase):
 
 
 class OldGrammarExpansion(unittest.TestCase):
-    """옛 문법의 남은 꼴들."""
+    """옛 문법에서 이어 온 꼴들. C-37 사부터 새 꼴로 적는다."""
 
     def setUp(self):
         self.dir = tempfile.mkdtemp(prefix="goethe-c37-")
@@ -151,17 +157,27 @@ class OldGrammarExpansion(unittest.TestCase):
             fh.write(text.replace(old, new, 1))
 
     def test_per_line_without_list_field_fails_only_when_the_row_runs(self):
-        # 목록 필드가 없는 대상에 per line 을 쓰면 그 행이 실행될 때 오류다(지금과 같다). 펼칠 때는 멈추지 않는다
+        # 목록 필드가 없는 대상의 줄을 돌면(옛 꼴의 per line, 새 꼴의 for every line in order.lines) 그 행이 실행될 때
+        # 오류다(지금과 같다). 펼칠 때는 멈추지 않고, 목록을 읽지 않는 행은 그대로 돈다
         vocab, feat, world = load("place_order.goethe", self.dir)
         lines = vocab.entities["Order"]
         lines.fields = [f for f in lines.fields if f[0] != "lines"]
         c = core.expand(feat, vocab)
-        self.assertEqual(c.transitions[0].emits[0].foreach, ("line", None))
+        self.assertEqual(c.transitions[0].emits[0].foreach,
+                         ("line", ("pathcoll", ("field", ("var", "order"), "lines"))))
+        m = Model(vocab, feat, world)
+        st = m.initial()
+        self.assertEqual(safe_step(m, st, "Cancel", "o1").row, "3")
+        with self.assertRaises(syntax.GoetheError):
+            safe_step(m, st, "Submit", "o1")
 
     def test_expansion_does_not_stop_on_names_closure_reports(self):
-        # 어휘에 없는 상태나 받지 않는 사건은 닫힘 검사가 보고한다. 펼치는 단계는 그대로 펼친다
-        self.edit("place_order.goethe", "| 3  | Draft           | Cancel ", "| 3  | Drafted         | Cancel ")
+        # 어휘에 없는 상태나 받지 않는 사건은 닫힘 검사가 보고한다. 펼치는 단계는 그대로 펼친다. 새 꼴의 in 칸의 모르는
+        # 상태는 1단계의 사부터 읽을 때의 오류라(PR #180 남은 질문 31, 결정 224) 읽은 뒤의 행을 고쳐 본다
         vocab, feat, world = load("place_order.goethe", self.dir)
+        row = next(r for r in feat.rows if r["id"] == "3")
+        self.assertEqual(row["in"], ["Draft"])
+        row["in"] = ["Drafted"]
         c = core.expand(feat, vocab)
         self.assertIn(("Drafted", "Cancel"), c.cells)
         codes = [p["code"] for p in closure(feat, vocab)]
@@ -301,10 +317,11 @@ class SimultaneousUpdates(unittest.TestCase):
     def test_effect_amount_reads_the_value_before_the_event(self):
         # o1 의 두 줄(A x 2, B x 1)마다의 효과가 재고 A 의 예약 수를 읽는다. 앞 줄의 효과가 A 에 더한 값이 아니라
         # 사건 전의 값(0)을 읽으므로 B 는 1 + 0 이다(차례대로 고친 값을 읽는다면 1 + 2 = 3 이었을 것이다)
+        # (C-37 사: 정의는 이름 붙은 인자로 부르고, 지운 orders_of 대신 line_fits 앞에 정의를 넣는다)
         self.edit("commerce.goethe", "effect: stock of line.sku reserved increases by line.quantity",
-                  "effect: stock of line.sku reserved increases by line.quantity + reserved_of(stock of A)")
-        self.edit("commerce.goethe", "define orders_of(checkout)",
-                  "define reserved_of(stock) : Count\n  is stock.reserved\n\ndefine orders_of(checkout)")
+                  "effect: stock of line.sku reserved increases by line.quantity + reserved_of(stock: stock of A)")
+        self.edit("commerce.goethe", "define line_fits(stock, line)",
+                  "define reserved_of(stock) : Count\n  is stock.reserved\n\ndefine line_fits(stock, line)")
         vocab, feat, world = load("place_order.goethe", self.dir)
         m = Model(vocab, feat, world)
         r = safe_step(m, m.initial(), "Submit", "o1")

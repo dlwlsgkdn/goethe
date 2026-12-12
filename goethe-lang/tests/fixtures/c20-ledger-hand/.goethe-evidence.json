@@ -1,6 +1,6 @@
 {
   "PlaceOrder": {
-    "spec_hash": "f34052ace40b",
+    "spec_hash": "96a5fcef008f",
     "items": {
       "lifecycle": {
         "checked": "checked up to small",
@@ -25,6 +25,21 @@
       "I5": {
         "checked": "checked up to small",
         "tested": "tested 99999999 cases, order_service.py@8d35ea2a6a23"
+      },
+      "I6": {
+        "checked": "checked up to small"
+      },
+      "I7": {
+        "checked": "checked up to small"
+      },
+      "I8": {
+        "checked": "checked up to small"
+      },
+      "I9": {
+        "checked": "checked up to small"
+      },
+      "I10": {
+        "checked": "checked up to small"
       },
       "L1": {
         "checked": "checked up to small",

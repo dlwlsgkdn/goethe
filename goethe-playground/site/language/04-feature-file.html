@@ -28,10 +28,10 @@
 <p>기능 파일은 기능 하나가 어떻게 움직여야 하는지 적습니다. 1장에서 한 번 채워 보았으니, 이 장에서는 그 뼈대를 차근차근 봅니다. 기능 파일은 머리 두 줄, 절 아홉, 그리고 절 안의 문장으로 이루어집니다. 절마다의 내용은 5장부터 한 장씩 다룹니다.</p>
 <h2 id="s1"><span class="no">1.</span> 머리 두 줄</h2>
 <p>기능 파일의 첫 줄은 기능의 이름과 그 기능이 쓰는 어휘입니다.</p>
-<div class="scroll"><pre class="code" lang="en" translate="no"><code>feature ShareBasket                              uses Pantry
+<div class="scroll"><pre class="code" lang="en" translate="no"><code>feature ShareBasket                              uses Pantry  grammar: 2
 </code></pre></div>
 <p class="verdict">검사: 통과합니다(종료 코드 0).</p>
-<p>검사기는 이 줄의 <code lang="en" translate="no">uses Pantry</code>를 보고 같은 폴더에서 첫 줄이 <code lang="en" translate="no">vocabulary Pantry</code>인 파일을 찾습니다. 그래서 이 줄은 파일의 맨 첫 줄이어야 합니다. 앞에 빈 줄이나 주석이 있어도, <code lang="en" translate="no">uses</code>가 빠져도 읽지 못합니다.</p>
+<p>끝의 <code lang="en" translate="no">grammar: 2</code>는 꼴의 표지입니다(1장). 검사기는 이 줄의 <code lang="en" translate="no">uses Pantry</code>를 보고 같은 폴더에서 첫 줄이 <code lang="en" translate="no">vocabulary Pantry</code>인 파일을 찾습니다. 그래서 이 줄은 파일의 맨 첫 줄이어야 합니다. 앞에 빈 줄이나 주석이 있어도, <code lang="en" translate="no">uses</code>가 빠져도 읽지 못합니다.</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>feature ShareBasket
 </code></pre></div>
 <p class="verdict">검사: 읽지 못합니다(종료 코드 2). <code translate="no">기능 파일의 첫 줄을 해석하지 못했습니다. 'feature &lt;이름&gt; uses &lt;어휘&gt;' 꼴이어야 합니다: 'feature ShareBasket'</code></p>
@@ -73,13 +73,13 @@
       the notification service of the pantry
 </code></pre></div>
 <p class="verdict">검사: 읽지 못합니다(종료 코드 2). <code translate="no">문장 번호 없이 시작한 줄: o1  how people hear of PickupNotice (text message, phone call, a note at the desk):</code></p>
-<p>같은 번호를 두 문장에 쓰면 검사기는 읽기는 하지만 <code translate="no">주의</code>를 냅니다.</p>
+<p>같은 번호를 두 문장에 쓰면 검사기가 읽지 못합니다.</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>outside
   O1  how people hear of PickupNotice (text message, phone call, a note at the desk):
       the notification service of the pantry
   O1  storage layout of baskets: free
 </code></pre></div>
-<p class="verdict">검사: 통과합니다(종료 코드 0). <code translate="no">문장 번호 O1 이(가) 여러 문장에 쓰였습니다</code></p>
+<p class="verdict">검사: 읽지 못합니다(종료 코드 2). <code translate="no">문장 번호 O1 이(가) 여러 문장에 쓰였습니다. 문장 번호는 기능 안에서 한 번만 씁니다</code></p>
 <p>번호의 글자는 절을 따릅니다. 가정은 <code lang="en" translate="no">A</code>, 타이머는 <code lang="en" translate="no">T</code>, 불변식은 <code lang="en" translate="no">I</code>, 기한은 <code lang="en" translate="no">L</code>, 위임은 <code lang="en" translate="no">D</code>, 관할 밖은 <code lang="en" translate="no">O</code>, 예시는 <code lang="en" translate="no">E</code>입니다(<code lang="en" translate="no">goethe-lang/docs/guide-ai.md</code> 4절). 검사기는 문장 번호가 대문자 하나와 숫자이기만 하면 받고, 타이머의 번호는 낱말이면 무엇이든 받으므로(부록 라), 글자는 직접 맞춰 주십시오.</p>
 <h2 id="s4"><span class="no">4.</span> 부속 절</h2>
 <p>문장 아래에 이어 쓴 줄이 정해진 낱말로 시작하면, 그 줄은 문장의 글이 아니라 문장에 딸린 부속 절입니다. 부속 절은 다섯입니다.</p>
@@ -95,7 +95,7 @@
 <p class="verdict">검사: 통과합니다(종료 코드 0). <code translate="no">-- 앞에 빈칸이 없어 낱말 중간부터 주석으로 잘렸습니다</code></p>
 <h2 id="s6"><span class="no">6.</span> 이 장의 기능 파일</h2>
 <p>1장의 기능 파일에 O1을 넣은 것입니다.</p>
-<div class="scroll"><pre class="code" lang="en" translate="no"><code>feature ShareBasket                              uses Pantry
+<div class="scroll"><pre class="code" lang="en" translate="no"><code>feature ShareBasket                              uses Pantry  grammar: 2
 unapproved
 
 assumes
@@ -107,8 +107,8 @@ observes
   state    : Basket.state
 
 lifecycle Basket.state                    resting: Draft, Ready
-  | # | in    | on     | when   | next  | emits        |
-  | 1 | Draft | Submit | always | Ready | PickupNotice |
+  | # | in    | on     | when | next  | does    | emits          |
+  | 1 | Draft | Submit | any  | Ready | nothing | PickupNotice() |
   | 2 | Ready | Submit | ignored |
   requires checked
 
@@ -140,7 +140,7 @@ outside
 </ul>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="03-world.html"><span class="dir">앞 쪽</span> 3장. 범위</a><a class="next" rel="next" href="05-lifecycle.html"><span class="dir">다음 쪽</span> 5장. 생애 주기 표</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/04-feature-file.md</code> 1–202행 (파일의 sha256 <code lang="en" translate="no">01fa9772a46a</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/04-feature-file.md</code> 1–202행 (파일의 sha256 <code lang="en" translate="no">0b61be79ea0c</code>)</p>
 </footer>
 </article>
 </main>

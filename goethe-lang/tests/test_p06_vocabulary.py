@@ -5,11 +5,14 @@
   python3 -m unittest tests.test_p06_vocabulary
 
 지키는 것은 둘이다.
-  1. 넓힌 어휘와 범위가 읽힌다. 엔티티 다섯(Stock, Line, Cart, Checkout, Order)과 정의 일곱이 있고
+  1. 넓힌 어휘와 범위가 읽힌다. 엔티티 다섯(Stock, Line, Cart, Checkout, Order)과 정의 여덟이 있고
      (그 뒤에 더한 환불의 Refund 까지 여섯이다. P-06, 결정 64),
      범위의 장바구니, 주문서, 주문이 서로를 가리킨다.
-  2. 기존 기능 place_order.goethe 가 한 글자도 바뀌지 않고 이전과 같은 결과로 통과한다.
+     C-37 사(grammar 2)에서 정의의 인자는 엔티티의 이름(order)이 되었고, 아무도 부르지 않던 orders_of 는 지웠고,
+     결제를 기다리는 주문의 취소가 기대는 line_reserved, all_lines_reserved 를 더했다(결정 169).
+  2. 기존 기능 place_order.goethe 가 이전과 같은 결과로 통과한다.
      check, test 의 출력은 C-01 의 시연 사례(c01-demo-*)의 기대 출력과 글자까지 같다.
+     C-37 사에서 기능을 새 꼴로 옮기며 목록 필드의 제약을 불변식 I6~I10 으로 옮겼다(그래서 불변식이 열이다).
 """
 import os
 import shutil
@@ -46,10 +49,11 @@ class WidenedVocabularyTest(unittest.TestCase):
 
     def test_no_total_yet(self):
         # 소유자 결정(2026-11-25): 금액(total)은 그것을 쓰는 문장이 생길 때 넣는다. type Money 는 그대로 둔다
+        # C-37 사: 새 꼴의 수 타입은 integer 와 위·아래 한계를 쓴다(위 한계 1000000 은 이전 도구의 초안을 소유자가 2026-12-12에 확정한 값, 결정 216)
         for ent in self.vocab.entities.values():
             self.assertNotIn("total", [name for name, _ in ent.fields], ent.name)
         with open(os.path.join(PROTOTYPE, "commerce.goethe"), encoding="utf-8") as fh:
-            self.assertIn("type Money is decimal KRW, at least 0, step 1\n", fh.read())
+            self.assertIn("type Money is integer KRW, between 0 and 1000000 inclusive, step 1\n", fh.read())
 
     def test_states(self):
         for state in ["Active", "Frozen", "Ordered", "Open", "Expired",
@@ -62,12 +66,16 @@ class WidenedVocabularyTest(unittest.TestCase):
         for head in ["define available(stock) : Count",
                      "define line_fits(stock, line) : yes or no",
                      "define line_within_limit(stock, line) : yes or no",
-                     "define all_lines_fit(holder) : yes or no",
-                     "define all_lines_within_limit(holder) : yes or no",
-                     "define submittable(holder) : yes or no",
-                     "define orders_of(checkout) : Count"]:
+                     "define all_lines_fit(order) : yes or no",
+                     "define all_lines_within_limit(order) : yes or no",
+                     "define submittable(order) : yes or no",
+                     "define line_reserved(stock, line) : yes or no",
+                     "define all_lines_reserved(order) : yes or no"]:
             self.assertIn(head + "\n", text)
-        self.assertIn("  since PlaceOrder.I1          -- 뺄셈 결과가 음수가 아니라는 근거\n", text)
+        self.assertEqual(text.count("\ndefine "), 8)
+        self.assertNotIn("orders_of", text)       # 아무도 부르지 않아 지웠다(C-37 사)
+        self.assertNotIn("holder", text)
+        self.assertIn(" since PlaceOrder.I1          -- 뺄셈 결과가 음수가 아니라는 근거\n", text)
 
 
 class WidenedWorldTest(unittest.TestCase):
@@ -118,7 +126,7 @@ class ExistingFeatureTest(unittest.TestCase):
     def test_check(self):
         out = self.same_as("c01-demo-1-check", "check place_order.goethe")
         self.assertIn("도달 가능한 상태 1232개, 전이 11022개를 모두 확인했습니다", out)
-        self.assertIn("불변식 5개", out)
+        self.assertIn("불변식 10개", out)          # I6~I10 은 목록 필드의 제약을 옮긴 것이다(C-37 사, S-1)
         self.assertIn("통과  E1", out)
         self.assertIn("통과  E2", out)
 

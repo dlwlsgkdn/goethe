@@ -134,12 +134,15 @@ class MonitorTest(GoetheCase):
 
     def test_evidence_only_for_exercised_statements(self):
         # 결제 응답이 오지 않는 로그: 기한 L1 은 판정되지만 가정 A1 은 시험되지 않는다.
-        recs = [{"t": 0, "dir": "in", "event": "Submit", "order": "o2"},
-                {"t": 0, "dir": "out", "event": "StockReserved", "order": "o2", "sku": "A", "qty": 1},
-                {"t": 0, "dir": "out", "event": "PaymentRequested", "order": "o2"},
-                {"t": 30, "dir": "in", "event": "PaymentTimeout", "order": "o2"},
-                {"t": 30, "dir": "out", "event": "StockReleased", "order": "o2", "sku": "A", "qty": 1},
-                {"t": 60, "dir": "in", "event": "Submit", "order": "o2"}]
+        # 기록 형식 2판의 줄. 줄마다 내보낸 사건의 항목은 항목의 필드를 이름으로 가진 사전이다(S-4)
+        line = {"sku": "A", "quantity": 1}
+        recs = [(0, "in", "Submit", {"order": "o2"}),
+                (0, "out", "StockReserved", {"order": "o2", "line": line}),
+                (0, "out", "PaymentRequested", {"order": "o2"}),
+                (30, "in", "PaymentTimeout", {"order": "o2"}),
+                (30, "out", "StockReleased", {"order": "o2", "line": line}),
+                (60, "in", "Submit", {"order": "o2"})]
+        recs = [{"v": 2, "seq": i, "t": t, "dir": d, "event": e, "args": a} for i, (t, d, e, a) in enumerate(recs)]
         with open(self.path("partial.jsonl"), "w", encoding="utf-8") as fh:
             fh.writelines(json.dumps(r) + "\n" for r in recs)
         code, out = self.run_goethe("monitor", "place_order.goethe", "partial.jsonl")

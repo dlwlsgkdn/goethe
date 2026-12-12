@@ -1,5 +1,5 @@
 {
-  "format": 3,
+  "format": 4,
   "command": "monitor",
   "exit": 0,
   "summary": {
@@ -14,7 +14,7 @@
       "severity": "warning",
       "label": "주의",
       "kind": null,
-      "message": "로그 2번째 줄의 수신 사건 Sumbit 은(는) 이 기능의 observes 에 없어서 아무 일도 일으키지 않습니다",
+      "message": "로그 2번째 줄의 수신 사건 AssumptionAlert 은(는) 이 기능의 observes 에 없어서 아무 일도 일으키지 않습니다",
       "who": null,
       "location": {
         "file": "c03_monitor_quiet.jsonl",
@@ -27,7 +27,7 @@
       "trace": null,
       "params": {
         "no": 2,
-        "event": "Sumbit"
+        "event": "AssumptionAlert"
       },
       "repairs": {
         "allowed": [
@@ -82,7 +82,7 @@
       "severity": "warning",
       "label": "주의",
       "kind": null,
-      "message": "로그 2번째 줄의 수신 사건 Sumbit 은(는) 이 기능의 observes 에 없어서 아무 일도 일으키지 않습니다",
+      "message": "로그 2번째 줄의 수신 사건 AssumptionAlert 은(는) 이 기능의 observes 에 없어서 아무 일도 일으키지 않습니다",
       "who": null,
       "location": {
         "file": "c03_monitor_quiet.jsonl",
@@ -95,7 +95,7 @@
       "trace": null,
       "params": {
         "no": 2,
-        "event": "Sumbit"
+        "event": "AssumptionAlert"
       },
       "repairs": {
         "allowed": [
@@ -151,5 +151,7 @@
   },
   "unexercised": [],
   "evidence": null,
+  "beyond_bound": 0,
+  "unopened_values": 0,
   "exercised": []
 }

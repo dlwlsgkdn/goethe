@@ -1,0 +1,80 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "duplicate-statement-id",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "문장 번호 I1 이(가) 여러 문장에 쓰였습니다. 문장 번호는 기능 안에서 한 번만 씁니다",
+      "who": null,
+      "location": {
+        "file": "w/count_ids.goethe",
+        "role": "feature",
+        "line": 23,
+        "section": "always",
+        "row": null,
+        "statement": "I1"
+      },
+      "trace": null,
+      "params": {
+        "id": "I1"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [
+    {
+      "code": "duplicate-statement-id",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "문장 번호 I1 이(가) 여러 문장에 쓰였습니다. 문장 번호는 기능 안에서 한 번만 씁니다",
+      "who": null,
+      "location": {
+        "file": "w/count_ids.goethe",
+        "role": "feature",
+        "line": 23,
+        "section": "always",
+        "row": null,
+        "statement": "I1"
+      },
+      "trace": null,
+      "params": {
+        "id": "I1"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "warnings": []
+}

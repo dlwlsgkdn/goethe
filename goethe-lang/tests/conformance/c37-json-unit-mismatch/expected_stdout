@@ -1,5 +1,5 @@
 {
-  "format": 3,
+  "format": 4,
   "command": "check",
   "exit": 2,
   "summary": {
@@ -14,7 +14,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "단위가 맞지 않습니다: + 의 양쪽 단위가 KRW 와(과) g 로 다릅니다. 더하기, 빼기, 견주기는 같은 단위끼리만 합니다",
+      "message": "단위가 맞지 않습니다: + 의 양쪽 단위가 다릅니다(왼쪽 KRW, 오른쪽 g). 더하기, 빼기, 견주기는 같은 단위끼리만 합니다",
       "who": null,
       "location": {
         "file": "w/vend.goethe",
@@ -26,7 +26,7 @@
       },
       "trace": null,
       "params": {
-        "reason": "+ 의 양쪽 단위가 KRW 와(과) g 로 다릅니다. 더하기, 빼기, 견주기는 같은 단위끼리만 합니다"
+        "reason": "+ 의 양쪽 단위가 다릅니다(왼쪽 KRW, 오른쪽 g). 더하기, 빼기, 견주기는 같은 단위끼리만 합니다"
       },
       "repairs": {
         "allowed": [
@@ -46,7 +46,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "단위가 맞지 않습니다: times 의 양쪽에 단위 KRW 와(과) g 이(가) 있습니다. 결과의 단위를 as <단위> 로 적어야 합니다",
+      "message": "단위가 맞지 않습니다: times 의 양쪽에 단위가 있습니다(왼쪽 KRW, 오른쪽 g). 결과의 단위를 as <단위> 로 적어야 합니다",
       "who": null,
       "location": {
         "file": "w/vend.goethe",
@@ -58,7 +58,7 @@
       },
       "trace": null,
       "params": {
-        "reason": "times 의 양쪽에 단위 KRW 와(과) g 이(가) 있습니다. 결과의 단위를 as <단위> 로 적어야 합니다"
+        "reason": "times 의 양쪽에 단위가 있습니다(왼쪽 KRW, 오른쪽 g). 결과의 단위를 as <단위> 로 적어야 합니다"
       },
       "repairs": {
         "allowed": [
@@ -78,7 +78,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "단위가 맞지 않습니다: at most 의 양쪽 단위가 KRW 와(과) g 로 다릅니다. 더하기, 빼기, 견주기는 같은 단위끼리만 합니다",
+      "message": "단위가 맞지 않습니다: at most 의 양쪽 단위가 다릅니다(왼쪽 KRW, 오른쪽 g). 더하기, 빼기, 견주기는 같은 단위끼리만 합니다",
       "who": null,
       "location": {
         "file": "w/vend.goethe",
@@ -90,7 +90,7 @@
       },
       "trace": null,
       "params": {
-        "reason": "at most 의 양쪽 단위가 KRW 와(과) g 로 다릅니다. 더하기, 빼기, 견주기는 같은 단위끼리만 합니다"
+        "reason": "at most 의 양쪽 단위가 다릅니다(왼쪽 KRW, 오른쪽 g). 더하기, 빼기, 견주기는 같은 단위끼리만 합니다"
       },
       "repairs": {
         "allowed": [
@@ -115,7 +115,7 @@
       "location": {
         "file": "w/wallet.goethe",
         "role": "vocabulary",
-        "line": 34,
+        "line": 36,
         "section": null,
         "row": null,
         "statement": null
@@ -144,7 +144,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "단위가 맞지 않습니다: + 의 양쪽 단위가 KRW 와(과) g 로 다릅니다. 더하기, 빼기, 견주기는 같은 단위끼리만 합니다",
+      "message": "단위가 맞지 않습니다: + 의 양쪽 단위가 다릅니다(왼쪽 KRW, 오른쪽 g). 더하기, 빼기, 견주기는 같은 단위끼리만 합니다",
       "who": null,
       "location": {
         "file": "w/vend.goethe",
@@ -156,7 +156,7 @@
       },
       "trace": null,
       "params": {
-        "reason": "+ 의 양쪽 단위가 KRW 와(과) g 로 다릅니다. 더하기, 빼기, 견주기는 같은 단위끼리만 합니다"
+        "reason": "+ 의 양쪽 단위가 다릅니다(왼쪽 KRW, 오른쪽 g). 더하기, 빼기, 견주기는 같은 단위끼리만 합니다"
       },
       "repairs": {
         "allowed": [
@@ -176,7 +176,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "단위가 맞지 않습니다: times 의 양쪽에 단위 KRW 와(과) g 이(가) 있습니다. 결과의 단위를 as <단위> 로 적어야 합니다",
+      "message": "단위가 맞지 않습니다: times 의 양쪽에 단위가 있습니다(왼쪽 KRW, 오른쪽 g). 결과의 단위를 as <단위> 로 적어야 합니다",
       "who": null,
       "location": {
         "file": "w/vend.goethe",
@@ -188,7 +188,7 @@
       },
       "trace": null,
       "params": {
-        "reason": "times 의 양쪽에 단위 KRW 와(과) g 이(가) 있습니다. 결과의 단위를 as <단위> 로 적어야 합니다"
+        "reason": "times 의 양쪽에 단위가 있습니다(왼쪽 KRW, 오른쪽 g). 결과의 단위를 as <단위> 로 적어야 합니다"
       },
       "repairs": {
         "allowed": [
@@ -208,7 +208,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "단위가 맞지 않습니다: at most 의 양쪽 단위가 KRW 와(과) g 로 다릅니다. 더하기, 빼기, 견주기는 같은 단위끼리만 합니다",
+      "message": "단위가 맞지 않습니다: at most 의 양쪽 단위가 다릅니다(왼쪽 KRW, 오른쪽 g). 더하기, 빼기, 견주기는 같은 단위끼리만 합니다",
       "who": null,
       "location": {
         "file": "w/vend.goethe",
@@ -220,7 +220,7 @@
       },
       "trace": null,
       "params": {
-        "reason": "at most 의 양쪽 단위가 KRW 와(과) g 로 다릅니다. 더하기, 빼기, 견주기는 같은 단위끼리만 합니다"
+        "reason": "at most 의 양쪽 단위가 다릅니다(왼쪽 KRW, 오른쪽 g). 더하기, 빼기, 견주기는 같은 단위끼리만 합니다"
       },
       "repairs": {
         "allowed": [
@@ -245,7 +245,7 @@
       "location": {
         "file": "w/wallet.goethe",
         "role": "vocabulary",
-        "line": 34,
+        "line": 36,
         "section": null,
         "row": null,
         "statement": null

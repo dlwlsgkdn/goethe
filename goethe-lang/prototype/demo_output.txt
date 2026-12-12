@@ -10,12 +10,12 @@ $ python3 goethe.py check place_order.goethe
 
 [2/4] 유한 범위 탐색
   도달 가능한 상태 1232개, 전이 11022개를 모두 확인했습니다
-  통과  불변식 5개, 기한 1개의 조건, impossible 주장, 타이머 탈출, 뺄셈의 근거가 모든 상태에서 성립합니다
+  통과  불변식 10개, 기한 1개의 조건, impossible 주장, 타이머 탈출, 담는 자리의 한계와 근거가 모든 상태에서 성립합니다
   참고  lifecycle #8 은 RefundOrder 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다
 
 [3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
   #1  Submit(o1)
-       ⇒ o1: Draft → AwaitingPayment, emits PaymentRequested(o1), StockReserved(o1, A, 2), StockReserved(o1, B, 1)  (lifecycle #1)
+       ⇒ o1: Draft → AwaitingPayment, A.reserved 0 → 2, B.reserved 0 → 1, emits PaymentRequested(o1), StockReserved(o1, A, 2), StockReserved(o1, B, 1)  (lifecycle #1)
   #2  Submit(o1) → Submit(o3)
        ⇒ o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)
   #3  Cancel(o1)
@@ -23,7 +23,7 @@ $ python3 goethe.py check place_order.goethe
   #5  Submit(o1) → PaymentApproved(o1)
        ⇒ o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)
   #6  Submit(o1) → Cancel(o1)
-       ⇒ o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)
+       ⇒ o1: AwaitingPayment → Cancelled, A.reserved 2 → 0, B.reserved 1 → 0, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)
   #7  Submit(o1) → Submit(o1)
        ⇒ 무시  (lifecycle #7)
   #9  Submit(o1) → PaymentApproved(o1) → Submit(o1)
@@ -35,7 +35,7 @@ $ python3 goethe.py check place_order.goethe
 
 [4/4] 예시 (사람이 답한 판별 질문)
   통과  E1  Submit(o1)  ⇒  o1.state equals AwaitingPayment
-  통과  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  count of RefundRequested(o1) equals 1
+  통과  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  (count of RefundRequested(o1)) equals 1
 
 결과: 통과. 'checked up to small' 증거를 장부에 기록했습니다.
 (종료 코드 0)
@@ -58,7 +58,7 @@ $ python3 goethe.py check place_order_missing_row.goethe
 
 [3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
   #1  Submit(o1)
-       ⇒ o1: Draft → AwaitingPayment, emits PaymentRequested(o1), StockReserved(o1, A, 2), StockReserved(o1, B, 1)  (lifecycle #1)
+       ⇒ o1: Draft → AwaitingPayment, A.reserved 0 → 2, B.reserved 0 → 1, emits PaymentRequested(o1), StockReserved(o1, A, 2), StockReserved(o1, B, 1)  (lifecycle #1)
   #2  Submit(o1) → Submit(o3)
        ⇒ o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)
   #3  Cancel(o1)
@@ -66,7 +66,7 @@ $ python3 goethe.py check place_order_missing_row.goethe
   #5  Submit(o1) → PaymentApproved(o1)
        ⇒ o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)
   #6  Submit(o1) → Cancel(o1)
-       ⇒ o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)
+       ⇒ o1: AwaitingPayment → Cancelled, A.reserved 2 → 0, B.reserved 1 → 0, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)
   #7  Submit(o1) → Submit(o1)
        ⇒ 무시  (lifecycle #7)
   #9  Submit(o1) → PaymentApproved(o1) → Submit(o1)
@@ -76,7 +76,7 @@ $ python3 goethe.py check place_order_missing_row.goethe
 
 [4/4] 예시 (사람이 답한 판별 질문)
   통과  E1  Submit(o1)  ⇒  o1.state equals AwaitingPayment
-  충돌  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  count of RefundRequested(o1) equals 1
+  충돌  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  (count of RefundRequested(o1)) equals 1
 
 결과: 실패. 위 오류를 해결해야 합니다.
 (종료 코드 1)
@@ -112,13 +112,18 @@ $ python3 goethe.py test place_order.goethe --impl order_service_buggy.py
 5. 판별 질문: 진술의 변이 중 사람이 답해야 하는 것만 남깁니다
 $ python3 goethe.py questions place_order.goethe
 ════════════════════════════════════════════════════════════════════
-기능 PlaceOrder: 진술을 한 군데씩 바꾼 변이 35개를 만들었습니다.
+기능 PlaceOrder: 진술을 한 군데씩 바꾼 변이 41개를 만들었습니다.
 
-검토되지 않은 문장이 기각한 변이 25개  (사람에게 묻지 않습니다)
+검토되지 않은 문장이 기각한 변이 31개  (사람에게 묻지 않습니다)
+  - 정의 line_reserved 의 'at least': at least → more than  ⇒  L1 위반
   - lifecycle #1 의 emits StockReserved: StockReserved 을(를) 내보내지 않음  ⇒  I2, L1 위반
   - lifecycle #1 의 emits PaymentRequested: PaymentRequested 을(를) 내보내지 않음  ⇒  L1 위반
   - lifecycle #6 의 emits StockReleased: StockReleased 을(를) 내보내지 않음  ⇒  I2 위반
   - lifecycle #11 의 emits RefundRequested: RefundRequested 을(를) 내보내지 않음  ⇒  I5 위반
+  - 사건 StockReserved 의 효과: 양 → 양 + 1  ⇒  I1, I2, define available 위반
+  - 사건 StockReserved 의 효과: 양 → 양 - 1  ⇒  I2, L1 위반
+  - 사건 StockReleased 의 효과: 양 → 양 + 1  ⇒  I2, L1 위반
+  - 사건 StockReleased 의 효과: 양 → 양 - 1  ⇒  I2 위반
   - lifecycle #1 의 다음 상태: AwaitingPayment → Draft  ⇒  I2, I3, I4, L1 위반
   - lifecycle #1 의 다음 상태: AwaitingPayment → Paid  ⇒  lifecycle, lifecycle #11, lifecycle #5, lifecycle #6, lifecycle #7 위반
   - lifecycle #1 의 다음 상태: AwaitingPayment → Cancelled  ⇒  I2 위반
@@ -136,13 +141,18 @@ $ python3 goethe.py questions place_order.goethe
   - lifecycle #11 의 다음 상태: Cancelled → AwaitingPayment  ⇒  I2, L1 위반
   - lifecycle #11 의 다음 상태: Cancelled → Paid  ⇒  I2 위반
   - lifecycle #1, #2 의 조건: 조건을 뒤집음  ⇒  L1 위반
+  - lifecycle #6 의 조건: 조건을 뒤집음  ⇒  L1 위반
   - lifecycle #1 의 칸 Draft, Submit: 무시(ignored)로 바꿈  ⇒  L1 위반
   - lifecycle #5 의 칸 AwaitingPayment, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반
   - lifecycle #6 의 칸 AwaitingPayment, PaymentTimeout: 무시(ignored)로 바꿈  ⇒  L1 위반
   - lifecycle #11 의 칸 Cancelled, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반
 
-변이를 하나도 기각하지 못한 문장 1개  (이 범위에서 비활성)
-  주의  I1: 이 범위의 변이 35개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)
+변이를 하나도 기각하지 못한 문장 5개  (이 범위에서 비활성)
+  주의  I6: 이 범위의 변이 41개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)
+  주의  I7: 이 범위의 변이 41개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)
+  주의  I8: 이 범위의 변이 41개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)
+  주의  I9: 이 범위의 변이 41개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)
+  주의  I10: 이 범위의 변이 41개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)
   탐색을 일찍 멈춘 변이 1개는 그 변이를 기각한 문장을 일부만 셌습니다
 
 이 범위에서 원본과 구별되지 않는 변이 1개  (묻지 않습니다)
@@ -185,13 +195,13 @@ $ python3 goethe.py questions place_order.goethe
 
   질문 6 / 8     대상: lifecycle #6 의 칸 AwaitingPayment, PaymentDeclined
     시나리오 : Submit(o1) → PaymentDeclined(o1)      [o1 의 주문 내용: A x 2, B x 1]
-    현재 진술: o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)
+    현재 진술: o1: AwaitingPayment → Cancelled, A.reserved 2 → 0, B.reserved 1 → 0, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)
     변이     : 무시  (lifecycle #6)      (무시(ignored)로 바꿈)
     어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
 
   질문 7 / 8     대상: lifecycle #6 의 칸 AwaitingPayment, Cancel
     시나리오 : Submit(o1) → Cancel(o1)      [o1 의 주문 내용: A x 2, B x 1]
-    현재 진술: o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)
+    현재 진술: o1: AwaitingPayment → Cancelled, A.reserved 2 → 0, B.reserved 1 → 0, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)
     변이     : 무시  (lifecycle #6)      (무시(ignored)로 바꿈)
     어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
 
@@ -221,7 +231,7 @@ $ python3 goethe.py diff place_order.goethe place_order_v2.goethe
   오류  place_order_v2.goethe:45: [I5] 불변식이 깨집니다   시나리오: Submit(o1) → Cancel(o1) → PaymentApproved(o1)
 
 사람이 이전에 답한 예시와의 충돌
-  충돌  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  count of RefundRequested(o1) equals 1
+  충돌  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  (count of RefundRequested(o1)) equals 1
 
 판정: 보증이 약해졌습니다 (I5) (사람의 재승인이 필요합니다)
 (종료 코드 1)
@@ -253,7 +263,7 @@ $ python3 goethe.py monitor place_order.goethe log_late.jsonl
 9. 감사 보고: 문장별 요구 증거와 달성 증거
 $ python3 goethe.py audit place_order.goethe
 ════════════════════════════════════════════════════════════════════
-감사 보고: PlaceOrder   진술 해시 f34052ace40b   approved: human, 3 questions
+감사 보고: PlaceOrder   진술 해시 96a5fcef008f   approved: human, 3 questions
   위반  로그 log_late.jsonl 을(를) 다시 대조했더니 위반 2건이 관측됩니다(L1, A1). 위반이 관측된 문장의 monitored 증거는 다른 로그가 있어도 무효입니다
         기한 L1 위반: o1 가 0s 의 PaymentRequested 이후 35초 안에 조건을 만족하지 못했습니다 (t=35s 시점 상태 AwaitingPayment)
         t=55s PaymentApproved(o3): 가정 A1 이(가) 깨진 것이 관측되었습니다
@@ -267,14 +277,31 @@ $ python3 goethe.py audit place_order.goethe
   I3        checked             충족  [checked up to small; tested 135835 cases, order_service.py@8d35ea2a6a23]
   I4        checked             충족  [checked up to small; tested 135835 cases, order_service.py@8d35ea2a6a23]
   I5        checked, tested     충족  [checked up to small; tested 135835 cases, order_service.py@8d35ea2a6a23]
+  I6        checked             충족  [checked up to small; tested 135835 cases, order_service.py@8d35ea2a6a23]
+  I7        checked             충족  [checked up to small; tested 135835 cases, order_service.py@8d35ea2a6a23]
+  I8        checked             충족  [checked up to small; tested 135835 cases, order_service.py@8d35ea2a6a23]
+  I9        checked             충족  [checked up to small; tested 135835 cases, order_service.py@8d35ea2a6a23]
+  I10       checked             충족  [checked up to small; tested 135835 cases, order_service.py@8d35ea2a6a23]
   L1        checked, monitored  미달  [checked up to small]
 
-신뢰 목록
-  가정 2개: A1, A2   (그중 기계가 확인할 수 없는 것: A2)
-  위임 2개: D1, D2
-  관할 밖 1개: O1
-  다른 기능에 넘긴 칸 1개: #8 → RefundOrder
-  이 기능 밖의 문장에 기댄 것 1개 (확인하지 않음): I1 given Inventory.I2
+이 단위가 기대는 것
+  가정      A1, A2   (그중 기계가 확인할 수 없는 것: A2)
+  위임      D1, D2
+  관할 밖   O1
+  넘긴 칸   #8 → RefundOrder
+  밖의 문장  I1 given Inventory.I2 (확인하지 않음)
+  축소      없음
+  범위의 끝  없음
+  전수      상태 Stock.reserved: 도달한 값 0부터 3까지 1 간격 4개
+  겹침·빈틈  #1·#2: 구문으로(G와 not G)
+            #6: 구문으로(G와 not G)
+  타입 한계  정의 available: 도달한 값에서
+            필드 Stock.reserved: 도달한 값에서
+  since     정의 available: 근거 PlaceOrder.I1, 탐색으로 확인(도달한 값에서)
+            사건 StockReserved 의 효과: 근거 lifecycle #1 의 when, 탐색으로 확인(도달한 값에서)
+            사건 StockReleased 의 효과: 근거 lifecycle #6 의 when, 탐색으로 확인(도달한 값에서)
 
-결과: 실패. 요구 증거 미달 2건. 기록된 로그 1개에서 위반이 관측되었습니다.
+  오류  승인 뒤에 진술, 어휘, 범위 가운데 하나가 바뀌었습니다 (기록 place_order.approval 의 해시 cb39515861ed, 지금 90c9b0c15f46)
+
+결과: 실패. 요구 증거 미달 2건. 기록된 로그 1개에서 위반이 관측되었습니다. 승인 뒤에 진술이 바뀌었습니다.
 (종료 코드 1)

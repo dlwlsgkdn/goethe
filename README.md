@@ -22,12 +22,12 @@ Goethe는 그 사이를 노립니다. 쓰는 일은 AI에게 맡기고, 언어�
 
 ```
 lifecycle Order.state                     resting: Draft, Paid, Cancelled
-  | #  | in              | on                                      | when                     | next            | emits                                    |
-  | 1  | Draft           | Submit                                  | all_lines_fit(order)     | AwaitingPayment | StockReserved per line, PaymentRequested |
-  | 2  | Draft           | Submit                                  | not all_lines_fit(order) | Draft           | OrderRejected                            |
-  | 6  | AwaitingPayment | PaymentDeclined, PaymentTimeout, Cancel | always                   | Cancelled       | StockReleased per line                   |
+  | #  | in              | on                                      | when                             | next            | does    | emits                                                                        |
+  | 1  | Draft           | Submit                                  | all_lines_fit(order: order)      | AwaitingPayment | nothing | for every line in order.lines: StockReserved(line: line), PaymentRequested() |
+  | 2  | Draft           | Submit                                  | not all_lines_fit(order: order)  | Draft           | nothing | OrderRejected()                                                              |
+  | 6  | AwaitingPayment | PaymentDeclined, PaymentTimeout, Cancel | all_lines_reserved(order: order) | Cancelled       | nothing | for every line in order.lines: StockReleased(line: line)                     |
   | 10 | Paid            | PaymentApproved, PaymentDeclined        | impossible since A1 |
-  | 11 | Cancelled       | PaymentApproved                         | always                   | Cancelled       | RefundRequested                          |
+  | 11 | Cancelled       | PaymentApproved                         | any                              | Cancelled       | nothing | RefundRequested()                                                            |
 
 always
   I1  for every stock in stocks: stock.reserved at most stock.on_hand

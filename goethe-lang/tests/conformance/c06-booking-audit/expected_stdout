@@ -1,4 +1,4 @@
-감사 보고: ReserveRoom   진술 해시 6c840d9e6c71   unapproved
+감사 보고: ReserveRoom   진술 해시 5811a91dac65   unapproved
 
   문장      요구                상태  달성한 증거
   lifecycle checked, tested     충족  [checked up to small; tested 168807 cases, reservation_service.py@4c3dd601e2e0]
@@ -9,12 +9,18 @@
   I4        checked             충족  [checked up to small; tested 168807 cases, reservation_service.py@4c3dd601e2e0]
   L1        checked, monitored  충족  [checked up to small; monitored, booking_ok.jsonl]
 
-신뢰 목록
-  가정 1개: A1
-  위임 0개: 
-  관할 밖 0개: 
-  다른 기능에 넘긴 칸 1개: #9 → CancelReservation
-  이 기능 밖의 문장에 기댄 것 0개 (확인하지 않음): 
+이 단위가 기대는 것
+  가정      A1
+  위임      없음
+  관할 밖   없음
+  넘긴 칸   #9 → CancelReservation
+  밖의 문장  없음
+  축소      없음
+  범위의 끝  없음
+  전수      없음
+  겹침·빈틈  #1·#2: 구문으로(G와 not G)
+  타입 한계  없음
+  since     없음
 
   주의  승인되지 않은 진술입니다.
 

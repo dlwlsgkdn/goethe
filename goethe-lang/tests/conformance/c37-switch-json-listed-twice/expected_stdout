@@ -1,0 +1,343 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 0,
+  "summary": {
+    "result": "pass",
+    "errors": 0,
+    "warnings": 4,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "listed-twice",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "observes 의 received 에 Increment 을(를) 두 번 적었습니다. 한 번만 적습니다",
+      "who": null,
+      "location": {
+        "file": "w/count_twice.goethe",
+        "role": "feature",
+        "line": 8,
+        "section": "observes",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "where": "observes 의 received",
+        "name": "Increment"
+      },
+      "repairs": {
+        "allowed": [
+          "주의가 가리키는 줄을 고친다.",
+          "예시에 걸린 주의는 고치지 않고 사람에게 알린다.",
+          "어휘와 범위에 걸린 주의는 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-examples",
+            "text": "사람이 답한 예시를 고치거나 지운다."
+          },
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "listed-twice",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "lifecycle 머리줄의 resting: 에 Active 을(를) 두 번 적었습니다. 한 번만 적습니다",
+      "who": null,
+      "location": {
+        "file": "w/count_twice.goethe",
+        "role": "feature",
+        "line": 12,
+        "section": "lifecycle",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "where": "lifecycle 머리줄의 resting:",
+        "name": "Active"
+      },
+      "repairs": {
+        "allowed": [
+          "주의가 가리키는 줄을 고친다.",
+          "예시에 걸린 주의는 고치지 않고 사람에게 알린다.",
+          "어휘와 범위에 걸린 주의는 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-examples",
+            "text": "사람이 답한 예시를 고치거나 지운다."
+          },
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "scope-edge",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "범위의 끝: Counter.value 이(가) 범위의 bound 2 을(를) 넘는 갱신 2곳에서 탐색을 끊었습니다. 그 너머의 상태와 공허함은 확인하지 않았습니다(결정 138)",
+      "who": "탐색",
+      "location": {
+        "file": "w/counter.world",
+        "role": "world",
+        "line": 3,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Increment",
+          "c1"
+        ],
+        [
+          "Increment",
+          "c1"
+        ],
+        [
+          "Increment",
+          "c1"
+        ]
+      ],
+      "params": {
+        "entity": "Counter",
+        "field": "value",
+        "n": 2,
+        "count": 2
+      },
+      "repairs": {
+        "allowed": [
+          "9절 보고의 \"검사가 닿지 않는 곳\"에 범위의 끝으로 적는다.",
+          "bound 너머가 뜻을 가르는 문장이면 사람에게 알린다. bound는 사람이 정한다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          },
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "bound-unreached",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "lifecycle #2 에 bound 안에서 닿지 못했습니다. 범위의 끝에서 끊은 탐색이라 공허함으로 판정하지 않습니다(결정 138, 156)",
+      "who": "lifecycle #2",
+      "location": {
+        "file": "w/count_twice.goethe",
+        "role": "feature",
+        "line": 15,
+        "section": "lifecycle",
+        "row": "2",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "what": "lifecycle #2"
+      },
+      "repairs": {
+        "allowed": [
+          "9절 보고의 \"검사가 닿지 않는 곳\"에 범위의 끝으로 적는다.",
+          "bound 너머가 뜻을 가르는 문장이면 사람에게 알린다. bound는 사람이 정한다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          },
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    }
+  ],
+  "errors": [],
+  "warnings": [
+    {
+      "code": "listed-twice",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "observes 의 received 에 Increment 을(를) 두 번 적었습니다. 한 번만 적습니다",
+      "who": null,
+      "location": {
+        "file": "w/count_twice.goethe",
+        "role": "feature",
+        "line": 8,
+        "section": "observes",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "where": "observes 의 received",
+        "name": "Increment"
+      },
+      "repairs": {
+        "allowed": [
+          "주의가 가리키는 줄을 고친다.",
+          "예시에 걸린 주의는 고치지 않고 사람에게 알린다.",
+          "어휘와 범위에 걸린 주의는 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-examples",
+            "text": "사람이 답한 예시를 고치거나 지운다."
+          },
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "listed-twice",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "lifecycle 머리줄의 resting: 에 Active 을(를) 두 번 적었습니다. 한 번만 적습니다",
+      "who": null,
+      "location": {
+        "file": "w/count_twice.goethe",
+        "role": "feature",
+        "line": 12,
+        "section": "lifecycle",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "where": "lifecycle 머리줄의 resting:",
+        "name": "Active"
+      },
+      "repairs": {
+        "allowed": [
+          "주의가 가리키는 줄을 고친다.",
+          "예시에 걸린 주의는 고치지 않고 사람에게 알린다.",
+          "어휘와 범위에 걸린 주의는 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-examples",
+            "text": "사람이 답한 예시를 고치거나 지운다."
+          },
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    }
+  ],
+  "feature": "CountUpDown",
+  "vocabulary": "Counter",
+  "world": {
+    "name": "counter",
+    "orders": 1,
+    "stocks": 0
+  },
+  "closure": {
+    "states": 1,
+    "received": 3,
+    "problems": []
+  },
+  "exploration": {
+    "truncated": false,
+    "states": 3,
+    "edges": 9,
+    "invariants": 1,
+    "within": 0,
+    "problems": [],
+    "frontier": []
+  },
+  "rows": [
+    {
+      "row": "1",
+      "line": 14,
+      "trace": [
+        [
+          "Increment",
+          "c1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "c1",
+        "text": "c1: Active → Active, value 0 → 1, emits Incremented(c1)  (lifecycle #1)"
+      }
+    },
+    {
+      "row": "3",
+      "line": 16,
+      "trace": [
+        [
+          "Increment",
+          "c1"
+        ],
+        [
+          "Decrement",
+          "c1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "c1",
+        "text": "c1: Active → Active, value 1 → 0, emits Decremented(c1)  (lifecycle #3)"
+      }
+    },
+    {
+      "row": "4",
+      "line": 17,
+      "trace": [
+        [
+          "Decrement",
+          "c1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "c1",
+        "text": "c1: Active → Active, emits DecrementRefused(c1)  (lifecycle #4)"
+      }
+    }
+  ],
+  "examples": [],
+  "evidence": {
+    "kind": "checked",
+    "detail": "checked up to counter",
+    "statements": [
+      "lifecycle",
+      "I1"
+    ]
+  }
+}

@@ -46,9 +46,9 @@ at most, 0 이 아닌 at least, 1 이 아닌 step, between, one of. 타입의 �
 옮기지 않고 사람에게 넘기는 것: 옛 꼴로 읽히지 않는 파일, 대상이 여럿이라 이름을 정하지 못하는 사건 인자, 목록 필드의
 제약(unique by, at least 1 item), 소수가 있는 decimal, 받는 사건의 효과, per line 의 항목을 싣지 못하는 사건, sum of … where
 의 조건에 새 꼴이 받지 않는 꼴(결정 120), 새 꼴이 받지 않는 범위의 값(예·아니오 필드의 다른 이름, 타입의 값이 아닌 수),
-로그의 줄마다 내보낸 사건(PR #174 의 남은 질문 (2)의 1)과 선언한 인자를 다 싣지 못하는 줄, 대상의 소문자 이름이 기록
-형식 2판의 키와 같은 로그, 옮긴 탓으로 새 꼴의 로그 감시가 읽지 못하는 로그 따위. 넘긴 곳은 원래 글을 그대로
-둔다.
+로그의 줄마다 내보낸 사건(2판의 꼴은 결정 208 이 정했지만 이 도구는 옮기지 않음. 손으로 옮긴다)과 선언한 인자를 다
+싣지 못하는 줄, 대상의 소문자 이름이 기록 형식 2판의 키와 같은 로그, 옮긴 탓으로 새 꼴의 로그 감시가 읽지 못하는
+로그 따위. 넘긴 곳은 원래 글을 그대로 둔다.
 사람이 정할 새 값(수 타입의 위 한계와 옛 꼴에 없던 아래 한계, 범위의 bound 줄, 범위에 꼭 적어야 하는 처음 값)은
 파일에 넣지 않고, 초안과 그 근거를 보고에 따로 적는다(결정 128). 처음 값은 새 꼴이 꼭 적게 하는 예·아니오와 이름 붙은
 열거 필드(결정 165, 181)와, 적지 않으면 0 인데 0 이 새 타입의 값이 아닌 (changes) 수 필드다. 초안은 새 꼴이 받는 값이다
@@ -69,6 +69,7 @@ at most, 0 이 아닌 at least, 1 이 아닌 step, between, one of. 타입의 �
 Python 3.9 표준 라이브러리만 쓴다.
 """
 import argparse
+import contextlib
 import copy
 import difflib
 import json
@@ -1504,8 +1505,8 @@ def migrate_log(path, feats, vplans, rep):
         extra = sorted(k for k in rec if k not in ("t", "dir", "event", key))
         evn = rec["event"]
         if rec["dir"] == "out" and (fe.per_line(evn) or ("sku" in rec and "qty" in rec)):
-            bad.append((no, f"줄마다 내보낸 사건 {evn} 의 항목을 2판의 args 에 싣는 꼴이 정해지지 않음"
-                            f"(PR #174 의 남은 질문 (2)의 1)"))
+            bad.append((no, f"줄마다 내보낸 사건 {evn} 의 항목은 이 도구가 2판의 args 로 옮기지 않음(꼴은 결정 208: "
+                            f"항목의 필드를 이름으로 가진 사전. 손으로 옮김)"))
             continue
         if extra:
             bad.append((no, f"옛 꼴이 보지 않던 키 {', '.join(extra)}(2판은 받지 않음)"))
@@ -1668,7 +1669,7 @@ def compare_closure(fp, new, outputs, rep):
             rep.caution(src, loc.get("line"), why)
 
 
-def monitor_once(tmp, feature, world, log):
+def monitor_once(tmp, feature, world, log, old=False):
     """임시 폴더의 기능과 로그로 로그 감시를 돌린다. 장부는 그 임시 폴더에 남는다. 감시가 오류로 끝내지 못하고 예외로
     멈추면(옛 꼴의 기한 검사에서 뺄셈이 음수가 되는 따위) 로그의 줄이 아닌 곳에서 멈춘 것으로 돌려준다. 범위 하나의 감시가
     멈췄다고 묶음 전체를 잃지 않으려는 것이다."""
@@ -1676,7 +1677,9 @@ def monitor_once(tmp, feature, world, log):
                            world=os.path.join(tmp, os.path.basename(world)) if world else None,
                            log=os.path.join(tmp, os.path.basename(log)))
     try:
-        return monitor.run_monitor(args)
+        # 옛 꼴은 명령에서 오류이므로(결정 140) 옮기기 전의 감시만 옛 꼴을 읽는 길에서 돌린다
+        with syntax.reading_old_form() if old else contextlib.nullcontext():
+            return monitor.run_monitor(args)
     except Exception as e:      # noqa: BLE001 - 검사기의 내부 오류도 그 범위의 결과로 적는다
         return {"exit": 2, "errors": [{"code": "internal-error", "location": {},
                                        "message": f"로그 감시가 끝까지 돌지 못하고 멈춤({type(e).__name__}: {e})"}]}
@@ -1775,7 +1778,7 @@ def compare_log(lp, fp, world, outputs, vtexts, files, old_nos):
             if not p.endswith(".approval"):
                 shutil.copyfile(p, os.path.join(old_tmp, os.path.basename(p)))
         new = monitor_once(new_tmp, fp, world, lp)
-        old = monitor_once(old_tmp, fp, world, lp)
+        old = monitor_once(old_tmp, fp, world, lp, old=True)
         errs = [diag_line(d) for d in new.get("errors") or []]
         if new["exit"] != 2:
             if old["exit"] == 2:
@@ -1798,7 +1801,7 @@ def compare_log(lp, fp, world, outputs, vtexts, files, old_nos):
             head = [line for no, line in enumerate(read_text(lp).split("\n"), 1) if no <= sn_old]
             with open(os.path.join(old_tmp, os.path.basename(lp)), "w", encoding="utf-8") as fh:
                 fh.write("\n".join(head + ["x"]) + "\n")
-            if log_stop(monitor_once(old_tmp, fp, world, lp)) == sn_old + 1:
+            if log_stop(monitor_once(old_tmp, fp, world, lp, old=True)) == sn_old + 1:
                 return ("new", f"옛 꼴의 로그 감시는 {sn_old}번째 줄까지를 읽고 그 뒤에 로그의 줄이 아닌 곳에서 멈춤: "
                                f"{olds}", errs, [])
             return ("both", f"옛 꼴의 로그 감시도 로그의 줄이 아닌 곳에서 멈춰(새 꼴이 멈춘 줄인 {sn_old}번째 줄을 다 읽기 전에 멈춤) "
@@ -1816,7 +1819,7 @@ def compare_log(lp, fp, world, outputs, vtexts, files, old_nos):
             with open(os.path.join(tmp, os.path.basename(lp)), "w", encoding="utf-8") as fh:
                 fh.write("\n".join(lines) + "\n")
         new_h = monitor_once(new_tmp, fp, world, lp)
-        old_h = monitor_once(old_tmp, fp, world, lp)
+        old_h = monitor_once(old_tmp, fp, world, lp, old=True)
         if new_h["exit"] == 2 and old_h["exit"] != 2:
             return ("new", f"옛 꼴의 로그 감시는 {so}번째 줄의 앞까지를 읽는데 새 꼴은 읽지 못함",
                     [diag_line(d) for d in new_h.get("errors") or []], [])

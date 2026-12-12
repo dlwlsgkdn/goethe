@@ -1,4 +1,4 @@
-feature Tiny0                                   uses NoEnum
+feature Tiny0                                   uses NoEnum  grammar: 2
 unapproved
 
 assumes
@@ -8,11 +8,6 @@ observes
   received : Ping
   emitted  : Pong
   state    : Thing.count
-
-lifecycle                     resting: Idle
-  | # | in   | on   | when   | next | emits |
-  | 1 | Idle | Ping | always | Idle | Pong  |
-  requires checked
 
 always
   none

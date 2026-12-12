@@ -1,0 +1,664 @@
+# -*- coding: utf-8 -*-
+"""구현 대조(명령 test): 진술의 모델과 구현을 같은 사건열로 돌려 출력과 관찰 상태를 견준다.
+
+도달 가능한 모든 상태에서 모든 사건을 넣어 보고(전수 대조), 무작위 실행을 더한다.
+구현은 Service(world), handle(사건, 인스턴스), observe() 세 접점을 가진 Python 클래스다.
+접점의 꼴은 guide-ai.md 7절에 있다. 주문 접수의 예전 꼴(world["orders"], order_state, reserved)도 받는다.
+값을 싣는 사건(C-37 마)은 handle(사건, 인스턴스, 이름=값, …)으로 넣고, 구현은 그런 사건을 끝에 {이름: 값} 사전을 붙여
+돌려준다. 받은 사건의 값은 표가 읽지 않는 것까지 모두 넣으며, 전수 대조는 그 값의 모든 조합을 넣어 본다.
+
+구현(남이 쓴 코드)은 별도 프로세스(implhost.py)와 임시 폴더에서 시간 제한을 두고 돌린다(작업 문서 §2의 9,
+C-20 비교, 발견 7). 이 프로세스는 구현이 돌려준 출력만 데이터로 받아 진술과 견주므로, 구현이 검사기의 함수를
+바꿔치기하거나 결과를 꾸며 찍어도 판정에 닿지 못한다. 사건을 처리하다 예외를 내거나 프로세스가 끝난 구현은
+그 시나리오의 불일치로 보고한다.
+"""
+import json
+import os
+import queue
+import random
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from collections import Counter
+
+from .closure import closure
+from .errors import GoetheError
+from .ledger import file_hash, hashes, ledger_path, ledger_record
+from .explore import exploration_problems, explore
+from .fmt import describe, fmt_em, fmt_trace
+from .ir import NV, NumType, args_of, step_of
+from .lint import check_world_stocks, load
+from .model import Model, item_entities, safe_step
+from .registry import diag, part
+from .result import add, failed, finish, new, warn
+from .numeric import is_member
+from .syntax import declared_whole, need_file, rel
+
+
+HOST = os.path.join(os.path.dirname(os.path.abspath(__file__)), "implhost.py")
+IMPL_TIMEOUT = 600   # 초. 구현의 프로세스가 대조를 끝내야 하는 시간
+CHUNK = 2000         # 한 번에 보내는 전수 대조의 건수
+WALK_CHUNK = 200     # 한 번에 보내는 무작위 실행의 수
+
+
+class HostDied(Exception):
+    """구현의 프로세스가 답하지 않고 끝났다. code 는 그 종료 코드(알 수 없으면 None)다."""
+
+    def __init__(self, code):
+        super().__init__(code)
+        self.code = code
+
+
+class ImplProcess:
+    """구현을 불러 둔 별도 프로세스 하나. request() 로 줄 하나를 보내고 답 하나를 받는다."""
+
+    def __init__(self, impl_path, deadline):
+        self.deadline = deadline
+        self.work = tempfile.mkdtemp(prefix="goethe-impl-")
+        # implhost.py 가 자기 폴더(goethe_lang/)를 sys.path 에서 빼므로 구현의 import 가 검사기의 모듈에 걸리지 않는다.
+        # PYTHONPATH 와 사용자 site-packages 는 예전(같은 프로세스)처럼 구현에 닿는다
+        argv = [sys.executable, "-B", "-X", "utf8", HOST, os.path.abspath(impl_path)]
+        try:
+            self.p = subprocess.Popen(argv, cwd=self.work, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        except Exception as e:   # noqa: BLE001 — 프로세스를 띄우지 못하는 곳(브라우저의 Pyodide 따위)
+            shutil.rmtree(self.work, True)
+            raise GoetheError("impl-process", detail=f"{type(e).__name__}: {e}")
+        self.lines = queue.Queue()
+        threading.Thread(target=self._read, daemon=True).start()
+
+    def _read(self):
+        for line in self.p.stdout:
+            self.lines.put(line)
+        self.lines.put(None)
+
+    def request(self, msg=None):
+        if msg is not None:
+            self.post(msg)
+        return self.receive()
+
+    def post(self, msg):
+        try:
+            self.p.stdin.write((json.dumps(msg) + "\n").encode("utf-8"))
+            self.p.stdin.flush()
+        except OSError:
+            pass   # 프로세스가 이미 끝났다. 받을 때 답이 없는 것으로 드러난다
+
+    def receive(self):
+        try:
+            line = self.lines.get(timeout=max(self.deadline - time.monotonic(), 0.001))
+        except queue.Empty:
+            self.close()
+            raise GoetheError("impl-timeout", seconds=IMPL_TIMEOUT)
+        if line is None:
+            raise HostDied(self.p.wait())
+        try:
+            reply = json.loads(line.decode("utf-8"))
+        except ValueError:
+            reply = None
+        if not isinstance(reply, dict):   # 구현이 답의 통로에 다른 것을 썼다
+            self.close()
+            raise HostDied(None)
+        return reply
+
+    def close(self):
+        if self.p.poll() is None:
+            self.p.kill()
+        self.p.wait()
+        for f in (self.p.stdin, self.p.stdout):
+            try:
+                f.close()
+            except OSError:
+                pass
+        shutil.rmtree(self.work, True)
+
+
+def start_impl(path, wd, deadline):
+    """구현을 불러 둔 프로세스와 불러올 때 찍은 글. 불러오지 못하면 GoetheError(impl-load)."""
+    host = ImplProcess(path, deadline)
+    at = {"file": rel(path), "role": "impl"}
+    try:
+        first = host.request()
+        if not first.get("loaded"):
+            raise GoetheError("impl-load", at, path=rel(path),
+                              detail=f"{first.get('exception')}: {first.get('detail')}")
+        host.request({"world": wd})
+    except HostDied as e:
+        host.close()
+        raise GoetheError("impl-load", at, path=rel(path), detail=part("test-mismatch", "exited", status=e.code))
+    except GoetheError:
+        host.close()
+        raise
+    return host, first.get("out", "")
+
+
+def world_dict(vocab, world):
+    """구현에 넘기는 범위. entities 는 범위 파일에 적힌 값 그대로이고, 목록 필드는 (값, 값) 항목의 목록이다."""
+    ents = {}
+    for kind, recs in world.ents.items():
+        ent = vocab.entities[kind]
+        lst = ent.list_field()
+        ents[kind] = {}
+        for i, rec in recs.items():
+            d = dict(rec["fields"])
+            if lst:
+                d[lst] = list(rec["items"])
+            ents[kind][i] = d
+    return {"stocks": dict(world.stocks), "orders": {o: list(l) for o, l in world.orders.items()},
+            "entities": ents}
+
+
+def frozen(x):
+    """구현이 JSON 으로 돌려준 값을 셀 수 있는 꼴로. 목록은 튜플로, 사전은 (열쇠, 값)의 튜플로 바꾼다."""
+    if isinstance(x, list):
+        return tuple(frozen(y) for y in x)
+    if isinstance(x, dict):
+        return tuple(sorted((str(k), frozen(v)) for k, v in x.items()))
+    return x
+
+
+BAD = object()      # 값을 싣는 사건을 정해진 꼴로 돌려주지 않은 출력의 표지. 진술의 어떤 사건과도 같지 않다
+
+
+def value_decls(model):
+    """값을 싣는 사건마다 [(값의 이름, "number" 나 "word")](선언의 차례). 구현의 출력을 진술의 사건과 견줄 때 쓴다.
+    값을 읽거나 싣는 기능(model.valued)만 새 접점으로 견주고, 그 밖의 기능은 예전처럼 돌려준 꼴 그대로 견준다(빈 사전.
+    고치기 전의 검사기가 받던 기능의 판정을 바꾸지 않음, 독립 검토)."""
+    out = {}
+    for evn in getattr(model.vocab, "events", {}) if model.vocab.grammar == 2 and model.valued else ():
+        decl = model.declared(evn)
+        if decl:
+            out[evn] = [(d["name"], "number" if isinstance(model.vocab.types.get(d["type"]), NumType) else "word")
+                        for d in decl]
+    return out
+
+
+def named(x, decl):
+    """값을 싣는 사건 하나(구현이 돌려준 목록이나 튜플)를 진술의 사건 꼴로. 끝의 사전이 선언한 값을 모두, 그 이름만 싣고
+    수는 정수(예·아니오 값과 실수는 아님), 그 밖(열거, 예·아니오)은 값의 이름(글)이어야 한다(결정 193, 194). 아니면 None."""
+    if len(x) < 2 or not isinstance(x[-1], dict) or set(x[-1]) != {n for n, _ in decl}:
+        return None
+    vals = []
+    for n, kind in decl:
+        v = x[-1][n]
+        ok = isinstance(v, int) and not isinstance(v, bool) if kind == "number" else isinstance(v, str)
+        if not ok:
+            return None
+        vals.append(NV(n, v))
+    return tuple(frozen(y) for y in x[:-1]) + tuple(vals)
+
+
+def emitted(got, decls=None):
+    """구현이 내보낸 사건들을 진술의 사건(튜플)과 견줄 꼴로. 사건의 값에 목록이나 사전을 실어도 멈추지 않고 어긋남이
+    된다(진술의 사건은 싣지 않음). 예전에는 Counter 가 목록을 셀 수 없어 TypeError 로 멈췄다(평가 반복 3바퀴의 멈춤 다).
+    목록이 아닌 사건은 글과 사전이면 예전처럼 글자나 열쇠로 나누고, 수 따위(예전에는 TypeError)는 그 값 하나로 본다.
+    decls(value_decls) 의 사건, 곧 값을 싣는 사건은 끝의 {이름: 값} 사전을 NV 로 바꾸고, 그 사전의 꼴이 틀리면 어긋남이다
+    (C-37 마). 끝에 사전이 없고 글과 수만 실었으면 돌려준 꼴 그대로다. 진술이 값을 정해 내보내면 어긋나고, 대상만 정해 내보내면(여섯 열의 행,
+    if broken 의 경보) 선언된 인자와 값을 모두 실었을 때 맞는다(same, short. 독립 검토)."""
+    out = []
+    for x in got:
+        if isinstance(x, (list, tuple)):
+            decl = (decls or {}).get(x[0]) if x and isinstance(x[0], str) else None
+            # 목록이나 튜플을 실은 것은 NV(이름 붙은 튜플)와 같다고 셈될 수 있어 사전이 없어도 어긋남으로 둔다
+            if decl is not None and any(isinstance(y, (list, tuple, dict)) for y in x[1:]):
+                out.append(named(x, decl) or (BAD, frozen(x)))
+            else:
+                out.append(tuple(frozen(y) for y in x))
+        elif isinstance(x, (str, dict)):
+            out.append(tuple(x))
+        else:
+            out.append((x,))
+    return out
+
+
+def shown(got, decls=None):
+    """불일치의 글에 적을 구현의 사건들(fmt_ems 의 꼴). 실은 값은 구현이 돌려준 꼴 그대로 적고, 사건의 꼴이 아닌 것(수, 빈
+    목록 따위)은 JSON 으로 적는다(예전에는 빈 목록에서 IndexError). 값을 싣는 사건의 끝 사전은 '이름: 값' 으로 적는다.
+    값은 꼴이 맞으면(수 타입의 정수, 그 밖의 이름) 그대로, 아니면 JSON 으로 적는다(글로 돌려준 수 "0" 과 0 을 가른다,
+    독립 검토)."""
+    def value(decl, k, v):
+        kind = dict(decl).get(k)
+        ok = (isinstance(v, int) and not isinstance(v, bool)) if kind == "number" else \
+            (isinstance(v, str) if kind == "word" else False)
+        return v if ok else json.dumps(v, ensure_ascii=False)
+
+    def one(x):
+        t = tuple(x) if isinstance(x, (list, tuple, str, dict)) else ()
+        if len(t) > 1 and isinstance(x, (list, tuple)) and isinstance(t[-1], dict) and isinstance(t[0], str) \
+                and t[0] in (decls or {}):
+            t = t[:-1] + tuple(f"{k}: {value(decls[t[0]], k, v)}" for k, v in t[-1].items())
+        return fmt_em(t) if t else json.dumps(x, ensure_ascii=False)
+    return ", ".join(sorted(one(x) for x in got)) or "nothing"
+
+
+def short(model, g):
+    """구현의 출력 g(emitted 의 꼴)가 어휘에 선언된 사건의 온전한 꼴(사건, 인스턴스, 다른 엔티티의 이름이나 목록의 항목의
+    필드 값…, NV(이름, 값)…)이고 그 꼴이 (사건, 인스턴스)보다 길면 (사건, 인스턴스), 아니면 None. 기록 형식 2판의 줄이
+    args 의 키와 꼴을 갖추어야 (사건, 인스턴스)로도 견주는 것(monitor 의 Reader.sent)과 같다. 선언에 없는 인자나 값을 더
+    실은 것은 맞지 않는다(독립 검토의 두 번째 바퀴). 다른 엔티티 인자는 범위의 그 엔티티의 인스턴스이고 값은 그 타입의
+    값이어야 한다(Reader.check_rest 와 같음, 1단계의 사). 첫 엔티티 인자가 대상이 아니거나 엔티티 인자가 없는 사건(2판이
+    아직 읽지 않는 사건. Reader.sent 의 out-params)은 물러서지 않고 진술의 꼴 그대로 견준다."""
+    if not (isinstance(g, tuple) and len(g) > 2 and isinstance(g[0], str)):
+        return None
+    vocab = model.vocab
+    d = (getattr(vocab, "events", None) or {}).get(g[0])
+    if not isinstance(d, dict):
+        return None
+    params, values = d.get("params", []), d.get("values", [])
+    ents = [vocab.names.lookups.get(p) for p in params]
+    if not params or ents[0] != vocab.subject:
+        return None
+    items = item_entities(vocab)
+    widths = [len(vocab.entities[e].fields) if e in items else 1 for e in ents]
+    n = sum(widths)
+    if len(g) != 1 + n + len(values) or not isinstance(g[1], str):
+        return None
+    k = 2
+    for e, w in zip(ents[1:], widths[1:]):
+        got = g[k:k + w]
+        k += w
+        if e in items:
+            for (_, sp), x in zip(vocab.entities[e].fields, got):
+                if (sp[0] == "num") != (isinstance(x, int) and not isinstance(x, bool)) or \
+                        (sp[0] != "num" and not isinstance(x, str)):
+                    return None
+        elif not (isinstance(got[0], str) and got[0] in model.world.ents.get(e, {})):
+            return None
+    vals = g[1 + n:]
+    if [v.name if isinstance(v, NV) else None for v in vals] != [x["name"] for x in values]:
+        return None
+    if not all(in_type(vocab, x["type"], v.value) for x, v in zip(values, vals)):
+        return None
+    return g[:2]
+
+
+def in_type(vocab, ty, x):
+    """값 x 가 타입 ty 의 값인가(수는 정수이고 한계·step·one of 안, 열거·예아니오는 그 이름, 이름 타입은 글)."""
+    t = vocab.types.get(ty)
+    if isinstance(t, NumType):
+        return isinstance(x, int) and not isinstance(x, bool) and is_member(t, x)
+    dom = declared_whole(ty, vocab)
+    return isinstance(x, str) and (dom is None or x in dom)
+
+
+def same(model, want, got):
+    """구현의 출력(got, emitted 의 꼴)이 진술의 출력(want, Counter)과 같은가. 값을 읽거나 싣는 기능(model.valued)에서는
+    진술이 대상만 정해 내보내는 사건(if broken 의 경보. 모델은 (사건, 인스턴스)만 내보냄)을 구현이 선언된 인자와 값을
+    모두 실어 돌려주어도(short) 사건과 대상으로 견준다. 기록 형식 2판의 로그(monitor)와 같다. 그 밖의 기능은 예전처럼
+    돌려준 꼴 그대로 견준다(새 꼴의 기능을 모두 새 접점으로 할지는 1단계의 사의 PR의 남은 질문)."""
+    if want == Counter(got):
+        return True
+    if not model.valued:
+        return False
+    left, rest = Counter(want), []
+    for g in got:
+        if left[g] > 0:
+            left[g] -= 1
+        else:
+            rest.append(g)
+    for g in rest:
+        s = short(model, g)
+        if s is None or left[s] <= 0:
+            return False
+        left[s] -= 1
+    return not +left
+
+
+def compare(model, r, got, obs, cache=None):
+    """구현의 출력(got, obs)이 진술의 걸음 r 과 다르면 그 다름의 글, 같으면 None. cache 는 r 마다의 기대를 모은다."""
+    hit = cache.get(id(r)) if cache is not None else None
+    if hit is None:
+        hit = (r, Counter(r.em), model.observe(r.st))
+        if cache is not None:
+            cache[id(r)] = hit   # r 을 함께 두어 id 가 다시 쓰이지 않게 한다
+    _, want, (states, dyn) = hit
+    decls = cache.get("decls") if cache is not None else None
+    if decls is None:
+        decls = value_decls(model)
+        if cache is not None:
+            cache["decls"] = decls
+    if not same(model, want, emitted(got, decls)):
+        return part("test-mismatch", "emits", emits=shown(got, decls))
+    if not isinstance(obs, dict):
+        # 사전이 아닌 observe() 가 예전에 멈추던 때만 불일치로 알린다(평가 반복 3바퀴의 멈춤 다의 이웃): 견줄 것이 있을 때
+        # (obs.get 의 AttributeError, obs["order_state"] 의 TypeError)와 in 을 받지 않는 값(수, null, 예·아니오. in 의
+        # TypeError)일 때다. 견줄 것이 없는 걸음(상태 필드도 바뀌는 필드도 없는 reactions 표)의 목록이나 글은 예전처럼
+        # 맞음이다(판정을 바꾸지 않음)
+        try:
+            legacy = "order_state" in obs
+        except TypeError:
+            legacy = True
+        if legacy or dyn or model.state_field is not None:
+            return part("test-mismatch", "observe", value=json.dumps(obs, ensure_ascii=False))
+        return None
+
+    def fields(keys):
+        return part("test-mismatch", "fields", fields=", ".join(f"{k} {obs.get(k)}" for k in keys))
+
+    if "order_state" in obs:      # 예전 꼴: 생애 주기 대상의 상태와 재고의 reserved
+        reserved = dyn.get("Stock.reserved", {s: 0 for s in model.world.stocks})
+        if obs["order_state"] != states or obs.get("reserved") != reserved:
+            return part("test-mismatch", "state", orders=obs["order_state"], reserved=obs.get("reserved"))
+        other = sorted(k for k in dyn if k != "Stock.reserved")   # 예전 꼴에 없는 열쇠는 새 꼴로 견준다
+        if any(obs.get(k) != dyn[k] for k in other):
+            return fields(other)
+        return None
+    exp = dict(dyn)
+    if model.state_field is not None:   # reactions 표(상태 없는 feature)에는 상태 필드가 없다(독립 검토)
+        exp[f"{model.subject}.{model.state_field}"] = states
+    if any(obs.get(k) != v for k, v in exp.items()):
+        return fields(sorted(exp))
+    return None
+
+
+def run_test(args):
+    res = new("test")
+    try:
+        vocab, feat, world, ws = load(args.feature, args.world)
+        warn(res, ws)
+        check_world_stocks(world)
+        model = Model(vocab, feat, world, memo={})   # 무작위 실행이 같은 상태를 거듭 지나므로 걸음을 모은다
+        rep = explore(model, args.max_states)
+    except GoetheError as e:
+        return failed(res, e)
+    res.update(feature=feat.name, impl=os.path.basename(args.impl), mismatch=None, evidence=None)
+    if closure(feat, vocab) or exploration_problems(model, rep):
+        res["spec_ok"] = False
+        res["refusal"] = add(res, diag("spec-not-checked", {"file": rel(feat.path), "role": "feature"}))
+        return finish(res, 1)
+    res["spec_ok"] = True
+    try:
+        need_file("impl", args.impl)
+    except GoetheError as e:
+        return failed(res, e)
+    # 구현이 스스로 찍는 글은 모아 두었다가 예전과 같은 자리에 찍는다(불러올 때는 머리 앞, 돌릴 때는 머리 뒤).
+    # --json 의 출력이 구현의 글로 깨지지 않게 하려는 것이기도 하다.
+    res["impl_output"] = {"load": "", "run": ""}
+    wd = world_dict(vocab, world)
+    deadline = time.monotonic() + IMPL_TIMEOUT
+    try:
+        host, res["impl_output"]["load"] = start_impl(args.impl, wd, deadline)
+    except GoetheError as e:
+        return failed(res, e)
+    run = Runner(args.impl, wd, deadline, host)
+    try:
+        return compare_all(args, res, model, rep, feat, vocab, world, run)
+    except GoetheError as e:
+        return failed(res, e)
+    finally:
+        res["impl_output"]["run"] = "".join(run.out)
+        run.close()
+
+
+class Runner:
+    """구현의 프로세스에 전수 대조와 무작위 실행을 묶어 보낸다. 프로세스가 도중에 끝나면 새 프로세스에서
+    그 묶음을 하나씩 다시 보내 어느 건에서 끝나는지 찾는다."""
+
+    def __init__(self, path, wd, deadline, host):
+        self.path, self.wd, self.deadline, self.host = path, wd, deadline, host
+        self.out, self.pending = [], None
+
+    def close(self):
+        if self.host is not None:
+            self.host.close()
+            self.host = None
+
+    def post(self, key, items):
+        """묶음 하나를 보내 두고 답은 collect() 로 받는다. 검사기가 앞 묶음을 견주는 동안 구현이 다음 묶음을 돈다."""
+        self.pending = (key, items)
+        self.host.post({key: items})
+
+    def collect(self):
+        """보내 둔 묶음의 (항목마다의 결과, 글, 예외가 난 자리, 끝남). 끝남은 (프로세스가 끝난 항목, 종료 코드,
+        끝나게 한 걸음의 수)다. 하나씩 다시 보내도 끝나지 않으면(앞선 건들에 기대어 끝나는 구현) 끝난 항목이 None 이다."""
+        key, items = self.pending
+        self.pending = None
+        try:
+            reply = self.host.receive()
+            return reply.get("results", []), reply.get("out", ""), reply.get("fail"), None
+        except HostDied as e:
+            first = e.code
+            self.close()
+        results, out = [], ""
+        for i, item in enumerate(items):        # 하나씩 다시 보내 프로세스가 끝나는 항목을 찾는다
+            try:
+                reply = self.send(key, item)
+            except HostDied as e:
+                n, before = self.shortest(steps_of(key, item))
+                if key == "walks" and before is not None:   # 끝나기 전의 걸음들도 견준다. 앞선 불일치가 먼저다
+                    base = len(out)
+                    out += before.get("out", "")
+                    results += [shift(r, base, key) for r in before.get("results", [])]
+                return results, out, None, (i, e.code, n)
+            base = len(out)
+            out += reply.get("out", "")
+            results += [shift(r, base, key) for r in reply.get("results", [])]
+            if reply.get("fail"):
+                fault = dict(reply["fail"])
+                fault["at"] = [i, fault["at"][1]]
+                return results, out, fault, None
+        return results, out, None, (None, first, None)
+
+    def send(self, key, item):
+        if self.host is None:
+            self.host, _ = start_impl(self.path, self.wd, self.deadline)
+        try:
+            return self.host.request({key: [item]})
+        except HostDied:
+            self.close()
+            raise
+
+    def shortest(self, steps):
+        """새 프로세스에 사건열 steps 의 앞부분을 넣어 가며 프로세스가 끝나는 가장 짧은 길이 n 과, 길이 n - 1 의
+        답(끝나기 전의 걸음들. 없으면 None)을 돌려준다. 다시 끝나지 않으면 n 은 None 이다."""
+        before = None
+        for n in range(1, len(steps) + 1):
+            try:
+                reply = self.send("walks", steps[:n])
+            except HostDied:
+                return n, before
+            if reply.get("fail"):
+                return None, before
+            before = reply
+        return None, before
+
+
+def wire_step(x):
+    """시나리오의 한 걸음을 구현의 프로세스에 보낼 꼴로: [사건, 인스턴스] 이고, 값이 있으면 셋째에 {이름: 값}."""
+    return [x[0], x[1]] + ([dict(args_of(x))] if args_of(x) else [])
+
+
+def wire(key, chunk):
+    """묶음 하나를 구현의 프로세스에 보낼 꼴로."""
+    if key == "cases":
+        return [[[wire_step(x) for x in tr], evn, o] + ([dict(args)] if args else [])
+                for tr, evn, o, _, _, args in chunk]
+    return [[wire_step(step_of(evn, o, args)) for evn, o, _, _, args in w] for w in chunk]
+
+
+def steps_of(key, item):
+    """항목 하나가 구현에 넣는 사건열."""
+    return item[0] + [[item[1], item[2]] + item[3:]] if key == "cases" else item
+
+
+def shift(r, base, key):
+    """하나씩 다시 보낸 답의 글 자리를 앞선 답들의 글 뒤로 민다."""
+    if key == "cases":
+        return [r[0], r[1], r[2] + base]
+    return [[x[0], x[1], x[2] + base] for x in r]
+
+
+def full(model, evn, args):
+    """구현에 넣는 받은 사건의 값: 사건이 선언한 값 모두((이름, 값), …, 선언의 차례). args 에 없는 값(표가 읽지 않아
+    탐색의 시나리오에 없는 값)은 그 값의 모임의 첫 값으로 채운다. 마지막 걸음은 모든 조합을 넣어 본다(compare_all).
+    값을 읽거나 싣지 않는 기능(model.valued 가 아님)은 예전처럼 값을 넣지 않는다(독립 검토)."""
+    if not model.valued:
+        return ()
+    have = dict(args)
+    out = []
+    for d in model.declared(evn):
+        dom = model.domain(d["type"])
+        if d["name"] in have:
+            out.append((d["name"], have[d["name"]]))
+        elif dom:
+            out.append((d["name"], dom[0]))
+    return tuple(out)
+
+
+def names_of(model, evn):
+    """구현에 넣어 볼 받은 사건의 값의 이름들. 값을 읽거나 싣지 않는 기능은 없다(예전처럼 handle(사건, 인스턴스))."""
+    return [d["name"] for d in model.declared(evn)] if model.valued else []
+
+
+def compare_all(args, res, model, rep, feat, vocab, world, run):
+    """도달 가능한 모든 상태의 모든 사건(전수 대조)과 무작위 실행으로 구현을 진술과 견준다."""
+    skip = ("handled", "impossible", "no-row", "guard-error", "wd")
+
+    def fail(tr, pre, r, o, what):
+        d = diag("test-mismatch", {"file": rel(args.impl), "role": "impl"}, trace=tr, n=len(tr),
+                 expected=describe(model, pre, r, o), actual=what, row=r.row)
+        res["mismatch"] = add(res, d)
+        return finish(res, 1)
+
+    def broke(tr, fault, died):
+        """구현이 시나리오 tr 의 마지막 사건에서 예외를 내거나 프로세스가 끝났다."""
+        st = model.initial()
+        for x in tr[:-1]:
+            st = safe_step(model, st, x[0], x[1], model.own(x[0], args_of(x))).st
+        r = safe_step(model, st, tr[-1][0], tr[-1][1], model.own(tr[-1][0], args_of(tr[-1])))
+        if fault is not None:
+            what = part("test-mismatch", "raised", exception=fault["exception"], detail=fault["detail"])
+        else:
+            what = part("test-mismatch", "exited", status=died[1])
+        return fail(tr, st, r, tr[-1][1], what)
+
+    def unstable(died):
+        if died is not None and died[0] is None:   # 하나씩 다시 넣으면 끝나지 않는다. 시나리오를 댈 수 없다
+            raise GoetheError("impl-unstable", {"file": rel(args.impl), "role": "impl"}, status=died[1])
+
+    def cut(steps, fault, died):
+        """예외가 났거나 프로세스가 끝난 걸음까지의 시나리오."""
+        n = fault["at"][1] + 1 if fault is not None else (died[2] or len(steps))
+        return steps[:n]
+
+    # 받은 사건의 값의 조합(표가 읽지 않는 값까지). 값을 싣지 않는 사건과, 값을 읽거나 싣지 않는 기능은 [()] 하나다
+    combos = {evn: model.inputs(evn, names_of(model, evn)) for evn in feat.received}
+    cases = []                                   # 너비 우선 순서라 처음 찾은 반례가 가장 짧다
+    for st in rep["order"]:
+        # 구현에는 받은 사건의 값을 모두 넣는다. 탐색의 시나리오가 싣지 않은 값(표가 읽지 않음)은 첫 값으로 채운다
+        tr = [step_of(x[0], x[1], full(model, x[0], args_of(x))) for x in rep["trace"](st)]
+        for o in model.order_ids:
+            for evn in feat.received:            # 가정을 깨는 사건도 포함한다 (if broken 대조)
+                # 받은 사건의 값은 표가 읽지 않는 것까지 모든 조합을 넣는다. 모델에는 표가 읽는 값만 넣는다(C-37 마)
+                for vals in combos[evn]:
+                    r = safe_step(model, st, evn, o, model.own(evn, vals))
+                    if r.kind not in skip:
+                        cases.append((tr, evn, o, st, r, vals))
+    exhaustive = len(cases)
+    jobs = [("cases", cases[k:k + CHUNK]) for k in range(0, len(cases), CHUNK)]
+    if jobs:
+        run.post(jobs[0][0], wire(*jobs[0]))   # 구현이 첫 묶음을 도는 동안 무작위 실행을 정한다
+
+    rng = random.Random(args.seed)
+    walks = []                                   # 걸음은 모델만으로 미리 정한다. 구현의 출력은 걸음을 바꾸지 않는다
+    edges = {}      # (엔티티, 필드) → 범위의 끝에서 끊은 무작위 실행의 수(결정 163)
+    for _ in range(args.walks):
+        st, steps = model.initial(), []
+        for _ in range(args.length):
+            o, evn = rng.choice(model.order_ids), rng.choice(feat.received)
+            # 값을 싣는 사건만 값을 고른다. 값이 없는 기능의 무작위 실행은 예전과 같은 걸음이다
+            vals = rng.choice(combos[evn]) if combos[evn] and combos[evn] != [()] else ()
+            r = safe_step(model, st, evn, o, model.own(evn, vals))
+            if r.kind in skip:
+                continue
+            steps.append((evn, o, st, r, vals))
+            st = r.st
+            if model.bounds and model.beyond(st):
+                # 범위의 끝: bound 를 넘는 걸음까지 견주고 그 뒤로는 걷지 않는다. 탐색이 그 자리에서 끊는 것과 같다
+                # (결정 138을 test 에 그대로 댐, 결정 163). 전수 대조는 탐색이 끊은 상태에서 나아가지 않으므로 이미 그렇다
+                for field in {model.dyn[j][::2] for j, n in model.bounds.items() if st[1][j] > n}:
+                    edges[field] = edges.get(field, 0) + 1
+                break
+        walks.append(steps)
+    jobs += [("walks", walks[k:k + WALK_CHUNK]) for k in range(0, len(walks), WALK_CHUNK)]
+    if jobs and run.pending is None:
+        run.post(jobs[0][0], wire(*jobs[0]))
+    expected = {}
+    for n_job, (key, chunk) in enumerate(jobs):
+        results, out, fault, died = run.collect()
+        if fault is None and died is None and n_job + 1 < len(jobs):
+            run.post(jobs[n_job + 1][0], wire(*jobs[n_job + 1]))   # 이 묶음을 견주는 동안 구현은 다음 묶음을 돈다
+        if key == "cases":
+            for j, (got, obs, pos) in enumerate(results):
+                tr, evn, o, st, r, vals = chunk[j]
+                what = compare(model, r, got, obs, expected)
+                if what:
+                    run.out.append(out[:pos])
+                    return fail(tr + [step_of(evn, o, vals)], st, r, o, what)
+        else:
+            for j, got_steps in enumerate(results):
+                for n, (got, obs, pos) in enumerate(got_steps):
+                    evn, o, st, r, _ = chunk[j][n]
+                    what = compare(model, r, got, obs, expected)
+                    if what:
+                        run.out.append(out[:pos])
+                        return fail([step_of(e, oo, a) for e, oo, _, _, a in chunk[j][:n + 1]], st, r, o, what)
+        run.out.append(out)
+        unstable(died)
+        if fault is not None or died is not None:
+            i = fault["at"][0] if fault is not None else died[0]
+            if key == "cases":
+                tr, evn, o, _, _, vals = chunk[i]
+                steps = tr + [step_of(evn, o, vals)]
+            else:
+                steps = [step_of(e, oo, a) for e, oo, _, _, a in chunk[i]]
+            return broke(cut(steps, fault, died), fault, died)
+    cases = exhaustive + sum(len(w) for w in walks)
+    res.update(states=rep["states"], exhaustive=exhaustive, walks=args.walks, length=args.length,
+               random=cases - exhaustive, cases=cases)
+    # 범위의 끝에서 끊은 무작위 실행(결정 163). 결과의 형식 4부터 늘 둔다(1단계의 사)
+    res["scope_edges"] = [{"field": f"{k}.{f}", "n": world.bounds[(k, f)], "count": c}
+                          for (k, f), c in sorted(edges.items())]
+    ih = file_hash(args.impl)
+    ids = [feat.table] + [i["id"] for i in feat.invariants]     # 표의 이름(lifecycle 이나 reactions, 1단계의 사)
+    rel_impl = os.path.relpath(os.path.abspath(args.impl), os.path.dirname(ledger_path(args.feature)))
+    detail = f"tested {cases} cases, {os.path.basename(args.impl)}@{ih}"
+    res["evidence"] = {"kind": "tested", "detail": detail, "statements": ids, "impl_hash": ih}
+    try:
+        ledger_record(args.feature, feat.name, hashes(feat, vocab, world), "tested", detail, ids,
+                      meta={"tested_impl": {"path": rel_impl, "hash": ih, "walks": args.walks, "length": args.length,
+                                             "seed": args.seed, "max_states": args.max_states}})
+    except GoetheError as e:
+        return failed(res, e)
+    return finish(res, 0)
+
+
+def print_test(res):
+    if "spec_ok" not in res:
+        return
+    if not res["spec_ok"]:
+        print(res["refusal"]["message"])
+        return
+    if "impl_output" not in res:
+        return
+    print(res["impl_output"]["load"], end="")
+    print(f"구현 {res['impl']} 을(를) 기능 {res['feature']} 와(과) 대조\n")
+    print(res["impl_output"]["run"], end="")
+    m = res["mismatch"]
+    if m:
+        print(m["message"])
+        print(f"  시나리오          : {fmt_trace(m['trace'])}")
+        print(f"  진술이 요구하는 것: {m['params']['expected']}")
+        print(f"  구현이 한 것      : {m['params']['actual']}")
+        print("\n결과: 실패. 증거를 기록하지 않았습니다.")
+        return
+    if res["errors"]:
+        return
+    print(f"  전수 대조  : 도달 가능한 상태 {res['states']}개 × 모든 사건 = {res['exhaustive']}건")
+    print(f"  무작위 실행: {res['walks']}회 × 최대 {res['length']}걸음 = {res['random']}건")
+    for e in res.get("scope_edges", []):
+        print(f"  범위의 끝  : {e['field']} 이(가) bound {e['n']} 을(를) 넘은 걸음에서 무작위 실행 {e['count']}회를 끊었습니다")
+    print(f"  위임 D1(예약 사건의 순서)은 순서를 무시하고 비교했습니다")
+    print(f"\n결과: 통과. 'tested {res['cases']} cases' 증거를 구현 해시 {res['evidence']['impl_hash']} 에 묶어 기록했습니다.")

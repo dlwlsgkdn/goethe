@@ -1,5 +1,5 @@
 {
-  "format": 3,
+  "format": 4,
   "command": "diff",
   "exit": 1,
   "summary": {
@@ -60,7 +60,7 @@
       "location": {
         "file": "new/commerce.goethe",
         "role": "vocabulary",
-        "line": 40,
+        "line": 39,
         "section": null,
         "row": null,
         "statement": null
@@ -89,7 +89,7 @@
       "severity": "error",
       "label": "오류",
       "kind": null,
-      "message": "잘 정의되지 않음: 뺄셈 결과가 음수입니다 (3 - 4)",
+      "message": "값이 정해지지 않음: 정의 available 의 값 -1 이(가) Count 의 한계 0~9 밖입니다",
       "who": "lifecycle",
       "location": {
         "file": "new/place_order.goethe",
@@ -114,7 +114,7 @@
         ]
       ],
       "params": {
-        "detail": "뺄셈 결과가 음수입니다 (3 - 4)"
+        "detail": "정의 available 의 값 -1 이(가) Count 의 한계 0~9 밖입니다"
       },
       "repairs": {
         "allowed": [
@@ -174,7 +174,7 @@
       "severity": "error",
       "label": "오류",
       "kind": null,
-      "message": "뺄셈 결과가 음수입니다 (3 - 4)",
+      "message": "정의 available 의 값 -1 이(가) Count 의 한계 0~9 밖입니다",
       "who": "define available",
       "location": {
         "file": "new/commerce.goethe",
@@ -195,7 +195,7 @@
         ]
       ],
       "params": {
-        "detail": "뺄셈 결과가 음수입니다 (3 - 4)",
+        "detail": "정의 available 의 값 -1 이(가) Count 의 한계 0~9 밖입니다",
         "define": "available"
       },
       "repairs": {
@@ -262,7 +262,7 @@
         ]
       ],
       "before": "o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)",
-      "after": "o3: Draft → AwaitingPayment, emits PaymentRequested(o3), StockReserved(o3, A, 2)  (lifecycle #1)",
+      "after": "o3: Draft → AwaitingPayment, A.reserved 2 → 4, emits PaymentRequested(o3), StockReserved(o3, A, 2)  (lifecycle #1)",
       "diagnostic": {
         "code": "behaviour-changed",
         "severity": "note",
@@ -306,6 +306,7 @@
       }
     }
   ],
+  "scope_edges": 0,
   "guarantees": [
     {
       "code": "vocabulary-changed",
@@ -317,7 +318,7 @@
       "location": {
         "file": "new/commerce.goethe",
         "role": "vocabulary",
-        "line": 40,
+        "line": 39,
         "section": null,
         "row": null,
         "statement": null
@@ -348,7 +349,7 @@
       "severity": "error",
       "label": "오류",
       "kind": null,
-      "message": "잘 정의되지 않음: 뺄셈 결과가 음수입니다 (3 - 4)",
+      "message": "값이 정해지지 않음: 정의 available 의 값 -1 이(가) Count 의 한계 0~9 밖입니다",
       "who": "lifecycle",
       "location": {
         "file": "new/place_order.goethe",
@@ -373,7 +374,7 @@
         ]
       ],
       "params": {
-        "detail": "뺄셈 결과가 음수입니다 (3 - 4)"
+        "detail": "정의 available 의 값 -1 이(가) Count 의 한계 0~9 밖입니다"
       },
       "repairs": {
         "allowed": [
@@ -433,7 +434,7 @@
       "severity": "error",
       "label": "오류",
       "kind": null,
-      "message": "뺄셈 결과가 음수입니다 (3 - 4)",
+      "message": "정의 available 의 값 -1 이(가) Count 의 한계 0~9 밖입니다",
       "who": "define available",
       "location": {
         "file": "new/commerce.goethe",
@@ -454,7 +455,7 @@
         ]
       ],
       "params": {
-        "detail": "뺄셈 결과가 음수입니다 (3 - 4)",
+        "detail": "정의 available 의 값 -1 이(가) Count 의 한계 0~9 밖입니다",
         "define": "available"
       },
       "repairs": {

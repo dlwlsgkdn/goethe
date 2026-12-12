@@ -1,5 +1,5 @@
 {
-  "format": 3,
+  "format": 4,
   "command": "monitor",
   "exit": 0,
   "summary": {
@@ -83,6 +83,7 @@
     ]
   },
   "beyond_bound": 2,
+  "unopened_values": 0,
   "exercised": [
     "W1"
   ]

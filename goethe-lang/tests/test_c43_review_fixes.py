@@ -61,7 +61,7 @@ class YesNoBesideAnswerTest(unittest.TestCase):
 
     def test_the_answer_type_before_or_after_the_entity(self):
         c = Copy(self, VEND, FIX42).append("wallet.goethe", "\n" + ANSWER)
-        self.refused(c.check("vend.goethe"), 38)
+        self.refused(c.check("vend.goethe"), len(read(os.path.join(FIX42, "wallet.goethe")).split("\n")) + 1)
 
     def test_a_false_statement_still_fails(self):
         """값으로 읽으므로 거짓인 문장은 여전히 실패한다(말없이 참이 되지 않는다)."""
@@ -162,14 +162,15 @@ class EmittedNoneTest(unittest.TestCase):
         c = Copy(self, ORDER).edit("place_order.goethe", "  emitted  :", "  emitted  : none,")
         self.assertIn("emitted-none", codes(c.check("place_order.goethe")))
 
-    def test_old_form_none_in_an_emits_cell_is_as_before(self):
-        """옛 꼴은 emits 칸의 none 을 받으므로, 그 none 을 내보내는 행이 있으면 emitted 의 none 은 예전처럼 쓰인 것이다
-        (결정 140. 고치기 전에도 통과)."""
-        row3 = "| Cancelled       | nothing                                  |"
+    def test_none_in_an_emits_cell_is_a_row_error(self):
+        """옛 꼴은 emits 칸의 none 을 받아, 그 none 을 내보내는 행이 있으면 emitted 의 none 은 쓰인 것이었다(결정 140).
+        1단계의 사부터 예시(prototype)가 새 꼴이고, 새 꼴의 emits 칸의 none 은 사건의 꼴이 아닌 row-form 이다."""
+        row3 = "| Cancelled       | nothing | nothing "
         c = (Copy(self, ORDER).edit("place_order.goethe", "  emitted  :", "  emitted  : none,")
-             .edit("place_order.goethe", row3, row3.replace("| nothing ", "| none    ")))
-        res = c.check("place_order.goethe")
-        self.assertEqual((res["exit"], codes(res)), (0, []), res["diagnostics"])
+             .edit("place_order.goethe", row3, row3.replace("| nothing ", "| none    ", 2).replace("| none    ", "| nothing ", 1)))
+        d = one(self, c.check("place_order.goethe"), "row-form")
+        self.assertEqual(d["location"]["row"], "3")
+        self.assertIn("내보냄 'none'", d["message"])
 
 
 class WheneverAndTest(unittest.TestCase):
@@ -199,13 +200,15 @@ class WheneverAndTest(unittest.TestCase):
 class CollectionTest(unittest.TestCase):
     """멈춤 가(PR #172가 넘긴 것): sum of … for x in <수> 가 탐색 중의 TypeError 였다. 새 꼴은 읽을 때 expr-kind,
     옛 꼴은 탐색이 그 식을 평가할 때 오류 한 줄(not-collection)이다. 옛 꼴에서 예전에 멈추지 않고 돌던 값(글자를 도는
-    이름 필드, 개체 하나)은 예전처럼 돈다(결정 140)."""
+    이름 필드, 개체 하나)은 예전처럼 돌았다(결정 140).
+    1단계의 사부터 옛 꼴은 grammar-form 이고 예시(prototype)와 고정 자료 place_order_sum 이 새 꼴이라, 옛 꼴에서 보던
+    자리는 새 꼴에서 본다. 새 꼴은 모두 읽을 때의 expr-kind 다(옛 꼴의 탐색 중 not-collection 은 옛 꼴에서만 났다)."""
 
     def new_form(self, line):
         return Copy(self, VEND, FIX42).edit("vend.goethe", I9, I9 + line + "\n      requires checked\n")
 
-    def old_form(self, text):
-        """옛 꼴의 place_order 에서 I9 가 도는 것을 text 로 바꾼 사본."""
+    def order_sum(self, text):
+        """place_order_sum(처음에는 옛 꼴, 1단계의 사부터 새 꼴)에서 I11 이 도는 것을 text 로 바꾼 사본."""
         return (Copy(self, ("commerce.goethe", "small.world"))
                 .write("place_order.goethe", read(os.path.join(FIX43, "place_order_sum.goethe")))
                 .edit("place_order.goethe", "sum of 1 for x in stock.on_hand", f"sum of 1 for x in {text}"))
@@ -246,47 +249,52 @@ class CollectionTest(unittest.TestCase):
            .edit("pick_table.goethe", "  I2  (sum of 1", "  I2  for every order in orders: (sum of 1")
         d = one(self, new.check("pick_table.goethe", "--world", "pantry.world"), "expr-kind")
         self.assertIn("order.picked 은(는) 모음이 아닙니다", d["message"])
-        old = (self.old_form("lines of stocks")
-               .edit("commerce.goethe", "  max_per_line : Count\n", "  max_per_line : Count\n  lines        : Count\n")
-               .edit("small.world", "stock A: on_hand 3,", "stock A: on_hand 3, lines 4,")
-               .edit("small.world", "stock B: on_hand 1,", "stock B: on_hand 1, lines 2,"))
-        d = one(self, old.check("place_order.goethe"), "not-collection")
-        self.assertIn("Stock A.lines: 값 4 은(는) 모음이 아니라서 돌 수 없습니다", d["message"])
+        order = (self.order_sum("lines of stocks")
+                 .edit("commerce.goethe", "  max_per_line : Count\n", "  max_per_line : Count\n  lines        : Count\n")
+                 .edit("small.world", "stock A: on_hand 3,", "stock A: on_hand 3, lines 4,")
+                 .edit("small.world", "stock B: on_hand 1,", "stock B: on_hand 1, lines 2,"))
+        d = one(self, order.check("place_order.goethe"), "expr-kind")
+        self.assertIn("Stock.lines 은(는) 모음이 아닙니다", d["message"])
 
-    def test_old_form_keeps_iterating_what_it_iterated(self):
-        """결정 140: 옛 꼴에서 예전에 멈추지 않고 돌던 값(이름 필드의 글자, 개체 하나)은 예전처럼 돌아 판정이 그대로다."""
+    def test_what_the_old_form_iterated_is_a_reading_error(self):
+        """옛 꼴은 이름 필드의 글자와 개체 하나를 예전처럼 돌았다(결정 140). 새 꼴은 둘 다 읽을 때의 expr-kind 다."""
         for text in ("stock.sku", "stock"):
             with self.subTest(text=text):
-                res = self.old_form(text).check("place_order.goethe")
-                self.assertEqual((res["exit"], codes(res)), (0, []), res["diagnostics"])
+                d = one(self, self.order_sum(text).check("place_order.goethe"), "expr-kind")
+                self.assertIn(f"{text} 은(는) 모음이 아닙니다", d["message"])
 
-    def test_old_form_example_is_one_line_not_a_conflict(self):
+    def priority(self):
+        """Order 에 수 필드 priority 를 더한 예시의 사본."""
+        return (Copy(self, ORDER)
+                .edit("commerce.goethe", "  checkout : Checkout\n", "  checkout : Checkout\n  priority : Count\n")
+                .edit("small.world", "order o1: checkout k1,", "order o1: checkout k1, priority 1,")
+                .edit("small.world", "order o2: checkout k2,", "order o2: checkout k2, priority 1,")
+                .edit("small.world", "order o3: checkout k3,", "order o3: checkout k3, priority 1,"))
+
+    def test_example_is_one_line_not_a_conflict(self):
         """예시의 expect 가 모음이 아닌 것을 돌면 사람이 답한 예시와의 충돌(example-conflict)이 아니라 그 예시 자리의
-        오류 한 줄이다(예전에는 TypeError)."""
-        c = (Copy(self, ORDER)
-             .edit("commerce.goethe", "  checkout : Checkout\n", "  checkout : Checkout\n  priority : Count\n")
-             .edit("small.world", "order o1: checkout k1,", "order o1: checkout k1, priority 1,")
-             .edit("small.world", "order o2: checkout k2,", "order o2: checkout k2, priority 1,")
-             .edit("small.world", "order o3: checkout k3,", "order o3: checkout k3, priority 1,")
-             .edit("place_order.goethe", "      expect: o1.state equals AwaitingPayment\n",
-                   "      expect: 0 at most sum of 1 for x in o1.priority\n"))
-        d = one(self, c.check("place_order.goethe"), "not-collection")
-        self.assertIn("o1.priority: 값 1 은(는) 모음이 아니라서 돌 수 없습니다", d["message"])
-        # 자리는 example-conflict 처럼 그 기능 파일의 그 예시의 줄(E1 의 trace 줄)이다
+        오류 한 줄이다(예전에는 TypeError). 옛 꼴은 탐색 중의 not-collection 을 E1 의 trace 줄에 두었고, 새 꼴은 읽을 때의
+        expr-kind 를 E1 의 expect 줄에 둔다."""
+        c = self.priority().edit("place_order.goethe", "      expect: o1.state equals AwaitingPayment\n",
+                                 "      expect: 0 at most (sum of 1 for x in o1.priority)\n")
+        d = one(self, c.check("place_order.goethe"), "expr-kind")
+        self.assertIn("o1.priority 은(는) 모음이 아닙니다", d["message"])
+        line = read(c.path("place_order.goethe")).splitlines().index(
+            "      expect: 0 at most (sum of 1 for x in o1.priority)") + 1
         at = d["location"]
         self.assertEqual((os.path.basename(at["file"]), at["role"], at["line"], at.get("section"), at.get("statement")),
-                         ("place_order.goethe", "feature", 65, "examples", "E1"))
+                         ("place_order.goethe", "feature", line, "examples", "E1"))
 
     def test_inside_a_define_it_is_at_the_define(self):
-        """예시의 expect 가 부른 어휘의 정의 안에서 모음이 아닌 것을 돌면 자리는 그 정의다(발견 13의 관례, model.place)."""
-        c = (Copy(self, ORDER)
-             .edit("commerce.goethe", "  checkout : Checkout\n", "  checkout : Checkout\n  priority : Count\n")
-             .edit("small.world", "order o1: checkout k1,", "order o1: checkout k1, priority 1,")
-             .edit("small.world", "order o2: checkout k2,", "order o2: checkout k2, priority 1,")
-             .edit("small.world", "order o3: checkout k3,", "order o3: checkout k3, priority 1,")
-             .append("commerce.goethe", "\ndefine has_priority(order) : yes or no\n  is for some x in order.priority: 1 at least 0\n")
-             .edit("place_order.goethe", "      expect: o1.state equals AwaitingPayment\n", "      expect: has_priority(o1)\n"))
-        d = one(self, c.check("place_order.goethe"), "not-collection")
+        """예시의 expect 가 부른 어휘의 정의 안에서 모음이 아닌 것을 돌면 자리는 그 정의다(발견 13의 관례). 새 꼴은
+        정의를 읽을 때 막는다."""
+        c = (self.priority()
+             .append("commerce.goethe", "\ndefine has_priority(order) : yes or no\n"
+                     "  is for some x in order.priority: 1 at least 0\n")
+             .edit("place_order.goethe", "      expect: o1.state equals AwaitingPayment\n",
+                   "      expect: has_priority(order: o1)\n"))
+        d = one(self, c.check("place_order.goethe"), "expr-kind")
+        self.assertIn("order.priority 은(는) 모음이 아닙니다", d["message"])
         line = read(c.path("commerce.goethe")).splitlines().index("define has_priority(order) : yes or no") + 1
         at = d["location"]
         self.assertEqual((os.path.basename(at["file"]), at["role"], at["line"], at.get("section"), at.get("statement")),
@@ -296,13 +304,13 @@ class CollectionTest(unittest.TestCase):
         res = self.new_form("  I10 (sum of machine.credit for machine in machines) at most 3000").check("vend.goethe")
         self.assertEqual((res["exit"], codes(res)), (0, []), res["diagnostics"])
 
-    def test_old_form_is_one_line_at_exploration(self):
+    def test_order_sum_is_one_line_when_read(self):
+        """처음에는 옛 꼴의 탐색 중 not-collection(43행). 1단계의 사부터 place_order_sum 이 새 꼴이라 읽을 때의 expr-kind 다."""
         c = Copy(self, ("commerce.goethe", "small.world")).write(
             "place_order.goethe", read(os.path.join(FIX43, "place_order_sum.goethe")))
-        d = one(self, c.check("place_order.goethe"), "not-collection")
-        self.assertEqual(d["message"], "stock.on_hand: 값 3 은(는) 모음이 아니라서 돌 수 없습니다. "
-                                       "in 뒤에는 엔티티의 복수형이나 목록 필드를 적습니다")
-        self.assertEqual(d["location"]["line"], 43)
+        d = one(self, c.check("place_order.goethe"), "expr-kind")
+        self.assertIn("stock.on_hand 은(는) 모음이 아닙니다", d["message"])
+        self.assertEqual((d["location"]["line"], d["location"]["statement"]), (63, "I11"))
 
 
 class DiffReplayTest(unittest.TestCase):
@@ -311,53 +319,62 @@ class DiffReplayTest(unittest.TestCase):
     검사만 붙이고, diff 의 다시 돌리기와 questions 는 다른 평가 오류처럼 거짓이다."""
 
     def test_an_old_example_on_its_grammar_2_version(self):
-        """옛 꼴의 예시가 상태 필드의 글자를 돌아도(sum of 1 for x in o1.state) grammar: 2 판과의 diff 에서 예전처럼
-        충돌이 없다(결정 140)."""
+        """옛 꼴의 예시가 상태 필드의 글자를 돌아도(sum of 1 for x in o1.state) grammar: 2 판과의 diff 에서 충돌이
+        없었다(결정 140). 1단계의 사부터 옛 꼴은 grammar-form 이라 diff 도 이전 쪽의 옛 꼴을 읽지 않는다. 고정 자료
+        crossdiff/old 는 일부러 옛 꼴로 둔다(새 꼴로 옮기면 그 예시가 읽을 때의 expr-kind 다)."""
         d = tempfile.mkdtemp(prefix="goethe-c43-")
         self.addCleanup(shutil.rmtree, d, True)
         shutil.copytree(os.path.join(FIX43, "crossdiff"), os.path.join(d, "x"))
         # 범위의 이름이 small.world 가 아니라서 기본 범위로 읽히지 않는다(조판 시험이 저장소의 진술을 기본 범위로 읽음)
         res = cli.run(["diff", os.path.join(d, "x", "old", "pick.goethe"), os.path.join(d, "x", "new", "pick.goethe"),
                        "--world", os.path.join(d, "x", "new", "pantry.world")])
-        self.assertEqual((res["exit"], codes(res), res["conflicts"]), (0, [], []), res["diagnostics"])
+        e = one(self, res, "grammar-form")
+        self.assertTrue(e["location"]["file"].endswith(os.path.join("old", "pick.goethe")), e["location"])
 
-    def test_a_number_in_an_old_example_is_a_conflict(self):
-        """이전 예시가 새 진술에서 수를 돌면 다른 평가 오류처럼 충돌이다. 새 파일의 이름에 이전 파일의 줄을 붙인 오류로
-        멈추지 않는다(예전에는 TypeError)."""
+    def test_a_number_in_an_old_example_is_one_line_of_the_old_file(self):
+        """이전 예시가 새 진술에서 수를 돌면 다른 평가 오류처럼 충돌이었다(옛 꼴은 whenever 뒤의 식을 그 갈래에 닿을
+        때만 평가). 새 꼴은 그 예시(E9)를 읽을 때 막으므로 충돌까지 가지 않는다. diff 는 그 오류를 이전 파일의 줄에
+        둔다(새 파일의 이름에 이전 파일의 줄을 붙이지 않는다)."""
         c = Copy(self, ORDER).append("place_order.goethe", E9)
-        res = c.check("place_order.goethe")
-        self.assertEqual((res["exit"], codes(res)), (0, []), res["diagnostics"])
-        row5 = "| 5  | AwaitingPayment | PaymentApproved                                  | always                   | Paid            | OrderConfirmed                           |"
+        line = read(c.path("place_order.goethe")).splitlines().index(E9.split("\n")[1]) + 1
+        d = one(self, c.check("place_order.goethe"), "expr-kind")
+        self.assertEqual((d["location"]["line"], d["location"]["statement"]), (line, "E9"))
+        row5 = ("| 5  | AwaitingPayment | PaymentApproved                                  | any                              "
+                "| Paid            | nothing | OrderConfirmed()                                                             |")
         assert row5 in read(c.path("place_order.goethe"))
         c.write("place_order2.goethe", read(c.path("place_order.goethe")).replace(row5, row5.replace(
-            "| Paid            | OrderConfirmed                           |",
-            "| Cancelled       | StockReleased per line                   |")))
+            "| Paid            | nothing | OrderConfirmed()                                                             |",
+            "| Cancelled       | nothing | for every line in order.lines: StockReleased(line: line)                     |")))
         res = c.run("diff", "place_order.goethe", c.path("place_order2.goethe"))
-        self.assertNotIn("not-collection", codes(res), res["diagnostics"])
-        self.assertIn("E9", [d["params"]["id"] for d in res["conflicts"]], res["diagnostics"])
+        d = errors(res)[0]
+        self.assertEqual((d["code"], os.path.basename(d["location"]["file"]), d["location"]["line"]),
+                         ("expr-kind", "place_order.goethe", line), res["diagnostics"])
+        self.assertNotIn("not-collection", codes(res))
 
     def test_its_own_example_is_one_line_as_in_check(self):
         """diff 의 자체 검사는 그 진술의 예시를 그 진술의 모형에서 돌리므로 check 와 같이 그 예시 자리의 오류 한 줄이다
-        (충돌이 아님. 예전에는 TypeError)."""
+        (충돌이 아님. 예전에는 TypeError). 옛 꼴은 탐색 중의 not-collection 을 trace 줄에 두었고, 새 꼴은 읽을 때의
+        expr-kind 를 expect 줄에 둔다."""
         c = Copy(self, ORDER)
         c.write("new.goethe", read(c.path("place_order.goethe")) + "  E3  trace: Submit(o1)\n"
                 "      expect: for every s in stocks: (sum of 1 for y in s.on_hand) at least 0\n")
-        line = read(c.path("new.goethe")).splitlines().index("  E3  trace: Submit(o1)") + 1
+        line = read(c.path("new.goethe")).splitlines().index("  E3  trace: Submit(o1)") + 2
         for res in (c.check("new.goethe"), c.run("diff", "place_order.goethe", c.path("new.goethe"))):
             with self.subTest(command=res["command"]):
-                d = one(self, res, "not-collection")
+                d = one(self, res, "expr-kind")
                 at = d["location"]
                 self.assertEqual((os.path.basename(at["file"]), at["line"], at.get("statement")), ("new.goethe", line, "E3"))
                 self.assertNotIn("example-conflict", codes(res))
 
-    def test_questions_counts_it_as_false(self):
-        """questions 는 예시를 변이의 모형에서 돌린다. 변이가 그 식을 처음 평가하게 할 수 있으므로(E9 의 whenever 를
-        뒤집은 변이) 다른 평가 오류처럼 그 예시가 거짓이고, 자기 모형에서 통과하는 예시로 멈추지 않는다(예전에는 TypeError)."""
+    def test_questions_stops_at_reading(self):
+        """questions 는 예시를 변이의 모형에서 돌린다. 옛 꼴은 변이가 그 식을 처음 평가하게 할 수 있어(E9 의 whenever 를
+        뒤집은 변이) 다른 평가 오류처럼 그 예시를 거짓으로 셌다. 새 꼴은 그 예시를 읽을 때 막으므로 questions 도
+        변이 전에 그 오류 한 줄로 멈춘다(Traceback 이 아님)."""
         c = Copy(self, ORDER).append("place_order.goethe", E9)
         res = c.run("questions", "place_order.goethe")
-        self.assertEqual(res["exit"], 0, res["diagnostics"])
+        d = one(self, res, "expr-kind")
+        self.assertEqual(d["location"]["statement"], "E9")
         self.assertNotIn("not-collection", codes(res))
-        self.assertIn("E9", [e for x in res["answered"] for e in x["examples"]])
 
 
 class ImplCompareTest(unittest.TestCase):
@@ -460,7 +477,7 @@ class DocsTest(unittest.TestCase):
         """오류 3: 16.3이 1단계에 둔 does 와 내보낸 값의 변이 연산자가 17.2의 할 일과 단위 표에 있다."""
         part = section(self.text, "### 17.2 ", "### 17.3 ")
         todo = re.search(r"^  13\. 판별 질문의 변이 연산자: (.*)$", part, re.M).group(1)
-        for word in ("반올림의 방향", "`larger of`와 `smaller of`", "효과의 양", "사의 몫"):
+        for word in ("반올림의 방향", "`larger of`와 `smaller of`", "효과의 양", "사가 넣었습니다"):
             self.assertIn(word, todo)
         for n in (171, 172, 183, 184, 187):
             self.assertIn(f"결정 {n}", todo)

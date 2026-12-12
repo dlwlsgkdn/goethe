@@ -13,6 +13,8 @@
 
 고정 자료는 fixtures/c05/constructs.goethe(place_order 에 세 구문의 문장을 더한 것)이고, 같은 자료를 적합성 사례
 c05-* 가 출력째로 고정한다. 부정 사례는 임시 폴더의 사본을 고쳐 만든다. prototype/ 의 파일은 고치지 않는다.
+C-37 사(1단계의 전환)부터 고정 자료와 prototype 은 새 꼴(grammar: 2)이다. 사본을 고치는 글도 새 꼴로 적는다
+(횟수는 괄호로 묶고, 정의는 이름 붙은 인자로 부르고, 구간의 끝에 쓴 산술은 괄호로 묶는다).
 """
 import json
 import os
@@ -154,7 +156,7 @@ class CheckTest(Fixture):
         self.assertEqual(code, 0, out)
         self.assertIn("통과  불변식 8개, 기한 2개의 조건", out)
         self.assertIn("통과  E3  Submit(o1) → PaymentApproved(o1)  ⇒  "
-                      "count of OrderConfirmed(o1) between 1 and 1 inclusive", out)
+                      "(count of OrderConfirmed(o1)) between 1 and 1 inclusive", out)
 
     def broken(self, old, new, who):
         self.edit("constructs.goethe", old, new)
@@ -171,21 +173,21 @@ class CheckTest(Fixture):
         # Paid 이면 승인 1번이 참이므로, 그 반대 방향(승인 1번이면 Paid)이 거짓이어도 I6 은 통과한다(check 가 통과)
         code, out = self.check()
         self.assertEqual(code, 0, out)
-        codes = self.broken("whenever order.state is one of Paid:\n      count of PaymentApproved(order) equals 1",
-                            "whenever count of PaymentApproved(order) equals 1:\n      order.state is one of Paid",
+        codes = self.broken("whenever order.state is one of Paid:\n      (count of PaymentApproved(order)) equals 1",
+                            "whenever (count of PaymentApproved(order)) equals 1:\n      order.state is one of Paid",
                             "I6")
         self.assertIn(("invariant-broken", "I6"), codes)
 
     def test_exactly_when_broken_in_one_direction(self):
         # 오른쪽에서 Cancelled 를 빼면, RefundRequested 가 없는 Paid(승인 1번)에서 오른쪽만 참이다
-        codes = self.broken("order.state is one of Cancelled and count of PaymentApproved(order) at least 1",
-                            "count of PaymentApproved(order) at least 1", "I7")
+        codes = self.broken("((order.state is one of Cancelled) and ((count of PaymentApproved(order)) at least 1))",
+                            "((count of PaymentApproved(order)) at least 1)", "I7")
         self.assertIn(("invariant-broken", "I7"), codes)
 
     def test_exactly_when_broken_in_the_other_direction(self):
         # 오른쪽을 Paid 로 바꾸면, 환불한 Cancelled 에서 왼쪽만 참이다
-        codes = self.broken("order.state is one of Cancelled and count of PaymentApproved(order) at least 1",
-                            "order.state is one of Paid and count of PaymentApproved(order) at least 1", "I7")
+        codes = self.broken("((order.state is one of Cancelled) and ((count of PaymentApproved(order)) at least 1))",
+                            "((order.state is one of Paid) and ((count of PaymentApproved(order)) at least 1))", "I7")
         self.assertIn(("invariant-broken", "I7"), codes)
 
     def test_between_lower_end_broken(self):
@@ -193,7 +195,7 @@ class CheckTest(Fixture):
         self.assertIn(("invariant-broken", "I8"), codes)
 
     def test_between_upper_end_broken(self):
-        codes = self.broken("and stock.on_hand inclusive", "and stock.on_hand - stock.on_hand inclusive", "I8")
+        codes = self.broken("and stock.on_hand inclusive", "and (stock.on_hand - stock.on_hand) inclusive", "I8")
         self.assertIn(("invariant-broken", "I8"), codes)
 
     def test_exactly_when_in_within_broken(self):
@@ -208,8 +210,8 @@ class CheckTest(Fixture):
         self.assertIn("충돌  E3", out)
 
     def test_count_over_cap_when_an_end_is_the_count(self):
-        self.edit("constructs.goethe", "count of OrderConfirmed(o1) between 1 and 1 inclusive",
-                  "5 between count of OrderConfirmed(o1) and 9 inclusive")
+        self.edit("constructs.goethe", "(count of OrderConfirmed(o1)) between 1 and 1 inclusive",
+                  "5 between (count of OrderConfirmed(o1)) and 9 inclusive")
         res = self.check_json()
         warns = [d for d in res["diagnostics"] if d["code"] == "count-over-cap"]
         self.assertEqual([(d["params"]["op"], d["params"]["n"]) for d in warns], [("between", 5)])
@@ -238,12 +240,13 @@ class PlaceTest(Fixture):
         return res["errors"][0]
 
     def test_when_cell(self):
-        for construct, guard in (("whenever", "whenever all_lines_fit(order): all_lines_fit(order)"),
-                                 ("exactly when", "all_lines_fit(order) exactly when all_lines_fit(order)"),
-                                 ("between … inclusive", "count of Submit(order) between 0 and 1 inclusive")):
+        for construct, guard in (("whenever", "whenever all_lines_fit(order: order): all_lines_fit(order: order)"),
+                                 ("exactly when",
+                                  "all_lines_fit(order: order) exactly when all_lines_fit(order: order)"),
+                                 ("between … inclusive", "(count of Submit(order)) between 0 and 1 inclusive")):
             with self.subTest(construct=construct):
                 self.setUp()
-                self.edit("constructs.goethe", "| all_lines_fit(order)     |", f"| {guard} |")
+                self.edit("constructs.goethe", "| all_lines_fit(order: order)      |", f"| {guard} |")
                 d = self.place_error(self.check_json())
                 self.assertEqual(d["params"]["construct"], construct)
                 self.assertEqual((d["location"]["section"], d["location"]["row"]), ("lifecycle", "1"))
@@ -251,21 +254,23 @@ class PlaceTest(Fixture):
                 self.assertEqual(d["ask_human"], "conditional")
 
     def test_when_cell_inside_parentheses(self):
-        self.edit("constructs.goethe", "| not all_lines_fit(order) |",
-                  "| not (all_lines_fit(order) exactly when all_lines_fit(order)) |")
+        self.edit("constructs.goethe", "| not all_lines_fit(order: order)  |",
+                  "| not (all_lines_fit(order: order) exactly when all_lines_fit(order: order)) |")
         d = self.place_error(self.check_json())
         self.assertEqual(d["location"]["row"], "2")
 
     def test_define(self):
-        self.edit("commerce.goethe", "is available(stock) at least line.quantity",
-                  "is available(stock) between line.quantity and stock.on_hand inclusive")
+        self.edit("commerce.goethe", "is available(stock: stock) at least line.quantity",
+                  "is available(stock: stock) between line.quantity and stock.on_hand inclusive")
         d = self.place_error(self.check_json())
         self.assertEqual(d["location"]["role"], "vocabulary")
         self.assertIn("어휘의 정의 line_fits 에 쓸 수 없습니다", d["message"])
 
     def test_effect(self):
+        # C-37 사: 효과의 양 자리에 예/아니오를 곧바로 쓰면 식의 종류(expr-kind)가 먼저 잡는다. 수인 합의 where 에 쓴다
         self.edit("commerce.goethe", "reserved increases by line.quantity",
-                  "reserved increases by (line.quantity between 0 and 1 inclusive)")
+                  "reserved increases by (sum of other.quantity for other in order.lines"
+                  " where other.quantity between 0 and 1 inclusive)")
         d = self.place_error(self.check_json())
         self.assertEqual(d["location"]["role"], "vocabulary")
         self.assertIn("어휘의 사건 StockReserved 의 효과", d["message"])
@@ -297,7 +302,8 @@ class QuestionsTest(Fixture):
 
     def test_counts(self):
         self.assertEqual(self.code, 0)
-        self.assertEqual(self.res["mutants"], 45)   # place_order 의 35 에 I6 2, I7 2, I8 2, L2 2, E3 2
+        # place_order 의 41 에 I6 2, I7 2, I8 2, L2 2, E3 2 (C-37 사 전에는 place_order 가 35 라 45)
+        self.assertEqual(self.res["mutants"], 51)
 
     def test_converse(self):
         self.assertEqual(self.mine("converse"),
@@ -323,13 +329,28 @@ class QuestionsTest(Fixture):
         self.assertEqual({tuple(x["examples"]) for x in answered}, {("E3",)})
 
     def test_rejecting_its_own_mutants_does_not_make_a_statement_active(self):
-        # I8 은 자기 변이 둘만 기각했다. 그것으로는 비활성 보고를 끄지 않는다
-        inactive = sorted(d["who"] for d in self.res["inactive"])
-        self.assertEqual(inactive, ["I1", "I8"])
-        # 그 문장을 바꾼 변이는 수에서도 뺀다. I8 은 자기 변이 둘을 빼고 43개, I1 은 45개다
-        msg = {d["who"]: d["message"] for d in self.res["inactive"]}
-        self.assertIn("변이 43개 가운데 어느 것도", msg["I8"])
-        self.assertIn("변이 45개 가운데 어느 것도", msg["I1"])
+        # C-37 사: 효과의 양을 바꾸는 변이(StockReserved 의 양 + 1)를 I1 과 I8 이 기각해 고정 자료에는 비활성 문장이 없다
+        self.assertEqual(self.res["inactive"], [])
+        plus = [x for x in self.res["excluded"] if x["operator"] == "amount" and x["target"] == "사건 StockReserved 의 효과"
+                and x["change"] == "양 → 양 + 1"]
+        self.assertEqual(len(plus), 1)
+        self.assertTrue({"I1", "I8"} <= set(plus[0]["by"]))
+        # 자기 변이 둘만 기각하는 문장은 비활성으로 남는다. I8 을 바뀌지 않는 필드의 구간으로 바꾼 사본에서 본다
+        fx = Fixture("run")
+        fx.setUp()
+        try:
+            fx.edit("constructs.goethe", "stock.reserved between 0 and stock.on_hand inclusive",
+                    "stock.max_per_line between 1 and 2 inclusive")
+            code, out = fx.run_goethe("questions constructs.goethe --json")
+        finally:
+            fx.doCleanups()
+        self.assertEqual(code, 0, out)
+        res = json.loads(out)
+        own = [x["by"] for x in res["excluded"] if x["operator"] == "endpoint" and x["target"] == "always I8 의 'between'"]
+        self.assertEqual(own, [["I8"], ["I8"]])
+        self.assertEqual(sorted(d["who"] for d in res["inactive"]), ["I8"])
+        # 그 문장을 바꾼 변이는 수에서도 뺀다. I8 은 자기 변이 둘을 빼고 49개다
+        self.assertIn("변이 49개 가운데 어느 것도", res["inactive"][0]["message"])
         # I6 은 다른 변이(다음 상태를 Paid 로)를 기각했으므로 활성이다
         by_i6 = [x for x in self.res["excluded"] if "I6" in x["by"] and x["operator"] != "converse"
                  and x["operator"] != "iff"]

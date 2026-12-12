@@ -13,6 +13,6 @@
   오류  place_order_v2.goethe:45: [I5] 불변식이 깨집니다   시나리오: Submit(o1) → Cancel(o1) → PaymentApproved(o1)
 
 사람이 이전에 답한 예시와의 충돌
-  충돌  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  count of RefundRequested(o1) equals 1
+  충돌  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  (count of RefundRequested(o1)) equals 1
 
 판정: 보증이 약해졌습니다 (I5) (사람의 재승인이 필요합니다)

@@ -10,7 +10,7 @@ type Rev    is integer, between 10 and 5 inclusive
 type Odd    is integer, around 5
 
 entity Machine
-  credit : Won
+  credit : Won (changes)
   price  : Won
   weight : Grams
   state  : one of Idle, Collecting
@@ -27,8 +27,10 @@ define half_credit(machine) : Won
 define coins(machine) : Pieces
   is (machine.credit divided by 500 rounded down to 1) as pieces
 
+-- 받는 사건도 어휘에 선언한다(결정 190). credit 의 갱신은 기능의 행의 does 가 한다(1단계의 사)
+event Insert(machine)
+event Refund(machine)
+
 event CreditAdded(machine)
-  effect: machine credit increases by 500
 
 event CreditCleared(machine)
-  effect: machine credit decreases by machine.credit

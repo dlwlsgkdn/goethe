@@ -1,1 +1,1 @@
-오류: po_60_seconds.goethe:51: L1: within 60 seconds 은(는) 표준형이 아닙니다. 표준형은 within 1 minutes 입니다(기한의 초를 나머지 없이 나누는 가장 큰 단위)
+오류: po_60_seconds.goethe:64: L1: within 60 seconds 은(는) 표준형이 아닙니다. 표준형은 within 1 minutes 입니다(기한의 초를 나머지 없이 나누는 가장 큰 단위)

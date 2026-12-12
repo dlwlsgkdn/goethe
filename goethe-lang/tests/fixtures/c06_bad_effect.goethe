@@ -1,4 +1,4 @@
-feature Tiny2                                   uses BadEffect
+feature Tiny2                                   uses BadEffect  grammar: 2
 unapproved
 
 assumes
@@ -10,8 +10,8 @@ observes
   state    : Box.state
 
 lifecycle Box.state                    resting: Idle
-  | # | in   | on   | when   | next | emits |
-  | 1 | Idle | Ping | always | Idle | Pong  |
+  | # | in   | on   | when | next | does    | emits  |
+  | 1 | Idle | Ping | any  | Idle | nothing | Pong() |
   requires checked
 
 always

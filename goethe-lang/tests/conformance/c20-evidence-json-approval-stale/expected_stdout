@@ -1,5 +1,5 @@
 {
-  "format": 3,
+  "format": 4,
   "command": "audit",
   "exit": 1,
   "summary": {
@@ -14,7 +14,7 @@
       "severity": "error",
       "label": "오류",
       "kind": null,
-      "message": "승인 뒤에 진술, 어휘, 범위 가운데 하나가 바뀌었습니다 (기록 c20_changed.approval 의 해시 cb39515861ed, 지금 ad5f6bfbd339)",
+      "message": "승인 뒤에 진술, 어휘, 범위 가운데 하나가 바뀌었습니다 (기록 c20_changed.approval 의 해시 cb39515861ed, 지금 f20a696a0bf7)",
       "who": null,
       "location": {
         "file": "c20_changed.approval",
@@ -28,7 +28,7 @@
       "params": {
         "path": "c20_changed.approval",
         "recorded": "cb39515861ed",
-        "current": "ad5f6bfbd339"
+        "current": "f20a696a0bf7"
       },
       "repairs": {
         "allowed": [
@@ -52,7 +52,7 @@
   "errors": [],
   "warnings": [],
   "feature": "PlaceOrder",
-  "spec_hash": "659abb48cef7",
+  "spec_hash": "698ac6dfd034",
   "approval": "approved: human, 3 questions",
   "stale": null,
   "void": null,
@@ -162,6 +162,76 @@
       "diagnostic": null
     },
     {
+      "statement": "I6",
+      "requires": [
+        "checked"
+      ],
+      "ok": true,
+      "status": "met",
+      "evidence": [
+        "checked up to small",
+        "tested 23812 cases, order_service_buggy.py@59cad8344b14"
+      ],
+      "trusted": [],
+      "diagnostic": null
+    },
+    {
+      "statement": "I7",
+      "requires": [
+        "checked"
+      ],
+      "ok": true,
+      "status": "met",
+      "evidence": [
+        "checked up to small",
+        "tested 23812 cases, order_service_buggy.py@59cad8344b14"
+      ],
+      "trusted": [],
+      "diagnostic": null
+    },
+    {
+      "statement": "I8",
+      "requires": [
+        "checked"
+      ],
+      "ok": true,
+      "status": "met",
+      "evidence": [
+        "checked up to small",
+        "tested 23812 cases, order_service_buggy.py@59cad8344b14"
+      ],
+      "trusted": [],
+      "diagnostic": null
+    },
+    {
+      "statement": "I9",
+      "requires": [
+        "checked"
+      ],
+      "ok": true,
+      "status": "met",
+      "evidence": [
+        "checked up to small",
+        "tested 23812 cases, order_service_buggy.py@59cad8344b14"
+      ],
+      "trusted": [],
+      "diagnostic": null
+    },
+    {
+      "statement": "I10",
+      "requires": [
+        "checked"
+      ],
+      "ok": true,
+      "status": "met",
+      "evidence": [
+        "checked up to small",
+        "tested 23812 cases, order_service_buggy.py@59cad8344b14"
+      ],
+      "trusted": [],
+      "diagnostic": null
+    },
+    {
       "statement": "L1",
       "requires": [
         "checked",
@@ -209,6 +279,76 @@
       }
     ]
   },
+  "reliance": {
+    "explored": true,
+    "bounds": [],
+    "scope_edges": [],
+    "inputs": [],
+    "states": [
+      {
+        "field": "Stock.reserved",
+        "values": [
+          0,
+          1,
+          2,
+          3
+        ]
+      }
+    ],
+    "branches": [
+      {
+        "rows": [
+          "1",
+          "2"
+        ]
+      },
+      {
+        "rows": [
+          "6"
+        ]
+      }
+    ],
+    "limits": {
+      "declared": [],
+      "reached": [
+        "available"
+      ],
+      "fields": [
+        "Stock.reserved"
+      ]
+    },
+    "since": [
+      {
+        "places": [
+          "정의 available"
+        ],
+        "refs": [
+          "PlaceOrder.I1"
+        ],
+        "how": "explored"
+      },
+      {
+        "places": [
+          "사건 StockReserved 의 효과"
+        ],
+        "refs": [
+          "lifecycle #1 의 when"
+        ],
+        "how": "explored"
+      },
+      {
+        "places": [
+          "사건 StockReleased 의 효과"
+        ],
+        "refs": [
+          "lifecycle #6 의 when"
+        ],
+        "how": "explored"
+      }
+    ],
+    "walk_edges": [],
+    "log_edges": []
+  },
   "approved": true,
   "unapproved": null,
   "unbound": null,
@@ -217,7 +357,7 @@
     "severity": "error",
     "label": "오류",
     "kind": null,
-    "message": "승인 뒤에 진술, 어휘, 범위 가운데 하나가 바뀌었습니다 (기록 c20_changed.approval 의 해시 cb39515861ed, 지금 ad5f6bfbd339)",
+    "message": "승인 뒤에 진술, 어휘, 범위 가운데 하나가 바뀌었습니다 (기록 c20_changed.approval 의 해시 cb39515861ed, 지금 f20a696a0bf7)",
     "who": null,
     "location": {
       "file": "c20_changed.approval",
@@ -231,7 +371,7 @@
     "params": {
       "path": "c20_changed.approval",
       "recorded": "cb39515861ed",
-      "current": "ad5f6bfbd339"
+      "current": "f20a696a0bf7"
     },
     "repairs": {
       "allowed": [
@@ -255,7 +395,7 @@
     "path": "c20_changed.approval",
     "exists": true,
     "hash": "cb39515861ed",
-    "current_hash": "ad5f6bfbd339",
+    "current_hash": "f20a696a0bf7",
     "bound": false
   }
 }

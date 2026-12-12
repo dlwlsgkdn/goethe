@@ -42,20 +42,20 @@
     {
       "fence_starts_with": "  | 2  |",
       "into": "feature",
-      "replace": "  | 2  | Draft           | Submit                                           | not all_lines_fit(order) | Draft           | OrderRejected                            |"
+      "replace": "  | 2  | Draft           | Submit                                           | not all_lines_fit(order: order)  | Draft           | nothing | OrderRejected()                                                              |"
     },
     {
-      "fence_starts_with": "  I6  ",
+      "fence_starts_with": "  I11 ",
       "into": "feature",
       "before": "within\n  L1"
     },
     {
-      "fence_starts_with": "  I9  for every order in orders in",
+      "fence_starts_with": "  I14 for every order in orders in",
       "into": "feature",
       "before": "within\n  L1"
     },
     {
-      "fence_starts_with": "  I9  for every order in orders: order.state",
+      "fence_starts_with": "  I14 for every order in orders: order.state",
       "into": "feature",
       "before": "within\n  L1"
     },

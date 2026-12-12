@@ -1,0 +1,84 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "row-emit",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "A1 if broken: 내보내는 사건 Alert: 엔티티 인자 alarm 은(는) 표의 대상 Counter 이(가) 아니라 Alarm 을(를) 가리킵니다. if broken 의 emit 은 인자를 적지 않고 표의 대상의 인스턴스로 내보내므로, 대상을 가리키는 엔티티 인자가 있는 사건을 씁니다(결정 113, 226)",
+      "who": null,
+      "location": {
+        "file": "w/count_alert.goethe",
+        "role": "feature",
+        "line": 6,
+        "section": "assumes",
+        "row": null,
+        "statement": "A1"
+      },
+      "trace": null,
+      "params": {
+        "place": "A1 if broken",
+        "event": "Alert",
+        "reason": "엔티티 인자 alarm 은(는) 표의 대상 Counter 이(가) 아니라 Alarm 을(를) 가리킵니다. if broken 의 emit 은 인자를 적지 않고 표의 대상의 인스턴스로 내보내므로, 대상을 가리키는 엔티티 인자가 있는 사건을 씁니다(결정 113, 226)"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [
+    {
+      "code": "row-emit",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "A1 if broken: 내보내는 사건 Alert: 엔티티 인자 alarm 은(는) 표의 대상 Counter 이(가) 아니라 Alarm 을(를) 가리킵니다. if broken 의 emit 은 인자를 적지 않고 표의 대상의 인스턴스로 내보내므로, 대상을 가리키는 엔티티 인자가 있는 사건을 씁니다(결정 113, 226)",
+      "who": null,
+      "location": {
+        "file": "w/count_alert.goethe",
+        "role": "feature",
+        "line": 6,
+        "section": "assumes",
+        "row": null,
+        "statement": "A1"
+      },
+      "trace": null,
+      "params": {
+        "place": "A1 if broken",
+        "event": "Alert",
+        "reason": "엔티티 인자 alarm 은(는) 표의 대상 Counter 이(가) 아니라 Alarm 을(를) 가리킵니다. if broken 의 emit 은 인자를 적지 않고 표의 대상의 인스턴스로 내보내므로, 대상을 가리키는 엔티티 인자가 있는 사건을 씁니다(결정 113, 226)"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "warnings": []
+}

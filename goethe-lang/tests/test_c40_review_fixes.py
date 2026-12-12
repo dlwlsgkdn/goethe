@@ -91,32 +91,42 @@ class ReadingCrashTest(unittest.TestCase):
         self.assertEqual(c.check("place_order.goethe")["exit"], 0)
 
     def test_since_without_a_basis(self):
-        """발견 3과 그 이웃: 옛 꼴의 정의 아래 since 만 있는 줄(since:, 붙여 쓴 since 도)은 define-form 이다."""
-        for line in ("  since", "  since:", "  sinceX"):
-            with self.subTest(line=line):
-                c = self.order().edit("commerce.goethe", "  since PlaceOrder.I1 ", line + " ")
-                res = c.check("place_order.goethe")
-                self.assertEqual(codes(res), ["define-form"])
-                self.assertEqual(res["diagnostics"][0]["location"]["line"], 37)
+        """발견 3과 그 이웃: 근거를 적지 않은 since(since:, 붙여 쓴 since 도)는 오류 한 줄이다. 1단계의 사부터 예시는 새 꼴이고
+        새 꼴의 since 는 식의 꼬리라(부록의 expr), 같은 줄에 붙여도 다음 줄에 따로 적어도 정의의 식을 읽는 expr-syntax 다.
+        옛 꼴의 since 줄을 따로 읽던 define-form 은 옛 꼴이 grammar-form 이 되어 닿지 않는다."""
+        base = "  is (stock.on_hand - stock.reserved) since PlaceOrder.I1 "
+        for since in ("since", "since:", "sinceX"):
+            for gap in (" ", "\n  "):
+                with self.subTest(since=since, gap=gap):
+                    c = self.order().edit("commerce.goethe", base,
+                                          "  is (stock.on_hand - stock.reserved)" + gap + since + " ")
+                    res = c.check("place_order.goethe")
+                    self.assertEqual(codes(res), ["expr-syntax"])
+                    self.assertEqual(res["diagnostics"][0]["location"]["line"], 35)
 
     def test_malformed_event_head(self):
-        """발견 4와 그 이웃: event 로 시작하지만 꼴이 틀린 머리는 event-form 이다. 머리만 있는 event 줄은 아직
-        막지 않는다(goethe-playground 의 test_press 가 그 멈춤을 본보기로 씀. syntax.py 의 그 줄과 C-40 의 남은 질문)."""
-        for head in ("eventually RefundTimeout(refund)", "eventRefundTimeout(refund)", "event (refund)", "event:"):
+        """발견 4와 그 이웃: 꼴이 틀린 event 머리는 오류 한 줄이다. 1단계의 사부터 예시는 새 꼴이고, 새 꼴의 어휘는 머리를
+        첫 낱말로 가른다. 그래서 event 낱말로 시작하지만 꼴이 틀린 머리는 event-form, 첫 낱말이 event 가 아닌 머리
+        (eventually, 붙여 쓴 event, event:)는 vocab-head 다(옛 꼴에서는 모두 event-form 이었다)."""
+        for head, code in (("eventually RefundTimeout(refund)", "vocab-head"),
+                           ("eventRefundTimeout(refund)", "vocab-head"),
+                           ("event (refund)", "event-form"),
+                           ("event:", "vocab-head")):
             with self.subTest(head=head):
                 c = self.order().edit("commerce.goethe", "event RefundTimeout(refund)", head)
                 res = c.check("place_order.goethe")
-                self.assertEqual(codes(res), ["event-form"])
-                self.assertEqual(res["diagnostics"][0]["location"]["line"], 75)
+                self.assertEqual(codes(res), [code])
+                self.assertEqual(res["diagnostics"][0]["location"]["line"], 78)
 
     def test_vocabulary_head_without_a_name(self):
-        """발견 4의 이웃(변이로 찾음): 어휘 안의 이름 없는 vocabulary 줄은 vocabulary-form 이다."""
-        for head in ("vocabulary", "vocabularyX"):
+        """발견 4의 이웃(변이로 찾음): 어휘 안의 이름 없는 vocabulary 줄은 vocabulary-form 이다. 붙여 쓴 vocabularyX 는
+        새 꼴에서 머리 낱말이 아니라 vocab-head 다(1단계의 사부터 예시가 새 꼴. 옛 꼴에서는 vocabulary-form)."""
+        for head, code in (("vocabulary", "vocabulary-form"), ("vocabularyX", "vocab-head")):
             with self.subTest(head=head):
                 c = self.order().edit("commerce.goethe", "event RefundTimeout(refund)",
                                       f"event RefundTimeout(refund)\n{head}")
                 res = c.check("place_order.goethe")
-                self.assertEqual(codes(res), ["vocabulary-form"])
+                self.assertEqual(codes(res), [code])
 
     def test_old_shapes_still_read_as_before(self):
         """고침은 죽던 자리만 막는다. 예시 파일들은 그대로 통과한다."""

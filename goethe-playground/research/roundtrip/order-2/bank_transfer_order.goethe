@@ -1,4 +1,4 @@
-feature BankTransferOrder                            uses Commerce
+feature BankTransferOrder                            uses Commerce  grammar: 2
 unapproved
 
 assumes
@@ -17,21 +17,21 @@ observes
   timer T2 : ReminderDue: only after DepositRequested, at most 1 in total; if broken: drop, emit Alert
 
 lifecycle Order.state                     resting: Draft, Paid, Cancelled
-  | #  | in              | on                                             | when                     | next            | emits                                    |
-  | 1  | Draft           | Submit                                         | all_lines_fit(order)     | AwaitingPayment | StockReserved per line, DepositRequested |
-  | 2  | Draft           | Submit                                         | not all_lines_fit(order) | Draft           | OrderRejected                            |
-  | 3  | Draft           | Cancel                                         | always                   | Cancelled       | nothing                                  |
+  | #  | in              | on                                             | when                            | next            | does    | emits                                                                                       |
+  | 1  | Draft           | Submit                                         | all_lines_fit(order: order)     | AwaitingPayment | nothing | for every orderline in order.lines: StockReserved(orderline: orderline), DepositRequested() |
+  | 2  | Draft           | Submit                                         | not all_lines_fit(order: order) | Draft           | nothing | OrderRejected()                                                                             |
+  | 3  | Draft           | Cancel                                         | any                             | Cancelled       | nothing | nothing                                                                                     |
   | 4  | Draft           | DepositConfirmed, PaymentDeadline, ReminderDue | impossible since A1, T1, T2, I3 |
-  | 5  | AwaitingPayment | DepositConfirmed                               | always                   | Paid            | OrderConfirmed                           |
-  | 6  | AwaitingPayment | PaymentDeadline                                | always                   | Cancelled       | StockReleased per line, OrderExpired     |
-  | 7  | AwaitingPayment | Cancel                                         | always                   | Cancelled       | StockReleased per line                   |
-  | 8  | AwaitingPayment | ReminderDue                                    | always                   | AwaitingPayment | DepositReminder                          |
+  | 5  | AwaitingPayment | DepositConfirmed                               | any                             | Paid            | nothing | OrderConfirmed()                                                                            |
+  | 6  | AwaitingPayment | PaymentDeadline                                | all_lines_reserved(order: order) | Cancelled       | nothing | for every orderline in order.lines: StockReleased(orderline: orderline), OrderExpired()     |
+  | 7  | AwaitingPayment | Cancel                                         | all_lines_reserved(order: order) | Cancelled       | nothing | for every orderline in order.lines: StockReleased(orderline: orderline)                     |
+  | 8  | AwaitingPayment | ReminderDue                                    | any                             | AwaitingPayment | nothing | DepositReminder()                                                                           |
   | 9  | AwaitingPayment | Submit                                         | ignored |
   | 10 | Paid            | Cancel                                         | handled by RefundOrder |
   | 11 | Paid            | ReminderDue                                    | ignored |
   | 12 | Paid            | Submit, PaymentDeadline                        | ignored |
   | 13 | Paid            | DepositConfirmed                               | impossible since A1 |
-  | 14 | Cancelled       | DepositConfirmed                               | always                   | Cancelled       | RefundRequested                          |
+  | 14 | Cancelled       | DepositConfirmed                               | any                             | Cancelled       | nothing | RefundRequested()                                                                           |
   | 15 | Cancelled       | Submit, Cancel, PaymentDeadline, ReminderDue   | ignored |
   requires checked, tested
 
@@ -40,29 +40,34 @@ always
       given Inventory.I2
       requires checked
   I2  for every stock in stocks: stock.reserved equals
-      sum of line.quantity for line in lines of orders in AwaitingPayment, Paid
-      where line.sku equals stock.sku
+      (sum of line.quantity for line in lines of orders in AwaitingPayment, Paid
+      where line.sku equals stock.sku)
       requires checked, tested
-  I3  for every order in orders in Draft: count of DepositRequested(order) equals 0
+  I3  for every order in orders in Draft: (count of DepositRequested(order)) equals 0
       requires checked
-  I4  for every order in orders in Paid: count of OrderConfirmed(order) equals 1
+  I4  for every order in orders in Paid: (count of OrderConfirmed(order)) equals 1
       requires checked, tested
   I5  for every order in orders in AwaitingPayment:
-      count of DepositReminder(order) equals count of ReminderDue(order)
+      (count of DepositReminder(order)) equals (count of ReminderDue(order))
       requires checked, tested
-  I6  for every order in orders: count of DepositReminder(order) at most 1
+  I6  for every order in orders: (count of DepositReminder(order)) at most 1
       requires checked
-  I7  for every order in orders: count of OrderExpired(order) at most count of PaymentDeadline(order)
+  I7  for every order in orders: (count of OrderExpired(order)) at most (count of PaymentDeadline(order))
       requires checked
   I8  for every order in orders in Cancelled:
-      count of RefundRequested(order) equals count of DepositConfirmed(order)
+      (count of RefundRequested(order)) equals (count of DepositConfirmed(order))
       requires checked, tested
+  I9  for every order in orders: (sum of 1 for line in order.lines) at least 1
+      requires checked
+  I10 for every order in orders: for every line in order.lines:
+      (sum of 1 for other in order.lines where other.sku equals line.sku) at most 1
+      requires checked
 
 within
   L1  within 3 days of DepositRequested(order): order.state is one of Paid, Cancelled
       requires checked, monitored
   L2  within 2 days of DepositRequested(order):
-      not (order.state equals AwaitingPayment and count of DepositReminder(order) equals 0)
+      not ((order.state equals AwaitingPayment) and ((count of DepositReminder(order)) equals 0))
       requires checked, monitored
 
 policy

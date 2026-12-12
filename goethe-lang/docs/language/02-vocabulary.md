@@ -21,7 +21,7 @@
 첫 줄의 `owner:`는 빼도 되지만, 적으면 `human`이어야 합니다.
 
 ```
-vocabulary Pantry                          owner: robot
+vocabulary Pantry                          owner: robot  grammar: 2
 ```
 
 검사: 읽지 못합니다(종료 코드 2). `어휘 Pantry 의 owner 가 robot 입니다. 어휘는 사람이 문장마다 확정하므로 owner: human 이어야 합니다`
@@ -31,12 +31,12 @@ vocabulary Pantry                          owner: robot
 수를 담는 필드에는 수 타입을 씁니다. 수 타입은 `type` 줄로 선언합니다.
 
 ```
-type Count is integer, at least 0
+type Count is integer, between 0 and 9 inclusive
 ```
 
 검사: 통과합니다(종료 코드 0).
 
-`integer`(정수)나 `decimal`(소수)로 선언한 타입이 수 타입입니다. 검사기는 지금 둘을 똑같이 정수로 다룹니다. 쉼표 뒤의 `at least 0`은 검사기가 읽고 버립니다. `type <이름> is` 뒤가 `integer`나 `decimal`이 아닌 `type` 줄도 오류 없이 읽고 버립니다. 0보다 작아지지 않는다는 것을 검사기가 확인하게 하려면 불변식으로 적어야 합니다(7장). `Count`라는 이름은 선언하지 않아도 수 타입으로 읽힙니다. 그래도 읽는 사람을 위해 선언해 두는 편이 낫습니다.
+`integer`(정수)나 `decimal`(소수)로 선언한 타입이 수 타입입니다. 검사기는 지금 둘을 똑같이 정수로 다룹니다. 쉼표 뒤의 `between 0 and 9 inclusive`는 이 타입의 아래 한계와 위 한계입니다. 한계는 둘 다 적어야 합니다. `type <이름> is` 뒤가 `integer`나 `decimal`이 아닌 `type` 줄도 오류 없이 읽고 버립니다. 0보다 작아지지 않는다는 것을 검사기가 확인하게 하려면 불변식으로 적어야 합니다(7장). `Count`라는 이름은 선언하지 않아도 수 타입으로 읽힙니다. 그래도 읽는 사람을 위해 선언해 두는 편이 낫습니다.
 
 수 타입이 아닌 타입 이름(아래의 `Item`)은 선언하지 않습니다. 그런 필드의 값은 이름 하나이고, 검사기는 그 이름이 같은지 다른지만 견줍니다.
 
@@ -49,7 +49,7 @@ type Count is integer, at least 0
 entity Shelf
   item      : Item
   on_hand   : Count
-  set_aside : Count
+  set_aside : Count (changes)
 
 -- 꾸러미의 한 줄. 품목 하나와 그 수다.
 entity Line
@@ -64,7 +64,7 @@ entity Basket
 
 검사: 통과합니다(종료 코드 0).
 
-선반 `Shelf`는 품목(`item`)과 수 둘을 가집니다. `on_hand`는 선반에 있는 물건의 수, `set_aside`는 신청을 받아 떼어 둔 수입니다. 줄 `Line`은 품목과 그 수(`quantity`)입니다. 꾸러미 `Basket`은 줄의 목록(`lines`)과 상태(`state`)를 가집니다.
+선반 `Shelf`는 품목(`item`)과 수 둘을 가집니다. `on_hand`는 선반에 있는 물건의 수, `set_aside`는 신청을 받아 떼어 둔 수입니다. `set_aside` 뒤의 `(changes)`는 사건의 효과가 이 필드를 바꾼다는 표시입니다(5절). 줄 `Line`은 품목과 그 수(`quantity`)입니다. 꾸러미 `Basket`은 줄의 목록(`lines`)과 상태(`state`)를 가집니다.
 
 필드의 타입은 다섯 가지로 읽힙니다.
 
@@ -85,11 +85,11 @@ entity Basket
 ```
 -- 이 줄을 이 선반에서 더 떼어 둘 수 있다.
 define line_fits(shelf, line) : yes or no
-  is shelf.set_aside + line.quantity at most shelf.on_hand
+  is (shelf.set_aside + line.quantity) at most shelf.on_hand
 
 -- 이 꾸러미의 모든 줄을 떼어 둘 수 있다.
 define fits(basket) : yes or no
-  is for every line in basket.lines: line_fits(shelf of line.item, line)
+  is for every line in basket.lines: line_fits(shelf: shelf of line.item, line: line)
 ```
 
 검사: 통과합니다(종료 코드 0).
@@ -104,7 +104,7 @@ define fits(basket) : yes or no
 - `+`는 덧셈입니다.
 - `for every line in basket.lines: <조건>`은 꾸러미의 모든 줄에 대해 조건이 참이라는 뜻입니다.
 - `shelf of line.item`은 품목이 `line.item`인 선반을 찾습니다.
-- `line_fits(…, line)`은 앞의 정의를 부르는 것입니다.
+- `line_fits(shelf: …, line: line)`은 앞의 정의를 부르는 것입니다. 인자마다 정의의 인자 이름을 붙입니다.
 
 결과 타입은 본문과 맞아야 합니다. `yes or no`이면 본문은 조건이어야 하고, 수 타입이면 본문은 수여야 합니다.
 
@@ -124,7 +124,7 @@ define free(shelf) : Count
   is shelf.on_hand - shelf.set_aside
 ```
 
-검사: 실패합니다(종료 코드 1). `정의 free: 뺄셈에 since 근거가 없습니다`
+검사: 실패합니다(종료 코드 1). `정의 free: 결과가 Count 의 한계 0~9 를 넘을 수 있는데 since 근거가 없습니다(식의 범위 -9~9)`
 
 근거가 될 불변식은 7장에서 씁니다. 그때 이 정의를 `since`와 함께 어휘에 넣습니다. 그 전에는 뺄셈 없이 쓴 `line_fits`로 충분합니다.
 
@@ -132,7 +132,7 @@ define free(shelf) : Count
 
 ```
 define fits(basket) : yes or no
-  is for every line in basket.lines: whenever line.quantity at least 1: line_fits(shelf of line.item, line)
+  is for every line in basket.lines: whenever line.quantity at least 1: line_fits(shelf: shelf of line.item, line: line)
 ```
 
 검사: 읽지 못합니다(종료 코드 2). `whenever 은(는) 어휘의 정의 fits 에 쓸 수 없습니다. 쓸 수 있는 자리는 always 문장, within 문장의 조건, examples 의 expect 입니다`
@@ -171,10 +171,10 @@ event ItemHeld(basket, line)
 
 ```
 event ItemHeld(basket, line)
-  effect: line quantity decreases by 1
+  effect: line.quantity decreases by 1
 ```
 
-검사: 읽지 못합니다(종료 코드 2). `효과로 목록의 항목을 바꿀 수는 없습니다: line quantity decreases by 1`
+검사: 읽지 못합니다(종료 코드 2). `효과로 목록의 항목을 바꿀 수는 없습니다: line.quantity decreases by 1`
 
 ```
 event ItemHeld(basket, line)
@@ -198,15 +198,15 @@ event ItemHeld(basket, line)
 지금까지 쓴 것을 모은 어휘입니다. 1장의 `pantry.goethe`를 이것으로 바꿉니다.
 
 ```
-vocabulary Pantry                          owner: human
+vocabulary Pantry                          owner: human  grammar: 2
 
-type Count is integer, at least 0
+type Count is integer, between 0 and 9 inclusive
 
 -- 선반. 품목마다 하나다.
 entity Shelf
   item      : Item
   on_hand   : Count
-  set_aside : Count
+  set_aside : Count (changes)
 
 -- 꾸러미의 한 줄. 품목 하나와 그 수다.
 entity Line
@@ -220,11 +220,11 @@ entity Basket
 
 -- 이 줄을 이 선반에서 더 떼어 둘 수 있다.
 define line_fits(shelf, line) : yes or no
-  is shelf.set_aside + line.quantity at most shelf.on_hand
+  is (shelf.set_aside + line.quantity) at most shelf.on_hand
 
 -- 이 꾸러미의 모든 줄을 떼어 둘 수 있다.
 define fits(basket) : yes or no
-  is for every line in basket.lines: line_fits(shelf of line.item, line)
+  is for every line in basket.lines: line_fits(shelf: shelf of line.item, line: line)
 
 -- 받는 사건
 event Submit(basket)
@@ -239,7 +239,7 @@ event ItemHeld(basket, line)
 
 검사: 통과합니다(종료 코드 0).
 
-1장의 기능 파일과 범위 파일을 그대로 두고 검사기를 돌리면 통과합니다. 기능은 아직 선반도 정의도 쓰지 않으니까요. 3장에서 범위에 선반과 줄을 놓고, 5장에서 기능이 정의와 사건을 쓰게 합니다. 기능이 받거나 내보내는 사건을 어휘에 선언하지 않아도 검사기는 지금 오류를 내지 않지만(부록 라), 읽는 사람이 낱말을 한곳에서 찾을 수 있게 모두 선언해 둡니다.
+1장의 기능 파일과 범위 파일을 그대로 두고 검사기를 돌리면 통과합니다. 기능은 아직 선반도 정의도 쓰지 않으니까요. 3장에서 범위에 선반과 줄을 놓고, 5장에서 기능이 정의와 사건을 쓰게 합니다. 기능이 받는 사건은 어휘에 선언되어 있어야 합니다. 내보내는 사건은 선언하지 않아도 검사기가 오류를 내지 않지만(부록 라), 읽는 사람이 낱말을 한곳에서 찾을 수 있게 모두 선언해 둡니다.
 
 ## 7. 정확한 규칙
 

@@ -1,2 +1,2 @@
-# 닫힘 검사의 문제 여섯 가지
+# 닫힘 검사의 문제 여섯 가지(1단계의 사: in 칸의 모르는 상태는 결정 224 로 읽을 때의 오류가 되어 7행의 in 의 오타 AwaitingPaymnt 를 AwaitingPayment 로 고침)
 check c03_closure.goethe --json

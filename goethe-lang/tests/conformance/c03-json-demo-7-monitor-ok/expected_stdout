@@ -1,5 +1,5 @@
 {
-  "format": 3,
+  "format": 4,
   "command": "monitor",
   "exit": 0,
   "summary": {
@@ -27,6 +27,8 @@
       "L1"
     ]
   },
+  "beyond_bound": 0,
+  "unopened_values": 0,
   "exercised": [
     "A1",
     "L1"

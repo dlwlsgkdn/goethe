@@ -1,0 +1,78 @@
+{
+  "format": 4,
+  "command": "monitor",
+  "exit": 0,
+  "summary": {
+    "result": "pass",
+    "errors": 0,
+    "warnings": 0,
+    "notes": 1
+  },
+  "diagnostics": [
+    {
+      "code": "log-no-evidence",
+      "severity": "note",
+      "label": null,
+      "kind": null,
+      "message": "위반 없음. 다만 이 로그에는 감시 대상 문장을 시험하는 사건이 하나도 없습니다.",
+      "who": null,
+      "location": {
+        "file": "w/pick_ok.jsonl",
+        "role": "log",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {},
+      "repairs": {
+        "allowed": [
+          "그 문장을 시험하는 사건이 든 로그로 다시 실행한다.",
+          "그런 로그가 없으면 증거가 없다고 보고한다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "feature": "Pick",
+  "log": "pick_ok.jsonl",
+  "received": 1,
+  "sent": 3,
+  "findings": [],
+  "undecided": null,
+  "no_evidence": {
+    "code": "log-no-evidence",
+    "severity": "note",
+    "label": null,
+    "kind": null,
+    "message": "위반 없음. 다만 이 로그에는 감시 대상 문장을 시험하는 사건이 하나도 없습니다.",
+    "who": null,
+    "location": {
+      "file": "w/pick_ok.jsonl",
+      "role": "log",
+      "line": null,
+      "section": null,
+      "row": null,
+      "statement": null
+    },
+    "trace": null,
+    "params": {},
+    "repairs": {
+      "allowed": [
+        "그 문장을 시험하는 사건이 든 로그로 다시 실행한다.",
+        "그런 로그가 없으면 증거가 없다고 보고한다."
+      ],
+      "forbidden": []
+    },
+    "ask_human": "never"
+  },
+  "unexercised": [],
+  "evidence": null,
+  "beyond_bound": 0,
+  "unopened_values": 0,
+  "exercised": []
+}

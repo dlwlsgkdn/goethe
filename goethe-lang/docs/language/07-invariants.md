@@ -20,18 +20,18 @@
 
 ```
 always
-  I1  for every shelf in shelfs: shelf.set_aside + shelf.given at most shelf.on_hand
+  I1  for every shelf in shelfs: (shelf.set_aside + shelf.given) at most shelf.on_hand
       given Restock.I1
       requires checked
   I2  for every shelf in shelfs: shelf.set_aside equals
-      sum of line.quantity for line in lines of baskets in Ready where line.item equals shelf.item
+      (sum of line.quantity for line in lines of baskets in Ready where line.item equals shelf.item)
       requires checked
   I3  for every shelf in shelfs: shelf.given equals
-      sum of line.quantity for line in lines of baskets in Collected where line.item equals shelf.item
+      (sum of line.quantity for line in lines of baskets in Collected where line.item equals shelf.item)
       requires checked
-  I4  for every basket in baskets: count of PickupNotice(basket) at most 1
+  I4  for every basket in baskets: (count of PickupNotice(basket)) at most 1
       requires checked
-  I5  for every basket in baskets in Draft: count of PickupNotice(basket) equals 0
+  I5  for every basket in baskets in Draft: (count of PickupNotice(basket)) equals 0
       requires checked
 ```
 
@@ -43,10 +43,10 @@ always
 
 ## 3. 불변식이 잡는 실수
 
-5장 11절의 실수를 다시 해 봅니다. 행 6에서 `ItemFreed per line`을 지웁니다.
+5장 11절의 실수를 다시 해 봅니다. 행 6에서 `ItemFreed`를 내보내는 것을 지웁니다.
 
 ```
-  | 6  | Ready     | Cancel         | always           | Cancelled | nothing                                |
+  | 6  | Ready     | Cancel         | all_lines_held(basket: basket) | Cancelled | nothing | nothing                                                                                                      |
 ```
 
 검사: 실패합니다(종료 코드 1). `[I2] 불변식이 깨집니다`
@@ -56,7 +56,7 @@ always
 다른 실수도 해 봅니다. 받아 갈 때(행 5) 떼어 둔 물건을 푸는 것을 잊습니다.
 
 ```
-  | 5  | Ready     | Collect        | always           | Collected | ItemGiven per line                     |
+  | 5  | Ready     | Collect        | all_lines_held(basket: basket) | Collected | nothing | for every line in basket.lines: ItemGiven(line: line)                |
 ```
 
 검사: 실패합니다(종료 코드 1). `[I1] 불변식이 깨집니다` `[I2] 불변식이 깨집니다` `시나리오: Submit(b1) → Collect(b1)`
@@ -74,7 +74,7 @@ I1은 이 기능만으로는 지킬 수 없습니다. 선반의 `on_hand`는 이
 검사기가 보는 것은 셋입니다. `<이름>.<이름>` 꼴인지, 그 문장 자신을 가리키지 않는지, 이 기능의 문장을 가리키면 그 번호가 이 기능에 있는지입니다. 다른 기능을 가리키면 점 뒤가 문장 번호의 꼴인지도 보지 않습니다.
 
 ```
-  I1  for every shelf in shelfs: shelf.set_aside + shelf.given at most shelf.on_hand
+  I1  for every shelf in shelfs: (shelf.set_aside + shelf.given) at most shelf.on_hand
       given Restock
       requires checked
 ```
@@ -82,7 +82,7 @@ I1은 이 기능만으로는 지킬 수 없습니다. 선반의 `on_hand`는 이
 검사: 실패합니다(종료 코드 1). `I1: given 은 '<기능>.<문장 번호>' 꼴이어야 합니다: 'Restock'`
 
 ```
-  I1  for every shelf in shelfs: shelf.set_aside + shelf.given at most shelf.on_hand
+  I1  for every shelf in shelfs: (shelf.set_aside + shelf.given) at most shelf.on_hand
       given ShareBasket.I1
       requires checked
 ```
@@ -90,7 +90,7 @@ I1은 이 기능만으로는 지킬 수 없습니다. 선반의 `on_hand`는 이
 검사: 실패합니다(종료 코드 1). `I1: given ShareBasket.I1 이(가) 이 문장 자신을 가리킵니다`
 
 ```
-  I1  for every shelf in shelfs: shelf.set_aside + shelf.given at most shelf.on_hand
+  I1  for every shelf in shelfs: (shelf.set_aside + shelf.given) at most shelf.on_hand
       given ShareBasket.I9
       requires checked
 ```
@@ -106,12 +106,11 @@ I1은 이 기능만으로는 지킬 수 없습니다. 선반의 `on_hand`는 이
 ```
 -- 선반에서 아직 아무에게도 떼어 두거나 내주지 않은 수.
 define free(shelf) : Count
-  is shelf.on_hand - shelf.set_aside - shelf.given
-  since ShareBasket.I1
+  is (shelf.on_hand - shelf.set_aside - shelf.given) since ShareBasket.I1
 
 -- 이 줄을 이 선반에서 더 떼어 둘 수 있다.
 define line_fits(shelf, line) : yes or no
-  is free(shelf) at least line.quantity
+  is free(shelf: shelf) at least line.quantity
 ```
 
 검사: 통과합니다(종료 코드 0).
@@ -121,7 +120,7 @@ define line_fits(shelf, line) : yes or no
 근거로 든 문장의 번호를 바꾸면, 정의가 근거를 잃습니다.
 
 ```
-  I6  for every shelf in shelfs: shelf.set_aside + shelf.given at most shelf.on_hand
+  I6  for every shelf in shelfs: (shelf.set_aside + shelf.given) at most shelf.on_hand
       given Restock.I1
       requires checked
 ```
@@ -137,7 +136,7 @@ define line_fits(shelf, line) : yes or no
 ```
 $ python3 $GOETHE check share_basket.goethe
   도달 가능한 상태 93개, 전이 837개를 모두 확인했습니다
-  통과  불변식 5개, 기한 0개의 조건, impossible 주장, 타이머 탈출, 뺄셈의 근거가 모든 상태에서 성립합니다
+  통과  불변식 5개, 기한 0개의 조건, impossible 주장, 타이머 탈출, 담는 자리의 한계와 근거가 모든 상태에서 성립합니다
 결과: 통과. 'checked up to pantry_small' 증거를 장부에 기록했습니다.
 ```
 
@@ -162,4 +161,4 @@ $ python3 $GOETHE check share_basket.goethe
 
 ## 9. 해 볼 것
 
-- 해 볼 것 7-1. 행 1의 `emits`에서 `ItemHeld per line`을 지우면(물건을 떼어 두지 않고 받으러 오라고만 알림) 어느 불변식이 깨질까요? 돌리기 전에 짐작해 보십시오. 답은 부록 마에 있습니다.
+- 해 볼 것 7-1. 행 1의 `emits`에서 `ItemHeld`를 내보내는 것을 지우면(물건을 떼어 두지 않고 받으러 오라고만 알림) 어느 불변식이 깨질까요? 돌리기 전에 짐작해 보십시오. 답은 부록 마에 있습니다.

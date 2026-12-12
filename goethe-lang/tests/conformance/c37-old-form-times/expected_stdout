@@ -1,1 +1,1 @@
-오류: place_order.goethe:35: 식을 해석하지 못했습니다 (')' 가 필요함): 'for every stock in stocks: stock.reserved at most (stock.on_hand times 2)', 토큰 15
+오류: place_order.goethe:1: 기능 PlaceOrder 의 머리줄에 꼴의 표지 grammar: 2 가 없습니다. 표지가 없는 옛 꼴은 더는 받지 않습니다. 1단계의 꼴로 옮기고 머리줄에 grammar: 2 를 적습니다(이전 도구 tools/migrate_stage1.py, 결정 140)

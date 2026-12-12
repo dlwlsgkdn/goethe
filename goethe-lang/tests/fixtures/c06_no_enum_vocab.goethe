@@ -1,4 +1,9 @@
-vocabulary NoEnum
+vocabulary NoEnum  grammar: 2
+
+type Count is integer, between 0 and 9 inclusive
 
 entity Thing
   count : Count
+
+event Ping(thing)
+event Pong(thing)

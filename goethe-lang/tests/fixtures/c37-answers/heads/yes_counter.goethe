@@ -1,0 +1,13 @@
+vocabulary YesCounter                         owner: human  grammar: 2
+
+-- C-37 사의 시험 자료: 사건의 이름 yes(PR #180 남은 질문 51, 결정 228). 예전에는 받아 출력이 "emits yes(c1)"였다.
+-- 이제 결정 215 와 같은 vocab-head 의 event-name 오류다
+type Number is integer, between 0 and 9 inclusive
+
+entity Counter
+  state : one of Active
+  value : Number (changes)
+
+event Increment(counter)
+event yes(counter)
+event IncrementRefused(counter)

@@ -1,4 +1,4 @@
-feature TodoList                              uses Todo
+feature TodoList                              uses Todo  grammar: 2
 unapproved
 
 assumes
@@ -10,19 +10,19 @@ observes
   state    : Order.state
 
 lifecycle Order.state                     resting: Open, Done, Archived
-  | # | in       | on                        | when   | next     | emits         |
-  | 1 | Open     | Complete                  | always | Done     | TaskCompleted |
-  | 2 | Done     | Reopen                    | always | Open     | TaskReopened  |
-  | 3 | Done     | Archive                   | always | Archived | nothing       |
+  | # | in       | on                        | when | next     | does    | emits           |
+  | 1 | Open     | Complete                  | any  | Done     | nothing | TaskCompleted() |
+  | 2 | Done     | Reopen                    | any  | Open     | nothing | TaskReopened()  |
+  | 3 | Done     | Archive                   | any  | Archived | nothing | nothing         |
   | 4 | Open     | Reopen, Archive           | ignored |
   | 5 | Done     | Complete                  | ignored |
   | 6 | Archived | Complete, Reopen, Archive | ignored |
   requires checked
 
 always
-  I1  for every order in orders in Archived: count of TaskCompleted(order) at least 1
+  I1  for every order in orders in Archived: (count of TaskCompleted(order)) at least 1
       requires checked
-  I2  for every order in orders in Done: count of TaskCompleted(order) equals count of TaskReopened(order) + 1
+  I2  for every order in orders in Done: (count of TaskCompleted(order)) equals ((count of TaskReopened(order)) + 1)
       requires checked
 
 within

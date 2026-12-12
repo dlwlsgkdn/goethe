@@ -65,7 +65,7 @@
 <h2 id="s4"><span class="no">4.</span> 셈</h2>
 <p>수끼리는 <code lang="en" translate="no">+</code>와 <code lang="en" translate="no">-</code>로 더하고 뺍니다. 곱셈과 나눗셈은 없습니다.</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>always
-  I1  for every shelf in shelfs: shelf.set_aside + shelf.given at most shelf.on_hand
+  I1  for every shelf in shelfs: (shelf.set_aside + shelf.given) at most shelf.on_hand
 </code></pre></div>
 <p class="verdict">검사: 통과합니다(종료 코드 0).</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>always
@@ -82,7 +82,7 @@
 <p class="verdict">검사: 읽지 못합니다(종료 코드 2). <code translate="no">식을 해석하지 못했습니다 (해석되지 않은 부분이 남음)</code></p>
 <p>"A이거나 B"가 필요하면 <code lang="en" translate="no">not (not A and not B)</code>로 씁니다. 둘 다 거짓인 경우가 아니라는 뜻이니 같은 말입니다.</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>always
-  I1  for every shelf in shelfs: not (not shelf.set_aside equals 0 and not shelf.given equals 0)
+  I1  for every shelf in shelfs: not (not (shelf.set_aside equals 0) and not (shelf.given equals 0))
 </code></pre></div>
 <p class="verdict">검사: 통과합니다(종료 코드 0).</p>
 <p>이렇게 쓴 식은 읽기 어렵습니다. 자주 필요하면 어휘에 그 뜻의 정의를 두어 이름으로 부르는 편이 낫습니다(<code lang="en" translate="no">goethe-lang/docs/guide-ai.md</code> 5절). 상태를 고르는 "이 상태이거나 저 상태"는 <code lang="en" translate="no">is one of</code>가 맡습니다. <code lang="en" translate="no">or</code>를 두지 않은 까닭은 설계 문서와 결정 기록에 적혀 있지 않습니다.</p>
@@ -105,13 +105,13 @@
 <h2 id="s8"><span class="no">8.</span> whenever와 exactly when</h2>
 <p>"A이면 B"는 <code lang="en" translate="no">whenever A: B</code>로 씁니다. 한 방향 함의입니다. A가 거짓이면 문장은 참이고 B는 보지 않습니다. 일반적인 <code lang="en" translate="no">if</code>는 없고, 함의는 이 두 낱말로만 씁니다(설계 문서 6절의 규칙 2).</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>always
-  I1  for every basket in baskets: whenever basket.state is one of Collected: count of PickupNotice(basket) equals 1
+  I1  for every basket in baskets: whenever basket.state is one of Collected: (count of PickupNotice(basket)) equals 1
 </code></pre></div>
 <p class="verdict">검사: 통과합니다(종료 코드 0).</p>
 <p>"받아 간 꾸러미에는 받으러 오라는 알림이 꼭 한 번 갔다"는 뜻입니다. <code lang="en" translate="no">count of</code>는 10절에서 봅니다.</p>
 <p>"A와 B는 참거짓이 같다"는 <code lang="en" translate="no">A exactly when B</code>로 씁니다. 양방향 함의입니다. 두 방향을 모두 요구하므로 <code lang="en" translate="no">whenever</code>보다 강합니다. 위의 문장을 양방향으로 바꿔 "알림이 간 적이 있는 것은 꾸러미가 준비되었거나 받아 갔을 때이고, 그때뿐이다"라고 적어 봅니다.</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>always
-  I1  for every basket in baskets: count of PickupNotice(basket) at least 1 exactly when basket.state is one of Ready, Collected
+  I1  for every basket in baskets: (count of PickupNotice(basket)) at least 1 exactly when basket.state is one of Ready, Collected
 </code></pre></div>
 <p class="verdict">검사: 실패합니다(종료 코드 1). <code translate="no">[I1] 불변식이 깨집니다</code> <code translate="no">시나리오: Submit(b1) → Cancel(b1)</code></p>
 <p>검사기가 보여 주는 사건열은 <code translate="no">Submit(b1) → Cancel(b1)</code>입니다. 준비된 꾸러미를 물리면 알림은 이미 갔는데 상태는 <code lang="en" translate="no">Cancelled</code>입니다. 양방향 문장은 이것을 막지만, 진술의 표는 이것을 허락합니다. 둘 중 어느 쪽이 의도인지는 사람이 정합니다. 요청이 한 방향만 말했다면 <code lang="en" translate="no">whenever</code>로 쓰고, 두 방향을 말했다면 <code lang="en" translate="no">exactly when</code>으로 씁니다(<code lang="en" translate="no">goethe-lang/docs/guide-ai.md</code> 6절).</p>
@@ -120,31 +120,31 @@
 <p><code lang="en" translate="no">whenever</code>, <code lang="en" translate="no">exactly when</code>, <code translate="no">between … inclusive</code>는 쓸 수 있는 자리가 정해져 있습니다(결정 62). <code lang="en" translate="no">always</code>의 문장, <code lang="en" translate="no">within</code>의 조건(8장), 예시의 <code lang="en" translate="no">expect</code>(11장)입니다. 생애 주기 표의 <code lang="en" translate="no">when</code> 칸에는 쓰지 않습니다. 그 칸은 <code lang="en" translate="no">G</code>와 <code lang="en" translate="no">not G</code>의 짝이기 때문입니다(5장 8절). 어휘의 정의와 효과에도 쓸 수 없습니다(2장 4절, 7절). 쓸 수 없는 자리에 쓰면 오류입니다.</p>
 <div class="scroll"><table class="tb"><thead><tr><th scope="col">자리</th><th scope="col">쓸 수 있는 것</th><th scope="col">이름이 가리키는 것</th></tr></thead><tbody><tr><th scope="row" data-label="자리"><code lang="en" translate="no">when</code> 칸</th><td data-label="쓸 수 있는 것">이 장의 모든 것. 다만 <code lang="en" translate="no">whenever</code>, <code lang="en" translate="no">exactly when</code>, <code lang="en" translate="no">between</code>은 빼고, <code lang="en" translate="no">count of</code>는 아래의 조건이 붙습니다</td><td data-label="이름이 가리키는 것"><code lang="en" translate="no">basket</code>은 지금 사건을 받은 꾸러미</td></tr><tr><th scope="row" data-label="자리">어휘의 정의</th><td data-label="쓸 수 있는 것">위와 같음</td><td data-label="이름이 가리키는 것">인자</td></tr><tr><th scope="row" data-label="자리"><code lang="en" translate="no">always</code>의 문장</th><td data-label="쓸 수 있는 것">모두</td><td data-label="이름이 가리키는 것">양화로 묶은 변수</td></tr><tr><th scope="row" data-label="자리"><code lang="en" translate="no">within</code>의 조건</th><td data-label="쓸 수 있는 것">모두</td><td data-label="이름이 가리키는 것">문장에 적은 변수(8장)</td></tr><tr><th scope="row" data-label="자리"><code lang="en" translate="no">expect</code></th><td data-label="쓸 수 있는 것">모두</td><td data-label="이름이 가리키는 것">범위의 인스턴스 이름(11장)</td></tr></tbody></table></div>
 <p><code lang="en" translate="no">when</code> 칸과 어휘의 정의에 쓴 <code lang="en" translate="no">count of</code>(10절)는, 같은 사건을 다른 곳이 이미 세고 있을 때만 읽힙니다. 검사기는 <code lang="en" translate="no">always</code>의 문장, <code lang="en" translate="no">within</code>의 조건, <code lang="en" translate="no">expect</code>에 쓴 <code lang="en" translate="no">count of</code>의 사건과, 가정, 타이머, 기한이 쓰는 사건만 셉니다. 5장의 표에서 신청을 한 번 거절당한 꾸러미는 다시 받지 않게 고쳐 보면 그것이 드러납니다.</p>
-<div class="scroll"><pre class="code" lang="en" translate="no"><code>  | 1  | Draft     | Submit         | count of Refused(basket) at most 0     | Ready     | ItemHeld per line, PickupNotice        |
-  | 2  | Draft     | Submit         | not count of Refused(basket) at most 0 | Draft     | Refused                                |
+<div class="scroll"><pre class="code" lang="en" translate="no"><code>  | 1  | Draft     | Submit         | (count of Refused(basket)) at most 0       | Ready     | nothing | for every line in basket.lines: ItemHeld(line: line), PickupNotice()                                         |
+  | 2  | Draft     | Submit         | not ((count of Refused(basket)) at most 0) | Draft     | nothing | Refused()                                                                                                    |
 </code></pre></div>
 <p class="verdict">검사: 읽지 못합니다(종료 코드 2). <code translate="no">횟수를 추적하지 않는 사건: Refused</code></p>
 <h2 id="s10"><span class="no">10.</span> count of</h2>
 <p><code translate="no">count of &lt;사건&gt;(&lt;인스턴스&gt;)</code>는 생애 주기 대상의 인스턴스 하나에 그 사건이 지금까지 일어난 횟수입니다. 받은 사건도, 내보낸 사건도 셉니다. 상태 필드만으로는 알 수 없는 과거, 이를테면 "알림이 몇 번 갔는가"를 묻습니다.</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>always
-  I1  for every basket in baskets: count of PickupNotice(basket) at most 1
+  I1  for every basket in baskets: (count of PickupNotice(basket)) at most 1
 </code></pre></div>
 <p class="verdict">검사: 통과합니다(종료 코드 0).</p>
 <p>검사기는 횟수를 3까지만 셉니다(<code lang="en" translate="no">goethe-lang/docs/guide-ai.md</code> 10절). 그래서 <code lang="en" translate="no">at least</code>와 <code lang="en" translate="no">less than</code>은 3보다 큰 수와, <code lang="en" translate="no">at most</code>, <code lang="en" translate="no">more than</code>, <code lang="en" translate="no">equals</code>는 3 이상의 수와 견주면 <code translate="no">주의</code>를 냅니다. 센 횟수로 본 답과 실제 횟수로 본 답이 갈릴 수 있기 때문입니다. 거절(<code lang="en" translate="no">Refused</code>)은 한 꾸러미에 몇 번이고 일어날 수 있어서, 횟수가 상한에 이른다는 <code translate="no">주의</code>도 함께 나옵니다.</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>always
-  I1  for every basket in baskets: count of Refused(basket) at most 5
+  I1  for every basket in baskets: (count of Refused(basket)) at most 5
 </code></pre></div>
 <p class="verdict">검사: 통과합니다(종료 코드 0). <code translate="no">사건 횟수는 3 에서 멈추므로(포화) 'at most 5' 비교는 실제 횟수와 다를 수 있습니다</code></p>
 <p><code lang="en" translate="no">observes</code>에 없는 사건의 횟수는 늘 0이고, 검사기가 <code translate="no">주의</code>를 냅니다. 사건 이름의 오타는 이렇게 드러납니다.</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>always
-  I1  for every basket in baskets: count of Thanks(basket) equals 0
+  I1  for every basket in baskets: (count of Thanks(basket)) equals 0
 </code></pre></div>
 <p class="verdict">검사: 통과합니다(종료 코드 0). <code translate="no">count of Thanks 의 사건 Thanks 이(가) observes 에 없어서 그 횟수는 늘 0 입니다</code></p>
 <h2 id="s11"><span class="no">11.</span> sum of</h2>
 <p><code translate="no">sum of &lt;식&gt; for &lt;변수&gt; in &lt;모음&gt; where &lt;조건&gt;</code>은 모음의 원소 가운데 조건이 참인 것마다 식의 값을 더한 수입니다. <code translate="no">where &lt;조건&gt;</code>은 빼도 됩니다. 2장에서 본 떼어 둔 수 <code lang="en" translate="no">set_aside</code>가 무엇과 같아야 하는지를 합으로 적어 봅니다.</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>always
   I1  for every shelf in shelfs: shelf.set_aside equals
-      sum of line.quantity for line in lines of baskets in Ready where line.item equals shelf.item
+      (sum of line.quantity for line in lines of baskets in Ready where line.item equals shelf.item)
 </code></pre></div>
 <p class="verdict">검사: 통과합니다(종료 코드 0).</p>
 <p>"선반에 떼어 둔 수는, 준비된 꾸러미들의 줄 가운데 그 선반의 품목인 줄의 수를 모두 더한 것과 같다"는 뜻입니다. 문장이 길어 둘째 줄로 이어 썼습니다(4장 3절).</p>
@@ -156,17 +156,17 @@
 <h2 id="s12"><span class="no">12.</span> 정의 부르기</h2>
 <p>어휘의 정의는 <code translate="no">&lt;정의&gt;(&lt;식&gt;, &lt;식&gt;)</code>으로 부릅니다. 결과 타입이 <code lang="en" translate="no">yes or no</code>인 정의는 조건으로, 수 타입인 정의는 수로 쓰입니다. 5장의 <code lang="en" translate="no">when</code> 칸이 <code lang="en" translate="no">fits(basket)</code>을 불렀습니다. 같은 정의를 불변식에서 불러 "준비된 꾸러미는 늘 다 떼어 둘 수 있다"고 적으면 어떻게 될까요?</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>always
-  I1  for every basket in baskets in Ready: fits(basket)
+  I1  for every basket in baskets in Ready: fits(basket: basket)
 </code></pre></div>
 <p class="verdict">검사: 실패합니다(종료 코드 1). <code translate="no">[I1] 불변식이 깨집니다</code> <code translate="no">시나리오: Submit(b1)</code></p>
 <p><code lang="en" translate="no">Submit(b1)</code> 한 번에 깨집니다. <code lang="en" translate="no">fits</code>는 "아직 떼어 두지 않은 물건으로 이 꾸러미를 채울 수 있는가"를 묻는데, 준비된 꾸러미의 물건은 이미 떼어져 있으니 그 수만큼 덜 남아 있습니다. 정의의 이름만 보고 뜻을 짐작하지 말고 본문을 읽어야 하는 까닭입니다.</p>
 <h2 id="s13"><span class="no">13.</span> 비교가 빠진 조건</h2>
-<p>조건이 와야 할 자리에 비교 없이 수를 적으면, 검사기는 0이 아닌 수를 참으로 봅니다. 오류가 나지 않으므로 직접 확인하십시오(부록 라).</p>
+<p>조건이 와야 할 자리에 비교 없이 수를 적으면, 검사기는 식의 종류가 맞지 않는다고 답하고 읽지 못합니다.</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>always
   I1  for every shelf in shelfs: shelf.set_aside
 </code></pre></div>
-<p class="verdict">검사: 실패합니다(종료 코드 1). <code translate="no">[I1] 불변식이 깨집니다</code></p>
-<p>처음 상태에서 <code lang="en" translate="no">set_aside</code>가 0이라 거짓으로 보았습니다. 쓴 사람은 아마 무엇과 견주려 했을 것입니다. 정의에서는 결과 타입이 이런 실수를 잡아 주었습니다(2장 4절).</p>
+<p class="verdict">검사: 읽지 못합니다(종료 코드 2). <code translate="no">식의 종류가 맞지 않습니다: shelf.set_aside 은(는) 조건이 아닙니다</code></p>
+<p><code lang="en" translate="no">shelf.set_aside</code>는 수라서 조건의 자리에 둘 수 없습니다. 쓴 사람은 아마 무엇과 견주려 했을 것입니다. 정의에서는 결과 타입이 이런 실수를 잡아 주었습니다(2장 4절).</p>
 <h2 id="s14"><span class="no">14.</span> 정확한 규칙</h2>
 <p>느슨하게 묶이는 것부터 적었습니다. 아래 단계는 위 단계의 재료입니다. 전체 문법은 부록 가에 있습니다.</p>
 <div class="scroll"><table class="tb"><thead><tr><th scope="col">단계</th><th scope="col">꼴</th><th scope="col">규칙</th></tr></thead><tbody><tr><th scope="row" data-label="단계">양화</th><td data-label="꼴"><code translate="no">for every &lt;변수&gt; in &lt;모음&gt;: &lt;조건&gt;</code>, <code translate="no">for some …</code></td><td data-label="규칙">콜론 뒤는 문장 끝까지 갑니다</td></tr><tr><th scope="row" data-label="단계">한 방향 함의</th><td data-label="꼴"><code translate="no">whenever &lt;곱&gt;: &lt;조건&gt;</code></td><td data-label="규칙">B는 문장 끝까지 갑니다</td></tr><tr><th scope="row" data-label="단계">양방향 함의</th><td data-label="꼴"><code translate="no">&lt;곱&gt; exactly when &lt;곱&gt;</code></td><td data-label="규칙">이어 쓰지 않습니다</td></tr><tr><th scope="row" data-label="단계">곱</th><td data-label="꼴"><code translate="no">&lt;부정&gt; and &lt;부정&gt;</code></td><td data-label="규칙" class="empty"></td></tr><tr><th scope="row" data-label="단계">부정</th><td data-label="꼴"><code translate="no">not &lt;부정&gt;</code></td><td data-label="규칙" class="empty"></td></tr><tr><th scope="row" data-label="단계">비교</th><td data-label="꼴"><code lang="en" translate="no">at least</code>, <code lang="en" translate="no">at most</code>, <code lang="en" translate="no">more than</code>, <code lang="en" translate="no">less than</code>, <code lang="en" translate="no">equals</code>, <code translate="no">between … and … inclusive</code>, <code translate="no">is one of …</code></td><td data-label="규칙">하나만 씁니다</td></tr><tr><th scope="row" data-label="단계">식</th><td data-label="꼴"><code translate="no">&lt;항&gt; + &lt;항&gt; - &lt;항&gt;</code></td><td data-label="규칙">곱셈, 나눗셈은 없습니다</td></tr><tr><th scope="row" data-label="단계">항</th><td data-label="꼴">정수, <code translate="no">( &lt;조건&gt; )</code>, 이름, <code translate="no">&lt;이름&gt;.&lt;필드&gt;</code>, <code translate="no">&lt;정의&gt;(&lt;식&gt;, …)</code>, <code translate="no">count of &lt;사건&gt;(&lt;식&gt;)</code>, <code translate="no">sum of …</code>, <code translate="no">&lt;엔티티&gt; of &lt;경로&gt;</code></td><td data-label="규칙">필드는 한 번만 붙입니다</td></tr></tbody></table></div>
@@ -186,7 +186,7 @@
 </ul>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="05-lifecycle.html"><span class="dir">앞 쪽</span> 5장. 생애 주기 표</a><a class="next" rel="next" href="07-invariants.html"><span class="dir">다음 쪽</span> 7장. 불변식</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/06-conditions.md</code> 1–306행 (파일의 sha256 <code lang="en" translate="no">b51cbb338e91</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/06-conditions.md</code> 1–306행 (파일의 sha256 <code lang="en" translate="no">6365c611d7c4</code>)</p>
 </footer>
 </article>
 </main>

@@ -1,2 +1,3 @@
 # C-40(평가 반복 1바퀴)의 발견 2~4와 그 이웃: event-form, vocabulary-form, since 만 있는 줄의 define-form, opaque 가정의 broken-action
+# 1단계의 사: 입력을 새 꼴로 옮김. 근거 없는 since 는 새 꼴에서 식의 꼬리라 define-form 대신 expr-syntax, 틀린 event 머리는 'event (refund)'(eventually … 는 새 꼴에서 vocab-head)
 check place_order.goethe --json

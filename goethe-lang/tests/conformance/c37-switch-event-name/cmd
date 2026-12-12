@@ -1,0 +1,2 @@
+# C-37 사: 사건의 이름이 열거 값과 같으면 어휘의 오류(결정 215). 사람용 출력
+check w/count_stopped.goethe --world w/counter.world

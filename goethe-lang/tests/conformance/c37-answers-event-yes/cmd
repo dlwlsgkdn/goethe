@@ -1,0 +1,2 @@
+# C-37 사: 어휘의 사건 이름 yes, no 는 vocab-head 의 event-name 오류다(결정 215 와 같은 자리) (PR #180 남은 질문 51, 결정 228)
+check w/count_yes.goethe --world w/tally.world --json

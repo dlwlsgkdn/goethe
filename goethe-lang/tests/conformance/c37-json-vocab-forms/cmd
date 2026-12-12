@@ -1,3 +1,4 @@
 # C-37 다: 새 꼴의 어휘가 받지 않는 머리와 줄, 사건의 값, 정의의 매개변수와 정의가 읽는 것(결정 103, 할 일 3, 6),
 # 6칸 행의 기능에서 사건의 값을 싣는 trace(example-trace의 old-table. 그 꼴은 C-37 라가 7칸 행과 reactions 표에 들였다)
+# 1단계의 사: till.goethe 를 7칸 행으로 옮겨 6칸 행의 old-table example-trace 는 더 나지 않는다(오류 23 → 22)
 check t/till.goethe --json

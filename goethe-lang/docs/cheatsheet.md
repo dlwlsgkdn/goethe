@@ -149,7 +149,7 @@ policies
 검사: 실패합니다(종료 코드 1). `빈칸: 상태 Cancelled 에서 사건 PaymentTimeout 에 대한 행이 없습니다`
 
 ```
-  | 2  | Draft | Submit | always | Draft | OrderRejected |
+  | 2  | Draft | Submit | any | Draft | nothing | OrderRejected() |
 ```
 
 검사: 실패합니다(종료 코드 1). `조건 확인 필요: Draft × Submit 의 조건들이 서로 배타적이고 전체를 덮는지 구문만으로는 알 수 없습니다`
@@ -163,13 +163,13 @@ policies
 | `within` | `L1  within <n> <단위> of <사건>(<변수>): <조건>` | 기점 사건 뒤 그 기한 시점에 조건이 참입니다. 단위는 `seconds`, `minutes`, `hours`, `days`, `weeks`이고 수가 1이어도 복수입니다. 기한의 초를 나머지 없이 나누는 가장 큰 단위로만 씁니다(`within 2 days`, `within 1 minutes`. 0초는 `within 0 seconds`). 사건은 `observes`에 있어야 합니다 |
 
 ```
-  I6  for every order in orders: whenever order.state is one of Paid:
-      count of PaymentApproved(order) equals 1
+  I11 for every order in orders: whenever order.state is one of Paid:
+      (count of PaymentApproved(order)) equals 1
       requires checked
-  I7  for every stock in stocks: stock.reserved between 0 and stock.on_hand inclusive
+  I12 for every stock in stocks: stock.reserved between 0 and stock.on_hand inclusive
       requires checked
-  I8  for every order in orders:
-      count of OrderConfirmed(order) at least 1 exactly when order.state is one of Paid
+  I13 for every order in orders:
+      (count of OrderConfirmed(order)) at least 1 exactly when order.state is one of Paid
       requires checked
 ```
 
@@ -212,15 +212,15 @@ policies
 `or`, 곱하기, 나누기, 소수는 없습니다. `or`가 필요하면 `not (not <조건> and not <조건>)`로 씁니다. 뺄셈의 결과가 음수가 되면 검사가 실패하므로 근거가 되는 불변식을 함께 씁니다.
 
 ```
-  I9  for every order in orders in AwaitingPayment, Paid:
-      for every line in order.lines: available(stock of line.sku) at least 0
+  I14 for every order in orders in AwaitingPayment, Paid:
+      for every line in order.lines: available(stock: stock of line.sku) at least 0
       requires checked
 ```
 
 검사: 통과합니다(종료 코드 0).
 
 ```
-  I9  for every order in orders: order.state equals Paid or order.state equals Draft
+  I14 for every order in orders: order.state equals Paid or order.state equals Draft
       requires checked
 ```
 
@@ -300,3 +300,4 @@ policies
 | 비교가 빠져 수가 된 조건(`stock.on_hand`) | 0이 아니면 참으로 봅니다 |
 | `is one of` 뒤의 이름의 오타 | 어휘에 없는 이름도 받고, 그 이름과는 같지 않다고 봅니다(`within`에서 상태를 견줄 때만 오류). `whenever`의 앞쪽이면 문장이 공허하게 통과합니다 |
 | `opaque` 가정의 `if broken` | 해석하지 않아, 모르는 동작(`explode loudly`)도 선언하지 않은 사건(`emit Nope`)도 받습니다. 다만 쉼표로 가른 동작 가운데 `emit`으로 시작하는 낱말 하나뿐인 것(`emit`, `drop, emit`)은 읽지 못합니다(종료 코드 2). `check`가 이 줄의 내용에서 쓰는 것은 `emit`으로 시작하는 동작의 둘째 낱말뿐이고, `emitted`의 사건이 쓰였는지 셀 때 씁니다(`emitter Foo`의 `Foo`도 셉니다) |
+| `examples`의 `expect`에서 읽지 못하는 이름(생애 주기 대상이 아닌 인스턴스에 바로 붙인 `.필드`(`A.on_hand`), 범위에 없는 이름(`zzz`)) | 평가되는 자리면 그 예시의 충돌(`example-conflict`, 종료 코드 1)이고, 평가되지 않는 자리(`whenever`의 앞쪽이 거짓일 때의 뒤쪽, `not (not … and not …)`에서 앞쪽이 이미 정한 뒤쪽)면 말없이 넘깁니다. 1단계의 사부터 옛 꼴은 파일째로 오류(`grammar-form`)이고, 새 꼴에서는 자리와 상관없이 읽을 때의 오류(`example-expect`, 종료 코드 2. 결정 213)입니다 |

@@ -1,0 +1,1008 @@
+{
+  "format": 4,
+  "command": "questions",
+  "exit": 0,
+  "summary": {
+    "result": "pass",
+    "errors": 0,
+    "warnings": 2,
+    "notes": 8
+  },
+  "diagnostics": [
+    {
+      "code": "scope-edge-compare",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "범위의 끝: 변이와 견주다가 범위의 bound 를 넘는 걸음 1곳에서 끊었습니다. 그 너머에서 갈리는 동작은 보지 않았습니다(결정 138)",
+      "who": null,
+      "location": {
+        "file": "w/counter.world",
+        "role": "world",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "count": 1,
+        "what": "변이와 견주다가"
+      },
+      "repairs": {
+        "allowed": [
+          "9절 보고의 \"검사가 닿지 않는 곳\"에 범위의 끝으로 적는다.",
+          "bound 너머가 뜻을 가르는 문장이면 사람에게 알린다. bound는 사람이 정한다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          },
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "statement-inactive",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "I1: 이 범위의 변이 16개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)",
+      "who": "I1",
+      "location": {
+        "file": "w/count_up_down.goethe",
+        "role": "feature",
+        "line": 21,
+        "section": "always",
+        "row": null,
+        "statement": "I1"
+      },
+      "trace": null,
+      "params": {
+        "id": "I1",
+        "n": 16
+      },
+      "repairs": {
+        "allowed": [
+          "9절 보고의 \"검사가 닿지 않는 곳\"에 비활성 문장으로 적는다.",
+          "문장이 표를 다시 적은 것이면(6절) 지키는 양이나 한계로 고쳐 쓴다. 지우지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "open-question",
+      "severity": "note",
+      "label": null,
+      "kind": null,
+      "message": "사람이 답해야 하는 질문: lifecycle #1 의 emits Incremented (Incremented 을(를) 내보내지 않음)",
+      "who": null,
+      "location": {
+        "file": "w/count_up_down.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Increment",
+          "c1"
+        ]
+      ],
+      "params": {
+        "target": "lifecycle #1 의 emits Incremented",
+        "change": "Incremented 을(를) 내보내지 않음"
+      },
+      "repairs": {
+        "allowed": [
+          "질문을 시나리오와 함께 그대로 사람에게 보고한다.",
+          "답을 짐작해 예시로 적지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-examples",
+            "text": "사람이 답한 예시를 고치거나 지운다."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "open-question",
+      "severity": "note",
+      "label": null,
+      "kind": null,
+      "message": "사람이 답해야 하는 질문: lifecycle #3 의 emits Decremented (Decremented 을(를) 내보내지 않음)",
+      "who": null,
+      "location": {
+        "file": "w/count_up_down.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Increment",
+          "c1"
+        ],
+        [
+          "Decrement",
+          "c1"
+        ]
+      ],
+      "params": {
+        "target": "lifecycle #3 의 emits Decremented",
+        "change": "Decremented 을(를) 내보내지 않음"
+      },
+      "repairs": {
+        "allowed": [
+          "질문을 시나리오와 함께 그대로 사람에게 보고한다.",
+          "답을 짐작해 예시로 적지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-examples",
+            "text": "사람이 답한 예시를 고치거나 지운다."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "open-question",
+      "severity": "note",
+      "label": null,
+      "kind": null,
+      "message": "사람이 답해야 하는 질문: lifecycle #4 의 emits DecrementRefused (DecrementRefused 을(를) 내보내지 않음)",
+      "who": null,
+      "location": {
+        "file": "w/count_up_down.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Decrement",
+          "c1"
+        ]
+      ],
+      "params": {
+        "target": "lifecycle #4 의 emits DecrementRefused",
+        "change": "DecrementRefused 을(를) 내보내지 않음"
+      },
+      "repairs": {
+        "allowed": [
+          "질문을 시나리오와 함께 그대로 사람에게 보고한다.",
+          "답을 짐작해 예시로 적지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-examples",
+            "text": "사람이 답한 예시를 고치거나 지운다."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "open-question",
+      "severity": "note",
+      "label": null,
+      "kind": null,
+      "message": "사람이 답해야 하는 질문: lifecycle #3 의 does counter.value (counter.value 을(를) 바꾸지 않음)",
+      "who": null,
+      "location": {
+        "file": "w/count_up_down.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Increment",
+          "c1"
+        ],
+        [
+          "Decrement",
+          "c1"
+        ]
+      ],
+      "params": {
+        "target": "lifecycle #3 의 does counter.value",
+        "change": "counter.value 을(를) 바꾸지 않음"
+      },
+      "repairs": {
+        "allowed": [
+          "질문을 시나리오와 함께 그대로 사람에게 보고한다.",
+          "답을 짐작해 예시로 적지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-examples",
+            "text": "사람이 답한 예시를 고치거나 지운다."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "open-question",
+      "severity": "note",
+      "label": null,
+      "kind": null,
+      "message": "사람이 답해야 하는 질문: lifecycle #3 의 does counter.value (decreases by → increases by)",
+      "who": null,
+      "location": {
+        "file": "w/count_up_down.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Increment",
+          "c1"
+        ],
+        [
+          "Decrement",
+          "c1"
+        ]
+      ],
+      "params": {
+        "target": "lifecycle #3 의 does counter.value",
+        "change": "decreases by → increases by"
+      },
+      "repairs": {
+        "allowed": [
+          "질문을 시나리오와 함께 그대로 사람에게 보고한다.",
+          "답을 짐작해 예시로 적지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-examples",
+            "text": "사람이 답한 예시를 고치거나 지운다."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "open-question",
+      "severity": "note",
+      "label": null,
+      "kind": null,
+      "message": "사람이 답해야 하는 질문: lifecycle #1 의 does counter.value (양 → 양 + 1)",
+      "who": null,
+      "location": {
+        "file": "w/count_up_down.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Increment",
+          "c1"
+        ]
+      ],
+      "params": {
+        "target": "lifecycle #1 의 does counter.value",
+        "change": "양 → 양 + 1"
+      },
+      "repairs": {
+        "allowed": [
+          "질문을 시나리오와 함께 그대로 사람에게 보고한다.",
+          "답을 짐작해 예시로 적지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-examples",
+            "text": "사람이 답한 예시를 고치거나 지운다."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "open-question",
+      "severity": "note",
+      "label": null,
+      "kind": null,
+      "message": "사람이 답해야 하는 질문: lifecycle #3 의 does counter.value (양 → 양 - 1)",
+      "who": null,
+      "location": {
+        "file": "w/count_up_down.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Increment",
+          "c1"
+        ],
+        [
+          "Decrement",
+          "c1"
+        ]
+      ],
+      "params": {
+        "target": "lifecycle #3 의 does counter.value",
+        "change": "양 → 양 - 1"
+      },
+      "repairs": {
+        "allowed": [
+          "질문을 시나리오와 함께 그대로 사람에게 보고한다.",
+          "답을 짐작해 예시로 적지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-examples",
+            "text": "사람이 답한 예시를 고치거나 지운다."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "open-question",
+      "severity": "note",
+      "label": null,
+      "kind": null,
+      "message": "사람이 답해야 하는 질문: lifecycle #3 의 칸 Active, Decrement (무시(ignored)로 바꿈)",
+      "who": null,
+      "location": {
+        "file": "w/count_up_down.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Decrement",
+          "c1"
+        ]
+      ],
+      "params": {
+        "target": "lifecycle #3 의 칸 Active, Decrement",
+        "change": "무시(ignored)로 바꿈"
+      },
+      "repairs": {
+        "allowed": [
+          "질문을 시나리오와 함께 그대로 사람에게 보고한다.",
+          "답을 짐작해 예시로 적지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-examples",
+            "text": "사람이 답한 예시를 고치거나 지운다."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "feature": "CountUpDown",
+  "mutants": 16,
+  "excluded": [
+    {
+      "target": "lifecycle #1 의 does counter.value",
+      "change": "counter.value 을(를) 바꾸지 않음",
+      "operator": "update",
+      "by": [
+        "lifecycle #2",
+        "lifecycle #3"
+      ]
+    },
+    {
+      "target": "lifecycle #1 의 does counter.value",
+      "change": "increases by → decreases by",
+      "operator": "sign",
+      "by": [
+        "lifecycle",
+        "lifecycle #1",
+        "lifecycle #2",
+        "lifecycle #3"
+      ]
+    },
+    {
+      "target": "lifecycle #1 의 does counter.value",
+      "change": "양 → 양 - 1",
+      "operator": "amount",
+      "by": [
+        "lifecycle #2",
+        "lifecycle #3"
+      ]
+    },
+    {
+      "target": "lifecycle #3 의 does counter.value",
+      "change": "양 → 양 + 1",
+      "operator": "amount",
+      "by": [
+        "lifecycle"
+      ]
+    },
+    {
+      "target": "lifecycle #1, #2 의 조건",
+      "change": "조건을 뒤집음",
+      "operator": "guard",
+      "by": [
+        "lifecycle #1",
+        "lifecycle #3"
+      ]
+    },
+    {
+      "target": "lifecycle #3, #4 의 조건",
+      "change": "조건을 뒤집음",
+      "operator": "guard",
+      "by": [
+        "lifecycle"
+      ]
+    },
+    {
+      "target": "lifecycle #1 의 칸 Active, Increment",
+      "change": "무시(ignored)로 바꿈",
+      "operator": "ignore",
+      "by": [
+        "lifecycle #3"
+      ]
+    }
+  ],
+  "indistinguishable": [
+    {
+      "target": "lifecycle #2 의 emits IncrementRefused",
+      "change": "IncrementRefused 을(를) 내보내지 않음",
+      "operator": "emit"
+    }
+  ],
+  "answered": [],
+  "open": [
+    {
+      "n": 1,
+      "target": "lifecycle #1 의 emits Incremented",
+      "change": "Incremented 을(를) 내보내지 않음",
+      "operator": "emit",
+      "trace": [
+        [
+          "Increment",
+          "c1"
+        ]
+      ],
+      "order": "c1",
+      "lines": "",
+      "current": "c1: Active → Active, value 0 → 1, emits Incremented(c1)  (lifecycle #1)",
+      "mutant": "c1: Active → Active, value 0 → 1, emits nothing  (lifecycle #1)",
+      "instance": "c1: value 0",
+      "diagnostic": {
+        "code": "open-question",
+        "severity": "note",
+        "label": null,
+        "kind": null,
+        "message": "사람이 답해야 하는 질문: lifecycle #1 의 emits Incremented (Incremented 을(를) 내보내지 않음)",
+        "who": null,
+        "location": {
+          "file": "w/count_up_down.goethe",
+          "role": "feature",
+          "line": null,
+          "section": null,
+          "row": null,
+          "statement": null
+        },
+        "trace": [
+          [
+            "Increment",
+            "c1"
+          ]
+        ],
+        "params": {
+          "target": "lifecycle #1 의 emits Incremented",
+          "change": "Incremented 을(를) 내보내지 않음"
+        },
+        "repairs": {
+          "allowed": [
+            "질문을 시나리오와 함께 그대로 사람에게 보고한다.",
+            "답을 짐작해 예시로 적지 않는다."
+          ],
+          "forbidden": [
+            {
+              "id": "edit-examples",
+              "text": "사람이 답한 예시를 고치거나 지운다."
+            }
+          ]
+        },
+        "ask_human": "always"
+      }
+    },
+    {
+      "n": 2,
+      "target": "lifecycle #3 의 emits Decremented",
+      "change": "Decremented 을(를) 내보내지 않음",
+      "operator": "emit",
+      "trace": [
+        [
+          "Increment",
+          "c1"
+        ],
+        [
+          "Decrement",
+          "c1"
+        ]
+      ],
+      "order": "c1",
+      "lines": "",
+      "current": "c1: Active → Active, value 1 → 0, emits Decremented(c1)  (lifecycle #3)",
+      "mutant": "c1: Active → Active, value 1 → 0, emits nothing  (lifecycle #3)",
+      "instance": "c1: value 0",
+      "diagnostic": {
+        "code": "open-question",
+        "severity": "note",
+        "label": null,
+        "kind": null,
+        "message": "사람이 답해야 하는 질문: lifecycle #3 의 emits Decremented (Decremented 을(를) 내보내지 않음)",
+        "who": null,
+        "location": {
+          "file": "w/count_up_down.goethe",
+          "role": "feature",
+          "line": null,
+          "section": null,
+          "row": null,
+          "statement": null
+        },
+        "trace": [
+          [
+            "Increment",
+            "c1"
+          ],
+          [
+            "Decrement",
+            "c1"
+          ]
+        ],
+        "params": {
+          "target": "lifecycle #3 의 emits Decremented",
+          "change": "Decremented 을(를) 내보내지 않음"
+        },
+        "repairs": {
+          "allowed": [
+            "질문을 시나리오와 함께 그대로 사람에게 보고한다.",
+            "답을 짐작해 예시로 적지 않는다."
+          ],
+          "forbidden": [
+            {
+              "id": "edit-examples",
+              "text": "사람이 답한 예시를 고치거나 지운다."
+            }
+          ]
+        },
+        "ask_human": "always"
+      }
+    },
+    {
+      "n": 3,
+      "target": "lifecycle #4 의 emits DecrementRefused",
+      "change": "DecrementRefused 을(를) 내보내지 않음",
+      "operator": "emit",
+      "trace": [
+        [
+          "Decrement",
+          "c1"
+        ]
+      ],
+      "order": "c1",
+      "lines": "",
+      "current": "c1: Active → Active, emits DecrementRefused(c1)  (lifecycle #4)",
+      "mutant": "c1: Active → Active, emits nothing  (lifecycle #4)",
+      "instance": "c1: value 0",
+      "diagnostic": {
+        "code": "open-question",
+        "severity": "note",
+        "label": null,
+        "kind": null,
+        "message": "사람이 답해야 하는 질문: lifecycle #4 의 emits DecrementRefused (DecrementRefused 을(를) 내보내지 않음)",
+        "who": null,
+        "location": {
+          "file": "w/count_up_down.goethe",
+          "role": "feature",
+          "line": null,
+          "section": null,
+          "row": null,
+          "statement": null
+        },
+        "trace": [
+          [
+            "Decrement",
+            "c1"
+          ]
+        ],
+        "params": {
+          "target": "lifecycle #4 의 emits DecrementRefused",
+          "change": "DecrementRefused 을(를) 내보내지 않음"
+        },
+        "repairs": {
+          "allowed": [
+            "질문을 시나리오와 함께 그대로 사람에게 보고한다.",
+            "답을 짐작해 예시로 적지 않는다."
+          ],
+          "forbidden": [
+            {
+              "id": "edit-examples",
+              "text": "사람이 답한 예시를 고치거나 지운다."
+            }
+          ]
+        },
+        "ask_human": "always"
+      }
+    },
+    {
+      "n": 4,
+      "target": "lifecycle #3 의 does counter.value",
+      "change": "counter.value 을(를) 바꾸지 않음",
+      "operator": "update",
+      "trace": [
+        [
+          "Increment",
+          "c1"
+        ],
+        [
+          "Decrement",
+          "c1"
+        ]
+      ],
+      "order": "c1",
+      "lines": "",
+      "current": "c1: Active → Active, value 1 → 0, emits Decremented(c1)  (lifecycle #3)",
+      "mutant": "c1: Active → Active, value 1 → 1, emits Decremented(c1)  (lifecycle #3)",
+      "instance": "c1: value 0",
+      "diagnostic": {
+        "code": "open-question",
+        "severity": "note",
+        "label": null,
+        "kind": null,
+        "message": "사람이 답해야 하는 질문: lifecycle #3 의 does counter.value (counter.value 을(를) 바꾸지 않음)",
+        "who": null,
+        "location": {
+          "file": "w/count_up_down.goethe",
+          "role": "feature",
+          "line": null,
+          "section": null,
+          "row": null,
+          "statement": null
+        },
+        "trace": [
+          [
+            "Increment",
+            "c1"
+          ],
+          [
+            "Decrement",
+            "c1"
+          ]
+        ],
+        "params": {
+          "target": "lifecycle #3 의 does counter.value",
+          "change": "counter.value 을(를) 바꾸지 않음"
+        },
+        "repairs": {
+          "allowed": [
+            "질문을 시나리오와 함께 그대로 사람에게 보고한다.",
+            "답을 짐작해 예시로 적지 않는다."
+          ],
+          "forbidden": [
+            {
+              "id": "edit-examples",
+              "text": "사람이 답한 예시를 고치거나 지운다."
+            }
+          ]
+        },
+        "ask_human": "always"
+      }
+    },
+    {
+      "n": 5,
+      "target": "lifecycle #3 의 does counter.value",
+      "change": "decreases by → increases by",
+      "operator": "sign",
+      "trace": [
+        [
+          "Increment",
+          "c1"
+        ],
+        [
+          "Decrement",
+          "c1"
+        ]
+      ],
+      "order": "c1",
+      "lines": "",
+      "current": "c1: Active → Active, value 1 → 0, emits Decremented(c1)  (lifecycle #3)",
+      "mutant": "c1: Active → Active, value 1 → 2, emits Decremented(c1)  (lifecycle #3)",
+      "instance": "c1: value 0",
+      "diagnostic": {
+        "code": "open-question",
+        "severity": "note",
+        "label": null,
+        "kind": null,
+        "message": "사람이 답해야 하는 질문: lifecycle #3 의 does counter.value (decreases by → increases by)",
+        "who": null,
+        "location": {
+          "file": "w/count_up_down.goethe",
+          "role": "feature",
+          "line": null,
+          "section": null,
+          "row": null,
+          "statement": null
+        },
+        "trace": [
+          [
+            "Increment",
+            "c1"
+          ],
+          [
+            "Decrement",
+            "c1"
+          ]
+        ],
+        "params": {
+          "target": "lifecycle #3 의 does counter.value",
+          "change": "decreases by → increases by"
+        },
+        "repairs": {
+          "allowed": [
+            "질문을 시나리오와 함께 그대로 사람에게 보고한다.",
+            "답을 짐작해 예시로 적지 않는다."
+          ],
+          "forbidden": [
+            {
+              "id": "edit-examples",
+              "text": "사람이 답한 예시를 고치거나 지운다."
+            }
+          ]
+        },
+        "ask_human": "always"
+      }
+    },
+    {
+      "n": 6,
+      "target": "lifecycle #1 의 does counter.value",
+      "change": "양 → 양 + 1",
+      "operator": "amount",
+      "trace": [
+        [
+          "Increment",
+          "c1"
+        ]
+      ],
+      "order": "c1",
+      "lines": "",
+      "current": "c1: Active → Active, value 0 → 1, emits Incremented(c1)  (lifecycle #1)",
+      "mutant": "c1: Active → Active, value 0 → 2, emits Incremented(c1)  (lifecycle #1)",
+      "instance": "c1: value 0",
+      "diagnostic": {
+        "code": "open-question",
+        "severity": "note",
+        "label": null,
+        "kind": null,
+        "message": "사람이 답해야 하는 질문: lifecycle #1 의 does counter.value (양 → 양 + 1)",
+        "who": null,
+        "location": {
+          "file": "w/count_up_down.goethe",
+          "role": "feature",
+          "line": null,
+          "section": null,
+          "row": null,
+          "statement": null
+        },
+        "trace": [
+          [
+            "Increment",
+            "c1"
+          ]
+        ],
+        "params": {
+          "target": "lifecycle #1 의 does counter.value",
+          "change": "양 → 양 + 1"
+        },
+        "repairs": {
+          "allowed": [
+            "질문을 시나리오와 함께 그대로 사람에게 보고한다.",
+            "답을 짐작해 예시로 적지 않는다."
+          ],
+          "forbidden": [
+            {
+              "id": "edit-examples",
+              "text": "사람이 답한 예시를 고치거나 지운다."
+            }
+          ]
+        },
+        "ask_human": "always"
+      }
+    },
+    {
+      "n": 7,
+      "target": "lifecycle #3 의 does counter.value",
+      "change": "양 → 양 - 1",
+      "operator": "amount",
+      "trace": [
+        [
+          "Increment",
+          "c1"
+        ],
+        [
+          "Decrement",
+          "c1"
+        ]
+      ],
+      "order": "c1",
+      "lines": "",
+      "current": "c1: Active → Active, value 1 → 0, emits Decremented(c1)  (lifecycle #3)",
+      "mutant": "c1: Active → Active, value 1 → 1, emits Decremented(c1)  (lifecycle #3)",
+      "instance": "c1: value 0",
+      "diagnostic": {
+        "code": "open-question",
+        "severity": "note",
+        "label": null,
+        "kind": null,
+        "message": "사람이 답해야 하는 질문: lifecycle #3 의 does counter.value (양 → 양 - 1)",
+        "who": null,
+        "location": {
+          "file": "w/count_up_down.goethe",
+          "role": "feature",
+          "line": null,
+          "section": null,
+          "row": null,
+          "statement": null
+        },
+        "trace": [
+          [
+            "Increment",
+            "c1"
+          ],
+          [
+            "Decrement",
+            "c1"
+          ]
+        ],
+        "params": {
+          "target": "lifecycle #3 의 does counter.value",
+          "change": "양 → 양 - 1"
+        },
+        "repairs": {
+          "allowed": [
+            "질문을 시나리오와 함께 그대로 사람에게 보고한다.",
+            "답을 짐작해 예시로 적지 않는다."
+          ],
+          "forbidden": [
+            {
+              "id": "edit-examples",
+              "text": "사람이 답한 예시를 고치거나 지운다."
+            }
+          ]
+        },
+        "ask_human": "always"
+      }
+    },
+    {
+      "n": 8,
+      "target": "lifecycle #3 의 칸 Active, Decrement",
+      "change": "무시(ignored)로 바꿈",
+      "operator": "ignore",
+      "trace": [
+        [
+          "Decrement",
+          "c1"
+        ]
+      ],
+      "order": "c1",
+      "lines": "",
+      "current": "c1: Active → Active, emits DecrementRefused(c1)  (lifecycle #4)",
+      "mutant": "무시  (lifecycle #3)",
+      "instance": "c1: value 0",
+      "diagnostic": {
+        "code": "open-question",
+        "severity": "note",
+        "label": null,
+        "kind": null,
+        "message": "사람이 답해야 하는 질문: lifecycle #3 의 칸 Active, Decrement (무시(ignored)로 바꿈)",
+        "who": null,
+        "location": {
+          "file": "w/count_up_down.goethe",
+          "role": "feature",
+          "line": null,
+          "section": null,
+          "row": null,
+          "statement": null
+        },
+        "trace": [
+          [
+            "Decrement",
+            "c1"
+          ]
+        ],
+        "params": {
+          "target": "lifecycle #3 의 칸 Active, Decrement",
+          "change": "무시(ignored)로 바꿈"
+        },
+        "repairs": {
+          "allowed": [
+            "질문을 시나리오와 함께 그대로 사람에게 보고한다.",
+            "답을 짐작해 예시로 적지 않는다."
+          ],
+          "forbidden": [
+            {
+              "id": "edit-examples",
+              "text": "사람이 답한 예시를 고치거나 지운다."
+            }
+          ]
+        },
+        "ask_human": "always"
+      }
+    }
+  ],
+  "scope_edges": 1,
+  "inactive": [
+    {
+      "code": "statement-inactive",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "I1: 이 범위의 변이 16개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)",
+      "who": "I1",
+      "location": {
+        "file": "w/count_up_down.goethe",
+        "role": "feature",
+        "line": 21,
+        "section": "always",
+        "row": null,
+        "statement": "I1"
+      },
+      "trace": null,
+      "params": {
+        "id": "I1",
+        "n": 16
+      },
+      "repairs": {
+        "allowed": [
+          "9절 보고의 \"검사가 닿지 않는 곳\"에 비활성 문장으로 적는다.",
+          "문장이 표를 다시 적은 것이면(6절) 지키는 양이나 한계로 고쳐 쓴다. 지우지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ]
+}

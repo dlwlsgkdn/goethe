@@ -62,10 +62,7 @@ def warnings(vocab, feat, world):
         return d
 
     events = set(feat.received) | set(feat.emitted)
-    for ex in feat.examples:
-        where = at(section="examples", statement=ex["id"], line=ex.get("line"))
-        for e in sorted({e for e, _ in ex["trace"] if e not in feat.received}):
-            out.append(diag("example-unknown-event", where, id=ex["id"], event=e))
+    # 예시의 trace 에 받지 않는 사건을 적으면 읽을 때의 오류다(example-trace, 1단계의 사. 예전에는 여기의 주의)
 
     # 식 안의 횟수: 없는 사건과 포화(Model.CAP)
     exprs = [(i["expr"], i["id"], at(section="always", statement=i["id"], line=i.get("line")))
@@ -93,29 +90,20 @@ def warnings(vocab, feat, world):
                         num = (c[3] if c[3][0] == "num" else c[2])[1]
                         out.append(diag("count-over-cap", where, where=who, cap=Model.CAP, op=text, n=num))
 
-    # 번호의 중복
-    seen = set()
-    for r in feat.rows:
-        if r["id"] in seen:
-            out.append(diag("duplicate-row-id", at(section="lifecycle", row=r["id"], line=r.get("line")), rid=r["id"]))
-        seen.add(r["id"])
-    seen = set()
-    groups = [("assumes", feat.assumptions), ("observes", feat.timers), ("always", feat.invariants),
-              ("within", feat.within), ("delegated", feat.delegated), ("outside", feat.outside),
-              ("examples", feat.examples)]
-    for sec, group in groups:
-        for s in group:
-            if s["id"] in seen:
-                out.append(diag("duplicate-statement-id", at(section=sec, statement=s["id"], line=s.get("line")),
-                                id=s["id"]))
-            seen.add(s["id"])
+    # 받는 사건과 쉬는 상태의 목록의 겹침(1단계의 사, 3-1)
+    from .registry import part
+    lists = [("received", feat.received, at(section="observes", line=getattr(feat, "received_line", None))),
+             ("resting", feat.resting, at(section="lifecycle", line=feat.section_lines.get("lifecycle")))]
+    for key, names, where in lists:
+        for nm in sorted({x for x in names if names.count(x) > 1}):
+            out.append(diag("listed-twice", where, where=part("listed-twice", key), name=nm))
 
-    for r in feat.rows:
-        if r["kind"] == "transition" and r["next"] not in vocab.states:
-            out.append(diag("next-unknown-state", at(section="lifecycle", row=r["id"], line=r.get("line")),
-                            rid=r["id"], state=r["next"]))
+    # 겹친 문장 번호는 읽을 때의 오류다(syntax.check_statement_ids, 1단계의 사). 겹친 행 번호도 읽을 때의 오류다
+    # (table.check_rows 의 duplicate-row-id, 1단계의 사, PR #180 남은 질문 35, 결정 225. 예전에는 여기의 주의)
 
-    reqs = [("lifecycle", "lifecycle", feat.lifecycle_requires, feat.section_lines.get("lifecycle"))]
+    # next 칸의 모르는 상태는 읽을 때의 오류다(table.check_rows 의 next-unknown-state, 1단계의 사)
+
+    reqs = [(feat.table, feat.table, feat.lifecycle_requires, feat.section_lines.get(feat.table))]
     reqs += [(a["id"], "assumes", a["requires"], a.get("line")) for a in feat.assumptions]
     reqs += [(i["id"], "always", i["requires"], i.get("line")) for i in feat.invariants]
     reqs += [(w["id"], "within", w["requires"], w.get("line")) for w in feat.within]
@@ -123,7 +111,7 @@ def warnings(vocab, feat, world):
         for k in sorted(req):
             if k not in EVIDENCE:
                 out.append(diag("requires-unknown-kind",
-                                at(section=sec, statement=None if sid == "lifecycle" else sid, line=line),
+                                at(section=sec, statement=None if sid == feat.table else sid, line=line),
                                 id=sid, kind=k))
 
     for role, path in (("vocabulary", vocab.path), ("feature", feat.path), ("world", world.path)):

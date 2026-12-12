@@ -8,7 +8,8 @@
 고칠 오류(가)는 그 입력이 Traceback 이나 틀린 안내가 아니라 오류 한 줄이 되는지 본다. 설계 변경(나)은 새 꼴의
 예·아니오 값(결정 161, 164, 165), 겹친 선언과 아직 받지 않는 선언(결정 162, 166), 한 one of 안의 겹친 값(결정 167), test 의
 무작위 실행과 범위의 끝(결정 163)을 본다.
-옛 꼴의 기존 판정을 바꾸지 않는 것(결정 140)도 함께 본다. 문서 시험(다)은 제안 문서 17.2와 17.3의 자판기 문장을 박는다.
+옛 꼴의 기존 판정을 바꾸지 않는 것(결정 140)도 함께 보았다. 1단계의 사부터 옛 꼴은 grammar-form 이고 예시(prototype)가
+새 꼴이라, 옛 꼴에서 보던 자리는 새 꼴의 판정으로 보거나 옛 꼴이 grammar-form 인 것을 본다. 문서 시험(다)은 제안 문서 17.2와 17.3의 자판기 문장을 박는다.
 출력째로 지키는 것은 적합성 사례 c42-* 이다. 발견의 글은 docs/reviews/2026-12-06-review-loop-2.md 에 있다.
 """
 import json
@@ -87,6 +88,12 @@ def codes(res):
     return [d["code"] for d in errors(res)]
 
 
+def old_form(c):
+    """사본의 예시(새 꼴)에서 머리줄의 grammar: 2 를 지워 옛 꼴로 만든다. 1단계의 사부터 옛 꼴은 grammar-form 이다."""
+    c.edit("commerce.goethe", "owner: human  grammar: 2", "owner: human")
+    return c.edit("place_order.goethe", "uses Commerce  grammar: 2", "uses Commerce")
+
+
 def one(test, res, code):
     """오류가 code 하나뿐이고 종료 코드 2(입력을 해석하거나 평가하지 못함)다. 그 진단을 돌려준다."""
     test.assertEqual(codes(res), [code], res["diagnostics"])
@@ -97,10 +104,11 @@ def one(test, res, code):
 class EventHeadTest(unittest.TestCase):
     """오류 1: 머리만 있는 event 줄. 고치기 전에는 옛 꼴이 AttributeError(--json 은 internal-error)였다."""
 
-    def test_old_form(self):
+    def test_order_vocabulary(self):
+        """처음에는 옛 꼴의 어휘(prototype/commerce.goethe)에서 보던 것. 1단계의 사부터 그 어휘가 새 꼴이라 새 꼴에서 본다."""
         c = Copy(self, ORDER).edit("commerce.goethe", "event RefundTimeout(refund)", "event")
         d = one(self, c.check("place_order.goethe"), "event-form")
-        self.assertEqual((d["location"]["file"].endswith("commerce.goethe"), d["location"]["line"]), (True, 75))
+        self.assertEqual((d["location"]["file"].endswith("commerce.goethe"), d["location"]["line"]), (True, 78))
 
     def test_new_form(self):
         c = Copy(self, VEND, FIX37).append("wallet.goethe", "event\n")
@@ -108,16 +116,24 @@ class EventHeadTest(unittest.TestCase):
 
 
 class OldFormTypeTest(unittest.TestCase):
-    """오류 2: 옛 꼴의 타입이 빈 필드와 종류가 맞지 않는 비교. 고치기 전에는 탐색 중에 TypeError 였다."""
+    """오류 2: 옛 꼴의 타입이 빈 필드와 종류가 맞지 않는 비교. 고치기 전에는 탐색 중에 TypeError 였다.
+    1단계의 사부터 옛 꼴은 grammar-form 이고 예시(prototype)가 새 꼴이라, 같은 자리를 새 꼴에서 본다. 새 꼴은 필드 줄의
+    꼴(vocab-line)과 식의 종류(expr-kind)를 읽을 때 보므로 탐색까지 가지 않는다. 옛 꼴의 entity-form(field)과 탐색 중의
+    value-kind 는 옛 꼴에서만 났다."""
 
-    def test_empty_field_type_is_entity_form_when_read(self):
+    def test_empty_field_type_is_a_line_error_when_read(self):
         for line in ("  on_hand", "  on_hand :", "  on_hand:"):
             with self.subTest(line=line):
                 c = Copy(self, ORDER).edit("commerce.goethe", "  on_hand      : Count", line)
-                d = one(self, c.check("place_order.goethe"), "entity-form")
-                self.assertEqual(d["location"]["line"], 9)
-                self.assertEqual(d["params"]["reason"],
-                                 "엔티티 Stock 의 필드 on_hand 에 타입이 없습니다. 필드 줄은 '<이름> : <타입>' 꼴입니다")
+                res = c.check("place_order.goethe")
+                self.assertEqual(res["exit"], 2)
+                if ":" in line:
+                    d = one(self, res, "vocab-line")
+                else:       # 쌍점이 없으면 필드를 등록하지 않아, 범위가 적은 on_hand 의 값도 오류다
+                    d = errors(res)[0]
+                    self.assertEqual(codes(res), ["vocab-line", "world-field", "world-field"], res["diagnostics"])
+                self.assertEqual((d["code"], d["location"]["line"]), ("vocab-line", 9))
+                self.assertIn("필드 줄은 '<이름> : <타입>'", d["params"]["reason"])
 
     def test_entity_head_without_a_name_keeps_its_text(self):
         """entity-form 의 까닭을 parts 로 가른 뒤에도 이름 없는 entity 줄의 글은 예전 그대로다."""
@@ -126,19 +142,19 @@ class OldFormTypeTest(unittest.TestCase):
         self.assertEqual(d["message"], "entity 줄에 이름이 없습니다: entity")
 
     def test_mismatched_comparison_is_one_line(self):
-        c = Copy(self, ORDER).edit("commerce.goethe", "  is available(stock) at least line.quantity",
-                                   "  is available(stock) at least line")
-        d = one(self, c.check("place_order.goethe"), "value-kind")
-        self.assertEqual(d["location"]["line"], 39)     # 그 정의의 자리
-        self.assertEqual(d["params"]["op"], "at least")
-        self.assertIn("lines 의 1번째 항목", d["params"]["values"])
+        c = Copy(self, ORDER).edit("commerce.goethe", "  is available(stock: stock) at least line.quantity",
+                                   "  is available(stock: stock) at least line")
+        d = one(self, c.check("place_order.goethe"), "expr-kind")
+        self.assertEqual(d["location"]["line"], 38)     # 그 정의의 자리
+        self.assertIn("line 은(는) 수가 아닙니다", d["message"])
 
     def test_number_against_a_name(self):
         """goethe-playground 의 selftest.js 사례 1이 쓰던 꼴: 불변식이 이름 필드를 수와 견준다."""
         c = Copy(self, ORDER).edit("place_order.goethe", "stock.reserved at most stock.on_hand",
                                    "stock.sku at least 1")
-        d = one(self, c.check("place_order.goethe"), "value-kind")
+        d = one(self, c.check("place_order.goethe"), "expr-kind")
         self.assertEqual(d["location"]["statement"], "I1")
+        self.assertIn("stock.sku 은(는) 수가 아닙니다", d["message"])
 
 
 class EncodingTest(unittest.TestCase):
@@ -188,24 +204,32 @@ class EncodingTest(unittest.TestCase):
 
 
 class OldFormCycleTest(unittest.TestCase):
-    """오류 5: 옛 꼴의 자기를 부르는 정의. 고치기 전에는 RecursionError 였다. 읽을 때가 아니라 부를 때 알린다."""
+    """오류 5: 옛 꼴의 자기를 부르는 정의. 고치기 전에는 RecursionError 였다. 옛 꼴은 읽을 때가 아니라 부를 때 알렸다.
+    1단계의 사부터 옛 꼴은 grammar-form 이고 예시(prototype)가 새 꼴이라 새 꼴에서 본다. 새 꼴은 고리를 읽을 때
+    막는다(C-37 다). 그래서 쓰이지 않는 고리도 오류다."""
+
+    SUB = "  is (stock.on_hand - stock.reserved) since PlaceOrder.I1"
 
     def test_self_call(self):
-        c = Copy(self, ORDER).edit("commerce.goethe", "  is stock.on_hand - stock.reserved", "  is available(stock)")
+        c = Copy(self, ORDER).edit("commerce.goethe", self.SUB, "  is available(stock: stock)")
         d = one(self, c.check("place_order.goethe"), "define-cycle")
         self.assertEqual(d["params"], {"name": "available", "path": "available → available"})
         self.assertEqual(d["location"]["line"], 35)
 
     def test_two_defines_calling_each_other(self):
-        c = Copy(self, ORDER).edit("commerce.goethe", "  is stock.on_hand - stock.reserved", "  is pong(stock)")
-        c.append("commerce.goethe", "\ndefine pong(stock) : Count\n  is available(stock)\n")
-        d = one(self, c.check("place_order.goethe"), "define-cycle")
-        self.assertEqual(d["params"]["path"], "available → pong → available")
+        """읽을 때 막으므로 고리의 정의마다 한 줄이다(옛 꼴은 처음 부른 곳의 한 줄)."""
+        c = Copy(self, ORDER).edit("commerce.goethe", self.SUB, "  is pong(stock: stock)")
+        c.append("commerce.goethe", "\ndefine pong(stock) : Count\n  is available(stock: stock)\n")
+        res = c.check("place_order.goethe")
+        self.assertEqual(codes(res), ["define-cycle", "define-cycle"], res["diagnostics"])
+        self.assertEqual([d["params"]["path"] for d in errors(res)],
+                         ["available → pong → available", "pong → available → pong"])
 
-    def test_an_unused_cycle_is_still_read(self):
-        """쓰이지 않는 옛 꼴의 고리는 예전처럼 지나간다(결정 140. 판정을 바꾸지 않음)."""
-        c = Copy(self, ORDER).append("commerce.goethe", "\ndefine selfy(stock) : Count\n  is selfy(stock)\n")
-        self.assertEqual(c.check("place_order.goethe")["exit"], 0)
+    def test_an_unused_cycle_is_an_error_in_the_new_form(self):
+        """옛 꼴은 쓰이지 않는 고리를 지나갔다(결정 140). 그 판정은 옛 꼴과 함께 없어졌고, 새 꼴은 읽을 때 막는다."""
+        c = Copy(self, ORDER).append("commerce.goethe", "\ndefine selfy(stock) : Count\n  is selfy(stock: stock)\n")
+        d = one(self, c.check("place_order.goethe"), "define-cycle")
+        self.assertEqual(d["params"], {"name": "selfy", "path": "selfy → selfy"})
 
 
 class SuperscriptTest(unittest.TestCase):
@@ -287,10 +311,11 @@ class YesNoTest(unittest.TestCase):
                 d = one(self, self.vend("machine.lit equals yes", world).check("vend.goethe"), "world-field")
                 self.assertIn(why, d["message"])
 
-    def test_old_form_is_unchanged(self):
-        """옛 꼴은 yes, no 를 지금처럼 읽는다(결정 140): 모르는 이름이다."""
-        c = Copy(self, ORDER).edit("place_order.goethe", "stock.reserved at most stock.on_hand", "stock.sku equals yes")
-        self.assertIn("unknown-name", codes(c.check("place_order.goethe")))
+    def test_old_form_is_not_read(self):
+        """옛 꼴은 yes, no 를 모르는 이름으로 읽었다(결정 140). 1단계의 사부터 옛 꼴은 grammar-form 이라 식까지 읽지 않는다."""
+        c = old_form(Copy(self, ORDER)).edit("place_order.goethe", "stock.reserved at most stock.on_hand",
+                                             "stock.sku equals yes")
+        one(self, c.check("place_order.goethe"), "grammar-form")
 
 
 class DuplicateTest(unittest.TestCase):
@@ -313,12 +338,14 @@ class DuplicateTest(unittest.TestCase):
         d = one(self, res, "vocabulary-twice")
         self.assertIn("bad_types.goethe", d["params"]["files"])
 
-    def test_old_form_still_picks_the_first_file(self):
-        """옛 꼴은 지금처럼 이름 차례로 첫 파일을 고른다. 기존 사례 셋의 판정이 바뀌어서다(PR 본문의 목록)."""
+    def test_a_file_without_the_mark_is_not_picked_silently(self):
+        """옛 꼴은 이름 차례로 첫 파일을 골랐다(결정 140). 1단계의 사부터 예시가 새 꼴이라, 표지가 없는 같은 이름의 어휘가
+        뒤에 있어도 새 꼴의 기능은 vocabulary-twice 다."""
         c = Copy(self, ORDER).write("zzz_commerce.goethe", "vocabulary Commerce\n\nnot a vocabulary\n")
-        self.assertEqual(c.check("place_order.goethe")["exit"], 0)
+        d = one(self, c.check("place_order.goethe"), "vocabulary-twice")
+        self.assertEqual(d["params"]["files"], "commerce.goethe, zzz_commerce.goethe")
 
-    def test_not_yet_declarations_in_the_old_form(self):
+    def test_not_yet_declarations_in_the_order_vocabulary(self):    # 처음에는 옛 꼴의 어휘, 1단계의 사부터 새 꼴
         for extra, why in (("record Line\n  sku : Sku\n", "record 는 아직 받지 않는 꼴"),
                            ("type Title is text\n", "text 은(는) 아직 받지 않는 타입"),
                            ("type Lines is list of OrderLine\n", "list of 은(는) 아직 받지 않는 타입"),
@@ -330,13 +357,16 @@ class DuplicateTest(unittest.TestCase):
                 d = one(self, c.check("place_order.goethe"), "vocab-head")
                 self.assertIn(why, d["message"])
 
-    def test_old_form_keeps_what_it_read(self):
-        """옛 꼴이 지금처럼 버리는 type 줄(글도 모음도 아닌 바탕)과 겹친 선언은 그대로 둔다(결정 140)."""
-        for extra in ("type Title is name\n",
-                      "define available(stock) : Count\n  is stock.on_hand - stock.reserved\n  since PlaceOrder.I1\n"):
+    def test_what_the_old_form_dropped_is_an_error(self):
+        """옛 꼴은 type 줄(글도 모음도 아닌 바탕)과 겹친 선언을 말없이 버렸다(결정 140). 1단계의 사부터 예시가 새 꼴이고,
+        새 꼴은 둘 다 vocab-head 다(결정 166)."""
+        for extra, why in (("type Title is name\n", "지금 받는 바탕은 integer, yes or no, one of"),
+                           ("define available(stock) : Count\n  is (stock.on_hand - stock.reserved) since PlaceOrder.I1\n",
+                            "define available 은(는) 이미 앞에 선언되었습니다")):
             with self.subTest(extra=extra):
                 c = Copy(self, ORDER).append("commerce.goethe", "\n" + extra)
-                self.assertEqual(c.check("place_order.goethe")["exit"], 0)
+                d = one(self, c.check("place_order.goethe"), "vocab-head")
+                self.assertIn(why, d["message"])
 
     def test_a_field_declared_twice_in_the_new_form(self):    # 결정 166
         c = Copy(self, VEND, FIX37).edit("wallet.goethe", "  price  : Won\n", "  price  : Won\n  price  : Grams\n")
@@ -419,11 +449,12 @@ class OneOfTwiceTest(unittest.TestCase):
         res = c.check("vend.goethe")
         self.assertEqual(res["exit"], 0, res["diagnostics"])
 
-    def test_old_form_is_unchanged(self):
-        """옛 꼴은 지금처럼 받는다(결정 140)."""
-        c = Copy(self, ORDER).edit("commerce.goethe", "  state    : one of Draft, AwaitingPayment, Paid, Cancelled\n",
-                                   "  state    : one of Draft, AwaitingPayment, Paid, Cancelled, Paid\n")
-        self.assertEqual(c.check("place_order.goethe")["exit"], 0)
+    def test_old_form_is_not_read(self):
+        """옛 꼴은 겹친 값을 받았다(결정 140). 1단계의 사부터 옛 꼴은 grammar-form 이라 어휘의 줄까지 읽지 않는다."""
+        c = old_form(Copy(self, ORDER)).edit("commerce.goethe",
+                                             "  state    : one of Draft, AwaitingPayment, Paid, Cancelled\n",
+                                             "  state    : one of Draft, AwaitingPayment, Paid, Cancelled, Paid\n")
+        one(self, c.check("place_order.goethe"), "grammar-form")
 
 
 BOUND_VOCAB = """vocabulary Wallet                             owner: human  grammar: 2
@@ -435,8 +466,9 @@ entity Machine
   price  : Won
   state  : one of Idle, Collecting
 
+event Insert(machine)
+
 event CreditAdded(machine)
-  effect: machine credit increases by 500
 """
 BOUND_WORLD = """world bound
   bound Machine.credit: up to 1000
@@ -454,8 +486,9 @@ observes
   state    : Machine.state, Machine.credit
 
 lifecycle Machine.state                       resting: Idle, Collecting
-  | # | in               | on     | when   | next       | emits       |
-  | 1 | Idle, Collecting | Insert | always | Collecting | CreditAdded |
+  | # | in               | on     | when                                      | next       | does                                        | emits         |
+  | 1 | Idle, Collecting | Insert | (machine.credit + 500) at most 3000       | Collecting | machine.credit increases by 500 since guard | CreditAdded() |
+  | 2 | Idle, Collecting | Insert | not ((machine.credit + 500) at most 3000) | Collecting | nothing                                     | nothing       |
   requires checked, tested
 
 always
@@ -519,12 +552,13 @@ class WalkEdgeTest(unittest.TestCase):
         self.assertIn("            Machine.credit: bound 1000 을(를) 넘은 걸음에서 test 의 무작위 실행 2000회를 끊음\n",
                       cli.render(res))
 
-    def test_old_form_test_has_no_new_key(self):
-        """옛 꼴의 범위에는 bound 가 없다. test 의 결과에 새 키를 두지 않는다(결정 140)."""
+    def test_a_world_without_bound_has_an_empty_key(self):
+        """bound 가 없는 범위는 끊은 걸음이 없다. 옛 꼴은 test 의 결과에 새 키를 두지 않았지만(결정 140), 1단계의 사부터
+        --json 의 format 4 는 scope_edges 를 늘 둔다."""
         c = Copy(self, ORDER + ("order_service.py",))
         res = c.run("test", "place_order.goethe", "--impl", "order_service.py", "--walks", "20")
         self.assertEqual(res["exit"], 0, res["diagnostics"])
-        self.assertNotIn("scope_edges", res)
+        self.assertEqual(res["scope_edges"], [])
 
 
 def section(text, start, end):

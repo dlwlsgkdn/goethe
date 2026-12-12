@@ -1,5 +1,5 @@
 {
-  "format": 3,
+  "format": 4,
   "command": "diff",
   "exit": 1,
   "summary": {
@@ -579,6 +579,7 @@
       }
     }
   ],
+  "scope_edges": 0,
   "guarantees": [
     {
       "code": "clause-changed",

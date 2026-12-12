@@ -53,23 +53,23 @@
 
 아래는 검사기가 오류도 `주의`도 없이 넘기는 것입니다. 쓴 사람의 뜻과 다르게 읽혀도 알려 주지 않으므로 직접 확인하십시오.
 
-어휘에서 머리의 낱말에 오타가 나면 그 선언을 버립니다.
+어휘에서 머리의 낱말에 오타가 나면 검사기가 읽지 못합니다.
 
 ```
 entitiy Room
   floor : Floor
 ```
 
-검사: 통과합니다(종료 코드 0).
+검사: 읽지 못합니다(종료 코드 2). `entitiy 은(는) 어휘의 머리 낱말이 아닙니다`
 
-범위 파일에 같은 인스턴스를 두 번 적으면 뒤의 것이 앞의 것을 덮습니다.
+범위 파일에 같은 인스턴스를 두 번 적으면 검사기가 읽지 못합니다.
 
 ```
   shelf beans: on_hand 1
   shelf beans: on_hand 5
 ```
 
-검사: 통과합니다(종료 코드 0).
+검사: 읽지 못합니다(종료 코드 2). `Shelf beans 이(가) 이 범위에 이미 있습니다. 인스턴스마다 한 줄만 적습니다`
 
 `observes`에서 `received`, `emitted`, `state`, `timer`가 아닌 줄은 버립니다.
 
@@ -112,13 +112,13 @@ lifecycle Basket.state of the pantry       resting: Draft, Collected, Cancelled
 
 검사: 통과합니다(종료 코드 0).
 
-`is one of` 뒤의 이름에 오타가 있으면 그 이름과는 같지 않다고 봅니다. `whenever`의 앞쪽이면 문장이 공허하게 통과합니다. 기한의 조건에서만 오류입니다(8장 5절).
+`is one of` 뒤의 이름에 오타가 있으면 검사기가 읽지 못합니다(8장 5절).
 
 ```
-  I4  for every basket in baskets: whenever basket.state is one of Colected: count of PickupNotice(basket) equals 9
+  I4  for every basket in baskets: whenever basket.state is one of Colected: (count of PickupNotice(basket)) equals 9
 ```
 
-검사: 통과합니다(종료 코드 0).
+검사: 읽지 못합니다(종료 코드 2). `식의 종류가 맞지 않습니다: Colected 은(는) basket.state 의 값(Draft, Ready, Collected, Cancelled)이 아닙니다`
 
 내용이 없는 절에 `none`을 빼고 머리만 두어도 받습니다.
 
