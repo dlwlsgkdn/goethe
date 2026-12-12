@@ -351,7 +351,12 @@ entry("example-expect", "error", "오류", "{id}: expect 의 {name} 을(를) 읽
              "no-field": "{subject} 에는 필드 {field} 이(가) 없습니다. 표의 대상의 인스턴스에는 {subject} 의 필드({fields})를 "
                          "붙입니다(결정 223)",
              "enum-field": "{value} 은(는) 열거 값이라 .필드를 붙이지 못합니다. .필드는 범위 파일의 인스턴스 이름에 "
-                           "붙입니다(결정 223)"})
+                           "붙입니다(결정 223)",
+             # 1단계의 사(PR #180 남은 질문 65, 결정 232): 예·아니오 값의 .필드와 for some 으로 묶은 변수의 없는 필드
+             "yesno-field": "{value} 은(는) 예·아니오 값이라 .필드를 붙이지 못합니다. .필드는 범위 파일의 인스턴스 이름에 "
+                            "붙입니다(결정 232)",
+             "bound-field": "{var} 은(는) for some 이 {entity} 에서 고른 개체인데 {entity} 에는 필드 {field} 이(가) 없습니다. "
+                            "{var} 에는 {entity} 의 필드({fields})를 붙입니다(결정 232)"})
 entry("policy-unsupported", "error", "오류",
       "policy 결정표는 아직 지원하지 않습니다. 지금은 none 이라고만 적을 수 있습니다.", "policy", "syntax")
 entry("expr-syntax", "error", "오류", "식을 해석하지 못했습니다 ({reason}): {text!r}, 토큰 {pos}", "expr", "syntax",
@@ -770,13 +775,17 @@ entry("row-emit", "error", "오류", "{place}: 내보내는 사건 {event}: {rea
              "entity": "엔티티 인자 {name} 은(는) 행의 대상 {subject} 이(가) 아니라 {entity} 을(를) 가리키므로 이름으로 "
                        "적습니다(결정 113)",
              "missing": "값 {name} 이(가) 없습니다. 사건이 싣는 값은 모두 이름을 붙여 적습니다(5절)",
-             # 1단계의 사(PR #180 남은 질문 49, 결정 227): observes 의 emitted 에만 적은 사건(결정 190)의 이름. place 는 observes
+             # 1단계의 사(PR #180 남은 질문 49, 결정 227): observes 의 emitted 에만 적은 사건(결정 190)의 이름. place 는 observes.
+             # what 은 vocab-head 의 clash-enum 이나 clash-yesno(예·아니오 값 yes, no. 남은 질문 69, 결정 234)다
              "enum-name": "이름이 어휘 {vocab} 의 {what} 와(과) 같습니다. 사건의 이름과 상태·열거 값의 이름은 출력과 글에서 "
                           "어느 쪽인지 갈리지 않으므로 다른 이름을 씁니다(결정 215, 227)",
              # 1단계의 사(PR #180 남은 질문 38, 결정 226): 가정과 타이머의 if broken 의 emit. place 는 '<문장 번호> if broken'
              "broken-entity": "엔티티 인자 {names} 은(는) 표의 대상 {subject} 이(가) 아니라 {entities} 을(를) 가리킵니다. if "
                               "broken 의 emit 은 인자를 적지 않고 표의 대상의 인스턴스로 내보내므로, 대상을 가리키는 엔티티 "
-                              "인자가 있는 사건을 씁니다(결정 113, 226)"})
+                              "인자가 있는 사건을 씁니다(결정 113, 226)",
+             # 1단계의 사(PR #180 남은 질문 68, 결정 233): if broken 의 emit 이 엔티티 인자가 없는 사건(인자가 없거나 값만 실음)
+             "broken-none": "엔티티 인자가 없습니다. if broken 의 emit 은 인자를 적지 않고 표의 대상의 인스턴스로 내보내므로, "
+                            "대상을 가리키는 엔티티 인자가 있는 사건을 씁니다(결정 226, 233)"})
 entry("row-name", "error", "오류", "{place}: {reason}", "names", "syntax",
       parts={"unbound": "이름 {name} 은(는) 이 행에서 묶이지 않습니다. 행에서 쓰는 이름은 대상({var}), on 칸의 사건이 모두 "
                         "싣는 값({values}), for every 의 변수, 열거 값, 매개변수 없는 정의입니다(결정 113)",

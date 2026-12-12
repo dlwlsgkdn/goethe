@@ -1,6 +1,6 @@
 작업: C-37 사
 제목: goethe 2 1단계의 사: 전환
-약화: 없음
+약화: goethe-playground의 조판 시험이 주문 접수 표의 칸 폭 합을 판면 612px가 아니라 지금 폭 937px까지 받습니다. 판면은 사 뒤의 PG 작업에서 정하기로 한 임시 꼴입니다(goethe-lang 결정 230)
 상태: C-37 완료
 
 ## 모듈: goethe-lang (가운데)
@@ -23,6 +23,11 @@ goethe 2 1단계(C-37)의 마지막 단위 "사. 전환"입니다(제안 문서 
   - 어휘의 사건 이름이 `yes`, `no`이면 `vocab-head`의 `event-name`입니다(228).
   - 타입 없는 정의 매개변수는 지금처럼 받습니다(220). 받는 값의 이름이 문법의 낱말과 같은 것은 그대로 두고 2단계 전에 다시 봅니다(남은 질문 25).
   - 판정이 바뀐 시험 자료를 고쳤습니다. `tests/fixtures/c03_closure.goethe`의 `in` 칸의 오타와 `c03_lint.goethe`의 겹친 행 번호, 옛 `place_order` 사본 넷(`c05/constructs`, `c05/construct_place`, `c20_f13/dash_comment`, `c20_f13/within_bad_field`)이 `if broken`에서 내던 `Alert`를 `AssumptionAlert`로 바꿨습니다. 원래 종료 코드 2인 `c20-f13-diff-subject`에는 222와 226의 오류 일곱 줄이 더해졌습니다.
+- 소유자가 같은 날 이 PR의 남은 질문에 다시 답한 것(결정 230~236). 판정이 바뀌는 것은 새 꼴에서 다음과 같습니다(모두 읽을 때의 오류, 종료 코드 2).
+  - `expect`에서 예·아니오 값의 `.필드`(`yes.value`, 조각 `yesno-field`)와, `for some`으로 묶은 변수에 그 모음이 담는 엔티티에 없는 필드를 붙인 것(조각 `bound-field`)도 `example-expect`입니다. 모음의 엔티티는 탐색이 그 모음을 도는 것과 같게 정하고, `for every`와 `sum of`로 묶은 변수는 보지 않습니다(232).
+  - 가정과 타이머의 `if broken`이 내는 어휘의 사건이 엔티티 인자를 하나도 받지 않으면(인자가 없거나 값만 실음) `row-emit`(조각 `broken-none`)입니다. 선언이 이미 틀린 사건에는 덧붙이지 않습니다(233).
+  - `observes`의 `emitted:`에만 적은 사건의 이름이 `yes`, `no`이면 `row-emit`(조각 `enum-name`)입니다(234).
+  - 이 PR이 답을 넣으며 가장 좁은 꼴로 둔 일곱(남은 질문 63, 64, 66, 67, 70, 71, 73)은 그대로 둡니다(236).
 - 판별 질문의 남은 변이 연산자(17.2 할 일 13): 반올림의 방향을 한 자리에 하나씩 바꾸는 변이, `larger of`와 `smaller of`를 맞바꾸는 변이, 양을 담는 타입의 `step`(1보다 크지 않으면 1)만큼 늘이고 줄이는 변이를 `does`의 식과 `emits`가 싣는 값, 어휘의 효과의 양에 만듭니다(`questions.py`의 `value_mutants`). 그래서 옮긴 진술의 변이 수와 질문 수가 늘었습니다.
 - 소유자만 돌리는 승인 기록 명령 `tools/write_approval.py`와 그 시험(결정 141). 진술을 옮겨 해시가 바뀐 승인 기록 셋(`prototype/place_order.approval`, `docs/language/examples/ch13/share_basket.approval`, `tests/fixtures/c20_approved.approval`)은 고치지 않았습니다. 소유자가 다시 승인하기 전까지 `audit`는 그 셋을 낡은 승인으로 봅니다.
 - 옮긴 것(17.2 할 일 11): `prototype/`의 주문 접수와 구현, `tests/fixtures/`, `docs/language/examples/`, `docs/proposals/goethe-2-examples/`의 기능·어휘·로그, 적합성 사례의 기대 출력, `demo_output.txt`. 옮긴 진술마다 옮기기 전과 뒤의 의미 `diff`, `check`와 `test`의 통과·실패, 질문 수를 견주었고(PR 본문), 사람이 정할 새 값(타입의 한계, 결정 169의 조건, 불변식 따위)은 PR 본문에 표로 낸 초안을 소유자가 2026-12-12에 그 표대로 확정했습니다(결정 216). 결과 JSON은 판 4입니다(`format` 4).
@@ -46,5 +51,6 @@ goethe 2 1단계의 사(goethe-lang의 C-37 사)에서 검사기가 옛 꼴을 �
 - 어휘 정리 쪽(`press/lexicon.py`)이 새 꼴의 정의 머리줄을 검사기가 읽은 대로 다시 짓습니다. 타입을 적은 매개변수(`define clash(a: Reservation, b: Reservation)`)와 괄호 없는 정의(`define three : Count`)에서 빌드가 "머리줄에 검사기가 읽지 않은 글이 있습니다"로 멈추던 것이 풀렸고, 다시 지은 글이 원문과 같아야 하는 대조는 그대로입니다. 이 파일은 S-5 밖이고, 세션이 허락 없이 넣었으며 소유자가 2026-12-12에 그대로 받기로 정했습니다(결정 219). 낡은 주석 한 줄도 고쳤습니다(PR #171이 넘긴 것).
 - 작업실 자체 검사가 질문 뽑기를 끊는 정한 시간의 배수(`press/build.py`의 `QUESTION_WATCH`)를 8.75에서 6.25로 내리고, 잰 비의 표를 다시 쟀습니다. 주문 접수 견본을 새 꼴로 옮기자 check가 무거워져 비가 옮겼고, 빌드 시험의 감시 여유가 1.5배 아래로 내려갔습니다. 시험의 문턱과 재는 법은 그대로이고, 새 배수와 표는 소유자가 2026-12-12에 확정했습니다(결정 218).
 - 소유자가 이 PR의 남은 질문에 답한 것(goethe-lang 결정 220~228) 가운데 겹친 행 번호가 읽을 때의 오류가 된 것(결정 225)으로, 빌드의 자리 견본 `compose-twice`(11행을 하나 더 지은 판)는 해석 오류 견본이 되어 종료 2와 `duplicate-row-id`를 기대합니다. 틀의 함정 `duplicate-number`의 결과도 종료 2가 되었고, 그 함정의 설명 글은 틀의 JSON이라 그대로입니다.
-- 작업실 자체 검사(`static/selftest.js`)를 브라우저 자체 검사가 통과하는 데 꼭 필요한 만큼 새 꼴에 맞췄습니다(goethe-lang 결정 229). 일곱 곳입니다. "멈춤" 사례의 본보기를 정의 본문의 괄호 200겹으로 바꾸고(옛 본보기는 이제 멈추지 않음), 틀린 줄과 보증만 약해진 diff와 한 행 짓기가 찾는 글을 새 꼴의 괄호·`any`·`RefundRequested()`로, 뼈대의 첫 줄에 `  grammar: 2`를, 새 어휘 틀의 misses를 가리키던 두 곳을 남은 misses로 고쳤습니다. `static/workshop.js`는 허락 밖이라 그대로여서, 새 어휘 틀의 "알려진 한계" 주를 보는 자체 검사 한 항목이 실패합니다(새 꼴의 뺄셈 근거 코드 `no-basis`를 보지 않음).
+- 작업실 자체 검사(`static/selftest.js`)를 브라우저 자체 검사가 통과하는 데 꼭 필요한 만큼 새 꼴에 맞췄습니다(goethe-lang 결정 229). 일곱 곳입니다. "멈춤" 사례의 본보기를 정의 본문의 괄호 200겹으로 바꾸고(옛 본보기는 이제 멈추지 않음), 틀린 줄과 보증만 약해진 diff와 한 행 짓기가 찾는 글을 새 꼴의 괄호·`any`·`RefundRequested()`로, 뼈대의 첫 줄에 `  grammar: 2`를, 새 어휘 틀의 misses를 가리키던 두 곳을 남은 misses로 고쳤습니다. 작업실(`static/workshop.js`)은 새 어휘 틀에서 "알려진 한계"의 주를 내는 조건 한 줄만 고쳐 새 꼴의 뺄셈 근거 코드 `no-basis`도 보게 했습니다(결정 235). 그 파일의 다른 곳은 그대로입니다.
+- 빌드 시험의 `RunnerTest.test_crash_is_caught_without_traceback`은 자체 검사와 같은 "멈춤" 본보기(주문 접수 어휘의 정의 본문을 괄호 200겹으로 쌈, `RecursionError`)를 씁니다. 멈추는 함수는 Python 판과 스택 깊이마다 달라 이름이 비어 있지 않은 것만 봅니다(결정 231). `TypesetTest.test_column_widths_come_from_counted_characters`의 판면 단언은 주문 접수의 넓은 표의 지금 폭(937px)으로 임시로 맞췄고, 판면은 사 뒤의 PG 작업에서 정합니다(결정 230).
 - `site/`를 다시 찍었습니다.

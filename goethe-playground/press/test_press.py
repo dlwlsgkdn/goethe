@@ -52,21 +52,29 @@ class RunnerTest(unittest.TestCase):
             self.assertIsNone(b["crash"])
 
     def test_crash_is_caught_without_traceback(self):
-        """매개변수가 없고 본문에 뺄셈이 있는 옛 꼴의 정의를 더한 원고는 CLI 라면 Traceback 이다(탐색의 IndexError).
-        격리 실행 층은 예외의 이름과 함수만 남긴다.
+        """정의 본문을 괄호 200겹으로 싼 원고는 CLI 라면 Traceback 이다(RecursionError). 격리 실행 층은 예외의 이름과
+        함수만 남긴다. 본보기는 static/selftest.js 의 "멈춤"과 같다(goethe-lang 결정 231, PR #180 의 남은 질문 55).
+        멈추는 함수는 Python 판과 부르는 쪽의 스택 깊이마다 달라(혼자 돌리면 3.9 는 take, 3.13·3.14 는 <genexpr>, 이 시험
+        안에서는 quant 따위) 함수 이름은 비어 있지 않은 것만 본다(남은 질문 74).
+
+        그 앞의 견본(매개변수가 없고 본문에 뺄셈이 있는 옛 꼴의 정의, 탐색의 IndexError)은 1단계의 사(결정 140)로 옛 꼴이
+        파일째로 오류가 되어 검사기를 멈추지 않게 되었다.
 
         예전 견본(빈 기능 파일)은 goethe-lang C-21 뒤로 '오류:' 한 줄이 되어, 아직 Traceback 인 입력으로 바꿨다
         (잘못된 입력 97종의 E05). 그 견본(불변식이 이름 sku 를 수와 비교함)도 goethe-lang C-42(평가 반복 2바퀴의
         오류 2) 뒤로 '오류:' 한 줄(value-kind)이 되어 다시 바꿨다. PG-03 뒤로는 goethe.run() 의 internal-error 다.
         종료 코드는 3이고 교정지의 글은 비어 있다(render 가 CLI 의 표준 출력과 같은 글을 내고, CLI 는 Traceback 전에
         아무것도 찍지 않는다)."""
-        text = DEMO_FILES["commerce.goethe"] + "\ndefine spare() : Count\n  is 3 - 1\n"
+        body = "stock.on_hand - stock.reserved"
+        text = DEMO_FILES["commerce.goethe"].replace("is (" + body + ")", "is " + "(" * 200 + body + ")" * 200)
+        self.assertNotEqual(text, DEMO_FILES["commerce.goethe"])
         files = dict(DEMO_FILES, **{"commerce.goethe": text})
         runs, count = runner.run_job(files, [["check", "place_order.goethe"]], feature_for_count="place_order.goethe")
         r = runs[0]
         self.assertEqual(r["exit"], 3)
-        self.assertEqual(r["crash"]["exception"], "IndexError")
-        self.assertEqual(r["crash"]["function"], "explore")
+        self.assertEqual(r["crash"]["exception"], "RecursionError")
+        self.assertIsInstance(r["crash"]["function"], str)
+        self.assertTrue(r["crash"]["function"])
         self.assertEqual(r["stdout"], "")
         self.assertNotIn("Traceback", r["stdout"] + r["stderr"])
         self.assertEqual([d["code"] for d in r["result"]["errors"]], ["internal-error"])
@@ -2823,7 +2831,9 @@ class TypesetTest(unittest.TestCase):
         self.assertEqual(typeset.column_px(self.feat.rows),
                          {"on": 16 * 7 + 12, "when": 32 * 7 + 12, "next": 15 * 7 + 12, "does": 7 * 7 + 12, "emits": 57 * 7})
         self.assertIn('<table class="lc wide" lang="en" translate="no" style="width:977px;--tw:937px">', self.table)
-        self.assertLessEqual(sum(typeset.column_px(self.feat.rows).values()), 612)   # 판면 612px 에 든다
+        # 임시: 판면은 사 뒤의 PG 작업에서 정한다. 그때까지 지금 폭(937px)에 맞춘다(goethe-lang 결정 230, PR #180 의 남은 질문 54).
+        # 예전 단언은 판면 612px 에 든다는 것이었다.
+        self.assertLessEqual(sum(typeset.column_px(self.feat.rows).values()), 937)
         self.assertEqual(typeset.width("가a"), 3)
 
     def test_a_long_ending_widens_the_last_column(self):

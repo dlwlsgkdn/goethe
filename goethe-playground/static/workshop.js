@@ -831,7 +831,7 @@ function notesFor(run, kind) {
     if (hasCode(run, "vocabulary-not-found")) {
       out.push("뼈대의 uses 는 어휘 칸 첫 줄의 이름을 따릅니다. 어휘 칸의 첫 줄이 vocabulary <이름> 으로 시작하는지 보십시오.");
     }
-    if (hasCode(run, "sub-no-since") || hasCode(run, "sub-unknown-basis")) {
+    if (hasCode(run, "sub-no-since") || hasCode(run, "sub-unknown-basis") || hasCode(run, "no-basis")) {
       out.push("뺄셈이 있는 정의의 since 근거는 기능의 문장을 가리켜야 합니다. 이 틀에는 기능이 없어 이 오류를 없앨 수 없습니다(틀 카드의 \"알려진 한계\").");
     }
   }

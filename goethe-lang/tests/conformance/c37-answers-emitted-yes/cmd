@@ -1,0 +1,2 @@
+# C-37 사: observes emitted: 에만 적은 사건의 이름 yes 는 열거 값처럼 읽을 때의 오류다(기능 쪽, row-emit. 어휘의 사건 이름을 본 결정 228 과 맞춤). 예전에는 받아 출력이 emits yes(c1) 이었다 (PR #180 남은 질문 69, 결정 234)
+check w/count_yes.goethe --world w/tally.world --json

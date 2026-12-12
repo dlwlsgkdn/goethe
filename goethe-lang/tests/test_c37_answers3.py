@@ -125,10 +125,11 @@ class EmittedOnlyEnumNames(unittest.TestCase):
                 res = emitted_only(self, name).run("check", "{feature}", "--world", "{world}", "--json")
                 self.assertEqual(res["exit"], 0, errors_of(res))
 
-    def test_yes_and_no_are_not_looked_at(self):
-        """emitted: 에만 적은 yes, no 는 보지 않는다. 이 답이 새로 낳은 선택이라 가장 좁은 꼴로 두었다(PR #180 의 남은 질문)."""
+    def test_yes_and_no_are_errors_too(self):
+        """emitted: 에만 적은 yes, no 는 이 답이 새로 낳은 선택이라 처음에는 보지 않았다. 소유자가 PR #180 의 남은 질문 69 에
+        답해(결정 234) 같은 자리, 같은 코드의 오류다(자세한 시험은 test_c37_answers4.EmittedOnlyYesNo)."""
         res = emitted_only(self, "yes").run("check", "{feature}", "--world", "{world}", "--json")
-        self.assertEqual(res["exit"], 0, errors_of(res))
+        self.assertEqual((res["exit"], [e["code"] for e in res["errors"]]), (2, ["row-emit"]))
 
     def test_a_declared_event_gives_only_the_vocabulary_error(self):
         """어휘에 선언한 사건은 결정 215 의 vocab-head 한 줄이다. 기능 쪽 오류를 덧붙이지 않는다."""
@@ -331,13 +332,16 @@ class BrokenEmits(unittest.TestCase):
 
     def test_the_narrowest_form_for_the_new_choices(self):
         """이 답이 새로 낳은 선택은 가장 좁은 꼴로 두었다(PR #180 의 남은 질문). 지금 그대로 받는 것: 대상과 다른 엔티티를
-        함께 받는 사건(대상만 정한 출력. test_c37_switch.Logs 의 Alert(counter, box, level)), 엔티티 인자가 없는 사건, 대상을
-        가리키되 값을 싣는 사건(행의 emits 라면 missing), 탐색이 내보내지 않는 opaque 가정의 if broken."""
-        for kw in ({"event": "event Alert(counter, alarm)"}, {"event": "event Alert()"},
-                   {"event": "event Alert(level: Number)"}, {"event": "event Alert(counter, level: Number)"},
+        함께 받는 사건(대상만 정한 출력. test_c37_switch.Logs 의 Alert(counter, box, level)), 대상을 가리키되 값을 싣는
+        사건(행의 emits 라면 missing), 탐색이 내보내지 않는 opaque 가정의 if broken. 엔티티 인자가 없는 사건은 소유자가 남은
+        질문 68 에 답해(결정 233) row-emit 의 오류다(자세한 시험은 test_c37_answers4.BrokenEmitsWithoutEntities)."""
+        for kw in ({"event": "event Alert(counter, alarm)"}, {"event": "event Alert(counter, level: Number)"},
                    {"opaque": True}):
             with self.subTest(**kw):
                 alarm(self, **kw).load()
+        for event in ("event Alert()", "event Alert(level: Number)"):
+            with self.subTest(event=event):
+                self.assertEqual(codes(alarm(self, event=event).errors()), ["row-emit"])
 
 
 # ───────────── 결정 222, 223(남은 질문 21, 29): 받는 사건의 엔티티 인자, expect 의 .필드 ─────────────
@@ -490,12 +494,14 @@ class ExpectFields(unittest.TestCase):
                                                          "붙입니다(결정 223)")])
 
     def test_the_narrowest_form_for_the_new_choices(self):
-        """이 답이 새로 낳은 선택은 가장 좁은 꼴로 두었다(PR #180 의 남은 질문). 지금 그대로 받는 것: yes, no 에 붙인 .필드
-        (평가되면 그 예시의 충돌), for some 으로 묶인 변수의 .필드, 탐색이 인스턴스의 이름으로 읽는 c1.id."""
+        """이 답이 새로 낳은 선택은 가장 좁은 꼴로 두었다(PR #180 의 남은 질문). 지금 그대로 받는 것: 탐색이 인스턴스의
+        이름으로 읽는 c1.id. yes, no 에 붙인 .필드와 for some 으로 묶인 변수의 없는 필드는 소유자가 남은 질문 65 에 답해
+        (결정 232) example-expect 의 오류다(자세한 시험은 test_c37_answers4.ExpectYesNoAndBoundFields)."""
+        expecting(self, "c1.id equals c1").load()
         for expect in ("yes.value equals 1", "whenever c1.value equals 5: no.zzz equals 1",
-                       "for some counter in counters: counter.zzz equals 1", "c1.id equals c1"):
+                       "for some counter in counters: counter.zzz equals 1"):
             with self.subTest(expect=expect):
-                expecting(self, expect).load()
+                self.assertEqual(codes(expecting(self, expect).errors()), ["example-expect"])
 
 
 if __name__ == "__main__":

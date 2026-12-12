@@ -1902,17 +1902,23 @@ def declared_whole(ty, vocab):
 
 def check_emitted_names(vocab, feat):
     """새 꼴의 observes emitted: 에만 적은 내보내는 사건(어휘에 선언하지 않은 사건, 결정 190)의 이름이 그 어휘의 열거 값(상태의
-    이름 포함)과 같으면 읽을 때의 오류다(1단계의 사, PR #180 남은 질문 49, 결정 227). 어휘에 선언한 사건은 parse_vocab 이
-    본다(결정 215). 예·아니오 값 yes, no 는 보지 않는다(이 답이 새로 낳은 선택, 가장 좁은 꼴). 두 번 적은 이름은 한 번만
-    본다(겹침은 lint 의 listed-twice 주의)."""
+    이름 포함)과 같으면 읽을 때의 오류다(1단계의 사, PR #180 남은 질문 49, 결정 227). 예·아니오 값 yes, no 와 같은 이름도
+    같은 자리, 같은 코드의 오류다(1단계의 사, PR #180 남은 질문 69, 결정 234. 어휘의 사건 이름 yes, no 를 막은 결정 228 과
+    맞춤). 무엇과 같은지는 어휘 쪽(결정 215, 228)처럼 vocab-head 의 clash-enum 이나 clash-yesno 로 적는다. 어휘에 선언한
+    사건은 parse_vocab 이 본다(결정 215, 228). 두 번 적은 이름은 한 번만 본다(겹침은 lint 의 listed-twice 주의)."""
     out = []
     at = {"file": rel(feat.path), "role": "feature", "section": "observes", "line": getattr(feat, "emitted_line", None)}
     for evn in dict.fromkeys(feat.emitted):
-        if evn in vocab.events or evn in getattr(vocab, "event_heads", ()) or evn not in vocab.enums:
+        if evn in vocab.events or evn in getattr(vocab, "event_heads", ()):
+            continue
+        if evn in vocab.enums:
+            what = part("vocab-head", "clash-enum", value=evn)
+        elif evn in ("yes", "no"):
+            what = part("vocab-head", "clash-yesno", value=evn)
+        else:
             continue
         out.append(GoetheError("row-emit", at, place="observes", event=evn,
-                               reason=part("row-emit", "enum-name", vocab=vocab.name,
-                                           what=part("vocab-head", "clash-enum", value=evn))))
+                               reason=part("row-emit", "enum-name", vocab=vocab.name, what=what)))
     return out
 
 

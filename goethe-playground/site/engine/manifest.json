@@ -119,10 +119,10 @@
           "sha256": "2567563c054fc0a7f94eb653d738f26a08be9c18779308bc755dce189dbd3488"
         },
         {
-          "bytes": 61973,
-          "file": "goethe_lang/numeric.0db9d13101fe.py.txt",
+          "bytes": 65218,
+          "file": "goethe_lang/numeric.a50f41d0b757.py.txt",
           "name": "numeric.py",
-          "sha256": "0db9d13101fe76a6a9321a17f317ac02d29f31adce1af12c3474626deca1a687"
+          "sha256": "a50f41d0b75783744580da41b30939c46e547b06f4539589373995bd20a471b3"
         },
         {
           "bytes": 40038,
@@ -131,10 +131,10 @@
           "sha256": "42016c0f19a827149828dc58f09447ac59cb2c81067fd3e997fff26342d0e7bc"
         },
         {
-          "bytes": 106433,
-          "file": "goethe_lang/registry.d55072bcd658.py.txt",
+          "bytes": 107620,
+          "file": "goethe_lang/registry.1289e00c044c.py.txt",
           "name": "registry.py",
-          "sha256": "d55072bcd658b7e3cbea2f67e3cf727eb27027d8e374b0c9d8442c53ab5d3d2a"
+          "sha256": "1289e00c044ce50397c1ed839f8b7c5b2357b2f5730d8e229cb165aa213ee572"
         },
         {
           "bytes": 6146,
@@ -143,16 +143,16 @@
           "sha256": "569af91427e55e10b3d0819dce4c613c0e5dccdc6ba52e57e30f2bd6cc7e5b40"
         },
         {
-          "bytes": 117969,
-          "file": "goethe_lang/syntax.1a404156a535.py.txt",
+          "bytes": 118325,
+          "file": "goethe_lang/syntax.89354c06e8da.py.txt",
           "name": "syntax.py",
-          "sha256": "1a404156a53557460624c0f3f94caf432111369d63b85528d97d2c2553f8f1be"
+          "sha256": "89354c06e8da44075b41b8eef017859047794bf39dcdad6c51f7951f43dc6f7b"
         },
         {
-          "bytes": 23727,
-          "file": "goethe_lang/table.589a6b2347b8.py.txt",
+          "bytes": 24359,
+          "file": "goethe_lang/table.acd85e891578.py.txt",
           "name": "table.py",
-          "sha256": "589a6b2347b865c19093dc72745fbf870edd5144ac0c35fed41b8db1346ff3f6"
+          "sha256": "acd85e891578b45b6fbc81065f3935fd2f7717b2ae5df254cd61d00a34844b11"
         }
       ],
       "source": "goethe-lang/prototype/goethe_lang"

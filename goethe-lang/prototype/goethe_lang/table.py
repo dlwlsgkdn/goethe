@@ -348,23 +348,30 @@ def check_broken_emits(vocab, feat):
     어휘의 사건 선언과 견준다: 어휘에 선언된 사건이 엔티티 인자를 받는데 그 가운데 표의 대상을 가리키는 것이 없으면 읽을
     때의 오류다(행의 emits 라면 결정 113 의 entity). if broken 의 emit 에는 인자를 적을 수 없고 탐색은 그 사건을 대상의
     인스턴스로 낸다(model.Model._step, 예전에는 Alert(refund) 를 Alert(o1) 로 냄). 어휘에 선언하지 않은 사건(결정 190)은
-    지금처럼 받는다. 이 답이 새로 낳은 선택은 가장 좁은 꼴로 두었다(PR #180 의 남은 질문): 대상과 다른 엔티티를 함께 받는
-    사건(대상만 정한 출력, test_c37_switch.Logs), 엔티티 인자가 없는 사건, 사건이 싣는 값(행의 emits 라면 missing),
-    탐색이 내보내지 않는 opaque 가정의 if broken 은 보지 않는다. 문장마다 같은 사건은 한 번만 알린다."""
+    지금처럼 받는다. 엔티티 인자를 하나도 받지 않는 사건(인자가 없는 event Alert(), 값만 싣는 event Alert(level: Number))도
+    같은 까닭으로 오류다(1단계의 사, PR #180 남은 질문 68, 결정 233. 조각 broken-none). 다만 선언이 인자를 거절한
+    사건(parse_vocab 의 broken 표시. 엔티티를 값 꼴로 적은 c: Counter 따위)에는 덧붙이지 않고 그 선언을 고친 뒤에 본다
+    (check_received 와 같음). 결정 233 이 남긴 것은 그대로 받는다: 대상과 다른 엔티티를 함께 받는 사건(대상만 정한 출력,
+    test_c37_switch.Logs), 대상을 가리키되 값을 싣는 사건(행의 emits 라면 missing), 탐색이 내보내지 않는 opaque 가정의
+    if broken. 문장마다 같은 사건은 한 번만 알린다."""
     from .syntax import rel
     out = []
     for c, at in getattr(feat, "broken_places", ()):
         told = set()
         for evn in c["broken_emits"]:
             d = vocab.events.get(evn)
-            if d is None or evn in told or not d["params"]:
+            if d is None or evn in told or (not d["params"] and d.get("broken")):
                 continue
             told.add(evn)
+            where = dict(at, file=rel(feat.path), role="feature")
+            if not d["params"]:
+                out.append(GoetheError("row-emit", where, place=f"{c['id']} if broken", event=evn,
+                                       reason=part("row-emit", "broken-none")))
+                continue
             ents = [vocab.names.lookups.get(p) or p for p in d["params"]]
             if vocab.subject in ents:
                 continue
-            out.append(GoetheError("row-emit", dict(at, file=rel(feat.path), role="feature"),
-                                   place=f"{c['id']} if broken", event=evn,
+            out.append(GoetheError("row-emit", where, place=f"{c['id']} if broken", event=evn,
                                    reason=part("row-emit", "broken-entity", names=", ".join(d["params"]),
                                                entities=", ".join(ents), subject=vocab.subject)))
     return out
