@@ -80,7 +80,7 @@ python3 tools/diagnostics_table.py --check   docs/guide-ai.md §8 의 표가 진
 `c03-`으로 시작하는 사례입니다.
 
 - `c03-many-errors`: 해석 오류 넷을 한 번에 보고합니다. 고정 자료 `c03_many_errors.goethe`는 원본에서 네 군데를 바꿨습니다.
-- `c03-lint`: 조용히 받던 입력의 경고(`주의:` 줄) 다섯 가지의 사람용 출력입니다. C-37 사의 새 꼴에서 예시 trace 의 받지 않는 사건(`example-trace`)과 같은 문장 번호(`duplicate-statement-id`)는 오류가 되어 이 자료에서 뺐고, `next` 칸의 모르는 상태(`next-unknown-state`, 결정 214)도 읽을 때의 오류가 되어 5행의 `next`를 `Paid`로 되돌렸습니다(그 오류는 `c37-switch-json-next-unknown`이 지킵니다). 경고만 남아 종료 코드는 0입니다.
+- `c03-lint`: 조용히 받던 입력의 경고(`주의:` 줄) 네 가지의 사람용 출력입니다. C-37 사의 새 꼴에서 예시 trace 의 받지 않는 사건(`example-trace`)과 같은 문장 번호(`duplicate-statement-id`)는 오류가 되어 이 자료에서 뺐고, `next` 칸의 모르는 상태(`next-unknown-state`, 결정 214)도 읽을 때의 오류가 되어 5행의 `next`를 `Paid`로 되돌렸습니다(그 오류는 `c37-switch-json-next-unknown`이 지킵니다). 겹친 행 번호(`duplicate-row-id`, 결정 225)도 오류가 되어 둘째 11행을 12행으로 바꿨습니다(그 오류는 `c37-answers-row-ids`가 지킵니다). 경고만 남아 종료 코드는 0입니다.
 - `c03-json-*`: `--json` 사례입니다. 진단 레지스트리(`prototype/goethe_lang/registry.py`)의 코드마다 그 코드를 내는 사례가 하나 이상 있습니다. `c03-json-demo-*` 아홉 개는 `run_demo.sh`의 실행을, `c03-json-<c01 사례 이름>`은 같은 이름의 `c01-` 사례를 `--json`으로 돌린 것입니다. 나머지는 코드를 내려고 만든 입력이고, 고정 자료는 `fixtures/c03_*`에 있습니다. 무엇을 바꿨는지는 사례의 `cmd` 첫 줄에 적었습니다.
 - `fixtures/c03-ledger-*/.goethe-evidence.json`은 깨진 장부와 구현이 기록되지 않은 장부입니다. 저장소의 `.gitignore`가 장부 파일을 무시하므로 `git add -f`로 넣었습니다.
 
@@ -229,7 +229,7 @@ C-20 마무리는 이전 평가의 실험을 세 기록으로 다시 돌립니�
 | `c20-f13-json-diff-uncompared` | 위의 `--json` 판(`behaviour`가 `null`) |
 | `c20-f13-diff-vocab-indent` | `commerce_indent.goethe`: `effect:` 줄의 들여쓰기만 뺌. 들여쓰기는 블록을 가르므로 어휘의 "변경"이고, 새 쪽 `check`가 실패해 종료 코드 1. 마무리 전의 독립 검토가 찾은 "동치"입니다 |
 | `c20-f13-json-diff-vocab-indent` | 위의 `--json` 판 |
-| `c20-f13-diff-subject` | `commerce_stock_subject.goethe`, `stock_subject.goethe`: 새 어휘가 생애 주기의 대상을 `Stock`으로 바꿈. 이전 예시의 주문이 새 범위에 없어 동작을 견주지 못하고(참고), 새 쪽 예시가 범위에 없는 주문을 가리켜 종료 코드 2. 1단계의 사부터는 그 전에 새 어휘의 효과가 새 대상 `Stock` 자신의 필드를 바꾸는 오류(결정 112)와, 그 오류가 가리지 않는 행의 오류(대상 `Stock`의 행에서 묶이지 않는 `order`)로 종료 코드 2 |
+| `c20-f13-diff-subject` | `commerce_stock_subject.goethe`, `stock_subject.goethe`: 새 어휘가 생애 주기의 대상을 `Stock`으로 바꿈. 이전 예시의 주문이 새 범위에 없어 동작을 견주지 못하고(참고), 새 쪽 예시가 범위에 없는 주문을 가리켜 종료 코드 2. 1단계의 사부터는 그 전에 새 어휘의 효과가 새 대상 `Stock` 자신의 필드를 바꾸는 오류(결정 112)와, 그 오류가 가리지 않는 행의 오류(대상 `Stock`의 행에서 묶이지 않는 `order`)로 종료 코드 2. 소유자의 답 뒤로는 받는 사건의 엔티티 인자가 대상이 아닌 `event-value` 다섯(결정 222)과 `if broken`의 `row-emit` 둘(결정 226)도 더해진다 |
 | `c20-f13-json-diff-subject` | 위의 `--json` 판 |
 | `c20-f13-diff-warnings` | `dash_comment.goethe`: 두 기능 파일의 같은 문안의 주의는 자리가 달라 둘 다 보입니다 |
 | `c20-f13-diff-both-fail` | `diff place_order_missing_row.goethe place_order_missing_row.goethe`: 차이는 없지만 `check`를 통과하지 못해 "check 를 통과하지 못한 진술이 있어 동치를 판정하지 않습니다", 종료 코드 1 |
@@ -554,6 +554,14 @@ goethe 2 1단계의 마지막 단위(제안 문서 17.2의 사)입니다. 옛 �
 | `c37-switch-json-expect-names` | `fixtures/c37-switch/expect/`: 표의 대상이 아닌 `Box`의 인스턴스 `b1`. `count_expect.goethe`의 E2 `b1.size`, E3 `count of Incremented(c9)` | `expect`가 읽지 못하는 이름(대상이 아닌 인스턴스의 `.필드`, 범위에 없는 이름)은 읽을 때의 오류 `example-expect`, 종료 코드 2(결정 213). E1, E4(`for some`)는 읽힘 |
 | `c37-switch-json-next-unknown` | `count_next.goethe`: `lifecycle` 표의 `next` 칸에 오타 `Actve`와 미뤄 둔 `same` | 읽을 때의 오류 `next-unknown-state`, 종료 코드 2(결정 214. 예전에는 lint의 주의) |
 | `c37-switch-json-event-name`, `c37-switch-event-name` | `stopper.goethe`와 `count_stopped.goethe`: 값 `Stopped`가 있는 열거 타입 `Mode`와 내보내는 사건 `Stopped` | 사건의 이름이 그 어휘의 열거 값(상태의 이름 포함)과 같으면 어휘의 오류 `vocab-head`(`event-name`), 종료 코드 2(결정 215. 예전에는 받아 "emits Stopped(c1)"로 읽힘) |
+| `c37-answers-define-comma` | `fixtures/c37-answers/heads/halving.goethe`: 정의의 결과 타입 `Count, at least 1` | 결과 타입의 `one of` 밖의 쉼표는 `define-form`(조각 `result`) 오류(결정 221) |
+| `c37-answers-event-yes` | `heads/yes_counter.goethe`: 사건 `yes` | 사건의 이름 `yes`, `no`는 어휘의 오류 `vocab-head`(`event-name`, 결정 228) |
+| `c37-answers-emitted-enum` | `heads/count_active.goethe`: `emitted:`에만 적은 사건 `Active`(어휘 `plain_counter.goethe`의 상태) | 기능 쪽의 `row-emit`(조각 `enum-name`) 오류(결정 227) |
+| `c37-answers-received-entity` | `fixtures/c37-answers/names/count_pack.goethe`: 다른 엔티티를 가리키는 `Pack(box)`, 엔티티 인자가 없는 `Tick` | 어휘의 그 사건의 줄에서 `event-value`(조각 `received-other`, `received-none`) 오류(결정 222) |
+| `c37-answers-expect-fields` | `names/count_fields.goethe`: 평가되지 않는 자리의 `c1.zzz`, `Active.value` | `example-expect`(조각 `no-field`, `enum-field`) 오류(결정 223) |
+| `c37-answers-in-unknown` | `fixtures/c37-answers/rows/count_in.goethe`: 처리 행과 끝 행의 `in` 칸의 모르는 상태 | 읽을 때의 오류 `unknown-state`, 종료 코드 2(결정 224) |
+| `c37-answers-row-ids` | `rows/count_rows.goethe`: 행 번호 `#1` 둘 | 읽을 때의 오류 `duplicate-row-id`(결정 225) |
+| `c37-answers-broken-emit` | `rows/count_alert.goethe`: 가정 A1 의 `if broken`이 대상을 받지 않는 `Alert(alarm)`을 냄 | `row-emit`(조각 `broken-entity`) 오류(결정 226) |
 | `c37-switch-json-bound-unreached` | `counter.world`(`bound Counter.value: up to 2`) | bound 안에서 닿지 못한 행의 주의(결정 156의 (나)) |
 | `c37-switch-json-scope-edge-compare` | 같은 범위의 `questions` | 변이와 견주다 범위의 끝에서 끊은 걸음의 주의(`scope-edge-compare`. `diff`도 같음) |
 | `c37-switch-json-log-item` | `pantry.goethe`, `pick.goethe`, `pick_ok.jsonl`: 목록의 항목을 싣는 내보낸 사건 | 2판의 로그에서 항목은 필드를 열쇠로 가진 사전(결정 208). 통과 |

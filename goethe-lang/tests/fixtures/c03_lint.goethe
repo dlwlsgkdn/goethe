@@ -28,7 +28,7 @@ lifecycle Order.state                     resting: Draft, Paid, Cancelled
   | 9  | Paid            | Submit, PaymentTimeout                           | ignored |
   | 10 | Paid            | PaymentApproved, PaymentDeclined                 | impossible since A1 |
   | 11 | Cancelled       | PaymentApproved                                  | any                              | Cancelled       | nothing | RefundRequested()                                                            |
-  | 11 | Cancelled       | Submit, Cancel, PaymentDeclined, PaymentTimeout  | ignored |
+  | 12 | Cancelled       | Submit, Cancel, PaymentDeclined, PaymentTimeout  | ignored |
   requires checked, tested
 
 always

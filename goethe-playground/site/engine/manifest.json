@@ -2,7 +2,7 @@
   "_about": "엔진과 작업실 자료의 이름과 해시, Pyodide 의 판. press/build.py 가 만든다. 손으로 고치지 않는다.",
   "brief": {
     "file": "brief.json",
-    "sha256": "dac01c69e58c67ba138a54c52e186a9009ce20bd82703835cb80492a33401056"
+    "sha256": "a57a7aec185635f952a0e0ee27126acea8962922f81084db740cffdf2fa55cbe"
   },
   "engine": {
     "bytes": 1746,
@@ -29,10 +29,10 @@
           "sha256": "86f90de067b6f7250a7ed2892752610f75df0a72ab813d087f65d97cb6a6f261"
         },
         {
-          "bytes": 10248,
-          "file": "goethe_lang/closure.d981ff70b381.py.txt",
+          "bytes": 10499,
+          "file": "goethe_lang/closure.8f5ac053bef0.py.txt",
           "name": "closure.py",
-          "sha256": "d981ff70b3813dd66f0a302cc31929edf9dadd45c7f9fee7af1af8745e3c9726"
+          "sha256": "8f5ac053bef0777996131e7f3282c2c9f8857d83922ed6982feb1e8bd2f742fd"
         },
         {
           "bytes": 9232,
@@ -101,10 +101,10 @@
           "sha256": "c46131048dfa8d1cb23eb02a89ae876ec80b3a28fc4d33b8388eb4cd4a2784e2"
         },
         {
-          "bytes": 7935,
-          "file": "goethe_lang/lint.b96e85b56307.py.txt",
+          "bytes": 7874,
+          "file": "goethe_lang/lint.4b0e61578278.py.txt",
           "name": "lint.py",
-          "sha256": "b96e85b563072ff820673600dd0885301255686151b1e3fc70c7f666138d53f8"
+          "sha256": "4b0e6157827842fb8ae9da7e8bd1b3bfccd69d08fe1cb5304ca2d62f63177423"
         },
         {
           "bytes": 39799,
@@ -113,16 +113,16 @@
           "sha256": "1674bd83212af12d634f06a75f7eb43ffe33a5cf98b3a2d027d21aaa351e288a"
         },
         {
-          "bytes": 27932,
-          "file": "goethe_lang/monitor.0f94d575b58a.py.txt",
+          "bytes": 28182,
+          "file": "goethe_lang/monitor.2567563c054f.py.txt",
           "name": "monitor.py",
-          "sha256": "0f94d575b58ac56b5848bde8f311a472a302749e4f5705c75cd26ae88dddf367"
+          "sha256": "2567563c054fc0a7f94eb653d738f26a08be9c18779308bc755dce189dbd3488"
         },
         {
-          "bytes": 60905,
-          "file": "goethe_lang/numeric.096fb21852bc.py.txt",
+          "bytes": 61973,
+          "file": "goethe_lang/numeric.0db9d13101fe.py.txt",
           "name": "numeric.py",
-          "sha256": "096fb21852bc6ef693021dc83e5a890e1169cff60dbc2a5180942b312ef6b6e1"
+          "sha256": "0db9d13101fe76a6a9321a17f317ac02d29f31adce1af12c3474626deca1a687"
         },
         {
           "bytes": 40038,
@@ -131,10 +131,10 @@
           "sha256": "42016c0f19a827149828dc58f09447ac59cb2c81067fd3e997fff26342d0e7bc"
         },
         {
-          "bytes": 102782,
-          "file": "goethe_lang/registry.a92f5f7e1030.py.txt",
+          "bytes": 106433,
+          "file": "goethe_lang/registry.d55072bcd658.py.txt",
           "name": "registry.py",
-          "sha256": "a92f5f7e1030aeee9b1f3c4a12e9bdd0f4668e88d0b37335b053701e18b98a17"
+          "sha256": "d55072bcd658b7e3cbea2f67e3cf727eb27027d8e374b0c9d8442c53ab5d3d2a"
         },
         {
           "bytes": 6146,
@@ -143,16 +143,16 @@
           "sha256": "569af91427e55e10b3d0819dce4c613c0e5dccdc6ba52e57e30f2bd6cc7e5b40"
         },
         {
-          "bytes": 113282,
-          "file": "goethe_lang/syntax.11dc68c71a41.py.txt",
+          "bytes": 117969,
+          "file": "goethe_lang/syntax.1a404156a535.py.txt",
           "name": "syntax.py",
-          "sha256": "11dc68c71a41f586d5fce6eae1e9e3c180f2217e9ebdc53618ba39ed6021061b"
+          "sha256": "1a404156a53557460624c0f3f94caf432111369d63b85528d97d2c2553f8f1be"
         },
         {
-          "bytes": 20698,
-          "file": "goethe_lang/table.2f85f66ee277.py.txt",
+          "bytes": 23727,
+          "file": "goethe_lang/table.589a6b2347b8.py.txt",
           "name": "table.py",
-          "sha256": "2f85f66ee2777359f1796129428eaa5c5ea229e817b0220e15962ae31c422515"
+          "sha256": "589a6b2347b865c19093dc72745fbf870edd5144ac0c35fed41b8db1346ff3f6"
         }
       ],
       "source": "goethe-lang/prototype/goethe_lang"
@@ -190,7 +190,7 @@
   },
   "frames": {
     "file": "frames.json",
-    "sha256": "8eaca33419ee6e52901fa5ed9af939afacfa0b090c1250eafb55cfa641825694"
+    "sha256": "36cbcec108a2a68966cd9dca2615920de219c56442e6d9a59b60ff97455b1449"
   },
   "plates": {
     "file": "plates.json",

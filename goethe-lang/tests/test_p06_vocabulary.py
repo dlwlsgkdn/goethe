@@ -49,7 +49,7 @@ class WidenedVocabularyTest(unittest.TestCase):
 
     def test_no_total_yet(self):
         # 소유자 결정(2026-11-25): 금액(total)은 그것을 쓰는 문장이 생길 때 넣는다. type Money 는 그대로 둔다
-        # C-37 사: 새 꼴의 수 타입은 integer 와 위·아래 한계를 쓴다(위 한계 1000000 은 이전 도구의 초안, 소유자의 확정 전)
+        # C-37 사: 새 꼴의 수 타입은 integer 와 위·아래 한계를 쓴다(위 한계 1000000 은 이전 도구의 초안을 소유자가 2026-12-12에 확정한 값, 결정 216)
         for ent in self.vocab.entities.values():
             self.assertNotIn("total", [name for name, _ in ent.fields], ent.name)
         with open(os.path.join(PROTOTYPE, "commerce.goethe"), encoding="utf-8") as fh:

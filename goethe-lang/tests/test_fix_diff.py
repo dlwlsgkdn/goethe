@@ -294,18 +294,35 @@ class ReviewTest(FixDiff):
         self.assertEqual(code, 2, out)
         self.assertIn("E3: expect 의 widgets 을(를) 읽지 못했습니다", out)
 
-        # 이전 어휘에만 주문의 필드 size 가 있다(이전 범위가 그 값을 줌). 새 어휘로는 o1.size 를 평가하지 못해 새 진술의 check 가
-        # E3 의 충돌로 실패하고, diff 는 그 E3 을 건너뛰지 않는다
+        # 1단계의 사(PR #180 남은 질문 29, 결정 223): 대상의 인스턴스의 없는 필드(이전 어휘에만 있는 o1.size)도 이제 읽을 때의
+        # 오류라 2로 끝난다. 같은 글이 두 어휘에서 다르게 평가되는 길은 정의의 본문으로 남으므로 그것으로 원래의 뜻을 본다
         state = "  state    : one of Draft, AwaitingPayment, Paid, Cancelled\n"
         pair("  E3  trace: Submit(o1)\n      expect: o1.size equals 0\n",
              lambda v: v.replace(state, state + "  size     : Count\n", 1),
              lambda w: re.sub(r"(?m)^(  order o\d: checkout k\d),", r"\1, size 0,", w))
         code, out = self.run_goethe("check n/place_order.goethe")
+        self.assertEqual(code, 2, out)
+        self.assertIn("E3: expect 의 o1.size 을(를) 읽지 못했습니다", out)
+
+        # 이전 어휘에서만 all_lines_within_limit 가 줄마다 1개까지로 좁다(o1 의 A x 2 가 한도 밖). 새 어휘로는 o1 의 줄이 모두
+        # 한도 안이라 새 진술의 check 가 E3 의 충돌로 실패하고, diff 는 그 E3 을 건너뛰지 않는다
+        head = "define all_lines_within_limit(order) : yes or no\n"
+        body = "  is for every line in order.lines: line_within_limit(stock: stock of line.sku, line: line)\n"
+
+        def narrower(v):
+            self.assertIn(head + body, v)
+            return v.replace(head + body, head + "  is for every line in order.lines: line.quantity at most 1\n", 1)
+        pair("  E3  trace: Submit(o1)\n      expect: not all_lines_within_limit(order: o1)\n", narrower, lambda w: w)
+        code, out = self.run_goethe("check n/place_order.goethe")
         self.assertEqual(code, 1, out)
-        self.assertIn("충돌  E3  Submit(o1)  ⇒  o1.size equals 0", out)
+        self.assertIn("충돌  E3  Submit(o1)  ⇒  not all_lines_within_limit(order: o1)", out)
+        code, out = self.run_goethe("check o/place_order.goethe")
+        self.assertNotIn("충돌  E3", out)
         code, out, verdict = self.diff("o/place_order.goethe", "n/place_order.goethe")
         self.assertEqual(code, 1, out)
-        self.assertIn("E3", out.split("두 진술의 자체 검사")[1])
+        # 이 길에서는 충돌 절도 새 어휘로 E3 을 보므로, 자체 검사 절 안에 E3 이 있는지를 따로 본다
+        self.assertIn("n/place_order.goethe", out.split("두 진술의 자체 검사")[1].split("사람이 이전에 답한 예시와의 충돌")[0])
+        self.assertIn("E3", out.split("두 진술의 자체 검사")[1].split("사람이 이전에 답한 예시와의 충돌")[0])
 
     def test_invariant_moved_to_delegated_is_weakened(self):
         # 같은 글의 I3 을 always 에서 delegated 로 옮기면 검사기가 더는 확인하지 않는다. 둘째 검토 전에는 "동치", 종료 코드 0

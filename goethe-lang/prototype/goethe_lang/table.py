@@ -255,10 +255,23 @@ def check_rows(vocab, feat):
     var, subj = vocab.subject_var, vocab.subject
     ent = vocab.entities.get(subj)
     feat.reads = {}
+    seen_ids = set()
     for r in feat.rows:
+        where = dict(fat, section=table, row=r["id"], line=r.get("line"))
+        # 겹친 행 번호는 읽을 때의 오류다(1단계의 사, PR #180 남은 질문 35, 결정 225. 예전에는 lint 의 주의). 행 번호는 진단과
+        # 근거가 가리키는 자리다. lint 가 보던 대로 표의 모든 행(끝 행 포함)을 보고, 겹친 둘째 행부터 행마다 알린다
+        if r["id"] in seen_ids:
+            errors.append(GoetheError("duplicate-row-id", where, table=table, rid=r["id"]))
+        seen_ids.add(r["id"])
+        # in 칸의 모르는 상태도 next 칸처럼 읽을 때의 오류다(1단계의 사, PR #180 남은 질문 31, 결정 224. 예전에는 닫힘 검사의
+        # 오류). 끝 행(ignored, impossible since, handled by)의 in 칸도 본다. reactions 표의 in 은 REST 하나다
+        if table != "reactions":
+            for s in r["in"]:
+                if s not in vocab.states:
+                    errors.append(GoetheError("unknown-state", where, rid=r["id"], state=s,
+                                              field=f"{subj}.{vocab.state_field}", states=", ".join(vocab.states)))
         if r.get("form") != 2 or r["kind"] != "transition":
             continue
-        where = dict(fat, section=table, row=r["id"], line=r.get("line"))
         # next 칸의 모르는 상태(오타, 미뤄 둔 same)는 읽을 때의 오류다(결정 214. 6-2의 (가)). 예전에는 lint 의 주의였다.
         # reactions 표의 next 는 REST 하나다
         if table != "reactions" and r["next"] not in vocab.states:
@@ -328,6 +341,33 @@ def check_rows(vocab, feat):
     for x in feat.examples:
         errors += check_example(vocab, feat, x, fat)
     return errors
+
+
+def check_broken_emits(vocab, feat):
+    """새 꼴의 가정과 타이머의 if broken 의 emit <사건>(1단계의 사, PR #180 남은 질문 38, 결정 226). 행의 emits 처럼
+    어휘의 사건 선언과 견준다: 어휘에 선언된 사건이 엔티티 인자를 받는데 그 가운데 표의 대상을 가리키는 것이 없으면 읽을
+    때의 오류다(행의 emits 라면 결정 113 의 entity). if broken 의 emit 에는 인자를 적을 수 없고 탐색은 그 사건을 대상의
+    인스턴스로 낸다(model.Model._step, 예전에는 Alert(refund) 를 Alert(o1) 로 냄). 어휘에 선언하지 않은 사건(결정 190)은
+    지금처럼 받는다. 이 답이 새로 낳은 선택은 가장 좁은 꼴로 두었다(PR #180 의 남은 질문): 대상과 다른 엔티티를 함께 받는
+    사건(대상만 정한 출력, test_c37_switch.Logs), 엔티티 인자가 없는 사건, 사건이 싣는 값(행의 emits 라면 missing),
+    탐색이 내보내지 않는 opaque 가정의 if broken 은 보지 않는다. 문장마다 같은 사건은 한 번만 알린다."""
+    from .syntax import rel
+    out = []
+    for c, at in getattr(feat, "broken_places", ()):
+        told = set()
+        for evn in c["broken_emits"]:
+            d = vocab.events.get(evn)
+            if d is None or evn in told or not d["params"]:
+                continue
+            told.add(evn)
+            ents = [vocab.names.lookups.get(p) or p for p in d["params"]]
+            if vocab.subject in ents:
+                continue
+            out.append(GoetheError("row-emit", dict(at, file=rel(feat.path), role="feature"),
+                                   place=f"{c['id']} if broken", event=evn,
+                                   reason=part("row-emit", "broken-entity", names=", ".join(d["params"]),
+                                               entities=", ".join(ents), subject=vocab.subject)))
+    return out
 
 
 def check_send(vocab, s, where, table, rid):

@@ -172,9 +172,12 @@ class OldGrammarExpansion(unittest.TestCase):
             safe_step(m, st, "Submit", "o1")
 
     def test_expansion_does_not_stop_on_names_closure_reports(self):
-        # 어휘에 없는 상태나 받지 않는 사건은 닫힘 검사가 보고한다. 펼치는 단계는 그대로 펼친다
-        self.edit("place_order.goethe", "| 3  | Draft           | Cancel ", "| 3  | Drafted         | Cancel ")
+        # 어휘에 없는 상태나 받지 않는 사건은 닫힘 검사가 보고한다. 펼치는 단계는 그대로 펼친다. 새 꼴의 in 칸의 모르는
+        # 상태는 1단계의 사부터 읽을 때의 오류라(PR #180 남은 질문 31, 결정 224) 읽은 뒤의 행을 고쳐 본다
         vocab, feat, world = load("place_order.goethe", self.dir)
+        row = next(r for r in feat.rows if r["id"] == "3")
+        self.assertEqual(row["in"], ["Draft"])
+        row["in"] = ["Drafted"]
         c = core.expand(feat, vocab)
         self.assertIn(("Drafted", "Cancel"), c.cells)
         codes = [p["code"] for p in closure(feat, vocab)]

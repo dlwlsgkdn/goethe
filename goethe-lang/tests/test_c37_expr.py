@@ -627,11 +627,13 @@ class Review(unittest.TestCase):
                       .errors()[0][1].message)
 
     def test_kinds_after_fifth_review(self):
-        """다섯째 검토: 결과의 one  of, 근거를 붙인 인자, 조회(<엔티티> of <경로>), 필드의 one  of, 결과의 꼬리."""
+        """다섯째 검토: 결과의 one  of, 근거를 붙인 인자, 조회(<엔티티> of <경로>), 필드의 one  of. 다섯째 검토가 함께 보던
+        결과의 꼬리(': Item, at least 1')는 1단계의 사부터 define-form 이라(PR #180 남은 질문 4, 결정 221) 정의 b 의 결과
+        타입에서 뗐다. 그 오류는 test_c37_answers3.ResultTypeComma 가 본다."""
         extra = ("\nentity Item\n  sku : Sku\n  maker : one  of Acme, Bolt\n"
                  "\ndefine rich(machine) : yes or no\n  is machine.credit at least 1000\n"
                  "\ndefine itemok(item) : yes or no\n  is item.maker equals Acme\n"
-                 "\ndefine b(machine) : Item, at least 1\n  is machine.best\n")
+                 "\ndefine b(machine) : Item\n  is machine.best\n")
         fields = "  weight : Grams\n  best   : Item\n  label  : Sku"
         base = lambda: (Files().add("wallet.goethe", extra).edit("wallet.goethe", "  weight : Grams", fields)
                         .edit("small.world", "weight 200", "weight 200, best i1, label s1")

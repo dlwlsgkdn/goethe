@@ -1056,9 +1056,9 @@
       "id": "duplicate-number",
       "outcome": {
         "crash": null,
-        "exit": 0,
+        "exit": 2,
         "lines": [
-          "결과: 통과. 'checked up to small' 증거를 장부에 기록했습니다."
+          "오류: place_order.goethe:22: lifecycle 의 행 번호 #2 이(가) 여러 행에 쓰였습니다. 행 번호는 표 안에서 한 번만 씁니다"
         ]
       },
       "text": "lifecycle의 행 번호나 문장 번호가 겹쳐도 받아들입니다. 검사기의 메시지가 어느 행을 가리키는지 흐려집니다.",

@@ -324,14 +324,14 @@ def apply_edits(files, names, edits, where):
 # 아래 끝을 낸 것은 부푼 check 다. 넷을 함께 돌리면 CPU 시간으로 재도 check 가 부풀어(3.14 에서 혼자 3560~3931ms,
 # 넷 함께 4328·4359ms) 질문 뽑기 / check 의 아래 끝 11.52 가 났다. 브라우저의 첫 [찍기]도 뒤의 찍기보다 1.2배까지
 # 부풀어 아래 끝 9.73 을 냈다(뒤의 두 찍기의 평균으로 셈하면 2.51~2.92 / 11.30~12.30).
-# 배수 6.25 와 아래 표는 소유자의 확정 전 초안이다.
+# 배수 6.25 와 아래 표는 소유자가 2026-12-12 에 확정했다(goethe-lang 결정 218).
 QUESTION_WATCH = {
     "frame": "order", "sample": "place-order",
     "edits": [{"file": "world", "old": "  order o3: checkout k3, A x 2\n", "new": "  order o3: checkout k3, A x 2\n  order o4: checkout k3, A x 1\n"}],
     "idlePerCheck": 6.25,
 }
 
-# 위 주석의 표: 판마다 [가장 작은 값, 가장 큰 값]. 2026-12-11(C-37 사)에 다시 쟀다(소유자의 확정 전 초안이다.
+# 위 주석의 표: 판마다 [가장 작은 값, 가장 큰 값]. 2026-12-11(C-37 사)에 다시 쟀다(소유자가 2026-12-12 에 확정, 결정 218.
 # 2026-11-25 의 옛 값은 위 주석의 마지막 문단에 있다). 브라우저의 check 는 자체 검사처럼 [찍기] 한 번의 run.ms 다.
 # selftest.json 에는 싣지 않는다. press/test_press.py 의 QuestionWatchTest 가 배수가 네이티브
 # 판마다 양쪽에 1.5배, 브라우저에서 양쪽에 1배 넘는 여유를 남기는지 이 표로 본다. 변이 연산자나 견본이 바뀌어 비가
@@ -951,7 +951,8 @@ SLOT_SPECIMEN = {
          "expect": {"all": [{"run": 0, "path": "exit", "eq": 1}, has_code("example-conflict")]}},
         {"id": "compose-twice", "title": "11행을 그대로 두고 11행을 하나 더 지은 판",
          "slots": {"compose-row11": {"fields": {"when": "any", "next": "Cancelled", "emits": "RefundRequested()"}}},
-         "expect": {"all": [{"run": 0, "path": "exit", "eq": 1}, has_code("duplicate-row-id")]}},
+         # 겹친 행 번호는 goethe-lang 1단계의 사(PR #180 남은 질문 35, 결정 225)부터 읽을 때의 오류다(예전에는 주의, 종료 코드 1)
+         "unread": True, "expect": {"all": [{"run": 0, "path": "exit", "eq": 2}, has_code("duplicate-row-id", "result.errors")]}},
         {"id": "compose", "title": "11행을 지우고 서식으로 다시 지은 판",
          "slots": {"row11": {"deleted": True}, "compose-row11": {"fields": {"when": "any", "next": "Cancelled", "emits": "RefundRequested()"}}},
          "expect": {"all": [{"run": 0, "path": "exit", "eq": 0}, {"run": 0, "path": "result.summary.result", "eq": "pass"}]}},

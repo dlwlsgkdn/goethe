@@ -1,0 +1,152 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 2,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "example-expect",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "E2: expect 의 c1.zzz 을(를) 읽지 못했습니다. Counter 에는 필드 zzz 이(가) 없습니다. 표의 대상의 인스턴스에는 Counter 의 필드(state, value)를 붙입니다(결정 223)",
+      "who": null,
+      "location": {
+        "file": "w/count_fields.goethe",
+        "role": "feature",
+        "line": 40,
+        "section": "examples",
+        "row": null,
+        "statement": "E2"
+      },
+      "trace": null,
+      "params": {
+        "id": "E2",
+        "name": "c1.zzz",
+        "reason": "Counter 에는 필드 zzz 이(가) 없습니다. 표의 대상의 인스턴스에는 Counter 의 필드(state, value)를 붙입니다(결정 223)"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "example-expect",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "E3: expect 의 Active.value 을(를) 읽지 못했습니다. Active 은(는) 열거 값이라 .필드를 붙이지 못합니다. .필드는 범위 파일의 인스턴스 이름에 붙입니다(결정 223)",
+      "who": null,
+      "location": {
+        "file": "w/count_fields.goethe",
+        "role": "feature",
+        "line": 42,
+        "section": "examples",
+        "row": null,
+        "statement": "E3"
+      },
+      "trace": null,
+      "params": {
+        "id": "E3",
+        "name": "Active.value",
+        "reason": "Active 은(는) 열거 값이라 .필드를 붙이지 못합니다. .필드는 범위 파일의 인스턴스 이름에 붙입니다(결정 223)"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [
+    {
+      "code": "example-expect",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "E2: expect 의 c1.zzz 을(를) 읽지 못했습니다. Counter 에는 필드 zzz 이(가) 없습니다. 표의 대상의 인스턴스에는 Counter 의 필드(state, value)를 붙입니다(결정 223)",
+      "who": null,
+      "location": {
+        "file": "w/count_fields.goethe",
+        "role": "feature",
+        "line": 40,
+        "section": "examples",
+        "row": null,
+        "statement": "E2"
+      },
+      "trace": null,
+      "params": {
+        "id": "E2",
+        "name": "c1.zzz",
+        "reason": "Counter 에는 필드 zzz 이(가) 없습니다. 표의 대상의 인스턴스에는 Counter 의 필드(state, value)를 붙입니다(결정 223)"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "example-expect",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "E3: expect 의 Active.value 을(를) 읽지 못했습니다. Active 은(는) 열거 값이라 .필드를 붙이지 못합니다. .필드는 범위 파일의 인스턴스 이름에 붙입니다(결정 223)",
+      "who": null,
+      "location": {
+        "file": "w/count_fields.goethe",
+        "role": "feature",
+        "line": 42,
+        "section": "examples",
+        "row": null,
+        "statement": "E3"
+      },
+      "trace": null,
+      "params": {
+        "id": "E3",
+        "name": "Active.value",
+        "reason": "Active 은(는) 열거 값이라 .필드를 붙이지 못합니다. .필드는 범위 파일의 인스턴스 이름에 붙입니다(결정 223)"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "warnings": []
+}

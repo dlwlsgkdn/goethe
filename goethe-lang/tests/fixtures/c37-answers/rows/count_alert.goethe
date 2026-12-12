@@ -1,0 +1,35 @@
+feature CountAlert                            uses RowCounter  grammar: 2
+unapproved
+
+assumes
+  A1  Increment: only after Decrement, at most 1 in total
+      if broken: drop, emit Alert
+      requires monitored
+
+observes
+  received : Increment, Decrement
+  emitted  : Incremented, IncrementRefused, Alert
+  state    : Counter.state, Counter.value
+
+lifecycle Counter.state                       resting: Active
+  | # | in     | on        | when                            | next   | does                                     | emits              |
+  | 1 | Active | Increment | counter.value less than 9       | Active | counter.value increases by 1 since guard | Incremented()      |
+  | 2 | Active | Increment | not (counter.value less than 9) | Active | nothing                                  | IncrementRefused() |
+  | 3 | Active | Decrement | ignored |
+  requires checked
+
+always
+  I1  for every counter in counters: counter.value at most 9
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none

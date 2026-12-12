@@ -1,6 +1,5 @@
 주의: c03_lint.goethe:42: I3: 사건 횟수는 3 에서 멈추므로(포화) 'at most 3' 비교는 실제 횟수와 다를 수 있습니다
 주의: c03_lint.goethe:44: I4: count of PaymentRequest 의 사건 PaymentRequest 이(가) observes 에 없어서 그 횟수는 늘 0 입니다
-주의: c03_lint.goethe:31: lifecycle 의 행 번호 #11 이(가) 여러 행에 쓰였습니다
 주의: c03_lint.goethe:42: I3: requires 의 'checked tested' 은(는) 증거의 종류(proved, checked, tested, monitored, assumed)가 아닙니다. 쉼표가 빠졌을 수 있습니다
 주의: c03_lint.goethe:71: -- 앞에 빈칸이 없어 낱말 중간부터 주석으로 잘렸습니다: 'D1  order of StockReserved--events for the lines of one Submit: any order'
 
@@ -29,10 +28,10 @@
        ⇒ 무시  (lifecycle #7)
   #9  Submit(o1) → PaymentApproved(o1) → Submit(o1)
        ⇒ 무시  (lifecycle #9)
-  #11 Cancel(o1) → Submit(o1)
-       ⇒ 무시  (lifecycle #11)
-  #11 Cancel(o1) → Submit(o1)
-       ⇒ 무시  (lifecycle #11)
+  #11 Submit(o1) → Cancel(o1) → PaymentApproved(o1)
+       ⇒ o1: Cancelled → Cancelled, emits RefundRequested(o1)  (lifecycle #11)
+  #12 Cancel(o1) → Submit(o1)
+       ⇒ 무시  (lifecycle #12)
 
 [4/4] 예시 (사람이 답한 판별 질문)
   통과  E1  Submit(o1)  ⇒  o1.state equals AwaitingPayment

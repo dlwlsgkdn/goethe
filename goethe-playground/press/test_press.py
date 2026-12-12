@@ -280,7 +280,9 @@ class FramesTest(unittest.TestCase):
         catches = [c["id"] for c in new["catches"]]
         for cid in ("owner-robot", "effect-twice", "effect-target", "define-result", "world-unknown-field"):
             self.assertIn(cid, catches)
-        for mid in ("undeclared-type", "unused-type", "unknown-block"):
+        # selftest.js 가 집던 misses 의 undeclared-type, unknown-block 은 C-37 사에서 catches 로 옮겨, 자체 검사는 남은 misses
+        # 둘을 집는다(goethe-lang 결정 229, PR #180 의 남은 질문 40, 47).
+        for mid in ("unused-define-field", "unused-type"):
             self.assertIn(mid, [c["id"] for c in new["misses"]])
         self.assertIn("subtraction-since", [c["id"] for c in new["limits"]])
 
@@ -337,7 +339,7 @@ class NewVocabularyFrameTest(unittest.TestCase):
         self.assertEqual(self.sk["text"].split("\n")[0], "feature Sketch uses " + self.sk["placeholder"] + "  grammar: 2")   # 새 꼴의 표지(C-37 사)
         # 대상과 resting 을 적은 lifecycle 머리는 0칸의 표를 닫힌 것으로 보고 통과하므로(공허한 통과) 쓰지 않는다. 새 꼴은 대상
         # 없는 lifecycle 머리를 읽지 않으므로(row-form, 종료 2) 뼈대에는 lifecycle 절이 없다. 생애 주기는 검사기의 기본값(어휘의
-        # 첫 one of 필드)이 정하고, 절이 없다는 진단(missing-section)은 뼈대의 진단이다(C-37 사. 소유자의 확정 전)
+        # 첫 one of 필드)이 정하고, 절이 없다는 진단(missing-section)은 뼈대의 진단이다(C-37 사. 소유자가 2026-12-12 에 확정, goethe-lang 결정 216)
         heads = [ln for ln in self.sk["text"].split("\n")[2:] if ln and not ln[0].isspace()]
         self.assertEqual(heads, ["assumes", "observes", "always", "within", "policy", "delegated", "outside", "examples"])
         self.assertIn("missing-section", self.sk["codes"])

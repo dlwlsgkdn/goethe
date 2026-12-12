@@ -147,7 +147,7 @@ class BookingTest(Domain):
     def test_capacity_is_read_from_the_world(self):
         # 방 R2 의 정원을 넉넉히 하면 r3 도 잡히므로, 정원에 막히는 경우를 가리키는 행 #2 가 r3 에서는 쓰이지 않는다.
         # 같은 방 같은 시간의 r2 가 여전히 #2 를 쓰므로 check 는 통과하고, 도달하는 상태가 달라진다.
-        # 1단계의 사: 새 꼴의 Count 는 0~10 이라(소유자의 확정 전 값) 정원을 12 가 아니라 10 으로 넉넉히 한다
+        # 1단계의 사: 새 꼴의 Count 는 0~10 이라(소유자가 2026-12-12에 확정한 값, 결정 216) 정원을 12 가 아니라 10 으로 넉넉히 한다
         self.edit("small.world", "room R2: capacity 8", "room R2: capacity 10")
         code, out = self.run_goethe("check reserve_room.goethe")
         self.assertEqual(code, 0, out)

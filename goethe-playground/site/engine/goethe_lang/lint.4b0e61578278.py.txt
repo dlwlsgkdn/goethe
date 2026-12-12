@@ -98,13 +98,8 @@ def warnings(vocab, feat, world):
         for nm in sorted({x for x in names if names.count(x) > 1}):
             out.append(diag("listed-twice", where, where=part("listed-twice", key), name=nm))
 
-    # 번호의 중복
-    seen = set()
-    for r in feat.rows:
-        if r["id"] in seen:
-            out.append(diag("duplicate-row-id", at(section="lifecycle", row=r["id"], line=r.get("line")), rid=r["id"]))
-        seen.add(r["id"])
-    # 겹친 문장 번호는 읽을 때의 오류다(syntax.check_statement_ids, 1단계의 사)
+    # 겹친 문장 번호는 읽을 때의 오류다(syntax.check_statement_ids, 1단계의 사). 겹친 행 번호도 읽을 때의 오류다
+    # (table.check_rows 의 duplicate-row-id, 1단계의 사, PR #180 남은 질문 35, 결정 225. 예전에는 여기의 주의)
 
     # next 칸의 모르는 상태는 읽을 때의 오류다(table.check_rows 의 next-unknown-state, 1단계의 사)
 

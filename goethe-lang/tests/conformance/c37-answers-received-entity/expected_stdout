@@ -1,0 +1,160 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 2,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "event-value",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "사건 Pack 의 인자 box: Box 을(를) 가리킵니다. 기능 CountPack 이(가) 받는 사건의 엔티티 인자는 표의 대상 Counter 을(를) 가리키는 counter 하나입니다. 다른 엔티티의 사건은 그 엔티티를 표의 대상으로 하는 기능이 받습니다(결정 222)",
+      "who": null,
+      "location": {
+        "file": "w/name_counter.goethe",
+        "role": "vocabulary",
+        "line": 20,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "event": "Pack",
+        "name": "box",
+        "subject": "Counter",
+        "reason": "Box 을(를) 가리킵니다. 기능 CountPack 이(가) 받는 사건의 엔티티 인자는 표의 대상 Counter 을(를) 가리키는 counter 하나입니다. 다른 엔티티의 사건은 그 엔티티를 표의 대상으로 하는 기능이 받습니다(결정 222)"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "event-value",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "사건 Tick 의 인자 counter: 없습니다. 기능 CountPack 이(가) 받는 사건의 엔티티 인자는 표의 대상 Counter 을(를) 가리키는 counter 하나입니다(결정 222)",
+      "who": null,
+      "location": {
+        "file": "w/name_counter.goethe",
+        "role": "vocabulary",
+        "line": 21,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "event": "Tick",
+        "name": "counter",
+        "subject": "Counter",
+        "reason": "없습니다. 기능 CountPack 이(가) 받는 사건의 엔티티 인자는 표의 대상 Counter 을(를) 가리키는 counter 하나입니다(결정 222)"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "errors": [
+    {
+      "code": "event-value",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "사건 Pack 의 인자 box: Box 을(를) 가리킵니다. 기능 CountPack 이(가) 받는 사건의 엔티티 인자는 표의 대상 Counter 을(를) 가리키는 counter 하나입니다. 다른 엔티티의 사건은 그 엔티티를 표의 대상으로 하는 기능이 받습니다(결정 222)",
+      "who": null,
+      "location": {
+        "file": "w/name_counter.goethe",
+        "role": "vocabulary",
+        "line": 20,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "event": "Pack",
+        "name": "box",
+        "subject": "Counter",
+        "reason": "Box 을(를) 가리킵니다. 기능 CountPack 이(가) 받는 사건의 엔티티 인자는 표의 대상 Counter 을(를) 가리키는 counter 하나입니다. 다른 엔티티의 사건은 그 엔티티를 표의 대상으로 하는 기능이 받습니다(결정 222)"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "event-value",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "사건 Tick 의 인자 counter: 없습니다. 기능 CountPack 이(가) 받는 사건의 엔티티 인자는 표의 대상 Counter 을(를) 가리키는 counter 하나입니다(결정 222)",
+      "who": null,
+      "location": {
+        "file": "w/name_counter.goethe",
+        "role": "vocabulary",
+        "line": 21,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "event": "Tick",
+        "name": "counter",
+        "subject": "Counter",
+        "reason": "없습니다. 기능 CountPack 이(가) 받는 사건의 엔티티 인자는 표의 대상 Counter 을(를) 가리키는 counter 하나입니다(결정 222)"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "warnings": []
+}

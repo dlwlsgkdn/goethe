@@ -22,7 +22,7 @@ lifecycle Order.state                     resting: Draft, Paid, Cancelled
   | 4  | Draft           | PaymentApproved, PaymentDeclined, PaymentTimeout | impossible since A1, T1, I4 |
   | 5  | AwaitingPayment | PaymentApproved                                  | any                              | Paid            | nothing | OrderConfirm()                                                               |
   | 6  | AwaitingPayment | PaymentDeclined, PaymentTimeout, Cancel          | all_lines_reserved(order: order) | Cancelled       | nothing | for every line in order.lines: StockReleased(line: line)                     |
-  | 7  | AwaitingPaymnt | Submit                                           | ignored |
+  | 7  | AwaitingPayment | Submit                                           | ignored |
   | 8  | Paid            | Cancel                                           | handled by RefundOrder |
   | 9  | Paid            | Submit, PaymentTimeOut                           | ignored |
   | 10 | Paid            | PaymentApproved, PaymentDeclined                 | impossible since A9 |

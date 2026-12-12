@@ -1,0 +1,84 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "vocab-head",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "어휘의 머리를 해석하지 못했습니다: 사건 yes 의 이름이 예·아니오 값 yes 와(과) 같습니다. 사건의 이름과 상태·열거 값의 이름은 출력과 글에서 어느 쪽인지 갈리지 않으므로 다른 이름을 씁니다(결정 215): event yes(counter)",
+      "who": null,
+      "location": {
+        "file": "w/yes_counter.goethe",
+        "role": "vocabulary",
+        "line": 12,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "event yes(counter)",
+        "reason": "사건 yes 의 이름이 예·아니오 값 yes 와(과) 같습니다. 사건의 이름과 상태·열거 값의 이름은 출력과 글에서 어느 쪽인지 갈리지 않으므로 다른 이름을 씁니다(결정 215)"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "errors": [
+    {
+      "code": "vocab-head",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "어휘의 머리를 해석하지 못했습니다: 사건 yes 의 이름이 예·아니오 값 yes 와(과) 같습니다. 사건의 이름과 상태·열거 값의 이름은 출력과 글에서 어느 쪽인지 갈리지 않으므로 다른 이름을 씁니다(결정 215): event yes(counter)",
+      "who": null,
+      "location": {
+        "file": "w/yes_counter.goethe",
+        "role": "vocabulary",
+        "line": 12,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "event yes(counter)",
+        "reason": "사건 yes 의 이름이 예·아니오 값 yes 와(과) 같습니다. 사건의 이름과 상태·열거 값의 이름은 출력과 글에서 어느 쪽인지 갈리지 않으므로 다른 이름을 씁니다(결정 215)"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "warnings": []
+}

@@ -291,14 +291,15 @@ class ExpectNames(unittest.TestCase):
         self.readable().edit("feature", "for some box in boxs: box.size equals 3",
                              "for some b1 in boxs: b1.size equals 3").load()
 
-    def test_a_missing_field_of_a_subject_instance_is_unchanged(self):
-        """6-1의 두 갈래에 들지 않는 것은 지금 그대로다(PR 의 남은 질문): 대상의 인스턴스의 없는 필드는 평가되면 그 예시의
-        충돌이고, whenever 의 앞쪽이 거짓이면 말없이 지나간다."""
-        f = self.readable().edit("feature", "expect: c1.value equals 1", "expect: c1.zzz equals 1")
-        res = self.check(f)
-        self.assertEqual((res["exit"], errors_of(res)), (1, ["example-conflict"]))
-        f = self.readable().edit("feature", "expect: c1.value equals 1", "expect: whenever c1.value equals 5: c1.zzz equals 1")
-        self.assertEqual(self.check(f)["exit"], 0)
+    def test_a_missing_field_of_a_subject_instance(self):
+        """6-1의 두 갈래에 들지 않던 대상의 인스턴스의 없는 필드도 PR #180 남은 질문 29 의 답(결정 223)으로 자리와 상관없이
+        읽을 때의 오류다. 예전에는 평가되면 그 예시의 충돌이고, whenever 의 앞쪽이 거짓이면 말없이 지나갔다(자세한 것은
+        test_c37_answers3.ExpectFields)."""
+        for expect in ("c1.zzz equals 1", "whenever c1.value equals 5: c1.zzz equals 1"):
+            with self.subTest(expect=expect):
+                f = self.readable().edit("feature", "expect: c1.value equals 1", "expect: " + expect)
+                res = self.check(f)
+                self.assertEqual((res["exit"], [e["code"] for e in res["errors"]]), (2, ["example-expect"]))
 
 
 class NextCell(unittest.TestCase):
@@ -324,13 +325,13 @@ class NextCell(unittest.TestCase):
         tally = os.path.join(HERE, "fixtures", "c37")
         syntax.load(os.path.join(tally, "tally_table.goethe"), os.path.join(tally, "tally.world"))
 
-    def test_the_in_cell_is_unchanged(self):
-        """in 칸의 어휘에 없는 상태는 지금 그대로 닫힘 검사의 오류(종료 코드 1)다(PR 의 남은 질문)."""
+    def test_the_in_cell_is_a_read_error_too(self):
+        """in 칸의 어휘에 없는 상태도 읽을 때의 오류 unknown-state(종료 코드 2)다(PR #180 남은 질문 31, 결정 224. 예전에는
+        닫힘 검사의 오류, 종료 코드 1). 자세한 것은 test_c37_answers3.InCellStates 가 본다."""
         f = Files(self).edit("feature", "| 1 | Active | Increment", "| 1 | Actve  | Increment")
-        f.load()
         res = f.run("check", "{feature}", "--world", "{world}", "--json")
-        self.assertEqual(res["exit"], 1)
-        self.assertIn("unknown-state", errors_of(res))
+        self.assertEqual(res["exit"], 2)
+        self.assertEqual([d["code"] for d in res["errors"]], ["unknown-state"])
 
 
 class EventValues(unittest.TestCase):
@@ -392,14 +393,15 @@ class EventNames(unittest.TestCase):
                 res = self.renamed(name).run("check", "{feature}", "--world", "{world}", "--json")
                 self.assertEqual(res["exit"], 0, errors_of(res))
 
-    def test_an_emitted_event_not_declared_in_the_vocabulary_is_unchanged(self):
-        """어휘에 선언하지 않고 기능의 observes 에만 적은 내보내는 사건은 어휘의 선언이 아니라서 지금 그대로 받는다(가장 좁은
-        꼴. C-37 사의 PR의 남은 질문)."""
+    def test_an_emitted_event_not_declared_in_the_vocabulary_is_an_error_too(self):
+        """어휘에 선언하지 않고 기능의 observes 에만 적은 내보내는 사건도 같은 판정이다. 기능 쪽 오류(row-emit 의 enum-name,
+        PR #180 남은 질문 49, 결정 227)이고 자세한 것은 test_c37_answers3.EmittedOnlyEnumNames 가 본다."""
         f = (Files(self).edit("vocab", "event Incremented(counter)\n", "")
              .edit("feature", "  emitted  : Incremented,", "  emitted  : Active,")
              .edit("feature", "| Incremented()      |", "| Active()           |"))
         res = f.run("check", "{feature}", "--world", "{world}", "--json")
-        self.assertEqual(res["exit"], 0, errors_of(res))
+        self.assertEqual(res["exit"], 2)
+        self.assertEqual([(d["code"], d["location"]["role"]) for d in res["errors"]], [("row-emit", "feature")])
 
 
 class WorldWords(unittest.TestCase):
@@ -655,7 +657,9 @@ class ReviewFixes(unittest.TestCase):
         f.edit("feature", ROW1_NEXT, ROW1_NEXT.replace("| Active |", "| Activ  |"))
         f.edit("world", "  counter c1: value 0\n", "  counter c1: value 0\n  counter c1: value 1\n")
         errs = f.errors()
-        self.assertEqual(codes(errs), ["effect-target", "world-field", "received-undeclared", "next-unknown-state"])
+        # 1행의 in 칸도 Activ 라 그 오류(unknown-state)도 읽을 때 함께 난다(PR #180 남은 질문 31, 결정 224)
+        self.assertEqual(codes(errs), ["effect-target", "world-field", "received-undeclared", "unknown-state",
+                                       "next-unknown-state"])
         self.assertIn("does", errs[0][1])
 
     def test_changes_errors_do_not_hide_the_other_read_errors(self):

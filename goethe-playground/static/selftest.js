@@ -148,9 +148,11 @@ async function main() {
   // 기능 파일의 첫 줄도 goethe-lang C-21 뒤로 오류 한 줄이어서, 평가 중에 나는 예외 둘로 바꿨다(잘못된 입력 97종의
   // E05, V08). 그 가운데 "불변식이 이름을 수와 비교함"은 goethe-lang C-42(평가 반복 2바퀴의 오류 2) 뒤로 오류 한 줄
   // (value-kind)이 되어 뺐다. 남은 하나도 고쳐지면 검사기 안의 예외를 일부러 일으키는 방식으로 바꿔야 한다.
+  // 남은 하나(매개변수 없는 정의의 뺄셈, 탐색의 IndexError)는 goethe-lang C-37 사가 고쳐, 정의 본문의 괄호 200겹
+  // (RecursionError)으로 바꿨다(goethe-lang 결정 229, PR #180 의 남은 질문 55).
   {
     const cases = [
-      ["뺄셈이 있는 정의에 매개변수가 없음", "order", "place-order", (files) => { files.vocab.text = files.vocab.text.replace("define available(stock) : Count\n  is stock.on_hand - stock.reserved", "define available() : Count\n  is 3 - 1"); return files; }],
+      ["정의 본문의 괄호 200겹", "order", "place-order", (files) => { files.vocab.text = files.vocab.text.replace("is (stock.on_hand - stock.reserved)", "is " + "(".repeat(200) + "stock.on_hand - stock.reserved" + ")".repeat(200)); return files; }],
     ];
     for (const [name, fid, sid, make] of cases) {
       api.selectFrame(fid, sid);
@@ -170,7 +172,7 @@ async function main() {
     const cases = [
       ["범위", "world", (files) => { files.world.text = files.world.text.replace("order o1: checkout k1, A x 2, B x 1", "order o1: checkout k1, A x 2, B x 1 total 30000"); return files; }, "total 30000"],
       // 이어 쓴 줄 안의 틀린 줄은 문장이 시작하는 줄로 온다(설계 4절 "남는 한계"). 그래서 기대하는 줄은 define 줄이다.
-      ["어휘", "vocab", (files) => { files.vocab.text = files.vocab.text.replace("is stock.on_hand - stock.reserved", "is stock.on_hand -"); return files; }, "define available(stock)"],
+      ["어휘", "vocab", (files) => { files.vocab.text = files.vocab.text.replace("is (stock.on_hand - stock.reserved)", "is (stock.on_hand -"); return files; }, "define available(stock)"],
       // 행이 빠진 표의 빈 칸(empty-cell)은 생애 주기 표의 머리줄로 온다(2단계 조건 4의 줄 18).
       ["기능", "feature", (files) => { files.feature.text = examples.files["place_order_missing_row.goethe"]; return files; }, "lifecycle Order.state"],
     ];
@@ -267,7 +269,7 @@ async function main() {
       const items = [...nv.catches, ...nv.misses, ...nv.limits];
       const same = items.every((x) => api.skeletonFor(nv.id, x.files.vocab) === x.files.feature);
       const ok = ff.readOnly && !at("skeleton-note").hidden && before === blank.files[blank.names.feature]
-        && renamed === "feature Sketch uses Renamed" && nameless === `feature Sketch uses ${nv.skeleton.fallback}` && same;
+        && renamed === "feature Sketch uses Renamed  grammar: 2" && nameless === `feature Sketch uses ${nv.skeleton.fallback}  grammar: 2` && same;
       row("새 어휘: 뼈대는 읽기 전용이고 uses 가 어휘 첫 줄의 이름을 따른다", ok,
         `읽기 전용 ${ff.readOnly} · 고친 뒤 "${renamed}" · 이름이 없을 때 "${nameless}" · 카드의 입력 ${items.length}개의 뼈대가 빌드와 같음 ${same}`);
     }
@@ -294,7 +296,7 @@ async function main() {
     // 조건 3: 어휘와 범위가 읽힌 원고에서 판정 줄과 카드에 "통과", "checked up to", "증거"가 판정으로 나오지 않는다.
     // 뼈대의 진단은 판정 줄에서 오류로 세지 않고, 틀린 자리로 고르지도 않는다.
     {
-      api.tryVocabItem(nv.id, "misses", "undeclared-type");
+      api.tryVocabItem(nv.id, "misses", "unused-define-field");
       const r = await api.print();
       const v = at("verdict");
       const notes = at("notes");
@@ -350,7 +352,7 @@ async function main() {
     {
       api.selectFrame(nv.id, blank.id);
       const enc = new TextEncoder();
-      const item = nv.misses.find((x) => x.id === "unknown-block");
+      const item = nv.misses.find((x) => x.id === "unused-type");
       const refused = await api.importFiles([new File([enc.encode("feature F uses Lockers\n")], "f.goethe"),
         new File([enc.encode(item.files.vocab)], "lockers.goethe")]);
       const untouched = at("f-vocab").value === blank.files[blank.names.vocab];
@@ -659,9 +661,9 @@ async function main() {
     api.selectFrame("order", "place-order");
     await api.print();
     const ff = w.document.getElementById("f-feature");
-    const old = "      where line.sku equals stock.sku\n      requires checked, tested\n";
+    const old = "      where line.sku equals stock.sku)\n      requires checked, tested\n";
     const fits = ff.value.split(old).length === 2;
-    ff.value = ff.value.replace(old, "      where line.sku equals stock.sku\n      requires checked\n");
+    ff.value = ff.value.replace(old, "      where line.sku equals stock.sku)\n      requires checked\n");
     ff.dispatchEvent(new w.Event("input"));
     w.document.getElementById("request").focus();
     const r = await api.compare();
@@ -1316,9 +1318,9 @@ async function specimenChecks(fidelity) {
       for (const [k, v] of Object.entries(vals)) { sels[k].value = v; sels[k].dispatchEvent(new Event("change", { bubbles: true })); }
       await api.settled("s-1");
     };
-    await pick({ when: "always", next: "Cancelled" });
+    await pick({ when: "any", next: "Cancelled" });
     const partial = st().state === "print";
-    await pick({ emits: "RefundRequested" });
+    await pick({ emits: "RefundRequested()" });
     const twice = same(sample["compose-twice"]);
     await api.press("s-1", "row11");
     const built = same(sample.compose) && fig.querySelector('tr.struck[data-row="11"]') && fig.querySelector('tr[data-row="11"]:not(.struck)');

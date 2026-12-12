@@ -1,0 +1,84 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "row-emit",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "observes: 내보내는 사건 Active: 이름이 어휘 PlainCounter 의 열거 값 Active 와(과) 같습니다. 사건의 이름과 상태·열거 값의 이름은 출력과 글에서 어느 쪽인지 갈리지 않으므로 다른 이름을 씁니다(결정 215, 227)",
+      "who": null,
+      "location": {
+        "file": "w/count_active.goethe",
+        "role": "feature",
+        "line": 9,
+        "section": "observes",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "place": "observes",
+        "event": "Active",
+        "reason": "이름이 어휘 PlainCounter 의 열거 값 Active 와(과) 같습니다. 사건의 이름과 상태·열거 값의 이름은 출력과 글에서 어느 쪽인지 갈리지 않으므로 다른 이름을 씁니다(결정 215, 227)"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [
+    {
+      "code": "row-emit",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "observes: 내보내는 사건 Active: 이름이 어휘 PlainCounter 의 열거 값 Active 와(과) 같습니다. 사건의 이름과 상태·열거 값의 이름은 출력과 글에서 어느 쪽인지 갈리지 않으므로 다른 이름을 씁니다(결정 215, 227)",
+      "who": null,
+      "location": {
+        "file": "w/count_active.goethe",
+        "role": "feature",
+        "line": 9,
+        "section": "observes",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "place": "observes",
+        "event": "Active",
+        "reason": "이름이 어휘 PlainCounter 의 열거 값 Active 와(과) 같습니다. 사건의 이름과 상태·열거 값의 이름은 출력과 글에서 어느 쪽인지 갈리지 않으므로 다른 이름을 씁니다(결정 215, 227)"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "warnings": []
+}

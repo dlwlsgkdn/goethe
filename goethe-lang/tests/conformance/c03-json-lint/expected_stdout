@@ -5,7 +5,7 @@
   "summary": {
     "result": "pass",
     "errors": 0,
-    "warnings": 5,
+    "warnings": 4,
     "notes": 1
   },
   "diagnostics": [
@@ -69,44 +69,6 @@
       "params": {
         "where": "I4",
         "event": "PaymentRequest"
-      },
-      "repairs": {
-        "allowed": [
-          "주의가 가리키는 줄을 고친다.",
-          "예시에 걸린 주의는 고치지 않고 사람에게 알린다.",
-          "어휘와 범위에 걸린 주의는 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
-        ],
-        "forbidden": [
-          {
-            "id": "edit-examples",
-            "text": "사람이 답한 예시를 고치거나 지운다."
-          },
-          {
-            "id": "edit-human-files",
-            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
-          }
-        ]
-      },
-      "ask_human": "conditional"
-    },
-    {
-      "code": "duplicate-row-id",
-      "severity": "warning",
-      "label": "주의",
-      "kind": null,
-      "message": "lifecycle 의 행 번호 #11 이(가) 여러 행에 쓰였습니다",
-      "who": null,
-      "location": {
-        "file": "c03_lint.goethe",
-        "role": "feature",
-        "line": 31,
-        "section": "lifecycle",
-        "row": "11",
-        "statement": null
-      },
-      "trace": null,
-      "params": {
-        "rid": "11"
       },
       "repairs": {
         "allowed": [
@@ -297,44 +259,6 @@
       "params": {
         "where": "I4",
         "event": "PaymentRequest"
-      },
-      "repairs": {
-        "allowed": [
-          "주의가 가리키는 줄을 고친다.",
-          "예시에 걸린 주의는 고치지 않고 사람에게 알린다.",
-          "어휘와 범위에 걸린 주의는 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
-        ],
-        "forbidden": [
-          {
-            "id": "edit-examples",
-            "text": "사람이 답한 예시를 고치거나 지운다."
-          },
-          {
-            "id": "edit-human-files",
-            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
-          }
-        ]
-      },
-      "ask_human": "conditional"
-    },
-    {
-      "code": "duplicate-row-id",
-      "severity": "warning",
-      "label": "주의",
-      "kind": null,
-      "message": "lifecycle 의 행 번호 #11 이(가) 여러 행에 쓰였습니다",
-      "who": null,
-      "location": {
-        "file": "c03_lint.goethe",
-        "role": "feature",
-        "line": 31,
-        "section": "lifecycle",
-        "row": "11",
-        "statement": null
-      },
-      "trace": null,
-      "params": {
-        "rid": "11"
       },
       "repairs": {
         "allowed": [
@@ -620,22 +544,26 @@
       "line": 30,
       "trace": [
         [
+          "Submit",
+          "o1"
+        ],
+        [
           "Cancel",
           "o1"
         ],
         [
-          "Submit",
+          "PaymentApproved",
           "o1"
         ]
       ],
       "outcome": {
-        "kind": "ignored",
+        "kind": "transition",
         "order": "o1",
-        "text": "무시  (lifecycle #11)"
+        "text": "o1: Cancelled → Cancelled, emits RefundRequested(o1)  (lifecycle #11)"
       }
     },
     {
-      "row": "11",
+      "row": "12",
       "line": 31,
       "trace": [
         [
@@ -650,7 +578,7 @@
       "outcome": {
         "kind": "ignored",
         "order": "o1",
-        "text": "무시  (lifecycle #11)"
+        "text": "무시  (lifecycle #12)"
       }
     }
   ],

@@ -514,7 +514,15 @@ def parse_vocab(path, errs=None):
                 else:
                     m = re.match(r"define\s+(\w+)\(([\w, ]*)\)\s*(?::\s*(.*\S))?", head)
                 if not m or (v.grammar == 2 and not m.group(3)):   # 새 꼴의 정의는 결과 타입을 늘 적는다(부록의 define)
-                    raise GoetheError("define-form", at_line(head), text=head)
+                    raise GoetheError("define-form", at_line(head), text=head, reason=part("define-form", "line"))
+                result = m.group(3)
+                if v.grammar == 2 and "," in result and not re.match(r"one\s+of\b", result):
+                    # 1단계의 사(PR #180 남은 질문 4, 결정 221): 결과 타입의 one of 밖의 쉼표 뒤(': Won, between 9 and 1
+                    # inclusive')를 예전에는 말없이 버렸다. 정의는 쉼표 앞의 타입으로 읽어 등록해 두고(부르는 곳의 '어휘에
+                    # 없는 정의'와 쉼표 뒤까지 읽은 define-result 를 덧붙이지 않음) 이 오류만 모은다
+                    errs.errors.append(GoetheError("define-form", at_line(head), text=head,
+                                                   reason=part("define-form", "result")))
+                    result = result.split(",")[0].strip()
                 body, since, in_body = [], None, False
                 for l in b[1:]:
                     if v.grammar == 2:   # 새 꼴의 since 는 식의 꼬리다(부록의 expr). is 뒤의 줄을 모두 본문으로 잇는다
@@ -528,7 +536,7 @@ def parse_vocab(path, errs=None):
                     elif l.startswith("since"):
                         words = l.split(None, 1)
                         if len(words) < 2:     # 근거를 적지 않은 since 줄(C-40, 발견 3. 예전에는 IndexError)
-                            raise GoetheError("define-form", at_line(l), text=l)
+                            raise GoetheError("define-form", at_line(l), text=l, reason=part("define-form", "line"))
                         since, in_body = words[1].strip(), False
                     elif l.startswith("is "):
                         body.append(l[3:])
@@ -539,7 +547,7 @@ def parse_vocab(path, errs=None):
                     params = split_params(m.group(2) or "", head)
                 else:
                     params = [(p.strip(), None) for p in m.group(2).split(",") if p.strip()]
-                raw_defs.append((m.group(1), params, " ".join(body), since, head, m.group(3)))
+                raw_defs.append((m.group(1), params, " ".join(body), since, head, result))
             elif kind == "event":
                 if v.grammar == 2:
                     # 새 꼴의 사건은 괄호를 늘 적고, 괄호 안에 엔티티의 이름과 이름 붙은 값을 적는다(5절, 부록의 event)
@@ -661,15 +669,24 @@ def parse_vocab(path, errs=None):
             # params 는 사건이 가리키는 엔티티의 이름들(지금처럼), values 는 새 꼴의 이름 붙은 값들이다(5절, C-37 다)
             d = {"params": [p for p, ty in raw if ty is None], "values": [], "effect": None, "line": head.no}
             v.events[nm] = d
-            if v.grammar == 2 and nm in v.enums:
+            if v.grammar == 2 and (nm in v.enums or nm in ("yes", "no")):
                 # 사건의 이름이 그 어휘의 열거 값(상태의 이름 포함)과 같으면 출력("Locked → Locked, emits Locked(t1)")과
                 # 글에서 어느 쪽인지 갈리지 않는다. 사건은 등록해 두고(뒤따르는 오류를 막음) 이 오류만 모은다(1단계의 사,
-                # 7-1의 (가), 결정 215. 결정 159, 212 와 같은 방침). 옛 꼴은 그대로다(결정 140)
+                # 7-1의 (가), 결정 215. 결정 159, 212 와 같은 방침). 옛 꼴은 그대로다(결정 140). 예·아니오 값 yes, no 도
+                # 같다(1단계의 사, PR #180 남은 질문 51, 결정 228. 결정 212 와 같은 까닭). 엔티티의 소문자 이름과 필드 이름은
+                # 보지 않는다(결정 215의 4)
+                what = (part("vocab-head", "clash-enum", value=nm) if nm in v.enums
+                        else part("vocab-head", "clash-yesno", value=nm))
                 errs.errors.append(GoetheError("vocab-head", at_line(head), text=head,
-                                               reason=part("vocab-head", "event-name", name=nm,
-                                                           what=part("vocab-head", "clash-enum", value=nm))))
+                                               reason=part("vocab-head", "event-name", name=nm, what=what)))
             if v.grammar == 2:
-                d["values"] = event_values(nm, raw, v, head, errs)
+                try:
+                    d["values"] = event_values(nm, raw, v, head, errs)
+                except GoetheError:
+                    # 인자를 거절한 선언(엔티티를 값 꼴로 적은 c: Counter, 엔티티가 아닌 이름, 두 번 적은 인자 따위)은 그
+                    # 선언의 오류만 낸다. 받는 사건의 엔티티 인자(check_received, 결정 222)는 선언을 고친 뒤에 본다
+                    d["broken"] = True
+                    raise
             if eff:
                 m = re.match(r"^(.*\S)\s+(\w+)\s+(increases|decreases)\s+by\s+(.+)$", eff)
                 if v.grammar == 2:      # 새 꼴의 대상은 부록의 target: '<개체>.<필드>' 나 '<엔티티> of <경로> <필드>'(#172)
@@ -800,7 +817,7 @@ def split_params(text, head):
         if not re.match(r"^[A-Za-z_]\w*$", name) or (colon and not ty.strip()):
             if head.startswith("event"):
                 raise GoetheError("event-form", at_line(head), text=head)
-            raise GoetheError("define-form", at_line(head), text=head)
+            raise GoetheError("define-form", at_line(head), text=head, reason=part("define-form", "line"))
         out.append((name, " ".join(ty.split()) if colon else None))
     return out
 
@@ -1588,6 +1605,7 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
                     f.observed_state = vals
 
     check_broken_together(placed, errs)
+    f.broken_places = placed    # if broken 의 emit 과 어휘의 사건 선언의 대조(table.check_broken_emits, 결정 226)
 
     # lifecycle 이나 reactions(새 꼴은 둘 가운데 정확히 하나, 결정 102)
     m = re.search(r"resting:\s*(.*)$", headers.get("lifecycle", ""))
@@ -1861,8 +1879,10 @@ def load(feature_path, world_path=None, legacy_within=False):
             errors.append(e)
         if vocab.grammar == 2:      # 받는 사건의 effect: 와 값의 values(C-37 다). effect: 는 범위와 상관없이 본다
             errors += check_received(vocab, feat, world)
-            from .table import check_rows    # 새 꼴의 표의 이름, 갱신, 내보냄과 예시가 싣는 값(C-37 라)
+            errors += check_emitted_names(vocab, feat)
+            from .table import check_rows, check_broken_emits    # 새 꼴의 표의 이름, 갱신, 내보냄과 예시가 싣는 값(C-37 라)
             errors += check_rows(vocab, feat)
+            errors += check_broken_emits(vocab, feat)    # if broken 의 emit(1단계의 사, PR #180 남은 질문 38, 결정 226)
         if vocab.grammar == 2 and not errors:     # 새 꼴의 호출 인자, 단위, 리터럴 0 으로 나눔(C-37 나)
             errors += check_new_form(vocab, feat, world)
     if errors:
@@ -1880,12 +1900,33 @@ def declared_whole(ty, vocab):
     return None
 
 
+def check_emitted_names(vocab, feat):
+    """새 꼴의 observes emitted: 에만 적은 내보내는 사건(어휘에 선언하지 않은 사건, 결정 190)의 이름이 그 어휘의 열거 값(상태의
+    이름 포함)과 같으면 읽을 때의 오류다(1단계의 사, PR #180 남은 질문 49, 결정 227). 어휘에 선언한 사건은 parse_vocab 이
+    본다(결정 215). 예·아니오 값 yes, no 는 보지 않는다(이 답이 새로 낳은 선택, 가장 좁은 꼴). 두 번 적은 이름은 한 번만
+    본다(겹침은 lint 의 listed-twice 주의)."""
+    out = []
+    at = {"file": rel(feat.path), "role": "feature", "section": "observes", "line": getattr(feat, "emitted_line", None)}
+    for evn in dict.fromkeys(feat.emitted):
+        if evn in vocab.events or evn in getattr(vocab, "event_heads", ()) or evn not in vocab.enums:
+            continue
+        out.append(GoetheError("row-emit", at, place="observes", event=evn,
+                               reason=part("row-emit", "enum-name", vocab=vocab.name,
+                                           what=part("vocab-head", "clash-enum", value=evn))))
+    return out
+
+
 def check_received(vocab, feat, world):
     """새 꼴의 받는 사건(C-37 다). effect: 는 내보내는 사건에만 붙고(결정 135), 받는 사건의 값의 수 타입은 범위의 values 가
     열어야 한다(결정 108). yes or no 와 열거 타입은 values 줄이 없으면 선언된 전체로 연다(결정 150, declared_whole).
     받는 사건은 모두 어휘에 선언한다. 선언하지 않은 받는 사건은 오류다(결정 190, 1단계의 사). event 줄이 있지만 그 줄의
-    읽기 오류로 등록되지 못한 사건은 그 선언의 오류만 낸다. received 에 두 번 적은 이름은 한 번만 본다(겹침은 lint 의
-    listed-twice 주의)."""
+    읽기 오류로 등록되지 못했거나 그 줄이 인자를 거절한 사건은 그 선언의 오류만 낸다. received 에 두 번 적은 이름은
+    한 번만 본다(겹침은 lint 의 listed-twice 주의).
+
+    받는 사건의 엔티티 인자는 표의 대상을 가리키는 것 하나다. 다른 엔티티를 가리키는 인자가 있거나 엔티티 인자가 없으면
+    읽을 때의 오류 event-value 다(1단계의 사, PR #180 남은 질문 21, 결정 222). monitor 가 그런 사건을 기록 형식 2판의
+    로그에서 받지 않는 것(log-syntax 의 in-params, 남은 질문 15 의 (가))과 같은 조건이다. 자리는 받는 사건의 effect: 처럼
+    어휘의 그 사건의 줄이다."""
     out = []
     for evn in dict.fromkeys(feat.received):
         d = vocab.events.get(evn)
@@ -1896,6 +1937,17 @@ def check_received(vocab, feat, world):
                                    {"file": rel(feat.path), "role": "feature", "section": "observes",
                                     "line": getattr(feat, "received_line", None)}, event=evn, vocab=vocab.name))
             continue
+        # 엔티티의 이름이 아닌 인자(event Refund(Won))는 그 선언의 event-value(not-entity)만 낸다. 선언이 인자를 거절한
+        # 사건(broken, parse_vocab)도 그 선언의 오류만 낸다
+        others = [p for p in d["params"] if vocab.names.lookups.get(p) not in (None, vocab.subject)]
+        if not d.get("broken") and (others or not d["params"]):
+            at = {"file": rel(vocab.path), "role": "vocabulary", "line": d.get("line")}
+            rule = {"feature": feat.name, "subject": vocab.subject, "var": vocab.subject_var}
+            reason = (part("event-value", "received-other",
+                           entities=", ".join(vocab.names.lookups[p] for p in others), **rule) if others
+                      else part("event-value", "received-none", **rule))
+            out.append(GoetheError("event-value", at, event=evn, name=", ".join(others) or vocab.subject_var,
+                                   subject=vocab.subject, reason=reason))
         eff = d["effect"]
         if eff:
             at = {"file": rel(vocab.path), "role": "vocabulary", "line": getattr(eff["text"], "no", None)}

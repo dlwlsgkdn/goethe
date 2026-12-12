@@ -245,18 +245,30 @@ def expect_names(vocab, names, e, at, xid):
     """새 꼴의 예시의 expect 가 읽지 못하는 이름을 읽을 때 알린다(결정 213. 6-1의 (가)). names 는 places 가 주는 expect 의
     환경({범위의 인스턴스: 엔티티}, 대상의 인스턴스가 먼저)이다. 범위의 인스턴스 이름, 열거 값, yes, no 와 식 안에서 묶은
     변수가 아닌 이름(unknown)과, 표의 대상이 아닌 인스턴스에 바로 붙인 .필드(field)가 example-expect 의 오류다. 예전에는
-    탐색이 그 예시를 견줄 때 평가가 멈춰 그 예시의 충돌(example-conflict)이었다. 대상의 인스턴스의 없는 필드(o1.zzz)는
-    여기서 보지 않는다(그 예시의 충돌 그대로)."""
+    탐색이 그 예시를 견줄 때 평가가 멈춰 그 예시의 충돌(example-conflict)이었다.
+
+    표의 대상의 인스턴스에 그 엔티티에 없는 필드를 붙인 것(c1.zzz, no-field)과 열거 값에 붙인 .필드(Active.value,
+    enum-field)도 같은 오류다(1단계의 사, PR #180 남은 질문 29, 결정 223). 예전에는 평가되면 그 예시의 충돌이고, 평가되지
+    않는 자리면 말없이 지나갔다. 탐색이 인스턴스의 이름으로 읽는 id(model.field)는 필드로 본다. yes, no 에 붙인 .필드와
+    for some 으로 묶인 변수의 .필드는 보지 않는다(이 답이 새로 낳은 선택, 가장 좁은 꼴)."""
     allowed = set(names) | vocab.enums | {"yes", "no"}
     for n in free_names(e):
         if n not in allowed:
             raise GoetheError("example-expect", at, id=xid, name=n, reason=part("example-expect", "unknown", name=n))
+    subj = vocab.entities[vocab.subject]
     for n, fld in free_fields(e):
         kind = names.get(n)
         if n in allowed and kind is not None and kind != vocab.subject:
             raise GoetheError("example-expect", at, id=xid, name=f"{n}.{fld}",
                               reason=part("example-expect", "field", name=n, subject=vocab.subject, entity=kind,
                                           lookup=kind.lower()))
+        if kind == vocab.subject and subj.spec(fld) is None and fld != "id":
+            raise GoetheError("example-expect", at, id=xid, name=f"{n}.{fld}",
+                              reason=part("example-expect", "no-field", subject=vocab.subject, field=fld,
+                                          fields=", ".join(nm for nm, _ in subj.fields)))
+        if kind is None and n in vocab.enums:
+            raise GoetheError("example-expect", at, id=xid, name=f"{n}.{fld}",
+                              reason=part("example-expect", "enum-field", value=n))
 
 
 def free_fields(e):

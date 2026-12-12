@@ -346,7 +346,12 @@ entry("example-expect", "error", "오류", "{id}: expect 의 {name} 을(를) 읽
       parts={"unknown": "{name} 은(는) 범위 파일의 인스턴스 이름도, 열거 값도, yes 나 no 도 아닙니다. expect 에서는 범위 "
                         "파일의 인스턴스 이름을 그대로 씁니다",
              "field": "{name} 은(는) 표의 대상 {subject} 의 인스턴스가 아니라 {entity} 의 인스턴스라서 .필드를 바로 붙이지 "
-                      "못합니다. {lookup} of {name} 로 찾아 정의의 인자로 넘기거나 for some 으로 고릅니다"})
+                      "못합니다. {lookup} of {name} 로 찾아 정의의 인자로 넘기거나 for some 으로 고릅니다",
+             # 1단계의 사(PR #180 남은 질문 29, 결정 223): 대상의 인스턴스의 없는 필드와 열거 값의 .필드
+             "no-field": "{subject} 에는 필드 {field} 이(가) 없습니다. 표의 대상의 인스턴스에는 {subject} 의 필드({fields})를 "
+                         "붙입니다(결정 223)",
+             "enum-field": "{value} 은(는) 열거 값이라 .필드를 붙이지 못합니다. .필드는 범위 파일의 인스턴스 이름에 "
+                           "붙입니다(결정 223)"})
 entry("policy-unsupported", "error", "오류",
       "policy 결정표는 아직 지원하지 않습니다. 지금은 none 이라고만 적을 수 있습니다.", "policy", "syntax")
 entry("expr-syntax", "error", "오류", "식을 해석하지 못했습니다 ({reason}): {text!r}, 토큰 {pos}", "expr", "syntax",
@@ -381,7 +386,11 @@ entry("file-not-found", "error", "오류", "{what} 파일 {path} 을(를) 찾지
 entry("file-encoding", "error", "오류", "UTF-8이 아닌 파일입니다: 바이트 {bytes} 을(를) UTF-8 로 읽을 수 없습니다. "
       "기능, 어휘, 범위 파일은 UTF-8 로 저장합니다", "human-file", "syntax")
 entry("timer-form", "error", "오류", "timer 줄을 해석하지 못했습니다: {text}", "form", "syntax")
-entry("define-form", "error", "오류", "define 줄을 해석하지 못했습니다: {text}", "human-file", "syntax")
+# 1단계의 사(PR #180 남은 질문 4, 결정 221): 까닭(reason)을 parts 로 가른다. 꼴이 틀린 define 줄의 글은 예전 그대로다(line)
+entry("define-form", "error", "오류", "{reason}: {text}", "human-file", "syntax",
+      parts={"line": "define 줄을 해석하지 못했습니다",
+             "result": "define 줄을 해석하지 못했습니다. 결과 타입에 one of 밖의 쉼표가 있습니다. 결과 타입에는 타입 "
+                       "이름(또는 one of …, yes or no)만 적고, 한계는 type 선언에 적습니다(결정 221)"})
 # C-42(평가 반복 2바퀴의 오류 2): 옛 꼴의 타입이 빈 필드 줄도 이 코드다(예전에는 글 필드로 읽어 탐색이 TypeError 로 멈춤).
 # 까닭(reason)을 parts 로 가른다. 이름이 없는 entity 줄의 글은 예전 그대로다
 entry("entity-form", "error", "오류", "{reason}: {text}", "human-file", "syntax",
@@ -667,7 +676,14 @@ entry("event-value", "error", "오류", "사건 {event} 의 인자 {name}: {reas
              # 1단계의 사(5-2)
              "clash": "값의 이름이 {what} 와(과) 같습니다. 받은 값은 행의 식에서 이름으로 읽으므로 다른 이름을 씁니다",
              "not-entity": "{name} 은(는) 엔티티의 이름이 아닙니다. 사건이 가리키는 엔티티는 그 엔티티의 소문자 이름으로 적고, "
-                           "값은 '이름: 타입'으로 적습니다"})
+                           "값은 '이름: 타입'으로 적습니다",
+             # 1단계의 사(PR #180 남은 질문 21, 결정 222): 기능이 observes 의 received 에 적은 사건의 엔티티 인자.
+             # name 은 대상이 아닌 인자들(other)이나 대상의 소문자 이름(none)이다
+             "received-other": "{entities} 을(를) 가리킵니다. 기능 {feature} 이(가) 받는 사건의 엔티티 인자는 표의 대상 "
+                               "{subject} 을(를) 가리키는 {var} 하나입니다. 다른 엔티티의 사건은 그 엔티티를 표의 대상으로 "
+                               "하는 기능이 받습니다(결정 222)",
+             "received-none": "없습니다. 기능 {feature} 이(가) 받는 사건의 엔티티 인자는 표의 대상 {subject} 을(를) 가리키는 "
+                              "{var} 하나입니다(결정 222)"})
 entry("define-param", "error", "오류", "정의 {name} 의 매개변수 {param}: {reason}", "human-file", "syntax",
       parts={"value": "{type} 은(는) 엔티티가 아닙니다. 정의는 인자로 받은 개체의 필드만 읽으므로(결정 103) 매개변수의 "
                       "타입에는 엔티티를 적습니다",
@@ -753,7 +769,14 @@ entry("row-emit", "error", "오류", "{place}: 내보내는 사건 {event}: {rea
              "unknown": "{name} 은(는) 이 사건의 인자가 아닙니다. 인자는 {allowed} 입니다",
              "entity": "엔티티 인자 {name} 은(는) 행의 대상 {subject} 이(가) 아니라 {entity} 을(를) 가리키므로 이름으로 "
                        "적습니다(결정 113)",
-             "missing": "값 {name} 이(가) 없습니다. 사건이 싣는 값은 모두 이름을 붙여 적습니다(5절)"})
+             "missing": "값 {name} 이(가) 없습니다. 사건이 싣는 값은 모두 이름을 붙여 적습니다(5절)",
+             # 1단계의 사(PR #180 남은 질문 49, 결정 227): observes 의 emitted 에만 적은 사건(결정 190)의 이름. place 는 observes
+             "enum-name": "이름이 어휘 {vocab} 의 {what} 와(과) 같습니다. 사건의 이름과 상태·열거 값의 이름은 출력과 글에서 "
+                          "어느 쪽인지 갈리지 않으므로 다른 이름을 씁니다(결정 215, 227)",
+             # 1단계의 사(PR #180 남은 질문 38, 결정 226): 가정과 타이머의 if broken 의 emit. place 는 '<문장 번호> if broken'
+             "broken-entity": "엔티티 인자 {names} 은(는) 표의 대상 {subject} 이(가) 아니라 {entities} 을(를) 가리킵니다. if "
+                              "broken 의 emit 은 인자를 적지 않고 표의 대상의 인스턴스로 내보내므로, 대상을 가리키는 엔티티 "
+                              "인자가 있는 사건을 씁니다(결정 113, 226)"})
 entry("row-name", "error", "오류", "{place}: {reason}", "names", "syntax",
       parts={"unbound": "이름 {name} 은(는) 이 행에서 묶이지 않습니다. 행에서 쓰는 이름은 대상({var}), on 칸의 사건이 모두 "
                         "싣는 값({values}), for every 의 변수, 열거 값, 매개변수 없는 정의입니다(결정 113)",
@@ -765,6 +788,10 @@ entry("row-name", "error", "오류", "{place}: {reason}", "names", "syntax",
 entry("next-unknown-state", "error", "오류",
       "lifecycle #{rid}: next 칸의 {state} 은(는) 어휘에 없는 상태입니다. next 칸에는 {field} 의 상태({states}) 가운데 "
       "하나를 씁니다", "references", "syntax")
+# 1단계의 사(PR #180 남은 질문 35, 결정 225): 새 꼴의 표(lifecycle, reactions)의 겹친 행 번호. 예전에는 lint 의 주의였다
+# (결정 210 의 2 의 duplicate-statement-id 와 같은 꼴). table 은 표의 이름이다
+entry("duplicate-row-id", "error", "오류", "{table} 의 행 번호 #{rid} 이(가) 여러 행에 쓰였습니다. 행 번호는 표 안에서 한 번만 "
+      "씁니다", "form", "syntax")
 
 
 # ───────────────────────── 구역: lint (조용히 받던 입력의 경고, G9와 발견 13) ─────────────────────────
@@ -778,7 +805,6 @@ entry("count-over-cap", "warning", "주의",
 # 1단계의 사(3-1): 받는 사건과 쉬는 상태의 목록에 같은 이름을 두 번(판정은 그대로라 주의다)
 entry("listed-twice", "warning", "주의", "{where} 에 {name} 을(를) 두 번 적었습니다. 한 번만 적습니다", "silent",
       parts={"received": "observes 의 received", "resting": "lifecycle 머리줄의 resting:"})
-entry("duplicate-row-id", "warning", "주의", "lifecycle 의 행 번호 #{rid} 이(가) 여러 행에 쓰였습니다", "silent")
 entry("comment-in-text", "warning", "주의",
       "-- 앞에 빈칸이 없어 낱말 중간부터 주석으로 잘렸습니다: {text!r}", "silent")   # 파일과 줄은 자리(location)에 있다
 entry("requires-unknown-kind", "warning", "주의",
@@ -815,7 +841,12 @@ entry("per-line-list", "error", "오류", "lifecycle #{rid}: {entity} 에 목록
 
 zone("closure")
 entry("missing-section", "error", "오류", "절 '{section}' 이(가) 없습니다. 내용이 없으면 none 이라고 적어야 합니다.", "section")
-entry("unknown-state", "error", "오류", "lifecycle #{rid}: 어휘에 없는 상태 {state}", "references")
+# 1단계의 사(PR #180 남은 질문 31, 결정 224): 새 꼴은 in 칸의 모르는 상태를 읽을 때 이 코드로 알린다(table.check_rows, 종료
+# 코드 2, 갈래 syntax). 결정 214 의 next-unknown-state 와 맞춰 글이 상태의 목록을 알린다. 닫힘 검사의 이 검사(closure.py)는
+# 옛 자리에 그대로 두었다(새 꼴의 입력으로는 닿지 않음)
+entry("unknown-state", "error", "오류",
+      "lifecycle #{rid}: in 칸의 {state} 은(는) 어휘에 없는 상태입니다. in 칸에는 {field} 의 상태({states}) 가운데 하나를 "
+      "씁니다", "references", "syntax")
 entry("unknown-received", "error", "오류", "lifecycle #{rid}: observes 에 없는 수신 사건 {event}", "references")
 entry("unknown-emitted", "error", "오류", "lifecycle #{rid}: observes 에 없는 송신 사건 {event}", "references")
 entry("unknown-basis", "error", "오류", "lifecycle #{rid}: 근거 {ref} 이(가) 이 기능에 없습니다", "references")

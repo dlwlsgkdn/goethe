@@ -60,7 +60,8 @@
       },
       "trace": null,
       "params": {
-        "text": "define all_lines_fit(order)"
+        "text": "define all_lines_fit(order)",
+        "reason": "define 줄을 해석하지 못했습니다"
       },
       "repairs": {
         "allowed": [
@@ -162,7 +163,8 @@
       },
       "trace": null,
       "params": {
-        "text": "define all_lines_fit(order)"
+        "text": "define all_lines_fit(order)",
+        "reason": "define 줄을 해석하지 못했습니다"
       },
       "repairs": {
         "allowed": [

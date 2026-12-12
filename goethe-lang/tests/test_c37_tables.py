@@ -466,11 +466,14 @@ class SecondReview(unittest.TestCase):
         self.assertIn("두 번", reason(errs))
 
     def test_rows_with_the_same_number_are_each_given_a_basis(self):
-        """번호가 같은 새 꼴의 행이 여럿이어도 행마다 근거를 본다. 예전에는 마지막 행만 보아 앞의 행의 no-basis 가 빠졌다."""
+        """번호가 같은 새 꼴의 행이 여럿이어도 행마다 근거를 본다. 예전에는 마지막 행만 보아 앞의 행의 no-basis 가 빠졌다.
+        겹친 행 번호는 1단계의 사부터 읽을 때의 오류라(PR #180 남은 질문 35, 결정 225) 읽은 뒤에 행 4 의 번호를 3 으로 고쳐
+        본다."""
         f = Files().edit("feature", "ChangeGiven(amount: machine.credit)    ", "ChangeGiven(amount: machine.credit times 3)")
         f.edit("feature", "  | 4 | Idle             | Refund | ignored |",
-               "  | 3 | Idle             | Refund | any    | Idle | machine.credit becomes 0 | nothing |")
+               "  | 4 | Idle             | Refund | any    | Idle | machine.credit becomes 0 | nothing |")
         vocab, feat, _ = f.load()
+        next(r for r in feat.rows if r["id"] == "4")["id"] = "3"
         self.assertIn("no-basis", [p["code"] for p in closure(feat, vocab)])
 
     def test_audit_claims_type_only_for_confirmed_stores(self):

@@ -195,6 +195,8 @@ class Reader:
         if d is None:
             raise bad_line(no, self.at(no), "undeclared", event=evn)
         params = d["params"]
+        # 1단계의 사(PR #180 남은 질문 21, 결정 222)부터는 check 가 같은 조건의 받는 사건을 읽을 때 막는다(event-value).
+        # 그래서 새 꼴의 입력으로는 여기에 닿지 않는다. 지키는 줄로 둔다
         if len(params) != 1 or self.v.names.lookups.get(params[0]) != self.v.subject:
             raise bad_line(no, self.at(no), "in-params", event=evn, subject=self.v.subject)
         self.keys(no, evn, args, params + [x["name"] for x in d["values"]])

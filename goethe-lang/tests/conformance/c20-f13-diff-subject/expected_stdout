@@ -1,7 +1,14 @@
 오류: new/commerce.goethe:62: 사건 StockReserved 의 효과가 이 기능의 대상 Stock 의 필드를 바꿉니다. 대상 자신의 필드는 행의 does 로 바꾸고, effect: 는 다른 엔티티에 주는 효과에만 적습니다(결정 112): stock of line.sku reserved increases by line.quantity
 오류: new/commerce.goethe:65: 사건 StockReleased 의 효과가 이 기능의 대상 Stock 의 필드를 바꿉니다. 대상 자신의 필드는 행의 does 로 바꾸고, effect: 는 다른 엔티티에 주는 효과에만 적습니다(결정 112): stock of line.sku reserved decreases by line.quantity
+오류: new/commerce.goethe:100: 사건 Submit 의 인자 order: Order 을(를) 가리킵니다. 기능 PlaceOrder 이(가) 받는 사건의 엔티티 인자는 표의 대상 Stock 을(를) 가리키는 stock 하나입니다. 다른 엔티티의 사건은 그 엔티티를 표의 대상으로 하는 기능이 받습니다(결정 222)
+오류: new/commerce.goethe:86: 사건 Cancel 의 인자 order: Order 을(를) 가리킵니다. 기능 PlaceOrder 이(가) 받는 사건의 엔티티 인자는 표의 대상 Stock 을(를) 가리키는 stock 하나입니다. 다른 엔티티의 사건은 그 엔티티를 표의 대상으로 하는 기능이 받습니다(결정 222)
+오류: new/commerce.goethe:101: 사건 PaymentApproved 의 인자 order: Order 을(를) 가리킵니다. 기능 PlaceOrder 이(가) 받는 사건의 엔티티 인자는 표의 대상 Stock 을(를) 가리키는 stock 하나입니다. 다른 엔티티의 사건은 그 엔티티를 표의 대상으로 하는 기능이 받습니다(결정 222)
+오류: new/commerce.goethe:102: 사건 PaymentDeclined 의 인자 order: Order 을(를) 가리킵니다. 기능 PlaceOrder 이(가) 받는 사건의 엔티티 인자는 표의 대상 Stock 을(를) 가리키는 stock 하나입니다. 다른 엔티티의 사건은 그 엔티티를 표의 대상으로 하는 기능이 받습니다(결정 222)
+오류: new/commerce.goethe:103: 사건 PaymentTimeout 의 인자 order: Order 을(를) 가리킵니다. 기능 PlaceOrder 이(가) 받는 사건의 엔티티 인자는 표의 대상 Stock 을(를) 가리키는 stock 하나입니다. 다른 엔티티의 사건은 그 엔티티를 표의 대상으로 하는 기능이 받습니다(결정 222)
 오류: new/place_order.goethe:20: lifecycle #1: 이름 order 은(는) 이 행에서 묶이지 않습니다. 행에서 쓰는 이름은 대상(stock), on 칸의 사건이 모두 싣는 값(없음), for every 의 변수, 열거 값, 매개변수 없는 정의입니다(결정 113)
 오류: new/place_order.goethe:20: lifecycle #1: 내보내는 사건 StockReserved: 엔티티 인자 order 은(는) 행의 대상 Stock 이(가) 아니라 Order 을(를) 가리키므로 이름으로 적습니다(결정 113)
 오류: new/place_order.goethe:21: lifecycle #2: 이름 order 은(는) 이 행에서 묶이지 않습니다. 행에서 쓰는 이름은 대상(stock), on 칸의 사건이 모두 싣는 값(없음), for every 의 변수, 열거 값, 매개변수 없는 정의입니다(결정 113)
 오류: new/place_order.goethe:25: lifecycle #6: 이름 order 은(는) 이 행에서 묶이지 않습니다. 행에서 쓰는 이름은 대상(stock), on 칸의 사건이 모두 싣는 값(없음), for every 의 변수, 열거 값, 매개변수 없는 정의입니다(결정 113)
 오류: new/place_order.goethe:25: lifecycle #6: 내보내는 사건 StockReleased: 엔티티 인자 order 은(는) 행의 대상 Stock 이(가) 아니라 Order 을(를) 가리키므로 이름으로 적습니다(결정 113)
+오류: new/place_order.goethe:6: A1 if broken: 내보내는 사건 AssumptionAlert: 엔티티 인자 order 은(는) 표의 대상 Stock 이(가) 아니라 Order 을(를) 가리킵니다. if broken 의 emit 은 인자를 적지 않고 표의 대상의 인스턴스로 내보내므로, 대상을 가리키는 엔티티 인자가 있는 사건을 씁니다(결정 113, 226)
+오류: new/place_order.goethe:16: T1 if broken: 내보내는 사건 AssumptionAlert: 엔티티 인자 order 은(는) 표의 대상 Stock 이(가) 아니라 Order 을(를) 가리킵니다. if broken 의 emit 은 인자를 적지 않고 표의 대상의 인스턴스로 내보내므로, 대상을 가리키는 엔티티 인자가 있는 사건을 씁니다(결정 113, 226)
