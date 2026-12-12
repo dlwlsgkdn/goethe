@@ -604,9 +604,11 @@ class ExpectNamesTest(unittest.TestCase):
                       "`<엔티티> of <이름>`으로 찾아", "`change(till: till of t1)`",
                       "`for some`으로 고른다", "(`example-expect`, 종료 코드 2)",
                       "`till of t1.paid`도 안쪽의 `t1.paid`를 먼저 읽어 같은 오류다",
-                      "(`example-conflict`, 종료 코드 1)"):
+                      "대상의 인스턴스에 없는 필드(`o1.zzz`)와 열거 값에 붙인 `.필드`(`Active.value`)도 자리와 상관없이 같은 오류다"):
             self.assertIn(piece, line)
         self.assertNotIn("`available(stock of A)`", line)
+        # 소유자의 답(PR #180 의 남은 질문 29, 결정 223)으로 없는 필드도 읽을 때의 오류가 되어 옛 단서(example-conflict)를 거뒀다
+        self.assertNotIn("`example-conflict`", line)
 
     def old_form(self, expects):
         c = old_form(Copy(self, ORDER))
