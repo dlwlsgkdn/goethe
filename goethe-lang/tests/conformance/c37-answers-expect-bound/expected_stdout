@@ -14,7 +14,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "E2: expect 의 counter.zzz 을(를) 읽지 못했습니다. counter 은(는) for some 이 Counter 에서 고른 개체인데 Counter 에는 필드 zzz 이(가) 없습니다. counter 에는 Counter 의 필드(state, value)를 붙입니다(결정 232)",
+      "message": "E2: expect 의 counter.zzz 을(를) 읽지 못했습니다. counter 은(는) for some 이(가) 도는 Counter 의 개체인데 Counter 에는 필드 zzz 이(가) 없습니다. counter 에는 Counter 의 필드(state, value)를 붙입니다(결정 232, 237)",
       "who": null,
       "location": {
         "file": "w/count_bound.goethe",
@@ -28,7 +28,7 @@
       "params": {
         "id": "E2",
         "name": "counter.zzz",
-        "reason": "counter 은(는) for some 이 Counter 에서 고른 개체인데 Counter 에는 필드 zzz 이(가) 없습니다. counter 에는 Counter 의 필드(state, value)를 붙입니다(결정 232)"
+        "reason": "counter 은(는) for some 이(가) 도는 Counter 의 개체인데 Counter 에는 필드 zzz 이(가) 없습니다. counter 에는 Counter 의 필드(state, value)를 붙입니다(결정 232, 237)"
       },
       "repairs": {
         "allowed": [
@@ -48,7 +48,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "E3: expect 의 box.value 을(를) 읽지 못했습니다. box 은(는) for some 이 Box 에서 고른 개체인데 Box 에는 필드 value 이(가) 없습니다. box 에는 Box 의 필드(size)를 붙입니다(결정 232)",
+      "message": "E3: expect 의 box.value 을(를) 읽지 못했습니다. box 은(는) for some 이(가) 도는 Box 의 개체인데 Box 에는 필드 value 이(가) 없습니다. box 에는 Box 의 필드(size)를 붙입니다(결정 232, 237)",
       "who": null,
       "location": {
         "file": "w/count_bound.goethe",
@@ -62,7 +62,7 @@
       "params": {
         "id": "E3",
         "name": "box.value",
-        "reason": "box 은(는) for some 이 Box 에서 고른 개체인데 Box 에는 필드 value 이(가) 없습니다. box 에는 Box 의 필드(size)를 붙입니다(결정 232)"
+        "reason": "box 은(는) for some 이(가) 도는 Box 의 개체인데 Box 에는 필드 value 이(가) 없습니다. box 에는 Box 의 필드(size)를 붙입니다(결정 232, 237)"
       },
       "repairs": {
         "allowed": [
@@ -84,7 +84,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "E2: expect 의 counter.zzz 을(를) 읽지 못했습니다. counter 은(는) for some 이 Counter 에서 고른 개체인데 Counter 에는 필드 zzz 이(가) 없습니다. counter 에는 Counter 의 필드(state, value)를 붙입니다(결정 232)",
+      "message": "E2: expect 의 counter.zzz 을(를) 읽지 못했습니다. counter 은(는) for some 이(가) 도는 Counter 의 개체인데 Counter 에는 필드 zzz 이(가) 없습니다. counter 에는 Counter 의 필드(state, value)를 붙입니다(결정 232, 237)",
       "who": null,
       "location": {
         "file": "w/count_bound.goethe",
@@ -98,7 +98,7 @@
       "params": {
         "id": "E2",
         "name": "counter.zzz",
-        "reason": "counter 은(는) for some 이 Counter 에서 고른 개체인데 Counter 에는 필드 zzz 이(가) 없습니다. counter 에는 Counter 의 필드(state, value)를 붙입니다(결정 232)"
+        "reason": "counter 은(는) for some 이(가) 도는 Counter 의 개체인데 Counter 에는 필드 zzz 이(가) 없습니다. counter 에는 Counter 의 필드(state, value)를 붙입니다(결정 232, 237)"
       },
       "repairs": {
         "allowed": [
@@ -118,7 +118,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "E3: expect 의 box.value 을(를) 읽지 못했습니다. box 은(는) for some 이 Box 에서 고른 개체인데 Box 에는 필드 value 이(가) 없습니다. box 에는 Box 의 필드(size)를 붙입니다(결정 232)",
+      "message": "E3: expect 의 box.value 을(를) 읽지 못했습니다. box 은(는) for some 이(가) 도는 Box 의 개체인데 Box 에는 필드 value 이(가) 없습니다. box 에는 Box 의 필드(size)를 붙입니다(결정 232, 237)",
       "who": null,
       "location": {
         "file": "w/count_bound.goethe",
@@ -132,7 +132,7 @@
       "params": {
         "id": "E3",
         "name": "box.value",
-        "reason": "box 은(는) for some 이 Box 에서 고른 개체인데 Box 에는 필드 value 이(가) 없습니다. box 에는 Box 의 필드(size)를 붙입니다(결정 232)"
+        "reason": "box 은(는) for some 이(가) 도는 Box 의 개체인데 Box 에는 필드 value 이(가) 없습니다. box 에는 Box 의 필드(size)를 붙입니다(결정 232, 237)"
       },
       "repairs": {
         "allowed": [

@@ -352,11 +352,17 @@ entry("example-expect", "error", "오류", "{id}: expect 의 {name} 을(를) 읽
                          "붙입니다(결정 223)",
              "enum-field": "{value} 은(는) 열거 값이라 .필드를 붙이지 못합니다. .필드는 범위 파일의 인스턴스 이름에 "
                            "붙입니다(결정 223)",
-             # 1단계의 사(PR #180 남은 질문 65, 결정 232): 예·아니오 값의 .필드와 for some 으로 묶은 변수의 없는 필드
+             # 1단계의 사(PR #180 남은 질문 65, 결정 232): 예·아니오 값의 .필드. 묶은 변수의 없는 필드(bound-field)도 결정 232
+             # 이고, 아래에서 결정 237 이 for every, sum of 로 넓혔다
              "yesno-field": "{value} 은(는) 예·아니오 값이라 .필드를 붙이지 못합니다. .필드는 범위 파일의 인스턴스 이름에 "
                             "붙입니다(결정 232)",
-             "bound-field": "{var} 은(는) for some 이 {entity} 에서 고른 개체인데 {entity} 에는 필드 {field} 이(가) 없습니다. "
-                            "{var} 에는 {entity} 의 필드({fields})를 붙입니다(결정 232)"})
+             # 1단계의 사(PR #180 남은 질문 75, 결정 237): binder 는 변수를 묶은 겉말(for some, for every, sum of)
+             "bound-field": "{var} 은(는) {binder} 이(가) 도는 {entity} 의 개체인데 {entity} 에는 필드 {field} 이(가) "
+                            "없습니다. {var} 에는 {entity} 의 필드({fields})를 붙입니다(결정 232, 237)",
+             # 1단계의 사(PR #180 남은 질문 76, 결정 238): 목록(목록 필드, '<목록 필드> of <모음>')의 항목에 붙인 id.
+             # 엔티티의 복수형의 개체에 붙인 id 는 인스턴스의 이름이라 받는다(결정 223 의 c1.id)
+             "item-id": "{var} 은(는) {binder} 이(가) 도는 목록의 항목({entity})이라 id 가 없습니다. 목록의 항목에는 "
+                        "{entity} 의 필드({fields})를 붙입니다(결정 238)"})
 entry("policy-unsupported", "error", "오류",
       "policy 결정표는 아직 지원하지 않습니다. 지금은 none 이라고만 적을 수 있습니다.", "policy", "syntax")
 entry("expr-syntax", "error", "오류", "식을 해석하지 못했습니다 ({reason}): {text!r}, 토큰 {pos}", "expr", "syntax",
@@ -785,7 +791,11 @@ entry("row-emit", "error", "오류", "{place}: 내보내는 사건 {event}: {rea
                               "인자가 있는 사건을 씁니다(결정 113, 226)",
              # 1단계의 사(PR #180 남은 질문 68, 결정 233): if broken 의 emit 이 엔티티 인자가 없는 사건(인자가 없거나 값만 실음)
              "broken-none": "엔티티 인자가 없습니다. if broken 의 emit 은 인자를 적지 않고 표의 대상의 인스턴스로 내보내므로, "
-                            "대상을 가리키는 엔티티 인자가 있는 사건을 씁니다(결정 226, 233)"})
+                            "대상을 가리키는 엔티티 인자가 있는 사건을 씁니다(결정 226, 233)",
+             # 1단계의 사(PR #180 남은 질문 79, 결정 239): 행의 emits 칸의 엔티티 인자가 없는 사건(인자가 없거나 값만 실음).
+             # 결정 233 의 broken-none 과 맞춘다. 예전에는 받아 탐색이 Incremented(c1) 을 냈다
+             "none": "엔티티 인자가 없습니다. 행의 emits 는 사건을 표의 대상의 인스턴스로 내보내므로, 대상을 가리키는 엔티티 "
+                     "인자가 있는 사건을 씁니다(결정 233, 239)"})
 entry("row-name", "error", "오류", "{place}: {reason}", "names", "syntax",
       parts={"unbound": "이름 {name} 은(는) 이 행에서 묶이지 않습니다. 행에서 쓰는 이름은 대상({var}), on 칸의 사건이 모두 "
                         "싣는 값({values}), for every 의 변수, 열거 값, 매개변수 없는 정의입니다(결정 113)",

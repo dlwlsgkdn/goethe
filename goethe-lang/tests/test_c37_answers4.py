@@ -12,6 +12,8 @@
        row-emit 이다(결정 226 을 넓힘)
   234  (남은 질문 69) 기능의 observes emitted: 에만 적은 사건의 이름 yes, no 는 읽을 때의 오류 row-emit 이다(결정 227 을
        넓힘. 어휘의 사건 이름을 본 결정 228 과 맞춤)
+소유자가 다음 날 정한 결정 237~239 로 ExpectYesNoAndBoundFields.test_an_outer_for_some_is_hidden_by_other_binders 와
+BrokenEmitsWithoutEntities.test_rows_are_errors_too 가 지키는 것이 바뀌었다. 그 결정의 시험은 test_c37_answers5 다.
 시험 자료는 tests/fixtures/c37-switch/ 의 Counter(test_c37_answers3 의 expecting, alarm, emitted_only)와, 목록의 항목을
 도는 for some 은 tests/fixtures/c37/ 의 Pantry 다. 출력째로 지키는 것은 적합성 사례 c37-answers-expect-yesno,
 c37-answers-expect-bound, c37-answers-broken-none, c37-answers-emitted-yes 이다.
@@ -39,9 +41,10 @@ def yesno(value, field):
             "못합니다. .필드는 범위 파일의 인스턴스 이름에 붙입니다(결정 232)")
 
 
-def bound(var, field, entity, fields):
-    return (f"E1: expect 의 {var}.{field} 을(를) 읽지 못했습니다. {var} 은(는) for some 이 {entity} 에서 고른 개체인데 "
-            f"{entity} 에는 필드 {field} 이(가) 없습니다. {var} 에는 {entity} 의 필드({fields})를 붙입니다(결정 232)")
+def bound(var, field, entity, fields, binder="for some"):
+    """묶은 변수의 없는 필드(bound-field). 글의 묶은 말은 결정 237 로 for every, sum of 도 된다(test_c37_answers5)."""
+    return (f"E1: expect 의 {var}.{field} 을(를) 읽지 못했습니다. {var} 은(는) {binder} 이(가) 도는 {entity} 의 개체인데 "
+            f"{entity} 에는 필드 {field} 이(가) 없습니다. {var} 에는 {entity} 의 필드({fields})를 붙입니다(결정 232, 237)")
 
 
 class ExpectYesNoAndBoundFields(unittest.TestCase):
@@ -50,7 +53,8 @@ class ExpectYesNoAndBoundFields(unittest.TestCase):
     counter.zzz equals 1) 읽을 때의 오류 example-expect 다(종료 코드 2). 예전에는 평가되면 그 예시의 충돌(example-conflict,
     종료 코드 1)이었고, 평가되지 않는 자리(whenever 의 앞쪽이 거짓일 때의 뒤쪽)면 말없이 지나갔다. 모음의 엔티티는 탐색이
     그 모음을 도는 것과 같게 정한다(엔티티의 복수형 counters 는 그 엔티티, 목록 필드 o1.lines 와 lines of orders 는 항목
-    엔티티). 탐색이 인스턴스의 이름으로 읽는 id 는 필드로 본다(결정 223 의 c1.id 와 같음)."""
+    엔티티). 탐색이 인스턴스의 이름으로 읽는 id 는 필드로 본다(결정 223 의 c1.id 와 같음). for every 와 sum of 로 묶은 변수와
+    목록의 항목에 붙인 id 는 결정 237, 238 이다(test_c37_answers5)."""
 
     def test_a_field_of_yes_or_no(self):
         for expect, value, field in (("yes.value equals 1", "yes", "value"), ("no.zzz equals 1", "no", "zzz")):
@@ -151,17 +155,14 @@ class ExpectYesNoAndBoundFields(unittest.TestCase):
                 self.assertEqual(expecting(self, expect).errors(),
                                  [("example-expect", bound(var, field, entity, fields))])
 
-    def test_the_narrowest_form_for_the_new_choices(self):
-        """이 답이 새로 낳은 선택은 가장 좁은 꼴로 두었다(PR #180 의 남은 질문). 지금 그대로 받는 것: for every 와 sum of 로
-        묶은 변수의 .필드(바깥의 for some 과 같은 이름이면 안쪽이 가린다), 목록의 항목에 붙인 id(탐색은 항목의 필드만
-        읽어 평가되면 그 예시의 충돌)."""
-        for expect in ("for every counter in counters: counter.zzz equals 1",
-                       "(sum of counter.zzz for counter in counters) equals 1",
-                       "for some counter in boxs: for every counter in counters: counter.value equals 1",
+    def test_an_outer_for_some_is_hidden_by_other_binders(self):
+        """바깥의 for some 과 같은 이름을 안쪽의 for every 나 sum of 가 다시 묶으면 안쪽이 가린다. 이 답이 남긴 선택(for every
+        와 sum of 로 묶은 변수의 .필드, 목록의 항목에 붙인 id)은 소유자가 2026-12-13에 정했다: 둘 다 오류다(결정 237, 238.
+        test_c37_answers5)."""
+        for expect in ("for some counter in boxs: for every counter in counters: counter.value equals 1",
                        "for some counter in boxs: (sum of counter.value for counter in counters) equals 1"):
             with self.subTest(expect=expect):
                 expecting(self, expect).load()
-        picking(self, "for some line in o1.lines: line.id equals A").load()
 
 
 # ───────────── 결정 233(남은 질문 68): if broken 의 emit 과 엔티티 인자가 없는 사건 ─────────────
@@ -229,13 +230,16 @@ class BrokenEmitsWithoutEntities(unittest.TestCase):
              .edit("feature", "  emitted  : Alert,", "  emitted  : Alarmed, Alert,"))
         f.load()
 
-    def test_rows_are_unchanged(self):
-        """행의 emits 칸에 적은 엔티티 인자가 없는 사건은 이 답 밖이라 그대로 받는다. 탐색의 출력은 if broken 의 예전과 같이
-        표의 대상의 인스턴스를 붙인 Alert(c1), Alert(c1, level: 1) 이다(PR #180 의 남은 질문에 적음)."""
+    def test_rows_are_errors_too(self):
+        """행의 emits 칸에 적은 엔티티 인자가 없는 사건도 오류다(남은 질문 79, 결정 239. 조각 none. test_c37_answers5 의
+        RowEmitsWithoutEntities). 예전에는 받아 탐색이 Alert(c1), Alert(c1, level: 1) 을 냈다."""
         for event, emit in (("event Alert()", "Alert()"), ("event Alert(level: Number)", "Alert(level: 1)")):
             with self.subTest(event=event):
-                alarm(self, broken="drop", event=event).edit("feature", "| Incremented()      |",
-                                                             "| " + emit.ljust(18) + " |").load()
+                f = alarm(self, broken="drop", event=event).edit("feature", "| Incremented()      |",
+                                                                 "| " + emit.ljust(18) + " |")
+                self.assertEqual(f.errors(), [("row-emit", "lifecycle #1: 내보내는 사건 Alert: 엔티티 인자가 없습니다. "
+                                                           "행의 emits 는 사건을 표의 대상의 인스턴스로 내보내므로, 대상을 "
+                                                           "가리키는 엔티티 인자가 있는 사건을 씁니다(결정 233, 239)")])
 
 
 # ───────────── 결정 234(남은 질문 69): observes emitted: 에만 적은 yes, no ─────────────

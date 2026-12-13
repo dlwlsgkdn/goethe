@@ -253,8 +253,12 @@ def expect_names(vocab, names, e, at, xid):
 
     예·아니오 값 yes, no 에 붙인 .필드(yes.value, yesno-field)와 for some 으로 묶은 변수에 그 모음이 담는 엔티티에 없는
     필드를 붙인 것(for some counter in counters: counter.zzz …, bound-field)도 같은 오류다(1단계의 사, PR #180 남은 질문
-    65, 결정 232). 범위의 인스턴스 이름은 yes, no 일 수 없으므로(world-field 의 enum-name) 묶이지 않은 yes, no 는 늘 그
-    값이다. 묶은 변수는 탐색처럼 변수가 먼저다(bound_fields). 예시마다 처음 것 하나만 알린다."""
+    65, 결정 232). for every 와 sum of 로 묶은 변수도 for some 과 같게 본다(남은 질문 75, 결정 237). 엔티티의 복수형
+    (counters)의 개체에 붙인 id 는 탐색이 인스턴스의 이름으로 읽어 받지만, 목록(o1.lines, lines of orders)의 항목에 붙인
+    id 는 항목에 이름이 없어 오류다(item-id. 남은 질문 76, 결정 238. 예전에는 평가되면 탐색의 unknown-field 가 그 예시의
+    충돌이었다). 항목 엔티티에 id 라는 필드가 있으면 그 필드다. 범위의 인스턴스 이름은 yes, no 일 수 없으므로
+    (world-field 의 enum-name) 묶이지 않은 yes, no 는 늘 그 값이다. 묶은 변수는 탐색처럼 변수가 먼저다(bound_fields).
+    예시마다 처음 것 하나만 알린다."""
     allowed = set(names) | vocab.enums | {"yes", "no"}
     for n in free_names(e):
         if n not in allowed:
@@ -276,56 +280,69 @@ def expect_names(vocab, names, e, at, xid):
         if kind is None and n in ("yes", "no"):
             raise GoetheError("example-expect", at, id=xid, name=f"{n}.{fld}",
                               reason=part("example-expect", "yesno-field", value=n))
-    for var, fld, kind in bound_fields(e, vocab, names):
+    for var, fld, kind, binder, is_list in bound_fields(e, vocab, names):
         ent = vocab.entities[kind]
-        if ent.spec(fld) is None and fld != "id":
+        if ent.spec(fld) is not None or (fld == "id" and not is_list):
+            continue
+        fields = ", ".join(nm for nm, _ in ent.fields)
+        if fld == "id":     # 목록의 항목에는 이름이 없다(결정 238)
             raise GoetheError("example-expect", at, id=xid, name=f"{var}.{fld}",
-                              reason=part("example-expect", "bound-field", var=var, entity=kind, field=fld,
-                                          fields=", ".join(nm for nm, _ in ent.fields)))
+                              reason=part("example-expect", "item-id", var=var, binder=binder, entity=kind,
+                                          fields=fields))
+        raise GoetheError("example-expect", at, id=xid, name=f"{var}.{fld}",
+                          reason=part("example-expect", "bound-field", var=var, binder=binder, entity=kind,
+                                      field=fld, fields=fields))
 
 
 def bound_fields(e, vocab, names):
-    """식 e 에서 for some 으로 묶은 변수에 바로 붙인 .필드들 [(변수, 필드, 모음의 엔티티)] (나온 차례. 1단계의 사, PR #180 남은
-    질문 65, 결정 232). 모음의 엔티티는 탐색이 그 모음을 도는 것과 같게 Units.coll_entity 로 정한다: 엔티티의 복수형
-    (counters)은 그 엔티티, 목록 필드(o1.lines, order.lines)와 '<목록 필드> of <모음>' 은 항목 엔티티다. names 는 expect 의
-    환경({범위의 인스턴스: 엔티티})이고, 안쪽의 모음은 바깥에서 묶은 변수의 엔티티로도 푼다. 엔티티를 정하지 못하는 모음의
-    변수와 for every, sum of 로 묶은 변수는 보지 않는다(이 답이 새로 낳은 선택, 가장 좁은 꼴). 안쪽에서 같은 이름을 다시
-    묶으면 안쪽이 가린다."""
+    """식 e 에서 for some, for every, sum of 로 묶은 변수에 바로 붙인 .필드들 [(변수, 필드, 모음의 엔티티, 묶은 말, 목록인가)]
+    (나온 차례. 1단계의 사, PR #180 남은 질문 65·75·76, 결정 232·237·238). 묶은 말은 겉말 'for some', 'for every',
+    'sum of' 이다. 모음의 엔티티는 탐색이 그 모음을 도는 것과 같게 Units.coll_entity 로 정한다: 엔티티의 복수형(counters)은
+    그 엔티티, 목록 필드(o1.lines, order.lines)와 '<목록 필드> of <모음>' 은 항목 엔티티다. 목록인가는 뒤의 둘(목록의
+    항목)이면 참이다. names 는 expect 의 환경({범위의 인스턴스: 엔티티})이고, 안쪽의 모음은 바깥에서 묶은 변수의
+    엔티티로도 푼다. 엔티티를 정하지 못하는 모음의 변수는 보지 않는다. 안쪽에서 같은 이름을 다시 묶으면 어느 말로
+    묶었든 안쪽이 가린다."""
     units = Units(vocab, None)
     out = []
 
-    def go(x, env, some):
+    def bind(env, by, var, coll, binder):
+        """var 를 묶은 안쪽의 (환경, 묶은 변수들). 환경은 coll_entity 가 읽는 {이름: 엔티티}다."""
+        return (dict(env, **{var: units.coll_entity(coll, env)}),
+                dict(by, **{var: (binder, coll[0] in ("pathcoll", "listof"))}))
+
+    def go(x, env, by):
         if isinstance(x, list):
             for y in x:
-                go(y, env, some)
+                go(y, env, by)
             return
         if not isinstance(x, tuple) or not x:
             return
         tag = x[0]
-        if tag == "field" and isinstance(x[1], tuple) and x[1][:1] == ("var",) and x[1][1] in some:
+        if tag == "field" and isinstance(x[1], tuple) and x[1][:1] == ("var",) and x[1][1] in by:
             kind = env.get(x[1][1])
-            if kind in vocab.entities and (x[1][1], x[2], kind) not in out:
-                out.append((x[1][1], x[2], kind))
+            if kind in vocab.entities:
+                use = (x[1][1], x[2], kind) + by[x[1][1]]
+                if use not in out:
+                    out.append(use)
             return
         if tag in ("forall", "forsome"):
-            go(x[2], env, some)
-            inner = dict(env, **{x[1]: units.coll_entity(x[2], env)})
-            go(x[3], inner, some | {x[1]} if tag == "forsome" else some - {x[1]})
+            go(x[2], env, by)
+            go(x[3], *bind(env, by, x[1], x[2], "for some" if tag == "forsome" else "for every"))
         elif tag == "sum":
-            go(x[3], env, some)
-            inner = dict(env, **{x[2]: units.coll_entity(x[3], env)})
-            go(x[1], inner, some - {x[2]})
-            go(x[4], inner, some - {x[2]})
+            go(x[3], env, by)
+            inner = bind(env, by, x[2], x[3], "sum of")
+            go(x[1], *inner)
+            go(x[4], *inner)
         elif tag in ("call", "count", "lookup", "listof"):
-            go(x[2], env, some)
+            go(x[2], env, by)
         elif tag == "pathcoll":
-            go(x[1], env, some)
+            go(x[1], env, by)
         elif tag in ("var", "ents"):
             return
         else:
             for y in x[1:]:
-                go(y, env, some)
-    go(e, dict(names), frozenset())
+                go(y, env, by)
+    go(e, dict(names), {})
     return out
 
 

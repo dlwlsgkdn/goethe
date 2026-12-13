@@ -496,7 +496,8 @@ class ExpectFields(unittest.TestCase):
     def test_the_narrowest_form_for_the_new_choices(self):
         """이 답이 새로 낳은 선택은 가장 좁은 꼴로 두었다(PR #180 의 남은 질문). 지금 그대로 받는 것: 탐색이 인스턴스의
         이름으로 읽는 c1.id. yes, no 에 붙인 .필드와 for some 으로 묶인 변수의 없는 필드는 소유자가 남은 질문 65 에 답해
-        (결정 232) example-expect 의 오류다(자세한 시험은 test_c37_answers4.ExpectYesNoAndBoundFields)."""
+        (결정 232) example-expect 의 오류다(자세한 시험은 test_c37_answers4.ExpectYesNoAndBoundFields. for every, sum of 로
+        묶인 변수와 목록의 항목에 붙인 id 는 결정 237, 238 이다. test_c37_answers5)."""
         expecting(self, "c1.id equals c1").load()
         for expect in ("yes.value equals 1", "whenever c1.value equals 5: no.zzz equals 1",
                        "for some counter in counters: counter.zzz equals 1"):

@@ -24,10 +24,15 @@ goethe 2 1단계(C-37)의 마지막 단위 "사. 전환"입니다(제안 문서 
   - 타입 없는 정의 매개변수는 지금처럼 받습니다(220). 받는 값의 이름이 문법의 낱말과 같은 것은 그대로 두고 2단계 전에 다시 봅니다(남은 질문 25).
   - 판정이 바뀐 시험 자료를 고쳤습니다. `tests/fixtures/c03_closure.goethe`의 `in` 칸의 오타와 `c03_lint.goethe`의 겹친 행 번호, 옛 `place_order` 사본 넷(`c05/constructs`, `c05/construct_place`, `c20_f13/dash_comment`, `c20_f13/within_bad_field`)이 `if broken`에서 내던 `Alert`를 `AssumptionAlert`로 바꿨습니다. 원래 종료 코드 2인 `c20-f13-diff-subject`에는 222와 226의 오류 일곱 줄이 더해졌습니다.
 - 소유자가 같은 날 이 PR의 남은 질문에 다시 답한 것(결정 230~236). 판정이 바뀌는 것은 새 꼴에서 다음과 같습니다(모두 읽을 때의 오류, 종료 코드 2).
-  - `expect`에서 예·아니오 값의 `.필드`(`yes.value`, 조각 `yesno-field`)와, `for some`으로 묶은 변수에 그 모음이 담는 엔티티에 없는 필드를 붙인 것(조각 `bound-field`)도 `example-expect`입니다. 모음의 엔티티는 탐색이 그 모음을 도는 것과 같게 정하고, `for every`와 `sum of`로 묶은 변수는 보지 않습니다(232).
+  - `expect`에서 예·아니오 값의 `.필드`(`yes.value`, 조각 `yesno-field`)와, `for some`으로 묶은 변수에 그 모음이 담는 엔티티에 없는 필드를 붙인 것(조각 `bound-field`)도 `example-expect`입니다. 모음의 엔티티는 탐색이 그 모음을 도는 것과 같게 정합니다(232. `for every`와 `sum of`로 묶은 변수는 아래의 237).
   - 가정과 타이머의 `if broken`이 내는 어휘의 사건이 엔티티 인자를 하나도 받지 않으면(인자가 없거나 값만 실음) `row-emit`(조각 `broken-none`)입니다. 선언이 이미 틀린 사건에는 덧붙이지 않습니다(233).
   - `observes`의 `emitted:`에만 적은 사건의 이름이 `yes`, `no`이면 `row-emit`(조각 `enum-name`)입니다(234).
   - 이 PR이 답을 넣으며 가장 좁은 꼴로 둔 일곱(남은 질문 63, 64, 66, 67, 70, 71, 73)은 그대로 둡니다(236).
+- 소유자가 2026-12-13에 이 PR의 남은 질문에 세 번째로 답한 것(결정 237~239)과 프로젝트 세션이 권고대로 둔 것(결정 240). 판정이 바뀌는 것은 새 꼴에서 다음과 같습니다(모두 읽을 때의 오류, 종료 코드 2).
+  - `expect`에서 `for every`와 `sum of`로 묶은 변수에 그 모음이 담는 엔티티에 없는 필드를 붙인 것도 `for some`과 같게 `example-expect`(조각 `bound-field`)입니다. 그 조각의 글은 묶은 말(`for some`, `for every`, `sum of`)을 적습니다(237).
+  - `expect`에서 목록(목록 필드, `<목록 필드> of <모음>`)을 도는 변수에 붙인 `.id`는 `example-expect`(조각 `item-id`)입니다. 예전에는 평가되면 그 예시의 충돌이었습니다. 엔티티의 복수형을 도는 변수의 `id`는 그대로 받습니다(238).
+  - 표의 행의 `emits` 칸에 어휘에 선언된 사건 가운데 엔티티 인자를 하나도 받지 않는 것(`Incremented()`, `Beep(level: 1)`)을 적으면 `row-emit`(조각 `none`)입니다. 예전에는 통과하고 탐색이 `Incremented(c1)`처럼 대상의 인스턴스를 붙여 냈습니다. 어휘에 선언하지 않은 사건은 그대로 받습니다(239).
+  - 이 PR이 두 번째 답을 넣으며 가장 좁은 꼴로 둔 넷(남은 질문 74, 77, 78, 80)은 그대로 둡니다(240).
 - 판별 질문의 남은 변이 연산자(17.2 할 일 13): 반올림의 방향을 한 자리에 하나씩 바꾸는 변이, `larger of`와 `smaller of`를 맞바꾸는 변이, 양을 담는 타입의 `step`(1보다 크지 않으면 1)만큼 늘이고 줄이는 변이를 `does`의 식과 `emits`가 싣는 값, 어휘의 효과의 양에 만듭니다(`questions.py`의 `value_mutants`). 그래서 옮긴 진술의 변이 수와 질문 수가 늘었습니다.
 - 소유자만 돌리는 승인 기록 명령 `tools/write_approval.py`와 그 시험(결정 141). 진술을 옮겨 해시가 바뀐 승인 기록 셋(`prototype/place_order.approval`, `docs/language/examples/ch13/share_basket.approval`, `tests/fixtures/c20_approved.approval`)은 고치지 않았습니다. 소유자가 다시 승인하기 전까지 `audit`는 그 셋을 낡은 승인으로 봅니다.
 - 옮긴 것(17.2 할 일 11): `prototype/`의 주문 접수와 구현, `tests/fixtures/`, `docs/language/examples/`, `docs/proposals/goethe-2-examples/`의 기능·어휘·로그, 적합성 사례의 기대 출력, `demo_output.txt`. 옮긴 진술마다 옮기기 전과 뒤의 의미 `diff`, `check`와 `test`의 통과·실패, 질문 수를 견주었고(PR 본문), 사람이 정할 새 값(타입의 한계, 결정 169의 조건, 불변식 따위)은 PR 본문에 표로 낸 초안을 소유자가 2026-12-12에 그 표대로 확정했습니다(결정 216). 결과 JSON은 판 4입니다(`format` 4).
@@ -37,7 +42,7 @@ goethe 2 1단계(C-37)의 마지막 단위 "사. 전환"입니다(제안 문서 
 - 평가 반복의 오류: 2바퀴의 오류 9("칸"과 "정의"가 메시지에서 여러 뜻으로 쓰임), 3바퀴의 오류 8(`diff`의 출력에 같은 글이 두 줄), 4바퀴의 오류 5(진단의 머리 낱말의 빈 `[]`와 `reactions` 표를 `lifecycle`이라 적음), `explore.py`의 매개변수 없는 정의에서 난 `IndexError`를 문법과 의미를 바꾸지 않고 고쳤습니다.
 - 새 꼴에서 입력으로 닿지 않게 된 진단 코드 다섯(`sub-no-since`, `per-line-list`, `within-unknown-state`, `value-kind`, `not-collection`)은 레지스트리에 두고, "코드마다 JSON 사례" 시험에서 까닭과 함께 뺐습니다(`tests/test_diagnostics.py`의 `OLD_FORM_ONLY`).
 
-닫힌 발견은 평가 반복 2바퀴의 오류 9, 3바퀴의 오류 8, 4바퀴의 오류 5, `explore.py`의 `IndexError`, 6바퀴의 설계 변경 6-1과 6-2, 7바퀴의 설계 변경 7-1, 이전에서 새로 찾은 `if broken`의 `emit`을 사건 선언과 견주지 않던 것(결정 226)입니다. 열린 것은 C-47이 남긴 `tested_impl`의 걸음·길이의 위 한계(W-1)와 장부 쓰기의 진단, 승인 기록이 폴더이거나 `tested_impl.path`를 읽지 못할 때 `audit`의 멈춤, 이전에서 새로 찾은 검사기의 의문(`when` 칸에서 다른 엔티티의 필드를 거쳐 읽는 식이 탐색에서 `unknown-field`로 멈춤)입니다.
+닫힌 발견은 평가 반복 2바퀴의 오류 9, 3바퀴의 오류 8, 4바퀴의 오류 5, `explore.py`의 `IndexError`, 6바퀴의 설계 변경 6-1과 6-2, 7바퀴의 설계 변경 7-1, 이전에서 새로 찾은 `if broken`의 `emit`을 사건 선언과 견주지 않던 것(결정 226)입니다. 열린 것은 C-47이 남긴 `tested_impl`의 걸음·길이의 위 한계(W-1)와 장부 쓰기의 진단, 승인 기록이 폴더이거나 `tested_impl.path`를 읽지 못할 때 `audit`의 멈춤, 이전에서 새로 찾은 검사기의 의문(`when` 칸에서 다른 엔티티의 필드를 거쳐 읽는 식이 탐색에서 `unknown-field`로 멈춤), 결정 238을 넣으며 새로 찾은 의문(`expect`에서 표의 대상의 인스턴스의 `id`를 그 이름과 견주면 `c1.id equals c1`처럼 평가에서 늘 거짓이라 그 예시의 충돌. 대상의 복수형을 도는 변수의 `id`도 같음)입니다.
 
 ## 모듈: goethe-playground (끝자리)
 

@@ -1,0 +1,2 @@
+# C-37 사: 예시의 expect 에서 for every 와 sum of 로 묶은 변수에 그 모음의 엔티티에 없는 필드를 붙이면(for every 의 counter.zzz, sum of 의 counter.zzz, sum of 의 where 의 box.value) for some 과 같게 읽을 때의 오류 example-expect 다. 예전에는 평가되지 않는 자리면 말없이 지나가고 평가되면 그 예시의 충돌이었다. 엔티티의 복수형의 개체에 붙인 id 는 받는다 (PR #180 남은 질문 75, 결정 237)
+check w/count_every.goethe --world w/tally.world --json
