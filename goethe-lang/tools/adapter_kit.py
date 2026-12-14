@@ -12,8 +12,9 @@
   2. observe 의 꼴     관찰이 진술이 보는 '<엔티티>.<필드>' 를 모두 열쇠로 가지고, 그 값이 범위의 인스턴스마다 그 꼴의
                        값(수는 정수, 그 밖은 이름)이다
   3. handle 의 꼴      받는 사건마다, 대상의 인스턴스마다, 사건의 값의 조합마다 reset 뒤 한 걸음을 넣는다. 답의 줄이 기록
-                       형식 2판의 줄이고 seq, t, dir, args 가 프로토콜대로다(검사기가 test 에서 보는 것과 같음, adapter.py)
-  4. seq 의 이음       reset 뒤 무작위 걸음(test 의 무작위 실행처럼 진술이 받는 걸음만)을 이어 넣는다
+                       형식 2판의 줄이고 seq, t, dir, args 가 프로토콜대로다(검사기가 test 에서 보는 것과 같음, adapter.py).
+                       걸음 뒤의 관찰도 2의 꼴이다
+  4. seq 의 이음       reset 뒤 무작위 걸음(test 의 무작위 실행처럼 진술이 받는 걸음만)을 이어 넣는다. 걸음마다 3처럼 본다
   5. reset 뒤 같은 답  4의 걸음을 reset 뒤 다시 넣으면 답의 줄과 관찰이 처음과 같다(검사기는 시나리오를 새 프로세스와
                        reset 뒤에 다시 넣어 가장 짧은 것을 찾는다)
   6. 끝내기            표준 입력을 닫으면 표준 출력에 다른 줄 없이 종료 코드 0 으로 끝난다
@@ -176,6 +177,10 @@ def main(argv=None):
     if not os.path.isfile(args.adapter):
         print(f"오류: 어댑터 {args.adapter} 이(가) 없습니다", file=sys.stderr)
         return 2
+    if not adapter.is_adapter(args.adapter):    # goethe.py test 는 이 파일을 Python 클래스로 불러온다(어댑터가 아님)
+        print(f"오류: {args.adapter} 은(는) Python 이 불러올 확장자로 끝나 goethe.py test 가 Python 클래스로 불러옵니다. "
+              "어댑터 프로그램은 다른 이름(예: 확장자 없음)으로 두세요(docs/adapter-protocol.md 1절)", file=sys.stderr)
+        return 2
     try:
         vocab, feat, world, _ = load(args.feature, args.world)
         model = Model(vocab, feat, world)
@@ -187,6 +192,11 @@ def main(argv=None):
     print(f"어댑터 프로토콜 {adapter.PROTOCOL} 의 적합성 키트: {os.path.basename(args.adapter)} 을(를) "
           f"기능 {feat.name} 와(과) 범위 {world.name} 로 봅니다\n")
     trail = {}
+
+    def observed(obs):
+        bad = state_form(model, obs)
+        if bad:
+            raise Fail("observe 의 꼴: " + "; ".join(bad))
 
     def item1():
         kit.start()
@@ -203,7 +213,8 @@ def main(argv=None):
         for x in steps:
             try:
                 kit.call(kit.session.reset, kit.world)
-                kit.call(kit.session.handle, x)
+                _, obs, _, _ = kit.call(kit.session.handle, x)
+                observed(obs)
             except Fail as e:
                 raise Fail(f"{shown_step(x)}: {e}")
         return f"handle 의 꼴(받는 사건과 인스턴스와 값의 조합 {len(steps)}건)"
@@ -214,6 +225,7 @@ def main(argv=None):
         for k, x in enumerate(steps):
             try:
                 _, obs, sent, records = kit.call(kit.session.handle, x)
+                observed(obs)
             except Fail as e:
                 raise Fail(f"{k + 1}번째 걸음 {shown_step(x)}: {e}")
             seen.append((records, obs))

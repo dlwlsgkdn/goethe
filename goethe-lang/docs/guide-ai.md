@@ -220,7 +220,7 @@ examples
 
 ## 7. 구현의 계약
 
-Python으로 쓴 구현은 파일 하나(`.py`)에 `Service` 클래스를 둔다. 다른 언어로 쓴 구현은 어댑터 프로토콜 jsonl 2로 붙인다. `--impl`에 `.py`로 끝나지 않는 실행 파일을 주면 검사기가 그 프로그램을 띄워 표준 입출력으로 기록 형식 2판의 줄을 주고받는다(`reset`, `handle`, `observe`. 꼴은 `docs/adapter-protocol.md`, 예시는 `adapters/cart_quantity.js`, 적합성 키트는 `tools/adapter_kit.py`). 아래는 Python 클래스의 계약이다.
+Python으로 쓴 구현은 파일 하나(`.py`)에 `Service` 클래스를 둔다. 다른 언어로 쓴 구현은 어댑터 프로토콜 jsonl 2로 붙인다. `--impl`에 Python이 불러올 확장자(`.py`, `.pyc` 따위)가 아닌 실행 파일을 주면 검사기가 그 프로그램을 띄워 표준 입출력으로 기록 형식 2판의 줄을 주고받는다(`reset`, `handle`, `observe`. 꼴은 `docs/adapter-protocol.md`, 예시는 `adapters/cart_quantity.js`, 적합성 키트는 `tools/adapter_kit.py`). 아래는 Python 클래스의 계약이다.
 
 ```python
 class Service:

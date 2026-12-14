@@ -10,14 +10,17 @@
 import json
 import os
 import sys
+import time
 
 LIMIT = 5
 PRICE = 3000
 BUG = os.environ.get("C18_BUG", "")
 BUGS = ("total", "seq", "t", "dir", "json", "keys", "op", "v", "records", "state", "float", "exit-clear",
         "exit-start", "reset", "hang", "stderr", "stdout", "subject-only", "beep", "nan", "string-number", "extra-state",
-        "drift", "goodbye", "exit-code")
+        "drift", "goodbye", "exit-code", "reset-again", "dirty-reset", "deep", "deep-state", "surrogate", "eof-mark",
+        "linger", "late-float", "cwd", "extra-instance")
 HANDLED = [0]       # 이 프로세스가 받은 handle 의 수(drift)
+RESETS = [0]        # 이 프로세스가 받은 reset 의 수(reset-again)
 
 
 def updated(quantity, cart, q):
@@ -53,10 +56,15 @@ def handle(quantity, rec):
     return []
 
 
+def deep(n):
+    return "[" * n + "]" * n
+
+
 def main():
     if BUG == "exit-start":
         sys.exit(4)
     quantity = {}
+    last = None         # 앞 요청의 op(dirty-reset)
     while True:
         line = sys.stdin.readline()
         if not line:
@@ -64,13 +72,29 @@ def main():
                 sys.stdout.write("bye\n")
             if BUG == "exit-code":
                 sys.exit(1)
+            if BUG == "eof-mark":       # 표준 입력이 닫힌 것을 보았다는 표시(검사기가 끝내기 전에 닫는지)
+                open(os.environ["C18_MARK"], "w").close()
+            if BUG == "linger":         # 표준 입력이 닫혀도 끝나지 않는다
+                time.sleep(60)
             return
         msg = json.loads(line)
+        prev, last = last, msg["op"]
         if msg["op"] == "reset":
-            quantity = {c: f["quantity"] for c, f in msg["world"]["Cart"].items()}
+            RESETS[0] += 1
+            if BUG == "cwd" and RESETS[0] == 1:     # 작업 폴더(검사기가 만든 새 임시 폴더인지)
+                sys.stderr.write("cwd %s\n" % os.getcwd())
+            if BUG == "reset-again" and RESETS[0] == 2:     # 둘째 reset 에서 끝난다(첫 reset 만 처음 준비로 여김)
+                sys.exit(7)
+            quantity = {c: f.get("quantity", 0) for c, f in msg["world"]["Cart"].items()}   # 적지 않은 (changes) 수는 0
             reply = {"v": 2, "op": "reset"}
             if BUG == "reset":
                 reply["ready"] = True
+            if BUG == "dirty-reset" and prev == "reset":     # reset 이 잇달아 오면 키를 더한다
+                reply["dirty"] = True
+            if BUG == "deep":
+                sys.stdout.write('{"v": 2, "op": "reset", "x": %s}\n' % deep(100000))
+                sys.stdout.flush()
+                continue
         elif msg["op"] == "handle":
             rec = msg["record"]
             HANDLED[0] += 1
@@ -89,12 +113,20 @@ def main():
                 continue
             if BUG == "stdout":
                 sys.stdout.write("debug: %s\n" % rec["event"])
+            if BUG == "surrogate" and records:      # 짝이 없는 서로게이트(json.dumps 가 \ud800 으로 적음)
+                records[0]["event"] += "\ud800"
         else:
             state = {"Cart.quantity": dict(quantity)}
             if BUG == "float":
                 state = {"Cart.quantity": {c: float(q) for c, q in quantity.items()}}
+            if BUG == "late-float":     # 처음의 0 은 정수이고 바뀐 뒤의 값만 소수(적합성 키트가 걸음마다 관찰의 꼴을 보는지)
+                state = {"Cart.quantity": {c: q / 1 if q else q for c, q in quantity.items()}}
+            if BUG == "extra-instance":     # 범위에 없는 인스턴스(적합성 키트의 2)
+                state["Cart.quantity"]["c9"] = 0
             if BUG == "extra-state":
                 state["Cart.note"] = {c: "" for c in quantity}
+            if BUG == "deep-state":
+                state = {"Cart.quantity": {c: json.loads(deep(500)) for c in quantity}}
             reply = {"v": 2, "op": "observe", "state": [state] if BUG == "state" else state}
         text = json.dumps(reply)
         if BUG == "nan" and msg["op"] == "observe":

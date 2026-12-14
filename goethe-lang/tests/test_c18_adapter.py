@@ -5,8 +5,8 @@
   python3 -m unittest tests.test_c18_adapter
 
 작업 문서(docs/work/claude-code.md)의 C-18 할 일 넷을 본다. 1 프로토콜(reset, handle, observe. design.md §11,
-docs/adapter-protocol.md), 2 검사기 쪽 클라이언트(prototype/goethe_lang/adapter.py. test --impl 이 .py 가 아닌 파일이면
-씀), 3 어댑터 적합성 키트(tools/adapter_kit.py), 4 Python 이 아닌 예시 구현(adapters/cart_quantity.js, Node.js).
+docs/adapter-protocol.md), 2 검사기 쪽 클라이언트(prototype/goethe_lang/adapter.py. test --impl 이 Python 이 불러올
+확장자가 아닌 파일이면 씀), 3 어댑터 적합성 키트(tools/adapter_kit.py), 4 Python 이 아닌 예시 구현(adapters/cart_quantity.js, Node.js).
 시험 자료는 장바구니 수량(docs/proposals/goethe-2-examples/basket/)과 그 어댑터 tests/fixtures/c18/cart_adapter 다. 어댑터는
 Python 으로 썼지만 파일 이름이 .py 가 아니라 검사기가 프로그램으로 실행한다. 환경 변수 C18_BUG 로 결함을 일부러 낸다.
 출력째로 지키는 것은 적합성 사례 c18-* 다. Node.js 가 없으면 4의 시험은 건너뛴다.
@@ -21,6 +21,8 @@ import stat
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import unittest
 
 from tests import conformance
@@ -34,6 +36,7 @@ PY_IMPL = os.path.join(HERE, "fixtures", "c44", "impl", "cart_impl.py")
 NODE_EXAMPLE = os.path.join(GOETHE_LANG, "adapters", "cart_quantity.js")
 DOC = os.path.join(GOETHE_LANG, "docs", "adapter-protocol.md")
 NODE = shutil.which("node")
+UNWRITTEN = "world small\n  values Step: 1, 2\n  cart c1: -\n"    # (changes) 수 필드를 적지 않은 범위(처음 값은 0)
 
 sys.path.insert(0, os.path.join(GOETHE_LANG, "tools"))
 import adapter_kit  # noqa: E402
@@ -41,7 +44,17 @@ import adapter_kit  # noqa: E402
 sys.path.insert(0, conformance.PROTOTYPE)
 from goethe_lang import adapter, impl  # noqa: E402
 from goethe_lang.lint import load  # noqa: E402
-from goethe_lang.model import Model  # noqa: E402
+from goethe_lang.model import Model, safe_step  # noqa: E402
+from goethe_lang.monitor import Reader  # noqa: E402
+
+
+def watch(case, ch, seconds=60):
+    """어댑터와 직접 주고받는 시험이 답을 기다리다 멈추지 않게, seconds 초 뒤에도 끝나지 않았으면 어댑터를 끝낸다(그러면
+    읽던 줄이 끊겨 시험이 실패한다)."""
+    timer = threading.Timer(seconds, ch.kill)
+    timer.daemon = True
+    timer.start()
+    case.addCleanup(timer.cancel)
 
 
 class Base(unittest.TestCase):
@@ -54,15 +67,18 @@ class Base(unittest.TestCase):
             shutil.copy(os.path.join(BASKET, fn), self.dir)
         shutil.copy(ADAPTER, self.dir)
         shutil.copy(PY_IMPL, self.dir)
+        with open(os.path.join(self.dir, "unwritten.world"), "w", encoding="utf-8") as fh:
+            fh.write(UNWRITTEN)
 
-    def goethe(self, *argv, bug="", prog=None):
-        env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8", PYTHONDONTWRITEBYTECODE="1", C18_BUG=bug)
+    def goethe(self, *argv, bug="", prog=None, **more):
+        env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8", PYTHONDONTWRITEBYTECODE="1", C18_BUG=bug,
+                   **more)
         p = subprocess.run([sys.executable] + (prog or [os.path.join(conformance.PROTOTYPE, "goethe.py")]) + list(argv),
                            cwd=self.dir, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, timeout=300)
         return p.returncode, p.stdout.decode("utf-8"), p.stderr.decode("utf-8")
 
-    def judge(self, impl="cart_adapter", bug="", walks=30):
-        code, out, err = self.goethe("test", "cart_quantity.goethe", "--impl", impl, "--world", "basket.world",
+    def judge(self, impl="cart_adapter", bug="", walks=30, world="basket.world"):
+        code, out, err = self.goethe("test", "cart_quantity.goethe", "--impl", impl, "--world", world,
                                      "--walks", str(walks), "--json", bug=bug)
         res = json.loads(out)
         self.assertEqual(res["exit"], code, err)
@@ -160,23 +176,97 @@ class Client(Base):
         self.assertIn("실행하지 못했습니다(PermissionError", res["errors"][0]["message"])
         self.assertIn("어댑터 프로그램은 실행 권한과 첫 줄의 #! 이 있어야 합니다", res["errors"][0]["message"])
 
-    def test_time_limit(self):
-        """답하지 않는 어댑터는 시간 제한에서 멈춘다(implhost 의 구현과 같음). 제한을 2초로 줄여 본다."""
+    def short(self):
+        """시간 제한을 2초로 줄여 검사기를 돌리는 작은 진입점."""
         with open(os.path.join(self.dir, "short.py"), "w", encoding="utf-8") as fh:
             fh.write(f"import sys\nsys.path.insert(0, {conformance.PROTOTYPE!r})\nimport goethe_lang.impl as impl\n"
                      "impl.IMPL_TIMEOUT = 2\nimport goethe\nsys.exit(goethe.main(sys.argv[1:]))\n")
+        return ["short.py"]
+
+    def test_time_limit(self):
+        """답하지 않는 어댑터는 시간 제한에서 멈춘다(implhost 의 구현과 같음). 제한을 2초로 줄여 본다."""
         code, out, err = self.goethe("test", "cart_quantity.goethe", "--impl", "cart_adapter", "--world",
-                                     "basket.world", "--json", bug="hang", prog=["short.py"])
+                                     "basket.world", "--json", bug="hang", prog=self.short())
         self.assertEqual(code, 2, err)
         res = json.loads(out)
         self.assertEqual([d["code"] for d in res["errors"]], ["impl-timeout"])
         self.assertIn("2초", res["errors"][0]["message"])
+
+    @unittest.skipUnless(adapter.GROUPS and os.path.isdir("/proc"), "프로세스 그룹과 /proc 이 있는 곳에서만")
+    def test_time_limit_ends_the_wrapped_program_too(self):
+        """exec 하지 않는 껍데기(sh) 아래의 프로그램이 답하지 않아도 시간 제한에서 멈추고, 그 프로그램까지 끝낸다(새 프로세스
+        그룹). 고치기 전에는 껍데기만 끝내고 남은 프로그램이 표준 출력을 쥐고 있어 그 프로그램이 끝날 때까지 기다렸다."""
+        mark = f"6{os.getpid() % 100000}.5"         # 이 시험이 띄운 sleep 만 알아보는 표시
+        path = os.path.join(self.dir, "wrapped")
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(f"#!/bin/sh\nsleep {mark}\n")
+        os.chmod(path, 0o755)
+        began = time.monotonic()
+        code, out, err = self.goethe("test", "cart_quantity.goethe", "--impl", "wrapped", "--world", "basket.world",
+                                     "--json", prog=self.short())
+        self.assertLess(time.monotonic() - began, 30)
+        self.assertEqual([d["code"] for d in json.loads(out)["errors"]], ["impl-timeout"], err)
+        left = []
+        for pid in os.listdir("/proc"):
+            try:
+                with open(f"/proc/{pid}/cmdline", "rb") as fh:
+                    if fh.read().split(b"\0")[:2] == [b"sleep", mark.encode()]:
+                        left.append(pid)
+            except OSError:
+                pass
+        self.assertEqual(left, [])
+
+    def test_the_adapter_sees_its_input_close(self):
+        """대조를 마치면 표준 입력을 닫고 기다린다. 그래서 어댑터는 끝날 때의 일을 할 수 있다(eof-mark 가 표시를 남김).
+        표준 입력이 닫혀도 끝나지 않는 어댑터(linger)는 잠깐(adapter.GRACE) 기다린 뒤 끝낸다."""
+        mark = os.path.join(self.dir, "eof")
+        code, out, err = self.goethe("test", "cart_quantity.goethe", "--impl", "cart_adapter", "--world",
+                                     "basket.world", "--walks", "5", bug="eof-mark", C18_MARK=mark)
+        self.assertEqual(code, 0, out + err)
+        self.assertTrue(os.path.exists(mark))
+        began = time.monotonic()
+        res, _ = self.judge(bug="linger", walks=5)
+        self.assertEqual(res["exit"], 0, res)
+        self.assertLess(time.monotonic() - began, 30)
+
+    def test_an_adapter_that_dies_at_a_later_reset(self):
+        """첫 reset 뒤의 reset 에서 끝나는 어댑터(reset 을 처음 준비로만 여김)는 그 시나리오의 첫 사건을 받지 못했다.
+        고치기 전에는 그 사건을 처리하다 끝난 것처럼 적었다."""
+        trace, actual = self.mismatch("reset-again")
+        self.assertEqual(trace, [["Add", "c1", {"amount": 1}]])
+        self.assertEqual(actual, "시나리오의 첫 사건을 넣기 전의 reset 에서 구현의 프로세스가 끝났습니다 (종료 코드 7)")
+
+    def test_replies_the_checker_cannot_hold_are_protocol_violations(self):
+        """아주 깊이 겹친 JSON 과 짝이 없는 서로게이트는 검사기를 멈추지 않고 프로토콜 위반이나 다른 관찰이다(고치기 전에는
+        RecursionError 와 UnicodeEncodeError 로 멈춤)."""
+        res, _ = self.judge(bug="deep")
+        self.assertEqual([d["code"] for d in res["errors"]], ["impl-load"], res)
+        self.assertIn("reset 의 답이 JSON 객체 한 줄이 아닙니다", res["errors"][0]["message"])
+        _, actual = self.mismatch("deep-state")
+        self.assertTrue(actual.startswith("사건은 같지만 상태가 다릅니다: Cart.quantity {'c1': [[["), actual[:80])
+        _, actual = self.mismatch("surrogate")
+        self.assertTrue(actual.startswith("어댑터가 프로토콜 jsonl 2 를 어겼습니다: handle 의 답이 JSON 객체 한 줄이 "
+                                          "아닙니다"), actual)
+        code, out, err = self.goethe("test", "cart_quantity.goethe", "--impl", "cart_adapter", "--world",
+                                     "basket.world", "--walks", "5", bug="surrogate")
+        self.assertEqual(code, 1, err)
+        self.assertNotIn("Traceback", err)
 
     def test_standard_error_passes_through(self):
         """어댑터의 표준 오류는 검사기의 표준 오류로 그대로 나가고 판정에 닿지 않는다(--json 의 출력도 깨지지 않음)."""
         res, err = self.judge(bug="stderr")
         self.assertEqual(res["exit"], 0, res)
         self.assertIn("handle Add\n", err)
+
+    def test_the_adapter_runs_in_a_fresh_folder(self):
+        """작업 폴더는 검사기가 만든 새 임시 폴더이고(진술이 있는 폴더가 아님), 대조가 끝나면 지운다."""
+        code, out, err = self.goethe("test", "cart_quantity.goethe", "--impl", "cart_adapter", "--world", "basket.world",
+                                     "--walks", "5", bug="cwd")
+        self.assertEqual(code, 0, out + err)
+        cwd = re.search(r"^cwd (.+)$", err, re.M).group(1)
+        self.assertNotEqual(os.path.realpath(cwd), os.path.realpath(self.dir))
+        self.assertTrue(os.path.basename(cwd).startswith("goethe-adapter-"), cwd)
+        self.assertFalse(os.path.exists(cwd), cwd)
 
     def test_audit_reruns_the_adapter(self):
         """감사는 test 를 별도 프로세스로 다시 돌려 어댑터의 tested 증거를 다시 만들고, 어댑터 파일이 바뀌면 무효로 한다."""
@@ -189,12 +279,33 @@ class Client(Base):
         code, out, err = self.goethe("audit", "cart_quantity.goethe", "--world", "basket.world")
         self.assertIn("tested 증거를 무효로 처리했습니다: 구현 cart_adapter 이(가) 테스트한 뒤에 바뀌었습니다", out)
 
+    def test_unwritten_fields_are_not_sent(self):
+        """범위 파일에 적지 않은 필드는 reset 의 world 에 싣지 않는다. 어댑터는 그 처음 값을 guide-ai.md 5절의 표대로 둔다
+        (Python 클래스와 같음)."""
+        _, wd = self.loaded("unwritten.world")
+        self.assertEqual(wd, {"Cart": {"c1": {}}})
+        for impl in ("cart_adapter", "cart_impl.py"):
+            with self.subTest(impl=impl):
+                res, _ = self.judge(impl, world="unwritten.world")
+                self.assertEqual(res["exit"], 0, res)
+
+    def loaded(self, world):
+        vocab, feat, w, _ = load(os.path.join(self.dir, "cart_quantity.goethe"), os.path.join(self.dir, world))
+        return Model(vocab, feat, w), adapter.world_of(vocab, impl.world_dict(vocab, w))
+
     def test_python_files_still_load_as_classes(self):
-        """.py 로 끝나는 파일은 예전처럼 implhost 가 클래스를 불러온다(실행 권한이 없어도 됨)."""
+        """Python 이 불러올 수 있는 확장자(.py, .pyc 따위)로 끝나는 파일은 예전처럼 implhost 가 클래스를 불러온다(실행
+        권한이 없어도 됨). 그 밖의 파일이 어댑터 프로그램이다."""
+        import py_compile
         self.assertFalse(adapter.is_adapter("cart_impl.py"))
+        self.assertFalse(adapter.is_adapter("cart_impl.pyc"))
         self.assertTrue(adapter.is_adapter("cart_adapter"))
         self.assertTrue(adapter.is_adapter("cart_quantity.js"))
         res, _ = self.judge("cart_impl.py")
+        self.assertEqual(res["exit"], 0, res)
+        py_compile.compile(os.path.join(self.dir, "cart_impl.py"), cfile=os.path.join(self.dir, "cart_impl_c.pyc"),
+                           doraise=True)
+        res, _ = self.judge("cart_impl_c.pyc")
         self.assertEqual(res["exit"], 0, res)
 
 
@@ -206,6 +317,7 @@ class Lines(unittest.TestCase):
         self.model = Model(vocab, feat, world)
         self.ch = adapter.Channel(ADAPTER)
         self.addCleanup(self.ch.close)
+        watch(self, self.ch)
         self.session = adapter.Session(self.ch, self.model)
         self.session.reset({"Cart": {"c1": {"quantity": 0}}})
 
@@ -219,6 +331,22 @@ class Lines(unittest.TestCase):
         self.assertEqual(obs, {"Cart.quantity": {"c1": 2}})
         got, obs, sent, records = self.session.handle(["Clear", "c1"])
         self.assertEqual((sent["seq"], records[0]["seq"]), (2, 3))
+
+    def test_values_the_table_does_not_read_are_sent_too(self):
+        """받은 사건이 선언한 값 가운데 표가 읽지 않아 탐색의 걸음에 없는 값도 싣는다. 그 값은 값의 모임의 첫 값이다."""
+        d = tempfile.mkdtemp(prefix="goethe-c18-unread-")
+        self.addCleanup(shutil.rmtree, d, True)
+        for fn in ("basket.goethe", "cart_quantity.goethe", "basket.world"):
+            shutil.copy(os.path.join(BASKET, fn), d)
+        path = os.path.join(d, "basket.goethe")
+        with open(path, encoding="utf-8") as fh:
+            text = fh.read()
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(text.replace("event Clear(cart)\n", "event Clear(cart, amount: Step)\n"))
+        vocab, feat, world, _ = load(os.path.join(d, "cart_quantity.goethe"), os.path.join(d, "basket.world"))
+        model = Model(vocab, feat, world)
+        self.assertEqual(adapter.in_record(model, ["Clear", "c1"], 4)["args"], {"cart": "c1", "amount": 1})
+        self.assertEqual(adapter.in_record(model, ["Clear", "c1", {"amount": 2}], 4)["args"], {"cart": "c1", "amount": 2})
 
     def test_a_session_is_a_record_format_2_log(self):
         """주고받은 줄을 차례로 적으면 monitor 가 위반 없이 읽는다(프로토콜의 줄이 2판의 줄 그대로라는 것)."""
@@ -238,6 +366,25 @@ class Lines(unittest.TestCase):
                            cwd=d, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         res = json.loads(p.stdout.decode("utf-8"))
         self.assertEqual((res["exit"], res["findings"], res["received"], res["sent"]), (0, [], 5, 5), res)
+
+    def test_empty_walks_send_nothing(self):
+        """걸음이 없는 무작위 실행(--length 0 따위)에는 reset 도 보내지 않는다. 고치기 전에는 그 reset 이 어긋나면 견줄 사건이
+        없는 시나리오를 적다가 IndexError 로 멈췄다(잇단 reset 에 키를 더하는 dirty-reset 으로 본다)."""
+        old = os.environ.get("C18_BUG")
+        os.environ["C18_BUG"] = "dirty-reset"
+        try:
+            host, _ = adapter.start(ADAPTER, {"entities": {"Cart": {"c1": {"quantity": 0}}}},
+                                    time.monotonic() + 60, self.model, 60)
+        finally:
+            if old is None:
+                os.environ.pop("C18_BUG", None)
+            else:
+                os.environ["C18_BUG"] = old
+        self.addCleanup(host.close)
+        self.assertEqual(host.request({"walks": [[], []]}), {"results": [[], []], "out": "", "fail": None})
+        reply = host.request({"walks": [[["Add", "c1", {"amount": 1}]]]})
+        self.assertEqual(reply["fail"]["at"], [0, 0])
+        self.assertIn("reset 의 답은 키 v, op 을(를) 가져야 합니다(받은 키: v, op, dirty)", reply["fail"]["protocol"])
 
     def test_world_lists_carry_items_by_field_name(self):
         """reset 의 범위에서 목록 필드는 항목의 필드를 이름으로 가진 사전의 목록이다(결정 208의 꼴). 장보기(c37)의 범위다."""
@@ -279,7 +426,9 @@ class Kit(unittest.TestCase):
     def test_each_item_catches_its_fault(self):
         cases = {
             "exit-start": ["실패"] + ["건너뜀"] * 5,
-            "float": ["통과", "실패", "통과", "통과", "통과", "통과"],
+            "float": ["통과", "실패", "실패", "실패", "실패", "통과"],
+            "late-float": ["통과", "통과", "실패", "실패", "실패", "통과"],
+            "extra-instance": ["통과", "실패", "실패", "실패", "실패", "통과"],
             "seq": ["통과", "통과", "실패", "실패", "실패", "통과"],
             "exit-clear": ["통과", "통과", "통과", "실패", "건너뜀", "건너뜀"],
             "drift": ["통과", "통과", "통과", "통과", "실패", "통과"],
@@ -294,6 +443,10 @@ class Kit(unittest.TestCase):
         self.assertIn("답이 아닌 줄을 표준 출력에 썼습니다: \"bye\"", text)
         _, _, text = self.kit("drift")
         self.assertIn("의 답이 처음과 다릅니다", text)
+        _, _, text = self.kit("extra-instance")
+        self.assertIn("Cart.quantity 의 인스턴스는 c1 이어야 합니다(받은 것: c1, c9)", text)
+        _, _, text = self.kit("late-float")     # 처음 관찰만이 아니라 걸음마다의 관찰도 꼴을 본다
+        self.assertIn("observe 의 꼴: Cart.quantity 의 c1 은(는) 가장 작은 단위로 센 정수 이어야 합니다(받은 값: 1.0)", text)
 
     def test_a_silent_adapter_stops_at_the_time_limit(self):
         code, marks, text = self.kit("hang", wait=1)
@@ -306,6 +459,11 @@ class Kit(unittest.TestCase):
             self.assertEqual(adapter_kit.main([os.path.join(BASKET, "cart_quantity.goethe"),
                                                os.path.join(FIX, "nope")]), 2)
             self.assertEqual(adapter_kit.main([os.path.join(BASKET, "nope.goethe"), ADAPTER]), 2)
+            with tempfile.TemporaryDirectory() as d:     # test 가 Python 클래스로 불러올 파일은 어댑터로 보지 않는다
+                py = os.path.join(d, "cart_adapter.py")
+                shutil.copy(ADAPTER, py)
+                self.assertEqual(adapter_kit.main([os.path.join(BASKET, "cart_quantity.goethe"), py]), 2)
+        self.assertIn("Python 이 불러올 확장자로 끝나 goethe.py test 가 Python 클래스로 불러옵니다", out.getvalue())
 
 
 @unittest.skipUnless(NODE, "Node.js(node)가 없어 Python 이 아닌 예시 구현을 돌리지 못합니다")
@@ -324,12 +482,49 @@ class NodeExample(Base):
         self.assertEqual((code, res["exit"]), (0, 0), (res, err))
         self.assertEqual((res["states"], res["exhaustive"], res["cases"]), (6, 30, 120030))
 
+    def test_example_starts_unwritten_fields_at_their_first_value(self):
+        code, out, err = self.goethe("test", "cart_quantity.goethe", "--impl", "cart_quantity.js", "--world",
+                                     "unwritten.world", "--walks", "30", "--json")
+        self.assertEqual((code, json.loads(out)["exit"]), (0, 0), (out, err))
+
     def test_example_passes_the_kit(self):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             code = adapter_kit.main([os.path.join(BASKET, "cart_quantity.goethe"), NODE_EXAMPLE,
                                      "--world", os.path.join(BASKET, "basket.world")])
         self.assertEqual(code, 0, out.getvalue())
+
+
+class Compare(unittest.TestCase):
+    """생애 주기와 목록의 항목이 있는 기능(prototype/place_order.goethe)에서 어댑터의 줄과 관찰을 진술과 견준다. 목록의 항목
+    인자는 항목의 필드를 이름으로 가진 사전이고(결정 208), 생애 주기 대상의 상태는 관찰의 '<대상>.<상태 필드>' 다."""
+
+    def setUp(self):
+        vocab, feat, world, _ = load(os.path.join(conformance.PROTOTYPE, "place_order.goethe"),
+                                     os.path.join(conformance.PROTOTYPE, "small.world"))
+        self.model = Model(vocab, feat, world)
+        self.r = safe_step(self.model, self.model.initial(), "Submit", "o1", self.model.own("Submit", ()))
+        self.sent = adapter.in_record(self.model, ["Submit", "o1"], 0)
+
+    def judge(self, lines, obs):
+        recs = [{"v": 2, "seq": k, "t": 0, "dir": "out", "event": e, "args": a} for k, (e, a) in enumerate(lines, 1)]
+        got = adapter.out_records(Reader(self.model, "x"), recs, self.sent)
+        return impl.compare(self.model, self.r, got, obs, records=True)
+
+    def test_items_and_lifecycle_state(self):
+        good = [("StockReserved", {"order": "o1", "line": {"sku": "A", "quantity": 2}}),
+                ("StockReserved", {"order": "o1", "line": {"sku": "B", "quantity": 1}}),
+                ("PaymentRequested", {"order": "o1"})]
+        obs = {"Order.state": {"o1": "AwaitingPayment", "o2": "Draft", "o3": "Draft"},
+               "Stock.reserved": {"A": 2, "B": 1}}
+        self.assertEqual(self.sent["args"], {"order": "o1"})
+        self.assertIsNone(self.judge(good, obs))
+        self.assertIsNone(self.judge([good[1], good[2], good[0]], obs))     # 차례는 보지 않는다(내보낸 사건의 모음)
+        wrong = [good[0], ("StockReserved", {"order": "o1", "line": {"sku": "B", "quantity": 2}}), good[2]]
+        self.assertIn("StockReserved(o1, B, 2)", self.judge(wrong, obs))
+        self.assertIn("Order.state", self.judge(good, dict(obs, **{"Order.state": {"o1": "Paid", "o2": "Draft",
+                                                                                  "o3": "Draft"}})))
+        self.assertIn("Stock.reserved", self.judge(good, dict(obs, **{"Stock.reserved": {"A": 2.0, "B": 1}})))
 
 
 class Files(unittest.TestCase):
@@ -350,8 +545,11 @@ class Files(unittest.TestCase):
             text = fh.read()
         pairs = re.findall(r"^(→|←) (\{.*\})$", text, re.M)
         self.assertGreater(len(pairs), 6)
+        marks = [m for m, _ in pairs]
+        self.assertEqual(marks.count("→"), marks.count("←"), "요청마다 답이 한 줄이다")
         ch = adapter.Channel(ADAPTER)
         self.addCleanup(ch.close)
+        watch(self, ch)
         for mark, line in pairs:
             if mark == "→":
                 ch.send(json.loads(line))

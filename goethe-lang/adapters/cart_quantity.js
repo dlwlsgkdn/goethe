@@ -46,7 +46,8 @@ function answer(msg) {
     case 'reset':
       quantity = {};
       for (const [cart, fields] of Object.entries(msg.world.Cart)) {
-        quantity[cart] = fields.quantity;
+        // 범위 파일에 적지 않은 (changes) 수 필드는 0 이다(docs/guide-ai.md 5절의 범위 표)
+        quantity[cart] = 'quantity' in fields ? fields.quantity : 0;
       }
       return {v: 2, op: 'reset'};
     case 'handle': {
