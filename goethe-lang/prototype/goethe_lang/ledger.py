@@ -116,10 +116,11 @@ def _entry_trouble(entry, name):
     명령이 손대는 자리만 본다: 항목, items 와 그 안의 문장마다의 증거, tested_impl 의 path 와 hash,
     monitored_logs 의 로그마다의 path. 증거의 글, spec_hash, checked_run 은 보지 않는다. 그것이 어긋난 장부는
     지금처럼 감사가 증거를 무효로 판정한다(판정은 바꾸지 않는다).
-    tested_impl 의 실행 인자(walks, length, seed, max_states)는 적혀 있으면 정수인지만 본다. 감사가 그 값을 test 의
-    인자로 다시 넘기는데 test 는 정수만 받기 때문이다(6바퀴의 오류 4, C-47). 값의 크기와 부호, 빠진 인자는 보지 않는다.
-    test 가 받는 값이므로 지금처럼 감사가 다룬다(walks 나 length 가 1 보다 작으면 무작위 실행을 하지 않은 것, max_states 가
-    1 보다 작으면 다시 돌린 test 가 통과하지 않아 무효이고, 빠지면 다시 돌리지 못함)."""
+    tested_impl 의 실행 인자(walks, length, seed, max_states)는 적혀 있으면 정수인지 본다. 감사가 그 값을 test 의
+    인자로 다시 넘기는데 test 는 정수만 받기 때문이다(6바퀴의 오류 4, C-47). walks 와 length 는 test 가 받는 위 한계
+    (RUN_MAX, 결정 245)도 본다(C-48). 그 밖의 크기와 부호, 빠진 인자는 보지 않는다. test 가 받는 값이므로 지금처럼
+    감사가 다룬다(walks 나 length 가 1 보다 작으면 무작위 실행을 하지 않은 것, max_states 가 1 보다 작으면 다시 돌린
+    test 가 통과하지 않아 무효이고, 빠지면 다시 돌리지 못함)."""
     if not isinstance(entry, dict):
         return part("ledger-syntax", "entry", feature=name)
     items = entry.get("items")
@@ -136,6 +137,9 @@ def _entry_trouble(entry, name):
             # JSON 의 true, false 는 파이썬에서 int 의 갈래(bool)지만 test 는 받지 않는다
             if key in impl and (not isinstance(impl[key], int) or isinstance(impl[key], bool)):
                 return part("ledger-syntax", "tested_run", feature=name, key=key, flag=key.replace("_", "-"))
+            if key in RUN_MAX and key in impl and impl[key] > RUN_MAX[key]:     # 결정 245(C-48)
+                return part("ledger-syntax", "tested_max", feature=name, key=key, flag=key, most=RUN_MAX[key],
+                            value=impl[key])
     if "monitored_logs" in entry:
         logs = entry["monitored_logs"]
         if not (isinstance(logs, dict)
@@ -147,6 +151,9 @@ def _entry_trouble(entry, name):
 _DRY = []
 MERGED = ("monitored_logs",)   # 로그마다 따로 쌓이는 실행 기록. 덮어쓰지 않고 더한다
 TESTED_RUN = ("walks", "length", "seed", "max_states")   # test --impl 이 tested_impl 에 남기는 실행 인자(정수)
+# test 의 --walks 와 --length 의 위 한계(결정 245, 평가 반복 7바퀴의 W-1, C-48). 지금의 기본값이다. 더 큰 값은 test 가
+# bad-arguments 로 받지 않고(cli), 장부의 tested_impl 에 적힌 그런 값은 ledger-syntax 다. 0 과 음수는 지금처럼 받는다
+RUN_MAX = {"walks": 2000, "length": 60}
 
 
 @contextlib.contextmanager
@@ -209,8 +216,11 @@ def ledger_write(feature_path, led):
     in_place = st is not None and (not os.access(target, os.W_OK) or st.st_nlink > 1)
     made = None if in_place else _new_beside(target)
     if made is None:
-        with open(target, "w", encoding="utf-8") as fh:
-            fh.write(text)
+        try:
+            with open(target, "w", encoding="utf-8") as fh:
+                fh.write(text)
+        except OSError:     # 쓸 권한이 없음 따위(C-48, 평가 반복 7바퀴의 오류 4. 예전에는 Traceback)
+            raise GoetheError("ledger-write", {"file": rel(p), "role": "ledger"}, path=rel(p)) from None
         return
     tmp, fd = made
     try:
@@ -219,9 +229,11 @@ def ledger_write(feature_path, led):
         if st is not None:
             _keep_access(target, tmp, st)
         os.replace(tmp, target)
-    except BaseException:
+    except BaseException as e:
         with contextlib.suppress(OSError):
             os.remove(tmp)
+        if isinstance(e, OSError):
+            raise GoetheError("ledger-write", {"file": rel(p), "role": "ledger"}, path=rel(p)) from None
         raise
 
 
@@ -276,6 +288,16 @@ def approval_load(feature_path):
     if not os.path.exists(p):
         return None
     at = {"file": rel(p), "role": "approval"}
+    # 열지 못하는 기록(폴더, 파이프 같은 보통 파일이 아닌 것, 읽을 권한이 없는 파일)도 Traceback 이 아니라 approval-syntax 다
+    # (C-48, 평가 반복 7바퀴의 오류 2). 장부의 ledger_load 와 같은 갈래다
+    if not os.path.isfile(p):
+        raise GoetheError("approval-syntax", at, path=rel(p),
+                          reason=part("approval-syntax", "folder" if os.path.isdir(p) else "special"))
+    try:
+        with open(p, "rb"):
+            pass
+    except OSError:
+        raise GoetheError("approval-syntax", at, path=rel(p), reason=part("approval-syntax", "unreadable")) from None
     rec = {}
     for ln in read_lines(p):
         s, no = ln.strip(), ln.no

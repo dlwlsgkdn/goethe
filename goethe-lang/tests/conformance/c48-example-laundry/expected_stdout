@@ -1,0 +1,43 @@
+주의: w/run_course.goethe:28: I2: 사건 횟수는 3 에서 멈추므로(포화) 횟수 Finished, Started 을(를) 더하거나 견주는 'at most' 비교는 실제 횟수와 다를 수 있습니다
+주의: w/run_course.goethe:30: I3: 사건 횟수는 3 에서 멈추므로(포화) 횟수 Aborted, Started 을(를) 더하거나 견주는 'at most' 비교는 실제 횟수와 다를 수 있습니다
+
+기능 RunCourse  (어휘 Laundry, 범위 small: 주문 1개, 재고 0종)
+
+[1/4] 닫힘 검사
+  통과  상태 4 × 수신 사건 3 = 12칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 111개, 전이 444개를 모두 확인했습니다
+  통과  불변식 3개, 기한 0개의 조건, impossible 주장, 타이머 탈출, 담는 자리의 한계와 근거가 모든 상태에서 성립합니다
+  주의  사건 Aborted 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다
+        시나리오: Begin(w1, course: Quick) → Cancel(w1) → Begin(w1, course: Quick) → Cancel(w1) → Begin(w1, course: Quick) → Cancel(w1) → Begin(w1, course: Quick) → Cancel(w1)
+  주의  사건 Finished 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다
+        시나리오: Begin(w1, course: Quick) → PhaseDone(w1) → PhaseDone(w1) → Begin(w1, course: Quick) → PhaseDone(w1) → PhaseDone(w1) → Begin(w1, course: Quick) → PhaseDone(w1) → PhaseDone(w1) → Begin(w1, course: Quick) → PhaseDone(w1) → PhaseDone(w1)
+  주의  사건 Started 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다
+        시나리오: Begin(w1, course: Quick) → Cancel(w1) → Begin(w1, course: Quick) → Cancel(w1) → Begin(w1, course: Quick) → Cancel(w1) → Begin(w1, course: Quick)
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Begin(w1, course: Quick)
+       ⇒ w1: Idle → Washing, course Normal → Quick, emits Started(w1, course: Quick)  (lifecycle #1)
+  #2  Begin(w1, course: Quick) → PhaseDone(w1)
+       ⇒ w1: Washing → Spinning, emits nothing  (lifecycle #2)
+  #3  Begin(w1, course: Normal) → PhaseDone(w1)
+       ⇒ w1: Washing → Rinsing, emits nothing  (lifecycle #3)
+  #4  Begin(w1, course: Normal) → PhaseDone(w1) → PhaseDone(w1)
+       ⇒ w1: Rinsing → Spinning, emits nothing  (lifecycle #4)
+  #5  Begin(w1, course: Quick) → PhaseDone(w1) → PhaseDone(w1)
+       ⇒ w1: Spinning → Idle, emits Finished(w1)  (lifecycle #5)
+  #6  Begin(w1, course: Quick) → Cancel(w1)
+       ⇒ w1: Washing → Idle, emits Aborted(w1)  (lifecycle #6)
+  #7  Begin(w1, course: Quick) → Begin(w1, course: Quick)
+       ⇒ 무시  (lifecycle #7)
+  #8  PhaseDone(w1)
+       ⇒ 무시  (lifecycle #8)
+  #9  Cancel(w1)
+       ⇒ 무시  (lifecycle #9)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  통과  E1  Begin(w1, course: Quick) → PhaseDone(w1) → PhaseDone(w1)  ⇒  w1.state equals Idle
+  통과  E2  Begin(w1, course: Normal) → PhaseDone(w1) → PhaseDone(w1)  ⇒  w1.state equals Spinning
+
+결과: 통과. 'checked up to small' 증거를 장부에 기록했습니다.

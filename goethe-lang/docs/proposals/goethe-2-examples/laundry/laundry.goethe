@@ -1,0 +1,16 @@
+vocabulary Laundry                            owner: human  grammar: 2
+
+-- 세탁기 코스를 1단계 꼴로 적었다(평가 반복 7바퀴의 반영 C-48, 예제 35). 빠른 코스는 세탁 뒤 바로 탈수하고,
+-- 표준 코스는 헹굼을 거친다. 도는 중에는 취소할 수 있다.
+type Course is one of Quick, Normal
+
+entity Washer
+  state  : one of Idle, Washing, Rinsing, Spinning
+  course : Course (changes)
+
+event Begin(washer, course: Course)
+event PhaseDone(washer)
+event Cancel(washer)
+event Started(washer, course: Course)
+event Finished(washer)
+event Aborted(washer)

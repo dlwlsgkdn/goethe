@@ -1,0 +1,17 @@
+vocabulary Vending                            owner: human  grammar: 2
+
+-- 자판기 재고를 1단계 꼴로 적었다(평가 반복 7바퀴의 반영 C-48, 예제 27). 한 칸에 캔 3개까지이고, 뽑으면
+-- 줄고 다 떨어지면 품절이며, 채우면 늘고 넘치게 채우면 거절한다.
+type Stock  is integer cans, between 0 and 3 inclusive
+type Refill is integer cans, one of 1, 2, 3
+
+entity Slot
+  state : one of Stocked, SoldOut
+  cans  : Stock (changes)
+
+event Dispense(slot)
+event Restock(slot, amount: Refill)
+event Dispensed(slot, left: Stock)
+event Unavailable(slot)
+event Restocked(slot, cans: Stock)
+event Overfilled(slot)

@@ -30,9 +30,13 @@ def numbered(text, no):
 def utf8_file(path, role=None):
     """파일을 UTF-8 로 연 글 흐름(open(path, encoding="utf-8") 과 같게 읽음). 파일에 UTF-8 로 읽을 수 없는 바이트가
     있으면 읽기 전에 그 줄에 file-encoding 오류 한 줄이다(C-42, 평가 반복 2바퀴의 오류 4). 예전에는 어휘를 찾을 때
-    그 파일을 건너뛰어 '어휘를 찾지 못했습니다'라는 틀린 안내가 나거나, 읽는 도중에 UnicodeDecodeError 로 멈췄다."""
-    with open(path, "rb") as fh:
-        data = fh.read()
+    그 파일을 건너뛰어 '어휘를 찾지 못했습니다'라는 틀린 안내가 나거나, 읽는 도중에 UnicodeDecodeError 로 멈췄다.
+    열거나 읽지 못하는 파일(읽을 권한이 없음 따위)은 file-unreadable 한 줄이다(C-48, 평가 반복 7바퀴의 오류 5. 예전에는 Traceback)."""
+    try:
+        with open(path, "rb") as fh:
+            data = fh.read()
+    except OSError:
+        raise unreadable(path, role) from None
     try:
         data.decode("utf-8")
     except UnicodeDecodeError as e:
@@ -41,6 +45,14 @@ def utf8_file(path, role=None):
             at["role"] = role
         raise GoetheError("file-encoding", at, bytes=" ".join(f"{b:02x}" for b in data[e.start:e.end])) from None
     return io.TextIOWrapper(io.BytesIO(data), encoding="utf-8")
+
+
+def unreadable(path, role=None):
+    """열거나 읽지 못한 파일 path 의 file-unreadable 오류(C-48). 자리의 구실(role)을 모르면 in_file 이 나중에 채운다."""
+    at = {"file": rel(path)}
+    if role is not None:
+        at["role"] = role
+    return GoetheError("file-unreadable", at, path=rel(path))
 
 
 def read_lines(path):
@@ -1797,16 +1809,25 @@ def find_vocab(feature_path, name, only=False):
     """기능 옆의 .goethe 파일 가운데 첫 줄이 'vocabulary <name>' 인 것. 둘 이상이면 옛 꼴은 지금처럼 이름 차례로 첫
     파일을 고르고(결정 140), only(새 꼴의 기능)면 말없이 고르지 않고 vocabulary-twice 다(C-42, 결정 162)."""
     d = os.path.dirname(os.path.abspath(feature_path))
-    found = []
+    found, closed = [], []
     for fn in sorted(os.listdir(d)):
-        if fn.endswith(".goethe"):
+        p = os.path.join(d, fn)
+        # 폴더, 파이프, 장치는 어휘 파일이 아니므로 열지 않고 건너뛴다(C-48, 평가 반복 7바퀴의 오류 5. 예전에는 Traceback)
+        if fn.endswith(".goethe") and os.path.isfile(p):
             # 첫 줄만 보고 고른다. UTF-8 이 아닌 파일도 건너뛰지 않고(C-42, 오류 4) 고른 뒤 읽을 때 file-encoding 이다
-            with open(os.path.join(d, fn), "rb") as fh:
-                first = fh.readline().decode("utf-8", "replace").split()
+            try:
+                with open(p, "rb") as fh:
+                    first = fh.readline().decode("utf-8", "replace").split()
+            except OSError:     # 열지 못한 파일은 어휘인지 모른다. 그 파일을 알리고 고르지 않는다(C-48)
+                closed.append(p)
+                continue
             if first[:2] == ["vocabulary", name]:
                 found.append(fn)
                 if not only:
                     break
+    # 찾은 어휘가 있어도 열지 못한 파일이 같은 이름의 어휘일 수 있으므로 말없이 고르지 않는다(결정 162. C-48 의 독립 검토)
+    if closed:
+        raise unreadable(closed[0], "vocabulary")
     if not found:
         raise GoetheError("vocabulary-not-found", {"line": 1}, name=name)
     if len(found) > 1:

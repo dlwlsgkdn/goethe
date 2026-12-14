@@ -1,0 +1,10 @@
+vocabulary Social                             owner: human  grammar: 2
+
+-- 좋아요 토글을 1단계 꼴로 적었다(평가 반복 7바퀴의 반영 C-48, 예제 28). 누를 때마다 좋아요와 취소가
+-- 번갈아 일어난다.
+entity Reader
+  liked : yes or no (changes)
+
+event Toggle(reader)
+event Liked(reader)
+event Unliked(reader)

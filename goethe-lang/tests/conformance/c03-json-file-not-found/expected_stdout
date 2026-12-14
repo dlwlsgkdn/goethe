@@ -31,11 +31,12 @@
       },
       "repairs": {
         "allowed": [
-          "파일 이름과 경로를 고쳐 다시 실행한다."
+          "파일 이름과 경로를 고쳐 다시 실행한다.",
+          "읽을 권한이 없는 파일이면 권한을 바꾸지 말고 사람에게 알린다."
         ],
         "forbidden": []
       },
-      "ask_human": "never"
+      "ask_human": "conditional"
     }
   ],
   "errors": [
@@ -61,11 +62,12 @@
       },
       "repairs": {
         "allowed": [
-          "파일 이름과 경로를 고쳐 다시 실행한다."
+          "파일 이름과 경로를 고쳐 다시 실행한다.",
+          "읽을 권한이 없는 파일이면 권한을 바꾸지 말고 사람에게 알린다."
         ],
         "forbidden": []
       },
-      "ask_human": "never"
+      "ask_human": "conditional"
     }
   ],
   "warnings": []

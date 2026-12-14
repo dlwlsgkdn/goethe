@@ -1,0 +1,2 @@
+# C-48(평가 반복 7바퀴의 W-1, 결정 245): 증거 장부의 tested_impl 의 walks 가 test 의 위 한계 2000 보다 크다(2001. 나머지는 check, test --impl --walks 2 --length 3, monitor 가 쓴 그대로). 감사가 그 값을 test 에 다시 넘기므로 꼴이 어긋난 장부(ledger-syntax, 종료 코드 2)다. 고치기 전에는 감사가 test 를 --walks 2001 로 다시 돌려 결과가 장부와 달라 tested 를 무효로 판정했다(종료 코드 1)
+audit place_order.goethe --json

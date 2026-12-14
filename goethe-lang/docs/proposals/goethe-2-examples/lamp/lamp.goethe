@@ -1,0 +1,17 @@
+vocabulary Lamp                               owner: human  grammar: 2
+
+-- 전등 밝기 단계를 1단계 꼴로 적었다(평가 반복 7바퀴의 반영 C-48, 예제 30). 0에서 100%까지 25% 눈금이고,
+-- 25나 50만큼 올리고 내리며, 넘치면 100에 멈추고 0이 되면 꺼진다.
+type Level is integer percent, between 0 and 100 inclusive, step 25
+type Notch is integer percent, one of 25, 50
+
+entity Dimmer
+  state : one of Off, On
+  level : Level (changes)
+
+event Brighten(dimmer, amount: Notch)
+event Dim(dimmer, amount: Notch)
+event SwitchOff(dimmer)
+event LevelChanged(dimmer, level: Level)
+event AtLimit(dimmer)
+event WentDark(dimmer)

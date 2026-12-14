@@ -1,0 +1,45 @@
+feature CrossOnRequest                        uses Crossing  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Press, Tick
+  emitted  : WaitLit, WalkOn, WalkOff
+  state    : Signal.state, Signal.requested
+
+lifecycle Signal.state                        resting: Drive, Slow, Walk
+  | # | in         | on    | when                        | next  | does                         | emits     |
+  | 1 | Drive      | Press | signal.requested equals no  | Drive | signal.requested becomes yes | WaitLit() |
+  | 2 | Drive      | Press | signal.requested equals yes | Drive | nothing                      | nothing   |
+  | 3 | Drive      | Tick  | signal.requested equals yes | Slow  | nothing                      | nothing   |
+  | 4 | Drive      | Tick  | signal.requested equals no  | Drive | nothing                      | nothing   |
+  | 5 | Slow       | Tick  | any                         | Walk  | signal.requested becomes no  | WalkOn()  |
+  | 6 | Walk       | Tick  | any                         | Drive | nothing                      | WalkOff() |
+  | 7 | Slow, Walk | Press | ignored |
+  requires checked
+
+always
+  I1  for every signal in signals in Walk: signal.requested equals no
+      requires checked
+  I2  for every signal in signals in Slow: signal.requested equals yes
+      requires checked
+  I3  for every signal in signals: (count of WalkOn(signal)) at most (count of WaitLit(signal))
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Tick(s1), Press(s1), Press(s1), Tick(s1), Tick(s1), Tick(s1)
+      expect: (s1.state equals Drive) and (s1.requested equals no)

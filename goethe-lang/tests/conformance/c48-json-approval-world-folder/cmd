@@ -1,0 +1,2 @@
+# C-48(독립 검토): c48-approval-world-folder 의 --json. 고치기 전에는 internal-error(종료 코드 3)였다
+audit w/place_order.goethe --world w/other.world --json

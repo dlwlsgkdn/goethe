@@ -1,0 +1,2 @@
+# C-48(평가 반복 7바퀴의 반영, 예제 30): 전등 밝기 예시가 check 를 통과한다. 수 타입의 한계와 범위의 값은 소유자가 2026-12-11에 원고 그대로 확인했다(결정 128)
+check w/set_brightness.goethe --world w/lamp.world

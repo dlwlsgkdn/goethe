@@ -55,14 +55,22 @@ class Entry:
 
     label 은 사람용 출력에서 그 진단의 줄머리에 붙는 낱말이다(없으면 None).
     parts 는 문안 안에 끼워 넣는 조각의 틀이다(예: 식 해석 오류의 이유).
+    forms 는 값 form 으로 고르는 다른 문안의 틀이다. form 을 주지 않은 진단은 text 를 쓰므로, 예전의 문안과 값은 그대로다
+    (C-48: 포화된 횟수를 읽은 불변식의 위반, 횟수끼리 더하거나 견주는 비교의 주의).
     """
 
-    def __init__(self, zone, code, severity, label, text, gid, kind=None, en=None, parts=None):
+    def __init__(self, zone, code, severity, label, text, gid, kind=None, en=None, parts=None, forms=None):
         assert severity in SEVERITIES, severity
         assert gid in GUIDE, gid
         self.zone, self.code, self.severity, self.label = zone, code, severity, label
         self.text, self.en, self.kind, self.parts = text, en, kind, dict(parts or {})
+        self.forms = dict(forms or {})
         self.guide = GUIDE[gid]
+
+    def template(self, params):
+        """값 params 에 맞는 문안의 틀. form 이 있으면 forms 의 그 틀이고, 없으면 text 다."""
+        form = params.get("form")
+        return self.text if form is None else self.forms[form]
 
 
 _zone = None
@@ -75,9 +83,9 @@ def zone(name):
     _zone = name
 
 
-def entry(code, severity, label, text, gid, kind=None, en=None, parts=None):
+def entry(code, severity, label, text, gid, kind=None, en=None, parts=None, forms=None):
     assert code not in ENTRIES, code
-    e = Entry(_zone, code, severity, label, text, gid, kind, en, parts)
+    e = Entry(_zone, code, severity, label, text, gid, kind, en, parts, forms)
     ENTRIES[code] = e
     GUIDE[gid].codes.append(code)
 
@@ -104,7 +112,7 @@ class Diagnostic:
         unknown = set(self.at) - set(LOCATION_KEYS)
         assert not unknown, unknown
         self.who, self.trace = who, trace
-        self.message = self.entry.text.format(**params)   # 틀에 없는 값이 빠지면 여기서 KeyError
+        self.message = self.entry.template(params).format(**params)   # 틀에 없는 값이 빠지면 여기서 KeyError
 
     def to_dict(self):
         from .ir import trace_json      # 받은 사건의 값을 싣는 걸음(C-37 라)
@@ -157,7 +165,9 @@ guide("guard", "`조건 확인 필요`, `조건이 정확히 하나만 성립해
 guide("impossible", "`impossible 이라고 했지만 도달할 수 있습니다`", "불가능하다는 주장이 틀렸다.",
       ["함께 나온 시나리오를 보고 실제 동작을 행으로 쓴다."], ["fill-unknown-cell"])
 guide("invariant", "`불변식이 깨집니다`", "표와 불변식이 어긋난다.",
-      ["시나리오를 보고 어느 쪽이 사람의 의도인지 판단해 그쪽에 맞춘다.", "판단할 수 없으면 묻는다."],
+      ["시나리오를 보고 어느 쪽이 사람의 의도인지 판단해 그쪽에 맞춘다.", "판단할 수 없으면 묻는다.",
+       # C-48(평가 반복 7바퀴의 오류 1): 포화(Model.CAP)로 멈춘 횟수를 읽은 위반은 실제 횟수로는 참일 수 있다
+       "오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 참인 문장을 지우거나 약하게 고치지 말고 9절의 보고에 적는다."],
       ["weaken-invariant"], "conditional")
 guide("vacuous", "`공허함: 이 행에 도달하는 시나리오가 없습니다`", "쓰이지 않는 행이다.",
       ["조건이 틀렸으면 고친다.", "범위가 좁아서라면 범위의 확장을 사람에게 제안한다."],
@@ -244,16 +254,22 @@ guide("void", "`주의` (audit): 증거를 무효로 처리함", "진술이나 �
       ["check, test, monitor를 다시 실행해 증거를 쌓는다."], ["lower-requires"])
 guide("unapproved", "`승인되지 않은 진술입니다` (audit)", "사람이 아직 승인하지 않았다.",
       ["사람에게 승인을 요청한다."], ["edit-human-files"], "always")
-guide("not-found", "`… 파일 … 을(를) 찾지 못했습니다`", "명령에 준 파일이 없다.",
-      ["파일 이름과 경로를 고쳐 다시 실행한다."])
+guide("not-found", "`… 파일 … 을(를) 찾지 못했습니다`, `파일 … 을(를) 열어 읽을 수 없습니다`",
+      "명령에 준 파일이 없거나, 있어도 열어 읽을 수 없다(읽을 권한 따위).",
+      # C-48(평가 반복 7바퀴의 오류 5): 열지 못하는 파일(file-unreadable)도 이 행이다
+      ["파일 이름과 경로를 고쳐 다시 실행한다.", "읽을 권한이 없는 파일이면 권한을 바꾸지 말고 사람에게 알린다."],
+      # C-48 의 독립 검토: 사람에게 알리는 경우가 할 일에 있으므로 묻기는 conditional 이다(다른 행과 같은 꼴)
+      [], "conditional")
 guide("world-ref", "`범위 … 에 없는 주문`, `없는 재고`", "예시나 로그가 범위에 없는 개체를 가리킨다.",
       ["예시라면 사람에게 알린다.", "확정받지 않은 글로 범위 파일을 고치지 않는다."], ["edit-examples", "edit-human-files"], "always")
-guide("log", "`로그 … 번째 줄을 해석하지 못했습니다`, `증거 장부 … 을(를) 읽지 못했습니다`",
-      "로그나 증거 장부가 정해진 꼴이 아니다.",
+guide("log", "`로그 … 번째 줄을 해석하지 못했습니다`, `증거 장부 … 을(를) 읽지 못했습니다`, `증거 장부 … 에 쓰지 못했습니다`",
+      "로그나 증거 장부가 정해진 꼴이 아니거나, 장부에 쓸 수 없다.",
       # 1단계의 사(PR #174가 넘긴 것): 로그는 기록 형식 2판이다(제안 문서 5절)
       ["로그는 줄마다 v(2), seq, t, dir, event, args 가 있는 기록 형식 2판의 JSON 으로 만든다. args 에는 사건의 엔티티 "
        "인자와 값을 이름으로 모두 싣는다.",
-       "장부가 깨졌으면 사람에게 알린다. 장부는 도구가 쓰므로 손으로 고치지 않는다."], [], "conditional")
+       # C-48 의 독립 검토: 장부에 쓰지 못한 것(ledger-write)의 할 일도 이 행에 적는다
+       "장부가 깨졌거나 장부에 쓰지 못했으면 사람에게 알린다. 장부는 도구가 쓰므로 손으로 고치지 않고, 쓸 권한도 바꾸지 않는다."],
+      [], "conditional")
 guide("silent", "`주의:` (조용히 받던 입력)", "검사기가 읽기는 했지만 쓴 사람의 뜻과 다르게 읽었을 수 있다.",
       ["주의가 가리키는 줄을 고친다.", "예시에 걸린 주의는 고치지 않고 사람에게 알린다.",
        "어휘와 범위에 걸린 주의는 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."],
@@ -270,9 +286,11 @@ guide("internal", "`검사기가 이 입력을 처리하다가 멈췄습니다` 
 guide("within-vacuous", "`공허함: 기점 사건 … 이(가) 탐색에서 한 번도 일어나지 않아`", "기한이 시험되지 않았다.",
       ["기점 사건이나 조건이 틀렸으면 고친다.", "범위가 좁아서라면 범위의 확장을 사람에게 제안한다."],
       ["edit-human-files"], "conditional")
-guide("saturated", "`… 포화` (check)", "탐색이 사건의 횟수를 상한에서 멈춰 셌다. 상한 너머의 횟수는 확인하지 않았다.",
+guide("saturated", "`… 포화` (check)",
+      "탐색이 사건의 횟수를 상한에서 멈춰 셌다. 상한 너머는 확인하지 않는 것이 아니라 멈춘 수로 평가한다. "
+      "그래서 횟수끼리 더하거나 견주는 문장은 거짓 위반이 날 수 있다.",
       ["9절 보고의 \"검사가 닿지 않는 곳\"에 포화된 사건으로 적는다.",
-       "상한 너머의 횟수가 뜻을 가르는 문장이면 사람에게 알린다."], ["weaken-invariant"], "conditional")
+       "상한 너머의 횟수가 뜻을 가르는 문장이면 지우거나 약하게 고치지 말고 사람에게 알린다."], ["weaken-invariant"], "conditional")
 # 1단계의 사(PR #169가 넘긴 것, 평가 반복 2바퀴의 발견 12): 범위의 끝은 포화의 행에서 떼어 제 행을 둔다. bound 안에서
 # 닿지 못한 행과 기한(결정 156의 (나))도 이 행이다
 guide("scope-edge", "`범위의 끝`, `bound 안에서 닿지 못했습니다` (check, questions, diff)",
@@ -392,6 +410,9 @@ entry("construct-place", "error", "오류",
              "where": "{where} 의 sum of … where 조건"})
 entry("file-not-found", "error", "오류", "{what} 파일 {path} 을(를) 찾지 못했습니다", "not-found", "usage",
       parts={"feature": "기능", "world": "범위", "log": "로그", "impl": "구현"})
+# C-48(평가 반복 7바퀴의 오류 5): 있는 파일을 열거나 읽다가 난 OSError(읽을 권한 따위). 예전에는 Traceback 이었다.
+# 폴더는 예전처럼 file-not-found 다(어휘는 찾을 때 건너뛰어 vocabulary-not-found). 무엇의 파일인지는 자리(role)에 있다
+entry("file-unreadable", "error", "오류", "파일 {path} 을(를) 열어 읽을 수 없습니다(읽을 권한 따위)", "not-found", "usage")
 # C-42(평가 반복 2바퀴의 오류 4): 기능, 어휘, 범위 파일에 UTF-8 로 읽을 수 없는 바이트가 있으면 어느 파일이든 이 한 줄이다.
 # 자리의 줄은 처음 읽지 못한 바이트가 있는 줄이다(syntax.utf8_file)
 entry("file-encoding", "error", "오류", "UTF-8이 아닌 파일입니다: 바이트 {bytes} 을(를) UTF-8 로 읽을 수 없습니다. "
@@ -473,7 +494,13 @@ entry("ledger-syntax", "error", "오류", "증거 장부 {path} 을(를) 읽지 
              "folder": "파일이 아니라 폴더입니다",
              "special": "보통 파일이 아닙니다(파이프나 장치 따위)",
              "unreadable": "파일을 열어 읽을 수 없습니다",
-             "tested_run": "기능 {feature} 의 tested_impl 의 {key} 는 정수여야 합니다(test 의 --{flag} 에 다시 넘기는 값)"})
+             "tested_run": "기능 {feature} 의 tested_impl 의 {key} 는 정수여야 합니다(test 의 --{flag} 에 다시 넘기는 값)",
+             # C-48(평가 반복 7바퀴의 W-1, 결정 245): test 가 받지 않는 큰 값
+             "tested_max": "기능 {feature} 의 tested_impl 의 {key} {value} 이(가) test 의 --{flag} 의 위 한계 {most} 보다 큽니다"})
+# C-48(평가 반복 7바퀴의 오류 4): 장부를 쓰지 못함(장부나 그 폴더에 쓸 권한이 없음 따위). 증거는 기록하지 않았다.
+# 예전에는 check, test --impl, monitor 가 Traceback 으로 멈췄다(check 는 판정도 찍지 않았다)
+entry("ledger-write", "error", "오류", "증거 장부 {path} 에 쓰지 못했습니다(쓸 권한 따위). 증거를 기록하지 않았습니다",
+      "log", "syntax")
 # C-06: 엔티티를 어휘에서 읽으면서 생긴 오류. 범위 파일의 값을 어휘의 필드와 견준다.
 entry("world-field", "error", "오류", "세계 파일을 해석하지 못했습니다: {text} ({reason})", "human-file", "syntax",
       parts={"state": "{entity}.{field} 는 생애 주기의 상태라 범위 파일에 적지 않습니다",
@@ -820,7 +847,11 @@ zone("lint")
 entry("count-unknown-event", "warning", "주의",
       "{where}: count of {event} 의 사건 {event} 이(가) observes 에 없어서 그 횟수는 늘 0 입니다", "silent")
 entry("count-over-cap", "warning", "주의",
-      "{where}: 사건 횟수는 {cap} 에서 멈추므로(포화) '{op} {n}' 비교는 실제 횟수와 다를 수 있습니다", "silent")
+      "{where}: 사건 횟수는 {cap} 에서 멈추므로(포화) '{op} {n}' 비교는 실제 횟수와 다를 수 있습니다", "saturated",
+      # C-48(평가 반복 7바퀴의 오류 1): 횟수끼리 견주거나 횟수를 더한 비교(form="terms"). 주의가 참인 문장에도 붙으므로
+      # 할 일은 "줄을 고친다"(silent)가 아니라 포화의 행(보고에 적고, 지우거나 약하게 고치지 않음)이다(C-48 의 독립 검토)
+      forms={"terms": "{where}: 사건 횟수는 {cap} 에서 멈추므로(포화) 횟수 {events} 을(를) 더하거나 견주는 '{op}' 비교는 "
+                      "실제 횟수와 다를 수 있습니다"})
 # 1단계의 사(3-1): 받는 사건과 쉬는 상태의 목록에 같은 이름을 두 번(판정은 그대로라 주의다)
 entry("listed-twice", "warning", "주의", "{where} 에 {name} 을(를) 두 번 적었습니다. 한 번만 적습니다", "silent",
       parts={"received": "observes 의 received", "resting": "lifecycle 머리줄의 resting:"})
@@ -836,7 +867,10 @@ entry("log-unknown-event", "warning", "주의",
 # ───────────────────────── 구역: model (식의 평가) ─────────────────────────
 
 zone("model")
-entry("unknown-name", "error", "오류", "알 수 없는 이름: {name}", "names", "eval")
+entry("unknown-name", "error", "오류", "알 수 없는 이름: {name}", "names", "eval",
+      # C-48(평가 반복 7바퀴의 오류 6): 모음의 자리(for every, for some, sum of 의 in 뒤)에 쓴 모르는 이름
+      forms={"collection": "알 수 없는 이름: {name}. 모음은 엔티티 이름의 소문자 뒤에 s 만 붙여 부릅니다"
+                           "(영어의 복수형이 달라도 s 만. Copy 의 모음은 copys)"})
 entry("unknown-define", "error", "오류", "어휘에 없는 정의: {name}", "names", "eval")
 entry("unknown-field", "error", "오류", "알 수 없는 필드: {name}", "names", "eval")
 entry("untracked-count", "error", "오류", "횟수를 추적하지 않는 사건: {event}", "names", "eval")
@@ -936,7 +970,10 @@ entry("timer-exit", "error", "오류", "상태 {state} 에서 벗어나게 해 �
 entry("within", "error", "오류",
       "{event}({order}) 뒤에 기한의 조건이 성립하지 않는데, 그것을 성립시킬 타이머가 걸려 있지 않습니다 "
       "({order} 의 상태 {state})", "timer")
-entry("invariant-broken", "error", "오류", "불변식이 깨집니다", "invariant")
+entry("invariant-broken", "error", "오류", "불변식이 깨집니다", "invariant",
+      # C-48(평가 반복 7바퀴의 오류 1): 위반한 상태에서 그 문장이 읽은 횟수가 포화되었으면(form="saturated") 덧붙인다.
+      # 판정은 그대로다. counts 는 "사건(인스턴스)" 들이다
+      forms={"saturated": "불변식이 깨집니다. 포화된 횟수 {counts} 을(를) 읽은 판정이라 실제 횟수로는 성립할 수 있습니다"})
 entry("negative", "error", "오류", "{detail}", "negative",
       parts={"subtraction": "뺄셈 결과가 음수입니다 ({a} - {b})", "reserved": "Stock({sku}).reserved 가 음수가 됩니다",
              "field": "{kind}({id}).{field} 가 음수가 됩니다",   # field: C-06 의 일반형. reserved 와 같은 글을 낸다
@@ -1075,7 +1112,9 @@ entry("tested-void", "warning", "주의", "tested 증거를 무효로 처리했�
              "differs": "다시 대조한 결과가 장부와 다릅니다 ({statements})",
              # 발견 4(0.2.0 전 수리): 무작위 실행을 하지 않은 test 는 늦은 버그에 닿지 않는다
              "no-walks": "장부의 테스트는 무작위 실행을 하지 않았습니다(--walks {walks} --length {length}). "
-                         "걷지 않은 테스트는 tested 로 치지 않습니다"})
+                         "걷지 않은 테스트는 tested 로 치지 않습니다",
+             # C-48(평가 반복 7바퀴의 오류 3): 구현 파일을 열어 읽지 못함(읽을 권한 따위). 예전에는 Traceback 이었다
+             "unreadable": "구현 {path} 을(를) 열어 읽을 수 없습니다"})
 entry("evidence-unmet", "error", "미달", "{id}: 요구한 증거 {missing} 이(가) 없습니다", "unmet")
 # C-20 증거(발견 4): 요구가 없거나 4절의 표가 허용하지 않는 assumed 를 요구한 문장은 무엇으로도 확인되지 않는다
 guide("requires-form", "`미달` (audit): `요구하는 증거(requires)가 없습니다`, `assumed 는 opaque 가정에만`",
@@ -1129,7 +1168,10 @@ entry("approval-stale", "error", "오류",
 entry("approval-syntax", "error", "오류", "승인 기록 {path} 을(를) 읽지 못했습니다: {reason}", "approval-record", "syntax",
       parts={"line": "{no}번째 줄이 '<이름>: <값>' 꼴이 아니거나 모르는 이름입니다",
              "missing": "{key} 이(가) 없습니다", "questions": "questions 는 수여야 합니다",
-             "hash": "hash 는 16진수 12자리여야 합니다"})
+             "hash": "hash 는 16진수 12자리여야 합니다",
+             # C-48(평가 반복 7바퀴의 오류 2): 열지 못하는 기록. 예전에는 Traceback 이었다(장부의 ledger-syntax 와 같은 글)
+             "folder": "파일이 아니라 폴더입니다", "special": "보통 파일이 아닙니다(파이프나 장치 따위)",
+             "unreadable": "파일을 열어 읽을 수 없습니다"})
 
 
 # ───────────────────────── 구역: cli (같은 인터프리터에서 부르는 goethe.run, C-21) ─────────────────────────
