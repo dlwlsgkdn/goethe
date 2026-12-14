@@ -4,6 +4,7 @@
 상태 상한(MAX_STATES, --max-states)에 걸린 탐색은 통과의 근거가 되지 않는다.
 사건의 횟수가 상한(Model.CAP)에 이른 뒤에도 일어나면 그 사건을 포화로 기록한다. check 가 주의로 보고한다.
 """
+import copy
 from collections import deque
 from itertools import product
 
@@ -40,7 +41,7 @@ def explore(model, max_states=MAX_STATES):
     parent, q, order = {init: None}, deque([init]), []
     rep = {"errors": {}, "reached": {}, "frontier": {}, "inv": {}, "wd": {},
            "edges": 0, "truncated": False, "max_states": max_states,
-           "within_hit": set(), "saturated": {}, "scope_edges": {}, "raised": set()}
+           "within_hit": set(), "saturated": {}, "scope_edges": {}, "raised": set(), "inv_st": {}}
 
     def trace(st):
         out = []
@@ -63,6 +64,7 @@ def explore(model, max_states=MAX_STATES):
                 ok = False
             if not ok:
                 rep["inv"][inv["id"]] = trace(st)
+                rep["inv_st"][inv["id"]] = st      # 위반한 상태. 그 문장이 읽은 횟수의 포화를 본다(C-48)
         for nm, d in model.vocab.defines.items():
             # 옛 꼴은 뺄셈이 있는 정의, 새 꼴은 결과 타입의 한계가 있는 정의(C-37 나, 결정 109, 111)
             if (d["has_sub"] or d.get("bounds")) and nm not in rep["wd"]:
@@ -222,9 +224,12 @@ def exploration_problems(model, rep):
         else:
             who, where = table, lifecycle
         out.append(diag(CODES[key[0]], where, who=who, trace=tr, **params))
+    exprs = {i["id"]: i["expr"] for i in f.invariants}
     for iid, tr in rep["inv"].items():
+        sat = saturated_reads(model, exprs[iid], rep.get("inv_st", {}).get(iid), tr)
+        more = {"form": "saturated", "counts": ", ".join(sat)} if sat else {}
         out.append(diag("invariant-broken", at(section="always", statement=iid, line=stmt_line.get(iid)),
-                        who=iid, trace=tr))
+                        who=iid, trace=tr, **more))
     for nm, (msg, tr) in rep["wd"].items():
         vat = {"file": rel(model.vocab.path), "role": "vocabulary",
                "line": model.vocab.defines[nm].get("line")}
@@ -242,6 +247,55 @@ def exploration_problems(model, rep):
             out.append(diag("within-vacuous", at(section="within", statement=w["id"], line=stmt_line.get(w["id"])),
                             who=w["id"], event=w["event"]))
     return out
+
+
+class _Reads:
+    """모델을 그대로 따르되 식이 읽은 횟수의 (사건, 인스턴스) 를 모은다(saturated_reads)."""
+
+    def __init__(self, model):
+        self._m, self.seen = model, []
+
+    def __getattr__(self, name):
+        return getattr(self._m, name)
+
+    def count(self, st, evn, o):
+        if (evn, o) not in self.seen:
+            self.seen.append((evn, o))
+        return self._m.count(st, evn, o)
+
+
+def saturated_reads(model, expr, st, tr):
+    """불변식 expr 이 위반한 상태 st 에서 읽은 횟수 가운데 포화된 것들("사건(인스턴스)", 읽은 차례). 판정은 바꾸지 않는다.
+
+    상태의 횟수는 상한(Model.CAP)에서 멈춘 수다. 그 문장이 읽은 횟수가 상한에 있으면 시나리오 tr 을 상한 없이 다시 걸어
+    실제 횟수를 세고, 상한을 넘은 것만 고른다. 횟수끼리 더하거나 견주는 문장은 그래서 거짓 위반이 날 수 있다
+    (평가 반복 7바퀴의 오류 1, C-48). 상한에 이른 횟수가 없으면 다시 걷지 않는다.
+
+    다시 걸은 상태에서 그 문장이 참일 때만 고른다. 실제 횟수로도 거짓이면 진짜 위반이라 알리지 않는다. 상한 없는 사본은
+    행의 조건과 가정도 실제 횟수로 다시 가르므로 탐색이 걷지 않은 길로 갈 수 있다. 그 길에서 평가가 멈추면(탐색이 추적하지
+    않는 횟수 따위) 알리지 않을 뿐 판정은 그대로다(C-48 의 독립 검토)."""
+    cap = model.CAP
+    if st is None or not any(c >= cap for c in st[2]):
+        return []
+    reads = _Reads(model)
+    try:
+        ev(expr, {}, View(reads, st))
+    except (WDViolation, GoetheError):
+        pass        # 위반이 평가의 멈춤이었어도 그때까지 읽은 횟수를 본다
+    full = [(e, o) for e, o in reads.seen if model.count(st, e, o) >= cap]
+    if not full:
+        return []
+    real = copy.copy(model)       # 상한 없는 사본. 원래 모델과 그 memo 는 건드리지 않는다
+    real.CAP, real.memo, real.last_saturated = float("inf"), None, []
+    try:
+        s = real.initial()
+        for step in tr:
+            s = safe_step(real, s, step[0], step[1], args_of(step)).st
+        if not real.truth(expr, None, None, s):
+            return []
+        return [f"{e}({o})" for e, o in full if real.count(s, e, o) > cap]
+    except (WDViolation, GoetheError):
+        return []
 
 
 def scope_edge_notes(model, rep):

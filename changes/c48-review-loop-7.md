@@ -19,7 +19,14 @@
 
 ## 모듈: goethe-playground (끝자리)
 
-goethe-lang의 C-48에 맞춰 `site/`를 다시 찍었습니다(검사기 패키지와 원고 `guide-ai.md`가 바뀌어 엔진 사본과 `engine/manifest.json`, 판권의 검사기 패키지 해시, `guide-ai.html`, 청탁서에 싣는 `guide-ai` 전문 `engine/brief.json`이 바뀜). 책의 글과 연습은 그대로입니다.
+goethe-lang의 C-48에 맞춰 `site/`를 다시 찍었습니다. 연습의 글(말, 물음, 풀이)과 채점, 견본의 종료 코드는 그대로입니다.
+
+- 검사기 패키지가 바뀌어 엔진 사본 아홉(`engine/goethe_lang/*.py.txt`)과 `engine/manifest.json`, 판권(`colophon.html`)의 해시가 바뀌었습니다.
+- 원고 `guide-ai.md`가 바뀌어 `guide-ai.html`과 청탁서에 싣는 전문 `engine/brief.json`이 바뀌었습니다(8절 진단 표의 포화, 파일, 장부의 행과 10절의 사건의 횟수).
+- 원고 `guide-human.md`의 12절이 바뀌어 12장의 글(`ch12.html`)이 바뀌었고, 원고의 해시를 적는 `index.html`, `ch01.html`~`ch11.html`, `answers.html`도 바뀌었습니다.
+- `docs/cheatsheet.md`(`count of`와 `test`의 행)와 `docs/language/06-conditions.md`가 바뀌어 `cheatsheet.html`과 `language/06-conditions.html`이 바뀌었습니다.
+- 넓힌 `count-over-cap` 주의가 연습 9의 견본 둘('opaque 가정으로 바꿈', 'at most 3')에 붙어 `engine/proofs.json`과 `engine/selftest.json`이 바뀌었습니다. 두 견본은 A1이 `PaymentApproved`를 3 아래로 묶지 않아 I5의 횟수끼리의 비교가 포화될 수 있는 것이고, 모범 답안과 시작 상태(`at most 2`)에는 붙지 않습니다.
+- 틀의 함정 `count-saturation`의 기대 출력에 포화의 알림("포화된 횟수 TaskCompleted(t1) 을(를) 읽은 판정이라 …")이 붙어 `engine/frames.json`이 바뀌었습니다.
 
 ## 문서: goethe-lang/docs/work/claude-code.md
 

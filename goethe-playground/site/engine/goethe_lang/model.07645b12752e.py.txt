@@ -368,7 +368,14 @@ class Model:
             return [(c[1], i) for i in self.world.ents.get(c[1], {})]
         if c[0] == "listof":
             return [ln for x in self.coll(st, c[2], env, v) for ln in self.items_of(self.field(st, x, c[1]), c[1], x)]
-        return self.items_of(ev(c[1], env, v), c[1])
+        try:
+            got = ev(c[1], env, v)
+        except GoetheError as err:
+            # 모음의 자리에 쓴 모르는 이름에는 모음 이름의 규칙을 붙인다(C-48, 평가 반복 7바퀴의 오류 6). 판정은 그대로다
+            if c[1][0] == "var" and err.code == "unknown-name" and err.diagnostics[0].params.get("name") == c[1][1]:
+                raise GoetheError("unknown-name", name=c[1][1], form="collection") from None
+            raise
+        return self.items_of(got, c[1])
 
     def items_of(self, got, what, owner=None):
         """sum of, for every, for some 이 도는 값 got(평가 반복 3바퀴의 멈춤 가). 예전에 TypeError 로 멈추던 값(수,
