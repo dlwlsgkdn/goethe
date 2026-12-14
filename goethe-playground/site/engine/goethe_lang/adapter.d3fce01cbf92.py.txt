@@ -1,0 +1,359 @@
+# -*- coding: utf-8 -*-
+"""어댑터 프로토콜 jsonl 2(C-18. design.md §11, 결정 12, 105): Python 이 아닌 구현과 기록 형식 2판의 줄을 주고받는다.
+
+명령 test 의 --impl 이 .py 로 끝나지 않는 파일이면 그 파일이 어댑터 프로그램이다. 검사기는 그 파일을 인자 없이 직접
+실행하고(실행 권한과 첫 줄의 #!), 새 임시 폴더를 작업 폴더로 준다. 표준 입력으로 요청을 보내고 표준 출력으로 답을
+받으며, 어댑터의 표준 오류는 검사기의 표준 오류로 그대로 나간다. 줄마다 UTF-8 의 JSON 객체 하나이고, 요청 하나에 답
+한 줄이다. 꼴은 docs/adapter-protocol.md 에 있다.
+
+  요청                                                  답
+  {"v": 2, "op": "reset", "world": 범위}                {"v": 2, "op": "reset"}
+  {"v": 2, "op": "handle", "record": 받은 사건의 줄}    {"v": 2, "op": "handle", "records": [내보낸 사건의 줄, …]}
+  {"v": 2, "op": "observe"}                             {"v": 2, "op": "observe", "state": 관찰}
+
+사건의 줄은 기록 형식 2판의 줄 그대로다(제안 문서 5절, 결정 125, 136, 191, 193, 208). reset 뒤 첫 받은 줄의 seq 는 0 이고,
+내보낸 줄의 seq 는 받은 줄의 seq 에 1, 2, … 를 더한 수, t 는 받은 줄의 t 와 같다. 그래서 reset 부터 다음 reset 까지
+주고받은 줄을 차례로 놓으면 monitor 가 읽는 2판의 로그 하나가 된다. 시험에는 시계가 없어 검사기는 t 를 늘 0 으로 보낸다
+(타이머는 받는 사건이다, design.md §11).
+
+AdapterProcess 는 implhost 의 프로세스(impl.ImplProcess)와 같은 접점(post, receive, request, close)으로 구현 대조의 내부
+묶음(world, cases, walks)을 받아, 어댑터와 걸음마다 주고받은 결과를 같은 꼴의 답으로 돌려준다. 그래서 전수 대조와 무작위
+실행, 프로세스가 끝났을 때 하나씩 다시 넣어 시나리오를 찾는 일(impl.Runner)을 그대로 쓴다. 내보낸 사건의 줄은 로그
+감시(monitor.Reader)처럼 읽어 진술의 사건 꼴로 바꾸고, 프로토콜을 어긴 답은 그 걸음의 불일치(답의 fail 에 protocol)다.
+"""
+import json
+import os
+import queue
+import shutil
+import subprocess
+import tempfile
+import threading
+import time
+
+from .errors import GoetheError
+from .monitor import Reader, integer, read_v2
+from .registry import part
+from .syntax import rel
+
+PROTOCOL = "jsonl 2"     # 프로토콜의 이름. 줄마다 싣는 v 는 기록 형식의 판 번호 2 다
+OPS = {"reset": (), "handle": ("records",), "observe": ("state",)}   # 답이 v, op 말고 가지는 키
+SHOWN = 120              # 프로토콜을 어긴 답의 줄을 글에 적는 길이
+
+
+def is_adapter(path):
+    """--impl 의 파일이 어댑터 프로그램인가. .py 로 끝나는 파일은 예전처럼 Python 클래스(guide-ai.md §7)다."""
+    return not path.endswith(".py")
+
+
+class HostDied(Exception):
+    """구현의 프로세스가 답하지 않고 끝났다. code 는 그 종료 코드(알 수 없으면 None)다."""
+
+    def __init__(self, code):
+        super().__init__(code)
+        self.code = code
+
+
+class Broken(Exception):
+    """어댑터가 프로토콜을 어겼다. 인자는 그 까닭의 글(레지스트리 test-mismatch 의 proto- 조각)이다."""
+
+
+def world_of(vocab, wd):
+    """reset 에 싣는 범위: {엔티티: {인스턴스: {필드: 값}}}. 값은 범위 파일에 적힌 그대로이고(수는 정수, 그 밖은 이름),
+    목록 필드는 항목의 필드를 이름으로 가진 사전의 목록이다(결정 208과 같은 꼴). wd 는 impl.world_dict 의 꼴이다."""
+    out = {}
+    for kind, recs in wd["entities"].items():
+        ent = vocab.entities[kind]
+        lst = ent.list_field()
+        names = [nm for nm, _ in vocab.entities[ent.spec(lst)[1]].fields] if lst else []
+        out[kind] = {i: {k: ([dict(zip(names, x)) for x in v] if k == lst else v) for k, v in rec.items()}
+                     for i, rec in recs.items()}
+    return out
+
+
+def in_record(model, step, seq):
+    """받은 사건 하나(내부의 걸음 [사건, 인스턴스] 이나 [사건, 인스턴스, {이름: 값}])의 2판의 줄. args 에는 대상 인자와
+    사건이 선언한 값을 모두 싣는다(monitor 의 Reader.received 가 읽는 꼴). 걸음에 없는 값(표가 읽지 않아 탐색의
+    시나리오에 없는 값)은 그 값의 모임의 첫 값이다(impl.full 과 같음)."""
+    evn, inst = step[0], step[1]
+    have = step[2] if len(step) > 2 else {}
+    d = model.vocab.events[evn]
+    args = {d["params"][0]: inst}
+    for x in d["values"]:
+        if x["name"] in have:
+            args[x["name"]] = have[x["name"]]
+        else:
+            dom = model.domain(x["type"])
+            if dom:
+                args[x["name"]] = dom[0]
+    return {"v": 2, "seq": seq, "t": 0, "dir": "in", "event": evn, "args": args}
+
+
+def no_constant(name):
+    raise ValueError(name)      # JSON 에 없는 NaN, Infinity 는 받지 않는다
+
+
+def shown_line(raw):
+    text = raw.decode("utf-8", "replace").rstrip("\n")
+    return json.dumps(text[:SHOWN] + ("…" if len(text) > SHOWN else ""), ensure_ascii=False)
+
+
+def parse_reply(raw, op):
+    """답의 줄 하나(바이트) → 사전. 꼴이 틀리면 Broken."""
+    try:
+        reply = json.loads(raw.decode("utf-8"), parse_constant=no_constant)
+    except ValueError:      # UnicodeDecodeError 도 ValueError 다
+        reply = None
+    if not isinstance(reply, dict):
+        raise Broken(part("test-mismatch", "proto-line", op=op, line=shown_line(raw)))
+    want = ("v", "op") + OPS[op]
+    if set(reply) != set(want):
+        raise Broken(part("test-mismatch", "proto-keys", op=op, keys=", ".join(want),
+                          got=", ".join(reply) or "없음"))
+    if not integer(reply["v"]) or reply["v"] != 2:
+        raise Broken(part("test-mismatch", "proto-v", op=op, value=json.dumps(reply["v"], ensure_ascii=False)))
+    if reply["op"] != op:
+        raise Broken(part("test-mismatch", "proto-op", op=op, value=json.dumps(reply["op"], ensure_ascii=False)))
+    return reply
+
+
+def out_records(reader, records, sent):
+    """handle 의 답의 records → 진술의 사건 꼴(monitor.Reader.sent 의 첫 후보)의 목록. sent 는 검사기가 보낸 받은 줄이다.
+    내보낸 줄은 2판의 줄이고(read_v2), dir 은 out, seq 는 받은 줄의 seq 에 1, 2, … 를 더한 수, t 는 받은 줄의 t 와 같으며,
+    args 는 2판의 로그처럼 사건의 선언에 맞는다(Reader.sent). 아니면 Broken."""
+    if not isinstance(records, list):
+        raise Broken(part("test-mismatch", "proto-records"))
+    got = []
+    for k, r in enumerate(records, 1):
+        try:
+            if not isinstance(r, dict):
+                raise Broken(part("test-mismatch", "proto-object"))
+            if "v" not in r:
+                raise Broken(part("log-syntax", "missing", key="v"))
+            read_v2(r, k, None)
+            if r["dir"] != "out":
+                raise Broken(part("test-mismatch", "proto-dir"))
+            if r["seq"] != sent["seq"] + k:
+                raise Broken(part("test-mismatch", "proto-seq", want=sent["seq"] + k, got=r["seq"]))
+            if r["t"] != sent["t"]:
+                raise Broken(part("test-mismatch", "proto-t", want=sent["t"], got=r["t"]))
+            got.append(reader.sent(r, k)[0])
+        except GoetheError as e:        # read_v2 와 Reader.sent 의 log-syntax: 그 까닭의 글을 쓴다
+            raise Broken(part("test-mismatch", "proto-record", k=k, reason=e.diagnostics[0].params["reason"]))
+        except Broken as e:
+            raise Broken(part("test-mismatch", "proto-record", k=k, reason=e.args[0]))
+    return got
+
+
+class Channel:
+    """어댑터 프로그램 하나와 주고받는 통로. 요청을 쓰고 답의 줄을 읽기만 한다(시간 제한은 부르는 쪽이 진다)."""
+
+    def __init__(self, path):
+        self.path = os.path.abspath(path)
+        self.work = tempfile.mkdtemp(prefix="goethe-adapter-")
+        try:
+            self.p = subprocess.Popen([self.path], cwd=self.work, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        except BaseException:
+            shutil.rmtree(self.work, True)
+            raise
+
+    def send(self, *msgs):
+        """요청들을 한꺼번에 쓴다. 프로세스가 이미 끝났으면 받을 때 답이 없는 것으로 드러난다."""
+        data = "".join(json.dumps(m, ensure_ascii=False, separators=(",", ":")) + "\n" for m in msgs)
+        try:
+            self.p.stdin.write(data.encode("utf-8"))
+            self.p.stdin.flush()
+        except OSError:
+            pass
+
+    def line(self):
+        """답의 줄 하나(바이트). 표준 출력이 닫혔으면 None."""
+        try:
+            raw = self.p.stdout.readline()
+        except (OSError, ValueError):
+            return None
+        return raw or None
+
+    def end(self, wait):
+        """표준 입력을 닫고 wait 초까지 끝나기를 기다린다. 종료 코드(끝나지 않았으면 None)."""
+        try:
+            self.p.stdin.close()
+        except OSError:
+            pass
+        try:
+            return self.p.wait(timeout=wait)
+        except subprocess.TimeoutExpired:
+            return None
+
+    def close(self):
+        if self.p.poll() is None:
+            self.p.kill()
+        self.p.wait()
+        for f in (self.p.stdin, self.p.stdout):
+            try:
+                f.close()
+            except OSError:
+                pass
+        shutil.rmtree(self.work, True)
+
+
+class Session:
+    """어댑터와 걸음마다 주고받는다: reset, handle(받은 사건 하나와 그 뒤의 observe), seq 의 이음."""
+
+    def __init__(self, channel, model, deadline=None):
+        self.ch, self.model, self.deadline = channel, model, deadline
+        self.reader = Reader(model, rel(channel.path))
+        self.seq = 0
+
+    def reply(self, op):
+        raw = self.ch.line()
+        if raw is None:
+            code = None
+            try:
+                code = self.ch.p.wait(timeout=max((self.deadline or time.monotonic() + 5) - time.monotonic(), 0.001))
+            except subprocess.TimeoutExpired:
+                pass
+            raise HostDied(code)
+        return parse_reply(raw, op)
+
+    def reset(self, world):
+        self.ch.send({"v": 2, "op": "reset", "world": world})
+        self.reply("reset")
+        self.seq = 0
+
+    def handle(self, step, observe=True):
+        """받은 사건 하나를 넣는다. (진술의 사건 꼴로 본 내보낸 사건들, 관찰(observe 가 거짓이면 None), 받은 줄, 답의 줄들)."""
+        sent = in_record(self.model, step, self.seq)
+        msgs = [{"v": 2, "op": "handle", "record": sent}]
+        if observe:     # observe 는 handle 의 답을 기다리지 않고 함께 보낸다(요청은 받은 차례대로 답한다)
+            msgs.append({"v": 2, "op": "observe"})
+        self.ch.send(*msgs)
+        records = self.reply("handle")["records"]
+        got = out_records(self.reader, records, sent)
+        self.seq = sent["seq"] + len(records) + 1
+        obs = None
+        if observe:
+            obs = self.reply("observe")["state"]
+            if not isinstance(obs, dict):
+                raise Broken(part("test-mismatch", "proto-state"))
+        return got, obs, sent, records
+
+
+class AdapterProcess:
+    """어댑터를 띄운 프로세스 하나. impl.ImplProcess 와 같은 접점으로 구현 대조의 내부 묶음을 받는다. 주고받는 일은 일꾼
+    스레드가 하고, 검사기는 앞 묶음을 견주는 동안 다음 묶음을 보내 둘 수 있다(impl.Runner.post)."""
+
+    def __init__(self, path, deadline, model, seconds):
+        self.deadline, self.model, self.seconds = deadline, model, seconds
+        at = {"file": rel(path), "role": "impl"}
+        try:
+            self.ch = Channel(path)
+        except OSError as e:     # 실행 권한이 없음, #! 의 해석기가 없음 따위
+            raise GoetheError("impl-load", at, path=rel(path),
+                              detail=part("impl-load", "exec", error=f"{type(e).__name__}: {e.strerror or e}"))
+        except Exception as e:   # noqa: BLE001 — 프로세스를 띄우지 못하는 곳(브라우저의 Pyodide 따위)
+            raise GoetheError("impl-process", detail=f"{type(e).__name__}: {e}")
+        self.session = Session(self.ch, model, deadline)
+        self.world = None
+        self.jobs, self.replies = queue.Queue(), queue.Queue()
+        threading.Thread(target=self._work, daemon=True).start()
+
+    def _work(self):
+        while True:
+            msg = self.jobs.get()
+            if msg is None:
+                return
+            try:
+                reply = self._serve(msg)
+            except HostDied as e:
+                reply = e
+            except BaseException as e:  # noqa: BLE001 — 검사기의 결함은 부르는 쪽에서 다시 낸다
+                reply = e
+            self.replies.put(reply)
+            if isinstance(reply, BaseException):
+                return
+
+    def _serve(self, msg):
+        s = self.session
+        if "world" in msg:
+            self.world = world_of(self.model.vocab, msg["world"])
+            try:
+                s.reset(self.world)
+            except Broken as e:
+                return {"ok": False, "protocol": e.args[0]}
+            return {"ok": True}
+        results, fail = [], None
+        if "cases" in msg:
+            for i, case in enumerate(msg["cases"]):
+                trace, last = case[0], case[1:]
+                step = 0
+                try:
+                    s.reset(self.world)
+                    for step, x in enumerate(trace):
+                        s.handle(x, observe=False)
+                    step = len(trace)
+                    got, obs, _, _ = s.handle(last)
+                    results.append([got, obs, 0])
+                except Broken as e:
+                    fail = {"at": [i, step], "protocol": e.args[0]}
+                    break
+        else:
+            for i, walk in enumerate(msg["walks"]):
+                out, step = [], 0
+                try:
+                    s.reset(self.world)
+                    for step, x in enumerate(walk):
+                        got, obs, _, _ = s.handle(x)
+                        out.append([got, obs, 0])
+                    results.append(out)
+                except Broken as e:
+                    results.append(out)
+                    fail = {"at": [i, step], "protocol": e.args[0]}
+                    break
+        # 어댑터가 찍는 글은 표준 오류로 그대로 나가므로 모으지 않는다
+        return {"results": results, "out": "", "fail": fail}
+
+    def request(self, msg=None):
+        if msg is not None:
+            self.post(msg)
+        return self.receive()
+
+    def post(self, msg):
+        self.jobs.put(msg)
+
+    def receive(self):
+        try:
+            reply = self.replies.get(timeout=max(self.deadline - time.monotonic(), 0.001))
+        except queue.Empty:
+            self.close()
+            raise GoetheError("impl-timeout", seconds=self.seconds)
+        if isinstance(reply, BaseException):
+            if not isinstance(reply, HostDied):
+                self.close()
+            raise reply
+        if reply.get("fail"):   # 프로토콜을 어긴 어댑터의 다음 답은 믿을 수 없다. 이 프로세스에는 더 보내지 않는다
+            self.jobs.put(None)
+        return reply
+
+    def close(self):
+        self.jobs.put(None)
+        self.ch.close()
+
+
+def start(path, wd, deadline, model, seconds):
+    """어댑터를 띄우고 첫 reset 을 주고받은 프로세스와 불러올 때 찍은 글(늘 빈 글). 띄우지 못하거나, reset 의 답 전에
+    끝나거나, 그 답이 프로토콜을 어기면 GoetheError(impl-load)."""
+    at = {"file": rel(path), "role": "impl"}
+    host = AdapterProcess(path, deadline, model, seconds)
+    try:
+        reply = host.request({"world": wd})
+    except HostDied as e:
+        host.close()
+        raise GoetheError("impl-load", at, path=rel(path), detail=part("test-mismatch", "exited", status=e.code))
+    except GoetheError:
+        host.close()
+        raise
+    if not reply["ok"]:
+        host.close()
+        raise GoetheError("impl-load", at, path=rel(path),
+                          detail=part("test-mismatch", "protocol", detail=reply["protocol"]))
+    return host, ""
