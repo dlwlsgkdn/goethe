@@ -1818,14 +1818,15 @@ def find_vocab(feature_path, name, only=False):
             try:
                 with open(p, "rb") as fh:
                     first = fh.readline().decode("utf-8", "replace").split()
-            except OSError:     # 열지 못한 파일은 어휘인지 모른다. 어휘를 찾지 못했을 때만 그 파일을 알린다(C-48)
+            except OSError:     # 열지 못한 파일은 어휘인지 모른다. 그 파일을 알리고 고르지 않는다(C-48)
                 closed.append(p)
                 continue
             if first[:2] == ["vocabulary", name]:
                 found.append(fn)
                 if not only:
                     break
-    if not found and closed:
+    # 찾은 어휘가 있어도 열지 못한 파일이 같은 이름의 어휘일 수 있으므로 말없이 고르지 않는다(결정 162. C-48 의 독립 검토)
+    if closed:
         raise unreadable(closed[0], "vocabulary")
     if not found:
         raise GoetheError("vocabulary-not-found", {"line": 1}, name=name)

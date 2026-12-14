@@ -73,10 +73,13 @@ def line_of(argv):
 
 
 def frameless(res):
-    """internal-error 의 결과에서 예외가 난 함수의 이름을 … 로 바꾼 것."""
-    f = res["errors"][0]["params"]["function"]
+    """internal-error 의 결과에서 예외가 난 함수의 이름과 예외의 글을 … 로 바꾼 것. 둘 다 스택의 깊이에 따라 다르다
+    (Python 3.9 의 RecursionError 는 글 끝에 ' while calling a Python object' 가 붙기도 한다. C-48 의 독립 검토)."""
+    params = res["errors"][0]["params"]
+    f, detail = params["function"], json.dumps(params["detail"], ensure_ascii=False)
     text = json.dumps(res, ensure_ascii=False)
-    return json.loads(text.replace(f", {f})", ", …)").replace(f'"function": "{f}"', '"function": "…"'))
+    text = text.replace(f", {f})", ", …)").replace(f'"function": "{f}"', '"function": "…"')
+    return json.loads(text.replace(f'"detail": {detail}', '"detail": "…"'))
 
 
 def bad_input_cases():
@@ -229,7 +232,7 @@ class RunTest(unittest.TestCase):
             self.assertEqual([f["id"] for f in e["repairs"]["forbidden"]], ["weaken-invariant", "edit-human-files"])
             self.assertEqual(goethe.render(res), "")
             code, out, _ = conformance.run_goethe(d, line_of(argv + ["--json"]))
-            # 멈춘 함수는 스택의 깊이에 따라 다르다(이 프로세스는 unittest 의 틀 위에서 돈다). 그 이름만 빼고 같다
+            # 멈춘 함수와 예외의 글은 스택의 깊이에 따라 다르다(이 프로세스는 unittest 의 틀 위에서 돈다). 그 둘만 빼고 같다
             self.assertEqual((code, frameless(json.loads(out))), (3, frameless(res)))
             code, out, err = conformance.run_goethe(d, line_of(argv))
             self.assertEqual((code, out), (1, ""))

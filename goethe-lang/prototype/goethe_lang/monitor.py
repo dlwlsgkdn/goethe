@@ -477,7 +477,8 @@ def print_monitor(res):
     if res["undecided"]:
         print(f"  {res['undecided']['label']}  {res['undecided']['message']}")
     if res["findings"]:
-        print("\n결과: 위반이 관측되었습니다.")
+        if not res["errors"]:   # 장부에 쓰지 못했으면(ledger-write) 통과 쪽처럼 결과 줄을 찍지 않는다(C-48 의 독립 검토)
+            print("\n결과: 위반이 관측되었습니다.")
         return
     if res["no_evidence"]:
         print(f"  {res['no_evidence']['message']}")

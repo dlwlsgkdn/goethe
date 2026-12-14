@@ -36,7 +36,7 @@
         ],
         "forbidden": []
       },
-      "ask_human": "never"
+      "ask_human": "conditional"
     }
   ],
   "errors": [
@@ -67,7 +67,7 @@
         ],
         "forbidden": []
       },
-      "ask_human": "never"
+      "ask_human": "conditional"
     }
   ],
   "warnings": []

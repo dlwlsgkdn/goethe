@@ -466,9 +466,13 @@ def run_audit(args):
         return failed(res, e)
     shash = hashes(feat, vocab, world)
     # 승인은 장부를 다시 만들기 전에 판정한다. 기록이 깨졌으면 감사는 여기서 오류로 멈춘다.
-    ahash = approval_hash(feat, vocab, approval_world(args.feature, world.path))
     approved, record = feat.approval.startswith("approved"), None
     try:
+        # 승인이 묶이는 범위(기본 small.world)를 열지 못하면 그 범위 파일의 오류다(C-48 의 독립 검토. 예전에는 Traceback)
+        try:
+            ahash = approval_hash(feat, vocab, approval_world(args.feature, world.path))
+        except GoetheError as e:
+            raise e.locate(role="world")
         if approved:
             record = approval_load(args.feature)
         entry = ledger_load(args.feature, feat.name).get(feat.name, {})   # 기능 항목의 꼴은 읽을 때 본다(C-46)

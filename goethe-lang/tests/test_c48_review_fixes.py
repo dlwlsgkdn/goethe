@@ -25,6 +25,7 @@ import shutil
 import stat
 import subprocess
 import sys
+import tempfile
 import unittest
 from unittest import mock
 
@@ -33,7 +34,7 @@ from tests.test_c42_review_fixes import ORDER, Copy, cli, codes, errors
 from tests.test_c46_review_fixes import COMMANDS, FORMS, Folder, ledger_of
 from tests.test_c47_review_fixes import leftovers, raw, read, reason
 
-from goethe_lang import evidence, ledger, monitor, registry, syntax  # noqa: E402
+from goethe_lang import evidence, explore, ledger, monitor, registry, syntax  # noqa: E402
 from goethe_lang.model import Model  # noqa: E402
 
 LEDGER = conformance.LEDGER
@@ -95,11 +96,21 @@ def unprivileged():
     if not sp:
         return None
     pre = [sp, "--bounding-set=-dac_override,-dac_read_search"]
+    # 앞말이 돌기만 하는지가 아니라 권한 000 의 파일을 정말 읽지 못하는지 본다. root 의 상속 능력에 dac_override 가
+    # 있으면 bounding set 을 줄여도 권한을 넘으므로, 그때는 재현 시험을 건너뛴다(C-48 의 독립 검토)
+    fd, probe = tempfile.mkstemp(prefix="goethe-c48-")
     try:
-        ok = subprocess.run(pre + ["true"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
+        os.write(fd, b"x")
+        os.close(fd)
+        os.chmod(probe, 0)
+        ok = subprocess.run(pre + [sys.executable, "-c", "import sys; open(sys.argv[1]).read()", probe],
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
     except (OSError, subprocess.SubprocessError):
         return None
-    return pre if ok.returncode == 0 else None
+    finally:
+        os.chmod(probe, 0o600)
+        os.remove(probe)
+    return pre if ok.returncode != 0 else None
 
 
 PRE = unprivileged()
@@ -216,10 +227,22 @@ class SaturatedVerdictTest(unittest.TestCase):
         self.assertIn("  오류  [I1] 불변식이 깨집니다\n", text)
 
     def test_the_model_is_left_as_it_was(self):
-        """실제 횟수는 상한 없는 사본으로 센다. 같은 검사를 두 번 돌려도 같고, 상한은 3 그대로다."""
+        """실제 횟수는 상한 없는 사본으로 센다. 다시 걸은 뒤에도 검사가 쓰는 모델의 상한과 memo 는 그대로이고(사본 대신
+        그 모델을 고치면 이 시험이 깨진다. C-48 의 독립 검토), 같은 검사를 두 번 돌려도 같다."""
+        seen, real = [], explore.saturated_reads
+
+        def spy(model, *a):
+            memo = model.memo
+            out = real(model, *a)
+            seen.append((bool(out), model.CAP, "CAP" in vars(model), model.memo is memo))
+            return out
+
         c = gate(self, SUM_I1)
-        first, second = check_gate(c), check_gate(c)
-        self.assertEqual(first["diagnostics"], second["diagnostics"])
+        with mock.patch.object(explore, "saturated_reads", spy):
+            first = check_gate(c)
+        self.assertIn(True, [s[0] for s in seen], seen)       # 다시 걸어 알렸다
+        self.assertEqual({s[1:] for s in seen}, {(3, False, True)})
+        self.assertEqual(first["diagnostics"], check_gate(c)["diagnostics"])
         self.assertEqual(Model.CAP, 3)
 
     def test_the_repairs_say_keep_the_sentence(self):
@@ -295,6 +318,31 @@ class TermsWarningTest(unittest.TestCase):
         self.assertIn("주의: pass_turnstile.goethe:24: " + TERMS.format("Opened, Returned, Coin", "equals") + "\n", out)
 
 
+class GuideRowsTest(unittest.TestCase):
+    """C-48 의 독립 검토: 새 코드와 넓힌 주의의 할 일(guide-ai.md 8절, JSON 의 repairs 와 ask_human)."""
+
+    def test_count_over_cap_is_reported_not_weakened(self):
+        """넓힌 count-over-cap 은 참인 문장에도 붙으므로 할 일이 "줄을 고친다"가 아니라 포화의 행이다."""
+        g = registry.lookup("count-over-cap").guide
+        self.assertIs(g, registry.lookup("saturated").guide)
+        self.assertIn("weaken-invariant", g.forbidden)
+        self.assertIn("상한 너머의 횟수가 뜻을 가르는 문장이면 지우거나 약하게 고치지 말고 사람에게 알린다.", g.allowed)
+        [d] = terms(check_gate(gate(self, SUM_I1)))
+        self.assertIn("weaken-invariant", [f["id"] for f in d["repairs"]["forbidden"]])
+        self.assertEqual(d["ask_human"], "conditional")
+
+    def test_an_unreadable_file_asks_when_written(self):
+        """not-found 의 할 일이 "사람에게 알린다"를 적으므로 묻기는 conditional 이다(다른 행과 같은 꼴)."""
+        g = registry.lookup("file-unreadable").guide
+        self.assertEqual(g.ask, "conditional")
+        self.assertIn("읽을 권한이 없는 파일이면 권한을 바꾸지 말고 사람에게 알린다.", g.allowed)
+
+    def test_a_ledger_not_written(self):
+        g = registry.lookup("ledger-write").guide
+        self.assertIn("장부가 깨졌거나 장부에 쓰지 못했으면 사람에게 알린다. 장부는 도구가 쓰므로 손으로 고치지 않고, "
+                      "쓸 권한도 바꾸지 않는다.", g.allowed)
+
+
 class SaturationDocsTest(unittest.TestCase):
     """오류 1의 (3): 포화 너머는 확인하지 않는 것이 아니라 멈춘 수로 평가하고, 그래서 횟수끼리 더하거나 견주는 문장은
     거짓 위반이 날 수 있다. 고치기 전의 글은 '3까지만 확인된 것'이라 적어 확인하지 않는 것으로 읽혔다."""
@@ -306,7 +354,7 @@ class SaturationDocsTest(unittest.TestCase):
 
     def test_the_ai_guide(self):
         text = read(os.path.join(DOCS, "guide-ai.md"))
-        self.assertIn("| `saturated` | 탐색이 사건의 횟수를 상한에서 멈춰 셌다. 상한 너머는 확인하지 않는 것이 아니라 멈춘 수로 "
+        self.assertIn("| `count-over-cap`, `saturated` | 탐색이 사건의 횟수를 상한에서 멈춰 셌다. 상한 너머는 확인하지 않는 것이 아니라 멈춘 수로 "
                       "평가한다. 그래서 횟수끼리 더하거나 견주는 문장은 거짓 위반이 날 수 있다. |", text)
         self.assertIn("  포화      <사건>   횟수를 3에서 멈춰 셈(넘은 뒤도 3으로 평가). 그 횟수를 쓰는 문장: <번호>", text)
         self.assertNotIn("횟수를 3까지만 셈", text)
@@ -372,6 +420,46 @@ class ApprovalFileTest(unittest.TestCase):
         self.assertTrue(only_error(self, out, err).endswith("파일을 열어 읽을 수 없습니다"))
 
 
+class ApprovalWorldTest(unittest.TestCase):
+    """오류 5의 남은 자리(C-48 의 독립 검토): audit 이 다른 --world 를 받아도 승인은 기능 옆의 small.world 에 묶이므로
+    그 파일을 읽는다. 그 파일을 읽을 수 없거나 폴더이면 초안은 GoetheError 의 Traceback(--json 은 internal-error), 그 전에는
+    PermissionError, IsADirectoryError 의 Traceback 이었다. 이제 그 범위 파일의 file-unreadable 한 줄, 종료 코드 2 다."""
+
+    def folder(self):
+        w = Folder("old")
+        self.addCleanup(w.remove)
+        shutil.copy(w.path("small.world"), w.path("other.world"))
+        return w
+
+    def one(self, res):
+        self.assertEqual((res["exit"], codes(res)), (2, ["file-unreadable"]), res["diagnostics"])
+        d = errors(res)[0]
+        self.assertEqual((d["location"]["role"], os.path.basename(d["location"]["file"])), ("world", "small.world"))
+        return d
+
+    def audit(self, w):
+        return cli.run(["audit", w.path("place_order.goethe"), "--world", w.path("other.world")])
+
+    def test_unreadable(self):
+        w = self.folder()
+        with mock.patch.object(syntax, "open", refusing({"small.world"}), create=True):
+            self.one(self.audit(w))
+
+    def test_a_folder(self):
+        w = self.folder()
+        os.remove(w.path("small.world"))
+        os.mkdir(w.path("small.world"))
+        self.one(self.audit(w))
+
+    @NEED_PRE
+    def test_the_review_repro(self):
+        w = self.folder()
+        closed(self, w.path("small.world"), 0)
+        code, out, err = human(w.dir, "audit", "place_order.goethe", "--world", "other.world")
+        self.assertEqual(code, 2, out)
+        self.assertEqual(only_error(self, out, err), "오류: " + UNREADABLE_INPUT.format("small.world"))
+
+
 class ImplUnreadableTest(unittest.TestCase):
     """오류 3: 감사 때 tested_impl 의 구현 파일을 읽을 수 없다. 고치기 전에는 PermissionError 의 Traceback 이었다. 이제
     찾을 수 없는 구현(missing)과 같은 갈래로 tested 를 무효로 처리하는 주의이고, 판정은 그 tested 가 없는 것과 같다."""
@@ -428,6 +516,25 @@ class LedgerWriteTest(unittest.TestCase):
                                     d["message"])
                     self.assertEqual(raw(w.path(LEDGER)), before)
                     self.assertEqual(leftovers(w.dir), [])
+
+    def test_monitor_with_findings(self):
+        """monitor 가 위반을 본 로그에서도 장부에 쓰지 못했으면 판정 줄(결과: …)이 없다. 통과 쪽과 check 와 같은 꼴이다
+        (C-48 의 독립 검토. 고치기 전의 초안은 '결과: 위반이 관측되었습니다.' 뒤에 오류 줄을 찍었다)."""
+        w = Folder("old")
+        self.addCleanup(w.remove)
+        w.put(ledger_of("old"))
+        shutil.copy(os.path.join(conformance.PROTOTYPE, "log_late.jsonl"), w.dir)
+        with mock.patch.object(ledger.os, "access", return_value=False), \
+                mock.patch.object(ledger, "open", refusing({LEDGER}, writing=True), create=True):
+            res = cli.run(["monitor", w.path("place_order.goethe"), w.path("log_late.jsonl")])
+        self.assertEqual((res["exit"], codes(res)), (2, ["deadline-missed", "assumption-broken", "ledger-write"]),
+                         res["diagnostics"])
+        self.assertTrue(res["findings"])
+        text = cli.render(res)
+        self.assertIn("  발견  ", text)
+        self.assertNotIn("결과:", text)
+        self.assertTrue(text.rstrip("\n").endswith(NOT_WRITTEN.format(w.path(LEDGER)).split(LEDGER, 1)[1]), text)
+        self.assertEqual([ln for ln in text.splitlines() if ln.startswith("오류:")], text.rstrip("\n").splitlines()[-1:])
 
     @NEED_PRE
     def test_the_evaluation_repro(self):
@@ -489,12 +596,30 @@ class UnreadableInputTest(unittest.TestCase):
         self.one(w.run("check"), "vocabulary-not-found")
 
     def test_an_unreadable_file_beside_the_vocabulary(self):
-        """어휘를 찾을 때 열지 못한 다른 .goethe 파일은 어휘를 찾으면 건너뛴다(그 파일이 어휘인지 모르지만 찾은 어휘가 있음)."""
+        """어휘를 찾을 때 열지 못한 다른 .goethe 파일은 같은 이름의 어휘일 수 있으므로, 어휘를 찾았어도 그 파일의
+        file-unreadable 이다(결정 162 의 "말없이 고르지 않는다". C-48 의 독립 검토). 고치기 전의 초안은 건너뛰어 통과하고
+        증거를 기록했으며, 그 전에는 Traceback 이었다."""
+        for name in ("a_note.goethe", "zz.goethe"):     # 이름 차례로 어휘의 앞과 뒤
+            with self.subTest(file=name):
+                w = Folder("old")
+                self.addCleanup(w.remove)
+                shutil.copy(w.path("commerce.goethe"), w.path(name))
+                with mock.patch.object(syntax, "open", refusing({name}), create=True):
+                    d = self.one(w.run("check"), "file-unreadable")
+                self.assertEqual((d["location"]["role"], os.path.basename(d["location"]["file"])), ("vocabulary", name))
+                self.assertFalse(os.path.exists(w.path(LEDGER)))
+
+    @NEED_PRE
+    def test_an_unreadable_twin_vocabulary(self):
+        """리뷰의 재현: 어휘와 같은 글의 둘째 파일을 권한 000 으로. 한 줄 오류, 종료 코드 2, 장부 없음."""
         w = Folder("old")
         self.addCleanup(w.remove)
-        shutil.copy(w.path("commerce.goethe"), w.path("a_note.goethe"))
-        with mock.patch.object(syntax, "open", refusing({"a_note.goethe"}), create=True):
-            self.assertEqual(w.run("check")["exit"], 0)
+        shutil.copy(w.path("commerce.goethe"), w.path("zz.goethe"))
+        closed(self, w.path("zz.goethe"), 0)
+        code, out, err = human(w.dir, "check", "place_order.goethe")
+        self.assertEqual(code, 2, out)
+        self.assertEqual(only_error(self, out, err), "오류: " + UNREADABLE_INPUT.format("zz.goethe"))
+        self.assertFalse(os.path.exists(w.path(LEDGER)))
 
     def test_a_registered_code(self):
         e = registry.lookup("file-unreadable")
