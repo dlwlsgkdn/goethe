@@ -330,7 +330,8 @@ class Client(Base):
                      "runpy.run_path(sys.argv[0], run_name='__main__')\n")
         progs = {"test": [os.path.join(conformance.PROTOTYPE, "goethe.py"), "test", "cart_quantity.goethe", "--impl"],
                  "kit": [os.path.join(GOETHE_LANG, "tools", "adapter_kit.py"), "cart_quantity.goethe"]}
-        cases = [("test", [signal.SIGINT], ""), ("test", [signal.SIGTERM], ""), ("kit", [signal.SIGINT], ""),
+        cases = [("test", [signal.SIGINT], ""), ("test", [signal.SIGTERM], ""), ("test", [signal.SIGHUP], ""),
+                 ("kit", [signal.SIGINT], ""), ("kit", [signal.SIGTERM], ""),
                  ("test", [signal.SIGINT, signal.SIGINT], "linger")]
         for k, (name, sigs, bug) in enumerate(cases):
             sig = sigs[0]
@@ -362,8 +363,8 @@ class Client(Base):
                 finally:
                     p.kill()
                 self.assertNotEqual(p.returncode, 0, err)
-                if sig == signal.SIGTERM:
-                    self.assertEqual(p.returncode, -signal.SIGTERM, err)
+                if sig != signal.SIGINT:     # 같은 신호로 끝난다
+                    self.assertEqual(p.returncode, -sig, err)
                 self.assertTrue(gone(mark), err)
                 self.assertEqual([f for f in os.listdir(tmp) if f.startswith("goethe-adapter-")], [], err)
 
@@ -558,7 +559,23 @@ class Lines(unittest.TestCase):
         with self.assertRaises(adapter.GoetheError) as cm:
             host.request({"walks": [[["Add", "c1", {"amount": 1}], ["Remove", "c1", {"amount": 1}]]]})
         self.assertEqual(cm.exception.diagnostics[0].code, "impl-timeout")
+        host.close()        # 검사기가 정리하며 다시 닫아도(impl.Runner.close) 기다리지 않는다
         self.assertEqual(waits, [])
+
+    def test_an_interrupted_start_leaves_no_adapter(self):
+        """첫 reset 을 기다리다 중단(KeyboardInterrupt)되어도 start 가 어댑터를 치운다(검사기를 부른 프로그램이 그 중단을
+        잡고 계속 돌아도 어댑터가 남지 않음)."""
+        before = set(adapter.LIVE)
+        real = adapter.AdapterProcess.request
+
+        def interrupted(host, msg=None):
+            raise KeyboardInterrupt
+        adapter.AdapterProcess.request = interrupted
+        self.addCleanup(setattr, adapter.AdapterProcess, "request", real)
+        with self.assertRaises(KeyboardInterrupt):
+            adapter.start(ADAPTER, {"entities": {"Cart": {"c1": {"quantity": 0}}}}, time.monotonic() + 60,
+                          self.model, 60)
+        self.assertEqual(set(adapter.LIVE), before)
 
     def test_stopping_mid_batch_still_closes_the_input(self):
         """검사기가 앞서 보낸 묶음을 어댑터가 돌던 중에 그 프로세스를 그만 쓰면(불일치를 보았을 때 따위), 일꾼은 걸음 하나를
@@ -656,6 +673,19 @@ class Kit(unittest.TestCase):
                            env=dict(os.environ, C18_BUG="", PYTHONUTF8="1", PYTHONDONTWRITEBYTECODE="1"))
         text = p.stdout.decode("utf-8")
         self.assertEqual((p.returncode, re.findall(r"^\[\d/6\] (통과|실패|건너뜀)", text, re.M)), (0, ["통과"] * 6), text)
+
+    def test_an_interrupted_kit_leaves_no_adapter(self):
+        """항목을 보다 중단(KeyboardInterrupt)되어도 키트가 어댑터를 치운다."""
+        before = set(adapter.LIVE)
+        real = adapter_kit.state_form
+
+        def interrupted(model, state):
+            raise KeyboardInterrupt
+        adapter_kit.state_form = interrupted
+        self.addCleanup(setattr, adapter_kit, "state_form", real)
+        with self.assertRaises(KeyboardInterrupt):
+            self.kit()
+        self.assertEqual(set(adapter.LIVE), before)
 
     def test_a_silent_adapter_stops_at_the_time_limit(self):
         code, marks, text = self.kit("hang", wait=1)
