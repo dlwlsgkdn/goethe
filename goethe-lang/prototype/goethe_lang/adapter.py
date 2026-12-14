@@ -27,6 +27,7 @@ import json
 import os
 import queue
 import re
+import select
 import shutil
 import signal
 import subprocess
@@ -44,35 +45,46 @@ OPS = {"reset": (), "handle": ("records",), "observe": ("state",)}   # 답이 v,
 SHOWN = 120              # 프로토콜을 어긴 답의 줄을 글에 적는 길이
 GRACE = 1                # 초. 대조를 마치고 표준 입력을 닫은 뒤 어댑터가 끝나기를 기다리는 시간
 GROUPS = hasattr(os, "killpg")   # 어댑터를 새 프로세스 그룹으로 띄워 그 자식들까지 함께 끝낸다(POSIX)
+WATCH = 0.05             # 초. 답을 기다리며 어댑터가 끝났는지 보는 틈(POSIX. 표준 출력을 select 로 읽음)
 SURROGATE = re.compile(r"\\u[dD][89a-fA-F]")   # JSON 글의 서로게이트 탈출(짝이 없으면 UTF-8 로 적을 수 없음)
 LIVE = set()             # 아직 치우지 않은 통로들. 검사기가 정리 없이 끝날 때 그 어댑터들을 끝낸다(end_live)
 GUARD = {"exit": False, "signals": False}
+SPAWN = {"busy": 0, "held": []}     # 어댑터를 띄우는 중인가, 그동안 받아 미룬 신호
 
 
 def end_live():
-    """아직 치우지 않은 어댑터들을 그 자식들과 함께 끝낸다. 어댑터는 새 세션이라 검사기의 프로세스 그룹에 온 신호
-    (터미널의 Ctrl-C, timeout 따위)를 받지 못한다. 그래서 검사기가 잡히지 않은 예외(KeyboardInterrupt 따위)로 끝날 때
-    (atexit)와 SIGTERM, SIGHUP 을 받았을 때 여기서 끝낸다."""
+    """아직 치우지 않은 어댑터들을 그 자식들과 함께 끝내고 그 작업 폴더를 지운다. 어댑터는 새 세션이라 검사기의 프로세스
+    그룹에 온 신호(터미널의 Ctrl-C, timeout 따위)를 받지 못한다. 그래서 검사기가 잡히지 않은 예외(KeyboardInterrupt
+    따위)로 끝날 때(atexit)와 SIGTERM, SIGHUP 을 받았을 때 여기서 끝낸다."""
     for ch in list(LIVE):
         ch.kill()
+        LIVE.discard(ch)
+        shutil.rmtree(ch.work, True)
 
 
 def on_signal(signum, frame):
-    """검사기를 끝내는 신호. 어댑터들을 끝내고, 기본 처리로 돌려 같은 신호로 끝난다(종료 상태는 그대로)."""
+    """검사기를 끝내는 신호. 어댑터들을 끝내고, 기본 처리로 돌려 같은 신호로 끝난다(종료 상태는 그대로). 어댑터를
+    띄우는 중이면(프로세스를 만들고 LIVE 에 넣기 전) 띄운 뒤로 미룬다. 그래야 그 어댑터도 끝낸다."""
+    if SPAWN["busy"]:
+        SPAWN["held"].append(signum)
+        return
     end_live()
     signal.signal(signum, signal.SIG_DFL)
     os.kill(os.getpid(), signum)
+    os._exit(128 + signum)      # 그 신호로 끝나지 않았으면(받지 않는 곳) 그 신호의 종료 코드로 끝낸다
 
 
 def guard():
     """처음 어댑터를 띄울 때 end_live 를 건다. 신호의 처리기는 주 스레드에서, 기본 처리인 신호에만 둔다(이 모듈을 부른
-    프로그램이 둔 처리기는 건드리지 않는다)."""
+    프로그램이 둔 처리기는 건드리지 않는다). PID 이름 공간의 첫 프로세스(PID 1. 컨테이너 따위)에는 두지 않는다. 그
+    프로세스에는 기본 처리의 신호가 닿지 않아 예전처럼 대조를 마치고, 그 프로세스가 끝나면 커널이 이름 공간의
+    프로세스를 모두 끝낸다."""
     if not GROUPS:
         return
     if not GUARD["exit"]:
         GUARD["exit"] = True
         atexit.register(end_live)
-    if not GUARD["signals"] and threading.current_thread() is threading.main_thread():
+    if not GUARD["signals"] and threading.current_thread() is threading.main_thread() and os.getpid() != 1:
         GUARD["signals"] = True
         for name in ("SIGTERM", "SIGHUP"):
             sig = getattr(signal, name, None)
@@ -194,43 +206,86 @@ class Channel:
     """어댑터 프로그램 하나와 주고받는 통로. 요청을 쓰고 답의 줄을 읽기만 한다(시간 제한은 부르는 쪽이 진다).
     어댑터는 새 프로세스 그룹으로 띄운다. 그래서 exec 하지 않는 껍데기(sh, npx 따위) 아래의 프로그램까지 close 가 함께
     끝내고, 그 프로그램이 쥔 표준 출력 때문에 검사기가 기다리지 않는다. 그룹을 떠난 자손(setsid 따위)은 끝내지 못하지만,
-    그 자손이 표준 출력을 쥐고 있어도 close 는 기다리지 않는다(읽던 스레드에 표준 출력을 맡김)."""
+    그 자손이 표준 입출력을 쥐고 있어도 close 는 기다리지 않는다(읽거나 쓰던 스레드에 그 통로를 맡김)."""
 
     def __init__(self, path):
         self.path = os.path.abspath(path)
-        self.work = tempfile.mkdtemp(prefix="goethe-adapter-")
-        try:
-            self.p = subprocess.Popen([self.path], cwd=self.work, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                      start_new_session=GROUPS)
-        except BaseException:
-            shutil.rmtree(self.work, True)
-            raise
         self.lock = threading.Lock()
-        self.reading = self.shut = self.cleared = False
-        LIVE.add(self)
+        self.reading = self.writing = self.shut = self.cleared = False
+        self.buf = bytearray()      # 표준 출력에서 읽고 아직 줄로 내주지 않은 것
         guard()
+        SPAWN["busy"] += 1      # 띄우는 동안 온 SIGTERM, SIGHUP 은 LIVE 에 넣은 뒤에 처리한다(on_signal)
+        try:
+            self.work = tempfile.mkdtemp(prefix="goethe-adapter-")
+            try:
+                self.p = subprocess.Popen([self.path], cwd=self.work, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                          start_new_session=GROUPS)
+            except BaseException:
+                shutil.rmtree(self.work, True)
+                raise
+            LIVE.add(self)
+        finally:
+            SPAWN["busy"] -= 1
+            if not SPAWN["busy"] and SPAWN["held"]:     # 미룬 신호를 다시 보낸다(주 스레드의 on_signal 이 받음)
+                held = SPAWN["held"][0]
+                del SPAWN["held"][:]
+                os.kill(os.getpid(), held)
 
     def send(self, *msgs):
-        """요청들을 한꺼번에 쓴다. 프로세스가 이미 끝났으면 받을 때 답이 없는 것으로 드러난다."""
+        """요청들을 한꺼번에 쓴다. 프로세스가 이미 끝났으면 받을 때 답이 없는 것으로 드러난다. close 가 통로를 치웠으면
+        쓰지 않는다."""
         data = "".join(json.dumps(m, ensure_ascii=False, separators=(",", ":")) + "\n" for m in msgs)
+        with self.lock:
+            if self.shut:
+                return
+            self.writing = True
         try:
             self.p.stdin.write(data.encode("utf-8"))
             self.p.stdin.flush()
-        except OSError:
+        except (OSError, ValueError):
             pass
+        finally:
+            self.writing = False
 
     def line(self):
-        """답의 줄 하나(바이트). 표준 출력이 닫혔거나 close 가 통로를 치웠으면 None."""
+        """답의 줄 하나(바이트). 표준 출력이 닫혔거나, 어댑터가 끝나고 남은 답이 없거나, close 가 통로를 치웠으면 None.
+        어댑터는 검사기가 띄운 프로세스다. 그 프로세스가 끝났으면 그 자식이나 그룹을 떠난 자손이 표준 출력을 쥐고 있어도
+        기다리지 않는다(그들이 쓰는 줄은 답이 아님). 그래서 대조하다 끝난 어댑터는 시간 제한까지 기다리지 않고 끝난
+        것으로 드러난다."""
         with self.lock:
             if self.shut:
                 return None
             self.reading = True
         try:
-            raw = self.p.stdout.readline()
+            if not GROUPS:      # select 가 파이프를 읽지 못하는 곳(Windows)
+                return self.p.stdout.readline() or None
+            return self._line()
         except (OSError, ValueError):
             return None
         finally:
             self.reading = False
+
+    def _line(self):
+        fd, ended = self.p.stdout.fileno(), False
+        while True:
+            k = self.buf.find(b"\n")
+            if k >= 0:
+                raw = bytes(self.buf[:k + 1])
+                del self.buf[:k + 1]
+                return raw
+            if ended or self.shut:
+                break
+            ready = select.select([fd], [], [], WATCH)[0]
+            if not ready and self.p.poll() is not None:     # 끝났다. 끝나기 전에 쓴 것만 마저 읽는다
+                ended = True
+                ready = select.select([fd], [], [], 0)[0]
+            if ready:
+                chunk = os.read(fd, 65536)
+                if not chunk:
+                    break
+                self.buf += chunk
+        raw = bytes(self.buf)
+        del self.buf[:]
         return raw or None
 
     def end(self, wait):
@@ -259,22 +314,23 @@ class Channel:
 
     def close(self):
         """어댑터와 그 자식들을 끝내고 통로를 치운다. 표준 입력을 닫고 기다리는 일(end)은 부르는 쪽이 먼저 한다. 두 번째부터는
-        아무것도 하지 않는다. 다른 스레드가 아직 답의 줄을 읽고 있으면(그룹을 떠난 자손이 표준 출력을 쥐고 있음) 표준 출력은
-        닫지 않는다. 닫으면 그 읽기가 끝날 때까지 기다리게 된다. 그 스레드는 자손이 끝나면 빈 줄을 읽고 끝난다."""
+        아무것도 하지 않는다. 다른 스레드가 아직 답의 줄을 읽거나 요청을 쓰고 있으면(그룹을 떠난 자손이 표준 출력이나 표준
+        입력을 쥐고 있음) 그 통로는 닫지 않는다. 닫으면 그 읽기나 쓰기가 끝날 때까지 기다리게 된다. 그 스레드는 자손이
+        끝나면 돌아온다."""
         if self.cleared:
             return
         self.cleared = True
         self.kill()
         self.p.wait()
-        until = time.monotonic() + 0.2      # 끝낸 어댑터의 표준 출력이 닫혀 읽던 스레드가 곧 돌아오는 때
+        until = time.monotonic() + 0.2      # 끝낸 어댑터의 통로가 닫혀 읽거나 쓰던 스레드가 곧 돌아오는 때
         while True:
             with self.lock:
                 self.shut = True
-                reading = self.reading
-            if not reading or time.monotonic() > until:
+                reading, writing = self.reading, self.writing
+            if not (reading or writing) or time.monotonic() > until:
                 break
             time.sleep(0.01)
-        for f in (self.p.stdin,) if reading else (self.p.stdin, self.p.stdout):
+        for f in ([] if writing else [self.p.stdin]) + ([] if reading else [self.p.stdout]):
             try:
                 f.close()
             except OSError:
@@ -453,7 +509,10 @@ class AdapterProcess:
     def close(self, grace=GRACE):
         """일꾼을 멈추고 어댑터를 끝낸다. grace 가 있으면 일꾼이 하던 걸음 하나를 마치기를 grace 초까지 기다린 뒤 표준 입력을
         닫고, 어댑터가 grace 초 안에 끝나지 않으면 그 자식들과 함께 끝낸다. 걸음 하나를 grace 초 안에 마치지 못하면 표준
-        입력을 닫지 않고 끝낸다(docs/adapter-protocol.md 1절)."""
+        입력을 닫지 않고 끝낸다(docs/adapter-protocol.md 1절). 두 번째부터는 아무것도 하지 않는다(시간 제한에서 닫은 뒤
+        검사기가 정리하며 다시 부를 때 기다리지 않음)."""
+        if self.closing:
+            return
         self.closing = True
         self.jobs.put(None)
         if grace:
