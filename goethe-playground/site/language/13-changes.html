@@ -36,9 +36,9 @@ approved: human, 8 questions
 <p>다른 하나는 기능 파일 옆의 승인 기록입니다. 이름은 기능 파일 이름에서 <code lang="en" translate="no">.goethe</code>를 <code lang="en" translate="no">.approval</code>로 바꾼 것(<code lang="en" translate="no">share_basket.approval</code>)입니다. 승인한 진술의 해시를 적어, 승인 뒤에 진술이 바뀌면 감사가 알아챌 수 있게 합니다.</p>
 <div class="scroll"><pre class="code" translate="no"><code># 사람이 쓰는 승인 기록. 검사기는 이 파일을 쓰지 않는다
 approved by: pantry desk
-date: 2026-11-28
+date: 2026-12-14
 questions: 8
-hash: 2d2530498fba
+hash: cf89f558c2c7
 </code></pre></div>
 <p>해시는 승인 기록 없이 <code lang="en" translate="no">audit</code>을 돌리면 "지금의 해시"로 알려 줍니다. 해시는 기능, 어휘, 범위의 글로 만들고, 승인 줄은 뺍니다. 그래서 승인 줄만 바꿔도 해시는 그대로입니다. 이 장의 폴더 <code lang="en" translate="no">examples/ch13/</code>에는 승인한 진술과 그 기록이 있습니다. 증거를 다시 쌓고 감사를 돌립니다.</p>
 <div class="scroll"><pre class="code" translate="no"><code>$ python3 $GOETHE check share_basket.goethe
@@ -137,7 +137,7 @@ $ python3 $GOETHE audit share_basket.goethe
 <div class="scroll"><pre class="code" translate="no"><code>$ python3 $GOETHE check share_basket.goethe
 결과: 통과. 'checked up to pantry_small' 증거를 장부에 기록했습니다.
 $ python3 $GOETHE audit share_basket.goethe
-  오류  승인 뒤에 진술, 어휘, 범위 가운데 하나가 바뀌었습니다 (기록 share_basket.approval 의 해시 2d2530498fba, 지금 b8dcba9f0217)
+  오류  승인 뒤에 진술, 어휘, 범위 가운데 하나가 바뀌었습니다 (기록 share_basket.approval 의 해시 cf89f558c2c7, 지금 b8dcba9f0217)
 결과: 실패. 요구 증거 미달 6건. 승인 뒤에 진술이 바뀌었습니다.
 </code></pre></div>
 <p>해시는 어휘와 범위도 묶으므로, 어휘나 범위만 바뀌어도 승인은 낡습니다. 승인 기록은 고치지 않습니다. 사람에게 다시 승인을 청하고, 승인 뒤에 무엇이 바뀌었는지는 <code lang="en" translate="no">diff</code>로 보여 줍니다.</p>
@@ -160,7 +160,7 @@ $ python3 $GOETHE audit share_basket.goethe
 </ul>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="12-evidence.html"><span class="dir">앞 쪽</span> 12장. 증거와 장부</a><a class="next" rel="next" href="14-mistakes.html"><span class="dir">다음 쪽</span> 14장. 흔한 실수와 오류 메시지 읽는 법</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/13-changes.md</code> 1–220행 (파일의 sha256 <code lang="en" translate="no">342090c31d6a</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/13-changes.md</code> 1–220행 (파일의 sha256 <code lang="en" translate="no">a3991222aa08</code>)</p>
 </footer>
 </article>
 </main>

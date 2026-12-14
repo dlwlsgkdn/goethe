@@ -9,6 +9,7 @@
        for some(결정 232)과 같게 읽을 때의 오류 example-expect 다
   238  (남은 질문 76) 목록의 항목에 붙인 .id(for some line in o1.lines: line.id …)는 읽을 때의 오류 example-expect 다.
        엔티티의 복수형(counters)의 개체에 붙인 id 는 그대로 받는다
+       항목의 엔티티가 id 필드를 선언했으면 .id 는 그 필드로 읽는다(결정 241, 남은 질문 81. 판정은 그대로)
   239  (남은 질문 79) 행의 emits 칸의 사건이 어휘에 선언된, 엔티티 인자가 없는 사건이면 읽을 때의 오류 row-emit 이다
        (if broken 의 결정 233 과 맞춤)
 시험 자료는 tests/fixtures/c37-switch/ 의 Counter(test_c37_answers3 의 expecting, tally)와, 목록의 항목을 도는 것은
@@ -207,6 +208,20 @@ class ListItemIds(unittest.TestCase):
                        "(sum of x.zzz for x in lines of lines of orders) equals 1"):
             with self.subTest(expect=expect):
                 picking(self, expect).load()
+
+    def test_a_declared_id_field_is_a_field(self):
+        """결정 241(남은 질문 81, 소유자가 2026-12-13 에 권고대로 정함): 항목의 엔티티가 id 라는 필드를 선언했으면 .id 는
+        item-id 가 아니라 그 선언한 필드로 읽는다. 탐색도 항목의 필드를 먼저 찾아 그 값을 읽는다(참이면 통과, 거짓이면
+        그 예시의 충돌). 판정은 결정 238 을 넣을 때와 같다."""
+        for expect, exit_code, errors in (("for some line in o1.lines: line.id equals A", 0, []),
+                                          ("(sum of line.quantity for line in o1.lines where line.id equals A) equals 2",
+                                           0, []),
+                                          ("for every line in o1.lines: line.id equals B", 1, ["example-conflict"])):
+            with self.subTest(expect=expect):
+                files = (picking(self, expect).edit("vocab", "entity Line\n  sku      : Sku", "entity Line\n  id       : Sku")
+                         .edit("vocab", "stock of line.sku", "stock of line.id"))
+                res = files.run("check", "{feature}", "--world", "{world}", "--json")
+                self.assertEqual((res["exit"], res["errors"], errors_of(res)), (exit_code, [], errors))
 
 
 # ───────────── 결정 239(남은 질문 79): 행의 emits 칸과 엔티티 인자가 없는 사건 ─────────────

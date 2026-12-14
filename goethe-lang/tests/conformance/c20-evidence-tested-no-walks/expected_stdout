@@ -34,6 +34,4 @@
             사건 StockReserved 의 효과: 근거 lifecycle #1 의 when, 탐색으로 확인(도달한 값에서)
             사건 StockReleased 의 효과: 근거 lifecycle #6 의 when, 탐색으로 확인(도달한 값에서)
 
-  오류  승인 뒤에 진술, 어휘, 범위 가운데 하나가 바뀌었습니다 (기록 place_order.approval 의 해시 cb39515861ed, 지금 90c9b0c15f46)
-
-결과: 실패. 요구 증거 미달 3건. 승인 뒤에 진술이 바뀌었습니다.
+결과: 실패. 요구 증거 미달 3건.

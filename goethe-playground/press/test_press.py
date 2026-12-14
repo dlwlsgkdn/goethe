@@ -4952,7 +4952,7 @@ class AuditColumnTest(unittest.TestCase):
         self.assertTrue(self.group["column"])
         self.assertEqual([s["stage"] for s in self.group["samples"]], [0, 1, 2, 3])
         last = self.group["samples"][-1]["expected"]["stdout"]
-        self.assertIn("결과: 통과. 문장 9개 가운데 8개가 요구한 증거를 갖췄고, 1개(A2)는 증거 없이 신뢰합니다.", last)
+        self.assertIn("결과: 통과. 문장 14개 가운데 13개가 요구한 증거를 갖췄고, 1개(A2)는 증거 없이 신뢰합니다.", last)
         self.assertIn("결과: 실패. 요구 증거 미달 13건.", self.group["samples"][0]["expected"]["stdout"])
 
     def test_the_column_follows_plate_six_two(self):

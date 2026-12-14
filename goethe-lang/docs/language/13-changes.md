@@ -20,9 +20,9 @@ approved: human, 8 questions
 ```
 # 사람이 쓰는 승인 기록. 검사기는 이 파일을 쓰지 않는다
 approved by: pantry desk
-date: 2026-11-28
+date: 2026-12-14
 questions: 8
-hash: 2d2530498fba
+hash: cf89f558c2c7
 ```
 
 해시는 승인 기록 없이 `audit`을 돌리면 "지금의 해시"로 알려 줍니다. 해시는 기능, 어휘, 범위의 글로 만들고, 승인 줄은 뺍니다. 그래서 승인 줄만 바꿔도 해시는 그대로입니다. 이 장의 폴더 `examples/ch13/`에는 승인한 진술과 그 기록이 있습니다. 증거를 다시 쌓고 감사를 돌립니다.
@@ -181,7 +181,7 @@ $ python3 $GOETHE diff before.goethe share_basket.goethe
 $ python3 $GOETHE check share_basket.goethe
 결과: 통과. 'checked up to pantry_small' 증거를 장부에 기록했습니다.
 $ python3 $GOETHE audit share_basket.goethe
-  오류  승인 뒤에 진술, 어휘, 범위 가운데 하나가 바뀌었습니다 (기록 share_basket.approval 의 해시 2d2530498fba, 지금 b8dcba9f0217)
+  오류  승인 뒤에 진술, 어휘, 범위 가운데 하나가 바뀌었습니다 (기록 share_basket.approval 의 해시 cf89f558c2c7, 지금 b8dcba9f0217)
 결과: 실패. 요구 증거 미달 6건. 승인 뒤에 진술이 바뀌었습니다.
 ```
 

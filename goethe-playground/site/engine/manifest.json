@@ -186,7 +186,7 @@
       "refund_service_buggy_answers.py",
       "small.world"
     ],
-    "sha256": "9afdff76780b0ceec06c855dcdf0c31f85833c4ac01ce37d754169ff5f91a2b3"
+    "sha256": "056c478054ed87a2d4494ff4ee823c86fc8daefb073863da47394c8cdc17e57b"
   },
   "frames": {
     "file": "frames.json",
@@ -194,7 +194,7 @@
   },
   "plates": {
     "file": "plates.json",
-    "sha256": "c59bb55985702bc2d9bb7432071393cc4d9d209f3e3f71e719435d379ded8773"
+    "sha256": "8cda0c55d65455f7df3148dcdf20c1a7946860427b74d336ad1d70f3ecd6a616"
   },
   "press": {
     "dir": "press",
