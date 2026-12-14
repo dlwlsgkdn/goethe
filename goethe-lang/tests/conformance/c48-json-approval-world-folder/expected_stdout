@@ -1,0 +1,72 @@
+{
+  "format": 4,
+  "command": "audit",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "file-unreadable",
+      "severity": "error",
+      "label": "오류",
+      "kind": "usage",
+      "message": "파일 w/small.world 을(를) 열어 읽을 수 없습니다(읽을 권한 따위)",
+      "who": null,
+      "location": {
+        "file": "w/small.world",
+        "role": "world",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "path": "w/small.world"
+      },
+      "repairs": {
+        "allowed": [
+          "파일 이름과 경로를 고쳐 다시 실행한다.",
+          "읽을 권한이 없는 파일이면 권한을 바꾸지 말고 사람에게 알린다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "conditional"
+    }
+  ],
+  "errors": [
+    {
+      "code": "file-unreadable",
+      "severity": "error",
+      "label": "오류",
+      "kind": "usage",
+      "message": "파일 w/small.world 을(를) 열어 읽을 수 없습니다(읽을 권한 따위)",
+      "who": null,
+      "location": {
+        "file": "w/small.world",
+        "role": "world",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "path": "w/small.world"
+      },
+      "repairs": {
+        "allowed": [
+          "파일 이름과 경로를 고쳐 다시 실행한다.",
+          "읽을 권한이 없는 파일이면 권한을 바꾸지 말고 사람에게 알린다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "conditional"
+    }
+  ],
+  "warnings": []
+}

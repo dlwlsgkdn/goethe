@@ -646,7 +646,7 @@ class UnreadableInputTest(unittest.TestCase):
 
 
 class CollectionNameTest(unittest.TestCase):
-    """오류 6: 모음의 이름은 엔티티 이름의 소문자 뒤에 s 만 붙인다(guide-ai.md 3절). 고치기 전에는 제안 문서에 그 규칙이
+    """오류 6: 모음의 이름은 엔티티 이름의 소문자 뒤에 s 만 붙인다(guide-ai.md 5절). 고치기 전에는 제안 문서에 그 규칙이
     없었고, 다른 이름(turnstilees, copies)은 '알 수 없는 이름' 한 줄이었다. 문법은 그대로이고 판정(종료 코드 2)도 그대로다."""
 
     def test_the_hint(self):

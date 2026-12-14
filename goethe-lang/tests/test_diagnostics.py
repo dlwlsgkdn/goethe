@@ -40,10 +40,11 @@ import diagnostics_table  # noqa: E402
 UNREACHABLE = {"bad-node", "impl-process", "impl-timeout"}
 # JSON 적합성 사례로 두지 못하는 코드: internal-error 의 본보기(승인 기록이 폴더일 때 audit 의 IsADirectoryError)는 글에 임시
 # 폴더의 절대 경로가 들어간다. 그 JSON 의 꼴은 test_c21_contract.RunTest.test_internal_error_is_wrapped 가 본다(C-37 사)
-# 권한으로만 닿는 코드(C-48, 평가 반복 7바퀴의 오류 4, 5): 읽을 수 없는 파일(file-unreadable)과 쓸 수 없는 증거 장부
-# (ledger-write). 적합성 사례는 파일의 권한을 정하지 못하고 root 는 권한을 넘어 읽고 쓰므로, 여는 자리를 꾸미거나 권한을
-# 내려놓고 tests/test_c48_review_fixes.py 가 본다(폴더인 파일은 찾지 못한 것이라 file-not-found 다)
-NO_JSON_CASE = {"internal-error", "file-unreadable", "ledger-write"}
+# 권한으로만 닿는 코드(C-48, 평가 반복 7바퀴의 오류 4): 쓸 수 없는 증거 장부(ledger-write). 적합성 사례는 파일의 권한을
+# 정하지 못하고 root 는 권한을 넘어 읽고 쓰므로, 여는 자리를 꾸미거나 권한을 내려놓고 tests/test_c48_review_fixes.py 가 본다.
+# 읽을 수 없는 파일(file-unreadable)은 권한 말고도 audit 이 승인이 묶이는 small.world 자리가 폴더일 때 닿아 사례
+# c48-json-approval-world-folder 가 있다(C-48 의 독립 검토. 명령에 준 파일이 폴더이면 찾지 못한 것이라 file-not-found 다)
+NO_JSON_CASE = {"internal-error", "ledger-write"}
 # 옛 꼴에서만 나던 코드(C-37 사). 사부터 옛 꼴은 파일째로 오류라 입력으로는 닿지 않는다. sub-no-since 는 옛 꼴의 뺄셈
 # 검사(새 꼴은 근거 없는 값을 no-basis 로 봄), per-line-list 는 옛 꼴의 per line 이고, within-unknown-state, value-kind,
 # not-collection 은 새 꼴에서 읽을 때의 expr-kind 가 먼저 막는다. 레지스트리에서 거둘지는 PR 의 남은 질문이다
