@@ -1,0 +1,14 @@
+vocabulary Counter                            owner: human  grammar: 2
+
+-- 평가 반복 7바퀴의 반영(C-48)의 독립 검토가 찾은 것. 예시 counter 의 어휘에 상태 Frozen 을 더했다.
+type Number is integer, between 0 and 5 inclusive
+
+entity Counter
+  state : one of Active, Frozen
+  value : Number (changes)
+
+event Increment(counter)
+event Decrement(counter)
+event Incremented(counter)
+event IncrementRefused(counter)
+event Decremented(counter)

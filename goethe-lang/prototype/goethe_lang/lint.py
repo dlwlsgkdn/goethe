@@ -62,7 +62,8 @@ def warnings(vocab, feat, world):
         return d
 
     events = set(feat.received) | set(feat.emitted)
-    exact = bounded_events(feat)
+    # 불변식과 기한은 탐색만 평가하고, 예시의 기대와 행의 조건은 예시를 돌릴 때도 평가한다(bounded_events)
+    exact_explored, exact_everywhere = bounded_events(feat), bounded_events(feat, examples=True)
     # 예시의 trace 에 받지 않는 사건을 적으면 읽을 때의 오류다(example-trace, 1단계의 사. 예전에는 여기의 주의)
 
     # 식 안의 횟수: 없는 사건과 포화(Model.CAP)
@@ -74,7 +75,9 @@ def warnings(vocab, feat, world):
               for e in feat.examples]
     exprs += [(r["guard"], f"lifecycle #{r['id']}", at(section="lifecycle", row=r["id"], line=r.get("line")))
               for r in feat.rows if r["guard"] is not None]
+    explored = {id(i["expr"]) for i in feat.invariants} | {id(w["expr"]) for w in feat.within}
     for e, who, where in exprs:
+        exact = exact_explored if id(e) in explored else exact_everywhere
         seen = set()
         for n in walk(e):
             if n[0] == "count" and n[1] not in events and n[1] not in seen:
@@ -131,13 +134,17 @@ def warnings(vocab, feat, world):
     return out
 
 
-def bounded_events(feat):
+def bounded_events(feat, examples=False):
     """가정과 타이머의 'at most N in total' 이 N < Model.CAP 으로 묶는 받는 사건들. 탐색은 가정을 깨는 사건을 넣지 않으므로
-    (explore 의 allowed) 이 사건의 횟수는 상한에 닿지 않고, 멈춘 수가 실제 횟수와 같다. 표가 내보내기도 하는 사건은 뺀다(C-48)."""
+    (explore 의 allowed) 이 사건의 횟수는 상한에 닿지 않고, 멈춘 수가 실제 횟수와 같다. 표가 내보내기도 하는 사건은 뺀다(C-48).
+
+    examples 이면 예시를 돌릴 때도 그런 사건만 남긴다. 예시의 trace 는 가정을 깨는 사건을 넣을 수 있고, 깨졌을 때 drop 이
+    없으면 그 사건도 표대로 처리해 세므로(model 의 _step) 상한에 닿을 수 있다. 깨면 사건을 버리는(drop) 가정과 타이머의
+    사건만 예시에서도 멈추지 않는다(C-48 의 독립 검토)."""
     emitted = set(feat.emitted)
     out = set()
     for c in [a["constraint"] for a in feat.assumptions if a["constraint"]] + list(feat.timers):
-        if c["max"] < Model.CAP:
+        if c["max"] < Model.CAP and (c["drop"] or not examples):
             out.update(e for e in c["events"] if e not in emitted)
     return out
 

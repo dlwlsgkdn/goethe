@@ -269,7 +269,11 @@ def saturated_reads(model, expr, st, tr):
 
     상태의 횟수는 상한(Model.CAP)에서 멈춘 수다. 그 문장이 읽은 횟수가 상한에 있으면 시나리오 tr 을 상한 없이 다시 걸어
     실제 횟수를 세고, 상한을 넘은 것만 고른다. 횟수끼리 더하거나 견주는 문장은 그래서 거짓 위반이 날 수 있다
-    (평가 반복 7바퀴의 오류 1, C-48). 상한에 이른 횟수가 없으면 다시 걷지 않는다."""
+    (평가 반복 7바퀴의 오류 1, C-48). 상한에 이른 횟수가 없으면 다시 걷지 않는다.
+
+    다시 걸은 상태에서 그 문장이 참일 때만 고른다. 실제 횟수로도 거짓이면 진짜 위반이라 알리지 않는다. 상한 없는 사본은
+    행의 조건과 가정도 실제 횟수로 다시 가르므로 탐색이 걷지 않은 길로 갈 수 있다. 그 길에서 평가가 멈추면(탐색이 추적하지
+    않는 횟수 따위) 알리지 않을 뿐 판정은 그대로다(C-48 의 독립 검토)."""
     cap = model.CAP
     if st is None or not any(c >= cap for c in st[2]):
         return []
@@ -283,10 +287,15 @@ def saturated_reads(model, expr, st, tr):
         return []
     real = copy.copy(model)       # 상한 없는 사본. 원래 모델과 그 memo 는 건드리지 않는다
     real.CAP, real.memo, real.last_saturated = float("inf"), None, []
-    s = real.initial()
-    for step in tr:
-        s = safe_step(real, s, step[0], step[1], args_of(step)).st
-    return [f"{e}({o})" for e, o in full if real.count(s, e, o) > cap]
+    try:
+        s = real.initial()
+        for step in tr:
+            s = safe_step(real, s, step[0], step[1], args_of(step)).st
+        if not real.truth(expr, None, None, s):
+            return []
+        return [f"{e}({o})" for e, o in full if real.count(s, e, o) > cap]
+    except (WDViolation, GoetheError):
+        return []
 
 
 def scope_edge_notes(model, rep):

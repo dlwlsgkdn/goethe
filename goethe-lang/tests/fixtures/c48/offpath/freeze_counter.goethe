@@ -1,0 +1,36 @@
+feature FreezeCounter                         uses Counter  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Increment, Decrement
+  emitted  : Incremented, IncrementRefused, Decremented
+  state    : Counter.state, Counter.value
+
+lifecycle Counter.state                       resting: Active, Frozen
+  | # | in     | on        | when                                                   | next   | does                                                     | emits              |
+  | 1 | Active | Increment | (count of Incremented(counter)) at most 3              | Active | counter.value becomes smaller of (counter.value + 1) and 5 | Incremented()      |
+  | 2 | Active | Increment | not ((count of Incremented(counter)) at most 3)        | Frozen | nothing                                                  | IncrementRefused() |
+  | 3 | Active | Decrement | any                                                    | Active | nothing                                                  | Decremented()      |
+  | 4 | Frozen | Increment | ignored |
+  | 5 | Frozen | Decrement | (count of IncrementRefused(counter)) at least 1       | Frozen | nothing                                                  | nothing            |
+  | 6 | Frozen | Decrement | not ((count of IncrementRefused(counter)) at least 1) | Frozen | nothing                                                  | nothing            |
+  requires checked
+
+always
+  I1  for every counter in counters: whenever (((count of Decremented(counter)) at least 1) and ((count of Incremented(counter)) at least 1)): counter.value at most 4
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none

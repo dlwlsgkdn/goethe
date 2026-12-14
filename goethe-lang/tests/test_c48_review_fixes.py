@@ -42,6 +42,8 @@ DOCS = os.path.join(GOETHE_LANG, "docs")
 EXAMPLES = os.path.join(DOCS, "proposals", "goethe-2-examples")
 GATE = os.path.join(EXAMPLES, "gate")
 LAUNDRY = os.path.join(EXAMPLES, "laundry")
+COUNTER = os.path.join(EXAMPLES, "counter")
+OFFPATH = os.path.join(conformance.HERE, os.pardir, "fixtures", "c48", "offpath")
 APPROVAL = os.path.join(conformance.HERE, os.pardir, "fixtures", "approval")
 
 GATE_FILES = ("gate.goethe", "pass_turnstile.goethe", "gate.world")
@@ -187,6 +189,32 @@ class SaturatedVerdictTest(unittest.TestCase):
         d = broken(self, c.check("run_course.goethe", *world))
         self.assertEqual(d["message"], SATURATED.format("Started(w1)"))
 
+    def test_no_note_when_the_real_count_breaks_it_too_after_the_cap(self):
+        """실제 횟수가 상한을 넘었어도 그 횟수로 다시 걸은 상태에서 문장이 거짓이면 진짜 위반이라 붙이지 않는다. 예시 counter 의
+        I2 를 '한 번이라도 올렸으면 값은 3 이하'로 바꾸면 네 번 올린 뒤 값은 4 이고 Incremented 도 실제로 네 번이다
+        (C-48 의 독립 검토)."""
+        c = Copy(self, ("counter.goethe", "count_up_down.goethe", "counter.world"), COUNTER)
+        c.edit("count_up_down.goethe", "whenever (count of DecrementRefused(counter)) at least 1: (count of Decrement("
+               "counter)) at least 1", "whenever (count of Incremented(counter)) at least 1: counter.value at most 3")
+        d = broken(self, c.check("count_up_down.goethe", "--world", "counter.world"))
+        self.assertEqual((d["params"], d["message"]), ({}, "불변식이 깨집니다"))
+        self.assertEqual([step[0] for step in d["trace"]], ["Increment"] * 4)
+
+    def test_a_replay_off_the_explored_path_keeps_the_verdict(self):
+        """상한 없이 다시 걸으면 행의 조건을 실제 횟수로 다시 갈라 탐색이 걷지 않은 길로 간다. fixtures/c48/offpath/ 는
+        다섯째 Increment 에서 실제 횟수(4)로 2행을 타 Frozen 에 가고, 그 행의 조건이 탐색이 추적하지 않는 횟수
+        (IncrementRefused)를 읽는다. 다시 걷다 멈추면 알리지 않을 뿐 판정은 고치기 전과 같다(C-48 의 독립 검토.
+        고치기 전의 초안은 Traceback, --json 은 internal-error 종료 코드 3)."""
+        c = Copy(self, ("counter.goethe", "freeze_counter.goethe", "counter.world"), OFFPATH)
+        res = c.check("freeze_counter.goethe", "--world", "counter.world")
+        # 탐색은 Frozen 에 가지 않으므로 2, 4, 5, 6행은 고치기 전에도 공허하다
+        self.assertEqual((res["exit"], codes(res)), (1, ["invariant-broken"] + ["vacuous"] * 4), res["diagnostics"])
+        d = errors(res)[0]
+        self.assertEqual((d["params"], d["message"]), ({}, "불변식이 깨집니다"))
+        code, text, err = plain(c.dir, "check", "freeze_counter.goethe", "--world", "counter.world")
+        self.assertEqual((code, err), (1, ""), text)
+        self.assertIn("  오류  [I1] 불변식이 깨집니다\n", text)
+
     def test_the_model_is_left_as_it_was(self):
         """실제 횟수는 상한 없는 사본으로 센다. 같은 검사를 두 번 돌려도 같고, 상한은 3 그대로다."""
         c = gate(self, SUM_I1)
@@ -236,6 +264,25 @@ class TermsWarningTest(unittest.TestCase):
         res = Copy(self, ORDER).check("place_order.goethe")
         self.assertEqual(res["exit"], 0)
         self.assertEqual(terms(res), [])
+
+    def test_an_example_counts_past_a_bound_without_drop(self):
+        """가정이 상한 아래로 묶은 사건도, 깨졌을 때 drop 이 없으면 예시는 그 사건을 표대로 처리해 센다(탐색은 가정을 깨는
+        사건을 넣지 않음). 그래서 예시의 기대와 행의 조건에서는 drop 이 있는 가정만 횟수를 멈추지 않게 묶는다. 예시 counter
+        에 Decrement 를 두 번으로 묶는 가정과, Decrement 세 번(실제로는 세 번 모두 셈)의 예시를 더했다(C-48 의 독립 검토)."""
+        warning = ("E1: 사건 횟수는 3 에서 멈추므로(포화) 횟수 Decrement, Incremented 을(를) 더하거나 견주는 'less than' "
+                   "비교는 실제 횟수와 다를 수 있습니다")
+        for broken, expected in (("emit DecrementRefused", [warning]), ("drop", [])):
+            with self.subTest(broken=broken):
+                c = Copy(self, ("counter.goethe", "count_up_down.goethe", "counter.world"), COUNTER)
+                c.edit("count_up_down.goethe", "assumes\n  none\n",
+                       "assumes\n  A1  Decrement: only after Increment, at most 2 in total\n      if broken: %s\n"
+                       "      requires checked\n" % broken)
+                c.append("count_up_down.goethe", (
+                    "\nexamples\n  E1  trace: Increment(c1), Increment(c1), Increment(c1), Increment(c1), Decrement(c1), "
+                    "Decrement(c1), Decrement(c1)\n      expect: (count of Decrement(c1)) less than (count of "
+                    "Incremented(c1))\n"))
+                res = c.check("count_up_down.goethe", "--world", "counter.world")
+                self.assertEqual([d["message"] for d in terms(res)], expected, res["diagnostics"])
 
     def test_a_sum_below_the_cap_is_quiet(self):
         """tests/fixtures/approval/approve_doc.goethe 의 I4 는 두 횟수의 합이 1 이하다."""
