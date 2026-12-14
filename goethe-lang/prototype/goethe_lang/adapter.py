@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """어댑터 프로토콜 jsonl 2(C-18. design.md §11, 결정 12, 105): Python 이 아닌 구현과 기록 형식 2판의 줄을 주고받는다.
 
-명령 test 의 --impl 이 .py 로 끝나지 않는 파일이면 그 파일이 어댑터 프로그램이다. 검사기는 그 파일을 인자 없이 직접
-실행하고(실행 권한과 첫 줄의 #!), 새 임시 폴더를 작업 폴더로 준다. 표준 입력으로 요청을 보내고 표준 출력으로 답을
+명령 test 의 --impl 이 Python 이 불러올 확장자(.py, .pyc, 확장 모듈. is_adapter)로 끝나지 않는 파일이면 그 파일이 어댑터
+프로그램이다. 검사기는 그 파일을 인자 없이 직접 실행하고(실행 권한과 첫 줄의 #!), 새 임시 폴더를 작업 폴더로 준다. 표준 입력으로 요청을 보내고 표준 출력으로 답을
 받으며, 어댑터의 표준 오류는 검사기의 표준 오류로 그대로 나간다. 줄마다 UTF-8 의 JSON 객체 하나이고, 요청 하나에 답
 한 줄이다. 꼴은 docs/adapter-protocol.md 에 있다.
 
@@ -21,6 +21,7 @@ AdapterProcess 는 implhost 의 프로세스(impl.ImplProcess)와 같은 접점(
 실행, 프로세스가 끝났을 때 하나씩 다시 넣어 시나리오를 찾는 일(impl.Runner)을 그대로 쓴다. 내보낸 사건의 줄은 로그
 감시(monitor.Reader)처럼 읽어 진술의 사건 꼴로 바꾸고, 프로토콜을 어긴 답은 그 걸음의 불일치(답의 fail 에 protocol)다.
 """
+import atexit
 import importlib.machinery
 import json
 import os
@@ -44,6 +45,39 @@ SHOWN = 120              # 프로토콜을 어긴 답의 줄을 글에 적는 �
 GRACE = 1                # 초. 대조를 마치고 표준 입력을 닫은 뒤 어댑터가 끝나기를 기다리는 시간
 GROUPS = hasattr(os, "killpg")   # 어댑터를 새 프로세스 그룹으로 띄워 그 자식들까지 함께 끝낸다(POSIX)
 SURROGATE = re.compile(r"\\u[dD][89a-fA-F]")   # JSON 글의 서로게이트 탈출(짝이 없으면 UTF-8 로 적을 수 없음)
+LIVE = set()             # 아직 치우지 않은 통로들. 검사기가 정리 없이 끝날 때 그 어댑터들을 끝낸다(end_live)
+GUARD = {"exit": False, "signals": False}
+
+
+def end_live():
+    """아직 치우지 않은 어댑터들을 그 자식들과 함께 끝낸다. 어댑터는 새 세션이라 검사기의 프로세스 그룹에 온 신호
+    (터미널의 Ctrl-C, timeout 따위)를 받지 못한다. 그래서 검사기가 잡히지 않은 예외(KeyboardInterrupt 따위)로 끝날 때
+    (atexit)와 SIGTERM, SIGHUP 을 받았을 때 여기서 끝낸다."""
+    for ch in list(LIVE):
+        ch.kill()
+
+
+def on_signal(signum, frame):
+    """검사기를 끝내는 신호. 어댑터들을 끝내고, 기본 처리로 돌려 같은 신호로 끝난다(종료 상태는 그대로)."""
+    end_live()
+    signal.signal(signum, signal.SIG_DFL)
+    os.kill(os.getpid(), signum)
+
+
+def guard():
+    """처음 어댑터를 띄울 때 end_live 를 건다. 신호의 처리기는 주 스레드에서, 기본 처리인 신호에만 둔다(이 모듈을 부른
+    프로그램이 둔 처리기는 건드리지 않는다)."""
+    if not GROUPS:
+        return
+    if not GUARD["exit"]:
+        GUARD["exit"] = True
+        atexit.register(end_live)
+    if not GUARD["signals"] and threading.current_thread() is threading.main_thread():
+        GUARD["signals"] = True
+        for name in ("SIGTERM", "SIGHUP"):
+            sig = getattr(signal, name, None)
+            if sig is not None and signal.getsignal(sig) == signal.SIG_DFL:
+                signal.signal(sig, on_signal)
 
 
 def is_adapter(path):
@@ -159,7 +193,8 @@ def out_records(reader, records, sent):
 class Channel:
     """어댑터 프로그램 하나와 주고받는 통로. 요청을 쓰고 답의 줄을 읽기만 한다(시간 제한은 부르는 쪽이 진다).
     어댑터는 새 프로세스 그룹으로 띄운다. 그래서 exec 하지 않는 껍데기(sh, npx 따위) 아래의 프로그램까지 close 가 함께
-    끝내고, 그 프로그램이 쥔 표준 출력 때문에 검사기가 기다리지 않는다."""
+    끝내고, 그 프로그램이 쥔 표준 출력 때문에 검사기가 기다리지 않는다. 그룹을 떠난 자손(setsid 따위)은 끝내지 못하지만,
+    그 자손이 표준 출력을 쥐고 있어도 close 는 기다리지 않는다(읽던 스레드에 표준 출력을 맡김)."""
 
     def __init__(self, path):
         self.path = os.path.abspath(path)
@@ -170,6 +205,10 @@ class Channel:
         except BaseException:
             shutil.rmtree(self.work, True)
             raise
+        self.lock = threading.Lock()
+        self.reading = self.shut = self.cleared = False
+        LIVE.add(self)
+        guard()
 
     def send(self, *msgs):
         """요청들을 한꺼번에 쓴다. 프로세스가 이미 끝났으면 받을 때 답이 없는 것으로 드러난다."""
@@ -181,11 +220,17 @@ class Channel:
             pass
 
     def line(self):
-        """답의 줄 하나(바이트). 표준 출력이 닫혔으면 None."""
+        """답의 줄 하나(바이트). 표준 출력이 닫혔거나 close 가 통로를 치웠으면 None."""
+        with self.lock:
+            if self.shut:
+                return None
+            self.reading = True
         try:
             raw = self.p.stdout.readline()
         except (OSError, ValueError):
             return None
+        finally:
+            self.reading = False
         return raw or None
 
     def end(self, wait):
@@ -213,14 +258,28 @@ class Channel:
                 pass
 
     def close(self):
-        """어댑터와 그 자식들을 끝내고 통로를 치운다. 표준 입력을 닫고 기다리는 일(end)은 부르는 쪽이 먼저 한다."""
+        """어댑터와 그 자식들을 끝내고 통로를 치운다. 표준 입력을 닫고 기다리는 일(end)은 부르는 쪽이 먼저 한다. 두 번째부터는
+        아무것도 하지 않는다. 다른 스레드가 아직 답의 줄을 읽고 있으면(그룹을 떠난 자손이 표준 출력을 쥐고 있음) 표준 출력은
+        닫지 않는다. 닫으면 그 읽기가 끝날 때까지 기다리게 된다. 그 스레드는 자손이 끝나면 빈 줄을 읽고 끝난다."""
+        if self.cleared:
+            return
+        self.cleared = True
         self.kill()
         self.p.wait()
-        for f in (self.p.stdin, self.p.stdout):
+        until = time.monotonic() + 0.2      # 끝낸 어댑터의 표준 출력이 닫혀 읽던 스레드가 곧 돌아오는 때
+        while True:
+            with self.lock:
+                self.shut = True
+                reading = self.reading
+            if not reading or time.monotonic() > until:
+                break
+            time.sleep(0.01)
+        for f in (self.p.stdin,) if reading else (self.p.stdin, self.p.stdout):
             try:
                 f.close()
             except OSError:
                 pass
+        LIVE.discard(self)
         shutil.rmtree(self.work, True)
 
 
@@ -266,6 +325,10 @@ class Session:
         return got, obs, sent, records
 
 
+class Closing(Exception):
+    """검사기가 이 프로세스를 그만 쓴다(AdapterProcess.close). 일꾼은 다음 걸음을 보내지 않는다."""
+
+
 class AdapterProcess:
     """어댑터를 띄운 프로세스 하나. impl.ImplProcess 와 같은 접점으로 구현 대조의 내부 묶음을 받는다. 주고받는 일은 일꾼
     스레드가 하고, 검사기는 앞 묶음을 견주는 동안 다음 묶음을 보내 둘 수 있다(impl.Runner.post)."""
@@ -302,8 +365,15 @@ class AdapterProcess:
             if isinstance(reply, BaseException):
                 return
 
+    def _go(self):
+        """걸음 하나를 보내기 전. 검사기가 이 프로세스를 그만 쓰면(close) 하던 묶음을 그 자리에서 멈춘다. 그래서 일꾼이
+        앞서 보내 둔 묶음을 돌던 중이어도 걸음 하나를 마치면 멈추고, close 가 표준 입력을 닫을 수 있다."""
+        if self.closing:
+            raise Closing()
+
     def _reset(self):
         """시나리오 하나의 앞의 reset. 여기서 끝난 어댑터는 그 시나리오의 첫 사건을 받지 못했다(HostDied.at_reset)."""
+        self._go()
         try:
             self.session.reset(self.world)
         except HostDied as e:
@@ -319,40 +389,42 @@ class AdapterProcess:
                 return {"ok": False, "protocol": e.args[0]}
             return {"ok": True}
         results, fail = [], None
-        if "cases" in msg:
-            for i, case in enumerate(msg["cases"]):
-                if self.closing:        # 검사기가 대조를 그만두었다. 남은 건은 보내지 않는다
-                    break
-                trace, last = case[0], case[1:]
-                step = 0
-                try:
-                    self._reset()
-                    for step, x in enumerate(trace):
-                        s.handle(x, observe=False)
-                    step = len(trace)
-                    got, obs, _, _ = s.handle(last)
-                    results.append([got, obs, 0])
-                except Broken as e:
-                    fail = {"at": [i, step], "protocol": e.args[0]}
-                    break
-        else:
-            for i, walk in enumerate(msg["walks"]):
-                if self.closing:
-                    break
-                out, step = [], 0
-                if not walk:        # 걸음이 없는 무작위 실행(--length 0 따위)에는 견줄 것이 없다. reset 도 보내지 않는다
-                    results.append(out)
-                    continue
-                try:
-                    self._reset()
-                    for step, x in enumerate(walk):
-                        got, obs, _, _ = s.handle(x)
-                        out.append([got, obs, 0])
-                    results.append(out)
-                except Broken as e:
-                    results.append(out)
-                    fail = {"at": [i, step], "protocol": e.args[0]}
-                    break
+        try:
+            if "cases" in msg:
+                for i, case in enumerate(msg["cases"]):
+                    trace, last = case[0], case[1:]
+                    step = 0
+                    try:
+                        self._reset()
+                        for step, x in enumerate(trace):
+                            self._go()
+                            s.handle(x, observe=False)
+                        step = len(trace)
+                        self._go()
+                        got, obs, _, _ = s.handle(last)
+                        results.append([got, obs, 0])
+                    except Broken as e:
+                        fail = {"at": [i, step], "protocol": e.args[0]}
+                        break
+            else:
+                for i, walk in enumerate(msg["walks"]):
+                    out, step = [], 0
+                    if not walk:    # 걸음이 없는 무작위 실행(--length 0 따위)에는 견줄 것이 없다. reset 도 보내지 않는다
+                        results.append(out)
+                        continue
+                    try:
+                        self._reset()
+                        for step, x in enumerate(walk):
+                            self._go()
+                            got, obs, _, _ = s.handle(x)
+                            out.append([got, obs, 0])
+                        results.append(out)
+                    except Broken as e:
+                        results.append(out)
+                        fail = {"at": [i, step], "protocol": e.args[0]}
+                        break
+        except Closing:     # 검사기가 대조를 그만두었다. 이 답은 아무도 읽지 않는다
+            pass
         # 어댑터가 찍는 글은 표준 오류로 그대로 나가므로 모으지 않는다
         return {"results": results, "out": "", "fail": fail}
 
@@ -379,8 +451,9 @@ class AdapterProcess:
         return reply
 
     def close(self, grace=GRACE):
-        """일꾼을 멈추고 어댑터를 끝낸다. grace 가 있으면 일꾼이 하던 걸음을 마치기를 기다린 뒤 표준 입력을 닫고, 어댑터가
-        grace 초 안에 끝나지 않으면 그 자식들과 함께 끝낸다(docs/adapter-protocol.md 1절)."""
+        """일꾼을 멈추고 어댑터를 끝낸다. grace 가 있으면 일꾼이 하던 걸음 하나를 마치기를 grace 초까지 기다린 뒤 표준 입력을
+        닫고, 어댑터가 grace 초 안에 끝나지 않으면 그 자식들과 함께 끝낸다. 걸음 하나를 grace 초 안에 마치지 못하면 표준
+        입력을 닫지 않고 끝낸다(docs/adapter-protocol.md 1절)."""
         self.closing = True
         self.jobs.put(None)
         if grace:
@@ -400,8 +473,8 @@ def start(path, wd, deadline, model, seconds):
     except HostDied as e:
         host.close()
         raise GoetheError("impl-load", at, path=rel(path), detail=part("test-mismatch", "exited", status=e.code))
-    except GoetheError:
-        host.close()
+    except BaseException:   # 시간 제한(GoetheError)과 검사기의 중단(KeyboardInterrupt 따위)에도 어댑터를 남기지 않는다
+        host.close(grace=0)
         raise
     if not reply["ok"]:
         host.close()

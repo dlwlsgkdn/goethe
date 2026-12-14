@@ -12,9 +12,10 @@ C-20 비교, 발견 7). 이 프로세스는 구현이 돌려준 출력만 데이
 바꿔치기하거나 결과를 꾸며 찍어도 판정에 닿지 못한다. 사건을 처리하다 예외를 내거나 프로세스가 끝난 구현은
 그 시나리오의 불일치로 보고한다.
 
---impl 이 .py 로 끝나지 않는 파일이면 어댑터 프로그램이다(C-18). 그 프로세스와는 어댑터 프로토콜 jsonl 2 로 기록 형식
-2판의 줄을 주고받고(adapter.py, docs/adapter-protocol.md), 내보낸 사건은 로그 감시처럼 대상만 정한 출력과도 견주며,
-관찰한 값은 꼴까지 견준다(수는 정수, 그 밖은 이름. 결정 193). 프로토콜을 어긴 답은 그 시나리오의 불일치다.
+--impl 이 Python 이 불러올 확장자(.py, .pyc 따위. adapter.is_adapter)로 끝나지 않는 파일이면 어댑터 프로그램이다(C-18).
+그 프로세스와는 어댑터 프로토콜 jsonl 2 로 기록 형식 2판의 줄을 주고받고(adapter.py, docs/adapter-protocol.md), 내보낸
+사건은 로그 감시처럼 대상만 정한 출력과도 견주며, 관찰한 값은 꼴까지 견준다(수는 정수, 그 밖은 이름. 결정 193).
+프로토콜을 어긴 답은 그 시나리오의 불일치다.
 """
 import json
 import os
@@ -433,7 +434,7 @@ class Runner:
         self.path, self.wd, self.deadline, self.host, self.model = path, wd, deadline, host, model
         self.records = is_adapter(path)     # 어댑터는 기록 형식 2판의 줄로 돌려준다(C-18)
         self.out, self.pending = [], None
-        self.at_reset = False       # shortest 가 찾은 끝남이 시나리오 앞의 reset 에서였는가(어댑터, C-18)
+        self.at_reset = False       # 보고할 끝남이 시나리오 앞의 reset 에서였는가(어댑터, C-18)
 
     def close(self):
         if self.host is not None:
@@ -461,6 +462,7 @@ class Runner:
             try:
                 reply = self.send(key, item)
             except HostDied as e:
+                self.at_reset = e.at_reset      # shortest 가 끝남을 다시 일으키지 못해도 이 항목에서 본 끝남의 자리를 쓴다
                 n, before = self.shortest(steps_of(key, item))
                 if key == "walks" and before is not None:   # 끝나기 전의 걸음들도 견준다. 앞선 불일치가 먼저다
                     base = len(out)
@@ -487,7 +489,8 @@ class Runner:
 
     def shortest(self, steps):
         """새 프로세스에 사건열 steps 의 앞부분을 넣어 가며 프로세스가 끝나는 가장 짧은 길이 n 과, 길이 n - 1 의
-        답(끝나기 전의 걸음들. 없으면 None)을 돌려준다. 다시 끝나지 않으면 n 은 None 이다."""
+        답(끝나기 전의 걸음들. 없으면 None)을 돌려준다. 다시 끝나지 않으면 n 은 None 이다. 다시 끝나면 그 끝남이 reset
+        에서였는지를 at_reset 에 적는다."""
         before = None
         for n in range(1, len(steps) + 1):
             try:

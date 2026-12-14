@@ -18,9 +18,9 @@ BUG = os.environ.get("C18_BUG", "")
 BUGS = ("total", "seq", "t", "dir", "json", "keys", "op", "v", "records", "state", "float", "exit-clear",
         "exit-start", "reset", "hang", "stderr", "stdout", "subject-only", "beep", "nan", "string-number", "extra-state",
         "drift", "goodbye", "exit-code", "reset-again", "dirty-reset", "deep", "deep-state", "surrogate", "eof-mark",
-        "linger", "late-float", "cwd", "extra-instance")
+        "linger", "late-float", "cwd", "extra-instance", "reset-third", "slow")
 HANDLED = [0]       # 이 프로세스가 받은 handle 의 수(drift)
-RESETS = [0]        # 이 프로세스가 받은 reset 의 수(reset-again)
+RESETS = [0]        # 이 프로세스가 받은 reset 의 수(reset-again, reset-third)
 
 
 def updated(quantity, cart, q):
@@ -72,8 +72,8 @@ def main():
                 sys.stdout.write("bye\n")
             if BUG == "exit-code":
                 sys.exit(1)
-            if BUG == "eof-mark":       # 표준 입력이 닫힌 것을 보았다는 표시(검사기가 끝내기 전에 닫는지)
-                open(os.environ["C18_MARK"], "w").close()
+            if BUG in ("eof-mark", "slow") and os.environ.get("C18_MARK"):    # 표준 입력이 닫힌 것을 보았다는 표시
+                open(os.environ["C18_MARK"], "w").close()       # (검사기가 끝내기 전에 닫는지)
             if BUG == "linger":         # 표준 입력이 닫혀도 끝나지 않는다
                 time.sleep(60)
             return
@@ -84,6 +84,8 @@ def main():
             if BUG == "cwd" and RESETS[0] == 1:     # 작업 폴더(검사기가 만든 새 임시 폴더인지)
                 sys.stderr.write("cwd %s\n" % os.getcwd())
             if BUG == "reset-again" and RESETS[0] == 2:     # 둘째 reset 에서 끝난다(첫 reset 만 처음 준비로 여김)
+                sys.exit(7)
+            if BUG == "reset-third" and RESETS[0] == 3:     # 셋째 reset 에서 끝난다(반례를 찾는 새 프로세스에서는 덜 받음)
                 sys.exit(7)
             quantity = {c: f.get("quantity", 0) for c, f in msg["world"]["Cart"].items()}   # 적지 않은 (changes) 수는 0
             reply = {"v": 2, "op": "reset"}
@@ -98,6 +100,8 @@ def main():
         elif msg["op"] == "handle":
             rec = msg["record"]
             HANDLED[0] += 1
+            if BUG == "slow":       # 걸음마다 0.05초(검사기가 앞서 보낸 묶음을 돌던 중에 그만 쓸 때)
+                time.sleep(0.05)
             if BUG == "stderr":
                 sys.stderr.write("handle %s\n" % rec["event"])
             records = [{"v": 2, "seq": rec["seq"] + k + (1 if BUG == "seq" else 0), "t": rec["t"] + (1 if BUG == "t" else 0),

@@ -17,6 +17,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import stat
 import subprocess
 import sys
@@ -48,6 +49,45 @@ from goethe_lang.model import Model, safe_step  # noqa: E402
 from goethe_lang.monitor import Reader  # noqa: E402
 
 
+def marked(mark):
+    """명령 줄이 'sleep <mark>' 인 프로세스들(/proc). 시험이 띄운 sleep 만 알아보는 표시로 남은 프로세스를 찾는다."""
+    left = []
+    for pid in os.listdir("/proc"):
+        try:
+            with open(f"/proc/{pid}/cmdline", "rb") as fh:
+                if fh.read().split(b"\0")[:2] == [b"sleep", mark.encode()]:
+                    left.append(int(pid))
+        except (OSError, ValueError):
+            pass
+    return left
+
+
+def gone(mark, seconds=5):
+    """표시한 sleep 이 seconds 초 안에 모두 사라지면 참(끝낸 신호가 닿는 데 걸리는 틈을 둠)."""
+    until = time.monotonic() + seconds
+    while marked(mark):
+        if time.monotonic() > until:
+            return False
+        time.sleep(0.05)
+    return True
+
+
+def sweep(mark):
+    """시험이 남긴 표시한 sleep 을 끝낸다(검사기가 끝내지 못했거나, 그룹을 떠난 자손이라 끝낼 수 없는 것)."""
+    for pid in marked(mark):
+        try:
+            os.kill(pid, 9)
+        except OSError:
+            pass
+
+
+def program(path, text):
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(text)
+    os.chmod(path, 0o755)
+    return path
+
+
 def watch(case, ch, seconds=60):
     """어댑터와 직접 주고받는 시험이 답을 기다리다 멈추지 않게, seconds 초 뒤에도 끝나지 않았으면 어댑터를 끝낸다(그러면
     읽던 줄이 끊겨 시험이 실패한다)."""
@@ -70,11 +110,15 @@ class Base(unittest.TestCase):
         with open(os.path.join(self.dir, "unwritten.world"), "w", encoding="utf-8") as fh:
             fh.write(UNWRITTEN)
 
-    def goethe(self, *argv, bug="", prog=None, **more):
-        env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8", PYTHONDONTWRITEBYTECODE="1", C18_BUG=bug,
-                   **more)
+    def env(self, bug="", **more):
+        return dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8", PYTHONDONTWRITEBYTECODE="1", C18_BUG=bug,
+                    **more)
+
+    def goethe(self, *argv, bug="", prog=None, limit=300, **more):
+        """검사기를 돌린다. limit 초 안에 끝나지 않으면 subprocess.TimeoutExpired 로 시험이 실패한다."""
         p = subprocess.run([sys.executable] + (prog or [os.path.join(conformance.PROTOTYPE, "goethe.py")]) + list(argv),
-                           cwd=self.dir, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, timeout=300)
+                           cwd=self.dir, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=self.env(bug, **more),
+                           timeout=limit)
         return p.returncode, p.stdout.decode("utf-8"), p.stderr.decode("utf-8")
 
     def judge(self, impl="cart_adapter", bug="", walks=30, world="basket.world"):
@@ -92,7 +136,8 @@ class Base(unittest.TestCase):
 
 
 class Client(Base):
-    """할 일 2: 검사기 쪽 클라이언트. test --impl 이 .py 로 끝나지 않는 파일이면 그 파일을 실행해 프로토콜로 주고받는다."""
+    """할 일 2: 검사기 쪽 클라이언트. test --impl 이 Python 이 불러올 확장자(.py, .pyc 따위)로 끝나지 않는 파일이면 그 파일을
+    실행해 프로토콜로 주고받는다."""
 
     def test_adapter_is_judged_like_the_python_implementation(self):
         """같은 일을 하는 Python 클래스(c44 의 cart_impl.py)와 어댑터는 같은 건수를 대조해 통과한다. 증거는 어댑터 파일의
@@ -192,29 +237,86 @@ class Client(Base):
         self.assertEqual([d["code"] for d in res["errors"]], ["impl-timeout"])
         self.assertIn("2초", res["errors"][0]["message"])
 
-    @unittest.skipUnless(adapter.GROUPS and os.path.isdir("/proc"), "프로세스 그룹과 /proc 이 있는 곳에서만")
+    @unittest.skipUnless(hasattr(os, "killpg"), "POSIX 에서만")
+    def test_adapters_get_their_own_process_group_on_posix(self):
+        """POSIX 에서는 어댑터를 새 프로세스 그룹으로 띄운다. 아래 그룹의 시험이 이 값으로 건너뛰지 않게 따로 본다."""
+        self.assertTrue(adapter.GROUPS)
+
+    def mark(self, lead):
+        """이 시험이 띄운 sleep 만 알아보는 표시. 시험이 끝나면 남은 것을 끝낸다."""
+        mark = f"{lead}{os.getpid() % 100000}.5"
+        self.addCleanup(sweep, mark)
+        return mark
+
+    @unittest.skipUnless(hasattr(os, "killpg") and os.path.isdir("/proc"), "프로세스 그룹과 /proc 이 있는 곳에서만")
     def test_time_limit_ends_the_wrapped_program_too(self):
         """exec 하지 않는 껍데기(sh) 아래의 프로그램이 답하지 않아도 시간 제한에서 멈추고, 그 프로그램까지 끝낸다(새 프로세스
         그룹). 고치기 전에는 껍데기만 끝내고 남은 프로그램이 표준 출력을 쥐고 있어 그 프로그램이 끝날 때까지 기다렸다."""
-        mark = f"6{os.getpid() % 100000}.5"         # 이 시험이 띄운 sleep 만 알아보는 표시
-        path = os.path.join(self.dir, "wrapped")
-        with open(path, "w", encoding="utf-8") as fh:
-            fh.write(f"#!/bin/sh\nsleep {mark}\n")
-        os.chmod(path, 0o755)
+        mark = self.mark("6")
+        program(os.path.join(self.dir, "wrapped"), f"#!/bin/sh\nsleep {mark}\n")
         began = time.monotonic()
         code, out, err = self.goethe("test", "cart_quantity.goethe", "--impl", "wrapped", "--world", "basket.world",
-                                     "--json", prog=self.short())
+                                     "--json", prog=self.short(), limit=30)
         self.assertLess(time.monotonic() - began, 30)
         self.assertEqual([d["code"] for d in json.loads(out)["errors"]], ["impl-timeout"], err)
-        left = []
-        for pid in os.listdir("/proc"):
-            try:
-                with open(f"/proc/{pid}/cmdline", "rb") as fh:
-                    if fh.read().split(b"\0")[:2] == [b"sleep", mark.encode()]:
-                        left.append(pid)
-            except OSError:
-                pass
-        self.assertEqual(left, [])
+        self.assertTrue(gone(mark))
+
+    @unittest.skipUnless(hasattr(os, "killpg") and os.path.isdir("/proc"), "프로세스 그룹과 /proc 이 있는 곳에서만")
+    def test_children_left_by_an_ended_adapter_are_ended(self):
+        """어댑터가 뒤에 띄워 둔 자식은 대조를 마치고 어댑터가 끝난 뒤에도 끝낸다(그 그룹을 끝냄)."""
+        mark = self.mark("7")
+        program(os.path.join(self.dir, "with_child"),
+                f'#!/bin/sh\nsleep {mark} >/dev/null 2>&1 &\nexec "$(dirname "$0")/cart_adapter"\n')
+        res, err = self.judge(impl="with_child", walks=5)
+        self.assertEqual(res["exit"], 0, err)
+        self.assertTrue(gone(mark))
+
+    @unittest.skipUnless(hasattr(os, "setsid") and os.path.isdir("/proc"), "setsid 와 /proc 이 있는 곳에서만")
+    def test_a_descendant_outside_the_group_does_not_hold_the_time_limit(self):
+        """그룹을 떠난 자손(setsid)은 검사기가 끝내지 못한다. 그래도 그 자손이 표준 출력을 쥐고 있다고 시간 제한을 넘겨
+        기다리지 않는다. 고치기 전에는 읽던 스레드가 쥔 표준 출력을 닫느라 그 자손이 끝날 때까지 기다렸다."""
+        mark = self.mark("8")
+        program(os.path.join(self.dir, "detached"),
+                f"#!{sys.executable}\nimport os, time\nif os.fork() == 0:\n    os.setsid()\n"
+                f"    os.dup2(os.open(os.devnull, os.O_WRONLY), 2)\n"     # 표준 출력(어댑터의 답의 통로)만 쥔다
+                f"    os.execvp('sleep', ['sleep', {mark!r}])\ntime.sleep(600)\n")
+        began = time.monotonic()
+        code, out, err = self.goethe("test", "cart_quantity.goethe", "--impl", "detached", "--world", "basket.world",
+                                     "--json", prog=self.short(), limit=30)
+        self.assertLess(time.monotonic() - began, 15)
+        self.assertEqual([d["code"] for d in json.loads(out)["errors"]], ["impl-timeout"], err)
+
+    @unittest.skipUnless(hasattr(os, "killpg") and os.path.isdir("/proc"), "프로세스 그룹과 /proc 이 있는 곳에서만")
+    def test_a_stopped_checker_leaves_no_adapter(self):
+        """어댑터는 새 세션이라 검사기의 그룹에 온 신호(터미널의 Ctrl-C, timeout)를 받지 못한다. 그래서 검사기나 키트가
+        SIGINT(KeyboardInterrupt)나 SIGTERM 으로 멈추면 어댑터를 끝낸다. 고치기 전에는 첫 reset 을 기다리다 멈춘 검사기가
+        어댑터를 남겼다."""
+        launch = os.path.join(self.dir, "launch.py")    # SIGINT 를 KeyboardInterrupt 로(물려받은 무시를 걷음)
+        with open(launch, "w", encoding="utf-8") as fh:
+            fh.write("import os, runpy, signal, sys\nsignal.signal(signal.SIGINT, signal.default_int_handler)\n"
+                     "sys.argv = sys.argv[1:]\nsys.path.insert(0, os.path.dirname(sys.argv[0]))\n"
+                     "runpy.run_path(sys.argv[0], run_name='__main__')\n")
+        progs = {"test": [os.path.join(conformance.PROTOTYPE, "goethe.py"), "test", "cart_quantity.goethe", "--impl"],
+                 "kit": [os.path.join(GOETHE_LANG, "tools", "adapter_kit.py"), "cart_quantity.goethe"]}
+        for k, (name, sig) in enumerate([("test", signal.SIGINT), ("test", signal.SIGTERM), ("kit", signal.SIGINT)]):
+            with self.subTest(prog=name, signal=sig.name):
+                mark = self.mark(f"9{k}")
+                stuck = program(os.path.join(self.dir, f"stuck{k}"), f"#!/bin/sh\nexec sleep {mark} 2>/dev/null\n")
+                p = subprocess.Popen([sys.executable, launch] + progs[name] + [stuck, "--world", "basket.world"],
+                                     cwd=self.dir, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, env=self.env())
+                until = time.monotonic() + 20
+                while not marked(mark) and time.monotonic() < until:
+                    time.sleep(0.05)
+                self.assertTrue(marked(mark), "어댑터가 뜨지 않았습니다")
+                p.send_signal(sig)
+                try:
+                    _, err = p.communicate(timeout=20)
+                finally:
+                    p.kill()
+                self.assertNotEqual(p.returncode, 0, err)
+                if sig == signal.SIGTERM:
+                    self.assertEqual(p.returncode, -signal.SIGTERM, err)
+                self.assertTrue(gone(mark), err)
 
     def test_the_adapter_sees_its_input_close(self):
         """대조를 마치면 표준 입력을 닫고 기다린다. 그래서 어댑터는 끝날 때의 일을 할 수 있다(eof-mark 가 표시를 남김).
@@ -231,10 +333,15 @@ class Client(Base):
 
     def test_an_adapter_that_dies_at_a_later_reset(self):
         """첫 reset 뒤의 reset 에서 끝나는 어댑터(reset 을 처음 준비로만 여김)는 그 시나리오의 첫 사건을 받지 못했다.
-        고치기 전에는 그 사건을 처리하다 끝난 것처럼 적었다."""
+        고치기 전에는 그 사건을 처리하다 끝난 것처럼 적었다. 가장 짧은 반례를 찾는 새 프로세스에서 다시 끝나지 않아도
+        (reset-third: 셋째 reset 에서 끝남) 하나씩 다시 넣다 본 끝남의 자리를 적는다."""
+        reset = "시나리오의 첫 사건을 넣기 전의 reset 에서 구현의 프로세스가 끝났습니다 (종료 코드 7)"
         trace, actual = self.mismatch("reset-again")
         self.assertEqual(trace, [["Add", "c1", {"amount": 1}]])
-        self.assertEqual(actual, "시나리오의 첫 사건을 넣기 전의 reset 에서 구현의 프로세스가 끝났습니다 (종료 코드 7)")
+        self.assertEqual(actual, reset)
+        trace, actual = self.mismatch("reset-third")
+        self.assertEqual(trace, [["Add", "c1", {"amount": 2}]])
+        self.assertEqual(actual, reset)
 
     def test_replies_the_checker_cannot_hold_are_protocol_violations(self):
         """아주 깊이 겹친 JSON 과 짝이 없는 서로게이트는 검사기를 멈추지 않고 프로토콜 위반이나 다른 관찰이다(고치기 전에는
@@ -367,24 +474,56 @@ class Lines(unittest.TestCase):
         res = json.loads(p.stdout.decode("utf-8"))
         self.assertEqual((res["exit"], res["findings"], res["received"], res["sent"]), (0, [], 5, 5), res)
 
+    def host(self, bug, seconds=60, **more):
+        """시험 자료의 어댑터를 bug 로 띄우고 첫 reset 을 주고받은 프로세스(adapter.start). more 는 더 줄 환경 변수다."""
+        olds = {k: os.environ.get(k) for k in ["C18_BUG"] + list(more)}
+        os.environ.update(C18_BUG=bug, **more)
+        try:
+            host, _ = adapter.start(ADAPTER, {"entities": {"Cart": {"c1": {"quantity": 0}}}},
+                                    time.monotonic() + seconds, self.model, seconds)
+        finally:
+            for k, v in olds.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
+        self.addCleanup(host.close)
+        return host
+
     def test_empty_walks_send_nothing(self):
         """걸음이 없는 무작위 실행(--length 0 따위)에는 reset 도 보내지 않는다. 고치기 전에는 그 reset 이 어긋나면 견줄 사건이
         없는 시나리오를 적다가 IndexError 로 멈췄다(잇단 reset 에 키를 더하는 dirty-reset 으로 본다)."""
-        old = os.environ.get("C18_BUG")
-        os.environ["C18_BUG"] = "dirty-reset"
-        try:
-            host, _ = adapter.start(ADAPTER, {"entities": {"Cart": {"c1": {"quantity": 0}}}},
-                                    time.monotonic() + 60, self.model, 60)
-        finally:
-            if old is None:
-                os.environ.pop("C18_BUG", None)
-            else:
-                os.environ["C18_BUG"] = old
-        self.addCleanup(host.close)
+        host = self.host("dirty-reset")
         self.assertEqual(host.request({"walks": [[], []]}), {"results": [[], []], "out": "", "fail": None})
         reply = host.request({"walks": [[["Add", "c1", {"amount": 1}]]]})
         self.assertEqual(reply["fail"]["at"], [0, 0])
         self.assertIn("reset 의 답은 키 v, op 을(를) 가져야 합니다(받은 키: v, op, dirty)", reply["fail"]["protocol"])
+
+    def test_no_grace_at_the_time_limit(self):
+        """시간 제한에 걸린 어댑터는 일꾼이 걸음을 마치기도, 표준 입력을 닫고 끝나기도 기다리지 않고 곧 끝낸다."""
+        host = self.host("hang", seconds=1)
+        waits = []
+        join, end = host.thread.join, host.ch.end
+        host.thread.join = lambda timeout=None: waits.append(("join", timeout)) or join(timeout)
+        host.ch.end = lambda wait: waits.append(("end", wait)) or end(wait)
+        with self.assertRaises(adapter.GoetheError) as cm:
+            host.request({"walks": [[["Add", "c1", {"amount": 1}], ["Remove", "c1", {"amount": 1}]]]})
+        self.assertEqual(cm.exception.diagnostics[0].code, "impl-timeout")
+        self.assertEqual(waits, [])
+
+    def test_stopping_mid_batch_still_closes_the_input(self):
+        """검사기가 앞서 보낸 묶음을 어댑터가 돌던 중에 그 프로세스를 그만 쓰면(불일치를 보았을 때 따위), 일꾼은 걸음 하나를
+        마치고 멈추고 표준 입력을 닫는다(slow: 걸음마다 0.05초). 고치기 전에는 걸음 사이가 아니라 시나리오 사이에서만
+        멈춰, 시나리오 하나가 1초(adapter.GRACE)를 넘으면 표준 입력을 닫지 않고 끝냈다."""
+        mark = os.path.join(tempfile.mkdtemp(prefix="goethe-c18-"), "eof")
+        self.addCleanup(shutil.rmtree, os.path.dirname(mark), True)
+        host = self.host("slow", C18_MARK=mark)
+        host.post({"walks": [[["Add", "c1", {"amount": 1}], ["Remove", "c1", {"amount": 1}]] * 40] * 5})
+        time.sleep(0.3)
+        began = time.monotonic()
+        host.close()
+        self.assertLess(time.monotonic() - began, adapter.GRACE + 0.5)
+        self.assertTrue(os.path.exists(mark))
 
     def test_world_lists_carry_items_by_field_name(self):
         """reset 의 범위에서 목록 필드는 항목의 필드를 이름으로 가진 사전의 목록이다(결정 208의 꼴). 장보기(c37)의 범위다."""
@@ -510,6 +649,14 @@ class Compare(unittest.TestCase):
         recs = [{"v": 2, "seq": k, "t": 0, "dir": "out", "event": e, "args": a} for k, (e, a) in enumerate(lines, 1)]
         got = adapter.out_records(Reader(self.model, "x"), recs, self.sent)
         return impl.compare(self.model, self.r, got, obs, records=True)
+
+    def test_values_too_deep_to_show(self):
+        """글로 옮기지 못할 만큼 깊이 겹친 관찰한 값은 줄임표로 적는다(검사기를 멈추지 않음)."""
+        class Deep:
+            def __str__(self):
+                raise RecursionError("too deep")
+        self.assertEqual(impl.shown_value(Deep()), "…")
+        self.assertEqual(impl.shown_value({"c1": [1]}), "{'c1': [1]}")
 
     def test_items_and_lifecycle_state(self):
         good = [("StockReserved", {"order": "o1", "line": {"sku": "A", "quantity": 2}}),

@@ -267,29 +267,31 @@ def main(argv=None):
     names = ["띄우기와 reset", "observe 의 꼴", "handle 의 꼴", "seq 의 이음", "reset 뒤 같은 답", "끝내기"]
     items = [item1, item2, item3, item4, item5, item6]
     passed, failed, stopped = 0, 0, None
-    for k, (name, fn) in enumerate(zip(names, items), 1):
-        head = f"[{k}/{len(items)}]"
-        if stopped is not None:
-            print(f"{head} 건너뜀 {name}: {stopped}번이 어댑터와 더 주고받지 못하게 했습니다")
-            continue
-        try:
-            title = fn()
-            passed += 1
-            print(f"{head} 통과   {title}")
-        except Fail as e:
-            failed += 1
-            print(f"{head} 실패   {name}: {e}")
-            if k < len(items):
-                try:
-                    kit.restart()
-                except (Fail, Stop):
-                    stopped = k
-        except Stop as e:
-            failed += 1
-            stopped = k
-            print(f"{head} 실패   {name}: {e}")
-    if kit.ch is not None:
-        kit.ch.close()
+    try:
+        for k, (name, fn) in enumerate(zip(names, items), 1):
+            head = f"[{k}/{len(items)}]"
+            if stopped is not None:
+                print(f"{head} 건너뜀 {name}: {stopped}번이 어댑터와 더 주고받지 못하게 했습니다")
+                continue
+            try:
+                title = fn()
+                passed += 1
+                print(f"{head} 통과   {title}")
+            except Fail as e:
+                failed += 1
+                print(f"{head} 실패   {name}: {e}")
+                if k < len(items):
+                    try:
+                        kit.restart()
+                    except (Fail, Stop):
+                        stopped = k
+            except Stop as e:
+                failed += 1
+                stopped = k
+                print(f"{head} 실패   {name}: {e}")
+    finally:    # 중단(Ctrl-C 따위)에도 어댑터를 남기지 않는다. 어댑터는 새 세션이라 터미널의 신호를 받지 못한다
+        if kit.ch is not None:
+            kit.ch.close()
     print(f"\n결과: {len(items)}개 가운데 통과 {passed}개, 실패 {failed}개, 건너뜀 {len(items) - passed - failed}개. "
           f"진술과 같은 일을 하는지는 goethe.py test <기능> --impl <어댑터> 로 봅니다.")
     return 0 if passed == len(items) else 1
