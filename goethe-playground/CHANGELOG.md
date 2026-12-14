@@ -2,6 +2,91 @@
 
 버전 규칙과 작업 주기는 저장소 최상위의 [`CONVENTIONS.md`](../CONVENTIONS.md)에 있습니다. 최신 버전이 위에 옵니다.
 
+## 0.1.43 (2026-12-14)
+
+변경 조각 13개를 묶은 버전입니다(`tools/changes.py bundle`). 올림은 묶인 조각 가운데 가장 큰 것을 따라 끝자리입니다.
+
+### C-37 가: goethe 2 1단계의 가: 핵심 꼴 (PR #166)
+
+`site/`를 다시 찍었습니다(goethe-lang의 C-37 가. 검사기 패키지에 `core.py`가 더해지고 `model.py`, `closure.py`, `explore.py`, `__init__.py`가 바뀌어 엔진 사본이 바뀜). 출력은 바뀌지 않았습니다.
+
+### C-37 나: goethe 2 1단계의 나: 식, 단위, 한계 (PR #167)
+
+`site/`를 다시 찍었습니다(goethe-lang의 C-37 나. 검사기 패키지에 `numeric.py`가 더해지고 여러 모듈과 `docs/guide-ai.md`의 §8 표가 바뀌어 엔진 사본, `engine/brief.json`, `guide-ai.html`이 바뀜). 기존 예시의 출력은 바뀌지 않았습니다.
+
+### C-40: 평가 반복 1바퀴의 반영 (PR #168)
+
+`site/`를 다시 찍었습니다(goethe-lang의 C-40. 검사기 패키지의 `syntax.py`, `registry.py`, `expr.py`가 바뀌어 엔진 사본이 바뀌고, `guide-human.md` §4의 머리 문장과 `guide-ai.md` §8의 진단표가 바뀜).
+
+### C-41: 평가 반복 2바퀴의 반영 가운데 문서 (PR #170)
+
+`site/cheatsheet.html`을 다시 찍었습니다(goethe-lang의 C-41. 원고 `docs/cheatsheet.md` 11절의 두 행이 바뀜).
+
+### C-37 다: goethe 2 1단계의 다: 어휘와 범위의 새 꼴 (PR #169)
+
+`site/`를 다시 찍었습니다(goethe-lang의 C-37 다. 검사기 패키지의 열 모듈과 `docs/guide-ai.md`의 §8 표가 바뀌어 엔진 사본, `engine/manifest.json`, `engine/brief.json`, `guide-ai.html`, 판권의 검사기 패키지 해시가 바뀜). 기존 예시의 출력은 바뀌지 않았습니다.
+
+### C-42: 평가 반복 2바퀴의 반영 가운데 검사기 (PR #171)
+
+goethe-lang의 C-42에 맞춰 시험 둘과 자체 검사 하나를 고치고 `site/`를 다시 찍었습니다.
+
+- `press/test_press.py`의 `test_a_checker_crash_is_a_build_error`: 본보기였던 머리만 있는 `event` 줄이 오류 한 줄(`event-form`)이 되어, 파서가 메시지 없이 멈춘 것을 흉내 내고(`mock`) 그 줄은 읽을 때의 오류로 보는지를 따로 봅니다. `test_crash_is_caught_without_traceback`은 매개변수 없는 정의의 IndexError를 본보기로 씁니다.
+- `press/test_press.py`의 `test_the_page_follows_the_vocabulary_file`: 타입이 빈 필드(`memo :`)가 읽을 때의 오류가 되어, 그 필드를 뺀 어휘로 쪽을 보고 `memo :`는 빌드 오류가 되는지를 따로 봅니다.
+- `static/selftest.js`: 검사기가 멈추는 원고의 사례 가운데 "불변식이 이름을 수와 비교함"이 오류 한 줄(`value-kind`)이 되어 뺐습니다.
+- `site/`를 다시 찍었습니다(검사기 패키지의 `syntax.py`, `model.py`, `numeric.py`, `registry.py`, `impl.py`, `evidence.py`가 바뀌어 엔진 사본이 바뀌고, `guide-ai.md` §8의 진단표와 치트북 11절의 한 행이 바뀜).
+
+### C-37 라: goethe 2 1단계의 라: 표의 새 꼴 (PR #172)
+
+`site/`를 다시 찍었습니다(goethe-lang의 C-37 라. 검사기 패키지의 열여섯 모듈이 바뀌고 `table.py`가 더해졌으며 `docs/guide-ai.md`의 §8 표와 두 줄이 바뀌어 엔진 사본, `engine/manifest.json`, `engine/brief.json`, `guide-ai.html`, 판권의 검사기 패키지 해시가 바뀜). 기존 예시의 출력은 바뀌지 않았습니다.
+
+### C-43: 평가 반복 3바퀴의 반영 (PR #173)
+
+goethe-lang의 C-43에 맞춰 `site/`를 다시 찍었습니다(검사기 패키지의 `numeric.py`, `closure.py`, `syntax.py`, `expr.py`, `model.py`, `explore.py`, `check.py`, `diff.py`, `impl.py`, `registry.py`가 바뀌어 엔진 사본이 바뀌고, `guide-ai.md`의 4절 한 줄과 §8의 진단표, 치트북의 `observes` 행이 바뀜).
+
+### C-37 마: goethe 2 1단계의 마: 기록 형식 2판과 구현 접점 (PR #174)
+
+`site/`를 다시 찍었습니다(goethe-lang의 C-37 마. 검사기 패키지의 일곱 모듈 `evidence.py`, `impl.py`, `implhost.py`, `model.py`, `monitor.py`, `registry.py`, `table.py`가 바뀌고 `docs/guide-ai.md`의 §7과 §8 표가 바뀌어 엔진 사본, `engine/manifest.json`, `engine/brief.json`, `guide-ai.html`, 판권의 검사기 패키지 해시가 바뀜). 기존 예시의 출력은 바뀌지 않았습니다.
+
+### C-44: 평가 반복 4바퀴의 반영 (PR #175)
+
+goethe-lang의 C-44에 맞춰 `site/`를 다시 찍었습니다(검사기 패키지의 `numeric.py`, `closure.py`, `evidence.py`, `syntax.py`, `model.py`, `questions.py`, `registry.py`가 바뀌어 엔진 사본이 바뀌고, 치트북의 머리말이 바뀜).
+
+- 연습 4(범위가 질문을 바꿉니다)의 힌트 4-2: goethe-lang의 오류 3을 고쳐 `questions`가 원본 진술에서 어긋나는 예시를 충돌로 끝내게 되자, 재고 B가 0개인 조합에서 그 힌트가 가리키던 출력("사람이 답해야 하는 질문 0개", "이미 답한 변이 10개")이 없어져 빌드의 증명이 그 조합의 판정을 잃었습니다. 힌트의 조건을 충돌 진단(`example-conflict`)으로 바꾸고, 글을 새 출력에 맞게 고쳤습니다. 끝의 두 문장은 승인된 글 그대로입니다. 고친 글은 이 작업의 초안이었고, 소유자가 2026-12-09에 그 초안대로 승인했습니다(goethe-lang의 결정 203. 이 작업의 PR의 남은 질문 1의 (가)). `press/test_press.py`의 승인본 해시 `APPROVED_LESSON_SHA`를 그 글에 맞춰 `72107bca0595`에서 `d923bc329b67`로 고치고, 그 주석에 이 승인을 적었습니다. 합격 조건과 다른 힌트, 견본, 전 조합의 기대는 그대로입니다.
+- 도판의 판정 줄(`press/typeset.py`의 `verdict_line`): `questions`가 원본에서 어긋나는 예시로 변이를 만들지 않고 끝나 결과에 `open`이 없으면 "질문 N"을 적지 않습니다. 예전에는 그때도 "질문 0"을 적어, 검사기가 더는 내지 않는 수를 책이 보이고 작업장(판정 줄은 "사람이 답해야 하는 질문 N개" 줄이 있을 때만 그 수를 적음)과 어긋났습니다. 연습 4의 재고 B 0개와 같은 꼴의 견본(도판 11-4, 11-7, 11-8의 다섯)의 판정 줄에서 "질문 0"이 빠집니다(예: "결과: 실패 · 충돌 2"). `press/test_press.py`에 그 시험(`test_a_questions_conflict_has_no_question_count`)을 더했습니다. 같은 까닭으로 `WritingLessonTest.test_two_command_plates_show_each_proof`가 연습 7의 견본 "재고 A 1개"(힌트 7-2)에서 `questions`의 교정지에 "충돌"이 없다고 보던 것을, 그 교정지에 충돌과 "변이를 만들지 않았습니다"가 있다고 보게 고쳤습니다. 앞서 돈 `check`의 교정지(PG-18)를 보는 나머지는 그대로입니다.
+
+### C-46: 평가 반복 5바퀴의 반영 가운데 검사기와 예제 (PR #178)
+
+goethe-lang의 C-46에 맞춰 `site/`를 다시 찍었습니다(검사기 패키지의 `ledger.py`, `evidence.py`, `registry.py`가 바뀌어 엔진 사본과 `engine/manifest.json`, 판권의 검사기 패키지 해시가 바뀜). 책의 글과 연습은 그대로입니다.
+
+### C-47: 평가 반복 6바퀴의 반영 (PR #179)
+
+goethe-lang의 C-47에 맞춰 `site/`를 다시 찍었습니다(검사기 패키지의 `ledger.py`와 `registry.py`, 원고 `guide-ai.md`가 바뀌어 엔진 사본과 `engine/manifest.json`, 판권의 검사기 패키지 해시, `guide-ai.html`, 청탁서에 싣는 `guide-ai` 전문 `engine/brief.json`이 바뀜). 책의 글과 연습은 그대로입니다.
+
+### C-37 사: goethe 2 1단계의 사: 전환 (PR #180)
+
+goethe 2 1단계의 사(goethe-lang의 C-37 사)에서 검사기가 옛 꼴을 오류(`grammar-form`)로 보게 되어, 놀이터의 빌드와 작업실이 검사기에 넘기는 Goethe 글을 새 꼴(`grammar: 2`)로 옮겼습니다. 결정 139와 209, 소유자가 S-5로 허락한 파일만 고쳤고, 가르치는 글과 설명 글은 고치지 않았습니다(결정 144).
+
+- 틀(`frames/`)의 진술과 어휘를 이전 도구 `tools/migrate_stage1.py`로 옮기고, 도구가 넘긴 곳을 손으로 채웠습니다. 좌석 틀의 수 타입의 한계(`between 0 and 4 inclusive`), 정의 `line_held`, `seats_held`, 불변식 I4, I5가 그것이고, 새 값은 소유자가 2026-12-12에 확정했습니다(결정 216).
+- 틀의 카드와 함정의 JSON(`frames/{booking,machine,newvocab,order}/card.json`, `frames/common.json`)에서 Goethe 글만 옮겼습니다. 고침의 옛 글과 새 글, 견본 어휘, 뼈대의 진단이 그것입니다. 새 어휘 틀의 뼈대는 대상 없는 `lifecycle` 머리줄을 지우고, 기대한 진단에 `missing-section`을 더했습니다. 지금 검사기가 잡는 misses 셋(`unknown-block`, `undeclared-type`, `duplicate-instance`)은 catches로 옮겼습니다.
+- 연구(`research/`)의 진술과 어휘를 새 꼴로 옮겼습니다. `research/bad-inputs-97/robust.py`의 바꿔 넣는 사례는 찾는 글을 같은 뜻의 새 꼴로 고쳤습니다.
+- 조판기(`press/typeset.py`)가 새 꼴 표의 `does` 칸과 `emits` 칸을 짓습니다. 빌드(`press/build.py`)의 짓기 견본과 채점기(`press/grade.py`)를 새 꼴에 맞췄고, 빌드의 시험(`press/test_press.py`)은 옛 꼴의 글이나 출력 대신 새 꼴의 것을 봅니다. 주문 접수의 표는 `does` 칸이 생겨 넓은 표가 됩니다.
+- 수업(`lessons/ex03-move-the-bound`, `ex08-record-the-answer`)과 원고(`manuscript/qa.json`, `imposition.json`, `cheatsheet.json`)에서 견본을 가리키는 글을 견본의 새 꼴에 맞췄습니다. 행 2의 `not all_lines_fit(order: order)`, 불변식 번호, 괄호를 친 `count of` 따위입니다. 연습 8의 견본 셋은 이제 읽을 때의 오류라 힌트 8-1을 받습니다. 빈 장부의 감사 미달은 13건부터 셉니다.
+- 어휘 정리 쪽(`press/lexicon.py`)이 새 꼴의 정의 머리줄을 검사기가 읽은 대로 다시 짓습니다. 타입을 적은 매개변수(`define clash(a: Reservation, b: Reservation)`)와 괄호 없는 정의(`define three : Count`)에서 빌드가 "머리줄에 검사기가 읽지 않은 글이 있습니다"로 멈추던 것이 풀렸고, 다시 지은 글이 원문과 같아야 하는 대조는 그대로입니다. 이 파일은 S-5 밖이고, 세션이 허락 없이 넣었으며 소유자가 2026-12-12에 그대로 받기로 정했습니다(결정 219). 낡은 주석 한 줄도 고쳤습니다(PR #171이 넘긴 것).
+- 작업실 자체 검사가 질문 뽑기를 끊는 정한 시간의 배수(`press/build.py`의 `QUESTION_WATCH`)를 8.75에서 6.25로 내리고, 잰 비의 표를 다시 쟀습니다. 주문 접수 견본을 새 꼴로 옮기자 check가 무거워져 비가 옮겼고, 빌드 시험의 감시 여유가 1.5배 아래로 내려갔습니다. 시험의 문턱과 재는 법은 그대로이고, 새 배수와 표는 소유자가 2026-12-12에 확정했습니다(결정 218).
+- 소유자가 이 PR의 남은 질문에 답한 것(goethe-lang 결정 220~228) 가운데 겹친 행 번호가 읽을 때의 오류가 된 것(결정 225)으로, 빌드의 자리 견본 `compose-twice`(11행을 하나 더 지은 판)는 해석 오류 견본이 되어 종료 2와 `duplicate-row-id`를 기대합니다. 틀의 함정 `duplicate-number`의 결과도 종료 2가 되었고, 그 함정의 설명 글은 틀의 JSON이라 그대로입니다.
+- 작업실 자체 검사(`static/selftest.js`)를 브라우저 자체 검사가 통과하는 데 꼭 필요한 만큼 새 꼴에 맞췄습니다(goethe-lang 결정 229). 일곱 곳입니다. "멈춤" 사례의 본보기를 정의 본문의 괄호 200겹으로 바꾸고(옛 본보기는 이제 멈추지 않음), 틀린 줄과 보증만 약해진 diff와 한 행 짓기가 찾는 글을 새 꼴의 괄호·`any`·`RefundRequested()`로, 뼈대의 첫 줄에 `  grammar: 2`를, 새 어휘 틀의 misses를 가리키던 두 곳을 남은 misses로 고쳤습니다. 작업실(`static/workshop.js`)은 새 어휘 틀에서 "알려진 한계"의 주를 내는 조건 한 줄만 고쳐 새 꼴의 뺄셈 근거 코드 `no-basis`도 보게 했습니다(결정 235). 그 파일의 다른 곳은 그대로입니다.
+- 빌드 시험의 `RunnerTest.test_crash_is_caught_without_traceback`은 자체 검사와 같은 "멈춤" 본보기(주문 접수 어휘의 정의 본문을 괄호 200겹으로 쌈, `RecursionError`)를 씁니다. 멈추는 함수는 Python 판과 스택 깊이마다 달라 이름이 비어 있지 않은 것만 봅니다(결정 231). `TypesetTest.test_column_widths_come_from_counted_characters`의 판면 단언은 주문 접수의 넓은 표의 지금 폭(937px)으로 임시로 맞췄고, 판면은 사 뒤의 PG 작업에서 정합니다(결정 230).
+- `site/`를 다시 찍었습니다. 승인 기록 셋을 다시 쓴 뒤의 감사 출력(부록 나의 9단, 6장의 도판)과 언어 안내서 13장도 다시 찍은 것에 듭니다.
+- 연습 8 본문의 질문 블록의 바뀐 한 줄(`현재 진술:`에 `A.reserved 2 → 0, B.reserved 1 → 0,`이 붙음)을 소유자가 2026-12-14에 승인해(goethe-lang 결정 243), 연습 7~9의 승인된 글을 묶는 해시(`press/test_press.py`의 `APPROVED_WRITING_SHA`)를 `08ba7addbeab`에서 `9e90f6290bfa`로 고치고 주석을 맞췄습니다.
+
+### 묶음 전체
+
+**약화.** 보증이 약해지는 변경입니다.
+
+- C-42: 새 꼴의 범위에 bound 가 있으면 test --impl 의 무작위 실행이 그 bound 를 넘은 걸음에서 끊겨, bound 밖의 상태에서는 구현을 모델과 견주지 않는다(결정 163. 끊은 수는 test 와 audit 에 적힌다)
+- C-44: 새 꼴의 열거끼리의 비교(equals, is not)는 이제 값이 하나도 겹치지 않을 때만 읽을 때 막고, 예전에 막던 값의 모임이 다른 열거끼리의 비교(한쪽이 다른 쪽에 들거나 일부만 겹치는 것)를 받는다(결정 200, 204)
+- C-37 사: goethe-playground의 조판 시험이 주문 접수 표의 칸 폭 합을 판면 612px가 아니라 지금 폭 937px까지 받습니다. 판면은 사 뒤의 PG 작업에서 정하기로 한 임시 꼴입니다(goethe-lang 결정 230)
+
 ## 0.1.42 (2026-12-01)
 
 변경 조각 1개를 묶은 버전입니다(`tools/changes.py bundle`). 올림은 묶인 조각 가운데 가장 큰 것을 따라 끝자리입니다.
