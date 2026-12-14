@@ -1,24 +1,22 @@
-감사 보고: Vend   진술 해시 fbfd9a296cbc   unapproved
+감사 보고: Vend   진술 해시 929c8d4fc545   unapproved
 
   문장      요구                상태  달성한 증거
   lifecycle checked, tested     충족  [checked up to bound; tested 6003 cases, svc.py@09f451e295db]
   I1        checked, tested     충족  [checked up to bound; tested 6003 cases, svc.py@09f451e295db]
 
-신뢰 목록
-  가정 0개: 
-  위임 0개: 
-  관할 밖 0개: 
-  다른 기능에 넘긴 칸 0개: 
-  이 기능 밖의 문장에 기댄 것 0개 (확인하지 않음): 
-
 이 단위가 기대는 것
+  가정      없음
+  위임      없음
+  관할 밖   없음
+  넘긴 칸   없음
+  밖의 문장  없음
   축소      bound Machine.credit: up to 1000
   범위의 끝  Machine.credit: bound 1000 을(를) 넘는 갱신 1곳에서 탐색을 끊음
             Machine.credit: bound 1000 을(를) 넘은 걸음에서 test 의 무작위 실행 2000회를 끊음
   전수      상태 Machine.credit: 도달한 값 0부터 1000까지 500 간격 3개
-  겹침·빈틈  없음
+  겹침·빈틈  #1·#2: 구문으로(G와 not G)
   타입 한계  필드 Machine.credit: 도달한 값에서
-  since     사건 CreditAdded 의 효과: 근거 없이 탐색으로 확인(도달한 값에서)
+  since     lifecycle #1 의 credit: 근거 guard, 탐색으로 확인(도달한 값에서)
 
   주의  승인되지 않은 진술입니다.
 

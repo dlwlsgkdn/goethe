@@ -1,5 +1,5 @@
 {
-  "format": 3,
+  "format": 4,
   "command": "monitor",
   "exit": 0,
   "summary": {
@@ -72,5 +72,7 @@
   },
   "unexercised": [],
   "evidence": null,
+  "beyond_bound": 0,
+  "unopened_values": 0,
   "exercised": []
 }

@@ -1,5 +1,5 @@
 {
-  "format": 3,
+  "format": 4,
   "command": "check",
   "exit": 2,
   "summary": {
@@ -10,24 +10,23 @@
   },
   "diagnostics": [
     {
-      "code": "not-collection",
+      "code": "expr-kind",
       "severity": "error",
       "label": "오류",
-      "kind": "eval",
-      "message": "stock.on_hand: 값 3 은(는) 모음이 아니라서 돌 수 없습니다. in 뒤에는 엔티티의 복수형이나 목록 필드를 적습니다",
+      "kind": "syntax",
+      "message": "식의 종류가 맞지 않습니다: stock.on_hand 은(는) 모음이 아닙니다. sum of, for every, for some 의 in 뒤에는 '<엔티티의 복수형>', '<엔티티의 복수형> in <상태>', '<개체>.<목록 필드>', '<목록 필드> of <모음>' 가운데 하나를 적습니다",
       "who": null,
       "location": {
         "file": "place_order_sum.goethe",
         "role": "feature",
-        "line": 43,
+        "line": 63,
         "section": "always",
         "row": null,
-        "statement": "I9"
+        "statement": "I11"
       },
       "trace": null,
       "params": {
-        "text": "stock.on_hand",
-        "value": "3"
+        "reason": "stock.on_hand 은(는) 모음이 아닙니다. sum of, for every, for some 의 in 뒤에는 '<엔티티의 복수형>', '<엔티티의 복수형> in <상태>', '<개체>.<목록 필드>', '<목록 필드> of <모음>' 가운데 하나를 적습니다"
       },
       "repairs": {
         "allowed": [
@@ -45,24 +44,23 @@
   ],
   "errors": [
     {
-      "code": "not-collection",
+      "code": "expr-kind",
       "severity": "error",
       "label": "오류",
-      "kind": "eval",
-      "message": "stock.on_hand: 값 3 은(는) 모음이 아니라서 돌 수 없습니다. in 뒤에는 엔티티의 복수형이나 목록 필드를 적습니다",
+      "kind": "syntax",
+      "message": "식의 종류가 맞지 않습니다: stock.on_hand 은(는) 모음이 아닙니다. sum of, for every, for some 의 in 뒤에는 '<엔티티의 복수형>', '<엔티티의 복수형> in <상태>', '<개체>.<목록 필드>', '<목록 필드> of <모음>' 가운데 하나를 적습니다",
       "who": null,
       "location": {
         "file": "place_order_sum.goethe",
         "role": "feature",
-        "line": 43,
+        "line": 63,
         "section": "always",
         "row": null,
-        "statement": "I9"
+        "statement": "I11"
       },
       "trace": null,
       "params": {
-        "text": "stock.on_hand",
-        "value": "3"
+        "reason": "stock.on_hand 은(는) 모음이 아닙니다. sum of, for every, for some 의 in 뒤에는 '<엔티티의 복수형>', '<엔티티의 복수형> in <상태>', '<개체>.<목록 필드>', '<목록 필드> of <모음>' 가운데 하나를 적습니다"
       },
       "repairs": {
         "allowed": [
@@ -78,17 +76,5 @@
       "ask_human": "never"
     }
   ],
-  "warnings": [],
-  "feature": "PlaceOrder",
-  "vocabulary": "Commerce",
-  "world": {
-    "name": "small",
-    "orders": 3,
-    "stocks": 2
-  },
-  "closure": {
-    "states": 4,
-    "received": 5,
-    "problems": []
-  }
+  "warnings": []
 }

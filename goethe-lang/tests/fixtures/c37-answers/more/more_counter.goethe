@@ -1,0 +1,23 @@
+vocabulary MoreCounter                        owner: human  grammar: 2
+
+-- C-37 사의 시험 자료: 예시의 expect 의 yes, no 와 for some 으로 묶은 변수의 .필드(PR #180 남은 질문 65, 결정 232),
+-- if broken 의 emit 과 엔티티 인자가 없는 사건(남은 질문 68, 결정 233), observes emitted: 에만 적은 yes, no(남은 질문 69,
+-- 결정 234), for every 와 sum of 로 묶은 변수의 .필드(남은 질문 75, 결정 237), 행의 emits 칸의 엔티티 인자가 없는
+-- 사건(남은 질문 79, 결정 239). 사건 Ping 에는 인자가 없고 Beep 는 값만 싣는다
+type Number is integer, between 0 and 9 inclusive
+
+entity Box
+  size : Number
+
+entity Counter
+  state : one of Active
+  value : Number (changes)
+
+event Increment(counter)
+event Decrement(counter)
+event Incremented(counter)
+event IncrementRefused(counter)
+event Decremented(counter)
+event DecrementRefused(counter)
+event Ping()
+event Beep(level: Number)

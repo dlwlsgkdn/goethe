@@ -1,4 +1,4 @@
-감사 보고: ApproveDocument   진술 해시 ce69cd86cd08   unapproved
+감사 보고: ApproveDocument   진술 해시 a2de07121d05   unapproved
 
   문장      요구                상태  달성한 증거
   lifecycle checked, tested     충족  [checked up to docs; tested 120512 cases, document_service.py@07f0e3ef3e8b]
@@ -9,12 +9,18 @@
   I4        checked             충족  [checked up to docs; tested 120512 cases, document_service.py@07f0e3ef3e8b]
   L1        checked, monitored  충족  [checked up to docs; monitored, approval_ok.jsonl]
 
-신뢰 목록
-  가정 1개: A1
-  위임 0개: 
-  관할 밖 0개: 
-  다른 기능에 넘긴 칸 0개: 
-  이 기능 밖의 문장에 기댄 것 0개 (확인하지 않음): 
+이 단위가 기대는 것
+  가정      A1
+  위임      없음
+  관할 밖   없음
+  넘긴 칸   없음
+  밖의 문장  없음
+  축소      없음
+  범위의 끝  없음
+  전수      없음
+  겹침·빈틈  없음
+  타입 한계  없음
+  since     없음
 
   주의  승인되지 않은 진술입니다.
 

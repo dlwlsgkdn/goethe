@@ -1,8 +1,8 @@
-{"t": 0, "dir": "in", "event": "Request", "reservation": "r1"}
-{"t": 0, "dir": "out", "event": "HoldPlaced", "reservation": "r1"}
-{"t": 5, "dir": "in", "event": "Request", "reservation": "r2"}
-{"t": 5, "dir": "out", "event": "RequestDeclined", "reservation": "r2"}
-{"t": 60, "dir": "in", "event": "Confirm", "reservation": "r1"}
-{"t": 60, "dir": "out", "event": "ReservationConfirmed", "reservation": "r1"}
-{"t": 700, "dir": "in", "event": "Request", "reservation": "r3"}
-{"t": 700, "dir": "out", "event": "RequestDeclined", "reservation": "r3"}
+{"v": 2, "seq": 0, "t": 0, "dir": "in", "event": "Request", "args": {"reservation": "r1"}}
+{"v": 2, "seq": 1, "t": 0, "dir": "out", "event": "HoldPlaced", "args": {"reservation": "r1"}}
+{"v": 2, "seq": 2, "t": 5, "dir": "in", "event": "Request", "args": {"reservation": "r2"}}
+{"v": 2, "seq": 3, "t": 5, "dir": "out", "event": "RequestDeclined", "args": {"reservation": "r2"}}
+{"v": 2, "seq": 4, "t": 60, "dir": "in", "event": "Confirm", "args": {"reservation": "r1"}}
+{"v": 2, "seq": 5, "t": 60, "dir": "out", "event": "ReservationConfirmed", "args": {"reservation": "r1"}}
+{"v": 2, "seq": 6, "t": 700, "dir": "in", "event": "Request", "args": {"reservation": "r3"}}
+{"v": 2, "seq": 7, "t": 700, "dir": "out", "event": "RequestDeclined", "args": {"reservation": "r3"}}

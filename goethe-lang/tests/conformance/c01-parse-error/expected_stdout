@@ -1,1 +1,1 @@
-오류: parse_error.goethe:42: 식을 해석하지 못했습니다 (항이 필요함): 'for every order in orders: count of PaymentRequested(order) at most', 토큰 14
+오류: parse_error.goethe:42: 식을 해석하지 못했습니다 (항이 필요함): 'for every order in orders: (count of PaymentRequested(order)) at most', 토큰 16

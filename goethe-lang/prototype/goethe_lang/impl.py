@@ -34,7 +34,8 @@ from .lint import check_world_stocks, load
 from .model import Model, item_entities, safe_step
 from .registry import diag, part
 from .result import add, failed, finish, new, warn
-from .syntax import need_file, rel
+from .numeric import is_member
+from .syntax import declared_whole, need_file, rel
 
 
 HOST = os.path.join(os.path.dirname(os.path.abspath(__file__)), "implhost.py")
@@ -233,34 +234,60 @@ def shown(got, decls=None):
 
 
 def short(model, g):
-    """구현의 출력 g(emitted 의 꼴)가 어휘에 선언된 사건의 온전한 꼴(사건, 인스턴스, 다른 엔티티의 이름…, NV(이름, 값)…)이고
-    그 꼴이 (사건, 인스턴스)보다 길면 (사건, 인스턴스), 아니면 None. 기록 형식 2판의 줄이 args 의 키와 꼴을 갖추어야
-    (사건, 인스턴스)로도 견주는 것(monitor 의 Reader.sent)과 같다. 선언에 없는 인자나 값을 더 실은 것은 맞지 않는다(독립
-    검토의 두 번째 바퀴). 2판이 아직 읽지 않는 사건(엔티티 인자가 없거나 첫 엔티티 인자가 대상이 아니거나 목록의 항목을 싣는
-    사건. Reader.sent 의 out-params)은 물러서지 않고 진술의 꼴 그대로 견준다(세 번째 바퀴. 가장 좁은 꼴, PR의 남은 질문)."""
+    """구현의 출력 g(emitted 의 꼴)가 어휘에 선언된 사건의 온전한 꼴(사건, 인스턴스, 다른 엔티티의 이름이나 목록의 항목의
+    필드 값…, NV(이름, 값)…)이고 그 꼴이 (사건, 인스턴스)보다 길면 (사건, 인스턴스), 아니면 None. 기록 형식 2판의 줄이
+    args 의 키와 꼴을 갖추어야 (사건, 인스턴스)로도 견주는 것(monitor 의 Reader.sent)과 같다. 선언에 없는 인자나 값을 더
+    실은 것은 맞지 않는다(독립 검토의 두 번째 바퀴). 다른 엔티티 인자는 범위의 그 엔티티의 인스턴스이고 값은 그 타입의
+    값이어야 한다(Reader.check_rest 와 같음, 1단계의 사). 첫 엔티티 인자가 대상이 아니거나 엔티티 인자가 없는 사건(2판이
+    아직 읽지 않는 사건. Reader.sent 의 out-params)은 물러서지 않고 진술의 꼴 그대로 견준다."""
     if not (isinstance(g, tuple) and len(g) > 2 and isinstance(g[0], str)):
         return None
     vocab = model.vocab
     d = (getattr(vocab, "events", None) or {}).get(g[0])
     if not isinstance(d, dict):
         return None
-    params, values = d.get("params", []), [x["name"] for x in d.get("values", [])]
+    params, values = d.get("params", []), d.get("values", [])
     ents = [vocab.names.lookups.get(p) for p in params]
-    if not params or ents[0] != vocab.subject or set(ents[1:]) & item_entities(vocab):
+    if not params or ents[0] != vocab.subject:
         return None
-    if len(g) != 1 + len(params) + len(values):
+    items = item_entities(vocab)
+    widths = [len(vocab.entities[e].fields) if e in items else 1 for e in ents]
+    n = sum(widths)
+    if len(g) != 1 + n + len(values) or not isinstance(g[1], str):
         return None
-    names, vals = g[1:1 + len(params)], g[1 + len(params):]
-    if not all(isinstance(e, str) for e in names) or [v.name if isinstance(v, NV) else None for v in vals] != values:
+    k = 2
+    for e, w in zip(ents[1:], widths[1:]):
+        got = g[k:k + w]
+        k += w
+        if e in items:
+            for (_, sp), x in zip(vocab.entities[e].fields, got):
+                if (sp[0] == "num") != (isinstance(x, int) and not isinstance(x, bool)) or \
+                        (sp[0] != "num" and not isinstance(x, str)):
+                    return None
+        elif not (isinstance(got[0], str) and got[0] in model.world.ents.get(e, {})):
+            return None
+    vals = g[1 + n:]
+    if [v.name if isinstance(v, NV) else None for v in vals] != [x["name"] for x in values]:
+        return None
+    if not all(in_type(vocab, x["type"], v.value) for x, v in zip(values, vals)):
         return None
     return g[:2]
 
 
+def in_type(vocab, ty, x):
+    """값 x 가 타입 ty 의 값인가(수는 정수이고 한계·step·one of 안, 열거·예아니오는 그 이름, 이름 타입은 글)."""
+    t = vocab.types.get(ty)
+    if isinstance(t, NumType):
+        return isinstance(x, int) and not isinstance(x, bool) and is_member(t, x)
+    dom = declared_whole(ty, vocab)
+    return isinstance(x, str) and (dom is None or x in dom)
+
+
 def same(model, want, got):
     """구현의 출력(got, emitted 의 꼴)이 진술의 출력(want, Counter)과 같은가. 값을 읽거나 싣는 기능(model.valued)에서는
-    진술이 대상만 정해 내보내는 사건(여섯 열의 행, 결정 113. 모델은 (사건, 인스턴스)만 내보냄)을 구현이 선언된 인자와 값을
+    진술이 대상만 정해 내보내는 사건(if broken 의 경보. 모델은 (사건, 인스턴스)만 내보냄)을 구현이 선언된 인자와 값을
     모두 실어 돌려주어도(short) 사건과 대상으로 견준다. 기록 형식 2판의 로그(monitor)와 같다. 그 밖의 기능은 예전처럼
-    돌려준 꼴 그대로 견준다(독립 검토. 가장 좁은 꼴, PR의 남은 질문)."""
+    돌려준 꼴 그대로 견준다(새 꼴의 기능을 모두 새 접점으로 할지는 1단계의 사의 PR의 남은 질문)."""
     if want == Counter(got):
         return True
     if not model.valued:
@@ -591,11 +618,11 @@ def compare_all(args, res, model, rep, feat, vocab, world, run):
     cases = exhaustive + sum(len(w) for w in walks)
     res.update(states=rep["states"], exhaustive=exhaustive, walks=args.walks, length=args.length,
                random=cases - exhaustive, cases=cases)
-    if vocab.grammar == 2:      # 범위의 끝에서 끊은 무작위 실행(결정 163). 옛 꼴의 범위에는 bound 가 없어 키를 두지 않는다(결정 140)
-        res["scope_edges"] = [{"field": f"{k}.{f}", "n": world.bounds[(k, f)], "count": c}
-                              for (k, f), c in sorted(edges.items())]
+    # 범위의 끝에서 끊은 무작위 실행(결정 163). 결과의 형식 4부터 늘 둔다(1단계의 사)
+    res["scope_edges"] = [{"field": f"{k}.{f}", "n": world.bounds[(k, f)], "count": c}
+                          for (k, f), c in sorted(edges.items())]
     ih = file_hash(args.impl)
-    ids = ["lifecycle"] + [i["id"] for i in feat.invariants]
+    ids = [feat.table] + [i["id"] for i in feat.invariants]     # 표의 이름(lifecycle 이나 reactions, 1단계의 사)
     rel_impl = os.path.relpath(os.path.abspath(args.impl), os.path.dirname(ledger_path(args.feature)))
     detail = f"tested {cases} cases, {os.path.basename(args.impl)}@{ih}"
     res["evidence"] = {"kind": "tested", "detail": detail, "statements": ids, "impl_hash": ih}

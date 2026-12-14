@@ -110,7 +110,7 @@
         "snippet": {
           "base": "ch01",
           "file": "share_basket.goethe",
-          "replace": "  | # | in    | on     | when   | next  | emits        |\n  | 1 | Draft | Submit | always | Ready | PickupNotice |\n  | 2 | Ready | Submit | ignored |\n  requires checked"
+          "replace": "  | # | in    | on     | when | next  | does    | emits          |\n  | 1 | Draft | Submit | any  | Ready | nothing | PickupNotice() |\n  | 2 | Ready | Submit | ignored |\n  requires checked"
         }
       },
       {
@@ -126,7 +126,7 @@
         "snippet": {
           "base": "ch01",
           "file": "share_basket.goethe",
-          "replace": "feature ShareBasket                              uses Pantry"
+          "replace": "feature ShareBasket                              uses Pantry  grammar: 2"
         }
       },
       {
@@ -144,7 +144,7 @@
         "snippet": {
           "base": "ch02",
           "file": "pantry.goethe",
-          "replace": "vocabulary Pantry                          owner: human"
+          "replace": "vocabulary Pantry                          owner: human  grammar: 2"
         }
       },
       {
@@ -152,7 +152,7 @@
         "snippet": {
           "base": "ch02",
           "file": "pantry.goethe",
-          "replace": "type Count is integer, at least 0"
+          "replace": "type Count is integer, between 0 and 9 inclusive"
         }
       },
       {
@@ -160,7 +160,7 @@
         "snippet": {
           "base": "ch02",
           "file": "pantry.goethe",
-          "replace": "-- 선반. 품목마다 하나다.\nentity Shelf\n  item      : Item\n  on_hand   : Count\n  set_aside : Count\n\n-- 꾸러미의 한 줄. 품목 하나와 그 수다.\nentity Line\n  item     : Item\n  quantity : Count\n\n-- 꾸러미 신청.\nentity Basket\n  lines : list of Line\n  state : one of Draft, Ready"
+          "replace": "-- 선반. 품목마다 하나다.\nentity Shelf\n  item      : Item\n  on_hand   : Count\n  set_aside : Count (changes)\n\n-- 꾸러미의 한 줄. 품목 하나와 그 수다.\nentity Line\n  item     : Item\n  quantity : Count\n\n-- 꾸러미 신청.\nentity Basket\n  lines : list of Line\n  state : one of Draft, Ready"
         }
       },
       {
@@ -168,7 +168,7 @@
         "snippet": {
           "base": "ch02",
           "file": "pantry.goethe",
-          "replace": "-- 이 줄을 이 선반에서 더 떼어 둘 수 있다.\ndefine line_fits(shelf, line) : yes or no\n  is shelf.set_aside + line.quantity at most shelf.on_hand\n\n-- 이 꾸러미의 모든 줄을 떼어 둘 수 있다.\ndefine fits(basket) : yes or no\n  is for every line in basket.lines: line_fits(shelf of line.item, line)"
+          "replace": "-- 이 줄을 이 선반에서 더 떼어 둘 수 있다.\ndefine line_fits(shelf, line) : yes or no\n  is (shelf.set_aside + line.quantity) at most shelf.on_hand\n\n-- 이 꾸러미의 모든 줄을 떼어 둘 수 있다.\ndefine fits(basket) : yes or no\n  is for every line in basket.lines: line_fits(shelf: shelf of line.item, line: line)"
         }
       },
       {
@@ -192,7 +192,7 @@
         "snippet": {
           "base": "ch02",
           "file": "pantry.goethe",
-          "replace": "define fits(basket) : yes or no\n  is for every line in basket.lines: line_fits(shelf of line.item, line)"
+          "replace": "define fits(basket) : yes or no\n  is for every line in basket.lines: line_fits(shelf: shelf of line.item, line: line)"
         }
       },
       {
@@ -299,7 +299,7 @@
         "snippet": {
           "base": "ch03",
           "file": "pantry.goethe",
-          "replace": "-- 선반. 품목마다 하나다.\nentity Shelf\n  item      : Item\n  on_hand   : Count\n  set_aside : Count"
+          "replace": "-- 선반. 품목마다 하나다.\nentity Shelf\n  item      : Item\n  on_hand   : Count\n  set_aside : Count (changes)"
         }
       },
       {
@@ -331,7 +331,7 @@
         "snippet": {
           "base": "ch04",
           "file": "share_basket.goethe",
-          "replace": "feature ShareBasket                              uses Pantry"
+          "replace": "feature ShareBasket                              uses Pantry  grammar: 2"
         }
       },
       {
@@ -339,7 +339,7 @@
         "snippet": {
           "base": "ch04",
           "file": "share_basket.goethe",
-          "replace": "feature ShareBasket                              uses Pantry"
+          "replace": "feature ShareBasket                              uses Pantry  grammar: 2"
         }
       },
       {
@@ -347,7 +347,7 @@
         "snippet": {
           "base": "ch04",
           "file": "share_basket.goethe",
-          "replace": "lifecycle Basket.state                    resting: Draft, Ready\n  | # | in    | on     | when   | next  | emits        |\n  | 1 | Draft | Submit | always | Ready | PickupNotice |\n  | 2 | Ready | Submit | ignored |\n  requires checked"
+          "replace": "lifecycle Basket.state                    resting: Draft, Ready\n  | # | in    | on     | when | next  | does    | emits          |\n  | 1 | Draft | Submit | any  | Ready | nothing | PickupNotice() |\n  | 2 | Ready | Submit | ignored |\n  requires checked"
         }
       },
       {
@@ -434,7 +434,7 @@
         "snippet": {
           "base": "ch05",
           "file": "share_basket.goethe",
-          "replace": "  | 10 | Cancelled | Collect        | always           | Cancelled | Refused                                |"
+          "replace": "  | 10 | Cancelled | Collect        | any                            | Cancelled | nothing | Refused()                                                                                                    |"
         }
       },
       {
@@ -450,7 +450,7 @@
         "snippet": {
           "base": "ch05",
           "file": "share_basket.goethe",
-          "replace": "  | 10 | Cancelled | Collect        | always           | Cancelled | Refused                                |"
+          "replace": "  | 10 | Cancelled | Collect        | any                            | Cancelled | nothing | Refused()                                                                                                    |"
         }
       },
       {
@@ -458,7 +458,7 @@
         "snippet": {
           "base": "ch05",
           "file": "share_basket.goethe",
-          "replace": "  | 10 | Cancelled | Collect        | always           | Cancelled | Refused                                |"
+          "replace": "  | 10 | Cancelled | Collect        | any                            | Cancelled | nothing | Refused()                                                                                                    |"
         }
       },
       {
@@ -466,7 +466,7 @@
         "snippet": {
           "base": "ch05",
           "file": "share_basket.goethe",
-          "replace": "  | 10 | Cancelled | Collect        | always           | Cancelled | Refused                                |"
+          "replace": "  | 10 | Cancelled | Collect        | any                            | Cancelled | nothing | Refused()                                                                                                    |"
         }
       },
       {
@@ -474,7 +474,7 @@
         "snippet": {
           "base": "ch05",
           "file": "share_basket.goethe",
-          "replace": "  | 10 | Cancelled | Collect        | always           | Cancelled | Refused                                |"
+          "replace": "  | 10 | Cancelled | Collect        | any                            | Cancelled | nothing | Refused()                                                                                                    |"
         }
       },
       {
@@ -482,7 +482,7 @@
         "snippet": {
           "base": "ch05",
           "file": "share_basket.goethe",
-          "replace": "  | 2  | Draft     | Submit         | not fits(basket) | Draft     | Refused                                |"
+          "replace": "  | 2  | Draft     | Submit         | not fits(basket: basket)       | Draft     | nothing | Refused()                                                                                                    |"
         }
       },
       {
@@ -490,7 +490,7 @@
         "snippet": {
           "base": "ch05",
           "file": "share_basket.goethe",
-          "replace": "  | 1  | Draft     | Submit         | fits(basket)     | Ready     | ItemHeld per line, PickupNotice        |"
+          "replace": "  | 1  | Draft     | Submit         | fits(basket: basket)           | Ready     | nothing | for every line in basket.lines: ItemHeld(line: line), PickupNotice()                                         |"
         }
       },
       {
@@ -498,7 +498,7 @@
         "snippet": {
           "base": "ch05",
           "file": "share_basket.goethe",
-          "replace": "  | 1  | Draft     | Submit         | fits(basket)     | Ready     | ItemHeld per line, PickupNotice        |"
+          "replace": "  | 1  | Draft     | Submit         | fits(basket: basket)           | Ready     | nothing | for every line in basket.lines: ItemHeld(line: line), PickupNotice()                                         |"
         }
       },
       {
@@ -506,7 +506,7 @@
         "snippet": {
           "base": "ch05",
           "file": "share_basket.goethe",
-          "replace": "  | 3  | Draft     | Cancel         | always           | Cancelled | nothing                                |"
+          "replace": "  | 3  | Draft     | Cancel         | any                            | Cancelled | nothing | nothing                                                                                                      |"
         }
       },
       {
@@ -514,7 +514,7 @@
         "snippet": {
           "base": "ch05",
           "file": "share_basket.goethe",
-          "replace": "  | 1  | Draft     | Submit         | fits(basket)     | Ready     | ItemHeld per line, PickupNotice        |"
+          "replace": "  | 1  | Draft     | Submit         | fits(basket: basket)           | Ready     | nothing | for every line in basket.lines: ItemHeld(line: line), PickupNotice()                                         |"
         }
       },
       {
@@ -530,7 +530,7 @@
         "snippet": {
           "base": "ch05",
           "file": "share_basket.goethe",
-          "replace": "  | 6  | Ready     | Cancel         | always           | Cancelled | ItemFreed per line                     |"
+          "replace": "  | 6  | Ready     | Cancel         | all_lines_held(basket: basket) | Cancelled | nothing | for every line in basket.lines: ItemFreed(line: line)                                                        |"
         }
       }
     ],
@@ -636,7 +636,7 @@
         "snippet": {
           "base": "ch05",
           "file": "share_basket.goethe",
-          "replace": "  | 1  | Draft     | Submit         | fits(basket)     | Ready     | ItemHeld per line, PickupNotice        |\n  | 2  | Draft     | Submit         | not fits(basket) | Draft     | Refused                                |"
+          "replace": "  | 1  | Draft     | Submit         | fits(basket: basket)           | Ready     | nothing | for every line in basket.lines: ItemHeld(line: line), PickupNotice()                                         |\n  | 2  | Draft     | Submit         | not fits(basket: basket)       | Draft     | nothing | Refused()                                                                                                    |"
         }
       },
       {
@@ -702,7 +702,7 @@
         "snippet": {
           "base": "ch07",
           "file": "share_basket.goethe",
-          "replace": "always\n  I1  for every shelf in shelfs: shelf.set_aside + shelf.given at most shelf.on_hand\n      given Restock.I1\n      requires checked\n  I2  for every shelf in shelfs: shelf.set_aside equals\n      sum of line.quantity for line in lines of baskets in Ready where line.item equals shelf.item\n      requires checked\n  I3  for every shelf in shelfs: shelf.given equals\n      sum of line.quantity for line in lines of baskets in Collected where line.item equals shelf.item\n      requires checked\n  I4  for every basket in baskets: count of PickupNotice(basket) at most 1\n      requires checked\n  I5  for every basket in baskets in Draft: count of PickupNotice(basket) equals 0\n      requires checked"
+          "replace": "always\n  I1  for every shelf in shelfs: (shelf.set_aside + shelf.given) at most shelf.on_hand\n      given Restock.I1\n      requires checked\n  I2  for every shelf in shelfs: shelf.set_aside equals\n      (sum of line.quantity for line in lines of baskets in Ready where line.item equals shelf.item)\n      requires checked\n  I3  for every shelf in shelfs: shelf.given equals\n      (sum of line.quantity for line in lines of baskets in Collected where line.item equals shelf.item)\n      requires checked\n  I4  for every basket in baskets: (count of PickupNotice(basket)) at most 1\n      requires checked\n  I5  for every basket in baskets in Draft: (count of PickupNotice(basket)) equals 0\n      requires checked"
         }
       },
       {
@@ -710,7 +710,7 @@
         "snippet": {
           "base": "ch07",
           "file": "share_basket.goethe",
-          "replace": "  | 6  | Ready     | Cancel         | always           | Cancelled | ItemFreed per line                     |"
+          "replace": "  | 6  | Ready     | Cancel         | all_lines_held(basket: basket) | Cancelled | nothing | for every line in basket.lines: ItemFreed(line: line)                                                        |"
         }
       },
       {
@@ -718,7 +718,7 @@
         "snippet": {
           "base": "ch07",
           "file": "share_basket.goethe",
-          "replace": "  | 5  | Ready     | Collect        | always           | Collected | ItemFreed per line, ItemGiven per line |"
+          "replace": "  | 5  | Ready     | Collect        | all_lines_held(basket: basket) | Collected | nothing | for every line in basket.lines: ItemFreed(line: line), for every line in basket.lines: ItemGiven(line: line) |"
         }
       },
       {
@@ -726,7 +726,7 @@
         "snippet": {
           "base": "ch07",
           "file": "share_basket.goethe",
-          "replace": "  I1  for every shelf in shelfs: shelf.set_aside + shelf.given at most shelf.on_hand\n      given Restock.I1\n      requires checked"
+          "replace": "  I1  for every shelf in shelfs: (shelf.set_aside + shelf.given) at most shelf.on_hand\n      given Restock.I1\n      requires checked"
         }
       },
       {
@@ -734,7 +734,7 @@
         "snippet": {
           "base": "ch07",
           "file": "share_basket.goethe",
-          "replace": "  I1  for every shelf in shelfs: shelf.set_aside + shelf.given at most shelf.on_hand\n      given Restock.I1\n      requires checked"
+          "replace": "  I1  for every shelf in shelfs: (shelf.set_aside + shelf.given) at most shelf.on_hand\n      given Restock.I1\n      requires checked"
         }
       },
       {
@@ -742,7 +742,7 @@
         "snippet": {
           "base": "ch07",
           "file": "share_basket.goethe",
-          "replace": "  I1  for every shelf in shelfs: shelf.set_aside + shelf.given at most shelf.on_hand\n      given Restock.I1\n      requires checked"
+          "replace": "  I1  for every shelf in shelfs: (shelf.set_aside + shelf.given) at most shelf.on_hand\n      given Restock.I1\n      requires checked"
         }
       },
       {
@@ -750,7 +750,7 @@
         "snippet": {
           "base": "ch07",
           "file": "pantry.goethe",
-          "replace": "-- 선반에서 아직 아무에게도 떼어 두거나 내주지 않은 수.\ndefine free(shelf) : Count\n  is shelf.on_hand - shelf.set_aside - shelf.given\n  since ShareBasket.I1\n\n-- 이 줄을 이 선반에서 더 떼어 둘 수 있다.\ndefine line_fits(shelf, line) : yes or no\n  is free(shelf) at least line.quantity"
+          "replace": "-- 선반에서 아직 아무에게도 떼어 두거나 내주지 않은 수.\ndefine free(shelf) : Count\n  is (shelf.on_hand - shelf.set_aside - shelf.given) since ShareBasket.I1\n\n-- 이 줄을 이 선반에서 더 떼어 둘 수 있다.\ndefine line_fits(shelf, line) : yes or no\n  is free(shelf: shelf) at least line.quantity"
         }
       },
       {
@@ -758,7 +758,7 @@
         "snippet": {
           "base": "ch07",
           "file": "share_basket.goethe",
-          "replace": "  I1  for every shelf in shelfs: shelf.set_aside + shelf.given at most shelf.on_hand\n      given Restock.I1\n      requires checked"
+          "replace": "  I1  for every shelf in shelfs: (shelf.set_aside + shelf.given) at most shelf.on_hand\n      given Restock.I1\n      requires checked"
         }
       },
       {
@@ -801,7 +801,7 @@
         "snippet": {
           "base": "ch08",
           "file": "share_basket.goethe",
-          "replace": "lifecycle Basket.state                    resting: Draft, Collected, Cancelled\n  | #  | in        | on                            | when             | next      | emits                                  |\n  | 1  | Draft     | Submit                        | fits(basket)     | Ready     | ItemHeld per line, PickupNotice        |\n  | 2  | Draft     | Submit                        | not fits(basket) | Draft     | Refused                                |\n  | 3  | Draft     | Cancel                        | always           | Cancelled | nothing                                |\n  | 4  | Draft     | Collect                       | always           | Draft     | Refused                                |\n  | 12 | Draft     | PickupExpired                 | impossible since T1 |\n  | 5  | Ready     | Collect                       | always           | Collected | ItemFreed per line, ItemGiven per line |\n  | 6  | Ready     | Cancel, PickupExpired         | always           | Cancelled | ItemFreed per line                     |\n  | 7  | Ready     | Submit                        | ignored |\n  | 8  | Collected | Submit, Cancel, PickupExpired | ignored |\n  | 9  | Collected | Collect                       | always           | Collected | Refused                                |\n  | 10 | Cancelled | Collect                       | always           | Cancelled | Refused                                |\n  | 11 | Cancelled | Submit, Cancel, PickupExpired | ignored |\n  requires checked"
+          "replace": "lifecycle Basket.state                    resting: Draft, Collected, Cancelled\n  | #  | in        | on                            | when                           | next      | does    | emits                                                                                                        |\n  | 1  | Draft     | Submit                        | fits(basket: basket)           | Ready     | nothing | for every line in basket.lines: ItemHeld(line: line), PickupNotice()                                         |\n  | 2  | Draft     | Submit                        | not fits(basket: basket)       | Draft     | nothing | Refused()                                                                                                    |\n  | 3  | Draft     | Cancel                        | any                            | Cancelled | nothing | nothing                                                                                                      |\n  | 4  | Draft     | Collect                       | any                            | Draft     | nothing | Refused()                                                                                                    |\n  | 12 | Draft     | PickupExpired                 | impossible since T1 |\n  | 5  | Ready     | Collect                       | all_lines_held(basket: basket) | Collected | nothing | for every line in basket.lines: ItemFreed(line: line), for every line in basket.lines: ItemGiven(line: line) |\n  | 6  | Ready     | Cancel, PickupExpired         | all_lines_held(basket: basket) | Cancelled | nothing | for every line in basket.lines: ItemFreed(line: line)                                                        |\n  | 7  | Ready     | Submit                        | ignored |\n  | 8  | Collected | Submit, Cancel, PickupExpired | ignored |\n  | 9  | Collected | Collect                       | any                            | Collected | nothing | Refused()                                                                                                    |\n  | 10 | Cancelled | Collect                       | any                            | Cancelled | nothing | Refused()                                                                                                    |\n  | 11 | Cancelled | Submit, Cancel, PickupExpired | ignored |\n  requires checked"
         }
       },
       {
@@ -841,7 +841,7 @@
         "snippet": {
           "base": "ch08",
           "file": "share_basket.goethe",
-          "replace": "  | 6  | Ready     | Cancel, PickupExpired         | always           | Cancelled | ItemFreed per line                     |"
+          "replace": "  | 6  | Ready     | Cancel, PickupExpired         | all_lines_held(basket: basket) | Cancelled | nothing | for every line in basket.lines: ItemFreed(line: line)                                                        |"
         }
       },
       {
@@ -932,7 +932,7 @@
         "snippet": {
           "base": "ch09",
           "file": "share_basket.goethe",
-          "replace": "  | 10 | Cancelled | Collect                       | always           | Cancelled | Refused                                |"
+          "replace": "  | 10 | Cancelled | Collect                       | any                            | Cancelled | nothing | Refused()                                                                                                    |"
         }
       },
       {
@@ -1043,7 +1043,7 @@
         "snippet": {
           "base": "ch11",
           "file": "share_basket.goethe",
-          "replace": "examples\n  E1  trace: Submit(b1)\n      expect: b1.state equals Ready\n  E2  trace: Submit(b1), Submit(b2)\n      expect: b2.state equals Draft and count of Refused(b2) equals 1\n  E3  trace: Submit(b1), Cancel(b1), Collect(b1)\n      expect: count of Refused(b1) equals 1\n  E4  trace: Cancel(b1)\n      expect: b1.state equals Cancelled\n  E5  trace: Submit(b1), Cancel(b1)\n      expect: free(shelf of rice) equals 2"
+          "replace": "examples\n  E1  trace: Submit(b1)\n      expect: b1.state equals Ready\n  E2  trace: Submit(b1), Submit(b2)\n      expect: (b2.state equals Draft) and ((count of Refused(b2)) equals 1)\n  E3  trace: Submit(b1), Cancel(b1), Collect(b1)\n      expect: (count of Refused(b1)) equals 1\n  E4  trace: Cancel(b1)\n      expect: b1.state equals Cancelled\n  E5  trace: Submit(b1), Cancel(b1)\n      expect: free(shelf: shelf of rice) equals 2"
         }
       },
       {
@@ -1069,7 +1069,7 @@
         "snippet": {
           "base": "ch11",
           "file": "share_basket.goethe",
-          "replace": "  | 10 | Cancelled | Collect                       | always           | Cancelled | Refused                                |"
+          "replace": "  | 10 | Cancelled | Collect                       | any                            | Cancelled | nothing | Refused()                                                                                                    |"
         }
       },
       {
@@ -1093,7 +1093,7 @@
         "snippet": {
           "base": "ch11",
           "file": "share_basket.goethe",
-          "replace": "      expect: free(shelf of rice) equals 2"
+          "replace": "      expect: free(shelf: shelf of rice) equals 2"
         }
       },
       {
@@ -1136,7 +1136,7 @@
         "snippet": {
           "base": "ch12",
           "file": "share_basket.goethe",
-          "replace": "  I4  for every basket in baskets: count of PickupNotice(basket) at most 1\n      requires checked"
+          "replace": "  I4  for every basket in baskets: (count of PickupNotice(basket)) at most 1\n      requires checked"
         }
       },
       {
@@ -1162,7 +1162,7 @@
         }
       },
       {
-        "starts": "{\"t\": 0",
+        "starts": "{\"v\": 2",
         "file": "ch12/log_ok.jsonl"
       },
       {
@@ -1212,7 +1212,7 @@
         "snippet": {
           "base": "ch12",
           "file": "share_basket.goethe",
-          "replace": "  I4  for every basket in baskets: count of PickupNotice(basket) at most 1\n      requires checked\n  I5  for every basket in baskets in Draft: count of PickupNotice(basket) equals 0\n      requires checked"
+          "replace": "  I4  for every basket in baskets: (count of PickupNotice(basket)) at most 1\n      requires checked\n  I5  for every basket in baskets in Draft: (count of PickupNotice(basket)) equals 0\n      requires checked"
         }
       },
       {
@@ -1233,7 +1233,7 @@
         "snippet": {
           "base": "ch13",
           "file": "share_basket.goethe",
-          "replace": "feature ShareBasket                              uses Pantry\napproved: human, 8 questions"
+          "replace": "feature ShareBasket                              uses Pantry  grammar: 2\napproved: human, 8 questions"
         }
       },
       {
@@ -1261,7 +1261,7 @@
         "snippet": {
           "base": "ch13",
           "file": "share_basket.goethe",
-          "replace": "feature ShareBasket                              uses Pantry\napproved: human, 8 questions"
+          "replace": "feature ShareBasket                              uses Pantry  grammar: 2\napproved: human, 8 questions"
         }
       },
       {
@@ -1299,7 +1299,7 @@
         "snippet": {
           "base": "ch13",
           "file": "share_basket.goethe",
-          "replace": "  I1  for every shelf in shelfs: shelf.set_aside + shelf.given at most shelf.on_hand\n      given Restock.I1\n      requires checked, tested"
+          "replace": "  I1  for every shelf in shelfs: (shelf.set_aside + shelf.given) at most shelf.on_hand\n      given Restock.I1\n      requires checked, tested"
         }
       },
       {
@@ -1317,7 +1317,7 @@
         "snippet": {
           "base": "ch13",
           "file": "share_basket.goethe",
-          "replace": "  I4  for every basket in baskets: count of PickupNotice(basket) at most 1\n      requires checked\n  I5  for every basket in baskets in Draft: count of PickupNotice(basket) equals 0\n      requires checked"
+          "replace": "  I4  for every basket in baskets: (count of PickupNotice(basket)) at most 1\n      requires checked\n  I5  for every basket in baskets in Draft: (count of PickupNotice(basket)) equals 0\n      requires checked"
         }
       },
       {
@@ -1335,7 +1335,7 @@
         "snippet": {
           "base": "ch13",
           "file": "share_basket.goethe",
-          "replace": "  | 10 | Cancelled | Collect                       | always           | Cancelled | Refused                                |"
+          "replace": "  | 10 | Cancelled | Collect                       | any                            | Cancelled | nothing | Refused()                                                                                                    |"
         }
       },
       {
@@ -1353,7 +1353,7 @@
         "snippet": {
           "base": "ch13",
           "file": "share_basket.goethe",
-          "replace": "  | 10 | Cancelled | Collect                       | always           | Cancelled | Refused                                |"
+          "replace": "  | 10 | Cancelled | Collect                       | any                            | Cancelled | nothing | Refused()                                                                                                    |"
         }
       },
       {
@@ -1392,7 +1392,7 @@
         "snippet": {
           "base": "ch12",
           "file": "share_basket.goethe",
-          "replace": "  | 2  | Draft     | Submit                        | not fits(basket) | Draft     | Refused                                |"
+          "replace": "  | 2  | Draft     | Submit                        | not fits(basket: basket)       | Draft     | nothing | Refused()                                                                                                    |"
         }
       },
       {
@@ -1400,7 +1400,7 @@
         "snippet": {
           "base": "ch12",
           "file": "share_basket.goethe",
-          "replace": "  | 6  | Ready     | Cancel, PickupExpired         | always           | Cancelled | ItemFreed per line                     |\n  | 7  | Ready     | Submit                        | ignored |"
+          "replace": "  | 6  | Ready     | Cancel, PickupExpired         | all_lines_held(basket: basket) | Cancelled | nothing | for every line in basket.lines: ItemFreed(line: line)                                                        |\n  | 7  | Ready     | Submit                        | ignored |"
         }
       },
       {
@@ -1418,7 +1418,7 @@
         "snippet": {
           "base": "ch12",
           "file": "share_basket.goethe",
-          "replace": "  I4  for every basket in baskets: count of PickupNotice(basket) at most 1"
+          "replace": "  I4  for every basket in baskets: (count of PickupNotice(basket)) at most 1"
         }
       },
       {
@@ -1426,7 +1426,7 @@
         "snippet": {
           "base": "ch12",
           "file": "share_basket.goethe",
-          "replace": "  I4  for every basket in baskets: count of PickupNotice(basket) at most 1"
+          "replace": "  I4  for every basket in baskets: (count of PickupNotice(basket)) at most 1"
         }
       },
       {
@@ -1434,7 +1434,7 @@
         "snippet": {
           "base": "ch12",
           "file": "share_basket.goethe",
-          "replace": "  I4  for every basket in baskets: count of PickupNotice(basket) at most 1"
+          "replace": "  I4  for every basket in baskets: (count of PickupNotice(basket)) at most 1"
         }
       },
       {
@@ -1442,7 +1442,7 @@
         "snippet": {
           "base": "ch12",
           "file": "share_basket.goethe",
-          "replace": "  I4  for every basket in baskets: count of PickupNotice(basket) at most 1"
+          "replace": "  I4  for every basket in baskets: (count of PickupNotice(basket)) at most 1"
         }
       },
       {
@@ -1450,7 +1450,7 @@
         "snippet": {
           "base": "ch12",
           "file": "share_basket.goethe",
-          "replace": "  | 2  | Draft     | Submit                        | not fits(basket) | Draft     | Refused                                |"
+          "replace": "  | 2  | Draft     | Submit                        | not fits(basket: basket)       | Draft     | nothing | Refused()                                                                                                    |"
         }
       },
       {
@@ -1458,7 +1458,7 @@
         "snippet": {
           "base": "ch12",
           "file": "share_basket.goethe",
-          "replace": "always\n  I1  for every shelf in shelfs: shelf.set_aside + shelf.given at most shelf.on_hand"
+          "replace": "always\n  I1  for every shelf in shelfs: (shelf.set_aside + shelf.given) at most shelf.on_hand"
         }
       }
     ],
@@ -1488,7 +1488,7 @@
         "snippet": {
           "base": "ch12",
           "file": "share_basket.goethe",
-          "replace": "  I4  for every basket in baskets: count of PickupNotice(basket) at most 1"
+          "replace": "  I4  for every basket in baskets: (count of PickupNotice(basket)) at most 1"
         }
       },
       {
@@ -1552,7 +1552,7 @@
         "snippet": {
           "base": "ch12",
           "file": "share_basket.goethe",
-          "replace": "  I4  for every basket in baskets: count of PickupNotice(basket) at most 1"
+          "replace": "  I4  for every basket in baskets: (count of PickupNotice(basket)) at most 1"
         }
       },
       {
@@ -1578,7 +1578,7 @@
         "snippet": {
           "base": "ch01",
           "file": "pantry.goethe",
-          "replace": "  state : one of Draft, Ready"
+          "replace": "  state : one of Draft, Ready\n\n-- 받는 사건\nevent Submit(basket)"
         }
       },
       {
@@ -1637,7 +1637,7 @@
         "snippet": {
           "base": "ch07",
           "file": "share_basket.goethe",
-          "replace": "  | 1  | Draft     | Submit         | fits(basket)     | Ready     | ItemHeld per line, PickupNotice        |"
+          "replace": "  | 1  | Draft     | Submit         | fits(basket: basket)           | Ready     | nothing | for every line in basket.lines: ItemHeld(line: line), PickupNotice()                                         |"
         }
       },
       {
@@ -1657,11 +1657,11 @@
         }
       },
       {
-        "starts": "  is free(shelf)",
+        "starts": "  is free(shelf: shelf)",
         "snippet": {
           "base": "ch11",
           "file": "pantry.goethe",
-          "replace": "  is free(shelf) at least line.quantity"
+          "replace": "  is free(shelf: shelf) at least line.quantity"
         }
       },
       {
@@ -1670,7 +1670,7 @@
           "base": "ch12",
           "exits": [
             0,
-            1
+            2
           ]
         }
       },

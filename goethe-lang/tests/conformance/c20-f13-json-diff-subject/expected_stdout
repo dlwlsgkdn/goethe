@@ -1,106 +1,38 @@
 {
-  "format": 3,
+  "format": 4,
   "command": "diff",
   "exit": 2,
   "summary": {
     "result": "error",
-    "errors": 2,
+    "errors": 14,
     "warnings": 0,
-    "notes": 3
+    "notes": 0
   },
   "diagnostics": [
     {
-      "code": "behaviour-uncompared",
-      "severity": "note",
-      "label": "참고",
-      "kind": null,
-      "message": "새 어휘로는 이전 범위 small.world 에서 동작을 견주지 못했습니다: E1: 범위 small 에 없는 주문 o1 을(를) 가리킵니다",
-      "who": null,
-      "location": {
-        "file": "new/place_order.goethe",
-        "role": "feature",
-        "line": null,
-        "section": null,
-        "row": null,
-        "statement": null
-      },
-      "trace": null,
-      "params": {
-        "world": "small.world",
-        "reason": "E1: 범위 small 에 없는 주문 o1 을(를) 가리킵니다"
-      },
-      "repairs": {
-        "allowed": [
-          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
-        ],
-        "forbidden": [
-          {
-            "id": "edit-human-files",
-            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
-          }
-        ]
-      },
-      "ask_human": "always"
-    },
-    {
-      "code": "clause-changed",
-      "severity": "note",
-      "label": "변경",
-      "kind": null,
-      "message": "lifecycle: subject 이(가) 바뀌었습니다: Order.state → Stock.state",
-      "who": null,
-      "location": {
-        "file": "new/place_order.goethe",
-        "role": "feature",
-        "line": null,
-        "section": null,
-        "row": null,
-        "statement": null
-      },
-      "trace": null,
-      "params": {
-        "id": "lifecycle",
-        "clause": "subject",
-        "before": "Order.state",
-        "after": "Stock.state"
-      },
-      "repairs": {
-        "allowed": [
-          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
-        ],
-        "forbidden": [
-          {
-            "id": "edit-human-files",
-            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
-          }
-        ]
-      },
-      "ask_human": "always"
-    },
-    {
-      "code": "vocabulary-changed",
-      "severity": "note",
-      "label": "변경",
-      "kind": null,
-      "message": "어휘 파일의 내용이 바뀌었습니다: commerce.goethe → new/commerce.goethe (줄 2개)",
+      "code": "effect-target",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "사건 StockReserved 의 효과가 이 기능의 대상 Stock 의 필드를 바꿉니다. 대상 자신의 필드는 행의 does 로 바꾸고, effect: 는 다른 엔티티에 주는 효과에만 적습니다(결정 112): stock of line.sku reserved increases by line.quantity",
       "who": null,
       "location": {
         "file": "new/commerce.goethe",
         "role": "vocabulary",
-        "line": 8,
+        "line": 62,
         "section": null,
         "row": null,
         "statement": null
       },
       "trace": null,
       "params": {
-        "before": "commerce.goethe",
-        "after": "new/commerce.goethe",
-        "n": 2
+        "text": "stock of line.sku reserved increases by line.quantity",
+        "reason": "사건 StockReserved 의 효과가 이 기능의 대상 Stock 의 필드를 바꿉니다. 대상 자신의 필드는 행의 does 로 바꾸고, effect: 는 다른 엔티티에 주는 효과에만 적습니다(결정 112)"
       },
       "repairs": {
         "allowed": [
-          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
         ],
         "forbidden": [
           {
@@ -112,36 +44,31 @@
       "ask_human": "always"
     },
     {
-      "code": "unknown-order",
+      "code": "effect-target",
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "E1: 범위 small 에 없는 주문 o1 을(를) 가리킵니다",
+      "message": "사건 StockReleased 의 효과가 이 기능의 대상 Stock 의 필드를 바꿉니다. 대상 자신의 필드는 행의 does 로 바꾸고, effect: 는 다른 엔티티에 주는 효과에만 적습니다(결정 112): stock of line.sku reserved decreases by line.quantity",
       "who": null,
       "location": {
-        "file": "new/place_order.goethe",
-        "role": "feature",
+        "file": "new/commerce.goethe",
+        "role": "vocabulary",
         "line": 65,
-        "section": "examples",
+        "section": null,
         "row": null,
-        "statement": "E1"
+        "statement": null
       },
       "trace": null,
       "params": {
-        "where": "E1",
-        "world": "small",
-        "order": "o1"
+        "text": "stock of line.sku reserved decreases by line.quantity",
+        "reason": "사건 StockReleased 의 효과가 이 기능의 대상 Stock 의 필드를 바꿉니다. 대상 자신의 필드는 행의 does 로 바꾸고, effect: 는 다른 엔티티에 주는 효과에만 적습니다(결정 112)"
       },
       "repairs": {
         "allowed": [
-          "예시라면 사람에게 알린다.",
-          "확정받지 않은 글로 범위 파일을 고치지 않는다."
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
         ],
         "forbidden": [
-          {
-            "id": "edit-examples",
-            "text": "사람이 답한 예시를 고치거나 지운다."
-          },
           {
             "id": "edit-human-files",
             "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
@@ -151,36 +78,33 @@
       "ask_human": "always"
     },
     {
-      "code": "unknown-order",
+      "code": "event-value",
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "E2: 범위 small 에 없는 주문 o1 을(를) 가리킵니다",
+      "message": "사건 Submit 의 인자 order: Order 을(를) 가리킵니다. 기능 PlaceOrder 이(가) 받는 사건의 엔티티 인자는 표의 대상 Stock 을(를) 가리키는 stock 하나입니다. 다른 엔티티의 사건은 그 엔티티를 표의 대상으로 하는 기능이 받습니다(결정 222)",
       "who": null,
       "location": {
-        "file": "new/place_order.goethe",
-        "role": "feature",
-        "line": 67,
-        "section": "examples",
+        "file": "new/commerce.goethe",
+        "role": "vocabulary",
+        "line": 100,
+        "section": null,
         "row": null,
-        "statement": "E2"
+        "statement": null
       },
       "trace": null,
       "params": {
-        "where": "E2",
-        "world": "small",
-        "order": "o1"
+        "event": "Submit",
+        "name": "order",
+        "subject": "Stock",
+        "reason": "Order 을(를) 가리킵니다. 기능 PlaceOrder 이(가) 받는 사건의 엔티티 인자는 표의 대상 Stock 을(를) 가리키는 stock 하나입니다. 다른 엔티티의 사건은 그 엔티티를 표의 대상으로 하는 기능이 받습니다(결정 222)"
       },
       "repairs": {
         "allowed": [
-          "예시라면 사람에게 알린다.",
-          "확정받지 않은 글로 범위 파일을 고치지 않는다."
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
         ],
         "forbidden": [
-          {
-            "id": "edit-examples",
-            "text": "사람이 답한 예시를 고치거나 지운다."
-          },
           {
             "id": "edit-human-files",
             "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
@@ -188,152 +112,418 @@
         ]
       },
       "ask_human": "always"
+    },
+    {
+      "code": "event-value",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "사건 Cancel 의 인자 order: Order 을(를) 가리킵니다. 기능 PlaceOrder 이(가) 받는 사건의 엔티티 인자는 표의 대상 Stock 을(를) 가리키는 stock 하나입니다. 다른 엔티티의 사건은 그 엔티티를 표의 대상으로 하는 기능이 받습니다(결정 222)",
+      "who": null,
+      "location": {
+        "file": "new/commerce.goethe",
+        "role": "vocabulary",
+        "line": 86,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "event": "Cancel",
+        "name": "order",
+        "subject": "Stock",
+        "reason": "Order 을(를) 가리킵니다. 기능 PlaceOrder 이(가) 받는 사건의 엔티티 인자는 표의 대상 Stock 을(를) 가리키는 stock 하나입니다. 다른 엔티티의 사건은 그 엔티티를 표의 대상으로 하는 기능이 받습니다(결정 222)"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "event-value",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "사건 PaymentApproved 의 인자 order: Order 을(를) 가리킵니다. 기능 PlaceOrder 이(가) 받는 사건의 엔티티 인자는 표의 대상 Stock 을(를) 가리키는 stock 하나입니다. 다른 엔티티의 사건은 그 엔티티를 표의 대상으로 하는 기능이 받습니다(결정 222)",
+      "who": null,
+      "location": {
+        "file": "new/commerce.goethe",
+        "role": "vocabulary",
+        "line": 101,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "event": "PaymentApproved",
+        "name": "order",
+        "subject": "Stock",
+        "reason": "Order 을(를) 가리킵니다. 기능 PlaceOrder 이(가) 받는 사건의 엔티티 인자는 표의 대상 Stock 을(를) 가리키는 stock 하나입니다. 다른 엔티티의 사건은 그 엔티티를 표의 대상으로 하는 기능이 받습니다(결정 222)"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "event-value",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "사건 PaymentDeclined 의 인자 order: Order 을(를) 가리킵니다. 기능 PlaceOrder 이(가) 받는 사건의 엔티티 인자는 표의 대상 Stock 을(를) 가리키는 stock 하나입니다. 다른 엔티티의 사건은 그 엔티티를 표의 대상으로 하는 기능이 받습니다(결정 222)",
+      "who": null,
+      "location": {
+        "file": "new/commerce.goethe",
+        "role": "vocabulary",
+        "line": 102,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "event": "PaymentDeclined",
+        "name": "order",
+        "subject": "Stock",
+        "reason": "Order 을(를) 가리킵니다. 기능 PlaceOrder 이(가) 받는 사건의 엔티티 인자는 표의 대상 Stock 을(를) 가리키는 stock 하나입니다. 다른 엔티티의 사건은 그 엔티티를 표의 대상으로 하는 기능이 받습니다(결정 222)"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "event-value",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "사건 PaymentTimeout 의 인자 order: Order 을(를) 가리킵니다. 기능 PlaceOrder 이(가) 받는 사건의 엔티티 인자는 표의 대상 Stock 을(를) 가리키는 stock 하나입니다. 다른 엔티티의 사건은 그 엔티티를 표의 대상으로 하는 기능이 받습니다(결정 222)",
+      "who": null,
+      "location": {
+        "file": "new/commerce.goethe",
+        "role": "vocabulary",
+        "line": 103,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "event": "PaymentTimeout",
+        "name": "order",
+        "subject": "Stock",
+        "reason": "Order 을(를) 가리킵니다. 기능 PlaceOrder 이(가) 받는 사건의 엔티티 인자는 표의 대상 Stock 을(를) 가리키는 stock 하나입니다. 다른 엔티티의 사건은 그 엔티티를 표의 대상으로 하는 기능이 받습니다(결정 222)"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "row-name",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "lifecycle #1: 이름 order 은(는) 이 행에서 묶이지 않습니다. 행에서 쓰는 이름은 대상(stock), on 칸의 사건이 모두 싣는 값(없음), for every 의 변수, 열거 값, 매개변수 없는 정의입니다(결정 113)",
+      "who": null,
+      "location": {
+        "file": "new/place_order.goethe",
+        "role": "feature",
+        "line": 20,
+        "section": "lifecycle",
+        "row": "1",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "place": "lifecycle #1",
+        "name": "order",
+        "reason": "이름 order 은(는) 이 행에서 묶이지 않습니다. 행에서 쓰는 이름은 대상(stock), on 칸의 사건이 모두 싣는 값(없음), for every 의 변수, 열거 값, 매개변수 없는 정의입니다(결정 113)"
+      },
+      "repairs": {
+        "allowed": [
+          "어휘와 범위에 있는 이름으로 고친다.",
+          "필요한 정의가 어휘에 없으면 그 정의의 초안을 보고서에 적어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "row-emit",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "lifecycle #1: 내보내는 사건 StockReserved: 엔티티 인자 order 은(는) 행의 대상 Stock 이(가) 아니라 Order 을(를) 가리키므로 이름으로 적습니다(결정 113)",
+      "who": null,
+      "location": {
+        "file": "new/place_order.goethe",
+        "role": "feature",
+        "line": 20,
+        "section": "lifecycle",
+        "row": "1",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "place": "lifecycle #1",
+        "event": "StockReserved",
+        "reason": "엔티티 인자 order 은(는) 행의 대상 Stock 이(가) 아니라 Order 을(를) 가리키므로 이름으로 적습니다(결정 113)"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "row-name",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "lifecycle #2: 이름 order 은(는) 이 행에서 묶이지 않습니다. 행에서 쓰는 이름은 대상(stock), on 칸의 사건이 모두 싣는 값(없음), for every 의 변수, 열거 값, 매개변수 없는 정의입니다(결정 113)",
+      "who": null,
+      "location": {
+        "file": "new/place_order.goethe",
+        "role": "feature",
+        "line": 21,
+        "section": "lifecycle",
+        "row": "2",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "place": "lifecycle #2",
+        "name": "order",
+        "reason": "이름 order 은(는) 이 행에서 묶이지 않습니다. 행에서 쓰는 이름은 대상(stock), on 칸의 사건이 모두 싣는 값(없음), for every 의 변수, 열거 값, 매개변수 없는 정의입니다(결정 113)"
+      },
+      "repairs": {
+        "allowed": [
+          "어휘와 범위에 있는 이름으로 고친다.",
+          "필요한 정의가 어휘에 없으면 그 정의의 초안을 보고서에 적어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "row-name",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "lifecycle #6: 이름 order 은(는) 이 행에서 묶이지 않습니다. 행에서 쓰는 이름은 대상(stock), on 칸의 사건이 모두 싣는 값(없음), for every 의 변수, 열거 값, 매개변수 없는 정의입니다(결정 113)",
+      "who": null,
+      "location": {
+        "file": "new/place_order.goethe",
+        "role": "feature",
+        "line": 25,
+        "section": "lifecycle",
+        "row": "6",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "place": "lifecycle #6",
+        "name": "order",
+        "reason": "이름 order 은(는) 이 행에서 묶이지 않습니다. 행에서 쓰는 이름은 대상(stock), on 칸의 사건이 모두 싣는 값(없음), for every 의 변수, 열거 값, 매개변수 없는 정의입니다(결정 113)"
+      },
+      "repairs": {
+        "allowed": [
+          "어휘와 범위에 있는 이름으로 고친다.",
+          "필요한 정의가 어휘에 없으면 그 정의의 초안을 보고서에 적어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "row-emit",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "lifecycle #6: 내보내는 사건 StockReleased: 엔티티 인자 order 은(는) 행의 대상 Stock 이(가) 아니라 Order 을(를) 가리키므로 이름으로 적습니다(결정 113)",
+      "who": null,
+      "location": {
+        "file": "new/place_order.goethe",
+        "role": "feature",
+        "line": 25,
+        "section": "lifecycle",
+        "row": "6",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "place": "lifecycle #6",
+        "event": "StockReleased",
+        "reason": "엔티티 인자 order 은(는) 행의 대상 Stock 이(가) 아니라 Order 을(를) 가리키므로 이름으로 적습니다(결정 113)"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "row-emit",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "A1 if broken: 내보내는 사건 AssumptionAlert: 엔티티 인자 order 은(는) 표의 대상 Stock 이(가) 아니라 Order 을(를) 가리킵니다. if broken 의 emit 은 인자를 적지 않고 표의 대상의 인스턴스로 내보내므로, 대상을 가리키는 엔티티 인자가 있는 사건을 씁니다(결정 113, 226)",
+      "who": null,
+      "location": {
+        "file": "new/place_order.goethe",
+        "role": "feature",
+        "line": 6,
+        "section": "assumes",
+        "row": null,
+        "statement": "A1"
+      },
+      "trace": null,
+      "params": {
+        "place": "A1 if broken",
+        "event": "AssumptionAlert",
+        "reason": "엔티티 인자 order 은(는) 표의 대상 Stock 이(가) 아니라 Order 을(를) 가리킵니다. if broken 의 emit 은 인자를 적지 않고 표의 대상의 인스턴스로 내보내므로, 대상을 가리키는 엔티티 인자가 있는 사건을 씁니다(결정 113, 226)"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "row-emit",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "T1 if broken: 내보내는 사건 AssumptionAlert: 엔티티 인자 order 은(는) 표의 대상 Stock 이(가) 아니라 Order 을(를) 가리킵니다. if broken 의 emit 은 인자를 적지 않고 표의 대상의 인스턴스로 내보내므로, 대상을 가리키는 엔티티 인자가 있는 사건을 씁니다(결정 113, 226)",
+      "who": null,
+      "location": {
+        "file": "new/place_order.goethe",
+        "role": "feature",
+        "line": 16,
+        "section": "observes",
+        "row": null,
+        "statement": "T1"
+      },
+      "trace": null,
+      "params": {
+        "place": "T1 if broken",
+        "event": "AssumptionAlert",
+        "reason": "엔티티 인자 order 은(는) 표의 대상 Stock 이(가) 아니라 Order 을(를) 가리킵니다. if broken 의 emit 은 인자를 적지 않고 표의 대상의 인스턴스로 내보내므로, 대상을 가리키는 엔티티 인자가 있는 사건을 씁니다(결정 113, 226)"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
     }
   ],
   "errors": [
     {
-      "code": "unknown-order",
+      "code": "effect-target",
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "E1: 범위 small 에 없는 주문 o1 을(를) 가리킵니다",
-      "who": null,
-      "location": {
-        "file": "new/place_order.goethe",
-        "role": "feature",
-        "line": 65,
-        "section": "examples",
-        "row": null,
-        "statement": "E1"
-      },
-      "trace": null,
-      "params": {
-        "where": "E1",
-        "world": "small",
-        "order": "o1"
-      },
-      "repairs": {
-        "allowed": [
-          "예시라면 사람에게 알린다.",
-          "확정받지 않은 글로 범위 파일을 고치지 않는다."
-        ],
-        "forbidden": [
-          {
-            "id": "edit-examples",
-            "text": "사람이 답한 예시를 고치거나 지운다."
-          },
-          {
-            "id": "edit-human-files",
-            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
-          }
-        ]
-      },
-      "ask_human": "always"
-    },
-    {
-      "code": "unknown-order",
-      "severity": "error",
-      "label": "오류",
-      "kind": "syntax",
-      "message": "E2: 범위 small 에 없는 주문 o1 을(를) 가리킵니다",
-      "who": null,
-      "location": {
-        "file": "new/place_order.goethe",
-        "role": "feature",
-        "line": 67,
-        "section": "examples",
-        "row": null,
-        "statement": "E2"
-      },
-      "trace": null,
-      "params": {
-        "where": "E2",
-        "world": "small",
-        "order": "o1"
-      },
-      "repairs": {
-        "allowed": [
-          "예시라면 사람에게 알린다.",
-          "확정받지 않은 글로 범위 파일을 고치지 않는다."
-        ],
-        "forbidden": [
-          {
-            "id": "edit-examples",
-            "text": "사람이 답한 예시를 고치거나 지운다."
-          },
-          {
-            "id": "edit-human-files",
-            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
-          }
-        ]
-      },
-      "ask_human": "always"
-    }
-  ],
-  "warnings": [],
-  "old": "place_order.goethe",
-  "new": "place_order.goethe",
-  "behaviour": null,
-  "guarantees": [
-    {
-      "code": "clause-changed",
-      "severity": "note",
-      "label": "변경",
-      "kind": null,
-      "message": "lifecycle: subject 이(가) 바뀌었습니다: Order.state → Stock.state",
-      "who": null,
-      "location": {
-        "file": "new/place_order.goethe",
-        "role": "feature",
-        "line": null,
-        "section": null,
-        "row": null,
-        "statement": null
-      },
-      "trace": null,
-      "params": {
-        "id": "lifecycle",
-        "clause": "subject",
-        "before": "Order.state",
-        "after": "Stock.state"
-      },
-      "repairs": {
-        "allowed": [
-          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
-        ],
-        "forbidden": [
-          {
-            "id": "edit-human-files",
-            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
-          }
-        ]
-      },
-      "ask_human": "always"
-    },
-    {
-      "code": "vocabulary-changed",
-      "severity": "note",
-      "label": "변경",
-      "kind": null,
-      "message": "어휘 파일의 내용이 바뀌었습니다: commerce.goethe → new/commerce.goethe (줄 2개)",
+      "message": "사건 StockReserved 의 효과가 이 기능의 대상 Stock 의 필드를 바꿉니다. 대상 자신의 필드는 행의 does 로 바꾸고, effect: 는 다른 엔티티에 주는 효과에만 적습니다(결정 112): stock of line.sku reserved increases by line.quantity",
       "who": null,
       "location": {
         "file": "new/commerce.goethe",
         "role": "vocabulary",
-        "line": 8,
+        "line": 62,
         "section": null,
         "row": null,
         "statement": null
       },
       "trace": null,
       "params": {
-        "before": "commerce.goethe",
-        "after": "new/commerce.goethe",
-        "n": 2
+        "text": "stock of line.sku reserved increases by line.quantity",
+        "reason": "사건 StockReserved 의 효과가 이 기능의 대상 Stock 의 필드를 바꿉니다. 대상 자신의 필드는 행의 does 로 바꾸고, effect: 는 다른 엔티티에 주는 효과에만 적습니다(결정 112)"
       },
       "repairs": {
         "allowed": [
-          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
         ],
         "forbidden": [
           {
@@ -343,7 +533,462 @@
         ]
       },
       "ask_human": "always"
+    },
+    {
+      "code": "effect-target",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "사건 StockReleased 의 효과가 이 기능의 대상 Stock 의 필드를 바꿉니다. 대상 자신의 필드는 행의 does 로 바꾸고, effect: 는 다른 엔티티에 주는 효과에만 적습니다(결정 112): stock of line.sku reserved decreases by line.quantity",
+      "who": null,
+      "location": {
+        "file": "new/commerce.goethe",
+        "role": "vocabulary",
+        "line": 65,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "stock of line.sku reserved decreases by line.quantity",
+        "reason": "사건 StockReleased 의 효과가 이 기능의 대상 Stock 의 필드를 바꿉니다. 대상 자신의 필드는 행의 does 로 바꾸고, effect: 는 다른 엔티티에 주는 효과에만 적습니다(결정 112)"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "event-value",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "사건 Submit 의 인자 order: Order 을(를) 가리킵니다. 기능 PlaceOrder 이(가) 받는 사건의 엔티티 인자는 표의 대상 Stock 을(를) 가리키는 stock 하나입니다. 다른 엔티티의 사건은 그 엔티티를 표의 대상으로 하는 기능이 받습니다(결정 222)",
+      "who": null,
+      "location": {
+        "file": "new/commerce.goethe",
+        "role": "vocabulary",
+        "line": 100,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "event": "Submit",
+        "name": "order",
+        "subject": "Stock",
+        "reason": "Order 을(를) 가리킵니다. 기능 PlaceOrder 이(가) 받는 사건의 엔티티 인자는 표의 대상 Stock 을(를) 가리키는 stock 하나입니다. 다른 엔티티의 사건은 그 엔티티를 표의 대상으로 하는 기능이 받습니다(결정 222)"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "event-value",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "사건 Cancel 의 인자 order: Order 을(를) 가리킵니다. 기능 PlaceOrder 이(가) 받는 사건의 엔티티 인자는 표의 대상 Stock 을(를) 가리키는 stock 하나입니다. 다른 엔티티의 사건은 그 엔티티를 표의 대상으로 하는 기능이 받습니다(결정 222)",
+      "who": null,
+      "location": {
+        "file": "new/commerce.goethe",
+        "role": "vocabulary",
+        "line": 86,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "event": "Cancel",
+        "name": "order",
+        "subject": "Stock",
+        "reason": "Order 을(를) 가리킵니다. 기능 PlaceOrder 이(가) 받는 사건의 엔티티 인자는 표의 대상 Stock 을(를) 가리키는 stock 하나입니다. 다른 엔티티의 사건은 그 엔티티를 표의 대상으로 하는 기능이 받습니다(결정 222)"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "event-value",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "사건 PaymentApproved 의 인자 order: Order 을(를) 가리킵니다. 기능 PlaceOrder 이(가) 받는 사건의 엔티티 인자는 표의 대상 Stock 을(를) 가리키는 stock 하나입니다. 다른 엔티티의 사건은 그 엔티티를 표의 대상으로 하는 기능이 받습니다(결정 222)",
+      "who": null,
+      "location": {
+        "file": "new/commerce.goethe",
+        "role": "vocabulary",
+        "line": 101,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "event": "PaymentApproved",
+        "name": "order",
+        "subject": "Stock",
+        "reason": "Order 을(를) 가리킵니다. 기능 PlaceOrder 이(가) 받는 사건의 엔티티 인자는 표의 대상 Stock 을(를) 가리키는 stock 하나입니다. 다른 엔티티의 사건은 그 엔티티를 표의 대상으로 하는 기능이 받습니다(결정 222)"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "event-value",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "사건 PaymentDeclined 의 인자 order: Order 을(를) 가리킵니다. 기능 PlaceOrder 이(가) 받는 사건의 엔티티 인자는 표의 대상 Stock 을(를) 가리키는 stock 하나입니다. 다른 엔티티의 사건은 그 엔티티를 표의 대상으로 하는 기능이 받습니다(결정 222)",
+      "who": null,
+      "location": {
+        "file": "new/commerce.goethe",
+        "role": "vocabulary",
+        "line": 102,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "event": "PaymentDeclined",
+        "name": "order",
+        "subject": "Stock",
+        "reason": "Order 을(를) 가리킵니다. 기능 PlaceOrder 이(가) 받는 사건의 엔티티 인자는 표의 대상 Stock 을(를) 가리키는 stock 하나입니다. 다른 엔티티의 사건은 그 엔티티를 표의 대상으로 하는 기능이 받습니다(결정 222)"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "event-value",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "사건 PaymentTimeout 의 인자 order: Order 을(를) 가리킵니다. 기능 PlaceOrder 이(가) 받는 사건의 엔티티 인자는 표의 대상 Stock 을(를) 가리키는 stock 하나입니다. 다른 엔티티의 사건은 그 엔티티를 표의 대상으로 하는 기능이 받습니다(결정 222)",
+      "who": null,
+      "location": {
+        "file": "new/commerce.goethe",
+        "role": "vocabulary",
+        "line": 103,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "event": "PaymentTimeout",
+        "name": "order",
+        "subject": "Stock",
+        "reason": "Order 을(를) 가리킵니다. 기능 PlaceOrder 이(가) 받는 사건의 엔티티 인자는 표의 대상 Stock 을(를) 가리키는 stock 하나입니다. 다른 엔티티의 사건은 그 엔티티를 표의 대상으로 하는 기능이 받습니다(결정 222)"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "row-name",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "lifecycle #1: 이름 order 은(는) 이 행에서 묶이지 않습니다. 행에서 쓰는 이름은 대상(stock), on 칸의 사건이 모두 싣는 값(없음), for every 의 변수, 열거 값, 매개변수 없는 정의입니다(결정 113)",
+      "who": null,
+      "location": {
+        "file": "new/place_order.goethe",
+        "role": "feature",
+        "line": 20,
+        "section": "lifecycle",
+        "row": "1",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "place": "lifecycle #1",
+        "name": "order",
+        "reason": "이름 order 은(는) 이 행에서 묶이지 않습니다. 행에서 쓰는 이름은 대상(stock), on 칸의 사건이 모두 싣는 값(없음), for every 의 변수, 열거 값, 매개변수 없는 정의입니다(결정 113)"
+      },
+      "repairs": {
+        "allowed": [
+          "어휘와 범위에 있는 이름으로 고친다.",
+          "필요한 정의가 어휘에 없으면 그 정의의 초안을 보고서에 적어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "row-emit",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "lifecycle #1: 내보내는 사건 StockReserved: 엔티티 인자 order 은(는) 행의 대상 Stock 이(가) 아니라 Order 을(를) 가리키므로 이름으로 적습니다(결정 113)",
+      "who": null,
+      "location": {
+        "file": "new/place_order.goethe",
+        "role": "feature",
+        "line": 20,
+        "section": "lifecycle",
+        "row": "1",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "place": "lifecycle #1",
+        "event": "StockReserved",
+        "reason": "엔티티 인자 order 은(는) 행의 대상 Stock 이(가) 아니라 Order 을(를) 가리키므로 이름으로 적습니다(결정 113)"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "row-name",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "lifecycle #2: 이름 order 은(는) 이 행에서 묶이지 않습니다. 행에서 쓰는 이름은 대상(stock), on 칸의 사건이 모두 싣는 값(없음), for every 의 변수, 열거 값, 매개변수 없는 정의입니다(결정 113)",
+      "who": null,
+      "location": {
+        "file": "new/place_order.goethe",
+        "role": "feature",
+        "line": 21,
+        "section": "lifecycle",
+        "row": "2",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "place": "lifecycle #2",
+        "name": "order",
+        "reason": "이름 order 은(는) 이 행에서 묶이지 않습니다. 행에서 쓰는 이름은 대상(stock), on 칸의 사건이 모두 싣는 값(없음), for every 의 변수, 열거 값, 매개변수 없는 정의입니다(결정 113)"
+      },
+      "repairs": {
+        "allowed": [
+          "어휘와 범위에 있는 이름으로 고친다.",
+          "필요한 정의가 어휘에 없으면 그 정의의 초안을 보고서에 적어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "row-name",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "lifecycle #6: 이름 order 은(는) 이 행에서 묶이지 않습니다. 행에서 쓰는 이름은 대상(stock), on 칸의 사건이 모두 싣는 값(없음), for every 의 변수, 열거 값, 매개변수 없는 정의입니다(결정 113)",
+      "who": null,
+      "location": {
+        "file": "new/place_order.goethe",
+        "role": "feature",
+        "line": 25,
+        "section": "lifecycle",
+        "row": "6",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "place": "lifecycle #6",
+        "name": "order",
+        "reason": "이름 order 은(는) 이 행에서 묶이지 않습니다. 행에서 쓰는 이름은 대상(stock), on 칸의 사건이 모두 싣는 값(없음), for every 의 변수, 열거 값, 매개변수 없는 정의입니다(결정 113)"
+      },
+      "repairs": {
+        "allowed": [
+          "어휘와 범위에 있는 이름으로 고친다.",
+          "필요한 정의가 어휘에 없으면 그 정의의 초안을 보고서에 적어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "row-emit",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "lifecycle #6: 내보내는 사건 StockReleased: 엔티티 인자 order 은(는) 행의 대상 Stock 이(가) 아니라 Order 을(를) 가리키므로 이름으로 적습니다(결정 113)",
+      "who": null,
+      "location": {
+        "file": "new/place_order.goethe",
+        "role": "feature",
+        "line": 25,
+        "section": "lifecycle",
+        "row": "6",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "place": "lifecycle #6",
+        "event": "StockReleased",
+        "reason": "엔티티 인자 order 은(는) 행의 대상 Stock 이(가) 아니라 Order 을(를) 가리키므로 이름으로 적습니다(결정 113)"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "row-emit",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "A1 if broken: 내보내는 사건 AssumptionAlert: 엔티티 인자 order 은(는) 표의 대상 Stock 이(가) 아니라 Order 을(를) 가리킵니다. if broken 의 emit 은 인자를 적지 않고 표의 대상의 인스턴스로 내보내므로, 대상을 가리키는 엔티티 인자가 있는 사건을 씁니다(결정 113, 226)",
+      "who": null,
+      "location": {
+        "file": "new/place_order.goethe",
+        "role": "feature",
+        "line": 6,
+        "section": "assumes",
+        "row": null,
+        "statement": "A1"
+      },
+      "trace": null,
+      "params": {
+        "place": "A1 if broken",
+        "event": "AssumptionAlert",
+        "reason": "엔티티 인자 order 은(는) 표의 대상 Stock 이(가) 아니라 Order 을(를) 가리킵니다. if broken 의 emit 은 인자를 적지 않고 표의 대상의 인스턴스로 내보내므로, 대상을 가리키는 엔티티 인자가 있는 사건을 씁니다(결정 113, 226)"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "row-emit",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "T1 if broken: 내보내는 사건 AssumptionAlert: 엔티티 인자 order 은(는) 표의 대상 Stock 이(가) 아니라 Order 을(를) 가리킵니다. if broken 의 emit 은 인자를 적지 않고 표의 대상의 인스턴스로 내보내므로, 대상을 가리키는 엔티티 인자가 있는 사건을 씁니다(결정 113, 226)",
+      "who": null,
+      "location": {
+        "file": "new/place_order.goethe",
+        "role": "feature",
+        "line": 16,
+        "section": "observes",
+        "row": null,
+        "statement": "T1"
+      },
+      "trace": null,
+      "params": {
+        "place": "T1 if broken",
+        "event": "AssumptionAlert",
+        "reason": "엔티티 인자 order 은(는) 표의 대상 Stock 이(가) 아니라 Order 을(를) 가리킵니다. if broken 의 emit 은 인자를 적지 않고 표의 대상의 인스턴스로 내보내므로, 대상을 가리키는 엔티티 인자가 있는 사건을 씁니다(결정 113, 226)"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
     }
   ],
-  "self_check": null
+  "warnings": []
 }

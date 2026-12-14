@@ -1,5 +1,5 @@
 {
-  "format": 3,
+  "format": 4,
   "command": "check",
   "exit": 2,
   "summary": {
@@ -10,56 +10,23 @@
   },
   "diagnostics": [
     {
-      "code": "define-form",
-      "severity": "error",
-      "label": "오류",
-      "kind": "syntax",
-      "message": "define 줄을 해석하지 못했습니다: since",
-      "who": null,
-      "location": {
-        "file": "commerce.goethe",
-        "role": "vocabulary",
-        "line": 37,
-        "section": null,
-        "row": null,
-        "statement": null
-      },
-      "trace": null,
-      "params": {
-        "text": "since"
-      },
-      "repairs": {
-        "allowed": [
-          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
-          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
-        ],
-        "forbidden": [
-          {
-            "id": "edit-human-files",
-            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
-          }
-        ]
-      },
-      "ask_human": "always"
-    },
-    {
       "code": "event-form",
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "event 줄을 해석하지 못했습니다: eventually RefundTimeout(refund)",
+      "message": "event 줄을 해석하지 못했습니다: event (refund)",
       "who": null,
       "location": {
         "file": "commerce.goethe",
         "role": "vocabulary",
-        "line": 75,
+        "line": 79,
         "section": null,
         "row": null,
         "statement": null
       },
       "trace": null,
       "params": {
-        "text": "eventually RefundTimeout(refund)"
+        "text": "event (refund)"
       },
       "repairs": {
         "allowed": [
@@ -85,7 +52,7 @@
       "location": {
         "file": "commerce.goethe",
         "role": "vocabulary",
-        "line": 94,
+        "line": 99,
         "section": null,
         "row": null,
         "statement": null
@@ -107,6 +74,41 @@
         ]
       },
       "ask_human": "always"
+    },
+    {
+      "code": "expr-syntax",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식을 해석하지 못했습니다 (이름이 필요함): '(stock.on_hand - stock.reserved) since', 토큰 10",
+      "who": null,
+      "location": {
+        "file": "commerce.goethe",
+        "role": "vocabulary",
+        "line": 35,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "reason": "이름이 필요함",
+        "why": "need-name",
+        "text": "(stock.on_hand - stock.reserved) since",
+        "pos": 10
+      },
+      "repairs": {
+        "allowed": [
+          "5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
     },
     {
       "code": "broken-action",
@@ -144,56 +146,23 @@
   ],
   "errors": [
     {
-      "code": "define-form",
-      "severity": "error",
-      "label": "오류",
-      "kind": "syntax",
-      "message": "define 줄을 해석하지 못했습니다: since",
-      "who": null,
-      "location": {
-        "file": "commerce.goethe",
-        "role": "vocabulary",
-        "line": 37,
-        "section": null,
-        "row": null,
-        "statement": null
-      },
-      "trace": null,
-      "params": {
-        "text": "since"
-      },
-      "repairs": {
-        "allowed": [
-          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
-          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
-        ],
-        "forbidden": [
-          {
-            "id": "edit-human-files",
-            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
-          }
-        ]
-      },
-      "ask_human": "always"
-    },
-    {
       "code": "event-form",
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "event 줄을 해석하지 못했습니다: eventually RefundTimeout(refund)",
+      "message": "event 줄을 해석하지 못했습니다: event (refund)",
       "who": null,
       "location": {
         "file": "commerce.goethe",
         "role": "vocabulary",
-        "line": 75,
+        "line": 79,
         "section": null,
         "row": null,
         "statement": null
       },
       "trace": null,
       "params": {
-        "text": "eventually RefundTimeout(refund)"
+        "text": "event (refund)"
       },
       "repairs": {
         "allowed": [
@@ -219,7 +188,7 @@
       "location": {
         "file": "commerce.goethe",
         "role": "vocabulary",
-        "line": 94,
+        "line": 99,
         "section": null,
         "row": null,
         "statement": null
@@ -241,6 +210,41 @@
         ]
       },
       "ask_human": "always"
+    },
+    {
+      "code": "expr-syntax",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식을 해석하지 못했습니다 (이름이 필요함): '(stock.on_hand - stock.reserved) since', 토큰 10",
+      "who": null,
+      "location": {
+        "file": "commerce.goethe",
+        "role": "vocabulary",
+        "line": 35,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "reason": "이름이 필요함",
+        "why": "need-name",
+        "text": "(stock.on_hand - stock.reserved) since",
+        "pos": 10
+      },
+      "repairs": {
+        "allowed": [
+          "5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
     },
     {
       "code": "broken-action",

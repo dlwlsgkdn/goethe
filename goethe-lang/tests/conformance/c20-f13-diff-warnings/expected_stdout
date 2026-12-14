@@ -1,5 +1,5 @@
-주의: dash_comment.goethe:58: -- 앞에 빈칸이 없어 낱말 중간부터 주석으로 잘렸습니다: 'D1  order of StockReserved--events for the lines of one Submit: any order'
-주의: new/place_order.goethe:58: -- 앞에 빈칸이 없어 낱말 중간부터 주석으로 잘렸습니다: 'D1  order of StockReserved--events for the lines of one Submit: any order'
+주의: dash_comment.goethe:71: -- 앞에 빈칸이 없어 낱말 중간부터 주석으로 잘렸습니다: 'D1  order of StockReserved--events for the lines of one Submit: any order'
+주의: new/place_order.goethe:71: -- 앞에 빈칸이 없어 낱말 중간부터 주석으로 잘렸습니다: 'D1  order of StockReserved--events for the lines of one Submit: any order'
 
 의미 diff: dash_comment.goethe → place_order.goethe
 

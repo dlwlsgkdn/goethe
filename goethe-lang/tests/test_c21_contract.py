@@ -190,17 +190,32 @@ class RunTest(unittest.TestCase):
                     self.assertEqual((goethe.render(res), res["exit"]), (out, code))
 
     def test_internal_error_is_wrapped(self):
-        """검사기가 메시지를 달지 못한 예외는 종료 3과 kind internal 의 진단이다(G4). CLI 의 사람용 출력은 그대로다."""
+        """검사기가 메시지를 달지 못한 예외는 종료 3과 kind internal 의 진단이다(G4). CLI 의 사람용 출력은 그대로다.
+
+        본보기는 승인 기록(place_order.approval)이 폴더일 때 audit 이 IsADirectoryError 로 멈추는 것이다(C-47 이 남긴 멈춤.
+        C-37 사는 고치지 않음). 예전 본보기(옛 꼴의 매개변수 없는 정의의 뺄셈이 탐색에서 IndexError)는 C-37 사가 옛 꼴을
+        오류로 올리며 사라졌다. 예외의 글에 임시 폴더의 절대 경로가 들어가 적합성 사례(c21-json-internal-error)로는 두지
+        못하므로, 그 사례가 보던 JSON 의 꼴을 여기서 본다. 이 멈춤을 고치는 작업은 본보기를 다시 바꾼다.
+        """
         with demo_folder() as d:
-            copy_fixture(d, "c21_internal_error.goethe")
-            copy_fixture(d, "c21_internal_error_vocab.goethe")   # 어휘 CrashCommerce(C-42 에서 바꾼 자료)
-            argv = ["check", "c21_internal_error.goethe"]
+            os.remove(os.path.join(d, "place_order.approval"))
+            os.mkdir(os.path.join(d, "place_order.approval"))
+            argv = ["audit", "place_order.goethe"]
             res = self.run_quietly(argv)
             self.assertEqual(res["exit"], 3)
-            self.assertEqual(res["summary"]["result"], "error")
+            self.assertEqual(res["summary"], {"result": "error", "errors": 1, "warnings": 0, "notes": 0})
             (e,) = res["errors"]
-            self.assertEqual((e["code"], e["kind"], e["params"]["exception"]), ("internal-error", "internal", "IndexError"))
+            self.assertEqual((e["code"], e["severity"], e["kind"], e["message"]),
+                             ("internal-error", "error", "internal",
+                              "검사기가 이 입력을 처리하다가 멈췄습니다 (IsADirectoryError, utf8_file)"))
+            self.assertEqual((e["params"]["exception"], e["params"]["function"]), ("IsADirectoryError", "utf8_file"))
+            self.assertTrue(e["params"]["detail"].endswith("place_order.approval'"), e["params"]["detail"])
+            self.assertEqual((e["who"], e["trace"], e["ask_human"]), (None, None, "conditional"))
+            self.assertEqual(set(e["location"].values()), {None})
+            self.assertEqual([f["id"] for f in e["repairs"]["forbidden"]], ["weaken-invariant", "edit-human-files"])
             self.assertEqual(goethe.render(res), "")
+            code, out, _ = conformance.run_goethe(d, line_of(argv + ["--json"]))
+            self.assertEqual((code, json.loads(out)), (3, res))
             code, out, err = conformance.run_goethe(d, line_of(argv))
             self.assertEqual((code, out), (1, ""))
             self.assertIn("Traceback", err)
@@ -271,9 +286,11 @@ class ProgressTest(unittest.TestCase):
         # 그 기대 출력과 견준다(C-20 비교에서 변이가 34개로 늘어 시험이 느려졌다)
         out, _ = conformance.read_expected(os.path.join(conformance.HERE, "c03-json-demo-5-questions"))
         self.assertEqual(res, json.loads(out))
-        self.assertEqual(res["mutants"], 35)   # C-20 비교(발견 6): 연산자를 넓히기 전에는 7. P-06 의 어휘로 34 에서 35
+        # C-20 비교(발견 6): 연산자를 넓히기 전에는 7. P-06 의 어휘로 34 에서 35. C-37 사의 새 꼴(I6~I10, 정의 line_reserved,
+        # 효과의 양, 6행의 조건)로 35 에서 41
+        self.assertEqual(res["mutants"], 41)
         self.assertEqual([(p["command"], p["done"], p["total"]) for p in seen],
-                         [("questions", n, 35) for n in range(1, 36)])
+                         [("questions", n, 41) for n in range(1, 42)])
         for p in seen:
             self.assertTrue(p["target"] and p["change"])
             json.dumps(p)
@@ -291,7 +308,8 @@ class ParserPropertiesTest(unittest.TestCase):
     def test_feature_attributes(self):
         with demo_folder():
             vocab, feat, world = goethe.load("place_order.goethe")
-            self.assertEqual(len(goethe.mutants(vocab, feat)), 35)   # C-20 비교(발견 6): 예전에는 7. P-06 의 어휘로 34 에서 35
+            # C-20 비교(발견 6): 예전에는 7. P-06 의 어휘로 34 에서 35. C-37 사의 새 꼴로 35 에서 41
+            self.assertEqual(len(goethe.mutants(vocab, feat)), 41)
         for a in ("name", "uses", "approval", "path", "present", "section_lines", "subject", "received", "emitted",
                   "timers", "resting", "rows", "assumptions", "invariants", "within", "delegated", "outside",
                   "examples"):

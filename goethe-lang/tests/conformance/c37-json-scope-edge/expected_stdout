@@ -1,5 +1,5 @@
 {
-  "format": 3,
+  "format": 4,
   "command": "check",
   "exit": 0,
   "summary": {
@@ -46,13 +46,17 @@
       },
       "repairs": {
         "allowed": [
-          "9절 보고의 \"검사가 닿지 않는 곳\"에 포화된 사건으로 적는다.",
-          "상한 너머의 횟수가 뜻을 가르는 문장이면 사람에게 알린다."
+          "9절 보고의 \"검사가 닿지 않는 곳\"에 범위의 끝으로 적는다.",
+          "bound 너머가 뜻을 가르는 문장이면 사람에게 알린다. bound는 사람이 정한다."
         ],
         "forbidden": [
           {
             "id": "weaken-invariant",
             "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          },
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
           }
         ]
       },
@@ -95,7 +99,7 @@
       "outcome": {
         "kind": "transition",
         "order": "m1",
-        "text": "m1: Idle → Collecting, emits CreditAdded(m1)  (lifecycle #1)"
+        "text": "m1: Idle → Collecting, credit 0 → 500, emits CreditAdded(m1)  (lifecycle #1)"
       }
     },
     {
@@ -137,7 +141,7 @@
       "outcome": {
         "kind": "transition",
         "order": "m1",
-        "text": "m1: Collecting → Idle, emits CreditCleared(m1)  (lifecycle #3)"
+        "text": "m1: Collecting → Idle, credit 500 → 0, emits CreditCleared(m1)  (lifecycle #3)"
       }
     },
     {

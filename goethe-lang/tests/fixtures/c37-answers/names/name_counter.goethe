@@ -1,0 +1,21 @@
+vocabulary NameCounter                        owner: human  grammar: 2
+
+-- C-37 사의 시험 자료: 받는 사건의 엔티티 인자(PR #180 남은 질문 21, 결정 222)와 예시의 expect 의 .필드(남은 질문 29,
+-- 결정 223). 사건 Pack 은 표의 대상 Counter 가 아니라 Box 를 가리키고, Tick 에는 엔티티 인자가 없다
+type Number is integer, between 0 and 9 inclusive
+
+entity Box
+  size : Number
+
+entity Counter
+  state : one of Active
+  value : Number (changes)
+
+event Increment(counter)
+event Decrement(counter)
+event Incremented(counter)
+event IncrementRefused(counter)
+event Decremented(counter)
+event DecrementRefused(counter)
+event Pack(box)
+event Tick(flag: yes or no)

@@ -1,0 +1,2 @@
+# C-37 사: 예시의 expect 에서 목록(o1.lines, order.lines, lines of orders)을 도는 변수에 .id 를 붙이면 for some, for every, sum of 모두 읽을 때의 오류 example-expect 다. 목록의 항목에는 이름이 없다. 예전에는 평가되면 탐색이 id 를 찾지 못해 그 예시의 충돌이었다. 엔티티의 복수형(stocks)의 개체에 붙인 id 는 받는다 (PR #180 남은 질문 76, 결정 238)
+check w/pick_ids.goethe --world w/pantry.world --json

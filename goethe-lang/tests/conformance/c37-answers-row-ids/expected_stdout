@@ -1,0 +1,82 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "duplicate-row-id",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "lifecycle 의 행 번호 #1 이(가) 여러 행에 쓰였습니다. 행 번호는 표 안에서 한 번만 씁니다",
+      "who": null,
+      "location": {
+        "file": "w/count_rows.goethe",
+        "role": "feature",
+        "line": 15,
+        "section": "lifecycle",
+        "row": "1",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "table": "lifecycle",
+        "rid": "1"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [
+    {
+      "code": "duplicate-row-id",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "lifecycle 의 행 번호 #1 이(가) 여러 행에 쓰였습니다. 행 번호는 표 안에서 한 번만 씁니다",
+      "who": null,
+      "location": {
+        "file": "w/count_rows.goethe",
+        "role": "feature",
+        "line": 15,
+        "section": "lifecycle",
+        "row": "1",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "table": "lifecycle",
+        "rid": "1"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "warnings": []
+}

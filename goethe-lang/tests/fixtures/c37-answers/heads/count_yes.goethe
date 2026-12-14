@@ -1,0 +1,32 @@
+feature CountYes                              uses YesCounter  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Increment
+  emitted  : yes, IncrementRefused
+  state    : Counter.state, Counter.value
+
+lifecycle Counter.state                       resting: Active
+  | # | in     | on        | when                            | next   | does                                     | emits              |
+  | 1 | Active | Increment | counter.value less than 9       | Active | counter.value increases by 1 since guard | yes()              |
+  | 2 | Active | Increment | not (counter.value less than 9) | Active | nothing                                  | IncrementRefused() |
+  requires checked
+
+always
+  I1  for every counter in counters: counter.value at most 9
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none

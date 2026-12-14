@@ -10,9 +10,9 @@
   오류  place_order_missing_row.goethe:18: 빈칸: 상태 Cancelled 에서 사건 PaymentApproved 에 대한 행이 없습니다
   오류  place_order_missing_row.goethe:12: observes 의 송신 사건 RefundRequested 을(를) 내보내는 행이 없습니다
   오류  place_order_missing_row.goethe:18: [lifecycle] 빈칸에 도달: 상태 Cancelled 에서 사건 PaymentApproved   시나리오: Submit(o1) → Cancel(o1) → PaymentApproved(o1)
-  충돌  place_order_missing_row.goethe:66: E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  count of RefundRequested(o1) equals 1
+  충돌  place_order_missing_row.goethe:79: E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  (count of RefundRequested(o1)) equals 1
 
 사람이 이전에 답한 예시와의 충돌
-  충돌  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  count of RefundRequested(o1) equals 1
+  충돌  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  (count of RefundRequested(o1)) equals 1
 
 판정: check 를 통과하지 못한 진술이 있어 동치를 판정하지 않습니다 (위의 자체 검사)

@@ -6,12 +6,12 @@ assumes
 
 observes
   received : Place, Reset
-  emitted  : Reserved, Placed
+  emitted  : Reserved, OrderPlaced
   state    : Order.state, Order.picked
 
 lifecycle Order.state                         resting: Draft, Placed
   | # | in     | on    | when                                                                          | next   | does                                                                               | emits                                                                                                  |
-  | 1 | Draft  | Place | any                                                                             | Placed | nothing                                                                            | for every line in order.lines: Reserved(line: line), Placed(count: 1) |
+  | 1 | Draft  | Place | any                                                                             | Placed | nothing                                                                            | for every line in order.lines: Reserved(line: line), OrderPlaced(count: 1) |
   | 3 | Placed | Place | ignored |
   | 4 | Draft  | Reset | ignored |
   | 5 | Placed | Reset | any                                                                           | Draft  | nothing                                                                            | nothing                                                                                                |

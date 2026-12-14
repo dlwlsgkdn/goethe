@@ -1,10 +1,10 @@
 {
-  "format": 3,
+  "format": 4,
   "command": "check",
   "exit": 2,
   "summary": {
     "result": "error",
-    "errors": 23,
+    "errors": 22,
     "warnings": 0,
     "notes": 0
   },
@@ -773,40 +773,6 @@
         ]
       },
       "ask_human": "always"
-    },
-    {
-      "code": "example-trace",
-      "severity": "error",
-      "label": "오류",
-      "kind": "syntax",
-      "message": "E1: trace 의 Insert(m1, coin: 500) 을(를) 읽지 못했습니다. trace 는 '<사건>(<인스턴스>)' 를 쉼표로 잇습니다. 사건의 값을 싣는 꼴 '<사건>(<인스턴스>, <이름>: <값>)' 은 7칸 행의 표와 reactions 표에서만 받습니다",
-      "who": null,
-      "location": {
-        "file": "t/till.goethe",
-        "role": "feature",
-        "line": 41,
-        "section": "examples",
-        "row": null,
-        "statement": "E1"
-      },
-      "trace": null,
-      "params": {
-        "id": "E1",
-        "item": "Insert(m1, coin: 500)",
-        "reason": "trace 는 '<사건>(<인스턴스>)' 를 쉼표로 잇습니다. 사건의 값을 싣는 꼴 '<사건>(<인스턴스>, <이름>: <값>)' 은 7칸 행의 표와 reactions 표에서만 받습니다"
-      },
-      "repairs": {
-        "allowed": [
-          "오류가 가리키는 줄을 4절의 형식으로 고친다."
-        ],
-        "forbidden": [
-          {
-            "id": "weaken-invariant",
-            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
-          }
-        ]
-      },
-      "ask_human": "never"
     }
   ],
   "errors": [
@@ -1574,40 +1540,6 @@
         ]
       },
       "ask_human": "always"
-    },
-    {
-      "code": "example-trace",
-      "severity": "error",
-      "label": "오류",
-      "kind": "syntax",
-      "message": "E1: trace 의 Insert(m1, coin: 500) 을(를) 읽지 못했습니다. trace 는 '<사건>(<인스턴스>)' 를 쉼표로 잇습니다. 사건의 값을 싣는 꼴 '<사건>(<인스턴스>, <이름>: <값>)' 은 7칸 행의 표와 reactions 표에서만 받습니다",
-      "who": null,
-      "location": {
-        "file": "t/till.goethe",
-        "role": "feature",
-        "line": 41,
-        "section": "examples",
-        "row": null,
-        "statement": "E1"
-      },
-      "trace": null,
-      "params": {
-        "id": "E1",
-        "item": "Insert(m1, coin: 500)",
-        "reason": "trace 는 '<사건>(<인스턴스>)' 를 쉼표로 잇습니다. 사건의 값을 싣는 꼴 '<사건>(<인스턴스>, <이름>: <값>)' 은 7칸 행의 표와 reactions 표에서만 받습니다"
-      },
-      "repairs": {
-        "allowed": [
-          "오류가 가리키는 줄을 4절의 형식으로 고친다."
-        ],
-        "forbidden": [
-          {
-            "id": "weaken-invariant",
-            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
-          }
-        ]
-      },
-      "ask_human": "never"
     }
   ],
   "warnings": []

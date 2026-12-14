@@ -1,5 +1,5 @@
 {
-  "format": 3,
+  "format": 4,
   "command": "diff",
   "exit": 0,
   "summary": {
@@ -50,6 +50,7 @@
   "old": "place_order.goethe",
   "new": "handled_target.goethe",
   "behaviour": [],
+  "scope_edges": 0,
   "guarantees": [
     {
       "code": "ending-changed",

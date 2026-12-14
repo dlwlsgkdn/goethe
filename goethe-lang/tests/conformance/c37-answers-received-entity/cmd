@@ -1,0 +1,2 @@
+# C-37 사: 기능이 받는 사건의 엔티티 인자가 표의 대상을 가리키는 것 하나가 아니면(다른 엔티티를 가리키는 Pack(box), 엔티티 인자가 없는 Tick) 어휘의 그 사건의 줄에서 읽을 때의 오류 event-value 다. 예전에는 check 가 받고 monitor 만 기록 형식 2판의 로그에서 거절했다 (PR #180 남은 질문 21, 결정 222)
+check w/count_pack.goethe --world w/tally.world --json

@@ -10,7 +10,7 @@ from itertools import product
 from .errors import GoetheError, WDViolation
 from .ir import args_of, step_of
 from .model import View, ev, safe_step
-from .registry import diag
+from .registry import diag, part
 from .syntax import rel
 
 
@@ -214,13 +214,13 @@ def exploration_problems(model, rep):
                         limit=rep["max_states"]))
     for key, (params, tr) in rep["errors"].items():
         if key[0] == "timer-exit":
-            who, where = ", ".join(w["id"] for w in f.within), lifecycle
+            who, where = ", ".join(w["id"] for w in f.within) or table, lifecycle   # 기한 문장이 없으면 표(4바퀴의 오류 5)
         elif key[0] == "within":
             who, where = key[1], at(section="within", statement=key[1], line=stmt_line.get(key[1]))
         elif key[0] == "impossible":
-            who, where = "lifecycle", at(section=table, row=key[1], line=row_line.get(key[1]))
+            who, where = table, at(section=table, row=key[1], line=row_line.get(key[1]))
         else:
-            who, where = "lifecycle", lifecycle
+            who, where = table, lifecycle
         out.append(diag(CODES[key[0]], where, who=who, trace=tr, **params))
     for iid, tr in rep["inv"].items():
         out.append(diag("invariant-broken", at(section="always", statement=iid, line=stmt_line.get(iid)),
@@ -250,6 +250,29 @@ def scope_edge_notes(model, rep):
     return [diag("scope-edge", {"file": rel(w.path), "role": "world", "line": w.bound_lines[(k, f)].no},
                  who="탐색", trace=tr, entity=k, field=f, n=w.bounds[(k, f)], count=count)
             for (k, f), (count, tr, _) in sorted(rep["scope_edges"].items())]
+
+
+def bound_unreached_notes(model, rep):
+    """범위의 끝에서만 끊은 탐색(상태의 수로는 끊지 않음)에서 bound 안에서 닿지 못한 행과 기한의 주의(결정 156의 (나),
+    1단계의 사). 끊은 탐색은 공허함을 판정하지 않으므로(결정 138, 156) 실패가 아니고, 어디에 닿지 못했는지만 적는다."""
+    if rep["truncated"] or not rep["scope_edges"]:
+        return []
+    f, out = model.f, []
+    table = getattr(f, "table", "lifecycle")
+    fpath = rel(f.path)
+    for t in model.core.transitions:
+        if t.id not in rep["reached"]:
+            out.append(diag("bound-unreached", {"file": fpath, "role": "feature", "section": table, "row": t.id,
+                                                "line": t.line},
+                            who=f"{table} #{t.id}", what=part("bound-unreached", "row", table=table, rid=t.id)))
+    events = set(f.received) | set(f.emitted)
+    lines = {w["id"]: w.get("line") for w in f.within}
+    for w in f.within:
+        if w["id"] not in rep["within_hit"] and w["event"] in events:
+            out.append(diag("bound-unreached", {"file": fpath, "role": "feature", "section": "within",
+                                                "statement": w["id"], "line": lines.get(w["id"])},
+                            who=w["id"], what=part("bound-unreached", "within", id=w["id"], event=w["event"])))
+    return out
 
 
 def saturation_notes(model, rep):

@@ -41,16 +41,16 @@
 <p class="verdict">검사: 통과합니다(종료 코드 0).</p>
 <h2 id="s4"><span class="no">4.</span> 검사기가 말없이 넘기는 것</h2>
 <p>아래는 검사기가 오류도 <code translate="no">주의</code>도 없이 넘기는 것입니다. 쓴 사람의 뜻과 다르게 읽혀도 알려 주지 않으므로 직접 확인하십시오.</p>
-<p>어휘에서 머리의 낱말에 오타가 나면 그 선언을 버립니다.</p>
+<p>어휘에서 머리의 낱말에 오타가 나면 검사기가 읽지 못합니다.</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>entitiy Room
   floor : Floor
 </code></pre></div>
-<p class="verdict">검사: 통과합니다(종료 코드 0).</p>
-<p>범위 파일에 같은 인스턴스를 두 번 적으면 뒤의 것이 앞의 것을 덮습니다.</p>
+<p class="verdict">검사: 읽지 못합니다(종료 코드 2). <code translate="no">entitiy 은(는) 어휘의 머리 낱말이 아닙니다</code></p>
+<p>범위 파일에 같은 인스턴스를 두 번 적으면 검사기가 읽지 못합니다.</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>  shelf beans: on_hand 1
   shelf beans: on_hand 5
 </code></pre></div>
-<p class="verdict">검사: 통과합니다(종료 코드 0).</p>
+<p class="verdict">검사: 읽지 못합니다(종료 코드 2). <code translate="no">Shelf beans 이(가) 이 범위에 이미 있습니다. 인스턴스마다 한 줄만 적습니다</code></p>
 <p><code lang="en" translate="no">observes</code>에서 <code lang="en" translate="no">received</code>, <code lang="en" translate="no">emitted</code>, <code lang="en" translate="no">state</code>, <code lang="en" translate="no">timer</code>가 아닌 줄은 버립니다.</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>  received : Submit, Cancel, Collect, PickupExpired
   sent     : Thanks
@@ -72,10 +72,10 @@
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>      if broken: shout loudly
 </code></pre></div>
 <p class="verdict">검사: 통과합니다(종료 코드 0).</p>
-<p><code lang="en" translate="no">is one of</code> 뒤의 이름에 오타가 있으면 그 이름과는 같지 않다고 봅니다. <code lang="en" translate="no">whenever</code>의 앞쪽이면 문장이 공허하게 통과합니다. 기한의 조건에서만 오류입니다(8장 5절).</p>
-<div class="scroll"><pre class="code" lang="en" translate="no"><code>  I4  for every basket in baskets: whenever basket.state is one of Colected: count of PickupNotice(basket) equals 9
+<p><code lang="en" translate="no">is one of</code> 뒤의 이름에 오타가 있으면 검사기가 읽지 못합니다(8장 5절).</p>
+<div class="scroll"><pre class="code" lang="en" translate="no"><code>  I4  for every basket in baskets: whenever basket.state is one of Colected: (count of PickupNotice(basket)) equals 9
 </code></pre></div>
-<p class="verdict">검사: 통과합니다(종료 코드 0).</p>
+<p class="verdict">검사: 읽지 못합니다(종료 코드 2). <code translate="no">식의 종류가 맞지 않습니다: Colected 은(는) basket.state 의 값(Draft, Ready, Collected, Cancelled)이 아닙니다</code></p>
 <p>내용이 없는 절에 <code lang="en" translate="no">none</code>을 빼고 머리만 두어도 받습니다.</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>policy
 </code></pre></div>
@@ -99,7 +99,7 @@
 <div class="scroll"><table class="tb"><thead><tr><th scope="col">출력</th><th scope="col">나눔 창고에서의 뜻</th></tr></thead><tbody><tr><th scope="row" data-label="출력"><code lang="en" translate="no">check</code> 첫 줄의 "주문 N개, 재고 M종"</th><td data-label="나눔 창고에서의 뜻">꾸러미 N개. 재고는 늘 0종으로 나옵니다</td></tr><tr><th scope="row" data-label="출력">타이머 오류의 "(주문 b1)"</th><td data-label="나눔 창고에서의 뜻">꾸러미 <code lang="en" translate="no">b1</code></td></tr><tr><th scope="row" data-label="출력"><code lang="en" translate="no">questions</code>의 "주문 내용"</th><td data-label="나눔 창고에서의 뜻">꾸러미의 줄</td></tr><tr><th scope="row" data-label="출력"><code lang="en" translate="no">test</code>의 "위임 D1(예약 사건의 순서)"</th><td data-label="나눔 창고에서의 뜻">이 진술의 위임 D1. 한 번의 <code lang="en" translate="no">handle</code>이 내보낸 사건을 차례 없이 견주었다는 뜻입니다</td></tr><tr><th scope="row" data-label="출력">예시의 "범위 … 에 없는 주문"</th><td data-label="나눔 창고에서의 뜻">범위에 없는 꾸러미</td></tr></tbody></table></div>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="appendix-c-commands.html"><span class="dir">앞 쪽</span> 부록 다. 명령과 선택과 종료 코드</a><a class="next" rel="next" href="appendix-e-answers.html"><span class="dir">다음 쪽</span> 부록 마. 해 볼 것의 답</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/appendix-d-limits.md</code> 1–158행 (파일의 sha256 <code lang="en" translate="no">80cd3709761f</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/appendix-d-limits.md</code> 1–158행 (파일의 sha256 <code lang="en" translate="no">1e877fc40041</code>)</p>
 </footer>
 </article>
 </main>

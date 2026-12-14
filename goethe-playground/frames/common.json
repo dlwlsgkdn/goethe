@@ -14,7 +14,7 @@
       "id": "count-unknown-event",
       "title": "없는 사건의 횟수",
       "text": "`count of`에 어휘에도 진술에도 없는 사건 이름을 써도 알리지 않습니다. 철자가 틀린 불변식이 그대로 통과합니다.",
-      "case": {"frame": "order", "sample": "place-order", "edits": [{"file": "feature", "old": "  I3  for every order in orders: count of PaymentRequested(order) at most 1", "new": "  I3  for every order in orders: count of PaymentRequestd(order) at most 1"}]}
+      "case": {"frame": "order", "sample": "place-order", "edits": [{"file": "feature", "old": "  I3  for every order in orders: (count of PaymentRequested(order)) at most 1", "new": "  I3  for every order in orders: (count of PaymentRequestd(order)) at most 1"}]}
     },
     {
       "id": "duplicate-number",
@@ -31,7 +31,7 @@
       "id": "double-dash",
       "title": "문장 안의 `--`",
       "text": "문장 안에 `--`를 쓰면 그 뒤가 주석으로 잘려 나갑니다. 잘린 문장이 그대로 통과합니다.",
-      "case": {"frame": "order", "sample": "place-order", "edits": [{"file": "feature", "old": "  I3  for every order in orders: count of PaymentRequested(order) at most 1", "new": "  I3  for every order in orders: count of PaymentRequested(order) at most 1 -- and never after Paid"}]}
+      "case": {"frame": "order", "sample": "place-order", "edits": [{"file": "feature", "old": "  I3  for every order in orders: (count of PaymentRequested(order)) at most 1", "new": "  I3  for every order in orders: (count of PaymentRequested(order)) at most 1 -- and never after Paid"}]}
     },
     {
       "id": "next-unknown-state",

@@ -1,0 +1,2 @@
+# C-37 사: 예시의 expect 에서 표의 대상의 인스턴스에 없는 필드(평가되지 않는 자리의 c1.zzz)와 열거 값의 .필드(Active.value)는 읽을 때의 오류 example-expect 다(결정 213 을 넓힘). 예전에는 앞의 것은 말없이 지나가고 뒤의 것은 그 예시의 충돌이었다 (PR #180 남은 질문 29, 결정 223)
+check w/count_fields.goethe --world w/tally.world --json

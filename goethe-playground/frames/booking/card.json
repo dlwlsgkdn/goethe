@@ -31,7 +31,7 @@
       "why": "같은 상태와 사건의 행은 조건 `G`와 `not G`의 짝이어야 합니다. 셋 이상으로 나눠야 하면 어휘에 정의를 더해 달라고 제안합니다(guide-ai.md 6절).",
       "sample": "rooms",
       "edits": [
-        {"file": "feature", "old": "  | 2  | Requested | Request              | not bookable(reservation) | Requested | RequestDeclined      |\n", "new": "  | 2  | Requested | Request              | not slot_free(reservation) | Requested | RequestDeclined      |\n  | 2b | Requested | Request              | not fits(room of reservation.room, reservation) | Requested | RequestDeclined |\n"}
+        {"file": "feature", "old": "  | 2  | Requested | Request                               | not ((for every other in reservations in Held, Confirmed: not clash(a: other, b: reservation)) and fits(room: room of reservation.room, reservation: reservation)) | Requested | nothing | RequestDeclined()      |\n", "new": "  | 2  | Requested | Request                               | not (for every other in reservations in Held, Confirmed: not clash(a: other, b: reservation)) | Requested | nothing | RequestDeclined()      |\n  | 2b | Requested | Request                               | not fits(room: room of reservation.room, reservation: reservation) | Requested | nothing | RequestDeclined()      |\n"}
       ]
     }
   ],

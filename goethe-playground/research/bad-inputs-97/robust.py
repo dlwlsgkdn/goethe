@@ -7,7 +7,9 @@
   <출력폴더>/<사례 id>/_out.txt 와 <출력폴더>/robust_results.json 을 쓴다. <출력폴더>는 먼저 지운다.
   goethe.py 와 예시 파일은 환경 변수 GOETHE_DIR, 없으면 저장소의 goethe-lang/prototype 에서 읽는다.
 원래는 SRC = 이 폴더의 부모(스크래치패드의 goethe-lang/prototype 사본), WORK = 이 폴더의 cases/ 였고
-결과 JSON 도 이 폴더에 썼다."""
+결과 JSON 도 이 폴더에 썼다.
+1단계의 사(C-37 사)에서 원고가 새 꼴(grammar: 2)이 되어, 옛 꼴의 글을 찾던 열두 사례(T01, T07, E01, E02, E03,
+E06, E12, W02, V06, V08, V11, C05)의 찾는 글과 바꾸는 글을 같은 뜻의 새 꼴로 고쳤다. robust_results.json 은 옛 꼴의 기록이다."""
 import json
 import os
 import re
@@ -104,8 +106,8 @@ def _(d): sub(d, "place_order.goethe", "\nalways\n", "\n  always\n")
 
 # ── lifecycle 표 ──
 
-@case("T01", "표의 칸 수 오류 (6칸 행에서 emits 칸 삭제 → 5칸)", CHECK)
-def _(d): sub(d, "place_order.goethe", "| Cancelled       | nothing                                  |", "| Cancelled       |")
+@case("T01", "표의 칸 수 오류 (7칸 행에서 emits 칸 삭제 → 6칸)", CHECK)
+def _(d): sub(d, "place_order.goethe", "| Cancelled       | nothing | nothing                                                                      |", "| Cancelled       | nothing |")
 
 @case("T02", "표의 칸 수 오류 (2칸뿐인 행)", CHECK)
 def _(d): sub(d, "place_order.goethe", "  | 7  | AwaitingPayment | Submit                                           | ignored |", "  | 7  | AwaitingPayment |")
@@ -123,7 +125,7 @@ def _(d): sub(d, "place_order.goethe", "| Submit                                
 def _(d): sub(d, "place_order.goethe", "  | 5  | AwaitingPayment | PaymentApproved ", "  | 3  | AwaitingPayment | PaymentApproved ")
 
 @case("T07", "next 칸에 어휘에 없는 상태 (Shipped)", CHECK)
-def _(d): sub(d, "place_order.goethe", "| always                   | Paid            | OrderConfirmed ", "| always                   | Shipped         | OrderConfirmed ")
+def _(d): sub(d, "place_order.goethe", "| any                              | Paid            | nothing | OrderConfirmed() ", "| any                              | Shipped         | nothing | OrderConfirmed() ")
 
 @case("T08", "in 칸에 어휘에 없는 상태 (Drafft)", CHECK)
 def _(d): sub(d, "place_order.goethe", "  | 3  | Draft           | Cancel ", "  | 3  | Drafft          | Cancel ")
@@ -137,14 +139,14 @@ def _(d): sub(d, "place_order.goethe", "  | 8  | Paid            | Cancel ", "  
 # ── 식 ──
 
 @case("E01", "조건식의 닫히지 않은 괄호", CHECK)
-def _(d): sub(d, "place_order.goethe", "| all_lines_fit(order)     |", "| all_lines_fit(order      |")
+def _(d): sub(d, "place_order.goethe", "| all_lines_fit(order: order)      |", "| all_lines_fit(order: order       |")
 
 @case("E02", "조건식에 모르는 단어 나열 (stock enough)", CHECK)
-def _(d): sub(d, "place_order.goethe", "| all_lines_fit(order)     |", "| stock enough             |")
+def _(d): sub(d, "place_order.goethe", "| all_lines_fit(order: order)      |", "| stock enough                     |")
 
 @case("E03", "어휘에 없는 정의 호출 (fits_all(order))", CHECK)
 def _(d):
-    sub(d, "place_order.goethe", "| all_lines_fit(order)     |", "| fits_all(order)          |")
+    sub(d, "place_order.goethe", "| all_lines_fit(order: order)      |", "| fits_all(order: order)           |")
 
 @case("E04", "불변식에 모르는 필드 (stock.reservd)", CHECK)
 def _(d): sub(d, "place_order.goethe", "I1  for every stock in stocks: stock.reserved at most", "I1  for every stock in stocks: stock.reservd at most")
@@ -153,7 +155,7 @@ def _(d): sub(d, "place_order.goethe", "I1  for every stock in stocks: stock.res
 def _(d): sub(d, "place_order.goethe", "I1  for every stock in stocks: stock.reserved at most", "I1  for every stock in stocks: stock.sku at most")
 
 @case("E06", "count of 의 인자가 주문이 아님 (count of PaymentRequested(3))", CHECK)
-def _(d): sub(d, "place_order.goethe", "I3  for every order in orders: count of PaymentRequested(order) at most 1", "I3  for every order in orders: count of PaymentRequested(3) at most 1")
+def _(d): sub(d, "place_order.goethe", "I3  for every order in orders: (count of PaymentRequested(order)) at most 1", "I3  for every order in orders: (count of PaymentRequested(3)) at most 1")
 
 @case("E07", "불변식에 모르는 이름 (ordr.state)", CHECK)
 def _(d): sub(d, "place_order.goethe", "L1  within 35 seconds of PaymentRequested(order): order.state", "L1  within 35 seconds of PaymentRequested(order): ordr.state")
@@ -172,7 +174,7 @@ def _(d): sub(d, "place_order.goethe", "stock.reserved at most stock.on_hand", "
 
 @case("E12", "조건 칸이 수 하나 (bool 이 아닌 식: 3)", CHECK)
 def _(d):
-    sub(d, "place_order.goethe", "| all_lines_fit(order)     |", "| 3                        |")
+    sub(d, "place_order.goethe", "| all_lines_fit(order: order)      |", "| 3                                |")
 
 # ── 문장 번호 ──
 
@@ -220,9 +222,9 @@ def _(d):
 
 @case("W02", "칸 사이, 낱말 사이 공백을 탭으로 (lifecycle #3 행과 I3)", CHECK)
 def _(d):
-    sub(d, "place_order.goethe", "  | 3  | Draft           | Cancel                                           | always                   | Cancelled       | nothing                                  |",
-        "\t|\t3\t|\tDraft\t|\tCancel\t|\talways\t|\tCancelled\t|\tnothing\t|")
-    sub(d, "place_order.goethe", "I3  for every order in orders: count of PaymentRequested(order) at most 1", "I3\tfor\tevery\torder\tin\torders:\tcount\tof\tPaymentRequested(order)\tat\tmost\t1")
+    sub(d, "place_order.goethe", "  | 3  | Draft           | Cancel                                           | any                              | Cancelled       | nothing | nothing                                                                      |",
+        "\t|\t3\t|\tDraft\t|\tCancel\t|\tany\t|\tCancelled\t|\tnothing\t|\tnothing\t|")
+    sub(d, "place_order.goethe", "I3  for every order in orders: (count of PaymentRequested(order)) at most 1", "I3\tfor\tevery\torder\tin\torders:\t(count\tof\tPaymentRequested(order))\tat\tmost\t1")
 
 @case("W03", "한글 상태 이름 (Draft → 초안, 어휘와 기능 모두)", CHECK)
 def _(d):
@@ -265,13 +267,13 @@ def _(d): sub(d, "commerce.goethe", "effect: stock of line.sku reserved increase
 def _(d): sub(d, "commerce.goethe", "state    : one of Draft, AwaitingPayment, Paid, Cancelled", "state    : Draft, AwaitingPayment, Paid, Cancelled")
 
 @case("V06", "define 본문의 식 오류 (at least 뒤가 빔)", CHECK)
-def _(d): sub(d, "commerce.goethe", "available(stock) at least line.quantity", "available(stock) at least")
+def _(d): sub(d, "commerce.goethe", "available(stock: stock) at least line.quantity", "available(stock: stock) at least")
 
 @case("V07", "entity 에 이름 없음", CHECK)
 def _(d): sub(d, "commerce.goethe", "entity Stock\n", "entity\n")
 
 @case("V08", "뺄셈이 있는 define 에 매개변수 없음", CHECK)
-def _(d): sub(d, "commerce.goethe", "define available(stock) : Count\n  is stock.on_hand - stock.reserved", "define available() : Count\n  is 3 - 1")
+def _(d): sub(d, "commerce.goethe", "define available(stock) : Count\n  is (stock.on_hand - stock.reserved) since PlaceOrder.I1", "define available() : Count\n  is 3 - 1")
 
 @case("V09", "같은 폴더에 깨진 다른 .goethe 파일 (빈 파일 zzz.goethe, aaa.goethe)", CHECK)
 def _(d):
@@ -282,7 +284,7 @@ def _(d):
 def _(d): wr(d, "aaa.goethe", "어휘 상거래\n".encode("cp949"), mode="wb")
 
 @case("V11", "define 재귀 (자기 자신을 부름)", CHECK)
-def _(d): sub(d, "commerce.goethe", "  is stock.on_hand - stock.reserved", "  is available(stock) - stock.reserved")
+def _(d): sub(d, "commerce.goethe", "  is (stock.on_hand - stock.reserved) since PlaceOrder.I1", "  is (available(stock: stock) - stock.reserved) since PlaceOrder.I1")
 
 # ── 세계 파일 ──
 
@@ -383,7 +385,7 @@ def _(d): wr(d, ".goethe-evidence.json", "{not json")
 def _(d): wr(d, "v.goethe", rd(d, "place_order.goethe").replace("uses Commerce", "uses Nope"))
 
 @case("C05", "questions: 변이가 없는 진술 (emits 전부 nothing, define 에 부등호 없음)은 아님 — 깨진 조건식으로 questions", ["questions", "place_order.goethe"])
-def _(d): sub(d, "place_order.goethe", "| all_lines_fit(order)     |", "| fits_all(order)          |")
+def _(d): sub(d, "place_order.goethe", "| all_lines_fit(order: order)      |", "| fits_all(order: order)           |")
 
 
 def classify(rc, out):

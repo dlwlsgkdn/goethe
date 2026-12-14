@@ -1,0 +1,6 @@
+-- C-37 라(결정 184, 187)의 시험 범위. shop.world 에 서랍 d1 을 더했다(1단계의 사, shop_step.goethe).
+world shop
+  values Coin: 100, 500, 1000
+  values Kind: all
+  drawer d1: total 0
+  machine m1: price 1000, drawer d1

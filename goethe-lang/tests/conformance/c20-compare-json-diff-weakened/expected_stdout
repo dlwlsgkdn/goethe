@@ -1,5 +1,5 @@
 {
-  "format": 3,
+  "format": 4,
   "command": "diff",
   "exit": 1,
   "summary": {
@@ -14,7 +14,7 @@
       "severity": "warning",
       "label": "약화",
       "kind": null,
-      "message": "I3 이(가) 삭제되었습니다: for every order in orders: count of PaymentRequested(order) at most 1",
+      "message": "I3 이(가) 삭제되었습니다: for every order in orders: (count of PaymentRequested(order)) at most 1",
       "who": null,
       "location": {
         "file": "c20_compare_weakened.goethe",
@@ -27,7 +27,7 @@
       "trace": null,
       "params": {
         "id": "I3",
-        "text": "for every order in orders: count of PaymentRequested(order) at most 1"
+        "text": "for every order in orders: (count of PaymentRequested(order)) at most 1"
       },
       "repairs": {
         "allowed": [
@@ -94,13 +94,14 @@
   "old": "place_order.goethe",
   "new": "c20_compare_weakened.goethe",
   "behaviour": [],
+  "scope_edges": 0,
   "guarantees": [
     {
       "code": "statement-removed",
       "severity": "warning",
       "label": "약화",
       "kind": null,
-      "message": "I3 이(가) 삭제되었습니다: for every order in orders: count of PaymentRequested(order) at most 1",
+      "message": "I3 이(가) 삭제되었습니다: for every order in orders: (count of PaymentRequested(order)) at most 1",
       "who": null,
       "location": {
         "file": "c20_compare_weakened.goethe",
@@ -113,7 +114,7 @@
       "trace": null,
       "params": {
         "id": "I3",
-        "text": "for every order in orders: count of PaymentRequested(order) at most 1"
+        "text": "for every order in orders: (count of PaymentRequested(order)) at most 1"
       },
       "repairs": {
         "allowed": [

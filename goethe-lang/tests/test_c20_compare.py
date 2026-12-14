@@ -220,12 +220,19 @@ class Questions(unittest.TestCase):
 
     def test_new_operators(self):
         ops = {x["operator"] for k in ("excluded", "answered", "open", "indistinguishable") for x in self.demo[k]}
-        self.assertEqual(ops, {"flip", "emit", "next", "guard", "ignore"})
-        self.assertEqual(self.demo["mutants"], 35)   # P-06 의 어휘로 34 에서 35(정의 line_within_limit 의 변이)
+        # C-37 사: 효과의 양을 바꾸는 변이(amount)가 새 꼴의 효과에도 붙는다
+        self.assertEqual(ops, {"flip", "emit", "next", "guard", "ignore", "amount"})
+        # P-06 의 어휘로 34 에서 35(정의 line_within_limit 의 변이). C-37 사에서 41(효과의 양 넷, 정의 line_reserved 의
+        # 비교 하나, 6행의 조건 하나)
+        self.assertEqual(self.demo["mutants"], 41)
 
     def test_inactive_statement_is_reported(self):
-        """출고된 예시에서 연산자 둘로는 I1, I3, I4 가 비활성이었다. 연산자를 넓히면 I1 만 남는다."""
-        self.assertEqual([d["statement"] for d in (x["location"] for x in self.demo["inactive"])], ["I1"])
+        """출고된 예시에서 연산자 둘로는 I1, I3, I4 가 비활성이었다. 연산자를 넓히면 I1 만 남는다.
+
+        C-37 사: 효과의 양을 바꾸는 변이가 I1 을 깨뜨려 I1 도 활성이다. 목록 필드의 제약을 옮긴 I6~I10 은 줄을 바꾸는
+        변이가 없어 비활성이다."""
+        self.assertEqual([d["statement"] for d in (x["location"] for x in self.demo["inactive"])],
+                         ["I6", "I7", "I8", "I9", "I10"])
         self.assertEqual({d["code"] for d in self.demo["inactive"]}, {"statement-inactive"})
 
     def test_rejected_mutants_name_who_rejected_them(self):
@@ -240,10 +247,15 @@ class Questions(unittest.TestCase):
             row5 = [ln for ln in s.split("\n") if ln.startswith("  | 5 ")][0]
             row6 = [ln for ln in s.split("\n") if ln.startswith("  | 6 ")][0]
             s = s.replace(row5 + "\n" + row6, "\n".join([
-                "  | 5  | AwaitingPayment | PaymentApproved, PaymentDeclined | all_lines_fit(order) | Paid | OrderConfirmed |",
-                "  | 13 | AwaitingPayment | PaymentApproved | not all_lines_fit(order) | Paid | OrderConfirmed |",
-                "  | 14 | AwaitingPayment | PaymentDeclined | not all_lines_fit(order) | Cancelled | StockReleased per line |",
-                "  | 6  | AwaitingPayment | PaymentTimeout, Cancel | always | Cancelled | StockReleased per line |"]))
+                # 새 꼴(C-37 사)의 7칸 행. 6행의 조건은 예약을 푸는 근거(결정 169)로 원본과 같다
+                "  | 5  | AwaitingPayment | PaymentApproved, PaymentDeclined | all_lines_fit(order: order) | Paid | nothing"
+                " | OrderConfirmed() |",
+                "  | 13 | AwaitingPayment | PaymentApproved | not all_lines_fit(order: order) | Paid | nothing"
+                " | OrderConfirmed() |",
+                "  | 14 | AwaitingPayment | PaymentDeclined | not all_lines_fit(order: order) | Cancelled | nothing"
+                " | for every line in order.lines: StockReleased(line: line) |",
+                "  | 6  | AwaitingPayment | PaymentTimeout, Cancel | all_lines_reserved(order: order) | Cancelled | nothing"
+                " | for every line in order.lines: StockReleased(line: line) |"]))
             with open(os.path.join(d, "chain.goethe"), "w", encoding="utf-8") as fh:
                 fh.write(s)
             self.assertEqual(run_goethe(d, "check chain.goethe")[0], 0)

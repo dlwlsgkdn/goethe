@@ -55,7 +55,9 @@ def closure(feat, vocab, core=None):
         where = at(section=table, row=x.id, line=x.line)
         for s in x.cond.states:
             if s not in vocab.states:
-                problems.append(diag("unknown-state", where, rid=x.id, state=s))
+                # 새 꼴은 읽을 때 table.check_rows 가 같은 코드로 막는다(결정 224). 이 검사는 옛 자리에 둔다
+                problems.append(diag("unknown-state", where, rid=x.id, state=s,
+                                     field=f"{vocab.subject}.{vocab.state_field}", states=", ".join(vocab.states)))
             for e in x.cond.events:
                 if e not in feat.received:
                     problems.append(diag("unknown-received", where, rid=x.id, event=e))

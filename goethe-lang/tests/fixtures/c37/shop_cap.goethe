@@ -30,9 +30,7 @@ define headroom(machine: Machine) : Won
 event Insert(machine, coin: Coin, kind: Kind)
 event Refund(machine)
 
--- 내보내는 사건이 주는 효과(결정 112, 135)
+-- 내보내는 사건. credit 의 갱신은 기능의 행의 does 가 한다(대상 자신의 필드에 주는 효과는 1단계의 사부터 오류)
 event CreditAdded(machine)
-  effect: machine credit increases by 500
 
 event CreditCleared(machine)
-  effect: machine credit decreases by machine.credit

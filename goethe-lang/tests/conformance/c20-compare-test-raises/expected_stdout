@@ -2,7 +2,7 @@
 
 불일치 발견  (가장 짧은 반례, 사건 2개)
   시나리오          : Submit(o1) → PaymentDeclined(o1)
-  진술이 요구하는 것: o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)
+  진술이 요구하는 것: o1: AwaitingPayment → Cancelled, A.reserved 2 → 0, B.reserved 1 → 0, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)
   구현이 한 것      : 예외 ValueError: 결제 거절을 처리하지 못함
 
 결과: 실패. 증거를 기록하지 않았습니다.

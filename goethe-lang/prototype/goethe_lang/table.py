@@ -212,8 +212,10 @@ def event_values(vocab, evn):
 
 
 def row_values(vocab, r):
-    """행의 on 칸의 사건 모두가 같은 이름과 같은 타입으로 싣는 값 {이름: 타입}과, 일부만 싣는 값 {이름: [싣지 않는 사건]}."""
-    per = [event_values(vocab, e) for e in r["on"]]
+    """행의 on 칸의 사건 모두가 같은 이름과 같은 타입으로 싣는 값 {이름: 타입}과, 일부만 싣는 값 {이름: [싣지 않는 사건]}.
+    이름이 yes, no, 열거 값과 겹친 값(clash 표지, 결정 212의 오류)은 행이 받은 값으로 묶지 않는다."""
+    per = [{v["name"]: v["type"] for v in (vocab.events.get(e) or {}).get("values", []) if not v.get("clash")}
+           for e in r["on"]]
     common = dict(per[0]) if per else {}
     for vals in per[1:]:
         common = {n: t for n, t in common.items() if vals.get(n) == t}
@@ -253,10 +255,28 @@ def check_rows(vocab, feat):
     var, subj = vocab.subject_var, vocab.subject
     ent = vocab.entities.get(subj)
     feat.reads = {}
+    seen_ids = set()
     for r in feat.rows:
+        where = dict(fat, section=table, row=r["id"], line=r.get("line"))
+        # 겹친 행 번호는 읽을 때의 오류다(1단계의 사, PR #180 남은 질문 35, 결정 225. 예전에는 lint 의 주의). 행 번호는 진단과
+        # 근거가 가리키는 자리다. lint 가 보던 대로 표의 모든 행(끝 행 포함)을 보고, 겹친 둘째 행부터 행마다 알린다
+        if r["id"] in seen_ids:
+            errors.append(GoetheError("duplicate-row-id", where, table=table, rid=r["id"]))
+        seen_ids.add(r["id"])
+        # in 칸의 모르는 상태도 next 칸처럼 읽을 때의 오류다(1단계의 사, PR #180 남은 질문 31, 결정 224. 예전에는 닫힘 검사의
+        # 오류). 끝 행(ignored, impossible since, handled by)의 in 칸도 본다. reactions 표의 in 은 REST 하나다
+        if table != "reactions":
+            for s in r["in"]:
+                if s not in vocab.states:
+                    errors.append(GoetheError("unknown-state", where, rid=r["id"], state=s,
+                                              field=f"{subj}.{vocab.state_field}", states=", ".join(vocab.states)))
         if r.get("form") != 2 or r["kind"] != "transition":
             continue
-        where = dict(fat, section=table, row=r["id"], line=r.get("line"))
+        # next 칸의 모르는 상태(오타, 미뤄 둔 same)는 읽을 때의 오류다(결정 214. 6-2의 (가)). 예전에는 lint 의 주의였다.
+        # reactions 표의 next 는 REST 하나다
+        if table != "reactions" and r["next"] not in vocab.states:
+            errors.append(GoetheError("next-unknown-state", where, rid=r["id"], state=r["next"],
+                                      field=f"{subj}.{vocab.state_field}", states=", ".join(vocab.states)))
         common, some = row_values(vocab, r)
         allowed = {var, "yes", "no"} | set(common) | vocab.enums
         told, reads = set(), []
@@ -323,7 +343,48 @@ def check_rows(vocab, feat):
     return errors
 
 
+def check_broken_emits(vocab, feat):
+    """새 꼴의 가정과 타이머의 if broken 의 emit <사건>(1단계의 사, PR #180 남은 질문 38, 결정 226). 행의 emits 처럼
+    어휘의 사건 선언과 견준다: 어휘에 선언된 사건이 엔티티 인자를 받는데 그 가운데 표의 대상을 가리키는 것이 없으면 읽을
+    때의 오류다(행의 emits 라면 결정 113 의 entity). if broken 의 emit 에는 인자를 적을 수 없고 탐색은 그 사건을 대상의
+    인스턴스로 낸다(model.Model._step, 예전에는 Alert(refund) 를 Alert(o1) 로 냄). 어휘에 선언하지 않은 사건(결정 190)은
+    지금처럼 받는다. 엔티티 인자를 하나도 받지 않는 사건(인자가 없는 event Alert(), 값만 싣는 event Alert(level: Number))도
+    같은 까닭으로 오류다(1단계의 사, PR #180 남은 질문 68, 결정 233. 조각 broken-none. 행의 emits 칸의 같은 사건은
+    check_send 의 none 이다. 남은 질문 79, 결정 239). 다만 선언이 인자를 거절한
+    사건(parse_vocab 의 broken 표시. 엔티티를 값 꼴로 적은 c: Counter 따위)에는 덧붙이지 않고 그 선언을 고친 뒤에 본다
+    (check_received 와 같음). 결정 233 이 남긴 것은 그대로 받는다: 대상과 다른 엔티티를 함께 받는 사건(대상만 정한 출력,
+    test_c37_switch.Logs), 대상을 가리키되 값을 싣는 사건(행의 emits 라면 missing), 탐색이 내보내지 않는 opaque 가정의
+    if broken. 문장마다 같은 사건은 한 번만 알린다."""
+    from .syntax import rel
+    out = []
+    for c, at in getattr(feat, "broken_places", ()):
+        told = set()
+        for evn in c["broken_emits"]:
+            d = vocab.events.get(evn)
+            if d is None or evn in told or (not d["params"] and d.get("broken")):
+                continue
+            told.add(evn)
+            where = dict(at, file=rel(feat.path), role="feature")
+            if not d["params"]:
+                out.append(GoetheError("row-emit", where, place=f"{c['id']} if broken", event=evn,
+                                       reason=part("row-emit", "broken-none")))
+                continue
+            ents = [vocab.names.lookups.get(p) or p for p in d["params"]]
+            if vocab.subject in ents:
+                continue
+            out.append(GoetheError("row-emit", where, place=f"{c['id']} if broken", event=evn,
+                                   reason=part("row-emit", "broken-entity", names=", ".join(d["params"]),
+                                               entities=", ".join(ents), subject=vocab.subject)))
+    return out
+
+
 def check_send(vocab, s, where, table, rid):
+    """행의 emits 칸(lifecycle 과 reactions 의 행, for every 로 내보내는 것)의 사건 하나를 어휘의 선언과 견주고 내보냄의
+    entities, values 를 채운다. 오류(row-emit)는 사건마다 처음 것 하나다. 어휘에 선언된 사건이 엔티티 인자를 하나도
+    받지 않으면(인자가 없는 event Incremented(), 값만 싣는 event Beep(level: Number)) 인자 이름을 본 뒤에 오류 none 이다
+    (1단계의 사, PR #180 남은 질문 79, 결정 239. if broken 의 결정 233 과 맞춤). 예전에는 받아 탐색이 표의 대상의
+    인스턴스를 붙여 Incremented(c1) 을 냈다. 선언이 인자를 거절한 사건(parse_vocab 의 broken 표시)에는 덧붙이지 않고 그
+    선언을 고친 뒤에 본다(check_broken_emits 와 같음). 어휘에 선언하지 않은 사건(결정 190)은 지금처럼 받는다."""
     d = vocab.events.get(s["event"])
     out = []
 
@@ -346,6 +407,10 @@ def check_send(vocab, s, where, table, rid):
             bad("unknown", name=a["name"], allowed=", ".join(params + names) or "없음")
             return out
         given[a["name"]] = a
+    if not params:      # 엔티티 인자가 없는 사건(결정 239)
+        if not d.get("broken"):
+            bad("none")
+        return out
     for p in params:
         if p in given:
             s["entities"].append((p, given[p]["expr"]))

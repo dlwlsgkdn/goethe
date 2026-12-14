@@ -120,7 +120,7 @@
           "show": {"dir": "goethe-lang/prototype", "file": "place_order.goethe"},
           "steps": ["check place_order.goethe", "test place_order.goethe --impl order_service.py", "monitor place_order.goethe log_ok.jsonl"],
           "audit": "audit place_order.goethe",
-          "expect": [8, 5, 2, 0]
+          "expect": [13, 5, 2, 0]
         }
       ],
       "fences": [

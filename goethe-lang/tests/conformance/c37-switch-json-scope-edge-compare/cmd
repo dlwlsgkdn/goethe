@@ -1,0 +1,2 @@
+# C-37 사: questions 가 변이와 견주다 범위의 끝에서 끊은 곳의 주의(PR #169의 넘길 것)
+questions w/count_up_down.goethe --world w/counter.world --json

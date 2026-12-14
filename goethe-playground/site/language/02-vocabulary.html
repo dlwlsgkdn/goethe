@@ -32,15 +32,15 @@
 <div class="scroll"><table class="tb"><thead><tr><th scope="col">머리</th><th scope="col">선언하는 것</th></tr></thead><tbody><tr><th scope="row" data-label="머리"><code lang="en" translate="no">vocabulary</code></th><td data-label="선언하는 것">어휘의 이름. 파일의 첫 줄입니다</td></tr><tr><th scope="row" data-label="머리"><code lang="en" translate="no">type</code></th><td data-label="선언하는 것">수 타입</td></tr><tr><th scope="row" data-label="머리"><code lang="en" translate="no">entity</code></th><td data-label="선언하는 것">엔티티와 그 필드</td></tr><tr><th scope="row" data-label="머리"><code lang="en" translate="no">define</code></th><td data-label="선언하는 것">이름 붙은 정의</td></tr><tr><th scope="row" data-label="머리"><code lang="en" translate="no">event</code></th><td data-label="선언하는 것">사건과 그 효과</td></tr></tbody></table></div>
 <p>줄에서 <code lang="en" translate="no">--</code>부터 줄 끝까지는 주석이고 검사기가 읽지 않습니다. 빈 줄은 뜻이 없습니다. 검사기는 머리가 이 다섯 낱말 가운데 하나로 시작하는지만 봅니다. 어느 것으로도 시작하지 않는 머리(<code lang="en" translate="no">entitiy</code> 따위)는 그 아래 줄과 함께 말없이 버리므로, 오타를 낸 선언이 그대로 사라집니다. <code lang="en" translate="no">entitys</code>처럼 앞부분이 같은 오타는 그 선언으로 읽습니다. 머리의 낱말은 눈으로 확인하십시오(부록 라).</p>
 <p>첫 줄의 <code lang="en" translate="no">owner:</code>는 빼도 되지만, 적으면 <code lang="en" translate="no">human</code>이어야 합니다.</p>
-<div class="scroll"><pre class="code" lang="en" translate="no"><code>vocabulary Pantry                          owner: robot
+<div class="scroll"><pre class="code" lang="en" translate="no"><code>vocabulary Pantry                          owner: robot  grammar: 2
 </code></pre></div>
 <p class="verdict">검사: 읽지 못합니다(종료 코드 2). <code translate="no">어휘 Pantry 의 owner 가 robot 입니다. 어휘는 사람이 문장마다 확정하므로 owner: human 이어야 합니다</code></p>
 <h2 id="s2"><span class="no">2.</span> 타입</h2>
 <p>수를 담는 필드에는 수 타입을 씁니다. 수 타입은 <code lang="en" translate="no">type</code> 줄로 선언합니다.</p>
-<div class="scroll"><pre class="code" lang="en" translate="no"><code>type Count is integer, at least 0
+<div class="scroll"><pre class="code" lang="en" translate="no"><code>type Count is integer, between 0 and 9 inclusive
 </code></pre></div>
 <p class="verdict">검사: 통과합니다(종료 코드 0).</p>
-<p><code lang="en" translate="no">integer</code>(정수)나 <code lang="en" translate="no">decimal</code>(소수)로 선언한 타입이 수 타입입니다. 검사기는 지금 둘을 똑같이 정수로 다룹니다. 쉼표 뒤의 <code lang="en" translate="no">at least 0</code>은 검사기가 읽고 버립니다. <code translate="no">type &lt;이름&gt; is</code> 뒤가 <code lang="en" translate="no">integer</code>나 <code lang="en" translate="no">decimal</code>이 아닌 <code lang="en" translate="no">type</code> 줄도 오류 없이 읽고 버립니다. 0보다 작아지지 않는다는 것을 검사기가 확인하게 하려면 불변식으로 적어야 합니다(7장). <code lang="en" translate="no">Count</code>라는 이름은 선언하지 않아도 수 타입으로 읽힙니다. 그래도 읽는 사람을 위해 선언해 두는 편이 낫습니다.</p>
+<p><code lang="en" translate="no">integer</code>(정수)나 <code lang="en" translate="no">decimal</code>(소수)로 선언한 타입이 수 타입입니다. 검사기는 지금 둘을 똑같이 정수로 다룹니다. 쉼표 뒤의 <code lang="en" translate="no">between 0 and 9 inclusive</code>는 이 타입의 아래 한계와 위 한계입니다. 한계는 둘 다 적어야 합니다. <code translate="no">type &lt;이름&gt; is</code> 뒤가 <code lang="en" translate="no">integer</code>나 <code lang="en" translate="no">decimal</code>이 아닌 <code lang="en" translate="no">type</code> 줄도 오류 없이 읽고 버립니다. 0보다 작아지지 않는다는 것을 검사기가 확인하게 하려면 불변식으로 적어야 합니다(7장). <code lang="en" translate="no">Count</code>라는 이름은 선언하지 않아도 수 타입으로 읽힙니다. 그래도 읽는 사람을 위해 선언해 두는 편이 낫습니다.</p>
 <p>수 타입이 아닌 타입 이름(아래의 <code lang="en" translate="no">Item</code>)은 선언하지 않습니다. 그런 필드의 값은 이름 하나이고, 검사기는 그 이름이 같은지 다른지만 견줍니다.</p>
 <h2 id="s3"><span class="no">3.</span> 엔티티와 필드</h2>
 <p>엔티티는 <code translate="no">entity &lt;이름&gt;</code> 머리 아래에 필드를 한 줄에 하나씩 <code translate="no">&lt;필드&gt; : &lt;타입&gt;</code> 꼴로 적습니다. 나눔 창고의 엔티티는 셋입니다.</p>
@@ -48,7 +48,7 @@
 entity Shelf
   item      : Item
   on_hand   : Count
-  set_aside : Count
+  set_aside : Count (changes)
 
 -- 꾸러미의 한 줄. 품목 하나와 그 수다.
 entity Line
@@ -61,7 +61,7 @@ entity Basket
   state : one of Draft, Ready
 </code></pre></div>
 <p class="verdict">검사: 통과합니다(종료 코드 0).</p>
-<p>선반 <code lang="en" translate="no">Shelf</code>는 품목(<code lang="en" translate="no">item</code>)과 수 둘을 가집니다. <code lang="en" translate="no">on_hand</code>는 선반에 있는 물건의 수, <code lang="en" translate="no">set_aside</code>는 신청을 받아 떼어 둔 수입니다. 줄 <code lang="en" translate="no">Line</code>은 품목과 그 수(<code lang="en" translate="no">quantity</code>)입니다. 꾸러미 <code lang="en" translate="no">Basket</code>은 줄의 목록(<code lang="en" translate="no">lines</code>)과 상태(<code lang="en" translate="no">state</code>)를 가집니다.</p>
+<p>선반 <code lang="en" translate="no">Shelf</code>는 품목(<code lang="en" translate="no">item</code>)과 수 둘을 가집니다. <code lang="en" translate="no">on_hand</code>는 선반에 있는 물건의 수, <code lang="en" translate="no">set_aside</code>는 신청을 받아 떼어 둔 수입니다. <code lang="en" translate="no">set_aside</code> 뒤의 <code lang="en" translate="no">(changes)</code>는 사건의 효과가 이 필드를 바꾼다는 표시입니다(5절). 줄 <code lang="en" translate="no">Line</code>은 품목과 그 수(<code lang="en" translate="no">quantity</code>)입니다. 꾸러미 <code lang="en" translate="no">Basket</code>은 줄의 목록(<code lang="en" translate="no">lines</code>)과 상태(<code lang="en" translate="no">state</code>)를 가집니다.</p>
 <p>필드의 타입은 다섯 가지로 읽힙니다.</p>
 <ul>
 <li><code translate="no">one of &lt;값&gt;, &lt;값&gt;</code>은 적은 값 가운데 하나입니다. 생애 주기 표의 대상이 되는 필드(여기서는 <code lang="en" translate="no">Basket.state</code>)는 지금의 상태이고, 처음에는 첫 값(<code lang="en" translate="no">Draft</code>)입니다.</li>
@@ -76,11 +76,11 @@ entity Basket
 <p>나눔 창고에서 자주 묻는 것은 "이 꾸러미의 줄을 모두 떼어 둘 수 있는가"입니다. 그것을 두 정의로 적습니다.</p>
 <div class="scroll"><pre class="code" translate="no"><code>-- 이 줄을 이 선반에서 더 떼어 둘 수 있다.
 define line_fits(shelf, line) : yes or no
-  is shelf.set_aside + line.quantity at most shelf.on_hand
+  is (shelf.set_aside + line.quantity) at most shelf.on_hand
 
 -- 이 꾸러미의 모든 줄을 떼어 둘 수 있다.
 define fits(basket) : yes or no
-  is for every line in basket.lines: line_fits(shelf of line.item, line)
+  is for every line in basket.lines: line_fits(shelf: shelf of line.item, line: line)
 </code></pre></div>
 <p class="verdict">검사: 통과합니다(종료 코드 0).</p>
 <p>머리줄 <code lang="en" translate="no">define line_fits(shelf, line) : yes or no</code>는 정의의 이름, 인자, 결과 타입입니다. 아래의 <code lang="en" translate="no">is</code> 뒤가 본문입니다. 본문이 길면 다음 줄로 이어 써도 됩니다.</p>
@@ -91,7 +91,7 @@ define fits(basket) : yes or no
 <li><code lang="en" translate="no">+</code>는 덧셈입니다.</li>
 <li><code translate="no">for every line in basket.lines: &lt;조건&gt;</code>은 꾸러미의 모든 줄에 대해 조건이 참이라는 뜻입니다.</li>
 <li><code lang="en" translate="no">shelf of line.item</code>은 품목이 <code lang="en" translate="no">line.item</code>인 선반을 찾습니다.</li>
-<li><code translate="no">line_fits(…, line)</code>은 앞의 정의를 부르는 것입니다.</li>
+<li><code translate="no">line_fits(shelf: …, line: line)</code>은 앞의 정의를 부르는 것입니다. 인자마다 정의의 인자 이름을 붙입니다.</li>
 </ul>
 <p>결과 타입은 본문과 맞아야 합니다. <code lang="en" translate="no">yes or no</code>이면 본문은 조건이어야 하고, 수 타입이면 본문은 수여야 합니다.</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>define has_stock(shelf) : yes or no
@@ -103,11 +103,11 @@ define fits(basket) : yes or no
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>define free(shelf) : Count
   is shelf.on_hand - shelf.set_aside
 </code></pre></div>
-<p class="verdict">검사: 실패합니다(종료 코드 1). <code translate="no">정의 free: 뺄셈에 since 근거가 없습니다</code></p>
+<p class="verdict">검사: 실패합니다(종료 코드 1). <code translate="no">정의 free: 결과가 Count 의 한계 0~9 를 넘을 수 있는데 since 근거가 없습니다(식의 범위 -9~9)</code></p>
 <p>근거가 될 불변식은 7장에서 씁니다. 그때 이 정의를 <code lang="en" translate="no">since</code>와 함께 어휘에 넣습니다. 그 전에는 뺄셈 없이 쓴 <code lang="en" translate="no">line_fits</code>로 충분합니다.</p>
 <p>정의의 본문에는 쓸 수 없는 낱말이 있습니다. 6장의 <code lang="en" translate="no">whenever</code>, <code lang="en" translate="no">exactly when</code>, <code translate="no">between … inclusive</code>는 정의에 쓰면 오류입니다.</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>define fits(basket) : yes or no
-  is for every line in basket.lines: whenever line.quantity at least 1: line_fits(shelf of line.item, line)
+  is for every line in basket.lines: whenever line.quantity at least 1: line_fits(shelf: shelf of line.item, line: line)
 </code></pre></div>
 <p class="verdict">검사: 읽지 못합니다(종료 코드 2). <code translate="no">whenever 은(는) 어휘의 정의 fits 에 쓸 수 없습니다. 쓸 수 있는 자리는 always 문장, within 문장의 조건, examples 의 expect 입니다</code></p>
 <p>식에 쓰는 이름은 영문자, 숫자, <code lang="en" translate="no">_</code>로만 씁니다. 한글 이름은 식에서 읽지 못합니다.</p>
@@ -130,9 +130,9 @@ event Refused(basket)
 <p>효과가 바꾸는 필드는 사건이 일어날 때마다 달라지는 값입니다. 그래서 범위 파일에서 그 필드를 적지 않으면 0에서 시작합니다(3장).</p>
 <p>효과는 사건 하나에 한 줄입니다. 대상이 될 수 있는 것은 선반처럼 다른 엔티티의 인스턴스이거나 사건의 첫 인자(꾸러미 자신)이고, 꾸러미의 줄(목록의 항목)은 대상이 될 수 없습니다.</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>event ItemHeld(basket, line)
-  effect: line quantity decreases by 1
+  effect: line.quantity decreases by 1
 </code></pre></div>
-<p class="verdict">검사: 읽지 못합니다(종료 코드 2). <code translate="no">효과로 목록의 항목을 바꿀 수는 없습니다: line quantity decreases by 1</code></p>
+<p class="verdict">검사: 읽지 못합니다(종료 코드 2). <code translate="no">효과로 목록의 항목을 바꿀 수는 없습니다: line.quantity decreases by 1</code></p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>event ItemHeld(basket, line)
   effect: shelf of line.item set_aside increases by line.quantity
   effect: shelf of line.item on_hand decreases by line.quantity
@@ -145,15 +145,15 @@ event Refused(basket)
 <p class="verdict">검사: 읽지 못합니다(종료 코드 2). <code translate="no">효과의 대상이 어휘에 선언된 수 필드가 아닙니다: shelf of line.item item increases by line.quantity</code></p>
 <h2 id="s6"><span class="no">6.</span> 이 장의 어휘</h2>
 <p>지금까지 쓴 것을 모은 어휘입니다. 1장의 <code lang="en" translate="no">pantry.goethe</code>를 이것으로 바꿉니다.</p>
-<div class="scroll"><pre class="code" translate="no"><code>vocabulary Pantry                          owner: human
+<div class="scroll"><pre class="code" translate="no"><code>vocabulary Pantry                          owner: human  grammar: 2
 
-type Count is integer, at least 0
+type Count is integer, between 0 and 9 inclusive
 
 -- 선반. 품목마다 하나다.
 entity Shelf
   item      : Item
   on_hand   : Count
-  set_aside : Count
+  set_aside : Count (changes)
 
 -- 꾸러미의 한 줄. 품목 하나와 그 수다.
 entity Line
@@ -167,11 +167,11 @@ entity Basket
 
 -- 이 줄을 이 선반에서 더 떼어 둘 수 있다.
 define line_fits(shelf, line) : yes or no
-  is shelf.set_aside + line.quantity at most shelf.on_hand
+  is (shelf.set_aside + line.quantity) at most shelf.on_hand
 
 -- 이 꾸러미의 모든 줄을 떼어 둘 수 있다.
 define fits(basket) : yes or no
-  is for every line in basket.lines: line_fits(shelf of line.item, line)
+  is for every line in basket.lines: line_fits(shelf: shelf of line.item, line: line)
 
 -- 받는 사건
 event Submit(basket)
@@ -184,7 +184,7 @@ event ItemHeld(basket, line)
   effect: shelf of line.item set_aside increases by line.quantity
 </code></pre></div>
 <p class="verdict">검사: 통과합니다(종료 코드 0).</p>
-<p>1장의 기능 파일과 범위 파일을 그대로 두고 검사기를 돌리면 통과합니다. 기능은 아직 선반도 정의도 쓰지 않으니까요. 3장에서 범위에 선반과 줄을 놓고, 5장에서 기능이 정의와 사건을 쓰게 합니다. 기능이 받거나 내보내는 사건을 어휘에 선언하지 않아도 검사기는 지금 오류를 내지 않지만(부록 라), 읽는 사람이 낱말을 한곳에서 찾을 수 있게 모두 선언해 둡니다.</p>
+<p>1장의 기능 파일과 범위 파일을 그대로 두고 검사기를 돌리면 통과합니다. 기능은 아직 선반도 정의도 쓰지 않으니까요. 3장에서 범위에 선반과 줄을 놓고, 5장에서 기능이 정의와 사건을 쓰게 합니다. 기능이 받는 사건은 어휘에 선언되어 있어야 합니다. 내보내는 사건은 선언하지 않아도 검사기가 오류를 내지 않지만(부록 라), 읽는 사람이 낱말을 한곳에서 찾을 수 있게 모두 선언해 둡니다.</p>
 <h2 id="s7"><span class="no">7.</span> 정확한 규칙</h2>
 <div class="scroll"><table class="tb"><thead><tr><th scope="col">선언</th><th scope="col">꼴</th><th scope="col">규칙</th></tr></thead><tbody><tr><th scope="row" data-label="선언">머리</th><td data-label="꼴"><code translate="no">vocabulary &lt;이름&gt;  owner: human</code></td><td data-label="규칙">파일의 첫 줄. <code lang="en" translate="no">owner:</code>를 적으면 <code lang="en" translate="no">human</code>이어야 합니다</td></tr><tr><th scope="row" data-label="선언">수 타입</th><td data-label="꼴"><code translate="no">type &lt;이름&gt; is integer</code> 또는 <code translate="no">type &lt;이름&gt; is decimal</code></td><td data-label="규칙">쉼표 뒤는 읽고 버립니다. <code lang="en" translate="no">Count</code>는 선언하지 않아도 수입니다</td></tr><tr><th scope="row" data-label="선언">엔티티</th><td data-label="꼴"><code translate="no">entity &lt;이름&gt;</code> 아래 <code translate="no">&lt;필드&gt; : &lt;타입&gt;</code></td><td data-label="규칙">필드 타입의 첫 쉼표 뒤는 읽고 버립니다(<code lang="en" translate="no">one of</code>는 쉼표가 값을 가릅니다)</td></tr><tr><th scope="row" data-label="선언">정의</th><td data-label="꼴"><code translate="no">define &lt;이름&gt;(&lt;인자&gt;, …) : &lt;결과 타입&gt;</code> 아래 <code translate="no">is &lt;식&gt;</code></td><td data-label="규칙">결과 타입이 <code lang="en" translate="no">yes or no</code>면 본문은 조건, 수 타입이면 수, 그 밖이면 값입니다. 결과 타입을 빼거나 본문의 종류를 알 수 없으면 견주지 않습니다. 뺄셈이 있으면 <code translate="no">since &lt;기능&gt;.&lt;문장 번호&gt;</code>가 있어야 합니다</td></tr><tr><th scope="row" data-label="선언">사건</th><td data-label="꼴"><code translate="no">event &lt;이름&gt;(&lt;인자&gt;, …)</code></td><td data-label="규칙">첫 인자는 생애 주기 대상의 인스턴스, <code lang="en" translate="no">per line</code> 사건의 둘째 인자는 그 항목입니다</td></tr><tr><th scope="row" data-label="선언">효과</th><td data-label="꼴"><code translate="no">effect: &lt;대상&gt; &lt;수 필드&gt; increases by &lt;식&gt;</code></td><td data-label="규칙"><code lang="en" translate="no">decreases by</code>도 씁니다. 사건마다 한 줄까지입니다. 대상은 <code translate="no">&lt;엔티티&gt; of &lt;경로&gt;</code>, 사건의 첫 인자, 다른 엔티티를 가리키는 필드입니다. 목록의 항목은 대상이 될 수 없습니다</td></tr></tbody></table></div>
 <div class="scroll"><table class="tb"><thead><tr><th scope="col">필드의 타입</th><th scope="col">값</th></tr></thead><tbody><tr><th scope="row" data-label="필드의 타입"><code translate="no">one of &lt;값&gt;, &lt;값&gt;</code></th><td data-label="값">그 값 가운데 하나. 생애 주기 대상의 이 필드는 지금 상태이고 처음에는 첫 값입니다</td></tr><tr><th scope="row" data-label="필드의 타입"><code translate="no">list of &lt;엔티티&gt;</code></th><td data-label="값">항목의 목록. 항목 엔티티는 이름(또는 엔티티) 필드 하나와 수 필드 하나입니다</td></tr><tr><th scope="row" data-label="필드의 타입"><code translate="no">&lt;엔티티&gt;</code></th><td data-label="값">그 인스턴스의 이름</td></tr><tr><th scope="row" data-label="필드의 타입">수 타입</th><td data-label="값">정수</td></tr><tr><th scope="row" data-label="필드의 타입">그 밖의 타입</th><td data-label="값">이름</td></tr></tbody></table></div>
@@ -203,7 +203,7 @@ event ItemHeld(basket, line)
 </ul>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="01-getting-started.html"><span class="dir">앞 쪽</span> 1장. 시작하기</a><a class="next" rel="next" href="03-world.html"><span class="dir">다음 쪽</span> 3장. 범위</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/02-vocabulary.md</code> 1–275행 (파일의 sha256 <code lang="en" translate="no">073964a25e64</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/02-vocabulary.md</code> 1–275행 (파일의 sha256 <code lang="en" translate="no">b5f69b3e53f2</code>)</p>
 </footer>
 </article>
 </main>

@@ -1,6 +1,6 @@
 {
   "PlaceOrder": {
-    "spec_hash": "f34052ace40b",
+    "spec_hash": "96a5fcef008f",
     "items": {
       "lifecycle": {
         "tested": "tested 1 cases, order_service.py@000000000000"

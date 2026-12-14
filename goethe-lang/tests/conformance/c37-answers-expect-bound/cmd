@@ -1,0 +1,2 @@
+# C-37 사: 예시의 expect 에서 for some 으로 묶은 변수에 그 모음의 엔티티에 없는 필드를 붙이면(counter.zzz, box.value) 읽을 때의 오류 example-expect 다. 예전에는 평가되지 않는 자리면 말없이 지나가고 평가되면 그 예시의 충돌이었다. 인스턴스 이름 c1 을 묶은 변수는 Box 의 필드를 붙인다 (PR #180 남은 질문 65, 결정 232)
+check w/count_bound.goethe --world w/tally.world --json

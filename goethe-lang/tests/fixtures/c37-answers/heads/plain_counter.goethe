@@ -1,0 +1,12 @@
+vocabulary PlainCounter                       owner: human  grammar: 2
+
+-- C-37 사의 시험 자료: observes emitted: 에만 적은 사건의 이름(PR #180 남은 질문 49, 결정 227). 이 어휘는 내보내는 사건
+-- Incremented 를 선언하지 않는다. 기능 count_active 가 emitted: 에만 상태의 이름 Active 를 적는다
+type Number is integer, between 0 and 9 inclusive
+
+entity Counter
+  state : one of Active
+  value : Number (changes)
+
+event Increment(counter)
+event IncrementRefused(counter)

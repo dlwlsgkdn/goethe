@@ -1,34 +1,34 @@
-feature PlaceOrder                                   uses Commerce
+feature PlaceOrder                                   uses Commerce  grammar: 2
 approved: human, 3 questions
 
 assumes
   A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total
-      if broken: drop, emit Alert
+      if broken: drop, emit AssumptionAlert
       requires monitored
   A2  opaque: PaymentGateway charges at most once per idempotency key
-      if broken: emit Alert
+      if broken: emit AssumptionAlert
       requires assumed
 
 observes
   received : Submit, Cancel, PaymentApproved, PaymentDeclined, PaymentTimeout
-  emitted  : StockReserved, StockReleased, PaymentRequested, OrderRejected, OrderConfirmed, RefundRequested, Alert
+  emitted  : StockReserved, StockReleased, PaymentRequested, OrderRejected, OrderConfirmed, RefundRequested, AssumptionAlert
   state    : Order.state, Stock.reserved
-  timer T1 : PaymentTimeout: only after PaymentRequested, at most 1 in total; if broken: drop, emit Alert
+  timer T1 : PaymentTimeout: only after PaymentRequested, at most 1 in total; if broken: drop, emit AssumptionAlert
 
 lifecycle Order.state                     resting: Draft, Paid, Cancelled
-  | #  | in              | on                                               | when                     | next            | emits                                    |
-  | 1  | Draft           | Submit                                           | all_lines_fit(order)     | AwaitingPayment | StockReserved per line, PaymentRequested |
-  | 2  | Draft           | Submit                                           | not all_lines_fit(order) | Draft           | OrderRejected                            |
-  | 3  | Draft           | Cancel                                           | always                   | Cancelled       | nothing                                  |
+  | #  | in              | on                                               | when                             | next            | does    | emits                                                                        |
+  | 1  | Draft           | Submit                                           | all_lines_fit(order: order)      | AwaitingPayment | nothing | for every line in order.lines: StockReserved(line: line), PaymentRequested() |
+  | 2  | Draft           | Submit                                           | not all_lines_fit(order: order)  | Draft           | nothing | OrderRejected()                                                              |
+  | 3  | Draft           | Cancel                                           | any                              | Cancelled       | nothing | nothing                                                                      |
   | 4  | Draft           | PaymentApproved, PaymentDeclined, PaymentTimeout | impossible since A1, T1, I4 |
-  | 5  | AwaitingPayment | PaymentApproved                                  | always                   | Shipped         | OrderConfirmed                           |
-  | 6  | AwaitingPayment | PaymentDeclined, PaymentTimeout, Cancel          | always                   | Cancelled       | StockReleased per line                   |
+  | 5  | AwaitingPayment | PaymentApproved                                  | any                              | Paid            | nothing | OrderConfirmed()                                                             |
+  | 6  | AwaitingPayment | PaymentDeclined, PaymentTimeout, Cancel          | all_lines_reserved(order: order) | Cancelled       | nothing | for every line in order.lines: StockReleased(line: line)                     |
   | 7  | AwaitingPayment | Submit                                           | ignored |
   | 8  | Paid            | Cancel                                           | handled by RefundOrder |
   | 9  | Paid            | Submit, PaymentTimeout                           | ignored |
   | 10 | Paid            | PaymentApproved, PaymentDeclined                 | impossible since A1 |
-  | 11 | Cancelled       | PaymentApproved                                  | always                   | Cancelled       | RefundRequested                          |
-  | 11 | Cancelled       | Submit, Cancel, PaymentDeclined, PaymentTimeout  | ignored |
+  | 11 | Cancelled       | PaymentApproved                                  | any                              | Cancelled       | nothing | RefundRequested()                                                            |
+  | 12 | Cancelled       | Submit, Cancel, PaymentDeclined, PaymentTimeout  | ignored |
   requires checked, tested
 
 always
@@ -36,16 +36,29 @@ always
       given Inventory.I2
       requires checked
   I2  for every stock in stocks: stock.reserved equals
-      sum of line.quantity for line in lines of orders in AwaitingPayment, Paid
-      where line.sku equals stock.sku
+      (sum of line.quantity for line in lines of orders in AwaitingPayment, Paid
+      where line.sku equals stock.sku)
       requires checked, tested
-  I3  for every order in orders: count of PaymentRequested(order) at most 3
+  I3  for every order in orders: (count of PaymentRequested(order)) at most 3
       requires checked tested
-  I1  for every order in orders in Draft: count of PaymentRequest(order) equals 0
+  I4  for every order in orders in Draft: (count of PaymentRequest(order)) equals 0
       requires checked
   I5  for every order in orders in Cancelled:
-      count of RefundRequested(order) equals count of PaymentApproved(order)
+      (count of RefundRequested(order)) equals (count of PaymentApproved(order))
       requires checked, tested
+  I6  for every order in orders: (sum of 1 for line in order.lines) at least 1
+      requires checked
+  I7  for every order in orders: for every line in order.lines:
+      (sum of 1 for other in order.lines where other.sku equals line.sku) at most 1
+      requires checked
+  I8  for every checkout in checkouts: (sum of 1 for line in checkout.lines) at least 1
+      requires checked
+  I9  for every checkout in checkouts: for every line in checkout.lines:
+      (sum of 1 for other in checkout.lines where other.sku equals line.sku) at most 1
+      requires checked
+  I10 for every cart in carts: for every line in cart.lines:
+      (sum of 1 for other in cart.lines where other.sku equals line.sku) at most 1
+      requires checked
 
 within
   L1  within 35 seconds of PaymentRequested(order): order.state is one of Paid, Cancelled
@@ -62,7 +75,7 @@ outside
   O1  latency, throughput, cost, availability: SLO catalog and load tests
 
 examples
-  E1  trace: Sumbit(o1)
+  E1  trace: Submit(o1)
       expect: o1.state equals AwaitingPayment
   E2  trace: Submit(o1), PaymentTimeout(o1), PaymentApproved(o1)
-      expect: count of RefundRequested(o1) equals 1
+      expect: (count of RefundRequested(o1)) equals 1

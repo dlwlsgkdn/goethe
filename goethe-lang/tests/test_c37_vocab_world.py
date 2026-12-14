@@ -6,8 +6,9 @@
 
 제안 문서 docs/proposals/goethe-2-core-grammar.md 17.2의 할 일 3(사건의 값, (changes), 받는 사건의 effect:), 6(정의가 읽는
 것, 결정 103), 8(범위의 values 와 bound, 결정 108, 109, 138, audit 의 전수의 셋, 결정 107, 133)을 본다. 새 꼴은 머리줄에
-'grammar: 2' 를 단 어휘를 쓰는 파일에서만 받고, 표지가 없는 파일은 옛 문법 그대로 읽는다(결정 140). 범위 파일에는
+'grammar: 2' 를 단 어휘를 쓰는 파일에서만 받는다. 표지가 없는 파일은 1단계의 사부터 오류다(결정 140). 범위 파일에는
 표지가 없으므로, 범위의 새 줄(values, bound)은 새 꼴의 어휘를 쓰는 범위에서만 받는다(결정 148의 2).
+1단계의 사부터 till.goethe 는 7칸 행이고, 내보내는 사건은 대상 자신의 필드에 효과를 주지 않는다(credit 은 행의 does 가 바꿈).
 
 시험 자료는 tests/fixtures/c37/ 의 어휘 shop.goethe(Shop), 기능 till.goethe(Till), 범위 shop.world 와 shop_bound.world 다.
 수 타입의 위 한계, bound 줄, 열거할 값처럼 사람이 정할 새 값은 이 시험 자료에만 두고 기존 파일에는 싣지 않는다.
@@ -156,21 +157,10 @@ class Heads(Base):
         self.assertEqual(codes(Files().add("shop.goethe", "\nevent Tick\n").errors()), ["event-form"])
 
     def test_the_old_form_still_drops_unknown_heads(self):
-        """옛 꼴은 지금처럼 접두로 가르고 모르는 머리를 버린다(결정 140). 다만 record 는 C-42 뒤로 옛 꼴에서도
-        '아직 받지 않는 꼴'의 오류다(결정 162. 그 줄을 쓰는 기존 파일과 사례가 없어 옛 꼴에도 넣었다)."""
-        work = tempfile.mkdtemp(prefix="goethe-c37-")
-        self.addCleanup(shutil.rmtree, work, True)
-        for fn in ("commerce.goethe", "small.world", "place_order.goethe"):
-            shutil.copy(os.path.join(conformance.PROTOTYPE, fn), work)
-        with open(os.path.join(work, "commerce.goethe"), "a", encoding="utf-8") as fh:
-            fh.write("\ntypo Something\n")
-        vocab, _, _ = syntax.load(os.path.join(work, "place_order.goethe"))
-        self.assertEqual(vocab.grammar, 1)
-        with open(os.path.join(work, "commerce.goethe"), "a", encoding="utf-8") as fh:
-            fh.write("\nrecord Line\n  quantity : Count\n")
-        with self.assertRaises(GoetheError) as cm:
-            syntax.load(os.path.join(work, "place_order.goethe"))
-        self.assertEqual(cm.exception.code, "vocab-head")
+        """1단계의 사부터 표지가 없는 어휘는 머리를 읽기 전에 오류다(결정 140). 예전에는 옛 꼴이 모르는 머리를 버렸다."""
+        errs = Files().edit("shop.goethe", "owner: human  grammar: 2", "owner: human").add("shop.goethe", "\ntypo Something\n").errors()
+        self.assertEqual(codes(errs), ["grammar-form"])
+        self.assertIn("옛 꼴은 더는 받지 않습니다", errs[0][1].message)
 
 
 class EventValues(Base):
@@ -186,7 +176,8 @@ class EventValues(Base):
     def test_an_emitted_event_may_carry_yes_or_no(self):
         f = (Files().add("shop.goethe", "\nevent Lit(machine, on: yes or no)\n")
              .edit("till.goethe", "emitted  : CreditAdded, CreditCleared", "emitted  : CreditAdded, CreditCleared, Lit")
-             .edit("till.goethe", "| Collecting | nothing       |", "| Collecting | Lit           |"))
+             .edit("till.goethe", "| nothing                                     | nothing         |",
+                   "| nothing                                     | Lit(on: yes)    |"))
         vocab, _, _ = f.load()
         self.assertEqual([(v["name"], v["type"]) for v in vocab.events["Lit"]["values"]], [("on", "yes or no")])
 
@@ -222,7 +213,7 @@ class ReceivedEffect(Base):
 
     def test_an_effect_on_a_received_event_is_an_error(self):
         f = Files().edit("shop.goethe", "event Refund(machine)\n",
-                         "event Refund(machine)\n  effect: machine credit decreases by machine.credit\n")
+                         "event Refund(machine)\n  effect: machine.credit decreases by machine.credit\n")
         errs = f.errors()
         self.assertEqual(codes(errs), ["effect-target"])
         self.assertIn("받는 사건 Refund", errs[0][1].message)
@@ -282,11 +273,6 @@ class DefineReads(Base):
 
     def test_a_name_that_is_not_a_parameter(self):
         self.assert_reads("m1.credit", "m1")
-
-    def test_the_old_form_is_unchanged(self):
-        """옛 꼴의 정의는 지금처럼 읽는다(commerce 의 orders_of 는 모든 주문을 돈다)."""
-        vocab, _, _ = syntax.load(os.path.join(conformance.PROTOTYPE, "place_order.goethe"))
-        self.assertEqual(vocab.grammar, 1)
 
 
 class Values(Base):
@@ -360,18 +346,6 @@ class Values(Base):
             "shop.goethe", "\nentity Machine", "type Temp is integer, between -2 and 2 inclusive\n\nentity Machine")
         self.assertEqual(f.load()[2].values["Temp"], [-2, -1, 0, 1, 2])
 
-    def test_the_old_form_does_not_read_values(self):
-        """표지가 없는 어휘를 쓰는 범위에서는 values 줄이 지금처럼 해석 오류다(결정 140)."""
-        work = tempfile.mkdtemp(prefix="goethe-c37-")
-        self.addCleanup(shutil.rmtree, work, True)
-        for fn in ("commerce.goethe", "small.world", "place_order.goethe"):
-            shutil.copy(os.path.join(conformance.PROTOTYPE, fn), work)
-        with open(os.path.join(work, "small.world"), "a", encoding="utf-8") as fh:
-            fh.write("  values Count: 1\n")
-        with self.assertRaises(GoetheError) as cm:
-            syntax.load(os.path.join(work, "place_order.goethe"))
-        self.assertEqual([d.code for d in cm.exception.diagnostics], ["world-syntax"])
-
 
 class MissingValues(Base):
     """받는 사건의 값이 쓰는 수 타입에 values 가 없으면 오류다(결정 108). yes or no 와 열거 타입은 values 줄 없이 선언된
@@ -399,7 +373,9 @@ class MissingValues(Base):
         self.assertEqual(world.values["Kind"], ["Cash"])
 
     def test_an_emitted_value_needs_no_values_line(self):
-        f = Files().edit("shop.goethe", "event CreditAdded(machine)", "event CreditAdded(machine, amount: Won)")
+        # 7칸 행의 내보냄은 사건이 싣는 값을 모두 이름으로 적는다(1단계의 사에서 till 을 7칸으로 옮김)
+        f = (Files().edit("shop.goethe", "event CreditAdded(machine)", "event CreditAdded(machine, amount: Won)")
+             .edit("till.goethe", "| CreditAdded()   |", "| CreditAdded(amount: 500) |"))
         f.load()
 
 
@@ -429,7 +405,7 @@ class Bound(Base):
         self.assertEqual(res["exit"], 0)
         self.assertEqual([d["code"] for d in res["diagnostics"]], ["scope-edge"])
         self.assertIn("주의  범위의 끝: Machine.credit 이(가) 범위의 bound 1000 을(를) 넘는 갱신 3곳", out)
-        self.assertIn("뺄셈의 근거가 모든 상태에서 성립합니다", out)   # 탐색 줄의 글은 아직 그대로(사에서 정함)
+        self.assertIn("담는 자리의 한계와 근거가 모든 상태에서 성립합니다", out)   # 탐색 줄의 글(1단계의 사에서 바꿈)
 
     def test_the_type_limit_is_still_an_error(self):
         """bound 가 타입의 위 한계와 같으면 범위의 끝이 아니라 결정 109의 오류다."""
@@ -503,20 +479,6 @@ class WorldNegatives(Base):
         f = Files().edit("shop.goethe", *self.NEG).add("shop.world", "  bound Machine.credit: up to - 100\n")
         self.assertIn("꼴이어야 합니다", f.errors()[0][1].message)
 
-    def test_the_old_form_does_not_read_negatives(self):
-        work = tempfile.mkdtemp(prefix="goethe-c37-")
-        self.addCleanup(shutil.rmtree, work, True)
-        for fn in ("commerce.goethe", "small.world", "place_order.goethe"):
-            shutil.copy(os.path.join(conformance.PROTOTYPE, fn), work)
-        path = os.path.join(work, "small.world")
-        with open(path, encoding="utf-8") as fh:
-            t = fh.read()
-        with open(path, "w", encoding="utf-8") as fh:
-            fh.write(t.replace("stock A: on_hand 3,", "stock A: on_hand -3,"))
-        with self.assertRaises(GoetheError) as cm:
-            syntax.load(os.path.join(work, "place_order.goethe"))
-        self.assertEqual([d.code for d in cm.exception.diagnostics], ["world-syntax"])
-
 
 class LifecycleState(Base):
     """새 꼴의 인스턴스 줄도 생애 주기의 상태를 적지 않는다. 상태 목록의 첫 값이 처음 상태다(결정 151, 설계 변경 2-1).
@@ -580,40 +542,15 @@ class Audit(Base):
         self.assertIn("입력 Insert.kind: 선언된 전체 Cash, Card (values 줄 없이 엶.", out)
         self.assertIn("입력 Refund.all_of_it: 선언된 전체 yes, no (values 줄 없이 엶.", out)
         self.assertIn("입력 Refund.now: 선언된 전체 yes, no (values 줄 없이 엶.", out)
+
     def test_without_a_checked_run_nothing_is_claimed(self):
         res, out = self.audit(checked=False)
         self.assertFalse(res["reliance"]["explored"])
         self.assertIn("탐색하지 않음", out)
 
-    def test_the_old_form_has_no_block(self):
-        work = tempfile.mkdtemp(prefix="goethe-c37-")
-        self.addCleanup(shutil.rmtree, work, True)
-        for fn in ("commerce.goethe", "small.world", "place_order.goethe"):
-            shutil.copy(os.path.join(conformance.PROTOTYPE, fn), work)
-        res, out = run(run_audit, print_audit, cmd="audit", feature=os.path.join(work, "place_order.goethe"),
-                       world=None, json=False)
-        self.assertNotIn("reliance", res)
-        self.assertNotIn("이 단위가 기대는 것", out)
-
 
 class ReviewFixes(Base):
     """독립 검토가 낸 발견(C-37 다의 PR 전). 옛 꼴은 그대로 읽고, 새 꼴의 판정과 문안이 자리와 이유를 바로 말한다."""
-
-    def old_form(self, extra):
-        work = tempfile.mkdtemp(prefix="goethe-c37-")
-        self.addCleanup(shutil.rmtree, work, True)
-        for fn in ("commerce.goethe", "small.world", "place_order.goethe"):
-            shutil.copy(os.path.join(conformance.PROTOTYPE, fn), work)
-        with open(os.path.join(work, "commerce.goethe"), "a", encoding="utf-8") as fh:
-            fh.write(extra)
-        return os.path.join(work, "place_order.goethe")
-
-    def test_old_form_names_given_twice_load_as_before(self):
-        """옛 꼴은 같은 이름의 인자와 매개변수를 두 번 적어도 예전처럼 읽는다(결정 140)."""
-        path = self.old_form("\nevent Dup(order, order)\n\ndefine twice(stock, stock) : Count\n  is stock.on_hand\n")
-        vocab, _, _ = syntax.load(path)
-        self.assertEqual(vocab.events["Dup"]["params"], ["order", "order"])
-        self.assertEqual(vocab.defines["twice"]["params"], ["stock", "stock"])
 
     def wide(self, world):
         """Won 의 위 한계를 크게 하고 m2 의 값을 그만큼 올린 사본. bound 가 없으면 credit 이 끝없이 늘어난다."""
@@ -636,7 +573,7 @@ class ReviewFixes(Base):
              .edit("till.goethe", "| 2 | Idle, Collecting | Insert |", "| 2 | Idle             | Insert |")
              .edit("till.goethe", "  | 3 | Collecting       | Refund |",
                    "  | 5 | Collecting       | Insert | not ((machine.credit + 500) at most machine.price) "
-                   "| Collecting | nothing |\n  | 3 | Collecting       | Refund |"))
+                   "| Collecting | nothing | nothing |\n  | 3 | Collecting       | Refund |"))
         vocab, feat, world = f.load()
         self.assertEqual(reliance(vocab, feat, world, None)["branches"], [{"rows": ["1", "2"]}, {"rows": ["1", "5"]}])
         vocab, feat, world = Files().load()
@@ -699,7 +636,7 @@ class ReviewFixes(Base):
             self.assertIn(why, errs[0][1].message, extra)
 
     def test_the_effect_of_a_received_event_is_reported_with_a_world_error(self):
-        f = (Files().edit("shop.goethe", "event Refund(machine)\n", "event Refund(machine)\n  effect: machine credit decreases by 0\n")
+        f = (Files().edit("shop.goethe", "event Refund(machine)\n", "event Refund(machine)\n  effect: machine.credit decreases by 0\n")
              .add("shop.world", "  nonsense line\n"))
         self.assertEqual(sorted(codes(f.errors())), ["effect-target", "world-syntax"])
 
@@ -736,8 +673,7 @@ class MutationFixes(Base):
         self.assertEqual(codes(errs), ["vocab-line"])
 
     def test_unknown_lines_under_an_event(self):
-        f = Files().edit("shop.goethe", "  effect: machine credit decreases by machine.credit",
-                         "  efect: machine credit decreases by machine.credit")
+        f = Files().add("shop.goethe", "\nevent Bonus(machine)\n  efect: machine.credit decreases by machine.credit\n")
         errs = f.errors()
         self.assertEqual(codes(errs), ["vocab-line"])
         self.assertIn("effect:", errs[0][1].message)
@@ -775,15 +711,12 @@ class MutationFixes(Base):
             self.assertIn("엔티티의 이름이 아닙니다", errs[0][1].message, new)
 
     def test_a_trace_item_that_is_not_read(self):
-        """사건의 값을 싣는 trace 의 꼴은 아직 정해지지 않았다(17.2 의 먼저 정할 것). 새 꼴은 버리지 않고 알린다."""
-        for trace in ("Insert(m1, coin: 500), Insert(m1, coin: 500)", "Insert(coin: 500)", "Insert(m1) Insert(m1)"):
+        """읽지 못한 trace 의 항목은 버리지 않고 알린다. 1단계의 사부터 till 은 7칸 행이라 선언된 값을 실은 항목
+        (Insert(m1, coin: 500))은 받고, 선언되지 않은 값을 실은 항목이 오류다. 예전(6칸 행)에는 값을 실은 항목이 모두 오류였다."""
+        Files().edit("till.goethe", "trace: Insert(m1), Insert(m1)", "trace: Insert(m1, coin: 500), Insert(m1, coin: 500)").load()
+        for trace in ("Insert(m1, note: 500), Insert(m1)", "Insert(coin: 500)", "Insert(m1) Insert(m1)"):
             errs = Files().edit("till.goethe", "trace: Insert(m1), Insert(m1)", f"trace: {trace}").errors()
             self.assertEqual(codes(errs), ["example-trace"], trace)
-
-    def test_old_form_traces_and_lines_are_as_before(self):
-        path = ReviewFixes.old_form(self, "\nevent Odd(order)\n  note: x\n")
-        vocab, _, _ = syntax.load(path)
-        self.assertIn("Odd", vocab.events)
 
     def test_follow_on_errors_of_a_broken_type(self):
         """선언이 틀린 타입은 그 선언의 오류만 낸다. 사건의 값과 values 가 '한계가 없다'거나 '수 타입이 아니다'라고 하지 않는다."""
@@ -815,19 +748,25 @@ class SpecFixes(Base):
         self.assertEqual(codes(f.errors()), ["vocab-head"])
 
     def test_effects_without_a_basis_are_listed_in_the_audit(self):
-        """결정 111의 1: 근거 대신 탐색으로 확인하면 audit 가 그렇게 적는다. 근거 없는 효과도 숨지 않는다."""
-        res, out = Audit.audit(self, "shop_bound.world")
-        self.assertIn({"places": ["사건 CreditAdded, CreditCleared 의 효과"], "refs": [], "how": "unbased"},
+        """결정 111의 1: 근거 대신 탐색으로 확인하면 audit 가 그렇게 적는다. 효과도 숨지 않는다. 1단계의 사부터 내보내는
+        사건의 효과는 다른 엔티티(서랍)에 주고, 그 근거는 내보내는 행의 when 이다(결정 169. 조건 없는 행의 효과는 타입으로
+        확인되어야 하므로 '근거 없이 탐색으로 확인'한 효과는 더 없다). 시험 자료는 shop_step, till_step 이다."""
+        f = Files()
+        f.texts = {"shop.goethe": text("shop_step.goethe"), "till.goethe": text("till_step.goethe"),
+                   "shop.world": text("shop_step.world")}
+        res, out = Audit.audit(self, files=f)
+        self.assertIn({"places": ["사건 CreditAdded 의 효과"], "refs": ["lifecycle #1 의 when"], "how": "explored"},
                       res["reliance"]["since"])
-        self.assertIn("사건 CreditAdded, CreditCleared 의 효과: 근거 없이 탐색으로 확인(도달한 값에서)", out)
+        self.assertIn("사건 CreditAdded 의 효과: 근거 lifecycle #1 의 when, 탐색으로 확인(도달한 값에서)", out)
+        self.assertNotIn("unbased", [x["how"] for x in res["reliance"]["since"]])
 
 
 class AuditFixes(Base):
     """탐색과 audit 를 검토해 찾은 것(결정 111의 1, 138)."""
 
-    LOGIN = 'vocabulary Login                               owner: human  grammar: 2\n\ntype Tries is integer tries, between 0 and 100 inclusive\n\nentity Account\n  failures : Tries (changes)\n  state    : one of Open, Locked\n\nevent GoodPassword(account)\nevent BadPassword(account)\nevent UnlockDue(account)\nevent LoginSucceeded(account)\nevent LoginRejected(account)\nevent AccountLocked(account)\nevent AccountUnlocked(account)\nevent FailureCounted(account)\n  effect: account failures increases by 1\nevent FailuresCleared(account)\n  effect: account failures decreases by account.failures\n'
+    LOGIN = 'vocabulary Login                               owner: human  grammar: 2\n\ntype Tries is integer tries, between 0 and 100 inclusive\n\nentity Account\n  failures : Tries (changes)\n  state    : one of Open, Locked\n\nevent GoodPassword(account)\nevent BadPassword(account)\nevent UnlockDue(account)\nevent LoginSucceeded(account)\nevent LoginRejected(account)\nevent AccountLocked(account)\nevent AccountUnlocked(account)\nevent FailureCounted(account)\nevent FailuresCleared(account)\n'
 
-    LOCK = 'feature LockAccount                             uses Login  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  received : GoodPassword, BadPassword, UnlockDue\n  emitted  : LoginSucceeded, LoginRejected, AccountLocked, AccountUnlocked, FailureCounted, FailuresCleared\n  state    : Account.state, Account.failures\n  timer T1 : UnlockDue: only after AccountLocked, at most 1 in total; if broken: drop\n\nlifecycle Account.state                         resting: Open\n  | # | in     | on           | when                                 | next   | emits          |\n  | 1 | Open   | GoodPassword | always                               | Open   | LoginSucceeded, FailuresCleared |\n  | 2 | Open   | BadPassword  | account.failures at least 4          | Locked | AccountLocked, FailureCounted  |\n  | 3 | Open   | BadPassword  | not (account.failures at least 4)    | Open   | LoginRejected, FailureCounted  |\n  | 4 | Locked | GoodPassword, BadPassword | always                  | Locked | LoginRejected  |\n  | 5 | Locked | UnlockDue    | always                               | Open   | AccountUnlocked, FailuresCleared |\n  | 6 | Open   | UnlockDue    | impossible since T1 |\n  requires checked\n\nalways\n  I1  for every account in accounts in Locked: account.failures at least 5\n      requires checked\n\nwithin\n  L1  within 15 minutes of AccountLocked(account): account.state is one of Open\n      requires checked\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n'
+    LOCK = 'feature LockAccount                             uses Login  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  received : GoodPassword, BadPassword, UnlockDue\n  emitted  : LoginSucceeded, LoginRejected, AccountLocked, AccountUnlocked, FailureCounted, FailuresCleared\n  state    : Account.state, Account.failures\n  timer T1 : UnlockDue: only after AccountLocked, at most 1 in total; if broken: drop\n\nlifecycle Account.state                         resting: Open\n  | # | in     | on           | when                                 | next   | does                                         | emits          |\n  | 1 | Open   | GoodPassword | any                                  | Open   | account.failures becomes 0                   | LoginSucceeded(), FailuresCleared() |\n  | 2 | Open   | BadPassword  | account.failures at least 4          | Locked | account.failures increases by 1 since guard | AccountLocked(), FailureCounted()  |\n  | 3 | Open   | BadPassword  | not (account.failures at least 4)    | Open   | account.failures increases by 1 since guard | LoginRejected(), FailureCounted()  |\n  | 4 | Locked | GoodPassword, BadPassword | any                     | Locked | nothing                                      | LoginRejected()  |\n  | 5 | Locked | UnlockDue    | any                                  | Open   | account.failures becomes 0                   | AccountUnlocked(), FailuresCleared() |\n  | 6 | Open   | UnlockDue    | impossible since T1 |\n  requires checked\n\nalways\n  I1  for every account in accounts in Locked: account.failures at least 5\n      requires checked\n\nwithin\n  L1  within 15 minutes of AccountLocked(account): account.state is one of Open\n      requires checked\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n'
 
     def test_a_bound_cut_does_not_claim_that_no_scenario_reaches_a_row(self):
         """bound 를 500 으로 줄이면 #2 는 bound 너머에서만 쓰인다. 끊은 탐색은 '도달하는 시나리오가 없다'고 하지 않는다(결정 138)."""
@@ -838,8 +777,10 @@ class AuditFixes(Base):
         self.addCleanup(shutil.rmtree, f.dir, True)
         res, out = run(run_check, print_check, cmd="check", feature=path, world=None, max_states=200000, json=False)
         self.assertEqual(res["exit"], 0)
-        self.assertEqual([d["code"] for d in res["diagnostics"]], ["scope-edge"])
+        # 1단계의 사부터 bound 안에서 닿지 못한 행은 주의(bound-unreached)로 알린다. 공허함으로 판정하지 않는다는 글이다
+        self.assertEqual([d["code"] for d in res["diagnostics"]], ["scope-edge", "bound-unreached"])
         self.assertIn("그 너머의 상태와 공허함은 확인하지 않았습니다(결정 138)", out)
+        self.assertIn("lifecycle #2 에 bound 안에서 닿지 못했습니다. 범위의 끝에서 끊은 탐색이라 공허함으로 판정하지 않습니다", out)
 
     def test_a_bound_cut_does_not_claim_that_a_within_never_started(self):
         """12절의 bound Account.failures: up to 4. AccountLocked 는 끊은 갱신에서만 일어난다."""
@@ -855,17 +796,18 @@ class AuditFixes(Base):
         self.assertNotIn("within-vacuous", found)
 
     def bonus(self):
-        # 효과에는 근거(since)를 적지 않는다(결정 169, C-37 라). 예전에는 Bonus 의 효과에 since Till.I1 을 적었다
+        # 효과에는 근거(since)를 적지 않는다(결정 169, C-37 라). 예전에는 Bonus 의 효과에 since Till.I1 을 적었다.
+        # 이 기능이 내보내지 않는 사건이라 대상 자신의 필드에 주는 효과도 받는다(1단계의 사)
         return (Files("shop_bound.world")
-                .add("shop.goethe", "\nevent Bonus(machine)\n  effect: machine credit increases by 2900\n"
-                                    "\nevent Gift(machine)\n  effect: machine credit increases by 100\n"))
+                .add("shop.goethe", "\nevent Bonus(machine)\n  effect: machine.credit increases by 2900\n"
+                                    "\nevent Gift(machine)\n  effect: machine.credit increases by 100\n"))
 
     def test_effects_of_events_the_exploration_never_raised_are_not_claimed(self):
         """Bonus 와 Gift 는 이 기능이 내보내지 않으므로 탐색이 그 효과를 셈한 적이 없다."""
         res, out = Audit.audit(self, files=self.bonus())
         since = res["reliance"]["since"]
-        self.assertIn({"places": ["사건 CreditAdded, CreditCleared 의 효과"], "refs": [], "how": "unbased"}, since)
-        self.assertIn({"places": ["사건 Bonus, Gift 의 효과"], "refs": [], "how": "not-occurred"}, since)
+        self.assertEqual([x for x in since if any("효과" in p for p in x["places"])],
+                         [{"places": ["사건 Bonus, Gift 의 효과"], "refs": [], "how": "not-occurred"}])
         self.assertIn("사건 Bonus, Gift 의 효과: 근거 없음, 확인하지 않음(탐색에서 일어나지 않은 사건)", out)
         self.assertNotIn("Bonus, Gift 의 효과: 근거 없음, 탐색으로 확인", out)
 
@@ -962,12 +904,6 @@ class TypeGrid(Base):
              .edit("shop.world", "machine m1: price 1000", "machine m1: price 1000, extra 150"))
         self.assertEqual(codes(f.errors()), ["type-limit"])
 
-    def test_the_old_form_reads_such_a_type_as_before(self):
-        """옛 꼴은 수 타입의 한계를 읽지 않는다(결정 140)."""
-        path = ReviewFixes.old_form(self, "\ntype Odd is integer KRW, between 50 and 950 inclusive, step 100\n")
-        vocab, _, _ = syntax.load(path)
-        self.assertEqual(vocab.grammar, 1)
-
 
 class BareDefineCalls(Base):
     """소유자가 정한 것: 매개변수 없는 정의는 괄호 없는 이름(cap)으로도 부르고 cap() 도 받는다(결정 158). 매개변수와 묶은
@@ -1008,11 +944,12 @@ class BareDefineCalls(Base):
         self.assertIn(("call", "cap", [], []), list(walk_nodes(feat.examples[0]["expect"])))
 
     def test_an_effect_amount_calls_it(self):
-        """어휘의 효과의 양에서도 괄호 없는 이름은 그 정의를 부른다."""
+        """어휘의 효과의 양에서도 괄호 없는 이름은 그 정의를 부른다. 1단계의 사부터 CreditAdded 에 효과가 없으므로
+        이 기능이 내보내지 않는 사건 Bonus 의 효과로 본다."""
         f = (Files().add("shop.goethe", "\ndefine coin_size : Won\n  is 500\n")
-             .edit("shop.goethe", "effect: machine credit increases by 500", "effect: machine credit increases by coin_size"))
+             .add("shop.goethe", "\nevent Bonus(machine)\n  effect: machine.credit increases by coin_size\n"))
         vocab, feat, world = f.load()
-        self.assertIn(("call", "coin_size", [], []), list(walk_nodes(vocab.events["CreditAdded"]["effect"]["amount"])))
+        self.assertIn(("call", "coin_size", [], []), list(walk_nodes(vocab.events["Bonus"]["effect"]["amount"])))
         self.assertEqual(problems(vocab, feat, world), [])
 
     def test_a_within_variable_comes_first(self):
@@ -1152,6 +1089,7 @@ class BareDefineCalls(Base):
         self.assertEqual(codes(errs), ["vocab-head"])
         self.assertIn("사건 Insert 의 값 coin", errs[0][1].message)
         f = (Files().edit("shop.goethe", "event CreditAdded(machine)", "event CreditAdded(machine, amount: Won)")
+             .edit("till.goethe", "| CreditAdded()   |", "| CreditAdded(amount: 500) |")
              .add("shop.goethe", "\ndefine amount : Won\n  is 500\n"))
         self.assertEqual(codes(f.errors()), ["vocab-head"])
 

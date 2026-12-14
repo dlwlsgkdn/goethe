@@ -1,9 +1,9 @@
-vocabulary Seats                          owner: human
+vocabulary Seats                          owner: human  grammar: 2
 
-type Count is integer, at least 0
+type Count is integer, between 0 and 4 inclusive
 
 entity Booking
-  seats : list of SeatLine, at least 1 item, unique by show
+  seats : list of SeatLine
   state : one of Requested, Held, Confirmed, Released
 
 entity SeatLine
@@ -12,18 +12,30 @@ entity SeatLine
 
 entity Show
   capacity : Count
-  held     : Count
+  held     : Count (changes)
 
 define free(show) : Count
-  is show.capacity - show.held
-  since BookSeats.I1
+  is (show.capacity - show.held) since BookSeats.I1
 
 define seats_fit(booking) : yes or no
   is for every line in booking.seats:
-       free(show of line.show) at least line.count
+       free(show: show of line.show) at least line.count
 
-event SeatsHeld(booking, line)
-  effect: show of line.show held increases by line.count
+-- 예약의 줄마다 그 공연에 줄의 수만큼 잡힌 좌석이 남아 있다. 잡은 좌석을 풀 때의 근거다(결정 169).
+define line_held(show, seatline) : yes or no
+  is show.held at least seatline.count
 
-event SeatsFreed(booking, line)
-  effect: show of line.show held decreases by line.count
+define seats_held(booking) : yes or no
+  is for every line in booking.seats: line_held(show: show of line.show, seatline: line)
+
+event SeatsHeld(booking, seatline)
+  effect: show of seatline.show held increases by seatline.count
+
+event SeatsFreed(booking, seatline)
+  effect: show of seatline.show held decreases by seatline.count
+
+-- 기능이 받는 사건의 선언. 옛 꼴은 선언 없이 받았고 새 꼴은 모두 선언한다(결정 190). 이전 도구가 더했다.
+event Request(booking)
+event Confirm(booking)
+event Cancel(booking)
+event HoldTimeout(booking)

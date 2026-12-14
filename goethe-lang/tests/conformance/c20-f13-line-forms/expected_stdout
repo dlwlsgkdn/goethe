@@ -1,11 +1,11 @@
 오류: c03_form_errors.goethe:3: 절 밖에 있는 줄: stray line before any section
-오류: c03_form_errors.goethe:64: 알 수 없는 절: outsides
+오류: c03_form_errors.goethe:77: 알 수 없는 절: outsides
 오류: c03_form_errors.goethe:6: A1: 가정의 형식을 해석하지 못했습니다: 'PaymentApproved, PaymentDeclined: only after PaymentRequested, at most one in total'
-오류: c03_form_errors.goethe:17: timer 줄을 해석하지 못했습니다: timer T1 PaymentTimeout only after PaymentRequested, at most 1 in total; if broken: drop, emit Alert
+오류: c03_form_errors.goethe:17: timer 줄을 해석하지 못했습니다: timer T1 PaymentTimeout only after PaymentRequested, at most 1 in total; if broken: drop, emit AssumptionAlert
 오류: c03_form_errors.goethe:27: lifecycle #7: 알 수 없는 결과 'skipped'
 오류: c03_form_errors.goethe:34: lifecycle 안의 알 수 없는 줄: note: rows above are complete
-오류: c03_form_errors.goethe:44: 식을 해석하지 못했습니다 (식의 이름에는 영문자, 숫자, _ 만 쓸 수 있음: 결제요청): 'for every order in orders: count of 결제요청(order) at most 1', 토큰 8
-오류: c03_form_errors.goethe:53: L1: within 문장을 해석하지 못했습니다
-오류: c03_form_errors.goethe:56: policy 결정표는 아직 지원하지 않습니다. 지금은 none 이라고만 적을 수 있습니다.
-오류: c03_form_errors.goethe:60: 문장 번호 없이 시작한 줄: free text without a number
-오류: c03_form_errors.goethe:70: E1: 예시에는 trace 와 expect 가 필요합니다
+오류: c03_form_errors.goethe:44: 식을 해석하지 못했습니다 (식의 이름에는 영문자, 숫자, _ 만 쓸 수 있음: 결제요청): 'for every order in orders: (count of 결제요청(order)) at most 1', 토큰 9
+오류: c03_form_errors.goethe:66: L1: within 문장을 해석하지 못했습니다
+오류: c03_form_errors.goethe:69: policy 결정표는 아직 지원하지 않습니다. 지금은 none 이라고만 적을 수 있습니다.
+오류: c03_form_errors.goethe:73: 문장 번호 없이 시작한 줄: free text without a number
+오류: c03_form_errors.goethe:83: E1: 예시에는 trace 와 expect 가 필요합니다

@@ -12,13 +12,13 @@
 
 [3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
   #1  Submit(o1)
-       ⇒ o1: Draft → AwaitingPayment, emits PaymentRequested(o1), StockReserved(o1, A, 2), StockReserved(o1, B, 1)  (lifecycle #1)
+       ⇒ o1: Draft → AwaitingPayment, A.reserved 0 → 2, B.reserved 0 → 1, emits PaymentRequested(o1), StockReserved(o1, A, 2), StockReserved(o1, B, 1)  (lifecycle #1)
   #3  Cancel(o1)
        ⇒ o1: Draft → Cancelled, emits nothing  (lifecycle #3)
   #5  Submit(o1) → PaymentApproved(o1)
        ⇒ o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)
   #6  Submit(o1) → Cancel(o1)
-       ⇒ o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)
+       ⇒ o1: AwaitingPayment → Cancelled, A.reserved 2 → 0, B.reserved 1 → 0, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)
   #7  Submit(o1) → Submit(o1)
        ⇒ 무시  (lifecycle #7)
   #9  Submit(o1) → PaymentApproved(o1) → Submit(o1)
@@ -30,6 +30,6 @@
 
 [4/4] 예시 (사람이 답한 판별 질문)
   통과  E1  Submit(o1)  ⇒  o1.state equals AwaitingPayment
-  통과  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  count of RefundRequested(o1) equals 1
+  통과  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  (count of RefundRequested(o1)) equals 1
 
 결과: 실패. 위 오류를 해결해야 합니다.

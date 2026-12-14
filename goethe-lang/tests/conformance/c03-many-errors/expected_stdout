@@ -1,4 +1,4 @@
 오류: c03_many_errors.goethe:22: lifecycle #3: 칸 수가 맞지 않습니다 (5)
-오류: c03_many_errors.goethe:42: 식을 해석하지 못했습니다 (항이 필요함): 'for every order in orders: count of PaymentRequested(order) at most', 토큰 14
-오류: c03_many_errors.goethe:51: L1: 단위 second 은(는) 받지 않습니다. 수가 1이어도 복수 seconds 로 씁니다
-오류: c03_many_errors.goethe:65: E1: 예시에는 trace 와 expect 가 필요합니다
+오류: c03_many_errors.goethe:42: 식을 해석하지 못했습니다 (항이 필요함): 'for every order in orders: (count of PaymentRequested(order)) at most', 토큰 16
+오류: c03_many_errors.goethe:64: L1: 단위 second 은(는) 받지 않습니다. 수가 1이어도 복수 seconds 로 씁니다
+오류: c03_many_errors.goethe:78: E1: 예시에는 trace 와 expect 가 필요합니다

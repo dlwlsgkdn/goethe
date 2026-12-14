@@ -1,5 +1,5 @@
 {
-  "format": 3,
+  "format": 4,
   "command": "test",
   "exit": 0,
   "summary": {
@@ -23,7 +23,12 @@
       "I2",
       "I3",
       "I4",
-      "I5"
+      "I5",
+      "I6",
+      "I7",
+      "I8",
+      "I9",
+      "I10"
     ],
     "impl_hash": "8d35ea2a6a23"
   },
@@ -37,5 +42,6 @@
   "walks": 2000,
   "length": 60,
   "random": 117931,
-  "cases": 135835
+  "cases": 135835,
+  "scope_edges": []
 }

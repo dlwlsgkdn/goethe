@@ -44,6 +44,10 @@ def describe(m, pre, r, o, also=()):
         fields += [u.field for u in t.updates if u.via is not None and u.entity == m.subject
                    and m.field(pre, me, u.field) != m.field(r.st, me, u.field)]
         parts += [f"{f} {m.field(pre, me, f)} → {m.field(r.st, me, f)}" for f in dict.fromkeys(fields)]
+        # 내보낸 사건의 어휘 효과가 다른 개체의 필드를 바꾸면 그것도 적는다. 예전에는 적지 않아, 효과의 양만 다른 두 진술의
+        # diff 가 같은 글의 이전·이후 두 줄을 보였다(평가 반복 3바퀴의 오류 8, 1단계의 사)
+        parts += [f"{i}.{f} {a} → {b}" for (k, i, f), a, b in zip(getattr(m, "dyn", ()), pre[1], r.st[1])
+                  if a != b and (k, i) != (m.subject, o)]
         parts.append(f"emits {fmt_ems(r.em)}")
         return f"{o}: {', '.join(parts)}  ({table} #{r.row}{kept})"
     if r.kind == "transition":
@@ -54,5 +58,5 @@ def describe(m, pre, r, o, also=()):
     if r.kind == "impossible":
         return f"일어날 수 없다고 진술한 칸  (lifecycle #{r.row})"
     if r.kind == "wd":
-        return f"잘 정의되지 않음: {r.info}"
+        return f"값이 정해지지 않음: {r.info}"     # "정의"는 어휘의 define 에만 쓴다(평가 반복 2바퀴의 오류 9)
     return f"{r.kind} {r.info}"

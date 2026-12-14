@@ -1,5 +1,5 @@
 {
-  "format": 3,
+  "format": 4,
   "command": "check",
   "exit": 1,
   "summary": {
@@ -10,14 +10,14 @@
   },
   "diagnostics": [
     {
-      "code": "sub-no-since",
+      "code": "no-basis",
       "severity": "error",
       "label": "오류",
       "kind": null,
-      "message": "정의 available: 뺄셈에 since 근거가 없습니다",
+      "message": "정의 available: 결과가 Count 의 한계 0~9 를 넘을 수 있는데 since 근거가 없습니다(식의 범위 -9~9)",
       "who": null,
       "location": {
-        "file": "c03_a_vocab_no_since.goethe",
+        "file": "commerce.goethe",
         "role": "vocabulary",
         "line": 35,
         "section": null,
@@ -26,7 +26,8 @@
       },
       "trace": null,
       "params": {
-        "name": "available"
+        "where": "정의 available",
+        "reason": "결과가 Count 의 한계 0~9 를 넘을 수 있는데 since 근거가 없습니다(식의 범위 -9~9)"
       },
       "repairs": {
         "allowed": [
@@ -86,14 +87,14 @@
     "received": 5,
     "problems": [
       {
-        "code": "sub-no-since",
+        "code": "no-basis",
         "severity": "error",
         "label": "오류",
         "kind": null,
-        "message": "정의 available: 뺄셈에 since 근거가 없습니다",
+        "message": "정의 available: 결과가 Count 의 한계 0~9 를 넘을 수 있는데 since 근거가 없습니다(식의 범위 -9~9)",
         "who": null,
         "location": {
-          "file": "c03_a_vocab_no_since.goethe",
+          "file": "commerce.goethe",
           "role": "vocabulary",
           "line": 35,
           "section": null,
@@ -102,7 +103,8 @@
         },
         "trace": null,
         "params": {
-          "name": "available"
+          "where": "정의 available",
+          "reason": "결과가 Count 의 한계 0~9 를 넘을 수 있는데 since 근거가 없습니다(식의 범위 -9~9)"
         },
         "repairs": {
           "allowed": [
@@ -125,7 +127,7 @@
     "truncated": false,
     "states": 1232,
     "edges": 11022,
-    "invariants": 5,
+    "invariants": 10,
     "within": 1,
     "problems": [],
     "frontier": [
@@ -172,7 +174,7 @@
       "outcome": {
         "kind": "transition",
         "order": "o1",
-        "text": "o1: Draft → AwaitingPayment, emits PaymentRequested(o1), StockReserved(o1, A, 2), StockReserved(o1, B, 1)  (lifecycle #1)"
+        "text": "o1: Draft → AwaitingPayment, A.reserved 0 → 2, B.reserved 0 → 1, emits PaymentRequested(o1), StockReserved(o1, A, 2), StockReserved(o1, B, 1)  (lifecycle #1)"
       }
     },
     {
@@ -244,7 +246,7 @@
       "outcome": {
         "kind": "transition",
         "order": "o1",
-        "text": "o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)"
+        "text": "o1: AwaitingPayment → Cancelled, A.reserved 2 → 0, B.reserved 1 → 0, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)"
       }
     },
     {
@@ -335,7 +337,7 @@
   "examples": [
     {
       "id": "E1",
-      "line": 65,
+      "line": 78,
       "ok": true,
       "trace": [
         [
@@ -348,7 +350,7 @@
     },
     {
       "id": "E2",
-      "line": 67,
+      "line": 80,
       "ok": true,
       "trace": [
         [
@@ -364,7 +366,7 @@
           "o1"
         ]
       ],
-      "expect": "count of RefundRequested(o1) equals 1",
+      "expect": "(count of RefundRequested(o1)) equals 1",
       "diagnostic": null
     }
   ],

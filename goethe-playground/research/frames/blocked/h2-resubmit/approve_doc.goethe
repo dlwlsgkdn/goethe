@@ -1,4 +1,4 @@
-feature ApproveDocument                              uses Approval
+feature ApproveDocument                              uses Approval  grammar: 2
 unapproved
 
 assumes
@@ -13,24 +13,24 @@ observes
   timer T1 : ReviewTimeout: only after ReviewRequested, at most 3 in total; if broken: drop, emit Alert
 
 lifecycle Order.state                     resting: Draft, Approved, Rejected
-  | # | in       | on                             | when   | next     | emits            |
-  | 1 | Draft    | Submit                         | always | InReview | ReviewRequested  |
+  | # | in       | on                             | when | next     | does    | emits              |
+  | 1 | Draft    | Submit                         | any  | InReview | nothing | ReviewRequested()  |
   | 2 | Draft    | Approve, Reject, ReviewTimeout | impossible since A1, T1, I2 |
-  | 3 | InReview | Approve                        | always | Approved | DocumentApproved |
-  | 4 | InReview | Reject, ReviewTimeout          | always | Rejected | DocumentRejected |
+  | 3 | InReview | Approve                        | any  | Approved | nothing | DocumentApproved() |
+  | 4 | InReview | Reject, ReviewTimeout          | any  | Rejected | nothing | DocumentRejected() |
   | 5 | InReview | Submit                         | ignored |
   | 6 | Approved | Submit, ReviewTimeout          | ignored |
   | 7 | Approved | Approve, Reject                | impossible since A1 |
-  | 8 | Rejected | Submit | always | InReview | ReviewRequested |
+  | 8 | Rejected | Submit                         | any  | InReview | nothing | ReviewRequested()  |
   | 9 | Rejected | ReviewTimeout, Approve, Reject | ignored |
   requires checked, tested
 
 always
-  I2  for every order in orders in Draft: count of ReviewRequested(order) equals 0
+  I2  for every order in orders in Draft: (count of ReviewRequested(order)) equals 0
       requires checked
-  I3  for every order in orders in Approved: count of DocumentApproved(order) equals 1
+  I3  for every order in orders in Approved: (count of DocumentApproved(order)) equals 1
       requires checked, tested
-  I4  for every order in orders: count of DocumentApproved(order) + count of DocumentRejected(order) at most 1
+  I4  for every order in orders: ((count of DocumentApproved(order)) + (count of DocumentRejected(order))) at most 1
       requires checked
 
 within
@@ -48,4 +48,4 @@ outside
 
 examples
   E1  trace: Submit(d1), ReviewTimeout(d1)
-      expect: d1.state equals Rejected and count of DocumentRejected(d1) equals 1
+      expect: (d1.state equals Rejected) and ((count of DocumentRejected(d1)) equals 1)

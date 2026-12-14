@@ -1,5 +1,5 @@
 {
-  "format": 3,
+  "format": 4,
   "command": "check",
   "exit": 2,
   "summary": {
@@ -14,19 +14,19 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "효과로 목록의 항목을 바꿀 수는 없습니다: line quantity increases by 1",
+      "message": "효과로 목록의 항목을 바꿀 수는 없습니다: line.quantity increases by 1",
       "who": null,
       "location": {
         "file": "commerce.goethe",
         "role": "vocabulary",
-        "line": 59,
+        "line": 62,
         "section": null,
         "row": null,
         "statement": null
       },
       "trace": null,
       "params": {
-        "text": "line quantity increases by 1",
+        "text": "line.quantity increases by 1",
         "reason": "효과로 목록의 항목을 바꿀 수는 없습니다"
       },
       "repairs": {
@@ -50,19 +50,19 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "효과로 목록의 항목을 바꿀 수는 없습니다: line quantity increases by 1",
+      "message": "효과로 목록의 항목을 바꿀 수는 없습니다: line.quantity increases by 1",
       "who": null,
       "location": {
         "file": "commerce.goethe",
         "role": "vocabulary",
-        "line": 59,
+        "line": 62,
         "section": null,
         "row": null,
         "statement": null
       },
       "trace": null,
       "params": {
-        "text": "line quantity increases by 1",
+        "text": "line.quantity increases by 1",
         "reason": "효과로 목록의 항목을 바꿀 수는 없습니다"
       },
       "repairs": {

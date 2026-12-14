@@ -1,0 +1,2 @@
+# C-37 사: 항목 사전의 열쇠가 항목의 필드와 다르면 log-syntax 의 item
+monitor w/pick.goethe w/pick_item_keys.jsonl --world w/pantry.world

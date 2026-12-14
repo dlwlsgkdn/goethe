@@ -334,13 +334,13 @@ def run_diff(args):
         return failed(res, e)
     res.update(old=os.path.basename(args.old), new=os.path.basename(args.new))
     new_at = {"file": rel(new_.path), "role": "feature"}
-    hits = []
+    hits, cuts = [], [0]
     if uncompared is None:
         m_old = Model(vocab, old, world)
         m_new = Model(vocab_new, new_, world_cmp, extra_tracked=m_old.tracked)
         m_old = Model(vocab, old, world, extra_tracked=m_new.tracked)
         try:
-            hits = distinguish(m_old, m_new, collect_all=True, max_states=args.max_states)
+            hits = distinguish(m_old, m_new, collect_all=True, max_states=args.max_states, cuts=cuts)
         except GoetheError as e:
             return failed(res, e)
     res["behaviour"] = []
@@ -348,6 +348,10 @@ def run_diff(args):
         d = add(res, diag("behaviour-changed", new_at, trace=tr, trace_text=fmt_trace(tr)))
         res["behaviour"].append({"trace": trace_json(tr), "before": describe(m_old, a, r1, o),
                                  "after": describe(m_new, b, r2, o), "diagnostic": d})
+    res["scope_edges"] = cuts[0]     # 범위의 끝에서 끊은 걸음(1단계의 사)
+    if cuts[0]:
+        add(res, diag("scope-edge-compare", {"file": rel(world_cmp.path), "role": "world"}, count=cuts[0],
+                      what=part("scope-edge-compare", "diff")))
     if uncompared is not None:
         res["behaviour"] = None
         add(res, diag("behaviour-uncompared", new_at, world=rel(world.path), reason=uncompared))
@@ -437,6 +441,8 @@ def print_diff(res):
         print(f"    이후: {x['after']}")
     if res["behaviour"] == []:
         print("  없음. 이 범위에서 두 진술은 같은 동작을 허용합니다.")
+    for d in [d for d in res["diagnostics"] if d["code"] == "scope-edge-compare"]:
+        print(f"  {d['label']}  {d['message']}")
 
     print("\n보증의 변화")
     for d in res["guarantees"]:

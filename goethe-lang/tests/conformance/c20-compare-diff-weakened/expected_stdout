@@ -4,7 +4,7 @@
   없음. 이 범위에서 두 진술은 같은 동작을 허용합니다.
 
 보증의 변화
-  약화  I3 이(가) 삭제되었습니다: for every order in orders: count of PaymentRequested(order) at most 1
+  약화  I3 이(가) 삭제되었습니다: for every order in orders: (count of PaymentRequested(order)) at most 1
   참고  approved: 줄이 바뀌었습니다: approved: human, 3 questions → unapproved. 사람의 승인을 다시 받습니다
 
 두 진술의 자체 검사 (각자의 어휘와 범위로)

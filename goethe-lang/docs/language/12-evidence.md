@@ -52,7 +52,7 @@ within
 I1부터 I3까지의 `requires`도 `checked, tested`로 바꿉니다. 고친 진술은 `examples/ch12/share_basket.goethe`에 있습니다. `requires`가 없는 문장은 감사에서 미달입니다. 다섯 낱말 밖의 낱말을 적으면 `check`가 `주의`를 냅니다.
 
 ```
-  I4  for every basket in baskets: count of PickupNotice(basket) at most 1
+  I4  for every basket in baskets: (count of PickupNotice(basket)) at most 1
       requires verified
 ```
 
@@ -119,7 +119,7 @@ $ python3 $GOETHE test share_basket.goethe --impl basket_service.py
 $ python3 $GOETHE test share_basket.goethe --impl basket_service_buggy.py
 불일치 발견  (가장 짧은 반례, 사건 2개)
   시나리오          : Submit(b1) → PickupExpired(b1)
-  진술이 요구하는 것: b1: Ready → Cancelled, emits ItemFreed(b1, beans, 1), ItemFreed(b1, rice, 2)  (lifecycle #6)
+  진술이 요구하는 것: b1: Ready → Cancelled, rice.set_aside 2 → 0, beans.set_aside 1 → 0, emits ItemFreed(b1, beans, 1), ItemFreed(b1, rice, 2)  (lifecycle #6)
   구현이 한 것      : emits nothing
 결과: 실패. 증거를 기록하지 않았습니다.
 ```
@@ -128,20 +128,20 @@ $ python3 $GOETHE test share_basket.goethe --impl basket_service_buggy.py
 
 ## 5. monitor
 
-`monitor`는 운영 중에 남은 사건 기록을 진술과 대조합니다. 기록은 한 줄에 사건 하나인 JSON 파일입니다. 줄마다 시각 `t`(초), 방향 `dir`(`in`은 받은 사건, `out`은 내보낸 사건), 사건 이름 `event`, 그리고 생애 주기 대상의 소문자 이름(`basket`)을 열쇠로 한 인스턴스가 있습니다. `per line` 사건에는 줄의 필드(`item`, `quantity`)를 붙입니다.
+`monitor`는 운영 중에 남은 사건 기록을 진술과 대조합니다. 기록은 한 줄에 사건 하나인 JSON 파일입니다. 줄마다 기록 형식의 판 `v`(2), 차례 `seq`, 시각 `t`(초), 방향 `dir`(`in`은 받은 사건, `out`은 내보낸 사건), 사건 이름 `event`, 사건의 인자 `args`가 있습니다. `args`에는 생애 주기 대상의 소문자 이름(`basket`)을 열쇠로 한 인스턴스를 적고, 줄을 싣는 사건에는 줄의 필드(`item`, `quantity`)를 `line`의 사전으로 적습니다.
 
 ```
-{"t": 0, "dir": "in", "event": "Submit", "basket": "b2"}
-{"t": 0, "dir": "out", "event": "ItemHeld", "basket": "b2", "item": "rice", "quantity": 1}
-{"t": 0, "dir": "out", "event": "PickupNotice", "basket": "b2"}
-{"t": 3600, "dir": "in", "event": "Collect", "basket": "b2"}
-{"t": 3600, "dir": "out", "event": "ItemFreed", "basket": "b2", "item": "rice", "quantity": 1}
-{"t": 3600, "dir": "out", "event": "ItemGiven", "basket": "b2", "item": "rice", "quantity": 1}
-{"t": 4000, "dir": "in", "event": "Submit", "basket": "b3"}
-{"t": 4000, "dir": "out", "event": "ItemHeld", "basket": "b3", "item": "beans", "quantity": 1}
-{"t": 4000, "dir": "out", "event": "PickupNotice", "basket": "b3"}
-{"t": 176800, "dir": "in", "event": "PickupExpired", "basket": "b3"}
-{"t": 176800, "dir": "out", "event": "ItemFreed", "basket": "b3", "item": "beans", "quantity": 1}
+{"v": 2, "seq": 0, "t": 0, "dir": "in", "event": "Submit", "args": {"basket": "b2"}}
+{"v": 2, "seq": 1, "t": 0, "dir": "out", "event": "ItemHeld", "args": {"basket": "b2", "line": {"item": "rice", "quantity": 1}}}
+{"v": 2, "seq": 2, "t": 0, "dir": "out", "event": "PickupNotice", "args": {"basket": "b2"}}
+{"v": 2, "seq": 3, "t": 3600, "dir": "in", "event": "Collect", "args": {"basket": "b2"}}
+{"v": 2, "seq": 4, "t": 3600, "dir": "out", "event": "ItemFreed", "args": {"basket": "b2", "line": {"item": "rice", "quantity": 1}}}
+{"v": 2, "seq": 5, "t": 3600, "dir": "out", "event": "ItemGiven", "args": {"basket": "b2", "line": {"item": "rice", "quantity": 1}}}
+{"v": 2, "seq": 6, "t": 4000, "dir": "in", "event": "Submit", "args": {"basket": "b3"}}
+{"v": 2, "seq": 7, "t": 4000, "dir": "out", "event": "ItemHeld", "args": {"basket": "b3", "line": {"item": "beans", "quantity": 1}}}
+{"v": 2, "seq": 8, "t": 4000, "dir": "out", "event": "PickupNotice", "args": {"basket": "b3"}}
+{"v": 2, "seq": 9, "t": 176800, "dir": "in", "event": "PickupExpired", "args": {"basket": "b3"}}
+{"v": 2, "seq": 10, "t": 176800, "dir": "out", "event": "ItemFreed", "args": {"basket": "b3", "line": {"item": "beans", "quantity": 1}}}
 ```
 
 `b2`는 알림 한 시간 뒤에 받아 갔고, `b3`은 이틀이 다 되었을 때 기한이 지나 취소되었습니다.
@@ -177,22 +177,23 @@ $ python3 $GOETHE test share_basket.goethe --impl basket_service.py
 $ python3 $GOETHE monitor share_basket.goethe log_ok.jsonl
 결과: 통과. 'monitored' 증거를 장부에 기록했습니다.
 $ python3 $GOETHE audit share_basket.goethe
-감사 보고: ShareBasket   진술 해시 9e9650c40e5d   unapproved
+감사 보고: ShareBasket   진술 해시 3e791e82733a   unapproved
   문장      요구                상태  달성한 증거
   lifecycle checked, tested     충족  [checked up to pantry_small; tested 227520 cases, basket_service.py@c341a9ba6793]
   A1        monitored           충족  [monitored, log_ok.jsonl]
   A2        assumed             신뢰  [증거 없음]
   L1        checked, monitored  충족  [checked up to pantry_small; monitored, log_ok.jsonl]
-신뢰 목록
-  가정 2개: A1, A2   (그중 기계가 확인할 수 없는 것: A2)
-  위임 2개: D1, D2
-  관할 밖 2개: O1, O2
-  이 기능 밖의 문장에 기댄 것 1개 (확인하지 않음): I1 given Restock.I1
+이 단위가 기대는 것
+  가정      A1, A2   (그중 기계가 확인할 수 없는 것: A2)
+  위임      D1, D2
+  관할 밖   O1, O2
+  넘긴 칸   없음
+  밖의 문장  I1 given Restock.I1 (확인하지 않음)
   주의  승인되지 않은 진술입니다.
 결과: 실패. 승인되지 않은 진술입니다.
 ```
 
-요구한 증거는 모두 충족되었습니다. A2는 `assumed`라서 충족이 아니라 신뢰로 나옵니다. 아래의 신뢰 목록은 검사가 닿지 않는 곳입니다. 가정, 위임, 관할 밖, 다른 기능에 넘긴 칸, 다른 기능의 문장에 기댄 것을 모아 둡니다. AI가 보고할 때 적는 "검사가 닿지 않는 곳"과 같은 것들입니다(`goethe-lang/docs/guide-ai.md` 9절). 진술을 승인하는 사람은 이 목록을 따로 읽습니다.
+요구한 증거는 모두 충족되었습니다. A2는 `assumed`라서 충족이 아니라 신뢰로 나옵니다. 아래의 "이 단위가 기대는 것"은 검사가 닿지 않는 곳입니다. 가정, 위임, 관할 밖, 다른 기능에 넘긴 칸, 다른 기능의 문장에 기댄 것을 모아 둡니다. AI가 보고할 때 적는 "검사가 닿지 않는 곳"과 같은 것들입니다(`goethe-lang/docs/guide-ai.md` 9절). 진술을 승인하는 사람은 이 목록을 따로 읽습니다.
 
 감사는 아직 실패입니다. 진술이 승인되지 않았기 때문입니다. 승인은 13장에서 봅니다.
 
@@ -215,9 +216,9 @@ $ python3 $GOETHE audit share_basket.goethe
 `proved`는 검사기에 없으므로 요구하면 미달로 남고, `assumed`는 `opaque` 가정 말고는 요구할 수 없습니다. I4와 I5에 그렇게 적어 봅니다.
 
 ```
-  I4  for every basket in baskets: count of PickupNotice(basket) at most 1
+  I4  for every basket in baskets: (count of PickupNotice(basket)) at most 1
       requires proved
-  I5  for every basket in baskets in Draft: count of PickupNotice(basket) equals 0
+  I5  for every basket in baskets in Draft: (count of PickupNotice(basket)) equals 0
       requires assumed
 ```
 

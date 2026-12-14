@@ -1,9 +1,9 @@
-{"t": 0, "dir": "in", "event": "Submit", "order": "o1"}
-{"t": 0, "dir": "out", "event": "StockReserved", "order": "o1", "sku": "A", "qty": 2}
-{"t": 0, "dir": "out", "event": "StockReserved", "order": "o1", "sku": "B", "qty": 1}
-{"t": 0, "dir": "out", "event": "PaymentRequested", "order": "o1"}
-{"t": 50, "dir": "in", "event": "PaymentTimeout", "order": "o1"}
-{"t": 50, "dir": "out", "event": "StockReleased", "order": "o1", "sku": "A", "qty": 2}
-{"t": 50, "dir": "out", "event": "StockReleased", "order": "o1", "sku": "B", "qty": 1}
-{"t": 55, "dir": "in", "event": "PaymentApproved", "order": "o3"}
-{"t": 55, "dir": "out", "event": "AssumptionAlert", "order": "o3"}
+{"v": 2, "seq": 0, "t": 0, "dir": "in", "event": "Submit", "args": {"order": "o1"}}
+{"v": 2, "seq": 1, "t": 0, "dir": "out", "event": "StockReserved", "args": {"order": "o1", "line": {"sku": "A", "quantity": 2}}}
+{"v": 2, "seq": 2, "t": 0, "dir": "out", "event": "StockReserved", "args": {"order": "o1", "line": {"sku": "B", "quantity": 1}}}
+{"v": 2, "seq": 3, "t": 0, "dir": "out", "event": "PaymentRequested", "args": {"order": "o1"}}
+{"v": 2, "seq": 4, "t": 50, "dir": "in", "event": "PaymentTimeout", "args": {"order": "o1"}}
+{"v": 2, "seq": 5, "t": 50, "dir": "out", "event": "StockReleased", "args": {"order": "o1", "line": {"sku": "A", "quantity": 2}}}
+{"v": 2, "seq": 6, "t": 50, "dir": "out", "event": "StockReleased", "args": {"order": "o1", "line": {"sku": "B", "quantity": 1}}}
+{"v": 2, "seq": 7, "t": 55, "dir": "in", "event": "PaymentApproved", "args": {"order": "o3"}}
+{"v": 2, "seq": 8, "t": 55, "dir": "out", "event": "AssumptionAlert", "args": {"order": "o3"}}

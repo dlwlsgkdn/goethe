@@ -179,6 +179,8 @@ def check_new_form(vocab, feat, world):
 
     def one(holder, key, env, at, who):
         holder[key] = resolve_calls(holder[key], vocab, at)
+        if key == "expect":
+            expect_names(vocab, env, holder[key], at, holder["id"])
         zero_divisors(holder[key], at, who)
         if key in ("guard", "expect") or (key == "expr" and "statement" in at):
             Units(vocab, at).cond(holder[key], env)      # 조건 자리(표의 when, 문장, 예시의 expect)
@@ -237,6 +239,147 @@ def effect_names(vocab, d, amount, env, at):
     for n in free_names(amount):
         if n not in allowed:
             raise GoetheError("unknown-name", at, name=n)
+
+
+def expect_names(vocab, names, e, at, xid):
+    """새 꼴의 예시의 expect 가 읽지 못하는 이름을 읽을 때 알린다(결정 213. 6-1의 (가)). names 는 places 가 주는 expect 의
+    환경({범위의 인스턴스: 엔티티}, 대상의 인스턴스가 먼저)이다. 범위의 인스턴스 이름, 열거 값, yes, no 와 식 안에서 묶은
+    변수가 아닌 이름(unknown)과, 표의 대상이 아닌 인스턴스에 바로 붙인 .필드(field)가 example-expect 의 오류다. 예전에는
+    탐색이 그 예시를 견줄 때 평가가 멈춰 그 예시의 충돌(example-conflict)이었다.
+
+    표의 대상의 인스턴스에 그 엔티티에 없는 필드를 붙인 것(c1.zzz, no-field)과 열거 값에 붙인 .필드(Active.value,
+    enum-field)도 같은 오류다(1단계의 사, PR #180 남은 질문 29, 결정 223). 예전에는 평가되면 그 예시의 충돌이고, 평가되지
+    않는 자리면 말없이 지나갔다. 탐색이 인스턴스의 이름으로 읽는 id(model.field)는 필드로 본다.
+
+    예·아니오 값 yes, no 에 붙인 .필드(yes.value, yesno-field)와 for some 으로 묶은 변수에 그 모음이 담는 엔티티에 없는
+    필드를 붙인 것(for some counter in counters: counter.zzz …, bound-field)도 같은 오류다(1단계의 사, PR #180 남은 질문
+    65, 결정 232). for every 와 sum of 로 묶은 변수도 for some 과 같게 본다(남은 질문 75, 결정 237). 엔티티의 복수형
+    (counters)의 개체에 붙인 id 는 탐색이 인스턴스의 이름으로 읽어 받지만, 목록(o1.lines, lines of orders)의 항목에 붙인
+    id 는 항목에 이름이 없어 오류다(item-id. 남은 질문 76, 결정 238. 예전에는 평가되면 탐색의 unknown-field 가 그 예시의
+    충돌이었다). 항목 엔티티에 id 라는 필드가 있으면 그 필드다. 범위의 인스턴스 이름은 yes, no 일 수 없으므로
+    (world-field 의 enum-name) 묶이지 않은 yes, no 는 늘 그 값이다. 묶은 변수는 탐색처럼 변수가 먼저다(bound_fields).
+    예시마다 처음 것 하나만 알린다."""
+    allowed = set(names) | vocab.enums | {"yes", "no"}
+    for n in free_names(e):
+        if n not in allowed:
+            raise GoetheError("example-expect", at, id=xid, name=n, reason=part("example-expect", "unknown", name=n))
+    subj = vocab.entities[vocab.subject]
+    for n, fld in free_fields(e):
+        kind = names.get(n)
+        if n in allowed and kind is not None and kind != vocab.subject:
+            raise GoetheError("example-expect", at, id=xid, name=f"{n}.{fld}",
+                              reason=part("example-expect", "field", name=n, subject=vocab.subject, entity=kind,
+                                          lookup=kind.lower()))
+        if kind == vocab.subject and subj.spec(fld) is None and fld != "id":
+            raise GoetheError("example-expect", at, id=xid, name=f"{n}.{fld}",
+                              reason=part("example-expect", "no-field", subject=vocab.subject, field=fld,
+                                          fields=", ".join(nm for nm, _ in subj.fields)))
+        if kind is None and n in vocab.enums:
+            raise GoetheError("example-expect", at, id=xid, name=f"{n}.{fld}",
+                              reason=part("example-expect", "enum-field", value=n))
+        if kind is None and n in ("yes", "no"):
+            raise GoetheError("example-expect", at, id=xid, name=f"{n}.{fld}",
+                              reason=part("example-expect", "yesno-field", value=n))
+    for var, fld, kind, binder, is_list in bound_fields(e, vocab, names):
+        ent = vocab.entities[kind]
+        if ent.spec(fld) is not None or (fld == "id" and not is_list):
+            continue
+        fields = ", ".join(nm for nm, _ in ent.fields)
+        if fld == "id":     # 목록의 항목에는 이름이 없다(결정 238)
+            raise GoetheError("example-expect", at, id=xid, name=f"{var}.{fld}",
+                              reason=part("example-expect", "item-id", var=var, binder=binder, entity=kind,
+                                          fields=fields))
+        raise GoetheError("example-expect", at, id=xid, name=f"{var}.{fld}",
+                          reason=part("example-expect", "bound-field", var=var, binder=binder, entity=kind,
+                                      field=fld, fields=fields))
+
+
+def bound_fields(e, vocab, names):
+    """식 e 에서 for some, for every, sum of 로 묶은 변수에 바로 붙인 .필드들 [(변수, 필드, 모음의 엔티티, 묶은 말, 목록인가)]
+    (나온 차례. 1단계의 사, PR #180 남은 질문 65·75·76, 결정 232·237·238). 묶은 말은 겉말 'for some', 'for every',
+    'sum of' 이다. 모음의 엔티티는 탐색이 그 모음을 도는 것과 같게 Units.coll_entity 로 정한다: 엔티티의 복수형(counters)은
+    그 엔티티, 목록 필드(o1.lines, order.lines)와 '<목록 필드> of <모음>' 은 항목 엔티티다. 목록인가는 뒤의 둘(목록의
+    항목)이면 참이다. names 는 expect 의 환경({범위의 인스턴스: 엔티티})이고, 안쪽의 모음은 바깥에서 묶은 변수의
+    엔티티로도 푼다. 엔티티를 정하지 못하는 모음의 변수는 보지 않는다. 안쪽에서 같은 이름을 다시 묶으면 어느 말로
+    묶었든 안쪽이 가린다."""
+    units = Units(vocab, None)
+    out = []
+
+    def bind(env, by, var, coll, binder):
+        """var 를 묶은 안쪽의 (환경, 묶은 변수들). 환경은 coll_entity 가 읽는 {이름: 엔티티}다."""
+        return (dict(env, **{var: units.coll_entity(coll, env)}),
+                dict(by, **{var: (binder, coll[0] in ("pathcoll", "listof"))}))
+
+    def go(x, env, by):
+        if isinstance(x, list):
+            for y in x:
+                go(y, env, by)
+            return
+        if not isinstance(x, tuple) or not x:
+            return
+        tag = x[0]
+        if tag == "field" and isinstance(x[1], tuple) and x[1][:1] == ("var",) and x[1][1] in by:
+            kind = env.get(x[1][1])
+            if kind in vocab.entities:
+                use = (x[1][1], x[2], kind) + by[x[1][1]]
+                if use not in out:
+                    out.append(use)
+            return
+        if tag in ("forall", "forsome"):
+            go(x[2], env, by)
+            go(x[3], *bind(env, by, x[1], x[2], "for some" if tag == "forsome" else "for every"))
+        elif tag == "sum":
+            go(x[3], env, by)
+            inner = bind(env, by, x[2], x[3], "sum of")
+            go(x[1], *inner)
+            go(x[4], *inner)
+        elif tag in ("call", "count", "lookup", "listof"):
+            go(x[2], env, by)
+        elif tag == "pathcoll":
+            go(x[1], env, by)
+        elif tag in ("var", "ents"):
+            return
+        else:
+            for y in x[1:]:
+                go(y, env, by)
+    go(e, dict(names), {})
+    return out
+
+
+def free_fields(e):
+    """식 e 에서 묶이지 않은 이름에 바로 붙인 .필드들 [(이름, 필드)] (나온 차례). 묶는 꼴은 table.free_names 와 같다."""
+    out = []
+
+    def go(x, b):
+        if isinstance(x, list):
+            for y in x:
+                go(y, b)
+            return
+        if not isinstance(x, tuple) or not x:
+            return
+        tag = x[0]
+        if tag == "field" and isinstance(x[1], tuple) and x[1][:1] == ("var",) and x[1][1] not in b:
+            if (x[1][1], x[2]) not in out:
+                out.append((x[1][1], x[2]))
+            return
+        if tag in ("forall", "forsome"):
+            go(x[2], b)
+            go(x[3], b | {x[1]})
+        elif tag == "sum":
+            go(x[3], b)
+            go(x[1], b | {x[2]})
+            go(x[4], b | {x[2]})
+        elif tag in ("call", "count", "lookup", "listof"):
+            go(x[2], b)
+        elif tag == "pathcoll":
+            go(x[1], b)
+        elif tag in ("var", "ents"):
+            return
+        else:
+            for y in x[1:]:
+                go(y, b)
+    go(e, frozenset())
+    return out
 
 
 def row_stores(vocab, r, at):
@@ -650,6 +793,11 @@ class Units:
                                                                         b=show(e[3])))
                 if a == b == ENUM:
                     self.same_enum(e[2], e[3], env)
+                if a == b == VALUE:     # 서로 다른 엔티티를 가리키는 참조끼리는 견주지 않는다(PR #172의 남은 질문 (1)4의 권고)
+                    ea, eb = self.entity(e[2], env), self.entity(e[3], env)
+                    if ea and eb and ea != eb:
+                        raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "entities", a=show(e[2]), ea=ea,
+                                                                            b=show(e[3]), eb=eb))
                 return BOOL
             self.same(self.num(a, e[2]), self.num(b, e[3]), e[1])
             return BOOL

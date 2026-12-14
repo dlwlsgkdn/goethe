@@ -1,5 +1,5 @@
 {
-  "format": 3,
+  "format": 4,
   "command": "check",
   "exit": 1,
   "summary": {
@@ -48,7 +48,7 @@
       "label": "오류",
       "kind": null,
       "message": "빈칸에 도달: 상태 (상태 없음) 에서 사건 Peek",
-      "who": "lifecycle",
+      "who": "reactions",
       "location": {
         "file": "w/tally_missing.goethe",
         "role": "feature",
@@ -144,7 +144,7 @@
         "label": "오류",
         "kind": null,
         "message": "빈칸에 도달: 상태 (상태 없음) 에서 사건 Peek",
-        "who": "lifecycle",
+        "who": "reactions",
         "location": {
           "file": "w/tally_missing.goethe",
           "role": "feature",

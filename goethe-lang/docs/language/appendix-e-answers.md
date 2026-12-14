@@ -4,10 +4,14 @@
 
 ## 1. 해 볼 것 1-1
 
-1장의 어휘에 상태를 더합니다.
+1장의 어휘에 상태를 더합니다. 받는 사건 `Collect`도 선언합니다.
 
 ```
   state : one of Draft, Ready, Collected
+
+-- 받는 사건
+event Submit(basket)
+event Collect(basket)
 ```
 
 검사: 실패합니다(종료 코드 1). `빈칸: 상태 Collected 에서 사건 Submit 에 대한 행이 없습니다` `머물 수 있다고 선언하지 않은 상태 Collected 에 타이머와 within 문장이 없습니다`
@@ -15,7 +19,7 @@
 상태가 늘면 표의 칸이 늘고, 새 상태를 `resting`에 넣을지도 정해야 합니다. 기능 파일을 이렇게 고칩니다. 받는 사건에 `Collect`를 더하고, 상태 셋과 사건 둘의 여섯 칸을 모두 채우고, `Collected`를 머물러도 되는 상태에 넣었습니다.
 
 ```
-feature ShareBasket                              uses Pantry
+feature ShareBasket                              uses Pantry  grammar: 2
 unapproved
 
 assumes
@@ -27,10 +31,10 @@ observes
   state    : Basket.state
 
 lifecycle Basket.state                    resting: Draft, Ready, Collected
-  | # | in        | on              | when   | next      | emits        |
-  | 1 | Draft     | Submit          | always | Ready     | PickupNotice |
+  | # | in        | on              | when | next      | does    | emits          |
+  | 1 | Draft     | Submit          | any  | Ready     | nothing | PickupNotice() |
   | 2 | Ready     | Submit          | ignored |
-  | 3 | Ready     | Collect         | always | Collected | nothing      |
+  | 3 | Ready     | Collect         | any  | Collected | nothing | nothing        |
   | 4 | Draft     | Collect         | ignored |
   | 5 | Collected | Submit, Collect | ignored |
   requires checked
@@ -94,7 +98,7 @@ $ python3 $GOETHE check share_basket.goethe
 
 ```
 always
-  I1  for every basket in baskets in Cancelled: count of ItemGiven(basket) equals 0
+  I1  for every basket in baskets in Cancelled: (count of ItemGiven(basket)) equals 0
 ```
 
 검사: 통과합니다(종료 코드 0).
@@ -106,20 +110,20 @@ always
 ```
 always
   I1  for every basket in baskets in Ready, Collected: basket.state is one of Ready, Collected
-  I2  for every basket in baskets in Ready, Collected: not (not basket.state equals Ready and not basket.state equals Collected)
+  I2  for every basket in baskets in Ready, Collected: not (not (basket.state equals Ready) and not (basket.state equals Collected))
 ```
 
 검사: 통과합니다(종료 코드 0).
 
 ## 7. 해 볼 것 7-1
 
-I2가 깨집니다. 준비된 꾸러미의 줄만큼 떼어 둔 수가 늘지 않기 때문입니다. 그 밖에도 둘이 더 나옵니다. `ItemHeld`를 내보내는 행이 없어지고, 물린 꾸러미의 `ItemFreed`가 떼어 둔 적 없는 수를 빼서 `set_aside`가 음수가 됩니다. 7장의 진술에 고쳐 넣었습니다.
+I2가 깨집니다. 준비된 꾸러미의 줄만큼 떼어 둔 수가 늘지 않기 때문입니다. 그 밖에도 둘이 더 나옵니다. `ItemHeld`를 내보내는 행이 없어지고, 떼어 둔 것이 없으니 받아 가거나 물릴 때(행 5, 6) 조건 `all_lines_held`가 거짓이 되어 그 칸에서 성립하는 조건이 없게 됩니다. 7장의 진술에 고쳐 넣었습니다.
 
 ```
-  | 1  | Draft     | Submit         | fits(basket)     | Ready     | PickupNotice                           |
+  | 1  | Draft     | Submit         | fits(basket: basket)           | Ready     | nothing | PickupNotice()                                                                                               |
 ```
 
-검사: 실패합니다(종료 코드 1). `[I2] 불변식이 깨집니다` `observes 의 송신 사건 ItemHeld 을(를) 내보내는 행이 없습니다` `잘 정의되지 않음: Shelf(rice).set_aside 가 음수가 됩니다`
+검사: 실패합니다(종료 코드 1). `[I2] 불변식이 깨집니다` `observes 의 송신 사건 ItemHeld 을(를) 내보내는 행이 없습니다` `[lifecycle] 조건이 정확히 하나만 성립해야 하는데 0개가 성립합니다`
 
 ## 8. 해 볼 것 8-1
 
@@ -150,10 +154,10 @@ I2가 깨집니다. 준비된 꾸러미의 줄만큼 떼어 둔 수가 늘지 �
 `line_fits`의 `at least`를 `more than`으로 바꿉니다. 정의는 어휘에 있으므로 사람이 고칩니다.
 
 ```
-  is free(shelf) more than line.quantity
+  is free(shelf: shelf) more than line.quantity
 ```
 
-검사: 실패합니다(종료 코드 1). `충돌  E1  Submit(b1)  ⇒  b1.state equals Ready` `충돌  E2  Submit(b1) → Submit(b2)  ⇒  b2.state equals Draft and count of Refused(b2) equals 1`
+검사: 실패합니다(종료 코드 1). `충돌  E1  Submit(b1)  ⇒  b1.state equals Ready` `충돌  E2  Submit(b1) → Submit(b2)  ⇒  (b2.state equals Draft) and ((count of Refused(b2)) equals 1)`
 
 E1과 E2가 함께 충돌합니다. E1은 질문 1에 `[현재 진술]`이라고 답한 기록이고, E2는 `b1`이 물건을 다 가져간다는 앞의 뜻 위에서 답한 기록입니다. 뜻을 바꾸면 사람은 그 예시들을 다시 답해야 합니다. 진술을 쓰는 쪽이 예시를 고쳐 충돌을 없애지 않고, 사람에게 다시 묻습니다(11장 4절).
 
@@ -162,13 +166,12 @@ E1과 E2가 함께 충돌합니다. E1은 질문 1에 `[현재 진술]`이라고
 12장의 폴더에서, `b2`의 `ItemGiven` 줄을 뺀 기록을 만들어 대조합니다.
 
 ```
-$ grep -v '"ItemGiven", "basket": "b2"' log_ok.jsonl > log_missing.jsonl
+$ grep -v '"ItemGiven", "args": {"basket": "b2"' log_ok.jsonl > log_missing.jsonl
 $ python3 $GOETHE monitor share_basket.goethe log_missing.jsonl
-  발견  t=3600s Collect(b2): 진술이 요구한 출력이 없습니다: ItemGiven(b2, rice, 1)
-결과: 위반이 관측되었습니다.
+오류: log_missing.jsonl:6: 로그 6번째 줄을 해석하지 못했습니다: seq 는 앞 줄의 seq 4 에 1을 더한 수여야 합니다(받은 값: 6)
 ```
 
-받아 갔다는 사건을 받았는데, 진술이 요구한 출력 가운데 하나가 기록에 없습니다.
+기록의 줄마다 차례 `seq`가 있어서, 줄 하나를 지우면 차례가 이어지지 않는 곳에서 기록을 읽지 못합니다. 빠진 줄이 기록을 읽을 때 드러납니다. 뒤의 줄들의 `seq`를 다시 매겨 차례를 이으면, 받아 갔다는 사건을 받았는데 진술이 요구한 출력 가운데 하나(`ItemGiven(b2, rice, 1)`)가 기록에 없다는 위반이 나옵니다.
 
 ## 12. 해 볼 것 13-1
 

@@ -11,14 +11,14 @@
         "현재 진술": {
           "brief": 3,
           "say": "의뢰서 3번과 견주어 보십시오. 이 답은 예시 하나로 기록됩니다. 아래 두 줄이 `examples` 절의 끝에 놓이고, 검사기가 질문을 다시 뽑습니다.",
-          "example": ["  E3  trace: Submit(o1), Submit(o3)", "      expect: o3.state equals Draft and count of OrderRejected(o3) equals 1"],
+          "example": ["  E3  trace: Submit(o1), Submit(o3)", "      expect: (o3.state equals Draft) and ((count of OrderRejected(o3)) equals 1)"],
           "expect": {"check": 0, "answered": 3, "open": 6},
           "after": "질문 하나에 답했는데 질문은 둘이 줄었습니다. 예시가 주문이 작성 중에 남는다는 것까지 적었기 때문에, 2행의 다음 상태를 묻던 질문에도 함께 답한 것이 되었습니다. 예시에 무엇을 적는지가 답의 넓이를 정합니다."
         },
         "변이": {
           "brief": 3,
           "say": "의뢰서 3번과 견주어 보십시오. 이 답은 진술을 고치라는 지시입니다. 답을 예시로 적으면 지금의 진술은 그 예시와 충돌하고, 진술이 고쳐질 때까지 검사는 통과하지 않습니다.",
-          "example": ["  E3  trace: Submit(o1), Submit(o3)", "      expect: o3.state equals Draft and count of OrderRejected(o3) equals 0"],
+          "example": ["  E3  trace: Submit(o1), Submit(o3)", "      expect: (o3.state equals Draft) and ((count of OrderRejected(o3)) equals 0)"],
           "expect": {"check": 1, "conflict": "E3"}
         },
         "둘 다 아님": {
@@ -30,7 +30,7 @@
     {
       "id": "q2",
       "lead": "이번에는 진술이 한 군데 고쳐져서 돌아왔습니다. 어디가 고쳐졌는지는 알려 주지 않습니다. 고쳐진 진술도 검사를 통과했고, 검사기는 거기서 다시 질문을 뽑았습니다.",
-      "edit": {"row": "2", "find": "| not all_lines_fit(order) | Draft           |", "old": "Draft", "new": "Cancelled"},
+      "edit": {"row": "2", "find": "| not all_lines_fit(order: order)  | Draft           |", "old": "Draft", "new": "Cancelled"},
       "pick": {"n": 1, "target": "lifecycle #2 의 emits OrderRejected", "trace": "Submit(o1) → Submit(o3)"},
       "answers": {
         "현재 진술": {

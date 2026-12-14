@@ -5,15 +5,15 @@
 
 [2/4] 유한 범위 탐색
   도달 가능한 상태 7개, 전이 14개를 모두 확인했습니다
-  오류  [lifecycle] 잘 정의되지 않음: Machine(m1).credit 의 값 3500 이(가) Won 의 한계 0~3000 밖입니다
+  오류  [lifecycle] 값이 정해지지 않음: Machine(m1).credit 의 값 3500 이(가) Won 의 한계 0~3000 밖입니다
         시나리오: Insert(m1) → Insert(m1) → Insert(m1) → Insert(m1) → Insert(m1) → Insert(m1) → Insert(m1)
   오류  [lifecycle #2] 공허함: 이 행에 도달하는 시나리오가 없습니다
 
 [3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
   #1  Insert(m1)
-       ⇒ m1: Idle → Collecting, emits CreditAdded(m1)  (lifecycle #1)
+       ⇒ m1: Idle → Collecting, credit 0 → 500, emits CreditAdded(m1)  (lifecycle #1)
   #3  Insert(m1) → Refund(m1)
-       ⇒ m1: Collecting → Idle, emits CreditCleared(m1)  (lifecycle #3)
+       ⇒ m1: Collecting → Idle, credit 500 → 0, emits CreditCleared(m1)  (lifecycle #3)
   #4  Refund(m1)
        ⇒ 무시  (lifecycle #4)
 

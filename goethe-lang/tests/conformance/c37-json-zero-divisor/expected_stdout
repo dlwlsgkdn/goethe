@@ -1,5 +1,5 @@
 {
-  "format": 3,
+  "format": 4,
   "command": "check",
   "exit": 2,
   "summary": {
@@ -19,7 +19,7 @@
       "location": {
         "file": "w/wallet.goethe",
         "role": "vocabulary",
-        "line": 33,
+        "line": 35,
         "section": null,
         "row": null,
         "statement": null
@@ -54,7 +54,7 @@
       "location": {
         "file": "w/wallet.goethe",
         "role": "vocabulary",
-        "line": 33,
+        "line": 35,
         "section": null,
         "row": null,
         "statement": null

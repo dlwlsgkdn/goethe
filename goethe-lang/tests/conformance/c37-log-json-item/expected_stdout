@@ -1,76 +1,103 @@
 {
-  "format": 3,
+  "format": 4,
   "command": "monitor",
-  "exit": 2,
+  "exit": 1,
   "summary": {
-    "result": "error",
+    "result": "fail",
     "errors": 1,
     "warnings": 0,
     "notes": 0
   },
   "diagnostics": [
     {
-      "code": "log-syntax",
+      "code": "missing-output",
       "severity": "error",
-      "label": "오류",
-      "kind": "syntax",
-      "message": "로그 2번째 줄을 해석하지 못했습니다: 내보내는 사건 Reserved 의 첫 엔티티 인자가 대상 Order 이(가) 아니거나 목록의 항목을 인자로 실어서 아직 기록 형식 2판으로 읽지 않습니다",
+      "label": "발견",
+      "kind": null,
+      "message": "t=0s Place(o1): 진술이 요구한 출력이 없습니다: OrderPlaced(o1, count: 3), Reserved(o1, B, 1)",
       "who": null,
       "location": {
         "file": "w/pick_item.jsonl",
         "role": "log",
-        "line": 2,
+        "line": 1,
         "section": null,
         "row": null,
         "statement": null
       },
       "trace": null,
       "params": {
-        "no": 2,
-        "reason": "내보내는 사건 Reserved 의 첫 엔티티 인자가 대상 Order 이(가) 아니거나 목록의 항목을 인자로 실어서 아직 기록 형식 2판으로 읽지 않습니다",
-        "why": "out-params"
+        "t": 0,
+        "event": "Place(o1)",
+        "missing": "OrderPlaced(o1, count: 3), Reserved(o1, B, 1)"
       },
       "repairs": {
         "allowed": [
-          "로그는 줄마다 t, dir, event, order 가 있는 JSON 으로 만든다.",
-          "장부가 깨졌으면 사람에게 알린다. 장부는 도구가 쓰므로 손으로 고치지 않는다."
+          "로그의 사건과 진술 가운데 어느 쪽이 틀렸는지 사람에게 보고한다."
         ],
-        "forbidden": []
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          },
+          {
+            "id": "move-out",
+            "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+          }
+        ]
       },
-      "ask_human": "conditional"
+      "ask_human": "always"
     }
   ],
-  "errors": [
+  "errors": [],
+  "warnings": [],
+  "feature": "Pick",
+  "log": "pick_item.jsonl",
+  "received": 1,
+  "sent": 1,
+  "findings": [
     {
-      "code": "log-syntax",
+      "code": "missing-output",
       "severity": "error",
-      "label": "오류",
-      "kind": "syntax",
-      "message": "로그 2번째 줄을 해석하지 못했습니다: 내보내는 사건 Reserved 의 첫 엔티티 인자가 대상 Order 이(가) 아니거나 목록의 항목을 인자로 실어서 아직 기록 형식 2판으로 읽지 않습니다",
+      "label": "발견",
+      "kind": null,
+      "message": "t=0s Place(o1): 진술이 요구한 출력이 없습니다: OrderPlaced(o1, count: 3), Reserved(o1, B, 1)",
       "who": null,
       "location": {
         "file": "w/pick_item.jsonl",
         "role": "log",
-        "line": 2,
+        "line": 1,
         "section": null,
         "row": null,
         "statement": null
       },
       "trace": null,
       "params": {
-        "no": 2,
-        "reason": "내보내는 사건 Reserved 의 첫 엔티티 인자가 대상 Order 이(가) 아니거나 목록의 항목을 인자로 실어서 아직 기록 형식 2판으로 읽지 않습니다",
-        "why": "out-params"
+        "t": 0,
+        "event": "Place(o1)",
+        "missing": "OrderPlaced(o1, count: 3), Reserved(o1, B, 1)"
       },
       "repairs": {
         "allowed": [
-          "로그는 줄마다 t, dir, event, order 가 있는 JSON 으로 만든다.",
-          "장부가 깨졌으면 사람에게 알린다. 장부는 도구가 쓰므로 손으로 고치지 않는다."
+          "로그의 사건과 진술 가운데 어느 쪽이 틀렸는지 사람에게 보고한다."
         ],
-        "forbidden": []
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          },
+          {
+            "id": "move-out",
+            "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+          }
+        ]
       },
-      "ask_human": "conditional"
+      "ask_human": "always"
     }
   ],
-  "warnings": []
+  "undecided": null,
+  "no_evidence": null,
+  "unexercised": [],
+  "evidence": null,
+  "beyond_bound": 0,
+  "unopened_values": 0
 }

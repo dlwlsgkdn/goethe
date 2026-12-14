@@ -1,10 +1,10 @@
-vocabulary Commerce                          owner: human
+vocabulary Commerce                          owner: human  grammar: 2
 
-type Money is decimal KRW, at least 0, step 1
-type Count is integer, at least 0
+type Money is integer KRW, between 0 and 1000000 inclusive, step 1
+type Count is integer, between 0 and 3 inclusive
 
 entity Ticket
-  lines : list of OrderLine, at least 1 item, unique by sku
+  lines : list of OrderLine
   state : one of Draft, AwaitingPayment, Paid, Cancelled
 
 entity OrderLine
@@ -14,19 +14,32 @@ entity OrderLine
 entity Stock
   sku      : Sku
   on_hand  : Count
-  reserved : Count
+  reserved : Count (changes)
 
 define available(stock) : Count
-  is stock.on_hand - stock.reserved
-  since PlaceOrder.I1          -- 뺄셈 결과가 음수가 아니라는 근거
+  is (stock.on_hand - stock.reserved) since PlaceOrder.I1          -- 뺄셈 결과가 음수가 아니라는 근거
 
 define all_lines_fit(ticket) : yes or no
   is for every line in ticket.lines:
-       available(stock of line.sku) at least line.quantity
+       available(stock: stock of line.sku) at least line.quantity
+
+-- 표의 줄마다 그 재고에 줄의 수량만큼 예약이 남아 있다. 결제를 기다리는 표를 취소할 때 예약을 푸는 근거다(결정 169).
+define line_reserved(stock, orderline) : yes or no
+  is stock.reserved at least orderline.quantity
+
+define all_lines_reserved(ticket) : yes or no
+  is for every line in ticket.lines: line_reserved(stock: stock of line.sku, orderline: line)
 
 -- 사건이 관찰 가능한 상태에 주는 효과. 설계안에는 없던 선언으로, 실행하려면 필요했다.
-event StockReserved(ticket, line)
-  effect: stock of line.sku reserved increases by line.quantity
+event StockReserved(ticket, orderline)
+  effect: stock of orderline.sku reserved increases by orderline.quantity
 
-event StockReleased(ticket, line)
-  effect: stock of line.sku reserved decreases by line.quantity
+event StockReleased(ticket, orderline)
+  effect: stock of orderline.sku reserved decreases by orderline.quantity
+
+-- 기능이 받는 사건의 선언. 옛 꼴은 선언 없이 받았고 새 꼴은 모두 선언한다(결정 190). 이전 도구가 더했다.
+event Submit(ticket)
+event Cancel(ticket)
+event PaymentApproved(ticket)
+event PaymentDeclined(ticket)
+event PaymentTimeout(ticket)

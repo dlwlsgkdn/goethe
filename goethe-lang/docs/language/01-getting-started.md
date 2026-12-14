@@ -24,21 +24,24 @@ cd pantry
 어휘 파일은 이 도메인에 무엇이 있는지 적습니다. `pantry.goethe`라는 파일을 만들고 첫 줄을 씁니다.
 
 ```
-vocabulary Pantry                          owner: human
+vocabulary Pantry                          owner: human  grammar: 2
 ```
 
-첫 줄은 이 파일이 어휘이고 이름이 `Pantry`라는 것을 밝힙니다. 뒤의 `owner: human`은 이 어휘를 사람이 확정했다는 표시입니다. 어휘는 AI가 초안을 내더라도 사람이 문장마다 확정하는 파일이기 때문입니다(머리말 3절). 가운데의 빈칸은 보기 좋으라고 넣은 것이고 뜻이 없습니다.
+첫 줄은 이 파일이 어휘이고 이름이 `Pantry`라는 것을 밝힙니다. 뒤의 `owner: human`은 이 어휘를 사람이 확정했다는 표시입니다. 어휘는 AI가 초안을 내더라도 사람이 문장마다 확정하는 파일이기 때문입니다(머리말 3절). 가운데의 빈칸은 보기 좋으라고 넣은 것이고 뜻이 없습니다. 끝의 `grammar: 2`는 이 파일을 goethe 2의 꼴로 썼다는 표지입니다. 표지가 없는 파일은 검사기가 읽지 않습니다.
 
 빈 줄 하나를 두고 엔티티를 적습니다. 엔티티는 이 도메인에 있는 것 한 종류입니다. 여기서는 꾸러미 신청 하나가 엔티티 `Basket`입니다.
 
 ```
-vocabulary Pantry                          owner: human
+vocabulary Pantry                          owner: human  grammar: 2
 
 entity Basket
   state : one of Draft, Ready
+
+-- 받는 사건
+event Submit(basket)
 ```
 
-`entity Basket` 아래에 들여 쓴 줄이 꾸러미의 필드입니다. 필드 `state`는 `Draft`(신청서를 쓰는 중)와 `Ready`(받을 준비가 됨) 가운데 하나의 값을 가집니다. 이 필드가 곧 꾸러미의 상태가 됩니다. 어휘 파일은 이것으로 다 되었습니다.
+`entity Basket` 아래에 들여 쓴 줄이 꾸러미의 필드입니다. 필드 `state`는 `Draft`(신청서를 쓰는 중)와 `Ready`(받을 준비가 됨) 가운데 하나의 값을 가집니다. 이 필드가 곧 꾸러미의 상태가 됩니다. 마지막 줄 `event Submit(basket)`은 기능이 받을 사건 `Submit`을 선언합니다. 기능이 받는 사건은 어휘에 선언되어 있어야 합니다. 어휘 파일은 이것으로 다 되었습니다.
 
 ## 3. 범위 파일
 
@@ -56,7 +59,7 @@ world pantry_small
 이제 기능 파일 `share_basket.goethe`를 만들고 첫 두 줄을 씁니다.
 
 ```
-feature ShareBasket                              uses Pantry
+feature ShareBasket                              uses Pantry  grammar: 2
 unapproved
 ```
 
@@ -81,7 +84,7 @@ $ python3 $GOETHE check share_basket.goethe
 절을 차례대로 채웁니다. 다 채운 파일은 이렇습니다.
 
 ```
-feature ShareBasket                              uses Pantry
+feature ShareBasket                              uses Pantry  grammar: 2
 unapproved
 
 assumes
@@ -93,8 +96,8 @@ observes
   state    : Basket.state
 
 lifecycle Basket.state                    resting: Draft, Ready
-  | # | in    | on     | when   | next  | emits        |
-  | 1 | Draft | Submit | always | Ready | PickupNotice |
+  | # | in    | on     | when | next  | does    | emits          |
+  | 1 | Draft | Submit | any  | Ready | nothing | PickupNotice() |
   | 2 | Ready | Submit | ignored |
   requires checked
 
@@ -120,7 +123,7 @@ outside
 
 - `assumes`는 환경에 대한 가정입니다. 지금은 없으므로 `none`입니다(9장).
 - `observes`는 이 기능이 받는 사건(`received`), 내보내는 사건(`emitted`), 바깥에서 볼 수 있는 상태(`state`)입니다. 이 기능은 신청(`Submit`)을 받고, 받을 준비가 되었다는 알림(`PickupNotice`)을 내보냅니다(5장).
-- `lifecycle`은 생애 주기 표입니다. 머리줄은 꾸러미의 `state` 필드가 상태라는 것과, `Draft`와 `Ready`가 오래 머물러도 되는 상태(`resting`)라는 것을 적습니다. 표의 행 1은 `Draft`에서 `Submit`을 받으면 언제나(`always`) `Ready`가 되고 `PickupNotice`를 내보낸다는 뜻입니다. 행 2는 `Ready`에서 `Submit`을 또 받으면 무시한다(`ignored`)는 뜻입니다. 표 아래 `requires checked`는 이 표가 검사로 확인되기를 요구한다는 뜻입니다(5장, 12장).
+- `lifecycle`은 생애 주기 표입니다. 머리줄은 꾸러미의 `state` 필드가 상태라는 것과, `Draft`와 `Ready`가 오래 머물러도 되는 상태(`resting`)라는 것을 적습니다. 표의 행 1은 `Draft`에서 `Submit`을 받으면 언제나(`any`) `Ready`가 되고, 필드를 따로 바꾸지 않으며(`does` 칸의 `nothing`), `PickupNotice`를 내보낸다는 뜻입니다. 행 2는 `Ready`에서 `Submit`을 또 받으면 무시한다(`ignored`)는 뜻입니다. 표 아래 `requires checked`는 이 표가 검사로 확인되기를 요구한다는 뜻입니다(5장, 12장).
 - 나머지 다섯 절은 지금 적을 것이 없어 `none`입니다. 각각 7장, 8장, 10장에서 다룹니다.
 
 검사기를 다시 돌립니다.
@@ -134,7 +137,7 @@ $ python3 $GOETHE check share_basket.goethe
 
 [2/4] 유한 범위 탐색
   도달 가능한 상태 2개, 전이 2개를 모두 확인했습니다
-  통과  불변식 0개, 기한 0개의 조건, impossible 주장, 타이머 탈출, 뺄셈의 근거가 모든 상태에서 성립합니다
+  통과  불변식 0개, 기한 0개의 조건, impossible 주장, 타이머 탈출, 담는 자리의 한계와 근거가 모든 상태에서 성립합니다
 
 [3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
   #1  Submit(b1)
@@ -164,8 +167,8 @@ $ python3 $GOETHE check share_basket.goethe
 먼저 표에서 행 2를 지웁니다.
 
 ```
-  | # | in    | on     | when   | next  | emits        |
-  | 1 | Draft | Submit | always | Ready | PickupNotice |
+  | # | in    | on     | when | next  | does    | emits          |
+  | 1 | Draft | Submit | any  | Ready | nothing | PickupNotice() |
   requires checked
 ```
 
@@ -186,7 +189,7 @@ lifecycle Basket.state                    resting: Draft
 다음은 첫 줄의 어휘 이름에 오타를 냅니다.
 
 ```
-feature ShareBasket                              uses Pantri
+feature ShareBasket                              uses Pantri  grammar: 2
 ```
 
 검사: 읽지 못합니다(종료 코드 2). `어휘 Pantri 을(를) 찾지 못했습니다`

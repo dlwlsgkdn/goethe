@@ -195,8 +195,8 @@ def valued(feat):
 
 
 def item_entities(vocab):
-    """목록 필드의 항목 엔티티들(per line 사건의 항목). 범위에서 이름이 없어(A x 3) 기록 형식 2판의 args 로 아직 가리키지
-    못한다(C-37 마. 가장 좁은 꼴, PR의 남은 질문)."""
+    """목록 필드의 항목 엔티티들(per line 사건의 항목). 범위에서 이름이 없어(A x 3) 기록 형식 2판의 args 에는 항목의
+    필드를 이름으로 가진 사전으로 싣는다(1단계의 사)."""
     out = set()
     for ent in (getattr(vocab, "entities", None) or {}).values():
         lst = ent.list_field()

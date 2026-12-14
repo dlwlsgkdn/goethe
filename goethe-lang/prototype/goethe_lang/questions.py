@@ -34,7 +34,7 @@ from .ir import step_of, trace_json, walk
 from .lint import check_example_orders, check_world_stocks, load
 from .model import Model, safe_step
 from .numeric import Units
-from .registry import diag
+from .registry import diag, part
 from .result import add, failed, finish, new, warn
 from .syntax import rel
 from .table import REST
@@ -122,7 +122,7 @@ def store_step(ty):
 def stored_as(e, ty):
     """담는 자리의 식 e 가 바로 as 의 값이면(since 는 벗김) {그 as 노드의 id: 담는 타입의 step}(결정 187). as 가 다른 식
     안에 섞여 있으면 담는 식을 거슬러 찾지 않고 1 로 둔다(가장 좁은 꼴. 더하기·빼기로 섞였으면 step 만큼 바꿔도 눈금 위에
-    남지만 결정 187 의 3 대로 사에서 다시 본다)."""
+    남는다. 결정 187 의 3 이 사에서 다시 보기로 한 것을 사는 그대로 두었다. 그 PR의 남은 질문)."""
     step = store_step(ty)
     while isinstance(e, tuple) and e[0] == "since":
         e = e[1]
@@ -286,6 +286,68 @@ def mutants(vocab, feat):
     return [m[:4] for m in mutants_with_operator(vocab, feat)]
 
 
+# 1단계의 사(17.2의 할 일 13): 반올림의 방향은 한 자리에 변이 하나로 바꾼다(가장 좁은 꼴. PR의 남은 질문)
+ROUND_FLIP = {"down": "up", "up": "down", "half up": "half even", "half even": "half up", "toward zero": "up"}
+
+
+def value_mutants(vocab, feat, table, sent):
+    """does 의 식과 내보내는 값의 반올림 방향, larger of 와 smaller of 를 맞바꾸는 변이, 그리고 갱신과 어휘의 효과의
+    양(increases by, decreases by 뒤의 식)을 담는 타입의 step(1보다 크지 않으면 1)만큼 늘이고 줄이는 변이(17.2의 할 일
+    13, 1단계의 사). 효과는 이 기능이 내보내는 사건의 것만 바꾼다(결정 184와 같음)."""
+    out = []
+
+    def shapes(e):
+        """식 e 의 반올림과 larger·smaller 의 변이 [(바꾼 것, 새 식)]."""
+        got = []
+        divs = [n for n in walk(e) if n[0] == "div"]
+        for i, n in enumerate(divs):
+            to = ROUND_FLIP.get(n[3])
+            if to:
+                nth = f" {i + 1}번째" if len(divs) > 1 else ""
+                got.append((f"rounded {n[3]}{nth} → rounded {to}",
+                            replace_nth(e, "div", i, lambda x, to=to: x[:3] + (to,) + x[4:])))
+        for tag, other in (("larger", "smaller"), ("smaller", "larger")):
+            sites = [n for n in walk(e) if n[0] == tag]
+            for i, _ in enumerate(sites):
+                nth = f" {i + 1}번째" if len(sites) > 1 else ""
+                got.append((f"{tag} of{nth} → {other} of",
+                            replace_nth(e, tag, i, lambda x, other=other: (other,) + x[1:])))
+        return got
+
+    def amounts(e, step):
+        return [(f"양 → 양 {op} {step}", ("bin", op, e, ("num", step))) for op in ("+", "-")]
+    for ri, r in enumerate(feat.rows):
+        for ui, u in enumerate(r.get("does", [])):
+            target = f"{table} #{r['id']} 의 does {u['var']}.{u['field']}"
+            edits = shapes(u["amount"])
+            if u["op"] in ("+", "-"):
+                ty = vocab.types.get(vocab.field_types.get((vocab.subject, u["field"])))
+                edits += amounts(u["amount"], store_step(ty))
+            for change, new in edits:
+                f2 = copy.deepcopy(feat)
+                f2.rows[ri]["does"][ui]["amount"] = new
+                out.append((target, change, vocab, f2, "amount" if change.startswith("양") else "value-shape"))
+        for si, snd in enumerate(r.get("sends", [])):
+            for ai, a in enumerate(snd["args"]):
+                for change, new in shapes(a["expr"]):
+                    f2 = copy.deepcopy(feat)
+                    f2.rows[ri]["sends"][si]["args"][ai]["expr"] = new
+                    name = a.get("name") or str(ai + 1)
+                    out.append((f"{table} #{r['id']} 의 emits {snd['event']} 의 {name}", change, vocab, f2,
+                                "value-shape"))
+    for evn, d in vocab.events.items():
+        eff = d.get("effect")
+        if not eff or evn not in sent:
+            continue
+        ty = vocab.types.get(vocab.field_types.get((eff.get("kind"), eff.get("field"))))
+        for change, new in shapes(eff["amount"]) + amounts(eff["amount"], store_step(ty)):
+            v2 = copy.deepcopy(vocab)
+            v2.path = vocab.path
+            v2.events[evn]["effect"]["amount"] = new
+            out.append((f"사건 {evn} 의 효과", change, v2, feat, "amount" if change.startswith("양") else "value-shape"))
+    return out
+
+
 def mutants_with_operator(vocab, feat):
     """변이의 목록 [(대상, 바꾼 것, 어휘, 기능, 연산자, 바꾼 문장)]. 바꾼 문장은 C-05 의 연산자만 적고 나머지는 None 이다."""
     out = []
@@ -355,6 +417,7 @@ def mutants_with_operator(vocab, feat):
             for sp, e in zip(spots, new):
                 put_spot(f2.rows[ri], sp, e)
             out.append((f"{table} #{r['id']} 의 {target}", change, vocab, f2, "as"))
+    out += value_mutants(vocab, feat, table, sent)
     # C-20 비교(발견 6): 다음 상태, 조건, 칸 종류
     for ri, r in enumerate(feat.rows):
         if r["kind"] != "transition":
@@ -439,8 +502,9 @@ def both_inputs(m1, m2, evn):
     return [c + e for c in xs for e in extra]
 
 
-def distinguish(m1, m2, collect_all=False, max_states=MAX_STATES):
-    """두 모델의 동작이 갈리는 가장 짧은 시나리오를 찾는다."""
+def distinguish(m1, m2, collect_all=False, max_states=MAX_STATES, cuts=None):
+    """두 모델의 동작이 갈리는 가장 짧은 시나리오를 찾는다. cuts 를 주면 범위의 끝에서 끊은 걸음의 수를
+    cuts[0] 에 더한다(1단계의 사, PR #169의 남은 질문 (5)의 11)."""
     start = (m1.initial(), m2.initial())
     parent, q, found = {start: None}, deque([start]), {}
 
@@ -473,6 +537,8 @@ def distinguish(m1, m2, collect_all=False, max_states=MAX_STATES):
                     continue
                 nxt = (r1.st, r2.st)
                 if m1.beyond(r1.st) or m2.beyond(r2.st):
+                    if cuts is not None:
+                        cuts[0] += 1
                     continue        # 범위의 끝: explore 처럼 bound 를 넘는 상태로는 나아가지 않는다(결정 138)
                 if nxt not in parent:
                     if len(parent) >= max_states:   # 끝내지 못한 비교로 "차이 없음"이라 할 수 없다
@@ -547,6 +613,7 @@ def run_questions(args, progress=None):
         if progress is not None:
             progress({"command": "questions", "done": n, "total": len(ms), "target": target, "change": change})
 
+    cuts = [0]      # 변이와 견주다가 범위의 끝에서 끊은 걸음의 수(1단계의 사)
     try:
         for n, (target, change, v2, f2, op, own) in enumerate(ms, 1):
             m2 = Model(v2, f2, world, extra_tracked=tracked, memo=memo)
@@ -554,7 +621,7 @@ def run_questions(args, progress=None):
             if probs:
                 # timer-exit 의 who 는 기한들을 쉼표로 이은 글이다
                 who = sorted({w for p in probs for w in p["who"].split(", ")})
-                stated = [w for w in who if not w.startswith("lifecycle")]   # 불변식과 기한을 먼저 보인다
+                stated = [w for w in who if not w.startswith(("lifecycle", "reactions"))]   # 불변식과 기한을 먼저 보인다
                 for w in who:
                     if w in kills and w != own:   # 바꾼 문장 스스로의 기각은 세지 않는다(C-05)
                         kills[w] += 1
@@ -566,7 +633,7 @@ def run_questions(args, progress=None):
                 continue
             # 예시는 변이의 것으로 돌린다. 바꾼 것이 expect 이면 그 예시가 바뀐 채로 돈다(C-05). 그 밖의 변이는 예시가 같다
             killers = [ex["id"] for ex in f2.examples if not run_example(m2, ex)]
-            hit = distinguish(base, m2, max_states=args.max_states)
+            hit = distinguish(base, m2, max_states=args.max_states, cuts=cuts)
             if killers:
                 answered.append({"target": target, "change": change, "operator": op, "examples": killers})
             elif hit:
@@ -577,6 +644,10 @@ def run_questions(args, progress=None):
     except GoetheError as e:
         return failed(res, e)
     res["excluded"], res["indistinguishable"], res["answered"], res["open"] = auto, same, answered, []
+    res["scope_edges"] = cuts[0]
+    if cuts[0]:
+        add(res, diag("scope-edge-compare", {"file": rel(world.path), "role": "world"}, count=cuts[0],
+                      what=part("scope-edge-compare", "questions")))
     fpath = rel(feat.path)
     line = {s["id"]: s.get("line") for s in feat.invariants + feat.within}
     section = {s["id"]: sec for sec, ss in (("always", feat.invariants), ("within", feat.within)) for s in ss}
@@ -636,6 +707,8 @@ def print_questions(res):
         print(f"\n이 범위에서 원본과 구별되지 않는 변이 {len(res['indistinguishable'])}개  (묻지 않습니다)")
         for x in res["indistinguishable"]:
             print(f"  - {x['target']}: {x['change']}")
+    for d in [d for d in res["diagnostics"] if d["code"] == "scope-edge-compare"]:
+        print(f"\n  {d['label']}  {d['message']}")
     print(f"\n이미 답한 변이 {len(answered)}개  (examples 가 배제합니다)")
     for x in answered:
         print(f"  - {x['target']}: {x['change']}  ⇒  {', '.join(x['examples'])}")

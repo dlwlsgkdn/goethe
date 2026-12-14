@@ -1,0 +1,4 @@
+-- C-37 사의 시험 자료: 이 폴더의 두 기능이 함께 쓰는 범위(PR #180 남은 질문 21, 29)
+world tally
+  counter c1: value 0
+  box b1: size 3

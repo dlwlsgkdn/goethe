@@ -16,4 +16,4 @@ entity Order
   state  : one of Draft, Placed
 
 event Place(order)
-event Placed(order)
+event OrderPlaced(order)

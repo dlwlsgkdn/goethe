@@ -1,10 +1,12 @@
-vocabulary BadEffect
+vocabulary BadEffect  grammar: 2
 
 entity Box
   state : one of Idle
 
-event Pong(box)
-  effect: box state increases by 1
+event Ping(box)
 
-event Pang(box, line)
-  effect: line quantity increases by 1
+event Pong(box)
+  effect: box.state increases by 1
+
+event Pang(box)
+  effect: line.quantity increases by 1

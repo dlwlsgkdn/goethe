@@ -1,5 +1,5 @@
 {
-  "format": 3,
+  "format": 4,
   "command": "check",
   "exit": 2,
   "summary": {
@@ -80,17 +80,5 @@
       "ask_human": "always"
     }
   ],
-  "warnings": [],
-  "feature": "PlaceOrder",
-  "vocabulary": "Commerce",
-  "world": {
-    "name": "small",
-    "orders": 3,
-    "stocks": 2
-  },
-  "closure": {
-    "states": 4,
-    "received": 5,
-    "problems": []
-  }
+  "warnings": []
 }

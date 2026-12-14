@@ -32,16 +32,16 @@
 <p>2가 나오면 먼저 꼴을 고칩니다. 1이 나오면 진술의 뜻을 봅니다. 3은 검사기가 아직 다루지 못한 입력이라는 뜻입니다. 사람용 출력에서는 같은 입력이 Python의 Traceback으로 끝나고 종료 코드가 1이라, 실패와 구별되지 않습니다(부록 다). 마지막으로 고친 곳을 되돌려 원인이 되는 줄을 좁히고, 검사기를 통과시키려고 진술의 뜻을 바꾸지 않습니다(<code lang="en" translate="no">goethe-lang/docs/guide-ai.md</code> 8절).</p>
 <h2 id="s2"><span class="no">2.</span> 오류 줄의 두 꼴</h2>
 <p>읽지 못한 오류(종료 코드 2)는 한 줄에 <code translate="no">오류: &lt;파일&gt;:&lt;줄&gt;: &lt;메시지&gt;</code> 꼴입니다. 검사기는 오류 하나에서 멈추지 않고 세 파일의 해석 오류를 모두 모아 한 번에 냅니다. 줄 번호는 원본 파일의 줄입니다.</p>
-<div class="scroll"><pre class="code" lang="en" translate="no"><code>  | 2  | Draft     | Submit                        | not fits(basket) | Draft     |
-    Refused |
+<div class="scroll"><pre class="code" lang="en" translate="no"><code>  | 2  | Draft     | Submit                        | not fits(basket: basket)       | Draft     |
+    nothing | Refused() |
 </code></pre></div>
-<p class="verdict">검사: 읽지 못합니다(종료 코드 2). <code translate="no">share_basket.goethe:21: lifecycle #2: 칸 수가 맞지 않습니다 (5)</code> <code translate="no">share_basket.goethe:22: lifecycle 안의 알 수 없는 줄: Refused |</code></p>
+<p class="verdict">검사: 읽지 못합니다(종료 코드 2). <code translate="no">share_basket.goethe:21: lifecycle #2: 칸 수가 맞지 않습니다 (5)</code> <code translate="no">share_basket.goethe:22: lifecycle 안의 알 수 없는 줄: nothing | Refused() |</code></p>
 <p>표의 행을 두 줄로 나눈 실수입니다. 행은 한 줄에 하나입니다(5장 5절). 오류가 둘 나왔는데, 둘째는 첫째의 결과입니다. 오류가 여럿이면 위의 것부터 고칩니다.</p>
 <p>검사의 실패(종료 코드 1)는 <code lang="en" translate="no">check</code>의 네 부분 가운데 하나에 <code translate="no">오류</code>로 나옵니다. 탐색이 찾은 실패에는 대괄호 안에 그 실패를 낸 자리(<code lang="en" translate="no">[I2]</code>, <code lang="en" translate="no">[lifecycle #12]</code>, <code lang="en" translate="no">[L1]</code>)가 붙고, 다음 줄에 그곳에 이르는 가장 짧은 사건열이 <code translate="no">시나리오:</code>로 붙습니다. 그 사건열을 따라가 보면 무엇이 틀렸는지 대개 보입니다(7장 3절).</p>
 <p><code translate="no">주의</code>는 검사기가 읽기는 했지만 쓴 사람의 뜻과 다르게 읽었을 수 있다는 알림입니다. 종료 코드를 바꾸지 않습니다. <code translate="no">참고</code>는 검사가 닿지 않은 곳(다른 기능에 넘긴 칸 따위)을 알립니다.</p>
 <h2 id="s3"><span class="no">3.</span> --json</h2>
 <p>명령에 <code lang="en" translate="no">--json</code>을 붙이면 같은 결과를 JSON으로 찍습니다. 진단마다 코드, 자리, 사건열, 허용되는 수리와 금지되는 수리, 사람에게 물어야 하는지가 나옵니다. AI가 수리를 반복할 때 읽는 꼴이고, 표로 정리한 것이 <code lang="en" translate="no">goethe-lang/docs/guide-ai.md</code> 8절의 진단 표입니다. 행 7을 지워 빈칸을 만들어 봅니다.</p>
-<div class="scroll"><pre class="code" lang="en" translate="no"><code>  | 6  | Ready     | Cancel, PickupExpired         | always           | Cancelled | ItemFreed per line                     |
+<div class="scroll"><pre class="code" lang="en" translate="no"><code>  | 6  | Ready     | Cancel, PickupExpired         | all_lines_held(basket: basket) | Cancelled | nothing | for every line in basket.lines: ItemFreed(line: line)                                                        |
 </code></pre></div>
 <p class="verdict">검사: 실패합니다(종료 코드 1). <code translate="no">빈칸: 상태 Ready 에서 사건 Submit 에 대한 행이 없습니다</code></p>
 <p>위 상자는 행 6과 7을 행 6만으로 바꾼 것입니다.</p>
@@ -61,29 +61,29 @@
 <p>빈칸을 채울 행을 더하되, 그 칸의 동작을 요청에서 알 수 없으면 사람에게 물으라는 뜻입니다. 모르는 칸을 <code lang="en" translate="no">ignored</code>나 <code lang="en" translate="no">impossible</code>로 채우는 것은 금지된 수리입니다.</p>
 <h2 id="s4"><span class="no">4.</span> 다른 언어에서 온 버릇</h2>
 <p>다른 언어의 기호와 낱말은 Goethe에 없습니다.</p>
-<div class="scroll"><pre class="code" lang="en" translate="no"><code>  I4  for every basket in baskets: count of PickupNotice(basket) &lt;= 1
+<div class="scroll"><pre class="code" lang="en" translate="no"><code>  I4  for every basket in baskets: (count of PickupNotice(basket)) &lt;= 1
 </code></pre></div>
-<p class="verdict">검사: 읽지 못합니다(종료 코드 2). <code translate="no">식을 해석하지 못했습니다 (해석되지 않은 부분이 남음)</code></p>
+<p class="verdict">검사: 읽지 못합니다(종료 코드 2). <code translate="no">식의 종류가 맞지 않습니다: 'for every basket in baskets: (count of PickupNotice(basket)) &lt;= 1' 의 토큰 14 앞 은(는) 조건이 아닙니다</code></p>
 <p>비교는 <code lang="en" translate="no">at most</code>처럼 낱말로 씁니다(6장 3절). <code lang="en" translate="no">==</code>도, <code lang="en" translate="no">&gt;=</code>도 없습니다.</p>
-<div class="scroll"><pre class="code" lang="en" translate="no"><code>  I4  for every basket in baskets: count of PickupNotice(basket) == 1
+<div class="scroll"><pre class="code" lang="en" translate="no"><code>  I4  for every basket in baskets: (count of PickupNotice(basket)) == 1
 </code></pre></div>
-<p class="verdict">검사: 읽지 못합니다(종료 코드 2). <code translate="no">식을 해석하지 못했습니다 (해석되지 않은 부분이 남음)</code></p>
+<p class="verdict">검사: 읽지 못합니다(종료 코드 2). <code translate="no">식의 종류가 맞지 않습니다: 'for every basket in baskets: (count of PickupNotice(basket)) == 1' 의 토큰 14 앞 은(는) 조건이 아닙니다</code></p>
 <p><code lang="en" translate="no">if</code>는 없고 <code lang="en" translate="no">whenever</code>를 씁니다(6장 8절).</p>
-<div class="scroll"><pre class="code" lang="en" translate="no"><code>  I4  for every basket in baskets: if basket.state is one of Ready: count of PickupNotice(basket) equals 1
+<div class="scroll"><pre class="code" lang="en" translate="no"><code>  I4  for every basket in baskets: if basket.state is one of Ready: (count of PickupNotice(basket)) equals 1
 </code></pre></div>
 <p class="verdict">검사: 읽지 못합니다(종료 코드 2). <code translate="no">식을 해석하지 못했습니다 (해석되지 않은 부분이 남음)</code></p>
 <p><code lang="en" translate="no">True</code>와 <code lang="en" translate="no">False</code>도 없습니다. 이름으로 읽혀 알 수 없는 이름이 됩니다. 참거짓은 조건 그 자체로 씁니다.</p>
-<div class="scroll"><pre class="code" lang="en" translate="no"><code>  I4  for every basket in baskets: count of PickupNotice(basket) at most 1 and basket.state equals True
+<div class="scroll"><pre class="code" lang="en" translate="no"><code>  I4  for every basket in baskets: ((count of PickupNotice(basket)) at most 1) and (basket.state equals True)
 </code></pre></div>
 <p class="verdict">검사: 읽지 못합니다(종료 코드 2). <code translate="no">알 수 없는 이름: True</code></p>
 <p><code lang="en" translate="no">whenever</code>를 생애 주기 표의 <code lang="en" translate="no">when</code> 칸에 쓰면 오류입니다(5장 8절).</p>
-<div class="scroll"><pre class="code" lang="en" translate="no"><code>  | 2  | Draft     | Submit                        | whenever 1 equals 1: not fits(basket) | Draft     | Refused                                |
+<div class="scroll"><pre class="code" lang="en" translate="no"><code>  | 2  | Draft     | Submit                        | whenever 1 equals 1: not fits(basket: basket) | Draft     | nothing | Refused()                                                                                                    |
 </code></pre></div>
 <p class="verdict">검사: 읽지 못합니다(종료 코드 2). <code translate="no">whenever 은(는) lifecycle #2 의 when 칸 에 쓸 수 없습니다.</code></p>
 <h2 id="s5"><span class="no">5.</span> 들여쓰기</h2>
 <p>절의 머리는 줄의 맨 앞에서 시작합니다. 들여 쓰면 앞 절의 내용으로 읽힙니다. <code lang="en" translate="no">always</code>를 들여 쓰면 그 줄이 생애 주기 표 안의 줄이 됩니다.</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>  always
-  I1  for every shelf in shelfs: shelf.set_aside + shelf.given at most shelf.on_hand
+  I1  for every shelf in shelfs: (shelf.set_aside + shelf.given) at most shelf.on_hand
 </code></pre></div>
 <p class="verdict">검사: 읽지 못합니다(종료 코드 2). <code translate="no">lifecycle 안의 알 수 없는 줄: always</code></p>
 <h2 id="s6"><span class="no">6.</span> 실수 모음</h2>
@@ -104,7 +104,7 @@
 <p>이 안내서의 진술을 다 따라왔다면, 저장소의 주문 접수 예시를 읽어 보십시오. <code lang="en" translate="no">goethe-lang/prototype/commerce.goethe</code>(어휘), <code lang="en" translate="no">small.world</code>(범위), <code lang="en" translate="no">place_order.goethe</code>(기능), <code lang="en" translate="no">order_service.py</code>(구현)입니다. 나눔 창고와 뼈대가 같고, 결제사라는 바깥과 주고받는 사건, 결제된 주문의 취소를 환불 기능에 넘기는 칸(<code lang="en" translate="no">handled by RefundOrder</code>), 다른 기능의 문장에 기대는 불변식(<code lang="en" translate="no">given Inventory.I2</code>)이 더 있습니다. 도서 대출(<code lang="en" translate="no">lend_book.goethe</code>)과 환불(<code lang="en" translate="no">refund_order.goethe</code>)도 같은 폴더에 있습니다. 다른 사람이 쓴 진술을 검토하는 순서는 <code lang="en" translate="no">goethe-lang/docs/guide-human.md</code>가 다룹니다.</p>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="13-changes.html"><span class="dir">앞 쪽</span> 13장. 진술을 고칠 때</a><a class="next" rel="next" href="appendix-a-grammar.html"><span class="dir">다음 쪽</span> 부록 가. 문법 요약</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/14-mistakes.md</code> 1–160행 (파일의 sha256 <code lang="en" translate="no">35d3bfa7bd84</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/14-mistakes.md</code> 1–160행 (파일의 sha256 <code lang="en" translate="no">50fd4b3ca54d</code>)</p>
 </footer>
 </article>
 </main>

@@ -77,17 +77,18 @@ class AuditTest(unittest.TestCase):
         self.variant("noreq.goethe", lambda s: re.sub(r"\n\s*requires [^\n]*", "", s))
         code, out, res = self.audit("noreq.goethe")
         self.assertEqual(code, 1, out)
-        self.assertIn("결과: 실패. 요구 증거 미달 9건.", out)
+        # 문장 14개(C-37 사에서 목록 필드의 제약을 옮긴 I6~I10 을 더해 9개에서 늘었다)
+        self.assertIn("결과: 실패. 요구 증거 미달 14건.", out)
         codes = [d["code"] for d in res["diagnostics"]]
-        self.assertEqual(codes.count("requires-empty"), 9)
+        self.assertEqual(codes.count("requires-empty"), 14)
         self.assertNotIn("evidence-unmet", codes)
         for r in res["rows"]:
             self.assertEqual((r["ok"], r["status"]), (False, "unmet"), r["statement"])
 
     def test_one_statement_without_requires_fails_alone(self):
         self.variant("i3.goethe", lambda s: s.replace(
-            "count of PaymentRequested(order) at most 1\n      requires checked\n",
-            "count of PaymentRequested(order) at most 1\n"))
+            "(count of PaymentRequested(order)) at most 1\n      requires checked\n",
+            "(count of PaymentRequested(order)) at most 1\n"))
         code, out, res = self.audit("i3.goethe")
         self.assertEqual(code, 1, out)
         self.assertIn("결과: 실패. 요구 증거 미달 1건.", out)
@@ -118,7 +119,7 @@ class AuditTest(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertIn("\n  A2        assumed             신뢰  [증거 없음]\n", out)
         self.assertNotIn("충족  [assumed]", out)
-        self.assertIn("결과: 통과. 문장 9개 가운데 8개가 요구한 증거를 갖췄고, 1개(A2)는 증거 없이 신뢰합니다.", out)
+        self.assertIn("결과: 통과. 문장 14개 가운데 13개가 요구한 증거를 갖췄고, 1개(A2)는 증거 없이 신뢰합니다.", out)
         a2 = self.rows(res)["A2"]
         self.assertEqual((a2["ok"], a2["status"], a2["evidence"], a2["trusted"]), (True, "trusted", [], ["assumed"]))
         self.assertEqual(res["taken_on_trust"], ["A2"])
@@ -128,8 +129,8 @@ class AuditTest(unittest.TestCase):
     def test_assumed_is_only_for_opaque_assumptions(self):
         """guide-ai.md 4절: assumed 는 opaque 가정에만 요구할 수 있다. 다른 문장에서는 증거 없이 통과시키지 않는다."""
         self.variant("mixed.goethe", lambda s: s.replace(
-            "count of PaymentRequested(order) at most 1\n      requires checked\n",
-            "count of PaymentRequested(order) at most 1\n      requires checked, assumed\n"))
+            "(count of PaymentRequested(order)) at most 1\n      requires checked\n",
+            "(count of PaymentRequested(order)) at most 1\n      requires checked, assumed\n"))
         code, out, res = self.audit("mixed.goethe")
         self.assertEqual(code, 1, out)
         self.assertRegex(out, r"\n  I3        assumed, checked\s+미달  \[checked up to small; tested \d+ cases")
@@ -143,11 +144,11 @@ class AuditTest(unittest.TestCase):
         self.variant("all_assumed.goethe", lambda s: re.sub(r"requires [a-z, ]+\n", "requires assumed\n", s))
         code, out = self.goethe("audit all_assumed.goethe")
         self.assertEqual(code, 1, out)
-        self.assertIn("결과: 실패. 요구 증거 미달 8건.", out)
+        self.assertIn("결과: 실패. 요구 증거 미달 13건.", out)      # A2 를 뺀 문장 13개(C-37 사 전에는 8개)
         self.assertIn("\n  A2        assumed             신뢰  [증거 없음]\n", out)
         res = json.loads(self.goethe("audit all_assumed.goethe --json")[1])
         codes = [d["code"] for d in res["diagnostics"]]
-        self.assertEqual(codes.count("assumed-not-allowed"), 8)
+        self.assertEqual(codes.count("assumed-not-allowed"), 13)
 
     def test_fixed_form_assumption_cannot_be_assumed(self):
         self.variant("a1.goethe", lambda s: s.replace("      requires monitored\n", "      requires assumed\n", 1))
@@ -238,7 +239,7 @@ class ApprovalTest(Workspace):
         """발견 2: 승인한 뒤에 진술을 바꾸고 승인 줄을 그대로 두면 감사가 실패해야 한다."""
         h = self.approval_hash()
         self.variant("place_order.goethe", lambda s: s.replace(
-            "count of PaymentRequested(order) at most 1\n", "count of PaymentRequested(order) at most 2\n"))
+            "(count of PaymentRequested(order)) at most 1\n", "(count of PaymentRequested(order)) at most 2\n"))
         self.write("place_order.approval", RECORD.format(h=h))
         code, out, res = self.audit()
         self.assertEqual(code, 1, out)
@@ -304,6 +305,7 @@ class LedgerTest(Workspace):
         items = {"lifecycle": {"checked": ck, "tested": te}, "A1": {"monitored": mo}, "I1": {"checked": ck},
                  "I2": {"checked": ck, "tested": te}, "I3": {"checked": ck}, "I4": {"checked": ck},
                  "I5": {"checked": ck, "tested": te}, "L1": {"checked": ck, "monitored": mo}}
+        items.update({f"I{n}": {"checked": ck} for n in range(6, 11)})     # C-37 사에서 더한 I6~I10
         entry = {"spec_hash": h, "items": items}
         entry.update(records or {})
         self.write_ledger({"PlaceOrder": entry})
@@ -314,7 +316,7 @@ class LedgerTest(Workspace):
         self.assertEqual(code, 1, out)
         for c in ("checked-void", "monitored-void", "tested-void"):
             self.assertIn(c, self.codes(res))
-        self.assertIn("결과: 실패. 요구 증거 미달 8건.", out)
+        self.assertIn("결과: 실패. 요구 증거 미달 13건.", out)
 
     def test_hand_written_ledger_with_records_fails(self):
         """명령이 남기는 기록까지 꾸며도, 다시 돌린 결과와 다르면 무효다(꾸민 tested_impl 한 줄)."""
@@ -404,7 +406,8 @@ class LedgerTest(Workspace):
             self.goethe(line.format(f="place_order.goethe"))
         with open(os.path.join(self.dir, "log_ok.jsonl"), encoding="utf-8") as fh:
             text = fh.read()
-        self.write("log_extra.jsonl", text + '{"t": 60, "dir": "out", "event": "OrderConfirmed", "order": "o1"}\n')
+        self.write("log_extra.jsonl", text + '{"v": 2, "seq": 13, "t": 60, "dir": "out", "event": "OrderConfirmed", '
+                                              '"args": {"order": "o1"}}\n')
         code, out = self.goethe("monitor place_order.goethe log_extra.jsonl")
         self.assertEqual(code, 1, out)
         code, out, res = self.audit_only()

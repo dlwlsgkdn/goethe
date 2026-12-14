@@ -17,4 +17,4 @@ event Refund(machine)
 event Returned(machine, coin: Coin)
 event Paid(machine, amount: Won)
 event Bonus(machine)
-  effect: machine credit increases by 50
+  effect: machine.credit increases by 50

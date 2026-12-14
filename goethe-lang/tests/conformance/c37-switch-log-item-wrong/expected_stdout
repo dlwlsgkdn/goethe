@@ -1,0 +1,6 @@
+로그 pick_item_wrong.jsonl: 수신 사건 1개, 송신 사건 3개를 기능 Pick 와(과) 대조
+
+  발견  t=0s: 진술에 없는 출력 Reserved(o1, A, 1)
+  발견  t=0s Place(o1): 진술이 요구한 출력이 없습니다: Reserved(o1, A, 2)
+
+결과: 위반이 관측되었습니다.

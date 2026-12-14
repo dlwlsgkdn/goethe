@@ -1,4 +1,4 @@
-feature BookSeats                              uses Seats
+feature BookSeats                              uses Seats  grammar: 2
 unapproved
 
 assumes
@@ -11,15 +11,15 @@ observes
   timer T1 : HoldTimeout: only after SeatsHeld, at most 1 in total; if broken: drop, emit Alert
 
 lifecycle Booking.state                   resting: Requested, Confirmed, Released
-  | #  | in        | on                   | when                     | next      | emits               |
-  | 1  | Requested | Request              | seats_fit(booking)       | Held      | SeatsHeld per line  |
-  | 2  | Requested | Request              | not seats_fit(booking)   | Requested | SoldOut             |
-  | 3  | Requested | Cancel               | always                   | Released  | nothing             |
-  | 4  | Requested | Confirm              | ignored |
-  | 5  | Requested | HoldTimeout          | impossible since T1, I3 |
-  | 6  | Held      | Confirm              | always                   | Confirmed | nothing             |
-  | 7  | Held      | Cancel, HoldTimeout  | always                   | Released  | SeatsFreed per line |
-  | 8  | Held      | Request              | ignored |
+  | #  | in        | on                                    | when                            | next      | does    | emits                                                               |
+  | 1  | Requested | Request                               | seats_fit(booking: booking)     | Held      | nothing | for every seatline in booking.seats: SeatsHeld(seatline: seatline)  |
+  | 2  | Requested | Request                               | not seats_fit(booking: booking) | Requested | nothing | SoldOut()                                                           |
+  | 3  | Requested | Cancel                                | any                             | Released  | nothing | nothing                                                             |
+  | 4  | Requested | Confirm                               | ignored |
+  | 5  | Requested | HoldTimeout                           | impossible since T1, I3 |
+  | 6  | Held      | Confirm                               | any                             | Confirmed | nothing | nothing                                                             |
+  | 7  | Held      | Cancel, HoldTimeout                   | seats_held(booking: booking)    | Released  | nothing | for every seatline in booking.seats: SeatsFreed(seatline: seatline) |
+  | 8  | Held      | Request                               | ignored |
   | 9  | Confirmed | Request, Confirm, Cancel, HoldTimeout | ignored |
   | 10 | Released  | Request, Confirm, Cancel, HoldTimeout | ignored |
   requires checked
@@ -28,10 +28,15 @@ always
   I1  for every show in shows: show.held at most show.capacity
       requires checked
   I2  for every show in shows: show.held equals
-      sum of line.count for line in seats of bookings in Held, Confirmed
-      where line.show equals show.id
+      (sum of line.count for line in seats of bookings in Held, Confirmed
+      where line.show equals show.id)
       requires checked
-  I3  for every booking in bookings in Requested: count of SeatsHeld(booking) equals 0
+  I3  for every booking in bookings in Requested: (count of SeatsHeld(booking)) equals 0
+      requires checked
+  I4  for every booking in bookings: (sum of 1 for line in booking.seats) at least 1
+      requires checked
+  I5  for every booking in bookings: for every line in booking.seats:
+      (sum of 1 for other in booking.seats where other.show equals line.show) at most 1
       requires checked
 
 within
@@ -49,4 +54,4 @@ outside
 
 examples
   E1  trace: Request(b1), Request(b3)
-      expect: b3.state equals Requested and count of SoldOut(b3) equals 1
+      expect: (b3.state equals Requested) and ((count of SoldOut(b3)) equals 1)

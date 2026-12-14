@@ -7,12 +7,12 @@
 기능 파일의 첫 줄은 기능의 이름과 그 기능이 쓰는 어휘입니다.
 
 ```
-feature ShareBasket                              uses Pantry
+feature ShareBasket                              uses Pantry  grammar: 2
 ```
 
 검사: 통과합니다(종료 코드 0).
 
-검사기는 이 줄의 `uses Pantry`를 보고 같은 폴더에서 첫 줄이 `vocabulary Pantry`인 파일을 찾습니다. 그래서 이 줄은 파일의 맨 첫 줄이어야 합니다. 앞에 빈 줄이나 주석이 있어도, `uses`가 빠져도 읽지 못합니다.
+끝의 `grammar: 2`는 꼴의 표지입니다(1장). 검사기는 이 줄의 `uses Pantry`를 보고 같은 폴더에서 첫 줄이 `vocabulary Pantry`인 파일을 찾습니다. 그래서 이 줄은 파일의 맨 첫 줄이어야 합니다. 앞에 빈 줄이나 주석이 있어도, `uses`가 빠져도 읽지 못합니다.
 
 ```
 feature ShareBasket
@@ -99,7 +99,7 @@ outside
 
 검사: 읽지 못합니다(종료 코드 2). `문장 번호 없이 시작한 줄: o1  how people hear of PickupNotice (text message, phone call, a note at the desk):`
 
-같은 번호를 두 문장에 쓰면 검사기는 읽기는 하지만 `주의`를 냅니다.
+같은 번호를 두 문장에 쓰면 검사기가 읽지 못합니다.
 
 ```
 outside
@@ -108,7 +108,7 @@ outside
   O1  storage layout of baskets: free
 ```
 
-검사: 통과합니다(종료 코드 0). `문장 번호 O1 이(가) 여러 문장에 쓰였습니다`
+검사: 읽지 못합니다(종료 코드 2). `문장 번호 O1 이(가) 여러 문장에 쓰였습니다. 문장 번호는 기능 안에서 한 번만 씁니다`
 
 번호의 글자는 절을 따릅니다. 가정은 `A`, 타이머는 `T`, 불변식은 `I`, 기한은 `L`, 위임은 `D`, 관할 밖은 `O`, 예시는 `E`입니다(`goethe-lang/docs/guide-ai.md` 4절). 검사기는 문장 번호가 대문자 하나와 숫자이기만 하면 받고, 타이머의 번호는 낱말이면 무엇이든 받으므로(부록 라), 글자는 직접 맞춰 주십시오.
 
@@ -145,7 +145,7 @@ outside
 1장의 기능 파일에 O1을 넣은 것입니다.
 
 ```
-feature ShareBasket                              uses Pantry
+feature ShareBasket                              uses Pantry  grammar: 2
 unapproved
 
 assumes
@@ -157,8 +157,8 @@ observes
   state    : Basket.state
 
 lifecycle Basket.state                    resting: Draft, Ready
-  | # | in    | on     | when   | next  | emits        |
-  | 1 | Draft | Submit | always | Ready | PickupNotice |
+  | # | in    | on     | when | next  | does    | emits          |
+  | 1 | Draft | Submit | any  | Ready | nothing | PickupNotice() |
   | 2 | Ready | Submit | ignored |
   requires checked
 

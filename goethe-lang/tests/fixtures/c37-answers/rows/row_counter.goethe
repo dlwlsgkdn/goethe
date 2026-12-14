@@ -1,0 +1,18 @@
+vocabulary RowCounter                         owner: human  grammar: 2
+
+-- C-37 사의 시험 자료: 표의 in 칸(PR #180 남은 질문 31, 결정 224), 행 번호(남은 질문 35, 결정 225), if broken 의
+-- emit(남은 질문 38, 결정 226). 사건 Alert 는 표의 대상 Counter 가 아니라 Alarm 을 가리킨다
+type Number is integer, between 0 and 9 inclusive
+
+entity Alarm
+  level : Number
+
+entity Counter
+  state : one of Active
+  value : Number (changes)
+
+event Increment(counter)
+event Decrement(counter)
+event Incremented(counter)
+event IncrementRefused(counter)
+event Alert(alarm)

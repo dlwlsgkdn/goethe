@@ -1,5 +1,5 @@
 {
-  "format": 3,
+  "format": 4,
   "command": "check",
   "exit": 0,
   "summary": {
@@ -345,7 +345,7 @@
           "r2"
         ]
       ],
-      "expect": "r2.state equals Requested and count of RequestDeclined(r2) equals 1",
+      "expect": "(r2.state equals Requested) and ((count of RequestDeclined(r2)) equals 1)",
       "diagnostic": null
     },
     {

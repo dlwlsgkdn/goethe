@@ -1,5 +1,5 @@
 {
-  "format": 3,
+  "format": 4,
   "command": "check",
   "exit": 1,
   "summary": {
@@ -19,7 +19,7 @@
       "location": {
         "file": "w/wallet.goethe",
         "role": "vocabulary",
-        "line": 40,
+        "line": 42,
         "section": null,
         "row": null,
         "statement": null
@@ -54,7 +54,7 @@
       "location": {
         "file": "w/wallet.goethe",
         "role": "vocabulary",
-        "line": 44,
+        "line": 46,
         "section": null,
         "row": null,
         "statement": null
@@ -89,7 +89,7 @@
       "location": {
         "file": "w/wallet.goethe",
         "role": "vocabulary",
-        "line": 48,
+        "line": 50,
         "section": null,
         "row": null,
         "statement": null
@@ -159,7 +159,7 @@
       "location": {
         "file": "w/wallet.goethe",
         "role": "vocabulary",
-        "line": 34,
+        "line": 36,
         "section": null,
         "row": null,
         "statement": null
@@ -194,7 +194,7 @@
       "location": {
         "file": "w/wallet.goethe",
         "role": "vocabulary",
-        "line": 44,
+        "line": 46,
         "section": null,
         "row": null,
         "statement": null
@@ -227,7 +227,7 @@
       "location": {
         "file": "w/wallet.goethe",
         "role": "vocabulary",
-        "line": 34,
+        "line": 36,
         "section": null,
         "row": null,
         "statement": null
@@ -277,7 +277,7 @@
       "location": {
         "file": "w/wallet.goethe",
         "role": "vocabulary",
-        "line": 48,
+        "line": 50,
         "section": null,
         "row": null,
         "statement": null
@@ -341,7 +341,7 @@
         "location": {
           "file": "w/wallet.goethe",
           "role": "vocabulary",
-          "line": 40,
+          "line": 42,
           "section": null,
           "row": null,
           "statement": null
@@ -376,7 +376,7 @@
         "location": {
           "file": "w/wallet.goethe",
           "role": "vocabulary",
-          "line": 44,
+          "line": 46,
           "section": null,
           "row": null,
           "statement": null
@@ -411,7 +411,7 @@
         "location": {
           "file": "w/wallet.goethe",
           "role": "vocabulary",
-          "line": 48,
+          "line": 50,
           "section": null,
           "row": null,
           "statement": null
@@ -481,7 +481,7 @@
         "location": {
           "file": "w/wallet.goethe",
           "role": "vocabulary",
-          "line": 34,
+          "line": 36,
           "section": null,
           "row": null,
           "statement": null
@@ -525,7 +525,7 @@
         "location": {
           "file": "w/wallet.goethe",
           "role": "vocabulary",
-          "line": 44,
+          "line": 46,
           "section": null,
           "row": null,
           "statement": null
@@ -558,7 +558,7 @@
         "location": {
           "file": "w/wallet.goethe",
           "role": "vocabulary",
-          "line": 34,
+          "line": 36,
           "section": null,
           "row": null,
           "statement": null
@@ -608,7 +608,7 @@
         "location": {
           "file": "w/wallet.goethe",
           "role": "vocabulary",
-          "line": 48,
+          "line": 50,
           "section": null,
           "row": null,
           "statement": null
@@ -664,7 +664,7 @@
       "outcome": {
         "kind": "transition",
         "order": "m1",
-        "text": "m1: Idle → Collecting, emits CreditAdded(m1)  (lifecycle #1)"
+        "text": "m1: Idle → Collecting, credit 0 → 500, emits CreditAdded(m1)  (lifecycle #1)"
       }
     },
     {
@@ -722,7 +722,7 @@
       "outcome": {
         "kind": "transition",
         "order": "m1",
-        "text": "m1: Collecting → Idle, emits CreditCleared(m1)  (lifecycle #3)"
+        "text": "m1: Collecting → Idle, credit 500 → 0, emits CreditCleared(m1)  (lifecycle #3)"
       }
     },
     {

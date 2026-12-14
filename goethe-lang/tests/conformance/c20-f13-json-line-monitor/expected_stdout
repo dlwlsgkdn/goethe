@@ -1,5 +1,5 @@
 {
-  "format": 3,
+  "format": 4,
   "command": "monitor",
   "exit": 2,
   "summary": {
@@ -19,7 +19,7 @@
       "location": {
         "file": "within_bad_field.goethe",
         "role": "feature",
-        "line": 51,
+        "line": 64,
         "section": "within",
         "row": null,
         "statement": "L1"
@@ -54,7 +54,7 @@
       "location": {
         "file": "within_bad_field.goethe",
         "role": "feature",
-        "line": 51,
+        "line": 64,
         "section": "within",
         "row": null,
         "statement": "L1"

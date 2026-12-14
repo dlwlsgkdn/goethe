@@ -1,0 +1,4 @@
+-- C-37 사: 같은 인스턴스를 두 번 적은 범위(3-1)
+world counter
+  counter c1: value 0
+  counter c1: value 1

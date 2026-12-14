@@ -1,11 +1,11 @@
 {
-  "format": 3,
+  "format": 4,
   "command": "questions",
   "exit": 0,
   "summary": {
     "result": "pass",
     "errors": 0,
-    "warnings": 1,
+    "warnings": 5,
     "notes": 8
   },
   "diagnostics": [
@@ -14,20 +14,156 @@
       "severity": "warning",
       "label": "주의",
       "kind": null,
-      "message": "I1: 이 범위의 변이 35개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)",
-      "who": "I1",
+      "message": "I6: 이 범위의 변이 41개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)",
+      "who": "I6",
       "location": {
         "file": "place_order.goethe",
         "role": "feature",
-        "line": 35,
+        "line": 49,
         "section": "always",
         "row": null,
-        "statement": "I1"
+        "statement": "I6"
       },
       "trace": null,
       "params": {
-        "id": "I1",
-        "n": 35
+        "id": "I6",
+        "n": 41
+      },
+      "repairs": {
+        "allowed": [
+          "9절 보고의 \"검사가 닿지 않는 곳\"에 비활성 문장으로 적는다.",
+          "문장이 표를 다시 적은 것이면(6절) 지키는 양이나 한계로 고쳐 쓴다. 지우지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "statement-inactive",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "I7: 이 범위의 변이 41개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)",
+      "who": "I7",
+      "location": {
+        "file": "place_order.goethe",
+        "role": "feature",
+        "line": 51,
+        "section": "always",
+        "row": null,
+        "statement": "I7"
+      },
+      "trace": null,
+      "params": {
+        "id": "I7",
+        "n": 41
+      },
+      "repairs": {
+        "allowed": [
+          "9절 보고의 \"검사가 닿지 않는 곳\"에 비활성 문장으로 적는다.",
+          "문장이 표를 다시 적은 것이면(6절) 지키는 양이나 한계로 고쳐 쓴다. 지우지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "statement-inactive",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "I8: 이 범위의 변이 41개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)",
+      "who": "I8",
+      "location": {
+        "file": "place_order.goethe",
+        "role": "feature",
+        "line": 54,
+        "section": "always",
+        "row": null,
+        "statement": "I8"
+      },
+      "trace": null,
+      "params": {
+        "id": "I8",
+        "n": 41
+      },
+      "repairs": {
+        "allowed": [
+          "9절 보고의 \"검사가 닿지 않는 곳\"에 비활성 문장으로 적는다.",
+          "문장이 표를 다시 적은 것이면(6절) 지키는 양이나 한계로 고쳐 쓴다. 지우지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "statement-inactive",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "I9: 이 범위의 변이 41개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)",
+      "who": "I9",
+      "location": {
+        "file": "place_order.goethe",
+        "role": "feature",
+        "line": 56,
+        "section": "always",
+        "row": null,
+        "statement": "I9"
+      },
+      "trace": null,
+      "params": {
+        "id": "I9",
+        "n": 41
+      },
+      "repairs": {
+        "allowed": [
+          "9절 보고의 \"검사가 닿지 않는 곳\"에 비활성 문장으로 적는다.",
+          "문장이 표를 다시 적은 것이면(6절) 지키는 양이나 한계로 고쳐 쓴다. 지우지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "statement-inactive",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "I10: 이 범위의 변이 41개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)",
+      "who": "I10",
+      "location": {
+        "file": "place_order.goethe",
+        "role": "feature",
+        "line": 59,
+        "section": "always",
+        "row": null,
+        "statement": "I10"
+      },
+      "trace": null,
+      "params": {
+        "id": "I10",
+        "n": 41
       },
       "repairs": {
         "allowed": [
@@ -387,8 +523,16 @@
   "errors": [],
   "warnings": [],
   "feature": "PlaceOrder",
-  "mutants": 35,
+  "mutants": 41,
   "excluded": [
+    {
+      "target": "정의 line_reserved 의 'at least'",
+      "change": "at least → more than",
+      "operator": "flip",
+      "by": [
+        "L1"
+      ]
+    },
     {
       "target": "lifecycle #1 의 emits StockReserved",
       "change": "StockReserved 을(를) 내보내지 않음",
@@ -420,6 +564,42 @@
       "operator": "emit",
       "by": [
         "I5"
+      ]
+    },
+    {
+      "target": "사건 StockReserved 의 효과",
+      "change": "양 → 양 + 1",
+      "operator": "amount",
+      "by": [
+        "I1",
+        "I2",
+        "define available"
+      ]
+    },
+    {
+      "target": "사건 StockReserved 의 효과",
+      "change": "양 → 양 - 1",
+      "operator": "amount",
+      "by": [
+        "I2",
+        "L1"
+      ]
+    },
+    {
+      "target": "사건 StockReleased 의 효과",
+      "change": "양 → 양 + 1",
+      "operator": "amount",
+      "by": [
+        "I2",
+        "L1"
+      ]
+    },
+    {
+      "target": "사건 StockReleased 의 효과",
+      "change": "양 → 양 - 1",
+      "operator": "amount",
+      "by": [
+        "I2"
       ]
     },
     {
@@ -573,6 +753,14 @@
     },
     {
       "target": "lifecycle #1, #2 의 조건",
+      "change": "조건을 뒤집음",
+      "operator": "guard",
+      "by": [
+        "L1"
+      ]
+    },
+    {
+      "target": "lifecycle #6 의 조건",
       "change": "조건을 뒤집음",
       "operator": "guard",
       "by": [
@@ -947,7 +1135,7 @@
       ],
       "order": "o1",
       "lines": "A x 2, B x 1",
-      "current": "o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)",
+      "current": "o1: AwaitingPayment → Cancelled, A.reserved 2 → 0, B.reserved 1 → 0, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)",
       "mutant": "무시  (lifecycle #6)",
       "diagnostic": {
         "code": "open-question",
@@ -1010,7 +1198,7 @@
       ],
       "order": "o1",
       "lines": "A x 2, B x 1",
-      "current": "o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)",
+      "current": "o1: AwaitingPayment → Cancelled, A.reserved 2 → 0, B.reserved 1 → 0, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)",
       "mutant": "무시  (lifecycle #6)",
       "diagnostic": {
         "code": "open-question",
@@ -1128,26 +1316,163 @@
       }
     }
   ],
+  "scope_edges": 0,
   "inactive": [
     {
       "code": "statement-inactive",
       "severity": "warning",
       "label": "주의",
       "kind": null,
-      "message": "I1: 이 범위의 변이 35개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)",
-      "who": "I1",
+      "message": "I6: 이 범위의 변이 41개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)",
+      "who": "I6",
       "location": {
         "file": "place_order.goethe",
         "role": "feature",
-        "line": 35,
+        "line": 49,
         "section": "always",
         "row": null,
-        "statement": "I1"
+        "statement": "I6"
       },
       "trace": null,
       "params": {
-        "id": "I1",
-        "n": 35
+        "id": "I6",
+        "n": 41
+      },
+      "repairs": {
+        "allowed": [
+          "9절 보고의 \"검사가 닿지 않는 곳\"에 비활성 문장으로 적는다.",
+          "문장이 표를 다시 적은 것이면(6절) 지키는 양이나 한계로 고쳐 쓴다. 지우지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "statement-inactive",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "I7: 이 범위의 변이 41개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)",
+      "who": "I7",
+      "location": {
+        "file": "place_order.goethe",
+        "role": "feature",
+        "line": 51,
+        "section": "always",
+        "row": null,
+        "statement": "I7"
+      },
+      "trace": null,
+      "params": {
+        "id": "I7",
+        "n": 41
+      },
+      "repairs": {
+        "allowed": [
+          "9절 보고의 \"검사가 닿지 않는 곳\"에 비활성 문장으로 적는다.",
+          "문장이 표를 다시 적은 것이면(6절) 지키는 양이나 한계로 고쳐 쓴다. 지우지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "statement-inactive",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "I8: 이 범위의 변이 41개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)",
+      "who": "I8",
+      "location": {
+        "file": "place_order.goethe",
+        "role": "feature",
+        "line": 54,
+        "section": "always",
+        "row": null,
+        "statement": "I8"
+      },
+      "trace": null,
+      "params": {
+        "id": "I8",
+        "n": 41
+      },
+      "repairs": {
+        "allowed": [
+          "9절 보고의 \"검사가 닿지 않는 곳\"에 비활성 문장으로 적는다.",
+          "문장이 표를 다시 적은 것이면(6절) 지키는 양이나 한계로 고쳐 쓴다. 지우지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "statement-inactive",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "I9: 이 범위의 변이 41개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)",
+      "who": "I9",
+      "location": {
+        "file": "place_order.goethe",
+        "role": "feature",
+        "line": 56,
+        "section": "always",
+        "row": null,
+        "statement": "I9"
+      },
+      "trace": null,
+      "params": {
+        "id": "I9",
+        "n": 41
+      },
+      "repairs": {
+        "allowed": [
+          "9절 보고의 \"검사가 닿지 않는 곳\"에 비활성 문장으로 적는다.",
+          "문장이 표를 다시 적은 것이면(6절) 지키는 양이나 한계로 고쳐 쓴다. 지우지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "statement-inactive",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "I10: 이 범위의 변이 41개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)",
+      "who": "I10",
+      "location": {
+        "file": "place_order.goethe",
+        "role": "feature",
+        "line": 59,
+        "section": "always",
+        "row": null,
+        "statement": "I10"
+      },
+      "trace": null,
+      "params": {
+        "id": "I10",
+        "n": 41
       },
       "repairs": {
         "allowed": [

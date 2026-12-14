@@ -1,0 +1,220 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 3,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "example-expect",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "E1: expect 의 counter.zzz 을(를) 읽지 못했습니다. counter 은(는) for every 이(가) 도는 Counter 의 개체인데 Counter 에는 필드 zzz 이(가) 없습니다. counter 에는 Counter 의 필드(state, value)를 붙입니다(결정 232, 237)",
+      "who": null,
+      "location": {
+        "file": "w/count_every.goethe",
+        "role": "feature",
+        "line": 38,
+        "section": "examples",
+        "row": null,
+        "statement": "E1"
+      },
+      "trace": null,
+      "params": {
+        "id": "E1",
+        "name": "counter.zzz",
+        "reason": "counter 은(는) for every 이(가) 도는 Counter 의 개체인데 Counter 에는 필드 zzz 이(가) 없습니다. counter 에는 Counter 의 필드(state, value)를 붙입니다(결정 232, 237)"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "example-expect",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "E2: expect 의 counter.zzz 을(를) 읽지 못했습니다. counter 은(는) sum of 이(가) 도는 Counter 의 개체인데 Counter 에는 필드 zzz 이(가) 없습니다. counter 에는 Counter 의 필드(state, value)를 붙입니다(결정 232, 237)",
+      "who": null,
+      "location": {
+        "file": "w/count_every.goethe",
+        "role": "feature",
+        "line": 40,
+        "section": "examples",
+        "row": null,
+        "statement": "E2"
+      },
+      "trace": null,
+      "params": {
+        "id": "E2",
+        "name": "counter.zzz",
+        "reason": "counter 은(는) sum of 이(가) 도는 Counter 의 개체인데 Counter 에는 필드 zzz 이(가) 없습니다. counter 에는 Counter 의 필드(state, value)를 붙입니다(결정 232, 237)"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "example-expect",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "E3: expect 의 box.value 을(를) 읽지 못했습니다. box 은(는) sum of 이(가) 도는 Box 의 개체인데 Box 에는 필드 value 이(가) 없습니다. box 에는 Box 의 필드(size)를 붙입니다(결정 232, 237)",
+      "who": null,
+      "location": {
+        "file": "w/count_every.goethe",
+        "role": "feature",
+        "line": 42,
+        "section": "examples",
+        "row": null,
+        "statement": "E3"
+      },
+      "trace": null,
+      "params": {
+        "id": "E3",
+        "name": "box.value",
+        "reason": "box 은(는) sum of 이(가) 도는 Box 의 개체인데 Box 에는 필드 value 이(가) 없습니다. box 에는 Box 의 필드(size)를 붙입니다(결정 232, 237)"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [
+    {
+      "code": "example-expect",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "E1: expect 의 counter.zzz 을(를) 읽지 못했습니다. counter 은(는) for every 이(가) 도는 Counter 의 개체인데 Counter 에는 필드 zzz 이(가) 없습니다. counter 에는 Counter 의 필드(state, value)를 붙입니다(결정 232, 237)",
+      "who": null,
+      "location": {
+        "file": "w/count_every.goethe",
+        "role": "feature",
+        "line": 38,
+        "section": "examples",
+        "row": null,
+        "statement": "E1"
+      },
+      "trace": null,
+      "params": {
+        "id": "E1",
+        "name": "counter.zzz",
+        "reason": "counter 은(는) for every 이(가) 도는 Counter 의 개체인데 Counter 에는 필드 zzz 이(가) 없습니다. counter 에는 Counter 의 필드(state, value)를 붙입니다(결정 232, 237)"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "example-expect",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "E2: expect 의 counter.zzz 을(를) 읽지 못했습니다. counter 은(는) sum of 이(가) 도는 Counter 의 개체인데 Counter 에는 필드 zzz 이(가) 없습니다. counter 에는 Counter 의 필드(state, value)를 붙입니다(결정 232, 237)",
+      "who": null,
+      "location": {
+        "file": "w/count_every.goethe",
+        "role": "feature",
+        "line": 40,
+        "section": "examples",
+        "row": null,
+        "statement": "E2"
+      },
+      "trace": null,
+      "params": {
+        "id": "E2",
+        "name": "counter.zzz",
+        "reason": "counter 은(는) sum of 이(가) 도는 Counter 의 개체인데 Counter 에는 필드 zzz 이(가) 없습니다. counter 에는 Counter 의 필드(state, value)를 붙입니다(결정 232, 237)"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "example-expect",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "E3: expect 의 box.value 을(를) 읽지 못했습니다. box 은(는) sum of 이(가) 도는 Box 의 개체인데 Box 에는 필드 value 이(가) 없습니다. box 에는 Box 의 필드(size)를 붙입니다(결정 232, 237)",
+      "who": null,
+      "location": {
+        "file": "w/count_every.goethe",
+        "role": "feature",
+        "line": 42,
+        "section": "examples",
+        "row": null,
+        "statement": "E3"
+      },
+      "trace": null,
+      "params": {
+        "id": "E3",
+        "name": "box.value",
+        "reason": "box 은(는) sum of 이(가) 도는 Box 의 개체인데 Box 에는 필드 value 이(가) 없습니다. box 에는 Box 의 필드(size)를 붙입니다(결정 232, 237)"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "warnings": []
+}

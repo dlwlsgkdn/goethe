@@ -1,0 +1,2 @@
+# C-37 사: 받는 사건의 값의 이름이 yes 와 같으면 어휘의 오류(5-2)
+check w/count_clash.goethe --world w/counter.world --json

@@ -1,5 +1,5 @@
 {
-  "format": 3,
+  "format": 4,
   "command": "check",
   "exit": 2,
   "summary": {
@@ -51,7 +51,7 @@
       "location": {
         "file": "c03_form_errors.goethe",
         "role": "feature",
-        "line": 64,
+        "line": 77,
         "section": null,
         "row": null,
         "statement": null
@@ -111,7 +111,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "timer 줄을 해석하지 못했습니다: timer T1 PaymentTimeout only after PaymentRequested, at most 1 in total; if broken: drop, emit Alert",
+      "message": "timer 줄을 해석하지 못했습니다: timer T1 PaymentTimeout only after PaymentRequested, at most 1 in total; if broken: drop, emit AssumptionAlert",
       "who": null,
       "location": {
         "file": "c03_form_errors.goethe",
@@ -123,7 +123,7 @@
       },
       "trace": null,
       "params": {
-        "text": "timer T1 PaymentTimeout only after PaymentRequested, at most 1 in total; if broken: drop, emit Alert"
+        "text": "timer T1 PaymentTimeout only after PaymentRequested, at most 1 in total; if broken: drop, emit AssumptionAlert"
       },
       "repairs": {
         "allowed": [
@@ -208,7 +208,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "식을 해석하지 못했습니다 (식의 이름에는 영문자, 숫자, _ 만 쓸 수 있음: 결제요청): 'for every order in orders: count of 결제요청(order) at most 1', 토큰 8",
+      "message": "식을 해석하지 못했습니다 (식의 이름에는 영문자, 숫자, _ 만 쓸 수 있음: 결제요청): 'for every order in orders: (count of 결제요청(order)) at most 1', 토큰 9",
       "who": null,
       "location": {
         "file": "c03_form_errors.goethe",
@@ -222,8 +222,8 @@
       "params": {
         "reason": "식의 이름에는 영문자, 숫자, _ 만 쓸 수 있음: 결제요청",
         "why": "ascii-name",
-        "text": "for every order in orders: count of 결제요청(order) at most 1",
-        "pos": 8
+        "text": "for every order in orders: (count of 결제요청(order)) at most 1",
+        "pos": 9
       },
       "repairs": {
         "allowed": [
@@ -248,7 +248,7 @@
       "location": {
         "file": "c03_form_errors.goethe",
         "role": "feature",
-        "line": 53,
+        "line": 66,
         "section": "within",
         "row": null,
         "statement": "L1"
@@ -280,7 +280,7 @@
       "location": {
         "file": "c03_form_errors.goethe",
         "role": "feature",
-        "line": 56,
+        "line": 69,
         "section": "policy",
         "row": null,
         "statement": null
@@ -306,7 +306,7 @@
       "location": {
         "file": "c03_form_errors.goethe",
         "role": "feature",
-        "line": 60,
+        "line": 73,
         "section": "delegated",
         "row": null,
         "statement": null
@@ -338,7 +338,7 @@
       "location": {
         "file": "c03_form_errors.goethe",
         "role": "feature",
-        "line": 70,
+        "line": 83,
         "section": "examples",
         "row": null,
         "statement": "E1"
@@ -404,7 +404,7 @@
       "location": {
         "file": "c03_form_errors.goethe",
         "role": "feature",
-        "line": 64,
+        "line": 77,
         "section": null,
         "row": null,
         "statement": null
@@ -464,7 +464,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "timer 줄을 해석하지 못했습니다: timer T1 PaymentTimeout only after PaymentRequested, at most 1 in total; if broken: drop, emit Alert",
+      "message": "timer 줄을 해석하지 못했습니다: timer T1 PaymentTimeout only after PaymentRequested, at most 1 in total; if broken: drop, emit AssumptionAlert",
       "who": null,
       "location": {
         "file": "c03_form_errors.goethe",
@@ -476,7 +476,7 @@
       },
       "trace": null,
       "params": {
-        "text": "timer T1 PaymentTimeout only after PaymentRequested, at most 1 in total; if broken: drop, emit Alert"
+        "text": "timer T1 PaymentTimeout only after PaymentRequested, at most 1 in total; if broken: drop, emit AssumptionAlert"
       },
       "repairs": {
         "allowed": [
@@ -561,7 +561,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "식을 해석하지 못했습니다 (식의 이름에는 영문자, 숫자, _ 만 쓸 수 있음: 결제요청): 'for every order in orders: count of 결제요청(order) at most 1', 토큰 8",
+      "message": "식을 해석하지 못했습니다 (식의 이름에는 영문자, 숫자, _ 만 쓸 수 있음: 결제요청): 'for every order in orders: (count of 결제요청(order)) at most 1', 토큰 9",
       "who": null,
       "location": {
         "file": "c03_form_errors.goethe",
@@ -575,8 +575,8 @@
       "params": {
         "reason": "식의 이름에는 영문자, 숫자, _ 만 쓸 수 있음: 결제요청",
         "why": "ascii-name",
-        "text": "for every order in orders: count of 결제요청(order) at most 1",
-        "pos": 8
+        "text": "for every order in orders: (count of 결제요청(order)) at most 1",
+        "pos": 9
       },
       "repairs": {
         "allowed": [
@@ -601,7 +601,7 @@
       "location": {
         "file": "c03_form_errors.goethe",
         "role": "feature",
-        "line": 53,
+        "line": 66,
         "section": "within",
         "row": null,
         "statement": "L1"
@@ -633,7 +633,7 @@
       "location": {
         "file": "c03_form_errors.goethe",
         "role": "feature",
-        "line": 56,
+        "line": 69,
         "section": "policy",
         "row": null,
         "statement": null
@@ -659,7 +659,7 @@
       "location": {
         "file": "c03_form_errors.goethe",
         "role": "feature",
-        "line": 60,
+        "line": 73,
         "section": "delegated",
         "row": null,
         "statement": null
@@ -691,7 +691,7 @@
       "location": {
         "file": "c03_form_errors.goethe",
         "role": "feature",
-        "line": 70,
+        "line": 83,
         "section": "examples",
         "row": null,
         "statement": "E1"

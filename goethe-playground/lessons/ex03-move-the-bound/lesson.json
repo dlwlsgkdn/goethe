@@ -29,7 +29,7 @@
       "id": "bound",
       "kind": "word",
       "file": "commerce.goethe",
-      "find": "at least line.quantity",
+      "find": "available(stock: stock) at least line.quantity",
       "old": "at least",
       "choices": [
         "at least",

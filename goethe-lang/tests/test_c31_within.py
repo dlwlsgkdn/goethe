@@ -81,7 +81,7 @@ class ReadTest(Within):
             [d] = res["diagnostics"]
             self.assertEqual((d["code"], d["severity"], d["kind"]), ("within-unit", "error", "syntax"), deadline)
             self.assertEqual((d["location"]["section"], d["location"]["statement"], d["location"]["line"]),
-                             ("within", "L1", 51))
+                             ("within", "L1", 64))   # C-37 사: 목록 필드의 제약을 옮긴 I6~I10 만큼 아래로
             self.assertIn(f"within {deadline}", d["message"])
             self.assertIn(f"within {canonical}", d["message"])
             self.assertEqual(d["params"]["canonical"], f"within {canonical}")
@@ -106,7 +106,7 @@ class ReadTest(Within):
     def test_human_output_names_the_line_and_the_canonical_form(self):
         code, out = self.run_goethe(f"check {self.feature('w.goethe', '60 seconds')}")
         self.assertEqual(code, 2, out)
-        self.assertIn("w.goethe:51", out)
+        self.assertIn("w.goethe:64", out)
         self.assertIn("L1: within 60 seconds 은(는) 표준형이 아닙니다. 표준형은 within 1 minutes 입니다", out)
 
     def test_other_commands_cannot_read_the_old_form_either(self):
@@ -192,14 +192,19 @@ class MonitorTest(Within):
     """monitor 의 메시지(결정 88의 5)."""
 
     def test_deadline_is_shown_in_the_written_unit(self):
+        # 기록 형식 2판의 줄(C-37 사). 목록의 항목(줄)은 필드의 사전으로 싣는다
         self.write("late.jsonl", "\n".join([
-            '{"t": 0, "dir": "in", "event": "Submit", "order": "o1"}',
-            '{"t": 0, "dir": "out", "event": "StockReserved", "order": "o1", "sku": "A", "qty": 2}',
-            '{"t": 0, "dir": "out", "event": "StockReserved", "order": "o1", "sku": "B", "qty": 1}',
-            '{"t": 0, "dir": "out", "event": "PaymentRequested", "order": "o1"}',
-            '{"t": 7300, "dir": "in", "event": "PaymentTimeout", "order": "o1"}',
-            '{"t": 7300, "dir": "out", "event": "StockReleased", "order": "o1", "sku": "A", "qty": 2}',
-            '{"t": 7300, "dir": "out", "event": "StockReleased", "order": "o1", "sku": "B", "qty": 1}']) + "\n")
+            '{"v": 2, "seq": 0, "t": 0, "dir": "in", "event": "Submit", "args": {"order": "o1"}}',
+            '{"v": 2, "seq": 1, "t": 0, "dir": "out", "event": "StockReserved", '
+            '"args": {"order": "o1", "line": {"sku": "A", "quantity": 2}}}',
+            '{"v": 2, "seq": 2, "t": 0, "dir": "out", "event": "StockReserved", '
+            '"args": {"order": "o1", "line": {"sku": "B", "quantity": 1}}}',
+            '{"v": 2, "seq": 3, "t": 0, "dir": "out", "event": "PaymentRequested", "args": {"order": "o1"}}',
+            '{"v": 2, "seq": 4, "t": 7300, "dir": "in", "event": "PaymentTimeout", "args": {"order": "o1"}}',
+            '{"v": 2, "seq": 5, "t": 7300, "dir": "out", "event": "StockReleased", '
+            '"args": {"order": "o1", "line": {"sku": "A", "quantity": 2}}}',
+            '{"v": 2, "seq": 6, "t": 7300, "dir": "out", "event": "StockReleased", '
+            '"args": {"order": "o1", "line": {"sku": "B", "quantity": 1}}}']) + "\n")
         for deadline, shown in (("2 hours", "2시간"), ("1 minutes", "1분"), ("3 days", None), ("35 seconds", "35초")):
             name = self.feature("w.goethe", deadline)
             code, out = self.run_goethe(f"monitor {name} late.jsonl --json")
@@ -219,11 +224,14 @@ class MonitorTest(Within):
 
     def test_week_deadline(self):
         self.write("late.jsonl", "\n".join([
-            '{"t": 0, "dir": "in", "event": "Submit", "order": "o1"}',
-            '{"t": 0, "dir": "out", "event": "StockReserved", "order": "o1", "sku": "A", "qty": 2}',
-            '{"t": 0, "dir": "out", "event": "StockReserved", "order": "o1", "sku": "B", "qty": 1}',
-            '{"t": 0, "dir": "out", "event": "PaymentRequested", "order": "o1"}',
-            '{"t": 1300000, "dir": "in", "event": "PaymentTimeout", "order": "o1"}']) + "\n")
+            '{"v": 2, "seq": 0, "t": 0, "dir": "in", "event": "Submit", "args": {"order": "o1"}}',
+            '{"v": 2, "seq": 1, "t": 0, "dir": "out", "event": "StockReserved", '
+            '"args": {"order": "o1", "line": {"sku": "A", "quantity": 2}}}',
+            '{"v": 2, "seq": 2, "t": 0, "dir": "out", "event": "StockReserved", '
+            '"args": {"order": "o1", "line": {"sku": "B", "quantity": 1}}}',
+            '{"v": 2, "seq": 3, "t": 0, "dir": "out", "event": "PaymentRequested", "args": {"order": "o1"}}',
+            '{"v": 2, "seq": 4, "t": 1300000, "dir": "in", "event": "PaymentTimeout", "args": {"order": "o1"}}'])
+                   + "\n")
         code, out = self.run_goethe(f"monitor {self.feature('w.goethe', '2 weeks')} late.jsonl")
         self.assertIn("이후 2주 안에 조건을 만족하지 못했습니다 (t=1209600s 시점 상태 AwaitingPayment)", out)
 

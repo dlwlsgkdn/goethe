@@ -1,5 +1,5 @@
 {
-  "format": 3,
+  "format": 4,
   "command": "audit",
   "exit": 1,
   "summary": {
@@ -163,7 +163,7 @@
       "location": {
         "file": "place_order.goethe",
         "role": "feature",
-        "line": 51,
+        "line": 64,
         "section": "within",
         "row": null,
         "statement": "L1"
@@ -193,7 +193,7 @@
   "errors": [],
   "warnings": [],
   "feature": "PlaceOrder",
-  "spec_hash": "f34052ace40b",
+  "spec_hash": "96a5fcef008f",
   "approval": "approved: human, 3 questions",
   "stale": null,
   "void": null,
@@ -448,6 +448,71 @@
       }
     },
     {
+      "statement": "I6",
+      "requires": [
+        "checked"
+      ],
+      "ok": true,
+      "status": "met",
+      "evidence": [
+        "checked up to small"
+      ],
+      "trusted": [],
+      "diagnostic": null
+    },
+    {
+      "statement": "I7",
+      "requires": [
+        "checked"
+      ],
+      "ok": true,
+      "status": "met",
+      "evidence": [
+        "checked up to small"
+      ],
+      "trusted": [],
+      "diagnostic": null
+    },
+    {
+      "statement": "I8",
+      "requires": [
+        "checked"
+      ],
+      "ok": true,
+      "status": "met",
+      "evidence": [
+        "checked up to small"
+      ],
+      "trusted": [],
+      "diagnostic": null
+    },
+    {
+      "statement": "I9",
+      "requires": [
+        "checked"
+      ],
+      "ok": true,
+      "status": "met",
+      "evidence": [
+        "checked up to small"
+      ],
+      "trusted": [],
+      "diagnostic": null
+    },
+    {
+      "statement": "I10",
+      "requires": [
+        "checked"
+      ],
+      "ok": true,
+      "status": "met",
+      "evidence": [
+        "checked up to small"
+      ],
+      "trusted": [],
+      "diagnostic": null
+    },
+    {
       "statement": "L1",
       "requires": [
         "checked",
@@ -469,7 +534,7 @@
         "location": {
           "file": "place_order.goethe",
           "role": "feature",
-          "line": 51,
+          "line": 64,
           "section": "within",
           "row": null,
           "statement": "L1"
@@ -529,6 +594,76 @@
       }
     ]
   },
+  "reliance": {
+    "explored": true,
+    "bounds": [],
+    "scope_edges": [],
+    "inputs": [],
+    "states": [
+      {
+        "field": "Stock.reserved",
+        "values": [
+          0,
+          1,
+          2,
+          3
+        ]
+      }
+    ],
+    "branches": [
+      {
+        "rows": [
+          "1",
+          "2"
+        ]
+      },
+      {
+        "rows": [
+          "6"
+        ]
+      }
+    ],
+    "limits": {
+      "declared": [],
+      "reached": [
+        "available"
+      ],
+      "fields": [
+        "Stock.reserved"
+      ]
+    },
+    "since": [
+      {
+        "places": [
+          "정의 available"
+        ],
+        "refs": [
+          "PlaceOrder.I1"
+        ],
+        "how": "explored"
+      },
+      {
+        "places": [
+          "사건 StockReserved 의 효과"
+        ],
+        "refs": [
+          "lifecycle #1 의 when"
+        ],
+        "how": "explored"
+      },
+      {
+        "places": [
+          "사건 StockReleased 의 효과"
+        ],
+        "refs": [
+          "lifecycle #6 의 when"
+        ],
+        "how": "explored"
+      }
+    ],
+    "walk_edges": null,
+    "log_edges": []
+  },
   "approved": true,
   "unapproved": null,
   "unbound": null,
@@ -536,8 +671,8 @@
   "approval_record": {
     "path": "place_order.approval",
     "exists": true,
-    "hash": "cb39515861ed",
-    "current_hash": "cb39515861ed",
+    "hash": "90c9b0c15f46",
+    "current_hash": "90c9b0c15f46",
     "bound": true
   }
 }

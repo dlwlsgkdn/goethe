@@ -1,2 +1,2 @@
-# 뺄셈 음수: 1행이 재고를 보지 않고 예약하고, I6 이 available 을 평가한다
+# 뺄셈 음수: 1행이 재고를 보지 않고 예약하고, I11 이 available 을 평가한다
 check negative_subtraction.goethe

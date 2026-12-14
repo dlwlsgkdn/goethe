@@ -1,0 +1,2 @@
+# C-37 사: 예시의 expect 에서 예·아니오 값에 붙인 .필드(평가되지 않는 자리의 yes.value, no.zzz)는 읽을 때의 오류 example-expect 다(결정 223 을 넓힘). 예전에는 말없이 지나갔다. for some 으로 묶은 이름 yes 는 그 변수다 (PR #180 남은 질문 65, 결정 232)
+check w/count_yesno.goethe --world w/tally.world --json

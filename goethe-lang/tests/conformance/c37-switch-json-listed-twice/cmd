@@ -1,0 +1,2 @@
+# C-37 사: received 와 resting: 에 같은 이름을 두 번 적으면 주의(3-1)
+check w/count_twice.goethe --world w/counter.world --json

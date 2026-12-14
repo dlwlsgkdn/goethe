@@ -77,7 +77,7 @@ always
 
 ```
 always
-  I1  for every shelf in shelfs: shelf.set_aside + shelf.given at most shelf.on_hand
+  I1  for every shelf in shelfs: (shelf.set_aside + shelf.given) at most shelf.on_hand
 ```
 
 검사: 통과합니다(종료 코드 0).
@@ -108,7 +108,7 @@ always
 
 ```
 always
-  I1  for every shelf in shelfs: not (not shelf.set_aside equals 0 and not shelf.given equals 0)
+  I1  for every shelf in shelfs: not (not (shelf.set_aside equals 0) and not (shelf.given equals 0))
 ```
 
 검사: 통과합니다(종료 코드 0).
@@ -156,7 +156,7 @@ always
 
 ```
 always
-  I1  for every basket in baskets: whenever basket.state is one of Collected: count of PickupNotice(basket) equals 1
+  I1  for every basket in baskets: whenever basket.state is one of Collected: (count of PickupNotice(basket)) equals 1
 ```
 
 검사: 통과합니다(종료 코드 0).
@@ -167,7 +167,7 @@ always
 
 ```
 always
-  I1  for every basket in baskets: count of PickupNotice(basket) at least 1 exactly when basket.state is one of Ready, Collected
+  I1  for every basket in baskets: (count of PickupNotice(basket)) at least 1 exactly when basket.state is one of Ready, Collected
 ```
 
 검사: 실패합니다(종료 코드 1). `[I1] 불변식이 깨집니다` `시나리오: Submit(b1) → Cancel(b1)`
@@ -191,8 +191,8 @@ always
 `when` 칸과 어휘의 정의에 쓴 `count of`(10절)는, 같은 사건을 다른 곳이 이미 세고 있을 때만 읽힙니다. 검사기는 `always`의 문장, `within`의 조건, `expect`에 쓴 `count of`의 사건과, 가정, 타이머, 기한이 쓰는 사건만 셉니다. 5장의 표에서 신청을 한 번 거절당한 꾸러미는 다시 받지 않게 고쳐 보면 그것이 드러납니다.
 
 ```
-  | 1  | Draft     | Submit         | count of Refused(basket) at most 0     | Ready     | ItemHeld per line, PickupNotice        |
-  | 2  | Draft     | Submit         | not count of Refused(basket) at most 0 | Draft     | Refused                                |
+  | 1  | Draft     | Submit         | (count of Refused(basket)) at most 0       | Ready     | nothing | for every line in basket.lines: ItemHeld(line: line), PickupNotice()                                         |
+  | 2  | Draft     | Submit         | not ((count of Refused(basket)) at most 0) | Draft     | nothing | Refused()                                                                                                    |
 ```
 
 검사: 읽지 못합니다(종료 코드 2). `횟수를 추적하지 않는 사건: Refused`
@@ -203,7 +203,7 @@ always
 
 ```
 always
-  I1  for every basket in baskets: count of PickupNotice(basket) at most 1
+  I1  for every basket in baskets: (count of PickupNotice(basket)) at most 1
 ```
 
 검사: 통과합니다(종료 코드 0).
@@ -212,7 +212,7 @@ always
 
 ```
 always
-  I1  for every basket in baskets: count of Refused(basket) at most 5
+  I1  for every basket in baskets: (count of Refused(basket)) at most 5
 ```
 
 검사: 통과합니다(종료 코드 0). `사건 횟수는 3 에서 멈추므로(포화) 'at most 5' 비교는 실제 횟수와 다를 수 있습니다`
@@ -221,7 +221,7 @@ always
 
 ```
 always
-  I1  for every basket in baskets: count of Thanks(basket) equals 0
+  I1  for every basket in baskets: (count of Thanks(basket)) equals 0
 ```
 
 검사: 통과합니다(종료 코드 0). `count of Thanks 의 사건 Thanks 이(가) observes 에 없어서 그 횟수는 늘 0 입니다`
@@ -233,7 +233,7 @@ always
 ```
 always
   I1  for every shelf in shelfs: shelf.set_aside equals
-      sum of line.quantity for line in lines of baskets in Ready where line.item equals shelf.item
+      (sum of line.quantity for line in lines of baskets in Ready where line.item equals shelf.item)
 ```
 
 검사: 통과합니다(종료 코드 0).
@@ -255,7 +255,7 @@ always
 
 ```
 always
-  I1  for every basket in baskets in Ready: fits(basket)
+  I1  for every basket in baskets in Ready: fits(basket: basket)
 ```
 
 검사: 실패합니다(종료 코드 1). `[I1] 불변식이 깨집니다` `시나리오: Submit(b1)`
@@ -264,16 +264,16 @@ always
 
 ## 13. 비교가 빠진 조건
 
-조건이 와야 할 자리에 비교 없이 수를 적으면, 검사기는 0이 아닌 수를 참으로 봅니다. 오류가 나지 않으므로 직접 확인하십시오(부록 라).
+조건이 와야 할 자리에 비교 없이 수를 적으면, 검사기는 식의 종류가 맞지 않는다고 답하고 읽지 못합니다.
 
 ```
 always
   I1  for every shelf in shelfs: shelf.set_aside
 ```
 
-검사: 실패합니다(종료 코드 1). `[I1] 불변식이 깨집니다`
+검사: 읽지 못합니다(종료 코드 2). `식의 종류가 맞지 않습니다: shelf.set_aside 은(는) 조건이 아닙니다`
 
-처음 상태에서 `set_aside`가 0이라 거짓으로 보았습니다. 쓴 사람은 아마 무엇과 견주려 했을 것입니다. 정의에서는 결과 타입이 이런 실수를 잡아 주었습니다(2장 4절).
+`shelf.set_aside`는 수라서 조건의 자리에 둘 수 없습니다. 쓴 사람은 아마 무엇과 견주려 했을 것입니다. 정의에서는 결과 타입이 이런 실수를 잡아 주었습니다(2장 4절).
 
 ## 14. 정확한 규칙
 

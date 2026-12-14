@@ -116,7 +116,7 @@ entity Shelf
   item      : Item
   room      : Room
   on_hand   : Count
-  set_aside : Count
+  set_aside : Count (changes)
 ```
 
 검사: 읽지 못합니다(종료 코드 2). `세계 파일을 해석하지 못했습니다: shelf rice: on_hand 2 (필드 room 의 값이 없습니다)`

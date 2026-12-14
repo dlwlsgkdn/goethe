@@ -24,6 +24,6 @@
 
 [4/4] 예시 (사람이 답한 판별 질문)
   충돌  E1  Submit(o1)  ⇒  o1.state equals AwaitingPayment
-  충돌  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  count of RefundRequested(o1) equals 1
+  충돌  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  (count of RefundRequested(o1)) equals 1
 
 결과: 실패. 위 오류를 해결해야 합니다.

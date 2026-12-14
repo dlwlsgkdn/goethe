@@ -48,18 +48,18 @@ Goethe는 기한 없는 "언젠가"를 쓸 수 없게 합니다(설계 문서 3�
 
 ```
 lifecycle Basket.state                    resting: Draft, Collected, Cancelled
-  | #  | in        | on                            | when             | next      | emits                                  |
-  | 1  | Draft     | Submit                        | fits(basket)     | Ready     | ItemHeld per line, PickupNotice        |
-  | 2  | Draft     | Submit                        | not fits(basket) | Draft     | Refused                                |
-  | 3  | Draft     | Cancel                        | always           | Cancelled | nothing                                |
-  | 4  | Draft     | Collect                       | always           | Draft     | Refused                                |
+  | #  | in        | on                            | when                           | next      | does    | emits                                                                                                        |
+  | 1  | Draft     | Submit                        | fits(basket: basket)           | Ready     | nothing | for every line in basket.lines: ItemHeld(line: line), PickupNotice()                                         |
+  | 2  | Draft     | Submit                        | not fits(basket: basket)       | Draft     | nothing | Refused()                                                                                                    |
+  | 3  | Draft     | Cancel                        | any                            | Cancelled | nothing | nothing                                                                                                      |
+  | 4  | Draft     | Collect                       | any                            | Draft     | nothing | Refused()                                                                                                    |
   | 12 | Draft     | PickupExpired                 | impossible since T1 |
-  | 5  | Ready     | Collect                       | always           | Collected | ItemFreed per line, ItemGiven per line |
-  | 6  | Ready     | Cancel, PickupExpired         | always           | Cancelled | ItemFreed per line                     |
+  | 5  | Ready     | Collect                       | all_lines_held(basket: basket) | Collected | nothing | for every line in basket.lines: ItemFreed(line: line), for every line in basket.lines: ItemGiven(line: line) |
+  | 6  | Ready     | Cancel, PickupExpired         | all_lines_held(basket: basket) | Cancelled | nothing | for every line in basket.lines: ItemFreed(line: line)                                                        |
   | 7  | Ready     | Submit                        | ignored |
   | 8  | Collected | Submit, Cancel, PickupExpired | ignored |
-  | 9  | Collected | Collect                       | always           | Collected | Refused                                |
-  | 10 | Cancelled | Collect                       | always           | Cancelled | Refused                                |
+  | 9  | Collected | Collect                       | any                            | Collected | nothing | Refused()                                                                                                    |
+  | 10 | Cancelled | Collect                       | any                            | Cancelled | nothing | Refused()                                                                                                    |
   | 11 | Cancelled | Submit, Cancel, PickupExpired | ignored |
   requires checked
 ```
@@ -119,19 +119,19 @@ within
 `Ready`에서 `PickupExpired`를 무시하게 바꾸면 타이머가 울려도 빠져나가지 못합니다.
 
 ```
-  | 6  | Ready     | Cancel                        | always           | Cancelled | ItemFreed per line                     |
+  | 6  | Ready     | Cancel                        | all_lines_held(basket: basket) | Cancelled | nothing | for every line in basket.lines: ItemFreed(line: line)                                                        |
   | 13 | Ready     | PickupExpired                 | ignored |
 ```
 
 검사: 실패합니다(종료 코드 1). `[L1] 상태 Ready 에서 벗어나게 해 줄 타이머가 걸려 있지 않습니다 (주문 b1)`
 
-조건의 상태 이름에 오타가 있으면, 6장의 `is one of`와 달리 기한에서는 오류입니다.
+조건의 상태 이름에 오타가 있으면 검사기가 읽지 못합니다.
 
 ```
   L1  within 2 days of PickupNotice(basket): basket.state is one of Colected, Cancelled
 ```
 
-검사: 실패합니다(종료 코드 1). `L1: 기한의 조건이 가리키는 상태 Colected 이(가) 어휘에 없습니다`
+검사: 읽지 못합니다(종료 코드 2). `식의 종류가 맞지 않습니다: Colected 은(는) basket.state 의 값(Draft, Ready, Collected, Cancelled)이 아닙니다`
 
 기점 사건이 `observes`에 없으면 오류입니다.
 
@@ -180,7 +180,7 @@ lifecycle Basket.state                    resting: Draft, Ready, Collected, Canc
 $ python3 $GOETHE check share_basket.goethe
   통과  상태 4 × 수신 사건 4 = 16칸이 모두 채워져 있습니다
   도달 가능한 상태 244개, 전이 2469개를 모두 확인했습니다
-  통과  불변식 5개, 기한 1개의 조건, impossible 주장, 타이머 탈출, 뺄셈의 근거가 모든 상태에서 성립합니다
+  통과  불변식 5개, 기한 1개의 조건, impossible 주장, 타이머 탈출, 담는 자리의 한계와 근거가 모든 상태에서 성립합니다
 결과: 통과. 'checked up to pantry_small' 증거를 장부에 기록했습니다.
 ```
 

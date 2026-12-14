@@ -3,6 +3,8 @@ unapproved
 
 -- C-37 라(결정 184, 187)의 시험 자료. till.goethe 를 7칸 행으로 적었다. 2행의 does 는 값 전체에 as 를 붙여 Won(step 100)에
 -- 담으므로 변이가 값을 100 만큼 바꾸고, 1행의 when 의 as 는 담지 않으므로 1 만큼 바꾼다.
+-- 1단계의 사: credit 의 갱신은 1행의 does 가 하고, CreditAdded 의 효과는 서랍의 total 에 준다(shop_step.goethe).
+-- 범위는 shop_step.world(서랍 d1).
 
 assumes
   none
@@ -13,10 +15,10 @@ observes
   state    : Machine.state, Machine.credit
 
 lifecycle Machine.state                       resting: Idle, Collecting
-  | # | in               | on     | when                                                        | next       | does                                        | emits           |
-  | 1 | Idle, Collecting | Insert | (machine.credit + 500) at most (machine.price as KRW)       | Collecting | nothing                                     | CreditAdded()   |
-  | 2 | Idle, Collecting | Insert | not ((machine.credit + 500) at most (machine.price as KRW)) | Collecting | machine.credit becomes machine.price as KRW | nothing         |
-  | 3 | Collecting       | Refund | any                                                         | Idle       | machine.credit becomes 0                    | nothing         |
+  | # | in               | on     | when                                                                                                     | next       | does                                        | emits         |
+  | 1 | Idle, Collecting | Insert | ((machine.credit + 500) at most (machine.price as KRW)) and room(drawer: drawer of machine.drawer)       | Collecting | machine.credit increases by 500 since guard | CreditAdded() |
+  | 2 | Idle, Collecting | Insert | not (((machine.credit + 500) at most (machine.price as KRW)) and room(drawer: drawer of machine.drawer)) | Collecting | machine.credit becomes machine.price as KRW | nothing       |
+  | 3 | Collecting       | Refund | any                                                                                                      | Idle       | machine.credit becomes 0                    | nothing       |
   | 4 | Idle             | Refund | ignored |
   requires checked
 

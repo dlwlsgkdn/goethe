@@ -1,0 +1,152 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 2,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "example-expect",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "E2: expect 의 b1.size 을(를) 읽지 못했습니다. b1 은(는) 표의 대상 Counter 의 인스턴스가 아니라 Box 의 인스턴스라서 .필드를 바로 붙이지 못합니다. box of b1 로 찾아 정의의 인자로 넘기거나 for some 으로 고릅니다",
+      "who": null,
+      "location": {
+        "file": "w/count_expect.goethe",
+        "role": "feature",
+        "line": 40,
+        "section": "examples",
+        "row": null,
+        "statement": "E2"
+      },
+      "trace": null,
+      "params": {
+        "id": "E2",
+        "name": "b1.size",
+        "reason": "b1 은(는) 표의 대상 Counter 의 인스턴스가 아니라 Box 의 인스턴스라서 .필드를 바로 붙이지 못합니다. box of b1 로 찾아 정의의 인자로 넘기거나 for some 으로 고릅니다"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "example-expect",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "E3: expect 의 c9 을(를) 읽지 못했습니다. c9 은(는) 범위 파일의 인스턴스 이름도, 열거 값도, yes 나 no 도 아닙니다. expect 에서는 범위 파일의 인스턴스 이름을 그대로 씁니다",
+      "who": null,
+      "location": {
+        "file": "w/count_expect.goethe",
+        "role": "feature",
+        "line": 42,
+        "section": "examples",
+        "row": null,
+        "statement": "E3"
+      },
+      "trace": null,
+      "params": {
+        "id": "E3",
+        "name": "c9",
+        "reason": "c9 은(는) 범위 파일의 인스턴스 이름도, 열거 값도, yes 나 no 도 아닙니다. expect 에서는 범위 파일의 인스턴스 이름을 그대로 씁니다"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [
+    {
+      "code": "example-expect",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "E2: expect 의 b1.size 을(를) 읽지 못했습니다. b1 은(는) 표의 대상 Counter 의 인스턴스가 아니라 Box 의 인스턴스라서 .필드를 바로 붙이지 못합니다. box of b1 로 찾아 정의의 인자로 넘기거나 for some 으로 고릅니다",
+      "who": null,
+      "location": {
+        "file": "w/count_expect.goethe",
+        "role": "feature",
+        "line": 40,
+        "section": "examples",
+        "row": null,
+        "statement": "E2"
+      },
+      "trace": null,
+      "params": {
+        "id": "E2",
+        "name": "b1.size",
+        "reason": "b1 은(는) 표의 대상 Counter 의 인스턴스가 아니라 Box 의 인스턴스라서 .필드를 바로 붙이지 못합니다. box of b1 로 찾아 정의의 인자로 넘기거나 for some 으로 고릅니다"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "example-expect",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "E3: expect 의 c9 을(를) 읽지 못했습니다. c9 은(는) 범위 파일의 인스턴스 이름도, 열거 값도, yes 나 no 도 아닙니다. expect 에서는 범위 파일의 인스턴스 이름을 그대로 씁니다",
+      "who": null,
+      "location": {
+        "file": "w/count_expect.goethe",
+        "role": "feature",
+        "line": 42,
+        "section": "examples",
+        "row": null,
+        "statement": "E3"
+      },
+      "trace": null,
+      "params": {
+        "id": "E3",
+        "name": "c9",
+        "reason": "c9 은(는) 범위 파일의 인스턴스 이름도, 열거 값도, yes 나 no 도 아닙니다. expect 에서는 범위 파일의 인스턴스 이름을 그대로 씁니다"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "warnings": []
+}

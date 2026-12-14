@@ -1,2 +1,3 @@
 # C-37 나: 기능과 어휘의 꼴이 다르면 오류다
+# 1단계의 사: 옛 꼴은 그 자체로 오류라(grammar-form 의 retired) 기능의 머리줄에서 멈춘다. 꼴이 다르다는 mismatch 는 이전 도구 안에서만 난다
 check w/vend.goethe --json

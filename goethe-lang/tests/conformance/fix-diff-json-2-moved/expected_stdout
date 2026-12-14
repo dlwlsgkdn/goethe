@@ -1,5 +1,5 @@
 {
-  "format": 3,
+  "format": 4,
   "command": "diff",
   "exit": 0,
   "summary": {
@@ -49,6 +49,7 @@
   "old": "place_order.goethe",
   "new": "d1_outside.goethe",
   "behaviour": [],
+  "scope_edges": 0,
   "guarantees": [
     {
       "code": "statement-moved",

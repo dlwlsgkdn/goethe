@@ -1,0 +1,2 @@
+# C-37 사: 2판의 로그는 목록의 항목 인자를 항목의 필드를 이름으로 가진 사전으로 싣는다(S-4, PR #174의 (2)의 1)
+monitor w/pick.goethe w/pick_ok.jsonl --world w/pantry.world --json

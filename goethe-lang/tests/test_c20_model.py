@@ -49,7 +49,8 @@ class MustFail(Base):
     CASES = {
         # 발견 5: 대상 없는 기능 사이의 참조 가운데 이 기능 안에서 판정할 수 있는 것
         "handled-no-target": [("| handled by RefundOrder |", "| handled by |")],
-        "given-unknown-statement": [("given Inventory.I2", "given PlaceOrder.I9")],
+        # (C-37 사에서 주문 접수의 불변식이 I10 까지 늘어 없는 문장을 I19 로 가리킨다)
+        "given-unknown-statement": [("given Inventory.I2", "given PlaceOrder.I19")],
         "given-form": [("given Inventory.I2", "given Inventory")],
         # 발견 5의 남은 부분 가운데 찾는 범위와 무관한 것: 자기 자신에게 넘김, 꼴이 틀린 이름, 자기 문장에 기댐
         "handled-self": [("| handled by RefundOrder |", "| handled by PlaceOrder |")],
@@ -57,7 +58,6 @@ class MustFail(Base):
         "given-circular": [("given Inventory.I2", "given PlaceOrder.I1")],
         # 발견 8: 기한이 가리키는 없는 사건과 상태, 시험되지 않은 기한
         "within-unknown-event": [("seconds of PaymentRequested(order)", "seconds of PaymentRequsted(order)")],
-        "within-unknown-state": [("is one of Paid, Cancelled\n", "is one of Paid, Cancelled, Refunded\n")],
         "within-vacuous": [("seconds of PaymentRequested(order)", "seconds of AssumptionAlert(order)")],
     }
 
@@ -67,6 +67,14 @@ class MustFail(Base):
                 code, codes = self.check(self.variant(f"{code_name}.goethe", *edits))
                 self.assertEqual(code, 1)
                 self.assertIn(code_name, codes)
+
+    def test_unknown_state_of_a_deadline_fails_when_read(self):
+        # 발견 8의 없는 상태: C-37 사(grammar 2)부터는 기한의 조건이 대상의 상태가 아닌 값을 가리키면 읽을 때
+        # 식의 종류(expr-kind, 종료 코드 2)로 실패한다. 닫힘 검사의 within-unknown-state 까지 가지 않는다
+        code, codes = self.check(self.variant("within-unknown-state.goethe",
+                                              ("is one of Paid, Cancelled\n", "is one of Paid, Cancelled, Refunded\n")))
+        self.assertEqual(code, 2)
+        self.assertEqual(codes, ["expr-kind"])
 
     def test_a_list_of_givens_is_read_one_by_one(self):
         code, codes = self.check(self.variant("g.goethe", ("given Inventory.I2", "given Inventory.I2, PlaceOrder.I99")))
@@ -142,8 +150,8 @@ class Saturation(Base):
 
     def test_not_reported_for_a_comparison_over_the_cap_alone(self):
         # C-03 의 정적 주의(count-over-cap)는 식을 보고 내고, 이 주의는 탐색이 실제로 포화된 때만 낸다
-        code, codes = self.check(self.variant("c.goethe", ("count of PaymentRequested(order) at most 1",
-                                                           "count of PaymentRequested(order) at most 5")))
+        code, codes = self.check(self.variant("c.goethe", ("(count of PaymentRequested(order)) at most 1",
+                                                           "(count of PaymentRequested(order)) at most 5")))
         self.assertEqual(code, 0)
         self.assertIn("count-over-cap", codes)
         self.assertNotIn("saturated", codes)

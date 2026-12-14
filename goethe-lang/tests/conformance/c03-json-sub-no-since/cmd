@@ -1,2 +1,2 @@
-# 어휘의 뺄셈에 since 근거가 없다
+# 어휘의 뺄셈에 since 근거가 없다(새 꼴에서는 no-basis)
 check place_order.goethe --json

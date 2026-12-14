@@ -1,0 +1,220 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 3,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "example-expect",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "E1: expect 의 line.id 을(를) 읽지 못했습니다. line 은(는) for every 이(가) 도는 목록의 항목(Line)이라 id 가 없습니다. 목록의 항목에는 Line 의 필드(sku, quantity)를 붙입니다(결정 238)",
+      "who": null,
+      "location": {
+        "file": "w/pick_ids.goethe",
+        "role": "feature",
+        "line": 39,
+        "section": "examples",
+        "row": null,
+        "statement": "E1"
+      },
+      "trace": null,
+      "params": {
+        "id": "E1",
+        "name": "line.id",
+        "reason": "line 은(는) for every 이(가) 도는 목록의 항목(Line)이라 id 가 없습니다. 목록의 항목에는 Line 의 필드(sku, quantity)를 붙입니다(결정 238)"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "example-expect",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "E2: expect 의 line.id 을(를) 읽지 못했습니다. line 은(는) for some 이(가) 도는 목록의 항목(Line)이라 id 가 없습니다. 목록의 항목에는 Line 의 필드(sku, quantity)를 붙입니다(결정 238)",
+      "who": null,
+      "location": {
+        "file": "w/pick_ids.goethe",
+        "role": "feature",
+        "line": 41,
+        "section": "examples",
+        "row": null,
+        "statement": "E2"
+      },
+      "trace": null,
+      "params": {
+        "id": "E2",
+        "name": "line.id",
+        "reason": "line 은(는) for some 이(가) 도는 목록의 항목(Line)이라 id 가 없습니다. 목록의 항목에는 Line 의 필드(sku, quantity)를 붙입니다(결정 238)"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "example-expect",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "E3: expect 의 line.id 을(를) 읽지 못했습니다. line 은(는) sum of 이(가) 도는 목록의 항목(Line)이라 id 가 없습니다. 목록의 항목에는 Line 의 필드(sku, quantity)를 붙입니다(결정 238)",
+      "who": null,
+      "location": {
+        "file": "w/pick_ids.goethe",
+        "role": "feature",
+        "line": 43,
+        "section": "examples",
+        "row": null,
+        "statement": "E3"
+      },
+      "trace": null,
+      "params": {
+        "id": "E3",
+        "name": "line.id",
+        "reason": "line 은(는) sum of 이(가) 도는 목록의 항목(Line)이라 id 가 없습니다. 목록의 항목에는 Line 의 필드(sku, quantity)를 붙입니다(결정 238)"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [
+    {
+      "code": "example-expect",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "E1: expect 의 line.id 을(를) 읽지 못했습니다. line 은(는) for every 이(가) 도는 목록의 항목(Line)이라 id 가 없습니다. 목록의 항목에는 Line 의 필드(sku, quantity)를 붙입니다(결정 238)",
+      "who": null,
+      "location": {
+        "file": "w/pick_ids.goethe",
+        "role": "feature",
+        "line": 39,
+        "section": "examples",
+        "row": null,
+        "statement": "E1"
+      },
+      "trace": null,
+      "params": {
+        "id": "E1",
+        "name": "line.id",
+        "reason": "line 은(는) for every 이(가) 도는 목록의 항목(Line)이라 id 가 없습니다. 목록의 항목에는 Line 의 필드(sku, quantity)를 붙입니다(결정 238)"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "example-expect",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "E2: expect 의 line.id 을(를) 읽지 못했습니다. line 은(는) for some 이(가) 도는 목록의 항목(Line)이라 id 가 없습니다. 목록의 항목에는 Line 의 필드(sku, quantity)를 붙입니다(결정 238)",
+      "who": null,
+      "location": {
+        "file": "w/pick_ids.goethe",
+        "role": "feature",
+        "line": 41,
+        "section": "examples",
+        "row": null,
+        "statement": "E2"
+      },
+      "trace": null,
+      "params": {
+        "id": "E2",
+        "name": "line.id",
+        "reason": "line 은(는) for some 이(가) 도는 목록의 항목(Line)이라 id 가 없습니다. 목록의 항목에는 Line 의 필드(sku, quantity)를 붙입니다(결정 238)"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "example-expect",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "E3: expect 의 line.id 을(를) 읽지 못했습니다. line 은(는) sum of 이(가) 도는 목록의 항목(Line)이라 id 가 없습니다. 목록의 항목에는 Line 의 필드(sku, quantity)를 붙입니다(결정 238)",
+      "who": null,
+      "location": {
+        "file": "w/pick_ids.goethe",
+        "role": "feature",
+        "line": 43,
+        "section": "examples",
+        "row": null,
+        "statement": "E3"
+      },
+      "trace": null,
+      "params": {
+        "id": "E3",
+        "name": "line.id",
+        "reason": "line 은(는) sum of 이(가) 도는 목록의 항목(Line)이라 id 가 없습니다. 목록의 항목에는 Line 의 필드(sku, quantity)를 붙입니다(결정 238)"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "warnings": []
+}

@@ -139,10 +139,13 @@ class Vocab:
         self.changes = set()
         # 새 꼴에서 선언이 틀렸거나 아직 읽지 않는 타입의 이름과 필드의 타입 낱말 {(엔티티, 필드): 낱말}. 뒤따르는 오류를 내지 않는 데 쓴다
         self.broken_types, self.field_words = set(), {}
+        # 어휘에 event 줄이 있는 사건의 이름. 줄의 읽기 오류로 events 에 등록되지 못한 것도 든다(그 선언의 오류만 내는 데 쓴다)
+        self.event_heads = set()
 
 
 # 기능 파일 하나. syntax.parse_feature 가 속성을 채운다.
 #   머리: path, name, uses, grammar(어휘와 같은 뜻), approval, present(나온 절의 이름들), subject(lifecycle 머리줄의 (엔티티, 필드) 또는 None)
+#   no_path(새 꼴의 lifecycle 머리줄에 경로가 없어 대상을 모름. syntax.load 가 대상에 기대는 검사를 건너뛴다)
 #   assumes: assumptions    observes: received, emitted, observed_state, timers
 #   lifecycle: resting, rows, lifecycle_requires. 행은 사전이다(id, in, on, kind, guard, guard_text, next, emits, since, handler)
 #   always: invariants    within: within    policy: policy_none

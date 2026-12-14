@@ -20,11 +20,11 @@
 읽지 못한 오류(종료 코드 2)는 한 줄에 `오류: <파일>:<줄>: <메시지>` 꼴입니다. 검사기는 오류 하나에서 멈추지 않고 세 파일의 해석 오류를 모두 모아 한 번에 냅니다. 줄 번호는 원본 파일의 줄입니다.
 
 ```
-  | 2  | Draft     | Submit                        | not fits(basket) | Draft     |
-    Refused |
+  | 2  | Draft     | Submit                        | not fits(basket: basket)       | Draft     |
+    nothing | Refused() |
 ```
 
-검사: 읽지 못합니다(종료 코드 2). `share_basket.goethe:21: lifecycle #2: 칸 수가 맞지 않습니다 (5)` `share_basket.goethe:22: lifecycle 안의 알 수 없는 줄: Refused |`
+검사: 읽지 못합니다(종료 코드 2). `share_basket.goethe:21: lifecycle #2: 칸 수가 맞지 않습니다 (5)` `share_basket.goethe:22: lifecycle 안의 알 수 없는 줄: nothing | Refused() |`
 
 표의 행을 두 줄로 나눈 실수입니다. 행은 한 줄에 하나입니다(5장 5절). 오류가 둘 나왔는데, 둘째는 첫째의 결과입니다. 오류가 여럿이면 위의 것부터 고칩니다.
 
@@ -37,7 +37,7 @@
 명령에 `--json`을 붙이면 같은 결과를 JSON으로 찍습니다. 진단마다 코드, 자리, 사건열, 허용되는 수리와 금지되는 수리, 사람에게 물어야 하는지가 나옵니다. AI가 수리를 반복할 때 읽는 꼴이고, 표로 정리한 것이 `goethe-lang/docs/guide-ai.md` 8절의 진단 표입니다. 행 7을 지워 빈칸을 만들어 봅니다.
 
 ```
-  | 6  | Ready     | Cancel, PickupExpired         | always           | Cancelled | ItemFreed per line                     |
+  | 6  | Ready     | Cancel, PickupExpired         | all_lines_held(basket: basket) | Cancelled | nothing | for every line in basket.lines: ItemFreed(line: line)                                                        |
 ```
 
 검사: 실패합니다(종료 코드 1). `빈칸: 상태 Ready 에서 사건 Submit 에 대한 행이 없습니다`
@@ -66,23 +66,23 @@ $ python3 $GOETHE check share_basket.goethe --json
 다른 언어의 기호와 낱말은 Goethe에 없습니다.
 
 ```
-  I4  for every basket in baskets: count of PickupNotice(basket) <= 1
+  I4  for every basket in baskets: (count of PickupNotice(basket)) <= 1
 ```
 
-검사: 읽지 못합니다(종료 코드 2). `식을 해석하지 못했습니다 (해석되지 않은 부분이 남음)`
+검사: 읽지 못합니다(종료 코드 2). `식의 종류가 맞지 않습니다: 'for every basket in baskets: (count of PickupNotice(basket)) <= 1' 의 토큰 14 앞 은(는) 조건이 아닙니다`
 
 비교는 `at most`처럼 낱말로 씁니다(6장 3절). `==`도, `>=`도 없습니다.
 
 ```
-  I4  for every basket in baskets: count of PickupNotice(basket) == 1
+  I4  for every basket in baskets: (count of PickupNotice(basket)) == 1
 ```
 
-검사: 읽지 못합니다(종료 코드 2). `식을 해석하지 못했습니다 (해석되지 않은 부분이 남음)`
+검사: 읽지 못합니다(종료 코드 2). `식의 종류가 맞지 않습니다: 'for every basket in baskets: (count of PickupNotice(basket)) == 1' 의 토큰 14 앞 은(는) 조건이 아닙니다`
 
 `if`는 없고 `whenever`를 씁니다(6장 8절).
 
 ```
-  I4  for every basket in baskets: if basket.state is one of Ready: count of PickupNotice(basket) equals 1
+  I4  for every basket in baskets: if basket.state is one of Ready: (count of PickupNotice(basket)) equals 1
 ```
 
 검사: 읽지 못합니다(종료 코드 2). `식을 해석하지 못했습니다 (해석되지 않은 부분이 남음)`
@@ -90,7 +90,7 @@ $ python3 $GOETHE check share_basket.goethe --json
 `True`와 `False`도 없습니다. 이름으로 읽혀 알 수 없는 이름이 됩니다. 참거짓은 조건 그 자체로 씁니다.
 
 ```
-  I4  for every basket in baskets: count of PickupNotice(basket) at most 1 and basket.state equals True
+  I4  for every basket in baskets: ((count of PickupNotice(basket)) at most 1) and (basket.state equals True)
 ```
 
 검사: 읽지 못합니다(종료 코드 2). `알 수 없는 이름: True`
@@ -98,7 +98,7 @@ $ python3 $GOETHE check share_basket.goethe --json
 `whenever`를 생애 주기 표의 `when` 칸에 쓰면 오류입니다(5장 8절).
 
 ```
-  | 2  | Draft     | Submit                        | whenever 1 equals 1: not fits(basket) | Draft     | Refused                                |
+  | 2  | Draft     | Submit                        | whenever 1 equals 1: not fits(basket: basket) | Draft     | nothing | Refused()                                                                                                    |
 ```
 
 검사: 읽지 못합니다(종료 코드 2). `whenever 은(는) lifecycle #2 의 when 칸 에 쓸 수 없습니다.`
@@ -109,7 +109,7 @@ $ python3 $GOETHE check share_basket.goethe --json
 
 ```
   always
-  I1  for every shelf in shelfs: shelf.set_aside + shelf.given at most shelf.on_hand
+  I1  for every shelf in shelfs: (shelf.set_aside + shelf.given) at most shelf.on_hand
 ```
 
 검사: 읽지 못합니다(종료 코드 2). `lifecycle 안의 알 수 없는 줄: always`

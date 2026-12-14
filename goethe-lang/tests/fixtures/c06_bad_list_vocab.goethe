@@ -1,5 +1,8 @@
-vocabulary BadList
+vocabulary BadList  grammar: 2
 
 entity Box
   state : one of Idle
   items : list of Widget
+
+event Ping(box)
+event Pong(box)

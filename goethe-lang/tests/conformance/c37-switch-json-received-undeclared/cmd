@@ -1,0 +1,2 @@
+# C-37 사: 새 꼴에서 어휘에 선언하지 않은 받는 사건은 check 의 오류(결정 190)
+check w/count_reset.goethe --world w/counter.world --json

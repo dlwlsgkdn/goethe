@@ -1,0 +1,2 @@
+# C-37 사: 새 꼴에서 examples 의 trace 에 받지 않는 사건을 적으면 example-trace 오류(5-1)
+check w/count_trace.goethe --world w/counter.world --json

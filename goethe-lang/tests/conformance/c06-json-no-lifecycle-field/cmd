@@ -1,2 +1,3 @@
-# C-06: 어휘에 생애 주기로 쓸 one of 필드가 없다
+# C-06: 어휘에 생애 주기로 쓸 one of 필드가 없다. 1단계의 사: 기능에 lifecycle 절이 없다(경로 없는 lifecycle 머리줄은
+# row-form 의 오류이고 대상을 짐작하지 않으므로 이 오류가 나지 않음)
 check c06_no_enum.goethe --json

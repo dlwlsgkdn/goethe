@@ -1,0 +1,84 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "world-field",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "세계 파일을 해석하지 못했습니다: counter c1: value 1 (Counter c1 이(가) 이 범위에 이미 있습니다. 인스턴스마다 한 줄만 적습니다)",
+      "who": null,
+      "location": {
+        "file": "w/twice_instance.world",
+        "role": "world",
+        "line": 4,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "counter c1: value 1",
+        "reason": "Counter c1 이(가) 이 범위에 이미 있습니다. 인스턴스마다 한 줄만 적습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "errors": [
+    {
+      "code": "world-field",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "세계 파일을 해석하지 못했습니다: counter c1: value 1 (Counter c1 이(가) 이 범위에 이미 있습니다. 인스턴스마다 한 줄만 적습니다)",
+      "who": null,
+      "location": {
+        "file": "w/twice_instance.world",
+        "role": "world",
+        "line": 4,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "counter c1: value 1",
+        "reason": "Counter c1 이(가) 이 범위에 이미 있습니다. 인스턴스마다 한 줄만 적습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "warnings": []
+}

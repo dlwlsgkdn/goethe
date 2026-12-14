@@ -1,0 +1,4 @@
+-- C-37 사: value 의 bound 2. 탐색은 셋째 Increment 에서 범위의 끝으로 끊고, 9 에 닿아야 서는 2행은 bound 안에서 닿지 못한다
+world counter
+  bound Counter.value: up to 2
+  counter c1: value 0

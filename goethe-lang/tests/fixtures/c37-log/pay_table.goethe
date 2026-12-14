@@ -10,8 +10,8 @@ observes
   state    : Machine.state
 
 lifecycle Machine.state                       resting: Idle, Collecting
-  | # | in               | on     | when   | next       | emits |
-  | 1 | Idle, Collecting | Insert | always | Collecting | Paid  |
+  | # | in               | on     | when | next       | does    | emits                    |
+  | 1 | Idle, Collecting | Insert | any  | Collecting | nothing | Paid(bank: machine.bank) |
   requires checked
 
 always

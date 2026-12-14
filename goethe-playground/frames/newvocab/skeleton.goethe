@@ -1,4 +1,4 @@
-feature Sketch uses {vocabulary}
+feature Sketch uses {vocabulary}  grammar: 2
 unapproved
 
 assumes
@@ -6,8 +6,6 @@ assumes
 
 observes
   none
-
-lifecycle
 
 always
   none

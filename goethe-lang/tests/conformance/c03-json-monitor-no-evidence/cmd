@@ -1,2 +1,2 @@
-# 감시 대상 문장을 시험하지 않는 로그와 없는 수신 사건
+# 감시 대상 문장을 시험하지 않는 로그와 받지 않는 사건(새 꼴에서 선언하지 않은 사건은 log-syntax 오류라, 선언했지만 받지 않는 AssumptionAlert)
 monitor place_order.goethe c03_monitor_quiet.jsonl --json

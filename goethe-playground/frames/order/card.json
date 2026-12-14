@@ -33,7 +33,7 @@
       "why": "식에는 곱셈과 나눗셈이 없습니다(guide-ai.md 5절). 금액은 범위 파일에 주문의 필드(`total`)로 적어 쓰십시오.",
       "sample": "place-order",
       "edits": [
-        {"file": "vocab", "old": "define all_lines_fit(holder) : yes or no\n", "new": "define amount(line) : Count\n  is line.quantity * 1000\n\ndefine all_lines_fit(holder) : yes or no\n"}
+        {"file": "vocab", "old": "define all_lines_fit(order) : yes or no\n", "new": "define amount(line) : Count\n  is line.quantity * 1000\n\ndefine all_lines_fit(order) : yes or no\n"}
       ]
     },
     {

@@ -104,7 +104,7 @@ class OutputTest(Workdir):
         self.assertEqual(code, 1, out)      # 사람이 정할 값과 넘긴 곳이 있으므로 1
         for n in ("shop.goethe", "take.goethe", "small.world", "log_ok.jsonl"):
             self.assertEqual(read(os.path.join(self.out, n)), read(os.path.join(EXPECTED, n)), n)
-        # 줄마다 내보낸 사건의 줄이 있는 로그는 옮기지 않는다(PR #174 의 남은 질문 (2)의 1)
+        # 줄마다 내보낸 사건의 줄이 있는 로그는 옮기지 않는다(2판의 꼴은 결정 208. 이 도구는 옮기지 않고 사람이 옮김)
         self.assertFalse(os.path.exists(os.path.join(self.out, "log_lines.jsonl")))
 
     def test_sources_are_not_changed(self):
@@ -126,10 +126,19 @@ class OutputTest(Workdir):
         self.assertEqual(code, 2, out)
         self.assertEqual(sorted(os.listdir(self.src)), sorted(OLD_FILES))
 
-    def test_old_forms_still_read_and_check(self):
-        """도구는 검사기를 고치지 않는다. 옛 꼴은 그대로 읽고, 원본의 판정도 그대로다."""
-        vocab, feat, world = syntax.load(os.path.join(self.src, "take.goethe"))
+    def test_old_forms_read_only_on_the_tools_path(self):
+        """옛 꼴은 명령에서 오류다(결정 140, 1단계의 사). 이전 도구가 옮기기 전의 판정과 견줄 때만
+        syntax.reading_old_form 안에서 읽고, 그 밖에서는 다시 오류다."""
+        path = os.path.join(self.src, "take.goethe")
+        with self.assertRaises(GoetheError) as cm:
+            syntax.load(path)
+        self.assertEqual(cm.exception.code, "grammar-form")
+        self.assertIn("옛 꼴은 더는 받지 않습니다", str(cm.exception))
+        with syntax.reading_old_form():
+            vocab, feat, world = syntax.load(path)
         self.assertEqual((vocab.grammar, feat.grammar), (1, 1))
+        with self.assertRaises(GoetheError):
+            syntax.load(path)
 
     def test_expected_reads_as_new_form_once_values_are_filled(self):
         """출력에 사람이 정할 값(위 한계)을 채우면 새 꼴의 검사기가 읽는다."""
@@ -647,8 +656,8 @@ class SecondReviewTest(ReviewHelpers, Workdir):
         """옮긴 탓으로 새 꼴의 감시가 읽지 못하면(옛 꼴의 감시는 읽음) 그 로그를 넘기고 쓰지 않는다."""
         real = tool.monitor_once
 
-        def fake(tmp, feature, world, log):
-            res = real(tmp, feature, world, log)
+        def fake(tmp, feature, world, log, old=False):
+            res = real(tmp, feature, world, log, old=old)
             if os.path.basename(tmp).startswith("goethe-migrate-l-"):      # 옮긴 쪽
                 res = dict(res, exit=2, errors=[{"code": "log-form", "message": "읽지 못함", "location": {}}])
             return res
@@ -1280,18 +1289,22 @@ class ExprTest(unittest.TestCase):
 
 
 class CorpusTest(unittest.TestCase):
-    """저장소의 옛 꼴 파일에 미리 보기(--out 없음)로 돌려도 멈추지 않는다. 파일을 고치지 않는다."""
+    """저장소의 파일에 미리 보기(--out 없음)로 돌려도 멈추지 않는다. 파일을 고치지 않는다(1단계의 사부터 저장소의 파일은 새 꼴)."""
 
     def test_prototype_preview(self):
+        """1단계의 사가 prototype 을 새 꼴로 옮겼으므로, 미리 보기는 어느 파일도 옮기지 않고(already-new) 남은 것이 없어
+        종료 코드 0이다. 승인 기록은 옮기지 않는다는 참고만 남는다. 옛 꼴 한 벌을 옮기는 것은 tests/fixtures/c37-migrate 가 본다."""
         d = os.path.join(GOETHE_LANG, "prototype")
         before = snapshot(d)
         code, rep = run_json(d)
-        self.assertEqual(code, 1)
+        self.assertEqual(code, 0, rep)
         self.assertEqual(snapshot(d), before)
-        added = {a["text"] for a in rep["added_declarations"] if a["file"] == "commerce.goethe"}
-        self.assertIn("event Submit(order)", added)
-        self.assertTrue(any("AssumptionAlert" in h["why"] for h in rep["handed_over"]))
-        self.assertTrue(any(h["place"] == "type Money" and h["what"] == "upper" for h in rep["human_values"]))
+        goethe = [f for f in rep["files"] if f["file"].endswith(".goethe")]
+        self.assertTrue(goethe)
+        self.assertEqual({f["status"] for f in goethe}, {"already-new"})
+        for key in ("human_values", "handed_over", "added_declarations", "meaning_may_change", "verification"):
+            self.assertEqual(rep[key], [], key)
+        self.assertTrue(any(n.startswith("place_order.approval: 승인 기록은 옮기지 않습니다") for n in rep["notes"]))
 
 
 if __name__ == "__main__":

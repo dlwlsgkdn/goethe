@@ -1,6 +1,6 @@
-{"t": 0, "dir": "in", "event": "Submit", "order": "o2"}
-{"t": 0, "dir": "out", "event": "StockReserved", "order": "o2", "sku": "A", "qty": 1}
-{"t": 0, "dir": "out", "event": "PaymentRequested", "order": "o2"}
-{"t": 3, "dir": "in", "event": "Cancel", "order": "o2"}
-{"t": 3, "dir": "out", "event": "StockReleased", "order": "o2", "sku": "A", "qty": 1}
-{"t": 40, "dir": "in", "event": "Cancel", "order": "o1"}
+{"v": 2, "seq": 0, "t": 0, "dir": "in", "event": "Submit", "args": {"order": "o2"}}
+{"v": 2, "seq": 1, "t": 0, "dir": "out", "event": "StockReserved", "args": {"order": "o2", "line": {"sku": "A", "quantity": 1}}}
+{"v": 2, "seq": 2, "t": 0, "dir": "out", "event": "PaymentRequested", "args": {"order": "o2"}}
+{"v": 2, "seq": 3, "t": 3, "dir": "in", "event": "Cancel", "args": {"order": "o2"}}
+{"v": 2, "seq": 4, "t": 3, "dir": "out", "event": "StockReleased", "args": {"order": "o2", "line": {"sku": "A", "quantity": 1}}}
+{"v": 2, "seq": 5, "t": 40, "dir": "in", "event": "Cancel", "args": {"order": "o1"}}

@@ -20,4 +20,4 @@ event Place(order)
 event Reset(order)
 event Reserved(order, line)
   effect: stock of line.sku reserved increases by line.quantity
-event Placed(order, count: Qty)
+event OrderPlaced(order, count: Qty)

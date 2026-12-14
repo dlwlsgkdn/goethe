@@ -1,0 +1,2 @@
+# C-37 사: 사건의 이름이 그 어휘의 열거 값(상태의 이름 포함)과 같으면 어휘의 오류(7-1의 (가), 결정 215)
+check w/count_stopped.goethe --world w/counter.world --json

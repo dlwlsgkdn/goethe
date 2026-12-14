@@ -1,2 +1,3 @@
 # C-40(평가 반복 1바퀴)의 발견 2~4와 그 이웃: 예전에는 Traceback 이던 어휘와 가정의 줄이 오류 한 줄씩이 된다. c40-json-reading-errors 의 사람용 판
+# 1단계의 사: 입력을 새 꼴로 옮김. 근거 없는 since 는 새 꼴에서 식의 꼬리라 define-form 대신 expr-syntax, 틀린 event 머리는 'event (refund)'(eventually … 는 새 꼴에서 vocab-head)
 check place_order.goethe

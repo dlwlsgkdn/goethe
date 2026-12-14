@@ -1,4 +1,7 @@
-vocabulary Pantry                          owner: human
+vocabulary Pantry                          owner: human  grammar: 2
 
 entity Basket
   state : one of Draft, Ready
+
+-- 받는 사건
+event Submit(basket)

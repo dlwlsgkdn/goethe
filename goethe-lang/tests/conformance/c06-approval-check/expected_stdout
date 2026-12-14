@@ -5,7 +5,7 @@
 
 [2/4] 유한 범위 탐색
   도달 가능한 상태 64개, 전이 240개를 모두 확인했습니다
-  통과  불변식 4개, 기한 1개의 조건, impossible 주장, 타이머 탈출, 뺄셈의 근거가 모든 상태에서 성립합니다
+  통과  불변식 4개, 기한 1개의 조건, impossible 주장, 타이머 탈출, 담는 자리의 한계와 근거가 모든 상태에서 성립합니다
 
 [3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
   #1  Submit(d1)
@@ -22,6 +22,6 @@
        ⇒ 무시  (lifecycle #8)
 
 [4/4] 예시 (사람이 답한 판별 질문)
-  통과  E1  Submit(d1) → ReviewTimeout(d1)  ⇒  d1.state equals Rejected and count of DocumentRejected(d1) equals 1
+  통과  E1  Submit(d1) → ReviewTimeout(d1)  ⇒  (d1.state equals Rejected) and ((count of DocumentRejected(d1)) equals 1)
 
 결과: 통과. 'checked up to docs' 증거를 장부에 기록했습니다.

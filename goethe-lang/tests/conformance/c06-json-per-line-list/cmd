@@ -1,2 +1,2 @@
-# C-06: 목록 필드가 둘인 대상에 per line 을 쓴다
+# C-06: 목록 필드가 둘인 대상에 per line 을 쓴다. 새 꼴에는 per line 이 없어 for every line in order.lines 로 옮겼고 per-line-list 에는 닿지 않는다(C-37 사)
 check place_order.goethe --json

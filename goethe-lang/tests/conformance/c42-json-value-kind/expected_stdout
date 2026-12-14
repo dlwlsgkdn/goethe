@@ -1,5 +1,5 @@
 {
-  "format": 3,
+  "format": 4,
   "command": "check",
   "exit": 2,
   "summary": {
@@ -10,24 +10,23 @@
   },
   "diagnostics": [
     {
-      "code": "value-kind",
+      "code": "expr-kind",
       "severity": "error",
       "label": "오류",
-      "kind": "eval",
-      "message": "at least: 값 3, Order o1 의 lines 의 1번째 항목 은(는) 종류가 맞지 않아 견주거나 셈할 수 없습니다",
+      "kind": "syntax",
+      "message": "식의 종류가 맞지 않습니다: line 은(는) 수가 아닙니다. 산술의 항, 크기를 견주는 비교(at most 따위)의 양쪽, 담는 자리에는 수를 씁니다",
       "who": null,
       "location": {
         "file": "commerce.goethe",
         "role": "vocabulary",
-        "line": 39,
+        "line": 38,
         "section": null,
         "row": null,
         "statement": null
       },
       "trace": null,
       "params": {
-        "op": "at least",
-        "values": "3, Order o1 의 lines 의 1번째 항목"
+        "reason": "line 은(는) 수가 아닙니다. 산술의 항, 크기를 견주는 비교(at most 따위)의 양쪽, 담는 자리에는 수를 씁니다"
       },
       "repairs": {
         "allowed": [
@@ -45,24 +44,23 @@
   ],
   "errors": [
     {
-      "code": "value-kind",
+      "code": "expr-kind",
       "severity": "error",
       "label": "오류",
-      "kind": "eval",
-      "message": "at least: 값 3, Order o1 의 lines 의 1번째 항목 은(는) 종류가 맞지 않아 견주거나 셈할 수 없습니다",
+      "kind": "syntax",
+      "message": "식의 종류가 맞지 않습니다: line 은(는) 수가 아닙니다. 산술의 항, 크기를 견주는 비교(at most 따위)의 양쪽, 담는 자리에는 수를 씁니다",
       "who": null,
       "location": {
         "file": "commerce.goethe",
         "role": "vocabulary",
-        "line": 39,
+        "line": 38,
         "section": null,
         "row": null,
         "statement": null
       },
       "trace": null,
       "params": {
-        "op": "at least",
-        "values": "3, Order o1 의 lines 의 1번째 항목"
+        "reason": "line 은(는) 수가 아닙니다. 산술의 항, 크기를 견주는 비교(at most 따위)의 양쪽, 담는 자리에는 수를 씁니다"
       },
       "repairs": {
         "allowed": [
@@ -78,17 +76,5 @@
       "ask_human": "never"
     }
   ],
-  "warnings": [],
-  "feature": "PlaceOrder",
-  "vocabulary": "Commerce",
-  "world": {
-    "name": "small",
-    "orders": 3,
-    "stocks": 2
-  },
-  "closure": {
-    "states": 4,
-    "received": 5,
-    "problems": []
-  }
+  "warnings": []
 }

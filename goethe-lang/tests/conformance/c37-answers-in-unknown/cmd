@@ -1,0 +1,2 @@
+# C-37 사: lifecycle 표의 in 칸(처리 행과 끝 행)에 어휘에 없는 상태를 적으면 읽을 때의 오류 unknown-state 다(next 칸과 맞춤. 예전에는 닫힘 검사의 오류, 종료 코드 1) (PR #180 남은 질문 31, 결정 224)
+check w/count_in.goethe --world w/tally.world --json

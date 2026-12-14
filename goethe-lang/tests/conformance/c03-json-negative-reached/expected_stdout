@@ -1,20 +1,55 @@
 {
-  "format": 3,
+  "format": 4,
   "command": "check",
   "exit": 1,
   "summary": {
     "result": "fail",
-    "errors": 5,
+    "errors": 10,
     "warnings": 0,
     "notes": 1
   },
   "diagnostics": [
     {
+      "code": "no-basis",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "lifecycle #3: 사건 StockReleased 의 효과 'stock of line.sku reserved decreases by line.quantity': 조건 없는 행 #3 이(가) 내보내므로 타입으로 확인되어야 하는데 새 값이 Count 의 한계 0~9 를 넘을 수 있습니다(새 값의 범위 -9~9, 결정 169)",
+      "who": null,
+      "location": {
+        "file": "c03_negative_reached.goethe",
+        "role": "feature",
+        "line": 22,
+        "section": "lifecycle",
+        "row": "3",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "where": "lifecycle #3",
+        "reason": "사건 StockReleased 의 효과 'stock of line.sku reserved decreases by line.quantity': 조건 없는 행 #3 이(가) 내보내므로 타입으로 확인되어야 하는데 새 값이 Count 의 한계 0~9 를 넘을 수 있습니다(새 값의 범위 -9~9, 결정 169)"
+      },
+      "repairs": {
+        "allowed": [
+          "어휘가 근거로 가리킨 문장을 이 기능에 쓴다.",
+          "어휘에 `since`가 없으면 확정받지 않은 글로 어휘를 고치지 않고 사람에게 알린다.",
+          "고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
       "code": "negative-reached",
       "severity": "error",
       "label": "오류",
       "kind": null,
-      "message": "잘 정의되지 않음: Stock(A).reserved 가 음수가 됩니다",
+      "message": "값이 정해지지 않음: Stock(A).reserved 의 값 -2 이(가) Count 의 한계 0~9 밖입니다",
       "who": "lifecycle",
       "location": {
         "file": "c03_negative_reached.goethe",
@@ -31,7 +66,7 @@
         ]
       ],
       "params": {
-        "detail": "Stock(A).reserved 가 음수가 됩니다"
+        "detail": "Stock(A).reserved 의 값 -2 이(가) Count 의 한계 0~9 밖입니다"
       },
       "repairs": {
         "allowed": [
@@ -51,7 +86,44 @@
       "severity": "error",
       "label": "오류",
       "kind": null,
-      "message": "잘 정의되지 않음: Stock(B).reserved 가 음수가 됩니다",
+      "message": "값이 정해지지 않음: Stock(A).reserved 의 값 -1 이(가) Count 의 한계 0~9 밖입니다",
+      "who": "lifecycle",
+      "location": {
+        "file": "c03_negative_reached.goethe",
+        "role": "feature",
+        "line": 18,
+        "section": "lifecycle",
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Cancel",
+          "o2"
+        ]
+      ],
+      "params": {
+        "detail": "Stock(A).reserved 의 값 -1 이(가) Count 의 한계 0~9 밖입니다"
+      },
+      "repairs": {
+        "allowed": [
+          "표가 그 양을 음수로 만들지 않게 고치거나 근거가 되는 불변식을 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "negative-reached",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "값이 정해지지 않음: Stock(B).reserved 의 값 -1 이(가) Count 의 한계 0~9 밖입니다",
       "who": "lifecycle",
       "location": {
         "file": "c03_negative_reached.goethe",
@@ -72,7 +144,7 @@
         ]
       ],
       "params": {
-        "detail": "Stock(B).reserved 가 음수가 됩니다"
+        "detail": "Stock(B).reserved 의 값 -1 이(가) Count 의 한계 0~9 밖입니다"
       },
       "repairs": {
         "allowed": [
@@ -139,7 +211,7 @@
       "location": {
         "file": "c03_negative_reached.goethe",
         "role": "feature",
-        "line": 51,
+        "line": 64,
         "section": "within",
         "row": null,
         "statement": "L1"
@@ -167,6 +239,150 @@
           {
             "id": "move-out",
             "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "guard",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "조건이 정확히 하나만 성립해야 하는데 0개가 성립합니다",
+      "who": "lifecycle",
+      "location": {
+        "file": "c03_negative_reached.goethe",
+        "role": "feature",
+        "line": 18,
+        "section": "lifecycle",
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "Cancel",
+          "o2"
+        ],
+        [
+          "Cancel",
+          "o1"
+        ]
+      ],
+      "params": {
+        "n": 0,
+        "state": "AwaitingPayment",
+        "event": "Cancel",
+        "rids": []
+      },
+      "repairs": {
+        "allowed": [
+          "조건을 `G`와 `not G`의 짝으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "fill-unknown-cell",
+            "text": "답을 모르는 칸을 `ignored`나 `impossible`로 채운다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "guard",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "조건이 정확히 하나만 성립해야 하는데 0개가 성립합니다",
+      "who": "lifecycle",
+      "location": {
+        "file": "c03_negative_reached.goethe",
+        "role": "feature",
+        "line": 18,
+        "section": "lifecycle",
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "Cancel",
+          "o2"
+        ],
+        [
+          "PaymentDeclined",
+          "o1"
+        ]
+      ],
+      "params": {
+        "n": 0,
+        "state": "AwaitingPayment",
+        "event": "PaymentDeclined",
+        "rids": []
+      },
+      "repairs": {
+        "allowed": [
+          "조건을 `G`와 `not G`의 짝으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "fill-unknown-cell",
+            "text": "답을 모르는 칸을 `ignored`나 `impossible`로 채운다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "guard",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "조건이 정확히 하나만 성립해야 하는데 0개가 성립합니다",
+      "who": "lifecycle",
+      "location": {
+        "file": "c03_negative_reached.goethe",
+        "role": "feature",
+        "line": 18,
+        "section": "lifecycle",
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "Cancel",
+          "o2"
+        ],
+        [
+          "PaymentTimeout",
+          "o1"
+        ]
+      ],
+      "params": {
+        "n": 0,
+        "state": "AwaitingPayment",
+        "event": "PaymentTimeout",
+        "rids": []
+      },
+      "repairs": {
+        "allowed": [
+          "조건을 `G`와 `not G`의 짝으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "fill-unknown-cell",
+            "text": "답을 모르는 칸을 `ignored`나 `impossible`로 채운다."
           }
         ]
       },
@@ -253,13 +469,49 @@
   "closure": {
     "states": 4,
     "received": 5,
-    "problems": []
+    "problems": [
+      {
+        "code": "no-basis",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "lifecycle #3: 사건 StockReleased 의 효과 'stock of line.sku reserved decreases by line.quantity': 조건 없는 행 #3 이(가) 내보내므로 타입으로 확인되어야 하는데 새 값이 Count 의 한계 0~9 를 넘을 수 있습니다(새 값의 범위 -9~9, 결정 169)",
+        "who": null,
+        "location": {
+          "file": "c03_negative_reached.goethe",
+          "role": "feature",
+          "line": 22,
+          "section": "lifecycle",
+          "row": "3",
+          "statement": null
+        },
+        "trace": null,
+        "params": {
+          "where": "lifecycle #3",
+          "reason": "사건 StockReleased 의 효과 'stock of line.sku reserved decreases by line.quantity': 조건 없는 행 #3 이(가) 내보내므로 타입으로 확인되어야 하는데 새 값이 Count 의 한계 0~9 를 넘을 수 있습니다(새 값의 범위 -9~9, 결정 169)"
+        },
+        "repairs": {
+          "allowed": [
+            "어휘가 근거로 가리킨 문장을 이 기능에 쓴다.",
+            "어휘에 `since`가 없으면 확정받지 않은 글로 어휘를 고치지 않고 사람에게 알린다.",
+            "고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+          ],
+          "forbidden": [
+            {
+              "id": "edit-human-files",
+              "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+            }
+          ]
+        },
+        "ask_human": "conditional"
+      }
+    ]
   },
   "exploration": {
     "truncated": false,
     "states": 991,
     "edges": 9102,
-    "invariants": 5,
+    "invariants": 10,
     "within": 1,
     "problems": [
       {
@@ -267,7 +519,7 @@
         "severity": "error",
         "label": "오류",
         "kind": null,
-        "message": "잘 정의되지 않음: Stock(A).reserved 가 음수가 됩니다",
+        "message": "값이 정해지지 않음: Stock(A).reserved 의 값 -2 이(가) Count 의 한계 0~9 밖입니다",
         "who": "lifecycle",
         "location": {
           "file": "c03_negative_reached.goethe",
@@ -284,7 +536,7 @@
           ]
         ],
         "params": {
-          "detail": "Stock(A).reserved 가 음수가 됩니다"
+          "detail": "Stock(A).reserved 의 값 -2 이(가) Count 의 한계 0~9 밖입니다"
         },
         "repairs": {
           "allowed": [
@@ -304,7 +556,44 @@
         "severity": "error",
         "label": "오류",
         "kind": null,
-        "message": "잘 정의되지 않음: Stock(B).reserved 가 음수가 됩니다",
+        "message": "값이 정해지지 않음: Stock(A).reserved 의 값 -1 이(가) Count 의 한계 0~9 밖입니다",
+        "who": "lifecycle",
+        "location": {
+          "file": "c03_negative_reached.goethe",
+          "role": "feature",
+          "line": 18,
+          "section": "lifecycle",
+          "row": null,
+          "statement": null
+        },
+        "trace": [
+          [
+            "Cancel",
+            "o2"
+          ]
+        ],
+        "params": {
+          "detail": "Stock(A).reserved 의 값 -1 이(가) Count 의 한계 0~9 밖입니다"
+        },
+        "repairs": {
+          "allowed": [
+            "표가 그 양을 음수로 만들지 않게 고치거나 근거가 되는 불변식을 쓴다."
+          ],
+          "forbidden": [
+            {
+              "id": "weaken-invariant",
+              "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+            }
+          ]
+        },
+        "ask_human": "never"
+      },
+      {
+        "code": "negative-reached",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "값이 정해지지 않음: Stock(B).reserved 의 값 -1 이(가) Count 의 한계 0~9 밖입니다",
         "who": "lifecycle",
         "location": {
           "file": "c03_negative_reached.goethe",
@@ -325,7 +614,7 @@
           ]
         ],
         "params": {
-          "detail": "Stock(B).reserved 가 음수가 됩니다"
+          "detail": "Stock(B).reserved 의 값 -1 이(가) Count 의 한계 0~9 밖입니다"
         },
         "repairs": {
           "allowed": [
@@ -392,7 +681,7 @@
         "location": {
           "file": "c03_negative_reached.goethe",
           "role": "feature",
-          "line": 51,
+          "line": 64,
           "section": "within",
           "row": null,
           "statement": "L1"
@@ -420,6 +709,150 @@
             {
               "id": "move-out",
               "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+            }
+          ]
+        },
+        "ask_human": "never"
+      },
+      {
+        "code": "guard",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "조건이 정확히 하나만 성립해야 하는데 0개가 성립합니다",
+        "who": "lifecycle",
+        "location": {
+          "file": "c03_negative_reached.goethe",
+          "role": "feature",
+          "line": 18,
+          "section": "lifecycle",
+          "row": null,
+          "statement": null
+        },
+        "trace": [
+          [
+            "Submit",
+            "o1"
+          ],
+          [
+            "Cancel",
+            "o2"
+          ],
+          [
+            "Cancel",
+            "o1"
+          ]
+        ],
+        "params": {
+          "n": 0,
+          "state": "AwaitingPayment",
+          "event": "Cancel",
+          "rids": []
+        },
+        "repairs": {
+          "allowed": [
+            "조건을 `G`와 `not G`의 짝으로 고친다."
+          ],
+          "forbidden": [
+            {
+              "id": "fill-unknown-cell",
+              "text": "답을 모르는 칸을 `ignored`나 `impossible`로 채운다."
+            }
+          ]
+        },
+        "ask_human": "never"
+      },
+      {
+        "code": "guard",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "조건이 정확히 하나만 성립해야 하는데 0개가 성립합니다",
+        "who": "lifecycle",
+        "location": {
+          "file": "c03_negative_reached.goethe",
+          "role": "feature",
+          "line": 18,
+          "section": "lifecycle",
+          "row": null,
+          "statement": null
+        },
+        "trace": [
+          [
+            "Submit",
+            "o1"
+          ],
+          [
+            "Cancel",
+            "o2"
+          ],
+          [
+            "PaymentDeclined",
+            "o1"
+          ]
+        ],
+        "params": {
+          "n": 0,
+          "state": "AwaitingPayment",
+          "event": "PaymentDeclined",
+          "rids": []
+        },
+        "repairs": {
+          "allowed": [
+            "조건을 `G`와 `not G`의 짝으로 고친다."
+          ],
+          "forbidden": [
+            {
+              "id": "fill-unknown-cell",
+              "text": "답을 모르는 칸을 `ignored`나 `impossible`로 채운다."
+            }
+          ]
+        },
+        "ask_human": "never"
+      },
+      {
+        "code": "guard",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "조건이 정확히 하나만 성립해야 하는데 0개가 성립합니다",
+        "who": "lifecycle",
+        "location": {
+          "file": "c03_negative_reached.goethe",
+          "role": "feature",
+          "line": 18,
+          "section": "lifecycle",
+          "row": null,
+          "statement": null
+        },
+        "trace": [
+          [
+            "Submit",
+            "o1"
+          ],
+          [
+            "Cancel",
+            "o2"
+          ],
+          [
+            "PaymentTimeout",
+            "o1"
+          ]
+        ],
+        "params": {
+          "n": 0,
+          "state": "AwaitingPayment",
+          "event": "PaymentTimeout",
+          "rids": []
+        },
+        "repairs": {
+          "allowed": [
+            "조건을 `G`와 `not G`의 짝으로 고친다."
+          ],
+          "forbidden": [
+            {
+              "id": "fill-unknown-cell",
+              "text": "답을 모르는 칸을 `ignored`나 `impossible`로 채운다."
             }
           ]
         },
@@ -510,7 +943,7 @@
       "outcome": {
         "kind": "transition",
         "order": "o1",
-        "text": "o1: Draft → AwaitingPayment, emits PaymentRequested(o1), StockReserved(o1, A, 2), StockReserved(o1, B, 1)  (lifecycle #1)"
+        "text": "o1: Draft → AwaitingPayment, A.reserved 0 → 2, B.reserved 0 → 1, emits PaymentRequested(o1), StockReserved(o1, A, 2), StockReserved(o1, B, 1)  (lifecycle #1)"
       }
     },
     {
@@ -548,7 +981,7 @@
       "outcome": {
         "kind": "transition",
         "order": "o2",
-        "text": "o2: Draft → Cancelled, emits StockReleased(o2, A, 1)  (lifecycle #3)"
+        "text": "o2: Draft → Cancelled, A.reserved 2 → 1, emits StockReleased(o2, A, 1)  (lifecycle #3)"
       }
     },
     {
@@ -586,7 +1019,7 @@
       "outcome": {
         "kind": "transition",
         "order": "o1",
-        "text": "o1: AwaitingPayment → Cancelled, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)"
+        "text": "o1: AwaitingPayment → Cancelled, A.reserved 2 → 0, B.reserved 1 → 0, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)"
       }
     },
     {
@@ -681,7 +1114,7 @@
   "examples": [
     {
       "id": "E1",
-      "line": 65,
+      "line": 78,
       "ok": true,
       "trace": [
         [
@@ -694,7 +1127,7 @@
     },
     {
       "id": "E2",
-      "line": 67,
+      "line": 80,
       "ok": true,
       "trace": [
         [
@@ -710,7 +1143,7 @@
           "o1"
         ]
       ],
-      "expect": "count of RefundRequested(o1) equals 1",
+      "expect": "(count of RefundRequested(o1)) equals 1",
       "diagnostic": null
     }
   ],

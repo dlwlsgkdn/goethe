@@ -4,8 +4,8 @@
   cd goethe-lang
   python3 -m unittest tests.test_c37_answers2
 
-PR #172 의 남은 질문 (1)의 1, 6, 8, 9, 13 이다. 모두 새 꼴(grammar: 2)에서만 바뀌고, 옛 꼴의 판정과 기존 진술의
-질문 수는 그대로다. 나머지 다섯(179, 180, 182, 185, 186)은 지금의 꼴을 확인한 것이라 그것을 지키는 시험은
+PR #172 의 남은 질문 (1)의 1, 6, 8, 9, 13 이다. 모두 새 꼴(grammar: 2)에서만 바뀐다. 옛 꼴은 1단계의 사부터 오류라
+(결정 140) 옛 꼴의 변이 수가 그대로인지 보던 시험은 거두었다. 나머지 다섯(179, 180, 182, 185, 186)은 지금의 꼴을 확인한 것이라 그것을 지키는 시험은
 test_c37_answers.py 에 있다. 다만 186 의 3(독립 검토가 찾아 더한 것)은 판정을 바꾸고 아래 YesNoDefineNames 가 본다.
   178  one of 타입에 담는 식은 가질 수 있는 값의 모임을 세어 모두 그 타입의 값이면 타입으로 확인한다
   181  새 꼴의 범위는 이름 붙은 열거 필드를 바뀌든 아니든 적는다
@@ -19,7 +19,7 @@ import sys
 import unittest
 
 from tests import conformance
-from tests.test_c37_answers import messages, old_form_mutants, ops
+from tests.test_c37_answers import grid_tray, messages, ops
 from tests.test_c37_tables import Files, cli, codes, reason
 
 sys.path.insert(0, conformance.PROTOTYPE)
@@ -200,17 +200,17 @@ class WordValueMutants(unittest.TestCase):
         self.assertNotIn("credit", " ".join(t for t, _ in ops(Files("word"), "value")))
 
     def test_a_received_value_named_like_a_value(self):
-        """받은 값은 값의 이름과 같은 이름이어도 받은 값이라 만들지 않는다(행에서 묶인 이름이 먼저. 결정 183의 3)."""
-        f = (Files("word").edit("vocab", "event Refund(machine)", "event Refund(machine, Dark: Lamp)")
-             .edit("feature", "machine.credit becomes 0; machine.lit becomes no                        |",
-                   "machine.credit becomes 0; machine.lit becomes no; machine.lamp becomes Dark |"))
-        vocab, feat, _ = f.load()
-        self.assertEqual(feat.reads.get("Refund"), ["Dark"])
-        self.assertEqual([c for t, c in ops(f, "value") if "#3" in t], ["no → yes"])
+        """받은 값의 이름이 열거 값의 이름과 같으면 1단계의 사부터 어휘의 오류다(event-value clash). 예전에는 받아서
+        행에서 묶인 이름이 먼저였고(결정 183의 3), 그 값을 담는 becomes 의 변이를 만들지 않았다."""
+        errs = (Files("word").edit("vocab", "event Refund(machine)", "event Refund(machine, Dark: Lamp)")
+                .edit("feature", "machine.credit becomes 0; machine.lit becomes no                        |",
+                      "machine.credit becomes 0; machine.lit becomes no; machine.lamp becomes Dark |")).errors()
+        self.assertEqual(codes(errs), ["event-value"])
+        self.assertIn("사건 Refund 의 인자 Dark: 값의 이름이 열거 값 Dark 와(과) 같습니다", errs[0][1].message)
 
     def test_a_replacement_named_like_a_received_value(self):
-        """바꿔 넣을 값이 행에서 묶인 이름(on 칸의 사건이 싣는 값. 결정 113)과 같으면 그 변이는 만들지 않는다. 그 행에서
-        맨 이름은 받은 값을 가리키므로 becomes Dark 는 열거 값 Dark 를 담는 변이가 되지 못한다."""
+        """받은 값의 이름이 열거 값 Dark 와 같으면 1단계의 사부터 어휘의 오류다(event-value clash). 예전에는 받아서,
+        바꿔 넣을 값이 행에서 묶인 이름과 같으면(becomes Lit → Dark) 그 변이를 만들지 않았다(결정 113, 183)."""
         f = (Files("word").edit("vocab", "event Insert(machine, coin: Coin)", "event Insert(machine, coin: Coin, Dark: Lamp)")
              .edit("feature", "Insert(m1, coin: 1000), Insert(m1, coin: 1000)\n      expect: m1.credit equals 0",
                    "Insert(m1, coin: 1000, Dark: Lit), Insert(m1, coin: 1000, Dark: Lit)\n      expect: m1.credit equals 0")
@@ -218,9 +218,9 @@ class WordValueMutants(unittest.TestCase):
                    "Insert(m1, coin: 500, Dark: Lit), Insert(m1, coin: 500, Dark: Lit)")
              .edit("feature", "Insert(m1, coin: 1000), Insert(m1, coin: 1000)\n      expect: m1.lamp equals Lit",
                    "Insert(m1, coin: 1000, Dark: Lit), Insert(m1, coin: 1000, Dark: Lit)\n      expect: m1.lamp equals Lit"))
-        f.load()
-        self.assertEqual([c for t, c in ops(f, "value") if "lamp" in t], [])      # Lit → Dark 는 받은 값을 담는다
-        self.assertEqual([c for t, c in ops(f, "value") if "#3" in t], ["no → yes"])
+        errs = f.errors()
+        self.assertEqual(codes(errs)[0], "event-value")      # 뒤의 오류는 값을 읽지 못한 행과 예시의 것이다
+        self.assertIn("사건 Insert 의 인자 Dark: 값의 이름이 열거 값 Dark 와(과) 같습니다", errs[0][1].message)
 
     def test_the_mutant_changes_the_stored_value(self):
         vocab, feat, _ = Files("word").load()
@@ -241,20 +241,13 @@ class WordValueMutants(unittest.TestCase):
         vocab, feat, _ = f.load()
         self.assertIn(f"변이 {len(mutants(vocab, feat))}개를 만들었습니다", out)
 
-    def test_old_form_is_unchanged(self):
-        """옛 꼴에는 does 가 없어 변이가 그대로다(place_order 35개)."""
-        ms = old_form_mutants("place_order.goethe", "commerce.goethe", "small.world")
-        self.assertEqual(len(ms), 35)
-        self.assertNotIn("value", {m[4] for m in ms})
-
 
 class EmittedEffectAs(unittest.TestCase):
     """결정 184: 효과의 as 는 그 기능이 내보내는 사건의 효과만 목록에 올리고 변이를 만든다."""
 
     def bonus(self, emitted):
-        f = (Files("grid").edit("vocab", "  credit : Won (changes)", "  credit : Won (changes)\n  bonus  : Won (changes)")
-             .edit("vocab", "effect: machine credit increases by 50", "effect: machine bonus increases by 100 as KRW")
-             .edit("world", "machine m1: credit 0", "machine m1: credit 0, bonus 0"))
+        # 1단계의 사부터 내보내는 사건의 효과는 대상 자신의 필드에 닿지 못하므로 쟁반 t1 의 bonus 에 준다(grid_tray)
+        f = grid_tray(Files("grid"), "bonus : Won (changes)", "tray of machine.tray bonus increases by 100 as KRW", "bonus 0")
         if emitted:
             f = (f.edit("feature", "emitted  : Returned, Paid", "emitted  : Returned, Paid, Bonus")
                  .edit("feature", "| machine.credit becomes 0                     | Returned(coin: 200) |",
@@ -273,12 +266,6 @@ class EmittedEffectAs(unittest.TestCase):
         self.assertEqual([x["target"] for x in as_sites(vocab, feat) if "Bonus" in x["target"]],
                          ["사건 Bonus 의 효과 의 'as KRW'"])
         self.assertEqual([c for t, c in ops(f, "as") if "Bonus" in t], ["100 → 200", "100 → 0"])
-
-    def test_six_column_rows_count_too(self):
-        """6칸 행의 emits 도 내보내는 사건이다(till 의 CreditAdded)."""
-        f = Files("till").edit("vocab", "effect: machine credit increases by 500", "effect: machine credit increases by 500 as KRW")
-        vocab, feat, _ = f.load()
-        self.assertEqual([x["target"] for x in as_sites(vocab, feat)], ["사건 CreditAdded 의 효과 의 'as KRW'"])
 
 
 class StepAsMutants(unittest.TestCase):
@@ -334,12 +321,10 @@ class StepAsMutants(unittest.TestCase):
         for ty, line, start in (("Pts", "type Pts  is integer KRW, between 0 and 5000 inclusive", "0"),
                                 ("Coin", "type Coin is integer KRW, one of 100, 500, 1000, step 100", "100")):
             with self.subTest(ty):
-                f = (Files("grid").edit("vocab", "type Coin is integer KRW, one of 100, 500, 1000",
-                                        "type Coin is integer KRW, one of 100, 500, 1000\n" + line
-                                        if ty == "Pts" else line)
-                     .edit("vocab", "  credit : Won (changes)", f"  credit : Won (changes)\n  bonus  : {ty} (changes)")
-                     .edit("vocab", "effect: machine credit increases by 50", "effect: machine bonus increases by 0 as KRW")
-                     .edit("world", "machine m1: credit 0", f"machine m1: credit 0, bonus {start}")
+                f = (grid_tray(Files("grid").edit("vocab", "type Coin is integer KRW, one of 100, 500, 1000",
+                                                  "type Coin is integer KRW, one of 100, 500, 1000\n" + line
+                                                  if ty == "Pts" else line),
+                               f"bonus : {ty} (changes)", "tray of machine.tray bonus increases by 0 as KRW", f"bonus {start}")
                      .edit("feature", "emitted  : Returned, Paid", "emitted  : Returned, Paid, Bonus")
                      .edit("feature", "| machine.credit becomes 0                     | Returned(coin: 200) |",
                            "| machine.credit becomes 0                     | Bonus()             |"))
@@ -362,7 +347,11 @@ class MultiEventRows(unittest.TestCase):
     싣는 이름은 그 행에서 맨 이름(여기서는 열거 값 Dark)이고, 행을 실행할 때도 그렇다. 예전에는 검사와 값 변이(결정
     183)는 열거 값으로 읽고 실행은 받은 값을 묶어, 예시가 행이 담는다고 적힌 값과 다른 값을 보았다. 넷째 검토의 셋째
     판이 찾았다. 생애 주기 표와 reactions 표가 같은 걸음을 지나므로 둘 다 본다. 그 수정이 묶음을 걸음마다 on 칸에서
-    세어 questions 의 변이에서 남은 칸의 묶음이 바뀐 것은 넷째 판이 찾았다(test_carved_row_keeps_its_binding)."""
+    세어 questions 의 변이에서 남은 칸의 묶음이 바뀐 것은 넷째 판이 찾았다(test_carved_row_keeps_its_binding).
+    1단계의 사부터 받은 값의 이름이 열거 값의 이름과 같으면 어휘의 오류라(event-value clash) 그 겹침이 생기지 않는다.
+    그래서 아래 두 시험은 그 오류를 보고, when 칸과 떼어 낸 칸의 시험(test_lifecycle_when,
+    test_carved_row_keeps_its_binding)은 거두었다. 일부 사건만 싣는 이름이 행에서 묶이지 않는 것은
+    tests/test_c37_tables.py 의 test_several_events_share_only_common_values 가 본다."""
 
     def lifecycle(self, row4, row6=None):
         f = (Files("word").edit("vocab", "event Refund(machine)", "event Refund(machine, Dark: Lamp)\nevent Kick(machine)")
@@ -376,49 +365,12 @@ class MultiEventRows(unittest.TestCase):
         return f
 
     def test_lifecycle_does(self):
-        """3행(Refund만)은 받은 Dark 를 담고, 4행(Refund, Kick)의 Dark 는 열거 값이다."""
+        """예전에는 3행(Refund만)이 받은 Dark 를 담고 4행(Refund, Kick)의 Dark 는 열거 값이었다. 이제 Refund 의 값 Dark 가
+        열거 값 Dark 와 겹쳐 어휘의 오류다."""
         f = self.lifecycle("any | Idle | machine.lamp becomes Dark | nothing")
-        f.add("feature", "  E4  trace: Insert(m1, coin: 1000), Insert(m1, coin: 1000), Refund(m1, Dark: Lit)\n"
-                         "      expect: m1.lamp equals Dark\n"
-                         "  E5  trace: Insert(m1, coin: 100), Refund(m1, Dark: Lit)\n"
-                         "      expect: m1.lamp equals Lit\n")
         code, out = run(f, "check")
-        self.assertEqual(code, 0, out)
-        self.assertIn(("lifecycle #4 의 does machine.lamp", "Dark → Lit"), ops(f, "value"))
-        self.assertNotIn("#3 의 does machine.lamp", " ".join(t for t, _ in ops(f, "value")))
-
-    def test_lifecycle_when(self):
-        """when 칸도 같은 값으로 셈한다. 4행과 6행이 Dark 를 열거 값으로 견주면 lamp 가 Lit 일 때 6행이 맞는다."""
-        f = self.lifecycle("machine.lamp equals Dark       | Idle | machine.lit becomes yes | nothing",
-                           "not (machine.lamp equals Dark) | Idle | machine.lit becomes no  | nothing")
-        f.add("feature", "  E4  trace: Insert(m1, coin: 1000), Insert(m1, coin: 1000), Refund(m1, Dark: Lit)\n"
-                         "      expect: m1.lit equals no\n")
-        code, out = run(f, "check")
-        self.assertEqual(code, 0, out)
-
-    def test_carved_row_keeps_its_binding(self):
-        """questions 가 4행의 칸 (Idle, Kick)만 떼어 낸 변이에서도 남은 (Idle, Refund)의 Dark 는 열거 값이다. 그 변이는
-        Kick 이 없는 E4 로 답해지지 않고, 변이들이 나눠 쓰는 걸음(Model.step 의 memo)이 원본에 다른 값을 건네지 않는다."""
-        import copy
-        from goethe_lang.model import Model
-        from goethe_lang.questions import carve
-        f = self.lifecycle("any | Idle | machine.lamp becomes Dark | nothing")
-        f.add("feature", "  E4  trace: Insert(m1, coin: 1000), Insert(m1, coin: 1000), Refund(m1, Dark: Lit)\n"
-                         "      expect: m1.lamp equals Dark\n")
-        code, out = run(f, "questions")
-        self.assertEqual(code, 0, out)
-        self.assertNotIn("칸 Idle, Kick: 무시(ignored)로 바꿈  ⇒  E4", out)
-        self.assertIn("대상: lifecycle #4 의 칸 Idle, Kick", out)
-        vocab, feat, world = f.load()
-        f2 = copy.deepcopy(feat)
-        f2.rows, _ = carve(f2.rows, ("Idle", "Kick"))
-        args = (("Dark", "Lit"),)
-        for memo in (None, {}):
-            m = Model(vocab, f2, world, memo=memo)
-            b = Model(vocab, feat, world, extra_tracked=m.tracked, memo=memo)
-            for x in (m, b):        # 변이를 먼저 걷는다
-                st = x.step(x.initial(), "Refund", "m1", args=args).st
-                self.assertEqual([v for (k, i, fld), v in zip(x.dyn, st[1]) if fld == "lamp"], ["Dark"])
+        self.assertEqual(code, 2, out)
+        self.assertIn("사건 Refund 의 인자 Dark: 값의 이름이 열거 값 Dark 와(과) 같습니다", out)
 
     def test_reactions(self):
         f = (Files("tally").edit("vocab", "type Step  is integer, one of 1, 2",
@@ -439,8 +391,8 @@ class MultiEventRows(unittest.TestCase):
                              "  E2  trace: Add(t1, amount: 1), Clear(t1, Dark: Lit)\n"
                              "      expect: t1.lamp equals Dark\n"))
         code, out = run(f, "check")
-        self.assertEqual(code, 0, out)
-        self.assertIn(("reactions #4 의 does tally.lamp", "Dark → Lit"), ops(f, "value"))
+        self.assertEqual(code, 2, out)      # 예전에는 통과하고 4행의 Dark 를 열거 값으로 읽었다
+        self.assertIn("사건 Clear 의 인자 Dark: 값의 이름이 열거 값 Dark 와(과) 같습니다", out)
 
 
 class YesNoDefineNames(unittest.TestCase):

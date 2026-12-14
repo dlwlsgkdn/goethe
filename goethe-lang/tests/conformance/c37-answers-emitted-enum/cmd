@@ -1,0 +1,2 @@
+# C-37 사: observes emitted: 에만 적은 사건의 이름이 어휘의 열거 값(상태의 이름)과 같으면 읽을 때의 오류다(기능 쪽, row-emit) (PR #180 남은 질문 49, 결정 227)
+check w/count_active.goethe --world w/tally.world --json
