@@ -21,10 +21,13 @@ AdapterProcess 는 implhost 의 프로세스(impl.ImplProcess)와 같은 접점(
 실행, 프로세스가 끝났을 때 하나씩 다시 넣어 시나리오를 찾는 일(impl.Runner)을 그대로 쓴다. 내보낸 사건의 줄은 로그
 감시(monitor.Reader)처럼 읽어 진술의 사건 꼴로 바꾸고, 프로토콜을 어긴 답은 그 걸음의 불일치(답의 fail 에 protocol)다.
 """
+import importlib.machinery
 import json
 import os
 import queue
+import re
 import shutil
+import signal
 import subprocess
 import tempfile
 import threading
@@ -38,19 +41,24 @@ from .syntax import rel
 PROTOCOL = "jsonl 2"     # 프로토콜의 이름. 줄마다 싣는 v 는 기록 형식의 판 번호 2 다
 OPS = {"reset": (), "handle": ("records",), "observe": ("state",)}   # 답이 v, op 말고 가지는 키
 SHOWN = 120              # 프로토콜을 어긴 답의 줄을 글에 적는 길이
+GRACE = 1                # 초. 대조를 마치고 표준 입력을 닫은 뒤 어댑터가 끝나기를 기다리는 시간
+GROUPS = hasattr(os, "killpg")   # 어댑터를 새 프로세스 그룹으로 띄워 그 자식들까지 함께 끝낸다(POSIX)
+SURROGATE = re.compile(r"\\u[dD][89a-fA-F]")   # JSON 글의 서로게이트 탈출(짝이 없으면 UTF-8 로 적을 수 없음)
 
 
 def is_adapter(path):
-    """--impl 의 파일이 어댑터 프로그램인가. .py 로 끝나는 파일은 예전처럼 Python 클래스(guide-ai.md §7)다."""
-    return not path.endswith(".py")
+    """--impl 의 파일이 어댑터 프로그램인가. Python 이 불러올 수 있는 확장자(.py, .pyc, 확장 모듈.
+    importlib.machinery.all_suffixes())로 끝나는 파일은 예전처럼 Python 클래스(guide-ai.md §7)다."""
+    return not path.endswith(tuple(importlib.machinery.all_suffixes()))
 
 
 class HostDied(Exception):
-    """구현의 프로세스가 답하지 않고 끝났다. code 는 그 종료 코드(알 수 없으면 None)다."""
+    """구현의 프로세스가 답하지 않고 끝났다. code 는 그 종료 코드(알 수 없으면 None)다. at_reset 은 어댑터가 시나리오의
+    첫 사건을 넣기 전의 reset 에서 끝났는지다(Python 클래스의 프로세스는 늘 거짓)."""
 
-    def __init__(self, code):
+    def __init__(self, code, at_reset=False):
         super().__init__(code)
-        self.code = code
+        self.code, self.at_reset = code, at_reset
 
 
 class Broken(Exception):
@@ -98,10 +106,14 @@ def shown_line(raw):
 
 
 def parse_reply(raw, op):
-    """답의 줄 하나(바이트) → 사전. 꼴이 틀리면 Broken."""
+    """답의 줄 하나(바이트) → 사전. 꼴이 틀리면 Broken. 너무 깊이 겹친 JSON(RecursionError)과 짝이 없는 서로게이트를
+    탈출로 적은 글(UTF-8 로 적을 수 없어 글로 옮기지 못함)도 JSON 객체 한 줄이 아닌 것으로 본다."""
     try:
-        reply = json.loads(raw.decode("utf-8"), parse_constant=no_constant)
-    except ValueError:      # UnicodeDecodeError 도 ValueError 다
+        text = raw.decode("utf-8")
+        reply = json.loads(text, parse_constant=no_constant)
+        if "\\" in text and SURROGATE.search(text):
+            json.dumps(reply, ensure_ascii=False).encode("utf-8")
+    except (ValueError, RecursionError):      # UnicodeDecodeError 와 UnicodeEncodeError 도 ValueError 다
         reply = None
     if not isinstance(reply, dict):
         raise Broken(part("test-mismatch", "proto-line", op=op, line=shown_line(raw)))
@@ -145,13 +157,16 @@ def out_records(reader, records, sent):
 
 
 class Channel:
-    """어댑터 프로그램 하나와 주고받는 통로. 요청을 쓰고 답의 줄을 읽기만 한다(시간 제한은 부르는 쪽이 진다)."""
+    """어댑터 프로그램 하나와 주고받는 통로. 요청을 쓰고 답의 줄을 읽기만 한다(시간 제한은 부르는 쪽이 진다).
+    어댑터는 새 프로세스 그룹으로 띄운다. 그래서 exec 하지 않는 껍데기(sh, npx 따위) 아래의 프로그램까지 close 가 함께
+    끝내고, 그 프로그램이 쥔 표준 출력 때문에 검사기가 기다리지 않는다."""
 
     def __init__(self, path):
         self.path = os.path.abspath(path)
         self.work = tempfile.mkdtemp(prefix="goethe-adapter-")
         try:
-            self.p = subprocess.Popen([self.path], cwd=self.work, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+            self.p = subprocess.Popen([self.path], cwd=self.work, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                      start_new_session=GROUPS)
         except BaseException:
             shutil.rmtree(self.work, True)
             raise
@@ -184,9 +199,22 @@ class Channel:
         except subprocess.TimeoutExpired:
             return None
 
-    def close(self):
+    def kill(self):
+        """어댑터와 그 자식들(같은 프로세스 그룹)을 끝낸다. 어댑터가 이미 끝났어도 남은 자식은 끝낸다."""
+        if GROUPS:
+            try:
+                os.killpg(self.p.pid, signal.SIGKILL)
+            except OSError:
+                pass
         if self.p.poll() is None:
-            self.p.kill()
+            try:
+                self.p.kill()
+            except OSError:
+                pass
+
+    def close(self):
+        """어댑터와 그 자식들을 끝내고 통로를 치운다. 표준 입력을 닫고 기다리는 일(end)은 부르는 쪽이 먼저 한다."""
+        self.kill()
         self.p.wait()
         for f in (self.p.stdin, self.p.stdout):
             try:
@@ -254,8 +282,10 @@ class AdapterProcess:
             raise GoetheError("impl-process", detail=f"{type(e).__name__}: {e}")
         self.session = Session(self.ch, model, deadline)
         self.world = None
+        self.closing = False
         self.jobs, self.replies = queue.Queue(), queue.Queue()
-        threading.Thread(target=self._work, daemon=True).start()
+        self.thread = threading.Thread(target=self._work, daemon=True)
+        self.thread.start()
 
     def _work(self):
         while True:
@@ -272,6 +302,13 @@ class AdapterProcess:
             if isinstance(reply, BaseException):
                 return
 
+    def _reset(self):
+        """시나리오 하나의 앞의 reset. 여기서 끝난 어댑터는 그 시나리오의 첫 사건을 받지 못했다(HostDied.at_reset)."""
+        try:
+            self.session.reset(self.world)
+        except HostDied as e:
+            raise HostDied(e.code, True)
+
     def _serve(self, msg):
         s = self.session
         if "world" in msg:
@@ -284,10 +321,12 @@ class AdapterProcess:
         results, fail = [], None
         if "cases" in msg:
             for i, case in enumerate(msg["cases"]):
+                if self.closing:        # 검사기가 대조를 그만두었다. 남은 건은 보내지 않는다
+                    break
                 trace, last = case[0], case[1:]
                 step = 0
                 try:
-                    s.reset(self.world)
+                    self._reset()
                     for step, x in enumerate(trace):
                         s.handle(x, observe=False)
                     step = len(trace)
@@ -298,9 +337,14 @@ class AdapterProcess:
                     break
         else:
             for i, walk in enumerate(msg["walks"]):
+                if self.closing:
+                    break
                 out, step = [], 0
+                if not walk:        # 걸음이 없는 무작위 실행(--length 0 따위)에는 견줄 것이 없다. reset 도 보내지 않는다
+                    results.append(out)
+                    continue
                 try:
-                    s.reset(self.world)
+                    self._reset()
                     for step, x in enumerate(walk):
                         got, obs, _, _ = s.handle(x)
                         out.append([got, obs, 0])
@@ -324,18 +368,25 @@ class AdapterProcess:
         try:
             reply = self.replies.get(timeout=max(self.deadline - time.monotonic(), 0.001))
         except queue.Empty:
-            self.close()
+            self.close(grace=0)     # 답하지 않는 어댑터는 표준 입력을 닫아도 끝나기를 기다리지 않는다
             raise GoetheError("impl-timeout", seconds=self.seconds)
         if isinstance(reply, BaseException):
             if not isinstance(reply, HostDied):
-                self.close()
+                self.close(grace=0)
             raise reply
         if reply.get("fail"):   # 프로토콜을 어긴 어댑터의 다음 답은 믿을 수 없다. 이 프로세스에는 더 보내지 않는다
             self.jobs.put(None)
         return reply
 
-    def close(self):
+    def close(self, grace=GRACE):
+        """일꾼을 멈추고 어댑터를 끝낸다. grace 가 있으면 일꾼이 하던 걸음을 마치기를 기다린 뒤 표준 입력을 닫고, 어댑터가
+        grace 초 안에 끝나지 않으면 그 자식들과 함께 끝낸다(docs/adapter-protocol.md 1절)."""
+        self.closing = True
         self.jobs.put(None)
+        if grace:
+            self.thread.join(grace)
+            if not self.thread.is_alive():
+                self.ch.end(grace)
         self.ch.close()
 
 

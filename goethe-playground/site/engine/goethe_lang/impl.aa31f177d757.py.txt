@@ -114,8 +114,8 @@ class ImplProcess:
 
 
 def start_impl(path, wd, deadline, model):
-    """구현을 불러 둔 프로세스와 불러올 때 찍은 글. 불러오지 못하면 GoetheError(impl-load). 어댑터 프로그램(.py 가 아닌
-    파일)은 adapter.start 가 띄운다(C-18)."""
+    """구현을 불러 둔 프로세스와 불러올 때 찍은 글. 불러오지 못하면 GoetheError(impl-load). 어댑터 프로그램(Python 이 불러올
+    확장자가 아닌 파일. adapter.is_adapter)은 adapter.start 가 띄운다(C-18)."""
     if is_adapter(path):
         return adapter.start(path, wd, deadline, model, IMPL_TIMEOUT)
     host = ImplProcess(path, deadline)
@@ -307,17 +307,31 @@ def same(model, want, got, always=False):
     return not +left
 
 
-def typed(x):
-    """값을 그 꼴과 함께 견줄 꼴로. 1 과 1.0 과 true, 글 "1" 과 수 1 을 가른다(어댑터의 관찰. 결정 193의 꼴, C-18)."""
+DEEP = 50     # typed 가 들어가는 깊이. 진술의 값은 이보다 얕으므로 더 깊은 값은 어떤 기대와도 다르다
+
+
+def typed(x, depth=0):
+    """값을 그 꼴과 함께 견줄 꼴로. 1 과 1.0 과 true, 글 "1" 과 수 1 을 가른다(어댑터의 관찰. 결정 193의 꼴, C-18).
+    DEEP 보다 깊이 겹친 값은 그 자체로만 같다(어댑터가 돌려준 깊은 JSON 에 검사기가 멈추지 않게)."""
+    if depth > DEEP:
+        return ("deep", id(x))
     if isinstance(x, bool):
         return ("bool", x)
     if isinstance(x, (int, float, str)):
         return (type(x).__name__, x)
     if isinstance(x, dict):
-        return ("dict", tuple(sorted((str(k), typed(v)) for k, v in x.items())))
+        return ("dict", tuple(sorted((str(k), typed(v, depth + 1)) for k, v in x.items())))
     if isinstance(x, (list, tuple)):
-        return ("list", tuple(typed(v) for v in x))
+        return ("list", tuple(typed(v, depth + 1) for v in x))
     return (type(x).__name__, repr(x))
+
+
+def shown_value(x):
+    """불일치의 글에 적는 관찰한 값. 너무 깊이 겹쳐 글로 옮기지 못하면 줄임표다."""
+    try:
+        return str(x)
+    except RecursionError:
+        return "…"
 
 
 def compare(model, r, got, obs, cache=None, records=False):
@@ -354,7 +368,7 @@ def compare(model, r, got, obs, cache=None, records=False):
         return None
 
     def fields(keys):
-        return part("test-mismatch", "fields", fields=", ".join(f"{k} {obs.get(k)}" for k in keys))
+        return part("test-mismatch", "fields", fields=", ".join(f"{k} {shown_value(obs.get(k))}" for k in keys))
 
     if "order_state" in obs and not records:      # 예전 꼴: 생애 주기 대상의 상태와 재고의 reserved
         reserved = dyn.get("Stock.reserved", {s: 0 for s in model.world.stocks})
@@ -419,6 +433,7 @@ class Runner:
         self.path, self.wd, self.deadline, self.host, self.model = path, wd, deadline, host, model
         self.records = is_adapter(path)     # 어댑터는 기록 형식 2판의 줄로 돌려준다(C-18)
         self.out, self.pending = [], None
+        self.at_reset = False       # shortest 가 찾은 끝남이 시나리오 앞의 reset 에서였는가(어댑터, C-18)
 
     def close(self):
         if self.host is not None:
@@ -441,7 +456,7 @@ class Runner:
         except HostDied as e:
             first = e.code
             self.close()
-        results, out = [], ""
+        results, out, self.at_reset = [], "", False
         for i, item in enumerate(items):        # 하나씩 다시 보내 프로세스가 끝나는 항목을 찾는다
             try:
                 reply = self.send(key, item)
@@ -477,7 +492,8 @@ class Runner:
         for n in range(1, len(steps) + 1):
             try:
                 reply = self.send("walks", steps[:n])
-            except HostDied:
+            except HostDied as e:
+                self.at_reset = e.at_reset
                 return n, before
             if reply.get("fail"):
                 return None, before
@@ -552,8 +568,8 @@ def compare_all(args, res, model, rep, feat, vocab, world, run):
             what = part("test-mismatch", "protocol", detail=fault["protocol"])
         elif fault is not None:
             what = part("test-mismatch", "raised", exception=fault["exception"], detail=fault["detail"])
-        else:
-            what = part("test-mismatch", "exited", status=died[1])
+        else:       # 어댑터가 그 시나리오의 첫 사건을 받기 전의 reset 에서 끝났으면 그렇게 적는다(C-18)
+            what = part("test-mismatch", "exited-reset" if run.at_reset else "exited", status=died[1])
         return fail(tr, st, r, tr[-1][1], what)
 
     def unstable(died):

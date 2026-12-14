@@ -20,6 +20,7 @@ goethe-lang의 C-18에 맞춰 `site/`를 다시 찍었습니다. 연습의 글(�
 
 - 검사기 패키지에 `adapter.py`가 더해지고 `__init__.py`, `impl.py`, `registry.py`가 바뀌어, 엔진 사본 넷(`engine/goethe_lang/*.py.txt`. 셋은 해시 이름이 바뀌고 하나는 새로)과 `engine/manifest.json`, 판권(`colophon.html`)의 해시가 바뀌었습니다. 책의 워커는 프로세스를 띄우지 못하므로 어댑터를 쓰지 않고, `impl.py`가 그 모듈을 불러올 뿐입니다.
 - 원고 `guide-ai.md`의 §7 첫 단락과 §10의 한 항목이 바뀌어 `guide-ai.html`과 청탁서에 싣는 전문 `engine/brief.json`이 바뀌었습니다. 줄 수는 그대로입니다.
+- 언어 안내서 부록 라(`appendix-d-limits.md`) 1절 표의 어댑터 두 행이 한 행이 되어 `language/appendix-d-limits.html`이 바뀌었습니다.
 
 ## 문서: goethe-lang/docs/work/claude-code.md
 
