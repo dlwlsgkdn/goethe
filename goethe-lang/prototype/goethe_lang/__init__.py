@@ -18,11 +18,14 @@
   explore    유한 범위 탐색
   ledger     증거 장부와 승인 기록(<기능>.approval)을 읽고 쓰고, 진술과 승인의 해시를 계산한다
   check      명령 check
-  impl       구현 대조(명령 test). 구현은 implhost 의 별도 프로세스에서 돌리고 그 출력만 견준다
-  implhost   구현을 불러 돌리는 별도 프로세스의 스크립트. 패키지의 다른 모듈을 가져오지 않는다
   questions  변이와 판별 질문(명령 questions), 비활성 문장, 두 진술이 갈리는 가장 짧은 시나리오
   diff       의미 diff(명령 diff)
   monitor    로그 감시(명령 monitor)
+  adapter    어댑터 프로토콜 jsonl 2(C-18): Python 이 아닌 구현의 프로그램과 기록 형식 2판의 줄을 주고받는다.
+             내보낸 사건의 줄은 monitor 처럼 읽는다
+  impl       구현 대조(명령 test). 구현은 implhost 의 별도 프로세스(Python 클래스)나 adapter 의 프로그램에서 돌리고
+             그 출력만 견준다
+  implhost   구현을 불러 돌리는 별도 프로세스의 스크립트. 패키지의 다른 모듈을 가져오지 않는다
   evidence   감사(명령 audit). 장부의 기계 증거를 check, monitor 로 다시 만들고 test 는 별도 프로세스로 다시 돌린다
   cli        명령줄 인자를 해석해 명령 이름을 위 모듈의 run_X(결과 만들기)와 print_X(찍기)에 잇고, --json 을 처리한다.
              같은 인터프리터의 입구 run(argv, progress)·render(결과)·main(argv) 도 여기에 있다(goethe.py 가 내보낸다)

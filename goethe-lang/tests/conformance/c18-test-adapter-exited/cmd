@@ -1,0 +1,2 @@
+# C-18: 대조하다 끝난 어댑터는 새 프로세스에 사건을 하나씩 다시 넣어 끝나게 한 가장 짧은 시나리오를 찾는다(implhost 의 구현과 같음)
+test w/cart_quantity.goethe --impl w/cart_adapter_exit --world w/basket.world --walks 100

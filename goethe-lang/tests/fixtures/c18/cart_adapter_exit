@@ -1,0 +1,9 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""cart_adapter 에 결함 exit-clear 를 낸다: 수량이 4 이상일 때 Clear 를 받으면 종료 코드 3 으로 끝난다. 적합성 사례가 쓴다(환경 변수를 줄 수 없으므로)."""
+import os
+
+os.environ["C18_BUG"] = "exit-clear"
+HERE = os.path.dirname(os.path.abspath(__file__))
+with open(os.path.join(HERE, "cart_adapter"), encoding="utf-8") as fh:
+    exec(compile(fh.read(), os.path.join(HERE, "cart_adapter"), "exec"))

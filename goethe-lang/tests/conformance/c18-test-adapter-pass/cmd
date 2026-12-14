@@ -1,0 +1,2 @@
+# C-18: Python 이 아닌 구현도 어댑터 프로토콜 jsonl 2 로 대조한다. --impl 이 .py 로 끝나지 않으면 검사기가 그 파일을 실행하고 기록 형식 2판의 줄을 주고받는다(이 사례의 어댑터는 Python 으로 썼지만 .py 가 아니라 프로그램으로 실행됨). 결과는 c44-example-basket-impl 과 같은 꼴이다
+test w/cart_quantity.goethe --impl w/cart_adapter --world w/basket.world --walks 100

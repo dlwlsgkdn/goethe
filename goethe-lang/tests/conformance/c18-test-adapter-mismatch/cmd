@@ -1,0 +1,2 @@
+# C-18: 진술과 다른 일을 하는 어댑터(Updated 의 total 을 개당 2000원으로 셈)는 가장 짧은 반례와 함께 불일치다
+test w/cart_quantity.goethe --impl w/cart_adapter_total --world w/basket.world --walks 100
