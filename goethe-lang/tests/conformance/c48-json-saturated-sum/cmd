@@ -1,0 +1,2 @@
+# C-48(평가 반복 7바퀴의 오류 1): c48-saturated-sum 의 --json. invariant-broken 의 params 에 form saturated 와 counts, count-over-cap 의 params 에 form terms 가 있다
+check pass_turnstile.goethe --world gate.world --json

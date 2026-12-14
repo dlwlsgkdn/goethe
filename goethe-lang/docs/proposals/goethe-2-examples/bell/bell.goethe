@@ -1,0 +1,16 @@
+vocabulary Bell                               owner: human  grammar: 2
+
+-- 도어벨 음소거를 1단계 꼴로 적었다(평가 반복 7바퀴의 반영 C-48, 예제 33). 음소거 중에는 울리지 않고
+-- 놓친 횟수를 3까지 센다. 풀면 놓친 횟수를 알리고 0으로 돌린다.
+type Missed is integer rings, between 0 and 3 inclusive
+
+entity Doorbell
+  muted  : yes or no (changes)
+  missed : Missed (changes)
+
+event Ring(doorbell)
+event Mute(doorbell)
+event Unmute(doorbell)
+event Chimed(doorbell)
+event Silenced(doorbell)
+event MissedReport(doorbell, missed: Missed)

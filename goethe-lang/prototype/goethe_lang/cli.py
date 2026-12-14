@@ -22,6 +22,7 @@ from .diff import print_diff, run_diff
 from .evidence import print_audit, run_audit
 from .explore import MAX_STATES
 from .impl import print_test, run_test
+from .ledger import RUN_MAX
 from .monitor import print_monitor, run_monitor
 from .questions import print_questions, run_questions
 from .registry import diag
@@ -43,6 +44,19 @@ class UsageError(Exception):
         self.message, self.text = message, text
 
 
+class _AtMost(argparse.Action):
+    """정수 인자의 위 한계(결정 245, C-48). 넘으면 그 명령의 파서가 인자 오류로 멈춘다(run() 에서는 bad-arguments)."""
+
+    def __init__(self, option_strings, dest, most=None, **kw):
+        super().__init__(option_strings, dest, **kw)
+        self.most = most
+
+    def __call__(self, parser, namespace, value, option_string=None):
+        if value > self.most:
+            parser.error(f"argument {option_string}: {self.most} 보다 클 수 없습니다(받은 값 {value})")
+        setattr(namespace, self.dest, value)
+
+
 class _RunParser(argparse.ArgumentParser):
     def error(self, message):
         raise UsageError(message, self.format_usage() + f"{self.prog}: error: {message}\n")
@@ -59,8 +73,10 @@ def arg_parser(parser_class=argparse.ArgumentParser):
     p.add_argument("feature")
     p.add_argument("--impl", required=True)
     p.add_argument("--world")
-    p.add_argument("--walks", type=int, default=2000)
-    p.add_argument("--length", type=int, default=60)   # C-20 비교(발견 7): 30에서 60으로. 사건 40개 뒤의 버그에 닿게 한다
+    # 위 한계는 기본값이다(결정 245, C-48). 0 과 음수는 지금처럼 받는다(감사는 걸음 없는 test 로 무효)
+    p.add_argument("--walks", type=int, default=RUN_MAX["walks"], action=_AtMost, most=RUN_MAX["walks"])
+    # C-20 비교(발견 7): 30에서 60으로. 사건 40개 뒤의 버그에 닿게 한다
+    p.add_argument("--length", type=int, default=RUN_MAX["length"], action=_AtMost, most=RUN_MAX["length"])
     p.add_argument("--seed", type=int, default=0)
     p = sub.add_parser("diff")
     p.add_argument("old")

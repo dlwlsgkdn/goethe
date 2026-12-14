@@ -11,6 +11,7 @@ monitor, audit 가 Traceback 으로 멈췄다. 처리하지 않는 기능의 항
 ledger-syntax 한 줄로 끝내고, 쓰기는 새 파일에 쓴 뒤 os.replace 로 바꿔 끼워 원래 장부를 남긴다. 파이프 같은 보통 파일이
 아닌 장부도 열지 않고 ledger-syntax 다(독립 검토).
 실행 인자의 크기와 부호는 보지 않는다(test 가 받는 값이라 한계를 새로 골라야 하므로 고치지 않음. PR의 남은 질문).
+walks 와 length 의 위 한계는 평가 반복 7바퀴의 W-1(결정 245)로 정해져 C-48 이 넣었다(tests/test_c48_review_fixes.py).
 오류 5~7은 문서다(README.md, 제안 문서 17.2, guide-ai.md). 문서 시험은 고친 글과 그 글이 적은 지금 동작을 함께 박는다.
 문법과 의미는 다르게 정하지 않았다. 출력째로 지키는 것은 적합성 사례 c47-* 이다.
 발견의 목록과 처리는 docs/reviews/2026-12-11-review-loop-6.md 에 있다.
@@ -32,6 +33,7 @@ from tests.test_c46_review_fixes import COMMANDS, FORMS, Folder, ledger_of
 from tests.test_c37_migrate import access_acl
 
 from goethe_lang import ledger  # noqa: E402  (tests.test_c42_review_fixes 가 prototype/ 을 경로에 넣었다)
+from goethe_lang.errors import GoetheError  # noqa: E402
 
 LEDGER = conformance.LEDGER
 GOETHE_LANG = conformance.GOETHE_LANG
@@ -301,8 +303,8 @@ class WriteKeepsLedgerTest(unittest.TestCase):
         return w, raw(w.path(LEDGER)), {"PlaceOrder": {"spec_hash": "y", "items": {}}}
 
     def test_when_writing_stops(self):
-        """새 파일에 쓰다가(디스크가 차서) 멈추면 원래 장부가 그대로이고 새 파일은 지운다. 그 OSError 는 예전처럼 밖으로
-        나간다(쓰지 못한 것을 감추지 않는다)."""
+        """새 파일에 쓰다가(디스크가 차서) 멈추면 원래 장부가 그대로이고 새 파일은 지운다. 쓰지 못한 것은 감추지 않는다.
+        예전에는 그 OSError 가 밖으로 나갔고(Traceback), 평가 반복 7바퀴의 오류 4(C-48)부터는 ledger-write 오류 한 줄이다."""
         w, before, led = self.folder_with_ledger()
         real = os.fdopen
 
@@ -322,16 +324,18 @@ class WriteKeepsLedgerTest(unittest.TestCase):
                 raise OSError(errno.ENOSPC, "No space left on device")
 
         with mock.patch.object(ledger.os, "fdopen", lambda fd, *a, **k: Full(real(fd, *a, **k))):
-            with self.assertRaises(OSError):
+            with self.assertRaises(GoetheError) as cm:
                 ledger.ledger_write(w.path("place_order.goethe"), led)
+        self.assertEqual(cm.exception.code, "ledger-write")
         self.assertEqual(raw(w.path(LEDGER)), before)
         self.assertEqual(leftovers(w.dir), [])
 
     def test_when_replacing_stops(self):
         w, before, led = self.folder_with_ledger()
         with mock.patch.object(ledger.os, "replace", side_effect=OSError(errno.EIO, "I/O error")):
-            with self.assertRaises(OSError):
+            with self.assertRaises(GoetheError) as cm:
                 ledger.ledger_write(w.path("place_order.goethe"), led)
+        self.assertEqual(cm.exception.code, "ledger-write")      # C-48(평가 반복 7바퀴의 오류 4)
         self.assertEqual(raw(w.path(LEDGER)), before)
         self.assertEqual(leftovers(w.dir), [])
 
@@ -421,7 +425,8 @@ class WriteKeepsLedgerTest(unittest.TestCase):
 
     def test_a_read_only_ledger_is_not_replaced(self):
         """쓸 수 없는(읽기 전용) 장부는 바꿔 끼우지 않고 예전처럼 그 자리에 쓰려다 멈춘다. 바꿔 끼우기는 폴더의 권한만
-        보므로, 그러지 않으면 보호한 장부가 바뀐다(독립 검토). root 는 권한을 넘어 쓰므로 쓸 수 없는 것으로 꾸민다."""
+        보므로, 그러지 않으면 보호한 장부가 바뀐다(독립 검토). root 는 권한을 넘어 쓰므로 쓸 수 없는 것으로 꾸민다.
+        멈춤은 예전에는 PermissionError(Traceback)였고, 평가 반복 7바퀴의 오류 4(C-48)부터는 ledger-write 오류 한 줄이다."""
         w, before, led = self.folder_with_ledger()
         real = open
 
@@ -432,8 +437,9 @@ class WriteKeepsLedgerTest(unittest.TestCase):
 
         with mock.patch.object(ledger.os, "access", return_value=False), \
                 mock.patch.object(ledger, "open", refuse, create=True):
-            with self.assertRaises(PermissionError):
+            with self.assertRaises(GoetheError) as cm:
                 ledger.ledger_write(w.path("place_order.goethe"), led)
+        self.assertEqual(cm.exception.code, "ledger-write")
         self.assertEqual(raw(w.path(LEDGER)), before)
         self.assertEqual(leftovers(w.dir), [])
 
@@ -444,8 +450,9 @@ class WriteKeepsLedgerTest(unittest.TestCase):
         w, before, led = self.folder_with_ledger()
         os.chmod(w.path(LEDGER), 0o444)
         self.addCleanup(os.chmod, w.path(LEDGER), 0o644)
-        with self.assertRaises(PermissionError):
+        with self.assertRaises(GoetheError) as cm:
             ledger.ledger_write(w.path("place_order.goethe"), led)
+        self.assertEqual(cm.exception.code, "ledger-write")
         self.assertEqual(raw(w.path(LEDGER)), before)
         self.assertEqual(leftovers(w.dir), [])
 
@@ -507,8 +514,10 @@ class TestedRunTest(unittest.TestCase):
                 self.assertIn("tested-void", [d["code"] for d in res["diagnostics"]])
 
     def test_large_values_are_read(self):
-        """아주 큰 값(평가의 walks 3000000)도 정수이므로 읽는다. 감사를 돌리지는 않는다(끝나지 않음. 남은 질문)."""
-        for key in RUN_KEYS:
+        """아주 큰 값(평가의 walks 3000000)도 정수이므로 읽는다. 감사를 돌리지는 않는다(끝나지 않음. 남은 질문).
+        walks 와 length 는 평가 반복 7바퀴의 W-1(결정 245, C-48)부터 test 의 위 한계를 넘으면 ledger-syntax 라
+        seed 와 max_states 만 본다(tests/test_c48_review_fixes.py 의 RunLimitTest 가 walks 와 length 를 본다)."""
+        for key in ("seed", "max_states"):
             with self.subTest(key=key):
                 w, led = self.put("old", key, 3000000)
                 self.assertEqual(ledger.ledger_load(w.path("place_order.goethe"), "PlaceOrder"), led)

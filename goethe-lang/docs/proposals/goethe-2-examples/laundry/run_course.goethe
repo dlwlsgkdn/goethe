@@ -1,0 +1,49 @@
+feature RunCourse                             uses Laundry  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Begin, PhaseDone, Cancel
+  emitted  : Started, Finished, Aborted
+  state    : Washer.state, Washer.course
+
+lifecycle Washer.state                        resting: Idle, Washing, Rinsing, Spinning
+  | # | in                         | on        | when                       | next     | does                         | emits                   |
+  | 1 | Idle                       | Begin     | any                        | Washing  | washer.course becomes course | Started(course: course) |
+  | 2 | Washing                    | PhaseDone | washer.course equals Quick | Spinning | nothing                      | nothing                 |
+  | 3 | Washing                    | PhaseDone | washer.course is not Quick | Rinsing  | nothing                      | nothing                 |
+  | 4 | Rinsing                    | PhaseDone | any                        | Spinning | nothing                      | nothing                 |
+  | 5 | Spinning                   | PhaseDone | any                        | Idle     | nothing                      | Finished()              |
+  | 6 | Washing, Rinsing, Spinning | Cancel    | any                        | Idle     | nothing                      | Aborted()               |
+  | 7 | Washing, Rinsing, Spinning | Begin     | ignored |
+  | 8 | Idle                       | PhaseDone | ignored |
+  | 9 | Idle                       | Cancel    | ignored |
+  requires checked
+
+always
+  I1  for every washer in washers in Rinsing: washer.course equals Normal
+      requires checked
+  I2  for every washer in washers: (count of Finished(washer)) at most (count of Started(washer))
+      requires checked
+  I3  for every washer in washers: (count of Aborted(washer)) at most (count of Started(washer))
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Begin(w1, course: Quick), PhaseDone(w1), PhaseDone(w1)
+      expect: w1.state equals Idle
+  E2  trace: Begin(w1, course: Normal), PhaseDone(w1), PhaseDone(w1)
+      expect: w1.state equals Spinning

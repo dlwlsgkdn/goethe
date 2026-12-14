@@ -1,0 +1,2 @@
+# C-48(평가 반복 7바퀴의 W-1, 결정 245): test 의 --length 는 60 을 넘을 수 없다. 넘으면 bad-arguments(종료 코드 2). 고치기 전에는 받았다
+test place_order.goethe --impl order_service.py --length 61 --json

@@ -27,7 +27,7 @@ from .model import Model, View, ev, item_entities, safe_step
 from .registry import diag, part
 from .result import add, failed, finish, new, warn
 from .numeric import is_member, members_text
-from .syntax import UNIT_KO, declared_whole, need_file, rel
+from .syntax import UNIT_KO, declared_whole, need_file, rel, unreadable
 
 V2_KEYS = ("v", "seq", "t", "dir", "event", "args")     # 기록 형식 2판의 줄이 가지는 키(제안 문서 5절)
 
@@ -332,7 +332,11 @@ def run_monitor(args):
     no = 0
     try:
         need_file("log", args.log)
-        with open(args.log, encoding="utf-8") as fh:
+        try:
+            fh = open(args.log, encoding="utf-8")
+        except OSError:     # 읽을 권한이 없음 따위(C-48, 평가 반복 7바퀴의 오류 5. 예전에는 Traceback)
+            raise unreadable(args.log, "log") from None
+        with fh:
             for no, line in enumerate(fh, 1):
                 if not line.strip():
                     continue

@@ -1,0 +1,43 @@
+feature AuthorizeCharge                       uses Card  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Charge, Freeze, Unfreeze, Settle
+  emitted  : Approved, Declined, Settled
+  state    : Account.state, Account.spent
+
+lifecycle Account.state                       resting: Active, Frozen
+  | # | in     | on       | when                                                 | next   | does                                          | emits                                                                                       |
+  | 1 | Active | Charge   | (account.spent + amount) at most account.limit       | Active | account.spent increases by amount since guard | Approved(amount: amount, remaining: (account.limit - (account.spent + amount)) since guard) |
+  | 2 | Active | Charge   | not ((account.spent + amount) at most account.limit) | Active | nothing                                       | Declined(over: yes)                                                                         |
+  | 3 | Frozen | Charge   | any                                                  | Frozen | nothing                                       | Declined(over: no)                                                                          |
+  | 4 | Active | Freeze   | any                                                  | Frozen | nothing                                       | nothing                                                                                     |
+  | 5 | Frozen | Unfreeze | any                                                  | Active | nothing                                       | nothing                                                                                     |
+  | 6 | Active | Settle   | any                                                  | Active | account.spent becomes 0                       | Settled(paid: account.spent)                                                                |
+  | 9 | Frozen | Settle   | any                                                  | Frozen | account.spent becomes 0                       | Settled(paid: account.spent)                                                                |
+  | 7 | Frozen | Freeze   | ignored |
+  | 8 | Active | Unfreeze | ignored |
+  requires checked
+
+always
+  I1  for every account in accounts: account.spent at most account.limit
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Charge(a1, amount: 10000), Charge(a1, amount: 20000), Freeze(a1), Charge(a1, amount: 0), Settle(a1)
+      expect: (a1.spent equals 0) and (a1.state equals Frozen)

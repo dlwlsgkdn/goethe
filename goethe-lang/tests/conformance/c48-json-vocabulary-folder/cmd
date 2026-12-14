@@ -1,0 +1,2 @@
+# C-48(평가 반복 7바퀴의 오류 5): c48-vocabulary-folder 의 --json. 고치기 전에는 internal-error(종료 코드 3)였다
+check w/place_order.goethe --json

@@ -1,0 +1,38 @@
+feature ToggleLike                            uses Social  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Toggle
+  emitted  : Liked, Unliked
+  state    : Reader.liked
+
+reactions Reader
+  | # | on     | when                    | does                     | emits     |
+  | 1 | Toggle | reader.liked equals no  | reader.liked becomes yes | Liked()   |
+  | 2 | Toggle | reader.liked equals yes | reader.liked becomes no  | Unliked() |
+  requires checked
+
+always
+  I1  for every reader in readers: (count of Unliked(reader)) at most (count of Liked(reader))
+      requires checked
+  I2  for every reader in readers: whenever reader.liked equals no: (count of Liked(reader)) equals (count of Unliked(reader))
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Toggle(r1), Toggle(r1), Toggle(r1)
+      expect: r1.liked equals yes

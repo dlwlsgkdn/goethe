@@ -1,0 +1,38 @@
+주의: pass_turnstile.goethe:24: I1: 사건 횟수는 3 에서 멈추므로(포화) 횟수 Opened, Returned, Coin 을(를) 더하거나 견주는 'equals' 비교는 실제 횟수와 다를 수 있습니다
+
+기능 PassTurnstile  (어휘 Gate, 범위 small: 주문 1개, 재고 0종)
+
+[1/4] 닫힘 검사
+  통과  상태 2 × 수신 사건 3 = 6칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 61개, 전이 183개를 모두 확인했습니다
+  오류  [I1] 불변식이 깨집니다. 포화된 횟수 Coin(t1) 을(를) 읽은 판정이라 실제 횟수로는 성립할 수 있습니다
+        시나리오: Coin(t1) → Coin(t1) → Coin(t1) → Coin(t1)
+  주의  사건 Coin 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다
+        시나리오: Coin(t1) → Coin(t1) → Coin(t1) → Coin(t1)
+  주의  사건 Opened 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다
+        시나리오: Coin(t1) → Push(t1) → Coin(t1) → Push(t1) → Coin(t1) → Push(t1) → Empty(t1) → Coin(t1)
+  주의  사건 Returned 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다
+        시나리오: Coin(t1) → Coin(t1) → Coin(t1) → Coin(t1) → Coin(t1)
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Coin(t1)
+       ⇒ t1: Locked → Unlocked, held 0 → 1, emits Opened(t1)  (lifecycle #1)
+  #2  Coin(t1) → Push(t1) → Coin(t1) → Push(t1) → Coin(t1) → Push(t1) → Coin(t1)
+       ⇒ t1: Locked → Locked, emits Returned(t1)  (lifecycle #2)
+  #3  Coin(t1) → Coin(t1)
+       ⇒ t1: Unlocked → Unlocked, emits Returned(t1)  (lifecycle #3)
+  #4  Coin(t1) → Push(t1)
+       ⇒ t1: Unlocked → Locked, emits Passed(t1)  (lifecycle #4)
+  #5  Push(t1)
+       ⇒ t1: Locked → Locked, emits Blocked(t1)  (lifecycle #5)
+  #6  Empty(t1)
+       ⇒ t1: Locked → Locked, held 0 → 0, emits Emptied(t1, coins: 0)  (lifecycle #6)
+  #7  Coin(t1) → Empty(t1)
+       ⇒ 무시  (lifecycle #7)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  통과  E1  Coin(t1) → Coin(t1) → Push(t1) → Push(t1)  ⇒  (t1.held equals 1) and (t1.state equals Locked)
+
+결과: 실패. 위 오류를 해결해야 합니다.

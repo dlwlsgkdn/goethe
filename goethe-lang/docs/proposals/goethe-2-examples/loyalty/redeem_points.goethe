@@ -1,0 +1,38 @@
+feature RedeemPoints                          uses Loyalty  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Earn, Redeem
+  emitted  : Earned, Capped, Redeemed, Insufficient
+  state    : Member.balance
+
+reactions Member
+  | # | on     | when                                        | does                                           | emits                                                                  |
+  | 1 | Earn   | (member.balance + amount) at most 500       | member.balance increases by amount since guard | Earned(balance: (member.balance + amount) since guard)                 |
+  | 2 | Earn   | not ((member.balance + amount) at most 500) | member.balance becomes 500                     | Capped()                                                               |
+  | 3 | Redeem | amount at most member.balance               | member.balance decreases by amount since guard | Redeemed(used: amount, balance: (member.balance - amount) since guard) |
+  | 4 | Redeem | not (amount at most member.balance)         | nothing                                        | Insufficient(short: (amount - member.balance) since guard)             |
+  requires checked
+
+always
+  I1  for every member in members: member.balance at most 500
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Earn(m1, amount: 200), Redeem(m1, amount: 100), Redeem(m1, amount: 200)
+      expect: m1.balance equals 100

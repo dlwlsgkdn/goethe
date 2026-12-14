@@ -1,0 +1,1 @@
+파일 자리(승인 기록 place_order.approval, 어휘 commerce.goethe)를 폴더로 만들려고 그 안에 놓는 파일입니다. 적합성 사례 c48-approval-folder, c48-vocabulary-folder, c48-json-vocabulary-folder 가 씁니다.

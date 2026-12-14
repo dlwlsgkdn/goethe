@@ -72,6 +72,13 @@ def line_of(argv):
     return " ".join(shlex.quote(a) for a in argv)
 
 
+def frameless(res):
+    """internal-error 의 결과에서 예외가 난 함수의 이름을 … 로 바꾼 것."""
+    f = res["errors"][0]["params"]["function"]
+    text = json.dumps(res, ensure_ascii=False)
+    return json.loads(text.replace(f", {f})", ", …)").replace(f'"function": "{f}"', '"function": "…"'))
+
+
 def bad_input_cases():
     spec = importlib.util.spec_from_file_location("robust", BAD_INPUTS)
     rb = importlib.util.module_from_spec(spec)
@@ -192,33 +199,49 @@ class RunTest(unittest.TestCase):
     def test_internal_error_is_wrapped(self):
         """검사기가 메시지를 달지 못한 예외는 종료 3과 kind internal 의 진단이다(G4). CLI 의 사람용 출력은 그대로다.
 
-        본보기는 승인 기록(place_order.approval)이 폴더일 때 audit 이 IsADirectoryError 로 멈추는 것이다(C-47 이 남긴 멈춤.
-        C-37 사는 고치지 않음). 예전 본보기(옛 꼴의 매개변수 없는 정의의 뺄셈이 탐색에서 IndexError)는 C-37 사가 옛 꼴을
-        오류로 올리며 사라졌다. 예외의 글에 임시 폴더의 절대 경로가 들어가 적합성 사례(c21-json-internal-error)로는 두지
-        못하므로, 그 사례가 보던 JSON 의 꼴을 여기서 본다. 이 멈춤을 고치는 작업은 본보기를 다시 바꾼다.
+        본보기는 괄호를 3000겹 겹친 식을 읽다가 파서가 RecursionError 로 멈추는 것이다(C-48 이 본 멈춤. 고치지 않음).
+        예전 본보기는 승인 기록(place_order.approval)이 폴더일 때 audit 이 IsADirectoryError 로 멈추는 것(C-47 이 남긴 멈춤)
+        이었는데, 평가 반복 7바퀴의 오류 2를 고친 C-48 부터 approval-syntax 다. 그 전의 본보기(옛 꼴의 매개변수 없는 정의의
+        뺄셈이 탐색에서 IndexError)는 C-37 사가 옛 꼴을 오류로 올리며 사라졌다. 예외의 글이 판에 따라 다를 수 있어 적합성
+        사례(c21-json-internal-error)로는 두지 못하므로, 그 사례가 보던 JSON 의 꼴을 여기서 본다. 이 멈춤을 고치는 작업은
+        본보기를 다시 바꾼다.
         """
         with demo_folder() as d:
-            os.remove(os.path.join(d, "place_order.approval"))
-            os.mkdir(os.path.join(d, "place_order.approval"))
-            argv = ["audit", "place_order.goethe"]
+            path = os.path.join(d, "place_order.goethe")
+            with open(path, encoding="utf-8") as fh:
+                text = fh.read()
+            count = "(count of PaymentRequested(order)) at most 1"
+            self.assertEqual(text.count(count), 1)
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(text.replace(count, "(" * 3000 + "(count of PaymentRequested(order))" + ")" * 3000 + " at most 1"))
+            argv = ["check", "place_order.goethe"]
             res = self.run_quietly(argv)
             self.assertEqual(res["exit"], 3)
             self.assertEqual(res["summary"], {"result": "error", "errors": 1, "warnings": 0, "notes": 0})
             (e,) = res["errors"]
-            self.assertEqual((e["code"], e["severity"], e["kind"], e["message"]),
-                             ("internal-error", "error", "internal",
-                              "검사기가 이 입력을 처리하다가 멈췄습니다 (IsADirectoryError, utf8_file)"))
-            self.assertEqual((e["params"]["exception"], e["params"]["function"]), ("IsADirectoryError", "utf8_file"))
-            self.assertTrue(e["params"]["detail"].endswith("place_order.approval'"), e["params"]["detail"])
+            self.assertEqual((e["code"], e["severity"], e["kind"]), ("internal-error", "error", "internal"))
+            self.assertEqual(e["params"]["exception"], "RecursionError")
+            self.assertEqual(e["message"], "검사기가 이 입력을 처리하다가 멈췄습니다 (RecursionError, "
+                                           f"{e['params']['function']})")
+            self.assertIn("maximum recursion depth exceeded", e["params"]["detail"])
             self.assertEqual((e["who"], e["trace"], e["ask_human"]), (None, None, "conditional"))
             self.assertEqual(set(e["location"].values()), {None})
             self.assertEqual([f["id"] for f in e["repairs"]["forbidden"]], ["weaken-invariant", "edit-human-files"])
             self.assertEqual(goethe.render(res), "")
             code, out, _ = conformance.run_goethe(d, line_of(argv + ["--json"]))
-            self.assertEqual((code, json.loads(out)), (3, res))
+            # 멈춘 함수는 스택의 깊이에 따라 다르다(이 프로세스는 unittest 의 틀 위에서 돈다). 그 이름만 빼고 같다
+            self.assertEqual((code, frameless(json.loads(out))), (3, frameless(res)))
             code, out, err = conformance.run_goethe(d, line_of(argv))
             self.assertEqual((code, out), (1, ""))
             self.assertIn("Traceback", err)
+
+    def test_an_approval_folder_is_no_longer_internal(self):
+        """예전 본보기(폴더인 승인 기록)는 C-48(평가 반복 7바퀴의 오류 2)부터 approval-syntax 한 줄, 종료 코드 2 다."""
+        with demo_folder() as d:
+            os.remove(os.path.join(d, "place_order.approval"))
+            os.mkdir(os.path.join(d, "place_order.approval"))
+            res = self.run_quietly(["audit", "place_order.goethe"])
+            self.assertEqual((res["exit"], [x["code"] for x in res["errors"]]), (2, ["approval-syntax"]))
 
     def test_exceptions_from_anywhere_do_not_leak(self):
         """구현 파일이 sys.exit 를 부르거나 진행 콜백이 예외를 던져도 run() 밖으로 새지 않는다."""

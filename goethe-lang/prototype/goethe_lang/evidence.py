@@ -488,11 +488,16 @@ def run_audit(args):
             void = part("tested-void", "no-record")
         else:
             p = os.path.join(os.path.dirname(ledger_path(args.feature)), impl["path"])
+            now = None
+            if os.path.isfile(p):
+                try:
+                    now = file_hash(p)
+                except OSError:     # 읽을 권한이 없음 따위(C-48, 평가 반복 7바퀴의 오류 3. 예전에는 Traceback)
+                    void = part("tested-void", "unreadable", path=impl["path"])
             if not os.path.isfile(p):    # 폴더를 가리키는 경로(빈 글, ".")도 구현 파일이 없는 것이다(C-46)
                 void = part("tested-void", "missing", path=impl["path"])
-            elif file_hash(p) != impl["hash"]:
-                void = part("tested-void", "changed", path=impl["path"], recorded=impl["hash"],
-                            current=file_hash(p))
+            elif now is not None and now != impl["hash"]:
+                void = part("tested-void", "changed", path=impl["path"], recorded=impl["hash"], current=now)
     if void:
         res["void"] = add(res, diag("tested-void", {"file": lpath, "role": "ledger"}, reason=void))
         items = {sid: {k: d for k, d in got.items() if k != "tested"} for sid, got in items.items()}

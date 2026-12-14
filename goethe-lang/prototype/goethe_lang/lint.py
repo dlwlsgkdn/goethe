@@ -62,6 +62,7 @@ def warnings(vocab, feat, world):
         return d
 
     events = set(feat.received) | set(feat.emitted)
+    exact = bounded_events(feat)
     # 예시의 trace 에 받지 않는 사건을 적으면 읽을 때의 오류다(example-trace, 1단계의 사. 예전에는 여기의 주의)
 
     # 식 안의 횟수: 없는 사건과 포화(Model.CAP)
@@ -82,6 +83,9 @@ def warnings(vocab, feat, world):
             if n[0] == "cmp" and over_cap(n):
                 op, num = n[1], (n[3] if n[3][0] == "num" else n[2])[1]
                 out.append(diag("count-over-cap", where, where=who, cap=Model.CAP, op=op, n=num))
+            elif n[0] == "cmp" and count_terms(n, exact):   # 횟수끼리 견주거나 횟수를 더한 비교(C-48)
+                out.append(diag("count-over-cap", where, where=who, cap=Model.CAP, op=n[1],
+                                events=", ".join(count_terms(n, exact)), form="terms"))
             if n[0] == "between":   # 두 끝을 각각 비교로 본다(C-05). 아래 끝은 at least, 위 끝은 at most 다
                 for op, end, text in (("at least" if n[4] else "more than", n[2], "between"),
                                       ("at most" if n[5] else "less than", n[3], "between … and")):
@@ -89,6 +93,9 @@ def warnings(vocab, feat, world):
                     if over_cap(c):   # 수는 횟수가 아닌 쪽이다(x 가 수이고 끝이 횟수일 수도 있다)
                         num = (c[3] if c[3][0] == "num" else c[2])[1]
                         out.append(diag("count-over-cap", where, where=who, cap=Model.CAP, op=text, n=num))
+                    elif count_terms(c, exact):
+                        out.append(diag("count-over-cap", where, where=who, cap=Model.CAP, op=text,
+                                        events=", ".join(count_terms(c, exact)), form="terms"))
 
     # 받는 사건과 쉬는 상태의 목록의 겹침(1단계의 사, 3-1)
     from .registry import part
@@ -124,16 +131,72 @@ def warnings(vocab, feat, world):
     return out
 
 
+def bounded_events(feat):
+    """가정과 타이머의 'at most N in total' 이 N < Model.CAP 으로 묶는 받는 사건들. 탐색은 가정을 깨는 사건을 넣지 않으므로
+    (explore 의 allowed) 이 사건의 횟수는 상한에 닿지 않고, 멈춘 수가 실제 횟수와 같다. 표가 내보내기도 하는 사건은 뺀다(C-48)."""
+    emitted = set(feat.emitted)
+    out = set()
+    for c in [a["constraint"] for a in feat.assumptions if a["constraint"]] + list(feat.timers):
+        if c["max"] < Model.CAP:
+            out.update(e for e in c["events"] if e not in emitted)
+    return out
+
+
+def count_terms(n, exact=frozenset()):
+    """비교 n 이 횟수끼리 견주거나 횟수를 더해, 포화 때문에 실제 횟수와 답이 달라질 수 있으면 그 사건들(적힌 차례, 겹침
+    없이), 아니면 빈 목록(C-48). 횟수 하나와 수의 비교는 over_cap 이 본다.
+
+    횟수는 상한(Model.CAP)에서 멈추므로 횟수를 더하거나(sum of 포함) 견주는 비교는 거짓 위반이 날 수 있다(평가 반복 7바퀴의
+    오류 1). 다만 가정이 상한 아래로 묶은 사건(exact, bounded_events)의 횟수는 멈추지 않는다. 쓰인 횟수가 모두 그렇거나,
+    맨 횟수끼리의 비교에서 한쪽이 그러면 답이 달라지지 않으므로 알리지 않는다."""
+    names, many = [], False
+    for side in (n[2], n[3]):
+        for x in walk(side):
+            if x[0] == "count":
+                names.append(x[1])
+            elif x[0] == "sum" and any(y[0] == "count" for y in walk(x[1])):
+                many = True
+    if len(names) < 2 and not many:
+        return []
+    if all(e in exact for e in names):
+        return []
+    if not many and n[2][0] == "count" and n[3][0] == "count" and (n[2][1] in exact or n[3][1] in exact):
+        return []
+    # 횟수만 더한 쪽과 수의 비교는 한 횟수와 수의 비교와 같은 문턱에서만 답이 갈린다(합의 각 항이 상한 아래면 멈추지 않음)
+    for side, num, op in ((n[2], n[3], n[1]), (n[3], n[2], FLIP[n[1]])):
+        if num[0] == "num" and added_counts(side) and not differs(op, num[1]):
+            return []
+    return list(dict.fromkeys(names))
+
+
+def added_counts(e):
+    """e 가 횟수만 더한 식(횟수, 그 + , 횟수를 더하는 sum of)인가."""
+    if e[0] == "count":
+        return True
+    if e[0] == "bin" and e[1] == "+":
+        return added_counts(e[2]) and added_counts(e[3])
+    return e[0] == "sum" and added_counts(e[1])
+
+
+# 양쪽을 바꿔 적은 비교의 연산(수 op 횟수 → 횟수 op' 수)
+FLIP = {"at least": "at most", "at most": "at least", "more than": "less than",
+        "less than": "more than", "equals": "equals", "is not": "is not"}
+
+
 def over_cap(n):
     """횟수와 수의 비교 가운데 포화 때문에 실제 횟수와 답이 달라질 수 있는 것."""
     a, b = n[2], n[3]
     if a[0] == "count" and b[0] == "num":
         op, k = n[1], b[1]
     elif b[0] == "count" and a[0] == "num":
-        op, k = {"at least": "at most", "at most": "at least", "more than": "less than",
-                 "less than": "more than", "equals": "equals", "is not": "is not"}[n[1]], a[1]
+        op, k = FLIP[n[1]], a[1]
     else:
         return False
+    return differs(op, k)
+
+
+def differs(op, k):
+    """횟수(또는 횟수만 더한 합) op k 의 답이 멈춘 수와 실제 수에서 갈릴 수 있는가."""
     cap = Model.CAP
     # 횟수 c 는 min(실제, cap) 이다. c 로 본 답과 실제로 본 답이 갈리는 비교를 찾는다.
     return {"at least": k > cap, "more than": k >= cap, "at most": k >= cap,

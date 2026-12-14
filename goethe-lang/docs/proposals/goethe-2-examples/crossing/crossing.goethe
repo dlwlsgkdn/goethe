@@ -1,0 +1,13 @@
+vocabulary Crossing                           owner: human  grammar: 2
+
+-- 신호 대기 버튼을 1단계 꼴로 적었다(평가 반복 7바퀴의 반영 C-48, 예제 36). 누르면 대기등이 켜지고 다음
+-- 똑딱에 노랑을 거쳐 보행 신호로 바뀐다. 누르지 않으면 차량 신호 그대로다.
+entity Signal
+  state     : one of Drive, Slow, Walk
+  requested : yes or no (changes)
+
+event Press(signal)
+event Tick(signal)
+event WaitLit(signal)
+event WalkOn(signal)
+event WalkOff(signal)

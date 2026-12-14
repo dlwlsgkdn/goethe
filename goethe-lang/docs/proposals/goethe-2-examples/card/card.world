@@ -1,0 +1,3 @@
+world small
+  values Won: 0, 10000, 20000, 30000
+  account a1: limit 20000, spent 0

@@ -1,0 +1,41 @@
+feature DispenseCan                           uses Vending  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Dispense, Restock
+  emitted  : Dispensed, Unavailable, Restocked, Overfilled
+  state    : Slot.state, Slot.cans
+
+lifecycle Slot.state                          resting: Stocked, SoldOut
+  | # | in               | on       | when                                 | next    | does                                      | emits                                             |
+  | 1 | Stocked          | Dispense | slot.cans equals 1                   | SoldOut | slot.cans becomes 0                       | Dispensed(left: 0)                                |
+  | 2 | Stocked          | Dispense | slot.cans is not 1                   | Stocked | slot.cans decreases by 1 since I2         | Dispensed(left: (slot.cans - 1) since I2)         |
+  | 3 | SoldOut          | Dispense | any                                  | SoldOut | nothing                                   | Unavailable()                                     |
+  | 4 | Stocked, SoldOut | Restock  | (slot.cans + amount) at most 3       | Stocked | slot.cans increases by amount since guard | Restocked(cans: (slot.cans + amount) since guard) |
+  | 5 | Stocked, SoldOut | Restock  | not ((slot.cans + amount) at most 3) | Stocked | nothing                                   | Overfilled()                                      |
+  requires checked
+
+always
+  I1  for every slot in slots: slot.state equals SoldOut exactly when slot.cans equals 0
+      requires checked
+  I2  for every slot in slots in Stocked: slot.cans at least 1
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Dispense(a1), Dispense(a1), Dispense(a1), Restock(a1, amount: 2), Dispense(a1)
+      expect: (a1.cans equals 1) and (a1.state equals Stocked)

@@ -1,0 +1,2 @@
+# C-48(평가 반복 7바퀴의 오류 6): 모음의 자리에 모음 이름이 아닌 이름(turnstilees)을 썼다. 판정(unknown-name, 종료 코드 2)은 그대로이고 오류 줄에 모음 이름의 규칙이 붙는다. 고치기 전에는 '알 수 없는 이름: turnstilees'만 찍었다
+check pass_turnstile.goethe --world gate.world

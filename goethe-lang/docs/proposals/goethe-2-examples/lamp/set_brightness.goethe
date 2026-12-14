@@ -1,0 +1,43 @@
+feature SetBrightness                         uses Lamp  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Brighten, Dim, SwitchOff
+  emitted  : LevelChanged, AtLimit, WentDark
+  state    : Dimmer.state, Dimmer.level
+
+lifecycle Dimmer.state                        resting: Off, On
+  | # | in      | on        | when                                      | next | does                                         | emits                                                    |
+  | 1 | Off, On | Brighten  | (dimmer.level + amount) at most 100       | On   | dimmer.level increases by amount since guard | LevelChanged(level: (dimmer.level + amount) since guard) |
+  | 2 | Off, On | Brighten  | not ((dimmer.level + amount) at most 100) | On   | dimmer.level becomes 100                     | AtLimit()                                                |
+  | 3 | On      | Dim       | amount less than dimmer.level             | On   | dimmer.level decreases by amount since guard | LevelChanged(level: (dimmer.level - amount) since guard) |
+  | 4 | On      | Dim       | not (amount less than dimmer.level)       | Off  | dimmer.level becomes 0                       | WentDark()                                               |
+  | 5 | Off     | Dim       | ignored |
+  | 6 | On      | SwitchOff | any                                       | Off  | dimmer.level becomes 0                       | WentDark()                                               |
+  | 7 | Off     | SwitchOff | ignored |
+  requires checked
+
+always
+  I1  for every dimmer in dimmers: dimmer.state equals Off exactly when dimmer.level equals 0
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Brighten(d1, amount: 50), Brighten(d1, amount: 50), Brighten(d1, amount: 25), Dim(d1, amount: 25)
+      expect: (d1.level equals 75) and (d1.state equals On)
+  E2  trace: Brighten(d1, amount: 25), Dim(d1, amount: 50)
+      expect: (d1.level equals 0) and (d1.state equals Off)

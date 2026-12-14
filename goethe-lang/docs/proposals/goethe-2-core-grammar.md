@@ -413,6 +413,7 @@ outside
 | 받은 사건의 값 | `on` 칸 사건이 싣는 값의 이름을 그 행의 `when`, `does`, `emits`에서 씁니다. `on` 칸에 사건이 여럿이면 모든 사건이 같은 이름과 같은 타입으로 싣는 값만 쓸 수 있습니다 | `coin` |
 | 내보내는 사건의 엔티티 인자 | 적지 않으면 행의 대상입니다. 대상과 다른 엔티티를 가리키면 이름으로 적어야 합니다 | `Vended()`, `StockReserved(line: line)` |
 | 반복 변수 | `for every x in <모음>:`의 `x`는 그 뒤의 식 하나에서만 씁니다 | `for every line in order.lines: …` |
+| 모음 | 엔티티 이름의 소문자 뒤에 `s`. 영어의 복수형이 달라도 `s`만 붙입니다(`Copy`의 모음은 `copies`가 아니라 `copys`입니다). 모음 이름이 아닌 이름(`copies`, 오타)을 모음의 자리에 쓰면 그 식을 평가할 때 `unknown-name`이고, 오류 줄에 이 규칙이 붙습니다(평가 반복 7바퀴의 오류 6, C-48) | `orders`, `turnstiles` |
 | 타이머 | 타이머가 내는 사건은 기점 사건이 가리키는 개체를 가리킵니다 | `Unlock fires 15 minutes after LockedOut` |
 | 기한 | `within … of <사건>(<변수>)`의 변수는 기점 사건이 가리키는 개체입니다(지금 문법) | `of LockedOut(account)` |
 | 함수와 결정표 | 머리줄의 입력 이름을 본문의 식에서 쓰고, `result`는 `always`와 `ensures`에서 씁니다 | `net`, `result` |
@@ -695,7 +696,7 @@ Vend.I2    checked up to small, tested          충족
 
 위에서 두 근사라고 한 것(횟수의 포화와 타이머)을 지금 검사기에 대어 정확히 적으면 이렇습니다(`main`의 `8d359b9` 기준).
 
-- **횟수.** 탐색은 사건의 횟수를 3에서 포화시킵니다(`prototype/goethe_lang/model.py`의 `CAP = 3`). 포화 때문에 실제 횟수와 답이 갈릴 수 있는 비교(`at least 4`, `more than 3`, `at most 3`, `equals 3` 따위)에는 `주의`가 나오고, 탐색 중에 실제로 포화된 사건도 `주의`로 보고합니다.
+- **횟수.** 탐색은 사건의 횟수를 3에서 포화시킵니다(`prototype/goethe_lang/model.py`의 `CAP = 3`). 포화 너머는 확인하지 않는 것이 아니라 멈춘 수(3)로 평가합니다. 그래서 횟수끼리 더하거나 견주는 문장은 포화 때문에 거짓 위반이 날 수 있습니다(실제로는 Coin 4번, Opened 1번, Returned 3번이라 `Opened + Returned equals Coin`이 참인데 Coin을 3으로 세어 깨진다고 봄). 포화 때문에 실제 횟수와 답이 갈릴 수 있는 비교(`at least 4`, `more than 3`, `at most 3`, `equals 3` 따위와 횟수끼리 더하거나 견주는 비교. 가정이 3 아래로 묶은 사건의 횟수만 쓰는 비교는 빼고)에는 `주의`가 나오고, 탐색 중에 실제로 포화된 사건도 `주의`로 보고합니다. 불변식을 위반한 상태에서 그 문장이 읽은 횟수가 포화되어 있었으면 `불변식이 깨집니다` 줄에 "포화된 횟수 … 을(를) 읽은 판정이라 실제 횟수로는 성립할 수 있습니다"가 붙습니다(판정은 그대로입니다. C-48).
 - **타이머와 시간.** 지금의 타이머에는 시간이 없습니다. `timer T1 : PaymentTimeout: only after PaymentRequested, at most 1 in total; if broken: …`처럼 가정과 같은 꼴로, "기점 사건 뒤에만, 개체마다 모두 합쳐 n번까지 일어날 수 있는 사건"을 적습니다. 그러니 "개체마다 합쳐 한 번"은 검사기가 둔 근사가 아니라 진술의 저자가 적은 수입니다. 저장소의 타이머 줄은 하나(playground의 연구 자료 `research/frames/blocked/h2-resubmit/approve_doc.goethe`, `at most 3`)와 C-36의 실측 자료(`research/2026-12-04-simple-features/`)에서 일부러 다른 수를 써 본 것을 빼면 모두 `at most 1`을 씁니다. 검사(`check`)의 모델에는 시계가 없어서 `within`의 기한(`within 35 seconds of PaymentRequested(order): …`)의 길이는 보지 않고, 기점 사건 뒤 조건이 서지 않은 모든 상태에서 그 조건을 세우는 타이머 사건이 일어날 수 있는지만 봅니다. 기한을 실제 시각에 대어 판정하는 것은 로그 감시(`monitor`)뿐입니다(`diff`는 기한의 초를 견주어 늘어난 기한을 약화로 분류할 뿐입니다). `within`의 시간 단위(`seconds`부터 `weeks`까지, 나머지 없이 떨어지는 가장 큰 단위가 표준형)는 C-31이 들였습니다(결정 88, 94).
 
 로그인 잠금이 두 가지를 모두 씁니다. 다섯 번 틀리면 잠기고 15분 뒤에 풀립니다.
@@ -1447,6 +1448,7 @@ patom      = "(" prop ")" | "not" patom | call
 - `define`의 식은 인자로 받은 개체의 필드만 읽고 `count of`와 `now`를 쓰지 못합니다(결정 103). 처음 원문의 `define … [ "since" refs ]`는 식의 `since`로 옮겼습니다.
 - 호출(`call`)의 인자에는 늘 이름이 붙습니다(결정 116). 사건을 내보낼 때(`ChangeGiven(amount: …)`), 함수와 결정을 부를 때(`Discount(subtotal: …, coupon: coupon)`), 어휘의 `define`을 부를 때(`all_lines_fit(holder: order)`)가 모두 같은 꼴입니다. 내보내는 사건의 엔티티 인자를 적지 않는 것은 8절의 묶음 규칙(결정 113)입니다.
 - `count of <사건>(<변수>)`와 `within … of <사건>(<변수>)`의 괄호 안은 호출의 인자가 아니라 그 사건이 가리키는 개체의 변수입니다(지금 문법과 같음). 이 둘을 결정 116의 "호출"에 넣지 않은 것은 C-39의 읽기입니다.
+- `collection`의 `Name`(`for every`, `for some`, `sum of`의 `in` 뒤)은 모음의 이름입니다. 모음의 이름은 엔티티 이름의 소문자 뒤에 `s`를 붙인 것이고, 영어의 복수형이 달라도 `s`만 붙입니다(`Copy`의 모음은 `copys`. 8절의 "이름은 정해진 규칙으로만 묶입니다"). 모음 이름이 아닌 이름은 그 식을 평가할 때 `unknown-name`입니다. 검사기의 규칙이어서 요약의 꼴은 그대로 두었습니다(C-48).
 - 내보냄의 `for every`가 덮는 것은 바로 뒤의 사건 하나입니다. `for every line in order.lines: StockReserved(line: line), PaymentRequested()`에서 `PaymentRequested()`는 한 번 나갑니다(15절).
 - 비교와 같은 자리의 술어(`is empty`, `contains`, `is one of`)는 비교처럼 `comparison`에 넣어 괄호 규칙을 같게 읽습니다(결정 137). 함수의 `when` 갈래는 표의 `when` 칸과 같은 조건의 자리이므로 `cond`이고, `whenever`, `exactly when`, `between`은 그 자리에서 오류입니다(결정 137).
 - 단위 없는 리터럴이 상대의 단위를 받는 것(결정 131), `as`로 정해진 단위를 바꿔 붙이는 것(결정 132), 선언된 전체에서 안전한 연산에 `since`를 생략하는 것(결정 133)은 검사기의 규칙이어서 요약에는 드러나지 않습니다. `as`와 `since`는 `expr`에서 생략할 수 있게 적혀 있습니다.
