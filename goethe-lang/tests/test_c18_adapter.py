@@ -12,6 +12,7 @@ Python 으로 썼지만 파일 이름이 .py 가 아니라 검사기가 프로�
 출력째로 지키는 것은 적합성 사례 c18-* 다. Node.js 가 없으면 4의 시험은 건너뛴다.
 """
 import contextlib
+import inspect
 import io
 import json
 import os
@@ -1073,6 +1074,59 @@ class Client(Base):
                                    stderr=subprocess.PIPE, timeout=60, env=dict(os.environ, TMPDIR=tmp))
                 out, err = p.stdout.decode("utf-8"), p.stderr.decode("utf-8", "replace")
                 self.assertEqual((p.returncode, out), (code, ""), err)
+                self.assertTrue(gone(mark))
+                self.assertEqual([f for f in os.listdir(tmp) if f.startswith("goethe-adapter-")], [])
+
+    @unittest.skipUnless(hasattr(os, "killpg") and os.path.isdir("/proc"), "프로세스 그룹과 /proc 이 있는 곳에서만")
+    def test_an_exception_on_any_line_of_the_sigterm_handler_still_ends_with_it(self):
+        """SIGTERM 을 받은 on_signal 의 어느 줄에서 부른 프로그램의 처리기가 한 번 예외를 내도(줄의 첫머리에서 내는
+        추적 함수로 흉내 냄) 그 어댑터와 작업 폴더를 남기지 않고 SIGTERM 으로 끝난다. try, except, finally 의 머리 줄은
+        빼고 본다(그 줄의 첫 명령은 예외를 내지 않는 자리라 Python 은 거기서 신호를 처리하지 않고, 추적 함수만 거기서
+        예외를 낼 수 있음). 고치기 전에는 끝내기로 한 뒤 finally 에서 끝내기로 했는지 견주는 줄(함수를 부름)의 예외가
+        on_signal 을 빠져나가 검사기가 Ctrl-C 를 무시한 채 계속 돌았고, 다시 치우는 고리를 여는 줄(range 를 부름)의
+        예외에는 치우지 않고 143 으로 끝나 어댑터가 남았다. 다 치운 뒤 기본 처리로 돌리거나 그 신호를 보내는 줄의
+        예외에도 그 신호 대신 143 으로 끝났다."""
+        script = os.path.join(self.dir, "termline.py")
+        with open(script, "w", encoding="utf-8") as fh:
+            fh.write("import os, signal, sys, time\n"
+                     f"sys.path.insert(0, {conformance.PROTOTYPE!r})\n"
+                     "from goethe_lang import adapter\n"
+                     "signal.signal(signal.SIGINT, signal.default_int_handler)\n"
+                     "class Alarm(Exception):\n"
+                     "    pass\n"
+                     "ch = adapter.Channel(sys.argv[1])\n"
+                     "line, code = int(sys.argv[2]), adapter.on_signal.__code__\n"
+                     "def local(frame, event, arg):\n"
+                     "    if event == 'line' and frame.f_lineno == line:\n"
+                     "        sys.settrace(None)\n"
+                     "        frame.f_trace = None\n"
+                     "        raise Alarm()\n"
+                     "    return local\n"
+                     "def calls(frame, event, arg):\n"
+                     "    return local if frame.f_code is code else None\n"
+                     "sys.settrace(calls)\n"
+                     "try:\n"
+                     "    os.kill(os.getpid(), signal.SIGTERM)\n"
+                     "    time.sleep(2)\n"
+                     "    print('alive')\n"
+                     "except BaseException as e:\n"
+                     "    print('cut', type(e).__name__)\n"
+                     "    sys.exit(3)\n")
+        source, first = inspect.getsourcelines(adapter.on_signal)
+        body = next(i for i, text in enumerate(source) if text.rstrip().endswith('"""') and i > 0) + 1
+        lines = [first + i for i, text in enumerate(source) if i >= body and text.strip()
+                 and not text.strip().startswith(("try:", "except", "finally:", "#"))]
+        self.assertGreater(len(lines), 10)
+        for k, line in enumerate(lines):
+            with self.subTest(line=line, text=source[line - first].strip()):
+                mark = self.mark(f"96{k:02d}")
+                stuck = program(os.path.join(self.dir, f"termline{k}"), f"#!/bin/sh\nexec sleep {mark} 2>/dev/null\n")
+                tmp = tempfile.mkdtemp(prefix="goethe-c18-tmp-")
+                self.addCleanup(shutil.rmtree, tmp, True)
+                p = subprocess.run([sys.executable, script, stuck, str(line)], stdout=subprocess.PIPE,
+                                   stderr=subprocess.PIPE, timeout=60, env=dict(os.environ, TMPDIR=tmp))
+                out, err = p.stdout.decode("utf-8"), p.stderr.decode("utf-8", "replace")
+                self.assertEqual((p.returncode, out), (-signal.SIGTERM, ""), err)
                 self.assertTrue(gone(mark))
                 self.assertEqual([f for f in os.listdir(tmp) if f.startswith("goethe-adapter-")], [])
 

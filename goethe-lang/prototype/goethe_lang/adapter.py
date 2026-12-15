@@ -51,12 +51,12 @@ WATCH = 0.05             # 초. 답을 기다리며 어댑터가 끝났는지 �
 SURROGATE = re.compile(r"\\u[dD][89a-fA-F]")   # JSON 글의 서로게이트 탈출(짝이 없으면 UTF-8 로 적을 수 없음)
 LIVE = set()             # 아직 치우지 않은 통로들. 검사기가 정리 없이 끝날 때 그 어댑터들을 끝낸다(end_live)
 GUARD = {"exit": False, "signals": False}
-SPAWN = {"busy": {}, "held": [], "ints": [], "int": None, "stop": 0, "ending": None, "exiting": False}
-# busy: 어댑터를 띄우는 중인 스레드(threading.get_ident)마다 그 표지를 쥔 틀(맨 바깥에서 띄우는 Channel.__init__). 비어 있지
-# 않으면 SIGTERM, SIGHUP 을 미룬다. held: 미룬 SIGTERM, SIGHUP. ints: 주 스레드가 미룬 Ctrl-C 와 그때 미루던 틀의 쌍. int: 주
-# 스레드에서 Ctrl-C 를 미루는 틀(어댑터를 띄우는 Channel.__init__ 이나 치우는 Channel.close. 아니면 None). stop: 검사기를
-# 끝내는 신호(SIGTERM, SIGHUP)를 받았다(그 번호. 새로 띄우지 않음). ending: 끝내기로 한 on_signal 의 틀. exiting: 검사기가
-# 끝나는 중이다(atexit. 다른 스레드는 새로 띄우지 않음)
+SPAWN = {"busy": {}, "held": [], "ints": [], "int": None, "stop": 0, "ending": False, "exiting": False}
+# busy: 어댑터를 띄우는 중인 스레드(threading.get_ident)마다 그 표지를 쥔 틀(맨 바깥에서 띄우는 Channel.__init__). 비어
+# 있지 않으면 SIGTERM, SIGHUP 을 미룬다. held: 미룬 SIGTERM, SIGHUP. ints: 주 스레드가 미룬 Ctrl-C 와 그때 미루던 틀의
+# 쌍. int: 주 스레드에서 Ctrl-C 를 미루는 틀(어댑터를 띄우는 Channel.__init__ 이나 치우는 Channel.close. 아니면 None).
+# stop: 검사기를 끝내는 신호(SIGTERM, SIGHUP)를 받았다(그 번호. 새로 띄우지 않음). ending: 끝내기로 한 on_signal 이 받은
+# 틀(아니면 False. 그 틀은 None 일 수 있음). exiting: 검사기가 끝나는 중이다(atexit. 다른 스레드는 새로 띄우지 않음)
 
 
 def end_live():
@@ -102,13 +102,15 @@ def ignore_ctrl_c():
 
 
 def on_signal(signum, frame):
-    """검사기를 끝내는 신호. 어댑터들을 끝내고, 기본 처리로 돌려 같은 신호로 끝난다(종료 상태는 그대로). 어댑터를
-    띄우는 중이면(프로세스를 만들고 LIVE 에 넣기 전) 띄운 뒤로 미룬다. 그래야 그 어댑터도 끝낸다. 먼저 stop 을 세워 다른
-    스레드가 새로 띄우지 않게 한다(띄우려는 통로는 표에 적은 뒤 stop 을 본다. 그래서 이 처리가 표를 보고 end_live 를 하는
-    동안 아무도 새로 띄우지 않는다). 끝내기로 하면 Ctrl-C 를 받지 않고(KeyboardInterrupt 가 정리를 끊지 않게), 그 뒤로는
-    무엇이 끊어도 끝낸다(finally). 부른 프로그램이 둔 다른 처리기의 예외가 치우기를 끊으면 두 번까지 다시 치우고, 그
-    신호로 끝내지 못하면 그 신호의 종료 코드로 끝낸다. 끝내기로 하기 전에 Ctrl-C 따위가 끊으면 그 신호를 다시 보내 곧
-    다시 처리한다(stop 만 남아 다른 스레드가 띄우지 못하고 기다리지 않게)."""
+    """검사기를 끝내는 신호. 어댑터들을 끝내고, 기본 처리로 돌려 같은 신호로 끝난다(종료 상태는 그대로). 어댑터를 띄우는
+    중이면(프로세스를 만들고 LIVE 에 넣기 전) 띄운 뒤로 미룬다. 그래야 그 어댑터도 끝낸다. 먼저 stop 을 세워 다른
+    스레드가 새로 띄우지 않게 한다(띄우려는 통로는 표에 적은 뒤 stop 을 본다. 그래서 이 처리가 표를 보고 end_live 를
+    하는 동안 아무도 새로 띄우지 않는다). 끝내기로 하면 Ctrl-C 를 받지 않고(KeyboardInterrupt 가 정리를 끊지 않게)
+    곧바로 치운다. 그 뒤로는 무엇이 끊어도 끝낸다(finally). 부른 프로그램이 둔 다른 처리기의 예외가 치우기를 끊으면 두
+    번까지 다시 치우고, 그 신호로 끝내지 못하면 그 신호의 종료 코드로 끝낸다. 끝내기로 하기 전에 Ctrl-C 따위가 끊으면 그
+    신호를 다시 보내 곧 다시 처리한다(stop 만 남아 다른 스레드가 띄우지 못하고 기다리지 않게). 끝내기로 한 것은 이
+    처리가 받은 틀(frame)로 적는다. 이 처리 안에서 겹쳐 받은 신호의 틀은 이 처리의 틀이나 그 안쪽이라 다르고, 견주는 데
+    함수를 부르지 않는다(Python 3.13 은 함수를 부르는 자리에서도 신호를 처리함)."""
     try:        # 맨 앞의 try(Python 3.9 는 그 앞에서 신호를 처리하지 않음)
         SPAWN["stop"] = signum
         drop_stale(frame)
@@ -119,15 +121,18 @@ def on_signal(signum, frame):
             signal.signal(signal.SIGINT, signal.SIG_IGN)    # 이 뒤로는 Ctrl-C 가 끊지 않는다
         except (ValueError, OSError):
             pass
-        SPAWN["ending"] = sys._getframe()      # 끝내기로 했다
+        SPAWN["ending"] = frame     # 끝내기로 했다
+        end_live()
+        signal.signal(signum, signal.SIG_DFL)
+        os.kill(os.getpid(), signum)
     except BaseException:
-        if SPAWN["ending"] is not sys._getframe():     # 끝내기로 하기 전에 끊겼다
+        if SPAWN["ending"] is not frame:    # 끝내기로 하기 전에 끊겼다
             os.kill(os.getpid(), signum)
             raise
     finally:
-        if SPAWN["ending"] is sys._getframe():
+        if SPAWN["ending"] is frame:
             try:
-                for _ in range(3):      # 부른 프로그램이 둔 처리기(SIGALRM 따위)의 예외가 끊어도 두 번 더 치운다
+                for _ in (1, 2):    # 부른 프로그램이 둔 처리기(SIGALRM 따위)의 예외가 끊었으면 두 번까지 다시 치운다
                     try:
                         end_live()
                         break
