@@ -1466,7 +1466,7 @@ class Client(Base):
                      "    def difference_update(self, *a):\n"
                      "        if os.getpid() != self.home and len(self.done) < 2:\n"
                      "            self.done.append(1)\n"
-                     "            os.write(1, b'cut\\n')     # 넣은 것이 일어났다(부모가 그 줄을 본다)\n"
+                     "            os.write(1, b'cut\\n')     # 넣은 것이 일어났다(시험이 표준 출력에서 그 줄을 본다)\n"
                      "            raise KeyboardInterrupt     # 자식의 두 forget 이 LIVE 를 비우기 전의 Ctrl-C\n"
                      "        super().difference_update(*a)\n"
                      "def poke(kind):\n"

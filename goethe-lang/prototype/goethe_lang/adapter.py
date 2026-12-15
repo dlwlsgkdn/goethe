@@ -107,14 +107,15 @@ def forget():
     끊기면(Ctrl-C 따위) 다음에 부르는 것이 처음부터 다시 한다(돌릴 통로는 GONE 에 남음). 마쳤으면 아무것도 하지 않는다.
     옮기는 통로는 다른 프로세스가 띄운 것뿐이고(home), 띄우기의 상태는 SPAWN 의 pid 가 이 프로세스가 아닐 때만 비운다.
     그래서 이것을 끊은 신호 처리기나 다른 스레드가 띄운 자식의 통로는 겹쳐 부른 forget 이 마친 뒤 이것이 이어 돌아도 그대로다.
-    다만 Python 3.9 는 번호를 견준 뒤 비우기 전의 몇 opcode 에서도 스레드가 바뀌어, 그사이 다른 스레드가 forget 을 마치고
-    띄우기 시작했으면 그 표지를 비운다(forget 을 마치지 못한 자식에서 두 스레드가 함께 부를 때). 자식이 처음 띄울 때
-    exit_live 를 다시 건다(multiprocessing 의 fork 방식은 3.13부터 자식의 atexit 을 비우고 끝에 돌림)."""
+    다만 Python 3.9 는 번호를 견준 뒤 비우기 전의 몇 opcode 에서도 스레드가 바뀌어(3.10, 3.11 은 그 사이의 할당에서 gc 가
+    마무리 함수를 부를 때만), 그사이 다른 스레드가 forget 을 마치고 띄우기 시작했으면 그 표지와 미룬 SIGTERM, SIGHUP 을
+    비운다(forget 을 마치지 못한 자식에서 두 스레드가 함께 부를 때). 자식이 처음 띄울 때 exit_live 를 다시 건다
+    (multiprocessing 의 fork 방식은 3.13부터 자식의 atexit 을 비우고 끝에 돌림)."""
     pid = os.getpid()
     if OWN[0] == pid:
         return
     PID[0] = pid
-    if SPAWN["pid"] != pid:     # 비우고 번호를 적는 것은 한 번의 호출이다(겹쳐 부른 것이 마친 뒤 이어 돌면 비우지 않음)
+    if SPAWN["pid"] != pid:     # 비우고 번호를 적는 것은 한 번의 호출이다(견주기 전에 멈췄다 이어 돌면 비우지 않음. 위의 설명)
         SPAWN.update(busy={}, held=[], ints=[], int=None, stop=0, ending=False, exiting=False, pid=pid)
     GONE.update([ch for ch in list(LIVE) if ch.home != pid])
     LIVE.difference_update(GONE)
@@ -152,7 +153,7 @@ def exit_live():
     Ctrl-C 는 받지 않는다(치우기를 끊지 않게. on_signal 과 같음). 주 스레드에서 Ctrl-C 가 기본 처리(또는 hold_int)일 때만
     그렇게 한다. 그 전에 온 Ctrl-C 가 끊었으면 한 번 더 치운다. fork 한 자식이 forget 을 마치지 못한 채(둘 다 끊김) 끝나면
     먼저 forget 을 마저 한다(부모의 어댑터를 끝내지 않음). os.fork 한 자식이 어댑터를 띄웠으면 물려받은 것과 자식이 다시 건
-    것이 둘 다 돈다(뒤에 도는 것도 GRACE 초까지 기다리고, 앞의 것이 놓친 통로를 치움)."""
+    것이 모두 돈다(띄운 갈래의 세대마다 하나씩 더 걸림. 뒤에 도는 것도 GRACE 초까지 기다리고, 앞의 것이 놓친 통로를 치움)."""
     for last in (False, True):
         try:
             if OWN[0] != os.getpid():
