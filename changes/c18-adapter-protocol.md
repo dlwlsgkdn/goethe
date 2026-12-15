@@ -12,7 +12,7 @@ Python이 아닌 구현을 대조하는 어댑터 프로토콜 `jsonl 2`를 넣�
 - 어댑터 적합성 키트(`tools/adapter_kit.py <기능> <어댑터> [--world <범위>]`): 진술과 같은 일을 하는지가 아니라 프로토콜을 지키는지를 여섯 항목(띄우기와 `reset`, `observe`의 꼴, `handle`의 꼴, `seq`의 이음, `reset` 뒤 같은 답, 끝내기)으로 봅니다. 관찰의 꼴은 처음 관찰과 걸음마다의 관찰에서 모두 봅니다. `goethe.py test`가 Python 클래스로 불러올 파일(`.py`, `.pyc` 따위)은 어댑터로 보지 않고 종료 코드 2로 알립니다. 키트가 Ctrl-C나 `SIGTERM`으로 멈출 때도 어댑터를 끝냅니다. POSIX에서는 끝내기 항목이 어댑터의 자식이 표준 출력을 쥐고 있어도 기다리지 않습니다. 진술과 같은 일을 하는지는 `goethe.py test`가 봅니다.
 - Python이 아닌 예시 구현: `adapters/cart_quantity.js`(Node.js, 표준 라이브러리만. 범위 파일에 적지 않은 수량은 0으로 둠). 장바구니 수량(`docs/proposals/goethe-2-examples/basket/`)을 구현하고, `tests/fixtures/c44/impl/cart_impl.py`와 같은 120030건의 대조와 키트를 통과합니다.
 - 시험: `tests/test_c18_adapter.py`(82개. Node.js가 없으면 셋, Python 3.13 전에는 하나를 건너뜀)와 적합성 사례 `c18-*` 여섯(고정 자료 `tests/fixtures/c18/`). 기존 사례의 기대 출력은 다시 찍지 않았습니다.
-- 문서: `docs/guide-ai.md` §7의 첫 단락과 §10의 "다른 언어의 구현"(줄 수는 그대로), `docs/design.md` §11의 마지막 항목, `README.md`의 구현 접점 단락, 최상위 `README.md`의 "지금 되는 것과 되지 않는 것", 제안 문서의 5절·17.2의 할 일 9·17.6의 C-18 항목, 언어 안내서 부록 라(`docs/language/appendix-d-limits.md`) 1절 표의 어댑터 두 행(이제 있는 프로토콜의 행을 빼고 "다른 언어의 구현"에 합침), `tests/README.md`의 그 절.
+- 문서: `docs/guide-ai.md` §7의 첫 단락과 §10의 "다른 언어의 구현"(줄 수는 그대로), `docs/design.md` §11의 마지막 항목, `README.md`의 구현 접점 단락, 최상위 `README.md`의 "지금 되는 것과 되지 않는 것", 제안 문서의 5절·17.2의 할 일 9·17.6의 C-18 항목, 언어 안내서 부록 라(`docs/language/appendix-d-limits.md`) 1절 표의 어댑터 두 행(행과 칸의 수는 그대로. "다른 언어의 구현"은 다음 행의 프로토콜을 받는 프로그램으로 붙는다고, "어댑터 프로토콜"은 jsonl 2만 있고 언어마다의 어댑터나 생성기는 없다고 고침), `tests/README.md`의 그 절.
 
 ## 모듈: goethe-playground (끝자리)
 
@@ -20,7 +20,7 @@ goethe-lang의 C-18에 맞춰 `site/`를 다시 찍었습니다. 연습의 글(�
 
 - 검사기 패키지에 `adapter.py`가 더해지고 `__init__.py`, `impl.py`, `registry.py`가 바뀌어, 엔진 사본 넷(`engine/goethe_lang/*.py.txt`. 셋은 해시 이름이 바뀌고 하나는 새로)과 `engine/manifest.json`, 판권(`colophon.html`)의 해시가 바뀌었습니다. 책의 워커는 프로세스를 띄우지 못하므로 어댑터를 쓰지 않고, `impl.py`가 그 모듈을 불러올 뿐입니다.
 - 원고 `guide-ai.md`의 §7 첫 단락과 §10의 한 항목이 바뀌어 `guide-ai.html`과 청탁서에 싣는 전문 `engine/brief.json`이 바뀌었습니다. 줄 수는 그대로입니다.
-- 언어 안내서 부록 라(`appendix-d-limits.md`) 1절 표의 어댑터 두 행이 한 행이 되어 `language/appendix-d-limits.html`이 바뀌었습니다.
+- 언어 안내서 부록 라(`appendix-d-limits.md`) 1절 표의 어댑터 두 행의 글이 바뀌어 `language/appendix-d-limits.html`이 바뀌었습니다(행과 칸의 수는 그대로).
 
 ## 문서: goethe-lang/docs/work/claude-code.md
 
