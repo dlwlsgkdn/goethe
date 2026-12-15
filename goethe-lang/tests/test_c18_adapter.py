@@ -1466,6 +1466,7 @@ class Client(Base):
                      "    def difference_update(self, *a):\n"
                      "        if os.getpid() != self.home and len(self.done) < 2:\n"
                      "            self.done.append(1)\n"
+                     "            os.write(1, b'cut\\n')     # 넣은 것이 일어났다(부모가 그 줄을 본다)\n"
                      "            raise KeyboardInterrupt     # 자식의 두 forget 이 LIVE 를 비우기 전의 Ctrl-C\n"
                      "        super().difference_update(*a)\n"
                      "def poke(kind):\n"
@@ -1474,6 +1475,7 @@ class Client(Base):
                      "            super().update(*a, **k)\n"
                      "            if os.getpid() != Cut.home and not Poke.done:\n"
                      "                Poke.done = True\n"
+                     "                os.write(1, b'poke\\n')\n"
                      "                os.kill(os.getpid(), signal.SIGUSR1)    # 자식의 forget 을 끊은 처리기가 제 어댑터를 띄운다\n"
                      "    Poke.done = False\n"
                      "    return Poke\n"
@@ -1485,12 +1487,14 @@ class Client(Base):
                      "        if sys._getframe(1).f_code is adapter.forget.__code__ and os.getpid() != Cut.home \\\n"
                      "                and len(self.entry) < 2:\n"
                      "            self.entry.append(1)\n"
+                     "            os.write(1, b'entry\\n')\n"
                      "            raise KeyboardInterrupt     # 자식의 두 forget 이 무엇을 비우기도 전의 Ctrl-C\n"
                      "        return os.getpid()\n"
                      "real = adapter.subprocess.Popen\n"
                      "def popen(*a, **k):\n"
                      "    p = real(*a, **k)\n"
                      "    if os.getpid() != Cut.home:\n"
+                     "        os.write(1, b'term\\n')\n"
                      "        os.kill(os.getpid(), signal.SIGTERM)    # 자식이 띄운 바로 뒤(LIVE 에 넣기 전)의 SIGTERM\n"
                      "    return p\n"
                      "mine = []\n"
@@ -1502,7 +1506,10 @@ class Client(Base):
                      "if how == 'nestedafter':      # 옮길 통로를 GONE 에 넣은 바로 뒤\n"
                      "    adapter.GONE = poke(set)()\n"
                      "if how.startswith('nested'):\n"
-                     "    signal.signal(signal.SIGUSR1, lambda *a: mine.append(adapter.Channel(sys.argv[1])))\n"
+                     "    def spawn(*a):\n"
+                     "        mine.append(adapter.Channel(sys.argv[1]))\n"
+                     "        os.write(1, b'spawned\\n')\n"
+                     "    signal.signal(signal.SIGUSR1, spawn)\n"
                      "if how == 'spawnterm':\n"
                      "    adapter.os = Os()\n"
                      "ch = adapter.Channel(sys.argv[1])\n"
@@ -1525,10 +1532,12 @@ class Client(Base):
                      "print(os.waitstatus_to_exitcode(status), ch.p.poll() is None, os.path.isdir(ch.work),\n"
                      "      len(adapter.LIVE), flush=True)\n"
                      "ch.close()\n")
-        term = -signal.SIGTERM
-        for k, (how, code) in enumerate([("exit", 0), ("term", term), ("busy", term), ("cut", 0), ("own", 0),
-                                         ("ownterm", term), ("nested", 0), ("nestedterm", term), ("nestedafter", 0),
-                                         ("spawnterm", term)]):
+        term, cut, nested = -signal.SIGTERM, "cut\ncut\n", "poke\nspawned\n"
+        # 자식이 넣은 끊김이나 신호가 일어났는지도 본다(그 줄이 없으면 그 꼴은 끊기지 않은 꼴과 같아져 아무것도 보지 않음)
+        for k, (how, code, seen) in enumerate([("exit", 0, ""), ("term", term, ""), ("busy", term, ""), ("cut", 0, cut),
+                                               ("own", 0, cut), ("ownterm", term, cut), ("nested", 0, nested),
+                                               ("nestedterm", term, nested), ("nestedafter", 0, nested),
+                                               ("spawnterm", term, "entry\nentry\nterm\n")]):
             with self.subTest(how=how):
                 mark = self.mark(f"88{k}")
                 stuck = program(os.path.join(self.dir, f"fork{k}"), f"#!/bin/sh\nexec sleep {mark} 2>/dev/null\n")
@@ -1537,7 +1546,7 @@ class Client(Base):
                 p = subprocess.run([sys.executable, script, stuck, how], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                    timeout=30, env=dict(os.environ, TMPDIR=tmp))
                 out, err = p.stdout.decode("utf-8"), p.stderr.decode("utf-8", "replace")
-                self.assertEqual((p.returncode, out), (0, f"{code} True True 1\n"), err)
+                self.assertEqual((p.returncode, out), (0, f"{seen}{code} True True 1\n"), err)
                 self.assertTrue(gone(mark))
                 self.assertEqual([f for f in os.listdir(tmp) if f.startswith("goethe-adapter-")], [])
 
@@ -1593,6 +1602,7 @@ class Client(Base):
                      "        super().difference_update(*a)\n"
                      "        if os.getpid() != self.home and not self.done:\n"
                      "            self.done.append(1)\n"
+                     "            os.write(1, b'cut\\n')     # 넣은 것이 일어났다\n"
                      "            raise KeyboardInterrupt     # 자식의 첫 forget 이 LIVE 를 비운 바로 뒤의 Ctrl-C\n"
                      "if sys.argv[3] == 'cut':\n"
                      "    adapter.LIVE = Cut()\n"
@@ -1613,7 +1623,7 @@ class Client(Base):
                 p = subprocess.run([sys.executable, script, eof, seen, how], stdout=subprocess.PIPE,
                                    stderr=subprocess.PIPE, timeout=30, env=dict(os.environ, TMPDIR=tmp))
                 out, err = p.stdout.decode("utf-8"), p.stderr.decode("utf-8", "replace")
-                self.assertEqual((p.returncode, out), (0, "0 True\n"), err)
+                self.assertEqual((p.returncode, out), (0, ("cut\n" if how == "cut" else "") + "0 True\n"), err)
                 self.assertEqual([f for f in os.listdir(tmp) if f.startswith("goethe-adapter-")], [])
 
     @unittest.skipUnless(hasattr(os, "killpg") and hasattr(signal, "pthread_sigmask") and os.path.isdir("/proc"),
@@ -1726,6 +1736,7 @@ class Client(Base):
                      "    def difference_update(self, *a):\n"
                      "        if os.getpid() != self.home and not self.done:\n"
                      "            self.done.append(1)\n"
+                     "            os.write(1, b'cut\\n')     # 넣은 것이 일어났다\n"
                      "            raise KeyboardInterrupt     # 자식의 forget 이 LIVE 를 비우기 전의 Ctrl-C\n"
                      "        super().difference_update(*a)\n"
                      "class Os:\n"
@@ -1735,6 +1746,7 @@ class Client(Base):
                      "        if sys._getframe(1).f_code is adapter.forget.__code__ and not Cut.done \\\n"
                      "                and os.getpid() != Cut.home:\n"
                      "            Cut.done.append(1)\n"
+                     "            os.write(1, b'entry\\n')\n"
                      "            raise KeyboardInterrupt     # 자식의 forget 이 번호를 적기 전의 Ctrl-C\n"
                      "        return os.getpid()\n"
                      "if sys.argv[2] == 'cut':\n"
@@ -1759,7 +1771,8 @@ class Client(Base):
                 p = subprocess.run([sys.executable, script, stuck, how], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                    timeout=30, env=dict(os.environ, TMPDIR=tmp))
                 out, err = p.stdout.decode("utf-8"), p.stderr.decode("utf-8", "replace")
-                self.assertEqual((p.returncode, out), (0, f"{-signal.SIGTERM} True True False\n"), err)
+                seen = {"plain": "", "cut": "cut\n", "entry": "entry\n"}[how]
+                self.assertEqual((p.returncode, out), (0, f"{seen}{-signal.SIGTERM} True True False\n"), err)
                 self.assertTrue(gone(mark))
                 self.assertEqual([f for f in os.listdir(tmp) if f.startswith("goethe-adapter-")], [])
 

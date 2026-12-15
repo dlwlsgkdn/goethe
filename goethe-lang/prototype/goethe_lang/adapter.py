@@ -58,7 +58,7 @@ SPAWN = {"busy": {}, "held": [], "ints": [], "int": None, "stop": 0, "ending": F
 # 쌍. int: 주 스레드에서 Ctrl-C 를 미루는 틀(어댑터를 띄우는 Channel.__init__ 이나 치우는 Channel.close. 아니면 None).
 # stop: 검사기를 끝내는 신호(SIGTERM, SIGHUP)를 받았다(그 번호. 새로 띄우지 않음). ending: 끝내기로 한 on_signal 이 받은
 # 틀(아니면 False. 그 틀은 None 일 수 있음). exiting: 검사기가 끝나는 중이다(atexit. 다른 스레드는 새로 띄우지 않음).
-# pid: 이 상태를 쓰는 프로세스(fork 한 자식의 forget 이 물려받은 상태를 한 번만 비우고 적음)
+# pid: 이 상태를 비운 프로세스(fork 한 자식의 forget 은 이 번호가 다를 때만 물려받은 상태를 비우고 적음)
 
 
 def end_live():
@@ -105,18 +105,20 @@ def forget():
     부모가 표준 입력을 닫거나 검사기가 끝나도 자식이 끝날 때까지 어댑터가 알지 못함). 닫지 않고 돌려, 자식에 남은 쓰기의
     버퍼는 어댑터에 가지 않고 그 번호를 나중에 닫아도 다른 파일을 닫지 않는다. 마친 뒤에 OWN 을 적는다. 그 전에
     끊기면(Ctrl-C 따위) 다음에 부르는 것이 처음부터 다시 한다(돌릴 통로는 GONE 에 남음). 마쳤으면 아무것도 하지 않는다.
-    옮기는 통로는 다른 프로세스가 띄운 것뿐이고(home), 띄우기의 상태는 그 프로세스에서 한 번만 비운다(SPAWN 의 pid). 그래서
-    이것을 끊은 신호 처리기나 다른 스레드가 띄운 자식의 통로는 겹쳐 부른 forget 이 마친 뒤 이것이 이어 돌아도 그대로다.
-    자식이 처음 띄울 때 exit_live 를 다시 건다(multiprocessing 의 fork 방식은 자식의 atexit 을 비우고 끝에 돌림)."""
+    옮기는 통로는 다른 프로세스가 띄운 것뿐이고(home), 띄우기의 상태는 SPAWN 의 pid 가 이 프로세스가 아닐 때만 비운다.
+    그래서 이것을 끊은 신호 처리기나 다른 스레드가 띄운 자식의 통로는 겹쳐 부른 forget 이 마친 뒤 이것이 이어 돌아도 그대로다.
+    다만 Python 3.9 는 번호를 견준 뒤 비우기 전의 몇 opcode 에서도 스레드가 바뀌어, 그사이 다른 스레드가 forget 을 마치고
+    띄우기 시작했으면 그 표지를 비운다(forget 을 마치지 못한 자식에서 두 스레드가 함께 부를 때). 자식이 처음 띄울 때
+    exit_live 를 다시 건다(multiprocessing 의 fork 방식은 3.13부터 자식의 atexit 을 비우고 끝에 돌림)."""
     pid = os.getpid()
     if OWN[0] == pid:
         return
     PID[0] = pid
-    if SPAWN["pid"] != pid:     # 비우고 번호를 적는 것은 한 번의 호출이다(겹쳐 부른 것이 마친 뒤에 다시 비우지 않음)
+    if SPAWN["pid"] != pid:     # 비우고 번호를 적는 것은 한 번의 호출이다(겹쳐 부른 것이 마친 뒤 이어 돌면 비우지 않음)
         SPAWN.update(busy={}, held=[], ints=[], int=None, stop=0, ending=False, exiting=False, pid=pid)
     GONE.update([ch for ch in list(LIVE) if ch.home != pid])
     LIVE.difference_update(GONE)
-    GUARD["exit"] = False       # 자식이 처음 띄울 때 exit_live 를 다시 건다(multiprocessing 은 자식의 atexit 을 비움)
+    GUARD["exit"] = False       # 자식이 처음 띄울 때 exit_live 를 다시 건다(multiprocessing 은 3.13부터 자식의 atexit 을 비움)
     try:
         null = os.open(os.devnull, os.O_RDWR)
     except OSError:
@@ -149,7 +151,8 @@ def exit_live():
     (이보다 먼저 건 atexit 의 처리기가 띄우고 치울 수 있음. 치우지 않은 통로는 남는다). 남은 것이 있으면 치우는 동안 온
     Ctrl-C 는 받지 않는다(치우기를 끊지 않게. on_signal 과 같음). 주 스레드에서 Ctrl-C 가 기본 처리(또는 hold_int)일 때만
     그렇게 한다. 그 전에 온 Ctrl-C 가 끊었으면 한 번 더 치운다. fork 한 자식이 forget 을 마치지 못한 채(둘 다 끊김) 끝나면
-    먼저 forget 을 마저 한다(부모의 어댑터를 끝내지 않음)."""
+    먼저 forget 을 마저 한다(부모의 어댑터를 끝내지 않음). os.fork 한 자식이 어댑터를 띄웠으면 물려받은 것과 자식이 다시 건
+    것이 둘 다 돈다(뒤에 도는 것도 GRACE 초까지 기다리고, 앞의 것이 놓친 통로를 치움)."""
     for last in (False, True):
         try:
             if OWN[0] != os.getpid():
