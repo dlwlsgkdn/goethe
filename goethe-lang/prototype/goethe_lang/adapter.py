@@ -89,11 +89,32 @@ def skip(func, path, exc):
 KEEP = {"onexc" if sys.version_info >= (3, 12) else "onerror": skip}   # 3.12 부터 onerror 는 낡음(onexc)
 
 
+PID = [os.getpid()]     # on_signal 이 신호를 보내는 프로세스. 보내기 전에 함수를 부르지 않게 적어 둔다(fork 한 자식은 forget)
+
+
 def forget():
     """fork 로 갈라진 자식에서 부른다(os.register_at_fork). 자식은 부모의 어댑터와 띄우기를 물려받지 않는다. 그래서
     자식이 끝나거나 SIGTERM 을 받아도 부모의 어댑터를 끝내거나 그 작업 폴더를 지우지 않고, 자식에 없는 스레드가 띄우던
     표지가 자식의 신호를 미루지 않는다(Ctrl-C 를 미루던 hold_int 는 미루는 틀이 없어 기본 처리처럼 굴고 다음 띄우기가
-    돌려놓음)."""
+    돌려놓음). 자식이 물려받은 어댑터의 표준 입출력은 /dev/null 로 돌린다(쥐고 있으면 부모가 표준 입력을 닫거나 검사기가
+    끝나도 자식이 끝날 때까지 어댑터가 알지 못함). 닫지 않고 돌려, 자식에 남은 쓰기의 버퍼는 어댑터에 가지 않고 그 번호를
+    나중에 닫아도 다른 파일을 닫지 않는다."""
+    PID[0] = os.getpid()
+    try:
+        null = os.open(os.devnull, os.O_RDWR)
+    except OSError:
+        null = None
+    if null is not None:
+        try:
+            for ch in LIVE:
+                for f in (ch.p.stdin, ch.p.stdout):
+                    try:
+                        if f is not None and not f.closed:
+                            os.dup2(null, f.fileno(), inheritable=False)
+                    except (OSError, ValueError):
+                        pass
+        finally:
+            os.close(null)
     LIVE.clear()
     SPAWN.update(busy={}, held=[], ints=[], int=None, stop=0, ending=False, exiting=False)
 
@@ -141,9 +162,10 @@ def on_signal(signum, frame):
     하는 동안 아무도 새로 띄우지 않는다). 끝내기로 하면 Ctrl-C 를 받지 않고(KeyboardInterrupt 가 정리를 끊지 않게)
     곧바로 치운다. 그 뒤로는 무엇이 끊어도 끝낸다(finally). 부른 프로그램이 둔 다른 처리기의 예외가 치우기를 끊으면 두
     번까지 다시 치우고, 그 신호로 끝내지 못하면 그 신호의 종료 코드로 끝낸다. 끝내기로 하기 전에 Ctrl-C 따위가 끊으면 그
-    신호를 다시 보내 곧 다시 처리한다(stop 만 남아 다른 스레드가 띄우지 못하고 기다리지 않게). 신호는 raise_signal 로
-    보낸다. 보내기 전에 다른 함수를 부르지 않고(그 자리에서 둘째 Ctrl-C 가 끊으면 신호를 잃음), 보낸 신호는 그 뒤의
-    KeyboardInterrupt 에도 남아 곧 처리된다. 끝내기로 한 것은 이 처리가 받은 틀(frame)로 적는다. 이 처리 안에서 겹쳐
+    신호를 다시 보내 곧 다시 처리한다(stop 만 남아 다른 스레드가 띄우지 못하고 기다리지 않게). 신호는 이 프로세스에
+    보낸다(스레드에 보내면 주 스레드가 그 신호를 막아 둔 동안 처리되지 않음). 보내기 전에 다른 함수를 부르지 않고(번호는
+    PID 에 적어 둠. 그 자리에서 둘째 Ctrl-C 가 끊으면 신호를 잃음), 보낸 신호는 그 뒤의 KeyboardInterrupt 에도 남아 곧
+    처리된다. 끝내기로 한 것은 이 처리가 받은 틀(frame)로 적는다. 이 처리 안에서 겹쳐
     받은 신호의 틀은 이 처리의 틀이나 그 안쪽이라 다르다. 끝내기로 한 뒤 finally 의 첫머리(견줌, 다시 치우기의 머리)에서는
     함수를 부르지 않는다(Python 3.13 은 함수를 부른 자리에서 신호를 처리함)."""
     try:        # 맨 앞의 try(Python 3.9 는 그 앞에서 신호를 처리하지 않음)
@@ -159,10 +181,10 @@ def on_signal(signum, frame):
         SPAWN["ending"] = frame     # 끝내기로 했다
         end_live()
         signal.signal(signum, signal.SIG_DFL)
-        signal.raise_signal(signum)
+        os.kill(PID[0], signum)
     except BaseException:
         if SPAWN["ending"] is not frame:    # 끝내기로 하기 전에 끊겼다
-            signal.raise_signal(signum)
+            os.kill(PID[0], signum)
             raise
     finally:
         if SPAWN["ending"] is frame:
@@ -175,7 +197,7 @@ def on_signal(signum, frame):
                     except BaseException:
                         pass
                 signal.signal(signum, signal.SIG_DFL)
-                signal.raise_signal(signum)
+                os.kill(PID[0], signum)
             finally:
                 os._exit(128 + signum)      # 그 신호로 끝나지 않았으면(받지 않는 곳, 끊김) 그 신호의 종료 코드로 끝낸다
 
@@ -261,7 +283,7 @@ def hold_int(signum, frame):
 
 def guard():
     """처음 어댑터를 띄울 때 end_live 를 건다(atexit 에는 exit_live 로). 신호의 처리기는 주 스레드에서, 기본 처리인
-    신호에만 둔다(이 모듈을 부른 프로그램이 둔 처리기는 건드리지 않는다). PID 이름 공간의 첫 프로세스(PID 1. 컨테이너
+    신호에만 둔다(이 모듈을 부른 프로그램이 둔 처리기는 건드리지 않는다. signal 모듈 밖에서 둔 것은 caught). PID 이름 공간의 첫 프로세스(PID 1. 컨테이너
     따위)에는 두지 않는다. 그 프로세스에는 기본 처리의 신호가 닿지 않아 예전처럼 대조를 마치고, 그 프로세스가 끝나면
     커널이 이름 공간의 프로세스를 모두 끝낸다."""
     if not GROUPS:
@@ -272,9 +294,22 @@ def guard():
     if not GUARD["signals"] and threading.current_thread() is threading.main_thread() and os.getpid() != 1:
         for name in ("SIGTERM", "SIGHUP"):
             sig = getattr(signal, name, None)
-            if sig is not None and signal.getsignal(sig) == signal.SIG_DFL:
+            if sig is not None and signal.getsignal(sig) == signal.SIG_DFL and not caught(sig):
                 signal.signal(sig, on_signal)
         GUARD["signals"] = True     # 다 둔 뒤에 세운다(두는 동안 신호 처리기 안에서 띄우는 것도 처리기를 둠)
+
+
+def caught(sig):
+    """signal 모듈 밖에서 sig 에 처리기를 두거나 무시하게 했는가(faulthandler.register, 내장한 호스트, 확장 모듈 따위).
+    signal.getsignal 은 그것을 기본 처리로 본다. Linux 의 /proc 으로만 알아본다(그 밖의 곳에서는 거짓)."""
+    try:
+        with open("/proc/self/status", encoding="ascii") as fh:
+            for line in fh:
+                if line.startswith(("SigCgt:", "SigIgn:")) and int(line.split()[1], 16) >> (sig - 1) & 1:
+                    return True
+    except (OSError, ValueError, IndexError):
+        pass
+    return False
 
 
 def is_adapter(path):
@@ -455,11 +490,13 @@ class Channel:
         self.buf = bytearray()      # 표준 출력에서 읽고 아직 줄로 내주지 않은 것
         self.left = None            # 어댑터가 끝난 것을 본 뒤 마저 읽을 바이트 수(POSIX). 그 전에는 None
         guard()
-        me, held_int, stopping = sys._getframe(), None, False
+        # 이 틀(띄우는 표지와 미루기의 주인)은 지역 변수에 두지 않는다. 두면 틀이 스스로를 쥐어 gc 가 돌 때까지 이 통로와
+        # 부른 틀들이 남고, 끝에 비우면 띄우기를 마친 뒤 돌아가는 자리가 늘어난다(그 자리의 Ctrl-C 는 이 통로를 LIVE 에 남김)
+        held_int, stopping = None, False
         try:
-            mark(me)        # 띄우는 동안 온 SIGTERM, SIGHUP 은 LIVE 에 넣은 뒤에 처리한다
+            mark(sys._getframe())       # 띄우는 동안 온 SIGTERM, SIGHUP 은 LIVE 에 넣은 뒤에 처리한다
             held_int = hold_ctrl_c()        # 주 스레드면 Ctrl-C 도 미룬다
-            if must_wait(me):       # 검사기가 끝나는 중이다. 띄우지 않고 그 끝을 기다린다
+            if must_wait(sys._getframe()):      # 검사기가 끝나는 중이다. 띄우지 않고 그 끝을 기다린다
                 stopping = True
             else:
                 self.work = tempfile.mkdtemp(prefix="goethe-adapter-")
@@ -471,10 +508,7 @@ class Channel:
                     raise
                 LIVE.add(self)
         finally:
-            try:
-                self.settle(me, held_int, stopping)
-            finally:
-                me = None       # 틀이 스스로를 쥐지 않게(쥐면 gc 가 돌 때까지 이 통로와 부른 틀들이 남음)
+            self.settle(sys._getframe(), held_int, stopping)
 
     def settle(self, me, held_int, stopping):
         """띄우기를 마친다(띄우지 못했어도). 미룬 신호를 거두어 처리한다. SIGTERM, SIGHUP 은 다시 보내 on_signal 이 이
@@ -656,7 +690,7 @@ class Channel:
                         if take_ints([], me):
                             raise KeyboardInterrupt
             finally:
-                me = None       # 틀이 스스로를 쥐지 않게(Channel.__init__ 과 같음)
+                me = None       # 틀이 스스로를 쥐지 않게(Channel.__init__ 의 설명. 다 치운 뒤라 끝의 자리가 늘어도 됨)
 
 
 class Session:
