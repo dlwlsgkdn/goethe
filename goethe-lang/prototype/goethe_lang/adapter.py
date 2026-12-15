@@ -89,72 +89,51 @@ def skip(func, path, exc):
 KEEP = {"onexc" if sys.version_info >= (3, 12) else "onerror": skip}   # 3.12 부터 onerror 는 낡음(onexc)
 
 
-PID = [os.getpid()]     # on_signal 이 신호를 보내는 프로세스. 보내기 전에 함수를 부르지 않게 적어 둔다(fork 한 자식은 forget)
-ENDING = tuple(getattr(signal, n) for n in ("SIGTERM", "SIGHUP") if hasattr(signal, n))     # on_signal 이 받는 신호
-FORK = {}               # fork 하는 스레드(threading.get_ident)마다 그 앞의 신호 가림(hold_fork 가 적고 let_fork 가 돌려놓음)
-
-
-def hold_fork():
-    """fork 하기 전(os.register_at_fork 의 before). 이 스레드에서 ENDING 을 막아 둔다. 자식은 막힌 채로 갈라져, forget 이
-    부모의 것을 비우고 막기를 푼 뒤에야 그 신호를 처리한다. 막지 않으면 먼저 건 fork 의 처리(threading 따위)가 도는 동안
-    자식이 받은 SIGTERM 에 물려받은 on_signal 이 부모의 어댑터를 끝내고 그 작업 폴더를 지우며, 그 신호를 부모에게 보낸다
-    (PID 가 아직 부모의 것). 막기 전의 가림을 먼저 적는다(적기 전에 끊기면 막지도 않음). 앞서 돌려놓지 못하고 남은 것이
-    있으면 그것을 둔다."""
-    ident = threading.get_ident()
-    if ident not in FORK:
-        FORK[ident] = signal.pthread_sigmask(signal.SIG_BLOCK, ())
-    signal.pthread_sigmask(signal.SIG_BLOCK, ENDING)
-
-
-def let_fork():
-    """fork 한 뒤의 부모(after_in_parent)와 자식(forget 의 끝). 이 스레드를 막기 전의 가림으로 돌려놓는다. 그사이 온
-    ENDING 은 곧 처리한다."""
-    ident = threading.get_ident()
-    old = FORK.get(ident)
-    if old is not None:
-        signal.pthread_sigmask(signal.SIG_SETMASK, old)
-    FORK.pop(ident, None)
+PID = [os.getpid()]     # on_signal 이 신호를 보내는 프로세스. 보내기 전에 함수를 부르지 않게 적어 둔다(on_signal 과 forget 이 고침)
+OWN = [os.getpid()]     # 표(LIVE, SPAWN)의 주인인 프로세스. fork 한 자식은 forget 을 마친 뒤에 제 번호를 적는다
+GONE = set()            # fork 한 자식이 물려받아 표준 입출력을 아직 돌리지 않은 통로(forget 이 끊겨도 다음 것이 마저 돌림)
 
 
 def forget():
-    """fork 로 갈라진 자식에서 부른다(os.register_at_fork). 자식은 부모의 어댑터와 띄우기를 물려받지 않는다. 그래서
-    자식이 끝나거나 SIGTERM 을 받아도 부모의 어댑터를 끝내거나 그 작업 폴더를 지우지 않고, 자식에 없는 스레드가 띄우던
+    """fork 로 갈라진 자식에서 부른다(os.register_at_fork 의 after_in_child. 그 전에 받은 SIGTERM, SIGHUP 에는 on_signal 이,
+    끝날 때는 exit_live 가 먼저 부름). 자식은 부모의 어댑터와 띄우기를 물려받지 않는다. 그래서 자식이 끝나거나 SIGTERM 을
+    받아도 부모의 어댑터를 끝내거나 그 작업 폴더를 지우지 않고 부모에게 신호를 보내지 않으며, 자식에 없는 스레드가 띄우던
     표지가 자식의 신호를 미루지 않는다(Ctrl-C 를 미루던 hold_int 는 미루는 틀이 없어 기본 처리처럼 굴고 다음 띄우기가
     돌려놓음). 자식이 물려받은 어댑터의 표준 입출력은 /dev/null 로 돌린다(쥐고 있으면 부모가 표준 입력을 닫거나 검사기가
     끝나도 자식이 끝날 때까지 어댑터가 알지 못함). 닫지 않고 돌려, 자식에 남은 쓰기의 버퍼는 어댑터에 가지 않고 그 번호를
-    나중에 닫아도 다른 파일을 닫지 않는다. 표들을 먼저 비우고(돌려놓기가 Ctrl-C 에 끊겨도 부모의 것이 남지 않게), 끝에
-    hold_fork 가 막아 둔 신호를 푼다(그동안 온 SIGTERM 은 그때 처리해 자식이 끝남)."""
+    나중에 닫아도 다른 파일을 닫지 않는다. 마친 뒤에 OWN 을 적는다. 그 전에 끊기면(Ctrl-C 따위) 다음에 부르는 것이 처음부터
+    다시 한다(돌릴 통로는 GONE 에 남음). 마쳤으면 아무것도 하지 않는다(자식이 그 뒤에 띄운 것은 자식의 것)."""
+    pid = os.getpid()
+    if OWN[0] == pid:
+        return
+    PID[0] = pid
+    GONE.update(LIVE)
+    LIVE.clear()
+    SPAWN.update(busy={}, held=[], ints=[], int=None, stop=0, ending=False, exiting=False)
     try:
-        PID[0] = os.getpid()
-        chans = list(LIVE)
-        LIVE.clear()
-        SPAWN.update(busy={}, held=[], ints=[], int=None, stop=0, ending=False, exiting=False)
+        null = os.open(os.devnull, os.O_RDWR)
+    except OSError:
+        null = None
+    if null is not None:
         try:
-            null = os.open(os.devnull, os.O_RDWR)
-        except OSError:
-            null = None
-        if null is not None:
-            try:
-                for ch in chans:
-                    for f in (ch.p.stdin, ch.p.stdout):
-                        try:
-                            if f is not None and not f.closed:
-                                os.dup2(null, f.fileno(), inheritable=False)
-                        except (OSError, ValueError):
-                            pass
-            finally:
-                os.close(null)
-    finally:
-        let_fork()
-        FORK.clear()        # 자식에 없는 스레드의 것
+            for ch in list(GONE):
+                for f in (ch.p.stdin, ch.p.stdout):
+                    try:
+                        if f is not None and not f.closed:
+                            os.dup2(null, f.fileno(), inheritable=False)
+                    except (OSError, ValueError):
+                        pass
+        finally:
+            os.close(null)
+    GONE.clear()
+    OWN[0] = pid
 
 
+# 자식 쪽에만 건다. 부모 쪽에 건 Python 함수는 fork 하는 동안 온 신호를 그 안에서 처리해, CPython 이 그 예외(Ctrl-C 의
+# KeyboardInterrupt, 부른 프로그램의 처리기가 낸 것)를 찍고 버린다. 그래서 os.fork 를 부른 쪽이 그 예외를 받지 못한다
 if hasattr(os, "register_at_fork"):
     for _ in (1, 2):    # 두 번 건다. 앞의 것이 Ctrl-C 에 끊겨도(CPython 은 그 예외를 찍고 다음 것을 부름) 뒤의 것이 마저 한다
-        if hasattr(signal, "pthread_sigmask"):
-            os.register_at_fork(before=hold_fork, after_in_parent=let_fork, after_in_child=forget)
-        else:
-            os.register_at_fork(after_in_child=forget)
+        os.register_at_fork(after_in_child=forget)
 
 
 def exit_live():
@@ -162,9 +141,12 @@ def exit_live():
     않게 하고, 띄우는 중인 스레드가 있으면 그 통로를 LIVE 에 넣기를 GRACE 초까지 기다린다. 주 스레드는 그 뒤에도 띄운다
     (이보다 먼저 건 atexit 의 처리기가 띄우고 치울 수 있음. 치우지 않은 통로는 남는다). 남은 것이 있으면 치우는 동안 온
     Ctrl-C 는 받지 않는다(치우기를 끊지 않게. on_signal 과 같음). 주 스레드에서 Ctrl-C 가 기본 처리(또는 hold_int)일 때만
-    그렇게 한다. 그 전에 온 Ctrl-C 가 끊었으면 한 번 더 치운다."""
+    그렇게 한다. 그 전에 온 Ctrl-C 가 끊었으면 한 번 더 치운다. fork 한 자식이 forget 을 마치지 못한 채(둘 다 끊김) 끝나면
+    먼저 forget 을 마저 한다(부모의 어댑터를 끝내지 않음)."""
     for last in (False, True):
         try:
+            if OWN[0] != os.getpid():
+                forget()
             SPAWN["exiting"] = True
             SPAWN["busy"].pop(threading.get_ident(), None)  # 주 스레드가 띄우다 그친 표지(atexit 에는 띄우는 틀이 없음)
             if LIVE or SPAWN["busy"]:
@@ -201,8 +183,13 @@ def on_signal(signum, frame):
     PID 에 적어 둠. 그 자리에서 둘째 Ctrl-C 가 끊으면 신호를 잃음), 보낸 신호는 그 뒤의 KeyboardInterrupt 에도 남아 곧
     처리된다. 끝내기로 한 것은 이 처리가 받은 틀(frame)로 적는다. 이 처리 안에서 겹쳐
     받은 신호의 틀은 이 처리의 틀이나 그 안쪽이라 다르다. 끝내기로 한 뒤 finally 의 첫머리(견줌, 다시 치우기의 머리)에서는
-    함수를 부르지 않는다(Python 3.13 은 함수를 부른 자리에서 신호를 처리함)."""
+    함수를 부르지 않는다(Python 3.13 은 함수를 부른 자리에서 신호를 처리함). fork 한 자식이 forget 을 마치기 전에 받았으면
+    (먼저 건 fork 의 처리가 도는 동안 따위) 먼저 이 프로세스의 번호를 적고 forget 을 마저 한다. 그래서 부모의 어댑터와 작업
+    폴더를 건드리지 않고, 끊겨도 다시 보내는 신호는 자식에 간다(번호를 알아보는 자리에서 끊긴 때만 빼고)."""
     try:        # 맨 앞의 try(Python 3.9 는 그 앞에서 신호를 처리하지 않음)
+        PID[0] = os.getpid()
+        if OWN[0] != PID[0]:
+            forget()
         SPAWN["stop"] = signum
         drop_stale(frame)
         if SPAWN["busy"]:
