@@ -327,9 +327,10 @@ class Client(Base):
         SIGINT(KeyboardInterrupt)나 SIGTERM 으로 멈추면 어댑터를 끝낸다. 고치기 전에는 첫 reset 을 기다리다 멈춘 검사기가
         어댑터를 남겼다. 대조하다 받은 Ctrl-C 로 어댑터를 닫으며 기다리는 동안 Ctrl-C 를 한 번 더 받아도(표준 입력이
         닫혀도 끝나지 않는 linger) 검사기가 끝날 때 남은 어댑터를 끝낸다(atexit). 어느 쪽이든 어댑터의 작업 폴더도 지운다."""
-        launch = os.path.join(self.dir, "launch.py")    # SIGINT 를 KeyboardInterrupt 로(물려받은 무시를 걷음)
-        with open(launch, "w", encoding="utf-8") as fh:
+        launch = os.path.join(self.dir, "launch.py")    # SIGINT 는 KeyboardInterrupt, SIGHUP 은 기본 처리로(물려받은
+        with open(launch, "w", encoding="utf-8") as fh:  # 무시를 걷음. nohup 따위)
             fh.write("import os, runpy, signal, sys\nsignal.signal(signal.SIGINT, signal.default_int_handler)\n"
+                     "signal.signal(signal.SIGHUP, signal.SIG_DFL)\n"
                      "sys.argv = sys.argv[1:]\nsys.path.insert(0, os.path.dirname(sys.argv[0]))\n"
                      "runpy.run_path(sys.argv[0], run_name='__main__')\n")
         progs = {"test": [os.path.join(conformance.PROTOTYPE, "goethe.py"), "test", "cart_quantity.goethe", "--impl"],
@@ -1536,13 +1537,23 @@ class Client(Base):
     @unittest.skipUnless(hasattr(os, "killpg") and os.path.isfile("/proc/self/status"), "프로세스 그룹과 Linux 의 /proc 에서만")
     def test_a_sigterm_handler_set_outside_the_signal_module_is_kept(self):
         """부른 프로그램이 signal 모듈 밖에서 둔 SIGTERM 의 처리(faulthandler.register: 스택을 찍고 계속 돎)는 건드리지
-        않는다(signal.getsignal 은 그것을 기본 처리로 봄). 그런 처리가 없는 SIGHUP 에는 처리기를 둔다. 고치기 전에는 그
-        처리를 on_signal 로 바꾸어 SIGTERM 에 검사기가 끝났다."""
+        않는다(signal.getsignal 은 그것을 기본 처리로 봄). 그런 처리가 없는 SIGHUP 에는 처리기를 둔다(물려받은 무시는
+        걷고 봄). 프로세스 이름이 ASCII 가 아니어도(#! 로 바로 실행한 한글 이름의 스크립트 따위) 같다. 고치기 전에는 그
+        처리를 on_signal 로 바꾸어 SIGTERM 에 검사기가 끝났고, 그 뒤에도 이름이 ASCII 가 아니면 그랬다(/proc 의 상태를
+        ASCII 로 읽다 실패함)."""
         script = os.path.join(self.dir, "outside.py")
         with open(script, "w", encoding="utf-8") as fh:
             fh.write("import faulthandler, os, signal, sys, time\n"
                      f"sys.path.insert(0, {conformance.PROTOTYPE!r})\n"
                      "from goethe_lang import adapter\n"
+                     "signal.signal(signal.SIGHUP, signal.SIG_DFL)      # 물려받은 무시를 걷음(nohup 따위)\n"
+                     "if sys.argv[2] == 'name':\n"
+                     "    try:\n"
+                     "        with open('/proc/self/comm', 'wb') as fh:\n"
+                     "            fh.write('검사기'.encode('utf-8'))\n"
+                     "    except OSError:\n"
+                     "        print('unnamed')\n"
+                     "        sys.exit(0)\n"
                      "faulthandler.register(signal.SIGTERM)\n"
                      "ch = adapter.Channel(sys.argv[1])\n"
                      "mine, now = adapter.on_signal, signal.getsignal\n"
@@ -1551,16 +1562,151 @@ class Client(Base):
                      "time.sleep(0.2)\n"
                      "print('alive', ch.p.poll() is None, flush=True)\n"
                      "ch.close()\n")
-        mark = self.mark("862")
-        stuck = program(os.path.join(self.dir, "outside"), f"#!/bin/sh\nexec sleep {mark} 2>/dev/null\n")
+        for k, how in enumerate(["plain", "name"]):
+            with self.subTest(how=how):
+                mark = self.mark(f"86{2 + k}")
+                stuck = program(os.path.join(self.dir, f"outside{k}"), f"#!/bin/sh\nexec sleep {mark} 2>/dev/null\n")
+                tmp = tempfile.mkdtemp(prefix="goethe-c18-tmp-")
+                self.addCleanup(shutil.rmtree, tmp, True)
+                p = subprocess.run([sys.executable, script, stuck, how], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                   timeout=30, env=dict(os.environ, TMPDIR=tmp))
+                out, err = p.stdout.decode("utf-8"), p.stderr.decode("utf-8", "replace")
+                if out == "unnamed\n":
+                    self.skipTest("/proc/self/comm 에 쓸 수 없는 곳")
+                self.assertEqual((p.returncode, out), (0, "False True\nalive True\n"), err)
+                self.assertTrue(gone(mark))
+                self.assertEqual([f for f in os.listdir(tmp) if f.startswith("goethe-adapter-")], [])
+
+    @unittest.skipUnless(hasattr(os, "fork") and hasattr(os, "killpg") and hasattr(signal, "pthread_sigmask")
+                         and os.path.isdir("/proc"), "fork, 프로세스 그룹, pthread_sigmask 와 /proc 이 있는 곳에서만")
+    def test_a_sigterm_to_a_child_before_it_forgets_reaches_only_the_child(self):
+        """fork 로 가른 자식이 forget 보다 먼저 건 fork 의 처리(threading 따위)가 도는 동안 SIGTERM 을 받아도(multiprocessing
+        의 Process.start() 바로 뒤의 terminate() 따위) 부모와 그 어댑터, 작업 폴더는 남고 자식만 SIGTERM 으로 끝난다. 부모의
+        그 스레드는 fork 뒤에 SIGTERM 을 막지 않는다. 고치기 전(b373af2)에는 그 자식의 on_signal 이 그 신호를 부모에게 보내
+        부모가 끝났고, 그 전(e60d6c4)에는 부모의 어댑터를 끝내고 그 작업 폴더를 지웠다."""
+        script = os.path.join(self.dir, "forkearly.py")
+        with open(script, "w", encoding="utf-8") as fh:
+            fh.write("import os, signal, sys, time\n"
+                     "os.register_at_fork(after_in_child=lambda: os.kill(os.getpid(), signal.SIGTERM))    # 먼저 건 처리\n"
+                     f"sys.path.insert(0, {conformance.PROTOTYPE!r})\n"
+                     "from goethe_lang import adapter\n"
+                     "ch = adapter.Channel(sys.argv[1])\n"
+                     "pid = os.fork()\n"
+                     "if pid == 0:\n"
+                     "    time.sleep(2)\n"
+                     "    os._exit(7)\n"
+                     "_, status = os.waitpid(pid, 0)\n"
+                     "print(os.waitstatus_to_exitcode(status), ch.p.poll() is None, os.path.isdir(ch.work),\n"
+                     "      signal.SIGTERM in signal.pthread_sigmask(signal.SIG_BLOCK, ()), flush=True)\n"
+                     "ch.close()\n")
+        mark = self.mark("864")
+        stuck = program(os.path.join(self.dir, "forkearly"), f"#!/bin/sh\nexec sleep {mark} 2>/dev/null\n")
         tmp = tempfile.mkdtemp(prefix="goethe-c18-tmp-")
         self.addCleanup(shutil.rmtree, tmp, True)
         p = subprocess.run([sys.executable, script, stuck], stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=30,
                            env=dict(os.environ, TMPDIR=tmp))
         out, err = p.stdout.decode("utf-8"), p.stderr.decode("utf-8", "replace")
-        self.assertEqual((p.returncode, out), (0, "False True\nalive True\n"), err)
+        self.assertEqual((p.returncode, out), (0, f"{-signal.SIGTERM} True True False\n"), err)
         self.assertTrue(gone(mark))
         self.assertEqual([f for f in os.listdir(tmp) if f.startswith("goethe-adapter-")], [])
+
+    @unittest.skipUnless(hasattr(os, "killpg") and os.path.isdir("/proc"), "프로세스 그룹과 /proc 이 있는 곳에서만")
+    def test_a_held_sigterm_cut_before_it_is_collected_still_ends_with_it(self):
+        """띄우는 동안 미룬 SIGTERM 을 거두기 전에 부른 프로그램의 처리기가 예외를 내도 그 SIGTERM 을 잃지 않는다. settle 에
+        들자마자 오면(그 예외는 부른 쪽에 가고 SIGTERM 은 표에 남음) 다른 스레드의 띄우기가 기다리며 그 신호를 다시 보내
+        SIGTERM 으로 끝난다. settle 이 띄우는 틀을 꺼낼 때 오면 표에서 빼고 곧 다시 보낸다. 고치기 전에는 settle 에
+        들자마자 온 예외 뒤에 그 SIGTERM 을 처리하지 않은 채 돌았고 다른 스레드의 띄우기는 끝없이 기다렸다."""
+        script = os.path.join(self.dir, "heldcut.py")
+        with open(script, "w", encoding="utf-8") as fh:
+            fh.write("import os, signal, subprocess, sys, threading\n"
+                     f"sys.path.insert(0, {conformance.PROTOTYPE!r})\n"
+                     "from goethe_lang import adapter\n"
+                     "class Alarm(Exception):\n"
+                     "    pass\n"
+                     "sent, real = [], subprocess.Popen\n"
+                     "class Late(real):\n"
+                     "    def __init__(self, *a, **k):\n"
+                     "        super().__init__(*a, **k)\n"
+                     "        if not sent:\n"
+                     "            sent.append(1)\n"
+                     "            os.kill(os.getpid(), signal.SIGTERM)     # 띄우는 동안이라 미룬다\n"
+                     "subprocess.Popen = Late\n"
+                     "if sys.argv[2] == 'entry':\n"
+                     "    settle = adapter.Channel.settle\n"
+                     "    def cut(self, *a):     # settle 에 들자마자 온 처리기의 예외\n"
+                     "        adapter.Channel.settle = settle\n"
+                     "        raise Alarm()\n"
+                     "    adapter.Channel.settle = cut\n"
+                     "else:\n"
+                     "    class Sys:\n"
+                     "        def __getattr__(self, name):\n"
+                     "            return getattr(sys, name)\n"
+                     "        def _getframe(self, depth=0):\n"
+                     "            if sys._getframe(1).f_code is adapter.Channel.settle.__code__ and len(sent) == 1:\n"
+                     "                sent.append(2)\n"
+                     "                raise Alarm()     # 띄우는 틀을 꺼낼 때 온 처리기의 예외\n"
+                     "            return sys._getframe(depth + 1)\n"
+                     "    adapter.sys = Sys()\n"
+                     "try:\n"
+                     "    adapter.Channel(sys.argv[1])\n"
+                     "except Alarm:\n"
+                     "    print('cut', flush=True)\n"
+                     "t = threading.Thread(target=adapter.Channel, args=(sys.argv[1],), daemon=True)\n"
+                     "t.start()\n"
+                     "t.join(10)\n"
+                     "print('stuck', flush=True)\n")
+        for k, (where, said) in enumerate([("entry", "cut\n"), ("frame", "")]):
+            with self.subTest(where=where):
+                mark = self.mark(f"86{5 + k}")
+                stuck = program(os.path.join(self.dir, f"heldcut{k}"), f"#!/bin/sh\nexec sleep {mark} 2>/dev/null\n")
+                tmp = tempfile.mkdtemp(prefix="goethe-c18-tmp-")
+                self.addCleanup(shutil.rmtree, tmp, True)
+                p = subprocess.run([sys.executable, script, stuck, where], stdout=subprocess.PIPE,
+                                   stderr=subprocess.PIPE, timeout=30, env=dict(os.environ, TMPDIR=tmp))
+                out, err = p.stdout.decode("utf-8"), p.stderr.decode("utf-8", "replace")
+                self.assertEqual((p.returncode, out), (-signal.SIGTERM, said), err)
+                self.assertTrue(gone(mark))
+                self.assertEqual([f for f in os.listdir(tmp) if f.startswith("goethe-adapter-")], [])
+
+    def test_collecting_held_signals_loses_none_at_any_opcode(self):
+        """미룬 SIGTERM, SIGHUP 을 거두는 동안(take_held) 어느 opcode 에서 부른 프로그램의 처리기가 예외를 내도 그 신호는
+        거둔 쪽이나 표에 남는다(끊긴 settle 은 둘에서 모아 다시 보냄). 고치기 전에는 표에서 뺀 바로 뒤, 거둔 쪽에 넣기
+        전에 끊기면 그 신호를 잃었다."""
+        class Cut(Exception):
+            pass
+
+        code, saved, old = adapter.take_held.__code__, dict(adapter.SPAWN), sys.gettrace()
+        self.addCleanup(adapter.SPAWN.update, saved)
+        k = 0
+        while True:
+            adapter.SPAWN.update(busy={}, held=[signal.SIGTERM])
+            got, seen = [], [0]
+
+            def opcode(frame, event, arg):
+                frame.f_trace_opcodes = True        # 3.13 은 call 사건에서 세우면 듣지 않음
+                if event == "opcode":
+                    seen[0] += 1
+                    if seen[0] > k:
+                        raise Cut()
+                return opcode
+
+            def call(frame, event, arg):
+                return opcode if frame.f_code is code else None
+
+            sys.settrace(call)
+            try:
+                adapter.take_held(got)
+                cut = False
+            except Cut:
+                cut = True
+            finally:
+                sys.settrace(old)
+            with self.subTest(opcode=k):
+                self.assertIn(signal.SIGTERM, got + adapter.SPAWN["held"])
+            if not cut:
+                break
+            k += 1
+        self.assertGreater(k, 5)        # 예외를 정말 냈다
 
     @unittest.skipUnless(hasattr(os, "killpg") and os.path.isdir("/proc"), "프로세스 그룹과 /proc 이 있는 곳에서만")
     def test_an_exception_while_removing_the_folder_leaves_no_folder(self):

@@ -90,6 +90,30 @@ KEEP = {"onexc" if sys.version_info >= (3, 12) else "onerror": skip}   # 3.12 �
 
 
 PID = [os.getpid()]     # on_signal 이 신호를 보내는 프로세스. 보내기 전에 함수를 부르지 않게 적어 둔다(fork 한 자식은 forget)
+ENDING = tuple(getattr(signal, n) for n in ("SIGTERM", "SIGHUP") if hasattr(signal, n))     # on_signal 이 받는 신호
+FORK = {}               # fork 하는 스레드(threading.get_ident)마다 그 앞의 신호 가림(hold_fork 가 적고 let_fork 가 돌려놓음)
+
+
+def hold_fork():
+    """fork 하기 전(os.register_at_fork 의 before). 이 스레드에서 ENDING 을 막아 둔다. 자식은 막힌 채로 갈라져, forget 이
+    부모의 것을 비우고 막기를 푼 뒤에야 그 신호를 처리한다. 막지 않으면 먼저 건 fork 의 처리(threading 따위)가 도는 동안
+    자식이 받은 SIGTERM 에 물려받은 on_signal 이 부모의 어댑터를 끝내고 그 작업 폴더를 지우며, 그 신호를 부모에게 보낸다
+    (PID 가 아직 부모의 것). 막기 전의 가림을 먼저 적는다(적기 전에 끊기면 막지도 않음). 앞서 돌려놓지 못하고 남은 것이
+    있으면 그것을 둔다."""
+    ident = threading.get_ident()
+    if ident not in FORK:
+        FORK[ident] = signal.pthread_sigmask(signal.SIG_BLOCK, ())
+    signal.pthread_sigmask(signal.SIG_BLOCK, ENDING)
+
+
+def let_fork():
+    """fork 한 뒤의 부모(after_in_parent)와 자식(forget 의 끝). 이 스레드를 막기 전의 가림으로 돌려놓는다. 그사이 온
+    ENDING 은 곧 처리한다."""
+    ident = threading.get_ident()
+    old = FORK.get(ident)
+    if old is not None:
+        signal.pthread_sigmask(signal.SIG_SETMASK, old)
+    FORK.pop(ident, None)
 
 
 def forget():
@@ -98,29 +122,39 @@ def forget():
     표지가 자식의 신호를 미루지 않는다(Ctrl-C 를 미루던 hold_int 는 미루는 틀이 없어 기본 처리처럼 굴고 다음 띄우기가
     돌려놓음). 자식이 물려받은 어댑터의 표준 입출력은 /dev/null 로 돌린다(쥐고 있으면 부모가 표준 입력을 닫거나 검사기가
     끝나도 자식이 끝날 때까지 어댑터가 알지 못함). 닫지 않고 돌려, 자식에 남은 쓰기의 버퍼는 어댑터에 가지 않고 그 번호를
-    나중에 닫아도 다른 파일을 닫지 않는다."""
-    PID[0] = os.getpid()
+    나중에 닫아도 다른 파일을 닫지 않는다. 표들을 먼저 비우고(돌려놓기가 Ctrl-C 에 끊겨도 부모의 것이 남지 않게), 끝에
+    hold_fork 가 막아 둔 신호를 푼다(그동안 온 SIGTERM 은 그때 처리해 자식이 끝남)."""
     try:
-        null = os.open(os.devnull, os.O_RDWR)
-    except OSError:
-        null = None
-    if null is not None:
+        PID[0] = os.getpid()
+        chans = list(LIVE)
+        LIVE.clear()
+        SPAWN.update(busy={}, held=[], ints=[], int=None, stop=0, ending=False, exiting=False)
         try:
-            for ch in LIVE:
-                for f in (ch.p.stdin, ch.p.stdout):
-                    try:
-                        if f is not None and not f.closed:
-                            os.dup2(null, f.fileno(), inheritable=False)
-                    except (OSError, ValueError):
-                        pass
-        finally:
-            os.close(null)
-    LIVE.clear()
-    SPAWN.update(busy={}, held=[], ints=[], int=None, stop=0, ending=False, exiting=False)
+            null = os.open(os.devnull, os.O_RDWR)
+        except OSError:
+            null = None
+        if null is not None:
+            try:
+                for ch in chans:
+                    for f in (ch.p.stdin, ch.p.stdout):
+                        try:
+                            if f is not None and not f.closed:
+                                os.dup2(null, f.fileno(), inheritable=False)
+                        except (OSError, ValueError):
+                            pass
+            finally:
+                os.close(null)
+    finally:
+        let_fork()
+        FORK.clear()        # 자식에 없는 스레드의 것
 
 
 if hasattr(os, "register_at_fork"):
-    os.register_at_fork(after_in_child=forget)
+    for _ in (1, 2):    # 두 번 건다. 앞의 것이 Ctrl-C 에 끊겨도(CPython 은 그 예외를 찍고 다음 것을 부름) 뒤의 것이 마저 한다
+        if hasattr(signal, "pthread_sigmask"):
+            os.register_at_fork(before=hold_fork, after_in_parent=let_fork, after_in_child=forget)
+        else:
+            os.register_at_fork(after_in_child=forget)
 
 
 def exit_live():
@@ -247,10 +281,12 @@ def must_wait(frame):
 
 def take_held(into):
     """띄우는 중인 통로가 없으면 미룬 SIGTERM, SIGHUP 을 into 로 옮긴다(있으면 마지막으로 마치는 통로가 거둔다). into 를 돌려준다.
-    통로는 표에서 자기를 뺀 뒤에 이것을 부르므로, 마지막으로 빼는 통로는 표가 빈 것을 본다."""
+    통로는 표에서 자기를 뺀 뒤에 이것을 부르므로, 마지막으로 빼는 통로는 표가 빈 것을 본다. 옮긴 뒤에 표에서 뺀다(그사이
+    부른 프로그램의 처리기가 끊어도 잃지 않음. 두 번 거두어 두 번 보내도 한 번 끝난다)."""
     if not SPAWN["busy"]:
-        while SPAWN["held"]:
-            into.append(SPAWN["held"].pop(0))
+        n = len(SPAWN["held"])
+        into.extend(SPAWN["held"][:n])
+        del SPAWN["held"][:n]
     return into
 
 
@@ -301,11 +337,12 @@ def guard():
 
 def caught(sig):
     """signal 모듈 밖에서 sig 에 처리기를 두거나 무시하게 했는가(faulthandler.register, 내장한 호스트, 확장 모듈 따위).
-    signal.getsignal 은 그것을 기본 처리로 본다. Linux 의 /proc 으로만 알아본다(그 밖의 곳에서는 거짓)."""
+    signal.getsignal 은 그것을 기본 처리로 본다. Linux 의 /proc 으로만 알아본다(그 밖의 곳에서는 거짓). 바이트로 읽는다
+    (첫 줄의 프로세스 이름은 아무 바이트나 될 수 있음. #! 로 바로 실행한 한글 이름의 스크립트, prctl 따위)."""
     try:
-        with open("/proc/self/status", encoding="ascii") as fh:
+        with open("/proc/self/status", "rb") as fh:
             for line in fh:
-                if line.startswith(("SigCgt:", "SigIgn:")) and int(line.split()[1], 16) >> (sig - 1) & 1:
+                if line.startswith((b"SigCgt:", b"SigIgn:")) and int(line.split()[1], 16) >> (sig - 1) & 1:
                     return True
     except (OSError, ValueError, IndexError):
         pass
@@ -491,7 +528,8 @@ class Channel:
         self.left = None            # 어댑터가 끝난 것을 본 뒤 마저 읽을 바이트 수(POSIX). 그 전에는 None
         guard()
         # 이 틀(띄우는 표지와 미루기의 주인)은 지역 변수에 두지 않는다. 두면 틀이 스스로를 쥐어 gc 가 돌 때까지 이 통로와
-        # 부른 틀들이 남고, 끝에 비우면 띄우기를 마친 뒤 돌아가는 자리가 늘어난다(그 자리의 Ctrl-C 는 이 통로를 LIVE 에 남김)
+        # 부른 틀들이 남고, 끝에 비우면 띄우기를 마친 뒤 돌아가는 자리가 늘어난다(그 자리의 Ctrl-C 는 이 통로를 LIVE 에 남김).
+        # settle 에도 넘기지 않고 settle 이 부른 틀로 꺼낸다(넘기려 꺼내면 settle 의 try 앞에 신호를 처리하는 자리가 생김)
         held_int, stopping = None, False
         try:
             mark(sys._getframe())       # 띄우는 동안 온 SIGTERM, SIGHUP 은 LIVE 에 넣은 뒤에 처리한다
@@ -508,18 +546,21 @@ class Channel:
                     raise
                 LIVE.add(self)
         finally:
-            self.settle(sys._getframe(), held_int, stopping)
+            self.settle(held_int, stopping)
 
-    def settle(self, me, held_int, stopping):
-        """띄우기를 마친다(띄우지 못했어도). 미룬 신호를 거두어 처리한다. SIGTERM, SIGHUP 은 다시 보내 on_signal 이 이
-        어댑터까지 끝낸다. 주 스레드가 미룬 Ctrl-C 는 이 통로를 치우고 KeyboardInterrupt 로 낸다. 주 스레드에서는 거두고
-        치우는 동안에도 Ctrl-C 를 미루다가, 끝에 미루기를 그치고 그사이 온 것을 다시 거둔다. 그 뒤에 온 Ctrl-C 나 다른
-        예외에도 이 통로를 치우고(부른 쪽에 가지 않음. 치우는 동안은 close 가 다시 미룸) 거둔 SIGTERM, SIGHUP 을 다시
-        보낸다. 바깥 띄우기가 표지를 쥐었으면(신호 처리기 안에서 띄움) 미룬 SIGTERM, SIGHUP 은 그쪽이 거둔다. stopping
-        이면(띄우지 않음) 검사기가 끝나기를 기다린다. 주 스레드에서 띄우는 중인 스레드가 없으면 그 신호를 다시 보낸다(끝내기
-        가 끊겨 stop 만 남았어도 끝나게)."""
+    def settle(self, held_int, stopping):
+        """띄우기를 마친다(띄우지 못했어도). 띄우는 틀(표지와 미루기의 주인)은 부른 틀(Channel.__init__)이다. 미룬 신호를
+        거두어 처리한다. SIGTERM, SIGHUP 은 다시 보내 on_signal 이 이 어댑터까지 끝낸다. 주 스레드가 미룬 Ctrl-C 는 이
+        통로를 치우고 KeyboardInterrupt 로 낸다. 주 스레드에서는 거두고 치우는 동안에도 Ctrl-C 를 미루다가, 끝에 미루기를
+        그치고 그사이 온 것을 다시 거둔다. 그 뒤에 온 Ctrl-C 나 다른 예외에도 이 통로를 치우고(부른 쪽에 가지 않음. 치우는
+        동안은 close 가 다시 미룸) 표에서 빼고 거둔 SIGTERM, SIGHUP 을 다시 보낸다. 바깥 띄우기가 표지를 쥐었으면(신호
+        처리기 안에서 띄움) 미룬 SIGTERM, SIGHUP 은 그쪽이 거둔다. stopping 이면(띄우지 않음) 검사기가 끝나기를 기다린다. 주
+        스레드에서 띄우는 중인 스레드가 없으면 그 신호를 다시 보내고(끝내기가 끊겨 stop 만 남았어도 끝나게), 다른 스레드는
+        1초마다 다시 보낸다(주 스레드가 미룬 신호를 거두기 전에 부른 프로그램의 처리기가 끊어 그 신호가 남았어도 끝나게.
+        그 처리기를 on_signal 이 아닌 것으로 바꾸었으면 보내지 않음)."""
         got, ints = [], []
         try:
+            me = sys._getframe(1)
             try:
                 unmark(me)      # 이 통로는 LIVE 에 있거나 띄우지 못했다. 이 뒤의 SIGTERM, SIGHUP 은 곧 처리한다
                 n = k = 0
@@ -549,14 +590,21 @@ class Channel:
                 if take_ints(ints, me):
                     raise KeyboardInterrupt
             while stopping:
-                if threading.current_thread() is threading.main_thread() and not SPAWN["busy"]:
-                    os.kill(os.getpid(), SPAWN["stop"])
-                time.sleep(1)
+                if threading.current_thread() is threading.main_thread():
+                    if not SPAWN["busy"]:
+                        os.kill(os.getpid(), SPAWN["stop"])
+                    time.sleep(1)
+                else:
+                    time.sleep(1)
+                    sig = SPAWN["stop"]
+                    if sig and signal.getsignal(sig) is on_signal:
+                        os.kill(os.getpid(), sig)
         except BaseException:
             try:
                 if self in LIVE:
                     self.close()
             finally:
+                unmark(sys._getframe(1))        # 표에서 빼기 전에 끊겼으면 빼야 미룬 것을 거둔다
                 again = got + take_held([])     # 거두고 아직 보내지 못했을 수 있는 것(두 번 보내도 한 번 끝난다)
                 if again:
                     os.kill(os.getpid(), again[0])
