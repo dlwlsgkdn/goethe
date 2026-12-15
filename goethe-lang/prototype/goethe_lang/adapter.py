@@ -58,8 +58,8 @@ def end_live():
     따위)로 끝날 때(atexit)와 SIGTERM, SIGHUP 을 받았을 때 여기서 끝낸다."""
     for ch in list(LIVE):
         ch.kill()
+        shutil.rmtree(ch.work, True)    # 지운 뒤에 뺀다. 지우는 동안 또 신호가 와도 그 처리가 마저 지운다
         LIVE.discard(ch)
-        shutil.rmtree(ch.work, True)
 
 
 def on_signal(signum, frame):
@@ -72,6 +72,15 @@ def on_signal(signum, frame):
     signal.signal(signum, signal.SIG_DFL)
     os.kill(os.getpid(), signum)
     os._exit(128 + signum)      # 그 신호로 끝나지 않았으면(받지 않는 곳) 그 신호의 종료 코드로 끝낸다
+
+
+def hold_int(signum, frame):
+    """어댑터를 띄우는 동안(주 스레드)의 Ctrl-C. 띄우고 LIVE 에 넣은 뒤로 미룬다(Channel 이 그 통로를 치우고
+    KeyboardInterrupt 를 낸다). 그 밖에는 기본 처리(KeyboardInterrupt)와 같다."""
+    if SPAWN["busy"]:
+        SPAWN["held"].append(signum)
+        return
+    raise KeyboardInterrupt
 
 
 def guard():
@@ -202,6 +211,35 @@ def out_records(reader, records, sent):
     return got
 
 
+def pending(fd):
+    """파이프에 쓰였고 아직 읽지 않은 바이트 수(FIONREAD). 알 수 없으면 None."""
+    try:
+        import array
+        import fcntl
+        import termios
+        n = array.array("i", [0])
+        fcntl.ioctl(fd, termios.FIONREAD, n, True)
+        return n[0]
+    except (ImportError, OSError, AttributeError):
+        return None
+
+
+def hold_ctrl_c():
+    """주 스레드에서 Ctrl-C 가 기본 처리(KeyboardInterrupt)면 띄우는 동안 hold_int 로 바꾸고 예전 처리기를 돌려준다.
+    아니면(다른 스레드, 부른 프로그램이 둔 처리기, 무시) None."""
+    if not GROUPS or threading.current_thread() is not threading.main_thread():
+        return None
+    try:
+        now = signal.getsignal(signal.SIGINT)
+        if now is hold_int:     # 앞서 돌려놓기 전에 Ctrl-C 가 와서 남은 것. 이번에 기본 처리로 돌려놓는다
+            return signal.default_int_handler
+        if now is not signal.default_int_handler:
+            return None
+        return signal.signal(signal.SIGINT, hold_int)
+    except (ValueError, OSError, AttributeError):
+        return None
+
+
 class Channel:
     """어댑터 프로그램 하나와 주고받는 통로. 요청을 쓰고 답의 줄을 읽기만 한다(시간 제한은 부르는 쪽이 진다).
     어댑터는 새 프로세스 그룹으로 띄운다. 그래서 exec 하지 않는 껍데기(sh, npx 따위) 아래의 프로그램까지 close 가 함께
@@ -214,8 +252,10 @@ class Channel:
         self.reading = self.writing = self.shut = self.cleared = False
         self.buf = bytearray()      # 표준 출력에서 읽고 아직 줄로 내주지 않은 것
         guard()
-        SPAWN["busy"] += 1      # 띄우는 동안 온 SIGTERM, SIGHUP 은 LIVE 에 넣은 뒤에 처리한다(on_signal)
+        SPAWN["busy"] += 1      # 띄우는 동안 온 SIGTERM, SIGHUP, Ctrl-C 는 LIVE 에 넣은 뒤에 처리한다
+        held_int = None
         try:
+            held_int = hold_ctrl_c()
             self.work = tempfile.mkdtemp(prefix="goethe-adapter-")
             try:
                 self.p = subprocess.Popen([self.path], cwd=self.work, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -226,10 +266,20 @@ class Channel:
             LIVE.add(self)
         finally:
             SPAWN["busy"] -= 1
-            if not SPAWN["busy"] and SPAWN["held"]:     # 미룬 신호를 다시 보낸다(주 스레드의 on_signal 이 받음)
-                held = SPAWN["held"][0]
+            if held_int is not None:
+                signal.signal(signal.SIGINT, held_int)
+            if not SPAWN["busy"] and SPAWN["held"]:
+                held = list(SPAWN["held"])
                 del SPAWN["held"][:]
-                os.kill(os.getpid(), held)
+                stop = [x for x in held if x != signal.SIGINT]
+                if stop:        # 주 스레드의 on_signal 이 이 어댑터까지 끝내고 같은 신호로 끝난다
+                    os.kill(os.getpid(), stop[0])
+                elif held_int is not None:      # 이 통로는 부른 쪽에 가지 않는다. 치우고 Ctrl-C 를 알린다
+                    if self in LIVE:
+                        self.close()
+                    raise KeyboardInterrupt
+                else:       # 다른 스레드가 띄우던 동안 주 스레드가 받은 Ctrl-C
+                    os.kill(os.getpid(), signal.SIGINT)
 
     def send(self, *msgs):
         """요청들을 한꺼번에 쓴다. 프로세스가 이미 끝났으면 받을 때 답이 없는 것으로 드러난다. close 가 통로를 치웠으면
@@ -249,9 +299,9 @@ class Channel:
 
     def line(self):
         """답의 줄 하나(바이트). 표준 출력이 닫혔거나, 어댑터가 끝나고 남은 답이 없거나, close 가 통로를 치웠으면 None.
-        어댑터는 검사기가 띄운 프로세스다. 그 프로세스가 끝났으면 그 자식이나 그룹을 떠난 자손이 표준 출력을 쥐고 있어도
-        기다리지 않는다(그들이 쓰는 줄은 답이 아님). 그래서 대조하다 끝난 어댑터는 시간 제한까지 기다리지 않고 끝난
-        것으로 드러난다."""
+        어댑터는 검사기가 띄운 프로세스다(POSIX). 그 프로세스가 끝났으면 그때 표준 출력에 남은 것만 마저 읽고, 그 자식이나
+        그룹을 떠난 자손이 표준 출력을 쥐고 있어도 기다리지 않는다. 그래서 대조하다 끝난 어댑터는 시간 제한까지 기다리지
+        않고 끝난 것으로 드러난다. 그 자식이나 자손이 그 전에 표준 출력에 쓴 줄은 답으로 읽힌다(표준 출력은 답만 쓰는 곳)."""
         with self.lock:
             if self.shut:
                 return None
@@ -266,24 +316,32 @@ class Channel:
             self.reading = False
 
     def _line(self):
-        fd, ended = self.p.stdout.fileno(), False
+        fd, left = self.p.stdout.fileno(), None     # left: 어댑터가 끝난 것을 본 뒤 마저 읽을 바이트 수
         while True:
             k = self.buf.find(b"\n")
             if k >= 0:
                 raw = bytes(self.buf[:k + 1])
                 del self.buf[:k + 1]
                 return raw
-            if ended or self.shut:
+            if self.shut or left == 0:
                 break
-            ready = select.select([fd], [], [], WATCH)[0]
-            if not ready and self.p.poll() is not None:     # 끝났다. 끝나기 전에 쓴 것만 마저 읽는다
-                ended = True
-                ready = select.select([fd], [], [], 0)[0]
-            if ready:
+            if left is None and self.p.poll() is not None:  # 끝났다. 그때 파이프에 있던 것만 마저 읽는다
+                left = pending(fd)
+                if left is None:        # 남은 양을 모르는 곳: 한 번만 읽는다
+                    left = 0
+                    if select.select([fd], [], [], 0)[0]:
+                        self.buf += os.read(fd, 65536)
+                continue
+            if left is None:
+                if not select.select([fd], [], [], WATCH)[0]:
+                    continue
                 chunk = os.read(fd, 65536)
-                if not chunk:
-                    break
-                self.buf += chunk
+            else:
+                chunk = os.read(fd, min(left, 65536))
+                left -= len(chunk)
+            if not chunk:
+                break
+            self.buf += chunk
         raw = bytes(self.buf)
         del self.buf[:]
         return raw or None

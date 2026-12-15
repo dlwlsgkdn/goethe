@@ -368,6 +368,46 @@ class Client(Base):
                 self.assertTrue(gone(mark), err)
                 self.assertEqual([f for f in os.listdir(tmp) if f.startswith("goethe-adapter-")], [], err)
 
+    @unittest.skipUnless(hasattr(os, "killpg") and os.path.isdir("/proc"), "프로세스 그룹과 /proc 이 있는 곳에서만")
+    def test_a_signal_while_spawning_leaves_no_adapter(self):
+        """어댑터를 띄우는 동안(프로세스를 만들고 LIVE 에 넣기 전) 온 Ctrl-C 와 SIGTERM 은 띄운 뒤로 미룬다. Ctrl-C 면 그
+        통로를 치우고 KeyboardInterrupt 를 내고, SIGTERM 이면 그 어댑터까지 끝내고 같은 신호로 끝난다. 고치기 전에는
+        그 어댑터가 남았다(LIVE 에 없어 아무도 끝내지 않음). 신호는 Popen 이 프로세스를 만든 바로 뒤에 스스로 보낸다."""
+        script = os.path.join(self.dir, "spawn.py")
+        with open(script, "w", encoding="utf-8") as fh:
+            fh.write("import os, signal, subprocess, sys\n"
+                     f"sys.path.insert(0, {conformance.PROTOTYPE!r})\n"
+                     "from goethe_lang import adapter\n"
+                     "signal.signal(signal.SIGINT, signal.default_int_handler)\n"
+                     "sig = getattr(signal, sys.argv[2])\n"
+                     "real = subprocess.Popen\n"
+                     "class Late(real):\n"
+                     "    def __init__(self, *a, **k):\n"
+                     "        super().__init__(*a, **k)\n"
+                     "        os.kill(os.getpid(), sig)\n"
+                     "subprocess.Popen = Late\n"
+                     "try:\n"
+                     "    adapter.Channel(sys.argv[1])\n"
+                     "except KeyboardInterrupt:\n"
+                     "    print('interrupted', len(adapter.LIVE))\n"
+                     "    sys.exit(0)\n"
+                     "print('spawned')\n")
+        for k, sig in enumerate([signal.SIGINT, signal.SIGTERM]):
+            with self.subTest(signal=sig.name):
+                mark = self.mark(f"8{k}")
+                stuck = program(os.path.join(self.dir, f"spawned{k}"), f"#!/bin/sh\nexec sleep {mark} 2>/dev/null\n")
+                tmp = tempfile.mkdtemp(prefix="goethe-c18-tmp-")
+                self.addCleanup(shutil.rmtree, tmp, True)
+                p = subprocess.run([sys.executable, script, stuck, sig.name], stdout=subprocess.PIPE,
+                                   stderr=subprocess.PIPE, timeout=60, env=dict(os.environ, TMPDIR=tmp))
+                out, err = p.stdout.decode("utf-8"), p.stderr.decode("utf-8", "replace")
+                if sig == signal.SIGINT:
+                    self.assertEqual((p.returncode, out), (0, "interrupted 0\n"), err)
+                else:
+                    self.assertEqual(p.returncode, -sig, out + err)
+                self.assertTrue(gone(mark), out + err)
+                self.assertEqual([f for f in os.listdir(tmp) if f.startswith("goethe-adapter-")], [], out + err)
+
     def test_the_adapter_sees_its_input_close(self):
         """대조를 마치면 표준 입력을 닫고 기다린다. 그래서 어댑터는 끝날 때의 일을 할 수 있다(eof-mark 가 표시를 남김).
         표준 입력이 닫혀도 끝나지 않는 어댑터(linger)는 잠깐(adapter.GRACE) 기다린 뒤 끝낸다."""
@@ -549,6 +589,34 @@ class Lines(unittest.TestCase):
         self.assertEqual(reply["fail"]["at"], [0, 0])
         self.assertIn("reset 의 답은 키 v, op 을(를) 가져야 합니다(받은 키: v, op, dirty)", reply["fail"]["protocol"])
 
+    @unittest.skipUnless(sys.platform.startswith("linux"), "파이프의 크기를 늘리는 곳(Linux)에서만")
+    def test_a_long_last_reply_is_read_whole(self):
+        """어댑터가 끝난 것을 본 뒤에는 그때 표준 출력에 남은 것을 모두 읽는다. 파이프가 64 KiB 보다 크면(F_SETPIPE_SZ,
+        페이지가 큰 기계) 끝나기 직전에 쓴 긴 답이 한 번에 읽히지 않는다. 고치기 전에는 끝난 것을 본 뒤 한 번만 읽어
+        그 답을 잘라 프로토콜 어김으로 보았다. 기다리는 틈(select)이 비고 그사이 어댑터가 쓰고 끝난 때를 만든다."""
+        d = tempfile.mkdtemp(prefix="goethe-c18-long-")
+        self.addCleanup(shutil.rmtree, d, True)
+        reply = b'{"pad": "' + b"x" * 300000 + b'"}\n'
+        prog = program(os.path.join(d, "long_last"),
+                       f"#!{sys.executable}\nimport fcntl, sys\n"
+                       "try:\n    fcntl.fcntl(1, 1031, 1 << 20)\nexcept OSError:\n    sys.exit(5)\n"
+                       f"sys.stdout.buffer.write({reply!r})\nsys.stdout.buffer.flush()\n")
+        ch = adapter.Channel(prog)
+        self.addCleanup(ch.close)
+        watch(self, ch)
+        if ch.p.wait(timeout=30) == 5:
+            self.skipTest("파이프를 늘리지 못했습니다")
+        real = adapter.select.select
+        calls = []
+
+        def quiet_first(*a):
+            calls.append(a)
+            return ([], [], []) if len(calls) == 1 else real(*a)
+        adapter.select.select = quiet_first
+        self.addCleanup(setattr, adapter.select, "select", real)
+        self.assertEqual(ch.line(), reply)
+        self.assertIsNone(ch.line())
+
     def test_no_grace_at_the_time_limit(self):
         """시간 제한에 걸린 어댑터는 일꾼이 걸음을 마치기도, 표준 입력을 닫고 끝나기도 기다리지 않고 곧 끝낸다."""
         host = self.host("hang", seconds=1)
@@ -673,6 +741,49 @@ class Kit(unittest.TestCase):
                            env=dict(os.environ, C18_BUG="", PYTHONUTF8="1", PYTHONDONTWRITEBYTECODE="1"))
         text = p.stdout.decode("utf-8")
         self.assertEqual((p.returncode, re.findall(r"^\[\d/6\] (통과|실패|건너뜀)", text, re.M)), (0, ["통과"] * 6), text)
+
+    @unittest.skipUnless(hasattr(os, "killpg") and os.path.isdir("/proc"), "프로세스 그룹과 /proc 이 있는 곳에서만")
+    def test_a_child_writing_after_the_adapter_ends_does_not_hold_the_kit(self):
+        """끝내기(6번)는 어댑터가 끝난 뒤 표준 출력에 남은 줄을 셋까지만 읽는다. 어댑터가 끝난 뒤 그 자식이 줄을 계속 써도
+        키트가 멈추지 않는다. 고치기 전에는 그 줄을 끝없이 읽었다. 자식은 어댑터가 끝나 거둬지면 쓰기 시작하고, 키트가
+        어댑터를 치울 때 함께 끝난다(같은 그룹)."""
+        work = tempfile.mkdtemp(prefix="goethe-c18-")
+        self.addCleanup(shutil.rmtree, work, True)
+        path = program(os.path.join(work, "chatty_child"),
+                       "#!/bin/sh\n( while kill -0 $$ 2>/dev/null; do sleep 0.001; done\n"
+                       "  while :; do echo noise || exit; done ) &\n"
+                       f"exec {ADAPTER!r}\n")
+
+        def chatty():
+            for pid in os.listdir("/proc"):
+                try:
+                    with open(f"/proc/{pid}/cmdline", "rb") as fh:
+                        if fh.read().split(b"\0")[:2] == [b"/bin/sh", path.encode()]:
+                            yield int(pid)
+                except (OSError, ValueError):
+                    pass
+
+        def stop():
+            for pid in chatty():
+                try:
+                    os.kill(pid, 9)
+                except OSError:
+                    pass
+        self.addCleanup(stop)
+        p = subprocess.run([sys.executable, os.path.join(GOETHE_LANG, "tools", "adapter_kit.py"),
+                            os.path.join(BASKET, "cart_quantity.goethe"), path, "--world",
+                            os.path.join(BASKET, "basket.world")],
+                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60,
+                           env=dict(os.environ, C18_BUG="", PYTHONUTF8="1", PYTHONDONTWRITEBYTECODE="1"))
+        text = p.stdout.decode("utf-8")
+        marks = re.findall(r"^\[\d/6\] (통과|실패|건너뜀)", text, re.M)
+        self.assertEqual(marks[:5], ["통과"] * 5, text)
+        self.assertEqual(len(marks), 6, text)
+        self.assertIn(p.returncode, (0, 1), text)
+        until = time.monotonic() + 5
+        while list(chatty()) and time.monotonic() < until:
+            time.sleep(0.05)
+        self.assertEqual(list(chatty()), [], text)
 
     def test_an_interrupted_kit_leaves_no_adapter(self):
         """항목을 보다 중단(KeyboardInterrupt)되어도 키트가 어댑터를 치운다."""

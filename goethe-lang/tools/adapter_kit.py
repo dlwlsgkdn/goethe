@@ -250,7 +250,7 @@ def main(argv=None):
         code = kit.ch.end(WAIT)
         rest = []
         if code is not None:
-            while True:
+            while len(rest) < 3:        # 셋까지만 적는다. 끝난 어댑터의 자식이 줄을 계속 써도 멈추지 않는다
                 raw = kit.ch.line()
                 if raw is None:
                     break
