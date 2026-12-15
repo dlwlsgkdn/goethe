@@ -49,7 +49,9 @@ WATCH = 0.05             # 초. 답을 기다리며 어댑터가 끝났는지 �
 SURROGATE = re.compile(r"\\u[dD][89a-fA-F]")   # JSON 글의 서로게이트 탈출(짝이 없으면 UTF-8 로 적을 수 없음)
 LIVE = set()             # 아직 치우지 않은 통로들. 검사기가 정리 없이 끝날 때 그 어댑터들을 끝낸다(end_live)
 GUARD = {"exit": False, "signals": False}
-SPAWN = {"busy": set(), "held": []}     # 띄우는 중인 통로의 표(비어 있지 않으면 신호를 미룸), 그동안 받아 미룬 신호
+SPAWN = {"busy": set(), "held": [], "int": False, "stop": False}
+# busy: 어댑터를 띄우는 중인 스레드(threading.get_ident)의 표(비어 있지 않으면 SIGTERM, SIGHUP 을 미룸). held: 미룬 신호.
+# int: 주 스레드가 어댑터를 띄우거나 치우며 Ctrl-C 를 미루는 중. stop: 검사기가 SIGTERM 이나 SIGHUP 으로 끝나는 중(새로 띄우지 않음)
 
 
 def end_live():
@@ -62,46 +64,85 @@ def end_live():
         LIVE.discard(ch)
 
 
+def exit_live():
+    """검사기가 끝날 때(atexit)의 end_live. 남은 어댑터를 치우는 동안 온 Ctrl-C 는 받지 않는다(치우기를 끊지 않게.
+    on_signal 과 같음). 주 스레드에서 Ctrl-C 가 기본 처리일 때만 그렇게 한다."""
+    if LIVE and threading.current_thread() is threading.main_thread():
+        try:
+            if signal.getsignal(signal.SIGINT) in (signal.default_int_handler, hold_int):
+                signal.signal(signal.SIGINT, signal.SIG_IGN)
+        except (ValueError, OSError):
+            pass
+    end_live()
+
+
 def on_signal(signum, frame):
     """검사기를 끝내는 신호. 어댑터들을 끝내고, 기본 처리로 돌려 같은 신호로 끝난다(종료 상태는 그대로). 어댑터를
-    띄우는 중이면(프로세스를 만들고 LIVE 에 넣기 전) 띄운 뒤로 미룬다. 그래야 그 어댑터도 끝낸다."""
+    띄우는 중이면(프로세스를 만들고 LIVE 에 넣기 전) 띄운 뒤로 미룬다. 그래야 그 어댑터도 끝낸다. 먼저 stop 을 세워 다른
+    스레드가 새로 띄우지 않게 한다(띄우려는 통로는 표에 적은 뒤 stop 을 본다. 그래서 이 처리가 표를 보고 end_live 를 하는
+    동안 아무도 새로 띄우지 않는다). 끝낼 때는 Ctrl-C 를 받지 않는다(KeyboardInterrupt 가 정리를 끊지 않게)."""
+    SPAWN["stop"] = True
+    if not spawning(frame):     # 주 스레드는 띄우는 중이 아니다. 띄우다 예외로 그친 표지가 남았으면 뺀다
+        SPAWN["busy"].discard(threading.get_ident())
     if SPAWN["busy"]:
         SPAWN["held"].append(signum)
         return
+    try:
+        signal.signal(signal.SIGINT, signal.SIG_IGN)
+    except (ValueError, OSError):
+        pass
     end_live()
     signal.signal(signum, signal.SIG_DFL)
     os.kill(os.getpid(), signum)
     os._exit(128 + signum)      # 그 신호로 끝나지 않았으면(받지 않는 곳) 그 신호의 종료 코드로 끝낸다
 
 
-def take_held():
-    """띄우는 동안 미룬 신호를 거둔다. 아직 띄우는 통로가 있으면 거두지 않는다(마지막으로 마치는 통로가 거둔다)."""
-    held = []
+def spawning(frame):
+    """frame 과 그 위의 틀 가운데 Channel.__init__ 이 있는가(이 스레드가 어댑터를 띄우는 중인가)."""
+    while frame is not None:
+        if frame.f_code is Channel.__init__.__code__:
+            return True
+        frame = frame.f_back
+    return False
+
+
+def take_held(into):
+    """띄우는 중인 통로가 없으면 미룬 신호를 into 로 옮긴다(있으면 마지막으로 마치는 통로가 거둔다). into 를 돌려준다.
+    통로는 표에서 자기를 뺀 뒤에 이것을 부르므로, 마지막으로 빼는 통로는 표가 빈 것을 본다."""
     if not SPAWN["busy"]:
         while SPAWN["held"]:
-            held.append(SPAWN["held"].pop(0))
-    return held
+            into.append(SPAWN["held"].pop(0))
+    return into
+
+
+def first_stop(sigs):
+    """sigs 가운데 Ctrl-C 가 아닌 첫 신호(없으면 None). 함수로 둔 것은 Python 3.13 에서 try 안의 걸러 도는 고리의 되돌아가는
+    자리에 온 KeyboardInterrupt 가 그 except 를 건너뛰기 때문이다."""
+    for x in sigs:
+        if x != signal.SIGINT:
+            return x
+    return None
 
 
 def hold_int(signum, frame):
-    """어댑터를 띄우는 동안(주 스레드)의 Ctrl-C. 띄우고 LIVE 에 넣은 뒤로 미룬다(Channel 이 그 통로를 치우고
+    """어댑터를 띄우거나 치우는 동안(주 스레드)의 Ctrl-C. 그 일을 마친 뒤로 미룬다(Channel 이 그 통로를 치우고
     KeyboardInterrupt 를 낸다). 그 밖에는 기본 처리(KeyboardInterrupt)와 같다."""
-    if SPAWN["busy"]:
+    if SPAWN["int"]:
         SPAWN["held"].append(signum)
         return
     raise KeyboardInterrupt
 
 
 def guard():
-    """처음 어댑터를 띄울 때 end_live 를 건다. 신호의 처리기는 주 스레드에서, 기본 처리인 신호에만 둔다(이 모듈을 부른
-    프로그램이 둔 처리기는 건드리지 않는다). PID 이름 공간의 첫 프로세스(PID 1. 컨테이너 따위)에는 두지 않는다. 그
-    프로세스에는 기본 처리의 신호가 닿지 않아 예전처럼 대조를 마치고, 그 프로세스가 끝나면 커널이 이름 공간의
-    프로세스를 모두 끝낸다."""
+    """처음 어댑터를 띄울 때 end_live 를 건다(atexit 에는 exit_live 로). 신호의 처리기는 주 스레드에서, 기본 처리인
+    신호에만 둔다(이 모듈을 부른 프로그램이 둔 처리기는 건드리지 않는다). PID 이름 공간의 첫 프로세스(PID 1. 컨테이너
+    따위)에는 두지 않는다. 그 프로세스에는 기본 처리의 신호가 닿지 않아 예전처럼 대조를 마치고, 그 프로세스가 끝나면
+    커널이 이름 공간의 프로세스를 모두 끝낸다."""
     if not GROUPS:
         return
     if not GUARD["exit"]:
         GUARD["exit"] = True
-        atexit.register(end_live)
+        atexit.register(exit_live)
     if not GUARD["signals"] and threading.current_thread() is threading.main_thread() and os.getpid() != 1:
         GUARD["signals"] = True
         for name in ("SIGTERM", "SIGHUP"):
@@ -234,19 +275,37 @@ def pending(fd):
 
 
 def hold_ctrl_c():
-    """주 스레드에서 Ctrl-C 가 기본 처리(KeyboardInterrupt)면 띄우는 동안 hold_int 로 바꾸고 예전 처리기를 돌려준다.
-    아니면(다른 스레드, 부른 프로그램이 둔 처리기, 무시) None."""
+    """주 스레드에서 Ctrl-C 가 기본 처리(KeyboardInterrupt)면 띄우거나 치우는 동안 hold_int 로 바꾸고 예전 처리기를
+    돌려준다. 아니면(다른 스레드, 이미 미루는 중, 부른 프로그램이 둔 처리기, 무시) None. 돌려받은 처리기는 let_ctrl_c 로
+    돌려놓는다."""
     if not GROUPS or threading.current_thread() is not threading.main_thread():
         return None
     try:
         now = signal.getsignal(signal.SIGINT)
-        if now is hold_int:     # 앞서 돌려놓기 전에 Ctrl-C 가 와서 남은 것. 이번에 기본 처리로 돌려놓는다
+        if now is hold_int:
+            if SPAWN["int"]:    # 띄우며 미루는 중에 치운다(Channel.settle). 미루기는 띄우는 쪽이 그친다
+                return None
+            SPAWN["int"] = True     # 앞서 돌려놓지 못하고 남은 것. 이번에 기본 처리로 돌려놓는다
             return signal.default_int_handler
         if now is not signal.default_int_handler:
             return None
-        return signal.signal(signal.SIGINT, hold_int)
+        SPAWN["int"] = True     # 바꾸기 전에 세운다. 바꾼 바로 뒤의 Ctrl-C 도 미룬다
+        try:
+            return signal.signal(signal.SIGINT, hold_int)
+        except BaseException:
+            SPAWN["int"] = False
+            raise
     except (ValueError, OSError, AttributeError):
         return None
+
+
+def let_ctrl_c(held_int):
+    """hold_ctrl_c 가 돌려준 처리기로 돌려놓고 미루기를 그친다(None 이면 아무것도 하지 않음)."""
+    if held_int is not None:
+        try:
+            signal.signal(signal.SIGINT, held_int)
+        finally:
+            SPAWN["int"] = False
 
 
 class Channel:
@@ -262,39 +321,65 @@ class Channel:
         self.buf = bytearray()      # 표준 출력에서 읽고 아직 줄로 내주지 않은 것
         self.left = None            # 어댑터가 끝난 것을 본 뒤 마저 읽을 바이트 수(POSIX). 그 전에는 None
         guard()
-        tok, held_int = object(), None      # tok: 띄우는 중인 표에 이 통로를 적는 표지(스레드마다 따로)
+        held_int, stopping = None, False
         try:
-            SPAWN["busy"].add(tok)      # 띄우는 동안 온 SIGTERM, SIGHUP, Ctrl-C 는 LIVE 에 넣은 뒤에 처리한다
-            held_int = hold_ctrl_c()
-            self.work = tempfile.mkdtemp(prefix="goethe-adapter-")
-            try:
-                self.p = subprocess.Popen([self.path], cwd=self.work, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                          start_new_session=GROUPS)
-            except BaseException:
-                shutil.rmtree(self.work, True)
-                raise
-            LIVE.add(self)
+            SPAWN["busy"].add(threading.get_ident())    # 띄우는 동안 온 SIGTERM, SIGHUP 은 LIVE 에 넣은 뒤에 처리한다
+            held_int = hold_ctrl_c()        # 주 스레드면 Ctrl-C 도 미룬다
+            if SPAWN["stop"]:       # 검사기가 끝나는 중이다(on_signal). 띄우지 않고 그 끝을 기다린다
+                stopping = True
+            else:
+                self.work = tempfile.mkdtemp(prefix="goethe-adapter-")
+                try:
+                    self.p = subprocess.Popen([self.path], cwd=self.work, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                              start_new_session=GROUPS)
+                except BaseException:
+                    shutil.rmtree(self.work, True)
+                    raise
+                LIVE.add(self)
         finally:
+            self.settle(held_int, stopping)
+
+    def settle(self, held_int, stopping):
+        """띄우기를 마친다(띄우지 못했어도). 미룬 신호를 거두어 처리한다. SIGTERM, SIGHUP 은 다시 보내 on_signal 이 이
+        어댑터까지 끝낸다. 주 스레드가 받은 Ctrl-C 는 이 통로를 치우고 KeyboardInterrupt 로 낸다(다른 스레드가 거두었으면
+        주 스레드에 다시 보낸다). 주 스레드에서는 거두고 치우는 동안에도 Ctrl-C 를 미루다가, 끝에 미루기를 그치고 그사이
+        온 것을 다시 거둔다. 그 뒤에 온 Ctrl-C 에도 이 통로를 치운다(부른 쪽에 가지 않음. 치우는 동안은 close 가 다시
+        미룸). stopping 이면(띄우지 않음) 검사기가 끝나기를 기다린다."""
+        got, late = [], []
+        try:
             try:
-                if held_int is not None:
-                    signal.signal(signal.SIGINT, held_int)      # 이 뒤의 Ctrl-C 는 곧바로 KeyboardInterrupt 다
-                SPAWN["busy"].discard(tok)      # 표에서 뺀 뒤에 거둔다. 그래야 미룬 신호를 잃거나 남기지 않는다
-                held = take_held()
-                stop = [x for x in held if x != signal.SIGINT]
-                if stop:        # 주 스레드의 on_signal 이 이 어댑터까지 끝내고 같은 신호로 끝난다
-                    os.kill(os.getpid(), stop[0])
-                elif held and held_int is not None:     # 띄우는 동안 받은 Ctrl-C
+                SPAWN["busy"].discard(threading.get_ident())    # 이 통로는 LIVE 에 있거나 띄우지 못했다. 이 뒤의 SIGTERM, SIGHUP 은 곧 처리한다
+                n = 0
+                while n < len(take_held(got)):      # 거둔 것이 더 늘지 않을 때까지(치우는 동안 온 것도 거둔다)
+                    fresh, n = got[n:], len(got)
+                    stop = first_stop(fresh)
+                    if stop is not None:        # on_signal 이 이 어댑터까지 끝내고 같은 신호로 끝난다
+                        os.kill(os.getpid(), stop)
+                    if signal.SIGINT in fresh:
+                        if held_int is None:    # 주 스레드가 띄우며 미룬 Ctrl-C 를 이 스레드가 거두었다. 다시 보낸다
+                            os.kill(os.getpid(), signal.SIGINT)
+                        elif self in LIVE:      # 이 통로는 부른 쪽에 가지 않는다. Ctrl-C 를 미루는 동안 치운다
+                            self.close()
+            finally:        # 다른 예외에도 표에서 빼고 Ctrl-C 를 돌려놓는다. 이 뒤의 Ctrl-C 는 곧바로 KeyboardInterrupt 다
+                SPAWN["busy"].discard(threading.get_ident())
+                let_ctrl_c(held_int)
+            if held_int is not None:
+                stop = first_stop(take_held(late))      # 그치기 바로 전에 미뤄진 것
+                if stop is not None:
+                    os.kill(os.getpid(), stop)
+                if signal.SIGINT in got or signal.SIGINT in late:
                     raise KeyboardInterrupt
-                elif held:      # 다른 스레드가 띄우던 동안 주 스레드가 받은 Ctrl-C
-                    os.kill(os.getpid(), signal.SIGINT)
-            except KeyboardInterrupt:       # 이 통로는 부른 쪽에 가지 않는다. 치우고 Ctrl-C 를 알린다
-                SPAWN["busy"].discard(tok)
+            while stopping:
+                time.sleep(1)
+        except KeyboardInterrupt:
+            try:
                 if self in LIVE:
                     self.close()
-                stop = [x for x in take_held() if x != signal.SIGINT]
-                if stop:
-                    os.kill(os.getpid(), stop[0])
-                raise
+            finally:
+                stop = first_stop(got + late + take_held([]))   # 거두고 아직 보내지 못했을 수 있는 것(두 번 보내도 한 번 끝난다)
+                if stop is not None:
+                    os.kill(os.getpid(), stop)
+            raise
 
     def send(self, *msgs):
         """요청들을 한꺼번에 쓴다. 프로세스가 이미 끝났으면 받을 때 답이 없는 것으로 드러난다. close 가 통로를 치웠으면
@@ -390,27 +475,38 @@ class Channel:
         """어댑터와 그 자식들을 끝내고 통로를 치운다. 표준 입력을 닫고 기다리는 일(end)은 부르는 쪽이 먼저 한다. 두 번째부터는
         아무것도 하지 않는다. 다른 스레드가 아직 답의 줄을 읽거나 요청을 쓰고 있으면(그룹을 떠난 자손이 표준 출력이나 표준
         입력을 쥐고 있음) 그 통로는 닫지 않는다. 닫으면 그 읽기나 쓰기가 끝날 때까지 기다리게 된다. 그 스레드는 자손이
-        끝나면 돌아온다."""
+        끝나면 돌아온다. 주 스레드에서는 치우는 동안 온 Ctrl-C 를 미루었다가 다 치운 뒤에 KeyboardInterrupt 로 낸다(치우다
+        만 통로가 LIVE 에 남지 않게)."""
         if self.cleared:
             return
-        self.cleared = True
-        self.kill()
-        self.p.wait()
-        until = time.monotonic() + 0.2      # 끝낸 어댑터의 통로가 닫혀 읽거나 쓰던 스레드가 곧 돌아오는 때
-        while True:
-            with self.lock:
-                self.shut = True
-                reading, writing = self.reading, self.writing
-            if not (reading or writing) or time.monotonic() > until:
-                break
-            time.sleep(0.01)
-        for f in ([] if writing else [self.p.stdin]) + ([] if reading else [self.p.stdout]):
-            try:
-                f.close()
-            except OSError:
-                pass
-        shutil.rmtree(self.work, True)      # 지운 뒤에 LIVE 에서 뺀다. 그 사이에 신호가 와도 end_live 가 이 폴더를 지운다
-        LIVE.discard(self)
+        held_int, got = hold_ctrl_c(), []
+        try:
+            self.cleared = True
+            self.kill()
+            self.p.wait()
+            until = time.monotonic() + 0.2      # 끝낸 어댑터의 통로가 닫혀 읽거나 쓰던 스레드가 곧 돌아오는 때
+            while True:
+                with self.lock:
+                    self.shut = True
+                    reading, writing = self.reading, self.writing
+                if not (reading or writing) or time.monotonic() > until:
+                    break
+                time.sleep(0.01)
+            for f in ([] if writing else [self.p.stdin]) + ([] if reading else [self.p.stdout]):
+                try:
+                    f.close()
+                except OSError:
+                    pass
+            shutil.rmtree(self.work, True)      # 지운 뒤에 LIVE 에서 뺀다. 그 사이에 신호가 와도 end_live 가 이 폴더를 지운다
+            LIVE.discard(self)
+        finally:
+            if held_int is not None:
+                let_ctrl_c(held_int)
+                stop = first_stop(take_held(got))
+                if stop is not None:
+                    os.kill(os.getpid(), stop)
+                if signal.SIGINT in got:
+                    raise KeyboardInterrupt
 
 
 class Session:

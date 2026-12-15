@@ -409,6 +409,97 @@ class Client(Base):
                 self.assertEqual([f for f in os.listdir(tmp) if f.startswith("goethe-adapter-")], [], out + err)
 
     @unittest.skipUnless(hasattr(os, "killpg") and os.path.isdir("/proc"), "프로세스 그룹과 /proc 이 있는 곳에서만")
+    def test_two_signals_while_spawning_leave_no_adapter(self):
+        """띄우는 동안 미룬 신호를 거두고 치우는 동안 온 Ctrl-C 도 미룬다. 미룬 SIGTERM 을 거둔 바로 뒤의 Ctrl-C 에도 그
+        SIGTERM 으로 끝나고(고치기 전에는 KeyboardInterrupt 만 나고 SIGTERM 을 잃음), 미룬 Ctrl-C 로 그 통로를 치우는
+        동안 온 둘째 Ctrl-C 에도 그 어댑터를 남기지 않는다(고치기 전에는 LIVE 에 남고 어댑터가 돌았음)."""
+        script = os.path.join(self.dir, "spawn2.py")
+        with open(script, "w", encoding="utf-8") as fh:
+            fh.write("import os, signal, subprocess, sys\n"
+                     f"sys.path.insert(0, {conformance.PROTOTYPE!r})\n"
+                     "from goethe_lang import adapter\n"
+                     "signal.signal(signal.SIGINT, signal.default_int_handler)\n"
+                     "first = getattr(signal, sys.argv[2])\n"
+                     "real = subprocess.Popen\n"
+                     "class Late(real):\n"
+                     "    def __init__(self, *a, **k):\n"
+                     "        super().__init__(*a, **k)\n"
+                     "        os.kill(os.getpid(), first)\n"
+                     "subprocess.Popen = Late\n"
+                     "if first == signal.SIGTERM:      # 거둔 바로 뒤의 Ctrl-C\n"
+                     "    take = adapter.take_held\n"
+                     "    def taken(*a):\n"
+                     "        r = take(*a)\n"
+                     "        if r:\n"
+                     "            os.kill(os.getpid(), signal.SIGINT)\n"
+                     "        return r\n"
+                     "    adapter.take_held = taken\n"
+                     "else:      # 치우기를 시작할 때의 둘째 Ctrl-C\n"
+                     "    kill = adapter.Channel.kill\n"
+                     "    def killed(ch, n=[]):\n"
+                     "        if not n:\n"
+                     "            n.append(1)\n"
+                     "            os.kill(os.getpid(), signal.SIGINT)\n"
+                     "        kill(ch)\n"
+                     "    adapter.Channel.kill = killed\n"
+                     "try:\n"
+                     "    adapter.Channel(sys.argv[1])\n"
+                     "except KeyboardInterrupt:\n"
+                     "    print('interrupted', len(adapter.LIVE))\n"
+                     "    sys.exit(0)\n"
+                     "print('spawned')\n")
+        for k, sig in enumerate([signal.SIGTERM, signal.SIGINT]):
+            with self.subTest(first=sig.name):
+                mark = self.mark(f"2{k}")
+                stuck = program(os.path.join(self.dir, f"spawned2{k}"), f"#!/bin/sh\nexec sleep {mark} 2>/dev/null\n")
+                tmp = tempfile.mkdtemp(prefix="goethe-c18-tmp-")
+                self.addCleanup(shutil.rmtree, tmp, True)
+                p = subprocess.run([sys.executable, script, stuck, sig.name], stdout=subprocess.PIPE,
+                                   stderr=subprocess.PIPE, timeout=60, env=dict(os.environ, TMPDIR=tmp))
+                out, err = p.stdout.decode("utf-8"), p.stderr.decode("utf-8", "replace")
+                if sig == signal.SIGTERM:
+                    self.assertEqual(p.returncode, -sig, out + err)
+                else:
+                    self.assertEqual((p.returncode, out), (0, "interrupted 0\n"), err)
+                self.assertTrue(gone(mark), out + err)
+                self.assertEqual([f for f in os.listdir(tmp) if f.startswith("goethe-adapter-")], [], out + err)
+
+    @unittest.skipUnless(hasattr(os, "killpg") and os.path.isdir("/proc"), "프로세스 그룹과 /proc 이 있는 곳에서만")
+    def test_a_sigterm_while_threads_spawn_leaves_no_adapter(self):
+        """다른 스레드들이 어댑터를 잇달아 띄우는 동안 SIGTERM 을 받아도 어댑터와 작업 폴더를 남기지 않는다. 끝내는 동안
+        새로 띄우지 않는다(on_signal 이 stop 을 세움). 고치기 전에는 end_live 가 LIVE 를 본 뒤에 띄운 것이 남았다."""
+        script = os.path.join(self.dir, "threads.py")
+        with open(script, "w", encoding="utf-8") as fh:
+            fh.write("import sys, threading, time\n"
+                     f"sys.path.insert(0, {conformance.PROTOTYPE!r})\n"
+                     "from goethe_lang import adapter\n"
+                     "adapter.guard()\n"
+                     "def work():\n"
+                     "    while True:\n"
+                     "        adapter.Channel(sys.argv[1]).close()\n"
+                     "for _ in range(2):\n"
+                     "    threading.Thread(target=work, daemon=True).start()\n"
+                     "print('ready', flush=True)\n"
+                     "while True:\n"
+                     "    time.sleep(0.01)\n")
+        for k in range(3):
+            with self.subTest(run=k):
+                mark = self.mark(f"1{k}")
+                prog = program(os.path.join(self.dir, f"spun{k}"), f"#!/bin/sh\nexec sleep {mark} 2>/dev/null\n")
+                tmp = tempfile.mkdtemp(prefix="goethe-c18-tmp-")
+                self.addCleanup(shutil.rmtree, tmp, True)
+                p = subprocess.Popen([sys.executable, script, prog], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                     env=dict(os.environ, TMPDIR=tmp, PYTHONDONTWRITEBYTECODE="1"))
+                self.addCleanup(lambda p=p: p.poll() is None and p.kill())
+                self.assertEqual(p.stdout.readline(), b"ready\n")
+                time.sleep(0.3)
+                p.send_signal(signal.SIGTERM)
+                out, err = p.communicate(timeout=60)
+                self.assertEqual(p.returncode, -signal.SIGTERM, err.decode("utf-8", "replace"))
+                self.assertTrue(gone(mark))
+                self.assertEqual([f for f in os.listdir(tmp) if f.startswith("goethe-adapter-")], [])
+
+    @unittest.skipUnless(hasattr(os, "killpg") and os.path.isdir("/proc"), "프로세스 그룹과 /proc 이 있는 곳에서만")
     def test_a_ctrl_c_as_spawning_ends_leaves_no_adapter(self):
         """띄우기를 마치며 Ctrl-C 를 기본 처리로 돌려놓은 바로 뒤에 온 Ctrl-C(KeyboardInterrupt)도 그 통로를 치운다(LIVE 에
         넣은 통로가 부른 쪽에 가지 않음). 띄우는 중인 표와 미룬 신호도 남지 않는다. 고치기 전에는 그 통로가 LIVE 에
@@ -437,11 +528,121 @@ class Client(Base):
         finally:
             adapter.tempfile.mkdtemp, adapter.signal.signal = real_mkdtemp, real_signal
         self.assertEqual(set(adapter.LIVE), before)
-        self.assertEqual((adapter.SPAWN["busy"], adapter.SPAWN["held"]), (set(), []))
+        self.assertEqual((adapter.SPAWN["busy"], adapter.SPAWN["held"], adapter.SPAWN["int"]), (set(), [], False))
         self.assertIs(signal.getsignal(signal.SIGINT), signal.default_int_handler)
         self.assertTrue(gone(mark))
         self.assertEqual(len(made), 1)
         self.assertFalse(os.path.exists(made[0]))
+
+    @unittest.skipUnless(hasattr(os, "killpg") and os.path.isdir("/proc"), "프로세스 그룹과 /proc 이 있는 곳에서만")
+    def test_a_ctrl_c_while_closing_finishes_the_clearing(self):
+        """주 스레드에서 통로를 치우는 동안 온 Ctrl-C 는 다 치운 뒤에 KeyboardInterrupt 로 낸다. 고치기 전에는 치우다 만
+        통로가 LIVE 에 남고 작업 폴더도 남았다(Python 3.9 의 shutil.rmtree 는 그 KeyboardInterrupt 에 파일 기술자를 두 번
+        닫아, 다른 스레드가 쓰던 기술자를 닫기도 함)."""
+        script = os.path.join(self.dir, "closing.py")
+        with open(script, "w", encoding="utf-8") as fh:
+            fh.write("import os, shutil, signal, sys, time\n"
+                     f"sys.path.insert(0, {conformance.PROTOTYPE!r})\n"
+                     "from goethe_lang import adapter\n"
+                     "signal.signal(signal.SIGINT, signal.default_int_handler)\n"
+                     "ch = adapter.Channel(sys.argv[1])\n"
+                     "real = shutil.rmtree\n"
+                     "def rmtree(path, *a, **k):\n"
+                     "    if path == ch.work:\n"
+                     "        os.kill(os.getpid(), signal.SIGINT)\n"
+                     "        time.sleep(0.05)\n"
+                     "    return real(path, *a, **k)\n"
+                     "shutil.rmtree = rmtree\n"
+                     "try:\n"
+                     "    ch.close()\n"
+                     "except KeyboardInterrupt:\n"
+                     "    print('interrupted', len(adapter.LIVE), os.path.exists(ch.work),\n"
+                     "          signal.getsignal(signal.SIGINT) is signal.default_int_handler)\n"
+                     "    sys.exit(0)\n"
+                     "print('closed')\n")
+        mark = self.mark("5")
+        stuck = program(os.path.join(self.dir, "closed"), f"#!/bin/sh\nexec sleep {mark} 2>/dev/null\n")
+        tmp = tempfile.mkdtemp(prefix="goethe-c18-tmp-")
+        self.addCleanup(shutil.rmtree, tmp, True)
+        p = subprocess.run([sys.executable, script, stuck], stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60,
+                           env=dict(os.environ, TMPDIR=tmp))
+        out, err = p.stdout.decode("utf-8"), p.stderr.decode("utf-8", "replace")
+        self.assertEqual((p.returncode, out), (0, "interrupted 0 False True\n"), err)
+        self.assertTrue(gone(mark))
+        self.assertEqual([f for f in os.listdir(tmp) if f.startswith("goethe-adapter-")], [])
+
+    @unittest.skipUnless(hasattr(os, "killpg") and os.path.isdir("/proc"), "프로세스 그룹과 /proc 이 있는 곳에서만")
+    def test_a_ctrl_c_while_exiting_still_clears(self):
+        """검사기가 끝나며(atexit) 남은 어댑터를 치우는 동안 온 Ctrl-C 는 받지 않아 그 작업 폴더를 마저 지운다. 고치기
+        전에는 그 KeyboardInterrupt 가 치우기를 끊어 작업 폴더가 남았다."""
+        script = os.path.join(self.dir, "exiting.py")
+        with open(script, "w", encoding="utf-8") as fh:
+            fh.write("import os, shutil, signal, sys, time\n"
+                     f"sys.path.insert(0, {conformance.PROTOTYPE!r})\n"
+                     "from goethe_lang import adapter\n"
+                     "signal.signal(signal.SIGINT, signal.default_int_handler)\n"
+                     "ch = adapter.Channel(sys.argv[1])\n"
+                     "real = shutil.rmtree\n"
+                     "def rmtree(path, *a, **k):\n"
+                     "    if path == ch.work:\n"
+                     "        os.kill(os.getpid(), signal.SIGINT)\n"
+                     "        time.sleep(0.05)\n"
+                     "    return real(path, *a, **k)\n"
+                     "shutil.rmtree = rmtree\n"
+                     "print('leaving')\n")
+        mark = self.mark("4")
+        stuck = program(os.path.join(self.dir, "left"), f"#!/bin/sh\nexec sleep {mark} 2>/dev/null\n")
+        tmp = tempfile.mkdtemp(prefix="goethe-c18-tmp-")
+        self.addCleanup(shutil.rmtree, tmp, True)
+        p = subprocess.run([sys.executable, script, stuck], stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60,
+                           env=dict(os.environ, TMPDIR=tmp))
+        out, err = p.stdout.decode("utf-8"), p.stderr.decode("utf-8", "replace")
+        self.assertEqual((p.returncode, out, err), (0, "leaving\n", ""))
+        self.assertTrue(gone(mark))
+        self.assertEqual([f for f in os.listdir(tmp) if f.startswith("goethe-adapter-")], [])
+
+    @unittest.skipUnless(hasattr(os, "killpg") and os.path.isdir("/proc"), "프로세스 그룹과 /proc 이 있는 곳에서만")
+    def test_a_spawn_cut_short_does_not_hold_later_signals(self):
+        """부른 프로그램이 둔 처리기(SIGALRM 으로 시간을 재는 따위)의 예외가 띄우기를 마치기 전에 와도, 띄우는 중인 표에
+        남은 그 스레드의 표지가 뒤의 신호를 미루지 않는다. 그 스레드가 다시 띄우면 표가 비고, SIGTERM 에는 곧 끝난다.
+        고치기 전에는 그 표지가 남아 SIGTERM 을 끝없이 미루었다."""
+        script = os.path.join(self.dir, "cut.py")
+        with open(script, "w", encoding="utf-8") as fh:
+            fh.write("import os, signal, sys, time\n"
+                     f"sys.path.insert(0, {conformance.PROTOTYPE!r})\n"
+                     "from goethe_lang import adapter\n"
+                     "real = adapter.Channel.settle\n"
+                     "def cut(self, *a):\n"
+                     "    adapter.Channel.settle = real\n"
+                     "    raise RuntimeError('handler')\n"
+                     "adapter.Channel.settle = cut\n"
+                     "try:\n"
+                     "    adapter.Channel(sys.argv[1])\n"
+                     "except RuntimeError:\n"
+                     "    pass\n"
+                     "print(len(adapter.SPAWN['busy']), flush=True)\n"
+                     "if sys.argv[2] == 'spawn':\n"
+                     "    adapter.Channel(sys.argv[1]).close()\n"
+                     "    print(len(adapter.SPAWN['busy']), flush=True)\n"
+                     "else:\n"
+                     "    os.kill(os.getpid(), signal.SIGTERM)\n"
+                     "    time.sleep(2)\n"
+                     "    print('alive')\n")
+        for k, then in enumerate(["spawn", "term"]):
+            with self.subTest(then=then):
+                mark = self.mark(f"6{k}")
+                stuck = program(os.path.join(self.dir, f"cut{k}"), f"#!/bin/sh\nexec sleep {mark} 2>/dev/null\n")
+                tmp = tempfile.mkdtemp(prefix="goethe-c18-tmp-")
+                self.addCleanup(shutil.rmtree, tmp, True)
+                p = subprocess.run([sys.executable, script, stuck, then], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                   timeout=60, env=dict(os.environ, TMPDIR=tmp))
+                out, err = p.stdout.decode("utf-8"), p.stderr.decode("utf-8", "replace")
+                if then == "spawn":
+                    self.assertEqual((p.returncode, out), (0, "1\n0\n"), err)
+                else:
+                    self.assertEqual((p.returncode, out), (-signal.SIGTERM, "1\n"), err)
+                self.assertTrue(gone(mark))
+                self.assertEqual([f for f in os.listdir(tmp) if f.startswith("goethe-adapter-")], [])
 
     def test_a_second_signal_while_clearing_still_removes_the_folder(self):
         """end_live 는 작업 폴더를 지운 뒤에 그 통로를 LIVE 에서 뺀다. 지우기 전에 또 신호가 와 그 처리(end_live)가 검사기를
