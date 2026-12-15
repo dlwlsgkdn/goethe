@@ -335,8 +335,8 @@ class Channel:
                 f.close()
             except OSError:
                 pass
+        shutil.rmtree(self.work, True)      # 지운 뒤에 LIVE 에서 뺀다. 그 사이에 신호가 와도 end_live 가 이 폴더를 지운다
         LIVE.discard(self)
-        shutil.rmtree(self.work, True)
 
 
 class Session:
