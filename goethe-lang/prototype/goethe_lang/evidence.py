@@ -428,9 +428,14 @@ def print_reliance(rel, tr):
     # 1단계의 닫힘 검사는 한 칸의 두 조건이 G 와 not G 의 짝인지 구문으로 본다(closure.py). 탐색의 도달한 값으로 보지
     # 않으므로, 여러 갈래의 조건이 들어올 때까지 그렇게 적는다(C-42, 평가 반복 2바퀴의 발견 14). 새 꼴은 결정 199의 두 짝도
     # 구문으로 받으므로 그 꼴을 적는다(C-44)
+    # 조건 행이 하나뿐인 칸은 짝이 없다. 그 칸은 탐색이 도달한 상태마다 조건이 성립하는지 본다(model 의 step 이
+    # 성립하는 행의 수를 센다). 예전에는 이 칸도 "구문으로(G와 not G)"라 적었다(평가 반복 8바퀴의 오류 8, C-49)
     pair = {"yes-no": "X equals yes와 X equals no", "equals-is-not": "A equals V와 A is not V"}
-    print_block("겹침·빈틈", [f"{'·'.join('#' + r for r in b['rows'])}: 구문으로({pair.get(b.get('pair'), 'G와 not G')})"
-                            for b in rel["branches"]])
+    alone = "탐색으로(도달한 값에서 조건이 늘 성립)" if rel["explored"] else unexplored
+
+    def basis(b):
+        return alone if len(b["rows"]) == 1 else f"구문으로({pair.get(b.get('pair'), 'G와 not G')})"
+    print_block("겹침·빈틈", [f"{'·'.join('#' + r for r in b['rows'])}: {basis(b)}" for b in rel["branches"]])
     lim, lines = rel["limits"], []
     if lim["declared"]:
         lines.append(f"정의 {', '.join(lim['declared'])}: 선언된 전체에서(타입으로 확인)")

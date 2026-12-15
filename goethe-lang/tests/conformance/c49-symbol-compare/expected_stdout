@@ -1,0 +1,1 @@
+오류: count_up_down.goethe:21: 식을 해석하지 못했습니다 (비교를 기호 '<=' 로 쓰지 않음. 'A at most B' 로 씀): 'for every counter in counters: counter.value <= 5', 토큰 9

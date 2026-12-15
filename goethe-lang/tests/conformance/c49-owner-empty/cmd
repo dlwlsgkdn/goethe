@@ -1,0 +1,2 @@
+# C-49(평가 반복 8바퀴의 오류 11): 어휘 머리줄의 owner: 뒤가 비었다(owner:  grammar: 2). 판정(종료 코드 2)은 그대로이고 오류 줄이 owner 가 빈칸이라고 말한다. 고치기 전에는 'owner 가 grammar: 입니다'였다
+check count_up_down.goethe --world counter.world

@@ -1,0 +1,13 @@
+vocabulary Pricing                            owner: human  grammar: 2
+
+-- 수량 할인 견적을 1단계 꼴로 적었다(평가 반복 8바퀴의 반영 C-49, 예제 40). 개수와 개당 값을 곱해 견적을
+-- 내고, 10개 이상이면 그 값의 10%를 150원 단위로 내림해 깎는다.
+type Qty   is integer pieces, between 1 and 20 inclusive
+type Price is integer KRW, between 150 and 1500 inclusive, step 150
+type Won   is integer KRW, between 0 and 30000 inclusive, step 150
+
+entity Quote
+  unit_price : Price
+
+event Ask(quote, quantity: Qty)
+event Priced(quote, total: Won, discount: Won)

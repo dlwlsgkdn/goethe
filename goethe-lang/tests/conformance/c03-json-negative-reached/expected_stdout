@@ -164,7 +164,7 @@
       "severity": "error",
       "label": "오류",
       "kind": null,
-      "message": "상태 AwaitingPayment 에서 벗어나게 해 줄 타이머가 걸려 있지 않습니다 (주문 o1)",
+      "message": "상태 AwaitingPayment 에서 벗어나게 해 줄 타이머가 걸려 있지 않습니다 (인스턴스 o1)",
       "who": "L1",
       "location": {
         "file": "c03_negative_reached.goethe",
@@ -635,7 +635,7 @@
         "severity": "error",
         "label": "오류",
         "kind": null,
-        "message": "상태 AwaitingPayment 에서 벗어나게 해 줄 타이머가 걸려 있지 않습니다 (주문 o1)",
+        "message": "상태 AwaitingPayment 에서 벗어나게 해 줄 타이머가 걸려 있지 않습니다 (인스턴스 o1)",
         "who": "L1",
         "location": {
           "file": "c03_negative_reached.goethe",

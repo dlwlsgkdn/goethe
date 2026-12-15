@@ -1,0 +1,2 @@
+# C-49(평가 반복 8바퀴의 오류 11): 비교를 기호 <= 로 썼다. 판정(expr-syntax, 종료 코드 2)은 그대로이고 오류 줄이 at most 를 알린다. 고치기 전에는 '식을 해석하지 못했습니다 (해석되지 않은 부분이 남음)'이었다
+check count_up_down.goethe --world counter.world

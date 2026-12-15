@@ -1,0 +1,2 @@
+# C-49(평가 반복 8바퀴의 오류 10, 결정 249): c49-walks-negative 의 --json. bad-arguments(종료 코드 2)다
+test place_order.goethe --impl order_service.py --walks -5 --length 10 --json

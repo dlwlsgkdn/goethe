@@ -1,0 +1,78 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "unknown-state",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "lifecycle 머리줄의 resting: 에 적은 Bogus 은(는) 어휘에 없는 상태입니다. resting: 에는 Turnstile.state 의 상태(Locked, Unlocked) 가운데 머물 수 있는 것을 씁니다",
+      "who": null,
+      "location": {
+        "file": "pass_turnstile.goethe",
+        "role": "feature",
+        "line": 12,
+        "section": "lifecycle",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "state": "Bogus",
+        "field": "Turnstile.state",
+        "states": "Locked, Unlocked",
+        "form": "resting"
+      },
+      "repairs": {
+        "allowed": [
+          "이름의 오타를 고치거나 `observes`에 사건을 더한다.",
+          "근거로 든 번호를 실제 문장의 번호로 고친다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [
+    {
+      "code": "unknown-state",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "lifecycle 머리줄의 resting: 에 적은 Bogus 은(는) 어휘에 없는 상태입니다. resting: 에는 Turnstile.state 의 상태(Locked, Unlocked) 가운데 머물 수 있는 것을 씁니다",
+      "who": null,
+      "location": {
+        "file": "pass_turnstile.goethe",
+        "role": "feature",
+        "line": 12,
+        "section": "lifecycle",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "state": "Bogus",
+        "field": "Turnstile.state",
+        "states": "Locked, Unlocked",
+        "form": "resting"
+      },
+      "repairs": {
+        "allowed": [
+          "이름의 오타를 고치거나 `observes`에 사건을 더한다.",
+          "근거로 든 번호를 실제 문장의 번호로 고친다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    }
+  ],
+  "warnings": []
+}

@@ -1,0 +1,21 @@
+vocabulary Card                               owner: human  grammar: 2
+
+-- 카드 한도 승인을 1단계 꼴로 적었다(평가 반복 7바퀴의 반영 C-48, 예제 31). 쓴 금액과 결제액의 합이 한도
+-- 이하면 승인하고 남은 한도를 알린다. 정지된 카드는 거절하고, 정산하면 쓴 금액이 0이 된다.
+type Won is integer KRW, between 0 and 30000 inclusive, step 10000
+
+entity Account
+  state : one of Active, Frozen
+  limit : Won
+  spent : Won (changes)
+
+event Charge(account, amount: Won)
+event Freeze(account)
+event Unfreeze(account)
+event Settle(account)
+event Approved(account, amount: Won, remaining: Won)
+event Declined(account, over: yes or no)
+event Settled(account, paid: Won)
+
+define half : Won junk
+  is 500

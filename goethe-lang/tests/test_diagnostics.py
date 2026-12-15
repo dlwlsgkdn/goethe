@@ -37,7 +37,9 @@ import diagnostics_table  # noqa: E402
 # 입력으로는 닿지 않는 코드. 식 트리는 파서만 만들므로 평가기가 모르는 꼴은 생기지 않는다.
 # impl-process 는 별도 프로세스를 띄우지 못하는 곳(브라우저의 Pyodide 따위)에서, impl-timeout 은 시간 제한(600초)에서만
 # 나온다(C-20 비교). 시간 제한은 tests/test_c20_compare.py 가 제한을 줄여 확인한다.
-UNREACHABLE = {"bad-node", "impl-process", "impl-timeout"}
+# untracked-count 는 C-49(평가 반복 8바퀴의 오류 1)부터 닿지 않는다. 모형은 검사기가 평가하는 식(문장, 기한, 예시, 표의 칸)이
+# 읽는 사건을 모두 세고, 정의는 count of 를 읽지 못한다(결정 103). 모형의 지킴으로 두고 tests/test_c49_review_fixes.py 가 본다
+UNREACHABLE = {"bad-node", "impl-process", "impl-timeout", "untracked-count"}
 # JSON 적합성 사례로 두지 못하는 코드: internal-error 의 본보기(승인 기록이 폴더일 때 audit 의 IsADirectoryError)는 글에 임시
 # 폴더의 절대 경로가 들어간다. 그 JSON 의 꼴은 test_c21_contract.RunTest.test_internal_error_is_wrapped 가 본다(C-37 사)
 # 권한으로만 닿는 코드(C-48, 평가 반복 7바퀴의 오류 4): 쓸 수 없는 증거 장부(ledger-write). 적합성 사례는 파일의 권한을

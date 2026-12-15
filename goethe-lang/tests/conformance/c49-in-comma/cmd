@@ -1,0 +1,2 @@
+# C-49(평가 반복 8바퀴의 오류 11): in 칸 끝에 쉼표가 있다(Active,). 판정(unknown-state, 종료 코드 2)은 그대로이고 오류 줄이 빈 항목을 말한다. 고치기 전에는 'in 칸의  은(는) 어휘에 없는 상태'였다
+check count_up_down.goethe --world counter.world

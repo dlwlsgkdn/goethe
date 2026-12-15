@@ -26,7 +26,7 @@
   범위의 끝  없음
   전수      상태 Stock.reserved: 도달한 값 0부터 3까지 1 간격 4개
   겹침·빈틈  #1·#2: 구문으로(G와 not G)
-            #6: 구문으로(G와 not G)
+            #6: 탐색으로(도달한 값에서 조건이 늘 성립)
   타입 한계  정의 available: 도달한 값에서
             필드 Stock.reserved: 도달한 값에서
   since     정의 available: 근거 PlaceOrder.I1, 탐색으로 확인(도달한 값에서)

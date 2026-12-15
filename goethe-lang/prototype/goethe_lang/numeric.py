@@ -292,6 +292,49 @@ def expect_names(vocab, names, e, at, xid):
         raise GoetheError("example-expect", at, id=xid, name=f"{var}.{fld}",
                           reason=part("example-expect", "bound-field", var=var, binder=binder, entity=kind,
                                       field=fld, fields=fields))
+    for inner, fld, ref in chained_fields(e, vocab, names):
+        path = show(inner)
+        if ref is not None:
+            raise GoetheError("example-expect", at, id=xid, name=f"{path}.{fld}",
+                              reason=part("example-expect", "ref-path", path=path, field=fld, entity=ref,
+                                          lookup=ref.lower()))
+        raise GoetheError("example-expect", at, id=xid, name=f"{path}.{fld}",
+                          reason=part("example-expect", "value-path", path=path))
+
+
+def chained_fields(e, vocab, names):
+    """식 e 에서 경로 <이름>.<필드> 뒤에 다시 붙인 .필드들 [(안쪽 경로, 필드, 안쪽 필드가 가리키는 엔티티)] (나온 차례).
+    탐색은 필드의 값(수, 열거 값, 목록, 다른 엔티티의 이름)에서 필드를 찾지 못하므로(model.field) c1.value.zzz 와
+    m1.drawer.total 은 평가되면 늘 unknown-field 다. 엔티티는 안쪽 필드가 다른 엔티티를 가리킬 때 그 엔티티이고 아니면
+    None 이다. 묶은 변수는 bound_fields 처럼 모음의 엔티티로 푼다. 세 겹 이상이면 두 겹째에서 알린다."""
+    units = Units(vocab, None)
+    out = []
+
+    def go(x, env):
+        if isinstance(x, list):
+            for y in x:
+                go(y, env)
+            return
+        if not isinstance(x, tuple) or not x:
+            return
+        tag = x[0]
+        if tag == "field":
+            go(x[1], env)
+            if x[1][:1] == ("field",) and x[1][1][:1] == ("var",):
+                out.append((x[1], x[2], units.entity(x[1], env)))
+        elif tag in ("forall", "forsome"):
+            go(x[2], env)
+            go(x[3], dict(env, **{x[1]: units.coll_entity(x[2], env)}))
+        elif tag == "sum":
+            go(x[3], env)
+            inner = dict(env, **{x[2]: units.coll_entity(x[3], env)})
+            go(x[1], inner)
+            go(x[4], inner)
+        else:
+            for y in x[1:]:
+                go(y, env)
+    go(e, dict(names))
+    return out
 
 
 def bound_fields(e, vocab, names):

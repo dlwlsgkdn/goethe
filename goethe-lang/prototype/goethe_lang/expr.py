@@ -234,6 +234,12 @@ class Parser:
                     self.i += 1
                     states.append(self.name())
             return ("ents", self.names.plurals[w], states)
+        # 모르는 이름 뒤에 'in <상태>' 가 오면 상태로 고른 모음을 쓰려던 것이다. 이름을 모르면 상태로 고를 수 없어 예전에는
+        # "':' 가 필요함"이 났다. 'in <상태>' 가 없는 꼴(평가 때의 unknown-name)처럼 모음 이름의 규칙을 알린다(평가 반복
+        # 8바퀴의 오류 6, C-49)
+        if (k == "word" and w not in getattr(self, "bound", ()) and self.peek(1) == ("word", "in")
+                and self.peek(2)[0] == "word" and self.peek(2)[1] in self.enums):
+            raise GoetheError("unknown-name", name=w, form="collection")
         return ("pathcoll", self.path())
 
 
@@ -305,14 +311,38 @@ class Parser2(Parser):
         # 한쪽만 붙인 '-'(a- 1, a-1, -x)와 항 자리의 '-'(at least - 1)는 음수와 뺄셈의 꼴을 알린다(결정 149)
         if self.peek() == ("sym", "-?") or (self.peek() == ("sym", "-") and reason == "need-term"):
             reason, params = "minus", {}
+        cmp = self.symbol_compare()
+        if cmp:     # 기호로 쓴 비교(<=, ==, >= 따위)는 낱말의 꼴을 알린다(평가 반복 8바퀴의 오류 11, C-49)
+            reason, params = "symbol-compare", cmp
         j = getattr(self, "either_at", None)
-        if reason != "not-yet" and reason != "minus" and j is not None:
+        if reason not in ("not-yet", "minus", "symbol-compare") and j is not None:
             t = self.t
             nxt = t[j + 1] if j + 1 < len(t) else ("", "")
             if (nxt == ("sym", "(") or nxt[0] == "word") and ("word", "or") in t[j + 2:]:
                 self.i = j
                 reason, params = "not-yet", {"words": "either … or"}
         super().fail(reason, **params)
+
+    # 기호로 쓴 비교와 그 낱말의 꼴. 두 글자 기호는 토큰 둘(< 와 =)로 갈린다
+    SYMBOL_COMPARE = {"<=": "at most", "≤": "at most", ">=": "at least", "≥": "at least", "==": "equals",
+                      "=": "equals", "<": "less than", ">": "more than", "!=": "not (A equals B)",
+                      "≠": "not (A equals B)", "<>": "not (A equals B)"}
+
+    def symbol_compare(self):
+        """지금 토큰이 기호로 쓴 비교이면 그 기호와 낱말의 꼴, 아니면 None. 실패를 알릴 때만 부른다."""
+        k, a = self.peek()
+        if k != "sym":
+            return None
+        k2, b = self.peek(1)
+        both = a + b if k2 == "sym" else None
+        if both is not None and both not in self.SYMBOL_COMPARE and b in "<>=!":
+            return None     # =< 나 => 처럼 표에 없는 두 글자 기호: 앞 글자만 보고 뜻이 다른 낱말을 권하지 않는다
+        sym = both if both in self.SYMBOL_COMPARE else a if a in self.SYMBOL_COMPARE else None
+        if sym is None:
+            return None
+        words = self.SYMBOL_COMPARE[sym]
+        use = f"'{words}'" if "A" in words else f"'A {words} B'"
+        return {"sym": sym, "use": use}
 
     def kind_error(self, want):
         """조건과 수의 자리가 맞지 않음(expr-kind). 경로와 호출처럼 꼴로 가를 수 없는 것은 numeric.Units 가 같은 코드로 본다."""

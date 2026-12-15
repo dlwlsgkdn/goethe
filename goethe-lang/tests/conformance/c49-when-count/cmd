@@ -1,0 +1,2 @@
+# C-49(평가 반복 8바퀴의 오류 1): 표의 when 칸에만 쓴 count of Blocked. 고치기 전에는 '횟수를 추적하지 않는 사건: Blocked'(종료 코드 2)였다. 같은 표에 Blocked 를 세는 불변식을 더했을 때와 같은 상태 76개, 전이 228개로 통과한다
+check pass_turnstile.goethe --world gate.world

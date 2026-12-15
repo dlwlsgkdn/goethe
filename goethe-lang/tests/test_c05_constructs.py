@@ -209,12 +209,22 @@ class CheckTest(Fixture):
         self.assertEqual(code, 1, out)
         self.assertIn("충돌  E3", out)
 
+    def with_i9(self, text):
+        """I8 뒤에 불변식 I9 를 더한다."""
+        i8 = "stock.reserved between 0 and stock.on_hand inclusive\n      requires checked\n"
+        self.edit("constructs.goethe", i8, i8 + f"  I9  for every order in orders: {text}\n      requires checked\n")
+
+    def over_cap(self, res):
+        return [(d["message"].split(":")[0], d["params"]["op"], d["params"]["n"])
+                for d in res["diagnostics"] if d["code"] == "count-over-cap"]
+
     def test_count_over_cap_when_an_end_is_the_count(self):
+        # 예시의 expect 는 상한 없이 센 횟수로 평가하므로 포화의 주의가 없다(결정 247, C-49). 불변식에는 그대로 붙는다
         self.edit("constructs.goethe", "(count of OrderConfirmed(o1)) between 1 and 1 inclusive",
                   "5 between (count of OrderConfirmed(o1)) and 9 inclusive")
-        res = self.check_json()
-        warns = [d for d in res["diagnostics"] if d["code"] == "count-over-cap"]
-        self.assertEqual([(d["params"]["op"], d["params"]["n"]) for d in warns], [("between", 5)])
+        self.assertEqual(self.over_cap(self.check_json()), [])
+        self.with_i9("5 between (count of OrderConfirmed(order)) and 9 inclusive")
+        self.assertEqual(self.over_cap(self.check_json()), [("I9", "between", 5)])
 
     def test_sum_where_as_lower_end_needs_parentheses(self):
         # where 의 조건이 between 의 and 까지 가져간다(sum … where 는 원래 그렇다). 괄호로 묶으면 읽힌다
@@ -225,10 +235,11 @@ class CheckTest(Fixture):
         self.assertEqual(parse("for every stock in stocks: " + text.format(f"({s})"))[3][0], "between")
 
     def test_count_over_cap_in_between(self):
+        # 예시의 expect 에는 포화의 주의가 없고(결정 247, C-49), 불변식에는 그대로 붙는다
         self.edit("constructs.goethe", "between 1 and 1 inclusive", "between 1 and 3 inclusive")
-        res = self.check_json()
-        warns = [d for d in res["diagnostics"] if d["code"] == "count-over-cap"]
-        self.assertEqual([(d["params"]["op"], d["params"]["n"]) for d in warns], [("between … and", 3)])
+        self.assertEqual(self.over_cap(self.check_json()), [])
+        self.with_i9("(count of OrderConfirmed(order)) between 0 and 3 inclusive")
+        self.assertEqual(self.over_cap(self.check_json()), [("I9", "between … and", 3)])
 
 
 class PlaceTest(Fixture):

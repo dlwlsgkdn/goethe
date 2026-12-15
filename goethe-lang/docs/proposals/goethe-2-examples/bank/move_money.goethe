@@ -1,0 +1,40 @@
+feature MoveMoney                             uses Bank  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Save, Withdraw
+  emitted  : Moved, Short
+  state    : Wallet.checking, Wallet.savings
+
+reactions Wallet
+  | # | on       | when                                 | does                                                                                         | emits                                                                                                |
+  | 1 | Save     | amount at most wallet.checking       | wallet.checking decreases by amount since guard; wallet.savings increases by amount since I1 | Moved(checking: (wallet.checking - amount) since guard, savings: (wallet.savings + amount) since I1) |
+  | 2 | Save     | not (amount at most wallet.checking) | nothing                                                                                      | Short()                                                                                              |
+  | 3 | Withdraw | amount at most wallet.savings        | wallet.savings decreases by amount since guard; wallet.checking increases by amount since I1 | Moved(checking: (wallet.checking + amount) since I1, savings: (wallet.savings - amount) since guard) |
+  | 4 | Withdraw | not (amount at most wallet.savings)  | nothing                                                                                      | Short()                                                                                              |
+  requires checked
+
+always
+  I1  for every wallet in wallets: (wallet.checking + wallet.savings) equals wallet.total
+      requires checked
+  I2  (sum of wallet.checking for wallet in wallets) at most (sum of wallet.total for wallet in wallets)
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Save(w1, amount: 200), Save(w1, amount: 200), Withdraw(w1, amount: 100)
+      expect: (w1.checking equals 200) and (w1.savings equals 100)

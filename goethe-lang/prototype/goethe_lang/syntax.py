@@ -43,7 +43,8 @@ def utf8_file(path, role=None):
         at = {"file": rel(path), "line": data[:e.start].count(b"\n") + 1}
         if role is not None:
             at["role"] = role
-        raise GoetheError("file-encoding", at, bytes=" ".join(f"{b:02x}" for b in data[e.start:e.end])) from None
+        more = {"form": "log"} if role == "log" else {}    # 로그는 글이 다르다(C-49)
+        raise GoetheError("file-encoding", at, bytes=" ".join(f"{b:02x}" for b in data[e.start:e.end]), **more) from None
     return io.TextIOWrapper(io.BytesIO(data), encoding="utf-8")
 
 
@@ -128,6 +129,10 @@ def parse_world(path, vocab):
                 (world_values if word == "values" else world_bound)(w, s, vocab)
                 continue
             m = re.match(r"(\w+) (\w+):\s*(.*)$", s)
+            nc = None if m or ":" in s else re.match(r"(\w+) (\w+)(?:\s+(.*))?$", s)
+            if nc and nc.group(1) in kinds:     # 콜론이 빠진 인스턴스 줄은 고칠 꼴을 알린다(C-49, 평가 반복 8바퀴의 오류 11)
+                fix = f"{nc.group(1)} {nc.group(2)}:" + (f" {nc.group(3)}" if nc.group(3) else "")
+                raise GoetheError("world-syntax", at_line(s), text=s, form="colon", fix=fix)
             if not m or m.group(1) not in kinds:
                 raise bad
             if m.group(2) in (getattr(vocab.names, "bare", None) or ()):   # 괄호 없이 부르는 정의와 겹침(결정 158, 159)
@@ -454,6 +459,8 @@ def parse_vocab(path, errs=None):
                 if grammar_mark(head) == "2":   # owner 의 오류가 먼저 나도 블록은 표지대로 새 꼴로 읽는다
                     v.grammar = 2
                 for who in re.findall(r"\bowner:[ \t]*(\S*)", head):
+                    if re.match(r"(?:owner|grammar):", who):    # 'owner:  grammar: 2' 와 'owner:  grammar:2' 는 값이 빈
+                        who = ""        # 것이다. 머리줄의 다음 키를 값으로 적던 것을 고쳤다(평가 반복 8바퀴의 오류 11, C-49)
                     if who != "human":
                         raise GoetheError("vocabulary-owner", at_line(head), name=v.name, owner=who or "(빈칸)")
                 v.grammar = grammar_of(grammar_mark(head), at_line(head))
@@ -535,6 +542,17 @@ def parse_vocab(path, errs=None):
                     errs.errors.append(GoetheError("define-form", at_line(head), text=head,
                                                    reason=part("define-form", "result")))
                     result = result.split(",")[0].strip()
+                if v.grammar == 2 and not re.match(r"one\s+of\b", result):   # one of 의 값 목록은 위의 쉼표처럼 그대로
+                    # 결과 타입 뒤에 덧붙은 글(': Won junk')을 예전에는 말없이 받았다. 타입의 이름을 못 찾아 한계도 보지
+                    # 않았다. 결정 221 의 쉼표처럼 앞의 타입으로 등록해 두고 이 오류만 모은다(결정 246, 8-4 (가))
+                    whole = " ".join(result.split())
+                    # 여러 낱말의 타입(yes or no, list of X) 바로 뒤에 붙은 문장 부호도 덧붙은 글이다. 첫 낱말만 남기지 않는다
+                    kept = re.match(r"(?:yes or no|(?:list of|set of|integer) \w+|\w+)\b", whole)
+                    if kept and kept.group(0) != whole:
+                        errs.errors.append(GoetheError("define-form", at_line(head), text=head,
+                                                       reason=part("define-form", "trailing", type=kept.group(0),
+                                                                   rest=whole[kept.end():].strip())))
+                        result = kept.group(0)
                 body, since, in_body = [], None, False
                 for l in b[1:]:
                     if v.grammar == 2:   # 새 꼴의 since 는 식의 꼬리다(부록의 expr). is 뒤의 줄을 모두 본문으로 잇는다
@@ -1657,7 +1675,7 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
                 if stray:           # 표가 아닌 줄이 이어지면 첫 줄만 보고한다(절 머리를 들여 쓴 경우 따위)
                     continue
                 stray = True
-                raise GoetheError("lifecycle-line", at_line(l, section="lifecycle"), text=l)
+                raise GoetheError("lifecycle-line", at_line(l, section=f.table), table=f.table, text=l)
             stray = False
             cells = [c.strip() for c in l.strip().strip("|").split("|")]
             if cells[0] == "#":
@@ -1700,7 +1718,7 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
                     row["kind"] = "handled"
                     row["handler"] = out[len("handled by"):].strip()
                 else:
-                    raise GoetheError("unknown-ending", where, rid=cells[0], text=out)
+                    raise GoetheError("unknown-ending", where, table=f.table, rid=cells[0], text=out)
             else:
                 raise GoetheError("cell-count", where, rid=cells[0], n=len(cells))
             f.rows.append(row)
@@ -1810,7 +1828,11 @@ def find_vocab(feature_path, name, only=False):
     파일을 고르고(결정 140), only(새 꼴의 기능)면 말없이 고르지 않고 vocabulary-twice 다(C-42, 결정 162)."""
     d = os.path.dirname(os.path.abspath(feature_path))
     found, closed = [], []
-    for fn in sorted(os.listdir(d)):
+    try:
+        names = sorted(os.listdir(d))
+    except OSError:     # 목록을 읽을 수 없는 폴더(읽을 권한 없이 지날 권한만 있음 따위. C-49, 평가 반복 8바퀴의 오류 9)
+        raise GoetheError("file-unreadable", {"line": 1}, form="folder", path=rel(d), name=name) from None
+    for fn in names:
         p = os.path.join(d, fn)
         # 폴더, 파이프, 장치는 어휘 파일이 아니므로 열지 않고 건너뛴다(C-48, 평가 반복 7바퀴의 오류 5. 예전에는 Traceback)
         if fn.endswith(".goethe") and os.path.isfile(p):

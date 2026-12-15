@@ -34,7 +34,7 @@ world pantry_small
 
 ```
 $ python3 $GOETHE check share_basket.goethe
-기능 ShareBasket  (어휘 Pantry, 범위 pantry_small: 주문 3개, 재고 0종)
+기능 ShareBasket  (어휘 Pantry, 범위 pantry_small: 대상의 인스턴스 3개)
 [2/4] 유한 범위 탐색
   도달 가능한 상태 8개, 전이 24개를 모두 확인했습니다
 결과: 통과. 'checked up to pantry_small' 증거를 장부에 기록했습니다.
@@ -146,7 +146,7 @@ world pantry_tiny
 
 ```
 $ python3 $GOETHE check share_basket.goethe --world tiny.world
-기능 ShareBasket  (어휘 Pantry, 범위 pantry_tiny: 주문 1개, 재고 0종)
+기능 ShareBasket  (어휘 Pantry, 범위 pantry_tiny: 대상의 인스턴스 1개)
   도달 가능한 상태 2개, 전이 2개를 모두 확인했습니다
 결과: 통과. 'checked up to pantry_tiny' 증거를 장부에 기록했습니다.
 ```

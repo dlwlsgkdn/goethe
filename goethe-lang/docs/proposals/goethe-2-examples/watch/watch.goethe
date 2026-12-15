@@ -1,0 +1,17 @@
+vocabulary Watch                              owner: human  grammar: 2
+
+-- 스톱워치를 1단계 꼴로 적었다(평가 반복 8바퀴의 반영 C-49, 예제 32). 시작하면 똑딱마다 1씩 세고 5에 닿으면
+-- 가득 차 멈춘다. 멈추면 센 값을 알리고, 초기화하면 0으로 돌아간다.
+type Ticks is integer ticks, between 0 and 5 inclusive
+
+entity Stopwatch
+  state   : one of Stopped, Running
+  elapsed : Ticks (changes)
+
+event Start(stopwatch)
+event Stop(stopwatch)
+event Reset(stopwatch)
+event Tick(stopwatch)
+event Halted(stopwatch, elapsed: Ticks)
+event Full(stopwatch)
+event Cleared(stopwatch)

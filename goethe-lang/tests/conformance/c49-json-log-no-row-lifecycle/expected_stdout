@@ -1,0 +1,161 @@
+{
+  "format": 4,
+  "command": "monitor",
+  "exit": 0,
+  "summary": {
+    "result": "pass",
+    "errors": 0,
+    "warnings": 1,
+    "notes": 1
+  },
+  "diagnostics": [
+    {
+      "code": "log-no-row",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "로그 1번째 줄의 수신 사건 Decrement(c1) 에 맞는 lifecycle 표의 행이 상태 Active 에 없어 아무 일도 일으키지 않았습니다(check 의 empty-cell). 판정에 넣지 않았습니다",
+      "who": null,
+      "location": {
+        "file": "decrement.jsonl",
+        "role": "log",
+        "line": 1,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "no": 1,
+        "event": "Decrement(c1)",
+        "form": "lifecycle",
+        "state": "Active"
+      },
+      "repairs": {
+        "allowed": [
+          "주의가 가리키는 줄을 고친다.",
+          "예시에 걸린 주의는 고치지 않고 사람에게 알린다.",
+          "어휘와 범위에 걸린 주의는 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-examples",
+            "text": "사람이 답한 예시를 고치거나 지운다."
+          },
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "log-no-evidence",
+      "severity": "note",
+      "label": null,
+      "kind": null,
+      "message": "위반 없음. 다만 이 로그에는 감시 대상 문장을 시험하는 사건이 하나도 없습니다.",
+      "who": null,
+      "location": {
+        "file": "decrement.jsonl",
+        "role": "log",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {},
+      "repairs": {
+        "allowed": [
+          "그 문장을 시험하는 사건이 든 로그로 다시 실행한다.",
+          "그런 로그가 없으면 증거가 없다고 보고한다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [],
+  "warnings": [
+    {
+      "code": "log-no-row",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "로그 1번째 줄의 수신 사건 Decrement(c1) 에 맞는 lifecycle 표의 행이 상태 Active 에 없어 아무 일도 일으키지 않았습니다(check 의 empty-cell). 판정에 넣지 않았습니다",
+      "who": null,
+      "location": {
+        "file": "decrement.jsonl",
+        "role": "log",
+        "line": 1,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "no": 1,
+        "event": "Decrement(c1)",
+        "form": "lifecycle",
+        "state": "Active"
+      },
+      "repairs": {
+        "allowed": [
+          "주의가 가리키는 줄을 고친다.",
+          "예시에 걸린 주의는 고치지 않고 사람에게 알린다.",
+          "어휘와 범위에 걸린 주의는 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-examples",
+            "text": "사람이 답한 예시를 고치거나 지운다."
+          },
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    }
+  ],
+  "feature": "CountUpDown",
+  "log": "decrement.jsonl",
+  "received": 1,
+  "sent": 0,
+  "findings": [],
+  "undecided": null,
+  "no_evidence": {
+    "code": "log-no-evidence",
+    "severity": "note",
+    "label": null,
+    "kind": null,
+    "message": "위반 없음. 다만 이 로그에는 감시 대상 문장을 시험하는 사건이 하나도 없습니다.",
+    "who": null,
+    "location": {
+      "file": "decrement.jsonl",
+      "role": "log",
+      "line": null,
+      "section": null,
+      "row": null,
+      "statement": null
+    },
+    "trace": null,
+    "params": {},
+    "repairs": {
+      "allowed": [
+        "그 문장을 시험하는 사건이 든 로그로 다시 실행한다.",
+        "그런 로그가 없으면 증거가 없다고 보고한다."
+      ],
+      "forbidden": []
+    },
+    "ask_human": "never"
+  },
+  "unexercised": [],
+  "evidence": null,
+  "beyond_bound": 0,
+  "unopened_values": 0,
+  "exercised": []
+}

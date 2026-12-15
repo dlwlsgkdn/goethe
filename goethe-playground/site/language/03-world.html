@@ -45,7 +45,7 @@ world pantry_small
 <p>이 수는 일부러 빠듯하게 골랐습니다. <code lang="en" translate="no">b1</code>이 먼저 신청하면 쌀과 콩이 모두 떼어져서 <code lang="en" translate="no">b2</code>와 <code lang="en" translate="no">b3</code>은 떼어 둘 물건이 없습니다. <code lang="en" translate="no">b2</code>와 <code lang="en" translate="no">b3</code>이 먼저 신청하면 <code lang="en" translate="no">b1</code>이 모자랍니다. 물건이 넉넉한 세계에서는 "모자라서 거절하는" 경우가 한 번도 일어나지 않고, 그 경우를 다루는 행은 검사되지 않습니다(5장의 공허함). 범위는 작게 고르되, 진술이 가르는 경우가 모두 일어날 수 있게 고릅니다.</p>
 <p>1장의 기능 파일로 검사기를 돌리면 이번에는 꾸러미가 셋이라 따라가는 상태가 늘어납니다.</p>
 <div class="scroll"><pre class="code" translate="no"><code>$ python3 $GOETHE check share_basket.goethe
-기능 ShareBasket  (어휘 Pantry, 범위 pantry_small: 주문 3개, 재고 0종)
+기능 ShareBasket  (어휘 Pantry, 범위 pantry_small: 대상의 인스턴스 3개)
 [2/4] 유한 범위 탐색
   도달 가능한 상태 8개, 전이 24개를 모두 확인했습니다
 결과: 통과. 'checked up to pantry_small' 증거를 장부에 기록했습니다.
@@ -116,7 +116,7 @@ entity Shelf
   basket b1: rice x 1
 </code></pre></div>
 <div class="scroll"><pre class="code" translate="no"><code>$ python3 $GOETHE check share_basket.goethe --world tiny.world
-기능 ShareBasket  (어휘 Pantry, 범위 pantry_tiny: 주문 1개, 재고 0종)
+기능 ShareBasket  (어휘 Pantry, 범위 pantry_tiny: 대상의 인스턴스 1개)
   도달 가능한 상태 2개, 전이 2개를 모두 확인했습니다
 결과: 통과. 'checked up to pantry_tiny' 증거를 장부에 기록했습니다.
 </code></pre></div>
@@ -139,7 +139,7 @@ entity Shelf
 </ul>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="02-vocabulary.html"><span class="dir">앞 쪽</span> 2장. 어휘</a><a class="next" rel="next" href="04-feature-file.html"><span class="dir">다음 쪽</span> 4장. 기능 파일의 구조</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/03-world.md</code> 1–187행 (파일의 sha256 <code lang="en" translate="no">da61326a68d1</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/03-world.md</code> 1–187행 (파일의 sha256 <code lang="en" translate="no">85f96e1716a3</code>)</p>
 </footer>
 </article>
 </main>

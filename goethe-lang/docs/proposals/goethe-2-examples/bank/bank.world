@@ -1,0 +1,4 @@
+world small
+  values Move: all
+  wallet w1: checking 300, savings 0, total 300
+  wallet w2: checking 100, savings 100, total 200

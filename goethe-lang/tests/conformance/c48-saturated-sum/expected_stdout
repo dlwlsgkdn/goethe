@@ -1,6 +1,6 @@
 주의: pass_turnstile.goethe:24: I1: 사건 횟수는 3 에서 멈추므로(포화) 횟수 Opened, Returned, Coin 을(를) 더하거나 견주는 'equals' 비교는 실제 횟수와 다를 수 있습니다
 
-기능 PassTurnstile  (어휘 Gate, 범위 small: 주문 1개, 재고 0종)
+기능 PassTurnstile  (어휘 Gate, 범위 small: 대상의 인스턴스 1개)
 
 [1/4] 닫힘 검사
   통과  상태 2 × 수신 사건 3 = 6칸이 모두 채워져 있습니다

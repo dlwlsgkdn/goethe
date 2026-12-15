@@ -3,7 +3,7 @@
 주의: c03_lint.goethe:42: I3: requires 의 'checked tested' 은(는) 증거의 종류(proved, checked, tested, monitored, assumed)가 아닙니다. 쉼표가 빠졌을 수 있습니다
 주의: c03_lint.goethe:71: -- 앞에 빈칸이 없어 낱말 중간부터 주석으로 잘렸습니다: 'D1  order of StockReserved--events for the lines of one Submit: any order'
 
-기능 PlaceOrder  (어휘 Commerce, 범위 small: 주문 3개, 재고 2종)
+기능 PlaceOrder  (어휘 Commerce, 범위 small: 대상의 인스턴스 3개)
 
 [1/4] 닫힘 검사
   통과  상태 4 × 수신 사건 5 = 20칸이 모두 채워져 있습니다

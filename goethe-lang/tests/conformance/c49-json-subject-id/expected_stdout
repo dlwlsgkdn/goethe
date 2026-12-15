@@ -1,0 +1,145 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 0,
+  "summary": {
+    "result": "pass",
+    "errors": 0,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [],
+  "errors": [],
+  "warnings": [],
+  "feature": "CountUpDown",
+  "vocabulary": "Counter",
+  "world": {
+    "name": "counter",
+    "orders": 1,
+    "stocks": 0
+  },
+  "closure": {
+    "states": 1,
+    "received": 2,
+    "problems": []
+  },
+  "exploration": {
+    "truncated": false,
+    "states": 6,
+    "edges": 12,
+    "invariants": 2,
+    "within": 0,
+    "problems": [],
+    "frontier": []
+  },
+  "rows": [
+    {
+      "row": "1",
+      "line": 14,
+      "trace": [
+        [
+          "Increment",
+          "c1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "c1",
+        "text": "c1: Active → Active, value 0 → 1, emits Incremented(c1)  (lifecycle #1)"
+      }
+    },
+    {
+      "row": "2",
+      "line": 15,
+      "trace": [
+        [
+          "Increment",
+          "c1"
+        ],
+        [
+          "Increment",
+          "c1"
+        ],
+        [
+          "Increment",
+          "c1"
+        ],
+        [
+          "Increment",
+          "c1"
+        ],
+        [
+          "Increment",
+          "c1"
+        ],
+        [
+          "Increment",
+          "c1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "c1",
+        "text": "c1: Active → Active, emits IncrementRefused(c1)  (lifecycle #2)"
+      }
+    },
+    {
+      "row": "3",
+      "line": 16,
+      "trace": [
+        [
+          "Increment",
+          "c1"
+        ],
+        [
+          "Decrement",
+          "c1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "c1",
+        "text": "c1: Active → Active, value 1 → 0, emits Decremented(c1)  (lifecycle #3)"
+      }
+    },
+    {
+      "row": "4",
+      "line": 17,
+      "trace": [
+        [
+          "Decrement",
+          "c1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "c1",
+        "text": "c1: Active → Active, emits DecrementRefused(c1)  (lifecycle #4)"
+      }
+    }
+  ],
+  "examples": [
+    {
+      "id": "E1",
+      "line": 39,
+      "ok": true,
+      "trace": [
+        [
+          "Increment",
+          "c1"
+        ]
+      ],
+      "expect": "c1.id equals c1",
+      "diagnostic": null
+    }
+  ],
+  "evidence": {
+    "kind": "checked",
+    "detail": "checked up to counter",
+    "statements": [
+      "lifecycle",
+      "I1",
+      "I2"
+    ]
+  }
+}

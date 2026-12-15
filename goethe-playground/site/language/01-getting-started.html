@@ -64,14 +64,14 @@ unapproved
 <p class="verdict">검사: 실패합니다(종료 코드 1). <code translate="no">절 'assumes' 이(가) 없습니다. 내용이 없으면 none 이라고 적어야 합니다.</code></p>
 <p>첫 줄은 이 파일이 기능 <code lang="en" translate="no">ShareBasket</code>이고 어휘 <code lang="en" translate="no">Pantry</code>를 쓴다는 뜻입니다. 둘째 줄 <code lang="en" translate="no">unapproved</code>는 아직 아무도 이 진술을 승인하지 않았다는 표시입니다. 이 상태로 검사기를 돌려 봅니다.</p>
 <div class="scroll"><pre class="code" translate="no"><code>$ python3 $GOETHE check share_basket.goethe
-기능 ShareBasket  (어휘 Pantry, 범위 pantry_small: 주문 1개, 재고 0종)
+기능 ShareBasket  (어휘 Pantry, 범위 pantry_small: 대상의 인스턴스 1개)
 [1/4] 닫힘 검사
   오류  절 'assumes' 이(가) 없습니다. 내용이 없으면 none 이라고 적어야 합니다.
   오류  절 'observes' 이(가) 없습니다. 내용이 없으면 none 이라고 적어야 합니다.
   오류  절 'lifecycle' 이(가) 없습니다. 내용이 없으면 none 이라고 적어야 합니다.
 결과: 실패. 위 오류를 해결해야 합니다.
 </code></pre></div>
-<p>검사기는 어휘와 범위를 찾아 읽고(첫 줄), 기능 파일에 있어야 할 절이 없다고 답했습니다. 출력의 몇 줄은 생략했습니다. 기능 파일에는 정해진 절 여덟 개가 모두 있어야 하고, 적을 것이 없는 절에도 <code lang="en" translate="no">none</code>이라고 적어야 합니다. 적히지 않은 것을 짐작하지 않는다는 규칙(머리말 5절) 때문입니다. 첫 줄의 "주문 1개, 재고 0종"은 검사기가 주문 접수 예시의 낱말로 인스턴스를 세는 것이고, 여기서는 꾸러미 하나를 뜻합니다(부록 라).</p>
+<p>검사기는 어휘와 범위를 찾아 읽고(첫 줄), 기능 파일에 있어야 할 절이 없다고 답했습니다. 출력의 몇 줄은 생략했습니다. 기능 파일에는 정해진 절 여덟 개가 모두 있어야 하고, 적을 것이 없는 절에도 <code lang="en" translate="no">none</code>이라고 적어야 합니다. 적히지 않은 것을 짐작하지 않는다는 규칙(머리말 5절) 때문입니다. 첫 줄의 "대상의 인스턴스 1개"는 범위에 있는 표의 대상의 수이고, 여기서는 꾸러미 하나를 뜻합니다.</p>
 <h2 id="s5"><span class="no">5.</span> 기능 파일을 채우기</h2>
 <p>절을 차례대로 채웁니다. 다 채운 파일은 이렇습니다.</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>feature ShareBasket                              uses Pantry  grammar: 2
@@ -116,7 +116,7 @@ outside
 </ul>
 <p>검사기를 다시 돌립니다.</p>
 <div class="scroll"><pre class="code" translate="no"><code>$ python3 $GOETHE check share_basket.goethe
-기능 ShareBasket  (어휘 Pantry, 범위 pantry_small: 주문 1개, 재고 0종)
+기능 ShareBasket  (어휘 Pantry, 범위 pantry_small: 대상의 인스턴스 1개)
 
 [1/4] 닫힘 검사
   통과  상태 2 × 수신 사건 1 = 2칸이 모두 채워져 있습니다
@@ -183,7 +183,7 @@ outside
 </ul>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="00-preface.html"><span class="dir">앞 쪽</span> 머리말</a><a class="next" rel="next" href="02-vocabulary.html"><span class="dir">다음 쪽</span> 2장. 어휘</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/01-getting-started.md</code> 1–220행 (파일의 sha256 <code lang="en" translate="no">27fa90bb4822</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/01-getting-started.md</code> 1–220행 (파일의 sha256 <code lang="en" translate="no">70ab541d92d2</code>)</p>
 </footer>
 </article>
 </main>

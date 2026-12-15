@@ -1,0 +1,2 @@
+# C-49(결정 246): c49-define-trailing 의 --json. define-form 의 조각 trailing 이다
+check authorize_charge.goethe --world card.world --json

@@ -1,0 +1,2 @@
+# C-49(평가 반복 8바퀴의 오류 10, 결정 249): test 의 --length 가 음수다. bad-arguments(종료 코드 2)다
+test place_order.goethe --impl order_service.py --walks 2 --length -1 --json

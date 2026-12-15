@@ -1,0 +1,2 @@
+# C-49(평가 반복 8바퀴의 오류 2): 표의 대상 인스턴스의 id 를 그 이름과 견준다(I2 의 counter.id equals c1, E1 의 c1.id equals c1). 고치기 전에는 I2 가 깨지고 E1 이 충돌했다
+check count_up_down.goethe --world counter.world --json

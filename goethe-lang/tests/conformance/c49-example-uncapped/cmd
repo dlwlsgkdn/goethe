@@ -1,0 +1,2 @@
+# C-49(결정 247, 설계 변경 8-1): 예시는 횟수를 상한 없이 센다. Increment 네 번 뒤의 (count of Incremented(c1)) equals 4 가 통과한다. 고치기 전에는 3에서 멈춰 세어 충돌(종료 코드 1)이었다
+check count_up_down.goethe --world counter.world

@@ -1,0 +1,4 @@
+docs/proposals/goethe-2-examples/counter/counter.goethe
+tests/fixtures/c49/norow-lifecycle/count_up_down.goethe
+docs/proposals/goethe-2-examples/counter/counter.world
+tests/fixtures/c49/norow-lifecycle/decrement.jsonl

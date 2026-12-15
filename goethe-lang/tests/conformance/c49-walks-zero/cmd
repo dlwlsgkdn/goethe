@@ -1,0 +1,2 @@
+# C-49(평가 반복 8바퀴의 오류 10, 결정 249): test 의 --walks 가 0 이다. 받아 전수 대조만 하고(종료 코드 0), 결과 줄이 감사가 이 증거를 tested 로 치지 않는다고 말한다
+test place_order.goethe --impl order_service.py --walks 0 --length 10

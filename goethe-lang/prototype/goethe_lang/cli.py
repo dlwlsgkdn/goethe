@@ -15,6 +15,7 @@ import argparse
 import contextlib
 import io
 import json
+import os
 import sys
 
 from .check import print_check, run_check
@@ -45,7 +46,8 @@ class UsageError(Exception):
 
 
 class _AtMost(argparse.Action):
-    """정수 인자의 위 한계(결정 245, C-48). 넘으면 그 명령의 파서가 인자 오류로 멈춘다(run() 에서는 bad-arguments)."""
+    """정수 인자의 위 한계(결정 245, C-48)와 아래 한계 0(결정 249, C-49). 벗어나면 그 명령의 파서가 인자 오류로
+    멈춘다(run() 에서는 bad-arguments)."""
 
     def __init__(self, option_strings, dest, most=None, **kw):
         super().__init__(option_strings, dest, **kw)
@@ -54,6 +56,8 @@ class _AtMost(argparse.Action):
     def __call__(self, parser, namespace, value, option_string=None):
         if value > self.most:
             parser.error(f"argument {option_string}: {self.most} 보다 클 수 없습니다(받은 값 {value})")
+        if value < 0:
+            parser.error(f"argument {option_string}: 0 보다 작을 수 없습니다(받은 값 {value})")
         setattr(namespace, self.dest, value)
 
 
@@ -73,7 +77,8 @@ def arg_parser(parser_class=argparse.ArgumentParser):
     p.add_argument("feature")
     p.add_argument("--impl", required=True)
     p.add_argument("--world")
-    # 위 한계는 기본값이다(결정 245, C-48). 0 과 음수는 지금처럼 받는다(감사는 걸음 없는 test 로 무효)
+    # 위 한계는 기본값이다(결정 245, C-48). 음수는 받지 않고, 0 은 받되 결과 줄이 tested 로 치지 않는다고 적는다
+    # (결정 249, C-49. 감사는 걸음 없는 test 로 무효)
     p.add_argument("--walks", type=int, default=RUN_MAX["walks"], action=_AtMost, most=RUN_MAX["walks"])
     # C-20 비교(발견 7): 30에서 60으로. 사건 40개 뒤의 버그에 닿게 한다
     p.add_argument("--length", type=int, default=RUN_MAX["length"], action=_AtMost, most=RUN_MAX["length"])
@@ -181,8 +186,33 @@ def main(argv=None):
         res = run(argv)
         if "usage" in res:
             sys.stderr.write(res["usage"])
-        show(res, as_json=True)
+        _show_to_pipe(res, as_json=True)
         return res["exit"]
     res = execute(arg_parser().parse_args(argv))
-    show(res)
+    _show_to_pipe(res)
     return res["exit"]
+
+
+def _show_to_pipe(res, as_json=False):
+    """결과를 표준 출력에 찍는다. 받는 쪽이 먼저 닫히면(questions … | head -1 따위) Traceback 대신 표준 오류에 한 줄을
+    적고 나머지를 버린다. 결과는 다 만들었으므로 종료 코드는 그 결과의 것이다(평가 반복 8바퀴의 오류 9, C-49)."""
+    try:
+        show(res, as_json=as_json)
+        sys.stdout.flush()
+    except BrokenPipeError:
+        _to_devnull(sys.stdout)     # 끝날 때 남은 출력을 비우다 다시 나는 BrokenPipeError 를 막는다
+        try:    # 표준 오류도 같은 관을 받던 것이면(2>&1 | head) 이 한 줄도 닫힌 관에 걸린다. 그때는 버린다
+            sys.stderr.write(f"{PROG}: 출력을 받는 쪽이 먼저 닫혀 나머지 출력을 찍지 않았습니다\n")
+            sys.stderr.flush()
+        except (OSError, ValueError):
+            _to_devnull(sys.stderr)
+
+
+def _to_devnull(stream):
+    """stream 의 파일 서술자를 /dev/null 로 돌린다. 버퍼에 남은 것은 끝날 때 거기로 비워진다."""
+    try:
+        null = os.open(os.devnull, os.O_WRONLY)
+        os.dup2(null, stream.fileno())
+        os.close(null)
+    except (OSError, ValueError, AttributeError):
+        pass

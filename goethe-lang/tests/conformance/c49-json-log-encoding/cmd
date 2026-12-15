@@ -1,0 +1,2 @@
+# C-49(평가 반복 8바퀴의 오류 9): c49-log-encoding 의 --json. 코드는 file-encoding(꼴 log), 자리의 role 은 log 다
+monitor mute_doorbell.goethe bad.jsonl --world bell.world --json

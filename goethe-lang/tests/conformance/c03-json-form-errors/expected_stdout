@@ -155,6 +155,7 @@
       },
       "trace": null,
       "params": {
+        "table": "lifecycle",
         "rid": "7",
         "text": "skipped"
       },
@@ -188,6 +189,7 @@
       },
       "trace": null,
       "params": {
+        "table": "lifecycle",
         "text": "note: rows above are complete"
       },
       "repairs": {
@@ -508,6 +510,7 @@
       },
       "trace": null,
       "params": {
+        "table": "lifecycle",
         "rid": "7",
         "text": "skipped"
       },
@@ -541,6 +544,7 @@
       },
       "trace": null,
       "params": {
+        "table": "lifecycle",
         "text": "note: rows above are complete"
       },
       "repairs": {

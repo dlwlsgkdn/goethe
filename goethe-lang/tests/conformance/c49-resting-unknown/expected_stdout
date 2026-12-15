@@ -1,0 +1,1 @@
+오류: pass_turnstile.goethe:12: lifecycle 머리줄의 resting: 에 적은 Bogus 은(는) 어휘에 없는 상태입니다. resting: 에는 Turnstile.state 의 상태(Locked, Unlocked) 가운데 머물 수 있는 것을 씁니다

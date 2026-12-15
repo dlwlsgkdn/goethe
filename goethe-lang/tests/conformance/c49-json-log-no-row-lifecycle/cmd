@@ -1,0 +1,2 @@
+# C-49(평가 반복 8바퀴의 오류 13): lifecycle 표에서 Decrement 의 행을 지운 기능과 그 사건 한 줄의 2판 로그. log-no-row 의 꼴 lifecycle(상태를 적음)이다
+monitor count_up_down.goethe decrement.jsonl --world counter.world --json

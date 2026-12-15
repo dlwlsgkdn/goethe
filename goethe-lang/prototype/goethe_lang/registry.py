@@ -325,7 +325,10 @@ guide("construct-place", "`… 에 쓸 수 없습니다. 쓸 수 있는 자리�
 # ───────────────────────── 구역: syntax (파일을 읽는 단계) ─────────────────────────
 
 zone("syntax")
-entry("world-syntax", "error", "오류", "세계 파일을 해석하지 못했습니다: {text}", "human-file", "syntax")
+entry("world-syntax", "error", "오류", "세계 파일을 해석하지 못했습니다: {text}", "human-file", "syntax",
+      # 콜론이 빠진 인스턴스 줄(평가 반복 8바퀴의 오류 11, C-49). 예전에는 까닭 없이 위의 글뿐이었다
+      forms={"colon": "세계 파일을 해석하지 못했습니다: {text} (인스턴스 줄은 '<엔티티> <이름>:' 뒤에 필드를 적습니다. "
+                      "필드가 없어도 콜론은 적습니다: '{fix}')"})
 entry("effect-syntax", "error", "오류", "효과를 해석하지 못했습니다: {text}", "human-file", "syntax")
 entry("vocabulary-not-found", "error", "오류", "어휘 {name} 을(를) 찾지 못했습니다", "human-file", "syntax")
 # C-42(결정 162): 새 꼴의 기능 옆에 같은 이름의 어휘 파일이 둘 이상이면 말없이 고르지 않는다. 옛 꼴은 지금처럼 첫 파일이다
@@ -338,8 +341,9 @@ entry("no-statement-id", "error", "오류", "문장 번호 없이 시작한 줄:
 entry("duplicate-statement-id", "error", "오류", "문장 번호 {id} 이(가) 여러 문장에 쓰였습니다. 문장 번호는 기능 안에서 "
       "한 번만 씁니다", "form", "syntax")
 entry("assumption-form", "error", "오류", "{id}: 가정의 형식을 해석하지 못했습니다: {text!r}", "form", "syntax")
-entry("lifecycle-line", "error", "오류", "lifecycle 안의 알 수 없는 줄: {text}", "form", "syntax")
-entry("unknown-ending", "error", "오류", "lifecycle #{rid}: 알 수 없는 결과 {text!r}", "form", "syntax")
+# table 은 표의 이름(lifecycle 이나 reactions)이다. reactions 표의 줄에도 lifecycle 이라 적던 것을 고쳤다(평가 반복 8바퀴의 오류 7)
+entry("lifecycle-line", "error", "오류", "{table} 안의 알 수 없는 줄: {text}", "form", "syntax")
+entry("unknown-ending", "error", "오류", "{table} #{rid}: 알 수 없는 결과 {text!r}", "form", "syntax")
 entry("cell-count", "error", "오류", "lifecycle #{rid}: 칸 수가 맞지 않습니다 ({n})", "form", "syntax")
 entry("within-form", "error", "오류", "{id}: within 문장을 해석하지 못했습니다", "form", "syntax")
 # C-31(결정 88): within 의 기한은 단위 다섯(seconds, minutes, hours, days, weeks)의 표준형으로만 쓴다
@@ -380,7 +384,12 @@ entry("example-expect", "error", "오류", "{id}: expect 의 {name} 을(를) 읽
              # 1단계의 사(PR #180 남은 질문 76, 결정 238): 목록(목록 필드, '<목록 필드> of <모음>')의 항목에 붙인 id.
              # 엔티티의 복수형의 개체에 붙인 id 는 인스턴스의 이름이라 받는다(결정 223 의 c1.id)
              "item-id": "{var} 은(는) {binder} 이(가) 도는 목록의 항목({entity})이라 id 가 없습니다. 목록의 항목에는 "
-                        "{entity} 의 필드({fields})를 붙입니다(결정 238)"})
+                        "{entity} 의 필드({fields})를 붙입니다(결정 238)",
+             # 평가 반복의 발견 3: 경로의 .필드 뒤에 다시 붙인 .필드(c1.value.zzz, m1.drawer.total). 경로를 잇는 꼴은 2단계다
+             "ref-path": "{path} 의 값은 {entity} 의 인스턴스 이름이라 .{field} 을(를) 바로 붙이지 못합니다. 어휘에 "
+                         "{entity} 을(를) 받는 정의를 두고 {lookup} of {path} 를 그 인자로 넘겨 읽습니다(결정 223)",
+             "value-path": "{path} 은(는) 인스턴스가 아니라서 .필드를 붙이지 못합니다. .필드는 범위 파일의 인스턴스 "
+                           "이름이나 묶은 변수에 한 번만 붙입니다(결정 223)"})
 entry("policy-unsupported", "error", "오류",
       "policy 결정표는 아직 지원하지 않습니다. 지금은 none 이라고만 적을 수 있습니다.", "policy", "syntax")
 entry("expr-syntax", "error", "오류", "식을 해석하지 못했습니다 ({reason}): {text!r}, 토큰 {pos}", "expr", "syntax",
@@ -401,7 +410,9 @@ entry("expr-syntax", "error", "오류", "식을 해석하지 못했습니다 ({r
              "oneof-values": "is one of 의 값은 모두 이름이거나 모두 정수 리터럴임. 둘을 섞거나 식을 쓰지 않음",
              # 평가 반복 3바퀴(C-43)의 오류 7: whenever 의 조건과 결과는 한 칸이다(부록의 pitem)
              "whenever-and": "whenever 의 조건과 결과는 각각 한 칸임. and 로 이은 조건은 괄호를 한 겹 더 둘러 "
-                             "'whenever ((A) and (B)): C' 나 'whenever A: ((B) and (C))' 로 씀"})
+                             "'whenever ((A) and (B)): C' 나 'whenever A: ((B) and (C))' 로 씀",
+             # 평가 반복 8바퀴의 오류 11(C-49): 기호로 쓴 비교. 예전에는 '해석되지 않은 부분이 남음'뿐이었다
+             "symbol-compare": "비교를 기호 '{sym}' 로 쓰지 않음. {use} 로 씀"})
 entry("construct-place", "error", "오류",
       "{construct} 은(는) {place} 에 쓸 수 없습니다. 쓸 수 있는 자리는 always 문장, within 문장의 조건, "
       "examples 의 expect 입니다", "construct-place", "syntax",
@@ -412,17 +423,27 @@ entry("file-not-found", "error", "오류", "{what} 파일 {path} 을(를) 찾지
       parts={"feature": "기능", "world": "범위", "log": "로그", "impl": "구현"})
 # C-48(평가 반복 7바퀴의 오류 5): 있는 파일을 열거나 읽다가 난 OSError(읽을 권한 따위). 예전에는 Traceback 이었다.
 # 폴더는 예전처럼 file-not-found 다(어휘는 찾을 때 건너뛰어 vocabulary-not-found). 무엇의 파일인지는 자리(role)에 있다
-entry("file-unreadable", "error", "오류", "파일 {path} 을(를) 열어 읽을 수 없습니다(읽을 권한 따위)", "not-found", "usage")
+# 어휘를 찾으려고 기능 옆의 파일 목록을 읽지 못한 폴더도 이 코드다(평가 반복 8바퀴의 오류 9, C-49. 예전에는 Traceback)
+entry("file-unreadable", "error", "오류", "파일 {path} 을(를) 열어 읽을 수 없습니다(읽을 권한 따위)", "not-found", "usage",
+      forms={"folder": "기능 파일이 있는 폴더 {path} 의 파일 목록을 읽을 수 없어 어휘 {name} 을(를) 찾지 못했습니다"
+                       "(읽을 권한 따위)"})
 # C-42(평가 반복 2바퀴의 오류 4): 기능, 어휘, 범위 파일에 UTF-8 로 읽을 수 없는 바이트가 있으면 어느 파일이든 이 한 줄이다.
 # 자리의 줄은 처음 읽지 못한 바이트가 있는 줄이다(syntax.utf8_file)
+# 로그(monitor)의 UTF-8 이 아닌 바이트도 이 코드다(평가 반복 8바퀴의 오류 9, C-49. 예전에는 Traceback). 글은 form 으로 가른다
 entry("file-encoding", "error", "오류", "UTF-8이 아닌 파일입니다: 바이트 {bytes} 을(를) UTF-8 로 읽을 수 없습니다. "
-      "기능, 어휘, 범위 파일은 UTF-8 로 저장합니다", "human-file", "syntax")
+      "기능, 어휘, 범위 파일은 UTF-8 로 저장합니다", "human-file", "syntax",
+      forms={"log": "UTF-8이 아닌 로그입니다: 바이트 {bytes} 을(를) UTF-8 로 읽을 수 없습니다. 로그의 줄은 UTF-8 로 "
+                    "적은 JSON 입니다"})
 entry("timer-form", "error", "오류", "timer 줄을 해석하지 못했습니다: {text}", "form", "syntax")
 # 1단계의 사(PR #180 남은 질문 4, 결정 221): 까닭(reason)을 parts 로 가른다. 꼴이 틀린 define 줄의 글은 예전 그대로다(line)
 entry("define-form", "error", "오류", "{reason}: {text}", "human-file", "syntax",
       parts={"line": "define 줄을 해석하지 못했습니다",
              "result": "define 줄을 해석하지 못했습니다. 결과 타입에 one of 밖의 쉼표가 있습니다. 결과 타입에는 타입 "
-                       "이름(또는 one of …, yes or no)만 적고, 한계는 type 선언에 적습니다(결정 221)"})
+                       "이름(또는 one of …, yes or no)만 적고, 한계는 type 선언에 적습니다(결정 221)",
+             # 평가 반복 8바퀴의 설계 변경 8-4 (가)(결정 246): 결과 타입 뒤에 덧붙은 글. 예전에는 말없이 받았다
+             "trailing": "define 줄을 해석하지 못했습니다. 결과 타입 {type} 뒤에 글 '{rest}' 이(가) 덧붙어 있습니다. "
+                         "결과 타입에는 타입 이름(또는 one of …, yes or no)만 적고, 본문은 다음 줄의 is 뒤에 적습니다"
+                         "(결정 246)"})
 # C-42(평가 반복 2바퀴의 오류 2): 옛 꼴의 타입이 빈 필드 줄도 이 코드다(예전에는 글 필드로 읽어 탐색이 TypeError 로 멈춤).
 # 까닭(reason)을 parts 로 가른다. 이름이 없는 entity 줄의 글은 예전 그대로다
 entry("entity-form", "error", "오류", "{reason}: {text}", "human-file", "syntax",
@@ -862,6 +883,13 @@ entry("requires-unknown-kind", "warning", "주의",
       "쉼표가 빠졌을 수 있습니다", "silent")
 entry("log-unknown-event", "warning", "주의",
       "로그 {no}번째 줄의 수신 사건 {event} 은(는) 이 기능의 observes 에 없어서 아무 일도 일으키지 않습니다", "silent")
+# 받는 사건이지만 표에 그 칸의 행이 없는 걸음. 판정은 그대로 두고(그 걸음은 아무 일도 없던 걸음) 주의로 적는다.
+# 예전에는 말없이 '위반 없음'이었다(평가 반복 8바퀴의 오류 13, C-49). check 는 그 표를 닫힘 검사의 오류로 멈춘다
+entry("log-no-row", "warning", "주의",
+      "로그 {no}번째 줄의 수신 사건 {event} 에 맞는 reactions 표의 행이 없어 아무 일도 일으키지 않았습니다"
+      "(check 의 reactions-missing). 판정에 넣지 않았습니다", "silent",
+      forms={"lifecycle": "로그 {no}번째 줄의 수신 사건 {event} 에 맞는 lifecycle 표의 행이 상태 {state} 에 없어 아무 일도 "
+                          "일으키지 않았습니다(check 의 empty-cell). 판정에 넣지 않았습니다"})
 
 
 # ───────────────────────── 구역: model (식의 평가) ─────────────────────────
@@ -872,7 +900,10 @@ entry("unknown-name", "error", "오류", "알 수 없는 이름: {name}", "names
       forms={"collection": "알 수 없는 이름: {name}. 모음은 엔티티 이름의 소문자 뒤에 s 만 붙여 부릅니다"
                            "(영어의 복수형이 달라도 s 만. Copy 의 모음은 copys)"})
 entry("unknown-define", "error", "오류", "어휘에 없는 정의: {name}", "names", "eval")
-entry("unknown-field", "error", "오류", "알 수 없는 필드: {name}", "names", "eval")
+entry("unknown-field", "error", "오류", "알 수 없는 필드: {name}", "names", "eval",
+      # 평가 반복의 발견 12: 다른 엔티티를 가리키는 필드 뒤에 이은 .필드(machine.drawer.total). 잇는 꼴은 2단계다
+      forms={"path": "알 수 없는 필드: {name}. {path} 의 값은 {entity} 의 인스턴스 이름이라 .{name} 을(를) 바로 붙이지 "
+                     "못합니다. 어휘에 {entity} 을(를) 받는 정의를 두고 {lookup} of {path} 를 그 인자로 넘겨 읽습니다"})
 entry("untracked-count", "error", "오류", "횟수를 추적하지 않는 사건: {event}", "names", "eval")
 entry("bad-node", "error", "오류", "평가할 수 없는 노드: {node}", "expr", "eval")
 # C-42(평가 반복 2바퀴의 오류 2): 옛 꼴의 식은 값의 종류를 미리 보지 않아, 수와 글이나 목록의 항목을 견주면 탐색이
@@ -899,7 +930,13 @@ entry("missing-section", "error", "오류", "절 '{section}' 이(가) 없습니�
 # 옛 자리에 그대로 두었다(새 꼴의 입력으로는 닿지 않음)
 entry("unknown-state", "error", "오류",
       "lifecycle #{rid}: in 칸의 {state} 은(는) 어휘에 없는 상태입니다. in 칸에는 {field} 의 상태({states}) 가운데 하나를 "
-      "씁니다", "references", "syntax")
+      "씁니다", "references", "syntax",
+      # 쉼표 사이나 끝의 빈 항목(평가 반복 8바퀴의 오류 11, C-49). 예전에는 'in 칸의  은(는) 어휘에 없는 상태'였다
+      forms={"empty": "lifecycle #{rid}: in 칸의 쉼표 앞이나 뒤에 상태가 없습니다. in 칸에는 {field} 의 상태({states}) "
+                      "가운데 하나를 쓰거나, 여럿을 쉼표로 이어 씁니다(끝에 쉼표를 두지 않음)",
+             # lifecycle 머리줄의 resting: (결정 246, 평가 반복 8바퀴의 설계 변경 8-4 (가)). 예전에는 말없이 받았다
+             "resting": "lifecycle 머리줄의 resting: 에 적은 {state} 은(는) 어휘에 없는 상태입니다. resting: 에는 {field} 의 "
+                        "상태({states}) 가운데 머물 수 있는 것을 씁니다"})
 entry("unknown-received", "error", "오류", "lifecycle #{rid}: observes 에 없는 수신 사건 {event}", "references")
 entry("unknown-emitted", "error", "오류", "lifecycle #{rid}: observes 에 없는 송신 사건 {event}", "references")
 entry("unknown-basis", "error", "오류", "lifecycle #{rid}: 근거 {ref} 이(가) 이 기능에 없습니다", "references")
@@ -966,7 +1003,7 @@ entry("empty-cell-reached", "error", "오류", "빈칸에 도달: 상태 {state}
 entry("guard", "error", "오류", "조건이 정확히 하나만 성립해야 하는데 {n}개가 성립합니다", "guard")
 # 1단계의 사(평가 반복 2바퀴의 오류 9): "정의"는 어휘의 define 에만 쓴다. 예전 글은 "잘 정의되지 않음"이었다
 entry("negative-reached", "error", "오류", "값이 정해지지 않음: {detail}", "negative")
-entry("timer-exit", "error", "오류", "상태 {state} 에서 벗어나게 해 줄 타이머가 걸려 있지 않습니다 (주문 {order})", "timer")
+entry("timer-exit", "error", "오류", "상태 {state} 에서 벗어나게 해 줄 타이머가 걸려 있지 않습니다 (인스턴스 {order})", "timer")
 entry("within", "error", "오류",
       "{event}({order}) 뒤에 기한의 조건이 성립하지 않는데, 그것을 성립시킬 타이머가 걸려 있지 않습니다 "
       "({order} 의 상태 {state})", "timer")

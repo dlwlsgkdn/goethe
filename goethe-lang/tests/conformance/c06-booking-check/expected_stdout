@@ -1,4 +1,4 @@
-기능 ReserveRoom  (어휘 Booking, 범위 small: 주문 3개, 재고 0종)
+기능 ReserveRoom  (어휘 Booking, 범위 small: 대상의 인스턴스 3개)
 
 [1/4] 닫힘 검사
   통과  상태 5 × 수신 사건 4 = 20칸이 모두 채워져 있습니다

@@ -93,7 +93,7 @@
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>  E4  trace: Cancle(b1)
 </code></pre></div>
 <p class="verdict">검사: 읽지 못합니다(종료 코드 2). <code translate="no">E4: trace 의 Cancle(b1) 을(를) 읽지 못했습니다. 사건 Cancle 은(는) 이 기능의 observes 의 received 에 없습니다</code></p>
-<p>받는 사건이 아닌 이름은 읽지 못합니다. 선반처럼 생애 주기 대상이 아닌 인스턴스에 바로 필드를 붙여도 읽지 못합니다. 이런 <code lang="en" translate="no">expect</code>는 정의를 거쳐 씁니다(E5의 <code lang="en" translate="no">free</code>).</p>
+<p>받는 사건이 아닌 이름은 읽지 못합니다. 선반처럼 생애 주기 대상이 아닌 인스턴스에 바로 필드를 붙여도, 필드 뒤에 다시 필드를 이어도(<code lang="en" translate="no">b1.state.zzz</code>) 읽지 못합니다. 이런 <code lang="en" translate="no">expect</code>는 정의를 거쳐 씁니다(E5의 <code lang="en" translate="no">free</code>).</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>      expect: rice.set_aside equals 0
 </code></pre></div>
 <p class="verdict">검사: 읽지 못합니다(종료 코드 2). <code translate="no">E5: expect 의 rice.set_aside 을(를) 읽지 못했습니다. rice 은(는) 표의 대상 Basket 의 인스턴스가 아니라 Shelf 의 인스턴스라서 .필드를 바로 붙이지 못합니다. shelf of rice 로 찾아 정의의 인자로 넘기거나 for some 으로 고릅니다</code></p>
@@ -112,7 +112,7 @@
 결과: 통과. 'checked up to pantry_small' 증거를 장부에 기록했습니다.
 </code></pre></div>
 <h2 id="s7"><span class="no">7.</span> 정확한 규칙</h2>
-<div class="scroll"><table class="tb"><thead><tr><th scope="col">자리</th><th scope="col">꼴</th><th scope="col">규칙</th></tr></thead><tbody><tr><th scope="row" data-label="자리">예시</th><td data-label="꼴"><code translate="no">E&lt;n&gt;  trace: &lt;사건&gt;(&lt;인스턴스&gt;), …</code></td><td data-label="규칙">사건열은 처음 상태부터 돕니다. 인스턴스는 범위 파일의 이름입니다</td></tr><tr><th scope="row" data-label="자리">기대</th><td data-label="꼴"><code translate="no">expect: &lt;조건&gt;</code></td><td data-label="규칙">사건열 뒤의 상태에서 평가합니다. 생애 주기 대상의 인스턴스에만 <code translate="no">.필드</code>를 바로 붙입니다</td></tr><tr><th scope="row" data-label="자리">절</th><td data-label="꼴"><code lang="en" translate="no">examples</code></td><td data-label="규칙">절째 빼도 됩니다. 사람이 답한 것만 적습니다</td></tr><tr><th scope="row" data-label="자리">질문</th><td data-label="꼴"><code translate="no">python3 $GOETHE questions &lt;기능&gt;</code></td><td data-label="규칙">다른 문장과 예시가 막지 못한 변이를 사건열과 함께 묻습니다</td></tr></tbody></table></div>
+<div class="scroll"><table class="tb"><thead><tr><th scope="col">자리</th><th scope="col">꼴</th><th scope="col">규칙</th></tr></thead><tbody><tr><th scope="row" data-label="자리">예시</th><td data-label="꼴"><code translate="no">E&lt;n&gt;  trace: &lt;사건&gt;(&lt;인스턴스&gt;), …</code></td><td data-label="규칙">사건열은 처음 상태부터 돕니다. 인스턴스는 범위 파일의 이름입니다</td></tr><tr><th scope="row" data-label="자리">기대</th><td data-label="꼴"><code translate="no">expect: &lt;조건&gt;</code></td><td data-label="규칙">사건열 뒤의 상태에서 평가합니다. 생애 주기 대상의 인스턴스에만 <code translate="no">.필드</code>를 바로 붙입니다. 사건의 횟수는 3에서 멈추지 않고 실제 횟수로 셉니다</td></tr><tr><th scope="row" data-label="자리">절</th><td data-label="꼴"><code lang="en" translate="no">examples</code></td><td data-label="규칙">절째 빼도 됩니다. 사람이 답한 것만 적습니다</td></tr><tr><th scope="row" data-label="자리">질문</th><td data-label="꼴"><code translate="no">python3 $GOETHE questions &lt;기능&gt;</code></td><td data-label="규칙">다른 문장과 예시가 막지 못한 변이를 사건열과 함께 묻습니다</td></tr></tbody></table></div>
 <h2 id="s8"><span class="no">8.</span> 이 장의 요약</h2>
 <ul>
 <li>승인은 질문에 답하는 일입니다. 검사기가 진술을 한 군데씩 바꾼 변이를 만들고, 결과가 갈리는 사건열로 어느 쪽이 의도인지 묻습니다.</li>
@@ -127,7 +127,7 @@
 </ul>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="10-boundaries.html"><span class="dir">앞 쪽</span> 10장. 위임과 관할 밖과 policy</a><a class="next" rel="next" href="12-evidence.html"><span class="dir">다음 쪽</span> 12장. 증거와 장부</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/11-examples.md</code> 1–161행 (파일의 sha256 <code lang="en" translate="no">7735436320e1</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/11-examples.md</code> 1–161행 (파일의 sha256 <code lang="en" translate="no">a1321131805c</code>)</p>
 </footer>
 </article>
 </main>
