@@ -49,7 +49,7 @@ WATCH = 0.05             # 초. 답을 기다리며 어댑터가 끝났는지 �
 SURROGATE = re.compile(r"\\u[dD][89a-fA-F]")   # JSON 글의 서로게이트 탈출(짝이 없으면 UTF-8 로 적을 수 없음)
 LIVE = set()             # 아직 치우지 않은 통로들. 검사기가 정리 없이 끝날 때 그 어댑터들을 끝낸다(end_live)
 GUARD = {"exit": False, "signals": False}
-SPAWN = {"busy": 0, "held": []}     # 어댑터를 띄우는 중인가, 그동안 받아 미룬 신호
+SPAWN = {"busy": set(), "held": []}     # 띄우는 중인 통로의 표(비어 있지 않으면 신호를 미룸), 그동안 받아 미룬 신호
 
 
 def end_live():
@@ -72,6 +72,15 @@ def on_signal(signum, frame):
     signal.signal(signum, signal.SIG_DFL)
     os.kill(os.getpid(), signum)
     os._exit(128 + signum)      # 그 신호로 끝나지 않았으면(받지 않는 곳) 그 신호의 종료 코드로 끝낸다
+
+
+def take_held():
+    """띄우는 동안 미룬 신호를 거둔다. 아직 띄우는 통로가 있으면 거두지 않는다(마지막으로 마치는 통로가 거둔다)."""
+    held = []
+    if not SPAWN["busy"]:
+        while SPAWN["held"]:
+            held.append(SPAWN["held"].pop(0))
+    return held
 
 
 def hold_int(signum, frame):
@@ -251,10 +260,11 @@ class Channel:
         self.lock = threading.Lock()
         self.reading = self.writing = self.shut = self.cleared = False
         self.buf = bytearray()      # 표준 출력에서 읽고 아직 줄로 내주지 않은 것
+        self.left = None            # 어댑터가 끝난 것을 본 뒤 마저 읽을 바이트 수(POSIX). 그 전에는 None
         guard()
-        SPAWN["busy"] += 1      # 띄우는 동안 온 SIGTERM, SIGHUP, Ctrl-C 는 LIVE 에 넣은 뒤에 처리한다
-        held_int = None
+        tok, held_int = object(), None      # tok: 띄우는 중인 표에 이 통로를 적는 표지(스레드마다 따로)
         try:
+            SPAWN["busy"].add(tok)      # 띄우는 동안 온 SIGTERM, SIGHUP, Ctrl-C 는 LIVE 에 넣은 뒤에 처리한다
             held_int = hold_ctrl_c()
             self.work = tempfile.mkdtemp(prefix="goethe-adapter-")
             try:
@@ -265,21 +275,26 @@ class Channel:
                 raise
             LIVE.add(self)
         finally:
-            SPAWN["busy"] -= 1
-            if held_int is not None:
-                signal.signal(signal.SIGINT, held_int)
-            if not SPAWN["busy"] and SPAWN["held"]:
-                held = list(SPAWN["held"])
-                del SPAWN["held"][:]
+            try:
+                if held_int is not None:
+                    signal.signal(signal.SIGINT, held_int)      # 이 뒤의 Ctrl-C 는 곧바로 KeyboardInterrupt 다
+                SPAWN["busy"].discard(tok)      # 표에서 뺀 뒤에 거둔다. 그래야 미룬 신호를 잃거나 남기지 않는다
+                held = take_held()
                 stop = [x for x in held if x != signal.SIGINT]
                 if stop:        # 주 스레드의 on_signal 이 이 어댑터까지 끝내고 같은 신호로 끝난다
                     os.kill(os.getpid(), stop[0])
-                elif held_int is not None:      # 이 통로는 부른 쪽에 가지 않는다. 치우고 Ctrl-C 를 알린다
-                    if self in LIVE:
-                        self.close()
+                elif held and held_int is not None:     # 띄우는 동안 받은 Ctrl-C
                     raise KeyboardInterrupt
-                else:       # 다른 스레드가 띄우던 동안 주 스레드가 받은 Ctrl-C
+                elif held:      # 다른 스레드가 띄우던 동안 주 스레드가 받은 Ctrl-C
                     os.kill(os.getpid(), signal.SIGINT)
+            except KeyboardInterrupt:       # 이 통로는 부른 쪽에 가지 않는다. 치우고 Ctrl-C 를 알린다
+                SPAWN["busy"].discard(tok)
+                if self in LIVE:
+                    self.close()
+                stop = [x for x in take_held() if x != signal.SIGINT]
+                if stop:
+                    os.kill(os.getpid(), stop[0])
+                raise
 
     def send(self, *msgs):
         """요청들을 한꺼번에 쓴다. 프로세스가 이미 끝났으면 받을 때 답이 없는 것으로 드러난다. close 가 통로를 치웠으면
@@ -299,9 +314,10 @@ class Channel:
 
     def line(self):
         """답의 줄 하나(바이트). 표준 출력이 닫혔거나, 어댑터가 끝나고 남은 답이 없거나, close 가 통로를 치웠으면 None.
-        어댑터는 검사기가 띄운 프로세스다(POSIX). 그 프로세스가 끝났으면 그때 표준 출력에 남은 것만 마저 읽고, 그 자식이나
-        그룹을 떠난 자손이 표준 출력을 쥐고 있어도 기다리지 않는다. 그래서 대조하다 끝난 어댑터는 시간 제한까지 기다리지
-        않고 끝난 것으로 드러난다. 그 자식이나 자손이 그 전에 표준 출력에 쓴 줄은 답으로 읽힌다(표준 출력은 답만 쓰는 곳)."""
+        어댑터는 검사기가 띄운 프로세스다(POSIX). 그 프로세스가 끝난 것을 보면 그때 표준 출력에 와 있던 것만 마저 읽고(그 뒤로
+        이 통로에서 읽는 것도 그만큼까지), 그 자식이나 그룹을 떠난 자손이 표준 출력을 쥐고 있어도 기다리지 않는다. 그래서
+        대조하다 끝난 어댑터는 시간 제한까지 기다리지 않고 끝난 것으로 드러난다. 그 자식이나 자손이 그 전에 표준 출력에 쓴
+        줄은 답으로 읽히고(표준 출력은 답만 쓰는 곳), 그 뒤에 쓴 줄은 읽지 않는다."""
         with self.lock:
             if self.shut:
                 return None
@@ -316,29 +332,29 @@ class Channel:
             self.reading = False
 
     def _line(self):
-        fd, left = self.p.stdout.fileno(), None     # left: 어댑터가 끝난 것을 본 뒤 마저 읽을 바이트 수
+        fd = self.p.stdout.fileno()
         while True:
             k = self.buf.find(b"\n")
             if k >= 0:
                 raw = bytes(self.buf[:k + 1])
                 del self.buf[:k + 1]
                 return raw
-            if self.shut or left == 0:
+            if self.shut or self.left == 0:
                 break
-            if left is None and self.p.poll() is not None:  # 끝났다. 그때 파이프에 있던 것만 마저 읽는다
-                left = pending(fd)
-                if left is None:        # 남은 양을 모르는 곳: 한 번만 읽는다
-                    left = 0
+            if self.left is None and self.p.poll() is not None:     # 끝났다. 그때 파이프에 있던 것만 마저 읽는다
+                self.left = pending(fd)
+                if self.left is None:       # 남은 양을 모르는 곳: 한 번만 읽는다. 이 읽기(select 가 파이프를 읽는 곳,
+                    self.left = 0           # 곧 FIONREAD 가 있는 POSIX)에는 오지 않는다
                     if select.select([fd], [], [], 0)[0]:
                         self.buf += os.read(fd, 65536)
                 continue
-            if left is None:
+            if self.left is None:
                 if not select.select([fd], [], [], WATCH)[0]:
                     continue
                 chunk = os.read(fd, 65536)
             else:
-                chunk = os.read(fd, min(left, 65536))
-                left -= len(chunk)
+                chunk = os.read(fd, min(self.left, 65536))
+                self.left -= len(chunk)
             if not chunk:
                 break
             self.buf += chunk

@@ -408,6 +408,66 @@ class Client(Base):
                 self.assertTrue(gone(mark), out + err)
                 self.assertEqual([f for f in os.listdir(tmp) if f.startswith("goethe-adapter-")], [], out + err)
 
+    @unittest.skipUnless(hasattr(os, "killpg") and os.path.isdir("/proc"), "프로세스 그룹과 /proc 이 있는 곳에서만")
+    def test_a_ctrl_c_as_spawning_ends_leaves_no_adapter(self):
+        """띄우기를 마치며 Ctrl-C 를 기본 처리로 돌려놓은 바로 뒤에 온 Ctrl-C(KeyboardInterrupt)도 그 통로를 치운다(LIVE 에
+        넣은 통로가 부른 쪽에 가지 않음). 띄우는 중인 표와 미룬 신호도 남지 않는다. 고치기 전에는 그 통로가 LIVE 에
+        남았다. 돌려놓는 signal.signal 이 KeyboardInterrupt 를 내게 해 그때를 만든다."""
+        if signal.getsignal(signal.SIGINT) is not signal.default_int_handler:
+            self.skipTest("Ctrl-C 가 기본 처리가 아닙니다")
+        mark = self.mark("3")
+        stuck = program(os.path.join(self.dir, "spawned"), f"#!/bin/sh\nexec sleep {mark} 2>/dev/null\n")
+        before = set(adapter.LIVE)
+        self.addCleanup(lambda: [ch.close() for ch in set(adapter.LIVE) - before])
+        made, real_mkdtemp, real_signal = [], adapter.tempfile.mkdtemp, adapter.signal.signal
+
+        def mkdtemp(*a, **k):
+            made.append(real_mkdtemp(*a, **k))
+            return made[-1]
+
+        def late(sig, handler):
+            old = real_signal(sig, handler)
+            if sig == signal.SIGINT and handler is signal.default_int_handler:
+                raise KeyboardInterrupt
+            return old
+        adapter.tempfile.mkdtemp, adapter.signal.signal = mkdtemp, late
+        try:
+            with self.assertRaises(KeyboardInterrupt):
+                adapter.Channel(stuck)
+        finally:
+            adapter.tempfile.mkdtemp, adapter.signal.signal = real_mkdtemp, real_signal
+        self.assertEqual(set(adapter.LIVE), before)
+        self.assertEqual((adapter.SPAWN["busy"], adapter.SPAWN["held"]), (set(), []))
+        self.assertIs(signal.getsignal(signal.SIGINT), signal.default_int_handler)
+        self.assertTrue(gone(mark))
+        self.assertEqual(len(made), 1)
+        self.assertFalse(os.path.exists(made[0]))
+
+    def test_a_second_signal_while_clearing_still_removes_the_folder(self):
+        """end_live 는 작업 폴더를 지운 뒤에 그 통로를 LIVE 에서 뺀다. 지우기 전에 또 신호가 와 그 처리(end_live)가 검사기를
+        끝내도 그 처리가 폴더를 지운다. 고치기 전에는 먼저 LIVE 에서 빼 그 폴더가 남았다."""
+        class Ended:
+            def kill(self):
+                pass
+        ch = Ended()
+        ch.work = tempfile.mkdtemp(prefix="goethe-c18-live-")
+        self.addCleanup(shutil.rmtree, ch.work, True)
+        calls, real_rmtree, real_live = [], adapter.shutil.rmtree, adapter.LIVE
+
+        def second_signal(path, *a, **k):
+            calls.append(path)
+            if len(calls) == 1:     # 첫 처리가 지우기 전에 온 둘째 신호. 그 처리가 검사기를 끝낸다
+                adapter.end_live()
+                raise SystemExit(143)
+            return real_rmtree(path, *a, **k)
+        adapter.shutil.rmtree, adapter.LIVE = second_signal, {ch}
+        try:
+            with self.assertRaises(SystemExit):
+                adapter.end_live()
+        finally:
+            adapter.shutil.rmtree, adapter.LIVE = real_rmtree, real_live
+        self.assertFalse(os.path.exists(ch.work))
+
     def test_the_adapter_sees_its_input_close(self):
         """대조를 마치면 표준 입력을 닫고 기다린다. 그래서 어댑터는 끝날 때의 일을 할 수 있다(eof-mark 가 표시를 남김).
         표준 입력이 닫혀도 끝나지 않는 어댑터(linger)는 잠깐(adapter.GRACE) 기다린 뒤 끝낸다."""
@@ -617,6 +677,35 @@ class Lines(unittest.TestCase):
         self.assertEqual(ch.line(), reply)
         self.assertIsNone(ch.line())
 
+    @unittest.skipUnless(hasattr(os, "killpg"), "POSIX 에서만")
+    def test_lines_written_after_the_end_is_seen_are_not_read(self):
+        """어댑터가 끝난 것을 본 뒤로는 그때 표준 출력에 와 있던 것까지만 읽는다. 그 뒤에 어댑터의 자식이 쓴 줄은 이 통로에서
+        다시 읽어도 읽지 않는다. 고치기 전에는 읽을 때마다 그때 와 있는 것을 다시 세어 그 줄을 어댑터의 답으로 읽었다."""
+        d = tempfile.mkdtemp(prefix="goethe-c18-late-")
+        self.addCleanup(shutil.rmtree, d, True)
+        go, done = os.path.join(d, "go"), os.path.join(d, "done")
+        prog = program(os.path.join(d, "late_child"),
+                       f"#!{sys.executable}\nimport os, sys, time\n"
+                       "sys.stdout.buffer.write(b'a\\n')\nsys.stdout.buffer.flush()\n"
+                       "if os.fork() == 0:\n"
+                       "    until = time.monotonic() + 30\n"
+                       f"    while not os.path.exists({go!r}) and time.monotonic() < until:\n"
+                       "        time.sleep(0.01)\n"
+                       "    os.write(1, b'late\\n')\n"
+                       f"    open({done!r}, 'w').close()\n"
+                       "    os._exit(0)\n")
+        ch = adapter.Channel(prog)
+        self.addCleanup(ch.close)
+        watch(self, ch)
+        ch.p.wait(timeout=30)
+        self.assertEqual(ch.line(), b"a\n")
+        open(go, "w").close()
+        until = time.monotonic() + 30
+        while not os.path.exists(done) and time.monotonic() < until:
+            time.sleep(0.01)
+        self.assertGreater(adapter.pending(ch.p.stdout.fileno()), 0)     # 늦은 줄은 파이프에 와 있다
+        self.assertIsNone(ch.line())
+
     def test_no_grace_at_the_time_limit(self):
         """시간 제한에 걸린 어댑터는 일꾼이 걸음을 마치기도, 표준 입력을 닫고 끝나기도 기다리지 않고 곧 끝낸다."""
         host = self.host("hang", seconds=1)
@@ -743,22 +832,21 @@ class Kit(unittest.TestCase):
         self.assertEqual((p.returncode, re.findall(r"^\[\d/6\] (통과|실패|건너뜀)", text, re.M)), (0, ["통과"] * 6), text)
 
     @unittest.skipUnless(hasattr(os, "killpg") and os.path.isdir("/proc"), "프로세스 그룹과 /proc 이 있는 곳에서만")
-    def test_a_child_writing_after_the_adapter_ends_does_not_hold_the_kit(self):
-        """끝내기(6번)는 어댑터가 끝난 뒤 표준 출력에 남은 줄을 셋까지만 읽는다. 어댑터가 끝난 뒤 그 자식이 줄을 계속 써도
-        키트가 멈추지 않는다. 고치기 전에는 그 줄을 끝없이 읽었다. 자식은 어댑터가 끝나 거둬지면 쓰기 시작하고, 키트가
-        어댑터를 치울 때 함께 끝난다(같은 그룹)."""
+    def test_a_child_still_writing_when_the_adapter_ends_does_not_hold_the_kit(self):
+        """끝내기(6번)는 어댑터가 끝난 것을 본 때 표준 출력에 와 있던 줄만 읽고 셋까지 적는다. 어댑터가 끝날 때 그 자식이
+        줄을 쉬지 않고 쓰고 있어도(파이프가 가득 참) 키트가 멈추지 않는다. 고치기 전에는 그 줄을 끝없이 읽었다. 자식은
+        키트가 어댑터를 치울 때 함께 끝난다(같은 그룹). 껍데기(sh)가 어댑터를 자식으로 돌리고, 어댑터가 끝나면 yes 를
+        띄우고 잠깐 기다렸다 끝난다."""
         work = tempfile.mkdtemp(prefix="goethe-c18-")
         self.addCleanup(shutil.rmtree, work, True)
-        path = program(os.path.join(work, "chatty_child"),
-                       "#!/bin/sh\n( while kill -0 $$ 2>/dev/null; do sleep 0.001; done\n"
-                       "  while :; do echo noise || exit; done ) &\n"
-                       f"exec {ADAPTER!r}\n")
+        word = f"noise{os.getpid()}"
+        path = program(os.path.join(work, "chatty_child"), f"#!/bin/sh\n{ADAPTER!r}\nyes {word} &\nsleep 0.3\n")
 
         def chatty():
             for pid in os.listdir("/proc"):
                 try:
                     with open(f"/proc/{pid}/cmdline", "rb") as fh:
-                        if fh.read().split(b"\0")[:2] == [b"/bin/sh", path.encode()]:
+                        if fh.read().split(b"\0")[:2] == [b"yes", word.encode()]:
                             yield int(pid)
                 except (OSError, ValueError):
                     pass
@@ -777,9 +865,10 @@ class Kit(unittest.TestCase):
                            env=dict(os.environ, C18_BUG="", PYTHONUTF8="1", PYTHONDONTWRITEBYTECODE="1"))
         text = p.stdout.decode("utf-8")
         marks = re.findall(r"^\[\d/6\] (통과|실패|건너뜀)", text, re.M)
-        self.assertEqual(marks[:5], ["통과"] * 5, text)
-        self.assertEqual(len(marks), 6, text)
-        self.assertIn(p.returncode, (0, 1), text)
+        self.assertEqual((p.returncode, marks), (1, ["통과"] * 5 + ["실패"]), text)
+        last = re.search(r"^\[6/6\] .*$", text, re.M).group(0)
+        self.assertIn("답이 아닌 줄", last)
+        self.assertEqual(last.count(f'"{word}"'), 3, last)
         until = time.monotonic() + 5
         while list(chatty()) and time.monotonic() < until:
             time.sleep(0.05)
