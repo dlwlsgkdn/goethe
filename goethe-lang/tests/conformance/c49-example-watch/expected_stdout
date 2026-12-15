@@ -1,0 +1,35 @@
+기능 RunStopwatch  (어휘 Watch, 범위 small: 대상의 인스턴스 1개)
+
+[1/4] 닫힘 검사
+  통과  상태 2 × 수신 사건 4 = 8칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 11개, 전이 44개를 모두 확인했습니다
+  통과  불변식 1개, 기한 0개의 조건, impossible 주장, 타이머 탈출, 담는 자리의 한계와 근거가 모든 상태에서 성립합니다
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Start(w1)
+       ⇒ w1: Stopped → Running, emits nothing  (lifecycle #1)
+  #10 Start(w1) → Tick(w1) → Tick(w1) → Tick(w1) → Tick(w1) → Tick(w1) → Start(w1)
+       ⇒ w1: Stopped → Stopped, emits Full(w1)  (lifecycle #10)
+  #2  Start(w1) → Tick(w1)
+       ⇒ w1: Running → Running, elapsed 0 → 1, emits nothing  (lifecycle #2)
+  #3  Start(w1) → Tick(w1) → Tick(w1) → Tick(w1) → Tick(w1) → Tick(w1)
+       ⇒ w1: Running → Stopped, elapsed 4 → 5, emits Full(w1)  (lifecycle #3)
+  #4  Start(w1) → Stop(w1)
+       ⇒ w1: Running → Stopped, emits Halted(w1, elapsed: 0)  (lifecycle #4)
+  #5  Reset(w1)
+       ⇒ w1: Stopped → Stopped, elapsed 0 → 0, emits Cleared(w1)  (lifecycle #5)
+  #6  Start(w1) → Start(w1)
+       ⇒ 무시  (lifecycle #6)
+  #7  Stop(w1)
+       ⇒ 무시  (lifecycle #7)
+  #8  Tick(w1)
+       ⇒ 무시  (lifecycle #8)
+  #9  Start(w1) → Reset(w1)
+       ⇒ 무시  (lifecycle #9)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  통과  E1  Start(w1) → Tick(w1) → Tick(w1) → Stop(w1) → Tick(w1)  ⇒  (w1.elapsed equals 2) and (w1.state equals Stopped)
+
+결과: 통과. 'checked up to small' 증거를 장부에 기록했습니다.

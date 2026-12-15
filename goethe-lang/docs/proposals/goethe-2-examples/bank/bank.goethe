@@ -1,0 +1,16 @@
+vocabulary Bank                               owner: human  grammar: 2
+
+-- 지갑의 두 주머니를 1단계 꼴로 적었다(평가 반복 8바퀴의 반영 C-49, 예제 41). 입출금 주머니에서 저축 주머니로
+-- 100원이나 200원씩 옮기고 되찾는다. 모자라면 옮기지 않고 알리며, 두 주머니의 합은 늘 그대로다.
+type Won  is integer KRW, between 0 and 300 inclusive, step 100
+type Move is integer KRW, one of 100, 200
+
+entity Wallet
+  checking : Won (changes)
+  savings  : Won (changes)
+  total    : Won
+
+event Save(wallet, amount: Move)
+event Withdraw(wallet, amount: Move)
+event Moved(wallet, checking: Won, savings: Won)
+event Short(wallet)

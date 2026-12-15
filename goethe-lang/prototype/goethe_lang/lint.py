@@ -62,8 +62,9 @@ def warnings(vocab, feat, world):
         return d
 
     events = set(feat.received) | set(feat.emitted)
-    # 불변식과 기한은 탐색만 평가하고, 예시의 기대와 행의 조건은 예시를 돌릴 때도 평가한다(bounded_events)
-    exact_explored, exact_everywhere = bounded_events(feat), bounded_events(feat, examples=True)
+    # 불변식, 기한, 행의 조건은 탐색이 멈춘 횟수로 평가한다(bounded_events). 예시는 횟수를 상한 없이 세므로(결정 247)
+    # 예시의 expect 에는 포화의 주의가 없다. 예시를 돌릴 때 평가하는 행의 조건도 실제 횟수를 읽는다
+    exact = bounded_events(feat)
     # 예시의 trace 에 받지 않는 사건을 적으면 읽을 때의 오류다(example-trace, 1단계의 사. 예전에는 여기의 주의)
 
     # 식 안의 횟수: 없는 사건과 포화(Model.CAP)
@@ -75,14 +76,15 @@ def warnings(vocab, feat, world):
               for e in feat.examples]
     exprs += [(r["guard"], f"lifecycle #{r['id']}", at(section="lifecycle", row=r["id"], line=r.get("line")))
               for r in feat.rows if r["guard"] is not None]
-    explored = {id(i["expr"]) for i in feat.invariants} | {id(w["expr"]) for w in feat.within}
+    uncapped = {id(x["expect"]) for x in feat.examples}
     for e, who, where in exprs:
-        exact = exact_explored if id(e) in explored else exact_everywhere
         seen = set()
         for n in walk(e):
             if n[0] == "count" and n[1] not in events and n[1] not in seen:
                 seen.add(n[1])
                 out.append(diag("count-unknown-event", where, where=who, event=n[1]))
+            if id(e) in uncapped:
+                continue
             if n[0] == "cmp" and over_cap(n):
                 op, num = n[1], (n[3] if n[3][0] == "num" else n[2])[1]
                 out.append(diag("count-over-cap", where, where=who, cap=Model.CAP, op=op, n=num))
@@ -99,6 +101,33 @@ def warnings(vocab, feat, world):
                     elif count_terms(c, exact):
                         out.append(diag("count-over-cap", where, where=who, cap=Model.CAP, op=text,
                                         events=", ".join(count_terms(c, exact)), form="terms"))
+
+    # does 와 emits 칸의 식이 읽는 횟수도 탐색이 센다(model.table_exprs, C-49). 없는 사건의 횟수는 늘 0 이므로 행의 조건과
+    # 같은 주의를 낸다. 예전에는 그 자리의 횟수가 untracked-count 로 멈췄다(독립 검토가 찾음)
+    for r in feat.rows:
+        told = {n[1] for n in walk(r["guard"]) if n[0] == "count"} if r["guard"] is not None else set()
+        where = at(section="lifecycle", row=r["id"], line=r.get("line"))
+        cells = [u["amount"] for u in r.get("does", [])] + [u["foreach"][1] for u in r.get("does", []) if u["foreach"]]
+        cells += [a["expr"] for s in r.get("sends", []) for a in s["args"]]
+        cells += [s["foreach"][1] for s in r.get("sends", []) if s["foreach"]]
+        for e in cells:
+            for n in walk(e):
+                if n[0] == "count" and n[1] not in events and n[1] not in told:
+                    told.add(n[1])
+                    out.append(diag("count-unknown-event", where, where=f"lifecycle #{r['id']}", event=n[1]))
+    # 내보내는 사건의 어휘 effect: 도 걸음에서 평가한다. 그 양이 읽는 횟수도 같다
+    for nm in dict.fromkeys(feat.emitted):
+        eff = vocab.events.get(nm, {}).get("effect")
+        if not eff:
+            continue
+        told = set()
+        where = {"file": rel(vocab.path) if vocab.path else None, "role": "vocabulary",
+                 "line": getattr(eff["text"], "no", None)}
+        for e in (eff["target"], eff["amount"]):
+            for n in walk(e):
+                if n[0] == "count" and n[1] not in events and n[1] not in told:
+                    told.add(n[1])
+                    out.append(diag("count-unknown-event", where, where=f"{nm} 의 effect", event=n[1]))
 
     # 받는 사건과 쉬는 상태의 목록의 겹침(1단계의 사, 3-1)
     from .registry import part
@@ -134,17 +163,14 @@ def warnings(vocab, feat, world):
     return out
 
 
-def bounded_events(feat, examples=False):
+def bounded_events(feat):
     """가정과 타이머의 'at most N in total' 이 N < Model.CAP 으로 묶는 받는 사건들. 탐색은 가정을 깨는 사건을 넣지 않으므로
     (explore 의 allowed) 이 사건의 횟수는 상한에 닿지 않고, 멈춘 수가 실제 횟수와 같다. 표가 내보내기도 하는 사건은 뺀다(C-48).
-
-    examples 이면 예시를 돌릴 때도 그런 사건만 남긴다. 예시의 trace 는 가정을 깨는 사건을 넣을 수 있고, 깨졌을 때 drop 이
-    없으면 그 사건도 표대로 처리해 세므로(model 의 _step) 상한에 닿을 수 있다. 깨면 사건을 버리는(drop) 가정과 타이머의
-    사건만 예시에서도 멈추지 않는다(C-48 의 독립 검토)."""
+    예시의 trace 는 가정을 깨는 사건을 넣을 수 있지만, 예시는 횟수를 상한 없이 세므로(결정 247) 따로 보지 않는다."""
     emitted = set(feat.emitted)
     out = set()
     for c in [a["constraint"] for a in feat.assumptions if a["constraint"]] + list(feat.timers):
-        if c["max"] < Model.CAP and (c["drop"] or not examples):
+        if c["max"] < Model.CAP:
             out.update(e for e in c["events"] if e not in emitted)
     return out
 

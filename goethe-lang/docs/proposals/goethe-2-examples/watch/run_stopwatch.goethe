@@ -1,0 +1,44 @@
+feature RunStopwatch                          uses Watch  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Start, Stop, Reset, Tick
+  emitted  : Halted, Full, Cleared
+  state    : Stopwatch.state, Stopwatch.elapsed
+
+lifecycle Stopwatch.state                     resting: Stopped, Running
+  | #  | in      | on    | when                                | next    | does                                         | emits                              |
+  | 1  | Stopped | Start | stopwatch.elapsed less than 5       | Running | nothing                                      | nothing                            |
+  | 10 | Stopped | Start | not (stopwatch.elapsed less than 5) | Stopped | nothing                                      | Full()                             |
+  | 2  | Running | Tick  | stopwatch.elapsed less than 4       | Running | stopwatch.elapsed increases by 1 since guard | nothing                            |
+  | 3  | Running | Tick  | not (stopwatch.elapsed less than 4) | Stopped | stopwatch.elapsed becomes 5                  | Full()                             |
+  | 4  | Running | Stop  | any                                 | Stopped | nothing                                      | Halted(elapsed: stopwatch.elapsed) |
+  | 5  | Stopped | Reset | any                                 | Stopped | stopwatch.elapsed becomes 0                  | Cleared()                          |
+  | 6  | Running | Start | ignored |
+  | 7  | Stopped | Stop  | ignored |
+  | 8  | Stopped | Tick  | ignored |
+  | 9  | Running | Reset | ignored |
+  requires checked
+
+always
+  I1  for every stopwatch in stopwatchs in Running: stopwatch.elapsed less than 5
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Start(w1), Tick(w1), Tick(w1), Stop(w1), Tick(w1)
+      expect: (w1.elapsed equals 2) and (w1.state equals Stopped)

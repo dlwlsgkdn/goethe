@@ -1,0 +1,2 @@
+# C-49(평가 반복 8바퀴의 오류 9): UTF-8 이 아닌 바이트로 시작하는 로그. file-encoding 한 줄(종료 코드 2)이다. 고치기 전에는 Traceback(UnicodeDecodeError)이었다
+monitor mute_doorbell.goethe bad.jsonl --world bell.world

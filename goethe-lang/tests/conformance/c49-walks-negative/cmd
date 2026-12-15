@@ -1,0 +1,2 @@
+# C-49(평가 반복 8바퀴의 오류 10, 결정 249): test 의 --walks 가 음수다. 인자 오류(종료 코드 2)이고 장부를 쓰지 않는다. 고치기 전에는 '통과, 증거 기록'을 찍고 감사가 그 기록을 무효로 쳤다
+test place_order.goethe --impl order_service.py --walks -5 --length 10

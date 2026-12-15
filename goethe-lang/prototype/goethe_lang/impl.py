@@ -701,5 +701,10 @@ def print_test(res):
     print(f"  무작위 실행: {res['walks']}회 × 최대 {res['length']}걸음 = {res['random']}건")
     for e in res.get("scope_edges", []):
         print(f"  범위의 끝  : {e['field']} 이(가) bound {e['n']} 을(를) 넘은 걸음에서 무작위 실행 {e['count']}회를 끊었습니다")
-    print(f"  위임 D1(예약 사건의 순서)은 순서를 무시하고 비교했습니다")
-    print(f"\n결과: 통과. 'tested {res['cases']} cases' 증거를 구현 해시 {res['evidence']['impl_hash']} 에 묶어 기록했습니다.")
+    # 한 걸음에 내보낸 사건은 어느 기능이든 차례 없이 견준다(compare). 옛 글은 주문 접수의 위임 D1 을 늘 찍었다(C-49)
+    print("  사건의 차례: 한 걸음에 내보낸 사건은 차례를 보지 않고 견주었습니다")
+    tail = "기록했습니다."
+    if res["walks"] < 1 or res["length"] < 1:   # 걷지 않은 test 는 감사가 tested 로 치지 않는다(evidence 의 no-walks, C-49)
+        tail = (f"기록했지만, 무작위 실행을 하지 않아(--walks {res['walks']} --length {res['length']}) "
+                f"감사는 이 증거를 tested 로 치지 않습니다.")
+    print(f"\n결과: 통과. 'tested {res['cases']} cases' 증거를 구현 해시 {res['evidence']['impl_hash']} 에 묶어 {tail}")

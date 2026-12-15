@@ -79,7 +79,7 @@ def ending(row, out, where, table):
         row["kind"] = "handled"
         row["handler"] = out[len("handled by"):].strip()
     else:
-        raise GoetheError("unknown-ending", where, rid=row["id"], text=out)
+        raise GoetheError("unknown-ending", where, table=table, rid=row["id"], text=out)
 
 
 def split_items(text):
@@ -256,6 +256,15 @@ def check_rows(vocab, feat):
     ent = vocab.entities.get(subj)
     feat.reads = {}
     seen_ids = set()
+    # lifecycle 머리줄의 resting: 에 적은 모르는 상태는 읽을 때의 오류다(결정 246, 평가 반복 8바퀴의 설계 변경 8-4 (가)).
+    # 예전에는 말없이 받았다. reactions 표의 쉬는 상태는 REST 하나다. 쉼표 사이나 끝의 빈 항목과 빈 목록은 적은 상태가
+    # 아니어서 예전처럼 둔다(가장 좁은 꼴. C-49 의 PR 의 남은 질문)
+    if table != "reactions":
+        head = dict(fat, section="lifecycle", line=feat.section_lines.get("lifecycle"))
+        for s in feat.resting:
+            if s and s not in vocab.states:
+                errors.append(GoetheError("unknown-state", head, state=s, field=f"{subj}.{vocab.state_field}",
+                                          states=", ".join(vocab.states), form="resting"))
     for r in feat.rows:
         where = dict(fat, section=table, row=r["id"], line=r.get("line"))
         # 겹친 행 번호는 읽을 때의 오류다(1단계의 사, PR #180 남은 질문 35, 결정 225. 예전에는 lint 의 주의). 행 번호는 진단과
@@ -268,8 +277,11 @@ def check_rows(vocab, feat):
         if table != "reactions":
             for s in r["in"]:
                 if s not in vocab.states:
+                    # 쉼표 사이나 끝의 빈 항목(C-49, 평가 반복 8바퀴의 오류 11). 쉼표가 없는 빈칸은 예전의 글 그대로다
+                    more = {"form": "empty"} if not s and len(r["in"]) > 1 else {}
                     errors.append(GoetheError("unknown-state", where, rid=r["id"], state=s,
-                                              field=f"{subj}.{vocab.state_field}", states=", ".join(vocab.states)))
+                                              field=f"{subj}.{vocab.state_field}", states=", ".join(vocab.states),
+                                              **more))
         if r.get("form") != 2 or r["kind"] != "transition":
             continue
         # next 칸의 모르는 상태(오타, 미뤄 둔 same)는 읽을 때의 오류다(결정 214. 6-2의 (가)). 예전에는 lint 의 주의였다.

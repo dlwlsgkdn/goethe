@@ -1,0 +1,2 @@
+# C-49(평가 반복 8바퀴의 오류 3): expect 의 c1.value.zzz. 고치기 전에는 그 예시의 충돌(종료 코드 1)이었고, 이제 결정 223의 읽을 때의 오류(example-expect, 종료 코드 2)다
+check count_up_down.goethe --world counter.world

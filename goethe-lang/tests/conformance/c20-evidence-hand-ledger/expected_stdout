@@ -29,7 +29,7 @@
   범위의 끝  탐색하지 않음(다시 만든 checked 증거가 없음)
   전수      상태: 탐색하지 않음(다시 만든 checked 증거가 없음)
   겹침·빈틈  #1·#2: 구문으로(G와 not G)
-            #6: 구문으로(G와 not G)
+            #6: 탐색하지 않음(다시 만든 checked 증거가 없음)
   타입 한계  정의 available: 탐색하지 않음(다시 만든 checked 증거가 없음)
             필드 Stock.reserved: 탐색하지 않음(다시 만든 checked 증거가 없음)
   since     정의 available: 근거 PlaceOrder.I1, 확인하지 않음

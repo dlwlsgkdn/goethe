@@ -1,0 +1,1 @@
+오류: counter.world:2: 세계 파일을 해석하지 못했습니다: counter c1 value 0 (인스턴스 줄은 '<엔티티> <이름>:' 뒤에 필드를 적습니다. 필드가 없어도 콜론은 적습니다: 'counter c1: value 0')

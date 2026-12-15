@@ -1,0 +1,2 @@
+# C-49(평가 반복 8바퀴의 오류 13): reactions 표에서 받는 사건 Mute 의 행을 지운 기능과 그 사건 한 줄의 2판 로그. 판정(위반 없음, 종료 코드 0)은 그대로이고 그 걸음을 주의로 적는다. 고치기 전에는 말없이 '위반 없음'이었다
+monitor mute_doorbell.goethe mute.jsonl --world bell.world

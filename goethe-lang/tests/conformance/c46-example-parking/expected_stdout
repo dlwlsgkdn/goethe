@@ -1,4 +1,4 @@
-기능 CountSpaces  (어휘 Parking, 범위 small: 주문 1개, 재고 0종)
+기능 CountSpaces  (어휘 Parking, 범위 small: 대상의 인스턴스 1개)
 
 [1/4] 닫힘 검사
   통과  상태 2 × 수신 사건 2 = 4칸이 모두 채워져 있습니다

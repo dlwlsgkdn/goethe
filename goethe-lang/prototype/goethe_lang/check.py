@@ -108,8 +108,8 @@ def print_check(res):
     if "feature" not in res:
         return
     w = res["world"]
-    print(f"기능 {res['feature']}  (어휘 {res['vocabulary']}, 범위 {w['name']}: "
-          f"주문 {w['orders']}개, 재고 {w['stocks']}종)\n")
+    # 범위의 수는 표의 대상의 인스턴스 수다. JSON 의 키(orders, stocks)는 그대로 둔다(평가 반복 8바퀴의 오류 7, C-49)
+    print(f"기능 {res['feature']}  (어휘 {res['vocabulary']}, 범위 {w['name']}: 대상의 인스턴스 {w['orders']}개)\n")
 
     print("[1/4] 닫힘 검사")
     c = res["closure"]

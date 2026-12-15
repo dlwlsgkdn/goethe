@@ -1,0 +1,13 @@
+vocabulary Access                             owner: human  grammar: 2
+
+-- 비밀번호 잠금을 1단계 꼴로 적었다(평가 반복 8바퀴의 반영 C-49, 예제 39). 맞는 번호는 들여보내고, 틀린 번호를
+-- 세 번 이어 넣으면 잠긴다. 잠긴 동안은 무엇을 넣어도 거절하고, 초기화하면 처음으로 돌아간다.
+entity Keypad
+  state : one of Ready, Warned, LastChance, Locked
+
+event Enter(keypad, correct: yes or no)
+event Reset(keypad)
+event Granted(keypad)
+event Denied(keypad)
+event LockedOut(keypad)
+event Restored(keypad)

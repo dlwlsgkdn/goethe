@@ -1,4 +1,4 @@
-기능 Pay  (어휘 Grid, 범위 grid: 주문 1개, 재고 0종)
+기능 Pay  (어휘 Grid, 범위 grid: 대상의 인스턴스 1개)
 
 [1/4] 닫힘 검사
   오류  lifecycle #2: does 의 Machine.credit: 새 값이 Won 의 값(0~5000, step 100)이 아닐 수 있는데 since 근거가 없습니다(새 값의 범위 150~150, 150 의 배수)

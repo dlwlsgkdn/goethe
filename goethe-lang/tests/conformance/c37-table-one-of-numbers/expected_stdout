@@ -1,4 +1,4 @@
-기능 Count  (어휘 Tally, 범위 tally: 주문 1개, 재고 0종)
+기능 Count  (어휘 Tally, 범위 tally: 대상의 인스턴스 1개)
 
 [1/4] 닫힘 검사
   통과  받는 사건 3개마다 reactions 표의 행이 있습니다

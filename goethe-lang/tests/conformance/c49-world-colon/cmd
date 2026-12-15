@@ -1,0 +1,2 @@
+# C-49(평가 반복 8바퀴의 오류 11): 범위의 인스턴스 줄에 콜론이 없다(counter c1 value 0). 판정(world-syntax, 종료 코드 2)은 그대로이고 오류 줄이 콜론을 넣은 꼴을 알린다. 고치기 전에는 까닭 없는 '세계 파일을 해석하지 못했습니다'였다
+check count_up_down.goethe --world counter.world

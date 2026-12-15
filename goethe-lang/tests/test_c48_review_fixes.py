@@ -34,7 +34,7 @@ from tests.test_c42_review_fixes import ORDER, Copy, cli, codes, errors
 from tests.test_c46_review_fixes import COMMANDS, FORMS, Folder, ledger_of
 from tests.test_c47_review_fixes import leftovers, raw, read, reason
 
-from goethe_lang import evidence, explore, ledger, monitor, registry, syntax  # noqa: E402
+from goethe_lang import evidence, explore, ledger, registry, syntax  # noqa: E402
 from goethe_lang.model import Model  # noqa: E402
 
 LEDGER = conformance.LEDGER
@@ -213,18 +213,21 @@ class SaturatedVerdictTest(unittest.TestCase):
 
     def test_a_replay_off_the_explored_path_keeps_the_verdict(self):
         """상한 없이 다시 걸으면 행의 조건을 실제 횟수로 다시 갈라 탐색이 걷지 않은 길로 간다. fixtures/c48/offpath/ 는
-        다섯째 Increment 에서 실제 횟수(4)로 2행을 타 Frozen 에 가고, 그 행의 조건이 탐색이 추적하지 않는 횟수
+        다섯째 Increment 에서 실제 횟수(4)로 2행을 타 Frozen 에 가고, 그 행의 조건이 탐색이 추적하지 않던 횟수
         (IncrementRefused)를 읽는다. 다시 걷다 멈추면 알리지 않을 뿐 판정은 고치기 전과 같다(C-48 의 독립 검토.
-        고치기 전의 초안은 Traceback, --json 은 internal-error 종료 코드 3)."""
+        고치기 전의 초안은 Traceback, --json 은 internal-error 종료 코드 3). C-49(평가 반복 8바퀴의 오류 1)부터 표의 칸이
+        읽는 횟수도 세므로 다시 걷기가 멈추지 않고 끝까지 가, Frozen 에서 문장이 성립해 포화의 글이 붙는다. 판정은 그대로다.
+        다시 걷다 멈추는 갈래는 tests/test_c49_review_fixes.py 의 TableCountTest 가 fixtures/c49/offpath-halt/ 로 지킨다."""
         c = Copy(self, ("counter.goethe", "freeze_counter.goethe", "counter.world"), OFFPATH)
         res = c.check("freeze_counter.goethe", "--world", "counter.world")
         # 탐색은 Frozen 에 가지 않으므로 2, 4, 5, 6행은 고치기 전에도 공허하다
         self.assertEqual((res["exit"], codes(res)), (1, ["invariant-broken"] + ["vacuous"] * 4), res["diagnostics"])
         d = errors(res)[0]
-        self.assertEqual((d["params"], d["message"]), ({}, "불변식이 깨집니다"))
+        self.assertEqual((d["params"], d["message"]), ({"form": "saturated", "counts": "Incremented(c1)"},
+                                                        SATURATED.format("Incremented(c1)")))
         code, text, err = plain(c.dir, "check", "freeze_counter.goethe", "--world", "counter.world")
         self.assertEqual((code, err), (1, ""), text)
-        self.assertIn("  오류  [I1] 불변식이 깨집니다\n", text)
+        self.assertIn("  오류  [I1] " + SATURATED.format("Incremented(c1)") + "\n", text)
 
     def test_the_model_is_left_as_it_was(self):
         """실제 횟수는 상한 없는 사본으로 센다. 다시 걸은 뒤에도 검사가 쓰는 모델의 상한과 memo 는 그대로이고(사본 대신
@@ -291,10 +294,10 @@ class TermsWarningTest(unittest.TestCase):
     def test_an_example_counts_past_a_bound_without_drop(self):
         """가정이 상한 아래로 묶은 사건도, 깨졌을 때 drop 이 없으면 예시는 그 사건을 표대로 처리해 센다(탐색은 가정을 깨는
         사건을 넣지 않음). 그래서 예시의 기대와 행의 조건에서는 drop 이 있는 가정만 횟수를 멈추지 않게 묶는다. 예시 counter
-        에 Decrement 를 두 번으로 묶는 가정과, Decrement 세 번(실제로는 세 번 모두 셈)의 예시를 더했다(C-48 의 독립 검토)."""
-        warning = ("E1: 사건 횟수는 3 에서 멈추므로(포화) 횟수 Decrement, Incremented 을(를) 더하거나 견주는 'less than' "
-                   "비교는 실제 횟수와 다를 수 있습니다")
-        for broken, expected in (("emit DecrementRefused", [warning]), ("drop", [])):
+        에 Decrement 를 두 번으로 묶는 가정과, Decrement 세 번(실제로는 세 번 모두 셈)의 예시를 더했다(C-48 의 독립 검토).
+        C-49(결정 247)부터 예시는 횟수를 상한 없이 세므로 예시의 기대에는 drop 이 없어도 이 주의가 없다(예전에는
+        'E1: 사건 횟수는 3 에서 멈추므로(포화) 횟수 Decrement, Incremented 을(를) 더하거나 견주는 ...')."""
+        for broken, expected in (("emit DecrementRefused", []), ("drop", [])):
             with self.subTest(broken=broken):
                 c = Copy(self, ("counter.goethe", "count_up_down.goethe", "counter.world"), COUNTER)
                 c.edit("count_up_down.goethe", "assumes\n  none\n",
@@ -579,8 +582,8 @@ class UnreadableInputTest(unittest.TestCase):
             with self.subTest(file=name):
                 w = Folder("old")
                 self.addCleanup(w.remove)
-                where = monitor if role == "log" else syntax
-                with mock.patch.object(where, "open", refusing({name}), create=True):
+                # 로그도 C-49(평가 반복 8바퀴의 오류 9)부터 syntax.utf8_file 로 연다(UTF-8 이 아닌 로그의 file-encoding)
+                with mock.patch.object(syntax, "open", refusing({name}), create=True):
                     res = w.run("monitor" if role == "log" else "check")
                 d = self.one(res, "file-unreadable")
                 self.assertEqual(d["location"]["role"], role)
@@ -675,7 +678,7 @@ class CollectionNameTest(unittest.TestCase):
 class RunLimitTest(unittest.TestCase):
     """W-1(결정 245, 소유자가 2026-12-11에 직접 정함): test 의 --walks 와 --length 의 위 한계는 2000 과 60(지금의
     기본값)이다. 넘으면 test 는 bad-arguments, 장부의 tested_impl 에 적힌 그런 값은 ledger-syntax 다. 고치기 전에는 어떤
-    큰 값도 받아(장부의 walks 3000000 은 감사가 끝나지 않음, 6바퀴의 남은 질문) 한계가 없었다. 0 과 음수는 그대로다."""
+    큰 값도 받아(장부의 walks 3000000 은 감사가 끝나지 않음, 6바퀴의 남은 질문) 한계가 없었다. 0 과 음수는 그대로였다(음수는 C-49 의 결정 249 부터 인자 오류다. tests/test_c49_review_fixes.py)."""
 
     def test_the_limits_are_the_defaults(self):
         self.assertEqual(ledger.RUN_MAX, {"walks": 2000, "length": 60})
@@ -704,7 +707,7 @@ class RunLimitTest(unittest.TestCase):
         w = Folder("old")
         self.addCleanup(w.remove)
         for more in (["--walks", "2000", "--length", "1"], ["--walks", "1", "--length", "60"],
-                     ["--walks", "0", "--length", "-5"]):
+                     ["--walks", "0", "--length", "0"]):
             with self.subTest(more=more):
                 res = cli.run(["test", w.path("place_order.goethe"), "--impl", w.path("order_service.py")] + more)
                 self.assertEqual(res["exit"], 0, res["diagnostics"])
@@ -736,8 +739,10 @@ class RunLimitTest(unittest.TestCase):
 
     def test_the_decision(self):
         text = read(os.path.join(DOCS, "decisions.md"))
-        self.assertIn("| [245](#d245) | `test`의 `--walks`와 `--length`의 위 한계는 2000과 60이다 | 채택 | 2026-12-11 |", text)
-        self.assertIn("- 상태: 채택. 날짜: 2026-12-11. 누가: 사용자가 직접 정했다(평가 반복 7바퀴의 W-1).", text)
+        # 4(0과 음수)는 2026-12-15에 결정 249가 대신했다(C-49)
+        self.assertIn("| [245](#d245) | `test`의 `--walks`와 `--length`의 위 한계는 2000과 60이다 | 채택(일부 대체됨) | "
+                      "2026-12-11 |", text)
+        self.assertIn("- 상태: 채택(일부 대체됨). 날짜: 2026-12-11. 누가: 사용자가 직접 정했다(평가 반복 7바퀴의 W-1).", text)
 
 
 EIGHT = {  # 폴더: (기능 파일, 예제 번호, 상태 수, 전이 수). 프로젝트 세션이 cd2cdc4 에서 잰 수

@@ -1,0 +1,2 @@
+# C-49(결정 246): c49-resting-unknown 의 --json. unknown-state 의 꼴 resting 이다
+check pass_turnstile.goethe --world gate.world --json

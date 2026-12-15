@@ -1,7 +1,7 @@
 주의: w/run_course.goethe:28: I2: 사건 횟수는 3 에서 멈추므로(포화) 횟수 Finished, Started 을(를) 더하거나 견주는 'at most' 비교는 실제 횟수와 다를 수 있습니다
 주의: w/run_course.goethe:30: I3: 사건 횟수는 3 에서 멈추므로(포화) 횟수 Aborted, Started 을(를) 더하거나 견주는 'at most' 비교는 실제 횟수와 다를 수 있습니다
 
-기능 RunCourse  (어휘 Laundry, 범위 small: 주문 1개, 재고 0종)
+기능 RunCourse  (어휘 Laundry, 범위 small: 대상의 인스턴스 1개)
 
 [1/4] 닫힘 검사
   통과  상태 4 × 수신 사건 3 = 12칸이 모두 채워져 있습니다

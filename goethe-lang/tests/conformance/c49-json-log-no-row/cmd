@@ -1,0 +1,2 @@
+# C-49(평가 반복 8바퀴의 오류 13): c49-log-no-row 의 --json. 새 코드 log-no-row(주의)다
+monitor mute_doorbell.goethe mute.jsonl --world bell.world --json

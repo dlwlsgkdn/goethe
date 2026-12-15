@@ -1,0 +1,30 @@
+feature BulkPrice                             uses Pricing  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Ask
+  emitted  : Priced
+
+reactions Quote
+  | # | on  | when                        | does    | emits                                                                                                                                                                                                                                          |
+  | 1 | Ask | quantity less than 10       | nothing | Priced(total: (quote.unit_price times quantity) as KRW, discount: 0)                                                                                                                                                                           |
+  | 2 | Ask | not (quantity less than 10) | nothing | Priced(total: ((quote.unit_price times quantity) as KRW) - (((quote.unit_price times quantity) as KRW) divided by 10 rounded down to 150) since guard, discount: ((quote.unit_price times quantity) as KRW) divided by 10 rounded down to 150) |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none

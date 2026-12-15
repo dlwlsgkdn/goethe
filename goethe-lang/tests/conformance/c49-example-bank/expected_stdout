@@ -1,0 +1,23 @@
+기능 MoveMoney  (어휘 Bank, 범위 small: 대상의 인스턴스 2개)
+
+[1/4] 닫힘 검사
+  통과  받는 사건 2개마다 reactions 표의 행이 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 12개, 전이 96개를 모두 확인했습니다
+  통과  불변식 2개, 기한 0개의 조건, impossible 주장, 타이머 탈출, 담는 자리의 한계와 근거가 모든 상태에서 성립합니다
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Save(w1, amount: 100)
+       ⇒ w1: checking 300 → 200, savings 0 → 100, emits Moved(w1, checking: 200, savings: 100)  (reactions #1)
+  #2  Save(w2, amount: 200)
+       ⇒ w2: emits Short(w2)  (reactions #2)
+  #3  Withdraw(w2, amount: 100)
+       ⇒ w2: savings 100 → 0, checking 100 → 200, emits Moved(w2, checking: 200, savings: 0)  (reactions #3)
+  #4  Withdraw(w1, amount: 100)
+       ⇒ w1: emits Short(w1)  (reactions #4)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  통과  E1  Save(w1, amount: 200) → Save(w1, amount: 200) → Withdraw(w1, amount: 100)  ⇒  (w1.checking equals 200) and (w1.savings equals 100)
+
+결과: 통과. 'checked up to small' 증거를 장부에 기록했습니다.

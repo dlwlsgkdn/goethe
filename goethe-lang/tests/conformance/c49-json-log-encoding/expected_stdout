@@ -1,0 +1,84 @@
+{
+  "format": 4,
+  "command": "monitor",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "file-encoding",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "UTF-8이 아닌 로그입니다: 바이트 ff 을(를) UTF-8 로 읽을 수 없습니다. 로그의 줄은 UTF-8 로 적은 JSON 입니다",
+      "who": null,
+      "location": {
+        "file": "bad.jsonl",
+        "role": "log",
+        "line": 1,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "bytes": "ff",
+        "form": "log"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "errors": [
+    {
+      "code": "file-encoding",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "UTF-8이 아닌 로그입니다: 바이트 ff 을(를) UTF-8 로 읽을 수 없습니다. 로그의 줄은 UTF-8 로 적은 JSON 입니다",
+      "who": null,
+      "location": {
+        "file": "bad.jsonl",
+        "role": "log",
+        "line": 1,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "bytes": "ff",
+        "form": "log"
+      },
+      "repairs": {
+        "allowed": [
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "warnings": []
+}

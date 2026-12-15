@@ -1,0 +1,18 @@
+vocabulary Safe                               owner: human  grammar: 2
+
+-- 다이얼 금고를 1단계 꼴로 적었다(평가 반복 8바퀴의 반영 C-49, 예제 37). 닫힌 동안 다이얼을 한 칸이나 두 칸씩
+-- 돌리고(3 다음은 0), 당겼을 때 다이얼이 번호에 있으면 열린다. 닫으면 다이얼은 0으로 돌아간다.
+type Digit is integer, between 0 and 3 inclusive
+type Turn  is integer, one of 1, 2
+
+entity Dial
+  state    : one of Shut, Open
+  position : Digit (changes)
+  code     : Digit
+
+event Rotate(dial, steps: Turn)
+event Pull(dial)
+event Close(dial)
+event Clicked(dial, position: Digit)
+event Unlocked(dial)
+event Stuck(dial)

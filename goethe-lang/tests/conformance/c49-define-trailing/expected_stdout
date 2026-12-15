@@ -1,0 +1,1 @@
+오류: card.goethe:20: define 줄을 해석하지 못했습니다. 결과 타입 Won 뒤에 글 'junk' 이(가) 덧붙어 있습니다. 결과 타입에는 타입 이름(또는 one of …, yes or no)만 적고, 본문은 다음 줄의 is 뒤에 적습니다(결정 246): define half : Won junk

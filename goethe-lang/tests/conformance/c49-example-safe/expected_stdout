@@ -1,0 +1,27 @@
+기능 OpenDial  (어휘 Safe, 범위 small: 대상의 인스턴스 1개)
+
+[1/4] 닫힘 검사
+  통과  상태 2 × 수신 사건 3 = 6칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 5개, 전이 20개를 모두 확인했습니다
+  통과  불변식 2개, 기한 0개의 조건, impossible 주장, 타이머 탈출, 담는 자리의 한계와 근거가 모든 상태에서 성립합니다
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Rotate(d1, steps: 1)
+       ⇒ d1: Shut → Shut, position 0 → 1, emits Clicked(d1, position: 1)  (lifecycle #1)
+  #2  Rotate(d1, steps: 1) → Rotate(d1, steps: 2) → Pull(d1)
+       ⇒ d1: Shut → Open, emits Unlocked(d1)  (lifecycle #2)
+  #3  Pull(d1)
+       ⇒ d1: Shut → Shut, emits Stuck(d1)  (lifecycle #3)
+  #4  Rotate(d1, steps: 1) → Rotate(d1, steps: 2) → Pull(d1) → Close(d1)
+       ⇒ d1: Open → Shut, position 3 → 0, emits nothing  (lifecycle #4)
+  #5  Rotate(d1, steps: 1) → Rotate(d1, steps: 2) → Pull(d1) → Rotate(d1, steps: 1)
+       ⇒ 무시  (lifecycle #5)
+  #6  Close(d1)
+       ⇒ 무시  (lifecycle #6)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  통과  E1  Rotate(d1, steps: 2) → Rotate(d1, steps: 2) → Rotate(d1, steps: 1) → Pull(d1) → Rotate(d1, steps: 2) → Pull(d1)  ⇒  (d1.state equals Open) and (d1.position equals 3)
+
+결과: 통과. 'checked up to small' 증거를 장부에 기록했습니다.

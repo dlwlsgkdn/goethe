@@ -4,7 +4,6 @@
 상태 상한(MAX_STATES, --max-states)에 걸린 탐색은 통과의 근거가 되지 않는다.
 사건의 횟수가 상한(Model.CAP)에 이른 뒤에도 일어나면 그 사건을 포화로 기록한다. check 가 주의로 보고한다.
 """
-import copy
 from collections import deque
 from itertools import product
 
@@ -178,7 +177,11 @@ def run_example(model, ex, where=None):
     낸다(평가 반복 3바퀴의 멈춤 가. 예전에는 TypeError 로 멈췄다). 어휘의 정의 안에서 났으면 정의의 자리 그대로다
     (model.place). diff 가 이전 예시를 새 진술의 모형에서 다시 돌릴 때와 questions 가 예시를 변이의 모형에서 돌릴 때는
     where 가 없어 다른 평가 오류처럼 False 다. 그 모형이 그 식을 처음 평가하게 할 수 있어, 자기 모형에서는 통과하는
-    예시로 멈추지 않는다."""
+    예시로 멈추지 않는다.
+
+    예시의 걸음은 사건의 횟수를 상한(Model.CAP) 없이 센다(결정 247). 상한은 탐색을 유한하게 두려는 것이고 예시의
+    trace 는 이미 유한하다. expect 와 걸음의 행의 조건, 가정은 실제 횟수를 읽는다. 탐색(always, within)은 그대로 멈춘다."""
+    model = model.uncapped()
     st = model.initial()
     for item in ex["trace"]:
         st = safe_step(model, st, item[0], item[1], args_of(item)).st
@@ -272,8 +275,8 @@ def saturated_reads(model, expr, st, tr):
     (평가 반복 7바퀴의 오류 1, C-48). 상한에 이른 횟수가 없으면 다시 걷지 않는다.
 
     다시 걸은 상태에서 그 문장이 참일 때만 고른다. 실제 횟수로도 거짓이면 진짜 위반이라 알리지 않는다. 상한 없는 사본은
-    행의 조건과 가정도 실제 횟수로 다시 가르므로 탐색이 걷지 않은 길로 갈 수 있다. 그 길에서 평가가 멈추면(탐색이 추적하지
-    않는 횟수 따위) 알리지 않을 뿐 판정은 그대로다(C-48 의 독립 검토)."""
+    행의 조건과 가정도 실제 횟수로 다시 가르므로 탐색이 걷지 않은 길로 갈 수 있다. 그 길에서 평가가 멈추면(평가할 때만 나는
+    unknown-field 따위. C-49 전에는 탐색이 추적하지 않는 횟수도) 알리지 않을 뿐 판정은 그대로다(C-48 의 독립 검토)."""
     cap = model.CAP
     if st is None or not any(c >= cap for c in st[2]):
         return []
@@ -285,8 +288,7 @@ def saturated_reads(model, expr, st, tr):
     full = [(e, o) for e, o in reads.seen if model.count(st, e, o) >= cap]
     if not full:
         return []
-    real = copy.copy(model)       # 상한 없는 사본. 원래 모델과 그 memo 는 건드리지 않는다
-    real.CAP, real.memo, real.last_saturated = float("inf"), None, []
+    real = model.uncapped()
     try:
         s = real.initial()
         for step in tr:

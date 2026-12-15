@@ -1,0 +1,2 @@
+# C-49(평가 반복 8바퀴의 오류 7): reactions 표 안에 표의 행이 아닌 줄이 있다. 오류 줄의 표 이름이 reactions 다. 고치기 전에는 'lifecycle 안의 알 수 없는 줄'이었다
+check cart_quantity.goethe --world basket.world

@@ -1,0 +1,2 @@
+# C-49(평가 반복 8바퀴의 설계 변경 8-4 (가), 결정 246): lifecycle 머리줄의 resting: 에 어휘에 없는 상태 Bogus 를 적었다. 오류(unknown-state, 종료 코드 2)다. 고치기 전에는 말없이 통과했다
+check pass_turnstile.goethe --world gate.world

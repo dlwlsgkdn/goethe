@@ -27,7 +27,7 @@ from .model import Model, View, ev, item_entities, safe_step
 from .registry import diag, part
 from .result import add, failed, finish, new, warn
 from .numeric import is_member, members_text
-from .syntax import UNIT_KO, declared_whole, need_file, rel, unreadable
+from .syntax import UNIT_KO, declared_whole, need_file, rel, utf8_file
 
 V2_KEYS = ("v", "seq", "t", "dir", "event", "args")     # 기록 형식 2판의 줄이 가지는 키(제안 문서 5절)
 
@@ -332,11 +332,9 @@ def run_monitor(args):
     no = 0
     try:
         need_file("log", args.log)
-        try:
-            fh = open(args.log, encoding="utf-8")
-        except OSError:     # 읽을 권한이 없음 따위(C-48, 평가 반복 7바퀴의 오류 5. 예전에는 Traceback)
-            raise unreadable(args.log, "log") from None
-        with fh:
+        # 읽을 권한이 없음 따위는 file-unreadable(C-48, 평가 반복 7바퀴의 오류 5), UTF-8 이 아닌 바이트는 그 줄의
+        # file-encoding 한 줄이다(평가 반복 8바퀴의 오류 9, C-49). 예전에는 둘 다 Traceback 이었다
+        with utf8_file(args.log, "log") as fh:
             for no, line in enumerate(fh, 1):
                 if not line.strip():
                     continue
@@ -383,6 +381,9 @@ def run_monitor(args):
                     r = safe_step(model, st, evn, o, model.own(evn, vals))   # 모델에는 표가 읽는 값만 넣는다
                     if r.kind in ("wd", "guard-error"):
                         raise undefined_step(model, st, o, r, step, no, log_at(no))
+                    if r.kind == "no-row" and evn in feat.received:   # 받는 사건인데 그 칸의 행이 없음: 아무 일도 없던 걸음이지만 알린다(C-49, 오류 13). 받지 않는 사건은 위의 log-unknown-event 가 알린다
+                        more = {} if getattr(feat, "table", "lifecycle") == "reactions" else {"form": "lifecycle", "state": r.info[0]}
+                        warn(res, [diag("log-no-row", log_at(no), no=no, event=fmt_ev(step), **more)])
                     if model.beyond(st if r.kind == "handled" else r.st):
                         beyond += 1
                     if r.kind == "handled":

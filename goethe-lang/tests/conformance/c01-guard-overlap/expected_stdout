@@ -1,4 +1,4 @@
-기능 PlaceOrder  (어휘 Commerce, 범위 small: 주문 3개, 재고 2종)
+기능 PlaceOrder  (어휘 Commerce, 범위 small: 대상의 인스턴스 3개)
 
 [1/4] 닫힘 검사
   오류  조건 확인 필요: Draft × Submit 의 조건들이 서로 배타적이고 전체를 덮는지 구문만으로는 알 수 없습니다

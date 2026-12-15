@@ -1,4 +1,4 @@
-기능 PlaceOrder  (어휘 Commerce, 범위 small: 주문 3개, 재고 2종)
+기능 PlaceOrder  (어휘 Commerce, 범위 small: 대상의 인스턴스 3개)
 
 [1/4] 닫힘 검사
   오류  lifecycle #4: 근거 T1 이(가) 이 기능에 없습니다
@@ -8,7 +8,7 @@
   도달 가능한 상태 315개, 전이 3351개를 모두 확인했습니다
   오류  [lifecycle] lifecycle #4 은 impossible 이라고 했지만 도달할 수 있습니다
         시나리오: PaymentTimeout(o1)
-  오류  [L1] 상태 AwaitingPayment 에서 벗어나게 해 줄 타이머가 걸려 있지 않습니다 (주문 o1)
+  오류  [L1] 상태 AwaitingPayment 에서 벗어나게 해 줄 타이머가 걸려 있지 않습니다 (인스턴스 o1)
         시나리오: Submit(o1)
   오류  [L1] PaymentRequested(o1) 뒤에 기한의 조건이 성립하지 않는데, 그것을 성립시킬 타이머가 걸려 있지 않습니다 (o1 의 상태 AwaitingPayment)
         시나리오: Submit(o1)

@@ -1,0 +1,42 @@
+feature OpenDial                              uses Safe  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Rotate, Pull, Close
+  emitted  : Clicked, Unlocked, Stuck
+  state    : Dial.state, Dial.position
+
+lifecycle Dial.state                          resting: Shut, Open
+  | # | in   | on           | when                           | next | does                                                            | emits                                                        |
+  | 1 | Shut | Rotate       | any                            | Shut | dial.position becomes remainder of (dial.position + steps) by 4 | Clicked(position: remainder of (dial.position + steps) by 4) |
+  | 2 | Shut | Pull         | dial.position equals dial.code | Open | nothing                                                         | Unlocked()                                                   |
+  | 3 | Shut | Pull         | dial.position is not dial.code | Shut | nothing                                                         | Stuck()                                                      |
+  | 4 | Open | Close        | any                            | Shut | dial.position becomes 0                                         | nothing                                                      |
+  | 5 | Open | Rotate, Pull | ignored |
+  | 6 | Shut | Close        | ignored |
+  requires checked
+
+always
+  I1  for every dial in dials in Open: dial.position equals dial.code
+      requires checked
+  I2  for every dial in dials: dial.position at most 3
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Rotate(d1, steps: 2), Rotate(d1, steps: 2), Rotate(d1, steps: 1), Pull(d1), Rotate(d1, steps: 2), Pull(d1)
+      expect: (d1.state equals Open) and (d1.position equals 3)

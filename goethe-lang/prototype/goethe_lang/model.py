@@ -6,6 +6,7 @@
 탐색, 구현 대조, 변이, diff, 감시가 모두 이 모델 위에서 돈다.
 걸음은 표면의 행이 아니라 그것을 펼친 핵심 꼴(core.expand 의 전이와 끝)을 읽는다(C-37 가, 결정 115).
 """
+import copy
 from collections import namedtuple
 from fractions import Fraction
 
@@ -36,7 +37,13 @@ def ev(e, env, v):
             return n
         raise GoetheError("unknown-name", name=n)
     if k == "field":
-        return v.m.field(v.st, ev(e[1], env, v), e[2])
+        base = ev(e[1], env, v)
+        try:
+            return v.m.field(v.st, base, e[2])
+        except GoetheError:
+            if e[1][0] == "field" and isinstance(base, str):    # machine.drawer.total: 경로를 잇는 꼴은 2단계다
+                v.m.chained(ev(e[1][1], env, v), e[1], e[2])
+            raise
     if k == "bin":
         a, b = ev(e[2], env, v), ev(e[3], env, v)
         try:
@@ -53,9 +60,9 @@ def ev(e, env, v):
         a, b = ev(e[2], env, v), ev(e[3], env, v)
         op = e[1]
         if op == "equals":
-            return a == b
+            return same(a, b)
         if op == "is not":        # 새 꼴의 비교(C-37 나)
-            return a != b
+            return not same(a, b)
         try:
             return {"at least": a >= b, "at most": a <= b, "more than": a > b, "less than": a < b}[op]
         except TypeError:
@@ -119,6 +126,17 @@ def ev(e, env, v):
         check_stored(d, e[1], out)
         return out
     raise GoetheError("bad-node", node=k)
+
+
+def same(a, b):
+    """equals 의 같음. 인스턴스는 (엔티티, 이름)의 짝(표의 대상의 인스턴스 이름, 묶은 변수, '<엔티티> of')이거나 이름의
+    글(대상이 아닌 인스턴스 이름, 다른 엔티티의 필드, id)이다. 한쪽만 짝이면 이름끼리 견준다. 모든 인스턴스에서 id 는
+    그 이름이다(guide-ai.md 5절). 예전에는 짝과 글을 그대로 견주어 c1.id equals c1 이 늘 거짓이었다."""
+    if isinstance(a, tuple) and len(a) == 2 and isinstance(b, str):
+        return a[1] == b
+    if isinstance(b, tuple) and len(b) == 2 and isinstance(a, str):
+        return b[1] == a
+    return a == b
 
 
 def mismatch(op, *values):
@@ -241,7 +259,7 @@ class Model:
             tracked.update(c["events"])
             tracked.add(c["after"])
         exprs = [i["expr"] for i in feat.invariants] + [w["expr"] for w in feat.within]
-        exprs += [e["expect"] for e in feat.examples]
+        exprs += [e["expect"] for e in feat.examples] + table_exprs(self.core)
         for e in exprs:
             tracked.update(n[1] for n in walk(e) if n[0] == "count")
         tracked.update(w["event"] for w in feat.within)
@@ -323,6 +341,13 @@ class Model:
     def count(self, st, evn, o):
         return st[2][self.count_index(evn, o)]
 
+    def uncapped(self):
+        """횟수를 상한(CAP) 없이 세는 사본. 예시의 걸음(explore.run_example)과 포화된 위반의 다시 걷기(saturated_reads)가
+        쓴다. 원래 모델과 그 memo 는 건드리지 않는다(memo 의 열쇠에는 상한이 없어 나눠 쓰면 걸음이 섞인다)."""
+        real = copy.copy(self)
+        real.CAP, real.memo, real.last_saturated = float("inf"), None, []
+        return real
+
     def observe(self, st):
         """관찰 가능한 상태: ({인스턴스: 상태}, {"<엔티티>.<필드>": {인스턴스: 값}})."""
         dyn = {f"{k}.{f}": {} for k, f in self.vocab.dynamic}
@@ -358,6 +383,21 @@ class Model:
             if (sp is not None and sp[0] == "name") or (sp is None and name == "id"):
                 return iid   # 이름 타입의 필드(Stock 의 sku)를 범위 파일에 적지 않으면 인스턴스의 이름이다
         raise GoetheError("unknown-field", name=name)
+
+    def chained(self, owner, path, name):
+        """경로 path(<경로>.<필드>) 의 필드가 다른 엔티티를 가리키면, 그 값은 인스턴스의 이름이라 .name 을 바로 붙이지
+        못한다는 unknown-field 에 길(정의에 '<엔티티> of <경로>' 를 넘김)을 붙여 낸다. owner 는 path 의 주인의 값이다.
+        다른 엔티티를 가리키는 필드가 아니면 아무것도 내지 않는다(예전의 글 그대로)."""
+        if isinstance(owner, tuple) and owner[0] == ITEM:
+            kind = self.vocab.entities[owner[1][0]].spec(owner[2])[1]
+        elif isinstance(owner, tuple):
+            kind = owner[0]
+        else:
+            return
+        sp = self.vocab.entities[kind].spec(path[2]) if kind in self.vocab.entities else None
+        if sp is not None and sp[0] == "ref":
+            raise GoetheError("unknown-field", name=name, form="path", path=show(path), entity=sp[1],
+                              lookup=sp[1].lower())
 
     def coll(self, st, c, env, v):
         if c[0] == "ents":
@@ -715,6 +755,21 @@ def step_key(x):
     if x.kind in ("transition", "ignored"):
         return (x.id, x.kind, x.cond.guard, x.next, tuple((e.event, e.foreach is not None) for e in x.emits), None)
     return (x.id, x.kind, x.cond.guard, None, (), x.handler)
+
+
+def table_exprs(core):
+    """펼친 꼴의 전이가 걸음에서 평가하는 식들: when 칸의 조건, does 칸과 어휘의 효과가 갱신하는 대상과 양과 모음, emits 칸의
+    내보냄이 싣는 인자와 값과 모음. 이 식이 읽는 횟수도 센다. 예전에는 불변식, 기한, 예시, 가정과 타이머가 세는 사건만
+    세어, 표만 읽는 횟수는 untracked-count 로 멈췄다."""
+    out = []
+    for t in core.transitions:
+        out.append(t.cond.guard)
+        for u in t.updates:
+            out += [u.target, u.amount, u.foreach[1] if u.foreach else None]
+        for e in t.emits:
+            out += [x for _, x in e.args] + [x for _, x in e.values]
+            out.append(e.foreach[1] if e.foreach is not None and e.named else None)
+    return [x for x in out if x is not None]
 
 
 def expr_places(feat):

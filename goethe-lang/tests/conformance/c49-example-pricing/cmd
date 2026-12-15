@@ -1,0 +1,2 @@
+# C-49(평가 반복 8바퀴의 반영, 예제 40): 수량 할인 견적 예시가 check 를 통과한다. 수 타입의 한계와 범위의 값은 소유자가 2026-12-15에 원고 그대로 확인했다(결정 128)
+check w/bulk_price.goethe --world w/pricing.world
