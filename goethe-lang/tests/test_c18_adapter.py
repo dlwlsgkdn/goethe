@@ -1449,9 +1449,13 @@ class Client(Base):
         """부른 프로그램이 fork 로 가른 자식이 끝나거나(atexit) SIGTERM 을 받아도 부모의 어댑터를 끝내거나 그 작업 폴더를
         지우지 않는다. 다른 스레드가 띄우는 중에 갈랐어도 자식은 SIGTERM 에 곧 끝난다. 자식의 forget 이 둘 다 끊겨도(Ctrl-C
         따위) 끝날 때 마저 한다(cut). 그 자식이 제 어댑터를 띄우면 띄우기 전에 마저 해, 끝나거나 SIGTERM 을 받을 때 그 어댑터와
-        폴더를 치운다(own, ownterm). 고치기 전에는 자식이 물려받은 LIVE 의 어댑터를 끝내고 그 폴더를 지웠고, 띄우는 중이라는
-        표지를 물려받은 자식은 SIGTERM 을 끝없이 미루었다. 띄우기 전에 마저 하지 않으면 나중의 forget 이 자식의 어댑터를 부모의
-        것으로 알고 LIVE 에서 빼 그 어댑터와 폴더가 남는다."""
+        폴더를 치운다(own, ownterm). 두 forget 이 무엇을 비우기도 전에 끊긴 자식이 띄우는 동안(LIVE 에 넣기 전) SIGTERM 을
+        받아도 그 어댑터를 치우고 끝난다(spawnterm). 자식의 forget 을 끊은 신호 처리기가 제 어댑터를 띄워도(겹쳐 부른 forget
+        이 마친 뒤 바깥의 forget 이 이어 돎) 그 어댑터와 폴더를 치운다(띄우기의 상태를 비운 바로 뒤: nested, nestedterm. 옮길
+        통로를 고른 바로 뒤: nestedafter). 고치기 전에는 자식이 물려받은 LIVE 의 어댑터를 끝내고 그 폴더를 지웠고, 띄우는
+        중이라는 표지를 물려받은 자식은 SIGTERM 을 끝없이 미루었다. 띄우기 전에 마저 하지 않으면 나중의 forget 이 자식의
+        어댑터를 부모의 것으로 알고 LIVE 에서 빼거나(f6efea3) 띄우는 중이라는 표지를 지워(spawnterm) 그 어댑터와 폴더가
+        남았고, forget 이 LIVE 를 다 비우면 이어 도는 바깥의 forget 이 처리기가 띄운 것을 빼 남았다(8dbc521)."""
         script = os.path.join(self.dir, "fork.py")
         with open(script, "w", encoding="utf-8") as fh:
             fh.write("import os, signal, sys, time\n"
@@ -1459,14 +1463,48 @@ class Client(Base):
                      "from goethe_lang import adapter\n"
                      "class Cut(set):\n"
                      "    home, done = os.getpid(), []\n"
-                     "    def clear(self):\n"
+                     "    def difference_update(self, *a):\n"
                      "        if os.getpid() != self.home and len(self.done) < 2:\n"
                      "            self.done.append(1)\n"
                      "            raise KeyboardInterrupt     # 자식의 두 forget 이 LIVE 를 비우기 전의 Ctrl-C\n"
-                     "        super().clear()\n"
+                     "        super().difference_update(*a)\n"
+                     "def poke(kind):\n"
+                     "    class Poke(kind):\n"
+                     "        def update(self, *a, **k):\n"
+                     "            super().update(*a, **k)\n"
+                     "            if os.getpid() != Cut.home and not Poke.done:\n"
+                     "                Poke.done = True\n"
+                     "                os.kill(os.getpid(), signal.SIGUSR1)    # 자식의 forget 을 끊은 처리기가 제 어댑터를 띄운다\n"
+                     "    Poke.done = False\n"
+                     "    return Poke\n"
+                     "class Os:\n"
+                     "    entry = []\n"
+                     "    def __getattr__(self, name):\n"
+                     "        return getattr(os, name)\n"
+                     "    def getpid(self):\n"
+                     "        if sys._getframe(1).f_code is adapter.forget.__code__ and os.getpid() != Cut.home \\\n"
+                     "                and len(self.entry) < 2:\n"
+                     "            self.entry.append(1)\n"
+                     "            raise KeyboardInterrupt     # 자식의 두 forget 이 무엇을 비우기도 전의 Ctrl-C\n"
+                     "        return os.getpid()\n"
+                     "real = adapter.subprocess.Popen\n"
+                     "def popen(*a, **k):\n"
+                     "    p = real(*a, **k)\n"
+                     "    if os.getpid() != Cut.home:\n"
+                     "        os.kill(os.getpid(), signal.SIGTERM)    # 자식이 띄운 바로 뒤(LIVE 에 넣기 전)의 SIGTERM\n"
+                     "    return p\n"
+                     "mine = []\n"
                      "how = sys.argv[2]\n"
                      "if how in ('cut', 'own', 'ownterm'):\n"
                      "    adapter.LIVE = Cut()\n"
+                     "if how in ('nested', 'nestedterm'):      # 띄우기의 상태를 비운 바로 뒤\n"
+                     "    adapter.SPAWN = poke(dict)(adapter.SPAWN)\n"
+                     "if how == 'nestedafter':      # 옮길 통로를 GONE 에 넣은 바로 뒤\n"
+                     "    adapter.GONE = poke(set)()\n"
+                     "if how.startswith('nested'):\n"
+                     "    signal.signal(signal.SIGUSR1, lambda *a: mine.append(adapter.Channel(sys.argv[1])))\n"
+                     "if how == 'spawnterm':\n"
+                     "    adapter.os = Os()\n"
                      "ch = adapter.Channel(sys.argv[1])\n"
                      "if how == 'busy':\n"
                      "    adapter.SPAWN['busy'][-1] = sys._getframe()     # 다른 스레드가 띄우는 중(자식에는 없음)\n"
@@ -1474,7 +1512,10 @@ class Client(Base):
                      "if pid == 0:\n"
                      "    if how in ('own', 'ownterm'):\n"
                      "        mine = adapter.Channel(sys.argv[1])     # 두 forget 이 끊긴 자식이 제 어댑터를 띄운다\n"
-                     "    if how in ('exit', 'cut', 'own'):\n"
+                     "    if how == 'spawnterm':\n"
+                     "        adapter.subprocess.Popen = popen\n"
+                     "        mine = adapter.Channel(sys.argv[1])     # 두 forget 이 끊긴 자식이 띄우는 동안 SIGTERM 을 받는다\n"
+                     "    if how in ('exit', 'cut', 'own', 'nested', 'nestedafter'):\n"
                      "        sys.exit(0)\n"
                      "    os.kill(os.getpid(), signal.SIGTERM)\n"
                      "    time.sleep(2)\n"
@@ -1486,7 +1527,8 @@ class Client(Base):
                      "ch.close()\n")
         term = -signal.SIGTERM
         for k, (how, code) in enumerate([("exit", 0), ("term", term), ("busy", term), ("cut", 0), ("own", 0),
-                                         ("ownterm", term)]):
+                                         ("ownterm", term), ("nested", 0), ("nestedterm", term), ("nestedafter", 0),
+                                         ("spawnterm", term)]):
             with self.subTest(how=how):
                 mark = self.mark(f"88{k}")
                 stuck = program(os.path.join(self.dir, f"fork{k}"), f"#!/bin/sh\nexec sleep {mark} 2>/dev/null\n")
@@ -1498,6 +1540,40 @@ class Client(Base):
                 self.assertEqual((p.returncode, out), (0, f"{code} True True 1\n"), err)
                 self.assertTrue(gone(mark))
                 self.assertEqual([f for f in os.listdir(tmp) if f.startswith("goethe-adapter-")], [])
+
+    @unittest.skipUnless(hasattr(os, "fork") and hasattr(os, "killpg") and os.path.isdir("/proc")
+                         and sys.version_info >= (3, 13),
+                         "fork, 프로세스 그룹과 /proc 이 있고 multiprocessing 의 fork 일꾼이 atexit 을 돌리는 곳(3.13부터)에서만")
+    def test_a_multiprocessing_fork_worker_clears_its_own_adapter_at_exit(self):
+        """어댑터를 띄운 프로세스가 multiprocessing 의 fork 방식으로 띄운 일꾼이 제 어댑터를 닫지 않고 끝나도 그 어댑터와
+        작업 폴더를 치운다(부모의 것은 그대로). 그 일꾼은 물려받은 atexit 을 비우고 끝에 돌리므로, 자식이 처음 띄울 때
+        exit_live 를 다시 건다. 고치기 전에는 물려받은 표지(GUARD) 때문에 다시 걸지 않아 일꾼의 어댑터와 폴더가 남았다."""
+        script = os.path.join(self.dir, "mpwork.py")
+        with open(script, "w", encoding="utf-8") as fh:
+            fh.write("import multiprocessing, os, sys\n"
+                     f"sys.path.insert(0, {conformance.PROTOTYPE!r})\n"
+                     "from goethe_lang import adapter\n"
+                     "def work(path):\n"
+                     "    adapter.Channel(path)      # 닫지 않고 끝난다\n"
+                     "if __name__ == '__main__':\n"
+                     "    ch = adapter.Channel(sys.argv[1])\n"
+                     "    p = multiprocessing.get_context('fork').Process(target=work, args=(sys.argv[2],))\n"
+                     "    p.start()\n"
+                     "    p.join()\n"
+                     "    print(p.exitcode, ch.p.poll() is None, os.path.isdir(ch.work), flush=True)\n"
+                     "    ch.close()\n")
+        mine, theirs = self.mark("8990"), self.mark("8991")
+        parent = program(os.path.join(self.dir, "mpparent"), f"#!/bin/sh\nexec sleep {mine} 2>/dev/null\n")
+        worker = program(os.path.join(self.dir, "mpworker"), f"#!/bin/sh\nexec sleep {theirs} 2>/dev/null\n")
+        tmp = tempfile.mkdtemp(prefix="goethe-c18-tmp-")
+        self.addCleanup(shutil.rmtree, tmp, True)
+        p = subprocess.run([sys.executable, script, parent, worker], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                           timeout=30, env=dict(os.environ, TMPDIR=tmp))
+        out, err = p.stdout.decode("utf-8"), p.stderr.decode("utf-8", "replace")
+        self.assertEqual((p.returncode, out), (0, "0 True True\n"), err)
+        self.assertTrue(gone(theirs))
+        self.assertTrue(gone(mine))
+        self.assertEqual([f for f in os.listdir(tmp) if f.startswith("goethe-adapter-")], [])
 
     @unittest.skipUnless(hasattr(os, "fork") and hasattr(os, "killpg") and os.path.isdir("/proc"),
                          "fork, 프로세스 그룹과 /proc 이 있는 곳에서만")
@@ -1513,8 +1589,8 @@ class Client(Base):
                      "from goethe_lang import adapter\n"
                      "class Cut(set):\n"
                      "    home, done = os.getpid(), []\n"
-                     "    def clear(self):\n"
-                     "        super().clear()\n"
+                     "    def difference_update(self, *a):\n"
+                     "        super().difference_update(*a)\n"
                      "        if os.getpid() != self.home and not self.done:\n"
                      "            self.done.append(1)\n"
                      "            raise KeyboardInterrupt     # 자식의 첫 forget 이 LIVE 를 비운 바로 뒤의 Ctrl-C\n"
@@ -1647,11 +1723,11 @@ class Client(Base):
                      "from goethe_lang import adapter\n"
                      "class Cut(set):\n"
                      "    home, done = os.getpid(), []\n"
-                     "    def clear(self):\n"
+                     "    def difference_update(self, *a):\n"
                      "        if os.getpid() != self.home and not self.done:\n"
                      "            self.done.append(1)\n"
                      "            raise KeyboardInterrupt     # 자식의 forget 이 LIVE 를 비우기 전의 Ctrl-C\n"
-                     "        super().clear()\n"
+                     "        super().difference_update(*a)\n"
                      "class Os:\n"
                      "    def __getattr__(self, name):\n"
                      "        return getattr(os, name)\n"
@@ -1693,8 +1769,9 @@ class Client(Base):
         """fork 하는 동안 온 신호(Ctrl-C, 부른 프로그램이 처리기를 둔 SIGTERM)의 예외는 os.fork 를 부른 쪽에 간다. 이 모듈은
         부모 쪽에서 fork 를 감싸는 처리를 걸지 않는다. 그런 처리를 걸던 때(52e46d9)는 그 예외가 그 처리 안에서 나 CPython 이
         찍고 버려, 그 프로그램은 Ctrl-C 를 받지 못한 채 계속 돌았다. 신호는 C 로 된 fork 의 처리(ctypes 의 kill)가 보내
-        파이썬 코드가 그 사이에 돌지 않게 한다. 물려받은 Ctrl-C 의 무시(sh 의 & 따위)는 기본 처리로 돌려놓는다. 다른 모듈이
-        부모 쪽에 파이썬 함수를 건 곳(logging 을 먼저 부름)에서는 그 함수가 예외를 삼켜 건너뛴다."""
+        파이썬 코드가 그 사이에 돌지 않게 한다. 물려받은 Ctrl-C 의 무시(sh 의 & 따위)는 기본 처리로 돌려놓는다. logging 이
+        먼저 불린 곳에서는 그 모듈이 부모 쪽에 건 파이썬 함수가 예외를 삼켜 건너뛴다(표준 라이브러리에서 그런 함수를 거는
+        것은 logging 뿐이다. 다른 모듈이 건 것은 알아보지 않아 실패함)."""
         try:
             import ctypes
             ctypes.CDLL(None).kill

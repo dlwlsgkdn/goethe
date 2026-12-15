@@ -51,12 +51,14 @@ WATCH = 0.05             # 초. 답을 기다리며 어댑터가 끝났는지 �
 SURROGATE = re.compile(r"\\u[dD][89a-fA-F]")   # JSON 글의 서로게이트 탈출(짝이 없으면 UTF-8 로 적을 수 없음)
 LIVE = set()             # 아직 치우지 않은 통로들. 검사기가 정리 없이 끝날 때 그 어댑터들을 끝낸다(end_live)
 GUARD = {"exit": False, "signals": False}
-SPAWN = {"busy": {}, "held": [], "ints": [], "int": None, "stop": 0, "ending": False, "exiting": False}
+SPAWN = {"busy": {}, "held": [], "ints": [], "int": None, "stop": 0, "ending": False, "exiting": False,
+         "pid": os.getpid()}
 # busy: 어댑터를 띄우는 중인 스레드(threading.get_ident)마다 그 표지를 쥔 틀(맨 바깥에서 띄우는 Channel.__init__). 비어
 # 있지 않으면 SIGTERM, SIGHUP 을 미룬다. held: 미룬 SIGTERM, SIGHUP. ints: 주 스레드가 미룬 Ctrl-C 와 그때 미루던 틀의
 # 쌍. int: 주 스레드에서 Ctrl-C 를 미루는 틀(어댑터를 띄우는 Channel.__init__ 이나 치우는 Channel.close. 아니면 None).
 # stop: 검사기를 끝내는 신호(SIGTERM, SIGHUP)를 받았다(그 번호. 새로 띄우지 않음). ending: 끝내기로 한 on_signal 이 받은
-# 틀(아니면 False. 그 틀은 None 일 수 있음). exiting: 검사기가 끝나는 중이다(atexit. 다른 스레드는 새로 띄우지 않음)
+# 틀(아니면 False. 그 틀은 None 일 수 있음). exiting: 검사기가 끝나는 중이다(atexit. 다른 스레드는 새로 띄우지 않음).
+# pid: 이 상태를 쓰는 프로세스(fork 한 자식의 forget 이 물려받은 상태를 한 번만 비우고 적음)
 
 
 def end_live():
@@ -102,15 +104,19 @@ def forget():
     없어 기본 처리처럼 굴고 다음 띄우기가 돌려놓음). 자식이 물려받은 어댑터의 표준 입출력은 /dev/null 로 돌린다(쥐고 있으면
     부모가 표준 입력을 닫거나 검사기가 끝나도 자식이 끝날 때까지 어댑터가 알지 못함). 닫지 않고 돌려, 자식에 남은 쓰기의
     버퍼는 어댑터에 가지 않고 그 번호를 나중에 닫아도 다른 파일을 닫지 않는다. 마친 뒤에 OWN 을 적는다. 그 전에
-    끊기면(Ctrl-C 따위) 다음에 부르는 것이 처음부터 다시 한다(돌릴 통로는 GONE 에 남음). 마쳤으면 아무것도 하지 않는다
-    (자식이 그 뒤에 띄운 것은 자식의 것. 마치기 전에는 띄우지 않음)."""
+    끊기면(Ctrl-C 따위) 다음에 부르는 것이 처음부터 다시 한다(돌릴 통로는 GONE 에 남음). 마쳤으면 아무것도 하지 않는다.
+    옮기는 통로는 다른 프로세스가 띄운 것뿐이고(home), 띄우기의 상태는 그 프로세스에서 한 번만 비운다(SPAWN 의 pid). 그래서
+    이것을 끊은 신호 처리기나 다른 스레드가 띄운 자식의 통로는 겹쳐 부른 forget 이 마친 뒤 이것이 이어 돌아도 그대로다.
+    자식이 처음 띄울 때 exit_live 를 다시 건다(multiprocessing 의 fork 방식은 자식의 atexit 을 비우고 끝에 돌림)."""
     pid = os.getpid()
     if OWN[0] == pid:
         return
     PID[0] = pid
-    GONE.update(LIVE)
-    LIVE.clear()
-    SPAWN.update(busy={}, held=[], ints=[], int=None, stop=0, ending=False, exiting=False)
+    if SPAWN["pid"] != pid:     # 비우고 번호를 적는 것은 한 번의 호출이다(겹쳐 부른 것이 마친 뒤에 다시 비우지 않음)
+        SPAWN.update(busy={}, held=[], ints=[], int=None, stop=0, ending=False, exiting=False, pid=pid)
+    GONE.update([ch for ch in list(LIVE) if ch.home != pid])
+    LIVE.difference_update(GONE)
+    GUARD["exit"] = False       # 자식이 처음 띄울 때 exit_live 를 다시 건다(multiprocessing 은 자식의 atexit 을 비움)
     try:
         null = os.open(os.devnull, os.O_RDWR)
     except OSError:
@@ -509,13 +515,14 @@ class Channel:
     그 자손이 표준 입출력을 쥐고 있어도 close 는 기다리지 않는다(읽거나 쓰던 스레드에 그 통로를 맡김)."""
 
     def __init__(self, path):
+        self.home = os.getpid()     # 띄운 프로세스. fork 한 자식의 forget 은 다른 프로세스가 띄운 통로만 옮긴다
         self.path = os.path.abspath(path)
         self.lock = threading.Lock()
         self.reading = self.writing = self.shut = self.cleared = False
         self.buf = bytearray()      # 표준 출력에서 읽고 아직 줄로 내주지 않은 것
         self.left = None            # 어댑터가 끝난 것을 본 뒤 마저 읽을 바이트 수(POSIX). 그 전에는 None
         if OWN[0] != os.getpid():   # fork 한 자식이 forget 을 마치지 못했다(둘 다 끊김, C 수준의 fork). 띄우기 전에 마저 한다
-            forget()                # (나중의 forget 이 이 통로를 부모의 것으로 알고 LIVE 에서 빼지 않게)
+            forget()                # (나중의 forget 이 물려받은 띄우기의 상태와 함께 이 띄우기의 표지를 비우지 않게)
         guard()
         # 이 틀(띄우는 표지와 미루기의 주인)은 지역 변수에 두지 않는다. 두면 틀이 스스로를 쥐어 gc 가 돌 때까지 이 통로와
         # 부른 틀들이 남고, 끝에 비우면 띄우기를 마친 뒤 돌아가는 자리가 늘어난다(그 자리의 Ctrl-C 는 이 통로를 LIVE 에 남김).
