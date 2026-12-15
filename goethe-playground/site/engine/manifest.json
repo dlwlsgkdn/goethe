@@ -17,10 +17,10 @@
           "sha256": "a4f3d93b1c2e68e5d915a7f0804bcc49478ae22e684f4ae7078a87e12ba1999d"
         },
         {
-          "bytes": 30256,
-          "file": "goethe_lang/adapter.8eb4a3676617.py.txt",
+          "bytes": 31425,
+          "file": "goethe_lang/adapter.a68e2ba81bc6.py.txt",
           "name": "adapter.py",
-          "sha256": "8eb4a3676617974bff435eb6eb7cc72babd3c8e071fe6ec0cf0aa2f9c9e17109"
+          "sha256": "a68e2ba81bc6de94bb5840bc984fe35f041c9e56ebb82d4ff55302e7fdef8904"
         },
         {
           "bytes": 8597,
