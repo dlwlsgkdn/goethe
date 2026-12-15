@@ -692,9 +692,12 @@ class SubjectIdTest(unittest.TestCase):
         self.assertEqual(check_till(c)["exit"], 0)
 
     def test_a_bound_instance_of_another_entity(self):
-        """대상이 아닌 엔티티의 모음을 도는 변수도 (엔티티, 이름)의 짝이어서, 고치기 전에는 이름과 견주면 늘 달랐다
-        (d equals d1 이 거짓, s is not A 가 참). same 은 이 비교도 이름끼리 본다. 그런 글의 판정이 바뀐다(독립 검토가 찾음)."""
-        for text, code in (("for every d in drawers: d equals d1", 0), ("for every d in drawers: d is not d1", 1)):
+        """대상이 아닌 엔티티의 모음을 도는 변수와 <엔티티> of <경로> 로 찾은 인스턴스(Model.lookup)도 (엔티티, 이름)의
+        짝이어서, 고치기 전에는 이름과 견주면 늘 달랐다(d equals d1 이 거짓, s is not A 가 참). same 은 이 비교도 이름끼리
+        본다. 그런 글의 판정이 바뀐다(독립 검토와 PR 본문의 대조가 찾음)."""
+        for text, code in (("for every d in drawers: d equals d1", 0), ("for every d in drawers: d is not d1", 1),
+                           ("for every machine in machines: (drawer of machine.drawer) equals d1", 0),
+                           ("for every machine in machines: (drawer of machine.drawer) equals machine.drawer", 0)):
             with self.subTest(text=text):
                 c = till(self)
                 c.edit("till_step.goethe",
