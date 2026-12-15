@@ -1022,12 +1022,28 @@ entry("test-mismatch", "error", "불일치", "불일치 발견  (가장 짧은 �
              "fields": "사건은 같지만 상태가 다릅니다: {fields}",   # fields: C-06 의 새 꼴 구현
              # C-20 비교(발견 7): 구현은 별도 프로세스에서 돈다. 사건을 처리하다 예외를 내거나 프로세스가 끝난 경우
              "raised": "예외 {exception}: {detail}", "exited": "구현의 프로세스가 끝났습니다 (종료 코드 {status})",
+             "exited-reset": "시나리오의 첫 사건을 넣기 전의 reset 에서 구현의 프로세스가 끝났습니다 (종료 코드 {status})",
              # 평가 반복 3바퀴(C-43)의 멈춤 다의 이웃: observe() 가 사전이 아닌 값을 돌려줘 예전에 멈추던 때(견줄 것이 있거나
              # in 을 받지 않는 값. AttributeError, TypeError). 견줄 것이 없는 걸음의 목록이나 글은 예전처럼 맞음이다(impl.compare)
              "observe": "사건은 같지만 observe() 가 사전이 아닌 값 {value} 을(를) 돌려줍니다. 관찰하는 상태는 "
-                        "'<엔티티>.<필드>' 를 열쇠로 하는 사전으로 돌려줍니다"})
+                        "'<엔티티>.<필드>' 를 열쇠로 하는 사전으로 돌려줍니다",
+             # C-18: 어댑터 프로토콜 jsonl 2(adapter.py, docs/adapter-protocol.md). 어긴 답은 그 걸음의 불일치다
+             "protocol": "어댑터가 프로토콜 jsonl 2 를 어겼습니다: {detail}",
+             "proto-line": "{op} 의 답이 JSON 객체 한 줄이 아닙니다(받은 줄: {line})",
+             "proto-keys": "{op} 의 답은 키 {keys} 을(를) 가져야 합니다(받은 키: {got})",
+             "proto-v": "{op} 의 답의 v 는 2 여야 합니다(받은 값: {value})",
+             "proto-op": "{op} 의 답의 op 는 {op} 이어야 합니다(받은 값: {value})",
+             "proto-records": "handle 의 답의 records 는 내보낸 사건의 줄의 목록이어야 합니다",
+             "proto-record": "handle 의 답의 {k}번째 줄: {reason}",
+             "proto-object": "기록 형식 2판의 줄(JSON 객체)이 아닙니다",
+             "proto-dir": "내보낸 사건의 줄의 dir 은 out 이어야 합니다",
+             "proto-seq": "seq 는 받은 줄의 seq 에 이어 {want} 이어야 합니다(받은 값: {got})",
+             "proto-t": "t 는 받은 줄의 t {want} 와(과) 같아야 합니다(받은 값: {got})",
+             "proto-state": "observe 의 답의 state 는 '<엔티티>.<필드>' 를 열쇠로 하는 사전이어야 합니다"})
 # C-20 비교(발견 7): 구현은 별도 프로세스와 임시 폴더에서 시간 제한을 두고 돈다(작업 문서 §2의 9)
-entry("impl-load", "error", "오류", "구현 {path} 을(를) 불러오지 못했습니다: {detail}", "impl-run", "eval")
+entry("impl-load", "error", "오류", "구현 {path} 을(를) 불러오지 못했습니다: {detail}", "impl-run", "eval",
+      # C-18: 어댑터 프로그램(Python 이 불러올 확장자가 아닌 --impl)은 검사기가 직접 실행한다
+      parts={"exec": "실행하지 못했습니다({error}). 어댑터 프로그램은 실행 권한과 첫 줄의 #! 이 있어야 합니다"})
 entry("impl-process", "error", "오류", "구현을 돌릴 별도 프로세스를 띄우지 못했습니다: {detail}", "impl-run", "eval")
 entry("impl-timeout", "error", "오류", "구현이 시간 제한 {seconds}초 안에 대조를 끝내지 못했습니다", "impl-run", "limit")
 entry("impl-unstable", "error", "오류",

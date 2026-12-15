@@ -1,0 +1,2 @@
+# C-18: 프로토콜을 어긴 답(내보낸 줄의 seq 가 받은 줄의 seq 에 이어지지 않음)은 그 걸음의 불일치이고 어긴 까닭을 적는다
+test w/cart_quantity.goethe --impl w/cart_adapter_seq --world w/basket.world --walks 100

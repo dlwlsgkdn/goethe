@@ -2,7 +2,7 @@
   "_about": "엔진과 작업실 자료의 이름과 해시, Pyodide 의 판. press/build.py 가 만든다. 손으로 고치지 않는다.",
   "brief": {
     "file": "brief.json",
-    "sha256": "3a5c89b5e13aefe3d0867afd67cc0794c733a0695b4d9fabcc9e0203030eeb5d"
+    "sha256": "954723a4990ba781e43990550d73c5405e01f2a6869297d3ba0a8c5c80d59854"
   },
   "engine": {
     "bytes": 1746,
@@ -11,10 +11,16 @@
       "dir": "goethe_lang",
       "files": [
         {
-          "bytes": 2439,
-          "file": "goethe_lang/__init__.e8f4f76abec7.py.txt",
+          "bytes": 2704,
+          "file": "goethe_lang/__init__.a4f3d93b1c2e.py.txt",
           "name": "__init__.py",
-          "sha256": "e8f4f76abec74dae80af86700ba6435e7d3eeb6e4ef1bb0d808119f651d7bf38"
+          "sha256": "a4f3d93b1c2e68e5d915a7f0804bcc49478ae22e684f4ae7078a87e12ba1999d"
+        },
+        {
+          "bytes": 53621,
+          "file": "goethe_lang/adapter.cccdf3f8d656.py.txt",
+          "name": "adapter.py",
+          "sha256": "cccdf3f8d6569aea531e6d6fe7ebd4773fee93c353021bea73b1345d695498e9"
         },
         {
           "bytes": 8597,
@@ -77,10 +83,10 @@
           "sha256": "2f7e6cc2af23da205a26a12c09ea9bd945d61b1d202a75cee432de53a172eb38"
         },
         {
-          "bytes": 33836,
-          "file": "goethe_lang/impl.f0bb2714b36e.py.txt",
+          "bytes": 37091,
+          "file": "goethe_lang/impl.2d404654c8bb.py.txt",
           "name": "impl.py",
-          "sha256": "f0bb2714b36edc079e4d9a94176baae2c33a4fba8555ab14eacdbdefb9ce389e"
+          "sha256": "2d404654c8bb0d37ca5eb5a20c92453efba35378e9c95308f02e7e11ac30bfe5"
         },
         {
           "bytes": 7209,
@@ -131,10 +137,10 @@
           "sha256": "42016c0f19a827149828dc58f09447ac59cb2c81067fd3e997fff26342d0e7bc"
         },
         {
-          "bytes": 113715,
-          "file": "goethe_lang/registry.b9a0e6acf7b5.py.txt",
+          "bytes": 115466,
+          "file": "goethe_lang/registry.f27d68b5d241.py.txt",
           "name": "registry.py",
-          "sha256": "b9a0e6acf7b598467b9e0124d97a6a549793cb73d518d02e6bc56858ee0f4fd9"
+          "sha256": "f27d68b5d241bb8650f154b5fea8bfe4e1590ab139c25bcfa7322adc3b64ab98"
         },
         {
           "bytes": 6146,

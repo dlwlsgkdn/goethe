@@ -1,0 +1,2 @@
+# C-18: 프로토콜을 어긴 답의 불일치를 --json 으로
+test w/cart_quantity.goethe --impl w/cart_adapter_seq --world w/basket.world --walks 100 --json

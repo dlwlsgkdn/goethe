@@ -1,0 +1,2 @@
+# C-18: 첫 reset 에 프로토콜대로 답하지 못한 어댑터는 불러오지 못한 구현(impl-load, 종료 코드 2)이다
+test w/cart_quantity.goethe --impl w/cart_adapter_reset --world w/basket.world

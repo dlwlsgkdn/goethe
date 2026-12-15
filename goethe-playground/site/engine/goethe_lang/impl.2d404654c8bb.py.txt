@@ -11,6 +11,11 @@
 C-20 비교, 발견 7). 이 프로세스는 구현이 돌려준 출력만 데이터로 받아 진술과 견주므로, 구현이 검사기의 함수를
 바꿔치기하거나 결과를 꾸며 찍어도 판정에 닿지 못한다. 사건을 처리하다 예외를 내거나 프로세스가 끝난 구현은
 그 시나리오의 불일치로 보고한다.
+
+--impl 이 Python 이 불러올 확장자(.py, .pyc 따위. adapter.is_adapter)로 끝나지 않는 파일이면 어댑터 프로그램이다(C-18).
+그 프로세스와는 어댑터 프로토콜 jsonl 2 로 기록 형식 2판의 줄을 주고받고(adapter.py, docs/adapter-protocol.md), 내보낸
+사건은 로그 감시처럼 대상만 정한 출력과도 견주며, 관찰한 값은 꼴까지 견준다(수는 정수, 그 밖은 이름. 결정 193).
+프로토콜을 어긴 답은 그 시나리오의 불일치다.
 """
 import json
 import os
@@ -24,11 +29,13 @@ import threading
 import time
 from collections import Counter
 
+from .adapter import HostDied, is_adapter
+from . import adapter
 from .closure import closure
 from .errors import GoetheError
 from .ledger import file_hash, hashes, ledger_path, ledger_record
 from .explore import exploration_problems, explore
-from .fmt import describe, fmt_em, fmt_trace
+from .fmt import describe, fmt_em, fmt_ems, fmt_trace
 from .ir import NV, NumType, args_of, step_of
 from .lint import check_world_stocks, load
 from .model import Model, item_entities, safe_step
@@ -42,14 +49,6 @@ HOST = os.path.join(os.path.dirname(os.path.abspath(__file__)), "implhost.py")
 IMPL_TIMEOUT = 600   # 초. 구현의 프로세스가 대조를 끝내야 하는 시간
 CHUNK = 2000         # 한 번에 보내는 전수 대조의 건수
 WALK_CHUNK = 200     # 한 번에 보내는 무작위 실행의 수
-
-
-class HostDied(Exception):
-    """구현의 프로세스가 답하지 않고 끝났다. code 는 그 종료 코드(알 수 없으면 None)다."""
-
-    def __init__(self, code):
-        super().__init__(code)
-        self.code = code
 
 
 class ImplProcess:
@@ -115,8 +114,11 @@ class ImplProcess:
         shutil.rmtree(self.work, True)
 
 
-def start_impl(path, wd, deadline):
-    """구현을 불러 둔 프로세스와 불러올 때 찍은 글. 불러오지 못하면 GoetheError(impl-load)."""
+def start_impl(path, wd, deadline, model):
+    """구현을 불러 둔 프로세스와 불러올 때 찍은 글. 불러오지 못하면 GoetheError(impl-load). 어댑터 프로그램(Python 이 불러올
+    확장자가 아닌 파일. adapter.is_adapter)은 adapter.start 가 띄운다(C-18)."""
+    if is_adapter(path):
+        return adapter.start(path, wd, deadline, model, IMPL_TIMEOUT)
     host = ImplProcess(path, deadline)
     at = {"file": rel(path), "role": "impl"}
     try:
@@ -283,14 +285,14 @@ def in_type(vocab, ty, x):
     return isinstance(x, str) and (dom is None or x in dom)
 
 
-def same(model, want, got):
+def same(model, want, got, always=False):
     """구현의 출력(got, emitted 의 꼴)이 진술의 출력(want, Counter)과 같은가. 값을 읽거나 싣는 기능(model.valued)에서는
     진술이 대상만 정해 내보내는 사건(if broken 의 경보. 모델은 (사건, 인스턴스)만 내보냄)을 구현이 선언된 인자와 값을
     모두 실어 돌려주어도(short) 사건과 대상으로 견준다. 기록 형식 2판의 로그(monitor)와 같다. 그 밖의 기능은 예전처럼
     돌려준 꼴 그대로 견준다(새 꼴의 기능을 모두 새 접점으로 할지는 1단계의 사의 PR의 남은 질문)."""
     if want == Counter(got):
         return True
-    if not model.valued:
+    if not (model.valued or always):
         return False
     left, rest = Counter(want), []
     for g in got:
@@ -306,8 +308,37 @@ def same(model, want, got):
     return not +left
 
 
-def compare(model, r, got, obs, cache=None):
-    """구현의 출력(got, obs)이 진술의 걸음 r 과 다르면 그 다름의 글, 같으면 None. cache 는 r 마다의 기대를 모은다."""
+DEEP = 50     # typed 가 들어가는 깊이. 진술의 값은 이보다 얕으므로 더 깊은 값은 어떤 기대와도 다르다
+
+
+def typed(x, depth=0):
+    """값을 그 꼴과 함께 견줄 꼴로. 1 과 1.0 과 true, 글 "1" 과 수 1 을 가른다(어댑터의 관찰. 결정 193의 꼴, C-18).
+    DEEP 보다 깊이 겹친 값은 그 자체로만 같다(어댑터가 돌려준 깊은 JSON 에 검사기가 멈추지 않게)."""
+    if depth > DEEP:
+        return ("deep", id(x))
+    if isinstance(x, bool):
+        return ("bool", x)
+    if isinstance(x, (int, float, str)):
+        return (type(x).__name__, x)
+    if isinstance(x, dict):
+        return ("dict", tuple(sorted((str(k), typed(v, depth + 1)) for k, v in x.items())))
+    if isinstance(x, (list, tuple)):
+        return ("list", tuple(typed(v, depth + 1) for v in x))
+    return (type(x).__name__, repr(x))
+
+
+def shown_value(x):
+    """불일치의 글에 적는 관찰한 값. 너무 깊이 겹쳐 글로 옮기지 못하면 줄임표다."""
+    try:
+        return str(x)
+    except RecursionError:
+        return "…"
+
+
+def compare(model, r, got, obs, cache=None, records=False):
+    """구현의 출력(got, obs)이 진술의 걸음 r 과 다르면 그 다름의 글, 같으면 None. cache 는 r 마다의 기대를 모은다.
+    records 가 참이면 어댑터의 출력이다(C-18): got 은 내보낸 사건의 줄을 진술의 사건 꼴로 읽은 것(adapter.out_records)
+    이고, 로그 감시처럼 대상만 정한 출력과도 견주며(값을 읽거나 싣지 않는 기능도), 관찰한 값은 꼴까지 견준다."""
     hit = cache.get(id(r)) if cache is not None else None
     if hit is None:
         hit = (r, Counter(r.em), model.observe(r.st))
@@ -319,7 +350,10 @@ def compare(model, r, got, obs, cache=None):
         decls = value_decls(model)
         if cache is not None:
             cache["decls"] = decls
-    if not same(model, want, emitted(got, decls)):
+    if records:
+        if not same(model, want, got, always=True):
+            return part("test-mismatch", "emits", emits=fmt_ems(got))
+    elif not same(model, want, emitted(got, decls)):
         return part("test-mismatch", "emits", emits=shown(got, decls))
     if not isinstance(obs, dict):
         # 사전이 아닌 observe() 가 예전에 멈추던 때만 불일치로 알린다(평가 반복 3바퀴의 멈춤 다의 이웃): 견줄 것이 있을 때
@@ -335,9 +369,9 @@ def compare(model, r, got, obs, cache=None):
         return None
 
     def fields(keys):
-        return part("test-mismatch", "fields", fields=", ".join(f"{k} {obs.get(k)}" for k in keys))
+        return part("test-mismatch", "fields", fields=", ".join(f"{k} {shown_value(obs.get(k))}" for k in keys))
 
-    if "order_state" in obs:      # 예전 꼴: 생애 주기 대상의 상태와 재고의 reserved
+    if "order_state" in obs and not records:      # 예전 꼴: 생애 주기 대상의 상태와 재고의 reserved
         reserved = dyn.get("Stock.reserved", {s: 0 for s in model.world.stocks})
         if obs["order_state"] != states or obs.get("reserved") != reserved:
             return part("test-mismatch", "state", orders=obs["order_state"], reserved=obs.get("reserved"))
@@ -348,7 +382,7 @@ def compare(model, r, got, obs, cache=None):
     exp = dict(dyn)
     if model.state_field is not None:   # reactions 표(상태 없는 feature)에는 상태 필드가 없다(독립 검토)
         exp[f"{model.subject}.{model.state_field}"] = states
-    if any(obs.get(k) != v for k, v in exp.items()):
+    if any((typed(obs.get(k)) != typed(v)) if records else (obs.get(k) != v) for k, v in exp.items()):
         return fields(sorted(exp))
     return None
 
@@ -379,10 +413,10 @@ def run_test(args):
     wd = world_dict(vocab, world)
     deadline = time.monotonic() + IMPL_TIMEOUT
     try:
-        host, res["impl_output"]["load"] = start_impl(args.impl, wd, deadline)
+        host, res["impl_output"]["load"] = start_impl(args.impl, wd, deadline, model)
     except GoetheError as e:
         return failed(res, e)
-    run = Runner(args.impl, wd, deadline, host)
+    run = Runner(args.impl, wd, deadline, host, model)
     try:
         return compare_all(args, res, model, rep, feat, vocab, world, run)
     except GoetheError as e:
@@ -396,9 +430,11 @@ class Runner:
     """구현의 프로세스에 전수 대조와 무작위 실행을 묶어 보낸다. 프로세스가 도중에 끝나면 새 프로세스에서
     그 묶음을 하나씩 다시 보내 어느 건에서 끝나는지 찾는다."""
 
-    def __init__(self, path, wd, deadline, host):
-        self.path, self.wd, self.deadline, self.host = path, wd, deadline, host
+    def __init__(self, path, wd, deadline, host, model):
+        self.path, self.wd, self.deadline, self.host, self.model = path, wd, deadline, host, model
+        self.records = is_adapter(path)     # 어댑터는 기록 형식 2판의 줄로 돌려준다(C-18)
         self.out, self.pending = [], None
+        self.at_reset = False       # 보고할 끝남이 시나리오 앞의 reset 에서였는가(어댑터, C-18)
 
     def close(self):
         if self.host is not None:
@@ -421,11 +457,12 @@ class Runner:
         except HostDied as e:
             first = e.code
             self.close()
-        results, out = [], ""
+        results, out, self.at_reset = [], "", False
         for i, item in enumerate(items):        # 하나씩 다시 보내 프로세스가 끝나는 항목을 찾는다
             try:
                 reply = self.send(key, item)
             except HostDied as e:
+                self.at_reset = e.at_reset      # shortest 가 끝남을 다시 일으키지 못해도 이 항목에서 본 끝남의 자리를 쓴다
                 n, before = self.shortest(steps_of(key, item))
                 if key == "walks" and before is not None:   # 끝나기 전의 걸음들도 견준다. 앞선 불일치가 먼저다
                     base = len(out)
@@ -443,7 +480,7 @@ class Runner:
 
     def send(self, key, item):
         if self.host is None:
-            self.host, _ = start_impl(self.path, self.wd, self.deadline)
+            self.host, _ = start_impl(self.path, self.wd, self.deadline, self.model)
         try:
             return self.host.request({key: [item]})
         except HostDied:
@@ -452,12 +489,14 @@ class Runner:
 
     def shortest(self, steps):
         """새 프로세스에 사건열 steps 의 앞부분을 넣어 가며 프로세스가 끝나는 가장 짧은 길이 n 과, 길이 n - 1 의
-        답(끝나기 전의 걸음들. 없으면 None)을 돌려준다. 다시 끝나지 않으면 n 은 None 이다."""
+        답(끝나기 전의 걸음들. 없으면 None)을 돌려준다. 다시 끝나지 않으면 n 은 None 이다. 다시 끝나면 그 끝남이 reset
+        에서였는지를 at_reset 에 적는다."""
         before = None
         for n in range(1, len(steps) + 1):
             try:
                 reply = self.send("walks", steps[:n])
-            except HostDied:
+            except HostDied as e:
+                self.at_reset = e.at_reset
                 return n, before
             if reply.get("fail"):
                 return None, before
@@ -523,15 +562,17 @@ def compare_all(args, res, model, rep, feat, vocab, world, run):
         return finish(res, 1)
 
     def broke(tr, fault, died):
-        """구현이 시나리오 tr 의 마지막 사건에서 예외를 내거나 프로세스가 끝났다."""
+        """구현이 시나리오 tr 의 마지막 사건에서 예외를 내거나 프로세스가 끝났다(어댑터는 프로토콜을 어겼다)."""
         st = model.initial()
         for x in tr[:-1]:
             st = safe_step(model, st, x[0], x[1], model.own(x[0], args_of(x))).st
         r = safe_step(model, st, tr[-1][0], tr[-1][1], model.own(tr[-1][0], args_of(tr[-1])))
-        if fault is not None:
+        if fault is not None and "protocol" in fault:     # 어댑터가 프로토콜을 어긴 걸음(C-18)
+            what = part("test-mismatch", "protocol", detail=fault["protocol"])
+        elif fault is not None:
             what = part("test-mismatch", "raised", exception=fault["exception"], detail=fault["detail"])
-        else:
-            what = part("test-mismatch", "exited", status=died[1])
+        else:       # 어댑터가 그 시나리오의 첫 사건을 받기 전의 reset 에서 끝났으면 그렇게 적는다(C-18)
+            what = part("test-mismatch", "exited-reset" if run.at_reset else "exited", status=died[1])
         return fail(tr, st, r, tr[-1][1], what)
 
     def unstable(died):
@@ -593,7 +634,7 @@ def compare_all(args, res, model, rep, feat, vocab, world, run):
         if key == "cases":
             for j, (got, obs, pos) in enumerate(results):
                 tr, evn, o, st, r, vals = chunk[j]
-                what = compare(model, r, got, obs, expected)
+                what = compare(model, r, got, obs, expected, run.records)
                 if what:
                     run.out.append(out[:pos])
                     return fail(tr + [step_of(evn, o, vals)], st, r, o, what)
@@ -601,7 +642,7 @@ def compare_all(args, res, model, rep, feat, vocab, world, run):
             for j, got_steps in enumerate(results):
                 for n, (got, obs, pos) in enumerate(got_steps):
                     evn, o, st, r, _ = chunk[j][n]
-                    what = compare(model, r, got, obs, expected)
+                    what = compare(model, r, got, obs, expected, run.records)
                     if what:
                         run.out.append(out[:pos])
                         return fail([step_of(e, oo, a) for e, oo, _, _, a in chunk[j][:n + 1]], st, r, o, what)
