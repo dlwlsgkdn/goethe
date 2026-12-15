@@ -65,8 +65,41 @@ def end_live():
     따위)로 끝날 때(atexit)와 SIGTERM, SIGHUP 을 받았을 때 여기서 끝낸다."""
     for ch in list(LIVE):
         ch.kill()
-        shutil.rmtree(ch.work, True)    # 지운 뒤에 뺀다. 지우는 동안 또 신호가 와도 그 처리가 마저 지운다
+        remove(ch.work)     # 지운 뒤에 뺀다. 지우는 동안 또 신호가 와도 그 처리가 마저 지운다
         LIVE.discard(ch)
+
+
+def remove(path):
+    """작업 폴더를 지운다. 지우지 못한 것(OSError)은 넘기고, 다른 예외(부른 프로그램이 둔 처리기의 것)는 다시 내어 그
+    통로가 LIVE 에 남아 다시 치우게 한다(Python 3.9 의 rmtree 는 ignore_errors 로 그런 예외도 삼켜 폴더를 남김). 처리기의
+    예외가 OSError(TimeoutError 따위)면 지우기의 실패와 가르지 못해 삼킨다. 그래서 다 지우지 못했으면 한 번 더 지운다."""
+    for _ in (1, 2):
+        shutil.rmtree(path, **KEEP)
+        if not os.path.lexists(path):
+            return
+
+
+def skip(func, path, exc):
+    """rmtree 의 오류 처리. OSError 만 넘기고 다른 예외는 다시 낸다(exc 는 3.12 부터 예외, 그 전에는 sys.exc_info())."""
+    exc = exc[1] if isinstance(exc, tuple) else exc
+    if not isinstance(exc, OSError):
+        raise exc
+
+
+KEEP = {"onexc" if sys.version_info >= (3, 12) else "onerror": skip}   # 3.12 부터 onerror 는 낡음(onexc)
+
+
+def forget():
+    """fork 로 갈라진 자식에서 부른다(os.register_at_fork). 자식은 부모의 어댑터와 띄우기를 물려받지 않는다. 그래서
+    자식이 끝나거나 SIGTERM 을 받아도 부모의 어댑터를 끝내거나 그 작업 폴더를 지우지 않고, 자식에 없는 스레드가 띄우던
+    표지가 자식의 신호를 미루지 않는다(Ctrl-C 를 미루던 hold_int 는 미루는 틀이 없어 기본 처리처럼 굴고 다음 띄우기가
+    돌려놓음)."""
+    LIVE.clear()
+    SPAWN.update(busy={}, held=[], ints=[], int=None, stop=0, ending=False, exiting=False)
+
+
+if hasattr(os, "register_at_fork"):
+    os.register_at_fork(after_in_child=forget)
 
 
 def exit_live():
@@ -108,9 +141,11 @@ def on_signal(signum, frame):
     하는 동안 아무도 새로 띄우지 않는다). 끝내기로 하면 Ctrl-C 를 받지 않고(KeyboardInterrupt 가 정리를 끊지 않게)
     곧바로 치운다. 그 뒤로는 무엇이 끊어도 끝낸다(finally). 부른 프로그램이 둔 다른 처리기의 예외가 치우기를 끊으면 두
     번까지 다시 치우고, 그 신호로 끝내지 못하면 그 신호의 종료 코드로 끝낸다. 끝내기로 하기 전에 Ctrl-C 따위가 끊으면 그
-    신호를 다시 보내 곧 다시 처리한다(stop 만 남아 다른 스레드가 띄우지 못하고 기다리지 않게). 끝내기로 한 것은 이
-    처리가 받은 틀(frame)로 적는다. 이 처리 안에서 겹쳐 받은 신호의 틀은 이 처리의 틀이나 그 안쪽이라 다르고, 견주는 데
-    함수를 부르지 않는다(Python 3.13 은 함수를 부르는 자리에서도 신호를 처리함)."""
+    신호를 다시 보내 곧 다시 처리한다(stop 만 남아 다른 스레드가 띄우지 못하고 기다리지 않게). 신호는 raise_signal 로
+    보낸다. 보내기 전에 다른 함수를 부르지 않고(그 자리에서 둘째 Ctrl-C 가 끊으면 신호를 잃음), 보낸 신호는 그 뒤의
+    KeyboardInterrupt 에도 남아 곧 처리된다. 끝내기로 한 것은 이 처리가 받은 틀(frame)로 적는다. 이 처리 안에서 겹쳐
+    받은 신호의 틀은 이 처리의 틀이나 그 안쪽이라 다르다. 끝내기로 한 뒤 finally 의 첫머리(견줌, 다시 치우기의 머리)에서는
+    함수를 부르지 않는다(Python 3.13 은 함수를 부른 자리에서 신호를 처리함)."""
     try:        # 맨 앞의 try(Python 3.9 는 그 앞에서 신호를 처리하지 않음)
         SPAWN["stop"] = signum
         drop_stale(frame)
@@ -124,22 +159,23 @@ def on_signal(signum, frame):
         SPAWN["ending"] = frame     # 끝내기로 했다
         end_live()
         signal.signal(signum, signal.SIG_DFL)
-        os.kill(os.getpid(), signum)
+        signal.raise_signal(signum)
     except BaseException:
         if SPAWN["ending"] is not frame:    # 끝내기로 하기 전에 끊겼다
-            os.kill(os.getpid(), signum)
+            signal.raise_signal(signum)
             raise
     finally:
         if SPAWN["ending"] is frame:
             try:
-                for _ in (1, 2):    # 부른 프로그램이 둔 처리기(SIGALRM 따위)의 예외가 끊었으면 두 번까지 다시 치운다
+                try:        # 부른 프로그램이 둔 처리기(SIGALRM 따위)의 예외가 끊었으면 두 번까지 다시 치운다
+                    end_live()
+                except BaseException:
                     try:
                         end_live()
-                        break
                     except BaseException:
                         pass
                 signal.signal(signum, signal.SIG_DFL)
-                os.kill(os.getpid(), signum)
+                signal.raise_signal(signum)
             finally:
                 os._exit(128 + signum)      # 그 신호로 끝나지 않았으면(받지 않는 곳, 끊김) 그 신호의 종료 코드로 끝낸다
 
@@ -431,11 +467,14 @@ class Channel:
                     self.p = subprocess.Popen([self.path], cwd=self.work, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                               start_new_session=GROUPS)
                 except BaseException:
-                    shutil.rmtree(self.work, True)
+                    remove(self.work)
                     raise
                 LIVE.add(self)
         finally:
-            self.settle(me, held_int, stopping)
+            try:
+                self.settle(me, held_int, stopping)
+            finally:
+                me = None       # 틀이 스스로를 쥐지 않게(쥐면 gc 가 돌 때까지 이 통로와 부른 틀들이 남음)
 
     def settle(self, me, held_int, stopping):
         """띄우기를 마친다(띄우지 못했어도). 미룬 신호를 거두어 처리한다. SIGTERM, SIGHUP 은 다시 보내 on_signal 이 이
@@ -606,15 +645,18 @@ class Channel:
                     f.close()
                 except OSError:
                     pass
-            shutil.rmtree(self.work, True)      # 지운 뒤에 LIVE 에서 뺀다. 그 사이에 신호가 와도 end_live 가 이 폴더를 지운다
+            remove(self.work)       # 지운 뒤에 LIVE 에서 뺀다. 그 사이에 신호가 와도 end_live 가 이 폴더를 지운다
             LIVE.discard(self)
         finally:
-            if held_int is not None:
-                try:
-                    let_ctrl_c(held_int)
-                finally:        # 돌려놓은 바로 뒤에 온 Ctrl-C 가 끊어도 미룬 것을 거둔다
-                    if take_ints([], me):
-                        raise KeyboardInterrupt
+            try:
+                if held_int is not None:
+                    try:
+                        let_ctrl_c(held_int)
+                    finally:        # 돌려놓은 바로 뒤에 온 Ctrl-C 가 끊어도 미룬 것을 거둔다
+                        if take_ints([], me):
+                            raise KeyboardInterrupt
+            finally:
+                me = None       # 틀이 스스로를 쥐지 않게(Channel.__init__ 과 같음)
 
 
 class Session:
