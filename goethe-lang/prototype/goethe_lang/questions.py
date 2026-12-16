@@ -715,7 +715,9 @@ def print_questions(res):
     print(f"\n사람이 답해야 하는 질문 {len(open_q)}개")
     for q in open_q:
         print(f"\n  질문 {q['n']} / {len(open_q)}     대상: {q['target']}")
-        print(f"    시나리오 : {fmt_trace(q['trace'])}      [{q.get('instance') or q['order'] + ' 의 주문 내용: ' + q['lines']}]")
+        # 범위에 적은 것이 없는 인스턴스(필드도 항목도 없음)는 대괄호를 붙이지 않는다(평가 반복 9바퀴의 오류 6, C-50)
+        shown = q.get("instance") or (q["order"] + " 의 주문 내용: " + q["lines"] if q["lines"] else None)
+        print(f"    시나리오 : {fmt_trace(q['trace'])}" + (f"      [{shown}]" if shown else ""))
         print(f"    현재 진술: {q['current']}")
         print(f"    변이     : {q['mutant']}      ({q['change']})")
         print("    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]")

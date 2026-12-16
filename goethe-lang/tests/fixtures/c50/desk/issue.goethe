@@ -1,0 +1,31 @@
+feature IssueNumber                           uses Desk  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Register
+  emitted  : Issued, Closed
+  state    : Desk.last
+
+reactions Desk
+  | # | on       | when                                                 | does    | emits                                                     |
+  | 1 | Register | (count of Issued(desk)) less than desk.last          | nothing | Issued(number: ((count of Issued(desk)) + 1) since guard) |
+  | 2 | Register | not ((count of Issued(desk)) less than desk.last)    | nothing | Closed()                                                  |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none

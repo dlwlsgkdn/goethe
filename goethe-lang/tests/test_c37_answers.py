@@ -321,7 +321,8 @@ class StoreMembers(unittest.TestCase):
         errs = Files("grid", world="grid_off.world").errors()
         self.assertEqual(codes(errs), ["world-field"])
         self.assertIn("필드 credit 의 값 150 이(가) Won 의 값이 아닙니다(0~5000, step 100)", reason(errs))
-        # 적지 않은 바뀌는 수 필드의 0 도 그 타입의 값이어야 한다
+        # 적지 않은 바뀌는 수 필드의 0 도 그 타입의 값이어야 한다. C-50부터 글이 검사기가 둔 0 이라고 말한다(평가 반복
+        # 9바퀴의 오류 6. 예전 글은 "필드 lvl 의 값 0 이(가) Lvl 의 값이 아닙니다(one of -100, 100)")
         f = (Files("grid").edit("vocab", "type Coin is integer KRW, one of 100, 500, 1000",
                                 "type Coin is integer KRW, one of 100, 500, 1000\ntype Lvl is integer, one of -100, 100")
              .edit("vocab", "  credit : Won (changes)", "  credit : Won (changes)\n  lvl    : Lvl (changes)")
@@ -329,7 +330,8 @@ class StoreMembers(unittest.TestCase):
                    "| machine.credit becomes 0; machine.lvl becomes 100 |"))
         errs = f.errors()
         self.assertEqual(codes(errs), ["world-field"])
-        self.assertIn("필드 lvl 의 값 0 이(가) Lvl 의 값이 아닙니다(one of -100, 100)", reason(errs))
+        self.assertIn("필드 lvl 을(를) 적지 않아 검사기가 값 0 을 두었는데, 0 이(가) Lvl 의 값이 아닙니다(one of -100, 100). "
+                      "이 필드의 값을 적습니다", reason(errs))
 
     def test_the_values_line_uses_the_same_words(self):
         """범위의 values 줄의 소속 검사(C-37 다)와 같은 글을 쓴다."""

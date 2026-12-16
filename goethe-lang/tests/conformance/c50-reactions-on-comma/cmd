@@ -1,0 +1,2 @@
+# C-50(평가 반복 9바퀴의 오류 5): reactions 표의 on 칸 끝의 쉼표. 빈 항목이라고 말한다. 판정(종료 코드 2)은 그대로다. 고치기 전에는 'on 칸의 사건 가운데  이(가) …'를 찍었다
+check move_money.goethe --world bank.world

@@ -1,0 +1,6 @@
+vocabulary Box                                owner: human  grammar: 2
+
+entity Box
+
+event Push(box)
+event Pushed(box)

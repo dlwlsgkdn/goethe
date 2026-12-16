@@ -1,0 +1,10 @@
+vocabulary Desk                               owner: human  grammar: 2
+
+type Number is integer, between 1 and 5 inclusive
+
+entity Desk
+  last : Number
+
+event Register(desk)
+event Issued(desk, number: Number)
+event Closed(desk)

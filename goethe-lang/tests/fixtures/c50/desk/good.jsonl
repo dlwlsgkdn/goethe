@@ -1,0 +1,12 @@
+{"v": 2, "seq": 0, "t": 0, "dir": "in", "event": "Register", "args": {"desk": "d1"}}
+{"v": 2, "seq": 1, "t": 1, "dir": "out", "event": "Issued", "args": {"desk": "d1", "number": 1}}
+{"v": 2, "seq": 2, "t": 2, "dir": "in", "event": "Register", "args": {"desk": "d1"}}
+{"v": 2, "seq": 3, "t": 3, "dir": "out", "event": "Issued", "args": {"desk": "d1", "number": 2}}
+{"v": 2, "seq": 4, "t": 4, "dir": "in", "event": "Register", "args": {"desk": "d1"}}
+{"v": 2, "seq": 5, "t": 5, "dir": "out", "event": "Issued", "args": {"desk": "d1", "number": 3}}
+{"v": 2, "seq": 6, "t": 6, "dir": "in", "event": "Register", "args": {"desk": "d1"}}
+{"v": 2, "seq": 7, "t": 7, "dir": "out", "event": "Issued", "args": {"desk": "d1", "number": 4}}
+{"v": 2, "seq": 8, "t": 8, "dir": "in", "event": "Register", "args": {"desk": "d1"}}
+{"v": 2, "seq": 9, "t": 9, "dir": "out", "event": "Issued", "args": {"desk": "d1", "number": 5}}
+{"v": 2, "seq": 10, "t": 10, "dir": "in", "event": "Register", "args": {"desk": "d1"}}
+{"v": 2, "seq": 11, "t": 11, "dir": "out", "event": "Closed", "args": {"desk": "d1"}}

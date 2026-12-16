@@ -6,9 +6,9 @@ run_check 가 결과를 만들고 print_check 가 그것을 찍는다(result).
 """
 from .closure import closure
 from .errors import GoetheError
-from .explore import (bound_unreached_notes, exploration_problems, explore, run_example, saturation_notes,
-                      scope_edge_notes)
-from .fmt import describe, fmt_trace
+from .explore import (bound_unreached_notes, exploration_problems, explore, limit_notes, run_example,
+                      saturation_notes, scope_edge_notes)
+from .fmt import describe, fmt_ev, fmt_trace
 from .ir import trace_json
 from .ledger import hashes, ledger_record
 from .lint import check_example_orders, check_world_stocks, load
@@ -49,6 +49,8 @@ def run_check(args):
     probs = [add(res, p) for p in exploration_problems(model, rep)]
     for d in saturation_notes(model, rep):   # 포화의 주의는 diagnostics 에만 있다(코드 saturated)
         add(res, d)
+    for d in limit_notes(model, rep):   # 포화된 횟수를 읽은 담는 자리의 한계 확인(코드 saturated 의 limit, C-50)
+        add(res, d)
     for d in scope_edge_notes(model, rep):   # 범위의 끝의 주의도 diagnostics 에만 있다(코드 scope-edge, C-37 다)
         add(res, d)
     for d in bound_unreached_notes(model, rep):   # bound 안에서 닿지 못한 행과 기한(결정 156의 (나), 1단계의 사)
@@ -77,12 +79,17 @@ def run_check(args):
                                 "outcome": {"kind": got.kind, "order": o, "text": describe(model, pre, got, o)}})
     res["examples"] = []
     for ex in feat.examples:
+        skipped = []    # 값이 정해지지 않아 상태를 바꾸지 않고 지나간 걸음(평가 반복 9바퀴의 오류 3, C-50)
         try:            # 탐색이 상한에 걸려 들르지 않은 상태라면 예시의 걸음에서 평가 오류가 날 수 있다
-            ok = run_example(model, ex, where={"file": fpath, "role": "feature"})
+            ok = run_example(model, ex, where={"file": fpath, "role": "feature"}, skipped=skipped)
         except GoetheError as e:
             return failed(res, e)
         item = {"id": ex["id"], "line": ex.get("line"), "ok": ok, "trace": trace_json(ex["trace"]),
                 "expect": ex["expect_text"], "diagnostic": None}
+        exat = {"file": fpath, "role": "feature", "section": "examples", "statement": ex["id"], "line": ex.get("line")}
+        for k, step, detail in skipped:     # 주의는 diagnostics 에만 있다(예시의 항목은 예전 꼴 그대로)
+            add(res, diag("example-step-skipped", exat, who=ex["id"], id=ex["id"], k=k, step=fmt_ev(step),
+                          detail=detail))
         if not ok:
             item["diagnostic"] = add(res, diag(
                 "example-conflict", {"file": fpath, "role": "feature", "section": "examples",
@@ -156,6 +163,9 @@ def print_check(res):
         else:
             d = ex["diagnostic"]
             print(f"  {d['label']}  {d['message']}")
+        for d in res["diagnostics"]:
+            if d["code"] == "example-step-skipped" and d["location"]["statement"] == ex["id"]:
+                print(f"        {d['label']}  {d['message']}")
     if res["errors"]:
         return
     if not res["examples"]:

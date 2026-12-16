@@ -1,0 +1,30 @@
+feature PushBox                               uses Box  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Push
+  emitted  : Pushed
+
+reactions Box
+  | # | on   | when                                                                 | does    | emits              |
+  | 1 | Push | (count of Pushed(box)) equals ((count of Push(box)) + (count of Push(box))) | nothing | Pushed(), Pushed() |
+  | 2 | Push | (count of Pushed(box)) less than (count of Push(box))                 | nothing | Pushed()           |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none

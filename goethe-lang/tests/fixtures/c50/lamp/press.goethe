@@ -1,0 +1,31 @@
+feature PressLamp                             uses Lamp  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Press
+  emitted  : Lit
+  state    : Lamp.state, Lamp.level
+
+lifecycle Lamp.state                          resting: Off, On
+  | # | in  | on    | when | next | does    | emits |
+  | 1 | Off | Press | any  | On   | nothing | Lit() |
+  | 2 | On  | Press | any  | On   | lamp.level becomes 2 | Lit() |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none

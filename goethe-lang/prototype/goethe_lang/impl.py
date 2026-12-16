@@ -21,10 +21,7 @@ import json
 import os
 import queue
 import random
-import shutil
-import subprocess
 import sys
-import tempfile
 import threading
 import time
 from collections import Counter
@@ -32,7 +29,7 @@ from collections import Counter
 from .adapter import HostDied, is_adapter
 from . import adapter
 from .closure import closure
-from .errors import GoetheError
+from .errors import GoetheError, WDViolation
 from .ledger import file_hash, hashes, ledger_path, ledger_record
 from .explore import exploration_problems, explore
 from .fmt import describe, fmt_em, fmt_ems, fmt_trace
@@ -52,19 +49,22 @@ WALK_CHUNK = 200     # 한 번에 보내는 무작위 실행의 수
 
 
 class ImplProcess:
-    """구현을 불러 둔 별도 프로세스 하나. request() 로 줄 하나를 보내고 답 하나를 받는다."""
+    """구현을 불러 둔 별도 프로세스 하나. request() 로 줄 하나를 보내고 답 하나를 받는다.
+
+    어댑터처럼 새 프로세스 그룹으로 띄운다(adapter.Channel). 그래서 close 가 구현이 띄운 자식 프로세스들까지 함께 끝낸다.
+    예전에는 시간 제한에 걸려 끝낸 뒤에도 handle 이 띄운 자식이 남았다(PR #185 가 넘긴 결함, 평가 반복 9바퀴의 오류 11, C-50).
+    검사기가 끝나거나 SIGTERM, SIGHUP 을 받으면 어댑터처럼 남은 것을 끝낸다(adapter.end_live)."""
 
     def __init__(self, impl_path, deadline):
         self.deadline = deadline
-        self.work = tempfile.mkdtemp(prefix="goethe-impl-")
         # implhost.py 가 자기 폴더(goethe_lang/)를 sys.path 에서 빼므로 구현의 import 가 검사기의 모듈에 걸리지 않는다.
         # PYTHONPATH 와 사용자 site-packages 는 예전(같은 프로세스)처럼 구현에 닿는다
         argv = [sys.executable, "-B", "-X", "utf8", HOST, os.path.abspath(impl_path)]
         try:
-            self.p = subprocess.Popen(argv, cwd=self.work, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+            self.ch = adapter.Channel(HOST, argv=argv, prefix="goethe-impl-")
         except Exception as e:   # noqa: BLE001 — 프로세스를 띄우지 못하는 곳(브라우저의 Pyodide 따위)
-            shutil.rmtree(self.work, True)
             raise GoetheError("impl-process", detail=f"{type(e).__name__}: {e}")
+        self.p, self.work = self.ch.p, self.ch.work
         self.lines = queue.Queue()
         threading.Thread(target=self._read, daemon=True).start()
 
@@ -103,15 +103,8 @@ class ImplProcess:
         return reply
 
     def close(self):
-        if self.p.poll() is None:
-            self.p.kill()
-        self.p.wait()
-        for f in (self.p.stdin, self.p.stdout):
-            try:
-                f.close()
-            except OSError:
-                pass
-        shutil.rmtree(self.work, True)
+        """구현의 프로세스와 그 자식들(같은 프로세스 그룹)을 끝내고 작업 폴더를 지운다. 두 번째부터는 아무것도 하지 않는다."""
+        self.ch.close()
 
 
 def start_impl(path, wd, deadline, model):
@@ -122,7 +115,13 @@ def start_impl(path, wd, deadline, model):
     host = ImplProcess(path, deadline)
     at = {"file": rel(path), "role": "impl"}
     try:
-        first = host.request()
+        try:
+            first = host.request()
+        except GoetheError as e:
+            if e.code != "impl-timeout":
+                raise
+            # 불러오는 동안 걸린 시간 제한(평가 반복 9바퀴의 오류 10, C-50). 이름이 .py 로 끝나는 어댑터 프로그램이면 그렇다
+            raise GoetheError("impl-timeout", at, seconds=IMPL_TIMEOUT, form="loading", path=rel(path)) from None
         if not first.get("loaded"):
             raise GoetheError("impl-load", at, path=rel(path),
                               detail=f"{first.get('exception')}: {first.get('detail')}")
@@ -130,7 +129,7 @@ def start_impl(path, wd, deadline, model):
     except HostDied as e:
         host.close()
         raise GoetheError("impl-load", at, path=rel(path), detail=part("test-mismatch", "exited", status=e.code))
-    except GoetheError:
+    except BaseException:       # 시간 제한, Ctrl-C 따위에도 띄운 프로세스와 그 자식들을 끝낸다
         host.close()
         raise
     return host, first.get("out", "")
@@ -327,11 +326,12 @@ def typed(x, depth=0):
     return (type(x).__name__, repr(x))
 
 
-def shown_value(x):
-    """불일치의 글에 적는 관찰한 값. 너무 깊이 겹쳐 글로 옮기지 못하면 줄임표다."""
+def shown_value(x, as_json=False):
+    """불일치의 글에 적는 관찰한 값. 너무 깊이 겹쳐 글로 옮기지 못하면 줄임표다. as_json 이면 어댑터가 보낸 값이라 JSON 의
+    표기다({"c1": 1.0}, true, null. 평가 반복 9바퀴의 오류 6, C-50. 예전에는 Python 의 표기였다)."""
     try:
-        return str(x)
-    except RecursionError:
+        return json.dumps(x, ensure_ascii=False) if as_json else str(x)
+    except (RecursionError, ValueError, TypeError):
         return "…"
 
 
@@ -369,7 +369,7 @@ def compare(model, r, got, obs, cache=None, records=False):
         return None
 
     def fields(keys):
-        return part("test-mismatch", "fields", fields=", ".join(f"{k} {shown_value(obs.get(k))}" for k in keys))
+        return part("test-mismatch", "fields", fields=", ".join(f"{k} {shown_value(obs.get(k), records)}" for k in keys))
 
     if "order_state" in obs and not records:      # 예전 꼴: 생애 주기 대상의 상태와 재고의 reserved
         reserved = dyn.get("Stock.reserved", {s: 0 for s in model.world.stocks})
@@ -487,6 +487,19 @@ class Runner:
             self.close()
             raise
 
+    def confirm(self, steps):
+        """시나리오 steps(구현에 보낼 꼴의 걸음들)만 새 프로세스에 넣어 구현의 프로세스가 다시 끝나는가. 적은 가장 짧은 반례를
+        한 번 확인한다(평가 반복 9바퀴의 오류 11, C-50). 하나씩 다시 넣는 동안(collect, shortest)은 앞선 건들을 같은 프로세스에
+        넣으므로, 대조 사이에 남는 상태(전역 변수 따위)가 있으면 그 반례만으로는 끝나지 않을 수 있다."""
+        self.close()
+        try:
+            self.send("walks", steps)
+        except HostDied:
+            return True
+        finally:
+            self.close()
+        return False
+
     def shortest(self, steps):
         """새 프로세스에 사건열 steps 의 앞부분을 넣어 가며 프로세스가 끝나는 가장 짧은 길이 n 과, 길이 n - 1 의
         답(끝나기 전의 걸음들. 없으면 None)을 돌려준다. 다시 끝나지 않으면 n 은 None 이다. 다시 끝나면 그 끝남이 reset
@@ -555,9 +568,13 @@ def compare_all(args, res, model, rep, feat, vocab, world, run):
     """도달 가능한 모든 상태의 모든 사건(전수 대조)과 무작위 실행으로 구현을 진술과 견준다."""
     skip = ("handled", "impossible", "no-row", "guard-error", "wd")
 
-    def fail(tr, pre, r, o, what):
+    def fail(tr, pre, r, o, what, got=None, obs=None):
+        more = {}
+        if got is not None:     # 진술이 요구하는 것이 포화된 횟수를 읽었으면 덧붙인다(평가 반복 9바퀴의 오류 1, C-50)
+            sat = saturated_mismatch(model, tr, pre, o, got, obs, run.records)
+            more = {"form": "saturated", "counts": ", ".join(sat)} if sat else {}
         d = diag("test-mismatch", {"file": rel(args.impl), "role": "impl"}, trace=tr, n=len(tr),
-                 expected=describe(model, pre, r, o), actual=what, row=r.row)
+                 expected=describe(model, pre, r, o), actual=what, row=r.row, **more)
         res["mismatch"] = add(res, d)
         return finish(res, 1)
 
@@ -572,7 +589,11 @@ def compare_all(args, res, model, rep, feat, vocab, world, run):
         elif fault is not None:
             what = part("test-mismatch", "raised", exception=fault["exception"], detail=fault["detail"])
         else:       # 어댑터가 그 시나리오의 첫 사건을 받기 전의 reset 에서 끝났으면 그렇게 적는다(C-18)
-            what = part("test-mismatch", "exited-reset" if run.at_reset else "exited", status=died[1])
+            key = "exited-reset" if run.at_reset else "exited"
+            # Python 클래스의 구현은 그 반례만 새 프로세스에 넣어 다시 끝나는지 본다(평가 반복 9바퀴의 오류 11, C-50)
+            if not run.records and not run.confirm([wire_step(x) for x in tr]):
+                key = "exited-unconfirmed"
+            what = part("test-mismatch", key, status=died[1])
         return fail(tr, st, r, tr[-1][1], what)
 
     def unstable(died):
@@ -637,7 +658,7 @@ def compare_all(args, res, model, rep, feat, vocab, world, run):
                 what = compare(model, r, got, obs, expected, run.records)
                 if what:
                     run.out.append(out[:pos])
-                    return fail(tr + [step_of(evn, o, vals)], st, r, o, what)
+                    return fail(tr + [step_of(evn, o, vals)], st, r, o, what, got, obs)
         else:
             for j, got_steps in enumerate(results):
                 for n, (got, obs, pos) in enumerate(got_steps):
@@ -645,7 +666,8 @@ def compare_all(args, res, model, rep, feat, vocab, world, run):
                     what = compare(model, r, got, obs, expected, run.records)
                     if what:
                         run.out.append(out[:pos])
-                        return fail([step_of(e, oo, a) for e, oo, _, _, a in chunk[j][:n + 1]], st, r, o, what)
+                        return fail([step_of(e, oo, a) for e, oo, _, _, a in chunk[j][:n + 1]], st, r, o, what,
+                                    got, obs)
         run.out.append(out)
         unstable(died)
         if fault is not None or died is not None:
@@ -674,6 +696,33 @@ def compare_all(args, res, model, rep, feat, vocab, world, run):
     except GoetheError as e:
         return failed(res, e)
     return finish(res, 0)
+
+
+def saturated_mismatch(model, tr, pre, o, got, obs, records):
+    """불일치한 걸음(시나리오 tr 의 마지막, 앞 상태 pre)에서 진술의 걸음이 읽은 횟수 가운데 포화된 것들. 시나리오를 상한 없이
+    다시 걸어 그 걸음의 기대가 구현이 한 것(got, obs)과 맞을 때만 고른다(explore.saturated_reads 와 같은 다시 걷기, 평가 반복
+    9바퀴의 오류 1, C-50). 판정은 바꾸지 않는다. 모델에는 표가 읽는 값만 넣는다(model.own)."""
+    from .explore import over_cap, recording, walk_real
+    if not any(c >= model.CAP for c in pre[2]):
+        return []
+    steps = [step_of(x[0], x[1], model.own(x[0], args_of(x))) for x in tr]
+    last = steps[-1]
+    rec = recording(model)
+    try:
+        rec.step(pre, last[0], o, args=args_of(last))
+    except (WDViolation, GoetheError):
+        pass
+    real = model.uncapped()
+    try:
+        s = walk_real(real, steps[:-1])
+        r2 = safe_step(real, s, last[0], o, args_of(last))
+        if r2.kind in ("handled", "impossible", "no-row", "guard-error", "wd"):
+            return []
+        if compare(real, r2, got, obs, None, records) is not None:
+            return []
+    except GoetheError:
+        return []
+    return over_cap(model, rec.seen, pre, s)
 
 
 def print_test(res):

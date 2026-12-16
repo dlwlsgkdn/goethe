@@ -1,0 +1,2 @@
+# C-50(평가 반복 9바퀴의 오류 1과 3): c50-limit-saturated 의 --json. 새 꼴 count-over-cap 의 form cell, saturated 의 form limit, 새 코드 example-step-skipped(주의)다
+check count_up_down.goethe --world counter.world --json

@@ -60,7 +60,9 @@ def closure(feat, vocab, core=None):
                                      field=f"{vocab.subject}.{vocab.state_field}", states=", ".join(vocab.states)))
             for e in x.cond.events:
                 if e not in feat.received:
-                    problems.append(diag("unknown-received", where, rid=x.id, event=e))
+                    # on 칸의 빈 항목과 빈 칸(평가 반복 9바퀴의 오류 5, C-50). 예전 글은 빈 이름을 찍었다
+                    more = {} if e else {"form": "empty" if len(x.cond.events) > 1 else "blank"}
+                    problems.append(diag("unknown-received", where, rid=x.id, event=e, **more))
         if isinstance(x, Transition):
             for e in x.emits:
                 if e.event not in feat.emitted:

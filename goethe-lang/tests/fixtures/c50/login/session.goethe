@@ -1,0 +1,10 @@
+vocabulary Session                            owner: human  grammar: 2
+
+entity Session
+  state : one of Out, In
+
+event Login(session)
+event Expire(session)
+event LoggedIn(session)
+event Refused(session)
+event Expired(session)

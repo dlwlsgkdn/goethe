@@ -763,7 +763,9 @@ class EightExamplesTest(unittest.TestCase):
         for d, (f, n, _, _) in EIGHT.items():
             with self.subTest(folder=d):
                 here = os.path.join(EXAMPLES, d)
-                self.assertEqual(sorted(os.listdir(here)), sorted([d + ".goethe", f + ".goethe", d + ".world"]))
+                # 장부(.goethe-evidence.json)처럼 점으로 시작하는 파일은 README 의 명령이 남긴 것이라 빼고 견준다(C-50)
+                files = [x for x in os.listdir(here) if not x.startswith(".")]
+                self.assertEqual(sorted(files), sorted([d + ".goethe", f + ".goethe", d + ".world"]))
                 vocab = read(os.path.join(here, d + ".goethe")).splitlines()
                 self.assertEqual(vocab[0].split()[:2], ["vocabulary", d.capitalize()])
                 self.assertIn(f"(평가 반복 7바퀴의 반영 C-48, 예제 {n})", vocab[2])

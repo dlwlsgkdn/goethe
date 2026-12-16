@@ -325,8 +325,8 @@ class Parser2(Parser):
 
     # 기호로 쓴 비교와 그 낱말의 꼴. 두 글자 기호는 토큰 둘(< 와 =)로 갈린다
     SYMBOL_COMPARE = {"<=": "at most", "≤": "at most", ">=": "at least", "≥": "at least", "==": "equals",
-                      "=": "equals", "<": "less than", ">": "more than", "!=": "not (A equals B)",
-                      "≠": "not (A equals B)", "<>": "not (A equals B)"}
+                      "=": "equals", "<": "less than", ">": "more than", "!=": "A is not B",
+                      "≠": "A is not B", "<>": "A is not B"}     # 수에도 쓴다(평가 반복 9바퀴의 오류 6, C-50)
 
     def symbol_compare(self):
         """지금 토큰이 기호로 쓴 비교이면 그 기호와 낱말의 꼴, 아니면 None. 실패를 알릴 때만 부른다."""

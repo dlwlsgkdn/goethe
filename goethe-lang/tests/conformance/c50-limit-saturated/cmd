@@ -1,0 +1,2 @@
+# C-50(평가 반복 9바퀴의 오류 1과 3): 1행의 does 칸이 count of Incremented 로 값을 정한다. lint 의 count-over-cap(does 칸), [2/4] 의 담는 자리의 한계 확인이 포화된 횟수를 읽었다는 주의(실제 횟수로는 아홉 걸음에 6), 예시 E2 의 건너뛴 9번째 걸음의 주의가 난다. 판정(통과, 종료 코드 0)은 그대로다. 고치기 전에는 셋 다 말이 없었다
+check count_up_down.goethe --world counter.world

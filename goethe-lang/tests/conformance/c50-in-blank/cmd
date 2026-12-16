@@ -1,0 +1,2 @@
+# C-50(평가 반복 9바퀴의 오류 5): 쉼표 없이 빈 in 칸. 칸이 비었다고 말한다. 판정(종료 코드 2)은 그대로다. 고치기 전에는 'in 칸의  은(는) 어휘에 없는 상태입니다'였다
+check count_up_down.goethe --world counter.world

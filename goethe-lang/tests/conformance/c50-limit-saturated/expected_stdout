@@ -1,0 +1,35 @@
+주의: count_up_down.goethe:14: lifecycle #1: 사건 횟수는 3 에서 멈추므로(포화) does 칸이 읽는 횟수 Incremented 의 값과 그 값의 한계 확인은 실제 횟수와 다를 수 있습니다
+
+기능 CountUpDown  (어휘 Counter, 범위 counter: 대상의 인스턴스 1개)
+
+[1/4] 닫힘 검사
+  통과  상태 1 × 수신 사건 2 = 2칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 66개, 전이 132개를 모두 확인했습니다
+  통과  불변식 2개, 기한 0개의 조건, impossible 주장, 타이머 탈출, 담는 자리의 한계와 근거가 모든 상태에서 성립합니다
+  주의  사건 Decrement 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다
+        시나리오: Decrement(c1) → Decrement(c1) → Decrement(c1) → Decrement(c1)
+  주의  사건 DecrementRefused 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다
+        시나리오: Decrement(c1) → Decrement(c1) → Decrement(c1) → Decrement(c1)
+  주의  사건 Incremented 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다
+        시나리오: Increment(c1) → Increment(c1) → Increment(c1) → Increment(c1)
+  주의  lifecycle #1: 담는 자리의 한계 확인이 포화된 횟수 Incremented(c1) 을(를) 읽었습니다. 실제 횟수로는 다음 시나리오에서 Counter(c1).value 의 값 6 이(가) Number 의 한계 0~5 밖입니다
+        시나리오: Increment(c1) → Increment(c1) → Increment(c1) → Increment(c1) → Decrement(c1) → Increment(c1) → Decrement(c1) → Decrement(c1) → Increment(c1)
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Increment(c1)
+       ⇒ c1: Active → Active, value 0 → 1, emits Incremented(c1)  (lifecycle #1)
+  #2  Increment(c1) → Increment(c1) → Increment(c1) → Increment(c1) → Increment(c1)
+       ⇒ c1: Active → Active, emits IncrementRefused(c1)  (lifecycle #2)
+  #3  Increment(c1) → Decrement(c1)
+       ⇒ c1: Active → Active, value 1 → 0, emits Decremented(c1)  (lifecycle #3)
+  #4  Decrement(c1)
+       ⇒ c1: Active → Active, emits DecrementRefused(c1)  (lifecycle #4)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  통과  E1  Increment(c1) → Increment(c1) → Increment(c1) → Increment(c1) → Decrement(c1) → Increment(c1)  ⇒  c1.value equals 5
+  통과  E2  Increment(c1) → Increment(c1) → Increment(c1) → Increment(c1) → Decrement(c1) → Increment(c1) → Decrement(c1) → Decrement(c1) → Increment(c1) → Decrement(c1)  ⇒  c1.value equals 2
+        주의  E2: 9번째 걸음 Increment(c1) 에서 Counter(c1).value 의 값 6 이(가) Number 의 한계 0~5 밖입니다. 그 걸음은 상태를 바꾸지 않은 것으로 보고 expect 를 판정했습니다
+
+결과: 통과. 'checked up to counter' 증거를 장부에 기록했습니다.

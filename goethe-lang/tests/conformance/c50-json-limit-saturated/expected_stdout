@@ -1,0 +1,557 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 0,
+  "summary": {
+    "result": "pass",
+    "errors": 0,
+    "warnings": 6,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "count-over-cap",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "lifecycle #1: 사건 횟수는 3 에서 멈추므로(포화) does 칸이 읽는 횟수 Incremented 의 값과 그 값의 한계 확인은 실제 횟수와 다를 수 있습니다",
+      "who": null,
+      "location": {
+        "file": "count_up_down.goethe",
+        "role": "feature",
+        "line": 14,
+        "section": "lifecycle",
+        "row": "1",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "where": "lifecycle #1",
+        "cap": 3,
+        "cell": "does",
+        "events": "Incremented",
+        "form": "cell"
+      },
+      "repairs": {
+        "allowed": [
+          "9절 보고의 \"검사가 닿지 않는 곳\"에 포화된 사건으로 적는다.",
+          "상한 너머의 횟수가 뜻을 가르는 문장이면 지우거나 약하게 고치지 말고 사람에게 알린다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "saturated",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "사건 Decrement 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다",
+      "who": "탐색",
+      "location": {
+        "file": "count_up_down.goethe",
+        "role": "feature",
+        "line": 12,
+        "section": "lifecycle",
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Decrement",
+          "c1"
+        ],
+        [
+          "Decrement",
+          "c1"
+        ],
+        [
+          "Decrement",
+          "c1"
+        ],
+        [
+          "Decrement",
+          "c1"
+        ]
+      ],
+      "params": {
+        "event": "Decrement",
+        "order": "c1",
+        "cap": 3
+      },
+      "repairs": {
+        "allowed": [
+          "9절 보고의 \"검사가 닿지 않는 곳\"에 포화된 사건으로 적는다.",
+          "상한 너머의 횟수가 뜻을 가르는 문장이면 지우거나 약하게 고치지 말고 사람에게 알린다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "saturated",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "사건 DecrementRefused 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다",
+      "who": "탐색",
+      "location": {
+        "file": "count_up_down.goethe",
+        "role": "feature",
+        "line": 12,
+        "section": "lifecycle",
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Decrement",
+          "c1"
+        ],
+        [
+          "Decrement",
+          "c1"
+        ],
+        [
+          "Decrement",
+          "c1"
+        ],
+        [
+          "Decrement",
+          "c1"
+        ]
+      ],
+      "params": {
+        "event": "DecrementRefused",
+        "order": "c1",
+        "cap": 3
+      },
+      "repairs": {
+        "allowed": [
+          "9절 보고의 \"검사가 닿지 않는 곳\"에 포화된 사건으로 적는다.",
+          "상한 너머의 횟수가 뜻을 가르는 문장이면 지우거나 약하게 고치지 말고 사람에게 알린다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "saturated",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "사건 Incremented 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다",
+      "who": "탐색",
+      "location": {
+        "file": "count_up_down.goethe",
+        "role": "feature",
+        "line": 12,
+        "section": "lifecycle",
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Increment",
+          "c1"
+        ],
+        [
+          "Increment",
+          "c1"
+        ],
+        [
+          "Increment",
+          "c1"
+        ],
+        [
+          "Increment",
+          "c1"
+        ]
+      ],
+      "params": {
+        "event": "Incremented",
+        "order": "c1",
+        "cap": 3
+      },
+      "repairs": {
+        "allowed": [
+          "9절 보고의 \"검사가 닿지 않는 곳\"에 포화된 사건으로 적는다.",
+          "상한 너머의 횟수가 뜻을 가르는 문장이면 지우거나 약하게 고치지 말고 사람에게 알린다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "saturated",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "lifecycle #1: 담는 자리의 한계 확인이 포화된 횟수 Incremented(c1) 을(를) 읽었습니다. 실제 횟수로는 다음 시나리오에서 Counter(c1).value 의 값 6 이(가) Number 의 한계 0~5 밖입니다",
+      "who": "lifecycle #1",
+      "location": {
+        "file": "count_up_down.goethe",
+        "role": "feature",
+        "line": 14,
+        "section": "lifecycle",
+        "row": "1",
+        "statement": null
+      },
+      "trace": [
+        [
+          "Increment",
+          "c1"
+        ],
+        [
+          "Increment",
+          "c1"
+        ],
+        [
+          "Increment",
+          "c1"
+        ],
+        [
+          "Increment",
+          "c1"
+        ],
+        [
+          "Decrement",
+          "c1"
+        ],
+        [
+          "Increment",
+          "c1"
+        ],
+        [
+          "Decrement",
+          "c1"
+        ],
+        [
+          "Decrement",
+          "c1"
+        ],
+        [
+          "Increment",
+          "c1"
+        ]
+      ],
+      "params": {
+        "form": "limit",
+        "table": "lifecycle",
+        "rid": "1",
+        "counts": "Incremented(c1)",
+        "detail": "Counter(c1).value 의 값 6 이(가) Number 의 한계 0~5 밖입니다"
+      },
+      "repairs": {
+        "allowed": [
+          "9절 보고의 \"검사가 닿지 않는 곳\"에 포화된 사건으로 적는다.",
+          "상한 너머의 횟수가 뜻을 가르는 문장이면 지우거나 약하게 고치지 말고 사람에게 알린다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "example-step-skipped",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "E2: 9번째 걸음 Increment(c1) 에서 Counter(c1).value 의 값 6 이(가) Number 의 한계 0~5 밖입니다. 그 걸음은 상태를 바꾸지 않은 것으로 보고 expect 를 판정했습니다",
+      "who": "E2",
+      "location": {
+        "file": "count_up_down.goethe",
+        "role": "feature",
+        "line": 42,
+        "section": "examples",
+        "row": null,
+        "statement": "E2"
+      },
+      "trace": null,
+      "params": {
+        "id": "E2",
+        "k": 9,
+        "step": "Increment(c1)",
+        "detail": "Counter(c1).value 의 값 6 이(가) Number 의 한계 0~5 밖입니다"
+      },
+      "repairs": {
+        "allowed": [
+          "주의가 가리키는 줄을 고친다.",
+          "예시에 걸린 주의는 고치지 않고 사람에게 알린다.",
+          "어휘와 범위에 걸린 주의는 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-examples",
+            "text": "사람이 답한 예시를 고치거나 지운다."
+          },
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    }
+  ],
+  "errors": [],
+  "warnings": [
+    {
+      "code": "count-over-cap",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "lifecycle #1: 사건 횟수는 3 에서 멈추므로(포화) does 칸이 읽는 횟수 Incremented 의 값과 그 값의 한계 확인은 실제 횟수와 다를 수 있습니다",
+      "who": null,
+      "location": {
+        "file": "count_up_down.goethe",
+        "role": "feature",
+        "line": 14,
+        "section": "lifecycle",
+        "row": "1",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "where": "lifecycle #1",
+        "cap": 3,
+        "cell": "does",
+        "events": "Incremented",
+        "form": "cell"
+      },
+      "repairs": {
+        "allowed": [
+          "9절 보고의 \"검사가 닿지 않는 곳\"에 포화된 사건으로 적는다.",
+          "상한 너머의 횟수가 뜻을 가르는 문장이면 지우거나 약하게 고치지 말고 사람에게 알린다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    }
+  ],
+  "feature": "CountUpDown",
+  "vocabulary": "Counter",
+  "world": {
+    "name": "counter",
+    "orders": 1,
+    "stocks": 0
+  },
+  "closure": {
+    "states": 1,
+    "received": 2,
+    "problems": []
+  },
+  "exploration": {
+    "truncated": false,
+    "states": 66,
+    "edges": 132,
+    "invariants": 2,
+    "within": 0,
+    "problems": [],
+    "frontier": []
+  },
+  "rows": [
+    {
+      "row": "1",
+      "line": 14,
+      "trace": [
+        [
+          "Increment",
+          "c1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "c1",
+        "text": "c1: Active → Active, value 0 → 1, emits Incremented(c1)  (lifecycle #1)"
+      }
+    },
+    {
+      "row": "2",
+      "line": 15,
+      "trace": [
+        [
+          "Increment",
+          "c1"
+        ],
+        [
+          "Increment",
+          "c1"
+        ],
+        [
+          "Increment",
+          "c1"
+        ],
+        [
+          "Increment",
+          "c1"
+        ],
+        [
+          "Increment",
+          "c1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "c1",
+        "text": "c1: Active → Active, emits IncrementRefused(c1)  (lifecycle #2)"
+      }
+    },
+    {
+      "row": "3",
+      "line": 16,
+      "trace": [
+        [
+          "Increment",
+          "c1"
+        ],
+        [
+          "Decrement",
+          "c1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "c1",
+        "text": "c1: Active → Active, value 1 → 0, emits Decremented(c1)  (lifecycle #3)"
+      }
+    },
+    {
+      "row": "4",
+      "line": 17,
+      "trace": [
+        [
+          "Decrement",
+          "c1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "c1",
+        "text": "c1: Active → Active, emits DecrementRefused(c1)  (lifecycle #4)"
+      }
+    }
+  ],
+  "examples": [
+    {
+      "id": "E1",
+      "line": 39,
+      "ok": true,
+      "trace": [
+        [
+          "Increment",
+          "c1"
+        ],
+        [
+          "Increment",
+          "c1"
+        ],
+        [
+          "Increment",
+          "c1"
+        ],
+        [
+          "Increment",
+          "c1"
+        ],
+        [
+          "Decrement",
+          "c1"
+        ],
+        [
+          "Increment",
+          "c1"
+        ]
+      ],
+      "expect": "c1.value equals 5",
+      "diagnostic": null
+    },
+    {
+      "id": "E2",
+      "line": 42,
+      "ok": true,
+      "trace": [
+        [
+          "Increment",
+          "c1"
+        ],
+        [
+          "Increment",
+          "c1"
+        ],
+        [
+          "Increment",
+          "c1"
+        ],
+        [
+          "Increment",
+          "c1"
+        ],
+        [
+          "Decrement",
+          "c1"
+        ],
+        [
+          "Increment",
+          "c1"
+        ],
+        [
+          "Decrement",
+          "c1"
+        ],
+        [
+          "Decrement",
+          "c1"
+        ],
+        [
+          "Increment",
+          "c1"
+        ],
+        [
+          "Decrement",
+          "c1"
+        ]
+      ],
+      "expect": "c1.value equals 2",
+      "diagnostic": null
+    }
+  ],
+  "evidence": {
+    "kind": "checked",
+    "detail": "checked up to counter",
+    "statements": [
+      "lifecycle",
+      "I1",
+      "I2"
+    ]
+  }
+}

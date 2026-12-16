@@ -1,0 +1,10 @@
+vocabulary Lamp                               owner: human  grammar: 2
+
+type Level is integer, between 1 and 3 inclusive
+
+entity Lamp
+  state : one of Off, On
+  level : Level (changes)
+
+event Press(lamp)
+event Lit(lamp)

@@ -277,8 +277,9 @@ def check_rows(vocab, feat):
         if table != "reactions":
             for s in r["in"]:
                 if s not in vocab.states:
-                    # 쉼표 사이나 끝의 빈 항목(C-49, 평가 반복 8바퀴의 오류 11). 쉼표가 없는 빈칸은 예전의 글 그대로다
-                    more = {"form": "empty"} if not s and len(r["in"]) > 1 else {}
+                    # 쉼표 사이나 끝의 빈 항목(C-49, 평가 반복 8바퀴의 오류 11)과 쉼표 없이 빈 칸(평가 반복 9바퀴의 오류 5,
+                    # C-50). 예전에는 둘 다 'in 칸의  은(는)'(빈 이름)이었다
+                    more = {} if s else {"form": "empty" if len(r["in"]) > 1 else "blank"}
                     errors.append(GoetheError("unknown-state", where, rid=r["id"], state=s,
                                               field=f"{subj}.{vocab.state_field}", states=", ".join(vocab.states),
                                               **more))
@@ -299,7 +300,10 @@ def check_rows(vocab, feat):
                 if n in allowed or n in told:
                     continue
                 told.add(n)
-                if n in some:
+                if "" in r["on"]:   # on 칸의 빈 항목(쉼표 앞이나 뒤, 평가 반복 9바퀴의 오류 5, C-50). 예전 글은 빈 이름을 찍었다
+                    errors.append(GoetheError("row-name", where, place=f"{table} #{r['id']}", name=n,
+                                              reason=part("row-name", "empty-on", name=n)))
+                elif n in some:
                     errors.append(GoetheError("row-name", where, place=f"{table} #{r['id']}", name=n,
                                               reason=part("row-name", "common", name=n, events=", ".join(some[n]))))
                 else:

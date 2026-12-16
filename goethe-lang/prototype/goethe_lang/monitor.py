@@ -18,7 +18,7 @@ import json
 import os
 from collections import Counter
 
-from .errors import GoetheError
+from .errors import GoetheError, WDViolation
 from .fmt import fmt_em, fmt_ems, fmt_ev
 from .ir import NV, NumType, step_of
 from .ledger import hashes, ledger_path, ledger_record
@@ -269,6 +269,32 @@ def undefined_step(model, st, o, r, step, no, at):
     return bad_line(no, at, "undefined", event=fmt_ev(step), detail=detail)
 
 
+def real_step(model, real, st, rst, r, evn, o, args, real_expected):
+    """로그의 받은 사건 하나를 상한 없는 사본 real 로도 걷는다(run_monitor). (real, 다음 상태, 포화된 횟수들)을 돌려준다.
+    포화된 횟수는 상한에서 멈춘 걸음(st 에서 r)이 읽은 횟수 가운데 st 에서 상한에 있고 실제 횟수(rst)로는 상한을 넘은
+    것들이다. 두 걸음의 출력이 같으면 빈 목록이다. 상한 없는 걸음이 값을 정하지 못하면 real 은 None 이다(그 뒤로는 견주지
+    않음). 상한에서 멈춘 걸음의 출력(r.em)은 run_monitor 가 따로 셈한다(C-50)."""
+    from .explore import over_cap, recording
+    try:
+        r2 = real.step(rst, evn, o, args=args)
+    except (WDViolation, GoetheError):
+        return None, rst, []
+    if r2.kind in ("guard-error",):
+        return None, rst, []
+    sat = []
+    if Counter(r2.em) != Counter(r.em) or r2.kind != r.kind:
+        rec = recording(model)
+        try:
+            rec.step(st, evn, o, args=args)
+        except (WDViolation, GoetheError):
+            pass
+        sat = over_cap(model, rec.seen, st, rst)
+    if r2.kind != "handled":
+        rst = r2.st
+        real_expected.update(r2.em)
+    return real, rst, sat
+
+
 def need_time(t, no, lpath):
     """기한을 셀 때만 t 가 수여야 한다. 기한이 없는 로그는 예전처럼 t 를 보지 않는다."""
     if isinstance(t, bool) or not isinstance(t, (int, float)) or t != t:
@@ -285,6 +311,11 @@ def run_monitor(args):
         return failed(res, e)
     model = Model(vocab, feat, world)
     st, expected, last_in, findings = model.initial(), Counter(), None, []
+    # 같은 로그를 횟수의 상한(Model.CAP) 없이도 걷는다. 판정은 상한에서 멈춘 수로 하고, 발견의 출력을 정한 걸음이 포화된
+    # 횟수를 읽었으며 실제 횟수로는 그 발견이 나지 않으면 덧붙인다(평가 반복 9바퀴의 오류 1, C-50. explore.saturated_reads 의
+    # 다시 걷기). 상한 없이 걷다 값이 정해지지 않는 걸음을 만나면 그 뒤로는 견주지 않는다(real 이 None)
+    real = model.uncapped()
+    rst, real_expected, sat = real.initial(), Counter(), []
     deadlines, t = [], 0
     n_in = n_out = 0
     exercised = set()   # 이 로그가 실제로 시험한 문장. 증거는 여기에 든 문장에만 기록한다.
@@ -298,9 +329,13 @@ def run_monitor(args):
     def flush():
         missing = +expected
         if missing:
+            more = {}
+            if sat and real is not None and not (+real_expected):
+                more = {"form": "saturated", "counts": ", ".join(sat)}
             findings.append(diag("missing-output", log_at(last_in[2]), t=last_in[0], event=fmt_ev(last_in[1]),
-                                 missing=fmt_ems(list(missing.elements()))))
+                                 missing=fmt_ems(list(missing.elements())), **more))
         expected.clear()
+        real_expected.clear()
 
     def check_deadlines(now, no, final=False):
         for d in list(deadlines):
@@ -381,9 +416,15 @@ def run_monitor(args):
                     r = safe_step(model, st, evn, o, model.own(evn, vals))   # 모델에는 표가 읽는 값만 넣는다
                     if r.kind in ("wd", "guard-error"):
                         raise undefined_step(model, st, o, r, step, no, log_at(no))
+                    if real is not None:
+                        real, rst, sat = real_step(model, real, st, rst, r, evn, o, model.own(evn, vals),
+                                                   real_expected)
                     if r.kind == "no-row" and evn in feat.received:   # 받는 사건인데 그 칸의 행이 없음: 아무 일도 없던 걸음이지만 알린다(C-49, 오류 13). 받지 않는 사건은 위의 log-unknown-event 가 알린다
                         more = {} if getattr(feat, "table", "lifecycle") == "reactions" else {"form": "lifecycle", "state": r.info[0]}
                         warn(res, [diag("log-no-row", log_at(no), no=no, event=fmt_ev(step), **more)])
+                    if r.kind == "impossible":      # impossible 행에 닿은 걸음도 알린다(평가 반복 9바퀴의 오류 4, C-50)
+                        warn(res, [diag("log-impossible-row", log_at(no), no=no, event=fmt_ev(step),
+                                        table=getattr(feat, "table", "lifecycle"), rid=r.row)])
                     if model.beyond(st if r.kind == "handled" else r.st):
                         beyond += 1
                     if r.kind == "handled":
@@ -404,10 +445,17 @@ def run_monitor(args):
                             reader.check_rest(rec, no)
                     else:
                         tup = tuple([rec["event"], rec["order"]] + extra(rec))
+                    rtup = None
+                    if real is not None:    # 상한 없이 걸은 기대에서도 같은 출력을 지운다
+                        rtup = next((c for c in cands if real_expected[c] > 0), None) if now == "v2" else (
+                            tup if real_expected[tup] > 0 else None)
+                        if rtup is not None:
+                            real_expected[rtup] -= 1
                     if expected[tup] > 0:
                         expected[tup] -= 1
                     else:
-                        findings.append(diag("unexpected-output", log_at(no), t=t, event=fmt_em(tup)))
+                        more = {"form": "saturated", "counts": ", ".join(sat)} if sat and rtup is not None else {}
+                        findings.append(diag("unexpected-output", log_at(no), t=t, event=fmt_em(tup), **more))
         flush()
         if deadlines:
             need_time(t, no, lpath)

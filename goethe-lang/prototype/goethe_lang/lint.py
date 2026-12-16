@@ -74,7 +74,9 @@ def warnings(vocab, feat, world):
               for w in feat.within]
     exprs += [(e["expect"], e["id"], at(section="examples", statement=e["id"], line=e.get("line")))
               for e in feat.examples]
-    exprs += [(r["guard"], f"lifecycle #{r['id']}", at(section="lifecycle", row=r["id"], line=r.get("line")))
+    # 행의 이름은 표의 갈래를 따른다(reactions 표의 행은 reactions #n. C-50에서 바로잡음. 예전에는 늘 lifecycle #n)
+    table = getattr(feat, "table", "lifecycle")
+    exprs += [(r["guard"], f"{table} #{r['id']}", at(section="lifecycle", row=r["id"], line=r.get("line")))
               for r in feat.rows if r["guard"] is not None]
     uncapped = {id(x["expect"]) for x in feat.examples}
     for e, who, where in exprs:
@@ -91,6 +93,9 @@ def warnings(vocab, feat, world):
             elif n[0] == "cmp" and count_terms(n, exact):   # 횟수끼리 견주거나 횟수를 더한 비교(C-48)
                 out.append(diag("count-over-cap", where, where=who, cap=Model.CAP, op=n[1],
                                 events=", ".join(count_terms(n, exact)), form="terms"))
+            elif n[0] == "cmp" and count_field(n, exact):   # 횟수와 필드의 비교(평가 반복 9바퀴의 오류 1, C-50)
+                out.append(diag("count-over-cap", where, where=who, cap=Model.CAP, op=n[1],
+                                events=", ".join(count_field(n, exact)), form="field"))
             if n[0] == "between":   # 두 끝을 각각 비교로 본다(C-05). 아래 끝은 at least, 위 끝은 at most 다
                 for op, end, text in (("at least" if n[4] else "more than", n[2], "between"),
                                       ("at most" if n[5] else "less than", n[3], "between … and")):
@@ -114,7 +119,15 @@ def warnings(vocab, feat, world):
             for n in walk(e):
                 if n[0] == "count" and n[1] not in events and n[1] not in told:
                     told.add(n[1])
-                    out.append(diag("count-unknown-event", where, where=f"lifecycle #{r['id']}", event=n[1]))
+                    out.append(diag("count-unknown-event", where, where=f"{table} #{r['id']}", event=n[1]))
+        # does 와 emits 칸(담는 자리의 값)이 읽는 횟수도 탐색은 상한에서 멈춘 수로 셈한다. 필드의 값, 내보낸 사건의 값과 그
+        # 한계 확인이 실제와 달라질 수 있다(평가 반복 9바퀴의 오류 1, C-50). 가정이 상한 아래로 묶은 사건의 횟수는 뺀다
+        for cell, exprs_ in (("does", [u["amount"] for u in r.get("does", [])]),
+                             ("emits", [a["expr"] for s in r.get("sends", []) for a in s["args"]])):
+            names = [n[1] for e in exprs_ for n in walk(e) if n[0] == "count" and n[1] not in exact]
+            if names:
+                out.append(diag("count-over-cap", where, where=f"{table} #{r['id']}", cap=Model.CAP, cell=cell,
+                                events=", ".join(dict.fromkeys(names)), form="cell"))
     # 내보내는 사건의 어휘 effect: 도 걸음에서 평가한다. 그 양이 읽는 횟수도 같다
     for nm in dict.fromkeys(feat.emitted):
         eff = vocab.events.get(nm, {}).get("effect")
@@ -200,6 +213,21 @@ def count_terms(n, exact=frozenset()):
         if num[0] == "num" and added_counts(side) and not differs(op, num[1]):
             return []
     return list(dict.fromkeys(names))
+
+
+def count_field(n, exact=frozenset()):
+    """비교 n 의 한쪽이 횟수를 읽고 다른 쪽이 횟수 없이 필드를 읽으면 그 횟수의 사건들(적힌 차례, 겹침 없이), 아니면 빈
+    목록(평가 반복 9바퀴의 오류 1, C-50). 필드의 값은 범위마다 달라 상한을 넘는지 미리 알 수 없으므로 늘 알린다. 가정이
+    상한 아래로 묶은 사건(exact)의 횟수는 뺀다. 횟수끼리의 비교와 횟수와 수의 비교는 count_terms 와 over_cap 이 본다."""
+    sides = []
+    for side in (n[2], n[3]):
+        nodes = list(walk(side))
+        sides.append(([x[1] for x in nodes if x[0] == "count"], any(x[0] == "field" for x in nodes)))
+    for (counts, _), (other, field) in ((sides[0], sides[1]), (sides[1], sides[0])):
+        if counts and not other and field:
+            names = [e for e in counts if e not in exact]
+            return list(dict.fromkeys(names))
+    return []
 
 
 def added_counts(e):

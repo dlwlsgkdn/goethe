@@ -1,0 +1,4 @@
+docs/proposals/goethe-2-examples/basket/basket.goethe
+docs/proposals/goethe-2-examples/basket/basket.world
+docs/proposals/goethe-2-examples/basket/cart_quantity.goethe
+tests/fixtures/c50/impl/global_service.py
