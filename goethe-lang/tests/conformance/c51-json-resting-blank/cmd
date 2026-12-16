@@ -1,0 +1,2 @@
+# C-51(결정 251): 빈 목록(resting:)은 읽을 때의 오류(unknown-state 의 resting-blank, 종료 코드 2)다. 고치기 전에는 머무는 상태가 없는 표로 받아 닫힘 검사의 no-exit 와 탐색의 timer-exit(종료 코드 1)로 나왔다
+check count_up_down.goethe --world counter.world --json

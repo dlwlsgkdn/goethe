@@ -1,0 +1,2 @@
+# C-51(결정 251): 쉼표 사이의 빈 항목(resting: Active,, Active). 고치기 전에는 겹친 이름의 주의(listed-twice)만 내고 통과(종료 코드 0)했다
+check count_up_down.goethe --world counter.world

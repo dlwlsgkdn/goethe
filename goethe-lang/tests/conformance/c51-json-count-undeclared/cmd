@@ -1,0 +1,2 @@
+# C-51(결정 251): 어휘에도 observes 에도 없는 사건의 count of(count of Zap(counter))는 읽을 때의 오류(count-undeclared, 종료 코드 2)다. 고치기 전에는 주의(count-unknown-event)만 내고 통과(종료 코드 0)했다
+check count_up_down.goethe --world counter.world --json

@@ -1,0 +1,11 @@
+주의: count_report.goethe:20: I1: 사건 횟수는 3 에서 멈추므로(포화) 'at most 5' 비교는 실제 횟수와 다를 수 있습니다
+주의: count_report.goethe:16: lifecycle #3: 사건 횟수는 3 에서 멈추므로(포화) emits 칸이 횟수 Report 을(를) 읽어 정한 값과 그 값의 한계 확인은 실제 횟수와 다를 수 있습니다
+주의: count_report.goethe: test 의 무작위 실행이 횟수를 상한 없이 세며 걷다가, 진술이 다음 상태를 정하지 못하는 걸음 1767개를 견주지 않고 건너뛰었습니다. 처음 건너뛴 걸음의 시나리오: Report(c1) → Report(c1) → Report(c1) → Report(c1) → Increment(c1) → Report(c1) → Increment(c1) → Increment(c1) → Increment(c1) → Report(c1) → Increment(c1) → Report(c1): Reported 의 n 의 값 6 이(가) Number 의 한계 0~5 밖입니다
+
+구현 report_impl.py 을(를) 기능 CountReport 와(과) 대조
+
+  전수 대조  : 도달 가능한 상태 24개 × 모든 사건 = 48건
+  무작위 실행: 200회 × 최대 30걸음 = 4233건
+  사건의 차례: 한 걸음에 내보낸 사건은 차례를 보지 않고 견주었습니다
+
+결과: 통과. 'tested 4281 cases' 증거를 구현 해시 8e1a9d991f69 에 묶어 기록했습니다.

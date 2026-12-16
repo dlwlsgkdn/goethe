@@ -1,0 +1,2 @@
+# C-51(평가 반복 9바퀴의 설계 변경 9-2의 답 (가), 결정 251): resting: 끝의 빈 항목(resting: Active,)은 읽을 때의 오류(unknown-state 의 resting-empty, 종료 코드 2)다. in 칸의 빈 항목과 같은 글이다. 고치기 전에는 빈 항목을 말없이 버려 통과(종료 코드 0)했다
+check count_up_down.goethe --world counter.world --json

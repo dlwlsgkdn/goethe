@@ -1,0 +1,47 @@
+feature ManagePlan                            uses Billing  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Subscribe, Switch, Cancel, Renew
+  emitted  : Started, Switched, Unchanged, Renewed, Ended
+  state    : Account.state, Account.plan, Account.auto_renew
+
+lifecycle Account.state                       resting: Trial, Active, Cancelled
+  | # | in     | on        | when                          | next      | does                                                      | emits                       |
+  | 1 | Trial  | Subscribe | any                           | Active    | account.plan becomes plan; account.auto_renew becomes yes | Started(plan: plan)         |
+  | 2 | Active | Switch    | plan equals account.plan      | Active    | nothing                                                   | Unchanged()                 |
+  | 3 | Active | Switch    | plan is not account.plan      | Active    | account.plan becomes plan                                 | Switched(plan: plan)        |
+  | 4 | Active | Cancel    | any                           | Active    | account.auto_renew becomes no                             | nothing                     |
+  | 5 | Active | Renew     | account.auto_renew equals yes | Active    | nothing                                                   | Renewed(plan: account.plan) |
+  | 6 | Active | Renew     | account.auto_renew equals no  | Cancelled | nothing                                                   | Ended()                     |
+  | 7 | Trial     | Switch, Cancel, Renew            | ignored |
+  | 8 | Active    | Subscribe                        | ignored |
+  | 9 | Cancelled | Subscribe, Switch, Cancel, Renew | ignored |
+  requires checked
+
+always
+  I1  for every account in accounts in Cancelled: account.auto_renew equals no
+      requires checked
+  I2  for every account in accounts: (count of Ended(account)) equals 1 exactly when account.state equals Cancelled
+      requires checked
+  I3  for every account in accounts in Trial: (count of Started(account)) equals 0
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Subscribe(a1, plan: Monthly), Switch(a1, plan: Yearly), Cancel(a1), Renew(a1)
+      expect: (a1.state equals Cancelled) and (a1.plan equals Yearly)

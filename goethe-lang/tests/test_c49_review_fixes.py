@@ -466,7 +466,8 @@ class NoRowTest(unittest.TestCase):
 
 class RestingTest(unittest.TestCase):
     """8-4 (가)(결정 246): lifecycle 머리줄의 resting: 에 적은 모르는 상태는 오류(종료 코드 2)다. 고치기 전에는 말없이
-    통과했다. 쉼표 사이나 끝의 빈 항목과 빈 목록은 적은 상태가 아니어서 예전처럼 둔다(가장 좁은 꼴, 남은 질문)."""
+    통과했다. 쉼표 사이나 끝의 빈 항목과 빈 목록은 C-49 에서 예전처럼 두었고(가장 좁은 꼴, 남은 질문), 9-2의 답 (가)(결정
+    251, C-51)로 같은 코드의 오류가 되었다(tests.test_c51_review_answers)."""
 
     def test_the_evaluation_repro(self):
         d = one(self, check_gate(gate(self, **{"pass_turnstile.goethe": "resting/pass_turnstile.goethe"})),
@@ -483,14 +484,15 @@ class RestingTest(unittest.TestCase):
         self.assertEqual((res["exit"], codes(res)), (2, ["unknown-state", "unknown-state"]))
         self.assertEqual([d["params"]["state"] for d in errors(res)], ["Lockd", "Open"])
 
-    def test_empty_items_are_as_before(self):
-        for head, code in (("resting: Locked, Unlocked,", 0), ("resting: Locked,, Unlocked", 0), ("resting:", 1)):
+    def test_empty_items_became_errors(self):
+        """C-49 에서는 앞의 둘이 종료 코드 0, 빈 목록이 1(닫힘 검사)이었다. C-51(결정 251)부터 모두 종료 코드 2다."""
+        for head, form in (("resting: Locked, Unlocked,", "resting-empty"), ("resting: Locked,, Unlocked", "resting-empty"),
+                           ("resting:", "resting-blank")):
             with self.subTest(head=head):
                 c = gate(self)
                 c.edit("pass_turnstile.goethe", "resting: Locked, Unlocked", head)
-                res = check_gate(c)
-                self.assertEqual(res["exit"], code, res["diagnostics"])
-                self.assertNotIn("unknown-state", codes(res))
+                d = one(self, check_gate(c), "unknown-state")
+                self.assertEqual(d["params"]["form"], form)
 
 
 class DefineTrailingTest(unittest.TestCase):
@@ -606,7 +608,9 @@ class TableCountTest(unittest.TestCase):
 
     def test_an_unobserved_event_in_a_does_or_emits_cell(self):
         """observes 에 없는 사건(Blockd 는 Blocked 의 오타)의 횟수를 does 나 emits 칸에서 읽으면 늘 0 이다. when 칸과 같은
-        주의(count-unknown-event)를 낸다. 고친 직후에는 말없이 통과했다(독립 검토가 찾음. 고치기 전에는 종료 코드 2)."""
+        주의(count-unknown-event)를 낸다. 고친 직후에는 말없이 통과했다(독립 검토가 찾음. 고치기 전에는 종료 코드 2).
+        어휘에도 없는 사건은 C-51(9-2의 답 (가), 결정 251)부터 읽을 때의 오류 count-undeclared 라, 주의를 지키려고 어휘에
+        Blockd 를 선언한다(observes 에는 없음)."""
         for old, new in (("| Emptied(coins: turnstile.held) |",
                           "| Emptied(coins: ((smaller of (count of Blockd(turnstile)) and 3) as coins) since I1) |"),
                          ("| turnstile.held becomes 0                  |",
@@ -614,16 +618,19 @@ class TableCountTest(unittest.TestCase):
             with self.subTest(cell=new[:30]):
                 c = gate(self)
                 c.edit("pass_turnstile.goethe", old, new)
+                c.append("gate.goethe", "event Blockd(turnstile)\n")
                 res = check_gate(c)
                 self.assertEqual(res["exit"], 0, res["diagnostics"])
                 got = [(d["params"]["where"], d["params"]["event"]) for d in warnings(res, "count-unknown-event")]
                 self.assertEqual(got, [("lifecycle #6", "Blockd")])
 
     def test_an_unobserved_event_in_a_vocabulary_effect(self):
-        """내보내는 사건의 어휘 effect: 도 걸음에서 평가하므로 같다. 주의의 자리는 어휘 파일의 그 줄이다."""
+        """내보내는 사건의 어휘 effect: 도 걸음에서 평가하므로 같다. 주의의 자리는 어휘 파일의 그 줄이다. 위처럼 어휘에
+        Blockd 를 선언한다(C-51)."""
         c = Copy(self, ORDER)
         c.edit("commerce.goethe", "effect: stock of line.sku reserved increases by line.quantity",
                "effect: stock of line.sku reserved increases by (count of Blockd(order))")
+        c.append("commerce.goethe", "event Blockd(order)\n")
         res = c.check("place_order.goethe", "--world", "small.world")
         self.assertNotIn("untracked-count", codes(res))
         got = warnings(res, "count-unknown-event")

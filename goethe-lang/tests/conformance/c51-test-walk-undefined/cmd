@@ -1,0 +1,2 @@
+# C-51(독립 검토): test 의 무작위 실행은 횟수를 상한 없이 세므로(결정 250) Report 가 일곱 번째부터 진술이 다음 상태를 정하지 못하는 걸음(Reported 의 n 이 한계 밖)에 닿는다. 그 걸음은 견줄 기대가 없어 건너뛰고, 건너뛴 걸음의 수와 처음 시나리오를 saturated 의 꼴 walk 의 주의로 알린다. 판정(종료 코드 0)은 그대로다. 예전에는 말없이 건너뛰었다
+test count_report.goethe --world counter.world --impl report_impl.py --walks 200 --length 30

@@ -1,0 +1,1 @@
+오류: count_up_down.goethe:12: lifecycle: 새 꼴의 lifecycle 머리줄은 대상 뒤에 머무는 상태를 'resting: <상태>, …' 로 적습니다: 'lifecycle Counter.state'

@@ -490,10 +490,10 @@ class TestedRunTest(unittest.TestCase):
                             self.assertEqual(w.ledger(), led)
 
     def test_what_test_takes_is_judged_as_before(self):
-        """0 은 test 가 받는 값이다(음수는 C-49 의 결정 249 부터 test 의 인자 오류지만 장부에 적힌 음수는 그대로 읽는다). 감사는
-        지금처럼 tested 를 무효(걸음 없음)로 판정한다."""
+        """0 은 test 가 받는 값이다. 감사는 지금처럼 tested 를 무효(걸음 없음)로 판정한다. 음수는 C-49 의 결정 249 부터 test 의
+        인자 오류이고, 장부에 적힌 음수는 C-51 의 결정 252 부터 ledger-syntax 다(tests.test_c51_review_answers)."""
         for key in ("walks", "length"):
-            for value in (0, -5):
+            for value in (0,):
                 with self.subTest(key=key, value=value):
                     w, _ = self.put("old", key, value)
                     res = w.run("audit")

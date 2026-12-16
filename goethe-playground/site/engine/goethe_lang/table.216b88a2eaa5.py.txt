@@ -257,14 +257,16 @@ def check_rows(vocab, feat):
     feat.reads = {}
     seen_ids = set()
     # lifecycle 머리줄의 resting: 에 적은 모르는 상태는 읽을 때의 오류다(결정 246, 평가 반복 8바퀴의 설계 변경 8-4 (가)).
-    # 예전에는 말없이 받았다. reactions 표의 쉬는 상태는 REST 하나다. 쉼표 사이나 끝의 빈 항목과 빈 목록은 적은 상태가
-    # 아니어서 예전처럼 둔다(가장 좁은 꼴. C-49 의 PR 의 남은 질문)
+    # 예전에는 말없이 받았다. reactions 표의 쉬는 상태는 REST 하나다. 쉼표 사이나 끝의 빈 항목(항목마다)과 빈 목록
+    # (resting: 뒤가 빔)도 읽을 때의 오류다(9-2의 답 (가), 결정 251, C-51. in 칸의 empty, blank 와 같은 글). 예전에는 빈
+    # 항목을 말없이 버렸고(Locked,, Locked 는 listed-twice 주의만), 빈 목록은 머무는 상태가 없는 표로 받았다
     if table != "reactions":
         head = dict(fat, section="lifecycle", line=feat.section_lines.get("lifecycle"))
         for s in feat.resting:
-            if s and s not in vocab.states:
+            if s not in vocab.states:
+                form = "resting" if s else "resting-blank" if feat.resting == [""] else "resting-empty"
                 errors.append(GoetheError("unknown-state", head, state=s, field=f"{subj}.{vocab.state_field}",
-                                          states=", ".join(vocab.states), form="resting"))
+                                          states=", ".join(vocab.states), form=form))
     for r in feat.rows:
         where = dict(fat, section=table, row=r["id"], line=r.get("line"))
         # 겹친 행 번호는 읽을 때의 오류다(1단계의 사, PR #180 남은 질문 35, 결정 225. 예전에는 lint 의 주의). 행 번호는 진단과

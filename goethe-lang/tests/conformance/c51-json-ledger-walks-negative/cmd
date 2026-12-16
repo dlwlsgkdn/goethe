@@ -1,0 +1,2 @@
+# C-51(186-3의 답, 결정 252): 증거 장부의 tested_impl 의 walks 가 음수(-5. 나머지는 c48-json-ledger-walks-over 와 같음)다. test 는 음수를 받지 않으므로(결정 249) 손으로 고친 장부이고, 위 한계(결정 245)와 같은 길로 꼴이 어긋난 장부(ledger-syntax, 종료 코드 2)다. 고치기 전에는 감사가 그 기록의 tested 를 무효(no-walks, '--walks -5 --length 3')로 판정했다(종료 코드 1)
+audit place_order.goethe --json

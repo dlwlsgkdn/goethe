@@ -1,0 +1,2 @@
+# C-51(9-1의 답 (가), 결정 250): monitor 가 횟수를 상한 없이 세므로 'at most 4 in total' 의 가정이 다섯 번째 Decrement 에서 깨진 것이 관측된다(그 걸음은 if broken: drop 이라 출력이 없음). 고치기 전에는 횟수가 3 에서 멈춰 가정이 깨지지 않았고, 진술이 요구한 출력이 없다는 엉뚱한 발견이 났다(종료 코드는 1로 같음)
+monitor count_guarded.goethe log.jsonl --world counter.world

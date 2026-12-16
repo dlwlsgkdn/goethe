@@ -1,0 +1,16 @@
+vocabulary Counter                            owner: human  grammar: 2
+
+-- C-51(9-2의 답 (가), 결정 251)의 시험 자료: 예제 counter 의 어휘에 observes 에 없는 사건 Zap 을 더했다. count of Zap 은 주의(count-unknown-event)로 남는다.
+type Number is integer, between 0 and 5 inclusive
+
+entity Counter
+  state : one of Active
+  value : Number (changes)
+
+event Increment(counter)
+event Decrement(counter)
+event Incremented(counter)
+event IncrementRefused(counter)
+event Decremented(counter)
+event DecrementRefused(counter)
+event Zap(counter)

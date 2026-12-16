@@ -1,0 +1,3 @@
+world small
+  values Plan: all
+  account a1: plan Monthly, auto_renew no

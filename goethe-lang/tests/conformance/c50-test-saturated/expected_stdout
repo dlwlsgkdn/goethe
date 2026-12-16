@@ -1,10 +1,10 @@
 주의: count_up_down.goethe:14: lifecycle #1: 사건 횟수는 3 에서 멈추므로(포화) does 칸이 횟수 Incremented 을(를) 읽어 정한 값과 그 값의 한계 확인은 실제 횟수와 다를 수 있습니다
+주의: count_up_down.goethe: test 의 무작위 실행이 횟수를 상한 없이 세며 걷다가, 진술이 다음 상태를 정하지 못하는 걸음 43844개를 견주지 않고 건너뛰었습니다. 처음 건너뛴 걸음의 시나리오: Decrement(c1) → Decrement(c1) → Decrement(c1) → Decrement(c1) → Increment(c1) → Decrement(c1) → Increment(c1) → Increment(c1) → Increment(c1) → Decrement(c1) → Increment(c1) → Decrement(c1) → Increment(c1) → Decrement(c1) → Increment(c1): Counter(c1).value 의 값 6 이(가) Number 의 한계 0~5 밖입니다
 
 구현 counter_impl.py 을(를) 기능 CountUpDown 와(과) 대조
 
-불일치 발견  (가장 짧은 반례, 사건 11개). 포화된 횟수 Incremented(c1) 을(를) 읽은 판정이라 실제 횟수로는 다를 수 있습니다
-  시나리오          : Decrement(c1) → Decrement(c1) → Decrement(c1) → Decrement(c1) → Increment(c1) → Decrement(c1) → Increment(c1) → Increment(c1) → Increment(c1) → Decrement(c1) → Increment(c1)
-  진술이 요구하는 것: c1: Active → Active, value 3 → 4, emits Incremented(c1)  (lifecycle #1)
-  구현이 한 것      : 사건은 같지만 상태가 다릅니다: Counter.state {'c1': 'Active'}, Counter.value {'c1': 5}
+  전수 대조  : 도달 가능한 상태 66개 × 모든 사건 = 132건
+  무작위 실행: 2000회 × 최대 60걸음 = 76156건
+  사건의 차례: 한 걸음에 내보낸 사건은 차례를 보지 않고 견주었습니다
 
-결과: 실패. 증거를 기록하지 않았습니다.
+결과: 통과. 'tested 76288 cases' 증거를 구현 해시 641e11033b5d 에 묶어 기록했습니다.

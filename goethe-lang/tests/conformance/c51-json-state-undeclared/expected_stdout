@@ -1,0 +1,164 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 2,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "state-undeclared",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "observes 의 state 에 적은 Turnstile.bogus 의 bogus 은(는) Turnstile 에 없는 필드입니다. state 에는 Turnstile 의 필드(state, held) 가운데 읽는 것을 'Turnstile.<필드>' 로 씁니다",
+      "who": null,
+      "location": {
+        "file": "pass_turnstile.goethe",
+        "role": "feature",
+        "line": 10,
+        "section": "observes",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "Turnstile.bogus",
+        "entity": "Turnstile",
+        "field": "bogus",
+        "vocab": "Gate",
+        "fields": "state, held",
+        "form": "field"
+      },
+      "repairs": {
+        "allowed": [
+          "어휘와 범위에 있는 이름으로 고친다.",
+          "필요한 정의가 어휘에 없으면 그 정의의 초안을 보고서에 적어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "state-undeclared",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "observes 의 state 에 적은 Nope.x 의 Nope 은(는) 어휘 Gate 에 없는 엔티티입니다. state 에는 어휘의 엔티티(Turnstile)의 필드를 '<엔티티>.<필드>' 로 씁니다",
+      "who": null,
+      "location": {
+        "file": "pass_turnstile.goethe",
+        "role": "feature",
+        "line": 10,
+        "section": "observes",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "Nope.x",
+        "entity": "Nope",
+        "vocab": "Gate",
+        "entities": "Turnstile"
+      },
+      "repairs": {
+        "allowed": [
+          "어휘와 범위에 있는 이름으로 고친다.",
+          "필요한 정의가 어휘에 없으면 그 정의의 초안을 보고서에 적어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    }
+  ],
+  "errors": [
+    {
+      "code": "state-undeclared",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "observes 의 state 에 적은 Turnstile.bogus 의 bogus 은(는) Turnstile 에 없는 필드입니다. state 에는 Turnstile 의 필드(state, held) 가운데 읽는 것을 'Turnstile.<필드>' 로 씁니다",
+      "who": null,
+      "location": {
+        "file": "pass_turnstile.goethe",
+        "role": "feature",
+        "line": 10,
+        "section": "observes",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "Turnstile.bogus",
+        "entity": "Turnstile",
+        "field": "bogus",
+        "vocab": "Gate",
+        "fields": "state, held",
+        "form": "field"
+      },
+      "repairs": {
+        "allowed": [
+          "어휘와 범위에 있는 이름으로 고친다.",
+          "필요한 정의가 어휘에 없으면 그 정의의 초안을 보고서에 적어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "state-undeclared",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "observes 의 state 에 적은 Nope.x 의 Nope 은(는) 어휘 Gate 에 없는 엔티티입니다. state 에는 어휘의 엔티티(Turnstile)의 필드를 '<엔티티>.<필드>' 로 씁니다",
+      "who": null,
+      "location": {
+        "file": "pass_turnstile.goethe",
+        "role": "feature",
+        "line": 10,
+        "section": "observes",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "Nope.x",
+        "entity": "Nope",
+        "vocab": "Gate",
+        "entities": "Turnstile"
+      },
+      "repairs": {
+        "allowed": [
+          "어휘와 범위에 있는 이름으로 고친다.",
+          "필요한 정의가 어휘에 없으면 그 정의의 초안을 보고서에 적어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    }
+  ],
+  "warnings": []
+}

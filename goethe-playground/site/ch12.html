@@ -30,7 +30,7 @@
 <li>탐색에는 시간이 없습니다. 기한의 길이는 로그 감시에서만 봅니다.</li>
 <li><code lang="en" translate="no">policy</code> 결정표는 쓸 수 없습니다. <code lang="en" translate="no">none</code>만 받습니다.</li>
 <li>엔티티와 필드는 어휘에서 읽지만, 생애 주기는 기능 하나에 하나이고 사건의 효과는 수 필드를 늘리고 줄이는 것뿐입니다. 출력의 일부 문구("주문 내용" 따위)는 주문 접수의 낱말로 남아 있습니다.</li>
-<li>탐색은 사건마다의 횟수를 3에서 멈춰 셉니다. 실제로 3을 넘으면 <code lang="en" translate="no">check</code>가 <code translate="no">주의</code>로 알립니다. 3을 넘은 뒤는 확인하지 않는 것이 아니라 멈춘 수 3으로 평가합니다. 그래서 횟수끼리 더하거나 견주는 문장은 포화 때문에 거짓 위반이 날 수 있습니다. 불변식이나 기한이 그렇게 깨지면(그 시나리오를 실제 횟수로 다시 세면 성립하면) 오류 줄에 "포화된 횟수 … 을(를) 읽은 판정이라 실제 횟수로는 성립할 수 있습니다"가 붙습니다. 행의 조건과 <code lang="en" translate="no">does</code>, <code lang="en" translate="no">emits</code> 칸이 포화된 횟수를 읽어 난 <code translate="no">공허함</code>, <code translate="no">조건이 정확히 하나만</code>, <code lang="en" translate="no">test</code>의 불일치, <code lang="en" translate="no">monitor</code>의 발견에는 "… 실제 횟수로는 다를 수 있습니다"가 붙고, 담는 자리의 한계를 실제 횟수로는 넘는 시나리오를 찾으면 <code translate="no">주의</code>로 알립니다. 판정은 그대로입니다. 예시는 3에서 멈추지 않고 실제 횟수로 세므로 포화가 없습니다.</li>
+<li>탐색은 사건마다의 횟수를 3에서 멈춰 셉니다. 실제로 3을 넘으면 <code lang="en" translate="no">check</code>가 <code translate="no">주의</code>로 알립니다. 3을 넘은 뒤는 확인하지 않는 것이 아니라 멈춘 수 3으로 평가합니다. 그래서 횟수끼리 더하거나 견주는 문장은 포화 때문에 거짓 위반이 날 수 있습니다. 불변식이나 기한이 그렇게 깨지면(그 시나리오를 실제 횟수로 다시 세면 성립하면) 오류 줄에 "포화된 횟수 … 을(를) 읽은 판정이라 실제 횟수로는 성립할 수 있습니다"가 붙습니다. 행의 조건과 <code lang="en" translate="no">does</code>, <code lang="en" translate="no">emits</code> 칸이 포화된 횟수를 읽어 난 <code translate="no">공허함</code>, <code translate="no">조건이 정확히 하나만</code>, <code lang="en" translate="no">test</code>의 전수 대조의 불일치에는 "… 실제 횟수로는 다를 수 있습니다"가 붙고, 담는 자리의 한계를 실제 횟수로는 넘는 시나리오를 찾으면 <code translate="no">주의</code>로 알립니다. 판정은 그대로입니다. 예시와 <code lang="en" translate="no">test</code>의 무작위 실행, <code lang="en" translate="no">monitor</code>는 3에서 멈추지 않고 실제 횟수로 세므로 포화가 없습니다(결정 247, 250). 그렇게 걷다가 진술이 다음 상태를 정하지 못하는 걸음(담는 자리의 한계 밖의 값 따위)에 닿으면, <code lang="en" translate="no">test</code>는 그 걸음을 견주지 않고 건너뛴 수와 처음 시나리오를 <code translate="no">주의</code>로 알리고 <code lang="en" translate="no">monitor</code>는 그 로그 줄에서 멈춥니다.</li>
 <li>기능 사이를 검사하지 않습니다. 다른 기능을 가리키는 <code lang="en" translate="no">handled by</code>와 <code lang="en" translate="no">given</code>의 대상이 실제로 있는지는 보지 않습니다.</li>
 <li>의미 diff의 "동치"는 이전 범위와 이전 진술이 받는 사건 안에서, 도구가 견주는 자리에 대해서만 하는 말입니다(8절).</li>
 <li>질문에 답하는 절차와 승인 기록은 손으로 합니다.</li>
@@ -39,7 +39,7 @@
 <p class="bridge" id="bridge">여기까지가 책입니다. 책의 도판은 주문 접수의 진술 하나를 고쳐 보는 자리였습니다. 자기 기능으로 같은 고리를 돌려 보시려면 <a href="workshop.html">작업실</a>로 가십시오. 어휘, 범위, 기능 세 파일을 넣고 [찍기]를 누르면 이 브라우저 안에서 검사기가 돌고 교정지가 나옵니다. 지금의 작업실은 정해진 틀 안에서만 고쳐 쓸 수 있고, 질문에 답해 예시를 적는 일은 위의 목록대로 아직 손으로 합니다.</p>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="ch11.html"><span class="dir">앞 쪽</span> 11장 연습 문제</a><a class="next" rel="next" href="answers.html"><span class="dir">다음 쪽</span> 연습 1의 답</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/guide-human.md</code> 367–377행 (파일의 sha256 <code lang="en" translate="no">9e8763b145b6</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/guide-human.md</code> 367–377행 (파일의 sha256 <code lang="en" translate="no">6e3a5da5ca55</code>)</p>
 <p>다리의 글 · <code lang="en" translate="no">goethe-playground/manuscript/workshop.md</code> (파일의 sha256 <code lang="en" translate="no">9ede6d37f005</code>)</p>
 </footer>
 </article>

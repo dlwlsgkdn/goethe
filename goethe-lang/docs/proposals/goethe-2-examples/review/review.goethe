@@ -1,0 +1,16 @@
+vocabulary Review                             owner: human  grammar: 2
+
+-- 별점 평균을 1단계 꼴로 적었다(평가 반복 9바퀴의 반영 C-51, 예제 46). 별점 1~5를 세 번까지 받아 합과 표 수를
+-- 쌓고, 받을 때마다 평균을 소수 첫째 자리까지(10배 한 정수로) 알린다. 넷째부터는 가득 찼다고 알린다.
+type Stars is integer stars, one of 1, 2, 3, 4, 5
+type Total is integer stars, between 0 and 15 inclusive
+type Votes is integer votes, between 0 and 3 inclusive
+type Tenth is integer tenths, between 10 and 50 inclusive
+
+entity Product
+  total : Total (changes)
+  votes : Votes (changes)
+
+event Rate(product, stars: Stars)
+event Rated(product, average: Tenth)
+event Full(product)

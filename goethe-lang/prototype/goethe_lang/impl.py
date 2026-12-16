@@ -576,22 +576,26 @@ def compare_all(args, res, model, rep, feat, vocab, world, run):
     """도달 가능한 모든 상태의 모든 사건(전수 대조)과 무작위 실행으로 구현을 진술과 견준다."""
     skip = ("handled", "impossible", "no-row", "guard-error", "wd")
 
-    def fail(tr, pre, r, o, what, got=None, obs=None):
+    def fail(tr, pre, r, o, what, got=None, obs=None, m=model):
+        """m 은 그 걸음을 정한 모형이다. 전수 대조는 탐색의 모형(상한에서 멈춘 횟수), 무작위 실행은 상한 없는 사본이다."""
         more = {}
-        if got is not None:     # 진술이 요구하는 것이 포화된 횟수를 읽었으면 덧붙인다(평가 반복 9바퀴의 오류 1, C-50)
+        if got is not None and m is model:
+            # 전수 대조의 진술이 요구하는 것이 포화된 횟수를 읽었으면 덧붙인다(평가 반복 9바퀴의 오류 1, C-50). 무작위
+            # 실행은 횟수를 상한 없이 세므로 포화된 횟수를 읽지 않는다(9-1의 답 (가), 결정 250, C-51)
             sat = saturated_mismatch(model, tr, pre, o, got, obs, run.records)
             more = {"form": "saturated", "counts": ", ".join(sat)} if sat else {}
         d = diag("test-mismatch", {"file": rel(args.impl), "role": "impl"}, trace=tr, n=len(tr),
-                 expected=describe(model, pre, r, o), actual=what, row=r.row, **more)
+                 expected=describe(m, pre, r, o), actual=what, row=r.row, **more)
         res["mismatch"] = add(res, d)
         return finish(res, 1)
 
-    def broke(tr, fault, died):
-        """구현이 시나리오 tr 의 마지막 사건에서 예외를 내거나 프로세스가 끝났다(어댑터는 프로토콜을 어겼다)."""
-        st = model.initial()
+    def broke(tr, fault, died, m=model):
+        """구현이 시나리오 tr 의 마지막 사건에서 예외를 내거나 프로세스가 끝났다(어댑터는 프로토콜을 어겼다). m 은 그
+        시나리오를 정한 모형이다(fail 과 같음)."""
+        st = m.initial()
         for x in tr[:-1]:
-            st = safe_step(model, st, x[0], x[1], model.own(x[0], args_of(x))).st
-        r = safe_step(model, st, tr[-1][0], tr[-1][1], model.own(tr[-1][0], args_of(tr[-1])))
+            st = safe_step(m, st, x[0], x[1], m.own(x[0], args_of(x))).st
+        r = safe_step(m, st, tr[-1][0], tr[-1][1], m.own(tr[-1][0], args_of(tr[-1])))
         if fault is not None and "protocol" in fault:     # 어댑터가 프로토콜을 어긴 걸음(C-18)
             what = part("test-mismatch", "protocol", detail=fault["protocol"])
         elif fault is not None:
@@ -602,7 +606,7 @@ def compare_all(args, res, model, rep, feat, vocab, world, run):
             if not run.records and not run.confirm([wire_step(x) for x in tr]):
                 key = "exited-unconfirmed"
             what = part("test-mismatch", key, status=died[1])
-        return fail(tr, st, r, tr[-1][1], what)
+        return fail(tr, st, r, tr[-1][1], what, m=m)
 
     def unstable(died):
         if died is not None and died[0] is None:   # 하나씩 다시 넣으면 끝나지 않는다. 시나리오를 댈 수 없다
@@ -634,21 +638,34 @@ def compare_all(args, res, model, rep, feat, vocab, world, run):
     rng = random.Random(args.seed)
     walks = []                                   # 걸음은 모델만으로 미리 정한다. 구현의 출력은 걸음을 바꾸지 않는다
     edges = {}      # (엔티티, 필드) → 범위의 끝에서 끊은 무작위 실행의 수(결정 163)
+    # 무작위 실행은 사건의 횟수를 상한(Model.CAP) 없이 세며 걷는다(평가 반복 9바퀴의 설계 변경 9-1의 답 (가), 결정 250,
+    # C-51. 예시의 Model.uncapped() 의 길, 결정 247). 예전에는 탐색의 모형으로 걸어 상한에서 멈춘 횟수를 읽었다. 전수 대조는
+    # 탐색이 낸 상태에서 한 걸음씩이라 그대로 탐색의 모형이다. 같은 걸음을 거듭 지나므로 상한 없는 사본에도 걸음을 모은다
+    # (memo 의 열쇠에는 상한이 없어 탐색의 memo 와 나눠 쓰지 않는다)
+    real = model.uncapped()
+    real.memo = {}
+    # 상한 없는 횟수로는 진술이 다음 상태를 정하지 못하는 걸음(wd, guard-error)은 견줄 기대가 없어 건너뛰지만, 그 수와 처음
+    # 걸음을 주의로 알린다(C-51 의 독립 검토. explore.limit_notes 처럼 판정은 바꾸지 않는다. PR 의 남은 질문)
+    undefined = [0, None]
     for _ in range(args.walks):
-        st, steps = model.initial(), []
+        st, steps = real.initial(), []
         for _ in range(args.length):
-            o, evn = rng.choice(model.order_ids), rng.choice(feat.received)
+            o, evn = rng.choice(real.order_ids), rng.choice(feat.received)
             # 값을 싣는 사건만 값을 고른다. 값이 없는 기능의 무작위 실행은 예전과 같은 걸음이다
             vals = rng.choice(combos[evn]) if combos[evn] and combos[evn] != [()] else ()
-            r = safe_step(model, st, evn, o, model.own(evn, vals))
+            r = safe_step(real, st, evn, o, real.own(evn, vals))
+            if r.kind in ("wd", "guard-error"):
+                if undefined[1] is None:
+                    undefined[1] = ([step_of(e, oo, a) for e, oo, _, _, a in steps] + [step_of(evn, o, vals)], st, o, r)
+                undefined[0] += 1
             if r.kind in skip:
                 continue
             steps.append((evn, o, st, r, vals))
             st = r.st
-            if model.bounds and model.beyond(st):
+            if real.bounds and real.beyond(st):
                 # 범위의 끝: bound 를 넘는 걸음까지 견주고 그 뒤로는 걷지 않는다. 탐색이 그 자리에서 끊는 것과 같다
                 # (결정 138을 test 에 그대로 댐, 결정 163). 전수 대조는 탐색이 끊은 상태에서 나아가지 않으므로 이미 그렇다
-                for field in {model.dyn[j][::2] for j, n in model.bounds.items() if st[1][j] > n}:
+                for field in {real.dyn[j][::2] for j, n in real.bounds.items() if st[1][j] > n}:
                     edges[field] = edges.get(field, 0) + 1
                 break
         walks.append(steps)
@@ -671,21 +688,25 @@ def compare_all(args, res, model, rep, feat, vocab, world, run):
             for j, got_steps in enumerate(results):
                 for n, (got, obs, pos) in enumerate(got_steps):
                     evn, o, st, r, _ = chunk[j][n]
-                    what = compare(model, r, got, obs, expected, run.records)
+                    what = compare(real, r, got, obs, expected, run.records)
                     if what:
                         run.out.append(out[:pos])
                         return fail([step_of(e, oo, a) for e, oo, _, _, a in chunk[j][:n + 1]], st, r, o, what,
-                                    got, obs)
+                                    got, obs, m=real)
         run.out.append(out)
         unstable(died)
         if fault is not None or died is not None:
             i = fault["at"][0] if fault is not None else died[0]
             if key == "cases":
                 tr, evn, o, _, _, vals = chunk[i]
-                steps = tr + [step_of(evn, o, vals)]
-            else:
-                steps = [step_of(e, oo, a) for e, oo, _, _, a in chunk[i]]
-            return broke(cut(steps, fault, died), fault, died)
+                return broke(cut(tr + [step_of(evn, o, vals)], fault, died), fault, died)
+            steps = [step_of(e, oo, a) for e, oo, _, _, a in chunk[i]]
+            return broke(cut(steps, fault, died), fault, died, m=real)
+    if undefined[1] is not None:
+        tr, pre, o, r = undefined[1]
+        detail = r.info if r.kind == "wd" else part("log-syntax", "guard-count", state=real.ostate(pre, o), n=len(r.info))
+        warn(res, [diag("saturated", {"file": rel(args.feature), "role": "feature"}, form="walk", count=undefined[0],
+                        scenario=fmt_trace(tr), detail=detail, trace=tr)])
     cases = exhaustive + sum(len(w) for w in walks)
     res.update(states=rep["states"], exhaustive=exhaustive, walks=args.walks, length=args.length,
                random=cases - exhaustive, cases=cases)

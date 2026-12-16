@@ -1,0 +1,20 @@
+vocabulary Billing                            owner: human  grammar: 2
+
+-- 구독 요금제를 1단계 꼴로 적었다(평가 반복 9바퀴의 반영 C-51, 예제 43). 체험 중에 구독하면 요금제를 고르고 자동
+-- 갱신이 켜진다. 요금제를 바꿀 수 있고, 해지하면 자동 갱신이 꺼져 다음 갱신에서 끝난다.
+type Plan is one of Monthly, Yearly
+
+entity Account
+  state      : one of Trial, Active, Cancelled
+  plan       : Plan (changes)
+  auto_renew : yes or no (changes)
+
+event Subscribe(account, plan: Plan)
+event Switch(account, plan: Plan)
+event Cancel(account)
+event Renew(account)
+event Started(account, plan: Plan)
+event Switched(account, plan: Plan)
+event Unchanged(account)
+event Renewed(account, plan: Plan)
+event Ended(account)

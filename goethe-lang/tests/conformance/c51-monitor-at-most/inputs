@@ -1,0 +1,4 @@
+docs/proposals/goethe-2-examples/counter/counter.goethe
+docs/proposals/goethe-2-examples/counter/counter.world
+tests/fixtures/c51/at-most/count_guarded.goethe
+tests/fixtures/c51/at-most/log.jsonl

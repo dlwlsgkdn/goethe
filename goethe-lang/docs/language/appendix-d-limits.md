@@ -80,15 +80,15 @@ entitiy Room
 
 검사: 통과합니다(종료 코드 0).
 
-`observes`의 `state` 목록은 어휘에 있는지 보지 않습니다.
+`observes`의 `state` 목록에서 이름은 어휘의 `<엔티티>.<필드>`여야 하지만(아니면 읽지 못합니다), 빈 항목은 말없이 버립니다.
 
 ```
-  state    : Basket.colour, Room.size
+  state    : Basket.state, , Shelf.given
 ```
 
 검사: 통과합니다(종료 코드 0).
 
-절의 머리 줄에서 절 이름 뒤의 글은, `lifecycle`의 대상과 `resting:` 말고는 버립니다.
+절의 머리 줄에서 절 이름 뒤의 글은, `lifecycle`의 대상과 `resting:` 말고는 버립니다. 다만 새 꼴의 `lifecycle` 머리줄에 `resting:`이 없으면 읽지 못합니다.
 
 ```
 lifecycle Basket.state of the pantry       resting: Draft, Collected, Cancelled

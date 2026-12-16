@@ -1,0 +1,33 @@
+기능 ManagePlan  (어휘 Billing, 범위 small: 대상의 인스턴스 1개)
+
+[1/4] 닫힘 검사
+  통과  상태 3 × 수신 사건 4 = 12칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 7개, 전이 42개를 모두 확인했습니다
+  통과  불변식 3개, 기한 0개의 조건, impossible 주장, 타이머 탈출, 담는 자리의 한계와 근거가 모든 상태에서 성립합니다
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Subscribe(a1, plan: Monthly)
+       ⇒ a1: Trial → Active, plan Monthly → Monthly, auto_renew no → yes, emits Started(a1, plan: Monthly)  (lifecycle #1)
+  #2  Subscribe(a1, plan: Monthly) → Switch(a1, plan: Monthly)
+       ⇒ a1: Active → Active, emits Unchanged(a1)  (lifecycle #2)
+  #3  Subscribe(a1, plan: Monthly) → Switch(a1, plan: Yearly)
+       ⇒ a1: Active → Active, plan Monthly → Yearly, emits Switched(a1, plan: Yearly)  (lifecycle #3)
+  #4  Subscribe(a1, plan: Monthly) → Cancel(a1)
+       ⇒ a1: Active → Active, auto_renew yes → no, emits nothing  (lifecycle #4)
+  #5  Subscribe(a1, plan: Monthly) → Renew(a1)
+       ⇒ a1: Active → Active, emits Renewed(a1, plan: Monthly)  (lifecycle #5)
+  #6  Subscribe(a1, plan: Monthly) → Cancel(a1) → Renew(a1)
+       ⇒ a1: Active → Cancelled, emits Ended(a1)  (lifecycle #6)
+  #7  Switch(a1, plan: Monthly)
+       ⇒ 무시  (lifecycle #7)
+  #8  Subscribe(a1, plan: Monthly) → Subscribe(a1, plan: Monthly)
+       ⇒ 무시  (lifecycle #8)
+  #9  Subscribe(a1, plan: Monthly) → Cancel(a1) → Renew(a1) → Subscribe(a1, plan: Monthly)
+       ⇒ 무시  (lifecycle #9)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  통과  E1  Subscribe(a1, plan: Monthly) → Switch(a1, plan: Yearly) → Cancel(a1) → Renew(a1)  ⇒  (a1.state equals Cancelled) and (a1.plan equals Yearly)
+
+결과: 통과. 'checked up to small' 증거를 장부에 기록했습니다.

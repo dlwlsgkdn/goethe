@@ -4,6 +4,8 @@
 >
 > **이 기록의 자리.** 발견마다 번호, 한 줄 요약, 갈래, 처리를 적는 짧은 기록입니다(8바퀴의 `2026-12-15-review-loop-8.md`와 같은 꼴). 이 바퀴는 검사기와 문서를 한 PR(C-50)이 함께 반영했습니다. 문법과 의미를 다르게 정하지 않았고, 판정(통과와 실패, 종료 코드)은 바뀐 것이 없습니다. 새 예제는 값이 소유자의 확인을 기다려 넣지 않았습니다.
 
+> **덧붙임(C-51, 2026-12-16).** 1절의 9-1, 9-2, 장부, 예제의 네 행은 소유자가 2026-12-16에 답했고, C-51이 C-50(PR #188)이 병합된 `main`의 `5d0646d` 위에서 넣었습니다(결정 250~253). 위의 "판정(통과와 실패, 종료 코드)은 바뀐 것이 없습니다"와 1절, 2절은 C-50까지의 말입니다. C-51이 바꾼 판정, 지운 알림, 새 예제는 4절에 있습니다.
+
 ## 1. 발견과 처리
 
 갈래는 1바퀴와 같은 다섯입니다. "죽음"은 검사기가 오류 대신 Traceback(내부 오류)을 내는 것, "오독"은 검사기가 진술을 다르게 읽는 것, "안내"는 받지 않는 것은 맞지만 안내가 엉뚱한 것, "문서"는 문서끼리나 문서와 예가 어긋나는 것, "설계"는 문법이나 의미를 골라야 닫히는 것입니다. 이 바퀴에는 시험이 저장소의 쓰임과 어긋난 것(오류 7)이 있어 "시험"을 더했습니다.
@@ -93,3 +95,45 @@ PR을 열기 전에 반영을 에이전트 여덟(과정, 의미, 글, 기록을
 | R-5 | 시간 제한의 시험이 고치기 전의 코드에서 600초짜리 자식을 남긴다 | 고침. 시험마다 새 표시와 정리 |
 | R-6 | 변경 조각의 "상태 2만 개"는 걸음의 수다 | 고침 |
 | R-7 | 이름과 다른 것을 보는 C-49의 시험, 쓰지 않는 import | 고침 |
+
+## 4. 소유자의 답의 반영(C-51)
+
+소유자는 2026-12-16에 1절의 설계 행 셋(9-1, 9-2, 장부)과 예제 행에 답했습니다. 보고서와 소유자의 답은 저장소 밖에 있어, 답은 반영을 지시한 메시지에 적힌 것만 다룹니다. C-51은 C-50이 병합된 `main`의 `5d0646d` 위에서 넣었고, 답마다 `docs/decisions.md`의 결정 250~253으로 적었습니다. 판정이나 종료 코드가 바뀌는 답마다 시험(`tests/test_c51_review_answers.py`)이나 적합성 사례(`c51-`)를 더했습니다. 사례와 고치기 전의 출력은 `tests/README.md`의 "평가 반복 9바퀴의 소유자의 답 (C-51)"에 있습니다.
+
+| 1절의 행 | 소유자의 답 | C-51의 처리 |
+| --- | --- | --- |
+| 9-1 | (가) `test`의 무작위 실행과 `monitor`는 상한 없이 실제 횟수로 센다. `test`의 전수 대조는 그대로 | 결정 250. 둘 다 결정 247의 `Model.uncapped()`(상한 없이, 탐색과 기억을 나누지 않고)로 걷습니다. 그래서 C-50이 `monitor`와 `test`의 무작위 실행에 붙인 알림(1의 c, S-3, S-6의 `monitor` 쪽. `missing-output`, `unexpected-output`, `deadline-missed`의 꼴 `saturated`, `log-syntax`의 조각 `guard-count-saturated`, 안내 `observed`의 포화의 문장)과 `monitor`의 lint의 `count-over-cap`을 지웠습니다. 포화된 횟수를 아직 읽는 자리(탐색과 그 판정, `test`의 전수 대조, `check`의 lint)의 알림은 그대로이고, `test`의 불일치는 전수 대조에서 났을 때만 "… 실제 횟수로는 다를 수 있습니다"가 붙습니다. 상한 없이 걸어 탐색이 닿지 않은 상태에서 진술이 다음 상태를 정하지 못하는 걸음에 닿으면, `test`는 그 걸음을 예전처럼 건너뛰되 그 수와 처음 시나리오를 `saturated`의 꼴 `walk`의 주의로 알립니다(C-51의 독립 검토가 찾음. 판정은 그대로, PR의 남은 질문) |
+| 9-2 | (가) 모두 읽을 때의 오류(종료 코드 2)로 올리고, 글은 in 칸의 오류에 맞춘다. 어휘에 있고 `observes`에 없는 사건은 주의 그대로 | 결정 251. `resting:`의 빈 항목은 `unknown-state`의 꼴 `resting-empty`, 빈 목록은 꼴 `resting-blank`, 콜론 없는 `resting Active`는 `row-form`의 조각 `resting-colon`입니다. `observes`의 `state` 줄의 모르는 이름은 새 오류 `state-undeclared`, 어휘에 없는 사건의 `count of`는 새 오류 `count-undeclared`입니다. 답이 다루지 않은 둘(머리줄에 `resting`이 아예 없는 것, 머무는 상태가 없는 표)은 가장 좁게 두었습니다. 앞의 것은 `row-form`의 조각 `resting-missing`(종료 코드 2)이고, 머무는 상태가 없는 표를 적는 꼴은 들이지 않았습니다(PR의 남은 질문). 8바퀴의 반영 PR #186의 남은 질문 2(`resting:`의 빈 항목과 빈 목록)도 이것으로 닫힙니다 |
+| 장부 | (가) 장부의 음수의 `walks`와 `length`는 `ledger-syntax`(종료 코드 2). 위 한계 2001과 같은 길 | 결정 252. `ledger-syntax`의 조각 `tested_min`("기능 PlaceOrder 의 tested_impl 의 walks -5 이(가) 0 보다 작습니다(test 의 --walks 는 음수를 받지 않습니다)")입니다. C-50이 남긴 감사의 글 "(--walks -5 --length …)"(지시가 적은 재현에서는 `--length 10`, 저장소의 장부 고정 자료로는 `--length 3`)은 장부를 읽을 때 멈추어 이제 나지 않습니다. 0은 예전처럼 받고 감사가 `tested`로 치지 않습니다 |
+| 예제 | (가) 예제 43(구독 요금제), 44(물탱크와 펌프), 46(별점 평균)을 원고 그대로 넣는다. 42와 45는 넣지 않는다 | 결정 253. `docs/proposals/goethe-2-examples/`의 `billing/`, `water/`, `review/`입니다. 줄 맞춤과 머리 주석만 다듬었고, `check`가 지시의 수(상태·전이 7/42, 20/160, 28/140)로 통과합니다. 적합성 사례 `c51-example-billing`, `c51-example-water`, `c51-example-review`가 지킵니다 |
+
+**판정이 바뀐 것.** `5d0646d`의 검사기와 견주었습니다. 기존 적합성 사례에서 종료 코드가 바뀐 것은 9-1의 넷입니다. 그 밖에 C-50의 시험만 쓰는 고정 자료 `count-five`와 언어 안내서의 상자 둘이 바뀌었고, 나머지는 C-51이 새로 더한 고정 자료입니다.
+
+| 입력 | `5d0646d` | C-51 |
+| --- | --- | --- |
+| `c50-test-saturated`(counter의 표를 옮긴 구현의 `test --impl`) | 무작위 실행의 불일치, 종료 코드 1 | 통과, 0. 실제 횟수로는 값 6이 한계 밖인 걸음을 건너뛴 수의 주의(`saturated`의 꼴 `walk`) |
+| `c50-monitor-saturated`(번호표의 바른 로그) | `발견` 넷, 1 | 위반 없음, 0 |
+| `c50-monitor-deadline-saturated`(로그인의 L1) | 기한 위반, 1 | 위반 없음, 0 |
+| `c50-monitor-guard-saturated`(가드가 포화된 횟수를 읽음) | `log-syntax`(조각 `guard-count-saturated`), 2 | 위반 없음, 0 |
+| `tests/fixtures/c50/count-five/`(포화된 횟수로 값을 정한 뒤의 걸음의 로그. 시험만 씀) | `발견` 둘, 1 | 위반 없음, 0 |
+| `c51-monitor-undefined`(C-50 `counter-impl`의 진술에 실제 횟수로는 값 6이 되는 로그) | 포화의 알림이 붙은 `발견` 둘, 1 | 29번째 줄의 `log-syntax`(`undefined`, 진술이 다음 상태를 정하지 못함), 2 |
+| `c51-monitor-at-most`(`at most`의 가정이 실제로 깨지는 로그) | "진술이 요구한 출력이 없습니다: Decremented(c1)", 1 | "가정 A1 이(가) 깨진 것이 관측되었습니다", 1 |
+| `c51-test-exhaustive-saturated`(전수 대조에서 나는 불일치) | 불일치에 포화의 알림, 1 | 같음 |
+| `c51-test-walk-undefined`(실제 횟수로는 일곱 번째 `Report`부터 `Reported`의 n이 한계 밖) | 무작위 실행의 불일치에 포화의 알림(사건 6개), 1 | 통과, 0. 건너뛴 걸음의 수와 처음 시나리오의 주의(`saturated`의 꼴 `walk`) |
+| `resting: Active,`, `resting: , Active`, `resting: Active,, Active` | 통과 0(마지막은 두 번 적은 주의) | `unknown-state`(꼴 `resting-empty`), 2 |
+| `resting:` | 머무는 상태가 없는 표로 읽어 닫힘 검사와 탐색의 오류(타이머가 없는 상태), 1 | `unknown-state`(꼴 `resting-blank`), 2 |
+| `resting Active`, `resting`이 없는 머리줄 | 같은 오류, 1 | `row-form`, 2 |
+| `observes`의 `state : Turnstile.state, held`와 모르는 엔티티나 필드 | 통과 0 | `state-undeclared`, 2 |
+| 어휘에 없는 사건의 `count of` | 주의 `count-unknown-event`, 0 | `count-undeclared`, 2 |
+| 어휘에 있고 `observes`에 없는 사건의 `count of` | 주의 `count-unknown-event`, 0 | 같음 |
+| 장부의 음수 `walks`(-5, -2001)와 `length`(-1) | 장부를 읽고 감사가 "tested 증거를 무효로 처리했습니다 … (--walks -5 --length 3)", 1 | `ledger-syntax`, 2 |
+| `tests/fixtures/c03_lint.goethe`의 I4(`count of PaymentRequest`의 오타) | 주의, 0 | `count-undeclared`, 2. 오타를 `PaymentRequested`로 고쳐 `c03-lint`는 주의 넷이 셋이 됨(0 그대로) |
+| 언어 안내서 6장 10절의 상자(`count of Thanks`)와 부록 라 4절의 상자(`state : Basket.colour, Room.size`) | 통과 0 | `count-undeclared`와 `state-undeclared`, 2. 상자와 글을 새 판정에 맞춤(6장은 종료 코드 2의 상자로, 부록 라는 아직 말없이 버리는 `state` 줄의 빈 항목으로. 상자와 표의 칸의 수는 그대로) |
+
+저장소의 모든 기능을 범위, 구현, 로그와 짝지은 2183가지를 두 검사기로 돌려 보았습니다. 종료 코드가 바뀐 것은 위의 `c50` 고정 자료 셋의 `monitor`와, `c03_lint.goethe`를 같은 이름의 다른 시험용 어휘(`c03_a_vocab_errors`, `c03_a_vocab_no_since`)와 짝지은 조합(`count-undeclared`)뿐입니다. 예제 폴더와 goethe-playground의 진술 파일은 판정이 바뀐 것이 없습니다. goethe-playground가 견본에 오타(`count of PaymentRequestd`)를 넣어 돌려 보이는 함께 쓰는 함정 `count-unknown-event`는 통과에서 `count-undeclared`(종료 코드 2)로 바뀌었습니다. 함정의 글("… 철자가 틀린 불변식이 그대로 통과합니다")은 `frames/common.json`의 글이라 C-51이 고치지 않았습니다(PR의 남은 질문). 이미 종료 코드 2인 조합 일흔여덟에는 오류 줄(`state-undeclared`, `count-undeclared`)이 더해졌습니다(읽을 때 먼저 멈춰 뒤의 오류가 빠진 것 포함). `c20-f13-diff-subject`와 그 JSON 사례는 `Order.state`라는 없는 필드를 적은 `observes`의 줄이 오류 한 줄을 더합니다(종료 코드 2 그대로). 이 대조는 같은 폴더의 어휘와 범위만 짝지었으므로, 어휘가 다른 폴더에 있는 `counter-impl`과 `count-five`(위 표)는 드러나지 않았습니다. 언어 안내서의 상자는 그 하네스(`python3 -m tests.language_guide`)가 따로 봅니다(위 표).
+
+**기대 출력이 바뀐 기존 사례.** 열다섯입니다. 위 표의 `c50` 넷(종료 코드와 `cmd`의 주석. `c50-test-saturated`는 건너뛴 걸음의 주의도), `count-over-cap`이 빠진 `c50-monitor-impossible`과 그 JSON 사례, 안내 `observed`의 포화의 문장이 `repairs.allowed`에서 빠진 다섯(`c03-json-demo-8-monitor-late`, `c03-json-monitor-findings`, `c31-json-monitor-hours`, `c37-log-json-item`, `c37-log-json-violation`), 고정 자료의 오타를 고친 `c03-lint`와 `c03-json-lint`, 오류 한 줄이 더해진 `c20-f13-diff-subject`와 `c20-f13-json-diff-subject`입니다. 바뀐 판정을 박아 두던 기존 시험은 `tests/test_c50_review_fixes.py`의 여섯(9-1의 다섯과 `guide-human.md`의 문장), `tests/test_c47_review_fixes.py`와 `tests/test_c49_review_fixes.py`의 장부와 `resting`입니다.
+
+**C-50의 실험을 다시 돌린 것.** 적합성 사례 `c50-*` 열일곱과 `tests/test_c50_review_fixes.py`를 C-51 위에서 다시 돌렸습니다. 닫힌 것은 1의 c(표를 옮긴 구현의 `test`와 바른 로그의 `monitor`)와 S-1(`count-five`의 `monitor`), S-3, S-6의 `monitor` 쪽입니다. 거짓 불일치와 거짓 위반이 나지 않게 되어 알림이 필요 없습니다. 1의 a, b, 2(탐색의 판정)는 탐색이 아직 상한 3으로 걸으므로 알림 그대로 열려 있습니다. 3~11은 C-51이 건드리지 않았고 그대로입니다. 1절의 9-1, 9-2, 장부, 예제는 닫혔습니다.
+
+**열린 것.** 오류 3을 오류로 올리는 것, 어댑터의 길의 끝난 불일치를 새 프로세스로 다시 확인하는 것(C-50의 PR의 남은 질문), 3절에서 넘긴 D1-3, D1-4, S-6의 `check` 쪽, T-9의 모르는 이름의 겹침은 C-51의 지시 밖이라 그대로입니다. 답이 새로 낳은 선택(머리줄에 `resting`이 없는 것, 머무는 상태가 없는 표, `state : none`, `observes`의 `emitted`에만 적은 사건의 `count of`, `monitor`의 lint, `observes`의 `received`, `emitted`, `state` 줄의 빈 항목, `test`의 무작위 실행이 진술이 정하지 못하는 걸음을 주의로만 알리는 것과 `monitor`가 그 줄에서 멈추는 것)은 가장 좁게 두고 C-51의 PR 본문의 남은 질문에 권고와 함께 적었습니다.
