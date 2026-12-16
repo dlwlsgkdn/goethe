@@ -357,8 +357,10 @@ class SaturationDocsTest(unittest.TestCase):
 
     def test_the_ai_guide(self):
         text = read(os.path.join(DOCS, "guide-ai.md"))
+        # C-50(평가 반복 9바퀴의 오류 1)이 이 행의 뜻에 필드, 칸, 한계를 이어 적었으므로 행의 끝(|)은 보지 않는다.
+        # 이어 적은 글은 test_c50_review_fixes.DocsTest 가 본다.
         self.assertIn("| `count-over-cap`, `saturated` | 탐색이 사건의 횟수를 상한에서 멈춰 셌다. 상한 너머는 확인하지 않는 것이 아니라 멈춘 수로 "
-                      "평가한다. 그래서 횟수끼리 더하거나 견주는 문장은 거짓 위반이 날 수 있다. |", text)
+                      "평가한다. 그래서 횟수끼리 더하거나 견주는 문장은 거짓 위반이 날 수 있다.", text)
         self.assertIn("  포화      <사건>   횟수를 3에서 멈춰 셈(넘은 뒤도 3으로 평가). 그 횟수를 쓰는 문장: <번호>", text)
         self.assertNotIn("횟수를 3까지만 셈", text)
         self.assertIn("3을 넘은 뒤는 확인하지 않는 것이 아니라 멈춘 수 3으로 평가하므로", text)

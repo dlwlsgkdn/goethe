@@ -505,7 +505,35 @@ class LedgerTest(unittest.TestCase):
 
 
 class DocsTest(unittest.TestCase):
-    """오류 8, 9: 문서가 검사기와 다르게 읽히던 것."""
+    """오류 1, 2, 8, 9: 문서가 검사기와 다르게 읽히던 것."""
+
+    def test_saturation_notes_in_the_human_guide(self):
+        # 오류 2: '기한에는 붙지 않습니다'였다. 오류 1: 행의 조건과 does, emits 칸이 읽은 포화의 알림을 적는다.
+        text = read(os.path.join(DOCS, "guide-human.md"))
+        self.assertNotIn("기한에는 붙지 않습니다", text)
+        self.assertIn("불변식이나 기한이 그렇게 깨지면(그 시나리오를 실제 횟수로 다시 세면 성립하면) 오류 줄에 \"포화된 횟수 … "
+                      "을(를) 읽은 판정이라 실제 횟수로는 성립할 수 있습니다\"가 붙습니다.", text)
+        self.assertIn("행의 조건과 `does`, `emits` 칸이 포화된 횟수를 읽어 난 `공허함`, `조건이 정확히 하나만`, `test`의 불일치, "
+                      "`monitor`의 발견에는 \"… 실제 횟수로는 다를 수 있습니다\"가 붙고", text)
+
+    def test_saturation_rows_in_the_ai_guide(self):
+        # 오류 1, 2: 8절의 할 일. 알림이 붙은 판정을 행이나 기한을 고쳐 없애지 않게 한다.
+        rows = {}
+        for line in read(os.path.join(DOCS, "guide-ai.md")).splitlines():
+            cells = line.split(" | ")
+            if line.startswith("| ") and len(cells) >= 4:
+                rows[cells[1]] = line
+        self.assertIn("기한의 오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 타이머를 더하거나 참인 기한을 지우거나 약하게 "
+                      "고치지 말고 9절의 보고에 적는다.", rows["`timer-exit`, `within`"])
+        self.assertIn("오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 행을 지우지 말고 9절의 보고에 적는다.",
+                      rows["`vacuous`"])
+        self.assertIn("오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 조건을 고치지 말고 9절의 보고에 적는다.",
+                      rows["`guard-pair`, `guard`"])
+        self.assertIn("불일치 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 구현을 진술에 맞추지 말고 사람에게 알린다.",
+                      rows["`test-mismatch`"])
+        self.assertIn("횟수를 필드와 견주는 문장과 횟수를 읽어 값을 정하는 `does`, `emits` 칸도 실제와 다를 수 있고, 담는 자리의 "
+                      "한계 확인이 포화된 횟수를 읽은 거짓 통과는 실제 횟수로 한계를 넘는 시나리오와 함께 알린다.",
+                      rows["`count-over-cap`, `saturated`"])
 
     def test_duplicate_example_ids_stop_check_and_diff(self):
         text = read(os.path.join(DOCS, "guide-human.md"))
