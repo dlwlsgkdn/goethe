@@ -10,6 +10,12 @@
 클래스의 길의 두 결함(시간 제한 뒤에 남는 자식 프로세스, 대조 사이에 남는 상태로 난 죽음)이다. 발견의 목록과 처리는
 docs/reviews/2026-12-16-review-loop-9.md 에 있다. 출력째로 지키는 것은 적합성 사례 c50-* 이다. C-50의 독립 검토가 찾은
 것(포화의 알림이 빠진 자리, 빈 항목의 글, Python 클래스의 길의 시간 제한과 자식 프로세스)의 시험도 여기 있다.
+
+C-51(평가 반복 9바퀴의 설계 변경 9-1의 답 (가), 결정 250)부터 test 의 무작위 실행과 monitor 는 횟수를 상한 없이 센다.
+그래서 위의 '판정과 종료 코드는 그대로다' 는 test 의 무작위 실행과 monitor 에는 맞지 않는다. 포화된 횟수 탓에 test 의
+불일치와 monitor 의 위반으로 나던 다섯(SaturatedCellTest 의 test_the_test_mismatch, test_monitor_on_a_right_log,
+ReviewSaturatedTest 의 test_monitor_after_a_saturated_value, test_monitor_deadline, test_monitor_stops_on_a_saturated_guard)은
+이제 통과(종료 코드 0)를 지킨다. 포화의 알림이 남는 자리(check 와 test 의 전수 대조)는 tests.test_c51_review_answers 가 본다.
 """
 import os
 import shutil
@@ -143,14 +149,13 @@ class SaturatedCellTest(unittest.TestCase):
         self.assertEqual(d["trace"], [["Push", "b1"]] * 3)
 
     def test_the_test_mismatch(self):
-        """다시 내는 법 c: 표를 그대로 옮긴 구현이 불일치(사건 11개의 반례)로 나온다. 판정(종료 코드 1)은 그대로다."""
+        """다시 내는 법 c: 표를 그대로 옮긴 구현이 C-50 에서는 불일치(사건 11개의 반례, 포화의 알림)로 나왔다. C-51(9-1의 답
+        (가), 결정 250)부터 무작위 실행이 횟수를 상한 없이 세어 걸어 통과한다(종료 코드 1에서 0)."""
         c = counter(self, "counter-impl", ("count_up_down.goethe", "counter_impl.py"))
         res = cli.run(["test", c.path("count_up_down.goethe"), "--world", c.path("counter.world"), "--impl",
                        c.path("counter_impl.py")])
-        self.assertEqual(res["exit"], 1, res["diagnostics"])
-        self.assertEqual(res["mismatch"]["message"], "불일치 발견  (가장 짧은 반례, 사건 11개). "
-                         + SAT.format("Incremented(c1)"))
-        self.assertEqual(len(res["mismatch"]["trace"]), 11)
+        self.assertEqual(res["exit"], 0, res["diagnostics"])
+        self.assertIsNone(res.get("mismatch"))
 
     def test_a_real_mismatch_keeps_its_text(self):
         c = counter(self, "counter-impl", ("count_up_down.goethe", "counter_impl.py"))
@@ -161,14 +166,12 @@ class SaturatedCellTest(unittest.TestCase):
         self.assertNotIn("포화", res["mismatch"]["message"])
 
     def test_monitor_on_a_right_log(self):
+        """바른 로그가 C-50 에서는 포화된 횟수 탓에 위반(알림이 붙음)으로 나왔다. C-51(결정 250)부터 monitor 가 횟수를 상한
+        없이 세어 위반이 없다(종료 코드 1에서 0)."""
         c = desk(self)
         res = cli.run(["monitor", c.path("issue.goethe"), c.path("good.jsonl"), "--world", c.path("desk.world")])
-        self.assertEqual(res["exit"], 1)
-        bad = [d for d in res["diagnostics"] if d["severity"] == "error"]
-        self.assertEqual(sorted({d["code"] for d in bad}), ["missing-output", "unexpected-output"])
-        for d in bad:
-            self.assertEqual(d["params"].get("form"), "saturated", d["message"])
-            self.assertTrue(d["message"].endswith(". " + SAT.format("Issued(d1)")), d["message"])
+        self.assertEqual(res["exit"], 0, res["diagnostics"])
+        self.assertEqual([d for d in res["diagnostics"] if d["severity"] == "error"], [])
 
     def test_monitor_on_a_wrong_log_keeps_its_text(self):
         c = desk(self)
@@ -233,33 +236,27 @@ class ReviewSaturatedTest(unittest.TestCase):
                           for n in (2, 3, 4)])
 
     def test_monitor_after_a_saturated_value(self):
-        """S-1(monitor): 필드의 값이 포화된 횟수로 정해진 뒤의 걸음은 그 걸음이 횟수를 읽지 않아도 실제와 달라진다. 고치기
-        전에는 알림이 없었다."""
+        """S-1(monitor): 필드의 값이 포화된 횟수로 정해진 뒤의 걸음은 그 걸음이 횟수를 읽지 않아도 실제와 달라졌다(C-50 은
+        위반에 알림을 붙였다). C-51(결정 250)부터 실제 횟수로 걸어 위반이 없다(종료 코드 1에서 0)."""
         c = folder(self, "counter", ("counter.goethe", "counter.world"), "count-five", ("count_five.goethe", "log.jsonl"))
         res = cli.run(["monitor", c.path("count_five.goethe"), c.path("log.jsonl"), "--world", c.path("counter.world")])
-        self.assertEqual(res["exit"], 1)
-        bad = [d for d in res["diagnostics"] if d["severity"] == "error"]
-        self.assertEqual(sorted(d["code"] for d in bad), ["missing-output", "unexpected-output"])
-        for d in bad:
-            self.assertTrue(d["message"].endswith(". " + SAT.format("Incremented(c1)")), d["message"])
+        self.assertEqual(res["exit"], 0, res["diagnostics"])
+        self.assertEqual([d for d in res["diagnostics"] if d["severity"] == "error"], [])
 
     def test_monitor_deadline(self):
-        """S-3: monitor 의 기한 위반에도 check 의 기한 줄과 같은 알림을 붙인다(form saturated)."""
+        """S-3: C-50 은 monitor 의 기한 위반에 check 의 기한 줄과 같은 알림을 붙였다(form saturated). C-51(결정 250)부터
+        실제 횟수로 걸어 기한의 조건이 성립한다(종료 코드 1에서 0). check 의 기한 줄의 알림(WithinTest)은 그대로다."""
         c = folder(self, fixture="login", more=("session.goethe", "login.goethe", "session.world", "log.jsonl"))
         res = cli.run(["monitor", c.path("login.goethe"), c.path("log.jsonl"), "--world", c.path("session.world")])
-        self.assertEqual(res["exit"], 1)
-        (d,) = found(res, "deadline-missed")
-        self.assertEqual(d["params"]["form"], "saturated")
-        self.assertTrue(d["message"].endswith(". " + WithinTest.TAIL), d["message"])
+        self.assertEqual(res["exit"], 0, res["diagnostics"])
+        self.assertEqual(found(res, "deadline-missed"), [])
 
     def test_monitor_stops_on_a_saturated_guard(self):
-        """S-6(monitor 의 반): 조건이 포화된 횟수를 읽어 '정확히 하나만' 이 깨져 로그의 해석이 멈춘 줄에도 알림을 붙인다.
-        판정(종료 코드 2)은 그대로다."""
+        """S-6(monitor 의 반): C-50 은 조건이 포화된 횟수를 읽어 '정확히 하나만' 이 깨져 로그의 해석이 멈춘 줄에 알림을
+        붙였다(종료 코드 2). C-51(결정 250)부터 실제 횟수로 걸어 조건이 정확히 하나만 성립한다(종료 코드 2에서 0)."""
         c = folder(self, fixture="box", more=("box.goethe", "push.goethe", "box.world", "log.jsonl"))
         res = cli.run(["monitor", c.path("push.goethe"), c.path("log.jsonl"), "--world", c.path("box.world")])
-        self.assertEqual((res["exit"], codes(res)), (2, ["log-syntax"]))
-        message = res["errors"][0]["message"]
-        self.assertTrue(message.endswith("0개가 성립합니다. " + SAT.format("Pushed(b1)")), message)
+        self.assertEqual((res["exit"], codes(res)), (0, []), res["diagnostics"])
 
     def test_a_real_guard_error_is_shown(self):
         """S-2: 포화로 난 것과 실제로 나는 것이 한 열쇠(상태와 사건)로 묶이면 실제로 나는 것을 보인다. 고치기 전에는 먼저
@@ -513,8 +510,11 @@ class DocsTest(unittest.TestCase):
         self.assertNotIn("기한에는 붙지 않습니다", text)
         self.assertIn("불변식이나 기한이 그렇게 깨지면(그 시나리오를 실제 횟수로 다시 세면 성립하면) 오류 줄에 \"포화된 횟수 … "
                       "을(를) 읽은 판정이라 실제 횟수로는 성립할 수 있습니다\"가 붙습니다.", text)
-        self.assertIn("행의 조건과 `does`, `emits` 칸이 포화된 횟수를 읽어 난 `공허함`, `조건이 정확히 하나만`, `test`의 불일치, "
-                      "`monitor`의 발견에는 \"… 실제 횟수로는 다를 수 있습니다\"가 붙고", text)
+        # C-51(결정 250)부터 test 의 무작위 실행과 monitor 는 상한 없이 세어, 알림은 test 의 전수 대조의 불일치에만 남는다
+        self.assertIn("행의 조건과 `does`, `emits` 칸이 포화된 횟수를 읽어 난 `공허함`, `조건이 정확히 하나만`, `test`의 전수 "
+                      "대조의 불일치에는 \"… 실제 횟수로는 다를 수 있습니다\"가 붙고", text)
+        self.assertIn("예시와 `test`의 무작위 실행, `monitor`는 3에서 멈추지 않고 실제 횟수로 세므로 포화가 없습니다(결정 247, 250).",
+                      text)
 
     def test_saturation_rows_in_the_ai_guide(self):
         # 오류 1, 2: 8절의 할 일. 알림이 붙은 판정을 행이나 기한을 고쳐 없애지 않게 한다.

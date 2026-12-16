@@ -1,2 +1,3 @@
 # C-50(평가 반복 9바퀴의 오류 4): c50-monitor-impossible 의 --json
+# C-51(9-1의 답 (가), 결정 250): monitor 는 횟수를 상한 없이 세므로 포화의 주의(count-over-cap)를 내지 않는다. 그 주의가 출력에서 빠졌다
 monitor pass_turnstile.goethe log.jsonl --world gate.world --json

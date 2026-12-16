@@ -1,0 +1,45 @@
+feature FillTank                              uses Water  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Start, Stop, Tick, Draw
+  emitted  : Started, Stopped, Filled, Drawn, Full, Dry
+  state    : Pump.state, Tank.level
+
+lifecycle Pump.state                          resting: Off, On
+  | #  | in  | on    | when                                     | next | does    | emits     |
+  | 1  | Off | Start | has_room(tank: tank of pump.tank)        | On   | nothing | Started() |
+  | 2  | Off | Start | not (has_room(tank: tank of pump.tank))  | Off  | nothing | Full()    |
+  | 3  | On  | Tick  | has_room(tank: tank of pump.tank)        | On   | nothing | Filled()  |
+  | 4  | On  | Tick  | not (has_room(tank: tank of pump.tank))  | Off  | nothing | Full()    |
+  | 5  | On  | Stop  | any                                      | Off  | nothing | Stopped() |
+  | 6  | Off | Draw  | has_water(tank: tank of pump.tank)       | Off  | nothing | Drawn()   |
+  | 7  | Off | Draw  | not (has_water(tank: tank of pump.tank)) | Off  | nothing | Dry()     |
+  | 8  | On  | Draw  | has_water(tank: tank of pump.tank)       | On   | nothing | Drawn()   |
+  | 9  | On  | Draw  | not (has_water(tank: tank of pump.tank)) | On   | nothing | Dry()     |
+  | 10 | Off | Stop, Tick | ignored |
+  | 11 | On  | Start      | ignored |
+  requires checked
+
+always
+  I1  for every tank in tanks: tank.level at most 40
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Start(p1), Tick(p1), Tick(p2), Start(p2), Tick(p2), Draw(p1), Stop(p1)
+      expect: (p1.state equals Off) and (p2.state equals On)

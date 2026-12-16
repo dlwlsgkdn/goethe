@@ -130,16 +130,16 @@
   I1  for every basket in baskets: (count of PickupNotice(basket)) at most 1
 </code></pre></div>
 <p class="verdict">검사: 통과합니다(종료 코드 0).</p>
-<p>탐색은 횟수를 3까지만 셉니다(<code lang="en" translate="no">goethe-lang/docs/guide-ai.md</code> 10절). 그래서 <code lang="en" translate="no">at least</code>와 <code lang="en" translate="no">less than</code>은 3보다 큰 수와, <code lang="en" translate="no">at most</code>, <code lang="en" translate="no">more than</code>, <code lang="en" translate="no">equals</code>는 3 이상의 수와 견주면 <code translate="no">주의</code>를 냅니다. 센 횟수로 본 답과 실제 횟수로 본 답이 갈릴 수 있기 때문입니다. 3을 넘은 뒤는 확인하지 않는 것이 아니라 멈춘 수 3으로 평가하므로, 횟수끼리 더하거나 견주는 비교도 답이 갈릴 수 있으면 <code translate="no">주의</code>를 냅니다(가정이 3 아래로 묶은 사건의 횟수만 쓰는 비교 따위는 빼고). 이런 문장은 포화 때문에 거짓 위반이 날 수 있습니다. 거절(<code lang="en" translate="no">Refused</code>)은 한 꾸러미에 몇 번이고 일어날 수 있어서, 횟수가 상한에 이른다는 <code translate="no">주의</code>도 함께 나옵니다. 예시(11장)는 3에서 멈추지 않고 실제 횟수로 세므로, <code lang="en" translate="no">expect</code>의 비교에는 이 <code translate="no">주의</code>가 나오지 않습니다.</p>
+<p>탐색은 횟수를 3까지만 셉니다(<code lang="en" translate="no">goethe-lang/docs/guide-ai.md</code> 10절). 그래서 <code lang="en" translate="no">at least</code>와 <code lang="en" translate="no">less than</code>은 3보다 큰 수와, <code lang="en" translate="no">at most</code>, <code lang="en" translate="no">more than</code>, <code lang="en" translate="no">equals</code>는 3 이상의 수와 견주면 <code translate="no">주의</code>를 냅니다. 센 횟수로 본 답과 실제 횟수로 본 답이 갈릴 수 있기 때문입니다. 3을 넘은 뒤는 확인하지 않는 것이 아니라 멈춘 수 3으로 평가하므로, 횟수끼리 더하거나 견주는 비교도 답이 갈릴 수 있으면 <code translate="no">주의</code>를 냅니다(가정이 3 아래로 묶은 사건의 횟수만 쓰는 비교 따위는 빼고). 이런 문장은 포화 때문에 거짓 위반이 날 수 있습니다. 거절(<code lang="en" translate="no">Refused</code>)은 한 꾸러미에 몇 번이고 일어날 수 있어서, 횟수가 상한에 이른다는 <code translate="no">주의</code>도 함께 나옵니다. 예시(11장)는 3에서 멈추지 않고 실제 횟수로 세므로, <code lang="en" translate="no">expect</code>의 비교에는 이 <code translate="no">주의</code>가 나오지 않습니다. <code lang="en" translate="no">test</code>의 무작위 실행과 <code lang="en" translate="no">monitor</code>도 실제 횟수로 셉니다.</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>always
   I1  for every basket in baskets: (count of Refused(basket)) at most 5
 </code></pre></div>
 <p class="verdict">검사: 통과합니다(종료 코드 0). <code translate="no">사건 횟수는 3 에서 멈추므로(포화) 'at most 5' 비교는 실제 횟수와 다를 수 있습니다</code></p>
-<p><code lang="en" translate="no">observes</code>에 없는 사건의 횟수는 늘 0이고, 검사기가 <code translate="no">주의</code>를 냅니다. 사건 이름의 오타는 이렇게 드러납니다.</p>
+<p>어휘에도 <code lang="en" translate="no">observes</code>에도 없는 사건을 세면 검사기가 읽지 못합니다. 사건 이름의 오타는 이렇게 드러납니다. 어휘에는 있지만 <code lang="en" translate="no">observes</code>에 없는 사건의 횟수는 늘 0이고, 검사기가 <code translate="no">주의</code>를 냅니다.</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>always
   I1  for every basket in baskets: (count of Thanks(basket)) equals 0
 </code></pre></div>
-<p class="verdict">검사: 통과합니다(종료 코드 0). <code translate="no">count of Thanks 의 사건 Thanks 이(가) observes 에 없어서 그 횟수는 늘 0 입니다</code></p>
+<p class="verdict">검사: 읽지 못합니다(종료 코드 2). <code translate="no">count of Thanks 의 Thanks 은(는) 어휘 Pantry 에도 observes 에도 없는 사건입니다</code></p>
 <h2 id="s11"><span class="no">11.</span> sum of</h2>
 <p><code translate="no">sum of &lt;식&gt; for &lt;변수&gt; in &lt;모음&gt; where &lt;조건&gt;</code>은 모음의 원소 가운데 조건이 참인 것마다 식의 값을 더한 수입니다. <code translate="no">where &lt;조건&gt;</code>은 빼도 됩니다. 2장에서 본 떼어 둔 수 <code lang="en" translate="no">set_aside</code>가 무엇과 같아야 하는지를 합으로 적어 봅니다.</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>always
@@ -186,7 +186,7 @@
 </ul>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="05-lifecycle.html"><span class="dir">앞 쪽</span> 5장. 생애 주기 표</a><a class="next" rel="next" href="07-invariants.html"><span class="dir">다음 쪽</span> 7장. 불변식</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/06-conditions.md</code> 1–306행 (파일의 sha256 <code lang="en" translate="no">3f9d310fd509</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/06-conditions.md</code> 1–306행 (파일의 sha256 <code lang="en" translate="no">e864b8f1dfc1</code>)</p>
 </footer>
 </article>
 </main>

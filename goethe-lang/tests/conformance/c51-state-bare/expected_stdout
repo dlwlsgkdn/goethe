@@ -1,0 +1,1 @@
+오류: pass_turnstile.goethe:10: observes 의 state 에 적은 'held' 은(는) '<엔티티>.<필드>' 꼴이 아닙니다. state 에는 어휘 Gate 의 필드를 '<엔티티>.<필드>' 로 씁니다

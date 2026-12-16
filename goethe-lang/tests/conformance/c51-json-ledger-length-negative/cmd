@@ -1,0 +1,2 @@
+# C-51(186-3의 답, 결정 252): 증거 장부의 tested_impl 의 length 가 음수(-1. walks 는 2)다. walks 와 같은 길로 ledger-syntax(종료 코드 2)다. 고치기 전에는 감사가 tested 를 무효(no-walks)로 판정했다(종료 코드 1)
+audit place_order.goethe --json

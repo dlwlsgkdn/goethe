@@ -1,0 +1,33 @@
+feature CountReport                           uses Counter  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Increment, Report
+  emitted  : Incremented, IncrementRefused, Reported
+  state    : Counter.state, Counter.value
+
+lifecycle Counter.state                       resting: Active
+  | # | in     | on        | when                            | next   | does                                     | emits                                                   |
+  | 1 | Active | Increment | counter.value less than 5       | Active | counter.value increases by 1 since guard | Incremented()                                           |
+  | 2 | Active | Increment | not (counter.value less than 5) | Active | nothing                                  | IncrementRefused()                                      |
+  | 3 | Active | Report    | any                             | Active | nothing                                  | Reported(n: (count of Incremented(counter)) since I1)   |
+  requires checked
+
+always
+  I1  for every counter in counters: (count of Incremented(counter)) at most 5
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none

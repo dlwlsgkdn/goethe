@@ -1,0 +1,37 @@
+기능 FillTank  (어휘 Water, 범위 small: 대상의 인스턴스 2개)
+
+[1/4] 닫힘 검사
+  통과  상태 2 × 수신 사건 4 = 8칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 20개, 전이 160개를 모두 확인했습니다
+  통과  불변식 1개, 기한 0개의 조건, impossible 주장, 타이머 탈출, 담는 자리의 한계와 근거가 모든 상태에서 성립합니다
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Start(p1)
+       ⇒ p1: Off → On, emits Started(p1)  (lifecycle #1)
+  #2  Start(p1) → Tick(p1) → Tick(p1) → Tick(p1) → Tick(p1) → Start(p2)
+       ⇒ p2: Off → Off, emits Full(p2)  (lifecycle #2)
+  #3  Start(p1) → Tick(p1)
+       ⇒ p1: On → On, k1.level 0 → 10, emits Filled(p1)  (lifecycle #3)
+  #4  Start(p1) → Tick(p1) → Tick(p1) → Tick(p1) → Tick(p1) → Tick(p1)
+       ⇒ p1: On → Off, emits Full(p1)  (lifecycle #4)
+  #5  Start(p1) → Stop(p1)
+       ⇒ p1: On → Off, emits Stopped(p1)  (lifecycle #5)
+  #6  Start(p1) → Tick(p1) → Draw(p2)
+       ⇒ p2: Off → Off, k1.level 10 → 0, emits Drawn(p2)  (lifecycle #6)
+  #7  Draw(p1)
+       ⇒ p1: Off → Off, emits Dry(p1)  (lifecycle #7)
+  #8  Start(p1) → Tick(p1) → Draw(p1)
+       ⇒ p1: On → On, k1.level 10 → 0, emits Drawn(p1)  (lifecycle #8)
+  #9  Start(p1) → Draw(p1)
+       ⇒ p1: On → On, emits Dry(p1)  (lifecycle #9)
+  #10 Stop(p1)
+       ⇒ 무시  (lifecycle #10)
+  #11 Start(p1) → Start(p1)
+       ⇒ 무시  (lifecycle #11)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  통과  E1  Start(p1) → Tick(p1) → Tick(p2) → Start(p2) → Tick(p2) → Draw(p1) → Stop(p1)  ⇒  (p1.state equals Off) and (p2.state equals On)
+
+결과: 통과. 'checked up to small' 증거를 장부에 기록했습니다.

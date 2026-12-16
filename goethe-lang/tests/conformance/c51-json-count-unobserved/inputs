@@ -1,0 +1,3 @@
+docs/proposals/goethe-2-examples/counter/counter.world
+tests/fixtures/c51/count/counter_zap.goethe counter.goethe
+tests/fixtures/c51/count/zap.goethe count_up_down.goethe

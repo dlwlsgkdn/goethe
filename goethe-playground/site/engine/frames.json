@@ -1033,9 +1033,9 @@
       "id": "count-unknown-event",
       "outcome": {
         "crash": null,
-        "exit": 0,
+        "exit": 2,
         "lines": [
-          "결과: 통과. 'checked up to small' 증거를 장부에 기록했습니다."
+          "오류: place_order.goethe:42: I3: count of PaymentRequestd 의 PaymentRequestd 은(는) 어휘 Commerce 에도 observes 에도 없는 사건입니다. count of 에는 어휘에 선언한 사건이나 observes 에 적은 사건을 씁니다"
         ]
       },
       "text": "`count of`에 어휘에도 진술에도 없는 사건 이름을 써도 알리지 않습니다. 철자가 틀린 불변식이 그대로 통과합니다.",

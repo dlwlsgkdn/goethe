@@ -118,9 +118,9 @@ def _entry_trouble(entry, name):
     지금처럼 감사가 증거를 무효로 판정한다(판정은 바꾸지 않는다).
     tested_impl 의 실행 인자(walks, length, seed, max_states)는 적혀 있으면 정수인지 본다. 감사가 그 값을 test 의
     인자로 다시 넘기는데 test 는 정수만 받기 때문이다(6바퀴의 오류 4, C-47). walks 와 length 는 test 가 받는 위 한계
-    (RUN_MAX, 결정 245)도 본다(C-48). 그 밖의 크기와 부호, 빠진 인자는 보지 않는다. test 가 받는 값이므로 지금처럼
-    감사가 다룬다(walks 나 length 가 1 보다 작으면 무작위 실행을 하지 않은 것, max_states 가 1 보다 작으면 다시 돌린
-    test 가 통과하지 않아 무효이고, 빠지면 다시 돌리지 못함)."""
+    (RUN_MAX, 결정 245)도 본다(C-48). 음수도 본다(test 가 받지 않음, 결정 249. 186-3의 답, 결정 252, C-51). 그 밖의
+    크기와 부호, 빠진 인자는 보지 않는다. test 가 받는 값이므로 지금처럼 감사가 다룬다(walks 나 length 가 0 이면 무작위
+    실행을 하지 않은 것, max_states 가 1 보다 작으면 다시 돌린 test 가 통과하지 않아 무효이고, 빠지면 다시 돌리지 못함)."""
     if not isinstance(entry, dict):
         return part("ledger-syntax", "entry", feature=name)
     items = entry.get("items")
@@ -137,6 +137,8 @@ def _entry_trouble(entry, name):
             # JSON 의 true, false 는 파이썬에서 int 의 갈래(bool)지만 test 는 받지 않는다
             if key in impl and (not isinstance(impl[key], int) or isinstance(impl[key], bool)):
                 return part("ledger-syntax", "tested_run", feature=name, key=key, flag=key.replace("_", "-"))
+            if key in RUN_MAX and key in impl and impl[key] < 0:     # 결정 252(C-51)
+                return part("ledger-syntax", "tested_min", feature=name, key=key, flag=key, value=impl[key])
             if key in RUN_MAX and key in impl and impl[key] > RUN_MAX[key]:     # 결정 245(C-48)
                 return part("ledger-syntax", "tested_max", feature=name, key=key, flag=key, most=RUN_MAX[key],
                             value=impl[key])
@@ -152,7 +154,8 @@ _DRY = []
 MERGED = ("monitored_logs",)   # 로그마다 따로 쌓이는 실행 기록. 덮어쓰지 않고 더한다
 TESTED_RUN = ("walks", "length", "seed", "max_states")   # test --impl 이 tested_impl 에 남기는 실행 인자(정수)
 # test 의 --walks 와 --length 의 위 한계(결정 245, 평가 반복 7바퀴의 W-1, C-48). 지금의 기본값이다. 더 큰 값은 test 가
-# bad-arguments 로 받지 않고(cli), 장부의 tested_impl 에 적힌 그런 값은 ledger-syntax 다. 0 과 음수는 지금처럼 받는다
+# bad-arguments 로 받지 않고(cli), 장부의 tested_impl 에 적힌 그런 값은 ledger-syntax 다. 음수도 같다(결정 249, 252).
+# 0 은 받는다(무작위 실행을 하지 않은 test, 감사가 tested 로 치지 않음)
 RUN_MAX = {"walks": 2000, "length": 60}
 
 

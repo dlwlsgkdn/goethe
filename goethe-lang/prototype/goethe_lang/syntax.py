@@ -1634,13 +1634,14 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
                     f.emitted_line = l.no
                 elif key.strip() == "state":
                     f.observed_state = vals
+                    f.observed_state_line = l.no
 
     check_broken_together(placed, errs)
     f.broken_places = placed    # if broken 의 emit 과 어휘의 사건 선언의 대조(table.check_broken_emits, 결정 226)
 
     # lifecycle 이나 reactions(새 꼴은 둘 가운데 정확히 하나, 결정 102)
-    m = re.search(r"resting:\s*(.*)$", headers.get("lifecycle", ""))
-    f.resting = [x.strip() for x in m.group(1).split(",")] if m else []
+    m_rest = re.search(r"resting:\s*(.*)$", headers.get("lifecycle", ""))
+    f.resting = [x.strip() for x in m_rest.group(1).split(",")] if m_rest else []
     m = re.match(r"lifecycle\s+(\w+)\.(\w+)", headers.get("lifecycle", ""))
     f.subject = (m.group(1), m.group(2)) if m else None
     f.no_path = f.subject is None and f.grammar == 2 and "lifecycle" in f.present
@@ -1651,6 +1652,17 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
         errs.errors.append(GoetheError("row-form", {"section": "lifecycle", "line": f.section_lines.get("lifecycle")},
                                        place="lifecycle",
                                        reason=part("row-form", "path", text=" ".join(headers["lifecycle"].split()))))
+    elif f.grammar == 2 and "lifecycle" in f.present and m_rest is None:
+        # 새 꼴의 lifecycle 머리줄은 대상 뒤에 'resting: <상태>, …' 를 적는다(제안 문서 부록의 문법 "resting:" states).
+        # 콜론 없는 resting(9-2의 답 (가), 결정 251, C-51)과 resting 이 아예 없는 머리줄(소유자가 답하지 않은 경우. 문법과
+        # 저장소의 모든 진술이 쓰는 꼴만 받는 가장 좁은 꼴, C-51 의 PR 의 남은 질문)은 읽을 때의 오류다. 예전에는 둘 다 머무는
+        # 상태가 없는 표로 받았다(닫힘 검사의 no-exit 따위)
+        text = " ".join(headers["lifecycle"].split())
+        # 대상의 경로 뒤의 글에서만 찾는다. 상태 필드의 이름이 resting 인 머리줄(lifecycle Counter.resting)은 resting 이 없는
+        # 머리줄이다(C-51 의 독립 검토)
+        why = "resting-colon" if re.search(r"\bresting\b", headers["lifecycle"][m.end():]) else "resting-missing"
+        errs.errors.append(GoetheError("row-form", {"section": "lifecycle", "line": f.section_lines.get("lifecycle")},
+                                       place="lifecycle", reason=part("row-form", why, text=text)))
     f.table = "lifecycle"
     f.rows, f.lifecycle_requires = [], set()
     if "reactions" in f.present:
@@ -1924,6 +1936,8 @@ def load(feature_path, world_path=None, legacy_within=False):
         if vocab.grammar == 2:      # 받는 사건의 effect: 와 값의 values(C-37 다). effect: 는 범위와 상관없이 본다
             errors += check_received(vocab, feat, world)
             errors += check_emitted_names(vocab, feat)
+            errors += check_observed_state(vocab, feat)     # observes 의 state 줄의 이름(9-2의 답, 결정 251, C-51)
+            errors += check_count_events(vocab, feat)       # 어휘에도 observes 에도 없는 count of 의 사건(같음)
             from .table import check_rows, check_broken_emits    # 새 꼴의 표의 이름, 갱신, 내보냄과 예시가 싣는 값(C-37 라)
             errors += check_rows(vocab, feat)
             errors += check_broken_emits(vocab, feat)    # if broken 의 emit(1단계의 사, PR #180 남은 질문 38, 결정 226)
@@ -1963,6 +1977,81 @@ def check_emitted_names(vocab, feat):
             continue
         out.append(GoetheError("row-emit", at, place="observes", event=evn,
                                reason=part("row-emit", "enum-name", vocab=vocab.name, what=what)))
+    return out
+
+
+def check_observed_state(vocab, feat):
+    """새 꼴의 observes 의 state 줄에 적은 이름은 어휘의 '<엔티티>.<필드>' 다. 어휘에 없는 엔티티, 그 엔티티에 없는 필드,
+    그 꼴이 아닌 이름은 읽을 때의 오류다(평가 반복 9바퀴의 설계 변경 9-2의 답 (가), 결정 251, C-51). 예전에는 말없이
+    받았다(이 줄은 diff 만 읽는다). 글은 in 칸의 모르는 상태(unknown-state)와 맞췄다. 두 번 적은 이름은 한 번만 본다."""
+    out = []
+    at = {"file": rel(feat.path), "role": "feature", "section": "observes",
+          "line": getattr(feat, "observed_state_line", None)}
+    for name in dict.fromkeys(feat.observed_state):
+        if name == "none":      # 읽는 필드가 없다는 낱말로 받던 것은 예전처럼 둔다(가장 좁은 꼴, C-51 의 PR 의 남은 질문)
+            continue
+        ename, dot, field = name.partition(".")
+        ent = vocab.entities.get(ename)
+        if not (dot and re.fullmatch(r"\w+", ename) and re.fullmatch(r"\w+", field)):
+            out.append(GoetheError("state-undeclared", at, name=name, vocab=vocab.name, form="path"))
+        elif ent is None:
+            out.append(GoetheError("state-undeclared", at, name=name, entity=ename, vocab=vocab.name,
+                                   entities=", ".join(vocab.entities)))
+        elif ent.spec(field) is None:
+            out.append(GoetheError("state-undeclared", at, name=name, entity=ename, field=field, vocab=vocab.name,
+                                   fields=", ".join(nm for nm, _ in ent.fields), form="field"))
+    return out
+
+
+def count_places(vocab, feat):
+    """기능의 식이 읽는 count of 의 자리마다 (사건, 자리의 이름, 자리)를 낸다. 식마다 같은 사건은 처음 한 번만 낸다.
+    lint 의 count-unknown-event 가 보는 자리(불변식, 기한, 예시의 expect, 행의 조건, does 와 emits 칸, 내보내는 사건의 어휘
+    effect:)와 같다."""
+    from .ir import walk
+    fpath = rel(feat.path)
+    table = getattr(feat, "table", "lifecycle")
+    places = [(i["expr"], i["id"], {"section": "always", "statement": i["id"], "line": i.get("line")})
+              for i in feat.invariants]
+    places += [(w["expr"], w["id"], {"section": "within", "statement": w["id"], "line": w.get("line")})
+               for w in feat.within]
+    places += [(e["expect"], e["id"], {"section": "examples", "statement": e["id"], "line": e.get("line")})
+               for e in feat.examples]
+    for r in feat.rows:
+        cells = [r["guard"]] if r["guard"] is not None else []
+        cells += [u["amount"] for u in r.get("does", [])] + [u["foreach"][1] for u in r.get("does", []) if u["foreach"]]
+        cells += [a["expr"] for s in r.get("sends", []) for a in s["args"]]
+        cells += [s["foreach"][1] for s in r.get("sends", []) if s["foreach"]]
+        places += [(e, f"{table} #{r['id']}", {"section": table, "row": r["id"], "line": r.get("line")}) for e in cells]
+    for e, who, where in places:
+        seen = set()
+        for n in walk(e):
+            if n[0] == "count" and n[1] not in seen:
+                seen.add(n[1])
+                yield n[1], who, dict(where, file=fpath, role="feature")
+    for nm in dict.fromkeys(feat.emitted):
+        eff = vocab.events.get(nm, {}).get("effect")
+        if not eff:
+            continue
+        seen = set()
+        where = {"file": rel(vocab.path) if vocab.path else None, "role": "vocabulary",
+                 "line": getattr(eff["text"], "no", None)}
+        for e in (eff["target"], eff["amount"]):
+            for n in walk(e):
+                if n[0] == "count" and n[1] not in seen:
+                    seen.add(n[1])
+                    yield n[1], f"{nm} 의 effect", where
+
+
+def check_count_events(vocab, feat):
+    """새 꼴의 count of 가 어휘에도 observes 에도 없는 사건을 세면 읽을 때의 오류다(평가 반복 9바퀴의 설계 변경 9-2의 답
+    (가), 결정 251, C-51). 예전에는 lint 의 count-unknown-event 주의만 냈다(그 횟수는 늘 0). 어휘에 있지만 observes 에
+    없는 사건은 예전처럼 그 주의다. observes 의 emitted 에만 적은 내보내는 사건(결정 190, 227)은 이 기능의 사건이라 예전처럼
+    받는다(가장 좁은 꼴, C-51 의 PR 의 남은 질문)."""
+    known = set(vocab.events) | set(getattr(vocab, "event_heads", ())) | set(feat.received) | set(feat.emitted)
+    out = []
+    for evn, who, where in count_places(vocab, feat):
+        if evn not in known:
+            out.append(GoetheError("count-undeclared", where, where=who, event=evn, vocab=vocab.name))
     return out
 
 

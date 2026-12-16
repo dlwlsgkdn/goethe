@@ -1,0 +1,19 @@
+기능 RateProduct  (어휘 Review, 범위 small: 대상의 인스턴스 1개)
+
+[1/4] 닫힘 검사
+  통과  받는 사건 1개마다 reactions 표의 행이 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 28개, 전이 140개를 모두 확인했습니다
+  통과  불변식 2개, 기한 0개의 조건, impossible 주장, 타이머 탈출, 담는 자리의 한계와 근거가 모든 상태에서 성립합니다
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Rate(p1, stars: 1)
+       ⇒ p1: total 0 → 1, votes 0 → 1, emits Rated(p1, average: 10)  (reactions #1)
+  #2  Rate(p1, stars: 1) → Rate(p1, stars: 1) → Rate(p1, stars: 1) → Rate(p1, stars: 1)
+       ⇒ p1: emits Full(p1)  (reactions #2)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  통과  E1  Rate(p1, stars: 5) → Rate(p1, stars: 4) → Rate(p1, stars: 4) → Rate(p1, stars: 1)  ⇒  (p1.total equals 13) and (p1.votes equals 3)
+
+결과: 통과. 'checked up to small' 증거를 장부에 기록했습니다.

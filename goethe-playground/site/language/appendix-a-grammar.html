@@ -57,7 +57,7 @@
 승인        = ( "unapproved" | "approved" ) [ ":" ] [ 글 ] ;
 절          = "assumes" ⏎ ( 없음 | { 가정 } )
             | "observes" ⏎ { 관찰 줄 }
-            | "lifecycle" 이름 "." 이름 [ "resting:" 이름 { "," 이름 } ] ⏎ { 행 } [ 증거 요구 ⏎ ]
+            | "lifecycle" 이름 "." 이름 "resting:" 이름 { "," 이름 } ⏎ { 행 } [ 증거 요구 ⏎ ]
             | "always" ⏎ ( 없음 | { 문장 번호 문장 글 { 부속 절 } } )          (문장 글이 조건)
             | "within" ⏎ ( 없음 | { 문장 번호 문장 글 { 부속 절 } } )          (문장 글이 기한)
             | "policy" ⏎ 없음
@@ -126,7 +126,7 @@
 <p>위의 규칙은 꼴만 적습니다. 꼴이 맞아도 오류인 것(빈칸, 겹침, 조건의 짝, 근거 번호, 알 수 없는 이름 따위)은 검사기의 다른 곳이 봅니다. 그 규칙은 장마다의 "정확한 규칙" 표에 있고, 메시지는 <code lang="en" translate="no">goethe-lang/docs/guide-ai.md</code> 8절의 진단 표에 있습니다.</p>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="14-mistakes.html"><span class="dir">앞 쪽</span> 14장. 흔한 실수와 오류 메시지 읽는 법</a><a class="next" rel="next" href="appendix-b-words.html"><span class="dir">다음 쪽</span> 부록 나. 예약된 낱말</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/appendix-a-grammar.md</code> 1–162행 (파일의 sha256 <code lang="en" translate="no">acd1ee7a36ca</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/appendix-a-grammar.md</code> 1–162행 (파일의 sha256 <code lang="en" translate="no">ddd119a34661</code>)</p>
 </footer>
 </article>
 </main>

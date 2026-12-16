@@ -1,0 +1,15 @@
+vocabulary Counter                            owner: human  grammar: 2
+
+-- C-51(9-1의 답, 결정 250)의 시험 자료. 예제 counter 의 어휘에 Report 와 Reported 를 더했다. 값 5에 닿으려면 Incremented 가
+-- 다섯 번 나야 하므로, 탐색이 그 상태에 닿는 시나리오의 실제 횟수는 상한 3을 넘는다.
+type Number is integer, between 0 and 5 inclusive
+
+entity Counter
+  state : one of Active
+  value : Number (changes)
+
+event Increment(counter)
+event Report(counter)
+event Incremented(counter)
+event IncrementRefused(counter)
+event Reported(counter, n: Number)

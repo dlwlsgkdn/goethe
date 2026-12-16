@@ -1,0 +1,2 @@
+# C-51(결정 251): 앞의 빈 항목(resting: , Active). 고치기 전에는 통과(종료 코드 0)했다
+check count_up_down.goethe --world counter.world

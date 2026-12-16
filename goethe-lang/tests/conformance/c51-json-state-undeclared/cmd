@@ -1,0 +1,2 @@
+# C-51(결정 251): observes 의 state 줄의 모르는 이름(Turnstile.bogus 는 없는 필드, Nope.x 는 없는 엔티티)은 읽을 때의 오류(state-undeclared, 종료 코드 2)다. 글은 in 칸의 모르는 상태와 맞췄다. 고치기 전에는 말없이 통과(종료 코드 0)했다
+check pass_turnstile.goethe --world gate.world --json

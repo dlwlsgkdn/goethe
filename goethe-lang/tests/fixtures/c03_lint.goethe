@@ -41,7 +41,7 @@ always
       requires checked, tested
   I3  for every order in orders: (count of PaymentRequested(order)) at most 3
       requires checked tested
-  I4  for every order in orders in Draft: (count of PaymentRequest(order)) equals 0
+  I4  for every order in orders in Draft: (count of PaymentRequested(order)) equals 0
       requires checked
   I5  for every order in orders in Cancelled:
       (count of RefundRequested(order)) equals (count of PaymentApproved(order))

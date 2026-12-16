@@ -1,0 +1,80 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "unknown-state",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "lifecycle 머리줄의 resting: 의 쉼표 앞이나 뒤에 상태가 없습니다. resting: 에는 Counter.state 의 상태(Active) 가운데 머물 수 있는 것을 쓰거나, 여럿을 쉼표로 이어 씁니다(끝에 쉼표를 두지 않음)",
+      "who": null,
+      "location": {
+        "file": "count_up_down.goethe",
+        "role": "feature",
+        "line": 12,
+        "section": "lifecycle",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "state": "",
+        "field": "Counter.state",
+        "states": "Active",
+        "form": "resting-empty"
+      },
+      "repairs": {
+        "allowed": [
+          "이름의 오타를 고치거나 `observes`에 사건을 더한다.",
+          "근거로 든 번호를 실제 문장의 번호로 고친다.",
+          "칸의 빈 항목이나 빈 칸이면 쉼표를 지우거나 칸을 채운다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [
+    {
+      "code": "unknown-state",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "lifecycle 머리줄의 resting: 의 쉼표 앞이나 뒤에 상태가 없습니다. resting: 에는 Counter.state 의 상태(Active) 가운데 머물 수 있는 것을 쓰거나, 여럿을 쉼표로 이어 씁니다(끝에 쉼표를 두지 않음)",
+      "who": null,
+      "location": {
+        "file": "count_up_down.goethe",
+        "role": "feature",
+        "line": 12,
+        "section": "lifecycle",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "state": "",
+        "field": "Counter.state",
+        "states": "Active",
+        "form": "resting-empty"
+      },
+      "repairs": {
+        "allowed": [
+          "이름의 오타를 고치거나 `observes`에 사건을 더한다.",
+          "근거로 든 번호를 실제 문장의 번호로 고친다.",
+          "칸의 빈 항목이나 빈 칸이면 쉼표를 지우거나 칸을 채운다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    }
+  ],
+  "warnings": []
+}

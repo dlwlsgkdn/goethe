@@ -1,0 +1,2 @@
+# C-51(결정 251. 소유자가 답하지 않은 경우의 가장 좁은 꼴, PR 의 남은 질문): resting 이 아예 없는 머리줄(lifecycle Counter.state)도 읽을 때의 오류(row-form 의 resting-missing, 종료 코드 2)다. 제안 문서 부록의 문법("resting:" states)과 저장소의 모든 진술이 쓰는 꼴만 받는다. 고치기 전에는 머무는 상태가 없는 표로 받아 종료 코드 1이었다
+check count_up_down.goethe --world counter.world

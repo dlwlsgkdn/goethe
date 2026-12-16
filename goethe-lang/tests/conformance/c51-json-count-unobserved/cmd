@@ -1,0 +1,2 @@
+# C-51(결정 251): 어휘에 있지만 observes 에 없는 사건(어휘에 Zap 을 더함)의 count of 는 예전처럼 주의(count-unknown-event, 종료 코드 0)다
+check count_up_down.goethe --world counter.world --json

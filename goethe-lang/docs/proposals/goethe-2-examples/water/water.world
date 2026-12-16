@@ -1,0 +1,4 @@
+world small
+  tank k1: level 0
+  pump p1: tank k1
+  pump p2: tank k1

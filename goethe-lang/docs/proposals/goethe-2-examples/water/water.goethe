@@ -1,0 +1,31 @@
+vocabulary Water                              owner: human  grammar: 2
+
+-- 물탱크와 펌프를 1단계 꼴로 적었다(평가 반복 9바퀴의 반영 C-51, 예제 44). 켜진 펌프는 똑딱마다 탱크에 10리터씩
+-- 채우고 가득 차면 꺼진다. 물을 쓰면 10리터씩 줄고, 펌프 둘이 탱크 하나를 나눠 쓴다.
+type Litres is integer L, between 0 and 40 inclusive, step 10
+
+entity Tank
+  level : Litres (changes)
+
+entity Pump
+  state : one of Off, On
+  tank  : Tank
+
+define has_room(tank: Tank) : yes or no
+  is tank.level less than 40
+
+define has_water(tank: Tank) : yes or no
+  is tank.level at least 10
+
+event Start(pump)
+event Stop(pump)
+event Tick(pump)
+event Draw(pump)
+event Started(pump)
+event Stopped(pump)
+event Filled(pump)
+  effect: tank of pump.tank level increases by 10
+event Drawn(pump)
+  effect: tank of pump.tank level decreases by 10
+event Full(pump)
+event Dry(pump)

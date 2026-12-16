@@ -1,0 +1,38 @@
+feature RateProduct                           uses Review  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Rate
+  emitted  : Rated, Full
+  state    : Product.total, Product.votes
+
+reactions Product
+  | # | on   | when                            | does                                                                                | emits                                                                                                                         |
+  | 1 | Rate | product.votes less than 3       | product.total increases by stars since I1; product.votes increases by 1 since guard | Rated(average: ((((product.total + stars) times 10) divided by (product.votes + 1) rounded half up to 1) as tenths) since I1) |
+  | 2 | Rate | not (product.votes less than 3) | nothing                                                                             | Full()                                                                                                                        |
+  requires checked
+
+always
+  I1  for every product in products: product.total at most ((product.votes times 5) as stars)
+      requires checked
+  I2  for every product in products: product.total at least ((product.votes times 1) as stars)
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Rate(p1, stars: 5), Rate(p1, stars: 4), Rate(p1, stars: 4), Rate(p1, stars: 1)
+      expect: (p1.total equals 13) and (p1.votes equals 3)

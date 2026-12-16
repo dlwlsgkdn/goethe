@@ -1,0 +1,2 @@
+# C-51(평가 반복 9바퀴의 반영, 예제 43): 구독 요금제 예시가 check 를 통과한다. 범위의 값은 소유자가 2026-12-16에 원고 그대로 확인했다(결정 128, 결정 253)
+check w/manage_plan.goethe --world w/billing.world
