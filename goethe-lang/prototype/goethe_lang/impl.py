@@ -53,7 +53,10 @@ class ImplProcess:
 
     어댑터처럼 새 프로세스 그룹으로 띄운다(adapter.Channel). 그래서 close 가 구현이 띄운 자식 프로세스들까지 함께 끝낸다.
     예전에는 시간 제한에 걸려 끝낸 뒤에도 handle 이 띄운 자식이 남았다(PR #185 가 넘긴 결함, 평가 반복 9바퀴의 오류 11, C-50).
-    검사기가 끝나거나 SIGTERM, SIGHUP 을 받으면 어댑터처럼 남은 것을 끝낸다(adapter.end_live)."""
+    검사기가 끝나거나 SIGTERM, SIGHUP 을 받으면 어댑터처럼 남은 것을 끝낸다(adapter.end_live). 답은 예전처럼 이 클래스의
+    읽는 스레드가 받는다(adapter.Channel.line 이 아님). 그래서 구현이 fork 한 자식이 답의 관을 쥐고 남으면 끝남을 알아채지
+    못해 시간 제한까지 기다리고, setsid 로 그룹을 벗어난 자식이 관을 쥐면 close 가 그 자식이 끝날 때까지 기다린다. 이 둘은
+    예전과 같다(C-50의 독립 검토가 봄. 고치지 않음)."""
 
     def __init__(self, impl_path, deadline):
         self.deadline = deadline
@@ -107,9 +110,10 @@ class ImplProcess:
         self.ch.close()
 
 
-def start_impl(path, wd, deadline, model):
+def start_impl(path, wd, deadline, model, first=True):
     """구현을 불러 둔 프로세스와 불러올 때 찍은 글. 불러오지 못하면 GoetheError(impl-load). 어댑터 프로그램(Python 이 불러올
-    확장자가 아닌 파일. adapter.is_adapter)은 adapter.start 가 띄운다(C-18)."""
+    확장자가 아닌 파일. adapter.is_adapter)은 adapter.start 가 띄운다(C-18). first 는 이 대조에서 처음 불러오는가다. 끝난 뒤
+    다시 띄울 때(Runner.send)는 이미 한 번 불러와 돌았으므로 불러오는 동안의 시간 제한에 어댑터의 안내를 붙이지 않는다."""
     if is_adapter(path):
         return adapter.start(path, wd, deadline, model, IMPL_TIMEOUT)
     host = ImplProcess(path, deadline)
@@ -118,7 +122,7 @@ def start_impl(path, wd, deadline, model):
         try:
             first = host.request()
         except GoetheError as e:
-            if e.code != "impl-timeout":
+            if e.code != "impl-timeout" or not first:
                 raise
             # 불러오는 동안 걸린 시간 제한(평가 반복 9바퀴의 오류 10, C-50). 이름이 .py 로 끝나는 어댑터 프로그램이면 그렇다
             raise GoetheError("impl-timeout", at, seconds=IMPL_TIMEOUT, form="loading", path=rel(path)) from None
@@ -398,7 +402,7 @@ def run_test(args):
     except GoetheError as e:
         return failed(res, e)
     res.update(feature=feat.name, impl=os.path.basename(args.impl), mismatch=None, evidence=None)
-    if closure(feat, vocab) or exploration_problems(model, rep):
+    if closure(feat, vocab) or exploration_problems(model, rep, notes=False):
         res["spec_ok"] = False
         res["refusal"] = add(res, diag("spec-not-checked", {"file": rel(feat.path), "role": "feature"}))
         return finish(res, 1)
@@ -480,7 +484,7 @@ class Runner:
 
     def send(self, key, item):
         if self.host is None:
-            self.host, _ = start_impl(self.path, self.wd, self.deadline, self.model)
+            self.host, _ = start_impl(self.path, self.wd, self.deadline, self.model, first=False)
         try:
             return self.host.request({key: [item]})
         except HostDied:
@@ -495,6 +499,10 @@ class Runner:
         try:
             self.send("walks", steps)
         except HostDied:
+            return True
+        except GoetheError:
+            # 이 확인에서 시간 제한 따위에 걸리면 확인하지 못한 것이다. 이미 찾은 불일치(종료 코드 1)를 그대로 두고 덧붙이지
+            # 않는다(판정은 그대로다. C-50의 독립 검토)
             return True
         finally:
             self.close()

@@ -1,0 +1,11 @@
+vocabulary Box                                owner: human  grammar: 2
+
+type Level is integer, between 0 and 9 inclusive
+
+entity Box
+  level : Level (changes)
+
+event Push(box)
+event Bump(box)
+event Pushed(box)
+event Bumped(box)

@@ -8,12 +8,11 @@
 하나만', 기한, test 의 불일치, monitor 의 위반, 담는 자리의 한계와 lint 의 count-over-cap), 오류 3, 4는 말없이 지나던 것의
 주의(예시의 건너뛴 걸음, monitor 의 impossible 행), 오류 5, 6, 8, 9, 10은 글, 오류 7은 예시 폴더의 시험, 오류 11은 Python
 클래스의 길의 두 결함(시간 제한 뒤에 남는 자식 프로세스, 대조 사이에 남는 상태로 난 죽음)이다. 발견의 목록과 처리는
-docs/reviews/2026-12-16-review-loop-9.md 에 있다. 출력째로 지키는 것은 적합성 사례 c50-* 이다.
+docs/reviews/2026-12-16-review-loop-9.md 에 있다. 출력째로 지키는 것은 적합성 사례 c50-* 이다. C-50의 독립 검토가 찾은
+것(포화의 알림이 빠진 자리, 빈 항목의 글, Python 클래스의 길의 시간 제한과 자식 프로세스)의 시험도 여기 있다.
 """
-import json
 import os
 import shutil
-import stat
 import sys
 import tempfile
 import time
@@ -27,6 +26,7 @@ from tests.test_c42_review_fixes import Copy, cli, codes, read
 from tests.test_c48_review_fixes import plain
 
 from goethe_lang import adapter, impl  # noqa: E402
+from goethe_lang.errors import GoetheError  # noqa: E402
 
 GOETHE_LANG = conformance.GOETHE_LANG
 DOCS = os.path.join(GOETHE_LANG, "docs")
@@ -78,11 +78,11 @@ class SaturatedCellTest(unittest.TestCase):
     def test_lint_reads_the_does_and_emits_cells(self):
         res = check(counter(self), "count_up_down.goethe", "counter.world")
         self.assertEqual([d["message"] for d in found(res, "count-over-cap")],
-                         ["lifecycle #1: 사건 횟수는 3 에서 멈추므로(포화) does 칸이 읽는 횟수 Incremented 의 값과 그 값의 "
-                          "한계 확인은 실제 횟수와 다를 수 있습니다"])
+                         ["lifecycle #1: 사건 횟수는 3 에서 멈추므로(포화) does 칸이 횟수 Incremented 을(를) 읽어 정한 "
+                          "값과 그 값의 한계 확인은 실제 횟수와 다를 수 있습니다"])
         res = check(desk(self), "issue.goethe", "desk.world")
-        self.assertIn("reactions #1: 사건 횟수는 3 에서 멈추므로(포화) emits 칸이 읽는 횟수 Issued 의 값과 그 값의 한계 확인은 "
-                      "실제 횟수와 다를 수 있습니다", [d["message"] for d in found(res, "count-over-cap")])
+        self.assertIn("reactions #1: 사건 횟수는 3 에서 멈추므로(포화) emits 칸이 횟수 Issued 을(를) 읽어 정한 값과 그 값의 "
+                      "한계 확인은 실제 횟수와 다를 수 있습니다", [d["message"] for d in found(res, "count-over-cap")])
 
     def test_lint_reads_counts_against_fields(self):
         res = check(desk(self), "issue.goethe", "desk.world")
@@ -92,14 +92,20 @@ class SaturatedCellTest(unittest.TestCase):
                           "비교는 실제 횟수와 다를 수 있습니다" for n in (1, 2)])
 
     def test_counts_bound_by_an_assumption_are_left_out(self):
-        """가정이 상한 아래로 묶은 사건의 횟수는 포화하지 않으므로 칸의 주의도 내지 않는다(행의 조건과 같은 규칙)."""
-        c = counter(self)
-        c.edit("count_up_down.goethe", "assumes\n  none",
-               "assumes\n  A1  for every counter in counters: (count of Incremented(counter)) at most 2\n"
-               "      requires checked")
-        res = check(c, "count_up_down.goethe", "counter.world")
-        self.assertEqual(found(res, "count-over-cap"), [])
-        self.assertEqual([d for d in found(res, "saturated") if d["params"].get("form") == "limit"], [])
+        """가정이 상한 아래로 묶은 받는 사건(lint.bounded_events)의 횟수는 포화하지 않으므로 칸의 주의도 내지 않는다(행의
+        조건과 같은 규칙). 3행의 does 칸이 Decrement 의 횟수를 읽게 하고, 가정이 있을 때와 없을 때를 견준다."""
+        def run(assumption):
+            c = counter(self)
+            c.edit("count_up_down.goethe", "counter.value decreases by 1 since guard",
+                   "counter.value becomes ((count of Decrement(counter)) + 1) since guard")
+            if assumption:
+                c.edit("count_up_down.goethe", "assumes\n  none",
+                       "assumes\n  A1  Decrement: only after Incremented, at most 2 in total\n      if broken: drop")
+            res = check(c, "count_up_down.goethe", "counter.world")
+            self.assertEqual(res["exit"], 1, res["diagnostics"])     # 읽기에서 멈추지 않고 lint 와 탐색까지 갔다
+            return [d["location"]["row"] for d in found(res, "count-over-cap")]
+        self.assertEqual(run(False), ["1", "3"])
+        self.assertEqual(run(True), ["1"])
 
     def test_the_false_pass_gets_a_limit_note(self):
         """다시 내는 법 a: 실제 횟수로는 아홉 걸음에 값이 한계 5를 넘어 6이 되는데 탐색은 통과한다. 판정은 그대로 통과다."""
@@ -212,6 +218,77 @@ class WithinTest(unittest.TestCase):
         self.assertEqual(d["trace"], [["Login", "s1"]])
 
 
+
+class ReviewSaturatedTest(unittest.TestCase):
+    """C-50의 독립 검토가 찾은 포화의 알림의 빈 곳(S-1, S-2, S-3, S-5, S-6). 판정과 종료 코드는 그대로다."""
+
+    def test_rows_behind_a_saturated_row(self):
+        """S-1: 2행의 조건만 포화된 횟수를 읽고, 3, 4행은 2행을 지나야 닿는다. 그 행들의 공허함에도 알림을 붙인다. 고치기
+        전에는 2행에만 붙었다."""
+        c = folder(self, fixture="light", more=("light.goethe", "down.goethe", "light.world"))
+        res = check(c, "down.goethe", "light.world")
+        self.assertEqual(res["exit"], 1)
+        self.assertEqual([(d["who"], d["message"]) for d in found(res, "vacuous")],
+                         [(f"lifecycle #{n}", "공허함: 이 행에 도달하는 시나리오가 없습니다. " + SAT.format("Tick(l1)"))
+                          for n in (2, 3, 4)])
+
+    def test_monitor_after_a_saturated_value(self):
+        """S-1(monitor): 필드의 값이 포화된 횟수로 정해진 뒤의 걸음은 그 걸음이 횟수를 읽지 않아도 실제와 달라진다. 고치기
+        전에는 알림이 없었다."""
+        c = folder(self, "counter", ("counter.goethe", "counter.world"), "count-five", ("count_five.goethe", "log.jsonl"))
+        res = cli.run(["monitor", c.path("count_five.goethe"), c.path("log.jsonl"), "--world", c.path("counter.world")])
+        self.assertEqual(res["exit"], 1)
+        bad = [d for d in res["diagnostics"] if d["severity"] == "error"]
+        self.assertEqual(sorted(d["code"] for d in bad), ["missing-output", "unexpected-output"])
+        for d in bad:
+            self.assertTrue(d["message"].endswith(". " + SAT.format("Incremented(c1)")), d["message"])
+
+    def test_monitor_deadline(self):
+        """S-3: monitor 의 기한 위반에도 check 의 기한 줄과 같은 알림을 붙인다(form saturated)."""
+        c = folder(self, fixture="login", more=("session.goethe", "login.goethe", "session.world", "log.jsonl"))
+        res = cli.run(["monitor", c.path("login.goethe"), c.path("log.jsonl"), "--world", c.path("session.world")])
+        self.assertEqual(res["exit"], 1)
+        (d,) = found(res, "deadline-missed")
+        self.assertEqual(d["params"]["form"], "saturated")
+        self.assertTrue(d["message"].endswith(". " + WithinTest.TAIL), d["message"])
+
+    def test_monitor_stops_on_a_saturated_guard(self):
+        """S-6(monitor 의 반): 조건이 포화된 횟수를 읽어 '정확히 하나만' 이 깨져 로그의 해석이 멈춘 줄에도 알림을 붙인다.
+        판정(종료 코드 2)은 그대로다."""
+        c = folder(self, fixture="box", more=("box.goethe", "push.goethe", "box.world", "log.jsonl"))
+        res = cli.run(["monitor", c.path("push.goethe"), c.path("log.jsonl"), "--world", c.path("box.world")])
+        self.assertEqual((res["exit"], codes(res)), (2, ["log-syntax"]))
+        message = res["errors"][0]["message"]
+        self.assertTrue(message.endswith("0개가 성립합니다. " + SAT.format("Pushed(b1)")), message)
+
+    def test_a_real_guard_error_is_shown(self):
+        """S-2: 포화로 난 것과 실제로 나는 것이 한 열쇠(상태와 사건)로 묶이면 실제로 나는 것을 보인다. 고치기 전에는 먼저
+        찾은 포화의 것(Push 세 번)만 보였다."""
+        res = check(folder(self, fixture="bump", more=("box.goethe", "push.goethe", "box.world")), "push.goethe",
+                    "box.world")
+        self.assertEqual(res["exit"], 1)
+        (d,) = found(res, "guard")
+        self.assertEqual(d["message"], "조건이 정확히 하나만 성립해야 하는데 2개가 성립합니다")
+        self.assertEqual(d["trace"], [["Bump", "b1"]] * 4 + [["Push", "b1"]])
+
+    def test_a_real_deadline_miss_is_shown(self):
+        """S-2(기한): Glitch 세 번이면 실제 횟수로도 기한의 조건이 깨진다. 그 시나리오를 알림 없이 보인다."""
+        (d,) = found(check(folder(self, fixture="glitch", more=("session.goethe", "login.goethe", "session.world")),
+                           "login.goethe", "session.world"), "within")
+        self.assertNotIn("포화", d["message"])
+        self.assertEqual(d["trace"], [["Login", "s1"]] + [["Glitch", "s1"]] * 3)
+
+    def test_between_and_a_field(self):
+        """S-5: 'between … and <필드>' 도 'at most <필드>' 처럼 본다. 고치기 전에는 between 에 주의가 없었다."""
+        c = desk(self)
+        c.edit("issue.goethe", "always\n  none",
+               "always\n  I1  for every desk in desks: (count of Issued(desk)) between 0 and desk.last inclusive\n"
+               "      requires checked")
+        res = check(c, "issue.goethe", "desk.world")
+        field = [d["message"] for d in found(res, "count-over-cap") if d["params"].get("form") == "field"]
+        self.assertIn("I1: 사건 횟수는 3 에서 멈추므로(포화) 횟수 Issued 을(를) 필드와 견주는 'between … and' 비교는 실제 "
+                      "횟수와 다를 수 있습니다", field)
+
 class ExampleStepTest(unittest.TestCase):
     """오류 3: 예시의 걸음이 타입의 한계를 넘으면 그 걸음을 말없이 건너뛰고 expect 를 판정했다. 그 예시의 줄에 걸음 번호와
     값을 적은 주의를 낸다. 판정(예시의 통과)은 그대로다."""
@@ -245,7 +322,7 @@ class ImpossibleRowTest(unittest.TestCase):
         (d,) = found(res, "log-impossible-row")
         self.assertEqual(d["severity"], "warning")
         self.assertEqual(d["message"], "로그 3번째 줄의 수신 사건 Empty(t1) 이(가) lifecycle #7 의 impossible 행에 닿아 아무 "
-                                       "일도 일으키지 않았습니다(check 의 impossible-reached). 판정에 넣지 않았습니다")
+                                       "일도 일으키지 않았습니다. 진술은 이 걸음이 일어나지 않는다고 적었습니다. 판정에 넣지 않았습니다")
 
     def test_an_ignored_row_says_nothing(self):
         c = folder(self, "gate", ("gate.goethe", "pass_turnstile.goethe", "gate.world"), "gate", ("log.jsonl",))
@@ -288,6 +365,57 @@ class EmptyItemTest(unittest.TestCase):
         (d,) = found(check(c, "count_up_down.goethe", "counter.world"), "unknown-received")
         self.assertIn("Bump", d["message"])
         self.assertNotIn("쉼표", d["message"])
+
+    BANK_ROW2 = "| 2 | Save     | not (amount at most wallet.checking) |"
+
+    def bank(self):
+        return folder(self, "bank", ("bank.goethe", "move_money.goethe", "bank.world"))
+
+    def test_a_blank_on_cell_in_a_row_with_carried_names(self):
+        """T-1(독립 검토): 쉼표 없이 빈 on 칸은 쉼표의 글을 받지 않는다. 묶이지 않는 이름의 예전 글 그대로다."""
+        c = folder(self, "lamp", ("lamp.goethe", "set_brightness.goethe", "lamp.world"))
+        c.edit("set_brightness.goethe", "| 1 | Off, On | Brighten  |", "| 1 | Off, On |           |")
+        res = check(c, "set_brightness.goethe", "lamp.world")
+        self.assertEqual((res["exit"], codes(res)), (2, ["row-name"]))
+        message = res["errors"][0]["message"]
+        self.assertTrue(message.startswith("lifecycle #1: 이름 amount 은(는) 이 행에서 묶이지 않습니다"), message)
+        self.assertNotIn("쉼표", message)
+
+    def test_a_typo_next_to_a_trailing_comma(self):
+        """T-1: 쉼표 뒤가 빈 행이라도 어느 사건도 싣지 않는 이름(오타)은 예전 글로 그 이름을 짚는다."""
+        c = self.bank()
+        c.edit("move_money.goethe", self.BANK_ROW2, "| 2 | Save,    | not (amout at most wallet.checking)  |")
+        res = check(c, "move_money.goethe", "bank.world")
+        self.assertEqual((res["exit"], codes(res)), (2, ["row-name"]))
+        message = res["errors"][0]["message"]
+        self.assertTrue(message.startswith("reactions #2: 이름 amout 은(는) 이 행에서 묶이지 않습니다"), message)
+        self.assertNotIn("쉼표", message)
+
+    def test_a_trailing_comma_in_a_reactions_row_without_names(self):
+        """T-2: 이름을 쓰지 않는 반응 표의 행은 closure 가 알린다. 고치기 전에는 표의 이름을 lifecycle 로 적었다."""
+        c = self.bank()
+        c.edit("move_money.goethe", self.BANK_ROW2, "| 2 | Save,    | wallet.checking less than 0           |")
+        (d,) = found(check(c, "move_money.goethe", "bank.world"), "unknown-received")
+        self.assertEqual(d["message"], "reactions #2: on 칸의 쉼표 앞이나 뒤에 사건이 없습니다. on 칸에는 observes 의 수신 "
+                                       "사건을 쓰거나, 여럿을 쉼표로 이어 씁니다(끝에 쉼표를 두지 않음)")
+
+    def test_blank_on_cells_in_a_reactions_table(self):
+        c = self.bank()
+        c.edit("move_money.goethe", self.BANK_ROW2, "| 2 |          | wallet.checking less than 0           |")
+        c.edit("move_money.goethe", "| 4 | Withdraw | not (amount at most wallet.savings)  |",
+               "| 4 |          | wallet.savings less than 0            |")
+        res = check(c, "move_money.goethe", "bank.world")
+        self.assertEqual([d["message"] for d in found(res, "unknown-received")],
+                         [f"reactions #{n}: on 칸이 비었습니다. on 칸에는 observes 의 수신 사건을 씁니다" for n in (2, 4)])
+
+    def test_each_empty_item_is_told_once(self):
+        """T-9: 빈 항목이 여럿이거나 in 칸에 상태가 여럿인 행도 같은 줄을 한 번만 낸다. 고치기 전에는 두 번 냈다."""
+        c = folder(self, "counter", ("counter.goethe", "counter.world", "count_up_down.goethe"))
+        c.edit("count_up_down.goethe", "| 1 | Active | Increment ", "| 1 | Active | Increment,, ")
+        self.assertEqual(len(found(check(c, "count_up_down.goethe", "counter.world"), "unknown-received")), 1)
+        c = folder(self, "lamp", ("lamp.goethe", "set_brightness.goethe", "lamp.world"))
+        c.edit("set_brightness.goethe", "| 7 | Off     | SwitchOff | ignored |", "| 7 | Off, On | SwitchOff, | ignored |")
+        self.assertEqual(len(found(check(c, "set_brightness.goethe", "lamp.world"), "unknown-received")), 1)
 
 
 class TextTest(unittest.TestCase):
@@ -426,19 +554,22 @@ class LoadingTimeoutTest(unittest.TestCase):
         message = res["errors"][0]["message"]
         self.assertTrue(message.startswith("구현이 시간 제한 3초 안에 대조를 끝내지 못했습니다. "), message)
         self.assertIn("cart_adapter.py 을(를) Python 클래스로 불러오는 중이었습니다", message)
-        self.assertIn("어댑터 프로그램이면 다른 이름(예: 확장자 없음)으로 두세요(docs/adapter-protocol.md 1절)", message)
+        self.assertIn("어댑터 프로그램이면 다른 이름(예: 확장자 없음)으로 둡니다(docs/adapter-protocol.md 1절)", message)
 
     def test_a_slow_handle_keeps_its_text(self):
+        mark = reaped(self)
         c = basket(self, "spawn_service.py")
-        with mock.patch.object(impl, "IMPL_TIMEOUT", 3), mock.patch.dict(os.environ, {"C50_MARK": "c50-slow"}):
+        with mock.patch.object(impl, "IMPL_TIMEOUT", 3), mock.patch.dict(os.environ, {"C50_MARK": mark}):
             res = run_test(c, "spawn_service.py")
         self.assertEqual((res["exit"], codes(res)), (2, ["impl-timeout"]))
         self.assertNotIn("불러오는 중", res["errors"][0]["message"])
 
 
 def marked(mark):
-    """명령줄에 mark 가 든 프로세스의 pid 들(/proc 을 읽는다)."""
+    """명령줄에 mark 가 든 프로세스의 pid 들(/proc 을 읽는다. /proc 이 없는 곳에서는 빈 목록)."""
     out = []
+    if not os.path.isdir("/proc"):
+        return out
     for pid in os.listdir("/proc"):
         if not pid.isdigit():
             continue
@@ -451,29 +582,96 @@ def marked(mark):
     return out
 
 
+def kill_marked(mark):
+    for pid in marked(mark):
+        try:
+            os.kill(pid, 9)
+        except OSError:
+            pass
+
+
+def reaped(test):
+    """시험마다 새 표시를 만들고, 시험이 끝나면 그 표시가 든 프로세스를 끝낸다. 고치기 전의 코드에서 돌려도 자식이 다음
+    시험에 남지 않게 한다(C-50의 독립 검토가 찾음. 예전의 고정된 표시는 600초짜리 프로세스를 남겼다)."""
+    mark = "c50-" + uuid.uuid4().hex
+    test.addCleanup(kill_marked, mark)
+    return mark
+
+
+def left(mark):
+    """표시 mark 가 든 프로세스가 2초 안에 모두 끝나지 않으면 남은 pid 들."""
+    out = marked(mark)
+    for _ in range(20):
+        if not out:
+            break
+        time.sleep(0.1)
+        out = marked(mark)
+    return out
+
+
 class PythonClassPathTest(unittest.TestCase):
     """오류 11: Python 클래스의 길의 결함 둘(PR #185 가 넘김)."""
 
     @unittest.skipUnless(adapter.GROUPS and os.path.isdir("/proc"), "프로세스 그룹과 /proc 이 있는 곳에서 본다")
     def test_no_child_is_left_after_a_timeout(self):
         """handle 이 자식 프로세스를 띄우고 멈추면 impl-timeout 뒤에도 자식이 남았다. 어댑터처럼 프로세스 그룹을 끝낸다."""
-        mark = "c50-" + uuid.uuid4().hex
+        mark = reaped(self)
         c = basket(self, "spawn_service.py")
         with mock.patch.object(impl, "IMPL_TIMEOUT", 3), mock.patch.dict(os.environ, {"C50_MARK": mark}):
             res = run_test(c, "spawn_service.py")
         self.assertEqual(codes(res), ["impl-timeout"])
-        left = marked(mark)
-        for _ in range(20):
-            if not left:
-                break
-            time.sleep(0.1)
-            left = marked(mark)
-        for pid in left:
-            try:
-                os.kill(pid, 9)
-            except OSError:
-                pass
-        self.assertEqual(left, [])
+        self.assertEqual(left(mark), [])
+
+    @unittest.skipUnless(adapter.GROUPS and os.path.isdir("/proc"), "프로세스 그룹과 /proc 이 있는 곳에서 본다")
+    def test_no_child_is_left_after_a_normal_end(self):
+        """대조가 제대로 끝난 뒤에도 구현이 띄운 자식을 끝낸다(C-50의 독립 검토 D1-5. 고치기 전에는 남았다)."""
+        mark = reaped(self)
+        c = basket(self, "spawn_ok_service.py")
+        with mock.patch.dict(os.environ, {"C50_MARK": mark}):
+            res = run_test(c, "spawn_ok_service.py", "--walks", "5")
+        self.assertEqual(res["exit"], 0, res["diagnostics"])
+        self.assertEqual(left(mark), [])
+
+    def test_a_restart_gets_no_loading_text(self):
+        """끝난 뒤 다시 띄운 프로세스가 불러오는 동안 시간 제한에 걸려도 'Python 클래스로 불러오는 중' 의 글을 붙이지 않는다.
+        이미 한 번 불러와 돌았다(C-50의 독립 검토 D1-2). 다시 띄운 프로세스의 첫 답이 시간 제한에 걸린 것으로 흉내 낸다.
+        종료 코드(2)는 그대로다."""
+        class Late(impl.ImplProcess):
+            made = 0
+
+            def __init__(self, *a, **k):
+                super().__init__(*a, **k)
+                Late.made += 1
+                self.late = Late.made > 1
+
+            def receive(self):
+                if self.late:
+                    self.late = False
+                    self.close()
+                    raise GoetheError("impl-timeout", seconds=impl.IMPL_TIMEOUT)
+                return super().receive()
+
+        with mock.patch.object(impl, "ImplProcess", Late):
+            res = run_test(basket(self, "limit_service.py"), "limit_service.py")
+        self.assertGreater(Late.made, 1)
+        self.assertEqual((res["exit"], codes(res)), (2, ["impl-timeout"]))
+        self.assertNotIn("불러오는 중", res["errors"][0]["message"])
+
+    def test_a_timeout_in_the_confirmation_keeps_the_mismatch(self):
+        """반례를 새 프로세스에서 확인하는 동안 시간 제한에 걸려도 이미 찾은 불일치(종료 코드 1)와 그 글을 그대로 둔다(C-50의
+        독립 검토 D1-1. 고치기 전에는 impl-timeout, 종료 코드 2가 되었다). 확인이 시간 제한에 걸린 것으로 흉내 낸다."""
+        confirm = impl.Runner.confirm
+
+        def late(runner, steps):
+            def send(key, item):
+                raise GoetheError("impl-timeout", seconds=impl.IMPL_TIMEOUT)
+            with mock.patch.object(runner, "send", send):
+                return confirm(runner, steps)
+
+        with mock.patch.object(impl.Runner, "confirm", late):
+            res = run_test(basket(self, "limit_service.py"), "limit_service.py")
+        self.assertEqual(res["exit"], 1, res["diagnostics"])
+        self.assertEqual(res["mismatch"]["params"]["actual"], "구현의 프로세스가 끝났습니다 (종료 코드 9)")
 
     def test_a_death_that_needs_earlier_runs(self):
         """모듈의 전역 변수로 부름을 세어 37번째에 끝나는 구현. 적은 반례를 새 프로세스에서 한 번 확인하고 다시 나지 않으면

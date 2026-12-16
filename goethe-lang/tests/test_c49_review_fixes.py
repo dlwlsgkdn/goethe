@@ -397,7 +397,7 @@ class HintTest(unittest.TestCase):
         self.assertEqual(d["message"], "lifecycle #1: in 칸의 쉼표 앞이나 뒤에 상태가 없습니다. in 칸에는 Counter.state 의 "
                                        "상태(Active) 가운데 하나를 쓰거나, 여럿을 쉼표로 이어 씁니다(끝에 쉼표를 두지 않음)")
 
-    def test_a_blank_in_cell_keeps_its_text(self):
+    def test_a_blank_in_cell_says_it_is_blank(self):
         """쉼표가 없이 빈 in 칸은 쉼표의 글을 받지 않는다(독립 검토가 찾음). C-50부터는 빈 칸이라고 말한다(평가 반복
         9바퀴의 오류 5. 예전 글은 'in 칸의  은(는) 어휘에 없는 상태입니다')."""
         c = counter(self)

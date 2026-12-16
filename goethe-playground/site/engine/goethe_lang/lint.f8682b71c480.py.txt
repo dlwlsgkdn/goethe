@@ -76,7 +76,8 @@ def warnings(vocab, feat, world):
               for e in feat.examples]
     # 행의 이름은 표의 갈래를 따른다(reactions 표의 행은 reactions #n. C-50에서 바로잡음. 예전에는 늘 lifecycle #n)
     table = getattr(feat, "table", "lifecycle")
-    exprs += [(r["guard"], f"{table} #{r['id']}", at(section="lifecycle", row=r["id"], line=r.get("line")))
+    # 자리(location)의 section 도 표의 갈래다(explore 의 공허함과 같음. C-50의 독립 검토)
+    exprs += [(r["guard"], f"{table} #{r['id']}", at(section=table, row=r["id"], line=r.get("line")))
               for r in feat.rows if r["guard"] is not None]
     uncapped = {id(x["expect"]) for x in feat.examples}
     for e, who, where in exprs:
@@ -106,12 +107,15 @@ def warnings(vocab, feat, world):
                     elif count_terms(c, exact):
                         out.append(diag("count-over-cap", where, where=who, cap=Model.CAP, op=text,
                                         events=", ".join(count_terms(c, exact)), form="terms"))
+                    elif count_field(c, exact):     # at most 와 같다(C-50의 독립 검토)
+                        out.append(diag("count-over-cap", where, where=who, cap=Model.CAP, op=text,
+                                        events=", ".join(count_field(c, exact)), form="field"))
 
     # does 와 emits 칸의 식이 읽는 횟수도 탐색이 센다(model.table_exprs, C-49). 없는 사건의 횟수는 늘 0 이므로 행의 조건과
     # 같은 주의를 낸다. 예전에는 그 자리의 횟수가 untracked-count 로 멈췄다(독립 검토가 찾음)
     for r in feat.rows:
         told = {n[1] for n in walk(r["guard"]) if n[0] == "count"} if r["guard"] is not None else set()
-        where = at(section="lifecycle", row=r["id"], line=r.get("line"))
+        where = at(section=table, row=r["id"], line=r.get("line"))
         cells = [u["amount"] for u in r.get("does", [])] + [u["foreach"][1] for u in r.get("does", []) if u["foreach"]]
         cells += [a["expr"] for s in r.get("sends", []) for a in s["args"]]
         cells += [s["foreach"][1] for s in r.get("sends", []) if s["foreach"]]

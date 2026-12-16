@@ -1,0 +1,37 @@
+feature LogIn                                 uses Session  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Login, Expire, Glitch
+  emitted  : LoggedIn, Refused, Expired
+  state    : Session.state
+  timer T1 : Expire: only after LoggedIn, at most 1 in total; if broken: drop
+
+lifecycle Session.state                       resting: Out, In
+  | # | in  | on     | when | next | does    | emits      |
+  | 1 | Out | Login  | any  | In   | nothing | LoggedIn() |
+  | 2 | In  | Login  | any  | In   | nothing | Refused()  |
+  | 3 | In  | Expire | any  | Out  | nothing | Expired()  |
+  | 4 | Out | Expire | impossible since T1 |
+  | 5 | In  | Glitch | any  | In   | nothing | nothing    |
+  | 6 | Out | Glitch | any  | Out  | nothing | nothing    |
+  requires checked
+
+always
+  none
+
+within
+  L1  within 30 minutes of LoggedIn(session): (((count of LoggedIn(session)) + (count of Refused(session))) equals (count of Login(session))) and ((count of Glitch(session)) less than 3)
+      requires checked
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none

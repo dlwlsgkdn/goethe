@@ -13,7 +13,7 @@
 | 1 | 표의 `when`, `does`, `emits` 칸이 읽는 `count of`는 3에서 멈춘 수(`model.py`의 `CAP`)라서 필드 값, 내보낸 값, 행의 선택이 실제와 달라지는데, 그 판정(거짓 통과, `공허함`, `test`의 불일치, `monitor`의 위반)에 포화의 알림이 없다 | 오독 | 알림을 더함(판정은 그대로). lint의 `count-over-cap`이 `does`와 `emits` 칸의 횟수(꼴 `cell`)와 필드와 견준 횟수(꼴 `field`)에도 나고, `공허함`, `조건이 정확히 하나만`, `test`의 불일치, `monitor`의 `발견`에 "포화된 횟수 … 을(를) 읽은 판정이라 실제 횟수로는 다를 수 있습니다"가 붙으며, 담는 자리의 한계 확인의 거짓 통과에 주의(`saturated`의 꼴 `limit`)가 실제 횟수로 넘는 시나리오와 함께 납니다. 모두 상한 없이 다시 걸어 실제 횟수로 판정이 달라질 때만입니다. `test`의 무작위 실행과 `monitor`를 상한 없이 걷게 하는 것은 하지 않았습니다(9-1) |
 | 2 | `within`의 조건이 포화된 횟수를 읽어 난 거짓 위반에 알림이 없고, 글이 "성립시킬 타이머가 걸려 있지 않습니다"라고 타이머를 짚는다 | 오독 | 알림을 더함(판정은 그대로). 같은 식을 `always`에 두면 붙는 "포화된 횟수 … 을(를) 읽은 판정이라 실제 횟수로는 성립할 수 있습니다"를 기한의 줄에도 붙입니다. `guide-human.md` 12절의 "기한에는 붙지 않습니다"와 `guide-ai.md` 8절의 그 행의 할 일, 10절과 제안 문서 11절을 맞췄습니다 |
 | 3 | 예시의 걸음이 타입의 한계를 넘으면 그 걸음을 말없이 건너뛰고 `expect`를 판정한다(`model.py`의 `safe_step`, `explore.py`의 `run_example`) | 안내 | 주의를 더함(예시의 판정은 그대로. 오류로 올리는 것은 고르지 않음). 새 주의 `example-step-skipped`가 그 예시 아래에 걸음 번호와 사건과 값을 적습니다 |
-| 4 | `monitor`가 `impossible` 행에 닿은 걸음을 말없이 지난다 | 안내 | 주의를 더함(판정은 그대로). 새 주의 `log-impossible-row`("로그 3번째 줄의 수신 사건 Empty(t1) 이(가) lifecycle #7 의 impossible 행에 닿아 …") |
+| 4 | `monitor`가 `impossible` 행에 닿은 걸음을 말없이 지난다 | 안내 | 주의를 더함(판정은 그대로). 새 주의 `log-impossible-row`("로그 3번째 줄의 수신 사건 Empty(t1) 이(가) lifecycle #7 의 impossible 행에 닿아 아무 일도 일으키지 않았습니다. 진술은 이 걸음이 일어나지 않는다고 적었습니다. 판정에 넣지 않았습니다") |
 | 5 | on 칸 끝의 쉼표와 쉼표 없이 빈 in 칸이 빈 이름을 찍는다(`observes 에 없는 수신 사건 `, `on 칸의 사건 가운데  이(가) …`, `in 칸의  은(는) …`) | 안내 | 고침(글만, 종료 코드는 그대로). 빈 항목이나 빈 칸이라고 말합니다. lifecycle 머리줄의 `resting`의 꼴과 `resting:`의 빈 항목과 빈 목록은 하지 않았습니다(9-2) |
 | 6 | 글 넷: 필드 없는 인스턴스의 시나리오 옆의 `[k1 의 주문 내용: ]`, 적지 않은 필드에 검사기가 둔 0을 말하지 않는 한계 밖의 글, `!=`의 `not (A equals B)` 권고(`A is not B`가 수에서도 됨), 어댑터의 관찰 불일치 글의 Python 표기(`{'c1': 1.0}`, `True`, `None`) | 안내 | 고침(글만). 빈 괄호를 붙이지 않고, "필드 level 을(를) 적지 않아 검사기가 값 0 을 두었는데, …", `A is not B`, JSON의 표기입니다. 장부에 적힌 음수의 `walks`와 `length`를 읽는 법은 하지 않았습니다 |
 | 7 | `docs/proposals/goethe-2-examples/README.md`의 명령대로 예시 폴더에서 `check`를 돌리면 장부(`.goethe-evidence.json`)가 생겨 `tests/test_c49_review_fixes.py`의 `FiveExamplesTest`가 실패한다(C-48의 `EightExamplesTest`도 같음) | 시험 | 고침. 두 시험이 점으로 시작하는 파일을 빼고 견줍니다 |
@@ -42,13 +42,13 @@
 | 5. `Increment,`, `Save,`, 빈 in 칸 | 빈 이름의 글, 종료 코드 1, 2, 2 | "on 칸의 쉼표 앞이나 뒤에 사건이 없습니다…", "in 칸이 비었습니다…", 종료 코드 그대로 |
 | 6. 네 글 | 1절의 고치기 전 | 1절의 고친 뒤, 종료 코드 그대로 |
 | 7. README의 명령 뒤의 폴더 시험 | `FiveExamplesTest`, `EightExamplesTest`의 실패 | 통과 |
-| 10. `cart_adapter.py` | 600초 뒤 "구현이 시간 제한 600초 안에 대조를 끝내지 못했습니다" | 같은 판정(종료 코드 2)에 "… Python 클래스로 불러오는 중이었습니다. … 어댑터 프로그램이면 다른 이름(예: 확장자 없음)으로 두세요(docs/adapter-protocol.md 1절)" |
+| 10. `cart_adapter.py` | 600초 뒤 "구현이 시간 제한 600초 안에 대조를 끝내지 못했습니다" | 같은 판정(종료 코드 2)에 "… Python 클래스로 불러오는 중이었습니다. … 어댑터 프로그램이면 다른 이름(예: 확장자 없음)으로 둡니다(docs/adapter-protocol.md 1절)" |
 | 11. 자식을 띄우고 멈추는 구현 | `impl-timeout` 뒤에 자식이 남음 | 남지 않음 |
 | 11. 37번째 부름에 끝나는 구현 | "구현의 프로세스가 끝났습니다 (종료 코드 9)" | 같은 불일치에 "이 반례만 새 프로세스에 넣었을 때는 끝나지 않았습니다. 대조 사이에 남는 상태(전역 변수 따위)가 의심됩니다" |
 
 **판정이 바뀐 것.** 없습니다. 알림과 주의와 글만 더하거나 고쳤습니다.
 
-**기대 출력이 바뀐 기존 사례.** 열아홉 개입니다. 열여덟은 JSON의 진단에 실리는 `repairs.allowed`에 `guide-ai.md` §8의 할 일의 새 문장(포화된 판정이면 고치지 말고 보고하라)이 더해진 것이고(`c03-json-closure`, `c03-json-demo-4-test-buggy`, `c03-json-demo-8-monitor-late`, `c03-json-guard-gap`, `c03-json-monitor-findings`, `c03-json-negative-reached`, `c03-json-no-timer`, `c03-json-vacuous-row`, `c06-json-per-line-list`, `c18-test-adapter-protocol-json`, `c20-compare-json-test-dies`, `c20-f13-json-diff-resting`, `c20-f13-json-diff-vocab`, `c20-f13-json-diff-world`, `c31-json-monitor-hours`, `c37-log-json-item`, `c37-log-json-violation`, `c37-test-impl-json-coin`), `c06-approval-questions`는 오류 6의 빈 괄호가 빠졌습니다. 바뀐 글을 박아 두던 기존 시험은 `tests/test_c18_adapter.py`의 관찰 값 둘(오류 6의 JSON 표기), `tests/test_c49_review_fixes.py`의 기호 비교(오류 6)와 빈 in 칸(오류 5), `tests/test_c37_answers.py`의 적지 않은 필드(오류 6)입니다.
+**기대 출력이 바뀐 기존 사례.** 서른두 개입니다. 서른하나는 JSON의 진단에 실리는 `repairs.allowed`에 `guide-ai.md` §8의 할 일의 새 문장이 더해진 것입니다. 포화된 판정이면 고치지 말고 보고하라는 문장이 열여덟(`c03-json-closure`, `c03-json-demo-4-test-buggy`, `c03-json-demo-8-monitor-late`, `c03-json-guard-gap`, `c03-json-monitor-findings`, `c03-json-negative-reached`, `c03-json-no-timer`, `c03-json-vacuous-row`, `c06-json-per-line-list`, `c18-test-adapter-protocol-json`, `c20-compare-json-test-dies`, `c20-f13-json-diff-resting`, `c20-f13-json-diff-vocab`, `c20-f13-json-diff-world`, `c31-json-monitor-hours`, `c37-log-json-item`, `c37-log-json-violation`, `c37-test-impl-json-coin`)에, 칸의 빈 항목이나 빈 칸이면 쉼표를 지우거나 칸을 채우라는 문장(독립 검토의 T-10)이 이름의 오류(`references`의 행) 열다섯(`c03-json-closure`, `c03-json-demo-2-check-missing-row`, `c03-json-demo-6-diff`, `c03-json-invariant-broken`, `c03-json-negative-subtraction`, `c03-json-no-timer`, `c20-f13-json-diff-both-fail`, `c20-f13-json-diff-old-fails`, `c20-json-given-circular`, `c20-json-handled-form`, `c20-json-handled-self`, `c20-json-references`, `c37-answers-in-unknown`, `c37-switch-json-next-unknown`, `c49-json-resting-unknown`)에 더해졌습니다(둘은 겹침). `c06-approval-questions`는 오류 6의 빈 괄호가 빠졌습니다. 바뀐 글을 박아 두던 기존 시험은 `tests/test_c18_adapter.py`의 관찰 값 둘(오류 6의 JSON 표기), `tests/test_c49_review_fixes.py`의 기호 비교(오류 6)와 빈 in 칸(오류 5. 이름도 `test_a_blank_in_cell_says_it_is_blank`로), `tests/test_c37_answers.py`의 적지 않은 필드(오류 6)입니다.
 
 **고치지 않은 것.**
 
@@ -59,8 +59,37 @@
 - 어댑터의 길에서 끝난 불일치를 새 프로세스로 다시 확인하는 것. 지시는 Python 클래스의 길의 결함만 짚었고, 어댑터는 `adapter-protocol.md` 6절대로 `reset` 사이에 상태를 남기지 않을 의무를 집니다(PR의 남은 질문).
 - (나)의 새 예제. 값이 소유자의 확인을 기다립니다.
 
-**시험.** `tests/test_c50_review_fixes.py`와 적합성 사례 `c50-*` 열넷(고정 자료 `tests/fixtures/c50/`)입니다. 그대로인 동작을 지키는 것(실제 횟수로도 닿지 않는 행의 공허함, 실제로 틀린 구현과 로그, 실제로 어긋난 기한, `ignored` 행, 모르는 사건 이름, 적은 필드의 값, `is not`이 수에서 통과함, Python 클래스의 값의 표기, 점으로 시작하지 않는 남는 파일, 그 반례로 다시 끝나는 구현, `handle`에서 멈춘 구현의 시간 제한 글)을 빼고 나머지가 고친 동작을 지키며, `ed15429`의 사본에서 그것이 모두 실패하는 것을 보았습니다(`tests/README.md`의 그 절).
+**시험.** `tests/test_c50_review_fixes.py`(시험 쉰넷)와 적합성 사례 `c50-*` 열일곱(고정 자료 `tests/fixtures/c50/`)입니다. 사례 열일곱은 모두 `ed15429`의 사본에서 실패합니다. 시험 가운데 `ed15429`에서도 통과하는 것은 열여섯입니다. 그대로인 동작을 지키는 열셋(`\r\n`으로 답하는 어댑터, 모르는 사건 이름, `ignored` 행, 점으로 시작하지 않는 남는 파일, `handle`에서 멈춘 구현의 시간 제한 글, 그 반례로 다시 끝나는 구현, 실제로 틀린 구현, 실제 횟수로도 닿지 않는 행의 공허함, 실제로 틀린 로그, 적은 필드의 값, `is not`이 수에서 통과함, 실제로 어긋난 기한, 같은 식을 `always`에 둔 것)과, 이 반영이 들였다가 독립 검토가 찾아 고친 회귀를 막는 셋(쉼표 없이 빈 on 칸, 쉼표 곁의 오타, 다시 띄운 프로세스의 시간 제한 글)입니다. 나머지 서른여덟은 고친 동작을 지키며 `ed15429`의 사본에서 실패하는 것을 보았습니다. 독립 검토가 찾은 것을 지키는 시험과 사례는 그것을 고치기 전의 반영(초안)에서도 실패하는 것을 보았습니다. 초안이 이미 바르게 하던 것을 지키는 둘(가정이 묶은 횟수, 바르게 끝난 뒤의 자식)은 초안에서 통과하고 `ed15429`에서 실패합니다(`tests/README.md`의 그 절).
 
 ## 3. 독립 검토
 
-PR을 열기 전에 반영을 따로 검토했습니다. 결과는 PR 본문의 "독립 검토"에 있고, 맞은 발견 가운데 이 반영이 낳았거나 덜 닫은 것은 고쳤습니다.
+PR을 열기 전에 반영을 에이전트 여덟(과정, 의미, 글, 기록을 넷이 찾고 넷이 다시 냄)이 따로 검토했습니다. 발견 스물여덟이 모두 다시 났고, 이 반영이 낳았거나 덜 닫은 것은 고쳤습니다. 예전부터 있던 것과 지시 밖의 것(D1-3, D1-4, S-6의 `check` 쪽, T-9의 모르는 이름)은 고치지 않고 프로젝트 세션에 넘깁니다(PR 본문).
+
+| 발견 | 요약 | 처리 |
+| --- | --- | --- |
+| D1-1 | 반례를 새 프로세스에서 확인하는 동안 시간 제한에 걸리면 찾은 불일치(종료 코드 1)가 `impl-timeout`(종료 코드 2)이 된다 | 고침. 확인하지 못한 것으로 보고 불일치와 그 글을 그대로 둠 |
+| D1-2 | `impl-timeout`의 꼴 `loading`이 프로세스가 끝나 다시 띄울 때도 붙는다 | 고침. 처음 불러올 때만 |
+| D1-3 | `audit`가 `test`를 다시 돌릴 때 바깥 시간 제한이 안쪽 검사기를 SIGKILL 해 `implhost`가 남는다 | 예전부터. 넘김 |
+| D1-4 | 구현이 fork 한 자식이 답의 관을 쥐면 끝남을 못 보고, setsid 한 자식이면 `close`가 기다린다 | 예전부터. `ImplProcess`의 글을 바로잡고 넘김 |
+| D1-5 | 대조가 제대로 끝날 때 자식을 끝내는 것과 다시 띄울 때의 글을 지키는 시험이 없다 | 시험을 더함 |
+| S-1 | 포화된 횟수로 정한 값을 지나야 닿는 행의 공허함과 `monitor`의 뒤 걸음에 알림이 없다 | 고침. 상한 있는 걸음과 없는 걸음이 처음 갈린 걸음의 횟수를 적음 |
+| S-2 | 포화로 난 것이 같은 자리(조건, 기한)의 실제로 나는 것을 가린다 | 고침. 실제로 나는 것을 찾아 보임 |
+| S-3 | `monitor`의 기한 위반에 알림이 없다 | 고침 |
+| S-4 | 공허함의 다시 걷기가 사건열을 베껴 `questions`가 0.1초에서 3.5초로 느려졌다 | 고침. 부모를 가리키는 마디로 걷고 판정만 쓰는 곳(`questions`, `test`의 앞 검사)은 알림을 셈하지 않음. 예전과 같은 시간 |
+| S-5 | `between … and <필드>`에 꼴 `field`가 없다 | 고침 |
+| S-6 | 조건이 포화된 횟수를 읽어 멈춘 `monitor`의 줄과 `check`의 `값이 정해지지 않음`에 알림이 없다 | `monitor` 쪽은 고침. `check` 쪽은 지시 밖이라 넘김 |
+| T-1, R-2 | 쉼표 없이 빈 on 칸과 쉼표 곁의 오타에 쉼표의 글이 붙는다(이 반영이 들인 회귀) | 고침. 예전 글 |
+| T-2 | 빈 항목의 글과 lint의 `location.section`이 reactions 표를 `lifecycle`로 적는다 | 고침 |
+| T-3 | `log-impossible-row`의 "(check 의 impossible-reached)"가 맞지 않는 때가 있다 | 고침. 진술이 적은 것을 말함 |
+| T-4, R-3 | 제안 문서 11절의 아직 주의가 없는 자리가 거꾸로 적혔다 | 고침. 조건(불변식, 기한, `when` 칸) |
+| T-5 | `between`의 꼴 `field`(S-5와 같음) | 고침 |
+| T-6 | 꼴 `cell`의 글이 횟수의 한계처럼 읽힌다 | 고침. "칸이 횟수 … 을(를) 읽어 정한 값과 그 값의 한계 확인" |
+| T-7 | 꼴 `loading`의 "두세요"가 진단의 말투와 다르다 | 고침. "둡니다" |
+| T-8 | 빈 on 칸, 이름 없는 reactions 행, 이름 곁의 빈 칸의 시험이 없다 | 시험을 더함 |
+| T-9 | 빈 항목의 같은 줄이 여러 번 난다 | 새 글은 한 행에 한 번. 모르는 이름의 겹침은 예전부터라 넘김 |
+| T-10 | `guide-ai.md` §8의 `saturated`, `references` 행이 새 꼴을 말하지 않는다 | 고침 |
+| R-1 | 가정이 묶은 횟수의 시험이 가정을 읽지 못해 아무것도 보지 않았다 | 고침. 가정이 있을 때와 없을 때를 견줌 |
+| R-4 | 이 기록의 그대로인 동작의 시험 목록이 틀렸다 | 고침(2절의 "시험") |
+| R-5 | 시간 제한의 시험이 고치기 전의 코드에서 600초짜리 자식을 남긴다 | 고침. 시험마다 새 표시와 정리 |
+| R-6 | 변경 조각의 "상태 2만 개"는 걸음의 수다 | 고침 |
+| R-7 | 이름과 다른 것을 보는 C-49의 시험, 쓰지 않는 import | 고침 |

@@ -1,0 +1,33 @@
+feature PushBox                               uses Box  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Push, Bump
+  emitted  : Pushed, Bumped
+  state    : Box.level
+
+reactions Box
+  | # | on   | when                                                                                               | does                              | emits              |
+  | 1 | Push | (count of Pushed(box)) equals ((count of Push(box)) + (count of Push(box)))                        | nothing                           | Pushed(), Pushed() |
+  | 2 | Push | not ((not ((count of Pushed(box)) less than (count of Push(box)))) and (box.level less than 4)) | nothing                           | Pushed()           |
+  | 3 | Bump | box.level less than 9                                                                              | box.level increases by 1 since guard | Bumped()        |
+  | 4 | Bump | not (box.level less than 9)                                                                        | nothing                           | Bumped()           |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none

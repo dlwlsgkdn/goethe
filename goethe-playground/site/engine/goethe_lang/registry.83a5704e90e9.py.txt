@@ -217,7 +217,9 @@ guide("section", "`절 '…' 이(가) 없습니다`", "있어야 하는 절이 �
       ["절을 더한다.", "내용이 없으면 `none`이라고 적는다."], ["move-out"])
 guide("references", "`어휘에 없는 상태`, `observes 에 없는 …`, `근거 … 이(가) 이 기능에 없습니다`, `내보내는 행이 없습니다`",
       "표, `observes`, 문장 번호가 서로 맞지 않는다.",
-      ["이름의 오타를 고치거나 `observes`에 사건을 더한다.", "근거로 든 번호를 실제 문장의 번호로 고친다."])
+      ["이름의 오타를 고치거나 `observes`에 사건을 더한다.", "근거로 든 번호를 실제 문장의 번호로 고친다.",
+       # C-50의 독립 검토: 칸의 빈 항목과 빈 칸(평가 반복 9바퀴의 오류 5)에는 고칠 이름이 없다
+       "칸의 빈 항목이나 빈 칸이면 쉼표를 지우거나 칸을 채운다."])
 guide("overlap", "`겹침: … 에 행이 여럿입니다`", "한 칸(상태와 사건의 짝)에 결과가 다른 행이 여럿이다.",
       ["그 칸의 행을 하나로 합친다.", "조건으로 나눌 때는 7칸 행의 when 칸에 `G`와 `not G`의 짝으로 쓴다."],
       ["fill-unknown-cell"])
@@ -300,7 +302,9 @@ guide("within-vacuous", "`공허함: 기점 사건 … 이(가) 탐색에서 한
       ["edit-human-files"], "conditional")
 guide("saturated", "`… 포화` (check)",
       "탐색이 사건의 횟수를 상한에서 멈춰 셌다. 상한 너머는 확인하지 않는 것이 아니라 멈춘 수로 평가한다. "
-      "그래서 횟수끼리 더하거나 견주는 문장은 거짓 위반이 날 수 있다.",
+      "그래서 횟수끼리 더하거나 견주는 문장은 거짓 위반이 날 수 있다. 횟수를 필드와 견주는 문장과 횟수를 읽어 값을 정하는 "
+      "`does`, `emits` 칸도 실제와 다를 수 있고, 담는 자리의 한계 확인이 포화된 횟수를 읽은 거짓 통과는 실제 횟수로 한계를 "
+      "넘는 시나리오와 함께 알린다.",
       ["9절 보고의 \"검사가 닿지 않는 곳\"에 포화된 사건으로 적는다.",
        "상한 너머의 횟수가 뜻을 가르는 문장이면 지우거나 약하게 고치지 말고 사람에게 알린다."], ["weaken-invariant"], "conditional")
 # 1단계의 사(PR #169가 넘긴 것, 평가 반복 2바퀴의 발견 12): 범위의 끝은 포화의 행에서 떼어 제 행을 둔다. bound 안에서
@@ -510,7 +514,10 @@ entry("log-syntax", "error", "오류", "로그 {no}번째 줄을 해석하지 �
              # 1단계의 사: 받아 대조한 걸음에서 진술이 다음 상태를 정하지 못하면(값이 정해지지 않음, 조건이 정확히 하나만
              # 성립하지 않음) 그 걸음을 지나가지 않고 멈춘다. 범위가 열지 않은 받은 값이나 bound 너머의 상태에서 닿는다
              "undefined": "받은 사건 {event} 에서 진술이 다음 상태를 정하지 못합니다: {detail}",
-             "guard-count": "상태 {state} 에서 조건이 정확히 하나만 성립해야 하는데 {n}개가 성립합니다"})
+             "guard-count": "상태 {state} 에서 조건이 정확히 하나만 성립해야 하는데 {n}개가 성립합니다",
+             # C-50의 독립 검토: 그 조건이 포화된 횟수를 읽었고 로그를 상한 없이 걸으면 행이 하나로 정해지면 덧붙인다
+             "guard-count-saturated": "상태 {state} 에서 조건이 정확히 하나만 성립해야 하는데 {n}개가 성립합니다. "
+                                      "포화된 횟수 {counts} 을(를) 읽은 판정이라 실제 횟수로는 다를 수 있습니다"})
 entry("ledger-syntax", "error", "오류", "증거 장부 {path} 을(를) 읽지 못했습니다: {reason}", "log", "syntax",
       parts={"json": "JSON 이 아닙니다",
              # 평가 반복 5바퀴의 오류 1(C-46): 기능 항목의 꼴이 어긋난 장부가 Traceback 으로 멈추던 자리
@@ -896,8 +903,9 @@ entry("count-over-cap", "warning", "주의",
              # C-50(평가 반복 9바퀴의 오류 1): 횟수를 필드와 견주는 비교와, does 와 emits 칸(담는 자리의 값)이 읽는 횟수
              "field": "{where}: 사건 횟수는 {cap} 에서 멈추므로(포화) 횟수 {events} 을(를) 필드와 견주는 '{op}' 비교는 "
                       "실제 횟수와 다를 수 있습니다",
-             "cell": "{where}: 사건 횟수는 {cap} 에서 멈추므로(포화) {cell} 칸이 읽는 횟수 {events} 의 값과 그 값의 "
-                     "한계 확인은 실제 횟수와 다를 수 있습니다"})
+             # 다를 수 있는 것은 그 칸이 횟수를 읽어 정한 값(필드의 값, 내보낸 값)과 그 값의 타입의 한계 확인이다(독립 검토)
+             "cell": "{where}: 사건 횟수는 {cap} 에서 멈추므로(포화) {cell} 칸이 횟수 {events} 을(를) 읽어 정한 값과 "
+                     "그 값의 한계 확인은 실제 횟수와 다를 수 있습니다"})
 # 1단계의 사(3-1): 받는 사건과 쉬는 상태의 목록에 같은 이름을 두 번(판정은 그대로라 주의다)
 entry("listed-twice", "warning", "주의", "{where} 에 {name} 을(를) 두 번 적었습니다. 한 번만 적습니다", "silent",
       parts={"received": "observes 의 received", "resting": "lifecycle 머리줄의 resting:"})
@@ -916,10 +924,11 @@ entry("log-no-row", "warning", "주의",
       forms={"lifecycle": "로그 {no}번째 줄의 수신 사건 {event} 에 맞는 lifecycle 표의 행이 상태 {state} 에 없어 아무 일도 "
                           "일으키지 않았습니다(check 의 empty-cell). 판정에 넣지 않았습니다"})
 # impossible 행에 닿은 걸음. 판정은 그대로 두고(그 걸음은 아무 일도 없던 걸음) 주의로 적는다. 예전에는 말없이 '위반
-# 없음'이었다(평가 반복 9바퀴의 오류 4, C-50). check 는 그 행을 impossible-reached 오류로 멈춘다
+# 없음'이었다(평가 반복 9바퀴의 오류 4, C-50). check 가 그 행을 impossible-reached 로 알린다고 적지 않는다. 로그가 깬 가정이
+# 근거인 행은 check 의 탐색이 닿지 않는다(가정 아래의 사건만 넣음. 독립 검토)
 entry("log-impossible-row", "warning", "주의",
       "로그 {no}번째 줄의 수신 사건 {event} 이(가) {table} #{rid} 의 impossible 행에 닿아 아무 일도 일으키지 "
-      "않았습니다(check 의 impossible-reached). 판정에 넣지 않았습니다", "silent")
+      "않았습니다. 진술은 이 걸음이 일어나지 않는다고 적었습니다. 판정에 넣지 않았습니다", "silent")
 
 
 # ───────────────────────── 구역: model (식의 평가) ─────────────────────────
@@ -971,9 +980,10 @@ entry("unknown-state", "error", "오류",
              "blank": "lifecycle #{rid}: in 칸이 비었습니다. in 칸에는 {field} 의 상태({states}) 가운데 하나를 씁니다"})
 entry("unknown-received", "error", "오류", "lifecycle #{rid}: observes 에 없는 수신 사건 {event}", "references",
       # on 칸의 빈 항목(평가 반복 9바퀴의 오류 5, C-50). 예전에는 'observes 에 없는 수신 사건 '(빈 이름)이었다
-      forms={"empty": "lifecycle #{rid}: on 칸의 쉼표 앞이나 뒤에 사건이 없습니다. on 칸에는 observes 의 수신 사건을 쓰거나, "
+      # 표의 이름은 표의 갈래를 따른다(reactions #n. 독립 검토)
+      forms={"empty": "{table} #{rid}: on 칸의 쉼표 앞이나 뒤에 사건이 없습니다. on 칸에는 observes 의 수신 사건을 쓰거나, "
                       "여럿을 쉼표로 이어 씁니다(끝에 쉼표를 두지 않음)",
-             "blank": "lifecycle #{rid}: on 칸이 비었습니다. on 칸에는 observes 의 수신 사건을 씁니다"})
+             "blank": "{table} #{rid}: on 칸이 비었습니다. on 칸에는 observes 의 수신 사건을 씁니다"})
 entry("unknown-emitted", "error", "오류", "lifecycle #{rid}: observes 에 없는 송신 사건 {event}", "references")
 entry("unknown-basis", "error", "오류", "lifecycle #{rid}: 근거 {ref} 이(가) 이 기능에 없습니다", "references")
 entry("empty-cell", "error", "오류", "빈칸: 상태 {state} 에서 사건 {event} 에 대한 행이 없습니다", "empty-cell")
@@ -1146,7 +1156,7 @@ entry("impl-timeout", "error", "오류", "구현이 시간 제한 {seconds}초 �
       # 안내는 tools/adapter_kit.py 의 것과 같다
       forms={"loading": "구현이 시간 제한 {seconds}초 안에 대조를 끝내지 못했습니다. {path} 을(를) Python 클래스로 불러오는 "
                         "중이었습니다. Python 이 불러올 확장자로 끝나는 파일은 Python 클래스로 불러옵니다. 어댑터 프로그램이면 "
-                        "다른 이름(예: 확장자 없음)으로 두세요(docs/adapter-protocol.md 1절)"})
+                        "다른 이름(예: 확장자 없음)으로 둡니다(docs/adapter-protocol.md 1절)"})
 entry("impl-unstable", "error", "오류",
       "구현의 프로세스가 대조 중에 끝났습니다 (종료 코드 {status}). 사건을 하나씩 다시 넣었을 때는 끝나지 않아 "
       "끝나게 한 시나리오를 찾지 못했습니다. 앞선 대조에 기대는 상태(전역 변수 따위)가 구현에 있을 수 있습니다",
@@ -1210,7 +1220,11 @@ entry("unexpected-output", "error", "발견", "t={t}s: 진술에 없는 출력 {
 entry("assumption-broken", "error", "발견", "t={t}s {event}: 가정 {id} 이(가) 깨진 것이 관측되었습니다", "observed")
 entry("deadline-missed", "error", "발견",
       "기한 {id} 위반: {order} 가 {start}s 의 {event} 이후 {deadline} 안에 조건을 만족하지 못했습니다 "
-      "(t={due}s 시점 상태 {state})", "observed")
+      "(t={due}s 시점 상태 {state})", "observed",
+      # C-50의 독립 검토: 기한의 조건이 포화된 횟수를 읽었고 로그를 상한 없이 걸은 상태에서는 성립하면 덧붙인다(check 의 기한과 같음)
+      forms={"saturated": "기한 {id} 위반: {order} 가 {start}s 의 {event} 이후 {deadline} 안에 조건을 만족하지 못했습니다 "
+                          "(t={due}s 시점 상태 {state}). 포화된 횟수 {counts} 을(를) 읽은 판정이라 실제 횟수로는 성립할 수 "
+                          "있습니다"})
 entry("deadline-undecided", "note", "참고", "로그가 끝나서 판정하지 못한 기한 {n}건", "unexercised")
 entry("log-no-evidence", "note", None, "위반 없음. 다만 이 로그에는 감시 대상 문장을 시험하는 사건이 하나도 없습니다.",
       "unexercised")

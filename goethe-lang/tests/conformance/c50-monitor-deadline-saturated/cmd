@@ -1,0 +1,2 @@
+# C-50의 독립 검토(S-3): 기한의 조건이 포화된 횟수를 읽어 난 monitor 의 기한 위반에 check 의 기한 줄과 같은 알림이 붙는다. 판정(종료 코드 1)은 그대로다
+monitor login.goethe log.jsonl --world session.world

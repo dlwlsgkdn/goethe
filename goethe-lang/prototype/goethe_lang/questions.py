@@ -479,13 +479,13 @@ def judge(m2, max_states):
     budget = min(MUTANT_BUDGET, max_states)
     rep = explore(m2, budget)
     if rep["truncated"] and budget < max_states:
-        probs = [p for p in exploration_problems(m2, rep) if p["code"] != "truncated"]
+        probs = [p for p in exploration_problems(m2, rep, notes=False) if p["code"] != "truncated"]
         if probs:
             return probs, False
         rep = explore(m2, max_states)
     if rep["truncated"]:
         raise GoetheError("truncated", {"file": rel(m2.world.path), "role": "world"}, limit=max_states)
-    return exploration_problems(m2, rep), True
+    return exploration_problems(m2, rep, notes=False), True     # 기각한 문장만 쓰므로 포화의 알림은 짓지 않는다(C-50)
 
 
 # ───────────────────────── 두 진술의 구별 ─────────────────────────

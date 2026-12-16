@@ -1,0 +1,2 @@
+# C-50의 독립 검토(S-6의 monitor 쪽): 조건이 포화된 횟수를 읽어 '정확히 하나만' 이 깨져 로그의 해석이 멈춘 줄에 알림이 붙는다. 판정(종료 코드 2)은 그대로다
+monitor push.goethe log.jsonl --world box.world

@@ -1,0 +1,33 @@
+feature CountFive                             uses Counter  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Increment, Decrement
+  emitted  : Incremented, IncrementRefused, Decremented, DecrementRefused
+  state    : Counter.state, Counter.value
+
+lifecycle Counter.state                       resting: Active
+  | # | in     | on        | when                            | next   | does                                                                     | emits              |
+  | 1 | Active | Increment | counter.value less than 5       | Active | counter.value becomes ((count of Incremented(counter)) + 1) since guard | Incremented()      |
+  | 2 | Active | Increment | not (counter.value less than 5) | Active | nothing                                                                  | IncrementRefused() |
+  | 3 | Active | Decrement | counter.value equals 5          | Active | counter.value becomes 0                                                  | Decremented()      |
+  | 4 | Active | Decrement | not (counter.value equals 5)    | Active | nothing                                                                  | DecrementRefused() |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none

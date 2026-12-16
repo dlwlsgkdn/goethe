@@ -5,7 +5,7 @@
 사건의 횟수가 상한(Model.CAP)에 이른 뒤에도 일어나면 그 사건을 포화로 기록한다. check 가 주의로 보고한다.
 """
 import copy
-from collections import deque
+from collections import Counter, deque
 from itertools import product
 
 from .errors import GoetheError, WDViolation
@@ -36,6 +36,18 @@ def within_holds(model, w, st, o):
         return model.truth(w["expr"], w["var"], o, st)
     except WDViolation:
         return False
+
+
+def timer_holds(model, w, st, o):
+    """st 에서 인스턴스 o 의 타이머 사건 가운데 하나가 기한 w 의 조건을 성립시키는가(explore 의 기한 확인)."""
+    for t in model.f.timers:
+        for tev in t["events"]:
+            if model.allowed(st, tev, o):
+                for args in model.inputs(tev):
+                    r = safe_step(model, st, tev, o, args)
+                    if r.kind == "transition" and within_holds(model, w, r.st, o):
+                        return True
+    return False
 
 
 def explore(model, max_states=MAX_STATES):
@@ -101,21 +113,12 @@ def explore(model, max_states=MAX_STATES):
                 if model.count(st, w["event"], o) < 1:
                     continue
                 rep["within_hit"].add(w["id"])
-                if within_holds(model, w, st, o):
+                if within_holds(model, w, st, o) or timer_holds(model, w, st, o):
                     continue
-                ok = False
-                for t in model.f.timers:
-                    for tev in t["events"]:
-                        if model.allowed(st, tev, o):
-                            for args in model.inputs(tev):
-                                r = safe_step(model, st, tev, o, args)
-                                if r.kind == "transition" and within_holds(model, w, r.st, o):
-                                    ok = True
-                if not ok:
-                    rep["errors"][("within", w["id"])] = (
-                        {"event": w["event"], "order": o, "state": model.ostate(st, o)}, trace(st))
-                    rep["at"][("within", w["id"])] = (st, o)    # 그 상태. 기한이 읽은 횟수의 포화를 본다(C-50)
-                    break
+                rep["errors"][("within", w["id"])] = (
+                    {"event": w["event"], "order": o, "state": model.ostate(st, o)}, trace(st))
+                rep["at"][("within", w["id"])] = (st, o)    # 그 상태. 기한이 읽은 횟수의 포화를 본다(C-50)
+                break
         for o in model.order_ids:
             for evn, args in ((e, a) for e in model.f.received for a in model.inputs(e)):
                 if not model.allowed(st, evn, o):
@@ -212,8 +215,11 @@ CODES = {"timer-exit": "timer-exit", "within": "within", "impossible": "impossib
          "no-row": "empty-cell-reached", "guard": "guard", "wd": "negative-reached"}
 
 
-def exploration_problems(model, rep):
-    """탐색에서 드러난 문제를 진단의 목록으로 모은다. 진단의 who 는 문제가 걸린 문장이다."""
+def exploration_problems(model, rep, notes=True):
+    """탐색에서 드러난 문제를 진단의 목록으로 모은다. 진단의 who 는 문제가 걸린 문장이다.
+
+    notes 가 거짓이면 포화된 횟수를 읽은 판정의 알림(상한 없이 다시 걷기, C-50)을 짓지 않는다. 문제의 갈래와 문장만 쓰는
+    쪽(questions 의 변이 기각, test 의 앞 검사)이 그 걷기의 값을 치르지 않게 한다. 진단의 코드와 who 는 같다."""
     f = model.f
     fpath = rel(f.path)
     stmt_line = {s["id"]: s.get("line") for s in f.invariants + f.within}
@@ -237,22 +243,31 @@ def exploration_problems(model, rep):
             who, where = ", ".join(w["id"] for w in f.within) or table, lifecycle   # 기한 문장이 없으면 표(4바퀴의 오류 5)
         elif key[0] == "within":
             who, where = key[1], at(section="within", statement=key[1], line=stmt_line.get(key[1]))
-            # 기한의 조건이 포화된 횟수를 읽어 난 위반이면 불변식처럼 덧붙인다(평가 반복 9바퀴의 오류 2, C-50)
+            # 기한의 조건이 포화된 횟수를 읽어 난 위반이면 불변식처럼 덧붙인다(평가 반복 9바퀴의 오류 2, C-50).
+            # 처음 찾은 위반이 포화 때문이면 실제 횟수로도 어긋나는 같은 기한의 위반을 찾아 그것을 대신 보인다(C-50의 독립 검토)
             st, o = rep.get("at", {}).get(key, (None, None))
             w = withins[key[1]]
-            sat = saturated_reads(model, w["expr"], st, tr, w["var"], o)
+            sat = saturated_reads(model, w["expr"], st, tr, w["var"], o) if notes else []
+            other = other_within(model, rep, w) if sat else None
+            if other is not None:
+                params, tr = other
+                sat = []
             more = {"form": "saturated", "counts": ", ".join(sat)} if sat else {}
         elif key[0] == "impossible":
             who, where = table, at(section=table, row=key[1], line=row_line.get(key[1]))
         else:
             who, where = table, lifecycle
-            if key[0] == "guard":       # 조건이 포화된 횟수를 읽어 난 것이면 덧붙인다(평가 반복 9바퀴의 오류 1, C-50)
+            if key[0] == "guard" and notes:     # 조건이 포화된 횟수를 읽어 난 것이면 덧붙인다(평가 반복 9바퀴의 오류 1, C-50)
                 sat = saturated_guard(model, rep.get("at", {}).get(key), tr)
+                other = other_guard(model, rep, key) if sat else None    # 기한과 같다(C-50의 독립 검토)
+                if other is not None:
+                    params, tr = other
+                    sat = []
                 more = {"form": "saturated", "counts": ", ".join(sat)} if sat else {}
         out.append(diag(CODES[key[0]], where, who=who, trace=tr, **params, **more))
     exprs = {i["id"]: i["expr"] for i in f.invariants}
     for iid, tr in rep["inv"].items():
-        sat = saturated_reads(model, exprs[iid], rep.get("inv_st", {}).get(iid), tr)
+        sat = saturated_reads(model, exprs[iid], rep.get("inv_st", {}).get(iid), tr) if notes else []
         more = {"form": "saturated", "counts": ", ".join(sat)} if sat else {}
         out.append(diag("invariant-broken", at(section="always", statement=iid, line=stmt_line.get(iid)),
                         who=iid, trace=tr, **more))
@@ -265,7 +280,7 @@ def exploration_problems(model, rep):
     unreached = [t for t in model.core.transitions if t.id not in rep["reached"]] if not cut else []
     # 조건이 포화된 횟수를 읽어 닿지 못한 행이면 덧붙인다. 상한 없이 더 걸어 그 행에 닿는 시나리오를 찾았을 때만이다
     # (평가 반복 9바퀴의 오류 1, C-50. 판정은 그대로다)
-    real = saturated_rows(model, rep, unreached) if unreached else {}
+    real = saturated_rows(model, rep, unreached) if unreached and notes else {}
     for t in unreached:    # 처리하거나 ignored 로 끝나는 행(펼친 꼴의 전이)
         more = {"form": "saturated", "counts": ", ".join(real[t.id])} if t.id in real else {}
         out.append(diag("vacuous", at(section=table, row=t.id, line=t.line),
@@ -323,22 +338,22 @@ def saturated_reads(model, expr, st, tr, var=None, o=None):
     unknown-field 따위. C-49 전에는 탐색이 추적하지 않는 횟수도) 알리지 않을 뿐 판정은 그대로다(C-48 의 독립 검토)."""
     cap = model.CAP
     if st is None or not any(c >= cap for c in st[2]):
-        return []
+        return []       # 횟수는 줄지 않으므로 이 상태까지 어느 횟수도 상한을 넘은 적이 없다
     reads = recording(model)
     try:
         reads.truth(expr, var, o, st)
     except (WDViolation, GoetheError):
         pass        # 위반이 평가의 멈춤이었어도 그때까지 읽은 횟수를 본다
-    if not any(st[2][model.count_index(e, o)] >= cap for e, o in reads.seen):
-        return []
     real = model.uncapped()
     try:
         s = walk_real(real, tr)
         if not real.truth(expr, var, o, s):
             return []
-        return over_cap(model, reads.seen, st, s)
     except (WDViolation, GoetheError):
         return []
+    # 그 문장이 읽은 횟수가 상한을 넘었으면 그것을, 아니면 앞 걸음에서 포화된 횟수를 읽어 갈린 자리를 적는다(필드나 상태가
+    # 갈린 뒤의 문장. C-50의 독립 검토)
+    return over_cap(model, reads.seen, st, s) or diverged(model, tr)
 
 
 def saturated_guard(model, at, tr):
@@ -361,18 +376,48 @@ def saturated_guard(model, at, tr):
         return []
     if r.kind == "guard-error":
         return []
-    return over_cap(model, reads.seen, st, s)
+    return over_cap(model, reads.seen, st, s) or diverged(model, tr)
+
+
+def diverged(model, tr):
+    """시나리오 tr 을 횟수를 상한(Model.CAP)에서 멈춰 세는 model 과 상한 없는 사본으로 나란히 걸어, 처음 갈린 걸음(결과의
+    갈래나 행이나 내보낸 사건이 다르거나, 횟수 밖의 상태인 상태와 필드가 다름)에서 읽어 상한을 넘은 횟수들("사건(인스턴스)",
+    읽은 차례). 갈리지 않았으면 빈 목록이다. 두 모델은 상한을 넘은 횟수만 다르므로 처음 갈린 걸음은 그런 횟수를 읽은
+    걸음이다. 포화된 횟수를 읽은 칸이 정한 필드나 상태를 뒤의 걸음이 읽어 난 판정의 까닭을 적는다(C-50의 독립 검토)."""
+    real = model.uncapped()
+    c, s = model.initial(), real.initial()
+    for step in tr:
+        evn, o, args = step[0], step[1], args_of(step)
+        rec = recording(real)
+        try:
+            rr = safe_step(rec, s, evn, o, args)
+            cr = safe_step(model, c, evn, o, args)
+        except GoetheError:
+            return []
+        if (rr.kind, rr.row) != (cr.kind, cr.row) or Counter(rr.em) != Counter(cr.em) or rr.st[:2] != cr.st[:2]:
+            return over_cap(model, rec.seen, None, s)
+        c, s = cr.st, rr.st
+    return []
 
 
 def real_search(model, rep, seeds, goal, wanted):
     """상한 없는 사본으로 탐색의 상태 seeds 의 시나리오 끝에서 너비 우선으로 더 걷는다. 걸음마다 goal(real, s, 사건, 인스턴스,
-    값, 결과)가 돌려준 열쇠(None 이 아니고 wanted 에 든 것)마다 처음 찾은 (시나리오, 그 걸음에서 읽어 상한을 넘은 횟수들)의
-    사전이다. REAL_STEPS 걸음에서 그친다. 탐색처럼 가정 아래의 사건만 넣고, 범위의 끝을 넘은 상태에서는 더 걷지 않는다(C-50).
+    값, 결과)가 돌려준 열쇠(None 이 아니고 wanted 에 든 것)마다 처음 찾은 (시나리오, 포화된 횟수들, 결과)의 사전이다. 포화된
+    횟수는 그 걸음에서 읽어 상한을 넘은 횟수이고, 없으면 그 시나리오에서 상한 있는 걸음과 처음 갈린 걸음의 것이다(diverged).
+    REAL_STEPS 걸음에서 그친다. 탐색처럼 가정 아래의 사건만 넣고, 범위의 끝을 넘은 상태에서는 더 걷지 않는다(C-50).
 
     탐색의 상태는 사건의 횟수를 상한(Model.CAP)에서 멈춰 세므로 상한 너머의 횟수를 읽는 조건과 칸은 거기서 갈리지 않는다.
-    그래서 공허함이나 담는 자리의 한계처럼 '그런 걸음이 없다'는 판정은 실제 횟수로 다시 걸어 보아야 한다."""
+    그래서 공허함이나 담는 자리의 한계처럼 '그런 걸음이 없다'는 판정은 실제 횟수로 다시 걸어 보아야 한다. 시나리오는 앞
+    걸음을 가리키는 고리로 두고 찾았을 때만 잇는다(걸음마다 시나리오를 베끼면 깊이의 제곱으로 느려짐. C-50의 독립 검토)."""
     real = model.uncapped()
     found, q, seen = {}, deque(), set()
+
+    def path(node, last):
+        steps = [last]
+        while node[0] is not None:
+            node, step = node
+            steps.append(step)
+        return list(node[1]) + steps[::-1]
     for st in seeds:
         tr = rep["trace"](st)
         try:
@@ -381,10 +426,10 @@ def real_search(model, rep, seeds, goal, wanted):
             continue
         if s not in seen:
             seen.add(s)
-            q.append((s, tr))
+            q.append((s, (None, tuple(tr))))
     steps = 0
     while q and len(found) < len(wanted):
-        s, tr = q.popleft()
+        s, node = q.popleft()
         for o in real.order_ids:
             for evn in real.f.received:
                 for args in real.inputs(evn):
@@ -398,19 +443,66 @@ def real_search(model, rep, seeds, goal, wanted):
                         key = goal(real, s, evn, o, args, r)
                     except GoetheError:
                         continue
+                    step = step_of(evn, o, args)
                     if key is not None and key in wanted and key not in found:
                         rec = recording(real)
                         try:
                             rec.step(s, evn, o, args=args)
                         except (WDViolation, GoetheError):
                             pass
-                        names = over_cap(model, rec.seen, None, s)
+                        tr = path(node, step)
+                        names = over_cap(model, rec.seen, None, s) or diverged(model, tr)
                         if names:
-                            found[key] = (tr + [step_of(evn, o, args)], names, r)
+                            found[key] = (tr, names, r)
                     if r.kind in ("transition", "ignored", "broken") and not real.beyond(r.st) and r.st not in seen:
                         seen.add(r.st)
-                        q.append((r.st, tr + [step_of(evn, o, args)]))
+                        q.append((r.st, (node, step)))
     return found
+
+
+OTHER_TRIES = 50        # 포화 때문인 첫 오류 대신 실제 횟수로도 나는 같은 오류를 찾을 때 다시 걸어 볼 수(C-50)
+
+
+def other_guard(model, rep, key):
+    """'조건이 정확히 하나만' 의 열쇠 key(상태, 사건)에서 처음 찾은 것이 포화 때문일 때, 탐색의 상태를 너비 우선의 차례로 다시
+    보아 실제 횟수로도 조건이 정확히 하나가 아닌 걸음(params, 시나리오)을 찾는다. 없으면 None. 포화된 걸음을 다시 걸어 보는
+    것은 OTHER_TRIES 번까지다. 열쇠마다 처음 찾은 것 하나만 보이므로, 그것이 포화 때문이면 같은 열쇠의 진짜 오류가 그 알림
+    뒤에 가려진다(C-50의 독립 검토)."""
+    _, state, evn = key
+    tries = 0
+    for st in rep["order"]:
+        for o in model.order_ids:
+            if model.ostate(st, o) != state or not model.allowed(st, evn, o):
+                continue
+            for args in model.inputs(evn):
+                r = safe_step(model, st, evn, o, args)
+                if r.kind != "guard-error":
+                    continue
+                tr = rep["trace"](st) + [step_of(evn, o, args)]
+                if not saturated_guard(model, (st, o, args), tr):
+                    return {"n": len(r.info), "state": state, "event": evn, "rids": r.info}, tr
+                tries += 1
+                if tries >= OTHER_TRIES:
+                    return None
+    return None
+
+
+def other_within(model, rep, w):
+    """기한 w 의 위반에서 처음 찾은 것이 포화 때문일 때 실제 횟수로도 어긋나는 위반(params, 시나리오)을 찾는다(other_guard 와
+    같음). 없으면 None."""
+    tries = 0
+    for st in rep["order"]:
+        for o in model.order_ids:
+            if (model.count(st, w["event"], o) < 1 or within_holds(model, w, st, o)
+                    or timer_holds(model, w, st, o)):
+                continue
+            tr = rep["trace"](st)
+            if not saturated_reads(model, w["expr"], st, tr, w["var"], o):
+                return {"event": w["event"], "order": o, "state": model.ostate(st, o)}, tr
+            tries += 1
+            if tries >= OTHER_TRIES:
+                return None
+    return None
 
 
 def capped_seeds(model, rep, events=None):

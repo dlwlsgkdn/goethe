@@ -51,7 +51,7 @@
       "severity": "warning",
       "label": "주의",
       "kind": null,
-      "message": "로그 3번째 줄의 수신 사건 Empty(t1) 이(가) lifecycle #7 의 impossible 행에 닿아 아무 일도 일으키지 않았습니다(check 의 impossible-reached). 판정에 넣지 않았습니다",
+      "message": "로그 3번째 줄의 수신 사건 Empty(t1) 이(가) lifecycle #7 의 impossible 행에 닿아 아무 일도 일으키지 않았습니다. 진술은 이 걸음이 일어나지 않는다고 적었습니다. 판정에 넣지 않았습니다",
       "who": null,
       "location": {
         "file": "log.jsonl",
@@ -158,7 +158,7 @@
       "severity": "warning",
       "label": "주의",
       "kind": null,
-      "message": "로그 3번째 줄의 수신 사건 Empty(t1) 이(가) lifecycle #7 의 impossible 행에 닿아 아무 일도 일으키지 않았습니다(check 의 impossible-reached). 판정에 넣지 않았습니다",
+      "message": "로그 3번째 줄의 수신 사건 Empty(t1) 이(가) lifecycle #7 의 impossible 행에 닿아 아무 일도 일으키지 않았습니다. 진술은 이 걸음이 일어나지 않는다고 적었습니다. 판정에 넣지 않았습니다",
       "who": null,
       "location": {
         "file": "log.jsonl",

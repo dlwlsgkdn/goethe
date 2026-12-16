@@ -14,7 +14,7 @@
       "severity": "warning",
       "label": "주의",
       "kind": null,
-      "message": "lifecycle #1: 사건 횟수는 3 에서 멈추므로(포화) does 칸이 읽는 횟수 Incremented 의 값과 그 값의 한계 확인은 실제 횟수와 다를 수 있습니다",
+      "message": "lifecycle #1: 사건 횟수는 3 에서 멈추므로(포화) does 칸이 횟수 Incremented 을(를) 읽어 정한 값과 그 값의 한계 확인은 실제 횟수와 다를 수 있습니다",
       "who": null,
       "location": {
         "file": "count_up_down.goethe",
@@ -325,7 +325,7 @@
       "severity": "warning",
       "label": "주의",
       "kind": null,
-      "message": "lifecycle #1: 사건 횟수는 3 에서 멈추므로(포화) does 칸이 읽는 횟수 Incremented 의 값과 그 값의 한계 확인은 실제 횟수와 다를 수 있습니다",
+      "message": "lifecycle #1: 사건 횟수는 3 에서 멈추므로(포화) does 칸이 횟수 Incremented 을(를) 읽어 정한 값과 그 값의 한계 확인은 실제 횟수와 다를 수 있습니다",
       "who": null,
       "location": {
         "file": "count_up_down.goethe",

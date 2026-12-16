@@ -1,0 +1,33 @@
+feature CycleLight                            uses Light  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Tick
+  emitted  : TurnedGreen, TurnedYellow, TurnedRed
+  state    : Light.state
+
+lifecycle Light.state                         resting: Red, Green, Yellow
+  | # | in     | on   | when                                     | next   | does    | emits          |
+  | 1 | Red    | Tick | (count of Tick(light)) less than 5       | Red    | nothing | TurnedRed()    |
+  | 2 | Red    | Tick | not ((count of Tick(light)) less than 5) | Green  | nothing | TurnedGreen()  |
+  | 3 | Green  | Tick | any                                      | Yellow | nothing | TurnedYellow() |
+  | 4 | Yellow | Tick | any                                      | Yellow | nothing | nothing        |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
