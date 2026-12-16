@@ -1,0 +1,2 @@
+# C-50(평가 반복 9바퀴의 오류 1의 c): 바른 로그(Register 여섯 번, 번호 1~5 와 Closed)를 monitor 하면 포화된 횟수 탓에 위반으로 나온다. 위반 줄마다 알림이 붙는다. 판정(종료 코드 1)은 그대로다
+monitor issue.goethe good.jsonl --world desk.world

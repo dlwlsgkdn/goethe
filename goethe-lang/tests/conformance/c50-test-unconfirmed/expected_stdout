@@ -1,0 +1,8 @@
+구현 global_service.py 을(를) 기능 CartQuantity 와(과) 대조
+
+불일치 발견  (가장 짧은 반례, 사건 3개)
+  시나리오          : Add(c1, amount: 1) → Add(c1, amount: 2) → Remove(c1, amount: 2)
+  진술이 요구하는 것: c1: quantity 3 → 1, emits Updated(c1, quantity: 1, total: 3000)  (reactions #3)
+  구현이 한 것      : 구현의 프로세스가 끝났습니다 (종료 코드 9). 이 반례만 새 프로세스에 넣었을 때는 끝나지 않았습니다. 대조 사이에 남는 상태(전역 변수 따위)가 의심됩니다
+
+결과: 실패. 증거를 기록하지 않았습니다.

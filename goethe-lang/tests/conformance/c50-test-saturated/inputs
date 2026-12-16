@@ -1,0 +1,4 @@
+docs/proposals/goethe-2-examples/counter/counter.goethe
+docs/proposals/goethe-2-examples/counter/counter.world
+tests/fixtures/c50/counter-impl/count_up_down.goethe
+tests/fixtures/c50/counter-impl/counter_impl.py

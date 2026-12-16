@@ -1,0 +1,2 @@
+# C-50(평가 반복 9바퀴의 오류 5): lifecycle 표의 on 칸 끝의 쉼표. 빈 항목이라고 말한다. 판정(종료 코드 1)은 그대로다. 고치기 전에는 'observes 에 없는 수신 사건 '처럼 빈 이름을 찍었다
+check count_up_down.goethe --world counter.world

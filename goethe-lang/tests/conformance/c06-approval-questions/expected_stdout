@@ -22,7 +22,7 @@
 사람이 답해야 하는 질문 1개
 
   질문 1 / 1     대상: lifecycle #4 의 칸 InReview, Reject
-    시나리오 : Submit(d1) → Reject(d1)      [d1 의 주문 내용: ]
+    시나리오 : Submit(d1) → Reject(d1)
     현재 진술: d1: InReview → Rejected, emits DocumentRejected(d1)  (lifecycle #4)
     변이     : 무시  (lifecycle #4)      (무시(ignored)로 바꿈)
     어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]

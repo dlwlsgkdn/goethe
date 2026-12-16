@@ -1,0 +1,9 @@
+vocabulary Light                              owner: human  grammar: 2
+
+entity Light
+  state : one of Red, Green, Yellow
+
+event Tick(light)
+event TurnedGreen(light)
+event TurnedYellow(light)
+event TurnedRed(light)

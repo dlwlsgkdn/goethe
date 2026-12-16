@@ -518,9 +518,13 @@ class Channel:
     끝내고, 그 프로그램이 쥔 표준 출력 때문에 검사기가 기다리지 않는다. 그룹을 떠난 자손(setsid 따위)은 끝내지 못하지만,
     그 자손이 표준 입출력을 쥐고 있어도 close 는 기다리지 않는다(읽거나 쓰던 스레드에 그 통로를 맡김)."""
 
-    def __init__(self, path):
+    def __init__(self, path, argv=None, prefix="goethe-adapter-"):
+        """argv 를 주면 path 대신 그 명령을 띄운다. Python 클래스의 구현을 돌리는 별도 프로세스(impl.ImplProcess)도 이 통로로
+        띄워, 시간 제한에 걸리면 그 프로세스가 띄운 자식들까지 함께 끝낸다(PR #185 가 넘긴 결함, C-50). prefix 는 작업 폴더의
+        이름 머리다."""
         self.home = os.getpid()     # 띄운 프로세스. fork 한 자식의 forget 은 다른 프로세스가 띄운 통로만 옮긴다
         self.path = os.path.abspath(path)
+        self.argv = list(argv) if argv is not None else [self.path]
         self.lock = threading.Lock()
         self.reading = self.writing = self.shut = self.cleared = False
         self.buf = bytearray()      # 표준 출력에서 읽고 아직 줄로 내주지 않은 것
@@ -538,9 +542,9 @@ class Channel:
             if must_wait(sys._getframe()):      # 검사기가 끝나는 중이다. 띄우지 않고 그 끝을 기다린다
                 stopping = True
             else:
-                self.work = tempfile.mkdtemp(prefix="goethe-adapter-")
+                self.work = tempfile.mkdtemp(prefix=prefix)
                 try:
-                    self.p = subprocess.Popen([self.path], cwd=self.work, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                    self.p = subprocess.Popen(self.argv, cwd=self.work, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                               start_new_session=GROUPS)
                 except BaseException:
                     remove(self.work)

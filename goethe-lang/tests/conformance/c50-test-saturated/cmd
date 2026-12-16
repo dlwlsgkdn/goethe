@@ -1,0 +1,2 @@
+# C-50(평가 반복 9바퀴의 오류 1의 c): 표를 그대로 옮긴 구현이 불일치(사건 11개의 반례)로 나온다. 불일치 줄에 알림이 붙는다. 판정(종료 코드 1)은 그대로다
+test count_up_down.goethe --world counter.world --impl counter_impl.py

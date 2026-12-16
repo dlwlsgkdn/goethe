@@ -1,0 +1,9 @@
+{"v": 2, "seq": 0, "t": 0, "dir": "in", "event": "Push", "args": {"box": "b1"}}
+{"v": 2, "seq": 1, "t": 1, "dir": "out", "event": "Pushed", "args": {"box": "b1"}}
+{"v": 2, "seq": 2, "t": 1, "dir": "out", "event": "Pushed", "args": {"box": "b1"}}
+{"v": 2, "seq": 3, "t": 2, "dir": "in", "event": "Push", "args": {"box": "b1"}}
+{"v": 2, "seq": 4, "t": 3, "dir": "out", "event": "Pushed", "args": {"box": "b1"}}
+{"v": 2, "seq": 5, "t": 3, "dir": "out", "event": "Pushed", "args": {"box": "b1"}}
+{"v": 2, "seq": 6, "t": 4, "dir": "in", "event": "Push", "args": {"box": "b1"}}
+{"v": 2, "seq": 7, "t": 5, "dir": "out", "event": "Pushed", "args": {"box": "b1"}}
+{"v": 2, "seq": 8, "t": 5, "dir": "out", "event": "Pushed", "args": {"box": "b1"}}

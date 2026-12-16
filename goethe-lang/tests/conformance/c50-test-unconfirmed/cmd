@@ -1,0 +1,2 @@
+# C-50(평가 반복 9바퀴의 오류 11): 모듈의 전역 변수로 부름을 세어 37번째에 끝나는 구현. 적은 반례를 새 프로세스에서 다시 내지 못하므로 '대조 사이에 남는 상태가 의심됩니다'가 붙는다. 판정(종료 코드 1)은 그대로다
+test cart_quantity.goethe --world basket.world --impl global_service.py

@@ -250,12 +250,13 @@ def check_world(w, vocab):
                     if ename == vocab.subject and f == vocab.state_field:
                         continue
                     if sp[0] == "num" and (ename, f) in dynamic:
+                        # 글은 검사기가 둔 값이라고 말한다(평가 반복 9바퀴의 오류 6, C-50. 예전에는 limit, member 그대로)
                         over = out_of_type(vocab, ename, f, 0)
                         if over:   # 적지 않은 값 0 도 새 꼴에서는 필드 타입의 한계 안이어야 한다(C-37 나)
-                            raise bad("limit", field=f, value=0, **over)
+                            raise bad("limit-unwritten", field=f, **over)
                         off = off_type(vocab, ename, f, 0)
                         if off:     # 그 타입의 값이어야 한다(결정 173)
-                            raise bad("member", field=f, value=0, **off)
+                            raise bad("member-unwritten", field=f, **off)
                         continue   # 효과가 바꾸는 수 필드는 적지 않으면 0
                     raise bad("missing", field=f)
     errs.check()

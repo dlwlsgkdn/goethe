@@ -211,9 +211,10 @@ class Client(Base):
                                           "아닙니다"), actual)
 
     def test_observed_values_keep_their_kind(self):
-        """관찰한 값은 꼴까지 견준다. 수 필드의 1.0 은 1 이 아니다(결정 193의 꼴. Python 클래스는 예전처럼 같은 값으로 봄)."""
+        """관찰한 값은 꼴까지 견준다. 수 필드의 1.0 은 1 이 아니다(결정 193의 꼴. Python 클래스는 예전처럼 같은 값으로 봄).
+        글은 어댑터가 보낸 JSON 의 표기다(평가 반복 9바퀴의 오류 6, C-50. 예전에는 Python 의 표기 {'c1': 1.0})."""
         _, actual = self.mismatch("float")
-        self.assertEqual(actual, "사건은 같지만 상태가 다릅니다: Cart.quantity {'c1': 1.0}")
+        self.assertEqual(actual, '사건은 같지만 상태가 다릅니다: Cart.quantity {"c1": 1.0}')
 
     def test_more_observed_keys_than_the_feature_reads_are_ignored(self):
         """진술이 보지 않는 열쇠를 더 돌려주어도 된다(같은 어댑터가 여러 기능을 구현할 수 있음. Python 클래스와 같음)."""
@@ -2053,7 +2054,7 @@ class Client(Base):
         self.assertEqual([d["code"] for d in res["errors"]], ["impl-load"], res)
         self.assertIn("reset 의 답이 JSON 객체 한 줄이 아닙니다", res["errors"][0]["message"])
         _, actual = self.mismatch("deep-state")
-        self.assertTrue(actual.startswith("사건은 같지만 상태가 다릅니다: Cart.quantity {'c1': [[["), actual[:80])
+        self.assertTrue(actual.startswith('사건은 같지만 상태가 다릅니다: Cart.quantity {"c1": [[['), actual[:80])
         _, actual = self.mismatch("surrogate")
         self.assertTrue(actual.startswith("어댑터가 프로토콜 jsonl 2 를 어겼습니다: handle 의 답이 JSON 객체 한 줄이 "
                                           "아닙니다"), actual)

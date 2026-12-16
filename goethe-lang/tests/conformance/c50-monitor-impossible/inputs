@@ -1,0 +1,4 @@
+docs/proposals/goethe-2-examples/gate/gate.goethe
+docs/proposals/goethe-2-examples/gate/gate.world
+tests/fixtures/c50/gate/pass_turnstile.goethe
+tests/fixtures/c50/gate/log.jsonl

@@ -360,8 +360,9 @@ class HintTest(unittest.TestCase):
     def test_symbol_comparisons(self):
         for sym, use in (("<=", "'A at most B'"), ("≤", "'A at most B'"), (">=", "'A at least B'"),
                          ("≥", "'A at least B'"), ("==", "'A equals B'"), ("=", "'A equals B'"),
-                         ("<", "'A less than B'"), (">", "'A more than B'"), ("!=", "'not (A equals B)'"),
-                         ("≠", "'not (A equals B)'"), ("<>", "'not (A equals B)'")):
+                         ("<", "'A less than B'"), (">", "'A more than B'"), ("!=", "'A is not B'"),
+                         ("≠", "'A is not B'"), ("<>", "'A is not B'")):
+            # C-50: 다름은 수에서도 'A is not B' 로 쓴다(평가 반복 9바퀴의 오류 6. 예전에는 'not (A equals B)' 를 권함)
             with self.subTest(sym=sym):
                 c = counter(self)
                 c.edit("count_up_down.goethe", "counter.value at most 5", f"counter.value {sym} 5")
@@ -396,13 +397,15 @@ class HintTest(unittest.TestCase):
         self.assertEqual(d["message"], "lifecycle #1: in 칸의 쉼표 앞이나 뒤에 상태가 없습니다. in 칸에는 Counter.state 의 "
                                        "상태(Active) 가운데 하나를 쓰거나, 여럿을 쉼표로 이어 씁니다(끝에 쉼표를 두지 않음)")
 
-    def test_a_blank_in_cell_keeps_its_text(self):
-        """쉼표가 없이 빈 in 칸은 쉼표의 글을 받지 않는다(독립 검토가 찾음). 그 칸의 글은 예전 그대로다."""
+    def test_a_blank_in_cell_says_it_is_blank(self):
+        """쉼표가 없이 빈 in 칸은 쉼표의 글을 받지 않는다(독립 검토가 찾음). C-50부터는 빈 칸이라고 말한다(평가 반복
+        9바퀴의 오류 5. 예전 글은 'in 칸의  은(는) 어휘에 없는 상태입니다')."""
         c = counter(self)
         c.edit("count_up_down.goethe", "| 1 | Active | Increment", "| 1 |  | Increment")
         d = one(self, check_counter(c), "unknown-state")
         self.assertNotIn("쉼표", d["message"])
-        self.assertTrue(d["message"].startswith("lifecycle #1: in 칸의  은(는) 어휘에 없는 상태입니다."), d["message"])
+        self.assertEqual(d["message"], "lifecycle #1: in 칸이 비었습니다. in 칸에는 Counter.state 의 상태(Active) 가운데 "
+                                       "하나를 씁니다")
 
     def test_an_unknown_state_in_the_in_cell_keeps_its_text(self):
         c = counter(self)
@@ -847,7 +850,9 @@ class FiveExamplesTest(unittest.TestCase):
         for d, (f, n, _, _) in FIVE.items():
             with self.subTest(folder=d):
                 here = os.path.join(EXAMPLES, d)
-                self.assertEqual(sorted(os.listdir(here)), sorted([d + ".goethe", f + ".goethe", d + ".world"]))
+                # 장부(.goethe-evidence.json)처럼 점으로 시작하는 파일은 README 의 명령이 남긴 것이라 빼고 견준다(C-50)
+                files = [x for x in os.listdir(here) if not x.startswith(".")]
+                self.assertEqual(sorted(files), sorted([d + ".goethe", f + ".goethe", d + ".world"]))
                 vocab = read(os.path.join(here, d + ".goethe")).splitlines()
                 self.assertEqual(vocab[0].split()[:2], ["vocabulary", d.capitalize()])
                 self.assertIn(f"(평가 반복 8바퀴의 반영 C-49, 예제 {n})", vocab[2])

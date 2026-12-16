@@ -18,7 +18,7 @@ import json
 import os
 from collections import Counter
 
-from .errors import GoetheError
+from .errors import GoetheError, WDViolation
 from .fmt import fmt_em, fmt_ems, fmt_ev
 from .ir import NV, NumType, step_of
 from .ledger import hashes, ledger_path, ledger_record
@@ -258,15 +258,66 @@ class Reader:
             self.in_type(no, evn, x, args[x["name"]], sent=True)
 
 
-def undefined_step(model, st, o, r, step, no, at):
+def undefined_step(model, st, o, r, step, no, at, counts=None):
     """진술이 받은 사건의 다음 상태를 정하지 못한 걸음(safe_step 의 kind 가 wd 나 guard-error)의 log-syntax 오류. 그 걸음을
     아무 일도 없던 걸음으로 지나가면 '위반 없음'이나 엉뚱한 '진술에 없는 출력'이 되므로 그 줄에서 멈춘다. 범위가 열지 않은
-    받은 값(1단계의 사)이나 bound 너머의 상태(결정 188)에서 탐색이 보지 못한 걸음이 닿는다."""
+    받은 값(1단계의 사)이나 bound 너머의 상태(결정 188)에서 탐색이 보지 못한 걸음이 닿는다. counts 는 '조건이 정확히
+    하나만' 이 포화된 횟수를 읽은 판정이고 상한 없이 걸으면 행이 하나일 때 그 횟수들이다(C-50의 독립 검토)."""
     if r.kind == "wd":
         detail = r.info
+    elif counts:
+        detail = part("log-syntax", "guard-count-saturated", state=model.ostate(st, o), n=len(r.info), counts=counts)
     else:
         detail = part("log-syntax", "guard-count", state=model.ostate(st, o), n=len(r.info))
     return bad_line(no, at, "undefined", event=fmt_ev(step), detail=detail)
+
+
+def real_step(model, real, st, rst, r, evn, o, args, real_expected):
+    """로그의 받은 사건 하나를 상한 없는 사본 real 로도 걷는다(run_monitor). (real, 다음 상태, 포화된 횟수들)을 돌려준다.
+    포화된 횟수는 상한에서 멈춘 걸음(st 에서 r)이 읽은 횟수 가운데 st 에서 상한에 있고 실제 횟수(rst)로는 상한을 넘은
+    것들이다. 두 걸음이 같으면(결과의 갈래, 행, 출력, 횟수 밖의 상태) 빈 목록이다. 상한 없는 걸음이 값을 정하지 못하면
+    real 은 None 이다(그 뒤로는 견주지 않음). 상한에서 멈춘 걸음의 출력(r.em)은 run_monitor 가 따로 셈한다(C-50)."""
+    from .explore import over_cap, recording
+    try:
+        r2 = real.step(rst, evn, o, args=args)
+    except (WDViolation, GoetheError):
+        return None, rst, []
+    if r2.kind in ("guard-error",):
+        return None, rst, []
+    sat = []
+    same = (Counter(r2.em) == Counter(r.em) and r2.kind == r.kind and r2.row == r.row
+            and (r.kind == "handled" or r2.st[:2] == r.st[:2]))
+    if not same:
+        rec = recording(model)
+        try:
+            rec.step(st, evn, o, args=args)
+        except (WDViolation, GoetheError):
+            pass
+        sat = over_cap(model, rec.seen, st, rst)
+    if r2.kind != "handled":
+        rst = r2.st
+        real_expected.update(r2.em)
+    return real, rst, sat
+
+
+def guard_counts(model, real, st, rst, evn, o, args, div):
+    """상한에서 멈춘 걸음이 '조건이 정확히 하나만' 으로 멈췄을 때, 같은 걸음을 상한 없이 걸으면 행이 하나로 정해지면 그
+    걸음이 읽어 상한을 넘은 횟수들(없으면 앞에서 처음 갈린 걸음의 것 div). 아니면 빈 목록이다(C-50의 독립 검토)."""
+    from .explore import over_cap, recording
+    if real is None:
+        return []
+    try:
+        r2 = real.step(rst, evn, o, args=args)
+    except (WDViolation, GoetheError):
+        return []
+    if r2.kind == "guard-error":
+        return []
+    rec = recording(model)
+    try:
+        rec.step(st, evn, o, args=args)
+    except (WDViolation, GoetheError):
+        pass
+    return over_cap(model, rec.seen, st, rst) or div
 
 
 def need_time(t, no, lpath):
@@ -285,6 +336,14 @@ def run_monitor(args):
         return failed(res, e)
     model = Model(vocab, feat, world)
     st, expected, last_in, findings = model.initial(), Counter(), None, []
+    # 같은 로그를 횟수의 상한(Model.CAP) 없이도 걷는다. 판정은 상한에서 멈춘 수로 하고, 발견의 출력을 정한 걸음이 포화된
+    # 횟수를 읽었으며 실제 횟수로는 그 발견이 나지 않으면 덧붙인다(평가 반복 9바퀴의 오류 1, C-50. explore.saturated_reads 의
+    # 다시 걷기). 상한 없이 걷다 값이 정해지지 않는 걸음을 만나면 그 뒤로는 견주지 않는다(real 이 None)
+    real = model.uncapped()
+    rst, real_expected, sat = real.initial(), Counter(), []
+    # 상한 있는 걸음과 처음 갈린 걸음이 읽어 상한을 넘은 횟수들. 그 뒤의 걸음이 갈린 필드나 상태를 읽어 난 발견에 쓴다
+    # (그 걸음 자신은 포화된 횟수를 읽지 않음. C-50의 독립 검토)
+    div = []
     deadlines, t = [], 0
     n_in = n_out = 0
     exercised = set()   # 이 로그가 실제로 시험한 문장. 증거는 여기에 든 문장에만 기록한다.
@@ -298,9 +357,32 @@ def run_monitor(args):
     def flush():
         missing = +expected
         if missing:
+            more = {}
+            if (sat or div) and real is not None and not (+real_expected):
+                more = {"form": "saturated", "counts": ", ".join(sat or div)}
             findings.append(diag("missing-output", log_at(last_in[2]), t=last_in[0], event=fmt_ev(last_in[1]),
-                                 missing=fmt_ems(list(missing.elements()))))
+                                 missing=fmt_ems(list(missing.elements())), **more))
         expected.clear()
+        real_expected.clear()
+
+    def deadline_counts(w, o):
+        """기한의 조건이 포화된 횟수를 읽어 거짓이고 상한 없이 걸은 상태(rst)에서는 참이면 그 알림(check 의 기한과 같음.
+        평가 반복 9바퀴의 오류 2, C-50의 독립 검토). 아니면 빈 사전이다."""
+        from .explore import over_cap, recording
+        if real is None:
+            return {}
+        try:
+            if not real.truth(w["expr"], w["var"], o, rst):
+                return {}
+        except (WDViolation, GoetheError):
+            return {}
+        rec = recording(model)
+        try:
+            rec.truth(w["expr"], w["var"], o, st)
+        except (WDViolation, GoetheError):
+            pass
+        names = over_cap(model, rec.seen, st, rst) or div
+        return {"form": "saturated", "counts": ", ".join(names)} if names else {}
 
     def check_deadlines(now, no, final=False):
         for d in list(deadlines):
@@ -314,7 +396,8 @@ def run_monitor(args):
                     findings.append(diag("deadline-missed", log_at(no, d["w"]["id"], "within"),
                                          id=d["w"]["id"], order=d["o"], start=d["start"], event=d["w"]["event"],
                                          seconds=d["w"]["seconds"], deadline=shown_deadline(d["w"]),
-                                         due=d["due"], state=model.ostate(st, d["o"])))
+                                         due=d["due"], state=model.ostate(st, d["o"]),
+                                         **deadline_counts(d["w"], d["o"])))
                 exercised.add(d["w"]["id"])
                 deadlines.remove(d)
 
@@ -380,10 +463,20 @@ def run_monitor(args):
                                                  event=fmt_ev(step), id=c["id"]))
                     r = safe_step(model, st, evn, o, model.own(evn, vals))   # 모델에는 표가 읽는 값만 넣는다
                     if r.kind in ("wd", "guard-error"):
-                        raise undefined_step(model, st, o, r, step, no, log_at(no))
+                        counts = (guard_counts(model, real, st, rst, evn, o, model.own(evn, vals), div)
+                                  if r.kind == "guard-error" else [])
+                        raise undefined_step(model, st, o, r, step, no, log_at(no), ", ".join(counts))
+                    if real is not None:
+                        real, rst, sat = real_step(model, real, st, rst, r, evn, o, model.own(evn, vals),
+                                                   real_expected)
+                        if sat and not div:
+                            div = sat
                     if r.kind == "no-row" and evn in feat.received:   # 받는 사건인데 그 칸의 행이 없음: 아무 일도 없던 걸음이지만 알린다(C-49, 오류 13). 받지 않는 사건은 위의 log-unknown-event 가 알린다
                         more = {} if getattr(feat, "table", "lifecycle") == "reactions" else {"form": "lifecycle", "state": r.info[0]}
                         warn(res, [diag("log-no-row", log_at(no), no=no, event=fmt_ev(step), **more)])
+                    if r.kind == "impossible":      # impossible 행에 닿은 걸음도 알린다(평가 반복 9바퀴의 오류 4, C-50)
+                        warn(res, [diag("log-impossible-row", log_at(no), no=no, event=fmt_ev(step),
+                                        table=getattr(feat, "table", "lifecycle"), rid=r.row)])
                     if model.beyond(st if r.kind == "handled" else r.st):
                         beyond += 1
                     if r.kind == "handled":
@@ -404,10 +497,18 @@ def run_monitor(args):
                             reader.check_rest(rec, no)
                     else:
                         tup = tuple([rec["event"], rec["order"]] + extra(rec))
+                    rtup = None
+                    if real is not None:    # 상한 없이 걸은 기대에서도 같은 출력을 지운다
+                        rtup = next((c for c in cands if real_expected[c] > 0), None) if now == "v2" else (
+                            tup if real_expected[tup] > 0 else None)
+                        if rtup is not None:
+                            real_expected[rtup] -= 1
                     if expected[tup] > 0:
                         expected[tup] -= 1
                     else:
-                        findings.append(diag("unexpected-output", log_at(no), t=t, event=fmt_em(tup)))
+                        more = ({"form": "saturated", "counts": ", ".join(sat or div)}
+                                if (sat or div) and rtup is not None else {})
+                        findings.append(diag("unexpected-output", log_at(no), t=t, event=fmt_em(tup), **more))
         flush()
         if deadlines:
             need_time(t, no, lpath)

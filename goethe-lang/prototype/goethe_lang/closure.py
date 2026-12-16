@@ -51,6 +51,7 @@ def closure(feat, vocab, core=None):
             problems.append(diag("missing-section", at(section=s), section=s))
     ids = ({a["id"] for a in feat.assumptions} | {t["id"] for t in feat.timers}
            | {i["id"] for i in feat.invariants} | {w["id"] for w in feat.within})
+    told_empty = set()
     for x in core.entries:
         where = at(section=table, row=x.id, line=x.line)
         for s in x.cond.states:
@@ -60,7 +61,14 @@ def closure(feat, vocab, core=None):
                                      field=f"{vocab.subject}.{vocab.state_field}", states=", ".join(vocab.states)))
             for e in x.cond.events:
                 if e not in feat.received:
-                    problems.append(diag("unknown-received", where, rid=x.id, event=e))
+                    # on 칸의 빈 항목과 빈 칸(평가 반복 9바퀴의 오류 5, C-50). 예전 글은 빈 이름을 찍었다. 표의 갈래를 적고
+                    # (reactions #n), 빈 항목이 여럿이거나 in 칸이 여러 상태라 행이 펼쳐져도 행마다 한 번이다(독립 검토)
+                    more = {} if e else {"form": "empty" if len(x.cond.events) > 1 else "blank", "table": table}
+                    if more and (x.id, more["form"]) in told_empty:
+                        continue
+                    if more:
+                        told_empty.add((x.id, more["form"]))
+                    problems.append(diag("unknown-received", where, rid=x.id, event=e, **more))
         if isinstance(x, Transition):
             for e in x.emits:
                 if e.event not in feat.emitted:
