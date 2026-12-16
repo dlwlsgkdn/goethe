@@ -2,6 +2,30 @@
 
 버전 규칙과 작업 주기는 저장소 최상위의 [`CONVENTIONS.md`](../CONVENTIONS.md)에 있습니다. 최신 버전이 위에 옵니다.
 
+## 0.1.45 (2026-12-16)
+
+변경 조각 2개를 묶은 버전입니다(`tools/changes.py bundle`). 올림은 묶인 조각 가운데 가장 큰 것을 따라 끝자리입니다.
+
+### C-18: 어댑터 프로토콜 (PR #185)
+
+goethe-lang의 C-18에 맞춰 `site/`를 다시 찍었습니다. 연습의 글(말, 물음, 풀이)과 채점, 견본의 종료 코드는 그대로입니다.
+
+- 검사기 패키지에 `adapter.py`가 더해지고 `__init__.py`, `impl.py`, `registry.py`가 바뀌어, 엔진 사본 넷(`engine/goethe_lang/*.py.txt`. 셋은 해시 이름이 바뀌고 하나는 새로)과 `engine/manifest.json`, 판권(`colophon.html`)의 해시가 바뀌었습니다. 책의 워커는 프로세스를 띄우지 못하므로 어댑터를 쓰지 않고, `impl.py`가 그 모듈을 불러올 뿐입니다.
+- 원고 `guide-ai.md`의 §7 첫 단락과 §10의 한 항목이 바뀌어 `guide-ai.html`과 청탁서에 싣는 전문 `engine/brief.json`이 바뀌었습니다. 줄 수는 그대로입니다.
+- 언어 안내서 부록 라(`appendix-d-limits.md`) 1절 표의 어댑터 두 행의 글이 바뀌어 `language/appendix-d-limits.html`이 바뀌었습니다(행과 칸의 수는 그대로).
+
+### C-49: 평가 반복 8바퀴의 반영 (PR #186)
+
+goethe-lang의 C-49에 맞춰 `site/`를 다시 찍었습니다. 연습의 글(말, 물음, 풀이)과 채점, 견본의 종료 코드, 승인된 글과 승인 기록은 그대로입니다.
+
+- 검사기 패키지의 모듈 열셋이 바뀌어 엔진 사본(`engine/goethe_lang/*.py.txt`의 해시 이름)과 `engine/manifest.json`, 판권(`colophon.html`)의 해시가 바뀌었습니다.
+- 원고 `guide-ai.md`, `guide-human.md`, `cheatsheet.md`와 언어 안내서(01, 03, 06, 08, 11, 12장과 부록 라)의 바뀐 글이 그 쪽과 청탁서에 싣는 전문 `engine/brief.json`에 들어갔습니다. 줄 수와 칸의 수는 그대로입니다.
+- 책과 작업실에 찍힌 검사기의 출력(책의 장과 부록 나, 풀이, 표지, 도판 `engine/plates.json`, 교정지 `engine/proofs.json`, 틀의 견본 `engine/frames.json`, 작업실의 기대 `lab/expected.json`, 자체 검사 `engine/selftest.json`)이 goethe-lang의 오류 7과 8대로 바뀌었습니다. `check`의 머리줄은 "대상의 인스턴스 N개", `audit`의 짝 없는 조건 행의 칸은 "탐색으로(도달한 값에서 조건이 늘 성립)", `test`의 "사건의 차례" 줄, 타이머 탈출의 "(인스턴스 b1)"입니다. 도판 6-3의 감사 출력에서 6행의 칸이 바뀐 줄로 표시됩니다.
+
+### 묶음 전체
+
+보증의 약화는 없습니다.
+
 ## 0.1.44 (2026-12-14)
 
 변경 조각 1개를 묶은 버전입니다(`tools/changes.py bundle`). 올림은 묶인 조각 가운데 가장 큰 것을 따라 끝자리입니다.
