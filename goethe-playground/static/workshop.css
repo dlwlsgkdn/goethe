@@ -1,7 +1,8 @@
 /* 작업실 0 의 양식. 활자와 색과 결과 자리의 꼴은 책(book.css)과 같은 한 양식이다: 소유자가 2026-12-18에 정한
-   "틴에이지 엔지니어링의 프로덕트 디자인 + 레트로 픽셀 영수증"(설계 3.2절, 13절 3번, 결정 258. PG-20). 밝은 회색 지면,
-   짙은 회색 먹, 1px 괘선, 별색은 주황빨강 하나(검사기가 고치라고 한 곳), 가는 산세리프 본문, 가는 테와 작은 반경의 평면
-   단추와 입력. 판정 줄과 교정지는 위아래가 톱니인 흰 영수증이고, 판정과 교정지의 머리는 픽셀 글꼴(Galmuri11)이다.
+   "틴에이지 엔지니어링의 프로덕트 디자인 + 레트로 픽셀 영수증"(설계 3.2절, 13절 3번, 결정 258, 269. PG-20). 밝은 회색
+   지면, 짙은 회색 먹, 1px 괘선, 가는 산세리프 본문, 가는 테와 작은 반경의 평면 단추와 입력. 주황은 포인트 색이다(결정 269):
+   글의 주황(--spot. 검사기가 고치라고 한 곳, 고른 단추의 표시)과 주 동작 [찍기]를 채우는 주황(--key). 판정 줄과 교정지는
+   위아래가 톱니인 흰 영수증이고, 판정과 교정지의 머리, 면주의 범위 표시, [찍기]는 픽셀 글꼴(Galmuri11)이다.
    교정지의 줄과 원고 칸은 고정폭(Goethe Mono) 그대로다. 그림자, 그러데이션, 결, 움직임은 쓰지 않는다.
    글꼴은 책과 같은 파일을 같은 출처에서 받는다(아래 "본문 글꼴과 픽셀 글꼴" 구간은 tools/fetch_fonts.py 가 쓴다).
    바깥 출처의 글꼴은 부르지 않는다(3단계 조건 6). 작업실은 산문이 적으므로 모두 왼쪽 맞춤이다. */
@@ -204,7 +205,7 @@
   font-weight: 45 930; font-style: normal; font-display: swap;
   unicode-range: U+20-22, U+27-2a, U+2c-39, U+3a-3b, U+3f, U+41-4e, U+4f-5d, U+61-7b, U+7d, U+a0-a1, U+ab, U+ad-ae, U+b7, U+bb, U+bf, U+2013-2014, U+201c-201d, U+2122, U+ac00, U+ace0, U+ae30, U+b2e4, U+b85c, U+b9ac, U+c0ac, U+c2a4, U+c2dc, U+c774, U+c778, U+c9c0, U+d558;
 }
-/* Galmuri11 galmuri@2.40.3의 Galmuri11.woff2 한 파일, 504,736바이트. 검사기의 결과 자리에만 쓴다(결정 258). */
+/* Galmuri11 galmuri@2.40.3의 Galmuri11.woff2 한 파일, 504,736바이트. 결과의 영수증과 포인트가 되는 자리에 쓴다(결정 258, 269). */
 @font-face {
   font-family: "Galmuri11";
   src: url("../fonts/Galmuri11.woff2") format("woff2");
@@ -213,7 +214,8 @@
 /* ── 본문 글꼴과 픽셀 글꼴 끝 ── */
 
 :root {
-  --ink: #1f1f1f; --paper: #e2e2e2; --card: #f8f8f8; --sub: #575757; --rule: #787878; --spot: #b3320c;
+  --ink: #1f1f1f; --paper: #e2e2e2; --card: #f8f8f8; --sub: #575757; --rule: #787878; --spot: #ad3b00;
+  --key: #ff5f15; --onkey: #1f1f1f;   /* 채우는 주황과 그 위의 글과 테(책과 같다. 결정 269) */
   --field: #f8f8f8;
   --w: 350; --w-head: 500; --w-title: 280;
   --sans: "Pretendard Variable", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
@@ -223,7 +225,7 @@
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --ink: #e6e6e6; --paper: #1c1c1c; --card: #282828; --sub: #a3a3a3; --rule: #767676; --spot: #f2774e; --field: #282828; --w: 300; --w-head: 450; --w-title: 250; }
+  :root { --ink: #e6e6e6; --paper: #1c1c1c; --card: #282828; --sub: #a3a3a3; --rule: #767676; --spot: #ff5f15; --key: #ff5f15; --onkey: #1f1f1f; --field: #282828; --w: 300; --w-head: 450; --w-title: 250; }
 }
 
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
@@ -246,7 +248,8 @@ h2 { font-size: 1rem; margin: 0 0 .35rem; }
 .hint { margin: 0 0 .5rem; color: var(--sub); font-size: 15px; line-height: 1.6; }
 .spot { color: var(--spot); }
 
-/* 면주: sticky 한 줄 (설계 3.1절). checked up to <범위> 는 항상 보인다 */
+/* 면주: sticky 한 줄 (설계 3.1절). checked up to <범위> 는 항상 보인다. 범위 표시는 작은 표시창처럼 카드 위의 픽셀 12px 다
+   (결정 269) */
 .runhead {
   position: sticky; top: 0; z-index: 5;
   display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1.5em;
@@ -254,7 +257,8 @@ h2 { font-size: 1rem; margin: 0 0 .35rem; }
   font-size: 15px; line-height: 1.6;
 }
 .runhead p { margin: 0; }
-.runhead .scope { color: var(--sub); font-family: var(--mono); font-size: 13px; }
+.runhead .scope { align-self: center; padding: 0 8px; font: 400 12px/1.75 var(--pixel); color: var(--sub);
+  background: var(--card); border: 1px solid var(--rule); border-radius: 4px; }
 .runhead .scope b { color: var(--ink); font-weight: 400; }
 
 .wrap { max-width: 1040px; margin: 0 auto; padding: 20px 16px 64px; }
@@ -267,6 +271,7 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 legend { padding: 0; font-weight: var(--w-head); font-size: 15px; }
 .radios { display: flex; flex-wrap: wrap; gap: 0 18px; }
 .radios label { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; cursor: pointer; }
+input[type="radio"], input[type="checkbox"] { accent-color: var(--spot); }   /* 고른 표시는 글의 주황(결정 269) */
 .pick-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .frame-card { margin-top: 10px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: 6px 0; }
 .frame-card summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; font-weight: var(--w-head); font-size: 15px; }
@@ -305,10 +310,13 @@ button {
   font: inherit; font-size: 15px; line-height: 1.4; color: var(--ink); background: var(--card);
   border: 1px solid var(--rule); border-radius: var(--radius); padding: 6px 12px; min-height: 36px; cursor: pointer;
 }
-button.primary { background: var(--ink); border-color: var(--ink); color: var(--card); }
-button.primary kbd { color: color-mix(in srgb, var(--card) 70%, var(--ink)); }
+/* 주 동작 [찍기] (결정 269): Teenage Engineering 제품의 단추에서 느낌만 빌린 주황의 평면 단추다(그 회사의 로고, 상표,
+   제품 그림은 쓰지 않는다). 바탕은 채우는 주황, 글과 1px 테와 단축키 앞의 가는 칸막이는 --onkey(주황 위 5.4:1), 글꼴은 픽셀
+   12px. 밝은 지면에서 바탕과 지면의 대비가 3:1 에 못 미치므로 테가 부품의 경계다 */
+button.primary { padding: 6px 14px; font: 400 12px/1.75 var(--pixel); background: var(--key); border-color: var(--onkey); color: var(--onkey); }
+button.primary kbd { margin-left: 6px; padding-left: 8px; border-left: 1px solid var(--onkey); font: inherit; color: inherit; }
 button:disabled { color: var(--sub); border-color: color-mix(in srgb, var(--rule) 60%, transparent); cursor: default; }
-button.primary:disabled { background: var(--sub); border-color: var(--sub); color: var(--card); }
+button.primary:disabled { background: var(--card); border-color: var(--rule); color: var(--sub); }
 
 /* 판정 줄, 진행, 알림. 판정 줄은 위아래 톱니의 작은 영수증이고 큰 픽셀 글꼴(24px)이다(결정 258). 톱니는 CSS 의 각진
    conic-gradient 로 그린 삼각형이다(그림 파일과 번지는 그러데이션은 없다) */
@@ -323,7 +331,7 @@ button.primary:disabled { background: var(--sub); border-color: var(--sub); colo
 .toast { margin: 0 0 6px; min-height: 1.6em; color: var(--sub); font-size: 15px; }
 .trial-bar { margin: 10px 0 0; padding: 6px 10px; border: 1px dashed var(--ink); border-radius: var(--radius); font-size: 15px; line-height: 1.6; }
 .trial-bar button { margin-left: 4px; }
-/* 원고를 저장하지 못한다는 알림은 검사기의 결과가 아니므로 별색을 쓰지 않는다(별색의 뜻은 하나. 결정 258). 먹색 테로 둔다 */
+/* 원고를 저장하지 못한다는 알림은 검사기의 결과도 포인트 부품도 아니므로 주황을 쓰지 않는다(결정 258, 269). 먹색 테로 둔다 */
 .storage-note { margin: 10px 0 0; padding: 6px 10px; border: 1px solid var(--ink); border-radius: var(--radius); color: var(--ink); font-size: 15px; }
 .history { margin-top: 10px; font-size: 15px; }
 .history summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; }
@@ -339,11 +347,12 @@ button.primary:disabled { background: var(--sub); border-color: var(--sub); colo
 .notes .tag { font-weight: var(--w-head); margin-right: .4em; }
 
 /* 교정지. 줄바꿈 글자는 DOM에 그대로 두어 textContent 가 CLI 출력과 같다(설계 3.3절). 교정지 한 칸이 위아래 톱니의 영수증이고,
-   머리(교정지)는 작은 픽셀 글꼴, 머리 아래는 점선 하나다 */
+   머리(교정지와 [전문 | 달라진 줄만])는 책의 교정지 머리 줄처럼 작은 픽셀 글꼴(12px), 머리 아래는 점선 하나다 */
 .proof { position: relative; margin-top: calc(var(--zig) + 14px); padding: 10px 14px 14px; background: var(--card); }
-.proof-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; padding-bottom: 6px; border-bottom: 1px dashed var(--rule); margin-bottom: 8px; }
-.proof-head h2 { margin: 0; font: 400 12px/1.75 var(--pixel); color: var(--sub); }
-.view { display: flex; gap: 14px; font-size: 15px; }
+.proof-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; padding-bottom: 6px; border-bottom: 1px dashed var(--rule); margin-bottom: 8px;
+  font: 400 12px/1.75 var(--pixel); }
+.proof-head h2 { margin: 0; font: inherit; color: var(--sub); }
+.view { display: flex; gap: 14px; }
 .view label { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; cursor: pointer; }
 .run { margin: 14px 0 0; }
 .run figcaption { font-size: 14px; color: var(--sub); margin: 0 0 4px; font-family: var(--mono); overflow-wrap: anywhere; white-space: pre-wrap; }

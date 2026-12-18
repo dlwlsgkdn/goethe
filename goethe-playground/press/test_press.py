@@ -1199,7 +1199,7 @@ class BookTest(unittest.TestCase):
         self.assertIn(f"{py['version']} (Python {py['python']})", t)
         self.assertIn("with Reserved Font Name D2Coding.", t)
         self.assertIn('href="fonts/OFL.txt"', self.html["colophon.html"])
-        # 본문 글꼴(Pretendard)과 결과 자리의 글꼴(Galmuri11)의 고지(결정 258)
+        # 본문 글꼴(Pretendard)과 픽셀 글꼴(Galmuri11)의 고지(결정 258)
         sans, pixel = build.read_json(build.SANS_RECORD), build.read_json(build.PIXEL_RECORD)
         for rec in (sans, pixel):
             self.assertIn(rec["ofl"]["notice"].splitlines()[0], t)
@@ -1412,9 +1412,10 @@ class PageStyleTest(unittest.TestCase):
         cls.js = build.read_text(os.path.join(build.STATIC, "book.js"))
 
     def test_text_colours_reach_four_and_a_half_to_one_on_every_paper(self):
-        """본문 대비가 4.5:1 이상이다(4단계 조건 5). 글자에 쓰는 색(먹, 보조, 별색)마다 밝은 지면, 어두운 지면, 인쇄에서,
+        """본문 대비가 4.5:1 이상이다(4단계 조건 5). 글자에 쓰는 색(먹, 보조, 글의 주황)마다 밝은 지면, 어두운 지면, 인쇄에서,
         지면(paper)과 영수증과 부품의 카드(card) 둘 위에서 본다. 먹은 7:1 이상이다(결정 258 의 접근성: 본문 7:1, 보조 4.5:1,
-        괘선 3:1). 괘선(rule)은 글자에 쓰지 않으므로 3:1(비글자 대비) 이상만 본다."""
+        괘선 3:1). 괘선(rule)은 글자에 쓰지 않으므로 3:1(비글자 대비) 이상만 본다. 채우는 주황(key)은 어느 지면에서도 같고, 그
+        위의 글(onkey)이 4.5:1 이상이며, 부품의 경계(채운 바탕이나 onkey 의 테)가 지면에서 3:1 이상이다(결정 269)."""
         light = css_tokens(self.css, ":root {")
         dark = css_tokens(self.css, ':root[data-theme="dark"] {')
         auto_dark = css_tokens(self.css, ':root:not([data-theme="light"]) {')
@@ -1428,9 +1429,27 @@ class PageStyleTest(unittest.TestCase):
                 for k, least in (("ink", 7.0), ("sub", 4.5), ("spot", 4.5), ("rule", 3.0)):
                     with self.subTest(paper=name, ground=ground, colour=k):
                         self.assertGreaterEqual(contrast(pal[k], pal[ground]), least)
+            with self.subTest(paper=name, colour="key"):
+                self.assertGreaterEqual(contrast(pal["onkey"], pal["key"]), 4.5)
+                self.assertGreaterEqual(max(contrast(pal["key"], pal["paper"]), contrast(pal["onkey"], pal["paper"])), 3.0)
+        self.assertEqual((dark["key"], dark["onkey"]), (light["key"], light["onkey"]))   # 채우는 주황은 두 지면에서 같다
         # 설계 3.2절의 값(결정 258): 먹/밝은 회색 지면 12.7:1, 어두운 지면 13.7:1. 예전(본명조와 미색)은 16.0:1 과 13.2:1 이었다
         self.assertEqual(round(contrast(light["ink"], light["paper"]), 1), 12.7)
         self.assertEqual(round(contrast(dark["ink"], dark["paper"]), 1), 13.7)
+        # 결정 269 의 주황: 글의 주황은 밝은 지면 4.76:1, 어두운 지면 5.60:1, 채운 주황 위의 글 5.42:1
+        self.assertEqual(round(contrast(light["spot"], light["paper"]), 2), 4.76)
+        self.assertEqual(round(contrast(dark["spot"], dark["paper"]), 2), 5.6)
+        self.assertEqual(round(contrast(light["onkey"], light["key"]), 2), 5.42)
+
+    def test_workshop_palette_is_the_book_palette(self):
+        """작업실의 색은 책의 색과 같다(결정 258, 269. 작업실은 기기의 설정만 듣고 인쇄의 양식이 없다)."""
+        ws = build.read_text(os.path.join(build.STATIC, "workshop.css"))
+        light, dark = css_tokens(self.css, ":root {"), css_tokens(self.css, ':root[data-theme="dark"] {')
+        wlight = css_tokens(ws, ":root {")
+        wdark = css_tokens(ws[ws.index("@media (prefers-color-scheme: dark)"):], ":root {")
+        self.assertEqual({k: v for k, v in wlight.items() if k != "field"}, light)
+        self.assertEqual({k: v for k, v in wdark.items() if k != "field"}, dark)
+        self.assertEqual((wlight["field"], wdark["field"]), (light["card"], dark["card"]))
 
     def test_reading_settings_in_script_match_the_style(self):
         """읽기 설정(설계 3.2절): 지면, 맞춤, 문단. book.js 가 html 에 다는 값마다 양식에 규칙이 있고, 기본값(첫 값)은 속성을
@@ -4269,7 +4288,8 @@ class FontTest(unittest.TestCase):
         """갈래는 book.css 를 따른다: code, pre, table.lc, .trace 는 고정폭, table.lc 의 tr.res 와 tr.gloss 의 칸, .ftype 의
         p.ask 는 본문.
         결과 자리(판정 줄, 교정지의 머리 줄, 도판 밖의 줄을 가리키는 줄, 상태 낱말)는 픽셀이고 그 안의 code 는 고정폭이다.
-        교정지(pre), 힌트, 이름 풀이, 읽으면서 물을 것, 조판자 주 안의 상태 낱말은 둘레를 따른다(결정 258)."""
+        교정지(pre), 힌트, 이름 풀이, 읽으면서 물을 것, 조판자 주 안의 상태 낱말은 둘레를 따른다(결정 258).
+        가제본 도장과 장 번호도 픽셀이다(결정 269)."""
         frag = ('<title>타</title><p>가<code>나</code></p><pre class="src"><span class="l" data-line="7">다</span></pre>'
                 '<table class="lc"><tr><td>라</td></tr><tr class="res"><td>마<code>바</code>'
                 '<p class="trace">사</p></td></tr></table><script>"아"</script><!-- 자 --><p title="차">카</p>'
@@ -4298,21 +4318,32 @@ class FontTest(unittest.TestCase):
         self.assertEqual(pixel, set("결과: 통과·오류0교정지범례다섯일곱"))
         self.assertEqual(mono, set("둘셋넷"))
         self.assertEqual(serif, set("여섯덟아홉열하나"))   # div.verdict 는 결과 자리가 아니다(책의 판정 줄은 p 다)
+        # 포인트가 되는 자리(결정 269): 가제본 도장(p.stamp)과 장 번호(span.chap)는 픽셀이다. 절 번호(h2 의 span.no)와 h1 의
+        # 제목, 다른 태그의 stamp 는 본문이다
+        frag = ('<p class="stamp">도장</p><h1><span class="no chap">5.</span> 제목</h1><h2><span class="no">1.</span> 절</h2>'
+                '<div class="stamp">틀</div><h1><span class="no chap">부록 가</span> 문법</h1>')
+        serif, mono, pixel = build.font_text(frag)
+        self.assertEqual((serif, mono, pixel), (set("제목1.절틀문법 "), set(), set("도장5.부록 가")))
 
     def test_pixel_rules_match_the_build(self):
-        """book.css 의 픽셀 규칙은 빌드가 글자를 나누는 자리(PIXEL_PLACES, PIXEL_KEEP)와 같은 선택자다. 작업실도 픽셀
-        글꼴을 결과 자리(판정 줄, 교정지의 머리)에만 쓴다."""
+        """book.css 의 픽셀 규칙은 둘이다. 찍힌 쪽의 규칙은 빌드가 글자를 나누는 자리(PIXEL_PLACES, PIXEL_KEEP)와 같은
+        선택자이고, 스크립트가 붙이는 주 동작의 단추의 규칙은 PIXEL_KEYS 의 선택자다(그 글은 book.js 의 글로 대조한다).
+        작업실은 픽셀 글꼴을 결과의 영수증(판정 줄, 교정지의 머리)과 포인트(면주의 범위 표시, [찍기])에 쓴다(결정 258, 269)."""
         places, keep = build.pixel_selectors()
         css = build.read_text(os.path.join(build.STATIC, "book.css"))
         self.assertIn(places + " { font-family: var(--pixel); }", css)
         self.assertIn(keep + " { font-family: inherit; font-size: inherit; }", css)
-        self.assertEqual(css.count("var(--pixel)"), 1)
+        self.assertIn(", ".join(build.PIXEL_KEYS) + " { font-family: var(--pixel); }", css)
+        self.assertEqual(css.count("var(--pixel)"), 2)
+        js = build.read_text(os.path.join(build.STATIC, "book.js"))
+        self.assertIn('"찍기"', js)   # 단추의 글이 book.js 에 있다(그래서 빌드가 픽셀 갈래로 대조한다)
+        self.assertIn('"답 내기"', js)
         ws = build.read_text(os.path.join(build.STATIC, "workshop.css"))
-        # 작업실에서 픽셀 글꼴을 쓰는 규칙의 선택자(주석을 빼고 읽음): 판정 줄과 교정지의 머리뿐이다
+        # 작업실에서 픽셀 글꼴을 쓰는 규칙의 선택자(주석을 빼고 읽음)
         rules = re.sub(r"/\*.*?\*/", "", ws, flags=re.S)
         uses = [re.sub(r"\s+", " ", m.group(1)).strip() for m in re.finditer(r"([^{};]+)\{[^}]*var\(--pixel\)", rules)]
-        self.assertEqual(uses, [".verdict", ".proof-head h2"])
-        self.assertEqual(rules.count("var(--pixel)"), 2)
+        self.assertEqual(uses, [".runhead .scope", "button.primary", ".verdict", ".proof-head"])
+        self.assertEqual(rules.count("var(--pixel)"), 4)
         for name in ("book.css", "workshop.css"):
             text = build.read_text(os.path.join(build.STATIC, name))
             self.assertIn('--pixel: "Galmuri11", "Goethe Mono", monospace;', text)
@@ -4406,10 +4437,10 @@ class FontTest(unittest.TestCase):
 
     def test_workshop_glyphs_are_all_in_the_committed_fonts(self):
         """작업실(static/workshop.html, workshop.js, 틀의 카드)의 글자가 모두 커밋된 본문 글꼴의 조각에 있고, 판정 줄과 교정지의
-        머리를 쓰는 workshop.js 의 글은 모두 픽셀 글꼴에 있다(결정 258. 작업실도 같은 글꼴을 같은 출처에서 받는다).
-        빌드는 작업실을 대조하지 않으므로(build.workshop_glyph_inputs) 여기서 본다. 알고 둔 예외는 셋이다. 단축키의 표지
-        ⌘ 와 ↵ 는 본문 글꼴에도 고정폭에도 없어 기기의 기호 글꼴로 찍힌다(본명조일 때도 그랬다). U+FEFF 는 들인 파일의
-        BOM 을 지우는 글이라 찍히지 않는다."""
+        머리와 [찍기]의 단축키를 쓰는 workshop.js 의 글은 모두 픽셀 글꼴에 있다(결정 258, 269. 작업실도 같은 글꼴을 같은
+        출처에서 받는다). 빌드는 작업실을 대조하지 않으므로(build.workshop_glyph_inputs) 여기서 본다. 본문 글꼴의 알고 둔
+        예외는 셋이다. 단축키의 표지 ⌘ 와 ↵ 는 본문 글꼴에 없으나 [찍기] 단추 안의 픽셀 글꼴(Galmuri11)로 찍히고 그 글꼴에는
+        둘이 있다(결정 269. 그 전에는 기기의 기호 글꼴로 찍혔다). U+FEFF 는 들인 파일의 BOM 을 지우는 글이라 찍히지 않는다."""
         pages, frags, scripts = build.workshop_glyph_inputs()
         self.assertEqual(sorted(pages), ["static/workshop.html"])
         self.assertEqual(sorted(scripts), ["static/workshop.js"])

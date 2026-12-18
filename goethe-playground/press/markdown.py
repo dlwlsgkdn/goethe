@@ -553,7 +553,7 @@ def render(block, labels=False):
     if k == "section":
         return f'<h2 id="s{block["number"]}"><span class="no">{block["number"]}.</span> {block["html"]}</h2>'
     if k == "chapter":
-        return f'<h1><span class="no">{block["number"]}.</span> {block["html"]}</h1>'
+        return f'<h1><span class="no chap">{block["number"]}.</span> {block["html"]}</h1>'   # 장 번호는 픽셀(결정 269)
     if k == "paragraph":
         return f"<p>{block['html']}</p>"
     if k == "fence":

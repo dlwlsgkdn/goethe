@@ -45,7 +45,7 @@
                                                  쪽의 차례다. 표의 장 이름이 그 쪽으로 가는 고리가 된다 (PG-16b)
   site/static/*.js, *.css                        static/ 의 스크립트와 양식 (그대로 복사. 책의 양식 book.css 포함)
   site/fonts/                                    static/fonts/ 의 글꼴과 고지 (그대로 복사). 고정폭 Goethe Mono 둘과 OFL.txt,
-                                                 본문 Pretendard 의 조각과 OFL-Pretendard.txt, 결과 자리의 픽셀 글꼴 Galmuri11 과
+                                                 본문 Pretendard 의 조각과 OFL-Pretendard.txt, 영수증과 포인트의 픽셀 글꼴 Galmuri11 과
                                                  OFL-Galmuri.txt. 싣는 파일과 해시는 세 글꼴 기록(goethe-mono.json, pretendard.json,
                                                  galmuri.json)이 정한다 (PG-05d, PG-20)
 
@@ -72,8 +72,8 @@
     있으면 그 파일을 CLI 로 돌린 출력과 교정지가 같다(11행을 지운 판은 place_order_missing_row.goethe).
   - 글꼴(PG-05d, PG-20): 싣는 글꼴 파일이 기록의 해시와 크기와 같다. book.css 와 workshop.css 의 글꼴 구간이 기록에서
     지은 글과 같다. 판에 찍히는 글자(장의 쪽, 살아 있는 도판의 견본, book.js 의 글)가 모두 커밋된 글꼴에 있다. 본문 글자는
-    그 글자를 unicode-range 에 담은 Pretendard 조각의 cmap 에, 고정폭 글자는 Goethe Mono 의 글자 목록에, 결과 자리의
-    픽셀 글자는 Galmuri11 의 cmap 에 있어야 한다(설계 8.2절, 결정 258).
+    그 글자를 unicode-range 에 담은 Pretendard 조각의 cmap 에, 고정폭 글자는 Goethe Mono 의 글자 목록에, 픽셀 자리의
+    글자는 Galmuri11 의 cmap 에 있어야 한다(설계 8.2절, 결정 258, 269).
   - 기능 파일 전체의 조판(PG-06c): 조판된 문장과 줄(data-line 을 단 것)의 낱말이 원문의 그 줄에서 주석을 지운 낱말과 같다.
     부록 가의 기능 파일은 원문에서 글이 남는 줄이 모두 조판에 있고(lifecycle 의 표는 행의 칸을, 머리줄은 표의 캡션을 견준다),
     이름 풀이의 정의는 press/lexicon.py 가 파서가 읽은 대로 뽑은 원문이다(설계 3.2절 조판 원칙 1).
@@ -2464,8 +2464,8 @@ def colophon_body(imp, source, source_sha, title):
                      f"{html_escape(sans['source']['version'])}의 조각 {len(sans['slices'])}개를 받은 그대로 · SIL Open Font License 1.1"),
         row("고정폭 글꼴", f"{html_escape(mono['family'])} · {html_escape(mono['source']['name'])} "
                       f"{html_escape(mono['source']['version'])}에서 뽑아 이름을 바꾼 것 · SIL Open Font License 1.1"),
-        row("결과 자리의 글꼴", f"{html_escape(pixel['family'])} · {html_escape(pixel['source']['package'])} "
-                         f"{html_escape(pixel['source']['version'])}의 {code_tag(pixel['file'])}를 받은 그대로 · SIL Open Font License 1.1"),
+        row("픽셀 글꼴", f"{html_escape(pixel['family'])} · {html_escape(pixel['source']['package'])} "
+                      f"{html_escape(pixel['source']['version'])}의 {code_tag(pixel['file'])}를 받은 그대로 · SIL Open Font License 1.1"),
     ]
     notices = []
     for fam, rec in ((sans["family"], sans), (mono["family"], mono), (pixel["family"], pixel)):
@@ -2684,7 +2684,7 @@ def build_chapters(guide_text=None, imposition=None, live=None, proofs=None, dia
         else:
             body, sources = appendix_demo(a["demo"], aw, legend)
             what = "데모의 아홉 명령을 네이티브 CLI 로 돌려 교정지로 실었다. 교정지는 demo_output.txt 의 그 토막과 같다"
-        body = f'<h1><span class="no">{html_escape(a["label"])}</span> {html_escape(a["title"])}</h1>\n' + body
+        body = f'<h1><span class="no chap">{html_escape(a["label"])}</span> {html_escape(a["title"])}</h1>\n' + body
         comment = (f"  press/build.py 가 manuscript/imposition.json 의 {a['label']}({what}).\n"
                    "  손으로 고치지 않는다. 고칠 것은 조판 지시서, press/build.py, static/book.css 다.")
         page = book_page(book, head, a["file"][:-5], ",".join(s[1] for s in sources), body, colophon_lines(sources),
@@ -4330,13 +4330,18 @@ FONT_CSS_FILES = ("book.css", "workshop.css")
 # 빌드가 판의 글자를 대조하는 글꼴의 세 갈래(book.css): 본문(Pretendard), 고정폭(Goethe Mono), 픽셀(Galmuri11).
 # 이 태그 안의 글은 고정폭으로 찍힌다
 MONO_TAGS = ("code", "pre")
-# 픽셀 글꼴로 찍히는 결과 자리(결정 258). (태그, 갈래 이름) 이고 태그가 None 이면 어느 태그든 그 갈래 이름이면 된다.
-# 판정 줄(p.verdict), 교정지의 머리 줄(.ph), 도판 밖의 줄을 가리키는 줄(p.away), 검사기의 상태 낱말(.lab).
+# 찍힌 쪽에서 픽셀 글꼴로 찍히는 자리: 결과의 영수증(결정 258)과 포인트가 되는 자리(결정 269). (태그, 갈래 이름) 이고
+# 태그가 None 이면 어느 태그든 그 갈래 이름이면 된다. 판정 줄(p.verdict), 교정지의 머리 줄(.ph), 도판 밖의 줄을 가리키는
+# 줄(p.away), 검사기의 상태 낱말(.lab), 가제본 도장(p.stamp), 장 번호(span.chap. 장과 부록의 h1 머리).
 # book.css 의 픽셀 규칙과 한 벌이다(pixel_selectors 가 그 선택자를 짓고, 시험이 book.css 에 그대로 있는지 본다)
-PIXEL_PLACES = (("p", "verdict"), (None, "ph"), ("p", "away"), (None, "lab"))
+PIXEL_PLACES = (("p", "verdict"), (None, "ph"), ("p", "away"), (None, "lab"), ("p", "stamp"), ("span", "chap"))
 # 이 안의 상태 낱말(.lab)은 픽셀이 아니라 둘레의 글꼴을 따른다(font-family: inherit). 교정지의 줄(pre. 고정폭 그대로),
 # 힌트(.hint)와 이름 풀이(.gh)와 읽으면서 물을 것(.ask)과 조판자 주(.tnote)의 머리 낱말(책의 글이지 결과가 아니다)
 PIXEL_KEEP = (("pre", None), (None, "hint"), (None, "gh"), (None, "ask"), (None, "tnote"))
+# static/book.js 가 붙이는 주 동작의 단추(결정 269): 도판의 [찍기]와 연습의 [답 내기]. 채운 주황에 픽셀 글꼴이다. 찍힌 쪽에는
+# 없으므로 FontText 가 아니라 book.js 의 글(book_chars 가 본문과 픽셀 두 갈래로 센다)이 그 글자를 대조한다. book.css 의
+# "주 동작의 단추" 규칙의 선택자다(시험이 본다)
+PIXEL_KEYS = ("figure.plate .slots button.print", ".quiz button.submit")
 # 커밋된 글꼴에 없어 기기의 글꼴로 찍힌다는 것을 알고 둔 글자. {(갈래, 글자): 까닭}. 여기에 없는 글자가 글꼴에 없으면 멈춘다
 KNOWN_FALLBACK = {
     ("본문", "\u25b8"): "book.js 가 방주에 붙이는 안내의 표지(▸). Pretendard 에도 Goethe Mono 에도 없다(Galmuri11 에는 있지만 "
@@ -4353,7 +4358,8 @@ KNOWN_FALLBACK = {
 
 
 def pixel_selectors():
-    """(픽셀 자리의 선택자, 둘레를 따르는 상태 낱말의 선택자). book.css 의 픽셀 규칙이 이 두 선택자를 그대로 쓴다."""
+    """(픽셀 자리의 선택자, 둘레를 따르는 상태 낱말의 선택자). book.css 의 픽셀 규칙이 이 두 선택자를 그대로 쓴다.
+    스크립트가 붙이는 주 동작의 단추의 선택자는 ", ".join(PIXEL_KEYS) 다."""
     def one(tag, cls):
         return (tag or "") + ("." + cls if cls else "")
     places = ", ".join(one(t, c) for t, c in PIXEL_PLACES)
@@ -4410,7 +4416,7 @@ def font_css(sans, pixel):
                   f"  unicode-range: {s['unicodeRange']};",
                   "}"]
     lines += [f"/* {pixel['family']} {pixel['source']['package']}@{pixel['source']['version']}의 {pixel['file']} 한 파일, "
-              f"{pixel['bytes']:,}바이트. 검사기의 결과 자리에만 쓴다(결정 258). */",
+              f"{pixel['bytes']:,}바이트. 결과의 영수증과 포인트가 되는 자리에 쓴다(결정 258, 269). */",
               "@font-face {",
               f'  font-family: "{pixel["family"]}";',
               f'  src: url("../fonts/{pixel["file"]}") format("woff2");',
@@ -4470,7 +4476,7 @@ class FontText(html.parser.HTMLParser):
 
     고정폭: code, pre, table.lc. 본문: 그 밖의 모두와 table.lc 의 tr.res 와 tr.gloss 안의 칸, .ftype 의 p.ask(그 안의
     .trace 와 code, pre 는 고정폭).
-    pre.src 의 줄 번호(::before 의 attr(data-line))도 고정폭이다. 픽셀: 결과 자리(PIXEL_PLACES)와 그 안(그 안의 code 는
+    pre.src 의 줄 번호(::before 의 attr(data-line))도 고정폭이다. 픽셀: 픽셀 자리(PIXEL_PLACES)와 그 안(그 안의 code 는
     고정폭). 다만 PIXEL_KEEP 안의 상태 낱말(.lab)은 둘레의 갈래를 따른다. 주석, script, style, title(탭의 이름. 기기의
     글꼴로 그려진다)의 글은 쪽에 찍히지 않으므로 빼고, 속성의 글(title, aria-label 따위)도 판에 그려지지 않으므로 뺀다.
     """
@@ -4748,7 +4754,7 @@ def check_glyphs(pages, fragments, scripts):
     if missing:
         raise BuildError("판에 찍히는 글자가 커밋된 글꼴에 없습니다(기기의 다른 글꼴로 떨어집니다). "
                          "본문 글자면 python3 goethe-playground/tools/fetch_fonts.py 를 다시 돌려 조각을 더하고, "
-                         "고정폭 글자면 tools/subset_fonts.py 의 EXTRA 에 더해 주십시오. 픽셀 글자면 결과 자리의 글을 "
+                         "고정폭 글자면 tools/subset_fonts.py 의 EXTRA 에 더해 주십시오. 픽셀 글자면 픽셀 자리의 글을 "
                          "보십시오(Galmuri11 은 통째로 싣습니다): " + "; ".join(missing[:20])
                          + (f" 외 {len(missing) - 20}자" if len(missing) > 20 else ""))
     return counts
@@ -4775,7 +4781,8 @@ def workshop_glyph_inputs():
     쪽의 속성 가운데 placeholder 의 글은 빈 입력 칸에 본문 글꼴로 그려지므로 같은 이름의 조각으로 더한다(FontText 는
     속성을 빼므로).
 
-    작업실의 양식(workshop.css)은 갈래를 나누는 규칙이 책과 다르다(kbd 와 면주의 범위는 고정폭이다). 그래서 빌드는
+    작업실의 양식(workshop.css)은 갈래를 나누는 규칙이 책과 다르다(원고 칸과 교정지의 줄은 고정폭, 판정 줄과 교정지의 머리,
+    [찍기] 단추와 그 단축키, 면주의 범위는 픽셀이다. 결정 258, 269). 그래서 빌드는
     이 글을 check_glyphs 로 대조하지 않는다. tools/fetch_fonts.py 가 갈래를 가리지 않고 조각을 고르는 근거에 넣고,
     시험(test_workshop_glyphs_are_all_in_the_committed_fonts)이 본문 글꼴과 픽셀 글꼴에 있는지 본다.
     """

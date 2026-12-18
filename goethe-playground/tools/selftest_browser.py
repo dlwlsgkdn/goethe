@@ -20,7 +20,7 @@ PR 마다는 돌지 않는다(최상위 CONVENTIONS.md 의 "검사").
      한 행에 결과 넷이 몰리는 판. press/build.py 의 margin_specimen 이 그 자리에서 짓는다)을 넣고, 도판 5-1 은 11행과 7행을
      지운 교정 상태에서도 잰다.
   6. 책의 5장을 같은 세 폭으로 열어 글꼴 요청이 모두 같은 출처이고 전송 합계가 1.5MB(1,500,000바이트) 이하인지,
-     본문 글꼴(Pretendard Variable)의 조각과 결과 자리의 픽셀 글꼴(Galmuri11)이 실제로 받아져 쓰이고 받지 못한 글꼴이 없는지
+     본문 글꼴(Pretendard Variable)의 조각과 영수증과 포인트의 픽셀 글꼴(Galmuri11)이 실제로 받아져 쓰이고 받지 못한 글꼴이 없는지
      본다(3단계 조건 6의 나머지. PG-05d, PG-20).
   7. 책의 쪽 모두를 320px 폭(과 200% 확대에 맞먹는 640px 폭)으로 열어 쪽 전체의 가로 스크롤이 없는지(표와 코드 블록
      안은 예외), 읽기 설정을 펼친 채로도 그런지 보고, 부록 가와 3장(도판 3-1. PG-06e)을 1024px 폭으로 열어 별지(기능 파일 전체의 조판)의 진술 단이 판면(612px) 이상이고 별지가 창을
@@ -525,7 +525,7 @@ SHEET_JS = """() => [...document.querySelectorAll('.listing.feature > .ftype, fi
   return {id: e.id, left: r.left, right: r.right, column: col, out};
 })"""
 
-# 대비: 쪽의 글(제목, 문단, 목록, 표의 칸, 원문과 교정지, 캡션, 고리와 방주의 라벨, 별색의 라벨 낱말, 문장 번호)마다 글자색과 그 뒤의 지면색의 대비를 재어 가장 낮은 것을 낸다.
+# 대비: 쪽의 글(제목, 문단, 목록, 표의 칸, 원문과 교정지, 캡션, 고리와 방주의 라벨, 주황의 라벨 낱말, 문장 번호, 장 번호)마다 글자색과 그 뒤의 지면색의 대비를 재어 가장 낮은 것을 낸다.
 # 지면색은 그 요소에서 위로 올라가며 처음 칠한 배경이다. 그려지지 않은 것(접어 둔 것)은 뺀다
 CONTRAST_JS = """() => {
   const rgb = (s) => (s.match(/[\\d.]+/g) || []).slice(0, 4).map(Number);
@@ -534,7 +534,7 @@ CONTRAST_JS = """() => {
   const paper = (e) => { for (let p = e; p; p = p.parentElement) { const c = rgb(getComputedStyle(p).backgroundColor);
     if (c.length === 3 || (c.length === 4 && c[3] > 0)) return c; } return [255, 255, 255]; };
   let worst = null, n = 0;
-  for (const e of document.querySelectorAll('main article :is(p, li, th, td, pre, h1, h2, h3, figcaption, caption, summary, a, .lab, .sn, .ev, .k)')) {
+  for (const e of document.querySelectorAll('main article :is(p, li, th, td, pre, h1, h2, h3, figcaption, caption, summary, a, .lab, .sn, .ev, .k, .chap)')) {
     if (!e.getClientRects().length || !e.textContent.trim() || getComputedStyle(e).visibility === 'hidden') continue;
     const fg = rgb(getComputedStyle(e).color), bg = paper(e);
     const [a, b] = [lum(fg), lum(bg)].sort((x, y) => y - x);

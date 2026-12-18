@@ -1,10 +1,12 @@
 /* 책의 양식: 판면과 면주 (설계 3.1절, 3.2절, 3.7절. 10절 3단계).
    판면의 폭과 단(설계 3.7절)은 0단계 견본(site/specimen/)의 것이고, 맞춤은 소유자가 2026-11-25에 정한 것(13절 3번)이다.
    활자와 색과 결과 자리의 꼴은 소유자가 2026-12-18에 정한 "틴에이지 엔지니어링의 프로덕트 디자인 + 레트로 픽셀
-   영수증"이다(설계 13절 3번, 결정 258. PG-20): 밝은 회색 지면, 짙은 회색 먹, 1px 괘선, 별색은 주황빨강 하나(뜻은 그대로),
-   가는 산세리프 본문, 단추와 입력은 가는 테와 작은 반경의 평면 부품. 그림자, 그러데이션, 결, 움직임은 쓰지 않는다.
+   영수증"이다(설계 13절 3번, 결정 258. PG-20): 밝은 회색 지면, 짙은 회색 먹, 1px 괘선, 가는 산세리프 본문, 단추와 입력은
+   가는 테와 작은 반경의 평면 부품. 그림자, 그러데이션, 결, 움직임은 쓰지 않는다. 주황은 포인트 색이다(결정 269):
+   글에 쓰는 주황(--spot. 검사기가 고치라고 한 곳과 장 번호)과 주 동작의 단추와 가제본 도장을 채우는 주황(--key).
+   픽셀 글꼴(Galmuri11)은 결과의 영수증과 포인트가 되는 자리(장 번호, 도장, 주 동작의 단추)에 쓴다.
    산문은 전부 왼쪽 맞춤 + keep-all 이다(견본의 후보 나). 조판된 진술과 교정지와 원문은 고정폭(Goethe Mono)이다.
-   본문 글꼴은 Pretendard(가변)의 조각을, 결과 자리의 픽셀 글꼴은 Galmuri11 을 같은 출처에서 받는다(PG-05d, PG-20).
+   본문 글꼴은 Pretendard(가변)의 조각을, 픽셀 글꼴은 Galmuri11 을 같은 출처에서 받는다(PG-05d, PG-20).
    그 @font-face 는 아래 "본문 글꼴과 픽셀 글꼴" 구간에 있고 tools/fetch_fonts.py 가 static/fonts/pretendard.json 과
    galmuri.json 에서 쓴다. 본문과 픽셀은 swap 이라 받는 동안 기기의 글꼴로 먼저 그린다. 고정폭은 block 이다(설계 3.6절).
    바깥 출처의 글꼴은 부르지 않는다(3단계 조건 6).
@@ -211,7 +213,7 @@
   font-weight: 45 930; font-style: normal; font-display: swap;
   unicode-range: U+20-22, U+27-2a, U+2c-39, U+3a-3b, U+3f, U+41-4e, U+4f-5d, U+61-7b, U+7d, U+a0-a1, U+ab, U+ad-ae, U+b7, U+bb, U+bf, U+2013-2014, U+201c-201d, U+2122, U+ac00, U+ace0, U+ae30, U+b2e4, U+b85c, U+b9ac, U+c0ac, U+c2a4, U+c2dc, U+c774, U+c778, U+c9c0, U+d558;
 }
-/* Galmuri11 galmuri@2.40.3의 Galmuri11.woff2 한 파일, 504,736바이트. 검사기의 결과 자리에만 쓴다(결정 258). */
+/* Galmuri11 galmuri@2.40.3의 Galmuri11.woff2 한 파일, 504,736바이트. 결과의 영수증과 포인트가 되는 자리에 쓴다(결정 258, 269). */
 @font-face {
   font-family: "Galmuri11";
   src: url("../fonts/Galmuri11.woff2") format("woff2");
@@ -220,16 +222,20 @@
 /* ── 본문 글꼴과 픽셀 글꼴 끝 ── */
 
 /* 판면 34em(18px에서 612px), 왼쪽 여백 4em(72px), 방주 15em(270px), 사이 2.5em(45px). 합 999px.
-   색(결정 258): 지면은 밝은 회색, 결과의 영수증(--card)은 그 위의 흰 종이다. 대비는 지면과 영수증 모두에서 먹 7:1, 보조와
-   별색 4.5:1, 괘선 3:1 이상이다(설계 3.8절). 굵기: 본문 --w, 강조와 작은 머리 --w-head, 큰 제목 --w-title(가늘게) */
+   색(결정 258, 269): 지면은 밝은 회색, 결과의 영수증(--card)은 그 위의 흰 종이다. 대비는 지면과 영수증 모두에서 먹 7:1, 보조와
+   글의 주황(--spot) 4.5:1, 괘선 3:1 이상이다(설계 3.8절). 글의 주황은 밝은 지면에서 짙게, 어두운 지면에서 밝게 둘이다(한
+   주황으로는 두 지면 모두에서 4.5:1 을 맞출 수 없다). 채우는 주황(--key)은 두 지면에서 같고 그 위의 글과 테(--onkey)는
+   어느 지면에서도 짙은 회색이다(5.4:1). 밝은 지면에서는 채운 주황과 지면의 대비가 3:1 에 못 미치므로 --onkey 의 테가 부품의
+   경계다. 굵기: 본문 --w, 강조와 작은 머리 --w-head, 큰 제목 --w-title(가늘게) */
 :root {
-  --ink: #1f1f1f; --paper: #e2e2e2; --card: #f8f8f8; --sub: #575757; --rule: #787878; --spot: #b3320c;
+  --ink: #1f1f1f; --paper: #e2e2e2; --card: #f8f8f8; --sub: #575757; --rule: #787878; --spot: #ad3b00;
+  --key: #ff5f15; --onkey: #1f1f1f;
   --w: 350; --w-head: 500; --w-title: 280;
   --sans: "Pretendard Variable", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
   --mono: "Goethe Mono", monospace;
   --pixel: "Galmuri11", "Goethe Mono", monospace;
   --radius: 6px;   /* 단추와 입력과 펼친 판의 반경 */
-  --radius-sm: 4px;   /* 높이 24px의 작은 단추와 도판의 칸, 면주 아래의 알림 */
+  --radius-sm: 4px;   /* 높이 24~28px의 작은 단추와 도판의 칸, 면주 아래의 알림, 가제본 도장 */
   --rx: 16px;      /* 영수증이 판면 밖으로 나가는 폭. 글의 폭은 판면 그대로다 */
   --zig: 6px;      /* 영수증 위아래 톱니의 높이(너비는 그 두 배) */
   --hang: 72px; --gap: 45px; --side: 270px; --text: 612px;
@@ -239,9 +245,9 @@
 /* 어두운 지면 (설계 3.2절 "색"). 기기의 설정을 따르고, 읽기 설정(static/book.js 가 붙이는 면주의 <details>)에서 고르면
    html 의 data-theme 이 기기의 설정을 덮는다. 스크립트가 없으면 기기의 설정만 듣는다 */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --ink: #e6e6e6; --paper: #1c1c1c; --card: #282828; --sub: #a3a3a3; --rule: #767676; --spot: #f2774e; --w: 300; --w-head: 450; --w-title: 250; }
+  :root:not([data-theme="light"]) { --ink: #e6e6e6; --paper: #1c1c1c; --card: #282828; --sub: #a3a3a3; --rule: #767676; --spot: #ff5f15; --key: #ff5f15; --onkey: #1f1f1f; --w: 300; --w-head: 450; --w-title: 250; }
 }
-:root[data-theme="dark"] { --ink: #e6e6e6; --paper: #1c1c1c; --card: #282828; --sub: #a3a3a3; --rule: #767676; --spot: #f2774e; --w: 300; --w-head: 450; --w-title: 250; color-scheme: dark; }
+:root[data-theme="dark"] { --ink: #e6e6e6; --paper: #1c1c1c; --card: #282828; --sub: #a3a3a3; --rule: #767676; --spot: #ff5f15; --key: #ff5f15; --onkey: #1f1f1f; --w: 300; --w-head: 450; --w-title: 250; color-scheme: dark; }
 :root[data-theme="light"] { color-scheme: light; }
 
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
@@ -297,7 +303,7 @@ details.reading fieldset { margin: 0 0 6px; padding: 0; border: 0; min-width: 0;
 details.reading fieldset:last-child { margin-bottom: 0; }
 details.reading legend { padding: 0; font-size: 14px; color: var(--sub); }
 details.reading label { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; margin-right: 14px; cursor: pointer; white-space: nowrap; }
-details.reading input { margin: 0; accent-color: var(--ink); width: 16px; height: 16px; }
+details.reading input { margin: 0; accent-color: var(--spot); width: 16px; height: 16px; }
 details.reading input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 /* 맞춤과 문단: 원고의 산문 문단(.prose 바로 아래의 이름 없는 p)에만 건다. 양끝맞춤은 40em(720px) 이하에서 걸지 않는다
@@ -311,6 +317,8 @@ details.reading input:focus-visible { outline: 2px solid var(--ink); outline-off
 main { padding-bottom: 72px; }
 h1 { margin: 64px 0 28px; font-size: 32px; line-height: 1.4; font-weight: var(--w-title); letter-spacing: -0.01em; text-wrap: balance; }
 h1 .no { display: block; margin-bottom: 2px; font-size: 18px; font-weight: var(--w); color: var(--sub); }
+/* 장 번호(결정 269): 큰 픽셀 글꼴(24px)의 주황. 글꼴은 아래 픽셀 규칙이 건다 */
+h1 .no.chap { margin-bottom: 4px; font-size: 24px; line-height: 1.5; font-weight: 400; color: var(--spot); }
 .prose > p { margin: 0; text-indent: 1em; text-align: left; word-break: keep-all; line-break: strict; }
 .prose > h1 + p { text-indent: 0; }
 
@@ -345,7 +353,8 @@ pre.src .l::before { content: attr(data-line); position: absolute; left: 0; widt
 }
 
 /* 도판의 인쇄 상태 (설계 3.3절, 3.4절. PG-05b). press/typeset.py 가 짓는 조각의 양식이다.
-   별색은 검사기가 고치라고 한 곳(.lab.spot)에만 쓴다. 통과와 참고는 먹이다. 라벨 낱말은 늘 글로 같이 있다 */
+   도판 안의 글의 주황(별색)은 검사기가 고치라고 한 곳(.lab.spot)에만 쓴다. 통과와 참고는 먹이다. 라벨 낱말은 늘 글로 같이
+   있다 */
 figure.plate .lcwrap { margin-bottom: 12px; }
 @media (min-width: 720px) {
   /* # 칸(40px)을 왼쪽 여백에 내어 건다. 진술의 칸은 판면의 왼쪽 끝에서 시작한다 */
@@ -424,11 +433,12 @@ details.srcview[open] > summary { margin-bottom: 6px; }
 .verdict { margin: 12px 0 0; font-size: 16px; line-height: 1.7; }
 .away { margin: 0; font-size: 15px; line-height: 1.7; color: var(--sub); }
 
-/* 픽셀 글꼴(결정 258): 검사기의 결과 자리에만 쓴다. 판정 줄, 교정지의 머리 줄, 도판 밖의 줄, 상태 낱말(.lab)이다.
-   교정지의 줄(pre) 안과 책의 글(힌트, 이름 풀이, 읽으면서 물을 것, 조판자 주)의 머리 낱말은 둘레의 글꼴을 따른다.
-   이 두 선택자는 press/build.py 의 PIXEL_PLACES 와 PIXEL_KEEP 에서 짓는 것과 같아야 한다(글자 포함 검사의 갈래. 시험이 본다).
+/* 픽셀 글꼴(결정 258, 269): 결과의 영수증과 포인트가 되는 자리에 쓴다. 찍힌 쪽에서는 판정 줄, 교정지의 머리 줄, 도판 밖의 줄,
+   상태 낱말(.lab), 가제본 도장(p.stamp), 장 번호(span.chap)다. 교정지의 줄(pre) 안과 책의 글(힌트, 이름 풀이, 읽으면서 물을
+   것, 조판자 주)의 머리 낱말은 둘레의 글꼴을 따른다. 이 두 선택자는 press/build.py 의 PIXEL_PLACES 와 PIXEL_KEEP 에서 짓는
+   것과 같아야 한다(글자 포함 검사의 갈래. 시험이 본다). 스크립트가 붙이는 주 동작의 단추는 아래 "주 동작의 단추"에 있다.
    열을 맞추는 검사기의 글(교정지, 조판된 진술, 원문, 인라인 코드)은 고정폭 그대로다. 픽셀 글꼴은 12px 의 배수에서 또렷하다 */
-p.verdict, .ph, p.away, .lab { font-family: var(--pixel); }
+p.verdict, .ph, p.away, .lab, p.stamp, span.chap { font-family: var(--pixel); }
 pre .lab, .hint .lab, .gh .lab, .ask .lab, .tnote .lab { font-family: inherit; font-size: inherit; }
 p.verdict .lab { font-size: inherit; }
 .ph, p.away { font-size: 12px; line-height: 1.75; }
@@ -505,13 +515,14 @@ figure.plate.touched > p.verdict { position: sticky; bottom: 0; z-index: 1; }
 /* 붙어 있는 판정은 z-index 로 위에 그려지므로 아래 톱니가 뒤 조각의 점선을 덮는다. 뒤 조각이 있으면 톱니를 뺀다(:has 가 없는 기기에서는 점선이 가려질 뿐이다) */
 figure.plate.touched > p.verdict:has(+ p.away, + .proof)::after { content: none; }
 /* 자리 줄(5단계 PG-07a): 낱말, 수, 한 행 짓기, 원문 입력. 원문의 그 줄을 고정폭으로 놓고 자리에 조작을 끼운다.
-   원문 칸만 블록 안에서 가로로 민다(설계 3.7절의 "640px 미만"). 고칠 수 있는 곳은 먹의 괘선 하나이고 별색은 쓰지 않는다.
+   원문 칸만 블록 안에서 가로로 민다(설계 3.7절의 "640px 미만"). 고칠 수 있는 곳은 먹의 괘선 하나이고 별색은 쓰지 않는다
+   (원문 칸 옆의 [찍기]만 주 동작의 단추라 채운 주황이다. 아래 "주 동작의 단추", 결정 269).
    누르는 범위는 24px 이상이다 */
 figure.plate .slots { margin: 10px 0 8px; padding: 6px 0 2px; border-top: 1px solid var(--rule); }
 figure.plate .slots .sl { margin: 0 0 8px; }
 figure.plate .slots .sh { margin: 0; font-size: 14px; line-height: 1.5; color: var(--sub); }
 figure.plate .slots code.sline { display: block; overflow-x: auto; white-space: pre; font-family: var(--mono); font-size: 14px; line-height: 1.9; }
-figure.plate .slots select, figure.plate .slots textarea, figure.plate .slots .step, figure.plate .slots button.print {
+figure.plate .slots select, figure.plate .slots textarea, figure.plate .slots .step {
   font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--ink); border-radius: var(--radius-sm); min-height: 24px;
 }
 figure.plate .slots select { padding: 0 2px; font-family: var(--mono); font-size: 14px; }
@@ -521,13 +532,24 @@ figure.plate .slots .step { min-width: 24px; padding: 0 4px; margin: 0 2px; font
 figure.plate .slots .tin { display: flex; gap: 8px; align-items: flex-start; }
 figure.plate .slots textarea { flex: 1 1 auto; min-width: 0; padding: 2px 4px; font-family: var(--mono); font-size: 14px; line-height: 1.5;
   white-space: pre; overflow-x: auto; resize: vertical; }
-figure.plate .slots button.print { flex: none; padding: 0 10px; font-family: var(--sans); font-size: 15px; cursor: pointer; }
+figure.plate .slots button.print { flex: none; }
 figure.plate .slots :disabled { color: var(--sub); border-color: var(--rule); cursor: default; }
 figure.plate .slots :is(select, textarea, button):focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
 /* 진술을 읽지 못한 판: 표는 마지막으로 읽은 판을 흐리게 남긴다(설계 3.4절 표의 1). 해석 오류의 자리는 교정지 앞이다 */
 figure.plate.unread table.lc { color: var(--sub); }
 figure.plate.unread table.lc .lab.spot, figure.plate.unread table.lc a.mn { color: inherit; }
 figure.plate > .perror { margin: 8px 0; }
+
+/* 주 동작의 단추 (결정 269): 도판의 [찍기]와 연습의 [답 내기]. book.js 가 붙인다. Teenage Engineering 제품의 단추에서
+   느낌만 빌린 주황의 평면 단추다(그 회사의 로고, 상표, 제품 그림은 쓰지 않는다): 바탕은 채우는 주황(--key), 글과 1px 테는
+   --onkey, 글꼴은 픽셀 12px. 이 선택자는 press/build.py 의 PIXEL_KEYS 에서 짓는 것과 같다(시험이 본다. 단추의 글은 book.js 의
+   글이라 빌드가 픽셀 갈래로도 대조한다). 끈 단추는 주황을 거두고 보통 부품의 꼴로 돌아간다 */
+figure.plate .slots button.print, .quiz button.submit { font-family: var(--pixel); }
+figure.plate .slots button.print, .quiz button.submit {
+  font-size: 12px; font-weight: 400; line-height: 1.75; color: var(--onkey); background: var(--key);
+  border: 1px solid var(--onkey); border-radius: var(--radius-sm); padding: 0 12px; min-height: 28px; cursor: pointer;
+}
+figure.plate .slots button.print:disabled, .quiz button.submit:disabled { color: var(--sub); background: var(--card); border-color: var(--rule); cursor: default; }
 
 /* 교정지의 [달라진 줄만 | 전문]. 전문은 DOM 에 그대로 있고 감출 뿐이다 */
 .proof .view button { font: inherit; color: var(--sub); background: none; border: 0; padding: 0 2px; cursor: pointer; text-decoration: underline dotted 1px; text-underline-offset: 3px; }
@@ -549,15 +571,13 @@ figure.plate > .perror { margin: 8px 0; }
 .quiz li.opt, .quiz label.opt { display: flex; gap: 6px; align-items: baseline; font-size: 16px; line-height: 1.7; word-break: keep-all; }
 .quiz li.opt { margin: 0 0 2px; }
 .quiz label.opt { flex: 1 1 auto; margin: 0; cursor: pointer; }
-.quiz label.opt input { flex: none; margin: 0; transform: translateY(1px); }
+.quiz label.opt input { flex: none; margin: 0; transform: translateY(1px); accent-color: var(--spot); }
 .quiz .key { flex: none; color: var(--sub); }
 .quiz .ot { flex: 1 1 auto; min-width: 0; }
 .quiz details.explain { margin: 4px 0 0; font-size: 15px; line-height: 1.7; color: var(--sub); }
 .quiz details.explain > summary { cursor: pointer; }
 .quiz details.explain p { margin: 4px 0 0; word-break: keep-all; }
 .quiz .answer { margin: 4px 0 0; }
-.quiz button.submit { font: inherit; font-size: 15px; color: var(--ink); background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius); padding: 0 10px; min-height: 28px; cursor: pointer; }
-.quiz button.submit:disabled { color: var(--sub); cursor: default; }
 .quiz :is(input, button, summary):focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
 .faces { margin: 0 0 12px; }
 .faces .faceview { margin: 0 0 6px; font-size: 14px; color: var(--sub); }
@@ -660,8 +680,8 @@ figure.lesson .after { margin: 12px 0 0; padding-top: 6px; border-top: 1px solid
 /* 차례 (index.html): 원고의 쪽 머리와 앞붙이, 책의 쪽, 가제본의 다른 쪽 */
 .contents > .imprint { margin: 72px 0 0; text-indent: 0; font-size: 15px; color: var(--sub); letter-spacing: .02em; }
 .contents > h1 { margin-top: 8px; }
-.contents > .stamp { display: inline-block; margin: 0 0 28px; padding: 0 10px; border: 1px solid var(--ink); border-radius: var(--radius); color: var(--ink);
-  font-size: 17px; letter-spacing: .3em; text-indent: .3em; }
+.contents > .stamp { display: inline-block; margin: 0 0 28px; padding: 2px 6px 2px 12px; border: 1px solid var(--onkey); border-radius: var(--radius-sm);
+  color: var(--onkey); background: var(--key); font-size: 12px; line-height: 1.75; letter-spacing: 6px; }   /* 가제본 도장(결정 269): 채운 주황의 픽셀 이름표 */
 .contents > .stamp + p { text-indent: 0; }
 .contents .book-toc ol { margin: 32px 0; padding: 8px 0; list-style: none; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink);
   font-size: 17px; line-height: 2; }
@@ -1016,7 +1036,7 @@ p.bridge { margin: 32px 0 0; padding: 12px 0; text-indent: 0; border-top: 1px so
 
 @media print {
   :root:not([data-print]) {   /* 어두운 지면의 두 규칙(:root:not(…), :root[data-theme]) 과 같은 무게이고 뒤에 있어 이긴다 */
-    --ink: #1f1f1f; --paper: #ffffff; --card: #f8f8f8; --sub: #575757; --rule: #787878; --spot: #b3320c; --w: 400; --w-head: 550; --w-title: 300; color-scheme: light;
+    --ink: #1f1f1f; --paper: #ffffff; --card: #f8f8f8; --sub: #575757; --rule: #787878; --spot: #ad3b00; --key: #ff5f15; --onkey: #1f1f1f; --w: 400; --w-head: 550; --w-title: 300; color-scheme: light;
   }
   body { font-size: 10.5pt; line-height: 1.75; background: var(--paper); }
   /* 화면에서 px 로 둔 표와 결과의 글은 종이의 본문(10.5pt)보다 크지 않게 줄인다 */
@@ -1026,7 +1046,7 @@ p.bridge { margin: 32px 0 0; padding: 12px 0; text-indent: 0; border-top: 1px so
   /* 화면에서 본문(18px)보다 작게 둔 보조의 글(캡션, 자리, 요약 줄, 판권의 문단, 차례의 머리)도 종이의 본문보다 크지 않게 */
   figure.plate figcaption, .appendix p.src, .imprint-page > section > p, .away, details.srcview > summary, details.grid > summary,
   .qs .qhead, .qs .qh, .places .pk, .tnote, .contents > .imprint, .contents > p.lede, .contents .others span, .colophon, .ftype p.ask { font-size: 9.5pt; }
-  .contents > .stamp, .contents .book-toc ol { font-size: 10.5pt; }
+  .contents .book-toc ol { font-size: 10.5pt; }
   .quiz .qa, .quiz .ask, .quiz li.opt, .quiz label.opt, .hints .hint { font-size: 10.5pt; }   /* 연습의 문항과 힌트는 본문 크기 */
   .quiz details.explain, .faces details.ts-face > summary, figure.lesson details.srcview > summary,
   figure.plate.sheet > .leaf .vh, figure.plate.sheet > .leaf details.src-face > summary,
@@ -1050,6 +1070,7 @@ p.bridge { margin: 32px 0 0; padding: 12px 0; text-indent: 0; border-top: 1px so
   .proof { border-top: 1px solid var(--rule); }   /* 영수증의 머리인 교정지도 괘선 하나로 앞 글과 가른다(잇는 교정지는 점선 그대로) */
   p.verdict { font-size: 10.5pt; }   /* 큰 판정도 종이에서는 본문(10.5pt)보다 크지 않다(이 블록의 규칙). 글꼴로 가른다 */
   .sheet > p.verdict { font-size: 9.5pt; }
+  .contents > .stamp { background: none; }   /* 채운 주황은 종이에 찍지 않는다. 도장은 먹의 테와 글이다(결정 269. 배경 그래픽을 켜도 2도) */
   .proof.only-changed pre.out .pl:not(.chg) { display: block; }
   h1, h2, h3, figcaption, caption, .stmts .sh, .proof .ph, .appendix p.src { break-after: avoid; }
   tr, .st, pre.src .l, pre.out .pl, .verdict, .cmp, .res, .usage li, .exs li, .qs .q { break-inside: avoid; }
