@@ -219,8 +219,8 @@ def after(event, what="가정", sid="A1"):
 
 
 class AssumptionEventTest(unittest.TestCase):
-    """고정 자료는 prototype/ 의 주문(place_order)과 구독 일시정지(예제 56)의 A1, T1 을 바꾼 것이다. 고치기 전에는 주문의 넷이
-    종료 코드 1(공허함이나 impossible 의 도달), 구독의 셋이 종료 코드 0 이었다."""
+    """고정 자료는 prototype/ 의 주문(place_order)과 구독 일시정지(예제 56)의 A1, T1 을 바꾼 것이다. 고치기 전에는 주문의 여섯이
+    종료 코드 1(impossible 의 도달, 공허함, 기한 L1 의 오류), 타이머의 빈 항목과 구독의 셋이 종료 코드 0 이었다."""
 
     ORDER_CASES = {
         "unknown_event.goethe": ("assumes", "A1", 5, unknown("가정", "A1", "PaymentDecline")),
@@ -289,8 +289,8 @@ class AssumptionEventTest(unittest.TestCase):
         self.assertEqual(res["exit"], 0, res["diagnostics"])
 
     def test_without_observes(self):
-        """observes 절이 없으면 이 오류를 내지 않는다. 닫힘 검사가 그 절이 없다고 알리는 것이 먼저다(독립 검토가 찾음.
-        table.check_rows 의 모르는 수신 사건과 같다). 고치기 전과 같은 종료 코드 1이다."""
+        """observes 절이 없으면 모르는 이름은 보지 않는다. 닫힘 검사가 그 절이 없다고 알리는 것이 먼저다(독립 검토가 찾음.
+        table.check_rows 의 모르는 수신 사건과 같다. 결정 264의 6). 고치기 전과 같은 종료 코드 1이다."""
         c = self.plan()
         c.edit("pause_subscription.goethe", "observes\n  received : Pause, Resume, Renew, Quit\n"
                "  emitted  : Halted, PauseDenied, Resumed, Charged, Skipped, Closed, Stray\n"
@@ -303,9 +303,46 @@ class AssumptionEventTest(unittest.TestCase):
         self.assertNotIn("assumption-event", codes(res))
         self.assertIn("절 'observes' 이(가) 없습니다", " ".join(d["message"] for d in errors(res)))
 
+    def test_an_empty_item_without_observes(self):
+        """observes 절이 없어도 콜론 앞의 빈 항목은 이 오류(꼴 empty)다. 답 (가)는 빈 항목을 observes 와 상관없이 오류로
+        했다(두 번째 독립 검토가 찾음. 결정 264의 6)."""
+        c = self.plan()
+        c.edit("pause_subscription.goethe", "observes\n  received : Pause, Resume, Renew, Quit\n"
+               "  emitted  : Halted, PauseDenied, Resumed, Charged, Skipped, Closed, Stray\n"
+               "  state    : Subscription.state, Subscription.pauses_left\n\n", "")
+        c.edit("pause_subscription.goethe", "A1  Resume: only after Pause", "A1  Resume, : only after Pause")
+        res = check(c, "pause_subscription.goethe", "plan.world")
+        self.assertEqual(res["exit"], 2, res["diagnostics"])
+        self.assertEqual([d["message"] for d in errors(res) if d["code"] == "assumption-event"], [EMPTY])
+
+    def test_none_as_a_real_event(self):
+        """received 는 거르지 않고(받는 사건은 어휘에 선언함, 결정 190), emitted 의 none 은 어느 행이 내보내면 사건 이름이다
+        (닫힘 검사와 같음, 결정 264의 6). 둘 다 고치기 전처럼 통과한다(두 번째 독립 검토가 찾음)."""
+        quiet = ("lamp.goethe", "lamp.world", "toggle.goethe"), os.path.join(FIXTURES, "c43", "quiet")
+        with self.subTest(side="received"):
+            c = Copy(self, *quiet)
+            c.edit("lamp.goethe", "event Press(lamp)", "event Press(lamp)\nevent none(lamp)")
+            c.edit("toggle.goethe", "assumes\n  none", "assumes\n  A1  none: only after Press, at most 2 in total\n"
+                   "      if broken: drop")
+            c.edit("toggle.goethe", "  received : Press\n  emitted  : none\n", "  received : Press, none\n")
+            c.edit("toggle.goethe", "  requires checked", "  | 3 | Off, On | none | ignored |\n  requires checked")
+            res = check(c, "toggle.goethe", "lamp.world")
+            self.assertEqual(res["exit"], 0, res["diagnostics"])
+        with self.subTest(side="emitted"):
+            c = Copy(self, *quiet)
+            c.edit("lamp.goethe", "event Press(lamp)", "event Press(lamp)\nevent Reset(lamp)")
+            c.edit("toggle.goethe", "assumes\n  none", "assumes\n  A1  Reset: only after none, at most 3 in total\n"
+                   "      if broken: drop")
+            c.edit("toggle.goethe", "  received : Press\n", "  received : Press, Reset\n")
+            c.edit("toggle.goethe", "| 1 | Off | Press | any  | On   | nothing | nothing |",
+                   "| 1 | Off | Press | any  | On   | nothing | none()  |")
+            c.edit("toggle.goethe", "  requires checked", "  | 3 | Off, On | Reset | ignored |\n  requires checked")
+            res = check(c, "toggle.goethe", "lamp.world")
+            self.assertEqual(res["exit"], 0, res["diagnostics"])
+
     def test_none_is_not_an_event(self):
-        """emitted 의 none 은 닫힘 검사처럼 사건 이름으로 보지 않는다(독립 검토가 찾음). 'only after none' 은 이 오류이고, 글의
-        사건 목록에 none 이 없다."""
+        """emitted 의 none 은 어느 행도 내보내지 않으면 닫힘 검사처럼 사건 이름으로 보지 않는다(독립 검토가 찾음). 'only after
+        none' 은 이 오류이고, 글의 사건 목록에 none 이 없다."""
         c = Copy(self, ("lamp.goethe", "lamp.world", "toggle.goethe"), os.path.join(FIXTURES, "c43", "quiet"))
         c.edit("toggle.goethe", "assumes\n  none", "assumes\n  A1  Press: only after none, at most 2 in total\n"
                "      if broken: drop")

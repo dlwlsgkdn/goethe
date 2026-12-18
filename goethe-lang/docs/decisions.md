@@ -4554,15 +4554,15 @@ C-18(PR #185)이 넣은 어댑터 프로토콜(`docs/adapter-protocol.md`)의 �
 1. 새 꼴의 고정된 꼴의 가정(`A<n>  <사건>, …: only after <사건>, at most <n> in total`)과 타이머(`timer T<n> : …`)의 콜론 앞에 적은 사건은 `observes`의 `received`에 있어야 한다. 없으면 새 코드 `assumption-event`(종료 코드 2)이고, 글은 "가정 A1 의 콜론 앞에 적은 Goo 은(는) observes 의 received 에 없는 사건입니다. 콜론 앞에는 이 기능이 받는 사건(Pause, Resume, Renew, Quit) 가운데 제약할 것을 씁니다"이다(타이머는 "타이머 T1 의 …"). 자리는 그 문장(가정은 `assumes` 절, 타이머는 `observes` 절)의 줄이다. 내보내는 사건(`emitted`에만 있는 것)을 콜론 앞에 적어도 같은 오류다.
 2. `only after` 뒤의 사건은 `received`나 `emitted`에 있어야 한다. 없으면 같은 코드의 꼴 `after`다("가정 A1 의 only after 뒤에 적은 Paus 은(는) observes 의 received 에도 emitted 에도 없는 사건입니다. only after 뒤에는 이 기능이 받거나 내보내는 사건(…) 가운데 하나를 씁니다").
 3. 콜론 앞의 빈 항목(`Resume, : only after Pause, …`, `, Resume: …`)은 같은 코드의 꼴 `empty`이고 문장마다 한 줄이다. 글은 [결정 251](#d251)의 `resting:`과 [결정 256](#d256)의 `observes` 줄의 빈 항목의 글에 맞췄다. 같은 이름을 겹쳐 적은 것(`Go, Go`)은 예전처럼 받는다.
-4. 예전에는 셋 모두 말없이 받았다. 모르는 사건의 횟수는 늘 0이라 그 가정은 늘 지켜지거나(콜론 앞) 늘 깨졌다(`only after` 뒤). 받던 글의 종료 코드가 0이나 1에서 2로 바뀐다. 고치기 전과 뒤의 검사기로 저장소의 기능을 같은 폴더의 범위와 로그와 짝지은 3883가지(이 반영의 고정 자료 `tests/fixtures/c55/`는 뺌)를 견주었을 때 이 오류에 걸린 것은 없다.
+4. 예전에는 셋 모두 말없이 받았다. 모르는 사건의 횟수는 늘 0이라 그 가정은 늘 지켜지거나(콜론 앞) 늘 깨졌다(`only after` 뒤). 받던 글의 종료 코드가 0이나 1에서 2로 바뀐다. 고치기 전과 뒤의 검사기로 저장소의 기능을 같은 폴더의 범위와 로그와 짝지은 3887가지(새 예제 넷을 넣고 이 반영의 고정 자료 `tests/fixtures/c55/`는 뺌)를 견주었을 때 이 오류에 걸린 것은 없다.
 5. 옛 꼴(`grammar: 2`가 없는 진술)은 보지 않는다([결정 251](#d251), [결정 256](#d256)과 같음).
-6. `observes` 절이 없는 기능은 보지 않는다. 닫힘 검사가 그 절이 없다고 알리는 것(종료 코드 1)이 먼저다(표의 모르는 수신 사건과 같음). `received`와 `emitted`의 `none`과 `nothing`은 닫힘 검사(`emitted-none`. 평가 반복 3바퀴의 오류 6, C-43)처럼 사건 이름으로 보지 않는다. 둘은 독립 검토가 짚은 것이다.
+6. 답이 말하지 않아 이 PR이 가장 좁게 둔 것이 둘이다(독립 검토가 짚음. C-55의 PR의 남은 질문에 권고와 함께 적음). `observes` 절이 없는 기능은 콜론 앞의 빈 항목만 본다. 모르는 이름은 닫힘 검사가 그 절이 없다고 알리는 것(종료 코드 1)이 먼저다(표의 모르는 수신 사건과 같음). `emitted`의 `none`과 `nothing`은 어느 행이나 `if broken`도 내보내지 않으면 닫힘 검사(`emitted-none`. 평가 반복 3바퀴의 오류 6, C-43)처럼 사건 이름으로 보지 않는다. 그래서 `emitted : none`인 기능의 `only after none`은 이 오류다(예전에는 닫힘 검사의 `emitted-none`, 종료 코드 1). 어느 행이 `none()`을 내보내면 사건 이름이고, `received`는 거르지 않는다(받는 사건은 어휘에 선언하므로, [결정 190](#d190)). 예전에 통과하던 그런 기능은 그대로 통과한다.
 
 - 상태: 채택. 날짜: 2026-12-18. 누가: 사용자가 직접 정했다(평가 반복 11바퀴의 설계 변경 11-1, 선택지 (가)).
 - 이유: 소유자는 적지 않았다. 평가가 적은 재현은 `plan/`의 A1을 `Resume, Goo: …`, `Resume, : …`, `Halted: …`로 바꿔도 말없이 통과하고, `only after Paus`는 행 셋이 공허하다는 오류(종료 코드 1)만 낸다는 것이다.
 - 버린 대안: 지시는 고른 (가)만 적었다. 지금 동작(말없이 받음).
 - 확인 방법: `prototype/goethe_lang/syntax.py`의 `check_constraint_events`, `registry.py`의 `assumption-event`. `tests/test_c55_review_fixes.py`의 `AssumptionEventTest`. 적합성 사례 `c55-assumption-event-unknown`, `c55-assumption-event-after`, `c55-assumption-event-emitted`, `c55-assumption-event-blank`, `c55-json-assumption-event-unknown`, `c55-timer-event-unknown`.
-- 다시 열 조건: 가정이 받지 않는 사건이나 다른 기능의 사건을 제약할 꼴이 필요할 때. 겹친 이름을 정할 때(C-55의 PR의 남은 질문).
+- 다시 열 조건: 가정이 받지 않는 사건이나 다른 기능의 사건을 제약할 꼴이 필요할 때. 겹친 이름을 정할 때와 6의 둘을 정할 때(C-55의 PR의 남은 질문).
 - 대체 관계: 없음.
 - 근거 문서: 평가 반복 11바퀴의 11-1(보고서는 저장소 밖). C-55의 지시. `docs/reviews/2026-12-18-review-loop-11.md`.
 
@@ -4586,7 +4586,7 @@ C-18(PR #185)이 넣은 어댑터 프로토콜(`docs/adapter-protocol.md`)의 �
 
 1. 새 꼴의 `observes`의 `state` 줄에서 줄 전체가 `none` 하나가 아닌데 `none`을 적은 것(다른 이름과 섞은 `state : none, Counter.value`, `state : Counter.value, none`와 `none`을 두 번 적은 `state : none, none`)은 `state-undeclared`의 새 꼴 `none`(종료 코드 2)이다. 글은 "observes 의 state 에 적은 none 은(는) 줄 전체가 none 하나일 때만 씁니다. 읽는 필드가 없으면 줄 전체를 'state : none' 으로 쓰고, 읽는 필드가 있으면 none 을 빼고 '<엔티티>.<필드>' 만 씁니다"이고, 줄마다 한 줄이다. 자리는 그 줄이다.
 2. `state : none`은 예전처럼 받는다([결정 256](#d256)의 2).
-3. 예전에는 섞인 `none`을 말없이 버렸다. 받던 글의 종료 코드가 0에서 2로 바뀐다. 위의 3883가지에서 걸린 것은 없다.
+3. 예전에는 섞인 `none`을 말없이 버렸다. 받던 글의 종료 코드가 0에서 2로 바뀐다. 위의 3887가지에서 걸린 것은 없다.
 4. `state : none, none`을 오류로 둔 것은 답의 "줄 전체가 `none`일 때만"을 글자대로 읽은 것이다. 같은 줄에 두 번 적은 필드 이름(`Counter.value, Counter.value`)과 가정의 겹친 이름([결정 264](#d264)의 3)은 예전처럼 받으므로, 그와 다르게 둔 것을 C-55의 PR의 남은 질문에 권고(이대로 둠)와 함께 적었다.
 
 - 상태: 채택. 날짜: 2026-12-18. 누가: 사용자가 직접 정했다(평가 반복 11바퀴의 설계 변경 11-3, 선택지 (가). 평가의 오류 3을 설계 변경으로 옮긴 것).
@@ -4602,7 +4602,7 @@ C-18(PR #185)이 넣은 어댑터 프로토콜(`docs/adapter-protocol.md`)의 �
 
 1. 넘긴 행(`handled by <기능>`)이 묶는 칸 가운데 탐색이 닿은 것이 하나도 없으면 `check`는 그 행에 [결정 254](#d254)의 `unreached-cells`를 같은 글로 내고, `audit`는 "이 단위가 기대는 것"의 "닿지 않은 칸"에 같은 자리로 적는다. 판정과 종료 코드는 그대로다. 예전에는 말이 없었다([결정 254](#d254)의 4).
 2. 칸 하나에도 닿지 않은 전이 행과 `ignored` 행은 예전처럼 공허함(`vacuous`)이 알리고 이 주의를 내지 않는다.
-3. 기대 출력이 바뀐 것: 적합성 사례 `c01-guard-overlap`(8행), `c52-delivery-check`(5행). 위의 3883가지에서 이 주의가 새로 붙은 것은 `tests/fixtures/booking/`과 `goethe-playground/research/generalized-examples/booking/`의 `rr_missing`(9행의 `Confirmed`의 `Cancel`)과 `tests/fixtures/c52/delivery/`의 `kitchen_flow`(5행)이고, 종료 코드는 모두 그대로다.
+3. 기대 출력이 바뀐 것: 적합성 사례 `c01-guard-overlap`(8행), `c52-delivery-check`(5행). 위의 3887가지에서 이 주의가 새로 붙은 것은 `tests/fixtures/booking/`과 `goethe-playground/research/generalized-examples/booking/`의 `rr_missing`(9행의 `Confirmed`의 `Cancel`)과 `tests/fixtures/c52/delivery/`의 `kitchen_flow`(5행)이고, 종료 코드는 모두 그대로다.
 
 - 상태: 채택. 날짜: 2026-12-18. 누가: 사용자가 직접 정했다(PR #191의 남은 질문 4).
 - 이유: 소유자는 적지 않았다.
