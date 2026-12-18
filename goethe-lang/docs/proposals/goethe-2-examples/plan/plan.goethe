@@ -1,7 +1,7 @@
 vocabulary Plan                               owner: human  grammar: 2
 
--- 구독 일시정지를 1단계 꼴로 고쳐 적었다(평가 반복 11바퀴의 반영 C-55, 예제 56). 멈춤은 두 번까지라 재개도 두 번까지다.
--- 가정 A1 의 at most 2 in total 은 꼴을 채우려고 적은 수가 아니라 이 기능에서 참인 수이고, only after Pause 는 멈춤이 한 번이라도 있은 뒤라는 뜻이다.
+-- 구독 일시정지를 1단계 꼴로 고쳐 적었다(평가 반복 11바퀴의 반영 C-55, 예제 56). A1 의 at most 2 는 지어낸 수가 아니라
+-- 참인 수다(멈춤은 두 번까지, 재개는 멈춘 구독에만 옴). only after Pause 는 멈춤이 한 번이라도 있은 뒤라는 뜻이다.
 type Pauses is integer times, between 0 and 2 inclusive
 
 entity Subscription

@@ -1,7 +1,7 @@
 vocabulary Paystation                         owner: human  grammar: 2
 
 -- 주차 정산기를 1단계 꼴로 적었다(평가 반복 11바퀴의 반영 C-55, 예제 52). 500원과 1000원 동전을 넣어 요금을 채우며,
--- 모자라면 남은 금액을 알리고, 채우면 거스름을 내고 정산한다. 정산 전에는 취소해 넣은 돈을 돌려받고, 나가려 하면 거절한다.
+-- 모자라면 남은 금액을 알리고 채우면 거스름과 함께 정산한다. 정산 전에는 취소하면 돌려주고, 나가려 하면 거절한다.
 type Won  is integer KRW, between 0 and 2500 inclusive, step 500
 type Coin is integer KRW, one of 500, 1000
 

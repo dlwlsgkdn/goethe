@@ -203,8 +203,9 @@ RECEIVED = "Submit, Cancel, PaymentApproved, PaymentDeclined, PaymentTimeout"
 BOTH = RECEIVED + (", StockReserved, StockReleased, PaymentRequested, OrderRejected, OrderConfirmed, RefundRequested, "
                    "AssumptionAlert")
 PLAN_RECEIVED = "Pause, Resume, Renew, Quit"
-EMPTY = ("가정 A1 의 콜론 앞의 쉼표 앞이나 뒤에 사건이 없습니다. 콜론 앞에는 observes 의 received 의 사건을 쓰거나, 여럿을 "
-         "쉼표로 이어 씁니다(끝에 쉼표를 두지 않음)")
+EMPTY_OF = ("{what} {id} 의 콜론 앞의 쉼표 앞이나 뒤에 사건이 없습니다. 콜론 앞에는 observes 의 received 의 사건을 쓰거나, "
+            "여럿을 쉼표로 이어 씁니다(끝에 쉼표를 두지 않음)")
+EMPTY = EMPTY_OF.format(what="가정", id="A1")
 
 
 def unknown(what, sid, event, received=RECEIVED):
@@ -212,8 +213,8 @@ def unknown(what, sid, event, received=RECEIVED):
             f"사건({received}) 가운데 제약할 것을 씁니다")
 
 
-def after(event):
-    return (f"가정 A1 의 only after 뒤에 적은 {event} 은(는) observes 의 received 에도 emitted 에도 없는 사건입니다. only after "
+def after(event, what="가정", sid="A1"):
+    return (f"{what} {sid} 의 only after 뒤에 적은 {event} 은(는) observes 의 received 에도 emitted 에도 없는 사건입니다. only after "
             f"뒤에는 이 기능이 받거나 내보내는 사건({BOTH}) 가운데 하나를 씁니다")
 
 
@@ -227,6 +228,8 @@ class AssumptionEventTest(unittest.TestCase):
         "unknown_after.goethe": ("assumes", "A1", 5, after("PaymentRequestd")),
         "blank_item.goethe": ("assumes", "A1", 5, EMPTY),
         "timer_unknown.goethe": ("observes", "T1", 16, unknown("타이머", "T1", "PaymentTimout")),
+        "timer_after.goethe": ("observes", "T1", 16, after("PaymentRequestd", "타이머", "T1")),     # 독립 검토가 더함
+        "timer_blank.goethe": ("observes", "T1", 16, EMPTY_OF.format(what="타이머", id="T1")),
     }
     PLAN_CASES = {
         "plan_unknown.goethe": unknown("가정", "A1", "Goo", PLAN_RECEIVED),
@@ -284,6 +287,33 @@ class AssumptionEventTest(unittest.TestCase):
                 self.assertNotIn("assumption-event", codes(res))
         res = check(Copy(self, ORDER), "place_order.goethe", "small.world")   # A2 는 opaque
         self.assertEqual(res["exit"], 0, res["diagnostics"])
+
+    def test_without_observes(self):
+        """observes 절이 없으면 이 오류를 내지 않는다. 닫힘 검사가 그 절이 없다고 알리는 것이 먼저다(독립 검토가 찾음.
+        table.check_rows 의 모르는 수신 사건과 같다). 고치기 전과 같은 종료 코드 1이다."""
+        c = self.plan()
+        c.edit("pause_subscription.goethe", "observes\n  received : Pause, Resume, Renew, Quit\n"
+               "  emitted  : Halted, PauseDenied, Resumed, Charged, Skipped, Closed, Stray\n"
+               "  state    : Subscription.state, Subscription.pauses_left\n\n", "")
+        c.edit("pause_subscription.goethe", "  E1  trace: Pause(s1),", "  none\n  X1  trace: Pause(s1),")
+        text = read(c.path("pause_subscription.goethe"))
+        c.write("pause_subscription.goethe", text[:text.index("  X1  trace:")])   # 예시도 받는 사건을 찾으므로 none
+        res = check(c, "pause_subscription.goethe", "plan.world")
+        self.assertEqual(res["exit"], 1, res["diagnostics"])
+        self.assertNotIn("assumption-event", codes(res))
+        self.assertIn("절 'observes' 이(가) 없습니다", " ".join(d["message"] for d in errors(res)))
+
+    def test_none_is_not_an_event(self):
+        """emitted 의 none 은 닫힘 검사처럼 사건 이름으로 보지 않는다(독립 검토가 찾음). 'only after none' 은 이 오류이고, 글의
+        사건 목록에 none 이 없다."""
+        c = Copy(self, ("lamp.goethe", "lamp.world", "toggle.goethe"), os.path.join(FIXTURES, "c43", "quiet"))
+        c.edit("toggle.goethe", "assumes\n  none", "assumes\n  A1  Press: only after none, at most 2 in total\n"
+               "      if broken: drop")
+        res = check(c, "toggle.goethe", "lamp.world")
+        self.assertEqual(res["exit"], 2, res["diagnostics"])
+        self.assertEqual([d["message"] for d in errors(res)],
+                         ["가정 A1 의 only after 뒤에 적은 none 은(는) observes 의 received 에도 emitted 에도 없는 사건입니다. "
+                          "only after 뒤에는 이 기능이 받거나 내보내는 사건(Press) 가운데 하나를 씁니다"])
 
 
 # ───────────────────────────── 11-3의 답 (가): state 줄의 none ─────────────────────────────
@@ -347,8 +377,9 @@ class HandedUnreachedTest(unittest.TestCase):
         self.assertEqual(res["reliance"]["unreached_cells"][0], {"row": "5", "cells": [{"state": "OnTheWay",
                                                                                           "event": "Arrive"}]})
 
-    def test_an_old_form_row(self):
-        """옛 꼴의 시험 자료 guard_overlap 의 8행(Paid 의 Cancel 을 넘김)도 같다(적합성 사례 c01-guard-overlap)."""
+    def test_an_earlier_fixture_row(self):
+        """예전부터 있던 시험 자료 guard_overlap 의 넘긴 8행(Paid 의 Cancel 을 handled by 로 넘김)도 같다(적합성 사례
+        c01-guard-overlap)."""
         c = Copy(self, ("guard_overlap.goethe",), FIXTURES)
         for name in ("commerce.goethe", "small.world"):
             place(c, os.path.join(conformance.PROTOTYPE, name))
@@ -437,10 +468,12 @@ class FourExamplesTest(unittest.TestCase):
         한 번이라도 있은 뒤라는 것을 어휘의 머리 주석과 README 에 적는다(지시)."""
         head = read(os.path.join(EXAMPLES, "plan", "plan.goethe")).splitlines()[2:4]
         self.assertTrue(all(ln.startswith("-- ") for ln in head), head)
-        self.assertIn("꼴을 채우려고 적은 수가 아니라 이 기능에서 참인 수", head[1])
-        self.assertIn("only after Pause 는 멈춤이 한 번이라도 있은 뒤라는 뜻", head[1])
+        joined = " ".join(ln[3:] for ln in head)
+        self.assertIn("A1 의 at most 2 는 지어낸 수가 아니라 참인 수다(멈춤은 두 번까지, 재개는 멈춘 구독에만 옴)", joined)
+        self.assertIn("only after Pause 는 멈춤이 한 번이라도 있은 뒤라는 뜻", joined)
         readme = read(os.path.join(EXAMPLES, "README.md"))
         self.assertIn("`at most 2 in total`은 꼴을 채우려고 적은 수가 아니라 이 기능에서 참인 수다", readme)
+        self.assertIn("2는 재개를 멈춘 구독에만 보낸다는 이 가정 아래 참인 수다", readme)
         self.assertIn("`only after Pause`는 재개마다 그 앞에 짝이 되는 멈춤이 있다는 뜻이 아니라 멈춤이 한 번이라도 있은 뒤라는 "
                       "뜻이다", readme)
         self.assertIn("A1  Resume: only after Pause, at most 2 in total",

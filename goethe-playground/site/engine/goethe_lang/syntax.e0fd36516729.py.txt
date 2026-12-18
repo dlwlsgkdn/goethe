@@ -2008,8 +2008,14 @@ def check_constraint_events(feat):
     있어야 한다. 아니면 읽을 때의 오류 assumption-event 다(평가 반복 11바퀴의 설계 변경 11-1의 답 (가), 결정 264, C-55). 콜론
     앞의 빈 항목(쉼표 앞이나 뒤)도 같은 코드다(꼴 empty, 문장마다 한 번). 예전에는 말없이 받아, 모르는 사건을 센 가정은 늘
     지켜지거나(콜론 앞) 그 사건에 걸린 행을 공허하게 했다(only after 뒤). 겹친 이름(Go, Go)은 예전처럼 받고 한 번만 본다.
-    opaque 가정은 사건을 적지 않으므로 보지 않는다. 글은 결정 251(state-undeclared)과 256(observes-empty)에 맞췄다."""
-    received, emitted = list(dict.fromkeys(feat.received)), list(dict.fromkeys(feat.emitted))
+    opaque 가정은 사건을 적지 않으므로 보지 않는다. 글은 결정 251(state-undeclared)과 256(observes-empty)에 맞췄다.
+    observes 절이 없으면 보지 않는다. 닫힘 검사가 그 절이 없다고 알리는 것이 먼저다(table.check_rows 의 모르는 수신 사건과
+    같은 까닭). none 과 nothing 은 닫힘 검사처럼 사건 이름으로 보지 않는다(emitted-none)."""
+    if "observes" not in feat.present:
+        return []
+    words = ("none", "nothing")
+    received = [e for e in dict.fromkeys(feat.received) if e not in words]
+    emitted = [e for e in dict.fromkeys(feat.emitted) if e not in words]
     fpath = rel(feat.path)
     stmts = [("assumption", a["constraint"], {"section": "assumes", "statement": a["id"], "line": a.get("line")})
              for a in feat.assumptions if a.get("constraint")]
