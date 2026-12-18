@@ -20,8 +20,8 @@ PR 마다는 돌지 않는다(최상위 CONVENTIONS.md 의 "검사").
      한 행에 결과 넷이 몰리는 판. press/build.py 의 margin_specimen 이 그 자리에서 짓는다)을 넣고, 도판 5-1 은 11행과 7행을
      지운 교정 상태에서도 잰다.
   6. 책의 5장을 같은 세 폭으로 열어 글꼴 요청이 모두 같은 출처이고 전송 합계가 1.5MB(1,500,000바이트) 이하인지,
-     본문 글꼴(Pretendard Variable)의 조각과 영수증과 포인트의 픽셀 글꼴(Galmuri11)이 실제로 받아져 쓰이고 받지 못한 글꼴이 없는지
-     본다(3단계 조건 6의 나머지. PG-05d, PG-20).
+     본문 글꼴(IBM Plex Sans KR 의 굵기 300, 400, 500. 결정 270)의 조각과 영수증과 포인트의 픽셀 글꼴(Galmuri11)이 실제로 받아져
+     쓰이고 받지 못한 글꼴이 없는지 본다(3단계 조건 6의 나머지. PG-05d, PG-20).
   7. 책의 쪽 모두를 320px 폭(과 200% 확대에 맞먹는 640px 폭)으로 열어 쪽 전체의 가로 스크롤이 없는지(표와 코드 블록
      안은 예외), 읽기 설정을 펼친 채로도 그런지 보고, 부록 가와 3장(도판 3-1. PG-06e)을 1024px 폭으로 열어 별지(기능 파일 전체의 조판)의 진술 단이 판면(612px) 이상이고 별지가 창을
      넘지 않는지 잰다(11장의 연습 5 의 전환 도판도 같은 별지다. PG-07c). 읽기 설정으로 고른 지면이 book.js 없이 쪽 머리의 짧은 스크립트만으로 드는지 본다. 쪽마다 글(제목, 문단, 목록, 표, 원문, 교정지, 캡션)의 글자색과 지면색의 대비가 모두 4.5:1 이상인지 밝은 지면, 어두운 지면(기기의 설정),
@@ -435,11 +435,12 @@ def run_book_slots(browser, base, kind):
 
 FONTS_READY_JS = """async () => { await document.fonts.ready; return true; }"""
 
-# 쪽이 쓴 글꼴: 받은 @font-face 의 이름과 상태. 받지 않은 조각(unloaded)은 그 쪽에 그 조각의 글자가 없다는 뜻이다
+# 쪽이 쓴 글꼴: 받은 @font-face 의 이름과 굵기와 상태. 받지 않은 조각(unloaded)은 그 쪽에 그 조각의 글자가 없거나 그 굵기를
+# 쓰지 않는다는 뜻이다
 FONT_FACES_JS = """async () => {
   await document.fonts.ready;
   const faces = [];
-  document.fonts.forEach((f) => faces.push({family: f.family.replace(/["']/g, ''), status: f.status}));
+  document.fonts.forEach((f) => faces.push({family: f.family.replace(/["']/g, ''), weight: f.weight, status: f.status}));
   return faces;
 }"""
 
@@ -465,8 +466,13 @@ def run_book_fonts(browser, base):
             total = sum(z["responseBodySize"] + z["responseHeadersSize"] for _, z in sizes)
             body = sum(z["responseBodySize"] for _, z in sizes)
             foreign = sorted({u for u, _ in sizes if not u.startswith(base)} | {u for u in failed if not u.startswith(base)})
-            sans = [f for f in faces if f["family"] == "Pretendard Variable"]
+            sans = [f for f in faces if f["family"] == "IBM Plex Sans KR"]   # 본문 글꼴의 굵기 셋의 조각(결정 270)
             loaded = sum(1 for f in sans if f["status"] == "loaded")
+            weights = {}   # {굵기: [받은 조각 수, 조각 수]}
+            for f in sans:
+                got = weights.setdefault(str(f["weight"]), [0, 0])
+                got[0] += f["status"] == "loaded"
+                got[1] += 1
             mono = [f["status"] for f in faces if f["family"] == "Goethe Mono"]
             pixel = [f["status"] for f in faces if f["family"] == "Galmuri11"]   # 판정 줄과 교정지의 머리 줄(결정 258)
             errors = [f for f in faces if f["status"] == "error"]
@@ -475,7 +481,9 @@ def run_book_fonts(browser, base):
             names = sorted(u[len(base):] for u, _ in sizes if u.startswith(base))
             out.append({"name": name, "ok": ok,
                         "detail": (f"요청 {len(sizes)}개, 전송 {total:,}바이트(본문 {body:,}) / 한도 {FONT_LIMIT:,} · "
-                                   f"Pretendard 조각 {loaded}/{len(sans)}개를 받음 · Goethe Mono {mono} · Galmuri11 {pixel} · "
+                                   f"IBM Plex Sans KR 조각 {loaded}/{len(sans)}개를 받음("
+                                   + ", ".join(f"굵기 {w} {a}/{b}" for w, (a, b) in sorted(weights.items())) + ") · "
+                                   f"Goethe Mono {mono} · Galmuri11 {pixel} · "
                                    f"다른 출처 {foreign or '없음'} · 받지 못함 {failed or '없음'}\n"
                                    + " ".join(n.replace("fonts/", "") for n in names))})
         except Exception as e:  # noqa: BLE001  한 폭의 실패가 나머지와 결과 파일을 막지 않게 한다

@@ -1,14 +1,20 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""본문 글꼴 Pretendard(가변)의 조각과 픽셀 글꼴 Galmuri11 을 받아 static/fonts/ 에 둔다 (설계 3.2절, 8.2절, 결정 258).
+"""본문 글꼴 IBM Plex Sans KR(굵기 300, 400, 500)의 조각과 픽셀 글꼴 Galmuri11 을 받아 static/fonts/ 에 둔다
+(설계 3.2절, 8.2절, 결정 258, 270).
 
 두 글꼴 모두 만든 이가 npm 에 판 번호와 함께 싣는 꾸러미에서 받는다. 꾸러미를 판으로 고정하고 크기와 SHA-256 과
-npm 의 integrity(SHA-512)를 아래 기록과 대조한다. 글꼴 파일은 한 바이트도 고치지 않고 받은 그대로 둔다.
+npm 의 integrity(SHA-512)를 아래 기록과 대조한다. 글꼴 파일은 한 바이트도 고치지 않고 받은 그대로 둔다. 꾸러미는
+npm 으로 설치하지 않고 메모리에서 열기만 하므로 꾸러미의 스크립트는 돌지 않는다(@ibm/plex-sans-kr 의 postinstall 은
+원격 측정을 보낸다).
 
-  본문  Pretendard 1.3.9 (꾸러미 pretendard). 만든 이가 한국어 글의 동시 출현으로 나눈 가변 글꼴의 조각 92개
-        (dist/web/variable/woff2-dynamic-subset/)와 그 조각의 unicode-range 를 적은 CSS 를 그대로 쓴다. 서브셋을 만들지
-        않는다. 저작권자가 나눠 싣는 조각을 고치지 않고 골라 싣는 것이므로 OFL 의 고친 판(Modified Version)이 아니고,
-        예약 글꼴 이름 "Pretendard" 를 그대로 쓸 수 있다. 고지는 꾸러미의 dist/LICENSE.txt 를 그대로 OFL-Pretendard.txt 로 둔다.
+  본문  IBM Plex Sans KR 1.1.0 (꾸러미 @ibm/plex-sans-kr). 결정 270(goethe Admin 디자인 시스템)으로 Pretendard(결정 258)
+        에서 바꿨다. 정적 글꼴 셋, 굵기 300(Light), 400(Regular), 500(Medium)을 만든 이(IBM)가 unicode-range 로 나눈 조각
+        (fonts/split/woff2/hinted/IBMPlexSansKR-<굵기 이름>-NN.woff2, 굵기마다 94개)과 굵기마다 그 조각의 unicode-range 를
+        적은 CSS(같은 폴더의 IBMPlexSansKR-<굵기 이름>.css)를 그대로 쓴다. CSS 의 src 에 있는 local() 은 버린다(기기에 깔린
+        다른 판의 같은 이름 글꼴을 쓰지 않는다). 서브셋을 만들지 않는다. 저작권자가 나눠 싣는 조각을 고치지 않고 골라 싣는
+        것이므로 OFL 의 고친 판(Modified Version)이 아니고, 예약 글꼴 이름 "Plex" 를 그대로 쓸 수 있다. 고지는 꾸러미의
+        LICENSE.txt 를 그대로(줄 끝의 CRLF 도) OFL-Plex.txt 로 둔다.
   픽셀  Galmuri 2.40.3 (꾸러미 galmuri)의 dist/Galmuri11.woff2 한 파일. 결과의 영수증(판정 줄, 수, 상태 낱말, 작은
         머리표)과 포인트가 되는 자리(장 번호, 가제본 도장, 주 동작의 단추)에 쓴다(결정 258, 269). 한글 11,172자를 모두
         담으므로 고르지 않고 통째로 둔다. 고지는 꾸러미의
@@ -16,10 +22,10 @@ npm 의 integrity(SHA-512)를 아래 기록과 대조한다. 글꼴 파일은 �
         galmuri.css 머리가 "Galmuri" 를 예약 이름으로 적으므로 기록에는 예약 이름으로 적는다(고치지 않고 싣으므로
         어느 쪽이든 그대로 쓸 수 있다).
 
-Pretendard 의 조각은 모두(2.9MB) 두지 않고, 책과 작업실에 찍히는 글자를 담은 조각만 둔다. 고르는 글자는 원고
-goethe-lang/docs/guide-human.md 전부(뒤 단계가 찍을 장까지)와, 빌드가 지금의 원본에서 찍는 장과 살아 있는 도판의
-견본과 static/book.js 의 글 가운데 본문 글꼴로 찍히는 것이다. 같은 판면으로 찍는 코어 문법 치트북(PG-13), AI용
-작성법(PG-14), 도메인별 어휘 정리(PG-15), 언어 안내서(PG-16b)의 글과, 작업실의 글(static/workshop.html, static/workshop.js
+IBM Plex Sans KR 의 조각은 모두(굵기 셋 2.8MB) 두지 않고, 책과 작업실에 찍히는 글자를 담은 조각만 굵기마다 둔다(고르는
+규칙은 굵기마다 같다). 고르는 글자는 원고 goethe-lang/docs/guide-human.md 전부(뒤 단계가 찍을 장까지)와, 빌드가 지금의
+원본에서 찍는 장과 살아 있는 도판의 견본과 static/book.js 의 글 가운데 본문 글꼴로 찍히는 것이다. 같은 판면으로 찍는
+코어 문법 치트북(PG-13), AI용 작성법(PG-14), 도메인별 어휘 정리(PG-15), 언어 안내서(PG-16b)의 글과, 작업실의 글(static/workshop.html, static/workshop.js
 의 문자열, 틀의 카드 frames/*/card.json 과 frames/common.json 의 글)도 든다. 커밋된 site/ 가 아니라 빌드의 함수
 (build_chapters, glyph_inputs, workshop_glyph_inputs)로 그 자리에서 찍어 읽으므로, 빌드가 글꼴에 없는 글자에서 멈춘
 뒤에도 이 도구를 돌리면 그 글자의 조각이 더해진다. 갈래(본문, 고정폭, 픽셀)를 나누는 규칙과 대조는 press/build.py 의
@@ -28,19 +34,19 @@ goethe-lang/docs/guide-human.md 전부(뒤 단계가 찍을 장까지)와, 빌�
 판을 올리거나 글이 늘어 조각이 모자랄 때만 도는 도구다. 빌드는 이 도구에 기대지 않고, 이 도구가 남긴 산출물만
 읽는다. 글꼴의 cmap 을 읽는 데 fontTools 와 brotli 가 필요하다(tools/requirements-fonts.txt, subset_fonts.py 와 같다).
 
-  python fetch_fonts.py                      npm 에서 두 꾸러미(약 72MB 와 13MB)를 받아 온다
-  python fetch_fonts.py --pretendard PATH    받아 둔 pretendard 꾸러미(.tgz). 그 경로에 파일이 없으면 받아서 그 자리에 둔다
+  python fetch_fonts.py                      npm 에서 두 꾸러미(약 17MB 와 13MB)를 받아 온다
+  python fetch_fonts.py --plex PATH          받아 둔 @ibm/plex-sans-kr 꾸러미(.tgz). 그 경로에 파일이 없으면 받아서 그 자리에 둔다
   python fetch_fonts.py --galmuri PATH       받아 둔 galmuri 꾸러미(.tgz). 없으면 받아서 그 자리에 둔다
   python fetch_fonts.py --check ...          쓰지 않고, 커밋된 산출물과 바이트까지 같은지 본다
 
 쓰는 것:
-  static/fonts/PretendardVariable.subset.<조각>.woff2   고른 조각(꾸러미의 것 그대로)
+  static/fonts/IBMPlexSansKR-<굵기 이름>-<조각>.woff2   굵기마다 고른 조각(꾸러미의 것 그대로)
   static/fonts/Galmuri11.woff2                          픽셀 글꼴(꾸러미의 것 그대로)
-  static/fonts/OFL-Pretendard.txt, OFL-Galmuri.txt      고지(꾸러미의 dist/LICENSE.txt 그대로)
-  static/fonts/pretendard.json, galmuri.json            출처와 해시, 조각마다의 unicode-range 와 cmap, 고른 근거
-  static/book.css 와 static/workshop.css 의 글꼴 구간   조각마다와 픽셀 글꼴의 @font-face (press/build.py 의 font_css 가
-                                                         짓는 글. 두 파일에 같은 글이 들어간다)
-고르지 않게 된 옛 조각과 옛 본문 글꼴(본명조, 결정 258 로 걷어 냄)의 파일은 static/fonts/ 에서 지운다.
+  static/fonts/OFL-Plex.txt, OFL-Galmuri.txt            고지(꾸러미의 LICENSE.txt 와 dist/LICENSE.txt 그대로)
+  static/fonts/plex-sans-kr.json, galmuri.json          출처와 해시, 굵기와 조각마다의 unicode-range 와 cmap, 고른 근거
+  static/book.css 와 static/workshop.css 의 글꼴 구간   굵기와 조각마다와 픽셀 글꼴의 @font-face (press/build.py 의
+                                                         font_css 가 짓는 글. 두 파일에 같은 글이 들어간다)
+고르지 않게 된 옛 조각과 옛 본문 글꼴(본명조와 Pretendard. 결정 258, 270 으로 걷어 냄)의 파일은 static/fonts/ 에서 지운다.
 site/fonts/ 는 press/build.py 가 복사한다.
 """
 import argparse
@@ -71,21 +77,32 @@ import build  # noqa: E402  갈래의 규칙, 대조, 기록의 꼴, CSS 의 구
 # ───────────────────────── 원본 ─────────────────────────
 
 SANS = {
-    "package": "pretendard",
-    "version": "1.3.9",
-    "tarball": "https://registry.npmjs.org/pretendard/-/pretendard-1.3.9.tgz",
-    "bytes": 72081687,
-    "sha256": "0ffc240cee83be02520fb4ac1b2a0a51052b9d13506ade0ba90c591dbbb3bd53",
-    "integrity": "sha512-PaQAADyLY5v4kYFwkpSJHbSSYIkiriY/1xXw75TKoZ9UQQqeU+tvP05yTdZAWibiIYoo8ZKtRv8PM7w0IaywSw==",
+    "package": "@ibm/plex-sans-kr",
+    "version": "1.1.0",
+    "tarball": "https://registry.npmjs.org/@ibm/plex-sans-kr/-/plex-sans-kr-1.1.0.tgz",
+    "bytes": 17153875,
+    "sha256": "d351afb104446fe1b877144a36f10b3c05ea675de187b573c35a73023c5f9ae5",
+    "integrity": "sha512-oGwlBC7BYvcvOvs7d8SoumXJwNO3rjbplteyeYI7zgQmEWI+4qLdRhI/zBUO4Ioo55YymSMiMtRPqAAPZBrJqA==",
 }
-SANS_CSS = "dist/web/variable/pretendardvariable-dynamic-subset.css"   # 만든 이의 조각 CSS. 차례와 unicode-range 를 여기서 읽는다
-SANS_DIR = "dist/web/variable/woff2-dynamic-subset/"
-SANS_LICENSE = "dist/LICENSE.txt"
-SANS_FAMILY = "Pretendard Variable"
-SANS_RFN = ["Pretendard"]
-SANS_OFL_FILE = "OFL-Pretendard.txt"
-SANS_RECORD = "pretendard.json"
-SANS_SLICE = re.compile(r"^PretendardVariable\.subset\.(\d+)\.woff2$")
+SANS_WEIGHTS = {300: "Light", 400: "Regular", 500: "Medium"}   # 싣는 굵기와 만든 이의 굵기 이름(파일 이름과 name ID 17)
+SANS_DIR = "fonts/split/woff2/hinted/"   # 만든 이의 조각. 이름은 hinted 이나 힌팅 표(fpgm, prep, cvt)는 없다
+SANS_LICENSE = "LICENSE.txt"   # 줄 끝이 CRLF 다. 받은 그대로 둔다
+SANS_FAMILY = "IBM Plex Sans KR"
+SANS_HOLDER = "IBM Corp."   # 고지의 저작권자. 판권이 찍는다. 고지의 머리와 글꼴의 name ID 0 에 있는지 본다
+SANS_RFN = ["Plex"]
+SANS_OFL_FILE = "OFL-Plex.txt"
+SANS_RECORD = "plex-sans-kr.json"
+SANS_SLICE = re.compile(r"^IBMPlexSansKR-([A-Za-z]+)-(\d+)\.woff2$")
+
+
+def sans_css(weight):
+    """그 굵기의 만든 이의 조각 CSS(꾸러미 안의 경로). 차례와 unicode-range 를 여기서 읽는다."""
+    return "%sIBMPlexSansKR-%s.css" % (SANS_DIR, SANS_WEIGHTS[weight])
+
+
+def sans_prefix(weight):
+    """그 굵기의 조각 파일 이름의 머리(꾸러미 안의 경로)."""
+    return "%sIBMPlexSansKR-%s-" % (SANS_DIR, SANS_WEIGHTS[weight])
 
 PIXEL = {
     "package": "galmuri",
@@ -104,11 +121,12 @@ PIXEL_FILE = "Galmuri11.woff2"
 PIXEL_OFL_FILE = "OFL-Galmuri.txt"
 PIXEL_RECORD = "galmuri.json"
 
-RECIPE = 1  # 고르는 규칙이나 기록의 꼴을 바꾸면 올린다
+RECIPE = 2  # 고르는 규칙이나 기록의 꼴을 바꾸면 올린다(2: 본문 글꼴의 기록이 굵기마다의 조각 faces 를 적는다. 결정 270)
 DISPLAY = "swap"  # 본문과 결과의 글은 기다리지 않고 기기의 글꼴로 먼저 그린다(설계 3.6절, 조사 6절)
 PINNED = {"fonttools": "4.60.2", "brotli": "1.2.1"}
-# 결정 258 로 걷어 낸 옛 본문 글꼴(본명조)의 산출물. 남아 있으면 지운다
-RETIRED = ["noto-serif-kr-*-wght-normal.woff2", "OFL-NotoSerifKR.txt", "noto-serif-kr.json"]
+# 걷어 낸 옛 본문 글꼴의 산출물. 남아 있으면 지운다. 본명조는 결정 258, Pretendard 는 결정 270 으로 걷어 냈다
+RETIRED = ["noto-serif-kr-*-wght-normal.woff2", "OFL-NotoSerifKR.txt", "noto-serif-kr.json",
+           "PretendardVariable.subset.*.woff2", "OFL-Pretendard.txt", "pretendard.json"]
 
 
 def fail(msg, code=1):
@@ -188,27 +206,33 @@ def open_package(data, src, keep):
     return out
 
 
-FACE = re.compile(r"/\* \[(\d+)\] \*/\s*@font-face\s*\{(.*?)\}", re.S)
+FACE = re.compile(r"/\* Subset: (\d+) \*/\s*@font-face\s*\{(.*?)\}", re.S)
 
 
-def sans_slices(files):
-    """만든 이의 조각 CSS 를 읽어 [(조각 키, 파일 이름, unicode-range)] 를 CSS 의 차례로 돌려준다.
-    CSS 의 조각과 꾸러미의 조각 파일이 하나씩 맞아야 한다."""
-    css = files[SANS_CSS].decode("utf-8")
+def sans_slices(files, weight):
+    """그 굵기의 만든 이의 조각 CSS 를 읽어 [(조각 키, 파일 이름, unicode-range)] 를 CSS 의 차례로 돌려준다.
+    블록마다 글꼴 이름과 굵기와 꼴이 맞아야 하고, src 의 url() 은 하나여야 한다(local() 은 버린다). CSS 의 조각과
+    꾸러미의 그 굵기의 조각 파일이 하나씩 맞아야 한다. IBM 의 CSS 는 unicode-range 끝에 ; 를 적지 않는다."""
+    path, style = sans_css(weight), SANS_WEIGHTS[weight]
+    css = files[path].decode("utf-8")
     out = []
     for key, body in FACE.findall(css):
-        src = re.search(r"url\(\./woff2-dynamic-subset/([^)]+)\)", body)
-        rng = re.search(r"unicode-range:\s*([^;]+);", body)
-        fam = re.search(r"font-family:\s*'([^']+)'", body)
-        if not (src and rng and fam) or fam.group(1) != SANS_FAMILY:
-            fail("%s 의 조각 [%s] 을 읽지 못했습니다." % (SANS_CSS, key))
-        hit = SANS_SLICE.match(src.group(1))
-        if not hit or hit.group(1) != key:
-            fail("%s 의 조각 [%s] 의 파일 이름이 다릅니다: %s" % (SANS_CSS, key, src.group(1)))
-        out.append((key, src.group(1), " ".join(rng.group(1).split())))
-    on_disk = sorted(p[len(SANS_DIR):] for p in files if p.startswith(SANS_DIR))
+        fam = re.search(r"font-family:\s*'([^']+)'\s*;", body)
+        wght = re.search(r"font-weight:\s*(\d+)\s*;", body)
+        italic = re.search(r"font-style:\s*(\w+)\s*;", body)
+        src = re.findall(r'url\("([^"]+)"\)\s*format\("woff2"\)', body)
+        rng = re.search(r"unicode-range:\s*([^;}]+)", body)
+        if (not (fam and wght and italic and rng) or len(src) != 1 or fam.group(1) != SANS_FAMILY
+                or int(wght.group(1)) != weight or italic.group(1) != "normal"):
+            fail("%s 의 조각 Subset: %s 을 읽지 못했습니다(%s 굵기 %d 의 normal, url 하나여야 합니다)."
+                 % (path, key, SANS_FAMILY, weight))
+        hit = SANS_SLICE.match(src[0])
+        if not hit or hit.group(1) != style or hit.group(2) != key:
+            fail("%s 의 조각 Subset: %s 의 파일 이름이 다릅니다: %s" % (path, key, src[0]))
+        out.append((key, src[0], " ".join(rng.group(1).split())))
+    on_disk = sorted(p[len(SANS_DIR):] for p in files if p.startswith(sans_prefix(weight)))
     if sorted(f for _k, f, _r in out) != on_disk or css.count("@font-face") != len(out):
-        fail("%s 의 조각과 %s 의 조각 파일이 다릅니다." % (SANS_CSS, SANS_DIR))
+        fail("%s 의 조각과 %s 의 %s 조각 파일이 다릅니다." % (path, SANS_DIR, style))
     return out
 
 
@@ -294,39 +318,57 @@ def provisional(records, ofl):
 
 
 def read_font(data, TTFont):
-    """(cmap 코드 포인트 집합, name ID 1, fvar 의 wght (최소, 최대) 또는 None, name ID 0, name ID 5)"""
+    """글꼴 하나의 cmap 과 이름과 굵기. {"cmap": 코드 포인트 집합, "id1": name ID 1, "family": name ID 16(없으면 1),
+    "style": name ID 17(없으면 2), "weight": OS/2 의 usWeightClass, "wght": fvar 의 wght (최소, 최대) 또는 None,
+    "copyright": name ID 0, "version": name ID 5}.
+
+    본문 글꼴은 ID 1 이 아니라 ID 16 으로 본다. IBM Plex Sans KR 의 ID 1 은 굵기마다 다르고("… Light"), Medium 의 것은
+    줄여 적었다("IBM Plex Sans KR Medm")."""
     f = TTFont(io.BytesIO(data))
     name = f["name"]
     axes = {a.axisTag: (a.minValue, a.maxValue) for a in f["fvar"].axes} if "fvar" in f else {}
-    return (set(f["cmap"].getBestCmap()), name.getDebugName(1) or "", axes.get("wght"),
-            name.getDebugName(0) or "", name.getDebugName(5) or "")
+    return {"cmap": set(f["cmap"].getBestCmap()), "id1": name.getDebugName(1) or "",
+            "family": name.getDebugName(16) or name.getDebugName(1) or "",
+            "style": name.getDebugName(17) or name.getDebugName(2) or "",
+            "weight": f["OS/2"].usWeightClass if "OS/2" in f else None, "wght": axes.get("wght"),
+            "copyright": name.getDebugName(0) or "", "version": name.getDebugName(5) or ""}
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="본문 글꼴 Pretendard 의 조각과 픽셀 글꼴 Galmuri11 을 받아 static/fonts/ 에 둡니다.")
-    ap.add_argument("--pretendard", type=Path, help="%s@%s 의 꾸러미(.tgz). 없으면 이 경로에 받아 둡니다" % (SANS["package"], SANS["version"]))
+    ap = argparse.ArgumentParser(description="본문 글꼴 IBM Plex Sans KR(굵기 300, 400, 500)의 조각과 픽셀 글꼴 Galmuri11 을 받아 "
+                                             "static/fonts/ 에 둡니다.")
+    ap.add_argument("--plex", type=Path, help="%s@%s 의 꾸러미(.tgz). 없으면 이 경로에 받아 둡니다" % (SANS["package"], SANS["version"]))
     ap.add_argument("--galmuri", type=Path, help="%s@%s 의 꾸러미(.tgz). 없으면 이 경로에 받아 둡니다" % (PIXEL["package"], PIXEL["version"]))
     ap.add_argument("--check", action="store_true", help="쓰지 않고, 커밋된 산출물과 바이트까지 같은지 봅니다")
     args = ap.parse_args(argv)
 
     versions, TTFont = load_font_tools()
 
-    # 본문: Pretendard 의 조각
-    tgz, sans_origin = obtain(args.pretendard, SANS, "--pretendard")
-    sfiles = open_package(tgz, SANS, lambda n: n in (SANS_CSS, SANS_LICENSE) or n.startswith(SANS_DIR))
+    # 본문: IBM Plex Sans KR 의 굵기 셋의 조각. 꾸러미는 설치하지 않고 메모리에서만 연다(postinstall 의 원격 측정을 돌리지 않는다)
+    tgz, sans_origin = obtain(args.plex, SANS, "--plex")
+    keep = {sans_css(w) for w in SANS_WEIGHTS} | {SANS_LICENSE}
+    prefixes = tuple(sans_prefix(w) for w in SANS_WEIGHTS)
+    sfiles = open_package(tgz, SANS, lambda n: n in keep or n.startswith(prefixes))
     del tgz
-    order = sans_slices(sfiles)
+    order = {w: sans_slices(sfiles, w) for w in SANS_WEIGHTS}   # {굵기: [(조각 키, 파일 이름, unicode-range)]}
+    # 지금의 판은 세 굵기의 조각 차례와 unicode-range 가 같다. 달라도 고르기와 기록과 CSS 는 굵기마다 따로라 그대로 맞는다
+    same_ranges = len({tuple((k, r) for k, _f, r in o) for o in order.values()}) == 1
     sans_ofl = sfiles[SANS_LICENSE]
-    sans_head = check_ofl(sans_ofl, SANS_RFN, "pretendard 의 " + SANS_LICENSE)
-    fonts = {k: read_font(sfiles[SANS_DIR + f], TTFont) for k, f, _r in order}
-    problems = ["조각 %s: 이름 %r, wght %r" % (k, fam, wght) for k, (_c, fam, wght, _cp, _v) in sorted(fonts.items())
-                if fam != SANS_FAMILY or wght != (45.0, 930.0)]
+    sans_head = check_ofl(sans_ofl, SANS_RFN, "@ibm/plex-sans-kr 의 " + SANS_LICENSE)
+    fonts = {(w, k): read_font(sfiles[SANS_DIR + f], TTFont) for w, o in order.items() for k, f, _r in o}
+    problems = ["굵기 %d 조각 %s: ID 16 %r, ID 17 %r, usWeightClass %r, wght %r" % (w, k, v["family"], v["style"], v["weight"], v["wght"])
+                for (w, k), v in sorted(fonts.items())
+                if v["family"] != SANS_FAMILY or v["style"] != SANS_WEIGHTS[w] or v["weight"] != w or v["wght"] is not None]
     if problems:
-        fail("조각이 %s(wght 45–930)이 아닙니다.\n  " % SANS_FAMILY + "\n  ".join(problems))
-    sans_copyright = {v[3] for v in fonts.values()}
-    sans_version = {v[4] for v in fonts.values()}
+        fail("조각이 %s 의 정적 굵기(name ID 16 이 글꼴 이름, ID 17 이 굵기 이름, usWeightClass 가 CSS 의 굵기이고 가변이 아닌 것)가 "
+             "아닙니다.\n  " % SANS_FAMILY + "\n  ".join(problems))
+    sans_copyright = {v["copyright"] for v in fonts.values()}
+    sans_version = {v["version"] for v in fonts.values()}
     if len(sans_copyright) != 1 or len(sans_version) != 1:
         fail("조각마다 저작권 줄이나 판이 다릅니다: %r %r" % (sorted(sans_copyright), sorted(sans_version)))
+    if SANS_HOLDER not in sans_head or SANS_HOLDER not in next(iter(sans_copyright)):
+        fail("고지의 머리(%r)나 글꼴의 저작권 줄(%r)에 저작권자 %s 가 없습니다. 내용을 읽어 본 뒤 SANS_HOLDER 를 고치십시오."
+             % (sans_head, next(iter(sans_copyright)), SANS_HOLDER))
 
     # 픽셀: Galmuri11 한 파일
     tgz, pixel_origin = obtain(args.galmuri, PIXEL, "--galmuri")
@@ -336,44 +378,52 @@ def main(argv=None):
     pixel_head = check_ofl(pixel_ofl, [], "galmuri 의 " + PIXEL_LICENSE)
     check_ofl(pixel_ofl, PIXEL_RFN, "galmuri 의 " + PIXEL_CSS, declared=pfiles[PIXEL_CSS].decode("utf-8").split("*/")[0])
     pixel_font = pfiles[PIXEL_FONT]
-    pcmap, pfam, pwght, pcopyright, pversion = read_font(pixel_font, TTFont)
-    if pfam != PIXEL_FAMILY + " Regular" or pwght is not None:
-        fail("%s 가 %s Regular(가변이 아닌 것)가 아닙니다: %r %r" % (PIXEL_FONT, PIXEL_FAMILY, pfam, pwght))
+    pf = read_font(pixel_font, TTFont)
+    pcmap, pcopyright, pversion = pf["cmap"], pf["copyright"], pf["version"]
+    if pf["id1"] != PIXEL_FAMILY + " Regular" or pf["wght"] is not None:
+        fail("%s 가 %s Regular(가변이 아닌 것)가 아닙니다: %r %r" % (PIXEL_FONT, PIXEL_FAMILY, pf["id1"], pf["wght"]))
 
     # 판권은 두 기록과 고지를 읽어 찍는다. 아직 받지 않은 글꼴의 기록은 임시 자리의 가짜 기록(조각 전부)으로 찍어 고른다.
-    # 판권에서 갈리는 것은 조각의 수(ASCII 숫자)뿐이라 고른 결과는 기록이 있든 없든 같다
-    with provisional({SANS_RECORD: {"family": SANS_FAMILY, "source": SANS, "ofl": {"file": SANS_OFL_FILE},
-                                    "slices": [{"file": f} for _k, f, _r in order]},
+    # 판권에서 갈리는 것은 조각의 수와 바이트(ASCII 숫자와 쉼표)뿐이라 고른 결과는 기록이 있든 없든 같다
+    every = [{"weight": w, "style": SANS_WEIGHTS[w], "bytes": sum(len(sfiles[SANS_DIR + f]) for _k, f, _r in o),
+              "slices": [{"file": f} for _k, f, _r in o]} for w, o in order.items()]
+    with provisional({SANS_RECORD: {"family": SANS_FAMILY, "source": SANS, "bytes": sum(f["bytes"] for f in every), "faces": every,
+                                    "ofl": {"file": SANS_OFL_FILE, "holder": SANS_HOLDER, "reserved_font_names": SANS_RFN}},
                       PIXEL_RECORD: {"family": PIXEL_FAMILY, "source": PIXEL, "ofl": {"file": PIXEL_OFL_FILE},
                                      "file": PIXEL_FILE}},
                      {SANS_OFL_FILE: sans_ofl, PIXEL_OFL_FILE: pixel_ofl}):
         where, printed, pixel_where, pages, workshop = needed_chars()
-    rng = {k: build.parse_ranges(r) for k, _f, r in order}
-    chosen = [(k, f, r) for k, f, r in order if rng[k] & set(where)]
-    # 빌드처럼 고른 조각 가운데 뒤의 것부터, 그 글자를 unicode-range 에 담고 cmap 에 가진 첫 조각에서 찍힌다
-    record_slices = [{"key": k, "file": f, "bytes": len(sfiles[SANS_DIR + f]), "sha256": sha256(sfiles[SANS_DIR + f]),
-                      "unicodeRange": r, "cmap": build.format_ranges(fonts[k][0])} for k, f, r in chosen]
-    total = sum(s["bytes"] for s in record_slices)
+    # 굵기마다 같은 규칙으로 고른다. 빌드처럼 굵기마다 고른 조각 가운데 뒤의 것부터, 그 글자를 unicode-range 에 담고
+    # cmap 에 가진 첫 조각에서 찍힌다
+    faces = []
+    for w, o in order.items():
+        chosen = [(k, f, r) for k, f, r in o if build.parse_ranges(r) & set(where)]
+        slices = [{"key": k, "file": f, "bytes": len(sfiles[SANS_DIR + f]), "sha256": sha256(sfiles[SANS_DIR + f]),
+                   "unicodeRange": r, "cmap": build.format_ranges(fonts[(w, k)]["cmap"])} for k, f, r in chosen]
+        faces.append({"weight": w, "style": SANS_WEIGHTS[w], "bytes": sum(s["bytes"] for s in slices), "slices": slices})
+    total = sum(f["bytes"] for f in faces)
     basis = {"manuscript": build.rel(str(MANUSCRIPT)), "pages": ["goethe-playground/site/" + p for p in pages],
              "samples": "살아 있는 도판의 견본(goethe-playground/site/engine/selftest.json 의 plates)",
              "scripts": ["goethe-playground/static/book.js"],
              "workshop": ["goethe-playground/" + w for w in workshop]}
     sans = {
-        "_about": "본문 글꼴 Pretendard 의 조각. tools/fetch_fonts.py 가 쓴다. 손으로 고치지 않는다. press/build.py 가 이 기록으로 "
-                  "조각의 해시와 book.css, workshop.css 의 글꼴 구간을 대조하고, 찍히는 본문 글자가 조각의 cmap 에 있는지 본다.",
+        "_about": "본문 글꼴 IBM Plex Sans KR 의 굵기 300, 400, 500 의 조각(결정 270). tools/fetch_fonts.py 가 쓴다. 손으로 고치지 "
+                  "않는다. press/build.py 가 이 기록으로 조각의 해시와 book.css, workshop.css 의 글꼴 구간을 대조하고, 찍히는 본문 "
+                  "글자가 굵기마다 조각의 cmap 에 있는지 본다(세 굵기 모두에 있어야 한다).",
         "family": SANS_FAMILY,
         "recipe": RECIPE,
         "display": DISPLAY,
-        "axes": {"wght": [45, 930]},
-        "source": dict(SANS, css=SANS_CSS,
-                       font={"version": sans_version.pop(), "slices": len(order),
-                             "bytes": sum(len(sfiles[SANS_DIR + f]) for _k, f, _r in order)},
+        "source": dict(SANS, dir=SANS_DIR, css={str(w): sans_css(w) for w in SANS_WEIGHTS},
+                       font={"version": sans_version.pop(),
+                             "weights": {str(w): {"slices": len(o), "bytes": sum(len(sfiles[SANS_DIR + f]) for _k, f, _r in o)}
+                                         for w, o in order.items()}},
                        copyright=sans_copyright.pop()),
         "ofl": {"file": SANS_OFL_FILE, "from": SANS_LICENSE, "sha256": sha256(sans_ofl), "notice": sans_head,
-                "reserved_font_names": SANS_RFN},
+                "holder": SANS_HOLDER, "reserved_font_names": SANS_RFN,
+                "note": "LICENSE.txt 의 줄 끝은 CRLF 다. 파일은 받은 그대로 두고, 판권은 줄 끝을 LF 로 읽어 찍는다."},
         "basis": dict(basis, chars=len(where), printed=len(printed)),
         "bytes": total,
-        "slices": record_slices,
+        "faces": faces,
     }
     pixel = {
         "_about": "픽셀 글꼴 Galmuri11. 결과의 영수증과 포인트가 되는 자리에 쓴다(결정 258, 269). tools/fetch_fonts.py 가 쓴다. "
@@ -394,11 +444,12 @@ def main(argv=None):
         "basis": {"printed": len(pixel_where)},
         "cmap": build.format_ranges(pcmap),
     }
-    coverage = build.sans_coverage(sans)
+    coverage = build.sans_coverage(sans)   # 세 굵기 모두가 찍을 수 있는 글자
     known = {ord(ch) for kind, ch in build.KNOWN_FALLBACK if kind == "본문"}
     missing_printed = sorted(c for c in printed if c not in coverage and c not in known)
     if missing_printed:
-        fail("찍히는 본문 글자 가운데 Pretendard 에 없는 것이 있습니다. 그 글자는 기기의 다른 글꼴로 떨어지고 빌드가 멈춥니다.\n"
+        fail("찍히는 본문 글자 가운데 IBM Plex Sans KR 의 굵기 셋 모두에 있지는 않은 것이 있습니다. 그 글자는 기기의 다른 글꼴로 "
+             "떨어지고 빌드가 멈춥니다.\n"
              + "\n".join("  %s U+%04X  %s" % (chr(c), c, ", ".join(sorted(set(where[c]))[:3])) for c in missing_printed))
     pknown = {ord(ch) for kind, ch in build.KNOWN_FALLBACK if kind == "픽셀"}
     missing_pixel = sorted(c for c in pixel_where if c not in pcmap and c not in pknown)
@@ -408,7 +459,7 @@ def main(argv=None):
     rest = sorted(c for c in where if c not in coverage and c not in known)
 
     block = build.font_css(sans, pixel)
-    plan = {STATIC_FONTS / s["file"]: sfiles[SANS_DIR + s["file"]] for s in record_slices}
+    plan = {STATIC_FONTS / s["file"]: sfiles[SANS_DIR + s["file"]] for f in faces for s in f["slices"]}
     plan[STATIC_FONTS / PIXEL_FILE] = pixel_font
     plan[STATIC_FONTS / SANS_OFL_FILE] = sans_ofl
     plan[STATIC_FONTS / PIXEL_OFL_FILE] = pixel_ofl
@@ -421,15 +472,17 @@ def main(argv=None):
         except build.BuildError as e:
             fail(str(e))
         plan[css_path] = css.replace(old_block, block).encode("utf-8")
-    stale = sorted(p for p in STATIC_FONTS.glob("PretendardVariable.subset.*.woff2") if p not in plan)
+    stale = sorted(p for p in STATIC_FONTS.glob("IBMPlexSansKR-*.woff2") if p not in plan)
     stale += sorted(p for pat in RETIRED for p in STATIC_FONTS.glob(pat))
 
     out = sys.stdout.write
     out("원본: %s\n" % sans_origin)
     out("  꾸러미 %s바이트 sha256 %s\n         %s\n" % (format(SANS["bytes"], ","), SANS["sha256"], SANS["integrity"]))
-    out("  글꼴 %s %s, 조각 %d개 %s바이트. 저작권: %s\n"
-        % (SANS_FAMILY, sans["source"]["font"]["version"], len(order), format(sans["source"]["font"]["bytes"], ","),
-           sans["source"]["copyright"]))
+    out("  글꼴 %s %s. 저작권: %s\n" % (SANS_FAMILY, sans["source"]["font"]["version"], sans["source"]["copyright"]))
+    for w, o in order.items():
+        out("    굵기 %d(%s): 조각 %d개 %s바이트, %s\n"
+            % (w, SANS_WEIGHTS[w], len(o), format(sans["source"]["font"]["weights"][str(w)]["bytes"], ","), sans_css(w)))
+    out("    세 굵기의 조각 차례와 unicode-range 가 %s\n" % ("같습니다" if same_ranges else "다릅니다(굵기마다 따로 고릅니다)"))
     out("  고지: %s, sha256 %s. 예약 글꼴 이름 %s. 첫 줄: %s\n"
         % (SANS_LICENSE, sans["ofl"]["sha256"], ", ".join(SANS_RFN), sans_head.splitlines()[0]))
     out("원본: %s\n" % pixel_origin)
@@ -441,13 +494,16 @@ def main(argv=None):
     out("도구: fontTools %s, brotli %s\n" % (versions["fonttools"], versions["brotli"]))
     out("고르는 글자 %s자(원고 %s 전부, 찍힌 쪽 %d개의 본문 글자 %s자, 작업실의 글 %s)\n"
         % (format(len(where), ","), build.rel(str(MANUSCRIPT)), len(pages), format(len(printed), ","), ", ".join(workshop)))
-    out("고른 조각 %d개, %s바이트: %s\n" % (len(chosen), format(total, ","), " ".join(k for k, _f, _r in chosen)))
+    out("고른 조각 %d개, %s바이트\n" % (sum(len(f["slices"]) for f in faces), format(total, ",")))
+    for f in faces:
+        out("  굵기 %d: %d개 %s바이트: %s\n"
+            % (f["weight"], len(f["slices"]), format(f["bytes"], ","), " ".join(s["key"] for s in f["slices"])))
     out("픽셀 자리에 찍히는 글자 %s자가 모두 %s 에 있습니다\n" % (format(len(pixel_where), ","), PIXEL_FAMILY))
     if known & set(where):
-        out("  Pretendard 에 없고 기기의 글꼴로 찍히는 것을 알고 둔 글자(press/build.py 의 KNOWN_FALLBACK): %s\n"
+        out("  IBM Plex Sans KR 에 없고 기기의 글꼴로 찍히는 것을 알고 둔 글자(press/build.py 의 KNOWN_FALLBACK): %s\n"
             % "".join(chr(c) for c in sorted(known & set(where))))
     if rest:
-        out("  찍힌 본문 글자가 아닌 것 가운데 Pretendard 에 없는 글자 %d자(원고에만 나오거나, 고정폭이나 작업실의 단축키로 "
+        out("  찍힌 본문 글자가 아닌 것 가운데 IBM Plex Sans KR 에 없는 글자 %d자(원고에만 나오거나, 고정폭이나 작업실의 단축키로 "
             "찍힘): %s\n" % (len(rest), "".join(chr(c) for c in rest)))
 
     if args.check:

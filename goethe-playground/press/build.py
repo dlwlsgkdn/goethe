@@ -45,9 +45,9 @@
                                                  쪽의 차례다. 표의 장 이름이 그 쪽으로 가는 고리가 된다 (PG-16b)
   site/static/*.js, *.css                        static/ 의 스크립트와 양식 (그대로 복사. 책의 양식 book.css 포함)
   site/fonts/                                    static/fonts/ 의 글꼴과 고지 (그대로 복사). 고정폭 Goethe Mono 둘과 OFL.txt,
-                                                 본문 Pretendard 의 조각과 OFL-Pretendard.txt, 영수증과 포인트의 픽셀 글꼴 Galmuri11 과
-                                                 OFL-Galmuri.txt. 싣는 파일과 해시는 세 글꼴 기록(goethe-mono.json, pretendard.json,
-                                                 galmuri.json)이 정한다 (PG-05d, PG-20)
+                                                 본문 IBM Plex Sans KR 의 굵기 셋(300, 400, 500)의 조각과 OFL-Plex.txt, 영수증과
+                                                 포인트의 픽셀 글꼴 Galmuri11 과 OFL-Galmuri.txt. 싣는 파일과 해시는 세 글꼴
+                                                 기록(goethe-mono.json, plex-sans-kr.json, galmuri.json)이 정한다 (PG-05d, PG-20)
 
 쓰기:  python3 goethe-playground/press/build.py
 대조:  python3 goethe-playground/press/build.py --check
@@ -72,8 +72,8 @@
     있으면 그 파일을 CLI 로 돌린 출력과 교정지가 같다(11행을 지운 판은 place_order_missing_row.goethe).
   - 글꼴(PG-05d, PG-20): 싣는 글꼴 파일이 기록의 해시와 크기와 같다. book.css 와 workshop.css 의 글꼴 구간이 기록에서
     지은 글과 같다. 판에 찍히는 글자(장의 쪽, 살아 있는 도판의 견본, book.js 의 글)가 모두 커밋된 글꼴에 있다. 본문 글자는
-    그 글자를 unicode-range 에 담은 Pretendard 조각의 cmap 에, 고정폭 글자는 Goethe Mono 의 글자 목록에, 픽셀 자리의
-    글자는 Galmuri11 의 cmap 에 있어야 한다(설계 8.2절, 결정 258, 269).
+    굵기 셋(300, 400, 500)마다 그 글자를 unicode-range 에 담은 IBM Plex Sans KR 조각의 cmap 에, 고정폭 글자는 Goethe Mono 의
+    글자 목록에, 픽셀 자리의 글자는 Galmuri11 의 cmap 에 있어야 한다(설계 8.2절, 결정 258, 269, 270).
   - 기능 파일 전체의 조판(PG-06c): 조판된 문장과 줄(data-line 을 단 것)의 낱말이 원문의 그 줄에서 주석을 지운 낱말과 같다.
     부록 가의 기능 파일은 원문에서 글이 남는 줄이 모두 조판에 있고(lifecycle 의 표는 행의 칸을, 머리줄은 표의 캡션을 견준다),
     이름 풀이의 정의는 press/lexicon.py 가 파서가 읽은 대로 뽑은 원문이다(설계 3.2절 조판 원칙 1).
@@ -2428,9 +2428,10 @@ def appendix_demo(demo, where, legend=None):
 
 
 def ofl_notice(path):
-    """OFL 고지 파일의 머리(저작권 줄들). 라이선스 본문("This Font Software is licensed") 앞까지다."""
+    """OFL 고지 파일의 머리(저작권 줄들). 라이선스 본문("This Font Software is licensed") 앞까지다. 줄 끝은 LF 로 읽는다
+    (IBM Plex Sans KR 의 고지는 CRLF 다. 파일은 받은 그대로 두고 판권에 CR 을 찍지 않는다)."""
     head = []
-    for line in read_text(path).split("\n"):
+    for line in read_text(path).replace("\r\n", "\n").split("\n"):
         if line.lower().startswith("this font software is licensed"):   # Galmuri 의 고지는 소문자로 적는다
             break
         head.append(line)
@@ -2447,6 +2448,8 @@ def colophon_body(imp, source, source_sha, title):
     press_sha = {n: sha256(read_bytes(os.path.join(HERE, n)))[:12] for n in PRESS_MODULES}
     py = read_json(VERSIONS)["pyodide"]
     sans, pixel, mono = read_json(SANS_RECORD), read_json(PIXEL_RECORD), read_json(MONO_RECORD)
+    counts = [len(f["slices"]) for f in sans["faces"]]   # 본문 글꼴의 굵기마다의 조각 수(결정 270)
+    each = f"굵기마다 {counts[0]}개" if len(set(counts)) == 1 else "굵기마다 " + "·".join(map(str, counts)) + "개"
 
     def row(what, body):
         return f'<tr><th scope="row">{html_escape(what)}</th><td>{body}</td></tr>'
@@ -2460,8 +2463,11 @@ def colophon_body(imp, source, source_sha, title):
                        f"sha256 {code_tag(pkg_sha[:12])} (모듈마다의 해시는 {code_tag('engine/manifest.json')})"),
         row("엔진에 싣는 조판기", " · ".join(f"{code_tag(n)} {code_tag(s)}" for n, s in press_sha.items())),
         row("Pyodide", f"{html_escape(py['version'])} (Python {html_escape(py['python'])}). 판 번호는 {code_tag(rel(VERSIONS))} 한 곳에 적습니다"),
-        row("본문 글꼴", f"{html_escape(sans['family'])} · {html_escape(sans['source']['package'])} "
-                     f"{html_escape(sans['source']['version'])}의 조각 {len(sans['slices'])}개를 받은 그대로 · SIL Open Font License 1.1"),
+        row("본문 글꼴", f"{html_escape(sans['family'])} · {html_escape(sans['ofl']['holder'])} · "
+                     f"{html_escape(sans['source']['package'])} {html_escape(sans['source']['version'])}에서 "
+                     f"굵기 {'·'.join(str(f['weight']) for f in sans['faces'])}의 조각 {sum(len(f['slices']) for f in sans['faces'])}개"
+                     f"({each}), 모두 {sans['bytes']:,}바이트를 받은 그대로 · SIL Open Font License 1.1 · 예약 글꼴 이름 "
+                     + ", ".join(html_escape(f'"{n}"') for n in sans["ofl"]["reserved_font_names"])),
         row("고정폭 글꼴", f"{html_escape(mono['family'])} · {html_escape(mono['source']['name'])} "
                       f"{html_escape(mono['source']['version'])}에서 뽑아 이름을 바꾼 것 · SIL Open Font License 1.1"),
         row("픽셀 글꼴", f"{html_escape(pixel['family'])} · {html_escape(pixel['source']['package'])} "
@@ -4319,15 +4325,15 @@ def build_language(texts=None):
 
 FONTS_DIR = os.path.join(STATIC, "fonts")
 MONO_RECORD = os.path.join(FONTS_DIR, "goethe-mono.json")
-SANS_RECORD = os.path.join(FONTS_DIR, "pretendard.json")
+SANS_RECORD = os.path.join(FONTS_DIR, "plex-sans-kr.json")   # 본문 글꼴 IBM Plex Sans KR 의 굵기 셋(결정 270)
 PIXEL_RECORD = os.path.join(FONTS_DIR, "galmuri.json")
 # 양식 안에서 tools/fetch_fonts.py 가 쓰는 구간. 빌드는 두 양식(책 book.css, 작업실 workshop.css)의 이 구간이 두 기록
-# (pretendard.json, galmuri.json)에서 지은 글과 같은지 본다
-FONT_CSS_BEGIN = ("/* ── 본문 글꼴과 픽셀 글꼴: tools/fetch_fonts.py 가 static/fonts/pretendard.json 과 galmuri.json 에서 쓴다. "
+# (plex-sans-kr.json, galmuri.json)에서 지은 글과 같은지 본다
+FONT_CSS_BEGIN = ("/* ── 본문 글꼴과 픽셀 글꼴: tools/fetch_fonts.py 가 static/fonts/plex-sans-kr.json 과 galmuri.json 에서 쓴다. "
                   "손으로 고치지 않는다 ── */")
 FONT_CSS_END = "/* ── 본문 글꼴과 픽셀 글꼴 끝 ── */"
 FONT_CSS_FILES = ("book.css", "workshop.css")
-# 빌드가 판의 글자를 대조하는 글꼴의 세 갈래(book.css): 본문(Pretendard), 고정폭(Goethe Mono), 픽셀(Galmuri11).
+# 빌드가 판의 글자를 대조하는 글꼴의 세 갈래(book.css): 본문(IBM Plex Sans KR), 고정폭(Goethe Mono), 픽셀(Galmuri11).
 # 이 태그 안의 글은 고정폭으로 찍힌다
 MONO_TAGS = ("code", "pre")
 # 찍힌 쪽에서 픽셀 글꼴로 찍히는 자리: 결과의 영수증(결정 258)과 기계의 이름표(결정 270). (태그, 갈래 이름) 이고
@@ -4344,16 +4350,20 @@ PIXEL_KEEP = (("pre", None), (None, "hint"), (None, "gh"), (None, "ask"), (None,
 PIXEL_KEYS = ("details.reading legend", ".contents .readlog .count")
 # 커밋된 글꼴에 없어 기기의 글꼴로 찍힌다는 것을 알고 둔 글자. {(갈래, 글자): 까닭}. 여기에 없는 글자가 글꼴에 없으면 멈춘다
 KNOWN_FALLBACK = {
-    ("본문", "\u25b8"): "book.js 가 방주에 붙이는 안내의 표지(▸). Pretendard 에도 Goethe Mono 에도 없다(Galmuri11 에는 있지만 "
+    ("본문", "\u25b8"): "book.js 가 방주에 붙이는 안내의 표지(▸). IBM Plex Sans KR 에도 Goethe Mono 에도 없다(Galmuri11 에는 있지만 "
                         "방주의 안내는 결과 자리가 아니다). 한 글자의 기호라 기기의 기호 글꼴로 찍혀도 줄과 열이 흔들리지 않는다"
                         "(PG-05d 에서 확인. 글을 바꿀지는 넘김)",
     ("고정폭", "⏎"): "언어 안내서 부록 가(goethe-lang/docs/language/appendix-a-grammar.md)의 문법 요약이 줄바꿈을 적는 표시(⏎). "
-                          "Goethe Mono 에도 Pretendard 에도 없다. 원고의 낱말은 바꾸지 않으므로 기기의 기호 글꼴로 찍힌다. 그 폭이 반각 "
+                          "Goethe Mono 에도 IBM Plex Sans KR 에도 없다. 원고의 낱말은 바꾸지 않으므로 기기의 기호 글꼴로 찍힌다. 그 폭이 반각 "
                           "한 칸과 다르면, 상자에서 이 표시 뒤의 글이 표시의 수가 다른 줄과 열이 어긋날 수 있다(PG-16b. 고정폭에 "
                           "더할지는 넘김)",
     ("고정폭", "\u2013"): "판권이 고정폭(pre.notice)으로 옮겨 싣는 Galmuri11 의 OFL 고지(static/fonts/OFL-Galmuri.txt)의 저작권 줄 "
                           "\"2019–2025\" 의 엔 대시(–). Goethe Mono 에 없다. 라이선스의 글은 고치지 않으므로 기기의 글꼴로 "
                           "찍힌다. 고지는 열을 맞추는 글이 아니라 줄이 흔들려도 읽기에 지장이 없다(PG-20. 고정폭에 더할지는 넘김)",
+    ("고정폭", "\u00a9"): "판권이 고정폭(pre.notice)으로 옮겨 싣는 IBM Plex Sans KR 의 OFL 고지(static/fonts/OFL-Plex.txt)의 저작권 "
+                          "줄 \"Copyright © 2017 IBM Corp.\" 의 저작권 표시(©). Goethe Mono 에 없다. 라이선스의 글은 고치지 않으므로 "
+                          "기기의 글꼴로 찍힌다. 고지는 열을 맞추는 글이 아니라 줄이 흔들려도 읽기에 지장이 없다(결정 270. 고정폭에 "
+                          "더할지는 넘김)",
 }
 
 
@@ -4401,20 +4411,24 @@ def font_css(sans, pixel):
     """두 글꼴 기록에서 양식(book.css, workshop.css)의 글꼴 구간(표지 두 줄 포함)을 짓는다. tools/fetch_fonts.py 가 쓰고
     빌드가 대조한다. 두 양식에 같은 글이 들어간다(둘 다 site/static/ 에 있어 글꼴의 길이 같다).
 
-    본문 조각의 차례는 기록(= 만든 이의 조각 CSS)의 차례다. unicode-range 가 겹치는 글자는 브라우저가 뒤에 적힌
+    본문 글꼴은 정적 굵기 셋(300, 400, 500. 결정 270)이고 굵기마다 조각의 @font-face 를 적는다. 굵기 안의 조각의 차례는
+    기록(= 만든 이의 그 굵기의 조각 CSS)의 차례다. 같은 굵기에서 unicode-range 가 겹치는 글자는 브라우저가 뒤에 적힌
     @font-face 부터 본다(CSS Fonts 4, 4.5절). 픽셀 글꼴은 unicode-range 없이 한 파일이고, 픽셀 자리가 그려지는 쪽에서만 받는다.
     """
-    lo, hi = sans["axes"]["wght"]
+    faces = sans["faces"]
     lines = [FONT_CSS_BEGIN,
-             f"/* {sans['family']} 가변(wght {lo}–{hi}) {sans['source']['package']}@{sans['source']['version']}의 "
-             f"조각 {len(sans['slices'])}개, {sans['bytes']:,}바이트. 원고와 찍은 쪽과 작업실에 나오는 글자를 담은 조각만 두었다. */"]
-    for s in sans["slices"]:
-        lines += ["@font-face {",
-                  f'  font-family: "{sans["family"]}";',
-                  f'  src: url("../fonts/{s["file"]}") format("woff2");',
-                  f"  font-weight: {lo} {hi}; font-style: normal; font-display: {sans['display']};",
-                  f"  unicode-range: {s['unicodeRange']};",
-                  "}"]
+             f"/* {sans['family']} {sans['source']['package']}@{sans['source']['version']}의 굵기 "
+             f"{'·'.join(str(f['weight']) for f in faces)}, 조각 {sum(len(f['slices']) for f in faces)}개, {sans['bytes']:,}바이트. "
+             "원고와 찍은 쪽과 작업실에 나오는 글자를 담은 조각만 굵기마다 두었다(결정 270). */"]
+    for face in faces:
+        lines.append(f"/* 굵기 {face['weight']}({face['style']}): 조각 {len(face['slices'])}개, {face['bytes']:,}바이트 */")
+        for s in face["slices"]:
+            lines += ["@font-face {",
+                      f'  font-family: "{sans["family"]}";',
+                      f'  src: url("../fonts/{s["file"]}") format("woff2");',
+                      f"  font-weight: {face['weight']}; font-style: normal; font-display: {sans['display']};",
+                      f"  unicode-range: {s['unicodeRange']};",
+                      "}"]
     lines += [f"/* {pixel['family']} {pixel['source']['package']}@{pixel['source']['version']}의 {pixel['file']} 한 파일, "
               f"{pixel['bytes']:,}바이트. 결과의 영수증과 포인트가 되는 자리에 쓴다(결정 258, 269). */",
               "@font-face {",
@@ -4441,7 +4455,7 @@ def css_block(css, where):
 def font_files(css=None):
     """site/fonts/ 에 싣는 글꼴 파일을 [(이름, 바이트)] 로 돌려준다. 기록의 해시와 크기가 맞지 않으면 멈춘다.
 
-    고정폭(Goethe Mono)은 tools/subset_fonts.py, 본문(Pretendard)의 조각과 픽셀(Galmuri11)은 tools/fetch_fonts.py 가
+    고정폭(Goethe Mono)은 tools/subset_fonts.py, 본문(IBM Plex Sans KR)의 굵기마다의 조각과 픽셀(Galmuri11)은 tools/fetch_fonts.py 가
     static/fonts/ 에 두었다. 두 양식(FONT_CSS_FILES)의 글꼴 구간이 그 기록에서 지은 글과 같은지도 본다. css 는
     {양식 파일 이름: 글} 이다. 준 양식은 그 글로, 주지 않은 양식은 static/ 의 파일로 본다.
     """
@@ -4449,7 +4463,7 @@ def font_files(css=None):
     mono, sans, pixel = read_json(MONO_RECORD), read_json(SANS_RECORD), read_json(PIXEL_RECORD)
     entries = [(f["file"], f["sha256"], f["bytes"]) for f in mono["faces"].values()]
     entries.append((mono["ofl"]["file"], mono["ofl"]["sha256"], None))
-    entries += [(s["file"], s["sha256"], s["bytes"]) for s in sans["slices"]]
+    entries += [(s["file"], s["sha256"], s["bytes"]) for face in sans["faces"] for s in face["slices"]]
     entries.append((sans["ofl"]["file"], sans["ofl"]["sha256"], None))
     entries.append((pixel["file"], pixel["sha256"], pixel["bytes"]))
     entries.append((pixel["ofl"]["file"], pixel["ofl"]["sha256"], None))
@@ -4472,7 +4486,7 @@ def font_files(css=None):
 
 
 class FontText(html.parser.HTMLParser):
-    """찍힌 HTML 의 글자를 본문(Pretendard), 고정폭(Goethe Mono), 픽셀(Galmuri11)로 나눠 모은다. static/book.css 의 갈래를 따른다.
+    """찍힌 HTML 의 글자를 본문(IBM Plex Sans KR), 고정폭(Goethe Mono), 픽셀(Galmuri11)로 나눠 모은다. static/book.css 의 갈래를 따른다.
 
     고정폭: code, pre, table.lc. 본문: 그 밖의 모두와 table.lc 의 tr.res 와 tr.gloss 안의 칸, .ftype 의 p.ask(그 안의
     .trace 와 code, pre 는 고정폭).
@@ -4702,12 +4716,17 @@ def script_text(js):
 
 
 def sans_coverage(record):
-    """{코드 포인트: 그 글자를 찍는 조각의 파일}. 브라우저처럼 뒤에 적힌 조각부터, unicode-range 에 들고 cmap 에 있는 첫 조각."""
-    got = {}
-    for s in reversed(record["slices"]):
-        for c in parse_ranges(s["unicodeRange"]) & parse_ranges(s["cmap"]):
-            got.setdefault(c, s["file"])
-    return got
+    """{코드 포인트: 그 글자를 찍는 조각의 파일을 굵기의 차례로 늘어놓은 튜플}. 굵기마다 브라우저처럼 뒤에 적힌 조각부터,
+    unicode-range 에 들고 cmap 에 있는 첫 조각을 찾는다. 굵기 모두(300, 400, 500. 결정 270)가 찍을 수 있는 글자만 담는다
+    (한 굵기에만 없는 글자도 그 굵기의 자리에서는 기기의 다른 글꼴로 떨어지므로)."""
+    per = []
+    for face in record["faces"]:
+        got = {}
+        for s in reversed(face["slices"]):
+            for c in parse_ranges(s["unicodeRange"]) & parse_ranges(s["cmap"]):
+                got.setdefault(c, s["file"])
+        per.append(got)
+    return {c: tuple(g[c] for g in per) for c in per[0] if all(c in g for g in per[1:])}
 
 
 def coverages():
@@ -4739,7 +4758,7 @@ def book_chars(pages, fragments, scripts):
 def check_glyphs(pages, fragments, scripts):
     """판에 찍히는 모든 글자가 커밋된 글꼴에 있는지 본다(설계 8.2절, 8.4절 press "책의 모든 글자가 글꼴에 있는가").
 
-    본문 글자는 Pretendard 의 조각 가운데 그 글자를 unicode-range 에 담은 조각의 cmap 에, 고정폭 글자는 Goethe Mono 의
+    본문 글자는 IBM Plex Sans KR 의 굵기마다 그 글자를 unicode-range 에 담은 조각의 cmap 에, 고정폭 글자는 Goethe Mono 의
     글자 목록에, 픽셀 글자는 Galmuri11 의 cmap 에 있어야 한다. 없으면 그 글자는 기기의 다른 글꼴로 떨어지므로 멈춘다.
     공백과 줄바꿈(U+0020 미만)은 보지 않는다. 알고 둔 예외는 KNOWN_FALLBACK 에 까닭과 함께 적는다. 돌려주는 것은
     갈래마다 대조한 글자 수다.
