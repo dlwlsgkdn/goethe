@@ -1546,8 +1546,11 @@ class PageStyleTest(unittest.TestCase):
         narrow = self.css[self.css.index("/* 휴대 전화 폭의 lifecycle 표"):]
         narrow = narrow[:narrow.index("/* 원문 보기")]
         self.assertIn("@media (max-width: 719px)", narrow)   # 결정 270: 720px 미만에서 쌓는다
-        for word in ('"on"', '"when"', '"next"', '"emits"', '" · 지우기"', '" · 되살리기"'):
+        for word in ('"on"', '"when"', '"next"', '"does"', '"emits"', '" · 지우기"', '" · 되살리기"'):
             self.assertIn(word, narrow)
+        # 쌓은 행의 라벨은 머리줄의 차례(#, on, when, next, does, emits)를 따른다
+        self.assertIn('td:nth-child(5)::before { content: "does"; }', narrow)
+        self.assertIn('td:nth-child(6)::before { content: "emits"; }', narrow)
         # 쌓은 표에서도 이름 풀이는 과녁일 때만 보인다(table.lc tr 의 display: block 이 .gloss 를 덮지 않게)
         self.assertIn("table.lc tr.gloss:not(:target) { display: none; }", narrow)
         # 캡션은 위 굵은 선 위에, 빈칸의 점선 빈 행은 행 하나에 점선 한 쌍

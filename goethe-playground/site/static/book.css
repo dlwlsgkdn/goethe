@@ -604,6 +604,7 @@
    (--line, 1.85:1)은 괘선이 3:1 아래로 내려가므로 들이지 않았다. 주황은 글에 쓰지 않는다(밝은 지면에서 2.4:1). 주황의 면과
    점은 --edge 의 테가 경계이고(밝은 지면 3.48:1), 그 위의 글(--on-orange)은 5.52:1 이다. 표시창(--lcd)의 글은 --lcd-ink
    (16.41:1)와 --lcd-dim(5.45:1)이다.
+   받침(--recess)은 문서에 없어 더한 값이고, 받침이 파이는 패널보다 어둡게, 바탕과는 거의 같게 두었다(바탕보다 조금 밝다).
    어두운 지면은 어드민에 없어 새로 지었다(결정 270): 면의 차례(받침 < 바탕 < 패널 < 영수증 < 키)와 대비 기준을 지키고,
    문제의 글은 어드민이 어두운 면의 오류에 쓰는 #ff8071 이다. 표시창은 바탕과 1.15:1 이라 --edge 의 테로 가른다.
    굵기: IBM Plex Sans KR 의 정적 굵기 셋. 본문 --w(400), 강조와 작은 머리 --w-head(500), 큰 제목 --w-title(300). 700 은
@@ -666,7 +667,8 @@ body {
   font-synthesis: none; word-break: keep-all; overflow-wrap: break-word;
 }
 a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 4px; }
-a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }   /* 단추, 탭, 입력과 같은 초점 윤곽(결정 270) */
+a:focus-visible, summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }   /* 단추, 탭, 입력과 같은 초점 윤곽(결정 270) */
+.scroll a:focus-visible { outline-offset: -2px; }   /* 가로로 미는 상자 안의 링크는 상자의 가장자리에 윤곽이 잘리지 않게 안쪽에 긋는다 */
 ::placeholder { color: var(--ink-soft); opacity: 1; }   /* 입력 칸의 예시 글도 보조의 대비(4.5:1 이상)다 */
 [id] { scroll-margin-top: 64px; }
 code, pre {
@@ -833,7 +835,8 @@ figure.plate a { color: inherit; }
   table.lc tr[data-row] > td:nth-child(2)::before { content: "on"; }
   table.lc tr[data-row] > td:nth-child(3)::before { content: "when"; }
   table.lc tr[data-row] > td:nth-child(4)::before { content: "next"; }
-  table.lc tr[data-row] > td:nth-child(5)::before { content: "emits"; }
+  table.lc tr[data-row] > td:nth-child(5)::before { content: "does"; }
+  table.lc tr[data-row] > td:nth-child(6)::before { content: "emits"; }
   table.lc tr[data-row] > td[colspan]::before { content: ""; }
   table.lc tr[data-row] > td > * { text-indent: 0; }
   table.lc tr.res td, table.lc tr.empty td { padding-left: 0; text-indent: 0; }
@@ -948,7 +951,7 @@ figure.plate.touched > p.verdict { position: sticky; bottom: 0; z-index: 1; }
 /* 붙어 있는 판정은 z-index 로 위에 그려지므로 아래 톱니가 뒤 조각의 점선을 덮는다. 뒤 조각이 있으면 톱니를 뺀다(:has 가 없는 기기에서는 점선이 가려질 뿐이다) */
 figure.plate.touched > p.verdict:has(+ p.away, + .proof)::after { content: none; }
 /* 자리 줄(5단계 PG-07a): 낱말, 수, 한 행 짓기, 원문 입력. 원문의 그 줄을 고정폭으로 놓고 자리에 조작을 끼운다.
-   원문 칸만 블록 안에서 가로로 민다(설계 3.7절의 "640px 미만"). 줄들은 회색 패널(결정 270. --panel 의 솟은 면) 하나에 담는다.
+   원문 칸만 블록 안에서 가로로 민다(설계 3.7절의 "720px 미만"과 "640px 미만"). 줄들은 회색 패널(결정 270. --panel 의 솟은 면) 하나에 담는다.
    패널은 판면 밖으로 --rx 만큼 나가고 안쪽 여백이 같아 글의 폭은 판면 그대로다. 줄 안의 고르기(select)와 수 단추(.step)는
    원문 줄의 높이에 맞춘 24px 이다(어드민의 입력 42px 과 일부러 다르다: 줄의 열을 흔들지 않는다). 원문 칸(textarea)은 어드민의
    입력이다(파인 면, 높이 42px 이상, 초점에서 종이색). 원문 칸 옆의 [찍기]가 도판의 주 동작이다(아래 "단추").
@@ -957,7 +960,9 @@ figure.plate .slots { margin: 12px calc(-1 * var(--rx)) 10px; padding: 12px var(
   border-radius: var(--r-panel); box-shadow: var(--raise); }
 figure.plate .slots .sl { margin: 0 0 8px; }
 figure.plate .slots .sh { margin: 0 0 2px; font-size: 13px; line-height: 1.5; color: var(--ink-soft); }
-figure.plate .slots code.sline { display: block; overflow-x: auto; white-space: pre; font-family: var(--mono); font-size: 14px; line-height: 1.9; }
+figure.plate .slots code.sline { display: block; overflow-x: auto; white-space: pre; font-family: var(--mono); font-size: 14px; line-height: 1.9;
+  padding-block: 4px; margin-block: -4px; }   /* 줄 안의 고르기와 수 단추의 초점 윤곽(2px 밖의 2px)이 가로로 미는 상자에 잘리지 않게
+                                              위아래로 4px 넓히고 바깥 여백으로 되돌린다(줄의 자리는 그대로) */
 figure.plate .slots select, figure.plate .slots textarea {
   font: inherit; color: var(--ink); background: var(--recess); border: 1px solid var(--edge); box-shadow: var(--well); min-height: 24px;
 }

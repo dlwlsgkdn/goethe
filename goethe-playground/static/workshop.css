@@ -725,7 +725,7 @@ button {
   border: 1px solid var(--edge); border-radius: var(--r-key); box-shadow: var(--key-raise);
   min-height: 38px; padding: 0 16px; cursor: pointer; transition: transform 60ms, box-shadow 60ms;
 }
-button.small, button.try, #btn-stop, .trial-bar button { min-height: 30px; padding: 0 12px; font-size: 13px; }
+button.small, button.try, #btn-stop, .trial-bar button { min-height: 30px; padding: 0 12px; font-size: 13px; white-space: nowrap; }
 button.primary { color: var(--on-orange); background: var(--orange); }
 button.primary kbd { margin-left: 8px; padding-left: 8px; border-left: 1px solid var(--on-orange); color: inherit; }
 button.primary kbd { font: 400 12px/1 var(--pixel); }
