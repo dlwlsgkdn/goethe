@@ -2,6 +2,40 @@
 
 버전 규칙과 작업 주기는 저장소 최상위의 [`CONVENTIONS.md`](../CONVENTIONS.md)에 있습니다. 최신 버전이 위에 옵니다.
 
+## 0.1.46 (2026-12-18)
+
+변경 조각 3개를 묶은 버전입니다(`tools/changes.py bundle`). 올림은 묶인 조각 가운데 가장 큰 것을 따라 끝자리입니다.
+
+### C-50: 평가 반복 9바퀴의 반영 (PR #188)
+
+goethe-lang의 C-50에 맞춰 `site/`를 다시 찍었습니다. 연습의 글(말, 물음, 풀이)과 채점, 견본의 종료 코드, 승인된 글과 승인 기록은 그대로입니다.
+
+- 검사기 패키지의 모듈 열둘이 바뀌어 엔진 사본(`engine/goethe_lang/*.py.txt`의 해시 이름)과 `engine/manifest.json`, 판권(`colophon.html`)의 해시가 바뀌었습니다.
+- 원고 `guide-ai.md`(§8의 생성 구간과 10절)와 `guide-human.md`(8절과 12절)의 바뀐 글이 그 쪽(`guide-ai.html`, `ch08.html`, `ch12.html`)과 청탁서에 싣는 전문 `engine/brief.json`에 들어갔고, `guide-human.md`를 싣는 쪽마다 원고의 해시 줄이 바뀌었습니다. 줄 수와 칸의 수는 그대로입니다.
+- 틀의 견본 `engine/frames.json`의 `questions` 출력 둘에서 필드 없는 인스턴스의 빈 괄호(`[d1 의 주문 내용: ]`, `[t1 의 주문 내용: ]`)가 빠졌습니다(goethe-lang의 오류 6).
+
+### C-51: 평가 반복 9바퀴의 소유자의 답(9-1, 9-2, 장부의 음수, 예제 셋) (PR #189)
+
+goethe-lang의 C-51에 맞춰 `site/`를 다시 찍었습니다. 연습의 글(말, 물음, 풀이)과 채점, 틀의 견본과 그 종료 코드, 승인된 글과 승인 기록, `frames/`의 글은 그대로입니다.
+
+- 검사기 패키지의 모듈 여섯(`impl.py`, `ledger.py`, `monitor.py`, `registry.py`, `syntax.py`, `table.py`)이 바뀌어 엔진 사본(`engine/goethe_lang/*.py.txt`의 해시 이름)과 `engine/manifest.json`, 판권(`colophon.html`)의 해시가 바뀌었습니다.
+- 원고 `guide-ai.md`(§8의 생성 구간과 10절), `guide-human.md`(12절), 치트북, 언어 안내서(5장, 6장, 부록 가, 부록 라)의 바뀐 글이 그 쪽(`guide-ai.html`, `ch12.html`, `cheatsheet.html`, `language/05-lifecycle.html`, `language/06-conditions.html`, `language/appendix-a-grammar.html`, `language/appendix-d-limits.html`)과 청탁서에 싣는 전문 `engine/brief.json`에 들어갔고, `guide-human.md`를 싣는 쪽마다 원고의 해시 줄이 바뀌었습니다. 줄 수와 칸의 수는 그대로입니다.
+- `engine/frames.json`에서 함께 쓰는 함정 `count-unknown-event`("없는 사건의 횟수")를 견본에 넣어 돌린 결과가 통과(종료 코드 0)에서 `count-undeclared`의 오류(종료 코드 2)로 바뀌었습니다(goethe-lang의 9-2). 함정의 글("… 알리지 않습니다. 철자가 틀린 불변식이 그대로 통과합니다")은 `frames/common.json`의 글이라 고치지 않았습니다. 같은 사정의 함정 `example-unknown-event`와 `duplicate-number`처럼 PG 작업이 고칠 몫입니다(PR의 남은 질문).
+
+### C-52: 평가 반복 10바퀴의 반영(오류 일곱, 10-1, 10-2, PR #189의 남은 질문 5, 예제 넷) (PR #191)
+
+goethe-lang의 C-52에 맞춰 `site/`를 다시 찍었습니다. 연습의 글(말, 물음, 풀이)과 채점, 틀의 견본과 그 종료 코드, 승인된 글과 승인 기록, `frames/`와 `manuscript/`의 글은 그대로입니다.
+
+- 검사기 패키지의 모듈 열넷(`check.py`, `closure.py`, `diff.py`, `evidence.py`, `explore.py`, `impl.py`, `lint.py`, `model.py`, `monitor.py`, `questions.py`, `registry.py`, `result.py`, `syntax.py`, `table.py`)이 바뀌어 엔진 사본(`engine/goethe_lang/*.py.txt`의 해시 이름)과 `engine/manifest.json`, 판권(`colophon.html`)의 해시가 바뀌었습니다.
+- 원고 `guide-ai.md`(§6의 한 문장과 §8의 생성 구간), `guide-human.md`(`handled by`의 행), 언어 안내서(3장, 5장, 부록 라)와 치트북(`cheatsheet.md`)의 바뀐 글이 그 쪽(`guide-ai.html`, `language/03-world.html`, `language/05-lifecycle.html`, `language/appendix-d-limits.html`, `cheatsheet.html`)과 청탁서에 싣는 전문 `engine/brief.json`에 들어갔고, `guide-human.md`를 싣는 쪽마다 원고의 해시 줄이 바뀌었습니다. 줄 수와 칸의 수는 그대로입니다.
+- 결정 254의 주의가 놀이터의 기대 출력 셋에 붙었습니다. 판정과 종료 코드는 그대로입니다. `engine/frames.json`의 틀 `booking`의 견본(`goethe-lang/tests/fixtures/booking`을 옮긴 것)의 `check`에 13행의 주의 한 줄, `engine/selftest.json`의 11장 도판 11-7의 견본 "재고 A 1개"에 12행의 주의, 도판 11-9의 견본 "at most 0"에 6행과 12행의 주의입니다(둘 다 독자가 자리를 바꾼 뒤의 교정지이고 원고의 글은 그 줄을 말하지 않음).
+
+### 묶음 전체
+
+**약화.** 보증이 약해지는 변경입니다.
+
+- C-52: 범위의 목록 항목에서 이 기능이 평가하는 어느 식도 `<엔티티> of <경로>`로 찾지 않는 이름 필드(`sku` 따위. 기능이 부르지 않는 정의만 찾는 것도)는 그 이름이 범위에 없어도 더는 거절하지 않는다(예전에는 필드 이름이 `sku`이면 늘 `Stock`에서 찾아 거절. 저장소의 진술에서 판정이 바뀐 것은 없음)
+
 ## 0.1.45 (2026-12-16)
 
 변경 조각 2개를 묶은 버전입니다(`tools/changes.py bundle`). 올림은 묶인 조각 가운데 가장 큰 것을 따라 끝자리입니다.
