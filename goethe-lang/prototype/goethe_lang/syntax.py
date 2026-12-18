@@ -2004,7 +2004,7 @@ def check_observes_blank(feat):
 
 
 def emitted_used(feat):
-    """어느 행이나 가정과 타이머의 if broken 이 내보내는 사건의 이름. 닫힘 검사(closure.check)가 emitted 의 none 과 nothing 을
+    """어느 행이나 가정과 타이머의 if broken 이 내보내는 사건의 이름. 닫힘 검사(closure.closure)가 emitted 의 none 과 nothing 을
     사건 이름으로 볼지 정하는 것과 같은 모음이다(새 꼴의 행은 sends, 옛 꼴의 행은 emits 의 글)."""
     used = {snd["event"] for r in feat.rows for snd in r.get("sends", [])}
     used.update(re.match(r"\s*(\w*)", n).group(1) for r in feat.rows for n, _ in r.get("emits", []))
