@@ -1,0 +1,80 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "observes-empty",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "observes 의 state 의 쉼표 앞이나 뒤에 이름이 없습니다. state 에는 어휘의 필드를 '<엔티티>.<필드>' 로 쓰거나, 여럿을 쉼표로 이어 씁니다(끝에 쉼표를 두지 않음)",
+      "who": null,
+      "location": {
+        "file": "w/count_up_down.goethe",
+        "role": "feature",
+        "line": 10,
+        "section": "observes",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "form": "state"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [
+    {
+      "code": "observes-empty",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "observes 의 state 의 쉼표 앞이나 뒤에 이름이 없습니다. state 에는 어휘의 필드를 '<엔티티>.<필드>' 로 쓰거나, 여럿을 쉼표로 이어 씁니다(끝에 쉼표를 두지 않음)",
+      "who": null,
+      "location": {
+        "file": "w/count_up_down.goethe",
+        "role": "feature",
+        "line": 10,
+        "section": "observes",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "form": "state"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "warnings": []
+}

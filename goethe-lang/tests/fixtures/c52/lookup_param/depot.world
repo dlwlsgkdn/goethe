@@ -1,0 +1,6 @@
+world small
+  supplier P: rating 2
+  shelf A: sku P, on_hand 3
+  shelf B: sku P, on_hand 1
+  batch b1: A x 2, B x 1
+  batch b2: A x 2

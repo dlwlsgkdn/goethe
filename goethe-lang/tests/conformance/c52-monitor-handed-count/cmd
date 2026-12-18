@@ -1,0 +1,2 @@
+# C-52(오류 2): 넘긴 칸(Ready 의 Pickup, handled by RiderFlow)으로 간 둘째 Pickup 도 가정 A1 의 'at most 1 in total' 에 센다. 그 가정은 drop, emit AssumptionAlert 라 경보가 없는 로그는 그 발견도 함께 난다. 고치기 전에는 가정과 기한이 지켜졌다며 통과(종료 코드 0)하고 monitored 증거를 적었다
+monitor w/kitchen_flow.goethe w/double_pickup.jsonl --world w/delivery.world

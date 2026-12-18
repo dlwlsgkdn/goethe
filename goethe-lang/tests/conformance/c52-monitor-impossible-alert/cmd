@@ -1,0 +1,2 @@
+# C-52(오류 3): drop 없는 가정(if broken: emit AssumptionAlert)이 깨진 Pickup 이 impossible 행(6행)에 닿아도 if broken 의 경보를 기대한다. 발견은 가정이 깨진 것 하나다. 고치기 전에는 그 경보가 '진술에 없는 출력' 으로 함께 났다
+monitor w/kitchen_flow.goethe w/pickup_alert.jsonl --world w/delivery.world

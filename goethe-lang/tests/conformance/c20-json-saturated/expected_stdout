@@ -5,7 +5,7 @@
   "summary": {
     "result": "pass",
     "errors": 0,
-    "warnings": 1,
+    "warnings": 2,
     "notes": 1
   },
   "diagnostics": [
@@ -56,6 +56,43 @@
           {
             "id": "weaken-invariant",
             "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "unreached-cells",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "lifecycle #13: 이 행이 묶는 칸 가운데 상태 Expired 에서 사건 HoldTimeout 에는 탐색이 닿지 않았습니다. 그 칸의 동작은 확인하지 않았습니다",
+      "who": "lifecycle #13",
+      "location": {
+        "file": "reserve_room.goethe",
+        "role": "feature",
+        "line": 29,
+        "section": "lifecycle",
+        "row": "13",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "table": "lifecycle",
+        "rid": "13",
+        "cells": "상태 Expired 에서 사건 HoldTimeout"
+      },
+      "repairs": {
+        "allowed": [
+          "조건이 틀렸으면 고친다.",
+          "범위가 좁아서라면 범위의 확장을 사람에게 제안한다.",
+          "오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 행을 지우지 말고 9절의 보고에 적는다.",
+          "주의 줄이 `… 에는 탐색이 닿지 않았습니다`이면 행을 고치지 말고 9절 보고의 \"검사가 닿지 않는 곳\"에 그 칸을 적는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
           }
         ]
       },

@@ -21,6 +21,7 @@ import json
 import os
 import queue
 import random
+import subprocess
 import sys
 import threading
 import time
@@ -53,10 +54,11 @@ class ImplProcess:
 
     어댑터처럼 새 프로세스 그룹으로 띄운다(adapter.Channel). 그래서 close 가 구현이 띄운 자식 프로세스들까지 함께 끝낸다.
     예전에는 시간 제한에 걸려 끝낸 뒤에도 handle 이 띄운 자식이 남았다(PR #185 가 넘긴 결함, 평가 반복 9바퀴의 오류 11, C-50).
-    검사기가 끝나거나 SIGTERM, SIGHUP 을 받으면 어댑터처럼 남은 것을 끝낸다(adapter.end_live). 답은 예전처럼 이 클래스의
-    읽는 스레드가 받는다(adapter.Channel.line 이 아님). 그래서 구현이 fork 한 자식이 답의 관을 쥐고 남으면 끝남을 알아채지
-    못해 시간 제한까지 기다리고, setsid 로 그룹을 벗어난 자식이 관을 쥐면 close 가 그 자식이 끝날 때까지 기다린다. 이 둘은
-    예전과 같다(C-50의 독립 검토가 봄. 고치지 않음)."""
+    검사기가 끝나거나 SIGTERM, SIGHUP 을 받으면 어댑터처럼 남은 것을 끝낸다(adapter.end_live). 답은 이 클래스의 읽는
+    스레드가 어댑터와 같은 읽기(adapter.Channel.line)로 받는다. 그래서 구현이 fork 한 자식이나 setsid 로 그룹을 벗어난 자식이
+    답의 관을 쥐고 남아도 구현의 프로세스가 끝난 것을 곧 알아채고, close 가 그 자식을 기다리지 않는다. 예전에는 표준 출력을
+    직접 읽어 앞의 것은 시간 제한(IMPL_TIMEOUT)까지 기다렸고 뒤의 것은 명령이 끝나지 않았으며, close 가 읽는 중인 관을 닫아
+    드물게 읽는 스레드가 예외를 냈다(평가 반복 10바퀴의 오류 5, C-52)."""
 
     def __init__(self, impl_path, deadline):
         self.deadline = deadline
@@ -72,7 +74,10 @@ class ImplProcess:
         threading.Thread(target=self._read, daemon=True).start()
 
     def _read(self):
-        for line in self.p.stdout:
+        while True:     # 표준 출력이 닫혔거나, 구현의 프로세스가 끝나고 남은 답이 없거나, close 가 치웠으면 None
+            line = self.ch.line()
+            if line is None:
+                break
             self.lines.put(line)
         self.lines.put(None)
 
@@ -82,11 +87,7 @@ class ImplProcess:
         return self.receive()
 
     def post(self, msg):
-        try:
-            self.p.stdin.write((json.dumps(msg) + "\n").encode("utf-8"))
-            self.p.stdin.flush()
-        except OSError:
-            pass   # 프로세스가 이미 끝났다. 받을 때 답이 없는 것으로 드러난다
+        self.ch.send(msg)   # 프로세스가 이미 끝났으면 받을 때 답이 없는 것으로 드러난다. close 가 치운 뒤에는 쓰지 않는다
 
     def receive(self):
         try:
@@ -94,8 +95,13 @@ class ImplProcess:
         except queue.Empty:
             self.close()
             raise GoetheError("impl-timeout", seconds=IMPL_TIMEOUT)
-        if line is None:
-            raise HostDied(self.p.wait())
+        if line is None:    # 끝난 프로세스의 종료 코드. 표준 출력만 닫고 살아 있으면 시간 제한까지 기다린다(어댑터의 Session.reply)
+            try:
+                code = self.p.wait(timeout=max(self.deadline - time.monotonic(), 0.001))
+            except subprocess.TimeoutExpired:
+                self.close()
+                raise GoetheError("impl-timeout", seconds=IMPL_TIMEOUT)
+            raise HostDied(code)
         try:
             reply = json.loads(line.decode("utf-8"))
         except ValueError:
@@ -396,7 +402,7 @@ def run_test(args):
     try:
         vocab, feat, world, ws = load(args.feature, args.world)
         warn(res, ws)
-        check_world_stocks(world)
+        check_world_stocks(world, vocab, feat)
         model = Model(vocab, feat, world, memo={})   # 무작위 실행이 같은 상태를 거듭 지나므로 걸음을 모은다
         rep = explore(model, args.max_states)
     except GoetheError as e:

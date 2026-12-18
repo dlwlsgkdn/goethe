@@ -1,0 +1,43 @@
+feature PickBatch                             uses Depot  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Pick, Retry
+  emitted  : Taken, Shipped, OnHold
+  state    : Batch.state, Shelf.on_hand
+
+lifecycle Batch.state                         resting: Waiting, Picked, Held
+  | # | in              | on    | when                             | next    | does    | emits                                                       |
+  | 1 | Waiting         | Pick  | all_in_stock(batch: batch)       | Picked  | nothing | for every line in batch.lines: Taken(line: line), Shipped() |
+  | 2 | Waiting         | Pick  | not (all_in_stock(batch: batch)) | Held    | nothing | OnHold()                                                    |
+  | 3 | Held            | Retry | any                              | Waiting | nothing | nothing                                                     |
+  | 4 | Picked, Held    | Pick  | ignored |
+  | 5 | Waiting, Picked | Retry | ignored |
+  requires checked
+
+always
+  I1  for every shelf in shelfs: shelf.on_hand at most 3
+      requires checked
+  I2  for every batch in batchs: (count of Shipped(batch)) equals 1 exactly when batch.state equals Picked
+      requires checked
+  I3  for every batch in batchs in Waiting: (count of Shipped(batch)) equals 0
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Pick(b1), Pick(b2), Retry(b2), Pick(b2)
+      expect: (b1.state equals Picked) and (b2.state equals Held) and (for some shelf in shelfs: shelf.on_hand equals 0)

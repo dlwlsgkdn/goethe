@@ -1,0 +1,4 @@
+world small
+  values Amount: all
+  account a1: balance 0
+  account a2: balance -300

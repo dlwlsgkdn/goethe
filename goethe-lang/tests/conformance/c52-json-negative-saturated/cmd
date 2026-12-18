@@ -1,0 +1,2 @@
+# C-52(오류 4): 같은 것의 --json. negative-reached 의 who 와 row, line 이 그 걸음의 행(1행)이다. 고치기 전에는 row 가 null 이었다
+check w/count_up_down.goethe --world w/counter.world --json

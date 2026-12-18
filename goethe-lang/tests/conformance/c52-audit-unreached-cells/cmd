@@ -1,0 +1,2 @@
+# C-52(결정 254): audit 는 '이 단위가 기대는 것' 에 닿지 않은 칸을 적는다(그런 칸이 있을 때만). 준비 단계의 check 로 checked 증거를 쌓은 뒤에 본다
+audit w/count_up_down.goethe --world w/counter.world

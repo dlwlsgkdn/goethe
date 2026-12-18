@@ -1,0 +1,7 @@
+주의: w/pickup_alert.jsonl:1: 로그 1번째 줄의 수신 사건 Pickup(o1) 이(가) lifecycle #6 의 impossible 행에 닿아 아무 일도 일으키지 않았습니다. 진술은 이 걸음이 일어나지 않는다고 적었습니다. 판정에 넣지 않았습니다
+
+로그 pickup_alert.jsonl: 수신 사건 1개, 송신 사건 1개를 기능 KitchenFlow 와(과) 대조
+
+  발견  t=0s Pickup(o1): 가정 A1 이(가) 깨진 것이 관측되었습니다
+
+결과: 위반이 관측되었습니다.

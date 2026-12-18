@@ -277,7 +277,7 @@ def example_key(x):
 def self_check(vocab, feat, world, max_states, skip=()):
     """check 와 같은 검사(닫힘, 유한 범위 탐색, 예시)의 문제들. 장부에는 쓰지 않는다.
     skip 은 견주지 않을 예시의 (번호, 사건열, expect) 다. 번호만으로 고르면 번호가 겹친 다른 예시까지 건너뛴다."""
-    check_world_stocks(world)
+    check_world_stocks(world, vocab, feat)
     check_example_orders(feat, world)
     probs = list(closure(feat, vocab))
     model = Model(vocab, feat, world)
@@ -303,7 +303,7 @@ def run_diff(args):
             return w["code"], w["message"], w["location"]["file"], w["location"]["line"]
         seen = {wkey(w) for w in res["warnings"]}   # 같은 어휘와 범위는 두 번 읽힌다. 자리까지 같은 것만 뺀다
         warn(res, [w for w in ws if wkey(w) not in seen])
-        check_world_stocks(world)
+        check_world_stocks(world, vocab, old)
         check_example_orders(old, world)      # 이전 예시를 새 진술로 돌린다
         # 어휘와 범위의 변경(발견 13). 내용이 같으면 이전 것을 양쪽에 쓴다
         changes = []
@@ -381,7 +381,7 @@ def run_diff(args):
                 # 이 범위는 diff 의 앞에서 검사하지 않았으므로, 탐색하지 못하면 멈추지 않고 탐색하지 못했다는 오류로 둔다
                 # (셋째 검토가 찾은 것. 예전에는 여기서 종료 코드 2로 멈춰 나머지 보고가 없어졌다)
                 try:
-                    check_world_stocks(world_cmp)
+                    check_world_stocks(world_cmp, vocab_own, new_)
                     m_cmp = Model(vocab_own, new_, world_cmp)
                     found += exploration_problems(m_cmp, explore(m_cmp, args.max_states))
                 except GoetheError as e:

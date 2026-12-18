@@ -1,0 +1,15 @@
+vocabulary Signoff                            owner: human  grammar: 2
+
+-- 이중 결재를 1단계 꼴로 적었다(평가 반복 10바퀴의 반영 C-52, 예제 48). 팀장과 재무가 한 번씩 승인해야 결재가
+-- 끝나고, 같은 사람이 다시 승인하면 중복으로 알린다. 끝나기 전에는 누구든 반려할 수 있다.
+type Approver is one of Lead, Finance
+
+entity Document
+  state : one of Pending, LeadSigned, FinanceSigned, Approved, Rejected
+
+event Approve(document, who: Approver)
+event Reject(document, who: Approver)
+event Signed(document, who: Approver)
+event Finalized(document)
+event Returned(document, who: Approver)
+event Duplicate(document)

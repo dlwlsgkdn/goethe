@@ -1,0 +1,2 @@
+# C-52(결정 256): emitted 줄의 쉼표 사이의 빈 항목도 같다
+check w/count_up_down.goethe --world w/counter.world

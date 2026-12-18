@@ -1,0 +1,2 @@
+오류: w/pin_lock.goethe:14: lifecycle #1: observes 에 없는 수신 사건 Entr
+오류: w/pin_lock.goethe:14: lifecycle #1: 이름 correct 은(는) 이 행에서 묶이지 않습니다. 행에서 쓰는 이름은 대상(keypad), on 칸의 사건이 모두 싣는 값(없음), for every 의 변수, 열거 값, 매개변수 없는 정의입니다(결정 113)

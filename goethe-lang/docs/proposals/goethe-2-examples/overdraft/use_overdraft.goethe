@@ -1,0 +1,40 @@
+feature UseOverdraft                          uses Overdraft  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Deposit, Withdraw
+  emitted  : Moved, Capped, Declined
+  state    : Account.balance
+
+reactions Account
+  | # | on       | when                                           | does                                            | emits                                                  |
+  | 1 | Deposit  | (account.balance + amount) at most 500         | account.balance increases by amount since guard | Moved(balance: (account.balance + amount) since guard) |
+  | 2 | Deposit  | not ((account.balance + amount) at most 500)   | nothing                                         | Capped()                                               |
+  | 3 | Withdraw | (account.balance - amount) at least -300       | account.balance decreases by amount since guard | Moved(balance: (account.balance - amount) since guard) |
+  | 4 | Withdraw | not ((account.balance - amount) at least -300) | nothing                                         | Declined()                                             |
+  requires checked
+
+always
+  I1  for every account in accounts: account.balance between -300 and 500 inclusive
+      requires checked
+  I2  (sum of account.balance for account in accounts) at least -600
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Withdraw(a1, amount: 200), Withdraw(a1, amount: 200), Deposit(a1, amount: 100)
+      expect: a1.balance equals -100

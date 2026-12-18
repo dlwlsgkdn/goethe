@@ -1,0 +1,2 @@
+# C-52(결정 256): 빈 state : 도 읽을 때의 오류다(읽는 필드가 없으면 none)
+check w/count_up_down.goethe --world w/counter.world

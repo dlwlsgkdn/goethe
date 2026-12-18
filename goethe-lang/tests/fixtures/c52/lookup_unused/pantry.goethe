@@ -1,0 +1,33 @@
+vocabulary Pantry                             owner: human  grammar: 2
+
+-- tests/fixtures/c37/pantry.goethe 에 공급자와, 기능이 부르지 않는 정의 둘을 더했다(C-52의 독립 검토). 범위에는
+-- 공급자가 없다. 부르지 않는 정의의 'supplier of line.sku' 는 평가되지 않으므로 범위의 검사가 보지 않는다.
+type Qty is integer, between 0 and 9 inclusive
+
+entity Stock
+  sku      : Sku
+  reserved : Qty (changes)
+
+entity Line
+  sku      : Sku
+  quantity : Qty
+
+entity Supplier
+  rating : Qty
+
+entity Order
+  lines  : list of Line
+  picked : Qty (changes)
+  state  : one of Draft, Placed
+
+event Place(order)
+event Reset(order)
+event Reserved(order, line)
+  effect: stock of line.sku reserved increases by line.quantity
+event OrderPlaced(order, count: Qty)
+
+define good(supplier: Supplier) : yes or no
+  is supplier.rating at least 1
+
+define supplied(line: Line) : yes or no
+  is good(supplier: supplier of line.sku)

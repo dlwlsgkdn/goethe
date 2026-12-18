@@ -2,8 +2,8 @@
 
 검토되지 않은 문장이 기각한 변이 4개  (사람에게 묻지 않습니다)
   - reactions #1 의 does tally.total: tally.total 을(를) 바꾸지 않음  ⇒  reactions #2 위반
-  - reactions #1 의 does tally.total: increases by → decreases by  ⇒  reactions, reactions #1, reactions #2 위반
-  - reactions #1 의 does tally.total: 양 → 양 + 1  ⇒  reactions 위반
+  - reactions #1 의 does tally.total: increases by → decreases by  ⇒  reactions #1, reactions #2 위반
+  - reactions #1 의 does tally.total: 양 → 양 + 1  ⇒  reactions #1 위반
   - reactions #1, #2 의 조건: 조건을 뒤집음  ⇒  reactions #1 위반
 
 변이를 하나도 기각하지 못한 문장 1개  (이 범위에서 비활성)

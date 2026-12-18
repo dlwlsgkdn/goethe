@@ -1,0 +1,6 @@
+{"v": 2, "seq": 0, "t": 0, "dir": "in", "event": "Accept", "args": {"order": "o1"}}
+{"v": 2, "seq": 1, "t": 1, "dir": "out", "event": "Accepted", "args": {"order": "o1"}}
+{"v": 2, "seq": 2, "t": 2, "dir": "in", "event": "Finish", "args": {"order": "o1"}}
+{"v": 2, "seq": 3, "t": 3, "dir": "out", "event": "FoodReady", "args": {"order": "o1"}}
+{"v": 2, "seq": 4, "t": 4, "dir": "in", "event": "Pickup", "args": {"order": "o1"}}
+{"v": 2, "seq": 5, "t": 5, "dir": "in", "event": "Arrive", "args": {"order": "o1"}}

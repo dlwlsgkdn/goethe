@@ -1,0 +1,2 @@
+# C-52(평가 반복 10바퀴의 반영, 예제 47): 마이너스 통장 예시가 check 를 통과한다. 수 타입의 한계와 범위의 값은 소유자가 2026-12-16에 원고 그대로 확인했다(결정 128, 결정 257)
+check w/use_overdraft.goethe --world w/overdraft.world

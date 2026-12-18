@@ -1,0 +1,29 @@
+주의: w/snooze_alarm.goethe:27: I3: 사건 횟수는 3 에서 멈추므로(포화) 횟수 Rang, Delayed 을(를) 더하거나 견주는 'equals' 비교는 실제 횟수와 다를 수 있습니다
+
+기능 SnoozeAlarm  (어휘 Bedside, 범위 small: 대상의 인스턴스 1개)
+
+[1/4] 닫힘 검사
+  통과  상태 4 × 수신 사건 3 = 12칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 9개, 전이 27개를 모두 확인했습니다
+  통과  불변식 3개, 기한 0개의 조건, impossible 주장, 타이머 탈출, 담는 자리의 한계와 근거가 모든 상태에서 성립합니다
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Fire(a1)
+       ⇒ a1: Armed → Ringing, emits Rang(a1)  (lifecycle #1)
+  #2  Fire(a1) → Snooze(a1)
+       ⇒ a1: Ringing → Dozing, emits Delayed(a1)  (lifecycle #2)
+  #3  Fire(a1) → Snooze(a1) → Fire(a1) → Snooze(a1) → Fire(a1) → Snooze(a1)
+       ⇒ a1: Ringing → Off, emits Silenced(a1)  (lifecycle #3)
+  #4  Fire(a1) → Dismiss(a1)
+       ⇒ a1: Ringing → Off, emits Silenced(a1)  (lifecycle #4)
+  #5  Fire(a1) → Fire(a1)
+       ⇒ 무시  (lifecycle #5)
+  #6  Snooze(a1)
+       ⇒ 무시  (lifecycle #6)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  통과  E1  Fire(a1) → Snooze(a1) → Fire(a1) → Snooze(a1) → Fire(a1) → Snooze(a1) → Fire(a1)  ⇒  (a1.state equals Off) and ((count of Rang(a1)) equals 3) and ((count of Delayed(a1)) equals 2)
+
+결과: 통과. 'checked up to small' 증거를 장부에 기록했습니다.

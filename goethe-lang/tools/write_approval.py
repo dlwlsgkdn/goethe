@@ -67,7 +67,7 @@ def approve(feature, by, questions, date):
         raise Refused(f"{syntax.rel(feature)} 와 같은 폴더에 small.world 가 없습니다. 승인은 그 범위에 묶입니다")
     try:        # check 가 읽을 때와 같다(check.run_check): 읽기, 범위의 재고, 예시의 주문
         vocab, feat, scope, _ = lint.load(feature)
-        lint.check_world_stocks(scope)
+        lint.check_world_stocks(scope, vocab, feat)
         lint.check_example_orders(feat, scope)
     except GoetheError as e:
         raise Refused("\n".join(f"오류: {d.message}" for d in e.diagnostics)) from None

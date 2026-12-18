@@ -1,0 +1,103 @@
+{
+  "format": 4,
+  "command": "monitor",
+  "exit": 1,
+  "summary": {
+    "result": "fail",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "assumption-broken",
+      "severity": "error",
+      "label": "발견",
+      "kind": null,
+      "message": "t=5s Pickup(o1): 가정 A1 이(가) 깨진 것이 관측되었습니다",
+      "who": null,
+      "location": {
+        "file": "w/double_pickup_alert.jsonl",
+        "role": "log",
+        "line": 6,
+        "section": "assumes",
+        "row": null,
+        "statement": "A1"
+      },
+      "trace": null,
+      "params": {
+        "t": 5,
+        "event": "Pickup(o1)",
+        "id": "A1"
+      },
+      "repairs": {
+        "allowed": [
+          "로그의 사건과 진술 가운데 어느 쪽이 틀렸는지 사람에게 보고한다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          },
+          {
+            "id": "move-out",
+            "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "feature": "KitchenFlow",
+  "log": "double_pickup_alert.jsonl",
+  "received": 4,
+  "sent": 3,
+  "findings": [
+    {
+      "code": "assumption-broken",
+      "severity": "error",
+      "label": "발견",
+      "kind": null,
+      "message": "t=5s Pickup(o1): 가정 A1 이(가) 깨진 것이 관측되었습니다",
+      "who": null,
+      "location": {
+        "file": "w/double_pickup_alert.jsonl",
+        "role": "log",
+        "line": 6,
+        "section": "assumes",
+        "row": null,
+        "statement": "A1"
+      },
+      "trace": null,
+      "params": {
+        "t": 5,
+        "event": "Pickup(o1)",
+        "id": "A1"
+      },
+      "repairs": {
+        "allowed": [
+          "로그의 사건과 진술 가운데 어느 쪽이 틀렸는지 사람에게 보고한다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          },
+          {
+            "id": "move-out",
+            "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "undecided": null,
+  "no_evidence": null,
+  "unexercised": [],
+  "evidence": null,
+  "beyond_bound": 0,
+  "unopened_values": 0
+}

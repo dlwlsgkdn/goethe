@@ -9,6 +9,8 @@
         시나리오: Submit(o1)
   오류  [L1] PaymentRequested(o1) 뒤에 기한의 조건이 성립하지 않는데, 그것을 성립시킬 타이머가 걸려 있지 않습니다 (o1 의 상태 AwaitingPayment)
         시나리오: Submit(o1)
+  주의  lifecycle #6: 이 행이 묶는 칸 가운데 상태 AwaitingPayment 에서 사건 PaymentTimeout 에는 탐색이 닿지 않았습니다. 그 칸의 동작은 확인하지 않았습니다
+  주의  lifecycle #12: 이 행이 묶는 칸 가운데 상태 Cancelled 에서 사건 PaymentTimeout 에는 탐색이 닿지 않았습니다. 그 칸의 동작은 확인하지 않았습니다
   참고  lifecycle #8 은 RefundOrder 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다
 
 [3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)

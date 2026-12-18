@@ -14,6 +14,7 @@
   위임      없음
   관할 밖   없음
   넘긴 칸   #9 → CancelReservation
+  닿지 않은 칸 #13: Expired 에서 HoldTimeout (탐색이 닿지 않아 확인하지 않음)
   밖의 문장  없음
   축소      없음
   범위의 끝  없음

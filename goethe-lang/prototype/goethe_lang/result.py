@@ -37,6 +37,8 @@
      사건이 값을 실을 때, questions 의 as_sites 는 단위를 바꿔 붙인 식이 있을 때(결정 170). questions 와 diff 의 결과에
      scope_edges(범위의 끝에서 끊은 걸음의 수)를, monitor 의 결과에 unopened_values(범위가 열지 않은 받은 값의 수)를
      더했다. C-44 가 판을 올리지 않고 더한 questions 의 conflicts(원본에서 어긋나는 예시가 있을 때만 있음)도 이 판에 든다
+     C-52 가 판을 올리지 않고 audit 의 reliance 에 unreached_cells([{row, cells[{state, event}]}]. 행이 묶는 칸 가운데
+     탐색이 닿지 않은 칸. 그런 칸이 있을 때만 있음, 결정 254. reactions 표의 칸은 state 가 null)를 더했다
 goethe.run() 의 인자 오류에는 command 가 None 이고 usage(argparse 가 표준 오류에 찍었을 글)가, --help 에는 help(도움말)가 있다.
 """
 FORMAT = 4

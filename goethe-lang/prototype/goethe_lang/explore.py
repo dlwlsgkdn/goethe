@@ -56,7 +56,7 @@ def explore(model, max_states=MAX_STATES):
     rep = {"errors": {}, "reached": {}, "frontier": {}, "inv": {}, "wd": {},
            "edges": 0, "truncated": False, "max_states": max_states,
            "within_hit": set(), "saturated": {}, "scope_edges": {}, "raised": set(), "inv_st": {},
-           "at": {}}
+           "at": {}, "cells": set()}
 
     def trace(st):
         out = []
@@ -123,6 +123,7 @@ def explore(model, max_states=MAX_STATES):
             for evn, args in ((e, a) for e in model.f.received for a in model.inputs(e)):
                 if not model.allowed(st, evn, o):
                     continue  # 가정 아래에서는 일어나지 않는 사건(그 사건에 걸린 가정과 타이머 가운데 하나라도 깨짐)
+                rep["cells"].add((model.ostate(st, o), evn))    # 탐색이 닿은 칸(상태, 사건). 닿지 않은 칸의 주의(C-52)
                 # 받은 사건의 값을 표가 읽으면 열린 값마다 가른다(C-37 라, Model.inputs). 읽지 않으면 한 번이다
                 r = safe_step(model, st, evn, o, args)
                 rep["edges"] += 1
@@ -255,6 +256,22 @@ def exploration_problems(model, rep, notes=True):
             more = {"form": "saturated", "counts": ", ".join(sat)} if sat else {}
         elif key[0] == "impossible":
             who, where = table, at(section=table, row=key[1], line=row_line.get(key[1]))
+        elif key[0] == "wd":
+            # 값이 정해지지 않는 걸음: 그 걸음을 다시 걸어 조건이 성립한 행을 자리에 적고(포화되지 않았을 때도), 그 행이 포화된
+            # 횟수를 읽어 난 것이면 덧붙인다(평가 반복 10바퀴의 오류 4, C-52. 판정은 그대로다). 예전에는 표의 머리만 가리켰다
+            who, where, more = table, lifecycle, {}
+            here = rep.get("at", {}).get(key)
+            rid = fired_row(model, here[0], tr[-1][0], here[1], here[2], guard=True) if here is not None else None
+            if notes and here is not None:
+                sat = saturated_wd(model, here, tr)
+                other = other_wd(model, rep, key) if sat else None     # 조건과 기한과 같다(C-50의 독립 검토)
+                if other is not None:
+                    here, tr = other
+                    rid = fired_row(model, here[0], tr[-1][0], here[1], here[2], guard=True)
+                    sat = []
+                more = {"form": "saturated", "counts": ", ".join(sat)} if sat else {}
+            if rid is not None:
+                who, where = f"{table} #{rid}", at(section=table, row=rid, line=row_line.get(rid))
         else:
             who, where = table, lifecycle
             if key[0] == "guard" and notes:     # 조건이 포화된 횟수를 읽어 난 것이면 덧붙인다(평가 반복 9바퀴의 오류 1, C-50)
@@ -379,6 +396,29 @@ def saturated_guard(model, at, tr):
     return over_cap(model, reads.seen, st, s) or diverged(model, tr)
 
 
+def saturated_wd(model, at, tr):
+    """값이 정해지지 않는 걸음(at = 앞 상태, 인스턴스, 값)에서 읽은 횟수 가운데 포화된 것들. 시나리오 tr 을 상한 없이 다시 걸어
+    그 걸음의 값이 정해질 때만 고른다(saturated_guard 와 같은 다시 걷기, 평가 반복 10바퀴의 오류 4, C-52). 판정은 바꾸지
+    않는다."""
+    if at is None or not any(c >= model.CAP for c in at[0][2]):
+        return []
+    st, o, args = at
+    reads = recording(model)
+    try:
+        reads.step(st, tr[-1][0], o, args=args)
+    except (WDViolation, GoetheError):
+        pass        # 값이 정해지지 않은 걸음이어도 그때까지 읽은 횟수를 본다
+    real = model.uncapped()
+    try:
+        s = walk_real(real, tr[:-1])
+        r = safe_step(real, s, tr[-1][0], o, args)
+    except GoetheError:
+        return []
+    if r.kind in ("wd", "guard-error"):
+        return []
+    return over_cap(model, reads.seen, st, s) or diverged(model, tr)
+
+
 def diverged(model, tr):
     """시나리오 tr 을 횟수를 상한(Model.CAP)에서 멈춰 세는 model 과 상한 없는 사본으로 나란히 걸어, 처음 갈린 걸음(결과의
     갈래나 행이나 내보낸 사건이 다르거나, 횟수 밖의 상태인 상태와 필드가 다름)에서 읽어 상한을 넘은 횟수들("사건(인스턴스)",
@@ -487,6 +527,28 @@ def other_guard(model, rep, key):
     return None
 
 
+def other_wd(model, rep, key):
+    """값이 정해지지 않는 걸음의 열쇠 key 에서 처음 찾은 것이 포화 때문일 때 실제 횟수로도 값이 정해지지 않는 같은 걸음((앞
+    상태, 인스턴스, 값), 시나리오)을 찾는다(other_guard 와 같음, C-52). 없으면 None."""
+    tries = 0
+    for st in rep["order"]:
+        for o in model.order_ids:
+            for evn in model.f.received:
+                if not model.allowed(st, evn, o):
+                    continue
+                for args in model.inputs(evn):
+                    r = safe_step(model, st, evn, o, args)
+                    if r.kind != "wd" or r.info != key[1]:
+                        continue
+                    tr = rep["trace"](st) + [step_of(evn, o, args)]
+                    if not saturated_wd(model, (st, o, args), tr):
+                        return (st, o, args), tr
+                    tries += 1
+                    if tries >= OTHER_TRIES:
+                        return None
+    return None
+
+
 def other_within(model, rep, w):
     """기한 w 의 위반에서 처음 찾은 것이 포화 때문일 때 실제 횟수로도 어긋나는 위반(params, 시나리오)을 찾는다(other_guard 와
     같음). 없으면 None."""
@@ -575,9 +637,11 @@ def limit_notes(model, rep):
     return out
 
 
-def fired_row(model, st, evn, o, args):
+def fired_row(model, st, evn, o, args, guard=False):
     """st 에서 사건 evn(인스턴스 o, 값 args)에 조건이 성립하는 행이 하나뿐이면 그 행 번호, 아니면 None. 값이 정해지지 않아
-    걸음의 결과에 행이 없는 때(safe_step 의 wd) 어느 행이었는지 본다."""
+    걸음의 결과에 행이 없는 때(safe_step 의 wd) 어느 행이었는지 본다. guard 가 참이면 조건을 평가하다 값이 정해지지 않은
+    행(Model._step 처럼 적힌 차례로 조건을 모두 평가하므로 처음 그런 행)의 번호를 돌려준다. 값이 정해지지 않는 걸음의 자리를
+    적을 때 쓴다(C-52의 독립 검토). 예전에는 None 이라 표의 머리만 가리켰다."""
     entries = model.core.cells.get((model.ostate(st, o), evn), [])
     hit = []
     for t in entries:
@@ -587,7 +651,9 @@ def fired_row(model, st, evn, o, args):
         try:
             if t.cond.guard is None or model.truth(t.cond.guard, model.subj_var, o, st, mine):
                 hit.append(t.id)
-        except (WDViolation, GoetheError):
+        except WDViolation:
+            return t.id if guard else None
+        except GoetheError:
             return None
     return hit[0] if len(hit) == 1 else None
 
@@ -620,6 +686,46 @@ def bound_unreached_notes(model, rep):
             out.append(diag("bound-unreached", {"file": fpath, "role": "feature", "section": "within",
                                                 "statement": w["id"], "line": lines.get(w["id"])},
                             who=w["id"], what=part("bound-unreached", "within", id=w["id"], event=w["event"])))
+    return out
+
+
+def unreached_cells(model, rep):
+    """한 행이 묶는 칸(in 칸의 상태와 on 칸의 사건의 짝) 가운데 탐색이 닿지 않은 칸들 [(행 번호, [(상태, 사건)])]. 칸의 일부에만
+    닿은 행만 적는다(평가 반복 10바퀴의 설계 변경 10-1의 답 (나), C-52). 하나에도 닿지 않은 행은 적지 않는다. 전이 행과
+    ignored 행은 공허함(vacuous)이 알리고, 넘긴 행(handled by)은 예전처럼 말이 없다(가장 좁은 꼴. C-52의 PR의 남은 질문).
+    impossible 행은 닿지 않는 것이 그 주장이라 보지 않는다. 끊은 탐색(상태의 수나 범위의 끝)은 그 너머에서 닿을 칸을 모르므로
+    보지 않는다(공허함과 같음). 칸은 가정 아래에서 그 상태에 그 사건을 넣어 본 것이면 닿은 것이다(어느 행이 받았든)."""
+    if rep["truncated"] or rep["scope_edges"]:
+        return []
+    f, states, out = model.f, set(model.vocab.states), []
+    received = set(f.received)
+    for r in f.rows:
+        if r["kind"] == "impossible":
+            continue
+        cells = [(s, e) for s in r["in"] for e in r["on"] if s in states and e in received]
+        miss = [c for c in cells if c not in rep["cells"]]
+        if miss and len(miss) < len(cells):
+            out.append((r["id"], miss))
+    return out
+
+
+def unreached_cell_notes(model, rep):
+    """unreached_cells 의 주의. 판정과 종료 코드는 바꾸지 않는다(10-1의 답 (나), C-52)."""
+    f = model.f
+    table = getattr(f, "table", "lifecycle")
+    lines = {r["id"]: r.get("line") for r in f.rows}
+    out = []
+    for rid, miss in unreached_cells(model, rep):
+        if table == "reactions":    # reactions 표의 칸은 받는 사건 하나다(상태 자리 REST 는 적지 않는다. C-52의 독립 검토)
+            cells = "사건 " + ", ".join(e for _, e in miss)
+        else:
+            by = {}
+            for s, e in miss:
+                by.setdefault(s, []).append(e)
+            cells = ", ".join(f"상태 {s} 에서 사건 {', '.join(es)}" for s, es in by.items())
+        out.append(diag("unreached-cells", {"file": rel(f.path), "role": "feature", "section": table, "row": rid,
+                                            "line": lines.get(rid)},
+                        who=f"{table} #{rid}", table=table, rid=rid, cells=cells))
     return out
 
 

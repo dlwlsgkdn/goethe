@@ -1,0 +1,2 @@
+# C-52(오류 1): questions 도 check 와 같은 길로 줄의 이름을 Shelf 에서 본다
+questions w/pick_batch.goethe --world w/missing.world --json

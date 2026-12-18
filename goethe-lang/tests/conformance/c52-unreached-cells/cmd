@@ -1,0 +1,2 @@
+# C-52(10-1의 답 (나), 결정 254): 어휘에 상태 Frozen 을 더하고 네 행의 in 칸을 Active, Frozen 으로 묶으면 Frozen 으로 가는 행이 없어 그 칸에 탐색이 닿지 않는다. 판정(종료 코드 0)은 그대로 두고 행마다 주의를 낸다. 고치기 전에는 말없이 통과했다
+check w/count_up_down.goethe --world w/counter.world

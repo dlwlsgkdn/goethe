@@ -1,0 +1,45 @@
+feature PinLock                               uses Access  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Enter, Reset
+  emitted  : Granted, Denied, LockedOut, Restored
+  state    : Keypad.state
+
+lifecycle Keypad.state                        resting: Ready, Warned, LastChance, Locked
+  | # | in                        | on    | when               | next       | does    | emits       |
+  | 1 | Ready, Warned, LastChance | Enter | correct equals yes | Ready      | nothing | Granted()   |
+  | 2 | Ready                     | Enter | correct equals no  | Warned     | nothing | Denied()    |
+  | 3 | Warned                    | Enter | correct equals no  | LastChance | nothing | Denied()    |
+  | 4 | LastChance                | Enter | correct equals no  | Locked     | nothing | LockedOut() |
+  | 5 | Locked                    | Enter | any                | Locked     | nothing | Denied()    |
+  | 6 | Locked                    | Reset | any                | Ready      | nothing | Restored()  |
+  | 7 | Ready, Warned, LastChance | Reset, Zap | ignored |
+  requires checked
+
+always
+  I1  for every keypad in keypads: (count of Restored(keypad)) at most (count of LockedOut(keypad))
+      requires checked
+  I2  for every keypad in keypads in Locked: (count of LockedOut(keypad)) at least 1
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Enter(k1, correct: no), Enter(k1, correct: no), Enter(k1, correct: yes), Enter(k1, correct: no)
+      expect: k1.state equals Warned
+  E2  trace: Enter(k1, correct: no), Enter(k1, correct: no), Enter(k1, correct: no), Enter(k1, correct: yes)
+      expect: (k1.state equals Locked) and ((count of Granted(k1)) equals 0)

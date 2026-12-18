@@ -1,0 +1,48 @@
+feature KitchenFlow                          uses Delivery  grammar: 2
+unapproved
+
+assumes
+  A1  Pickup: only after FoodReady, at most 1 in total
+      if broken: drop, emit AssumptionAlert
+      requires monitored
+  A2  Arrive: only after Pickup, at most 1 in total
+      if broken: drop
+      requires monitored
+
+observes
+  received : Accept, Finish, Cancel, Pickup, Arrive
+  emitted  : Accepted, FoodReady, OrderCancelled, AssumptionAlert
+  state    : Order.state
+
+lifecycle Order.state                        resting: Placed, Cooking, Ready, OnTheWay, Delivered, Cancelled
+  | #  | in                                             | on     | when | next      | does    | emits            |
+  | 1  | Placed                                         | Accept | any  | Cooking   | nothing | Accepted()       |
+  | 2  | Cooking                                        | Finish | any  | Ready     | nothing | FoodReady()      |
+  | 3  | Placed, Cooking                                | Cancel | any  | Cancelled | nothing | OrderCancelled() |
+  | 4  | Ready                                          | Pickup | handled by RiderFlow |
+  | 5  | OnTheWay                                       | Arrive | handled by RiderFlow |
+  | 6  | Placed, Cooking                                | Pickup | impossible since A1 |
+  | 7  | Ready, OnTheWay, Delivered, Cancelled          | Cancel | ignored |
+  | 8  | Cooking, Ready, OnTheWay, Delivered, Cancelled | Accept | ignored |
+  | 9  | Placed, Ready, OnTheWay, Delivered, Cancelled  | Finish | ignored |
+  | 10 | OnTheWay, Delivered, Cancelled                 | Pickup | impossible since A1 |
+  | 11 | Placed, Cooking, Ready, Delivered, Cancelled   | Arrive | ignored |
+  requires checked
+
+always
+  I1  for every order in orders in Ready: (count of FoodReady(order)) equals 1
+      requires checked
+  I2  for every order in orders: ((count of FoodReady(order)) + (count of OrderCancelled(order))) at most 1
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none

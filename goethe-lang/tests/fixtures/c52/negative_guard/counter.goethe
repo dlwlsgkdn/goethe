@@ -1,0 +1,19 @@
+vocabulary Counter                            owner: human  grammar: 2
+
+-- docs/proposals/goethe-2-examples/counter 에 정의 after_one 을 더했다(C-52의 독립 검토). 값이 5일 때 after_one 의
+-- 값 6 은 Number 의 한계 밖이라, 행 1의 조건을 평가하다 값이 정해지지 않는다.
+type Number is integer, between 0 and 5 inclusive
+
+entity Counter
+  state : one of Active
+  value : Number (changes)
+
+event Increment(counter)
+event Decrement(counter)
+event Incremented(counter)
+event IncrementRefused(counter)
+event Decremented(counter)
+event DecrementRefused(counter)
+
+define after_one(counter: Counter) : Number
+  is counter.value + 1
