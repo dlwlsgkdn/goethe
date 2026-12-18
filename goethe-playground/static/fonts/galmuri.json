@@ -1,5 +1,5 @@
 {
-  "_about": "픽셀 글꼴 Galmuri11. 결과의 영수증과 포인트가 되는 자리에 쓴다(결정 258, 269). tools/fetch_fonts.py 가 쓴다. 손으로 고치지 않는다. press/build.py 가 이 기록으로 파일의 해시와 CSS 의 글꼴 구간을 대조하고, 픽셀 자리에 찍히는 글자가 cmap 에 있는지 본다.",
+  "_about": "픽셀 글꼴 Galmuri11. 결과의 영수증과 기계의 이름표에 12px 의 배수로 쓴다(결정 258, 270). tools/fetch_fonts.py 가 쓴다. 손으로 고치지 않는다. press/build.py 가 이 기록으로 파일의 해시와 CSS 의 글꼴 구간을 대조하고, 픽셀 자리에 찍히는 글자가 cmap 에 있는지 본다.",
   "basis": {
     "printed": 287
   },

@@ -1460,8 +1460,22 @@ class PageStyleTest(unittest.TestCase):
                          {"chassis": "#e2e2df", "panel": "#ececea", "key": "#f3f3f1", "paper": "#fbfbf8", "lcd": "#141414",
                           "ink": "#1b1b1b", "ink-soft": "#5a5a57", "signal": "#b5261c", "orange": "#ff5a1f"})
 
+    def test_stylesheets_carry_no_text_outside_comments(self):
+        """두 양식의 글은 주석과 따옴표 안에만 있다. 주석의 끝(*/)을 잘못 두면 그 뒤의 글이 다음 규칙의 머리가 되어 그 규칙이
+        통째로 버려진다(결정 270 의 검토가 찾은 것: 책의 Goethe Mono Regular 의 @font-face 가 버려져 고정폭이 모두 Bold 로
+        찍혔다). 주석과 문자열을 걷어 낸 글에 한글이 없고, 첫 규칙이 @font-face 이고, @font-face 마다 바로 {가 온다."""
+        for name in ("book.css", "workshop.css"):
+            css = build.read_text(os.path.join(build.STATIC, name))
+            bare = re.sub(r'"(?:[^"\\\n]|\\.)*"', '""', re.sub(r"/\*.*?\*/", "", css, flags=re.S))
+            with self.subTest(sheet=name):
+                self.assertEqual(re.findall(r"[\uac00-\ud7a3]+", bare), [])
+                self.assertRegex(bare, r"\A\s*@font-face\s*\{")
+                self.assertEqual(len(re.findall(r"@font-face", bare)), len(re.findall(r"@font-face\s*\{", bare)))
+                self.assertEqual(bare.count("{"), bare.count("}"))
+
     def test_workshop_palette_is_the_book_palette(self):
-        """작업실의 색은 책의 색과 같다(결정 258, 270. 작업실은 기기의 설정만 듣고 인쇄의 양식이 없다)."""
+        """작업실의 색은 책의 색과 같다(결정 258, 270. 작업실은 기기의 설정만 듣고, 인쇄의 양식은 면주의 LCD 를 먹으로 찍는 것
+        하나뿐이다)."""
         ws = build.read_text(os.path.join(build.STATIC, "workshop.css"))
         light, dark = css_tokens(self.css, ":root {"), css_tokens(self.css, ':root[data-theme="dark"] {')
         wlight = css_tokens(ws, ":root {")
@@ -1733,8 +1747,10 @@ class SheetTest(unittest.TestCase):
         self.assertTrue(all("data-label" in a for a in cells))
         self.assertIn(' data-label="꼴"', self.html)
         css = build.read_text(os.path.join(build.STATIC, "book.css"))
-        narrow = css[css.index("/* 문서 한 벌: 코어 문법 치트북"):]
-        self.assertIn("@media (max-width: 719px)", narrow)   # 결정 270: 720px 미만에서 쌓는다
+        narrow = css[css.index("/* 문서 한 벌: 코어 문법 치트북"):css.index("/* 문서 한 벌: AI용 작성법")]
+        # 결정 270: 720px 미만에서 쌓고, 머리줄은 화면에서만 숨긴다(display: none 이 아니어서 읽는 기계에는 그대로다)
+        self.assertIn("@media (max-width: 719px) {\n  .sheet .tb thead { position: absolute;", narrow)
+        self.assertNotIn("display: none", re.search(r"\.sheet \.tb thead \{[^}]*\}", narrow).group(0))
         self.assertIn(".sheet .tb td::before { content: attr(data-label)", narrow)
         self.assertNotIn("data-label", build.read_text(os.path.join(build.SITE, "ch05.html")))   # 장은 그대로다
 
@@ -4329,7 +4345,7 @@ class FontTest(unittest.TestCase):
         p.ask 는 본문.
         결과 자리(판정 줄, 교정지의 머리 줄, 도판 밖의 줄을 가리키는 줄, 상태 낱말)는 픽셀이고 그 안의 code 는 고정폭이다.
         교정지(pre), 힌트, 이름 풀이, 읽으면서 물을 것, 조판자 주 안의 상태 낱말은 둘레를 따른다(결정 258).
-        가제본 도장과 장 번호도 픽셀이다(결정 269)."""
+        가제본 도장과 장 번호도 픽셀이다(결정 269, 270. 270 에서 장 번호는 제목 패 위의 LCD 다)."""
         frag = ('<title>타</title><p>가<code>나</code></p><pre class="src"><span class="l" data-line="7">다</span></pre>'
                 '<table class="lc"><tr><td>라</td></tr><tr class="res"><td>마<code>바</code>'
                 '<p class="trace">사</p></td></tr></table><script>"아"</script><!-- 자 --><p title="차">카</p>'
@@ -4358,7 +4374,7 @@ class FontTest(unittest.TestCase):
         self.assertEqual(pixel, set("결과: 통과·오류0교정지범례다섯일곱"))
         self.assertEqual(mono, set("둘셋넷"))
         self.assertEqual(serif, set("여섯덟아홉열하나"))   # div.verdict 는 결과 자리가 아니다(책의 판정 줄은 p 다)
-        # 포인트가 되는 자리(결정 269): 가제본 도장(p.stamp)과 장 번호(span.chap)는 픽셀이다. 절 번호(h2 의 span.no)와 h1 의
+        # 기계의 이름표(결정 269, 270): 가제본 도장(p.stamp)과 장 번호(span.chap)는 픽셀이다. 절 번호(h2 의 span.no)와 h1 의
         # 제목, 다른 태그의 stamp 는 본문이다
         frag = ('<p class="stamp">도장</p><h1><span class="no chap">5.</span> 제목</h1><h2><span class="no">1.</span> 절</h2>'
                 '<div class="stamp">틀</div><h1><span class="no chap">부록 가</span> 문법</h1>')
@@ -4483,10 +4499,10 @@ class FontTest(unittest.TestCase):
 
     def test_workshop_glyphs_are_all_in_the_committed_fonts(self):
         """작업실(static/workshop.html, workshop.js, 틀의 카드)의 글자가 모두 커밋된 본문 글꼴의 조각에 있고, 판정 줄과 교정지의
-        머리와 [찍기]의 단축키를 쓰는 workshop.js 의 글은 모두 픽셀 글꼴에 있다(결정 258, 269. 작업실도 같은 글꼴을 같은
+        머리와 [찍기]의 단축키를 쓰는 workshop.js 의 글은 모두 픽셀 글꼴에 있다(결정 258, 270. 작업실도 같은 글꼴을 같은
         출처에서 받는다). 빌드는 작업실을 대조하지 않으므로(build.workshop_glyph_inputs) 여기서 본다. 본문 글꼴의 알고 둔
         예외는 셋이다. 단축키의 표지 ⌘ 와 ↵ 는 본문 글꼴에 없으나 [찍기] 단추 안의 픽셀 글꼴(Galmuri11)로 찍히고 그 글꼴에는
-        둘이 있다(결정 269. 그 전에는 기기의 기호 글꼴로 찍혔다). U+FEFF 는 들인 파일의 BOM 을 지우는 글이라 찍히지 않는다."""
+        둘이 있다(결정 269, 270. 그 전에는 기기의 기호 글꼴로 찍혔다). U+FEFF 는 들인 파일의 BOM 을 지우는 글이라 찍히지 않는다."""
         pages, frags, scripts = build.workshop_glyph_inputs()
         self.assertEqual(sorted(pages), ["static/workshop.html"])
         self.assertEqual(sorted(scripts), ["static/workshop.js"])

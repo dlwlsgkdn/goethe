@@ -73,7 +73,7 @@
   - 글꼴(PG-05d, PG-20): 싣는 글꼴 파일이 기록의 해시와 크기와 같다. book.css 와 workshop.css 의 글꼴 구간이 기록에서
     지은 글과 같다. 판에 찍히는 글자(장의 쪽, 살아 있는 도판의 견본, book.js 의 글)가 모두 커밋된 글꼴에 있다. 본문 글자는
     굵기 셋(300, 400, 500)마다 그 글자를 unicode-range 에 담은 IBM Plex Sans KR 조각의 cmap 에, 고정폭 글자는 Goethe Mono 의
-    글자 목록에, 픽셀 자리의 글자는 Galmuri11 의 cmap 에 있어야 한다(설계 8.2절, 결정 258, 269, 270).
+    글자 목록에, 픽셀 자리의 글자는 Galmuri11 의 cmap 에 있어야 한다(설계 8.2절, 결정 258, 270).
   - 기능 파일 전체의 조판(PG-06c): 조판된 문장과 줄(data-line 을 단 것)의 낱말이 원문의 그 줄에서 주석을 지운 낱말과 같다.
     부록 가의 기능 파일은 원문에서 글이 남는 줄이 모두 조판에 있고(lifecycle 의 표는 행의 칸을, 머리줄은 표의 캡션을 견준다),
     이름 풀이의 정의는 press/lexicon.py 가 파서가 읽은 대로 뽑은 원문이다(설계 3.2절 조판 원칙 1).
@@ -4430,7 +4430,7 @@ def font_css(sans, pixel):
                       f"  unicode-range: {s['unicodeRange']};",
                       "}"]
     lines += [f"/* {pixel['family']} {pixel['source']['package']}@{pixel['source']['version']}의 {pixel['file']} 한 파일, "
-              f"{pixel['bytes']:,}바이트. 결과의 영수증과 포인트가 되는 자리에 쓴다(결정 258, 269). */",
+              f"{pixel['bytes']:,}바이트. 결과의 영수증과 기계의 이름표에 12px 의 배수로 쓴다(결정 258, 270). */",
               "@font-face {",
               f'  font-family: "{pixel["family"]}";',
               f'  src: url("../fonts/{pixel["file"]}") format("woff2");',

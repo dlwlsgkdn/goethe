@@ -191,7 +191,7 @@ pre, code, textarea {
 본문 글꼴과 픽셀 글꼴을 만든 이가 npm에 판 번호와 함께 싣는 꾸러미에서 받아 `static/fonts/`에 둡니다(설계 문서 3.2절, 8.2절). 글꼴 파일은 한 바이트도 고치지 않습니다. 꾸러미는 npm으로 설치하지 않고 메모리에서만 열므로 꾸러미의 스크립트는 돌지 않습니다(`@ibm/plex-sans-kr`의 `postinstall`은 원격 측정을 보냅니다).
 
 - **본문.** IBM Plex Sans KR 1.1.0(꾸러미 `@ibm/plex-sans-kr`)의 정적 굵기 셋, 300(Light)·400(Regular)·500(Medium)입니다. 사용자가 goethe Admin 디자인 시스템을 따르라고 하여 Pretendard에서 바꿨습니다(결정 270). IBM이 unicode-range로 나눈 조각(`fonts/split/woff2/hinted/`, 굵기마다 94개)과 굵기마다의 CSS에서 읽은 unicode-range를 그대로 쓰고, 책과 작업실에 찍히는 글자를 담은 조각만 굵기마다 둡니다. 지금은 굵기마다 31개, 모두 93개 886,068바이트입니다. 저작권자의 조각을 고치지 않고 골라 싣는 것이라 고친 판(Modified Version)이 아니므로 예약 글꼴 이름 "Plex"를 그대로 씁니다. 고지는 꾸러미의 `LICENSE.txt`를 그대로(줄 끝의 CRLF도) `OFL-Plex.txt`로 둡니다.
-- **픽셀.** Galmuri 2.40.3(꾸러미 `galmuri`)의 `dist/Galmuri11.woff2` 한 파일(504,736바이트)을 통째로 둡니다. 고지는 `OFL-Galmuri.txt`입니다(결정 258, 269).
+- **픽셀.** Galmuri 2.40.3(꾸러미 `galmuri`)의 `dist/Galmuri11.woff2` 한 파일(504,736바이트)을 통째로 둡니다. 고지는 `OFL-Galmuri.txt`입니다(결정 258, 270).
 
 | 산출물 | 내용 |
 | --- | --- |

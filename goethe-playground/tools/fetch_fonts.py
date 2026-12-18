@@ -15,8 +15,8 @@ npm 으로 설치하지 않고 메모리에서 열기만 하므로 꾸러미의 
         다른 판의 같은 이름 글꼴을 쓰지 않는다). 서브셋을 만들지 않는다. 저작권자가 나눠 싣는 조각을 고치지 않고 골라 싣는
         것이므로 OFL 의 고친 판(Modified Version)이 아니고, 예약 글꼴 이름 "Plex" 를 그대로 쓸 수 있다. 고지는 꾸러미의
         LICENSE.txt 를 그대로(줄 끝의 CRLF 도) OFL-Plex.txt 로 둔다.
-  픽셀  Galmuri 2.40.3 (꾸러미 galmuri)의 dist/Galmuri11.woff2 한 파일. 결과의 영수증(판정 줄, 수, 상태 낱말, 작은
-        머리표)과 포인트가 되는 자리(장 번호, 가제본 도장, 주 동작의 단추)에 쓴다(결정 258, 269). 한글 11,172자를 모두
+  픽셀  Galmuri 2.40.3 (꾸러미 galmuri)의 dist/Galmuri11.woff2 한 파일. 결과의 영수증(판정 줄, 상태 낱말, 교정지의
+        머리)과 기계의 이름표(LCD, 읽기 설정의 판 이름)에 12px 의 배수로 쓴다(결정 258, 270). 한글 11,172자를 모두
         담으므로 고르지 않고 통째로 둔다. 고지는 꾸러미의
         dist/LICENSE.txt 를 그대로 OFL-Galmuri.txt 로 둔다. LICENSE.txt 는 예약 글꼴 이름을 적지 않지만 꾸러미의
         galmuri.css 머리가 "Galmuri" 를 예약 이름으로 적으므로 기록에는 예약 이름으로 적는다(고치지 않고 싣으므로
@@ -426,7 +426,7 @@ def main(argv=None):
         "faces": faces,
     }
     pixel = {
-        "_about": "픽셀 글꼴 Galmuri11. 결과의 영수증과 포인트가 되는 자리에 쓴다(결정 258, 269). tools/fetch_fonts.py 가 쓴다. "
+        "_about": "픽셀 글꼴 Galmuri11. 결과의 영수증과 기계의 이름표에 12px 의 배수로 쓴다(결정 258, 270). tools/fetch_fonts.py 가 쓴다. "
                   "손으로 고치지 않는다. "
                   "press/build.py 가 이 기록으로 파일의 해시와 CSS 의 글꼴 구간을 대조하고, 픽셀 자리에 찍히는 글자가 cmap 에 있는지 본다.",
         "family": PIXEL_FAMILY,
