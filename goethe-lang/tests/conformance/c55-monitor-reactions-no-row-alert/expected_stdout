@@ -1,0 +1,7 @@
+주의: w/unmute_alert.jsonl:1: 로그 1번째 줄의 수신 사건 Unmute(b1) 에 맞는 reactions 표의 행이 없습니다(check 의 reactions-missing). 상태는 그대로이고 가정의 경보 Silenced(b1) 만 판정했습니다
+
+로그 unmute_alert.jsonl: 수신 사건 1개, 송신 사건 1개를 기능 MuteDoorbell 와(과) 대조
+
+  발견  t=0s Unmute(b1): 가정 A1 이(가) 깨진 것이 관측되었습니다
+
+결과: 위반이 관측되었습니다.

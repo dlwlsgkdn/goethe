@@ -363,7 +363,14 @@ entry("no-statement-id", "error", "오류", "문장 번호 없이 시작한 줄:
 # 1단계의 사(3-1): 겹친 문장 번호는 오류다. 예전에는 lint 의 주의였다(옛 꼴은 이제 읽지 않는다)
 entry("duplicate-statement-id", "error", "오류", "문장 번호 {id} 이(가) 여러 문장에 쓰였습니다. 문장 번호는 기능 안에서 "
       "한 번만 씁니다", "form", "syntax")
-entry("assumption-form", "error", "오류", "{id}: 가정의 형식을 해석하지 못했습니다: {text!r}", "form", "syntax")
+# 평가 반복 11바퀴의 오류 4(C-55): 글이 받는 꼴을 알린다. 예전에는 해석하지 못했다는 말뿐이었다. 타이머 줄(observes 의
+# timer)도 같은 해석을 쓰지만 opaque 를 받지 않으므로 꼴 timer 로 따로 적는다. 앞의 글은 그대로다
+entry("assumption-form", "error", "오류",
+      "{id}: 가정의 형식을 해석하지 못했습니다: {text!r}. 가정은 '<사건>, <사건>: only after <사건>, at most <n> in total'"
+      "(콜론 앞의 사건은 하나 이상, n 은 0 이상의 정수)이나 'opaque: <글>' 로 적습니다", "form", "syntax",
+      forms={"timer": "{id}: 가정의 형식을 해석하지 못했습니다: {text!r}. 타이머는 'timer <번호> : <사건>, <사건>: only after "
+                      "<사건>, at most <n> in total; if broken: <동작>'(콜론 앞의 사건은 하나 이상, n 은 0 이상의 정수)로 "
+                      "적습니다. opaque 는 가정에만 씁니다"})
 # table 은 표의 이름(lifecycle 이나 reactions)이다. reactions 표의 줄에도 lifecycle 이라 적던 것을 고쳤다(평가 반복 8바퀴의 오류 7)
 entry("lifecycle-line", "error", "오류", "{table} 안의 알 수 없는 줄: {text}", "form", "syntax")
 entry("unknown-ending", "error", "오류", "{table} #{rid}: 알 수 없는 결과 {text!r}", "form", "syntax")
@@ -825,7 +832,23 @@ entry("state-undeclared", "error", "오류",
       forms={"field": "observes 의 state 에 적은 {name} 의 {field} 은(는) {entity} 에 없는 필드입니다. state 에는 "
                       "{entity} 의 필드({fields}) 가운데 읽는 것을 '{entity}.<필드>' 로 씁니다",
              "path": "observes 의 state 에 적은 {name!r} 은(는) '<엔티티>.<필드>' 꼴이 아닙니다. state 에는 어휘 {vocab} 의 "
-                     "필드를 '<엔티티>.<필드>' 로 씁니다"})
+                     "필드를 '<엔티티>.<필드>' 로 씁니다",
+             # 평가 반복 11바퀴의 설계 변경 11-3의 답 (가)(결정 266, C-55): none 은 줄 전체가 none 일 때만 받는다. 예전에는
+             # 다른 이름과 섞인 none 을 말없이 버렸다
+             "none": "observes 의 state 에 적은 none 은(는) 줄 전체가 none 하나일 때만 씁니다. 읽는 필드가 없으면 줄 전체를 "
+                     "'state : none' 으로 쓰고, 읽는 필드가 있으면 none 을 빼고 '<엔티티>.<필드>' 만 씁니다"})
+# 평가 반복 11바퀴의 설계 변경 11-1의 답 (가)(결정 264, C-55): 가정과 타이머가 제약하는 사건(콜론 앞)은 observes 의 received
+# 에, only after 뒤의 사건은 received 나 emitted 에 있어야 한다. 콜론 앞의 빈 항목도 같은 코드다. 예전에는 말없이 받았다(모르는
+# 사건의 횟수는 늘 0 이라 그 가정은 늘 지켜지거나 늘 깨졌다). 글은 옆 자리의 state-undeclared(결정 251)와 observes-empty
+# (결정 256)에 맞췄다. 겹친 이름(Go, Go)은 예전처럼 받는다
+entry("assumption-event", "error", "오류",
+      "{what} {id} 의 콜론 앞에 적은 {event} 은(는) observes 의 received 에 없는 사건입니다. 콜론 앞에는 이 기능이 받는 "
+      "사건({received}) 가운데 제약할 것을 씁니다", "references", "syntax",
+      forms={"after": "{what} {id} 의 only after 뒤에 적은 {event} 은(는) observes 의 received 에도 emitted 에도 없는 "
+                      "사건입니다. only after 뒤에는 이 기능이 받거나 내보내는 사건({events}) 가운데 하나를 씁니다",
+             "empty": "{what} {id} 의 콜론 앞의 쉼표 앞이나 뒤에 사건이 없습니다. 콜론 앞에는 observes 의 received 의 사건을 "
+                      "쓰거나, 여럿을 쉼표로 이어 씁니다(끝에 쉼표를 두지 않음)"},
+      parts={"assumption": "가정", "timer": "타이머"})
 entry("count-undeclared", "error", "오류",
       "{where}: count of {event} 의 {event} 은(는) 어휘 {vocab} 에도 observes 에도 없는 사건입니다. count of 에는 어휘에 "
       "선언한 사건이나 observes 에 적은 사건을 씁니다", "names", "syntax")
@@ -947,17 +970,26 @@ entry("log-unknown-event", "warning", "주의",
       "로그 {no}번째 줄의 수신 사건 {event} 은(는) 이 기능의 observes 에 없어서 아무 일도 일으키지 않습니다", "silent")
 # 받는 사건이지만 표에 그 칸의 행이 없는 걸음. 판정은 그대로 두고(그 걸음은 아무 일도 없던 걸음) 주의로 적는다.
 # 예전에는 말없이 '위반 없음'이었다(평가 반복 8바퀴의 오류 13, C-49). check 는 그 표를 닫힘 검사의 오류로 멈춘다
+# 그 걸음이 drop 없는 가정을 깨 if broken 의 경보를 기대에 넣었으면(평가 반복 10바퀴의 오류 3, C-52) 글이 그것을 말한다
+# (꼴 alert, lifecycle-alert. 평가 반복 11바퀴의 오류 2, C-55). 예전에는 경보를 판정한 걸음에도 판정에 넣지 않았다고 적었다
 entry("log-no-row", "warning", "주의",
       "로그 {no}번째 줄의 수신 사건 {event} 에 맞는 reactions 표의 행이 없어 아무 일도 일으키지 않았습니다"
       "(check 의 reactions-missing). 판정에 넣지 않았습니다", "silent",
       forms={"lifecycle": "로그 {no}번째 줄의 수신 사건 {event} 에 맞는 lifecycle 표의 행이 상태 {state} 에 없어 아무 일도 "
-                          "일으키지 않았습니다(check 의 empty-cell). 판정에 넣지 않았습니다"})
+                          "일으키지 않았습니다(check 의 empty-cell). 판정에 넣지 않았습니다",
+             "alert": "로그 {no}번째 줄의 수신 사건 {event} 에 맞는 reactions 표의 행이 없습니다(check 의 reactions-missing). "
+                      "상태는 그대로이고 가정의 경보 {alerts} 만 판정했습니다",
+             "lifecycle-alert": "로그 {no}번째 줄의 수신 사건 {event} 에 맞는 lifecycle 표의 행이 상태 {state} 에 "
+                                "없습니다(check 의 empty-cell). 상태는 그대로이고 가정의 경보 {alerts} 만 판정했습니다"})
 # impossible 행에 닿은 걸음. 판정은 그대로 두고(그 걸음은 아무 일도 없던 걸음) 주의로 적는다. 예전에는 말없이 '위반
 # 없음'이었다(평가 반복 9바퀴의 오류 4, C-50). check 가 그 행을 impossible-reached 로 알린다고 적지 않는다. 로그가 깬 가정이
 # 근거인 행은 check 의 탐색이 닿지 않는다(가정 아래의 사건만 넣음. 독립 검토)
+# 그 걸음의 if broken 경보를 판정했으면 꼴 alert 이다(평가 반복 11바퀴의 오류 2, C-55. log-no-row 와 같음)
 entry("log-impossible-row", "warning", "주의",
       "로그 {no}번째 줄의 수신 사건 {event} 이(가) {table} #{rid} 의 impossible 행에 닿아 아무 일도 일으키지 "
-      "않았습니다. 진술은 이 걸음이 일어나지 않는다고 적었습니다. 판정에 넣지 않았습니다", "silent")
+      "않았습니다. 진술은 이 걸음이 일어나지 않는다고 적었습니다. 판정에 넣지 않았습니다", "silent",
+      forms={"alert": "로그 {no}번째 줄의 수신 사건 {event} 이(가) {table} #{rid} 의 impossible 행에 닿았습니다. 진술은 이 "
+                      "걸음이 일어나지 않는다고 적었습니다. 상태는 그대로이고 가정의 경보 {alerts} 만 판정했습니다"})
 
 
 # ───────────────────────── 구역: model (식의 평가) ─────────────────────────
@@ -1013,9 +1045,10 @@ entry("unknown-state", "error", "오류",
                               "상태({states}) 가운데 머물 수 있는 것을 쓰거나, 여럿을 쉼표로 이어 씁니다(끝에 쉼표를 두지 않음)",
              "resting-blank": "lifecycle 머리줄의 resting: 이 비었습니다. resting: 에는 {field} 의 상태({states}) 가운데 "
                               "머물 수 있는 것을 씁니다"})
-entry("unknown-received", "error", "오류", "lifecycle #{rid}: observes 에 없는 수신 사건 {event}", "references",
+# 표의 이름은 표의 갈래를 따른다(reactions #n). 예전에는 reactions 표의 행에도 lifecycle 이라 적었다(평가 반복 11바퀴의 오류 1,
+# C-55. 빈 항목의 두 꼴은 C-50 의 독립 검토가 먼저 고쳤다)
+entry("unknown-received", "error", "오류", "{table} #{rid}: observes 에 없는 수신 사건 {event}", "references",
       # on 칸의 빈 항목(평가 반복 9바퀴의 오류 5, C-50). 예전에는 'observes 에 없는 수신 사건 '(빈 이름)이었다
-      # 표의 이름은 표의 갈래를 따른다(reactions #n. 독립 검토)
       forms={"empty": "{table} #{rid}: on 칸의 쉼표 앞이나 뒤에 사건이 없습니다. on 칸에는 observes 의 수신 사건을 쓰거나, "
                       "여럿을 쉼표로 이어 씁니다(끝에 쉼표를 두지 않음)",
              "blank": "{table} #{rid}: on 칸이 비었습니다. on 칸에는 observes 의 수신 사건을 씁니다"})

@@ -1,0 +1,2 @@
+# C-55(11-3의 답 (가), 결정 266): observes 의 'state : none, Counter.value'. none 은 줄 전체가 none 일 때만 받는다. state-undeclared(꼴 none), 종료 코드 2. 고치기 전에는 말없이 통과했다(종료 코드 0)
+check w/count_up_down.goethe --world w/counter.world

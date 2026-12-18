@@ -388,12 +388,18 @@ def run_monitor(args):
                     r = safe_step(model, st, evn, o, model.own(evn, vals))   # 모델에는 표가 읽는 값만 넣는다
                     if r.kind in ("wd", "guard-error"):
                         raise undefined_step(model, st, o, r, step, no, log_at(no))
+                    # 그 걸음이 drop 없는 가정을 깨 if broken 의 경보를 기대에 넣었으면(r.em, 평가 반복 10바퀴의 오류 3) 주의의 글이
+                    # 그 경보를 판정했다고 말한다(평가 반복 11바퀴의 오류 2, C-55). 예전에는 판정에 넣지 않았다고 적었다
+                    alerts = {"alerts": ", ".join(fmt_em(em) for em in r.em)} if r.em else {}
                     if r.kind == "no-row" and evn in feat.received:   # 받는 사건인데 그 칸의 행이 없음: 아무 일도 없던 걸음이지만 알린다(C-49, 오류 13). 받지 않는 사건은 위의 log-unknown-event 가 알린다
                         more = {} if getattr(feat, "table", "lifecycle") == "reactions" else {"form": "lifecycle", "state": r.info[0]}
-                        warn(res, [diag("log-no-row", log_at(no), no=no, event=fmt_ev(step), **more)])
+                        if alerts:
+                            more["form"] = "lifecycle-alert" if more else "alert"
+                        warn(res, [diag("log-no-row", log_at(no), no=no, event=fmt_ev(step), **more, **alerts)])
                     if r.kind == "impossible":      # impossible 행에 닿은 걸음도 알린다(평가 반복 9바퀴의 오류 4, C-50)
                         warn(res, [diag("log-impossible-row", log_at(no), no=no, event=fmt_ev(step),
-                                        table=getattr(feat, "table", "lifecycle"), rid=r.row)])
+                                        table=getattr(feat, "table", "lifecycle"), rid=r.row,
+                                        **(dict(alerts, form="alert") if alerts else {}))])
                     if model.beyond(st if r.kind == "handled" else r.st):
                         beyond += 1
                     if r.kind == "handled":

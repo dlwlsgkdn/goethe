@@ -78,7 +78,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "A1: 가정의 형식을 해석하지 못했습니다: 'PaymentApproved, PaymentDeclined: only after PaymentRequested, at most one in total'",
+      "message": "A1: 가정의 형식을 해석하지 못했습니다: 'PaymentApproved, PaymentDeclined: only after PaymentRequested, at most one in total'. 가정은 '<사건>, <사건>: only after <사건>, at most <n> in total'(콜론 앞의 사건은 하나 이상, n 은 0 이상의 정수)이나 'opaque: <글>' 로 적습니다",
       "who": null,
       "location": {
         "file": "c03_form_errors.goethe",
@@ -433,7 +433,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "A1: 가정의 형식을 해석하지 못했습니다: 'PaymentApproved, PaymentDeclined: only after PaymentRequested, at most one in total'",
+      "message": "A1: 가정의 형식을 해석하지 못했습니다: 'PaymentApproved, PaymentDeclined: only after PaymentRequested, at most one in total'. 가정은 '<사건>, <사건>: only after <사건>, at most <n> in total'(콜론 앞의 사건은 하나 이상, n 은 0 이상의 정수)이나 'opaque: <글>' 로 적습니다",
       "who": null,
       "location": {
         "file": "c03_form_errors.goethe",

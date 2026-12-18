@@ -1457,10 +1457,11 @@ def req_set(clause):
     return {x.strip() for x in clause.split(",") if x.strip()} if clause else set()
 
 
-def parse_constraint(cid, text, broken, at=None):
+def parse_constraint(cid, text, broken, at=None, timer=False):
     m = re.match(r"^([\w, ]+?):\s*only after (\w+), at most (\d+) in total$", text)
     if not m:
-        raise GoetheError("assumption-form", at, id=cid, text=text)
+        # 글이 받는 꼴을 알린다(평가 반복 11바퀴의 오류 4, C-55). 타이머는 opaque 를 받지 않으므로 그 꼴의 글이다
+        raise GoetheError("assumption-form", at, id=cid, text=text, **({"form": "timer"} if timer else {}))
     emits, drop = [], False
     if broken:
         # 깨졌을 때의 동작은 drop 과 emit <사건> 뿐이다(design.md 5절). drop 이 없으면 사건을 버리지 않고
@@ -1616,7 +1617,7 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
                     raise GoetheError("timer-form", at_line(l, section="observes"), text=l)
                 body, _, br = m.group(2).partition("; if broken:")
                 t = parse_constraint(m.group(1), body.strip(), br.strip() or None,
-                                     at_line(l, section="observes", statement=m.group(1)))
+                                     at_line(l, section="observes", statement=m.group(1)), timer=True)
                 t["line"] = l.no
                 f.timers.append(t)
                 placed.append((t, at_line(l, section="observes", statement=t["id"])))
@@ -1941,6 +1942,7 @@ def load(feature_path, world_path=None, legacy_within=False):
             errors += check_emitted_names(vocab, feat)
             errors += check_observes_blank(feat)            # observes 의 줄의 빈 항목과 빈 state 줄(결정 256, C-52)
             errors += check_observed_state(vocab, feat)     # observes 의 state 줄의 이름(9-2의 답, 결정 251, C-51)
+            errors += check_constraint_events(feat)         # 가정과 타이머의 사건과 observes(11-1의 답, 결정 264, C-55)
             errors += check_count_events(vocab, feat)       # 어휘에도 observes 에도 없는 count of 의 사건(같음)
             from .table import check_rows, check_broken_emits    # 새 꼴의 표의 이름, 갱신, 내보냄과 예시가 싣는 값(C-37 라)
             errors += check_rows(vocab, feat)
@@ -2001,6 +2003,33 @@ def check_observes_blank(feat):
     return out
 
 
+def check_constraint_events(feat):
+    """새 꼴의 가정과 타이머가 제약하는 사건(콜론 앞)은 observes 의 received 에, only after 뒤의 사건은 received 나 emitted 에
+    있어야 한다. 아니면 읽을 때의 오류 assumption-event 다(평가 반복 11바퀴의 설계 변경 11-1의 답 (가), 결정 264, C-55). 콜론
+    앞의 빈 항목(쉼표 앞이나 뒤)도 같은 코드다(꼴 empty, 문장마다 한 번). 예전에는 말없이 받아, 모르는 사건을 센 가정은 늘
+    지켜지거나(콜론 앞) 그 사건에 걸린 행을 공허하게 했다(only after 뒤). 겹친 이름(Go, Go)은 예전처럼 받고 한 번만 본다.
+    opaque 가정은 사건을 적지 않으므로 보지 않는다. 글은 결정 251(state-undeclared)과 256(observes-empty)에 맞췄다."""
+    received, emitted = list(dict.fromkeys(feat.received)), list(dict.fromkeys(feat.emitted))
+    fpath = rel(feat.path)
+    stmts = [("assumption", a["constraint"], {"section": "assumes", "statement": a["id"], "line": a.get("line")})
+             for a in feat.assumptions if a.get("constraint")]
+    stmts += [("timer", t, {"section": "observes", "statement": t["id"], "line": t.get("line")}) for t in feat.timers]
+    out = []
+    for kind, c, where in stmts:
+        at = dict(where, file=fpath, role="feature")
+        what = part("assumption-event", kind)
+        if "" in c["events"]:
+            out.append(GoetheError("assumption-event", at, what=what, id=c["id"], form="empty"))
+        for e in dict.fromkeys(c["events"]):
+            if e and e not in received:
+                out.append(GoetheError("assumption-event", at, what=what, id=c["id"], event=e,
+                                       received=", ".join(received) or "없음"))
+        if c["after"] not in received and c["after"] not in emitted:
+            out.append(GoetheError("assumption-event", at, what=what, id=c["id"], event=c["after"], form="after",
+                                   events=", ".join(list(dict.fromkeys(received + emitted))) or "없음"))
+    return out
+
+
 def check_observed_state(vocab, feat):
     """새 꼴의 observes 의 state 줄에 적은 이름은 어휘의 '<엔티티>.<필드>' 다. 어휘에 없는 엔티티, 그 엔티티에 없는 필드,
     그 꼴이 아닌 이름은 읽을 때의 오류다(평가 반복 9바퀴의 설계 변경 9-2의 답 (가), 결정 251, C-51). 예전에는 말없이
@@ -2008,6 +2037,10 @@ def check_observed_state(vocab, feat):
     out = []
     at = {"file": rel(feat.path), "role": "feature", "section": "observes",
           "line": getattr(feat, "observed_state_line", None)}
+    if "none" in feat.observed_state and len(feat.observed_state) > 1:
+        # none 은 줄 전체가 none 일 때만 받는다(평가 반복 11바퀴의 설계 변경 11-3의 답 (가), 결정 266, C-55). 다른 이름과
+        # 섞이거나 none 을 두 번 적은 줄은 줄마다 한 번 오류다. 예전에는 섞인 none 을 말없이 버렸다
+        out.append(GoetheError("state-undeclared", at, name="none", vocab=vocab.name, form="none"))
     for name in dict.fromkeys(feat.observed_state):
         if name == "none":      # 읽는 필드가 없다는 낱말로 받던 것은 예전처럼 둔다(가장 좁은 꼴, C-51 의 PR 의 남은 질문)
             continue

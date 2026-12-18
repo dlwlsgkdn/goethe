@@ -1,0 +1,47 @@
+feature RetryJob                              uses Retry  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Start, Succeed, Fail, Revive
+  emitted  : Started, Completed, Retrying, GaveUp, Requeued
+  state    : Job.state, Job.attempts
+
+lifecycle Job.state                           resting: Queued, Running, Done, Dead
+  | # | in                    | on            | when                           | next    | does                                 | emits                                          |
+  | 1 | Queued                | Start         | any                            | Running | job.attempts increases by 1 since I1 | Started(attempt: (job.attempts + 1) since I1)  |
+  | 2 | Running               | Succeed       | any                            | Done    | nothing                              | Completed()                                    |
+  | 3 | Running               | Fail          | job.attempts less than 3       | Queued  | nothing                              | Retrying(left: (3 - job.attempts) since guard) |
+  | 4 | Running               | Fail          | not (job.attempts less than 3) | Dead    | nothing                              | GaveUp()                                       |
+  | 5 | Dead                  | Revive        | any                            | Queued  | job.attempts becomes 0               | Requeued()                                     |
+  | 6 | Queued                | Succeed, Fail | ignored |
+  | 7 | Running, Done, Dead   | Start         | ignored |
+  | 8 | Done, Dead            | Succeed, Fail | ignored |
+  | 9 | Queued, Running, Done | Revive        | ignored |
+  requires checked
+
+always
+  I1  for every job in jobs in Queued: job.attempts less than 3
+      requires checked
+  I2  for every job in jobs in Dead: job.attempts equals 3
+      requires checked
+  I3  for every job in jobs: (count of Completed(job)) at most 1
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Start(j1), Fail(j1), Start(j1), Fail(j1), Start(j1), Fail(j1), Start(j1)
+      expect: (j1.state equals Dead) and (j1.attempts equals 3) and ((count of GaveUp(j1)) equals 1)

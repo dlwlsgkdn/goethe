@@ -1,0 +1,80 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "assumption-event",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "가정 A1 의 콜론 앞에 적은 Goo 은(는) observes 의 received 에 없는 사건입니다. 콜론 앞에는 이 기능이 받는 사건(Pause, Resume, Renew, Quit) 가운데 제약할 것을 씁니다",
+      "who": null,
+      "location": {
+        "file": "w/pause_subscription.goethe",
+        "role": "feature",
+        "line": 5,
+        "section": "assumes",
+        "row": null,
+        "statement": "A1"
+      },
+      "trace": null,
+      "params": {
+        "what": "가정",
+        "id": "A1",
+        "event": "Goo",
+        "received": "Pause, Resume, Renew, Quit"
+      },
+      "repairs": {
+        "allowed": [
+          "이름의 오타를 고치거나 `observes`에 사건을 더한다.",
+          "근거로 든 번호를 실제 문장의 번호로 고친다.",
+          "칸의 빈 항목이나 빈 칸이면 쉼표를 지우거나 칸을 채운다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [
+    {
+      "code": "assumption-event",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "가정 A1 의 콜론 앞에 적은 Goo 은(는) observes 의 received 에 없는 사건입니다. 콜론 앞에는 이 기능이 받는 사건(Pause, Resume, Renew, Quit) 가운데 제약할 것을 씁니다",
+      "who": null,
+      "location": {
+        "file": "w/pause_subscription.goethe",
+        "role": "feature",
+        "line": 5,
+        "section": "assumes",
+        "row": null,
+        "statement": "A1"
+      },
+      "trace": null,
+      "params": {
+        "what": "가정",
+        "id": "A1",
+        "event": "Goo",
+        "received": "Pause, Resume, Renew, Quit"
+      },
+      "repairs": {
+        "allowed": [
+          "이름의 오타를 고치거나 `observes`에 사건을 더한다.",
+          "근거로 든 번호를 실제 문장의 번호로 고친다.",
+          "칸의 빈 항목이나 빈 칸이면 쉼표를 지우거나 칸을 채운다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    }
+  ],
+  "warnings": []
+}

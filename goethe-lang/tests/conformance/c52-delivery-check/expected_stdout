@@ -6,6 +6,7 @@
 [2/4] 유한 범위 탐색
   도달 가능한 상태 4개, 전이 17개를 모두 확인했습니다
   통과  불변식 2개, 기한 0개의 조건, impossible 주장, 타이머 탈출, 담는 자리의 한계와 근거가 모든 상태에서 성립합니다
+  주의  lifecycle #5: 이 행이 묶는 칸 가운데 상태 OnTheWay 에서 사건 Arrive 에는 탐색이 닿지 않았습니다. 그 칸의 동작은 확인하지 않았습니다
   주의  lifecycle #7: 이 행이 묶는 칸 가운데 상태 OnTheWay 에서 사건 Cancel, 상태 Delivered 에서 사건 Cancel 에는 탐색이 닿지 않았습니다. 그 칸의 동작은 확인하지 않았습니다
   주의  lifecycle #8: 이 행이 묶는 칸 가운데 상태 OnTheWay 에서 사건 Accept, 상태 Delivered 에서 사건 Accept 에는 탐색이 닿지 않았습니다. 그 칸의 동작은 확인하지 않았습니다
   주의  lifecycle #9: 이 행이 묶는 칸 가운데 상태 OnTheWay 에서 사건 Finish, 상태 Delivered 에서 사건 Finish 에는 탐색이 닿지 않았습니다. 그 칸의 동작은 확인하지 않았습니다

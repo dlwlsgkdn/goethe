@@ -1,0 +1,41 @@
+주의: w/pause_subscription.goethe:30: I2: 사건 횟수는 3 에서 멈추므로(포화) 횟수 Resumed, Halted 을(를) 더하거나 견주는 'equals' 비교는 실제 횟수와 다를 수 있습니다
+
+기능 PauseSubscription  (어휘 Plan, 범위 small: 대상의 인스턴스 1개)
+
+[1/4] 닫힘 검사
+  통과  상태 3 × 수신 사건 4 = 12칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 212개, 전이 736개를 모두 확인했습니다
+  통과  불변식 4개, 기한 0개의 조건, impossible 주장, 타이머 탈출, 담는 자리의 한계와 근거가 모든 상태에서 성립합니다
+  주의  사건 Charged 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다
+        시나리오: Renew(s1) → Renew(s1) → Renew(s1) → Renew(s1)
+  주의  사건 Pause 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다
+        시나리오: Pause(s1) → Pause(s1) → Pause(s1) → Pause(s1)
+  주의  사건 PauseDenied 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다
+        시나리오: Pause(s1) → Resume(s1) → Pause(s1) → Resume(s1) → Pause(s1) → Pause(s1) → Pause(s1) → Pause(s1)
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Pause(s1)
+       ⇒ s1: Active → Paused, pauses_left 2 → 1, emits Halted(s1, left: 1)  (lifecycle #1)
+  #2  Pause(s1) → Resume(s1) → Pause(s1) → Resume(s1) → Pause(s1)
+       ⇒ s1: Active → Active, emits PauseDenied(s1)  (lifecycle #2)
+  #3  Pause(s1) → Resume(s1)
+       ⇒ s1: Paused → Active, emits Resumed(s1)  (lifecycle #3)
+  #4  Renew(s1)
+       ⇒ s1: Active → Active, emits Charged(s1)  (lifecycle #4)
+  #5  Pause(s1) → Renew(s1)
+       ⇒ s1: Paused → Paused, emits Skipped(s1)  (lifecycle #5)
+  #6  Quit(s1)
+       ⇒ s1: Active → Ended, emits Closed(s1)  (lifecycle #6)
+  #7  Pause(s1) → Pause(s1)
+       ⇒ 무시  (lifecycle #7)
+  #8  Pause(s1) → Resume(s1) → Resume(s1)
+       ⇒ 무시  (lifecycle #8)
+  #9  Quit(s1) → Pause(s1)
+       ⇒ 무시  (lifecycle #9)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  통과  E1  Pause(s1) → Renew(s1) → Resume(s1) → Pause(s1) → Resume(s1) → Pause(s1) → Renew(s1)  ⇒  (s1.state equals Active) and (s1.pauses_left equals 0) and ((count of PauseDenied(s1)) equals 1) and ((count of Charged(s1)) equals 1)
+
+결과: 통과. 'checked up to small' 증거를 장부에 기록했습니다.

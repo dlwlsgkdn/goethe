@@ -1,0 +1,4 @@
+world small
+  values Coin: all
+  ticket t1: fee 2000, inserted 0
+  ticket t2: fee 1000, inserted 0

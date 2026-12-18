@@ -1,0 +1,21 @@
+vocabulary Plan                               owner: human  grammar: 2
+
+-- 구독 일시정지를 1단계 꼴로 고쳐 적었다(평가 반복 11바퀴의 반영 C-55, 예제 56). 멈춤은 두 번까지라 재개도 두 번까지다.
+-- 가정 A1 의 at most 2 in total 은 꼴을 채우려고 적은 수가 아니라 이 기능에서 참인 수이고, only after Pause 는 멈춤이 한 번이라도 있은 뒤라는 뜻이다.
+type Pauses is integer times, between 0 and 2 inclusive
+
+entity Subscription
+  state       : one of Active, Paused, Ended
+  pauses_left : Pauses (changes)
+
+event Pause(subscription)
+event Resume(subscription)
+event Renew(subscription)
+event Quit(subscription)
+event Halted(subscription, left: Pauses)
+event PauseDenied(subscription)
+event Resumed(subscription)
+event Charged(subscription)
+event Skipped(subscription)
+event Closed(subscription)
+event Stray(subscription)

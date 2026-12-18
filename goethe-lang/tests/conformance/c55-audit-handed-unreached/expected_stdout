@@ -1,0 +1,29 @@
+감사 보고: KitchenFlow   진술 해시 0eddae42c2fa   unapproved
+
+  문장      요구                상태  달성한 증거
+  lifecycle checked             충족  [checked up to small]
+  A1        monitored           미달  [없음]
+  I1        checked             충족  [checked up to small]
+  I2        checked             충족  [checked up to small]
+
+이 단위가 기대는 것
+  가정      A1
+  위임      없음
+  관할 밖   없음
+  넘긴 칸   #4 → RiderFlow, #5 → RiderFlow
+  닿지 않은 칸 #5: OnTheWay 에서 Arrive (탐색이 닿지 않아 확인하지 않음)
+            #7: OnTheWay 에서 Cancel, Delivered 에서 Cancel (탐색이 닿지 않아 확인하지 않음)
+            #8: OnTheWay 에서 Accept, Delivered 에서 Accept (탐색이 닿지 않아 확인하지 않음)
+            #9: OnTheWay 에서 Finish, Delivered 에서 Finish (탐색이 닿지 않아 확인하지 않음)
+            #11: Delivered 에서 Arrive (탐색이 닿지 않아 확인하지 않음)
+  밖의 문장  없음
+  축소      없음
+  범위의 끝  없음
+  전수      없음
+  겹침·빈틈  없음
+  타입 한계  없음
+  since     없음
+
+  주의  승인되지 않은 진술입니다.
+
+결과: 실패. 요구 증거 미달 1건. 승인되지 않은 진술입니다.

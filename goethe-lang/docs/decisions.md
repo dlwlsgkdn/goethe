@@ -15,7 +15,7 @@
 | `docs/decisions.md` | 이 문서: 문서 지도, 결정 기록(결정마다 상태, 날짜, 버린 대안, 다시 열 조건, 대체 관계), 하지 않을 일 | 왜 그렇게 정했는지, 이미 버린 안인지 볼 때 |
 | `docs/research.md` | 선행 연구 조사 보고서. 출처와 자료별 신뢰도 표기 포함 | 근거를 확인할 때 |
 | `docs/research-strategy.md` | 외부 사례 조사 보고서 「외부 사례로 본 goethe 진행 전략」(2026-11-22). 작업 문서가 정한 진행 계획의 근거. 권리 관계와 직장 파일럿 부분은 비공개 저장소 `goethe-private`에 둠 | 진행 계획의 근거를 확인하거나 계획을 바꾸려 할 때 |
-| `docs/proposals/` | 설계 제안. 상태(제안, 채택 따위)는 문서마다 머리에 적는다. 지금은 `vocabulary-grammar.md`(어휘 문법 제안, 2026-11-24, 상태: 대체됨. 결정 129), `vocabulary-grammar-comparison.md`(그 제안의 비교), `p06/`(P-06의 초안), `implementation-binding.md`(C-33), `goethe-2-core-grammar.md`(goethe 2 코어 문법 안내서, 2026-12-04, 상태: 채택 방향이 정해진 제안, 구현 전)와 그 13절과 17.2가 가리키는 1단계 꼴의 예시 `goethe-2-examples/`(C-43)가 있다. 어휘 문법 제안을 두고 소유자가 정한 것은 결정 28~33이고, goethe 2를 두고 정한 것은 결정 95~257과 259~263이다(202와 240은 소유자의 답이 아니라 프로젝트 세션이 PR #173, #180의 권고대로 정한 것이고, 249는 프로젝트 세션이 C-49의 지시에 실은 것이고, 203과 243은 goethe 2가 아니라 playground 연습 4와 8의 글을 승인한 것이고, 248은 goethe 2가 아니라 어댑터 프로토콜의 꼴을 프로젝트 세션이 PR #185의 권고대로 정한 것) | 제안된 구문이나 규칙을 검토할 때. 결정 28~33, 95~257, 259~263의 근거를 볼 때 |
+| `docs/proposals/` | 설계 제안. 상태(제안, 채택 따위)는 문서마다 머리에 적는다. 지금은 `vocabulary-grammar.md`(어휘 문법 제안, 2026-11-24, 상태: 대체됨. 결정 129), `vocabulary-grammar-comparison.md`(그 제안의 비교), `p06/`(P-06의 초안), `implementation-binding.md`(C-33), `goethe-2-core-grammar.md`(goethe 2 코어 문법 안내서, 2026-12-04, 상태: 채택 방향이 정해진 제안, 구현 전)와 그 13절과 17.2가 가리키는 1단계 꼴의 예시 `goethe-2-examples/`(C-43)가 있다. 어휘 문법 제안을 두고 소유자가 정한 것은 결정 28~33이고, goethe 2를 두고 정한 것은 결정 95~257과 259~268이다(202와 240은 소유자의 답이 아니라 프로젝트 세션이 PR #173, #180의 권고대로 정한 것이고, 249는 프로젝트 세션이 C-49의 지시에 실은 것이고, 203과 243은 goethe 2가 아니라 playground 연습 4와 8의 글을 승인한 것이고, 248은 goethe 2가 아니라 어댑터 프로토콜의 꼴을 프로젝트 세션이 PR #185의 권고대로 정한 것) | 제안된 구문이나 규칙을 검토할 때. 결정 28~33, 95~257, 259~268의 근거를 볼 때 |
 | `docs/guide-human.md` | 사람을 위한 안내서: 진술을 읽고, 승인하고, 변경을 검토하는 법과 연습 문제 | Goethe 진술을 처음 검토하게 되었을 때 |
 | `docs/guide-ai.md` | AI를 위한 작성 지침: 형식, 문법, 작업 순서, 금지된 지름길, 보고 형식 | AI에게 진술이나 구현을 쓰게 할 때 지침으로 준다 |
 | `docs/work/project-session.md` | 진행 계획과 프로젝트 세션(claude.ai 프로젝트의 대화)의 작업: 단계와 관문, 작업 목록과 상태 표, 하지 않을 일. 프로젝트 세션은 진행 관리, 모니터링, 작업 분배를 맡고 저장소는 읽기만 한다 | 다음에 무엇을 할지 정할 때. 프로젝트 세션을 시작할 때 |
@@ -326,7 +326,7 @@
 | [251](#d251) | `resting:`의 빈 항목과 빈 목록, 콜론 없는 `resting`, `observes`의 `state` 줄의 모르는 이름, 어휘에도 `observes`에도 없는 사건의 `count of`는 읽을 때의 오류다 | 채택(일부 대체됨) | 2026-12-16 |
 | [252](#d252) | 장부에 적힌 음수의 `walks`와 `length`는 `ledger-syntax`다 | 채택 | 2026-12-16 |
 | [253](#d253) | 평가 반복 9바퀴의 예제 셋(43, 44, 46)의 수 타입의 한계와 범위의 값은 원고 그대로다 | 채택 | 2026-12-16 |
-| [254](#d254) | 행이 묶는 칸 가운데 탐색이 닿지 않은 칸은 판정을 그대로 두고 `check`가 주의로 알리며 `audit`가 이 단위가 기대는 것에 적는다 | 채택 | 2026-12-16~17 |
+| [254](#d254) | 행이 묶는 칸 가운데 탐색이 닿지 않은 칸은 판정을 그대로 두고 `check`가 주의로 알리며 `audit`가 이 단위가 기대는 것에 적는다 | 채택(일부 대체됨) | 2026-12-16~17 |
 | [255](#d255) | 한 생애 주기의 전이 행은 한 기능에 두고, `handled by`는 이 기능의 탐색이 닿는 칸에서 끝나는 것만 넘긴다고 안내서에 적는다 | 채택 | 2026-12-16~17 |
 | [256](#d256) | `observes`의 `received`, `emitted`, `state` 줄의 빈 항목과 빈 `state :`는 읽을 때의 오류다 | 채택 | 2026-12-16~17 |
 | [257](#d257) | 평가 반복 10바퀴의 예제 넷(47, 48, 49, 50)의 수 타입의 한계와 범위의 값은 원고 그대로다 | 채택 | 2026-12-16 |
@@ -335,6 +335,11 @@
 | [261](#d261) | 새 꼴에서 받는 사건의 값의 이름이 문법의 낱말과 같으면 어휘의 오류다 | 채택 | 2026-12-15 |
 | [262](#d262) | 2단계부터 읽는 자리에서 엔티티 타입의 필드를 거치는 경로를 받는다 | 채택 | 2026-12-15 |
 | [263](#d263) | 2단계부터 조건 행과 같은 칸의 `impossible since <근거>` 행을 짝으로 받는다 | 채택 | 2026-12-15 |
+| [264](#d264) | 가정과 타이머의 콜론 앞의 사건은 `observes`의 `received`에, `only after` 뒤의 사건은 `received`나 `emitted`에 있어야 하고, 그 밖의 이름과 콜론 앞의 빈 항목은 읽을 때의 오류다 | 채택 | 2026-12-18 |
+| [265](#d265) | 가정의 고정된 꼴(`only after`와 `at most`를 늘 함께 적음)은 그대로 두고, 한쪽만 뜻할 때 적는 법을 안내서에 적는다 | 채택 | 2026-12-18 |
+| [266](#d266) | `observes`의 `state` 줄은 줄 전체가 `none`일 때만 `none`을 받고, `none`을 다른 이름과 섞으면 읽을 때의 오류다 | 채택 | 2026-12-18 |
+| [267](#d267) | 탐색이 하나도 닿지 않은 `handled by` 행에도 `unreached-cells`의 주의를 낸다 | 채택 | 2026-12-18 |
+| [268](#d268) | 평가 반복 11바퀴의 예제 넷(52, 54, 55, 56)의 수 타입의 한계와 범위의 값은 원고 그대로다 | 채택 | 2026-12-18 |
 | [처음 방향 1](#o1) | AI가 쓰므로 장황함은 공짜다 | 대체됨 | 2026-11-21~22 |
 | [고침 1](#f1) | 암묵 규칙은 없애되 분량은 줄인다 | 채택 | 2026-11-21~22 |
 | [처음 방향 2](#o2) | 구현과의 결속은 정제 증명으로 | 대체됨 | 2026-11-21~22 |
@@ -4403,15 +4408,15 @@ C-18(PR #185)이 넣은 어댑터 프로토콜(`docs/adapter-protocol.md`)의 �
 1. 표의 한 행이 묶는 칸(in 칸의 상태와 on 칸의 사건의 짝) 가운데 탐색이 닿은 칸과 닿지 않은 칸이 함께 있으면, `check`는 그 행에 새 코드 `unreached-cells`(심각도 주의, `guide-ai.md` §8의 `공허함` 행)를 낸다. 글은 "lifecycle #1: 이 행이 묶는 칸 가운데 상태 Frozen 에서 사건 Increment 에는 탐색이 닿지 않았습니다. 그 칸의 동작은 확인하지 않았습니다"이고, 칸은 상태마다 묶어 적는다. reactions 표의 칸은 받는 사건 하나라 사건만 적는다("reactions #5: 이 행이 묶는 칸 가운데 사건 Poke 에는 …". C-52의 독립 검토). 자리는 그 행이다. 판정과 종료 코드는 그대로다. 예전에는 말없이 통과했다(지시가 적은 재현: `counter/`에 상태 `Frozen`을 더하고 네 행의 in 칸을 `Active, Frozen`으로 묶음).
 2. `audit`는 다시 만든 `checked` 증거로 탐색할 때 "이 단위가 기대는 것"의 "넘긴 칸" 다음에 "닿지 않은 칸"을 적는다("#1: Frozen 에서 Increment (탐색이 닿지 않아 확인하지 않음)"). `--json`에는 `reliance.unreached_cells`(`[{"row", "cells": [{"state", "event"}]}]`. reactions 표의 칸은 `state`가 `null`이고 글은 사건만 적음)를 둔다. 둘 다 그런 칸이 있을 때만 두므로 그런 칸이 없는 기능의 출력은 `--json`까지 그대로다. `format`은 올리지 않았다(`prototype/goethe_lang/result.py`의 내력에 적음).
 3. 칸이 닿았다는 것은 탐색이 가정 아래에서 그 상태에 그 사건을 넣어 보았다는 것이다(어느 행이 받았든). 끊은 탐색(상태의 수의 한계, 범위의 끝)은 그 너머에서 닿을 칸을 모르므로 보지 않는다(공허함과 같음). impossible 행은 닿지 않는 것이 그 주장이라 보지 않는다. 칸 가운데 어휘의 상태와 `observes`의 받는 사건이 아닌 것은 닿을 수 없으므로 세지 않는다(그런 이름은 다른 오류가 알린다).
-4. 가장 좁은 꼴로 두고 고르지 않은 것(C-52의 PR의 "남은 질문"에 권고와 함께 적음): 칸 하나에도 닿지 않은 행은 이 주의를 내지 않는다. 전이 행과 `ignored` 행은 예전처럼 공허함(`vacuous`)이 알리고, 넘긴 행(`handled by`)은 예전처럼 말이 없다.
+4. 가장 좁은 꼴로 두고 고르지 않은 것(C-52의 PR의 "남은 질문"에 권고와 함께 적음): 칸 하나에도 닿지 않은 행은 이 주의를 내지 않는다. 전이 행과 `ignored` 행은 예전처럼 공허함(`vacuous`)이 알리고, 넘긴 행(`handled by`)은 예전처럼 말이 없다. 넘긴 행은 2026-12-18에 [결정 267](#d267)이 대신했다(이 주의를 냄).
 5. 기대 출력이 바뀐 것: 새 주의가 붙은 적합성 사례는 `c01-guard-overlap`, `c06-booking-check`, `c06-booking-audit`, `c20-json-saturated`, `fix-assume-timer-and-assumption`이다. `guide-ai.md` §8의 `공허함` 행에 할 일 한 문장을 더해 `--json`의 `repairs`가 바뀐 것은 `c03-json-closure`, `c03-json-guard-gap`, `c03-json-vacuous-row`, `c06-json-per-line-list`, `c20-f13-json-diff-vocab`, `c20-f13-json-diff-world`, `c20-json-saturated`이다. 예시(`docs/proposals/goethe-2-examples/`)의 출력은 바뀌지 않았다. 고치기 전과 뒤의 검사기로 저장소의 기능을 같은 폴더의 범위, 로그, 구현과 짝지은 5789가지(이 반영의 고정 자료 `tests/fixtures/c52/`는 뺌)를 진단의 코드, 글, 자리의 행까지 견주었을 때 이 주의가 붙은 것은 `tests/fixtures/booking/`과 `goethe-playground/research/generalized-examples/booking/`의 `reserve_room`과 `rr_missing`(13행의 `Expired`의 `HoldTimeout`)이고 종료 코드는 모두 그대로다. 적합성 사례가 다른 폴더의 범위와 짝짓는 고정 자료에서는 `tests/fixtures/guard_overlap.goethe`(12행)와 `tests/fixtures/fix_assume/timer_and_assumption.goethe`(6행과 12행)에도 붙었다(위의 사례). goethe-playground에서는 다시 찍은 `site/`의 기대 출력 셋에 이 주의가 붙었다(`engine/frames.json`의 틀 `booking`의 견본, `engine/selftest.json`의 연습 7의 틀린 답 "재고 A 1개"와 연습 9의 "at most 0"의 교정지. 원고와 연습의 글은 그대로).
 
-- 상태: 채택. 날짜: 2026-12-16~17. 누가: 사용자가 직접 정했다(평가 반복 10바퀴의 설계 변경 10-1, 선택지 (나)).
+- 상태: 채택(일부 대체됨). 날짜: 2026-12-16~17. 누가: 사용자가 직접 정했다(평가 반복 10바퀴의 설계 변경 10-1, 선택지 (나)).
 - 이유: 소유자는 적지 않았다. 지시가 적은 재현은 행에 묶은 칸 가운데 탐색이 닿지 않는 칸이 있어도 말없이 통과한다는 것이다.
 - 버린 대안: 지시는 고른 (나)만 적었다. 지금 동작(말없이 통과).
 - 확인 방법: `prototype/goethe_lang/explore.py`의 `explore`(`rep["cells"]`), `unreached_cells`, `unreached_cell_notes`, `prototype/goethe_lang/check.py`, `prototype/goethe_lang/evidence.py`의 `reliance`와 `print_reliance`, `registry.py`의 `unreached-cells`. `tests/test_c52_review_fixes.py`의 `UnreachedCellsTest`. 적합성 사례 `c52-unreached-cells`, `c52-json-unreached-cells`, `c52-audit-unreached-cells`, `c52-delivery-check`.
-- 다시 열 조건: 칸 하나에도 닿지 않은 넘긴 행을 알릴지 정할 때. 탐색의 포화를 없애는 3단계(제안 문서 17.4)를 들일 때.
-- 대체 관계: 없음.
+- 다시 열 조건: 탐색의 포화를 없애는 3단계(제안 문서 17.4)를 들일 때.
+- 대체 관계: 4에서 넘긴 행(`handled by`)은 예전처럼 말이 없다고 적은 것은 2026-12-18에 [결정 267](#d267)이 대신했다(1~3, 5와 4의 나머지는 그대로).
 - 근거 문서: 평가 반복 10바퀴의 10-1(보고서는 저장소 밖). C-52의 지시. `docs/reviews/2026-12-17-review-loop-10.md`.
 
 <a id="d255"></a>
@@ -4538,6 +4543,84 @@ C-18(PR #185)이 넣은 어댑터 프로토콜(`docs/adapter-protocol.md`)의 �
 - 다시 열 조건: 적지 않음.
 - 대체 관계: 없음. 246번과 247번의 머리가 결정으로 적지 않았다고 적은 8-3을 이 번호로 적는다.
 - 근거 문서: `docs/reviews/2026-12-15-review-loop-8.md`의 8-3. `docs/proposals/goethe-2-core-grammar.md` 16.4, 17.3.
+
+<a id="d264"></a>
+#### 264. 가정과 타이머의 콜론 앞의 사건은 `observes`의 `received`에, `only after` 뒤의 사건은 `received`나 `emitted`에 있어야 하고, 그 밖의 이름과 콜론 앞의 빈 항목은 읽을 때의 오류다
+
+1. 새 꼴의 고정된 꼴의 가정(`A<n>  <사건>, …: only after <사건>, at most <n> in total`)과 타이머(`timer T<n> : …`)의 콜론 앞에 적은 사건은 `observes`의 `received`에 있어야 한다. 없으면 새 코드 `assumption-event`(종료 코드 2)이고, 글은 "가정 A1 의 콜론 앞에 적은 Goo 은(는) observes 의 received 에 없는 사건입니다. 콜론 앞에는 이 기능이 받는 사건(Pause, Resume, Renew, Quit) 가운데 제약할 것을 씁니다"이다(타이머는 "타이머 T1 의 …"). 자리는 그 문장(가정은 `assumes` 절, 타이머는 `observes` 절)의 줄이다. 내보내는 사건(`emitted`에만 있는 것)을 콜론 앞에 적어도 같은 오류다.
+2. `only after` 뒤의 사건은 `received`나 `emitted`에 있어야 한다. 없으면 같은 코드의 꼴 `after`다("가정 A1 의 only after 뒤에 적은 Paus 은(는) observes 의 received 에도 emitted 에도 없는 사건입니다. only after 뒤에는 이 기능이 받거나 내보내는 사건(…) 가운데 하나를 씁니다").
+3. 콜론 앞의 빈 항목(`Resume, : only after Pause, …`, `, Resume: …`)은 같은 코드의 꼴 `empty`이고 문장마다 한 줄이다. 글은 [결정 251](#d251)의 `resting:`과 [결정 256](#d256)의 `observes` 줄의 빈 항목의 글에 맞췄다. 같은 이름을 겹쳐 적은 것(`Go, Go`)은 예전처럼 받는다.
+4. 예전에는 셋 모두 말없이 받았다. 모르는 사건의 횟수는 늘 0이라 그 가정은 늘 지켜지거나(콜론 앞) 늘 깨졌다(`only after` 뒤). 받던 글의 종료 코드가 0이나 1에서 2로 바뀐다. 고치기 전과 뒤의 검사기로 저장소의 기능을 같은 폴더의 범위와 로그와 짝지은 3883가지(이 반영의 고정 자료 `tests/fixtures/c55/`는 뺌)를 견주었을 때 이 오류에 걸린 것은 없다.
+5. 옛 꼴(`grammar: 2`가 없는 진술)은 보지 않는다([결정 251](#d251), [결정 256](#d256)과 같음).
+
+- 상태: 채택. 날짜: 2026-12-18. 누가: 사용자가 직접 정했다(평가 반복 11바퀴의 설계 변경 11-1, 선택지 (가)).
+- 이유: 소유자는 적지 않았다. 평가가 적은 재현은 `plan/`의 A1을 `Resume, Goo: …`, `Resume, : …`, `Halted: …`로 바꿔도 말없이 통과하고, `only after Paus`는 행 셋이 공허하다는 오류(종료 코드 1)만 낸다는 것이다.
+- 버린 대안: 지시는 고른 (가)만 적었다. 지금 동작(말없이 받음).
+- 확인 방법: `prototype/goethe_lang/syntax.py`의 `check_constraint_events`, `registry.py`의 `assumption-event`. `tests/test_c55_review_fixes.py`의 `AssumptionEventTest`. 적합성 사례 `c55-assumption-event-unknown`, `c55-assumption-event-after`, `c55-assumption-event-emitted`, `c55-assumption-event-blank`, `c55-json-assumption-event-unknown`, `c55-timer-event-unknown`.
+- 다시 열 조건: 가정이 받지 않는 사건이나 다른 기능의 사건을 제약할 꼴이 필요할 때. 겹친 이름을 정할 때(C-55의 PR의 남은 질문).
+- 대체 관계: 없음.
+- 근거 문서: 평가 반복 11바퀴의 11-1(보고서는 저장소 밖). C-55의 지시. `docs/reviews/2026-12-18-review-loop-11.md`.
+
+<a id="d265"></a>
+#### 265. 가정의 고정된 꼴(`only after`와 `at most`를 늘 함께 적음)은 그대로 두고, 한쪽만 뜻할 때 적는 법을 안내서에 적는다
+
+1. 가정과 타이머의 고정된 꼴은 지금 그대로 `only after`와 `at most`를 늘 함께 적는다. 문법과 검사기는 바꾸지 않는다.
+2. `guide-ai.md`의 "가정은 줄인다"와 언어 안내서 9장 2절에 적는다. `only after Y`는 그 인스턴스에 `Y`가 한 번이라도 있은 뒤라는 뜻이다. 순서만 뜻할 때는 `at most` 뒤에 이 기능에서 참인 횟수의 위쪽 끝을, 횟수만 뜻할 때는 `only after` 뒤에 이 기능에서 그 사건보다 늘 먼저 오는 사건을 적는다. 꼴을 채우려고 참인지 모르는 값을 지어 적지 않고(`monitor`가 그 값으로 판정한다), 참인 값을 모르면 묻는다. 예제 56(`plan/`)의 A1이 본보기다.
+3. 두 부분을 따로 받는 꼴은 3단계의 타이머 꼴(제안 문서 17.4)을 만들 때 다시 본다.
+
+- 상태: 채택. 날짜: 2026-12-18. 누가: 사용자가 직접 정했다(평가 반복 11바퀴의 설계 변경 11-2, 선택지 (다)).
+- 이유: 소유자는 적지 않았다.
+- 버린 대안: 지시는 고른 (다)만 적었다.
+- 확인 방법: `docs/guide-ai.md` 6절의 "가정은 줄인다", `docs/language/09-assumptions.md` 2절과 8절의 표, `docs/cheatsheet.md`의 `assumes` 칸. `tests/test_c55_review_fixes.py`의 `GuideTest`.
+- 다시 열 조건: 3단계의 타이머 꼴을 만들 때.
+- 대체 관계: 없음.
+- 근거 문서: 평가 반복 11바퀴의 11-2(보고서는 저장소 밖). C-55의 지시.
+
+<a id="d266"></a>
+#### 266. `observes`의 `state` 줄은 줄 전체가 `none`일 때만 `none`을 받고, `none`을 다른 이름과 섞으면 읽을 때의 오류다
+
+1. 새 꼴의 `observes`의 `state` 줄에서 `none`을 다른 이름과 섞은 것(`state : none, Counter.value`, `state : Counter.value, none`, `state : none, none`)은 `state-undeclared`의 새 꼴 `none`(종료 코드 2)이다. 글은 "observes 의 state 에 적은 none 은(는) 줄 전체가 none 하나일 때만 씁니다. 읽는 필드가 없으면 줄 전체를 'state : none' 으로 쓰고, 읽는 필드가 있으면 none 을 빼고 '<엔티티>.<필드>' 만 씁니다"이고, 줄마다 한 줄이다. 자리는 그 줄이다.
+2. `state : none`은 예전처럼 받는다([결정 256](#d256)의 2).
+3. 예전에는 섞인 `none`을 말없이 버렸다. 받던 글의 종료 코드가 0에서 2로 바뀐다. 위의 3883가지에서 걸린 것은 없다.
+
+- 상태: 채택. 날짜: 2026-12-18. 누가: 사용자가 직접 정했다(평가 반복 11바퀴의 설계 변경 11-3, 선택지 (가). 평가의 오류 3을 설계 변경으로 옮긴 것).
+- 이유: 소유자는 적지 않았다.
+- 버린 대안: 지시는 고른 (가)만 적었다. 지금 동작(말없이 버림).
+- 확인 방법: `prototype/goethe_lang/syntax.py`의 `check_observed_state`, `registry.py`의 `state-undeclared`(꼴 `none`). `tests/test_c55_review_fixes.py`의 `StateNoneTest`. 적합성 사례 `c55-state-none-first`, `c55-state-none-last`, `c55-state-none-twice`.
+- 다시 열 조건: 없음.
+- 대체 관계: 없음.
+- 근거 문서: 평가 반복 11바퀴의 오류 3과 11-3(보고서는 저장소 밖). C-55의 지시.
+
+<a id="d267"></a>
+#### 267. 탐색이 하나도 닿지 않은 `handled by` 행에도 `unreached-cells`의 주의를 낸다
+
+1. 넘긴 행(`handled by <기능>`)이 묶는 칸 가운데 탐색이 닿은 것이 하나도 없으면 `check`는 그 행에 [결정 254](#d254)의 `unreached-cells`를 같은 글로 내고, `audit`는 "이 단위가 기대는 것"의 "닿지 않은 칸"에 같은 자리로 적는다. 판정과 종료 코드는 그대로다. 예전에는 말이 없었다([결정 254](#d254)의 4).
+2. 칸 하나에도 닿지 않은 전이 행과 `ignored` 행은 예전처럼 공허함(`vacuous`)이 알리고 이 주의를 내지 않는다.
+3. 기대 출력이 바뀐 것: 적합성 사례 `c01-guard-overlap`(8행), `c52-delivery-check`(5행). 위의 3883가지에서 이 주의가 새로 붙은 것은 `tests/fixtures/booking/`과 `goethe-playground/research/generalized-examples/booking/`의 `rr_missing`(9행의 `Confirmed`의 `Cancel`)과 `tests/fixtures/c52/delivery/`의 `kitchen_flow`(5행)이고, 종료 코드는 모두 그대로다.
+
+- 상태: 채택. 날짜: 2026-12-18. 누가: 사용자가 직접 정했다(PR #191의 남은 질문 4).
+- 이유: 소유자는 적지 않았다.
+- 버린 대안: 지시는 고른 답만 적었다. 지금 동작(말이 없음).
+- 확인 방법: `prototype/goethe_lang/explore.py`의 `unreached_cells`. `tests/test_c55_review_fixes.py`의 `HandedUnreachedTest`. 적합성 사례 `c52-delivery-check`, `c55-audit-handed-unreached`.
+- 다시 열 조건: 탐색의 포화를 없애는 3단계(제안 문서 17.4)를 들일 때.
+- 대체 관계: [결정 254](#d254)의 4에서 넘긴 행은 예전처럼 말이 없다고 적은 것을 대신한다(254의 1~3, 5와 4의 나머지는 그대로).
+- 근거 문서: PR #191의 남은 질문 4. C-55의 지시.
+
+<a id="d268"></a>
+#### 268. 평가 반복 11바퀴의 예제 넷(52, 54, 55, 56)의 수 타입의 한계와 범위의 값은 원고 그대로다
+
+1. 평가 반복 11바퀴의 예제 52(주차 정산기 `Paystation`, `PayParking`), 54(재시도 횟수 제한 `Retry`, `RetryJob`), 55(환율 표시 `Fxboard`, `ShowRate`), 56(구독 일시정지의 고친 꼴 `Plan`, `PauseSubscription`)을 `docs/proposals/goethe-2-examples/`의 `paystation/`, `retry/`, `fxboard/`, `plan/`에 넣는다. 수 타입의 한계(`Won`의 0~2500과 눈금 500, `Coin`의 500과 1000, `Tries`의 0~3, `Rate`의 1200과 1300과 1400, `Won`의 0~13000과 눈금 1000, `Cents`의 0~1100, `Pauses`의 0~2)와 범위의 값(`paystation.world`, `retry.world`, `fxboard.world`, `plan.world`)은 원고 그대로다. [결정 128](#d128)이 사람이 정한다고 한 새 값이다.
+2. 원고에서 바꾼 것은 표의 칸을 맞추는 빈칸, 머리줄의 낱말 사이 빈칸, 절 사이의 빈 줄, 어휘의 머리 주석 두 줄뿐이다(뜻은 그대로). 원고 그대로 `check`를 통과하고 상태와 전이는 24개와 192개, 39개와 156개, 22개와 154개, 212개와 736개로 지시가 적은 수와 같다.
+3. 예제 56은 새 꼴 예시 가운데 처음으로 `assumes`를 쓴다. 어휘의 머리 주석과 `README.md`에 A1의 `at most 2 in total`이 꼴을 채운 수가 아니라 이 기능에서 참인 수(멈춤이 두 번까지)이고 `only after Pause`가 멈춤이 한 번이라도 있은 뒤라는 뜻임을 적는다.
+4. 같은 바퀴의 예제 53과 57은 `next` 칸의 `same`이 없어 넣지 않는다.
+
+- 상태: 채택. 날짜: 2026-12-18. 누가: 사용자가 직접 정했다(원고의 수 타입의 한계와 범위의 값을 확인).
+- 이유: 소유자는 적지 않았다.
+- 버린 대안: 적지 않음.
+- 확인 방법: `docs/proposals/goethe-2-examples/README.md`의 표. `tests/test_c55_review_fixes.py`의 `FourExamplesTest`. 적합성 사례 `c55-example-paystation`, `c55-example-retry`, `c55-example-fxboard`, `c55-example-plan`.
+- 다시 열 조건: 소유자가 값을 달리 정할 때.
+- 대체 관계: 없음.
+- 근거 문서: 평가 반복 11바퀴의 예제 원고(보고서는 저장소 밖). C-55의 지시.
 
 ## 조사로 고친 것
 

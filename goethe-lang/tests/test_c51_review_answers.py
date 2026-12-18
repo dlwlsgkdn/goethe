@@ -373,7 +373,8 @@ class ObservedStateTest(unittest.TestCase):
         self.assertEqual(check(c, "issue_ticket.goethe", "dispenser.world")["exit"], 0)
 
     def test_the_examples_name_known_fields(self):
-        """저장소의 새 꼴의 예시(예제 스물여섯. C-52가 넷을 더해 서른)는 모두 아는 필드와 사건만 적는다. 판정이 바뀌지 않는다."""
+        """저장소의 새 꼴의 예시(예제 스물여섯. C-52가 넷을 더해 서른, C-55가 넷을 더해 서른넷)는 모두 아는 필드와 사건만 적는다.
+        판정이 바뀌지 않는다."""
         from goethe_lang import syntax
         n = 0
         for d in sorted(os.listdir(EXAMPLES)):
@@ -387,7 +388,7 @@ class ObservedStateTest(unittest.TestCase):
                         self.assertEqual(syntax.check_observed_state(vocab, feat), [])
                         self.assertEqual(syntax.check_count_events(vocab, feat), [])
                         n += 1
-        self.assertEqual(n, 30)
+        self.assertEqual(n, 34)
 
 
 class CountUndeclaredTest(unittest.TestCase):
@@ -590,7 +591,7 @@ class ThreeExamplesTest(unittest.TestCase):
 
     def test_the_readme_counts(self):
         readme = read(os.path.join(EXAMPLES, "README.md"))
-        self.assertIn("기능 서른이다. 서른 모두", readme)   # C-52가 넷을 더함(예전에는 스물여섯)
+        self.assertIn("기능 서른넷이다. 서른넷 모두", readme)   # C-52가 넷을, C-55가 넷을 더함(예전에는 스물여섯)
         self.assertNotIn("스물셋", readme)
         self.assertIn("예제 42와 45는 넣지 않았다", readme)
 

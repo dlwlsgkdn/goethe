@@ -1,0 +1,19 @@
+vocabulary Retry                              owner: human  grammar: 2
+
+-- 재시도 횟수 제한을 1단계 꼴로 적었다(평가 반복 11바퀴의 반영 C-55, 예제 54). 작업은 세 번까지 시도하고, 실패하면
+-- 남은 횟수를 알리고 다시 줄을 서며, 셋째 실패에서 포기한다. 포기한 작업은 되살리면 횟수를 0으로 돌린다.
+type Tries is integer attempts, between 0 and 3 inclusive
+
+entity Job
+  state    : one of Queued, Running, Done, Dead
+  attempts : Tries (changes)
+
+event Start(job)
+event Succeed(job)
+event Fail(job)
+event Revive(job)
+event Started(job, attempt: Tries)
+event Completed(job)
+event Retrying(job, left: Tries)
+event GaveUp(job)
+event Requeued(job)

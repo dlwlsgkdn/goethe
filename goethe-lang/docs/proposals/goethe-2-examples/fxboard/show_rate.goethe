@@ -1,0 +1,37 @@
+feature ShowRate                              uses Fxboard  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Quote, SetRate
+  emitted  : Shown, RateChanged, Unchanged
+  state    : Board.rate
+
+reactions Board
+  | # | on      | when                       | does                        | emits                                                                                  |
+  | 1 | Quote   | any                        | nothing                     | Shown(cents: ((amount times 100) divided by board.rate rounded half up to 1) as cents) |
+  | 2 | SetRate | new_rate equals board.rate | nothing                     | Unchanged()                                                                            |
+  | 3 | SetRate | new_rate is not board.rate | board.rate becomes new_rate | RateChanged(rate: new_rate)                                                            |
+  requires checked
+
+always
+  I1  for every board in boards: (count of Unchanged(board)) at most (count of SetRate(board))
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: SetRate(b1, new_rate: 1200), Quote(b1, amount: 13000), SetRate(b1, new_rate: 1200)
+      expect: (b1.rate equals 1200) and ((count of Unchanged(b1)) equals 1)

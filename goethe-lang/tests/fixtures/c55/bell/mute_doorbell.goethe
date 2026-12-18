@@ -1,0 +1,39 @@
+feature MuteDoorbell                          uses Bell  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Ring, Mute, Unmute
+  emitted  : Chimed, Silenced, MissedReport
+  state    : Doorbell.muted, Doorbell.missed
+
+reactions Doorbell
+  | # | on     | when                      | does                                                           | emits                                 |
+  | 1 | Ring   | doorbell.muted equals no  | nothing                                                        | Chimed()                              |
+  | 9 | Zap    | any                       | nothing                                                        | nothing                               |
+  | 2 | Ring   | doorbell.muted equals yes | doorbell.missed becomes smaller of (doorbell.missed + 1) and 3 | Silenced()                            |
+  | 3 | Mute   | any                       | doorbell.muted becomes yes                                     | nothing                               |
+  | 4 | Unmute | any                       | doorbell.muted becomes no; doorbell.missed becomes 0           | MissedReport(missed: doorbell.missed) |
+  requires checked
+
+always
+  I1  for every doorbell in doorbells: whenever doorbell.muted equals no: doorbell.missed equals 0
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Mute(b1), Ring(b1), Ring(b1), Unmute(b1), Ring(b1)
+      expect: (b1.missed equals 0) and (b1.muted equals no)
