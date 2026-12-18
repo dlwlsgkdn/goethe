@@ -1,7 +1,7 @@
 /* 책의 양식: 판면과 면주 (설계 3.1절, 3.2절, 3.7절. 10절 3단계).
    판면의 폭과 단(설계 3.7절)은 0단계 견본(site/specimen/)의 것이고, 맞춤은 소유자가 2026-11-25에 정한 것(13절 3번)이다.
    활자와 색과 결과 자리의 꼴은 소유자가 2026-12-18에 정한 "틴에이지 엔지니어링의 프로덕트 디자인 + 레트로 픽셀
-   영수증"이다(설계 13절 3번, 결정 254. PG-20): 밝은 회색 지면, 짙은 회색 먹, 1px 괘선, 별색은 주황빨강 하나(뜻은 그대로),
+   영수증"이다(설계 13절 3번, 결정 258. PG-20): 밝은 회색 지면, 짙은 회색 먹, 1px 괘선, 별색은 주황빨강 하나(뜻은 그대로),
    가는 산세리프 본문, 단추와 입력은 가는 테와 작은 반경의 평면 부품. 그림자, 그러데이션, 결, 움직임은 쓰지 않는다.
    산문은 전부 왼쪽 맞춤 + keep-all 이다(견본의 후보 나). 조판된 진술과 교정지와 원문은 고정폭(Goethe Mono)이다.
    본문 글꼴은 Pretendard(가변)의 조각을, 결과 자리의 픽셀 글꼴은 Galmuri11 을 같은 출처에서 받는다(PG-05d, PG-20).
@@ -211,7 +211,7 @@
   font-weight: 45 930; font-style: normal; font-display: swap;
   unicode-range: U+20-22, U+27-2a, U+2c-39, U+3a-3b, U+3f, U+41-4e, U+4f-5d, U+61-7b, U+7d, U+a0-a1, U+ab, U+ad-ae, U+b7, U+bb, U+bf, U+2013-2014, U+201c-201d, U+2122, U+ac00, U+ace0, U+ae30, U+b2e4, U+b85c, U+b9ac, U+c0ac, U+c2a4, U+c2dc, U+c774, U+c778, U+c9c0, U+d558;
 }
-/* Galmuri11 galmuri@2.40.3의 Galmuri11.woff2 한 파일, 504,736바이트. 검사기의 결과 자리에만 쓴다(결정 254). */
+/* Galmuri11 galmuri@2.40.3의 Galmuri11.woff2 한 파일, 504,736바이트. 검사기의 결과 자리에만 쓴다(결정 258). */
 @font-face {
   font-family: "Galmuri11";
   src: url("../fonts/Galmuri11.woff2") format("woff2");
@@ -220,7 +220,7 @@
 /* ── 본문 글꼴과 픽셀 글꼴 끝 ── */
 
 /* 판면 34em(18px에서 612px), 왼쪽 여백 4em(72px), 방주 15em(270px), 사이 2.5em(45px). 합 999px.
-   색(결정 254): 지면은 밝은 회색, 결과의 영수증(--card)은 그 위의 흰 종이다. 대비는 지면과 영수증 모두에서 먹 7:1, 보조와
+   색(결정 258): 지면은 밝은 회색, 결과의 영수증(--card)은 그 위의 흰 종이다. 대비는 지면과 영수증 모두에서 먹 7:1, 보조와
    별색 4.5:1, 괘선 3:1 이상이다(설계 3.8절). 굵기: 본문 --w, 강조와 작은 머리 --w-head, 큰 제목 --w-title(가늘게) */
 :root {
   --ink: #1f1f1f; --paper: #e2e2e2; --card: #f8f8f8; --sub: #575757; --rule: #787878; --spot: #b3320c;
@@ -229,6 +229,7 @@
   --mono: "Goethe Mono", monospace;
   --pixel: "Galmuri11", "Goethe Mono", monospace;
   --radius: 6px;   /* 단추와 입력과 펼친 판의 반경 */
+  --radius-sm: 4px;   /* 높이 24px의 작은 단추와 도판의 칸, 면주 아래의 알림 */
   --rx: 16px;      /* 영수증이 판면 밖으로 나가는 폭. 글의 폭은 판면 그대로다 */
   --zig: 6px;      /* 영수증 위아래 톱니의 높이(너비는 그 두 배) */
   --hang: 72px; --gap: 45px; --side: 270px; --text: 612px;
@@ -423,7 +424,7 @@ details.srcview[open] > summary { margin-bottom: 6px; }
 .verdict { margin: 12px 0 0; font-size: 16px; line-height: 1.7; }
 .away { margin: 0; font-size: 15px; line-height: 1.7; color: var(--sub); }
 
-/* 픽셀 글꼴(결정 254): 검사기의 결과 자리에만 쓴다. 판정 줄, 교정지의 머리 줄, 도판 밖의 줄, 상태 낱말(.lab)이다.
+/* 픽셀 글꼴(결정 258): 검사기의 결과 자리에만 쓴다. 판정 줄, 교정지의 머리 줄, 도판 밖의 줄, 상태 낱말(.lab)이다.
    교정지의 줄(pre) 안과 책의 글(힌트, 이름 풀이, 읽으면서 물을 것, 조판자 주)의 머리 낱말은 둘레의 글꼴을 따른다.
    이 두 선택자는 press/build.py 의 PIXEL_PLACES 와 PIXEL_KEEP 에서 짓는 것과 같아야 한다(글자 포함 검사의 갈래. 시험이 본다).
    열을 맞추는 검사기의 글(교정지, 조판된 진술, 원문, 인라인 코드)은 고정폭 그대로다. 픽셀 글꼴은 12px 의 배수에서 또렷하다 */
@@ -432,29 +433,34 @@ pre .lab, .hint .lab, .gh .lab, .ask .lab, .tnote .lab { font-family: inherit; f
 p.verdict .lab { font-size: inherit; }
 .ph, p.away { font-size: 12px; line-height: 1.75; }
 
-/* 결과의 영수증 (결정 254): 판정 줄(p.verdict), 그 뒤의 "이 도판 밖"(p.away)과 교정지(.proof)를 한 장의 흰 종이로 잇는다.
+/* 결과의 영수증 (결정 258): 판정 줄(p.verdict), 그 뒤의 "이 도판 밖"(p.away)과 교정지(.proof)를 한 장의 흰 종이로 잇는다.
    위아래 가장자리는 톱니다(CSS 의 각진 conic-gradient 로 그린 삼각형. 그림 파일과 번지는 그러데이션은 없다). 종이는 판면 밖으로
    --rx 만큼 나가고 안쪽 여백이 같아 글의 폭은 판면 그대로다. 판정은 큰 픽셀 글꼴(24px), 판정과 교정지 사이는 점선 하나다.
    DOM 의 차례(판정 → 교정지 머리 → 교정지)는 바꾸지 않는다(읽는 차례와 화면의 차례가 같게. 설계 3.8절) */
-p.verdict, p.away, .proof { position: relative; background: var(--card); margin-left: calc(-1 * var(--rx)); margin-right: calc(-1 * var(--rx));
-  padding-left: var(--rx); padding-right: var(--rx); }
-p.verdict { margin-top: calc(var(--zig) + 16px); padding-top: 10px; padding-bottom: 8px; font-size: 24px; line-height: 1.5; }
+p.verdict, p.away, .proof { position: relative; background: var(--card);
+  margin: calc(var(--zig) + 16px) calc(-1 * var(--rx)) calc(var(--zig) + 10px); padding: 8px var(--rx) 8px; }
+p.verdict { padding-top: 10px; font-size: 24px; line-height: 1.5; }
 p.away { padding-bottom: 6px; }
-.proof { margin-top: 0; padding-top: 8px; padding-bottom: 12px; border-top: 1px dashed var(--rule); }
-/* 앞에 판정 줄이 없는 교정지(서장의 발췌 따위)는 제가 영수증의 머리다 */
-.proof:not(p.verdict + .proof, p.away + .proof) { margin-top: calc(var(--zig) + 12px); border-top: 0; }
-/* 톱니: 영수증의 첫 조각 위, 끝 조각 아래 */
-p.verdict::before, .proof:not(p.verdict + .proof, p.away + .proof)::before,
-p.verdict:not(:has(+ p.away, + .proof))::after, p.away:not(:has(+ .proof))::after, .proof::after {
+.proof { padding-bottom: 12px; }
+/* 앞 조각에 바로 잇는 조각은 같은 종이다. 위 여백을 앞 조각의 아래 여백만큼 당겨(맞닿은 두 여백의 합이 0이 된다) 붙이고,
+   교정지는 점선 하나로 가른다. 판정 바로 뒤의 "이 도판 밖"은 판정의 둘째 줄이라 가르지 않는다. 앞 조각의 아래 톱니는
+   뒤 조각의 지면이 덮는다(뒤에 그려지므로). 그래서 :has() 없이도 톱니가 영수증의 처음과 끝에만 보인다 */
+:is(p.verdict, p.away, .proof) + :is(p.away, .proof) { margin-top: calc(-1 * (var(--zig) + 10px)); }
+:is(p.verdict, p.away, .proof) + .proof { border-top: 1px dashed var(--rule); }
+p.verdict + p.away { padding-top: 0; }
+/* 톱니: 조각마다 위아래에 둔다. 잇는 조각의 위 톱니는 없다 */
+p.verdict::before, p.verdict::after, p.away::before, p.away::after, .proof::before, .proof::after {
   content: ""; position: absolute; left: 0; right: 0; height: var(--zig); pointer-events: none;
 }
-p.verdict::before, .proof:not(p.verdict + .proof, p.away + .proof)::before {
+p.verdict::before, p.away::before, .proof::before {
   top: calc(-1 * var(--zig)); background: conic-gradient(from 135deg at 50% 0, var(--card) 90deg, transparent 0) 0 0 / calc(2 * var(--zig)) 100% repeat-x;
 }
-p.verdict:not(:has(+ p.away, + .proof))::after, p.away:not(:has(+ .proof))::after, .proof::after {
+p.verdict::after, p.away::after, .proof::after {
   bottom: calc(-1 * var(--zig)); background: conic-gradient(from -45deg at 50% 100%, var(--card) 90deg, transparent 0) 0 0 / calc(2 * var(--zig)) 100% repeat-x;
 }
-p.verdict:not(:has(+ p.away, + .proof)), p.away:not(:has(+ .proof)), .proof { margin-bottom: calc(var(--zig) + 10px); }
+:is(p.verdict, p.away, .proof) + :is(p.away, .proof)::before { content: none; }
+/* 7장 답의 상자(.ans) 안에서는 상자의 왼쪽 괘선 안쪽에서 종이를 시작한다 */
+figure.plate.qa .qa-ans .ans :is(p.verdict, p.away, .proof) { margin-left: -10px; padding-left: 10px; }
 
 /* 교정지: 검사기 출력 전문. 줄마다 블록으로 싸고 pre-wrap 으로 접고, 이어진 줄은 그 줄의 글이 시작하는 칸(--h,
    조판기가 줄마다 정한다. 기본 2칸)으로 내어쓴다 (설계 3.3절, 3.4절 4).
@@ -490,12 +496,14 @@ button.slot:disabled { cursor: default; text-decoration: none; color: inherit; }
 button.slot:focus-visible, .proof .view button:focus-visible, .engnote .stop:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
 table.lc tr.struck > td { text-decoration: line-through 1px; color: var(--sub); }
 table.lc tr.struck button.slot { color: var(--ink); }
-.engnote .stop { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--rule); border-radius: 4px; padding: 0 8px; min-height: 24px; cursor: pointer; }
+.engnote .stop { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius-sm); padding: 0 8px; min-height: 24px; cursor: pointer; }
 /* 받는 중과 검사 중: 띠를 두르고 글자를 보조색으로 내린다 */
 .proof .band { margin: 0 0 6px; padding: 0 8px; border-left: 3px solid var(--rule); font-size: 14px; color: var(--sub); }
 .proof.stale pre.out { color: var(--sub); }
 .proof.stale pre.out .lab.spot { color: inherit; }
 figure.plate.touched > p.verdict { position: sticky; bottom: 0; z-index: 1; }
+/* 붙어 있는 판정은 z-index 로 위에 그려지므로 아래 톱니가 뒤 조각의 점선을 덮는다. 뒤 조각이 있으면 톱니를 뺀다(:has 가 없는 기기에서는 점선이 가려질 뿐이다) */
+figure.plate.touched > p.verdict:has(+ p.away, + .proof)::after { content: none; }
 /* 자리 줄(5단계 PG-07a): 낱말, 수, 한 행 짓기, 원문 입력. 원문의 그 줄을 고정폭으로 놓고 자리에 조작을 끼운다.
    원문 칸만 블록 안에서 가로로 민다(설계 3.7절의 "640px 미만"). 고칠 수 있는 곳은 먹의 괘선 하나이고 별색은 쓰지 않는다.
    누르는 범위는 24px 이상이다 */
@@ -504,7 +512,7 @@ figure.plate .slots .sl { margin: 0 0 8px; }
 figure.plate .slots .sh { margin: 0; font-size: 14px; line-height: 1.5; color: var(--sub); }
 figure.plate .slots code.sline { display: block; overflow-x: auto; white-space: pre; font-family: var(--mono); font-size: 14px; line-height: 1.9; }
 figure.plate .slots select, figure.plate .slots textarea, figure.plate .slots .step, figure.plate .slots button.print {
-  font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--ink); border-radius: 4px; min-height: 24px;
+  font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--ink); border-radius: var(--radius-sm); min-height: 24px;
 }
 figure.plate .slots select { padding: 0 2px; font-family: var(--mono); font-size: 14px; }
 figure.plate .slots .num { white-space: nowrap; }
@@ -674,7 +682,6 @@ figure.lesson .after { margin: 12px 0 0; padding-top: 6px; border-top: 1px solid
 .appendix h2 code { font-size: 18px; font-weight: 700; }
 .appendix p.src { margin: 0 0 8px; font-size: 15px; color: var(--sub); }
 .appendix pre.src { padding: 8px 0; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); white-space: pre; }
-.appendix .step .proof { margin-top: 0; }
 
 /* 판권 */
 .imprint-page .imprint { margin: 0 0 8px; }
@@ -983,11 +990,11 @@ table.tb.column th:last-child button.stage { margin-right: 0; padding-right: 0; 
 /* 서장 도판 "한 바퀴"와 12장 끝의 다리, 진행 표시, 독해 기록, 적재 표시 (5단계 PG-07f)
    서장 도판은 모두 인쇄 상태다. 교정지의 발췌(.proof.excerpt)는 전문과 같은 꼴이고, 건너뛴 줄 뒤의 줄(.gap)에 틈과 점선을 둔다.
    의뢰서의 문장(ol.brief-q)은 의뢰서 쪽의 번호 그대로 싣는다. 차례의 연습 목록에서 마친 연습의 표시(span.done)는 글꼴에 기대지
-   않고 선으로 그린다(처음 본명조와 Goethe Mono 에 ✓ 글자가 없어 그렇게 했다. 결정 254 의 글꼴에도 그대로 둔다). */
+   않고 선으로 그린다(처음 본명조와 Goethe Mono 에 ✓ 글자가 없어 그렇게 했다. 결정 258 의 글꼴에도 그대로 둔다). */
 figure.plate.round ol.brief-q { margin: 0; padding: 8px 0 8px 2.2em; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
 figure.plate.round ol.brief-q li { margin: 0; }
 figure.plate.round .lcwrap { margin-bottom: 0; }
-figure.plate.round > .proof:first-of-type { margin-top: 12px; }
+figure.plate.round > .proof:first-of-type { margin-top: calc(var(--zig) + 12px); }
 figure.plate.round > pre.ex { margin: 0; padding: 6px 10px; font-family: var(--mono); font-size: 14px; line-height: 1.6; white-space: pre-wrap;
   overflow-wrap: anywhere; border: 1px solid var(--rule); }
 .proof.excerpt pre.out .pl.gap { margin-top: 0.4em; padding-top: 0.4em; border-top: 1px dotted var(--rule); }
@@ -998,13 +1005,13 @@ p.bridge { margin: 32px 0 0; padding: 12px 0; text-indent: 0; border-top: 1px so
 .contents .readlog { margin: 0 0 24px; padding: 8px 0 12px; border-bottom: 1px solid var(--rule); }
 .contents .readlog h2 { margin: 0; font-size: 17px; line-height: 1.6; font-weight: var(--w-head); }
 .contents .readlog p { margin: 4px 0 0; text-indent: 0; font-size: 15px; line-height: 1.7; color: var(--sub); }
-.contents .readlog .logbar button { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--rule); border-radius: 4px; padding: 0 8px; min-height: 24px;
+.contents .readlog .logbar button { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius-sm); padding: 0 8px; min-height: 24px;
   cursor: pointer; }
 .contents .readlog .logbar button:disabled { color: var(--sub); cursor: default; }
 .contents .readlog .logbar button:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
 /* 면주의 줄(책 이름 · 쪽 / 차례 · 읽기 설정 · 판)을 밀지 않도록 면주 아래 오른쪽에 붙인다 */
 .runhead .loadnote { position: absolute; top: 100%; right: 16px; margin: 0; padding: 0 8px; white-space: nowrap; font-size: 14px; color: var(--sub);
-  background: var(--card); border: 1px solid var(--rule); border-top: 0; border-radius: 0 0 4px 4px; }
+  background: var(--card); border: 1px solid var(--rule); border-top: 0; border-radius: 0 0 var(--radius-sm) var(--radius-sm); }
 @media (max-width: 639px) { .runhead .loadnote { display: none; } }
 
 @media print {
@@ -1039,8 +1046,9 @@ p.bridge { margin: 32px 0 0; padding: 12px 0; text-indent: 0; border-top: 1px so
   figure.plate.touched > p.verdict { position: static; }
   /* 영수증은 종이에서 흰 바탕 그대로다: 종이의 배경과 톱니를 찍지 않고 판정과 교정지 사이의 점선만 남긴다 */
   p.verdict, p.away, .proof { background: none; margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; }
-  p.verdict::before, p.verdict::after, p.away::after, .proof::before, .proof::after { content: none; }
-  p.verdict { font-size: 12pt; }
+  p.verdict::before, p.verdict::after, p.away::before, p.away::after, .proof::before, .proof::after { content: none; }
+  .proof { border-top: 1px solid var(--rule); }   /* 영수증의 머리인 교정지도 괘선 하나로 앞 글과 가른다(잇는 교정지는 점선 그대로) */
+  p.verdict { font-size: 10.5pt; }   /* 큰 판정도 종이에서는 본문(10.5pt)보다 크지 않다(이 블록의 규칙). 글꼴로 가른다 */
   .sheet > p.verdict { font-size: 9.5pt; }
   .proof.only-changed pre.out .pl:not(.chg) { display: block; }
   h1, h2, h3, figcaption, caption, .stmts .sh, .proof .ph, .appendix p.src { break-after: avoid; }

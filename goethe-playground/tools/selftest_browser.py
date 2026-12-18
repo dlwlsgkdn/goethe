@@ -46,6 +46,7 @@ import argparse
 import contextlib
 import json
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -467,7 +468,7 @@ def run_book_fonts(browser, base):
             sans = [f for f in faces if f["family"] == "Pretendard Variable"]
             loaded = sum(1 for f in sans if f["status"] == "loaded")
             mono = [f["status"] for f in faces if f["family"] == "Goethe Mono"]
-            pixel = [f["status"] for f in faces if f["family"] == "Galmuri11"]   # 판정 줄과 교정지의 머리 줄(결정 254)
+            pixel = [f["status"] for f in faces if f["family"] == "Galmuri11"]   # 판정 줄과 교정지의 머리 줄(결정 258)
             errors = [f for f in faces if f["status"] == "error"]
             ok = (not foreign and not failed and total <= FONT_LIMIT and loaded > 0 and "loaded" in mono and "loaded" in pixel
                   and not errors)
@@ -545,10 +546,25 @@ CONTRAST_JS = """() => {
   return Object.assign(worst || {ratio: 0}, {n, body: `${body.color} / ${body.backgroundColor}`});
 }"""
 
-PAPER = {"light": "rgb(250, 247, 240)", "dark": "rgb(27, 26, 23)"}
+
+
+def paper_colors():
+    """책의 지면색 {"light": "rgb(…)", "dark": "rgb(…)"}(설계 3.2절의 색). 값을 옮겨 적지 않고 찍은 site/static/book.css 의
+    :root 와 :root[data-theme="dark"] 의 --paper 를 읽는다(양식을 바꿀 때 이 상수만 옛 색으로 남지 않게. PG-20)."""
+    with open(os.path.join(SITE, "static", "book.css"), encoding="utf-8") as fh:
+        css = fh.read()
+
+    def rgb(selector):
+        m = re.search(re.escape(selector) + r"\s*\{[^}]*--paper:\s*#([0-9a-fA-F]{6})\b", css)
+        if not m:
+            raise SystemExit(f"site/static/book.css 에서 {selector} 의 --paper 를 찾지 못했습니다")
+        h = m.group(1)
+        return "rgb(%d, %d, %d)" % tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+    return {"light": rgb(":root"), "dark": rgb(':root[data-theme="dark"]')}
+
 
 # 전환 도판(살아 있는 별지. PG-07c)의 둘째 판(v2)으로 바꾼다. 감춘 판은 재지 못하므로 별지의 측정은 두 판을 차례로 본다
-SHOW_V2_JS = """() => { const b = document.querySelectorAll('figure.plate.sheet > .leaf > .verview button')[1]; if (!b) return false; b.click(); return true; }"""   # 설계 3.2절의 미색과 어두운 지면
+SHOW_V2_JS = """() => { const b = document.querySelectorAll('figure.plate.sheet > .leaf > .verview button')[1]; if (!b) return false; b.click(); return true; }"""
 
 # 별지의 문장 라벨(a.mn)이 놓인 곳: 1248px 부터는 별지의 방주 단(별지의 오른쪽 끝 - 24 - 288px), 그보다 좁으면 그 문장 아래
 # (진술 단의 첫 칸). 둘이 아니면 그 라벨을 낸다
@@ -590,6 +606,7 @@ READING_KEY = "goethe-book:reading"
 def run_book_reflow(browser, base):
     """4단계 조건 5: 320px 에서 쪽 전체의 가로 스크롤이 없음(읽기 설정을 펼친 채로도), 1024px 에서 별지의 진술 단이 612px 이상이고
     가로 넘침이 없음, 본문 대비가 4.5:1 이상(밝은 지면, 어두운 지면, 읽기 설정으로 고른 지면)."""
+    paper = paper_colors()
     out, pages = [], book_pages()
     # 320px(조건 5. 1280px 창의 400% 확대와 같은 폭)과 640px(설계 3.8절의 200% 확대)
     for w, what in ((320, "조건 5"), (640, "200% 확대")):
@@ -693,7 +710,7 @@ def run_book_reflow(browser, base):
                 if c["ratio"] < 4.5 or not c["n"]:
                     low.append(f"{pname}: 가장 낮은 대비 {c['ratio']:.2f} ({c.get('what')}: {c.get('fg')} / {c.get('bg')}), 잰 글 {c['n']}개")
             # 고른 지면이 실제로 들었는가: 지면색이 그 지면의 색이다(대비만 보면 기기의 지면으로 남아도 통과한다)
-            want_bg = PAPER["dark" if (theme or scheme) == "dark" else "light"]
+            want_bg = paper["dark" if (theme or scheme) == "dark" else "light"]
             off = [pn for pn, c in zip(pages, seen) if not c["body"].endswith(want_bg)]
             if off:
                 low.append(f"지면이 {want_bg} 가 아닌 쪽: {off[:5]} ({seen[pages.index(off[0])]['body']})")
@@ -718,9 +735,9 @@ def run_book_reflow(browser, base):
             page.goto(base + pname)
             got = page.evaluate("() => [document.documentElement.dataset.theme || '', document.documentElement.dataset.justify || '', "
                                 "getComputedStyle(document.body).backgroundColor, !!document.querySelector('details.reading')]")
-            if got[0] != "dark" or got[1] != "on" or got[2] != PAPER["dark"] or got[3]:
+            if got[0] != "dark" or got[1] != "on" or got[2] != paper["dark"] or got[3]:
                 bad.append(f"{pname}: {got}")
-        out.append({"name": name, "ok": not bad, "detail": "\n".join(bad) or f"쪽 {len(pages)}개 모두 data-theme=dark, data-justify=on, 지면 {PAPER['dark']}"})
+        out.append({"name": name, "ok": not bad, "detail": "\n".join(bad) or f"쪽 {len(pages)}개 모두 data-theme=dark, data-justify=on, 지면 {paper['dark']}"})
     except Exception as e:  # noqa: BLE001
         out.append({"name": name, "ok": False, "detail": f"{type(e).__name__}: {e}"[:500]})
     finally:

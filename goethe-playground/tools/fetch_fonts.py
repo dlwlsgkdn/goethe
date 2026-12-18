@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""본문 글꼴 Pretendard(가변)의 조각과 픽셀 글꼴 Galmuri11 을 받아 static/fonts/ 에 둔다 (설계 3.2절, 8.2절, 결정 254).
+"""본문 글꼴 Pretendard(가변)의 조각과 픽셀 글꼴 Galmuri11 을 받아 static/fonts/ 에 둔다 (설계 3.2절, 8.2절, 결정 258).
 
 두 글꼴 모두 만든 이가 npm 에 판 번호와 함께 싣는 꾸러미에서 받는다. 꾸러미를 판으로 고정하고 크기와 SHA-256 과
 npm 의 integrity(SHA-512)를 아래 기록과 대조한다. 글꼴 파일은 한 바이트도 고치지 않고 받은 그대로 둔다.
@@ -10,7 +10,7 @@ npm 의 integrity(SHA-512)를 아래 기록과 대조한다. 글꼴 파일은 �
         않는다. 저작권자가 나눠 싣는 조각을 고치지 않고 골라 싣는 것이므로 OFL 의 고친 판(Modified Version)이 아니고,
         예약 글꼴 이름 "Pretendard" 를 그대로 쓸 수 있다. 고지는 꾸러미의 dist/LICENSE.txt 를 그대로 OFL-Pretendard.txt 로 둔다.
   픽셀  Galmuri 2.40.3 (꾸러미 galmuri)의 dist/Galmuri11.woff2 한 파일. 검사기의 결과 자리(판정 줄, 수, 상태 낱말, 작은
-        머리표)에만 쓴다(결정 254). 한글 11,172자를 모두 담으므로 고르지 않고 통째로 둔다. 고지는 꾸러미의
+        머리표)에만 쓴다(결정 258). 한글 11,172자를 모두 담으므로 고르지 않고 통째로 둔다. 고지는 꾸러미의
         dist/LICENSE.txt 를 그대로 OFL-Galmuri.txt 로 둔다. LICENSE.txt 는 예약 글꼴 이름을 적지 않지만 꾸러미의
         galmuri.css 머리가 "Galmuri" 를 예약 이름으로 적으므로 기록에는 예약 이름으로 적는다(고치지 않고 싣으므로
         어느 쪽이든 그대로 쓸 수 있다).
@@ -39,7 +39,7 @@ goethe-lang/docs/guide-human.md 전부(뒤 단계가 찍을 장까지)와, 빌�
   static/fonts/pretendard.json, galmuri.json            출처와 해시, 조각마다의 unicode-range 와 cmap, 고른 근거
   static/book.css 와 static/workshop.css 의 글꼴 구간   조각마다와 픽셀 글꼴의 @font-face (press/build.py 의 font_css 가
                                                          짓는 글. 두 파일에 같은 글이 들어간다)
-고르지 않게 된 옛 조각과 옛 본문 글꼴(본명조, 결정 254 로 걷어 냄)의 파일은 static/fonts/ 에서 지운다.
+고르지 않게 된 옛 조각과 옛 본문 글꼴(본명조, 결정 258 로 걷어 냄)의 파일은 static/fonts/ 에서 지운다.
 site/fonts/ 는 press/build.py 가 복사한다.
 """
 import argparse
@@ -106,7 +106,7 @@ PIXEL_RECORD = "galmuri.json"
 RECIPE = 1  # 고르는 규칙이나 기록의 꼴을 바꾸면 올린다
 DISPLAY = "swap"  # 본문과 결과의 글은 기다리지 않고 기기의 글꼴로 먼저 그린다(설계 3.6절, 조사 6절)
 PINNED = {"fonttools": "4.60.2", "brotli": "1.2.1"}
-# 결정 254 로 걷어 낸 옛 본문 글꼴(본명조)의 산출물. 남아 있으면 지운다
+# 결정 258 로 걷어 낸 옛 본문 글꼴(본명조)의 산출물. 남아 있으면 지운다
 RETIRED = ["noto-serif-kr-*-wght-normal.woff2", "OFL-NotoSerifKR.txt", "noto-serif-kr.json"]
 
 
@@ -375,7 +375,7 @@ def main(argv=None):
         "slices": record_slices,
     }
     pixel = {
-        "_about": "픽셀 글꼴 Galmuri11. 검사기의 결과 자리에만 쓴다(결정 254). tools/fetch_fonts.py 가 쓴다. 손으로 고치지 않는다. "
+        "_about": "픽셀 글꼴 Galmuri11. 검사기의 결과 자리에만 쓴다(결정 258). tools/fetch_fonts.py 가 쓴다. 손으로 고치지 않는다. "
                   "press/build.py 가 이 기록으로 파일의 해시와 CSS 의 글꼴 구간을 대조하고, 픽셀 자리에 찍히는 글자가 cmap 에 있는지 본다.",
         "family": PIXEL_FAMILY,
         "recipe": RECIPE,

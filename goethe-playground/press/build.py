@@ -73,7 +73,7 @@
   - 글꼴(PG-05d, PG-20): 싣는 글꼴 파일이 기록의 해시와 크기와 같다. book.css 와 workshop.css 의 글꼴 구간이 기록에서
     지은 글과 같다. 판에 찍히는 글자(장의 쪽, 살아 있는 도판의 견본, book.js 의 글)가 모두 커밋된 글꼴에 있다. 본문 글자는
     그 글자를 unicode-range 에 담은 Pretendard 조각의 cmap 에, 고정폭 글자는 Goethe Mono 의 글자 목록에, 결과 자리의
-    픽셀 글자는 Galmuri11 의 cmap 에 있어야 한다(설계 8.2절, 결정 254).
+    픽셀 글자는 Galmuri11 의 cmap 에 있어야 한다(설계 8.2절, 결정 258).
   - 기능 파일 전체의 조판(PG-06c): 조판된 문장과 줄(data-line 을 단 것)의 낱말이 원문의 그 줄에서 주석을 지운 낱말과 같다.
     부록 가의 기능 파일은 원문에서 글이 남는 줄이 모두 조판에 있고(lifecycle 의 표는 행의 칸을, 머리줄은 표의 캡션을 견준다),
     이름 풀이의 정의는 press/lexicon.py 가 파서가 읽은 대로 뽑은 원문이다(설계 3.2절 조판 원칙 1).
@@ -4330,7 +4330,7 @@ FONT_CSS_FILES = ("book.css", "workshop.css")
 # 빌드가 판의 글자를 대조하는 글꼴의 세 갈래(book.css): 본문(Pretendard), 고정폭(Goethe Mono), 픽셀(Galmuri11).
 # 이 태그 안의 글은 고정폭으로 찍힌다
 MONO_TAGS = ("code", "pre")
-# 픽셀 글꼴로 찍히는 결과 자리(결정 254). (태그, 갈래 이름) 이고 태그가 None 이면 어느 태그든 그 갈래 이름이면 된다.
+# 픽셀 글꼴로 찍히는 결과 자리(결정 258). (태그, 갈래 이름) 이고 태그가 None 이면 어느 태그든 그 갈래 이름이면 된다.
 # 판정 줄(p.verdict), 교정지의 머리 줄(.ph), 도판 밖의 줄을 가리키는 줄(p.away), 검사기의 상태 낱말(.lab).
 # book.css 의 픽셀 규칙과 한 벌이다(pixel_selectors 가 그 선택자를 짓고, 시험이 book.css 에 그대로 있는지 본다)
 PIXEL_PLACES = (("p", "verdict"), (None, "ph"), ("p", "away"), (None, "lab"))
@@ -4410,7 +4410,7 @@ def font_css(sans, pixel):
                   f"  unicode-range: {s['unicodeRange']};",
                   "}"]
     lines += [f"/* {pixel['family']} {pixel['source']['package']}@{pixel['source']['version']}의 {pixel['file']} 한 파일, "
-              f"{pixel['bytes']:,}바이트. 검사기의 결과 자리에만 쓴다(결정 254). */",
+              f"{pixel['bytes']:,}바이트. 검사기의 결과 자리에만 쓴다(결정 258). */",
               "@font-face {",
               f'  font-family: "{pixel["family"]}";',
               f'  src: url("../fonts/{pixel["file"]}") format("woff2");',
@@ -4468,7 +4468,8 @@ def font_files(css=None):
 class FontText(html.parser.HTMLParser):
     """찍힌 HTML 의 글자를 본문(Pretendard), 고정폭(Goethe Mono), 픽셀(Galmuri11)로 나눠 모은다. static/book.css 의 갈래를 따른다.
 
-    고정폭: code, pre, table.lc. 본문: 그 밖의 모두와 table.lc 의 tr.res 안의 칸(그 안의 .trace 와 code 는 고정폭).
+    고정폭: code, pre, table.lc. 본문: 그 밖의 모두와 table.lc 의 tr.res 와 tr.gloss 안의 칸, .ftype 의 p.ask(그 안의
+    .trace 와 code, pre 는 고정폭).
     pre.src 의 줄 번호(::before 의 attr(data-line))도 고정폭이다. 픽셀: 결과 자리(PIXEL_PLACES)와 그 안(그 안의 code 는
     고정폭). 다만 PIXEL_KEEP 안의 상태 낱말(.lab)은 둘레의 갈래를 따른다. 주석, script, style, title(탭의 이름. 기기의
     글꼴로 그려진다)의 글은 쪽에 찍히지 않으므로 빼고, 속성의 글(title, aria-label 따위)도 판에 그려지지 않으므로 뺀다.
@@ -4494,8 +4495,10 @@ class FontText(html.parser.HTMLParser):
             kind = "고정폭"
         if tag == "tr":
             res = "res" in cls
-        if tag in ("td", "th") and res:
-            kind = "본문"
+        if tag in ("td", "th") and (res or self.inside("tr", "gloss")):
+            kind = "본문"   # tr.gloss > td:last-child (앞 칸은 늘 비어 있다)
+        if tag == "p" and "ask" in cls and self.inside(None, "ftype"):
+            kind = "본문"   # .ftype p.ask
         for t, c in PIXEL_PLACES:
             if (t is None or t == tag) and c in cls:
                 if c == "lab" and any(self.inside(kt, kc) for kt, kc in PIXEL_KEEP):
@@ -4769,6 +4772,9 @@ def workshop_glyph_inputs():
     static/workshop.js 의 문자열, 조각은 틀의 카드(frames/<틀>/card.json)와 frames/common.json 의 글(고칠 자리의 원문
     edits 는 빼고)이다. 이름은 goethe-playground/ 아래의 경로다.
 
+    쪽의 속성 가운데 placeholder 의 글은 빈 입력 칸에 본문 글꼴로 그려지므로 같은 이름의 조각으로 더한다(FontText 는
+    속성을 빼므로).
+
     작업실의 양식(workshop.css)은 갈래를 나누는 규칙이 책과 다르다(kbd 와 면주의 범위는 고정폭이다). 그래서 빌드는
     이 글을 check_glyphs 로 대조하지 않는다. tools/fetch_fonts.py 가 갈래를 가리지 않고 조각을 고르는 근거에 넣고,
     시험(test_workshop_glyphs_are_all_in_the_committed_fonts)이 본문 글꼴과 픽셀 글꼴에 있는지 본다.
@@ -4790,8 +4796,10 @@ def workshop_glyph_inputs():
     page = os.path.join(STATIC, "workshop.html")
     cards = [os.path.join(FRAMES, "common.json")] + [os.path.join(FRAMES, fid, "card.json") for fid in FRAME_ORDER]
     fragments = {name(p): "\n".join(f"<p>{html_escape(t)}</p>" for t in strings(read_json(p))) for p in cards}
+    text = read_text(page)
+    fragments[name(page)] = "\n".join(f"<p>{t}</p>" for t in re.findall(r'\splaceholder="([^"]*)"', text))
     js = os.path.join(STATIC, "workshop.js")
-    return {name(page): read_text(page)}, fragments, {name(js): read_text(js)}
+    return {name(page): text}, fragments, {name(js): read_text(js)}
 
 
 def book_fonts(chapters, live, book_js=None):

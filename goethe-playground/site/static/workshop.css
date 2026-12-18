@@ -1,5 +1,5 @@
 /* 작업실 0 의 양식. 활자와 색과 결과 자리의 꼴은 책(book.css)과 같은 한 양식이다: 소유자가 2026-12-18에 정한
-   "틴에이지 엔지니어링의 프로덕트 디자인 + 레트로 픽셀 영수증"(설계 3.2절, 13절 3번, 결정 254. PG-20). 밝은 회색 지면,
+   "틴에이지 엔지니어링의 프로덕트 디자인 + 레트로 픽셀 영수증"(설계 3.2절, 13절 3번, 결정 258. PG-20). 밝은 회색 지면,
    짙은 회색 먹, 1px 괘선, 별색은 주황빨강 하나(검사기가 고치라고 한 곳), 가는 산세리프 본문, 가는 테와 작은 반경의 평면
    단추와 입력. 판정 줄과 교정지는 위아래가 톱니인 흰 영수증이고, 판정과 교정지의 머리는 픽셀 글꼴(Galmuri11)이다.
    교정지의 줄과 원고 칸은 고정폭(Goethe Mono) 그대로다. 그림자, 그러데이션, 결, 움직임은 쓰지 않는다.
@@ -204,7 +204,7 @@
   font-weight: 45 930; font-style: normal; font-display: swap;
   unicode-range: U+20-22, U+27-2a, U+2c-39, U+3a-3b, U+3f, U+41-4e, U+4f-5d, U+61-7b, U+7d, U+a0-a1, U+ab, U+ad-ae, U+b7, U+bb, U+bf, U+2013-2014, U+201c-201d, U+2122, U+ac00, U+ace0, U+ae30, U+b2e4, U+b85c, U+b9ac, U+c0ac, U+c2a4, U+c2dc, U+c774, U+c778, U+c9c0, U+d558;
 }
-/* Galmuri11 galmuri@2.40.3의 Galmuri11.woff2 한 파일, 504,736바이트. 검사기의 결과 자리에만 쓴다(결정 254). */
+/* Galmuri11 galmuri@2.40.3의 Galmuri11.woff2 한 파일, 504,736바이트. 검사기의 결과 자리에만 쓴다(결정 258). */
 @font-face {
   font-family: "Galmuri11";
   src: url("../fonts/Galmuri11.woff2") format("woff2");
@@ -310,7 +310,7 @@ button.primary kbd { color: color-mix(in srgb, var(--card) 70%, var(--ink)); }
 button:disabled { color: var(--sub); border-color: color-mix(in srgb, var(--rule) 60%, transparent); cursor: default; }
 button.primary:disabled { background: var(--sub); border-color: var(--sub); color: var(--card); }
 
-/* 판정 줄, 진행, 알림. 판정 줄은 위아래 톱니의 작은 영수증이고 큰 픽셀 글꼴(24px)이다(결정 254). 톱니는 CSS 의 각진
+/* 판정 줄, 진행, 알림. 판정 줄은 위아래 톱니의 작은 영수증이고 큰 픽셀 글꼴(24px)이다(결정 258). 톱니는 CSS 의 각진
    conic-gradient 로 그린 삼각형이다(그림 파일과 번지는 그러데이션은 없다) */
 .verdict { position: relative; margin: calc(var(--zig) + 6px) 0 calc(var(--zig) + 10px); padding: 8px 14px 6px; background: var(--card);
   font: 400 24px/1.5 var(--pixel); scroll-margin: 64px 0 24px; }
@@ -323,7 +323,8 @@ button.primary:disabled { background: var(--sub); border-color: var(--sub); colo
 .toast { margin: 0 0 6px; min-height: 1.6em; color: var(--sub); font-size: 15px; }
 .trial-bar { margin: 10px 0 0; padding: 6px 10px; border: 1px dashed var(--ink); border-radius: var(--radius); font-size: 15px; line-height: 1.6; }
 .trial-bar button { margin-left: 4px; }
-.storage-note { margin: 10px 0 0; padding: 6px 10px; border: 1px solid var(--spot); border-radius: var(--radius); color: var(--spot); font-size: 15px; }
+/* 원고를 저장하지 못한다는 알림은 검사기의 결과가 아니므로 별색을 쓰지 않는다(별색의 뜻은 하나. 결정 258). 먹색 테로 둔다 */
+.storage-note { margin: 10px 0 0; padding: 6px 10px; border: 1px solid var(--ink); border-radius: var(--radius); color: var(--ink); font-size: 15px; }
 .history { margin-top: 10px; font-size: 15px; }
 .history summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; }
 .history ol { margin: 0; padding-left: 1.4em; }
