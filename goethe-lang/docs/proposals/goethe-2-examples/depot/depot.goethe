@@ -1,0 +1,30 @@
+vocabulary Depot                              owner: human  grammar: 2
+
+-- 묶음 출고를 1단계 꼴로 적었다(평가 반복 10바퀴의 반영 C-52, 예제 49). 묶음의 줄이 모두 선반의 재고 안이면 줄마다
+-- 꺼내고 출고하며, 하나라도 모자라면 보류한다. 보류한 묶음은 다시 시도할 수 있다.
+type Units is integer pieces, between 0 and 3 inclusive
+
+entity Shelf
+  sku     : Sku
+  on_hand : Units (changes)
+
+entity Line
+  sku      : Sku
+  quantity : Units
+
+entity Batch
+  state : one of Waiting, Picked, Held
+  lines : list of Line
+
+define line_in_stock(shelf: Shelf, line: Line) : yes or no
+  is line.quantity at most shelf.on_hand
+
+define all_in_stock(batch: Batch) : yes or no
+  is for every line in batch.lines: line_in_stock(shelf: shelf of line.sku, line: line)
+
+event Pick(batch)
+event Retry(batch)
+event Taken(batch, line)
+  effect: shelf of line.sku on_hand decreases by line.quantity
+event Shipped(batch)
+event OnHold(batch)

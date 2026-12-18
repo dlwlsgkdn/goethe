@@ -1,0 +1,2 @@
+# C-52(오류 2): 같은 로그에 경보 AssumptionAlert(o1) 가 있으면 발견은 가정 A1 이 깨진 것 하나다
+monitor w/kitchen_flow.goethe w/double_pickup_alert.jsonl --world w/delivery.world --json

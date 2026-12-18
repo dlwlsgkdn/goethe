@@ -1,0 +1,5 @@
+world small
+  shelf A: on_hand 3
+  shelf B: on_hand 1
+  batch b1: A x 2, B x 1
+  batch b2: A x 2

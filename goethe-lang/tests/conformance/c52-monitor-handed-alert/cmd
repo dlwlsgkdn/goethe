@@ -1,0 +1,2 @@
+# C-52(오류 3): drop 없는 가정이 깨진 Pickup 이 넘긴 칸(4행)에 닿아도 if broken 의 경보를 기대한다. 고치기 전에는 가정이 깨진 것을 보지 못하고(오류 2) 경보를 '진술에 없는 출력' 으로 냈다
+monitor w/kitchen_flow.goethe w/double_pickup_alert.jsonl --world w/delivery.world

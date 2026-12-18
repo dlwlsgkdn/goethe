@@ -172,10 +172,6 @@ def parse_world(path, vocab):
     w.orders = {i: r["items"] for i, r in w.ents.get(vocab.subject, {}).items()}
     w.stocks = {i: r["fields"].get("on_hand", 0) for i, r in w.ents.get("Stock", {}).items()}
     w.order_lines = {i: r["line"].no for i, r in w.ents.get(vocab.subject, {}).items()}   # lint 가 쓴다
-    subj = vocab.entities[vocab.subject]
-    lst = subj.list_field()
-    elem = [nm for nm, _ in vocab.entities[subj.spec(lst)[1]].fields] if lst else []
-    w.sku_index = elem.index("sku") if "sku" in elem else None   # 범위에 없는 재고의 오류(lint)가 쓴다
     return w
 
 
@@ -1611,6 +1607,7 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
 
     # observes
     f.received, f.emitted, f.observed_state, f.timers = [], [], [], []
+    f.observes_blank = []       # observes 의 received, emitted, state 줄의 (이름, 빈 항목 수, 줄이 빔, 줄 번호)(결정 256, C-52)
     for l in buf["observes"]:
         with errs.item():
             if l.startswith("timer"):
@@ -1626,6 +1623,12 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
             else:
                 key, _, val = l.partition(":")
                 vals = [x.strip() for x in val.split(",") if x.strip()]
+                if key.strip() in ("received", "emitted", "state"):
+                    # 빈 항목(쉼표 앞이나 뒤)과 빈 state 줄은 읽을 때의 오류다(check_observes_blank, PR #189 의 남은 질문 5의
+                    # 답, 결정 256, C-52). 받는 목록에서는 빼 두어 다른 검사가 빈 이름을 보지 않게 한다
+                    raw = [x.strip() for x in val.split(",")]
+                    f.observes_blank.append((key.strip(), raw.count("") if len(raw) > 1 else 0,
+                                             not val.strip(), l.no))
                 if key.strip() == "received":
                     f.received = vals
                     f.received_line = l.no
@@ -1936,6 +1939,7 @@ def load(feature_path, world_path=None, legacy_within=False):
         if vocab.grammar == 2:      # 받는 사건의 effect: 와 값의 values(C-37 다). effect: 는 범위와 상관없이 본다
             errors += check_received(vocab, feat, world)
             errors += check_emitted_names(vocab, feat)
+            errors += check_observes_blank(feat)            # observes 의 줄의 빈 항목과 빈 state 줄(결정 256, C-52)
             errors += check_observed_state(vocab, feat)     # observes 의 state 줄의 이름(9-2의 답, 결정 251, C-51)
             errors += check_count_events(vocab, feat)       # 어휘에도 observes 에도 없는 count of 의 사건(같음)
             from .table import check_rows, check_broken_emits    # 새 꼴의 표의 이름, 갱신, 내보냄과 예시가 싣는 값(C-37 라)
@@ -1977,6 +1981,23 @@ def check_emitted_names(vocab, feat):
             continue
         out.append(GoetheError("row-emit", at, place="observes", event=evn,
                                reason=part("row-emit", "enum-name", vocab=vocab.name, what=what)))
+    return out
+
+
+def check_observes_blank(feat):
+    """새 꼴의 observes 의 received, emitted, state 줄의 쉼표 앞이나 뒤의 빈 항목(항목마다 한 줄)과 빈 state 줄(state : 뒤가
+    빔)은 읽을 때의 오류 observes-empty 다(PR #189 의 남은 질문 5의 답, 결정 256, C-52). 결정 251 이 resting: 에 정한 것과
+    같은 규칙이고, 글은 in 칸과 on 칸의 빈 항목, resting: 의 빈 항목의 글과 맞췄다. 예전에는 빈 항목을 말없이 버리고 빈 state
+    줄을 읽는 필드가 없는 것으로 받았다. state : none 은 예전처럼 받는다(check_observed_state). received 와 emitted 줄의 뒤가
+    통째로 빈 것은 답 밖이라 예전처럼 둔다(가장 좁은 꼴, C-52 의 PR 의 남은 질문)."""
+    out = []
+    for key, empties, whole, line in getattr(feat, "observes_blank", ()):
+        at = {"file": rel(feat.path), "role": "feature", "section": "observes", "line": line}
+        if key == "state" and whole:
+            out.append(GoetheError("observes-empty", at, form="state-blank"))
+            continue
+        for _ in range(empties):
+            out.append(GoetheError("observes-empty", at, form=key))
     return out
 
 

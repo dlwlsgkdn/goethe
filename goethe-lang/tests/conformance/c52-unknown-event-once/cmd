@@ -1,0 +1,2 @@
+# C-52(오류 7의 가): 7행이 세 상태를 묶어도 observes 에 없는 사건 Zap 은 행마다 한 번만 알린다(닫힘 검사의 오류, 종료 코드 1은 그대로). 고치기 전에는 상태마다 같은 줄이 세 번 났다
+check w/pin_lock.goethe --world w/access.world

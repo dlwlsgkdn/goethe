@@ -1,0 +1,1 @@
+오류: w/count_up_down.goethe:9: observes 의 emitted 의 쉼표 앞이나 뒤에 사건이 없습니다. emitted 에는 내보내는 사건을 쓰거나, 여럿을 쉼표로 이어 씁니다(끝에 쉼표를 두지 않음)

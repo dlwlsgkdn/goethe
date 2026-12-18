@@ -15,6 +15,7 @@
   오류  [lifecycle #9] 공허함: 이 행에 도달하는 시나리오가 없습니다
   오류  [lifecycle #11] 공허함: 이 행에 도달하는 시나리오가 없습니다
   오류  [L1] 공허함: 기점 사건 PaymentRequested 이(가) 탐색에서 한 번도 일어나지 않아 이 기한을 시험하지 못했습니다
+  주의  lifecycle #12: 이 행이 묶는 칸 가운데 상태 Cancelled 에서 사건 PaymentDeclined, PaymentTimeout 에는 탐색이 닿지 않았습니다. 그 칸의 동작은 확인하지 않았습니다
 
 [3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
   #3  Cancel(o1)

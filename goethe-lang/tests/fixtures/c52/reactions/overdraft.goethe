@@ -1,0 +1,17 @@
+vocabulary Overdraft                          owner: human  grammar: 2
+
+-- docs/proposals/goethe-2-examples/overdraft 에 사건 Ping 과 Poke 를 더했다(C-52의 독립 검토). reactions 표의 행이
+-- 묶는 칸은 받는 사건 하나다. 가정이 Poke 를 막아 행 5의 칸 가운데 Poke 에는 탐색이 닿지 않는다.
+type Balance is integer KRW, between -300 and 500 inclusive, step 100
+type Amount  is integer KRW, one of 100, 200
+
+entity Account
+  balance : Balance (changes)
+
+event Deposit(account, amount: Amount)
+event Withdraw(account, amount: Amount)
+event Moved(account, balance: Balance)
+event Capped(account)
+event Declined(account)
+event Ping(account)
+event Poke(account)

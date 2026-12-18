@@ -577,7 +577,7 @@ def run_questions(args, progress=None):
     try:
         vocab, feat, world, ws = load(args.feature, args.world)
         warn(res, ws)
-        check_world_stocks(world)
+        check_world_stocks(world, vocab, feat)
         check_example_orders(feat, world)
     except GoetheError as e:
         return failed(res, e)

@@ -7,7 +7,7 @@ run_check 가 결과를 만들고 print_check 가 그것을 찍는다(result).
 from .closure import closure
 from .errors import GoetheError
 from .explore import (bound_unreached_notes, exploration_problems, explore, limit_notes, run_example,
-                      saturation_notes, scope_edge_notes)
+                      saturation_notes, scope_edge_notes, unreached_cell_notes)
 from .fmt import describe, fmt_ev, fmt_trace
 from .ir import trace_json
 from .ledger import hashes, ledger_record
@@ -31,7 +31,7 @@ def run_check(args):
     try:
         vocab, feat, world, ws = load(args.feature, args.world)
         warn(res, ws)
-        check_world_stocks(world)
+        check_world_stocks(world, vocab, feat)
         check_example_orders(feat, world)
     except GoetheError as e:
         return failed(res, e)
@@ -54,6 +54,8 @@ def run_check(args):
     for d in scope_edge_notes(model, rep):   # 범위의 끝의 주의도 diagnostics 에만 있다(코드 scope-edge, C-37 다)
         add(res, d)
     for d in bound_unreached_notes(model, rep):   # bound 안에서 닿지 못한 행과 기한(결정 156의 (나), 1단계의 사)
+        add(res, d)
+    for d in unreached_cell_notes(model, rep):    # 행이 묶는 칸 가운데 닿지 않은 칸(10-1의 답 (나), 결정 254, C-52)
         add(res, d)
     fpath = rel(feat.path)
     row_line = {r["id"]: r.get("line") for r in feat.rows}
@@ -148,6 +150,8 @@ def print_check(res):
         print(f"        시나리오: {fmt_trace(d['trace'])}")
     for d in [d for d in res["diagnostics"] if d["code"] == "bound-unreached"]:
         print(f"  {d['label']}  [{d['who']}] {d['message']}")
+    for d in [d for d in res["diagnostics"] if d["code"] == "unreached-cells"]:     # 글이 행을 적는다(C-52)
+        print(f"  {d['label']}  {d['message']}")
     for d in x["frontier"]:
         print(f"  {d['label']}  {d['message']}")
 

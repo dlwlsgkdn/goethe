@@ -1,0 +1,2 @@
+# C-52(오류 4): 포화된 횟수(Incremented)를 읽은 조건 탓의 '값이 정해지지 않음' 에 다른 줄과 같은 포화의 알림과 그 걸음의 행 번호(lifecycle #1)를 붙인다. 판정(종료 코드 1)은 그대로다. 고치기 전에는 '[lifecycle]' 로 행 번호도 알림도 없었다
+check w/count_up_down.goethe --world w/counter.world

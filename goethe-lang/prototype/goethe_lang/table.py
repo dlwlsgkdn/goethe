@@ -295,6 +295,10 @@ def check_rows(vocab, feat):
         common, some = row_values(vocab, r)
         allowed = {var, "yes", "no"} | set(common) | vocab.enums
         told, reads = set(), []
+        # on 칸의 observes 에 없는 사건(오타 따위). 그 행의 이름이 묶이지 않는 까닭이 그것일 수 있으므로 이름의 오류보다 먼저
+        # 말한다(평가 반복 10바퀴의 오류 7의 b, C-52). 예전에는 이름의 오류만 내어 고칠 곳(on 칸)을 가렸다. 이름의 오류가 없는
+        # 행은 예전처럼 닫힘 검사가 같은 글로 알린다
+        strays = [e for e in r["on"] if e and e not in feat.received] if "observes" in feat.present else []
         for e, loopvars in row_exprs(r):
             for n in free_names(e, set(loopvars)):
                 if n in common and n not in reads:
@@ -302,6 +306,9 @@ def check_rows(vocab, feat):
                 if n in allowed or n in told:
                     continue
                 told.add(n)
+                for e2 in strays:
+                    errors.append(GoetheError("unknown-received", where, rid=r["id"], event=e2))
+                strays = []
                 missing = [x for x in some.get(n, []) if x]
                 if n in some and not missing:
                     # 그 이름을 싣지 않는 것이 on 칸의 빈 항목(쉼표 앞이나 뒤)뿐이다(평가 반복 9바퀴의 오류 5, C-50). 예전 글은

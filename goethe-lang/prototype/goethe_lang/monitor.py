@@ -397,8 +397,12 @@ def run_monitor(args):
                     if model.beyond(st if r.kind == "handled" else r.st):
                         beyond += 1
                     if r.kind == "handled":
-                        continue
-                    st = r.st
+                        # handled by 칸은 상태를 그대로 둔다(결정 188의 3). 그래도 받은 사건이므로 가정의 판정은 그 사건을
+                        # 센다(평가 반복 10바퀴의 오류 2, C-52). 예전에는 세지 않아 'at most 1 in total' 을 깬 로그도 지켜졌다고
+                        # 냈다. drop 이 없는 깨진 가정의 if broken 사건은 기대에 넣는다(오류 3)
+                        model.handed[(evn, o)] = model.handed.get((evn, o), 0) + 1
+                    else:
+                        st = r.st
                     expected.update(r.em)
                     for em in r.em:
                         for w in feat.within:

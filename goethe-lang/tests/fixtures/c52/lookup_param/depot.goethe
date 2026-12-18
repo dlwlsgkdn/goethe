@@ -1,0 +1,39 @@
+vocabulary Depot                              owner: human  grammar: 2
+
+-- docs/proposals/goethe-2-examples/depot 에 공급자를 더했다(C-52의 독립 검토). 정의 shelf_ok 의 매개변수 s 는 이름이
+-- 엔티티의 소문자 이름이 아니지만 타입이 Shelf 이므로, s.sku 의 조회는 묶음의 줄(Line)이 찾는 것이 아니다.
+type Units is integer pieces, between 0 and 3 inclusive
+
+entity Supplier
+  rating : Units
+
+entity Shelf
+  sku     : Sku
+  on_hand : Units (changes)
+
+entity Line
+  sku      : Sku
+  quantity : Units
+
+entity Batch
+  state : one of Waiting, Picked, Held
+  lines : list of Line
+
+define line_in_stock(shelf: Shelf, line: Line) : yes or no
+  is line.quantity at most shelf.on_hand
+
+define all_in_stock(batch: Batch) : yes or no
+  is for every line in batch.lines: line_in_stock(shelf: shelf of line.sku, line: line)
+
+define supplier_ok(supplier: Supplier) : yes or no
+  is supplier.rating at least 1
+
+define shelf_ok(s: Shelf) : yes or no
+  is supplier_ok(supplier: supplier of s.sku)
+
+event Pick(batch)
+event Retry(batch)
+event Taken(batch, line)
+  effect: shelf of line.sku on_hand decreases by line.quantity
+event Shipped(batch)
+event OnHold(batch)

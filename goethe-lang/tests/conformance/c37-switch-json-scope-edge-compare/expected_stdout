@@ -429,7 +429,6 @@
       "change": "increases by → decreases by",
       "operator": "sign",
       "by": [
-        "lifecycle",
         "lifecycle #1",
         "lifecycle #2",
         "lifecycle #3"
@@ -449,7 +448,7 @@
       "change": "양 → 양 + 1",
       "operator": "amount",
       "by": [
-        "lifecycle"
+        "lifecycle #3"
       ]
     },
     {
@@ -466,7 +465,7 @@
       "change": "조건을 뒤집음",
       "operator": "guard",
       "by": [
-        "lifecycle"
+        "lifecycle #3"
       ]
     },
     {

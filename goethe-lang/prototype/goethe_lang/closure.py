@@ -52,6 +52,12 @@ def closure(feat, vocab, core=None):
     ids = ({a["id"] for a in feat.assumptions} | {t["id"] for t in feat.timers}
            | {i["id"] for i in feat.invariants} | {w["id"] for w in feat.within})
     told_empty = set()
+    told = set()    # 한 행에 한 번만 내는 (코드, 행, 이름). in 칸이 여러 상태라 펼쳐진 행이 같은 줄을 상태마다 냈다(평가 반복 10바퀴의 오류 7, C-52)
+
+    def once(key, d):   # key 는 (코드, 행, 이름). 코드는 부르는 자리의 diag 에 글자 그대로 쓴다(test_diagnostics)
+        if key not in told:
+            told.add(key)
+            problems.append(d)
     for x in core.entries:
         where = at(section=table, row=x.id, line=x.line)
         for s in x.cond.states:
@@ -68,15 +74,15 @@ def closure(feat, vocab, core=None):
                         continue
                     if more:
                         told_empty.add((x.id, more["form"]))
-                    problems.append(diag("unknown-received", where, rid=x.id, event=e, **more))
+                    once(("unknown-received", x.id, e), diag("unknown-received", where, rid=x.id, event=e, **more))
         if isinstance(x, Transition):
             for e in x.emits:
                 if e.event not in feat.emitted:
-                    problems.append(diag("unknown-emitted", where, rid=x.id, event=e.event))
+                    once(("unknown-emitted", x.id, e.event), diag("unknown-emitted", where, rid=x.id, event=e.event))
             continue
         for ref in x.since:
             if ref not in ids:
-                problems.append(diag("unknown-basis", where, rid=x.id, ref=ref))
+                once(("unknown-basis", x.id, ref), diag("unknown-basis", where, rid=x.id, ref=ref))
         if x.kind == "handled":
             if not x.handler:
                 problems.append(diag("handled-no-target", where, rid=x.id))

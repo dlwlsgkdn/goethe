@@ -172,10 +172,14 @@ guide("invariant", "`불변식이 깨집니다`", "표와 불변식이 어긋난
        # C-48(평가 반복 7바퀴의 오류 1): 포화(Model.CAP)로 멈춘 횟수를 읽은 위반은 실제 횟수로는 참일 수 있다
        "오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 참인 문장을 지우거나 약하게 고치지 말고 9절의 보고에 적는다."],
       ["weaken-invariant"], "conditional")
-guide("vacuous", "`공허함: 이 행에 도달하는 시나리오가 없습니다`", "쓰이지 않는 행이다.",
+# C-52(결정 254): 일부 칸에만 닿은 행의 주의(unreached-cells)도 이 줄이다
+guide("vacuous", "`공허함: 이 행에 도달하는 시나리오가 없습니다`, `… 에는 탐색이 닿지 않았습니다`",
+      "쓰이지 않는 행이다. 주의 줄은 행의 일부 칸에 탐색이 닿지 않은 것이다.",
       ["조건이 틀렸으면 고친다.", "범위가 좁아서라면 범위의 확장을 사람에게 제안한다.",
        # C-50(평가 반복 9바퀴의 오류 1): 상한 없이 더 걸으면 닿는 행이다
-       "오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 행을 지우지 말고 9절의 보고에 적는다."],
+       "오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 행을 지우지 말고 9절의 보고에 적는다.",
+       # C-52(10-1의 답 (나), 결정 254): 일부 칸에만 닿은 행의 주의
+       "주의 줄이 `… 에는 탐색이 닿지 않았습니다`이면 행을 고치지 말고 9절 보고의 \"검사가 닿지 않는 곳\"에 그 칸을 적는다."],
       ["edit-human-files"], "conditional")
 guide("timer", "`타이머가 걸려 있지 않습니다`", "머물 수 없는 상태에서 빠져나갈 길이 없다.",
       ["타이머와 그 사건의 행을 확인한다.",
@@ -183,7 +187,9 @@ guide("timer", "`타이머가 걸려 있지 않습니다`", "머물 수 없는 �
        "기한의 오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 타이머를 더하거나 참인 기한을 지우거나 약하게 고치지 "
        "말고 9절의 보고에 적는다."], ["move-out"])
 guide("negative", "`뺄셈 결과가 음수`, `… 의 한계 … 밖입니다`, `0 으로 나눕니다`", "어휘의 `define`이나 효과, 행의 식의 값이 정해지지 않는다.",
-      ["표가 그 양을 음수로 만들지 않게 고치거나 근거가 되는 불변식을 쓴다."], ["weaken-invariant"])
+      ["표가 그 양을 음수로 만들지 않게 고치거나 근거가 되는 불변식을 쓴다.",
+       # C-52(평가 반복 10바퀴의 오류 4): 행이 포화된 횟수를 읽어 난 값의 오류는 실제 횟수로는 값이 정해질 수 있다
+       "오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 표와 불변식을 고치지 말고 9절의 보고에 적는다."], ["weaken-invariant"])
 guide("conflict", "`충돌 E1`", "사람이 이전에 답한 예시와 어긋난다.",
       ["멈추고 사람에게 묻는다.", "예시를 고치지 않는다."], ["edit-examples"], "always")
 guide("mismatch", "`불일치 발견` (test)", "구현이 진술과 다르다.",
@@ -274,7 +280,8 @@ guide("not-found", "`… 파일 … 을(를) 찾지 못했습니다`, `파일 �
       ["파일 이름과 경로를 고쳐 다시 실행한다.", "읽을 권한이 없는 파일이면 권한을 바꾸지 말고 사람에게 알린다."],
       # C-48 의 독립 검토: 사람에게 알리는 경우가 할 일에 있으므로 묻기는 conditional 이다(다른 행과 같은 꼴)
       [], "conditional")
-guide("world-ref", "`범위 … 에 없는 주문`, `없는 재고`", "예시나 로그가 범위에 없는 개체를 가리킨다.",
+# C-52의 독립 검토: unknown-stock 의 entity 꼴(범위 … 의 Batch b2 이(가) 범위에 없는 Shelf C …)의 글도 이 행이다
+guide("world-ref", "`범위 … 에 없는 주문`, `없는 재고`, `범위에 없는 <엔티티>`", "예시나 로그가 범위에 없는 개체를 가리킨다.",
       ["예시라면 사람에게 알린다.", "확정받지 않은 글로 범위 파일을 고치지 않는다."], ["edit-examples", "edit-human-files"], "always")
 guide("log", "`로그 … 번째 줄을 해석하지 못했습니다`, `증거 장부 … 을(를) 읽지 못했습니다`, `증거 장부 … 에 쓰지 못했습니다`",
       "로그나 증거 장부가 정해진 꼴이 아니거나, 장부에 쓸 수 없다.",
@@ -471,8 +478,11 @@ entry("entity-form", "error", "오류", "{reason}: {text}", "human-file", "synta
 # 평가 반복 1바퀴(C-40)의 발견 4와 그 이웃: event 나 vocabulary 로 시작하지만 꼴이 틀린 어휘의 머리(예전에는 Traceback)
 entry("event-form", "error", "오류", "event 줄을 해석하지 못했습니다: {text}", "human-file", "syntax")
 entry("vocabulary-form", "error", "오류", "vocabulary 줄에 이름이 없습니다: {text}", "human-file", "syntax")
+# 항목의 이름 필드를 '<엔티티> of <경로>' 로 찾는 엔티티의 인스턴스가 범위에 없음. 대상이 Order, 찾는 엔티티가 Stock 이면
+# 예전 글이고, 그 밖에는 엔티티의 이름으로 적는다(form entity. 평가 반복 10바퀴의 오류 1, C-52)
 entry("unknown-stock", "error", "오류", "범위 {world} 의 주문 {order} 이(가) 범위에 없는 재고 {sku} 을(를) 가리킵니다",
-      "world-ref", "syntax")
+      "world-ref", "syntax",
+      forms={"entity": "범위 {world} 의 {subject} {order} 이(가) 범위에 없는 {entity} {sku} 을(를) 가리킵니다"})
 entry("unknown-order", "error", "오류", "{where}: 범위 {world} 에 없는 주문 {order} 을(를) 가리킵니다", "world-ref",
       "syntax", parts={"log-line": "로그 {no}번째 줄"})
 entry("log-syntax", "error", "오류", "로그 {no}번째 줄을 해석하지 못했습니다: {reason}", "log", "syntax",
@@ -1018,6 +1028,19 @@ entry("guard-pair", "error", "오류",
       "조건 확인 필요: {state} × {event} 의 조건들이 서로 배타적이고 전체를 덮는지 구문만으로는 알 수 없습니다", "guard")
 entry("unused-emitted", "error", "오류", "observes 의 송신 사건 {event} 을(를) 내보내는 행이 없습니다", "references")
 # 평가 반복 3바퀴(C-43)의 오류 6: emitted 에 적은 none, nothing 은 사건 이름이 아니다. 받게 하지 않고 줄을 빼라고 알린다
+# PR #189 의 남은 질문 5의 답(결정 256, C-52): observes 의 received, emitted, state 줄의 빈 항목과 빈 state 줄. 결정 251 의
+# resting: 과 같은 규칙이고 글은 in 칸과 on 칸, resting: 의 빈 항목의 글과 맞췄다. 예전에는 말없이 받았다
+entry("observes-empty", "error", "오류",
+      "observes 의 received 의 쉼표 앞이나 뒤에 사건이 없습니다. received 에는 어휘에 선언한 받는 사건을 쓰거나, 여럿을 "
+      "쉼표로 이어 씁니다(끝에 쉼표를 두지 않음)", "form", "syntax",
+      forms={"received": "observes 의 received 의 쉼표 앞이나 뒤에 사건이 없습니다. received 에는 어휘에 선언한 받는 사건을 "
+                         "쓰거나, 여럿을 쉼표로 이어 씁니다(끝에 쉼표를 두지 않음)",
+             "emitted": "observes 의 emitted 의 쉼표 앞이나 뒤에 사건이 없습니다. emitted 에는 내보내는 사건을 쓰거나, 여럿을 "
+                        "쉼표로 이어 씁니다(끝에 쉼표를 두지 않음)",
+             "state": "observes 의 state 의 쉼표 앞이나 뒤에 이름이 없습니다. state 에는 어휘의 필드를 '<엔티티>.<필드>' 로 "
+                      "쓰거나, 여럿을 쉼표로 이어 씁니다(끝에 쉼표를 두지 않음)",
+             "state-blank": "observes 의 state 가 비었습니다. state 에는 어휘의 필드를 '<엔티티>.<필드>' 로 씁니다(읽는 필드가 "
+                            "없으면 none)"})
 entry("emitted-none", "error", "오류", "observes 의 emitted 에 적은 {word} 은(는) 사건 이름이 아닙니다. 내보내는 사건이 "
       "없으면 emitted 줄을 뺍니다", "form")
 entry("no-if-broken", "error", "오류", "{what} {id}: 깨졌을 때의 동작(if broken)이 없습니다", "if-broken",
@@ -1076,7 +1099,11 @@ entry("guard", "error", "오류", "조건이 정확히 하나만 성립해야 �
       # 정확히 하나만 성립하면 덧붙인다. 판정은 그대로다
       forms={"saturated": "조건이 정확히 하나만 성립해야 하는데 {n}개가 성립합니다. 포화된 횟수 {counts} 을(를) 읽은 판정이라 실제 횟수로는 다를 수 있습니다"})
 # 1단계의 사(평가 반복 2바퀴의 오류 9): "정의"는 어휘의 define 에만 쓴다. 예전 글은 "잘 정의되지 않음"이었다
-entry("negative-reached", "error", "오류", "값이 정해지지 않음: {detail}", "negative")
+entry("negative-reached", "error", "오류", "값이 정해지지 않음: {detail}", "negative",
+      # C-52(평가 반복 10바퀴의 오류 4): 그 걸음의 행이 포화된 횟수를 읽어 난 것이면 불변식(invariant-broken)처럼 덧붙인다.
+      # 판정은 그대로다. 자리에는 다시 걸어 찾은 그 걸음의 행을 적는다(포화되지 않았을 때도)
+      forms={"saturated": "값이 정해지지 않음: {detail}. 포화된 횟수 {counts} 을(를) 읽은 판정이라 실제 횟수로는 값이 "
+                          "정해질 수 있습니다"})
 entry("timer-exit", "error", "오류", "상태 {state} 에서 벗어나게 해 줄 타이머가 걸려 있지 않습니다 (인스턴스 {order})", "timer")
 entry("within", "error", "오류",
       "{event}({order}) 뒤에 기한의 조건이 성립하지 않는데, 그것을 성립시킬 타이머가 걸려 있지 않습니다 "
@@ -1126,6 +1153,10 @@ entry("scope-edge-compare", "warning", "주의",
       "않았습니다(결정 138)", "scope-edge",
       parts={"questions": "변이와 견주다가", "diff": "두 진술을 견주다가"})
 # 1단계의 사(결정 156의 (나)): 범위의 끝에서만 끊은 탐색이 bound 안에서 닿지 못한 행과 기한. 실패가 아니다
+# C-52(평가 반복 10바퀴의 설계 변경 10-1의 답 (나), 결정 254): 한 행이 묶는 칸 가운데 탐색이 닿지 않은 칸. 판정은 그대로다
+entry("unreached-cells", "warning", "주의",
+      "{table} #{rid}: 이 행이 묶는 칸 가운데 {cells} 에는 탐색이 닿지 않았습니다. 그 칸의 동작은 확인하지 않았습니다",
+      "vacuous")
 entry("bound-unreached", "warning", "주의",
       "{what} 에 bound 안에서 닿지 못했습니다. 범위의 끝에서 끊은 탐색이라 공허함으로 판정하지 않습니다(결정 138, 156)",
       "scope-edge", parts={"row": "{table} #{rid}", "within": "기한 {id} 의 기점 사건 {event}"})

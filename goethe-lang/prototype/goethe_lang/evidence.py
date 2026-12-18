@@ -19,14 +19,16 @@ import argparse
 import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
 
+from . import adapter
 from .check import run_check
 from .closure import other_pair
 from .errors import GoetheError
-from .explore import explore
+from .explore import explore, unreached_cells
 from .ledger import (NO_LEDGER, approval_hash, approval_load, approval_path, approval_world, dry_run, file_hash,
                      hashes, ledger_load, ledger_path)
 from .lint import load
@@ -40,7 +42,11 @@ from .syntax import declared_whole, named_enum, rel
 # ───────────────────────── 장부의 증거를 다시 만들기 ─────────────────────────
 
 GOETHE_PY = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "goethe.py")
-RERUN_TIMEOUT = 600   # 초. 다시 돌리는 test 하나의 시간 제한
+# 초. 다시 돌리는 test 하나의 시간 제한. 그 test 의 안쪽 제한(impl.IMPL_TIMEOUT 600초, 탐색을 마친 뒤부터 잼)보다 넉넉히
+# 길게 둔다. 예전에는 같은 600초라 바깥이 먼저 걸려 안쪽 test 만 끝내고 구현의 프로세스를 남겼다(평가 반복 10바퀴의 오류 6, C-52)
+RERUN_TIMEOUT = 1200
+STOP_GRACE = 10       # 초. 시간 제한에 걸린 test 에 SIGTERM 을 보낸 뒤 스스로 정리하고 끝나기를 기다리는 시간
+GROUPS = hasattr(os, "killpg")   # 다시 돌리는 test 를 새 프로세스 그룹으로 띄워 그룹째 끝낸다(POSIX, adapter.GROUPS 와 같음)
 
 
 def _ok(res):
@@ -65,15 +71,122 @@ def _test_apart(args, impl, run):
     if args.world:
         argv += ["--world", os.path.abspath(args.world)]
     work = tempfile.mkdtemp(prefix="goethe-audit-")
+    live = None
     try:
-        p = subprocess.run(argv, cwd=work, env=dict(os.environ, **{NO_LEDGER: "1"}),
-                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=RERUN_TIMEOUT)
-        res = json.loads(p.stdout.decode("utf-8"))
+        adapter.guard()     # audit 가 SIGTERM, SIGHUP 을 받거나 잡히지 않은 예외로 끝날 때 LIVE 의 것을 끝낸다(아래의 Rerun)
+        # 띄우는 동안(Popen 에서 LIVE 에 넣기까지) 온 SIGTERM, SIGHUP 과 Ctrl-C 는 LIVE 에 넣은 뒤에 처리한다. 그사이에
+        # 처리하면 그 test 를 모른 채 끝나 새 세션의 test 와 구현이 남는다(어댑터의 Channel.__init__ 과 같은 미루기. C-52의
+        # 독립 검토). 이 틀은 지역 변수에 두지 않는다(Channel.__init__ 의 설명)
+        adapter.mark(sys._getframe())
+        held_int = adapter.hold_ctrl_c()        # 주 스레드면 Ctrl-C 도 미룬다
+        ints = []
+        try:
+            # 표준 오류는 읽지 않으므로 관으로 받지 않는다. 관으로 받으면 communicate 가 그 끝(EOF)을 기다려, 구현이 띄운
+            # 새 세션의 자손이 그 관을 쥐는 동안 통과한 test 도 RERUN_TIMEOUT 까지 기다렸다 버렸다(C-52의 독립 검토)
+            p = subprocess.Popen(argv, cwd=work, env=dict(os.environ, **{NO_LEDGER: "1"}),
+                                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, start_new_session=GROUPS)
+            live = Rerun(p, work)
+            adapter.LIVE.add(live)
+        finally:
+            adapter.unmark(sys._getframe())
+            if held_int is not None:
+                adapter.take_ints(ints, sys._getframe())
+            adapter.let_ctrl_c(held_int)
+            late = adapter.take_held([])
+            if late:        # on_signal 이 LIVE 의 이 test 까지 끝내고 같은 신호로 끝난다
+                os.kill(os.getpid(), late[0])
+            if ints and live is None:       # 띄우지 못했다. 미룬 Ctrl-C 를 낸다
+                raise KeyboardInterrupt
+        try:
+            if ints:        # 미룬 Ctrl-C. 이 test 를 끝내고 낸다
+                raise KeyboardInterrupt
+            out, _ = p.communicate(timeout=RERUN_TIMEOUT)
+        except subprocess.TimeoutExpired:
+            _stop(p)
+            return None
+        except BaseException:   # Ctrl-C 의 KeyboardInterrupt 따위. 새 세션의 test 에는 그 신호가 닿지 않았다
+            _stop(p)
+            raise
+        res = json.loads(out.decode("utf-8"))
     except Exception:   # noqa: BLE001 — 프로세스를 띄우지 못하는 곳(브라우저의 Pyodide 따위)을 포함해, 다시 돌리지 못하면 증거가 없다
         return None
     finally:
+        if live is not None and live.p.returncode is not None:    # 끝내지 못했으면 LIVE 에 남겨 끝날 때(exit_live) 끝낸다
+            adapter.LIVE.discard(live)
         shutil.rmtree(work, True)
     return res if isinstance(res, dict) and res.get("exit") == p.returncode else None
+
+
+class Rerun:
+    """audit 가 다시 돌리는 test 를 어댑터의 표(adapter.LIVE)에 넣는 것. 그 test 는 새 세션이라 audit 의 프로세스 그룹에
+    온 신호(터미널의 Ctrl-C 와 끊김, timeout(1) 따위)를 받지 못한다. audit 가 SIGTERM, SIGHUP 을 받거나(adapter.on_signal)
+    잡히지 않은 예외로 끝날 때(adapter.exit_live) adapter.end_live 가 kill 을 부르고 작업 폴더(work)를 지운다. kill 은
+    _stop 이다(먼저 SIGTERM 으로 그 test 가 띄운 구현까지 스스로 끝내게 함). 고친 뒤의 첫 판은 새 세션으로 띄우기만 해,
+    그런 신호에 audit 만 끝나고 test 와 구현이 남았다(C-52의 독립 검토. 3dd7c59 에서는 같은 그룹이라 함께 끝났음).
+    home 과 p 는 fork 한 자식의 adapter.forget 이 본다."""
+
+    def __init__(self, p, work):
+        self.p, self.work, self.home = p, work, os.getpid()
+
+    def kill(self):
+        _stop(self.p)
+
+
+def _stop(p):
+    """시간 제한에 걸린 다시 돌리기 p 를 끝낸다. 먼저 그 프로세스 그룹에 SIGTERM 을 보내 그 test 가 띄운 구현의 프로세스(새
+    세션이라 이 그룹 밖)까지 스스로 끝내게 하고(adapter.on_signal 의 end_live), STOP_GRACE 초 안에 끝나지 않으면 그룹을
+    SIGKILL 로 끝낸다. SIGKILL 에는 그 test 가 구현을 치우지 못하므로, 그 test 의 자식 가운데 그룹 밖의 것(새 세션의
+    implhost 따위)의 그룹도 함께 SIGKILL 로 끝낸다(/proc 이 있는 곳. 처음 판은 test 의 그룹만 끝내 implhost 가 남았음.
+    C-52의 독립 검토). 예전에는 subprocess.run 이 test 하나만 SIGKILL 로 끝내 구현의 프로세스가 남았다(오류 6, C-52).
+    그룹을 쓰지 못하는 곳(Windows)은 그 프로세스만 끝낸다. 끝낸 뒤에는 그 출력을 읽지 않는다(남은 자손이 관을 쥐어도
+    기다리지 않음)."""
+    for sig in (signal.SIGTERM, getattr(signal, "SIGKILL", None)):
+        apart = child_groups(p.pid) if GROUPS and sig is not None and sig != signal.SIGTERM else []
+        try:
+            if GROUPS and sig is not None:
+                os.killpg(p.pid, sig)
+            else:
+                p.kill()
+        except OSError:
+            pass
+        for group in apart:
+            try:
+                os.killpg(group, sig)
+            except OSError:
+                pass
+        try:
+            p.wait(timeout=STOP_GRACE)
+            break
+        except subprocess.TimeoutExpired:
+            continue
+    for f in (p.stdout, p.stderr):
+        if f is None:
+            continue
+        try:
+            f.close()
+        except OSError:
+            pass
+
+
+def child_groups(pid):
+    """프로세스 pid 의 자식 가운데 그 프로세스 그룹(pid) 밖에 있는 것들의 그룹 번호(/proc 을 읽는다. 없는 곳에서는 빈
+    목록). audit 가 다시 돌린 test 가 새 세션으로 띄운 implhost(adapter.Channel) 따위다."""
+    try:
+        names = os.listdir("/proc")
+    except OSError:
+        return []
+    out = set()
+    for name in names:
+        if not name.isdigit():
+            continue
+        try:
+            with open(os.path.join("/proc", name, "stat"), "rb") as fh:
+                rest = fh.read().rsplit(b")", 1)[1].split()     # 상태, 부모, 그룹, 세션, …(이름에 괄호가 있어도 마지막 ")" 뒤)
+            if int(rest[1]) == pid and int(rest[2]) != pid:
+                out.add(int(rest[2]))
+        except (OSError, IndexError, ValueError):
+            continue
+    return sorted(out)
 
 
 def rerun(args, entry, items, runs=None):
@@ -220,6 +333,14 @@ def reliance(vocab, feat, world, max_states, tested=None, log_edges=None):
     if rep is not None:
         out["scope_edges"] = [{"field": f"{k}.{f}", "n": world.bounds[(k, f)], "count": c}
                               for (k, f), (c, _, _) in sorted(rep["scope_edges"].items())]
+        # 행이 묶는 칸 가운데 탐색이 닿지 않은 칸(10-1의 답 (나), 결정 254, C-52). 그런 칸이 있을 때만 키를 둔다(C-44 의
+        # questions 의 conflicts 처럼 판을 올리지 않음. 그런 칸이 없는 기능의 출력은 --json 까지 그대로)
+        # reactions 표의 칸에는 상태가 없어 state 가 null 이다(상태 자리 REST 는 적지 않는다. C-52의 독립 검토)
+        missed = unreached_cells(model, rep)
+        if missed:
+            bare = getattr(feat, "table", "lifecycle") == "reactions"
+            out["unreached_cells"] = [{"row": rid, "cells": [{"state": None if bare else s, "event": e} for s, e in miss]}
+                                      for rid, miss in missed]
     # test 의 무작위 실행이 범위의 끝에서 끊은 수(결정 163). 탐색의 끊은 곳과 따로 센다
     out["walk_edges"] = list(tested.get("scope_edges") or []) if isinstance(tested, dict) else None
     # monitor 는 bound 를 넘은 로그도 끊지 않고 대조한다(결정 188). 결과의 형식 4부터 늘 둔다(1단계의 사)
@@ -378,6 +499,7 @@ def spread(values):
 
 
 LABELS = {"가정": "가정      ", "위임": "위임      ", "관할 밖": "관할 밖   ", "넘긴 칸": "넘긴 칸   ",
+          "닿지 않은 칸": "닿지 않은 칸 ",
           "밖의 문장": "밖의 문장  ", "축소": "축소      ", "범위의 끝": "범위의 끝  ", "전수": "전수      ", "겹침·빈틈": "겹침·빈틈  ",
           "타입 한계": "타입 한계  ", "since": "since     "}
 
@@ -399,6 +521,10 @@ def print_reliance(rel, tr):
     print_block("위임", [", ".join(tr["delegated"])] if tr["delegated"] else [])
     print_block("관할 밖", [", ".join(tr["outside"])] if tr["outside"] else [])
     print_block("넘긴 칸", [", ".join(f"#{h['row']} → {h['feature']}" for h in tr["handed"])] if tr["handed"] else [])
+    if rel.get("unreached_cells"):  # 그런 칸이 있을 때만 적는다(10-1의 답 (나), 결정 254, C-52)
+        print_block("닿지 않은 칸", [f"#{u['row']}: " + ", ".join(c["event"] if c["state"] is None
+                                                              else f"{c['state']} 에서 {c['event']}" for c in u["cells"])
+                                + " (탐색이 닿지 않아 확인하지 않음)" for u in rel["unreached_cells"]])
     print_block("밖의 문장", [", ".join(f"{g['statement']} given {g['given']}" for g in tr["given"]) + " (확인하지 않음)"]
                 if tr["given"] else [])
     print_block("축소", [f"bound {b['field']}: up to {b['n']}" for b in rel["bounds"]])

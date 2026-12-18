@@ -237,6 +237,10 @@ class Model:
         식의 글이 들어가므로 뜻이 같은 식만 나눈다."""
         self.vocab, self.f, self.world, self.enums = vocab, feat, world, vocab.enums
         self.memo, self._ekeys, self._elem, self._cidx = memo, {}, {}, {}
+        # 상태 밖에서 센 받은 사건: {(사건, 인스턴스): 횟수}. 모니터가 handled by 칸으로 간 받은 사건을 여기에 센다. 그 칸은
+        # 상태를 그대로 두지만(결정 188의 3) 가정의 판정은 그 사건도 받은 것으로 센다(평가 반복 10바퀴의 오류 2, C-52).
+        # 비었으면 예전과 같다. 식의 count of 는 상태의 횟수만 읽으므로 이것을 보지 않는다
+        self.handed = {}
         self.calling = []       # 부르는 중인 (정의, 인자)들. 자기를 다시 부르는 정의를 알린다(ev 의 call)
         self.subject, self.state_field, self.subj_var = vocab.subject, vocab.state_field, vocab.subject_var
         self.order_ids = list(world.orders)          # 생애 주기 대상의 인스턴스 (주문 접수라면 주문)
@@ -346,6 +350,7 @@ class Model:
         쓴다. 원래 모델과 그 memo 는 건드리지 않는다(memo 의 열쇠에는 상한이 없어 나눠 쓰면 걸음이 섞인다)."""
         real = copy.copy(self)
         real.CAP, real.memo, real.last_saturated = float("inf"), None, []
+        real.handed = dict(self.handed)     # 상태 밖의 셈은 사본마다 따로 둔다(오류 2, C-52)
         return real
 
     def observe(self, st):
@@ -515,6 +520,10 @@ class Model:
         if idx is None:   # 가정이 세는 사건들의 칸. 처음 한 번만 찾는다(추적하지 않는 사건이면 count 가 오류를 낸다)
             idx = self._cidx[key] = (self.count_index(c["after"], o), [self.count_index(e, o) for e in c["events"]])
         counts = st[2]
+        if self.handed:     # 모니터가 상태 밖에서 센 handled by 칸의 받은 사건을 더한다(오류 2, C-52)
+            h = self.handed
+            return (counts[idx[0]] + h.get((c["after"], o), 0) >= 1
+                    and sum(counts[i] for i in idx[1]) + sum(h.get((e, o), 0) for e in c["events"]) < c["max"])
         return counts[idx[0]] >= 1 and sum(counts[i] for i in idx[1]) < c["max"]
 
     def broken(self, st, evn, o):
@@ -577,7 +586,10 @@ class Model:
             self.last_saturated = sat + self.last_saturated
             if r.kind in ("transition", "ignored"):
                 return Res(r.st, em + r.em, r.row, r.kind, info)
-            return r
+            # 표가 전이가 아닌 칸(impossible 행, handled by 행, 행이 없는 칸 따위)에 닿아도 if broken 의 사건은 내보낸다.
+            # 예전에는 그 사건을 잊어 모니터가 진술이 요구한 경보를 '진술에 없는 출력'으로 짚었다(평가 반복 10바퀴의 오류 3,
+            # C-52). 칸의 갈래와 상태는 그대로다
+            return Res(r.st, em + r.em, r.row, r.kind, r.info)
         cur = os_[self.oidx[o]]
         entries = self.core.cells.get((cur, evn), [])
         if not entries:

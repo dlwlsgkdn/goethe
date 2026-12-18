@@ -1,0 +1,6 @@
+로그 double_pickup.jsonl: 수신 사건 4개, 송신 사건 2개를 기능 KitchenFlow 와(과) 대조
+
+  발견  t=5s Pickup(o1): 가정 A1 이(가) 깨진 것이 관측되었습니다
+  발견  t=5s Pickup(o1): 진술이 요구한 출력이 없습니다: AssumptionAlert(o1)
+
+결과: 위반이 관측되었습니다.

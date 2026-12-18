@@ -21,20 +21,91 @@ def load(feature_path, world_path=None, legacy_within=False):
     return vocab, feat, world, warnings(vocab, feat, world)
 
 
-def check_world_stocks(world):
-    """범위의 주문이 범위에 없는 재고를 가리키면 오류다. 탐색하는 명령(check, test, questions, diff)이 부른다.
+def item_lookups(vocab, feat):
+    """범위의 생애 주기 대상의 목록 항목에서 이 기능이 평가하는 식이 '<엔티티> of <경로>' 로 인스턴스를 찾는 이름 필드.
+    [(항목에서 그 필드의 자리, 필드, 찾는 엔티티)] 를 차례대로 돌려준다. 경로의 끝이 항목 엔티티의 이름 필드(Sku 따위)인
+    조회를 모은다. 경로의 앞이 가리키는 엔티티가 항목이 아니면(shelf.sku, 매개변수 s: Shelf 의 s.sku) 뺀다.
 
-    감시와 감사는 재고를 보지 않으므로 이전처럼 그대로 돈다.
-    """
+    경로의 앞의 엔티티는 적힌 타입으로 정한다: 정의의 매개변수의 타입(ptypes), for every·for some·sum of 가 도는
+    모음의 엔티티(numeric.Units.coll_entity). 그것을 모르면 예전처럼 변수의 이름이 다른 엔티티의 소문자 이름일 때만
+    뺀다. 보는 식은 기능의 행, 불변식, 기한, 예시와, 거기서 부르는 정의(부른 정의가 다시 부르는 것까지), 행이 내보내는
+    사건의 효과다. 기능이 부르지 않는 정의와 내보내지 않는 사건의 효과는 평가되지 않으므로 보지 않는다(C-52의 독립 검토).
+
+    예전에는 항목의 필드 이름이 sku 이면 어휘가 선언하지 않았어도 Stock 이라는 엔티티의 인스턴스와 견주었다(옛 PRELUDE 의
+    이름). 그래서 재고를 Shelf 로 부르는 어휘는 맞는 범위도 거절되었다(평가 반복 10바퀴의 오류 1, C-52)."""
+    from .numeric import Units
+    subj = vocab.entities.get(vocab.subject)
+    lst = subj.list_field() if subj is not None else None
+    if not lst or subj.spec(lst)[1] not in vocab.entities:
+        return []
+    item = subj.spec(lst)[1]
+    fields = [nm for nm, _ in vocab.entities[item].fields]
+    names = {nm for nm, sp in vocab.entities[item].fields if sp[0] == "name"}
+    units = Units(vocab, None)
+    found = {}
+    called = set()
+
+    def owner_of(owner, env):
+        ent = units.entity(owner, env)
+        if ent is None and isinstance(owner, tuple) and owner[0] == "var" and owner[1] not in env:
+            ent = vocab.names.lookups.get(owner[1])
+        return ent
+
+    def visit(x, env):
+        if isinstance(x, list):
+            for y in x:
+                visit(y, env)
+            return
+        if isinstance(x, dict):
+            for y in x.values():
+                visit(y, env)
+            return
+        if not isinstance(x, tuple) or not x:
+            return
+        tag = x[0]
+        if tag == "lookup" and len(x) == 3 and x[1] in vocab.entities:
+            path = x[2]
+            if isinstance(path, tuple) and len(path) == 3 and path[0] == "field" and path[2] in names:
+                if owner_of(path[1], env) in (None, item):
+                    found.setdefault((fields.index(path[2]), path[2], x[1]), None)
+        if tag == "call" and len(x) > 1 and x[1] in vocab.defines and x[1] not in called:
+            called.add(x[1])
+            d = vocab.defines[x[1]]
+            kinds = d.get("ptypes") or {}
+            visit(d.get("expr"), {p: kinds.get(p) or vocab.names.lookups.get(p) for p in d.get("params", [])})
+        if tag in ("forall", "forsome") and len(x) == 4:
+            visit(x[2], env)
+            visit(x[3], dict(env, **{x[1]: units.coll_entity(x[2], env)}))
+        elif tag == "sum" and len(x) == 5:
+            visit(x[3], env)
+            inner = dict(env, **{x[2]: units.coll_entity(x[3], env)})
+            visit(x[1], inner)
+            visit(x[4], inner)
+        else:
+            for y in x[1:]:
+                visit(y, env)
+
+    visit([getattr(feat, key, None) for key in ("rows", "invariants", "within", "examples")], {})
+    visit([vocab.events.get(e, {}).get("effect") for e in sorted(set(getattr(feat, "emitted", ()) or ()))], {})
+    return sorted(found)
+
+
+def check_world_stocks(world, vocab, feat):
+    """범위의 생애 주기 대상의 목록 항목이 '<엔티티> of <경로>' 로 찾는 인스턴스가 범위에 없으면 오류다(item_lookups).
+    탐색하는 명령(check, test, questions, diff)이 부른다. 감시와 감사는 재고를 보지 않으므로 이전처럼 그대로 돈다.
+    대상이 Order 이고 찾는 엔티티가 Stock 이면 예전 글(주문, 재고) 그대로이고, 그 밖에는 엔티티의 이름으로 적는다."""
     errors = []
-    sku_at = getattr(world, "sku_index", 0)   # 항목에서 sku 의 자리. 주문 접수 꼴이 아니면 None (C-06)
-    if sku_at is None:
-        return
-    for o, items in world.orders.items():
-        for sku in sorted({it[sku_at] for it in items if it[sku_at] not in world.stocks}):
-            line = getattr(world, "order_lines", {}).get(o)
-            errors.append(GoetheError("unknown-stock", {"file": rel(world.path), "role": "world", "line": line},
-                                      world=world.name, order=o, sku=sku))
+    for at, _, kind in item_lookups(vocab, feat):
+        have = world.ents.get(kind, {})
+        for o, items in world.orders.items():
+            for sku in sorted({it[at] for it in items if len(it) > at and it[at] not in have}, key=str):
+                line = getattr(world, "order_lines", {}).get(o)
+                where = {"file": rel(world.path), "role": "world", "line": line}
+                if vocab.subject == "Order" and kind == "Stock":
+                    errors.append(GoetheError("unknown-stock", where, world=world.name, order=o, sku=sku))
+                else:
+                    errors.append(GoetheError("unknown-stock", where, world=world.name, order=o, sku=sku,
+                                              form="entity", subject=vocab.subject, entity=kind))
     if errors:
         raise GoetheError.collect(errors)
 

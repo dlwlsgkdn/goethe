@@ -1,0 +1,2 @@
+# C-52(PR #189의 남은 질문 5의 답, 결정 256): observes 의 received 줄 끝의 빈 항목은 읽을 때의 오류(observes-empty, 종료 코드 2)다. 고치기 전에는 빈 항목을 말없이 버려 통과(종료 코드 0)했다
+check w/count_up_down.goethe --world w/counter.world

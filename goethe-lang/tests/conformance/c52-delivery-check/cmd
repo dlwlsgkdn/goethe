@@ -1,0 +1,2 @@
+# C-52((라) 시험 자료): KitchenFlow 의 줄인 꼴이 상태 4개, 전이 17개로 check 를 통과한다. 넘긴 칸(4행)이 상태를 그대로 두어 탐색이 OnTheWay 와 Delivered 에 닿지 않으므로, 그 칸을 묶는 7, 8, 9, 11행에 닿지 않은 칸의 주의가 난다(10-1의 답 (나), 결정 254)
+check w/kitchen_flow.goethe --world w/delivery.world

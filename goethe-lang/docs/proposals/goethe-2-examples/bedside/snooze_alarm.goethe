@@ -1,0 +1,44 @@
+feature SnoozeAlarm                           uses Bedside  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Fire, Snooze, Dismiss
+  emitted  : Rang, Delayed, Silenced
+  state    : Alarm.state
+
+lifecycle Alarm.state                         resting: Armed, Ringing, Dozing, Off
+  | # | in                 | on              | when                                        | next    | does    | emits      |
+  | 1 | Armed, Dozing      | Fire            | any                                         | Ringing | nothing | Rang()     |
+  | 2 | Ringing            | Snooze          | (count of Delayed(alarm)) less than 2       | Dozing  | nothing | Delayed()  |
+  | 3 | Ringing            | Snooze          | not ((count of Delayed(alarm)) less than 2) | Off     | nothing | Silenced() |
+  | 4 | Ringing            | Dismiss         | any                                         | Off     | nothing | Silenced() |
+  | 5 | Ringing, Off       | Fire            | ignored |
+  | 6 | Armed, Dozing, Off | Snooze, Dismiss | ignored |
+  requires checked
+
+always
+  I1  for every alarm in alarms: (count of Delayed(alarm)) at most 2
+      requires checked
+  I2  for every alarm in alarms: (count of Silenced(alarm)) equals 1 exactly when alarm.state equals Off
+      requires checked
+  I3  for every alarm in alarms in Dozing: (count of Rang(alarm)) equals (count of Delayed(alarm))
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Fire(a1), Snooze(a1), Fire(a1), Snooze(a1), Fire(a1), Snooze(a1), Fire(a1)
+      expect: (a1.state equals Off) and ((count of Rang(a1)) equals 3) and ((count of Delayed(a1)) equals 2)

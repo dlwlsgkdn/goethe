@@ -1,0 +1,46 @@
+feature TwoSignatures                         uses Signoff  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Approve, Reject
+  emitted  : Signed, Finalized, Returned, Duplicate
+  state    : Document.state
+
+lifecycle Document.state                      resting: Pending, LeadSigned, FinanceSigned, Approved, Rejected
+  | # | in                                 | on              | when               | next          | does    | emits                         |
+  | 1 | Pending                            | Approve         | who equals Lead    | LeadSigned    | nothing | Signed(who: who)              |
+  | 2 | Pending                            | Approve         | who is not Lead    | FinanceSigned | nothing | Signed(who: who)              |
+  | 3 | LeadSigned                         | Approve         | who equals Lead    | LeadSigned    | nothing | Duplicate()                   |
+  | 4 | LeadSigned                         | Approve         | who is not Lead    | Approved      | nothing | Signed(who: who), Finalized() |
+  | 5 | FinanceSigned                      | Approve         | who equals Finance | FinanceSigned | nothing | Duplicate()                   |
+  | 6 | FinanceSigned                      | Approve         | who is not Finance | Approved      | nothing | Signed(who: who), Finalized() |
+  | 7 | Pending, LeadSigned, FinanceSigned | Reject          | any                | Rejected      | nothing | Returned(who: who)            |
+  | 8 | Approved, Rejected                 | Approve, Reject | ignored |
+  requires checked
+
+always
+  I1  for every document in documents: (count of Finalized(document)) equals 1 exactly when document.state equals Approved
+      requires checked
+  I2  for every document in documents in Approved: (count of Signed(document)) equals 2
+      requires checked
+  I3  for every document in documents: ((count of Finalized(document)) + (count of Returned(document))) at most 1
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Approve(d1, who: Finance), Approve(d1, who: Finance), Approve(d1, who: Lead), Reject(d1, who: Lead)
+      expect: (d1.state equals Approved) and ((count of Duplicate(d1)) equals 1)

@@ -1,0 +1,2 @@
+# C-52(결정 254): 같은 것의 --json. 코드 unreached-cells, 심각도 warning, 자리는 그 행이다
+check w/count_up_down.goethe --world w/counter.world --json

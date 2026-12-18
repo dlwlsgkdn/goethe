@@ -1,0 +1,16 @@
+vocabulary Delivery                          owner: human  grammar: 2
+
+entity Order
+  state : one of Placed, Cooking, Ready, OnTheWay, Delivered, Cancelled
+
+event Accept(order)
+event Finish(order)
+event Cancel(order)
+event Pickup(order)
+event Arrive(order)
+event Accepted(order)
+event FoodReady(order)
+event OrderCancelled(order)
+event PickedUp(order)
+event Arrived(order)
+event AssumptionAlert(order)

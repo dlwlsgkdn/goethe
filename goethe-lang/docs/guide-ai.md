@@ -216,7 +216,7 @@ examples
 
 **`delegated`와 `outside`를 구분한다.** 구현이 무엇을 골라도 괜찮은 것은 `delegated`에 적는다. 요구는 있지만 사건 로그로 판정할 수 없는 것은 `outside`에 적고, 어디서 측정하는지 함께 적는다. 성능과 비용은 항상 `outside`다.
 
-**기능의 경계를 넘기지 않는다.** 다른 기능이 다룰 칸은 `handled by <기능>`으로 넘긴다. 다른 기능의 문장에 기대면 `given <기능>.<문장 번호>`로 적는다. 검사기는 꼴과 자기 참조만 확인한다. `handled by` 뒤가 기능 이름 하나이고 이 기능 자신이 아닌지를 본다. `given`은 불변식(`always`)에 적은 것만 보며, `<이름>.<이름>` 꼴인지, 그 문장 자신을 가리키지 않는지, 이 기능의 문장을 가리키면 그 번호가 이 기능의 가정, 타이머, 불변식, 기한 가운데 있는지를 본다. 기한과 가정에 적은 `given`은 읽고 버리고, 한 문장에 `given` 줄이 둘이면 앞 줄을 버린다. 넘겨받거나 기댄 다른 기능과 그 문장이 실제로 있는지는 확인하지 않으므로, 넘긴 칸과 기댄 문장을 모두 보고서에 적는다(9절). 그러므로 `given`은 불변식에만 적고, 기대는 문장이 여럿이면 쉼표로 이어 한 줄로 적는다(`given Inventory.I2, Shipping.I1`). 검사기는 쉼표로 나눈 항목마다 꼴과 자기 참조를 본다. 줄을 나누어 적으면 앞 줄이 버려지거나, 다음 줄이 문장 본문에 붙어 해석 오류가 난다.
+**기능의 경계를 넘기지 않는다.** 다른 기능이 다룰 칸은 `handled by <기능>`으로 넘긴다. 한 생애 주기의 전이 행은 한 기능에 둔다. `handled by`는 이 기능의 탐색이 닿는 칸에서 끝나는 것만 넘긴다(넘긴 칸 뒤의 상태로 가는 전이를 다른 기능에 두면 이 기능의 탐색은 그 상태의 행에 닿지 못한다. 결정 255). 다른 기능의 문장에 기대면 `given <기능>.<문장 번호>`로 적는다. 검사기는 꼴과 자기 참조만 확인한다. `handled by` 뒤가 기능 이름 하나이고 이 기능 자신이 아닌지를 본다. `given`은 불변식(`always`)에 적은 것만 보며, `<이름>.<이름>` 꼴인지, 그 문장 자신을 가리키지 않는지, 이 기능의 문장을 가리키면 그 번호가 이 기능의 가정, 타이머, 불변식, 기한 가운데 있는지를 본다. 기한과 가정에 적은 `given`은 읽고 버리고, 한 문장에 `given` 줄이 둘이면 앞 줄을 버린다. 넘겨받거나 기댄 다른 기능과 그 문장이 실제로 있는지는 확인하지 않으므로, 넘긴 칸과 기댄 문장을 모두 보고서에 적는다(9절). 그러므로 `given`은 불변식에만 적고, 기대는 문장이 여럿이면 쉼표로 이어 한 줄로 적는다(`given Inventory.I2, Shipping.I1`). 검사기는 쉼표로 나눈 항목마다 꼴과 자기 참조를 본다. 줄을 나누어 적으면 앞 줄이 버려지거나, 다음 줄이 문장 본문에 붙어 해석 오류가 난다.
 
 ## 7. 구현의 계약
 
@@ -262,14 +262,14 @@ class Service:
 | `조건 확인 필요`, `조건이 정확히 하나만 성립해야` | `guard-pair`, `guard` | 같은 칸(상태와 사건의 짝)의 조건이 겹치거나 빈다. | 조건을 `G`와 `not G`의 짝으로 고친다. 오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 조건을 고치지 말고 9절의 보고에 적는다. |
 | `impossible 이라고 했지만 도달할 수 있습니다` | `impossible-reached` | 불가능하다는 주장이 틀렸다. | 함께 나온 시나리오를 보고 실제 동작을 행으로 쓴다. |
 | `불변식이 깨집니다` | `invariant-broken` | 표와 불변식이 어긋난다. | 시나리오를 보고 어느 쪽이 사람의 의도인지 판단해 그쪽에 맞춘다. 판단할 수 없으면 묻는다. 오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 참인 문장을 지우거나 약하게 고치지 말고 9절의 보고에 적는다. |
-| `공허함: 이 행에 도달하는 시나리오가 없습니다` | `vacuous` | 쓰이지 않는 행이다. | 조건이 틀렸으면 고친다. 범위가 좁아서라면 범위의 확장을 사람에게 제안한다. 오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 행을 지우지 말고 9절의 보고에 적는다. |
+| `공허함: 이 행에 도달하는 시나리오가 없습니다`, `… 에는 탐색이 닿지 않았습니다` | `vacuous`, `unreached-cells` | 쓰이지 않는 행이다. 주의 줄은 행의 일부 칸에 탐색이 닿지 않은 것이다. | 조건이 틀렸으면 고친다. 범위가 좁아서라면 범위의 확장을 사람에게 제안한다. 오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 행을 지우지 말고 9절의 보고에 적는다. 주의 줄이 `… 에는 탐색이 닿지 않았습니다`이면 행을 고치지 말고 9절 보고의 "검사가 닿지 않는 곳"에 그 칸을 적는다. |
 | `타이머가 걸려 있지 않습니다` | `timer-exit`, `within` | 머물 수 없는 상태에서 빠져나갈 길이 없다. | 타이머와 그 사건의 행을 확인한다. 기한의 오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 타이머를 더하거나 참인 기한을 지우거나 약하게 고치지 말고 9절의 보고에 적는다. |
-| `뺄셈 결과가 음수`, `… 의 한계 … 밖입니다`, `0 으로 나눕니다` | `negative-reached`, `negative` | 어휘의 `define`이나 효과, 행의 식의 값이 정해지지 않는다. | 표가 그 양을 음수로 만들지 않게 고치거나 근거가 되는 불변식을 쓴다. |
+| `뺄셈 결과가 음수`, `… 의 한계 … 밖입니다`, `0 으로 나눕니다` | `negative-reached`, `negative` | 어휘의 `define`이나 효과, 행의 식의 값이 정해지지 않는다. | 표가 그 양을 음수로 만들지 않게 고치거나 근거가 되는 불변식을 쓴다. 오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 표와 불변식을 고치지 말고 9절의 보고에 적는다. |
 | `충돌 E1` | `example-conflict` | 사람이 이전에 답한 예시와 어긋난다. | 멈추고 사람에게 묻는다. 예시를 고치지 않는다. |
 | `불일치 발견` (test) | `test-mismatch` | 구현이 진술과 다르다. | 구현을 고친다. 진술이 틀렸다고 판단되면 멈추고 사람에게 묻는다. 불일치 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 구현을 진술에 맞추지 말고 사람에게 알린다. |
 | `미달` (audit) | `evidence-unmet` | 요구한 증거가 없다. | 해당 명령을 실행해 증거를 쌓는다. |
 | `식을 해석하지 못했습니다` | `expr-syntax`, `unit-mismatch`, `expr-kind`, `zero-divisor`, `bad-node`, `value-kind`, `not-collection` | 문법 오류. | 5절의 문법으로 고쳐 쓴다. |
-| `… 해석하지 못했습니다`, `칸 수가 맞지 않습니다`, `알 수 없는 절` 따위 | `unknown-section`, `outside-section`, `no-statement-id`, `duplicate-statement-id`, `assumption-form`, `lifecycle-line`, `unknown-ending`, `cell-count`, `within-form`, `within-unit`, `example-form`, `example-trace`, `example-expect`, `timer-form`, `feature-header`, `broken-action`, `grammar-form`, `row-form`, `row-update`, `row-emit`, `duplicate-row-id`, `emitted-none` | 기능 파일이 4절의 형식을 따르지 않는다. | 오류가 가리키는 줄을 4절의 형식으로 고친다. |
+| `… 해석하지 못했습니다`, `칸 수가 맞지 않습니다`, `알 수 없는 절` 따위 | `unknown-section`, `outside-section`, `no-statement-id`, `duplicate-statement-id`, `assumption-form`, `lifecycle-line`, `unknown-ending`, `cell-count`, `within-form`, `within-unit`, `example-form`, `example-trace`, `example-expect`, `timer-form`, `feature-header`, `broken-action`, `grammar-form`, `row-form`, `row-update`, `row-emit`, `duplicate-row-id`, `observes-empty`, `emitted-none` | 기능 파일이 4절의 형식을 따르지 않는다. | 오류가 가리키는 줄을 4절의 형식으로 고친다. |
 | `세계 파일을 해석하지 못했습니다`, `효과를 해석하지 못했습니다`, `어휘 … 을(를) 찾지 못했습니다` | `world-syntax`, `effect-syntax`, `vocabulary-not-found`, `vocabulary-twice`, `file-encoding`, `define-form`, `entity-form`, `event-form`, `vocabulary-form`, `world-field`, `no-lifecycle-field`, `unknown-list-entity`, `effect-target`, `define-result`, `vocabulary-owner`, `effect-twice`, `type-limit`, `vocab-head`, `vocab-line`, `event-value`, `define-param`, `define-reads`, `define-cycle`, `world-values`, `world-bound`, `values-missing`, `per-line-list` | 사람이 확정한 어휘나 범위 파일을 읽지 못한다. | 확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다. 오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절). |
 | `policy 결정표는 아직 지원하지 않습니다` | `policy-unsupported` | 지원하지 않는 구문을 썼다. | `policy`에는 `none`만 적는다. 결정표가 꼭 필요하면 사람에게 알린다. |
 | `알 수 없는 이름`, `어휘에 없는 정의`, `알 수 없는 필드`, `횟수를 추적하지 않는 사건` | `unknown-subject`, `call-args`, `received-undeclared`, `state-undeclared`, `count-undeclared`, `row-name`, `unknown-name`, `unknown-define`, `unknown-field`, `untracked-count`, `bad-collection` | 식이 어휘와 범위에 없는 것을 가리킨다. | 어휘와 범위에 있는 이름으로 고친다. 필요한 정의가 어휘에 없으면 그 정의의 초안을 보고서에 적어 확정을 받는다(2절). |
@@ -292,7 +292,7 @@ class Service:
 | `주의` (audit): 증거를 무효로 처리함 | `ledger-stale`, `tested-void` | 진술이나 구현이 증거를 쌓은 뒤에 바뀌었다. | check, test, monitor를 다시 실행해 증거를 쌓는다. |
 | `승인되지 않은 진술입니다` (audit) | `unapproved` | 사람이 아직 승인하지 않았다. | 사람에게 승인을 요청한다. |
 | `… 파일 … 을(를) 찾지 못했습니다`, `파일 … 을(를) 열어 읽을 수 없습니다` | `file-not-found`, `file-unreadable` | 명령에 준 파일이 없거나, 있어도 열어 읽을 수 없다(읽을 권한 따위). | 파일 이름과 경로를 고쳐 다시 실행한다. 읽을 권한이 없는 파일이면 권한을 바꾸지 말고 사람에게 알린다. |
-| `범위 … 에 없는 주문`, `없는 재고` | `unknown-stock`, `unknown-order`, `unknown-instance` | 예시나 로그가 범위에 없는 개체를 가리킨다. | 예시라면 사람에게 알린다. 확정받지 않은 글로 범위 파일을 고치지 않는다. |
+| `범위 … 에 없는 주문`, `없는 재고`, `범위에 없는 <엔티티>` | `unknown-stock`, `unknown-order`, `unknown-instance` | 예시나 로그가 범위에 없는 개체를 가리킨다. | 예시라면 사람에게 알린다. 확정받지 않은 글로 범위 파일을 고치지 않는다. |
 | `로그 … 번째 줄을 해석하지 못했습니다`, `증거 장부 … 을(를) 읽지 못했습니다`, `증거 장부 … 에 쓰지 못했습니다` | `log-syntax`, `ledger-syntax`, `ledger-write` | 로그나 증거 장부가 정해진 꼴이 아니거나, 장부에 쓸 수 없다. | 로그는 줄마다 v(2), seq, t, dir, event, args 가 있는 기록 형식 2판의 JSON 으로 만든다. args 에는 사건의 엔티티 인자와 값을 이름으로 모두 싣는다. 장부가 깨졌거나 장부에 쓰지 못했으면 사람에게 알린다. 장부는 도구가 쓰므로 손으로 고치지 않고, 쓸 권한도 바꾸지 않는다. |
 | `주의:` (조용히 받던 입력) | `count-unknown-event`, `listed-twice`, `comment-in-text`, `requires-unknown-kind`, `log-unknown-event`, `log-no-row`, `log-impossible-row`, `example-step-skipped` | 검사기가 읽기는 했지만 쓴 사람의 뜻과 다르게 읽었을 수 있다. | 주의가 가리키는 줄을 고친다. 예시에 걸린 주의는 고치지 않고 사람에게 알린다. 어휘와 범위에 걸린 주의는 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절). |
 | `명령의 인자가 맞지 않습니다` | `bad-arguments` | 명령줄의 인자가 명령의 꼴과 맞지 않는다. | `python3 goethe.py <명령> --help`의 꼴대로 인자를 고쳐 다시 실행한다. |

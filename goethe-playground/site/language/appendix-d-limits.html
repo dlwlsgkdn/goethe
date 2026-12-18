@@ -56,10 +56,10 @@
   sent     : Thanks
 </code></pre></div>
 <p class="verdict">검사: 통과합니다(종료 코드 0).</p>
-<p><code lang="en" translate="no">observes</code>의 <code lang="en" translate="no">state</code> 목록에서 이름은 어휘의 <code translate="no">&lt;엔티티&gt;.&lt;필드&gt;</code>여야 하지만(아니면 읽지 못합니다), 빈 항목은 말없이 버립니다.</p>
+<p><code lang="en" translate="no">observes</code>의 <code lang="en" translate="no">state</code> 목록에서 이름은 어휘의 <code translate="no">&lt;엔티티&gt;.&lt;필드&gt;</code>여야 하고(아니면 읽지 못합니다), 쉼표 앞이나 뒤의 빈 항목도 읽지 못합니다. <code lang="en" translate="no">received</code>와 <code lang="en" translate="no">emitted</code> 목록의 빈 항목도 같습니다. 다만 <code lang="en" translate="no">received</code>나 <code lang="en" translate="no">emitted</code> 뒤가 통째로 빈 줄은 받습니다.</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>  state    : Basket.state, , Shelf.given
 </code></pre></div>
-<p class="verdict">검사: 통과합니다(종료 코드 0).</p>
+<p class="verdict">검사: 읽지 못합니다(종료 코드 2). <code translate="no">observes 의 state 의 쉼표 앞이나 뒤에 이름이 없습니다</code></p>
 <p>절의 머리 줄에서 절 이름 뒤의 글은, <code lang="en" translate="no">lifecycle</code>의 대상과 <code lang="en" translate="no">resting:</code> 말고는 버립니다. 다만 새 꼴의 <code lang="en" translate="no">lifecycle</code> 머리줄에 <code lang="en" translate="no">resting:</code>이 없으면 읽지 못합니다.</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>lifecycle Basket.state of the pantry       resting: Draft, Collected, Cancelled
 </code></pre></div>
@@ -89,17 +89,17 @@
 <li>기능이 받거나 내보내는 사건을 어휘에 선언하지 않아도 오류가 없습니다(2장 6절).</li>
 <li>비교가 빠져 수가 된 조건은 0이 아니면 참으로 봅니다(6장 13절).</li>
 <li>예시의 <code lang="en" translate="no">expect</code>에서 생애 주기 대상이 아닌 인스턴스에 바로 필드를 붙이면 오류 없이 충돌로 끝납니다(11장 4절).</li>
-<li>꾸러미의 줄이 범위에 없는 품목을 가리켜도 범위 파일을 읽을 때는 오류가 없습니다. 그 줄을 정의가 찾을 때 비로소 오류가 납니다(아래).</li>
+<li>꾸러미의 줄의 품목은 이 기능이 평가하는 식(행, 불변식, 기한, 예시와 거기서 부르는 정의, 행이 내보내는 사건의 효과)이 <code lang="en" translate="no">shelf of line.item</code>처럼 찾는 엔티티(<code lang="en" translate="no">Shelf</code>)의 인스턴스인지만 범위 파일을 읽을 때 봅니다(아래). 그런 식이 찾지 않는 줄의 이름 필드는 보지 않습니다. 기능이 부르지 않는 정의만 찾는 이름 필드도 같습니다.</li>
 </ul>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>  basket b3: oil x 1
 </code></pre></div>
-<p class="verdict">검사: 읽지 못합니다(종료 코드 2). <code translate="no">범위에 없는 Shelf: oil</code></p>
+<p class="verdict">검사: 읽지 못합니다(종료 코드 2). <code translate="no">범위에 없는 Shelf oil 을(를) 가리킵니다</code></p>
 <h2 id="s5"><span class="no">5.</span> 출력에 남은 주문 접수의 낱말</h2>
 <p>검사기의 출력 몇 곳은 주문 접수 예시의 낱말로 남아 있습니다(<code lang="en" translate="no">goethe-lang/docs/guide-ai.md</code> 10절). 나눔 창고에서는 이렇게 읽습니다. 앞의 세 줄은 낱말을 고친 출력이고(예전 출력도 같은 뜻으로 읽습니다), 뒤의 두 줄은 아직 주문 접수의 낱말입니다.</p>
 <div class="scroll"><table class="tb"><thead><tr><th scope="col">출력</th><th scope="col">나눔 창고에서의 뜻</th></tr></thead><tbody><tr><th scope="row" data-label="출력"><code lang="en" translate="no">check</code> 첫 줄의 "대상의 인스턴스 N개"(예전 출력은 "주문 N개, 재고 M종")</th><td data-label="나눔 창고에서의 뜻">꾸러미 N개</td></tr><tr><th scope="row" data-label="출력">타이머 오류의 "(인스턴스 b1)"(예전 출력은 "(주문 b1)")</th><td data-label="나눔 창고에서의 뜻">꾸러미 <code lang="en" translate="no">b1</code></td></tr><tr><th scope="row" data-label="출력"><code lang="en" translate="no">test</code>의 "사건의 차례" 줄(예전 출력은 "위임 D1(예약 사건의 순서)")</th><td data-label="나눔 창고에서의 뜻">한 번의 <code lang="en" translate="no">handle</code>이 내보낸 사건을 차례 없이 견주었다는 뜻입니다. 진술의 위임과는 상관이 없습니다</td></tr><tr><th scope="row" data-label="출력"><code lang="en" translate="no">questions</code>의 "주문 내용"</th><td data-label="나눔 창고에서의 뜻">꾸러미의 줄</td></tr><tr><th scope="row" data-label="출력">예시의 "범위 … 에 없는 주문"</th><td data-label="나눔 창고에서의 뜻">범위에 없는 꾸러미</td></tr></tbody></table></div>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="appendix-c-commands.html"><span class="dir">앞 쪽</span> 부록 다. 명령과 선택과 종료 코드</a><a class="next" rel="next" href="appendix-e-answers.html"><span class="dir">다음 쪽</span> 부록 마. 해 볼 것의 답</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/appendix-d-limits.md</code> 1–158행 (파일의 sha256 <code lang="en" translate="no">cb98e2dff172</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/appendix-d-limits.md</code> 1–158행 (파일의 sha256 <code lang="en" translate="no">66eb614c8938</code>)</p>
 </footer>
 </article>
 </main>

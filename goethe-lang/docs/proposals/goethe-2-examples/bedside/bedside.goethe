@@ -1,0 +1,13 @@
+vocabulary Bedside                            owner: human  grammar: 2
+
+-- 알람 미루기를 1단계 꼴로 적었다(평가 반복 10바퀴의 반영 C-52, 예제 50). 울리는 알람은 두 번까지 미룰 수 있고,
+-- 셋째 미루기나 끄기는 알람을 끈다. 미룬 알람은 다시 울린다.
+entity Alarm
+  state : one of Armed, Ringing, Dozing, Off
+
+event Fire(alarm)
+event Snooze(alarm)
+event Dismiss(alarm)
+event Rang(alarm)
+event Delayed(alarm)
+event Silenced(alarm)

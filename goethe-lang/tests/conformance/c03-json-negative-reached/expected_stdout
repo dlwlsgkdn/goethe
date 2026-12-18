@@ -50,13 +50,13 @@
       "label": "오류",
       "kind": null,
       "message": "값이 정해지지 않음: Stock(A).reserved 의 값 -2 이(가) Count 의 한계 0~9 밖입니다",
-      "who": "lifecycle",
+      "who": "lifecycle #3",
       "location": {
         "file": "c03_negative_reached.goethe",
         "role": "feature",
-        "line": 18,
+        "line": 22,
         "section": "lifecycle",
-        "row": null,
+        "row": "3",
         "statement": null
       },
       "trace": [
@@ -70,7 +70,8 @@
       },
       "repairs": {
         "allowed": [
-          "표가 그 양을 음수로 만들지 않게 고치거나 근거가 되는 불변식을 쓴다."
+          "표가 그 양을 음수로 만들지 않게 고치거나 근거가 되는 불변식을 쓴다.",
+          "오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 표와 불변식을 고치지 말고 9절의 보고에 적는다."
         ],
         "forbidden": [
           {
@@ -87,13 +88,13 @@
       "label": "오류",
       "kind": null,
       "message": "값이 정해지지 않음: Stock(A).reserved 의 값 -1 이(가) Count 의 한계 0~9 밖입니다",
-      "who": "lifecycle",
+      "who": "lifecycle #3",
       "location": {
         "file": "c03_negative_reached.goethe",
         "role": "feature",
-        "line": 18,
+        "line": 22,
         "section": "lifecycle",
-        "row": null,
+        "row": "3",
         "statement": null
       },
       "trace": [
@@ -107,7 +108,8 @@
       },
       "repairs": {
         "allowed": [
-          "표가 그 양을 음수로 만들지 않게 고치거나 근거가 되는 불변식을 쓴다."
+          "표가 그 양을 음수로 만들지 않게 고치거나 근거가 되는 불변식을 쓴다.",
+          "오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 표와 불변식을 고치지 말고 9절의 보고에 적는다."
         ],
         "forbidden": [
           {
@@ -124,13 +126,13 @@
       "label": "오류",
       "kind": null,
       "message": "값이 정해지지 않음: Stock(B).reserved 의 값 -1 이(가) Count 의 한계 0~9 밖입니다",
-      "who": "lifecycle",
+      "who": "lifecycle #3",
       "location": {
         "file": "c03_negative_reached.goethe",
         "role": "feature",
-        "line": 18,
+        "line": 22,
         "section": "lifecycle",
-        "row": null,
+        "row": "3",
         "statement": null
       },
       "trace": [
@@ -148,7 +150,8 @@
       },
       "repairs": {
         "allowed": [
-          "표가 그 양을 음수로 만들지 않게 고치거나 근거가 되는 불변식을 쓴다."
+          "표가 그 양을 음수로 만들지 않게 고치거나 근거가 되는 불변식을 쓴다.",
+          "오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 표와 불변식을 고치지 말고 9절의 보고에 적는다."
         ],
         "forbidden": [
           {
@@ -526,13 +529,13 @@
         "label": "오류",
         "kind": null,
         "message": "값이 정해지지 않음: Stock(A).reserved 의 값 -2 이(가) Count 의 한계 0~9 밖입니다",
-        "who": "lifecycle",
+        "who": "lifecycle #3",
         "location": {
           "file": "c03_negative_reached.goethe",
           "role": "feature",
-          "line": 18,
+          "line": 22,
           "section": "lifecycle",
-          "row": null,
+          "row": "3",
           "statement": null
         },
         "trace": [
@@ -546,7 +549,8 @@
         },
         "repairs": {
           "allowed": [
-            "표가 그 양을 음수로 만들지 않게 고치거나 근거가 되는 불변식을 쓴다."
+            "표가 그 양을 음수로 만들지 않게 고치거나 근거가 되는 불변식을 쓴다.",
+            "오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 표와 불변식을 고치지 말고 9절의 보고에 적는다."
           ],
           "forbidden": [
             {
@@ -563,13 +567,13 @@
         "label": "오류",
         "kind": null,
         "message": "값이 정해지지 않음: Stock(A).reserved 의 값 -1 이(가) Count 의 한계 0~9 밖입니다",
-        "who": "lifecycle",
+        "who": "lifecycle #3",
         "location": {
           "file": "c03_negative_reached.goethe",
           "role": "feature",
-          "line": 18,
+          "line": 22,
           "section": "lifecycle",
-          "row": null,
+          "row": "3",
           "statement": null
         },
         "trace": [
@@ -583,7 +587,8 @@
         },
         "repairs": {
           "allowed": [
-            "표가 그 양을 음수로 만들지 않게 고치거나 근거가 되는 불변식을 쓴다."
+            "표가 그 양을 음수로 만들지 않게 고치거나 근거가 되는 불변식을 쓴다.",
+            "오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 표와 불변식을 고치지 말고 9절의 보고에 적는다."
           ],
           "forbidden": [
             {
@@ -600,13 +605,13 @@
         "label": "오류",
         "kind": null,
         "message": "값이 정해지지 않음: Stock(B).reserved 의 값 -1 이(가) Count 의 한계 0~9 밖입니다",
-        "who": "lifecycle",
+        "who": "lifecycle #3",
         "location": {
           "file": "c03_negative_reached.goethe",
           "role": "feature",
-          "line": 18,
+          "line": 22,
           "section": "lifecycle",
-          "row": null,
+          "row": "3",
           "statement": null
         },
         "trace": [
@@ -624,7 +629,8 @@
         },
         "repairs": {
           "allowed": [
-            "표가 그 양을 음수로 만들지 않게 고치거나 근거가 되는 불변식을 쓴다."
+            "표가 그 양을 음수로 만들지 않게 고치거나 근거가 되는 불변식을 쓴다.",
+            "오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 표와 불변식을 고치지 말고 9절의 보고에 적는다."
           ],
           "forbidden": [
             {

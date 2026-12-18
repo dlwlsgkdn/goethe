@@ -1,0 +1,15 @@
+vocabulary Overdraft                          owner: human  grammar: 2
+
+-- 마이너스 통장을 1단계 꼴로 적었다(평가 반복 10바퀴의 반영 C-52, 예제 47). 100원이나 200원씩 넣고 빼며, 잔액의
+-- 범위는 -300원부터 500원까지다. 500원을 넘게 넣으면 막고(Capped), -300원 아래로 빼면 거절한다(Declined).
+type Balance is integer KRW, between -300 and 500 inclusive, step 100
+type Amount  is integer KRW, one of 100, 200
+
+entity Account
+  balance : Balance (changes)
+
+event Deposit(account, amount: Amount)
+event Withdraw(account, amount: Amount)
+event Moved(account, balance: Balance)
+event Capped(account)
+event Declined(account)

@@ -1,0 +1,33 @@
+기능 TwoSignatures  (어휘 Signoff, 범위 small: 대상의 인스턴스 1개)
+
+[1/4] 닫힘 검사
+  통과  상태 5 × 수신 사건 2 = 10칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 18개, 전이 72개를 모두 확인했습니다
+  통과  불변식 3개, 기한 0개의 조건, impossible 주장, 타이머 탈출, 담는 자리의 한계와 근거가 모든 상태에서 성립합니다
+  주의  사건 Duplicate 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다
+        시나리오: Approve(d1, who: Lead) → Approve(d1, who: Lead) → Approve(d1, who: Lead) → Approve(d1, who: Lead) → Approve(d1, who: Lead)
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Approve(d1, who: Lead)
+       ⇒ d1: Pending → LeadSigned, emits Signed(d1, who: Lead)  (lifecycle #1)
+  #2  Approve(d1, who: Finance)
+       ⇒ d1: Pending → FinanceSigned, emits Signed(d1, who: Finance)  (lifecycle #2)
+  #3  Approve(d1, who: Lead) → Approve(d1, who: Lead)
+       ⇒ d1: LeadSigned → LeadSigned, emits Duplicate(d1)  (lifecycle #3)
+  #4  Approve(d1, who: Lead) → Approve(d1, who: Finance)
+       ⇒ d1: LeadSigned → Approved, emits Finalized(d1), Signed(d1, who: Finance)  (lifecycle #4)
+  #5  Approve(d1, who: Finance) → Approve(d1, who: Finance)
+       ⇒ d1: FinanceSigned → FinanceSigned, emits Duplicate(d1)  (lifecycle #5)
+  #6  Approve(d1, who: Finance) → Approve(d1, who: Lead)
+       ⇒ d1: FinanceSigned → Approved, emits Finalized(d1), Signed(d1, who: Lead)  (lifecycle #6)
+  #7  Reject(d1, who: Lead)
+       ⇒ d1: Pending → Rejected, emits Returned(d1, who: Lead)  (lifecycle #7)
+  #8  Reject(d1, who: Lead) → Approve(d1, who: Lead)
+       ⇒ 무시  (lifecycle #8)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  통과  E1  Approve(d1, who: Finance) → Approve(d1, who: Finance) → Approve(d1, who: Lead) → Reject(d1, who: Lead)  ⇒  (d1.state equals Approved) and ((count of Duplicate(d1)) equals 1)
+
+결과: 통과. 'checked up to small' 증거를 장부에 기록했습니다.
