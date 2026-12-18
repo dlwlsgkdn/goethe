@@ -550,14 +550,15 @@ CONTRAST_JS = """() => {
 
 def paper_colors():
     """책의 지면색 {"light": "rgb(…)", "dark": "rgb(…)"}(설계 3.2절의 색). 값을 옮겨 적지 않고 찍은 site/static/book.css 의
-    :root 와 :root[data-theme="dark"] 의 --paper 를 읽는다(양식을 바꿀 때 이 상수만 옛 색으로 남지 않게. PG-20)."""
+    :root 와 :root[data-theme="dark"] 의 바탕(--chassis. 결정 270 의 이름)을 읽는다(양식을 바꿀 때 이 상수만 옛 색으로 남지
+    않게. PG-20)."""
     with open(os.path.join(SITE, "static", "book.css"), encoding="utf-8") as fh:
         css = fh.read()
 
     def rgb(selector):
-        m = re.search(re.escape(selector) + r"\s*\{[^}]*--paper:\s*#([0-9a-fA-F]{6})\b", css)
+        m = re.search(re.escape(selector) + r"\s*\{[^}]*--chassis:\s*#([0-9a-fA-F]{6})\b", css)
         if not m:
-            raise SystemExit(f"site/static/book.css 에서 {selector} 의 --paper 를 찾지 못했습니다")
+            raise SystemExit(f"site/static/book.css 에서 {selector} 의 --chassis 를 찾지 못했습니다")
         h = m.group(1)
         return "rgb(%d, %d, %d)" % tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
     return {"light": rgb(":root"), "dark": rgb(':root[data-theme="dark"]')}

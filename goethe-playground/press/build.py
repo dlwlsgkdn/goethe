@@ -4330,18 +4330,18 @@ FONT_CSS_FILES = ("book.css", "workshop.css")
 # 빌드가 판의 글자를 대조하는 글꼴의 세 갈래(book.css): 본문(Pretendard), 고정폭(Goethe Mono), 픽셀(Galmuri11).
 # 이 태그 안의 글은 고정폭으로 찍힌다
 MONO_TAGS = ("code", "pre")
-# 찍힌 쪽에서 픽셀 글꼴로 찍히는 자리: 결과의 영수증(결정 258)과 포인트가 되는 자리(결정 269). (태그, 갈래 이름) 이고
+# 찍힌 쪽에서 픽셀 글꼴로 찍히는 자리: 결과의 영수증(결정 258)과 기계의 이름표(결정 270). (태그, 갈래 이름) 이고
 # 태그가 None 이면 어느 태그든 그 갈래 이름이면 된다. 판정 줄(p.verdict), 교정지의 머리 줄(.ph), 도판 밖의 줄을 가리키는
-# 줄(p.away), 검사기의 상태 낱말(.lab), 가제본 도장(p.stamp), 장 번호(span.chap. 장과 부록의 h1 머리).
+# 줄(p.away), 검사기의 상태 낱말(.lab), 가제본 표시(p.stamp), 장 번호의 LCD(span.chap. 장과 부록의 h1 머리).
 # book.css 의 픽셀 규칙과 한 벌이다(pixel_selectors 가 그 선택자를 짓고, 시험이 book.css 에 그대로 있는지 본다)
 PIXEL_PLACES = (("p", "verdict"), (None, "ph"), ("p", "away"), (None, "lab"), ("p", "stamp"), ("span", "chap"))
 # 이 안의 상태 낱말(.lab)은 픽셀이 아니라 둘레의 글꼴을 따른다(font-family: inherit). 교정지의 줄(pre. 고정폭 그대로),
 # 힌트(.hint)와 이름 풀이(.gh)와 읽으면서 물을 것(.ask)과 조판자 주(.tnote)의 머리 낱말(책의 글이지 결과가 아니다)
 PIXEL_KEEP = (("pre", None), (None, "hint"), (None, "gh"), (None, "ask"), (None, "tnote"))
-# static/book.js 가 붙이는 주 동작의 단추(결정 269): 도판의 [찍기]와 연습의 [답 내기]. 채운 주황에 픽셀 글꼴이다. 찍힌 쪽에는
-# 없으므로 FontText 가 아니라 book.js 의 글(book_chars 가 본문과 픽셀 두 갈래로 센다)이 그 글자를 대조한다. book.css 의
-# "주 동작의 단추" 규칙의 선택자다(시험이 본다)
-PIXEL_KEYS = ("figure.plate .slots button.print", ".quiz button.submit")
+# static/book.js 가 붙이는 픽셀 자리(결정 270): 읽기 설정의 이름표(legend)와 독해 기록의 수(LCD). 찍힌 쪽에는 없으므로
+# FontText 가 아니라 book.js 의 글(book_chars 가 본문과 픽셀 두 갈래로 센다)이 그 글자를 대조한다. book.css 의 "스크립트가
+# 붙이는 픽셀 자리" 규칙의 선택자다(시험이 본다). 주 동작의 단추([찍기], [답 내기])는 결정 270 부터 산세리프다
+PIXEL_KEYS = ("details.reading legend", ".contents .readlog .count")
 # 커밋된 글꼴에 없어 기기의 글꼴로 찍힌다는 것을 알고 둔 글자. {(갈래, 글자): 까닭}. 여기에 없는 글자가 글꼴에 없으면 멈춘다
 KNOWN_FALLBACK = {
     ("본문", "\u25b8"): "book.js 가 방주에 붙이는 안내의 표지(▸). Pretendard 에도 Goethe Mono 에도 없다(Galmuri11 에는 있지만 "
@@ -4359,7 +4359,7 @@ KNOWN_FALLBACK = {
 
 def pixel_selectors():
     """(픽셀 자리의 선택자, 둘레를 따르는 상태 낱말의 선택자). book.css 의 픽셀 규칙이 이 두 선택자를 그대로 쓴다.
-    스크립트가 붙이는 주 동작의 단추의 선택자는 ", ".join(PIXEL_KEYS) 다."""
+    스크립트가 붙이는 픽셀 자리의 선택자는 ", ".join(PIXEL_KEYS) 다."""
     def one(tag, cls):
         return (tag or "") + ("." + cls if cls else "")
     places = ", ".join(one(t, c) for t, c in PIXEL_PLACES)
@@ -4782,7 +4782,7 @@ def workshop_glyph_inputs():
     속성을 빼므로).
 
     작업실의 양식(workshop.css)은 갈래를 나누는 규칙이 책과 다르다(원고 칸과 교정지의 줄은 고정폭, 판정 줄과 교정지의 머리,
-    [찍기] 단추와 그 단축키, 면주의 범위는 픽셀이다. 결정 258, 269). 그래서 빌드는
+    틀과 견본의 이름표, [찍기]의 단축키, 면주의 범위는 픽셀이다. 결정 258, 270). 그래서 빌드는
     이 글을 check_glyphs 로 대조하지 않는다. tools/fetch_fonts.py 가 갈래를 가리지 않고 조각을 고르는 근거에 넣고,
     시험(test_workshop_glyphs_are_all_in_the_committed_fonts)이 본문 글꼴과 픽셀 글꼴에 있는지 본다.
     """

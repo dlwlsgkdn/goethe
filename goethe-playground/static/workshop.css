@@ -1,9 +1,9 @@
-/* 작업실 0 의 양식. 활자와 색과 결과 자리의 꼴은 책(book.css)과 같은 한 양식이다: 소유자가 2026-12-18에 정한
-   "틴에이지 엔지니어링의 프로덕트 디자인 + 레트로 픽셀 영수증"(설계 3.2절, 13절 3번, 결정 258, 269. PG-20). 밝은 회색
-   지면, 짙은 회색 먹, 1px 괘선, 가는 산세리프 본문, 가는 테와 작은 반경의 평면 단추와 입력. 주황은 포인트 색이다(결정 269):
-   글의 주황(--spot. 검사기가 고치라고 한 곳, 고른 단추의 표시)과 주 동작 [찍기]를 채우는 주황(--key). 판정 줄과 교정지는
-   위아래가 톱니인 흰 영수증이고, 판정과 교정지의 머리, 면주의 범위 표시, [찍기]는 픽셀 글꼴(Galmuri11)이다.
-   교정지의 줄과 원고 칸은 고정폭(Goethe Mono) 그대로다. 그림자, 그러데이션, 결, 움직임은 쓰지 않는다.
+/* 작업실 0 의 양식. 활자와 색과 부품의 꼴은 책(book.css)과 같은 한 양식이고 goethe Admin 디자인 시스템을 따른다(결정 270.
+   결정 258 의 컨셉과 결정 269 를 대신한다. PG-20). 화면은 제목 패(틀 카드) → 탭(틀과 견본) → 회색 패널(의뢰, 원고 세 파일,
+   단추 줄. 주황은 주 동작 [찍기] 하나에만) → 검은 출력구 아래의 톱니 영수증(판정 줄과 교정지)의 차례다. 상태는 표시등과 글이고,
+   다음 동작은 동사가 적힌 단추다. 본문은 IBM Plex Sans KR 15px/1.65(400, 굵게 500, 제목 300. 700 은 쓰지 않는다)이고, 픽셀
+   글꼴(Galmuri11)은 12px 의 배수에서만 쓴다: 이름표, 면주의 LCD, 교정지의 머리, 단축키는 12px, 판정은 24px 이다. 교정지의 줄과
+   원고 칸은 고정폭(Goethe Mono) 그대로다.
    글꼴은 책과 같은 파일을 같은 출처에서 받는다(아래 "본문 글꼴과 픽셀 글꼴" 구간은 tools/fetch_fonts.py 가 쓴다).
    바깥 출처의 글꼴은 부르지 않는다(3단계 조건 6). 작업실은 산문이 적으므로 모두 왼쪽 맞춤이다. */
 
@@ -213,160 +213,213 @@
 }
 /* ── 본문 글꼴과 픽셀 글꼴 끝 ── */
 
+/* 색과 면(결정 270): 책(book.css)의 토큰과 값이 같다(시험이 본다). 값과 대비, 어두운 지면을 지은 까닭은 book.css 의 토큰
+   주석에 있다. 작업실은 기기의 설정만 듣고(읽기 설정이 없다) 인쇄의 양식이 없다 */
 :root {
-  --ink: #1f1f1f; --paper: #e2e2e2; --card: #f8f8f8; --sub: #575757; --rule: #787878; --spot: #ad3b00;
-  --key: #ff5f15; --onkey: #1f1f1f;   /* 채우는 주황과 그 위의 글과 테(책과 같다. 결정 269) */
-  --field: #f8f8f8;
-  --w: 350; --w-head: 500; --w-title: 280;
-  --sans: "Pretendard Variable", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+  --chassis: #e2e2df; --panel: #ececea; --recess: #e4e4e1; --key: #f3f3f1; --key-low: #e5e5e2; --paper: #fbfbf8; --lcd: #141414;
+  --ink: #1b1b1b; --ink-soft: #5a5a57; --signal: #b5261c; --edge: #77776f;
+  --orange: #ff5a1f; --on-orange: #1b1b1b; --lcd-ink: #f2f2ee; --lcd-dim: #8c8c87;
+  --orange-glow: rgb(255 90 31 / 0.55); --receipt-shadow: rgb(20 20 19 / 0.14);
+  --raise: inset 0 1px 0 rgb(255 255 255 / 0.75), 0 1px 0 rgb(20 20 19 / 0.08), 0 2px 8px -2px rgb(20 20 19 / 0.22);
+  --key-raise: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 1px 0 rgb(20 20 19 / 0.14), 0 2px 3px -1px rgb(20 20 19 / 0.28);
+  --well: inset 0 1px 2px rgb(20 20 19 / 0.16), inset 0 0 0 1px rgb(20 20 19 / 0.03);
+  --press: inset 0 1px 3px rgb(20 20 19 / 0.28);
+  --w: 400; --w-head: 500; --w-title: 300;
+  --sans: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
   --mono: "Goethe Mono", monospace;
   --pixel: "Galmuri11", "Goethe Mono", monospace;
-  --radius: 6px; --zig: 6px;
+  --r-panel: 18px; --r-key: 10px; --r-field: 8px; --r-lcd: 9px; --r-small: 6px;
+  --slot: 8px; --zig: 5px;
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --ink: #e6e6e6; --paper: #1c1c1c; --card: #282828; --sub: #a3a3a3; --rule: #767676; --spot: #ff5f15; --key: #ff5f15; --onkey: #1f1f1f; --field: #282828; --w: 300; --w-head: 450; --w-title: 250; }
+  :root {
+    --chassis: #1c1c1b; --panel: #252524; --recess: #171716; --key: #30302e; --key-low: #272725; --paper: #2b2b29; --lcd: #0c0c0b;
+    --ink: #e9e9e5; --ink-soft: #a9a9a3; --signal: #ff8071; --edge: #83837b;
+    --orange: #ff5a1f; --on-orange: #1b1b1b; --lcd-ink: #f2f2ee; --lcd-dim: #8c8c87;
+    --raise: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 1px 0 rgb(0 0 0 / 0.4), 0 3px 10px -2px rgb(0 0 0 / 0.6);
+    --key-raise: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 1px 0 rgb(0 0 0 / 0.5), 0 2px 4px -1px rgb(0 0 0 / 0.6);
+    --well: inset 0 1px 3px rgb(0 0 0 / 0.55); --press: inset 0 1px 4px rgb(0 0 0 / 0.6); --receipt-shadow: rgb(0 0 0 / 0.5);
+  }
 }
 
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body {
-  margin: 0; background: var(--paper); color: var(--ink);
-  font: var(--w) 17px/1.7 var(--sans);
+  margin: 0; background: var(--chassis); color: var(--ink);
+  font: var(--w) 15px/1.65 var(--sans);
   font-synthesis: none; word-break: keep-all; overflow-wrap: break-word;
 }
-@media (min-width: 640px) { body { font-size: 18px; line-height: 1.8; } }
 a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 code, kbd, pre, textarea.src, .m {
   font-family: var(--mono); font-size: 14px; font-weight: 400;
   font-variant-ligatures: none; font-kerning: none; letter-spacing: 0; hyphens: none;
 }
-kbd { font-size: 12px; color: var(--sub); }
+kbd { font-size: 12px; color: var(--ink-soft); }
 h1, h2 { font-weight: var(--w-head); line-height: 1.4; text-wrap: balance; }
-h1 { font-weight: var(--w-title); letter-spacing: -0.01em; }
-h1 { font-size: 1.5rem; margin: 0 0 .25rem; }
-h2 { font-size: 1rem; margin: 0 0 .35rem; }
-.hint { margin: 0 0 .5rem; color: var(--sub); font-size: 15px; line-height: 1.6; }
-.spot { color: var(--spot); }
+h1 { margin: 0 0 6px; font-size: 27px; line-height: 1.3; font-weight: var(--w-title); letter-spacing: -0.01em; }
+h2 { margin: 0 0 6px; font-size: 15px; }
+.hint { margin: 0 0 8px; color: var(--ink-soft); font-size: 14px; line-height: 1.6; }
+.spot { color: var(--signal); }
 
-/* 면주: sticky 한 줄 (설계 3.1절). checked up to <범위> 는 항상 보인다. 범위 표시는 작은 표시창처럼 카드 위의 픽셀 12px 다
-   (결정 269) */
+/* 면주: sticky 한 줄 (설계 3.1절). checked up to <범위> 는 늘 보인다. 범위 표시는 면주의 LCD 다(결정 270): 검은 표시창
+   (--lcd)에 픽셀 12px, 범위의 이름(b)은 --lcd-ink, 나머지는 --lcd-dim 이다. 어드민의 LCD(24px)보다 작은 것은 면주 한 줄에
+   들어야 해서다 */
 .runhead {
   position: sticky; top: 0; z-index: 5;
-  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1.5em;
-  padding: 6px 16px; background: var(--paper); border-bottom: 1px solid var(--rule);
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 1.5em;
+  padding: 7px 16px; background: var(--chassis); border-bottom: 1px solid var(--edge);
   font-size: 15px; line-height: 1.6;
 }
 .runhead p { margin: 0; }
-.runhead .scope { align-self: center; padding: 0 8px; font: 400 12px/1.75 var(--pixel); color: var(--sub);
-  background: var(--card); border: 1px solid var(--rule); border-radius: 4px; }
-.runhead .scope b { color: var(--ink); font-weight: 400; }
+.runhead .scope { padding: 1px 10px 0; font: 400 12px/1.75 var(--pixel); font-variant-numeric: tabular-nums; color: var(--lcd-dim);
+  background: var(--lcd); border: 1px solid var(--edge); border-radius: var(--r-lcd);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), inset 0 -2px 0 rgb(0 0 0 / 0.5); }
+.runhead .scope b { color: var(--lcd-ink); font-weight: 400; }
 
 .wrap { max-width: 1040px; margin: 0 auto; padding: 20px 16px 64px; }
 section { margin: 0 0 22px; }
 
-/* 틀 카드 */
-.card-top .lede { margin: 0 0 .75rem; max-width: 40em; }
-.pick { display: flex; flex-wrap: wrap; gap: 8px 28px; align-items: flex-end; }
+/* 제목 패와 회색 패널(결정 270): 틀 카드(.card)는 제목 패다. 제목과 설명, 틀과 견본의 탭, 파일을 들이는 단추를 담는다.
+   의뢰, 원고 세 파일, 단추 줄은 회색 패널 하나(.panel)에 담는다. 주황은 그 안의 주 동작 [찍기] 하나에만 쓴다 */
+.card, .panel { margin: 0 0 22px; padding: 18px clamp(16px, 2.6vw, 24px); background: var(--panel); border-radius: var(--r-panel); box-shadow: var(--raise); }
+.panel > section { margin: 0 0 18px; }
+.card-top .lede { margin: 0 0 14px; max-width: 40em; }
+.pick { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; }
 fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
-legend { padding: 0; font-weight: var(--w-head); font-size: 15px; }
-.radios { display: flex; flex-wrap: wrap; gap: 0 18px; }
-.radios label { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; cursor: pointer; }
-input[type="radio"], input[type="checkbox"] { accent-color: var(--spot); }   /* 고른 표시는 글의 주황(결정 269) */
+legend { padding: 0 0 4px; font: 400 12px/1.5 var(--pixel); color: var(--ink-soft); }
 .pick-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.frame-card { margin-top: 10px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: 6px 0; }
-.frame-card summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; font-weight: var(--w-head); font-size: 15px; }
-.frame-card .fc { font-size: 15px; line-height: 1.65; max-width: 52em; }
+
+/* 탭 (결정 270): 틀과 견본의 라디오, 교정지의 [전문 | 달라진 줄만]. 파인 받침(--recess) 안의 키이고, 고른 키는 솟고(--key 의
+   면, --edge 의 테) 앞의 점이 켠 표시등(주황)이다. 나머지는 받침과 같은 면에 꺼진 점(회색)이다. 역할과 키보드는 라디오 그대로다 */
+.radios, .view { display: flex; flex-wrap: wrap; width: max-content; max-width: 100%; box-sizing: border-box; padding: 3px;
+  background: var(--recess); border-radius: calc(var(--r-key) + 3px); box-shadow: var(--well); }
+.radios label, .view label { display: inline-flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 12px; box-sizing: border-box;
+  font: var(--w-head) 13px/1.2 var(--sans); color: var(--ink-soft); border: 1px solid transparent; border-radius: var(--r-key);
+  cursor: pointer; transition: transform 60ms, box-shadow 60ms; }
+.radios label:has(input:checked), .view label:has(input:checked) { color: var(--ink); background: var(--key) linear-gradient(var(--key), var(--key-low));
+  border-color: var(--edge); box-shadow: var(--key-raise); }
+.radios label:active, .view label:active { transform: translateY(1px); }
+.radios input, .view input { appearance: none; flex: none; margin: 0; width: 8px; height: 8px; border-radius: 50%; background: var(--key-low); box-shadow: 0 0 0 1px var(--edge); }
+.radios input:checked, .view input:checked { background: var(--orange); box-shadow: 0 0 0 1px var(--edge), 0 0 6px var(--orange-glow); }
+.radios label:has(input:focus-visible), .view label:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+.radios input:focus-visible, .view input:focus-visible { outline: none; }
+
+.frame-card { margin-top: 14px; border-top: 1px solid var(--edge); border-bottom: 1px solid var(--edge); padding: 6px 0; }
+.frame-card summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; font-weight: var(--w-head); }
+.frame-card .fc { line-height: 1.65; max-width: 52em; }
 .frame-card .fc h3 { font-size: 15px; font-weight: var(--w-head); margin: 1em 0 .3em; }
 .frame-card .fc p { margin: 0 0 .5em; }
 .frame-card .fc ul { margin: 0 0 .5em; padding-left: 1.2em; }
 .frame-card table { border-collapse: collapse; width: 100%; margin: .3em 0 .8em; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
 .frame-card caption { text-align: left; font-weight: var(--w-head); padding: 0 0 .3em; }
 .frame-card th, .frame-card td { text-align: left; vertical-align: top; padding: 6px 10px 6px 0; }
-.frame-card thead th { border-bottom: 1px solid var(--rule); font-weight: var(--w-head); }
-.frame-card tbody tr + tr td { border-top: 1px solid color-mix(in srgb, var(--rule) 35%, transparent); }
+.frame-card thead th { border-bottom: 1px solid var(--edge); font-weight: var(--w-head); }
+.frame-card tbody tr + tr td { border-top: 1px dotted var(--edge); }
 .frame-card td pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; font-size: 13px; line-height: 1.5; }
-.frame-card .why { color: var(--sub); }
-.frame-card button.try { font-size: 13px; padding: 2px 8px; min-height: 28px; }
+.frame-card .why { color: var(--ink-soft); }
 .fixed { display: flex; flex-wrap: wrap; gap: 4px 10px; padding: 0; list-style: none; }
 .fixed li code { border-bottom: 1px dotted var(--ink); }
 
-/* 원고 세 파일 */
-.request textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; line-height: 1.6; }
+/* 원고 세 파일. 입력은 어드민의 입력이다: 파인 면(--recess, --well)에 --edge 의 테, 모서리 8px, 높이 42px 이상. 초점에서
+   종이색이 된다. 고칠 수 없는 칸(뼈대)은 점선 테다 */
+textarea { min-height: 42px; box-sizing: border-box; padding: 9px 10px; color: var(--ink); background: var(--recess);
+  border: 1px solid var(--edge); border-radius: var(--r-field); box-shadow: var(--well); }
+textarea:focus { background: var(--paper); }
+.request textarea { width: 100%; font: inherit; line-height: 1.6; }
 .files { display: grid; grid-template-columns: 1fr; gap: 14px 18px; }
 @media (min-width: 900px) { .files { grid-template-columns: 1fr 1fr; } .files .wide { grid-column: 1 / -1; } }
-.file h2 .fname { font-family: var(--mono); font-size: 13px; font-weight: 400; color: var(--sub); }
-textarea { background: var(--field); color: var(--ink); border: 1px solid var(--rule); border-radius: var(--radius); padding: 8px 10px; }
-textarea.src { display: block; width: 100%; box-sizing: border-box; line-height: 1.5; tab-size: 2; white-space: pre; overflow: auto; resize: vertical; }
-textarea.src[readonly] { background: transparent; border-style: dashed; color: var(--sub); }
-.file h2 .skeleton-note { font-size: 14px; font-weight: 400; color: var(--sub); }
-.frame-off { margin: 0 0 10px; color: var(--sub); font-size: 15px; line-height: 1.6; }
+.file h2 .fname { font-family: var(--mono); font-size: 13px; font-weight: 400; color: var(--ink-soft); }
+textarea.src { display: block; width: 100%; line-height: 1.5; tab-size: 2; white-space: pre; overflow: auto; resize: vertical; }
+textarea.src[readonly] { background: transparent; border-style: dashed; box-shadow: none; color: var(--ink-soft); }
+.file h2 .skeleton-note { font-size: 14px; font-weight: 400; color: var(--ink-soft); }
+.frame-off { margin: 10px 0 0; color: var(--ink-soft); font-size: 14px; line-height: 1.6; }
 textarea:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 body.dragging .files textarea { border-style: dashed; border-color: var(--ink); }
 
-/* 단추 줄 */
-.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0 10px; }
+/* 단추 (결정 270. 어드민의 단추): 보통 단추는 회색 키에 --edge 의 1px 테, 높이 38px, 산세리프 14px/500 이다. 작은 단추
+   (button.small, button.try, [그만두기], 시험 띠의 단추)는 30px 이다. 주 동작 [찍기]는 채운 주황에 짙은 글(--on-orange)이고
+   한 화면에 하나다. 단축키는 그 안의 픽셀 12px 이다. 누르면 1px 내려가 파인 그림자가 된다(60ms. 동작 줄이기에서는 바로). 끈
+   단추는 점선 테에 보조색 글이고 그림자가 없다 */
+.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0; }
 .actions .sep { width: 12px; }
 button {
-  font: inherit; font-size: 15px; line-height: 1.4; color: var(--ink); background: var(--card);
-  border: 1px solid var(--rule); border-radius: var(--radius); padding: 6px 12px; min-height: 36px; cursor: pointer;
+  font: var(--w-head) 14px/1.2 var(--sans); color: var(--ink); background: var(--key) linear-gradient(var(--key), var(--key-low));
+  border: 1px solid var(--edge); border-radius: var(--r-key); box-shadow: var(--key-raise);
+  min-height: 38px; padding: 0 16px; cursor: pointer; transition: transform 60ms, box-shadow 60ms;
 }
-/* 주 동작 [찍기] (결정 269): Teenage Engineering 제품의 단추에서 느낌만 빌린 주황의 평면 단추다(그 회사의 로고, 상표,
-   제품 그림은 쓰지 않는다). 바탕은 채우는 주황, 글과 1px 테와 단축키 앞의 가는 칸막이는 --onkey(주황 위 5.4:1), 글꼴은 픽셀
-   12px. 밝은 지면에서 바탕과 지면의 대비가 3:1 에 못 미치므로 테가 부품의 경계다 */
-button.primary { padding: 6px 14px; font: 400 12px/1.75 var(--pixel); background: var(--key); border-color: var(--onkey); color: var(--onkey); }
-button.primary kbd { margin-left: 6px; padding-left: 8px; border-left: 1px solid var(--onkey); font: inherit; color: inherit; }
-button:disabled { color: var(--sub); border-color: color-mix(in srgb, var(--rule) 60%, transparent); cursor: default; }
-button.primary:disabled { background: var(--card); border-color: var(--rule); color: var(--sub); }
+button.small, button.try, #btn-stop, .trial-bar button { min-height: 30px; padding: 0 12px; }
+button.primary { color: var(--on-orange); background: var(--orange); }
+button.primary kbd { margin-left: 8px; padding-left: 8px; border-left: 1px solid var(--on-orange); color: inherit; }
+button.primary kbd { font: 400 12px/1 var(--pixel); }
+button:active:not(:disabled) { transform: translateY(1px); box-shadow: var(--press); }
+button:disabled { color: var(--ink-soft); background: transparent; border-style: dashed; box-shadow: none; cursor: default; }
+button.primary:disabled kbd { border-left-color: var(--edge); }
 
-/* 판정 줄, 진행, 알림. 판정 줄은 위아래 톱니의 작은 영수증이고 큰 픽셀 글꼴(24px)이다(결정 258). 톱니는 CSS 의 각진
-   conic-gradient 로 그린 삼각형이다(그림 파일과 번지는 그러데이션은 없다) */
-.verdict { position: relative; margin: calc(var(--zig) + 6px) 0 calc(var(--zig) + 10px); padding: 8px 14px 6px; background: var(--card);
-  font: 400 24px/1.5 var(--pixel); scroll-margin: 64px 0 24px; }
+/* 판정 줄과 교정지는 결과의 영수증이다(결정 258, 270). 검은 출력구(--lcd, 6px, 종이보다 양쪽으로 --slot 만큼 넓다) 아래로 나온
+   종이(--paper)이고 아래 가장자리만 톱니다(10px 마다 5px. CSS 의 각진 conic-gradient). 그림자는 아래로 2px 떨어지는 것 하나다.
+   판정은 큰 픽셀 글꼴(24px)이다 */
+.verdict, .proof { position: relative; background: var(--paper); filter: drop-shadow(0 2px 0 var(--receipt-shadow)); }
+.verdict { margin: 22px 0 calc(var(--zig) + 12px); padding: 12px 16px 8px; scroll-margin: 64px 0 24px; }
+.verdict { font: 400 24px/1.5 var(--pixel); }
 .verdict .lab { font-weight: 400; }
-.verdict::before, .verdict::after, .proof::before, .proof::after {
-  content: ""; position: absolute; left: 0; right: 0; height: var(--zig); pointer-events: none; }
-.verdict::before, .proof::before { top: calc(-1 * var(--zig)); background: conic-gradient(from 135deg at 50% 0, var(--card) 90deg, transparent 0) 0 0 / calc(2 * var(--zig)) 100% repeat-x; }
-.verdict::after, .proof::after { bottom: calc(-1 * var(--zig)); background: conic-gradient(from -45deg at 50% 100%, var(--card) 90deg, transparent 0) 0 0 / calc(2 * var(--zig)) 100% repeat-x; }
-.busy { margin: 0 0 6px; color: var(--sub); }
-.toast { margin: 0 0 6px; min-height: 1.6em; color: var(--sub); font-size: 15px; }
-.trial-bar { margin: 10px 0 0; padding: 6px 10px; border: 1px dashed var(--ink); border-radius: var(--radius); font-size: 15px; line-height: 1.6; }
+.verdict::before, .verdict::after, .proof::before, .proof::after { content: ""; position: absolute; pointer-events: none; }
+.verdict::before, .proof::before { top: -3px; left: calc(-1 * var(--slot)); right: calc(-1 * var(--slot)); height: 6px; box-sizing: border-box;
+  background: var(--lcd); border: 1px solid var(--edge); border-radius: 3px; }
+.verdict::after, .proof::after { left: 0; right: 0; bottom: calc(-1 * var(--zig)); height: var(--zig);
+  background: conic-gradient(from -45deg at 50% 100%, var(--paper) 90deg, transparent 0) 0 0 / calc(2 * var(--zig)) 100% repeat-x; }
+.verdict.is-stale { color: var(--ink-soft); }
+.verdict.is-stale .lab { color: var(--ink-soft); }
+
+/* 상태는 표시등과 글이다(결정 270). 검사 중(.busy)은 켠 표시등(주황 점에 --edge 의 테와 빛), 원고가 찍은 판과 다르다는 알림
+   (.stale, .stale-band)은 꺼진 표시등(--key-low 에 같은 테)이다. 주황은 점에만 쓰고 글은 짙게 둔다 */
+.busy::before, .stale::before, .stale-band::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px;
+  border-radius: 50%; vertical-align: 0; background: var(--key-low); box-shadow: 0 0 0 1px var(--edge); }
+.busy::before { background: var(--orange); box-shadow: 0 0 0 1px var(--edge), 0 0 6px var(--orange-glow); }
+.busy { margin: 0 0 6px; }
+.stale { margin: 0 0 6px; color: var(--ink-soft); font-size: 14px; }
+.toast { margin: 0 0 6px; min-height: 1.6em; color: var(--ink-soft); font-size: 14px; }
+.trial-bar { margin: 12px 0 0; padding: 6px 12px; border: 1px dashed var(--ink); border-radius: var(--r-key); font-size: 14px; line-height: 1.6; }
 .trial-bar button { margin-left: 4px; }
-/* 원고를 저장하지 못한다는 알림은 검사기의 결과도 포인트 부품도 아니므로 주황을 쓰지 않는다(결정 258, 269). 먹색 테로 둔다 */
-.storage-note { margin: 10px 0 0; padding: 6px 10px; border: 1px solid var(--ink); border-radius: var(--radius); color: var(--ink); font-size: 15px; }
-.history { margin-top: 10px; font-size: 15px; }
+/* 원고를 저장하지 못한다는 알림은 검사기의 결과도 주 동작도 아니므로 주황을 쓰지 않는다(결정 258, 270). 먹색 테로 둔다 */
+.storage-note { margin: 12px 0 0; padding: 6px 12px; border: 1px solid var(--ink); border-radius: var(--r-key); color: var(--ink); font-size: 14px; }
+.history { margin-top: 12px; font-size: 14px; }
 .history summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; }
 .history ol { margin: 0; padding-left: 1.4em; }
 .history li { margin: 2px 0; }
-.stale { margin: 0 0 6px; color: var(--sub); font-size: 15px; }
-.spot-line { margin: 0 0 6px; font-size: 15px; line-height: 1.6; }
-.spot-line button.small { font-size: 13px; padding: 2px 8px; min-height: 28px; margin-left: 4px; }
-.verdict.is-stale { color: var(--sub); }
-.verdict.is-stale .lab { color: var(--sub); }
-.notes { border-left: 2px solid var(--rule); padding: 2px 0 2px 12px; }
-.notes p { margin: 0 0 .4em; font-size: 15px; line-height: 1.65; max-width: 48em; }
+.spot-line { margin: 0 0 6px; font-size: 14px; line-height: 1.6; }
+.spot-line button.small { margin-left: 4px; }
+.notes { border-left: 2px solid var(--edge); padding: 2px 0 2px 12px; }
+.notes p { margin: 0 0 .4em; font-size: 14px; line-height: 1.65; max-width: 48em; }
 .notes .tag { font-weight: var(--w-head); margin-right: .4em; }
 
-/* 교정지. 줄바꿈 글자는 DOM에 그대로 두어 textContent 가 CLI 출력과 같다(설계 3.3절). 교정지 한 칸이 위아래 톱니의 영수증이고,
-   머리(교정지와 [전문 | 달라진 줄만])는 책의 교정지 머리 줄처럼 작은 픽셀 글꼴(12px), 머리 아래는 점선 하나다 */
-.proof { position: relative; margin-top: calc(var(--zig) + 14px); padding: 10px 14px 14px; background: var(--card); }
-.proof-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; padding-bottom: 6px; border-bottom: 1px dashed var(--rule); margin-bottom: 8px;
-  font: 400 12px/1.75 var(--pixel); }
-.proof-head h2 { margin: 0; font: inherit; color: var(--sub); }
-.view { display: flex; gap: 14px; }
-.view label { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; cursor: pointer; }
+/* 교정지. 줄바꿈 글자는 DOM에 그대로 두어 textContent 가 CLI 출력과 같다(설계 3.3절). 교정지 한 칸이 영수증이고, 머리
+   (교정지와 [전문 | 달라진 줄만])는 책의 교정지 머리 줄처럼 작은 픽셀 글꼴(12px), 머리 아래는 점선 하나다 */
+.proof { margin-top: 22px; padding: 12px 16px 16px; }
+.proof-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; padding-bottom: 6px; border-bottom: 1px dashed var(--edge); margin-bottom: 8px; }
+.proof-head { font: 400 12px/1.75 var(--pixel); }
+.proof-head h2 { margin: 0; font: inherit; color: var(--ink-soft); }
 .run { margin: 14px 0 0; }
-.run figcaption { font-size: 14px; color: var(--sub); margin: 0 0 4px; font-family: var(--mono); overflow-wrap: anywhere; white-space: pre-wrap; }
-.run .runnote { font-size: 14px; color: var(--sub); margin: 4px 0 0 12px; }
+.run figcaption { font-size: 14px; color: var(--ink-soft); margin: 0 0 4px; font-family: var(--mono); overflow-wrap: anywhere; white-space: pre-wrap; }
+.run .runnote { font-size: 14px; color: var(--ink-soft); margin: 4px 0 0 12px; }
 .run pre { margin: 0; line-height: 1.5; color: var(--ink); padding-left: 12px; }
-.run pre.err { color: var(--sub); }
+.run pre.err { color: var(--ink-soft); }
 .run .l {
   display: block; white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere;
   padding-left: var(--h, 0px); text-indent: calc(-1 * var(--h, 0px)); position: relative;
 }
 .run .l.chg::before { content: ""; position: absolute; left: -12px; top: 0; bottom: 0; border-left: 2px solid var(--ink); }
 #runs.changed-only .l:not(.chg) { display: none; }
-#runs.changed-only .run:not(:has(.chg))::after { content: "달라진 줄이 없습니다."; display: block; padding-left: 12px; color: var(--sub); font-size: 15px; }
-.run .lab { color: var(--spot); }
-[aria-busy="true"] .run { color: var(--sub); }
-[aria-busy="true"] .run pre { color: var(--sub); }
-.stale-band { margin: 8px 0 0; padding: 4px 10px; border: 1px dashed var(--rule); border-radius: var(--radius); color: var(--sub); font-size: 15px; }
+#runs.changed-only .run:not(:has(.chg))::after { content: "달라진 줄이 없습니다."; display: block; padding-left: 12px; color: var(--ink-soft); font-size: 14px; }
+.run .lab { color: var(--signal); }
+[aria-busy="true"] .run { color: var(--ink-soft); }
+[aria-busy="true"] .run pre { color: var(--ink-soft); }
+.stale-band { margin: 8px 0 0; color: var(--ink-soft); font-size: 14px; }
+
+/* 동작 줄이기와 강제 색 모드 (결정 270): 책과 같다(book.css 의 같은 덩이) */
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { transition: none !important; }
+}
+@media (forced-colors: active) {
+  .radios label:has(input:checked), .view label:has(input:checked) { text-decoration: underline 2px; text-underline-offset: 4px; }
+  .radios input, .view input { appearance: auto; width: auto; height: auto; }
+}

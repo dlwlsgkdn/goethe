@@ -1220,7 +1220,7 @@ def css_tokens(css, block_start):
     """양식에서 block_start 로 시작하는 규칙 안의 색 토큰(--ink 따위)."""
     at = css.index(block_start)
     body = css[at:css.index("}", at)]
-    return dict(re.findall(r"--([a-z]+):\s*(#[0-9a-f]{6})", body))
+    return dict(re.findall(r"--([a-z-]+):\s*(#[0-9a-f]{6})", body))
 
 
 def contrast(a, b):
@@ -1412,44 +1412,55 @@ class PageStyleTest(unittest.TestCase):
         cls.js = build.read_text(os.path.join(build.STATIC, "book.js"))
 
     def test_text_colours_reach_four_and_a_half_to_one_on_every_paper(self):
-        """본문 대비가 4.5:1 이상이다(4단계 조건 5). 글자에 쓰는 색(먹, 보조, 글의 주황)마다 밝은 지면, 어두운 지면, 인쇄에서,
-        지면(paper)과 영수증과 부품의 카드(card) 둘 위에서 본다. 먹은 7:1 이상이다(결정 258 의 접근성: 본문 7:1, 보조 4.5:1,
-        괘선 3:1). 괘선(rule)은 글자에 쓰지 않으므로 3:1(비글자 대비) 이상만 본다. 채우는 주황(key)은 어느 지면에서도 같고, 그
-        위의 글(onkey)이 4.5:1 이상이며, 부품의 경계(채운 바탕이나 onkey 의 테)가 지면에서 3:1 이상이다(결정 269)."""
+        """본문 대비가 4.5:1 이상이다(4단계 조건 5). 글자에 쓰는 색(먹, 보조, 문제의 글)마다 밝은 지면, 어두운 지면, 인쇄에서,
+        글이 놓이는 면(바탕, 패널, 받침, 키, 키의 아래, 영수증) 모두 위에서 본다. 먹은 7:1 이상이다(결정 258, 270 의 접근성:
+        본문 7:1, 보조 4.5:1, 경계 3:1). 경계(edge)는 글자에 쓰지 않으므로 3:1(비글자 대비) 이상만 본다. 주황(orange)은 어느
+        지면에서도 같고, 그 위의 글(on-orange)이 4.5:1 이상이며, 주황의 면과 점의 경계(주황 자신이나 --edge 의 테)가 면에서 3:1
+        이상이다. 표시창(lcd)의 글은 7:1(lcd-ink)과 4.5:1(lcd-dim) 이상이고 표시창의 경계가 바탕에서 3:1 이상이다(결정 270)."""
         light = css_tokens(self.css, ":root {")
         dark = css_tokens(self.css, ':root[data-theme="dark"] {')
         auto_dark = css_tokens(self.css, ':root:not([data-theme="light"]) {')
         prn = css_tokens(self.css, ':root:not([data-print]) {')
         self.assertEqual(dark, auto_dark)   # 기기의 어두운 설정과 읽기 설정의 어두운 지면은 같은 색이다
-        # 인쇄는 밝은 지면의 먹과 별색 2도이고 종이는 흰색이다
-        self.assertEqual({k: v for k, v in prn.items() if k != "paper"}, {k: v for k, v in light.items() if k != "paper"})
-        self.assertEqual(prn["paper"], "#ffffff")
+        # 인쇄는 밝은 지면의 색 그대로이고 바탕만 흰 종이다
+        self.assertEqual({k: v for k, v in prn.items() if k != "chassis"}, {k: v for k, v in light.items() if k != "chassis"})
+        self.assertEqual(prn["chassis"], "#ffffff")
+        grounds = ("chassis", "panel", "recess", "key", "key-low", "paper")
         for name, pal in (("밝은 지면", light), ("어두운 지면", dark), ("인쇄", prn)):
-            for ground in ("paper", "card"):
-                for k, least in (("ink", 7.0), ("sub", 4.5), ("spot", 4.5), ("rule", 3.0)):
+            for ground in grounds:
+                for k, least in (("ink", 7.0), ("ink-soft", 4.5), ("signal", 4.5), ("edge", 3.0)):
                     with self.subTest(paper=name, ground=ground, colour=k):
                         self.assertGreaterEqual(contrast(pal[k], pal[ground]), least)
-            with self.subTest(paper=name, colour="key"):
-                self.assertGreaterEqual(contrast(pal["onkey"], pal["key"]), 4.5)
-                self.assertGreaterEqual(max(contrast(pal["key"], pal["paper"]), contrast(pal["onkey"], pal["paper"])), 3.0)
-        self.assertEqual((dark["key"], dark["onkey"]), (light["key"], light["onkey"]))   # 채우는 주황은 두 지면에서 같다
-        # 설계 3.2절의 값(결정 258): 먹/밝은 회색 지면 12.7:1, 어두운 지면 13.7:1. 예전(본명조와 미색)은 16.0:1 과 13.2:1 이었다
-        self.assertEqual(round(contrast(light["ink"], light["paper"]), 1), 12.7)
-        self.assertEqual(round(contrast(dark["ink"], dark["paper"]), 1), 13.7)
-        # 결정 269 의 주황: 글의 주황은 밝은 지면 4.76:1, 어두운 지면 5.60:1, 채운 주황 위의 글 5.42:1
-        self.assertEqual(round(contrast(light["spot"], light["paper"]), 2), 4.76)
-        self.assertEqual(round(contrast(dark["spot"], dark["paper"]), 2), 5.6)
-        self.assertEqual(round(contrast(light["onkey"], light["key"]), 2), 5.42)
+                with self.subTest(paper=name, ground=ground, colour="orange"):
+                    self.assertGreaterEqual(max(contrast(pal["orange"], pal[ground]), contrast(pal["edge"], pal[ground])), 3.0)
+            with self.subTest(paper=name, colour="on-orange"):
+                self.assertGreaterEqual(contrast(pal["on-orange"], pal["orange"]), 4.5)
+            with self.subTest(paper=name, colour="lcd"):
+                self.assertGreaterEqual(contrast(pal["lcd-ink"], pal["lcd"]), 7.0)
+                self.assertGreaterEqual(contrast(pal["lcd-dim"], pal["lcd"]), 4.5)
+                self.assertGreaterEqual(max(contrast(pal["lcd"], pal["chassis"]), contrast(pal["edge"], pal["chassis"])), 3.0)
+        for k in ("orange", "on-orange", "lcd-ink", "lcd-dim"):
+            self.assertEqual(dark[k], light[k], k)   # 주황과 표시창의 글은 두 지면에서 같다
+        # 결정 270 의 값: 먹/바탕은 밝은 지면 13.27:1, 어두운 지면 14.01:1. 주황 위의 글 5.52:1. 문제의 글/바탕은 밝은 지면
+        # 4.96:1, 어두운 지면 6.97:1(결정 258, 269 에서는 먹/바탕 12.7:1 과 13.7:1, 채운 주황 위의 글 5.42:1 이었다)
+        self.assertEqual(round(contrast(light["ink"], light["chassis"]), 2), 13.27)
+        self.assertEqual(round(contrast(dark["ink"], dark["chassis"]), 2), 14.01)
+        self.assertEqual(round(contrast(light["on-orange"], light["orange"]), 2), 5.52)
+        self.assertEqual(round(contrast(light["signal"], light["chassis"]), 2), 4.96)
+        self.assertEqual(round(contrast(dark["signal"], dark["chassis"]), 2), 6.97)
+        # 어드민의 토큰 값(결정 270): 밝은 지면은 그 값 그대로다
+        self.assertEqual({k: light[k] for k in ("chassis", "panel", "key", "paper", "lcd", "ink", "ink-soft", "signal", "orange")},
+                         {"chassis": "#e2e2df", "panel": "#ececea", "key": "#f3f3f1", "paper": "#fbfbf8", "lcd": "#141414",
+                          "ink": "#1b1b1b", "ink-soft": "#5a5a57", "signal": "#b5261c", "orange": "#ff5a1f"})
 
     def test_workshop_palette_is_the_book_palette(self):
-        """작업실의 색은 책의 색과 같다(결정 258, 269. 작업실은 기기의 설정만 듣고 인쇄의 양식이 없다)."""
+        """작업실의 색은 책의 색과 같다(결정 258, 270. 작업실은 기기의 설정만 듣고 인쇄의 양식이 없다)."""
         ws = build.read_text(os.path.join(build.STATIC, "workshop.css"))
         light, dark = css_tokens(self.css, ":root {"), css_tokens(self.css, ':root[data-theme="dark"] {')
         wlight = css_tokens(ws, ":root {")
         wdark = css_tokens(ws[ws.index("@media (prefers-color-scheme: dark)"):], ":root {")
-        self.assertEqual({k: v for k, v in wlight.items() if k != "field"}, light)
-        self.assertEqual({k: v for k, v in wdark.items() if k != "field"}, dark)
-        self.assertEqual((wlight["field"], wdark["field"]), (light["card"], dark["card"]))
+        self.assertEqual(wlight, light)
+        self.assertEqual(wdark, dark)
 
     def test_reading_settings_in_script_match_the_style(self):
         """읽기 설정(설계 3.2절): 지면, 맞춤, 문단. book.js 가 html 에 다는 값마다 양식에 규칙이 있고, 기본값(첫 값)은 속성을
@@ -1513,14 +1524,14 @@ class PageStyleTest(unittest.TestCase):
         self.assertIn("@media (min-width: 720px) { .ftype .scroll.lcwrap { margin-left: calc(-1 * var(--hang)); padding-left: calc(var(--hang) - 40px); }", css)
         narrow = self.css[self.css.index("/* 휴대 전화 폭의 lifecycle 표"):]
         narrow = narrow[:narrow.index("/* 원문 보기")]
-        self.assertIn("@media (max-width: 639px)", narrow)
+        self.assertIn("@media (max-width: 719px)", narrow)   # 결정 270: 720px 미만에서 쌓는다
         for word in ('"on"', '"when"', '"next"', '"emits"', '" · 지우기"', '" · 되살리기"'):
             self.assertIn(word, narrow)
         # 쌓은 표에서도 이름 풀이는 과녁일 때만 보인다(table.lc tr 의 display: block 이 .gloss 를 덮지 않게)
         self.assertIn("table.lc tr.gloss:not(:target) { display: none; }", narrow)
         # 캡션은 위 굵은 선 위에, 빈칸의 점선 빈 행은 행 하나에 점선 한 쌍
         self.assertIn("table.lc > tbody:first-of-type { border-top: 2px solid var(--ink); }", narrow)
-        self.assertIn("table.lc tr.empty { padding: 4px 0; border-top: 1px dashed var(--rule); border-bottom: 1px dashed var(--rule); }", narrow)
+        self.assertIn("table.lc tr.empty { padding: 4px 0; border-top: 1px dashed var(--edge); border-bottom: 1px dashed var(--edge); }", narrow)
         # 낱말 단추의 글자는 book.js 의 자리 이름과 같은 낱말이다(글꼴의 글자 범위가 같다)
         self.assertIn('`${m.row}행 ${deleted ? "되살리기" : "지우기"}`', self.js)
 
@@ -1716,7 +1727,7 @@ class SheetTest(unittest.TestCase):
         self.assertIn(' data-label="꼴"', self.html)
         css = build.read_text(os.path.join(build.STATIC, "book.css"))
         narrow = css[css.index("/* 문서 한 벌: 코어 문법 치트북"):]
-        self.assertIn("@media (max-width: 639px)", narrow)
+        self.assertIn("@media (max-width: 719px)", narrow)   # 결정 270: 720px 미만에서 쌓는다
         self.assertIn(".sheet .tb td::before { content: attr(data-label)", narrow)
         self.assertNotIn("data-label", build.read_text(os.path.join(build.SITE, "ch05.html")))   # 장은 그대로다
 
@@ -4327,8 +4338,9 @@ class FontTest(unittest.TestCase):
 
     def test_pixel_rules_match_the_build(self):
         """book.css 의 픽셀 규칙은 둘이다. 찍힌 쪽의 규칙은 빌드가 글자를 나누는 자리(PIXEL_PLACES, PIXEL_KEEP)와 같은
-        선택자이고, 스크립트가 붙이는 주 동작의 단추의 규칙은 PIXEL_KEYS 의 선택자다(그 글은 book.js 의 글로 대조한다).
-        작업실은 픽셀 글꼴을 결과의 영수증(판정 줄, 교정지의 머리)과 포인트(면주의 범위 표시, [찍기])에 쓴다(결정 258, 269)."""
+        선택자이고, 스크립트가 붙이는 픽셀 자리(읽기 설정의 이름표, 독해 기록의 수)의 규칙은 PIXEL_KEYS 의 선택자다(그 글은
+        book.js 의 글로 대조한다). 작업실은 픽셀 글꼴을 결과의 영수증(판정 줄, 교정지의 머리)과 이름표(면주의 범위 LCD, 틀과
+        견본의 이름표, [찍기]의 단축키)에 쓴다(결정 258, 270). 주 동작의 단추는 산세리프다."""
         places, keep = build.pixel_selectors()
         css = build.read_text(os.path.join(build.STATIC, "book.css"))
         self.assertIn(places + " { font-family: var(--pixel); }", css)
@@ -4336,18 +4348,18 @@ class FontTest(unittest.TestCase):
         self.assertIn(", ".join(build.PIXEL_KEYS) + " { font-family: var(--pixel); }", css)
         self.assertEqual(css.count("var(--pixel)"), 2)
         js = build.read_text(os.path.join(build.STATIC, "book.js"))
-        self.assertIn('"찍기"', js)   # 단추의 글이 book.js 에 있다(그래서 빌드가 픽셀 갈래로 대조한다)
-        self.assertIn('"답 내기"', js)
+        self.assertIn('legend: "지면"', js)   # 이름표와 수의 글이 book.js 에 있다(그래서 빌드가 픽셀 갈래로 대조한다)
+        self.assertIn("`적어 둔 기록 ${n}개`", js)
         ws = build.read_text(os.path.join(build.STATIC, "workshop.css"))
         # 작업실에서 픽셀 글꼴을 쓰는 규칙의 선택자(주석을 빼고 읽음)
         rules = re.sub(r"/\*.*?\*/", "", ws, flags=re.S)
         uses = [re.sub(r"\s+", " ", m.group(1)).strip() for m in re.finditer(r"([^{};]+)\{[^}]*var\(--pixel\)", rules)]
-        self.assertEqual(uses, [".runhead .scope", "button.primary", ".verdict", ".proof-head"])
-        self.assertEqual(rules.count("var(--pixel)"), 4)
+        self.assertEqual(uses, [".runhead .scope", "legend", "button.primary kbd", ".verdict", ".proof-head"])
+        self.assertEqual(rules.count("var(--pixel)"), 5)
         for name in ("book.css", "workshop.css"):
             text = build.read_text(os.path.join(build.STATIC, name))
             self.assertIn('--pixel: "Galmuri11", "Goethe Mono", monospace;', text)
-            self.assertIn('--sans: "Pretendard Variable",', text)
+            self.assertIn('--sans: "IBM Plex Sans KR",', text)
             self.assertNotIn("Noto Serif", text)
             self.assertNotIn("fonts.googleapis", text)
 
