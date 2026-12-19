@@ -916,11 +916,13 @@ p.verdict::after, p.away::after, div.perror::after, .proof::after {
   background: conic-gradient(from -45deg at 50% 100%, var(--paper) 90deg, transparent 0) 0 0 / calc(2 * var(--zig)) 100% repeat-x;
 }
 :is(p.verdict, p.away, div.perror, .proof) + :is(p.away, div.perror, .proof)::before { content: none; }
+/* 해석 오류의 원문 목록은 종이 안에서 가로로 민다(도판의 원문처럼 판면 밖의 여백에 내어 걸면 종이 밖으로 나간다. 결정 271) */
+figure.plate div.perror .scroll { margin-left: 0; margin-right: 0; padding-left: 0; }
 /* 영수증이 나오는 것 (결정 271): 독자의 조작으로 새 결과가 오면 static/book.js 가 그 영수증의 조각을 출력구 아래부터 차례로
    드러낸다(clip-path 의 inset 을 8단으로 연다. 첫 조각 180ms, 뒤 조각들은 120ms 뒤에 320ms 에 함께. 끝나면 clip-path 가
-   남지 않는다). 자리와 크기, DOM, 글, 역할은 그대로이고 판정 줄은 180ms 안에 다 보인다. 쪽을 열 때, 인쇄 상태로 되돌릴 때,
-   검사기가 결과를 내지 못했을 때는 돌지 않는다. 동작 줄이기와 인쇄에서는 돌지 않고, 돌더라도 맨 아래 두 덩이의
-   clip-path: none 이 덮는다 */
+   남지 않는다). 자리와 크기, DOM, 글, 역할은 그대로이고 판정 줄은 180ms 안에 다 보인다. 자리를 다시 눌러 인쇄된 결과로
+   되돌릴 때도 나온다. 쪽을 열 때, 검사기가 결과를 내지 못해 인쇄된 결과로 돌아갈 때, 같은 결과를 다시 고를 때는 돌지 않는다.
+   동작 줄이기와 인쇄에서는 돌지 않고, 돌더라도 맨 아래 두 덩이의 clip-path: none 이 덮는다 */
 /* 7장 답의 상자(.ans) 안에서는 상자의 왼쪽 괘선 안쪽에서 종이를 시작한다 */
 figure.plate.qa .qa-ans .ans :is(p.verdict, p.away, .proof) { margin-left: -10px; padding-left: 10px; }
 

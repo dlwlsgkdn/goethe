@@ -99,20 +99,24 @@ function fragment(html) {
 // 영수증이 나오는 것(결정 271): 독자의 조작으로 새 결과가 오면 그 영수증의 조각을 출력구 아래부터 차례로 드러낸다. clip-path 만
 // 움직이고(자리, 크기, DOM, 글, 속성은 그대로다) 끝나면 아무것도 남기지 않는다(fill: backwards). 첫 조각은 180ms, 뒤 조각들은
 // 120ms 뒤에 320ms 에 함께 연다(8단). 판정과 결과는 이미 DOM 에 있으므로 기다리지 않는다. 동작 줄이기에서는 돌리지 않는다
-// (양식의 clip-path: none 이 한 번 더 덮는다). 쪽을 열 때, 인쇄 상태로 되돌릴 때, 결과를 내지 못했을 때는 부르지 않는다.
+// (양식의 clip-path: none 이 한 번 더 덮는다). 쪽을 열 때와 결과를 내지 못해 인쇄 상태로 되돌릴 때는 부르지 않고, 돌던 것도
+// 거둔다(unfeed). 같은 결과를 다시 고른 때(같은 단계, 같은 답)도 부르지 않는다.
 const STILL = matchMedia("(prefers-reduced-motion: reduce)");
 const FEED = [{ clipPath: "inset(-4px -12px calc(100% - 3px) -12px)" }, { clipPath: "inset(-4px -12px -12px -12px)" }];
+function unfeed(pieces) {
+  for (const e of pieces) if (typeof e.getAnimations === "function") for (const a of e.getAnimations()) if (a.id === "feed") a.cancel();
+}
 function feed(pieces) {
   const list = [...pieces].filter((e) => e.getClientRects().length);
+  unfeed(list);
   if (STILL.matches || !list.length || typeof list[0].animate !== "function") return;
   list.forEach((e, i) => {
-    for (const a of e.getAnimations()) if (a.id === "feed") a.cancel();
     const a = e.animate(FEED, { duration: i ? 320 : 180, delay: i ? 120 : 0, easing: "steps(8, end)", fill: "backwards" });
     a.id = "feed";
   });
 }
-// 도판의 영수증 조각: 판정 줄, 이 도판 밖, 해석 오류, 교정지(DOM 의 차례)
-const RECEIPT = ":scope > :is(p.verdict, p.away, div.perror, .proof)";
+// 도판의 영수증 조각: 판정 줄, 연습의 힌트(판정 바로 뒤에 있을 때 같은 종이다), 이 도판 밖, 해석 오류, 교정지(DOM 의 차례)
+const RECEIPT = ":scope > :is(p.verdict, p.away, div.perror, .proof), :scope > p.verdict + div.hints";
 
 // ───────────────────────── 읽기 설정 ─────────────────────────
 
@@ -761,11 +765,13 @@ class Plate {
     this.clickedAt = performance.now();
     const mine = ++this.seq;
     if (!this.anyChosen()) {
-      // 모든 자리를 되살렸다: 그 판이 곧 인쇄 상태다. 워커에 묻지 않는다
+      // 모든 자리를 되살렸다: 그 판이 곧 인쇄 상태다. 워커에 묻지 않는다. 독자의 조작이 낸 결과이므로 영수증으로 나온다(결정 271)
       this.engine.drop(this.id);
+      const was = this.state;
       this.restore();
       this.state = "print";
       this.paint();
+      if (was !== "print") feed(this.el.querySelectorAll(RECEIPT));
       this.op = Promise.resolve({ printed: true });
       return this.op;
     }
@@ -845,8 +851,9 @@ class Plate {
     return kept;
   }
 
-  // 인쇄 상태로 되돌린다.
+  // 인쇄 상태로 되돌린다. 돌던 영수증의 움직임은 거둔다(결정 271)
   restore() {
+    unfeed(this.el.querySelectorAll(RECEIPT));
     this.swapTable(this.printed.table.cloneNode(true));
     this.el.querySelector("p.verdict").innerHTML = this.printed.verdict;
     this.setOutside(this.printed.outside);
@@ -1124,7 +1131,10 @@ class Quiz {
       got = p && key in p.table ? p.table[key] : undefined;
     } catch (e) { got = undefined; }
     this.explains.forEach((d) => { d.hidden = false; });
+    // 답을 낸 뒤의 결과(판정 줄과 교정지)는 처음 펼 때 영수증으로 나온다(결정 271)
+    const reveal = Boolean(this.after && this.after.hidden);
     if (this.after) this.after.hidden = false;
+    if (reveal) feed(this.after.querySelectorAll("p.verdict, p.away, .proof"));
     const leaf = this.el.querySelector(".leaf");
     if (leaf && leaf.versions) leaf.versions.reveal();
     if (got === undefined) { this.show(null); return { error: true }; }
@@ -1341,6 +1351,7 @@ class Column {
     if (k < 0 || k > this.last || k > this.stage + 1) return { refused: true };
     const mine = ++this.seq;
     const was = this.stage;
+    const same = k === was && this.state === "proofed";   // 보이는 단계를 다시 골랐다: 영수증을 다시 내지 않는다
     this.stage = k;
     this.note = "";
     this.paint();
@@ -1354,6 +1365,7 @@ class Column {
       // 빌드가 실은 결과를 받지 못했다: 인쇄 상태로 되돌린 뒤에 알린다(설계 3.6절)
       this.stage = this.last;
       this.state = "print";
+      unfeed(this.el.querySelectorAll(RECEIPT));
       this.swap(this.printed);
       this.note = FAILED_NOTE;
       this.paint();
@@ -1362,7 +1374,7 @@ class Column {
     this.swap(st.html);
     this.state = "proofed";
     this.paint();
-    feed(this.el.querySelectorAll(RECEIPT));
+    if (!same) feed(this.el.querySelectorAll(RECEIPT));
     return { stage: k, unmet: st.unmet };
   }
 }

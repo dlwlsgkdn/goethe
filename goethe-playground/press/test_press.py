@@ -1479,7 +1479,9 @@ class PageStyleTest(unittest.TestCase):
         입력 칸, 읽기 설정의 표지와 보기)에는 테의 선이 없다. 테의 자리 1px 은 투명하게 남아 크기가 그대로이고 강제 색 모드에서
         기기가 칠한다. 화면의 규칙에서 --edge 나 먹의 테와 점선 테는 입력 부품이 아닌 것(본문 위에 뜨는 읽기 설정의 판, 표시창,
         출력구, 원문 상자, 저장 알림)에만 남는다. 종이(@media print)에는 면과 그림자가 없으므로 찍히는 고르는 칸과 답 단추에 테를 찍는다.
-        영수증이 나오는 움직임(clip-path)은 동작 줄이기와 인쇄에서 clip-path: none 이 덮는다."""
+        영수증이 나오는 움직임(clip-path)은 동작 줄이기와 인쇄에서 clip-path: none 이 덮는다. 영수증이 된 해석 오류의 원문 목록은
+        종이 안에서 민다. 작업실의 짧은 알림은 글이 있을 때 창이므로 인쇄의 먹 규칙도 같은 선택자로 이긴다. 창 안의 꺼진 등은
+        검은 창에서 꺼져 보이는 어두운 점이고, 아직 받지 않은 검사기의 안내에는 등을 켜지 않는다."""
         ws = build.read_text(os.path.join(build.STATIC, "workshop.css"))
         control = re.compile(r"\b(?:button|select|textarea|input|label|summary)\b|\.step\b")
         line = re.compile(r"\bborder(?:-color)?:[^;}]*var\(--(?:edge|ink)\)|\bborder-style:\s*dashed")
@@ -1500,6 +1502,11 @@ class PageStyleTest(unittest.TestCase):
         self.assertNotIn("box-shadow", re.search(r"\n\.card, \.panel \{([^}]*)\}", wsb).group(1))
         self.assertIn("\n.panel { box-shadow: var(--raise); }", wsb)
         self.assertIn(".quiz label.opt input, figure.plate.qa button.answer { border-color: var(--edge); }", book)
+        self.assertIn("\nfigure.plate div.perror .scroll { margin-left: 0; margin-right: 0; padding-left: 0; }", book)
+        self.assertIn("\n.busy > span, .stale, .toast:not(:empty), .trial-bar {", wsb)
+        self.assertIn(".busy > span, .stale, .toast:not(:empty), .trial-bar { color: #1b1b1b; background: none;", wsb[wsb.index("@media print"):])
+        self.assertIn("\n.stale::before, .busy.idle > span::before { background: #3a3a37; box-shadow: 0 0 0 1px var(--edge); }", wsb)
+        self.assertIn('b.classList.toggle("idle", idle);', build.read_text(os.path.join(build.STATIC, "workshop.js")))
         for js in (self.js, build.read_text(os.path.join(build.STATIC, "workshop.js"))):
             self.assertIn('const STILL = matchMedia("(prefers-reduced-motion: reduce)");', js)
             self.assertIn('if (STILL.matches', js)

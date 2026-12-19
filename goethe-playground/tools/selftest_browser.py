@@ -217,21 +217,32 @@ def run_book_layout(browser, base):
 
 # 영수증이 나오는 움직임(결정 271): 쪽의 스크립트가 부르는 Element.animate 가운데 clip-path 의 것(영수증이 나오는 것)을 적는다.
 # 쪽이 뜨기 전에 심는다. 끝난 뒤 남은 것(clip-path, 도는 움직임)도 잰다
+# 움직임을 부를 때마다 조각의 이름과, 부른 바로 뒤의 계산된 clip-path(움직임이 실제로 먹는지)를 적는다
 FEED_INIT_JS = """(() => {
-  const seen = window.__feeds = [];
+  const seen = window.__feeds = [], clips = window.__feedClips = [];
   const animate = Element.prototype.animate;
   Element.prototype.animate = function (frames, opts) {
-    if (Array.isArray(frames) && frames[0] && 'clipPath' in frames[0]) seen.push(this.id || this.className.split(' ')[0]);
-    return animate.call(this, frames, opts);
+    const a = animate.call(this, frames, opts);
+    if (Array.isArray(frames) && frames[0] && 'clipPath' in frames[0]) {
+      seen.push(this.id || this.className.split(' ')[0]);
+      clips.push(getComputedStyle(this).clipPath);
+    }
+    return a;
   };
 })();"""
-FEED_SEEN_JS = """(sel) => ({seen: window.__feeds.slice(), clip: getComputedStyle(document.querySelector(sel)).clipPath,
+FEED_SEEN_JS = """(sel) => ({seen: window.__feeds.slice(), clips: window.__feedClips.slice(),
+  clip: getComputedStyle(document.querySelector(sel)).clipPath,
   running: document.getAnimations().filter((a) => a.id === 'feed').length})"""
+# 양식의 덮개: 판정 줄에 clip-path 의 움직임을 손으로 걸고 바로 계산된 값을 읽는다(동작 줄이기에서는 none 이어야 한다)
+FEED_FORCE_JS = """(sel) => { const e = document.querySelector(sel);
+  const a = e.animate([{clipPath: 'inset(0px 0px 50% 0px)'}, {clipPath: 'inset(0px 0px 0px 0px)'}], {duration: 1000});
+  const cp = getComputedStyle(e).clipPath; a.cancel(); return cp; }"""
 
 
 def run_receipt_feed(browser, base):
     """영수증이 나오는 움직임(결정 271): 쪽을 열 때는 돌지 않고, 새 결과(책은 도판 5-1 의 11행 지우기, 작업실은 [찍기])가 오면
-    판정 줄과 교정지가 나오고 끝나면 아무것도 남지 않는다. 동작 줄이기에서는 돌지 않는다."""
+    판정 줄과 교정지가 한 번씩 나오고(판정 줄은 부른 바로 뒤에 출력구 아래로 잘려 있다) 끝나면 아무것도 남지 않는다. 동작
+    줄이기에서는 스크립트가 부르지 않고, 손으로 건 움직임도 양식이 덮는다."""
     out = []
     for motion in ("no-preference", "reduce"):
         for where in ("책", "작업실"):
@@ -258,13 +269,18 @@ def run_receipt_feed(browser, base):
                     sel = "#verdict"
                 page.wait_for_timeout(800)   # 가장 긴 조각이 120ms 뒤에 320ms
                 m = page.evaluate(FEED_SEEN_JS, sel)
+                forced = page.evaluate(FEED_FORCE_JS, sel)
                 got = set(m["seen"])
+                first = m["clips"][m["seen"].index("verdict")] if "verdict" in m["seen"] else None
                 if motion == "no-preference":
-                    ok = not loaded and {"verdict", "proof"} <= got and m["clip"] == "none" and m["running"] == 0
+                    ok = (not loaded and {"verdict", "proof"} <= got and m["seen"].count("verdict") == 1
+                          and str(first).startswith("inset(") and m["clip"] == "none" and m["running"] == 0
+                          and forced.startswith("inset("))
                 else:
-                    ok = not loaded and not m["seen"]
+                    ok = not loaded and not m["seen"] and forced == "none"
                 out.append({"name": name, "ok": ok,
-                            "detail": f"쪽을 열 때 {loaded} · 결과 뒤 {m['seen']} · 판정 줄의 clip-path {m['clip']} · 도는 것 {m['running']}"})
+                            "detail": f"쪽을 열 때 {loaded} · 결과 뒤 {m['seen']} · 판정 줄의 처음 clip-path {first} · 끝난 뒤 {m['clip']}"
+                                      f" · 도는 것 {m['running']} · 손으로 건 움직임 {forced}"})
             except Exception as e:  # noqa: BLE001  한 경우의 실패가 나머지와 결과 파일을 막지 않게 한다
                 out.append({"name": name, "ok": False, "detail": f"{type(e).__name__}: {e}"[:500]})
             finally:

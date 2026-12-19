@@ -767,7 +767,9 @@ button.primary:disabled kbd { border-left-color: var(--edge); }
 /* 상태 표시창 (결정 271): 단추나 입력 때문에 바뀌는 지금의 상태는 LCD 에 보인다. 면주의 범위 LCD 와 같은 창이다: 검은
    창(--lcd)에 밝은 픽셀 글꼴 12px(--lcd-ink), --edge 의 테, 모서리 9px. 진행(.busy 의 글), 원고가 찍은 판과 다르다는 알림(.stale),
    짧은 알림(.toast. 글이 있을 때만 창이다: 비어 있어도 알리는 자리는 그대로 둔다), 넣어 보는 중이라는 띠(.trial-bar)다.
-   검사 중은 창 안에 켠 표시등(주황 점에 --edge 의 테와 빛), 낡은 판의 알림은 꺼진 표시등(--key-low 에 같은 테)이다(결정 270).
+   검사 중은 창 안에 켠 표시등(주황 점에 --edge 의 테와 빛)이고, 낡은 판의 알림과 아직 받지 않은 검사기의 안내(.busy.idle)는 꺼진
+   표시등이다. 창 안의 꺼진 표시등은 검은 창에서 꺼져 보이는 어두운 점(두 지면에서 같다)에 같은 테다(결정 270, 271). 종이 위의
+   꺼진 표시등(.stale-band)은 --key-low 다.
    창의 글은 창마다 색을 적는다(보조색은 창에서 3:1 에 못 미친다). 창 안의 단추의 초점 윤곽은 창의 밝은 글색이다(먹의 윤곽은
    창에서 1.07:1). [그만두기]는 창 밖, 그 옆이다 */
 .busy > span, .stale, .toast:not(:empty), .trial-bar {
@@ -778,9 +780,10 @@ button.primary:disabled kbd { border-left-color: var(--edge); }
 .busy > span::before, .stale::before, .stale-band::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px;
   border-radius: 50%; vertical-align: 0; background: var(--key-low); box-shadow: 0 0 0 1px var(--edge); }
 .busy > span::before { background: var(--orange); box-shadow: 0 0 0 1px var(--edge), 0 0 6px var(--orange-glow); }
+.stale::before, .busy.idle > span::before { background: #3a3a37; box-shadow: 0 0 0 1px var(--edge); }
 .busy { margin: 0 0 6px; }
 .stale { margin: 0 0 6px; }
-.toast { margin: 0 0 6px; min-height: 24px; }
+.toast { margin: 0 0 6px; min-height: 27px; }   /* 한 줄의 창(21px 줄, 위아래 여백 4px, 테 2px)과 같은 높이를 비어 있을 때도 둔다 */
 .trial-bar { margin: 12px 0 0; padding: 5px 12px 4px; }
 .trial-bar button { margin-left: 4px; }
 .trial-bar button:focus-visible { outline-color: var(--lcd-ink); }
@@ -832,6 +835,6 @@ button.primary:disabled kbd { border-left-color: var(--edge); }
    면주의 LCD 와 상태 표시창만 흰 종이 위의 먹으로 찍는다(어두운 지면에서 찍어도 먹이도록 값을 적는다). 영수증이 나오는 움직임은
    종이에 남지 않는다 */
 @media print {
-  .runhead .scope, .runhead .scope b, .busy > span, .stale, .toast, .trial-bar { color: #1b1b1b; background: none; border-color: currentColor; box-shadow: none; }
+  .runhead .scope, .runhead .scope b, .busy > span, .stale, .toast:not(:empty), .trial-bar { color: #1b1b1b; background: none; border-color: currentColor; box-shadow: none; }
   .verdict, .spot-line, .proof { clip-path: none !important; }
 }
