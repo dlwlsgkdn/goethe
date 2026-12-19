@@ -1,0 +1,10 @@
+function HalveEven(n: Small) : Small             uses Shapes  grammar: 2
+unapproved
+
+requires
+  (remainder of n by 2) equals 0
+gives
+  n divided by 2 rounded down to 1
+always
+  I1  (result times 2) equals n
+      requires checked

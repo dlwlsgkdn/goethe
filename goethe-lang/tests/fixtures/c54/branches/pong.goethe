@@ -1,0 +1,9 @@
+function Pong(n: Small) : Small             uses Shapes  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  Ping(n: n)
+always
+  none

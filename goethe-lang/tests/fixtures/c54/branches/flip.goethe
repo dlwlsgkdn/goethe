@@ -1,0 +1,11 @@
+function Flip(l: Level) : Level             uses Shapes  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  when l equals Low: High
+  when l equals High: Low
+always
+  I1  result is not l
+      requires checked

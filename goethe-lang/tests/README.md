@@ -754,6 +754,40 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 기존 시험에서 바꾼 것은 두 파일의 셋입니다. `test_c52_review_fixes.py`의 `test_the_delivery_fixture`는 결정 267로 5행이 더해진 주의를, `test_c51_review_answers.py`의 `test_the_examples_name_known_fields`와 `test_the_readme_counts`는 예시가 서른넷인 것을 봅니다.
 
+### 2단계의 가. 함수 (C-54 가)
+
+`c54-`로 시작하는 사례입니다. goethe 2의 2단계 단위 가(제안 문서 17.3)의 함수 파일(`function`, 6절)과, 기능이 같은 폴더의 함수를 부르는 것을 고정합니다. 고정 자료는 `fixtures/c54/`에 있습니다. `branches/`는 어휘 `Shapes`(수 타입 `Small` 0~9와 `Tiny` 0~3, 열거 타입 `Level`, 예·아니오 타입 `Flag`)와 범위(`Small` 값 다섯, `Level` 값 둘)를 쓰는 함수들, `calls/`는 어휘 `Meter`(`Gauge.level`, 사건 `Set`과 `Shown`)를 쓰는 함수 다섯과 그것을 부르는 `reactions` 표의 기능 넷, `form/`은 예시 폴더의 어휘 `Basics`를 쓰는 읽기의 오류와 `requires`의 `between`(열하나), `review/`는 독립 검토를 반영한 어휘 `Review`(눈금 타입 `Even`, `one of` 타입 `Coin`, 넓은 타입 `Huge`)와 그것을 쓰는 함수와 기능, 다른 어휘 `Other`, 정의가 함수를 부르는 어휘의 사본(`review_define.goethe`), `diff/`는 `diff` 사례의 이전 쪽(식을 그대로 적은 기능)과 바꾼 함수입니다. 예시(덧셈, 나눗셈, 온도 변환)는 `docs/proposals/goethe-2-examples/`의 `basics/`와 `weather/`에 있습니다. 아래 표의 "고치기 전"은 `bde8543`(C-55의 병합)의 검사기가 낸 것이고, 함수 파일은 모두 기능으로 읽혀 첫 줄이 "알 수 없는 절"(종료 코드 2)이었습니다.
+
+| 사례 | 무엇을 보는가 | 고치기 전 |
+| --- | --- | --- |
+| `c54-example-add`, `c54-example-divide`, `c54-json-example-divide`, `c54-example-fahrenheit` | 덧셈, 나눗셈(거절 갈래와 `since guard`), 온도 변환이 `check`를 통과. 종료 코드 0 | "알 수 없는 절" |
+| `c54-overlap`, `c54-gap`, `c54-vacuous` | 열거한 입력에서 갈래가 겹침, 맞는 갈래가 없음, 맞는 입력이 없는 갈래(발견 19). 종료 코드 1 | "알 수 없는 절" |
+| `c54-refused-undeclared`, `c54-refuses-unused`, `c54-json-branches` | 머리줄의 `refuses`와 갈래의 `refused`가 어긋남(`function-refuses`). `--json`은 겹침, 빈틈, 공허함, 쓰지 않은 `refuses`를 한 함수에서 함께. 종료 코드 1 | "알 수 없는 절" |
+| `c54-cycle-self`, `c54-cycle-mutual` | 자기 자신이나 서로 부르는 고리(재귀). 종료 코드 2 | "알 수 없는 절" |
+| `c54-yesno-result`, `c54-enum-input`, `c54-requires-function` | 결과가 `yes or no`인 함수의 `gives`에 조건(2-2의 (가)), 열거 타입의 입력과 결과, `requires`가 성립하는 입력만 보는 갈래. 종료 코드 0 | "알 수 없는 절" |
+| `c54-always-value-inputs`, `c54-always-broken`, `c54-json-always` | 거절하는 함수의 `always`는 값을 내는 입력에서만 봄. 거짓이면 `function-always`. `--json`은 `since guard`의 값이 선언된 전체의 입력 하나에서 결과 타입 밖(`function-negative`)인 것과 함께. 0, 1, 1 | "알 수 없는 절" |
+| `c54-no-basis`, `c54-since-guard-zero`, `c54-since-guard-bare` | `since`가 없는 값이 선언된 전체에서 결과 타입을 넘음(`no-basis`), `since guard`의 값이 0으로 나눔(`function-negative`), 갈래 없는 `gives`의 `since guard`(`function-form`). 1, 1, 2 | "알 수 없는 절" |
+| `c54-values-missing`, `c54-json-values`, `c54-values-yesno` | 범위에 입력 타입의 `values` 줄이 없음, 예·아니오 타입의 입력(발견 22의 가장 좁은 꼴). 종료 코드 2 | "알 수 없는 절" |
+| `c54-form-header`, `c54-json-form`, `c54-form-untyped`, `c54-form-no-mark`, `c54-form-ensures`, `c54-form-gives-mixed`, `c54-form-missing-section`, `c54-form-between` | 함수 파일의 읽기 오류(머리줄, 타입 없는 입력, 표지 없음, `ensures`, `when` 갈래와 갈래 없는 식을 섞음, 빠진 절, `when` 갈래의 `between`). 종료 코드 2 | "알 수 없는 절"(표지 없는 것은 "기능 Same(a: 의 머리줄에 …") |
+| `c54-other-command` | 함수 파일에 `check` 말고 다른 명령(`questions`). `function-form`의 꼴 `command`. 종료 코드 2 | "알 수 없는 절" |
+| `c54-function-reads-state`, `c54-json-reads`, `c54-function-calls-feature` | 함수가 상태를 읽거나 기능을 부름(`function-reads`). 종료 코드 2 | "알 수 없는 절" |
+| `c54-feature-calls-function` | 기능이 거절하지 않는 함수 `Scale`을 내보내는 사건의 값에서 부름. 종료 코드 0 | "어휘에 없는 정의: Scale", 종료 코드 2 |
+| `c54-feature-requires-no-since`, `c54-json-requires-since`, `c54-feature-requires-since` | `requires`가 있는 함수를 `since` 없이 부르면 닫힘 검사의 `requires-since`와 탐색의 "값이 정해지지 않음"(종료 코드 1), `since guard`로 부르면 통과(0) | "어휘에 없는 정의: Halve", 종료 코드 2 |
+| `c54-feature-calls-refusing`, `c54-json-call-refusing` | 거절할 수 있는 함수를 기능에서 부름(`function-call`, 발견 20의 가장 좁은 꼴). 종료 코드 2 | "어휘에 없는 정의: Spread", 종료 코드 2 |
+| `c54-requires-between` | 함수의 `requires`는 명제의 자리라 `between … inclusive`를 받음(결정 120). 종료 코드 0 | "알 수 없는 절" |
+| `c54-refuses-twice`, `c54-duplicate-statement-id`, `c54-name-ascii`, `c54-since-inner`, `c54-name-clash-feature` | `refuses` 둘, 같은 문장 번호 둘, 영문자가 아닌 이름, 식 안쪽의 `since`, 같은 폴더의 기능과 같은 이름. 종료 코드 2 | "알 수 없는 절" |
+| `c54-function-member-step`, `c54-function-member-oneof` | `since` 없는 결과가 눈금 타입과 `one of` 타입의 값이라고 확인되지 않음(`no-basis`의 `function-member`, 글의 눈금). 종료 코드 1 | "알 수 없는 절" |
+| `c54-argument-no-basis`, `c54-json-argument-no-basis` | 함수에 준 인자가 입력의 선언된 전체에서 입력 타입을 넘음(`no-basis`의 `function-argument`). 그 갈래의 값은 통과로 적지 않음. 종료 코드 1 | "알 수 없는 절" |
+| `c54-feature-argument-no-basis` | 기능이 함수에 준 인자도 같음. 닫힘 검사의 `no-basis`와 탐색의 "값이 정해지지 않음". 종료 코드 1 | 닫힘 검사의 `no-basis`와 "어휘에 없는 정의: Id", 종료 코드 2 |
+| `c54-wide-since` | 넓은 타입(100억 가지)의 `since guard`는 펼치기 전에 세어 상한을 넘었다고 알림. 종료 코드 1 | "알 수 없는 절" |
+| `c54-requires-since-bare`, `c54-requires-since-requires`, `c54-requires-since-guard` | `requires`가 있는 함수를 부른 자리(갈래 없는 `gives`, `requires`, `when` 갈래의 값)마다 `since`를 적을 곳을 알림(`requires-since`의 꼴 `bare`, `nowhere`, `guard`). 종료 코드 1 | "알 수 없는 절" |
+| `c54-define-calls-function`, `c54-define-calls-function-alone` | 어휘의 정의가 함수를 부르면 기능이 그 함수를 따로 부르든 아니든 `unknown-define`. 종료 코드 2 | 닫힘 검사의 `no-basis`와 "어휘에 없는 정의: Id", 종료 코드 2 |
+| `c54-feature-other-vocabulary` | 기능이 부른 이름의 함수가 다른 어휘를 씀(`function-reads`의 꼴 `feature`). 종료 코드 2 | 닫힘 검사의 `no-basis`와 "어휘에 없는 정의: OtherId", 종료 코드 2 |
+| `c54-enum-no-values` | 범위에 열거 타입의 입력의 `values` 줄이 없음(발견 22의 가장 좁은 꼴). 종료 코드 2 | "알 수 없는 절" |
+| `c54-diff-inline-to-function`, `c54-diff-function-changed` | 같은 폴더에서 식을 함수로 옮긴 기능의 `diff`는 동치(0), 다른 폴더의 함수가 바뀐 기능의 `diff`는 동작의 차이(0. 판정의 글이 재승인을 요구) | "어휘에 없는 정의: Scale", 종료 코드 2 |
+
+위 표의 `c54-requires-between` 행부터 끝까지의 사례 스물하나는 독립 검토(PR 본문)를 반영하며 더한 것입니다. 기대 출력이 바뀐 기존 사례는 없습니다. `test_c54_function.py`가 단위 시험입니다(37개). 예시의 통과와 나눗셈의 갈래·근거의 수(`ExamplesTest`), 기능이 부르는 값(`Function.call`의 반올림, 거절, 입력 밖의 인자, 거짓인 `requires`. `CallTest`), 갈래의 진단과 열거한 입력의 상한(`BranchesTest`), 담는 자리와 근거(함수에 준 인자를 입력의 선언된 전체에서 입력 타입으로 확인. `PlacesTest`), 값을 내는 입력에서만 보는 `always`(`AlwaysTest`), 읽기의 오류와 이름, 고리, 다른 명령(`FormTest`), 기능의 부름과 같은 폴더에 함수 파일이 없을 때 예전 그대로인 것, 같은 함수가 두 파일에 있는 것(`FeatureCallsTest`), 독립 검토가 찾은 것(파이프를 열지 않는 `check`, 넓은 타입을 펼치기 전에 셈, 열거한 입력에서 찾은 실패를 통과로 적지 않음, `requires`의 실패를 갈래의 값의 탓으로 적지 않음, 머리줄에 `uses`가 없는 함수를 부르면 그 파일의 머리줄 오류, 기능이 부르는 함수 파일이 승인의 해시에 듦과 함수를 부르지 않는 기능의 해시가 그대로인 것. `ReviewFixesTest`)을 봅니다. 기존 시험에서 바꾼 것은 두 파일의 둘입니다. `test_c51_review_answers.py`의 `test_the_examples_name_known_fields`는 예시 폴더를 훑을 때 함수 파일을 건너뛰고(기능의 수 서른넷은 그대로), `test_c50_review_fixes.py`의 `test_saturation_rows_in_the_ai_guide`는 `guide-ai.md` §8의 공허함 행의 코드 칸에 더한 `function-vacuous`를 행의 열쇠에 넣습니다.
+
 ## 문서 출력 검사
 
 `README.md`와 `docs/guide-*.md`에서 도구 출력을 옮긴 코드 블록은 바로 앞 줄에 표지를 답니다.

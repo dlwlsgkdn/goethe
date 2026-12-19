@@ -1,0 +1,8 @@
+tests/fixtures/c54/calls/meter.goethe old/meter.goethe
+tests/fixtures/c54/calls/meter.world old/meter.world
+tests/fixtures/c54/calls/show_scaled.goethe old/show_scaled.goethe
+tests/fixtures/c54/calls/meter.goethe new/meter.goethe
+tests/fixtures/c54/calls/meter.world new/meter.world
+tests/fixtures/c54/calls/show_scaled.goethe new/show_scaled.goethe
+tests/fixtures/c54/calls/scale.goethe old/scale.goethe
+tests/fixtures/c54/diff/scale9.goethe new/scale.goethe

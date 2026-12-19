@@ -1,0 +1,2 @@
+# C-54 가: 함수에 준 인자의 근거(--json). 그 갈래의 값은 통과(places.checked)로 적지 않는다
+check w/call_over.goethe --world w/review.world --json

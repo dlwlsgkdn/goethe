@@ -1,0 +1,2 @@
+# C-54 가: 함수의 이름은 식의 이름처럼 영문자, 숫자, _ 만 쓴다(독립 검토)
+check w/name_ascii.goethe --world w/basics.world

@@ -1,0 +1,2 @@
+# C-54 가: 기능이 requires 가 있는 함수를 부르고 그 근거를 since guard 로 보이면 통과한다
+check w/halve_since.goethe --world w/meter.world

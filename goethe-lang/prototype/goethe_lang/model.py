@@ -107,6 +107,11 @@ def ev(e, env, v):
     if k == "call":
         d = v.m.vocab.defines.get(e[1])
         if d is None:
+            # 같은 폴더의 함수(C-54 가). 상태를 읽지 않으므로 입력만 넘긴다. 어휘의 정의 안(calling 이 빈 것이 아님)에서는
+            # 찾지 않는다. 정의는 함수를 부르지 못한다(function.define_calls)
+            fn = None if v.m.calling else (getattr(v.m.vocab, "functions", None) or {}).get(e[1])
+            if fn is not None:
+                return fn["function"].call([ev(a, env, v) for a in e[2]])
             raise GoetheError("unknown-define", name=e[1])
         args = [ev(a, env, v) for a in e[2]]
         # 같은 인자로 부르는 중인 정의를 다시 부르면 값이 정해지지 않는다(C-42, 평가 반복 2바퀴의 오류 5). 새 꼴은 읽을 때

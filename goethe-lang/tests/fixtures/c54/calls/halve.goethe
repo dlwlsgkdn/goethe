@@ -1,0 +1,9 @@
+function Halve(n: Small) : Small             uses Meter  grammar: 2
+unapproved
+
+requires
+  (remainder of n by 2) equals 0
+gives
+  n divided by 2 rounded down to 1
+always
+  none

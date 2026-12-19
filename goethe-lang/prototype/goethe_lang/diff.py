@@ -328,6 +328,11 @@ def run_diff(args):
                 if sorted(world_cmp.orders) != sorted(world.orders):
                     uncompared = part("behaviour-uncompared", "instances", before=", ".join(sorted(world.orders)),
                                       after=", ".join(sorted(world_cmp.orders)) or "없음")
+        elif getattr(vocab, "functions", None) or getattr(vocab_new, "functions", None):
+            # 기능이 부르는 함수(C-54 가)는 그 기능의 폴더에서 읽어 어휘(vocab.functions)에 둔다. 어휘의 글이 같아도 새
+            # 진술은 제 폴더의 함수로 돌리고, 이전 범위는 새 쪽의 어휘로 읽는다(어휘가 바뀐 경우와 같다)
+            world_cmp = in_file("world", world.path, parse_world, world.path, vocab_new)
+            world_cmp.path = world.path
         else:
             vocab_new = vocab
     except GoetheError as e:

@@ -1,0 +1,1 @@
+오류: w/bare_since.goethe:7: 함수 파일을 해석하지 못했습니다: since guard 는 when 갈래의 값에만 적습니다. 갈래 없는 gives 에는 근거가 될 조건이 없습니다(결정 168, 169)

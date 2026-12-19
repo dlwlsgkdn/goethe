@@ -1,0 +1,2 @@
+# C-54 가: 갈래가 refused 를 내는데 머리줄에 refuses 가 없다(6절)
+check w/refused_undeclared.goethe --world w/shapes.world

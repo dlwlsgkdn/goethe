@@ -1,0 +1,1 @@
+오류: w/inner_since.goethe:7: 함수 파일을 해석하지 못했습니다: since guard 는 갈래의 값 전체의 근거라 값의 맨 끝에 하나만 적습니다. 식 안쪽의 since 는 받지 않습니다

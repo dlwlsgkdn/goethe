@@ -1,0 +1,9 @@
+function UseBare(n: Small) : Small             uses Review  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  Half(n: n)
+always
+  none

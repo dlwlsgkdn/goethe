@@ -1,0 +1,295 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 1,
+  "summary": {
+    "result": "fail",
+    "errors": 3,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "requires-since",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "reactions #1: 함수 Halve 은(는) requires 가 있어 부르는 쪽이 since 로 그 근거를 보여야 합니다(6절). 부름 바로 뒤에 since <근거> 를 적습니다",
+      "who": null,
+      "location": {
+        "file": "w/halve_no_since.goethe",
+        "role": "feature",
+        "line": 14,
+        "section": "reactions",
+        "row": "1",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "where": "reactions #1",
+        "name": "Halve"
+      },
+      "repairs": {
+        "allowed": [
+          "어휘가 근거로 가리킨 문장을 이 기능에 쓴다.",
+          "어휘에 `since`가 없으면 확정받지 않은 글로 어휘를 고치지 않고 사람에게 알린다.",
+          "고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "negative-reached",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "값이 정해지지 않음: 함수 Halve 을(를) requires 가 거짓인 입력 (n 1) 으로 불렀습니다",
+      "who": "reactions #1",
+      "location": {
+        "file": "w/halve_no_since.goethe",
+        "role": "feature",
+        "line": 14,
+        "section": "reactions",
+        "row": "1",
+        "statement": null
+      },
+      "trace": [
+        [
+          "Set",
+          "g1",
+          {
+            "n": 1
+          }
+        ]
+      ],
+      "params": {
+        "detail": "함수 Halve 을(를) requires 가 거짓인 입력 (n 1) 으로 불렀습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "표가 그 양을 음수로 만들지 않게 고치거나 근거가 되는 불변식을 쓴다.",
+          "오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 표와 불변식을 고치지 말고 9절의 보고에 적는다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "negative-reached",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "값이 정해지지 않음: 함수 Halve 을(를) requires 가 거짓인 입력 (n 9) 으로 불렀습니다",
+      "who": "reactions #1",
+      "location": {
+        "file": "w/halve_no_since.goethe",
+        "role": "feature",
+        "line": 14,
+        "section": "reactions",
+        "row": "1",
+        "statement": null
+      },
+      "trace": [
+        [
+          "Set",
+          "g1",
+          {
+            "n": 9
+          }
+        ]
+      ],
+      "params": {
+        "detail": "함수 Halve 을(를) requires 가 거짓인 입력 (n 9) 으로 불렀습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "표가 그 양을 음수로 만들지 않게 고치거나 근거가 되는 불변식을 쓴다.",
+          "오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 표와 불변식을 고치지 말고 9절의 보고에 적는다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "feature": "HalveLevel",
+  "vocabulary": "Meter",
+  "world": {
+    "name": "small",
+    "orders": 1,
+    "stocks": 0
+  },
+  "closure": {
+    "states": 1,
+    "received": 1,
+    "problems": [
+      {
+        "code": "requires-since",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "reactions #1: 함수 Halve 은(는) requires 가 있어 부르는 쪽이 since 로 그 근거를 보여야 합니다(6절). 부름 바로 뒤에 since <근거> 를 적습니다",
+        "who": null,
+        "location": {
+          "file": "w/halve_no_since.goethe",
+          "role": "feature",
+          "line": 14,
+          "section": "reactions",
+          "row": "1",
+          "statement": null
+        },
+        "trace": null,
+        "params": {
+          "where": "reactions #1",
+          "name": "Halve"
+        },
+        "repairs": {
+          "allowed": [
+            "어휘가 근거로 가리킨 문장을 이 기능에 쓴다.",
+            "어휘에 `since`가 없으면 확정받지 않은 글로 어휘를 고치지 않고 사람에게 알린다.",
+            "고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+          ],
+          "forbidden": [
+            {
+              "id": "edit-human-files",
+              "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+            }
+          ]
+        },
+        "ask_human": "conditional"
+      }
+    ],
+    "table": "reactions"
+  },
+  "exploration": {
+    "truncated": false,
+    "states": 2,
+    "edges": 8,
+    "invariants": 0,
+    "within": 0,
+    "problems": [
+      {
+        "code": "negative-reached",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "값이 정해지지 않음: 함수 Halve 을(를) requires 가 거짓인 입력 (n 1) 으로 불렀습니다",
+        "who": "reactions #1",
+        "location": {
+          "file": "w/halve_no_since.goethe",
+          "role": "feature",
+          "line": 14,
+          "section": "reactions",
+          "row": "1",
+          "statement": null
+        },
+        "trace": [
+          [
+            "Set",
+            "g1",
+            {
+              "n": 1
+            }
+          ]
+        ],
+        "params": {
+          "detail": "함수 Halve 을(를) requires 가 거짓인 입력 (n 1) 으로 불렀습니다"
+        },
+        "repairs": {
+          "allowed": [
+            "표가 그 양을 음수로 만들지 않게 고치거나 근거가 되는 불변식을 쓴다.",
+            "오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 표와 불변식을 고치지 말고 9절의 보고에 적는다."
+          ],
+          "forbidden": [
+            {
+              "id": "weaken-invariant",
+              "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+            }
+          ]
+        },
+        "ask_human": "never"
+      },
+      {
+        "code": "negative-reached",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "값이 정해지지 않음: 함수 Halve 을(를) requires 가 거짓인 입력 (n 9) 으로 불렀습니다",
+        "who": "reactions #1",
+        "location": {
+          "file": "w/halve_no_since.goethe",
+          "role": "feature",
+          "line": 14,
+          "section": "reactions",
+          "row": "1",
+          "statement": null
+        },
+        "trace": [
+          [
+            "Set",
+            "g1",
+            {
+              "n": 9
+            }
+          ]
+        ],
+        "params": {
+          "detail": "함수 Halve 을(를) requires 가 거짓인 입력 (n 9) 으로 불렀습니다"
+        },
+        "repairs": {
+          "allowed": [
+            "표가 그 양을 음수로 만들지 않게 고치거나 근거가 되는 불변식을 쓴다.",
+            "오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 표와 불변식을 고치지 말고 9절의 보고에 적는다."
+          ],
+          "forbidden": [
+            {
+              "id": "weaken-invariant",
+              "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+            }
+          ]
+        },
+        "ask_human": "never"
+      }
+    ],
+    "frontier": []
+  },
+  "rows": [
+    {
+      "row": "1",
+      "line": 14,
+      "trace": [
+        [
+          "Set",
+          "g1",
+          {
+            "n": 0
+          }
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "g1",
+        "text": "g1: level 0 → 0, emits Shown(g1, value: 0)  (reactions #1)"
+      }
+    }
+  ],
+  "examples": [],
+  "evidence": null
+}

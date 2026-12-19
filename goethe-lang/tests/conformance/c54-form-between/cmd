@@ -1,0 +1,2 @@
+# C-54 가: 함수의 when 갈래에는 between … inclusive 를 쓸 수 없다(결정 137. requires 와 always 는 받음, 결정 120)
+check w/between.goethe --world w/basics.world

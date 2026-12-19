@@ -1,0 +1,2 @@
+# C-54 가: 함수에 준 인자도 담는 자리다. since 가 없으면 입력의 선언된 전체에서 입력 타입에 담겨야 한다(결정 133, 8절)
+check w/call_over.goethe --world w/review.world

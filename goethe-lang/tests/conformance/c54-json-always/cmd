@@ -1,0 +1,2 @@
+# C-54 가: since guard 의 값이 선언된 전체에서 타입 밖으로 나가고 always 가 거짓인 것을 함께 알린다(--json)
+check w/dec.goethe --world w/shapes.world --json

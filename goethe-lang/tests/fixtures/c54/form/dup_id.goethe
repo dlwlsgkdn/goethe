@@ -1,0 +1,12 @@
+function Same(a: Int) : Int             uses Basics  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  a
+always
+  I1  result equals a
+      requires checked
+  I1  result is not (a + 1)
+      requires checked

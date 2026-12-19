@@ -1,0 +1,9 @@
+function Band(a: Int) : Int             uses Basics  grammar: 2
+unapproved
+
+requires
+  a between -7 and 7 inclusive
+gives
+  a
+always
+  none

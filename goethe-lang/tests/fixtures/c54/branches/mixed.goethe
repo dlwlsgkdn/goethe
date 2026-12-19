@@ -1,0 +1,12 @@
+function Mixed(n: Small) : Level, refuses Never     uses Shapes  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  when n less than 2: Low
+  when n more than 5: High
+  when n equals 1: High
+  when n more than 9: Low
+always
+  none

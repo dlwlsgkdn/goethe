@@ -1,0 +1,10 @@
+vocabulary Meter                              owner: human  grammar: 2
+-- C-54 가의 시험 자료: 기능이 함수를 부르는 것과 함수가 상태를 읽거나 기능을 부르는 것
+type Small is integer, between 0 and 9 inclusive
+type Tens  is integer, between 0 and 90 inclusive
+
+entity Gauge
+  level : Small (changes)
+
+event Set(gauge, n: Small)
+event Shown(gauge, value: Tens)

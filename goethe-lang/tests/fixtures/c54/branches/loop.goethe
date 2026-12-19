@@ -1,0 +1,9 @@
+function Loop(n: Small) : Small             uses Shapes  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  Loop(n: n)
+always
+  none

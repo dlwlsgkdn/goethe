@@ -1,0 +1,2 @@
+# C-54 가: 열거 타입의 입력은 범위의 values 줄이 연 값으로 갈래를 확인한다
+check w/flip.goethe --world w/shapes.world

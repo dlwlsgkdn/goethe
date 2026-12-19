@@ -1,0 +1,3 @@
+world small
+  values Small: 0, 1, 4, 9
+  gauge g1: level 0

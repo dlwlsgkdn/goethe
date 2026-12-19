@@ -1,0 +1,10 @@
+function Grade(n: Small) : Level             uses Shapes  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  when n more than 5: High
+  when n less than 5: Low
+always
+  none

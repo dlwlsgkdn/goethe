@@ -1,0 +1,2 @@
+# C-54 가: 같은 폴더에서 식을 함수로 옮긴 기능의 diff 는 새 쪽을 제 폴더의 함수로 돌린다(동치, 독립 검토)
+diff w/show_inline.goethe w/show_scaled.goethe --world w/meter.world

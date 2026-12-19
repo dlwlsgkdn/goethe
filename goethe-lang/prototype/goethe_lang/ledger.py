@@ -8,7 +8,8 @@
 프로세스로 돌려(test) 장부를 쓰지 않는다.
 
 승인 기록은 기능 파일 옆의 <기능>.approval 이다. 사람이 쓰고 검사기는 읽기만 한다.
-해시는 0열의 approved:/unapproved 줄을 뺀 진술과 어휘, 기본 범위로 계산한다(C-20, 발견 2).
+해시는 0열의 approved:/unapproved 줄을 뺀 진술과 어휘, 기본 범위로 계산한다(C-20, 발견 2). 기능이 같은 폴더의 함수를
+부르면(C-54 가) 그 함수 파일도 진술의 해시와 승인의 해시에 든다(called_files).
 """
 import contextlib
 import hashlib
@@ -46,8 +47,13 @@ def spec_hash(*paths):
     return h.hexdigest()[:12]
 
 
+def called_files(vocab):
+    """기능이 부르는 같은 폴더의 함수 파일들(C-54 가). 함수가 기능의 동작을 정하므로 어휘의 정의처럼 해시에 든다."""
+    return sorted(fn["function"].path for fn in (getattr(vocab, "functions", None) or {}).values())
+
+
 def hashes(feat, vocab, world):
-    return spec_hash(feat.path, vocab.path, world.path)
+    return spec_hash(feat.path, vocab.path, world.path, *called_files(vocab))
 
 
 def approval_world(feature_path, world_path):
@@ -58,11 +64,15 @@ def approval_world(feature_path, world_path):
 
 
 def approval_hash(feat, vocab, world_path):
-    """승인 기록이 묶이는 해시. 승인 줄은 승인 자신이므로 뺀다. 그래서 승인 줄만 고쳐도 기록은 그대로 맞는다."""
+    """승인 기록이 묶이는 해시. 승인 줄은 승인 자신이므로 뺀다. 그래서 승인 줄만 고쳐도 기록은 그대로 맞는다.
+    기능이 부르는 함수 파일(C-54 가)도 든다. 함수의 승인 줄은 그 함수의 승인이라 뺀다. 함수를 부르지 않는 기능의 해시는
+    예전과 같다."""
     h = hashlib.sha256()
     _hash_lines(h, feat.path, skip_approval=True)
     _hash_lines(h, vocab.path)
     _hash_lines(h, world_path)
+    for p in called_files(vocab):
+        _hash_lines(h, p, skip_approval=True)
     return h.hexdigest()[:12]
 
 

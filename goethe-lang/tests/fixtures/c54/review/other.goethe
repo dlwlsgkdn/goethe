@@ -1,0 +1,12 @@
+vocabulary Other                              owner: human  grammar: 2
+-- C-54 가의 시험 자료: 다른 어휘(기능이 다른 어휘를 쓰는 함수를 부름)
+type Small is integer, between 0 and 9 inclusive
+type Even  is integer, between 0 and 10 inclusive, step 2
+type Coin  is integer, one of 1, 5, 10
+type Huge  is integer, between 0 and 10000000000 inclusive
+
+entity Gauge
+  level : Small (changes)
+
+event Set(gauge, n: Small)
+event Shown(gauge, value: Small)

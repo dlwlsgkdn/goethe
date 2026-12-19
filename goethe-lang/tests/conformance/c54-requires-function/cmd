@@ -1,0 +1,2 @@
+# C-54 가: requires 가 있는 함수는 requires 가 성립하는 입력만 갈래와 명제로 본다
+check w/halve_req.goethe --world w/shapes.world

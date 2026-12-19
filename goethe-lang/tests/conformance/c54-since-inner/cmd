@@ -1,0 +1,2 @@
+# C-54 가: since guard 는 갈래의 값의 맨 끝에만 적는다. 식 안쪽의 since 는 받지 않는다(가장 좁은 꼴, 독립 검토)
+check w/inner_since.goethe --world w/review.world

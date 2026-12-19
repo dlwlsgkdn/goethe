@@ -1,0 +1,11 @@
+function Half(n: Small) : Small, refuses Odd     uses Shapes  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  when (remainder of n by 2) equals 0: n divided by 2 rounded down to 1
+  when (remainder of n by 2) is not 0: refused Odd
+always
+  I1  result at least 1
+      requires checked

@@ -1,0 +1,2 @@
+# C-54 가: 결과 타입이 yes or no 인 함수는 gives 에 조건을 적는다(평가 반복 2바퀴의 설계 변경 2-2 의 (가))
+check w/is_big.goethe --world w/shapes.world

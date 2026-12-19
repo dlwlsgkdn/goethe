@@ -1,0 +1,9 @@
+function Scale(n: Small) : Tens             uses Meter  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  n times 9
+always
+  none

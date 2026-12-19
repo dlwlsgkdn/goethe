@@ -1,0 +1,2 @@
+# C-54 가: 머리줄의 refuses 는 하나다(부록의 [ "," "refuses" Name ], 독립 검토)
+check w/refuses_twice.goethe --world w/basics.world

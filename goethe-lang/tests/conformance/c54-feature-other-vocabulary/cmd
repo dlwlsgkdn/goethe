@@ -1,0 +1,2 @@
+# C-54 가: 기능이 부른 이름의 함수가 다른 어휘를 쓰면 그 까닭을 알린다(함수가 함수를 부를 때와 같음, 독립 검토)
+check w/show_other.goethe --world w/review.world

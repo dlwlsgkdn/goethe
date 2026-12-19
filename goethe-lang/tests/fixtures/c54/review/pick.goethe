@@ -1,0 +1,10 @@
+function Pick(c: Coin) : Coin             uses Review  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  when c equals 1: 2
+  when c is not 1: c
+always
+  none

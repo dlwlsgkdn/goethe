@@ -1,0 +1,9 @@
+function ToFahrenheit(c: Celsius) : Fahrenheit     uses Weather  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  (((c times 9) divided by 5 rounded half up to 1) + 320) as decidegF
+always
+  none

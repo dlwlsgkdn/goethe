@@ -1,0 +1,82 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "function-call",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "reactions #1: 거절할 수 있는 함수 Spread 을(를) 부릅니다. 부르는 쪽이 거절을 받는 꼴은 아직 정해지지 않았습니다(발견 20). 거절하지 않는 함수만 부릅니다",
+      "who": null,
+      "location": {
+        "file": "w/spread_call.goethe",
+        "role": "feature",
+        "line": 14,
+        "section": "reactions",
+        "row": "1",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "where": "reactions #1",
+        "name": "Spread"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [
+    {
+      "code": "function-call",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "reactions #1: 거절할 수 있는 함수 Spread 을(를) 부릅니다. 부르는 쪽이 거절을 받는 꼴은 아직 정해지지 않았습니다(발견 20). 거절하지 않는 함수만 부릅니다",
+      "who": null,
+      "location": {
+        "file": "w/spread_call.goethe",
+        "role": "feature",
+        "line": 14,
+        "section": "reactions",
+        "row": "1",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "where": "reactions #1",
+        "name": "Spread"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "warnings": []
+}

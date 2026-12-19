@@ -1,0 +1,1 @@
+오류: w/flip.goethe:1: 함수 Flip 의 입력 l: 타입 Level 에 범위 small 의 values 줄이 없습니다. 함수의 입력은 범위가 values 로 열어야 합니다(결정 108, 12절의 열거한 값)

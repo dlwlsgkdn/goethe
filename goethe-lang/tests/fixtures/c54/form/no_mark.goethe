@@ -1,0 +1,9 @@
+function Same(a: Int) : Int             uses Basics
+unapproved
+
+requires
+  none
+gives
+  a
+always
+  none

@@ -1,0 +1,2 @@
+# C-54 가: when 갈래의 값에서 requires 가 있는 함수를 부르면 그 값 끝에 since guard 를 적으라고 알린다
+check w/use_guard.goethe --world w/review.world

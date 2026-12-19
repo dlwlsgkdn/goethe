@@ -1,0 +1,2 @@
+# C-54 가: ensures 는 아직 받지 않는다
+check w/ensures.goethe --world w/basics.world

@@ -1,0 +1,34 @@
+feature ShowScaled                              uses Meter  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Set
+  emitted  : Shown
+  state    : Gauge.level
+
+reactions Gauge
+  | # | on  | when | does | emits |
+  | 1 | Set | any | gauge.level becomes n | Shown(value: Scale(n: n)) |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Set(g1, n: 4)
+      expect: (g1.level equals 4) and ((count of Shown(g1)) equals 1)

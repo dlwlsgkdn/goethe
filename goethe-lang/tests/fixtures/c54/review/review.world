@@ -1,0 +1,6 @@
+world small
+  values Small: 0, 1, 4, 9
+  values Even: 0, 4, 10
+  values Coin: 1, 5, 10
+  values Huge: 0, 1, 10000000000
+  gauge g1: level 0

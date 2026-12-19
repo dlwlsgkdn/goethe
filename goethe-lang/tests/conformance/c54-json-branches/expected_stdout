@@ -1,0 +1,337 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 1,
+  "summary": {
+    "result": "fail",
+    "errors": 4,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "function-refuses",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "함수 Mixed: 머리줄이 refuses Never 을(를) 적었는데 그 사유로 거절하는 갈래가 없습니다",
+      "who": null,
+      "location": {
+        "file": "w/mixed.goethe",
+        "role": "function",
+        "line": 1,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "Mixed",
+        "reason": "머리줄이 refuses Never 을(를) 적었는데 그 사유로 거절하는 갈래가 없습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "이름의 오타를 고치거나 `observes`에 사건을 더한다.",
+          "근거로 든 번호를 실제 문장의 번호로 고친다.",
+          "칸의 빈 항목이나 빈 칸이면 쉼표를 지우거나 칸을 채운다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "function-overlap",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "겹침: 함수 Mixed 의 입력 (n 1) 에 맞는 갈래가 2개입니다(갈래 1, 3). 열거한 입력 가운데 갈래가 겹치는 입력은 1가지입니다",
+      "who": null,
+      "location": {
+        "file": "w/mixed.goethe",
+        "role": "function",
+        "line": 7,
+        "section": "gives",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "Mixed",
+        "input": "(n 1)",
+        "n": 2,
+        "branches": "1, 3",
+        "count": 1
+      },
+      "repairs": {
+        "allowed": [
+          "그 칸의 행을 하나로 합친다.",
+          "조건으로 나눌 때는 7칸 행의 when 칸에 `G`와 `not G`의 짝으로 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "fill-unknown-cell",
+            "text": "답을 모르는 칸을 `ignored`나 `impossible`로 채운다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "function-gap",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "빈틈: 함수 Mixed 의 입력 (n 2) 에 맞는 갈래가 없습니다. 열거한 입력 가운데 맞는 갈래가 없는 입력은 2가지입니다. 그 밖의 경우를 뜻하는 갈래는 없습니다",
+      "who": null,
+      "location": {
+        "file": "w/mixed.goethe",
+        "role": "function",
+        "line": 1,
+        "section": "gives",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "Mixed",
+        "input": "(n 2)",
+        "count": 2
+      },
+      "repairs": {
+        "allowed": [
+          "행을 추가한다.",
+          "동작을 요청에서 알 수 없으면 질문에 올린다."
+        ],
+        "forbidden": [
+          {
+            "id": "fill-unknown-cell",
+            "text": "답을 모르는 칸을 `ignored`나 `impossible`로 채운다."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "function-vacuous",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "공허함: 함수 Mixed 의 갈래 4 에 맞는 입력이 열거한 입력 가운데 없습니다",
+      "who": null,
+      "location": {
+        "file": "w/mixed.goethe",
+        "role": "function",
+        "line": 10,
+        "section": "gives",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "Mixed",
+        "branch": 4
+      },
+      "repairs": {
+        "allowed": [
+          "조건이 틀렸으면 고친다.",
+          "범위가 좁아서라면 범위의 확장을 사람에게 제안한다.",
+          "오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 행을 지우지 말고 9절의 보고에 적는다.",
+          "주의 줄이 `… 에는 탐색이 닿지 않았습니다`이면 행을 고치지 말고 9절 보고의 \"검사가 닿지 않는 곳\"에 그 칸을 적는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "function": "Mixed",
+  "vocabulary": "Shapes",
+  "world": {
+    "name": "small",
+    "inputs": 5
+  },
+  "branches": {
+    "inputs": 5,
+    "required": 5,
+    "branches": 4,
+    "refused": 0,
+    "values": 2,
+    "problems": [
+      {
+        "code": "function-refuses",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "함수 Mixed: 머리줄이 refuses Never 을(를) 적었는데 그 사유로 거절하는 갈래가 없습니다",
+        "who": null,
+        "location": {
+          "file": "w/mixed.goethe",
+          "role": "function",
+          "line": 1,
+          "section": null,
+          "row": null,
+          "statement": null
+        },
+        "trace": null,
+        "params": {
+          "name": "Mixed",
+          "reason": "머리줄이 refuses Never 을(를) 적었는데 그 사유로 거절하는 갈래가 없습니다"
+        },
+        "repairs": {
+          "allowed": [
+            "이름의 오타를 고치거나 `observes`에 사건을 더한다.",
+            "근거로 든 번호를 실제 문장의 번호로 고친다.",
+            "칸의 빈 항목이나 빈 칸이면 쉼표를 지우거나 칸을 채운다."
+          ],
+          "forbidden": []
+        },
+        "ask_human": "never"
+      },
+      {
+        "code": "function-overlap",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "겹침: 함수 Mixed 의 입력 (n 1) 에 맞는 갈래가 2개입니다(갈래 1, 3). 열거한 입력 가운데 갈래가 겹치는 입력은 1가지입니다",
+        "who": null,
+        "location": {
+          "file": "w/mixed.goethe",
+          "role": "function",
+          "line": 7,
+          "section": "gives",
+          "row": null,
+          "statement": null
+        },
+        "trace": null,
+        "params": {
+          "name": "Mixed",
+          "input": "(n 1)",
+          "n": 2,
+          "branches": "1, 3",
+          "count": 1
+        },
+        "repairs": {
+          "allowed": [
+            "그 칸의 행을 하나로 합친다.",
+            "조건으로 나눌 때는 7칸 행의 when 칸에 `G`와 `not G`의 짝으로 쓴다."
+          ],
+          "forbidden": [
+            {
+              "id": "fill-unknown-cell",
+              "text": "답을 모르는 칸을 `ignored`나 `impossible`로 채운다."
+            }
+          ]
+        },
+        "ask_human": "never"
+      },
+      {
+        "code": "function-gap",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "빈틈: 함수 Mixed 의 입력 (n 2) 에 맞는 갈래가 없습니다. 열거한 입력 가운데 맞는 갈래가 없는 입력은 2가지입니다. 그 밖의 경우를 뜻하는 갈래는 없습니다",
+        "who": null,
+        "location": {
+          "file": "w/mixed.goethe",
+          "role": "function",
+          "line": 1,
+          "section": "gives",
+          "row": null,
+          "statement": null
+        },
+        "trace": null,
+        "params": {
+          "name": "Mixed",
+          "input": "(n 2)",
+          "count": 2
+        },
+        "repairs": {
+          "allowed": [
+            "행을 추가한다.",
+            "동작을 요청에서 알 수 없으면 질문에 올린다."
+          ],
+          "forbidden": [
+            {
+              "id": "fill-unknown-cell",
+              "text": "답을 모르는 칸을 `ignored`나 `impossible`로 채운다."
+            }
+          ]
+        },
+        "ask_human": "conditional"
+      },
+      {
+        "code": "function-vacuous",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "공허함: 함수 Mixed 의 갈래 4 에 맞는 입력이 열거한 입력 가운데 없습니다",
+        "who": null,
+        "location": {
+          "file": "w/mixed.goethe",
+          "role": "function",
+          "line": 10,
+          "section": "gives",
+          "row": null,
+          "statement": null
+        },
+        "trace": null,
+        "params": {
+          "name": "Mixed",
+          "branch": 4
+        },
+        "repairs": {
+          "allowed": [
+            "조건이 틀렸으면 고친다.",
+            "범위가 좁아서라면 범위의 확장을 사람에게 제안한다.",
+            "오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 행을 지우지 말고 9절의 보고에 적는다.",
+            "주의 줄이 `… 에는 탐색이 닿지 않았습니다`이면 행을 고치지 말고 9절 보고의 \"검사가 닿지 않는 곳\"에 그 칸을 적는다."
+          ],
+          "forbidden": [
+            {
+              "id": "edit-human-files",
+              "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+            }
+          ]
+        },
+        "ask_human": "conditional"
+      }
+    ]
+  },
+  "places": {
+    "checked": [
+      {
+        "branch": "갈래 1",
+        "line": 7,
+        "how": "kind"
+      },
+      {
+        "branch": "갈래 2",
+        "line": 8,
+        "how": "kind"
+      },
+      {
+        "branch": "갈래 3",
+        "line": 9,
+        "how": "kind"
+      },
+      {
+        "branch": "갈래 4",
+        "line": 10,
+        "how": "kind"
+      }
+    ],
+    "problems": []
+  },
+  "always": {
+    "statements": 0,
+    "inputs": 2,
+    "problems": []
+  },
+  "evidence": null
+}

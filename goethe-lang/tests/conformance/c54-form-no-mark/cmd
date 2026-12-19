@@ -1,0 +1,2 @@
+# C-54 가: 머리줄에 grammar: 2 가 없는 함수 파일은 오류다
+check w/no_mark.goethe --world w/basics.world

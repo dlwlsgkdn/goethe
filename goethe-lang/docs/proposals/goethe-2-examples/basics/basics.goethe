@@ -1,0 +1,6 @@
+vocabulary Basics                             owner: human  grammar: 2
+
+-- 제안 문서 1절의 덧셈과 나눗셈이 쓰는 어휘를 2단계 꼴로 적었다(C-54 가). 문서에는 Basics 의 선언이 없어 두 타입의
+-- 한계는 C-54 가의 PR 이 새로 골랐다. 덧셈의 결과 Sum 은 두 Int 의 합이 담기도록 Int 의 두 배 한계로 두었다.
+type Int is integer, between -100 and 100 inclusive
+type Sum is integer, between -200 and 200 inclusive

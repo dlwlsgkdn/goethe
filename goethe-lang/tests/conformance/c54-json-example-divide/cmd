@@ -1,0 +1,2 @@
+# C-54 가: 나눗셈 Divide 의 check --json 의 꼴(함수의 결과)
+check w/divide.goethe --world w/basics.world --json

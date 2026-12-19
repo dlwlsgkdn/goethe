@@ -1,0 +1,2 @@
+# C-54 가: 1절의 나눗셈 Divide 가 check 를 통과한다. 두 갈래가 겹치지 않고 열거한 입력을 모두 덮으며, since guard 의 값은 선언된 전체에서 정해진다
+check w/divide.goethe --world w/basics.world

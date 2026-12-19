@@ -1,0 +1,2 @@
+# C-54 가: 열거 타입의 입력에 범위의 values 줄이 없으면 오류다(발견 22 의 가장 좁은 꼴)
+check w/flip.goethe --world w/no_level.world
