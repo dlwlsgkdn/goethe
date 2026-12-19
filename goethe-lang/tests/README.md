@@ -793,12 +793,13 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 ### 평가 반복 12바퀴의 반영 (C-56)
 
-`c56-`로 시작하는 사례입니다. 프로젝트 세션의 평가 반복 12바퀴(`bde8543`을 평가)의 오류 셋과, PR #194의 남은 질문 1(표의 이름)과 2(소유자가 2026-12-19에 답함, 결정 276), 예제 셋(결정 277)을 고정합니다. 소유자가 2026-12-18에 답한 2단계의 "먼저 정할 것" 넷(결정 272~275)은 문서만 고칩니다. 처리는 `docs/reviews/2026-12-19-review-loop-12.md`에 있습니다. 고정 자료는 `fixtures/c56/`에 있습니다. `plan/pause_subscription.goethe`는 구독 일시정지(예제 56)에 평가의 재현 E2, E3을 더한 것(예시 파일에는 넣지 않음), `count/`는 결제 알림을 받는 작은 어휘 `Notify`와 기능 둘(`notice_alert`: `drop` 없는 A1과 `ignored`, `impossible` 행, `notice_drop`: `drop` 있는 A1)과 그 로그, `otp/otp_impl_drop_counted.py`는 일회용 인증 코드(예제 58)의 틀린 구현(버린 `Expire`도 셈), `units/`는 `guide-ai.md`의 단위의 규칙을 한 줄씩 돌려 보는 어휘와 기능과 범위, `bell/`은 도어벨 음소거(예제 33)의 reactions 표를 한 군데씩 바꾼 것 셋, `twice/`는 가정과 타이머의 콜론 앞에 같은 이름을 겹쳐 적은 것 셋입니다.
+`c56-`로 시작하는 사례입니다. 프로젝트 세션의 평가 반복 12바퀴(`bde8543`을 평가)의 오류 셋과, PR #194의 남은 질문 1(표의 이름)과 2(소유자가 2026-12-19에 답함, 결정 276), 예제 셋(결정 277)을 고정합니다. 소유자가 2026-12-18에 답한 2단계의 "먼저 정할 것" 넷(결정 272~275)은 문서만 고칩니다. 처리는 `docs/reviews/2026-12-19-review-loop-12.md`에 있습니다. 고정 자료는 `fixtures/c56/`에 있습니다. `plan/pause_subscription.goethe`는 구독 일시정지(예제 56)에 평가의 재현 E2, E3을 더한 것(예시 파일에는 넣지 않음), `count/`는 결제 알림을 받는 작은 어휘 `Notify`와 기능 셋(`notice_alert`: `drop` 없는 A1과 `ignored`, `impossible` 행, `notice_drop`: `drop` 있는 A1, `notice_handed`: `handled by` 행)과 그 로그, `otp/otp_impl_drop_counted.py`는 일회용 인증 코드(예제 58)의 틀린 구현(버린 `Expire`도 셈), `units/`는 `guide-ai.md`의 단위의 규칙을 한 줄씩 돌려 보는 어휘와 기능과 범위, `bell/`은 도어벨 음소거(예제 33)의 reactions 표를 한 군데씩 바꾼 것 셋, `twice/`는 가정과 타이머의 콜론 앞에 같은 이름을 겹쳐 적은 것 셋입니다.
 
 | 사례 | 무엇을 보는가 | 고치기 전 |
 | --- | --- | --- |
 | `c56-count-plan-resume` | 오류 1. 평가의 재현. 8행이 무시한 `Resume`은 A1의 셈과 `count of`에 들고, A1을 깨고 `drop`으로 버린 `Resume`은 들지 않음(E2, E3). 종료 코드 0 | 같음(셈은 바꾸지 않았고, 안내서에 규칙이 없었음) |
 | `c56-count-ignored-impossible`, `c56-count-drop` | 오류 1. 안내서의 표의 칸. `drop` 없는 A1을 깬 사건이 `ignored` 행에 닿으면 세고 `impossible` 행에 닿으면 세지 않음, `drop`으로 버린 사건은 세지 않음. 종료 코드 0 | 같음 |
+| `c56-count-handled`, `c56-monitor-count-handled` | 오류 1(독립 검토). `handled by` 행에 닿은 `Notice`는 `count of`에 들지 않고, 가정의 `at most`는 예시가 세지 않고(E1의 둘째 `Notice`가 A1을 깨지 않음, 종료 코드 0) `monitor`가 셈(같은 사건열의 둘째 `Notice`가 A1을 깸, 종료 코드 1) | 같음 |
 | `c56-monitor-count-drop`, `c56-monitor-count-impossible` | 오류 1. `monitor`도 같은 규칙으로 셈. 깨진 것은 첫 줄의 `Notice`(와 결제 뒤 둘째 `Notice`)뿐. 종료 코드 1 | 같음 |
 | `c56-test-walk-counterexample`, `c56-json-test-walk-counterexample` | 오류 2. 무작위 실행에서 찾은 반례는 "불일치 발견  (무작위 실행에서 찾은 반례, 사건 7개)"(씨앗 1), `--json`의 `params.form`은 `walk`(씨앗 2, 사건 9개). 종료 코드 1 | "(가장 짧은 반례, 사건 7개)". 가장 짧은 반례는 사건 3개 |
 | `c56-test-walk-none` | 오류 2. 같은 구현을 `--walks 0`으로 돌리면 전수 대조는 이 어긋남에 닿지 않아 통과. 종료 코드 0 | 같음 |
@@ -808,9 +809,9 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 기대 출력이 바뀐 기존 사례가 넷입니다. 종료 코드는 모두 그대로입니다. PR #194의 남은 질문 1로 `c03-json-closure`, `c03-json-impossible-reachable`, `c03-json-no-timer`(lifecycle 표의 `unknown-emitted`, `unknown-basis`, `impossible-reached`에도 `params`의 `table`. 글은 그대로), 오류 2로 `c20-compare-test-late-loss`(사건 44개의 반례는 무작위 실행에서 찾은 것이라 "무작위 실행에서 찾은 반례")입니다.
 
-`test_c56_review_fixes.py`가 단위 시험입니다(36개). 오류 1은 네 곳의 표의 칸과 좁힌 글과 재현이 시험 자료에만 있는 것(`CountDocsTest`), 표의 칸마다의 셈과 버린 사건을 셌다면 어긋날 예시, `monitor`의 버린 사건과 `impossible` 행과 행이 없는 칸(`CountBehaviourTest`), 오류 2는 씨앗 1, 2, 3의 글과 꼴, `--walks 0`, 전수 대조의 반례는 그대로 가장 짧은 반례인 것, 문서(`WalkCounterexampleTest`), 오류 3은 `guide-ai.md`의 단위의 표의 줄마다 불변식, 정의의 결과, `does`, 내보내는 값, 효과를 돌려 본 것과 `questions`의 `as` 자리(`UnitRulesTest`), PR #194의 남은 질문 1은 코드 셋의 글과 `params`, lifecycle 표의 글이 그대로인 것(`TableNameTest`), 결정 276은 가정과 타이머의 주의, 겹치지 않으면 주의가 없는 것, 셈이 그대로인 것, 문서(`AssumptionTwiceTest`), 결정 277은 사례, 지시의 수와 주의, 원고 그대로인 것, 소유자가 확인한 값, `README.md`(`ThreeExamplesTest`)를 봅니다. 결정 272~277과 제안 문서 17.3의 답과 평가 기록은 `DecisionTest`가 봅니다.
+`test_c56_review_fixes.py`가 단위 시험입니다(38개). 오류 1은 네 곳의 표의 칸과 좁힌 글과 재현이 시험 자료에만 있는 것(`CountDocsTest`), 표의 칸마다의 셈과 버린 사건을 셌다면 어긋날 예시, `monitor`의 버린 사건과 `impossible` 행과 행이 없는 칸, `handled by` 행의 셈, 그 행의 `if broken` 사건을 예시는 세고 `monitor`는 `count of`에 넣지 않는 것(`CountBehaviourTest`), 오류 2는 씨앗 1, 2, 3의 글과 꼴, `--walks 0`, 전수 대조의 반례는 그대로 가장 짧은 반례인 것, 문서(`WalkCounterexampleTest`), 오류 3은 `guide-ai.md`의 단위의 표의 줄마다 불변식(리터럴만으로 된 식과 `remainder of`도), 정의의 결과, `does`, 내보내는 값, 효과, 함수에 준 인자를 돌려 본 것과 `questions`의 `as` 자리(`UnitRulesTest`), PR #194의 남은 질문 1은 코드 셋의 글과 `params`, lifecycle 표의 글이 그대로인 것(`TableNameTest`), 결정 276은 가정과 타이머의 주의, 겹치지 않으면 주의가 없는 것, 셈이 그대로인 것, 문서(`AssumptionTwiceTest`), 결정 277은 사례, 지시의 수와 주의, 원고 그대로인 것, 소유자가 확인한 값, `README.md`(`ThreeExamplesTest`)를 봅니다. 결정 272~277과 제안 문서 17.3의 답과 평가 기록은 `DecisionTest`가 봅니다.
 
-기존 시험에서 바꾼 것은 두 파일입니다. `test_c51_review_answers.py`와 `test_c55_review_fixes.py`가 예시가 서른일곱인 것을, `test_c55_review_fixes.py`가 `guide-ai.md`가 410줄인 것을 봅니다.
+기존 시험에서 바꾼 것은 두 파일입니다. `test_c51_review_answers.py`와 `test_c55_review_fixes.py`가 예시가 서른일곱인 것을, `test_c55_review_fixes.py`가 `guide-ai.md`가 411줄인 것을 봅니다.
 
 ## 문서 출력 검사
 

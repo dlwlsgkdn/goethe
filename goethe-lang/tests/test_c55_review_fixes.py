@@ -453,9 +453,9 @@ class GuideTest(unittest.TestCase):
                       "횟수만 뜻할 때는 `only after` 뒤에 이 기능에서 그 사건보다 늘 먼저 오는 사건을 적는다",
                       "(`assumption-event`, 결정 264)", "(`none`을 다른 이름과 섞으면 `state-undeclared`, 결정 266)"):
             self.assertIn(piece, ai)
-        # C-55는 줄을 더하지 않고 그 자리의 줄에 이어 적었다(386줄). C-56이 5절에 count of 의 셈과 단위의 항목 둘(24줄)을
-        # 더해 410줄이다(평가 반복 12바퀴의 오류 1, 3)
-        self.assertEqual(len(ai.splitlines()), 410)
+        # C-55는 줄을 더하지 않고 그 자리의 줄에 이어 적었다(386줄). C-56이 5절에 count of 의 셈과 단위의 항목 둘(25줄)을
+        # 더해 411줄이다(평가 반복 12바퀴의 오류 1, 3)
+        self.assertEqual(len(ai.splitlines()), 411)
 
     def test_the_language_guide(self):
         ch9 = read(os.path.join(DOCS, "language", "09-assumptions.md"))

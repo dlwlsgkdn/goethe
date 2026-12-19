@@ -1,0 +1,42 @@
+feature NoticeHanded                          uses Notify  grammar: 2
+unapproved
+
+-- C-56의 시험 자료(평가 반복 12바퀴의 오류 1의 독립 검토). handled by 행에 닿은 Notice 는 count of 에 들지 않고, 가정의
+-- at most 는 예시가 세지 않고 monitor 만 센다(결정 188의 3, C-52). 그래서 예시의 E1 은 A1 을 깨지 않고, 같은 로그는 둘째
+-- Notice 에서 A1 을 깬다(notice_handed.jsonl)
+assumes
+  A1  Notice: only after Pay, at most 1 in total
+      if broken: emit Alert
+      requires monitored
+
+observes
+  received : Pay, Notice
+  emitted  : Thanks, Alert
+  state    : Payment.state
+
+lifecycle Payment.state                       resting: Waiting, Paid
+  | # | in      | on     | when | next | does    | emits    |
+  | 1 | Waiting | Pay    | any  | Paid | nothing | Thanks() |
+  | 2 | Waiting | Notice | impossible since A1 |
+  | 3 | Paid    | Notice | handled by Other |
+  | 4 | Paid    | Pay    | ignored |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Pay(p1), Notice(p1), Notice(p1)
+      expect: ((count of Notice(p1)) equals 0) and ((count of Alert(p1)) equals 0)

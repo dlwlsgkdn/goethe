@@ -183,7 +183,7 @@ examples
 - 어휘의 머리줄(`vocabulary <이름>`의 줄)에 `owner:`를 적었으면 `human`이어야 한다(`vocabulary-owner`). 값이 비었거나 여럿 가운데 하나라도 `human`이 아니면 오류다. 어휘의 초안은 네가 쓰더라도 사람이 문장마다 확정한다(2절).
 - `effect-twice`, `define-result`, `vocabulary-owner`는 어휘 파일의 오류다. 확정받지 않은 글로 어휘를 고치지 않는다. 오류가 가리키는 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절, 8절).
 - 뺄셈, `does`의 갱신, 내보내는 값처럼 담는 자리의 타입 한계를 넘을 수 있는 식에는 근거를 붙인다. 근거가 행의 `when`이면 `since guard`, 불변식이면 `since I1`이다. 타입의 한계만으로 안전하면 근거 없이 받는다. 근거가 없거나 값이 한계를 넘으면 검사가 실패하므로, 넘지 않는다는 근거가 되는 불변식을 함께 쓴다.
-- `count of <사건>(<인스턴스>)`는 그 인스턴스에 그 사건이 일어난 횟수다. 내보낸 사건은 내보낼 때마다 센다(가정을 깬 사건에 `if broken`이 내보내는 사건도). 받은 사건은 아래 표처럼 그 사건이 지난 길에 따라 세고, 가정과 타이머의 `at most <n> in total`도 같은 규칙으로 센다. 가정이 깨졌든 아니든 `impossible` 행과 행이 없는 칸에 닿은 사건은 세지 않는다. 예시와 `test`의 무작위 실행, `monitor`도 이 규칙으로 센다(탐색만 3에서 멈춰 셈, 10절).
+- `count of <사건>(<인스턴스>)`는 그 인스턴스에 그 사건이 일어난 횟수다. 내보낸 사건은 내보낼 때마다 센다(가정을 깬 사건에 `if broken`이 내보내는 사건도). 받은 사건은 아래 표처럼 그 사건이 지난 길에 따라 세고, 가정과 타이머의 `at most <n> in total`도 같은 규칙으로 센다. 가정이 깨졌든 아니든 `impossible` 행과 행이 없는 칸에 닿은 사건은 세지 않는다. 예시와 `test`의 무작위 실행, `monitor`도 이 규칙으로 센다(탐색만 3에서 멈춰 셈, 10절). 다만 `handled by` 행에 닿아 `drop` 없는 가정이나 타이머를 깬 걸음의 `if broken` 사건은 예시가 세지만, `monitor`는 기대에 넣어 판정할 뿐 `count of`에는 넣지 않는다.
 
   | 받은 사건이 지난 길 | `count of` | 가정과 타이머의 `at most` |
   | --- | --- | --- |
@@ -198,13 +198,14 @@ examples
 
   | 식 | 단위 | 예 |
   | --- | --- | --- |
-  | 단위 없는 수 리터럴 | 더하고 빼고 견주고(`is one of`의 목록도) 담을 때는 상대의 단위를 받는다. 곱하고 나눌 때는 단위 없는 수다 | `machine.credit + 100`, `machine.credit at most 3000`, `machine.credit becomes 0`의 수는 `KRW`다 |
-  | `+`, `-`, 견주기(`at most`, `equals`, `between … inclusive` 따위), `larger of`, `smaller of`, `remainder of` | 양쪽의 단위가 같아야 한다. 단위 없는 수끼리는 되지만, 단위 없는 수와 단위 있는 수는 섞지 못한다 | `machine.credit + machine.weight`와 `(count of Insert(machine)) at most machine.credit`는 오류다 |
+  | 단위 없는 수 리터럴 | 더하고 빼고 견주고(`is one of`의 목록도) 담을 때는 상대의 단위를 받는다. 곱하고 나눌 때는 단위 없는 수다. 리터럴만으로 된 식(`2 times 100`, `larger of 7 and 3` 따위)도 리터럴처럼 상대의 단위를 받는다 | `machine.credit + 100`, `machine.credit at most 3000`, `machine.credit becomes 0`, `machine.credit + (2 times 100)`의 수는 `KRW`다 |
+  | `+`, `-`, 견주기(`at most`, `equals`, `between … inclusive` 따위), `larger of`, `smaller of` | 양쪽의 단위가 같아야 한다. 단위 없는 수끼리는 되지만, 단위 없는 수와 단위 있는 수는 섞지 못한다 | `machine.credit + machine.weight`와 `(count of Insert(machine)) at most machine.credit`는 오류다 |
+  | `remainder of A by B` | B가 단위 없는 수(리터럴도)면 A의 단위다. 그 밖에는 양쪽의 단위가 같아야 한다(A가 리터럴이면 B의 단위를 받는다) | `remainder of machine.credit by machine.count`는 `KRW`, `remainder of machine.count by machine.credit`는 오류다 |
   | 한쪽이 단위 없는 수인 `times`, `divided by` | 다른 쪽의 단위를 이어받는다 | `machine.credit times machine.count`는 `KRW`, `machine.count times machine.weight`는 `g`다 |
   | 같은 단위끼리의 `divided by` | 단위 없는 수 | `machine.credit divided by machine.price rounded down to 1` |
   | 그 밖의 `times`, `divided by`(같은 단위끼리의 `times`도) | 오류. 결과의 단위를 `(<식>) as <단위>`로 적는다 | `machine.credit times machine.weight`는 오류다 |
   | `<식> as <단위>` | 적은 단위. 단위가 있든 없든 수에 붙고, 값은 바꾸지 않는다 | `(machine.credit times machine.weight) as pieces` |
-  | 담는 자리(정의의 결과, `does`의 갱신, 내보내는 사건의 값, 효과) | 식의 단위가 담는 자리의 타입의 단위와 같아야 한다. 단위 없는 수를 단위 있는 타입에 담는 것과 그 반대도 오류다 | `define heavy(machine) : Won is machine.weight`는 오류다 |
+  | 담는 자리(정의의 결과, `does`의 갱신, 내보내는 사건의 값, 효과, 함수에 준 인자) | 식의 단위가 담는 자리의 타입의 단위와 같아야 한다. 단위 없는 수를 단위 있는 타입에 담는 것과 그 반대도 오류다 | `define heavy(machine) : Won is machine.weight`는 오류다 |
 
   `as`를 붙인 자리는 사람이 판정할 곳이다. `questions`가 그 자리를 "단위를 바꿔 붙인 식"으로 모두 보이고 자리마다 변이를 만든다. 오류를 없애려고 단위를 지어 붙이지 않는다. 참인 단위를 모르면 사람에게 묻는다.
 - 함의와 구간은 `design.md` 6절의 규칙 2·3과 결정 62를 따른다.

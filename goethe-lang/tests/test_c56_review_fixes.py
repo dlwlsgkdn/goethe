@@ -96,6 +96,9 @@ class CountDocsTest(unittest.TestCase):
             self.assertIn("  " + row + "\n", ai)
         self.assertIn("버린 사건은 `at most <n> in total`의 셈에도 `count of`에도 들지 않는다", ai)
         self.assertIn("어느 받은 사건이 셈에 드는지는 5절의 `count of` 항목의 표를 따른다", ai)
+        # handled by 행의 경보는 예시만 센다(독립 검토. CountBehaviourTest.test_the_alert_of_a_handled_by_row)
+        self.assertIn("다만 `handled by` 행에 닿아 `drop` 없는 가정이나 타이머를 깬 걸음의 `if broken` 사건은 예시가 세지만, "
+                      "`monitor`는 기대에 넣어 판정할 뿐 `count of`에는 넣지 않는다.", ai)
 
     def test_the_language_guide(self):
         for chapter in ("06-conditions.md", "09-assumptions.md"):
@@ -104,12 +107,16 @@ class CountDocsTest(unittest.TestCase):
                 self.assertIn("\n" + self.HEAD + "\n", text)
                 for row in ROWS_PLAIN:
                     self.assertIn("\n" + polite(row) + "\n", text)
+        self.assertIn("다만 `handled by` 행에 닿아 `drop` 없는 가정이나 타이머를 깬 걸음의 경보는 예시가 세지만, `monitor`는 "
+                      "기대에 넣어 판정할 뿐 `count of`에는 넣지 않습니다.", read(os.path.join(LANGUAGE, "06-conditions.md")))
 
     def test_the_cheatsheet(self):
         text = read(os.path.join(DOCS, "cheatsheet.md"))
         self.assertIn("n번은 `count of`와 같은 규칙으로 셉니다. 처리로 끝나는 행이나 `ignored` 행이 처리한 사건(가정이 깨졌지만 "
                       "`drop`이 없는 것도)은 세고, `drop`으로 버린 사건과 `impossible` 행이나 행이 없는 칸에 닿은 사건은 세지 "
                       "않습니다. `handled by` 행에 닿은 사건은 `monitor`만 셉니다 |", text)
+        self.assertIn("내보낸 사건은 내보낼 때마다 셉니다(`handled by` 행에 닿아 가정을 깬 걸음의 `if broken` 사건은 `monitor`가 "
+                      "세지 않음).", text)
         self.assertIn("받은 사건은 처리로 끝나는 행이나 `ignored` 행이 처리한 것(가정이 깨졌지만 `drop`이 없는 것도)만 세고, 가정을 "
                       "깨고 `drop`으로 버려진 것과 `impossible` 행, 행이 없는 칸, `handled by` 행에 닿은 것은 세지 않습니다 |", text)
 
@@ -193,6 +200,50 @@ class CountBehaviourTest(unittest.TestCase):
         self.assertEqual(res["exit"], 1)
         self.assertIn("진술에 없는 출력 Alert(p1)", " ".join(d["message"] for d in res["diagnostics"]))
 
+    def test_a_handled_by_row(self):
+        """handled by 행에 닿은 Notice 는 count of 에 들지 않고, at most 는 예시가 세지 않고 monitor 가 센다(표의 끝 행)."""
+        c = fixtures(self, "count", self.NOTIFY + ("notice_handed.goethe", "notice_handed.jsonl"))
+        res = check(c, "notice_handed.goethe", "notify.world")
+        self.assertEqual(res["exit"], 0, res["diagnostics"])
+        res = monitor(c, "notice_handed.goethe", "notice_handed.jsonl", "notify.world")
+        self.assertEqual(res["exit"], 1)
+        broken = [d["message"] for d in res["diagnostics"] if d["severity"] == "error"]
+        self.assertEqual(len(broken), 1, broken)        # 둘째 Notice(t=3s)가 A1 을 깨고, 그 경보 Alert 는 기대에 들어 맞는다
+        self.assertIn("t=3s", broken[0])
+        # 예시가 handled by 의 Notice 를 at most 에 셌다면 둘째 Notice 가 A1 을 깨 경보가 하나였을 것이다(맞지 않음)
+        c.edit("notice_handed.goethe", "((count of Alert(p1)) equals 0)", "((count of Alert(p1)) equals 1)")
+        res = check(c, "notice_handed.goethe", "notify.world")
+        self.assertEqual([d["params"]["id"] for d in coded(res, "example-conflict")], ["E1"])
+
+    def test_the_alert_of_a_handled_by_row(self):
+        """handled by 행에 닿아 drop 없는 가정을 깬 걸음의 if broken 경보는 예시가 세고, monitor 는 기대에 넣어 판정하지만
+        count of 에는 넣지 않는다(지금의 셈. 안내서 네 곳에 적었고, 맞출지는 C-56의 PR의 남은 질문이다)."""
+        c = fixtures(self, "count", self.NOTIFY + ("notice_handed.goethe",))
+        c.edit("notify.goethe", "event Alert(payment)\n", "event Alert(payment)\nevent Seen(payment)\nevent Unseen(payment)\n")
+        c.edit("notice_handed.goethe", "  emitted  : Thanks, Alert\n", "  emitted  : Thanks, Alert, Seen, Unseen\n")
+        c.edit("notice_handed.goethe", "  | 1 | Waiting | Pay    | any  | Paid | nothing | Thanks() |\n"
+                                       "  | 2 | Waiting | Notice | impossible since A1 |\n",
+               "  | 1 | Waiting | Pay    | (count of Alert(payment)) at least 1 | Paid | nothing | Seen() |\n"
+               "  | 2 | Waiting | Notice | handled by Other |\n"
+               "  | 5 | Waiting | Pay    | (count of Alert(payment)) equals 0 | Paid | nothing | Unseen() |\n")
+        c.edit("notice_handed.goethe", "  E1  trace: Pay(p1), Notice(p1), Notice(p1)\n"
+                                       "      expect: ((count of Notice(p1)) equals 0) and ((count of Alert(p1)) equals 0)\n",
+               "  E1  trace: Notice(p1), Pay(p1)\n"
+               "      expect: ((count of Alert(p1)) equals 1) and ((count of Seen(p1)) equals 1)\n")
+        res = check(c, "notice_handed.goethe", "notify.world")
+        self.assertEqual(coded(res, "example-conflict"), [])     # 예시는 경보를 센다
+        self.assertEqual([(e["id"], e["ok"]) for e in res["examples"]], [("E1", True)])
+        line = '{{"v": 2, "seq": {}, "t": {}, "dir": "{}", "event": "{}", "args": {{"payment": "p1"}}}}\n'
+        log = line.format(1, 1, "in", "Notice") + line.format(2, 1, "out", "Alert") + line.format(3, 2, "in", "Pay")
+        c.write("seen.jsonl", log + line.format(4, 2, "out", "Seen"))
+        c.write("unseen.jsonl", log + line.format(4, 2, "out", "Unseen"))
+        seen = " ".join(d["message"] for d in monitor(c, "notice_handed.goethe", "seen.jsonl", "notify.world")["diagnostics"])
+        self.assertIn("진술에 없는 출력 Seen(p1)", seen)         # monitor 는 경보를 count of 에 넣지 않았다
+        self.assertIn("진술이 요구한 출력이 없습니다: Unseen(p1)", seen)
+        unseen = " ".join(d["message"] for d in monitor(c, "notice_handed.goethe", "unseen.jsonl", "notify.world")["diagnostics"])
+        self.assertNotIn("진술에 없는 출력", unseen)
+        self.assertNotIn("진술이 요구한 출력이 없습니다", unseen)  # 경보 Alert 는 기대에 들어 맞았다
+
 
 # ───────────────────────────── 오류 2: 무작위 실행의 반례 ─────────────────────────────
 
@@ -228,7 +279,8 @@ class WalkCounterexampleTest(unittest.TestCase):
         self.assertEqual(res["exit"], 0, res["diagnostics"])
 
     def test_the_exhaustive_counterexample_is_still_the_shortest(self):
-        """전수 대조(너비 우선)의 반례는 예전처럼 가장 짧은 반례다(prototype/ 의 틀린 주문 구현)."""
+        """전수 대조(탐색한 상태마다 가장 짧은 사건열에 한 걸음을 더해 너비 우선으로 넣음)의 반례는 예전처럼 가장 짧은
+        반례다(prototype/ 의 틀린 주문 구현). 그 가운데 가장 짧은 것이라는 뜻이다(독립 검토)."""
         c = Copy(self, ("place_order.goethe", "commerce.goethe", "small.world", "order_service.py", "order_service_buggy.py"))
         res = cli.run(["test", c.path("place_order.goethe"), "--impl", c.path("order_service_buggy.py"),
                        "--world", c.path("small.world")])
@@ -240,11 +292,15 @@ class WalkCounterexampleTest(unittest.TestCase):
 
     def test_the_docs(self):
         ch12 = read(os.path.join(LANGUAGE, "12-evidence.md"))
-        self.assertIn("전수 대조에서 찾은 반례는 가장 짧은 반례입니다. 무작위 실행에서만 찾은 반례는 가장 짧다는 보장이 없고 "
-                      "씨앗(`--seed`)마다 길이가 달라, \"무작위 실행에서 찾은 반례\"로 나옵니다.", ch12)
+        self.assertIn("거기서 찾은 반례는 그 가운데 가장 짧은 것이고 \"가장 짧은 반례\"로 나옵니다(구현이 진술에 없는 것, 예를 들어 "
+                      "버린 사건의 수를 따로 기억하면 다른 길로만 닿는 더 짧은 반례가 있을 수 있습니다). 무작위 실행에서만 찾은 "
+                      "반례는 씨앗(`--seed`)마다 길이가 달라, \"무작위 실행에서 찾은 반례\"로 나옵니다.", ch12)
         self.assertNotIn("구현이 틀리면 가장 짧은 반례를 보여 줍니다", ch12)
-        self.assertIn("무작위 실행에서 찾은 반례는 \"무작위 실행에서 찾은 반례\"로 적는다(무작위 실행의 반례는 줄이지 않는다)",
-                      read(os.path.join(DOCS, "adapter-protocol.md")))
+        protocol = read(os.path.join(DOCS, "adapter-protocol.md"))
+        self.assertIn("무작위 실행에서 찾은 반례는 \"무작위 실행에서 찾은 반례\"로 적는다(무작위 실행의 반례는 줄이지 않는다)", protocol)
+        self.assertIn("무작위 실행에서는 그 실행을 프로세스가 끝난 걸음까지 자른 것을 \"무작위 실행에서 찾은 반례\"로 적는다", protocol)
+        self.assertNotIn("끝나게 한 가장 짧은 시나리오의 불일치", protocol)
+        self.assertNotIn("적힌 가장 짧은 반례", protocol)
 
 
 # ───────────────────────────── 오류 3: 단위의 규칙 ─────────────────────────────
@@ -259,15 +315,24 @@ INVARIANTS = {
     "(machine.credit + 100) at most 3100": True,
     "100 less than (machine.credit + 200)": True,
     "machine.credit is one of 0, 500, 1000, 1500, 2000, 2500, 3000": True,
-    # +, -, 견주기, larger of, smaller of, remainder of 는 양쪽의 단위가 같아야 한다
+    # 리터럴만으로 된 식도 리터럴처럼 상대의 단위를 받는다(독립 검토)
+    "(machine.credit + (2 times 100)) at most 5000": True,
+    "(machine.credit + (larger of 7 and 3)) at most 5000": True,
+    "(machine.credit + (machine.count times 100)) at most 5000": False,
+    # +, -, 견주기, larger of, smaller of 는 양쪽의 단위가 같아야 한다
     "(machine.credit + machine.weight) at most 5000": False,
     "machine.credit less than machine.weight": False,
     "machine.credit equals machine.weight": False,
     "machine.credit between 0 and machine.weight inclusive": False,
     "(larger of machine.credit and machine.weight) at most 5000": False,
     "(smaller of machine.credit and machine.price) at most 3000": True,
+    # remainder of A by B 는 B 가 단위 없는 수(리터럴도)면 A 의 단위, 그 밖에는 양쪽이 같아야 한다(독립 검토)
     "(remainder of machine.credit by machine.weight) equals 0": False,
     "(remainder of machine.credit by 500) at most machine.price": True,
+    "(remainder of machine.credit by machine.count) at most machine.price": True,
+    "(remainder of machine.credit by machine.count) at most machine.weight": False,
+    "(remainder of machine.count by machine.credit) at most 3000": False,
+    "(remainder of machine.credit by machine.price) at most 3000": True,
     "(machine.count + machine.credit) at most 5000": False,
     "(count of Insert(machine)) at most machine.credit": False,
     "(count of Insert(machine)) at least 0": True,
@@ -296,6 +361,8 @@ DEFINES = {
     "define d(machine) : Won\n  is 100": True,
     "define d(machine) : Won\n  is machine.weight": False,
     "define d(machine) : Won\n  is machine.count": False,
+    "define d(machine) : Won\n  is 2 times 100": True,
+    "define d(machine) : Won\n  is machine.count times 100": False,
     "define d(machine) : Count\n  is machine.weight": False,
 }
 
@@ -338,7 +405,7 @@ class UnitRulesTest(unittest.TestCase):
                 self.assertEqual(not bad, ok, res["diagnostics"])
 
     def test_other_places_that_hold_a_value(self):
-        """does 의 갱신, 내보내는 사건의 값, 사건의 효과도 담는 자리의 단위를 본다."""
+        """does 의 갱신, 내보내는 사건의 값, 사건의 효과, 함수에 준 인자도 담는 자리의 단위를 본다."""
         places = (
             ("vend.goethe", "machine.credit increases by 500 since guard", "machine.credit increases by machine.weight since guard"),
             ("vend.goethe", "machine.credit becomes 0                   ", "machine.credit becomes machine.count       "),
@@ -356,6 +423,17 @@ class UnitRulesTest(unittest.TestCase):
         c.edit("vend.goethe", "| CreditAdded()   |", "| CreditAdded(amount: machine.weight) |")
         res, bad = self.unit_errors(c)
         self.assertTrue(bad, res["diagnostics"])
+        # 함수에 준 인자(독립 검토). 같은 단위면 받는다
+        for arg, ok in (("machine.credit", True), ("machine.weight", False), ("machine.count", False)):
+            with self.subTest(arg=arg):
+                c = self.units()
+                c.write("bump.goethe", "function Bump(x: Won) : Won                   uses Wallet  grammar: 2\n"
+                                       "unapproved\n\nrequires\n  none\n\ngives\n  x\n\nalways\n  none\n")
+                c.edit("vend.goethe", FEATURE_TAIL, FEATURE_TAIL +
+                       f"  I9  for every machine in machines: (Bump(x: {arg})) at least 0\n      requires checked\n")
+                res, bad = self.unit_errors(c)
+                self.assertEqual(not bad, ok, res["diagnostics"])
+                self.assertEqual(res["exit"], 0 if ok else 2, res["diagnostics"])
 
     def test_questions_lists_the_as_sites(self):
         c = example(self, "rota", ("rota.goethe", "plate_rota.goethe", "rota.world"))
@@ -368,6 +446,9 @@ class UnitRulesTest(unittest.TestCase):
         self.assertIn("단위의 규칙은 아래의 단위 항목", ai)
         for piece in ("  | 식 | 단위 | 예 |\n",
                       "  | 한쪽이 단위 없는 수인 `times`, `divided by` | 다른 쪽의 단위를 이어받는다 |",
+                      "  | `remainder of A by B` | B가 단위 없는 수(리터럴도)면 A의 단위다. 그 밖에는 양쪽의 단위가 같아야 한다",
+                      "리터럴만으로 된 식(`2 times 100`, `larger of 7 and 3` 따위)도 리터럴처럼 상대의 단위를 받는다",
+                      "  | 담는 자리(정의의 결과, `does`의 갱신, 내보내는 사건의 값, 효과, 함수에 준 인자) |",
                       "  | 같은 단위끼리의 `divided by` | 단위 없는 수 |",
                       "  | 그 밖의 `times`, `divided by`(같은 단위끼리의 `times`도) | 오류. 결과의 단위를 `(<식>) as <단위>`로 적는다 |",
                       "(`unit-mismatch`, 종료 코드 2)",
