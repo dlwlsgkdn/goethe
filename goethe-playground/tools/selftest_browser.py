@@ -29,7 +29,9 @@ PR 마다는 돌지 않는다(최상위 CONVENTIONS.md 의 "검사").
      시작하는 768px 폭. 결정 270)으로 열어 쪽 전체의 가로 스크롤이 없는지(표와 코드 블록
      안은 예외), 읽기 설정을 펼친 채로도 그런지 보고, 부록 가와 3장(도판 3-1. PG-06e)을 1024px 폭으로 열어 별지(기능 파일 전체의 조판)의 진술 단이 판면(612px) 이상이고 별지가 창을
      넘지 않는지 잰다(11장의 연습 5 의 전환 도판도 같은 별지다. PG-07c). 읽기 설정으로 고른 지면이 book.js 없이 쪽 머리의 짧은 스크립트만으로 드는지 본다. 쪽마다 글(제목, 문단, 목록, 표, 원문, 교정지, 캡션)의 글자색과 지면색의 대비가 모두 4.5:1 이상인지 밝은 지면, 어두운 지면(기기의 설정),
-     읽기 설정으로 고른 지면에서 잰다(10절 4단계 완료 조건 5. PG-06d).
+     읽기 설정으로 고른 지면에서 잰다(10절 4단계 완료 조건 5. PG-06d). 같은 지면들과 작업실(밝은 지면, 어두운 지면)에서 제목(쪽의 h1 과
+     그 안의 장 번호, 작업실의 틀 카드와 그 머리)이 쪽의 바탕 위에 있고 바탕과 다른 면(배경, 그림자, 테, 윤곽)이 없는지, 영역과
+     문단의 머리(h2~h6, 표의 머리 칸, 캡션, 범례)가 제 면을 칠하지 않는지 본다(결정 271).
   8. 스크립트를 끈 브라우저로 책의 쪽 모두를 390, 1024px 폭으로 열어 쪽의 글(제목, 문단, 목록, 표, 원문과 교정지, 도판의
      판정 줄)이 모두 그려지고, 스크립트가 붙이는 것(단추, 읽기 설정)이 없고, 쪽 사이의 고리가 모두 있는 쪽을 가리키는지
      본다(10절 4단계 완료 조건 6. PG-06d).
@@ -630,6 +632,48 @@ CONTRAST_JS = """() => {
   return Object.assign(worst || {ratio: 0}, {n, body: `${body.color} / ${body.backgroundColor}`});
 }"""
 
+# 제목의 바탕(결정 271 의 1): 쪽의 제목(h1 과 그 안의 장 번호, 작업실의 틀 카드와 그 머리)마다 그 요소에서 위로 올라가며
+# 처음 칠한 배경(색이나 그림)이 쪽(body)의 배경과 같고, 그 요소와 ::before, ::after 에 칠한 면, 그림자, 보이는 테와 윤곽이
+# 없는지 본다. 영역과 문단의 머리(h2~h6, 표의 머리 칸, 캡션, 범례)는 그 영역의 면 위에 있으므로 제 바탕만 칠하지 않는지 본다
+TITLE_GROUND_JS = """() => {
+  const painted = (s) => { const c = (s.match(/[\\d.]+/g) || []).map(Number); return c.length === 3 || (c.length === 4 && c[3] > 0); };
+  const surface = (s) => painted(s.backgroundColor) || s.backgroundImage !== 'none' || s.boxShadow !== 'none';
+  const name = (e) => e.tagName.toLowerCase() + (typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\\s+/).join('.') : '');
+  const own = (e) => {
+    const s = getComputedStyle(e), why = [];
+    if (surface(s)) why.push(`면 ${s.backgroundColor} ${s.backgroundImage} ${s.boxShadow}`);
+    if (['Top', 'Right', 'Bottom', 'Left'].some((k) => parseFloat(s['border' + k + 'Width']) > 0 && s['border' + k + 'Style'] !== 'none' && painted(s['border' + k + 'Color']))) why.push('테');
+    if (s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0 && painted(s.outlineColor)) why.push('윤곽');
+    for (const p of ['::before', '::after']) { const q = getComputedStyle(e, p); if (q.content !== 'none' && q.content !== 'normal' && surface(q)) why.push(p + '의 면'); }
+    return why;
+  };
+  const body = getComputedStyle(document.body).backgroundColor, bad = [];
+  let h1 = 0, chap = 0, card = 0, heads = 0;
+  for (const e of document.querySelectorAll('main h1, main h1 *, main section.card, main section.card .card-top')) {
+    if (!e.getClientRects().length) continue;
+    if (e.matches('main h1')) h1 += 1;
+    if (e.matches('.chap')) chap += 1;
+    if (e.matches('section.card')) card += 1;
+    let ground = body;
+    for (let p = e; p && p !== document.body; p = p.parentElement) {
+      const s = getComputedStyle(p);
+      if (painted(s.backgroundColor) || s.backgroundImage !== 'none') { ground = s.backgroundImage !== 'none' ? s.backgroundImage : s.backgroundColor; break; }
+    }
+    const why = own(e);
+    if (ground !== body) why.unshift(`바탕 ${ground}`);
+    if (why.length) bad.push(`${name(e)}: ${why.join(', ')}`);
+  }
+  for (const e of document.querySelectorAll('main :is(h2, h3, h4, h5, h6, caption, figcaption, legend, th)')) {
+    if (!e.getClientRects().length) continue;
+    heads += 1;
+    const s = getComputedStyle(e), why = [];
+    if (surface(s)) why.push(`제 면 ${s.backgroundColor} ${s.backgroundImage} ${s.boxShadow}`);
+    for (const p of ['::before', '::after']) { const q = getComputedStyle(e, p); if (q.content !== 'none' && q.content !== 'normal' && surface(q)) why.push(p + '의 면'); }
+    if (why.length) bad.push(`${name(e)}: ${why.join(', ')}`);
+  }
+  return {n: h1 + chap + card + heads, h1, chap, card, heads, body, bad};
+}"""
+
 
 
 def paper_colors():
@@ -778,7 +822,21 @@ def run_book_reflow(browser, base):
         out.append({"name": name, "ok": False, "detail": f"{type(e).__name__}: {e}"[:500]})
     finally:
         ctx.close()
-    # 대비
+    # 대비. 같은 쪽에서 제목의 바탕(TITLE_GROUND_JS)도 잰다
+    titles, title_bad = [], []
+
+    def measure_titles(page, where, chapter):
+        """제목의 바탕을 재어 titles 와 title_bad 에 더한다. 재지 못하면 그 까닭을 title_bad 에 적고 대비의 항목은 멈추지 않는다.
+        책의 쪽마다 h1 이 있고, 장과 부록의 쪽에는 장 번호가 있어야 한다(재는 것이 비어 통과하지 않게)"""
+        try:
+            t = page.evaluate(TITLE_GROUND_JS)
+        except Exception as e:  # noqa: BLE001
+            title_bad.append(f"{where}: 재지 못함 {type(e).__name__}: {e}"[:300])
+            return
+        titles.append(t)
+        title_bad.extend(f"{where}: {b}" for b in t["bad"])
+        if not t["h1"] or (chapter and not t["chap"]):
+            title_bad.append(f"{where}: 제목 {t['h1']}개, 장 번호 {t['chap']}개")
     for scheme, theme in (("light", None), ("dark", None), ("dark", "light"), ("light", "dark")):
         what = {None: "기기의 설정", "light": "읽기 설정의 밝은 지면", "dark": "읽기 설정의 어두운 지면"}[theme]
         name = f"책의 본문 대비가 4.5:1 이상이다 (기기 {'어두움' if scheme == 'dark' else '밝음'}, {what})"
@@ -793,6 +851,7 @@ def run_book_reflow(browser, base):
                 page.wait_for_load_state("load")
                 c = page.evaluate(CONTRAST_JS)
                 seen.append(c)
+                measure_titles(page, f"{pname} ({what}, 기기 {scheme})", re.search(r"(?:^|/)(?:ch\d+|appendix-[a-z]+)\.html$", pname))
                 if c["ratio"] < 4.5 or not c["n"]:
                     low.append(f"{pname}: 가장 낮은 대비 {c['ratio']:.2f} ({c.get('what')}: {c.get('fg')} / {c.get('bg')}), 잰 글 {c['n']}개")
             # 고른 지면이 실제로 들었는가: 지면색이 그 지면의 색이다(대비만 보면 기기의 지면으로 남아도 통과한다)
@@ -808,6 +867,32 @@ def run_book_reflow(browser, base):
             out.append({"name": name, "ok": False, "detail": f"{type(e).__name__}: {e}"[:500]})
         finally:
             ctx.close()
+    # 제목의 바탕(결정 271 의 1): 위의 네 지면의 쪽 모두와, 작업실의 밝은 지면과 어두운 지면
+    name = "제목은 쪽의 바탕 위에 있고 바탕과 다른 면이 없다 (책의 쪽 모두와 작업실, 두 지면과 읽기 설정)"
+    try:
+        for scheme in ("light", "dark"):
+            ctx = browser.new_context(viewport={"width": 1024, "height": 768}, color_scheme=scheme)
+            try:
+                page = ctx.new_page()
+                page.goto(base + "workshop.html")
+                page.wait_for_load_state("load")
+                # 틀 카드의 몸(표와 그 머리 칸, 소제목)은 자료를 받은 뒤에 그려진다. 그려진 뒤에 재야 그 머리도 본다
+                page.wait_for_function("document.querySelector('#frame-card-body .fc')", timeout=30000)
+                before = len(titles)
+                measure_titles(page, f"workshop.html (기기 {scheme})", False)
+                if len(titles) > before and titles[-1]["card"] != 1:
+                    title_bad.append(f"workshop.html (기기 {scheme}): 틀 카드 {titles[-1]['card']}개")
+            finally:
+                ctx.close()
+        want = 4 * len(pages) + 2
+        if len(titles) < want and not title_bad:
+            title_bad.append(f"쪽 {want - len(titles)}개를 재지 못함(대비 검사가 그 지면에서 멈췄다)")
+        out.append({"name": name, "ok": not title_bad and len(titles) == want,
+                    "detail": "\n".join(title_bad[:8]) or (f"잰 쪽 {len(titles)}개(바람 {want}개). 쪽의 제목 {sum(t['h1'] + t['chap'] + t['card'] for t in titles):,}개가 "
+                                                              f"모두 쪽의 바탕({', '.join(sorted({t['body'] for t in titles}))}) 위에 면, 테, 윤곽 없이 있고, "
+                                                              f"영역의 머리 {sum(t['heads'] for t in titles):,}개가 제 면을 칠하지 않는다")})
+    except Exception as e:  # noqa: BLE001
+        out.append({"name": name, "ok": False, "detail": f"{type(e).__name__}: {e}"[:500]})
     # 쪽 머리의 짧은 스크립트(press/build.py 의 READING_BOOT)만으로 고른 지면이 드는가: book.js 를 막고 연다.
     # 이것이 든다는 것은 모듈(book.js)을 기다리지 않고 첫 그림부터 고른 지면이라는 뜻이다
     name = "책: 읽기 설정으로 고른 지면이 book.js 없이 쪽 머리의 스크립트만으로 첫 그림 전에 든다"

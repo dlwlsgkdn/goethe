@@ -1474,8 +1474,9 @@ class PageStyleTest(unittest.TestCase):
                 self.assertEqual(len(re.findall(r"@font-face", bare)), len(re.findall(r"@font-face\s*\{", bare)))
                 self.assertEqual(bare.count("{"), bare.count("}"))
 
-    def test_title_is_flat_and_inputs_have_no_border_lines(self):
-        """결정 271: 제목 패(책의 h1, 작업실의 틀 카드)는 테와 그림자가 없는 평평한 면이고, 입력 부품(단추, 탭의 키, 고르는 칸,
+    def test_titles_have_no_ground_and_inputs_have_no_border_lines(self):
+        """결정 271: 제목(책의 h1 과 그 앞의 장 번호, 작업실의 틀 카드)은 바탕(--chassis) 위의 글이고 바탕과 다른 면(배경, 테,
+        그림자, 둥근 모서리)을 두지 않는다. 회색 패널은 솟은 면 그대로다. 입력 부품(단추, 탭의 키, 고르는 칸,
         입력 칸, 읽기 설정의 표지와 보기)에는 테의 선이 없다. 테의 자리 1px 은 투명하게 남아 크기가 그대로이고 강제 색 모드에서
         기기가 칠한다. 화면의 규칙에서 --edge 나 먹의 테와 점선 테는 입력 부품이 아닌 것(본문 위에 뜨는 읽기 설정의 판, 표시창,
         출력구, 원문 상자, 저장 알림)에만 남는다. 종이(@media print)에는 면과 그림자가 없으므로 찍히는 고르는 칸과 답 단추에 테를 찍는다.
@@ -1497,10 +1498,45 @@ class PageStyleTest(unittest.TestCase):
                 printed = bare[bare.index("@media print"):]
                 self.assertIn("clip-path: none !important", printed)
         book = re.sub(r"/\*.*?\*/", "", self.css, flags=re.S)
-        self.assertNotIn("box-shadow", re.search(r"\nh1 \{([^}]*)\}", book).group(1))
         wsb = re.sub(r"/\*.*?\*/", "", ws, flags=re.S)
-        self.assertNotIn("box-shadow", re.search(r"\n\.card, \.panel \{([^}]*)\}", wsb).group(1))
-        self.assertIn("\n.panel { box-shadow: var(--raise); }", wsb)
+        # 쪽의 제목(h1 과 그 안, 장 번호, 작업실의 틀 카드와 그 머리)을 고르는 규칙은 면(배경, 테, 그림자, 윤곽)을 두지 않는다.
+        # 영역과 문단의 머리(h2~h6, 표의 머리 칸, 캡션, 범례, 영수증의 머리 줄, 자리 줄의 머리)는 제 바탕을 칠하지 않는다(그
+        # 영역의 면 위에 있다. 테는 괘선이라 둔다). 선택자는 괄호 밖의 쉼표로 나누고, 그 안에 h1 이 있고 뒤에 형제 결합자(+ ~)가
+        # 없으면 h1 이나 그 안의 것을 고르는 것으로 본다(:is(h1, h2), h1 .no, .contents > h1). 틀 카드는 그 안에 입력 부품(탭)이
+        # 있으므로 카드 자신을 고르는 것만 본다
+        ground = re.compile(r"(?:^|;)\s*(?:(?:background(?:-color|-image)?|(?:-webkit-)?box-shadow|border(?:-[a-z]+)*|outline(?:-[a-z]+)*)"
+                            r"\s*:|filter\s*:[^;]*drop-shadow)")
+        fill = re.compile(r"(?:^|;)\s*(?:background(?:-color|-image)?\s*:(?!\s*(?:none|transparent)\s*(?:;|$))|(?:-webkit-)?box-shadow\s*:(?!\s*none\s*(?:;|$)))")
+
+        def selectors(sels):
+            out, depth, cur = [], 0, ""
+            for ch in sels:
+                depth += (ch in "([") - (ch in ")]")
+                if ch == "," and not depth:
+                    out.append(cur.strip())
+                    cur = ""
+                else:
+                    cur += ch
+            return out + [cur.strip()]
+
+        inside_h1 = re.compile(r"(?<![\w-])h1(?![\w-])[^+~]*$")
+        subject = lambda sel: re.split(r"[\s>+~]+", sel.strip())[-1]
+        area = re.compile(r"(?<![\w-])(?:h[2-6]|th|caption|figcaption|legend)(?![\w-])|\.(?:ph|sh)(?![\w-])")
+        for name, bare, title in (("book.css", book, lambda s: inside_h1.search(s) or re.search(r"\.chap(?![\w-])", s)),
+                                  ("workshop.css", wsb, lambda s: inside_h1.search(s) or re.search(r"#card-h(?![\w-])", s)
+                                   or re.search(r"\.card-top(?![\w-])[^+~]*$", s) or re.search(r"\.card(?![\w-])", subject(s)))):
+            rules = [(sel, body) for sels, body in re.findall(r"([^{}]+)\{([^{}]*)\}", bare) for sel in selectors(sels)]
+            titled = [(sel, body) for sel, body in rules if title(sel)]
+            heads = [(sel, body) for sel, body in rules if area.search(subject(sel))]
+            with self.subTest(sheet=name):
+                self.assertTrue(titled)
+                self.assertEqual([sel for sel, body in titled if ground.search(body)], [])
+                self.assertEqual([sel for sel, body in heads if fill.search(body)], [])
+        self.assertTrue(any(sel == "h1 .no" for sels, _ in re.findall(r"([^{}]+)\{([^{}]*)\}", book) for sel in selectors(sels)))
+        self.assertIn("\nh1 .no.chap { margin-bottom: 8px; font-size: 24px;", book)
+        self.assertIn("\n.card { margin: 0 0 22px; padding: 18px clamp(16px, 2.6vw, 24px) 0; }", wsb)
+        self.assertIn("\n.panel { margin: 0 0 22px; padding: 18px clamp(16px, 2.6vw, 24px); background: var(--panel); "
+                      "border-radius: var(--r-panel); box-shadow: var(--raise); }", wsb)
         self.assertIn(".quiz label.opt input, figure.plate.qa button.answer { border-color: var(--edge); }", book)
         self.assertIn("\nfigure.plate div.perror .scroll { margin-left: -3px; margin-right: 0; padding-left: 3px; }", book)
         self.assertIn(".perror pre.src .l.bad { border-left: 3px solid var(--signal); margin-left: -3px; }", book)
@@ -4388,7 +4424,7 @@ class FontTest(unittest.TestCase):
         p.ask 는 본문.
         결과 자리(판정 줄, 교정지의 머리 줄, 도판 밖의 줄을 가리키는 줄, 상태 낱말)는 픽셀이고 그 안의 code 는 고정폭이다.
         교정지(pre), 힌트, 이름 풀이, 읽으면서 물을 것, 조판자 주 안의 상태 낱말은 둘레를 따른다(결정 258).
-        가제본 도장과 장 번호도 픽셀이다(결정 269, 270. 270 에서 장 번호는 제목 패 위의 LCD 다)."""
+        가제본 도장과 장 번호도 픽셀이다(결정 269, 270, 271. 271 에서 장 번호는 제목 앞의 보조색 글이다)."""
         frag = ('<title>타</title><p>가<code>나</code></p><pre class="src"><span class="l" data-line="7">다</span></pre>'
                 '<table class="lc"><tr><td>라</td></tr><tr class="res"><td>마<code>바</code>'
                 '<p class="trace">사</p></td></tr></table><script>"아"</script><!-- 자 --><p title="차">카</p>'

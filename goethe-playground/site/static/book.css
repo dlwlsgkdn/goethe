@@ -2,13 +2,13 @@
    판면의 폭과 단(설계 3.7절)은 0단계 견본(site/specimen/)의 것이고, 맞춤은 소유자가 2026-11-25에 정한 것(13절 3번)이다.
    활자와 색과 부품의 꼴은 goethe Admin 디자인 시스템을 따른다(결정 270. 결정 258 의 4·5 의 일부와 결정 269 를 대신한다. PG-20).
    원본 파일을 찾지 못해 소유자가 그 분석 문서만으로 옮기라고 했고, 문서에 없는 값(그림자, 톱니, 어두운 지면)은 문서의 원칙과 대비
-   기준에 맞춰 정했다(결정 270). 화면은 "제목 패와 LCD → 탭 → 회색 패널(조건과 주 동작) → 검은 출력구 아래의 톱니 영수증"
+   기준에 맞춰 정했다(결정 270). 화면은 "제목 → 탭 → 회색 패널(조건과 주 동작) → 검은 출력구 아래의 톱니 영수증"
    의 차례로 읽힌다. 바탕(--chassis) 위에 솟은 패널(--panel)과 키(--key), 파인 입력과 탭 받침(--recess), 영수증(--paper)과
    표시창(--lcd)을 둔다. 주황(--orange)은 점과 면에만 쓰고 그 위의 글은 짙다(--on-orange). 글로 알리는 문제는 --signal 이다.
-   소유자의 피드백(결정 271): 제목 패는 테와 그림자가 없는 평평한 면이고, 입력 부품(단추, 탭의 키, 고르는 칸)은 솟은 면과 파인
-   면 그대로 테의 선이 없다. 단추나 입력 때문에 바뀌는 지금의 상태는 표시창(LCD)에, 다음 동작은 동사가 적힌 단추로 보인다.
+   소유자의 피드백(결정 271): 제목은 바탕과 다른 면으로 가르지 않고(제목 패가 없다), 입력 부품(단추, 탭의 키, 고르는 칸)은
+   솟은 면과 파인 면 그대로 테의 선이 없다. 단추나 입력 때문에 바뀌는 지금의 상태는 표시창(LCD)에, 다음 동작은 동사가 적힌 단추로 보인다.
    지금의 입력으로 요청한 명령의 결과(판정, 도판 밖의 줄, 해석 오류, 교정지)가 영수증이고, 새 결과는 출력구 아래부터 나온다.
-   픽셀 글꼴(Galmuri11)은 12px 의 배수에서만 쓴다: 라벨과 영수증의 머리와 상태 표시창 12px, 판정과 LCD 24px.
+   픽셀 글꼴(Galmuri11)은 12px 의 배수에서만 쓴다: 라벨과 영수증의 머리와 상태 표시창 12px, 판정과 장 번호와 LCD 24px.
    산문은 전부 왼쪽 맞춤 + keep-all 이다(견본의 후보 나). 조판된 진술과 교정지와 원문은 고정폭(Goethe Mono)이다.
    본문 글꼴은 IBM Plex Sans KR 의 300·400·500 조각을, 픽셀 글꼴은 Galmuri11 을 같은 출처에서 받는다(PG-05d, 결정 270).
    그 @font-face 는 아래 "본문 글꼴과 픽셀 글꼴" 구간에 있고 tools/fetch_fonts.py 가 static/fonts/ 의 기록에서 쓴다.
@@ -613,7 +613,7 @@
    쓰지 않는다(고정폭 Goethe Mono 의 Bold 는 따로 싣는 굵기 면이라 그대로다).
    면: 솟은 면(--raise 패널, --key-raise 키)은 위쪽의 밝은 선과 아래의 그림자, 파인 면(--well 입력과 탭 받침, --press 눌린 키)은
    안쪽 그림자다. 입력 부품(단추, 탭의 키, 고르는 칸, 입력 칸)에는 테의 선이 없고 면과 그림자로만 솟고 파인다(결정 271. 테의
-   자리 1px 은 투명하게 남겨 크기가 그대로이고, 강제 색 모드에서는 기기가 그 테를 칠한다). 제목 패는 평평하다(결정 271).
+   자리 1px 은 투명하게 남겨 크기가 그대로이고, 강제 색 모드에서는 기기가 그 테를 칠한다). 제목에는 면이 없다(결정 271).
    움직임은 둘이다: 키는 누르면 1px 내려가며 60ms 동안 그림자가 바뀌고, 새 결과의 영수증은 출력구에서 나온다(아래 "영수증이
    나오는 것"). 동작 줄이기에서는 둘 다 없다 */
 :root {
@@ -742,18 +742,16 @@ details.reading label:has(input:focus-visible) { outline: 2px solid var(--ink); 
 
 /* 본문: 문단 들여쓰기 1em, 문단 사이 0, 제목 뒤 첫 문단은 들이지 않음 (klreq 7.2.3.1) */
 main { padding-bottom: 72px; }
-/* 제목 패(결정 270, 271): 쪽마다 하나인 h1 은 회색 패(--panel)다. 테와 그림자가 없는 평평한 면이다(결정 271: 솟은 면의
-   밝은 선과 그림자를 뺐다). 패는 영수증처럼 판면 밖으로 --rx 만큼 나가고 안쪽 여백이 같아 제목의 글은 판면의 왼쪽 끝에서
-   시작한다. 제목은 36px 의 가는 굵기(720px 미만 27px) */
-h1 { margin: 40px calc(-1 * var(--rx)) 28px; padding: 18px var(--rx) 20px; background: var(--panel); border-radius: var(--r-panel);
-  font-size: 36px; line-height: 1.3; font-weight: var(--w-title); letter-spacing: -0.01em; text-wrap: balance; }
+/* 제목(결정 270, 271): 쪽마다 하나인 h1 은 바탕(--chassis) 위의 글이다. 바탕과 다른 면으로 가르지 않는다(결정 271 의 1:
+   270 의 회색 제목 패와, 그 테와 그림자만 뺀 평평한 패를 뺐다). 여백은 제목 패 전의 값(위 64px, 아래 28px, 좁은 폭에서 위
+   44px)이고, 좁은 폭의 경계는 270 이 제목을 27px 로 줄이는 720px 미만을 따른다(패 전에는 640px 미만이었다). 제목은 36px 의
+   가는 굵기(720px 미만 27px) */
+h1 { margin: 64px 0 28px; font-size: 36px; line-height: 1.3; font-weight: var(--w-title); letter-spacing: -0.01em; text-wrap: balance; }
 h1 .no { display: block; margin-bottom: 4px; font-size: 18px; font-weight: var(--w); color: var(--ink-soft); }
-/* 장 번호는 제목 패의 표시창(LCD)이다(결정 270): 검은 창에 밝은 픽셀 글꼴 24px. 어드민은 LCD 를 패의 오른쪽에 두지만 여기서는
-   제목 앞(왼쪽 위)에 둔다: 장 번호가 DOM 에서 제목보다 먼저라 읽는 차례와 화면의 차례가 같다(설계 3.8절). 글꼴은 아래 픽셀
-   규칙이 건다 */
-h1 .no.chap { width: max-content; margin-bottom: 12px; padding: 2px 12px 0; font-size: 24px; line-height: 1.5; font-weight: 400; font-variant-numeric: tabular-nums;
-  color: var(--lcd-ink); background: var(--lcd); border: 1px solid var(--edge); border-radius: var(--r-lcd);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), inset 0 -2px 0 rgb(0 0 0 / 0.5); }
+/* 장 번호(결정 270, 271): 제목 앞(왼쪽 위)의 픽셀 글꼴 24px, 보조색이다. 제목의 일부라 바탕과 다른 면을 두지 않는다(결정 271
+   의 1: 270 의 검은 표시창을 뺐다. 표시창은 단추나 입력 때문에 바뀌는 상태에만 쓴다). 장 번호가 DOM 에서 제목보다 먼저라 읽는
+   차례와 화면의 차례가 같다(설계 3.8절). 글꼴은 아래 픽셀 규칙이 건다 */
+h1 .no.chap { margin-bottom: 8px; font-size: 24px; line-height: 1.5; font-weight: 400; font-variant-numeric: tabular-nums; }
 .prose > p { margin: 0; text-indent: 1em; text-align: left; word-break: keep-all; line-break: strict; }
 .prose > h1 + p { text-indent: 0; }
 
@@ -870,7 +868,7 @@ details.srcview[open] > summary { margin-bottom: 6px; }
 .away { margin: 0; font-size: 15px; line-height: 1.7; color: var(--ink-soft); }
 
 /* 픽셀 글꼴(결정 258, 270): 결과의 영수증과 기계의 이름표에 쓴다. 찍힌 쪽에서는 판정 줄, 교정지의 머리 줄, 도판 밖의 줄,
-   상태 낱말(.lab), 가제본 표시(p.stamp), 장 번호의 LCD(span.chap)다. 교정지의 줄(pre) 안과 책의 글(힌트, 이름 풀이, 읽으면서
+   상태 낱말(.lab), 가제본 표시(p.stamp), 장 번호(span.chap)다. 교정지의 줄(pre) 안과 책의 글(힌트, 이름 풀이, 읽으면서
    물을 것, 조판자 주)의 머리 낱말은 둘레의 글꼴을 따른다. 이 두 선택자는 press/build.py 의 PIXEL_PLACES 와 PIXEL_KEEP 에서 짓는
    것과 같아야 한다(글자 포함 검사의 갈래. 시험이 본다). 스크립트가 붙이는 픽셀 자리는 바로 아래의 규칙이다.
    열을 맞추는 검사기의 글(교정지, 조판된 진술, 원문, 인라인 코드)은 고정폭 그대로다. 픽셀 글꼴은 12px 의 배수(12px, 24px)에만
@@ -1061,7 +1059,7 @@ figure.plate:is([data-state="loading"], [data-state="checking"]) .engnote::befor
   content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; vertical-align: 0;
   background: var(--orange); box-shadow: 0 0 0 1px var(--edge), 0 0 6px var(--orange-glow);
 }
-/* 상태 표시창 (결정 271): 단추나 입력 때문에 바뀌는 지금의 상태는 LCD 에 보인다. 장 번호와 독해 기록의 수와 같은 창이다:
+/* 상태 표시창 (결정 271): 단추나 입력 때문에 바뀌는 지금의 상태는 LCD 에 보인다. 독해 기록의 수, 작업실 면주의 범위와 같은 창이다:
    검은 창(--lcd)에 밝은 글(--lcd-ink), --edge 의 테, 모서리 9px, 위의 밝은 선과 아래의 어두운 선(안쪽 그림자). 방주의 알림
    (받는 중, 검사 중, 그만둠, 멈춤. 도판과 열 도판), 교정지의 띠(고치기 전의 결과), 면주의 적재 표시는 픽셀 12px 이고, 자리 줄의
    수(output)는 원문 줄의 열을 흔들지 않게 고정폭 14px 그대로다(위 "자리 줄"). 켠 표시등은 창 안에 켠다. 창의 글은 창마다
@@ -1121,7 +1119,7 @@ figure.lesson .after { margin: 12px 0 0; padding-top: 6px; border-top: 1px solid
   body { font-size: 17px; line-height: 1.7; }
 }
 @media (max-width: 719px) {
-  h1 { margin-top: 32px; padding: 14px var(--rx) 16px; font-size: 27px; }
+  h1 { margin-top: 44px; font-size: 27px; }
 }
 
 /* 문서 한 벌: 코어 문법 치트북 (PG-13, site/cheatsheet.html). 책과 같은 판면이고, 장의 양식 위에 이 쪽의 것만 더한다.
@@ -1558,7 +1556,7 @@ p.bridge { margin: 32px 0 0; padding: 12px 0; text-indent: 0; border-top: 1px so
 .contents .book-toc ol.exercises { margin: 0 0 4px 1.5em; padding: 0; border: 0; font-size: 0.94em; line-height: 1.9; }
 .contents .book-toc span.done { display: inline-block; width: 0.35em; height: 0.7em; margin-left: 0.3em; border: solid var(--ink);
   border-width: 0 2px 2px 0; transform: rotate(45deg) translateY(-0.15em); }
-/* 독해 기록은 회색 패널이고 적어 둔 기록의 수는 LCD 다(결정 270. 제목과 LCD). [내려받기]는 작은 보통 단추, [지우기]는 작은
+/* 독해 기록은 회색 패널이고 적어 둔 기록의 수는 LCD 다(결정 270, 271). [내려받기]는 작은 보통 단추, [지우기]는 작은
    지우기 단추다(위 "단추"). 단추 사이의 빈칸은 DOM 에 그대로 두고 줄의 글자 크기를 0 으로 해 보이지 않게만 한다 */
 .contents .readlog { margin: 0 calc(-1 * var(--rx)) 24px; padding: 14px var(--rx); background: var(--panel); border-radius: var(--r-panel); box-shadow: var(--raise); }
 .contents .readlog h2 { margin: 0; font-size: 17px; line-height: 1.6; font-weight: var(--w-head); }
@@ -1598,9 +1596,7 @@ p.bridge { margin: 32px 0 0; padding: 12px 0; text-indent: 0; border-top: 1px so
   table.tb.column button.stage { text-decoration: none; }
   .contents .readlog, .contents .book-toc span.done, .runhead, details.reading, .pager, figure.plate .side, figure.plate .slots, .proof .view, .proof .band, .engnote, .quiz .answer, .faces .faceview, .leaf > .verview { display: none !important; }
   main { padding-bottom: 0; }
-  /* 제목 패와 LCD 는 종이에서 면을 찍지 않는다: 제목은 판면의 글, 장 번호는 먹의 테 안의 글이다 */
-  h1 { margin: 0 0 20px; padding: 0; background: none; border-radius: 0; }
-  h1 .no.chap { color: var(--ink); background: none; border-color: var(--ink); box-shadow: none; }
+  h1 { margin: 0 0 20px; }
   a { text-decoration: none; }
   a.nm { text-decoration: underline 1px var(--edge); }
   .scroll { overflow: visible; }

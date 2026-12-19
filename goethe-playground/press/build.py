@@ -4338,7 +4338,7 @@ FONT_CSS_FILES = ("book.css", "workshop.css")
 MONO_TAGS = ("code", "pre")
 # 찍힌 쪽에서 픽셀 글꼴로 찍히는 자리: 결과의 영수증(결정 258)과 기계의 이름표(결정 270). (태그, 갈래 이름) 이고
 # 태그가 None 이면 어느 태그든 그 갈래 이름이면 된다. 판정 줄(p.verdict), 교정지의 머리 줄(.ph), 도판 밖의 줄을 가리키는
-# 줄(p.away), 검사기의 상태 낱말(.lab), 가제본 표시(p.stamp), 장 번호의 LCD(span.chap. 장과 부록의 h1 머리).
+# 줄(p.away), 검사기의 상태 낱말(.lab), 가제본 표시(p.stamp), 장 번호(span.chap. 장과 부록의 h1 머리).
 # book.css 의 픽셀 규칙과 한 벌이다(pixel_selectors 가 그 선택자를 짓고, 시험이 book.css 에 그대로 있는지 본다)
 PIXEL_PLACES = (("p", "verdict"), (None, "ph"), ("p", "away"), (None, "lab"), ("p", "stamp"), ("span", "chap"))
 # 이 안의 상태 낱말(.lab)은 픽셀이 아니라 둘레의 글꼴을 따른다(font-family: inherit). 교정지의 줄(pre. 고정폭 그대로),
