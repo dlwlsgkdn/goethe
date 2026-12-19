@@ -1,0 +1,2 @@
+# C-56(오류 2): 같은 불일치의 JSON. 진단의 params 에 form: walk 가 붙는다. 전수 대조의 불일치에는 붙지 않는다(포화의 알림이면 form: saturated)
+test w/verify_code.goethe --impl w/otp_impl_drop_counted.py --world w/otp.world --seed 2 --json

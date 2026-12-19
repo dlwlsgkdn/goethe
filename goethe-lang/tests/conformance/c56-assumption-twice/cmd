@@ -1,0 +1,2 @@
+# C-56(194-2, 결정 276): 가정 A1 의 콜론 앞에 PaymentApproved 를 두 번 적었다. 읽을 때의 주의 assumption-twice 가 그 사건이 셈에 두 번씩 들어간다고 알린다. 고치기 전에는 말없이 받았다. 판정(종료 코드 0)과 셈은 그대로다
+check assumption_twice.goethe --world small.world

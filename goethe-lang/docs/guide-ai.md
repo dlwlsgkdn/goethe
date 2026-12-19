@@ -108,8 +108,8 @@ examples
 - `lifecycle`의 행은 한 줄에 하나다. 처리로 끝나는 행은 칸이 7개(`#`, `in`, `on`, `when`, `next`, `does`, `emits`)이고, `ignored`, `impossible since …`, `handled by …`로 끝나는 행은 4개다. 줄을 나누지 않는다. 조건이 없으면 `when` 칸에 `any`를 적는다(6칸 행과 `when` 칸의 `always`는 오류, `row-form`). 상태 필드가 없는 기능은 `lifecycle` 대신 `reactions <이름>` 표(칸 `#`, `on`, `when`, `does`, `emits`)를 쓴다(`docs/proposals/goethe-2-examples/dispenser/`).
 - `does` 칸에는 `nothing`이나, 대상의 `(changes)` 필드의 갱신(`<경로> becomes <식>`, `<경로> increases by <식>`, `<경로> decreases by <식>`)을 `;`로 나열한다. 한 행의 식은 모두 그 행이 시작될 때의 값을 읽는다. `emits` 칸에는 `nothing`이나 사건을 쉼표로 나열하고, 사건이 싣는 값에는 이름을 붙이며 행의 대상은 적지 않는다(`ChangeGiven(amount: <식>)`, 값이 없으면 `OrderConfirmed()`). 목록의 항목마다 내보낼 때는 `for every line in order.lines: <사건>(line: line)`로 쓴다(`per line`은 없다). `for every`는 바로 뒤의 사건 하나를 덮는다.
 - `--` 뒤는 주석이다. 문장 안에 `--`를 쓰지 않는다.
-- 모든 가정과 타이머에 `if broken`을 적는다. 동작은 `drop`과 `emit <사건>`을 쉼표로 나열한 것뿐이고, 다른 낱말은 오류다. `drop`이 있으면 깨진 사건을 버리고 적은 사건만 내보낸다. `drop`이 없으면 깨진 사건도 표대로 처리하면서 적은 사건을 함께 내보낸다.
-- 가정과 타이머의 콜론 앞에는 `observes`의 `received`에 적은 사건만 쓰고, `only after` 뒤에는 `received`나 `emitted`에 적은 사건을 쓴다. 그 밖의 이름과 콜론 앞의 빈 항목은 읽을 때의 오류다(`assumption-event`, 결정 264). 한 사건을 가정이나 타이머 여럿이 제약하면 검사기는 모두 함께 적용한다. 그 사건은 모두가 지켜질 때만 일어나고, 하나라도 깨지면 가정을 깬 사건이다. 그런 문장들의 `if broken`은 모두 `drop`을 적거나 모두 적지 않는다. 섞이면 함께 깨졌을 때 사건을 버릴지 표대로 처리할지 정할 수 없어서 오류(`broken-conflict`)다. `within`의 기한은 단위 `seconds`, `minutes`, `hours`, `days`, `weeks`로 쓰되 수가 1이어도 복수로 쓰고(`within 1 minutes`), 기한의 초를 나머지 없이 나누는 가장 큰 단위로 쓴 표준형만 받으며(259200초는 `within 3 days`, 0초는 `within 0 seconds`), 표준형이 아니거나 단수로 쓰면 오류(`within-unit`)다.
+- 모든 가정과 타이머에 `if broken`을 적는다. 동작은 `drop`과 `emit <사건>`을 쉼표로 나열한 것뿐이고, 다른 낱말은 오류다. `drop`이 있으면 깨진 사건을 버리고 적은 사건만 내보낸다. `drop`이 없으면 깨진 사건도 표대로 처리하면서 적은 사건을 함께 내보낸다. 버린 사건은 `at most <n> in total`의 셈에도 `count of`에도 들지 않는다. 어느 받은 사건이 셈에 드는지는 5절의 `count of` 항목의 표를 따른다.
+- 가정과 타이머의 콜론 앞에는 `observes`의 `received`에 적은 사건만 쓰고, `only after` 뒤에는 `received`나 `emitted`에 적은 사건을 쓴다. 그 밖의 이름과 콜론 앞의 빈 항목은 읽을 때의 오류다(`assumption-event`, 결정 264). 콜론 앞에 같은 이름을 겹쳐 적으면(`Resume, Resume`) 판정은 그대로이고, 그 사건이 한 번 일어날 때마다 적은 수만큼 `at most`의 셈에 들어간다는 읽을 때의 주의(`assumption-twice`, 결정 276)가 난다. 그렇게 셀 뜻이 아니면 한 번만 적는다. 한 사건을 가정이나 타이머 여럿이 제약하면 검사기는 모두 함께 적용한다. 그 사건은 모두가 지켜질 때만 일어나고, 하나라도 깨지면 가정을 깬 사건이다. 그런 문장들의 `if broken`은 모두 `drop`을 적거나 모두 적지 않는다. 섞이면 함께 깨졌을 때 사건을 버릴지 표대로 처리할지 정할 수 없어서 오류(`broken-conflict`)다. `within`의 기한은 단위 `seconds`, `minutes`, `hours`, `days`, `weeks`로 쓰되 수가 1이어도 복수로 쓰고(`within 1 minutes`), 기한의 초를 나머지 없이 나누는 가장 큰 단위로 쓴 표준형만 받으며(259200초는 `within 3 days`, 0초는 `within 0 seconds`), 표준형이 아니거나 단수로 쓰면 오류(`within-unit`)다.
 
 요구할 수 있는 증거는 문장의 종류에 따라 정해져 있다. 그 밖의 조합은 감사에서 영원히 미달로 남는다.
 
@@ -165,7 +165,7 @@ examples
 | --- | --- | --- |
 | 생애 주기 대상의 `one of` 상태 필드 | 지금 상태. 처음에는 첫 값 | 적지 않는다 |
 | 그 밖의 `one of` 필드, 이름 붙은 열거 타입과 `yes or no`의 필드 | 그 값 | `<필드> <값>`. 바뀌든 아니든 꼭 적는다 |
-| 어휘가 `integer`로 선언한 수 타입(`type Count is integer, between 0 and 100 inclusive`. 아래와 위 한계가 다 있어야 하고 `decimal`은 오류다) | 수 | `<필드> <수>`. 그 타입의 값(한계와 `step`, `one of` 안)이어야 한다. `(changes)` 필드는 적지 않으면 0이다 |
+| 어휘가 `integer`로 선언한 수 타입(`type Count is integer, between 0 and 100 inclusive`, 단위를 붙인 `type Won is integer KRW, between 0 and 3000 inclusive`. 아래와 위 한계가 다 있어야 하고 `decimal`은 오류다. 단위의 규칙은 아래의 단위 항목) | 수 | `<필드> <수>`. 그 타입의 값(한계와 `step`, `one of` 안)이어야 한다. `(changes)` 필드는 적지 않으면 0이다 |
 | 다른 엔티티 | 그 인스턴스의 이름 | `<필드> <이름>`. 인스턴스는 `<엔티티> of`로 찾는다 |
 | 그 밖의 타입(`Sku` 등) | 이름 | `<필드> <이름>`. 적지 않으면 인스턴스 자신의 이름이다(`stock A`의 `sku`는 `A`) |
 | `list of <엔티티>` | 항목의 목록 | `<이름> x <수>`. 항목 엔티티는 이름(또는 다른 엔티티) 필드 하나와 수 필드 하나로 되어 있어야 하고, 이름과 수가 각각 그 필드로 간다 |
@@ -183,6 +183,30 @@ examples
 - 어휘의 머리줄(`vocabulary <이름>`의 줄)에 `owner:`를 적었으면 `human`이어야 한다(`vocabulary-owner`). 값이 비었거나 여럿 가운데 하나라도 `human`이 아니면 오류다. 어휘의 초안은 네가 쓰더라도 사람이 문장마다 확정한다(2절).
 - `effect-twice`, `define-result`, `vocabulary-owner`는 어휘 파일의 오류다. 확정받지 않은 글로 어휘를 고치지 않는다. 오류가 가리키는 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절, 8절).
 - 뺄셈, `does`의 갱신, 내보내는 값처럼 담는 자리의 타입 한계를 넘을 수 있는 식에는 근거를 붙인다. 근거가 행의 `when`이면 `since guard`, 불변식이면 `since I1`이다. 타입의 한계만으로 안전하면 근거 없이 받는다. 근거가 없거나 값이 한계를 넘으면 검사가 실패하므로, 넘지 않는다는 근거가 되는 불변식을 함께 쓴다.
+- `count of <사건>(<인스턴스>)`는 그 인스턴스에 그 사건이 일어난 횟수다. 내보낸 사건은 내보낼 때마다 센다(가정을 깬 사건에 `if broken`이 내보내는 사건도). 받은 사건은 아래 표처럼 그 사건이 지난 길에 따라 세고, 가정과 타이머의 `at most <n> in total`도 같은 규칙으로 센다. 가정이 깨졌든 아니든 `impossible` 행과 행이 없는 칸에 닿은 사건은 세지 않는다. 예시와 `test`의 무작위 실행, `monitor`도 이 규칙으로 센다(탐색만 3에서 멈춰 셈, 10절).
+
+  | 받은 사건이 지난 길 | `count of` | 가정과 타이머의 `at most` |
+  | --- | --- | --- |
+  | 처리로 끝나는 행(`lifecycle`의 7칸 행, `reactions` 표의 행)이 처리함 | 센다 | 센다 |
+  | `ignored` 행이 처리함 | 센다 | 센다 |
+  | 가정이나 타이머를 깨고 `if broken`의 `drop`으로 버려짐 | 세지 않는다 | 세지 않는다 |
+  | 가정이나 타이머가 깨졌지만 `drop`이 없어 처리로 끝나는 행이나 `ignored` 행이 처리함 | 센다 | 센다 |
+  | `impossible` 행에 닿음 | 세지 않는다 | 세지 않는다 |
+  | 행이 없는 칸에 닿음 | 세지 않는다 | 세지 않는다 |
+  | `handled by` 행에 닿음 | 세지 않는다 | `check`, 예시, `test`는 그 칸을 따라가지 않아 세지 않는다. `monitor`는 센다 |
+- 수 타입은 `integer` 뒤에 단위의 이름을 붙일 수 있다(`type Won is integer KRW, between 0 and 3000 inclusive`). 단위를 붙이지 않은 타입의 값, `count of`, 같은 단위끼리 나눈 몫은 단위 없는 수다. 식의 단위는 아래 표대로 정해지고, 맞지 않으면 읽을 때의 오류다(`unit-mismatch`, 종료 코드 2). 중간값에는 타입의 한계가 없다. 한계는 담는 자리에서만 본다. 예의 `credit`과 `price`는 `KRW`, `weight`는 `g`, `count`는 단위 없는 수의 필드다.
+
+  | 식 | 단위 | 예 |
+  | --- | --- | --- |
+  | 단위 없는 수 리터럴 | 더하고 빼고 견주고(`is one of`의 목록도) 담을 때는 상대의 단위를 받는다. 곱하고 나눌 때는 단위 없는 수다 | `machine.credit + 100`, `machine.credit at most 3000`, `machine.credit becomes 0`의 수는 `KRW`다 |
+  | `+`, `-`, 견주기(`at most`, `equals`, `between … inclusive` 따위), `larger of`, `smaller of`, `remainder of` | 양쪽의 단위가 같아야 한다. 단위 없는 수끼리는 되지만, 단위 없는 수와 단위 있는 수는 섞지 못한다 | `machine.credit + machine.weight`와 `(count of Insert(machine)) at most machine.credit`는 오류다 |
+  | 한쪽이 단위 없는 수인 `times`, `divided by` | 다른 쪽의 단위를 이어받는다 | `machine.credit times machine.count`는 `KRW`, `machine.count times machine.weight`는 `g`다 |
+  | 같은 단위끼리의 `divided by` | 단위 없는 수 | `machine.credit divided by machine.price rounded down to 1` |
+  | 그 밖의 `times`, `divided by`(같은 단위끼리의 `times`도) | 오류. 결과의 단위를 `(<식>) as <단위>`로 적는다 | `machine.credit times machine.weight`는 오류다 |
+  | `<식> as <단위>` | 적은 단위. 단위가 있든 없든 수에 붙고, 값은 바꾸지 않는다 | `(machine.credit times machine.weight) as pieces` |
+  | 담는 자리(정의의 결과, `does`의 갱신, 내보내는 사건의 값, 효과) | 식의 단위가 담는 자리의 타입의 단위와 같아야 한다. 단위 없는 수를 단위 있는 타입에 담는 것과 그 반대도 오류다 | `define heavy(machine) : Won is machine.weight`는 오류다 |
+
+  `as`를 붙인 자리는 사람이 판정할 곳이다. `questions`가 그 자리를 "단위를 바꿔 붙인 식"으로 모두 보이고 자리마다 변이를 만든다. 오류를 없애려고 단위를 지어 붙이지 않는다. 참인 단위를 모르면 사람에게 묻는다.
 - 함의와 구간은 `design.md` 6절의 규칙 2·3과 결정 62를 따른다.
 
   | 구문 | 뜻 | 예 |
@@ -294,7 +318,7 @@ class Service:
 | `… 파일 … 을(를) 찾지 못했습니다`, `파일 … 을(를) 열어 읽을 수 없습니다` | `file-not-found`, `file-unreadable` | 명령에 준 파일이 없거나, 있어도 열어 읽을 수 없다(읽을 권한 따위). | 파일 이름과 경로를 고쳐 다시 실행한다. 읽을 권한이 없는 파일이면 권한을 바꾸지 말고 사람에게 알린다. |
 | `범위 … 에 없는 주문`, `없는 재고`, `범위에 없는 <엔티티>` | `unknown-stock`, `unknown-order`, `unknown-instance` | 예시나 로그가 범위에 없는 개체를 가리킨다. | 예시라면 사람에게 알린다. 확정받지 않은 글로 범위 파일을 고치지 않는다. |
 | `로그 … 번째 줄을 해석하지 못했습니다`, `증거 장부 … 을(를) 읽지 못했습니다`, `증거 장부 … 에 쓰지 못했습니다` | `log-syntax`, `ledger-syntax`, `ledger-write` | 로그나 증거 장부가 정해진 꼴이 아니거나, 장부에 쓸 수 없다. | 로그는 줄마다 v(2), seq, t, dir, event, args 가 있는 기록 형식 2판의 JSON 으로 만든다. args 에는 사건의 엔티티 인자와 값을 이름으로 모두 싣는다. 장부가 깨졌거나 장부에 쓰지 못했으면 사람에게 알린다. 장부는 도구가 쓰므로 손으로 고치지 않고, 쓸 권한도 바꾸지 않는다. |
-| `주의:` (조용히 받던 입력) | `count-unknown-event`, `listed-twice`, `comment-in-text`, `requires-unknown-kind`, `log-unknown-event`, `log-no-row`, `log-impossible-row`, `example-step-skipped` | 검사기가 읽기는 했지만 쓴 사람의 뜻과 다르게 읽었을 수 있다. | 주의가 가리키는 줄을 고친다. 예시에 걸린 주의는 고치지 않고 사람에게 알린다. 어휘와 범위에 걸린 주의는 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절). |
+| `주의:` (조용히 받던 입력) | `count-unknown-event`, `listed-twice`, `assumption-twice`, `comment-in-text`, `requires-unknown-kind`, `log-unknown-event`, `log-no-row`, `log-impossible-row`, `example-step-skipped` | 검사기가 읽기는 했지만 쓴 사람의 뜻과 다르게 읽었을 수 있다. | 주의가 가리키는 줄을 고친다. 예시에 걸린 주의는 고치지 않고 사람에게 알린다. 어휘와 범위에 걸린 주의는 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절). |
 | `명령의 인자가 맞지 않습니다` | `bad-arguments` | 명령줄의 인자가 명령의 꼴과 맞지 않는다. | `python3 goethe.py <명령> --help`의 꼴대로 인자를 고쳐 다시 실행한다. |
 | `검사기가 이 입력을 처리하다가 멈췄습니다` (종료 코드 3) | `internal-error` | 검사기가 아직 메시지를 달지 못한 자리에서 멈췄다. 입력이 틀렸을 수도, 검사기의 결함일 수도 있다. | 마지막으로 고친 곳을 되돌려 어느 줄이 원인인지 좁힌다. 검사기를 통과시키려고 진술의 뜻을 바꾸지 않는다. 원인을 모르면 진단의 예외 이름과 함께 사람에게 알린다. |
 | `공허함: 기점 사건 … 이(가) 탐색에서 한 번도 일어나지 않아` | `within-vacuous` | 기한이 시험되지 않았다. | 기점 사건이나 조건이 틀렸으면 고친다. 범위가 좁아서라면 범위의 확장을 사람에게 제안한다. |

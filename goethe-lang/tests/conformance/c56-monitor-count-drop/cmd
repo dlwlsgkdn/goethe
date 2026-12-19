@@ -1,0 +1,2 @@
+# C-56(오류 1): monitor 도 drop 으로 버린 Notice 를 at most 2 에 세지 않는다. 가정이 깨진 것은 첫 줄 하나뿐이고 넷째 줄의 Notice 에 경보를 기대하지 않는다
+monitor w/notice_drop.goethe w/notice_drop.jsonl --world w/notify.world

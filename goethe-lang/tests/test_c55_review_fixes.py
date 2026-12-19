@@ -453,7 +453,9 @@ class GuideTest(unittest.TestCase):
                       "횟수만 뜻할 때는 `only after` 뒤에 이 기능에서 그 사건보다 늘 먼저 오는 사건을 적는다",
                       "(`assumption-event`, 결정 264)", "(`none`을 다른 이름과 섞으면 `state-undeclared`, 결정 266)"):
             self.assertIn(piece, ai)
-        self.assertEqual(len(ai.splitlines()), 386)     # 줄을 더하지 않고 그 자리의 줄에 이어 적었다
+        # C-55는 줄을 더하지 않고 그 자리의 줄에 이어 적었다(386줄). C-56이 5절에 count of 의 셈과 단위의 항목 둘(24줄)을
+        # 더해 410줄이다(평가 반복 12바퀴의 오류 1, 3)
+        self.assertEqual(len(ai.splitlines()), 410)
 
     def test_the_language_guide(self):
         ch9 = read(os.path.join(DOCS, "language", "09-assumptions.md"))
@@ -536,7 +538,7 @@ class FourExamplesTest(unittest.TestCase):
 
     def test_the_readme(self):
         readme = read(os.path.join(EXAMPLES, "README.md"))
-        self.assertIn("기능 서른넷이다. 서른넷 모두", readme)
+        self.assertIn("기능 서른일곱이다. 서른일곱 모두", readme)   # C-56이 셋을 더함(예전에는 서른넷)
         self.assertIn("평가 반복 11바퀴의 예제 53과 57은 `next` 칸의 `same`이 없어 넣지 않았다", readme)
         for d, (f, n, states, edges) in FOUR.items():
             with self.subTest(folder=d):

@@ -1,0 +1,2 @@
+# C-56(194-1): 도어벨 음소거(예제 33)의 reactions 표의 3행이 observes 에 없는 MissedReport 를 내보낸다. 글이 표의 이름 reactions #3 을 쓴다. 고치기 전에는 lifecycle #3 이라고 했다. 판정(종료 코드 1)은 그대로다
+check w/emitted_doorbell.goethe --world w/bell.world

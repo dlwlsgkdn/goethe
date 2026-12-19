@@ -1,0 +1,2 @@
+# C-56(194-1): reactions 표의 4행을 A1 의 impossible 로 바꿨다. 음소거 뒤의 Unmute 는 A1 을 지켜 그 행에 닿는다. 글이 reactions #4 를 쓴다. 고치기 전에는 lifecycle #4 라고 했다. 판정(종료 코드 1)은 그대로다
+check w/reached_doorbell.goethe --world w/bell.world

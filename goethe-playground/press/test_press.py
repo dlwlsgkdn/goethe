@@ -2179,7 +2179,7 @@ class GuideTest(unittest.TestCase):
         self.assertIn('<table class="tb">', inner)
         self.assertIn("<ul>\n<li><code lang=\"en\" translate=\"no\">whenever</code>의 A와", inner)
         self.assertTrue(inner.rstrip().endswith("</ul></li>"))
-        # 그 목록(guide-ai.md 175–197행)은 CommonMark 의 느슨한 목록이라 항목마다 글이 문단이다. 다른 목록은 빽빽하다
+        # 그 목록(guide-ai.md 175–221행)은 CommonMark 의 느슨한 목록이라 항목마다 글이 문단이다. 다른 목록은 빽빽하다
         lists = [b for b in self.blocks if b["kind"] == "list"]
         self.assertEqual([b["line"] for b in lists if b["loose"]], [175])
         self.assertEqual(sum(1 for b in lists if not b["loose"]), 6)
@@ -2208,9 +2208,9 @@ class GuideTest(unittest.TestCase):
             ("- **숨기지 않는다.**", "* **숨기지 않는다.**", 14, "목록"),
             ("여기서 세 가지 원칙이 나온다.", "여기서 [세 가지](x) 원칙이 나온다.", 11, "링크"),
             ("여기서 세 가지 원칙이 나온다.", "여기서 *세 가지* 원칙이 나온다.", 11, "강조"),
-            ("<!-- /generated -->\n\n검사를", "\n검사를", 314, "다시 엽니다"),
-            ("<!-- /generated -->\n\n이 가운데", "\n이 가운데", 328, "절이 바뀝니다"),
-            ("```python", "```py thon", 225, "언어 표시"),
+            ("<!-- /generated -->\n\n검사를", "\n검사를", 338, "다시 엽니다"),
+            ("<!-- /generated -->\n\n이 가운데", "\n이 가운데", 352, "절이 바뀝니다"),
+            ("```python", "```py thon", 249, "언어 표시"),
         ]
         for old, new, line, what in cases:
             with self.subTest(new=new[:30]), self.assertRaises(build.BuildError) as cm:

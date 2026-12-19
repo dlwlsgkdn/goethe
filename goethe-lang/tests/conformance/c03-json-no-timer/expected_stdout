@@ -27,7 +27,8 @@
       "trace": null,
       "params": {
         "rid": "4",
-        "ref": "T1"
+        "ref": "T1",
+        "table": "lifecycle"
       },
       "repairs": {
         "allowed": [
@@ -97,7 +98,8 @@
         ]
       ],
       "params": {
-        "rid": "4"
+        "rid": "4",
+        "table": "lifecycle"
       },
       "repairs": {
         "allowed": [
@@ -251,7 +253,8 @@
         "trace": null,
         "params": {
           "rid": "4",
-          "ref": "T1"
+          "ref": "T1",
+          "table": "lifecycle"
         },
         "repairs": {
           "allowed": [
@@ -330,7 +333,8 @@
           ]
         ],
         "params": {
-          "rid": "4"
+          "rid": "4",
+          "table": "lifecycle"
         },
         "repairs": {
           "allowed": [

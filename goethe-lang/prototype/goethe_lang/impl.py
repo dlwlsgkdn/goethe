@@ -590,6 +590,10 @@ def compare_all(args, res, model, rep, feat, vocab, world, run):
             # 실행은 횟수를 상한 없이 세므로 포화된 횟수를 읽지 않는다(9-1의 답 (가), 결정 250, C-51)
             sat = saturated_mismatch(model, tr, pre, o, got, obs, run.records)
             more = {"form": "saturated", "counts": ", ".join(sat)} if sat else {}
+        if m is not model:
+            # 무작위 실행에서 찾은 반례는 가장 짧은 반례가 아니다(평가 반복 12바퀴의 오류 2, C-56). 전수 대조의 반례만 너비 우선
+            # 차례라 가장 짧다. 걸음을 줄이지는 않는다(지시: 판정을 바꾸지 않고 글만 좁힘)
+            more = {"form": "walk"}
         d = diag("test-mismatch", {"file": rel(args.impl), "role": "impl"}, trace=tr, n=len(tr),
                  expected=describe(m, pre, r, o), actual=what, row=r.row, **more)
         res["mismatch"] = add(res, d)

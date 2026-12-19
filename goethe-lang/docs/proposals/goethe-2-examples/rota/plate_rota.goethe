@@ -1,0 +1,39 @@
+feature PlateRota                             uses Rota  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Arrive, NextDay
+  emitted  : Admitted, TurnedAway, DayChanged
+  state    : Gate.today
+
+reactions Gate
+  | # | on      | when                                                  | does                                                    | emits                                                   |
+  | 1 | Arrive  | ((remainder of plate by 5) as days) equals gate.today | nothing                                                 | TurnedAway(plate: plate)                                |
+  | 2 | Arrive  | ((remainder of plate by 5) as days) is not gate.today | nothing                                                 | Admitted(plate: plate)                                  |
+  | 3 | NextDay | any                                                   | gate.today becomes (remainder of (gate.today + 1) by 5) | DayChanged(today: (remainder of (gate.today + 1) by 5)) |
+  requires checked
+
+always
+  I1  for every gate in gates: gate.today between 0 and 4 inclusive
+      requires checked
+  I2  for every gate in gates: (count of DayChanged(gate)) equals (count of NextDay(gate))
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Arrive(g1, plate: 8), NextDay(g1), NextDay(g1), Arrive(g1, plate: 8), Arrive(g1, plate: 0)
+      expect: (g1.today equals 0) and ((count of TurnedAway(g1)) equals 2) and ((count of Admitted(g1)) equals 1)

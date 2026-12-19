@@ -1,0 +1,2 @@
+# C-56(오류 1): monitor 도 drop 이 없는 A1 을 깨고 impossible 행에 닿은 Notice 를 at most 1 에 세지 않는다. 결제 뒤 첫 Notice 는 가정을 지키고 둘째가 깬다
+monitor w/notice_alert.goethe w/notice_alert.jsonl --world w/notify.world

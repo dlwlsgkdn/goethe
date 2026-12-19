@@ -1,0 +1,40 @@
+feature NoticeDrop                            uses Notify  grammar: 2
+unapproved
+
+-- C-56의 시험 자료(평가 반복 12바퀴의 오류 1). A1 을 깨고 drop 으로 버린 Notice 는 count of 에도 at most 에도 들지 않는다.
+-- 버린 첫 Notice 를 셌다면 E1 의 마지막 Notice 가 at most 2 를 깨 경보가 둘이다
+assumes
+  A1  Notice: only after Pay, at most 2 in total
+      if broken: drop, emit Alert
+      requires monitored
+
+observes
+  received : Pay, Notice
+  emitted  : Thanks, Alert
+  state    : Payment.state
+
+lifecycle Payment.state                       resting: Waiting, Paid
+  | # | in      | on     | when | next | does    | emits    |
+  | 1 | Waiting | Pay    | any  | Paid | nothing | Thanks() |
+  | 2 | Waiting | Notice | impossible since A1 |
+  | 3 | Paid    | Pay, Notice | ignored |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Notice(p1), Pay(p1), Notice(p1), Notice(p1)
+      expect: ((count of Notice(p1)) equals 2) and ((count of Alert(p1)) equals 1)

@@ -1,0 +1,8 @@
+구현 otp_impl_drop_counted.py 을(를) 기능 VerifyCode 와(과) 대조
+
+불일치 발견  (무작위 실행에서 찾은 반례, 사건 7개)
+  시나리오          : Expire(c1) → Submit(c1, code: 0) → Submit(c1, code: 1) → Issue(c1) → Submit(c1, code: 0) → Submit(c1, code: 2) → Expire(c1)
+  진술이 요구하는 것: 무시  (lifecycle #8)
+  구현이 한 것      : emits Stray(c1)
+
+결과: 실패. 증거를 기록하지 않았습니다.

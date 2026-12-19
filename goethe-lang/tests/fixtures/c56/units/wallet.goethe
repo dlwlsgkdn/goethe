@@ -1,0 +1,21 @@
+vocabulary Wallet                             owner: human  grammar: 2
+
+-- C-56의 시험 자료(평가 반복 12바퀴의 오류 3): guide-ai.md 5절의 단위 항목의 규칙을 한 줄씩 돌려 본다. 시험이 이 어휘에
+-- 정의 한 줄이나 사건의 효과 한 줄을 더하고, vend.goethe 에 불변식 I9 한 줄을 더한다.
+type Won    is integer KRW, between 0 and 3000 inclusive, step 100
+type Price  is integer KRW, between 100 and 3000 inclusive
+type Grams  is integer g, between 1 and 1000 inclusive
+type Pieces is integer pieces, between 0 and 6 inclusive
+type Count  is integer, between 1 and 5 inclusive
+
+entity Machine
+  credit : Won (changes)
+  price  : Price
+  weight : Grams
+  count  : Count
+  state  : one of Idle, Collecting
+
+event Insert(machine)
+event Refund(machine)
+event CreditAdded(machine)
+event CreditCleared(machine)

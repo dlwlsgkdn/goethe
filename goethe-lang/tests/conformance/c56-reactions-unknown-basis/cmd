@@ -1,0 +1,2 @@
+# C-56(194-1): reactions 표의 4행을 없는 근거 A9 의 impossible 로 바꿨다. 근거의 글과 impossible 에 닿은 글이 모두 reactions #4 를 쓴다. 고치기 전에는 lifecycle #4 라고 했다. 판정(종료 코드 1)은 그대로다
+check w/basis_doorbell.goethe --world w/bell.world

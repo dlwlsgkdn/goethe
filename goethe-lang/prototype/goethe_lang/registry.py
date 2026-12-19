@@ -967,6 +967,13 @@ entry("count-over-cap", "warning", "주의",
 # 1단계의 사(3-1): 받는 사건과 쉬는 상태의 목록에 같은 이름을 두 번(판정은 그대로라 주의다)
 entry("listed-twice", "warning", "주의", "{where} 에 {name} 을(를) 두 번 적었습니다. 한 번만 적습니다", "silent",
       parts={"received": "observes 의 received", "resting": "lifecycle 머리줄의 resting:"})
+# 194-2(소유자가 2026-12-19에 직접 정함, 결정 276, C-56): 가정과 타이머의 콜론 앞에 같은 이름을 겹쳐 적은 것(Resume, Resume).
+# 판정과 셈은 그대로다. 겹친 이름은 그 사건이 한 번 일어날 때마다 적은 수만큼 at most 의 셈에 들어가므로(model.constraint_ok)
+# 글이 그것을 말한다. 예전에는 말없이 받았다(C-55의 결정 264의 3)
+entry("assumption-twice", "warning", "주의",
+      "{what} {id} 의 콜론 앞에 {name} 을(를) {n}번 적었습니다. {name} 은(는) 한 번 일어날 때마다 at most {max} in total 의 "
+      "셈에 {n}번 들어갑니다. 그렇게 셀 뜻이 아니면 한 번만 적습니다", "silent",
+      parts={"assumption": "가정", "timer": "타이머"})
 entry("comment-in-text", "warning", "주의",
       "-- 앞에 빈칸이 없어 낱말 중간부터 주석으로 잘렸습니다: {text!r}", "silent")   # 파일과 줄은 자리(location)에 있다
 entry("requires-unknown-kind", "warning", "주의",
@@ -1058,8 +1065,9 @@ entry("unknown-received", "error", "오류", "{table} #{rid}: observes 에 없�
       forms={"empty": "{table} #{rid}: on 칸의 쉼표 앞이나 뒤에 사건이 없습니다. on 칸에는 observes 의 수신 사건을 쓰거나, "
                       "여럿을 쉼표로 이어 씁니다(끝에 쉼표를 두지 않음)",
              "blank": "{table} #{rid}: on 칸이 비었습니다. on 칸에는 observes 의 수신 사건을 씁니다"})
-entry("unknown-emitted", "error", "오류", "lifecycle #{rid}: observes 에 없는 송신 사건 {event}", "references")
-entry("unknown-basis", "error", "오류", "lifecycle #{rid}: 근거 {ref} 이(가) 이 기능에 없습니다", "references")
+# 194-1(PR #194 가 남긴 것, C-56): reactions 표의 행이면 표의 이름(reactions #n)을 쓴다. unknown-received 처럼(C-55). 판정은 그대로다
+entry("unknown-emitted", "error", "오류", "{table} #{rid}: observes 에 없는 송신 사건 {event}", "references")
+entry("unknown-basis", "error", "오류", "{table} #{rid}: 근거 {ref} 이(가) 이 기능에 없습니다", "references")
 entry("empty-cell", "error", "오류", "빈칸: 상태 {state} 에서 사건 {event} 에 대한 행이 없습니다", "empty-cell")
 entry("reactions-missing", "error", "오류", "reactions: 받는 사건 {event} 에 대한 행이 없습니다", "empty-cell")   # C-37 라
 entry("overlap", "error", "오류", "겹침: {state} × {event} 에 행이 여럿입니다 ({rows})", "overlap")
@@ -1144,7 +1152,8 @@ zone("explore")
 entry("truncated", "error", "오류",
       "탐색이 상태 상한 {limit}개에 걸려 끝나지 않았습니다. 범위를 줄이거나 --max-states 를 늘려야 합니다",
       "limit", "limit")
-entry("impossible-reached", "error", "오류", "lifecycle #{rid} 은 impossible 이라고 했지만 도달할 수 있습니다", "impossible")
+# 194-1(C-56): 표의 이름을 쓴다(unknown-emitted 와 같음)
+entry("impossible-reached", "error", "오류", "{table} #{rid} 은 impossible 이라고 했지만 도달할 수 있습니다", "impossible")
 entry("empty-cell-reached", "error", "오류", "빈칸에 도달: 상태 {state} 에서 사건 {event}", "empty-cell")
 entry("guard", "error", "오류", "조건이 정확히 하나만 성립해야 하는데 {n}개가 성립합니다", "guard",
       # C-50(평가 반복 9바퀴의 오류 1): 그 걸음의 조건이 읽은 횟수가 포화되었고, 시나리오를 상한 없이 다시 걸으면 조건이
@@ -1241,7 +1250,10 @@ entry("test-mismatch", "error", "불일치", "불일치 발견  (가장 짧은 �
       # C-50(평가 반복 9바퀴의 오류 1): 진술이 요구하는 것이 포화된 횟수를 읽었고, 반례를 상한 없이 다시 걸으면 구현이 한
       # 것과 맞으면 덧붙인다. 판정은 그대로다. C-51(9-1의 답 (가), 결정 250)부터 무작위 실행은 횟수를 상한 없이 세어 걸으므로
       # 이 알림은 전수 대조(탐색이 낸 상태에서 한 걸음씩)의 불일치에만 난다
-      forms={"saturated": "불일치 발견  (가장 짧은 반례, 사건 {n}개). 포화된 횟수 {counts} 을(를) 읽은 판정이라 실제 횟수로는 다를 수 있습니다"},
+      # C-56(평가 반복 12바퀴의 오류 2): 무작위 실행에서 찾은 반례는 가장 짧다고 하지 않는다. 걸음은 씨앗(--seed)마다 다르고
+      # 줄이지 않는다. 전수 대조(너비 우선)의 반례는 지금처럼 가장 짧은 반례다. 판정과 종료 코드는 그대로다
+      forms={"saturated": "불일치 발견  (가장 짧은 반례, 사건 {n}개). 포화된 횟수 {counts} 을(를) 읽은 판정이라 실제 횟수로는 다를 수 있습니다",
+             "walk": "불일치 발견  (무작위 실행에서 찾은 반례, 사건 {n}개)"},
       parts={"emits": "emits {emits}", "state": "사건은 같지만 상태가 다릅니다: 주문 {orders}, 예약 {reserved}",
              "fields": "사건은 같지만 상태가 다릅니다: {fields}",   # fields: C-06 의 새 꼴 구현
              # C-20 비교(발견 7): 구현은 별도 프로세스에서 돈다. 사건을 처리하다 예외를 내거나 프로세스가 끝난 경우
