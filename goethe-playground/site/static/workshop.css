@@ -1,6 +1,12 @@
-/* 작업실 0 의 양식. 색과 글꼴은 0단계 견본(site/specimen/)의 값을 그대로 쓴다(설계 3.2절).
-   활자와 맞춤은 사용자가 견본을 보고 정할 때까지(13절 3번) 견본의 기본값을 둔다. 작업실은 산문이
-   적으므로 모두 왼쪽 맞춤이다. */
+/* 작업실 0 의 양식. 활자와 색과 부품의 꼴은 책(book.css)과 같은 한 양식이고 goethe Admin 디자인 시스템을 따른다(결정 270.
+   결정 258 의 4·5 의 일부와 결정 269 를 대신한다. PG-20). 화면은 제목(틀 카드) → 탭(틀과 견본) → 회색 패널(의뢰, 원고 세 파일,
+   단추 줄. 주황은 주 동작 [찍기] 하나에만) → 검은 출력구 아래의 톱니 영수증(판정 줄, 첫 오류의 자리, 교정지)의 차례다. 소유자의
+   피드백(결정 271)으로 제목과 틀 카드는 바탕과 다른 면으로 가르지 않고, 입력 부품은 테의 선 없이 면과 그림자로만 솟거나 파이며, 지금의 상태(진행, 낡은 판,
+   짧은 알림, 넣어 보는 띠)는 표시창(LCD)이고, 새 결과의 영수증은 출력구 아래부터 나온다. 다음 동작은 동사가 적힌 단추다. 본문은 IBM Plex Sans KR 15px/1.65(400, 굵게 500, 제목 300. 700 은 쓰지 않는다)이고, 픽셀
+   글꼴(Galmuri11)은 12px 의 배수에서만 쓴다: 이름표, 면주의 LCD, 교정지의 머리, 단축키, 상태 표시창은 12px, 판정은 24px 이다. 교정지의 줄과
+   원고 칸은 고정폭(Goethe Mono) 그대로다.
+   글꼴은 책과 같은 파일을 같은 출처에서 받는다(아래 "본문 글꼴과 픽셀 글꼴" 구간은 tools/fetch_fonts.py 가 쓴다).
+   바깥 출처의 글꼴은 부르지 않는다(3단계 조건 6). 작업실은 산문이 적으므로 모두 왼쪽 맞춤이다. */
 
 @font-face {
   font-family: "Goethe Mono";
@@ -12,141 +18,824 @@
   src: url("../fonts/GoetheMono-Bold.woff2") format("woff2");
   font-weight: 700; font-style: normal; font-display: block;
 }
+/* ── 본문 글꼴과 픽셀 글꼴: tools/fetch_fonts.py 가 static/fonts/plex-sans-kr.json 과 galmuri.json 에서 쓴다. 손으로 고치지 않는다 ── */
+/* IBM Plex Sans KR @ibm/plex-sans-kr@1.1.0의 굵기 300·400·500, 조각 93개, 886,068바이트. 원고와 찍은 쪽과 작업실에 나오는 글자를 담은 조각만 굵기마다 두었다(결정 270). */
+/* 굵기 300(Light): 조각 31개, 295,468바이트 */
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Light-11.woff2") format("woff2");
+  font-weight: 300; font-style: normal; font-display: swap;
+  unicode-range: U+CB91-CBD3, U+CBD5-CBE3, U+CBE5-CC0B, U+CC0E-CC0F, U+CC11-CC13, U+CC15-CC1B, U+CC1D-CC20, U+CC23-CC27, U+CC2A-CC2B, U+CC2D, U+CC2F, U+CC31-CC37, U+CC3A, U+CC3C;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Light-13.woff2") format("woff2");
+  font-weight: 300; font-style: normal; font-display: swap;
+  unicode-range: U+D679-D68B, U+D68E-D69E, U+D6A0, U+D6A2-D6A7, U+D6A9-D6C3, U+D6C6-D6C7, U+D6C9-D6CB, U+D6CD-D6D3, U+D6D5-D6D6, U+D6D8-D6E3, U+D6E5-D6E7, U+D6E9-D6FB, U+D6FD-D717, U+D719-D71F, U+D721-D722;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Light-28.woff2") format("woff2");
+  font-weight: 300; font-style: normal; font-display: swap;
+  unicode-range: U+C101-C11B, U+C11F, U+C121-C123, U+C125-C12B, U+C12E, U+C132-C137, U+C13A-C13B, U+C13D-C13F, U+C141-C147, U+C14A, U+C14C-C153, U+C155-C157, U+C159-C15B, U+C15D-C166, U+C169-C16F, U+C171-C177, U+C179-C18B, U+C18E-C18F, U+C191-C193, U+C195-C19B, U+C19D-C19E, U+C1A0, U+C1A2-C1A4, U+C1A6-C1BB;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Light-32.woff2") format("woff2");
+  font-weight: 300; font-style: normal; font-display: swap;
+  unicode-range: U+BE56, U+BE58, U+BE5C-BE5F, U+BE62-BE63, U+BE65-BE67, U+BE69-BE74, U+BE76-BE7B, U+BE7E-BE7F, U+BE81-BE8E, U+BE90, U+BE92-BEA7, U+BEA9-BECF, U+BED2-BED3, U+BED5-BED6, U+BED9-BEE3, U+BEE6-BF06;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Light-37.woff2") format("woff2");
+  font-weight: 300; font-style: normal; font-display: swap;
+  unicode-range: U+BB90-BBA3, U+BBA5-BBAB, U+BBAD-BBBF, U+BBC1-BBF7, U+BBFA-BBFB, U+BBFD-BBFE, U+BC01-BC07, U+BC09-BC0A, U+BC0E, U+BC10, U+BC12-BC13, U+BC17, U+BC19-BC1A, U+BC1E, U+BC20-BC23, U+BC26, U+BC28, U+BC2A-BC2C, U+BC2E-BC2F, U+BC32-BC33, U+BC35-BC37, U+BC39-BC3F, U+BC41-BC42, U+BC44, U+BC46-BC48, U+BC4A-BC4D;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Light-38.woff2") format("woff2");
+  font-weight: 300; font-style: normal; font-display: swap;
+  unicode-range: U+BAE6-BAFB, U+BAFD-BB17, U+BB19-BB33, U+BB37, U+BB39-BB3A, U+BB3D-BB43, U+BB45-BB46, U+BB48, U+BB4A-BB4F, U+BB51-BB53, U+BB55-BB57, U+BB59-BB62, U+BB64-BB8F;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Light-44.woff2") format("woff2");
+  font-weight: 300; font-style: normal; font-display: swap;
+  unicode-range: U+B6A7-B6AA, U+B6AC-B6B0, U+B6B2-B6EF, U+B6F1-B727, U+B72A-B72B, U+B72D-B72E, U+B731-B737, U+B739-B73A, U+B73C-B743, U+B745-B74C;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Light-46.woff2") format("woff2");
+  font-weight: 300; font-style: normal; font-display: swap;
+  unicode-range: U+D464-D477, U+D47A-D47B, U+D47D-D47F, U+D481-D487, U+D489-D48A, U+D48C, U+D48E-D4E7, U+D4E9-D503, U+D505-D506;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Light-47.woff2") format("woff2");
+  font-weight: 300; font-style: normal; font-display: swap;
+  unicode-range: U+B55F, U+B562-B583, U+B585-B59F, U+B5A2-B5A3, U+B5A5-B5A7, U+B5A9-B5B2, U+B5B5-B5BA, U+B5BD-B604;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Light-52.woff2") format("woff2");
+  font-weight: 300; font-style: normal; font-display: swap;
+  unicode-range: U+B1D6-B1E7, U+B1E9-B1FC, U+B1FE-B203, U+B206-B207, U+B209-B20B, U+B20D-B213, U+B216-B21F, U+B221-B257, U+B259-B273, U+B275-B27B;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Light-69.woff2") format("woff2");
+  font-weight: 300; font-style: normal; font-display: swap;
+  unicode-range: U+215B-215E, U+2162-2169, U+2170-2179, U+2195-2199, U+21D2, U+21D4, U+2200, U+2202-2203, U+2207-2208, U+220B, U+220F, U+2211, U+221A, U+221D-221E, U+2220, U+2225, U+2227, U+2229-222C, U+222E, U+2234-2236, U+223D, U+2252, U+2260-2261, U+2264-2267, U+226A-226B, U+2282-2283, U+2286-2287, U+22A5, U+22EF, U+2312, U+2467-2478;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Light-71.woff2") format("woff2");
+  font-weight: 300; font-style: normal; font-display: swap;
+  unicode-range: U+02DA, U+2160, U+2194, U+3132, U+3146, U+3149, U+339D, U+AC2D, U+ADC8, U+ADD3, U+AF48, U+B014, U+B134-B135, U+B158, U+B2AA, U+B35F, U+B6A4, U+B9CF, U+BB63, U+BD23, U+BE91, U+C29B, U+C3F4, U+C42C, U+C55C, U+C573, U+C58F, U+C78C, U+C7DD, U+C8F5, U+CAD1, U+CC48, U+CF10, U+CF20, U+D03C, U+D07D, U+D2A0, U+D30E, U+D38D, U+D3A8, U+D3C8, U+D5E5, U+D5F9, U+D6E4, U+FF02, U+FF1C;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Light-72.woff2") format("woff2");
+  font-weight: 300; font-style: normal; font-display: swap;
+  unicode-range: U+2466, U+25A1, U+25A3, U+261C, U+3151, U+3157, U+AE14, U+AE6C, U+AEC0, U+AFC7, U+AFC9, U+B01C, U+B028, U+B308, U+B311, U+B314, U+B31C, U+B524, U+B560, U+B764, U+B920, U+B9E3, U+BD48, U+BE7D, U+C0DB, U+C231, U+C270, U+C2E3, U+C37D, U+C3ED, U+C530, U+C6A5, U+C6DC, U+C7A4, U+C954, U+C974, U+D000, U+D565, U+D667, U+D6C5, U+D79D, U+FF1E;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Light-73.woff2") format("woff2");
+  font-weight: 300; font-style: normal; font-display: swap;
+  unicode-range: U+2032, U+2465, U+2642, U+3153, U+AC20, U+ACF6, U+AD90, U+AF5D, U+AF80, U+AFCD, U+AFF0, U+B0A1, U+B0B5, U+B1FD, U+B2FC, U+B380, U+B51B, U+B584, U+B5B3, U+B8FD, U+B93C, U+B9F4, U+BB44, U+BC08, U+BC27, U+BC49, U+BE55, U+BE64, U+BFB0, U+BFC5, U+C178, U+C21F, U+C314, U+C4F1, U+C58D, U+C664, U+C698, U+C6A7, U+C6C1, U+C9ED, U+CAC0, U+CACC, U+CAD9, U+CCB5, U+CDCC, U+D0E4, U+D143, U+D320, U+D330, U+D54D, U+FF06, U+FF1F;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Light-74.woff2") format("woff2");
+  font-weight: 300; font-style: normal; font-display: swap;
+  unicode-range: U+20A9, U+20AC, U+2190, U+24D8, U+2502, U+2514, U+2592, U+25C7-25C8, U+2663, U+339E, U+AC38, U+AD76, U+AE84, U+AECC, U+B07D, U+B0B1, U+B215, U+B2A0, U+B310, U+B3D7, U+B52A, U+B618, U+B775, U+B797, U+BCD5, U+BD59, U+BE80, U+BEA8, U+BED1, U+BEE4-BEE5, U+C060, U+C2EF, U+C329, U+C3DC, U+C597, U+C5BD, U+C5E5, U+C69C, U+C9D6, U+CA29, U+CA5C, U+CA84, U+CC39, U+CC3B, U+CE89, U+CEE5, U+CF65, U+CF85, U+D058, U+D145, U+D22D, U+D325, U+D37D, U+D3AD, U+D769, U+FF0C;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Light-75.woff2") format("woff2");
+  font-weight: 300; font-style: normal; font-display: swap;
+  unicode-range: U+2161, U+2228, U+2299, U+2464, U+2517, U+2640, U+AC07, U+AC1A, U+AC40, U+AD0C, U+AD88, U+ADA4, U+AE01, U+AE65, U+AEBD, U+AEC4, U+AFE8, U+B139, U+B205, U+B383, U+B38C, U+B42C, U+B461, U+B55C, U+B78F, U+B8FB, U+B9F7, U+BAFC, U+BC99, U+BED8, U+BFCD, U+C0BF, U+C0F9, U+C167, U+C204, U+C20F, U+C22F, U+C258, U+C298, U+C2BC, U+C388, U+C501, U+C50C, U+C5B9, U+C5CE, U+C641, U+C648, U+C73D, U+CA50, U+CA61, U+CC4C, U+CEAC, U+D0D4, U+D5F7, U+D6D7, U+FF1A;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Light-76.woff2") format("woff2");
+  font-weight: 300; font-style: normal; font-display: swap;
+  unicode-range: U+2103, U+2463, U+25C6, U+25CB, U+266C, U+3001, U+300A, U+314F, U+AC2F, U+AC4D, U+ADC4, U+ADE4, U+AE41, U+AE4D-AE4E, U+AED1, U+AFB9, U+B0E0, U+B299, U+B365, U+B46C, U+B480, U+B4C8, U+B7B4, U+B819, U+B918, U+BAAB, U+BAB9, U+BE8F, U+BED7, U+C0EC, U+C19F, U+C1A5, U+C3D9, U+C464, U+C53D, U+C553, U+C570, U+C5CC, U+C633, U+C6A4, U+C7A3, U+C7A6, U+C886, U+C9D9-C9DA, U+C9EC, U+CA0C, U+CC21, U+CD1B, U+CD78, U+CDC4, U+CEF8, U+CFE4, U+D0A5, U+D0B5, U+D0EC, U+D15D, U+D188, U+D23C, U+D2AC, U+D729, U+D79B, U+FF01, U+FF08-FF09, U+FF5C;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Light-77.woff2") format("woff2");
+  font-weight: 300; font-style: normal; font-display: swap;
+  unicode-range: U+223C, U+25B3, U+25B7, U+25BD, U+25CF, U+266A, U+3002, U+300B, U+33A1, U+AC94, U+AEBE, U+AECD, U+AF08, U+AF41, U+AF49, U+B010, U+B053, U+B109, U+B11B, U+B128, U+B154, U+B291, U+B2E6, U+B301, U+B385, U+B525, U+B5B4, U+B729, U+B72F, U+B738, U+B7FF, U+B837, U+B975, U+BA67, U+BB47, U+BC1F, U+BD90, U+BFD4, U+C27C, U+C324, U+C379, U+C3E0, U+C465, U+C53B, U+C58C, U+C610, U+C653, U+C6CD, U+C813, U+C82F, U+C999, U+C9E0, U+CAC4, U+CAD3, U+CBD4, U+CC10, U+CC22, U+CCB8, U+CCBC, U+CDA5, U+CE84, U+CEA3, U+CF67, U+CFE1, U+D241, U+D30D, U+D31C, U+D391, U+D401, U+D479, U+D5C9, U+D5DB, U+D649, U+D6D4;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Light-78.woff2") format("woff2");
+  font-weight: 300; font-style: normal; font-display: swap;
+  unicode-range: U+00B0, U+2193, U+2462, U+260E, U+261E, U+300E-300F, U+314D, U+AC89, U+AC9C, U+ACC1, U+AD04, U+AD75, U+AD7D, U+AE45, U+AE61, U+AF42, U+B0AB, U+B0AF, U+B0B3, U+B12C, U+B194, U+B1A8, U+B220, U+B258, U+B284, U+B2FF, U+B315, U+B371, U+B3D4-B3D5, U+B460, U+B527, U+B534, U+B810, U+B818, U+B98E, U+BA55, U+BBAC, U+BC0B, U+BC40, U+BCA1, U+BCCD, U+BD93, U+BE54, U+BE5A, U+BF08, U+BF50, U+BF55, U+BFDC, U+C0C0, U+C0D0, U+C0F4, U+C100, U+C11E, U+C170, U+C20D, U+C274, U+C290, U+C308, U+C369, U+C539, U+C587, U+C5FF, U+C6EC, U+C70C, U+C7AD, U+C7C8, U+C83C, U+C881, U+CB48, U+CC60, U+CE69, U+CE6B, U+CE75, U+CF04, U+CF08, U+CF55, U+CF70, U+CFFC, U+D0B7, U+D1A8, U+D2C8, U+D384, U+D47C, U+D48B, U+D5DD, U+D5E8, U+D720, U+D759;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Light-80.woff2") format("woff2");
+  font-weight: 300; font-style: normal; font-display: swap;
+  unicode-range: U+2460-2461, U+25A0, U+3010-3011, U+314A, U+314C, U+AD49, U+AE0B, U+AE0D, U+AE43, U+AE5D, U+AECF, U+AF3C, U+AF64, U+AFD4, U+B080, U+B084, U+B0C5, U+B10C, U+B1E8, U+B2AC, U+B36E, U+B451, U+B515, U+B540, U+B561, U+B6AB, U+B6B1, U+B72C, U+B730, U+B744, U+B800, U+B8EC, U+B8F0, U+B904, U+B968, U+B96D, U+B987, U+B9D9, U+BB36, U+BB49, U+BC2D, U+BC43, U+BCF6, U+BD89, U+BE57, U+BE61, U+BED4, U+C090, U+C130, U+C148, U+C19C, U+C2F9, U+C36C, U+C37C, U+C384, U+C3DF, U+C575, U+C584, U+C660, U+C719, U+C816, U+CA4D, U+CA54, U+CABC, U+CB49, U+CC14, U+CFF5, U+D004, U+D038, U+D0B4, U+D0D3, U+D0E0, U+D0ED, U+D131, U+D1B0, U+D31F, U+D33D, U+D3A0, U+D3AB, U+D514, U+D584, U+D6A1, U+D6CC, U+D749, U+D760, U+D799;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Light-81.woff2") format("woff2");
+  font-weight: 300; font-style: normal; font-display: swap;
+  unicode-range: U+0024, U+0060, U+2191, U+2606, U+300C-300D, U+3131, U+3134, U+3139, U+3141-3142, U+3148, U+3161, U+3163, U+321C, U+AC31, U+AC77, U+AC9F, U+ACB9, U+ACF0-ACF1, U+ACFD, U+AD73, U+AF3D, U+B00C, U+B04A, U+B057, U+B0C4, U+B188, U+B1CC, U+B214, U+B2DB, U+B2EE, U+B304, U+B4ED, U+B518, U+B5BC, U+B625, U+B69C-B69D, U+B7AC, U+B801, U+B86C, U+B959, U+B95C, U+B985, U+BA48, U+BB58, U+BC0C, U+BC38, U+BC85, U+BC9A, U+BF40, U+C068, U+C0BD, U+C0CC, U+C12F, U+C149, U+C1E0, U+C22B, U+C22D, U+C250, U+C2FC, U+C300, U+C313, U+C370, U+C3D8, U+C557, U+C580, U+C5E3, U+C62E, U+C634, U+C6F0, U+C74D, U+C783, U+C78E, U+C796, U+C7BC, U+C92C, U+CA4C, U+CC1C, U+CC54, U+CC59, U+CE04, U+CF30, U+CFC4, U+D140, U+D321, U+D38C, U+D399, U+D54F, U+D587, U+D5D0, U+D6E8, U+D770;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Light-82.woff2") format("woff2");
+  font-weight: 300; font-style: normal; font-display: swap;
+  unicode-range: U+00D7, U+2192, U+25BC, U+3000, U+3137, U+3145, U+315C, U+AC13, U+AC71, U+AC90, U+ACB8, U+ACE7, U+AD7F, U+AE50, U+AEF4, U+AF34, U+AFBC, U+B048, U+B09A, U+B0AD, U+B0BC, U+B113, U+B125, U+B141, U+B20C, U+B2D9, U+B2ED, U+B367, U+B369, U+B374, U+B3CB, U+B4EC, U+B611, U+B760, U+B81B, U+B834, U+B8B0, U+B8E1, U+B989, U+B9D1, U+B9E1, U+B9FA, U+BA4D, U+BA78, U+BB35, U+BB54, U+BBF9, U+BC11, U+BCB3, U+BD05, U+BD95, U+BDD4, U+BE10, U+BED0, U+BF51, U+C0D8, U+C232, U+C2B7, U+C2EB, U+C378, U+C500, U+C52C, U+C549, U+C568, U+C598, U+C5C9, U+C61B, U+C639, U+C67C, U+C717, U+C78A, U+C80A, U+C90C-C90D, U+C950, U+C9E7, U+CBE4, U+CCA9, U+CCE4, U+CDB0, U+CE78, U+CE94, U+CE98, U+CF8C, U+D018, U+D034, U+D0F1, U+D1B1, U+D280, U+D2F8, U+D338, U+D380, U+D3B4, U+D610, U+D69F, U+D6FC, U+D758;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Light-83.woff2") format("woff2");
+  font-weight: 300; font-style: normal; font-display: swap;
+  unicode-range: U+2022, U+203B, U+25C0, U+2605, U+2661, U+3147, U+318D, U+ACAA, U+ACBC, U+AD1C, U+AE4A, U+AE5C, U+B044, U+B054, U+B0C8-B0C9, U+B2A6, U+B2D0, U+B35C, U+B364, U+B428, U+B454, U+B465, U+B4B7, U+B4E3, U+B51C, U+B5A1, U+B784, U+B790, U+B7AB, U+B7F4, U+B82C, U+B835, U+B8E9, U+B8F8, U+B9D8, U+B9F9, U+BA5C, U+BA64, U+BABD, U+BB18, U+BB3B, U+BBFF, U+BC0D, U+BC45, U+BC97, U+BCBC, U+BE45, U+BE75, U+BE7C, U+BFCC, U+C0B6, U+C0F7, U+C14B, U+C2B4, U+C30D, U+C4F8, U+C5BB, U+C5D1, U+C5E0, U+C5EE, U+C5FD, U+C606, U+C6C5, U+C6E0, U+C708, U+C81D, U+C820, U+C824, U+C878, U+C918, U+C96C, U+C9E4, U+C9F1, U+CC2E, U+CD09, U+CEA1, U+CEF5, U+CEF7, U+CF64, U+CF69, U+CFE8, U+D035, U+D0AC, U+D230, U+D234, U+D2F4, U+D31D, U+D575, U+D578, U+D608, U+D614, U+D718, U+D751, U+D761, U+D78C, U+D790;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Light-84.woff2") format("woff2");
+  font-weight: 300; font-style: normal; font-display: swap;
+  unicode-range: U+2665, U+3160, U+AC12, U+AC14, U+AC16, U+AC81, U+AD34, U+ADE0, U+AE54, U+AEBC, U+AF2C, U+AFC0, U+AFC8, U+B04C, U+B08C, U+B099, U+B0A9, U+B0AC, U+B0AE, U+B0B8, U+B123, U+B179, U+B2E5, U+B2F7, U+B4C0, U+B531, U+B538, U+B545, U+B550, U+B5A8, U+B6F0, U+B728, U+B73B, U+B7AD, U+B7ED, U+B809, U+B864, U+B86D, U+B871, U+B9BF, U+B9F5, U+BA40, U+BA4B, U+BA58, U+BA87, U+BAAC, U+BBC0, U+BC16, U+BC34, U+BD07, U+BD99, U+BE59, U+BFD0, U+C058, U+C0E4, U+C0F5, U+C12D, U+C139, U+C228, U+C529, U+C5C7, U+C635, U+C637, U+C735, U+C77D, U+C787, U+C789, U+C8C4, U+C989, U+C98C, U+C9D0, U+C9D3, U+CC0C, U+CC99, U+CD0C, U+CD2C, U+CD98, U+CDA4, U+CE59, U+CE60, U+CE6D, U+CEA0, U+D0D0-D0D1, U+D0D5, U+D14D, U+D1A4, U+D29C, U+D2F1, U+D301, U+D39C, U+D3BC, U+D4E8, U+D540, U+D5EC, U+D640, U+D750;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Light-85.woff2") format("woff2");
+  font-weight: 300; font-style: normal; font-display: swap;
+  unicode-range: U+005E, U+25B2, U+25B6, U+314E, U+AC24, U+ACE1, U+ACE4, U+AE68, U+AF2D, U+B0D0, U+B0E5, U+B150, U+B155, U+B193, U+B2C9, U+B2DD, U+B3C8, U+B3FC, U+B410, U+B458, U+B4DD, U+B5A0, U+B5A4, U+B5BB, U+B7B5, U+B838, U+B840, U+B86F, U+B8F9, U+B960, U+B9E5, U+BAB8, U+BB50, U+BC1D, U+BC24-BC25, U+BCA8, U+BCBD, U+BD04, U+BD10, U+BD24, U+BE48, U+BE5B, U+BE68, U+C05C, U+C12C, U+C140, U+C15C, U+C168, U+C194, U+C219, U+C27D, U+C2A8, U+C2F1, U+C2F8, U+C368, U+C554-C555, U+C559, U+C564, U+C5D8, U+C5FC, U+C625, U+C65C, U+C6B1, U+C728, U+C794, U+C84C, U+C88C, U+C8E0, U+C8FD, U+C998, U+C9DD, U+CC0D, U+CC30, U+CEEC, U+CF13, U+CF1C, U+CF5C, U+D050, U+D07C, U+D0A8, U+D134, U+D138, U+D154, U+D1F4, U+D2BC, U+D329, U+D32C, U+D3D0, U+D3F4, U+D3FC, U+D56B, U+D5CC, U+D600-D601, U+D639, U+D6C8, U+D754, U+D765;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Light-86.woff2") format("woff2");
+  font-weight: 300; font-style: normal; font-display: swap;
+  unicode-range: U+003C-003D, U+2026, U+24D2, U+314B, U+AC11, U+ACF3, U+AD74, U+AD81, U+ADF9, U+AE34, U+AF43, U+AFB8, U+B05D, U+B07C, U+B110, U+B118, U+B17C, U+B180, U+B18D, U+B192, U+B2CC, U+B355, U+B378, U+B4A4, U+B4EF, U+B78D, U+B799, U+B7A9, U+B7FD, U+B807, U+B80C, U+B839, U+B9B4, U+B9DB, U+BA3C, U+BAB0, U+BBA4, U+BC94, U+BE4C, U+C154, U+C1C4, U+C26C, U+C2AC, U+C2ED, U+C4F4, U+C55E, U+C561, U+C571, U+C5B5, U+C5C4, U+C654-C655, U+C695, U+C6E8, U+C6F9, U+C724, U+C751, U+C775, U+C7A0, U+C7C1, U+C874, U+C880, U+C9D5, U+C9F8, U+CABD, U+CC29, U+CC2C, U+CCA8, U+CCAB, U+CCD0, U+CE21, U+CE35, U+CE7C, U+CE90, U+CEE8, U+CEF4, U+CFE0, U+D070, U+D0B9, U+D0C1, U+D0C4, U+D0C8, U+D15C, U+D1A1, U+D2C0, U+D300, U+D314, U+D3ED, U+D478, U+D480, U+D48D, U+D508, U+D53D, U+D5E4, U+D611, U+D61C, U+D68D, U+D6A8, U+D798;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Light-87.woff2") format("woff2");
+  font-weight: 300; font-style: normal; font-display: swap;
+  unicode-range: U+0023, U+0025, U+005F, U+00A9, U+AC08, U+AC78, U+ACA8, U+ACAC, U+ACE8, U+AD70, U+ADC0, U+ADDC, U+B137, U+B140, U+B208, U+B290, U+B2F5, U+B3C5, U+B3CC, U+B420, U+B429, U+B529, U+B530, U+B77D, U+B79C, U+B7A8, U+B7C9, U+B7F0, U+B7FC, U+B828, U+B860, U+B9AD, U+B9C1, U+B9C9, U+B9DD-B9DE, U+B9E8, U+BA38-BA39, U+BABB, U+BC00, U+BC8C, U+BCA0, U+BCA4, U+BCD1, U+BCFC, U+BD09, U+BDF0, U+BE60, U+C0AD, U+C0B4, U+C0BC, U+C190, U+C1FC, U+C220, U+C288, U+C2B9, U+C2F6, U+C528, U+C545, U+C558, U+C5BC, U+C5D4, U+C600, U+C644, U+C6C0, U+C6C3, U+C721, U+C798, U+C7A1, U+C811, U+C838, U+C871, U+C904, U+C990, U+C9DC, U+CC38, U+CC44, U+CCA0, U+CD1D, U+CD95, U+CDA9, U+CE5C, U+CF00, U+CF58, U+D150, U+D22C, U+D305, U+D328, U+D37C, U+D3F0, U+D551, U+D5A5, U+D5C8, U+D5D8, U+D63C, U+D64D, U+D669, U+D734, U+D76C;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Light-88.woff2") format("woff2");
+  font-weight: 300; font-style: normal; font-display: swap;
+  unicode-range: U+0026, U+002B, U+003E, U+0040, U+007E, U+AC01, U+AC19, U+AC1D, U+ACA0, U+ACA9, U+ACB0, U+AD8C, U+AE09, U+AE38, U+AE40, U+AED8, U+B09C, U+B0A0, U+B108, U+B204, U+B298, U+B2D8, U+B2EB-B2EC, U+B2F4, U+B313, U+B358, U+B450, U+B4E0, U+B54C, U+B610, U+B780, U+B78C, U+B791, U+B8E8, U+B958, U+B974, U+B984, U+B9B0, U+B9BC-B9BD, U+B9CE, U+BA70, U+BBFC, U+BC0F, U+BC15, U+BC1B, U+BC31, U+BC95, U+BCC0, U+BCC4, U+BD81, U+BD88, U+C0C8, U+C11D, U+C13C, U+C158, U+C18D, U+C1A1, U+C21C, U+C4F0, U+C54A, U+C560, U+C5B8, U+C5C8, U+C5F4, U+C628, U+C62C, U+C678, U+C6CC, U+C808, U+C810, U+C885, U+C88B, U+C900, U+C988, U+C99D, U+C9C8, U+CC3D-CC3E, U+CC45, U+CD08, U+CE20, U+CEE4, U+D074, U+D0A4, U+D0DD, U+D2B9, U+D3B8, U+D3C9, U+D488, U+D544, U+D559, U+D56D, U+D588, U+D615, U+D648, U+D655, U+D658, U+D65C;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Light-89.woff2") format("woff2");
+  font-weight: 300; font-style: normal; font-display: swap;
+  unicode-range: U+0048, U+007C, U+AC10, U+AC15, U+AC74, U+AC80, U+AC83, U+ACC4, U+AD11, U+AD50, U+AD6D, U+ADFC, U+AE00, U+AE08, U+AE4C, U+B0A8, U+B124, U+B144, U+B178, U+B274, U+B2A5, U+B2E8, U+B2F9, U+B354, U+B370, U+B418, U+B41C, U+B4F1, U+B514, U+B798, U+B808, U+B824-B825, U+B8CC, U+B978, U+B9D0, U+B9E4, U+BAA9, U+BB3C, U+BC18, U+BC1C, U+BC30, U+BC84, U+BCF5, U+BCF8, U+BD84, U+BE0C, U+BE14, U+C0B0, U+C0C9, U+C0DD, U+C124, U+C2DD, U+C2E4, U+C2EC, U+C54C, U+C57C-C57D, U+C591, U+C5C5-C5C6, U+C5ED, U+C608, U+C640, U+C6B8, U+C6D4, U+C784, U+C7AC, U+C800-C801, U+C9C1, U+C9D1, U+CC28, U+CC98, U+CC9C, U+CCAD, U+CD5C, U+CD94, U+CD9C, U+CDE8, U+CE68, U+CF54, U+D0DC, U+D14C, U+D1A0, U+D1B5, U+D2F0, U+D30C, U+D310, U+D398, U+D45C, U+D50C, U+D53C, U+D560, U+D568, U+D589, U+D604, U+D6C4, U+D788;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Light-91.woff2") format("woff2");
+  font-weight: 300; font-style: normal; font-display: swap;
+  unicode-range: U+0039, U+0049, U+004D-004E, U+AC04, U+AC1C, U+AC70, U+AC8C, U+ACBD, U+ACF5, U+ACFC, U+AD00, U+AD6C, U+ADF8, U+B098, U+B0B4, U+B294, U+B2C8, U+B300, U+B3C4, U+B3D9, U+B4DC, U+B4E4, U+B77C, U+B7EC, U+B85D, U+B97C, U+B9C8, U+B9CC, U+BA54, U+BA74, U+BA85, U+BAA8, U+BB34, U+BB38, U+BBF8, U+BC14, U+BC29, U+BC88, U+BCF4, U+BD80, U+BE44, U+C0C1, U+C11C, U+C120, U+C131, U+C138, U+C18C, U+C218, U+C2B5, U+C2E0, U+C544, U+C548, U+C5B4, U+C5D0, U+C5EC, U+C5F0, U+C601, U+C624, U+C694, U+C6A9, U+C6B0, U+C6B4, U+C6D0, U+C704, U+C720, U+C73C, U+C740, U+C744, U+C74C, U+C758, U+C77C, U+C785, U+C788, U+C790-C791, U+C7A5, U+C804, U+C815, U+C81C, U+C870, U+C8FC, U+C911, U+C9C4, U+CCB4, U+CE58, U+CE74, U+D06C, U+D0C0, U+D130, U+D2B8, U+D3EC, U+D504, U+D55C, U+D569, U+D574, U+D638, U+D654, U+D68C;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Light-92.woff2") format("woff2");
+  font-weight: 300; font-style: normal; font-display: swap;
+  unicode-range: U+0020-0022, U+0027-002A, U+002C-0038, U+003A-003B, U+003F, U+0041-0047, U+004A-004C, U+004F-005D, U+0061-007B, U+007D, U+00AB, U+00AE, U+00B7, U+00BB, U+2013-2014, U+201C-201D, U+2122, U+AC00, U+ACE0, U+AE30, U+B2E4, U+B85C, U+B9AC, U+C0AC, U+C2A4, U+C2DC, U+C774, U+C778, U+C9C0, U+D558;
+}
+/* 굵기 400(Regular): 조각 31개, 294,476바이트 */
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Regular-11.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+  unicode-range: U+CB91-CBD3, U+CBD5-CBE3, U+CBE5-CC0B, U+CC0E-CC0F, U+CC11-CC13, U+CC15-CC1B, U+CC1D-CC20, U+CC23-CC27, U+CC2A-CC2B, U+CC2D, U+CC2F, U+CC31-CC37, U+CC3A, U+CC3C;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Regular-13.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+  unicode-range: U+D679-D68B, U+D68E-D69E, U+D6A0, U+D6A2-D6A7, U+D6A9-D6C3, U+D6C6-D6C7, U+D6C9-D6CB, U+D6CD-D6D3, U+D6D5-D6D6, U+D6D8-D6E3, U+D6E5-D6E7, U+D6E9-D6FB, U+D6FD-D717, U+D719-D71F, U+D721-D722;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Regular-28.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+  unicode-range: U+C101-C11B, U+C11F, U+C121-C123, U+C125-C12B, U+C12E, U+C132-C137, U+C13A-C13B, U+C13D-C13F, U+C141-C147, U+C14A, U+C14C-C153, U+C155-C157, U+C159-C15B, U+C15D-C166, U+C169-C16F, U+C171-C177, U+C179-C18B, U+C18E-C18F, U+C191-C193, U+C195-C19B, U+C19D-C19E, U+C1A0, U+C1A2-C1A4, U+C1A6-C1BB;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Regular-32.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+  unicode-range: U+BE56, U+BE58, U+BE5C-BE5F, U+BE62-BE63, U+BE65-BE67, U+BE69-BE74, U+BE76-BE7B, U+BE7E-BE7F, U+BE81-BE8E, U+BE90, U+BE92-BEA7, U+BEA9-BECF, U+BED2-BED3, U+BED5-BED6, U+BED9-BEE3, U+BEE6-BF06;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Regular-37.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+  unicode-range: U+BB90-BBA3, U+BBA5-BBAB, U+BBAD-BBBF, U+BBC1-BBF7, U+BBFA-BBFB, U+BBFD-BBFE, U+BC01-BC07, U+BC09-BC0A, U+BC0E, U+BC10, U+BC12-BC13, U+BC17, U+BC19-BC1A, U+BC1E, U+BC20-BC23, U+BC26, U+BC28, U+BC2A-BC2C, U+BC2E-BC2F, U+BC32-BC33, U+BC35-BC37, U+BC39-BC3F, U+BC41-BC42, U+BC44, U+BC46-BC48, U+BC4A-BC4D;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Regular-38.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+  unicode-range: U+BAE6-BAFB, U+BAFD-BB17, U+BB19-BB33, U+BB37, U+BB39-BB3A, U+BB3D-BB43, U+BB45-BB46, U+BB48, U+BB4A-BB4F, U+BB51-BB53, U+BB55-BB57, U+BB59-BB62, U+BB64-BB8F;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Regular-44.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+  unicode-range: U+B6A7-B6AA, U+B6AC-B6B0, U+B6B2-B6EF, U+B6F1-B727, U+B72A-B72B, U+B72D-B72E, U+B731-B737, U+B739-B73A, U+B73C-B743, U+B745-B74C;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Regular-46.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+  unicode-range: U+D464-D477, U+D47A-D47B, U+D47D-D47F, U+D481-D487, U+D489-D48A, U+D48C, U+D48E-D4E7, U+D4E9-D503, U+D505-D506;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Regular-47.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+  unicode-range: U+B55F, U+B562-B583, U+B585-B59F, U+B5A2-B5A3, U+B5A5-B5A7, U+B5A9-B5B2, U+B5B5-B5BA, U+B5BD-B604;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Regular-52.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+  unicode-range: U+B1D6-B1E7, U+B1E9-B1FC, U+B1FE-B203, U+B206-B207, U+B209-B20B, U+B20D-B213, U+B216-B21F, U+B221-B257, U+B259-B273, U+B275-B27B;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Regular-69.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+  unicode-range: U+215B-215E, U+2162-2169, U+2170-2179, U+2195-2199, U+21D2, U+21D4, U+2200, U+2202-2203, U+2207-2208, U+220B, U+220F, U+2211, U+221A, U+221D-221E, U+2220, U+2225, U+2227, U+2229-222C, U+222E, U+2234-2236, U+223D, U+2252, U+2260-2261, U+2264-2267, U+226A-226B, U+2282-2283, U+2286-2287, U+22A5, U+22EF, U+2312, U+2467-2478;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Regular-71.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+  unicode-range: U+02DA, U+2160, U+2194, U+3132, U+3146, U+3149, U+339D, U+AC2D, U+ADC8, U+ADD3, U+AF48, U+B014, U+B134-B135, U+B158, U+B2AA, U+B35F, U+B6A4, U+B9CF, U+BB63, U+BD23, U+BE91, U+C29B, U+C3F4, U+C42C, U+C55C, U+C573, U+C58F, U+C78C, U+C7DD, U+C8F5, U+CAD1, U+CC48, U+CF10, U+CF20, U+D03C, U+D07D, U+D2A0, U+D30E, U+D38D, U+D3A8, U+D3C8, U+D5E5, U+D5F9, U+D6E4, U+FF02, U+FF1C;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Regular-72.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+  unicode-range: U+2466, U+25A1, U+25A3, U+261C, U+3151, U+3157, U+AE14, U+AE6C, U+AEC0, U+AFC7, U+AFC9, U+B01C, U+B028, U+B308, U+B311, U+B314, U+B31C, U+B524, U+B560, U+B764, U+B920, U+B9E3, U+BD48, U+BE7D, U+C0DB, U+C231, U+C270, U+C2E3, U+C37D, U+C3ED, U+C530, U+C6A5, U+C6DC, U+C7A4, U+C954, U+C974, U+D000, U+D565, U+D667, U+D6C5, U+D79D, U+FF1E;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Regular-73.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+  unicode-range: U+2032, U+2465, U+2642, U+3153, U+AC20, U+ACF6, U+AD90, U+AF5D, U+AF80, U+AFCD, U+AFF0, U+B0A1, U+B0B5, U+B1FD, U+B2FC, U+B380, U+B51B, U+B584, U+B5B3, U+B8FD, U+B93C, U+B9F4, U+BB44, U+BC08, U+BC27, U+BC49, U+BE55, U+BE64, U+BFB0, U+BFC5, U+C178, U+C21F, U+C314, U+C4F1, U+C58D, U+C664, U+C698, U+C6A7, U+C6C1, U+C9ED, U+CAC0, U+CACC, U+CAD9, U+CCB5, U+CDCC, U+D0E4, U+D143, U+D320, U+D330, U+D54D, U+FF06, U+FF1F;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Regular-74.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+  unicode-range: U+20A9, U+20AC, U+2190, U+24D8, U+2502, U+2514, U+2592, U+25C7-25C8, U+2663, U+339E, U+AC38, U+AD76, U+AE84, U+AECC, U+B07D, U+B0B1, U+B215, U+B2A0, U+B310, U+B3D7, U+B52A, U+B618, U+B775, U+B797, U+BCD5, U+BD59, U+BE80, U+BEA8, U+BED1, U+BEE4-BEE5, U+C060, U+C2EF, U+C329, U+C3DC, U+C597, U+C5BD, U+C5E5, U+C69C, U+C9D6, U+CA29, U+CA5C, U+CA84, U+CC39, U+CC3B, U+CE89, U+CEE5, U+CF65, U+CF85, U+D058, U+D145, U+D22D, U+D325, U+D37D, U+D3AD, U+D769, U+FF0C;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Regular-75.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+  unicode-range: U+2161, U+2228, U+2299, U+2464, U+2517, U+2640, U+AC07, U+AC1A, U+AC40, U+AD0C, U+AD88, U+ADA4, U+AE01, U+AE65, U+AEBD, U+AEC4, U+AFE8, U+B139, U+B205, U+B383, U+B38C, U+B42C, U+B461, U+B55C, U+B78F, U+B8FB, U+B9F7, U+BAFC, U+BC99, U+BED8, U+BFCD, U+C0BF, U+C0F9, U+C167, U+C204, U+C20F, U+C22F, U+C258, U+C298, U+C2BC, U+C388, U+C501, U+C50C, U+C5B9, U+C5CE, U+C641, U+C648, U+C73D, U+CA50, U+CA61, U+CC4C, U+CEAC, U+D0D4, U+D5F7, U+D6D7, U+FF1A;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Regular-76.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+  unicode-range: U+2103, U+2463, U+25C6, U+25CB, U+266C, U+3001, U+300A, U+314F, U+AC2F, U+AC4D, U+ADC4, U+ADE4, U+AE41, U+AE4D-AE4E, U+AED1, U+AFB9, U+B0E0, U+B299, U+B365, U+B46C, U+B480, U+B4C8, U+B7B4, U+B819, U+B918, U+BAAB, U+BAB9, U+BE8F, U+BED7, U+C0EC, U+C19F, U+C1A5, U+C3D9, U+C464, U+C53D, U+C553, U+C570, U+C5CC, U+C633, U+C6A4, U+C7A3, U+C7A6, U+C886, U+C9D9-C9DA, U+C9EC, U+CA0C, U+CC21, U+CD1B, U+CD78, U+CDC4, U+CEF8, U+CFE4, U+D0A5, U+D0B5, U+D0EC, U+D15D, U+D188, U+D23C, U+D2AC, U+D729, U+D79B, U+FF01, U+FF08-FF09, U+FF5C;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Regular-77.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+  unicode-range: U+223C, U+25B3, U+25B7, U+25BD, U+25CF, U+266A, U+3002, U+300B, U+33A1, U+AC94, U+AEBE, U+AECD, U+AF08, U+AF41, U+AF49, U+B010, U+B053, U+B109, U+B11B, U+B128, U+B154, U+B291, U+B2E6, U+B301, U+B385, U+B525, U+B5B4, U+B729, U+B72F, U+B738, U+B7FF, U+B837, U+B975, U+BA67, U+BB47, U+BC1F, U+BD90, U+BFD4, U+C27C, U+C324, U+C379, U+C3E0, U+C465, U+C53B, U+C58C, U+C610, U+C653, U+C6CD, U+C813, U+C82F, U+C999, U+C9E0, U+CAC4, U+CAD3, U+CBD4, U+CC10, U+CC22, U+CCB8, U+CCBC, U+CDA5, U+CE84, U+CEA3, U+CF67, U+CFE1, U+D241, U+D30D, U+D31C, U+D391, U+D401, U+D479, U+D5C9, U+D5DB, U+D649, U+D6D4;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Regular-78.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+  unicode-range: U+00B0, U+2193, U+2462, U+260E, U+261E, U+300E-300F, U+314D, U+AC89, U+AC9C, U+ACC1, U+AD04, U+AD75, U+AD7D, U+AE45, U+AE61, U+AF42, U+B0AB, U+B0AF, U+B0B3, U+B12C, U+B194, U+B1A8, U+B220, U+B258, U+B284, U+B2FF, U+B315, U+B371, U+B3D4-B3D5, U+B460, U+B527, U+B534, U+B810, U+B818, U+B98E, U+BA55, U+BBAC, U+BC0B, U+BC40, U+BCA1, U+BCCD, U+BD93, U+BE54, U+BE5A, U+BF08, U+BF50, U+BF55, U+BFDC, U+C0C0, U+C0D0, U+C0F4, U+C100, U+C11E, U+C170, U+C20D, U+C274, U+C290, U+C308, U+C369, U+C539, U+C587, U+C5FF, U+C6EC, U+C70C, U+C7AD, U+C7C8, U+C83C, U+C881, U+CB48, U+CC60, U+CE69, U+CE6B, U+CE75, U+CF04, U+CF08, U+CF55, U+CF70, U+CFFC, U+D0B7, U+D1A8, U+D2C8, U+D384, U+D47C, U+D48B, U+D5DD, U+D5E8, U+D720, U+D759;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Regular-80.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+  unicode-range: U+2460-2461, U+25A0, U+3010-3011, U+314A, U+314C, U+AD49, U+AE0B, U+AE0D, U+AE43, U+AE5D, U+AECF, U+AF3C, U+AF64, U+AFD4, U+B080, U+B084, U+B0C5, U+B10C, U+B1E8, U+B2AC, U+B36E, U+B451, U+B515, U+B540, U+B561, U+B6AB, U+B6B1, U+B72C, U+B730, U+B744, U+B800, U+B8EC, U+B8F0, U+B904, U+B968, U+B96D, U+B987, U+B9D9, U+BB36, U+BB49, U+BC2D, U+BC43, U+BCF6, U+BD89, U+BE57, U+BE61, U+BED4, U+C090, U+C130, U+C148, U+C19C, U+C2F9, U+C36C, U+C37C, U+C384, U+C3DF, U+C575, U+C584, U+C660, U+C719, U+C816, U+CA4D, U+CA54, U+CABC, U+CB49, U+CC14, U+CFF5, U+D004, U+D038, U+D0B4, U+D0D3, U+D0E0, U+D0ED, U+D131, U+D1B0, U+D31F, U+D33D, U+D3A0, U+D3AB, U+D514, U+D584, U+D6A1, U+D6CC, U+D749, U+D760, U+D799;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Regular-81.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+  unicode-range: U+0024, U+0060, U+2191, U+2606, U+300C-300D, U+3131, U+3134, U+3139, U+3141-3142, U+3148, U+3161, U+3163, U+321C, U+AC31, U+AC77, U+AC9F, U+ACB9, U+ACF0-ACF1, U+ACFD, U+AD73, U+AF3D, U+B00C, U+B04A, U+B057, U+B0C4, U+B188, U+B1CC, U+B214, U+B2DB, U+B2EE, U+B304, U+B4ED, U+B518, U+B5BC, U+B625, U+B69C-B69D, U+B7AC, U+B801, U+B86C, U+B959, U+B95C, U+B985, U+BA48, U+BB58, U+BC0C, U+BC38, U+BC85, U+BC9A, U+BF40, U+C068, U+C0BD, U+C0CC, U+C12F, U+C149, U+C1E0, U+C22B, U+C22D, U+C250, U+C2FC, U+C300, U+C313, U+C370, U+C3D8, U+C557, U+C580, U+C5E3, U+C62E, U+C634, U+C6F0, U+C74D, U+C783, U+C78E, U+C796, U+C7BC, U+C92C, U+CA4C, U+CC1C, U+CC54, U+CC59, U+CE04, U+CF30, U+CFC4, U+D140, U+D321, U+D38C, U+D399, U+D54F, U+D587, U+D5D0, U+D6E8, U+D770;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Regular-82.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+  unicode-range: U+00D7, U+2192, U+25BC, U+3000, U+3137, U+3145, U+315C, U+AC13, U+AC71, U+AC90, U+ACB8, U+ACE7, U+AD7F, U+AE50, U+AEF4, U+AF34, U+AFBC, U+B048, U+B09A, U+B0AD, U+B0BC, U+B113, U+B125, U+B141, U+B20C, U+B2D9, U+B2ED, U+B367, U+B369, U+B374, U+B3CB, U+B4EC, U+B611, U+B760, U+B81B, U+B834, U+B8B0, U+B8E1, U+B989, U+B9D1, U+B9E1, U+B9FA, U+BA4D, U+BA78, U+BB35, U+BB54, U+BBF9, U+BC11, U+BCB3, U+BD05, U+BD95, U+BDD4, U+BE10, U+BED0, U+BF51, U+C0D8, U+C232, U+C2B7, U+C2EB, U+C378, U+C500, U+C52C, U+C549, U+C568, U+C598, U+C5C9, U+C61B, U+C639, U+C67C, U+C717, U+C78A, U+C80A, U+C90C-C90D, U+C950, U+C9E7, U+CBE4, U+CCA9, U+CCE4, U+CDB0, U+CE78, U+CE94, U+CE98, U+CF8C, U+D018, U+D034, U+D0F1, U+D1B1, U+D280, U+D2F8, U+D338, U+D380, U+D3B4, U+D610, U+D69F, U+D6FC, U+D758;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Regular-83.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+  unicode-range: U+2022, U+203B, U+25C0, U+2605, U+2661, U+3147, U+318D, U+ACAA, U+ACBC, U+AD1C, U+AE4A, U+AE5C, U+B044, U+B054, U+B0C8-B0C9, U+B2A6, U+B2D0, U+B35C, U+B364, U+B428, U+B454, U+B465, U+B4B7, U+B4E3, U+B51C, U+B5A1, U+B784, U+B790, U+B7AB, U+B7F4, U+B82C, U+B835, U+B8E9, U+B8F8, U+B9D8, U+B9F9, U+BA5C, U+BA64, U+BABD, U+BB18, U+BB3B, U+BBFF, U+BC0D, U+BC45, U+BC97, U+BCBC, U+BE45, U+BE75, U+BE7C, U+BFCC, U+C0B6, U+C0F7, U+C14B, U+C2B4, U+C30D, U+C4F8, U+C5BB, U+C5D1, U+C5E0, U+C5EE, U+C5FD, U+C606, U+C6C5, U+C6E0, U+C708, U+C81D, U+C820, U+C824, U+C878, U+C918, U+C96C, U+C9E4, U+C9F1, U+CC2E, U+CD09, U+CEA1, U+CEF5, U+CEF7, U+CF64, U+CF69, U+CFE8, U+D035, U+D0AC, U+D230, U+D234, U+D2F4, U+D31D, U+D575, U+D578, U+D608, U+D614, U+D718, U+D751, U+D761, U+D78C, U+D790;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Regular-84.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+  unicode-range: U+2665, U+3160, U+AC12, U+AC14, U+AC16, U+AC81, U+AD34, U+ADE0, U+AE54, U+AEBC, U+AF2C, U+AFC0, U+AFC8, U+B04C, U+B08C, U+B099, U+B0A9, U+B0AC, U+B0AE, U+B0B8, U+B123, U+B179, U+B2E5, U+B2F7, U+B4C0, U+B531, U+B538, U+B545, U+B550, U+B5A8, U+B6F0, U+B728, U+B73B, U+B7AD, U+B7ED, U+B809, U+B864, U+B86D, U+B871, U+B9BF, U+B9F5, U+BA40, U+BA4B, U+BA58, U+BA87, U+BAAC, U+BBC0, U+BC16, U+BC34, U+BD07, U+BD99, U+BE59, U+BFD0, U+C058, U+C0E4, U+C0F5, U+C12D, U+C139, U+C228, U+C529, U+C5C7, U+C635, U+C637, U+C735, U+C77D, U+C787, U+C789, U+C8C4, U+C989, U+C98C, U+C9D0, U+C9D3, U+CC0C, U+CC99, U+CD0C, U+CD2C, U+CD98, U+CDA4, U+CE59, U+CE60, U+CE6D, U+CEA0, U+D0D0-D0D1, U+D0D5, U+D14D, U+D1A4, U+D29C, U+D2F1, U+D301, U+D39C, U+D3BC, U+D4E8, U+D540, U+D5EC, U+D640, U+D750;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Regular-85.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+  unicode-range: U+005E, U+25B2, U+25B6, U+314E, U+AC24, U+ACE1, U+ACE4, U+AE68, U+AF2D, U+B0D0, U+B0E5, U+B150, U+B155, U+B193, U+B2C9, U+B2DD, U+B3C8, U+B3FC, U+B410, U+B458, U+B4DD, U+B5A0, U+B5A4, U+B5BB, U+B7B5, U+B838, U+B840, U+B86F, U+B8F9, U+B960, U+B9E5, U+BAB8, U+BB50, U+BC1D, U+BC24-BC25, U+BCA8, U+BCBD, U+BD04, U+BD10, U+BD24, U+BE48, U+BE5B, U+BE68, U+C05C, U+C12C, U+C140, U+C15C, U+C168, U+C194, U+C219, U+C27D, U+C2A8, U+C2F1, U+C2F8, U+C368, U+C554-C555, U+C559, U+C564, U+C5D8, U+C5FC, U+C625, U+C65C, U+C6B1, U+C728, U+C794, U+C84C, U+C88C, U+C8E0, U+C8FD, U+C998, U+C9DD, U+CC0D, U+CC30, U+CEEC, U+CF13, U+CF1C, U+CF5C, U+D050, U+D07C, U+D0A8, U+D134, U+D138, U+D154, U+D1F4, U+D2BC, U+D329, U+D32C, U+D3D0, U+D3F4, U+D3FC, U+D56B, U+D5CC, U+D600-D601, U+D639, U+D6C8, U+D754, U+D765;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Regular-86.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+  unicode-range: U+003C-003D, U+2026, U+24D2, U+314B, U+AC11, U+ACF3, U+AD74, U+AD81, U+ADF9, U+AE34, U+AF43, U+AFB8, U+B05D, U+B07C, U+B110, U+B118, U+B17C, U+B180, U+B18D, U+B192, U+B2CC, U+B355, U+B378, U+B4A4, U+B4EF, U+B78D, U+B799, U+B7A9, U+B7FD, U+B807, U+B80C, U+B839, U+B9B4, U+B9DB, U+BA3C, U+BAB0, U+BBA4, U+BC94, U+BE4C, U+C154, U+C1C4, U+C26C, U+C2AC, U+C2ED, U+C4F4, U+C55E, U+C561, U+C571, U+C5B5, U+C5C4, U+C654-C655, U+C695, U+C6E8, U+C6F9, U+C724, U+C751, U+C775, U+C7A0, U+C7C1, U+C874, U+C880, U+C9D5, U+C9F8, U+CABD, U+CC29, U+CC2C, U+CCA8, U+CCAB, U+CCD0, U+CE21, U+CE35, U+CE7C, U+CE90, U+CEE8, U+CEF4, U+CFE0, U+D070, U+D0B9, U+D0C1, U+D0C4, U+D0C8, U+D15C, U+D1A1, U+D2C0, U+D300, U+D314, U+D3ED, U+D478, U+D480, U+D48D, U+D508, U+D53D, U+D5E4, U+D611, U+D61C, U+D68D, U+D6A8, U+D798;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Regular-87.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+  unicode-range: U+0023, U+0025, U+005F, U+00A9, U+AC08, U+AC78, U+ACA8, U+ACAC, U+ACE8, U+AD70, U+ADC0, U+ADDC, U+B137, U+B140, U+B208, U+B290, U+B2F5, U+B3C5, U+B3CC, U+B420, U+B429, U+B529, U+B530, U+B77D, U+B79C, U+B7A8, U+B7C9, U+B7F0, U+B7FC, U+B828, U+B860, U+B9AD, U+B9C1, U+B9C9, U+B9DD-B9DE, U+B9E8, U+BA38-BA39, U+BABB, U+BC00, U+BC8C, U+BCA0, U+BCA4, U+BCD1, U+BCFC, U+BD09, U+BDF0, U+BE60, U+C0AD, U+C0B4, U+C0BC, U+C190, U+C1FC, U+C220, U+C288, U+C2B9, U+C2F6, U+C528, U+C545, U+C558, U+C5BC, U+C5D4, U+C600, U+C644, U+C6C0, U+C6C3, U+C721, U+C798, U+C7A1, U+C811, U+C838, U+C871, U+C904, U+C990, U+C9DC, U+CC38, U+CC44, U+CCA0, U+CD1D, U+CD95, U+CDA9, U+CE5C, U+CF00, U+CF58, U+D150, U+D22C, U+D305, U+D328, U+D37C, U+D3F0, U+D551, U+D5A5, U+D5C8, U+D5D8, U+D63C, U+D64D, U+D669, U+D734, U+D76C;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Regular-88.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+  unicode-range: U+0026, U+002B, U+003E, U+0040, U+007E, U+AC01, U+AC19, U+AC1D, U+ACA0, U+ACA9, U+ACB0, U+AD8C, U+AE09, U+AE38, U+AE40, U+AED8, U+B09C, U+B0A0, U+B108, U+B204, U+B298, U+B2D8, U+B2EB-B2EC, U+B2F4, U+B313, U+B358, U+B450, U+B4E0, U+B54C, U+B610, U+B780, U+B78C, U+B791, U+B8E8, U+B958, U+B974, U+B984, U+B9B0, U+B9BC-B9BD, U+B9CE, U+BA70, U+BBFC, U+BC0F, U+BC15, U+BC1B, U+BC31, U+BC95, U+BCC0, U+BCC4, U+BD81, U+BD88, U+C0C8, U+C11D, U+C13C, U+C158, U+C18D, U+C1A1, U+C21C, U+C4F0, U+C54A, U+C560, U+C5B8, U+C5C8, U+C5F4, U+C628, U+C62C, U+C678, U+C6CC, U+C808, U+C810, U+C885, U+C88B, U+C900, U+C988, U+C99D, U+C9C8, U+CC3D-CC3E, U+CC45, U+CD08, U+CE20, U+CEE4, U+D074, U+D0A4, U+D0DD, U+D2B9, U+D3B8, U+D3C9, U+D488, U+D544, U+D559, U+D56D, U+D588, U+D615, U+D648, U+D655, U+D658, U+D65C;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Regular-89.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+  unicode-range: U+0048, U+007C, U+AC10, U+AC15, U+AC74, U+AC80, U+AC83, U+ACC4, U+AD11, U+AD50, U+AD6D, U+ADFC, U+AE00, U+AE08, U+AE4C, U+B0A8, U+B124, U+B144, U+B178, U+B274, U+B2A5, U+B2E8, U+B2F9, U+B354, U+B370, U+B418, U+B41C, U+B4F1, U+B514, U+B798, U+B808, U+B824-B825, U+B8CC, U+B978, U+B9D0, U+B9E4, U+BAA9, U+BB3C, U+BC18, U+BC1C, U+BC30, U+BC84, U+BCF5, U+BCF8, U+BD84, U+BE0C, U+BE14, U+C0B0, U+C0C9, U+C0DD, U+C124, U+C2DD, U+C2E4, U+C2EC, U+C54C, U+C57C-C57D, U+C591, U+C5C5-C5C6, U+C5ED, U+C608, U+C640, U+C6B8, U+C6D4, U+C784, U+C7AC, U+C800-C801, U+C9C1, U+C9D1, U+CC28, U+CC98, U+CC9C, U+CCAD, U+CD5C, U+CD94, U+CD9C, U+CDE8, U+CE68, U+CF54, U+D0DC, U+D14C, U+D1A0, U+D1B5, U+D2F0, U+D30C, U+D310, U+D398, U+D45C, U+D50C, U+D53C, U+D560, U+D568, U+D589, U+D604, U+D6C4, U+D788;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Regular-91.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+  unicode-range: U+0039, U+0049, U+004D-004E, U+AC04, U+AC1C, U+AC70, U+AC8C, U+ACBD, U+ACF5, U+ACFC, U+AD00, U+AD6C, U+ADF8, U+B098, U+B0B4, U+B294, U+B2C8, U+B300, U+B3C4, U+B3D9, U+B4DC, U+B4E4, U+B77C, U+B7EC, U+B85D, U+B97C, U+B9C8, U+B9CC, U+BA54, U+BA74, U+BA85, U+BAA8, U+BB34, U+BB38, U+BBF8, U+BC14, U+BC29, U+BC88, U+BCF4, U+BD80, U+BE44, U+C0C1, U+C11C, U+C120, U+C131, U+C138, U+C18C, U+C218, U+C2B5, U+C2E0, U+C544, U+C548, U+C5B4, U+C5D0, U+C5EC, U+C5F0, U+C601, U+C624, U+C694, U+C6A9, U+C6B0, U+C6B4, U+C6D0, U+C704, U+C720, U+C73C, U+C740, U+C744, U+C74C, U+C758, U+C77C, U+C785, U+C788, U+C790-C791, U+C7A5, U+C804, U+C815, U+C81C, U+C870, U+C8FC, U+C911, U+C9C4, U+CCB4, U+CE58, U+CE74, U+D06C, U+D0C0, U+D130, U+D2B8, U+D3EC, U+D504, U+D55C, U+D569, U+D574, U+D638, U+D654, U+D68C;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Regular-92.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+  unicode-range: U+0020-0022, U+0027-002A, U+002C-0038, U+003A-003B, U+003F, U+0041-0047, U+004A-004C, U+004F-005D, U+0061-007B, U+007D, U+00AB, U+00AE, U+00B7, U+00BB, U+2013-2014, U+201C-201D, U+2122, U+AC00, U+ACE0, U+AE30, U+B2E4, U+B85C, U+B9AC, U+C0AC, U+C2A4, U+C2DC, U+C774, U+C778, U+C9C0, U+D558;
+}
+/* 굵기 500(Medium): 조각 31개, 296,124바이트 */
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Medium-11.woff2") format("woff2");
+  font-weight: 500; font-style: normal; font-display: swap;
+  unicode-range: U+CB91-CBD3, U+CBD5-CBE3, U+CBE5-CC0B, U+CC0E-CC0F, U+CC11-CC13, U+CC15-CC1B, U+CC1D-CC20, U+CC23-CC27, U+CC2A-CC2B, U+CC2D, U+CC2F, U+CC31-CC37, U+CC3A, U+CC3C;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Medium-13.woff2") format("woff2");
+  font-weight: 500; font-style: normal; font-display: swap;
+  unicode-range: U+D679-D68B, U+D68E-D69E, U+D6A0, U+D6A2-D6A7, U+D6A9-D6C3, U+D6C6-D6C7, U+D6C9-D6CB, U+D6CD-D6D3, U+D6D5-D6D6, U+D6D8-D6E3, U+D6E5-D6E7, U+D6E9-D6FB, U+D6FD-D717, U+D719-D71F, U+D721-D722;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Medium-28.woff2") format("woff2");
+  font-weight: 500; font-style: normal; font-display: swap;
+  unicode-range: U+C101-C11B, U+C11F, U+C121-C123, U+C125-C12B, U+C12E, U+C132-C137, U+C13A-C13B, U+C13D-C13F, U+C141-C147, U+C14A, U+C14C-C153, U+C155-C157, U+C159-C15B, U+C15D-C166, U+C169-C16F, U+C171-C177, U+C179-C18B, U+C18E-C18F, U+C191-C193, U+C195-C19B, U+C19D-C19E, U+C1A0, U+C1A2-C1A4, U+C1A6-C1BB;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Medium-32.woff2") format("woff2");
+  font-weight: 500; font-style: normal; font-display: swap;
+  unicode-range: U+BE56, U+BE58, U+BE5C-BE5F, U+BE62-BE63, U+BE65-BE67, U+BE69-BE74, U+BE76-BE7B, U+BE7E-BE7F, U+BE81-BE8E, U+BE90, U+BE92-BEA7, U+BEA9-BECF, U+BED2-BED3, U+BED5-BED6, U+BED9-BEE3, U+BEE6-BF06;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Medium-37.woff2") format("woff2");
+  font-weight: 500; font-style: normal; font-display: swap;
+  unicode-range: U+BB90-BBA3, U+BBA5-BBAB, U+BBAD-BBBF, U+BBC1-BBF7, U+BBFA-BBFB, U+BBFD-BBFE, U+BC01-BC07, U+BC09-BC0A, U+BC0E, U+BC10, U+BC12-BC13, U+BC17, U+BC19-BC1A, U+BC1E, U+BC20-BC23, U+BC26, U+BC28, U+BC2A-BC2C, U+BC2E-BC2F, U+BC32-BC33, U+BC35-BC37, U+BC39-BC3F, U+BC41-BC42, U+BC44, U+BC46-BC48, U+BC4A-BC4D;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Medium-38.woff2") format("woff2");
+  font-weight: 500; font-style: normal; font-display: swap;
+  unicode-range: U+BAE6-BAFB, U+BAFD-BB17, U+BB19-BB33, U+BB37, U+BB39-BB3A, U+BB3D-BB43, U+BB45-BB46, U+BB48, U+BB4A-BB4F, U+BB51-BB53, U+BB55-BB57, U+BB59-BB62, U+BB64-BB8F;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Medium-44.woff2") format("woff2");
+  font-weight: 500; font-style: normal; font-display: swap;
+  unicode-range: U+B6A7-B6AA, U+B6AC-B6B0, U+B6B2-B6EF, U+B6F1-B727, U+B72A-B72B, U+B72D-B72E, U+B731-B737, U+B739-B73A, U+B73C-B743, U+B745-B74C;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Medium-46.woff2") format("woff2");
+  font-weight: 500; font-style: normal; font-display: swap;
+  unicode-range: U+D464-D477, U+D47A-D47B, U+D47D-D47F, U+D481-D487, U+D489-D48A, U+D48C, U+D48E-D4E7, U+D4E9-D503, U+D505-D506;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Medium-47.woff2") format("woff2");
+  font-weight: 500; font-style: normal; font-display: swap;
+  unicode-range: U+B55F, U+B562-B583, U+B585-B59F, U+B5A2-B5A3, U+B5A5-B5A7, U+B5A9-B5B2, U+B5B5-B5BA, U+B5BD-B604;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Medium-52.woff2") format("woff2");
+  font-weight: 500; font-style: normal; font-display: swap;
+  unicode-range: U+B1D6-B1E7, U+B1E9-B1FC, U+B1FE-B203, U+B206-B207, U+B209-B20B, U+B20D-B213, U+B216-B21F, U+B221-B257, U+B259-B273, U+B275-B27B;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Medium-69.woff2") format("woff2");
+  font-weight: 500; font-style: normal; font-display: swap;
+  unicode-range: U+215B-215E, U+2162-2169, U+2170-2179, U+2195-2199, U+21D2, U+21D4, U+2200, U+2202-2203, U+2207-2208, U+220B, U+220F, U+2211, U+221A, U+221D-221E, U+2220, U+2225, U+2227, U+2229-222C, U+222E, U+2234-2236, U+223D, U+2252, U+2260-2261, U+2264-2267, U+226A-226B, U+2282-2283, U+2286-2287, U+22A5, U+22EF, U+2312, U+2467-2478;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Medium-71.woff2") format("woff2");
+  font-weight: 500; font-style: normal; font-display: swap;
+  unicode-range: U+02DA, U+2160, U+2194, U+3132, U+3146, U+3149, U+339D, U+AC2D, U+ADC8, U+ADD3, U+AF48, U+B014, U+B134-B135, U+B158, U+B2AA, U+B35F, U+B6A4, U+B9CF, U+BB63, U+BD23, U+BE91, U+C29B, U+C3F4, U+C42C, U+C55C, U+C573, U+C58F, U+C78C, U+C7DD, U+C8F5, U+CAD1, U+CC48, U+CF10, U+CF20, U+D03C, U+D07D, U+D2A0, U+D30E, U+D38D, U+D3A8, U+D3C8, U+D5E5, U+D5F9, U+D6E4, U+FF02, U+FF1C;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Medium-72.woff2") format("woff2");
+  font-weight: 500; font-style: normal; font-display: swap;
+  unicode-range: U+2466, U+25A1, U+25A3, U+261C, U+3151, U+3157, U+AE14, U+AE6C, U+AEC0, U+AFC7, U+AFC9, U+B01C, U+B028, U+B308, U+B311, U+B314, U+B31C, U+B524, U+B560, U+B764, U+B920, U+B9E3, U+BD48, U+BE7D, U+C0DB, U+C231, U+C270, U+C2E3, U+C37D, U+C3ED, U+C530, U+C6A5, U+C6DC, U+C7A4, U+C954, U+C974, U+D000, U+D565, U+D667, U+D6C5, U+D79D, U+FF1E;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Medium-73.woff2") format("woff2");
+  font-weight: 500; font-style: normal; font-display: swap;
+  unicode-range: U+2032, U+2465, U+2642, U+3153, U+AC20, U+ACF6, U+AD90, U+AF5D, U+AF80, U+AFCD, U+AFF0, U+B0A1, U+B0B5, U+B1FD, U+B2FC, U+B380, U+B51B, U+B584, U+B5B3, U+B8FD, U+B93C, U+B9F4, U+BB44, U+BC08, U+BC27, U+BC49, U+BE55, U+BE64, U+BFB0, U+BFC5, U+C178, U+C21F, U+C314, U+C4F1, U+C58D, U+C664, U+C698, U+C6A7, U+C6C1, U+C9ED, U+CAC0, U+CACC, U+CAD9, U+CCB5, U+CDCC, U+D0E4, U+D143, U+D320, U+D330, U+D54D, U+FF06, U+FF1F;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Medium-74.woff2") format("woff2");
+  font-weight: 500; font-style: normal; font-display: swap;
+  unicode-range: U+20A9, U+20AC, U+2190, U+24D8, U+2502, U+2514, U+2592, U+25C7-25C8, U+2663, U+339E, U+AC38, U+AD76, U+AE84, U+AECC, U+B07D, U+B0B1, U+B215, U+B2A0, U+B310, U+B3D7, U+B52A, U+B618, U+B775, U+B797, U+BCD5, U+BD59, U+BE80, U+BEA8, U+BED1, U+BEE4-BEE5, U+C060, U+C2EF, U+C329, U+C3DC, U+C597, U+C5BD, U+C5E5, U+C69C, U+C9D6, U+CA29, U+CA5C, U+CA84, U+CC39, U+CC3B, U+CE89, U+CEE5, U+CF65, U+CF85, U+D058, U+D145, U+D22D, U+D325, U+D37D, U+D3AD, U+D769, U+FF0C;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Medium-75.woff2") format("woff2");
+  font-weight: 500; font-style: normal; font-display: swap;
+  unicode-range: U+2161, U+2228, U+2299, U+2464, U+2517, U+2640, U+AC07, U+AC1A, U+AC40, U+AD0C, U+AD88, U+ADA4, U+AE01, U+AE65, U+AEBD, U+AEC4, U+AFE8, U+B139, U+B205, U+B383, U+B38C, U+B42C, U+B461, U+B55C, U+B78F, U+B8FB, U+B9F7, U+BAFC, U+BC99, U+BED8, U+BFCD, U+C0BF, U+C0F9, U+C167, U+C204, U+C20F, U+C22F, U+C258, U+C298, U+C2BC, U+C388, U+C501, U+C50C, U+C5B9, U+C5CE, U+C641, U+C648, U+C73D, U+CA50, U+CA61, U+CC4C, U+CEAC, U+D0D4, U+D5F7, U+D6D7, U+FF1A;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Medium-76.woff2") format("woff2");
+  font-weight: 500; font-style: normal; font-display: swap;
+  unicode-range: U+2103, U+2463, U+25C6, U+25CB, U+266C, U+3001, U+300A, U+314F, U+AC2F, U+AC4D, U+ADC4, U+ADE4, U+AE41, U+AE4D-AE4E, U+AED1, U+AFB9, U+B0E0, U+B299, U+B365, U+B46C, U+B480, U+B4C8, U+B7B4, U+B819, U+B918, U+BAAB, U+BAB9, U+BE8F, U+BED7, U+C0EC, U+C19F, U+C1A5, U+C3D9, U+C464, U+C53D, U+C553, U+C570, U+C5CC, U+C633, U+C6A4, U+C7A3, U+C7A6, U+C886, U+C9D9-C9DA, U+C9EC, U+CA0C, U+CC21, U+CD1B, U+CD78, U+CDC4, U+CEF8, U+CFE4, U+D0A5, U+D0B5, U+D0EC, U+D15D, U+D188, U+D23C, U+D2AC, U+D729, U+D79B, U+FF01, U+FF08-FF09, U+FF5C;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Medium-77.woff2") format("woff2");
+  font-weight: 500; font-style: normal; font-display: swap;
+  unicode-range: U+223C, U+25B3, U+25B7, U+25BD, U+25CF, U+266A, U+3002, U+300B, U+33A1, U+AC94, U+AEBE, U+AECD, U+AF08, U+AF41, U+AF49, U+B010, U+B053, U+B109, U+B11B, U+B128, U+B154, U+B291, U+B2E6, U+B301, U+B385, U+B525, U+B5B4, U+B729, U+B72F, U+B738, U+B7FF, U+B837, U+B975, U+BA67, U+BB47, U+BC1F, U+BD90, U+BFD4, U+C27C, U+C324, U+C379, U+C3E0, U+C465, U+C53B, U+C58C, U+C610, U+C653, U+C6CD, U+C813, U+C82F, U+C999, U+C9E0, U+CAC4, U+CAD3, U+CBD4, U+CC10, U+CC22, U+CCB8, U+CCBC, U+CDA5, U+CE84, U+CEA3, U+CF67, U+CFE1, U+D241, U+D30D, U+D31C, U+D391, U+D401, U+D479, U+D5C9, U+D5DB, U+D649, U+D6D4;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Medium-78.woff2") format("woff2");
+  font-weight: 500; font-style: normal; font-display: swap;
+  unicode-range: U+00B0, U+2193, U+2462, U+260E, U+261E, U+300E-300F, U+314D, U+AC89, U+AC9C, U+ACC1, U+AD04, U+AD75, U+AD7D, U+AE45, U+AE61, U+AF42, U+B0AB, U+B0AF, U+B0B3, U+B12C, U+B194, U+B1A8, U+B220, U+B258, U+B284, U+B2FF, U+B315, U+B371, U+B3D4-B3D5, U+B460, U+B527, U+B534, U+B810, U+B818, U+B98E, U+BA55, U+BBAC, U+BC0B, U+BC40, U+BCA1, U+BCCD, U+BD93, U+BE54, U+BE5A, U+BF08, U+BF50, U+BF55, U+BFDC, U+C0C0, U+C0D0, U+C0F4, U+C100, U+C11E, U+C170, U+C20D, U+C274, U+C290, U+C308, U+C369, U+C539, U+C587, U+C5FF, U+C6EC, U+C70C, U+C7AD, U+C7C8, U+C83C, U+C881, U+CB48, U+CC60, U+CE69, U+CE6B, U+CE75, U+CF04, U+CF08, U+CF55, U+CF70, U+CFFC, U+D0B7, U+D1A8, U+D2C8, U+D384, U+D47C, U+D48B, U+D5DD, U+D5E8, U+D720, U+D759;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Medium-80.woff2") format("woff2");
+  font-weight: 500; font-style: normal; font-display: swap;
+  unicode-range: U+2460-2461, U+25A0, U+3010-3011, U+314A, U+314C, U+AD49, U+AE0B, U+AE0D, U+AE43, U+AE5D, U+AECF, U+AF3C, U+AF64, U+AFD4, U+B080, U+B084, U+B0C5, U+B10C, U+B1E8, U+B2AC, U+B36E, U+B451, U+B515, U+B540, U+B561, U+B6AB, U+B6B1, U+B72C, U+B730, U+B744, U+B800, U+B8EC, U+B8F0, U+B904, U+B968, U+B96D, U+B987, U+B9D9, U+BB36, U+BB49, U+BC2D, U+BC43, U+BCF6, U+BD89, U+BE57, U+BE61, U+BED4, U+C090, U+C130, U+C148, U+C19C, U+C2F9, U+C36C, U+C37C, U+C384, U+C3DF, U+C575, U+C584, U+C660, U+C719, U+C816, U+CA4D, U+CA54, U+CABC, U+CB49, U+CC14, U+CFF5, U+D004, U+D038, U+D0B4, U+D0D3, U+D0E0, U+D0ED, U+D131, U+D1B0, U+D31F, U+D33D, U+D3A0, U+D3AB, U+D514, U+D584, U+D6A1, U+D6CC, U+D749, U+D760, U+D799;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Medium-81.woff2") format("woff2");
+  font-weight: 500; font-style: normal; font-display: swap;
+  unicode-range: U+0024, U+0060, U+2191, U+2606, U+300C-300D, U+3131, U+3134, U+3139, U+3141-3142, U+3148, U+3161, U+3163, U+321C, U+AC31, U+AC77, U+AC9F, U+ACB9, U+ACF0-ACF1, U+ACFD, U+AD73, U+AF3D, U+B00C, U+B04A, U+B057, U+B0C4, U+B188, U+B1CC, U+B214, U+B2DB, U+B2EE, U+B304, U+B4ED, U+B518, U+B5BC, U+B625, U+B69C-B69D, U+B7AC, U+B801, U+B86C, U+B959, U+B95C, U+B985, U+BA48, U+BB58, U+BC0C, U+BC38, U+BC85, U+BC9A, U+BF40, U+C068, U+C0BD, U+C0CC, U+C12F, U+C149, U+C1E0, U+C22B, U+C22D, U+C250, U+C2FC, U+C300, U+C313, U+C370, U+C3D8, U+C557, U+C580, U+C5E3, U+C62E, U+C634, U+C6F0, U+C74D, U+C783, U+C78E, U+C796, U+C7BC, U+C92C, U+CA4C, U+CC1C, U+CC54, U+CC59, U+CE04, U+CF30, U+CFC4, U+D140, U+D321, U+D38C, U+D399, U+D54F, U+D587, U+D5D0, U+D6E8, U+D770;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Medium-82.woff2") format("woff2");
+  font-weight: 500; font-style: normal; font-display: swap;
+  unicode-range: U+00D7, U+2192, U+25BC, U+3000, U+3137, U+3145, U+315C, U+AC13, U+AC71, U+AC90, U+ACB8, U+ACE7, U+AD7F, U+AE50, U+AEF4, U+AF34, U+AFBC, U+B048, U+B09A, U+B0AD, U+B0BC, U+B113, U+B125, U+B141, U+B20C, U+B2D9, U+B2ED, U+B367, U+B369, U+B374, U+B3CB, U+B4EC, U+B611, U+B760, U+B81B, U+B834, U+B8B0, U+B8E1, U+B989, U+B9D1, U+B9E1, U+B9FA, U+BA4D, U+BA78, U+BB35, U+BB54, U+BBF9, U+BC11, U+BCB3, U+BD05, U+BD95, U+BDD4, U+BE10, U+BED0, U+BF51, U+C0D8, U+C232, U+C2B7, U+C2EB, U+C378, U+C500, U+C52C, U+C549, U+C568, U+C598, U+C5C9, U+C61B, U+C639, U+C67C, U+C717, U+C78A, U+C80A, U+C90C-C90D, U+C950, U+C9E7, U+CBE4, U+CCA9, U+CCE4, U+CDB0, U+CE78, U+CE94, U+CE98, U+CF8C, U+D018, U+D034, U+D0F1, U+D1B1, U+D280, U+D2F8, U+D338, U+D380, U+D3B4, U+D610, U+D69F, U+D6FC, U+D758;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Medium-83.woff2") format("woff2");
+  font-weight: 500; font-style: normal; font-display: swap;
+  unicode-range: U+2022, U+203B, U+25C0, U+2605, U+2661, U+3147, U+318D, U+ACAA, U+ACBC, U+AD1C, U+AE4A, U+AE5C, U+B044, U+B054, U+B0C8-B0C9, U+B2A6, U+B2D0, U+B35C, U+B364, U+B428, U+B454, U+B465, U+B4B7, U+B4E3, U+B51C, U+B5A1, U+B784, U+B790, U+B7AB, U+B7F4, U+B82C, U+B835, U+B8E9, U+B8F8, U+B9D8, U+B9F9, U+BA5C, U+BA64, U+BABD, U+BB18, U+BB3B, U+BBFF, U+BC0D, U+BC45, U+BC97, U+BCBC, U+BE45, U+BE75, U+BE7C, U+BFCC, U+C0B6, U+C0F7, U+C14B, U+C2B4, U+C30D, U+C4F8, U+C5BB, U+C5D1, U+C5E0, U+C5EE, U+C5FD, U+C606, U+C6C5, U+C6E0, U+C708, U+C81D, U+C820, U+C824, U+C878, U+C918, U+C96C, U+C9E4, U+C9F1, U+CC2E, U+CD09, U+CEA1, U+CEF5, U+CEF7, U+CF64, U+CF69, U+CFE8, U+D035, U+D0AC, U+D230, U+D234, U+D2F4, U+D31D, U+D575, U+D578, U+D608, U+D614, U+D718, U+D751, U+D761, U+D78C, U+D790;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Medium-84.woff2") format("woff2");
+  font-weight: 500; font-style: normal; font-display: swap;
+  unicode-range: U+2665, U+3160, U+AC12, U+AC14, U+AC16, U+AC81, U+AD34, U+ADE0, U+AE54, U+AEBC, U+AF2C, U+AFC0, U+AFC8, U+B04C, U+B08C, U+B099, U+B0A9, U+B0AC, U+B0AE, U+B0B8, U+B123, U+B179, U+B2E5, U+B2F7, U+B4C0, U+B531, U+B538, U+B545, U+B550, U+B5A8, U+B6F0, U+B728, U+B73B, U+B7AD, U+B7ED, U+B809, U+B864, U+B86D, U+B871, U+B9BF, U+B9F5, U+BA40, U+BA4B, U+BA58, U+BA87, U+BAAC, U+BBC0, U+BC16, U+BC34, U+BD07, U+BD99, U+BE59, U+BFD0, U+C058, U+C0E4, U+C0F5, U+C12D, U+C139, U+C228, U+C529, U+C5C7, U+C635, U+C637, U+C735, U+C77D, U+C787, U+C789, U+C8C4, U+C989, U+C98C, U+C9D0, U+C9D3, U+CC0C, U+CC99, U+CD0C, U+CD2C, U+CD98, U+CDA4, U+CE59, U+CE60, U+CE6D, U+CEA0, U+D0D0-D0D1, U+D0D5, U+D14D, U+D1A4, U+D29C, U+D2F1, U+D301, U+D39C, U+D3BC, U+D4E8, U+D540, U+D5EC, U+D640, U+D750;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Medium-85.woff2") format("woff2");
+  font-weight: 500; font-style: normal; font-display: swap;
+  unicode-range: U+005E, U+25B2, U+25B6, U+314E, U+AC24, U+ACE1, U+ACE4, U+AE68, U+AF2D, U+B0D0, U+B0E5, U+B150, U+B155, U+B193, U+B2C9, U+B2DD, U+B3C8, U+B3FC, U+B410, U+B458, U+B4DD, U+B5A0, U+B5A4, U+B5BB, U+B7B5, U+B838, U+B840, U+B86F, U+B8F9, U+B960, U+B9E5, U+BAB8, U+BB50, U+BC1D, U+BC24-BC25, U+BCA8, U+BCBD, U+BD04, U+BD10, U+BD24, U+BE48, U+BE5B, U+BE68, U+C05C, U+C12C, U+C140, U+C15C, U+C168, U+C194, U+C219, U+C27D, U+C2A8, U+C2F1, U+C2F8, U+C368, U+C554-C555, U+C559, U+C564, U+C5D8, U+C5FC, U+C625, U+C65C, U+C6B1, U+C728, U+C794, U+C84C, U+C88C, U+C8E0, U+C8FD, U+C998, U+C9DD, U+CC0D, U+CC30, U+CEEC, U+CF13, U+CF1C, U+CF5C, U+D050, U+D07C, U+D0A8, U+D134, U+D138, U+D154, U+D1F4, U+D2BC, U+D329, U+D32C, U+D3D0, U+D3F4, U+D3FC, U+D56B, U+D5CC, U+D600-D601, U+D639, U+D6C8, U+D754, U+D765;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Medium-86.woff2") format("woff2");
+  font-weight: 500; font-style: normal; font-display: swap;
+  unicode-range: U+003C-003D, U+2026, U+24D2, U+314B, U+AC11, U+ACF3, U+AD74, U+AD81, U+ADF9, U+AE34, U+AF43, U+AFB8, U+B05D, U+B07C, U+B110, U+B118, U+B17C, U+B180, U+B18D, U+B192, U+B2CC, U+B355, U+B378, U+B4A4, U+B4EF, U+B78D, U+B799, U+B7A9, U+B7FD, U+B807, U+B80C, U+B839, U+B9B4, U+B9DB, U+BA3C, U+BAB0, U+BBA4, U+BC94, U+BE4C, U+C154, U+C1C4, U+C26C, U+C2AC, U+C2ED, U+C4F4, U+C55E, U+C561, U+C571, U+C5B5, U+C5C4, U+C654-C655, U+C695, U+C6E8, U+C6F9, U+C724, U+C751, U+C775, U+C7A0, U+C7C1, U+C874, U+C880, U+C9D5, U+C9F8, U+CABD, U+CC29, U+CC2C, U+CCA8, U+CCAB, U+CCD0, U+CE21, U+CE35, U+CE7C, U+CE90, U+CEE8, U+CEF4, U+CFE0, U+D070, U+D0B9, U+D0C1, U+D0C4, U+D0C8, U+D15C, U+D1A1, U+D2C0, U+D300, U+D314, U+D3ED, U+D478, U+D480, U+D48D, U+D508, U+D53D, U+D5E4, U+D611, U+D61C, U+D68D, U+D6A8, U+D798;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Medium-87.woff2") format("woff2");
+  font-weight: 500; font-style: normal; font-display: swap;
+  unicode-range: U+0023, U+0025, U+005F, U+00A9, U+AC08, U+AC78, U+ACA8, U+ACAC, U+ACE8, U+AD70, U+ADC0, U+ADDC, U+B137, U+B140, U+B208, U+B290, U+B2F5, U+B3C5, U+B3CC, U+B420, U+B429, U+B529, U+B530, U+B77D, U+B79C, U+B7A8, U+B7C9, U+B7F0, U+B7FC, U+B828, U+B860, U+B9AD, U+B9C1, U+B9C9, U+B9DD-B9DE, U+B9E8, U+BA38-BA39, U+BABB, U+BC00, U+BC8C, U+BCA0, U+BCA4, U+BCD1, U+BCFC, U+BD09, U+BDF0, U+BE60, U+C0AD, U+C0B4, U+C0BC, U+C190, U+C1FC, U+C220, U+C288, U+C2B9, U+C2F6, U+C528, U+C545, U+C558, U+C5BC, U+C5D4, U+C600, U+C644, U+C6C0, U+C6C3, U+C721, U+C798, U+C7A1, U+C811, U+C838, U+C871, U+C904, U+C990, U+C9DC, U+CC38, U+CC44, U+CCA0, U+CD1D, U+CD95, U+CDA9, U+CE5C, U+CF00, U+CF58, U+D150, U+D22C, U+D305, U+D328, U+D37C, U+D3F0, U+D551, U+D5A5, U+D5C8, U+D5D8, U+D63C, U+D64D, U+D669, U+D734, U+D76C;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Medium-88.woff2") format("woff2");
+  font-weight: 500; font-style: normal; font-display: swap;
+  unicode-range: U+0026, U+002B, U+003E, U+0040, U+007E, U+AC01, U+AC19, U+AC1D, U+ACA0, U+ACA9, U+ACB0, U+AD8C, U+AE09, U+AE38, U+AE40, U+AED8, U+B09C, U+B0A0, U+B108, U+B204, U+B298, U+B2D8, U+B2EB-B2EC, U+B2F4, U+B313, U+B358, U+B450, U+B4E0, U+B54C, U+B610, U+B780, U+B78C, U+B791, U+B8E8, U+B958, U+B974, U+B984, U+B9B0, U+B9BC-B9BD, U+B9CE, U+BA70, U+BBFC, U+BC0F, U+BC15, U+BC1B, U+BC31, U+BC95, U+BCC0, U+BCC4, U+BD81, U+BD88, U+C0C8, U+C11D, U+C13C, U+C158, U+C18D, U+C1A1, U+C21C, U+C4F0, U+C54A, U+C560, U+C5B8, U+C5C8, U+C5F4, U+C628, U+C62C, U+C678, U+C6CC, U+C808, U+C810, U+C885, U+C88B, U+C900, U+C988, U+C99D, U+C9C8, U+CC3D-CC3E, U+CC45, U+CD08, U+CE20, U+CEE4, U+D074, U+D0A4, U+D0DD, U+D2B9, U+D3B8, U+D3C9, U+D488, U+D544, U+D559, U+D56D, U+D588, U+D615, U+D648, U+D655, U+D658, U+D65C;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Medium-89.woff2") format("woff2");
+  font-weight: 500; font-style: normal; font-display: swap;
+  unicode-range: U+0048, U+007C, U+AC10, U+AC15, U+AC74, U+AC80, U+AC83, U+ACC4, U+AD11, U+AD50, U+AD6D, U+ADFC, U+AE00, U+AE08, U+AE4C, U+B0A8, U+B124, U+B144, U+B178, U+B274, U+B2A5, U+B2E8, U+B2F9, U+B354, U+B370, U+B418, U+B41C, U+B4F1, U+B514, U+B798, U+B808, U+B824-B825, U+B8CC, U+B978, U+B9D0, U+B9E4, U+BAA9, U+BB3C, U+BC18, U+BC1C, U+BC30, U+BC84, U+BCF5, U+BCF8, U+BD84, U+BE0C, U+BE14, U+C0B0, U+C0C9, U+C0DD, U+C124, U+C2DD, U+C2E4, U+C2EC, U+C54C, U+C57C-C57D, U+C591, U+C5C5-C5C6, U+C5ED, U+C608, U+C640, U+C6B8, U+C6D4, U+C784, U+C7AC, U+C800-C801, U+C9C1, U+C9D1, U+CC28, U+CC98, U+CC9C, U+CCAD, U+CD5C, U+CD94, U+CD9C, U+CDE8, U+CE68, U+CF54, U+D0DC, U+D14C, U+D1A0, U+D1B5, U+D2F0, U+D30C, U+D310, U+D398, U+D45C, U+D50C, U+D53C, U+D560, U+D568, U+D589, U+D604, U+D6C4, U+D788;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Medium-91.woff2") format("woff2");
+  font-weight: 500; font-style: normal; font-display: swap;
+  unicode-range: U+0039, U+0049, U+004D-004E, U+AC04, U+AC1C, U+AC70, U+AC8C, U+ACBD, U+ACF5, U+ACFC, U+AD00, U+AD6C, U+ADF8, U+B098, U+B0B4, U+B294, U+B2C8, U+B300, U+B3C4, U+B3D9, U+B4DC, U+B4E4, U+B77C, U+B7EC, U+B85D, U+B97C, U+B9C8, U+B9CC, U+BA54, U+BA74, U+BA85, U+BAA8, U+BB34, U+BB38, U+BBF8, U+BC14, U+BC29, U+BC88, U+BCF4, U+BD80, U+BE44, U+C0C1, U+C11C, U+C120, U+C131, U+C138, U+C18C, U+C218, U+C2B5, U+C2E0, U+C544, U+C548, U+C5B4, U+C5D0, U+C5EC, U+C5F0, U+C601, U+C624, U+C694, U+C6A9, U+C6B0, U+C6B4, U+C6D0, U+C704, U+C720, U+C73C, U+C740, U+C744, U+C74C, U+C758, U+C77C, U+C785, U+C788, U+C790-C791, U+C7A5, U+C804, U+C815, U+C81C, U+C870, U+C8FC, U+C911, U+C9C4, U+CCB4, U+CE58, U+CE74, U+D06C, U+D0C0, U+D130, U+D2B8, U+D3EC, U+D504, U+D55C, U+D569, U+D574, U+D638, U+D654, U+D68C;
+}
+@font-face {
+  font-family: "IBM Plex Sans KR";
+  src: url("../fonts/IBMPlexSansKR-Medium-92.woff2") format("woff2");
+  font-weight: 500; font-style: normal; font-display: swap;
+  unicode-range: U+0020-0022, U+0027-002A, U+002C-0038, U+003A-003B, U+003F, U+0041-0047, U+004A-004C, U+004F-005D, U+0061-007B, U+007D, U+00AB, U+00AE, U+00B7, U+00BB, U+2013-2014, U+201C-201D, U+2122, U+AC00, U+ACE0, U+AE30, U+B2E4, U+B85C, U+B9AC, U+C0AC, U+C2A4, U+C2DC, U+C774, U+C778, U+C9C0, U+D558;
+}
+/* Galmuri11 galmuri@2.40.3의 Galmuri11.woff2 한 파일, 504,736바이트. 결과의 영수증과 기계의 이름표에 12px 의 배수로 쓴다(결정 258, 270). */
+@font-face {
+  font-family: "Galmuri11";
+  src: url("../fonts/Galmuri11.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+}
+/* ── 본문 글꼴과 픽셀 글꼴 끝 ── */
 
+/* 색과 면(결정 270): 책(book.css)의 토큰과 값이 같다(시험이 본다). 값과 대비, 어두운 지면을 지은 까닭은 book.css 의 토큰
+   주석에 있다. 작업실은 기기의 설정만 듣고(읽기 설정이 없다) 인쇄의 양식이 없다 */
 :root {
-  --ink: #1f1b16; --paper: #faf7f0; --sub: #5b544a; --rule: #8a8378; --spot: #a32e1b;
-  --field: #fffdf8;
-  --w: 400; --w-head: 600;
-  --serif: "Noto Serif KR", "Noto Serif CJK KR", "AppleMyungjo", "Batang", serif;
+  --chassis: #e2e2df; --panel: #ececea; --recess: #e4e4e1; --key: #f3f3f1; --key-low: #e5e5e2; --paper: #fbfbf8; --lcd: #141414;
+  --ink: #1b1b1b; --ink-soft: #5a5a57; --signal: #b5261c; --edge: #77776f;
+  --orange: #ff5a1f; --on-orange: #1b1b1b; --lcd-ink: #f2f2ee; --lcd-dim: #8c8c87;
+  --orange-glow: rgb(255 90 31 / 0.55); --receipt-shadow: rgb(20 20 19 / 0.14);
+  --raise: inset 0 1px 0 rgb(255 255 255 / 0.75), 0 1px 0 rgb(20 20 19 / 0.08), 0 2px 8px -2px rgb(20 20 19 / 0.22);
+  --key-raise: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 1px 0 rgb(20 20 19 / 0.14), 0 2px 3px -1px rgb(20 20 19 / 0.28);
+  --well: inset 0 1px 2px rgb(20 20 19 / 0.16), inset 0 0 0 1px rgb(20 20 19 / 0.03);
+  --press: inset 0 1px 3px rgb(20 20 19 / 0.28);
+  --w: 400; --w-head: 500; --w-title: 300;
+  --sans: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
   --mono: "Goethe Mono", monospace;
+  --pixel: "Galmuri11", "Goethe Mono", monospace;
+  --r-panel: 18px; --r-key: 10px; --r-field: 8px; --r-lcd: 9px; --r-small: 6px;
+  --slot: 8px; --zig: 5px;
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --ink: #e6e0d4; --paper: #1b1a17; --sub: #a8a092; --rule: #7d766b; --spot: #e8846f; --field: #22211d; --w: 350; --w-head: 550; }
+  :root {
+    --chassis: #1c1c1b; --panel: #252524; --recess: #171716; --key: #30302e; --key-low: #272725; --paper: #2b2b29; --lcd: #0c0c0b;
+    --ink: #e9e9e5; --ink-soft: #a9a9a3; --signal: #ff8071; --edge: #83837b;
+    --orange: #ff5a1f; --on-orange: #1b1b1b; --lcd-ink: #f2f2ee; --lcd-dim: #8c8c87;
+    --raise: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 1px 0 rgb(0 0 0 / 0.4), 0 3px 10px -2px rgb(0 0 0 / 0.6);
+    --key-raise: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 1px 0 rgb(0 0 0 / 0.5), 0 2px 4px -1px rgb(0 0 0 / 0.6);
+    --well: inset 0 1px 3px rgb(0 0 0 / 0.55); --press: inset 0 1px 4px rgb(0 0 0 / 0.6); --receipt-shadow: rgb(0 0 0 / 0.5);
+  }
 }
 
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body {
-  margin: 0; background: var(--paper); color: var(--ink);
-  font: var(--w) 17px/1.7 var(--serif);
+  margin: 0; background: var(--chassis); color: var(--ink);
+  font: var(--w) 15px/1.65 var(--sans);
   font-synthesis: none; word-break: keep-all; overflow-wrap: break-word;
 }
-@media (min-width: 640px) { body { font-size: 18px; line-height: 1.8; } }
 a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 code, kbd, pre, textarea.src, .m {
   font-family: var(--mono); font-size: 14px; font-weight: 400;
   font-variant-ligatures: none; font-kerning: none; letter-spacing: 0; hyphens: none;
 }
-kbd { font-size: 12px; color: var(--sub); }
+kbd { font-size: 12px; color: var(--ink-soft); }
 h1, h2 { font-weight: var(--w-head); line-height: 1.4; text-wrap: balance; }
-h1 { font-size: 1.5rem; margin: 0 0 .25rem; }
-h2 { font-size: 1rem; margin: 0 0 .35rem; }
-.hint { margin: 0 0 .5rem; color: var(--sub); font-size: 15px; line-height: 1.6; }
-.spot { color: var(--spot); }
+h1 { margin: 0 0 6px; font-size: 36px; line-height: 1.3; font-weight: var(--w-title); letter-spacing: -0.01em; }
+@media (max-width: 719px) { h1 { font-size: 27px; } }
+b, strong, th { font-weight: var(--w-head); }   /* 굵기 700 을 쓰지 않는다(결정 270): 브라우저의 굵게(700) 대신 500 */
+::placeholder { color: var(--ink-soft); opacity: 1; }   /* 입력 칸의 예시 글도 보조의 대비(4.5:1 이상)다 */
+h2 { margin: 0 0 6px; font-size: 15px; }
+.hint { margin: 0 0 8px; color: var(--ink-soft); font-size: 14px; line-height: 1.6; }
+.spot { color: var(--signal); }
 
-/* 면주: sticky 한 줄 (설계 3.1절). checked up to <범위> 는 항상 보인다 */
+/* 면주: sticky 한 줄 (설계 3.1절). checked up to <범위> 는 늘 보인다. 범위 표시는 면주의 LCD 다(결정 270): 검은 표시창
+   (--lcd)에 픽셀 12px, 범위의 이름(b)은 --lcd-ink, 나머지는 --lcd-dim 이다. 어드민의 LCD(24px)보다 작은 것은 면주 한 줄에
+   들어야 해서다 */
 .runhead {
   position: sticky; top: 0; z-index: 5;
-  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1.5em;
-  padding: 6px 16px; background: var(--paper); border-bottom: 1px solid var(--rule);
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 1.5em;
+  padding: 7px 16px; background: var(--chassis); border-bottom: 1px solid var(--edge);
   font-size: 15px; line-height: 1.6;
 }
 .runhead p { margin: 0; }
-.runhead .scope { color: var(--sub); font-family: var(--mono); font-size: 13px; }
-.runhead .scope b { color: var(--ink); font-weight: 400; }
+.runhead .scope { padding: 1px 10px 0; font: 400 12px/1.75 var(--pixel); font-variant-numeric: tabular-nums; color: var(--lcd-dim);
+  background: var(--lcd); border: 1px solid var(--edge); border-radius: var(--r-lcd);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), inset 0 -2px 0 rgb(0 0 0 / 0.5); }
+.runhead .scope b { color: var(--lcd-ink); font-weight: 400; }
 
 .wrap { max-width: 1040px; margin: 0 auto; padding: 20px 16px 64px; }
 section { margin: 0 0 22px; }
 
-/* 틀 카드 */
-.card-top .lede { margin: 0 0 .75rem; max-width: 40em; }
-.pick { display: flex; flex-wrap: wrap; gap: 8px 28px; align-items: flex-end; }
+/* 틀 카드와 회색 패널(결정 270, 271): 틀 카드(.card)는 제목과 설명, 틀과 견본의 탭, 파일을 들이는 단추를 담는다. 제목의
+   자리라 바탕(--chassis)과 다른 면으로 가르지 않는다(결정 271 의 1: 270 의 회색 제목 패와, 그 테와 그림자만 뺀 평평한 패를
+   뺐다). 옆 여백은 아래 패널의 안쪽 여백과 같아 제목과 패널 안의 글이 한 줄에 선다. 의뢰, 원고 세 파일, 단추 줄은 회색 패널
+   하나(.panel)에 담고, 패널은 솟은 면 그대로다. 주황은 그 안의 주 동작 [찍기] 하나에만 쓴다 */
+.card { margin: 0 0 22px; padding: 18px clamp(16px, 2.6vw, 24px) 0; }
+.panel { margin: 0 0 22px; padding: 18px clamp(16px, 2.6vw, 24px); background: var(--panel); border-radius: var(--r-panel); box-shadow: var(--raise); }
+.panel > section { margin: 0 0 18px; }
+.card-top .lede { margin: 0 0 14px; max-width: 40em; }
+.pick { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; }
 fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
-legend { padding: 0; font-weight: var(--w-head); font-size: 15px; }
-.radios { display: flex; flex-wrap: wrap; gap: 0 18px; }
-.radios label { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; cursor: pointer; }
+legend { padding: 0 0 4px; font: 400 12px/1.5 var(--pixel); color: var(--ink-soft); }
 .pick-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.frame-card { margin-top: 10px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: 6px 0; }
-.frame-card summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; font-weight: var(--w-head); font-size: 15px; }
-.frame-card .fc { font-size: 15px; line-height: 1.65; max-width: 52em; }
+
+/* 탭 (결정 270, 271): 틀과 견본의 라디오, 교정지의 [전문 | 달라진 줄만]. 파인 받침(--recess) 안의 키이고, 고른 키는 솟고(--key 의
+   면과 그림자. 테의 선은 없다) 앞의 점이 켠 표시등(주황)이다. 나머지는 받침과 같은 면에 꺼진 점(회색)이다. 역할과 키보드는 라디오 그대로다 */
+.radios, .view { display: flex; flex-wrap: wrap; width: max-content; max-width: 100%; box-sizing: border-box; padding: 3px;
+  background: var(--recess); border-radius: calc(var(--r-key) + 3px); box-shadow: var(--well); }
+.radios label, .view label { display: inline-flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 12px; box-sizing: border-box;
+  font: var(--w) 14px/1.2 var(--sans); color: var(--ink-soft); border: 1px solid transparent; border-radius: var(--r-key);
+  cursor: pointer; transition: transform 60ms, box-shadow 60ms; }
+.radios label:has(input:checked), .view label:has(input:checked) { color: var(--ink); background: var(--key) linear-gradient(var(--key), var(--key-low));
+  box-shadow: var(--key-raise); }
+.radios label:active, .view label:active { transform: translateY(1px); }
+.radios input, .view input { appearance: none; flex: none; margin: 0; width: 8px; height: 8px; border-radius: 50%; background: var(--key-low); box-shadow: 0 0 0 1px var(--edge); }
+.radios input:checked, .view input:checked { background: var(--orange); box-shadow: 0 0 0 1px var(--edge), 0 0 6px var(--orange-glow); }
+.radios label:has(input:focus-visible), .view label:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+.radios input:focus-visible, .view input:focus-visible { outline: none; }
+
+.frame-card { margin-top: 14px; border-top: 1px solid var(--edge); border-bottom: 1px solid var(--edge); padding: 6px 0; }
+.frame-card summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; font-weight: var(--w-head); }
+.frame-card .fc { line-height: 1.65; max-width: 52em; }
 .frame-card .fc h3 { font-size: 15px; font-weight: var(--w-head); margin: 1em 0 .3em; }
 .frame-card .fc p { margin: 0 0 .5em; }
 .frame-card .fc ul { margin: 0 0 .5em; padding-left: 1.2em; }
 .frame-card table { border-collapse: collapse; width: 100%; margin: .3em 0 .8em; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
 .frame-card caption { text-align: left; font-weight: var(--w-head); padding: 0 0 .3em; }
 .frame-card th, .frame-card td { text-align: left; vertical-align: top; padding: 6px 10px 6px 0; }
-.frame-card thead th { border-bottom: 1px solid var(--rule); font-weight: var(--w-head); }
-.frame-card tbody tr + tr td { border-top: 1px solid color-mix(in srgb, var(--rule) 35%, transparent); }
+.frame-card thead th { border-bottom: 1px solid var(--edge); font-weight: var(--w-head); }
+.frame-card tbody tr + tr td { border-top: 1px dotted var(--edge); }
 .frame-card td pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; font-size: 13px; line-height: 1.5; }
-.frame-card .why { color: var(--sub); }
-.frame-card button.try { font-size: 13px; padding: 2px 8px; min-height: 28px; }
+.frame-card .why { color: var(--ink-soft); }
 .fixed { display: flex; flex-wrap: wrap; gap: 4px 10px; padding: 0; list-style: none; }
 .fixed li code { border-bottom: 1px dotted var(--ink); }
 
-/* 원고 세 파일 */
-.request textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; line-height: 1.6; }
+/* 원고 세 파일. 입력은 어드민의 입력이다: 파인 면(--recess, --well), 모서리 8px, 높이 42px 이상. 초점에서 종이색이 된다.
+   테의 선은 없다(결정 271. 테의 자리 1px 은 투명하다). 고칠 수 없는 칸(뼈대)은 면이 없는 보조색 글이다(그 전에는 점선 테).
+   파일을 끌어다 놓는 동안 칸에 먹의 점선 윤곽을 안쪽에 긋는다(놓을 곳의 표시. 테가 아니라 윤곽이다) */
+textarea { min-height: 42px; box-sizing: border-box; padding: 9px 10px; color: var(--ink); background: var(--recess);
+  border: 1px solid transparent; border-radius: var(--r-field); box-shadow: var(--well); }
+textarea:focus { background: var(--paper); }
+.request textarea { width: 100%; font: inherit; line-height: 1.6; }
 .files { display: grid; grid-template-columns: 1fr; gap: 14px 18px; }
 @media (min-width: 900px) { .files { grid-template-columns: 1fr 1fr; } .files .wide { grid-column: 1 / -1; } }
-.file h2 .fname { font-family: var(--mono); font-size: 13px; font-weight: 400; color: var(--sub); }
-textarea { background: var(--field); color: var(--ink); border: 1px solid var(--rule); border-radius: 2px; padding: 8px 10px; }
-textarea.src { display: block; width: 100%; box-sizing: border-box; line-height: 1.5; tab-size: 2; white-space: pre; overflow: auto; resize: vertical; }
-textarea.src[readonly] { background: transparent; border-style: dashed; color: var(--sub); }
-.file h2 .skeleton-note { font-size: 14px; font-weight: 400; color: var(--sub); }
-.frame-off { margin: 0 0 10px; color: var(--sub); font-size: 15px; line-height: 1.6; }
-textarea:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-body.dragging .files textarea { border-style: dashed; border-color: var(--ink); }
+.file h2 .fname { font-family: var(--mono); font-size: 13px; font-weight: 400; color: var(--ink-soft); }
+textarea.src { display: block; width: 100%; line-height: 1.5; tab-size: 2; white-space: pre; overflow: auto; resize: vertical; }
+textarea.src[readonly] { background: transparent; box-shadow: none; color: var(--ink-soft); }
+.file h2 .skeleton-note { font-size: 14px; font-weight: 400; color: var(--ink-soft); }
+.frame-off { margin: 10px 0 0; color: var(--ink-soft); font-size: 14px; line-height: 1.6; }
+a:focus-visible, textarea:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+body.dragging .files textarea { outline: 2px dashed var(--ink); outline-offset: -2px; }
 
-/* 단추 줄 */
-.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0 10px; }
+/* 단추 (결정 270, 271. 어드민의 단추): 보통 단추는 회색 키(테의 선은 없고 솟은 면의 그림자로 선다. 결정 271), 높이 38px,
+   산세리프 14px/500 이다. 작은 단추
+   (button.small, button.try, [그만두기], 시험 띠의 단추)는 30px 에 13px/500 이다. 주 동작 [찍기]는 채운 주황에 짙은 글(--on-orange)이고
+   한 화면에 하나다. 단축키는 그 안의 픽셀 12px 이다. 누르면 1px 내려가 파인 그림자가 된다(60ms. 동작 줄이기에서는 바로). 끈
+   단추는 면도 그림자도 없는 보조색 글이다(결정 271. 그 전에는 점선 테) */
+.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0; }
 .actions .sep { width: 12px; }
 button {
-  font: inherit; font-size: 15px; line-height: 1.4; color: var(--ink); background: var(--paper);
-  border: 1px solid var(--ink); border-radius: 2px; padding: 6px 12px; min-height: 36px; cursor: pointer;
+  font: var(--w-head) 14px/1.2 var(--sans); color: var(--ink); background: var(--key) linear-gradient(var(--key), var(--key-low));
+  border: 1px solid transparent; border-radius: var(--r-key); box-shadow: var(--key-raise);
+  min-height: 38px; padding: 0 16px; cursor: pointer; transition: transform 60ms, box-shadow 60ms;
 }
-button.primary { background: var(--ink); color: var(--paper); }
-button.primary kbd { color: color-mix(in srgb, var(--paper) 70%, var(--ink)); }
-button:disabled { color: var(--sub); border-color: color-mix(in srgb, var(--rule) 60%, transparent); cursor: default; }
-button.primary:disabled { background: var(--sub); color: var(--paper); }
+button.small, button.try, #btn-stop, .trial-bar button { min-height: 30px; padding: 0 12px; font-size: 13px; white-space: nowrap; }
+button.primary { color: var(--on-orange); background: var(--orange); }
+button.primary kbd { margin-left: 8px; padding-left: 8px; border-left: 1px solid var(--on-orange); color: inherit; }
+button.primary kbd { font: 400 12px/1 var(--pixel); }
+button:active:not(:disabled) { transform: translateY(1px); box-shadow: var(--press); }
+button:disabled { color: var(--ink-soft); background: transparent; box-shadow: none; cursor: default; }
+button.primary:disabled kbd { border-left-color: var(--edge); }
 
-/* 판정 줄, 진행, 알림 */
-.verdict { margin: 0 0 6px; font-weight: var(--w-head); scroll-margin: 64px 0 24px; }
-.verdict .lab { font-weight: var(--w-head); }
-.busy { margin: 0 0 6px; color: var(--sub); }
-.toast { margin: 0 0 6px; min-height: 1.6em; color: var(--sub); font-size: 15px; }
-.trial-bar { margin: 10px 0 0; padding: 6px 10px; border: 1px dashed var(--ink); font-size: 15px; line-height: 1.6; }
+/* 판정 줄과 교정지는 결과의 영수증이다(결정 258, 270, 271). 검은 출력구(--lcd, 6px, 종이보다 양쪽으로 --slot 만큼 넓다) 아래로
+   나온 종이(--paper)이고 아래 가장자리만 톱니다(10px 마다 5px. CSS 의 각진 conic-gradient). 그림자는 아래로 2px 떨어지는 것
+   하나다. 판정은 큰 픽셀 글꼴(24px)이다. 첫 오류의 자리 줄(.spot-line)은 판정의 둘째 줄이라 판정과 같은 종이에 잇는다(결정 271.
+   책의 "이 도판 밖"과 같다). 아직 찍지 않았을 때(판정의 .blank, 교정지에 돈 명령이 없을 때)는 종이가 없고 출력구만 있다:
+   결과가 없는 자리는 영수증이 아니다(결정 271). [찍기], [질문 뽑기], [직전 판과 견주기]의 새 결과가 오면 workshop.js 가 종이를
+   출력구 아래부터 차례로 드러낸다(clip-path 의 inset 을 8단으로. 첫 조각 180ms, 뒤 조각들은 120ms 뒤에 320ms. 자리와 크기, DOM,
+   글은 그대로다. 동작 줄이기와 인쇄에서는 돌지 않고, 돌더라도 맨 아래 덩이의 clip-path: none 이 덮는다) */
+.verdict, .proof { position: relative; background: var(--paper); filter: drop-shadow(0 2px 0 var(--receipt-shadow)); }
+.verdict { margin: 22px 0 calc(var(--zig) + 12px); padding: 12px 16px 8px; scroll-margin: 64px 0 24px; }
+.verdict { font: 400 24px/1.5 var(--pixel); }
+.verdict .lab { font-weight: 400; }
+.verdict::before, .verdict::after, .proof::before, .proof::after { content: ""; position: absolute; pointer-events: none; }
+.verdict::before, .proof::before { top: -3px; left: calc(-1 * var(--slot)); right: calc(-1 * var(--slot)); height: 6px; box-sizing: border-box;
+  background: var(--lcd); border: 1px solid var(--edge); border-radius: 3px; }
+.verdict::after, .proof::after { left: 0; right: 0; bottom: calc(-1 * var(--zig)); height: var(--zig);
+  background: conic-gradient(from -45deg at 50% 100%, var(--paper) 90deg, transparent 0) 0 0 / calc(2 * var(--zig)) 100% repeat-x; }
+.verdict.is-stale { color: var(--ink-soft); }
+.verdict.is-stale .lab { color: var(--ink-soft); }
+.verdict + .spot-line { position: relative; margin: calc(-1 * (var(--zig) + 12px)) 0 calc(var(--zig) + 12px); padding: 0 16px 10px;
+  background: var(--paper); filter: drop-shadow(0 2px 0 var(--receipt-shadow)); }
+.verdict + .spot-line::after { content: ""; position: absolute; pointer-events: none; left: 0; right: 0; bottom: calc(-1 * var(--zig)); height: var(--zig);
+  background: conic-gradient(from -45deg at 50% 100%, var(--paper) 90deg, transparent 0) 0 0 / calc(2 * var(--zig)) 100% repeat-x; }
+.verdict.blank, .proof:not(:has(.run)) { background: none; filter: none; }
+.verdict.blank { color: var(--ink-soft); }
+.verdict.blank::after, .proof:not(:has(.run))::after { content: none; }
+
+/* 상태 표시창 (결정 271): 단추나 입력 때문에 바뀌는 지금의 상태는 LCD 에 보인다. 면주의 범위 LCD 와 같은 창이다: 검은
+   창(--lcd)에 밝은 픽셀 글꼴 12px(--lcd-ink), --edge 의 테, 모서리 9px. 진행(.busy 의 글), 원고가 찍은 판과 다르다는 알림(.stale),
+   짧은 알림(.toast. 글이 있을 때만 창이다: 비어 있어도 알리는 자리는 그대로 둔다), 넣어 보는 중이라는 띠(.trial-bar)다.
+   검사 중은 창 안에 켠 표시등(주황 점에 --edge 의 테와 빛)이고, 낡은 판의 알림과 아직 받지 않은 검사기의 안내(.busy.idle)는 꺼진
+   표시등이다. 창 안의 꺼진 표시등은 검은 창에서 꺼져 보이는 어두운 점(두 지면에서 같다)에 같은 테다(결정 270, 271. --key-low 는
+   밝은 지면의 검은 창에서 가장 밝은 점이 된다).
+   창의 글은 창마다 색을 적는다(보조색은 창에서 3:1 에 못 미친다). 창 안의 단추의 초점 윤곽은 창의 밝은 글색이다(먹의 윤곽은
+   창에서 1.07:1). [그만두기]는 창 밖, 그 옆이다 */
+.busy > span, .stale, .toast:not(:empty), .trial-bar {
+  width: fit-content; max-width: 100%; box-sizing: border-box; padding: 3px 10px 1px; color: var(--lcd-ink); background: var(--lcd);
+  border: 1px solid var(--edge); border-radius: var(--r-lcd); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), inset 0 -2px 0 rgb(0 0 0 / 0.5); }
+.busy > span, .stale, .toast, .trial-bar { font: 400 12px/1.75 var(--pixel); }
+.busy > span { display: inline-block; }
+.busy > span::before, .stale::before, .stale-band::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px;
+  border-radius: 50%; vertical-align: 0; background: var(--key-low); box-shadow: 0 0 0 1px var(--edge); }
+.busy > span::before { background: var(--orange); box-shadow: 0 0 0 1px var(--edge), 0 0 6px var(--orange-glow); }
+.stale::before, .busy.idle > span::before { background: #3a3a37; box-shadow: 0 0 0 1px var(--edge); }
+.busy { margin: 0 0 6px; }
+.stale { margin: 0 0 6px; }
+.toast { margin: 0 0 6px; min-height: 27px; }   /* 한 줄의 창(21px 줄, 위아래 여백 4px, 테 2px)과 같은 높이를 비어 있을 때도 둔다 */
+.trial-bar { margin: 12px 0 0; padding: 5px 12px 4px; }
 .trial-bar button { margin-left: 4px; }
-.storage-note { margin: 10px 0 0; padding: 6px 10px; border: 1px solid var(--spot); color: var(--spot); font-size: 15px; }
-.history { margin-top: 10px; font-size: 15px; }
+.trial-bar button:focus-visible { outline-color: var(--lcd-ink); }
+/* 원고를 저장하지 못한다는 알림은 검사기의 결과도 주 동작도 아니므로 주황을 쓰지 않는다(결정 258, 270). 먹색 테로 둔다 */
+.storage-note { margin: 12px 0 0; padding: 6px 12px; border: 1px solid var(--ink); border-radius: var(--r-key); color: var(--ink); font-size: 14px; }
+.history { margin-top: 12px; font-size: 14px; }
 .history summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; }
 .history ol { margin: 0; padding-left: 1.4em; }
 .history li { margin: 2px 0; }
-.stale { margin: 0 0 6px; color: var(--sub); font-size: 15px; }
-.spot-line { margin: 0 0 6px; font-size: 15px; line-height: 1.6; }
-.spot-line button.small { font-size: 13px; padding: 2px 8px; min-height: 28px; margin-left: 4px; }
-.verdict.is-stale { color: var(--sub); }
-.verdict.is-stale .lab { color: var(--sub); }
-.notes { border-left: 2px solid var(--rule); padding: 2px 0 2px 12px; }
-.notes p { margin: 0 0 .4em; font-size: 15px; line-height: 1.65; max-width: 48em; }
+.spot-line { margin: 0 0 6px; font-size: 14px; line-height: 1.6; }
+.spot-line button.small { margin-left: 4px; }
+.notes { border-left: 2px solid var(--edge); padding: 2px 0 2px 12px; }
+.notes p { margin: 0 0 .4em; font-size: 14px; line-height: 1.65; max-width: 48em; }
 .notes .tag { font-weight: var(--w-head); margin-right: .4em; }
 
-/* 교정지. 줄바꿈 글자는 DOM에 그대로 두어 textContent 가 CLI 출력과 같다(설계 3.3절) */
-.proof-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; border-top: 2px solid var(--ink); padding-top: 8px; }
-.proof-head h2 { margin: 0; }
-.view { display: flex; gap: 14px; font-size: 15px; }
-.view label { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; cursor: pointer; }
+/* 교정지. 줄바꿈 글자는 DOM에 그대로 두어 textContent 가 CLI 출력과 같다(설계 3.3절). 교정지 한 칸이 영수증이고, 머리
+   (교정지와 [전문 | 달라진 줄만])는 책의 교정지 머리 줄처럼 작은 픽셀 글꼴(12px), 머리 아래는 점선 하나다 */
+.proof { margin-top: 22px; padding: 12px 16px 16px; }
+.proof-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; padding-bottom: 6px; border-bottom: 1px dashed var(--edge); margin-bottom: 8px; }
+.proof-head { font: 400 12px/1.75 var(--pixel); }
+.proof-head h2 { margin: 0; font: inherit; color: var(--ink-soft); }
 .run { margin: 14px 0 0; }
-.run figcaption { font-size: 14px; color: var(--sub); margin: 0 0 4px; font-family: var(--mono); overflow-wrap: anywhere; white-space: pre-wrap; }
-.run .runnote { font-size: 14px; color: var(--sub); margin: 4px 0 0 12px; }
+.run figcaption { font-size: 14px; color: var(--ink-soft); margin: 0 0 4px; font-family: var(--mono); overflow-wrap: anywhere; white-space: pre-wrap; }
+.run .runnote { font-size: 14px; color: var(--ink-soft); margin: 4px 0 0 12px; }
 .run pre { margin: 0; line-height: 1.5; color: var(--ink); padding-left: 12px; }
-.run pre.err { color: var(--sub); }
+.run pre.err { color: var(--ink-soft); }
 .run .l {
   display: block; white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere;
   padding-left: var(--h, 0px); text-indent: calc(-1 * var(--h, 0px)); position: relative;
 }
 .run .l.chg::before { content: ""; position: absolute; left: -12px; top: 0; bottom: 0; border-left: 2px solid var(--ink); }
 #runs.changed-only .l:not(.chg) { display: none; }
-#runs.changed-only .run:not(:has(.chg))::after { content: "달라진 줄이 없습니다."; display: block; padding-left: 12px; color: var(--sub); font-size: 15px; }
-.run .lab { color: var(--spot); }
-[aria-busy="true"] .run { color: var(--sub); }
-[aria-busy="true"] .run pre { color: var(--sub); }
-.stale-band { margin: 8px 0 0; padding: 4px 10px; border: 1px dashed var(--rule); color: var(--sub); font-size: 15px; }
+#runs.changed-only .run:not(:has(.chg))::after { content: "달라진 줄이 없습니다."; display: block; padding-left: 12px; color: var(--ink-soft); font-size: 14px; }
+.run .lab { color: var(--signal); }
+[aria-busy="true"] .run { color: var(--ink-soft); }
+[aria-busy="true"] .run pre { color: var(--ink-soft); }
+.stale-band { margin: 8px 0 0; color: var(--ink-soft); font-size: 14px; }
+
+/* 동작 줄이기와 강제 색 모드 (결정 270, 271): 책과 같다(book.css 의 같은 덩이). 동작 줄이기에서는 영수증이 나오는 움직임도 없다 */
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { transition: none !important; }
+  .verdict, .spot-line, .proof { clip-path: none !important; }
+}
+@media (forced-colors: active) {
+  .radios label:has(input:checked), .view label:has(input:checked) { text-decoration: underline 2px; text-underline-offset: 4px; }
+  .radios input, .view input { appearance: auto; width: auto; height: auto; }
+}
+/* 인쇄 (결정 270, 271): 작업실에는 따로 짠 인쇄 양식이 없다. 기기가 바탕을 찍지 않으면 LCD 의 밝은 글이 종이에서 사라지므로
+   면주의 LCD 와 상태 표시창만 흰 종이 위의 먹으로 찍는다(어두운 지면에서 찍어도 먹이도록 값을 적는다). 영수증이 나오는 움직임은
+   종이에 남지 않는다 */
+@media print {
+  .runhead .scope, .runhead .scope b, .busy > span, .stale, .toast:not(:empty), .trial-bar { color: #1b1b1b; background: none; border-color: currentColor; box-shadow: none; }
+  .verdict, .spot-line, .proof { clip-path: none !important; }
+}

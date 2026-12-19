@@ -18,19 +18,20 @@
   교정지의 글, 도판의 HTML, 채점을 견주고, 받는 중의 띠, 엔진을 막은 상태(?block=1)의 되돌림, 첫 그리기와 엔진의 차례를 본다.
 -->
 <style>
-  :root { --ink: #1f1b16; --paper: #faf7f0; --sub: #5b544a; --rule: #8a8378; --spot: #a32e1b; color-scheme: light dark; }
-  @media (prefers-color-scheme: dark) { :root { --ink: #e6e0d4; --paper: #1b1a17; --sub: #a8a092; --rule: #7d766b; --spot: #e8846f; } }
-  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.7 "Noto Serif KR", "AppleMyungjo", serif; }
+  /* 색은 책과 작업실의 것(설계 3.2절, 결정 270)이다. 이 쪽은 글꼴을 받지 않고 기기의 산세리프로 찍는다 */
+  :root { --ink: #1b1b1b; --chassis: #e2e2df; --ink-soft: #5a5a57; --edge: #77776f; --signal: #b5261c; color-scheme: light dark; }
+  @media (prefers-color-scheme: dark) { :root { --ink: #e9e9e5; --chassis: #1c1c1b; --ink-soft: #a9a9a3; --edge: #83837b; --signal: #ff8071; } }
+  body { margin: 0; background: var(--chassis); color: var(--ink); font: 16px/1.7 "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif; }
   main { max-width: 1040px; margin: 0 auto; padding: 24px 16px 64px; }
   h1 { font-size: 1.4rem; margin: 0 0 .4rem; }
   p { margin: 0 0 .6rem; }
   table { border-collapse: collapse; width: 100%; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); margin: 1rem 0; }
   th, td { text-align: left; vertical-align: top; padding: 6px 10px 6px 0; }
-  thead th { border-bottom: 1px solid var(--rule); }
-  td.r { white-space: nowrap; font-weight: 600; }
-  .fail { color: var(--spot); }
-  pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.5 monospace; margin: 0; color: var(--sub); }
-  iframe { width: 100%; height: 640px; border: 1px solid var(--rule); }
+  thead th { border-bottom: 1px solid var(--edge); }
+  td.r { white-space: nowrap; font-weight: 500; }
+  .fail { color: var(--signal); }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.5 monospace; margin: 0; color: var(--ink-soft); }
+  iframe { width: 100%; height: 640px; border: 1px solid var(--edge); }
 </style>
 <script type="module" src="static/selftest.js"></script>
 </head>

@@ -850,7 +850,8 @@ class ChapterTest(unittest.TestCase):
                 build.build_chapters(imposition=imp)
 
     def test_page_asks_only_its_own_origin(self):
-        """글꼴과 양식을 같은 출처에서만 받는다(3단계 조건 6. 본명조의 조각은 PG-05d)."""
+        """글꼴과 양식을 같은 출처에서만 받는다(3단계 조건 6. 본문 글꼴의 조각은 PG-05d, Galmuri11 은 PG-20, IBM Plex Sans KR 의
+        굵기 셋은 결정 270)."""
         refs = [v for a in self.page.attrs for k, v in a.items() if k in ("href", "src")]
         ids = {a["id"] for a in self.page.attrs if "id" in a}
         inner = {r for r in refs if r.startswith("#fig-")}   # 도판 안의 고리(판정 줄, 행 아래의 라벨 → 교정지의 줄)
@@ -860,10 +861,10 @@ class ChapterTest(unittest.TestCase):
                           "static/book.css", "static/book.js"])
         css = build.read_text(os.path.join(build.STATIC, "book.css"))
         self.assertNotIn("@import", css)
-        record = build.read_json(build.SERIF_RECORD)
+        record, pixel = build.read_json(build.SANS_RECORD), build.read_json(build.PIXEL_RECORD)
         self.assertEqual(re.findall(r'url\("([^"]+)"\)', css),
                          ["../fonts/GoetheMono-Regular.woff2", "../fonts/GoetheMono-Bold.woff2"]
-                         + ["../fonts/" + s["file"] for s in record["slices"]])
+                         + ["../fonts/" + s["file"] for f in record["faces"] for s in f["slices"]] + ["../fonts/" + pixel["file"]])
         shipped = {name for name, _ in build.font_files()}
         for url in re.findall(r'url\("([^"]+)"\)', css):
             self.assertIn(url[len("../fonts/"):], shipped)
@@ -1197,9 +1198,22 @@ class BookTest(unittest.TestCase):
         self.assertIn(build.sha256(self.text.encode("utf-8"))[:12], t)
         py = build.read_json(build.VERSIONS)["pyodide"]
         self.assertIn(f"{py['version']} (Python {py['python']})", t)
-        self.assertIn("Copyright 2012 Google Inc. All Rights Reserved.", t)
         self.assertIn("with Reserved Font Name D2Coding.", t)
         self.assertIn('href="fonts/OFL.txt"', self.html["colophon.html"])
+        # 본문 글꼴(IBM Plex Sans KR. 결정 270)과 픽셀 글꼴(Galmuri11. 결정 258)의 고지
+        sans, pixel = build.read_json(build.SANS_RECORD), build.read_json(build.PIXEL_RECORD)
+        for rec in (sans, pixel):
+            self.assertIn(rec["ofl"]["notice"].splitlines()[0], t)
+            self.assertIn(f'href="fonts/{rec["ofl"]["file"]}"', self.html["colophon.html"])
+        each = len(sans["faces"][0]["slices"])
+        self.assertIn(f"IBM Plex Sans KR · IBM Corp. · @ibm/plex-sans-kr {sans['source']['version']}에서 굵기 300·400·500의 조각 "
+                      f"{3 * each}개(굵기마다 {each}개), 모두 {sans['bytes']:,}바이트를 받은 그대로 · SIL Open Font License 1.1 · "
+                      '예약 글꼴 이름 "Plex"', t)
+        self.assertIn('Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"', t)
+        self.assertNotIn("\r", self.html["colophon.html"])   # CRLF 인 Plex 의 고지(OFL-Plex.txt)를 LF 로 찍는다
+        self.assertNotIn("Pretendard", t)
+        self.assertIn(f"Galmuri11 · galmuri {pixel['source']['version']}의 Galmuri11.woff2를 받은 그대로", t)
+        self.assertNotIn("Noto Serif", t)
         self.assertNotIn('id="colophon">\n<p>원고', self.html["colophon.html"])   # 판권 쪽에는 끝의 판 줄이 없다
         self.assertIsNone(re.search(r"20\d\d-\d\d-\d\d", self.html["colophon.html"]))
 
@@ -1213,7 +1227,7 @@ def css_tokens(css, block_start):
     """양식에서 block_start 로 시작하는 규칙 안의 색 토큰(--ink 따위)."""
     at = css.index(block_start)
     body = css[at:css.index("}", at)]
-    return dict(re.findall(r"--([a-z]+):\s*(#[0-9a-f]{6})", body))
+    return dict(re.findall(r"--([a-z-]+):\s*(#[0-9a-f]{6})", body))
 
 
 def contrast(a, b):
@@ -1405,24 +1419,145 @@ class PageStyleTest(unittest.TestCase):
         cls.js = build.read_text(os.path.join(build.STATIC, "book.js"))
 
     def test_text_colours_reach_four_and_a_half_to_one_on_every_paper(self):
-        """본문 대비가 4.5:1 이상이다(4단계 조건 5). 글자에 쓰는 색(먹, 보조, 별색)마다 밝은 지면, 어두운 지면, 인쇄에서 본다.
-        괘선(rule)은 글자에 쓰지 않으므로 3:1(비글자 대비) 이상만 본다."""
+        """본문 대비가 4.5:1 이상이다(4단계 조건 5). 글자에 쓰는 색(먹, 보조, 문제의 글)마다 밝은 지면, 어두운 지면, 인쇄에서,
+        글이 놓이는 면(바탕, 패널, 받침, 키, 키의 아래, 영수증) 모두 위에서 본다. 먹은 7:1 이상이다(결정 258, 270 의 접근성:
+        본문 7:1, 보조 4.5:1, 경계 3:1). 경계(edge)는 글자에 쓰지 않으므로 3:1(비글자 대비) 이상만 본다. 주황(orange)은 어느
+        지면에서도 같고, 그 위의 글(on-orange)이 4.5:1 이상이며, 주황의 점(표시등)의 경계(--edge 의 테)가 면에서 3:1 이상이다.
+        주황의 키(주 동작)는 결정 271 부터 테가 없어 그 경계를 보증하지 않는다(이름이 적힌 단추라 글이 단추를 알린다. 조각의
+        약화). 표시창(lcd)의 글은 7:1(lcd-ink)과 4.5:1(lcd-dim) 이상이고 표시창의 경계가 바탕에서 3:1 이상이다(결정 270)."""
         light = css_tokens(self.css, ":root {")
         dark = css_tokens(self.css, ':root[data-theme="dark"] {')
         auto_dark = css_tokens(self.css, ':root:not([data-theme="light"]) {')
         prn = css_tokens(self.css, ':root:not([data-print]) {')
         self.assertEqual(dark, auto_dark)   # 기기의 어두운 설정과 읽기 설정의 어두운 지면은 같은 색이다
-        # 인쇄는 밝은 지면의 먹과 별색 2도이고 종이는 흰색이다
-        self.assertEqual({k: v for k, v in prn.items() if k != "paper"}, {k: v for k, v in light.items() if k != "paper"})
-        self.assertEqual(prn["paper"], "#ffffff")
+        # 인쇄는 밝은 지면의 색 그대로이고 바탕만 흰 종이다
+        self.assertEqual({k: v for k, v in prn.items() if k != "chassis"}, {k: v for k, v in light.items() if k != "chassis"})
+        self.assertEqual(prn["chassis"], "#ffffff")
+        grounds = ("chassis", "panel", "recess", "key", "key-low", "paper")
         for name, pal in (("밝은 지면", light), ("어두운 지면", dark), ("인쇄", prn)):
-            for k in ("ink", "sub", "spot"):
-                with self.subTest(paper=name, colour=k):
-                    self.assertGreaterEqual(contrast(pal[k], pal["paper"]), 4.5)
-            self.assertGreaterEqual(contrast(pal["rule"], pal["paper"]), 3.0, name)
-        # 설계 3.2절의 값: 먹/미색 16.0:1, 어두운 지면 13.2:1
-        self.assertAlmostEqual(contrast(light["ink"], light["paper"]), 16.0, places=1)
-        self.assertAlmostEqual(contrast(dark["ink"], dark["paper"]), 13.2, places=1)
+            for ground in grounds:
+                for k, least in (("ink", 7.0), ("ink-soft", 4.5), ("signal", 4.5), ("edge", 3.0)):
+                    with self.subTest(paper=name, ground=ground, colour=k):
+                        self.assertGreaterEqual(contrast(pal[k], pal[ground]), least)
+                with self.subTest(paper=name, ground=ground, colour="orange"):
+                    self.assertGreaterEqual(max(contrast(pal["orange"], pal[ground]), contrast(pal["edge"], pal[ground])), 3.0)
+            with self.subTest(paper=name, colour="on-orange"):
+                self.assertGreaterEqual(contrast(pal["on-orange"], pal["orange"]), 4.5)
+            with self.subTest(paper=name, colour="lcd"):
+                self.assertGreaterEqual(contrast(pal["lcd-ink"], pal["lcd"]), 7.0)
+                self.assertGreaterEqual(contrast(pal["lcd-dim"], pal["lcd"]), 4.5)
+                self.assertGreaterEqual(max(contrast(pal["lcd"], pal["chassis"]), contrast(pal["edge"], pal["chassis"])), 3.0)
+        for k in ("orange", "on-orange", "lcd-ink", "lcd-dim"):
+            self.assertEqual(dark[k], light[k], k)   # 주황과 표시창의 글은 두 지면에서 같다
+        # 결정 270 의 값: 먹/바탕은 밝은 지면 13.27:1, 어두운 지면 14.01:1. 주황 위의 글 5.52:1. 문제의 글/바탕은 밝은 지면
+        # 4.96:1, 어두운 지면 6.97:1(결정 258, 269 에서는 먹/바탕 12.7:1 과 13.7:1, 채운 주황 위의 글 5.42:1 이었다)
+        self.assertEqual(round(contrast(light["ink"], light["chassis"]), 2), 13.27)
+        self.assertEqual(round(contrast(dark["ink"], dark["chassis"]), 2), 14.01)
+        self.assertEqual(round(contrast(light["on-orange"], light["orange"]), 2), 5.52)
+        self.assertEqual(round(contrast(light["signal"], light["chassis"]), 2), 4.96)
+        self.assertEqual(round(contrast(dark["signal"], dark["chassis"]), 2), 6.97)
+        # 어드민의 토큰 값(결정 270): 밝은 지면은 그 값 그대로다
+        self.assertEqual({k: light[k] for k in ("chassis", "panel", "key", "paper", "lcd", "ink", "ink-soft", "signal", "orange")},
+                         {"chassis": "#e2e2df", "panel": "#ececea", "key": "#f3f3f1", "paper": "#fbfbf8", "lcd": "#141414",
+                          "ink": "#1b1b1b", "ink-soft": "#5a5a57", "signal": "#b5261c", "orange": "#ff5a1f"})
+
+    def test_stylesheets_carry_no_text_outside_comments(self):
+        """두 양식의 글은 주석과 따옴표 안에만 있다. 주석의 끝(*/)을 잘못 두면 그 뒤의 글이 다음 규칙의 머리가 되어 그 규칙이
+        통째로 버려진다(결정 270 의 검토가 찾은 것: 책의 Goethe Mono Regular 의 @font-face 가 버려져 고정폭이 모두 Bold 로
+        찍혔다). 주석과 문자열을 걷어 낸 글에 한글이 없고, 첫 규칙이 @font-face 이고, @font-face 마다 바로 {가 온다."""
+        for name in ("book.css", "workshop.css"):
+            css = build.read_text(os.path.join(build.STATIC, name))
+            bare = re.sub(r'"(?:[^"\\\n]|\\.)*"', '""', re.sub(r"/\*.*?\*/", "", css, flags=re.S))
+            with self.subTest(sheet=name):
+                self.assertEqual(re.findall(r"[\uac00-\ud7a3]+", bare), [])
+                self.assertRegex(bare, r"\A\s*@font-face\s*\{")
+                self.assertEqual(len(re.findall(r"@font-face", bare)), len(re.findall(r"@font-face\s*\{", bare)))
+                self.assertEqual(bare.count("{"), bare.count("}"))
+
+    def test_titles_have_no_ground_and_inputs_have_no_border_lines(self):
+        """결정 271: 제목(책의 h1 과 그 앞의 장 번호, 작업실의 틀 카드)은 바탕(--chassis) 위의 글이고 바탕과 다른 면(배경, 테,
+        그림자, 둥근 모서리)을 두지 않는다. 회색 패널은 솟은 면 그대로다. 입력 부품(단추, 탭의 키, 고르는 칸,
+        입력 칸, 읽기 설정의 표지와 보기)에는 테의 선이 없다. 테의 자리 1px 은 투명하게 남아 크기가 그대로이고 강제 색 모드에서
+        기기가 칠한다. 화면의 규칙에서 --edge 나 먹의 테와 점선 테는 입력 부품이 아닌 것(본문 위에 뜨는 읽기 설정의 판, 표시창,
+        출력구, 원문 상자, 저장 알림)에만 남는다. 종이(@media print)에는 면과 그림자가 없으므로 찍히는 고르는 칸과 답 단추에 테를 찍는다.
+        영수증이 나오는 움직임(clip-path)은 동작 줄이기와 인쇄에서 clip-path: none 이 덮는다. 영수증이 된 해석 오류의 원문 목록은
+        종이 안에서 민다. 작업실의 짧은 알림은 글이 있을 때 창이므로 인쇄의 먹 규칙도 같은 선택자로 이긴다. 창 안의 꺼진 등은
+        검은 창에서 꺼져 보이는 어두운 점이고, 아직 받지 않은 검사기의 안내에는 등을 켜지 않는다."""
+        ws = build.read_text(os.path.join(build.STATIC, "workshop.css"))
+        control = re.compile(r"\b(?:button|select|textarea|input|label|summary)\b|\.step\b")
+        line = re.compile(r"\bborder(?:-color)?:[^;}]*var\(--(?:edge|ink)\)|\bborder-style:\s*dashed")
+        for name, css in (("book.css", self.css), ("workshop.css", ws)):
+            bare = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+            screen = bare[:bare.index("@media print")]
+            with self.subTest(sheet=name):
+                lined = [sel.strip() for sel, body in re.findall(r"([^{}]+)\{([^{}]*)\}", screen) if line.search(body)]
+                self.assertEqual([sel for sel in lined if control.search(sel)], [])
+                self.assertIn("border: 1px solid transparent", screen)
+                motion = bare[bare.index("@media (prefers-reduced-motion: reduce)"):]
+                self.assertIn("clip-path: none !important", motion[:motion.index("}\n}")])
+                printed = bare[bare.index("@media print"):]
+                self.assertIn("clip-path: none !important", printed)
+        book = re.sub(r"/\*.*?\*/", "", self.css, flags=re.S)
+        wsb = re.sub(r"/\*.*?\*/", "", ws, flags=re.S)
+        # 쪽의 제목(h1 과 그 안, 장 번호, 작업실의 틀 카드와 그 머리)을 고르는 규칙은 면(배경, 테, 그림자, 윤곽)을 두지 않는다.
+        # 영역과 문단의 머리(h2~h6, 표의 머리 칸, 캡션, 범례, 영수증의 머리 줄, 자리 줄의 머리)는 제 바탕을 칠하지 않는다(그
+        # 영역의 면 위에 있다. 테는 괘선이라 둔다). 선택자는 괄호 밖의 쉼표로 나누고, 그 안에 h1 이 있고 뒤에 형제 결합자(+ ~)가
+        # 없으면 h1 이나 그 안의 것을 고르는 것으로 본다(:is(h1, h2), h1 .no, .contents > h1). 틀 카드는 그 안에 입력 부품(탭)이
+        # 있으므로 카드 자신을 고르는 것만 본다
+        ground = re.compile(r"(?:^|;)\s*(?:(?:background(?:-color|-image)?|(?:-webkit-)?box-shadow|border(?:-[a-z]+)*|outline(?:-[a-z]+)*)"
+                            r"\s*:|filter\s*:[^;]*drop-shadow)")
+        fill = re.compile(r"(?:^|;)\s*(?:background(?:-color|-image)?\s*:(?!\s*(?:none|transparent)\s*(?:;|$))|(?:-webkit-)?box-shadow\s*:(?!\s*none\s*(?:;|$)))")
+
+        def selectors(sels):
+            out, depth, cur = [], 0, ""
+            for ch in sels:
+                depth += (ch in "([") - (ch in ")]")
+                if ch == "," and not depth:
+                    out.append(cur.strip())
+                    cur = ""
+                else:
+                    cur += ch
+            return out + [cur.strip()]
+
+        inside_h1 = re.compile(r"(?<![\w-])h1(?![\w-])[^+~]*$")
+        subject = lambda sel: re.split(r"[\s>+~]+", sel.strip())[-1]
+        area = re.compile(r"(?<![\w-])(?:h[2-6]|th|caption|figcaption|legend)(?![\w-])|\.(?:ph|sh)(?![\w-])")
+        for name, bare, title in (("book.css", book, lambda s: inside_h1.search(s) or re.search(r"\.chap(?![\w-])", s)),
+                                  ("workshop.css", wsb, lambda s: inside_h1.search(s) or re.search(r"#card-h(?![\w-])", s)
+                                   or re.search(r"\.card-top(?![\w-])[^+~]*$", s) or re.search(r"\.card(?![\w-])", subject(s)))):
+            rules = [(sel, body) for sels, body in re.findall(r"([^{}]+)\{([^{}]*)\}", bare) for sel in selectors(sels)]
+            titled = [(sel, body) for sel, body in rules if title(sel)]
+            heads = [(sel, body) for sel, body in rules if area.search(subject(sel))]
+            with self.subTest(sheet=name):
+                self.assertTrue(titled)
+                self.assertEqual([sel for sel, body in titled if ground.search(body)], [])
+                self.assertEqual([sel for sel, body in heads if fill.search(body)], [])
+        self.assertTrue(any(sel == "h1 .no" for sels, _ in re.findall(r"([^{}]+)\{([^{}]*)\}", book) for sel in selectors(sels)))
+        self.assertIn("\nh1 .no.chap { margin-bottom: 8px; font-size: 24px;", book)
+        self.assertIn("\n.card { margin: 0 0 22px; padding: 18px clamp(16px, 2.6vw, 24px) 0; }", wsb)
+        self.assertIn("\n.panel { margin: 0 0 22px; padding: 18px clamp(16px, 2.6vw, 24px); background: var(--panel); "
+                      "border-radius: var(--r-panel); box-shadow: var(--raise); }", wsb)
+        self.assertIn(".quiz label.opt input, figure.plate.qa button.answer { border-color: var(--edge); }", book)
+        self.assertIn("\nfigure.plate div.perror .scroll { margin-left: -3px; margin-right: 0; padding-left: 3px; }", book)
+        self.assertIn(".perror pre.src .l.bad { border-left: 3px solid var(--signal); margin-left: -3px; }", book)
+        self.assertIn("\n.busy > span, .stale, .toast:not(:empty), .trial-bar {", wsb)
+        self.assertIn(".busy > span, .stale, .toast:not(:empty), .trial-bar { color: #1b1b1b; background: none;", wsb[wsb.index("@media print"):])
+        self.assertIn("\n.stale::before, .busy.idle > span::before { background: #3a3a37; box-shadow: 0 0 0 1px var(--edge); }", wsb)
+        self.assertIn('b.classList.toggle("idle", idle);', build.read_text(os.path.join(build.STATIC, "workshop.js")))
+        for js in (self.js, build.read_text(os.path.join(build.STATIC, "workshop.js"))):
+            self.assertIn('const STILL = matchMedia("(prefers-reduced-motion: reduce)");', js)
+            self.assertIn('if (STILL.matches', js)
+            self.assertIn('fill: "backwards"', js)
+
+    def test_workshop_palette_is_the_book_palette(self):
+        """작업실의 색은 책의 색과 같다(결정 258, 270. 작업실은 기기의 설정만 듣고, 인쇄의 양식은 면주의 LCD 를 먹으로 찍는 것
+        하나뿐이다)."""
+        ws = build.read_text(os.path.join(build.STATIC, "workshop.css"))
+        light, dark = css_tokens(self.css, ":root {"), css_tokens(self.css, ':root[data-theme="dark"] {')
+        wlight = css_tokens(ws, ":root {")
+        wdark = css_tokens(ws[ws.index("@media (prefers-color-scheme: dark)"):], ":root {")
+        self.assertEqual(wlight, light)
+        self.assertEqual(wdark, dark)
 
     def test_reading_settings_in_script_match_the_style(self):
         """읽기 설정(설계 3.2절): 지면, 맞춤, 문단. book.js 가 html 에 다는 값마다 양식에 규칙이 있고, 기본값(첫 값)은 속성을
@@ -1486,14 +1621,17 @@ class PageStyleTest(unittest.TestCase):
         self.assertIn("@media (min-width: 720px) { .ftype .scroll.lcwrap { margin-left: calc(-1 * var(--hang)); padding-left: calc(var(--hang) - 40px); }", css)
         narrow = self.css[self.css.index("/* 휴대 전화 폭의 lifecycle 표"):]
         narrow = narrow[:narrow.index("/* 원문 보기")]
-        self.assertIn("@media (max-width: 639px)", narrow)
-        for word in ('"on"', '"when"', '"next"', '"emits"', '" · 지우기"', '" · 되살리기"'):
+        self.assertIn("@media (max-width: 719px)", narrow)   # 결정 270: 720px 미만에서 쌓는다
+        for word in ('"on"', '"when"', '"next"', '"does"', '"emits"', '" · 지우기"', '" · 되살리기"'):
             self.assertIn(word, narrow)
+        # 쌓은 행의 라벨은 머리줄의 차례(#, on, when, next, does, emits)를 따른다
+        self.assertIn('td:nth-child(5)::before { content: "does"; }', narrow)
+        self.assertIn('td:nth-child(6)::before { content: "emits"; }', narrow)
         # 쌓은 표에서도 이름 풀이는 과녁일 때만 보인다(table.lc tr 의 display: block 이 .gloss 를 덮지 않게)
         self.assertIn("table.lc tr.gloss:not(:target) { display: none; }", narrow)
         # 캡션은 위 굵은 선 위에, 빈칸의 점선 빈 행은 행 하나에 점선 한 쌍
         self.assertIn("table.lc > tbody:first-of-type { border-top: 2px solid var(--ink); }", narrow)
-        self.assertIn("table.lc tr.empty { padding: 4px 0; border-top: 1px dashed var(--rule); border-bottom: 1px dashed var(--rule); }", narrow)
+        self.assertIn("table.lc tr.empty { padding: 4px 0; border-top: 1px dashed var(--edge); border-bottom: 1px dashed var(--edge); }", narrow)
         # 낱말 단추의 글자는 book.js 의 자리 이름과 같은 낱말이다(글꼴의 글자 범위가 같다)
         self.assertIn('`${m.row}행 ${deleted ? "되살리기" : "지우기"}`', self.js)
 
@@ -1688,8 +1826,10 @@ class SheetTest(unittest.TestCase):
         self.assertTrue(all("data-label" in a for a in cells))
         self.assertIn(' data-label="꼴"', self.html)
         css = build.read_text(os.path.join(build.STATIC, "book.css"))
-        narrow = css[css.index("/* 문서 한 벌: 코어 문법 치트북"):]
-        self.assertIn("@media (max-width: 639px)", narrow)
+        narrow = css[css.index("/* 문서 한 벌: 코어 문법 치트북"):css.index("/* 문서 한 벌: AI용 작성법")]
+        # 결정 270: 720px 미만에서 쌓고, 머리줄은 화면에서만 숨긴다(display: none 이 아니어서 읽는 기계에는 그대로다)
+        self.assertIn("@media (max-width: 719px) {\n  .sheet .tb thead { position: absolute;", narrow)
+        self.assertNotIn("display: none", re.search(r"\.sheet \.tb thead \{[^}]*\}", narrow).group(0))
         self.assertIn(".sheet .tb td::before { content: attr(data-label)", narrow)
         self.assertNotIn("data-label", build.read_text(os.path.join(build.SITE, "ch05.html")))   # 장은 그대로다
 
@@ -4129,16 +4269,19 @@ class SlotSpecimenTest(unittest.TestCase):
             self.assertIn(s, js)
 
 
-def page_font_bytes(record, mono_bytes):
-    """커밋된 site/ 의 쪽마다 받는 글꼴의 바이트 {쪽: 바이트}. 본명조는 unicode-range 가 쪽의 본문 글자에 걸리는 조각이고,
-    book.js 를 싣는 쪽은 그 스크립트의 글과 살아 있는 도판의 견본(engine/selftest.json)의 글자도 더한다(보수적)."""
+def page_font_bytes(record, mono_bytes, pixel_bytes):
+    """커밋된 site/ 의 쪽마다 받는 글꼴의 바이트 {쪽: 바이트}. 본문 글꼴(IBM Plex Sans KR)은 굵기 셋(300, 400, 500. 결정 270)
+    모두에서 unicode-range 가 쪽의 본문 글자에 걸리는 조각을 받는다고 세고(보수적. 쪽이 쓰지 않는 굵기는 브라우저가 받지 않는다),
+    book.js 를 싣는 쪽은 그 스크립트의 글과 살아 있는 도판의 견본(engine/selftest.json)의 글자도 더한다(보수적).
+    픽셀 글꼴(Galmuri11)은 한 파일이고 결과 자리가 있는 쪽이나 book.js 를 싣는 쪽(판정 줄을 다시 쓴다)에서 받는다고 센다(보수적).
+    고정폭은 두 벌을 늘 센다(보수적)."""
     js = {ord(c) for c in build.script_text(build.read_text(os.path.join(build.STATIC, "book.js")))}
     samples = build.read_json(os.path.join(build.ENGINE_DIR, "selftest.json"))["plates"]
     live = set()
     for g in samples:
         for smp in g["samples"]:
             live |= {ord(c) for c in build.font_text("\n".join(v for v in smp["expected"]["html"].values() if v))[0]}
-    ranges = [(sl["bytes"], build.parse_ranges(sl["unicodeRange"])) for sl in record["slices"]]
+    ranges = [(sl["bytes"], build.parse_ranges(sl["unicodeRange"])) for face in record["faces"] for sl in face["slices"]]
     out = {}
     for dirpath, _d, files in os.walk(build.SITE):
         for fn in files:
@@ -4146,21 +4289,27 @@ def page_font_bytes(record, mono_bytes):
             if not fn.endswith(".html"):
                 continue
             text = build.read_text(path)
-            if "static/book.css" not in text:
+            # 머리의 주석이 파일 이름을 말할 수 있으므로(견본) 이름이 아니라 싣는 요소로 가린다
+            if not re.search(r'<link rel="stylesheet" href="[^"]*static/book\.css">', text):
                 continue
-            chars = {ord(c) for c in build.font_text(text)[0]}
-            if "static/book.js" in text:
+            sans, _mono, pixel = build.font_text(text)
+            chars = {ord(c) for c in sans}
+            loads_js = re.search(r'<script type="module" src="[^"]*static/book\.js">', text) is not None
+            if loads_js:
                 chars |= js | live
-            out[os.path.relpath(path, build.SITE)] = sum(b for b, r in ranges if r & chars) + mono_bytes
+            px = pixel_bytes if pixel or loads_js else 0
+            out[os.path.relpath(path, build.SITE)] = sum(b for b, r in ranges if r & chars) + mono_bytes + px
     return out
 
 
 class FontTest(unittest.TestCase):
-    """본명조 조각의 자체 호스팅과 글자 포함 검사(3단계, PG-05d. 설계 3.2절, 8.2절, 8.4절)."""
+    """본문 글꼴 IBM Plex Sans KR 의 굵기 셋(300, 400, 500)의 조각과 픽셀 글꼴 Galmuri11 의 자체 호스팅과 글자 포함 검사(3단계
+    PG-05d, 결정 258 의 PG-20, 결정 270. 설계 3.2절, 8.2절, 8.4절)."""
 
     @classmethod
     def setUpClass(cls):
-        cls.record = build.read_json(build.SERIF_RECORD)
+        cls.record = build.read_json(build.SANS_RECORD)
+        cls.pixel = build.read_json(build.PIXEL_RECORD)
         cls.mono = build.read_json(build.MONO_RECORD)
         sys.path.insert(0, os.path.join(build.PLAYGROUND, "tools"))
         import fetch_fonts   # fontTools 없이도 읽힌다(쓸 때만 부른다)
@@ -4174,74 +4323,172 @@ class FontTest(unittest.TestCase):
         self.assertEqual(build.parse_ranges(self.mono["charset"]["ranges"]).__len__(), self.mono["charset"]["count"])
 
     def test_record_matches_the_tool(self):
-        """기록의 출처는 도구에 고정한 판과 해시다. 조각은 받은 그대로 두고, 같은 출처의 파일만 싣는다."""
+        """기록의 출처는 도구에 고정한 판과 해시다. 조각과 파일은 받은 그대로 두고, 같은 출처의 파일만 싣는다. 본문 글꼴은
+        IBM Plex Sans KR 의 정적 굵기 셋(300, 400, 500)이고 굵기마다 같은 규칙으로 고른 조각을 싣는다(결정 270)."""
         src = self.record["source"]
-        self.assertEqual((src["package"], src["version"], src["sha256"], src["integrity"], src["bytes"]),
-                         (self.tool.PACKAGE, self.tool.VERSION, self.tool.TARBALL_SHA256, self.tool.TARBALL_INTEGRITY,
-                          self.tool.TARBALL_BYTES))
-        self.assertEqual(self.record["ofl"]["sha256"], self.tool.OFL_SHA256)
-        self.assertEqual(self.record["ofl"]["reserved_font_names"], [])
-        self.assertEqual(self.record["family"], "Noto Serif KR")
+        self.assertEqual({k: src[k] for k in self.tool.SANS}, self.tool.SANS)
+        self.assertEqual((src["package"], src["version"]), ("@ibm/plex-sans-kr", "1.1.0"))
+        self.assertEqual(self.record["family"], "IBM Plex Sans KR")
+        faces = self.record["faces"]
+        self.assertEqual([(f["weight"], f["style"]) for f in faces], [(300, "Light"), (400, "Regular"), (500, "Medium")])
+        self.assertEqual([(f["weight"], f["style"]) for f in faces], list(self.tool.SANS_WEIGHTS.items()))
+        self.assertNotIn("axes", self.record)   # 가변 글꼴이 아니다
         self.assertEqual(self.record["display"], "swap")
-        self.assertEqual(self.record["bytes"], sum(s["bytes"] for s in self.record["slices"]))
+        for f in faces:
+            self.assertEqual(f["bytes"], sum(s["bytes"] for s in f["slices"]))
+        self.assertEqual(self.record["bytes"], sum(f["bytes"] for f in faces))
+        # 지금의 판은 세 굵기의 조각 차례와 unicode-range 가 같아, 굵기마다 같은 조각을 고른다
+        picked = [[(s["key"], s["unicodeRange"]) for s in f["slices"]] for f in faces]
+        self.assertEqual(picked[1:], [picked[0], picked[0]])
         self.assertNotIn("tools", self.record)   # 도구의 판을 적지 않는다. 판이 달라도 cmap 이 같으면 기록이 같다
+        # IBM Plex Sans KR 은 예약 글꼴 이름 "Plex" 를 선언한다. 조각을 고치지 않고 싣으므로(고친 판이 아니다) 원래 이름을 쓸 수 있다
+        self.assertEqual(self.record["ofl"]["reserved_font_names"], ["Plex"])
+        self.assertEqual((self.record["ofl"]["file"], self.record["ofl"]["holder"]), ("OFL-Plex.txt", "IBM Corp."))
         ofl = build.read_bytes(os.path.join(build.FONTS_DIR, self.record["ofl"]["file"]))
-        self.assertEqual(build.sha256(ofl), self.tool.OFL_SHA256)
-        self.assertNotIn(b"Reserved Font Name", ofl.split(b"This Font Software")[0])
-        for s in self.record["slices"]:
-            self.assertRegex(s["file"], self.tool.SLICE_FILE)
-            self.assertEqual(s["file"], "noto-serif-kr-%s-wght-normal.woff2" % s["key"])
-        # 3단계 조건 6의 한도(1.5MB)는 쪽이 받는 조각만 센다(selftest_browser.py 가 쪽마다 잰다). PG-16b 까지는 커밋된 글꼴
-        # 전부가 그 한도 안이어서 전부를 셌다. 언어 안내서의 글자로 조각이 늘어 전부(1,537,812바이트)가 한도를 넘은 뒤로는
-        # 쪽마다 센다: 브라우저는 unicode-range 가 쪽의 본문 글자에 걸리는 조각만 받는다. 고정폭은 두 벌을 늘 센다(보수적)
+        self.assertEqual(build.sha256(ofl), self.record["ofl"]["sha256"])
+        self.assertIn('Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"\r\n'.encode("utf-8"),
+                      ofl.split(b"This Font Software")[0])   # 받은 그대로라 줄 끝이 CRLF 다(판권은 LF 로 찍는다)
+        for f in faces:
+            for s in f["slices"]:
+                self.assertRegex(s["file"], self.tool.SANS_SLICE)
+                self.assertEqual(s["file"], "IBMPlexSansKR-%s-%s.woff2" % (f["style"], s["key"]))
+                self.assertEqual(build.sha256(build.read_bytes(os.path.join(build.FONTS_DIR, s["file"]))), s["sha256"])
+        psrc = self.pixel["source"]
+        self.assertEqual({k: psrc[k] for k in self.tool.PIXEL}, self.tool.PIXEL)
+        self.assertEqual((self.pixel["family"], self.pixel["file"], self.pixel["weight"], self.pixel["display"]),
+                         ("Galmuri11", "Galmuri11.woff2", 400, "swap"))
+        data = build.read_bytes(os.path.join(build.FONTS_DIR, self.pixel["file"]))
+        self.assertEqual((len(data), build.sha256(data)), (self.pixel["bytes"], self.pixel["sha256"]))
+        self.assertEqual(self.pixel["ofl"]["reserved_font_names"], ["Galmuri"])   # 꾸러미 CSS 의 머리가 적는 이름
+        pofl = build.read_bytes(os.path.join(build.FONTS_DIR, self.pixel["ofl"]["file"]))
+        self.assertEqual(build.sha256(pofl), self.pixel["ofl"]["sha256"])
+        # 걷어 낸 본명조(결정 258)와 Pretendard(결정 270)의 산출물은 남지 않는다
+        self.assertEqual([n for n in os.listdir(build.FONTS_DIR) if "noto" in n.lower() or "pretendard" in n.lower()], [])
+        # 3단계 조건 6의 한도(1.5MB)는 쪽이 받는 글꼴만 센다(selftest_browser.py 가 5장을 잰다). 브라우저는 unicode-range 가
+        # 쪽의 본문 글자에 걸리는 조각만 받는다. 본문 글꼴은 굵기 셋을 모두, 픽셀 글꼴은 결과 자리가 있는 쪽에서, 고정폭은 두 벌을
+        # 늘 센다(보수적)
         mono = sum(f["bytes"] for f in self.mono["faces"].values())
-        worst = max(page_font_bytes(self.record, mono).items(), key=lambda kv: kv[1])
+        worst = max(page_font_bytes(self.record, mono, self.pixel["bytes"]).items(), key=lambda kv: kv[1])
         self.assertLessEqual(worst[1], 1500000, worst[0])
 
     def test_font_files_check_hashes_and_css_block(self):
         names = [n for n, _ in build.font_files()]
+        slices = [s for f in self.record["faces"] for s in f["slices"]]
         self.assertEqual(sorted(names), sorted(["GoetheMono-Regular.woff2", "GoetheMono-Bold.woff2", "OFL.txt",
-                                                self.record["ofl"]["file"]] + [s["file"] for s in self.record["slices"]]))
-        css = build.read_text(os.path.join(build.STATIC, "book.css"))
-        block = build.css_block(css, "book.css")
-        self.assertEqual(block, build.serif_css(self.record))
-        self.assertEqual(block.count("@font-face"), len(self.record["slices"]))
-        with self.assertRaises(build.BuildError):   # 손으로 고친 구간
-            build.font_files(css.replace("font-display: swap", "font-display: block", 1))
-        with self.assertRaises(build.BuildError):   # 표지가 없음
-            build.font_files(css.replace(build.SERIF_CSS_END, ""))
+                                                self.record["ofl"]["file"], self.pixel["file"], self.pixel["ofl"]["file"]]
+                                               + [s["file"] for s in slices]))
+        block = build.font_css(self.record, self.pixel)
+        self.assertEqual(block.count("@font-face"), len(slices) + 1)
+        # 본문 글꼴은 굵기마다 조각의 @font-face 다(가변 글꼴의 굵기 범위가 아니다). 기기의 글꼴(local())은 부르지 않는다
+        for f in self.record["faces"]:
+            self.assertEqual(block.count(f"  font-weight: {f['weight']}; font-style: normal; font-display: swap;\n  unicode-range:"),
+                             len(f["slices"]))
+        self.assertEqual(block.count('font-family: "IBM Plex Sans KR";'), len(slices))
+        self.assertNotIn("local(", block)
+        for name in build.FONT_CSS_FILES:   # 책과 작업실이 같은 구간을 싣는다
+            css = build.read_text(os.path.join(build.STATIC, name))
+            with self.subTest(css=name):
+                self.assertEqual(build.css_block(css, name), block)
+                with self.assertRaises(build.BuildError):   # 손으로 고친 구간
+                    build.font_files({name: css.replace("font-display: swap", "font-display: block", 1)})
+                with self.assertRaises(build.BuildError):   # 표지가 없음
+                    build.font_files({name: css.replace(build.FONT_CSS_END, "")})
         tmp = tempfile.mkdtemp()
         try:
             for name in names:
                 shutil.copy(os.path.join(build.FONTS_DIR, name), tmp)
-            bad = os.path.join(tmp, self.record["slices"][0]["file"])
-            with open(bad, "ab") as fh:
-                fh.write(b"\0")
-            saved = build.FONTS_DIR
+            saved = build.FONTS_DIR   # 기록은 static/fonts/ 의 것을 그대로 읽는다
             build.FONTS_DIR = tmp
             try:
-                with self.assertRaises(build.BuildError):
-                    build.font_files()
-                os.remove(bad)
-                with self.assertRaises(build.BuildError):
-                    build.font_files()
+                self.assertEqual(sorted(n for n, _ in build.font_files()), sorted(names))
+                for bad in (slices[0]["file"], slices[-1]["file"], self.pixel["file"]):
+                    with self.subTest(bad=bad):
+                        path = os.path.join(tmp, bad)
+                        keep = build.read_bytes(path)
+                        with open(path, "ab") as fh:
+                            fh.write(b"\0")
+                        with self.assertRaises(build.BuildError):
+                            build.font_files()
+                        os.remove(path)
+                        with self.assertRaises(build.BuildError):
+                            build.font_files()
+                        with open(path, "wb") as fh:
+                            fh.write(keep)
             finally:
                 build.FONTS_DIR = saved
         finally:
             shutil.rmtree(tmp)
 
     def test_font_text_follows_book_css(self):
-        """갈래는 book.css 를 따른다: code, pre, table.lc, .trace 는 고정폭, table.lc 의 tr.res 칸은 본문."""
+        """갈래는 book.css 를 따른다: code, pre, table.lc, .trace 는 고정폭, table.lc 의 tr.res 와 tr.gloss 의 칸, .ftype 의
+        p.ask 는 본문.
+        결과 자리(판정 줄, 교정지의 머리 줄, 도판 밖의 줄을 가리키는 줄, 상태 낱말)는 픽셀이고 그 안의 code 는 고정폭이다.
+        교정지(pre), 힌트, 이름 풀이, 읽으면서 물을 것, 조판자 주 안의 상태 낱말은 둘레를 따른다(결정 258).
+        가제본 도장과 장 번호도 픽셀이다(결정 269, 270, 271. 271 에서 장 번호는 제목 앞의 보조색 글이다)."""
         frag = ('<title>타</title><p>가<code>나</code></p><pre class="src"><span class="l" data-line="7">다</span></pre>'
                 '<table class="lc"><tr><td>라</td></tr><tr class="res"><td>마<code>바</code>'
                 '<p class="trace">사</p></td></tr></table><script>"아"</script><!-- 자 --><p title="차">카</p>'
                 '<p class="trace">파</p>')
-        serif, mono = build.font_text(frag)
+        serif, mono, pixel = build.font_text(frag)
         self.assertEqual(serif, set("가마카파"))   # .trace 는 tr.res 안에서만 고정폭이다
         self.assertEqual(mono, set("나7다라바사"))
+        self.assertEqual(pixel, set())
         # 닫지 않은 tr.res 의 칸은 다음 행이 닫는다(브라우저와 같이). 뒤 행은 다시 고정폭이다
-        serif, mono = build.font_text('<table class="lc"><tr class="res"><td>설명<tr><td>코드─</table>')
-        self.assertEqual((serif, mono), (set("설명"), set("코드─")))
+        serif, mono, pixel = build.font_text('<table class="lc"><tr class="res"><td>설명<tr><td>코드─</table>')
+        self.assertEqual((serif, mono, pixel), (set("설명"), set("코드─"), set()))
+        # 표 안의 이름 풀이(tr.gloss > td:last-child)와 .ftype 의 읽으면서 물을 것(p.ask)은 본문이고, 그 머리 낱말도
+        # 둘레를 따라 본문이다. 그 안의 code 와 pre 는 고정폭이다
+        frag = ('<div class="ftype"><table class="lc"><tbody><tr><td>칸</td></tr><tr class="gloss"><td></td><td>'
+                '<p class="gh"><span class="lab">이름 풀이</span> <code>값</code></p><pre class="def">정의</pre></td></tr>'
+                '</tbody><tbody class="ask"><tr><td></td><td><p class="ask"><span class="lab">물을 것</span> 왜'
+                '<code>뜻</code></p></td></tr></tbody></table></div>')
+        serif, mono, pixel = build.font_text(frag)
+        self.assertEqual((serif, mono, pixel), (set("이름 풀물을것왜"), set("칸값정의뜻"), set()))
+        frag = ('<p class="verdict" role="status">결과: <span class="lab">통과</span> · 오류 0<code>둘</code></p>'
+                '<div class="proof"><p class="ph">교정지 · <code>셋</code> · <a class="legend">범례</a></p>'
+                '<pre class="out"><span class="lab">넷</span></pre></div><p class="away">다섯</p><div class="verdict">여섯</div>'
+                '<p class="msg"><a><span class="lab">일곱</span></a></p><p class="hint"><span class="lab">여덟</span>아홉</p>'
+                '<p class="gh"><span class="lab">열</span></p><div class="tnote"><p><span class="lab">하나</span></p></div>')
+        serif, mono, pixel = build.font_text(frag)
+        self.assertEqual(pixel, set("결과: 통과·오류0교정지범례다섯일곱"))
+        self.assertEqual(mono, set("둘셋넷"))
+        self.assertEqual(serif, set("여섯덟아홉열하나"))   # div.verdict 는 결과 자리가 아니다(책의 판정 줄은 p 다)
+        # 기계의 이름표(결정 269, 270): 가제본 도장(p.stamp)과 장 번호(span.chap)는 픽셀이다. 절 번호(h2 의 span.no)와 h1 의
+        # 제목, 다른 태그의 stamp 는 본문이다
+        frag = ('<p class="stamp">도장</p><h1><span class="no chap">5.</span> 제목</h1><h2><span class="no">1.</span> 절</h2>'
+                '<div class="stamp">틀</div><h1><span class="no chap">부록 가</span> 문법</h1>')
+        serif, mono, pixel = build.font_text(frag)
+        self.assertEqual((serif, mono, pixel), (set("제목1.절틀문법 "), set(), set("도장5.부록 가")))
+
+    def test_pixel_rules_match_the_build(self):
+        """book.css 의 픽셀 규칙은 둘이다. 찍힌 쪽의 규칙은 빌드가 글자를 나누는 자리(PIXEL_PLACES, PIXEL_KEEP)와 같은
+        선택자이고, 스크립트가 붙이는 픽셀 자리(읽기 설정의 이름표, 독해 기록의 수)의 규칙은 PIXEL_KEYS 의 선택자다(그 글은
+        book.js 의 글로 대조한다. 결정 271 의 상태 표시창인 방주의 알림, 교정지의 띠, 면주의 적재 표시도 그 규칙에 든다).
+        작업실은 픽셀 글꼴을 결과의 영수증(판정 줄, 교정지의 머리)과 이름표(면주의 범위 LCD, 틀과 견본의 이름표, [찍기]의
+        단축키)와 상태 표시창(진행, 낡은 판의 알림, 짧은 알림, 넣어 보는 띠. 결정 271)에 쓴다(결정 258, 270, 271). 주 동작의
+        단추는 산세리프다."""
+        places, keep = build.pixel_selectors()
+        css = build.read_text(os.path.join(build.STATIC, "book.css"))
+        self.assertIn(places + " { font-family: var(--pixel); }", css)
+        self.assertIn(keep + " { font-family: inherit; font-size: inherit; }", css)
+        self.assertIn(", ".join(build.PIXEL_KEYS) + " { font-family: var(--pixel); }", css)
+        self.assertEqual(css.count("var(--pixel)"), 2)
+        js = build.read_text(os.path.join(build.STATIC, "book.js"))
+        self.assertIn('legend: "지면"', js)   # 이름표와 수의 글이 book.js 에 있다(그래서 빌드가 픽셀 갈래로 대조한다)
+        self.assertIn("`적어 둔 기록 ${n}개`", js)
+        ws = build.read_text(os.path.join(build.STATIC, "workshop.css"))
+        # 작업실에서 픽셀 글꼴을 쓰는 규칙의 선택자(주석을 빼고 읽음)
+        rules = re.sub(r"/\*.*?\*/", "", ws, flags=re.S)
+        uses = [re.sub(r"\s+", " ", m.group(1)).strip() for m in re.finditer(r"([^{};]+)\{[^}]*var\(--pixel\)", rules)]
+        self.assertEqual(uses, [".runhead .scope", "legend", "button.primary kbd", ".verdict",
+                                ".busy > span, .stale, .toast, .trial-bar", ".proof-head"])
+        self.assertEqual(rules.count("var(--pixel)"), 6)
+        for name in ("book.css", "workshop.css"):
+            text = build.read_text(os.path.join(build.STATIC, name))
+            self.assertIn('--pixel: "Galmuri11", "Goethe Mono", monospace;', text)
+            self.assertIn('--sans: "IBM Plex Sans KR",', text)
+            self.assertNotIn("Noto Serif", text)
+            self.assertNotIn("fonts.googleapis", text)
 
     def test_js_strings_skip_comments(self):
         js = ('// "주석" 안의 글\nconst a = "가\\"나"; /* \'주석\' */ const b = `다 ${x + "라"}`;\n'
@@ -4263,22 +4510,33 @@ class FontTest(unittest.TestCase):
             with self.subTest(js=js), self.assertRaises(build.ScriptError):
                 build.js_strings(js)
 
-    def test_coverage_takes_the_last_face_first(self):
-        """unicode-range 가 겹치면 뒤에 적힌 조각부터 본다. 라틴 조각이 맨 뒤라 ASCII 는 라틴 조각에서 찍힌다."""
-        cov = build.serif_coverage(self.record)
-        latin = "noto-serif-kr-latin-wght-normal.woff2"
-        self.assertEqual(self.record["slices"][-1]["file"], latin)
-        self.assertEqual({cov[ord(c)] for c in "Goethe check 0-9"}, {latin})
-        self.assertIn(ord("가"), cov)
-        self.assertNotIn(ord("힣"), cov)   # 원고에 없는 글자의 조각([2])은 두지 않았다
+    def test_coverage_needs_every_weight_and_takes_the_last_face_first(self):
+        """본문 글자는 굵기 셋(결정 270) 모두가 찍을 수 있어야 덮인다. 같은 굵기에서 unicode-range 가 겹치면 뒤에 적힌 조각부터
+        본다. IBM 의 조각은 겹치지 않고, ASCII 의 대부분과 자주 쓰는 한글은 굵기마다 조각 92 가 담는다."""
+        cov = build.sans_coverage(self.record)
+        common = tuple("IBMPlexSansKR-%s-92.woff2" % f["style"] for f in self.record["faces"])
+        self.assertEqual({cov[ord(c)] for c in "Goethe check 0-8 가 이"}, {common})
+        self.assertNotIn(ord("힣"), cov)   # 원고와 찍은 쪽과 작업실에 없는 글자의 조각은 두지 않았다
+        self.assertNotIn(ord("힣"), {c for f in self.record["faces"] for s in f["slices"] for c in build.parse_ranges(s["unicodeRange"])})
+        self.assertIn(ord("힣"), build.parse_ranges(self.pixel["cmap"]))   # 픽셀 글꼴은 통째로 싣는다
+
+        def face(weight, *slices):
+            return {"weight": weight, "slices": [{"file": f, "unicodeRange": r, "cmap": c} for f, r, c in slices]}
+        # 300 에서는 B 를 뒤의 조각 b 가 찍는다. C 는 400 의 cmap 에 없으므로 덮이지 않는다
+        made = {"faces": [face(300, ("a", "U+41-43", ["0041-0043"]), ("b", "U+42", ["0042"])),
+                          face(400, ("c", "U+41-43", ["0041-0042"]))]}
+        self.assertEqual(build.sans_coverage(made), {0x41: ("a", "c"), 0x42: ("b", "c")})
 
     def test_check_glyphs(self):
         """찍히는 글자가 글꼴에 없으면 멈추고, 그 글자와 자리를 알린다. 알고 둔 예외(KNOWN_FALLBACK)는 지나간다."""
         counts = build.check_glyphs({"a.html": "<p>가 Goethe</p><pre>나 → ⇒</pre>"}, {}, {"b.js": '"▸ 다"'})
-        self.assertEqual(counts, {"본문": len(set("가 Goethe▸다")), "고정폭": len(set("나 →⇒"))})
+        # 스크립트의 글은 본문 자리에도 결과 자리(픽셀)에도 붙으므로 두 갈래에서 센다
+        self.assertEqual(counts, {"본문": len(set("가 Goethe▸다")), "고정폭": len(set("나 →⇒")), "픽셀": len(set("▸다"))})   # 공백은 쪽에서만 센다
         for pages, scripts, want in [({"a.html": "<p>힣</p>"}, {}, "본문 '힣'(U+D7A3) · a.html"),
                                      ({"a.html": "<pre>✓</pre>"}, {}, "고정폭 '✓'(U+2713) · a.html"),
-                                     ({}, {"b.js": '"✓"'}, "본문 '✓'(U+2713) · b.js")]:
+                                     ({"a.html": '<p class="verdict">✓</p>'}, {}, "픽셀 '✓'(U+2713) · a.html"),
+                                     ({}, {"b.js": '"✓"'}, "본문 '✓'(U+2713) · b.js"),
+                                     ({}, {"b.js": '"✓"'}, "픽셀 '✓'(U+2713) · b.js")]:
             with self.subTest(want=want), self.assertRaises(build.BuildError) as cm:
                 build.check_glyphs(pages, {}, scripts)
             self.assertIn(want, str(cm.exception))
@@ -4319,6 +4577,25 @@ class FontTest(unittest.TestCase):
         counts = build.check_glyphs(pages, frags, {"book.js": build.read_text(os.path.join(build.STATIC, "book.js"))})
         self.assertGreater(counts["본문"], 200)
         self.assertGreater(counts["고정폭"], 150)
+
+
+    def test_workshop_glyphs_are_all_in_the_committed_fonts(self):
+        """작업실(static/workshop.html, workshop.js, 틀의 카드)의 글자가 모두 커밋된 본문 글꼴의 조각에 있고, 판정 줄과 교정지의
+        머리와 [찍기]의 단축키를 쓰는 workshop.js 의 글은 모두 픽셀 글꼴에 있다(결정 258, 270. 작업실도 같은 글꼴을 같은
+        출처에서 받는다). 빌드는 작업실을 대조하지 않으므로(build.workshop_glyph_inputs) 여기서 본다. 본문 글꼴의 알고 둔
+        예외는 셋이다. 단축키의 표지 ⌘ 와 ↵ 는 본문 글꼴에 없으나 [찍기] 단추 안의 픽셀 글꼴(Galmuri11)로 찍히고 그 글꼴에는
+        둘이 있다(결정 269, 270. 그 전에는 기기의 기호 글꼴로 찍혔다). U+FEFF 는 들인 파일의 BOM 을 지우는 글이라 찍히지 않는다."""
+        pages, frags, scripts = build.workshop_glyph_inputs()
+        self.assertEqual(sorted(pages), ["static/workshop.html"])
+        self.assertEqual(sorted(scripts), ["static/workshop.js"])
+        self.assertIn("frames/common.json", frags)
+        cover = build.coverages()
+        known = {"⌘", "↵", "\ufeff"}
+        chars = {ch for (_k, ch) in build.book_chars(pages, frags, scripts)}
+        self.assertGreater(len(chars), 300)
+        self.assertEqual(sorted(c for c in chars if ord(c) not in cover["본문"]), sorted(known))
+        js = build.script_text(scripts["static/workshop.js"])
+        self.assertEqual(sorted(c for c in js if ord(c) not in cover["픽셀"]), ["\ufeff"])
 
 
 class BuildTest(unittest.TestCase):

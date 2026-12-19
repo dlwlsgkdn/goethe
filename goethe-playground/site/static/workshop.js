@@ -725,7 +725,7 @@ function selectFrame(frameId, sampleId, opts = {}) {
   renderSampleList();
   renderCard();
   clearProof();
-  setVerdict("아직 찍지 않았습니다.");
+  setVerdict(NOT_YET);
   updateScope(null);
   updateButtons();
   renderTrialBar();
@@ -779,8 +779,13 @@ function verdictParts(run, kind) {
   return [{ t: "끝났습니다" }];
 }
 
+// 아직 찍지 않은 판정 줄은 영수증이 아니다(결정 271): 종이 없이 출력구만 있다(.blank). 결과나 거절이 오면 종이가 된다.
+const NOT_YET = "아직 찍지 않았습니다.";
+
 function setVerdict(parts) {
   const v = $("verdict");
+  unfeed();   // 돌던 영수증의 움직임은 거둔다. 새 결과이면 revealVerdict 가 다시 낸다(결정 271)
+  v.classList.toggle("blank", parts === NOT_YET);
   if (typeof parts === "string") { v.textContent = parts; return; }
   v.replaceChildren(...parts.flatMap((p) => [p.spot ? el("span", { class: "lab spot", text: p.t }) : p.t]));
 }
@@ -870,6 +875,7 @@ function refreshBusy() {
   const b = $("busy");
   let text = null;
   let stop = false;
+  let idle = false;   // 아직 받지 않은 검사기의 안내: 일이 도는 것이 아니므로 표시등을 켜지 않는다(결정 271)
   if (e && e.state === "loading") {
     text = e.info ? "검사기를 다시 띄우는 중입니다…" : "검사기를 받는 중입니다 (약 6MB, 처음 한 번)…";
     stop = e.loadSlow;
@@ -882,8 +888,10 @@ function refreshBusy() {
     text = "앞 작업이 끝나기를 기다리는 중입니다…";
   } else if (S.lazyNote && e && e.state === "idle") {
     text = "검사기는 처음 [찍기]를 누를 때 받습니다 (약 6MB).";
+    idle = true;
   }
   b.hidden = !text;
+  b.classList.toggle("idle", idle);
   $("busy-text").textContent = text || "";
   $("btn-stop").hidden = !stop;
   const working = Boolean(e && (e.current || e.pending));
@@ -1239,6 +1247,7 @@ async function print() {
   revealVerdict();
   const est = estimateMs(S.printed);
   const out = { run, mutants: res.result.mutants, timing: timing.last };
+  // 이어서 저절로 뽑는 질문은 같은 [찍기]의 결과라 영수증을 다시 내지 않는다(결정 271)
   if (!keepQ && est !== null && est <= 3000) out.questions = await questions({ auto: true, prevQuestions: before ? before.questions : null });
   return out;
 }
@@ -1268,7 +1277,7 @@ async function questions(opts = {}) {
   const diffs = S.shown.filter((e) => e.kind === "diff");
   showRuns([{ run: cur.check, kind: "check", prev: head }, { run, kind: "questions", prev: prevQ }, ...diffs]);
   setVerdict([...verdictParts(cur.check, "check"), { t: " · " }, ...verdictParts(run, "questions")]);
-  revealVerdict();
+  revealVerdict({ quiet: Boolean(opts.auto) });
   return { run };
 }
 
@@ -1304,10 +1313,35 @@ async function compare() {
   return { run };
 }
 
-function revealVerdict() {
+function revealVerdict(opts = {}) {
   const v = $("verdict");
   const r = v.getBoundingClientRect();
   if (r.top < 48 || r.bottom > window.innerHeight) v.scrollIntoView({ block: "nearest" });
+  if (!opts.quiet) feed();
+}
+
+// 영수증이 나오는 것(결정 271): [찍기], [질문 뽑기], [직전 판과 견주기]의 새 결과가 오면 판정 줄(과 그 둘째 줄인 첫 오류의 자리)과
+// 교정지의 종이를 출력구 아래부터 차례로 드러낸다. clip-path 만 움직이고(자리, 크기, DOM, 글은 그대로다) 끝나면 아무것도 남기지
+// 않는다(fill: backwards). 첫 조각은 180ms, 뒤 조각들은 120ms 뒤에 320ms 에 함께 연다(8단). 기다리지 않는다. 동작 줄이기에서는
+// 돌리지 않는다(양식의 clip-path: none 이 한 번 더 덮는다). 거절과 오류, 틀 바꾸기에서는 부르지 않고(revealVerdict 를 부르는 세 곳만),
+// 돌던 것은 setVerdict 가 거둔다. [찍기]에 이어 저절로 뽑는 질문의 결과에서도 다시 내지 않는다.
+const STILL = matchMedia("(prefers-reduced-motion: reduce)");
+const FEED = [{ clipPath: "inset(-4px -12px calc(100% - 3px) -12px)" }, { clipPath: "inset(-4px -12px -12px -12px)" }];
+function unfeed() {
+  for (const e of [$("verdict"), $("spot"), $("proof")]) {
+    if (e && typeof e.getAnimations === "function") for (const a of e.getAnimations()) if (a.id === "feed") a.cancel();
+  }
+}
+function feed() {
+  const v = $("verdict");
+  const spot = v.nextElementSibling && v.nextElementSibling.matches(".spot-line:not([hidden])") ? v.nextElementSibling : null;
+  const list = [v, spot, $("proof")].filter((e) => e && e.getClientRects().length);
+  unfeed();
+  if (STILL.matches || typeof v.animate !== "function") return;
+  list.forEach((e, i) => {
+    const a = e.animate(FEED, { duration: i ? 320 : 180, delay: i ? 120 : 0, easing: "steps(8, end)", fill: "backwards" });
+    a.id = "feed";
+  });
 }
 
 // ───────────────────────── 들이기와 내려받기 ─────────────────────────

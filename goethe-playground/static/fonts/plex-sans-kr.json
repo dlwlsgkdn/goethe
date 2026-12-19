@@ -1,0 +1,1335 @@
+{
+  "_about": "본문 글꼴 IBM Plex Sans KR 의 굵기 300, 400, 500 의 조각(결정 270). tools/fetch_fonts.py 가 쓴다. 손으로 고치지 않는다. press/build.py 가 이 기록으로 조각의 해시와 book.css, workshop.css 의 글꼴 구간을 대조하고, 찍히는 본문 글자가 굵기마다 조각의 cmap 에 있는지 본다(세 굵기 모두에 있어야 한다).",
+  "basis": {
+    "chars": 776,
+    "manuscript": "goethe-lang/docs/guide-human.md",
+    "pages": [
+      "goethe-playground/site/answers.html",
+      "goethe-playground/site/appendix-a.html",
+      "goethe-playground/site/appendix-b.html",
+      "goethe-playground/site/brief.html",
+      "goethe-playground/site/ch01.html",
+      "goethe-playground/site/ch02.html",
+      "goethe-playground/site/ch03.html",
+      "goethe-playground/site/ch04.html",
+      "goethe-playground/site/ch05.html",
+      "goethe-playground/site/ch06.html",
+      "goethe-playground/site/ch07.html",
+      "goethe-playground/site/ch08.html",
+      "goethe-playground/site/ch09.html",
+      "goethe-playground/site/ch10.html",
+      "goethe-playground/site/ch11.html",
+      "goethe-playground/site/ch12.html",
+      "goethe-playground/site/cheatsheet.html",
+      "goethe-playground/site/colophon.html",
+      "goethe-playground/site/guide-ai.html",
+      "goethe-playground/site/index.html",
+      "goethe-playground/site/language/00-preface.html",
+      "goethe-playground/site/language/01-getting-started.html",
+      "goethe-playground/site/language/02-vocabulary.html",
+      "goethe-playground/site/language/03-world.html",
+      "goethe-playground/site/language/04-feature-file.html",
+      "goethe-playground/site/language/05-lifecycle.html",
+      "goethe-playground/site/language/06-conditions.html",
+      "goethe-playground/site/language/07-invariants.html",
+      "goethe-playground/site/language/08-deadlines.html",
+      "goethe-playground/site/language/09-assumptions.html",
+      "goethe-playground/site/language/10-boundaries.html",
+      "goethe-playground/site/language/11-examples.html",
+      "goethe-playground/site/language/12-evidence.html",
+      "goethe-playground/site/language/13-changes.html",
+      "goethe-playground/site/language/14-mistakes.html",
+      "goethe-playground/site/language/appendix-a-grammar.html",
+      "goethe-playground/site/language/appendix-b-words.html",
+      "goethe-playground/site/language/appendix-c-commands.html",
+      "goethe-playground/site/language/appendix-d-limits.html",
+      "goethe-playground/site/language/appendix-e-answers.html",
+      "goethe-playground/site/language/index.html",
+      "goethe-playground/site/reading.html",
+      "goethe-playground/site/round.html",
+      "goethe-playground/site/vocabulary.html"
+    ],
+    "printed": 740,
+    "samples": "살아 있는 도판의 견본(goethe-playground/site/engine/selftest.json 의 plates)",
+    "scripts": [
+      "goethe-playground/static/book.js"
+    ],
+    "workshop": [
+      "goethe-playground/frames/booking/card.json",
+      "goethe-playground/frames/common.json",
+      "goethe-playground/frames/machine/card.json",
+      "goethe-playground/frames/newvocab/card.json",
+      "goethe-playground/frames/order/card.json",
+      "goethe-playground/frames/seats/card.json",
+      "goethe-playground/static/workshop.html",
+      "goethe-playground/static/workshop.js"
+    ]
+  },
+  "bytes": 886068,
+  "display": "swap",
+  "faces": [
+    {
+      "bytes": 295468,
+      "slices": [
+        {
+          "bytes": 13476,
+          "cmap": [
+            "CB91-CBD3 CBD5-CBE3 CBE5-CC0B CC0E-CC0F CC11-CC13 CC15-CC1B CC1D-CC20 CC23-CC27 CC2A-CC2B CC2D CC2F CC31-CC37 CC3A CC3C"
+          ],
+          "file": "IBMPlexSansKR-Light-11.woff2",
+          "key": "11",
+          "sha256": "1d425d1eb2f441d24c746cb47418e2ee2ddcfaa54a1bddfc51411cf3979d2347",
+          "unicodeRange": "U+CB91-CBD3, U+CBD5-CBE3, U+CBE5-CC0B, U+CC0E-CC0F, U+CC11-CC13, U+CC15-CC1B, U+CC1D-CC20, U+CC23-CC27, U+CC2A-CC2B, U+CC2D, U+CC2F, U+CC31-CC37, U+CC3A, U+CC3C"
+        },
+        {
+          "bytes": 12320,
+          "cmap": [
+            "D679-D68B D68E-D69E D6A0 D6A2-D6A7 D6A9-D6C3 D6C6-D6C7 D6C9-D6CB D6CD-D6D3 D6D5-D6D6 D6D8-D6E3 D6E5-D6E7 D6E9-D6FB D6FD-D717 D719-D71F D721-D722"
+          ],
+          "file": "IBMPlexSansKR-Light-13.woff2",
+          "key": "13",
+          "sha256": "44d52067caa49972e7743adb3b25b39a5416681d6bdf47c6c8167354babef3ac",
+          "unicodeRange": "U+D679-D68B, U+D68E-D69E, U+D6A0, U+D6A2-D6A7, U+D6A9-D6C3, U+D6C6-D6C7, U+D6C9-D6CB, U+D6CD-D6D3, U+D6D5-D6D6, U+D6D8-D6E3, U+D6E5-D6E7, U+D6E9-D6FB, U+D6FD-D717, U+D719-D71F, U+D721-D722"
+        },
+        {
+          "bytes": 10392,
+          "cmap": [
+            "C101-C11B C11F C121-C123 C125-C12B C12E C132-C137 C13A-C13B C13D-C13F C141-C147 C14A C14C-C153 C155-C157 C159-C15B C15D-C166 C169-C16F C171-C177",
+            "C179-C18B C18E-C18F C191-C193 C195-C19B C19D-C19E C1A0 C1A2-C1A4 C1A6-C1BB"
+          ],
+          "file": "IBMPlexSansKR-Light-28.woff2",
+          "key": "28",
+          "sha256": "84c1a5973726310599768eb7049bc19b7c3bff02ddf2a8ff0e00f4c6f3468453",
+          "unicodeRange": "U+C101-C11B, U+C11F, U+C121-C123, U+C125-C12B, U+C12E, U+C132-C137, U+C13A-C13B, U+C13D-C13F, U+C141-C147, U+C14A, U+C14C-C153, U+C155-C157, U+C159-C15B, U+C15D-C166, U+C169-C16F, U+C171-C177, U+C179-C18B, U+C18E-C18F, U+C191-C193, U+C195-C19B, U+C19D-C19E, U+C1A0, U+C1A2-C1A4, U+C1A6-C1BB"
+        },
+        {
+          "bytes": 8860,
+          "cmap": [
+            "BE56 BE58 BE5C-BE5F BE62-BE63 BE65-BE67 BE69-BE74 BE76-BE7B BE7E-BE7F BE81-BE8E BE90 BE92-BEA7 BEA9-BECF BED2-BED3 BED5-BED6 BED9-BEE3 BEE6-BF06"
+          ],
+          "file": "IBMPlexSansKR-Light-32.woff2",
+          "key": "32",
+          "sha256": "b49bb25c2f008e3c231cd0c56364e2c00fbccde65a5b5fd7994042746c29cf0d",
+          "unicodeRange": "U+BE56, U+BE58, U+BE5C-BE5F, U+BE62-BE63, U+BE65-BE67, U+BE69-BE74, U+BE76-BE7B, U+BE7E-BE7F, U+BE81-BE8E, U+BE90, U+BE92-BEA7, U+BEA9-BECF, U+BED2-BED3, U+BED5-BED6, U+BED9-BEE3, U+BEE6-BF06"
+        },
+        {
+          "bytes": 10996,
+          "cmap": [
+            "BB90-BBA3 BBA5-BBAB BBAD-BBBF BBC1-BBF7 BBFA-BBFB BBFD-BBFE BC01-BC07 BC09-BC0A BC0E BC10 BC12-BC13 BC17 BC19-BC1A BC1E BC20-BC23 BC26",
+            "BC28 BC2A-BC2C BC2E-BC2F BC32-BC33 BC35-BC37 BC39-BC3F BC41-BC42 BC44 BC46-BC48 BC4A-BC4D"
+          ],
+          "file": "IBMPlexSansKR-Light-37.woff2",
+          "key": "37",
+          "sha256": "7bb4e9b564fe6ca0791bf6b334dc9f01af8d78d8d5b92e6d4d37c043768f0cd7",
+          "unicodeRange": "U+BB90-BBA3, U+BBA5-BBAB, U+BBAD-BBBF, U+BBC1-BBF7, U+BBFA-BBFB, U+BBFD-BBFE, U+BC01-BC07, U+BC09-BC0A, U+BC0E, U+BC10, U+BC12-BC13, U+BC17, U+BC19-BC1A, U+BC1E, U+BC20-BC23, U+BC26, U+BC28, U+BC2A-BC2C, U+BC2E-BC2F, U+BC32-BC33, U+BC35-BC37, U+BC39-BC3F, U+BC41-BC42, U+BC44, U+BC46-BC48, U+BC4A-BC4D"
+        },
+        {
+          "bytes": 10708,
+          "cmap": [
+            "BAE6-BAFB BAFD-BB17 BB19-BB33 BB37 BB39-BB3A BB3D-BB43 BB45-BB46 BB48 BB4A-BB4F BB51-BB53 BB55-BB57 BB59-BB62 BB64-BB8F"
+          ],
+          "file": "IBMPlexSansKR-Light-38.woff2",
+          "key": "38",
+          "sha256": "01677e3b7d5b6e95ba7387e89ddccb704467c06daf77aebdf10432c17c0df7f3",
+          "unicodeRange": "U+BAE6-BAFB, U+BAFD-BB17, U+BB19-BB33, U+BB37, U+BB39-BB3A, U+BB3D-BB43, U+BB45-BB46, U+BB48, U+BB4A-BB4F, U+BB51-BB53, U+BB55-BB57, U+BB59-BB62, U+BB64-BB8F"
+        },
+        {
+          "bytes": 10912,
+          "cmap": [
+            "B6A7-B6AA B6AC-B6B0 B6B2-B6EF B6F1-B727 B72A-B72B B72D-B72E B731-B737 B739-B73A B73C-B743 B745-B74C"
+          ],
+          "file": "IBMPlexSansKR-Light-44.woff2",
+          "key": "44",
+          "sha256": "1af1446d11d6c63767fb3d10e8ed723ae3a1d0886314a1f24434d523a021a1af",
+          "unicodeRange": "U+B6A7-B6AA, U+B6AC-B6B0, U+B6B2-B6EF, U+B6F1-B727, U+B72A-B72B, U+B72D-B72E, U+B731-B737, U+B739-B73A, U+B73C-B743, U+B745-B74C"
+        },
+        {
+          "bytes": 10440,
+          "cmap": [
+            "D464-D477 D47A-D47B D47D-D47F D481-D487 D489-D48A D48C D48E-D4E7 D4E9-D503 D505-D506"
+          ],
+          "file": "IBMPlexSansKR-Light-46.woff2",
+          "key": "46",
+          "sha256": "2b1162e14ecad3aed2e6fafa94b0a4b5c2ae039ad072b82d39b26084f0aff458",
+          "unicodeRange": "U+D464-D477, U+D47A-D47B, U+D47D-D47F, U+D481-D487, U+D489-D48A, U+D48C, U+D48E-D4E7, U+D4E9-D503, U+D505-D506"
+        },
+        {
+          "bytes": 10004,
+          "cmap": [
+            "B55F B562-B583 B585-B59F B5A2-B5A3 B5A5-B5A7 B5A9-B5B2 B5B5-B5BA B5BD-B604"
+          ],
+          "file": "IBMPlexSansKR-Light-47.woff2",
+          "key": "47",
+          "sha256": "8a7327099e3f0471372473ec4ed62c258a21077465601d2fcbcdc920f90f9f80",
+          "unicodeRange": "U+B55F, U+B562-B583, U+B585-B59F, U+B5A2-B5A3, U+B5A5-B5A7, U+B5A9-B5B2, U+B5B5-B5BA, U+B5BD-B604"
+        },
+        {
+          "bytes": 10488,
+          "cmap": [
+            "B1D6-B1E7 B1E9-B1FC B1FE-B203 B206-B207 B209-B20B B20D-B213 B216-B21F B221-B257 B259-B273 B275-B27B"
+          ],
+          "file": "IBMPlexSansKR-Light-52.woff2",
+          "key": "52",
+          "sha256": "3a254232cfa019bfef07a156b9bc3fdf17d733c6665840d3efd21b58617e8bcf",
+          "unicodeRange": "U+B1D6-B1E7, U+B1E9-B1FC, U+B1FE-B203, U+B206-B207, U+B209-B20B, U+B20D-B213, U+B216-B21F, U+B221-B257, U+B259-B273, U+B275-B27B"
+        },
+        {
+          "bytes": 5808,
+          "cmap": [
+            "215B-215E 2162-2169 2170-2179 2195-2199 21D2 21D4 2200 2202-2203 2207-2208 220B 220F 2211 221A 221D-221E 2220 2225",
+            "2227 2229-222C 222E 2234-2236 223D 2252 2260-2261 2264-2267 226A-226B 2282-2283 2286-2287 22A5 22EF 2312 2467-2478"
+          ],
+          "file": "IBMPlexSansKR-Light-69.woff2",
+          "key": "69",
+          "sha256": "efd0b374c2e707246839e1254704b18878d82945b63125428aa6590d2f93b7ff",
+          "unicodeRange": "U+215B-215E, U+2162-2169, U+2170-2179, U+2195-2199, U+21D2, U+21D4, U+2200, U+2202-2203, U+2207-2208, U+220B, U+220F, U+2211, U+221A, U+221D-221E, U+2220, U+2225, U+2227, U+2229-222C, U+222E, U+2234-2236, U+223D, U+2252, U+2260-2261, U+2264-2267, U+226A-226B, U+2282-2283, U+2286-2287, U+22A5, U+22EF, U+2312, U+2467-2478"
+        },
+        {
+          "bytes": 6144,
+          "cmap": [
+            "02DA 2160 2194 3132 3146 3149 339D AC2D ADC8 ADD3 AF48 B014 B134-B135 B158 B2AA B35F",
+            "B6A4 B9CF BB63 BD23 BE91 C29B C3F4 C42C C55C C573 C58F C78C C7DD C8F5 CAD1 CC48",
+            "CF10 CF20 D03C D07D D2A0 D30E D38D D3A8 D3C8 D5E5 D5F9 D6E4 FF02 FF1C"
+          ],
+          "file": "IBMPlexSansKR-Light-71.woff2",
+          "key": "71",
+          "sha256": "09ed1c23a8755a6760b95c442a0b97e9dafa6418673d1ac5e3d47c812b9a2ea9",
+          "unicodeRange": "U+02DA, U+2160, U+2194, U+3132, U+3146, U+3149, U+339D, U+AC2D, U+ADC8, U+ADD3, U+AF48, U+B014, U+B134-B135, U+B158, U+B2AA, U+B35F, U+B6A4, U+B9CF, U+BB63, U+BD23, U+BE91, U+C29B, U+C3F4, U+C42C, U+C55C, U+C573, U+C58F, U+C78C, U+C7DD, U+C8F5, U+CAD1, U+CC48, U+CF10, U+CF20, U+D03C, U+D07D, U+D2A0, U+D30E, U+D38D, U+D3A8, U+D3C8, U+D5E5, U+D5F9, U+D6E4, U+FF02, U+FF1C"
+        },
+        {
+          "bytes": 5892,
+          "cmap": [
+            "2466 25A1 25A3 261C 3151 3157 AE14 AE6C AEC0 AFC7 AFC9 B01C B028 B308 B311 B314",
+            "B31C B524 B560 B764 B920 B9E3 BD48 BE7D C0DB C231 C270 C2E3 C37D C3ED C530 C6A5",
+            "C6DC C7A4 C954 C974 D000 D565 D667 D6C5 D79D FF1E"
+          ],
+          "file": "IBMPlexSansKR-Light-72.woff2",
+          "key": "72",
+          "sha256": "46ecd465316c1a9c65d00bcb2d79cddb85eb69a29cedc8b3c3d73a30073a254a",
+          "unicodeRange": "U+2466, U+25A1, U+25A3, U+261C, U+3151, U+3157, U+AE14, U+AE6C, U+AEC0, U+AFC7, U+AFC9, U+B01C, U+B028, U+B308, U+B311, U+B314, U+B31C, U+B524, U+B560, U+B764, U+B920, U+B9E3, U+BD48, U+BE7D, U+C0DB, U+C231, U+C270, U+C2E3, U+C37D, U+C3ED, U+C530, U+C6A5, U+C6DC, U+C7A4, U+C954, U+C974, U+D000, U+D565, U+D667, U+D6C5, U+D79D, U+FF1E"
+        },
+        {
+          "bytes": 6644,
+          "cmap": [
+            "2032 2465 2642 3153 AC20 ACF6 AD90 AF5D AF80 AFCD AFF0 B0A1 B0B5 B1FD B2FC B380",
+            "B51B B584 B5B3 B8FD B93C B9F4 BB44 BC08 BC27 BC49 BE55 BE64 BFB0 BFC5 C178 C21F",
+            "C314 C4F1 C58D C664 C698 C6A7 C6C1 C9ED CAC0 CACC CAD9 CCB5 CDCC D0E4 D143 D320",
+            "D330 D54D FF06 FF1F"
+          ],
+          "file": "IBMPlexSansKR-Light-73.woff2",
+          "key": "73",
+          "sha256": "ab8bb5a59cf8b4fdaaa0e813239dea6d8d7783a66c16930bae689940ab64f280",
+          "unicodeRange": "U+2032, U+2465, U+2642, U+3153, U+AC20, U+ACF6, U+AD90, U+AF5D, U+AF80, U+AFCD, U+AFF0, U+B0A1, U+B0B5, U+B1FD, U+B2FC, U+B380, U+B51B, U+B584, U+B5B3, U+B8FD, U+B93C, U+B9F4, U+BB44, U+BC08, U+BC27, U+BC49, U+BE55, U+BE64, U+BFB0, U+BFC5, U+C178, U+C21F, U+C314, U+C4F1, U+C58D, U+C664, U+C698, U+C6A7, U+C6C1, U+C9ED, U+CAC0, U+CACC, U+CAD9, U+CCB5, U+CDCC, U+D0E4, U+D143, U+D320, U+D330, U+D54D, U+FF06, U+FF1F"
+        },
+        {
+          "bytes": 7376,
+          "cmap": [
+            "20A9 20AC 2190 24D8 2502 2514 2592 25C7-25C8 2663 339E AC38 AD76 AE84 AECC B07D B0B1",
+            "B215 B2A0 B310 B3D7 B52A B618 B775 B797 BCD5 BD59 BE80 BEA8 BED1 BEE4-BEE5 C060 C2EF",
+            "C329 C3DC C597 C5BD C5E5 C69C C9D6 CA29 CA5C CA84 CC39 CC3B CE89 CEE5 CF65 CF85",
+            "D058 D145 D22D D325 D37D D3AD D769 FF0C"
+          ],
+          "file": "IBMPlexSansKR-Light-74.woff2",
+          "key": "74",
+          "sha256": "95beaee925db0927325fb3123cdf39b71b1af17719086425342a378eb3b8a6e0",
+          "unicodeRange": "U+20A9, U+20AC, U+2190, U+24D8, U+2502, U+2514, U+2592, U+25C7-25C8, U+2663, U+339E, U+AC38, U+AD76, U+AE84, U+AECC, U+B07D, U+B0B1, U+B215, U+B2A0, U+B310, U+B3D7, U+B52A, U+B618, U+B775, U+B797, U+BCD5, U+BD59, U+BE80, U+BEA8, U+BED1, U+BEE4-BEE5, U+C060, U+C2EF, U+C329, U+C3DC, U+C597, U+C5BD, U+C5E5, U+C69C, U+C9D6, U+CA29, U+CA5C, U+CA84, U+CC39, U+CC3B, U+CE89, U+CEE5, U+CF65, U+CF85, U+D058, U+D145, U+D22D, U+D325, U+D37D, U+D3AD, U+D769, U+FF0C"
+        },
+        {
+          "bytes": 6960,
+          "cmap": [
+            "2161 2228 2299 2464 2517 2640 AC07 AC1A AC40 AD0C AD88 ADA4 AE01 AE65 AEBD AEC4",
+            "AFE8 B139 B205 B383 B38C B42C B461 B55C B78F B8FB B9F7 BAFC BC99 BED8 BFCD C0BF",
+            "C0F9 C167 C204 C20F C22F C258 C298 C2BC C388 C501 C50C C5B9 C5CE C641 C648 C73D",
+            "CA50 CA61 CC4C CEAC D0D4 D5F7 D6D7 FF1A"
+          ],
+          "file": "IBMPlexSansKR-Light-75.woff2",
+          "key": "75",
+          "sha256": "ba92150153d386c75d5920de162dc45cdb5b260945d6ce9411583a9efc6579ee",
+          "unicodeRange": "U+2161, U+2228, U+2299, U+2464, U+2517, U+2640, U+AC07, U+AC1A, U+AC40, U+AD0C, U+AD88, U+ADA4, U+AE01, U+AE65, U+AEBD, U+AEC4, U+AFE8, U+B139, U+B205, U+B383, U+B38C, U+B42C, U+B461, U+B55C, U+B78F, U+B8FB, U+B9F7, U+BAFC, U+BC99, U+BED8, U+BFCD, U+C0BF, U+C0F9, U+C167, U+C204, U+C20F, U+C22F, U+C258, U+C298, U+C2BC, U+C388, U+C501, U+C50C, U+C5B9, U+C5CE, U+C641, U+C648, U+C73D, U+CA50, U+CA61, U+CC4C, U+CEAC, U+D0D4, U+D5F7, U+D6D7, U+FF1A"
+        },
+        {
+          "bytes": 7948,
+          "cmap": [
+            "2103 2463 25C6 25CB 266C 3001 300A 314F AC2F AC4D ADC4 ADE4 AE41 AE4D-AE4E AED1 AFB9",
+            "B0E0 B299 B365 B46C B480 B4C8 B7B4 B819 B918 BAAB BAB9 BE8F BED7 C0EC C19F C1A5",
+            "C3D9 C464 C53D C553 C570 C5CC C633 C6A4 C7A3 C7A6 C886 C9D9-C9DA C9EC CA0C CC21 CD1B",
+            "CD78 CDC4 CEF8 CFE4 D0A5 D0B5 D0EC D15D D188 D23C D2AC D729 D79B FF01 FF08-FF09 FF5C"
+          ],
+          "file": "IBMPlexSansKR-Light-76.woff2",
+          "key": "76",
+          "sha256": "afb9260859946e5cd39b291cd6899d76d764beb45772e71287ba9c7eb1402cf6",
+          "unicodeRange": "U+2103, U+2463, U+25C6, U+25CB, U+266C, U+3001, U+300A, U+314F, U+AC2F, U+AC4D, U+ADC4, U+ADE4, U+AE41, U+AE4D-AE4E, U+AED1, U+AFB9, U+B0E0, U+B299, U+B365, U+B46C, U+B480, U+B4C8, U+B7B4, U+B819, U+B918, U+BAAB, U+BAB9, U+BE8F, U+BED7, U+C0EC, U+C19F, U+C1A5, U+C3D9, U+C464, U+C53D, U+C553, U+C570, U+C5CC, U+C633, U+C6A4, U+C7A3, U+C7A6, U+C886, U+C9D9-C9DA, U+C9EC, U+CA0C, U+CC21, U+CD1B, U+CD78, U+CDC4, U+CEF8, U+CFE4, U+D0A5, U+D0B5, U+D0EC, U+D15D, U+D188, U+D23C, U+D2AC, U+D729, U+D79B, U+FF01, U+FF08-FF09, U+FF5C"
+        },
+        {
+          "bytes": 8356,
+          "cmap": [
+            "223C 25B3 25B7 25BD 25CF 266A 3002 300B 33A1 AC94 AEBE AECD AF08 AF41 AF49 B010",
+            "B053 B109 B11B B128 B154 B291 B2E6 B301 B385 B525 B5B4 B729 B72F B738 B7FF B837",
+            "B975 BA67 BB47 BC1F BD90 BFD4 C27C C324 C379 C3E0 C465 C53B C58C C610 C653 C6CD",
+            "C813 C82F C999 C9E0 CAC4 CAD3 CBD4 CC10 CC22 CCB8 CCBC CDA5 CE84 CEA3 CF67 CFE1",
+            "D241 D30D D31C D391 D401 D479 D5C9 D5DB D649 D6D4"
+          ],
+          "file": "IBMPlexSansKR-Light-77.woff2",
+          "key": "77",
+          "sha256": "7d06d082c512f1ac467ae0b070585a04d974db7b949a9558279ef22110419697",
+          "unicodeRange": "U+223C, U+25B3, U+25B7, U+25BD, U+25CF, U+266A, U+3002, U+300B, U+33A1, U+AC94, U+AEBE, U+AECD, U+AF08, U+AF41, U+AF49, U+B010, U+B053, U+B109, U+B11B, U+B128, U+B154, U+B291, U+B2E6, U+B301, U+B385, U+B525, U+B5B4, U+B729, U+B72F, U+B738, U+B7FF, U+B837, U+B975, U+BA67, U+BB47, U+BC1F, U+BD90, U+BFD4, U+C27C, U+C324, U+C379, U+C3E0, U+C465, U+C53B, U+C58C, U+C610, U+C653, U+C6CD, U+C813, U+C82F, U+C999, U+C9E0, U+CAC4, U+CAD3, U+CBD4, U+CC10, U+CC22, U+CCB8, U+CCBC, U+CDA5, U+CE84, U+CEA3, U+CF67, U+CFE1, U+D241, U+D30D, U+D31C, U+D391, U+D401, U+D479, U+D5C9, U+D5DB, U+D649, U+D6D4"
+        },
+        {
+          "bytes": 9468,
+          "cmap": [
+            "00B0 2193 2462 260E 261E 300E-300F 314D AC89 AC9C ACC1 AD04 AD75 AD7D AE45 AE61 AF42",
+            "B0AB B0AF B0B3 B12C B194 B1A8 B220 B258 B284 B2FF B315 B371 B3D4-B3D5 B460 B527 B534",
+            "B810 B818 B98E BA55 BBAC BC0B BC40 BCA1 BCCD BD93 BE54 BE5A BF08 BF50 BF55 BFDC",
+            "C0C0 C0D0 C0F4 C100 C11E C170 C20D C274 C290 C308 C369 C539 C587 C5FF C6EC C70C",
+            "C7AD C7C8 C83C C881 CB48 CC60 CE69 CE6B CE75 CF04 CF08 CF55 CF70 CFFC D0B7 D1A8",
+            "D2C8 D384 D47C D48B D5DD D5E8 D720 D759"
+          ],
+          "file": "IBMPlexSansKR-Light-78.woff2",
+          "key": "78",
+          "sha256": "a4ab3ae0a43cf4314548bb670d0a7b7377eda925fae5a292d28c2646c7c9b658",
+          "unicodeRange": "U+00B0, U+2193, U+2462, U+260E, U+261E, U+300E-300F, U+314D, U+AC89, U+AC9C, U+ACC1, U+AD04, U+AD75, U+AD7D, U+AE45, U+AE61, U+AF42, U+B0AB, U+B0AF, U+B0B3, U+B12C, U+B194, U+B1A8, U+B220, U+B258, U+B284, U+B2FF, U+B315, U+B371, U+B3D4-B3D5, U+B460, U+B527, U+B534, U+B810, U+B818, U+B98E, U+BA55, U+BBAC, U+BC0B, U+BC40, U+BCA1, U+BCCD, U+BD93, U+BE54, U+BE5A, U+BF08, U+BF50, U+BF55, U+BFDC, U+C0C0, U+C0D0, U+C0F4, U+C100, U+C11E, U+C170, U+C20D, U+C274, U+C290, U+C308, U+C369, U+C539, U+C587, U+C5FF, U+C6EC, U+C70C, U+C7AD, U+C7C8, U+C83C, U+C881, U+CB48, U+CC60, U+CE69, U+CE6B, U+CE75, U+CF04, U+CF08, U+CF55, U+CF70, U+CFFC, U+D0B7, U+D1A8, U+D2C8, U+D384, U+D47C, U+D48B, U+D5DD, U+D5E8, U+D720, U+D759"
+        },
+        {
+          "bytes": 9660,
+          "cmap": [
+            "2460-2461 25A0 3010-3011 314A 314C AD49 AE0B AE0D AE43 AE5D AECF AF3C AF64 AFD4 B080 B084",
+            "B0C5 B10C B1E8 B2AC B36E B451 B515 B540 B561 B6AB B6B1 B72C B730 B744 B800 B8EC",
+            "B8F0 B904 B968 B96D B987 B9D9 BB36 BB49 BC2D BC43 BCF6 BD89 BE57 BE61 BED4 C090",
+            "C130 C148 C19C C2F9 C36C C37C C384 C3DF C575 C584 C660 C719 C816 CA4D CA54 CABC",
+            "CB49 CC14 CFF5 D004 D038 D0B4 D0D3 D0E0 D0ED D131 D1B0 D31F D33D D3A0 D3AB D514",
+            "D584 D6A1 D6CC D749 D760 D799"
+          ],
+          "file": "IBMPlexSansKR-Light-80.woff2",
+          "key": "80",
+          "sha256": "4f6b89f31d8b82f6cb1eff684168b009dee1c5655b7ff0c97cb8e566beeac93c",
+          "unicodeRange": "U+2460-2461, U+25A0, U+3010-3011, U+314A, U+314C, U+AD49, U+AE0B, U+AE0D, U+AE43, U+AE5D, U+AECF, U+AF3C, U+AF64, U+AFD4, U+B080, U+B084, U+B0C5, U+B10C, U+B1E8, U+B2AC, U+B36E, U+B451, U+B515, U+B540, U+B561, U+B6AB, U+B6B1, U+B72C, U+B730, U+B744, U+B800, U+B8EC, U+B8F0, U+B904, U+B968, U+B96D, U+B987, U+B9D9, U+BB36, U+BB49, U+BC2D, U+BC43, U+BCF6, U+BD89, U+BE57, U+BE61, U+BED4, U+C090, U+C130, U+C148, U+C19C, U+C2F9, U+C36C, U+C37C, U+C384, U+C3DF, U+C575, U+C584, U+C660, U+C719, U+C816, U+CA4D, U+CA54, U+CABC, U+CB49, U+CC14, U+CFF5, U+D004, U+D038, U+D0B4, U+D0D3, U+D0E0, U+D0ED, U+D131, U+D1B0, U+D31F, U+D33D, U+D3A0, U+D3AB, U+D514, U+D584, U+D6A1, U+D6CC, U+D749, U+D760, U+D799"
+        },
+        {
+          "bytes": 10124,
+          "cmap": [
+            "0024 0060 2191 2606 300C-300D 3131 3134 3139 3141-3142 3148 3161 3163 321C AC31 AC77 AC9F",
+            "ACB9 ACF0-ACF1 ACFD AD73 AF3D B00C B04A B057 B0C4 B188 B1CC B214 B2DB B2EE B304 B4ED",
+            "B518 B5BC B625 B69C-B69D B7AC B801 B86C B959 B95C B985 BA48 BB58 BC0C BC38 BC85 BC9A",
+            "BF40 C068 C0BD C0CC C12F C149 C1E0 C22B C22D C250 C2FC C300 C313 C370 C3D8 C557",
+            "C580 C5E3 C62E C634 C6F0 C74D C783 C78E C796 C7BC C92C CA4C CC1C CC54 CC59 CE04",
+            "CF30 CFC4 D140 D321 D38C D399 D54F D587 D5D0 D6E8 D770"
+          ],
+          "file": "IBMPlexSansKR-Light-81.woff2",
+          "key": "81",
+          "sha256": "964fb3b8804491fe30af00b359789b97f0d984c998d771e95dbeb72abf01b7e9",
+          "unicodeRange": "U+0024, U+0060, U+2191, U+2606, U+300C-300D, U+3131, U+3134, U+3139, U+3141-3142, U+3148, U+3161, U+3163, U+321C, U+AC31, U+AC77, U+AC9F, U+ACB9, U+ACF0-ACF1, U+ACFD, U+AD73, U+AF3D, U+B00C, U+B04A, U+B057, U+B0C4, U+B188, U+B1CC, U+B214, U+B2DB, U+B2EE, U+B304, U+B4ED, U+B518, U+B5BC, U+B625, U+B69C-B69D, U+B7AC, U+B801, U+B86C, U+B959, U+B95C, U+B985, U+BA48, U+BB58, U+BC0C, U+BC38, U+BC85, U+BC9A, U+BF40, U+C068, U+C0BD, U+C0CC, U+C12F, U+C149, U+C1E0, U+C22B, U+C22D, U+C250, U+C2FC, U+C300, U+C313, U+C370, U+C3D8, U+C557, U+C580, U+C5E3, U+C62E, U+C634, U+C6F0, U+C74D, U+C783, U+C78E, U+C796, U+C7BC, U+C92C, U+CA4C, U+CC1C, U+CC54, U+CC59, U+CE04, U+CF30, U+CFC4, U+D140, U+D321, U+D38C, U+D399, U+D54F, U+D587, U+D5D0, U+D6E8, U+D770"
+        },
+        {
+          "bytes": 9764,
+          "cmap": [
+            "00D7 2192 25BC 3000 3137 3145 315C AC13 AC71 AC90 ACB8 ACE7 AD7F AE50 AEF4 AF34",
+            "AFBC B048 B09A B0AD B0BC B113 B125 B141 B20C B2D9 B2ED B367 B369 B374 B3CB B4EC",
+            "B611 B760 B81B B834 B8B0 B8E1 B989 B9D1 B9E1 B9FA BA4D BA78 BB35 BB54 BBF9 BC11",
+            "BCB3 BD05 BD95 BDD4 BE10 BED0 BF51 C0D8 C232 C2B7 C2EB C378 C500 C52C C549 C568",
+            "C598 C5C9 C61B C639 C67C C717 C78A C80A C90C-C90D C950 C9E7 CBE4 CCA9 CCE4 CDB0 CE78",
+            "CE94 CE98 CF8C D018 D034 D0F1 D1B1 D280 D2F8 D338 D380 D3B4 D610 D69F D6FC D758"
+          ],
+          "file": "IBMPlexSansKR-Light-82.woff2",
+          "key": "82",
+          "sha256": "d516764573ab09474b599571a8e36c871709013bdd1b06293c3c79415efcca0b",
+          "unicodeRange": "U+00D7, U+2192, U+25BC, U+3000, U+3137, U+3145, U+315C, U+AC13, U+AC71, U+AC90, U+ACB8, U+ACE7, U+AD7F, U+AE50, U+AEF4, U+AF34, U+AFBC, U+B048, U+B09A, U+B0AD, U+B0BC, U+B113, U+B125, U+B141, U+B20C, U+B2D9, U+B2ED, U+B367, U+B369, U+B374, U+B3CB, U+B4EC, U+B611, U+B760, U+B81B, U+B834, U+B8B0, U+B8E1, U+B989, U+B9D1, U+B9E1, U+B9FA, U+BA4D, U+BA78, U+BB35, U+BB54, U+BBF9, U+BC11, U+BCB3, U+BD05, U+BD95, U+BDD4, U+BE10, U+BED0, U+BF51, U+C0D8, U+C232, U+C2B7, U+C2EB, U+C378, U+C500, U+C52C, U+C549, U+C568, U+C598, U+C5C9, U+C61B, U+C639, U+C67C, U+C717, U+C78A, U+C80A, U+C90C-C90D, U+C950, U+C9E7, U+CBE4, U+CCA9, U+CCE4, U+CDB0, U+CE78, U+CE94, U+CE98, U+CF8C, U+D018, U+D034, U+D0F1, U+D1B1, U+D280, U+D2F8, U+D338, U+D380, U+D3B4, U+D610, U+D69F, U+D6FC, U+D758"
+        },
+        {
+          "bytes": 9708,
+          "cmap": [
+            "2022 203B 25C0 2605 2661 3147 318D ACAA ACBC AD1C AE4A AE5C B044 B054 B0C8-B0C9 B2A6",
+            "B2D0 B35C B364 B428 B454 B465 B4B7 B4E3 B51C B5A1 B784 B790 B7AB B7F4 B82C B835",
+            "B8E9 B8F8 B9D8 B9F9 BA5C BA64 BABD BB18 BB3B BBFF BC0D BC45 BC97 BCBC BE45 BE75",
+            "BE7C BFCC C0B6 C0F7 C14B C2B4 C30D C4F8 C5BB C5D1 C5E0 C5EE C5FD C606 C6C5 C6E0",
+            "C708 C81D C820 C824 C878 C918 C96C C9E4 C9F1 CC2E CD09 CEA1 CEF5 CEF7 CF64 CF69",
+            "CFE8 D035 D0AC D230 D234 D2F4 D31D D575 D578 D608 D614 D718 D751 D761 D78C D790"
+          ],
+          "file": "IBMPlexSansKR-Light-83.woff2",
+          "key": "83",
+          "sha256": "085b5fef62d947f8e8b1f532b13bf4102d00b0e305ee12130d720247214442e6",
+          "unicodeRange": "U+2022, U+203B, U+25C0, U+2605, U+2661, U+3147, U+318D, U+ACAA, U+ACBC, U+AD1C, U+AE4A, U+AE5C, U+B044, U+B054, U+B0C8-B0C9, U+B2A6, U+B2D0, U+B35C, U+B364, U+B428, U+B454, U+B465, U+B4B7, U+B4E3, U+B51C, U+B5A1, U+B784, U+B790, U+B7AB, U+B7F4, U+B82C, U+B835, U+B8E9, U+B8F8, U+B9D8, U+B9F9, U+BA5C, U+BA64, U+BABD, U+BB18, U+BB3B, U+BBFF, U+BC0D, U+BC45, U+BC97, U+BCBC, U+BE45, U+BE75, U+BE7C, U+BFCC, U+C0B6, U+C0F7, U+C14B, U+C2B4, U+C30D, U+C4F8, U+C5BB, U+C5D1, U+C5E0, U+C5EE, U+C5FD, U+C606, U+C6C5, U+C6E0, U+C708, U+C81D, U+C820, U+C824, U+C878, U+C918, U+C96C, U+C9E4, U+C9F1, U+CC2E, U+CD09, U+CEA1, U+CEF5, U+CEF7, U+CF64, U+CF69, U+CFE8, U+D035, U+D0AC, U+D230, U+D234, U+D2F4, U+D31D, U+D575, U+D578, U+D608, U+D614, U+D718, U+D751, U+D761, U+D78C, U+D790"
+        },
+        {
+          "bytes": 9036,
+          "cmap": [
+            "2665 3160 AC12 AC14 AC16 AC81 AD34 ADE0 AE54 AEBC AF2C AFC0 AFC8 B04C B08C B099",
+            "B0A9 B0AC B0AE B0B8 B123 B179 B2E5 B2F7 B4C0 B531 B538 B545 B550 B5A8 B6F0 B728",
+            "B73B B7AD B7ED B809 B864 B86D B871 B9BF B9F5 BA40 BA4B BA58 BA87 BAAC BBC0 BC16",
+            "BC34 BD07 BD99 BE59 BFD0 C058 C0E4 C0F5 C12D C139 C228 C529 C5C7 C635 C637 C735",
+            "C77D C787 C789 C8C4 C989 C98C C9D0 C9D3 CC0C CC99 CD0C CD2C CD98 CDA4 CE59 CE60",
+            "CE6D CEA0 D0D0-D0D1 D0D5 D14D D1A4 D29C D2F1 D301 D39C D3BC D4E8 D540 D5EC D640 D750"
+          ],
+          "file": "IBMPlexSansKR-Light-84.woff2",
+          "key": "84",
+          "sha256": "a06ffec8f57e7909da47910ab57d281e4ff48b84ff8a5909f407a76723073ac8",
+          "unicodeRange": "U+2665, U+3160, U+AC12, U+AC14, U+AC16, U+AC81, U+AD34, U+ADE0, U+AE54, U+AEBC, U+AF2C, U+AFC0, U+AFC8, U+B04C, U+B08C, U+B099, U+B0A9, U+B0AC, U+B0AE, U+B0B8, U+B123, U+B179, U+B2E5, U+B2F7, U+B4C0, U+B531, U+B538, U+B545, U+B550, U+B5A8, U+B6F0, U+B728, U+B73B, U+B7AD, U+B7ED, U+B809, U+B864, U+B86D, U+B871, U+B9BF, U+B9F5, U+BA40, U+BA4B, U+BA58, U+BA87, U+BAAC, U+BBC0, U+BC16, U+BC34, U+BD07, U+BD99, U+BE59, U+BFD0, U+C058, U+C0E4, U+C0F5, U+C12D, U+C139, U+C228, U+C529, U+C5C7, U+C635, U+C637, U+C735, U+C77D, U+C787, U+C789, U+C8C4, U+C989, U+C98C, U+C9D0, U+C9D3, U+CC0C, U+CC99, U+CD0C, U+CD2C, U+CD98, U+CDA4, U+CE59, U+CE60, U+CE6D, U+CEA0, U+D0D0-D0D1, U+D0D5, U+D14D, U+D1A4, U+D29C, U+D2F1, U+D301, U+D39C, U+D3BC, U+D4E8, U+D540, U+D5EC, U+D640, U+D750"
+        },
+        {
+          "bytes": 9608,
+          "cmap": [
+            "005E 25B2 25B6 314E AC24 ACE1 ACE4 AE68 AF2D B0D0 B0E5 B150 B155 B193 B2C9 B2DD",
+            "B3C8 B3FC B410 B458 B4DD B5A0 B5A4 B5BB B7B5 B838 B840 B86F B8F9 B960 B9E5 BAB8",
+            "BB50 BC1D BC24-BC25 BCA8 BCBD BD04 BD10 BD24 BE48 BE5B BE68 C05C C12C C140 C15C C168",
+            "C194 C219 C27D C2A8 C2F1 C2F8 C368 C554-C555 C559 C564 C5D8 C5FC C625 C65C C6B1 C728",
+            "C794 C84C C88C C8E0 C8FD C998 C9DD CC0D CC30 CEEC CF13 CF1C CF5C D050 D07C D0A8",
+            "D134 D138 D154 D1F4 D2BC D329 D32C D3D0 D3F4 D3FC D56B D5CC D600-D601 D639 D6C8 D754",
+            "D765"
+          ],
+          "file": "IBMPlexSansKR-Light-85.woff2",
+          "key": "85",
+          "sha256": "57938777d91639ea2337f94bbe7234c6595cf5d8e252cc565b8e67d66114a3ea",
+          "unicodeRange": "U+005E, U+25B2, U+25B6, U+314E, U+AC24, U+ACE1, U+ACE4, U+AE68, U+AF2D, U+B0D0, U+B0E5, U+B150, U+B155, U+B193, U+B2C9, U+B2DD, U+B3C8, U+B3FC, U+B410, U+B458, U+B4DD, U+B5A0, U+B5A4, U+B5BB, U+B7B5, U+B838, U+B840, U+B86F, U+B8F9, U+B960, U+B9E5, U+BAB8, U+BB50, U+BC1D, U+BC24-BC25, U+BCA8, U+BCBD, U+BD04, U+BD10, U+BD24, U+BE48, U+BE5B, U+BE68, U+C05C, U+C12C, U+C140, U+C15C, U+C168, U+C194, U+C219, U+C27D, U+C2A8, U+C2F1, U+C2F8, U+C368, U+C554-C555, U+C559, U+C564, U+C5D8, U+C5FC, U+C625, U+C65C, U+C6B1, U+C728, U+C794, U+C84C, U+C88C, U+C8E0, U+C8FD, U+C998, U+C9DD, U+CC0D, U+CC30, U+CEEC, U+CF13, U+CF1C, U+CF5C, U+D050, U+D07C, U+D0A8, U+D134, U+D138, U+D154, U+D1F4, U+D2BC, U+D329, U+D32C, U+D3D0, U+D3F4, U+D3FC, U+D56B, U+D5CC, U+D600-D601, U+D639, U+D6C8, U+D754, U+D765"
+        },
+        {
+          "bytes": 9636,
+          "cmap": [
+            "003C-003D 2026 24D2 314B AC11 ACF3 AD74 AD81 ADF9 AE34 AF43 AFB8 B05D B07C B110 B118",
+            "B17C B180 B18D B192 B2CC B355 B378 B4A4 B4EF B78D B799 B7A9 B7FD B807 B80C B839",
+            "B9B4 B9DB BA3C BAB0 BBA4 BC94 BE4C C154 C1C4 C26C C2AC C2ED C4F4 C55E C561 C571",
+            "C5B5 C5C4 C654-C655 C695 C6E8 C6F9 C724 C751 C775 C7A0 C7C1 C874 C880 C9D5 C9F8 CABD",
+            "CC29 CC2C CCA8 CCAB CCD0 CE21 CE35 CE7C CE90 CEE8 CEF4 CFE0 D070 D0B9 D0C1 D0C4",
+            "D0C8 D15C D1A1 D2C0 D300 D314 D3ED D478 D480 D48D D508 D53D D5E4 D611 D61C D68D",
+            "D6A8 D798"
+          ],
+          "file": "IBMPlexSansKR-Light-86.woff2",
+          "key": "86",
+          "sha256": "56c1553e49d1dfd92aac2d48f06e0b12365f2ccd7dccf209e1576fa6db9dada2",
+          "unicodeRange": "U+003C-003D, U+2026, U+24D2, U+314B, U+AC11, U+ACF3, U+AD74, U+AD81, U+ADF9, U+AE34, U+AF43, U+AFB8, U+B05D, U+B07C, U+B110, U+B118, U+B17C, U+B180, U+B18D, U+B192, U+B2CC, U+B355, U+B378, U+B4A4, U+B4EF, U+B78D, U+B799, U+B7A9, U+B7FD, U+B807, U+B80C, U+B839, U+B9B4, U+B9DB, U+BA3C, U+BAB0, U+BBA4, U+BC94, U+BE4C, U+C154, U+C1C4, U+C26C, U+C2AC, U+C2ED, U+C4F4, U+C55E, U+C561, U+C571, U+C5B5, U+C5C4, U+C654-C655, U+C695, U+C6E8, U+C6F9, U+C724, U+C751, U+C775, U+C7A0, U+C7C1, U+C874, U+C880, U+C9D5, U+C9F8, U+CABD, U+CC29, U+CC2C, U+CCA8, U+CCAB, U+CCD0, U+CE21, U+CE35, U+CE7C, U+CE90, U+CEE8, U+CEF4, U+CFE0, U+D070, U+D0B9, U+D0C1, U+D0C4, U+D0C8, U+D15C, U+D1A1, U+D2C0, U+D300, U+D314, U+D3ED, U+D478, U+D480, U+D48D, U+D508, U+D53D, U+D5E4, U+D611, U+D61C, U+D68D, U+D6A8, U+D798"
+        },
+        {
+          "bytes": 9356,
+          "cmap": [
+            "0023 0025 005F 00A9 AC08 AC78 ACA8 ACAC ACE8 AD70 ADC0 ADDC B137 B140 B208 B290",
+            "B2F5 B3C5 B3CC B420 B429 B529 B530 B77D B79C B7A8 B7C9 B7F0 B7FC B828 B860 B9AD",
+            "B9C1 B9C9 B9DD-B9DE B9E8 BA38-BA39 BABB BC00 BC8C BCA0 BCA4 BCD1 BCFC BD09 BDF0 BE60 C0AD",
+            "C0B4 C0BC C190 C1FC C220 C288 C2B9 C2F6 C528 C545 C558 C5BC C5D4 C600 C644 C6C0",
+            "C6C3 C721 C798 C7A1 C811 C838 C871 C904 C990 C9DC CC38 CC44 CCA0 CD1D CD95 CDA9",
+            "CE5C CF00 CF58 D150 D22C D305 D328 D37C D3F0 D551 D5A5 D5C8 D5D8 D63C D64D D669",
+            "D734 D76C"
+          ],
+          "file": "IBMPlexSansKR-Light-87.woff2",
+          "key": "87",
+          "sha256": "f2250aafdca6181dc10ef2a7d795af81e108fcfcbce7ccfcff4f07a916cc12d6",
+          "unicodeRange": "U+0023, U+0025, U+005F, U+00A9, U+AC08, U+AC78, U+ACA8, U+ACAC, U+ACE8, U+AD70, U+ADC0, U+ADDC, U+B137, U+B140, U+B208, U+B290, U+B2F5, U+B3C5, U+B3CC, U+B420, U+B429, U+B529, U+B530, U+B77D, U+B79C, U+B7A8, U+B7C9, U+B7F0, U+B7FC, U+B828, U+B860, U+B9AD, U+B9C1, U+B9C9, U+B9DD-B9DE, U+B9E8, U+BA38-BA39, U+BABB, U+BC00, U+BC8C, U+BCA0, U+BCA4, U+BCD1, U+BCFC, U+BD09, U+BDF0, U+BE60, U+C0AD, U+C0B4, U+C0BC, U+C190, U+C1FC, U+C220, U+C288, U+C2B9, U+C2F6, U+C528, U+C545, U+C558, U+C5BC, U+C5D4, U+C600, U+C644, U+C6C0, U+C6C3, U+C721, U+C798, U+C7A1, U+C811, U+C838, U+C871, U+C904, U+C990, U+C9DC, U+CC38, U+CC44, U+CCA0, U+CD1D, U+CD95, U+CDA9, U+CE5C, U+CF00, U+CF58, U+D150, U+D22C, U+D305, U+D328, U+D37C, U+D3F0, U+D551, U+D5A5, U+D5C8, U+D5D8, U+D63C, U+D64D, U+D669, U+D734, U+D76C"
+        },
+        {
+          "bytes": 9292,
+          "cmap": [
+            "0026 002B 003E 0040 007E AC01 AC19 AC1D ACA0 ACA9 ACB0 AD8C AE09 AE38 AE40 AED8",
+            "B09C B0A0 B108 B204 B298 B2D8 B2EB-B2EC B2F4 B313 B358 B450 B4E0 B54C B610 B780 B78C",
+            "B791 B8E8 B958 B974 B984 B9B0 B9BC-B9BD B9CE BA70 BBFC BC0F BC15 BC1B BC31 BC95 BCC0",
+            "BCC4 BD81 BD88 C0C8 C11D C13C C158 C18D C1A1 C21C C4F0 C54A C560 C5B8 C5C8 C5F4",
+            "C628 C62C C678 C6CC C808 C810 C885 C88B C900 C988 C99D C9C8 CC3D-CC3E CC45 CD08 CE20",
+            "CEE4 D074 D0A4 D0DD D2B9 D3B8 D3C9 D488 D544 D559 D56D D588 D615 D648 D655 D658",
+            "D65C"
+          ],
+          "file": "IBMPlexSansKR-Light-88.woff2",
+          "key": "88",
+          "sha256": "8e75682d37bc91d4bf706cf3d0b81ac389d1dae9d753ea47807811a726af08a1",
+          "unicodeRange": "U+0026, U+002B, U+003E, U+0040, U+007E, U+AC01, U+AC19, U+AC1D, U+ACA0, U+ACA9, U+ACB0, U+AD8C, U+AE09, U+AE38, U+AE40, U+AED8, U+B09C, U+B0A0, U+B108, U+B204, U+B298, U+B2D8, U+B2EB-B2EC, U+B2F4, U+B313, U+B358, U+B450, U+B4E0, U+B54C, U+B610, U+B780, U+B78C, U+B791, U+B8E8, U+B958, U+B974, U+B984, U+B9B0, U+B9BC-B9BD, U+B9CE, U+BA70, U+BBFC, U+BC0F, U+BC15, U+BC1B, U+BC31, U+BC95, U+BCC0, U+BCC4, U+BD81, U+BD88, U+C0C8, U+C11D, U+C13C, U+C158, U+C18D, U+C1A1, U+C21C, U+C4F0, U+C54A, U+C560, U+C5B8, U+C5C8, U+C5F4, U+C628, U+C62C, U+C678, U+C6CC, U+C808, U+C810, U+C885, U+C88B, U+C900, U+C988, U+C99D, U+C9C8, U+CC3D-CC3E, U+CC45, U+CD08, U+CE20, U+CEE4, U+D074, U+D0A4, U+D0DD, U+D2B9, U+D3B8, U+D3C9, U+D488, U+D544, U+D559, U+D56D, U+D588, U+D615, U+D648, U+D655, U+D658, U+D65C"
+        },
+        {
+          "bytes": 8776,
+          "cmap": [
+            "0048 007C AC10 AC15 AC74 AC80 AC83 ACC4 AD11 AD50 AD6D ADFC AE00 AE08 AE4C B0A8",
+            "B124 B144 B178 B274 B2A5 B2E8 B2F9 B354 B370 B418 B41C B4F1 B514 B798 B808 B824-B825",
+            "B8CC B978 B9D0 B9E4 BAA9 BB3C BC18 BC1C BC30 BC84 BCF5 BCF8 BD84 BE0C BE14 C0B0",
+            "C0C9 C0DD C124 C2DD C2E4 C2EC C54C C57C-C57D C591 C5C5-C5C6 C5ED C608 C640 C6B8 C6D4 C784",
+            "C7AC C800-C801 C9C1 C9D1 CC28 CC98 CC9C CCAD CD5C CD94 CD9C CDE8 CE68 CF54 D0DC D14C",
+            "D1A0 D1B5 D2F0 D30C D310 D398 D45C D50C D53C D560 D568 D589 D604 D6C4 D788"
+          ],
+          "file": "IBMPlexSansKR-Light-89.woff2",
+          "key": "89",
+          "sha256": "5a7de025ba4c4d856963a1c908c1a60b08c051f84b4c001f3c36d08f4668b4ab",
+          "unicodeRange": "U+0048, U+007C, U+AC10, U+AC15, U+AC74, U+AC80, U+AC83, U+ACC4, U+AD11, U+AD50, U+AD6D, U+ADFC, U+AE00, U+AE08, U+AE4C, U+B0A8, U+B124, U+B144, U+B178, U+B274, U+B2A5, U+B2E8, U+B2F9, U+B354, U+B370, U+B418, U+B41C, U+B4F1, U+B514, U+B798, U+B808, U+B824-B825, U+B8CC, U+B978, U+B9D0, U+B9E4, U+BAA9, U+BB3C, U+BC18, U+BC1C, U+BC30, U+BC84, U+BCF5, U+BCF8, U+BD84, U+BE0C, U+BE14, U+C0B0, U+C0C9, U+C0DD, U+C124, U+C2DD, U+C2E4, U+C2EC, U+C54C, U+C57C-C57D, U+C591, U+C5C5-C5C6, U+C5ED, U+C608, U+C640, U+C6B8, U+C6D4, U+C784, U+C7AC, U+C800-C801, U+C9C1, U+C9D1, U+CC28, U+CC98, U+CC9C, U+CCAD, U+CD5C, U+CD94, U+CD9C, U+CDE8, U+CE68, U+CF54, U+D0DC, U+D14C, U+D1A0, U+D1B5, U+D2F0, U+D30C, U+D310, U+D398, U+D45C, U+D50C, U+D53C, U+D560, U+D568, U+D589, U+D604, U+D6C4, U+D788"
+        },
+        {
+          "bytes": 9700,
+          "cmap": [
+            "0039 0049 004D-004E AC04 AC1C AC70 AC8C ACBD ACF5 ACFC AD00 AD6C ADF8 B098 B0B4 B294",
+            "B2C8 B300 B3C4 B3D9 B4DC B4E4 B77C B7EC B85D B97C B9C8 B9CC BA54 BA74 BA85 BAA8",
+            "BB34 BB38 BBF8 BC14 BC29 BC88 BCF4 BD80 BE44 C0C1 C11C C120 C131 C138 C18C C218",
+            "C2B5 C2E0 C544 C548 C5B4 C5D0 C5EC C5F0 C601 C624 C694 C6A9 C6B0 C6B4 C6D0 C704",
+            "C720 C73C C740 C744 C74C C758 C77C C785 C788 C790-C791 C7A5 C804 C815 C81C C870 C8FC",
+            "C911 C9C4 CCB4 CE58 CE74 D06C D0C0 D130 D2B8 D3EC D504 D55C D569 D574 D638 D654",
+            "D68C"
+          ],
+          "file": "IBMPlexSansKR-Light-91.woff2",
+          "key": "91",
+          "sha256": "5e72e4c45eec0faed78db5c59d3298ccc17f7a6945a2c14a69a5496c97cab175",
+          "unicodeRange": "U+0039, U+0049, U+004D-004E, U+AC04, U+AC1C, U+AC70, U+AC8C, U+ACBD, U+ACF5, U+ACFC, U+AD00, U+AD6C, U+ADF8, U+B098, U+B0B4, U+B294, U+B2C8, U+B300, U+B3C4, U+B3D9, U+B4DC, U+B4E4, U+B77C, U+B7EC, U+B85D, U+B97C, U+B9C8, U+B9CC, U+BA54, U+BA74, U+BA85, U+BAA8, U+BB34, U+BB38, U+BBF8, U+BC14, U+BC29, U+BC88, U+BCF4, U+BD80, U+BE44, U+C0C1, U+C11C, U+C120, U+C131, U+C138, U+C18C, U+C218, U+C2B5, U+C2E0, U+C544, U+C548, U+C5B4, U+C5D0, U+C5EC, U+C5F0, U+C601, U+C624, U+C694, U+C6A9, U+C6B0, U+C6B4, U+C6D0, U+C704, U+C720, U+C73C, U+C740, U+C744, U+C74C, U+C758, U+C77C, U+C785, U+C788, U+C790-C791, U+C7A5, U+C804, U+C815, U+C81C, U+C870, U+C8FC, U+C911, U+C9C4, U+CCB4, U+CE58, U+CE74, U+D06C, U+D0C0, U+D130, U+D2B8, U+D3EC, U+D504, U+D55C, U+D569, U+D574, U+D638, U+D654, U+D68C"
+        },
+        {
+          "bytes": 17616,
+          "cmap": [
+            "0020-0022 0027-002A 002C-0038 003A-003B 003F 0041-0047 004A-004C 004F-005D 0061-007B 007D 00AB 00AE 00B7 00BB 2013-2014 201C-201D",
+            "2122 AC00 ACE0 AE30 B2E4 B85C B9AC C0AC C2A4 C2DC C774 C778 C9C0 D558"
+          ],
+          "file": "IBMPlexSansKR-Light-92.woff2",
+          "key": "92",
+          "sha256": "5cc57096ca029ba849b6f9749c85188f85a99121831a634076d9ba388395c389",
+          "unicodeRange": "U+0020-0022, U+0027-002A, U+002C-0038, U+003A-003B, U+003F, U+0041-0047, U+004A-004C, U+004F-005D, U+0061-007B, U+007D, U+00AB, U+00AE, U+00B7, U+00BB, U+2013-2014, U+201C-201D, U+2122, U+AC00, U+ACE0, U+AE30, U+B2E4, U+B85C, U+B9AC, U+C0AC, U+C2A4, U+C2DC, U+C774, U+C778, U+C9C0, U+D558"
+        }
+      ],
+      "style": "Light",
+      "weight": 300
+    },
+    {
+      "bytes": 294476,
+      "slices": [
+        {
+          "bytes": 13440,
+          "cmap": [
+            "CB91-CBD3 CBD5-CBE3 CBE5-CC0B CC0E-CC0F CC11-CC13 CC15-CC1B CC1D-CC20 CC23-CC27 CC2A-CC2B CC2D CC2F CC31-CC37 CC3A CC3C"
+          ],
+          "file": "IBMPlexSansKR-Regular-11.woff2",
+          "key": "11",
+          "sha256": "c28bb9c7c50fd6dae99fada97cb556a854e9d0e98fd2025cec7f769d315a0e78",
+          "unicodeRange": "U+CB91-CBD3, U+CBD5-CBE3, U+CBE5-CC0B, U+CC0E-CC0F, U+CC11-CC13, U+CC15-CC1B, U+CC1D-CC20, U+CC23-CC27, U+CC2A-CC2B, U+CC2D, U+CC2F, U+CC31-CC37, U+CC3A, U+CC3C"
+        },
+        {
+          "bytes": 12344,
+          "cmap": [
+            "D679-D68B D68E-D69E D6A0 D6A2-D6A7 D6A9-D6C3 D6C6-D6C7 D6C9-D6CB D6CD-D6D3 D6D5-D6D6 D6D8-D6E3 D6E5-D6E7 D6E9-D6FB D6FD-D717 D719-D71F D721-D722"
+          ],
+          "file": "IBMPlexSansKR-Regular-13.woff2",
+          "key": "13",
+          "sha256": "0574dc4ba8785a9f8480aaf87ee9c93ee7ca74d1d8ec35491d04b448c83243ee",
+          "unicodeRange": "U+D679-D68B, U+D68E-D69E, U+D6A0, U+D6A2-D6A7, U+D6A9-D6C3, U+D6C6-D6C7, U+D6C9-D6CB, U+D6CD-D6D3, U+D6D5-D6D6, U+D6D8-D6E3, U+D6E5-D6E7, U+D6E9-D6FB, U+D6FD-D717, U+D719-D71F, U+D721-D722"
+        },
+        {
+          "bytes": 10428,
+          "cmap": [
+            "C101-C11B C11F C121-C123 C125-C12B C12E C132-C137 C13A-C13B C13D-C13F C141-C147 C14A C14C-C153 C155-C157 C159-C15B C15D-C166 C169-C16F C171-C177",
+            "C179-C18B C18E-C18F C191-C193 C195-C19B C19D-C19E C1A0 C1A2-C1A4 C1A6-C1BB"
+          ],
+          "file": "IBMPlexSansKR-Regular-28.woff2",
+          "key": "28",
+          "sha256": "45130e99d5df84ec7150bf799196b2bf3de9d54e72d2551e1f545070f608edec",
+          "unicodeRange": "U+C101-C11B, U+C11F, U+C121-C123, U+C125-C12B, U+C12E, U+C132-C137, U+C13A-C13B, U+C13D-C13F, U+C141-C147, U+C14A, U+C14C-C153, U+C155-C157, U+C159-C15B, U+C15D-C166, U+C169-C16F, U+C171-C177, U+C179-C18B, U+C18E-C18F, U+C191-C193, U+C195-C19B, U+C19D-C19E, U+C1A0, U+C1A2-C1A4, U+C1A6-C1BB"
+        },
+        {
+          "bytes": 8936,
+          "cmap": [
+            "BE56 BE58 BE5C-BE5F BE62-BE63 BE65-BE67 BE69-BE74 BE76-BE7B BE7E-BE7F BE81-BE8E BE90 BE92-BEA7 BEA9-BECF BED2-BED3 BED5-BED6 BED9-BEE3 BEE6-BF06"
+          ],
+          "file": "IBMPlexSansKR-Regular-32.woff2",
+          "key": "32",
+          "sha256": "ecf91dd2397b646697d88d906346766403aaf2b28ba49fee8e5c28684e2afd64",
+          "unicodeRange": "U+BE56, U+BE58, U+BE5C-BE5F, U+BE62-BE63, U+BE65-BE67, U+BE69-BE74, U+BE76-BE7B, U+BE7E-BE7F, U+BE81-BE8E, U+BE90, U+BE92-BEA7, U+BEA9-BECF, U+BED2-BED3, U+BED5-BED6, U+BED9-BEE3, U+BEE6-BF06"
+        },
+        {
+          "bytes": 11076,
+          "cmap": [
+            "BB90-BBA3 BBA5-BBAB BBAD-BBBF BBC1-BBF7 BBFA-BBFB BBFD-BBFE BC01-BC07 BC09-BC0A BC0E BC10 BC12-BC13 BC17 BC19-BC1A BC1E BC20-BC23 BC26",
+            "BC28 BC2A-BC2C BC2E-BC2F BC32-BC33 BC35-BC37 BC39-BC3F BC41-BC42 BC44 BC46-BC48 BC4A-BC4D"
+          ],
+          "file": "IBMPlexSansKR-Regular-37.woff2",
+          "key": "37",
+          "sha256": "c37426f2d1f8e2ebfb222da7b1a8ba26ecf46b3e0f5c1b6be0ea819d12c95cc9",
+          "unicodeRange": "U+BB90-BBA3, U+BBA5-BBAB, U+BBAD-BBBF, U+BBC1-BBF7, U+BBFA-BBFB, U+BBFD-BBFE, U+BC01-BC07, U+BC09-BC0A, U+BC0E, U+BC10, U+BC12-BC13, U+BC17, U+BC19-BC1A, U+BC1E, U+BC20-BC23, U+BC26, U+BC28, U+BC2A-BC2C, U+BC2E-BC2F, U+BC32-BC33, U+BC35-BC37, U+BC39-BC3F, U+BC41-BC42, U+BC44, U+BC46-BC48, U+BC4A-BC4D"
+        },
+        {
+          "bytes": 10872,
+          "cmap": [
+            "BAE6-BAFB BAFD-BB17 BB19-BB33 BB37 BB39-BB3A BB3D-BB43 BB45-BB46 BB48 BB4A-BB4F BB51-BB53 BB55-BB57 BB59-BB62 BB64-BB8F"
+          ],
+          "file": "IBMPlexSansKR-Regular-38.woff2",
+          "key": "38",
+          "sha256": "6a2bb8810981cd3d78d7b4ea58bd48b29f64d4d9ccd2403827906d8aebb944bb",
+          "unicodeRange": "U+BAE6-BAFB, U+BAFD-BB17, U+BB19-BB33, U+BB37, U+BB39-BB3A, U+BB3D-BB43, U+BB45-BB46, U+BB48, U+BB4A-BB4F, U+BB51-BB53, U+BB55-BB57, U+BB59-BB62, U+BB64-BB8F"
+        },
+        {
+          "bytes": 11024,
+          "cmap": [
+            "B6A7-B6AA B6AC-B6B0 B6B2-B6EF B6F1-B727 B72A-B72B B72D-B72E B731-B737 B739-B73A B73C-B743 B745-B74C"
+          ],
+          "file": "IBMPlexSansKR-Regular-44.woff2",
+          "key": "44",
+          "sha256": "e8636da499483884372b95d24651bb6a762b3d928e699b51d477fb9173bfda6b",
+          "unicodeRange": "U+B6A7-B6AA, U+B6AC-B6B0, U+B6B2-B6EF, U+B6F1-B727, U+B72A-B72B, U+B72D-B72E, U+B731-B737, U+B739-B73A, U+B73C-B743, U+B745-B74C"
+        },
+        {
+          "bytes": 10672,
+          "cmap": [
+            "D464-D477 D47A-D47B D47D-D47F D481-D487 D489-D48A D48C D48E-D4E7 D4E9-D503 D505-D506"
+          ],
+          "file": "IBMPlexSansKR-Regular-46.woff2",
+          "key": "46",
+          "sha256": "42631b9476da86df55d569eb157d294f25d2961f3e083762b1f2cdc0851d6428",
+          "unicodeRange": "U+D464-D477, U+D47A-D47B, U+D47D-D47F, U+D481-D487, U+D489-D48A, U+D48C, U+D48E-D4E7, U+D4E9-D503, U+D505-D506"
+        },
+        {
+          "bytes": 10140,
+          "cmap": [
+            "B55F B562-B583 B585-B59F B5A2-B5A3 B5A5-B5A7 B5A9-B5B2 B5B5-B5BA B5BD-B604"
+          ],
+          "file": "IBMPlexSansKR-Regular-47.woff2",
+          "key": "47",
+          "sha256": "3a32ebe75865b35520ce23e7ddaa8e9336a3eb993954fae7baf5a9288b28d34e",
+          "unicodeRange": "U+B55F, U+B562-B583, U+B585-B59F, U+B5A2-B5A3, U+B5A5-B5A7, U+B5A9-B5B2, U+B5B5-B5BA, U+B5BD-B604"
+        },
+        {
+          "bytes": 10668,
+          "cmap": [
+            "B1D6-B1E7 B1E9-B1FC B1FE-B203 B206-B207 B209-B20B B20D-B213 B216-B21F B221-B257 B259-B273 B275-B27B"
+          ],
+          "file": "IBMPlexSansKR-Regular-52.woff2",
+          "key": "52",
+          "sha256": "7738e9e1c4e3f20428531591693ff02f10fc9698212a35684a585a6fc7179380",
+          "unicodeRange": "U+B1D6-B1E7, U+B1E9-B1FC, U+B1FE-B203, U+B206-B207, U+B209-B20B, U+B20D-B213, U+B216-B21F, U+B221-B257, U+B259-B273, U+B275-B27B"
+        },
+        {
+          "bytes": 5744,
+          "cmap": [
+            "215B-215E 2162-2169 2170-2179 2195-2199 21D2 21D4 2200 2202-2203 2207-2208 220B 220F 2211 221A 221D-221E 2220 2225",
+            "2227 2229-222C 222E 2234-2236 223D 2252 2260-2261 2264-2267 226A-226B 2282-2283 2286-2287 22A5 22EF 2312 2467-2478"
+          ],
+          "file": "IBMPlexSansKR-Regular-69.woff2",
+          "key": "69",
+          "sha256": "0e2df0f4dcf701501d2aa10bb222eb564079f3511fc1c84b5aa2f241335a9fcf",
+          "unicodeRange": "U+215B-215E, U+2162-2169, U+2170-2179, U+2195-2199, U+21D2, U+21D4, U+2200, U+2202-2203, U+2207-2208, U+220B, U+220F, U+2211, U+221A, U+221D-221E, U+2220, U+2225, U+2227, U+2229-222C, U+222E, U+2234-2236, U+223D, U+2252, U+2260-2261, U+2264-2267, U+226A-226B, U+2282-2283, U+2286-2287, U+22A5, U+22EF, U+2312, U+2467-2478"
+        },
+        {
+          "bytes": 6152,
+          "cmap": [
+            "02DA 2160 2194 3132 3146 3149 339D AC2D ADC8 ADD3 AF48 B014 B134-B135 B158 B2AA B35F",
+            "B6A4 B9CF BB63 BD23 BE91 C29B C3F4 C42C C55C C573 C58F C78C C7DD C8F5 CAD1 CC48",
+            "CF10 CF20 D03C D07D D2A0 D30E D38D D3A8 D3C8 D5E5 D5F9 D6E4 FF02 FF1C"
+          ],
+          "file": "IBMPlexSansKR-Regular-71.woff2",
+          "key": "71",
+          "sha256": "3c000102acc2c4b9755c477dd2af528862e475d344c0207508e8e5ba07fa86a7",
+          "unicodeRange": "U+02DA, U+2160, U+2194, U+3132, U+3146, U+3149, U+339D, U+AC2D, U+ADC8, U+ADD3, U+AF48, U+B014, U+B134-B135, U+B158, U+B2AA, U+B35F, U+B6A4, U+B9CF, U+BB63, U+BD23, U+BE91, U+C29B, U+C3F4, U+C42C, U+C55C, U+C573, U+C58F, U+C78C, U+C7DD, U+C8F5, U+CAD1, U+CC48, U+CF10, U+CF20, U+D03C, U+D07D, U+D2A0, U+D30E, U+D38D, U+D3A8, U+D3C8, U+D5E5, U+D5F9, U+D6E4, U+FF02, U+FF1C"
+        },
+        {
+          "bytes": 5796,
+          "cmap": [
+            "2466 25A1 25A3 261C 3151 3157 AE14 AE6C AEC0 AFC7 AFC9 B01C B028 B308 B311 B314",
+            "B31C B524 B560 B764 B920 B9E3 BD48 BE7D C0DB C231 C270 C2E3 C37D C3ED C530 C6A5",
+            "C6DC C7A4 C954 C974 D000 D565 D667 D6C5 D79D FF1E"
+          ],
+          "file": "IBMPlexSansKR-Regular-72.woff2",
+          "key": "72",
+          "sha256": "00c279e6782810309b55f6e7f0b87266c6e34a120c8a56f584382392400decf1",
+          "unicodeRange": "U+2466, U+25A1, U+25A3, U+261C, U+3151, U+3157, U+AE14, U+AE6C, U+AEC0, U+AFC7, U+AFC9, U+B01C, U+B028, U+B308, U+B311, U+B314, U+B31C, U+B524, U+B560, U+B764, U+B920, U+B9E3, U+BD48, U+BE7D, U+C0DB, U+C231, U+C270, U+C2E3, U+C37D, U+C3ED, U+C530, U+C6A5, U+C6DC, U+C7A4, U+C954, U+C974, U+D000, U+D565, U+D667, U+D6C5, U+D79D, U+FF1E"
+        },
+        {
+          "bytes": 6584,
+          "cmap": [
+            "2032 2465 2642 3153 AC20 ACF6 AD90 AF5D AF80 AFCD AFF0 B0A1 B0B5 B1FD B2FC B380",
+            "B51B B584 B5B3 B8FD B93C B9F4 BB44 BC08 BC27 BC49 BE55 BE64 BFB0 BFC5 C178 C21F",
+            "C314 C4F1 C58D C664 C698 C6A7 C6C1 C9ED CAC0 CACC CAD9 CCB5 CDCC D0E4 D143 D320",
+            "D330 D54D FF06 FF1F"
+          ],
+          "file": "IBMPlexSansKR-Regular-73.woff2",
+          "key": "73",
+          "sha256": "536d75c23d2348e688ba00e935dc2f57ef5be481ed3924f02698ef12f4482820",
+          "unicodeRange": "U+2032, U+2465, U+2642, U+3153, U+AC20, U+ACF6, U+AD90, U+AF5D, U+AF80, U+AFCD, U+AFF0, U+B0A1, U+B0B5, U+B1FD, U+B2FC, U+B380, U+B51B, U+B584, U+B5B3, U+B8FD, U+B93C, U+B9F4, U+BB44, U+BC08, U+BC27, U+BC49, U+BE55, U+BE64, U+BFB0, U+BFC5, U+C178, U+C21F, U+C314, U+C4F1, U+C58D, U+C664, U+C698, U+C6A7, U+C6C1, U+C9ED, U+CAC0, U+CACC, U+CAD9, U+CCB5, U+CDCC, U+D0E4, U+D143, U+D320, U+D330, U+D54D, U+FF06, U+FF1F"
+        },
+        {
+          "bytes": 7404,
+          "cmap": [
+            "20A9 20AC 2190 24D8 2502 2514 2592 25C7-25C8 2663 339E AC38 AD76 AE84 AECC B07D B0B1",
+            "B215 B2A0 B310 B3D7 B52A B618 B775 B797 BCD5 BD59 BE80 BEA8 BED1 BEE4-BEE5 C060 C2EF",
+            "C329 C3DC C597 C5BD C5E5 C69C C9D6 CA29 CA5C CA84 CC39 CC3B CE89 CEE5 CF65 CF85",
+            "D058 D145 D22D D325 D37D D3AD D769 FF0C"
+          ],
+          "file": "IBMPlexSansKR-Regular-74.woff2",
+          "key": "74",
+          "sha256": "18b89fbbe1ffbcb3c783a65c4f991eb6aa3a2a2cfdcf32cca56991e9bf83cebb",
+          "unicodeRange": "U+20A9, U+20AC, U+2190, U+24D8, U+2502, U+2514, U+2592, U+25C7-25C8, U+2663, U+339E, U+AC38, U+AD76, U+AE84, U+AECC, U+B07D, U+B0B1, U+B215, U+B2A0, U+B310, U+B3D7, U+B52A, U+B618, U+B775, U+B797, U+BCD5, U+BD59, U+BE80, U+BEA8, U+BED1, U+BEE4-BEE5, U+C060, U+C2EF, U+C329, U+C3DC, U+C597, U+C5BD, U+C5E5, U+C69C, U+C9D6, U+CA29, U+CA5C, U+CA84, U+CC39, U+CC3B, U+CE89, U+CEE5, U+CF65, U+CF85, U+D058, U+D145, U+D22D, U+D325, U+D37D, U+D3AD, U+D769, U+FF0C"
+        },
+        {
+          "bytes": 6920,
+          "cmap": [
+            "2161 2228 2299 2464 2517 2640 AC07 AC1A AC40 AD0C AD88 ADA4 AE01 AE65 AEBD AEC4",
+            "AFE8 B139 B205 B383 B38C B42C B461 B55C B78F B8FB B9F7 BAFC BC99 BED8 BFCD C0BF",
+            "C0F9 C167 C204 C20F C22F C258 C298 C2BC C388 C501 C50C C5B9 C5CE C641 C648 C73D",
+            "CA50 CA61 CC4C CEAC D0D4 D5F7 D6D7 FF1A"
+          ],
+          "file": "IBMPlexSansKR-Regular-75.woff2",
+          "key": "75",
+          "sha256": "fb50f7047eed74e580370d10e21cabaa7cda59b804aa3452b565db90d4dbd3fb",
+          "unicodeRange": "U+2161, U+2228, U+2299, U+2464, U+2517, U+2640, U+AC07, U+AC1A, U+AC40, U+AD0C, U+AD88, U+ADA4, U+AE01, U+AE65, U+AEBD, U+AEC4, U+AFE8, U+B139, U+B205, U+B383, U+B38C, U+B42C, U+B461, U+B55C, U+B78F, U+B8FB, U+B9F7, U+BAFC, U+BC99, U+BED8, U+BFCD, U+C0BF, U+C0F9, U+C167, U+C204, U+C20F, U+C22F, U+C258, U+C298, U+C2BC, U+C388, U+C501, U+C50C, U+C5B9, U+C5CE, U+C641, U+C648, U+C73D, U+CA50, U+CA61, U+CC4C, U+CEAC, U+D0D4, U+D5F7, U+D6D7, U+FF1A"
+        },
+        {
+          "bytes": 7872,
+          "cmap": [
+            "2103 2463 25C6 25CB 266C 3001 300A 314F AC2F AC4D ADC4 ADE4 AE41 AE4D-AE4E AED1 AFB9",
+            "B0E0 B299 B365 B46C B480 B4C8 B7B4 B819 B918 BAAB BAB9 BE8F BED7 C0EC C19F C1A5",
+            "C3D9 C464 C53D C553 C570 C5CC C633 C6A4 C7A3 C7A6 C886 C9D9-C9DA C9EC CA0C CC21 CD1B",
+            "CD78 CDC4 CEF8 CFE4 D0A5 D0B5 D0EC D15D D188 D23C D2AC D729 D79B FF01 FF08-FF09 FF5C"
+          ],
+          "file": "IBMPlexSansKR-Regular-76.woff2",
+          "key": "76",
+          "sha256": "3934a9c08bb70fcfe0b5cb0b18c90eb76f607c9a6a959c2e4c37bf74b7e7bdb8",
+          "unicodeRange": "U+2103, U+2463, U+25C6, U+25CB, U+266C, U+3001, U+300A, U+314F, U+AC2F, U+AC4D, U+ADC4, U+ADE4, U+AE41, U+AE4D-AE4E, U+AED1, U+AFB9, U+B0E0, U+B299, U+B365, U+B46C, U+B480, U+B4C8, U+B7B4, U+B819, U+B918, U+BAAB, U+BAB9, U+BE8F, U+BED7, U+C0EC, U+C19F, U+C1A5, U+C3D9, U+C464, U+C53D, U+C553, U+C570, U+C5CC, U+C633, U+C6A4, U+C7A3, U+C7A6, U+C886, U+C9D9-C9DA, U+C9EC, U+CA0C, U+CC21, U+CD1B, U+CD78, U+CDC4, U+CEF8, U+CFE4, U+D0A5, U+D0B5, U+D0EC, U+D15D, U+D188, U+D23C, U+D2AC, U+D729, U+D79B, U+FF01, U+FF08-FF09, U+FF5C"
+        },
+        {
+          "bytes": 8300,
+          "cmap": [
+            "223C 25B3 25B7 25BD 25CF 266A 3002 300B 33A1 AC94 AEBE AECD AF08 AF41 AF49 B010",
+            "B053 B109 B11B B128 B154 B291 B2E6 B301 B385 B525 B5B4 B729 B72F B738 B7FF B837",
+            "B975 BA67 BB47 BC1F BD90 BFD4 C27C C324 C379 C3E0 C465 C53B C58C C610 C653 C6CD",
+            "C813 C82F C999 C9E0 CAC4 CAD3 CBD4 CC10 CC22 CCB8 CCBC CDA5 CE84 CEA3 CF67 CFE1",
+            "D241 D30D D31C D391 D401 D479 D5C9 D5DB D649 D6D4"
+          ],
+          "file": "IBMPlexSansKR-Regular-77.woff2",
+          "key": "77",
+          "sha256": "60a7db5bd8184e9f6813d56285aedb1368066e262795bfa696482d0ea4ed2b58",
+          "unicodeRange": "U+223C, U+25B3, U+25B7, U+25BD, U+25CF, U+266A, U+3002, U+300B, U+33A1, U+AC94, U+AEBE, U+AECD, U+AF08, U+AF41, U+AF49, U+B010, U+B053, U+B109, U+B11B, U+B128, U+B154, U+B291, U+B2E6, U+B301, U+B385, U+B525, U+B5B4, U+B729, U+B72F, U+B738, U+B7FF, U+B837, U+B975, U+BA67, U+BB47, U+BC1F, U+BD90, U+BFD4, U+C27C, U+C324, U+C379, U+C3E0, U+C465, U+C53B, U+C58C, U+C610, U+C653, U+C6CD, U+C813, U+C82F, U+C999, U+C9E0, U+CAC4, U+CAD3, U+CBD4, U+CC10, U+CC22, U+CCB8, U+CCBC, U+CDA5, U+CE84, U+CEA3, U+CF67, U+CFE1, U+D241, U+D30D, U+D31C, U+D391, U+D401, U+D479, U+D5C9, U+D5DB, U+D649, U+D6D4"
+        },
+        {
+          "bytes": 9404,
+          "cmap": [
+            "00B0 2193 2462 260E 261E 300E-300F 314D AC89 AC9C ACC1 AD04 AD75 AD7D AE45 AE61 AF42",
+            "B0AB B0AF B0B3 B12C B194 B1A8 B220 B258 B284 B2FF B315 B371 B3D4-B3D5 B460 B527 B534",
+            "B810 B818 B98E BA55 BBAC BC0B BC40 BCA1 BCCD BD93 BE54 BE5A BF08 BF50 BF55 BFDC",
+            "C0C0 C0D0 C0F4 C100 C11E C170 C20D C274 C290 C308 C369 C539 C587 C5FF C6EC C70C",
+            "C7AD C7C8 C83C C881 CB48 CC60 CE69 CE6B CE75 CF04 CF08 CF55 CF70 CFFC D0B7 D1A8",
+            "D2C8 D384 D47C D48B D5DD D5E8 D720 D759"
+          ],
+          "file": "IBMPlexSansKR-Regular-78.woff2",
+          "key": "78",
+          "sha256": "b1d8bc4c917cd2ec8144663fcf80c9fd0c57275c112df0334ca5333438a4088e",
+          "unicodeRange": "U+00B0, U+2193, U+2462, U+260E, U+261E, U+300E-300F, U+314D, U+AC89, U+AC9C, U+ACC1, U+AD04, U+AD75, U+AD7D, U+AE45, U+AE61, U+AF42, U+B0AB, U+B0AF, U+B0B3, U+B12C, U+B194, U+B1A8, U+B220, U+B258, U+B284, U+B2FF, U+B315, U+B371, U+B3D4-B3D5, U+B460, U+B527, U+B534, U+B810, U+B818, U+B98E, U+BA55, U+BBAC, U+BC0B, U+BC40, U+BCA1, U+BCCD, U+BD93, U+BE54, U+BE5A, U+BF08, U+BF50, U+BF55, U+BFDC, U+C0C0, U+C0D0, U+C0F4, U+C100, U+C11E, U+C170, U+C20D, U+C274, U+C290, U+C308, U+C369, U+C539, U+C587, U+C5FF, U+C6EC, U+C70C, U+C7AD, U+C7C8, U+C83C, U+C881, U+CB48, U+CC60, U+CE69, U+CE6B, U+CE75, U+CF04, U+CF08, U+CF55, U+CF70, U+CFFC, U+D0B7, U+D1A8, U+D2C8, U+D384, U+D47C, U+D48B, U+D5DD, U+D5E8, U+D720, U+D759"
+        },
+        {
+          "bytes": 9632,
+          "cmap": [
+            "2460-2461 25A0 3010-3011 314A 314C AD49 AE0B AE0D AE43 AE5D AECF AF3C AF64 AFD4 B080 B084",
+            "B0C5 B10C B1E8 B2AC B36E B451 B515 B540 B561 B6AB B6B1 B72C B730 B744 B800 B8EC",
+            "B8F0 B904 B968 B96D B987 B9D9 BB36 BB49 BC2D BC43 BCF6 BD89 BE57 BE61 BED4 C090",
+            "C130 C148 C19C C2F9 C36C C37C C384 C3DF C575 C584 C660 C719 C816 CA4D CA54 CABC",
+            "CB49 CC14 CFF5 D004 D038 D0B4 D0D3 D0E0 D0ED D131 D1B0 D31F D33D D3A0 D3AB D514",
+            "D584 D6A1 D6CC D749 D760 D799"
+          ],
+          "file": "IBMPlexSansKR-Regular-80.woff2",
+          "key": "80",
+          "sha256": "424cba8e42e7c4d9bc3a7cbd5a3a5837d05a6b2b6a107cc290bab7f8e018cf74",
+          "unicodeRange": "U+2460-2461, U+25A0, U+3010-3011, U+314A, U+314C, U+AD49, U+AE0B, U+AE0D, U+AE43, U+AE5D, U+AECF, U+AF3C, U+AF64, U+AFD4, U+B080, U+B084, U+B0C5, U+B10C, U+B1E8, U+B2AC, U+B36E, U+B451, U+B515, U+B540, U+B561, U+B6AB, U+B6B1, U+B72C, U+B730, U+B744, U+B800, U+B8EC, U+B8F0, U+B904, U+B968, U+B96D, U+B987, U+B9D9, U+BB36, U+BB49, U+BC2D, U+BC43, U+BCF6, U+BD89, U+BE57, U+BE61, U+BED4, U+C090, U+C130, U+C148, U+C19C, U+C2F9, U+C36C, U+C37C, U+C384, U+C3DF, U+C575, U+C584, U+C660, U+C719, U+C816, U+CA4D, U+CA54, U+CABC, U+CB49, U+CC14, U+CFF5, U+D004, U+D038, U+D0B4, U+D0D3, U+D0E0, U+D0ED, U+D131, U+D1B0, U+D31F, U+D33D, U+D3A0, U+D3AB, U+D514, U+D584, U+D6A1, U+D6CC, U+D749, U+D760, U+D799"
+        },
+        {
+          "bytes": 10072,
+          "cmap": [
+            "0024 0060 2191 2606 300C-300D 3131 3134 3139 3141-3142 3148 3161 3163 321C AC31 AC77 AC9F",
+            "ACB9 ACF0-ACF1 ACFD AD73 AF3D B00C B04A B057 B0C4 B188 B1CC B214 B2DB B2EE B304 B4ED",
+            "B518 B5BC B625 B69C-B69D B7AC B801 B86C B959 B95C B985 BA48 BB58 BC0C BC38 BC85 BC9A",
+            "BF40 C068 C0BD C0CC C12F C149 C1E0 C22B C22D C250 C2FC C300 C313 C370 C3D8 C557",
+            "C580 C5E3 C62E C634 C6F0 C74D C783 C78E C796 C7BC C92C CA4C CC1C CC54 CC59 CE04",
+            "CF30 CFC4 D140 D321 D38C D399 D54F D587 D5D0 D6E8 D770"
+          ],
+          "file": "IBMPlexSansKR-Regular-81.woff2",
+          "key": "81",
+          "sha256": "4bb4726771be77bcae549ea7cdf25a5f7a0431f15c02f7b08013303486b4074a",
+          "unicodeRange": "U+0024, U+0060, U+2191, U+2606, U+300C-300D, U+3131, U+3134, U+3139, U+3141-3142, U+3148, U+3161, U+3163, U+321C, U+AC31, U+AC77, U+AC9F, U+ACB9, U+ACF0-ACF1, U+ACFD, U+AD73, U+AF3D, U+B00C, U+B04A, U+B057, U+B0C4, U+B188, U+B1CC, U+B214, U+B2DB, U+B2EE, U+B304, U+B4ED, U+B518, U+B5BC, U+B625, U+B69C-B69D, U+B7AC, U+B801, U+B86C, U+B959, U+B95C, U+B985, U+BA48, U+BB58, U+BC0C, U+BC38, U+BC85, U+BC9A, U+BF40, U+C068, U+C0BD, U+C0CC, U+C12F, U+C149, U+C1E0, U+C22B, U+C22D, U+C250, U+C2FC, U+C300, U+C313, U+C370, U+C3D8, U+C557, U+C580, U+C5E3, U+C62E, U+C634, U+C6F0, U+C74D, U+C783, U+C78E, U+C796, U+C7BC, U+C92C, U+CA4C, U+CC1C, U+CC54, U+CC59, U+CE04, U+CF30, U+CFC4, U+D140, U+D321, U+D38C, U+D399, U+D54F, U+D587, U+D5D0, U+D6E8, U+D770"
+        },
+        {
+          "bytes": 9700,
+          "cmap": [
+            "00D7 2192 25BC 3000 3137 3145 315C AC13 AC71 AC90 ACB8 ACE7 AD7F AE50 AEF4 AF34",
+            "AFBC B048 B09A B0AD B0BC B113 B125 B141 B20C B2D9 B2ED B367 B369 B374 B3CB B4EC",
+            "B611 B760 B81B B834 B8B0 B8E1 B989 B9D1 B9E1 B9FA BA4D BA78 BB35 BB54 BBF9 BC11",
+            "BCB3 BD05 BD95 BDD4 BE10 BED0 BF51 C0D8 C232 C2B7 C2EB C378 C500 C52C C549 C568",
+            "C598 C5C9 C61B C639 C67C C717 C78A C80A C90C-C90D C950 C9E7 CBE4 CCA9 CCE4 CDB0 CE78",
+            "CE94 CE98 CF8C D018 D034 D0F1 D1B1 D280 D2F8 D338 D380 D3B4 D610 D69F D6FC D758"
+          ],
+          "file": "IBMPlexSansKR-Regular-82.woff2",
+          "key": "82",
+          "sha256": "56eef137ac84fa6228e297f1e1b08b8a8e8052205eb3750a5a662024bc9c05fb",
+          "unicodeRange": "U+00D7, U+2192, U+25BC, U+3000, U+3137, U+3145, U+315C, U+AC13, U+AC71, U+AC90, U+ACB8, U+ACE7, U+AD7F, U+AE50, U+AEF4, U+AF34, U+AFBC, U+B048, U+B09A, U+B0AD, U+B0BC, U+B113, U+B125, U+B141, U+B20C, U+B2D9, U+B2ED, U+B367, U+B369, U+B374, U+B3CB, U+B4EC, U+B611, U+B760, U+B81B, U+B834, U+B8B0, U+B8E1, U+B989, U+B9D1, U+B9E1, U+B9FA, U+BA4D, U+BA78, U+BB35, U+BB54, U+BBF9, U+BC11, U+BCB3, U+BD05, U+BD95, U+BDD4, U+BE10, U+BED0, U+BF51, U+C0D8, U+C232, U+C2B7, U+C2EB, U+C378, U+C500, U+C52C, U+C549, U+C568, U+C598, U+C5C9, U+C61B, U+C639, U+C67C, U+C717, U+C78A, U+C80A, U+C90C-C90D, U+C950, U+C9E7, U+CBE4, U+CCA9, U+CCE4, U+CDB0, U+CE78, U+CE94, U+CE98, U+CF8C, U+D018, U+D034, U+D0F1, U+D1B1, U+D280, U+D2F8, U+D338, U+D380, U+D3B4, U+D610, U+D69F, U+D6FC, U+D758"
+        },
+        {
+          "bytes": 9628,
+          "cmap": [
+            "2022 203B 25C0 2605 2661 3147 318D ACAA ACBC AD1C AE4A AE5C B044 B054 B0C8-B0C9 B2A6",
+            "B2D0 B35C B364 B428 B454 B465 B4B7 B4E3 B51C B5A1 B784 B790 B7AB B7F4 B82C B835",
+            "B8E9 B8F8 B9D8 B9F9 BA5C BA64 BABD BB18 BB3B BBFF BC0D BC45 BC97 BCBC BE45 BE75",
+            "BE7C BFCC C0B6 C0F7 C14B C2B4 C30D C4F8 C5BB C5D1 C5E0 C5EE C5FD C606 C6C5 C6E0",
+            "C708 C81D C820 C824 C878 C918 C96C C9E4 C9F1 CC2E CD09 CEA1 CEF5 CEF7 CF64 CF69",
+            "CFE8 D035 D0AC D230 D234 D2F4 D31D D575 D578 D608 D614 D718 D751 D761 D78C D790"
+          ],
+          "file": "IBMPlexSansKR-Regular-83.woff2",
+          "key": "83",
+          "sha256": "fb58ccb4aff438990d6482a53829e368f451d1109de25184e88a916d2140f056",
+          "unicodeRange": "U+2022, U+203B, U+25C0, U+2605, U+2661, U+3147, U+318D, U+ACAA, U+ACBC, U+AD1C, U+AE4A, U+AE5C, U+B044, U+B054, U+B0C8-B0C9, U+B2A6, U+B2D0, U+B35C, U+B364, U+B428, U+B454, U+B465, U+B4B7, U+B4E3, U+B51C, U+B5A1, U+B784, U+B790, U+B7AB, U+B7F4, U+B82C, U+B835, U+B8E9, U+B8F8, U+B9D8, U+B9F9, U+BA5C, U+BA64, U+BABD, U+BB18, U+BB3B, U+BBFF, U+BC0D, U+BC45, U+BC97, U+BCBC, U+BE45, U+BE75, U+BE7C, U+BFCC, U+C0B6, U+C0F7, U+C14B, U+C2B4, U+C30D, U+C4F8, U+C5BB, U+C5D1, U+C5E0, U+C5EE, U+C5FD, U+C606, U+C6C5, U+C6E0, U+C708, U+C81D, U+C820, U+C824, U+C878, U+C918, U+C96C, U+C9E4, U+C9F1, U+CC2E, U+CD09, U+CEA1, U+CEF5, U+CEF7, U+CF64, U+CF69, U+CFE8, U+D035, U+D0AC, U+D230, U+D234, U+D2F4, U+D31D, U+D575, U+D578, U+D608, U+D614, U+D718, U+D751, U+D761, U+D78C, U+D790"
+        },
+        {
+          "bytes": 9036,
+          "cmap": [
+            "2665 3160 AC12 AC14 AC16 AC81 AD34 ADE0 AE54 AEBC AF2C AFC0 AFC8 B04C B08C B099",
+            "B0A9 B0AC B0AE B0B8 B123 B179 B2E5 B2F7 B4C0 B531 B538 B545 B550 B5A8 B6F0 B728",
+            "B73B B7AD B7ED B809 B864 B86D B871 B9BF B9F5 BA40 BA4B BA58 BA87 BAAC BBC0 BC16",
+            "BC34 BD07 BD99 BE59 BFD0 C058 C0E4 C0F5 C12D C139 C228 C529 C5C7 C635 C637 C735",
+            "C77D C787 C789 C8C4 C989 C98C C9D0 C9D3 CC0C CC99 CD0C CD2C CD98 CDA4 CE59 CE60",
+            "CE6D CEA0 D0D0-D0D1 D0D5 D14D D1A4 D29C D2F1 D301 D39C D3BC D4E8 D540 D5EC D640 D750"
+          ],
+          "file": "IBMPlexSansKR-Regular-84.woff2",
+          "key": "84",
+          "sha256": "65a7e079119ca5f9f84831de7e8bf85efe3d11eefd02a1f71de44ef6ce4360eb",
+          "unicodeRange": "U+2665, U+3160, U+AC12, U+AC14, U+AC16, U+AC81, U+AD34, U+ADE0, U+AE54, U+AEBC, U+AF2C, U+AFC0, U+AFC8, U+B04C, U+B08C, U+B099, U+B0A9, U+B0AC, U+B0AE, U+B0B8, U+B123, U+B179, U+B2E5, U+B2F7, U+B4C0, U+B531, U+B538, U+B545, U+B550, U+B5A8, U+B6F0, U+B728, U+B73B, U+B7AD, U+B7ED, U+B809, U+B864, U+B86D, U+B871, U+B9BF, U+B9F5, U+BA40, U+BA4B, U+BA58, U+BA87, U+BAAC, U+BBC0, U+BC16, U+BC34, U+BD07, U+BD99, U+BE59, U+BFD0, U+C058, U+C0E4, U+C0F5, U+C12D, U+C139, U+C228, U+C529, U+C5C7, U+C635, U+C637, U+C735, U+C77D, U+C787, U+C789, U+C8C4, U+C989, U+C98C, U+C9D0, U+C9D3, U+CC0C, U+CC99, U+CD0C, U+CD2C, U+CD98, U+CDA4, U+CE59, U+CE60, U+CE6D, U+CEA0, U+D0D0-D0D1, U+D0D5, U+D14D, U+D1A4, U+D29C, U+D2F1, U+D301, U+D39C, U+D3BC, U+D4E8, U+D540, U+D5EC, U+D640, U+D750"
+        },
+        {
+          "bytes": 9512,
+          "cmap": [
+            "005E 25B2 25B6 314E AC24 ACE1 ACE4 AE68 AF2D B0D0 B0E5 B150 B155 B193 B2C9 B2DD",
+            "B3C8 B3FC B410 B458 B4DD B5A0 B5A4 B5BB B7B5 B838 B840 B86F B8F9 B960 B9E5 BAB8",
+            "BB50 BC1D BC24-BC25 BCA8 BCBD BD04 BD10 BD24 BE48 BE5B BE68 C05C C12C C140 C15C C168",
+            "C194 C219 C27D C2A8 C2F1 C2F8 C368 C554-C555 C559 C564 C5D8 C5FC C625 C65C C6B1 C728",
+            "C794 C84C C88C C8E0 C8FD C998 C9DD CC0D CC30 CEEC CF13 CF1C CF5C D050 D07C D0A8",
+            "D134 D138 D154 D1F4 D2BC D329 D32C D3D0 D3F4 D3FC D56B D5CC D600-D601 D639 D6C8 D754",
+            "D765"
+          ],
+          "file": "IBMPlexSansKR-Regular-85.woff2",
+          "key": "85",
+          "sha256": "3eb2669d6ce34d2c7b6aa00a574c53430017b0414cd59dc99a25dc74a94b9d77",
+          "unicodeRange": "U+005E, U+25B2, U+25B6, U+314E, U+AC24, U+ACE1, U+ACE4, U+AE68, U+AF2D, U+B0D0, U+B0E5, U+B150, U+B155, U+B193, U+B2C9, U+B2DD, U+B3C8, U+B3FC, U+B410, U+B458, U+B4DD, U+B5A0, U+B5A4, U+B5BB, U+B7B5, U+B838, U+B840, U+B86F, U+B8F9, U+B960, U+B9E5, U+BAB8, U+BB50, U+BC1D, U+BC24-BC25, U+BCA8, U+BCBD, U+BD04, U+BD10, U+BD24, U+BE48, U+BE5B, U+BE68, U+C05C, U+C12C, U+C140, U+C15C, U+C168, U+C194, U+C219, U+C27D, U+C2A8, U+C2F1, U+C2F8, U+C368, U+C554-C555, U+C559, U+C564, U+C5D8, U+C5FC, U+C625, U+C65C, U+C6B1, U+C728, U+C794, U+C84C, U+C88C, U+C8E0, U+C8FD, U+C998, U+C9DD, U+CC0D, U+CC30, U+CEEC, U+CF13, U+CF1C, U+CF5C, U+D050, U+D07C, U+D0A8, U+D134, U+D138, U+D154, U+D1F4, U+D2BC, U+D329, U+D32C, U+D3D0, U+D3F4, U+D3FC, U+D56B, U+D5CC, U+D600-D601, U+D639, U+D6C8, U+D754, U+D765"
+        },
+        {
+          "bytes": 9568,
+          "cmap": [
+            "003C-003D 2026 24D2 314B AC11 ACF3 AD74 AD81 ADF9 AE34 AF43 AFB8 B05D B07C B110 B118",
+            "B17C B180 B18D B192 B2CC B355 B378 B4A4 B4EF B78D B799 B7A9 B7FD B807 B80C B839",
+            "B9B4 B9DB BA3C BAB0 BBA4 BC94 BE4C C154 C1C4 C26C C2AC C2ED C4F4 C55E C561 C571",
+            "C5B5 C5C4 C654-C655 C695 C6E8 C6F9 C724 C751 C775 C7A0 C7C1 C874 C880 C9D5 C9F8 CABD",
+            "CC29 CC2C CCA8 CCAB CCD0 CE21 CE35 CE7C CE90 CEE8 CEF4 CFE0 D070 D0B9 D0C1 D0C4",
+            "D0C8 D15C D1A1 D2C0 D300 D314 D3ED D478 D480 D48D D508 D53D D5E4 D611 D61C D68D",
+            "D6A8 D798"
+          ],
+          "file": "IBMPlexSansKR-Regular-86.woff2",
+          "key": "86",
+          "sha256": "b3f3c982061cb433b6b7db379e8cc5614375e9894370ec1c53453fb3948794a2",
+          "unicodeRange": "U+003C-003D, U+2026, U+24D2, U+314B, U+AC11, U+ACF3, U+AD74, U+AD81, U+ADF9, U+AE34, U+AF43, U+AFB8, U+B05D, U+B07C, U+B110, U+B118, U+B17C, U+B180, U+B18D, U+B192, U+B2CC, U+B355, U+B378, U+B4A4, U+B4EF, U+B78D, U+B799, U+B7A9, U+B7FD, U+B807, U+B80C, U+B839, U+B9B4, U+B9DB, U+BA3C, U+BAB0, U+BBA4, U+BC94, U+BE4C, U+C154, U+C1C4, U+C26C, U+C2AC, U+C2ED, U+C4F4, U+C55E, U+C561, U+C571, U+C5B5, U+C5C4, U+C654-C655, U+C695, U+C6E8, U+C6F9, U+C724, U+C751, U+C775, U+C7A0, U+C7C1, U+C874, U+C880, U+C9D5, U+C9F8, U+CABD, U+CC29, U+CC2C, U+CCA8, U+CCAB, U+CCD0, U+CE21, U+CE35, U+CE7C, U+CE90, U+CEE8, U+CEF4, U+CFE0, U+D070, U+D0B9, U+D0C1, U+D0C4, U+D0C8, U+D15C, U+D1A1, U+D2C0, U+D300, U+D314, U+D3ED, U+D478, U+D480, U+D48D, U+D508, U+D53D, U+D5E4, U+D611, U+D61C, U+D68D, U+D6A8, U+D798"
+        },
+        {
+          "bytes": 9196,
+          "cmap": [
+            "0023 0025 005F 00A9 AC08 AC78 ACA8 ACAC ACE8 AD70 ADC0 ADDC B137 B140 B208 B290",
+            "B2F5 B3C5 B3CC B420 B429 B529 B530 B77D B79C B7A8 B7C9 B7F0 B7FC B828 B860 B9AD",
+            "B9C1 B9C9 B9DD-B9DE B9E8 BA38-BA39 BABB BC00 BC8C BCA0 BCA4 BCD1 BCFC BD09 BDF0 BE60 C0AD",
+            "C0B4 C0BC C190 C1FC C220 C288 C2B9 C2F6 C528 C545 C558 C5BC C5D4 C600 C644 C6C0",
+            "C6C3 C721 C798 C7A1 C811 C838 C871 C904 C990 C9DC CC38 CC44 CCA0 CD1D CD95 CDA9",
+            "CE5C CF00 CF58 D150 D22C D305 D328 D37C D3F0 D551 D5A5 D5C8 D5D8 D63C D64D D669",
+            "D734 D76C"
+          ],
+          "file": "IBMPlexSansKR-Regular-87.woff2",
+          "key": "87",
+          "sha256": "c05e8ab605ed0df8ec7b24d87902a39d9c67b2a7f0bf04d1f95f37692dc5637a",
+          "unicodeRange": "U+0023, U+0025, U+005F, U+00A9, U+AC08, U+AC78, U+ACA8, U+ACAC, U+ACE8, U+AD70, U+ADC0, U+ADDC, U+B137, U+B140, U+B208, U+B290, U+B2F5, U+B3C5, U+B3CC, U+B420, U+B429, U+B529, U+B530, U+B77D, U+B79C, U+B7A8, U+B7C9, U+B7F0, U+B7FC, U+B828, U+B860, U+B9AD, U+B9C1, U+B9C9, U+B9DD-B9DE, U+B9E8, U+BA38-BA39, U+BABB, U+BC00, U+BC8C, U+BCA0, U+BCA4, U+BCD1, U+BCFC, U+BD09, U+BDF0, U+BE60, U+C0AD, U+C0B4, U+C0BC, U+C190, U+C1FC, U+C220, U+C288, U+C2B9, U+C2F6, U+C528, U+C545, U+C558, U+C5BC, U+C5D4, U+C600, U+C644, U+C6C0, U+C6C3, U+C721, U+C798, U+C7A1, U+C811, U+C838, U+C871, U+C904, U+C990, U+C9DC, U+CC38, U+CC44, U+CCA0, U+CD1D, U+CD95, U+CDA9, U+CE5C, U+CF00, U+CF58, U+D150, U+D22C, U+D305, U+D328, U+D37C, U+D3F0, U+D551, U+D5A5, U+D5C8, U+D5D8, U+D63C, U+D64D, U+D669, U+D734, U+D76C"
+        },
+        {
+          "bytes": 9232,
+          "cmap": [
+            "0026 002B 003E 0040 007E AC01 AC19 AC1D ACA0 ACA9 ACB0 AD8C AE09 AE38 AE40 AED8",
+            "B09C B0A0 B108 B204 B298 B2D8 B2EB-B2EC B2F4 B313 B358 B450 B4E0 B54C B610 B780 B78C",
+            "B791 B8E8 B958 B974 B984 B9B0 B9BC-B9BD B9CE BA70 BBFC BC0F BC15 BC1B BC31 BC95 BCC0",
+            "BCC4 BD81 BD88 C0C8 C11D C13C C158 C18D C1A1 C21C C4F0 C54A C560 C5B8 C5C8 C5F4",
+            "C628 C62C C678 C6CC C808 C810 C885 C88B C900 C988 C99D C9C8 CC3D-CC3E CC45 CD08 CE20",
+            "CEE4 D074 D0A4 D0DD D2B9 D3B8 D3C9 D488 D544 D559 D56D D588 D615 D648 D655 D658",
+            "D65C"
+          ],
+          "file": "IBMPlexSansKR-Regular-88.woff2",
+          "key": "88",
+          "sha256": "3f6dcf66c6fbcc15ce03ed20fa318c9a429ac6e35ae16e00a92ad714c10605a3",
+          "unicodeRange": "U+0026, U+002B, U+003E, U+0040, U+007E, U+AC01, U+AC19, U+AC1D, U+ACA0, U+ACA9, U+ACB0, U+AD8C, U+AE09, U+AE38, U+AE40, U+AED8, U+B09C, U+B0A0, U+B108, U+B204, U+B298, U+B2D8, U+B2EB-B2EC, U+B2F4, U+B313, U+B358, U+B450, U+B4E0, U+B54C, U+B610, U+B780, U+B78C, U+B791, U+B8E8, U+B958, U+B974, U+B984, U+B9B0, U+B9BC-B9BD, U+B9CE, U+BA70, U+BBFC, U+BC0F, U+BC15, U+BC1B, U+BC31, U+BC95, U+BCC0, U+BCC4, U+BD81, U+BD88, U+C0C8, U+C11D, U+C13C, U+C158, U+C18D, U+C1A1, U+C21C, U+C4F0, U+C54A, U+C560, U+C5B8, U+C5C8, U+C5F4, U+C628, U+C62C, U+C678, U+C6CC, U+C808, U+C810, U+C885, U+C88B, U+C900, U+C988, U+C99D, U+C9C8, U+CC3D-CC3E, U+CC45, U+CD08, U+CE20, U+CEE4, U+D074, U+D0A4, U+D0DD, U+D2B9, U+D3B8, U+D3C9, U+D488, U+D544, U+D559, U+D56D, U+D588, U+D615, U+D648, U+D655, U+D658, U+D65C"
+        },
+        {
+          "bytes": 8748,
+          "cmap": [
+            "0048 007C AC10 AC15 AC74 AC80 AC83 ACC4 AD11 AD50 AD6D ADFC AE00 AE08 AE4C B0A8",
+            "B124 B144 B178 B274 B2A5 B2E8 B2F9 B354 B370 B418 B41C B4F1 B514 B798 B808 B824-B825",
+            "B8CC B978 B9D0 B9E4 BAA9 BB3C BC18 BC1C BC30 BC84 BCF5 BCF8 BD84 BE0C BE14 C0B0",
+            "C0C9 C0DD C124 C2DD C2E4 C2EC C54C C57C-C57D C591 C5C5-C5C6 C5ED C608 C640 C6B8 C6D4 C784",
+            "C7AC C800-C801 C9C1 C9D1 CC28 CC98 CC9C CCAD CD5C CD94 CD9C CDE8 CE68 CF54 D0DC D14C",
+            "D1A0 D1B5 D2F0 D30C D310 D398 D45C D50C D53C D560 D568 D589 D604 D6C4 D788"
+          ],
+          "file": "IBMPlexSansKR-Regular-89.woff2",
+          "key": "89",
+          "sha256": "d4e06c06d46fcebc866a9a8c2d8c4e8d3c5d7fd777367c8172b3e3927395a63d",
+          "unicodeRange": "U+0048, U+007C, U+AC10, U+AC15, U+AC74, U+AC80, U+AC83, U+ACC4, U+AD11, U+AD50, U+AD6D, U+ADFC, U+AE00, U+AE08, U+AE4C, U+B0A8, U+B124, U+B144, U+B178, U+B274, U+B2A5, U+B2E8, U+B2F9, U+B354, U+B370, U+B418, U+B41C, U+B4F1, U+B514, U+B798, U+B808, U+B824-B825, U+B8CC, U+B978, U+B9D0, U+B9E4, U+BAA9, U+BB3C, U+BC18, U+BC1C, U+BC30, U+BC84, U+BCF5, U+BCF8, U+BD84, U+BE0C, U+BE14, U+C0B0, U+C0C9, U+C0DD, U+C124, U+C2DD, U+C2E4, U+C2EC, U+C54C, U+C57C-C57D, U+C591, U+C5C5-C5C6, U+C5ED, U+C608, U+C640, U+C6B8, U+C6D4, U+C784, U+C7AC, U+C800-C801, U+C9C1, U+C9D1, U+CC28, U+CC98, U+CC9C, U+CCAD, U+CD5C, U+CD94, U+CD9C, U+CDE8, U+CE68, U+CF54, U+D0DC, U+D14C, U+D1A0, U+D1B5, U+D2F0, U+D30C, U+D310, U+D398, U+D45C, U+D50C, U+D53C, U+D560, U+D568, U+D589, U+D604, U+D6C4, U+D788"
+        },
+        {
+          "bytes": 9528,
+          "cmap": [
+            "0039 0049 004D-004E AC04 AC1C AC70 AC8C ACBD ACF5 ACFC AD00 AD6C ADF8 B098 B0B4 B294",
+            "B2C8 B300 B3C4 B3D9 B4DC B4E4 B77C B7EC B85D B97C B9C8 B9CC BA54 BA74 BA85 BAA8",
+            "BB34 BB38 BBF8 BC14 BC29 BC88 BCF4 BD80 BE44 C0C1 C11C C120 C131 C138 C18C C218",
+            "C2B5 C2E0 C544 C548 C5B4 C5D0 C5EC C5F0 C601 C624 C694 C6A9 C6B0 C6B4 C6D0 C704",
+            "C720 C73C C740 C744 C74C C758 C77C C785 C788 C790-C791 C7A5 C804 C815 C81C C870 C8FC",
+            "C911 C9C4 CCB4 CE58 CE74 D06C D0C0 D130 D2B8 D3EC D504 D55C D569 D574 D638 D654",
+            "D68C"
+          ],
+          "file": "IBMPlexSansKR-Regular-91.woff2",
+          "key": "91",
+          "sha256": "263976940fb397e1aaff1b29e1c890ee65b0c5f2280c5d884802c2a641668568",
+          "unicodeRange": "U+0039, U+0049, U+004D-004E, U+AC04, U+AC1C, U+AC70, U+AC8C, U+ACBD, U+ACF5, U+ACFC, U+AD00, U+AD6C, U+ADF8, U+B098, U+B0B4, U+B294, U+B2C8, U+B300, U+B3C4, U+B3D9, U+B4DC, U+B4E4, U+B77C, U+B7EC, U+B85D, U+B97C, U+B9C8, U+B9CC, U+BA54, U+BA74, U+BA85, U+BAA8, U+BB34, U+BB38, U+BBF8, U+BC14, U+BC29, U+BC88, U+BCF4, U+BD80, U+BE44, U+C0C1, U+C11C, U+C120, U+C131, U+C138, U+C18C, U+C218, U+C2B5, U+C2E0, U+C544, U+C548, U+C5B4, U+C5D0, U+C5EC, U+C5F0, U+C601, U+C624, U+C694, U+C6A9, U+C6B0, U+C6B4, U+C6D0, U+C704, U+C720, U+C73C, U+C740, U+C744, U+C74C, U+C758, U+C77C, U+C785, U+C788, U+C790-C791, U+C7A5, U+C804, U+C815, U+C81C, U+C870, U+C8FC, U+C911, U+C9C4, U+CCB4, U+CE58, U+CE74, U+D06C, U+D0C0, U+D130, U+D2B8, U+D3EC, U+D504, U+D55C, U+D569, U+D574, U+D638, U+D654, U+D68C"
+        },
+        {
+          "bytes": 16848,
+          "cmap": [
+            "0020-0022 0027-002A 002C-0038 003A-003B 003F 0041-0047 004A-004C 004F-005D 0061-007B 007D 00AB 00AE 00B7 00BB 2013-2014 201C-201D",
+            "2122 AC00 ACE0 AE30 B2E4 B85C B9AC C0AC C2A4 C2DC C774 C778 C9C0 D558"
+          ],
+          "file": "IBMPlexSansKR-Regular-92.woff2",
+          "key": "92",
+          "sha256": "deb550652cbc2cbb9ad8de762bd79099743c1aa3a42c75891eeea6ee27620306",
+          "unicodeRange": "U+0020-0022, U+0027-002A, U+002C-0038, U+003A-003B, U+003F, U+0041-0047, U+004A-004C, U+004F-005D, U+0061-007B, U+007D, U+00AB, U+00AE, U+00B7, U+00BB, U+2013-2014, U+201C-201D, U+2122, U+AC00, U+ACE0, U+AE30, U+B2E4, U+B85C, U+B9AC, U+C0AC, U+C2A4, U+C2DC, U+C774, U+C778, U+C9C0, U+D558"
+        }
+      ],
+      "style": "Regular",
+      "weight": 400
+    },
+    {
+      "bytes": 296124,
+      "slices": [
+        {
+          "bytes": 13340,
+          "cmap": [
+            "CB91-CBD3 CBD5-CBE3 CBE5-CC0B CC0E-CC0F CC11-CC13 CC15-CC1B CC1D-CC20 CC23-CC27 CC2A-CC2B CC2D CC2F CC31-CC37 CC3A CC3C"
+          ],
+          "file": "IBMPlexSansKR-Medium-11.woff2",
+          "key": "11",
+          "sha256": "d1a299477c82acad4fcae92abaf866cb3b801b34d6f3ee16a6a559e791cdbee9",
+          "unicodeRange": "U+CB91-CBD3, U+CBD5-CBE3, U+CBE5-CC0B, U+CC0E-CC0F, U+CC11-CC13, U+CC15-CC1B, U+CC1D-CC20, U+CC23-CC27, U+CC2A-CC2B, U+CC2D, U+CC2F, U+CC31-CC37, U+CC3A, U+CC3C"
+        },
+        {
+          "bytes": 12472,
+          "cmap": [
+            "D679-D68B D68E-D69E D6A0 D6A2-D6A7 D6A9-D6C3 D6C6-D6C7 D6C9-D6CB D6CD-D6D3 D6D5-D6D6 D6D8-D6E3 D6E5-D6E7 D6E9-D6FB D6FD-D717 D719-D71F D721-D722"
+          ],
+          "file": "IBMPlexSansKR-Medium-13.woff2",
+          "key": "13",
+          "sha256": "2e55ed63a80fd3151e95b8c96b780808a6ad5eea7980b42c3ea065030c111f13",
+          "unicodeRange": "U+D679-D68B, U+D68E-D69E, U+D6A0, U+D6A2-D6A7, U+D6A9-D6C3, U+D6C6-D6C7, U+D6C9-D6CB, U+D6CD-D6D3, U+D6D5-D6D6, U+D6D8-D6E3, U+D6E5-D6E7, U+D6E9-D6FB, U+D6FD-D717, U+D719-D71F, U+D721-D722"
+        },
+        {
+          "bytes": 10496,
+          "cmap": [
+            "C101-C11B C11F C121-C123 C125-C12B C12E C132-C137 C13A-C13B C13D-C13F C141-C147 C14A C14C-C153 C155-C157 C159-C15B C15D-C166 C169-C16F C171-C177",
+            "C179-C18B C18E-C18F C191-C193 C195-C19B C19D-C19E C1A0 C1A2-C1A4 C1A6-C1BB"
+          ],
+          "file": "IBMPlexSansKR-Medium-28.woff2",
+          "key": "28",
+          "sha256": "d12e579303fc1e5309116244c87e1c7563972d0a68b38a3253aaded704a51f0e",
+          "unicodeRange": "U+C101-C11B, U+C11F, U+C121-C123, U+C125-C12B, U+C12E, U+C132-C137, U+C13A-C13B, U+C13D-C13F, U+C141-C147, U+C14A, U+C14C-C153, U+C155-C157, U+C159-C15B, U+C15D-C166, U+C169-C16F, U+C171-C177, U+C179-C18B, U+C18E-C18F, U+C191-C193, U+C195-C19B, U+C19D-C19E, U+C1A0, U+C1A2-C1A4, U+C1A6-C1BB"
+        },
+        {
+          "bytes": 8832,
+          "cmap": [
+            "BE56 BE58 BE5C-BE5F BE62-BE63 BE65-BE67 BE69-BE74 BE76-BE7B BE7E-BE7F BE81-BE8E BE90 BE92-BEA7 BEA9-BECF BED2-BED3 BED5-BED6 BED9-BEE3 BEE6-BF06"
+          ],
+          "file": "IBMPlexSansKR-Medium-32.woff2",
+          "key": "32",
+          "sha256": "f87c7f6bfd62bcc263d95024407634f70cd475e1453d98dbf4fcb4d07fa2cf6f",
+          "unicodeRange": "U+BE56, U+BE58, U+BE5C-BE5F, U+BE62-BE63, U+BE65-BE67, U+BE69-BE74, U+BE76-BE7B, U+BE7E-BE7F, U+BE81-BE8E, U+BE90, U+BE92-BEA7, U+BEA9-BECF, U+BED2-BED3, U+BED5-BED6, U+BED9-BEE3, U+BEE6-BF06"
+        },
+        {
+          "bytes": 11024,
+          "cmap": [
+            "BB90-BBA3 BBA5-BBAB BBAD-BBBF BBC1-BBF7 BBFA-BBFB BBFD-BBFE BC01-BC07 BC09-BC0A BC0E BC10 BC12-BC13 BC17 BC19-BC1A BC1E BC20-BC23 BC26",
+            "BC28 BC2A-BC2C BC2E-BC2F BC32-BC33 BC35-BC37 BC39-BC3F BC41-BC42 BC44 BC46-BC48 BC4A-BC4D"
+          ],
+          "file": "IBMPlexSansKR-Medium-37.woff2",
+          "key": "37",
+          "sha256": "9ef64562930dcc3466e2628df4ca231f620324ca224827c14b38bbe34845dfc3",
+          "unicodeRange": "U+BB90-BBA3, U+BBA5-BBAB, U+BBAD-BBBF, U+BBC1-BBF7, U+BBFA-BBFB, U+BBFD-BBFE, U+BC01-BC07, U+BC09-BC0A, U+BC0E, U+BC10, U+BC12-BC13, U+BC17, U+BC19-BC1A, U+BC1E, U+BC20-BC23, U+BC26, U+BC28, U+BC2A-BC2C, U+BC2E-BC2F, U+BC32-BC33, U+BC35-BC37, U+BC39-BC3F, U+BC41-BC42, U+BC44, U+BC46-BC48, U+BC4A-BC4D"
+        },
+        {
+          "bytes": 11008,
+          "cmap": [
+            "BAE6-BAFB BAFD-BB17 BB19-BB33 BB37 BB39-BB3A BB3D-BB43 BB45-BB46 BB48 BB4A-BB4F BB51-BB53 BB55-BB57 BB59-BB62 BB64-BB8F"
+          ],
+          "file": "IBMPlexSansKR-Medium-38.woff2",
+          "key": "38",
+          "sha256": "ce2978126451acf486a7d5161548d46d8c03f749ad60051e2191cc2045af3f48",
+          "unicodeRange": "U+BAE6-BAFB, U+BAFD-BB17, U+BB19-BB33, U+BB37, U+BB39-BB3A, U+BB3D-BB43, U+BB45-BB46, U+BB48, U+BB4A-BB4F, U+BB51-BB53, U+BB55-BB57, U+BB59-BB62, U+BB64-BB8F"
+        },
+        {
+          "bytes": 11220,
+          "cmap": [
+            "B6A7-B6AA B6AC-B6B0 B6B2-B6EF B6F1-B727 B72A-B72B B72D-B72E B731-B737 B739-B73A B73C-B743 B745-B74C"
+          ],
+          "file": "IBMPlexSansKR-Medium-44.woff2",
+          "key": "44",
+          "sha256": "ec1b15122438542f1c7d3032c7d654cf9c34d5b409a3232da067a1ed9201a8aa",
+          "unicodeRange": "U+B6A7-B6AA, U+B6AC-B6B0, U+B6B2-B6EF, U+B6F1-B727, U+B72A-B72B, U+B72D-B72E, U+B731-B737, U+B739-B73A, U+B73C-B743, U+B745-B74C"
+        },
+        {
+          "bytes": 10820,
+          "cmap": [
+            "D464-D477 D47A-D47B D47D-D47F D481-D487 D489-D48A D48C D48E-D4E7 D4E9-D503 D505-D506"
+          ],
+          "file": "IBMPlexSansKR-Medium-46.woff2",
+          "key": "46",
+          "sha256": "1ddfa570810213334f0f5e340ce54a26a705e61c98b294afab5a17589fffe127",
+          "unicodeRange": "U+D464-D477, U+D47A-D47B, U+D47D-D47F, U+D481-D487, U+D489-D48A, U+D48C, U+D48E-D4E7, U+D4E9-D503, U+D505-D506"
+        },
+        {
+          "bytes": 10060,
+          "cmap": [
+            "B55F B562-B583 B585-B59F B5A2-B5A3 B5A5-B5A7 B5A9-B5B2 B5B5-B5BA B5BD-B604"
+          ],
+          "file": "IBMPlexSansKR-Medium-47.woff2",
+          "key": "47",
+          "sha256": "b77f7d633139c5e6e558e4d3f2586d06c81154f848f122c8619554ca71e63324",
+          "unicodeRange": "U+B55F, U+B562-B583, U+B585-B59F, U+B5A2-B5A3, U+B5A5-B5A7, U+B5A9-B5B2, U+B5B5-B5BA, U+B5BD-B604"
+        },
+        {
+          "bytes": 10752,
+          "cmap": [
+            "B1D6-B1E7 B1E9-B1FC B1FE-B203 B206-B207 B209-B20B B20D-B213 B216-B21F B221-B257 B259-B273 B275-B27B"
+          ],
+          "file": "IBMPlexSansKR-Medium-52.woff2",
+          "key": "52",
+          "sha256": "a452441ac4059e51cc2f1aaaa3160f509239ef723eccee444e3b52100d97a047",
+          "unicodeRange": "U+B1D6-B1E7, U+B1E9-B1FC, U+B1FE-B203, U+B206-B207, U+B209-B20B, U+B20D-B213, U+B216-B21F, U+B221-B257, U+B259-B273, U+B275-B27B"
+        },
+        {
+          "bytes": 5884,
+          "cmap": [
+            "215B-215E 2162-2169 2170-2179 2195-2199 21D2 21D4 2200 2202-2203 2207-2208 220B 220F 2211 221A 221D-221E 2220 2225",
+            "2227 2229-222C 222E 2234-2236 223D 2252 2260-2261 2264-2267 226A-226B 2282-2283 2286-2287 22A5 22EF 2312 2467-2478"
+          ],
+          "file": "IBMPlexSansKR-Medium-69.woff2",
+          "key": "69",
+          "sha256": "4657779ec6e7a7351ec60b489cc95996e1719be2fd7637f216aeda3f9037e4d0",
+          "unicodeRange": "U+215B-215E, U+2162-2169, U+2170-2179, U+2195-2199, U+21D2, U+21D4, U+2200, U+2202-2203, U+2207-2208, U+220B, U+220F, U+2211, U+221A, U+221D-221E, U+2220, U+2225, U+2227, U+2229-222C, U+222E, U+2234-2236, U+223D, U+2252, U+2260-2261, U+2264-2267, U+226A-226B, U+2282-2283, U+2286-2287, U+22A5, U+22EF, U+2312, U+2467-2478"
+        },
+        {
+          "bytes": 6124,
+          "cmap": [
+            "02DA 2160 2194 3132 3146 3149 339D AC2D ADC8 ADD3 AF48 B014 B134-B135 B158 B2AA B35F",
+            "B6A4 B9CF BB63 BD23 BE91 C29B C3F4 C42C C55C C573 C58F C78C C7DD C8F5 CAD1 CC48",
+            "CF10 CF20 D03C D07D D2A0 D30E D38D D3A8 D3C8 D5E5 D5F9 D6E4 FF02 FF1C"
+          ],
+          "file": "IBMPlexSansKR-Medium-71.woff2",
+          "key": "71",
+          "sha256": "84a2fc93c4353a928c8a22fbfcb0f48961061029a6d2c77605978631a611f681",
+          "unicodeRange": "U+02DA, U+2160, U+2194, U+3132, U+3146, U+3149, U+339D, U+AC2D, U+ADC8, U+ADD3, U+AF48, U+B014, U+B134-B135, U+B158, U+B2AA, U+B35F, U+B6A4, U+B9CF, U+BB63, U+BD23, U+BE91, U+C29B, U+C3F4, U+C42C, U+C55C, U+C573, U+C58F, U+C78C, U+C7DD, U+C8F5, U+CAD1, U+CC48, U+CF10, U+CF20, U+D03C, U+D07D, U+D2A0, U+D30E, U+D38D, U+D3A8, U+D3C8, U+D5E5, U+D5F9, U+D6E4, U+FF02, U+FF1C"
+        },
+        {
+          "bytes": 5808,
+          "cmap": [
+            "2466 25A1 25A3 261C 3151 3157 AE14 AE6C AEC0 AFC7 AFC9 B01C B028 B308 B311 B314",
+            "B31C B524 B560 B764 B920 B9E3 BD48 BE7D C0DB C231 C270 C2E3 C37D C3ED C530 C6A5",
+            "C6DC C7A4 C954 C974 D000 D565 D667 D6C5 D79D FF1E"
+          ],
+          "file": "IBMPlexSansKR-Medium-72.woff2",
+          "key": "72",
+          "sha256": "1606e4fb366577cf424866415c3e2d65892bafef275a88d84bce5a9f1b01a9a3",
+          "unicodeRange": "U+2466, U+25A1, U+25A3, U+261C, U+3151, U+3157, U+AE14, U+AE6C, U+AEC0, U+AFC7, U+AFC9, U+B01C, U+B028, U+B308, U+B311, U+B314, U+B31C, U+B524, U+B560, U+B764, U+B920, U+B9E3, U+BD48, U+BE7D, U+C0DB, U+C231, U+C270, U+C2E3, U+C37D, U+C3ED, U+C530, U+C6A5, U+C6DC, U+C7A4, U+C954, U+C974, U+D000, U+D565, U+D667, U+D6C5, U+D79D, U+FF1E"
+        },
+        {
+          "bytes": 6520,
+          "cmap": [
+            "2032 2465 2642 3153 AC20 ACF6 AD90 AF5D AF80 AFCD AFF0 B0A1 B0B5 B1FD B2FC B380",
+            "B51B B584 B5B3 B8FD B93C B9F4 BB44 BC08 BC27 BC49 BE55 BE64 BFB0 BFC5 C178 C21F",
+            "C314 C4F1 C58D C664 C698 C6A7 C6C1 C9ED CAC0 CACC CAD9 CCB5 CDCC D0E4 D143 D320",
+            "D330 D54D FF06 FF1F"
+          ],
+          "file": "IBMPlexSansKR-Medium-73.woff2",
+          "key": "73",
+          "sha256": "30efbabee9e20790ea5485ece24df0cf47b93d388ff8da6292d59ea4a3c8b21e",
+          "unicodeRange": "U+2032, U+2465, U+2642, U+3153, U+AC20, U+ACF6, U+AD90, U+AF5D, U+AF80, U+AFCD, U+AFF0, U+B0A1, U+B0B5, U+B1FD, U+B2FC, U+B380, U+B51B, U+B584, U+B5B3, U+B8FD, U+B93C, U+B9F4, U+BB44, U+BC08, U+BC27, U+BC49, U+BE55, U+BE64, U+BFB0, U+BFC5, U+C178, U+C21F, U+C314, U+C4F1, U+C58D, U+C664, U+C698, U+C6A7, U+C6C1, U+C9ED, U+CAC0, U+CACC, U+CAD9, U+CCB5, U+CDCC, U+D0E4, U+D143, U+D320, U+D330, U+D54D, U+FF06, U+FF1F"
+        },
+        {
+          "bytes": 7476,
+          "cmap": [
+            "20A9 20AC 2190 24D8 2502 2514 2592 25C7-25C8 2663 339E AC38 AD76 AE84 AECC B07D B0B1",
+            "B215 B2A0 B310 B3D7 B52A B618 B775 B797 BCD5 BD59 BE80 BEA8 BED1 BEE4-BEE5 C060 C2EF",
+            "C329 C3DC C597 C5BD C5E5 C69C C9D6 CA29 CA5C CA84 CC39 CC3B CE89 CEE5 CF65 CF85",
+            "D058 D145 D22D D325 D37D D3AD D769 FF0C"
+          ],
+          "file": "IBMPlexSansKR-Medium-74.woff2",
+          "key": "74",
+          "sha256": "0057ad69493033e15f07c2f26bbf02014800f3521381f5679e8e1e554d049ad3",
+          "unicodeRange": "U+20A9, U+20AC, U+2190, U+24D8, U+2502, U+2514, U+2592, U+25C7-25C8, U+2663, U+339E, U+AC38, U+AD76, U+AE84, U+AECC, U+B07D, U+B0B1, U+B215, U+B2A0, U+B310, U+B3D7, U+B52A, U+B618, U+B775, U+B797, U+BCD5, U+BD59, U+BE80, U+BEA8, U+BED1, U+BEE4-BEE5, U+C060, U+C2EF, U+C329, U+C3DC, U+C597, U+C5BD, U+C5E5, U+C69C, U+C9D6, U+CA29, U+CA5C, U+CA84, U+CC39, U+CC3B, U+CE89, U+CEE5, U+CF65, U+CF85, U+D058, U+D145, U+D22D, U+D325, U+D37D, U+D3AD, U+D769, U+FF0C"
+        },
+        {
+          "bytes": 6956,
+          "cmap": [
+            "2161 2228 2299 2464 2517 2640 AC07 AC1A AC40 AD0C AD88 ADA4 AE01 AE65 AEBD AEC4",
+            "AFE8 B139 B205 B383 B38C B42C B461 B55C B78F B8FB B9F7 BAFC BC99 BED8 BFCD C0BF",
+            "C0F9 C167 C204 C20F C22F C258 C298 C2BC C388 C501 C50C C5B9 C5CE C641 C648 C73D",
+            "CA50 CA61 CC4C CEAC D0D4 D5F7 D6D7 FF1A"
+          ],
+          "file": "IBMPlexSansKR-Medium-75.woff2",
+          "key": "75",
+          "sha256": "f01b53d7a1bf84b798dd7e33dd43e803c09891c66062c2c22f8a8a423844a2a1",
+          "unicodeRange": "U+2161, U+2228, U+2299, U+2464, U+2517, U+2640, U+AC07, U+AC1A, U+AC40, U+AD0C, U+AD88, U+ADA4, U+AE01, U+AE65, U+AEBD, U+AEC4, U+AFE8, U+B139, U+B205, U+B383, U+B38C, U+B42C, U+B461, U+B55C, U+B78F, U+B8FB, U+B9F7, U+BAFC, U+BC99, U+BED8, U+BFCD, U+C0BF, U+C0F9, U+C167, U+C204, U+C20F, U+C22F, U+C258, U+C298, U+C2BC, U+C388, U+C501, U+C50C, U+C5B9, U+C5CE, U+C641, U+C648, U+C73D, U+CA50, U+CA61, U+CC4C, U+CEAC, U+D0D4, U+D5F7, U+D6D7, U+FF1A"
+        },
+        {
+          "bytes": 7928,
+          "cmap": [
+            "2103 2463 25C6 25CB 266C 3001 300A 314F AC2F AC4D ADC4 ADE4 AE41 AE4D-AE4E AED1 AFB9",
+            "B0E0 B299 B365 B46C B480 B4C8 B7B4 B819 B918 BAAB BAB9 BE8F BED7 C0EC C19F C1A5",
+            "C3D9 C464 C53D C553 C570 C5CC C633 C6A4 C7A3 C7A6 C886 C9D9-C9DA C9EC CA0C CC21 CD1B",
+            "CD78 CDC4 CEF8 CFE4 D0A5 D0B5 D0EC D15D D188 D23C D2AC D729 D79B FF01 FF08-FF09 FF5C"
+          ],
+          "file": "IBMPlexSansKR-Medium-76.woff2",
+          "key": "76",
+          "sha256": "fa33308bdf047b3640f5b7543795fe52fc2cce5971a764983407c7cbc17d94ab",
+          "unicodeRange": "U+2103, U+2463, U+25C6, U+25CB, U+266C, U+3001, U+300A, U+314F, U+AC2F, U+AC4D, U+ADC4, U+ADE4, U+AE41, U+AE4D-AE4E, U+AED1, U+AFB9, U+B0E0, U+B299, U+B365, U+B46C, U+B480, U+B4C8, U+B7B4, U+B819, U+B918, U+BAAB, U+BAB9, U+BE8F, U+BED7, U+C0EC, U+C19F, U+C1A5, U+C3D9, U+C464, U+C53D, U+C553, U+C570, U+C5CC, U+C633, U+C6A4, U+C7A3, U+C7A6, U+C886, U+C9D9-C9DA, U+C9EC, U+CA0C, U+CC21, U+CD1B, U+CD78, U+CDC4, U+CEF8, U+CFE4, U+D0A5, U+D0B5, U+D0EC, U+D15D, U+D188, U+D23C, U+D2AC, U+D729, U+D79B, U+FF01, U+FF08-FF09, U+FF5C"
+        },
+        {
+          "bytes": 8356,
+          "cmap": [
+            "223C 25B3 25B7 25BD 25CF 266A 3002 300B 33A1 AC94 AEBE AECD AF08 AF41 AF49 B010",
+            "B053 B109 B11B B128 B154 B291 B2E6 B301 B385 B525 B5B4 B729 B72F B738 B7FF B837",
+            "B975 BA67 BB47 BC1F BD90 BFD4 C27C C324 C379 C3E0 C465 C53B C58C C610 C653 C6CD",
+            "C813 C82F C999 C9E0 CAC4 CAD3 CBD4 CC10 CC22 CCB8 CCBC CDA5 CE84 CEA3 CF67 CFE1",
+            "D241 D30D D31C D391 D401 D479 D5C9 D5DB D649 D6D4"
+          ],
+          "file": "IBMPlexSansKR-Medium-77.woff2",
+          "key": "77",
+          "sha256": "d298a5deecb8d4a1f7083db0f689aa24353b3e4e2b048f1b14377d88a2e95dcd",
+          "unicodeRange": "U+223C, U+25B3, U+25B7, U+25BD, U+25CF, U+266A, U+3002, U+300B, U+33A1, U+AC94, U+AEBE, U+AECD, U+AF08, U+AF41, U+AF49, U+B010, U+B053, U+B109, U+B11B, U+B128, U+B154, U+B291, U+B2E6, U+B301, U+B385, U+B525, U+B5B4, U+B729, U+B72F, U+B738, U+B7FF, U+B837, U+B975, U+BA67, U+BB47, U+BC1F, U+BD90, U+BFD4, U+C27C, U+C324, U+C379, U+C3E0, U+C465, U+C53B, U+C58C, U+C610, U+C653, U+C6CD, U+C813, U+C82F, U+C999, U+C9E0, U+CAC4, U+CAD3, U+CBD4, U+CC10, U+CC22, U+CCB8, U+CCBC, U+CDA5, U+CE84, U+CEA3, U+CF67, U+CFE1, U+D241, U+D30D, U+D31C, U+D391, U+D401, U+D479, U+D5C9, U+D5DB, U+D649, U+D6D4"
+        },
+        {
+          "bytes": 9504,
+          "cmap": [
+            "00B0 2193 2462 260E 261E 300E-300F 314D AC89 AC9C ACC1 AD04 AD75 AD7D AE45 AE61 AF42",
+            "B0AB B0AF B0B3 B12C B194 B1A8 B220 B258 B284 B2FF B315 B371 B3D4-B3D5 B460 B527 B534",
+            "B810 B818 B98E BA55 BBAC BC0B BC40 BCA1 BCCD BD93 BE54 BE5A BF08 BF50 BF55 BFDC",
+            "C0C0 C0D0 C0F4 C100 C11E C170 C20D C274 C290 C308 C369 C539 C587 C5FF C6EC C70C",
+            "C7AD C7C8 C83C C881 CB48 CC60 CE69 CE6B CE75 CF04 CF08 CF55 CF70 CFFC D0B7 D1A8",
+            "D2C8 D384 D47C D48B D5DD D5E8 D720 D759"
+          ],
+          "file": "IBMPlexSansKR-Medium-78.woff2",
+          "key": "78",
+          "sha256": "f244c423ba51f017f12e3ad61686500ea72a0109091ce53997d14f6ff60eaaf6",
+          "unicodeRange": "U+00B0, U+2193, U+2462, U+260E, U+261E, U+300E-300F, U+314D, U+AC89, U+AC9C, U+ACC1, U+AD04, U+AD75, U+AD7D, U+AE45, U+AE61, U+AF42, U+B0AB, U+B0AF, U+B0B3, U+B12C, U+B194, U+B1A8, U+B220, U+B258, U+B284, U+B2FF, U+B315, U+B371, U+B3D4-B3D5, U+B460, U+B527, U+B534, U+B810, U+B818, U+B98E, U+BA55, U+BBAC, U+BC0B, U+BC40, U+BCA1, U+BCCD, U+BD93, U+BE54, U+BE5A, U+BF08, U+BF50, U+BF55, U+BFDC, U+C0C0, U+C0D0, U+C0F4, U+C100, U+C11E, U+C170, U+C20D, U+C274, U+C290, U+C308, U+C369, U+C539, U+C587, U+C5FF, U+C6EC, U+C70C, U+C7AD, U+C7C8, U+C83C, U+C881, U+CB48, U+CC60, U+CE69, U+CE6B, U+CE75, U+CF04, U+CF08, U+CF55, U+CF70, U+CFFC, U+D0B7, U+D1A8, U+D2C8, U+D384, U+D47C, U+D48B, U+D5DD, U+D5E8, U+D720, U+D759"
+        },
+        {
+          "bytes": 9596,
+          "cmap": [
+            "2460-2461 25A0 3010-3011 314A 314C AD49 AE0B AE0D AE43 AE5D AECF AF3C AF64 AFD4 B080 B084",
+            "B0C5 B10C B1E8 B2AC B36E B451 B515 B540 B561 B6AB B6B1 B72C B730 B744 B800 B8EC",
+            "B8F0 B904 B968 B96D B987 B9D9 BB36 BB49 BC2D BC43 BCF6 BD89 BE57 BE61 BED4 C090",
+            "C130 C148 C19C C2F9 C36C C37C C384 C3DF C575 C584 C660 C719 C816 CA4D CA54 CABC",
+            "CB49 CC14 CFF5 D004 D038 D0B4 D0D3 D0E0 D0ED D131 D1B0 D31F D33D D3A0 D3AB D514",
+            "D584 D6A1 D6CC D749 D760 D799"
+          ],
+          "file": "IBMPlexSansKR-Medium-80.woff2",
+          "key": "80",
+          "sha256": "5e3e927b2a1f8eaf96de79698e1a172d42505206b3205a4bc1760d449e007254",
+          "unicodeRange": "U+2460-2461, U+25A0, U+3010-3011, U+314A, U+314C, U+AD49, U+AE0B, U+AE0D, U+AE43, U+AE5D, U+AECF, U+AF3C, U+AF64, U+AFD4, U+B080, U+B084, U+B0C5, U+B10C, U+B1E8, U+B2AC, U+B36E, U+B451, U+B515, U+B540, U+B561, U+B6AB, U+B6B1, U+B72C, U+B730, U+B744, U+B800, U+B8EC, U+B8F0, U+B904, U+B968, U+B96D, U+B987, U+B9D9, U+BB36, U+BB49, U+BC2D, U+BC43, U+BCF6, U+BD89, U+BE57, U+BE61, U+BED4, U+C090, U+C130, U+C148, U+C19C, U+C2F9, U+C36C, U+C37C, U+C384, U+C3DF, U+C575, U+C584, U+C660, U+C719, U+C816, U+CA4D, U+CA54, U+CABC, U+CB49, U+CC14, U+CFF5, U+D004, U+D038, U+D0B4, U+D0D3, U+D0E0, U+D0ED, U+D131, U+D1B0, U+D31F, U+D33D, U+D3A0, U+D3AB, U+D514, U+D584, U+D6A1, U+D6CC, U+D749, U+D760, U+D799"
+        },
+        {
+          "bytes": 10088,
+          "cmap": [
+            "0024 0060 2191 2606 300C-300D 3131 3134 3139 3141-3142 3148 3161 3163 321C AC31 AC77 AC9F",
+            "ACB9 ACF0-ACF1 ACFD AD73 AF3D B00C B04A B057 B0C4 B188 B1CC B214 B2DB B2EE B304 B4ED",
+            "B518 B5BC B625 B69C-B69D B7AC B801 B86C B959 B95C B985 BA48 BB58 BC0C BC38 BC85 BC9A",
+            "BF40 C068 C0BD C0CC C12F C149 C1E0 C22B C22D C250 C2FC C300 C313 C370 C3D8 C557",
+            "C580 C5E3 C62E C634 C6F0 C74D C783 C78E C796 C7BC C92C CA4C CC1C CC54 CC59 CE04",
+            "CF30 CFC4 D140 D321 D38C D399 D54F D587 D5D0 D6E8 D770"
+          ],
+          "file": "IBMPlexSansKR-Medium-81.woff2",
+          "key": "81",
+          "sha256": "295f82ae9ac42eb8bf0c7c3e91de8befbae4cab2aa7d435ec9007af85c53c05a",
+          "unicodeRange": "U+0024, U+0060, U+2191, U+2606, U+300C-300D, U+3131, U+3134, U+3139, U+3141-3142, U+3148, U+3161, U+3163, U+321C, U+AC31, U+AC77, U+AC9F, U+ACB9, U+ACF0-ACF1, U+ACFD, U+AD73, U+AF3D, U+B00C, U+B04A, U+B057, U+B0C4, U+B188, U+B1CC, U+B214, U+B2DB, U+B2EE, U+B304, U+B4ED, U+B518, U+B5BC, U+B625, U+B69C-B69D, U+B7AC, U+B801, U+B86C, U+B959, U+B95C, U+B985, U+BA48, U+BB58, U+BC0C, U+BC38, U+BC85, U+BC9A, U+BF40, U+C068, U+C0BD, U+C0CC, U+C12F, U+C149, U+C1E0, U+C22B, U+C22D, U+C250, U+C2FC, U+C300, U+C313, U+C370, U+C3D8, U+C557, U+C580, U+C5E3, U+C62E, U+C634, U+C6F0, U+C74D, U+C783, U+C78E, U+C796, U+C7BC, U+C92C, U+CA4C, U+CC1C, U+CC54, U+CC59, U+CE04, U+CF30, U+CFC4, U+D140, U+D321, U+D38C, U+D399, U+D54F, U+D587, U+D5D0, U+D6E8, U+D770"
+        },
+        {
+          "bytes": 9716,
+          "cmap": [
+            "00D7 2192 25BC 3000 3137 3145 315C AC13 AC71 AC90 ACB8 ACE7 AD7F AE50 AEF4 AF34",
+            "AFBC B048 B09A B0AD B0BC B113 B125 B141 B20C B2D9 B2ED B367 B369 B374 B3CB B4EC",
+            "B611 B760 B81B B834 B8B0 B8E1 B989 B9D1 B9E1 B9FA BA4D BA78 BB35 BB54 BBF9 BC11",
+            "BCB3 BD05 BD95 BDD4 BE10 BED0 BF51 C0D8 C232 C2B7 C2EB C378 C500 C52C C549 C568",
+            "C598 C5C9 C61B C639 C67C C717 C78A C80A C90C-C90D C950 C9E7 CBE4 CCA9 CCE4 CDB0 CE78",
+            "CE94 CE98 CF8C D018 D034 D0F1 D1B1 D280 D2F8 D338 D380 D3B4 D610 D69F D6FC D758"
+          ],
+          "file": "IBMPlexSansKR-Medium-82.woff2",
+          "key": "82",
+          "sha256": "58297a47cd67cc3f82c8b788903888a55a5a3f01db3baa9b532e612711cd7ae9",
+          "unicodeRange": "U+00D7, U+2192, U+25BC, U+3000, U+3137, U+3145, U+315C, U+AC13, U+AC71, U+AC90, U+ACB8, U+ACE7, U+AD7F, U+AE50, U+AEF4, U+AF34, U+AFBC, U+B048, U+B09A, U+B0AD, U+B0BC, U+B113, U+B125, U+B141, U+B20C, U+B2D9, U+B2ED, U+B367, U+B369, U+B374, U+B3CB, U+B4EC, U+B611, U+B760, U+B81B, U+B834, U+B8B0, U+B8E1, U+B989, U+B9D1, U+B9E1, U+B9FA, U+BA4D, U+BA78, U+BB35, U+BB54, U+BBF9, U+BC11, U+BCB3, U+BD05, U+BD95, U+BDD4, U+BE10, U+BED0, U+BF51, U+C0D8, U+C232, U+C2B7, U+C2EB, U+C378, U+C500, U+C52C, U+C549, U+C568, U+C598, U+C5C9, U+C61B, U+C639, U+C67C, U+C717, U+C78A, U+C80A, U+C90C-C90D, U+C950, U+C9E7, U+CBE4, U+CCA9, U+CCE4, U+CDB0, U+CE78, U+CE94, U+CE98, U+CF8C, U+D018, U+D034, U+D0F1, U+D1B1, U+D280, U+D2F8, U+D338, U+D380, U+D3B4, U+D610, U+D69F, U+D6FC, U+D758"
+        },
+        {
+          "bytes": 9636,
+          "cmap": [
+            "2022 203B 25C0 2605 2661 3147 318D ACAA ACBC AD1C AE4A AE5C B044 B054 B0C8-B0C9 B2A6",
+            "B2D0 B35C B364 B428 B454 B465 B4B7 B4E3 B51C B5A1 B784 B790 B7AB B7F4 B82C B835",
+            "B8E9 B8F8 B9D8 B9F9 BA5C BA64 BABD BB18 BB3B BBFF BC0D BC45 BC97 BCBC BE45 BE75",
+            "BE7C BFCC C0B6 C0F7 C14B C2B4 C30D C4F8 C5BB C5D1 C5E0 C5EE C5FD C606 C6C5 C6E0",
+            "C708 C81D C820 C824 C878 C918 C96C C9E4 C9F1 CC2E CD09 CEA1 CEF5 CEF7 CF64 CF69",
+            "CFE8 D035 D0AC D230 D234 D2F4 D31D D575 D578 D608 D614 D718 D751 D761 D78C D790"
+          ],
+          "file": "IBMPlexSansKR-Medium-83.woff2",
+          "key": "83",
+          "sha256": "62f8a857ed246c41dab66f3bf19949ce42e34939f404f05e0cf3eb1549ee436d",
+          "unicodeRange": "U+2022, U+203B, U+25C0, U+2605, U+2661, U+3147, U+318D, U+ACAA, U+ACBC, U+AD1C, U+AE4A, U+AE5C, U+B044, U+B054, U+B0C8-B0C9, U+B2A6, U+B2D0, U+B35C, U+B364, U+B428, U+B454, U+B465, U+B4B7, U+B4E3, U+B51C, U+B5A1, U+B784, U+B790, U+B7AB, U+B7F4, U+B82C, U+B835, U+B8E9, U+B8F8, U+B9D8, U+B9F9, U+BA5C, U+BA64, U+BABD, U+BB18, U+BB3B, U+BBFF, U+BC0D, U+BC45, U+BC97, U+BCBC, U+BE45, U+BE75, U+BE7C, U+BFCC, U+C0B6, U+C0F7, U+C14B, U+C2B4, U+C30D, U+C4F8, U+C5BB, U+C5D1, U+C5E0, U+C5EE, U+C5FD, U+C606, U+C6C5, U+C6E0, U+C708, U+C81D, U+C820, U+C824, U+C878, U+C918, U+C96C, U+C9E4, U+C9F1, U+CC2E, U+CD09, U+CEA1, U+CEF5, U+CEF7, U+CF64, U+CF69, U+CFE8, U+D035, U+D0AC, U+D230, U+D234, U+D2F4, U+D31D, U+D575, U+D578, U+D608, U+D614, U+D718, U+D751, U+D761, U+D78C, U+D790"
+        },
+        {
+          "bytes": 9016,
+          "cmap": [
+            "2665 3160 AC12 AC14 AC16 AC81 AD34 ADE0 AE54 AEBC AF2C AFC0 AFC8 B04C B08C B099",
+            "B0A9 B0AC B0AE B0B8 B123 B179 B2E5 B2F7 B4C0 B531 B538 B545 B550 B5A8 B6F0 B728",
+            "B73B B7AD B7ED B809 B864 B86D B871 B9BF B9F5 BA40 BA4B BA58 BA87 BAAC BBC0 BC16",
+            "BC34 BD07 BD99 BE59 BFD0 C058 C0E4 C0F5 C12D C139 C228 C529 C5C7 C635 C637 C735",
+            "C77D C787 C789 C8C4 C989 C98C C9D0 C9D3 CC0C CC99 CD0C CD2C CD98 CDA4 CE59 CE60",
+            "CE6D CEA0 D0D0-D0D1 D0D5 D14D D1A4 D29C D2F1 D301 D39C D3BC D4E8 D540 D5EC D640 D750"
+          ],
+          "file": "IBMPlexSansKR-Medium-84.woff2",
+          "key": "84",
+          "sha256": "f4f6ca662d5cf86343c55ba9374dfd022aced85162435e8cb5a5f8b1a46b00f4",
+          "unicodeRange": "U+2665, U+3160, U+AC12, U+AC14, U+AC16, U+AC81, U+AD34, U+ADE0, U+AE54, U+AEBC, U+AF2C, U+AFC0, U+AFC8, U+B04C, U+B08C, U+B099, U+B0A9, U+B0AC, U+B0AE, U+B0B8, U+B123, U+B179, U+B2E5, U+B2F7, U+B4C0, U+B531, U+B538, U+B545, U+B550, U+B5A8, U+B6F0, U+B728, U+B73B, U+B7AD, U+B7ED, U+B809, U+B864, U+B86D, U+B871, U+B9BF, U+B9F5, U+BA40, U+BA4B, U+BA58, U+BA87, U+BAAC, U+BBC0, U+BC16, U+BC34, U+BD07, U+BD99, U+BE59, U+BFD0, U+C058, U+C0E4, U+C0F5, U+C12D, U+C139, U+C228, U+C529, U+C5C7, U+C635, U+C637, U+C735, U+C77D, U+C787, U+C789, U+C8C4, U+C989, U+C98C, U+C9D0, U+C9D3, U+CC0C, U+CC99, U+CD0C, U+CD2C, U+CD98, U+CDA4, U+CE59, U+CE60, U+CE6D, U+CEA0, U+D0D0-D0D1, U+D0D5, U+D14D, U+D1A4, U+D29C, U+D2F1, U+D301, U+D39C, U+D3BC, U+D4E8, U+D540, U+D5EC, U+D640, U+D750"
+        },
+        {
+          "bytes": 9620,
+          "cmap": [
+            "005E 25B2 25B6 314E AC24 ACE1 ACE4 AE68 AF2D B0D0 B0E5 B150 B155 B193 B2C9 B2DD",
+            "B3C8 B3FC B410 B458 B4DD B5A0 B5A4 B5BB B7B5 B838 B840 B86F B8F9 B960 B9E5 BAB8",
+            "BB50 BC1D BC24-BC25 BCA8 BCBD BD04 BD10 BD24 BE48 BE5B BE68 C05C C12C C140 C15C C168",
+            "C194 C219 C27D C2A8 C2F1 C2F8 C368 C554-C555 C559 C564 C5D8 C5FC C625 C65C C6B1 C728",
+            "C794 C84C C88C C8E0 C8FD C998 C9DD CC0D CC30 CEEC CF13 CF1C CF5C D050 D07C D0A8",
+            "D134 D138 D154 D1F4 D2BC D329 D32C D3D0 D3F4 D3FC D56B D5CC D600-D601 D639 D6C8 D754",
+            "D765"
+          ],
+          "file": "IBMPlexSansKR-Medium-85.woff2",
+          "key": "85",
+          "sha256": "d10bae7bc636f6fa2f367fbca6c8869014a670df70676c8e83589e9e5cd8b99e",
+          "unicodeRange": "U+005E, U+25B2, U+25B6, U+314E, U+AC24, U+ACE1, U+ACE4, U+AE68, U+AF2D, U+B0D0, U+B0E5, U+B150, U+B155, U+B193, U+B2C9, U+B2DD, U+B3C8, U+B3FC, U+B410, U+B458, U+B4DD, U+B5A0, U+B5A4, U+B5BB, U+B7B5, U+B838, U+B840, U+B86F, U+B8F9, U+B960, U+B9E5, U+BAB8, U+BB50, U+BC1D, U+BC24-BC25, U+BCA8, U+BCBD, U+BD04, U+BD10, U+BD24, U+BE48, U+BE5B, U+BE68, U+C05C, U+C12C, U+C140, U+C15C, U+C168, U+C194, U+C219, U+C27D, U+C2A8, U+C2F1, U+C2F8, U+C368, U+C554-C555, U+C559, U+C564, U+C5D8, U+C5FC, U+C625, U+C65C, U+C6B1, U+C728, U+C794, U+C84C, U+C88C, U+C8E0, U+C8FD, U+C998, U+C9DD, U+CC0D, U+CC30, U+CEEC, U+CF13, U+CF1C, U+CF5C, U+D050, U+D07C, U+D0A8, U+D134, U+D138, U+D154, U+D1F4, U+D2BC, U+D329, U+D32C, U+D3D0, U+D3F4, U+D3FC, U+D56B, U+D5CC, U+D600-D601, U+D639, U+D6C8, U+D754, U+D765"
+        },
+        {
+          "bytes": 9600,
+          "cmap": [
+            "003C-003D 2026 24D2 314B AC11 ACF3 AD74 AD81 ADF9 AE34 AF43 AFB8 B05D B07C B110 B118",
+            "B17C B180 B18D B192 B2CC B355 B378 B4A4 B4EF B78D B799 B7A9 B7FD B807 B80C B839",
+            "B9B4 B9DB BA3C BAB0 BBA4 BC94 BE4C C154 C1C4 C26C C2AC C2ED C4F4 C55E C561 C571",
+            "C5B5 C5C4 C654-C655 C695 C6E8 C6F9 C724 C751 C775 C7A0 C7C1 C874 C880 C9D5 C9F8 CABD",
+            "CC29 CC2C CCA8 CCAB CCD0 CE21 CE35 CE7C CE90 CEE8 CEF4 CFE0 D070 D0B9 D0C1 D0C4",
+            "D0C8 D15C D1A1 D2C0 D300 D314 D3ED D478 D480 D48D D508 D53D D5E4 D611 D61C D68D",
+            "D6A8 D798"
+          ],
+          "file": "IBMPlexSansKR-Medium-86.woff2",
+          "key": "86",
+          "sha256": "f5091867178a9a0d24307570b7184b7b8d210b330a7c87be7e0ee15c17f171e9",
+          "unicodeRange": "U+003C-003D, U+2026, U+24D2, U+314B, U+AC11, U+ACF3, U+AD74, U+AD81, U+ADF9, U+AE34, U+AF43, U+AFB8, U+B05D, U+B07C, U+B110, U+B118, U+B17C, U+B180, U+B18D, U+B192, U+B2CC, U+B355, U+B378, U+B4A4, U+B4EF, U+B78D, U+B799, U+B7A9, U+B7FD, U+B807, U+B80C, U+B839, U+B9B4, U+B9DB, U+BA3C, U+BAB0, U+BBA4, U+BC94, U+BE4C, U+C154, U+C1C4, U+C26C, U+C2AC, U+C2ED, U+C4F4, U+C55E, U+C561, U+C571, U+C5B5, U+C5C4, U+C654-C655, U+C695, U+C6E8, U+C6F9, U+C724, U+C751, U+C775, U+C7A0, U+C7C1, U+C874, U+C880, U+C9D5, U+C9F8, U+CABD, U+CC29, U+CC2C, U+CCA8, U+CCAB, U+CCD0, U+CE21, U+CE35, U+CE7C, U+CE90, U+CEE8, U+CEF4, U+CFE0, U+D070, U+D0B9, U+D0C1, U+D0C4, U+D0C8, U+D15C, U+D1A1, U+D2C0, U+D300, U+D314, U+D3ED, U+D478, U+D480, U+D48D, U+D508, U+D53D, U+D5E4, U+D611, U+D61C, U+D68D, U+D6A8, U+D798"
+        },
+        {
+          "bytes": 9104,
+          "cmap": [
+            "0023 0025 005F 00A9 AC08 AC78 ACA8 ACAC ACE8 AD70 ADC0 ADDC B137 B140 B208 B290",
+            "B2F5 B3C5 B3CC B420 B429 B529 B530 B77D B79C B7A8 B7C9 B7F0 B7FC B828 B860 B9AD",
+            "B9C1 B9C9 B9DD-B9DE B9E8 BA38-BA39 BABB BC00 BC8C BCA0 BCA4 BCD1 BCFC BD09 BDF0 BE60 C0AD",
+            "C0B4 C0BC C190 C1FC C220 C288 C2B9 C2F6 C528 C545 C558 C5BC C5D4 C600 C644 C6C0",
+            "C6C3 C721 C798 C7A1 C811 C838 C871 C904 C990 C9DC CC38 CC44 CCA0 CD1D CD95 CDA9",
+            "CE5C CF00 CF58 D150 D22C D305 D328 D37C D3F0 D551 D5A5 D5C8 D5D8 D63C D64D D669",
+            "D734 D76C"
+          ],
+          "file": "IBMPlexSansKR-Medium-87.woff2",
+          "key": "87",
+          "sha256": "caa28749cec9c00b80d7ba9eebc374edbe39c183986565274522f0ad0509dec7",
+          "unicodeRange": "U+0023, U+0025, U+005F, U+00A9, U+AC08, U+AC78, U+ACA8, U+ACAC, U+ACE8, U+AD70, U+ADC0, U+ADDC, U+B137, U+B140, U+B208, U+B290, U+B2F5, U+B3C5, U+B3CC, U+B420, U+B429, U+B529, U+B530, U+B77D, U+B79C, U+B7A8, U+B7C9, U+B7F0, U+B7FC, U+B828, U+B860, U+B9AD, U+B9C1, U+B9C9, U+B9DD-B9DE, U+B9E8, U+BA38-BA39, U+BABB, U+BC00, U+BC8C, U+BCA0, U+BCA4, U+BCD1, U+BCFC, U+BD09, U+BDF0, U+BE60, U+C0AD, U+C0B4, U+C0BC, U+C190, U+C1FC, U+C220, U+C288, U+C2B9, U+C2F6, U+C528, U+C545, U+C558, U+C5BC, U+C5D4, U+C600, U+C644, U+C6C0, U+C6C3, U+C721, U+C798, U+C7A1, U+C811, U+C838, U+C871, U+C904, U+C990, U+C9DC, U+CC38, U+CC44, U+CCA0, U+CD1D, U+CD95, U+CDA9, U+CE5C, U+CF00, U+CF58, U+D150, U+D22C, U+D305, U+D328, U+D37C, U+D3F0, U+D551, U+D5A5, U+D5C8, U+D5D8, U+D63C, U+D64D, U+D669, U+D734, U+D76C"
+        },
+        {
+          "bytes": 9240,
+          "cmap": [
+            "0026 002B 003E 0040 007E AC01 AC19 AC1D ACA0 ACA9 ACB0 AD8C AE09 AE38 AE40 AED8",
+            "B09C B0A0 B108 B204 B298 B2D8 B2EB-B2EC B2F4 B313 B358 B450 B4E0 B54C B610 B780 B78C",
+            "B791 B8E8 B958 B974 B984 B9B0 B9BC-B9BD B9CE BA70 BBFC BC0F BC15 BC1B BC31 BC95 BCC0",
+            "BCC4 BD81 BD88 C0C8 C11D C13C C158 C18D C1A1 C21C C4F0 C54A C560 C5B8 C5C8 C5F4",
+            "C628 C62C C678 C6CC C808 C810 C885 C88B C900 C988 C99D C9C8 CC3D-CC3E CC45 CD08 CE20",
+            "CEE4 D074 D0A4 D0DD D2B9 D3B8 D3C9 D488 D544 D559 D56D D588 D615 D648 D655 D658",
+            "D65C"
+          ],
+          "file": "IBMPlexSansKR-Medium-88.woff2",
+          "key": "88",
+          "sha256": "af0213732c9bbc2ff846280ccb08cd788ab7ecd047d2adfa98dc1fe59a72ae94",
+          "unicodeRange": "U+0026, U+002B, U+003E, U+0040, U+007E, U+AC01, U+AC19, U+AC1D, U+ACA0, U+ACA9, U+ACB0, U+AD8C, U+AE09, U+AE38, U+AE40, U+AED8, U+B09C, U+B0A0, U+B108, U+B204, U+B298, U+B2D8, U+B2EB-B2EC, U+B2F4, U+B313, U+B358, U+B450, U+B4E0, U+B54C, U+B610, U+B780, U+B78C, U+B791, U+B8E8, U+B958, U+B974, U+B984, U+B9B0, U+B9BC-B9BD, U+B9CE, U+BA70, U+BBFC, U+BC0F, U+BC15, U+BC1B, U+BC31, U+BC95, U+BCC0, U+BCC4, U+BD81, U+BD88, U+C0C8, U+C11D, U+C13C, U+C158, U+C18D, U+C1A1, U+C21C, U+C4F0, U+C54A, U+C560, U+C5B8, U+C5C8, U+C5F4, U+C628, U+C62C, U+C678, U+C6CC, U+C808, U+C810, U+C885, U+C88B, U+C900, U+C988, U+C99D, U+C9C8, U+CC3D-CC3E, U+CC45, U+CD08, U+CE20, U+CEE4, U+D074, U+D0A4, U+D0DD, U+D2B9, U+D3B8, U+D3C9, U+D488, U+D544, U+D559, U+D56D, U+D588, U+D615, U+D648, U+D655, U+D658, U+D65C"
+        },
+        {
+          "bytes": 8828,
+          "cmap": [
+            "0048 007C AC10 AC15 AC74 AC80 AC83 ACC4 AD11 AD50 AD6D ADFC AE00 AE08 AE4C B0A8",
+            "B124 B144 B178 B274 B2A5 B2E8 B2F9 B354 B370 B418 B41C B4F1 B514 B798 B808 B824-B825",
+            "B8CC B978 B9D0 B9E4 BAA9 BB3C BC18 BC1C BC30 BC84 BCF5 BCF8 BD84 BE0C BE14 C0B0",
+            "C0C9 C0DD C124 C2DD C2E4 C2EC C54C C57C-C57D C591 C5C5-C5C6 C5ED C608 C640 C6B8 C6D4 C784",
+            "C7AC C800-C801 C9C1 C9D1 CC28 CC98 CC9C CCAD CD5C CD94 CD9C CDE8 CE68 CF54 D0DC D14C",
+            "D1A0 D1B5 D2F0 D30C D310 D398 D45C D50C D53C D560 D568 D589 D604 D6C4 D788"
+          ],
+          "file": "IBMPlexSansKR-Medium-89.woff2",
+          "key": "89",
+          "sha256": "5917dcb7fc0e03bde826311e51540b5eeb6256bb4f815fa32c9f69f59640cfc4",
+          "unicodeRange": "U+0048, U+007C, U+AC10, U+AC15, U+AC74, U+AC80, U+AC83, U+ACC4, U+AD11, U+AD50, U+AD6D, U+ADFC, U+AE00, U+AE08, U+AE4C, U+B0A8, U+B124, U+B144, U+B178, U+B274, U+B2A5, U+B2E8, U+B2F9, U+B354, U+B370, U+B418, U+B41C, U+B4F1, U+B514, U+B798, U+B808, U+B824-B825, U+B8CC, U+B978, U+B9D0, U+B9E4, U+BAA9, U+BB3C, U+BC18, U+BC1C, U+BC30, U+BC84, U+BCF5, U+BCF8, U+BD84, U+BE0C, U+BE14, U+C0B0, U+C0C9, U+C0DD, U+C124, U+C2DD, U+C2E4, U+C2EC, U+C54C, U+C57C-C57D, U+C591, U+C5C5-C5C6, U+C5ED, U+C608, U+C640, U+C6B8, U+C6D4, U+C784, U+C7AC, U+C800-C801, U+C9C1, U+C9D1, U+CC28, U+CC98, U+CC9C, U+CCAD, U+CD5C, U+CD94, U+CD9C, U+CDE8, U+CE68, U+CF54, U+D0DC, U+D14C, U+D1A0, U+D1B5, U+D2F0, U+D30C, U+D310, U+D398, U+D45C, U+D50C, U+D53C, U+D560, U+D568, U+D589, U+D604, U+D6C4, U+D788"
+        },
+        {
+          "bytes": 9604,
+          "cmap": [
+            "0039 0049 004D-004E AC04 AC1C AC70 AC8C ACBD ACF5 ACFC AD00 AD6C ADF8 B098 B0B4 B294",
+            "B2C8 B300 B3C4 B3D9 B4DC B4E4 B77C B7EC B85D B97C B9C8 B9CC BA54 BA74 BA85 BAA8",
+            "BB34 BB38 BBF8 BC14 BC29 BC88 BCF4 BD80 BE44 C0C1 C11C C120 C131 C138 C18C C218",
+            "C2B5 C2E0 C544 C548 C5B4 C5D0 C5EC C5F0 C601 C624 C694 C6A9 C6B0 C6B4 C6D0 C704",
+            "C720 C73C C740 C744 C74C C758 C77C C785 C788 C790-C791 C7A5 C804 C815 C81C C870 C8FC",
+            "C911 C9C4 CCB4 CE58 CE74 D06C D0C0 D130 D2B8 D3EC D504 D55C D569 D574 D638 D654",
+            "D68C"
+          ],
+          "file": "IBMPlexSansKR-Medium-91.woff2",
+          "key": "91",
+          "sha256": "52111680fb68f1de901d86800ef247372d84f117a932e0864c2b3d0eaad210e9",
+          "unicodeRange": "U+0039, U+0049, U+004D-004E, U+AC04, U+AC1C, U+AC70, U+AC8C, U+ACBD, U+ACF5, U+ACFC, U+AD00, U+AD6C, U+ADF8, U+B098, U+B0B4, U+B294, U+B2C8, U+B300, U+B3C4, U+B3D9, U+B4DC, U+B4E4, U+B77C, U+B7EC, U+B85D, U+B97C, U+B9C8, U+B9CC, U+BA54, U+BA74, U+BA85, U+BAA8, U+BB34, U+BB38, U+BBF8, U+BC14, U+BC29, U+BC88, U+BCF4, U+BD80, U+BE44, U+C0C1, U+C11C, U+C120, U+C131, U+C138, U+C18C, U+C218, U+C2B5, U+C2E0, U+C544, U+C548, U+C5B4, U+C5D0, U+C5EC, U+C5F0, U+C601, U+C624, U+C694, U+C6A9, U+C6B0, U+C6B4, U+C6D0, U+C704, U+C720, U+C73C, U+C740, U+C744, U+C74C, U+C758, U+C77C, U+C785, U+C788, U+C790-C791, U+C7A5, U+C804, U+C815, U+C81C, U+C870, U+C8FC, U+C911, U+C9C4, U+CCB4, U+CE58, U+CE74, U+D06C, U+D0C0, U+D130, U+D2B8, U+D3EC, U+D504, U+D55C, U+D569, U+D574, U+D638, U+D654, U+D68C"
+        },
+        {
+          "bytes": 17496,
+          "cmap": [
+            "0020-0022 0027-002A 002C-0038 003A-003B 003F 0041-0047 004A-004C 004F-005D 0061-007B 007D 00AB 00AE 00B7 00BB 2013-2014 201C-201D",
+            "2122 AC00 ACE0 AE30 B2E4 B85C B9AC C0AC C2A4 C2DC C774 C778 C9C0 D558"
+          ],
+          "file": "IBMPlexSansKR-Medium-92.woff2",
+          "key": "92",
+          "sha256": "62a050b2adf25a4e7a85ac15fe1eddf80d34e721040a57e3f1a847d5ba11311b",
+          "unicodeRange": "U+0020-0022, U+0027-002A, U+002C-0038, U+003A-003B, U+003F, U+0041-0047, U+004A-004C, U+004F-005D, U+0061-007B, U+007D, U+00AB, U+00AE, U+00B7, U+00BB, U+2013-2014, U+201C-201D, U+2122, U+AC00, U+ACE0, U+AE30, U+B2E4, U+B85C, U+B9AC, U+C0AC, U+C2A4, U+C2DC, U+C774, U+C778, U+C9C0, U+D558"
+        }
+      ],
+      "style": "Medium",
+      "weight": 500
+    }
+  ],
+  "family": "IBM Plex Sans KR",
+  "ofl": {
+    "file": "OFL-Plex.txt",
+    "from": "LICENSE.txt",
+    "holder": "IBM Corp.",
+    "note": "LICENSE.txt 의 줄 끝은 CRLF 다. 파일은 받은 그대로 두고, 판권은 줄 끝을 LF 로 읽어 찍는다.",
+    "notice": "Copyright © 2017 IBM Corp. with Reserved Font Name \"Plex\"",
+    "reserved_font_names": [
+      "Plex"
+    ],
+    "sha256": "7e6b2818edbd8f6a01ae80641cc8f16a51080d08fb4e532be3a0b6f74adb07da"
+  },
+  "recipe": 2,
+  "source": {
+    "bytes": 17153875,
+    "copyright": "Copyright 2018 IBM Corp. All rights reserved.",
+    "css": {
+      "300": "fonts/split/woff2/hinted/IBMPlexSansKR-Light.css",
+      "400": "fonts/split/woff2/hinted/IBMPlexSansKR-Regular.css",
+      "500": "fonts/split/woff2/hinted/IBMPlexSansKR-Medium.css"
+    },
+    "dir": "fonts/split/woff2/hinted/",
+    "font": {
+      "version": "Version 1.003",
+      "weights": {
+        "300": {
+          "bytes": 920880,
+          "slices": 94
+        },
+        "400": {
+          "bytes": 923880,
+          "slices": 94
+        },
+        "500": {
+          "bytes": 924820,
+          "slices": 94
+        }
+      }
+    },
+    "integrity": "sha512-oGwlBC7BYvcvOvs7d8SoumXJwNO3rjbplteyeYI7zgQmEWI+4qLdRhI/zBUO4Ioo55YymSMiMtRPqAAPZBrJqA==",
+    "package": "@ibm/plex-sans-kr",
+    "sha256": "d351afb104446fe1b877144a36f10b3c05ea675de187b573c35a73023c5f9ae5",
+    "tarball": "https://registry.npmjs.org/@ibm/plex-sans-kr/-/plex-sans-kr-1.1.0.tgz",
+    "version": "1.1.0"
+  }
+}
