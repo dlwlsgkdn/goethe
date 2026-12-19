@@ -1,0 +1,2 @@
+# C-56(평가 반복 12바퀴의 오류 2): 버린 Expire 도 세는 틀린 구현. 무작위 실행에서 찾은 반례는 '무작위 실행에서 찾은 반례' 라고 한다. 고치기 전에는 전수 대조처럼 '가장 짧은 반례' 라고 했다(가장 짧은 반례는 사건 3개인데 씨앗 1의 반례는 7개). 판정(종료 코드 1)은 그대로다
+test w/verify_code.goethe --impl w/otp_impl_drop_counted.py --world w/otp.world --seed 1

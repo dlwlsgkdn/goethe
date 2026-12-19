@@ -1,0 +1,22 @@
+기능 NoticeHanded  (어휘 Notify, 범위 notify: 대상의 인스턴스 1개)
+
+[1/4] 닫힘 검사
+  통과  상태 2 × 수신 사건 2 = 4칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 4개, 전이 7개를 모두 확인했습니다
+  통과  불변식 0개, 기한 0개의 조건, impossible 주장, 타이머 탈출, 담는 자리의 한계와 근거가 모든 상태에서 성립합니다
+  주의  사건 Pay 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다
+        시나리오: Pay(p1) → Pay(p1) → Pay(p1) → Pay(p1)
+  참고  lifecycle #3 은 Other 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Pay(p1)
+       ⇒ p1: Waiting → Paid, emits Thanks(p1)  (lifecycle #1)
+  #4  Pay(p1) → Pay(p1)
+       ⇒ 무시  (lifecycle #4)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  통과  E1  Pay(p1) → Notice(p1) → Notice(p1)  ⇒  ((count of Notice(p1)) equals 0) and ((count of Alert(p1)) equals 0)
+
+결과: 통과. 'checked up to notify' 증거를 장부에 기록했습니다.

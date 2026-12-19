@@ -60,7 +60,8 @@
       "trace": null,
       "params": {
         "rid": "5",
-        "event": "OrderConfirm"
+        "event": "OrderConfirm",
+        "table": "lifecycle"
       },
       "repairs": {
         "allowed": [
@@ -121,7 +122,8 @@
       "trace": null,
       "params": {
         "rid": "10",
-        "ref": "A9"
+        "ref": "A9",
+        "table": "lifecycle"
       },
       "repairs": {
         "allowed": [
@@ -444,7 +446,8 @@
         "trace": null,
         "params": {
           "rid": "5",
-          "event": "OrderConfirm"
+          "event": "OrderConfirm",
+          "table": "lifecycle"
         },
         "repairs": {
           "allowed": [
@@ -505,7 +508,8 @@
         "trace": null,
         "params": {
           "rid": "10",
-          "ref": "A9"
+          "ref": "A9",
+          "table": "lifecycle"
         },
         "repairs": {
           "allowed": [

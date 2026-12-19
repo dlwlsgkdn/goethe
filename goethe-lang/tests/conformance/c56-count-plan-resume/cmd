@@ -1,0 +1,2 @@
+# C-56(평가 반복 12바퀴의 오류 1): 구독 일시정지(예제 56)에 E2, E3 을 더한 시험 자료(예시 파일에는 넣지 않음). 8행이 무시한 Resume 은 A1 의 셈과 count of 에 들고, A1 을 깨고 drop 으로 버린 Resume 은 들지 않는다. 셈의 규칙은 바꾸지 않았고 그 규칙을 안내서에 적었다
+check w/pause_subscription.goethe --world w/plan.world

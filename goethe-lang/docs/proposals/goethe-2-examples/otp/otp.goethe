@@ -1,0 +1,19 @@
+vocabulary Otp                                owner: human  grammar: 2
+
+-- 일회용 인증 코드를 1단계 꼴로 적었다(평가 반복 12바퀴의 반영 C-56, 예제 58). 코드를 보내고, 맞는 코드가 오면 확인하며,
+-- 한 번 틀리면 경고하고 두 번 틀리면 잠근다. 보낸 뒤 오는 Expire 는 타이머 T1 이고, 끝나지 않은 코드를 만료시킨다.
+type Digit is integer digits, between 0 and 2 inclusive
+
+entity Challenge
+  state  : one of Idle, Fresh, Warned, Verified, Expired, Locked
+  secret : Digit
+
+event Issue(challenge)
+event Submit(challenge, code: Digit)
+event Expire(challenge)
+event Sent(challenge)
+event Passed(challenge)
+event Mismatch(challenge)
+event LockedOut(challenge)
+event TimedOut(challenge)
+event Stray(challenge)

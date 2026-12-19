@@ -1,0 +1,24 @@
+vocabulary Span                               owner: human  grammar: 2
+
+-- 한 차로 다리를 1단계 꼴로 적었다(평가 반복 12바퀴의 반영 C-56, 예제 62). 다리에는 한 대만 오른다. 다리가 비었으면
+-- 차를 올리고 아니면 기다리게 한다. 다리 위의 차 수 on_deck 은 내보내는 사건의 효과가 바꾼다.
+type Load is integer cars, between 0 and 1 inclusive
+
+entity Bridge
+  on_deck : Load (changes)
+
+entity Car
+  state : one of Approaching, Waiting, Crossing, Across
+  via   : Bridge
+
+define clear(bridge: Bridge) : yes or no
+  is bridge.on_deck less than 1
+
+event Arrive(car)
+event Retry(car)
+event Exit(car)
+event Entered(car)
+  effect: bridge of car.via on_deck increases by 1
+event Held(car)
+event Left(car)
+  effect: bridge of car.via on_deck decreases by 1

@@ -1,0 +1,2 @@
+# C-56(오류 2): 같은 틀린 구현을 무작위 실행 없이(--walks 0) 돌리면 전수 대조는 이 어긋남에 닿지 않아 통과한다. 무작위 실행을 하지 않은 증거는 감사가 tested 로 치지 않는다
+test w/verify_code.goethe --impl w/otp_impl_drop_counted.py --world w/otp.world --walks 0

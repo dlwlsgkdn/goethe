@@ -1,0 +1,5 @@
+{"v": 2, "seq": 1, "t": 1, "dir": "in", "event": "Pay", "args": {"payment": "p1"}}
+{"v": 2, "seq": 2, "t": 1, "dir": "out", "event": "Thanks", "args": {"payment": "p1"}}
+{"v": 2, "seq": 3, "t": 2, "dir": "in", "event": "Notice", "args": {"payment": "p1"}}
+{"v": 2, "seq": 4, "t": 3, "dir": "in", "event": "Notice", "args": {"payment": "p1"}}
+{"v": 2, "seq": 5, "t": 3, "dir": "out", "event": "Alert", "args": {"payment": "p1"}}

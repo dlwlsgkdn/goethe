@@ -1,0 +1,3 @@
+world small
+  values Plate: 0, 3, 8, 9
+  gate g1: today 3

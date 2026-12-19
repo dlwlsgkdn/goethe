@@ -1,0 +1,38 @@
+feature Vend                                  uses Wallet  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Insert, Refund
+  emitted  : CreditAdded, CreditCleared
+  state    : Machine.state, Machine.credit
+
+lifecycle Machine.state                       resting: Idle, Collecting
+  | # | in               | on     | when                                      | next       | does                                        | emits           |
+  | 1 | Idle, Collecting | Insert | (machine.credit + 500) at most 3000       | Collecting | machine.credit increases by 500 since guard | CreditAdded()   |
+  | 2 | Idle, Collecting | Insert | not ((machine.credit + 500) at most 3000) | Collecting | nothing                                     | nothing         |
+  | 3 | Collecting       | Refund | any                                       | Idle       | machine.credit becomes 0                    | CreditCleared() |
+  | 4 | Idle             | Refund | ignored |
+  requires checked
+
+always
+  I1  for every machine in machines: machine.credit at most 3000
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Insert(m1), Insert(m1)
+      expect: (m1.credit times 2) equals 2000

@@ -1,0 +1,11 @@
+vocabulary Notify                             owner: human  grammar: 2
+
+-- C-56의 시험 자료(평가 반복 12바퀴의 오류 1): 받은 사건 가운데 count of 와 가정의 at most 가 세는 것.
+-- 결제 알림을 받는 기능 셋(notice_alert, notice_drop, notice_handed)이 쓴다.
+entity Payment
+  state : one of Waiting, Paid
+
+event Pay(payment)
+event Notice(payment)
+event Thanks(payment)
+event Alert(payment)

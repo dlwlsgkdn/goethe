@@ -1,0 +1,46 @@
+feature CrossBridge                           uses Span  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Arrive, Retry, Exit
+  emitted  : Entered, Held, Left
+  state    : Car.state, Bridge.on_deck
+
+lifecycle Car.state                           resting: Approaching, Waiting, Crossing, Across
+  | # | in                            | on     | when                                   | next     | does    | emits     |
+  | 1 | Approaching                   | Arrive | clear(bridge: bridge of car.via)       | Crossing | nothing | Entered() |
+  | 2 | Approaching                   | Arrive | not (clear(bridge: bridge of car.via)) | Waiting  | nothing | Held()    |
+  | 3 | Waiting                       | Retry  | clear(bridge: bridge of car.via)       | Crossing | nothing | Entered() |
+  | 4 | Waiting                       | Retry  | not (clear(bridge: bridge of car.via)) | Waiting  | nothing | Held()    |
+  | 5 | Crossing                      | Exit   | not (clear(bridge: bridge of car.via)) | Across   | nothing | Left()    |
+  | 6 | Waiting, Crossing, Across     | Arrive | ignored |
+  | 7 | Approaching, Crossing, Across | Retry  | ignored |
+  | 8 | Approaching, Waiting, Across  | Exit   | ignored |
+  requires checked
+
+always
+  I1  (sum of 1 for car in cars in Crossing) equals (sum of bridge.on_deck for bridge in bridges)
+      requires checked
+  I2  for every car in cars: (count of Left(car)) at most (count of Entered(car))
+      requires checked
+  I3  for every car in cars in Across: (count of Left(car)) equals 1
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Arrive(k1), Arrive(k2), Retry(k2), Exit(k1), Retry(k2), Arrive(k3)
+      expect: (k1.state equals Across) and (k2.state equals Crossing) and (k3.state equals Crossing) and ((count of Held(k2)) equals 2)

@@ -1,0 +1,2 @@
+# C-56(오류 1): A1 을 깨고 drop 으로 버린 Notice 는 count of 에도 at most 2 에도 들지 않는다. 셌다면 E1 의 마지막 Notice 가 A1 을 깨 경보가 둘이다
+check w/notice_drop.goethe --world w/notify.world

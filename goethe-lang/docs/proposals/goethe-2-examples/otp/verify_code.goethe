@@ -1,0 +1,50 @@
+feature VerifyCode                            uses Otp  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Issue, Submit, Expire
+  emitted  : Sent, Passed, Mismatch, LockedOut, TimedOut, Stray
+  state    : Challenge.state
+  timer T1 : Expire: only after Sent, at most 1 in total; if broken: drop, emit Stray
+
+lifecycle Challenge.state                     resting: Idle, Verified, Expired, Locked
+  | #  | in                                       | on     | when                         | next     | does    | emits       |
+  | 1  | Idle                                     | Issue  | any                          | Fresh    | nothing | Sent()      |
+  | 2  | Fresh                                    | Submit | code equals challenge.secret | Verified | nothing | Passed()    |
+  | 3  | Fresh                                    | Submit | code is not challenge.secret | Warned   | nothing | Mismatch()  |
+  | 4  | Warned                                   | Submit | code equals challenge.secret | Verified | nothing | Passed()    |
+  | 5  | Warned                                   | Submit | code is not challenge.secret | Locked   | nothing | LockedOut() |
+  | 6  | Fresh, Warned                            | Expire | any                          | Expired  | nothing | TimedOut()  |
+  | 7  | Idle                                     | Expire | impossible since T1 |
+  | 8  | Verified, Expired, Locked                | Expire | ignored |
+  | 9  | Idle, Verified, Expired, Locked          | Submit | ignored |
+  | 10 | Fresh, Warned, Verified, Expired, Locked | Issue  | ignored |
+  requires checked
+
+always
+  I1  for every challenge in challenges in Locked: (count of Mismatch(challenge)) equals 1
+      requires checked
+  I2  for every challenge in challenges: (count of Passed(challenge)) equals 1 exactly when challenge.state equals Verified
+      requires checked
+  I3  for every challenge in challenges: ((count of Passed(challenge)) + (count of LockedOut(challenge)) + (count of TimedOut(challenge))) at most 1
+      requires checked
+
+within
+  L1  within 5 minutes of Sent(challenge): challenge.state is one of Verified, Expired, Locked
+      requires checked, monitored
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Issue(c1), Submit(c1, code: 0), Submit(c1, code: 2), Expire(c1)
+      expect: (c1.state equals Verified) and ((count of Mismatch(c1)) equals 1)
