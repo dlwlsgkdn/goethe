@@ -1,0 +1,46 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 0,
+  "summary": {
+    "result": "pass",
+    "errors": 0,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [],
+  "errors": [],
+  "warnings": [],
+  "function": "Divide",
+  "vocabulary": "Basics",
+  "world": {
+    "name": "small",
+    "inputs": 64
+  },
+  "branches": {
+    "inputs": 64,
+    "required": 64,
+    "branches": 2,
+    "refused": 8,
+    "values": 56,
+    "problems": []
+  },
+  "places": {
+    "checked": [
+      {
+        "branch": "갈래 2",
+        "line": 8,
+        "how": "since",
+        "inputs": 40200,
+        "type": "Int"
+      }
+    ],
+    "problems": []
+  },
+  "always": {
+    "statements": 0,
+    "inputs": 56,
+    "problems": []
+  },
+  "evidence": null
+}

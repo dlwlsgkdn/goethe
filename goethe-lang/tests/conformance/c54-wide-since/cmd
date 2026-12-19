@@ -1,0 +1,2 @@
+# C-54 가: since guard 를 볼 선언된 전체가 상한을 넘으면 펼치지 않고 알린다(독립 검토: 넓은 타입의 메모리)
+check w/dec_huge.goethe --world w/review.world

@@ -1,0 +1,2 @@
+# C-54 가: since guard 를 선언된 전체에서 볼 때 requires 의 값이 정해지지 않는 입력은 requires 의 자리에 알린다
+check w/req_gap.goethe --world w/review.world

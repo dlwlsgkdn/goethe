@@ -1900,6 +1900,9 @@ def load(feature_path, world_path=None, legacy_within=False):
     need_file("feature", feature_path)
     with utf8_file(feature_path, "feature") as fh:
         first = fh.readline()
+    if first.split()[:1] == ["function"]:   # 함수 파일은 아직 check 만 받는다(C-54 가)
+        raise GoetheError("function-form", {"file": rel(feature_path), "role": "function", "line": 1}, form="command",
+                          name=rel(feature_path))
     # 첫 줄의 'uses <어휘>' 로 어휘를 찾는다. 첫 줄에 그것이 없으면(빈 파일, 앞의 빈 줄이나 주석 따위)
     # 오류 한 줄이다(G5). 예전에는 Traceback 이었다. 받던 첫 줄은 그대로 받는다.
     # 기능 이름이 uses 로 끝나도(Bonuses) 낱말 안의 uses 를 어휘로 읽지 않는다(C-40, 발견 1)
@@ -1938,6 +1941,8 @@ def load(feature_path, world_path=None, legacy_within=False):
         except GoetheError as e:
             errors.append(e)
         if vocab.grammar == 2:      # 받는 사건의 effect: 와 값의 values(C-37 다). effect: 는 범위와 상관없이 본다
+            from .function import attach    # 기능이 부르는 같은 폴더의 함수(C-54 가)
+            errors += attach(feature_path, vocab, feat)
             errors += check_received(vocab, feat, world)
             errors += check_emitted_names(vocab, feat)
             errors += check_observes_blank(feat)            # observes 의 줄의 빈 항목과 빈 state 줄(결정 256, C-52)
@@ -1948,7 +1953,8 @@ def load(feature_path, world_path=None, legacy_within=False):
             errors += check_rows(vocab, feat)
             errors += check_broken_emits(vocab, feat)    # if broken 의 emit(1단계의 사, PR #180 남은 질문 38, 결정 226)
         if vocab.grammar == 2 and not errors:     # 새 꼴의 호출 인자, 단위, 리터럴 0 으로 나눔(C-37 나)
-            errors += check_new_form(vocab, feat, world)
+            from .function import refusing_calls    # 거절할 수 있는 함수의 부름(C-54 가, 발견 20 의 가장 좁은 꼴)
+            errors += refusing_calls(vocab, feat, world) or check_new_form(vocab, feat, world)
     if errors:
         raise GoetheError.collect(errors)
     return vocab, feat, world

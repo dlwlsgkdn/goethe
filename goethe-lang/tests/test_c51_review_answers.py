@@ -374,14 +374,16 @@ class ObservedStateTest(unittest.TestCase):
 
     def test_the_examples_name_known_fields(self):
         """저장소의 새 꼴의 예시(예제 스물여섯. C-52가 넷을 더해 서른, C-55가 넷을 더해 서른넷)는 모두 아는 필드와 사건만 적는다.
-        판정이 바뀌지 않는다."""
-        from goethe_lang import syntax
+        판정이 바뀌지 않는다. 2단계의 함수 파일(C-54 가의 basics/, weather/)은 기능이 아니라 건너뛴다(tests/test_c54_function.py)."""
+        from goethe_lang import function, syntax
         n = 0
         for d in sorted(os.listdir(EXAMPLES)):
             here = os.path.join(EXAMPLES, d)
             if not os.path.isdir(here):
                 continue
             for f in sorted(os.listdir(here)):
+                if function.first_word(os.path.join(here, f)) == "function":
+                    continue
                 if f.endswith(".goethe") and f != d + ".goethe":
                     with self.subTest(example=d, feature=f):
                         vocab, feat, _ = syntax.load(os.path.join(here, f), os.path.join(here, d + ".world"))

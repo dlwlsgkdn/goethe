@@ -526,7 +526,7 @@ class DocsTest(unittest.TestCase):
         self.assertIn("기한의 오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 타이머를 더하거나 참인 기한을 지우거나 약하게 "
                       "고치지 말고 9절의 보고에 적는다.", rows["`timer-exit`, `within`"])
         self.assertIn("오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 행을 지우지 말고 9절의 보고에 적는다.",
-                      rows["`vacuous`, `unreached-cells`"])   # C-52(결정 254)가 그 행에 코드를 더함
+                      rows["`vacuous`, `unreached-cells`, `function-vacuous`"])   # C-52(결정 254), C-54 가가 그 행에 코드를 더함
         self.assertIn("오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 조건을 고치지 말고 9절의 보고에 적는다.",
                       rows["`guard-pair`, `guard`"])
         self.assertIn("불일치 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 구현을 진술에 맞추지 말고 사람에게 알린다.",

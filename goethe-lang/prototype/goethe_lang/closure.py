@@ -154,6 +154,8 @@ def closure(feat, vocab, core=None):
     problems += references(feat, vocab, ids, at)
     if vocab.grammar == 2:     # 새 꼴의 근거(C-37 나, 결정 109, 111, 133)
         problems += basis_problems(feat, vocab, ids, core)
+        from .function import call_problems     # requires 가 있는 함수를 since 없이 부름(C-54 가)
+        problems += call_problems(feat, vocab)
     return problems
 
 

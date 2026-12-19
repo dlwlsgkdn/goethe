@@ -1,0 +1,2 @@
+# C-54 가: 갈래의 값 끝에 since guard 가 있어도 requires 가 있는 함수의 부름이 값의 안쪽이면 근거가 되지 않는다(꼴 inner)
+check w/use_inner.goethe --world w/review.world

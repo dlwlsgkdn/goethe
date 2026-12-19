@@ -1,0 +1,2 @@
+# C-54 가: since 가 없는 값은 입력의 선언된 전체에서 타입으로 확인되어야 한다(결정 133)
+check w/twice.goethe --world w/shapes.world

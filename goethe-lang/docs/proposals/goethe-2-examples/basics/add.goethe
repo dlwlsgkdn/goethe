@@ -1,0 +1,9 @@
+function Add(a: Int, b: Int) : Sum             uses Basics  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  a + b
+always
+  none

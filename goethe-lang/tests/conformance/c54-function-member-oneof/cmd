@@ -1,0 +1,2 @@
+# C-54 가: since 없는 결과가 one of 타입의 값이라고 확인되지 않으면 no-basis 다. 글에 눈금(2 의 배수)을 적는다
+check w/pick.goethe --world w/review.world

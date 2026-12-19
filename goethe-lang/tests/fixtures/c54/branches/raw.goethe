@@ -1,0 +1,9 @@
+function Raw(t: Tiny) : Tiny             uses Shapes  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  t
+always
+  none

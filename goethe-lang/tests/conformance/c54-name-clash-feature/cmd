@@ -1,0 +1,2 @@
+# C-54 가: 같은 폴더의 기능과 이름이 같은 함수는 오류다. 부름이 어느 쪽인지 갈리지 않는다(독립 검토)
+check w/id.goethe --world w/review.world

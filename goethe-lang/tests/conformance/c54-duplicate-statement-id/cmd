@@ -1,0 +1,2 @@
+# C-54 가: 함수의 always 의 문장 번호는 한 번만 쓴다(기능과 같음, 독립 검토)
+check w/dup_id.goethe --world w/basics.world

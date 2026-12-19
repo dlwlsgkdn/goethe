@@ -1,0 +1,10 @@
+function UseGuard(n: Small) : Small             uses Review  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  when (remainder of n by 2) equals 0: Half(n: n)
+  when (remainder of n by 2) is not 0: 0
+always
+  none

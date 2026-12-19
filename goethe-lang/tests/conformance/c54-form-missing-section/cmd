@@ -1,0 +1,2 @@
+# C-54 가: always 절이 없는 함수는 오류다
+check w/missing_always.goethe --world w/basics.world

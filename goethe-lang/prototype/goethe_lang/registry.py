@@ -362,7 +362,8 @@ entry("outside-section", "error", "오류", "절 밖에 있는 줄: {text}", "fo
 entry("no-statement-id", "error", "오류", "문장 번호 없이 시작한 줄: {text}", "form", "syntax")
 # 1단계의 사(3-1): 겹친 문장 번호는 오류다. 예전에는 lint 의 주의였다(옛 꼴은 이제 읽지 않는다)
 entry("duplicate-statement-id", "error", "오류", "문장 번호 {id} 이(가) 여러 문장에 쓰였습니다. 문장 번호는 기능 안에서 "
-      "한 번만 씁니다", "form", "syntax")
+      "한 번만 씁니다", "form", "syntax",
+      forms={"function": "문장 번호 {id} 이(가) 여러 문장에 쓰였습니다. 문장 번호는 함수 안에서 한 번만 씁니다"})   # C-54 가
 # 평가 반복 11바퀴의 오류 4(C-55): 글이 받는 꼴을 알린다. 예전에는 해석하지 못했다는 말뿐이었다. 타이머 줄(observes 의
 # timer)도 같은 해석을 쓰지만 opaque 를 받지 않으므로 꼴 timer 로 따로 적는다. 앞의 글은 그대로다
 entry("assumption-form", "error", "오류",
@@ -448,7 +449,9 @@ entry("construct-place", "error", "오류",
       "examples 의 expect 입니다", "construct-place", "syntax",
       parts={"lifecycle-when": "lifecycle #{rid} 의 when 칸",
              "define": "어휘의 정의 {name}", "effect": "어휘의 사건 {event} 의 효과",
-             "where": "{where} 의 sum of … where 조건"})
+             "where": "{where} 의 sum of … where 조건",
+             # C-54 가: 함수의 when 갈래는 조건의 자리다(결정 137). requires 와 always 는 명제의 자리라 받는다(결정 120)
+             "function-when": "함수 {name} 의 when 갈래"})
 entry("file-not-found", "error", "오류", "{what} 파일 {path} 을(를) 찾지 못했습니다", "not-found", "usage",
       parts={"feature": "기능", "world": "범위", "log": "로그", "impl": "구현"})
 # C-48(평가 반복 7바퀴의 오류 5): 있는 파일을 열거나 읽다가 난 OSError(읽을 권한 따위). 예전에는 Traceback 이었다.
@@ -722,7 +725,10 @@ entry("expr-kind", "error", "오류", "식의 종류가 맞지 않습니다: {re
              # C-37 라: 내보내는 사건의 수가 아닌 값(예·아니오 값, 열거 값)
              "value": "{text} 은(는) 사건 {event} 의 값 {name}({type})이 될 수 없습니다. 같은 종류의 값을 싣습니다",
              # C-37 라(결정 177): does 의 becomes 가 열거 필드와 예·아니오 필드에 담는 값
-             "update": "{text} 은(는) {field}({type})의 새 값이 될 수 없습니다. 그 필드의 타입의 값을 담습니다"})
+             "update": "{text} 은(는) {field}({type})의 새 값이 될 수 없습니다. 그 필드의 타입의 값을 담습니다",
+             # C-54 가: 함수를 부르는 인자와 함수의 결과(갈래의 값)는 그 타입의 값이다
+             "fn-argument": "{text} 은(는) 함수 {name} 의 입력 {param}({type})이 될 수 없습니다. 그 타입의 값을 줍니다",
+             "fn-result": "{text} 은(는) 함수 {name} 의 결과({type})가 될 수 없습니다. 결과 타입의 값을 적습니다"})
 entry("zero-divisor", "error", "오류", "{where}: 리터럴 0 으로 나눕니다({op})", "expr", "syntax")
 
 
@@ -1099,6 +1105,19 @@ entry("within-unknown-state", "error", "오류", "{id}: 기한의 조건이 가�
 # 0 일 수 있는 수로 나누는 식은 since 근거가 있어야 한다. 근거가 정말 성립하는지는 탐색이 본다(negative)
 entry("no-basis", "error", "오류", "{where}: {reason}", "sub-basis",
       parts={"define": "결과가 {type} 의 한계 {lo}~{hi} 를 넘을 수 있는데 since 근거가 없습니다(식의 범위 {range})",
+             # C-54 가: 함수의 갈래의 값(결과)도 담는 자리다. since 가 없으면 선언된 전체에서 타입으로 확인되어야 한다(결정 133)
+             # 함수의 since 는 when 갈래의 값의 맨 바깥의 since guard 뿐이다(function.sinces)
+             "function": "결과가 {type} 의 한계 {lo}~{hi} 를 넘을 수 있는데 since 근거가 없습니다(입력의 선언된 전체에서 식의 범위 "
+                         "{range}). 함수의 근거는 when 갈래의 값 끝의 since guard 로만 적습니다",
+             "function-member": "결과가 {type} 의 값({allowed})이 아닐 수 있는데 since 근거가 없습니다(입력의 선언된 전체에서 식의 "
+                                "범위 {range}{grid}). 함수의 근거는 when 갈래의 값 끝의 since guard 로만 적습니다",
+             # 함수에 준 인자도 담는 자리다(결정 133, 8절의 판정의 호출의 인자). 함수와 기능이 함께 쓴다
+             # {hint} 는 함수 안이면 조각 function-hint, 기능이면 빈 글
+             "function-argument": "함수 {name} 의 입력 {param} 에 준 값이 {type} 의 한계 {lo}~{hi} 를 넘을 수 있는데 since 근거가 "
+                                  "없습니다(식의 범위 {range}){hint}",
+             "function-argument-member": "함수 {name} 의 입력 {param} 에 준 값이 {type} 의 값({allowed})이 아닐 수 있는데 since "
+                                         "근거가 없습니다(식의 범위 {range}{grid}){hint}",
+             "function-hint": ". 함수의 근거는 when 갈래의 값 끝의 since guard 로만 적습니다",
              "divisor": "나누는 수 {text} 이(가) 0 일 수 있는데 since 근거가 없습니다",
              "unknown-range": "타입으로 정할 수 없음",
              # C-37 라: 표의 행이 담는 값(does 의 새 값, 내보낸 사건의 값)과 조건 없는 행이 내보내는 효과(결정 169)
@@ -1156,7 +1175,15 @@ entry("negative", "error", "오류", "{detail}", "negative",
              "limit": "{what} 의 값 {value} 이(가) {type} 의 한계 {lo}~{hi} 밖입니다",
              # C-37 라(결정 173): 담는 자리의 값은 그 타입의 값(step 의 눈금, one of)이다
              "member": "{what} 의 값 {value} 이(가) {type} 의 값이 아닙니다({allowed})",
-             "zero": "{a} 을(를) 0 으로 나눕니다"})
+             "zero": "{a} 을(를) 0 으로 나눕니다",
+             # C-54 가: 기능이 부른 함수. 인자가 입력 타입의 값이 아님, requires 가 거짓, 맞는 갈래가 하나가 아님, 거절
+             "fn-argument": "함수 {name} 의 입력 {param} 에 준 값 {value} 이(가) {type} 의 값이 아닙니다({allowed})",
+             "fn-requires": "함수 {name} 을(를) requires 가 거짓인 입력 {input} 으로 불렀습니다",
+             "fn-branches": "함수 {name} 의 입력 {input} 에 맞는 갈래가 {n}개입니다",
+             "fn-refused": "함수 {name} 이(가) 입력 {input} 을(를) 거절합니다(refused {word})",
+             # 함수 파일의 check 가 그 함수의 결과를 볼 때(function-negative 가 함수의 이름을 앞에 붙인다)
+             "fn-result-limit": "결과 {value} 이(가) {type} 의 한계 {lo}~{hi} 밖입니다",
+             "fn-result-member": "결과 {value} 이(가) {type} 의 값이 아닙니다({allowed})"})
 entry("vacuous", "error", "오류", "공허함: 이 행에 도달하는 시나리오가 없습니다", "vacuous",
       # C-50(평가 반복 9바퀴의 오류 1): 상한 없이 더 걸으면 이 행에 닿는다(explore.saturated_rows). 판정은 그대로다
       forms={"saturated": "공허함: 이 행에 도달하는 시나리오가 없습니다. 포화된 횟수 {counts} 을(를) 읽은 판정이라 실제 횟수로는 다를 수 있습니다"})
@@ -1388,7 +1415,10 @@ entry("approval-unbound", "warning", "주의",
       "승인 뒤의 변경을 감사가 잡습니다", "approval-record")
 entry("approval-stale", "error", "오류",
       "승인 뒤에 진술, 어휘, 범위 가운데 하나가 바뀌었습니다 (기록 {path} 의 해시 {recorded}, 지금 {current})",
-      "approval-record")
+      "approval-record",
+      # C-54 가: 기능이 부르는 같은 폴더의 함수 파일도 승인의 해시에 든다(ledger.approval_hash)
+      forms={"functions": "승인 뒤에 진술, 어휘, 범위, 기능이 부르는 함수 가운데 하나가 바뀌었습니다 (기록 {path} 의 해시 "
+                          "{recorded}, 지금 {current})"})
 entry("approval-syntax", "error", "오류", "승인 기록 {path} 을(를) 읽지 못했습니다: {reason}", "approval-record", "syntax",
       parts={"line": "{no}번째 줄이 '<이름>: <값>' 꼴이 아니거나 모르는 이름입니다",
              "missing": "{key} 이(가) 없습니다", "questions": "questions 는 수여야 합니다",
@@ -1396,6 +1426,104 @@ entry("approval-syntax", "error", "오류", "승인 기록 {path} 을(를) 읽�
              # C-48(평가 반복 7바퀴의 오류 2): 열지 못하는 기록. 예전에는 Traceback 이었다(장부의 ledger-syntax 와 같은 글)
              "folder": "파일이 아니라 폴더입니다", "special": "보통 파일이 아닙니다(파이프나 장치 따위)",
              "unreadable": "파일을 열어 읽을 수 없습니다"})
+
+
+# ───────────────────────── 구역: function (2단계의 함수, C-54 가) ─────────────────────────
+# 함수 파일(function)의 읽기, 갈래의 확인(열거한 값), 담는 자리와 근거(선언된 전체), 명제(값을 내는 입력), 기능이 함수를 부르는
+# 것. 새 §8 행은 두지 않고 뜻이 같은 행에 묶는다(guide-ai.md 의 줄 수를 지킴)
+
+zone("function")
+entry("function-form", "error", "오류", "함수 파일을 해석하지 못했습니다: {reason}", "form", "syntax",
+      parts={"header": "머리줄은 'function <이름>(<입력>: <타입>, …) : <결과 타입>[, refuses <사유>]     uses <어휘>  "
+                       "grammar: 2' 꼴이어야 합니다({text!r})",
+             "mark": "함수 {name} 의 머리줄에 꼴의 표지 grammar: 2 가 없습니다. 함수는 2단계의 꼴이라 표지가 없는 옛 꼴이 "
+                     "없습니다. 머리줄에 grammar: 2 를 적습니다",
+             "param": "입력 {param} 에 타입이 없습니다. 함수의 입력은 '<이름>: <타입>' 으로 적습니다",
+             "param-twice": "입력 {param} 이(가) 두 번 있습니다",
+             "param-clash": "입력의 이름 {param} 이(가) {what} 과(와) 같습니다. 식에서 어느 쪽인지 갈리지 않습니다",
+             "type": "{what}의 타입 {type} 은(는) 함수에 쓸 수 없습니다. 함수의 입력과 결과는 어휘 {vocab} 의 수 타입, 이름 붙은 "
+                     "열거 타입, 이름 붙은 예·아니오 타입, yes or no 입니다",
+             "approval": "둘째 줄은 unapproved 나 approved: … 입니다({text!r})",
+             "section-unknown": "알 수 없는 절 {name}. 함수의 절은 requires, gives, always 입니다",
+             "section-order": "절 {name} 의 자리가 맞지 않습니다. 함수의 절은 requires, gives, always 의 차례로 하나씩 적습니다",
+             "section-missing": "절 {name} 이(가) 없습니다. 내용이 없으면 none 이라고 적습니다",
+             "outside": "절 밖의 줄입니다({text!r})",
+             "not-yet": "{what} 은(는) 아직 받지 않습니다({later})",
+             "gives-mixed": "gives 에 when 갈래와 갈래 없는 식을 섞어 적었습니다. 갈래로 나누면 모든 줄을 when 갈래로 적습니다",
+             "refused-bare": "갈래 없는 gives 는 거절하지 못합니다. 거절은 when 갈래에 적습니다",
+             "since-guard": "since guard 는 when 갈래의 값에만 적습니다. 갈래 없는 gives 에는 근거가 될 조건이 없습니다"
+                            "(결정 168, 169)",
+             "since-ref": "함수의 since 는 아직 guard 만 받습니다(since {ref}). 다른 단위의 명제를 인용하는 since 는 다음 "
+                          "단위가 다룹니다",
+             "since-place": "since 는 갈래의 값에만 적습니다({where})",
+             "since-inner": "since guard 는 갈래의 값 전체의 근거라 값의 맨 끝에 하나만 적습니다. 식 안쪽의 since 는 받지 "
+                            "않습니다",
+             "evidence": "명제 {id} 의 증거 줄은 requires checked 여야 합니다. 함수의 명제는 아직 check 로만 확인합니다",
+             "clause": "명제 {id} 에는 {clause} 절을 쓸 수 없습니다",
+             "twice": "함수 {name} 이(가) 같은 폴더에 둘 있습니다({files})",
+             "clash": "함수 {name} 의 이름이 어휘 {vocab} 의 {what} 과(와) 같습니다",
+             "clash-feature": "함수 {name} 의 이름이 같은 폴더의 기능 {name} 과(와) 같습니다. 부름이 어느 쪽인지 갈리지 않습니다",
+             "cycle": "함수 {name}: {path} 처럼 자기 자신을 다시 부릅니다. 함수에는 재귀가 없습니다(6절)"},
+      forms={"command": "{name} 은(는) 함수 파일입니다. 함수는 아직 check 로만 검사합니다(C-54 가. 다른 명령은 2단계의 마가 "
+                        "다룹니다)"})
+entry("function-refuses", "error", "오류", "함수 {name}: {reason}", "references",
+      parts={"undeclared": "갈래 {branch} 이(가) refused {word} 을(를) 내는데 머리줄의 refuses 에 그 사유가 없습니다. 거절은 "
+                           "머리줄에 드러나야 합니다(6절)",
+             "unused": "머리줄이 refuses {word} 을(를) 적었는데 그 사유로 거절하는 갈래가 없습니다"})
+entry("function-overlap", "error", "오류",
+      "겹침: 함수 {name} 의 입력 {input} 에 맞는 갈래가 {n}개입니다(갈래 {branches}). 열거한 입력 가운데 갈래가 겹치는 입력은 "
+      "{count}가지입니다", "overlap")
+entry("function-gap", "error", "오류",
+      "빈틈: 함수 {name} 의 입력 {input} 에 맞는 갈래가 없습니다. 열거한 입력 가운데 맞는 갈래가 없는 입력은 {count}가지입니다. "
+      "그 밖의 경우를 뜻하는 갈래는 없습니다", "empty-cell")
+entry("function-vacuous", "error", "오류", "공허함: 함수 {name} 의 갈래 {branch} 에 맞는 입력이 열거한 입력 가운데 없습니다",
+      "vacuous")
+entry("function-reads", "error", "오류", "함수 {name}: {reason}", "names", "syntax",
+      parts={"field": "{text} 은(는) 상태를 읽습니다. 함수는 입력만 읽습니다(6절)",
+             "count": "count of 는 사건의 횟수(상태)를 읽습니다. 함수는 입력만 읽습니다(6절)",
+             "collection": "모음 {text} 은(는) 범위의 개체(상태)를 읽습니다. 함수는 입력만 읽습니다(6절)",
+             "lookup": "{text} 은(는) 범위의 개체(상태)를 찾습니다. 함수는 입력만 읽습니다(6절)",
+             "name": "알 수 없는 이름 {text}. 함수의 식은 입력, 열거 값, yes, no 만 이름으로 씁니다",
+             "now": "now 는 함수에서 쓸 수 없습니다. 함수는 같은 입력에 늘 같은 결과를 냅니다(6절)",
+             "result": "result 는 always 의 명제에서만 씁니다",
+             "define": "어휘의 정의 {text} 을(를) 부릅니다. 함수는 다른 함수만 부릅니다",
+             "feature": "기능 {text} 을(를) 부릅니다. 함수는 기능을 부르지 못합니다(기능이 함수를 부름. 17.3)",
+             "unknown": "알 수 없는 함수 {text} 을(를) 부릅니다. 같은 폴더에 같은 어휘를 쓰는 함수 파일이 있어야 합니다",
+             "vocabulary": "함수 {text} 은(는) 어휘 {uses} 를 씁니다. 같은 어휘({vocab})를 쓰는 함수만 부릅니다"},
+      # 기능이 부른 이름의 함수 파일이 다른 어휘를 쓸 때(함수가 함수를 부를 때와 같은 까닭)
+      forms={"feature": "기능 {name}: {reason}"})
+entry("function-values", "error", "오류", "함수 {name} 의 입력 {param}: {reason}", "human-file", "syntax",
+      parts={"missing": "타입 {type} 에 범위 {world} 의 values 줄이 없습니다. 함수의 입력은 범위가 values 로 열어야 합니다"
+                        "(결정 108, 12절의 열거한 값)",
+             "yesno": "예·아니오 타입 {type} 의 입력은 아직 열 수 없습니다. 범위의 values 줄은 예·아니오 타입에 적지 못하고, "
+                      "values 줄이 없을 때 선언된 전체로 열지는 정해지지 않았습니다(발견 22)"},
+      forms={"too-many": "함수 {name}: 열거한 입력이 {n}가지로 상한 {cap} 을(를) 넘어 갈래를 확인하지 않았습니다. 범위의 values "
+                         "줄을 줄입니다"})
+entry("function-always", "error", "오류",
+      "함수 {name} 의 명제 {id} 이(가) 입력 {input} 에서 거짓입니다(결과 {result}). 확인한 것은 값을 내는 열거한 입력입니다",
+      "invariant")
+entry("function-negative", "error", "오류", "함수 {name} 의 {where}: 입력 {input} 에서 {detail}", "negative",
+      forms={"too-many": "함수 {name} 의 {where}: since guard 를 볼 선언된 전체의 입력이 {n}가지로 상한 {cap} 을(를) 넘어 "
+                         "근거를 확인하지 않았습니다",
+             # [2/3] 이 타입으로 확인한 값이 열거한 입력에서 정해지지 않음(부른 함수가 그 입력에서 값을 내지 못함 따위)
+             "enumerated": "함수 {name} 의 {where}: 열거한 입력 {input} 에서 {detail}"})
+entry("requires-since", "error", "오류",
+      "{where}: 함수 {name} 은(는) requires 가 있어 부르는 쪽이 since 로 그 근거를 보여야 합니다(6절). 부름 바로 뒤에 "
+      "since <근거> 를 적습니다", "sub-basis",
+      # 함수 파일 안: since 는 when 갈래의 값의 맨 바깥의 since guard 뿐이다(function.sinces)
+      forms={"guard": "{where}: 함수 {name} 은(는) requires 가 있어 부르는 쪽이 since 로 그 근거를 보여야 합니다(6절). 이 "
+                      "갈래의 값 끝에 since guard 를 적습니다",
+             "bare": "{where}: 함수 {name} 은(는) requires 가 있어 부르는 쪽이 since 로 그 근거를 보여야 합니다(6절). gives 를 "
+                     "when 갈래로 나누고 그 값 끝에 since guard 를 적습니다",
+             "nowhere": "{where}: 함수 {name} 은(는) requires 가 있어 부르는 쪽이 since 로 그 근거를 보여야 하는데(6절), 함수의 "
+                        "{place} 에는 since 를 적지 못해 아직 부르지 못합니다. since 는 when 갈래의 값 끝에만 적습니다",
+             # 갈래의 값 끝에 since guard 가 이미 있는데 부름이 값의 안쪽에 있음(since 는 값의 맨 바깥에 하나만)
+             "inner": "{where}: 함수 {name} 은(는) requires 가 있어 부르는 쪽이 since 로 그 근거를 보여야 하는데(6절), 함수의 "
+                      "since guard 는 갈래의 값 끝에 하나만 적으므로 그 부름이 갈래의 값 전체일 때만 근거가 됩니다. 값의 안쪽에서는 "
+                      "아직 부르지 못합니다"})
+entry("function-call", "error", "오류",
+      "{where}: 거절할 수 있는 함수 {name} 을(를) 부릅니다. 부르는 쪽이 거절을 받는 꼴은 아직 정해지지 않았습니다(발견 20). "
+      "거절하지 않는 함수만 부릅니다", "form", "syntax")
 
 
 # ───────────────────────── 구역: cli (같은 인터프리터에서 부르는 goethe.run, C-21) ─────────────────────────

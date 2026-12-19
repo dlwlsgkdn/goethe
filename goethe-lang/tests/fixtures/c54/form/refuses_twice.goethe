@@ -1,0 +1,11 @@
+function Two(a: Int, b: Int) : Int, refuses Zero, refuses Neg     uses Basics  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  when b equals 0: refused Zero
+  when b less than 0: refused Neg
+  when b more than 0: a divided by b rounded toward zero to 1 since guard
+always
+  none

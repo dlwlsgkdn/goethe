@@ -1,0 +1,6 @@
+vocabulary Shapes                             owner: human  grammar: 2
+-- C-54 가의 시험 자료: 함수의 갈래, 거절, 명제, 근거
+type Small is integer, between 0 and 9 inclusive
+type Tiny  is integer, between 0 and 3 inclusive
+type Level is one of Low, High
+type Flag  is yes or no

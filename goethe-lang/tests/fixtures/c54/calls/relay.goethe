@@ -1,0 +1,9 @@
+function Relay(n: Small) : Small             uses Meter  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  ShowScaled(n: n)
+always
+  none

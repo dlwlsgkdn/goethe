@@ -1,0 +1,10 @@
+function Gap(n: Small) : Small             uses Review  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  when n at most 4: 0
+  when n at least 6: 1
+always
+  none

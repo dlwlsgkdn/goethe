@@ -1,0 +1,1 @@
+오류: w/name_ascii.goethe:1: 함수 파일을 해석하지 못했습니다: 머리줄은 'function <이름>(<입력>: <타입>, …) : <결과 타입>[, refuses <사유>]     uses <어휘>  grammar: 2' 꼴이어야 합니다('function Fé(a: Int) : Int             uses Basics  grammar: 2')

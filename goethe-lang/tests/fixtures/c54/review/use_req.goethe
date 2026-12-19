@@ -1,0 +1,9 @@
+function UseReq(n: Small) : Small             uses Review  grammar: 2
+unapproved
+
+requires
+  Half(n: 4) at least 0
+gives
+  n
+always
+  none

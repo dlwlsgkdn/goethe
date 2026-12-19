@@ -1,0 +1,2 @@
+# C-54 가: 값을 내는 입력에서 거짓인 always 는 오류다
+check w/half_broken.goethe --world w/shapes.world

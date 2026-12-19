@@ -1,0 +1,9 @@
+function Same(n: Small) : Even             uses Review  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  n
+always
+  none

@@ -1,0 +1,9 @@
+function Peek(n: Small) : Small             uses Meter  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  g1.level
+always
+  none

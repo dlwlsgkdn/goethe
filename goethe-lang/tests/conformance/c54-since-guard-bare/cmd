@@ -1,0 +1,2 @@
+# C-54 가: 갈래 없는 gives 의 since guard 는 오류다(결정 168, 169)
+check w/bare_since.goethe --world w/shapes.world

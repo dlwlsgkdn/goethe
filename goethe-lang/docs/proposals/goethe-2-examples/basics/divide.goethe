@@ -1,0 +1,10 @@
+function Divide(a: Int, b: Int) : Int, refuses DivisionByZero     uses Basics  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  when b equals 0: refused DivisionByZero
+  when b is not 0: a divided by b rounded toward zero to 1 since guard
+always
+  none

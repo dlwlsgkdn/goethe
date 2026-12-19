@@ -1,0 +1,2 @@
+# C-54 가: 결과 타입이 없는 머리줄은 오류다(--json)
+check w/bad_header.goethe --world w/basics.world --json

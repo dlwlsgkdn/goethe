@@ -1,0 +1,2 @@
+# C-54 가: 함수의 두 갈래가 열거한 입력 5 에서 겹치면 겹침이다(17.3 의 4)
+check w/overlap.goethe --world w/shapes.world

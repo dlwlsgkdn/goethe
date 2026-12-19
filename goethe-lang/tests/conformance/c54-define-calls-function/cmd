@@ -1,0 +1,2 @@
+# C-54 가: 어휘의 정의는 함수를 부르지 못한다. 기능이 그 함수를 따로 불러도 그렇다(독립 검토: 예전에는 통과)
+check w/show_define_too.goethe --world w/review.world

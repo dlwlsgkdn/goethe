@@ -472,17 +472,26 @@ def value_kind(ty, vocab):
     return None
 
 
+def callee(vocab, name):
+    """호출이 부르는 것: 어휘의 정의, 없으면 같은 폴더의 함수(C-54 가). 함수는 정의와 같은 꼴의 사전(params, ptypes,
+    result, line)이고 "function" 에 함수(function.Function)가 있다. 둘 다 없으면 None."""
+    d = vocab.defines.get(name)
+    if d is None:
+        d = (getattr(vocab, "functions", None) or {}).get(name)
+    return d
+
+
 def resolve_calls(e, vocab, at):
     """새 꼴의 호출 ("call", 이름, [인자…], [인자 이름…]) 의 인자를 정의의 매개변수 차례로 다시 놓은 식(결정 116).
-    어휘에 없는 정의는 그대로 둔다(평가할 때 unknown-define 이다)."""
+    함수(C-54 가)도 같다. 어휘에 없는 정의는 그대로 둔다(평가할 때 unknown-define 이다)."""
     if isinstance(e, list):
         return [resolve_calls(x, vocab, at) for x in e]
     if not isinstance(e, tuple):
         return e
     e = (e[0],) + tuple(resolve_calls(x, vocab, at) for x in e[1:])
-    if e[0] != "call" or len(e) < 4 or e[1] not in vocab.defines:
+    if e[0] != "call" or len(e) < 4 or callee(vocab, e[1]) is None:
         return e
-    params, given = vocab.defines[e[1]]["params"], dict()
+    params, given = callee(vocab, e[1])["params"], dict()
 
     def bad(why, arg):
         return GoetheError("call-args", at, name=e[1],
@@ -601,7 +610,7 @@ class Units:
                 return sp[1]
             return self.v.enum_types.get(self.v.field_words.get((owner, e[2]))) if sp is not None else None
         if e[0] == "call":
-            res = " ".join((self.v.defines.get(e[1], {}).get("result") or "").split())
+            res = " ".join(((callee(self.v, e[1]) or {}).get("result") or "").split())
             if res.startswith("one of"):
                 return [x.strip() for x in res[len("one of"):].split(",") if x.strip()]
             return self.v.enum_types.get(res.split(",")[0].strip())
@@ -683,7 +692,7 @@ class Units:
             got = env.get(e[1])
             return None if isinstance(got, tuple) else got
         if e[0] == "call":      # 결과 타입이 엔티티인 정의의 호출
-            res = (self.v.defines.get(e[1], {}).get("result") or "").split(",")[0].strip()
+            res = ((callee(self.v, e[1]) or {}).get("result") or "").split(",")[0].strip()
             return res if res in self.v.entities else None
         if e[0] == "lookup":    # <엔티티> of <경로>
             return e[1]
@@ -740,8 +749,25 @@ class Units:
             inner = inner[1]
         # 주인을 아는 필드와 결과 타입을 적은 호출은 개체를 가리키는지 안다
         known = ((inner[0] == "field" and self.entity(inner[1], env) is not None)
-                 or (inner[0] == "call" and bool(self.v.defines.get(inner[1], {}).get("result"))))
+                 or (inner[0] == "call" and bool((callee(self.v, inner[1]) or {}).get("result"))))
         return not (got not in (ANY, VALUE) or ent not in (None, want) or (known and ent is None))
+
+    def argument(self, name, param, ty, a, env):
+        """함수 name 의 입력 param(타입 ty)에 준 인자 a(C-54 가). 수 타입은 담는 자리처럼 단위를 보고(결정 131), 예·아니오
+        타입은 예·아니오 값을, 열거 타입은 그 열거의 값을 받는다(store_word 와 같은 규칙)."""
+        kind = value_kind(ty, self.v)
+        if kind is None:
+            t = self.v.types.get(ty)
+            self.store(a, env, t.unit if t else None, f"함수 {name} 의 입력 {param}")
+            return
+        got = self.u(a, env)
+        if kind[0] == YESNO:
+            ok = got in (ANY, YESNO, YESLIT) or self.yes_word(a, env)
+        else:
+            ok = got in (ANY, ENUM) and (got == ANY or self.enum_fits(a, env, self.v.enum_types.get(ty)))
+        if not ok:
+            raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "fn-argument", text=show(a), name=name,
+                                                                param=param, type=ty))
 
     def u(self, e, env, in_as=False):
         k = e[0]
@@ -763,7 +789,10 @@ class Units:
                 raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "key", text=show(e[2])))
             return VALUE
         if k == "call":
-            d = self.v.defines.get(e[1])
+            d = callee(self.v, e[1])
+            if d is not None and d.get("function") is not None:     # 함수의 인자는 그 입력 타입의 값이다(C-54 가)
+                for p_, a in zip(d["params"], e[2]):
+                    self.argument(e[1], p_, d["function"].ptypes[p_], a, env)
             for i, a in enumerate(e[2]):
                 p = d["params"][i] if d is not None and i < len(d["params"]) else None
                 want = param_kinds(d, self.v).get(p) if p else None
@@ -920,7 +949,7 @@ def interval(e, env, vocab):
     if k == "field":
         return field_bounds(e, env, vocab)
     if k == "call":
-        d = vocab.defines.get(e[1])
+        d = callee(vocab, e[1])
         ty = vocab.types.get((d.get("result") or "").split(",")[0].strip()) if d else None
         return (ty.lo, ty.hi) if ty else None     # 정의의 결과는 담는 자리라 그 한계 안이다
     if k in ("as", "since"):
@@ -1004,7 +1033,7 @@ def grid(e, env, vocab):
         owner = Units(vocab, None).entity(e[1], env)
         return type_grid(vocab.types.get(vocab.field_types.get((owner, e[2])))) if owner else 1
     if k == "call":
-        d = vocab.defines.get(e[1])
+        d = callee(vocab, e[1])
         return type_grid(vocab.types.get((d.get("result") or "").split(",")[0].strip())) if d else 1
     if k in ("as", "since"):
         return grid(e[1], env, vocab)
@@ -1048,7 +1077,7 @@ def value_set(e, env, vocab):
         owner = Units(vocab, None).entity(e[1], env)
         return type_values(vocab.types.get(vocab.field_types.get((owner, e[2])))) if owner else None
     if k == "call":
-        d = vocab.defines.get(e[1])
+        d = callee(vocab, e[1])
         return type_values(vocab.types.get((d.get("result") or "").split(",")[0].strip())) if d else None
     if k in ("as", "since"):
         return value_set(e[1], env, vocab)
@@ -1259,6 +1288,36 @@ def row_basis(vocab, feat, r, verdict=None):
 
 def since_refs(e):
     return [n[2] for n in walk(e) if n[0] == "since"]
+
+
+def arguments_without_basis(e, env, vocab, grounded=False):
+    """함수(C-54 가)를 부르며 준 인자 가운데 since 근거 안에 있지 않고, 입력의 수 타입에 담긴다고 타입으로 확인되지 않는
+    것들(결정 133 의 담는 자리, 8절의 판정의 호출의 인자). [(함수 이름, 입력, 타입, 구간, 눈금, 까닭)…]"""
+    if isinstance(e, list):
+        return [x for a in e for x in arguments_without_basis(a, env, vocab, grounded)]
+    if not isinstance(e, tuple) or not e:
+        return []
+    out = []
+    if e[0] == "since":
+        grounded = True
+    if e[0] == "call" and not grounded:
+        d = callee(vocab, e[1])
+        fn = d.get("function") if d else None
+        for p_, a in zip(fn.params if fn is not None else [], e[2]):
+            ty = vocab.types.get(fn.ptypes[p_])
+            if ty is None:      # 열거와 예·아니오의 입력은 읽을 때(Units.argument) 그 타입의 값인지 보았다
+                continue
+            r, g = interval(a, env, vocab), grid(a, env, vocab)
+            why = fits(ty, r, g, value_set(a, env, vocab))
+            if why:
+                out.append((e[1], p_, ty, r, g, why))
+    if e[0] in ("forall", "forsome"):
+        env = dict(env, **{e[1]: Units(vocab, None).coll_entity(e[2], env)})
+    if e[0] == "sum":
+        env = dict(env, **{e[2]: Units(vocab, None).coll_entity(e[3], env)})
+    for x in e[1:]:
+        out += arguments_without_basis(x, env, vocab, grounded)
+    return out
 
 
 def divisors_without_basis(e, env, vocab, grounded=False):

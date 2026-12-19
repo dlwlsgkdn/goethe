@@ -1,0 +1,10 @@
+function Inv(n: Small) : Small             uses Shapes  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  when n at least 1: 9 divided by (n - 1) rounded down to 1 since guard
+  when n equals 0: 0
+always
+  none

@@ -1,0 +1,2 @@
+# C-54 가: 기능이 requires 가 있는 함수를 since 없이 부르면 오류다(6절)
+check w/halve_no_since.goethe --world w/meter.world

@@ -1,0 +1,2 @@
+# C-54 가: 함수가 상태를 읽으면 오류다(--json)
+check w/peek.goethe --world w/meter.world --json

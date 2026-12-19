@@ -1,0 +1,2 @@
+# C-54 가: 다른 폴더의 함수가 바뀐 기능의 diff 는 동작의 차이를 알린다(독립 검토: 예전에는 동치)
+diff old/show_scaled.goethe new/show_scaled.goethe --world old/meter.world

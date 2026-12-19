@@ -1,0 +1,20 @@
+기능 HalveLevel  (어휘 Meter, 범위 small: 대상의 인스턴스 1개)
+
+[1/4] 닫힘 검사
+  오류  reactions #1: 함수 Halve 은(는) requires 가 있어 부르는 쪽이 since 로 그 근거를 보여야 합니다(6절). 부름 바로 뒤에 since <근거> 를 적습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 2개, 전이 8개를 모두 확인했습니다
+  오류  [reactions #1] 값이 정해지지 않음: 함수 Halve 을(를) requires 가 거짓인 입력 (n 1) 으로 불렀습니다
+        시나리오: Set(g1, n: 1)
+  오류  [reactions #1] 값이 정해지지 않음: 함수 Halve 을(를) requires 가 거짓인 입력 (n 9) 으로 불렀습니다
+        시나리오: Set(g1, n: 9)
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Set(g1, n: 0)
+       ⇒ g1: level 0 → 0, emits Shown(g1, value: 0)  (reactions #1)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  (없음)
+
+결과: 실패. 위 오류를 해결해야 합니다.

@@ -1,0 +1,10 @@
+function IsBig(n: Small) : yes or no             uses Shapes  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  n at least 5
+always
+  I1  (result equals yes) exactly when (n more than 4)
+      requires checked

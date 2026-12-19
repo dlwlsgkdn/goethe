@@ -1,0 +1,10 @@
+function Spread(n: Small) : Small, refuses Empty     uses Meter  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  when n equals 0: refused Empty
+  when n is not 0: 9 divided by n rounded down to 1 since guard
+always
+  none

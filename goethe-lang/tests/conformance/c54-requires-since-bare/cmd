@@ -1,0 +1,2 @@
+# C-54 가: 갈래 없는 gives 에서 requires 가 있는 함수를 부르면 when 갈래로 나누어 since guard 를 적으라고 알린다
+check w/use_bare.goethe --world w/review.world

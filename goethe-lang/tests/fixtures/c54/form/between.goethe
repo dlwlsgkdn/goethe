@@ -1,0 +1,10 @@
+function Band(a: Int) : Int             uses Basics  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  when a between -100 and 0 inclusive: 0
+  when a more than 0: 1
+always
+  none

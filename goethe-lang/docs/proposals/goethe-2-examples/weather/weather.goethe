@@ -1,0 +1,5 @@
+vocabulary Weather                           owner: human  grammar: 2
+
+-- 제안 문서 6절의 온도 변환이 쓰는 어휘를 그대로 적었다(C-54 가). 두 타입은 0.1도를 한 단위로 센다.
+type Celsius    is integer decidegC, between -500 and 600 inclusive
+type Fahrenheit is integer decidegF, between -580 and 1400 inclusive

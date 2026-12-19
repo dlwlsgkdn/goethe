@@ -107,6 +107,12 @@ def ev(e, env, v):
     if k == "call":
         d = v.m.vocab.defines.get(e[1])
         if d is None:
+            # 같은 폴더의 함수(C-54 가). 상태를 읽지 않으므로 입력만 넘긴다. 어휘의 정의 안(calling 이 빈 것이 아님)과
+            # 사건의 효과 안(in_effect)에서는 찾지 않는다. 어휘의 글은 함수를 부르지 못한다(function.define_calls)
+            vocab_text = v.m.calling or getattr(v.m, "in_effect", False)
+            fn = None if vocab_text else (getattr(v.m.vocab, "functions", None) or {}).get(e[1])
+            if fn is not None:
+                return fn["function"].call([ev(a, env, v) for a in e[2]])
             raise GoetheError("unknown-define", name=e[1])
         args = [ev(a, env, v) for a in e[2]]
         # 같은 인자로 부르는 중인 정의를 다시 부르면 값이 정해지지 않는다(C-42, 평가 반복 2바퀴의 오류 5). 새 꼴은 읽을 때
@@ -242,6 +248,7 @@ class Model:
         # 비었으면 예전과 같다. 식의 count of 는 상태의 횟수만 읽으므로 이것을 보지 않는다
         self.handed = {}
         self.calling = []       # 부르는 중인 (정의, 인자)들. 자기를 다시 부르는 정의를 알린다(ev 의 call)
+        self.in_effect = False  # 어휘의 사건의 효과를 셈하는 중. 그 안에서는 함수를 찾지 않는다(ev 의 call, C-54 가)
         self.subject, self.state_field, self.subj_var = vocab.subject, vocab.state_field, vocab.subject_var
         self.order_ids = list(world.orders)          # 생애 주기 대상의 인스턴스 (주문 접수라면 주문)
         self.oidx = {o: i for i, o in enumerate(self.order_ids)}
@@ -636,12 +643,15 @@ class Model:
                 bump(e.event)
                 for u in effects:
                     try:
+                        self.in_effect = True
                         target = ev(u.target, env2, v)
                         if not isinstance(target, tuple):   # 다른 엔티티를 가리키는 필드의 값은 이름이다
                             target = self.lookup(u.entity, target)
                         amount = ev(u.amount, env2, v)
                     except GoetheError as err:      # 어휘의 그 효과 줄에 자리를 둔다(발견 13)
                         raise self.place(err, dict(self.define_at({}), line=getattr(u.text, "no", None)))
+                    finally:
+                        self.in_effect = False
                     i = self.didx[(u.entity, target[1], u.field)]
                     rs[i] += (1 if u.op == "+" else -1) * amount   # 수가 아닌 양의 오류도 지금과 같게 곱으로 셈한다
                     ty = self.vocab.types.get(self.vocab.field_types.get((u.entity, u.field)))
@@ -723,12 +733,15 @@ class Model:
                 eenv.update((nv.name, nv.value) for nv in vals)
                 for u in effects:
                     try:
+                        self.in_effect = True
                         target = ev(u.target, eenv, v)
                         if not isinstance(target, tuple):   # 다른 엔티티를 가리키는 필드의 값은 이름이다
                             target = self.lookup(u.entity, target)
                         amount = ev(u.amount, eenv, v)
                     except GoetheError as err:      # 어휘의 그 효과 줄에 자리를 둔다(발견 13)
                         raise self.place(err, dict(self.define_at({}), line=getattr(u.text, "no", None)))
+                    finally:
+                        self.in_effect = False
                     i = self.didx[(u.entity, target[1], u.field)]
                     rs[i] += (1 if u.op == "+" else -1) * amount
                     touch(u.entity, target[1], u.field, i)

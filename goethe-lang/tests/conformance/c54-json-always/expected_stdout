@@ -1,0 +1,201 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 1,
+  "summary": {
+    "result": "fail",
+    "errors": 2,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "function-negative",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "함수 Dec 의 갈래 1 의 값: 입력 (n 1) 에서 결과 -1 이(가) Small 의 한계 0~9 밖입니다",
+      "who": null,
+      "location": {
+        "file": "w/dec.goethe",
+        "role": "function",
+        "line": 7,
+        "section": "gives",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "Dec",
+        "where": "갈래 1 의 값",
+        "input": "(n 1)",
+        "detail": "결과 -1 이(가) Small 의 한계 0~9 밖입니다"
+      },
+      "repairs": {
+        "allowed": [
+          "표가 그 양을 음수로 만들지 않게 고치거나 근거가 되는 불변식을 쓴다.",
+          "오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 표와 불변식을 고치지 말고 9절의 보고에 적는다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "function-always",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "함수 Dec 의 명제 I1 이(가) 입력 (n 0) 에서 거짓입니다(결과 0). 확인한 것은 값을 내는 열거한 입력입니다",
+      "who": "I1",
+      "location": {
+        "file": "w/dec.goethe",
+        "role": "function",
+        "line": 10,
+        "section": "always",
+        "row": null,
+        "statement": "I1"
+      },
+      "trace": null,
+      "params": {
+        "name": "Dec",
+        "id": "I1",
+        "input": "(n 0)",
+        "result": "0"
+      },
+      "repairs": {
+        "allowed": [
+          "시나리오를 보고 어느 쪽이 사람의 의도인지 판단해 그쪽에 맞춘다.",
+          "판단할 수 없으면 묻는다.",
+          "오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 참인 문장을 지우거나 약하게 고치지 말고 9절의 보고에 적는다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "function": "Dec",
+  "vocabulary": "Shapes",
+  "world": {
+    "name": "small",
+    "inputs": 5
+  },
+  "branches": {
+    "inputs": 5,
+    "required": 5,
+    "branches": 2,
+    "refused": 0,
+    "values": 5,
+    "problems": []
+  },
+  "places": {
+    "checked": [
+      {
+        "branch": "갈래 1",
+        "line": 7,
+        "how": "failed",
+        "inputs": 1
+      },
+      {
+        "branch": "갈래 2",
+        "line": 8,
+        "how": "type",
+        "range": "0~0",
+        "type": "Small"
+      }
+    ],
+    "problems": [
+      {
+        "code": "function-negative",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "함수 Dec 의 갈래 1 의 값: 입력 (n 1) 에서 결과 -1 이(가) Small 의 한계 0~9 밖입니다",
+        "who": null,
+        "location": {
+          "file": "w/dec.goethe",
+          "role": "function",
+          "line": 7,
+          "section": "gives",
+          "row": null,
+          "statement": null
+        },
+        "trace": null,
+        "params": {
+          "name": "Dec",
+          "where": "갈래 1 의 값",
+          "input": "(n 1)",
+          "detail": "결과 -1 이(가) Small 의 한계 0~9 밖입니다"
+        },
+        "repairs": {
+          "allowed": [
+            "표가 그 양을 음수로 만들지 않게 고치거나 근거가 되는 불변식을 쓴다.",
+            "오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 표와 불변식을 고치지 말고 9절의 보고에 적는다."
+          ],
+          "forbidden": [
+            {
+              "id": "weaken-invariant",
+              "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+            }
+          ]
+        },
+        "ask_human": "never"
+      }
+    ]
+  },
+  "always": {
+    "statements": 1,
+    "inputs": 4,
+    "problems": [
+      {
+        "code": "function-always",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "함수 Dec 의 명제 I1 이(가) 입력 (n 0) 에서 거짓입니다(결과 0). 확인한 것은 값을 내는 열거한 입력입니다",
+        "who": "I1",
+        "location": {
+          "file": "w/dec.goethe",
+          "role": "function",
+          "line": 10,
+          "section": "always",
+          "row": null,
+          "statement": "I1"
+        },
+        "trace": null,
+        "params": {
+          "name": "Dec",
+          "id": "I1",
+          "input": "(n 0)",
+          "result": "0"
+        },
+        "repairs": {
+          "allowed": [
+            "시나리오를 보고 어느 쪽이 사람의 의도인지 판단해 그쪽에 맞춘다.",
+            "판단할 수 없으면 묻는다.",
+            "오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 참인 문장을 지우거나 약하게 고치지 말고 9절의 보고에 적는다."
+          ],
+          "forbidden": [
+            {
+              "id": "weaken-invariant",
+              "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+            }
+          ]
+        },
+        "ask_human": "conditional"
+      }
+    ]
+  },
+  "evidence": null
+}

@@ -1,0 +1,9 @@
+function OtherId(n: Small) : Small             uses Other  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  n
+always
+  none

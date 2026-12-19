@@ -1,0 +1,9 @@
+function Pair(a, b: Int) : Int             uses Basics  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  b
+always
+  none

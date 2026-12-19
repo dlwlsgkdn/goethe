@@ -1,0 +1,2 @@
+# C-54 가: 맞는 입력이 열거한 입력 가운데 없는 갈래는 공허하다(발견 19)
+check w/vacuous.goethe --world w/shapes.world

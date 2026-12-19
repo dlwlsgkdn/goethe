@@ -1,0 +1,2 @@
+# C-54 가: since 없는 결과가 눈금 타입(step 2)의 값이라고 확인되지 않으면 no-basis 다(독립 검토: 글의 눈금)
+check w/same.goethe --world w/review.world

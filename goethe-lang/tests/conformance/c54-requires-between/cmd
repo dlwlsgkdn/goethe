@@ -1,0 +1,2 @@
+# C-54 가: 함수의 requires 는 명제의 자리라 between … inclusive 를 받는다(결정 120, 독립 검토)
+check w/band_requires.goethe --world w/basics.world

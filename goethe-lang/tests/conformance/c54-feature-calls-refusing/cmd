@@ -1,0 +1,2 @@
+# C-54 가: 거절할 수 있는 함수를 기능에서 부르면 오류다(발견 20 의 가장 좁은 꼴)
+check w/spread_call.goethe --world w/meter.world

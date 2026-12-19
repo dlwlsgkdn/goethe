@@ -1,0 +1,2 @@
+# C-54 가: 1절의 덧셈 Add 가 check 를 통과한다. 어휘 Basics 의 한계와 범위의 값은 C-54 가가 새로 골랐다(문서에 없음)
+check w/add.goethe --world w/basics.world

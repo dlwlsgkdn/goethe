@@ -1,0 +1,10 @@
+function CondGap(n: Small) : Small             uses Review  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  when Gap(n: n) equals 0: n since guard
+  when Gap(n: n) is not 0: 0
+always
+  none

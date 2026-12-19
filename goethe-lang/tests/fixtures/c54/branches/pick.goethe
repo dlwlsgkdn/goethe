@@ -1,0 +1,10 @@
+function Pick(flag: Flag) : Small             uses Shapes  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  when flag equals yes: 1
+  when flag equals no: 0
+always
+  none

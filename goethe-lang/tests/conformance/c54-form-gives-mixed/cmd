@@ -1,0 +1,2 @@
+# C-54 가: gives 에 갈래와 갈래 없는 식을 섞으면 오류다
+check w/mixed_gives.goethe --world w/basics.world

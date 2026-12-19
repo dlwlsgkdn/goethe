@@ -1,0 +1,2 @@
+# C-54 가: 함수의 갈래가 열거한 입력 5 를 덮지 않으면 빈틈이다. 그 밖의 경우를 뜻하는 갈래는 없다(17.3 의 4)
+check w/gap.goethe --world w/shapes.world

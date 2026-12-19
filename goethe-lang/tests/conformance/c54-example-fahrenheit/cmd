@@ -1,0 +1,2 @@
+# C-54 가: 6절의 온도 변환 ToFahrenheit 가 check 를 통과한다. 결과는 타입으로 확인된다(결정 133)
+check w/to_fahrenheit.goethe --world w/weather.world

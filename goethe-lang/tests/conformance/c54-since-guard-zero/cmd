@@ -1,0 +1,2 @@
+# C-54 가: since guard 의 갈래가 선언된 전체의 입력에서 0 으로 나누면 오류다(결정 111)
+check w/inv.goethe --world w/shapes.world

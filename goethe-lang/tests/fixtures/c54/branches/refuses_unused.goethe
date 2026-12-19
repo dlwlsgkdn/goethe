@@ -1,0 +1,10 @@
+function Shrink(n: Small) : Small, refuses TooBig     uses Shapes  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  when n at most 3: n
+  when n more than 3: n
+always
+  none

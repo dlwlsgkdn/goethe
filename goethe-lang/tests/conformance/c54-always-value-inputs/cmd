@@ -1,0 +1,2 @@
+# C-54 가: 거절하는 함수의 always 는 값을 내는 입력에서만 본다(평가 반복 1바퀴의 설계 변경 3). I1 은 거절하는 입력에서 거짓이지만 통과한다
+check w/half.goethe --world w/shapes.world
