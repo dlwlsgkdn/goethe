@@ -98,7 +98,8 @@ class CountDocsTest(unittest.TestCase):
         self.assertIn("어느 받은 사건이 셈에 드는지는 5절의 `count of` 항목의 표를 따른다", ai)
         # handled by 행의 경보는 예시만 센다(독립 검토. CountBehaviourTest.test_the_alert_of_a_handled_by_row)
         self.assertIn("다만 `handled by` 행에 닿아 `drop` 없는 가정이나 타이머를 깬 걸음의 `if broken` 사건은 예시가 세지만, "
-                      "`monitor`는 기대에 넣어 판정할 뿐 `count of`에는 넣지 않는다.", ai)
+                      "`monitor`는 기대에 넣어 판정할 뿐 `count of`에도, 그 사건을 `only after` 뒤에 적은 가정과 타이머의 "
+                      "판정에도 넣지 않는다(그래서 같은 사건열에서 예시와 `monitor`의 판정이 갈릴 수 있다).", ai)
 
     def test_the_language_guide(self):
         for chapter in ("06-conditions.md", "09-assumptions.md"):
@@ -108,15 +109,20 @@ class CountDocsTest(unittest.TestCase):
                 for row in ROWS_PLAIN:
                     self.assertIn("\n" + polite(row) + "\n", text)
         self.assertIn("다만 `handled by` 행에 닿아 `drop` 없는 가정이나 타이머를 깬 걸음의 경보는 예시가 세지만, `monitor`는 "
-                      "기대에 넣어 판정할 뿐 `count of`에는 넣지 않습니다.", read(os.path.join(LANGUAGE, "06-conditions.md")))
+                      "기대에 넣어 판정할 뿐 `count of`에도, 그 경보를 `only after` 뒤에 적은 가정과 타이머의 판정에도 넣지 "
+                      "않습니다(그래서 같은 사건열에서 예시와 `monitor`의 판정이 갈릴 수 있습니다).",
+                      read(os.path.join(LANGUAGE, "06-conditions.md")))
+        self.assertIn("`only after` 뒤에 `if broken`의 경보를 적었을 때, `handled by` 행에 닿아 `drop` 없는 가정이나 타이머를 깬 "
+                      "걸음의 경보는 예시가 그 판정에 넣지만 `monitor`는 넣지 않습니다(6장 10절).",
+                      read(os.path.join(LANGUAGE, "09-assumptions.md")))
 
     def test_the_cheatsheet(self):
         text = read(os.path.join(DOCS, "cheatsheet.md"))
         self.assertIn("n번은 `count of`와 같은 규칙으로 셉니다. 처리로 끝나는 행이나 `ignored` 행이 처리한 사건(가정이 깨졌지만 "
                       "`drop`이 없는 것도)은 세고, `drop`으로 버린 사건과 `impossible` 행이나 행이 없는 칸에 닿은 사건은 세지 "
                       "않습니다. `handled by` 행에 닿은 사건은 `monitor`만 셉니다 |", text)
-        self.assertIn("내보낸 사건은 내보낼 때마다 셉니다(`handled by` 행에 닿아 가정을 깬 걸음의 `if broken` 사건은 `monitor`가 "
-                      "세지 않음).", text)
+        self.assertIn("내보낸 사건은 내보낼 때마다 셉니다(`handled by` 행에 닿아 가정이나 타이머를 깬 걸음의 `if broken` 사건은 "
+                      "`monitor`가 `count of`에도 `only after`의 판정에도 넣지 않음).", text)
         self.assertIn("받은 사건은 처리로 끝나는 행이나 `ignored` 행이 처리한 것(가정이 깨졌지만 `drop`이 없는 것도)만 세고, 가정을 "
                       "깨고 `drop`으로 버려진 것과 `impossible` 행, 행이 없는 칸, `handled by` 행에 닿은 것은 세지 않습니다 |", text)
 
@@ -207,9 +213,13 @@ class CountBehaviourTest(unittest.TestCase):
         self.assertEqual(res["exit"], 0, res["diagnostics"])
         res = monitor(c, "notice_handed.goethe", "notice_handed.jsonl", "notify.world")
         self.assertEqual(res["exit"], 1)
-        broken = [d["message"] for d in res["diagnostics"] if d["severity"] == "error"]
+        errors = [d for d in res["diagnostics"] if d["severity"] == "error"]
+        broken = [d["message"] for d in errors]
         self.assertEqual(len(broken), 1, broken)        # 둘째 Notice(t=3s)가 A1 을 깨고, 그 경보 Alert 는 기대에 들어 맞는다
+        self.assertEqual(errors[0]["code"], "assumption-broken")   # monitor 가 handled by 의 Notice 를 A1 의 at most 에 셌다
         self.assertIn("t=3s", broken[0])
+        self.assertIn("가정 A1 이(가) 깨진 것이 관측되었습니다", broken[0])
+        self.assertNotIn("진술에 없는 출력", " ".join(broken))
         # 예시가 handled by 의 Notice 를 at most 에 셌다면 둘째 Notice 가 A1 을 깨 경보가 하나였을 것이다(맞지 않음)
         c.edit("notice_handed.goethe", "((count of Alert(p1)) equals 0)", "((count of Alert(p1)) equals 1)")
         res = check(c, "notice_handed.goethe", "notify.world")
@@ -243,6 +253,36 @@ class CountBehaviourTest(unittest.TestCase):
         unseen = " ".join(d["message"] for d in monitor(c, "notice_handed.goethe", "unseen.jsonl", "notify.world")["diagnostics"])
         self.assertNotIn("진술에 없는 출력", unseen)
         self.assertNotIn("진술이 요구한 출력이 없습니다", unseen)  # 경보 Alert 는 기대에 들어 맞았다
+
+    def test_only_after_the_alert_of_a_handled_by_row(self):
+        """같은 경보를 only after 뒤에 적은 가정도 그렇다. 예시는 경보를 넣어 A2 가 지켜졌다고 보고, monitor 는 넣지 않아 A2 가
+        깨졌다고 본다. 같은 사건열에서 둘의 판정이 갈린다(지금의 셈. 안내서 네 곳에 적었고, 맞출지는 C-56의 PR의 남은 질문)."""
+        c = fixtures(self, "count", self.NOTIFY + ("notice_handed.goethe",))
+        c.edit("notice_handed.goethe", "      requires monitored\n",
+               "      requires monitored\n"
+               "  A2  Pay: only after Alert, at most 9 in total\n"
+               "      if broken: drop\n"
+               "      requires monitored\n")
+        c.edit("notice_handed.goethe", "  A1  Notice: only after Pay, at most 1 in total\n",
+               "  A1  Notice: only after Pay, at most 9 in total\n")
+        c.edit("notice_handed.goethe", "  | 2 | Waiting | Notice | impossible since A1 |\n",
+               "  | 2 | Waiting | Notice | handled by Other |\n")
+        c.edit("notice_handed.goethe", "  E1  trace: Pay(p1), Notice(p1), Notice(p1)\n"
+                                       "      expect: ((count of Notice(p1)) equals 0) and ((count of Alert(p1)) equals 0)\n",
+               "  E1  trace: Notice(p1), Pay(p1)\n"
+               "      expect: (p1.state equals Paid) and ((count of Alert(p1)) equals 1)\n")
+        res = check(c, "notice_handed.goethe", "notify.world")
+        self.assertEqual([(e["id"], e["ok"]) for e in res["examples"]], [("E1", True)], res["diagnostics"])   # A2 를 지킴
+        line = '{{"v": 2, "seq": {}, "t": {}, "dir": "{}", "event": "{}", "args": {{"payment": "p1"}}}}\n'
+        c.write("paid.jsonl", line.format(1, 1, "in", "Notice") + line.format(2, 1, "out", "Alert")
+                + line.format(3, 2, "in", "Pay") + line.format(4, 2, "out", "Thanks"))
+        res = monitor(c, "notice_handed.goethe", "paid.jsonl", "notify.world")
+        self.assertEqual(res["exit"], 1)
+        broken = [d["message"] for d in coded(res, "assumption-broken")]
+        self.assertEqual(len(broken), 2, res["diagnostics"])
+        self.assertIn("t=1s Notice(p1): 가정 A1 이(가) 깨진 것이 관측되었습니다", broken[0])
+        self.assertIn("t=2s Pay(p1): 가정 A2 이(가) 깨진 것이 관측되었습니다", broken[1])   # 경보 Alert 를 넣지 않았다
+        self.assertIn("진술에 없는 출력 Thanks(p1)", " ".join(d["message"] for d in res["diagnostics"]))
 
 
 # ───────────────────────────── 오류 2: 무작위 실행의 반례 ─────────────────────────────
@@ -298,6 +338,10 @@ class WalkCounterexampleTest(unittest.TestCase):
         self.assertNotIn("구현이 틀리면 가장 짧은 반례를 보여 줍니다", ch12)
         protocol = read(os.path.join(DOCS, "adapter-protocol.md"))
         self.assertIn("무작위 실행에서 찾은 반례는 \"무작위 실행에서 찾은 반례\"로 적는다(무작위 실행의 반례는 줄이지 않는다)", protocol)
+        # 6절도 둘을 가른다(둘째 독립 검토)
+        self.assertIn("끝나게 한 시나리오를 찾는다(전수 대조에서는 끝나게 한 가장 짧은 시나리오, 무작위 실행에서는 그 실행을 "
+                      "프로세스가 끝난 걸음까지 자른 것. 7절)", protocol)
+        self.assertNotIn("끝나게 한 가장 짧은 시나리오를 찾는다", protocol)
         self.assertIn("무작위 실행에서는 그 실행을 프로세스가 끝난 걸음까지 자른 것을 \"무작위 실행에서 찾은 반례\"로 적는다", protocol)
         self.assertNotIn("끝나게 한 가장 짧은 시나리오의 불일치", protocol)
         self.assertNotIn("적힌 가장 짧은 반례", protocol)
