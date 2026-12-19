@@ -1,0 +1,9 @@
+function Id(n: Qty) : Qty                 uses Pantry  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  n
+always
+  none

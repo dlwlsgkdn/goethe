@@ -3,7 +3,9 @@
 
 모두 통과하면 'checked up to <범위>' 증거를 장부에 기록한다.
 run_check 가 결과를 만들고 print_check 가 그것을 찍는다(result).
+함수 파일(첫 낱말 function, C-54 가)은 function.run_check 와 function.print_check 가 맡는다.
 """
+from . import function
 from .closure import closure
 from .errors import GoetheError
 from .explore import (bound_unreached_notes, exploration_problems, explore, limit_notes, run_example,
@@ -27,6 +29,8 @@ def row_order(rid):
 
 
 def run_check(args):
+    if function.first_word(args.feature) == "function":     # 2단계의 함수(C-54 가)
+        return function.run_check(args)
     res = new("check")
     try:
         vocab, feat, world, ws = load(args.feature, args.world)
@@ -114,6 +118,8 @@ def run_check(args):
 
 
 def print_check(res):
+    if "function" in res:
+        return function.print_check(res)
     if "feature" not in res:
         return
     w = res["world"]

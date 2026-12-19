@@ -14,7 +14,7 @@
       "severity": "error",
       "label": "오류",
       "kind": null,
-      "message": "함수 CallOver 의 gives 의 값: 함수 Id 의 입력 n 에 준 값이 Small 의 한계 0~9 를 넘을 수 있는데 since 근거가 없습니다(식의 범위 5~14)",
+      "message": "함수 CallOver 의 gives 의 값: 함수 Id 의 입력 n 에 준 값이 Small 의 한계 0~9 를 넘을 수 있는데 since 근거가 없습니다(식의 범위 5~14). 함수의 근거는 when 갈래의 값 끝의 since guard 로만 적습니다",
       "who": null,
       "location": {
         "file": "w/call_over.goethe",
@@ -27,7 +27,7 @@
       "trace": null,
       "params": {
         "where": "함수 CallOver 의 gives 의 값",
-        "reason": "함수 Id 의 입력 n 에 준 값이 Small 의 한계 0~9 를 넘을 수 있는데 since 근거가 없습니다(식의 범위 5~14)"
+        "reason": "함수 Id 의 입력 n 에 준 값이 Small 의 한계 0~9 를 넘을 수 있는데 since 근거가 없습니다(식의 범위 5~14). 함수의 근거는 when 갈래의 값 끝의 since guard 로만 적습니다"
       },
       "repairs": {
         "allowed": [
@@ -69,7 +69,7 @@
         "severity": "error",
         "label": "오류",
         "kind": null,
-        "message": "함수 CallOver 의 gives 의 값: 함수 Id 의 입력 n 에 준 값이 Small 의 한계 0~9 를 넘을 수 있는데 since 근거가 없습니다(식의 범위 5~14)",
+        "message": "함수 CallOver 의 gives 의 값: 함수 Id 의 입력 n 에 준 값이 Small 의 한계 0~9 를 넘을 수 있는데 since 근거가 없습니다(식의 범위 5~14). 함수의 근거는 when 갈래의 값 끝의 since guard 로만 적습니다",
         "who": null,
         "location": {
           "file": "w/call_over.goethe",
@@ -82,7 +82,7 @@
         "trace": null,
         "params": {
           "where": "함수 CallOver 의 gives 의 값",
-          "reason": "함수 Id 의 입력 n 에 준 값이 Small 의 한계 0~9 를 넘을 수 있는데 since 근거가 없습니다(식의 범위 5~14)"
+          "reason": "함수 Id 의 입력 n 에 준 값이 Small 의 한계 0~9 를 넘을 수 있는데 since 근거가 없습니다(식의 범위 5~14). 함수의 근거는 when 갈래의 값 끝의 since guard 로만 적습니다"
         },
         "repairs": {
           "allowed": [

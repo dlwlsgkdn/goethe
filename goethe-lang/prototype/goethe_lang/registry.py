@@ -1112,10 +1112,12 @@ entry("no-basis", "error", "오류", "{where}: {reason}", "sub-basis",
              "function-member": "결과가 {type} 의 값({allowed})이 아닐 수 있는데 since 근거가 없습니다(입력의 선언된 전체에서 식의 "
                                 "범위 {range}{grid}). 함수의 근거는 when 갈래의 값 끝의 since guard 로만 적습니다",
              # 함수에 준 인자도 담는 자리다(결정 133, 8절의 판정의 호출의 인자). 함수와 기능이 함께 쓴다
+             # {hint} 는 함수 안이면 조각 function-hint, 기능이면 빈 글
              "function-argument": "함수 {name} 의 입력 {param} 에 준 값이 {type} 의 한계 {lo}~{hi} 를 넘을 수 있는데 since 근거가 "
-                                  "없습니다(식의 범위 {range})",
+                                  "없습니다(식의 범위 {range}){hint}",
              "function-argument-member": "함수 {name} 의 입력 {param} 에 준 값이 {type} 의 값({allowed})이 아닐 수 있는데 since "
-                                         "근거가 없습니다(식의 범위 {range}{grid})",
+                                         "근거가 없습니다(식의 범위 {range}{grid}){hint}",
+             "function-hint": ". 함수의 근거는 when 갈래의 값 끝의 since guard 로만 적습니다",
              "divisor": "나누는 수 {text} 이(가) 0 일 수 있는데 since 근거가 없습니다",
              "unknown-range": "타입으로 정할 수 없음",
              # C-37 라: 표의 행이 담는 값(does 의 새 값, 내보낸 사건의 값)과 조건 없는 행이 내보내는 효과(결정 169)
@@ -1514,7 +1516,11 @@ entry("requires-since", "error", "오류",
              "bare": "{where}: 함수 {name} 은(는) requires 가 있어 부르는 쪽이 since 로 그 근거를 보여야 합니다(6절). gives 를 "
                      "when 갈래로 나누고 그 값 끝에 since guard 를 적습니다",
              "nowhere": "{where}: 함수 {name} 은(는) requires 가 있어 부르는 쪽이 since 로 그 근거를 보여야 하는데(6절), 함수의 "
-                        "{place} 에는 since 를 적지 못해 아직 부르지 못합니다. since 는 when 갈래의 값 끝에만 적습니다"})
+                        "{place} 에는 since 를 적지 못해 아직 부르지 못합니다. since 는 when 갈래의 값 끝에만 적습니다",
+             # 갈래의 값 끝에 since guard 가 이미 있는데 부름이 값의 안쪽에 있음(since 는 값의 맨 바깥에 하나만)
+             "inner": "{where}: 함수 {name} 은(는) requires 가 있어 부르는 쪽이 since 로 그 근거를 보여야 하는데(6절), 함수의 "
+                      "since guard 는 갈래의 값 끝에 하나만 적으므로 그 부름이 갈래의 값 전체일 때만 근거가 됩니다. 값의 안쪽에서는 "
+                      "아직 부르지 못합니다"})
 entry("function-call", "error", "오류",
       "{where}: 거절할 수 있는 함수 {name} 을(를) 부릅니다. 부르는 쪽이 거절을 받는 꼴은 아직 정해지지 않았습니다(발견 20). "
       "거절하지 않는 함수만 부릅니다", "form", "syntax")

@@ -15,7 +15,7 @@ read 가 파일을 읽어 Function 을 만들고, 갈래 없는 gives 는 조건
   [3/3] 명제: always 는 값을 내는 열거한 입력에서만 본다(평가 반복 1바퀴의 설계 변경 3, 6절).
 기능은 같은 폴더에서 같은 어휘를 쓰는 함수를 부른다(attach). 거절할 수 있는 함수를 부르는 것은 오류이고(발견 20 의 가장
 좁은 꼴, refusing_calls), requires 가 있는 함수는 부르는 쪽이 since 로 근거를 보이고, 함수에 준 인자는 입력 타입으로
-확인한다(call_problems). 어휘의 정의는 함수를 부르지 못한다(define_calls). 함수는 기능을 부르거나 상태를 읽지 못하고, 서로
+확인한다(call_problems). 어휘의 정의와 효과는 함수를 부르지 못한다(define_calls). 함수는 기능을 부르거나 상태를 읽지 못하고, 서로
 부르는 고리가 없다(6절). 기능이 부르는 함수 파일은 기능의 진술과 승인의 해시에 든다(ledger.called_files)."""
 import os
 import re
@@ -754,10 +754,13 @@ def branches(f, world):
 
 
 def since_form(f, b, use):
-    """requires-since 의 꼴: 함수에서 since 를 적을 수 있는 자리는 when 갈래의 값의 맨 바깥뿐이다(sinces)."""
+    """requires-since 의 꼴: 함수에서 since 를 적을 수 있는 자리는 when 갈래의 값의 맨 바깥뿐이다(sinces). 값 끝에 since guard
+    가 이미 있으면 부름이 값의 안쪽에 있는 것이다(inner)."""
     if use != "value":
         return "nowhere"
-    return "bare" if b["no"] is None else "guard"
+    if b["no"] is None:
+        return "bare"
+    return "inner" if has_since(b["value"]) else "guard"
 
 
 def basis(f):
@@ -766,6 +769,7 @@ def basis(f):
     probs, done, v = [], [], f.vocab
     ty = v.types.get(f.result)
     bad = set()     # 근거 문제가 난 갈래(id)
+    flagged = set()     # 근거 문제가 난 requires 와 조건의 자리 (쓰는 자리, 갈래의 id). guarded 가 같은 탓을 두 번 적지 않게
     for e, at, who, b, use in f.places():
         env = f.env(result=use == "always")
         where = f"함수 {f.name} 의 {who}"
@@ -776,10 +780,13 @@ def basis(f):
             found.append(diag("requires-since", at, form=form, where=where, name=nm, **more))
         for d in divisors_without_basis(e, env, v):     # 0 일 수 있는 수로 나눔(결정 111)
             found.append(diag("no-basis", at, where=where, reason=part("no-basis", "divisor", text=show(d))))
+        hint = part("no-basis", "function-hint")
         for got in arguments_without_basis(e, env, v):  # 함수에 준 인자도 담는 자리다(결정 133, 8절의 판정)
-            found.append(diag("no-basis", at, where=where, reason=argument_reason(*got)))
+            found.append(diag("no-basis", at, where=where, reason=argument_reason(*got, hint=hint)))
         if found and use == "value":
             bad.add(id(b))
+        if found and use in ("requires", "cond"):
+            flagged.add((use, id(b) if b is not None else None))
         probs += found
     for b in f.branches:
         if b["value"] is None:
@@ -787,7 +794,9 @@ def basis(f):
         name, at = f.branch_name(b), f.at(b["line"], section="gives")
         who = f"{name} 의 값"
         if has_since(b["value"]):
-            done.append(guarded(f, b, probs))
+            got = guarded(f, b, probs, flagged)
+            if id(b) not in bad:    # 그 값의 자리에 근거 문제가 났으면 통과로 적지 않는다
+                done.append(got)
             continue
         if ty is None:      # 열거와 예·아니오의 결과는 읽을 때 그 타입의 값인지 보았다
             if id(b) not in bad:
@@ -809,14 +818,15 @@ def basis(f):
     return probs, done
 
 
-def argument_reason(name, param, ty, rng, g, why):
-    """함수 name 의 입력 param(타입 ty)에 준 인자가 그 타입에 담긴다고 확인되지 않은 까닭(no-basis 의 조각)."""
+def argument_reason(name, param, ty, rng, g, why, hint=""):
+    """함수 name 의 입력 param(타입 ty)에 준 인자가 그 타입에 담긴다고 확인되지 않은 까닭(no-basis 의 조각). hint 는 함수
+    안에서 근거를 적는 곳의 안내(기능이면 빈 글)."""
     shown = f"{rng[0]}~{rng[1]}" if rng else part("no-basis", "unknown-range")
     if why == "member":
         return part("no-basis", "function-argument-member", name=name, param=param, type=ty.name,
-                    allowed=members_text(ty), range=shown, grid=multiple(g))
+                    allowed=members_text(ty), range=shown, grid=multiple(g), hint=hint)
     return part("no-basis", "function-argument", name=name, param=param, type=ty.name, lo=ty.lo, hi=ty.hi,
-                range=shown)
+                range=shown, hint=hint)
 
 
 def unguarded(e, v, guarded=False):
@@ -839,9 +849,10 @@ def unguarded(e, v, guarded=False):
     return out + [x for a in e[1:] for x in unguarded(a, v)]
 
 
-def guarded(f, b, probs):
+def guarded(f, b, probs, flagged):
     """since guard 의 값: 선언된 전체 가운데 requires 와 갈래의 조건이 성립하는 입력마다 값이 정해지고 결과 타입에 담기는가
-    (결정 111, 12절의 "선언된 전체")."""
+    (결정 111, 12절의 "선언된 전체"). requires 나 조건의 값이 정해지지 않는 입력은 값의 탓으로 적지 않고 그 자리에 한 번
+    알린다. 그 자리에 근거 문제(no-basis, requires-since)가 이미 났으면(flagged) 그것이 탓이므로 다시 적지 않는다."""
     v, name = f.vocab, f.branch_name(b)
     at = f.at(b["line"], section="gives")
     n = 1
@@ -854,10 +865,22 @@ def guarded(f, b, probs):
     count = 0
     for args in product(*[declared(f.ptypes[p], v) for p in f.params]):
         env = dict(zip(f.params, args))
-        try:    # requires 와 조건의 값이 정해지지 않는 입력은 건너뛴다. 그 식의 근거 문제는 [2/3] 의 no-basis 가 알린다
-            if not (f.holds(f.requires, env) and f.holds(b["cond"], env)):
-                continue
-        except WDViolation:
+        held = True
+        for use, e, key, where, place in (
+                ("requires", f.requires, None, "requires", f.at(f.requires_line, section="requires")),
+                ("cond", b["cond"], id(b), f"{name} 의 조건", at)):
+            try:
+                if not f.holds(e, env):
+                    held = False
+                    break
+            except WDViolation as w:    # 부른 함수의 빈틈 따위. 열거하지 않은 입력이라 [1/3] 이 보지 못했다
+                if (use, key) not in flagged:
+                    flagged.add((use, key))
+                    probs.append(diag("function-negative", place, name=f.name, where=where, input=f.shown(args),
+                                      detail=str(w)))
+                held = False
+                break
+        if not held:
             continue
         count += 1
         try:
@@ -993,7 +1016,7 @@ def called_names(x, out):
 def attach(feature_path, vocab, feat):
     """기능이 부르는, 어휘에 없는 이름 가운데 같은 폴더의 함수를 읽어 vocab.functions 에 둔다. 읽기의 오류의 목록.
     함수 파일이 없는 이름은 그대로 둔다(예전처럼 평가할 때 unknown-define). 다른 어휘를 쓰는 함수 파일만 있으면 그 까닭을
-    알린다(함수가 함수를 부를 때와 같은 function-reads). 어휘의 정의는 함수를 부르지 못한다(define_calls)."""
+    알린다(함수가 함수를 부를 때와 같은 function-reads). 어휘의 정의와 효과는 함수를 부르지 못한다(define_calls)."""
     vocab.functions = {}
     names = sorted(n for n in called_names(vars(feat), set()) if n not in vocab.defines)
     if not names:
@@ -1026,15 +1049,25 @@ def attach(feature_path, vocab, feat):
 
 
 def define_calls(vocab):
-    """어휘의 정의가 같은 폴더의 함수를 부르면 오류다. 정의는 함수를 부르지 못한다(17.3 은 기능이 함수를 부르는 것만 연다).
-    정의를 평가할 때(model.ev)도 함수를 찾지 않으므로, 기능이 그 함수를 따로 부르든 아니든 판정이 같다."""
+    """어휘의 정의나 사건의 effect: 가 같은 폴더의 함수를 부르면 오류다. 어휘의 글은 함수를 부르지 못한다(17.3 은 기능이
+    함수를 부르는 것만 연다). 정의와 효과를 평가할 때(model.ev)도 함수를 찾지 않으므로, 기능이 그 함수를 따로 부르든
+    아니든 판정이 같다(같은 unknown-define)."""
+    def calls(exprs):
+        return next((n[1] for e in exprs for n in walk(e)
+                     if n[0] == "call" and n[1] not in vocab.defines and n[1] in vocab.functions), None)
+
     out = []
     for nm, d in vocab.defines.items():
-        for n in walk(d["expr"]):
-            if n[0] == "call" and n[1] not in vocab.defines and n[1] in vocab.functions:
-                out.append(GoetheError("unknown-define", {"file": rel(vocab.path), "role": "vocabulary",
-                                                          "line": d.get("line")}, name=n[1]))
-                break
+        name = calls([d["expr"]])
+        if name is not None:
+            out.append(GoetheError("unknown-define", {"file": rel(vocab.path), "role": "vocabulary",
+                                                      "line": d.get("line")}, name=name))
+    for nm, ev_ in vocab.events.items():
+        eff = ev_.get("effect") if isinstance(ev_, dict) else None
+        name = calls([eff["target"], eff["amount"]]) if eff else None
+        if name is not None:
+            out.append(GoetheError("unknown-define", {"file": rel(vocab.path), "role": "vocabulary",
+                                                      "line": getattr(eff["text"], "no", None)}, name=name))
     return out
 
 

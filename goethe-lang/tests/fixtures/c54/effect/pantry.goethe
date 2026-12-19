@@ -1,0 +1,23 @@
+vocabulary Pantry                             owner: human  grammar: 2
+
+-- C-54 가의 시험 자료: C-37 의 Pantry 에서 효과가 같은 폴더의 함수 Id 를 부름(어휘의 글은 함수를 부르지 못함).
+type Qty is integer, between 0 and 9 inclusive
+
+entity Stock
+  sku      : Sku
+  reserved : Qty (changes)
+
+entity Line
+  sku      : Sku
+  quantity : Qty
+
+entity Order
+  lines  : list of Line
+  picked : Qty (changes)
+  state  : one of Draft, Placed
+
+event Place(order)
+event Reset(order)
+event Reserved(order, line)
+  effect: stock of line.sku reserved increases by Id(n: line.quantity)
+event OrderPlaced(order, count: Qty)
