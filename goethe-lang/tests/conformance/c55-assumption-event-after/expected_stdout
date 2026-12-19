@@ -1,0 +1,1 @@
+오류: w/place_order.goethe:5: 가정 A1 의 only after 뒤에 적은 PaymentRequestd 은(는) observes 의 received 에도 emitted 에도 없는 사건입니다. only after 뒤에는 이 기능이 받거나 내보내는 사건(Submit, Cancel, PaymentApproved, PaymentDeclined, PaymentTimeout, StockReserved, StockReleased, PaymentRequested, OrderRejected, OrderConfirmed, RefundRequested, AssumptionAlert) 가운데 하나를 씁니다

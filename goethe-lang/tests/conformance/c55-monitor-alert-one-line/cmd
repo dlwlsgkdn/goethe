@@ -1,0 +1,2 @@
+# C-55(오류 2): 평가의 재현. drop 없는 A1 이 깨진 Pickup 이 impossible 행에 닿고 경보가 없는 한 줄 로그. 주의 글이 '상태는 그대로이고 가정의 경보 … 만 판정했습니다' 다. 고치기 전에는 '아무 일도 일으키지 않았습니다 … 판정에 넣지 않았습니다' 였다. 판정(종료 코드 1)은 그대로다
+monitor w/kitchen_flow.goethe w/pickup_only.jsonl --world w/delivery.world

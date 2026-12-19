@@ -90,7 +90,8 @@
       "trace": null,
       "params": {
         "rid": "9",
-        "event": "PaymentTimeOut"
+        "event": "PaymentTimeOut",
+        "table": "lifecycle"
       },
       "repairs": {
         "allowed": [
@@ -473,7 +474,8 @@
         "trace": null,
         "params": {
           "rid": "9",
-          "event": "PaymentTimeOut"
+          "event": "PaymentTimeOut",
+          "table": "lifecycle"
         },
         "repairs": {
           "allowed": [

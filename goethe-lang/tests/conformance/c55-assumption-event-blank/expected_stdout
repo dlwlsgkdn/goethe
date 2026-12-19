@@ -1,0 +1,1 @@
+오류: w/pause_subscription.goethe:5: 가정 A1 의 콜론 앞의 쉼표 앞이나 뒤에 사건이 없습니다. 콜론 앞에는 observes 의 received 의 사건을 쓰거나, 여럿을 쉼표로 이어 씁니다(끝에 쉼표를 두지 않음)

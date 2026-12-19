@@ -1,0 +1,45 @@
+feature PayParking                            uses Paystation  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Insert, Cancel, Leave
+  emitted  : Accepted, Settled, Refunded, GateOpened, Rejected
+  state    : Ticket.state, Ticket.inserted
+
+lifecycle Ticket.state                        resting: Unpaid, Paid, Gone
+  | # | in         | on             | when                                                | next   | does                                          | emits                                                                |
+  | 1 | Unpaid     | Insert         | (ticket.inserted + coin) less than ticket.fee       | Unpaid | ticket.inserted increases by coin since guard | Accepted(due: (ticket.fee - (ticket.inserted + coin)) since guard)   |
+  | 2 | Unpaid     | Insert         | not ((ticket.inserted + coin) less than ticket.fee) | Paid   | ticket.inserted becomes ticket.fee            | Settled(change: ((ticket.inserted + coin) - ticket.fee) since guard) |
+  | 3 | Unpaid     | Cancel         | any                                                 | Unpaid | ticket.inserted becomes 0                     | Refunded(amount: ticket.inserted)                                    |
+  | 4 | Paid       | Leave          | any                                                 | Gone   | nothing                                       | GateOpened()                                                         |
+  | 5 | Unpaid     | Leave          | any                                                 | Unpaid | nothing                                       | Rejected()                                                           |
+  | 6 | Paid, Gone | Insert, Cancel | ignored |
+  | 7 | Gone       | Leave          | ignored |
+  requires checked
+
+always
+  I1  for every ticket in tickets: ticket.inserted at most ticket.fee
+      requires checked
+  I2  for every ticket in tickets in Paid, Gone: ticket.inserted equals ticket.fee
+      requires checked
+  I3  for every ticket in tickets: (count of GateOpened(ticket)) at most (count of Settled(ticket))
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Insert(t1, coin: 1000), Insert(t1, coin: 500), Insert(t1, coin: 1000), Leave(t1)
+      expect: (t1.state equals Gone) and (t1.inserted equals 2000)

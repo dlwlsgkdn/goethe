@@ -1,0 +1,2 @@
+{"v": 2, "seq": 0, "t": 0, "dir": "in", "event": "Unmute", "args": {"doorbell": "b1"}}
+{"v": 2, "seq": 1, "t": 0, "dir": "out", "event": "Silenced", "args": {"doorbell": "b1"}}

@@ -69,12 +69,14 @@ def closure(feat, vocab, core=None):
                 if e not in feat.received:
                     # on 칸의 빈 항목과 빈 칸(평가 반복 9바퀴의 오류 5, C-50). 예전 글은 빈 이름을 찍었다. 표의 갈래를 적고
                     # (reactions #n), 빈 항목이 여럿이거나 in 칸이 여러 상태라 행이 펼쳐져도 행마다 한 번이다(독립 검토)
-                    more = {} if e else {"form": "empty" if len(x.cond.events) > 1 else "blank", "table": table}
+                    more = {} if e else {"form": "empty" if len(x.cond.events) > 1 else "blank"}
                     if more and (x.id, more["form"]) in told_empty:
                         continue
                     if more:
                         told_empty.add((x.id, more["form"]))
-                    once(("unknown-received", x.id, e), diag("unknown-received", where, rid=x.id, event=e, **more))
+                    # 표의 이름은 표의 갈래다(평가 반복 11바퀴의 오류 1, C-55. 예전에는 늘 lifecycle #n)
+                    once(("unknown-received", x.id, e), diag("unknown-received", where, rid=x.id, event=e, table=table,
+                                                             **more))
         if isinstance(x, Transition):
             for e in x.emits:
                 if e.event not in feat.emitted:

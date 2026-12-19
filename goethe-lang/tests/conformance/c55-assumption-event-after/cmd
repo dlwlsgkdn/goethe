@@ -1,0 +1,2 @@
+# C-55(결정 264): only after 뒤의 PaymentRequestd 는 received 에도 emitted 에도 없다. 종료 코드 2. 고치기 전에는 5, 9, 11행이 공허하다는 오류와 예시 E2 의 어긋남(종료 코드 1)
+check w/place_order.goethe --world w/small.world

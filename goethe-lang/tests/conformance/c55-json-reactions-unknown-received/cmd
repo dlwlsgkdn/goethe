@@ -1,0 +1,2 @@
+# C-55(오류 1): 같은 진단의 --json. params 에 table 이 있다(lifecycle 표에도 같은 키가 붙는다)
+check w/mute_doorbell.goethe --world w/bell.world --json

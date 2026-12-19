@@ -1,0 +1,31 @@
+주의: w/pay_parking.goethe:28: I3: 사건 횟수는 3 에서 멈추므로(포화) 횟수 GateOpened, Settled 을(를) 더하거나 견주는 'at most' 비교는 실제 횟수와 다를 수 있습니다
+
+기능 PayParking  (어휘 Paystation, 범위 small: 대상의 인스턴스 2개)
+
+[1/4] 닫힘 검사
+  통과  상태 3 × 수신 사건 3 = 9칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 24개, 전이 192개를 모두 확인했습니다
+  통과  불변식 3개, 기한 0개의 조건, impossible 주장, 타이머 탈출, 담는 자리의 한계와 근거가 모든 상태에서 성립합니다
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Insert(t1, coin: 500)
+       ⇒ t1: Unpaid → Unpaid, inserted 0 → 500, emits Accepted(t1, due: 1500)  (lifecycle #1)
+  #2  Insert(t2, coin: 1000)
+       ⇒ t2: Unpaid → Paid, inserted 0 → 1000, emits Settled(t2, change: 0)  (lifecycle #2)
+  #3  Cancel(t1)
+       ⇒ t1: Unpaid → Unpaid, inserted 0 → 0, emits Refunded(t1, amount: 0)  (lifecycle #3)
+  #4  Insert(t2, coin: 1000) → Leave(t2)
+       ⇒ t2: Paid → Gone, emits GateOpened(t2)  (lifecycle #4)
+  #5  Leave(t1)
+       ⇒ t1: Unpaid → Unpaid, emits Rejected(t1)  (lifecycle #5)
+  #6  Insert(t2, coin: 1000) → Insert(t2, coin: 500)
+       ⇒ 무시  (lifecycle #6)
+  #7  Insert(t2, coin: 1000) → Leave(t2) → Leave(t2)
+       ⇒ 무시  (lifecycle #7)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  통과  E1  Insert(t1, coin: 1000) → Insert(t1, coin: 500) → Insert(t1, coin: 1000) → Leave(t1)  ⇒  (t1.state equals Gone) and (t1.inserted equals 2000)
+
+결과: 통과. 'checked up to small' 증거를 장부에 기록했습니다.

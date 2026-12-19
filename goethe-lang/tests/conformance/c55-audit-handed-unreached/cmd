@@ -1,0 +1,2 @@
+# C-55(PR #191 의 남은 질문 4의 답, 결정 267): KitchenFlow 의 5행(OnTheWay 의 Arrive 를 넘김)에는 탐색이 하나도 닿지 않는다. audit 의 '닿지 않은 칸' 에 그 행이 든다. 고치기 전에는 7, 8, 9, 11행만 적었다. 준비 단계의 check 로 checked 증거를 쌓은 뒤에 본다
+audit w/kitchen_flow.goethe --world w/delivery.world

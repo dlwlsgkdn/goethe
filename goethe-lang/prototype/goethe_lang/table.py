@@ -307,7 +307,7 @@ def check_rows(vocab, feat):
                     continue
                 told.add(n)
                 for e2 in strays:
-                    errors.append(GoetheError("unknown-received", where, rid=r["id"], event=e2))
+                    errors.append(GoetheError("unknown-received", where, rid=r["id"], event=e2, table=table))
                 strays = []
                 missing = [x for x in some.get(n, []) if x]
                 if n in some and not missing:

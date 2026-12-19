@@ -1,0 +1,1 @@
+오류: w/place_order.goethe:16: 타이머 T1 의 콜론 앞에 적은 PaymentTimout 은(는) observes 의 received 에 없는 사건입니다. 콜론 앞에는 이 기능이 받는 사건(Submit, Cancel, PaymentApproved, PaymentDeclined, PaymentTimeout) 가운데 제약할 것을 씁니다

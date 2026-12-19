@@ -1,0 +1,2 @@
+# C-55(오류 2): 도어벨 음소거(예제 33)에 drop 없는 가정 A1 을 두고 Unmute 의 행을 뺐다. 가정을 깬 Unmute 가 reactions 표의 행이 없는 칸에 닿고 경보 Silenced 가 있다. 주의 글이 그 경보를 판정했다고 한다. 고치기 전에는 '아무 일도 일으키지 않았습니다 … 판정에 넣지 않았습니다' 였다. 판정(종료 코드 1)은 그대로다
+monitor w/norow_doorbell.goethe w/unmute_alert.jsonl --world w/bell.world

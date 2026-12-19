@@ -662,11 +662,12 @@ class UnreachedCellsTest(unittest.TestCase):
 
     def test_the_delivery_fixture(self):
         """KitchenFlow 는 넘긴 칸이 상태를 그대로 두어 OnTheWay 와 Delivered 에 닿지 않는다(10-2의 경우). 일부 칸만 닿는 행이
-        주의를 받고, impossible 행(6, 10)과 넘긴 행(4, 5)은 받지 않는다."""
+        주의를 받고, impossible 행(6, 10)과 닿는 넘긴 행(4)은 받지 않는다. 하나도 닿지 않는 넘긴 행(5)은 C-55(PR #191의 남은
+        질문 4의 답, 결정 267)부터 받는다(예전에는 7, 8, 9, 11)."""
         c = delivery(self)
         res = cli.run(["check", c.path("kitchen_flow.goethe"), "--world", c.path("delivery.world")])
         self.assertEqual(res["exit"], 0, res["diagnostics"])
-        self.assertEqual([d["location"]["row"] for d in warnings(res, "unreached-cells")], ["7", "8", "9", "11"])
+        self.assertEqual([d["location"]["row"] for d in warnings(res, "unreached-cells")], ["5", "7", "8", "9", "11"])
 
 
 # ───────────────────────────── 10-2의 답 (다): 안내서의 문장 ─────────────────────────────

@@ -102,14 +102,14 @@ examples
 
 - 첫 줄은 `feature <이름> uses <어휘> grammar: 2`다. 어휘의 머리줄에도 표지를 적는다(`vocabulary <이름> owner: human grammar: 2`). 범위 파일은 기능의 꼴로 읽는다. 표지가 없는 옛 꼴의 파일은 오류(`grammar-form`)이고, 옛 꼴로 쓴 진술은 `tools/migrate_stage1.py`로 옮긴 뒤 바뀐 문장마다 사람의 확정을 받는다.
 - 절의 이름은 줄의 맨 앞에서 시작한다. 절의 내용은 들여쓴다.
-- `examples`를 뺀 여덟 절은 모두 있어야 한다. 내용이 없으면 `none`이라고 적는다. 다만 `observes`의 `emitted` 줄에는 `none`이나 `nothing`을 적지 않는다. 그 줄의 낱말은 사건 이름으로 읽히므로, 내보내는 사건이 없으면 `emitted` 줄을 뺀다(`emitted-none`).
+- `examples`를 뺀 여덟 절은 모두 있어야 한다. 내용이 없으면 `none`이라고 적는다. 다만 `observes`의 `emitted` 줄에는 `none`이나 `nothing`을 적지 않는다. 그 줄의 낱말은 사건 이름으로 읽히므로, 내보내는 사건이 없으면 `emitted` 줄을 뺀다(`emitted-none`). `state` 줄의 `none`은 줄 전체가 `none`일 때만 쓴다. 읽는 필드가 있으면 `none`을 빼고 `<엔티티>.<필드>`만 적는다(`none`을 다른 이름과 섞으면 `state-undeclared`, 결정 266).
 - 문장은 대문자 하나와 숫자로 된 번호로 시작한다. 가정은 `A`, 타이머는 `T`, 불변식은 `I`, 기한은 `L`, 위임은 `D`, 관할 밖은 `O`, 예시는 `E`를 쓴다. 한 기능에 같은 번호를 두 번 쓰면 오류다(`duplicate-statement-id`).
 - 문장이 길면 다음 줄로 이어 쓴다. 이어 쓴 줄이 `if broken`, `requires`, `given`, `expect`, `since`로 시작하면 그 문장의 부속 절로 읽힌다.
 - `lifecycle`의 행은 한 줄에 하나다. 처리로 끝나는 행은 칸이 7개(`#`, `in`, `on`, `when`, `next`, `does`, `emits`)이고, `ignored`, `impossible since …`, `handled by …`로 끝나는 행은 4개다. 줄을 나누지 않는다. 조건이 없으면 `when` 칸에 `any`를 적는다(6칸 행과 `when` 칸의 `always`는 오류, `row-form`). 상태 필드가 없는 기능은 `lifecycle` 대신 `reactions <이름>` 표(칸 `#`, `on`, `when`, `does`, `emits`)를 쓴다(`docs/proposals/goethe-2-examples/dispenser/`).
 - `does` 칸에는 `nothing`이나, 대상의 `(changes)` 필드의 갱신(`<경로> becomes <식>`, `<경로> increases by <식>`, `<경로> decreases by <식>`)을 `;`로 나열한다. 한 행의 식은 모두 그 행이 시작될 때의 값을 읽는다. `emits` 칸에는 `nothing`이나 사건을 쉼표로 나열하고, 사건이 싣는 값에는 이름을 붙이며 행의 대상은 적지 않는다(`ChangeGiven(amount: <식>)`, 값이 없으면 `OrderConfirmed()`). 목록의 항목마다 내보낼 때는 `for every line in order.lines: <사건>(line: line)`로 쓴다(`per line`은 없다). `for every`는 바로 뒤의 사건 하나를 덮는다.
 - `--` 뒤는 주석이다. 문장 안에 `--`를 쓰지 않는다.
 - 모든 가정과 타이머에 `if broken`을 적는다. 동작은 `drop`과 `emit <사건>`을 쉼표로 나열한 것뿐이고, 다른 낱말은 오류다. `drop`이 있으면 깨진 사건을 버리고 적은 사건만 내보낸다. `drop`이 없으면 깨진 사건도 표대로 처리하면서 적은 사건을 함께 내보낸다.
-- 한 사건을 가정이나 타이머 여럿이 제약하면 검사기는 모두 함께 적용한다. 그 사건은 모두가 지켜질 때만 일어나고, 하나라도 깨지면 가정을 깬 사건이다. 그런 문장들의 `if broken`은 모두 `drop`을 적거나 모두 적지 않는다. 섞이면 함께 깨졌을 때 사건을 버릴지 표대로 처리할지 정할 수 없어서 오류(`broken-conflict`)다. `within`의 기한은 단위 `seconds`, `minutes`, `hours`, `days`, `weeks`로 쓰되 수가 1이어도 복수로 쓰고(`within 1 minutes`), 기한의 초를 나머지 없이 나누는 가장 큰 단위로 쓴 표준형만 받으며(259200초는 `within 3 days`, 0초는 `within 0 seconds`), 표준형이 아니거나 단수로 쓰면 오류(`within-unit`)다.
+- 가정과 타이머의 콜론 앞에는 `observes`의 `received`에 적은 사건만 쓰고, `only after` 뒤에는 `received`나 `emitted`에 적은 사건을 쓴다. 그 밖의 이름과 콜론 앞의 빈 항목은 읽을 때의 오류다(`assumption-event`, 결정 264). 한 사건을 가정이나 타이머 여럿이 제약하면 검사기는 모두 함께 적용한다. 그 사건은 모두가 지켜질 때만 일어나고, 하나라도 깨지면 가정을 깬 사건이다. 그런 문장들의 `if broken`은 모두 `drop`을 적거나 모두 적지 않는다. 섞이면 함께 깨졌을 때 사건을 버릴지 표대로 처리할지 정할 수 없어서 오류(`broken-conflict`)다. `within`의 기한은 단위 `seconds`, `minutes`, `hours`, `days`, `weeks`로 쓰되 수가 1이어도 복수로 쓰고(`within 1 minutes`), 기한의 초를 나머지 없이 나누는 가장 큰 단위로 쓴 표준형만 받으며(259200초는 `within 3 days`, 0초는 `within 0 seconds`), 표준형이 아니거나 단수로 쓰면 오류(`within-unit`)다.
 
 요구할 수 있는 증거는 문장의 종류에 따라 정해져 있다. 그 밖의 조합은 감사에서 영원히 미달로 남는다.
 
@@ -212,7 +212,7 @@ examples
 
 **머물러도 되는 상태만 `resting`에 넣는다.** 그 밖의 상태에는 타이머와 `within` 문장이 있어야 한다. 검사기는 타이머가 실제로 걸려 있고 머물러도 되는 상태로 내보내는지 확인한다. `within`의 조건도 탐색에서 평가한다. 기점 사건 뒤에 조건이 성립하지 않는 상태에는 그 조건을 성립시키는 타이머가 걸려 있어야 한다.
 
-**가정은 줄인다.** 환경이 지켜 주기를 기대하는 대신 표에서 직접 다룰 수 있으면 그렇게 한다. `place_order.goethe`는 결제사의 응답 시간을 가정하지 않고, 시간 초과와 늦은 응답을 행으로 적었다.
+**가정은 줄인다.** 환경이 지켜 주기를 기대하는 대신 표에서 직접 다룰 수 있으면 그렇게 한다. `place_order.goethe`는 결제사의 응답 시간을 가정하지 않고, 시간 초과와 늦은 응답을 행으로 적었다. 가정의 고정된 꼴은 `only after`와 `at most`를 늘 함께 적는다(결정 265). `only after Y`는 그 인스턴스에 `Y`가 한 번이라도 있은 뒤라는 뜻이고, 앞의 사건마다 짝이 되는 `Y`를 요구하지 않는다. 순서만 뜻할 때는 `at most` 뒤에 이 기능에서 참인 횟수의 위쪽 끝을 적고(구독 일시정지의 `Resume: only after Pause, at most 2 in total`은 멈춤이 두 번까지이고 재개는 멈춘 구독에만 오므로 2), 횟수만 뜻할 때는 `only after` 뒤에 이 기능에서 그 사건보다 늘 먼저 오는 사건을 적는다. 꼴을 채우려고 참인지 모르는 수나 사건을 지어 적지 않는다. 둘 다 가정이어서 `monitor`가 그 수를 넘거나 그 사건보다 먼저 온 기록을 가정이 깨졌다고 판정한다. 참인 값을 모르면 9절의 보고에 질문으로 올린다.
 
 **`delegated`와 `outside`를 구분한다.** 구현이 무엇을 골라도 괜찮은 것은 `delegated`에 적는다. 요구는 있지만 사건 로그로 판정할 수 없는 것은 `outside`에 적고, 어디서 측정하는지 함께 적는다. 성능과 비용은 항상 `outside`다.
 
@@ -262,7 +262,7 @@ class Service:
 | `조건 확인 필요`, `조건이 정확히 하나만 성립해야` | `guard-pair`, `guard` | 같은 칸(상태와 사건의 짝)의 조건이 겹치거나 빈다. | 조건을 `G`와 `not G`의 짝으로 고친다. 오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 조건을 고치지 말고 9절의 보고에 적는다. |
 | `impossible 이라고 했지만 도달할 수 있습니다` | `impossible-reached` | 불가능하다는 주장이 틀렸다. | 함께 나온 시나리오를 보고 실제 동작을 행으로 쓴다. |
 | `불변식이 깨집니다` | `invariant-broken` | 표와 불변식이 어긋난다. | 시나리오를 보고 어느 쪽이 사람의 의도인지 판단해 그쪽에 맞춘다. 판단할 수 없으면 묻는다. 오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 참인 문장을 지우거나 약하게 고치지 말고 9절의 보고에 적는다. |
-| `공허함: 이 행에 도달하는 시나리오가 없습니다`, `… 에는 탐색이 닿지 않았습니다` | `vacuous`, `unreached-cells` | 쓰이지 않는 행이다. 주의 줄은 행의 일부 칸에 탐색이 닿지 않은 것이다. | 조건이 틀렸으면 고친다. 범위가 좁아서라면 범위의 확장을 사람에게 제안한다. 오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 행을 지우지 말고 9절의 보고에 적는다. 주의 줄이 `… 에는 탐색이 닿지 않았습니다`이면 행을 고치지 말고 9절 보고의 "검사가 닿지 않는 곳"에 그 칸을 적는다. |
+| `공허함: 이 행에 도달하는 시나리오가 없습니다`, `… 에는 탐색이 닿지 않았습니다` | `vacuous`, `unreached-cells` | 쓰이지 않는 행이다. 주의 줄은 행의 일부 칸(`handled by`로 넘긴 행은 모든 칸일 수도 있음)에 탐색이 닿지 않은 것이다. | 조건이 틀렸으면 고친다. 범위가 좁아서라면 범위의 확장을 사람에게 제안한다. 오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 행을 지우지 말고 9절의 보고에 적는다. 주의 줄이 `… 에는 탐색이 닿지 않았습니다`이면 행을 고치지 말고 9절 보고의 "검사가 닿지 않는 곳"에 그 칸을 적는다. |
 | `타이머가 걸려 있지 않습니다` | `timer-exit`, `within` | 머물 수 없는 상태에서 빠져나갈 길이 없다. | 타이머와 그 사건의 행을 확인한다. 기한의 오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 타이머를 더하거나 참인 기한을 지우거나 약하게 고치지 말고 9절의 보고에 적는다. |
 | `뺄셈 결과가 음수`, `… 의 한계 … 밖입니다`, `0 으로 나눕니다` | `negative-reached`, `negative` | 어휘의 `define`이나 효과, 행의 식의 값이 정해지지 않는다. | 표가 그 양을 음수로 만들지 않게 고치거나 근거가 되는 불변식을 쓴다. 오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 표와 불변식을 고치지 말고 9절의 보고에 적는다. |
 | `충돌 E1` | `example-conflict` | 사람이 이전에 답한 예시와 어긋난다. | 멈추고 사람에게 묻는다. 예시를 고치지 않는다. |
@@ -275,7 +275,7 @@ class Service:
 | `알 수 없는 이름`, `어휘에 없는 정의`, `알 수 없는 필드`, `횟수를 추적하지 않는 사건` | `unknown-subject`, `call-args`, `received-undeclared`, `state-undeclared`, `count-undeclared`, `row-name`, `unknown-name`, `unknown-define`, `unknown-field`, `untracked-count`, `bad-collection` | 식이 어휘와 범위에 없는 것을 가리킨다. | 어휘와 범위에 있는 이름으로 고친다. 필요한 정의가 어휘에 없으면 그 정의의 초안을 보고서에 적어 확정을 받는다(2절). |
 | `탐색이 상태 상한 … 에 걸려 끝나지 않았습니다` | `truncated` | 탐색이 끝나지 않아 통과의 근거가 없다. | `--max-states`를 늘려 다시 실행한다. 범위를 줄여야 하면 사람에게 제안한다. |
 | `절 '…' 이(가) 없습니다` | `missing-section` | 있어야 하는 절이 빠졌다. | 절을 더한다. 내용이 없으면 `none`이라고 적는다. |
-| `어휘에 없는 상태`, `observes 에 없는 …`, `근거 … 이(가) 이 기능에 없습니다`, `내보내는 행이 없습니다` | `next-unknown-state`, `unknown-state`, `unknown-received`, `unknown-emitted`, `unknown-basis`, `unused-emitted`, `handled-no-target`, `given-form`, `given-unknown-statement`, `handled-form`, `handled-self`, `given-circular`, `within-unknown-event`, `within-unknown-state` | 표, `observes`, 문장 번호가 서로 맞지 않는다. | 이름의 오타를 고치거나 `observes`에 사건을 더한다. 근거로 든 번호를 실제 문장의 번호로 고친다. 칸의 빈 항목이나 빈 칸이면 쉼표를 지우거나 칸을 채운다. |
+| `어휘에 없는 상태`, `observes 에 없는 …`, `근거 … 이(가) 이 기능에 없습니다`, `내보내는 행이 없습니다` | `assumption-event`, `next-unknown-state`, `unknown-state`, `unknown-received`, `unknown-emitted`, `unknown-basis`, `unused-emitted`, `handled-no-target`, `given-form`, `given-unknown-statement`, `handled-form`, `handled-self`, `given-circular`, `within-unknown-event`, `within-unknown-state` | 표, `observes`, 문장 번호가 서로 맞지 않는다. | 이름의 오타를 고치거나 `observes`에 사건을 더한다. 근거로 든 번호를 실제 문장의 번호로 고친다. 칸의 빈 항목이나 빈 칸이면 쉼표를 지우거나 칸을 채운다. |
 | `겹침: … 에 행이 여럿입니다` | `overlap` | 한 칸(상태와 사건의 짝)에 결과가 다른 행이 여럿이다. | 그 칸의 행을 하나로 합친다. 조건으로 나눌 때는 7칸 행의 when 칸에 `G`와 `not G`의 짝으로 쓴다. |
 | `깨졌을 때의 동작(if broken)이 없습니다` | `no-if-broken` | 가정이나 타이머가 깨졌을 때의 동작이 없다. | `if broken` 절을 쓴다. 동작을 요청에서 알 수 없으면 질문에 올린다. |
 | `머물 수 있다고 선언하지 않은 상태 …` | `no-exit` | 머물 수 없는 상태에 타이머와 기한이 없다. | 그 상태를 `resting`에 넣을지, 타이머와 `within` 문장이 필요한지 판단해 고친다. 판단할 수 없으면 묻는다. |

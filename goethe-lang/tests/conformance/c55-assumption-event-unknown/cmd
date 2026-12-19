@@ -1,0 +1,2 @@
+# C-55(11-1의 답 (가), 결정 264): 가정 A1 의 콜론 앞의 PaymentDecline 은 received 에 없다. 읽을 때의 오류(종료 코드 2). 고치기 전에는 받아 4행과 10행의 impossible 이 도달한다는 오류(종료 코드 1)가 났다
+check w/place_order.goethe --world w/small.world

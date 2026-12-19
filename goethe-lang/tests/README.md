@@ -730,6 +730,30 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 기존 시험에서 바꾼 것은 셋입니다. `test_c51_review_answers.py`의 `test_the_examples_name_known_fields`와 `test_the_readme_counts`는 예시가 서른인 것을, `test_c50_review_fixes.py`의 `test_saturation_rows_in_the_ai_guide`는 `guide-ai.md` §8의 `공허함` 행을 코드 칸 "`vacuous`, `unreached-cells`"로 찾습니다(결정 254로 그 칸에 코드가 더해짐). 반영의 초안이 `tools/write_approval.py`의 범위 검사의 호출(오류 1로 인자가 늘어남)을 빠뜨린 것은 기존 시험 `test_c37_approval.py`가 잡아 고쳤습니다.
 
 
+### 평가 반복 11바퀴의 반영 (C-55)
+
+`c55-`로 시작하는 사례입니다. 프로젝트 세션의 평가 반복 11바퀴(`3a7a3ed`를 평가)의 오류 1, 2, 4와, 소유자가 2026-12-18에 답한 설계 변경 11-1, 11-2, 11-3(평가의 오류 3)과 PR #191의 남은 질문 4, 예제 넷(결정 264~268)을 고정합니다. 처리는 `docs/reviews/2026-12-18-review-loop-11.md`에 있습니다. 고정 자료는 `fixtures/c55/`에 있습니다. `bell/mute_doorbell.goethe`는 도어벨 음소거(예제 33)의 reactions 표에 `observes`에 없는 `Zap`의 9행을 더한 것, `bell/norow_doorbell.goethe`는 같은 기능에 `drop` 없는 가정 A1(`Unmute: only after Mute, at most 1 in total`, 경보 `Silenced`)을 두고 `Unmute`의 4행을 뺀 것과 그 칸에 닿는 로그 `bell/unmute_alert.jsonl`, `alert/pickup_only.jsonl`은 C-52의 `alert/`의 기능에 넣는 평가의 한 줄 로그, `forms/`는 주문 접수의 가정을 `at most -1`로, 타이머를 `at most` 없이 적은 것, `events/`는 주문 접수(`place_order.goethe`)의 가정과 타이머에 모르는 사건(`PaymentDecline`, `PaymentTimout`), 내보내는 사건(`OrderConfirmed`), `only after` 뒤의 오타(가정과 타이머에 `PaymentRequestd`), 빈 항목(가정과 타이머)을 적은 일곱과 구독 일시정지(예제 56)의 A1을 `Resume, Goo`, `Halted`, `Resume, :`로 바꾼 셋, `state/`는 counter의 `state` 줄에 `none`을 적었으나 줄 전체가 `none` 하나가 아닌 셋(`none, Counter.value`, `Counter.value, none`, `none, none`)입니다. 아래 표의 "고치기 전"은 `28863ef`(C-52 뒤의 묶음)의 검사기가 낸 것입니다.
+
+| 사례 | 무엇을 보는가 | 고치기 전 |
+| --- | --- | --- |
+| `c55-reactions-unknown-received`, `c55-json-reactions-unknown-received` | 오류 1. reactions 표의 9행의 모르는 사건은 "reactions #9: observes 에 없는 수신 사건 Zap". `--json`의 `params`에 `table`. 종료 코드 1 | "lifecycle #9: …", 종료 코드 1 |
+| `c55-monitor-alert-one-line` | 오류 2. 평가의 재현. `drop` 없는 A1이 깨진 `Pickup`이 `impossible` 행에 닿은 걸음에 "상태는 그대로이고 가정의 경보 AssumptionAlert(o1) 만 판정했습니다". 발견과 종료 코드 1은 그대로 | "아무 일도 일으키지 않았습니다 … 판정에 넣지 않았습니다" |
+| `c55-monitor-reactions-no-row-alert` | 오류 2. reactions 표의 행이 없는 칸에서 경보 `Silenced`를 판정한 걸음의 글. 가정의 발견과 종료 코드 1은 그대로 | 같은 판정에 "아무 일도 일으키지 않았습니다" |
+| `c55-assumption-form-minus`, `c55-timer-form` | 오류 4. `assumption-form`의 글이 가정의 꼴과 타이머의 꼴(`opaque`는 가정에만)을 덧붙임. 종료 코드 2 | 해석하지 못했다는 말만 |
+| `c55-assumption-event-unknown`, `c55-timer-event-unknown`, `c55-json-assumption-event-unknown` | 11-1. 콜론 앞의 사건이 `received`에 없으면 `assumption-event`, 종료 코드 2 | 주문 접수의 가정은 4행과 10행의 `impossible`이 도달한다는 엉뚱한 오류, 타이머는 4행의 그 오류와 기한(L1)의 오류 둘(둘 다 종료 코드 1), 구독 일시정지는 통과(종료 코드 0) |
+| `c55-assumption-event-emitted` | 11-1. 콜론 앞에 내보내는 사건 `Halted`. 종료 코드 2 | 통과(종료 코드 0) |
+| `c55-assumption-event-after` | 11-1. `only after` 뒤의 사건이 `received`에도 `emitted`에도 없음(꼴 `after`). 종료 코드 2 | 5, 9, 11행이 공허하다는 오류와 예시 E2의 어긋남(종료 코드 1) |
+| `c55-assumption-event-blank` | 11-1. 콜론 앞의 빈 항목(꼴 `empty`). 종료 코드 2 | 통과(종료 코드 0) |
+| `c55-state-none-first`, `c55-state-none-last`, `c55-state-none-twice` | 11-3. 줄 전체가 `none` 하나가 아닌데 `none`을 적은 `state` 줄은 `state-undeclared`(꼴 `none`), 종료 코드 2 | 통과(종료 코드 0) |
+| `c55-audit-handed-unreached` | #191-4. 준비 단계(`setup`)의 `check`로 증거를 쌓은 뒤 `audit`의 "닿지 않은 칸"에 하나도 닿지 않는 `handled by`의 5행. 종료 코드 1(승인되지 않은 진술) | 7, 8, 9, 11행만 |
+| `c55-example-paystation`, `c55-example-retry`, `c55-example-fxboard`, `c55-example-plan` | 예제 52, 54, 55, 56이 원고 그대로 `check`를 통과(24/192와 lint의 I3, 39/156과 `GaveUp`의 포화, 22/154와 lint의 I1과 포화 둘, 212/736과 lint의 I2와 포화 셋). 종료 코드 0 | 같음(예제가 없었음) |
+
+기대 출력이 바뀐 기존 사례가 일곱입니다. 종료 코드는 모두 그대로입니다. 오류 1로 `c03-json-closure`(lifecycle 표의 `unknown-received`에도 `params`의 `table`), 오류 2로 `c52-monitor-impossible-alert`, `c52-monitor-no-row-alert`, 오류 4로 `c03-json-form-errors`, `c20-f13-line-forms`, 결정 267로 `c01-guard-overlap`(8행), `c52-delivery-check`(5행)입니다.
+
+`test_c55_review_fixes.py`가 단위 시험입니다(35개). 오류 1은 reactions 표의 행과, lifecycle 표의 행의 글이 그대로인 것, reactions 표의 행의 빈 항목(`ReactionsTableNameTest`), 오류 2는 평가의 재현, 경보가 있는 로그, lifecycle 표와 reactions 표의 행이 없는 칸, 경보가 없는 걸음의 글이 그대로인 것(`AlertStepTextTest`), 오류 4는 가정, 타이머, `opaque` 타이머의 글(`AssumptionFormTextTest`), 11-1은 주문 접수와 구독 일시정지의 고정 자료 열의 글과 줄, `check`, `test`, `questions`, `diff`, `monitor`가 같은 오류를 내는 것, 이름마다 한 번과 콜론 앞뒤의 두 꼴, 겹친 이름(`Resume, Resume`), `only after` 뒤의 내보내는 사건, `opaque` 가정이 이 오류가 아닌 것, `observes` 절이 없으면 모르는 이름은 닫힘 검사의 오류가 먼저이고 빈 항목은 이 오류인 것, 어휘에 선언한 받는 사건 `none`과 행이나 `if broken`(타이머와 `opaque` 가정)이 내보내는 `none`은 사건 이름인 것, 어느 행이나 `if broken`도 내보내지 않는 `emitted : none`의 `only after none`은 이 오류이고 글이 `none`을 사건으로 늘어놓지 않는 것(`AssumptionEventTest`), 11-3은 줄 전체가 `none` 하나가 아닌 줄 셋과 `state : none`(`StateNoneTest`), #191-4는 `check`의 주의, 닿는 `handled by` 행에는 말이 없는 것, `audit`의 목록, 예전부터 있던 시험 자료 `guard_overlap`의 넘긴 8행(`HandedUnreachedTest`), 11-2는 두 안내의 문장과 `guide-ai.md`의 줄 수(`GuideTest`), 예제는 사례와 원고 그대로의 통과와 주의, 소유자가 확인한 값, 56의 A1의 설명, `README.md`의 수(`FourExamplesTest`), 결정 264~268과 평가 기록(`DecisionTest`)을 봅니다. 고치기 전의 검사기(`28863ef`)에 이 반영의 문서, 예제, 고정 자료를 얹어 돌리면 열여덟이 실패하고(부분 시험으로 서른넷) 열일곱이 통과합니다. 통과하는 것은 그대로인 동작을 지키는 여덟(lifecycle 표의 글, reactions 표의 빈 항목의 글, 경보가 없는 걸음의 글, 이 오류가 아닌 가정, `observes` 절이 없는 진술, 사건 이름인 `none`, `state : none`, 닿는 `handled by` 행)과 문서와 예제를 보는 아홉입니다. 사례는 스물 가운데 예제 넷 말고 열여섯이 `28863ef`에서 실패합니다.
+
+기존 시험에서 바꾼 것은 두 파일의 셋입니다. `test_c52_review_fixes.py`의 `test_the_delivery_fixture`는 결정 267로 5행이 더해진 주의를, `test_c51_review_answers.py`의 `test_the_examples_name_known_fields`와 `test_the_readme_counts`는 예시가 서른넷인 것을 봅니다.
+
 ## 문서 출력 검사
 
 `README.md`와 `docs/guide-*.md`에서 도구 출력을 옮긴 코드 블록은 바로 앞 줄에 표지를 답니다.

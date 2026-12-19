@@ -1,0 +1,51 @@
+feature PauseSubscription                     uses Plan  grammar: 2
+unapproved
+
+assumes
+  A1  Resume, : only after Pause, at most 2 in total
+      if broken: drop, emit Stray
+      requires monitored
+
+observes
+  received : Pause, Resume, Renew, Quit
+  emitted  : Halted, PauseDenied, Resumed, Charged, Skipped, Closed, Stray
+  state    : Subscription.state, Subscription.pauses_left
+
+lifecycle Subscription.state                  resting: Active, Paused, Ended
+  | # | in             | on                         | when                                       | next   | does                                                | emits                                                    |
+  | 1 | Active         | Pause                      | subscription.pauses_left more than 0       | Paused | subscription.pauses_left decreases by 1 since guard | Halted(left: (subscription.pauses_left - 1) since guard) |
+  | 2 | Active         | Pause                      | not (subscription.pauses_left more than 0) | Active | nothing                                             | PauseDenied()                                            |
+  | 3 | Paused         | Resume                     | any                                        | Active | nothing                                             | Resumed()                                                |
+  | 4 | Active         | Renew                      | any                                        | Active | nothing                                             | Charged()                                                |
+  | 5 | Paused         | Renew                      | any                                        | Paused | nothing                                             | Skipped()                                                |
+  | 6 | Active, Paused | Quit                       | any                                        | Ended  | nothing                                             | Closed()                                                 |
+  | 7 | Paused         | Pause                      | ignored |
+  | 8 | Active         | Resume                     | ignored |
+  | 9 | Ended          | Pause, Resume, Renew, Quit | ignored |
+  requires checked
+
+always
+  I1  for every subscription in subscriptions: (count of Halted(subscription)) at most 2
+      requires checked
+  I2  for every subscription in subscriptions in Active: (count of Resumed(subscription)) equals (count of Halted(subscription))
+      requires checked
+  I3  for every subscription in subscriptions: (((count of Halted(subscription)) as times) + subscription.pauses_left) equals 2
+      requires checked
+  I4  for every subscription in subscriptions: (count of Closed(subscription)) equals 1 exactly when subscription.state equals Ended
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Pause(s1), Renew(s1), Resume(s1), Pause(s1), Resume(s1), Pause(s1), Renew(s1)
+      expect: (s1.state equals Active) and (s1.pauses_left equals 0) and ((count of PauseDenied(s1)) equals 1) and ((count of Charged(s1)) equals 1)

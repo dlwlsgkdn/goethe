@@ -1,0 +1,16 @@
+vocabulary Fxboard                            owner: human  grammar: 2
+
+-- 환율 표시를 1단계 꼴로 적었다(평가 반복 11바퀴의 반영 C-55, 예제 55). 원화 금액을 받으면 지금 환율로 나눈 센트를
+-- 반올림해 보이고, 환율을 바꾸면 같은 값이면 그대로라고, 다르면 바꾼 환율을 알린다.
+type Rate  is integer KRW, one of 1200, 1300, 1400
+type Won   is integer KRW, between 0 and 13000 inclusive, step 1000
+type Cents is integer cents, between 0 and 1100 inclusive
+
+entity Board
+  rate : Rate (changes)
+
+event Quote(board, amount: Won)
+event SetRate(board, new_rate: Rate)
+event Shown(board, cents: Cents)
+event RateChanged(board, rate: Rate)
+event Unchanged(board)

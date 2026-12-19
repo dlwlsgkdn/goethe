@@ -1,0 +1,4 @@
+world small
+  values Won: 0, 1000, 7000, 13000
+  values Rate: all
+  board b1: rate 1300

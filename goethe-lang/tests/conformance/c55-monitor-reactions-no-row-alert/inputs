@@ -1,0 +1,4 @@
+docs/proposals/goethe-2-examples/bell/bell.goethe w/bell.goethe
+docs/proposals/goethe-2-examples/bell/bell.world w/bell.world
+tests/fixtures/c55/bell/norow_doorbell.goethe w/norow_doorbell.goethe
+tests/fixtures/c55/bell/unmute_alert.jsonl w/unmute_alert.jsonl

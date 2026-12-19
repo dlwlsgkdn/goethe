@@ -1,0 +1,2 @@
+# C-55(결정 264): 콜론 앞의 모르는 Goo 의 --json. 자리는 assumes 절의 A1 이다. 고치기 전에는 말없이 통과했다(종료 코드 0)
+check w/pause_subscription.goethe --world w/plan.world --json

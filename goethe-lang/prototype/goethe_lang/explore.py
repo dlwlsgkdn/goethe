@@ -691,8 +691,9 @@ def bound_unreached_notes(model, rep):
 
 def unreached_cells(model, rep):
     """한 행이 묶는 칸(in 칸의 상태와 on 칸의 사건의 짝) 가운데 탐색이 닿지 않은 칸들 [(행 번호, [(상태, 사건)])]. 칸의 일부에만
-    닿은 행만 적는다(평가 반복 10바퀴의 설계 변경 10-1의 답 (나), C-52). 하나에도 닿지 않은 행은 적지 않는다. 전이 행과
-    ignored 행은 공허함(vacuous)이 알리고, 넘긴 행(handled by)은 예전처럼 말이 없다(가장 좁은 꼴. C-52의 PR의 남은 질문).
+    닿은 행을 적는다(평가 반복 10바퀴의 설계 변경 10-1의 답 (나), C-52). 하나에도 닿지 않은 전이 행과 ignored 행은 공허함
+    (vacuous)이 알리므로 적지 않는다. 넘긴 행(handled by)은 공허함이 보지 않으므로 하나에도 닿지 않은 행도 적는다(PR #191 의
+    남은 질문 4의 답, 결정 267, C-55. 예전에는 말이 없었다).
     impossible 행은 닿지 않는 것이 그 주장이라 보지 않는다. 끊은 탐색(상태의 수나 범위의 끝)은 그 너머에서 닿을 칸을 모르므로
     보지 않는다(공허함과 같음). 칸은 가정 아래에서 그 상태에 그 사건을 넣어 본 것이면 닿은 것이다(어느 행이 받았든)."""
     if rep["truncated"] or rep["scope_edges"]:
@@ -704,7 +705,7 @@ def unreached_cells(model, rep):
             continue
         cells = [(s, e) for s in r["in"] for e in r["on"] if s in states and e in received]
         miss = [c for c in cells if c not in rep["cells"]]
-        if miss and len(miss) < len(cells):
+        if miss and (len(miss) < len(cells) or r["kind"] == "handled"):
             out.append((r["id"], miss))
     return out
 
