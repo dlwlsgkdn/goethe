@@ -2,6 +2,23 @@
 
 버전 규칙과 작업 주기는 저장소 최상위의 [`CONVENTIONS.md`](../CONVENTIONS.md)에 있습니다. 최신 버전이 위에 옵니다.
 
+## 0.1.47 (2026-12-19)
+
+변경 조각 1개를 묶은 버전입니다(`tools/changes.py bundle`). 올림은 묶인 조각 가운데 가장 큰 것을 따라 끝자리입니다.
+
+### C-55: 평가 반복 11바퀴의 반영(오류 셋, 11-1, 11-2, 11-3, PR #191의 남은 질문 4, 예제 넷) (PR #194)
+
+goethe-lang의 C-55에 맞춰 `site/`를 다시 찍었습니다. 연습의 글(말, 물음, 풀이)과 채점, 틀의 견본과 그 종료 코드, 승인된 글과 승인 기록, `frames/`와 `manuscript/`의 글은 그대로입니다. 판정과 종료 코드가 바뀐 것은 없습니다.
+
+- 검사기 패키지의 모듈 여섯(`closure.py`, `explore.py`, `monitor.py`, `registry.py`, `syntax.py`, `table.py`)이 바뀌어 엔진 사본(`engine/goethe_lang/*.py.txt`의 해시 이름)과 `engine/manifest.json`, 판권(`colophon.html`)의 해시가 바뀌었습니다.
+- 원고 `guide-ai.md`(세 자리의 문장과 §8의 생성 구간), 언어 안내서(5장, 9장)와 치트북(`cheatsheet.md`)의 바뀐 글이 그 쪽(`guide-ai.html`, `language/05-lifecycle.html`, `language/09-assumptions.html`, `cheatsheet.html`)과 청탁서에 싣는 전문 `engine/brief.json`에 들어갔습니다. 줄 수와 칸의 수는 그대로입니다.
+- 오류 4의 글이 놀이터의 기대 출력에 들어갔습니다. `engine/selftest.json`의 11장 도판 11-9의 견본 "at most 1 each"와 "산문으로 쓴 가정"의 `check`, `engine/proofs.json`의 연습 `ex09-loosened-assumption`의 같은 두 견본(9-1)의 표준 출력입니다. 종료 코드 2는 그대로입니다.
+- 결정 267의 주의가 놀이터의 기대 출력 둘에 붙었습니다. `engine/selftest.json`의 11장 도판 11-7의 견본 "재고 A 1개"와 도판 11-9의 견본 "at most 0"의 교정지에 8행(`Paid`의 `Cancel`을 넘김)의 주의 한 줄입니다(둘 다 독자가 자리를 바꾼 뒤의 교정지이고 원고의 글은 그 줄을 말하지 않음).
+
+### 묶음 전체
+
+보증의 약화는 없습니다.
+
 ## 0.1.46 (2026-12-18)
 
 변경 조각 3개를 묶은 버전입니다(`tools/changes.py bundle`). 올림은 묶인 조각 가운데 가장 큰 것을 따라 끝자리입니다.
