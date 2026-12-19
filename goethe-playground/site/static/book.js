@@ -115,8 +115,8 @@ function feed(pieces) {
     a.id = "feed";
   });
 }
-// 도판의 영수증 조각: 판정 줄, 연습의 힌트(판정 바로 뒤에 있을 때 같은 종이다), 이 도판 밖, 해석 오류, 교정지(DOM 의 차례)
-const RECEIPT = ":scope > :is(p.verdict, p.away, div.perror, .proof), :scope > p.verdict + div.hints";
+// 도판의 영수증 조각: 판정 줄, 이 도판 밖, 해석 오류, 교정지(DOM 의 차례). 연습의 힌트는 책의 글이라 넣지 않는다
+const RECEIPT = ":scope > :is(p.verdict, p.away, div.perror, .proof)";
 
 // ───────────────────────── 읽기 설정 ─────────────────────────
 
@@ -765,13 +765,14 @@ class Plate {
     this.clickedAt = performance.now();
     const mine = ++this.seq;
     if (!this.anyChosen()) {
-      // 모든 자리를 되살렸다: 그 판이 곧 인쇄 상태다. 워커에 묻지 않는다. 독자의 조작이 낸 결과이므로 영수증으로 나온다(결정 271)
+      // 모든 자리를 되살렸다: 그 판이 곧 인쇄 상태다. 워커에 묻지 않는다. 다른 결과가 보이던 때에만 독자의 조작이 낸 새 결과이므로
+      // 영수증으로 나온다(결정 271). 받는 중이나 검사 중에 되돌리면 인쇄된 결과가 내내 보였으므로 내지 않는다
       this.engine.drop(this.id);
-      const was = this.state;
+      const shown = this.el.classList.contains("touched");
       this.restore();
       this.state = "print";
       this.paint();
-      if (was !== "print") feed(this.el.querySelectorAll(RECEIPT));
+      if (shown) feed(this.el.querySelectorAll(RECEIPT));
       this.op = Promise.resolve({ printed: true });
       return this.op;
     }
