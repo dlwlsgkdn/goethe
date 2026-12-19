@@ -15,6 +15,9 @@ PR 마다는 돌지 않는다(최상위 CONVENTIONS.md 의 "검사").
      보이는지, 쪽 전체의 가로 스크롤이 없는지 본다(10절 3단계 완료 조건 4). 1440px 에서는 맨 위 쪽의 첫 그리기가
      엔진을 받기 시작한 때(워커를 만든 때. Pyodide 의 요청은 그 뒤다)보다 먼저인지도 본다(3단계 조건 6의 앞부분).
      글꼴을 받은 뒤에 잰다(본문 글꼴과 픽셀 글꼴은 swap 이라 받는 사이에 줄이 바뀔 수 있다. PG-05d, PG-20).
+  4의 둘. 영수증이 나오는 움직임(결정 271): 책의 5장과 작업실을 1440px 폭으로 열어, 쪽을 열 때는 움직임이 없고 새 결과
+     (도판 5-1 의 11행 지우기, [찍기]) 뒤에 판정 줄과 교정지가 나오며 끝나면 clip-path 와 도는 움직임이 남지 않는지, 동작 줄이기
+     에서는 돌지 않는지 본다.
   5. 책에서 방주의 라벨이 있는 쪽(5장, 6장, 부록 나)을 1024, 1440px 폭으로 열어 방주 상자(라벨 a.mn 과 살아 있는 도판의 안내 .side)가
      서로 겹치지 않고 창을 넘지 않는지 잰다(10절 4단계 완료 조건 3. PG-06b). 5장에는 방주의 견본(2행의 조건을 틀리게 고쳐
      한 행에 결과 넷이 몰리는 판. press/build.py 의 margin_specimen 이 그 자리에서 짓는다)을 넣고, 도판 5-1 은 11행과 7행을
@@ -211,6 +214,62 @@ def run_book_layout(browser, base):
             ctx.close()
     return out
 
+
+# 영수증이 나오는 움직임(결정 271): 쪽의 스크립트가 부르는 Element.animate 가운데 clip-path 의 것(영수증이 나오는 것)을 적는다.
+# 쪽이 뜨기 전에 심는다. 끝난 뒤 남은 것(clip-path, 도는 움직임)도 잰다
+FEED_INIT_JS = """(() => {
+  const seen = window.__feeds = [];
+  const animate = Element.prototype.animate;
+  Element.prototype.animate = function (frames, opts) {
+    if (Array.isArray(frames) && frames[0] && 'clipPath' in frames[0]) seen.push(this.id || this.className.split(' ')[0]);
+    return animate.call(this, frames, opts);
+  };
+})();"""
+FEED_SEEN_JS = """(sel) => ({seen: window.__feeds.slice(), clip: getComputedStyle(document.querySelector(sel)).clipPath,
+  running: document.getAnimations().filter((a) => a.id === 'feed').length})"""
+
+
+def run_receipt_feed(browser, base):
+    """영수증이 나오는 움직임(결정 271): 쪽을 열 때는 돌지 않고, 새 결과(책은 도판 5-1 의 11행 지우기, 작업실은 [찍기])가 오면
+    판정 줄과 교정지가 나오고 끝나면 아무것도 남지 않는다. 동작 줄이기에서는 돌지 않는다."""
+    out = []
+    for motion in ("no-preference", "reduce"):
+        for where in ("책", "작업실"):
+            name = (f"영수증이 나오는 움직임 ({where}): 쪽을 열 때는 없고 새 결과의 판정 줄과 교정지가 나온 뒤 남지 않는다"
+                    if motion == "no-preference" else f"영수증이 나오는 움직임 ({where}): 동작 줄이기에서는 돌지 않는다")
+            ctx = browser.new_context(viewport={"width": 1440, "height": 900}, reduced_motion=motion)
+            try:
+                ctx.add_init_script(FEED_INIT_JS)
+                page = ctx.new_page()
+                if where == "책":
+                    page.goto(base + "ch05.html?selftest=1")
+                    page.evaluate(FONTS_READY_JS)
+                    page.evaluate(BOOK_PREPARE_JS)
+                    loaded = page.evaluate(FEED_SEEN_JS, "#fig-5-1 p.verdict")["seen"]
+                    page.click('#fig-5-1 button.slot[data-slot="row11"]')
+                    page.wait_for_function(BOOK_DONE_JS, timeout=120000, polling=200)
+                    sel = "#fig-5-1 p.verdict"
+                else:
+                    page.goto(base + "workshop.html?selftest=1")
+                    page.evaluate(LAYOUT_JS)
+                    loaded = page.evaluate(FEED_SEEN_JS, "#verdict")["seen"]
+                    page.click("#btn-print")
+                    page.wait_for_function(IDLE_JS, timeout=120000, polling=200)
+                    sel = "#verdict"
+                page.wait_for_timeout(800)   # 가장 긴 조각이 120ms 뒤에 320ms
+                m = page.evaluate(FEED_SEEN_JS, sel)
+                got = set(m["seen"])
+                if motion == "no-preference":
+                    ok = not loaded and {"verdict", "proof"} <= got and m["clip"] == "none" and m["running"] == 0
+                else:
+                    ok = not loaded and not m["seen"]
+                out.append({"name": name, "ok": ok,
+                            "detail": f"쪽을 열 때 {loaded} · 결과 뒤 {m['seen']} · 판정 줄의 clip-path {m['clip']} · 도는 것 {m['running']}"})
+            except Exception as e:  # noqa: BLE001  한 경우의 실패가 나머지와 결과 파일을 막지 않게 한다
+                out.append({"name": name, "ok": False, "detail": f"{type(e).__name__}: {e}"[:500]})
+            finally:
+                ctx.close()
+    return out
 
 # 방주 상자(설계 3.2절 "방주". 4단계 조건 3): 한 블록(도판, 부록 나의 단계) 안의 방주 요소(라벨 a.mn 과 살아 있는 도판의
 # 안내 .side)끼리 상자가 겹치지 않고, 창의 오른쪽 끝을 넘지 않는지 잰다. 1px 의 반올림은 겹침으로 치지 않는다
@@ -901,6 +960,10 @@ def main(argv=None):
                 items += run_book_layout(browser, base)
             except Exception as e:  # noqa: BLE001
                 items.append({"name": "책의 폭별 배치", "ok": False, "detail": f"{type(e).__name__}: {e}"[:500]})
+            try:
+                items += run_receipt_feed(browser, base)
+            except Exception as e:  # noqa: BLE001
+                items.append({"name": "영수증이 나오는 움직임", "ok": False, "detail": f"{type(e).__name__}: {e}"[:500]})
             try:
                 items += run_book_margins(browser, base)
             except Exception as e:  # noqa: BLE001

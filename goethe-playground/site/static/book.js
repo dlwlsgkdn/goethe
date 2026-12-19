@@ -96,6 +96,24 @@ function fragment(html) {
   return t.content;
 }
 
+// 영수증이 나오는 것(결정 271): 독자의 조작으로 새 결과가 오면 그 영수증의 조각을 출력구 아래부터 차례로 드러낸다. clip-path 만
+// 움직이고(자리, 크기, DOM, 글, 속성은 그대로다) 끝나면 아무것도 남기지 않는다(fill: backwards). 첫 조각은 180ms, 뒤 조각들은
+// 120ms 뒤에 320ms 에 함께 연다(8단). 판정과 결과는 이미 DOM 에 있으므로 기다리지 않는다. 동작 줄이기에서는 돌리지 않는다
+// (양식의 clip-path: none 이 한 번 더 덮는다). 쪽을 열 때, 인쇄 상태로 되돌릴 때, 결과를 내지 못했을 때는 부르지 않는다.
+const STILL = matchMedia("(prefers-reduced-motion: reduce)");
+const FEED = [{ clipPath: "inset(-4px -12px calc(100% - 3px) -12px)" }, { clipPath: "inset(-4px -12px -12px -12px)" }];
+function feed(pieces) {
+  const list = [...pieces].filter((e) => e.getClientRects().length);
+  if (STILL.matches || !list.length || typeof list[0].animate !== "function") return;
+  list.forEach((e, i) => {
+    for (const a of e.getAnimations()) if (a.id === "feed") a.cancel();
+    const a = e.animate(FEED, { duration: i ? 320 : 180, delay: i ? 120 : 0, easing: "steps(8, end)", fill: "backwards" });
+    a.id = "feed";
+  });
+}
+// 도판의 영수증 조각: 판정 줄, 이 도판 밖, 해석 오류, 교정지(DOM 의 차례)
+const RECEIPT = ":scope > :is(p.verdict, p.away, div.perror, .proof)";
+
 // ───────────────────────── 읽기 설정 ─────────────────────────
 
 const READING_KEY = "goethe-book:reading";
@@ -806,6 +824,7 @@ class Plate {
       this.last = { error: r };
     }
     this.paint();
+    if (r.result) feed(this.el.querySelectorAll(RECEIPT));
     return r;
   }
 
@@ -1343,6 +1362,7 @@ class Column {
     this.swap(st.html);
     this.state = "proofed";
     this.paint();
+    feed(this.el.querySelectorAll(RECEIPT));
     return { stage: k, unmet: st.unmet };
   }
 }
@@ -1382,10 +1402,14 @@ class Dialogue {
 
   choose(name) {
     if (!this.buttons.some((b) => b.dataset.answer === name)) return null;
+    const changed = this.chosen !== name;
     this.chosen = name;
     for (const b of this.buttons) b.setAttribute("aria-pressed", String(b.dataset.answer === name));
     for (const p of this.panes) p.hidden = p.dataset.answer !== name;
     this.el.dataset.answer = name;
+    // 새로 고른 답의 판정은 영수증으로 나온다(결정 271). 같은 답을 다시 누르면 그대로 둔다
+    const pane = this.panes.find((p) => !p.hidden);
+    if (changed && pane) feed(pane.querySelectorAll("p.verdict, p.away, .proof"));
     return name;
   }
 }

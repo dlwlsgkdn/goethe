@@ -5,8 +5,10 @@
    기준에 맞춰 정했다(결정 270). 화면은 "제목 패와 LCD → 탭 → 회색 패널(조건과 주 동작) → 검은 출력구 아래의 톱니 영수증"
    의 차례로 읽힌다. 바탕(--chassis) 위에 솟은 패널(--panel)과 키(--key), 파인 입력과 탭 받침(--recess), 영수증(--paper)과
    표시창(--lcd)을 둔다. 주황(--orange)은 점과 면에만 쓰고 그 위의 글은 짙다(--on-orange). 글로 알리는 문제는 --signal 이다.
-   현재 상태는 표시등과 글자로, 다음 동작은 동사가 적힌 단추로 보인다.
-   픽셀 글꼴(Galmuri11)은 12px 의 배수에서만 쓴다: 라벨과 영수증의 머리 12px, 판정과 LCD 24px.
+   소유자의 피드백(결정 271): 제목 패는 테와 그림자가 없는 평평한 면이고, 입력 부품(단추, 탭의 키, 고르는 칸)은 솟은 면과 파인
+   면 그대로 테의 선이 없다. 단추나 입력 때문에 바뀌는 지금의 상태는 표시창(LCD)에, 다음 동작은 동사가 적힌 단추로 보인다.
+   지금의 입력으로 요청한 명령의 결과(판정, 도판 밖의 줄, 해석 오류, 교정지)가 영수증이고, 새 결과는 출력구 아래부터 나온다.
+   픽셀 글꼴(Galmuri11)은 12px 의 배수에서만 쓴다: 라벨과 영수증의 머리와 상태 표시창 12px, 판정과 LCD 24px.
    산문은 전부 왼쪽 맞춤 + keep-all 이다(견본의 후보 나). 조판된 진술과 교정지와 원문은 고정폭(Goethe Mono)이다.
    본문 글꼴은 IBM Plex Sans KR 의 300·400·500 조각을, 픽셀 글꼴은 Galmuri11 을 같은 출처에서 받는다(PG-05d, 결정 270).
    그 @font-face 는 아래 "본문 글꼴과 픽셀 글꼴" 구간에 있고 tools/fetch_fonts.py 가 static/fonts/ 의 기록에서 쓴다.
@@ -601,16 +603,19 @@
 /* 판면 34em(18px에서 612px), 왼쪽 여백 4em(72px), 방주 15em(270px), 사이 2.5em(45px). 합 999px.
    색(결정 270): 어드민의 토큰 이름과 밝은 지면의 값을 그대로 쓴다. 대비는 글이 놓이는 면(바탕, 패널, 받침, 키, 영수증)
    모두에서 먹 7:1, 보조(--ink-soft)와 문제의 글(--signal) 4.5:1, 경계(--edge) 3:1 이상이다(설계 3.8절). 어드민의 장식 선
-   (--line, 1.85:1)은 괘선이 3:1 아래로 내려가므로 들이지 않았다. 주황은 글에 쓰지 않는다(밝은 지면에서 2.4:1). 주황의 면과
-   점은 --edge 의 테가 경계이고(밝은 지면 3.48:1), 그 위의 글(--on-orange)은 5.52:1 이다. 표시창(--lcd)의 글은 --lcd-ink
-   (16.41:1)와 --lcd-dim(5.45:1)이다.
+   (--line, 1.85:1)은 괘선이 3:1 아래로 내려가므로 들이지 않았다. 주황은 글에 쓰지 않는다(밝은 지면에서 2.4:1). 주황의 점은
+   --edge 의 테가 경계이고(밝은 지면 3.48:1), 주황의 키(주 동작)는 결정 271 부터 테가 없다(이름이 적힌 단추라 그 글이 단추를
+   알린다). 주황 위의 글(--on-orange)은 5.52:1 이다. 표시창(--lcd)의 글은 --lcd-ink(16.41:1)와 --lcd-dim(5.45:1)이다.
    받침(--recess)은 문서에 없어 더한 값이고, 받침이 파이는 패널보다 어둡게, 바탕과는 거의 같게 두었다(바탕보다 조금 밝다).
    어두운 지면은 어드민에 없어 새로 지었다(결정 270): 면의 차례(받침 < 바탕 < 패널 < 영수증 < 키)와 대비 기준을 지키고,
    문제의 글은 어드민이 어두운 면의 오류에 쓰는 #ff8071 이다. 표시창은 바탕과 1.15:1 이라 --edge 의 테로 가른다.
    굵기: IBM Plex Sans KR 의 정적 굵기 셋. 본문 --w(400), 강조와 작은 머리 --w-head(500), 큰 제목 --w-title(300). 700 은
    쓰지 않는다(고정폭 Goethe Mono 의 Bold 는 따로 싣는 굵기 면이라 그대로다).
    면: 솟은 면(--raise 패널, --key-raise 키)은 위쪽의 밝은 선과 아래의 그림자, 파인 면(--well 입력과 탭 받침, --press 눌린 키)은
-   안쪽 그림자다. 키는 누르면 1px 내려가며 60ms 동안 그림자가 바뀐다(동작 줄이기에서 0) */
+   안쪽 그림자다. 입력 부품(단추, 탭의 키, 고르는 칸, 입력 칸)에는 테의 선이 없고 면과 그림자로만 솟고 파인다(결정 271. 테의
+   자리 1px 은 투명하게 남겨 크기가 그대로이고, 강제 색 모드에서는 기기가 그 테를 칠한다). 제목 패는 평평하다(결정 271).
+   움직임은 둘이다: 키는 누르면 1px 내려가며 60ms 동안 그림자가 바뀌고, 새 결과의 영수증은 출력구에서 나온다(아래 "영수증이
+   나오는 것"). 동작 줄이기에서는 둘 다 없다 */
 :root {
   --chassis: #e2e2df; --panel: #ececea; --recess: #e4e4e1; --key: #f3f3f1; --key-low: #e5e5e2; --paper: #fbfbf8; --lcd: #141414;
   --ink: #1b1b1b; --ink-soft: #5a5a57; --signal: #b5261c; --edge: #77776f;
@@ -701,13 +706,14 @@ main { container: page / inline-size; }   /* 별지가 창의 폭(스크롤 막�
 @media (max-width: 639px) { .runhead { font-size: 14px; } .runhead .book { display: none; } }
 
 /* 읽기 설정 (설계 3.2절 "읽기 설정". PG-06d): static/book.js 가 면주에 붙이는 <details>. 표지는 세모가 아닌 낱말을 적은
-   작은 키이고, 펼친 판은 면주 아래 오른쪽에 붙는 솟은 패널이다. 묶음마다 라벨(픽셀 12px) 아래에 탭의 꼴로 보기를 놓는다:
-   고르지 않은 보기는 파인 면에 회색 점, 고른 보기는 솟은 키에 주황 점이다. 고르는 것은 라디오 그대로다(방향키).
+   작은 키이고, 펼친 판은 면주 아래 오른쪽에 붙는 솟은 패널이다(본문 위에 뜨는 판이라 --edge 의 테로 본문과 가른다. 입력
+   부품이 아니다). 묶음마다 라벨(픽셀 12px) 아래에 탭의 꼴로 보기를 놓는다: 고르지 않은 보기는 파인 면에 회색 점, 고른 보기는
+   솟은 키에 주황 점이다. 키와 칸에는 테의 선이 없다(결정 271). 고르는 것은 라디오 그대로다(방향키).
    스크립트가 없으면 쪽에 없다 */
 .runhead .r { position: relative; flex: none; }
 details.reading { display: inline-block; }
 details.reading > summary { display: inline-block; cursor: pointer; list-style: none; padding: 0 10px; font-size: 13px; line-height: 28px; font-weight: var(--w-head);
-  color: var(--ink); background: var(--key) linear-gradient(var(--key), var(--key-low)); border: 1px solid var(--edge); border-radius: var(--r-key); box-shadow: var(--key-raise); }
+  color: var(--ink); background: var(--key) linear-gradient(var(--key), var(--key-low)); border: 1px solid transparent; border-radius: var(--r-key); box-shadow: var(--key-raise); }
 details.reading > summary::-webkit-details-marker { display: none; }
 details.reading[open] > summary { background: var(--key-low); box-shadow: var(--press); }
 details.reading > summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
@@ -721,8 +727,8 @@ details.reading fieldset { margin: 0 0 10px; padding: 0; border: 0; min-width: 0
 details.reading fieldset:last-child { margin-bottom: 0; }
 details.reading legend { padding: 0 0 4px; font-size: 12px; line-height: 1.5; color: var(--ink-soft); }
 details.reading label { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; margin: 0 4px 4px 0; padding: 0 10px; box-sizing: border-box; cursor: pointer; white-space: nowrap;
-  border: 1px solid var(--edge); border-radius: var(--r-key); background: var(--recess); box-shadow: var(--well); }
-details.reading label:has(input:checked) { background: var(--key) linear-gradient(var(--key), var(--key-low)); border-color: var(--edge); box-shadow: var(--key-raise); }
+  border: 1px solid transparent; border-radius: var(--r-key); background: var(--recess); box-shadow: var(--well); }
+details.reading label:has(input:checked) { background: var(--key) linear-gradient(var(--key), var(--key-low)); box-shadow: var(--key-raise); }
 details.reading input { appearance: none; margin: 0; width: 8px; height: 8px; border-radius: 50%; background: var(--key-low); box-shadow: 0 0 0 1px var(--edge); }
 details.reading input:checked { background: var(--orange); box-shadow: 0 0 0 1px var(--edge), 0 0 6px var(--orange-glow); }
 details.reading label:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
@@ -736,9 +742,10 @@ details.reading label:has(input:focus-visible) { outline: 2px solid var(--ink); 
 
 /* 본문: 문단 들여쓰기 1em, 문단 사이 0, 제목 뒤 첫 문단은 들이지 않음 (klreq 7.2.3.1) */
 main { padding-bottom: 72px; }
-/* 제목 패(결정 270): 쪽마다 하나인 h1 은 솟은 패널이다. 패는 영수증처럼 판면 밖으로 --rx 만큼 나가고 안쪽 여백이 같아 제목의
-   글은 판면의 왼쪽 끝에서 시작한다. 제목은 36px 의 가는 굵기(720px 미만 27px) */
-h1 { margin: 40px calc(-1 * var(--rx)) 28px; padding: 18px var(--rx) 20px; background: var(--panel); border-radius: var(--r-panel); box-shadow: var(--raise);
+/* 제목 패(결정 270, 271): 쪽마다 하나인 h1 은 회색 패(--panel)다. 테와 그림자가 없는 평평한 면이다(결정 271: 솟은 면의
+   밝은 선과 그림자를 뺐다). 패는 영수증처럼 판면 밖으로 --rx 만큼 나가고 안쪽 여백이 같아 제목의 글은 판면의 왼쪽 끝에서
+   시작한다. 제목은 36px 의 가는 굵기(720px 미만 27px) */
+h1 { margin: 40px calc(-1 * var(--rx)) 28px; padding: 18px var(--rx) 20px; background: var(--panel); border-radius: var(--r-panel);
   font-size: 36px; line-height: 1.3; font-weight: var(--w-title); letter-spacing: -0.01em; text-wrap: balance; }
 h1 .no { display: block; margin-bottom: 4px; font-size: 18px; font-weight: var(--w); color: var(--ink-soft); }
 /* 장 번호는 제목 패의 표시창(LCD)이다(결정 270): 검은 창에 밝은 픽셀 글꼴 24px. 어드민은 LCD 를 패의 오른쪽에 두지만 여기서는
@@ -872,40 +879,48 @@ p.verdict, .ph, p.away, .lab, p.stamp, span.chap { font-family: var(--pixel); }
 pre .lab, .hint .lab, .gh .lab, .ask .lab, .tnote .lab { font-family: inherit; font-size: inherit; }
 p.verdict .lab { font-size: inherit; }
 .ph, p.away { font-size: 12px; line-height: 1.75; }
-/* 스크립트가 붙이는 픽셀 자리(결정 270): 읽기 설정의 이름표(legend, 12px)와 독해 기록의 수(LCD, 24px). 글이 book.js 의 글이라
-   빌드가 픽셀 갈래로도 대조한다. 이 선택자는 press/build.py 의 PIXEL_KEYS 와 같다(시험이 본다) */
-details.reading legend, .contents .readlog .count { font-family: var(--pixel); }
+/* 스크립트가 붙이는 픽셀 자리(결정 270, 271): 읽기 설정의 이름표(legend, 12px)와 독해 기록의 수(LCD, 24px), 상태 표시창(LCD,
+   12px. 방주의 알림, 교정지의 띠, 면주의 적재 표시. 아래 "상태 표시창"). 글이 book.js 의 글이라 빌드가 픽셀 갈래로도 대조한다.
+   이 선택자는 press/build.py 의 PIXEL_KEYS 와 같다(시험이 본다) */
+details.reading legend, .contents .readlog .count, figure.plate .side .engnote, .proof .band, .runhead .loadnote { font-family: var(--pixel); }
 
-/* 결과의 영수증 (결정 258, 270): 판정 줄(p.verdict), 그 뒤의 "이 도판 밖"(p.away)과 교정지(.proof)를 한 장의 종이(--paper)로
+/* 결과의 영수증 (결정 258, 270, 271): 판정 줄(p.verdict), 그 뒤의 "이 도판 밖"(p.away), 해석 오류(div.perror. 독자가 고친
+   원문을 검사기가 읽지 못했을 때 book.js 가 교정지 앞에 넣는다. 결정 271 부터 영수증의 조각)와 교정지(.proof)를 한 장의 종이(--paper)로
    잇는다. 종이는 검은 출력구(--lcd, 6px, 종이보다 양쪽으로 --slot 만큼 넓다) 아래에서 나오고, 아래 가장자리만 톱니다(10px 마다
    5px. CSS 의 각진 conic-gradient 로 그린 삼각형. 그림 파일과 번지는 그러데이션은 없다). 그림자는 아래로 2px 떨어지는 것 하나이고
    번지지 않는다(번지면 이은 조각 사이에 줄이 생긴다). 종이는 판면 밖으로 --rx 만큼 나가고 안쪽 여백이 같아 글의 폭은 판면
    그대로다. 판정은 큰 픽셀 글꼴(24px)이고 맨 위다(합계가 먼저). 판정과 교정지 사이는 점선 하나다. DOM 의 차례(판정 → 교정지
    머리 → 교정지)는 바꾸지 않는다(읽는 차례와 화면의 차례가 같게. 설계 3.8절) */
-p.verdict, p.away, .proof { position: relative; background: var(--paper); filter: drop-shadow(0 2px 0 var(--receipt-shadow));
+p.verdict, p.away, div.perror, .proof { position: relative; background: var(--paper); filter: drop-shadow(0 2px 0 var(--receipt-shadow));
   margin: 22px calc(-1 * var(--rx)) calc(var(--zig) + 10px); padding: 10px var(--rx) 8px; }
 p.verdict { padding-top: 12px; font-size: 24px; line-height: 1.5; }
 p.away { padding-bottom: 6px; }
 .proof { padding-bottom: 12px; }
 /* 앞 조각에 바로 잇는 조각은 같은 종이다. 위 여백을 앞 조각의 아래 여백만큼 당겨(맞닿은 두 여백의 합이 0이 된다) 붙이고,
    교정지는 점선 하나로 가른다. 판정 바로 뒤의 "이 도판 밖"은 판정의 둘째 줄이라 가르지 않는다. 앞 조각의 아래 톱니와 그림자는
-   뒤 조각의 지면이 덮는다(뒤에 그려지므로). 그래서 :has() 없이도 출력구는 영수증의 처음에, 톱니는 끝에만 보인다 */
-:is(p.verdict, p.away, .proof) + :is(p.away, .proof) { margin-top: calc(-1 * (var(--zig) + 10px)); }
-:is(p.verdict, p.away, .proof) + .proof { border-top: 1px dashed var(--edge); }
+   뒤 조각의 지면이 덮는다(뒤에 그려지므로). 그래서 :has() 없이도 출력구는 영수증의 처음에, 톱니는 끝에만 보인다. 해석 오류도
+   교정지처럼 점선 하나로 가른다 */
+:is(p.verdict, p.away, div.perror, .proof) + :is(p.away, div.perror, .proof) { margin-top: calc(-1 * (var(--zig) + 10px)); }
+:is(p.verdict, p.away, div.perror, .proof) + :is(div.perror, .proof) { border-top: 1px dashed var(--edge); }
 p.verdict + p.away { padding-top: 0; }
 /* 출력구는 조각의 ::before(잇는 조각에는 없다), 톱니는 조각의 ::after 다 */
-p.verdict::before, p.verdict::after, p.away::before, p.away::after, .proof::before, .proof::after {
+p.verdict::before, p.verdict::after, p.away::before, p.away::after, div.perror::before, div.perror::after, .proof::before, .proof::after {
   content: ""; position: absolute; pointer-events: none;
 }
-p.verdict::before, p.away::before, .proof::before {
+p.verdict::before, p.away::before, div.perror::before, .proof::before {
   top: -3px; left: calc(-1 * var(--slot)); right: calc(-1 * var(--slot)); height: 6px; box-sizing: border-box;
   background: var(--lcd); border: 1px solid var(--edge); border-radius: 3px;
 }
-p.verdict::after, p.away::after, .proof::after {
+p.verdict::after, p.away::after, div.perror::after, .proof::after {
   left: 0; right: 0; bottom: calc(-1 * var(--zig)); height: var(--zig);
   background: conic-gradient(from -45deg at 50% 100%, var(--paper) 90deg, transparent 0) 0 0 / calc(2 * var(--zig)) 100% repeat-x;
 }
-:is(p.verdict, p.away, .proof) + :is(p.away, .proof)::before { content: none; }
+:is(p.verdict, p.away, div.perror, .proof) + :is(p.away, div.perror, .proof)::before { content: none; }
+/* 영수증이 나오는 것 (결정 271): 독자의 조작으로 새 결과가 오면 static/book.js 가 그 영수증의 조각을 출력구 아래부터 차례로
+   드러낸다(clip-path 의 inset 을 8단으로 연다. 첫 조각 180ms, 뒤 조각들은 120ms 뒤에 320ms 에 함께. 끝나면 clip-path 가
+   남지 않는다). 자리와 크기, DOM, 글, 역할은 그대로이고 판정 줄은 180ms 안에 다 보인다. 쪽을 열 때, 인쇄 상태로 되돌릴 때,
+   검사기가 결과를 내지 못했을 때는 돌지 않는다. 동작 줄이기와 인쇄에서는 돌지 않고, 돌더라도 맨 아래 두 덩이의
+   clip-path: none 이 덮는다 */
 /* 7장 답의 상자(.ans) 안에서는 상자의 왼쪽 괘선 안쪽에서 종이를 시작한다 */
 figure.plate.qa .qa-ans .ans :is(p.verdict, p.away, .proof) { margin-left: -10px; padding-left: 10px; }
 
@@ -943,18 +958,21 @@ button.slot:disabled { cursor: default; text-decoration: none; color: inherit; }
 button.slot:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
 table.lc tr.struck > td { text-decoration: line-through 1px; color: var(--ink-soft); }
 table.lc tr.struck button.slot { color: var(--ink); }
-/* 받는 중과 검사 중: 교정지 머리 아래의 띠는 켠 표시등과 글이다(아래 "표시등"). 교정지의 글자를 보조색으로 내린다 */
-.proof .band { margin: 0 0 6px; font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
+/* 받는 중과 검사 중: 교정지 머리 아래의 띠는 상태 표시창(LCD)에 켠 표시등과 글이다(아래 "표시등", "상태 표시창". 결정 271).
+   교정지의 글자를 보조색으로 내린다 */
+.proof .band { margin: 0 0 6px; }
 .proof.stale pre.out { color: var(--ink-soft); }
 .proof.stale pre.out .lab.spot { color: inherit; }
 figure.plate.touched > p.verdict { position: sticky; bottom: 0; z-index: 1; }
 /* 붙어 있는 판정은 z-index 로 위에 그려지므로 아래 톱니가 뒤 조각의 점선을 덮는다. 뒤 조각이 있으면 톱니를 뺀다(:has 가 없는 기기에서는 점선이 가려질 뿐이다) */
-figure.plate.touched > p.verdict:has(+ p.away, + .proof)::after { content: none; }
+figure.plate.touched > p.verdict:has(+ p.away, + div.perror, + .proof)::after { content: none; }
 /* 자리 줄(5단계 PG-07a): 낱말, 수, 한 행 짓기, 원문 입력. 원문의 그 줄을 고정폭으로 놓고 자리에 조작을 끼운다.
    원문 칸만 블록 안에서 가로로 민다(설계 3.7절의 "720px 미만"과 "640px 미만"). 줄들은 회색 패널(결정 270. --panel 의 솟은 면) 하나에 담는다.
    패널은 판면 밖으로 --rx 만큼 나가고 안쪽 여백이 같아 글의 폭은 판면 그대로다. 줄 안의 고르기(select)와 수 단추(.step)는
    원문 줄의 높이에 맞춘 24px 이다(어드민의 입력 42px 과 일부러 다르다: 줄의 열을 흔들지 않는다). 원문 칸(textarea)은 어드민의
-   입력이다(파인 면, 높이 42px 이상, 초점에서 종이색). 원문 칸 옆의 [찍기]가 도판의 주 동작이다(아래 "단추").
+   입력이다(파인 면, 높이 42px 이상, 초점에서 종이색). 고르기, 수 단추, 원문 칸에는 테의 선이 없다(결정 271. 면과 그림자로만
+   파이고 솟는다). 수 단추 사이의 수(output)는 상태 표시창(LCD)이다(결정 271. 아래 "상태 표시창"). 원문 칸 옆의 [찍기]가 도판의
+   주 동작이다(아래 "단추").
    누르는 범위는 24px 이상이다 */
 figure.plate .slots { margin: 12px calc(-1 * var(--rx)) 10px; padding: 12px var(--rx) 4px; background: var(--panel);
   border-radius: var(--r-panel); box-shadow: var(--raise); }
@@ -964,13 +982,15 @@ figure.plate .slots code.sline { display: block; overflow-x: auto; white-space: 
   padding-block: 4px; margin-block: -4px; }   /* 줄 안의 고르기와 수 단추의 초점 윤곽(2px 밖의 2px)이 가로로 미는 상자에 잘리지 않게
                                               위아래로 4px 넓히고 바깥 여백으로 되돌린다(줄의 자리는 그대로) */
 figure.plate .slots select, figure.plate .slots textarea {
-  font: inherit; color: var(--ink); background: var(--recess); border: 1px solid var(--edge); box-shadow: var(--well); min-height: 24px;
+  font: inherit; color: var(--ink); background: var(--recess); border: 1px solid transparent; box-shadow: var(--well); min-height: 24px;
 }
 figure.plate .slots select { padding: 0 2px; border-radius: var(--r-small); font-family: var(--mono); font-size: 14px; }
 figure.plate .slots .num { white-space: nowrap; }
-figure.plate .slots .num output { display: inline-block; min-width: 2ch; text-align: center; }
+figure.plate .slots .num output { display: inline-block; min-width: 2ch; padding: 0 5px; text-align: center; line-height: 22px;
+  color: var(--lcd-ink); background: var(--lcd); border: 1px solid var(--edge); border-radius: var(--r-small);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), inset 0 -2px 0 rgb(0 0 0 / 0.5); }
 figure.plate .slots .step { min-width: 24px; min-height: 24px; padding: 0 4px; margin: 0 2px; font: 14px/1 var(--mono); color: var(--ink);
-  background: var(--key) linear-gradient(var(--key), var(--key-low)); border: 1px solid var(--edge); border-radius: var(--r-small);
+  background: var(--key) linear-gradient(var(--key), var(--key-low)); border: 1px solid transparent; border-radius: var(--r-small);
   box-shadow: var(--key-raise); cursor: pointer; transition: transform 60ms, box-shadow 60ms; }
 figure.plate .slots .step:active:not(:disabled) { transform: translateY(1px); box-shadow: var(--press); }
 figure.plate .slots .tin { display: flex; gap: 8px; align-items: flex-start; }
@@ -978,22 +998,22 @@ figure.plate .slots textarea { flex: 1 1 auto; min-width: 0; min-height: 42px; b
   border-radius: var(--r-field); font-family: var(--mono); font-size: 14px; line-height: 1.5; white-space: pre; overflow-x: auto; resize: vertical; }
 figure.plate .slots :is(select, textarea):focus { background: var(--paper); }
 figure.plate .slots button.print { flex: none; }
-figure.plate .slots :disabled { color: var(--ink-soft); background: transparent; border-style: dashed; box-shadow: none; cursor: default; }
+figure.plate .slots :disabled { color: var(--ink-soft); background: transparent; box-shadow: none; cursor: default; }
 figure.plate .slots :is(select, textarea, button):focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 /* 진술을 읽지 못한 판: 표는 마지막으로 읽은 판을 흐리게 남긴다(설계 3.4절 표의 1). 해석 오류의 자리는 교정지 앞이다 */
 figure.plate.unread table.lc { color: var(--ink-soft); }
 figure.plate.unread table.lc .lab.spot, figure.plate.unread table.lc a.mn { color: inherit; }
-figure.plate > .perror { margin: 8px 0; }
 
-/* 단추 (결정 270. 어드민의 단추): 키 모양의 다섯 가지다. 보통(plain: 회색 키에 --edge 의 1px 테), 주(primary: 채운 주황에
+/* 단추 (결정 270, 271. 어드민의 단추): 키 모양의 다섯 가지다. 테의 선은 없고(결정 271. 테의 자리 1px 은 투명하다) 솟은 면의
+   그림자로 선다. 보통(plain: 회색 키), 주(primary: 채운 주황에
    짙은 글(--on-orange). 도판 하나에 하나), 지우기(danger: 회색 키에 --signal 의 점과 글), 글(text: 밑줄. 책에는 쓰는 곳이 없다),
    작은 것(small: 30px 에 13px/500). 기본 높이는 38px 이고 글은 산세리프 14px/500 이다. 누르면 1px 내려가 파인 그림자가 된다(60ms. 동작
-   줄이기에서는 바로. 맨 아래 덩이). 끈 단추는 점선 테에 보조색 글이고 그림자가 없다. 주 동작은 도판의 [찍기](원문 입력의 자리
+   줄이기에서는 바로. 맨 아래 덩이). 끈 단추는 면도 그림자도 없는 보조색 글이다(결정 271. 그 전에는 점선 테). 주 동작은 도판의 [찍기](원문 입력의 자리
    줄)와 연습의 [답 내기]이고 book.js 가 붙인다. 연습의 [답 내기]가 켜지면(답을 고르면) 같은 도판과 바로 앞 도판의 [찍기]를 보통
    단추로 내려 한 연습에 채운 주황이 하나만 있게 한다(11장의 도판 11-7 과 11-7-q, 11-9 와 11-9-q) */
 .engnote .stop, figure.plate .slots button.print, .quiz button.submit, figure.plate.qa button.answer, .contents .readlog .logbar button {
   font: var(--w-head) 14px/1.2 var(--sans); color: var(--ink); background: var(--key) linear-gradient(var(--key), var(--key-low));
-  border: 1px solid var(--edge); border-radius: var(--r-key); box-shadow: var(--key-raise);
+  border: 1px solid transparent; border-radius: var(--r-key); box-shadow: var(--key-raise);
   min-height: 38px; padding: 0 16px; cursor: pointer; transition: transform 60ms, box-shadow 60ms;
 }
 .engnote .stop, figure.plate.qa button.answer, .contents .readlog .logbar button { min-height: 30px; padding: 0 12px; font-size: 13px; }
@@ -1006,10 +1026,10 @@ figure.plate:has(+ figure.plate .quiz button.submit:enabled) .slots button.print
   border-radius: 50%; vertical-align: 1px; background: var(--signal); }
 .contents .readlog .logbar button:last-child:disabled::before { background: var(--ink-soft); }
 :is(.engnote .stop, figure.plate .slots button.print, .quiz button.submit, figure.plate.qa button.answer, .contents .readlog .logbar button):active:not(:disabled) { transform: translateY(1px); box-shadow: var(--press); }
-:is(.engnote .stop, figure.plate .slots button.print, .quiz button.submit, figure.plate.qa button.answer, .contents .readlog .logbar button):disabled { color: var(--ink-soft); background: transparent; border-style: dashed; box-shadow: none; cursor: default; }
+:is(.engnote .stop, figure.plate .slots button.print, .quiz button.submit, figure.plate.qa button.answer, .contents .readlog .logbar button):disabled { color: var(--ink-soft); background: transparent; box-shadow: none; cursor: default; }
 :is(.engnote .stop, figure.plate .slots button.print, .quiz button.submit, figure.plate.qa button.answer, .contents .readlog .logbar button):focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
-/* 탭 (결정 270): 파인 받침(--recess 의 파인 면) 안의 키다. 고른 키는 솟고(--key 의 면, --edge 의 테) 앞에 켠 표시등(주황 점)이,
+/* 탭 (결정 270, 271): 파인 받침(--recess 의 파인 면) 안의 키다. 고른 키는 솟고(--key 의 면과 그림자. 테의 선은 없다) 앞에 켠 표시등(주황 점)이,
    나머지는 받침과 같은 면에 꺼진 점(회색)이 있다. 역할과 키보드는 그대로다(aria-pressed 의 단추). 단추 사이의 " | " 와 " · " 는
    DOM 에 그대로 두고 받침의 글자 크기를 0 으로 해 보이지 않게만 한다(읽는 기계에는 그대로다). 교정지의 [달라진 줄만 | 전문],
    연습의 [조판 | 원문], 살아 있는 별지의 [원본 | v2 · 조판 | 원문]이다 */
@@ -1025,18 +1045,31 @@ figure.plate:has(+ figure.plate .quiz button.submit:enabled) .slots button.print
 }
 .proof .view { --tab-h: 24px; --tab-px: 10px; }   /* 교정지의 머리 줄(12px) 안의 탭은 낮다 */
 :is(.proof .view, .faces .faceview, figure.plate.sheet > .leaf > .verview) button::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--key-low); box-shadow: 0 0 0 1px var(--edge); }
-:is(.proof .view, .faces .faceview, figure.plate.sheet > .leaf > .verview) button[aria-pressed="true"] { color: var(--ink); background: var(--key) linear-gradient(var(--key), var(--key-low)); border-color: var(--edge); box-shadow: var(--key-raise); }
+:is(.proof .view, .faces .faceview, figure.plate.sheet > .leaf > .verview) button[aria-pressed="true"] { color: var(--ink); background: var(--key) linear-gradient(var(--key), var(--key-low)); box-shadow: var(--key-raise); }
 :is(.proof .view, .faces .faceview, figure.plate.sheet > .leaf > .verview) button[aria-pressed="true"]::before { background: var(--orange); box-shadow: 0 0 0 1px var(--edge), 0 0 6px var(--orange-glow); }
 :is(.proof .view, .faces .faceview, figure.plate.sheet > .leaf > .verview) button:active { transform: translateY(1px); }
 :is(.proof .view, .faces .faceview, figure.plate.sheet > .leaf > .verview) button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
-/* 표시등 (결정 270): 상태는 표시등과 글이다. 켠 등은 주황 점(8px)에 --edge 의 1px 테와 빛이다. 주황은 점에만 쓰고 글은 짙게
-   둔다(대비는 글이 진다). 받는 중과 검사 중의 방주 알림(도판의 data-state), 교정지의 띠, 면주의 적재 표시(.loadnote), 차례의
-   가제본 표시(p.stamp)에 단다. 엔진이 뜨지 않았다는 알림처럼 일이 멈춘 글에는 달지 않는다 */
+/* 표시등 (결정 270, 271): 켠 등은 주황 점(8px)에 --edge 의 1px 테와 빛이다. 주황은 점에만 쓰고 글은 짙게 둔다(대비는 글이
+   진다). 받는 중과 검사 중의 방주 알림(도판의 data-state), 교정지의 띠, 면주의 적재 표시(.loadnote), 차례의 가제본 표시(p.stamp)에
+   단다. 앞의 셋은 결정 271 부터 상태 표시창 안에 켠다(아래). 엔진이 뜨지 않았다는 알림처럼 일이 멈춘 글에는 달지 않는다 */
 figure.plate:is([data-state="loading"], [data-state="checking"]) .engnote::before, .proof .band::before, .runhead .loadnote::before, .contents > .stamp::before {
   content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; vertical-align: 0;
   background: var(--orange); box-shadow: 0 0 0 1px var(--edge), 0 0 6px var(--orange-glow);
 }
+/* 상태 표시창 (결정 271): 단추나 입력 때문에 바뀌는 지금의 상태는 LCD 에 보인다. 장 번호와 독해 기록의 수와 같은 창이다:
+   검은 창(--lcd)에 밝은 글(--lcd-ink), --edge 의 테, 모서리 9px, 위의 밝은 선과 아래의 어두운 선(안쪽 그림자). 방주의 알림
+   (받는 중, 검사 중, 그만둠, 멈춤. 도판과 열 도판), 교정지의 띠(고치기 전의 결과), 면주의 적재 표시는 픽셀 12px 이고, 자리 줄의
+   수(output)는 원문 줄의 열을 흔들지 않게 고정폭 14px 그대로다(위 "자리 줄"). 켠 표시등은 창 안에 켠다. 창의 글은 창마다
+   색을 적는다(보조색과 문제의 글색은 창에서 3:1 에 못 미친다). 창 안의 [그만두기]의 초점 윤곽은 창의 밝은 글색이다(먹의 윤곽은
+   창에서 1.07:1). 종이에는 찍지 않는다(아래 인쇄 덩이에서 셋 다 감춘다) */
+figure.plate .side .engnote, .proof .band, .runhead .loadnote {
+  width: fit-content; max-width: 100%; box-sizing: border-box; padding: 3px 10px 1px; font-size: 12px; line-height: 1.75; font-weight: 400;
+  color: var(--lcd-ink); background: var(--lcd); border: 1px solid var(--edge); border-radius: var(--r-lcd);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), inset 0 -2px 0 rgb(0 0 0 / 0.5); }
+figure.plate .side .engnote { margin-top: 6px; }
+figure.plate .side .engnote .stop { margin: 2px 0 3px; }
+figure.plate .side .engnote .stop:focus-visible { outline-color: var(--lcd-ink); }
 /* 교정지의 [달라진 줄만 | 전문]: 전문은 DOM 에 그대로 있고 감출 뿐이다 */
 .proof.only-changed pre.out .pl:not(.chg) { display: none; }
 
@@ -1047,7 +1080,7 @@ figure.plate:is([data-state="loading"], [data-state="checking"]) .engnote::befor
 .hints .hint[hidden], .lesson [hidden] { display: none; }
 .hints .hint .lab { color: var(--ink-soft); }
 .hints .hint.pass .lab { color: var(--ink); font-weight: var(--w-head); }
-/* 문항은 회색 패널(결정 270)이고 [답 내기]가 그 연습의 주 동작이다. 고르는 칸은 키 모양의 동그라미이고, 고르면 주황 안에 먹의
+/* 문항은 회색 패널(결정 270)이고 [답 내기]가 그 연습의 주 동작이다. 고르는 칸은 테의 선이 없는 키 모양의 동그라미이고(결정 271), 고르면 주황 안에 먹의
    점이 찍힌다(고른 것을 먹의 점으로도 가른다: 주황만으로 가르지 않는다). 강제 색 모드에서는 기기의 고르는 칸이다(맨 아래 덩이) */
 .quiz { margin: 12px calc(-1 * var(--rx)) 0; padding: 14px var(--rx) 12px; background: var(--panel); border-radius: var(--r-panel); box-shadow: var(--raise); }
 .quiz .qi { margin: 0 0 14px; }
@@ -1058,7 +1091,7 @@ figure.plate:is([data-state="loading"], [data-state="checking"]) .engnote::befor
 .quiz li.opt { margin: 0 0 2px; }
 .quiz label.opt { flex: 1 1 auto; margin: 0; cursor: pointer; }
 .quiz label.opt input { flex: none; appearance: none; width: 16px; height: 16px; margin: 0; transform: translateY(2px);
-  background: var(--key); border: 1px solid var(--edge); border-radius: 50%; box-shadow: var(--key-raise); }
+  background: var(--key); border: 1px solid transparent; border-radius: 50%; box-shadow: var(--key-raise); }
 .quiz label.opt input[type="checkbox"] { border-radius: 4px; }
 .quiz label.opt input:checked { background: radial-gradient(circle, var(--ink) 0 3px, var(--orange) 3.5px); }
 .quiz .key { flex: none; color: var(--ink-soft); }
@@ -1431,8 +1464,9 @@ figure.plate.qa .qa-item + .qa-item { margin-top: 28px; padding-top: 10px; borde
 figure.plate.qa .lead { margin: 0 0 8px; font-size: 16px; line-height: 1.7; word-break: keep-all; }
 figure.plate.qa fieldset.answers { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin: -4px 0 12px 1em; padding: 0; border: 0; min-width: 0; }
 figure.plate.qa fieldset.answers legend { float: left; margin: 0 4px 0 0; padding: 0; font-size: 15px; line-height: 30px; color: var(--ink-soft); }
-/* 답 단추는 작은 보통 단추다(위 "단추"). 누른 단추: 파인 면에 먹색 테와 밑줄(채우지 않는다. 인쇄와 강제 색 모드에서도 남는다) */
-figure.plate.qa button.answer[aria-pressed="true"] { border-color: var(--ink); background: var(--key-low); box-shadow: var(--press);
+/* 답 단추는 작은 보통 단추다(위 "단추"). 누른 단추: 파인 면과 밑줄(채우지 않는다. 밑줄은 인쇄와 강제 색 모드에서도 남는다.
+   결정 271 부터 먹색 테는 화면에 긋지 않고 종이에만 찍는다) */
+figure.plate.qa button.answer[aria-pressed="true"] { background: var(--key-low); box-shadow: var(--press);
   text-decoration: underline 2px; text-underline-offset: 4px; }
 figure.plate.qa .qa-ans .ans { margin: 0 0 16px 1em; padding: 2px 0 2px 10px; border-left: 3px solid var(--edge); }
 figure.plate.qa .qa-ans .ans[hidden] { display: none; }
@@ -1485,10 +1519,13 @@ table.tb.column th:last-child button.stage { margin-right: 0; padding-right: 0; 
 .perror pre.src .perr { display: block; padding-left: 4ch; white-space: normal; font-family: var(--sans); font-size: 15px; }
 .perror .ph { margin: 0 0 4px; color: var(--ink-soft); }
 
-/* 동작 줄이기와 강제 색 모드 (결정 270). 동작 줄이기에서는 키가 1px 내려가는 것을 전환 없이 바로 한다. 강제 색 모드에서는 면과
-   그림자가 사라지므로 고른 탭과 읽기 설정의 고른 칸에 밑줄을 긋고, 손으로 그린 고르는 칸을 기기의 것으로 돌린다 */
+/* 동작 줄이기와 강제 색 모드 (결정 270, 271). 동작 줄이기에서는 키가 1px 내려가는 것을 전환 없이 바로 하고, 영수증이 나오는
+   움직임을 하지 않는다(book.js 가 돌리지 않고, 돌더라도 clip-path: none 이 덮는다). 강제 색 모드에서는 면과 그림자가 사라지므로
+   고른 탭과 읽기 설정의 고른 칸에 밑줄을 긋고, 손으로 그린 고르는 칸을 기기의 것으로 돌린다. 입력 부품의 투명한 테는 이
+   모드에서 기기가 칠해 부품의 가장자리가 된다(결정 271) */
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { transition: none !important; }
+  p.verdict, p.away, div.perror, .proof { clip-path: none !important; }
 }
 @media (forced-colors: active) {
   :is(.proof .view, .faces .faceview, figure.plate.sheet > .leaf > .verview) button[aria-pressed="true"], details.reading label:has(input:checked) { text-decoration: underline 2px; text-underline-offset: 4px; }
@@ -1526,9 +1563,8 @@ p.bridge { margin: 32px 0 0; padding: 12px 0; text-indent: 0; border-top: 1px so
 .contents .readlog .logbar .count { margin-right: auto; padding: 2px 12px 0; font-size: 24px; line-height: 1.5; font-variant-numeric: tabular-nums;
   color: var(--lcd-ink); background: var(--lcd); border: 1px solid var(--edge); border-radius: var(--r-lcd);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), inset 0 -2px 0 rgb(0 0 0 / 0.5); }
-/* 면주의 줄(책 이름 · 쪽 / 차례 · 읽기 설정 · 판)을 밀지 않도록 면주 아래 오른쪽에 붙인다 */
-.runhead .loadnote { position: absolute; top: 100%; right: 16px; margin: 0; padding: 2px 12px; white-space: nowrap; font-size: 14px; line-height: 1.6;
-  color: var(--ink); background: var(--panel); border: 1px solid var(--edge); border-top: 0; border-radius: 0 0 var(--r-key) var(--r-key); box-shadow: var(--raise); }
+/* 면주의 줄(책 이름 · 쪽 / 차례 · 읽기 설정 · 판)을 밀지 않도록 면주 아래 오른쪽에 붙인다. 상태 표시창이다(위 "상태 표시창") */
+.runhead .loadnote { position: absolute; top: calc(100% + 6px); right: 16px; margin: 0; white-space: nowrap; }
 @media (max-width: 639px) { .runhead .loadnote { display: none; } }
 
 @media print {
@@ -1569,14 +1605,19 @@ p.bridge { margin: 32px 0 0; padding: 12px 0; text-indent: 0; border-top: 1px so
   button.slot { text-decoration: none; }
   figure.plate.touched > p.verdict { position: static; }
   /* 영수증은 종이에서 흰 바탕 그대로다: 종이의 배경과 출력구, 톱니, 그림자를 찍지 않고 판정과 교정지 사이의 점선만 남긴다 */
-  p.verdict, p.away, .proof { background: none; filter: none; margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; }
-  p.verdict::before, p.verdict::after, p.away::before, p.away::after, .proof::before, .proof::after { content: none; }
+  p.verdict, p.away, div.perror, .proof { background: none; filter: none; margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0;
+    clip-path: none !important; }
+  p.verdict::before, p.verdict::after, p.away::before, p.away::after, div.perror::before, div.perror::after, .proof::before, .proof::after { content: none; }
   .proof { border-top: 1px solid var(--edge); }   /* 영수증의 머리인 교정지도 괘선 하나로 앞 글과 가른다(잇는 교정지는 점선 그대로) */
   p.verdict, .sheet > p.verdict { font-size: 9pt; }   /* 큰 판정도 종이에서는 본문(10.5pt)보다 크지 않고(이 블록의 규칙) 픽셀 글꼴의
                                                         12px(9pt)이다(결정 270: 픽셀은 12px 의 배수에만). 글꼴로 가른다 */
   .contents > .stamp::before { content: none; }   /* 가제본 표시의 표시등은 찍지 않는다(결정 270). 이름표의 글은 남는다 */
   /* 문항의 패널은 종이에서 판면의 글이다. 고른 칸은 배경을 찍지 않는 종이에서도 보이게 먹의 굵은 테로 찍는다 */
   .quiz { margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; background: none; }
+  /* 입력 부품은 화면에서 테의 선 없이 면과 그림자로 서지만 종이에는 면도 그림자도 찍지 않는다. 그래서 종이에 남는 고르는 칸과
+     답 단추는 --edge 의 테로, 누른 답은 먹의 테로 찍는다(결정 271) */
+  .quiz label.opt input, figure.plate.qa button.answer { border-color: var(--edge); }
+  figure.plate.qa button.answer[aria-pressed="true"] { border-color: var(--ink); }
   .quiz label.opt input:checked { border: 5px solid var(--ink); }
   .proof.only-changed pre.out .pl:not(.chg) { display: block; }
   h1, h2, h3, figcaption, caption, .stmts .sh, .proof .ph, .appendix p.src { break-after: avoid; }

@@ -4344,10 +4344,12 @@ PIXEL_PLACES = (("p", "verdict"), (None, "ph"), ("p", "away"), (None, "lab"), ("
 # 이 안의 상태 낱말(.lab)은 픽셀이 아니라 둘레의 글꼴을 따른다(font-family: inherit). 교정지의 줄(pre. 고정폭 그대로),
 # 힌트(.hint)와 이름 풀이(.gh)와 읽으면서 물을 것(.ask)과 조판자 주(.tnote)의 머리 낱말(책의 글이지 결과가 아니다)
 PIXEL_KEEP = (("pre", None), (None, "hint"), (None, "gh"), (None, "ask"), (None, "tnote"))
-# static/book.js 가 붙이는 픽셀 자리(결정 270): 읽기 설정의 이름표(legend)와 독해 기록의 수(LCD). 찍힌 쪽에는 없으므로
-# FontText 가 아니라 book.js 의 글(book_chars 가 본문과 픽셀 두 갈래로 센다)이 그 글자를 대조한다. book.css 의 "스크립트가
-# 붙이는 픽셀 자리" 규칙의 선택자다(시험이 본다). 주 동작의 단추([찍기], [답 내기])는 결정 270 부터 산세리프다
-PIXEL_KEYS = ("details.reading legend", ".contents .readlog .count")
+# static/book.js 가 붙이는 픽셀 자리(결정 270, 271): 읽기 설정의 이름표(legend)와 독해 기록의 수(LCD), 상태 표시창(결정 271:
+# 방주의 알림, 교정지의 띠, 면주의 적재 표시). 찍힌 쪽에는 없으므로 FontText 가 아니라 book.js 의 글(book_chars 가 본문과
+# 픽셀 두 갈래로 센다)이 그 글자를 대조한다. book.css 의 "스크립트가 붙이는 픽셀 자리" 규칙의 선택자다(시험이 본다). 주 동작의
+# 단추([찍기], [답 내기])는 결정 270 부터 산세리프다
+PIXEL_KEYS = ("details.reading legend", ".contents .readlog .count",
+              "figure.plate .side .engnote", ".proof .band", ".runhead .loadnote")
 # 커밋된 글꼴에 없어 기기의 글꼴로 찍힌다는 것을 알고 둔 글자. {(갈래, 글자): 까닭}. 여기에 없는 글자가 글꼴에 없으면 멈춘다
 KNOWN_FALLBACK = {
     ("본문", "\u25b8"): "book.js 가 방주에 붙이는 안내의 표지(▸). IBM Plex Sans KR 에도 Goethe Mono 에도 없다(Galmuri11 에는 있지만 "

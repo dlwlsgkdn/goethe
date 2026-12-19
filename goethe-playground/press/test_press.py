@@ -1422,8 +1422,9 @@ class PageStyleTest(unittest.TestCase):
         """본문 대비가 4.5:1 이상이다(4단계 조건 5). 글자에 쓰는 색(먹, 보조, 문제의 글)마다 밝은 지면, 어두운 지면, 인쇄에서,
         글이 놓이는 면(바탕, 패널, 받침, 키, 키의 아래, 영수증) 모두 위에서 본다. 먹은 7:1 이상이다(결정 258, 270 의 접근성:
         본문 7:1, 보조 4.5:1, 경계 3:1). 경계(edge)는 글자에 쓰지 않으므로 3:1(비글자 대비) 이상만 본다. 주황(orange)은 어느
-        지면에서도 같고, 그 위의 글(on-orange)이 4.5:1 이상이며, 주황의 면과 점의 경계(주황 자신이나 --edge 의 테)가 면에서 3:1
-        이상이다. 표시창(lcd)의 글은 7:1(lcd-ink)과 4.5:1(lcd-dim) 이상이고 표시창의 경계가 바탕에서 3:1 이상이다(결정 270)."""
+        지면에서도 같고, 그 위의 글(on-orange)이 4.5:1 이상이며, 주황의 점(표시등)의 경계(--edge 의 테)가 면에서 3:1 이상이다.
+        주황의 키(주 동작)는 결정 271 부터 테가 없어 그 경계를 보증하지 않는다(이름이 적힌 단추라 글이 단추를 알린다. 조각의
+        약화). 표시창(lcd)의 글은 7:1(lcd-ink)과 4.5:1(lcd-dim) 이상이고 표시창의 경계가 바탕에서 3:1 이상이다(결정 270)."""
         light = css_tokens(self.css, ":root {")
         dark = css_tokens(self.css, ':root[data-theme="dark"] {')
         auto_dark = css_tokens(self.css, ':root:not([data-theme="light"]) {')
@@ -1472,6 +1473,37 @@ class PageStyleTest(unittest.TestCase):
                 self.assertRegex(bare, r"\A\s*@font-face\s*\{")
                 self.assertEqual(len(re.findall(r"@font-face", bare)), len(re.findall(r"@font-face\s*\{", bare)))
                 self.assertEqual(bare.count("{"), bare.count("}"))
+
+    def test_title_is_flat_and_inputs_have_no_border_lines(self):
+        """결정 271: 제목 패(책의 h1, 작업실의 틀 카드)는 테와 그림자가 없는 평평한 면이고, 입력 부품(단추, 탭의 키, 고르는 칸,
+        입력 칸, 읽기 설정의 표지와 보기)에는 테의 선이 없다. 테의 자리 1px 은 투명하게 남아 크기가 그대로이고 강제 색 모드에서
+        기기가 칠한다. 화면의 규칙에서 --edge 나 먹의 테와 점선 테는 입력 부품이 아닌 것(본문 위에 뜨는 읽기 설정의 판, 표시창,
+        출력구, 원문 상자, 저장 알림)에만 남는다. 종이(@media print)에는 면과 그림자가 없으므로 찍히는 고르는 칸과 답 단추에 테를 찍는다.
+        영수증이 나오는 움직임(clip-path)은 동작 줄이기와 인쇄에서 clip-path: none 이 덮는다."""
+        ws = build.read_text(os.path.join(build.STATIC, "workshop.css"))
+        control = re.compile(r"\b(?:button|select|textarea|input|label|summary)\b|\.step\b")
+        line = re.compile(r"\bborder(?:-color)?:[^;}]*var\(--(?:edge|ink)\)|\bborder-style:\s*dashed")
+        for name, css in (("book.css", self.css), ("workshop.css", ws)):
+            bare = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+            screen = bare[:bare.index("@media print")]
+            with self.subTest(sheet=name):
+                lined = [sel.strip() for sel, body in re.findall(r"([^{}]+)\{([^{}]*)\}", screen) if line.search(body)]
+                self.assertEqual([sel for sel in lined if control.search(sel)], [])
+                self.assertIn("border: 1px solid transparent", screen)
+                motion = bare[bare.index("@media (prefers-reduced-motion: reduce)"):]
+                self.assertIn("clip-path: none !important", motion[:motion.index("}\n}")])
+                printed = bare[bare.index("@media print"):]
+                self.assertIn("clip-path: none !important", printed)
+        book = re.sub(r"/\*.*?\*/", "", self.css, flags=re.S)
+        self.assertNotIn("box-shadow", re.search(r"\nh1 \{([^}]*)\}", book).group(1))
+        wsb = re.sub(r"/\*.*?\*/", "", ws, flags=re.S)
+        self.assertNotIn("box-shadow", re.search(r"\n\.card, \.panel \{([^}]*)\}", wsb).group(1))
+        self.assertIn("\n.panel { box-shadow: var(--raise); }", wsb)
+        self.assertIn(".quiz label.opt input, figure.plate.qa button.answer { border-color: var(--edge); }", book)
+        for js in (self.js, build.read_text(os.path.join(build.STATIC, "workshop.js"))):
+            self.assertIn('const STILL = matchMedia("(prefers-reduced-motion: reduce)");', js)
+            self.assertIn('if (STILL.matches', js)
+            self.assertIn('fill: "backwards"', js)
 
     def test_workshop_palette_is_the_book_palette(self):
         """작업실의 색은 책의 색과 같다(결정 258, 270. 작업실은 기기의 설정만 듣고, 인쇄의 양식은 면주의 LCD 를 먹으로 찍는 것
@@ -4387,8 +4419,10 @@ class FontTest(unittest.TestCase):
     def test_pixel_rules_match_the_build(self):
         """book.css 의 픽셀 규칙은 둘이다. 찍힌 쪽의 규칙은 빌드가 글자를 나누는 자리(PIXEL_PLACES, PIXEL_KEEP)와 같은
         선택자이고, 스크립트가 붙이는 픽셀 자리(읽기 설정의 이름표, 독해 기록의 수)의 규칙은 PIXEL_KEYS 의 선택자다(그 글은
-        book.js 의 글로 대조한다). 작업실은 픽셀 글꼴을 결과의 영수증(판정 줄, 교정지의 머리)과 이름표(면주의 범위 LCD, 틀과
-        견본의 이름표, [찍기]의 단축키)에 쓴다(결정 258, 270). 주 동작의 단추는 산세리프다."""
+        book.js 의 글로 대조한다. 결정 271 의 상태 표시창인 방주의 알림, 교정지의 띠, 면주의 적재 표시도 그 규칙에 든다).
+        작업실은 픽셀 글꼴을 결과의 영수증(판정 줄, 교정지의 머리)과 이름표(면주의 범위 LCD, 틀과 견본의 이름표, [찍기]의
+        단축키)와 상태 표시창(진행, 낡은 판의 알림, 짧은 알림, 넣어 보는 띠. 결정 271)에 쓴다(결정 258, 270, 271). 주 동작의
+        단추는 산세리프다."""
         places, keep = build.pixel_selectors()
         css = build.read_text(os.path.join(build.STATIC, "book.css"))
         self.assertIn(places + " { font-family: var(--pixel); }", css)
@@ -4402,8 +4436,9 @@ class FontTest(unittest.TestCase):
         # 작업실에서 픽셀 글꼴을 쓰는 규칙의 선택자(주석을 빼고 읽음)
         rules = re.sub(r"/\*.*?\*/", "", ws, flags=re.S)
         uses = [re.sub(r"\s+", " ", m.group(1)).strip() for m in re.finditer(r"([^{};]+)\{[^}]*var\(--pixel\)", rules)]
-        self.assertEqual(uses, [".runhead .scope", "legend", "button.primary kbd", ".verdict", ".proof-head"])
-        self.assertEqual(rules.count("var(--pixel)"), 5)
+        self.assertEqual(uses, [".runhead .scope", "legend", "button.primary kbd", ".verdict",
+                                ".busy > span, .stale, .toast, .trial-bar", ".proof-head"])
+        self.assertEqual(rules.count("var(--pixel)"), 6)
         for name in ("book.css", "workshop.css"):
             text = build.read_text(os.path.join(build.STATIC, name))
             self.assertIn('--pixel: "Galmuri11", "Goethe Mono", monospace;', text)

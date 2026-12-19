@@ -725,7 +725,7 @@ function selectFrame(frameId, sampleId, opts = {}) {
   renderSampleList();
   renderCard();
   clearProof();
-  setVerdict("아직 찍지 않았습니다.");
+  setVerdict(NOT_YET);
   updateScope(null);
   updateButtons();
   renderTrialBar();
@@ -779,8 +779,12 @@ function verdictParts(run, kind) {
   return [{ t: "끝났습니다" }];
 }
 
+// 아직 찍지 않은 판정 줄은 영수증이 아니다(결정 271): 종이 없이 출력구만 있다(.blank). 결과나 거절이 오면 종이가 된다.
+const NOT_YET = "아직 찍지 않았습니다.";
+
 function setVerdict(parts) {
   const v = $("verdict");
+  v.classList.toggle("blank", parts === NOT_YET);
   if (typeof parts === "string") { v.textContent = parts; return; }
   v.replaceChildren(...parts.flatMap((p) => [p.spot ? el("span", { class: "lab spot", text: p.t }) : p.t]));
 }
@@ -1308,6 +1312,25 @@ function revealVerdict() {
   const v = $("verdict");
   const r = v.getBoundingClientRect();
   if (r.top < 48 || r.bottom > window.innerHeight) v.scrollIntoView({ block: "nearest" });
+  feed();
+}
+
+// 영수증이 나오는 것(결정 271): [찍기], [질문 뽑기], [직전 판과 견주기]의 새 결과가 오면 판정 줄(과 그 둘째 줄인 첫 오류의 자리)과
+// 교정지의 종이를 출력구 아래부터 차례로 드러낸다. clip-path 만 움직이고(자리, 크기, DOM, 글은 그대로다) 끝나면 아무것도 남기지
+// 않는다(fill: backwards). 첫 조각은 180ms, 뒤 조각들은 120ms 뒤에 320ms 에 함께 연다(8단). 기다리지 않는다. 동작 줄이기에서는
+// 돌리지 않는다(양식의 clip-path: none 이 한 번 더 덮는다). 거절과 오류, 틀 바꾸기에서는 부르지 않는다(revealVerdict 를 부르는 세 곳만).
+const STILL = matchMedia("(prefers-reduced-motion: reduce)");
+const FEED = [{ clipPath: "inset(-4px -12px calc(100% - 3px) -12px)" }, { clipPath: "inset(-4px -12px -12px -12px)" }];
+function feed() {
+  const v = $("verdict");
+  const spot = v.nextElementSibling && v.nextElementSibling.matches(".spot-line:not([hidden])") ? v.nextElementSibling : null;
+  const list = [v, spot, $("proof")].filter((e) => e && e.getClientRects().length);
+  if (STILL.matches || typeof v.animate !== "function") return;
+  list.forEach((e, i) => {
+    for (const a of e.getAnimations()) if (a.id === "feed") a.cancel();
+    const a = e.animate(FEED, { duration: i ? 320 : 180, delay: i ? 120 : 0, easing: "steps(8, end)", fill: "backwards" });
+    a.id = "feed";
+  });
 }
 
 // ───────────────────────── 들이기와 내려받기 ─────────────────────────
