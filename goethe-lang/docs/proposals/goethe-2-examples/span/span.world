@@ -1,0 +1,6 @@
+world small
+  bridge north: on_deck 0
+  bridge south: on_deck 0
+  car k1: via north
+  car k2: via north
+  car k3: via south

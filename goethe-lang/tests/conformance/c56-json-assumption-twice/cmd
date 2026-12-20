@@ -1,0 +1,2 @@
+# C-56(194-2): 같은 것의 JSON. 심각도는 warning, params 에 what, id, name, n, max 가 있다
+check assumption_twice.goethe --world small.world --json

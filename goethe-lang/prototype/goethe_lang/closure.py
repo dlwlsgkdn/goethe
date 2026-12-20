@@ -80,11 +80,13 @@ def closure(feat, vocab, core=None):
         if isinstance(x, Transition):
             for e in x.emits:
                 if e.event not in feat.emitted:
-                    once(("unknown-emitted", x.id, e.event), diag("unknown-emitted", where, rid=x.id, event=e.event))
+                    # 표의 이름을 적는다(194-1, C-56. unknown-received 와 같음)
+                    once(("unknown-emitted", x.id, e.event), diag("unknown-emitted", where, rid=x.id, event=e.event,
+                                                                  table=table))
             continue
         for ref in x.since:
             if ref not in ids:
-                once(("unknown-basis", x.id, ref), diag("unknown-basis", where, rid=x.id, ref=ref))
+                once(("unknown-basis", x.id, ref), diag("unknown-basis", where, rid=x.id, ref=ref, table=table))
         if x.kind == "handled":
             if not x.handler:
                 problems.append(diag("handled-no-target", where, rid=x.id))

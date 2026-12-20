@@ -1,0 +1,2 @@
+# C-56(194-2, 결정 276): 타이머 T1 의 콜론 앞에 PaymentTimeout 을 세 번 적었다. 같은 주의가 타이머라고 적는다. 판정(종료 코드 0)은 그대로다
+check timer_twice.goethe --world small.world

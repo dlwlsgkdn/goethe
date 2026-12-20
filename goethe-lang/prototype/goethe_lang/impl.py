@@ -498,9 +498,10 @@ class Runner:
             raise
 
     def confirm(self, steps):
-        """시나리오 steps(구현에 보낼 꼴의 걸음들)만 새 프로세스에 넣어 구현의 프로세스가 다시 끝나는가. 적은 가장 짧은 반례를
-        한 번 확인한다(평가 반복 9바퀴의 오류 11, C-50). 하나씩 다시 넣는 동안(collect, shortest)은 앞선 건들을 같은 프로세스에
-        넣으므로, 대조 사이에 남는 상태(전역 변수 따위)가 있으면 그 반례만으로는 끝나지 않을 수 있다."""
+        """시나리오 steps(구현에 보낼 꼴의 걸음들)만 새 프로세스에 넣어 구현의 프로세스가 다시 끝나는가. 적은 반례(전수 대조의
+        가장 짧은 반례나 무작위 실행에서 찾은 반례)를 한 번 확인한다(평가 반복 9바퀴의 오류 11, C-50). 하나씩 다시 넣는
+        동안(collect, shortest)은 앞선 건들을 같은 프로세스에 넣으므로, 대조 사이에 남는 상태(전역 변수 따위)가 있으면 그
+        반례만으로는 끝나지 않을 수 있다."""
         self.close()
         try:
             self.send("walks", steps)
@@ -590,6 +591,11 @@ def compare_all(args, res, model, rep, feat, vocab, world, run):
             # 실행은 횟수를 상한 없이 세므로 포화된 횟수를 읽지 않는다(9-1의 답 (가), 결정 250, C-51)
             sat = saturated_mismatch(model, tr, pre, o, got, obs, run.records)
             more = {"form": "saturated", "counts": ", ".join(sat)} if sat else {}
+        if m is not model:
+            # 무작위 실행에서 찾은 반례는 가장 짧은 반례가 아니다(평가 반복 12바퀴의 오류 2, C-56). 전수 대조의 반례는 탐색한
+            # 상태마다 그곳에 이르는 가장 짧은 사건열에 한 걸음을 더해 너비 우선 차례로 넣어 본 것이라 그 가운데 가장 짧다.
+            # 걸음을 줄이지는 않는다(지시: 판정을 바꾸지 않고 글만 좁힘)
+            more = {"form": "walk"}
         d = diag("test-mismatch", {"file": rel(args.impl), "role": "impl"}, trace=tr, n=len(tr),
                  expected=describe(m, pre, r, o), actual=what, row=r.row, **more)
         res["mismatch"] = add(res, d)

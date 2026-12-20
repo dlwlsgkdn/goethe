@@ -1,0 +1,35 @@
+주의: w/cross_bridge.goethe:27: I2: 사건 횟수는 3 에서 멈추므로(포화) 횟수 Left, Entered 을(를) 더하거나 견주는 'at most' 비교는 실제 횟수와 다를 수 있습니다
+
+기능 CrossBridge  (어휘 Span, 범위 small: 대상의 인스턴스 3개)
+
+[1/4] 닫힘 검사
+  통과  상태 4 × 수신 사건 3 = 12칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 96개, 전이 864개를 모두 확인했습니다
+  통과  불변식 3개, 기한 0개의 조건, impossible 주장, 타이머 탈출, 담는 자리의 한계와 근거가 모든 상태에서 성립합니다
+  주의  사건 Held 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다
+        시나리오: Arrive(k1) → Arrive(k2) → Retry(k2) → Retry(k2) → Retry(k2)
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Arrive(k1)
+       ⇒ k1: Approaching → Crossing, north.on_deck 0 → 1, emits Entered(k1)  (lifecycle #1)
+  #2  Arrive(k1) → Arrive(k2)
+       ⇒ k2: Approaching → Waiting, emits Held(k2)  (lifecycle #2)
+  #3  Arrive(k1) → Arrive(k2) → Exit(k1) → Retry(k2)
+       ⇒ k2: Waiting → Crossing, north.on_deck 0 → 1, emits Entered(k2)  (lifecycle #3)
+  #4  Arrive(k1) → Arrive(k2) → Retry(k2)
+       ⇒ k2: Waiting → Waiting, emits Held(k2)  (lifecycle #4)
+  #5  Arrive(k1) → Exit(k1)
+       ⇒ k1: Crossing → Across, north.on_deck 1 → 0, emits Left(k1)  (lifecycle #5)
+  #6  Arrive(k1) → Arrive(k1)
+       ⇒ 무시  (lifecycle #6)
+  #7  Retry(k1)
+       ⇒ 무시  (lifecycle #7)
+  #8  Exit(k1)
+       ⇒ 무시  (lifecycle #8)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  통과  E1  Arrive(k1) → Arrive(k2) → Retry(k2) → Exit(k1) → Retry(k2) → Arrive(k3)  ⇒  (k1.state equals Across) and (k2.state equals Crossing) and (k3.state equals Crossing) and ((count of Held(k2)) equals 2)
+
+결과: 통과. 'checked up to small' 증거를 장부에 기록했습니다.

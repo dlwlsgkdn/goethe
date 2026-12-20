@@ -1,0 +1,2 @@
+# C-56(오류 1, 독립 검토): monitor 는 handled by 행에 닿은 Notice 를 가정의 at most 1 에 센다(C-52). 그래서 같은 사건열의 둘째 Notice 가 A1 을 깨고, 경보 Alert 는 기대에 들어 맞는다
+monitor w/notice_handed.goethe w/notice_handed.jsonl --world w/notify.world

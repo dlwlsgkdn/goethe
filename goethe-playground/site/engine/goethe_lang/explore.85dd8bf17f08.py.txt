@@ -256,6 +256,7 @@ def exploration_problems(model, rep, notes=True):
             more = {"form": "saturated", "counts": ", ".join(sat)} if sat else {}
         elif key[0] == "impossible":
             who, where = table, at(section=table, row=key[1], line=row_line.get(key[1]))
+            more = {"table": table}     # 글이 표의 이름을 쓴다(194-1, C-56. 예전에는 늘 lifecycle #n)
         elif key[0] == "wd":
             # 값이 정해지지 않는 걸음: 그 걸음을 다시 걸어 조건이 성립한 행을 자리에 적고(포화되지 않았을 때도), 그 행이 포화된
             # 횟수를 읽어 난 것이면 덧붙인다(평가 반복 10바퀴의 오류 4, C-52. 판정은 그대로다). 예전에는 표의 머리만 가리켰다

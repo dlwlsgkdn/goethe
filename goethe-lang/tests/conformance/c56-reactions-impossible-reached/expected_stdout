@@ -1,0 +1,24 @@
+기능 MuteDoorbell  (어휘 Bell, 범위 small: 대상의 인스턴스 1개)
+
+[1/4] 닫힘 검사
+  통과  받는 사건 3개마다 reactions 표의 행이 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 13개, 전이 38개를 모두 확인했습니다
+  오류  [reactions] reactions #4 은 impossible 이라고 했지만 도달할 수 있습니다
+        시나리오: Mute(b1) → Unmute(b1)
+  주의  사건 Mute 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다
+        시나리오: Mute(b1) → Mute(b1) → Mute(b1) → Mute(b1)
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Ring(b1)
+       ⇒ b1: emits Chimed(b1)  (reactions #1)
+  #2  Mute(b1) → Ring(b1)
+       ⇒ b1: missed 0 → 1, emits Silenced(b1)  (reactions #2)
+  #3  Mute(b1)
+       ⇒ b1: muted no → yes, emits nothing  (reactions #3)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  충돌  E1  Mute(b1) → Ring(b1) → Ring(b1) → Unmute(b1) → Ring(b1)  ⇒  (b1.missed equals 0) and (b1.muted equals no)
+
+결과: 실패. 위 오류를 해결해야 합니다.

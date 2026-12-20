@@ -225,6 +225,16 @@ def warnings(vocab, feat, world):
         for nm in sorted({x for x in names if names.count(x) > 1}):
             out.append(diag("listed-twice", where, where=part("listed-twice", key), name=nm))
 
+    # 가정과 타이머의 콜론 앞에 겹쳐 적은 이름(194-2, 결정 276, C-56). 그 사건은 적은 수만큼 셈에 들어간다. 판정은 그대로다
+    cons = [("assumption", x["constraint"], at(section="assumes", statement=x["id"], line=x.get("line")))
+            for x in feat.assumptions if x.get("constraint")]
+    cons += [("timer", x, at(section="observes", statement=x["id"], line=x.get("line"))) for x in feat.timers]
+    for kind, c, where in cons:
+        evs = c["events"]
+        for nm in dict.fromkeys(x for x in evs if x and evs.count(x) > 1):
+            out.append(diag("assumption-twice", where, what=part("assumption-twice", kind), id=c["id"], name=nm,
+                            n=evs.count(nm), max=c["max"]))
+
     # 겹친 문장 번호는 읽을 때의 오류다(syntax.check_statement_ids, 1단계의 사). 겹친 행 번호도 읽을 때의 오류다
     # (table.check_rows 의 duplicate-row-id, 1단계의 사, PR #180 남은 질문 35, 결정 225. 예전에는 여기의 주의)
 

@@ -1,0 +1,2 @@
+# C-56(오류 1): drop 이 없는 A1 을 깬 Notice 가 ignored 행에 닿으면 count of 와 at most 에 들고(E1), impossible 행에 닿으면 들지 않는다(E2). 경보는 깰 때마다 센다
+check w/notice_alert.goethe --world w/notify.world

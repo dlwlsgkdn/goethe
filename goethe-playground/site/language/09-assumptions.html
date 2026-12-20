@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="light dark">
 <title>9장. 가정 · Goethe 언어 안내서 · Goethe 가제본</title>
 <!--
-  press/build.py 가 goethe-lang/docs/language/09-assumptions.md 의 1–190행에서 찍었다. 원고는 고치지 않는다.
+  press/build.py 가 goethe-lang/docs/language/09-assumptions.md 의 1–202행에서 찍었다. 원고는 고치지 않는다.
   손으로 고치지 않는다. 고칠 것은 press/markdown.py, press/build.py, static/book.css 다.
   차례는 goethe-lang/docs/language/README.md 의 차례 표에서 짓는다. 살아 있는 도판은 없다.
 -->
@@ -22,7 +22,7 @@
   </div>
 </header>
 <main>
-<article class="wrap prose sheet guide language" id="language" data-src="goethe-lang/docs/language/09-assumptions.md:1-190">
+<article class="wrap prose sheet guide language" id="language" data-src="goethe-lang/docs/language/09-assumptions.md:1-202">
 <h1>9장. 가정</h1>
 <nav class="toc" aria-label="이 쪽의 차례"><ol><li><a href="#s1">1. 가정과 보증</a></li><li><a href="#s2">2. 고정된 꼴의 가정</a></li><li><a href="#s3">3. 가정이 표를 바꾼다</a></li><li><a href="#s4">4. if broken</a></li><li><a href="#s5">5. 한 사건에 걸린 가정 여럿</a></li><li><a href="#s6">6. opaque</a></li><li><a href="#s7">7. 이 장의 진술</a></li><li><a href="#s8">8. 정확한 규칙</a></li><li><a href="#s9">9. 이 장의 요약</a></li><li><a href="#s10">10. 해 볼 것</a></li></ol></nav>
 <p>기능은 혼자 움직이지 않습니다. 바깥의 사람과 시스템이 사건을 보내고, 기능은 그것을 받아 처리합니다. 바깥이 어떻게 움직일지에 대한 기대가 가정입니다. 이 장에서는 가정을 적고, 가정이 깨졌을 때 무엇을 할지 적습니다.</p>
@@ -39,7 +39,7 @@
 </code></pre></div>
 <p class="verdict">검사: 통과합니다(종료 코드 0).</p>
 <p><code translate="no">&lt;사건&gt;, &lt;사건&gt;: only after &lt;사건&gt;, at most &lt;n&gt; in total</code>은 검사기가 읽는 고정된 꼴입니다(설계 문서 5절). 생애 주기 대상의 인스턴스마다, 앞의 사건들은 뒤의 사건이 일어난 뒤에만 오고, 모두 합쳐 n번까지 온다는 뜻입니다. 8장의 타이머와 꼴이 같습니다.</p>
-<p><code lang="en" translate="no">only after PickupNotice</code>는 그 꾸러미에 <code lang="en" translate="no">PickupNotice</code>가 한 번이라도 있은 뒤라는 뜻입니다. <code lang="en" translate="no">Collect</code>마다 짝이 되는 <code lang="en" translate="no">PickupNotice</code>를 요구하지 않습니다. 콜론 앞에는 이 기능이 받는 사건(<code lang="en" translate="no">observes</code>의 <code lang="en" translate="no">received</code>)을 적고, <code lang="en" translate="no">only after</code> 뒤에는 이 기능이 받거나 내보내는 사건(<code lang="en" translate="no">received</code>나 <code lang="en" translate="no">emitted</code>)을 적습니다. 그 밖의 이름과 콜론 앞의 빈 항목(<code lang="en" translate="no">Collect, :</code>)은 읽지 못합니다(종료 코드 2, 결정 264).</p>
+<p><code lang="en" translate="no">only after PickupNotice</code>는 그 꾸러미에 <code lang="en" translate="no">PickupNotice</code>가 한 번이라도 있은 뒤라는 뜻입니다. <code lang="en" translate="no">Collect</code>마다 짝이 되는 <code lang="en" translate="no">PickupNotice</code>를 요구하지 않습니다. 콜론 앞에는 이 기능이 받는 사건(<code lang="en" translate="no">observes</code>의 <code lang="en" translate="no">received</code>)을 적고, <code lang="en" translate="no">only after</code> 뒤에는 이 기능이 받거나 내보내는 사건(<code lang="en" translate="no">received</code>나 <code lang="en" translate="no">emitted</code>)을 적습니다. 그 밖의 이름과 콜론 앞의 빈 항목(<code lang="en" translate="no">Collect, :</code>)은 읽지 못합니다(종료 코드 2, 결정 264). 콜론 앞에 같은 이름을 겹쳐 적으면(<code lang="en" translate="no">Collect, Collect</code>) 읽기는 하지만, 그 사건이 한 번 올 때마다 적은 수만큼 <code lang="en" translate="no">at most</code>의 셈에 들어간다는 <code translate="no">주의</code>를 냅니다(결정 276). 판정은 바뀌지 않습니다.</p>
 <p>꼴은 <code lang="en" translate="no">only after</code>와 <code lang="en" translate="no">at most</code>를 늘 함께 적습니다(결정 265). 순서만 말하고 싶으면 <code lang="en" translate="no">at most</code> 뒤에 이 기능에서 참인 횟수의 위쪽 끝을 적고, 횟수만 말하고 싶으면 <code lang="en" translate="no">only after</code> 뒤에 이 기능에서 그 사건보다 늘 먼저 오는 사건을 적습니다. 위의 A1은 둘 다 참입니다. 알림 뒤에만 오고, 한 꾸러미를 두 번 내주지 않습니다. 꼴을 채우려고 참인지 모르는 수나 사건을 지어 적지 않습니다. 둘 다 가정이어서, 운영 중의 기록이 그 수를 넘거나 그 사건보다 먼저 오면 <code lang="en" translate="no">monitor</code>가 가정이 깨졌다고 판정합니다(12장). 참인 값을 모르면 사람에게 묻습니다. 두 부분을 따로 적는 꼴은 아직 없습니다.</p>
 <p><code lang="en" translate="no">requires monitored</code>는 이 가정이 운영 중의 사건 기록으로 감시되기를 요구한다는 뜻입니다(12장). 고정된 꼴의 가정이 요구할 수 있는 증거는 이것 하나입니다.</p>
 <p>꼴이 틀리면 읽지 못합니다.</p>
@@ -70,6 +70,8 @@
 <li><code translate="no">emit &lt;사건&gt;</code>은 그 사건을 내보냅니다. 여기서는 사람이 살피도록 경보(<code lang="en" translate="no">Alarm</code>)를 냅니다.</li>
 </ul>
 <p><code lang="en" translate="no">drop</code>이 있으면 깬 사건을 버리고 적은 사건만 내보냅니다. <code lang="en" translate="no">drop</code>이 없으면 깬 사건도 표대로 처리하면서 적은 사건을 함께 내보냅니다. A1은 알림 없이 온 <code lang="en" translate="no">Collect</code>를 버리고 경보를 냅니다. 창구의 프로그램이 약속을 어겼다면 물건을 내주지 않고 사람을 부르는 것입니다.</p>
+<p><code lang="en" translate="no">drop</code>으로 버린 사건은 <code lang="en" translate="no">at most &lt;n&gt; in total</code>이 세는 횟수에 들지 않습니다. <code lang="en" translate="no">count of</code>(6장 10절)에도 들지 않습니다. 가정과 타이머가 세는 받은 사건은 <code lang="en" translate="no">count of</code>가 세는 사건과 같고, 다른 것은 <code lang="en" translate="no">handled by</code> 행에 닿은 사건을 <code lang="en" translate="no">monitor</code>가 가정의 판정에서만 세는 것 하나입니다. 가정이 깨졌든 아니든 <code lang="en" translate="no">impossible</code> 행과 행이 없는 칸에 닿은 사건은 세지 않습니다. <code lang="en" translate="no">only after</code> 뒤에 <code lang="en" translate="no">if broken</code>의 경보를 적었을 때, <code lang="en" translate="no">handled by</code> 행에 닿아 <code lang="en" translate="no">drop</code> 없는 가정이나 타이머를 깬 걸음의 경보는 예시가 그 판정에 넣지만 <code lang="en" translate="no">monitor</code>는 넣지 않습니다(6장 10절).</p>
+<div class="scroll"><table class="tb"><thead><tr><th scope="col">받은 사건이 지난 길</th><th scope="col"><code lang="en" translate="no">count of</code></th><th scope="col">가정과 타이머의 <code lang="en" translate="no">at most</code></th></tr></thead><tbody><tr><th scope="row" data-label="받은 사건이 지난 길">처리로 끝나는 행(<code lang="en" translate="no">lifecycle</code>의 7칸 행, <code lang="en" translate="no">reactions</code> 표의 행)이 처리함</th><td data-label="count of">셉니다</td><td data-label="가정과 타이머의 at most">셉니다</td></tr><tr><th scope="row" data-label="받은 사건이 지난 길"><code lang="en" translate="no">ignored</code> 행이 처리함</th><td data-label="count of">셉니다</td><td data-label="가정과 타이머의 at most">셉니다</td></tr><tr><th scope="row" data-label="받은 사건이 지난 길">가정이나 타이머를 깨고 <code lang="en" translate="no">if broken</code>의 <code lang="en" translate="no">drop</code>으로 버려짐</th><td data-label="count of">세지 않습니다</td><td data-label="가정과 타이머의 at most">세지 않습니다</td></tr><tr><th scope="row" data-label="받은 사건이 지난 길">가정이나 타이머가 깨졌지만 <code lang="en" translate="no">drop</code>이 없어 처리로 끝나는 행이나 <code lang="en" translate="no">ignored</code> 행이 처리함</th><td data-label="count of">셉니다</td><td data-label="가정과 타이머의 at most">셉니다</td></tr><tr><th scope="row" data-label="받은 사건이 지난 길"><code lang="en" translate="no">impossible</code> 행에 닿음</th><td data-label="count of">세지 않습니다</td><td data-label="가정과 타이머의 at most">세지 않습니다</td></tr><tr><th scope="row" data-label="받은 사건이 지난 길">행이 없는 칸에 닿음</th><td data-label="count of">세지 않습니다</td><td data-label="가정과 타이머의 at most">세지 않습니다</td></tr><tr><th scope="row" data-label="받은 사건이 지난 길"><code lang="en" translate="no">handled by</code> 행에 닿음</th><td data-label="count of">세지 않습니다</td><td data-label="가정과 타이머의 at most"><code lang="en" translate="no">check</code>와 예시, <code lang="en" translate="no">test</code>는 그 칸을 따라가지 않아 세지 않습니다. <code lang="en" translate="no">monitor</code>는 셉니다</td></tr></tbody></table></div>
 <p>경보 <code lang="en" translate="no">Alarm</code>은 어휘에 사건으로 선언하고, <code lang="en" translate="no">observes</code>의 <code lang="en" translate="no">emitted</code>에도 더합니다. 타이머 T1도 깨졌을 때 경보를 내게 고칩니다.</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>  timer T1 : PickupExpired: only after PickupNotice, at most 1 in total; if broken: drop, emit Alarm
 </code></pre></div>
@@ -142,7 +144,7 @@
 </ul>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="08-deadlines.html"><span class="dir">앞 쪽</span> 8장. 기한과 타이머</a><a class="next" rel="next" href="10-boundaries.html"><span class="dir">다음 쪽</span> 10장. 위임과 관할 밖과 policy</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/09-assumptions.md</code> 1–190행 (파일의 sha256 <code lang="en" translate="no">5d8f98a381a1</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/09-assumptions.md</code> 1–202행 (파일의 sha256 <code lang="en" translate="no">73cab3c506c1</code>)</p>
 </footer>
 </article>
 </main>

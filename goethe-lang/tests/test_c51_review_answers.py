@@ -373,7 +373,7 @@ class ObservedStateTest(unittest.TestCase):
         self.assertEqual(check(c, "issue_ticket.goethe", "dispenser.world")["exit"], 0)
 
     def test_the_examples_name_known_fields(self):
-        """저장소의 새 꼴의 예시(예제 스물여섯. C-52가 넷을 더해 서른, C-55가 넷을 더해 서른넷)는 모두 아는 필드와 사건만 적는다.
+        """저장소의 새 꼴의 예시(예제 스물여섯. C-52가 넷을 더해 서른, C-55가 넷을 더해 서른넷, C-56이 셋을 더해 서른일곱)는 모두 아는 필드와 사건만 적는다.
         판정이 바뀌지 않는다. 2단계의 함수 파일(C-54 가의 basics/, weather/)은 기능이 아니라 건너뛴다(tests/test_c54_function.py)."""
         from goethe_lang import function, syntax
         n = 0
@@ -390,7 +390,7 @@ class ObservedStateTest(unittest.TestCase):
                         self.assertEqual(syntax.check_observed_state(vocab, feat), [])
                         self.assertEqual(syntax.check_count_events(vocab, feat), [])
                         n += 1
-        self.assertEqual(n, 34)
+        self.assertEqual(n, 37)
 
 
 class CountUndeclaredTest(unittest.TestCase):
@@ -593,7 +593,7 @@ class ThreeExamplesTest(unittest.TestCase):
 
     def test_the_readme_counts(self):
         readme = read(os.path.join(EXAMPLES, "README.md"))
-        self.assertIn("기능 서른넷이다. 서른넷 모두", readme)   # C-52가 넷을, C-55가 넷을 더함(예전에는 스물여섯)
+        self.assertIn("기능 서른일곱이다. 서른일곱 모두", readme)   # C-52가 넷을, C-55가 넷을, C-56이 셋을 더함(예전에는 스물여섯)
         self.assertNotIn("스물셋", readme)
         self.assertIn("예제 42와 45는 넣지 않았다", readme)
 

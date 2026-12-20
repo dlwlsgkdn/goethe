@@ -1,0 +1,405 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 0,
+  "summary": {
+    "result": "pass",
+    "errors": 0,
+    "warnings": 1,
+    "notes": 1
+  },
+  "diagnostics": [
+    {
+      "code": "assumption-twice",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "가정 A1 의 콜론 앞에 PaymentApproved 을(를) 2번 적었습니다. PaymentApproved 은(는) 한 번 일어날 때마다 at most 1 in total 의 셈에 2번 들어갑니다. 그렇게 셀 뜻이 아니면 한 번만 적습니다",
+      "who": null,
+      "location": {
+        "file": "assumption_twice.goethe",
+        "role": "feature",
+        "line": 7,
+        "section": "assumes",
+        "row": null,
+        "statement": "A1"
+      },
+      "trace": null,
+      "params": {
+        "what": "가정",
+        "id": "A1",
+        "name": "PaymentApproved",
+        "n": 2,
+        "max": 1
+      },
+      "repairs": {
+        "allowed": [
+          "주의가 가리키는 줄을 고친다.",
+          "예시에 걸린 주의는 고치지 않고 사람에게 알린다.",
+          "어휘와 범위에 걸린 주의는 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-examples",
+            "text": "사람이 답한 예시를 고치거나 지운다."
+          },
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "handed-off",
+      "severity": "note",
+      "label": "참고",
+      "kind": null,
+      "message": "lifecycle #8 은 RefundOrder 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다",
+      "who": null,
+      "location": {
+        "file": "assumption_twice.goethe",
+        "role": "feature",
+        "line": 29,
+        "section": "lifecycle",
+        "row": "8",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "rid": "8",
+        "handler": "RefundOrder"
+      },
+      "repairs": {
+        "allowed": [
+          "9절 보고의 \"검사가 닿지 않는 곳\"에 넘긴 칸으로 적는다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [],
+  "warnings": [
+    {
+      "code": "assumption-twice",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "가정 A1 의 콜론 앞에 PaymentApproved 을(를) 2번 적었습니다. PaymentApproved 은(는) 한 번 일어날 때마다 at most 1 in total 의 셈에 2번 들어갑니다. 그렇게 셀 뜻이 아니면 한 번만 적습니다",
+      "who": null,
+      "location": {
+        "file": "assumption_twice.goethe",
+        "role": "feature",
+        "line": 7,
+        "section": "assumes",
+        "row": null,
+        "statement": "A1"
+      },
+      "trace": null,
+      "params": {
+        "what": "가정",
+        "id": "A1",
+        "name": "PaymentApproved",
+        "n": 2,
+        "max": 1
+      },
+      "repairs": {
+        "allowed": [
+          "주의가 가리키는 줄을 고친다.",
+          "예시에 걸린 주의는 고치지 않고 사람에게 알린다.",
+          "어휘와 범위에 걸린 주의는 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-examples",
+            "text": "사람이 답한 예시를 고치거나 지운다."
+          },
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    }
+  ],
+  "feature": "PlaceOrder",
+  "vocabulary": "Commerce",
+  "world": {
+    "name": "small",
+    "orders": 3,
+    "stocks": 2
+  },
+  "closure": {
+    "states": 4,
+    "received": 5,
+    "problems": []
+  },
+  "exploration": {
+    "truncated": false,
+    "states": 1232,
+    "edges": 11022,
+    "invariants": 10,
+    "within": 1,
+    "problems": [],
+    "frontier": [
+      {
+        "code": "handed-off",
+        "severity": "note",
+        "label": "참고",
+        "kind": null,
+        "message": "lifecycle #8 은 RefundOrder 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다",
+        "who": null,
+        "location": {
+          "file": "assumption_twice.goethe",
+          "role": "feature",
+          "line": 29,
+          "section": "lifecycle",
+          "row": "8",
+          "statement": null
+        },
+        "trace": null,
+        "params": {
+          "rid": "8",
+          "handler": "RefundOrder"
+        },
+        "repairs": {
+          "allowed": [
+            "9절 보고의 \"검사가 닿지 않는 곳\"에 넘긴 칸으로 적는다."
+          ],
+          "forbidden": []
+        },
+        "ask_human": "never"
+      }
+    ]
+  },
+  "rows": [
+    {
+      "row": "1",
+      "line": 22,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "o1",
+        "text": "o1: Draft → AwaitingPayment, A.reserved 0 → 2, B.reserved 0 → 1, emits PaymentRequested(o1), StockReserved(o1, A, 2), StockReserved(o1, B, 1)  (lifecycle #1)"
+      }
+    },
+    {
+      "row": "2",
+      "line": 23,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "Submit",
+          "o3"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "o3",
+        "text": "o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)"
+      }
+    },
+    {
+      "row": "3",
+      "line": 24,
+      "trace": [
+        [
+          "Cancel",
+          "o1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "o1",
+        "text": "o1: Draft → Cancelled, emits nothing  (lifecycle #3)"
+      }
+    },
+    {
+      "row": "5",
+      "line": 26,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "PaymentApproved",
+          "o1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "o1",
+        "text": "o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)"
+      }
+    },
+    {
+      "row": "6",
+      "line": 27,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "Cancel",
+          "o1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "o1",
+        "text": "o1: AwaitingPayment → Cancelled, A.reserved 2 → 0, B.reserved 1 → 0, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)"
+      }
+    },
+    {
+      "row": "7",
+      "line": 28,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "Submit",
+          "o1"
+        ]
+      ],
+      "outcome": {
+        "kind": "ignored",
+        "order": "o1",
+        "text": "무시  (lifecycle #7)"
+      }
+    },
+    {
+      "row": "9",
+      "line": 30,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "PaymentApproved",
+          "o1"
+        ],
+        [
+          "Submit",
+          "o1"
+        ]
+      ],
+      "outcome": {
+        "kind": "ignored",
+        "order": "o1",
+        "text": "무시  (lifecycle #9)"
+      }
+    },
+    {
+      "row": "11",
+      "line": 32,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "Cancel",
+          "o1"
+        ],
+        [
+          "PaymentApproved",
+          "o1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "o1",
+        "text": "o1: Cancelled → Cancelled, emits RefundRequested(o1)  (lifecycle #11)"
+      }
+    },
+    {
+      "row": "12",
+      "line": 33,
+      "trace": [
+        [
+          "Cancel",
+          "o1"
+        ],
+        [
+          "Submit",
+          "o1"
+        ]
+      ],
+      "outcome": {
+        "kind": "ignored",
+        "order": "o1",
+        "text": "무시  (lifecycle #12)"
+      }
+    }
+  ],
+  "examples": [
+    {
+      "id": "E1",
+      "line": 80,
+      "ok": true,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ]
+      ],
+      "expect": "o1.state equals AwaitingPayment",
+      "diagnostic": null
+    },
+    {
+      "id": "E2",
+      "line": 82,
+      "ok": true,
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ],
+        [
+          "PaymentTimeout",
+          "o1"
+        ],
+        [
+          "PaymentApproved",
+          "o1"
+        ]
+      ],
+      "expect": "(count of RefundRequested(o1)) equals 1",
+      "diagnostic": null
+    }
+  ],
+  "evidence": {
+    "kind": "checked",
+    "detail": "checked up to small",
+    "statements": [
+      "lifecycle",
+      "I1",
+      "I2",
+      "I3",
+      "I4",
+      "I5",
+      "I6",
+      "I7",
+      "I8",
+      "I9",
+      "I10",
+      "L1"
+    ]
+  }
+}

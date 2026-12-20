@@ -1,0 +1,42 @@
+feature NoticeAlert                           uses Notify  grammar: 2
+unapproved
+
+-- C-56의 시험 자료(평가 반복 12바퀴의 오류 1). drop 이 없는 A1 을 깬 Notice 는 표대로 처리된다. ignored 행이 처리한 것은
+-- count of 에도 at most 에도 들고(E1), impossible 행에 닿은 것은 들지 않는다(E2). 경보는 깰 때마다 센다
+assumes
+  A1  Notice: only after Pay, at most 1 in total
+      if broken: emit Alert
+      requires monitored
+
+observes
+  received : Pay, Notice
+  emitted  : Thanks, Alert
+  state    : Payment.state
+
+lifecycle Payment.state                       resting: Waiting, Paid
+  | # | in      | on     | when | next | does    | emits    |
+  | 1 | Waiting | Pay    | any  | Paid | nothing | Thanks() |
+  | 2 | Waiting | Notice | impossible since A1 |
+  | 3 | Paid    | Pay, Notice | ignored |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Pay(p1), Notice(p1), Notice(p1), Notice(p1)
+      expect: ((count of Notice(p1)) equals 3) and ((count of Alert(p1)) equals 2)
+  E2  trace: Notice(p1), Pay(p1), Notice(p1)
+      expect: ((count of Notice(p1)) equals 1) and ((count of Alert(p1)) equals 1)
