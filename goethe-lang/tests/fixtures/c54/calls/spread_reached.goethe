@@ -1,0 +1,34 @@
+feature SpreadReached                             uses Meter  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Set
+  emitted  : Shown
+  state    : Gauge.level
+
+reactions Gauge
+  | # | on  | when            | does                                         | emits           |
+  | 1 | Set | n less than 5   | gauge.level becomes Spread(n: n) since guard | Shown(value: 0) |
+  | 2 | Set | not (n less than 5) | nothing                                     | nothing         |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

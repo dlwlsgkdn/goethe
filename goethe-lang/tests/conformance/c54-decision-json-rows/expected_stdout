@@ -1,0 +1,78 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 0,
+  "summary": {
+    "result": "pass",
+    "errors": 0,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [],
+  "errors": [],
+  "warnings": [],
+  "decision": "Fee",
+  "vocabulary": "Grid",
+  "world": {
+    "name": "small",
+    "inputs": 18
+  },
+  "rows": {
+    "inputs": 18,
+    "required": 18,
+    "branches": 4,
+    "refused": 0,
+    "values": 18,
+    "declared": [
+      {
+        "input": "l",
+        "type": "Level",
+        "values": [
+          "Low",
+          "Mid",
+          "High"
+        ]
+      }
+    ],
+    "problems": []
+  },
+  "places": {
+    "checked": [
+      {
+        "branch": "행 1",
+        "line": 6,
+        "how": "type",
+        "range": "0~0",
+        "type": "Small"
+      },
+      {
+        "branch": "행 2",
+        "line": 7,
+        "how": "type",
+        "range": "0~0",
+        "type": "Small"
+      },
+      {
+        "branch": "행 3",
+        "line": 8,
+        "how": "type",
+        "range": "2~2",
+        "type": "Small"
+      },
+      {
+        "branch": "행 4",
+        "line": 9,
+        "how": "type",
+        "range": "0~9",
+        "type": "Small"
+      }
+    ],
+    "problems": []
+  },
+  "always": {
+    "statements": 1,
+    "inputs": 18,
+    "problems": []
+  },
+  "evidence": null
+}

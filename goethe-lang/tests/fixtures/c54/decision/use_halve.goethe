@@ -1,0 +1,10 @@
+decision UseHalve(n: Small, l: Level) : Small     uses Grid  grammar: 2
+unapproved
+
+table
+  | # | l                 | n          | result      |
+  | 1 | Low               | at least 2 | Halve(n: n) |
+  | 2 | Low               | less than 2 | 0          |
+  | 3 | is one of Mid, High | any      | 0           |
+always
+  none

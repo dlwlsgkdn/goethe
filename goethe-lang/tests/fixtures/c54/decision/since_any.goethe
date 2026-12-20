@@ -1,0 +1,9 @@
+decision SinceAny(n: Small, l: Level) : Small     uses Grid  grammar: 2
+unapproved
+
+table
+  | # | l   | n          | result            |
+  | 1 | any | any        | n - 0 since guard |
+  | 2 | Low | at least 1 | 0                 |
+always
+  none

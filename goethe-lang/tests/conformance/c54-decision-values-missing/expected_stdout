@@ -1,0 +1,1 @@
+오류: w/fee.goethe:1: 결정표 Fee 의 입력 n: 타입 Small 에 범위 small 의 values 줄이 없습니다. 결정표의 수 입력은 범위가 values 로 열어야 합니다(결정 108, 12절의 열거한 값)

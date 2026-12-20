@@ -1,0 +1,33 @@
+feature ShowBand                                 uses Grid  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Set
+  emitted  : Shown
+  state    : Gauge.level
+
+reactions Gauge
+  | # | on  | when | does | emits |
+  | 1 | Set | n between 1 and 4 inclusive | gauge.level becomes Fee(n: n, l: Mid) | Shown(value: Tier(n: n)) |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

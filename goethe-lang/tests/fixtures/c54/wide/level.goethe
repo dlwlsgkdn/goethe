@@ -1,0 +1,10 @@
+decision LevelDown(x: Huge, l: Level) : Huge     uses Wide  grammar: 2
+unapproved
+
+table
+  | # | l    | x           | result            |
+  | 1 | Low  | any         | 0                 |
+  | 2 | High | equals 0    | 0                 |
+  | 3 | High | is not 0    | x - 1 since guard |
+always
+  none

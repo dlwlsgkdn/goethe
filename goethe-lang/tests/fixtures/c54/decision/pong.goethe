@@ -1,0 +1,9 @@
+function Pong(n: Small) : Small     uses Grid  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  Ping(n: n, l: Low)
+always
+  none

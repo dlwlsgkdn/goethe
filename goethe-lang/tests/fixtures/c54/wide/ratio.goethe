@@ -1,0 +1,10 @@
+function Ratio(x: Huge) : Huge             uses Wide  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  when x less than 5: 100 divided by x rounded down to 1 since guard
+  when x at least 5: 0
+always
+  none

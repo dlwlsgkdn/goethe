@@ -1,0 +1,2 @@
+# C-54 나: 결정표의 행의 칸이 거절 갈래를 막지 못한다(196-1 의 답)
+check w/pick_spread_open.goethe --world w/meter.world

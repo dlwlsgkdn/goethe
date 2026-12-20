@@ -1,0 +1,10 @@
+decision Peek(n: Small, l: Level) : Small     uses Grid  grammar: 2
+unapproved
+
+table
+  | # | l    | n          | result   |
+  | 1 | Low  | any        | g1.level |
+  | 2 | Mid  | any        | 0        |
+  | 3 | High | at least 0 | 0        |
+always
+  none

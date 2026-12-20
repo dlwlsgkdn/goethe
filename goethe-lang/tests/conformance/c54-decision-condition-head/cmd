@@ -1,0 +1,2 @@
+# C-54 나: 머리에 조건을 두고 칸에 yes, no, any 를 적는다(2-2 의 (가)). 예·아니오 입력의 머리는 칸의 yes, no 를 equals 로 읽는다(결정 161)
+check w/bonus.goethe --world w/grid.world

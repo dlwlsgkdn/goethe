@@ -1,0 +1,2 @@
+# C-54 나: 결정표의 겹침, 빈틈, 공허함, since guard 의 값, 명제를 한 결정표에서 함께(--json)
+check w/mixed.goethe --world w/grid.world --json

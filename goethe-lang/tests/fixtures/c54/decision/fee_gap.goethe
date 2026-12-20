@@ -1,0 +1,12 @@
+decision FeeGap(n: Small, l: Level) : Small     uses Grid  grammar: 2
+unapproved
+
+table
+  | # | l    | n           | result |
+  | 1 | Low  | any         | 0      |
+  | 2 | Mid  | less than 5 | 0      |
+  | 3 | Mid  | more than 5 | 2      |
+  | 4 | High | any         | n      |
+always
+  I1  result at most n
+      requires checked

@@ -1,0 +1,10 @@
+decision Shipping(net: Amount) : Amount     uses Shop  grammar: 2
+unapproved
+
+table
+  | # | net               | result |
+  | 1 | less than 50000   | 3000   |
+  | 2 | at least 50000    | 0      |
+always
+  I1  result at most 3000
+      requires checked

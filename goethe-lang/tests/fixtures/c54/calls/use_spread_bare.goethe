@@ -1,0 +1,9 @@
+function UseSpreadBare(n: Small) : Small     uses Meter  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  Spread(n: n)
+always
+  none

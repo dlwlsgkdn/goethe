@@ -1,0 +1,10 @@
+decision HeadBand(n: Small, f: Flag) : Small     uses Grid  grammar: 2
+unapproved
+
+table
+  | # | n between 1 and 4 inclusive | f   | result |
+  | 1 | yes                         | any | 1      |
+  | 2 | no                          | yes | 0      |
+  | 3 | no                          | no  | 0      |
+always
+  none

@@ -1,0 +1,2 @@
+# C-54 나: 행의 칸에 단순하지 않은 비교(is not)가 있으면 좁히지 않는다(196-9 의 답의 가장 좁은 꼴)
+check w/level.goethe --world w/wide.world

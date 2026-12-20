@@ -1,0 +1,10 @@
+decision Bonus(n: Small, f: Flag) : Small     uses Grid  grammar: 2
+unapproved
+
+table
+  | # | n more than 4 | f   | result |
+  | 1 | yes           | yes | 2      |
+  | 2 | yes           | no  | 1      |
+  | 3 | no            | any | 0      |
+always
+  none

@@ -1,0 +1,272 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 4,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "decision-form",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "결정표 파일을 해석하지 못했습니다: 행 1 의 칸 'maybe': 머리 n more than 4 은(는) 조건이라 칸에 yes, no, any 만 적습니다",
+      "who": null,
+      "location": {
+        "file": "w/form_cells.goethe",
+        "role": "decision",
+        "line": 6,
+        "section": "table",
+        "row": "1",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "reason": "행 1 의 칸 'maybe': 머리 n more than 4 은(는) 조건이라 칸에 yes, no, any 만 적습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "decision-form",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "결정표 파일을 해석하지 못했습니다: 행 2 의 칸이 비었습니다. 보지 않는 열은 any 로 적습니다(7절)",
+      "who": null,
+      "location": {
+        "file": "w/form_cells.goethe",
+        "role": "decision",
+        "line": 7,
+        "section": "table",
+        "row": "2",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "reason": "행 2 의 칸이 비었습니다. 보지 않는 열은 any 로 적습니다(7절)"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "decision-form",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "결정표 파일을 해석하지 못했습니다: 행 3 의 칸 'm': 값만 쓴 칸은 열거 값, 정수 리터럴, yes, no 입니다. 다른 식과 견주려면 'equals <식>' 으로 적습니다",
+      "who": null,
+      "location": {
+        "file": "w/form_cells.goethe",
+        "role": "decision",
+        "line": 8,
+        "section": "table",
+        "row": "3",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "reason": "행 3 의 칸 'm': 값만 쓴 칸은 열거 값, 정수 리터럴, yes, no 입니다. 다른 식과 견주려면 'equals <식>' 으로 적습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "decision-form",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "결정표 파일을 해석하지 못했습니다: 행의 번호 'x' 은(는) 1 이상의 정수가 아닙니다",
+      "who": null,
+      "location": {
+        "file": "w/form_cells.goethe",
+        "role": "decision",
+        "line": 9,
+        "section": "table",
+        "row": "x",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "reason": "행의 번호 'x' 은(는) 1 이상의 정수가 아닙니다"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [
+    {
+      "code": "decision-form",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "결정표 파일을 해석하지 못했습니다: 행 1 의 칸 'maybe': 머리 n more than 4 은(는) 조건이라 칸에 yes, no, any 만 적습니다",
+      "who": null,
+      "location": {
+        "file": "w/form_cells.goethe",
+        "role": "decision",
+        "line": 6,
+        "section": "table",
+        "row": "1",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "reason": "행 1 의 칸 'maybe': 머리 n more than 4 은(는) 조건이라 칸에 yes, no, any 만 적습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "decision-form",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "결정표 파일을 해석하지 못했습니다: 행 2 의 칸이 비었습니다. 보지 않는 열은 any 로 적습니다(7절)",
+      "who": null,
+      "location": {
+        "file": "w/form_cells.goethe",
+        "role": "decision",
+        "line": 7,
+        "section": "table",
+        "row": "2",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "reason": "행 2 의 칸이 비었습니다. 보지 않는 열은 any 로 적습니다(7절)"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "decision-form",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "결정표 파일을 해석하지 못했습니다: 행 3 의 칸 'm': 값만 쓴 칸은 열거 값, 정수 리터럴, yes, no 입니다. 다른 식과 견주려면 'equals <식>' 으로 적습니다",
+      "who": null,
+      "location": {
+        "file": "w/form_cells.goethe",
+        "role": "decision",
+        "line": 8,
+        "section": "table",
+        "row": "3",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "reason": "행 3 의 칸 'm': 값만 쓴 칸은 열거 값, 정수 리터럴, yes, no 입니다. 다른 식과 견주려면 'equals <식>' 으로 적습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "decision-form",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "결정표 파일을 해석하지 못했습니다: 행의 번호 'x' 은(는) 1 이상의 정수가 아닙니다",
+      "who": null,
+      "location": {
+        "file": "w/form_cells.goethe",
+        "role": "decision",
+        "line": 9,
+        "section": "table",
+        "row": "x",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "reason": "행의 번호 'x' 은(는) 1 이상의 정수가 아닙니다"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "warnings": []
+}

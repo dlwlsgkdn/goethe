@@ -1,0 +1,10 @@
+decision Bands(x: Huge, y: Huge) : Huge     uses Wide  grammar: 2
+unapproved
+
+table
+  | # | x                | y                          | result             |
+  | 1 | at most 4        | any                        | 0                  |
+  | 2 | more than 4      | at most 1                  | x - 4 since guard  |
+  | 3 | more than 4      | more than 1                | y - 2 since guard  |
+always
+  none

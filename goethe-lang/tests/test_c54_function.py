@@ -356,6 +356,10 @@ class ReviewFixesTest(unittest.TestCase):
         self.assertEqual(function.declared_size("Huge", f.vocab), 10000000001)
         self.assertIsInstance(function.declared("Huge", f.vocab), range)
         res = c.check("dec_huge.goethe", "--world", "review.world")
+        # 조건이 단순한 비교라 좁힌 구간으로 확인한다(196-9 의 답, C-54 나). 단순하지 않으면 예전처럼 상한을 알린다
+        self.assertEqual([x["how"] for x in res["places"]["checked"]], ["interval", "type"])
+        c.edit("dec_huge.goethe", "more than 0", "is not 0")
+        res = c.check("dec_huge.goethe", "--world", "review.world")
         self.assertEqual([p["params"].get("form") for p in res["places"]["problems"]], ["too-many"])
 
     def test_enumerated_failure_is_not_also_passed(self):

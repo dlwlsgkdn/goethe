@@ -1,0 +1,2 @@
+# C-54 나: 칸이 모두 any 인 행에는 since guard 의 근거가 될 조건이 없다(결정 111, 169)
+check w/since_any.goethe --world w/grid.world

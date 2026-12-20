@@ -1,0 +1,8 @@
+decision Refusing(n: Small) : Small, refuses Empty     uses Grid  grammar: 2
+unapproved
+
+table
+  | # | n | result |
+  | 1 | any | 0 |
+always
+  none

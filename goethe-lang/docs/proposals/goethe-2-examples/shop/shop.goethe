@@ -1,0 +1,6 @@
+vocabulary Shop                               owner: human  grammar: 2
+
+-- 제안 문서 2절의 배송비(함수)와 7절의 할인(결정표)이 쓰는 어휘를 2단계 꼴로 적었다(C-54 나). 두 타입의 선언은 4절의 것
+-- 그대로다. 4절의 다른 선언은 레코드, 글, 모음이거나 이 예시가 쓰지 않아 옮기지 않았다.
+type Amount     is integer KRW, between 0 and 10000000000 inclusive, step 1
+type CouponKind is one of NoCoupon, Rate, Fixed

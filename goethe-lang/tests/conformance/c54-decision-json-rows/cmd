@@ -1,0 +1,2 @@
+# C-54 나: 결정표의 check 결과(--json). 열쇠 decision, rows 와 선언된 전체로 연 입력(declared)
+check w/fee.goethe --world w/grid.world --json

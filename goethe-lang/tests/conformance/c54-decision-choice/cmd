@@ -1,0 +1,2 @@
+# C-54 나: 식 하나만 살피고 행이 다섯 이하인 결정표는 오류다(결정 118, 134). 2절의 Shipping 을 결정표로 쓴 것
+check w/shipping_table.goethe --world w/shop.world

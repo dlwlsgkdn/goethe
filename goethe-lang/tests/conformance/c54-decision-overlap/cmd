@@ -1,0 +1,2 @@
+# C-54 나: 두 행에 함께 맞는 열거한 입력(겹침, 7절)
+check w/fee_overlap.goethe --world w/grid.world

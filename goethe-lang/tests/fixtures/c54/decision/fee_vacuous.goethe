@@ -1,0 +1,12 @@
+decision FeeVacuous(n: Small, l: Level) : Small     uses Grid  grammar: 2
+unapproved
+
+table
+  | # | l    | n           | result |
+  | 1 | Low  | any         | 0      |
+  | 2 | Mid  | less than 4 | 1      |
+  | 3 | Mid  | equals 4    | 1      |
+  | 4 | Mid  | more than 4 | 2      |
+  | 5 | High | any         | n      |
+always
+  none

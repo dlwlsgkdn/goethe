@@ -1,0 +1,2 @@
+# C-54 나: 결정표의 머리 행의 식은 조건의 자리라 between 을 받지 않는다. 칸에서만 받는다(3-2 의 (가), 결정 120)
+check w/head_between.goethe --world w/grid.world
