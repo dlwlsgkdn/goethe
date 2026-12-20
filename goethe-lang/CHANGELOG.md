@@ -2,6 +2,80 @@
 
 버전 규칙과 작업 주기는 저장소 최상위의 [`CONVENTIONS.md`](../CONVENTIONS.md)에 있습니다. 최신 버전이 위에 옵니다.
 
+## 0.3.5 (2026-12-20)
+
+변경 조각 3개를 묶은 버전입니다(`tools/changes.py bundle`). 올림은 묶인 조각 가운데 가장 큰 것을 따라 끝자리입니다.
+
+### C-54 가: goethe 2 2단계의 가. 함수(`function` 파일의 `check`와 기능에서 함수 부르기) (PR #196)
+
+goethe 2 2단계의 첫 단위 가(제안 문서 `docs/proposals/goethe-2-core-grammar.md` 17.3의 가. 함수)입니다. 기존 진술의 글과 통과하던 파일의 판정은 바꾸지 않았고, 기존 적합성 사례 521개의 기대 출력은 그대로입니다. 17.3의 "먼저 정할 것" 넷은 소유자가 2026-12-18에 모두 권고대로 정했습니다. 문법이나 의미를 골라야 하는 곳은 고르지 않고 가장 좁은 꼴로 두어 PR의 남은 질문에 권고와 함께 적었습니다.
+
+#### 함수 파일의 `check`
+
+새 모듈 `prototype/goethe_lang/function.py`가 함수 파일(첫 낱말이 `function`인 파일)을 읽고 판정합니다. 머리줄은 `function <이름>(<입력>: <타입>, …) : <결과 타입>[, refuses <사유>]     uses <어휘>  grammar: 2`입니다(`refuses`는 하나, 이름은 영문자, 숫자, `_`). 승인 줄 다음에 절 `requires`, `gives`, `always`를 이 차례로 적습니다(내용이 없으면 `none`). `requires`는 명제의 자리라 `whenever`, `exactly when`, `between … inclusive`를 받고(결정 120), `when` 갈래의 조건은 받지 않습니다(결정 137). `gives`는 갈래 없는 식 하나이거나 `when <조건>: <식>`과 `when <조건>: refused <사유>`의 갈래들입니다. 갈래 없는 `gives`는 조건이 늘 참인 갈래 하나로 펼쳐 같은 판정을 받습니다(8절의 "함수와 결정표", 결정 115). `check`의 출력은 셋입니다.
+
+- [1/3] 갈래: 범위가 연 값의 곱 가운데 `requires`가 성립하는 입력마다 맞는 갈래가 정확히 하나입니다(`function-overlap`, `function-gap`). 맞는 입력이 없는 갈래는 공허합니다(`function-vacuous`, 발견 19). 머리줄의 `refuses`와 갈래의 `refused`가 맞아야 합니다(`function-refuses`).
+- [2/3] 담는 자리와 근거: `since`가 없는 값과 함수에 준 인자는 입력의 선언된 전체에서 결과 타입과 입력 타입에 담겨야 합니다(결정 133, 8절의 판정. `no-basis`의 새 조각 `function`, `function-member`, `function-argument`, `function-argument-member`). `when` 갈래의 값 끝에 적은 `since guard`는 선언된 전체 가운데 `requires`와 그 갈래의 조건이 성립하는 입력마다 정해지고 결과 타입에 담겨야 합니다(결정 111, `function-negative`). 그 입력에서 `requires`나 조건의 값이 정해지지 않으면(부른 함수의 빈틈 따위) 그 자리에 알립니다. 선언된 전체는 펼치기 전에 세어 20만 가지를 넘으면 확인하지 않았다고 알립니다.
+- [3/3] 명제: `always`는 값을 내는 열거한 입력에서만 봅니다(평가 반복 1바퀴의 설계 변경 3. `function-always`). 근거는 `requires checked`만 받고, 문장 번호는 한 번만 씁니다(`duplicate-statement-id`의 꼴 `function`).
+
+결과 타입이 `yes or no`인 함수의 `gives`에 조건을 적은 것이 통과합니다(2-2의 (가)). 범위에 그 타입의 `values` 줄이 없는 입력은 오류입니다(`function-values`. 예·아니오와 열거 타입도. 발견 22의 가장 좁은 꼴). 함수는 상태와 `now`를 읽거나 어휘의 정의나 기능을 부르지 못하고(`function-reads`), 자기 자신이나 서로를 부르는 고리가 없습니다(`function-form`의 조각 `cycle`). 같은 폴더의 기능과 이름이 같은 함수는 오류입니다(`function-form`의 조각 `clash-feature`). 함수의 `since`는 `when` 갈래의 값 끝의 `since guard` 하나뿐입니다(식 안쪽의 `since`는 조각 `since-inner`). 함수의 증거는 아직 장부에 적지 않습니다(마). 함수 파일에 `check` 밖의 명령(`audit`, `test`, `questions`, `diff`, `monitor`)을 주면 `function-form`의 꼴 `command`(종료 코드 2)입니다.
+
+#### 기능에서 함수 부르기
+
+`grammar: 2`의 기능은 같은 폴더에서 같은 어휘를 쓰는 함수를 정의처럼 부릅니다. 탐색은 함수의 갈래로 값을 냅니다(`model.py`). 거절할 수 있는 함수를 부르는 것은 기능에서도 함수에서도 오류입니다(`function-call`. 발견 20의 가장 좁은 꼴). `requires`가 있는 함수는 부르는 쪽이 `since`로 근거를 보여야 합니다(`requires-since`. 함수 안에서는 자리에 따라 꼴 `guard`, `bare`, `nowhere`, `inner`로 적을 곳을 알립니다). 기능이 함수에 준 인자도 닫힘 검사가 입력 타입으로 확인합니다(`no-basis`의 `function-argument`). 같은 폴더의 함수 파일이 다른 어휘를 쓰면 `function-reads`의 꼴 `feature`입니다. 어휘의 정의와 사건의 `effect:`는 함수를 부르지 못합니다(기능이 그 함수를 따로 불러도 `unknown-define`). 같은 폴더에 함수 파일이 없는 기능의 판정은 예전 그대로입니다.
+
+기능이 부르는 함수 파일은 진술의 해시와 승인의 해시에 듭니다(`ledger.py`. 함수의 승인 줄은 빼고, 함수를 부르지 않는 기능의 해시는 예전과 같음). 함수를 고치면 감사가 `approval-stale`의 꼴 `functions`로 알립니다. `diff`는 새 진술을 제 폴더의 함수로 돌립니다(`diff.py`. 예전 작업본에서는 어휘의 글이 같으면 이전 쪽의 어휘를 써서 함수가 바뀐 것을 동치로 보았습니다).
+
+#### 예시와 문서
+
+- 1절의 덧셈과 나눗셈을 `docs/proposals/goethe-2-examples/basics/`에, 6절의 온도 변환을 `weather/`에 두었습니다. 셋 다 `check`를 통과합니다. 수 타입 `Int`(-100..100)와 `Sum`(-200..200), 두 범위의 `values` 줄은 제안 문서에 없어 새로 골랐고, 소유자가 확인할 초안입니다(결정 128). `weather.goethe`의 `Celsius`와 `Fahrenheit`는 제안 문서 그대로입니다.
+- `goethe-2-examples/README.md`에 2단계의 함수 절을, 제안 문서 6절에 거절할 수 있는 함수의 `always`(1-3의 문장)를, 17.3의 가에 이 PR이 정한 자리와 가장 좁게 둔 것을 적었습니다. 머리의 상태 줄은 고치지 않았습니다.
+- `guide-ai.md` §8의 생성 구간에 새 코드 열하나(`function-form`, `function-refuses`, `function-overlap`, `function-gap`, `function-vacuous`, `function-reads`, `function-values`, `function-always`, `function-negative`, `requires-since`, `function-call`)를 기존 행에 더했고, §10의 2단계 문장을 이 PR의 동작에 맞췄습니다. 줄 수는 그대로입니다.
+- 새 시험 `tests/test_c54_function.py`(37개)와 적합성 사례 `tests/conformance/c54-*` 68개, 고정 자료 `tests/fixtures/c54/`를 더했습니다. 기존 시험 둘을 고쳤습니다. `tests/test_c51_review_answers.py`의 예시 폴더의 필드 이름 시험은 함수 파일을 건너뛰고, `tests/test_c50_review_fixes.py`의 §8 행 시험은 공허함 행의 코드 칸에 더한 `function-vacuous`를 열쇠에 넣었습니다.
+
+### PG-20: 양식을 새 컨셉으로(틴에이지 엔지니어링의 프로덕트 디자인 + 레트로 픽셀 영수증) (PR #190)
+
+문서만 고쳤습니다. 검사기와 그 출력, 예시, 안내서는 그대로입니다.
+
+- `docs/decisions.md`: 결정 258(playground의 양식)을 더하고, 결정 39의 상태를 "채택(일부 대체됨)"으로 고쳐 결정 258이 대신한 곳을 적었습니다. 결정 269(픽셀 글꼴은 영수증과 포인트에, 주 동작의 단추는 TE 제품의 느낌의 주황)를 더했고, 같은 PR에서 결정 270(goethe Admin 디자인 시스템)을 더해 결정 269의 상태를 "대체됨"으로, 결정 258의 상태를 "채택(일부 대체됨)"으로 고쳐 대신한 곳을 적었습니다. 소유자의 피드백 다섯과 여섯째로 결정 271(바탕을 가르지 않는 제목, 상태 표시창, 테 없는 입력 부품, 영수증이 나오는 움직임)을 더하고 결정 270의 상태를 "채택(일부 대체됨)"으로 고쳤습니다.
+- `docs/work/claude-code.md`: 아래 문서 절의 변경입니다.
+
+### C-56: 평가 반복 12바퀴의 반영(오류 셋, PR #194의 남은 질문 둘, 2단계의 "먼저 정할 것" 넷, 예제 셋) (PR #197)
+
+평가 반복 12바퀴(`main`의 `bde8543`을 프로젝트 세션이 평가)의 오류 셋과, C-55의 PR #194가 넘긴 남은 질문 둘(1은 글, 2는 소유자가 2026-12-19에 답함), 소유자가 2026-12-18에 넷 모두 권고대로 답한 2단계의 "먼저 정할 것" 넷, 예제 셋을 넣었습니다(결정 272~277. 여섯 모두 소유자가 직접 정함). C-54 가의 PR #196이 병합된 `main`의 `1e2118e` 위에서 했고, 발견은 모두 먼저 그 사본에서 다시 냈습니다(모두 그대로 났음). 문법과 의미, 판정과 종료 코드는 다르게 정하지 않았습니다. 처리는 짧은 기록 `docs/reviews/2026-12-19-review-loop-12.md`에 있습니다. 독립 검토의 발견 열넷을 반영했고(하나는 남은 질문), 그 반영을 다시 본 둘째 독립 검토의 발견 넷도 반영했습니다.
+
+판정과 종료 코드가 바뀐 것은 없습니다. 고치기 전과 뒤의 검사기로 저장소의 기능을 같은 폴더의 범위와 로그와 짝지은 3812가지(`check` 1354, `monitor` 2458. 새 예시와 `tests/fixtures/c56/`는 뺌)를 견주었을 때 종료 코드가 바뀐 것은 없고, 진단이 바뀐 것은 goethe-playground의 `research/frames/blocked/h2-resubmit/approve_doc.goethe`의 `impossible-reached`에 `params`의 `table`이 붙은 것 하나입니다(글은 그대로).
+
+글이나 진단이 바뀐 것입니다.
+
+- 오류 2: `test`가 무작위 실행에서 찾은 반례를 "가장 짧은 반례"라고 하던 것을 "불일치 발견  (무작위 실행에서 찾은 반례, 사건 N개)"라고 합니다(`test-mismatch`의 새 꼴 `walk`. `--json`의 `params.form`). 전수 대조에서 찾은 반례는 그대로 "가장 짧은 반례"입니다. 반례를 줄이는 일은 더하지 않았습니다. 종료 코드 1은 그대로입니다.
+- PR #194의 남은 질문 1: `unknown-emitted`, `unknown-basis`, `impossible-reached`의 글이 reactions 표의 행에도 "lifecycle #N"이라고 하던 것을 표의 이름으로 "reactions #3: observes 에 없는 송신 사건 MissedReport"처럼 합니다. `--json`의 `params`에 `table`이 늘 붙습니다(lifecycle 표에도).
+- 결정 276(PR #194의 남은 질문 2의 답): 가정과 타이머의 콜론 앞에 같은 이름을 겹쳐 적으면(`PaymentApproved, PaymentApproved`) 읽을 때의 주의 `assumption-twice`를 냅니다. 글은 "가정 A1 의 콜론 앞에 PaymentApproved 을(를) 2번 적었습니다. PaymentApproved 은(는) 한 번 일어날 때마다 at most 1 in total 의 셈에 2번 들어갑니다. 그렇게 셀 뜻이 아니면 한 번만 적습니다"입니다(타이머는 "타이머 T1 의 …"). 판정과 셈은 그대로입니다. 저장소의 진술에는 이런 줄이 없습니다.
+
+문서입니다.
+
+- 오류 1: 받은 사건이 지난 길(처리로 끝나는 행, `ignored` 행, 가정이나 타이머를 깨고 `drop`으로 버림, 깨졌지만 `drop`이 없음, `impossible` 행, 행이 없는 칸, `handled by` 행)마다 `count of`와 가정·타이머의 `at most`의 셈에 드는지를 언어 안내서 6장과 9장, `guide-ai.md` 5절, 치트북(`docs/cheatsheet.md`)의 `assumes`와 `count of`의 행에 같은 규칙으로 적었습니다. 셈은 바꾸지 않았습니다. `handled by` 행에 닿아 `drop` 없는 가정이나 타이머를 깬 걸음의 `if broken` 사건은 예시가 세지만 `monitor`는 기대에 넣어 판정할 뿐 `count of`에도, 그 사건을 `only after` 뒤에 적은 가정과 타이머의 판정에도 넣지 않는 것(그래서 같은 사건열에서 예시와 `monitor`의 판정이 갈릴 수 있음)도 지금의 셈대로 6장과 9장, `guide-ai.md`, 치트북에 적었습니다(독립 검토가 짚음. 맞출지는 C-56의 PR의 남은 질문). 예제 56의 `README.md`의 문단과 결정 268의 3은 "버려지지 않은 `Resume`을 모두"로 좁혔습니다. 평가의 재현 E2, E3은 예시 파일에 넣지 않고 시험 자료(`tests/fixtures/c56/plan/`)로만 씁니다.
+- 오류 2: 언어 안내서 12장과 `docs/adapter-protocol.md`의 그 자리(불일치의 행, 프로세스가 끝난 행, 6절의 `reset`의 문단)를 무작위 실행의 반례와 전수 대조의 가장 짧은 반례로 갈랐습니다. 전수 대조의 반례는 탐색한 상태마다 그곳에 이르는 가장 짧은 사건열에 한 걸음을 더한 것 가운데 가장 짧은 것이라고 적었습니다(구현이 진술에 없는 것을 따로 기억하면 다른 길로만 닿는 더 짧은 반례가 있을 수 있음).
+- 오류 3: 제안 문서 10절의 단위의 규칙을 구현된 만큼 `guide-ai.md` 5절에 옮겼습니다(리터럴과 리터럴만으로 된 식, 더하기·빼기·견주기·`larger of`·`smaller of`, 나누는 수만 단위 없는 수일 수 있는 `remainder of`, 한쪽이 단위 없는 수인 곱하기·나누기, 같은 단위끼리의 나누기, 그 밖의 곱하기·나누기, `as`, 담는 자리(함수에 준 인자도)의 표). 규칙마다 `1e2118e`의 검사기로 돌려 보았습니다. 수 타입의 칸에 단위의 꼴(`type Won is integer KRW, between 0 and 3000 inclusive`)을 더했습니다. `guide-ai.md`는 411줄이 되었고 §8의 생성 구간에 `assumption-twice`가 들었습니다.
+- 결정 272~275(2단계의 "먼저 정할 것" 넷의 답): `policy` 결정표의 C-17과 P-16은 2단계가 맡지 않고 관문 B 때 다시 봄, 결정 140은 새 표지 없이 적용하고 넓히는 것은 다와 라, 조이는 셋은 바가 넣음, 다는 playground의 두 곳만 좁게 고치고 바는 결정 139, 147, 209의 범위를 고치며 바꿀 값의 이름은 소유자가 확인함, 결과가 `yes or no`인 정의의 부름끼리의 견주기는 지금처럼 받음. 제안 문서(`docs/proposals/goethe-2-core-grammar.md`)의 17.3과 15절 표의 C-17 행과 16.4의 그 문장, 결정 260의 3, `decisions.md`의 "아직 정하지 않은 것"을 답으로 고치고, 결정 264의 다시 열 조건에 결정 276을 잇고, 제안 문서의 머리와 `decisions.md`의 문서 지도의 결정 범위에 272~277을 더했습니다. 단위의 차례와 할 일은 그대로입니다.
+- 결정 277(예제): 소유자가 2026-12-19에 수 타입의 한계와 범위의 값을 원고 그대로 확인한 예제 58(일회용 인증 코드, `otp/`), 61(차량 5부제, `rota/`), 62(한 차로 다리, `span/`)를 `docs/proposals/goethe-2-examples/`에 넣었습니다. 원고의 글자와 값은 그대로이고 줄 안의 겹친 빈칸과 머리 주석만 다듬었습니다. `check`가 지시의 수(상태·전이 11/49, 128/640, 96/864. 모두 종료 코드 0)로 통과합니다. 일회용 인증 코드는 8행의 닿지 않은 칸(`Expired`×`Expire`. 결정 254)의 주의를, 차량 5부제와 한 차로 다리의 I2는 읽을 때의 lint의 주의를, 차량 5부제의 `Admitted`, `DayChanged`, `NextDay`, `TurnedAway`와 한 차로 다리의 `Held`는 포화의 주의를 냅니다. 차량 5부제의 `as days` 두 곳은 `questions`가 사람이 판정할 자리로 올립니다(결정 170). `README.md`의 제목과 표와 수(서른일곱), 제안 문서의 상태 줄의 예시 수를 맞췄습니다.
+- 짧은 기록 `docs/reviews/2026-12-19-review-loop-12.md`(새로).
+
+시험입니다. `tests/test_c56_review_fixes.py`(시험 서른아홉)와 적합성 사례 `c56-*` 스물(고정 자료 `tests/fixtures/c56/`)입니다. `1e2118e`의 검사기에 이 반영의 문서, 예제, 고정 자료를 얹으면 시험은 다섯이 실패하고(부분 시험으로 아홉), 그대로인 동작(셈, 단위, lifecycle 표의 글, `--walks 0`, 전수 대조의 가장 짧은 반례)을 지키는 것과 문서와 예제를 보는 서른넷이 통과합니다. 사례는 아홉이 실패하고(무작위 실행의 반례 둘, 표의 이름 넷, 겹친 이름 셋) 열하나가 통과합니다(셈 일곱, `--walks 0`, 예제 셋). 기대 출력이 바뀐 기존 사례는 넷입니다(종료 코드는 모두 그대로. `c03-json-closure`, `c03-json-impossible-reachable`, `c03-json-no-timer`는 `params`의 `table`, `c20-compare-test-late-loss`는 무작위 실행의 반례). 기존 시험 `test_c51_review_answers.py`(예시가 서른일곱)와 `test_c55_review_fixes.py`(예시가 서른일곱, `guide-ai.md`가 411줄)를 고쳤습니다.
+
+이전 평가의 실험을 다시 돌린 것입니다. 적합성 사례 `c55-*`와 `tests/test_c55_review_fixes.py`를 이 반영 위에서 돌렸습니다(모두 통과).
+
+- 닫힘: 12바퀴의 오류 1, 2, 3, PR #194의 남은 질문 1(`unknown-emitted`, `unknown-basis`, `impossible-reached`의 "lifecycle #")과 2, 제안 문서 17.3의 "먼저 정할 것" 넷, 예제 셋.
+- 열림: PR #191의 남은 질문 8과 9, 10바퀴가 열어 둔 9바퀴의 오류 1의 a, b와 오류 2. `handed-off`, `handled-self`, `handled-no-target`, `handled-form`의 글도 reactions 표의 행에 "lifecycle #"라고 하는 것은 지시 밖이라 그대로입니다. `handled by` 행의 `if broken` 사건을 예시는 세고 `monitor`는 `count of`에 넣지 않는 것은 셈을 바꾸지 않으려고 그대로 두고 남은 질문에 적었습니다.
+
+### 묶음 전체
+
+작업 문서의 상태 표: PG-20 `완료`, C-56 `완료`.
+
+**약화.** 보증이 약해지는 변경입니다.
+
+- PG-20: 글자 포함 검사의 알고 둔 예외(`KNOWN_FALLBACK`)에 고정폭 엔 대시(–, U+2013. 판권이 고정폭으로 싣는 Galmuri11 OFL 고지의 저작권 줄 "2019–2025")와 고정폭 ©(U+00A9. 같은 판권의 IBM Plex Sans KR OFL 고지의 저작권 줄)를 더해, 이 두 글자는 커밋된 글꼴에 없이 기기의 글꼴로 찍힙니다. 입력 부품(단추, 탭의 키, 고르는 칸, 입력 칸, 수 단추, 읽기 설정의 표지)의 테의 선을 없애(결정 271) 부품의 경계가 면에서 3:1 이상이라는 보증이 없어집니다(키와 패널 1.06:1, 어두운 지면 1.16:1, 파인 면과 패널 1.08:1과 1.17:1, 주황의 키와 그 키가 놓인 패널 2.64:1(어두운 지면 4.92:1). 부품의 꼴은 솟은 면과 파인 면의 그림자로만 보이고, 괘선과 표시등과 표시창의 3:1은 그대로입니다). 끈 단추와 끈 입력, 고칠 수 없는 칸(작업실의 뼈대)의 표시도 점선 테에서 면과 그림자가 없는 보조색 글로 바뀌어, 그 꼴은 글로만 보입니다(긴 뼈대는 칸의 끝에서 글이 잘려 보입니다). 작업실의 제목 패를 빼(결정 271의 여섯째 피드백) 틀과 견본의 탭 받침이 회색 패 대신 바탕 위에 놓여, 받침과 그 뒤의 면이 1.08:1(어두운 지면 1.17:1)에서 1.02:1(1.05:1)로 낮아집니다(받침의 꼴은 안쪽 그림자에 기댑니다)
+
 ## 0.3.4 (2026-12-19)
 
 변경 조각 2개를 묶은 버전입니다(`tools/changes.py bundle`). 올림은 묶인 조각 가운데 가장 큰 것을 따라 끝자리입니다.
