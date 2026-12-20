@@ -22,7 +22,7 @@ from .errors import GoetheError
 from .expr import BOOL_TAGS, Parser2
 from .ir import walk
 from .function import Function, NAME, read_always, read_header, read_vocab, result_kind, sections
-from .numeric import Units, resolve_calls, zero_divisors
+from .numeric import BOOL, Units, resolve_calls, zero_divisors
 from .registry import lookup, part
 from .syntax import CONSTRUCTS, Collect, bare_calls, check_place, grammar_mark, grammar_of, numbered, read_lines
 
@@ -46,6 +46,7 @@ class Decision(Function):
     def __init__(self, path):
         super().__init__(path)
         self.heads, self.table_line, self.head_line = [], None, None
+        self.call_cells = []    # 부름인 머리 아래의 yes, no 칸 [(자리, 행, 글, 머리)]. 부름의 종류는 resolve 뒤에 본다
 
     def fpart(self, piece, **kw):
         """결정표의 조각이 있으면 그것을, 없으면 함수의 같은 조각(글이 같은 것)을 쓴다."""
@@ -108,6 +109,15 @@ class Decision(Function):
                     u.cond(h["expr"], env)
                 else:
                     u.u(h["expr"], env)
+        if errs.errors:
+            return
+        for at, rid, text, h in self.call_cells:
+            # 예·아니오를 내는 부름에 equals yes 를 붙이는 꼴은 아직 받지 않는다(결정 161, 260). 부르는 것이 무엇인지와
+            # 무엇을 내는지는 resolve 와 머리의 확인 뒤에 알므로, 알 수 없는 이름이나 어휘의 정의는 그쪽의 진단이 먼저
+            # 알린다(독립 검토의 재확인 SEM-2. 예전에는 읽을 때 머리가 부름의 꼴이기만 하면 이 글을 냈다)
+            if Units(v, at).u(h["expr"], env) == BOOL:
+                with errs.item():
+                    raise self.form_error(at, "call-cell", row=rid, text=text, head=h["text"])
         if errs.errors:
             return
         seen = set()
@@ -286,9 +296,9 @@ def read_cell(f, h, text, rid, at):
         raise f.form_error(at, "since-place", where=f.use_name("cell"))
     if any(tuple(words[:len(w)]) == w for w in CELL_WORDS):
         full = f"({h['text']}) {text}"
-    elif text in ("yes", "no") and h["expr"][0] == "call":
-        raise f.form_error(at, "call-cell", row=rid, text=text, head=h["text"])
     elif len(words) == 1 and (LITERAL.match(text) or text in f.vocab.enums or text in ("yes", "no")):
+        if text in ("yes", "no") and h["expr"][0] == "call":
+            f.call_cells.append((at, rid, text, h))     # 독립 검토 RD-2, 재확인 SEM-2: Decision.units 가 본다
         full = f"({h['text']}) equals {text}"
     elif len(words) == 1:
         raise f.form_error(at, "value-cell", row=rid, text=text)
@@ -300,9 +310,9 @@ def read_cell(f, h, text, rid, at):
         p.done()
     except GoetheError as err:
         # 머리를 괄호로 두른 글은 사람이 적지 않았으므로 해석하지 못한 칸은 칸에 적은 글로 알린다(독립 검토 RD-4.
-        # and 나 or 로 이은 칸 따위)
+        # and 나 or 로 이은 칸 따위). 해석기가 댄 까닭(정수가 아닌 수 따위)은 그대로 싣는다(재확인 SEM-1)
         if err.code == "expr-syntax":
-            raise f.form_error(at, "cell", row=rid, text=text)
+            raise f.form_error(at, "cell-syntax", row=rid, text=text, why=err.diagnostics[0].params["reason"])
         raise err.locate(**at)
     c = bare_calls(c, f.vocab.names, tuple(f.params))
     left = c[2] if c[0] == "cmp" else c[1] if c[0] in ("oneof", "between") else None
@@ -311,12 +321,25 @@ def read_cell(f, h, text, rid, at):
     return c
 
 
+def same(e):
+    """식을 견줄 열쇠. 부름의 이름 붙은 인자는 이름의 차례로 놓는다(독립 검토의 재확인 SEM-5. 인자를 매개변수 차례로
+    다시 놓는 resolve_calls 는 선택 규칙보다 뒤에 돈다)."""
+    if isinstance(e, list):
+        return tuple(same(x) for x in e)
+    if not isinstance(e, tuple):
+        return e
+    if e[0] == "call" and len(e) >= 4:
+        return ("call", e[1], tuple(sorted(zip(e[3], (same(a) for a in e[2])), key=lambda x: x[0])))
+    return tuple(same(x) for x in e)
+
+
 def choice(f):
     """선택 규칙(결정 118, 134): 살피는 식이 하나 이하이고 행이 다섯 이하이면 오류. 세는 것은 열이 아니라 식이다. 같은 식
-    (같은 나무로 읽히는 것. n 과 (n) 따위)을 머리에 두 번 적은 열은 하나로 센다(독립 검토 semantics-1)."""
+    (같은 나무로 읽히는 것. n 과 (n), 인자의 차례만 다른 부름 따위)을 머리에 두 번 적은 열은 하나로 센다(독립 검토
+    semantics-1, 재확인 SEM-5)."""
     examined = []
     for i, h in enumerate(f.heads):
-        if any(b["cells"][i] != "any" for b in f.branches) and all(h["expr"] != x["expr"] for x in examined):
+        if any(b["cells"][i] != "any" for b in f.branches) and all(same(h["expr"]) != same(x["expr"]) for x in examined):
             examined.append(h)
     if len(examined) <= 1 and len(f.branches) <= CHOICE_ROWS:
         exprs = f"{examined[0]['text']} 하나" if examined else "0개"

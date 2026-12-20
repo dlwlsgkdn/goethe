@@ -1602,7 +1602,17 @@ entry("function-call", "error", "오류", REFUSING + "부름 바로 뒤에 since
                                             "적습니다",
              "decision-inner": REFUSING + "결정표의 since guard 는 result 칸 끝에 하나만 적으므로 그 부름이 result 칸 전체일 때만 "
                                           "근거가 됩니다. 칸의 안쪽에서는 아직 부르지 못합니다",
-             "decision-any": REFUSING + "칸이 모두 any 인 행에는 since guard 의 근거가 될 조건이 없어 아직 부르지 못합니다"})
+             "decision-any": REFUSING + "칸이 모두 any 인 행에는 since guard 의 근거가 될 조건이 없어 아직 부르지 못합니다",
+             # 독립 검토의 재확인 SEM-3: 기능에서 since guard 를 적지 못하는 자리(결정 169). 예전에는 적지 못하는 since guard 를
+             # 적으라고 안내했다
+             "feature-nowhere": REFUSING + "이 자리에는 since guard 를 적지 못해 아직 부르지 못합니다. since guard 는 새 꼴의 표에서 "
+                                           "when 이 있는 행의 does 와 emits 에만 씁니다(결정 169)",
+             "feature-any": REFUSING + "조건 없는 행(any)에는 since guard 의 근거가 될 when 이 없어 아직 부르지 못합니다. 행을 "
+                                       "when 의 조건으로 나누고 그 행의 does 나 emits 에서 부름 바로 뒤에 since guard 를 적습니다"
+                                       "(결정 169)",
+             # 재확인 SEM-4: since 의 근거를 여럿 적은 목록에 guard 가 있는 꼴은 아직 받지 않는다(가장 좁은 꼴)
+             "guard-list": REFUSING + "근거가 guard 하나인 since 만 받습니다. 다른 근거와 함께 적지 않고 부름 바로 뒤에 "
+                                      "since guard 하나만 적습니다"})
 
 
 # ───────────────────────── 구역: decision (2단계의 결정표, C-54 나) ─────────────────────────
@@ -1636,6 +1646,10 @@ entry("decision-form", "error", "오류", "결정표 파일을 해석하지 못�
                            "'equals <식>' 으로 적습니다",
              "cell": "행 {row} 의 칸 {text!r}: 칸은 '<비교> <항>', 'is one of <값>, …', 'between <항> and <항> inclusive', "
                      "값 하나, any 가운데 하나입니다(7절). 조건을 and 나 or 로 잇지 않습니다",
+             # 독립 검토의 재확인 SEM-1: 해석하지 못한 칸은 칸에 적은 글과 해석기가 댄 까닭을 함께 싣는다
+             "cell-syntax": "행 {row} 의 칸 {text!r} 을(를) 해석하지 못했습니다({why}). 칸은 '<비교> <항>', "
+                            "'is one of <값>, …', 'between <항> and <항> inclusive', 값 하나, any 가운데 하나입니다(7절). "
+                            "조건을 and 나 or 로 잇지 않습니다",
              # 독립 검토 RD-2: 부름을 머리에 둔 열은 값의 열이라 칸의 yes, no 는 equals yes, equals no 인데(결정 161), 부름에
              # equals yes 를 붙이는 꼴은 아직 받지 않는다(2단계의 라, 결정 260). 예전에는 사람이 적지 않은 글을 탓했다
              "call-cell": "행 {row} 의 칸 {text!r}: 머리 {head} 은(는) 부름이라 칸의 yes, no 를 equals yes, equals no 로 "

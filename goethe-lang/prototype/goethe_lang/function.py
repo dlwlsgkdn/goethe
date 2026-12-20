@@ -1062,7 +1062,9 @@ def narrowed(f, b, probs):
             lo, hi, x = nums[p][0], nums[p][1], k[1]
             nums[p] = {"at least": (max(lo, x), hi), "at most": (lo, min(hi, x)), "more than": (max(lo, x + 1), hi),
                        "less than": (lo, min(hi, x - 1)), "equals": (max(lo, x), min(hi, x))}[c[1]]
-        elif c[1] == "equals" and k[0] == "var" and k[1] in sets[p]:
+        elif c[1] == "equals" and k[0] == "var" and k[1] in declared(f.ptypes[p], v):
+            # 이미 다른 값으로 좁힌 입력이면 남는 값이 없다(조건이 성립하는 입력이 없음. 독립 검토의 재확인 SEM-6: 예전에는
+            # 좁히지 못한 것으로 보아 '단순한 비교가 아님' 이라는 틀린 까닭을 냈다)
             sets[p] = [x for x in sets[p] if x == k[1]]
         else:
             return None
@@ -1312,10 +1314,27 @@ def refusing_calls(vocab, feat, world):
     (Function.call 의 fn-refused, explore 의 negative-reached)."""
     if not getattr(vocab, "functions", None):
         return []
+    # since guard 를 쓸 수 있는 자리(결정 169): 새 꼴의 표에서 when 이 있는 행의 does 와 emits. 그 밖의 자리에서는 고칠 길이
+    # since guard 가 아니므로 다른 글로 알린다(독립 검토의 재확인 SEM-3)
+    owner = {}
+    for r in getattr(feat, "rows", None) or []:
+        if r.get("form") == 2 and r["kind"] == "transition":
+            for x in r["does"] + [a for s_ in r["sends"] for a in s_["args"]]:
+                owner[id(x)] = r
     out = []
     for (holder, key), env, at, who in places(vocab, feat, world):
-        for nm in unguarded(holder[key], vocab, want="refuses")[:1]:
-            out.append(GoetheError("function-call", at, where=who, name=nm))
+        e = holder[key]
+        for nm in unguarded(e, vocab, want="refuses")[:1]:
+            row = owner.get(id(holder)) if at["role"] == "feature" else None
+            if row is None:
+                form = "feature-nowhere"
+            elif row["guard"] is None:
+                form = "feature-any"    # 조건 없는 행: 행을 when 으로 나누면 since guard 를 쓸 수 있다
+            elif any(n[0] == "since" and "guard" in n[2] and len(n[2]) > 1 for n in walk(e)):
+                form = "guard-list"     # since guard, I1 따위(재확인 SEM-4)
+            else:
+                form = None
+            out.append(GoetheError("function-call", at, where=who, name=nm, **({"form": form} if form else {})))
     return out
 
 
