@@ -1,0 +1,43 @@
+feature NoticeSeen                            uses Notify  grammar: 2
+unapproved
+
+-- C-57의 시험 자료(PR #197의 남은 질문 1, 결정 281). 첫 Notice 는 handled by 행에 닿고 Pay 보다 먼저라 A1(only after
+-- Pay)을 깨 if broken 의 Alert 를 낸다. 예시도 monitor 도 그 Alert 를 count of 에 넣어 Pay 는 1행(Seen)으로 간다.
+-- seen.jsonl 은 그 사건열이고, unseen.jsonl 은 Alert 를 세지 않은 판정(5행의 Unseen)이다
+assumes
+  A1  Notice: only after Pay, at most 1 in total
+      if broken: emit Alert
+      requires monitored
+
+observes
+  received : Pay, Notice
+  emitted  : Thanks, Alert, Seen, Unseen
+  state    : Payment.state
+
+lifecycle Payment.state                       resting: Waiting, Paid
+  | # | in      | on     | when | next | does    | emits    |
+  | 1 | Waiting | Pay    | (count of Alert(payment)) at least 1 | Paid | nothing | Seen() |
+  | 2 | Waiting | Notice | handled by Other |
+  | 5 | Waiting | Pay    | (count of Alert(payment)) equals 0 | Paid | nothing | Unseen() |
+  | 3 | Paid    | Notice | handled by Other |
+  | 4 | Paid    | Pay    | ignored |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Notice(p1), Pay(p1)
+      expect: ((count of Alert(p1)) equals 1) and ((count of Seen(p1)) equals 1)

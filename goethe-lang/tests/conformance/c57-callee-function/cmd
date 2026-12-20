@@ -1,0 +1,2 @@
+# C-57(평가 반복 13바퀴의 오류 1, 13-3 의 답 (가), 결정 280): 제 check 의 [2/3] 이 실패하는 함수 Bump(gives n + 5)를 부르는 함수 Outer 의 check 도 실패한다. 범위의 값 0, 1, 4 에서는 Bump 의 값이 Small 의 한계 안이라 예전에는 '타입으로 확인'으로 통과했다(평가의 재현)
+check w/outer.goethe --world w/meter.world

@@ -71,10 +71,10 @@ def copy_prototype(dest):
                     ignore=shutil.ignore_patterns("__pycache__"))
 
 
-def run_goethe(cwd, line):
+def run_goethe(cwd, line, timeout=TIMEOUT):
     env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8", PYTHONDONTWRITEBYTECODE="1")
     p = subprocess.run([sys.executable, "goethe.py"] + shlex.split(line), cwd=cwd, env=env,
-                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=TIMEOUT)
+                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout)
     return p.returncode, p.stdout.decode("utf-8"), p.stderr.decode("utf-8")
 
 

@@ -1,0 +1,10 @@
+decision Id(n: Small, m: Mode) : Small      uses Meter  grammar: 2
+unapproved
+
+table
+  | # | m    | n           | result |
+  | 1 | Up   | any         | n      |
+  | 2 | Flat | at most 4   | n      |
+  | 3 | Flat | more than 4 | n      |
+always
+  none

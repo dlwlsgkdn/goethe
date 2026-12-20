@@ -1,0 +1,11 @@
+function Flag(b: yes or no, n: Small) : Small     uses Meter  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  when (b equals yes) and (n at most 4): 0
+  when (b equals yes) and (n more than 4): 1
+  when b equals no: 2
+always
+  none

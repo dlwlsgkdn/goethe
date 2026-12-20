@@ -71,10 +71,10 @@ def run_check(args):
     for row, handler in sorted(rep["frontier"].items(), key=lambda x: row_order(x[0])):
         if not handler or row in bad_handler:
             continue
-        frontier.append(add(res, diag("handed-off", {"file": fpath, "role": "feature",
-                                                     "section": getattr(feat, "table", "lifecycle"),
+        table = getattr(feat, "table", "lifecycle")     # 표의 이름을 적는다(197-2, C-57)
+        frontier.append(add(res, diag("handed-off", {"file": fpath, "role": "feature", "section": table,
                                                      "row": row, "line": row_line.get(row)},
-                                      rid=row, handler=handler)))
+                                      rid=row, handler=handler, table=table)))
     res["exploration"] = {"truncated": rep["truncated"], "states": rep["states"], "edges": rep["edges"],
                           "invariants": len(feat.invariants), "within": len(feat.within),
                           "problems": probs, "frontier": frontier}

@@ -1,0 +1,29 @@
+주의: w/bill_water.goethe:21: I2: 사건 횟수는 3 에서 멈추므로(포화) 횟수 Billed, Read 을(를) 더하거나 견주는 'equals' 비교는 실제 횟수와 다를 수 있습니다
+
+기능 BillWater  (어휘 Waterbill, 범위 small: 대상의 인스턴스 1개)
+
+[1/4] 닫힘 검사
+  통과  받는 사건 1개마다 reactions 표의 행이 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 70개, 전이 420개를 모두 확인했습니다
+  통과  불변식 2개, 기한 0개의 조건, impossible 주장, 타이머 탈출, 담는 자리의 한계와 근거가 모든 상태에서 성립합니다
+  주의  사건 Billed 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다
+        시나리오: Read(h1, usage: 0) → Read(h1, usage: 0) → Read(h1, usage: 0) → Read(h1, usage: 0)
+  주의  사건 Lowered 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다
+        시나리오: Read(h1, usage: 0) → Read(h1, usage: 0) → Read(h1, usage: 0) → Read(h1, usage: 0)
+  주의  사건 Raised 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다
+        시나리오: Read(h1, usage: 10) → Read(h1, usage: 11) → Read(h1, usage: 20) → Read(h1, usage: 21)
+  주의  사건 Read 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다
+        시나리오: Read(h1, usage: 0) → Read(h1, usage: 0) → Read(h1, usage: 0) → Read(h1, usage: 0)
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Read(h1, usage: 10)
+       ⇒ h1: billed 0 → 5000, emits Billed(h1, amount: 5000), Raised(h1, by: 5000)  (reactions #1)
+  #2  Read(h1, usage: 0)
+       ⇒ h1: billed 0 → 0, emits Billed(h1, amount: 0), Lowered(h1, by: 0)  (reactions #2)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  통과  E1  Read(h1, usage: 10) → Read(h1, usage: 21) → Read(h1, usage: 0)  ⇒  (h1.billed equals 0) and ((count of Raised(h1)) equals 2) and ((count of Lowered(h1)) equals 1)
+
+결과: 통과. 'checked up to small' 증거를 장부에 기록했습니다.

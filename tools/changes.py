@@ -80,6 +80,11 @@ def read(path):
         return f.read()
 
 
+def read_bytes(path):
+    with open(path, "rb") as f:
+        return f.read()
+
+
 def write(path, text):
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         f.write(text)
@@ -910,13 +915,19 @@ def check_bundle_pr(repo, base, head, report):
         paths = sorted(set(s["touched"]) | {p for _, p in files})
         for p in paths:
             pa, pb = os.path.join(a, p), os.path.join(b, p)
-            ta = read(pa) if os.path.exists(pa) else None
-            tb = read(pb) if os.path.exists(pb) else None
+            ta = read_bytes(pa) if os.path.exists(pa) else None
+            tb = read_bytes(pb) if os.path.exists(pb) else None
             if ta == tb:
                 continue
             if ta is None or tb is None:
                 errors.append("%s: 스크립트의 결과에서는 %s, 이 PR에서는 %s" % (
                     p, "없음" if ta is None else "있음", "없음" if tb is None else "있음"))
+                continue
+            try:
+                ta, tb = ta.decode("utf-8"), tb.decode("utf-8")
+            except UnicodeDecodeError:
+                # 글꼴 따위의 글이 아닌 파일(평가 반복 13바퀴의 오류 4, C-57). 예전에는 UTF-8 로 읽다가 Traceback 으로 멈췄다
+                errors.append("%s: 글이 아닌 파일이 스크립트의 결과와 다릅니다(묶음 PR은 스크립트가 고친 파일만 바꿉니다)" % p)
                 continue
             diff = list(difflib.unified_diff(ta.split("\n"), tb.split("\n"),
                                              "스크립트/" + p, "이 PR/" + p, lineterm="", n=1))

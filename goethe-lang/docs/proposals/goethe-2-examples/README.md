@@ -82,3 +82,17 @@ goethe 2의 2단계 단위 나(제안 문서 17.3)가 더한 함수 하나와 �
 | `shop/` | 배송비 함수 `Shipping`(제안 문서 2절)과 할인 결정표 `Discount`(7절). `Discount`의 3행은 `since guard`가 붙은 넓은 타입(`Amount`)의 값이라, 칸의 조건으로 좁힌 입력의 구간(소계 50000~10000000000, 쿠폰 종류 `Rate`)에서 확인한다 | `python3 prototype/goethe.py check docs/proposals/goethe-2-examples/shop/discount.goethe --world docs/proposals/goethe-2-examples/shop/shop.world` |
 
 배송비는 `shop/shipping.goethe`를 같은 범위로 돌린다. `Shipping`의 머리줄, 절, 식은 2절 그대로이고 머리줄에 `grammar: 2`만 더했다. 어휘 `Shop`의 두 타입(`Amount`, `CouponKind`)은 4절 그대로이고, 범위 `shop.world`의 `values Amount` 줄은 12절의 범위 `shop_small`의 것 그대로다. 2단계에는 레코드가 없어 `Discount`는 7절의 `coupon: Coupon` 대신 쿠폰의 종류 `kind: CouponKind`를 입력으로 받고, `coupon.minimum`, `coupon.rate`, `coupon.amount`는 12절의 `records Coupon`의 값(정률 쿠폰의 최소 50000과 비율 10, 정액 쿠폰의 최소 20000과 금액 3000)을 리터럴로 적었다. `CouponKind`에는 `values` 줄이 없어 선언된 전체(`NoCoupon`, `Rate`, `Fixed`)로 연다(PR #196의 남은 질문 3의 답). 새로 고른 값은 없다. 레코드와 글을 들이는 4단계(제안 문서 17.5)에서 7절의 꼴 그대로 옮길 수 있다.
+
+## 평가 반복 13바퀴의 함수와 기능(C-57)
+
+평가 반복 13바퀴의 예제 65(학점 등급), 15(주차 요금), 66(수도 요금)이다. 함수 셋과, 함수를 부르는 기능 하나다. 넷 모두 아래 명령으로 `check`를 통과하고, 적합성 사례 `c57-example-grade`, `c57-example-parking-fee`, `c57-example-tariff`, `c57-example-bill-water`가 그 출력을 지킨다.
+
+| 폴더 | 단위 | 명령 |
+| --- | --- | --- |
+| `school/` | 학점 등급 함수 `Grade`(예제 65). 점수 0~100을 `A`~`F` 다섯 등급으로 나눈다. 열거한 입력 10가지, 갈래 5개 | `python3 prototype/goethe.py check docs/proposals/goethe-2-examples/school/grade.goethe --world docs/proposals/goethe-2-examples/school/school.world` |
+| `carpark/` | 주차 요금 함수 `ParkingFee`(예제 15). 30분까지 무료, 그 뒤 10분마다 500원, 330분부터 상한 15000원. 열거한 입력 10가지이고, `since guard`가 붙은 2갈래는 선언된 전체의 입력 299가지에서 본다 | `python3 prototype/goethe.py check docs/proposals/goethe-2-examples/carpark/parking_fee.goethe --world docs/proposals/goethe-2-examples/carpark/carpark.world` |
+| `waterbill/` | 수도 요금 함수 `Tariff`와 그것을 부르는 기능 `BillWater`(예제 66). `Tariff`는 열거한 입력 6가지, `BillWater`는 상태 70개와 전이 420개다 | `python3 prototype/goethe.py check docs/proposals/goethe-2-examples/waterbill/bill_water.goethe --world docs/proposals/goethe-2-examples/waterbill/waterbill.world` |
+
+`Tariff`는 `waterbill/tariff.goethe`를 같은 범위로 돌린다. 넷 모두 프로젝트 세션이 넘긴 원고 그대로다. 앞의 예시처럼 표의 칸을 맞추는 빈칸과 머리줄의 낱말 사이 빈칸만 다듬었고, 어휘의 맨 위에 머리 주석 두 줄(출처와 예제 번호)을 더했으며, 범위 파일은 `<폴더>.world`로 두었다. 폴더 이름은 어휘의 이름(`School`, `Carpark`, `Waterbill`)을 소문자로 쓴 것이다. 예제 15의 어휘 이름은 원고에서 `Parking`이었지만 예시 `parking/`(주차장)의 어휘와 같아 `Carpark`로 바꾸었다(함수의 `uses`도 함께). 수 타입의 한계(`Score` 0~100, `Minutes` 0~1440, `Fee` 0~15000의 500 간격, `Cubic` 0~40, `Won` 0~40000의 100 간격)와 범위의 값(`Score` 열, `Minutes` 열, `Cubic` 여섯과 `h1`의 `billed 0`)은 원고 그대로이고, 소유자가 2026-12-20에 확인했다([결정 291](../../decisions.md#d291)).
+
+`BillWater`의 `check`는 부른 함수 `Tariff`의 담는 자리와 근거도 함께 본다([결정 280](../../decisions.md#d280)). `audit`의 "이 단위가 기대는 것"은 `Tariff`를 부른 단위로 적는다. `BillWater`의 `check`는 읽을 때의 주의 하나(I2가 횟수 `Billed`, `Read`를 `equals`로 견줌)와, I2와 예시 E1이 쓰는 횟수의 포화의 주의 넷(I2의 `Billed`, `Read`, E1의 `Raised`, `Lowered`)을 내지만 판정은 통과다. 위의 서른일곱을 훑는 시험(`tests/test_c51_review_answers.py`)은 `BillWater`도 기능으로 훑고(서른여덟), 함수 파일은 건너뛴다.

@@ -26,7 +26,8 @@
       },
       "trace": null,
       "params": {
-        "rid": "8"
+        "rid": "8",
+        "table": "lifecycle"
       },
       "repairs": {
         "allowed": [
@@ -161,7 +162,8 @@
         },
         "trace": null,
         "params": {
-          "rid": "8"
+          "rid": "8",
+          "table": "lifecycle"
         },
         "repairs": {
           "allowed": [

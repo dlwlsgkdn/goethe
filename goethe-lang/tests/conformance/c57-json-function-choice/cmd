@@ -1,0 +1,2 @@
+# C-57: 같은 것의 JSON(갈래가 다섯을 넘는 것). params 에 name, exprs, n, rows 가 있다
+check w/six.goethe --world w/meter.world --json

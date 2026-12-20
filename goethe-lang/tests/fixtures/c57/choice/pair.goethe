@@ -1,0 +1,11 @@
+function Pair(n: Small, m: Small) : Small   uses Meter  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  when (n at most 4) and (m at most 4): 0
+  when (n at most 4) and (m more than 4): 1
+  when n more than 4: 2
+always
+  none

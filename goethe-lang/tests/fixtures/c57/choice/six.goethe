@@ -1,0 +1,14 @@
+function Six(n: Small) : Small              uses Meter  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  when n equals 0: 0
+  when n equals 1: 1
+  when n equals 2: 2
+  when n equals 3: 3
+  when n equals 4: 4
+  when n at least 5: 5
+always
+  none

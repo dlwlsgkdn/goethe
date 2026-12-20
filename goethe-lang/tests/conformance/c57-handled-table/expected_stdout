@@ -1,0 +1,19 @@
+기능 MuteDoorbell  (어휘 Bell, 범위 small: 대상의 인스턴스 1개)
+
+[1/4] 닫힘 검사
+  오류  reactions #3: handled by 가 이 기능 MuteDoorbell 자신을 가리킵니다. 넘긴 칸은 다른 기능이 넘겨받아야 합니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 1개, 전이 3개를 모두 확인했습니다
+  오류  [reactions #2] 공허함: 이 행에 도달하는 시나리오가 없습니다
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Ring(b1)
+       ⇒ b1: emits Chimed(b1)  (reactions #1)
+  #4  Unmute(b1)
+       ⇒ b1: muted no → no, missed 0 → 0, emits MissedReport(b1, missed: 0)  (reactions #4)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  통과  E1  Mute(b1) → Ring(b1) → Ring(b1) → Unmute(b1) → Ring(b1)  ⇒  (b1.missed equals 0) and (b1.muted equals no)
+
+결과: 실패. 위 오류를 해결해야 합니다.

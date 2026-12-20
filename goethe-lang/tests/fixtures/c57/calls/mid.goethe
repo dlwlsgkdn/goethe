@@ -1,0 +1,9 @@
+function Mid(n: Small) : Small              uses Meter  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  Outer(n: n)
+always
+  none

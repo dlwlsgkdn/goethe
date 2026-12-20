@@ -1,0 +1,2 @@
+# C-57(199-11 의 답 (가), 결정 286): 결과가 예·아니오인 함수의 gives 값에는 whenever, exactly when, between 을 쓰지 못한다(결정표의 result 칸과 같은 검사)
+check w/wide_gives.goethe --world w/meter.world

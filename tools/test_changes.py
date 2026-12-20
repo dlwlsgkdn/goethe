@@ -612,6 +612,29 @@ class BundlePrTest(GitRepo):
         b = self.make_bundle(tamper=lambda: self_code(self.root))
         self.assertIn("mod-a/code.py", "\n".join(self.check(b)["errors"]))
 
+    def test_binary_file_is_reported(self):
+        """글이 아닌 파일(글꼴 따위)이 스크립트의 결과와 다르면 Traceback 없이 오류로 알린다(평가 반복 13바퀴의 오류 4,
+        C-57. 예전에는 UTF-8 로 읽다가 UnicodeDecodeError 로 멈췄다)."""
+        def tamper():
+            with open(os.path.join(self.root, "mod-a", "font.woff2"), "wb") as fh:
+                fh.write(b"wOF2\x00\x01\xff\xfe\x80")
+        b = self.make_bundle(tamper=tamper)
+        errs = "\n".join(self.check(b)["errors"])
+        self.assertIn("mod-a/font.woff2: 스크립트의 결과에서는 없음, 이 PR에서는 있음", errs)
+
+    def test_changed_binary_file_is_reported(self):
+        with open(os.path.join(self.root, "mod-a", "font.woff2"), "wb") as fh:
+            fh.write(b"wOF2\x00\x01\xff")
+        run(self.root, "add", "-A")
+        run(self.root, "commit", "-q", "-m", "font")
+
+        def tamper():
+            with open(os.path.join(self.root, "mod-a", "font.woff2"), "wb") as fh:
+                fh.write(b"wOF2\x00\x02\xfe\x80")
+        b = self.make_bundle(tamper=tamper)
+        errs = "\n".join(self.check(b)["errors"])
+        self.assertIn("mod-a/font.woff2: 글이 아닌 파일이 스크립트의 결과와 다릅니다", errs)
+
     def test_added_fragment_fails(self):
         b = self.make_bundle(tamper=lambda: put(self.root, "zz.md", FRAG_1))
         self.assertIn("더하지 않습니다", "\n".join(self.check(b)["errors"]))

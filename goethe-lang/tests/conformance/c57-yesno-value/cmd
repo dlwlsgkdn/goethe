@@ -1,0 +1,2 @@
+# C-57(13-2 의 답 (나), 결정 279): 결과가 yes or no 인 함수의 when 값에 yes, no 를 쓰면 오류이고, 글이 '결과가 yes or no 인 함수의 값은 조건으로 적습니다'를 더한다
+check w/big.goethe --world w/meter.world

@@ -1,0 +1,1 @@
+오류: w/seven_table.goethe:1: 결정표 파일을 해석하지 못했습니다: 결정표 SevenTable 에 입력이 없습니다. 결정표는 입력을 하나 이상 받습니다(부록의 decision). 입력 없는 값은 어휘에 매개변수 없는 define 으로 적습니다

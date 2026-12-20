@@ -1,0 +1,10 @@
+function ByCall(n: Small) : Small           uses Meter  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  when IsBig(n: n): 0
+  when not IsBig(n: n): 1
+always
+  none

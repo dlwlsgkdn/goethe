@@ -1,0 +1,9 @@
+function Seven() : Small                    uses Meter  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  7
+always
+  none

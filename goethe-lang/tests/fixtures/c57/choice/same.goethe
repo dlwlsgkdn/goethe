@@ -1,0 +1,11 @@
+function Same(n: Small) : Small             uses Meter  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  when (n) at most 1: 0
+  when (n more than 1) and (n less than 7): 1
+  when n is one of 7, 8, 9: 2
+always
+  none

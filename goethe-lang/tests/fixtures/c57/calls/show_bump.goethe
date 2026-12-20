@@ -1,0 +1,35 @@
+feature ShowBump                              uses Meter  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Set
+  emitted  : Shown
+  state    : Gauge.level
+
+reactions Gauge
+  | # | on  | when | does                           | emits                    |
+  | 1 | Set | any  | gauge.level becomes Bump(n: n) | Shown(value: Bump(n: n)) |
+  requires checked
+
+always
+  I1  for every gauge in gauges: gauge.level at most 9
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Set(g1, n: 4)
+      expect: g1.level equals 9

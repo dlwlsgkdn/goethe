@@ -66,16 +66,17 @@ class PlanTest(unittest.TestCase):
         units = [l for l in out.splitlines() if l.startswith("lang-unit")]
         self.assertEqual(len(units), len(unit_shards.SHARDS) + 1)
 
-    def test_press_tests_wait_at_least_forty_minutes(self):
-        """playground 빌드의 테스트만 시간 제한의 아래 끝이 40분이다(PG-07e). --timeout 이 더 길면 그것을 쓴다."""
+    def test_long_checks_wait_longer(self):
+        """기본 설정으로 --full 이 통과하게(199-0 의 답 (가), C-57) playground 빌드의 테스트는 90분, site/ 의 일치와 단위
+        시험의 조각은 40분이 시간 제한의 아래 끝이다(예전에는 빌드의 테스트만 40분, PG-07e). --timeout 이 더 길면 그것을 쓴다."""
         class A(object):
             timeout = 20
         by = {c.cid: c for c in check.checks()}
-        self.assertEqual(by["pg-press"].timeout(A), 40)
-        A.timeout = 60
-        self.assertEqual(by["pg-press"].timeout(A), 60)
+        self.assertEqual((by["pg-press"].timeout(A), by["pg-site"].timeout(A), by["lang-unit"].timeout(A)), (90, 40, 40))
+        A.timeout = 100
+        self.assertEqual(by["pg-press"].timeout(A), 100)
         A.timeout = 20
-        self.assertEqual([c.cid for c in check.checks() if c.timeout(A) != 20], ["pg-press"])
+        self.assertEqual(sorted(c.cid for c in check.checks() if c.timeout(A) != 20), ["lang-unit", "pg-press", "pg-site"])
 
     def test_module_filter(self):
         _, out = listing("--module", "repo", "--python", sys.executable)

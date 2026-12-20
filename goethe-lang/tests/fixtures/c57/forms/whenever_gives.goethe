@@ -1,0 +1,9 @@
+function WheneverGives(n: Small) : yes or no     uses Meter  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  whenever n at least 5: n at least 7
+always
+  none

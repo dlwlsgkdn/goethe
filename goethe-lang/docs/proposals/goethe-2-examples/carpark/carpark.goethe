@@ -1,0 +1,6 @@
+vocabulary Carpark                            owner: human  grammar: 2
+
+-- 주차 요금을 2단계 꼴의 함수로 적었다(평가 반복 13바퀴의 반영 C-57, 예제 15). 30분까지는 무료이고, 그 뒤로는 10분마다
+-- 500원씩 더하며, 330분부터는 하루 상한 15000원이다. 원고의 어휘 이름 Parking 은 예시 parking/ 의 어휘와 같아 바꾸었다.
+type Minutes is integer min, between 0 and 1440 inclusive
+type Fee     is integer KRW, between 0 and 15000 inclusive, step 500

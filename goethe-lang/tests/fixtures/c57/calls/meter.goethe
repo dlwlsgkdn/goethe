@@ -1,0 +1,10 @@
+vocabulary Meter                              owner: human  grammar: 2
+
+type Small is integer, between 0 and 9 inclusive
+type Mode  is one of Up, Flat
+
+entity Gauge
+  level : Small (changes)
+
+event Set(gauge, n: Small)
+event Shown(gauge, value: Small)

@@ -1,0 +1,2 @@
+# C-57(199-1 의 답 (가), 결정 283): 결정표의 칸의 between A and B inclusive 와 열거 입력의 is one of 로 입력의 구간을 좁혀 since guard 를 확인한다
+check w/band.goethe --world w/narrow.world

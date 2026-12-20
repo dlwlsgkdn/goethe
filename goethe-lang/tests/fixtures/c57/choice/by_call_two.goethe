@@ -1,0 +1,11 @@
+function ByCallTwo(n: Small) : Small        uses Meter  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  when IsBig(n: n): 0
+  when (not IsBig(n: n)) and (n at most 2): 1
+  when (not IsBig(n: n)) and (n more than 2): 2
+always
+  none

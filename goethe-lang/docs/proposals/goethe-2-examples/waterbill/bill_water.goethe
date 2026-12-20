@@ -1,0 +1,38 @@
+feature BillWater                            uses Waterbill  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Read
+  emitted  : Billed, Raised, Lowered
+  state    : Home.billed
+
+reactions Home
+  | # | on   | when                                             | does                                     | emits                                                                                              |
+  | 1 | Read | Tariff(usage: usage) more than home.billed       | home.billed becomes Tariff(usage: usage) | Billed(amount: Tariff(usage: usage)), Raised(by: (Tariff(usage: usage) - home.billed) since guard)   |
+  | 2 | Read | not (Tariff(usage: usage) more than home.billed) | home.billed becomes Tariff(usage: usage) | Billed(amount: Tariff(usage: usage)), Lowered(by: (home.billed - Tariff(usage: usage)) since guard) |
+  requires checked
+
+always
+  I1  for every home in homes: home.billed at most 37000
+      requires checked
+  I2  for every home in homes: (count of Billed(home)) equals (count of Read(home))
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Read(h1, usage: 10), Read(h1, usage: 21), Read(h1, usage: 0)
+      expect: (h1.billed equals 0) and ((count of Raised(h1)) equals 2) and ((count of Lowered(h1)) equals 1)

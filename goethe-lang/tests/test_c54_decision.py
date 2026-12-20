@@ -471,7 +471,12 @@ always
         dc(c, "use.goethe", FEE_HEAD, ["| # | l | n | result |", "| 1 | Low | at least 2 | Halve(n: n) |",
                                        "| 2 | Low | less than 2 | 0 |", "| 3 | is one of Mid, High | any | 0 |"])
         res = check(c, "use.goethe")
-        self.assertEqual([p["params"].get("form") for p in res["places"]["problems"]], ["decision-guard"])
+        self.assertEqual([p["params"].get("form") for p in res["places"]["problems"] if p["code"] == "requires-since"],
+                         ["decision-guard"])
+        # 이 Halve 는 제 check 의 담는 자리와 근거가 실패하므로(n - 2 가 선언된 전체에서 -2~7) 부르는 결정표도 그것을 알린다
+        # (13-3 의 답 (가), 결정 280, C-57). 제 check 가 통과하는 Halve 로 바꾸면 since guard 하나로 통과한다
+        self.assertEqual([p["code"] for p in res["places"]["problems"]], ["requires-since", "callee-basis"])
+        c.edit("halve.goethe", "gives\n  n - 2\n", "gives\n  when n at least 2: (n - 2) since guard\n")
         c.edit("use.goethe", "Halve(n: n) |", "Halve(n: n) since guard |")
         self.assertEqual(check(c, "use.goethe")["exit"], 0)
 
@@ -669,16 +674,16 @@ always
                     self.assertNotIn("form", errors(res)[0]["params"])
 
     def test_feature_call_under_a_since_list(self):
-        """since 의 근거 목록에 guard 가 다른 근거와 함께 있으면 아직 받지 않고, 그 까닭을 그대로 알린다(가장 좁은 꼴.
-        독립 검토의 재확인 SEM-4: 예전 글은 guard 가 부름 바로 뒤에 있는데도 since guard 를 적으라고 했다)."""
+        """since 의 근거 목록에 guard 가 다른 근거와 함께 있어도 받는다(199-13 의 답 (가), 사용자가 2026-12-20 에 정함, 결정 287.
+        C-57 이 바꿈. 예전에는 가장 좁은 꼴로 받지 않고 '근거가 guard 하나인 since 만 받습니다'라고 알렸다. 독립 검토의 재확인
+        SEM-4). 거절 갈래에 닿는 값은 since guard 하나일 때처럼 탐색이 알린다(tests/test_c57_review_fixes.py)."""
         c = meter(self, "spread_since.goethe")
         with open(c.path("spread_since.goethe"), encoding="utf-8") as fh:
             text = fh.read()
         c.write("list.goethe", text.replace("Spread(n: n) since guard |", "Spread(n: n) since guard, I1 |").replace(
             "always\n  none", "always\n  I1  g1.level at most 9\n      requires checked"))
         res = check(c, "list.goethe", "meter.world")
-        self.assertEqual((res["exit"], codes(res)), (2, ["function-call"]), errors(res))
-        self.assertIn("근거가 guard 하나인 since 만 받습니다", errors(res)[0]["message"])
+        self.assertEqual((res["exit"], codes(res)), (0, []), errors(res))
 
     def test_feature_call_under_since_statement(self):
         """근거는 since guard 만 받는다(196-1 의 답의 가장 좁은 꼴). since <문장> 은 within 의 조건에도 올 수 있고, 탐색은

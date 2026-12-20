@@ -1,0 +1,19 @@
+기능 HalveLevel  (어휘 Meter, 범위 small: 대상의 인스턴스 1개)
+
+[1/4] 닫힘 검사
+  오류  reactions #1: 함수 Halve 은(는) requires 가 있어 부르는 쪽이 since 로 그 근거를 보여야 합니다(6절). 근거가 guard 하나인 since 만 받습니다. 다른 근거와 함께 적지 않고 부름 바로 뒤에 since guard 하나만 적습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 2개, 전이 8개를 모두 확인했습니다
+  통과  불변식 1개, 기한 0개의 조건, impossible 주장, 타이머 탈출, 담는 자리의 한계와 근거가 모든 상태에서 성립합니다
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Set(g1, n: 0)
+       ⇒ g1: level 0 → 0, emits Shown(g1, value: 0)  (reactions #1)
+  #2  Set(g1, n: 1)
+       ⇒ g1: emits Shown(g1, value: 0)  (reactions #2)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  통과  E1  Set(g1, n: 4)  ⇒  g1.level equals 2
+
+결과: 실패. 위 오류를 해결해야 합니다.

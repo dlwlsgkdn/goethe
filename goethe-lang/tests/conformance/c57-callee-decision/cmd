@@ -1,0 +1,2 @@
+# C-57: 결정표 PickBump 의 result 칸이 부른 Bump 의 근거가 확인되지 않는다. 이 범위(값 0, 1, 4, 7)에서는 예전에도 열거한 입력 (n 7) 의 값 12 가 한계 밖이라는 decision-negative 로 실패했고, 이제는 callee-basis 하나다
+check w/pick_bump.goethe --world w/meter.world

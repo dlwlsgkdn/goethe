@@ -87,13 +87,14 @@ def closure(feat, vocab, core=None):
         for ref in x.since:
             if ref not in ids:
                 once(("unknown-basis", x.id, ref), diag("unknown-basis", where, rid=x.id, ref=ref, table=table))
-        if x.kind == "handled":
+        if x.kind == "handled":    # 표의 이름을 적는다(197-2, C-57)
             if not x.handler:
-                problems.append(diag("handled-no-target", where, rid=x.id))
+                problems.append(diag("handled-no-target", where, rid=x.id, table=table))
             elif not NAME.match(x.handler):
-                problems.append(diag("handled-form", where, rid=x.id, text=x.handler))
+                problems.append(diag("handled-form", where, rid=x.id, text=x.handler, table=table))
             elif x.handler == feat.name:
-                problems.append(diag("handled-self", where, rid=x.id, feature=feat.name))
+                problems.append(diag("handled-self", where, rid=x.id, feature=feat.name,
+                                     table=table))
     # 닫힘: 칸마다 끝이 하나이거나, 전이들의 조건이 정확히 하나 참이다. 지금 문법은 조건이 G 와 not G 둘까지다
     for s in vocab.states:
         for e in feat.received:

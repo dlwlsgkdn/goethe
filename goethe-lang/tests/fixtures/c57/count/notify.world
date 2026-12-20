@@ -1,0 +1,3 @@
+-- C-56의 시험 범위. 결제 하나.
+world notify
+  payment p1:

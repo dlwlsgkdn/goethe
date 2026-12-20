@@ -1,0 +1,13 @@
+vocabulary Notify                             owner: human  grammar: 2
+
+-- C-57의 시험 자료(197-1 의 답 (가), 결정 281): handled by 행에 닿아 가정을 깬 걸음의 if broken 경보를 monitor 도
+-- count of 와 only after 에 넣는다. tests/fixtures/c56/count/ 의 어휘에 사건 Seen, Unseen 을 더했다.
+entity Payment
+  state : one of Waiting, Paid
+
+event Pay(payment)
+event Notice(payment)
+event Thanks(payment)
+event Alert(payment)
+event Seen(payment)
+event Unseen(payment)

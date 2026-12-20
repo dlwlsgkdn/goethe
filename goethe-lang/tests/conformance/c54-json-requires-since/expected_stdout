@@ -14,7 +14,7 @@
       "severity": "error",
       "label": "오류",
       "kind": null,
-      "message": "reactions #1: 함수 Halve 은(는) requires 가 있어 부르는 쪽이 since 로 그 근거를 보여야 합니다(6절). 부름 바로 뒤에 since <근거> 를 적습니다",
+      "message": "reactions #1: 함수 Halve 은(는) requires 가 있어 부르는 쪽이 since 로 그 근거를 보여야 하는데(6절), 조건 없는 행(any)에는 since guard 의 근거가 될 when 이 없어 아직 부르지 못합니다. 행을 when 의 조건으로 나누고 그 행의 does 나 emits 에서 부름 바로 뒤에 since guard 를 적습니다(결정 169)",
       "who": null,
       "location": {
         "file": "w/halve_no_since.goethe",
@@ -27,13 +27,15 @@
       "trace": null,
       "params": {
         "where": "reactions #1",
-        "name": "Halve"
+        "name": "Halve",
+        "form": "feature-any"
       },
       "repairs": {
         "allowed": [
           "어휘가 근거로 가리킨 문장을 이 기능에 쓴다.",
           "어휘에 `since`가 없으면 확정받지 않은 글로 어휘를 고치지 않고 사람에게 알린다.",
-          "고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+          "고칠 문장은 초안으로 내어 확정을 받는다(2절).",
+          "부른 함수나 결정표의 근거가 확인되지 않으면 부르는 쪽이 아니라 그 파일을 고쳐 그 파일의 check 가 통과하게 한다."
         ],
         "forbidden": [
           {
@@ -145,7 +147,7 @@
         "severity": "error",
         "label": "오류",
         "kind": null,
-        "message": "reactions #1: 함수 Halve 은(는) requires 가 있어 부르는 쪽이 since 로 그 근거를 보여야 합니다(6절). 부름 바로 뒤에 since <근거> 를 적습니다",
+        "message": "reactions #1: 함수 Halve 은(는) requires 가 있어 부르는 쪽이 since 로 그 근거를 보여야 하는데(6절), 조건 없는 행(any)에는 since guard 의 근거가 될 when 이 없어 아직 부르지 못합니다. 행을 when 의 조건으로 나누고 그 행의 does 나 emits 에서 부름 바로 뒤에 since guard 를 적습니다(결정 169)",
         "who": null,
         "location": {
           "file": "w/halve_no_since.goethe",
@@ -158,13 +160,15 @@
         "trace": null,
         "params": {
           "where": "reactions #1",
-          "name": "Halve"
+          "name": "Halve",
+          "form": "feature-any"
         },
         "repairs": {
           "allowed": [
             "어휘가 근거로 가리킨 문장을 이 기능에 쓴다.",
             "어휘에 `since`가 없으면 확정받지 않은 글로 어휘를 고치지 않고 사람에게 알린다.",
-            "고칠 문장은 초안으로 내어 확정을 받는다(2절)."
+            "고칠 문장은 초안으로 내어 확정을 받는다(2절).",
+            "부른 함수나 결정표의 근거가 확인되지 않으면 부르는 쪽이 아니라 그 파일을 고쳐 그 파일의 check 가 통과하게 한다."
           ],
           "forbidden": [
             {

@@ -1,0 +1,86 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "function-choice",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "함수 Six 의 when 갈래가 살피는 식은 n(1개)이고 갈래는 6개입니다. 살펴볼 식이 둘 이상이거나 갈래가 다섯을 넘는 규칙은 함수의 when 갈래가 아니라 결정표로 씁니다(결정 118, 134)",
+      "who": null,
+      "location": {
+        "file": "w/six.goethe",
+        "role": "function",
+        "line": 6,
+        "section": "gives",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "Six",
+        "exprs": "n",
+        "n": 1,
+        "rows": 6
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [
+    {
+      "code": "function-choice",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "함수 Six 의 when 갈래가 살피는 식은 n(1개)이고 갈래는 6개입니다. 살펴볼 식이 둘 이상이거나 갈래가 다섯을 넘는 규칙은 함수의 when 갈래가 아니라 결정표로 씁니다(결정 118, 134)",
+      "who": null,
+      "location": {
+        "file": "w/six.goethe",
+        "role": "function",
+        "line": 6,
+        "section": "gives",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "Six",
+        "exprs": "n",
+        "n": 1,
+        "rows": 6
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "warnings": []
+}

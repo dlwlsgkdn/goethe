@@ -116,7 +116,8 @@
       "trace": null,
       "params": {
         "rid": "9",
-        "handler": "CancelReservation"
+        "handler": "CancelReservation",
+        "table": "lifecycle"
       },
       "repairs": {
         "allowed": [
@@ -167,7 +168,8 @@
         "trace": null,
         "params": {
           "rid": "9",
-          "handler": "CancelReservation"
+          "handler": "CancelReservation",
+          "table": "lifecycle"
         },
         "repairs": {
           "allowed": [

@@ -57,7 +57,8 @@
       "trace": null,
       "params": {
         "rid": "8",
-        "handler": "RefundOrder"
+        "handler": "RefundOrder",
+        "table": "lifecycle"
       },
       "repairs": {
         "allowed": [
@@ -139,7 +140,8 @@
         "trace": null,
         "params": {
           "rid": "8",
-          "handler": "RefundOrder"
+          "handler": "RefundOrder",
+          "table": "lifecycle"
         },
         "repairs": {
           "allowed": [

@@ -1,0 +1,4 @@
+vocabulary Narrow                             owner: human  grammar: 2
+-- C-57 의 시험 자료: 결정표의 칸의 between A and B inclusive 와 열거 입력의 is one of 로 입력의 구간을 좁혀 확인하는 것(199-1)
+type Huge is integer, between 0 and 10000000000 inclusive
+type Tier is one of Low, Mid, High
