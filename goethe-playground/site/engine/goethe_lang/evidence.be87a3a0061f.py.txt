@@ -724,7 +724,10 @@ def run_audit(args):
         res["approval_record"].update(exists=True, hash=record["hash"], bound=record["hash"] == ahash)
         if record["hash"] != ahash:
             # 기능이 함수를 부르면(C-54 가) 그 함수 파일도 해시에 든다(ledger.approval_hash). 글에 적는다
-            more = {"form": "functions"} if getattr(vocab, "functions", None) else {}
+            # 부르는 것에 결정표가 있으면 결정표도 적는다(C-54 나, 독립 검토 INT-3)
+            called = list((getattr(vocab, "functions", None) or {}).values())
+            more = {"form": "decisions"} if any(c["function"].KIND == "decision" for c in called) else (
+                {"form": "functions"} if called else {})
             res["approval_stale"] = add(res, diag("approval-stale", at, path=apath, recorded=record["hash"],
                                                   current=ahash, **more))
     return finish(res, 1 if (unmet or violated or not res["approved"] or res["approval_stale"]) else 0)
