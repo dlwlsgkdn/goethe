@@ -407,8 +407,10 @@ def run_monitor(args):
                         # 센다(평가 반복 10바퀴의 오류 2, C-52). 예전에는 세지 않아 'at most 1 in total' 을 깬 로그도 지켜졌다고
                         # 냈다. drop 이 없는 깨진 가정의 if broken 사건은 기대에 넣는다(오류 3)
                         model.handed[(evn, o)] = model.handed.get((evn, o), 0) + 1
-                    else:
-                        st = r.st
+                    # handled by 칸의 r.st 는 표의 상태가 그대로이고, 그 걸음이 drop 없는 가정을 깨 낸 if broken 경보만 센
+                    # 것이다(model._step). 그 경보를 count of 와 only after 뒤의 판정에 넣는다(197-1 의 답 (가), 사용자가
+                    # 2026-12-20 에 정함, 결정 281). 예시처럼 센다. 예전에는 handled by 칸의 r.st 를 버려 경보를 세지 않았다
+                    st = r.st
                     expected.update(r.em)
                     for em in r.em:
                         for w in feat.within:

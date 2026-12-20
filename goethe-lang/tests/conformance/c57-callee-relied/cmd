@@ -1,0 +1,2 @@
+# C-57: 제 check 가 통과하는 Bump 를 부르면 그 자리는 '타입으로 확인'이 아니라 부른 함수의 check 에 기댄다고 적는다
+check w/outer.goethe --world w/meter.world

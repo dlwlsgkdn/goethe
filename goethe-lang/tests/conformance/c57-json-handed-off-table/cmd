@@ -1,0 +1,2 @@
+# C-57(197-2): handed-off 의 참고도 표의 이름을 쓰고 params 에 table 이 있다
+check w/handed_doorbell.goethe --world w/bell.world --json

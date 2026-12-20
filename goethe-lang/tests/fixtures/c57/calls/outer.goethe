@@ -1,0 +1,9 @@
+function Outer(n: Small) : Small            uses Meter  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  Bump(n: n)
+always
+  none

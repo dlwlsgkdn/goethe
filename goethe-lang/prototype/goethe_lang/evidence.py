@@ -393,6 +393,12 @@ def reliance(vocab, feat, world, max_states, tested=None, log_edges=None):
             out["since"].append({"places": [f"정의 {nm}"], "refs": refs, "how": "explored"})
     verdict = {}
     out["since"] += row_since(vocab, feat, verdict)
+    # 부른 함수와 결정표(13-3 의 답 (가), 결정 280). 부르는 것이 있을 때만 키를 둔다(unreached_cells 처럼. 부르지 않는 기능의
+    # 출력은 --json 까지 그대로). 담는 자리와 근거는 기능의 check 가 함께 보고, 갈래와 명제는 그 파일의 check 에 기댄다
+    units = [d["function"] for nm, d in sorted((getattr(vocab, "functions", None) or {}).items())
+             if d.get("function") is not None]
+    if units:
+        out["calls"] = [{"name": g.name, "kind": g.KIND, "file": rel(g.path)} for g in units]
     # 근거 없는 효과: 담는 필드의 한계는 탐색이 도달한 값에서만 본다(결정 111의 1. 효과의 근거는 라의 does).
     # 탐색이 한 번도 내보내지 않은 사건의 효과는 셈한 적이 없으므로 "확인"이라 하지 않는다(not-occurred)
     unbased, quiet = [], []
@@ -446,8 +452,9 @@ def row_since(vocab, feat, verdict=None):
     구간 산술(numeric.row_basis)이 타입으로 확인한 것만 "타입으로 확인"이다. 확인되지 않은 것은 근거 없음이다(닫힘 검사의
     no-basis. 독립 검토: 예전에는 since 가 없으면 모두 타입으로 확인이라 적었다). verdict 에 행의 판정을 모은다."""
     from .numeric import row_basis
+    from .function import call_names
     verdict = {} if verdict is None else verdict
-    typed, unbased, out = [], [], []
+    typed, unbased, out, calls = [], [], [], []
     for r in new_rows(feat):
         row_basis(vocab, feat, r, verdict)
         where = f"{feat.table} #{r['id']}"
@@ -457,13 +464,22 @@ def row_since(vocab, feat, verdict=None):
                    for a in snd.get("values", []) if a.get("type") in vocab.types]
         for name, e, obj in places:
             refs = since_refs_of(e)
+            called = call_names(vocab, e) if getattr(vocab, "functions", None) else []
             if refs:
                 out.append({"places": [name], "refs": refs, "how": "explored"})
+            elif verdict.get(id(obj)) and called:
+                # 부른 함수나 결정표의 결과 타입으로 확인한 자리는 그 단위의 check 에 기댄다(13-3 의 답 (가), 사용자가
+                # 2026-12-20 에 정함, 결정 280). 예전에는 "타입으로 확인"이라 적었다. 같은 단위들에 기대는 자리를 묶는다
+                got = next((x for x in calls if x["calls"] == called), None)
+                if got is None:
+                    calls.append({"places": [name], "refs": [], "how": "call", "calls": called})
+                else:
+                    got["places"].append(name)
             elif verdict.get(id(obj)):
                 typed.append(name)
             else:
                 unbased.append(name)
-    return (([{"places": typed, "refs": [], "how": "type"}] if typed else [])
+    return (([{"places": typed, "refs": [], "how": "type"}] if typed else []) + calls
             + ([{"places": unbased, "refs": [], "how": "unbased"}] if unbased else []) + out)
 
 
@@ -501,7 +517,7 @@ def spread(values):
 LABELS = {"가정": "가정      ", "위임": "위임      ", "관할 밖": "관할 밖   ", "넘긴 칸": "넘긴 칸   ",
           "닿지 않은 칸": "닿지 않은 칸 ",
           "밖의 문장": "밖의 문장  ", "축소": "축소      ", "범위의 끝": "범위의 끝  ", "전수": "전수      ", "겹침·빈틈": "겹침·빈틈  ",
-          "타입 한계": "타입 한계  ", "since": "since     "}
+          "타입 한계": "타입 한계  ", "since": "since     ", "부른 단위": "부른 단위  "}
 
 
 def print_reliance(rel, tr):
@@ -574,6 +590,8 @@ def print_reliance(rel, tr):
     for s in rel["since"]:
         if s["how"] == "type":
             lines.append(f"{', '.join(s['places'])}: 타입으로 확인")
+        elif s["how"] == "call":    # 13-3 의 답 (가), 결정 280
+            lines.append(f"{', '.join(s['places'])}: 부른 {', '.join(s['calls'])} 의 check 에 기댐")
         else:
             how = "탐색으로 확인(도달한 값에서)" if rel["explored"] else "확인하지 않음"
             if s["how"] == "not-occurred":
@@ -584,6 +602,10 @@ def print_reliance(rel, tr):
             else:
                 lines.append(f"{', '.join(s['places'])}: 근거 {', '.join(s['refs'])}, {how}")
     print_block("since", lines)
+    if rel.get("calls"):    # 부른 함수와 결정표가 있을 때만 적는다(13-3 의 답 (가), 결정 280)
+        noun = {"function": "함수", "decision": "결정표"}
+        print_block("부른 단위", [f"{noun[c['kind']]} {c['name']} ({c['file']})" for c in rel["calls"]]
+                    + ["담는 자리와 근거는 이 단위의 check 가 함께 보고, 갈래와 명제는 그 파일의 check 에 기댐"])
 
 
 # ───────────────────────── 명령: audit ─────────────────────────

@@ -96,10 +96,11 @@ class CountDocsTest(unittest.TestCase):
             self.assertIn("  " + row + "\n", ai)
         self.assertIn("버린 사건은 `at most <n> in total`의 셈에도 `count of`에도 들지 않는다", ai)
         self.assertIn("어느 받은 사건이 셈에 드는지는 5절의 `count of` 항목의 표를 따른다", ai)
-        # handled by 행의 경보는 예시만 센다(독립 검토. CountBehaviourTest.test_the_alert_of_a_handled_by_row)
-        self.assertIn("다만 `handled by` 행에 닿아 `drop` 없는 가정이나 타이머를 깬 걸음의 `if broken` 사건은 예시가 세지만, "
-                      "`monitor`는 기대에 넣어 판정할 뿐 `count of`에도, 그 사건을 `only after` 뒤에 적은 가정과 타이머의 "
-                      "판정에도 넣지 않는다(그래서 같은 사건열에서 예시와 `monitor`의 판정이 갈릴 수 있다).", ai)
+        # handled by 행의 경보는 예시와 monitor 가 똑같이 센다(197-1 의 답 (가), 결정 281, C-57. C-56 에서는 예시만 셌다.
+        # CountBehaviourTest.test_the_alert_of_a_handled_by_row)
+        self.assertIn("`handled by` 행에 닿아 `drop` 없는 가정이나 타이머를 깬 걸음의 `if broken` 사건도 예시와 `monitor`가 "
+                      "똑같이 `count of`와, 그 사건을 `only after` 뒤에 적은 가정과 타이머의 판정에 넣는다.", ai)
+        self.assertNotIn("예시와 `monitor`의 판정이 갈릴 수 있다", ai)
 
     def test_the_language_guide(self):
         for chapter in ("06-conditions.md", "09-assumptions.md"):
@@ -108,12 +109,11 @@ class CountDocsTest(unittest.TestCase):
                 self.assertIn("\n" + self.HEAD + "\n", text)
                 for row in ROWS_PLAIN:
                     self.assertIn("\n" + polite(row) + "\n", text)
-        self.assertIn("다만 `handled by` 행에 닿아 `drop` 없는 가정이나 타이머를 깬 걸음의 경보는 예시가 세지만, `monitor`는 "
-                      "기대에 넣어 판정할 뿐 `count of`에도, 그 경보를 `only after` 뒤에 적은 가정과 타이머의 판정에도 넣지 "
-                      "않습니다(그래서 같은 사건열에서 예시와 `monitor`의 판정이 갈릴 수 있습니다).",
-                      read(os.path.join(LANGUAGE, "06-conditions.md")))
+        self.assertIn("`handled by` 행에 닿아 `drop` 없는 가정이나 타이머를 깬 걸음의 경보도 예시와 `monitor`가 똑같이 "
+                      "`count of`와, 그 경보를 `only after` 뒤에 적은 가정과 타이머의 판정에 넣습니다.",
+                      read(os.path.join(LANGUAGE, "06-conditions.md")))     # 197-1 의 답 (가), 결정 281, C-57
         self.assertIn("`only after` 뒤에 `if broken`의 경보를 적었을 때, `handled by` 행에 닿아 `drop` 없는 가정이나 타이머를 깬 "
-                      "걸음의 경보는 예시가 그 판정에 넣지만 `monitor`는 넣지 않습니다(6장 10절).",
+                      "걸음의 경보도 예시와 `monitor`가 똑같이 그 판정에 넣습니다(6장 10절).",
                       read(os.path.join(LANGUAGE, "09-assumptions.md")))
 
     def test_the_cheatsheet(self):
@@ -121,8 +121,8 @@ class CountDocsTest(unittest.TestCase):
         self.assertIn("n번은 `count of`와 같은 규칙으로 셉니다. 처리로 끝나는 행이나 `ignored` 행이 처리한 사건(가정이 깨졌지만 "
                       "`drop`이 없는 것도)은 세고, `drop`으로 버린 사건과 `impossible` 행이나 행이 없는 칸에 닿은 사건은 세지 "
                       "않습니다. `handled by` 행에 닿은 사건은 `monitor`만 셉니다 |", text)
-        self.assertIn("내보낸 사건은 내보낼 때마다 셉니다(`handled by` 행에 닿아 가정이나 타이머를 깬 걸음의 `if broken` 사건은 "
-                      "`monitor`가 `count of`에도 `only after`의 판정에도 넣지 않음).", text)
+        self.assertIn("내보낸 사건은 내보낼 때마다 셉니다(`handled by` 행에 닿아 가정이나 타이머를 깬 걸음의 `if broken` 사건도 "
+                      "예시와 `monitor`가 똑같이 `count of`와 `only after`의 판정에 넣음).", text)     # 197-1, C-57
         self.assertIn("받은 사건은 처리로 끝나는 행이나 `ignored` 행이 처리한 것(가정이 깨졌지만 `drop`이 없는 것도)만 세고, 가정을 "
                       "깨고 `drop`으로 버려진 것과 `impossible` 행, 행이 없는 칸, `handled by` 행에 닿은 것은 세지 않습니다 |", text)
 
@@ -226,8 +226,9 @@ class CountBehaviourTest(unittest.TestCase):
         self.assertEqual([d["params"]["id"] for d in coded(res, "example-conflict")], ["E1"])
 
     def test_the_alert_of_a_handled_by_row(self):
-        """handled by 행에 닿아 drop 없는 가정을 깬 걸음의 if broken 경보는 예시가 세고, monitor 는 기대에 넣어 판정하지만
-        count of 에는 넣지 않는다(지금의 셈. 안내서 네 곳에 적었고, 맞출지는 C-56의 PR의 남은 질문이다)."""
+        """handled by 행에 닿아 drop 없는 가정을 깬 걸음의 if broken 경보는 예시가 세고, monitor 도 기대에 넣어 판정하고
+        count of 에도 넣는다(197-1 의 답 (가), 사용자가 2026-12-20 에 정함, 결정 281. C-57 이 맞췄다. C-56 에서는 monitor 가
+        count of 에 넣지 않아 예시와 판정이 갈렸다)."""
         c = fixtures(self, "count", self.NOTIFY + ("notice_handed.goethe",))
         c.edit("notify.goethe", "event Alert(payment)\n", "event Alert(payment)\nevent Seen(payment)\nevent Unseen(payment)\n")
         c.edit("notice_handed.goethe", "  emitted  : Thanks, Alert\n", "  emitted  : Thanks, Alert, Seen, Unseen\n")
@@ -248,15 +249,15 @@ class CountBehaviourTest(unittest.TestCase):
         c.write("seen.jsonl", log + line.format(4, 2, "out", "Seen"))
         c.write("unseen.jsonl", log + line.format(4, 2, "out", "Unseen"))
         seen = " ".join(d["message"] for d in monitor(c, "notice_handed.goethe", "seen.jsonl", "notify.world")["diagnostics"])
-        self.assertIn("진술에 없는 출력 Seen(p1)", seen)         # monitor 는 경보를 count of 에 넣지 않았다
-        self.assertIn("진술이 요구한 출력이 없습니다: Unseen(p1)", seen)
+        self.assertNotIn("진술에 없는 출력", seen)               # monitor 도 경보를 count of 에 넣었다(예시와 같음)
+        self.assertNotIn("진술이 요구한 출력이 없습니다", seen)  # 경보 Alert 는 기대에 들어 맞았다
         unseen = " ".join(d["message"] for d in monitor(c, "notice_handed.goethe", "unseen.jsonl", "notify.world")["diagnostics"])
-        self.assertNotIn("진술에 없는 출력", unseen)
-        self.assertNotIn("진술이 요구한 출력이 없습니다", unseen)  # 경보 Alert 는 기대에 들어 맞았다
+        self.assertIn("진술에 없는 출력 Unseen(p1)", unseen)
+        self.assertIn("진술이 요구한 출력이 없습니다: Seen(p1)", unseen)
 
     def test_only_after_the_alert_of_a_handled_by_row(self):
-        """같은 경보를 only after 뒤에 적은 가정도 그렇다. 예시는 경보를 넣어 A2 가 지켜졌다고 보고, monitor 는 넣지 않아 A2 가
-        깨졌다고 본다. 같은 사건열에서 둘의 판정이 갈린다(지금의 셈. 안내서 네 곳에 적었고, 맞출지는 C-56의 PR의 남은 질문)."""
+        """같은 경보를 only after 뒤에 적은 가정도 그렇다. 예시도 monitor 도 경보를 넣어 A2 가 지켜졌다고 본다(197-1 의 답 (가),
+        결정 281. C-56 에서는 monitor 가 넣지 않아 A2 가 깨졌다고 보았고, 같은 사건열에서 둘의 판정이 갈렸다)."""
         c = fixtures(self, "count", self.NOTIFY + ("notice_handed.goethe",))
         c.edit("notice_handed.goethe", "      requires monitored\n",
                "      requires monitored\n"
@@ -279,10 +280,9 @@ class CountBehaviourTest(unittest.TestCase):
         res = monitor(c, "notice_handed.goethe", "paid.jsonl", "notify.world")
         self.assertEqual(res["exit"], 1)
         broken = [d["message"] for d in coded(res, "assumption-broken")]
-        self.assertEqual(len(broken), 2, res["diagnostics"])
-        self.assertIn("t=1s Notice(p1): 가정 A1 이(가) 깨진 것이 관측되었습니다", broken[0])
-        self.assertIn("t=2s Pay(p1): 가정 A2 이(가) 깨진 것이 관측되었습니다", broken[1])   # 경보 Alert 를 넣지 않았다
-        self.assertIn("진술에 없는 출력 Thanks(p1)", " ".join(d["message"] for d in res["diagnostics"]))
+        self.assertEqual(len(broken), 1, res["diagnostics"])
+        self.assertIn("t=1s Notice(p1): 가정 A1 이(가) 깨진 것이 관측되었습니다", broken[0])   # A2 는 경보 Alert 를 넣어 지켜짐
+        self.assertNotIn("진술에 없는 출력", " ".join(d["message"] for d in res["diagnostics"]))   # Pay 를 버리지 않아 Thanks 가 맞음
 
 
 # ───────────────────────────── 오류 2: 무작위 실행의 반례 ─────────────────────────────

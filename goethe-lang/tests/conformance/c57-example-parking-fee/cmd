@@ -1,0 +1,2 @@
+# C-57(예제 15): 주차 요금 함수 ParkingFee 가 열거한 입력 10가지로 통과한다. 2갈래는 since guard 가 성립하는 선언된 전체에서 본다. 원고의 어휘 Parking 은 예시 parking/ 과 겹쳐 Carpark 로 바꾸었다
+check w/parking_fee.goethe --world w/carpark.world

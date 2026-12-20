@@ -1,0 +1,2 @@
+# C-57(예제 66): 수도 요금 함수 Tariff 가 열거한 입력 6가지로 통과한다
+check w/tariff.goethe --world w/waterbill.world

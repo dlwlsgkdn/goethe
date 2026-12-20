@@ -1,0 +1,10 @@
+function Bump(n: Small) : Small             uses Meter  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  when n at most 4: (n + 5) since guard
+  when n more than 4: n
+always
+  none

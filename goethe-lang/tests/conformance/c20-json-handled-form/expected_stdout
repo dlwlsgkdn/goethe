@@ -27,7 +27,8 @@
       "trace": null,
       "params": {
         "rid": "8",
-        "text": "refund order"
+        "text": "refund order",
+        "table": "lifecycle"
       },
       "repairs": {
         "allowed": [
@@ -71,7 +72,8 @@
         "trace": null,
         "params": {
           "rid": "8",
-          "text": "refund order"
+          "text": "refund order",
+          "table": "lifecycle"
         },
         "repairs": {
           "allowed": [

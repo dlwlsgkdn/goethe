@@ -1,0 +1,35 @@
+feature SpreadSince                              uses Meter  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Set
+  emitted  : Shown
+  state    : Gauge.level
+
+reactions Gauge
+  | # | on  | when            | does                                         | emits           |
+  | 1 | Set | n is not 0      | gauge.level becomes Spread(n: n) since guard, I1 | Shown(value: 0) |
+  | 2 | Set | not (n is not 0) | nothing                                     | nothing         |
+  requires checked
+
+always
+  I1  for every gauge in gauges: gauge.level at most 9
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

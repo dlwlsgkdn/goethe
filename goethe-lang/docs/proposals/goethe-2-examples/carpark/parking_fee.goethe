@@ -1,0 +1,14 @@
+function ParkingFee(stay: Minutes) : Fee     uses Carpark  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  when stay at most 30: 0
+  when (stay more than 30) and (stay less than 330): (((stay - 30) divided by 10 rounded up to 1) times 500) as KRW since guard
+  when stay at least 330: 15000
+always
+  I1  whenever stay at most 30: result equals 0
+      requires checked
+  I2  whenever stay equals 31: result equals 500
+      requires checked

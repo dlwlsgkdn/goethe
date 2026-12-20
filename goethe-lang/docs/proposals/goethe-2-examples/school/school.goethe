@@ -1,0 +1,6 @@
+vocabulary School                             owner: human  grammar: 2
+
+-- 학점 등급을 2단계 꼴의 함수로 적었다(평가 반복 13바퀴의 반영 C-57, 예제 65). 점수 0~100 을 다섯 등급으로 나눈다.
+-- 90 이상은 A, 80~89 는 B, 70~79 는 C, 60~69 는 D, 60 미만은 F 다.
+type Score  is integer points, between 0 and 100 inclusive
+type Letter is one of A, B, C, D, F

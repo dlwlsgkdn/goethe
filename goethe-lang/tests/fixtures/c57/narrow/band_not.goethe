@@ -1,0 +1,10 @@
+decision BandNot(x: Huge, t: Tier) : Huge   uses Narrow  grammar: 2
+unapproved
+
+table
+  | # | t          | x                                   | result            |
+  | 1 | Low        | any                                 | 0                 |
+  | 2 | is not Low | equals 0                            | 0                 |
+  | 3 | is not Low | between 1 and 10000000000 inclusive | x - 1 since guard |
+always
+  none

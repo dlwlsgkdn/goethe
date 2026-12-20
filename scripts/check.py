@@ -197,20 +197,24 @@ def checks():
               ["{py}", "-m", "tests.language_guide"], cwd="goethe-lang", cost=45),
         Check("lang-diag-table", "goethe-lang", "guide-ai.md §8 의 표와 진단 레지스트리의 일치",
               ["{py}", "tools/diagnostics_table.py", "--check"], cwd="goethe-lang", cost=2),
+        # 3.9 의 조각 c21-bad-inputs 가 홀로 499초, --full 안에서는 더 걸린다. 기본 설정으로 --full 이 통과하게 조각마다
+        # 40분까지 기다린다(199-0 의 답 (가), 사용자가 2026-12-20 에 정함, goethe-lang 의 결정 282)
         Check("lang-unit", "goethe-lang", "단위 시험(적합성 묶음, 문서 출력 검사, 진단 레지스트리 따위)",
-              None, cwd="goethe-lang", tier="full", func="shards"),
+              None, cwd="goethe-lang", tier="full", func="shards", min_timeout=40),
         Check("lang-version", "goethe-lang", "VERSION과 CHANGELOG의 일치", func="version",
               versions="one", cost=1, in_repo=True),
         # goethe-playground: ci.yml 의 goethe-playground 작업
         Check("pg-version", "goethe-playground", "VERSION과 CHANGELOG의 일치", func="version",
               versions="one", cost=1, in_repo=True),
+        # 3.9 판이 --full 안에서 1491초까지 걸렸다(2026-12-18). 40분까지 기다린다(199-0 의 답 (가), 결정 282)
         Check("pg-site", "goethe-playground", "커밋된 site/ 와 원본의 일치",
-              ["{py}", "goethe-playground/press/build.py", "--check"], versions="press", cost=60),
+              ["{py}", "goethe-playground/press/build.py", "--check"], versions="press", cost=60, min_timeout=40),
         Check("pg-press", "goethe-playground", "빌드의 테스트",
               ["{py}", "-m", "unittest", "test_press"], cwd="goethe-playground/press",
               # 연습 7~9(PG-07e)의 증명이 questions 를 서른 번 남짓 돌려, 3.9 판이 --full 안에서 20분을 넘는다(2026-11-29.
-              # 그 전에도 1172초로 제한에 가까웠다). 이 검사만 40분까지 기다린다
-              tier="full", versions="press", cost=180, min_timeout=40),
+              # 그 전에도 1172초로 제한에 가까웠다). 40분까지 기다리다가, 3.9 판이 --full 안에서 3568초(2026-12-20, PR #199)까지
+              # 걸려 기본 설정으로 --full 이 통과하게 90분으로 늘렸다(199-0 의 답 (가), goethe-lang 의 결정 282)
+              tier="full", versions="press", cost=180, min_timeout=90),
         Check("pg-selftest", "goethe-playground", "브라우저의 Pyodide 로 작업실 자체 검사",
               None, tier="full", versions="selftest", func="selftest", cost=150),
         # repo: changes.yml

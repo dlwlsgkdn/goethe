@@ -58,10 +58,16 @@ sys.stdout.write(json.dumps(out, ensure_ascii=False))
 '''
 
 
-def inproc(cwd, argvs):
+# 잘못된 입력 97종의 명령 하나의 시간 제한(초). O09(주문 6개의 큰 범위의 check)가 Python 3.9 의 --full 안에서 적합성 묶음의
+# 제한 300초에 닿아(main 299.8초) 이 시험만 넉넉히 둔다(199-0 의 답 (가), 사용자가 2026-12-20 에 정함, 결정 282). 사례가 보는
+# 것은 그대로다
+BAD_INPUT_TIMEOUT = 1200
+
+
+def inproc(cwd, argvs, timeout=None):
     env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8", PYTHONDONTWRITEBYTECODE="1")
     p = subprocess.run([sys.executable, "-c", INPROC, json.dumps(argvs)], cwd=cwd, env=env,
-                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=conformance.TIMEOUT)
+                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout or conformance.TIMEOUT)
     try:
         return json.loads(p.stdout.decode("utf-8"))
     except ValueError:
@@ -146,8 +152,8 @@ class RenderIsTheCliTest(unittest.TestCase):
                 twin = work + "-run"
                 shutil.copytree(work, twin)     # 장부를 쓰는 명령이 있어 두 실행이 같은 폴더를 보게 사본에서 돌린다
                 try:
-                    code, out, err = conformance.run_goethe(work, line_of(args))
-                    return cid, desc, code, out, err, inproc(twin, [args])
+                    code, out, err = conformance.run_goethe(work, line_of(args), timeout=BAD_INPUT_TIMEOUT)
+                    return cid, desc, code, out, err, inproc(twin, [args], timeout=BAD_INPUT_TIMEOUT)
                 finally:
                     shutil.rmtree(twin, True)
             finally:

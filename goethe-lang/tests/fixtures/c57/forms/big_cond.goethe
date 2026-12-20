@@ -1,0 +1,9 @@
+function BigCond(n: Small) : yes or no      uses Meter  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  n at least 5
+always
+  none

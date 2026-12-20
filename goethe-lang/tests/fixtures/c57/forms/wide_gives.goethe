@@ -1,0 +1,10 @@
+function WideGives(n: Small) : yes or no    uses Meter  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  when n at least 5: n between 5 and 9 inclusive
+  when n less than 5: (n equals 1) exactly when (n equals 1)
+always
+  none

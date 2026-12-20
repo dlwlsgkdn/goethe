@@ -1,0 +1,16 @@
+function Grade(score: Score) : Letter        uses School  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  when score at least 90: A
+  when (score at least 80) and (score less than 90): B
+  when (score at least 70) and (score less than 80): C
+  when (score at least 60) and (score less than 70): D
+  when score less than 60: F
+always
+  I1  whenever score at least 90: result equals A
+      requires checked
+  I2  (result equals F) exactly when (score less than 60)
+      requires checked

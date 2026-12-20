@@ -1,0 +1,2 @@
+# C-57(예제 66): Tariff 를 부르는 기능 BillWater 가 상태 70개, 전이 420개로 통과한다. 부른 함수의 담는 자리와 근거도 함께 본다(13-3 의 답 (가), 결정 280)
+check w/bill_water.goethe --world w/waterbill.world

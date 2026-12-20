@@ -1,0 +1,14 @@
+vocabulary Waterbill                          owner: human  grammar: 2
+
+-- 수도 요금을 2단계 꼴의 함수와 그 함수를 부르는 기능으로 적었다(평가 반복 13바퀴의 반영 C-57, 예제 66). 요금은 10m3 까지
+-- m3 당 500원, 20m3 까지 800원, 그 위는 1200원이다. 검침마다 요금을 다시 매기고, 오르면 Raised, 아니면 Lowered 를 알린다.
+type Cubic is integer m3, between 0 and 40 inclusive
+type Won   is integer KRW, between 0 and 40000 inclusive, step 100
+
+entity Home
+  billed : Won (changes)
+
+event Read(home, usage: Cubic)
+event Billed(home, amount: Won)
+event Raised(home, by: Won)
+event Lowered(home, by: Won)

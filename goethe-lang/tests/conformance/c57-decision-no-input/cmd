@@ -1,0 +1,2 @@
+# C-57(13-1): 입력이 없는 결정표도 decision-form 의 읽을 때의 오류다(부록의 decision 도 입력을 하나 이상 받음)
+check w/seven_table.goethe --world w/meter.world

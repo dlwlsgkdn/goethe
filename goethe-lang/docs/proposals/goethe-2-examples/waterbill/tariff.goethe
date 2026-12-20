@@ -1,0 +1,16 @@
+function Tariff(usage: Cubic) : Won          uses Waterbill  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  when usage at most 10: (usage times 500) as KRW
+  when (usage more than 10) and (usage at most 20): (5000 + ((usage - 10) times 800)) as KRW since guard
+  when usage more than 20: (13000 + ((usage - 20) times 1200)) as KRW since guard
+always
+  I1  whenever usage equals 10: result equals 5000
+      requires checked
+  I2  whenever usage equals 20: result equals 13000
+      requires checked
+  I3  result at most 37000
+      requires checked

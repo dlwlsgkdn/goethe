@@ -1,0 +1,2 @@
+# C-57: 부른 함수의 [1/3](공허한 갈래)과 [3/3] 은 부르는 쪽에 올리지 않는다(가장 좁은 꼴, C-57의 PR의 남은 질문). Bump 자신의 check 는 실패하지만 Outer 는 통과한다
+check w/outer.goethe --world w/meter.world
