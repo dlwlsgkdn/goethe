@@ -1,0 +1,4 @@
+오류: w/form_cells.goethe:6: 결정표 파일을 해석하지 못했습니다: 행 1 의 칸 'maybe': 머리 n more than 4 은(는) 조건이라 칸에 yes, no, any 만 적습니다
+오류: w/form_cells.goethe:7: 결정표 파일을 해석하지 못했습니다: 행 2 의 칸이 비었습니다. 보지 않는 열은 any 로 적습니다(7절)
+오류: w/form_cells.goethe:8: 결정표 파일을 해석하지 못했습니다: 행 3 의 칸 'm': 값만 쓴 칸은 열거 값, 정수 리터럴, yes, no 입니다. 다른 식과 견주려면 'equals <식>' 으로 적습니다
+오류: w/form_cells.goethe:9: 결정표 파일을 해석하지 못했습니다: 행의 번호 'x' 은(는) 1 이상의 정수가 아닙니다

@@ -1,0 +1,11 @@
+vocabulary Grid                               owner: human  grammar: 2
+-- C-54 나의 시험 자료: 결정표의 행, 선택 규칙, 머리의 조건, 칸의 between, 결정표를 부르는 기능과 함수
+type Small is integer, between 0 and 9 inclusive
+type Level is one of Low, Mid, High
+type Flag  is yes or no
+
+entity Gauge
+  level : Small (changes)
+
+event Set(gauge, n: Small)
+event Shown(gauge, value: Small)

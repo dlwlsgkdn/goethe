@@ -1,0 +1,2 @@
+# C-54 나: 표의 when 칸은 지금처럼 between 을 받지 않는다(결정 120, 137)
+check w/show_between.goethe --world w/grid.world

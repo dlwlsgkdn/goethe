@@ -1,0 +1,1 @@
+오류: w/use_spread_bare.goethe:7: 함수 UseSpreadBare 의 gives 의 값: 거절할 수 있는 함수 Spread 을(를) 부릅니다. 부르는 쪽은 since 로 거절 갈래에 닿지 않음을 보여야 합니다(발견 20). gives 를 when 갈래로 나누고 그 값 끝에 since guard 를 적습니다

@@ -1,0 +1,2 @@
+# C-54 나: 결정표의 칸의 꼴. 조건 머리의 칸, 빈칸, 값만 쓴 칸, 행 번호의 오류를 모아 낸다
+check w/form_cells.goethe --world w/grid.world

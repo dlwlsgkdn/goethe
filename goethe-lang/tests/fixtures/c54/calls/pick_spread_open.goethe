@@ -1,0 +1,9 @@
+decision PickSpreadOpen(n: Small, m: Small) : Small     uses Meter  grammar: 2
+unapproved
+
+table
+  | # | n          | m          | result                   |
+  | 1 | more than 4 | at least 0 | 0                       |
+  | 2 | at most 4  | any        | Spread(n: n) since guard |
+always
+  none

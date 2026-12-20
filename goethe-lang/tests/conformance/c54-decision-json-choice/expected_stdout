@@ -1,0 +1,84 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "decision-choice",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "결정표 Shipping 이(가) 살피는 식은 net 하나이고 행은 2개입니다. 식 하나만 살피고 행이 다섯 이하인 규칙은 결정표가 아니라 함수의 when 갈래로 씁니다(결정 118, 134)",
+      "who": null,
+      "location": {
+        "file": "w/shipping_table.goethe",
+        "role": "decision",
+        "line": 4,
+        "section": "table",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "Shipping",
+        "exprs": "net 하나",
+        "rows": 2
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [
+    {
+      "code": "decision-choice",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "결정표 Shipping 이(가) 살피는 식은 net 하나이고 행은 2개입니다. 식 하나만 살피고 행이 다섯 이하인 규칙은 결정표가 아니라 함수의 when 갈래로 씁니다(결정 118, 134)",
+      "who": null,
+      "location": {
+        "file": "w/shipping_table.goethe",
+        "role": "decision",
+        "line": 4,
+        "section": "table",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "Shipping",
+        "exprs": "net 하나",
+        "rows": 2
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "warnings": []
+}

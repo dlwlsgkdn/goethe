@@ -72,3 +72,13 @@ goethe 2의 2단계 단위 가(제안 문서 17.3)가 더한 함수 셋이다. �
 | `weather/` | 온도 변환 `ToFahrenheit`(6절). 섭씨 0.1도를 화씨 0.1도로 바꾼다 | `python3 prototype/goethe.py check docs/proposals/goethe-2-examples/weather/to_fahrenheit.goethe --world docs/proposals/goethe-2-examples/weather/weather.world` |
 
 덧셈은 `basics/add.goethe`를 같은 범위로 돌린다. 나눗셈과 온도 변환의 머리줄, 절, 식은 제안 문서 그대로이고 머리줄에 `grammar: 2`만 더했다. 덧셈은 제안 문서에 함수의 글이 없어(1절은 덧셈을 말로만 들고, 13절의 표 1행은 줄 수를 "4줄"이라고만 적음) 나눗셈의 꼴로 새로 썼다. `Weather`의 두 타입은 6절 그대로다. 제안 문서에 없어 새로 고른 값(사람이 정할 값, 결정 128)은 어휘 `Basics`의 `Int`(-100~100)와 `Sum`(-200~200)의 한계, 범위 `basics.world`의 `Int` 값 여덟과 `weather.world`의 `Celsius` 값 여섯이다. 초안이며 소유자가 확인한다.
+
+## 2단계의 결정표(C-54 나)
+
+goethe 2의 2단계 단위 나(제안 문서 17.3)가 더한 함수 하나와 결정표 하나다. 결정표 파일(`decision`, 제안 문서 7절)도 지금은 `check`만 받는다. 둘 모두 아래 명령으로 `check`를 통과하고, 적합성 사례 `c54-example-shipping`, `c54-example-discount`가 그 출력을 지킨다.
+
+| 폴더 | 단위 | 명령 |
+| --- | --- | --- |
+| `shop/` | 배송비 함수 `Shipping`(제안 문서 2절)과 할인 결정표 `Discount`(7절). `Discount`의 3행은 `since guard`가 붙은 넓은 타입(`Amount`)의 값이라, 칸의 조건으로 좁힌 입력의 구간(소계 50000~10000000000, 쿠폰 종류 `Rate`)에서 확인한다 | `python3 prototype/goethe.py check docs/proposals/goethe-2-examples/shop/discount.goethe --world docs/proposals/goethe-2-examples/shop/shop.world` |
+
+배송비는 `shop/shipping.goethe`를 같은 범위로 돌린다. `Shipping`의 머리줄, 절, 식은 2절 그대로이고 머리줄에 `grammar: 2`만 더했다. 어휘 `Shop`의 두 타입(`Amount`, `CouponKind`)은 4절 그대로이고, 범위 `shop.world`의 `values Amount` 줄은 12절의 범위 `shop_small`의 것 그대로다. 2단계에는 레코드가 없어 `Discount`는 7절의 `coupon: Coupon` 대신 쿠폰의 종류 `kind: CouponKind`를 입력으로 받고, `coupon.minimum`, `coupon.rate`, `coupon.amount`는 12절의 `records Coupon`의 값(정률 쿠폰의 최소 50000과 비율 10, 정액 쿠폰의 최소 20000과 금액 3000)을 리터럴로 적었다. `CouponKind`에는 `values` 줄이 없어 선언된 전체(`NoCoupon`, `Rate`, `Fixed`)로 연다(PR #196의 남은 질문 3의 답). 새로 고른 값은 없다. 레코드와 글을 들이는 4단계(제안 문서 17.5)에서 7절의 꼴 그대로 옮길 수 있다.

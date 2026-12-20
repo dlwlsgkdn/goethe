@@ -1,0 +1,2 @@
+# C-54 나: 좁힌 구간에서 값이 결과 타입의 눈금 위에 있지 않을 수 있다(196-9)
+check w/half.goethe --world w/wide.world

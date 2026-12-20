@@ -1,0 +1,33 @@
+feature ShowPlus                                 uses Grid  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Set
+  emitted  : Shown
+  state    : Gauge.level
+
+reactions Gauge
+  | # | on  | when | does | emits |
+  | 1 | Set | any | gauge.level becomes Fee(n: n + 1, l: Mid) | Shown(value: Tier(n: n)) |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

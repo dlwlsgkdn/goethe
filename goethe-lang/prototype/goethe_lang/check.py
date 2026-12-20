@@ -3,7 +3,8 @@
 
 모두 통과하면 'checked up to <범위>' 증거를 장부에 기록한다.
 run_check 가 결과를 만들고 print_check 가 그것을 찍는다(result).
-함수 파일(첫 낱말 function, C-54 가)은 function.run_check 와 function.print_check 가 맡는다.
+함수 파일(첫 낱말 function, C-54 가)과 결정표 파일(첫 낱말 decision, C-54 나)은 function.run_check 와
+function.print_check 가 맡는다.
 """
 from . import function
 from .closure import closure
@@ -29,7 +30,7 @@ def row_order(rid):
 
 
 def run_check(args):
-    if function.first_word(args.feature) == "function":     # 2단계의 함수(C-54 가)
+    if function.first_word(args.feature) in ("function", "decision"):     # 2단계의 함수와 결정표(C-54 가, 나)
         return function.run_check(args)
     res = new("check")
     try:
@@ -118,7 +119,7 @@ def run_check(args):
 
 
 def print_check(res):
-    if "function" in res:
+    if "function" in res or "decision" in res:
         return function.print_check(res)
     if "feature" not in res:
         return

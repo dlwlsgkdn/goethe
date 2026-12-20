@@ -1,0 +1,2 @@
+# C-54 나: since guard 의 조건이 거절 갈래를 막지 못한다(196-1 의 답. 선언된 전체에서 본다)
+check w/use_spread_open.goethe --world w/meter.world

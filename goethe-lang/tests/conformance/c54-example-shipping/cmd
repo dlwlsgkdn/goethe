@@ -1,0 +1,2 @@
+# C-54 나: 2절의 Shipping 을 함수로 옮긴 예시가 통과한다(17.3 의 나의 완료 조건)
+check w/shipping.goethe --world w/shop.world

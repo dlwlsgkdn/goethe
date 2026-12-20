@@ -1,0 +1,14 @@
+decision Tier(n: Small) : Small     uses Grid  grammar: 2
+unapproved
+
+table
+  | # | n                           | result |
+  | 1 | 0                           | 0      |
+  | 2 | 1                           | 1      |
+  | 3 | 2                           | 1      |
+  | 4 | between 3 and 4 inclusive   | 2      |
+  | 5 | between 5 and 8 inclusive   | 3      |
+  | 6 | 9                           | 4      |
+always
+  I1  result at most n
+      requires checked

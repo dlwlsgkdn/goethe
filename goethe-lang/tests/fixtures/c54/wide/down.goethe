@@ -1,0 +1,10 @@
+function Down(x: Huge) : Huge             uses Wide  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  when x more than 0: x - 1 since guard
+  when x equals 0: 0
+always
+  none

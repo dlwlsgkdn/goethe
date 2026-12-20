@@ -1,2 +1,2 @@
-# C-54 가: since guard 를 볼 선언된 전체가 상한을 넘으면 펼치지 않고 알린다(독립 검토: 넓은 타입의 메모리)
+# C-54 가, 나: 넓은 타입의 since guard 는 펼치지 않는다. 조건이 단순한 비교라 좁힌 구간으로 확인한다(196-9 의 답, 사용자가 2026-12-19 에 정함. 가에서는 상한을 넘어 알렸다. 그 꼴은 c54-wide-not-simple)
 check w/dec_huge.goethe --world w/review.world

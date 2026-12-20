@@ -1,0 +1,2 @@
+# C-54 나: 결정표의 수 입력은 범위에 values 줄이 있어야 한다(결정 108. 196-3 의 답은 수 타입을 그대로 둠)
+check w/fee.goethe --world w/bare.world

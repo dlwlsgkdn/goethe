@@ -1,0 +1,2 @@
+# C-54 나: 조건이 단순한 비교가 아니면(is not) 좁히지 않고 지금처럼 상한을 넘어 알린다(196-9 의 답의 가장 좁은 꼴)
+check w/split.goethe --world w/wide.world

@@ -1900,8 +1900,12 @@ def load(feature_path, world_path=None, legacy_within=False):
     need_file("feature", feature_path)
     with utf8_file(feature_path, "feature") as fh:
         first = fh.readline()
-    if first.split()[:1] == ["function"]:   # 함수 파일은 아직 check 만 받는다(C-54 가)
+    kind = first.split()[:1]
+    if kind == ["function"]:   # 함수와 결정표 파일은 아직 check 만 받는다(C-54 가, 나)
         raise GoetheError("function-form", {"file": rel(feature_path), "role": "function", "line": 1}, form="command",
+                          name=rel(feature_path))
+    if kind == ["decision"]:
+        raise GoetheError("decision-form", {"file": rel(feature_path), "role": "decision", "line": 1}, form="command",
                           name=rel(feature_path))
     # 첫 줄의 'uses <어휘>' 로 어휘를 찾는다. 첫 줄에 그것이 없으면(빈 파일, 앞의 빈 줄이나 주석 따위)
     # 오류 한 줄이다(G5). 예전에는 Traceback 이었다. 받던 첫 줄은 그대로 받는다.

@@ -1,0 +1,2 @@
+# C-54 나: 결정표의 수 입력에 values 줄이 없다(decision-values, --json)
+check w/fee.goethe --world w/bare.world --json

@@ -1,0 +1,9 @@
+function Halve(n: Small) : Small     uses Grid  grammar: 2
+unapproved
+
+requires
+  n at least 2
+gives
+  n - 2
+always
+  none

@@ -1,0 +1,2 @@
+# C-54 나: 기능이 거절할 수 있는 함수를 since guard 로 부르고 도달한 값에서 거절 갈래에 닿지 않는다(196-1 의 답)
+check w/spread_since.goethe --world w/meter.world

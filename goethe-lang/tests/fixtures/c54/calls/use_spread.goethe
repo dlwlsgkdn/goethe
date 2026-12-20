@@ -1,0 +1,10 @@
+function UseSpread(n: Small) : Small     uses Meter  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  when n is not 0: Spread(n: n) since guard
+  when n equals 0: 0
+always
+  none

@@ -1,0 +1,2 @@
+# C-54 나: 기능의 since guard 가 도달한 값에서 거절 갈래를 막지 못한다(196-1 의 답, negative-reached)
+check w/spread_reached.goethe --world w/meter.world

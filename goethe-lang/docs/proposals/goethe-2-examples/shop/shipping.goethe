@@ -1,0 +1,13 @@
+function Shipping(net: Amount) : Amount     uses Shop  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  when net less than 50000: 3000
+  when net at least 50000: 0
+always
+  I1  result at most 3000
+      requires checked
+  I2  whenever net at least 50000: result equals 0
+      requires checked

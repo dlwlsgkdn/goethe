@@ -1,0 +1,13 @@
+decision Mixed(n: Small, l: Level) : Small     uses Grid  grammar: 2
+unapproved
+
+table
+  | # | l    | n           | result          |
+  | 1 | Low  | at most 5   | 0               |
+  | 2 | Low  | at least 5  | 1               |
+  | 3 | Mid  | less than 3 | n - 1 since guard |
+  | 4 | High | any         | 9               |
+  | 5 | Mid  | more than 9 | 0               |
+always
+  I1  result at most n
+      requires checked

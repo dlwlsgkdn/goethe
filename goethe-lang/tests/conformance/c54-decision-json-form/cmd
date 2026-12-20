@@ -1,0 +1,2 @@
+# C-54 나: 결정표의 칸의 꼴의 오류를 모아 낸다(decision-form, --json)
+check w/form_cells.goethe --world w/grid.world --json

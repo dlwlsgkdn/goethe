@@ -752,13 +752,13 @@ class Units:
                  or (inner[0] == "call" and bool((callee(self.v, inner[1]) or {}).get("result"))))
         return not (got not in (ANY, VALUE) or ent not in (None, want) or (known and ent is None))
 
-    def argument(self, name, param, ty, a, env):
-        """함수 name 의 입력 param(타입 ty)에 준 인자 a(C-54 가). 수 타입은 담는 자리처럼 단위를 보고(결정 131), 예·아니오
-        타입은 예·아니오 값을, 열거 타입은 그 열거의 값을 받는다(store_word 와 같은 규칙)."""
+    def argument(self, name, param, ty, a, env, noun="함수"):
+        """함수나 결정표 name 의 입력 param(타입 ty)에 준 인자 a(C-54 가, 나). 수 타입은 담는 자리처럼 단위를 보고(결정 131),
+        예·아니오 타입은 예·아니오 값을, 열거 타입은 그 열거의 값을 받는다(store_word 와 같은 규칙)."""
         kind = value_kind(ty, self.v)
         if kind is None:
             t = self.v.types.get(ty)
-            self.store(a, env, t.unit if t else None, f"함수 {name} 의 입력 {param}")
+            self.store(a, env, t.unit if t else None, f"{noun} {name} 의 입력 {param}")
             return
         got = self.u(a, env)
         if kind[0] == YESNO:
@@ -767,7 +767,7 @@ class Units:
             ok = got in (ANY, ENUM) and (got == ANY or self.enum_fits(a, env, self.v.enum_types.get(ty)))
         if not ok:
             raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "fn-argument", text=show(a), name=name,
-                                                                param=param, type=ty))
+                                                                param=param, type=ty, noun=noun))
 
     def u(self, e, env, in_as=False):
         k = e[0]
@@ -792,7 +792,7 @@ class Units:
             d = callee(self.v, e[1])
             if d is not None and d.get("function") is not None:     # 함수의 인자는 그 입력 타입의 값이다(C-54 가)
                 for p_, a in zip(d["params"], e[2]):
-                    self.argument(e[1], p_, d["function"].ptypes[p_], a, env)
+                    self.argument(e[1], p_, d["function"].ptypes[p_], a, env, d["function"].NOUN)
             for i, a in enumerate(e[2]):
                 p = d["params"][i] if d is not None and i < len(d["params"]) else None
                 want = param_kinds(d, self.v).get(p) if p else None
@@ -944,6 +944,8 @@ def interval(e, env, vocab):
     if k == "num":
         return (e[1], e[1])
     if k == "var" and isinstance(env.get(e[1]), tuple):     # 받는 사건의 값은 그 타입의 선언된 전체다
+        if len(env[e[1]]) > 2:      # since guard 의 조건으로 좁힌 함수와 결정표의 입력(196-9 의 답, function.narrowed)
+            return env[e[1]][2]
         ty = vocab.types.get(env[e[1]][1])
         return (ty.lo, ty.hi) if ty else None
     if k == "field":
@@ -1292,7 +1294,7 @@ def since_refs(e):
 
 def arguments_without_basis(e, env, vocab, grounded=False):
     """함수(C-54 가)를 부르며 준 인자 가운데 since 근거 안에 있지 않고, 입력의 수 타입에 담긴다고 타입으로 확인되지 않는
-    것들(결정 133 의 담는 자리, 8절의 판정의 호출의 인자). [(함수 이름, 입력, 타입, 구간, 눈금, 까닭)…]"""
+    것들(결정 133 의 담는 자리, 8절의 판정의 호출의 인자). [(함수 이름, 입력, 타입, 구간, 눈금, 까닭, 함수나 결정표)…]"""
     if isinstance(e, list):
         return [x for a in e for x in arguments_without_basis(a, env, vocab, grounded)]
     if not isinstance(e, tuple) or not e:
@@ -1310,7 +1312,7 @@ def arguments_without_basis(e, env, vocab, grounded=False):
             r, g = interval(a, env, vocab), grid(a, env, vocab)
             why = fits(ty, r, g, value_set(a, env, vocab))
             if why:
-                out.append((e[1], p_, ty, r, g, why))
+                out.append((e[1], p_, ty, r, g, why, fn.NOUN))
     if e[0] in ("forall", "forsome"):
         env = dict(env, **{e[1]: Units(vocab, None).coll_entity(e[2], env)})
     if e[0] == "sum":

@@ -1,0 +1,4 @@
+world shop_small
+  -- 12절의 범위 shop_small 의 values Amount 줄 그대로다. CouponKind 에는 values 줄이 없어 선언된 전체(NoCoupon, Rate,
+  -- Fixed)로 연다(196-3 의 답)
+  values Amount: 0, 1, 19999, 20000, 49999, 50000, 10000000000

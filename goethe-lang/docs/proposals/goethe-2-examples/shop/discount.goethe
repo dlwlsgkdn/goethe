@@ -1,0 +1,13 @@
+decision Discount(subtotal: Amount, kind: CouponKind) : Amount     uses Shop  grammar: 2
+unapproved
+
+table
+  | # | kind     | subtotal        | result                                                    |
+  | 1 | NoCoupon | any             | 0                                                         |
+  | 2 | Rate     | less than 50000 | 0                                                         |
+  | 3 | Rate     | at least 50000  | (subtotal times 10) divided by 100 rounded down to 1 since guard |
+  | 4 | Fixed    | less than 20000 | 0                                                         |
+  | 5 | Fixed    | at least 20000  | smaller of 3000 and subtotal                              |
+always
+  I1  result at most subtotal
+      requires checked

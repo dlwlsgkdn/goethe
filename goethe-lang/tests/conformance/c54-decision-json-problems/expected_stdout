@@ -1,0 +1,450 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 1,
+  "summary": {
+    "result": "fail",
+    "errors": 5,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "decision-overlap",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "겹침: 결정표 Mixed 의 입력 (n 5, l Low) 에 맞는 행이 2개입니다(행 1, 2). 열거한 입력 가운데 행이 겹치는 입력은 1가지입니다",
+      "who": null,
+      "location": {
+        "file": "w/mixed.goethe",
+        "role": "decision",
+        "line": 6,
+        "section": "table",
+        "row": "1",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "Mixed",
+        "input": "(n 5, l Low)",
+        "n": 2,
+        "branches": "1, 2",
+        "count": 1
+      },
+      "repairs": {
+        "allowed": [
+          "그 칸의 행을 하나로 합친다.",
+          "조건으로 나눌 때는 7칸 행의 when 칸에 `G`와 `not G`의 짝으로 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "fill-unknown-cell",
+            "text": "답을 모르는 칸을 `ignored`나 `impossible`로 채운다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "decision-gap",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "빈틈: 결정표 Mixed 의 입력 (n 3, l Mid) 에 맞는 행이 없습니다. 열거한 입력 가운데 맞는 행이 없는 입력은 3가지입니다. 그 밖의 경우를 뜻하는 행은 없습니다",
+      "who": null,
+      "location": {
+        "file": "w/mixed.goethe",
+        "role": "decision",
+        "line": 4,
+        "section": "table",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "Mixed",
+        "input": "(n 3, l Mid)",
+        "count": 3
+      },
+      "repairs": {
+        "allowed": [
+          "행을 추가한다.",
+          "동작을 요청에서 알 수 없으면 질문에 올린다."
+        ],
+        "forbidden": [
+          {
+            "id": "fill-unknown-cell",
+            "text": "답을 모르는 칸을 `ignored`나 `impossible`로 채운다."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "decision-vacuous",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "공허함: 결정표 Mixed 의 행 5 에 맞는 입력이 열거한 입력 가운데 없습니다",
+      "who": null,
+      "location": {
+        "file": "w/mixed.goethe",
+        "role": "decision",
+        "line": 10,
+        "section": "table",
+        "row": "5",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "Mixed",
+        "branch": 5
+      },
+      "repairs": {
+        "allowed": [
+          "조건이 틀렸으면 고친다.",
+          "범위가 좁아서라면 범위의 확장을 사람에게 제안한다.",
+          "오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 행을 지우지 말고 9절의 보고에 적는다.",
+          "주의 줄이 `… 에는 탐색이 닿지 않았습니다`이면 행을 고치지 말고 9절 보고의 \"검사가 닿지 않는 곳\"에 그 칸을 적는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "decision-negative",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "결정표 Mixed 의 행 3 의 값: 입력 (n 0, l Mid) 에서 결과 -1 이(가) Small 의 한계 0~9 밖입니다",
+      "who": null,
+      "location": {
+        "file": "w/mixed.goethe",
+        "role": "decision",
+        "line": 8,
+        "section": "table",
+        "row": "3",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "Mixed",
+        "where": "행 3 의 값",
+        "input": "(n 0, l Mid)",
+        "detail": "결과 -1 이(가) Small 의 한계 0~9 밖입니다"
+      },
+      "repairs": {
+        "allowed": [
+          "표가 그 양을 음수로 만들지 않게 고치거나 근거가 되는 불변식을 쓴다.",
+          "오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 표와 불변식을 고치지 말고 9절의 보고에 적는다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "decision-always",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "결정표 Mixed 의 명제 I1 이(가) 입력 (n 0, l High) 에서 거짓입니다(결과 9). 확인한 것은 열거한 입력입니다",
+      "who": "I1",
+      "location": {
+        "file": "w/mixed.goethe",
+        "role": "decision",
+        "line": 12,
+        "section": "always",
+        "row": null,
+        "statement": "I1"
+      },
+      "trace": null,
+      "params": {
+        "name": "Mixed",
+        "id": "I1",
+        "input": "(n 0, l High)",
+        "result": "9"
+      },
+      "repairs": {
+        "allowed": [
+          "시나리오를 보고 어느 쪽이 사람의 의도인지 판단해 그쪽에 맞춘다.",
+          "판단할 수 없으면 묻는다.",
+          "오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 참인 문장을 지우거나 약하게 고치지 말고 9절의 보고에 적는다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "decision": "Mixed",
+  "vocabulary": "Grid",
+  "world": {
+    "name": "small",
+    "inputs": 18
+  },
+  "rows": {
+    "inputs": 18,
+    "required": 18,
+    "branches": 5,
+    "refused": 0,
+    "values": 14,
+    "declared": [
+      {
+        "input": "l",
+        "type": "Level",
+        "values": [
+          "Low",
+          "Mid",
+          "High"
+        ]
+      }
+    ],
+    "problems": [
+      {
+        "code": "decision-overlap",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "겹침: 결정표 Mixed 의 입력 (n 5, l Low) 에 맞는 행이 2개입니다(행 1, 2). 열거한 입력 가운데 행이 겹치는 입력은 1가지입니다",
+        "who": null,
+        "location": {
+          "file": "w/mixed.goethe",
+          "role": "decision",
+          "line": 6,
+          "section": "table",
+          "row": "1",
+          "statement": null
+        },
+        "trace": null,
+        "params": {
+          "name": "Mixed",
+          "input": "(n 5, l Low)",
+          "n": 2,
+          "branches": "1, 2",
+          "count": 1
+        },
+        "repairs": {
+          "allowed": [
+            "그 칸의 행을 하나로 합친다.",
+            "조건으로 나눌 때는 7칸 행의 when 칸에 `G`와 `not G`의 짝으로 쓴다."
+          ],
+          "forbidden": [
+            {
+              "id": "fill-unknown-cell",
+              "text": "답을 모르는 칸을 `ignored`나 `impossible`로 채운다."
+            }
+          ]
+        },
+        "ask_human": "never"
+      },
+      {
+        "code": "decision-gap",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "빈틈: 결정표 Mixed 의 입력 (n 3, l Mid) 에 맞는 행이 없습니다. 열거한 입력 가운데 맞는 행이 없는 입력은 3가지입니다. 그 밖의 경우를 뜻하는 행은 없습니다",
+        "who": null,
+        "location": {
+          "file": "w/mixed.goethe",
+          "role": "decision",
+          "line": 4,
+          "section": "table",
+          "row": null,
+          "statement": null
+        },
+        "trace": null,
+        "params": {
+          "name": "Mixed",
+          "input": "(n 3, l Mid)",
+          "count": 3
+        },
+        "repairs": {
+          "allowed": [
+            "행을 추가한다.",
+            "동작을 요청에서 알 수 없으면 질문에 올린다."
+          ],
+          "forbidden": [
+            {
+              "id": "fill-unknown-cell",
+              "text": "답을 모르는 칸을 `ignored`나 `impossible`로 채운다."
+            }
+          ]
+        },
+        "ask_human": "conditional"
+      },
+      {
+        "code": "decision-vacuous",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "공허함: 결정표 Mixed 의 행 5 에 맞는 입력이 열거한 입력 가운데 없습니다",
+        "who": null,
+        "location": {
+          "file": "w/mixed.goethe",
+          "role": "decision",
+          "line": 10,
+          "section": "table",
+          "row": "5",
+          "statement": null
+        },
+        "trace": null,
+        "params": {
+          "name": "Mixed",
+          "branch": 5
+        },
+        "repairs": {
+          "allowed": [
+            "조건이 틀렸으면 고친다.",
+            "범위가 좁아서라면 범위의 확장을 사람에게 제안한다.",
+            "오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 행을 지우지 말고 9절의 보고에 적는다.",
+            "주의 줄이 `… 에는 탐색이 닿지 않았습니다`이면 행을 고치지 말고 9절 보고의 \"검사가 닿지 않는 곳\"에 그 칸을 적는다."
+          ],
+          "forbidden": [
+            {
+              "id": "edit-human-files",
+              "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+            }
+          ]
+        },
+        "ask_human": "conditional"
+      }
+    ]
+  },
+  "places": {
+    "checked": [
+      {
+        "branch": "행 1",
+        "line": 6,
+        "how": "type",
+        "range": "0~0",
+        "type": "Small"
+      },
+      {
+        "branch": "행 2",
+        "line": 7,
+        "how": "type",
+        "range": "1~1",
+        "type": "Small"
+      },
+      {
+        "branch": "행 3",
+        "line": 8,
+        "how": "failed",
+        "inputs": 1
+      },
+      {
+        "branch": "행 4",
+        "line": 9,
+        "how": "type",
+        "range": "9~9",
+        "type": "Small"
+      },
+      {
+        "branch": "행 5",
+        "line": 10,
+        "how": "type",
+        "range": "0~0",
+        "type": "Small"
+      }
+    ],
+    "problems": [
+      {
+        "code": "decision-negative",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "결정표 Mixed 의 행 3 의 값: 입력 (n 0, l Mid) 에서 결과 -1 이(가) Small 의 한계 0~9 밖입니다",
+        "who": null,
+        "location": {
+          "file": "w/mixed.goethe",
+          "role": "decision",
+          "line": 8,
+          "section": "table",
+          "row": "3",
+          "statement": null
+        },
+        "trace": null,
+        "params": {
+          "name": "Mixed",
+          "where": "행 3 의 값",
+          "input": "(n 0, l Mid)",
+          "detail": "결과 -1 이(가) Small 의 한계 0~9 밖입니다"
+        },
+        "repairs": {
+          "allowed": [
+            "표가 그 양을 음수로 만들지 않게 고치거나 근거가 되는 불변식을 쓴다.",
+            "오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 표와 불변식을 고치지 말고 9절의 보고에 적는다."
+          ],
+          "forbidden": [
+            {
+              "id": "weaken-invariant",
+              "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+            }
+          ]
+        },
+        "ask_human": "never"
+      }
+    ]
+  },
+  "always": {
+    "statements": 1,
+    "inputs": 13,
+    "problems": [
+      {
+        "code": "decision-always",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "결정표 Mixed 의 명제 I1 이(가) 입력 (n 0, l High) 에서 거짓입니다(결과 9). 확인한 것은 열거한 입력입니다",
+        "who": "I1",
+        "location": {
+          "file": "w/mixed.goethe",
+          "role": "decision",
+          "line": 12,
+          "section": "always",
+          "row": null,
+          "statement": "I1"
+        },
+        "trace": null,
+        "params": {
+          "name": "Mixed",
+          "id": "I1",
+          "input": "(n 0, l High)",
+          "result": "9"
+        },
+        "repairs": {
+          "allowed": [
+            "시나리오를 보고 어느 쪽이 사람의 의도인지 판단해 그쪽에 맞춘다.",
+            "판단할 수 없으면 묻는다.",
+            "오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 참인 문장을 지우거나 약하게 고치지 말고 9절의 보고에 적는다."
+          ],
+          "forbidden": [
+            {
+              "id": "weaken-invariant",
+              "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+            }
+          ]
+        },
+        "ask_human": "conditional"
+      }
+    ]
+  },
+  "evidence": null
+}

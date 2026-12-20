@@ -1,0 +1,10 @@
+function Half(x: Huge) : Even             uses Wide  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  when x at least 2: x - 1 since guard
+  when x less than 2: 0
+always
+  none

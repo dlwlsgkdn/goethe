@@ -1,0 +1,14 @@
+vocabulary Grid                               owner: human  grammar: 2
+-- C-54 나의 시험 자료: 어휘의 정의는 결정표를 부르지 못한다(함수와 같음)
+type Small is integer, between 0 and 9 inclusive
+type Level is one of Low, Mid, High
+type Flag  is yes or no
+
+entity Gauge
+  level : Small (changes)
+
+event Set(gauge, n: Small)
+event Shown(gauge, value: Small)
+
+define cheap(gauge: Gauge) : yes or no
+  is Fee(n: gauge.level, l: Low) equals 0

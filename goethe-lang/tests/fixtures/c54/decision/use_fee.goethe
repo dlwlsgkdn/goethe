@@ -1,0 +1,10 @@
+function UseFee(n: Small) : Small     uses Grid  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  Fee(n: n, l: High)
+always
+  I1  result equals n
+      requires checked

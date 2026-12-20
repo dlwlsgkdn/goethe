@@ -1,0 +1,5 @@
+vocabulary Wide                               owner: human  grammar: 2
+-- C-54 나의 시험 자료: 넓은 타입에서 since guard 의 조건(단순한 비교)으로 입력의 구간을 좁혀 확인하는 것(196-9 의 답)
+type Huge  is integer, between 0 and 10000000000 inclusive
+type Even  is integer, between 0 and 10000000000 inclusive, step 2
+type Level is one of Low, High

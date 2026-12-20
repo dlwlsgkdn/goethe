@@ -14,7 +14,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "reactions #1: 거절할 수 있는 함수 Spread 을(를) 부릅니다. 부르는 쪽이 거절을 받는 꼴은 아직 정해지지 않았습니다(발견 20). 거절하지 않는 함수만 부릅니다",
+      "message": "reactions #1: 거절할 수 있는 함수 Spread 을(를) 부릅니다. 부르는 쪽은 since 로 거절 갈래에 닿지 않음을 보여야 합니다(발견 20). 조건 없는 행(any)에는 since guard 의 근거가 될 when 이 없어 아직 부르지 못합니다. 행을 when 의 조건으로 나누고 그 행의 does 나 emits 에서 부름 바로 뒤에 since guard 를 적습니다(결정 169)",
       "who": null,
       "location": {
         "file": "w/spread_call.goethe",
@@ -27,7 +27,8 @@
       "trace": null,
       "params": {
         "where": "reactions #1",
-        "name": "Spread"
+        "name": "Spread",
+        "form": "feature-any"
       },
       "repairs": {
         "allowed": [
@@ -49,7 +50,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "reactions #1: 거절할 수 있는 함수 Spread 을(를) 부릅니다. 부르는 쪽이 거절을 받는 꼴은 아직 정해지지 않았습니다(발견 20). 거절하지 않는 함수만 부릅니다",
+      "message": "reactions #1: 거절할 수 있는 함수 Spread 을(를) 부릅니다. 부르는 쪽은 since 로 거절 갈래에 닿지 않음을 보여야 합니다(발견 20). 조건 없는 행(any)에는 since guard 의 근거가 될 when 이 없어 아직 부르지 못합니다. 행을 when 의 조건으로 나누고 그 행의 does 나 emits 에서 부름 바로 뒤에 since guard 를 적습니다(결정 169)",
       "who": null,
       "location": {
         "file": "w/spread_call.goethe",
@@ -62,7 +63,8 @@
       "trace": null,
       "params": {
         "where": "reactions #1",
-        "name": "Spread"
+        "name": "Spread",
+        "form": "feature-any"
       },
       "repairs": {
         "allowed": [

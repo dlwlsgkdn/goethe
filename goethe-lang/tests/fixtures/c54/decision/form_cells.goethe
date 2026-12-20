@@ -1,0 +1,11 @@
+decision Cells(n: Small, l: Level) : Small     uses Grid  grammar: 2
+unapproved
+
+table
+  | # | n more than 4 | l   | result |
+  | 1 | maybe         | Low | 0      |
+  | 2 | yes           |     | 0      |
+  | 3 | no            | m   | 0      |
+  | x | yes           | Mid | 0      |
+always
+  none

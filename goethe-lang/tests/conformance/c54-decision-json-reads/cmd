@@ -1,0 +1,2 @@
+# C-54 나: 결정표가 상태를 읽는다(decision-reads, --json)
+check w/peek.goethe --world w/grid.world --json
