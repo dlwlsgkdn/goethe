@@ -312,7 +312,10 @@ class FormTest(unittest.TestCase):
                     "  | # | n | l | result |\n"
                     f"  | 1 | {cell} | any | 0 |\n  | 2 | at least 5 | any | 1 |\nalways\n  none\n")
         self.bad(row("less than 5 since guard"), "since 는 result 칸에만 적습니다(칸)")
-        self.bad(row("at least 0 and n at most 4"), "행 1 의 칸 'at least 0 and n at most 4' 을(를) 해석하지 못했습니다(")
+        self.bad(row("at least 0 and n at most 4"), "행 1 의 칸 'at least 0 and n at most 4': 칸은")
+        for cell in ("at least 0 and at most 4", "less than 2 or at least 7", "between 1 and 3 inclusive and n at most 4"):
+            with self.subTest(cell=cell):   # 이은 칸에는 '괄호가 필요함' 을 싣지 않는다(재확인의 재확인 N1)
+                self.bad(row(cell), f"행 1 의 칸 {cell!r}: 칸은")
 
     def test_cells_keep_the_parser_reason(self):
         """해석하지 못한 칸은 칸에 적은 글과 함께 해석기가 댄 까닭을 싣는다. 머리 행과 result 칸이 그 까닭을 싣는 것과
@@ -340,6 +343,11 @@ class FormTest(unittest.TestCase):
         res = check(c, "callhead.goethe")
         self.assertEqual((res["exit"], codes(res)), (2, ["decision-form", "decision-form"]))
         self.assertIn("부름에 equals yes 나 equals no 를 붙여 견주는 꼴은 아직 받지 않습니다", errors(res)[0]["message"])
+        # 같은 부름을 두 열의 머리에 적어도 행마다 하나만 알린다(재확인의 재확인 N2)
+        dc(c, "dup.goethe", "decision Dup(n: Small, l: Level) : Small",
+           ["| # | Big(n: n) | Big(n: n) | l | result |", "| 1 | yes | yes | Low | 1 |", "| 2 | no | no | Low | 0 |",
+            "| 3 | any | any | Mid | 2 |", "| 4 | any | any | High | 3 |"])
+        self.assertEqual(codes(check(c, "dup.goethe")), ["decision-form", "decision-form"])
         self.assertNotIn("Big(…) equals yes", errors(res)[0]["message"])
 
     def test_yes_no_under_a_call_head_keeps_the_call_errors(self):
@@ -348,7 +356,8 @@ class FormTest(unittest.TestCase):
         머리가 부름의 꼴이기만 하면 그 글을 내어 진짜 탓을 가렸다)."""
         c = grid(self).write("tier.goethe", "function Tier(n: Small) : Small     uses Grid  grammar: 2\nunapproved\n\n"
                                             "requires\n  none\ngives\n  n\nalways\n  none\n")
-        for head in ("Nope(n: n)", "Tier(n: n)"):
+        c.append("grid.goethe", "\ndefine high : yes or no\n  is 1 at least 0\n")
+        for head in ("Nope(n: n)", "Tier(n: n)", "high"):
             got = []
             for cells in (("yes", "no"), ("equals yes", "equals no")):
                 dc(c, "callhead.goethe", "decision CallHead(n: Small, l: Level) : Small",
@@ -655,6 +664,9 @@ always
             with self.subTest(name=name):
                 self.assertEqual((res["exit"], codes(res)), (2, ["function-call"]), errors(res))
                 self.assertIn(want, errors(res)[0]["message"])
+                if name == "bare.goethe":   # when 이 있는 행은 조건 없는 행의 글이 아니다(재확인의 재확인 N3)
+                    self.assertNotIn("조건 없는 행", errors(res)[0]["message"])
+                    self.assertNotIn("form", errors(res)[0]["params"])
 
     def test_feature_call_under_a_since_list(self):
         """since 의 근거 목록에 guard 가 다른 근거와 함께 있으면 아직 받지 않고, 그 까닭을 그대로 알린다(가장 좁은 꼴.

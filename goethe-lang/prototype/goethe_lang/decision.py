@@ -111,11 +111,15 @@ class Decision(Function):
                     u.u(h["expr"], env)
         if errs.errors:
             return
+        told = set()        # 행마다 첫 칸 하나만 알린다(읽을 때 행의 첫 오류에서 멈추던 것과 같음. 재확인의 재확인 N2)
         for at, rid, text, h in self.call_cells:
+            if rid in told:
+                continue
             # 예·아니오를 내는 부름에 equals yes 를 붙이는 꼴은 아직 받지 않는다(결정 161, 260). 부르는 것이 무엇인지와
             # 무엇을 내는지는 resolve 와 머리의 확인 뒤에 알므로, 알 수 없는 이름이나 어휘의 정의는 그쪽의 진단이 먼저
             # 알린다(독립 검토의 재확인 SEM-2. 예전에는 읽을 때 머리가 부름의 꼴이기만 하면 이 글을 냈다)
             if Units(v, at).u(h["expr"], env) == BOOL:
+                told.add(rid)
                 with errs.item():
                     raise self.form_error(at, "call-cell", row=rid, text=text, head=h["text"])
         if errs.errors:
@@ -312,6 +316,10 @@ def read_cell(f, h, text, rid, at):
         # 머리를 괄호로 두른 글은 사람이 적지 않았으므로 해석하지 못한 칸은 칸에 적은 글로 알린다(독립 검토 RD-4.
         # and 나 or 로 이은 칸 따위). 해석기가 댄 까닭(정수가 아닌 수 따위)은 그대로 싣는다(재확인 SEM-1)
         if err.code == "expr-syntax":
+            # and 나 or 로 이은 칸에는 해석기의 까닭('괄호가 필요함')이 맞지 않는다. 괄호로도 고쳐지지 않으므로 칸의 규칙만
+            # 알린다(재확인의 재확인 N1. between 의 and 하나는 칸의 꼴이다)
+            if "or" in words or words.count("and") > (words[0] == "between"):
+                raise f.form_error(at, "cell", row=rid, text=text)
             raise f.form_error(at, "cell-syntax", row=rid, text=text, why=err.diagnostics[0].params["reason"])
         raise err.locate(**at)
     c = bare_calls(c, f.vocab.names, tuple(f.params))
