@@ -1,0 +1,2 @@
+# C-54 나: 어휘의 define 은 지금처럼 between 을 받지 않는다. 결정표의 칸에서만 받는다(3-2 의 (가), 결정 120)
+check w/show_fee.goethe --world w/grid.world

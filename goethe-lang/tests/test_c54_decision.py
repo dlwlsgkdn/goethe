@@ -125,6 +125,19 @@ class ChoiceTest(unittest.TestCase):
         res = check(grid(self, "fee.goethe"), "fee.goethe")
         self.assertEqual((res["exit"], codes(res)), (0, []))
 
+    def test_the_same_expression_twice_is_one(self):
+        """세는 것은 열이 아니라 식이다. 같은 식을 두 열에 적어도(괄호로 감싼 것도 같은 식) 살피는 식은 하나다(독립 검토
+        semantics-1)."""
+        c = grid(self)
+        for second in ("n", "(n)"):
+            with self.subTest(second=second):
+                dc(c, "twice.goethe", "decision Twice(n: Small) : Small",
+                   [f"| # | n | {second} | result |", "| 1 | less than 5 | any | 0 |",
+                    "| 2 | at least 5 | less than 7 | 1 |", "| 3 | at least 5 | at least 7 | 2 |"])
+                res = check(c, "twice.goethe")
+                self.assertEqual(codes(res), ["decision-choice"])
+                self.assertIn("n 하나", errors(res)[0]["message"])
+
 
 class RowsTest(unittest.TestCase):
     """[1/3] 행: 열거한 입력마다 맞는 행이 정확히 하나다(7절, 결정 107). 공허한 행은 오류다(발견 19)."""
@@ -184,7 +197,25 @@ class BetweenTest(unittest.TestCase):
         dc(c, "head.goethe", "decision Head(n: Small, f: Flag) : Small",
            ["| # | n between 1 and 4 inclusive | f | result |", "| 1 | yes | any | 1 |", "| 2 | no | yes | 0 |",
             "| 3 | no | no | 0 |"])
-        self.assertEqual(codes(check(c, "head.goethe")), ["construct-place"])
+        res = check(c, "head.goethe")
+        self.assertEqual(codes(res), ["construct-place"])
+        # 머리의 식을 두고 between 을 그 열의 칸으로 옮기라고 알린다(독립 검토 semantics-3)
+        self.assertEqual(errors(res)[0]["params"].get("form"), "decision-head")
+        self.assertIn("그 열의 칸에 적습니다", errors(res)[0]["message"])
+
+    def test_result_cell_does_not_take_propositions(self):
+        """결과가 예·아니오인 결정표의 result 칸은 조건으로 읽지만 명제의 구문(whenever, exactly when, between … inclusive)은
+        받지 않는다(결정 120. 독립 검토 semantics-2)."""
+        c = grid(self)
+        for value in ("n between 1 and 3 inclusive", "whenever n at least 2: n at least 1",
+                      "n at least 1 exactly when n at least 2"):
+            with self.subTest(value=value):
+                dc(c, "low.goethe", "decision Small2(n: Small, l: Level) : yes or no",
+                   ["| # | n | l | result |", f"| 1 | less than 5 | any | {value} |", "| 2 | at least 5 | Low | yes |",
+                    "| 3 | at least 5 | Mid | no |", "| 4 | at least 5 | High | no |"])
+                res = check(c, "low.goethe")
+                self.assertEqual(codes(res), ["construct-place"])
+                self.assertIn("결정표 Small2 의 행 1 의 result 칸", errors(res)[0]["message"])
 
     def test_other_places_still_refuse_between(self):
         c = grid(self, "show_fee.goethe")
@@ -259,6 +290,49 @@ class FormTest(unittest.TestCase):
         dc(c, "any.goethe", FEE_HEAD, ["| # | l | n | result |", "| 1 | any | any | n - 0 since guard |",
                                        "| 2 | Low | at least 1 | 0 |"])
         self.assertIn("decision-form", codes(check(c, "any.goethe")))
+
+    def test_cells_are_reported_as_written(self):
+        """해석하지 못한 칸은 칸에 적은 글로 알리고, 칸의 since 는 머리의 since 와 같은 글이다(독립 검토 RD-4. 예전에는
+        머리를 괄호로 두른 글과 '괄호가 필요함'을 적었다)."""
+        def row(cell):
+            return ("decision Fee(n: Small, l: Level) : Small     uses Grid  grammar: 2\nunapproved\n\ntable\n"
+                    "  | # | n | l | result |\n"
+                    f"  | 1 | {cell} | any | 0 |\n  | 2 | at least 5 | any | 1 |\nalways\n  none\n")
+        self.bad(row("less than 5 since guard"), "since 는 result 칸에만 적습니다(칸)")
+        self.bad(row("at least 0 and n at most 4"), "행 1 의 칸 'at least 0 and n at most 4': 칸은")
+
+    def test_yes_no_under_a_call_head(self):
+        """부름을 머리에 둔 열은 값의 열이라 칸의 yes, no 는 equals yes, equals no 인데, 부름에 그것을 붙이는 꼴은 아직 받지
+        않는다(결정 161, 260). 그것을 알리고 사람이 적지 않은 글을 탓하지 않는다(독립 검토 RD-2)."""
+        c = grid(self).write("big.goethe", "function Big(n: Small) : yes or no     uses Grid  grammar: 2\nunapproved\n\n"
+                                           "requires\n  none\ngives\n  n at least 5\nalways\n  none\n")
+        dc(c, "callhead.goethe", "decision CallHead(n: Small, l: Level) : Small",
+           ["| # | Big(n: n) | l | result |", "| 1 | yes | Low | 1 |", "| 2 | no | Low | 0 |", "| 3 | any | Mid | 2 |",
+            "| 4 | any | High | 3 |"])
+        res = check(c, "callhead.goethe")
+        self.assertEqual((res["exit"], codes(res)), (2, ["decision-form", "decision-form"]))
+        self.assertIn("부름에 equals yes 나 equals no 를 붙여 견주는 꼴은 아직 받지 않습니다", errors(res)[0]["message"])
+        self.assertNotIn("Big(…) equals yes", errors(res)[0]["message"])
+
+    def test_head_row_errors_name_the_head_row(self):
+        """머리 행의 오류는 머리 행의 줄을 가리킨다(독립 검토 RD-1. 예전에는 table 의 줄이었다)."""
+        c = grid(self).write("x.goethe", """decision HeadState(n: Small, l: Level) : Small     uses Grid  grammar: 2
+unapproved
+
+-- note
+table
+
+  | # | l    | g1.level    | result |
+  | 1 | Low  | any         | 0      |
+  | 2 | Mid  | less than 5 | 0      |
+  | 3 | Mid  | at least 5  | 2      |
+  | 4 | High | any         | n      |
+always
+  none
+""")
+        res = check(c, "x.goethe")
+        self.assertEqual((res["exit"], codes(res)), (2, ["decision-reads"]))
+        self.assertEqual(errors(res)[0]["location"]["line"], 7)
 
     def test_other_commands_refuse_decision_files(self):
         c = grid(self, "fee.goethe")
@@ -392,7 +466,10 @@ class WideTest(unittest.TestCase):
         self.assertEqual((got["how"], got["ranges"], got["range"]), ("interval", "x 1~10000000000", "0~9999999999"))
 
     def test_narrowed_interval_failures(self):
-        for name, piece in (("up.goethe", "한계"), ("ratio.goethe", "0 일 수 있습니다"), ("half.goethe", "의 값(")):
+        # nest: 바깥의 나누는 수를 셀 수 없는 것은 안의 나누는 수(x - 2)가 0 을 품어서다. too-many 가 아니라 그것을 알린다
+        # (독립 검토 F2)
+        for name, piece in (("up.goethe", "한계"), ("ratio.goethe", "0 일 수 있습니다"), ("half.goethe", "의 값("),
+                            ("nest.goethe", "0 일 수 있습니다(그 수의 범위 -2~2)")):
             with self.subTest(name=name):
                 res = check(wide(self, name), name, "wide.world")
                 self.assertEqual(res["exit"], 1)
@@ -411,6 +488,23 @@ class WideTest(unittest.TestCase):
         self.assertEqual((res["exit"], codes(res)), (0, []))
         self.assertEqual([c["ranges"] for c in res["places"]["checked"] if c["how"] == "interval"],
                          ["x 5~10000000000, y 0~1", "x 5~10000000000, y 2~10000000000"])
+
+    def test_an_empty_narrowed_input_is_named(self):
+        """조건이 성립하는 값이 없는 입력은 거꾸로 된 끝(e 0~-2) 대신 '값 없음'으로 적는다(독립 검토 RD-7)."""
+        c = wide(self).write("ev2.goethe", """decision Ev2(x: Huge, e: Even) : Huge     uses Wide  grammar: 2
+unapproved
+
+table
+  | # | x            | e           | result            |
+  | 1 | at most 4    | any         | 0                 |
+  | 2 | more than 4  | less than 0 | x - 5 since guard |
+  | 3 | more than 4  | at least 0  | 1                 |
+always
+  none
+""")
+        res = check(c, "ev2.goethe", "wide.world")
+        got = [x for x in res["places"]["checked"] if x["how"] == "interval"]
+        self.assertEqual([x["ranges"] for x in got], ["x 5~10000000000, e 값 없음"])
 
     def test_small_types_are_still_enumerated(self):
         res = check(meter(self, "use_spread.goethe"), "use_spread.goethe", "meter.world")
@@ -476,6 +570,132 @@ always
         res = check(meter(self, "spread_call.goethe"), "spread_call.goethe", "meter.world")
         self.assertEqual((res["exit"], codes(res)), (2, ["function-call"]))
         self.assertIn("since", errors(res)[0]["message"])
+
+    def test_feature_call_under_since_statement(self):
+        """근거는 since guard 만 받는다(196-1 의 답의 가장 좁은 꼴). since <문장> 은 within 의 조건에도 올 수 있고, 탐색은
+        그 자리의 값이 정해지지 않는 것을 '아직 성립하지 않음'으로 보아 거절을 알리지 못한다(독립 검토 F1)."""
+        c = Copy(self).write("tm.goethe", """vocabulary Tm                              owner: human  grammar: 2
+type Small is integer, between 0 and 9 inclusive
+type St    is one of Idle, Wait, Done
+
+entity Box
+  state : St (changes)
+  level : Small (changes)
+
+event Start(box, n: Small)
+event Tick(box)
+event Began(box)
+""").write("spread.goethe", """function Spread(n: Small) : Small, refuses Empty     uses Tm  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  when n equals 0: refused Empty
+  when n is not 0: 9 divided by n rounded down to 1 since guard
+always
+  none
+""").write("tm.world", "world small\n  values Small: 0, 1\n  box b1: level 1\n").write(
+            "wt.goethe", """feature WithinSpread                              uses Tm  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Start, Tick
+  emitted  : Began
+  state    : Box.state, Box.level
+  timer T1 : Tick: only after Began, at most 1 in total; if broken: drop
+
+lifecycle Box.state                     resting: Idle, Done
+  | # | in   | on    | when | next | does                | emits   |
+  | 1 | Idle | Start | any  | Wait | box.level becomes n | Began() |
+  | 2 | Wait | Tick  | any  | Done | box.level becomes 1 | nothing |
+  | 3 | Wait | Start | ignored |
+  | 4 | Done | Start, Tick | ignored |
+  | 5 | Idle | Tick  | impossible since T1 |
+  requires checked
+
+always
+  I1  b1.level at most 9
+      requires checked
+
+within
+  L1  within 10 seconds of Began(box): (Spread(n: box.level) since I1) at least 1
+      requires checked
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none
+""")
+        res = check(c, "wt.goethe", "tm.world")
+        self.assertEqual((res["exit"], codes(res)), (2, ["function-call"]))
+        self.assertIn("부름 바로 뒤에 since guard 를 적습니다", errors(res)[0]["message"])
+
+
+class ReviewTest(unittest.TestCase):
+    """독립 검토의 통합 관점이 찾은 것. 함수 파일의 진단은 59fadcb 와 같고, 부른 것이 결정표이면 글이 결정표라고 적는다."""
+
+    def test_function_diagnostics_keep_their_place_order(self):
+        """자리마다 리터럴 0 으로 나눔을 먼저 보고 그 자리에 그것이 없을 때만 단위를 본다(INT-2. 59fadcb 의 함수와 같음)."""
+        weather = os.path.join(GOETHE_LANG, "docs", "proposals", "goethe-2-examples", "weather")
+        c = Copy(self, ("weather.goethe", "weather.world"), weather)
+        head = "function Z(c: Celsius) : Fahrenheit     uses Weather  grammar: 2\nunapproved\n\nrequires\n  c at least 0\n"
+        c.write("z.goethe", head + "gives\n  c divided by 0 rounded down to 1\nalways\n  none\n")
+        res = check(c, "z.goethe", "weather.world")
+        self.assertEqual([(e["code"], e["location"]["line"]) for e in errors(res)], [("zero-divisor", 7)])
+        c.write("z.goethe", head + "gives\n  when c less than 1: c\n"
+                                   "  when c at least 1: (c divided by 0 rounded down to 1) as decidegF\nalways\n  none\n")
+        res = check(c, "z.goethe", "weather.world")
+        self.assertEqual([(e["code"], e["location"]["line"]) for e in errors(res)],
+                         [("unit-mismatch", 7), ("zero-divisor", 8)])
+
+    def test_other_vocabulary_names_the_decision(self):
+        """부른 이름의 파일이 다른 어휘를 쓰는 결정표이면 '결정표 Fee' 라고 적는다(INT-3). 함수이면 예전 글 그대로다."""
+        c = grid(self, "fee.goethe", "use_fee.goethe", "show_fee.goethe", "tiers.goethe")
+        with open(c.path("grid.goethe"), encoding="utf-8") as fh:
+            c.write("grod.goethe", fh.read().replace("vocabulary Grid", "vocabulary Grod"))
+        c.edit("fee.goethe", "uses Grid", "uses Grod")
+        for name in ("use_fee.goethe", "show_fee.goethe"):
+            with self.subTest(name=name):
+                res = check(c, name)
+                self.assertEqual(codes(res), ["function-reads"])
+                self.assertIn("결정표 Fee 은(는) 어휘 Grod 를 씁니다. 같은 어휘(Grid)를 쓰는 함수와 결정표만 부릅니다",
+                              errors(res)[0]["message"])
+
+    def test_function_and_decision_of_one_name_point_at_the_decision(self):
+        """같은 이름의 함수와 결정표가 한 폴더에 있으면 결정표의 글로 결정표 파일을 가리킨다(INT-3)."""
+        c = grid(self, "fee.goethe", "use_fee.goethe").write(
+            "a_fee_fn.goethe", "function Fee(n: Small, l: Level) : Small     uses Grid  grammar: 2\nunapproved\n\n"
+                               "requires\n  none\ngives\n  0\nalways\n  none\n")
+        res = check(c, "use_fee.goethe")
+        self.assertEqual(codes(res), ["decision-form"])
+        self.assertTrue(errors(res)[0]["location"]["file"].endswith("fee.goethe"))
+        self.assertFalse(errors(res)[0]["location"]["file"].endswith("a_fee_fn.goethe"))
+
+    def test_stale_approval_names_called_decisions(self):
+        """기능이 부르는 결정표 파일도 승인의 해시에 들고, 바뀌면 '함수나 결정표' 라고 적는다(INT-3)."""
+        c = grid(self, "fee.goethe", "show_fee.goethe", "tiers.goethe")
+        os.rename(c.path("grid.world"), c.path("small.world"))
+        c.edit("show_fee.goethe", "\nunapproved\n", "\napproved: human, 0 questions\n")
+        vocab, feat, world = syntax.load(c.path("show_fee.goethe"))
+        self.assertIn(c.path("fee.goethe"), ledger.called_files(vocab))
+        bound = ledger.approval_hash(feat, vocab, world.path)
+        c.write("show_fee.approval", f"approved by: owner\ndate: 2026-12-20\nquestions: 0\nhash: {bound}\n")
+        self.assertEqual(c.run("audit", "show_fee.goethe")["approval_record"]["bound"], True)
+        c.edit("fee.goethe", "| 3 | Mid  | at least 5  | 2      |", "| 3 | Mid  | at least 5  | 1      |")
+        res = c.run("audit", "show_fee.goethe")
+        self.assertIn("approval-stale", codes(res))
+        self.assertIn("기능이 부르는 함수나 결정표 가운데 하나가 바뀌었습니다", res["approval_stale"]["message"])
 
 
 if __name__ == "__main__":

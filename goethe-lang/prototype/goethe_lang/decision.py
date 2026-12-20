@@ -20,10 +20,11 @@ import re
 
 from .errors import GoetheError
 from .expr import BOOL_TAGS, Parser2
+from .ir import walk
 from .function import Function, NAME, read_always, read_header, read_vocab, result_kind, sections
-from .numeric import Units, resolve_calls
+from .numeric import Units, resolve_calls, zero_divisors
 from .registry import lookup, part
-from .syntax import Collect, bare_calls, check_place, grammar_mark, grammar_of, numbered, read_lines
+from .syntax import CONSTRUCTS, Collect, bare_calls, check_place, grammar_mark, grammar_of, numbered, read_lines
 
 HEADER = re.compile(r"^decision\s+(\S+?)\s*\((.*)\)\s*:\s*(.+?)\s+uses\s+([A-Za-z_][A-Za-z0-9_]*)(?:\s+grammar:\s*\S*)?\s*$")
 SECTIONS = ("table", "always")
@@ -44,7 +45,7 @@ class Decision(Function):
 
     def __init__(self, path):
         super().__init__(path)
-        self.heads, self.table_line = [], None
+        self.heads, self.table_line, self.head_line = [], None, None
 
     def fpart(self, piece, **kw):
         """결정표의 조각이 있으면 그것을, 없으면 함수의 같은 조각(글이 같은 것)을 쓴다."""
@@ -62,7 +63,9 @@ class Decision(Function):
         return self.at(self.table_line, section="table", row=None)
 
     def head_at(self):
-        return self.at(self.table_line, section="table")
+        """머리 행의 자리. 머리 행의 줄을 읽기 전(머리 행이 없음)에는 table 의 줄이다(독립 검토 RD-1: 예전에는 늘 table 의
+        줄이었다)."""
+        return self.at(self.head_line or self.table_line, section="table")
 
     def places(self):
         """머리 행의 식은 한 번(head), 행마다 칸의 항(cell)과 result(value), 그리고 always."""
@@ -92,7 +95,11 @@ class Decision(Function):
                 s["expr"] = resolve_calls(s["expr"], v, self.at(s["line"], section="always", statement=s["id"]))
 
     def units(self, errs):
-        """머리의 식은 한 번 보고, 행의 조건은 행마다 본다(머리와 칸의 단위가 맞는가). 같은 탓은 한 번만 알린다."""
+        """리터럴 0 으로 나눔을 자리마다 먼저 보고, 단위와 값의 갈래를 본다. 머리의 식은 한 번 보고, 행의 조건은 행마다
+        본다(머리와 칸의 단위가 맞는가). 같은 탓은 한 번만 알린다."""
+        for e, at, who, b, use in self.places():
+            with errs.item():
+                zero_divisors(e, at, f"{self.NOUN} {self.name} 의 {who}")
         v, env = self.vocab, self.env()
         for h in self.heads:
             with errs.item():
@@ -193,6 +200,8 @@ def is_cond(e):
 def read_table(f, lines, errs):
     """머리 행과 행들. 행마다 칸의 조건을 이은 조건 하나와 result 하나로 펼친다."""
     v, bound = f.vocab, tuple(f.params)
+    if lines:
+        f.head_line = lines[0].no
     at = f.head_at()
     try:
         names = split(f, lines[0])
@@ -211,6 +220,9 @@ def read_table(f, lines, errs):
             except GoetheError as err:
                 raise err.locate(**at)
             e = bare_calls(e, v.names, bound)
+            if any(n[0] == "between" for n in walk(e)):     # 칸으로 옮기라고 알린다(독립 검토 semantics-3)
+                raise GoetheError("construct-place", at, form="decision-head", construct=CONSTRUCTS["between"],
+                                  place=part("construct-place", "decision-head", name=f.name))
             check_place(e, "decision-head", at, name=f.name)
             f.heads.append({"expr": e, "text": text, "cond": is_cond(e)})
     if errs.errors:
@@ -255,6 +267,7 @@ def read_row(f, ln, names, seen):
     except GoetheError as err:
         raise err.locate(**at)
     value = bare_calls(value, f.vocab.names, tuple(f.params))
+    check_place(value, "decision-result", at, name=f.name, row=rid)     # 독립 검토 semantics-2
     return {"no": int(rid), "cond": cond, "value": value, "refused": None, "line": ln.no, "text": str(ln).strip(),
             "cells": cells[1:-1]}
 
@@ -269,8 +282,12 @@ def read_cell(f, h, text, rid, at):
             raise f.form_error(at, "condition-cell", row=rid, text=text, head=h["text"])
         return h["expr"] if text == "yes" else ("not", h["expr"])
     words = text.split()
+    if "since" in words:        # 칸의 since 는 머리의 since 와 같은 글로 알린다(독립 검토 RD-4)
+        raise f.form_error(at, "since-place", where=f.use_name("cell"))
     if any(tuple(words[:len(w)]) == w for w in CELL_WORDS):
         full = f"({h['text']}) {text}"
+    elif text in ("yes", "no") and h["expr"][0] == "call":
+        raise f.form_error(at, "call-cell", row=rid, text=text, head=h["text"])
     elif len(words) == 1 and (LITERAL.match(text) or text in f.vocab.enums or text in ("yes", "no")):
         full = f"({h['text']}) equals {text}"
     elif len(words) == 1:
@@ -282,6 +299,10 @@ def read_cell(f, h, text, rid, at):
         c = p.cond()
         p.done()
     except GoetheError as err:
+        # 머리를 괄호로 두른 글은 사람이 적지 않았으므로 해석하지 못한 칸은 칸에 적은 글로 알린다(독립 검토 RD-4.
+        # and 나 or 로 이은 칸 따위)
+        if err.code == "expr-syntax":
+            raise f.form_error(at, "cell", row=rid, text=text)
         raise err.locate(**at)
     c = bare_calls(c, f.vocab.names, tuple(f.params))
     left = c[2] if c[0] == "cmp" else c[1] if c[0] in ("oneof", "between") else None
@@ -291,8 +312,13 @@ def read_cell(f, h, text, rid, at):
 
 
 def choice(f):
-    """선택 규칙(결정 118, 134): 살피는 식이 하나 이하이고 행이 다섯 이하이면 오류."""
-    examined = [h for i, h in enumerate(f.heads) if any(b["cells"][i] != "any" for b in f.branches)]
+    """선택 규칙(결정 118, 134): 살피는 식이 하나 이하이고 행이 다섯 이하이면 오류. 세는 것은 열이 아니라 식이다. 같은 식
+    (같은 나무로 읽히는 것. n 과 (n) 따위)을 머리에 두 번 적은 열은 하나로 센다(독립 검토 semantics-1)."""
+    examined = []
+    for i, h in enumerate(f.heads):
+        if any(b["cells"][i] != "any" for b in f.branches) and all(h["expr"] != x["expr"] for x in examined):
+            examined.append(h)
     if len(examined) <= 1 and len(f.branches) <= CHOICE_ROWS:
         exprs = f"{examined[0]['text']} 하나" if examined else "0개"
-        raise GoetheError("decision-choice", f.head_at(), name=f.name, exprs=exprs, rows=len(f.branches))
+        raise GoetheError("decision-choice", f.at(f.table_line, section="table"), name=f.name, exprs=exprs,
+                          rows=len(f.branches))

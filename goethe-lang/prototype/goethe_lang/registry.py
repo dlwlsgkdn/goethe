@@ -454,7 +454,15 @@ entry("construct-place", "error", "오류",
              # C-54 가: 함수의 when 갈래는 조건의 자리다(결정 137). requires 와 always 는 명제의 자리라 받는다(결정 120)
              "function-when": "함수 {name} 의 when 갈래",
              # C-54 나: 결정표의 머리 행의 식은 조건의 자리다. 칸에 한해 between A and B inclusive 를 받는다(3-2 의 (가))
-             "decision-head": "결정표 {name} 의 머리 행"})
+             "decision-head": "결정표 {name} 의 머리 행",
+             # C-54 나: 결정표의 result 칸은 값의 자리다. 결과가 예·아니오이면 조건으로 읽고, 명제의 구문은 받지 않는다
+             # (독립 검토 semantics-2. 함수의 gives 의 값에 남은 같은 빈틈은 남은 질문에 둔다)
+             "decision-result": "결정표 {name} 의 행 {row} 의 result 칸"},
+      # C-54 나(독립 검토 semantics-3): 결정표의 머리 행의 between … inclusive 는 그 열의 칸으로 옮길 수 있다(3-2 의 (가)).
+      # 앞의 글은 그대로이고 그 자리만 이 글이다
+      forms={"decision-head": "{construct} 은(는) {place} 에 쓸 수 없습니다. 머리에는 견줄 식만 적고 between A and B "
+                              "inclusive 는 그 열의 칸에 적습니다(3-2 의 (가)). 그 밖에 쓸 수 있는 자리는 always 문장, "
+                              "within 문장의 조건, examples 의 expect 입니다"})
 entry("file-not-found", "error", "오류", "{what} 파일 {path} 을(를) 찾지 못했습니다", "not-found", "usage",
       parts={"feature": "기능", "world": "범위", "log": "로그", "impl": "구현"})
 # C-48(평가 반복 7바퀴의 오류 5): 있는 파일을 열거나 읽다가 난 OSError(읽을 권한 따위). 예전에는 Traceback 이었다.
@@ -1445,7 +1453,10 @@ entry("approval-stale", "error", "오류",
       "approval-record",
       # C-54 가: 기능이 부르는 같은 폴더의 함수 파일도 승인의 해시에 든다(ledger.approval_hash)
       forms={"functions": "승인 뒤에 진술, 어휘, 범위, 기능이 부르는 함수 가운데 하나가 바뀌었습니다 (기록 {path} 의 해시 "
-                          "{recorded}, 지금 {current})"})
+                          "{recorded}, 지금 {current})",
+             # C-54 나(독립 검토 INT-3): 기능이 부르는 것에 결정표가 있으면 결정표도 적는다. 함수만 부르면 위의 글 그대로다
+             "decisions": "승인 뒤에 진술, 어휘, 범위, 기능이 부르는 함수나 결정표 가운데 하나가 바뀌었습니다 (기록 {path} 의 "
+                          "해시 {recorded}, 지금 {current})"})
 entry("approval-syntax", "error", "오류", "승인 기록 {path} 을(를) 읽지 못했습니다: {reason}", "approval-record", "syntax",
       parts={"line": "{no}번째 줄이 '<이름>: <값>' 꼴이 아니거나 모르는 이름입니다",
              "missing": "{key} 이(가) 없습니다", "questions": "questions 는 수여야 합니다",
@@ -1523,7 +1534,10 @@ entry("function-reads", "error", "오류", "함수 {name}: {reason}", "names", "
              "define": "어휘의 정의 {text} 을(를) 부릅니다. 함수는 다른 함수만 부릅니다",
              "feature": "기능 {text} 을(를) 부릅니다. 함수는 기능을 부르지 못합니다(기능이 함수를 부름. 17.3)",
              "unknown": "알 수 없는 함수 {text} 을(를) 부릅니다. 같은 폴더에 같은 어휘를 쓰는 함수 파일이 있어야 합니다",
-             "vocabulary": "함수 {text} 은(는) 어휘 {uses} 를 씁니다. 같은 어휘({vocab})를 쓰는 함수만 부릅니다"},
+             "vocabulary": "함수 {text} 은(는) 어휘 {uses} 를 씁니다. 같은 어휘({vocab})를 쓰는 함수만 부릅니다",
+             # C-54 나(독립 검토 INT-3): 부른 이름의 파일이 결정표일 때. 함수일 때는 위의 글 그대로다
+             "decision-vocabulary": "결정표 {text} 은(는) 어휘 {uses} 를 씁니다. 같은 어휘({vocab})를 쓰는 함수와 결정표만 "
+                                    "부릅니다"},
       # 기능이 부른 이름의 함수 파일이 다른 어휘를 쓸 때(함수가 함수를 부를 때와 같은 까닭)
       forms={"feature": "기능 {name}: {reason}"})
 entry("function-values", "error", "오류", "함수 {name} 의 입력 {param}: {reason}", "human-file", "syntax",
@@ -1576,7 +1590,7 @@ entry("requires-since", "error", "오류",
 # 도달한 값에서(negative-reached), 함수와 결정표이면 [2/3] 이 선언된 전체에서 본다(function-negative). 꼴(form)은 requires-since 와
 # 같은 자리를 가른다
 REFUSING = "{where}: 거절할 수 있는 함수 {name} 을(를) 부릅니다. 부르는 쪽은 since 로 거절 갈래에 닿지 않음을 보여야 합니다(발견 20). "
-entry("function-call", "error", "오류", REFUSING + "부름 바로 뒤에 since <근거> 를 적습니다", "form", "syntax",
+entry("function-call", "error", "오류", REFUSING + "부름 바로 뒤에 since guard 를 적습니다", "form", "syntax",
       forms={"guard": REFUSING + "이 갈래의 값 끝에 since guard 를 적습니다",
              "bare": REFUSING + "gives 를 when 갈래로 나누고 그 값 끝에 since guard 를 적습니다",
              "nowhere": REFUSING + "함수의 {place} 에는 since 를 적지 못해 아직 부르지 못합니다. since 는 when 갈래의 값 끝에만 "
@@ -1622,6 +1636,11 @@ entry("decision-form", "error", "오류", "결정표 파일을 해석하지 못�
                            "'equals <식>' 으로 적습니다",
              "cell": "행 {row} 의 칸 {text!r}: 칸은 '<비교> <항>', 'is one of <값>, …', 'between <항> and <항> inclusive', "
                      "값 하나, any 가운데 하나입니다(7절). 조건을 and 나 or 로 잇지 않습니다",
+             # 독립 검토 RD-2: 부름을 머리에 둔 열은 값의 열이라 칸의 yes, no 는 equals yes, equals no 인데(결정 161), 부름에
+             # equals yes 를 붙이는 꼴은 아직 받지 않는다(2단계의 라, 결정 260). 예전에는 사람이 적지 않은 글을 탓했다
+             "call-cell": "행 {row} 의 칸 {text!r}: 머리 {head} 은(는) 부름이라 칸의 yes, no 를 equals yes, equals no 로 "
+                          "읽는데, 부름에 equals yes 나 equals no 를 붙여 견주는 꼴은 아직 받지 않습니다(결정 161, 260). "
+                          "그 조건을 머리에 직접 적습니다",
              "refused": "행 {row} 의 result 가 refused 입니다. 결정표는 거절하지 못합니다. 거절이 있는 규칙은 함수로 씁니다",
              "since-any": "행 {row} 의 칸이 모두 any 라 since guard 의 근거가 될 조건이 없습니다(결정 111, 169)",
              "since-ref": "결정표의 since 는 아직 guard 만 받습니다(since {ref}). 다른 단위의 명제를 인용하는 since 는 다음 "

@@ -14,7 +14,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "reactions #1: 거절할 수 있는 함수 Spread 을(를) 부릅니다. 부르는 쪽은 since 로 거절 갈래에 닿지 않음을 보여야 합니다(발견 20). 부름 바로 뒤에 since <근거> 를 적습니다",
+      "message": "reactions #1: 거절할 수 있는 함수 Spread 을(를) 부릅니다. 부르는 쪽은 since 로 거절 갈래에 닿지 않음을 보여야 합니다(발견 20). 부름 바로 뒤에 since guard 를 적습니다",
       "who": null,
       "location": {
         "file": "w/spread_call.goethe",
@@ -49,7 +49,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "reactions #1: 거절할 수 있는 함수 Spread 을(를) 부릅니다. 부르는 쪽은 since 로 거절 갈래에 닿지 않음을 보여야 합니다(발견 20). 부름 바로 뒤에 since <근거> 를 적습니다",
+      "message": "reactions #1: 거절할 수 있는 함수 Spread 을(를) 부릅니다. 부르는 쪽은 since 로 거절 갈래에 닿지 않음을 보여야 합니다(발견 20). 부름 바로 뒤에 since guard 를 적습니다",
       "who": null,
       "location": {
         "file": "w/spread_call.goethe",

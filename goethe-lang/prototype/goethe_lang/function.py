@@ -281,9 +281,11 @@ class Function:
                 s["expr"] = resolve_calls(s["expr"], v, self.at(s["line"], section="always", statement=s["id"]))
 
     def units(self, errs):
-        """단위와 값의 갈래(numeric.Units)."""
+        """리터럴 0 으로 나눔과 단위와 값의 갈래(numeric.Units). 자리마다 0 으로 나눔을 먼저 보고 그 자리에 그것이 없을
+        때만 단위를 본다. 자리의 차례로 알린다(59fadcb 의 함수와 같은 진단. 독립 검토 INT-2)."""
         for e, at, who, b, use in self.places():
             with errs.item():
+                zero_divisors(e, at, f"{self.NOUN} {self.name} 의 {who}")
                 u = Units(self.vocab, at)
                 if use in ("requires", "cond"):
                     u.cond(e, self.env())
@@ -560,16 +562,17 @@ class Library:
         파일만 있으면 function-reads(vocabulary) 의 까닭(사전), 머리줄에 uses 가 없는 파일만 있으면 그 파일의 머리줄 오류다."""
         entries = self.index.get(name, [])
         cands = [p for p, u in entries if u == self.vocab.name]
-        if len(cands) > 1:     # 결정표가 끼면 결정표의 글("함수나 결정표")이다
-            kind = "decision" if any(first_word(p) == "decision" for p in cands) else "function"
-            raise ERROR[kind, "form"]({"file": rel(cands[1]), "role": first_word(cands[1]), "line": 1},
+        if len(cands) > 1:     # 결정표가 끼면 결정표의 글("함수나 결정표")이고 결정표 파일을 가리킨다(독립 검토 INT-3)
+            decisions = [p for p in cands if first_word(p) == "decision"]
+            kind, at = ("decision", decisions[-1]) if decisions else ("function", cands[1])
+            raise ERROR[kind, "form"]({"file": rel(at), "role": first_word(at), "line": 1},
                                       {"reason": REASON[kind, "form"]("twice", {"name": name, "files": ", ".join(
                                           os.path.basename(p) for p in cands)})})
         if cands:
             return cands[0]
-        others = [u for _, u in entries if u]
-        if others:
-            return {"uses": others[0]}
+        others = [(p, u) for p, u in entries if u]
+        if others:      # 다른 어휘를 쓰는 파일. 결정표이면 결정표의 글이다(독립 검토 INT-3)
+            return {"uses": others[0][1], "decision": first_word(others[0][0]) == "decision"}
         if entries:     # uses 가 없는 머리줄: 그 파일을 읽어 머리줄의 오류를 낸다
             read_unit(entries[0][0], self.vocab)
         return None
@@ -585,8 +588,9 @@ class Library:
         if name in self.loaded:
             return self.loaded[name]
         got = self.candidate(name)
-        if isinstance(got, dict):
-            raise f.error("reads", at, name=f.name, reason=f.reason("reads", "vocabulary", text=name, uses=got["uses"],
+        if isinstance(got, dict):   # 결정표의 글은 부르는 쪽이 결정표이면 이미 "함수와 결정표"다
+            piece = "decision-vocabulary" if got["decision"] and f.KIND == "function" else "vocabulary"
+            raise f.error("reads", at, name=f.name, reason=f.reason("reads", piece, text=name, uses=got["uses"],
                                                                    vocab=self.vocab.name))
         if got is None:
             if name in self.features:
@@ -709,9 +713,6 @@ def static(f, lib, cycles):
     f.resolve(errs)
     if errs.errors:
         return errs.errors
-    for e, at, who, b, use in f.places():
-        with errs.item():
-            zero_divisors(e, at, f"{f.NOUN} {f.name} 의 {who}")
     f.units(errs)
     return errs.errors
 
@@ -952,7 +953,8 @@ def argument_reason(name, param, ty, rng, g, why, noun="함수", hint=""):
 
 def unguarded(e, v, guarded=False, want="requires"):
     """식 e 에서 since 바로 안(as 는 지난다)에 있지 않은 부름 가운데 requires 가 있는 함수의 이름들(6절: 부르는 쪽이
-    since 로 근거를 댐). want 가 "refuses" 이면 거절할 수 있는 함수의 이름들이다(196-1 의 답의 가장 좁은 꼴: 같은 자리)."""
+    since 로 근거를 댐). want 가 "refuses" 이면 since guard 바로 안에 있지 않은 부름 가운데 거절할 수 있는 함수의 이름들이다
+    (196-1 의 답의 가장 좁은 꼴)."""
     if isinstance(e, list):
         return [x for a in e for x in unguarded(a, v, want=want)]
     if not isinstance(e, tuple) or not e:
@@ -964,8 +966,9 @@ def unguarded(e, v, guarded=False, want="requires"):
         hit = fn is not None and (fn.requires is not None if want == "requires" else bool(fn.refuses))
         if hit and not guarded:
             out.append(e[1])
-    if e[0] == "since":
-        return out + unguarded(e[1], v, True, want)
+    if e[0] == "since":     # 거절할 수 있는 함수는 since guard 만 근거로 받는다(196-1 의 답의 가장 좁은 꼴. since <문장> 은
+        # within 의 조건 따위에도 올 수 있고, 탐색은 그 자리의 값이 정해지지 않는 것을 거절로 알리지 않음)
+        return out + unguarded(e[1], v, want == "requires" or list(e[2]) == ["guard"], want)
     if e[0] == "as":
         return out + unguarded(e[1], v, guarded, want) + [x for a in e[2:] for x in unguarded(a, v, want=want)]
     return out + [x for a in e[1:] for x in unguarded(a, v, want=want)]
@@ -1068,8 +1071,13 @@ def narrowed(f, b, probs):
     for p in nums:
         nums[p] = snap(v.types[f.ptypes[p]], *nums[p])
     full = {p: list(declared(f.ptypes[p], v)) for p in sets}
-    ranges = ", ".join(f"{p} {nums[p][0]}~{nums[p][1]}" if p in nums else f"{p} {sets[p][0]}" for p in f.params
-                       if p in nums or (len(sets[p]) == 1 and len(full[p]) > 1))
+
+    def span(p):       # 조건이 성립하는 값이 없는 입력은 거꾸로 된 끝 대신 '값 없음'(독립 검토 RD-7)
+        if p in nums:
+            return f"{p} {nums[p][0]}~{nums[p][1]}" if nums[p][0] <= nums[p][1] else f"{p} 값 없음"
+        return f"{p} {sets[p][0]}" if sets[p] else f"{p} 값 없음"
+    ranges = ", ".join(span(p) for p in f.params
+                       if p in nums or not sets[p] or (len(sets[p]) == 1 and len(full[p]) > 1))
     entry = {"branch": name, "line": b["line"], "how": "interval", "ranges": ranges, "range": None, "type": f.result}
     if any(lo > hi for lo, hi in nums.values()) or any(not xs for xs in sets.values()):
         return dict(entry, empty=True)      # 조건이 성립하는 입력이 없다. 값은 쓰이지 않는다
@@ -1079,13 +1087,16 @@ def narrowed(f, b, probs):
         probs.append(f.problem("negative", at, form="interval", name=f.name, where=f"{name} 의 값", ranges=ranges,
                           detail=f.reason("negative", piece, **kw)))
         return dict(entry, how="failed")
-    for n in walk(b["value"]):      # 0 이 아닌 리터럴로 나누는 것은 읽을 때 보았다(zero_divisors)
+    unknown = False     # 0 이 아닌 리터럴로 나누는 것은 읽을 때 보았다(zero_divisors)
+    for n in walk(b["value"]):      # 바깥의 나누는 수를 셀 수 없는 것은 그 안의 나누는 수가 0 을 품어서일 수 있어, 모두 본다
         if n[0] in ("div", "rem") and n[2][0] != "num":
             r = interval(n[2], env, v)
             if r is None:
-                return None
-            if r[0] <= 0 <= r[1]:
+                unknown = True
+            elif r[0] <= 0 <= r[1]:
                 return fail("interval-zero", text=show(n[2]), range=f"{r[0]}~{r[1]}")
+    if unknown:
+        return None
     ty = v.types.get(f.result)
     if ty is None:      # 열거와 예·아니오의 결과는 읽을 때 그 타입의 값인지 보았다
         return entry
@@ -1256,7 +1267,8 @@ def attach(feature_path, vocab, feat):
             got = lib.candidate(n)
             if isinstance(got, dict):
                 raise GoetheError("function-reads", fat, form="feature", name=feat.name, reason=part(
-                    "function-reads", "vocabulary", text=n, uses=got["uses"], vocab=vocab.name))
+                    "function-reads", "decision-vocabulary" if got["decision"] else "vocabulary", text=n,
+                    uses=got["uses"], vocab=vocab.name))
             if got is not None:
                 lib.load(got)
         except GoetheError as e:
@@ -1295,8 +1307,8 @@ def define_calls(vocab):
 
 
 def refusing_calls(vocab, feat, world):
-    """기능의 식이 since 바로 안(as 는 지남)이 아닌 곳에서 거절할 수 있는 함수를 부르면 오류다(196-1 의 답, 사용자가
-    2026-12-19 에 정함. 발견 20). since 바로 안의 부름은 탐색이 도달한 값에서 거절 갈래에 닿지 않는지 본다
+    """기능의 식이 since guard 바로 안(as 는 지남)이 아닌 곳에서 거절할 수 있는 함수를 부르면 오류다(196-1 의 답, 사용자가
+    2026-12-19 에 정함. 발견 20). since guard 바로 안의 부름은 탐색이 도달한 값에서 거절 갈래에 닿지 않는지 본다
     (Function.call 의 fn-refused, explore 의 negative-reached)."""
     if not getattr(vocab, "functions", None):
         return []
