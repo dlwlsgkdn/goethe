@@ -752,7 +752,10 @@ entry("expr-kind", "error", "오류", "식의 종류가 맞지 않습니다: {re
              "fn-result": "{text} 은(는) {noun} {name} 의 결과({type})가 될 수 없습니다. 결과 타입의 값을 적습니다",
              # C-57(13-2 의 답 (나), 결정 279): 결과가 yes or no 인 함수의 갈래에 yes, no 를 적음. condition 의 글에 한 문장을 더함
              "fn-yesno": "{text} 은(는) 조건이 아닙니다. 이 자리(표의 when, 문장, where, and·not·whenever 의 항)에는 비교, 술어, "
-                         "and, not 을 씁니다. 결과가 yes or no 인 함수의 값은 조건으로 적습니다"})
+                         "and, not 을 씁니다. 결과가 yes or no 인 함수의 값은 조건으로 적습니다",
+             # C-58(PR #200 의 남은 질문 3 의 권고): 결과가 yes or no 인 결정표의 result 칸에 yes, no 를 적음
+             "dc-yesno": "{text} 은(는) 조건이 아닙니다. 이 자리(표의 when, 문장, where, and·not·whenever 의 항)에는 비교, 술어, "
+                         "and, not 을 씁니다. 결과가 yes or no 인 결정표의 result 칸은 조건으로 적습니다"})
 entry("zero-divisor", "error", "오류", "{where}: 리터럴 0 으로 나눕니다({op})", "expr", "syntax")
 
 
@@ -904,6 +907,9 @@ entry("row-form", "error", "오류", "{place}: {reason}", "form", "syntax",
              "six": "6칸 행은 옛 꼴의 행입니다. 새 꼴의 생애 주기 표의 행은 7칸(# in on when next does emits)이고, 조건이 "
                     "없으면 when 칸에 any, 갱신이 없으면 does 칸에 nothing 을 적습니다(결정 168)",
              "both": "feature 는 lifecycle 표와 reactions 표 가운데 하나만 가집니다(결정 102)",
+             # 14-2 의 답 (가)(사용자가 2026-12-21 에 정함): 새 꼴의 표의 머리 행은 열의 이름과 차례가 정해져 있다
+             "head-row": "머리 행 '{text}' 이(가) 정해진 머리 행 '{want}' 과(와) 다릅니다. 행의 칸은 이 차례로 읽으므로 머리 "
+                         "행도 이 열 이름과 차례로 적습니다",
              "header": "reactions 표의 머리는 'reactions <엔티티>' 입니다: {text!r}",
              # 1단계의 사(PR #172의 남은 질문 (1)5의 권고)
              "path": "새 꼴의 lifecycle 머리줄은 대상을 'lifecycle <엔티티>.<필드>' 로 적습니다: {text!r}",
@@ -1157,6 +1163,13 @@ entry("no-basis", "error", "오류", "{where}: {reason}", "sub-basis",
                                 "범위 {range}{grid}). 결정표의 근거는 result 칸 끝의 since guard 로만 적습니다",
              "decision-hint": ". 결정표의 근거는 result 칸 끝의 since guard 로만 적습니다",
              "divisor": "나누는 수 {text} 이(가) 0 일 수 있는데 since 근거가 없습니다",
+             # 평가 반복 14바퀴의 오류 4: since 를 적지 못하는 자리(함수의 requires, when 갈래의 조건, always 의 명제, 갈래 없는
+             # gives 의 값과 결정표의 머리 행의 식, 칸, always 의 명제, 칸이 모두 any 인 행의 result 칸)의 나눗셈. 판정은
+             # 그대로이고 글만 since 를 적으라고 하지 않는다(196-10 (나)대로 requires 는 근거가 되지 않는다). cue 는 나누는 수를
+             # 고칠 길의 식에 넣을 꼴(겹친 식은 괄호로 묶고, 원문의 꼴로 옮기지 못하면 자리표시)
+             "divisor-place": "나누는 수 {text} 이(가) 0 일 수 있습니다. {noun}의 {place} 에는 since 를 적지 못하므로, 나누는 수를 "
+                              "0 이 될 수 없는 타입의 입력으로 받거나 'larger of {cue} and 1' 처럼 0 이 되지 않는 식으로 "
+                              "적습니다",
              "unknown-range": "타입으로 정할 수 없음",
              # C-37 라: 표의 행이 담는 값(does 의 새 값, 내보낸 사건의 값)과 조건 없는 행이 내보내는 효과(결정 169)
              "row": "{what}: {type} 의 한계 {lo}~{hi} 를 넘을 수 있는데 since 근거가 없습니다(새 값의 범위 {range})",
@@ -1530,9 +1543,13 @@ entry("function-form", "error", "오류", "함수 파일을 해석하지 못했�
 # C-57(199-2 의 답 (가), 사용자가 2026-12-20 에 정함, 결정 284): 함수 쪽의 선택 규칙(결정 118, 134). when 갈래의 조건이 살피는
 # 식(비교, is one of, between 의 왼쪽 식과 그대로 조건으로 쓴 예·아니오 값. 같은 나무는 하나)이 둘 이상이거나 갈래가 다섯을
 # 넘으면 결정표로 쓴다. 결정표 쪽은 decision-choice 다
-entry("function-choice", "error", "오류",
-      "함수 {name} 의 when 갈래가 살피는 식은 {exprs}({n}개)이고 갈래는 {rows}개입니다. 살펴볼 식이 둘 이상이거나 갈래가 "
-      "다섯을 넘는 규칙은 함수의 when 갈래가 아니라 결정표로 씁니다(결정 118, 134)", "form", "syntax")
+CHOICE = ("함수 {name} 의 when 갈래가 살피는 식은 {exprs}({n}개)이고 갈래는 {rows}개입니다. 살펴볼 식이 둘 이상이거나 갈래가 "
+          "다섯을 넘는 규칙은 함수의 when 갈래가 아니라 결정표로 씁니다(결정 118, 134)")
+# 14-1 의 답 (다)와 (마)(사용자가 2026-12-21 에 정함): 거절이 있고 살피는 식이 둘 이상인 규칙은 지금처럼 받지 않는다(결정표는
+# 거절하지 못함). 거절이 있는 함수의 글(꼴 refuses)과 결정표의 refuses, refused 의 글에 고칠 길을 적는다
+REFUSE_SPLIT = "거절은 식 하나로 가르는 함수에 두고 나머지를 거절 없는 결정표로 빼 부릅니다"
+entry("function-choice", "error", "오류", CHOICE, "form", "syntax",
+      forms={"refuses": CHOICE + ". 결정표는 거절하지 못하므로, " + REFUSE_SPLIT})
 entry("function-refuses", "error", "오류", "함수 {name}: {reason}", "references",
       parts={"undeclared": "갈래 {branch} 이(가) refused {word} 을(를) 내는데 머리줄의 refuses 에 그 사유가 없습니다. 거절은 "
                            "머리줄에 드러나야 합니다(6절)",
@@ -1583,7 +1600,7 @@ entry("function-negative", "error", "오류", "함수 {name} 의 {where}: 입력
              "interval": "함수 {name} 의 {where}: since guard 의 조건으로 좁힌 입력의 구간({ranges})에서 {detail}"},
       parts=INTERVAL_PARTS)
 # C-57(199-10 의 답 (가), 결정 285): 기능에서 requires 가 있는 함수의 근거는 부름을 바로 감싼 since guard 하나뿐이다. 예전 글은
-# 'since <근거>' 였다. 자리마다의 꼴(feature-nowhere, feature-any, guard-list)은 거절할 수 있는 함수의 부름(function-call)과 같다
+# 'since <근거>' 였다. 자리마다의 꼴(feature-nowhere, feature-any)은 거절할 수 있는 함수의 부름(function-call)과 같다
 REQUIRES = "{where}: 함수 {name} 은(는) requires 가 있어 부르는 쪽이 since 로 그 근거를 보여야 "
 entry("requires-since", "error", "오류", REQUIRES + "합니다(6절). 부름 바로 뒤에 since guard 를 적습니다", "sub-basis",
       # 함수 파일 안: since 는 when 갈래의 값의 맨 바깥의 since guard 뿐이다(function.sinces)
@@ -1612,9 +1629,9 @@ entry("requires-since", "error", "오류", REQUIRES + "합니다(6절). 부름 �
                                            "는 새 꼴의 표에서 when 이 있는 행의 does 와 emits 에만 씁니다(결정 169)",
              "feature-any": REQUIRES + "하는데(6절), 조건 없는 행(any)에는 since guard 의 근거가 될 when 이 없어 아직 부르지 "
                                        "못합니다. 행을 when 의 조건으로 나누고 그 행의 does 나 emits 에서 부름 바로 뒤에 since "
-                                       "guard 를 적습니다(결정 169)",
-             "guard-list": REQUIRES + "합니다(6절). 근거가 guard 하나인 since 만 받습니다. 다른 근거와 함께 적지 않고 부름 바로 "
-                                      "뒤에 since guard 하나만 적습니다"})
+                                       "guard 를 적습니다(결정 169)"})
+# 200-2 의 답 (가)(사용자가 2026-12-21 에 정함): requires 가 있는 함수의 부름도 since guard, I1 처럼 guard 가 든 근거 목록을
+# 받는다(결정 287 과 같음). 그 목록을 알리던 꼴 guard-list 는 지웠다
 # C-57(13-3 의 답 (가), 사용자가 2026-12-20 에 정함, 결정 280): 부르는 쪽(기능, 함수, 결정표)의 check 는 부른 함수와 결정표의
 # 담는 자리와 근거([2/3], 선언된 전체)도 돌린다. 그것이 통과하지 않으면 부르는 쪽도 오류다. 부른 단위가 다시 부르는 단위의 것도
 # 본다(꼴 nested). {detail} 은 그 단위의 첫 진단의 글이다. 부른 단위의 갈래와 명제는 보지 않는다(가장 좁은 꼴)
@@ -1663,8 +1680,8 @@ entry("decision-form", "error", "오류", "결정표 파일을 해석하지 못�
                        "합니다({text!r})",
              "mark": "결정표 {name} 의 머리줄에 꼴의 표지 grammar: 2 가 없습니다. 결정표는 2단계의 꼴이라 표지가 없는 옛 꼴이 "
                      "없습니다. 머리줄에 grammar: 2 를 적습니다",
-             "refuses": "결정표 {name} 의 머리줄에 refuses 를 적었습니다. 결정표는 거절하지 못합니다(부록의 decision). 거절이 "
-                        "있는 규칙은 함수로 씁니다",
+             "refuses": "결정표 {name} 의 머리줄에 refuses 를 적었습니다. 결정표는 거절하지 못합니다(부록의 decision). "
+                        + REFUSE_SPLIT,
              "param": "입력 {param} 에 타입이 없습니다. 결정표의 입력은 '<이름>: <타입>' 으로 적습니다",
              "type": "{what}의 타입 {type} 은(는) 결정표에 쓸 수 없습니다. 결정표의 입력과 결과는 어휘 {vocab} 의 수 타입, 이름 "
                      "붙은 열거 타입, 이름 붙은 예·아니오 타입, yes or no 입니다",
@@ -1692,7 +1709,7 @@ entry("decision-form", "error", "오류", "결정표 파일을 해석하지 못�
              "call-cell": "행 {row} 의 칸 {text!r}: 머리 {head} 은(는) 부름이라 칸의 yes, no 를 equals yes, equals no 로 "
                           "읽는데, 부름에 equals yes 나 equals no 를 붙여 견주는 꼴은 아직 받지 않습니다(결정 161, 260). "
                           "그 조건을 머리에 직접 적습니다",
-             "refused": "행 {row} 의 result 가 refused 입니다. 결정표는 거절하지 못합니다. 거절이 있는 규칙은 함수로 씁니다",
+             "refused": "행 {row} 의 result 가 refused 입니다. 결정표는 거절하지 못합니다. " + REFUSE_SPLIT,
              "since-any": "행 {row} 의 칸이 모두 any 라 since guard 의 근거가 될 조건이 없습니다(결정 111, 169)",
              "since-ref": "결정표의 since 는 아직 guard 만 받습니다(since {ref}). 다른 단위의 명제를 인용하는 since 는 다음 "
                           "단위가 다룹니다",
