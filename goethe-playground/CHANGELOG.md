@@ -2,6 +2,25 @@
 
 버전 규칙과 작업 주기는 저장소 최상위의 [`CONVENTIONS.md`](../CONVENTIONS.md)에 있습니다. 최신 버전이 위에 옵니다.
 
+## 0.1.49 (2026-12-20)
+
+변경 조각 2개를 묶은 버전입니다(`tools/changes.py bundle`). 올림은 묶인 조각 가운데 가장 큰 것을 따라 끝자리입니다.
+
+### C-54 나: goethe 2 2단계의 나. 결정표(`decision` 파일의 `check`와 결정 부르기) (PR #199)
+
+C-54 나의 검사기(새 모듈 `decision.py`와 고친 `check.py`, `evidence.py`, `function.py`, `numeric.py`, `registry.py`, `syntax.py`)와 고친 `docs/guide-ai.md`로 `site/`를 다시 찍었습니다. playground의 자료와 글은 고치지 않았습니다.
+
+### C-57: 평가 반복 13바퀴의 반영(오류 넷, 설계 변경 셋과 PR #197·#199의 남은 질문의 답, 결정 기록이 없던 답, 예제 셋) (PR #200)
+
+goethe-lang의 C-57에 맞춰 `site/`를 다시 찍었습니다. 연습의 글과 채점, 틀의 견본과 그 종료 코드, 승인된 글과 승인 기록, `frames/`와 `manuscript/`의 글은 그대로입니다.
+
+- 검사기 패키지의 모듈 여섯(`check.py`, `closure.py`, `evidence.py`, `function.py`, `monitor.py`, `registry.py`)이 바뀌어 엔진 사본과 `engine/manifest.json`, 판권의 해시가 바뀌었습니다.
+- 원고 `guide-ai.md`(5절의 `handled by` 경보의 문장, §8의 생성 구간), 언어 안내서(6장, 9장)와 치트북의 바뀐 글이 그 쪽과 청탁서에 싣는 전문 `engine/brief.json`에 들어갔습니다.
+
+### 묶음 전체
+
+보증의 약화는 없습니다.
+
 ## 0.1.48 (2026-12-20)
 
 변경 조각 3개를 묶은 버전입니다(`tools/changes.py bundle`). 올림은 묶인 조각 가운데 가장 큰 것을 따라 끝자리입니다.
