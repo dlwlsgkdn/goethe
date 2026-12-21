@@ -1,0 +1,17 @@
+decision Judge(mine: Hand, theirs: Hand) : Outcome     uses Game  grammar: 2
+unapproved
+
+table
+  | # | mine equals theirs | mine     | theirs   | result |
+  | 1 | yes                | any      | any      | Draw   |
+  | 2 | no                 | Rock     | Scissors | Win    |
+  | 3 | no                 | Rock     | Paper    | Lose   |
+  | 4 | no                 | Paper    | Rock     | Win    |
+  | 5 | no                 | Paper    | Scissors | Lose   |
+  | 6 | no                 | Scissors | Paper    | Win    |
+  | 7 | no                 | Scissors | Rock     | Lose   |
+always
+  I1  (result equals Draw) exactly when (mine equals theirs)
+      requires checked
+  I2  whenever ((mine equals Rock) and (theirs equals Scissors)): result equals Win
+      requires checked

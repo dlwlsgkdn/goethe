@@ -1,0 +1,2 @@
+# C-58(PR #200 의 남은 질문 3): 결과가 yes or no 인 결정표의 result 칸에 yes 를 적으면 expr-kind 가 칸을 조건으로 적으라고 안내한다
+check w/yes_no.goethe --world w/meter.world

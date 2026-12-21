@@ -1,0 +1,10 @@
+function F(n: Small, m: Small) : Small         uses Smalls  grammar: 2
+unapproved
+
+requires
+  m at least 1
+gives
+  when (remainder of n by m) equals 0: 1
+  when (remainder of n by m) more than 0: 2
+always
+  none

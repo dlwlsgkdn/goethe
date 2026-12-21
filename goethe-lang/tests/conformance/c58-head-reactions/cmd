@@ -1,0 +1,2 @@
+# C-58(14-2 의 답 (가), 결정 293): reactions 표의 머리 행도 '# on when does emits' 와 다르면 row-form 이다
+check w/reactions_head.goethe --world w/meter.world

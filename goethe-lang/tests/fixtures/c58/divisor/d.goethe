@@ -1,0 +1,10 @@
+decision D(n: Small, m: Small) : Small         uses Smalls  grammar: 2
+unapproved
+
+table
+  | # | m           | remainder of n by m | result |
+  | 1 | 0           | any                 | 0      |
+  | 2 | more than 0 | equals 0            | 1      |
+  | 3 | more than 0 | more than 0         | 2      |
+always
+  none

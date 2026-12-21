@@ -103,8 +103,10 @@ def serve():
 def run_selftest(page, base, long):
     page.goto(base + "selftest.html" + ("?long=1" if long else ""))
     # 연습 7~9(PG-07e)의 견본 서른넷을 워커로 다시 돌리면서(견본마다 check 와 questions 로 6~7초) 클라우드 세션의 Chromium 에서
-    # 7분 반쯤 걸렸다(2026-11-29). 8분이던 기다림을 15분으로 늘린다
-    page.wait_for_function("document.documentElement.dataset.selftest", timeout=15 * 60 * 1000, polling=1000)
+    # 7분 반쯤 걸렸다(2026-11-29). 8분이던 기다림을 15분으로 늘린다. 2026-12-21 의 클라우드 세션에서는 긴 판(long=1)이 15분을
+    # 넘겨 두 번 끊겼고(PR #201, 약 17분), 기다림만 30분으로 늘린 실행은 통과했다. 결정 282 와 같은 까닭으로 30분으로 늘린다
+    # (C-58, 결정 298). 기다림이 길어질 뿐 판정은 같다
+    page.wait_for_function("document.documentElement.dataset.selftest", timeout=30 * 60 * 1000, polling=1000)
     return page.evaluate("window.selftestResult")
 
 

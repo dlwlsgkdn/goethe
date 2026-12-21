@@ -1,0 +1,10 @@
+function ZeroLeft(n: Small) : Small          uses Meter  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  when 0 equals n: 0
+  when n more than 0: 1
+always
+  none

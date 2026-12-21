@@ -1,0 +1,2 @@
+# C-58(예제 72): 가위바위보 결정표 Judge 가 열거한 입력 9가지, 행 7개로 통과한다
+check w/judge.goethe --world w/game.world

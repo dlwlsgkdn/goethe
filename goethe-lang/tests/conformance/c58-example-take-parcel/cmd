@@ -1,0 +1,2 @@
+# C-58(예제 70): ParcelFee 를 부르는 기능 TakeParcel 이 상태 114개, 전이 2052개로 통과한다
+check w/take_parcel.goethe --world w/parcel.world

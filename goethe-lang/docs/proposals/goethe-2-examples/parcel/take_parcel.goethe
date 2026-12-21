@@ -1,0 +1,36 @@
+feature TakeParcel                           uses Parcel  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Send
+  emitted  : Accepted, TillFull
+  state    : Desk.takings
+
+reactions Desk
+  | # | on   | when                                                                          | does                                                                  | emits                                                 |
+  | 1 | Send | (desk.takings + ParcelFee(weight: weight, zone: zone)) at most 60000          | desk.takings increases by ParcelFee(weight: weight, zone: zone) since guard | Accepted(fee: ParcelFee(weight: weight, zone: zone)) |
+  | 2 | Send | not ((desk.takings + ParcelFee(weight: weight, zone: zone)) at most 60000)    | nothing                                                               | TillFull()                                            |
+  requires checked
+
+always
+  I1  for every desk in desks: desk.takings at most 60000
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Send(d1, weight: 5, zone: Local), Send(d1, weight: 30, zone: Island)
+      expect: d1.takings equals 23000

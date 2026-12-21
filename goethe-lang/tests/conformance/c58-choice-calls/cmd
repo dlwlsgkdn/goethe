@@ -1,0 +1,2 @@
+# C-58(PR #200 의 남은 질문 4): function-choice 가 살피는 식의 부름을 인자째로 적는다(고치기 전에는 IsBig(…))
+check w/two_calls.goethe --world w/meter.world

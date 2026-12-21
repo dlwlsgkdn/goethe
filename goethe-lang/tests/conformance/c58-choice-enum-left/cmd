@@ -1,0 +1,2 @@
+# C-58(200-7 의 답 (가), 결정 295): 열거 값은 살피는 식으로 세지 않는다. when Up equals md 는 md 하나라 통과한다
+check w/mode_left.goethe --world w/meter.world

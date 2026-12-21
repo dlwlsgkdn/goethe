@@ -1,0 +1,10 @@
+function ModeLeft(md: Mode) : Small          uses Meter  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  when Up equals md: 0
+  when md equals Flat: 1
+always
+  none

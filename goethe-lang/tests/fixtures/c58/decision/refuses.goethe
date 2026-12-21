@@ -1,0 +1,10 @@
+decision Split(n: Small, m: Small) : Small, refuses Empty   uses Meter  grammar: 2
+unapproved
+
+table
+  | # | m           | n           | result |
+  | 1 | 0           | any         | 0      |
+  | 2 | more than 0 | at most 4   | 1      |
+  | 3 | more than 0 | more than 4 | 2      |
+always
+  none

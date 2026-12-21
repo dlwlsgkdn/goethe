@@ -1,2 +1,2 @@
-# C-57(199-10, 가장 좁은 꼴): since guard, I1 도 아직 받지 않는다(C-57의 PR의 남은 질문)
+# C-58(200-2 의 답 (가), 결정 294): requires 가 있는 함수의 부름도 since guard, I1 을 받는다(C-57 에서는 꼴 guard-list 로 종료 코드 1)
 check w/halve_list.goethe --world w/meter.world

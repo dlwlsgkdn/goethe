@@ -1,0 +1,2 @@
+# C-58(14-2 의 답 (가), 결정 293): 2단계 꼴의 lifecycle 표의 머리 행의 열 이름과 차례가 다르면 읽을 때의 오류 row-form(종료 코드 2. 고치기 전에는 통과)
+check w/swapped_head.goethe --world w/lamp.world

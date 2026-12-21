@@ -1,0 +1,9 @@
+function Half(score: Score) : Score           uses Grades  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  score divided by 2 rounded down to 1
+always
+  none

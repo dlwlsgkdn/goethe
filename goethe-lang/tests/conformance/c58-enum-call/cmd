@@ -1,0 +1,2 @@
+# C-58(오류 1): 결과가 열거인 함수의 값에 부름이 있으면 [2/3] 이 부른 함수의 check 에 기댄다고 적는다(결정 280 의 2. 고치기 전에는 '결과 타입의 값입니다')
+check w/use_half.goethe --world w/grades.world

@@ -1509,6 +1509,9 @@ def check_broken_together(placed, errs):
 
 # within 의 기한(결정 88). 단위는 다섯으로 닫고, 큰 것부터 적는다. 표준형은 기한의 초를 나머지 없이 나누는
 # 가장 큰 단위로 쓴 꼴이고, 단위 낱말은 수가 1이어도 복수다. 표준형이 아니면 읽을 때의 오류(within-unit)다.
+# 새 꼴의 기능의 두 표의 머리 행(14-2 의 답 (가), 결정 102, 168). 행의 칸은 이 차례로 읽는다
+HEAD_ROWS = {"lifecycle": ["#", "in", "on", "when", "next", "does", "emits"],
+             "reactions": ["#", "on", "when", "does", "emits"]}
 UNITS = (("weeks", 604800), ("days", 86400), ("hours", 3600), ("minutes", 60), ("seconds", 1))
 UNIT_SECONDS = dict(UNITS)
 UNIT_KO = {"weeks": "주", "days": "일", "hours": "시간", "minutes": "분", "seconds": "초"}   # 사람용 메시지(monitor)
@@ -1696,6 +1699,12 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
             stray = False
             cells = [c.strip() for c in l.strip().strip("|").split("|")]
             if cells[0] == "#":
+                # 새 꼴의 표는 칸을 차례로 읽으므로 머리 행의 열의 이름과 차례를 본다(14-2 의 답 (가), 사용자가 2026-12-21 에
+                # 정함). 예전에는 머리 행을 읽지 않아, 열의 이름이나 차례가 틀린 머리 행도 받았다
+                if f.grammar == 2 and cells != HEAD_ROWS[f.table]:
+                    raise GoetheError("row-form", at_line(l, section=f.table), place=f.table,
+                                      reason=part("row-form", "head-row", text=" ".join(cells),
+                                                  want=" ".join(HEAD_ROWS[f.table])))
                 continue
             where = at_line(l, section=f.table, row=cells[0])
             if f.grammar == 2:      # 7칸 행과 reactions 표의 행(C-37 라). 4칸 행(끝)은 아래에서 지금처럼 읽는다

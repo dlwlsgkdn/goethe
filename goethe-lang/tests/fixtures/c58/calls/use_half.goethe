@@ -1,0 +1,9 @@
+function UseHalf(score: Score) : Letter       uses Grades  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  LetterOf(score: Half(score: score))
+always
+  none

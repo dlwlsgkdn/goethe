@@ -1,0 +1,4 @@
+vocabulary Grades                             owner: human  grammar: 2
+-- C-58(오류 1)의 시험 자료: 결과가 열거나 예·아니오인 값의 부름
+type Score  is integer points, between 0 and 100 inclusive
+type Letter is one of A, B, C, F

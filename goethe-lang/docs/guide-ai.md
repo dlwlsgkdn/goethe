@@ -105,7 +105,7 @@ examples
 - `examples`를 뺀 여덟 절은 모두 있어야 한다. 내용이 없으면 `none`이라고 적는다. 다만 `observes`의 `emitted` 줄에는 `none`이나 `nothing`을 적지 않는다. 그 줄의 낱말은 사건 이름으로 읽히므로, 내보내는 사건이 없으면 `emitted` 줄을 뺀다(`emitted-none`). `state` 줄의 `none`은 줄 전체가 `none`일 때만 쓴다. 읽는 필드가 있으면 `none`을 빼고 `<엔티티>.<필드>`만 적는다(`none`을 다른 이름과 섞으면 `state-undeclared`, 결정 266).
 - 문장은 대문자 하나와 숫자로 된 번호로 시작한다. 가정은 `A`, 타이머는 `T`, 불변식은 `I`, 기한은 `L`, 위임은 `D`, 관할 밖은 `O`, 예시는 `E`를 쓴다. 한 기능에 같은 번호를 두 번 쓰면 오류다(`duplicate-statement-id`).
 - 문장이 길면 다음 줄로 이어 쓴다. 이어 쓴 줄이 `if broken`, `requires`, `given`, `expect`, `since`로 시작하면 그 문장의 부속 절로 읽힌다.
-- `lifecycle`의 행은 한 줄에 하나다. 처리로 끝나는 행은 칸이 7개(`#`, `in`, `on`, `when`, `next`, `does`, `emits`)이고, `ignored`, `impossible since …`, `handled by …`로 끝나는 행은 4개다. 줄을 나누지 않는다. 조건이 없으면 `when` 칸에 `any`를 적는다(6칸 행과 `when` 칸의 `always`는 오류, `row-form`). 상태 필드가 없는 기능은 `lifecycle` 대신 `reactions <이름>` 표(칸 `#`, `on`, `when`, `does`, `emits`)를 쓴다(`docs/proposals/goethe-2-examples/dispenser/`).
+- `lifecycle`의 행은 한 줄에 하나다. 처리로 끝나는 행은 칸이 7개(`#`, `in`, `on`, `when`, `next`, `does`, `emits`)이고, `ignored`, `impossible since …`, `handled by …`로 끝나는 행은 4개다. 줄을 나누지 않는다. 조건이 없으면 `when` 칸에 `any`를 적는다(6칸 행과 `when` 칸의 `always`는 오류, `row-form`). 상태 필드가 없는 기능은 `lifecycle` 대신 `reactions <이름>` 표(칸 `#`, `on`, `when`, `does`, `emits`)를 쓴다(`docs/proposals/goethe-2-examples/dispenser/`). 표의 머리 행도 칸의 이름을 이 차례로 적는다(`| # | in | on | when | next | does | emits |`, `| # | on | when | does | emits |`. 다르면 `row-form`).
 - `does` 칸에는 `nothing`이나, 대상의 `(changes)` 필드의 갱신(`<경로> becomes <식>`, `<경로> increases by <식>`, `<경로> decreases by <식>`)을 `;`로 나열한다. 한 행의 식은 모두 그 행이 시작될 때의 값을 읽는다. `emits` 칸에는 `nothing`이나 사건을 쉼표로 나열하고, 사건이 싣는 값에는 이름을 붙이며 행의 대상은 적지 않는다(`ChangeGiven(amount: <식>)`, 값이 없으면 `OrderConfirmed()`). 목록의 항목마다 내보낼 때는 `for every line in order.lines: <사건>(line: line)`로 쓴다(`per line`은 없다). `for every`는 바로 뒤의 사건 하나를 덮는다.
 - `--` 뒤는 주석이다. 문장 안에 `--`를 쓰지 않는다.
 - 모든 가정과 타이머에 `if broken`을 적는다. 동작은 `drop`과 `emit <사건>`을 쉼표로 나열한 것뿐이고, 다른 낱말은 오류다. `drop`이 있으면 깨진 사건을 버리고 적은 사건만 내보낸다. `drop`이 없으면 깨진 사건도 표대로 처리하면서 적은 사건을 함께 내보낸다. 버린 사건은 `at most <n> in total`의 셈에도 `count of`에도 들지 않는다. 어느 받은 사건이 셈에 드는지는 5절의 `count of` 항목의 표를 따른다.
@@ -124,6 +124,42 @@ examples
 `proved`는 프로토타입에 없다. 사람이 요구하지 않았다면 쓰지 않는다.
 
 문장마다 `requires`를 적는다. `requires`가 없는 문장은 감사에서 미달이다. `assumed`는 증거가 아니어서 감사 표에 "충족"이 아니라 "신뢰"로 나오고, `opaque` 가정이 아닌 문장에 적으면 미달이다.
+
+함수 파일과 결정표 파일도 `.goethe`이고 `check`만 받는다. 함수는 같은 입력에 늘 같은 값을 내는 계산이고, 결정표는 살펴볼 식의 조합마다 값을 정하는 표다(제안 문서 6절, 7절). 꼴은 다음과 같다.
+
+```
+function <이름>(<입력>: <타입>, …) : <결과 타입>, refuses <사유>     uses <어휘 이름>  grammar: 2
+unapproved
+
+requires
+  <입력에 대한 조건식>
+gives
+  when <조건식>: <식>
+  when <조건식>: refused <사유>
+  when <조건식>: <식> since guard
+always
+  I1  <조건식>
+      requires checked
+
+decision <이름>(<입력>: <타입>, …) : <결과 타입>     uses <어휘 이름>  grammar: 2
+unapproved
+
+table
+  | # | <살펴볼 식> | <살펴볼 식> | result           |
+  | 1 | <칸>        | any         | <식>             |
+  | 2 | <칸>        | <칸>        | <식> since guard |
+always
+  I1  <조건식>
+      requires checked
+```
+
+- 함수의 절은 `requires`, `gives`, `always`, 결정표의 절은 `table`, `always`이고 이 차례로 하나씩 적는다. 내용이 없으면 `none`을 적는다. 입력은 하나 이상이고, 입력과 결과의 타입은 어휘의 수 타입, 이름 붙은 열거 타입과 예·아니오 타입, `yes or no`다. `always`의 명제에는 `requires checked`만 적는다.
+- 함수의 `gives`는 갈래 없는 식 하나이거나 모두 `when <조건식>: <값>` 갈래다. 결정표의 칸은 `<비교> <항>`, `is one of <값>, …`, `between <항> and <항> inclusive`, 값 하나, `any` 가운데 하나다. 갈래와 행은 서로 겹치지 않고 모든 입력을 덮어야 하며, "그 밖의 경우"는 없다. 범위에 `values` 줄이 없는 예·아니오와 열거 타입의 입력은 선언된 전체로 연다.
+- 어느 쪽으로 쓰는지는 정해져 있다. 함수의 갈래가 살피는 식이 둘 이상이거나 갈래가 다섯을 넘으면 결정표로 쓰고(`function-choice`), 식 하나만 살피고 행이 다섯 이하인 결정표는 함수의 `when` 갈래로 쓴다(`decision-choice`). 살피는 식은 비교, `is one of`, `between`의 왼쪽 식과 그대로 조건으로 쓴 예·아니오 값이다. 리터럴과 열거 값, `yes`, `no`는 세지 않고(`0 equals n`은 `n`을 센다), 견줄 대상을 왼쪽에 둔다.
+- 거절은 함수에만 있다(머리줄의 `refuses <사유>`와 갈래의 `refused <사유>`). 결정표는 거절하지 못하므로, 거절이 있고 살피는 식이 둘 이상이면, 거절은 식 하나로 가르는 함수에 두고 나머지를 거절 없는 결정표로 빼 부른다.
+- 결과가 `yes or no`인 함수의 값과 결정표의 `result` 칸은 `yes`나 `no`를 그대로 적지 않고 조건(비교, 술어, `and`, `not`)으로 적는다(`expr-kind`). 결정표의 머리에 예·아니오 식을 두면 그 열의 칸에는 `yes`, `no`, `any`만 적는다.
+- `since guard`는 함수의 `when` 갈래의 값과 결정표의 `result` 칸의 맨 끝에 하나만 적고, 그 갈래의 조건이나 그 행의 칸 모두를 가리킨다. 함수의 갈래 조건과 결정표의 머리에는 `since`를 적지 못하므로, 0이 될 수 있는 수로 나누려면 나누는 수를 0이 될 수 없는 타입의 입력으로 받거나 `larger of <식> and 1`처럼 0이 되지 않는 식으로 적는다.
+- 기능과 함수와 결정표는 같은 폴더에서 같은 어휘를 쓰는 함수와 결정표를 `Half(n: n)`처럼 부른다. `requires`가 있는 함수는 부르는 쪽이 근거를 보이고(`requires-since`. 함수와 결정표 안에서는 그 부름이 값 전체인 갈래나 칸의 끝의 `since guard`, 기능에서는 부름을 바로 감싼 `since guard`나 `since guard, I1`), 거절할 수 있는 함수는 그 부름에 `since guard`를 붙여 거절 갈래에 닿지 않음을 보일 때만 부른다(`function-call`). 부르는 쪽의 `check`는 부른 단위의 담는 자리와 근거도 보고, 부름이 든 값은 결과의 종류와 상관없이 부른 단위의 검사에 기댄다고 적는다.
 
 ## 5. 조건식의 문법
 
@@ -389,7 +425,7 @@ class Service:
 ## 10. 지금 지원하지 않는 것
 
 - **도메인.** 엔티티와 필드는 어휘에서 읽지만(5절) 다음은 안 된다. 생애 주기는 기능 하나에 하나이고, 받는 사건의 엔티티 인자는 대상 하나다. 값이 바뀌는 것은 대상의 `(changes)` 필드(`does`)와 내보낸 사건의 효과가 닿는 다른 엔티티의 `(changes)` 수 필드뿐이고, 목록의 항목과 `(changes)`가 아닌 필드는 바뀌지 않는다. 개체를 만들고 없애는 행(`new`, `gone`)은 아직 없다. 범위 파일의 목록 항목은 `<이름> x <수>` 꼴뿐이다. 출력의 일부 문구(`questions`의 "주문 내용")는 주문 접수의 낱말로 남아 있다. 이 한계에 걸리면 진술을 억지로 맞추지 말고 사람에게 알린다.
-- **`policy`와 뒤 단계의 구문.** `policy`에는 `none`만 쓸 수 있다. 함수 파일(`function <이름>(<입력>: <타입>, …) : <결과 타입>[, refuses <사유>]     uses <어휘>  grammar: 2`, 절 `requires`·`gives`·`always`, 제안 문서 6절)은 `check`만 받는다. 기능은 같은 폴더에서 같은 어휘를 쓰는 함수를 부르고, `requires`가 있는 함수는 부르는 쪽이 `since`로 근거를 보이며(`requires-since`. 함수 안에서는 `when` 갈래의 값 끝의 `since guard`만), 함수에 준 인자도 담는 자리이고, 거절할 수 있는 함수는 그 부름에 `since guard`를 붙여 거절 갈래에 닿지 않음을 보일 때만 부른다(`function-call`). 결정표 파일(`decision <이름>(<입력>: <타입>, …) : <결과 타입>     uses <어휘>  grammar: 2`, 절 `table`·`always`, 제안 문서 7절)도 `check`만 받는다. 머리 행은 `| # | <살펴볼 식> | … | result |`이고, 칸은 비교, `is one of`, `between … inclusive`, 값 하나, `any` 가운데 하나이며, 모든 입력이 정확히 한 행에 맞아야 한다. 식 하나만 살피고 행이 다섯 이하이면 결정표가 아니라 함수의 `when` 갈래로 쓴다(`decision-choice`). 범위에 `values` 줄이 없는 예·아니오와 열거 타입의 입력은 선언된 전체로 연다. 함수의 `ensures`, 함수와 결정표 파일의 다른 명령, `either … or`, 시간과 레코드·글·모음의 타입(`docs/proposals/goethe-2-core-grammar.md` 15절)은 아직 없다.
+- **`policy`와 뒤 단계의 구문.** `policy`에는 `none`만 쓸 수 있다. 함수 파일과 결정표 파일(4절)은 `check`만 받는다. 함수의 `ensures`, 함수와 결정표 파일의 다른 명령, 결정표의 거절, `either … or`, 시간과 레코드·글·모음의 타입(`docs/proposals/goethe-2-core-grammar.md` 15절)은 아직 없다.
 - **문장을 바꾼 변이.** `questions`는 `always` 문장, `within`의 조건, `expect`에 쓴 `whenever`, `exactly when`, `between`을 바꾼 변이(방향 바꾸기, 양방향과 한 방향의 교체, 구간 끝 빼기)도 만든다. 이 변이는 표의 동작을 바꾸지 않으므로 사람에게 묻는 질문이 되지 않는다. 바꾼 뜻이 이 범위에서 거짓이면 바꾼 문장 스스로가 기각하고(`expect`면 그 예시가 배제하고), 참이면 원본과 구별되지 않는 변이로 남는다. 그 문장을 바꾼 변이는 그 문장이 기각한 변이로 세지 않으므로, 문장이 자기 변이만 기각했으면 비활성으로 보고된다. 그 보고의 변이 수에서도 자기 변이를 뺀다.
 - **`proved`.** 증명은 없다.
 - **시간.** `check`는 기한의 길이를 보지 않는다. 기한의 기점 사건이 `observes`에 있고 탐색에서 일어나는지, 조건이 가리키는 상태가 어휘에 있는지, 조건을 성립시킬 타이머가 걸려 있는지만 확인한다. 기한의 길이는 `monitor`가 로그에서 본다.

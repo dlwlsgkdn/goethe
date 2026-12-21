@@ -1,7 +1,7 @@
 기능 HalveLevel  (어휘 Meter, 범위 small: 대상의 인스턴스 1개)
 
 [1/4] 닫힘 검사
-  오류  reactions #1: 함수 Halve 은(는) requires 가 있어 부르는 쪽이 since 로 그 근거를 보여야 합니다(6절). 근거가 guard 하나인 since 만 받습니다. 다른 근거와 함께 적지 않고 부름 바로 뒤에 since guard 하나만 적습니다
+  통과  받는 사건 1개마다 reactions 표의 행이 있습니다
 
 [2/4] 유한 범위 탐색
   도달 가능한 상태 2개, 전이 8개를 모두 확인했습니다
@@ -16,4 +16,4 @@
 [4/4] 예시 (사람이 답한 판별 질문)
   통과  E1  Set(g1, n: 4)  ⇒  g1.level equals 2
 
-결과: 실패. 위 오류를 해결해야 합니다.
+결과: 통과. 'checked up to small' 증거를 장부에 기록했습니다.

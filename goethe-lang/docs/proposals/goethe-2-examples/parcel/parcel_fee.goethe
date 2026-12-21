@@ -1,0 +1,16 @@
+decision ParcelFee(weight: Kilo, zone: Zone) : Fee     uses Parcel  grammar: 2
+unapproved
+
+table
+  | # | weight                     | zone                    | result                             |
+  | 1 | at most 5                  | Local                   | 3000                               |
+  | 2 | at most 5                  | Remote                  | 4000                               |
+  | 3 | between 6 and 20 inclusive | Local                   | 5000                               |
+  | 4 | between 6 and 20 inclusive | Remote                  | 6500                               |
+  | 5 | more than 20               | is one of Local, Remote | 9000                               |
+  | 6 | any                        | Island                  | ((weight times 500) as KRW) + 5000 |
+always
+  I1  result at least 3000
+      requires checked
+  I2  whenever zone equals Island: result more than 5000
+      requires checked
