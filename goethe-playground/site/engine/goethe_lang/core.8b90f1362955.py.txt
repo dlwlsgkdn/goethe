@@ -27,7 +27,8 @@
       줄여도 그대로다). 6칸 행과 ignored 행은 None 이다.
   End(id, kind, cond, since, handler, line)
       전이가 없는 끝. kind "impossible" 은 since 의 문장이 성립하는 모든 상태에서 조건이 거짓이라는 의무,
-      kind "handled" 는 handler 의 기능이 같은 칸을 처리한다는 의무다.
+      kind "handled" 는 handler 의 기능이 같은 칸을 처리한다는 의무다. 같은 칸의 조건 행과 짝인 impossible 행(결정 263,
+      impossible_pair)의 조건은 그 칸의 조건 행이 하나도 성립하지 않는 것이다.
 
 갱신 묶음의 새 값은 모두 이전 상태로 셈하고(8절 "한 행의 식은 모두 이전 값을 읽습니다"), 같은 필드에 여러
 번 닿는 늘림과 줄임은 더한다(결정 114). 지금 문법의 0 아래로 내려가지 않는 검사는 지금처럼 더하는 차례대로
@@ -45,6 +46,18 @@ End = namedtuple("End", "id kind cond since handler line")
 
 EACH = ("each",)        # Emit.args 의 값의 식: foreach 의 지금 원소
 LINE = "line"           # 지금 문법의 'per line' 이 목록의 원소에 붙이는 이름
+
+
+def impossible_pair(entries):
+    """한 칸의 항목들 entries 가 조건 행들과 impossible since 행 하나의 짝이면 그 impossible 행(End), 아니면 None(결정 263,
+    2단계의 다). 짝인 impossible 행은 그 칸의 조건 행이 하나도 성립하지 않는 경우를 맡는다(model.Model._step). 가장 좁은
+    꼴이다. 조건이 없는 행(any), ignored 행이나 handled by 행이 섞이거나 impossible 행이 둘 이상이면 짝이 아니고, 닫힘 검사는
+    지금처럼 겹침이다."""
+    ends = [x for x in entries if x.kind != "transition"]
+    trans = [x for x in entries if x.kind == "transition"]
+    if len(ends) == 1 and ends[0].kind == "impossible" and trans and all(t.cond.guard is not None for t in trans):
+        return ends[0]
+    return None
 
 
 class Core:

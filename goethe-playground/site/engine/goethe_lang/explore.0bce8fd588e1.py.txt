@@ -10,6 +10,7 @@ from itertools import product
 
 from .errors import GoetheError, WDViolation
 from .ir import args_of, step_of, walk
+from .core import impossible_pair
 from .model import View, ev, safe_step
 from .registry import diag, part
 from .syntax import rel
@@ -392,7 +393,9 @@ def saturated_guard(model, at, tr):
         r = safe_step(real, s, tr[-1][0], o, args)
     except GoetheError:
         return []
-    if r.kind == "guard-error":
+    # 실제 횟수로도 조건이 정확히 하나가 아니면 포화 때문이 아니다. 조건 행과 impossible 행이 짝인 칸(결정 263)에서 실제 횟수로는
+    # 조건이 하나도 성립하지 않아 impossible 행에 닿아도 그 걸음은 여전히 오류다(C-54 다)
+    if r.kind in ("guard-error", "impossible"):
         return []
     return over_cap(model, reads.seen, st, s) or diverged(model, tr)
 
@@ -415,7 +418,7 @@ def saturated_wd(model, at, tr):
         r = safe_step(real, s, tr[-1][0], o, args)
     except GoetheError:
         return []
-    if r.kind in ("wd", "guard-error"):
+    if r.kind in ("wd", "guard-error", "impossible"):
         return []
     return over_cap(model, reads.seen, st, s) or diverged(model, tr)
 
@@ -644,6 +647,8 @@ def fired_row(model, st, evn, o, args, guard=False):
     행(Model._step 처럼 적힌 차례로 조건을 모두 평가하므로 처음 그런 행)의 번호를 돌려준다. 값이 정해지지 않는 걸음의 자리를
     적을 때 쓴다(C-52의 독립 검토). 예전에는 None 이라 표의 머리만 가리켰다."""
     entries = model.core.cells.get((model.ostate(st, o), evn), [])
+    if impossible_pair(entries) is not None:    # 조건 행과 짝인 impossible 행에는 조건이 없다(결정 263)
+        entries = [t for t in entries if t.kind == "transition"]
     hit = []
     for t in entries:
         if t.kind != "transition":

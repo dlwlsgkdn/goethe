@@ -380,6 +380,11 @@ def reliance(vocab, feat, world, max_states, tested=None, log_edges=None):
         kind = other_pair(guards[ids[0]], guards[ids[1]]) if len(ids) == 2 and vocab.grammar == 2 else None
         if kind:
             branch["pair"] = kind
+        elif len(ids) > 1 and not (len(ids) == 2 and (guards[ids[0]] == ("not", guards[ids[1]])
+                                                      or guards[ids[1]] == ("not", guards[ids[0]]))):
+            # 구문 짝이 아닌 여러 갈래(2단계의 다, 결정 259)는 탐색이 도달한 값마다 정확히 하나가 성립하는지 본다. 결과의 판은
+            # 올리지 않는다(C-52 의 unreached_cells 처럼 있을 때만 있는 키. result.py)
+            branch["by"] = "explored"
         out["branches"].append(branch)
     declared = [nm for nm, d in vocab.defines.items() if d.get("basis") == "type"]
     reached = [nm for nm, d in vocab.defines.items() if d.get("bounds") is not None and d.get("basis") != "type"]
@@ -567,16 +572,21 @@ def print_reliance(rel, tr):
         lines.append(f"상태: {unexplored}")
     print_block("전수", lines)
     where = "도달한 값에서" if rel["explored"] else unexplored
-    # 1단계의 닫힘 검사는 한 칸의 두 조건이 G 와 not G 의 짝인지 구문으로 본다(closure.py). 탐색의 도달한 값으로 보지
-    # 않으므로, 여러 갈래의 조건이 들어올 때까지 그렇게 적는다(C-42, 평가 반복 2바퀴의 발견 14). 새 꼴은 결정 199의 두 짝도
-    # 구문으로 받으므로 그 꼴을 적는다(C-44)
+    # 한 칸의 두 조건이 G 와 not G 의 짝이면 배타와 덮음을 구문으로 안다(C-42, 평가 반복 2바퀴의 발견 14). 새 꼴은 결정 199의
+    # 두 짝도 그 꼴로 적는다(C-44). 1단계의 닫힘 검사는 한 칸에 조건 행이 둘 이상이면 이 짝만 받았다
     # 조건 행이 하나뿐인 칸은 짝이 없다. 그 칸은 탐색이 도달한 상태마다 조건이 성립하는지 본다(model 의 step 이
     # 성립하는 행의 수를 센다). 예전에는 이 칸도 "구문으로(G와 not G)"라 적었다(평가 반복 8바퀴의 오류 8, C-49)
+    # 2단계의 다(결정 259)부터 한 칸의 조건 행이 구문 짝이 아니어도 받는다(셋 이상의 갈래, 'less than 3' 과 'equals 3' 따위).
+    # 그 칸은 탐색이 도달한 값마다 정확히 한 갈래가 성립하는지 본다(branches 의 by 'explored'). 조건 행과 짝인 impossible 행은
+    # 조건 행이 하나도 성립하지 않는 경우를 맡고 거기에 닿으면 오류이므로(결정 263) 갈래에 적지 않는다
     pair = {"yes-no": "X equals yes와 X equals no", "equals-is-not": "A equals V와 A is not V"}
     alone = "탐색으로(도달한 값에서 조건이 늘 성립)" if rel["explored"] else unexplored
+    many = "탐색으로(도달한 값에서 정확히 한 갈래가 성립)" if rel["explored"] else unexplored
 
     def basis(b):
-        return alone if len(b["rows"]) == 1 else f"구문으로({pair.get(b.get('pair'), 'G와 not G')})"
+        if len(b["rows"]) == 1:
+            return alone
+        return many if b.get("by") == "explored" else f"구문으로({pair.get(b.get('pair'), 'G와 not G')})"
     print_block("겹침·빈틈", [f"{'·'.join('#' + r for r in b['rows'])}: {basis(b)}" for b in rel["branches"]])
     lim, lines = rel["limits"], []
     if lim["declared"]:

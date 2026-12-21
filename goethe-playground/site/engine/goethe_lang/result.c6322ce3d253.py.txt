@@ -39,6 +39,8 @@
      더했다. C-44 가 판을 올리지 않고 더한 questions 의 conflicts(원본에서 어긋나는 예시가 있을 때만 있음)도 이 판에 든다
      C-52 가 판을 올리지 않고 audit 의 reliance 에 unreached_cells([{row, cells[{state, event}]}]. 행이 묶는 칸 가운데
      탐색이 닿지 않은 칸. 그런 칸이 있을 때만 있음, 결정 254. reactions 표의 칸은 state 가 null)를 더했다
+     C-54 다 가 판을 올리지 않고 audit 의 reliance 의 branches 에 by 를 더했다. 한 칸의 조건 행이 둘 이상이고 구문 짝(G 와
+     not G, 결정 199의 두 짝)이 아닐 때만 있고 값은 'explored'다(탐색이 도달한 값마다 정확히 한 갈래가 성립하는지 봄, 결정 259)
 goethe.run() 의 인자 오류에는 command 가 None 이고 usage(argparse 가 표준 오류에 찍었을 글)가, --help 에는 help(도움말)가 있다.
 """
 FORMAT = 4
