@@ -424,10 +424,14 @@ class Reactions(unittest.TestCase):
         vocab, feat, _ = f.load()
         self.assertEqual([p["code"] for p in closure(feat, vocab)], ["reactions-missing"])
 
-    def test_branches_are_g_and_not_g(self):
+    def test_branches_need_not_be_g_and_not_g(self):
+        # C-54 다(결정 259): 닫힘 검사는 한 사건의 조건 행을 G 와 not G 의 짝으로 맞추라고 하지 않는다(고치기 전에는 guard-pair).
+        # 정확히 하나가 성립하는지는 탐색이 도달한 값에서 본다. 이 두 조건은 합이 3 일 때 함께 성립한다
         f = Files("tally").edit("feature", "not ((tally.total + amount) at most 3) ", "(tally.total + amount) more than 2    ")
-        vocab, feat, _ = f.load()
-        self.assertEqual([p["code"] for p in closure(feat, vocab)], ["guard-pair"])
+        vocab, feat, world = f.load()
+        self.assertEqual([p["code"] for p in closure(feat, vocab)], [])
+        rep = explore(Model(vocab, feat, world))
+        self.assertIn("guard", [k[0] for k in rep["errors"]])
 
     def test_old_form_has_no_reactions(self):
         # 1단계의 사부터 표지가 없는 파일은 절을 읽기 전에 머리줄의 오류다. 예전에는 reactions 가 unknown-section 이었다

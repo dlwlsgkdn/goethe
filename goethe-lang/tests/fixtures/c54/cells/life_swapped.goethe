@@ -1,0 +1,37 @@
+feature IssueSwapped                          uses Kiosk  grammar: 2
+-- C-54 다의 시험 자료. lifecycle 표의 한 칸(Running × Take)의 쪽을 바꾼 짝 '3 equals …' 과 '… is not 3'(결정 199의 2, 259). 고치기 전에는
+-- guard-pair 였다
+unapproved
+
+assumes
+  none
+
+observes
+  received : Start, Take
+  emitted  : Issued
+  state    : Kiosk.phase, Kiosk.upcoming
+
+lifecycle Kiosk.phase                         resting: Closed, Running
+  | # | in      | on    | when                    | next    | does                                      | emits                          |
+  | 1 | Closed  | Start | any                     | Running | nothing                                   | nothing                        |
+  | 2 | Running | Take  | kiosk.upcoming is not 3 | Running | kiosk.upcoming increases by 1 since guard | Issued(number: kiosk.upcoming) |
+  | 3 | Running | Take  | 3 equals kiosk.upcoming | Running | kiosk.upcoming becomes 1                  | Issued(number: kiosk.upcoming) |
+  | 4 | Running | Start | ignored |
+  | 5 | Closed | Take | ignored |
+  requires checked
+
+always
+  I1  for every kiosk in kiosks: kiosk.upcoming between 1 and 3 inclusive
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none

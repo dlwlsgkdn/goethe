@@ -1,0 +1,2 @@
+# C-54 다: 쪽을 바꾼 '3 equals …' 과 '… is not 3' 은 결정 199의 짝이 아니지만 도달한 값에서 정확히 하나가 성립해 통과한다(결정 259). 고치기 전에는 guard-pair 로 실패했다
+check w/life_swapped.goethe --world w/small.world

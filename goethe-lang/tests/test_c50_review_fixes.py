@@ -528,7 +528,7 @@ class DocsTest(unittest.TestCase):
         self.assertIn("오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 행을 지우지 말고 9절의 보고에 적는다.",
                       rows["`vacuous`, `unreached-cells`, `function-vacuous`, `decision-vacuous`"])   # C-52(결정 254), C-54 가와 나가 그 행에 코드를 더함
         self.assertIn("오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 조건을 고치지 말고 9절의 보고에 적는다.",
-                      rows["`guard-pair`, `guard`"])
+                      rows["`guard`"])      # C-54 다(결정 259)가 guard-pair 를 지움
         self.assertIn("불일치 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 구현을 진술에 맞추지 말고 사람에게 알린다.",
                       rows["`test-mismatch`"])
         self.assertIn("횟수를 필드와 견주는 문장과 횟수를 읽어 값을 정하는 `does`, `emits` 칸도 실제와 다를 수 있고, 담는 자리의 "

@@ -2,7 +2,7 @@
   "_about": "엔진과 작업실 자료의 이름과 해시, Pyodide 의 판. press/build.py 가 만든다. 손으로 고치지 않는다.",
   "brief": {
     "file": "brief.json",
-    "sha256": "a30fc94b0b0b671c38da1bdcb4aeb0133b9621666c774161ddb0ad6b3e174368"
+    "sha256": "b457f5d6ec89d11ac45679fa8d03e32bd12bd2d73c5cc9cef5cd76b6025bdabe"
   },
   "engine": {
     "bytes": 1746,
@@ -35,16 +35,16 @@
           "sha256": "83fe8c09180a50727a12dad753ab7e49515553b085cc256b6549d4617ded398e"
         },
         {
-          "bytes": 12277,
-          "file": "goethe_lang/closure.692716e12883.py.txt",
+          "bytes": 12505,
+          "file": "goethe_lang/closure.4f3a436efb24.py.txt",
           "name": "closure.py",
-          "sha256": "692716e12883789bdc04cacecf90d7ccc92dece319acc27af38839164b3a7222"
+          "sha256": "4f3a436efb245fdac689f2899389eac90d43a01afd22cd2d84e029153da6926c"
         },
         {
-          "bytes": 9232,
-          "file": "goethe_lang/core.3a99c18c426f.py.txt",
+          "bytes": 10199,
+          "file": "goethe_lang/core.8b90f1362955.py.txt",
           "name": "core.py",
-          "sha256": "3a99c18c426f0792f8f2fad8d4d0029398123132d3a7db3e395235dec3e6b169"
+          "sha256": "8b90f1362955e34129497efa9fa973f68bf9ce1d48b527744e8761789806eb4b"
         },
         {
           "bytes": 17862,
@@ -65,16 +65,16 @@
           "sha256": "1ed7d616014978ce9fda6723e2e582ed53b2c44b1da70568e13f4d260d30b688"
         },
         {
-          "bytes": 48528,
-          "file": "goethe_lang/evidence.66a92f7cd563.py.txt",
+          "bytes": 49599,
+          "file": "goethe_lang/evidence.c639c9a2fd0c.py.txt",
           "name": "evidence.py",
-          "sha256": "66a92f7cd56303787f67e25b194d5ad46bbb6eae800a6575ec3cddb8ade857c7"
+          "sha256": "c639c9a2fd0cfefd506e7c3ddefe90431641f38f0e3b29d710aabc1a7936cdbc"
         },
         {
-          "bytes": 41346,
-          "file": "goethe_lang/explore.85dd8bf17f08.py.txt",
+          "bytes": 41889,
+          "file": "goethe_lang/explore.0bce8fd588e1.py.txt",
           "name": "explore.py",
-          "sha256": "85dd8bf17f080652ac24ec5b3c9ebe1edad57ce78e8690ca533cfd11854a4cd2"
+          "sha256": "0bce8fd588e156c42b0885c5ab88b5dd4b9cf4dcf851c0cb7a1a2fbadcec4c71"
         },
         {
           "bytes": 25738,
@@ -125,10 +125,10 @@
           "sha256": "e621f7d0a7c8d54c2863f6de57e066a585135844cfd20fa0071598f6f76cd390"
         },
         {
-          "bytes": 45819,
-          "file": "goethe_lang/model.79721d5ec64d.py.txt",
+          "bytes": 46152,
+          "file": "goethe_lang/model.8a528033c575.py.txt",
           "name": "model.py",
-          "sha256": "79721d5ec64d3f6da616ba2e468c8388649b7ea8cb39ecdaf58d7917f9c9ed2e"
+          "sha256": "8a528033c575325987b5613a8ce4faf9bdeeb3eb32caedef4e3f03380bd6a399"
         },
         {
           "bytes": 32004,
@@ -149,16 +149,16 @@
           "sha256": "a87d46d0ca28172f5ad8ee50144ae4049a54e6e554fb043a7fd28ebfdc73fd1f"
         },
         {
-          "bytes": 182837,
-          "file": "goethe_lang/registry.1d70656127aa.py.txt",
+          "bytes": 183452,
+          "file": "goethe_lang/registry.b2b641b5f5b2.py.txt",
           "name": "registry.py",
-          "sha256": "1d70656127aa5d9b88ede35109dc111273119949b45d61ba8aa6ea2569c29f16"
+          "sha256": "b2b641b5f5b2004955c8498433c0c5b4de8483b539e78ea979ab7d027f228d97"
         },
         {
-          "bytes": 6418,
-          "file": "goethe_lang/result.71c7e37f830c.py.txt",
+          "bytes": 6740,
+          "file": "goethe_lang/result.c6322ce3d253.py.txt",
           "name": "result.py",
-          "sha256": "71c7e37f830cd1784a4d3ec9acfc0fc3203c4f9f6ef464015c28584a20d051c3"
+          "sha256": "c6322ce3d253467f65286b2954ffe27de003bd51de34d7bc9b0cfc42c64438b1"
         },
         {
           "bytes": 135251,
@@ -208,7 +208,7 @@
   },
   "frames": {
     "file": "frames.json",
-    "sha256": "db4658321040fe476e0fa0a3a521f7a2b2305ba761c4d273bcbff73b59e6ab97"
+    "sha256": "06e6605f1a8ed0ea5f6572efb43980fa557bb754f13f0a1f7e9b1b73def3c619"
   },
   "plates": {
     "file": "plates.json",

@@ -1,0 +1,15 @@
+vocabulary Stand                              owner: human  grammar: 2
+
+-- C-54 다의 시험 자료. reactions 표의 한 사건에 구문 짝이 아닌 여러 갈래를 둔다(결정 259, 263).
+type Number is integer, between 1 and 3 inclusive
+type Size   is one of Small, Medium, Large
+
+entity Stand
+  upcoming : Number (changes)
+
+event Start(stand)
+event Take(stand)
+event Pick(stand, size: Size)
+event Issued(stand, number: Number)
+event Served(stand, size: Size)
+event Stray(stand)

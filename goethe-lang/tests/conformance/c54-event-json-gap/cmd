@@ -1,0 +1,2 @@
+# C-54 다: reactions 표의 빈틈은 --json 에서 guard 하나로 나온다(guard-pair 가 없어짐)
+check w/react_gap.goethe --world w/small.world --json

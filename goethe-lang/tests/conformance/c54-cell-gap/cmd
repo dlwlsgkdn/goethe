@@ -1,0 +1,2 @@
+# C-54 다: 두 갈래가 upcoming 2 를 덮지 못하면 탐색의 guard 로 실패한다(결정 259). 고치기 전에는 guard-pair 도 함께 냈다
+check w/life_gap.goethe --world w/small.world

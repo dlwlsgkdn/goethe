@@ -1,0 +1,25 @@
+기능 IssueGap  (어휘 Kiosk, 범위 kiosk: 대상의 인스턴스 1개)
+
+[1/4] 닫힘 검사
+  통과  상태 2 × 수신 사건 2 = 4칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 3개, 전이 6개를 모두 확인했습니다
+  오류  [lifecycle] 조건이 정확히 하나만 성립해야 하는데 0개가 성립합니다
+        시나리오: Start(k1) → Take(k1) → Take(k1)
+  오류  [lifecycle #3] 공허함: 이 행에 도달하는 시나리오가 없습니다
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Start(k1)
+       ⇒ k1: Closed → Running, emits nothing  (lifecycle #1)
+  #2  Start(k1) → Take(k1)
+       ⇒ k1: Running → Running, upcoming 1 → 2, emits Issued(k1, number: 1)  (lifecycle #2)
+  #4  Start(k1) → Start(k1)
+       ⇒ 무시  (lifecycle #4)
+  #5  Take(k1)
+       ⇒ 무시  (lifecycle #5)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  (없음)
+
+결과: 실패. 위 오류를 해결해야 합니다.

@@ -1,0 +1,2 @@
+# C-54 다: 조건 행과 ignored 행은 짝이 아니어서 지금처럼 overlap 이다(결정 263 의 가장 좁은 꼴). 고치기 전과 같다
+check w/life_ignored_mixed.goethe --world w/small.world

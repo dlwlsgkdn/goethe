@@ -1,0 +1,2 @@
+# C-54 다: 조건 행이 하나도 성립하지 않는 값(upcoming 3)에 사건이 오면 impossible 행에 닿아 impossible-reached 로 실패한다(결정 263). 고치기 전에는 overlap 으로 실패했다
+check w/life_impossible_reached.goethe --world w/small.world

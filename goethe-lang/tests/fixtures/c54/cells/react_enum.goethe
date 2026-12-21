@@ -1,0 +1,33 @@
+feature ServeAll                              uses Stand  grammar: 2
+-- C-54 다의 시험 자료. reactions 표의 한 사건(Pick)에서 받은 값 size 의 열거의 값 셋을 모두 적은 갈래(결정 259). 고치기 전에는 guard-pair 였다
+unapproved
+
+assumes
+  none
+
+observes
+  received : Pick
+  emitted  : Served
+  state    : Stand.upcoming
+
+reactions Stand
+  | # | on   | when               | does    | emits              |
+  | 1 | Pick | size equals Small  | nothing | Served(size: size) |
+  | 2 | Pick | size equals Medium | nothing | Served(size: size) |
+  | 3 | Pick | size equals Large  | nothing | Served(size: size) |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none

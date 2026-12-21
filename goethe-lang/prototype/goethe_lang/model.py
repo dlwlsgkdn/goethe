@@ -12,7 +12,7 @@ from fractions import Fraction
 
 from itertools import product
 
-from .core import EACH, expand
+from .core import EACH, expand, impossible_pair
 from .errors import GoetheError, WDViolation
 from .ir import ITEM, NV, walk
 from .numeric import ROUND, is_member, members_text, show
@@ -602,7 +602,8 @@ class Model:
         if not entries:
             return Res(st, [], None, "no-row", (cur, evn))
         special = [x for x in entries if x.kind != "transition"]
-        if special:
+        rest = impossible_pair(entries)     # 조건 행과 짝인 impossible 행(결정 263): 조건이 하나도 성립하지 않을 때 닿는다
+        if special and rest is None:
             x = special[0]
             if x.kind == "ignored":     # 갱신 묶음과 내보냄 목록이 비고 상태가 그대로인 전이
                 bump(evn)
@@ -615,7 +616,10 @@ class Model:
             if t.form != 2:
                 return args
             return tuple(x for x in args if x[0] in t.binds)
-        hit = [t for t in entries if t.cond.guard is None or self.truth(t.cond.guard, self.subj_var, o, st, mine(t))]
+        hit = [t for t in entries if t.kind == "transition"
+               and (t.cond.guard is None or self.truth(t.cond.guard, self.subj_var, o, st, mine(t)))]
+        if not hit and rest is not None:
+            return Res(st, [], rest.id, rest.kind, rest.handler)
         if len(hit) != 1:
             return Res(st, [], None, "guard-error", [t.id for t in hit])
         t = hit[0]

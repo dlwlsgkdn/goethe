@@ -1,0 +1,18 @@
+vocabulary Vending                            owner: human  grammar: 2
+
+-- 제안 문서 8절의 자판기 전문이 쓰는 어휘를 2단계 꼴로 적었다(C-54 다). 두 타입, 정의 price, 엔티티 Machine 은 8절의 것
+-- 그대로이고, 사건 넷은 5절의 것 그대로다. 예시 vending/ 의 어휘(예제 27, 자판기 재고)와 이름이 같지만 다른 어휘다.
+type Won  is integer KRW, between 0 and 5000 inclusive, step 100
+type Coin is integer KRW, one of 100, 500, 1000
+
+define price : Won
+  is 1500
+
+entity Machine
+  state  : one of Idle, Collecting
+  credit : Won (changes)
+
+event Insert(machine, coin: Coin)
+event Refund(machine)
+event Vended(machine)
+event ChangeGiven(machine, amount: Won)

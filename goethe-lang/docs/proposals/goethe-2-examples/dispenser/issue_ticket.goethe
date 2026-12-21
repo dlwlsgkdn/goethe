@@ -10,9 +10,9 @@ observes
   state    : Dispenser.upcoming
 
 reactions Dispenser
-  | # | on   | when                                 | does                                          | emits                              |
-  | 1 | Take | dispenser.upcoming less than 3       | dispenser.upcoming increases by 1 since guard | Issued(number: dispenser.upcoming) |
-  | 2 | Take | not (dispenser.upcoming less than 3) | dispenser.upcoming becomes 1                  | Issued(number: dispenser.upcoming) |
+  | # | on   | when                           | does                                          | emits                              |
+  | 1 | Take | dispenser.upcoming less than 3 | dispenser.upcoming increases by 1 since guard | Issued(number: dispenser.upcoming) |
+  | 2 | Take | dispenser.upcoming equals 3    | dispenser.upcoming becomes 1                  | Issued(number: dispenser.upcoming) |
   requires checked
 
 always

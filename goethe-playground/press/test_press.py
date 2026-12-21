@@ -3307,13 +3307,14 @@ class ResultPlacesTest(unittest.TestCase):
         return want
 
     def test_specimen_crowds_four_results_on_row_two(self):
-        # 견본: 2행의 조건을 틀리게 고쳐 2행에 결과 넷이 몰린다(포화 주의 셋과 공허함 하나), 1행에는 조건 확인 하나
+        # 견본: 2행의 조건을 틀리게 고쳐 2행에 결과 넷이 몰린다(포화 주의 셋과 공허함 하나). 1행에는 결과가 없다.
+        # goethe-lang 의 결정 259 로 조건 확인(guard-pair)이 없어졌고, 두 조건이 덮지 못하는 값은 탐색의 머리 결과로 나온다
         by_row = {}
         for d in self.spec["diagnostics"]:
             if typeset.ref_of(d)[1]:
                 by_row.setdefault(typeset.ref_of(d)[1], []).append(d["code"])
         self.assertEqual(by_row["2"], ["count-over-cap"] * 3 + ["vacuous"])
-        self.assertEqual(by_row["1"], ["guard-pair"])
+        self.assertNotIn("1", by_row)
         self.assertEqual(self.spec["exit"], 1)
 
     def test_places_snapshot(self):
@@ -3322,8 +3323,7 @@ class ResultPlacesTest(unittest.TestCase):
             return {k: (len(msgs), msgs[0] if msgs else None, m) for k, m, msgs in table_places(table) if msgs or m}
         self.assertEqual(snap(self.spec_html), {
             "head": (1, "조건이 정확히 하나만 성립해야 하는데 0개가 성립합니다", None),
-            "1": (1, "조건 확인 필요: Draft × Submit 의 조건들이 서로 배타적이고 전체를 덮는지 구문만으로는 알 수 없습니다", "오류 #2"),
-            "2": (4, "lifecycle #2: 사건 횟수는 3 에서 멈추므로(포화) 'at least 4' 비교는 실제 횟수와 다를 수 있습니다", "오류 #1 +4"),
+            "2": (4, "lifecycle #2: 사건 횟수는 3 에서 멈추므로(포화) 'at least 4' 비교는 실제 횟수와 다를 수 있습니다", "오류 +3"),
             "8": (1, "lifecycle #8 은 RefundOrder 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다", "참고")})
         t61 = re.search(r'<table class="lc.*?</table>', self.chapters["ch06.html"].decode(), re.S).group(0)
         self.assertEqual(snap(t61), {"11": (1, "불일치 발견  (가장 짧은 반례, 사건 3개)", "불일치")})
@@ -3341,10 +3341,10 @@ class ResultPlacesTest(unittest.TestCase):
 
     def test_one_margin_label_per_row_first_mark_and_plus_n(self):
         places = {k: m for k, m, _ in table_places(self.spec_html)}
-        # 2행: 주의 셋(포화), 1행의 조건 확인의 짝 번호(오류 #1), 공허함(오류)이다. 첫 표시는 무게가 가장 큰 것(오류) 가운데
-        # 결과의 차례로 앞선 것이다. 조건 확인(닫힘 검사)이 공허함(탐색)보다 먼저 찍히므로 '오류 #1' 이고, 나머지 넷이 +4 다
-        self.assertEqual(places["2"], "오류 #1 +4")
-        self.assertEqual(places["1"], "오류 #2")
+        # 2행: 주의 셋(포화)과 공허함(오류)이다. 첫 표시는 무게가 가장 큰 것(오류)이고 나머지 셋이 +3 이다.
+        # goethe-lang 의 결정 259 로 1행의 조건 확인과 그 짝 번호(오류 #1, 오류 #2)가 없어져 1행에는 라벨이 없다
+        self.assertEqual(places["2"], "오류 +3")
+        self.assertIsNone(places["1"])
         self.assertEqual(places["8"], "참고")
         self.assertIsNone(places["3"])
         self.assertEqual(self.spec_html.count('class="mn"'),
@@ -3352,8 +3352,8 @@ class ResultPlacesTest(unittest.TestCase):
         # 견본의 표는 틀린 조건이 길어 판면보다 넓다. 그래서 라벨은 방주 단이 아니라 그 행 아래(결과의 행 머리)에 있다
         self.assertIn('<table class="lc wide"', self.spec_html)
         row2 = re.search(r'<tr id="fig-m-1-r2".*?</tr>(<tr class="res">.*?</tr>)', self.spec_html).group(1)
-        self.assertIn('<td colspan="5" lang="ko"><a class="mn" href="#fig-m-1-r2" lang="ko" data-marks="5">'
-                      '<span class="lab spot">오류 #1</span> <span class="more">+4</span></a><p class="msg">', row2)
+        self.assertIn('<td colspan="5" lang="ko"><a class="mn" href="#fig-m-1-r2" lang="ko" data-marks="4">'
+                      '<span class="lab spot">오류</span> <span class="more">+3</span></a><p class="msg">', row2)
         self.assertNotIn('class="mn"', re.search(r'<tr id="fig-m-1-r2".*?</tr>', self.spec_html).group(0))
         # 방주의 라벨은 칸의 낱말이 아니다: 빌드가 읽는 칸은 원문과 같다
         self.assertEqual(build.printed_rows(self.spec_html)["2"][2], "Submit")

@@ -1,2 +1,2 @@
-# c01-guard-gap 의 JSON 판
+# c01-guard-gap 의 JSON 판 (C-54 다부터 guard-pair 는 없고 guard 하나만 남는다. 결정 259)
 check guard_gap.goethe --json

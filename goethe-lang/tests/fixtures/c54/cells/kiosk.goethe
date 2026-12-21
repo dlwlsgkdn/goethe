@@ -1,0 +1,16 @@
+vocabulary Kiosk                              owner: human  grammar: 2
+
+-- C-54 다의 시험 자료. 한 칸(reactions 표에서는 한 사건)에 구문 짝이 아닌 여러 갈래를 둔다(결정 259, 263).
+type Number is integer, between 1 and 3 inclusive
+type Size   is one of Small, Medium, Large
+
+entity Kiosk
+  phase    : one of Closed, Running
+  upcoming : Number (changes)
+
+event Start(kiosk)
+event Take(kiosk)
+event Pick(kiosk, size: Size)
+event Issued(kiosk, number: Number)
+event Served(kiosk, size: Size)
+event Stray(kiosk)

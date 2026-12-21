@@ -1,0 +1,24 @@
+감사 보고: IssueTwo   진술 해시 0ae7eb23132c   unapproved
+
+  문장      요구                상태  달성한 증거
+  lifecycle checked             충족  [checked up to kiosk]
+  A1        monitored           미달  [없음]
+  I1        checked             충족  [checked up to kiosk]
+
+이 단위가 기대는 것
+  가정      A1
+  위임      없음
+  관할 밖   없음
+  넘긴 칸   없음
+  밖의 문장  없음
+  축소      없음
+  범위의 끝  없음
+  전수      상태 Kiosk.upcoming: 도달한 값 1부터 3까지 1 간격 3개
+  겹침·빈틈  #2: 탐색으로(도달한 값에서 조건이 늘 성립)
+  타입 한계  필드 Kiosk.upcoming: 도달한 값에서
+  since     lifecycle #2 의 Issued.number: 타입으로 확인
+            lifecycle #2 의 upcoming: 근거 guard, 탐색으로 확인(도달한 값에서)
+
+  주의  승인되지 않은 진술입니다.
+
+결과: 실패. 요구 증거 미달 1건. 승인되지 않은 진술입니다.

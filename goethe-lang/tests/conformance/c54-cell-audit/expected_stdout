@@ -1,0 +1,22 @@
+감사 보고: IssueThree   진술 해시 7adc80c489ad   unapproved
+
+  문장      요구                상태  달성한 증거
+  lifecycle checked             충족  [checked up to kiosk]
+  I1        checked             충족  [checked up to kiosk]
+
+이 단위가 기대는 것
+  가정      없음
+  위임      없음
+  관할 밖   없음
+  넘긴 칸   없음
+  밖의 문장  없음
+  축소      없음
+  범위의 끝  없음
+  전수      상태 Kiosk.upcoming: 도달한 값 1부터 3까지 1 간격 3개
+  겹침·빈틈  #2·#3·#4: 탐색으로(도달한 값에서 정확히 한 갈래가 성립)
+  타입 한계  필드 Kiosk.upcoming: 도달한 값에서
+  since     lifecycle #2 의 upcoming, lifecycle #2 의 Issued.number, lifecycle #3 의 upcoming, lifecycle #3 의 Issued.number, lifecycle #4 의 upcoming, lifecycle #4 의 Issued.number: 타입으로 확인
+
+  주의  승인되지 않은 진술입니다.
+
+결과: 실패. 승인되지 않은 진술입니다.

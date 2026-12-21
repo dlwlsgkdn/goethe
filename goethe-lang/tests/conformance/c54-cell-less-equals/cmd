@@ -1,0 +1,2 @@
+# C-54 다: lifecycle 표의 한 칸에 'less than 3' 과 'equals 3' 의 두 갈래를 둔다(결정 259). 고치기 전에는 guard-pair(조건 확인 필요)로 실패했다
+check w/life_less_equals.goethe --world w/small.world

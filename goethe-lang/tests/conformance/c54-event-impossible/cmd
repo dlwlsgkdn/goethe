@@ -1,0 +1,2 @@
+# C-54 다: reactions 표의 한 사건에 조건 행과 impossible since A1 행 하나를 함께 둔다(결정 263). 고치기 전에는 overlap 으로 실패했다
+check w/react_impossible.goethe --world w/small.world

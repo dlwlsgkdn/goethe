@@ -1,0 +1,2 @@
+# C-54 다: reactions 표의 한 사건에 'less than 3' 과 'equals 3' 의 두 갈래를 둔다(결정 259). 고치기 전에는 guard-pair 로 실패했다
+check w/react_less_equals.goethe --world w/small.world

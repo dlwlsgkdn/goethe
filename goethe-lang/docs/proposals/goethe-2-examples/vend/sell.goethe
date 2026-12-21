@@ -1,0 +1,30 @@
+feature Vend                                 uses Vending  grammar: 2
+unapproved
+
+assumes
+  none
+observes
+  received : Insert, Refund
+  emitted  : Vended, ChangeGiven
+  state    : Machine.state, Machine.credit
+lifecycle Machine.state                      resting: Idle, Collecting
+  | # | in               | on     | when                                    | next       | does                                         | emits                               |
+  | 1 | Idle, Collecting | Insert | (machine.credit + coin) less than price | Collecting | machine.credit increases by coin since guard | nothing                             |
+  | 2 | Idle, Collecting | Insert | (machine.credit + coin) at least price  | Idle       | machine.credit becomes 0                     | Vended(), ChangeGiven(amount: (machine.credit + coin) - price since guard) |
+  | 3 | Collecting       | Refund | any                                     | Idle       | machine.credit becomes 0                     | ChangeGiven(amount: machine.credit) |
+  | 4 | Idle             | Refund | ignored |
+  requires checked, tested
+always
+  I1  for every machine in machines:
+        whenever machine.state equals Idle: machine.credit equals 0
+      requires checked, tested
+  I2  for every machine in machines: machine.credit less than price
+      requires checked, tested
+within
+  none
+policy
+  none
+delegated
+  none
+outside
+  none

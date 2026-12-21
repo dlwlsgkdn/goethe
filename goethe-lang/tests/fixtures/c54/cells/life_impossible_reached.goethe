@@ -1,0 +1,39 @@
+feature IssueThreeTimes                       uses Kiosk  grammar: 2
+-- C-54 다의 시험 자료. lifecycle 표의 한 칸(Running × Take)의 조건 행과 impossible since A1 행(결정 263). Take 가 세 번까지라 upcoming 3
+-- 에서 온다
+unapproved
+
+assumes
+  A1  Take: only after Start, at most 3 in total
+      if broken: drop, emit Stray
+      requires monitored
+
+observes
+  received : Start, Take
+  emitted  : Issued, Stray
+  state    : Kiosk.phase, Kiosk.upcoming
+
+lifecycle Kiosk.phase                         resting: Closed, Running
+  | # | in      | on    | when                       | next    | does                                      | emits                          |
+  | 1 | Closed  | Start | any                        | Running | nothing                                   | nothing                        |
+  | 2 | Running | Take  | kiosk.upcoming less than 3 | Running | kiosk.upcoming increases by 1 since guard | Issued(number: kiosk.upcoming) |
+  | 3 | Running | Take | impossible since A1 |
+  | 4 | Running | Start | ignored |
+  | 5 | Closed | Take | impossible since A1 |
+  requires checked
+
+always
+  I1  for every kiosk in kiosks: kiosk.upcoming between 1 and 3 inclusive
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none

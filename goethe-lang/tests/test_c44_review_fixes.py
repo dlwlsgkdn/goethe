@@ -177,7 +177,9 @@ class EnumYesNoTest(unittest.TestCase):
 
 class GuardPairsTest(unittest.TestCase):
     """결정 199(평가 반복 3바퀴의 설계 변경 3-3): 새 꼴의 닫힘 검사는 'X equals yes' 와 'X equals no', 'A equals V' 와
-    'A is not V' 를 짝으로 본다. 짝의 양쪽은 글자 그대로 같은 식이다(가장 좁은 꼴). 옛 꼴은 그대로다."""
+    'A is not V' 를 짝으로 본다. 짝의 양쪽은 글자 그대로 같은 식이다(가장 좁은 꼴). 옛 꼴은 그대로다.
+    C-54 다(결정 259)부터 짝이 아닌 조건도 닫힘 검사가 거절하지 않고(guard-pair 가 없어짐) 탐색이 도달한 값에서 정확히 하나가
+    성립하는지 본다. 짝의 뜻은 audit 의 겹침·빈틈 글에 남는다(c44-audit-pairs)."""
 
     def pairs(self):
         return Copy(self, VEND, os.path.join(FIX44, "pairs"))
@@ -185,17 +187,24 @@ class GuardPairsTest(unittest.TestCase):
     def test_the_two_pairs(self):
         passes(self, self.pairs().check("vend.goethe"))
 
-    def test_other_pairs_are_still_guard_pair(self):
-        for old, new in (("machine.lit equals no ", "machine.lit equals yes"),
-                         ("machine.mode is not Cash", "machine.mode is not Card"),
-                         ("machine.mode is not Cash", "Cash is not machine.mode"),
-                         ("machine.mode equals Cash ", "Cash equals machine.mode")):
+    def test_other_conditions_are_judged_by_exploring(self):
+        """짝이 아닌 조건(고치기 전에는 모두 guard-pair)은 탐색이 판정한다. 같은 조건 둘과 다른 값의 is not 은 도달한 값에서
+        겹쳐 탐색의 guard 이고, 쪽을 바꾼 'Cash equals …' 과 'Cash is not …' 은 도달한 값마다 정확히 하나가 성립해 통과한다."""
+        for old, new, ok in (("machine.lit equals no ", "machine.lit equals yes", False),
+                             ("machine.mode is not Cash", "machine.mode is not Card", False),
+                             ("machine.mode is not Cash", "Cash is not machine.mode", True),
+                             ("machine.mode equals Cash ", "Cash equals machine.mode", True)):
             with self.subTest(new=new):
                 res = self.pairs().edit("vend.goethe", old, new).check("vend.goethe")
-                self.assertIn("guard-pair", codes(res), res["diagnostics"])
+                self.assertNotIn("guard-pair", codes(res))
+                if ok:
+                    passes(self, res)
+                else:
+                    self.assertIn("guard", codes(res), res["diagnostics"])
 
     def test_a_row_without_a_condition_is_not_a_pair(self):
-        """조건이 없는 행(any)과 짝을 지어 보아도 내부 오류 없이 고치기 전처럼 guard-pair 다(독립 검토가 찾은 것)."""
+        """조건이 없는 행(any)을 조건 행과 한 칸에 두어도 내부 오류 없이 탐색의 guard 다(독립 검토가 찾은 것. C-54 다 전에는
+        guard-pair)."""
         row1 = "| (order.picked + (sum of line.quantity for line in order.lines)) at most 9       |"
         row2 = "| not ((order.picked + (sum of line.quantity for line in order.lines)) at most 9) |"
         for rows in ((row2,), (row1, row2)):
@@ -204,19 +213,22 @@ class GuardPairsTest(unittest.TestCase):
                 for row in rows:
                     c.edit("pick_table.goethe", row, "| any |")
                 res = c.check("pick_table.goethe", "--world", "pantry.world")
-                self.assertIn("guard-pair", codes(res), res["diagnostics"])
+                self.assertIn("guard", codes(res), res["diagnostics"])
+                self.assertNotIn("guard-pair", codes(res))
                 self.assertNotIn("internal-error", codes(res))
 
     def test_a_call_on_the_right_is_not_a_pair(self):
-        """오른쪽이 정의의 호출인 두 equals 도 내부 오류 없이 고치기 전처럼 guard-pair 이고, audit 도 죽지 않는다(호출의 노드는
-        모음에 넣지 못한다. 두 번째 독립 검토의 고침을 검증하며 찾은 것)."""
-        for right in ("top_credit", "half_credit(machine: machine)"):
+        """오른쪽이 정의의 호출인 두 equals 도 내부 오류가 없고, audit 도 죽지 않는다(호출의 노드는 모음에 넣지 못한다. 두 번째
+        독립 검토의 고침을 검증하며 찾은 것). C-54 다 전에는 guard-pair 였고, 지금은 탐색이 판정한다(top_credit 은 Idle 에서
+        늘 0 인 credit 과 같지 않아 공허함만, half_credit 은 겹쳐 guard)."""
+        for right, code in (("top_credit", "vacuous"), ("half_credit(machine: machine)", "guard")):
             with self.subTest(right=right):
                 c = (self.pairs().append("wallet.goethe", "\ndefine top_credit : Won\n  is 3000\n")
                      .edit("vend.goethe", "| machine.mode equals Cash                  |", f"| machine.credit equals {right} |")
                      .edit("vend.goethe", "| machine.mode is not Cash                  |", "| machine.credit equals 0 |"))
                 res = c.check("vend.goethe")
-                self.assertIn("guard-pair", codes(res), res["diagnostics"])
+                self.assertIn(code, codes(res), res["diagnostics"])
+                self.assertNotIn("guard-pair", codes(res))
                 self.assertNotIn("internal-error", codes(res))
                 self.assertNotIn("internal-error", codes(c.run("audit", "vend.goethe")))
 

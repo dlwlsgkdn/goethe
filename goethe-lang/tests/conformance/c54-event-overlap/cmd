@@ -1,0 +1,2 @@
+# C-54 다: reactions 표의 두 갈래가 겹치면 탐색의 guard 로 실패한다(결정 259). 고치기 전에는 guard-pair 도 함께 냈다
+check w/react_overlap.goethe --world w/small.world

@@ -1,0 +1,36 @@
+feature ServeInLine                           uses Kiosk  grammar: 2
+-- C-54 다의 시험 자료. lifecycle 표의 한 칸(Running × Pick)에서 받은 값 size 의 열거의 값 셋을 모두 적은 갈래(결정 259). 고치기 전에는 guard-pair 였다
+unapproved
+
+assumes
+  none
+
+observes
+  received : Start, Pick
+  emitted  : Served
+  state    : Kiosk.phase
+
+lifecycle Kiosk.phase                         resting: Closed, Running
+  | # | in      | on    | when               | next    | does    | emits              |
+  | 1 | Closed  | Start | any                | Running | nothing | nothing            |
+  | 2 | Running | Pick  | size equals Small  | Running | nothing | Served(size: size) |
+  | 3 | Running | Pick  | size equals Medium | Running | nothing | Served(size: size) |
+  | 4 | Running | Pick  | size equals Large  | Closed  | nothing | Served(size: size) |
+  | 5 | Running | Start | ignored |
+  | 6 | Closed | Pick | ignored |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
