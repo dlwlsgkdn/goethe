@@ -1,0 +1,2 @@
+# C-54 다: 조건 행과 그 칸의 impossible since A1 행 하나를 함께 둔다(결정 263). 조건이 하나도 성립하지 않는 값에는 오지 않으므로 통과한다. 고치기 전에는 overlap 으로 실패했다
+check w/life_impossible.goethe --world w/small.world

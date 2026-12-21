@@ -9,7 +9,8 @@
   A exactly when B            양방향 함의
   x between A and B inclusive 양 끝을 포함하는 구간
 쓸 수 있는 자리는 always 문장, within 문장의 조건, examples 의 expect 이고, 그 밖(lifecycle 의 when 칸, 어휘의 정의와
-사건의 효과)에서는 construct-place 오류다. questions 의 변이 연산자는 셋(converse, iff, endpoint)을 더했다.
+사건의 효과)에서는 construct-place 오류다. 2단계에서 함수의 requires 가 더해졌고, 결정표의 칸은 between 만 받는다(결정 120,
+3-2 의 (가)). C-54 다가 construct-place 의 글에 그 둘을 적었다. questions 의 변이 연산자는 셋(converse, iff, endpoint)을 더했다.
 
 고정 자료는 fixtures/c05/constructs.goethe(place_order 에 세 구문의 문장을 더한 것)이고, 같은 자료를 적합성 사례
 c05-* 가 출력째로 고정한다. 부정 사례는 임시 폴더의 사본을 고쳐 만든다. prototype/ 의 파일은 고치지 않는다.

@@ -1,0 +1,35 @@
+feature TakeThree                             uses Stand  grammar: 2
+-- C-54 다의 시험 자료. reactions 표의 한 사건(Take)의 세 갈래(결정 259). 고치기 전에는 guard-pair 였다
+unapproved
+
+assumes
+  none
+
+observes
+  received : Start, Take
+  emitted  : Issued
+  state    : Stand.upcoming
+
+reactions Stand
+  | # | on   | when                    | does                     | emits                          |
+  | 1 | Take | stand.upcoming equals 1 | stand.upcoming becomes 2 | Issued(number: stand.upcoming) |
+  | 2 | Take | stand.upcoming equals 2 | stand.upcoming becomes 3 | Issued(number: stand.upcoming) |
+  | 3 | Take | stand.upcoming equals 3 | stand.upcoming becomes 1 | Issued(number: stand.upcoming) |
+  | 4 | Start | ignored |
+  requires checked
+
+always
+  I1  for every stand in stands: stand.upcoming between 1 and 3 inclusive
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none

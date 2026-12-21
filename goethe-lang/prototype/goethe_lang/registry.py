@@ -160,8 +160,9 @@ forbidden("edit-human-files", "사람이 문장마다 확정하지 않은 글로
 guide("empty-cell", "`빈칸: 상태 S 에서 사건 E`", "표에 행이 없다.",
       ["행을 추가한다.", "동작을 요청에서 알 수 없으면 질문에 올린다."],
       ["fill-unknown-cell"], "conditional")
-guide("guard", "`조건 확인 필요`, `조건이 정확히 하나만 성립해야`", "같은 칸(상태와 사건의 짝)의 조건이 겹치거나 빈다.",
-      ["조건을 `G`와 `not G`의 짝으로 고친다.",
+# C-54 다(결정 259): 구문 짝만 받던 guard-pair("조건 확인 필요")를 없앴다. 겹침과 빈틈은 탐색이 도달한 값마다 본다
+guide("guard", "`조건이 정확히 하나만 성립해야`", "같은 칸(상태와 사건의 짝)의 조건이 탐색이 도달한 값에서 겹치거나 빈다.",
+      ["함께 나온 시나리오의 값에서 조건이 정확히 하나만 성립하도록 조건을 고친다.",
        # C-50(평가 반복 9바퀴의 오류 1): 포화(Model.CAP)로 멈춘 횟수를 읽은 판정은 실제 횟수로는 다를 수 있다
        "오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 조건을 고치지 말고 9절의 보고에 적는다."],
       ["fill-unknown-cell"])
@@ -226,8 +227,10 @@ guide("references", "`어휘에 없는 상태`, `observes 에 없는 …`, `근�
       ["이름의 오타를 고치거나 `observes`에 사건을 더한다.", "근거로 든 번호를 실제 문장의 번호로 고친다.",
        # C-50의 독립 검토: 칸의 빈 항목과 빈 칸(평가 반복 9바퀴의 오류 5)에는 고칠 이름이 없다
        "칸의 빈 항목이나 빈 칸이면 쉼표를 지우거나 칸을 채운다."])
+# C-54 다(결정 259, 263): 조건으로 나눈 행은 짝이 아니어도 되고, 조건 행과 한 칸에 둘 수 있는 끝은 impossible since 행 하나다
 guide("overlap", "`겹침: … 에 행이 여럿입니다`", "한 칸(상태와 사건의 짝)에 결과가 다른 행이 여럿이다.",
-      ["그 칸의 행을 하나로 합친다.", "조건으로 나눌 때는 7칸 행의 when 칸에 `G`와 `not G`의 짝으로 쓴다."],
+      ["그 칸의 행을 하나로 합친다.", "조건으로 나눌 때는 when 칸에 겹치지 않고 모두 덮는 조건을 쓴다.",
+       "생애 주기 표와 `reactions` 표에서 조건 행과 한 칸에 둘 수 있는 끝은 근거가 있는 `impossible since <근거>` 행 하나다."],
       ["fill-unknown-cell"])
 guide("if-broken", "`깨졌을 때의 동작(if broken)이 없습니다`", "가정이나 타이머가 깨졌을 때의 동작이 없다.",
       ["`if broken` 절을 쓴다.", "동작을 요청에서 알 수 없으면 질문에 올린다."],
@@ -341,7 +344,7 @@ guide("impl-run", "`구현 … 을(를) 불러오지 못했습니다`, `별도 �
 guide("construct-place", "`… 에 쓸 수 없습니다. 쓸 수 있는 자리는`",
       "`whenever`, `exactly when`, `between … inclusive`를 쓸 수 없는 자리에 썼다.",
       ["`always` 문장, `within` 문장의 조건, `expect`로 옮기거나 그 자리에서 쓸 수 있는 식으로 고쳐 쓴다(5절).",
-       "`when` 칸이면 `G`와 `not G`의 짝으로 쓴다.",
+       "`when` 칸이면 그 구문 없이 쓴 조건으로 고친다.",
        "어휘의 정의나 사건의 효과에 쓰였으면 확정받지 않은 글로 어휘를 고치지 않고 사람에게 알린다.",
        "고칠 문장은 초안으로 내어 확정을 받는다(2절)."],
       ["weaken-invariant", "edit-human-files"], "conditional")
@@ -447,9 +450,11 @@ entry("expr-syntax", "error", "오류", "식을 해석하지 못했습니다 ({r
                              "'whenever ((A) and (B)): C' 나 'whenever A: ((B) and (C))' 로 씀",
              # 평가 반복 8바퀴의 오류 11(C-49): 기호로 쓴 비교. 예전에는 '해석되지 않은 부분이 남음'뿐이었다
              "symbol-compare": "비교를 기호 '{sym}' 로 쓰지 않음. {use} 로 씀"})
+# C-54 다(PR #199 의 남은 질문 6, 결정 288): 공통 글이 함수의 requires(결정 120)와 결정표의 칸(3-2 의 (가), 결정 290)을 적는다
 entry("construct-place", "error", "오류",
       "{construct} 은(는) {place} 에 쓸 수 없습니다. 쓸 수 있는 자리는 always 문장, within 문장의 조건, "
-      "examples 의 expect 입니다", "construct-place", "syntax",
+      "examples 의 expect, 함수의 requires 이고, 결정표의 칸은 between A and B inclusive 만 받습니다",
+      "construct-place", "syntax",
       parts={"lifecycle-when": "lifecycle #{rid} 의 when 칸",
              "define": "어휘의 정의 {name}", "effect": "어휘의 사건 {event} 의 효과",
              "where": "{where} 의 sum of … where 조건",
@@ -466,7 +471,7 @@ entry("construct-place", "error", "오류",
       # 앞의 글은 그대로이고 그 자리만 이 글이다
       forms={"decision-head": "{construct} 은(는) {place} 에 쓸 수 없습니다. 머리에는 견줄 식만 적고 between A and B "
                               "inclusive 는 그 열의 칸에 적습니다(3-2 의 (가)). 그 밖에 쓸 수 있는 자리는 always 문장, "
-                              "within 문장의 조건, examples 의 expect 입니다"})
+                              "within 문장의 조건, examples 의 expect, 함수의 requires 입니다"})
 entry("file-not-found", "error", "오류", "{what} 파일 {path} 을(를) 찾지 못했습니다", "not-found", "usage",
       parts={"feature": "기능", "world": "범위", "log": "로그", "impl": "구현"})
 # C-48(평가 반복 7바퀴의 오류 5): 있는 파일을 열거나 읽다가 난 OSError(읽을 권한 따위). 예전에는 Traceback 이었다.
@@ -1090,8 +1095,6 @@ entry("unknown-basis", "error", "오류", "{table} #{rid}: 근거 {ref} 이(가)
 entry("empty-cell", "error", "오류", "빈칸: 상태 {state} 에서 사건 {event} 에 대한 행이 없습니다", "empty-cell")
 entry("reactions-missing", "error", "오류", "reactions: 받는 사건 {event} 에 대한 행이 없습니다", "empty-cell")   # C-37 라
 entry("overlap", "error", "오류", "겹침: {state} × {event} 에 행이 여럿입니다 ({rows})", "overlap")
-entry("guard-pair", "error", "오류",
-      "조건 확인 필요: {state} × {event} 의 조건들이 서로 배타적이고 전체를 덮는지 구문만으로는 알 수 없습니다", "guard")
 entry("unused-emitted", "error", "오류", "observes 의 송신 사건 {event} 을(를) 내보내는 행이 없습니다", "references")
 # 평가 반복 3바퀴(C-43)의 오류 6: emitted 에 적은 none, nothing 은 사건 이름이 아니다. 받게 하지 않고 줄을 빼라고 알린다
 # PR #189 의 남은 질문 5의 답(결정 256, C-52): observes 의 received, emitted, state 줄의 빈 항목과 빈 state 줄. 결정 251 의

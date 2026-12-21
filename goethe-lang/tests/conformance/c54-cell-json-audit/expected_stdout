@@ -1,0 +1,186 @@
+{
+  "format": 4,
+  "command": "audit",
+  "exit": 1,
+  "summary": {
+    "result": "fail",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "unapproved",
+      "severity": "error",
+      "label": "주의",
+      "kind": null,
+      "message": "승인되지 않은 진술입니다.",
+      "who": null,
+      "location": {
+        "file": "w/life_less_equals.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {},
+      "repairs": {
+        "allowed": [
+          "사람에게 승인을 요청한다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "feature": "IssueInLine",
+  "spec_hash": "ab0172a1f098",
+  "approval": "unapproved",
+  "stale": null,
+  "void": null,
+  "voids": [],
+  "verified": [
+    "checked"
+  ],
+  "rows": [
+    {
+      "statement": "lifecycle",
+      "requires": [
+        "checked"
+      ],
+      "ok": true,
+      "status": "met",
+      "evidence": [
+        "checked up to kiosk"
+      ],
+      "trusted": [],
+      "diagnostic": null
+    },
+    {
+      "statement": "I1",
+      "requires": [
+        "checked"
+      ],
+      "ok": true,
+      "status": "met",
+      "evidence": [
+        "checked up to kiosk"
+      ],
+      "trusted": [],
+      "diagnostic": null
+    }
+  ],
+  "taken_on_trust": [],
+  "unmet": 0,
+  "trust": {
+    "assumptions": [],
+    "opaque": [],
+    "delegated": [],
+    "outside": [],
+    "handed": [],
+    "given": []
+  },
+  "reliance": {
+    "explored": true,
+    "bounds": [],
+    "scope_edges": [],
+    "inputs": [],
+    "states": [
+      {
+        "field": "Kiosk.upcoming",
+        "values": [
+          1,
+          2,
+          3
+        ]
+      }
+    ],
+    "branches": [
+      {
+        "rows": [
+          "2",
+          "3"
+        ],
+        "by": "explored"
+      }
+    ],
+    "limits": {
+      "declared": [],
+      "reached": [],
+      "fields": [
+        "Kiosk.upcoming"
+      ]
+    },
+    "since": [
+      {
+        "places": [
+          "lifecycle #2 의 Issued.number",
+          "lifecycle #3 의 upcoming",
+          "lifecycle #3 의 Issued.number"
+        ],
+        "refs": [],
+        "how": "type"
+      },
+      {
+        "places": [
+          "lifecycle #2 의 upcoming"
+        ],
+        "refs": [
+          "guard"
+        ],
+        "how": "explored"
+      }
+    ],
+    "walk_edges": null,
+    "log_edges": []
+  },
+  "approved": false,
+  "unapproved": {
+    "code": "unapproved",
+    "severity": "error",
+    "label": "주의",
+    "kind": null,
+    "message": "승인되지 않은 진술입니다.",
+    "who": null,
+    "location": {
+      "file": "w/life_less_equals.goethe",
+      "role": "feature",
+      "line": null,
+      "section": null,
+      "row": null,
+      "statement": null
+    },
+    "trace": null,
+    "params": {},
+    "repairs": {
+      "allowed": [
+        "사람에게 승인을 요청한다."
+      ],
+      "forbidden": [
+        {
+          "id": "edit-human-files",
+          "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+        }
+      ]
+    },
+    "ask_human": "always"
+  },
+  "unbound": null,
+  "approval_stale": null,
+  "approval_record": {
+    "path": "w/life_less_equals.approval",
+    "exists": false,
+    "hash": null,
+    "current_hash": "514d21077a3d",
+    "bound": false
+  }
+}

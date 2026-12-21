@@ -1,0 +1,35 @@
+feature TakeSwapped                           uses Stand  grammar: 2
+-- C-54 다의 시험 자료. reactions 표의 한 사건(Take)의 쪽을 바꾼 짝 '3 equals …' 과 '… is not 3'(결정 199의 2, 259). 고치기 전에는 guard-pair
+-- 였다
+unapproved
+
+assumes
+  none
+
+observes
+  received : Start, Take
+  emitted  : Issued
+  state    : Stand.upcoming
+
+reactions Stand
+  | # | on   | when                    | does                                      | emits                          |
+  | 1 | Take | stand.upcoming is not 3 | stand.upcoming increases by 1 since guard | Issued(number: stand.upcoming) |
+  | 2 | Take | 3 equals stand.upcoming | stand.upcoming becomes 1                  | Issued(number: stand.upcoming) |
+  | 3 | Start | ignored |
+  requires checked
+
+always
+  I1  for every stand in stands: stand.upcoming between 1 and 3 inclusive
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none

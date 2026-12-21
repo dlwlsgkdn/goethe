@@ -794,7 +794,8 @@ class ReviewFixesMonitor(unittest.TestCase):
                                   ["Increment(c1, step: 3)", "Counter(c1).value 의 값 11 이(가) Number 의 한계 0~9 밖입니다"])
 
     def test_conditions_that_do_not_hold_exactly_once_stop_the_monitor(self):
-        # 2행의 조건을 1행과 겹치게 고친 진술(check 는 guard-pair 로 거절하지만 monitor 는 읽는다). value 1 에서 둘 다 성립한다
+        # 2행의 조건을 1행과 겹치게 고친 진술(check 는 탐색의 guard 로 거절하지만 monitor 는 읽는다. C-54 다 전에는 guard-pair).
+        # value 1 에서 둘 다 성립한다
         f = Files(self).edit("feature", "| not (counter.value less than 9) |", "| counter.value at least 1        |")
         res = self.monitor(f, [self.line(1, "in", "Increment", counter="c1"),
                                self.line(2, "out", "Incremented", counter="c1"),

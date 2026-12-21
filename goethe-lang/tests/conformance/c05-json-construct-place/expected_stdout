@@ -14,7 +14,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "exactly when 은(는) lifecycle #1 의 when 칸 에 쓸 수 없습니다. 쓸 수 있는 자리는 always 문장, within 문장의 조건, examples 의 expect 입니다",
+      "message": "exactly when 은(는) lifecycle #1 의 when 칸 에 쓸 수 없습니다. 쓸 수 있는 자리는 always 문장, within 문장의 조건, examples 의 expect, 함수의 requires 이고, 결정표의 칸은 between A and B inclusive 만 받습니다",
       "who": null,
       "location": {
         "file": "construct_place.goethe",
@@ -32,7 +32,7 @@
       "repairs": {
         "allowed": [
           "`always` 문장, `within` 문장의 조건, `expect`로 옮기거나 그 자리에서 쓸 수 있는 식으로 고쳐 쓴다(5절).",
-          "`when` 칸이면 `G`와 `not G`의 짝으로 쓴다.",
+          "`when` 칸이면 그 구문 없이 쓴 조건으로 고친다.",
           "어휘의 정의나 사건의 효과에 쓰였으면 확정받지 않은 글로 어휘를 고치지 않고 사람에게 알린다.",
           "고칠 문장은 초안으로 내어 확정을 받는다(2절)."
         ],
@@ -56,7 +56,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "exactly when 은(는) lifecycle #1 의 when 칸 에 쓸 수 없습니다. 쓸 수 있는 자리는 always 문장, within 문장의 조건, examples 의 expect 입니다",
+      "message": "exactly when 은(는) lifecycle #1 의 when 칸 에 쓸 수 없습니다. 쓸 수 있는 자리는 always 문장, within 문장의 조건, examples 의 expect, 함수의 requires 이고, 결정표의 칸은 between A and B inclusive 만 받습니다",
       "who": null,
       "location": {
         "file": "construct_place.goethe",
@@ -74,7 +74,7 @@
       "repairs": {
         "allowed": [
           "`always` 문장, `within` 문장의 조건, `expect`로 옮기거나 그 자리에서 쓸 수 있는 식으로 고쳐 쓴다(5절).",
-          "`when` 칸이면 `G`와 `not G`의 짝으로 쓴다.",
+          "`when` 칸이면 그 구문 없이 쓴 조건으로 고친다.",
           "어휘의 정의나 사건의 효과에 쓰였으면 확정받지 않은 글로 어휘를 고치지 않고 사람에게 알린다.",
           "고칠 문장은 초안으로 내어 확정을 받는다(2절)."
         ],

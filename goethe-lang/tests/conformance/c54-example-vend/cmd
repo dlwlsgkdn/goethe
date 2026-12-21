@@ -1,0 +1,2 @@
+# C-54 다: 제안 문서 8절의 자판기(lifecycle 표의 한 칸에 'less than price' 와 'at least price' 의 두 갈래)가 check 를 통과한다(결정 259). policy 는 바 단위까지 none 으로 채웠다. 고치기 전에는 guard-pair 로 실패했다
+check w/sell.goethe --world w/small.world

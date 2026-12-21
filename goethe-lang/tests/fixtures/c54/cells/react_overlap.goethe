@@ -1,0 +1,34 @@
+feature TakeOverlap                           uses Stand  grammar: 2
+-- C-54 다의 시험 자료. reactions 표의 한 사건(Take)의 두 갈래가 upcoming 2 에서 겹친다(결정 259). 고치기 전에는 guard-pair 와 탐색의 guard 였다
+unapproved
+
+assumes
+  none
+
+observes
+  received : Start, Take
+  emitted  : Issued
+  state    : Stand.upcoming
+
+reactions Stand
+  | # | on   | when                       | does                                      | emits                          |
+  | 1 | Take | stand.upcoming less than 3 | stand.upcoming increases by 1 since guard | Issued(number: stand.upcoming) |
+  | 2 | Take | stand.upcoming at least 2  | stand.upcoming becomes 1                  | Issued(number: stand.upcoming) |
+  | 3 | Start | ignored |
+  requires checked
+
+always
+  I1  for every stand in stands: stand.upcoming between 1 and 3 inclusive
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none

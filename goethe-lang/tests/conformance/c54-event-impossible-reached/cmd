@@ -1,0 +1,2 @@
+# C-54 다: reactions 표에서 조건 행이 하나도 성립하지 않는 값에 사건이 오면 impossible-reached 로 실패한다(결정 263). 고치기 전에는 overlap 으로 실패했다
+check w/react_impossible_reached.goethe --world w/small.world

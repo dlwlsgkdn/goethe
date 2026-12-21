@@ -6,7 +6,7 @@
 """
 import re
 
-from .core import Transition, expand
+from .core import Transition, expand, impossible_pair
 from .ir import REQUIRED_SECTIONS, walk
 from .numeric import basis_problems
 from .registry import diag, part
@@ -20,8 +20,9 @@ def other_pair(a, b):
     """G 와 not G 말고 구문만으로 서로 배타적이고 전체를 덮는 새 꼴의 조건 짝(결정 199. 평가 반복 3바퀴의 설계 변경 3-3).
     둘이다: 'X equals yes' 와 'X equals no'(예·아니오 값은 둘뿐이다. 결정 161), 'A equals V' 와 'A is not V'. 짝의 양쪽은
     글자 그대로 같은 식이어야 한다(차례와 쪽을 바꾼 꼴은 짝으로 보지 않는다. 가장 좁은 꼴). 조건이 없는 행(always, any)의
-    조건은 None 이고 짝이 아니다(guard-pair. 고치기 전처럼). 짝이면 그 꼴의 이름("yes-no", "equals-is-not". audit 이 적음),
-    아니면 None 이다."""
+    조건은 None 이고 짝이 아니다. 짝이면 그 꼴의 이름("yes-no", "equals-is-not"), 아니면 None 이다.
+    2단계의 다(결정 259)부터 닫힘 검사는 짝을 요구하지 않고(guard-pair 를 없앰), audit 의 "겹침·빈틈"만 이것으로 짝의 꼴을
+    적는다(구문으로 아는 짝과 탐색으로 확인하는 갈래를 가른다)."""
     if not a or not b or a[0] != "cmp" or b[0] != "cmp" or a[2] != b[2]:
         return None
     if a[1] == b[1] == "equals":
@@ -95,7 +96,11 @@ def closure(feat, vocab, core=None):
             elif x.handler == feat.name:
                 problems.append(diag("handled-self", where, rid=x.id, feature=feat.name,
                                      table=table))
-    # 닫힘: 칸마다 끝이 하나이거나, 전이들의 조건이 정확히 하나 참이다. 지금 문법은 조건이 G 와 not G 둘까지다
+    # 닫힘: 칸마다 끝이 하나이거나, 전이들의 조건이 정확히 하나 참이다. 2단계의 다(결정 259)부터 한 칸(reactions 표에서는
+    # 한 사건)의 조건 행은 몇 개든 받고 구문 짝(G 와 not G, 결정 199의 두 짝)이 아니어도 받는다(예전의 guard-pair, "조건 확인
+    # 필요"를 없앰). 정확히 하나가 성립하는지는 탐색이 도달한 값마다 본다(model.Model._step 의 guard-error, explore 의 guard).
+    # 끝(ignored, impossible, handled by)이 전이와 섞인 칸은 겹침이다. 다만 조건 행과 impossible since 행 하나는 짝으로
+    # 받는다(결정 263, core.impossible_pair)
     for s in vocab.states:
         for e in feat.received:
             xs = core.cells.get((s, e), [])
@@ -106,18 +111,10 @@ def closure(feat, vocab, core=None):
                 problems.append(diag("empty-cell", sec("lifecycle"), state=s, event=e))
                 continue
             trans = [x for x in xs if x.kind == "transition"]
-            if len(trans) != len(xs) and len(xs) > 1:
+            if len(trans) != len(xs) and len(xs) > 1 and impossible_pair(xs) is None:
                 problems.append(diag("overlap", at(section=table, row=xs[1].id, line=xs[1].line),
                                      state=s, event=e, rows=f"#{', #'.join(x.id for x in xs)}",
                                      rids=[x.id for x in xs]))
-            elif len(trans) > 1:
-                gs = [t.cond.guard for t in trans]
-                complementary = (len(gs) == 2 and
-                                 (gs[0] == ("not", gs[1]) or gs[1] == ("not", gs[0])
-                                  or (vocab.grammar == 2 and other_pair(gs[0], gs[1]))))
-                if not complementary:
-                    problems.append(diag("guard-pair", at(section=table, row=trans[0].id, line=trans[0].line),
-                                         state=s, event=e, rids=[t.id for t in trans]))
     used = {e.event for t in core.transitions for e in t.emits}
     for c in [a["constraint"] for a in feat.assumptions if a["constraint"]] + feat.timers:
         used.update(c["broken_emits"])

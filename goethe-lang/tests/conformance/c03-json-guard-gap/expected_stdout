@@ -4,49 +4,11 @@
   "exit": 1,
   "summary": {
     "result": "fail",
-    "errors": 3,
+    "errors": 2,
     "warnings": 0,
     "notes": 1
   },
   "diagnostics": [
-    {
-      "code": "guard-pair",
-      "severity": "error",
-      "label": "오류",
-      "kind": null,
-      "message": "조건 확인 필요: Draft × Submit 의 조건들이 서로 배타적이고 전체를 덮는지 구문만으로는 알 수 없습니다",
-      "who": null,
-      "location": {
-        "file": "guard_gap.goethe",
-        "role": "feature",
-        "line": 20,
-        "section": "lifecycle",
-        "row": "1",
-        "statement": null
-      },
-      "trace": null,
-      "params": {
-        "state": "Draft",
-        "event": "Submit",
-        "rids": [
-          "1",
-          "2"
-        ]
-      },
-      "repairs": {
-        "allowed": [
-          "조건을 `G`와 `not G`의 짝으로 고친다.",
-          "오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 조건을 고치지 말고 9절의 보고에 적는다."
-        ],
-        "forbidden": [
-          {
-            "id": "fill-unknown-cell",
-            "text": "답을 모르는 칸을 `ignored`나 `impossible`로 채운다."
-          }
-        ]
-      },
-      "ask_human": "never"
-    },
     {
       "code": "guard",
       "severity": "error",
@@ -80,7 +42,7 @@
       },
       "repairs": {
         "allowed": [
-          "조건을 `G`와 `not G`의 짝으로 고친다.",
+          "함께 나온 시나리오의 값에서 조건이 정확히 하나만 성립하도록 조건을 고친다.",
           "오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 조건을 고치지 말고 9절의 보고에 적는다."
         ],
         "forbidden": [
@@ -169,46 +131,7 @@
   "closure": {
     "states": 4,
     "received": 5,
-    "problems": [
-      {
-        "code": "guard-pair",
-        "severity": "error",
-        "label": "오류",
-        "kind": null,
-        "message": "조건 확인 필요: Draft × Submit 의 조건들이 서로 배타적이고 전체를 덮는지 구문만으로는 알 수 없습니다",
-        "who": null,
-        "location": {
-          "file": "guard_gap.goethe",
-          "role": "feature",
-          "line": 20,
-          "section": "lifecycle",
-          "row": "1",
-          "statement": null
-        },
-        "trace": null,
-        "params": {
-          "state": "Draft",
-          "event": "Submit",
-          "rids": [
-            "1",
-            "2"
-          ]
-        },
-        "repairs": {
-          "allowed": [
-            "조건을 `G`와 `not G`의 짝으로 고친다.",
-            "오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 조건을 고치지 말고 9절의 보고에 적는다."
-          ],
-          "forbidden": [
-            {
-              "id": "fill-unknown-cell",
-              "text": "답을 모르는 칸을 `ignored`나 `impossible`로 채운다."
-            }
-          ]
-        },
-        "ask_human": "never"
-      }
-    ]
+    "problems": []
   },
   "exploration": {
     "truncated": false,
@@ -250,7 +173,7 @@
         },
         "repairs": {
           "allowed": [
-            "조건을 `G`와 `not G`의 짝으로 고친다.",
+            "함께 나온 시나리오의 값에서 조건이 정확히 하나만 성립하도록 조건을 고친다.",
             "오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 조건을 고치지 말고 9절의 보고에 적는다."
           ],
           "forbidden": [

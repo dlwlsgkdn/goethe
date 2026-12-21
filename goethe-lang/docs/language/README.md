@@ -19,7 +19,7 @@ Goethe를 처음 보는 분이 첫 장부터 읽어 나가면 Goethe 진술을 �
 | 2장 | `02-vocabulary.md` | 타입, 엔티티와 필드, 정의, 사건과 효과 |
 | 3장 | `03-world.md` | 유한한 세계와 그 세계 안에서의 확인 |
 | 4장 | `04-feature-file.md` | 절과 문장과 번호, 승인 |
-| 5장 | `05-lifecycle.md` | 상태와 사건, 닫힘, 네 가지 끝, `when`의 짝, `emits` |
+| 5장 | `05-lifecycle.md` | 상태와 사건, 닫힘, 네 가지 끝, `when`의 갈래, `emits` |
 | 6장 | `06-conditions.md` | 값과 이름, 비교, `and`와 `not`, 양화, 함의, 모음, 셈과 합, 정의 부르기, `or` 없이 쓰는 법 |
 | 7장 | `07-invariants.md` | `always`와 `given` |
 | 8장 | `08-deadlines.md` | `within`, 타이머, `resting` |

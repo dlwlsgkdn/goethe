@@ -218,7 +218,7 @@ examples
 
   - `whenever`의 A와 `exactly when`의 양쪽은 `and`의 단계까지다. `whenever`의 B는 `for every`의 본문처럼 문장 끝까지 간다. `exactly when`은 이어 쓰지 않는다. 다른 식과 함께 쓰려면 괄호로 묶는다. `sum … where`의 조건은 뒤의 `and`와 `exactly when`까지 가져가므로, `between`의 아래 끝이나 `exactly when`의 왼쪽에 `sum … where`를 쓰면 괄호로 묶는다.
   - 평가 시점은 쓰인 절을 따른다. `always`는 모든 도달 상태, `within`은 기한 시점, `expect`는 trace 뒤다.
-  - 쓸 수 있는 자리는 `always` 문장, `within` 문장의 조건, `examples`의 `expect`다. 표의 `when` 칸은 구문의 짝(`G`와 `not G`, `X equals yes`와 `X equals no`, `A equals V`와 `A is not V`)이므로 쓰지 않고, 어휘의 정의와 사건의 효과에도 쓰지 않는다. 그 자리에 쓰면 오류다(`construct-place`).
+  - 쓸 수 있는 자리는 `always` 문장, `within` 문장의 조건, `examples`의 `expect`, 함수의 `requires`다(결정 120. 결정표의 칸은 `between … inclusive`만 받는다). 표의 `when` 칸은 명제를 적는 자리가 아니라 조건의 자리이므로 쓰지 않고(결정 120), 어휘의 정의와 사건의 효과에도 쓰지 않는다. 그 자리에 쓰면 오류다(`construct-place`).
 - `or`, `either … or`는 아직 없다(2단계). `or`가 필요하면 `not (not (A) and not (B))`로 쓰거나, 어휘에 정의를 추가해 달라고 사람에게 제안한다. 곱셈은 `times`, 나눗셈은 `divided by … rounded <방향> to <수>`로 쓰고, 나누는 수가 0일 수 있으면 근거를 붙인다.
 
 ## 6. 좋은 진술을 쓰는 법
@@ -227,7 +227,7 @@ examples
 
 **`impossible`은 근거가 있을 때만 쓴다.** 검사기는 범위 안에서, 이 기능의 고정된 꼴의 가정(`opaque`는 빼고)과 타이머 아래에서 그 칸에 정말 도달할 수 없는지 확인한다. 도달할 수 있으면 검사가 실패한다. 근거로 든 번호가 이 기능의 가정, 타이머, 불변식, 기한 가운데 있는지는 보지만, 그 문장이 주장을 뒷받침하는지는 보지 않는다. 그것은 사람이 읽고 판단하므로 실제로 뒷받침하는 문장을 근거로 든다.
 
-**조건이 붙은 행은 짝으로 쓴다.** 같은 상태와 사건에 행이 둘이면 조건은 `G`와 `not (G)`여야 한다(`X equals yes`와 `X equals no`, `A equals V`와 `A is not V`도 짝이다). 셋 이상으로 나눠야 하면 어휘에 정의를 추가해 달라고 제안한다.
+**조건이 붙은 행은 겹치지 않고 모두 덮게 쓴다.** 같은 상태와 사건(`reactions` 표에서는 같은 사건)에 조건이 붙은 행을 몇 개든 둘 수 있고, 탐색이 도달한 값마다 그 조건 가운데 정확히 하나만 성립해야 한다(결정 259). `less than 3`과 `equals 3`처럼 짝이 아닌 갈래도 받지만, 검사기는 도달한 값에서만 보므로 범위가 작으면 겹침이나 빈틈을 놓칠 수 있다. `G`와 `not (G)`(`X equals yes`와 `X equals no`, `A equals V`와 `A is not V`도 같다)로 쓰면 모든 값에서 배타와 덮음이 글에 드러난다. 조건이 덮지 않는 값에 정말 이를 수 없는 근거가 있을 때만 같은 칸에 `impossible since <근거>` 행 하나를 함께 둔다(결정 263).
 
 **내보내는 사건마다 그것을 지키는 불변식을 둔다.** 표에서 어떤 사건을 내보내는 것을 빠뜨렸을 때 깨지는 불변식이 있어야 한다. `place_order.goethe`에서 `StockReserved`는 I2가, `RefundRequested`는 I5가 지킨다. 지키는 불변식이 없는 사건은 판별 질문으로 사람에게 넘어간다. 질문이 많아지면 사람의 승인이 느려지고 부정확해진다.
 
@@ -284,7 +284,7 @@ class Service:
 | 결과 | 코드 | 뜻 | 할 일 |
 | --- | --- | --- | --- |
 | `빈칸: 상태 S 에서 사건 E` | `empty-cell`, `reactions-missing`, `empty-cell-reached`, `function-gap`, `decision-gap` | 표에 행이 없다. | 행을 추가한다. 동작을 요청에서 알 수 없으면 질문에 올린다. |
-| `조건 확인 필요`, `조건이 정확히 하나만 성립해야` | `guard-pair`, `guard` | 같은 칸(상태와 사건의 짝)의 조건이 겹치거나 빈다. | 조건을 `G`와 `not G`의 짝으로 고친다. 오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 조건을 고치지 말고 9절의 보고에 적는다. |
+| `조건이 정확히 하나만 성립해야` | `guard` | 같은 칸(상태와 사건의 짝)의 조건이 탐색이 도달한 값에서 겹치거나 빈다. | 함께 나온 시나리오의 값에서 조건이 정확히 하나만 성립하도록 조건을 고친다. 오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 조건을 고치지 말고 9절의 보고에 적는다. |
 | `impossible 이라고 했지만 도달할 수 있습니다` | `impossible-reached` | 불가능하다는 주장이 틀렸다. | 함께 나온 시나리오를 보고 실제 동작을 행으로 쓴다. |
 | `불변식이 깨집니다` | `invariant-broken`, `function-always`, `decision-always` | 표와 불변식이 어긋난다. | 시나리오를 보고 어느 쪽이 사람의 의도인지 판단해 그쪽에 맞춘다. 판단할 수 없으면 묻는다. 오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 참인 문장을 지우거나 약하게 고치지 말고 9절의 보고에 적는다. |
 | `공허함: 이 행에 도달하는 시나리오가 없습니다`, `… 에는 탐색이 닿지 않았습니다` | `vacuous`, `unreached-cells`, `function-vacuous`, `decision-vacuous` | 쓰이지 않는 행이다. 주의 줄은 행의 일부 칸(`handled by`로 넘긴 행은 모든 칸일 수도 있음)에 탐색이 닿지 않은 것이다. | 조건이 틀렸으면 고친다. 범위가 좁아서라면 범위의 확장을 사람에게 제안한다. 오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 행을 지우지 말고 9절의 보고에 적는다. 주의 줄이 `… 에는 탐색이 닿지 않았습니다`이면 행을 고치지 말고 9절 보고의 "검사가 닿지 않는 곳"에 그 칸을 적는다. |
@@ -301,7 +301,7 @@ class Service:
 | `탐색이 상태 상한 … 에 걸려 끝나지 않았습니다` | `truncated` | 탐색이 끝나지 않아 통과의 근거가 없다. | `--max-states`를 늘려 다시 실행한다. 범위를 줄여야 하면 사람에게 제안한다. |
 | `절 '…' 이(가) 없습니다` | `missing-section` | 있어야 하는 절이 빠졌다. | 절을 더한다. 내용이 없으면 `none`이라고 적는다. |
 | `어휘에 없는 상태`, `observes 에 없는 …`, `근거 … 이(가) 이 기능에 없습니다`, `내보내는 행이 없습니다` | `assumption-event`, `next-unknown-state`, `unknown-state`, `unknown-received`, `unknown-emitted`, `unknown-basis`, `unused-emitted`, `handled-no-target`, `given-form`, `given-unknown-statement`, `handled-form`, `handled-self`, `given-circular`, `within-unknown-event`, `within-unknown-state`, `function-refuses` | 표, `observes`, 문장 번호가 서로 맞지 않는다. | 이름의 오타를 고치거나 `observes`에 사건을 더한다. 근거로 든 번호를 실제 문장의 번호로 고친다. 칸의 빈 항목이나 빈 칸이면 쉼표를 지우거나 칸을 채운다. |
-| `겹침: … 에 행이 여럿입니다` | `overlap`, `function-overlap`, `decision-overlap` | 한 칸(상태와 사건의 짝)에 결과가 다른 행이 여럿이다. | 그 칸의 행을 하나로 합친다. 조건으로 나눌 때는 7칸 행의 when 칸에 `G`와 `not G`의 짝으로 쓴다. |
+| `겹침: … 에 행이 여럿입니다` | `overlap`, `function-overlap`, `decision-overlap` | 한 칸(상태와 사건의 짝)에 결과가 다른 행이 여럿이다. | 그 칸의 행을 하나로 합친다. 조건으로 나눌 때는 when 칸에 겹치지 않고 모두 덮는 조건을 쓴다. 생애 주기 표와 `reactions` 표에서 조건 행과 한 칸에 둘 수 있는 끝은 근거가 있는 `impossible since <근거>` 행 하나다. |
 | `깨졌을 때의 동작(if broken)이 없습니다` | `no-if-broken` | 가정이나 타이머가 깨졌을 때의 동작이 없다. | `if broken` 절을 쓴다. 동작을 요청에서 알 수 없으면 질문에 올린다. |
 | `머물 수 있다고 선언하지 않은 상태 …` | `no-exit` | 머물 수 없는 상태에 타이머와 기한이 없다. | 그 상태를 `resting`에 넣을지, 타이머와 `within` 문장이 필요한지 판단해 고친다. 판단할 수 없으면 묻는다. |
 | `뺄셈에 since 근거가 없습니다`, `정의 …: 근거 … 이(가) 없습니다`, `… since 근거가 없습니다`, `since guard …`, `부른 … 의 담는 자리와 근거가 확인되지 않습니다` | `sub-no-since`, `sub-unknown-basis`, `no-basis`, `since-unknown`, `since-guard`, `requires-since`, `callee-basis` | 어휘의 뺄셈이나 새 꼴의 담는 자리와 나눗셈이 기댈 근거가 없다. | 어휘가 근거로 가리킨 문장을 이 기능에 쓴다. 어휘에 `since`가 없으면 확정받지 않은 글로 어휘를 고치지 않고 사람에게 알린다. 고칠 문장은 초안으로 내어 확정을 받는다(2절). 부른 함수나 결정표의 근거가 확인되지 않으면 부르는 쪽이 아니라 그 파일을 고쳐 그 파일의 check 가 통과하게 한다. |
@@ -327,7 +327,7 @@ class Service:
 | `범위의 끝`, `bound 안에서 닿지 못했습니다` (check, questions, diff) | `scope-edge`, `scope-edge-compare`, `bound-unreached` | 탐색이 범위의 `bound`로 줄인 한계를 넘는 갱신에서 끊겼다. 그 너머의 상태와 공허함은 확인하지 않았다. | 9절 보고의 "검사가 닿지 않는 곳"에 범위의 끝으로 적는다. bound 너머가 뜻을 가르는 문장이면 사람에게 알린다. bound는 사람이 정한다. |
 | `변이를 하나도 기각하지 못한 문장` (questions) | `statement-inactive` | 그 문장이 이 범위의 어떤 변이도 기각하지 않았다. 지키는 것이 없거나, 변이가 그 문장이 지키는 곳을 건드리지 않는다. | 9절 보고의 "검사가 닿지 않는 곳"에 비활성 문장으로 적는다. 문장이 표를 다시 적은 것이면(6절) 지키는 양이나 한계로 고쳐 쓴다. 지우지 않는다. |
 | `구현 … 을(를) 불러오지 못했습니다`, `별도 프로세스`, `시간 제한` (test) | `impl-load`, `impl-process`, `impl-timeout`, `impl-unstable` | 구현을 별도 프로세스에서 불러오거나 돌리지 못했다. | 구현 파일이 `Service` 클래스를 두는지, 불러올 때 예외를 내거나 끝나지 않는지 확인해 고친다. 검사기를 부르거나 고치는 코드를 구현에 두지 않는다. |
-| `… 에 쓸 수 없습니다. 쓸 수 있는 자리는` | `construct-place` | `whenever`, `exactly when`, `between … inclusive`를 쓸 수 없는 자리에 썼다. | `always` 문장, `within` 문장의 조건, `expect`로 옮기거나 그 자리에서 쓸 수 있는 식으로 고쳐 쓴다(5절). `when` 칸이면 `G`와 `not G`의 짝으로 쓴다. 어휘의 정의나 사건의 효과에 쓰였으면 확정받지 않은 글로 어휘를 고치지 않고 사람에게 알린다. 고칠 문장은 초안으로 내어 확정을 받는다(2절). |
+| `… 에 쓸 수 없습니다. 쓸 수 있는 자리는` | `construct-place` | `whenever`, `exactly when`, `between … inclusive`를 쓸 수 없는 자리에 썼다. | `always` 문장, `within` 문장의 조건, `expect`로 옮기거나 그 자리에서 쓸 수 있는 식으로 고쳐 쓴다(5절). `when` 칸이면 그 구문 없이 쓴 조건으로 고친다. 어휘의 정의나 사건의 효과에 쓰였으면 확정받지 않은 글로 어휘를 고치지 않고 사람에게 알린다. 고칠 문장은 초안으로 내어 확정을 받는다(2절). |
 | `깨졌을 때의 동작이 맞지 않습니다` | `broken-conflict` | 한 사건에 걸린 가정과 타이머 가운데 `drop`이 있는 것과 없는 것이 섞여, 함께 깨졌을 때 사건을 버릴지 표대로 처리할지 정해지지 않는다. | 그 사건에 걸린 문장들의 `if broken`이 모두 `drop`을 적거나 모두 적지 않게 맞춘다. 어느 쪽이 맞는지 요청에서 알 수 없으면 질문에 올린다. |
 | `미달` (audit): `요구하는 증거(requires)가 없습니다`, `assumed 는 opaque 가정에만` | `requires-empty`, `assumed-not-allowed` | 문장이 요구하는 증거를 적지 않았거나, 증거가 있어야 하는 문장에 `assumed`를 적어 무엇으로도 확인되지 않는다. | 4절의 표에서 그 문장이 요구할 수 있는 증거를 `requires`로 적는다. 어떤 증거를 요구할지 정할 수 없으면 사람에게 묻는다. |
 | `주의` (audit): 다시 만들지 못한 증거를 무효로 처리함 | `checked-void`, `monitored-void` | 장부의 증거를 감사가 다시 만들어 보니 같은 결과가 나오지 않았다. 장부를 손으로 썼거나, 로그가 바뀌었다. | check, test, monitor를 다시 실행해 증거를 쌓는다. 장부는 도구가 쓰므로 손으로 고치지 않는다. |
