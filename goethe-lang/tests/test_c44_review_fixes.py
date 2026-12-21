@@ -338,13 +338,16 @@ class EffectNamesTest(unittest.TestCase):
     def test_a_six_column_row_is_a_row_error(self):
         """6칸 행이 'X per line' 으로 내보내면 탐색이 목록의 원소를 이름 line 으로 묶어, 그 표의 효과의 양에 쓴 line 을
         받았다. 1단계의 사부터 6칸 행은 row-form(six) 오류라 그 묶음까지 가지 않는다. 고정 자료 per_line/pick6.goethe 는
-        일부러 6칸 행으로 둔다."""
+        일부러 6칸 행으로 둔다. C-58(14-2 의 답, 결정 293)부터 그 표의 옛 머리 행(| # | in | on | when | next | emits |)도
+        row-form(head-row)이라 오류가 하나 앞에 더 붙는다."""
         c = Copy(self, ("pantry.goethe", "pantry.world"), FIX37)
         c.write("pick6.goethe", read(os.path.join(FIX44, "per_line", "pick6.goethe")))
         c.append("pantry.goethe", "\nevent Held(order)\n  effect: stock of line.sku reserved increases by line.quantity\n")
         res = c.check("pick6.goethe", "--world", "pantry.world")
-        self.assertEqual(codes(res), ["row-form", "row-form"], res["diagnostics"])
-        self.assertTrue(all("6칸 행은 옛 꼴의 행입니다" in d["message"] for d in errors(res)))
+        self.assertEqual(codes(res), ["row-form", "row-form", "row-form"], res["diagnostics"])
+        head, *rows = errors(res)
+        self.assertIn("머리 행 '| # | in | on | when | next | emits |' 이(가) 정해진 머리 행", head["message"])
+        self.assertTrue(all("6칸 행은 옛 꼴의 행입니다" in d["message"] for d in rows))
         self.assertNotIn("exploration", res)
 
     def test_line_only_as_an_argument(self):

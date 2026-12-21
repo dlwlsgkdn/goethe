@@ -908,8 +908,8 @@ entry("row-form", "error", "오류", "{place}: {reason}", "form", "syntax",
                     "없으면 when 칸에 any, 갱신이 없으면 does 칸에 nothing 을 적습니다(결정 168)",
              "both": "feature 는 lifecycle 표와 reactions 표 가운데 하나만 가집니다(결정 102)",
              # 14-2 의 답 (가)(사용자가 2026-12-21 에 정함): 새 꼴의 표의 머리 행은 열의 이름과 차례가 정해져 있다
-             "head-row": "머리 행의 열 '{text}' 이(가) 정해진 열 '{want}' 과(와) 다릅니다. 행의 칸은 이 차례로 읽으므로 머리 "
-                         "행도 이 이름과 차례로 적습니다",
+             "head-row": "머리 행 '{text}' 이(가) 정해진 머리 행 '{want}' 과(와) 다릅니다. 행의 칸은 이 차례로 읽으므로 머리 "
+                         "행도 이 열 이름과 차례로 적습니다",
              "header": "reactions 표의 머리는 'reactions <엔티티>' 입니다: {text!r}",
              # 1단계의 사(PR #172의 남은 질문 (1)5의 권고)
              "path": "새 꼴의 lifecycle 머리줄은 대상을 'lifecycle <엔티티>.<필드>' 로 적습니다: {text!r}",
@@ -1163,11 +1163,12 @@ entry("no-basis", "error", "오류", "{where}: {reason}", "sub-basis",
                                 "범위 {range}{grid}). 결정표의 근거는 result 칸 끝의 since guard 로만 적습니다",
              "decision-hint": ". 결정표의 근거는 result 칸 끝의 since guard 로만 적습니다",
              "divisor": "나누는 수 {text} 이(가) 0 일 수 있는데 since 근거가 없습니다",
-             # 평가 반복 14바퀴의 오류 4: since 를 적지 못하는 자리(함수의 requires, when 갈래의 조건, always 의 명제와 결정표의
-             # 머리 행의 식, 칸, always 의 명제)의 나눗셈. 판정은 그대로이고 글만 since 를 적으라고 하지 않는다(196-10 (나)대로
-             # requires 는 근거가 되지 않는다)
+             # 평가 반복 14바퀴의 오류 4: since 를 적지 못하는 자리(함수의 requires, when 갈래의 조건, always 의 명제, 갈래 없는
+             # gives 의 값과 결정표의 머리 행의 식, 칸, always 의 명제, 칸이 모두 any 인 행의 result 칸)의 나눗셈. 판정은
+             # 그대로이고 글만 since 를 적으라고 하지 않는다(196-10 (나)대로 requires 는 근거가 되지 않는다). cue 는 나누는 수를
+             # 고칠 길의 식에 넣을 꼴(겹친 식은 괄호로 묶고, 원문의 꼴로 옮기지 못하면 자리표시)
              "divisor-place": "나누는 수 {text} 이(가) 0 일 수 있습니다. {noun}의 {place} 에는 since 를 적지 못하므로, 나누는 수를 "
-                              "0 이 될 수 없는 타입의 입력으로 받거나 'larger of {text} and 1' 처럼 0 이 되지 않는 식으로 "
+                              "0 이 될 수 없는 타입의 입력으로 받거나 'larger of {cue} and 1' 처럼 0 이 되지 않는 식으로 "
                               "적습니다",
              "unknown-range": "타입으로 정할 수 없음",
              # C-37 라: 표의 행이 담는 값(does 의 새 값, 내보낸 사건의 값)과 조건 없는 행이 내보내는 효과(결정 169)

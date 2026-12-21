@@ -73,7 +73,7 @@ always
 
 ## 4. 셈
 
-수끼리는 `+`와 `-`로 더하고 뺍니다. 곱셈은 `<식> times <식>`, 나눗셈은 `<식> divided by <식> rounded <방향> to <단위>`, 나머지는 `remainder of <식> by <식>`으로 적습니다. 나눗셈의 방향은 `down`, `up`, `half up`, `half even`, `toward zero` 가운데 하나이고, 단위는 몫을 맞출 1 이상의 정수입니다(`rounded down to 1`이면 내림한 정수 몫). `+`와 `-`가 아닌 연산을 다른 연산과 함께 쓰면 괄호로 묶습니다(`(shelf.on_hand times 2) at most 9`). 0이 될 수 있는 수로 나누는 식은 그렇지 않다는 근거가 없으면 검사가 실패합니다. 기호 `*`와 `/`는 없습니다.
+수끼리는 `+`와 `-`로 더하고 뺍니다. 곱셈은 `<식> times <식>`, 나눗셈은 `<식> divided by <식> rounded <방향> to <단위>`, 나머지는 `remainder of <식> by <식>`으로 적습니다. 나눗셈의 방향은 `down`, `up`, `half up`, `half even`, `toward zero` 가운데 하나이고, 단위는 몫을 맞출 1 이상의 정수입니다(`rounded down to 1`이면 내림한 정수 몫). `+`와 `-`끼리는 괄호 없이 이어 쓰지만, 그 밖의 연산을 다른 연산과 섞거나 셈을 비교와 함께 쓰면 괄호로 묶습니다(`(shelf.on_hand times 2) at most 9`, 아래 상자의 `(shelf.set_aside + shelf.given) at most shelf.on_hand`). 0이 될 수 있는 수로 나누는 식은 그렇지 않다는 근거가 없으면 검사가 실패합니다. 기호 `*`와 `/`는 없습니다.
 
 ```
 always

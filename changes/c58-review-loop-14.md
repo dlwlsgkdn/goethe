@@ -9,7 +9,7 @@
 
 #### 통과하던 글의 종료 코드가 바뀌는 것
 
-- 결정 293(14-2의 (가)): 2단계 꼴의 기능에서 `lifecycle` 표의 머리 행이 `| # | in | on | when | next | does | emits |`와, `reactions` 표의 머리 행이 `| # | on | when | does | emits |`와 열 이름이나 차례가 다르면 0이나 1에서 2입니다(읽을 때의 오류 `row-form`). 저장소에서 판정이 바뀐 파일은 없습니다(머리 행이 다른 것은 예전에도 2였던 시험 자료 `tests/fixtures/c44/per_line/pick6.goethe` 하나).
+- 결정 293(14-2의 (가)): 2단계 꼴의 기능에서 `lifecycle` 표의 머리 행이 `| # | in | on | when | next | does | emits |`와, `reactions` 표의 머리 행이 `| # | on | when | does | emits |`와 열 이름이나 차례가 다르면 0이나 1에서 2입니다(읽을 때의 오류 `row-form`). 저장소에서 판정이 바뀐 파일은 없습니다(머리 행이 다른 것은 예전에도 6칸 행으로 2였던 시험 자료 `tests/fixtures/c44/per_line/pick6.goethe` 하나이고, 그 앞에 머리 행의 `row-form`이 하나 더 붙음).
 
 실패하던 글이 통과하는 것은 둘입니다. 결정 294(200-2의 (가))로 기능에서 `requires`가 있는 함수를 `since guard, I1` 아래에서 부른 것은 1에서 0, 결정 295(200-7의 (가))로 함수의 갈래 조건의 비교의 왼쪽에 리터럴이나 열거·예·아니오 값을 둔 것(`when 0 equals n`)은, 그것을 빼고 센 살피는 식이 하나이고 갈래가 다섯 이하이면 2에서 0입니다.
 
@@ -18,9 +18,9 @@
 #### 검사기
 
 - 오류 1(결정 280의 2): 결과가 열거나 예·아니오인 함수의 값과 결정표의 칸에 부름이 들면 [2/3]이 "통과  gives 의 값: 부른 함수 LetterOf, 함수 Half 의 check 에 기댐 (결과 타입 Letter 의 값)"으로 적고 `--json`의 `places.checked`가 `how: "call"`, `calls`, `type`입니다. 예전에는 "결과 타입의 값입니다"와 `how: "kind"`였습니다. 부름이 없는 값은 그대로이고 판정은 바뀌지 않습니다.
-- 오류 4: 함수의 갈래 조건, `requires`, `always`와 결정표의 머리, 칸의 나눗셈과 나머지의 나누는 수가 0일 수 있으면 "나누는 수 m 이(가) 0 일 수 있습니다. 함수의 when 갈래의 조건 에는 since 를 적지 못하므로, 나누는 수를 0 이 될 수 없는 타입의 입력으로 받거나 'larger of m and 1' 처럼 0 이 되지 않는 식으로 적습니다"입니다(`no-basis`의 부분 `divisor-place`). 예전에는 "…since 근거가 없습니다"였습니다. 값의 자리는 그대로이고, 판정과 종료 코드는 바뀌지 않습니다.
+- 오류 4: `since`를 적지 못하는 자리, 곧 함수의 갈래 조건, `requires`, `always`, 갈래 없는 `gives`의 값과 결정표의 머리, 칸, `always`, 칸이 모두 `any`인 행의 `result` 칸의 나눗셈과 나머지의 나누는 수가 0일 수 있으면 "나누는 수 m 이(가) 0 일 수 있습니다. 함수의 when 갈래의 조건 에는 since 를 적지 못하므로, 나누는 수를 0 이 될 수 없는 타입의 입력으로 받거나 'larger of m and 1' 처럼 0 이 되지 않는 식으로 적습니다"입니다(`no-basis`의 부분 `divisor-place`). 나누는 수는 원문의 꼴로 적고 고칠 길의 식에서는 겹친 식을 괄호로 묶습니다(`larger of (m - 1) and 1`). 예전에는 "…since 근거가 없습니다"였습니다. `since guard`를 적을 수 있는 갈래의 값과 결정표의 칸은 그대로이고, 판정과 종료 코드는 바뀌지 않습니다. 갈래 없는 `gives`와 칸이 모두 `any`인 행은 지시가 든 자리(조건과 머리) 밖이지만 같은 까닭(`since`를 적으면 파일을 읽지 못함)이라 함께 고쳤습니다(독립 검토).
 - 결정 292(14-1의 (다)(마)): 거절이 있는 함수의 `function-choice`(꼴 `refuses`)와 결정표의 거절(`decision-form`의 머리줄의 `refuses`와 칸의 `refused`)의 글 끝이 "거절은 식 하나로 가르는 함수에 두고 나머지를 거절 없는 결정표로 빼 부릅니다"입니다. 판정은 그대로입니다.
-- 결정 293: `syntax.py`가 2단계 꼴의 표의 머리 행의 열을 봅니다(`row-form`의 부분 `head-row`).
+- 결정 293: `syntax.py`가 2단계 꼴의 표의 머리 행의 열을 봅니다(`row-form`의 부분 `head-row`). 글은 "lifecycle: 머리 행 '| # | in | on | when | does | next | emits |' 이(가) 정해진 머리 행 '| # | in | on | when | next | does | emits |' 과(와) 다릅니다. …"이고, 머리 행이 없거나 행 뒤에 있는 표는 지금처럼 받습니다(가장 좁은 꼴).
 - 결정 294: `requires-since`의 꼴 `guard-list`를 없앴습니다. `guard`가 든 근거 목록 아래의 부름도 `requires`에 닿는지는 그대로 봅니다.
 - 결정 295: 함수의 선택 규칙이 정수 리터럴, 열거 값, `yes`, `no`를 살피는 식으로 세지 않습니다. 비교의 한쪽이 리터럴이면 다른 쪽을 셉니다.
 - 결정 299: 결과가 `yes or no`인 결정표의 `result` 칸에 `yes`, `no`를 그대로 적은 `expr-kind`의 글에 "결과가 yes or no 인 결정표의 result 칸은 조건으로 적습니다"를 더했고(부분 `dc-yesno`), `function-choice`의 글이 살피는 식의 부름을 인자째로 적습니다(`IsBig(n: n), IsBig(n: m)`. 예전에는 `IsBig(…)`). 판정은 그대로입니다.
@@ -42,7 +42,7 @@
 
 #### 시험
 
-`tests/test_c58_review_fixes.py`(시험 마흔하나)와 적합성 사례 `c58-*` 열일곱(고정 자료 `tests/fixtures/c58/`)입니다. `edb9af2`의 검사기에 이 반영의 문서, 예제, 고정 자료를 얹으면 시험은 스물셋이 실패하고(selftest의 기다림을 보는 하나를 포함), 그대로인 동작(부름이 없는 값, 제 `check`가 실패하는 부른 단위, 값의 자리의 `since`, `since I1`만의 거절, 거절이 없는 함수의 글, 머리 행이 맞는 예제)과 문서를 보는 것이 통과합니다. 사례는 열셋이 실패하고 넷(예제)이 통과합니다. 기대 출력이 바뀐 기존 사례는 둘입니다(`c54-decision-header-refuses`는 글, `c57-requires-since-list`는 종료 코드 1에서 0. 목록은 `tests/README.md`). 기존 시험에서 고친 것은 `test_c57_review_fixes.py`(제안 문서의 글과 결정 범위, 결정 294로 통과하는 근거 목록, 결정 299의 부름의 글), `test_c51_review_answers.py`의 예시의 기능 수(마흔), `test_c47_review_fixes.py`와 `test_c55_review_fixes.py`의 `guide-ai.md`의 행 번호입니다. 최상위 `scripts/test_check.py`에 selftest의 제한을 더했습니다.
+`tests/test_c58_review_fixes.py`(시험 마흔일곱. 여섯은 독립 검토로 더함)와 적합성 사례 `c58-*` 열일곱(고정 자료 `tests/fixtures/c58/`)입니다. `edb9af2`의 검사기와 `selftest_browser.py`, `scripts/check.py`에 이 반영의 문서, 예제, 고정 자료를 얹으면 시험은 스물여덟이 실패하고, 그대로인 동작을 지키는 여덟(부름이 없는 값, 제 `check`가 실패하는 부른 단위, 값의 자리의 `since`, 안내한 식, 거절이 없는 함수의 글, 안내대로 나눈 규칙, 머리 행이 맞는 예제, `since I1`만의 거절)과 문서와 예제를 읽는 열하나가 통과합니다. 사례는 열셋이 실패하고 넷(예제)이 통과합니다. 기대 출력이 바뀐 기존 사례는 둘입니다(`c54-decision-header-refuses`는 글, `c57-requires-since-list`는 종료 코드 1에서 0. 목록은 `tests/README.md`). 기존 시험에서 고친 것은 `test_c57_review_fixes.py`(제안 문서의 글과 결정 범위, 결정 294로 통과하는 근거 목록, 결정 299의 부름의 글), `test_c44_review_fixes.py`의 `test_a_six_column_row_is_a_row_error`(결정 293으로 옛 머리 행의 `row-form`이 하나 더 붙음), `test_c51_review_answers.py`의 예시의 기능 수(마흔), `test_c47_review_fixes.py`와 `test_c55_review_fixes.py`의 `guide-ai.md`의 행 번호입니다. 최상위 `scripts/test_check.py`에 selftest의 제한을 더했습니다.
 
 #### 이전 평가의 실험을 다시 돌린 것
 
@@ -55,7 +55,7 @@
 
 goethe-lang의 C-58에 맞춰 `site/`를 다시 찍었습니다. 연습의 글과 채점, 틀의 견본과 그 종료 코드, 승인된 글과 승인 기록, `frames/`와 `manuscript/`의 글은 그대로입니다.
 
-- 검사기 패키지의 모듈 셋(`function.py`, `registry.py`, `syntax.py`)이 바뀌어 엔진 사본과 `engine/manifest.json`, 판권의 해시가 바뀌었습니다.
+- 검사기 패키지의 모듈 넷(`decision.py`, `function.py`, `registry.py`, `syntax.py`)이 바뀌어 엔진 사본과 `engine/manifest.json`, 판권의 해시가 바뀌었습니다.
 - 원고 `guide-ai.md`(4절, 10절)와 언어 안내서(6장, 14장, 부록 D)의 바뀐 글이 그 쪽과 청탁서에 싣는 전문 `engine/brief.json`에 들어갔습니다.
 - 결정 298: `tools/selftest_browser.py`가 selftest 쪽의 끝을 30분까지 기다립니다(예전 15분).
 - `press/test_press.py`의 `guide-ai.md`의 행 번호 고정을 맞췄습니다.

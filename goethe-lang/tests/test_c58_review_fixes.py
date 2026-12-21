@@ -148,6 +148,47 @@ class DivisorPlaceTest(unittest.TestCase):
         self.assertTrue(any(m.endswith(self.GUIDE.format(where="함수의 always 의 명제")) for m in messages(res)),
                         messages(res))
 
+    def test_divided_by_in_a_branch_condition(self):
+        """고정 자료의 조건은 나머지(remainder of)다. 나눗셈(divided by)도 같은 글이다(독립 검토가 찾은 시험의 빈자리)."""
+        res = self.divisor("f.goethe", ("  when (remainder of n by m) equals 0: 1\n  when (remainder of n by m) more than 0: 2",
+                                        "  when (n divided by m rounded down to 1) equals 0: 1\n"
+                                        "  when (n divided by m rounded down to 1) more than 0: 2"))
+        self.told(res, "함수의 when 갈래의 조건", 2)
+
+    def test_a_decision_always(self):
+        res = self.divisor("d.goethe", ("always\n  none",
+                                        "always\n  I1  (remainder of n by m) at most 9\n      requires checked"),
+                           "  values Small: 1, 4, 5, 9")
+        self.assertTrue(any(m.endswith(self.GUIDE.format(where="결정표의 always 의 명제")) for m in messages(res)),
+                        messages(res))
+
+    def test_a_value_without_branches(self):
+        """갈래 없는 gives 의 값에도 since guard 를 적지 못한다(그렇게 적으면 함수 파일을 읽지 못함). 그래서 그 자리도 고칠 길을
+        적는다(독립 검토가 찾은 오류 4 의 빈자리)."""
+        c = folder(self, "divisor")
+        c.edit("smalls.world", "  values Small: 0, 1, 4, 5, 9", "  values Small: 1, 4, 5, 9")
+        c.write("nb.goethe", "function NB(n: Small, m: Small) : Small         uses Smalls  grammar: 2\nunapproved\n\n"
+                             "requires\n  none\ngives\n  n divided by m rounded down to 1\nalways\n  none\n")
+        self.told(check(c, "nb.goethe", "smalls.world"), "함수의 갈래 없는 gives 의 값", 1)
+        c.edit("nb.goethe", "n divided by m rounded down to 1", "n divided by m rounded down to 1 since guard")
+        self.assertEqual(check(c, "nb.goethe", "smalls.world")["exit"], 2)
+
+    def test_a_compound_divisor(self):
+        """겹친 나누는 수는 원문의 꼴로 적고 고칠 길의 식에서는 괄호로 묶는다. 그 식대로 고치면 통과한다(독립 검토. 예전 글은
+        '식' 이라 'larger of 식 and 1' 이었음)."""
+        res = self.divisor("f.goethe", ("  when (remainder of n by m) equals 0: 1\n  when (remainder of n by m) more than 0: 2",
+                                        "  when (remainder of n by (m - 1)) equals 0: 1\n"
+                                        "  when (remainder of n by (m - 1)) more than 0: 2"),
+                           "  values Small: 2, 4, 5, 9")
+        self.assertTrue(any(m.endswith("나누는 수 m - 1 이(가) 0 일 수 있습니다. 함수의 when 갈래의 조건 에는 since 를 적지 "
+                                       "못하므로, 나누는 수를 0 이 될 수 없는 타입의 입력으로 받거나 'larger of (m - 1) and 1' "
+                                       "처럼 0 이 되지 않는 식으로 적습니다") for m in messages(res)), messages(res))
+        c = folder(self, "divisor")
+        c.edit("smalls.world", "  values Small: 0, 1, 4, 5, 9", "  values Small: 2, 4, 5, 9")
+        c.edit("f.goethe", "(remainder of n by m) equals", "(remainder of n by (larger of (m - 1) and 1)) equals")
+        c.edit("f.goethe", "(remainder of n by m) more", "(remainder of n by (larger of (m - 1) and 1)) more")
+        self.assertEqual(check(c, "f.goethe", "smalls.world")["exit"], 0)
+
     def test_a_value_keeps_the_since_text(self):
         res = self.divisor("f.goethe", ("  when (remainder of n by m) more than 0: 2",
                                         "  when (remainder of n by m) more than 0: 9 divided by m rounded down to 1"))
@@ -253,14 +294,29 @@ class RequiresListTest(unittest.TestCase):
         self.assertEqual((res["exit"], codes(res)), (0, []))
 
     def test_a_reached_requires_is_still_found(self):
+        """guard 가 requires 를 받치지 못하면(n 1 에서 Halve 의 requires 가 거짓) 목록이어도 탐색이 그 부름을 잡는다. 두 행 모두
+        닿게 두어 공허함이 종료 코드를 대신 채우지 않게 한다."""
         c = halve(self, "halve_list.goethe")
         c.edit("halve_list.goethe", "| 1 | Set | (remainder of n by 2) equals 0       |",
-               "| 1 | Set | n at most 9                          |")
+               "| 1 | Set | n at most 4                          |")
         c.edit("halve_list.goethe", "| 2 | Set | not ((remainder of n by 2) equals 0) |",
-               "| 2 | Set | not (n at most 9)                    |")
+               "| 2 | Set | not (n at most 4)                    |")
         res = check(c, "halve_list.goethe")
-        self.assertEqual(res["exit"], 1)
-        self.assertNotIn("requires-since", codes(res))
+        self.assertEqual((res["exit"], codes(res)), (1, ["negative-reached"]))
+        self.assertIn("함수 Halve 을(를) requires 가 거짓인 입력 (n 1) 으로 불렀습니다", messages(res)[0])
+
+    def test_other_orders_and_places(self):
+        """근거의 차례(since I1, guard)와 자리(emits 칸)가 달라도 받는다."""
+        c = halve(self, "halve_list.goethe")
+        c.edit("halve_list.goethe", "since guard, I1", "since I1, guard")
+        res = check(c, "halve_list.goethe")
+        self.assertEqual((res["exit"], codes(res)), (0, []))
+        c = halve(self, "halve_list.goethe")
+        c.edit("halve_list.goethe", "| gauge.level becomes Halve(n: n) since guard, I1 | Shown(value: 0) |",
+               "| nothing | Shown(value: Halve(n: n) since guard, I1) |")
+        c.edit("halve_list.goethe", "      expect: g1.level equals 2", "      expect: g1.level equals 0")
+        res = check(c, "halve_list.goethe")
+        self.assertEqual((res["exit"], codes(res)), (0, []))
 
     def test_since_a_statement_alone_is_still_refused(self):
         res = check(halve(self, "halve_statement.goethe"), "halve_statement.goethe")
@@ -294,15 +350,26 @@ class HeadRowTest(unittest.TestCase):
         c = folder(self, "header", *[os.path.join(C54, "calls", n) for n in ("meter.goethe", "meter.world", "halve.goethe")])
         res = check(c, name, "lamp.world" if name == "swapped_head.goethe" else "meter.world")
         self.assertEqual((res["exit"], codes(res)), (2, ["row-form"]))
-        self.assertIn("정해진 열 '%s' 과(와) 다릅니다" % want, messages(res)[0])
+        self.assertIn("정해진 머리 행 '%s' 과(와) 다릅니다" % want, messages(res)[0])
         return res
 
     def test_lifecycle(self):
-        res = self.head("swapped_head.goethe", "# in on when next does emits")
+        res = self.head("swapped_head.goethe", "| # | in | on | when | next | does | emits |")
         self.assertEqual(res["diagnostics"][0]["location"]["line"], 13)
 
     def test_reactions(self):
-        self.head("reactions_head.goethe", "# on when does emits")
+        self.head("reactions_head.goethe", "| # | on | when | does | emits |")
+
+    def test_an_empty_cell_is_shown(self):
+        """머리 행 끝의 빈 칸도 글에 보인다(독립 검토: 예전 글은 칸을 빈칸으로 이어 끝의 빈 칸이 보이지 않았음)."""
+        c = folder(self, "header")
+        lines = read(c.path("swapped_head.goethe")).split("\n")
+        self.assertTrue(lines[12].lstrip().startswith("| # |"), lines[12])
+        lines[12] = "  | # | in | on | when | next | does | emits | |"
+        c.write("swapped_head.goethe", "\n".join(lines))
+        res = check(c, "swapped_head.goethe", "lamp.world")
+        self.assertEqual((res["exit"], codes(res)), (2, ["row-form"]))
+        self.assertIn("머리 행 '| # | in | on | when | next | does | emits |  |' 이(가)", messages(res)[0])
 
     def test_the_example_passes(self):
         c = Copy(self, ("lamp.goethe", "lamp.world", "set_brightness.goethe"), os.path.join(EXAMPLES, "lamp"))
@@ -333,6 +400,8 @@ class LanguageGuideTest(unittest.TestCase):
         self.assertIn("곱셈은 `<식> times <식>`, 나눗셈은 `<식> divided by <식> rounded <방향> to <단위>`, 나머지는 "
                       "`remainder of <식> by <식>`으로 적습니다", self.ch6)
         self.assertIn("`or`, 소수, 기호 `*`와 `/`는 없습니다.", self.ch6)
+        self.assertIn("`+`와 `-`끼리는 괄호 없이 이어 쓰지만, 그 밖의 연산을 다른 연산과 섞거나 셈을 비교와 함께 쓰면 괄호로 "
+                      "묶습니다", self.ch6)
         self.assertIn("| `해석되지 않은 부분이 남음` | `or`, 기호, `if`, 곱셈의 `*` |", self.ch14)
         self.assertIn("| `or`, 소수, 기호 `*`와 `/` | | 식에 없습니다. 곱셈은 `times`", self.limits)
 
@@ -348,10 +417,13 @@ class LanguageGuideTest(unittest.TestCase):
             return check(c, "s.goethe", "lamp.world")
 
         for cond in ("(dimmer.level times 2) at most 200", "(dimmer.level divided by 25 rounded down to 1) at most 4",
-                     "(remainder of dimmer.level by 25) equals 0", "dimmer.level at least -1"):
+                     "(remainder of dimmer.level by 25) equals 0", "dimmer.level at least -1",
+                     "(dimmer.level + 25 - 25) at most 100"):
             with self.subTest(cond=cond):
                 self.assertEqual(with_always(cond)["exit"], 0)
-        for cond in ("(dimmer.level * 2) at most 200", "dimmer.level at least 0.5"):
+        # 괄호의 규칙(독립 검토): + 와 - 끼리만 괄호 없이 잇고, 셈을 비교와 함께 쓰거나 다른 연산과 섞으면 괄호가 필요하다
+        for cond in ("(dimmer.level * 2) at most 200", "dimmer.level at least 0.5", "dimmer.level + 25 at most 125",
+                     "(dimmer.level times 2 + 1) at most 201"):
             with self.subTest(cond=cond):
                 self.assertEqual(with_always(cond)["exit"], 2)
 

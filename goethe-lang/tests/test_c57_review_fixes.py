@@ -421,7 +421,8 @@ class FunctionChoiceTest(unittest.TestCase):
 
     def test_a_yes_no_call_used_as_a_condition(self):
         self.assertEqual(self.choice("by_call.goethe", "is_big.goethe")["exit"], 0)
-        self.refused("by_call_two.goethe", "IsBig(…), n", 2, 3, "is_big.goethe")
+        # C-58(PR #200 의 남은 질문 4, 결정 299)부터 부름을 인자째로 적는다(예전에는 IsBig(…))
+        self.refused("by_call_two.goethe", "IsBig(n: n), n", 2, 3, "is_big.goethe")
 
     def test_the_same_tree_counts_once(self):
         res = self.choice("same.goethe")
@@ -477,7 +478,7 @@ def halve(test, name, folder="c57/requires"):
 
 class RequiresGuardTest(unittest.TestCase):
     """기능에서 requires 가 있는 함수의 부름은 부름을 바로 감싼 since guard 만 근거로 받는다(199-10 의 답 (가), 결정 285).
-    고치기 전에는 since <문장> 과 since guard, I1 아래의 부름이 통과했다."""
+    고치기 전에는 since <문장> 과 since guard, I1 아래의 부름이 통과했다. C-58(결정 294)부터 since guard, I1 은 다시 받는다."""
 
     def forms(self, res):
         return [(p["code"], p["params"].get("form")) for p in problems(res, "closure") if p["code"] == "requires-since"]
@@ -489,10 +490,11 @@ class RequiresGuardTest(unittest.TestCase):
         self.assertTrue(messages(res)[0].endswith("부름 바로 뒤에 since guard 를 적습니다"), messages(res)[0])
 
     def test_since_a_list(self):
-        """가장 좁은 꼴: guard 가 다른 근거와 함께 든 목록은 아직 받지 않는다(C-57 의 남은 질문)."""
+        """C-57 은 가장 좁은 꼴로 guard 가 다른 근거와 함께 든 목록을 받지 않았다(꼴 guard-list). C-58 이 PR #200 의 남은
+        질문 2 의 답(결정 294)대로 받게 해 뒤집었다."""
         res = check(halve(self, "halve_list.goethe"), "halve_list.goethe")
-        self.assertEqual(res["exit"], 1)
-        self.assertEqual(self.forms(res), [("requires-since", "guard-list")])
+        self.assertEqual(res["exit"], 0)
+        self.assertEqual(self.forms(res), [])
 
     def test_a_row_without_a_condition(self):
         res = check(halve(self, "halve_no_since.goethe", "c54/calls"), "halve_no_since.goethe")

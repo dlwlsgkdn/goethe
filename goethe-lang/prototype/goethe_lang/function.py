@@ -127,6 +127,7 @@ class Function:
     갈래 하나(no 는 None)다. always 는 [{id, expr, line}] 이다. KIND 따위는 결정표(decision.Decision)가 바꾼다."""
     KIND, NOUN, ROW, WD = "function", "함수", "갈래", "fn"
     USES = {"requires": "requires", "cond": "when 갈래의 조건", "always": "always 의 명제"}
+    BARE = "갈래 없는 gives 의 값"   # since guard 를 적지 못하는 값의 자리(divisor_place)
 
     def __init__(self, path):
         self.path, self.name, self.uses, self.vocab = path, None, None, None
@@ -990,6 +991,17 @@ def since_form(f, b, use):
     return pre + ("inner" if has_since(b["value"]) else "guard")
 
 
+def divisor_place(f, d, place):
+    """since 를 적지 못하는 자리의 나누는 수 d 의 글(평가 반복 14바퀴의 오류 4). 조건, requires, always, 머리, 칸과, 근거가 될
+    조건이 없는 값(갈래 없는 gives, 칸이 모두 any 인 행의 result 칸. sinces 가 since guard 를 받지 않음)이다. 고칠 길의 식은
+    나누는 수를 원문의 꼴로 적고(spelled), 겹친 식은 괄호로 묶는다. 원문의 꼴로 옮기지 못하는 식이면 자리표시를 쓴다."""
+    said = spelled(d)
+    cue = said if d[0] in ATOMS else f"({said})"
+    if "식" in said or "…" in said:
+        cue = "<나누는 수>"
+    return part("no-basis", "divisor-place", text=said, cue=cue, noun=f.NOUN, place=place)
+
+
 def basis(f):
     """[2/3] 담는 자리와 근거. (진단들, 확인한 것들 [{branch, line, how, …}]). 근거 문제가 난 갈래의 값은 통과로 적지
     않는다."""
@@ -1007,10 +1019,10 @@ def basis(f):
             more = {"place": f.use_name(use)} if form.endswith("nowhere") else {}
             found.append(diag("requires-since", at, form=form, where=where, name=nm, **more))
         for d in divisors_without_basis(e, env, v):     # 0 일 수 있는 수로 나눔(결정 111)
-            if use == "value":
+            if use == "value" and b["cond"] is not None:
                 reason = part("no-basis", "divisor", text=show(d))
             else:   # since 를 적지 못하는 자리(평가 반복 14바퀴의 오류 4. 예전에는 값의 자리처럼 since 근거가 없다고만 적었다)
-                reason = part("no-basis", "divisor-place", text=show(d), noun=f.NOUN, place=f.use_name(use))
+                reason = divisor_place(f, d, f.BARE if use == "value" else f.use_name(use))
             found.append(diag("no-basis", at, where=where, reason=reason))
         for got in arguments_without_basis(e, env, v):  # 함수에 준 인자도 담는 자리다(결정 133, 8절의 판정)
             found.append(diag("no-basis", at, where=where, reason=argument_reason(*got, hint=hint)))
