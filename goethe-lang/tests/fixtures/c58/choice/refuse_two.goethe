@@ -1,0 +1,11 @@
+function RefuseTwo(n: Small, m: Small) : Small, refuses Empty   uses Meter  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  when m equals 0: refused Empty
+  when (m more than 0) and (n at most 4): 1
+  when (m more than 0) and (n more than 4): 2
+always
+  none

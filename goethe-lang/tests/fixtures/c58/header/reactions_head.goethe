@@ -1,0 +1,35 @@
+feature HalveLevel                              uses Meter  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Set
+  emitted  : Shown
+  state    : Gauge.level
+
+reactions Gauge
+  | # | on  | when | do   | emits |
+  | 1 | Set | (remainder of n by 2) equals 0       | gauge.level becomes Halve(n: n) since guard | Shown(value: 0) |
+  | 2 | Set | not ((remainder of n by 2) equals 0) | nothing                                     | Shown(value: 0) |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Set(g1, n: 4)
+      expect: g1.level equals 2

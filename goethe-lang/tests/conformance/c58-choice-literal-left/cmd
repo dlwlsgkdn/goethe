@@ -1,0 +1,2 @@
+# C-58(200-7 의 답 (가), 결정 295): 비교의 한쪽이 리터럴이면 다른 쪽을 센다. when 0 equals n 은 n 하나라 다시 통과한다(C-57 에서는 function-choice)
+check w/zero_left.goethe --world w/meter.world

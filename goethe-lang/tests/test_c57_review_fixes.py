@@ -243,29 +243,40 @@ class CalleeBasisTest(unittest.TestCase):
 
 class ProposalTextTest(unittest.TestCase):
     """제안 문서의 머리와 "이 문서가 기대는 것"이 지금의 사실(2단계의 가와 나는 구현, 다~바는 구현 전)을 적는다(오류 2).
-    뜻은 바꾸지 않았다. 13-2 의 답으로 6절에 한 문장을 더했다(결정 279)."""
+    뜻은 바꾸지 않았다. 13-2 의 답으로 6절에 한 문장을 더했다(결정 279). C-58 이 다(C-54 다, PR #202)가 병합된 사실에
+    맞춰 '다는 구현, 라~바는 구현 전'으로 고쳤다(PR #202 가 넘긴 것)."""
 
     def setUp(self):
         self.text = read(PROPOSAL)
         self.lines = self.text.split("\n")
 
     def test_the_status_line(self):
-        self.assertIn("1단계(가~사)와 2단계의 가(함수)와 나(결정표)는 구현되었고, 2단계의 다~바와 3·4단계는 구현 전",
-                      self.lines[2])
+        self.assertIn("1단계(가~사)와 2단계의 가(함수), 나(결정표), 다(여러 갈래)는 구현되었고, 2단계의 라~바와 3·4단계는 "
+                      "구현 전", self.lines[2])
 
     def test_the_lines_about_this_document(self):
         self.assertIn("2단계의 단위 가와 나(C-54 가, 나)는 함수 파일(`function`)과 결정표 파일(`decision`)을 들였고",
                       self.lines[2])
-        self.assertIn("1단계가 들인 꼴과 2단계의 가와 나가 들인 함수 파일(`function`)과 결정표 파일(`decision`)을 읽고",
-                      self.lines[14])
-        self.assertIn("2단계의 가와 나(`function`, `decision`)는 구현되었고(지금은 `check`만 받음)", self.lines[16])
-        self.assertIn("272~291", self.lines[2])
+        self.assertIn("단위 다(C-54 다)는 생애 주기 표의 한 칸과 `reactions` 표의 한 사건에 구문 짝이 아닌 여러 갈래를 받게 "
+                      "했으며(결정 259), 2단계의 라~바", self.lines[2])
+        self.assertIn("1단계가 들인 꼴과 2단계의 가와 나가 들인 함수 파일(`function`)과 결정표 파일(`decision`), 다가 들인 여러 "
+                      "갈래를 읽고, 그 밖의 파일(옛 꼴)과 2단계의 라~바와 3·4단계의 구문은 읽지 못합니다", self.lines[14])
+        self.assertIn("2단계의 가와 나(`function`, `decision`)는 구현되었고(지금은 `check`만 받음), 다(여러 갈래)도 구현되었으며, "
+                      "2단계의 라~바", self.lines[16])
+        self.assertIn("272~299", self.lines[2])
+        self.assertNotIn("다~바와 3·4단계는 구현 전", self.text)
 
     def test_what_this_document_relies_on(self):
         start = self.text.index("### 이 문서가 기대는 것")
         first = self.text[start:].split("\n- ")[1]
-        self.assertTrue(first.startswith("2단계의 다~바와 3·4단계의 구문을 쓰는 예제와 그 문법은 검사기로 돌려 보지 "
+        self.assertTrue(first.startswith("2단계의 라~바와 3·4단계의 구문을 쓰는 예제와 그 문법은 검사기로 돌려 보지 "
                                          "않았습니다. 2단계의 가와 나(`function`, `decision`)는 구현되어"), first[:200])
+        self.assertIn("다(여러 갈래)도 구현되어 그 예시와 시험 자료로 `check`를 돌려 보았습니다(C-58이 고침)", first)
+
+    def test_section_nine_sentence(self):
+        """9절의 audit 예의 겹침·빈틈 줄의 글이 다 뒤의 검사기를 적는다(PR #202 가 넘긴 것, C-58)."""
+        self.assertIn("짝이 아닌 여러 갈래는 `#1·#2: 탐색으로(도달한 값에서 정확히 한 갈래가 성립)`로 적습니다(결정 259)", self.text)
+        self.assertNotIn("받으므로(8절의 \"판정\") 이 줄에", self.text)
 
     def test_section_six_sentence(self):
         self.assertIn("결과가 `yes or no`인 함수의 값은 `yes`나 `no`를 그대로 적지 않고 조건(비교, 술어, `and`, `not`)으로 "
@@ -410,7 +421,8 @@ class FunctionChoiceTest(unittest.TestCase):
 
     def test_a_yes_no_call_used_as_a_condition(self):
         self.assertEqual(self.choice("by_call.goethe", "is_big.goethe")["exit"], 0)
-        self.refused("by_call_two.goethe", "IsBig(…), n", 2, 3, "is_big.goethe")
+        # C-58(PR #200 의 남은 질문 4, 결정 299)부터 부름을 인자째로 적는다(예전에는 IsBig(…))
+        self.refused("by_call_two.goethe", "IsBig(n: n), n", 2, 3, "is_big.goethe")
 
     def test_the_same_tree_counts_once(self):
         res = self.choice("same.goethe")
@@ -466,7 +478,7 @@ def halve(test, name, folder="c57/requires"):
 
 class RequiresGuardTest(unittest.TestCase):
     """기능에서 requires 가 있는 함수의 부름은 부름을 바로 감싼 since guard 만 근거로 받는다(199-10 의 답 (가), 결정 285).
-    고치기 전에는 since <문장> 과 since guard, I1 아래의 부름이 통과했다."""
+    고치기 전에는 since <문장> 과 since guard, I1 아래의 부름이 통과했다. C-58(결정 294)부터 since guard, I1 은 다시 받는다."""
 
     def forms(self, res):
         return [(p["code"], p["params"].get("form")) for p in problems(res, "closure") if p["code"] == "requires-since"]
@@ -478,10 +490,11 @@ class RequiresGuardTest(unittest.TestCase):
         self.assertTrue(messages(res)[0].endswith("부름 바로 뒤에 since guard 를 적습니다"), messages(res)[0])
 
     def test_since_a_list(self):
-        """가장 좁은 꼴: guard 가 다른 근거와 함께 든 목록은 아직 받지 않는다(C-57 의 남은 질문)."""
+        """C-57 은 가장 좁은 꼴로 guard 가 다른 근거와 함께 든 목록을 받지 않았다(꼴 guard-list). C-58 이 PR #200 의 남은
+        질문 2 의 답(결정 294)대로 받게 해 뒤집었다."""
         res = check(halve(self, "halve_list.goethe"), "halve_list.goethe")
-        self.assertEqual(res["exit"], 1)
-        self.assertEqual(self.forms(res), [("requires-since", "guard-list")])
+        self.assertEqual(res["exit"], 0)
+        self.assertEqual(self.forms(res), [])
 
     def test_a_row_without_a_condition(self):
         res = check(halve(self, "halve_no_since.goethe", "c54/calls"), "halve_no_since.goethe")
@@ -636,11 +649,12 @@ class DocsTest(unittest.TestCase):
             with self.subTest(n=n):
                 self.assertIn('<a id="d%d"></a>\n#### %d. ' % (n, n), text)
                 self.assertIn("| [%d](#d%d) | " % (n, n), text)
-        self.assertIn("272~291", text.split("\n")[17])
+        # C-58 이 292~299 를 더해 272~299 다
+        self.assertIn("272~299", text.split("\n")[17])
         self.assertIn("그 선택은 [결정 290](#d290)이 적었다(C-57).", text)
         self.assertIn("| [120](#d120) | `whenever`, `exactly when`, `between`의 자리 제한을 goethe 2에서도 잇는다 | "
                       "채택(일부 대체됨) |", text)
-        section = text[text.index('<a id="d278"></a>'):text.index("## 조사로 고친 것")]
+        section = text[text.index('<a id="d278"></a>'):text.index('<a id="d292"></a>')]   # C-58 이 뒤에 292~299 를 더함
         self.assertEqual(section.count("누가: 사용자가 직접 정했다"), 14)
 
     def test_the_examples_readme(self):

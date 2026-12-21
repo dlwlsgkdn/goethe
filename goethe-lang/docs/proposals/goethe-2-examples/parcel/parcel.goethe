@@ -1,0 +1,15 @@
+vocabulary Parcel                             owner: human  grammar: 2
+
+-- 택배 요금과 접수를 2단계 꼴의 결정표와 그 결정표를 부르는 기능으로 적었다(평가 반복 14바퀴의 반영 C-58, 예제 70).
+-- 요금은 무게와 지역으로 정하고, 접수대의 매출이 60000원을 넘게 되는 접수는 받지 않고 TillFull 을 알린다.
+type Kilo  is integer kg, between 1 and 30 inclusive
+type Zone  is one of Local, Remote, Island
+type Fee   is integer KRW, between 0 and 20000 inclusive, step 500
+type Money is integer KRW, between 0 and 60000 inclusive, step 500
+
+entity Desk
+  takings : Money (changes)
+
+event Send(desk, weight: Kilo, zone: Zone)
+event Accepted(desk, fee: Fee)
+event TillFull(desk)

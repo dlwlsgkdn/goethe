@@ -1,0 +1,6 @@
+vocabulary Game                               owner: human  grammar: 2
+
+-- 가위바위보의 판정을 2단계 꼴의 결정표로 적었다(평가 반복 14바퀴의 반영 C-58, 예제 72). 같은 손이면 비기고, 바위는
+-- 가위를, 보는 바위를, 가위는 보를 이긴다.
+type Hand    is one of Rock, Paper, Scissors
+type Outcome is one of Win, Lose, Draw

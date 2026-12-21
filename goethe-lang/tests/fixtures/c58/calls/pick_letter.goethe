@@ -1,0 +1,10 @@
+decision PickLetter(score: Score, half: yes or no) : Letter   uses Grades  grammar: 2
+unapproved
+
+table
+  | # | half | score        | result                              |
+  | 1 | yes  | any          | LetterOf(score: Half(score: score)) |
+  | 2 | no   | at least 70  | C                                   |
+  | 3 | no   | less than 70 | F                                   |
+always
+  none

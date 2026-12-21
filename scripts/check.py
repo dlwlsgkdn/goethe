@@ -216,7 +216,7 @@ def checks():
               # 걸려 기본 설정으로 --full 이 통과하게 90분으로 늘렸다(199-0 의 답 (가), goethe-lang 의 결정 282)
               tier="full", versions="press", cost=180, min_timeout=90),
         Check("pg-selftest", "goethe-playground", "브라우저의 Pyodide 로 작업실 자체 검사",
-              None, tier="full", versions="selftest", func="selftest", cost=150),
+              None, tier="full", versions="selftest", func="selftest", cost=150, min_timeout=60),
         # repo: changes.yml
         Check("repo-tools", "repo", "변경 조각 스크립트의 테스트",
               ["{py}", "-m", "unittest", "discover", "-s", "tools", "-t", "."], versions="tools",

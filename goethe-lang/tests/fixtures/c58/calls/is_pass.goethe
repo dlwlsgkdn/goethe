@@ -1,0 +1,9 @@
+function IsPass(score: Score) : yes or no     uses Grades  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  score at least 60
+always
+  none

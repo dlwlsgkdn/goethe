@@ -1,0 +1,2 @@
+# C-58(오류 1): 결과가 열거인 결정표의 result 칸의 부름은 --json 의 places.checked 에 how call 과 calls 로 적힌다(고치기 전에는 how kind)
+check w/pick_letter.goethe --world w/grades.world --json

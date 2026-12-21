@@ -1,0 +1,9 @@
+function UsePass(score: Score) : yes or no    uses Grades  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  IsPass(score: Half(score: score))
+always
+  none

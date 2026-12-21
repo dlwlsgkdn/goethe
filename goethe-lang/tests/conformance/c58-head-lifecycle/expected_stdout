@@ -1,0 +1,1 @@
+오류: w/swapped_head.goethe:13: lifecycle: 머리 행 '| # | in | on | when | does | next | emits |' 이(가) 정해진 머리 행 '| # | in | on | when | next | does | emits |' 과(와) 다릅니다. 행의 칸은 이 차례로 읽으므로 머리 행도 이 열 이름과 차례로 적습니다

@@ -600,14 +600,14 @@ def conflicts(res):
 
 
 class ExpectNamesTest(unittest.TestCase):
-    """오류 7(문서 쪽만): guide-ai.md 177행의 expect 의 이름. C-47 은 단서를 더하고 검사기의 판정은 바꾸지 않았다.
+    """오류 7(문서 쪽만): guide-ai.md 213행(C-58 이 4절에 36줄을 더하기 전에는 177행)의 expect 의 이름. C-47 은 단서를 더하고 검사기의 판정은 바꾸지 않았다.
     소유자가 설계 변경 6-1 에 (가)로 답해(결정 213) 1단계의 사부터 새 꼴에서 expect 가 읽지 못하는 이름(범위에 없는
     이름, 표의 대상이 아닌 인스턴스에 바로 붙인 .필드)은 읽을 때의 오류 example-expect(종료 코드 2)다. 아래는 그 판정과
-    guide-ai.md 177행의 글이다(자세한 시험은 test_c37_switch.ExpectNames)."""
+    guide-ai.md 213행의 글이다(자세한 시험은 test_c37_switch.ExpectNames)."""
 
     def test_the_text(self):
         lines = read(os.path.join(DOCS, "guide-ai.md")).splitlines()
-        line = lines[176]
+        line = lines[212]
         self.assertTrue(line.startswith("- `examples`의 `trace`와 `expect`에서는 범위 파일의 인스턴스 이름"), line)
         # 1단계의 사부터 옛 꼴의 예(available(stock of A))를 빼고 결정 213(example-expect)의 글로 고쳤다(주 세션)
         for piece in ("표(`lifecycle`이나 `reactions`)의 대상 엔티티의 인스턴스(`o1.state`)뿐이다",

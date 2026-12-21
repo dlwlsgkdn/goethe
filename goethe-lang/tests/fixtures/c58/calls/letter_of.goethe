@@ -1,0 +1,12 @@
+function LetterOf(score: Score) : Letter      uses Grades  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  when score at least 90: A
+  when (score at least 80) and (score less than 90): B
+  when (score at least 70) and (score less than 80): C
+  when score less than 70: F
+always
+  none

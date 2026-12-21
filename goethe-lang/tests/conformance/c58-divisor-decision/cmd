@@ -1,0 +1,2 @@
+# C-58(오류 4): 결정표의 머리의 나머지는 since 를 적을 수 없는 자리라고 안내한다(판정과 종료 코드는 그대로)
+check w/d.goethe --world w/smalls.world

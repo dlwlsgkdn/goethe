@@ -2144,7 +2144,7 @@ class GuideTest(unittest.TestCase):
         self.assertEqual(cells, kinds.count("cell"))
         self.assertEqual(sum(1 for t, _a in self.page.order if t == "pre"), kinds.count("fence"))
         self.assertEqual(self.html.count("<strong>"), self.text.count("**") // 2)
-        self.assertEqual((kinds.count("fence"), kinds.count("cell") > 200, list_lines > 50), (4, True, True))
+        self.assertEqual((kinds.count("fence"), kinds.count("cell") > 200, list_lines > 50), (5, True, True))
 
     def test_bold_spans_are_the_manuscript_s(self):
         """굵게 찍힌 글이 원고의 '**' 사이의 글과 하나씩 같다(자리가 어긋나면 실패한다)."""
@@ -2179,10 +2179,10 @@ class GuideTest(unittest.TestCase):
         self.assertIn('<table class="tb">', inner)
         self.assertIn("<ul>\n<li><code lang=\"en\" translate=\"no\">whenever</code>의 A와", inner)
         self.assertTrue(inner.rstrip().endswith("</ul></li>"))
-        # 그 목록(guide-ai.md 175–222행)은 CommonMark 의 느슨한 목록이라 항목마다 글이 문단이다. 다른 목록은 빽빽하다
+        # 그 목록(guide-ai.md 211–258행)은 CommonMark 의 느슨한 목록이라 항목마다 글이 문단이다. 다른 목록은 빽빽하다
         lists = [b for b in self.blocks if b["kind"] == "list"]
-        self.assertEqual([b["line"] for b in lists if b["loose"]], [175])
-        self.assertEqual(sum(1 for b in lists if not b["loose"]), 6)
+        self.assertEqual([b["line"] for b in lists if b["loose"]], [211])
+        self.assertEqual(sum(1 for b in lists if not b["loose"]), 7)
 
     def test_markers_are_not_printed(self):
         """표지 주석은 낱말이 아니라 문서를 검사하는 도구의 표지다. 지면에 찍지 않고 판에 그 줄 수를 적는다."""
@@ -2208,9 +2208,9 @@ class GuideTest(unittest.TestCase):
             ("- **숨기지 않는다.**", "* **숨기지 않는다.**", 14, "목록"),
             ("여기서 세 가지 원칙이 나온다.", "여기서 [세 가지](x) 원칙이 나온다.", 11, "링크"),
             ("여기서 세 가지 원칙이 나온다.", "여기서 *세 가지* 원칙이 나온다.", 11, "강조"),
-            ("<!-- /generated -->\n\n검사를", "\n검사를", 339, "다시 엽니다"),
-            ("<!-- /generated -->\n\n이 가운데", "\n이 가운데", 353, "절이 바뀝니다"),
-            ("```python", "```py thon", 250, "언어 표시"),
+            ("<!-- /generated -->\n\n검사를", "\n검사를", 375, "다시 엽니다"),
+            ("<!-- /generated -->\n\n이 가운데", "\n이 가운데", 389, "절이 바뀝니다"),
+            ("```python", "```py thon", 286, "언어 표시"),
         ]
         for old, new, line, what in cases:
             with self.subTest(new=new[:30]), self.assertRaises(build.BuildError) as cm:

@@ -42,6 +42,7 @@ class Decision(Function):
     line, text, cells}] 이다. cells 는 머리마다 칸의 글(any 는 None)이다."""
     KIND, NOUN, ROW, WD = "decision", "결정표", "행", "dc"
     USES = {"head": "머리 행의 식", "cell": "칸", "always": "always 의 명제"}
+    BARE = "칸이 모두 any 인 행의 result 칸"   # since guard 를 적지 못하는 값의 자리(function.divisor_place)
 
     def __init__(self, path):
         super().__init__(path)

@@ -105,4 +105,18 @@ goethe 2의 2단계 단위 다(제안 문서 17.3)가 더한 기능 하나다. �
 | --- | --- | --- | --- |
 | `vend/` | 자판기 `Vend`(제안 문서 8절). 넣은 돈이 1500원에 이르면 내보내고 거스름을 주며, 그 전에 돌려 달라고 하면 넣은 돈을 돌려준다. 상태 15개와 전이 60개다 | `lifecycle` | `python3 prototype/goethe.py check docs/proposals/goethe-2-examples/vend/sell.goethe --world docs/proposals/goethe-2-examples/vend/vend.world` |
 
-기능 `Vend`의 글은 8절 그대로이고, 머리줄에 `grammar: 2`를 더하고, 2단계의 바(전환) 전의 검사기가 요구하는 `policy` 절을 `none`으로 채웠다(8절의 전문은 `policy`를 적지 않는다). 어휘 `Vending`은 8절의 두 타입(`Won`, `Coin`), 정의 `price`, 엔티티 `Machine`과 5절의 사건 넷을 2단계 꼴로 적은 것이다. 예시 `vending/`(자판기 재고)의 어휘와 이름이 같지만 다른 어휘다. 앞의 예시처럼 `<폴더>.goethe`가 어휘이고 `<폴더>.world`가 범위가 되게 폴더를 `vend/`로 두고 기능은 `sell.goethe`에 두었다(`vending/`은 이미 있다). 범위의 `values Coin` 줄(100, 500, 1000)은 9절의 `audit` 예가 적은 열거한 값이다. 새로 고른 값(사람이 정할 값, 결정 128)은 처음 값 `m1: credit 0` 하나다(8절의 시나리오의 `m1`, I1이 `Idle`에서 요구하는 0). 초안이며 소유자가 확인한다. 위의 서른여덟을 훑는 시험(`tests/test_c51_review_answers.py`)은 `Vend`도 기능으로 훑는다(서른아홉).
+기능 `Vend`의 글은 8절 그대로이고, 머리줄에 `grammar: 2`를 더하고, 2단계의 바(전환) 전의 검사기가 요구하는 `policy` 절을 `none`으로 채웠다(8절의 전문은 `policy`를 적지 않는다). 어휘 `Vending`은 8절의 두 타입(`Won`, `Coin`), 정의 `price`, 엔티티 `Machine`과 5절의 사건 넷을 2단계 꼴로 적은 것이다. 예시 `vending/`(자판기 재고)의 어휘와 이름이 같지만 다른 어휘다. 앞의 예시처럼 `<폴더>.goethe`가 어휘이고 `<폴더>.world`가 범위가 되게 폴더를 `vend/`로 두고 기능은 `sell.goethe`에 두었다(`vending/`은 이미 있다). 범위의 `values Coin` 줄(100, 500, 1000)은 9절의 `audit` 예가 적은 열거한 값이다. 새로 고른 값(사람이 정할 값, 결정 128)은 처음 값 `m1: credit 0` 하나다(8절의 시나리오의 `m1`, I1이 `Idle`에서 요구하는 0). 소유자가 2026-12-21에 그대로 확인했다([결정 296](../../decisions.md#d296)). 위의 서른여덟을 훑는 시험(`tests/test_c51_review_answers.py`)은 `Vend`도 기능으로 훑는다(서른아홉).
+
+## 평가 반복 14바퀴의 결정표와 기능(C-58)
+
+평가 반복 14바퀴의 예제 70(택배 요금과 접수), 71(영화 관람료), 72(가위바위보)다. 결정표 셋과, 결정표를 부르는 기능 하나다. 넷 모두 아래 명령으로 `check`를 통과하고, 적합성 사례 `c58-example-parcel-fee`, `c58-example-take-parcel`, `c58-example-ticket`, `c58-example-judge`가 그 출력을 지킨다.
+
+| 폴더 | 단위 | 명령 |
+| --- | --- | --- |
+| `parcel/` | 택배 요금 결정표 `ParcelFee`와 그것을 부르는 기능 `TakeParcel`(예제 70). 요금은 무게와 지역으로 정하고, 섬은 무게마다 500원에 5000원을 더한다. 접수대의 매출이 60000원을 넘게 되는 접수는 받지 않고 `TillFull`을 알린다. `ParcelFee`는 열거한 입력 18가지와 행 6개, `TakeParcel`은 상태 114개와 전이 2052개다 | `python3 prototype/goethe.py check docs/proposals/goethe-2-examples/parcel/take_parcel.goethe --world docs/proposals/goethe-2-examples/parcel/parcel.world` |
+| `cinema/` | 영화 관람료 결정표 `Ticket`(예제 71). 4세 미만은 무료이고, 나이와 조조 여부로 값을 정한다. 열거한 입력 16가지, 행 6개 | `python3 prototype/goethe.py check docs/proposals/goethe-2-examples/cinema/ticket.goethe --world docs/proposals/goethe-2-examples/cinema/cinema.world` |
+| `game/` | 가위바위보 판정 결정표 `Judge`(예제 72). 첫 열이 예·아니오를 내는 조건 `mine equals theirs`다. 범위 파일은 `world small` 한 줄이고, 열거 입력 둘을 선언된 전체로 연다. 열거한 입력 9가지, 행 7개 | `python3 prototype/goethe.py check docs/proposals/goethe-2-examples/game/judge.goethe --world docs/proposals/goethe-2-examples/game/game.world` |
+
+`ParcelFee`는 `parcel/parcel_fee.goethe`를 같은 범위로 돌린다. 넷 모두 프로젝트 세션이 넘긴 원고 그대로다. 앞의 예시처럼 표의 칸을 맞추는 빈칸과 머리줄의 낱말 사이 빈칸만 다듬었고, 어휘의 맨 위에 머리 주석 두 줄(출처와 예제 번호)을 더했으며, 범위 파일은 `<폴더>.world`로 두었다. 폴더 이름은 어휘의 이름(`Parcel`, `Cinema`, `Game`)을 소문자로 쓴 것이고 이미 있는 폴더와 겹치지 않는다. 수 타입의 한계(`Kilo` 1~30, `Fee` 0~20000의 500 간격, `Money` 0~60000의 500 간격, `Age` 0~120, `Price` 0~15000의 1000 간격)와 범위의 값(`Kilo` 여섯과 `d1`의 `takings 0`, `Age` 여덟, `game.world`의 값 없음)은 원고 그대로이고, 소유자가 2026-12-21에 확인했다([결정 297](../../decisions.md#d297)).
+
+`TakeParcel`의 `check`는 부른 결정표 `ParcelFee`의 담는 자리와 근거도 함께 본다([결정 280](../../decisions.md#d280)). 위의 서른아홉을 훑는 시험(`tests/test_c51_review_answers.py`)은 `TakeParcel`도 기능으로 훑고(마흔), 결정표 파일은 건너뛴다.

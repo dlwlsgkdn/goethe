@@ -1,0 +1,10 @@
+decision Big(n: Small, m: Small) : yes or no   uses Meter  grammar: 2
+unapproved
+
+table
+  | # | n           | m           | result |
+  | 1 | at most 4   | any         | yes    |
+  | 2 | more than 4 | at most 4   | no     |
+  | 3 | more than 4 | more than 4 | yes    |
+always
+  none

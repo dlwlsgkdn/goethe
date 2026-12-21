@@ -1,0 +1,16 @@
+decision Ticket(age: Age, matinee: Flag) : Price     uses Cinema  grammar: 2
+unapproved
+
+table
+  | # | age                         | matinee | result |
+  | 1 | less than 4                 | any     | 0      |
+  | 2 | between 4 and 18 inclusive  | yes     | 7000   |
+  | 3 | between 4 and 18 inclusive  | no      | 10000  |
+  | 4 | between 19 and 64 inclusive | yes     | 10000  |
+  | 5 | between 19 and 64 inclusive | no      | 15000  |
+  | 6 | at least 65                 | any     | 7000   |
+always
+  I1  whenever matinee equals yes: result at most 10000
+      requires checked
+  I2  (result equals 0) exactly when (age less than 4)
+      requires checked

@@ -1,0 +1,2 @@
+# C-58(14-1 의 답 (다)(마), 결정 292): 결정표의 result 칸의 refused 가 거절을 함수에 두라고 안내한다(판정은 그대로)
+check w/refused_cell.goethe --world w/meter.world
