@@ -8,7 +8,7 @@ goethe 2 2단계의 넷째 단위 라(제안 문서 `docs/proposals/goethe-2-cor
 
 #### `either … or`와 괄호 규칙
 
-조건 하나의 자리(문장 전체, `for every`와 `for some`의 본문, 괄호 안, 표의 `when` 칸, 함수의 `when` 갈래, 결정표의 머리)에서 `either <묶음> or <묶음>`을 받습니다(10절, 부록의 `cond`). 두 항은 묶음(괄호로 묶은 조건, `not`, 부름)이고 정확히 둘입니다. 셋은 `either (A) or (either (B) or (C))`처럼 겹쳐 씁니다. 평가는 `and`처럼 앞쪽이 참이면 뒤쪽을 보지 않습니다. 괄호의 오류는 `expr-syntax`의 새 부분 셋입니다. 두 항이 묶음이 아니면 `either-atom`("괄호가 필요함. either … or 의 두 항은 괄호로 묶은 조건, not, 부름임"), 셋을 잇거나 다른 조건과 `and`로 잇거나 `not`, `whenever`, `exactly when`의 항으로 괄호 없이 쓰면 `either-mix`, 항 자리(`a equals either (b) or (c)`)의 `either`는 `either-form`입니다. 예전의 부분 `not-yet`("either … or 는 아직 받지 않는 꼴임")은 지웠습니다. `either` 없는 `or`는 지금처럼 "해석되지 않은 부분이 남음"이고, 이름으로 쓴 `either`(묶은 변수, `either(x: …)` 호출)와 1단계 꼴은 그대로이고, 이름이 `either`인 묶은 변수나 매개변수가 있어도 `either <묶음> or <묶음>`은 `either … or`입니다.
+조건 하나의 자리(문장 전체, `for every`와 `for some`의 본문, 괄호 안, 표의 `when` 칸, 함수의 `when` 갈래, 결정표의 머리, 정의의 본문)에서 `either <묶음> or <묶음>`을 받습니다(10절, 부록의 `cond`). 두 항은 묶음(괄호로 묶은 조건, `not`, 부름)이고 정확히 둘입니다. 셋은 `either (A) or (either (B) or (C))`처럼 겹쳐 씁니다. 평가는 `and`처럼 앞쪽이 참이면 뒤쪽을 보지 않습니다. 괄호의 오류는 `expr-syntax`의 새 부분 셋입니다. 두 항이 묶음이 아니면 `either-atom`("괄호가 필요함. either … or 의 두 항은 괄호로 묶은 조건, not, 부름임"), 셋을 잇거나 다른 조건과 `and`로 잇거나 `not`, `whenever`, `exactly when`의 항으로 괄호 없이 쓰면 `either-mix`, 항 자리(`a equals either (b) or (c)`)의 `either`는 `either-form`입니다. 예전의 부분 `not-yet`("either … or 는 아직 받지 않는 꼴임")은 지웠습니다. `either` 없는 `or`는 지금처럼 "해석되지 않은 부분이 남음"이고, 이름으로 쓴 `either`(묶은 변수, `either(x: …)` 호출)와 1단계 꼴은 그대로이고, 이름이 `either`인 묶은 변수나 매개변수가 있어도 `either <묶음> or <묶음>`은 `either … or`입니다.
 
 #### 예·아니오를 내는 부름의 `equals yes`, `equals no`(결정 260의 1, 3)
 
@@ -26,7 +26,7 @@ goethe 2 2단계의 넷째 단위 라(제안 문서 `docs/proposals/goethe-2-cor
 
 - `docs/guide-ai.md`의 §5(조건식의 문법의 `either`와 경로, 괄호 규칙과 경로의 문단, 단위의 표의 `count of`, `or`와 `either`의 줄과 `either`와 `not`의 표준형)와 §10(뒤 단계의 구문에서 `either … or`를 뺌)을 고쳤습니다. 표준형(발견 23의 나머지)은 글로만 적었습니다. 줄 수와 굵은 글, 느슨한 목록은 그대로입니다.
 - 제안 문서의 17.3의 라의 덧붙임과 부록의 덧붙임(경로, 결정표의 머리, 리터럴의 단위, 예·아니오 값)을 고쳤습니다. 머리의 상태 줄은 고치지 않았습니다.
-- 새 시험 `tests/test_c54_expr.py`(38개)와 적합성 사례 8개(`c54-expr-*`), 고정 자료 `tests/fixtures/c54/expr/`를 더했습니다. 기대 출력이 바뀐 기존 사례는 둘입니다. `c40-expr-either`는 괄호로 묶은 줄을 받고 묶지 않은 줄의 글이 바뀌며(종료 코드 2 그대로), `c49-json-field-path`는 한 겹이라 통과합니다(종료 코드 2에서 0). 기존 시험은 `test_c40_review_fixes.py`, `test_c49_review_fixes.py`, `test_c54_decision.py`, `test_c56_review_fixes.py`, `test_c37_expr.py`의 그 자리를 고쳤습니다(`tests/README.md`의 그 절).
+- 새 시험 `tests/test_c54_expr.py`(40개)와 적합성 사례 8개(`c54-expr-*`), 고정 자료 `tests/fixtures/c54/expr/`를 더했습니다. 기대 출력이 바뀐 기존 사례는 둘입니다. `c40-expr-either`는 괄호로 묶은 줄을 받고 묶지 않은 줄의 글이 바뀌며(종료 코드 2 그대로), `c49-json-field-path`는 한 겹이라 통과합니다(종료 코드 2에서 0). 기존 시험은 `test_c40_review_fixes.py`, `test_c49_review_fixes.py`, `test_c54_decision.py`, `test_c56_review_fixes.py`, `test_c37_expr.py`의 그 자리를 고쳤습니다(`tests/README.md`의 그 절).
 
 ## 모듈: goethe-playground (끝자리)
 
