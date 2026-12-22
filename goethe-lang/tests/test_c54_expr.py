@@ -11,8 +11,8 @@
   쪽을 바꾼 꼴, is not yes·no, 예·아니오 값끼리의 견주기, 예·아니오의 상수를 조건으로 쓴 것은 결정 260의 3 대로 지금처럼
   오류다. 맨 부름은 바까지 지금처럼 조건이다(결정 260의 2 는 바).
 - 결정 262: 읽는 자리에서 엔티티 타입의 필드를 한 겹 거치는 경로(booking.room.taken)를 읽는다. 가장 좁게 두었다: 두 겹과
-  어휘의 정의의 본문(결정 103)은 지금처럼 unknown-field(꼴 path)이고, examples 의 expect 와 갱신의 대상(효과의 대상)은
-  지금처럼 오류다. 목록의 항목이 범위에 없는 인스턴스를 가리키면 unknown-instance 다.
+  어휘의 정의의 본문(결정 103)은 지금처럼 unknown-field(꼴 path)이고, 갱신의 대상(효과의 대상)은 지금처럼 오류다.
+  examples 의 expect 는 C-59(PR #205 의 남은 질문 5, 결정 305)부터 한 겹을 읽는다(예전에는 오류). 목록의 항목이 범위에 없는 인스턴스를 가리키면 unknown-instance 다.
 - 5-3 의 (가): count of 는 더하고 빼고 견줄 때(between 을 포함) 리터럴처럼 상대의 단위를 받는다. 담는 자리, times,
   divided by, remainder of, larger of, smaller of 에서는 지금처럼 단위 없는 수다.
 
@@ -296,8 +296,8 @@ class YesNoCallTest(unittest.TestCase):
         self.assertIn("expr-kind", codes(dc_check(c, "use_big.goethe")))
 
     def test_a_decision_head(self):
-        """부름을 머리에 둔 열: 칸의 equals yes, equals no 는 받고, 칸의 yes, no 는 199-5 가 정해질 때까지 지금처럼
-        decision-form 이다(글은 칸에 equals yes 를 적는 길을 알린다)."""
+        """부름을 머리에 둔 열: 칸의 equals yes, equals no 는 받는다. 칸의 yes, no 는 C-59(PR #205 의 남은 질문 1 의 답 (A),
+        결정 302)부터 equals yes, equals no 로 읽어 받는다(예전에는 decision-form)."""
         c = grid(self).write("big.goethe", "function Big(n: Small) : yes or no     uses Grid  grammar: 2\nunapproved\n\n"
                                            "requires\n  none\ngives\n  n at least 5\nalways\n  none\n")
         rows = ["| 3 | any | Mid | 2 |", "| 4 | any | High | 3 |"]
@@ -308,10 +308,7 @@ class YesNoCallTest(unittest.TestCase):
         dc(c, "callhead.goethe", "decision CallHead(n: Small, l: Level) : Small",
            ["| # | Big(n: n) | l | result |", "| 1 | yes | Low | 1 |", "| 2 | no | Low | 0 |"] + rows)
         res = dc_check(c, "callhead.goethe")
-        self.assertEqual(codes(res), ["decision-form", "decision-form"])
-        msg = errors(res)[0]["message"]
-        self.assertIn("칸에 equals yes 나 equals no 를 적거나", msg)
-        self.assertNotIn("아직 받지 않습니다(결정 161, 260)", msg)
+        self.assertEqual((res["exit"], codes(res)), (0, []), res["diagnostics"])
 
 
 class PathTest(unittest.TestCase):
@@ -357,9 +354,10 @@ class PathTest(unittest.TestCase):
         self.assertEqual((res["exit"], codes(res)), (0, []), res["diagnostics"])
 
     def test_an_example_expect_stays_an_error(self):
+        """C-59(PR #205 의 남은 질문 5, 결정 305)부터 expect 도 한 겹을 읽어 통과한다(이름은 옛 것을 남겼다. 예전에는
+        example-expect, 종료 코드 2). 두 겹은 지금처럼 오류다(tests/test_c59_review_fixes 의 ExpectPathTest)."""
         res = run(self, "path_expect.goethe")
-        self.assertEqual((res["exit"], codes(res)), (2, ["example-expect"]))
-        self.assertIn("room of b1.room 를 그 인자로 넘겨 읽습니다(결정 223)", errors(res)[0]["message"])
+        self.assertEqual((res["exit"], codes(res)), (0, []), errors(res))
 
     def test_an_update_target_stays_an_error(self):
         """갱신의 대상(쓰는 자리)은 결정 262 가 다루지 않는다. 효과의 대상 booking.room.wing 은 지금처럼 오류다."""

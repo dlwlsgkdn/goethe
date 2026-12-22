@@ -295,8 +295,17 @@ def expect_names(vocab, names, e, at, xid):
         raise GoetheError("example-expect", at, id=xid, name=f"{var}.{fld}",
                           reason=part("example-expect", "bound-field", var=var, binder=binder, entity=kind,
                                       field=fld, fields=fields))
-    for inner, fld, ref in chained_fields(e, vocab, names):
+    for inner, fld, ref, hops in chained_fields(e, vocab, names):
         path = show(inner)
+        # 인스턴스나 묶은 변수의 참조 필드를 한 겹 거치는 경로(b1.room.taken)는 읽는다(PR #205 의 남은 질문 5, 사용자가
+        # 2026-12-22 에 정함. 결정 262 의 읽는 자리에 expect 를 더함). 두 겹은 지금처럼 오류이고 둘째 겹을 알린다
+        if hops == 1 and ref is not None:
+            ent = vocab.entities[ref]
+            if ent.spec(fld) is not None or fld == "id":
+                continue
+            raise GoetheError("example-expect", at, id=xid, name=f"{path}.{fld}",
+                              reason=part("example-expect", "ref-field", path=path, entity=ref, field=fld,
+                                          fields=", ".join(nm for nm, _ in ent.fields)))
         if ref is not None:
             raise GoetheError("example-expect", at, id=xid, name=f"{path}.{fld}",
                               reason=part("example-expect", "ref-path", path=path, field=fld, entity=ref,
@@ -306,12 +315,20 @@ def expect_names(vocab, names, e, at, xid):
 
 
 def chained_fields(e, vocab, names):
-    """식 e 에서 경로 <이름>.<필드> 뒤에 다시 붙인 .필드들 [(안쪽 경로, 필드, 안쪽 필드가 가리키는 엔티티)] (나온 차례).
-    탐색은 필드의 값(수, 열거 값, 목록, 다른 엔티티의 이름)에서 필드를 찾지 못하므로(model.field) c1.value.zzz 와
-    m1.drawer.total 은 평가되면 늘 unknown-field 다. 엔티티는 안쪽 필드가 다른 엔티티를 가리킬 때 그 엔티티이고 아니면
-    None 이다. 묶은 변수는 bound_fields 처럼 모음의 엔티티로 푼다. 세 겹 이상이면 두 겹째에서 알린다."""
+    """식 e 에서 경로 <이름>.<필드> 뒤에 다시 붙인 .필드들 [(안쪽 경로, 필드, 안쪽 필드가 가리키는 엔티티, 겹수)] (나온 차례.
+    안쪽이 바깥보다 먼저). 탐색은 필드의 값(수, 열거 값, 목록)에서 필드를 찾지 못하므로(model.field) c1.value.zzz 는
+    평가되면 늘 unknown-field 다. 엔티티는 안쪽 필드가 다른 엔티티를 가리킬 때 그 엔티티이고 아니면 None 이다. 겹수는 안쪽
+    경로가 이름에서 거친 필드의 수다(m1.drawer.total 은 1, b1.room.wing.open 은 2. C-59). 묶은 변수는 bound_fields 처럼
+    모음의 엔티티로 푼다."""
     units = Units(vocab, None)
     out = []
+
+    def hops(x):
+        """필드의 사슬 x 가 이름에서 거친 필드의 수. 이름에서 시작하지 않으면 None."""
+        n = 0
+        while x[:1] == ("field",):
+            x, n = x[1], n + 1
+        return n if x[:1] == ("var",) else None
 
     def go(x, env):
         if isinstance(x, list):
@@ -323,8 +340,8 @@ def chained_fields(e, vocab, names):
         tag = x[0]
         if tag == "field":
             go(x[1], env)
-            if x[1][:1] == ("field",) and x[1][1][:1] == ("var",):
-                out.append((x[1], x[2], units.entity(x[1], env)))
+            if x[1][:1] == ("field",) and hops(x[1]) is not None:
+                out.append((x[1], x[2], units.entity(x[1], env), hops(x[1])))
         elif tag in ("forall", "forsome"):
             go(x[2], env)
             go(x[3], dict(env, **{x[1]: units.coll_entity(x[2], env)}))
@@ -1204,7 +1221,14 @@ def basis_problems(feat, vocab, ids, core=None):
                     else:
                         out.append(diag("since-unknown", at, where=who, ref=ref))
         for div in divisors_without_basis(e, env, vocab):
-            out.append(diag("no-basis", at, where=who, reason=part("no-basis", "divisor", text=show(div))))
+            if in_vocab and key == "amount":
+                # 사건의 효과에는 since 를 적지 못한다(effect-since, 결정 169). 근거를 적으라는 글 대신 함수와 결정표의 그런
+                # 자리처럼 0 이 되지 않게 적는 길을 알린다(PR #203 의 넘길 것 4, C-59. 판정은 그대로)
+                from .function import divisor_place
+                reason = divisor_place("사건", div, "효과", piece="divisor-effect")
+            else:
+                reason = part("no-basis", "divisor", text=show(div))
+            out.append(diag("no-basis", at, where=who, reason=reason))
     for r in rows:
         out += row_basis(vocab, feat, r)
     for nm, d in vocab.defines.items():

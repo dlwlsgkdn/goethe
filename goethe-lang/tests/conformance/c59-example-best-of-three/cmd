@@ -1,0 +1,2 @@
+# C-59(예제 81, 결정 309): 삼판양승 BestOfThree 가 도달 가능한 상태 32개, 전이 288개로 통과한다
+check w/best.goethe --world w/match.world

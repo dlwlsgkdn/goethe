@@ -120,3 +120,20 @@ goethe 2의 2단계 단위 다(제안 문서 17.3)가 더한 기능 하나다. �
 `ParcelFee`는 `parcel/parcel_fee.goethe`를 같은 범위로 돌린다. 넷 모두 프로젝트 세션이 넘긴 원고 그대로다. 앞의 예시처럼 표의 칸을 맞추는 빈칸과 머리줄의 낱말 사이 빈칸만 다듬었고, 어휘의 맨 위에 머리 주석 두 줄(출처와 예제 번호)을 더했으며, 범위 파일은 `<폴더>.world`로 두었다. 폴더 이름은 어휘의 이름(`Parcel`, `Cinema`, `Game`)을 소문자로 쓴 것이고 이미 있는 폴더와 겹치지 않는다. 수 타입의 한계(`Kilo` 1~30, `Fee` 0~20000의 500 간격, `Money` 0~60000의 500 간격, `Age` 0~120, `Price` 0~15000의 1000 간격)와 범위의 값(`Kilo` 여섯과 `d1`의 `takings 0`, `Age` 여덟, `game.world`의 값 없음)은 원고 그대로이고, 소유자가 2026-12-21에 확인했다([결정 297](../../decisions.md#d297)).
 
 `TakeParcel`의 `check`는 부른 결정표 `ParcelFee`의 담는 자리와 근거도 함께 본다([결정 280](../../decisions.md#d280)). 위의 서른아홉을 훑는 시험(`tests/test_c51_review_answers.py`)은 `TakeParcel`도 기능으로 훑고(마흔), 결정표 파일은 건너뛴다.
+
+## 평가 반복 15바퀴의 함수, 결정표와 기능(C-59)
+
+평가 반복 15바퀴의 예제 78(배터리 충전), 79(카페), 80(놀이공원), 81(가위바위보 3판 2선승)이다. 기능 넷과 함수 넷, 결정표 둘이다. 열 단위 모두 아래 명령으로 `check`를 통과하고, 적합성 사례 `c59-example-charge-battery`, `c59-example-price-of`, `c59-example-serve-coffee`, `c59-example-band-of`, `c59-example-half`, `c59-example-fare`, `c59-example-price`, `c59-example-sell-ticket`, `c59-example-judge`, `c59-example-best-of-three`가 그 출력을 지킨다.
+
+| 폴더 | 단위 | 명령 |
+| --- | --- | --- |
+| `power/` | 배터리 충전 `ChargeBattery`(예제 78). 꽂으면 충전하고 `Tick`마다 10%씩 채우며 100%에서 가득 찬다. 뽑은 동안은 `Drain`마다 10%씩 줄고 0%가 되면 `Flat`을 알린다. 생애 주기 표 하나이고 상태 86개, 전이 344개다 | `python3 prototype/goethe.py check docs/proposals/goethe-2-examples/power/charge.goethe --world docs/proposals/goethe-2-examples/power/power.world` |
+| `cafe/` | 카페의 값 함수 `PriceOf`와 그것을 부르는 기능 `ServeCoffee`(예제 79). 값은 크기로 정하고, 중간과 큰 잔은 리필을 한 번과 두 번 받으며, 남은 리필이 없으면 `NoRefill`을 알린다. `PriceOf`는 열거한 입력 3가지와 갈래 3개, `ServeCoffee`는 상태 120개와 전이 480개다 | `python3 prototype/goethe.py check docs/proposals/goethe-2-examples/cafe/serve.goethe --world docs/proposals/goethe-2-examples/cafe/cafe.world` |
+| `park/` | 놀이공원 입장권(예제 80). 나이를 구간으로 나누는 함수 `BandOf`, 반값 함수 `Half`, 구간과 요일로 값을 정하는 결정표 `Fare`, 그 둘을 부르는 함수 `Price`, 매표소의 기능 `SellTicket`이다. 3세 미만은 무료이고, 매출이 50000원을 넘게 되는 판매는 받지 않는다. `BandOf`는 열거한 입력 8가지와 갈래 4개, `Half`는 열거한 입력 2가지, `Fare`는 열거한 입력 8가지와 행 6개, `Price`는 열거한 입력 16가지, `SellTicket`은 상태 64개와 전이 1024개다 | `python3 prototype/goethe.py check docs/proposals/goethe-2-examples/park/sell.goethe --world docs/proposals/goethe-2-examples/park/park.world` |
+| `match/` | 가위바위보 3판 2선승(예제 81). 판정 결정표 `Judge`와 그것을 부르는 기능 `BestOfThree`다. 비기면 다시 던지고, 먼저 두 번 이기거나 두 번 지면 판이 끝난다. `Judge`는 열거한 입력 9가지와 행 7개, `BestOfThree`는 상태 32개와 전이 288개다 | `python3 prototype/goethe.py check docs/proposals/goethe-2-examples/match/best.goethe --world docs/proposals/goethe-2-examples/match/match.world` |
+
+함수와 결정표는 저마다의 파일(`cafe/price_of.goethe`, `park/band_of.goethe`, `park/half.goethe`, `park/fare.goethe`, `park/price.goethe`, `match/judge.goethe`)을 같은 범위로 돌린다. 열 모두 프로젝트 세션이 넘긴 원고 그대로다. 앞의 예시처럼 표의 칸을 맞추는 빈칸과 머리줄의 낱말 사이 빈칸만 다듬었고, 어휘의 맨 위에 머리 주석 두 줄(출처와 예제 번호)을 더했으며, 범위 파일은 `<폴더>.world`로 두었다. 폴더 이름은 어휘의 이름(`Power`, `Cafe`, `Park`, `Match`)을 소문자로 쓴 것이고 이미 있는 폴더와 겹치지 않는다. 수 타입의 한계(`Percent` 0~100의 10 간격, 카페의 `Won` 0~5000의 500 간격, `Cups` 0~2, `Age` 0~99, 놀이공원의 `Won` 0~50000의 1000 간격, `Points` 0~2)와 범위의 값(`b1`의 `level 80`, `t1`의 `free 0`, `Age` 여덟과 `Won` 둘과 `g1`의 `takings 0`, `b1`의 `wins 0, losses 0`)은 원고 그대로이고, 소유자가 2026-12-22에 확인했다([결정 309](../../decisions.md#d309)).
+
+놀이공원의 범위의 `values Won: 0, 20000` 줄은 함수 `Half`의 `check`만 쓴다. `Half`만 `Won`을 입력으로 받고, `Price`와 `Fare`의 입력은 나이, 구간, 요일이며, `SellTicket`의 매출 `takings`는 탐색이 도달한 값으로 본다.
+
+기능의 `check`는 부른 함수와 결정표의 담는 자리와 근거도 함께 본다([결정 280](../../decisions.md#d280)). 위의 마흔을 훑는 시험(`tests/test_c51_review_answers.py`)은 이 기능 넷도 기능으로 훑고(마흔넷), 함수와 결정표 파일은 건너뛴다. 원고의 예제 77, 82, 83은 이 반영에 넣지 않았다.

@@ -1,0 +1,10 @@
+function Half(amount: Won) : Won              uses Park  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  amount divided by 2 rounded up to 1000
+always
+  I1  result at most amount
+      requires checked

@@ -55,7 +55,9 @@ def parse_row(cells, f, enums, names, where, table):
         raise form_error(where, table, rid, "always")
     if when != "any":       # 이름의 묶음은 어휘를 묶은 뒤 check_rows 가 본다
         row["guard"] = parse_expr(when, enums, at=where, names=names, grammar=2)
-        check_place(row["guard"], "lifecycle-when", where, rid=rid)
+        # 새 꼴의 표(lifecycle 과 reactions)의 when 칸은 between A and B inclusive 를 받는다(15-1 의 답 (가), 사용자가
+        # 2026-12-22 에 정함). whenever 와 exactly when 은 지금처럼 받지 않는다. 예전에는 between 도 construct-place 였다
+        check_place(row["guard"], "table-when", where, allow=("between",), table=table, rid=rid)
     row["does"] = [] if does == "nothing" else [update(x.strip(), enums, names, where, table, rid)
                                                   for x in does.split(";")]
     row["sends"] = [] if emits == "nothing" else [send(x, enums, names, where, table, rid) for x in split_items(emits)]

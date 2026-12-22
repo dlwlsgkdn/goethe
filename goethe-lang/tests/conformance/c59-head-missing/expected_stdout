@@ -1,0 +1,1 @@
+오류: w/head_missing.goethe:15: reactions: 표에 머리 행이 없습니다. 행 1 보다 먼저 머리 행 '| # | on | when | does | emits |' 을(를) 적습니다. 행의 칸은 머리 행의 차례로 읽습니다

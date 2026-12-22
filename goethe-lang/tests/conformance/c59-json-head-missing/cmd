@@ -1,0 +1,2 @@
+# C-59(결정 301): head-missing 의 --json. params 는 다른 row-form 과 같이 place 와 reason 이다
+check w/head_missing.goethe --world w/dial.world --json

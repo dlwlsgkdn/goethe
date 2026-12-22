@@ -255,7 +255,7 @@
       "severity": "error",
       "label": "오류",
       "kind": null,
-      "message": "조건이 정확히 하나만 성립해야 하는데 0개가 성립합니다",
+      "message": "AwaitingPayment × Cancel: 조건이 정확히 하나만 성립해야 하는데 0개가 성립합니다",
       "who": "lifecycle",
       "location": {
         "file": "c03_negative_reached.goethe",
@@ -304,7 +304,7 @@
       "severity": "error",
       "label": "오류",
       "kind": null,
-      "message": "조건이 정확히 하나만 성립해야 하는데 0개가 성립합니다",
+      "message": "AwaitingPayment × PaymentDeclined: 조건이 정확히 하나만 성립해야 하는데 0개가 성립합니다",
       "who": "lifecycle",
       "location": {
         "file": "c03_negative_reached.goethe",
@@ -353,7 +353,7 @@
       "severity": "error",
       "label": "오류",
       "kind": null,
-      "message": "조건이 정확히 하나만 성립해야 하는데 0개가 성립합니다",
+      "message": "AwaitingPayment × PaymentTimeout: 조건이 정확히 하나만 성립해야 하는데 0개가 성립합니다",
       "who": "lifecycle",
       "location": {
         "file": "c03_negative_reached.goethe",
@@ -736,7 +736,7 @@
         "severity": "error",
         "label": "오류",
         "kind": null,
-        "message": "조건이 정확히 하나만 성립해야 하는데 0개가 성립합니다",
+        "message": "AwaitingPayment × Cancel: 조건이 정확히 하나만 성립해야 하는데 0개가 성립합니다",
         "who": "lifecycle",
         "location": {
           "file": "c03_negative_reached.goethe",
@@ -785,7 +785,7 @@
         "severity": "error",
         "label": "오류",
         "kind": null,
-        "message": "조건이 정확히 하나만 성립해야 하는데 0개가 성립합니다",
+        "message": "AwaitingPayment × PaymentDeclined: 조건이 정확히 하나만 성립해야 하는데 0개가 성립합니다",
         "who": "lifecycle",
         "location": {
           "file": "c03_negative_reached.goethe",
@@ -834,7 +834,7 @@
         "severity": "error",
         "label": "오류",
         "kind": null,
-        "message": "조건이 정확히 하나만 성립해야 하는데 0개가 성립합니다",
+        "message": "AwaitingPayment × PaymentTimeout: 조건이 정확히 하나만 성립해야 하는데 0개가 성립합니다",
         "who": "lifecycle",
         "location": {
           "file": "c03_negative_reached.goethe",

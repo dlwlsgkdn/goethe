@@ -1,0 +1,13 @@
+function BandOf(age: Age) : Band              uses Park  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  when age less than 3:                          Infant
+  when (age at least 3) and (age less than 13):  Child
+  when (age at least 13) and (age less than 65): Adult
+  when age at least 65:                          Senior
+always
+  I1  (result equals Infant) exactly when (age less than 3)
+      requires checked

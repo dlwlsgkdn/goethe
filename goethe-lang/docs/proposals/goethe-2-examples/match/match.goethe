@@ -1,0 +1,18 @@
+vocabulary Match                              owner: human  grammar: 2
+
+-- 가위바위보 3판 2선승을 2단계 꼴의 결정표와 그것을 부르는 생애 주기 표로 적었다(평가 반복 15바퀴의 반영 C-59, 예제
+-- 81). 비기면 다시 던지고, 먼저 두 번 이기거나 두 번 지면 판이 끝난다.
+type Hand    is one of Rock, Paper, Scissors
+type Outcome is one of Win, Lose, Draw
+type Points  is integer points, between 0 and 2 inclusive
+
+entity Bout
+  state  : one of Playing, Won, Lost
+  wins   : Points (changes)
+  losses : Points (changes)
+
+event Throw(bout, me: Hand, you: Hand)
+event Tied(bout)
+event Point(bout, wins: Points, losses: Points)
+event BoutWon(bout)
+event BoutLost(bout)

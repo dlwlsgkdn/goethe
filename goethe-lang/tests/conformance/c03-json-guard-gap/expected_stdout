@@ -14,7 +14,7 @@
       "severity": "error",
       "label": "오류",
       "kind": null,
-      "message": "조건이 정확히 하나만 성립해야 하는데 0개가 성립합니다",
+      "message": "Draft × Submit: 조건이 정확히 하나만 성립해야 하는데 0개가 성립합니다",
       "who": "lifecycle",
       "location": {
         "file": "guard_gap.goethe",
@@ -145,7 +145,7 @@
         "severity": "error",
         "label": "오류",
         "kind": null,
-        "message": "조건이 정확히 하나만 성립해야 하는데 0개가 성립합니다",
+        "message": "Draft × Submit: 조건이 정확히 하나만 성립해야 하는데 0개가 성립합니다",
         "who": "lifecycle",
         "location": {
           "file": "guard_gap.goethe",

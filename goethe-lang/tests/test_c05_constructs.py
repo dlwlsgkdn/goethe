@@ -252,10 +252,10 @@ class PlaceTest(Fixture):
         return res["errors"][0]
 
     def test_when_cell(self):
+        # C-59(15-1 의 답 (가), 결정 300): 새 꼴의 표의 when 칸은 between … inclusive 를 받으므로 여기서 뺐다(BetweenWhenTest)
         for construct, guard in (("whenever", "whenever all_lines_fit(order: order): all_lines_fit(order: order)"),
                                  ("exactly when",
-                                  "all_lines_fit(order: order) exactly when all_lines_fit(order: order)"),
-                                 ("between … inclusive", "(count of Submit(order)) between 0 and 1 inclusive")):
+                                  "all_lines_fit(order: order) exactly when all_lines_fit(order: order)")):
             with self.subTest(construct=construct):
                 self.setUp()
                 self.edit("constructs.goethe", "| all_lines_fit(order: order)      |", f"| {guard} |")

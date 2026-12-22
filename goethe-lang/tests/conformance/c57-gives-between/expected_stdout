@@ -1,1 +1,1 @@
-오류: w/wide_gives.goethe:7: between … inclusive 은(는) 함수 WideGives 의 갈래 1 의 값 에 쓸 수 없습니다. 쓸 수 있는 자리는 always 문장, within 문장의 조건, examples 의 expect, 함수의 requires 이고, 결정표의 칸은 between A and B inclusive 만 받습니다
+오류: w/wide_gives.goethe:7: between … inclusive 은(는) 함수 WideGives 의 갈래 1 의 값 에 쓸 수 없습니다. 쓸 수 있는 자리는 always 문장, within 문장의 조건, examples 의 expect, 함수의 requires 이고, 결정표의 칸, 새 꼴의 표의 when 칸, 함수의 when 갈래는 between A and B inclusive 만 받습니다

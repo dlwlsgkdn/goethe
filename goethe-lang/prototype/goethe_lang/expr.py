@@ -631,12 +631,19 @@ class Parser2(Parser):
         self.fail("need-term")
 
     def call(self):
+        at = self.i
         nm = self.name()
         self.need("(")
         args, names = [], []
         if not self.sym(")"):
             while True:
                 if not (self.peek()[0] == "word" and self.peek(1) == ("sym", ":")):
+                    if nm == "either" and not names:
+                        # 같은 깊이에 or 가 없는 either ( … )(either (A), either (A) and (B)). 새 꼴의 부름은 늘 인자에
+                        # 이름을 붙이므로 either 의 꼴을 알린다(PR #205 의 남은 질문 12, C-59). 판정은 그대로이고, 예전에는
+                        # 'either 의 인자에 이름이 필요함' 이었다
+                        self.i = at
+                        self.fail("either-form")
                     self.fail("positional", name=nm)
                 names.append(self.name())
                 self.need(":")

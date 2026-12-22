@@ -1,0 +1,37 @@
+feature SplitSet                              uses Dial  grammar: 2
+unapproved
+
+-- C-59 의 시험 자료(평가 반복 15바퀴의 오류 1): 받은 값 n 을 읽는 갈래의 겹침·빈틈은 범위가 연 값(dial.world 의 values
+-- Small 줄, 0, 1, 4, 5, 9)에서만 본다. audit 는 그 갈래의 근거를 "도달한 값과 Set.n 의 열거한 값에서"로 적는다(예전에는
+-- "도달한 값에서"만 적었다)
+assumes
+  none
+
+observes
+  received : Set
+  emitted  : Shown
+  state    : Gauge.level
+
+reactions Gauge
+  | # | on  | when                                | does                  | emits                            |
+  | 1 | Set | n at most 4                         | gauge.level becomes n | Shown(value: 0)                  |
+  | 2 | Set | n at least 5                        | nothing               | Shown(value: 1)                  |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

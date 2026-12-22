@@ -231,9 +231,11 @@ class BetweenTest(unittest.TestCase):
                 self.assertIn("결정표 Small2 의 행 1 의 result 칸", errors(res)[0]["message"])
 
     def test_other_places_still_refuse_between(self):
+        """C-59(15-1 의 답 (가), 결정 300)부터 기능 표의 when 칸과 함수의 when 갈래는 between 을 받는다. 어휘의 정의는
+        지금처럼 construct-place 다(예전에는 셋 다 construct-place 였다)."""
         c = grid(self, "show_fee.goethe")
         c.edit("show_fee.goethe", "| 1 | Set | any |", "| 1 | Set | n between 1 and 4 inclusive |")
-        self.assertIn("construct-place", codes(check(c, "show_fee.goethe")))
+        self.assertNotIn("construct-place", codes(check(c, "show_fee.goethe")))
         c = grid(self)
         c.write("when.goethe", """function When(n: Small) : Small     uses Grid  grammar: 2
 unapproved
@@ -246,7 +248,7 @@ gives
 always
   none
 """)
-        self.assertEqual(codes(check(c, "when.goethe")), ["construct-place"])
+        self.assertEqual((check(c, "when.goethe")["exit"], codes(check(c, "when.goethe"))), (0, []))
         c = grid(self, "show_fee.goethe").append("grid.goethe", "\ndefine low(gauge: Gauge) : yes or no\n"
                                                                 "  is gauge.level between 0 and 4 inclusive\n")
         self.assertIn("construct-place", codes(check(c, "show_fee.goethe")))
@@ -262,8 +264,10 @@ class FormTest(unittest.TestCase):
         self.assertIn(piece_words, errors(res)[0]["message"])
 
     def test_header(self):
-        self.bad("decision Fee(n: Small) : Small, refuses Empty     uses Grid  grammar: 2\nunapproved\n\ntable\n"
-                 "  | # | n | result |\n  | 1 | any | 0 |\nalways\n  none\n", "refuses")
+        # C-59(PR #205 의 남은 질문 3, 결정 304): 결정표도 머리줄에 refuses <사유> 를 적는다. 사유가 없거나 둘이면 머리줄의 꼴이 틀렸다
+        for tail in (", refuses ", ", refuses Empty, refuses Other "):
+            self.bad("decision Fee(n: Small) : Small" + tail + "    uses Grid  grammar: 2\nunapproved\n\ntable\n"
+                     "  | # | n | result |\n  | 1 | any | 0 |\nalways\n  none\n", "[, refuses <사유>]")
         self.bad("decision Fee(n: Small) : Small     uses Grid\nunapproved\n\ntable\n  | # | n | result |\n"
                  "  | 1 | any | 0 |\nalways\n  none\n", "grammar: 2")
         self.bad("decision Fee(n) : Small     uses Grid  grammar: 2\nunapproved\n\ntable\n  | # | n | result |\n"
@@ -289,7 +293,8 @@ class FormTest(unittest.TestCase):
         self.bad(table("| # | n | l | result |", "| 1 | any | Low | 0 |", "n at least 0"), "'|' 로 시작")
         self.bad(table("| # | n | l | result |"), "행이 없습니다")
         self.bad(table("| # | n | l | result |", "| 1 | m | any | 0 |"), "값만 쓴 칸")
-        self.bad(table("| # | n | l | result |", "| 1 | any | any | refused Empty |"), "거절하지 못합니다")
+        # C-59(결정 304): 결과 칸의 거절은 'refused <사유>' 이다. 사유가 없으면 꼴이 틀렸다(예전에는 결정표는 거절하지 못한다고 알렸다)
+        self.bad(table("| # | n | l | result |", "| 1 | any | any | refused |"), "거절은 'refused <사유>' 로 적고")
 
     def test_since(self):
         def rows(r1, r2="0"):
@@ -333,25 +338,21 @@ class FormTest(unittest.TestCase):
                 self.bad(row(cell), why)
 
     def test_yes_no_under_a_call_head(self):
-        """부름을 머리에 둔 열은 값의 열이라 칸의 yes, no 는 equals yes, equals no 인데, 그 칸에 yes, no 를 적는 꼴은 아직
-        받지 않는다(C-54 나의 남은 질문, 199-5). 그것을 알리고 사람이 적지 않은 글을 탓하지 않는다(독립 검토 RD-2).
-        2단계의 라(결정 260의 1)부터 칸의 equals yes, equals no 는 받으므로 글이 그 길을 알린다(tests/test_c54_expr).
-        그 전에는 "부름에 equals yes 나 equals no 를 붙여 견주는 꼴은 아직 받지 않습니다"였다."""
+        """부름을 머리에 둔 열은 값의 열이라 칸의 yes, no 는 equals yes, equals no 다. C-59(PR #205 의 남은 질문 1 의 답 (A),
+        결정 302)부터 그 칸에 yes, no 를 적는 꼴도 받는다. 예전에는 decision-form(조각 call-cell, 종료 코드 2)이었다(C-54 나의
+        남은 질문, 199-5)."""
         c = grid(self).write("big.goethe", "function Big(n: Small) : yes or no     uses Grid  grammar: 2\nunapproved\n\n"
                                            "requires\n  none\ngives\n  n at least 5\nalways\n  none\n")
         dc(c, "callhead.goethe", "decision CallHead(n: Small, l: Level) : Small",
            ["| # | Big(n: n) | l | result |", "| 1 | yes | Low | 1 |", "| 2 | no | Low | 0 |", "| 3 | any | Mid | 2 |",
             "| 4 | any | High | 3 |"])
         res = check(c, "callhead.goethe")
-        self.assertEqual((res["exit"], codes(res)), (2, ["decision-form", "decision-form"]))
-        self.assertIn("부름을 머리에 둔 열의 칸에 yes, no 를 적는 꼴은 아직 받지 않습니다. 칸에 equals yes 나 equals no 를 "
-                      "적거나(결정 260의 1) 그 조건을 머리에 직접 적습니다", errors(res)[0]["message"])
-        # 같은 부름을 두 열의 머리에 적어도 행마다 하나만 알린다(재확인의 재확인 N2)
+        self.assertEqual((res["exit"], codes(res)), (0, []), errors(res))
+        # 같은 부름을 두 열의 머리에 적어도 받는다
         dc(c, "dup.goethe", "decision Dup(n: Small, l: Level) : Small",
            ["| # | Big(n: n) | Big(n: n) | l | result |", "| 1 | yes | yes | Low | 1 |", "| 2 | no | no | Low | 0 |",
             "| 3 | any | any | Mid | 2 |", "| 4 | any | any | High | 3 |"])
-        self.assertEqual(codes(check(c, "dup.goethe")), ["decision-form", "decision-form"])
-        self.assertNotIn("Big(…) equals yes", errors(res)[0]["message"])
+        self.assertEqual(check(c, "dup.goethe")["exit"], 0)
 
     def test_yes_no_under_a_call_head_keeps_the_call_errors(self):
         """부름인 머리 아래의 yes, no 는 부름을 풀고 머리를 확인한 뒤에 본다. 알 수 없는 이름, 어휘의 정의의 부름,

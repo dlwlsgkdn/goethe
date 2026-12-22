@@ -1,1 +1,18 @@
-오류: w/show_between.goethe:14: between … inclusive 은(는) lifecycle #1 의 when 칸 에 쓸 수 없습니다. 쓸 수 있는 자리는 always 문장, within 문장의 조건, examples 의 expect, 함수의 requires 이고, 결정표의 칸은 between A and B inclusive 만 받습니다
+기능 ShowBand  (어휘 Grid, 범위 small: 대상의 인스턴스 1개)
+
+[1/4] 닫힘 검사
+  통과  받는 사건 1개마다 reactions 표의 행이 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 1개, 전이 6개를 모두 확인했습니다
+  오류  [reactions] reactions × Set: 조건이 정확히 하나만 성립해야 하는데 0개가 성립합니다
+        시나리오: Set(g1, n: 0)
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Set(g1, n: 1)
+       ⇒ g1: level 0 → 0, emits Shown(g1, value: 1)  (reactions #1)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  (없음)
+
+결과: 실패. 위 오류를 해결해야 합니다.

@@ -768,7 +768,7 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 | `c54-always-value-inputs`, `c54-always-broken`, `c54-json-always` | 거절하는 함수의 `always`는 값을 내는 입력에서만 봄. 거짓이면 `function-always`. `--json`은 `since guard`의 값이 선언된 전체의 입력 하나에서 결과 타입 밖(`function-negative`)인 것과 함께. 0, 1, 1 | "알 수 없는 절" |
 | `c54-no-basis`, `c54-since-guard-zero`, `c54-since-guard-bare` | `since`가 없는 값이 선언된 전체에서 결과 타입을 넘음(`no-basis`), `since guard`의 값이 0으로 나눔(`function-negative`), 갈래 없는 `gives`의 `since guard`(`function-form`). 1, 1, 2 | "알 수 없는 절" |
 | `c54-values-missing`, `c54-json-values`, `c54-values-yesno` | 범위에 입력 타입의 `values` 줄이 없음, 예·아니오 타입의 입력(발견 22의 가장 좁은 꼴). 종료 코드 2(`c54-values-yesno`는 나에서 0, 아래 "2단계의 나") | "알 수 없는 절" |
-| `c54-form-header`, `c54-json-form`, `c54-form-untyped`, `c54-form-no-mark`, `c54-form-ensures`, `c54-form-gives-mixed`, `c54-form-missing-section`, `c54-form-between` | 함수 파일의 읽기 오류(머리줄, 타입 없는 입력, 표지 없음, `ensures`, `when` 갈래와 갈래 없는 식을 섞음, 빠진 절, `when` 갈래의 `between`). 종료 코드 2 | "알 수 없는 절"(표지 없는 것은 "기능 Same(a: 의 머리줄에 …") |
+| `c54-form-header`, `c54-json-form`, `c54-form-untyped`, `c54-form-no-mark`, `c54-form-ensures`, `c54-form-gives-mixed`, `c54-form-missing-section`, `c54-form-between` | 함수 파일의 읽기 오류(머리줄, 타입 없는 입력, 표지 없음, `ensures`, `when` 갈래와 갈래 없는 식을 섞음, 빠진 절, `when` 갈래의 `between`). 종료 코드 2. `-between`은 C-59(결정 300)부터 받아 종료 코드 0 | "알 수 없는 절"(표지 없는 것은 "기능 Same(a: 의 머리줄에 …") |
 | `c54-other-command` | 함수 파일에 `check` 말고 다른 명령(`questions`). `function-form`의 꼴 `command`. 종료 코드 2 | "알 수 없는 절" |
 | `c54-function-reads-state`, `c54-json-reads`, `c54-function-calls-feature` | 함수가 상태를 읽거나 기능을 부름(`function-reads`). 종료 코드 2 | "알 수 없는 절" |
 | `c54-feature-calls-function` | 기능이 거절하지 않는 함수 `Scale`을 내보내는 사건의 값에서 부름. 종료 코드 0 | "어휘에 없는 정의: Scale", 종료 코드 2 |
@@ -823,8 +823,8 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 | `c54-decision-choice`, `c54-decision-six-rows` | 식 하나만 살피고 행이 다섯 이하인 결정표는 오류(`decision-choice`, 결정 118. 2절의 `Shipping`을 결정표로 쓴 것, 2), 식 하나에 행이 여섯이면 통과(결정 134. 칸의 `between … inclusive`, 0) | "알 수 없는 절" |
 | `c54-decision-overlap`, `c54-decision-gap`, `c54-decision-vacuous` | 열거한 입력에서 행이 겹침, 맞는 행이 없음, 맞는 입력이 없는 행(발견 19의 행). 종료 코드 1 | "알 수 없는 절" |
 | `c54-decision-condition-head` | 머리에 조건을 두고 칸에 `yes`, `no`, `any`(2-2의 (가)). 예·아니오 입력의 머리는 칸의 `yes`, `no`를 `equals`로 읽음(결정 161). 종료 코드 0 | "알 수 없는 절" |
-| `c54-decision-between-head`, `c54-decision-between-when`, `c54-decision-between-define` | `between … inclusive`는 결정표의 머리 행, 표의 `when` 칸, 어휘의 `define`에서 지금처럼 오류(결정 120, 137. 함수의 `when` 갈래는 가의 `c54-form-between`). 머리 행이면 그 열의 칸으로 옮기라고 알림(`construct-place`의 꼴 `decision-head`). 종료 코드 2 | "알 수 없는 절", `when` 칸과 `define`은 같음 |
-| `c54-decision-form`, `c54-decision-header-refuses`, `c54-decision-since-any`, `c54-decision-other-command` | 결정표의 읽기 오류(조건 머리의 칸, 빈칸, 값만 쓴 칸, 행 번호), 머리줄의 `refuses`, 칸이 모두 `any`인 행의 `since guard`, `check` 말고 다른 명령. 종료 코드 2 | "알 수 없는 절" |
+| `c54-decision-between-head`, `c54-decision-between-when`, `c54-decision-between-define` | `between … inclusive`는 결정표의 머리 행, 표의 `when` 칸, 어휘의 `define`에서 지금처럼 오류(결정 120, 137. 함수의 `when` 갈래는 가의 `c54-form-between`). 머리 행이면 그 열의 칸으로 옮기라고 알림(`construct-place`의 꼴 `decision-head`). 종료 코드 2. C-59(결정 300)부터 `-when`은 `when` 칸의 `between`을 받아 탐색의 `guard`(1)이고, 셋 모두 공통 글이 받는 자리를 더 적음 | "알 수 없는 절", `when` 칸과 `define`은 같음 |
+| `c54-decision-form`, `c54-decision-header-refuses`, `c54-decision-since-any`, `c54-decision-other-command` | 결정표의 읽기 오류(조건 머리의 칸, 빈칸, 값만 쓴 칸, 행 번호), 머리줄의 `refuses`, 칸이 모두 `any`인 행의 `since guard`, `check` 말고 다른 명령. 종료 코드 2. C-59(결정 304)부터 머리줄의 `refuses`를 받아 `-header-refuses`는 그 자료의 선택 규칙(`decision-choice`)으로 2 | "알 수 없는 절" |
 | `c54-decision-reads-state`, `c54-decision-cycle`, `c54-decision-define-calls` | 결정표가 상태를 읽음(`decision-reads`), 결정표와 함수가 서로 부르는 고리, 어휘의 정의가 결정표를 부름(`unknown-define`, 196-14의 좁은 꼴). 종료 코드 2 | "알 수 없는 절", 정의는 닫힘 검사의 `no-basis`와 기능의 줄의 "어휘에 없는 정의: Fee" |
 | `c54-decision-feature-calls`, `c54-decision-function-calls`, `c54-decision-argument-no-basis`, `c54-decision-requires-guard` | 기능과 함수가 결정표를 부름(0), 기능이 결정표에 준 인자가 입력 타입을 넘음(`no-basis`, 1), 결정표가 `requires`가 있는 함수를 결과 칸에서 `since` 없이 부름(`requires-since`의 꼴 `decision-guard`, 1) | 기능은 닫힘 검사의 `no-basis`와 "어휘에 없는 정의: Fee", 함수는 "알 수 없는 함수 Fee", 결정표는 "알 수 없는 절". 모두 종료 코드 2 |
 | `c54-decision-json-rows` | 결정표의 `--json`(열쇠 `decision`, `rows`, 선언된 전체로 연 입력 `declared`). 종료 코드 0 | "알 수 없는 절" |
@@ -850,13 +850,13 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 | `c57-callee-vacuous` | 오류 1의 가장 좁은 꼴. 부른 `Bump`의 공허한 갈래는 부르는 쪽에 올리지 않음. 종료 코드 0 | 같은 판정, "타입으로 확인" |
 | `c57-twice-function`, `c57-twice-mixed` | 오류 3. 같은 이름의 함수 파일 둘, 함수와 결정표 파일의 `check`도 `twice`. 종료 코드 2 | 통과(종료 코드 0) |
 | `c57-function-no-input`, `c57-decision-no-input` | 13-1(결정 278). 입력이 없는 함수와 결정표. 종료 코드 2 | 함수는 통과(0), 결정표는 머리 행의 꼴의 오류(2) |
-| `c57-yesno-value` | 13-2(결정 279). 예·아니오 결과의 함수의 값 `yes`, `no`의 글에 한 문장. 종료 코드 2 | 같은 판정, 그 문장 없음 |
+| `c57-yesno-value` | 13-2(결정 279). 예·아니오 결과의 함수의 값 `yes`, `no`의 글에 한 문장. 종료 코드 2. C-59(결정 303)부터 받아 0 | 같은 판정, 그 문장 없음 |
 | `c57-monitor-handled-alert`, `c57-monitor-handled-only-after` | #197-1(결정 281). `monitor`가 `handled by` 행의 경보를 `count of`와 `only after`의 판정에 넣음. A1이 깨진 것만. 종료 코드 1 | 진술에 없는 출력과 요구한 출력이 없음, A2가 깨짐(종료 코드 1) |
 | `c57-handled-table`, `c57-json-handed-off-table` | #197-2. `handled-self`, `handed-off`의 글이 "reactions #3", `params.table`. 종료 코드 1 | "lifecycle #3" |
 | `c57-narrow-between-oneof` | #199-1(결정 283). 칸의 `between`과 열거 입력의 `is one of`로 좁힌 넓은 타입. 종료 코드 0 | 상한을 넘었다는 `decision-negative`(1) |
 | `c57-function-choice`, `c57-json-function-choice` | #199-2(결정 284). 식 둘, 갈래 여섯의 함수가 `function-choice`. 종료 코드 2 | 통과(0), 공허함(1) |
 | `c57-requires-since-statement`, `c57-requires-since-list` | #199-10(결정 285). `since I1` 아래의 `requires` 함수의 부름이 `requires-since`. 종료 코드 1. `-list`(`since guard, I1`)는 C-58(결정 294)부터 받아 종료 코드 0 | 통과(0) |
-| `c57-gives-between` | #199-11(결정 286). 예·아니오 결과의 함수의 값의 `between`이 `construct-place`. 종료 코드 2 | 통과(0) |
+| `c57-gives-between` | #199-11(결정 286). 예·아니오 결과의 함수의 값의 `between`이 `construct-place`. 종료 코드 2. C-59(결정 300)가 공통 글만 바꿈 | 통과(0) |
 | `c57-refuses-since-list` | #199-13(결정 287). `since guard, I1` 아래의 거절할 수 있는 함수의 부름을 받음. 종료 코드 0 | `function-call`의 꼴 `guard-list`(2) |
 | `c57-example-grade`, `c57-example-parking-fee`, `c57-example-tariff`, `c57-example-bill-water` | 예제 65, 15, 66이 원고 그대로 지시의 수로 통과(10가지와 갈래 5개, 10가지, 6가지, 70/420과 포화 넷). 종료 코드 0 | 같음(예제가 없었음) |
 
@@ -874,8 +874,8 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 | `c54-cell-three`, `c54-event-three` | 세 갈래 `equals 1`, `equals 2`, `equals 3`. 0 | "조건 확인 필요"(1) |
 | `c54-cell-swapped`, `c54-event-swapped` | 쪽을 바꾼 `3 equals …`과 `… is not 3`(결정 199의 짝이 아님). 0 | "조건 확인 필요"(1) |
 | `c54-cell-enum`, `c54-event-enum` | 받은 값 `size`의 열거의 값 셋(`Small`, `Medium`, `Large`)을 모두 적은 갈래. 0 | "조건 확인 필요"(1) |
-| `c54-cell-overlap`, `c54-event-overlap` | 두 갈래가 `upcoming 2`에서 겹침. 탐색의 `guard`("2개가 성립합니다")와 쓰이지 않는 행의 공허함. 1 | 같은 두 오류에 "조건 확인 필요"가 더해짐(1) |
-| `c54-cell-gap`, `c54-event-gap` | 두 갈래가 `upcoming 2`를 덮지 못함. "0개가 성립합니다"와 공허함. 1 | 같은 두 오류에 "조건 확인 필요"가 더해짐(1) |
+| `c54-cell-overlap`, `c54-event-overlap` | 두 갈래가 `upcoming 2`에서 겹침. 탐색의 `guard`("2개가 성립합니다")와 쓰이지 않는 행의 공허함. 1. C-59(평가 반복 15바퀴의 오류 2)부터 `guard`의 글이 칸과 겹친 행을 적음 | 같은 두 오류에 "조건 확인 필요"가 더해짐(1) |
+| `c54-cell-gap`, `c54-event-gap` | 두 갈래가 `upcoming 2`를 덮지 못함. "0개가 성립합니다"와 공허함. 1. C-59(오류 2)부터 `guard`의 글이 칸을 적음 | 같은 두 오류에 "조건 확인 필요"가 더해짐(1) |
 | `c54-cell-impossible`, `c54-event-impossible` | 조건 행 `less than 3`과 같은 칸의 `impossible since A1`(결정 263). `Take`가 두 번까지라 `upcoming 3`에서는 오지 않음. 0. `Start`의 횟수의 포화 주의는 판정과 닿지 않음 | 겹침, `impossible` 행에 닿음, 조건 행의 공허함(1). `impossible` 행이 먼저 쓰였음 |
 | `c54-cell-impossible-reached`, `c54-event-impossible-reached` | 같은 칸에서 `Take`가 세 번까지라 `upcoming 3`에서 옴. `impossible` 행에 닿은 오류(`impossible-reached`) 하나. 1 | 겹침, `impossible-reached`, 공허함(1) |
 | `c54-cell-impossible-any`, `c54-cell-ignored-mixed` | 조건 없는 행(`any`)과 `impossible` 행, 조건 행과 `ignored` 행은 짝이 아니어서 지금처럼 겹침(결정 263의 가장 좁은 꼴). 1 | 같음 |
@@ -896,11 +896,11 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 | --- | --- | --- |
 | `c58-enum-call`, `c58-yesno-call`, `c58-json-enum-call` | 오류 1(결정 280의 2). 결과가 열거나 예·아니오인 함수의 값, 결정표의 칸에 부름이 들면 [2/3]이 "부른 함수 … 의 check 에 기댐 (결과 타입 … 의 값)", `--json`의 `places.checked`가 `how: call`과 `calls`, `type`. 종료 코드 0 | 같은 판정. "결과 타입의 값입니다", `how: kind` |
 | `c58-divisor-function`, `c58-divisor-decision` | 오류 4. 함수의 갈래 조건과 결정표의 머리의 나머지(`remainder of n by m`)의 나누는 수가 0일 수 있으면 그 자리에는 `since`를 적지 못한다고 하고 0이 될 수 없는 타입이나 `larger of m and 1`을 안내(부분 `divisor-place`). 종료 코드 1 | 같은 판정. "…since 근거가 없습니다" |
-| `c58-choice-refuses` | 14-1 (다)(마)(결정 292). 거절이 있고 살피는 식이 둘인 함수의 `function-choice`의 끝에 "거절은 식 하나로 가르는 함수에 두고 나머지를 거절 없는 결정표로 빼 부릅니다". 종료 코드 2 | 같은 판정, 그 문장 없음 |
-| `c58-decision-refused-cell` | 14-1. 결정표의 `result` 칸의 `refused`도 같은 안내. 종료 코드 2 | 같은 판정. "거절이 있는 규칙은 함수로 씁니다" |
+| `c58-choice-refuses` | 14-1 (다)(마)(결정 292). 거절이 있고 살피는 식이 둘인 함수의 `function-choice`의 끝에 "거절은 식 하나로 가르는 함수에 두고 나머지를 거절 없는 결정표로 빼 부릅니다". 종료 코드 2. C-59(결정 304)부터 그 끝이 결정표의 거절 칸을 안내함 | 같은 판정, 그 문장 없음 |
+| `c58-decision-refused-cell` | 14-1. 결정표의 `result` 칸의 `refused`도 같은 안내. 종료 코드 2. C-59(결정 304)부터 칸의 `refused <사유>`를 받아, 머리줄에 사유가 없는 이 자료는 `decision-refuses`(1) | 같은 판정. "거절이 있는 규칙은 함수로 씁니다" |
 | `c58-choice-literal-left`, `c58-choice-enum-left` | 200-7 (가)(결정 295). 비교의 왼쪽이 리터럴 `0`이거나 열거의 값 `Up`이면 다른 쪽을 세어 살피는 식이 하나. 종료 코드 0 | `function-choice`(식 `0, n`, `Up, md`. 2) |
 | `c58-choice-calls` | PR #200의 남은 질문 4(결정 299). `function-choice`가 살피는 식의 부름을 인자째로(`IsBig(n: n), IsBig(n: m)`). 종료 코드 2 | 같은 판정. `IsBig(…), IsBig(…)` |
-| `c58-decision-yesno-cell` | PR #200의 남은 질문 3(결정 299). 결과가 `yes or no`인 결정표의 칸에 `yes`, `no`를 적으면 `expr-kind`의 끝에 "결과가 yes or no 인 결정표의 result 칸은 조건으로 적습니다". 종료 코드 2 | 같은 판정, 그 문장 없음 |
+| `c58-decision-yesno-cell` | PR #200의 남은 질문 3(결정 299). 결과가 `yes or no`인 결정표의 칸에 `yes`, `no`를 적으면 `expr-kind`의 끝에 "결과가 yes or no 인 결정표의 result 칸은 조건으로 적습니다". 종료 코드 2. C-59(결정 303)부터 받아 0 | 같은 판정, 그 문장 없음 |
 | `c58-head-lifecycle`, `c58-head-reactions` | 14-2 (가)(결정 293). 2단계 꼴의 `lifecycle` 표의 머리 행이 `# in on when next does emits`와, `reactions` 표의 머리 행이 `# on when does emits`와 열 이름이나 차례가 다르면 읽을 때의 오류 `row-form`(부분 `head-row`). 종료 코드 2 | 통과(0) |
 | `c58-example-parcel-fee`, `c58-example-take-parcel`, `c58-example-ticket`, `c58-example-judge` | 결정 297. 예제 70(택배 요금 결정표와 그것을 부르는 기능), 71(영화 관람료), 72(가위바위보)가 원고 그대로 지시의 수로 통과(18가지와 행 6개, 상태 114개와 전이 2052개, 16가지와 행 6개, 9가지와 행 7개). 종료 코드 0 | 같음(예제가 없었음) |
 
@@ -919,13 +919,35 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 | `c54-expr-either-paren` | 괄호 규칙. 두 항이 묶음이 아님(`either-atom`), 셋을 잇거나 다른 조건과 섞거나 `not`·`whenever`·`exactly when`의 항으로 괄호 없이 씀(`either-mix`), 항 자리의 `either`(`either-form`), `either` 없는 `or`(지금처럼 "해석되지 않은 부분이 남음"). 2 | 같은 판정. 어휘의 `either`와 줄마다 "아직 받지 않는 꼴"(맨 `or` 둘은 같음) |
 | `c54-expr-yesno-call-errors` | 결정 260의 3. `yes equals <부름>`, `<부름> is not yes·no`는 부름의 글(`yesno-call`), 부름과 예·아니오 필드, `yes equals no`, 필드끼리는 결정 161의 글(`yesno`), 상수는 `condition`, 부름과 수는 `compare`. 2 | 같은 판정. 어휘의 `either`가 먼저 막음(어휘를 이중 부정으로 바꾸면 같은 아홉 줄이 모두 오류이고 부름의 셋은 `yesno`의 글) |
 | `c54-expr-path-deep` | 결정 262의 가장 좁은 꼴. 두 겹 `booking.room.wing.open`은 지금처럼 `unknown-field`(꼴 `path`)이고 글은 둘째 겹을 짚음(`name: open`, `path: booking.room.wing`). 한 겹의 I1은 통과. `--json`. 2 | 같은 판정(글은 첫 겹 `wing`을 짚음, `path: booking.room`). 어휘의 `either`가 먼저 막음 |
-| `c54-expr-path-expect` | `examples`의 `expect`의 `b1.room.taken`은 지금처럼 `example-expect`(결정 223). 2 | 같은 판정. 어휘의 `either`가 먼저 막음 |
+| `c54-expr-path-expect` | `examples`의 `expect`의 `b1.room.taken`은 지금처럼 `example-expect`(결정 223). 2. C-59(결정 305)부터 한 겹을 읽어 0 | 같은 판정. 어휘의 `either`가 먼저 막음 |
 | `c54-expr-path-target` | 어휘의 사건의 효과의 대상 `booking.room.wing.tally`(갱신의 대상)는 지금처럼 `unknown-field`(꼴 `path`). 2 | 같은 판정. 어휘의 `either`가 먼저 막음 |
 | `c54-expr-decision-call-head` | 결과가 `yes or no`인 함수 `Big`의 부름을 머리에 둔 결정표 열의 칸에 `equals yes`, `equals no`. 0 | `expr-kind`의 `yesno`(칸 둘, 2) |
 
 기대 출력이 바뀐 기존 사례는 둘입니다. `c40-expr-either`는 괄호로 묶은 I7을 받아 오류가 하나가 되고, 괄호 없는 I8의 글이 "괄호가 필요함. either … or 의 두 항은 괄호로 묶은 조건, not, 부름임"(토큰 13)으로 바뀝니다(종료 코드 2 그대로). `c49-json-field-path`는 불변식의 `machine.drawer.total`이 한 겹이라 읽히고 성립해 종료 코드가 2에서 0으로 바뀝니다(결정 262). 둘의 `cmd`의 주석도 고쳤습니다. 그 밖의 기존 사례의 기대 출력은 그대로입니다.
 
 `test_c54_expr.py`가 단위 시험입니다(40개). `either`의 해석(꼴, 괄호로 섞기, 두 항의 묶음, 섞을 때의 괄호, 항 자리, 맨 `or`, 이름으로 쓴 `either`와 `either(x: …)` 호출, 이름이 `either`인 묶은 변수나 매개변수가 있어도 `either … or`, 옛 꼴은 그대로)은 `EitherParseTest`, 고정 자료와 괄호 규칙의 사례, 평가, 두 항이 조건인 것, 표의 `when` 칸과 함수의 `when` 갈래와 결정표의 머리, 정의의 결과가 수이면 오류인 것은 `EitherTest`, 결정 260의 1과 3(정의, 함수, 결정표의 부름과 머리, `expect`, 평가의 뜻, 그대로인 오류)은 `YesNoCallTest`, 결정 262(값을 읽고 상태를 따라가는 것, 효과의 값도 읽는 것, 두 겹과 `expect`와 갱신의 대상과 그 안의 조회의 열쇠와 어휘의 정의의 본문은 그대로, 두 겹의 글이 알리는 길이 통과, 목록의 항목의 참조(`items/`)와 범위에 없는 인스턴스의 `unknown-instance`, 참조 필드 뒤의 없는 필드는 꼴 `path`의 안내 없는 글)는 `PathTest`, `count of`(더하고 빼고 견주기, `between`, 그 밖의 자리(`remainder of`, `divided by` 포함)는 그대로)는 `CountTest`가 봅니다. `09fc604`의 검사기에 이 시험과 고정 자료를 얹으면 40개 가운데 36개가 실패합니다. 통과하는 넷은 그대로인 동작(이름으로 쓴 `either`와 `or`, `either(x: …)` 호출, 맨 `or`, 1단계 꼴의 `either`)을 지킵니다. 기존 시험에서 바꾼 것은 다음입니다. `test_c40_review_fixes.py`의 `EitherTest.test_either_is_not_read_as_a_call`(괄호로 묶은 꼴은 통과, 괄호 없는 꼴과 항 자리는 새 글), `test_c49_review_fixes.py`의 `ChainedFieldTest`(불변식의 한 겹은 통과, `guide-ai.md`의 경로 문법), `test_c54_decision.py`의 `FormTest.test_yes_no_under_a_call_head`(부름을 머리에 둔 열의 `yes`, `no` 칸의 글), `test_c56_review_fixes.py`의 `INVARIANTS`(`count of`와 단위 있는 수의 견주기와 덧셈이 통과, 단위 없는 필드와 `larger of`는 그대로 오류), `test_c37_expr.py`의 `test_unit_rules_beyond_add_and_times`(단위가 맞지 않는 목록에서 `count of`의 덧셈을 빼고 `times 1`을 넣음)입니다.
+
+### 평가 반복 15바퀴의 반영 (C-59)
+
+`c59-`로 시작하는 사례입니다. 프로젝트 세션의 평가 반복 15바퀴(`09fc604`를 평가)의 오류 둘과, 소유자가 2026-12-22에 답한 것(15-1 (가), 203-1 (가), PR #205의 남은 질문 1~9, 5-3의 결정 기록. 결정 300~308), 예제 넷(결정 309), PR #205의 남은 질문 12와 넘길 것 1(결정 310), PR #203이 넘긴 `audit`의 since 줄을 봅니다. 고정 자료는 `tests/fixtures/c59/`(어휘 `Dial`과 범위 `dial.world`. 범위의 이름은 `small`이 아님)와 `tests/fixtures/c54/expr/`의 `Lodge`입니다.
+
+| 사례 | 무엇을 보는가 | 고치기 전 |
+| --- | --- | --- |
+| `c59-audit-received` | 오류 1. 받은 값 `n`을 읽는 갈래의 겹침·빈틈을 "도달한 값과 Set.n 의 열거한 값에서" 본다고 적음. `audit`, 종료 코드 1(승인 안 됨) | "도달한 값에서" |
+| `c59-between-when`, `c59-between-branch` | 15-1 (가)(결정 300). 기능 표의 `when` 칸과 함수의 `when` 갈래의 `between … inclusive`. 0 | `construct-place`(2) |
+| `c59-head-missing`, `c59-head-after`, `c59-json-head-missing` | 203-1 (가)(결정 301). 머리 행이 없거나 행 뒤에 있는 표가 `row-form`(부분 `head-missing`, `head-after`). 2 | 통과(0) |
+| `c59-decision-call-cell` | PR #205의 남은 질문 1 (A)(결정 302). 예·아니오를 내는 부름을 머리에 둔 열의 칸 `yes`, `no`. 0 | `decision-form`의 `call-cell`(2) |
+| `c59-yesno-caller` | 남은 질문 2 (가)(결정 303). 값에 `yes`, `no`를 그대로 적은 함수를 갈래의 조건으로 부름. 0 | 부른 함수가 `expr-kind`(2) |
+| `c59-decision-refused`, `c59-decision-refused-caller`, `c59-json-decision-refuses` | 남은 질문 3 (가)(결정 304). 결정표의 머리줄의 `refuses`와 칸의 `refused <사유>`, `since guard`를 붙인 부름(0), 머리줄의 사유로 거절하는 칸이 없음(`decision-refuses`, 1) | `decision-form`(2) |
+| `c59-expect-ref-field` | 남은 질문 5(결정 305). `expect`의 한 겹 경로가 가리키는 엔티티에 없는 필드가 `example-expect`(부분 `ref-field`)이고 그 엔티티의 필드를 알림. 2 | 같은 판정, 결정 223의 글 |
+| `c59-ref-argument` | 남은 질문 6(결정 306). 정의의 엔티티 매개변수에 참조 필드 `booking.room`을 그대로 넘김. 0 | 탐색에서 "알 수 없는 필드: taken"(2) |
+| `c59-either-form` | 남은 질문 12(결정 310). 뒤에 `or`가 없는 `either`의 위치 인자가 `either-form`의 글. 2 | 같은 판정, "인자에 이름이 필요함" |
+| `c59-audit-calls` | PR #203이 넘긴 것. `audit`의 since 줄이 사건의 열거 값 자리에 든 부름도 부른 단위의 `check`에 기댄다고 적음(예제 80). 1(승인 안 됨) | 그 자리를 적지 않음 |
+| `c59-example-charge-battery`, `c59-example-price-of`, `c59-example-serve-coffee`, `c59-example-band-of`, `c59-example-half`, `c59-example-fare`, `c59-example-price`, `c59-example-sell-ticket`, `c59-example-judge`, `c59-example-best-of-three` | 결정 309. 예제 78~81이 원고의 수(상태 86개와 전이 344개, 3가지와 갈래 3개, 상태 120개와 전이 480개, 8가지와 갈래 4개, 2가지, 8가지와 행 6개, 16가지, 상태 64개와 전이 1024개, 9가지와 행 7개, 상태 32개와 전이 288개)로 통과. 0 | 없음 |
+
+기대 출력이 바뀐 기존 사례는 스물셋입니다. 오류 2로 `guard`의 글의 머리에 칸이 붙은 것이 열(`c01-guard-gap`, `c01-guard-overlap`, `c03-json-guard-gap`, `c03-json-negative-reached`, `c50-guard-saturated`, `c54-cell-gap`, `c54-cell-overlap`, `c54-event-gap`, `c54-event-json-gap`, `c54-event-overlap`. 종료 코드 그대로), 결정 300으로 `construct-place`의 공통 글이 받는 자리를 더 적은 것이 다섯(`c05-construct-place`, `c05-json-construct-place`, `c54-decision-between-define`, `c54-decision-between-head`, `c57-gives-between`. 종료 코드 그대로)입니다. 종료 코드가 바뀐 것은 여섯입니다. `c54-form-between`(2에서 0, 결정 300), `c54-decision-between-when`(2에서 1. `when` 칸의 `between`을 받아 그 자료의 빈칸이 드러남. 입력에 부른 결정표와 함수의 파일을 더함), `c54-expr-path-expect`(2에서 0, 결정 305), `c57-yesno-value`와 `c58-decision-yesno-cell`(2에서 0, 결정 303), `c58-decision-refused-cell`(2에서 1, 결정 304)입니다. 글만 바뀐 것이 둘 더 있습니다. `c54-decision-header-refuses`(머리줄의 `refuses`를 받아 그 자료의 선택 규칙 `decision-choice`가 남음. 2 그대로), `c58-choice-refuses`(거절의 안내가 결정표의 거절 칸으로. 2 그대로)입니다.
+
+`test_c59_review_fixes.py`가 단위 시험입니다. 오류 1은 열거한 값, 선언된 전체, 상태만 읽는 갈래와 `--json`의 키(`AuditReceivedTest`), 오류 2는 빈틈, 겹친 행, 생애 주기의 칸, `--json`의 `params`(`GuardCellTest`), 결정 300~306과 310은 저마다의 시험 묶음(`BetweenWhenTest`, `HeadRowPlaceTest`, `CallCellTest`, `YesNoValueTest`, `RefusedCellTest`, `ExpectPathTest`, `RefArgumentTest`, `EitherFormTest`), PR #203이 넘긴 것은 `RowSinceCallTest`, 예제는 `ExamplesTest`, 문서는 `DocsTest`가 봅니다. 결정 300~305가 뒤집은 앞 반영의 시험(`test_c05_constructs`, `test_c37_expr`, `test_c37_switch`, `test_c40_review_fixes`, `test_c49_review_fixes`, `test_c50_review_fixes`, `test_c51_review_answers`, `test_c54_cells`, `test_c54_decision`, `test_c54_expr`, `test_c57_review_fixes`, `test_c58_review_fixes`)은 새 판정에 맞추고 무엇이 바뀌었는지 독스트링에 적었습니다.
 
 ## 문서 출력 검사
 

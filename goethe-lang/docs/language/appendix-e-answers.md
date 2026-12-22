@@ -123,7 +123,7 @@ I2가 깨집니다. 준비된 꾸러미의 줄만큼 떼어 둔 수가 늘지 �
   | 1  | Draft     | Submit         | fits(basket: basket)           | Ready     | nothing | PickupNotice()                                                                                               |
 ```
 
-검사: 실패합니다(종료 코드 1). `[I2] 불변식이 깨집니다` `observes 의 송신 사건 ItemHeld 을(를) 내보내는 행이 없습니다` `[lifecycle] 조건이 정확히 하나만 성립해야 하는데 0개가 성립합니다`
+검사: 실패합니다(종료 코드 1). `[I2] 불변식이 깨집니다` `observes 의 송신 사건 ItemHeld 을(를) 내보내는 행이 없습니다` `[lifecycle] Ready × Collect: 조건이 정확히 하나만 성립해야 하는데 0개가 성립합니다`
 
 ## 8. 해 볼 것 8-1
 

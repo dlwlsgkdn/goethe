@@ -263,7 +263,7 @@ class ProposalTextTest(unittest.TestCase):
                       "갈래를 읽고, 그 밖의 파일(옛 꼴)과 2단계의 라~바와 3·4단계의 구문은 읽지 못합니다", self.lines[14])
         self.assertIn("2단계의 가와 나(`function`, `decision`)는 구현되었고(지금은 `check`만 받음), 다(여러 갈래)도 구현되었으며, "
                       "2단계의 라~바", self.lines[16])
-        self.assertIn("272~299", self.lines[2])
+        self.assertIn("272~310", self.lines[2])        # C-59 가 300~310 을 더했다
         self.assertNotIn("다~바와 3·4단계는 구현 전", self.text)
 
     def test_what_this_document_relies_on(self):
@@ -279,8 +279,10 @@ class ProposalTextTest(unittest.TestCase):
         self.assertNotIn("받으므로(8절의 \"판정\") 이 줄에", self.text)
 
     def test_section_six_sentence(self):
-        self.assertIn("결과가 `yes or no`인 함수의 값은 `yes`나 `no`를 그대로 적지 않고 조건(비교, 술어, `and`, `not`)으로 "
-                      "적습니다(결정 279).", self.text)
+        """C-59(PR #205 의 남은 질문 2 의 답 (가), 결정 303)가 결정 279 를 대체해 이 문장을 바꿨다."""
+        self.assertIn("결과가 `yes or no`인 함수의 값에는 `yes`나 `no`를 그대로 적거나 조건(비교, 술어, `and`, `not`)을 "
+                      "적습니다(결정 303. 값을 조건으로만 적게 한 결정 279를 대체).", self.text)
+        self.assertNotIn("`yes`나 `no`를 그대로 적지 않고 조건(비교, 술어, `and`, `not`)으로 적습니다(결정 279).", self.text)
 
 
 # ───────────────────────────── 오류 3: 같은 이름의 파일 둘 ─────────────────────────────
@@ -344,28 +346,27 @@ class NoInputTest(unittest.TestCase):
 
 
 class YesNoValueTest(unittest.TestCase):
-    """결과가 yes or no 인 함수의 값은 조건으로 적는다(13-2 의 답 (나), 결정 279). 판정은 그대로이고 글에 한 문장을 더했다."""
+    """결과가 yes or no 인 함수의 값은 조건으로 적는다(13-2 의 답 (나), 결정 279). 판정은 그대로이고 글에 한 문장을 더했다.
+    C-59(PR #205 의 남은 질문 2 의 답 (가), 결정 303)가 결정 279 를 대체해 값의 yes, no 를 받는다(예전에는 expr-kind,
+    종료 코드 2)."""
 
     def test_literals(self):
         res = check(meter(self, "forms", "big.goethe"), "big.goethe")
-        self.assertEqual((res["exit"], codes(res)), (2, ["expr-kind", "expr-kind"]))
-        for text in messages(res):
-            self.assertTrue(text.endswith("결과가 yes or no 인 함수의 값은 조건으로 적습니다"), text)
+        self.assertEqual((res["exit"], codes(res)), (0, []))
 
     def test_conditions(self):
         res = check(meter(self, "forms", "big_cond.goethe"), "big_cond.goethe")
         self.assertEqual((res["exit"], codes(res)), (0, []))
 
     def test_a_literal_with_since_guard(self):
-        """독립 검토 F4: when 갈래의 값의 맨 바깥에 since guard 를 붙인 yes 도 같은 문장을 낸다(예전에는 "식 은(는) …")."""
+        """독립 검토 F4: when 갈래의 값의 맨 바깥에 since guard 를 붙인 yes 도 맨 yes 와 같다(예전에는 "식 은(는) …").
+        C-59(결정 303)부터 둘 다 받는다."""
         c = meter(self, "forms", "big.goethe")
         c.write("big_since.goethe", "function BigSince(n: Small) : yes or no    uses Meter  grammar: 2\nunapproved\n\n"
                 "requires\n  none\ngives\n  when n at least 3: yes since guard\n  when n less than 3: n equals 0\n"
                 "always\n  none\n")
         res = check(c, "big_since.goethe")
-        self.assertEqual((res["exit"], codes(res)), (2, ["expr-kind"]))
-        self.assertIn("yes 은(는) 조건이 아닙니다", messages(res)[0])
-        self.assertTrue(messages(res)[0].endswith("결과가 yes or no 인 함수의 값은 조건으로 적습니다"), messages(res)[0])
+        self.assertEqual((res["exit"], codes(res)), (0, []))
 
 
 class GivesPlaceTest(unittest.TestCase):
@@ -649,8 +650,8 @@ class DocsTest(unittest.TestCase):
             with self.subTest(n=n):
                 self.assertIn('<a id="d%d"></a>\n#### %d. ' % (n, n), text)
                 self.assertIn("| [%d](#d%d) | " % (n, n), text)
-        # C-58 이 292~299 를 더해 272~299 다
-        self.assertIn("272~299", text.split("\n")[17])
+        # C-58 이 292~299 를, C-59 가 300~310 을 더해 272~310 이다
+        self.assertIn("272~310", text.split("\n")[17])
         self.assertIn("그 선택은 [결정 290](#d290)이 적었다(C-57).", text)
         self.assertIn("| [120](#d120) | `whenever`, `exactly when`, `between`의 자리 제한을 goethe 2에서도 잇는다 | "
                       "채택(일부 대체됨) |", text)

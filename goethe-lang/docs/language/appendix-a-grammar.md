@@ -155,7 +155,7 @@
 | 경로 | `expr.py`의 `Parser.path` | 파서는 `.`을 여러 번 받지만, 평가는 한 번만 됩니다(6장 2절) |
 | 모음 | `expr.py`의 `Parser.coll` | `in` 뒤의 상태는 어휘의 `one of` 값일 때만 읽습니다 |
 | 이름, 수, 기호 | `expr.py`의 `tokenize`, `Parser.__init__` | 영문자가 아닌 글자(한글 따위)는 오류입니다 |
-| 쓸 수 있는 자리 | `syntax.py`의 `check_place`, `CONSTRUCTS` | `whenever`, `exactly when`, `between`을 `when` 칸, 정의, 효과에서 막습니다 |
+| 쓸 수 있는 자리 | `syntax.py`의 `check_place`, `CONSTRUCTS` | `whenever`, `exactly when`, `between`을 정의, 효과에서 막고, `when` 칸에서는 `whenever`, `exactly when`만 막습니다(결정 300) |
 
 ## 4. 문법이 말하지 않는 것
 

@@ -1,0 +1,16 @@
+decision Fare(band: Band, day: Day) : Won     uses Park  grammar: 2
+unapproved
+
+table
+  | # | band   | day     | result              |
+  | 1 | Infant | any     | 0                   |
+  | 2 | Child  | Weekday | 10000               |
+  | 3 | Child  | Weekend | 12000               |
+  | 4 | Adult  | Weekday | 20000               |
+  | 5 | Adult  | Weekend | 24000               |
+  | 6 | Senior | any     | Half(amount: 20000) |
+always
+  I1  (result equals 0) exactly when (band equals Infant)
+      requires checked
+  I2  result at most 24000
+      requires checked

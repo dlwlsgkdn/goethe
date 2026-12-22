@@ -2,7 +2,7 @@
 """2단계의 결정표(제안 문서 7절, 17.3 의 나. C-54 나).
 
 결정표 파일은 머리줄 'decision <이름>(<입력>: <타입>, …) : <결과 타입>     uses <어휘>  grammar: 2', 승인 줄, 그리고 절
-table, always 의 차례다(부록의 decision. requires 와 refuses 는 없다). table 의 첫 줄은 머리 행 '| # | <살펴볼 식> | … |
+table, always 의 차례다(부록의 decision. requires 는 없다. 머리줄의 refuses 와 result 칸의 refused 는 14-1 의 (가)로 받는다). table 의 첫 줄은 머리 행 '| # | <살펴볼 식> | … |
 result |' 이고, 그 아래 행마다 번호, 머리의 식마다 칸 하나, result 를 적는다.
 
 칸은 'any'(보지 않음), '<비교> <항>'(at least, at most, more than, less than, equals, is not), 'is one of <값>, …', 결정표의
@@ -22,7 +22,7 @@ from .errors import GoetheError
 from .expr import BOOL_TAGS, Parser2
 from .ir import walk
 from .function import Function, NAME, read_always, read_header, read_vocab, result_kind, sections
-from .numeric import BOOL, Units, resolve_calls, zero_divisors
+from .numeric import Units, resolve_calls, zero_divisors
 from .registry import lookup, part
 from .syntax import CONSTRUCTS, Collect, bare_calls, check_place, grammar_mark, grammar_of, numbered, read_lines
 
@@ -47,7 +47,6 @@ class Decision(Function):
     def __init__(self, path):
         super().__init__(path)
         self.heads, self.table_line, self.head_line = [], None, None
-        self.call_cells = []    # 부름인 머리 아래의 yes, no 칸 [(자리, 행, 글, 머리)]. 부름의 종류는 resolve 뒤에 본다
 
     def fpart(self, piece, **kw):
         """결정표의 조각이 있으면 그것을, 없으면 함수의 같은 조각(글이 같은 것)을 쓴다."""
@@ -76,7 +75,8 @@ class Decision(Function):
             at, name = self.branch_at(b), self.branch_name(b)
             for e in operands(b["cond"], self.heads):
                 out.append((e, at, f"{name} 의 칸", b, "cell"))
-            out.append((b["value"], at, f"{name} 의 값", b, "value"))
+            if b["value"] is not None:      # refused 의 행은 값이 없다(14-1 의 답 (가), C-59)
+                out.append((b["value"], at, f"{name} 의 값", b, "value"))
         for s in self.always:
             out.append((s["expr"], self.at(s["line"], section="always", statement=s["id"]), f"명제 {s['id']}", s,
                         "always"))
@@ -91,7 +91,7 @@ class Decision(Function):
             with errs.item():
                 at = self.branch_at(b)
                 b["cond"] = resolve_calls(b["cond"], v, at) if b["cond"] is not None else None
-                b["value"] = resolve_calls(b["value"], v, at)
+                b["value"] = resolve_calls(b["value"], v, at) if b["value"] is not None else None
         for s in self.always:
             with errs.item():
                 s["expr"] = resolve_calls(s["expr"], v, self.at(s["line"], section="always", statement=s["id"]))
@@ -112,19 +112,8 @@ class Decision(Function):
                     u.u(h["expr"], env)
         if errs.errors:
             return
-        told = set()        # 행마다 첫 칸 하나만 알린다(읽을 때 행의 첫 오류에서 멈추던 것과 같음. 재확인의 재확인 N2)
-        for at, rid, text, h in self.call_cells:
-            if rid in told:
-                continue
-            # 예·아니오를 내는 부름에 equals yes 를 붙이는 꼴은 아직 받지 않는다(결정 161, 260). 부르는 것이 무엇인지와
-            # 무엇을 내는지는 resolve 와 머리의 확인 뒤에 알므로, 알 수 없는 이름이나 어휘의 정의는 그쪽의 진단이 먼저
-            # 알린다(독립 검토의 재확인 SEM-2. 예전에는 읽을 때 머리가 부름의 꼴이기만 하면 이 글을 냈다)
-            if Units(v, at).u(h["expr"], env) == BOOL:
-                told.add(rid)
-                with errs.item():
-                    raise self.form_error(at, "call-cell", row=rid, text=text, head=h["text"])
-        if errs.errors:
-            return
+        # 부름을 머리에 둔 열의 칸 yes, no 는 equals yes, equals no 로 받는다(199-5 의 답 (A), 사용자가 2026-12-22 에 정함.
+        # 결정 260의 1). 예전에는 decision-form 의 call-cell 이었다
         seen = set()
         for b in self.branches:
             at = self.branch_at(b)
@@ -135,8 +124,9 @@ class Decision(Function):
                     if str(e) not in seen:
                         seen.add(str(e))
                         errs.errors.append(e)
-            with errs.item():
-                result_kind(self, Units(v, at), b["value"])
+            if b["value"] is not None:
+                with errs.item():
+                    result_kind(self, Units(v, at), b["value"])
         for s in self.always:
             with errs.item():
                 Units(v, self.at(s["line"], section="always", statement=s["id"])).cond(s["expr"], self.env(result=True))
@@ -274,7 +264,14 @@ def read_row(f, ln, names, seen):
         cond = c if cond is None else ("and", cond, c)
     rtext = cells[-1]
     if rtext.split()[0] == "refused":
-        raise f.form_error(at, "refused", row=rid)
+        # result 칸의 'refused <사유>'(14-1 의 답 (가), 사용자가 2026-12-22 에 정함. 결정 292의 1 을 바꿈). 함수의 when 갈래의
+        # refused 와 같고 사유는 머리줄의 refuses 에 드러나야 한다(function.check 의 function-refuses). 예전에는
+        # decision-form 의 refused 였다
+        words = rtext.split()
+        if len(words) != 2 or not NAME.match(words[1]):
+            raise f.form_error(at, "refused", row=rid, text=rtext)
+        return {"no": int(rid), "cond": cond, "value": None, "refused": words[1], "line": ln.no,
+                "text": str(ln).strip(), "cells": cells[1:-1]}
     try:
         p = parser(f, rtext)
         value = p.prop()
@@ -302,9 +299,7 @@ def read_cell(f, h, text, rid, at):
     if any(tuple(words[:len(w)]) == w for w in CELL_WORDS):
         full = f"({h['text']}) {text}"
     elif len(words) == 1 and (LITERAL.match(text) or text in f.vocab.enums or text in ("yes", "no")):
-        if text in ("yes", "no") and h["expr"][0] == "call":
-            f.call_cells.append((at, rid, text, h))     # 독립 검토 RD-2, 재확인 SEM-2: Decision.units 가 본다
-        full = f"({h['text']}) equals {text}"
+        full = f"({h['text']}) equals {text}"     # 부름인 머리 아래의 yes, no 도 같다(199-5 의 답 (A), C-59)
     elif len(words) == 1:
         raise f.form_error(at, "value-cell", row=rid, text=text)
     else:

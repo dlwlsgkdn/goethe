@@ -1,0 +1,11 @@
+function UseSplit(n: Small, l: Level) : Small     uses Dial  grammar: 2
+unapproved
+
+-- C-59(결정 304): 거절할 수 있는 결정표 Split 을 since guard 를 붙여 거절 칸에 닿지 않을 때만 부른다
+requires
+  none
+gives
+  when n equals 0: 0
+  when n more than 0: Split(n: n, l: l) since guard
+always
+  none

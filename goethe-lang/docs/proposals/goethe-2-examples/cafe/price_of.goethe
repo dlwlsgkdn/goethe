@@ -1,0 +1,12 @@
+function PriceOf(size: Size) : Won            uses Cafe  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  when size equals Small:  3000
+  when size equals Medium: 3500
+  when size equals Large:  4000
+always
+  I1  result at least 3000
+      requires checked
