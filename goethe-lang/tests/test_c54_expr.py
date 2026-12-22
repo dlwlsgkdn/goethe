@@ -10,8 +10,9 @@
 - 결정 260의 1: 결과 타입이 yes or no 인 부름(어휘의 정의, 함수, 결정표)에 equals yes, equals no 를 붙인 조건을 받는다.
   쪽을 바꾼 꼴, is not yes·no, 예·아니오 값끼리의 견주기, 예·아니오의 상수를 조건으로 쓴 것은 결정 260의 3 대로 지금처럼
   오류다. 맨 부름은 바까지 지금처럼 조건이다(결정 260의 2 는 바).
-- 결정 262: 읽는 자리에서 엔티티 타입의 필드를 한 겹 거치는 경로(booking.room.taken)를 읽는다. 가장 좁게 두었다: 두 겹은
-  지금처럼 unknown-field(꼴 path)이고, examples 의 expect 와 갱신의 대상(효과의 대상)은 지금처럼 오류다.
+- 결정 262: 읽는 자리에서 엔티티 타입의 필드를 한 겹 거치는 경로(booking.room.taken)를 읽는다. 가장 좁게 두었다: 두 겹과
+  어휘의 정의의 본문(결정 103)은 지금처럼 unknown-field(꼴 path)이고, examples 의 expect 와 갱신의 대상(효과의 대상)은
+  지금처럼 오류다. 목록의 항목이 범위에 없는 인스턴스를 가리키면 unknown-instance 다.
 - 5-3 의 (가): count of 는 더하고 빼고 견줄 때(between 을 포함) 리터럴처럼 상대의 단위를 받는다. 담는 자리, times,
   divided by, remainder of, larger of, smaller of 에서는 지금처럼 단위 없는 수다.
 
@@ -125,6 +126,21 @@ class EitherParseTest(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertIsNone(reason(text))
 
+    def test_a_bound_name_either(self):
+        """이름이 either 인 묶은 변수나 매개변수가 있어도 'either <묶음> or <묶음>' 은 either … or 다(독립 검토의 발견. 고치기
+        전에는 그 자리에서 이 꼴을 호출로 읽어 바로 이 꼴로 쓰라는 either-form 을 냈다)."""
+        text = "for every either in xs: either (either.credit at most 3) or (either equals 1)"
+        self.assertEqual(parse(text)[0], "forall")
+        self.assertEqual(syntax.parse_expr(f"either (either at least 1) or {B}", [], grammar=2, bound=("either",))[0],
+                         "or")
+        passes(self, with_statement(self, "for every either in bookings: either (either.paid equals 0) or "
+                                          "(not (either.paid equals 0))"))
+        c = grid(self).write("pick.goethe", "function Pick(either: Small, k: Small) : Small     uses Grid  grammar: 2\n"
+                                            "unapproved\n\nrequires\n  either (either at least 1) or (k equals 0)\n"
+                                            "gives\n  k\nalways\n  none\n")
+        res = dc_check(c, "pick.goethe")
+        self.assertEqual((res["exit"], codes(res)), (0, []), res["diagnostics"])
+
     def test_a_call_named_either(self):
         """either( 뒤에 '<이름>:' 이 오면 호출이다(괄호로 묶은 조건은 '<이름>:' 으로 시작하지 못함)."""
         self.assertEqual(parse("either(x: a) at most 3")[0], "cmp")
@@ -171,6 +187,35 @@ class EitherTest(unittest.TestCase):
                 res = with_statement(self, FB + stmt)
                 self.assertEqual((res["exit"], codes(res)), (2, ["expr-kind"]))
                 self.assertIn(why, errors(res)[0]["message"])
+
+    def test_a_when_cell(self):
+        """표의 when 칸: G 와 not G 의 짝으로 쓴 either … or(독립 검토가 위치마다의 시험이 없다고 한 것)."""
+        g = "either (free(room: room of booking.room) equals yes) or (booking.paid more than 0)"
+        c = lodge(self, "hold.goethe")
+        c.edit("hold.goethe", "| free(room: room of booking.room) equals yes |", f"| {g} |")
+        c.edit("hold.goethe", "| free(room: room of booking.room) equals no  |", f"| not ({g}) |")
+        passes(self, c.check("hold.goethe", "--world", "lodge.world"))
+
+    def test_a_function_branch(self):
+        """함수의 when 갈래: 겹치지 않고 덮으면 통과하고, 겹치면 지금처럼 function-overlap 이다."""
+        g = "either (n at most 2) or (n at least 7)"
+        fn = ("function Band(n: Small) : Small     uses Grid  grammar: 2\nunapproved\n\nrequires\n  none\ngives\n"
+              "  when {a}: 0\n  when {b}: 1\nalways\n  none\n")
+        c = grid(self).write("band.goethe", fn.format(a=g, b=f"not ({g})"))
+        res = dc_check(c, "band.goethe")
+        self.assertEqual((res["exit"], codes(res)), (0, []), res["diagnostics"])
+        c.write("band.goethe", fn.format(a=g, b="n at least 2"))
+        res = dc_check(c, "band.goethe")
+        self.assertEqual((res["exit"], codes(res)), (1, ["function-overlap"]), res["diagnostics"])
+
+    def test_a_decision_head(self):
+        """결정표의 머리에 둔 either … or 는 조건의 머리라 칸에 yes, no, any 를 적는다."""
+        c = grid(self)
+        dc(c, "band.goethe", "decision Band(n: Small, l: Level) : Small",
+           ["| # | either (n at most 2) or (n at least 7) | l | result |", "| 1 | yes | any | 0 |",
+            "| 2 | no | Low | 1 |", "| 3 | no | Mid | 2 |", "| 4 | no | High | 3 |"])
+        res = dc_check(c, "band.goethe")
+        self.assertEqual((res["exit"], codes(res)), (0, []), res["diagnostics"])
 
     def test_a_define_result(self):
         c = lodge(self, "hold.goethe")
@@ -235,6 +280,21 @@ class YesNoCallTest(unittest.TestCase):
                 "unapproved\n\nrequires\n  none\ngives\n  IsPass(score: Half(score: score)) is not yes\nalways\n  none\n")
         self.assertEqual(codes(c.check("use_pass.goethe", "--world", "grades.world")), ["expr-kind"])
 
+    def test_a_decision_call(self):
+        """결정표의 부름도 같다. 결과 타입이 yes or no 인 결정표를 부르는 함수의 갈래."""
+        c = grid(self)
+        dc(c, "is_big.goethe", "decision IsBig(n: Small, l: Level) : yes or no",
+           ["| # | n | l | result |", "| 1 | at most 4 | any | n equals 4 |", "| 2 | more than 4 | Low | n at least 7 |",
+            "| 3 | more than 4 | Mid | n at least 6 |", "| 4 | more than 4 | High | n at least 5 |"])
+        self.assertEqual(codes(dc_check(c, "is_big.goethe")), [])
+        fn = ("function UseBig(n: Small, l: Level) : Small     uses Grid  grammar: 2\nunapproved\n\nrequires\n  none\n"
+              "gives\n  when IsBig(n: n, l: l) equals yes: 1\n  when IsBig(n: n, l: l) {b}: 0\nalways\n  none\n")
+        c.write("use_big.goethe", fn.format(b="equals no"))
+        res = dc_check(c, "use_big.goethe")
+        self.assertEqual((res["exit"], codes(res)), (0, []), res["diagnostics"])
+        c.write("use_big.goethe", fn.format(b="is not yes"))
+        self.assertIn("expr-kind", codes(dc_check(c, "use_big.goethe")))
+
     def test_a_decision_head(self):
         """부름을 머리에 둔 열: 칸의 equals yes, equals no 는 받고, 칸의 yes, no 는 199-5 가 정해질 때까지 지금처럼
         decision-form 이다(글은 칸에 equals yes 를 적는 길을 알린다)."""
@@ -258,7 +318,7 @@ class PathTest(unittest.TestCase):
     """결정 262: 읽는 자리에서 엔티티 타입의 필드를 한 겹 거치는 경로."""
 
     def test_the_fixture_passes(self):
-        """hold.goethe: when 칸(booking.room.rate), does 의 값, always, sum of, 정의의 본문(free)."""
+        """hold.goethe: when 칸(booking.room.rate), does 의 값, always, sum of. 정의에는 room of booking.room 을 넘긴다."""
         passes(self, run(self, "hold.goethe"))
 
     def test_the_value_is_read(self):
@@ -328,7 +388,32 @@ class PathTest(unittest.TestCase):
         self.assertNotIn("unknown-field", codes(res))
         self.assertIn("Room(r1).owed 의 값 3200", " ".join(d["message"] for d in res["diagnostics"]))
 
-    def test_other_unknown_fields_as_before(self):
+    def test_a_define_body_stays_an_error(self):
+        """어휘의 정의는 인자로 받은 개체의 필드만 읽으므로(결정 103) 정의의 본문의 한 겹은 지금처럼 unknown-field(꼴 path)
+        이고, 글은 그 엔티티를 받는 정의를 두는 길을 알린다(독립 검토의 발견. 결정 262 의 2 의 가장 좁은 꼴)."""
+        c = lodge(self, "hold.goethe")
+        c.append("lodge.goethe", "\ndefine vacant(booking) : yes or no\n  is booking.room.taken equals no\n")
+        c.edit("hold.goethe", "\nwithin\n", "\n  I9  for every booking in bookings: vacant(booking: booking) equals yes\n"
+                                            "      requires checked\n\nwithin\n")
+        res = c.check("hold.goethe", "--world", "lodge.world")
+        self.assertEqual((res["exit"], codes(res)), (2, ["unknown-field"]), res["diagnostics"])
+        d = errors(res)[0]
+        self.assertEqual((d["params"]["form"], d["params"]["path"]), ("path", "booking.room"))
+        self.assertIn("어휘에 Room 을(를) 받는 정의를 두고 room of booking.room 를 그 인자로 넘겨 읽습니다", d["message"])
+
+    def test_a_list_item_reference(self):
+        """목록의 항목의 참조 필드를 거치는 한 겹(l.product.price). 범위에 없는 인스턴스를 가리키면 unknown-instance 다(독립
+        검토의 발견. 범위를 읽을 때 목록의 항목의 참조는 보지 않음. 고치기 전에는 KeyError 로 멈췄다)."""
+        names = ("stall.goethe", "stall.world", "missing.world", "pick.goethe")
+        c = Copy(self, names, os.path.join(EXPR, "items"))
+        passes(self, c.check("pick.goethe", "--world", "stall.world"))
+        res = c.check("pick.goethe", "--world", "missing.world")
+        self.assertEqual((res["exit"], codes(res)), (2, ["unknown-instance"]), res["diagnostics"])
+        self.assertEqual(errors(res)[0]["message"], "범위에 없는 Product: zz")
+
+    def test_a_missing_field_behind_a_reference(self):
+        """참조 필드 뒤의 없는 필드는 가리키는 엔티티에서 찾다 '알 수 없는 필드' 로 끝난다. 고치기 전에는 한 겹 경로가
+        아예 읽히지 않아 'booking.room 의 값은 Room 의 인스턴스 이름이라 …' 의 꼴 path 안내를 냈다(판정은 같음)."""
         for stmt, name in ((FB + "booking.room.zzz equals 0", "zzz"), (FB + "booking.paid.zzz equals 0", "zzz")):
             with self.subTest(stmt=stmt):
                 res = with_statement(self, stmt)
@@ -363,10 +448,15 @@ class CountTest(unittest.TestCase):
                      "(smaller of (count of Extend(booking)) and booking.nights) at most 3",
                      "((count of Extend(booking)) times 1) at most booking.nights",
                      "(remainder of booking.nights by 2) at most ((count of Extend(booking)) times 1)",
+                     "(remainder of (count of Extend(booking)) by booking.nights) at most 3",
                      "booking.nights at most (sum of (count of Extend(b)) for b in bookings)"):
             with self.subTest(stmt=stmt):
                 res = with_statement(self, FB + stmt)
                 self.assertEqual(codes(res), ["unit-mismatch"], res["diagnostics"])
+        # 단위 없는 수로 나누면 몫은 nights 라 nights 와 더한다(count of 가 nights 를 받는다면 몫은 단위가 없어 어긋남)
+        res = with_statement(self, FB + "((booking.nights divided by ((count of Extend(booking)) + 1) rounded down to 1) "
+                                        "+ booking.nights) at most 6")
+        self.assertNotIn("unit-mismatch", codes(res), res["diagnostics"])
         res = run(self, "hold.goethe", ("booking.nights increases by 1 since guard",
                                         "booking.nights becomes count of Extend(booking) "))
         self.assertEqual(codes(res), ["unit-mismatch"], res["diagnostics"])

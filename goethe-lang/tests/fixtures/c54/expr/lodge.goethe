@@ -25,12 +25,12 @@ entity Booking
 define held(booking) : yes or no
   is booking.state equals Held
 
--- 정의의 본문도 읽는 자리다(결정 262)
-define free(booking) : yes or no
-  is booking.room.taken equals no
+-- 정의는 인자로 받은 개체의 필드만 읽으므로(결정 103) 방은 부르는 쪽이 room of booking.room 으로 넘긴다
+define free(room) : yes or no
+  is room.taken equals no
 
-define settled(booking) : yes or no
-  is either (booking.paid equals 0) or (booking.paid equals booking.room.rate)
+define settled(booking, room) : yes or no
+  is either (booking.paid equals 0) or (booking.paid equals room.rate)
 
 event Hold(booking)
 event Pay(booking)
@@ -38,6 +38,6 @@ event Extend(booking)
 event Release(booking)
 event Paid(booking)
 
--- 기능 Tally 만 내보낸다. 효과의 대상(갱신의 대상)은 결정 262 가 다루지 않는다
+-- 기능 PathTarget 만 내보낸다. 효과의 대상(갱신의 대상)은 결정 262 가 다루지 않는다
 event Tallied(booking)
   effect: booking.room.wing.tally increases by 1

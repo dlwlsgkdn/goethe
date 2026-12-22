@@ -15,8 +15,8 @@ observes
 
 lifecycle Booking.state                       resting: Open, Held
   | # | in   | on      | when                                     | next | does                                      | emits   |
-  | 1 | Open | Hold    | free(booking: booking) equals yes        | Held | nothing                                   | nothing |
-  | 2 | Open | Hold    | free(booking: booking) equals no         | Open | nothing                                   | nothing |
+  | 1 | Open | Hold    | free(room: room of booking.room) equals yes | Held | nothing                                   | nothing |
+  | 2 | Open | Hold    | free(room: room of booking.room) equals no  | Open | nothing                                   | nothing |
   | 3 | Held | Pay     | booking.paid less than booking.room.rate | Held | booking.paid becomes booking.room.rate    | Tallied() |
   | 4 | Held | Pay     | booking.paid at least booking.room.rate  | Held | nothing                                   | nothing |
   | 5 | Held | Extend  | booking.nights less than 3               | Held | booking.nights increases by 1 since guard | nothing |

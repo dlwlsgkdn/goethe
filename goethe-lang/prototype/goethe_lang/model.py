@@ -415,16 +415,17 @@ class Model:
     def through(self, owner, path, name, base, ev1, st):
         """<경로>.<필드> 의 경로 path(<주인>.<참조 필드>)의 값 base 가 다른 엔티티의 인스턴스 이름일 때 그 인스턴스의 필드 name
         (결정 262). 2단계의 라부터 읽는 자리에서 한 겹을 읽는다(booking.room.taken). 가장 좁게 두었다(결정 262 의 2):
-        주인 자신이 다른 엔티티의 이름인 두 겹(booking.room.wing.open)과 갱신의 대상(효과의 대상, in_target)은 지금처럼
-        unknown-field(꼴 path)다. examples 의 expect 는 읽을 때 example-expect 로 막는다(numeric.expect_names). ev1 은 같은
-        환경의 ev 다."""
+        주인 자신이 다른 엔티티의 이름인 두 겹(booking.room.wing.open), 갱신의 대상(효과의 대상, in_target), 어휘의 정의의
+        본문(calling 이 빈 것이 아님. 정의는 인자로 받은 개체의 필드만 읽음, 결정 103)은 지금처럼 unknown-field(꼴 path)다.
+        examples 의 expect 는 읽을 때 example-expect 로 막는다(numeric.expect_names). 가리키는 인스턴스가 범위에 없으면(목록의
+        항목의 참조는 범위를 읽을 때 보지 않음) unknown-instance 다. ev1 은 같은 환경의 ev 다."""
         deep = isinstance(owner, str) and path[1][0] == "field"
         if deep:        # 주인도 이름이면 그 위의 참조 필드로 엔티티를 찾는다(글을 내는 데만 씀)
             up = self.ref_kind(ev1(path[1][1]), path[1][2])
             owner = (up, owner) if up else owner
-        kind = None if deep or self.in_target or self.vocab.grammar != 2 else self.ref_kind(owner, path[2])
+        kind = None if deep or self.in_target or self.calling or self.vocab.grammar != 2 else self.ref_kind(owner, path[2])
         if kind is not None:
-            return self.field(st, (kind, base), name)
+            return self.field(st, self.lookup(kind, base), name)
         self.chained(owner, path, name)
         raise GoetheError("unknown-field", name=name)
 
@@ -432,7 +433,7 @@ class Model:
         """경로 path(<경로>.<필드>) 의 필드가 다른 엔티티를 가리키면, 그 값은 인스턴스의 이름이라 .name 을 바로 붙이지
         못한다는 unknown-field 에 길(정의에 '<엔티티> of <경로>' 를 넘김)을 붙여 낸다. owner 는 path 의 주인의 값이다.
         다른 엔티티를 가리키는 필드가 아니면 아무것도 내지 않는다(예전의 글 그대로). 2단계의 라부터는 한 겹을 읽으므로
-        (through, 결정 262) 이 글은 두 겹과 갱신의 대상에서만 난다."""
+        (through, 결정 262) 이 글은 두 겹과 갱신의 대상과 어휘의 정의의 본문에서만 난다."""
         ref = self.ref_kind(owner, path[2])
         if ref is not None:
             raise GoetheError("unknown-field", name=name, form="path", path=show(path), entity=ref,

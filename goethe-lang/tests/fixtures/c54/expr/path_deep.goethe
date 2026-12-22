@@ -2,7 +2,7 @@ feature PathDeep                              uses Lodge  grammar: 2
 unapproved
 
 -- C-54 라의 시험 자료. 결정 262 의 경로는 가장 좁게 한 겹(<이름>.<필드>.<필드>)만 읽는다. 두 겹(booking.room.wing.open)은
--- 지금처럼 unknown-field 이고, 글은 정의에 wing of booking.room.wing 을 넘겨 읽는 길을 알린다.
+-- 지금처럼 unknown-field 이고, 글은 둘째 겹을 짚어 정의에 wing of booking.room.wing 을 넘겨 읽는 길을 알린다.
 -- 범위는 lodge.world.
 
 assumes
@@ -15,8 +15,8 @@ observes
 
 lifecycle Booking.state                       resting: Open, Held
   | # | in   | on      | when                                     | next | does                                      | emits   |
-  | 1 | Open | Hold    | free(booking: booking) equals yes        | Held | nothing                                   | nothing |
-  | 2 | Open | Hold    | free(booking: booking) equals no         | Open | nothing                                   | nothing |
+  | 1 | Open | Hold    | free(room: room of booking.room) equals yes | Held | nothing                                   | nothing |
+  | 2 | Open | Hold    | free(room: room of booking.room) equals no  | Open | nothing                                   | nothing |
   | 3 | Held | Pay     | booking.paid less than booking.room.rate | Held | booking.paid becomes booking.room.rate    | Paid()  |
   | 4 | Held | Pay     | booking.paid at least booking.room.rate  | Held | nothing                                   | nothing |
   | 5 | Held | Extend  | booking.nights less than 3               | Held | booking.nights increases by 1 since guard | nothing |

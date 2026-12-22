@@ -157,19 +157,19 @@ always
 - 함수의 `gives`는 갈래 없는 식 하나이거나 모두 `when <조건식>: <값>` 갈래다. 결정표의 칸은 `<비교> <항>`, `is one of <값>, …`, `between <항> and <항> inclusive`, 값 하나, `any` 가운데 하나다. 갈래와 행은 서로 겹치지 않고 모든 입력을 덮어야 하며, "그 밖의 경우"는 없다. 범위에 `values` 줄이 없는 예·아니오와 열거 타입의 입력은 선언된 전체로 연다.
 - 어느 쪽으로 쓰는지는 정해져 있다. 함수의 갈래가 살피는 식이 둘 이상이거나 갈래가 다섯을 넘으면 결정표로 쓰고(`function-choice`), 식 하나만 살피고 행이 다섯 이하인 결정표는 함수의 `when` 갈래로 쓴다(`decision-choice`). 살피는 식은 비교, `is one of`, `between`의 왼쪽 식과 그대로 조건으로 쓴 예·아니오 값이다. 리터럴과 열거 값, `yes`, `no`는 세지 않고(`0 equals n`은 `n`을 센다), 견줄 대상을 왼쪽에 둔다.
 - 거절은 함수에만 있다(머리줄의 `refuses <사유>`와 갈래의 `refused <사유>`). 결정표는 거절하지 못하므로, 거절이 있고 살피는 식이 둘 이상이면, 거절은 식 하나로 가르는 함수에 두고 나머지를 거절 없는 결정표로 빼 부른다.
-- 결과가 `yes or no`인 함수의 값과 결정표의 `result` 칸은 `yes`나 `no`를 그대로 적지 않고 조건(비교, 술어, `and`, `not`)으로 적는다(`expr-kind`). 결정표의 머리에 예·아니오 식을 두면 그 열의 칸에는 `yes`, `no`, `any`만 적는다.
+- 결과가 `yes or no`인 함수의 값과 결정표의 `result` 칸은 `yes`나 `no`를 그대로 적지 않고 조건(비교, 술어, `and`, `not`, `either … or`)으로 적는다(`expr-kind`). 결정표의 머리에 예·아니오 식을 두면 그 열의 칸에는 `yes`, `no`, `any`만 적는다.
 - `since guard`는 함수의 `when` 갈래의 값과 결정표의 `result` 칸의 맨 끝에 하나만 적고, 그 갈래의 조건이나 그 행의 칸 모두를 가리킨다. 함수의 갈래 조건과 결정표의 머리에는 `since`를 적지 못하므로, 0이 될 수 있는 수로 나누려면 나누는 수를 0이 될 수 없는 타입의 입력으로 받거나 `larger of <식> and 1`처럼 0이 되지 않는 식으로 적는다.
 - 기능과 함수와 결정표는 같은 폴더에서 같은 어휘를 쓰는 함수와 결정표를 `Half(n: n)`처럼 부른다. `requires`가 있는 함수는 부르는 쪽이 근거를 보이고(`requires-since`. 함수와 결정표 안에서는 그 부름이 값 전체인 갈래나 칸의 끝의 `since guard`, 기능에서는 부름을 바로 감싼 `since guard`나 `since guard, I1`), 거절할 수 있는 함수는 그 부름에 `since guard`를 붙여 거절 갈래에 닿지 않음을 보일 때만 부른다(`function-call`). 부르는 쪽의 `check`는 부른 단위의 담는 자리와 근거도 보고, 부름이 든 값은 결과의 종류와 상관없이 부른 단위의 검사에 기댄다고 적는다.
 
 ## 5. 조건식의 문법
 
 ```
-조건   := for every <변수> in <모음>: <조건>
-        | for some <변수> in <모음>: <조건>
-        | whenever <곱>: <조건>
-        | <곱> exactly when <곱>
+조건   := for every <변수> in <모음>: <조건> | for some <변수> in <모음>: <조건>
+        | whenever <낱조건>: <낱조건>
+        | <낱조건> exactly when <낱조건>
         | either <묶음> or <묶음> | <곱>
 곱     := <비교> | <묶음> | <묶음> and <묶음> and ...
+낱조건 := <비교> | <묶음> | for every <변수> in <모음>: <조건> | for some <변수> in <모음>: <조건>
 묶음   := ( <조건> ) | not <묶음> | <호출>
 비교   := <항> at least <항> | <항> at most <항> | <항> more than <항> | <항> less than <항>
         | <항> equals <항> | <항> is not <항> | <항> is one of <값>, <값>
@@ -186,7 +186,7 @@ always
         | <목록 필드> of <모음> | <경로>
 ```
 
-엔티티와 필드는 어휘에서 읽는다. 식에서는 엔티티 이름을 소문자로 쓴다. 비교의 양쪽은 항이므로, 산술과 비교를 섞거나 비교를 `and`로 이으면 괄호로 묶는다(`(a + b) less than c`, `(count of X(order)) at least 1`, `(a less than b) and (c less than d)`. 없으면 `expr-syntax`). `either <묶음> or <묶음>`은 조건 하나의 자리(문장 전체, `for every`와 `for some`의 본문, 괄호 안)에 두고 두 항만 잇는다. 다른 조건과 `and`로 잇거나, `not`, `whenever`, `exactly when`의 항으로 쓰거나, 셋을 이으려면 괄호로 묶는다(`(a less than b) and (either (c equals 0) or (d equals 0))`. 없으면 `expr-syntax`). `.필드`는 이름에 한 번 붙이고, 다른 엔티티를 가리키는 필드(참조 필드) 뒤에만 한 번 더 붙인다(결정 262. `booking.room.taken`은 `booking.room`이 가리키는 인스턴스의 `taken`이다). 이 한 겹은 읽는 자리(표의 칸, 문장, 정의의 본문, 효과의 값)에서 받는다. 두 겹(`booking.room.wing.open`)과 갱신의 대상은 평가에서 `unknown-field`이고, `examples`의 `expect`에서는 `example-expect`다. 그 자리에서 다른 엔티티의 필드는 어휘에 그 엔티티를 받는 정의를 두고, 표의 `when` 칸과 문장에서 `<엔티티> of <경로>`로 찾아 그 인자로 넘겨 읽는다(`room(drawer: drawer of machine.drawer)`).
+엔티티와 필드는 어휘에서 읽는다. 식에서는 엔티티 이름을 소문자로 쓴다. 비교의 양쪽은 항이므로, 산술과 비교를 섞거나 비교를 `and`로 이으면 괄호로 묶는다(`(a + b) less than c`, `(count of X(order)) at least 1`, `(a less than b) and (c less than d)`. 없으면 `expr-syntax`). `either <묶음> or <묶음>`은 조건 하나의 자리(문장 전체, 표의 `when` 칸, 함수의 갈래, 결정표의 머리, 정의의 본문, `for every`와 `for some`의 본문, 괄호 안)에 두고 두 항만 잇는다. 다른 조건과 `and`로 잇거나, `not`, `whenever`, `exactly when`의 항으로 쓰거나, 셋을 이으려면 괄호로 묶는다(`(a less than b) and (either (c equals 0) or (d equals 0))`. 없으면 `expr-syntax`). `.필드`는 이름에 한 번 붙이고, 다른 엔티티를 가리키는 필드(참조 필드) 뒤에만 한 번 더 붙인다(결정 262. `booking.room.taken`은 `booking.room`이 가리키는 인스턴스의 `taken`이다). 이 한 겹은 읽는 자리(표의 칸, 문장, 효과의 값)에서 받는다. 두 겹(`booking.room.wing.open`), 갱신의 대상, 어휘의 정의의 본문(정의는 인자로 받은 개체의 필드만 읽음)은 평가에서 `unknown-field`이고, `examples`의 `expect`에서는 `example-expect`다. 그 자리에서 다른 엔티티의 필드는 어휘에 그 엔티티를 받는 정의를 두고, 표의 `when` 칸과 문장에서 `<엔티티> of <경로>`로 찾아 그 인자로 넘겨 읽는다(`room(drawer: drawer of machine.drawer)`).
 
 | 쓰는 곳 | 꼴 | `commerce.goethe`의 예 |
 | --- | --- | --- |

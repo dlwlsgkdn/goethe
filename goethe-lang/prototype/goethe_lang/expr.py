@@ -387,11 +387,12 @@ class Parser2(Parser):
                         "exactly", "of", "in", "by", "rounded", "inclusive", "when"}
 
     def either_here(self):
-        """지금 토큰이 'either <묶음> or <묶음>' 의 either 인가(2단계의 라, 10절, 부록의 cond). 이름으로 쓴 either(묶은
-        변수, 경로 either.credit, either equals 1, 호출 either(x: …))는 지금처럼 항이다. 괄호로 묶은 조건은 '<이름>:' 으로
-        시작하지 못하므로 either( 뒤에 '<이름>:' 이 오면 호출이다. 같은 괄호 깊이에서 ',', ':' 나 짝 없는 ')' 보다 먼저
-        낱말 or 가 있어야 한다."""
-        if self.peek() != ("word", "either") or "either" in self.bound:
+        """지금 토큰이 'either <묶음> or <묶음>' 의 either 인가(2단계의 라, 10절, 부록의 cond). 이름으로 쓴 either(경로
+        either.credit, either equals 1, 호출 either(x: …))는 지금처럼 항이다. 괄호로 묶은 조건은 '<이름>:' 으로 시작하지
+        못하므로 either( 뒤에 '<이름>:' 이 오면 호출이다. 같은 괄호 깊이에서 ',', ':' 나 짝 없는 ')' 보다 먼저 낱말 or 가
+        있어야 한다. 이름이 either 인 묶은 변수나 매개변수가 있어도 이 꼴은 either … or 이다(그 이름을 쓰는 꼴은 위의 셋
+        가운데 하나라 가를 수 있음)."""
+        if self.peek() != ("word", "either"):
             return False
         nxt = self.peek(1)
         if nxt == ("sym", "("):

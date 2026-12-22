@@ -1,0 +1,4 @@
+world missing
+  product p1: price 3
+  product p2: price 5
+  order o1: p1 x 2, zz x 1

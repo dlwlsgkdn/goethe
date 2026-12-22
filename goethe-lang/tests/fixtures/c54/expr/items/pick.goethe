@@ -1,0 +1,37 @@
+feature Pick                                  uses Stall  grammar: 2
+unapproved
+
+-- C-54 라의 시험 자료. 목록의 항목의 참조 필드를 한 겹 거치는 경로. 범위는 stall.world(통과)와 missing.world.
+
+assumes
+  none
+
+observes
+  received : Place, Reset
+  state    : Order.state
+
+lifecycle Order.state                         resting: Draft, Placed
+  | # | in     | on    | when | next   | does    | emits   |
+  | 1 | Draft  | Place | any  | Placed | nothing | nothing |
+  | 2 | Placed | Reset | any  | Draft  | nothing | nothing |
+  | 3 | Draft  | Reset | ignored |
+  | 4 | Placed | Place | ignored |
+  requires checked
+
+always
+  I1  for every order in orders: for every l in order.lines: l.product.price at most 5
+      requires checked
+  I2  for every order in orders: (sum of l.product.price for l in order.lines) equals 8
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
