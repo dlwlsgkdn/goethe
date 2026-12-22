@@ -1,0 +1,18 @@
+vocabulary Stall                              owner: human  grammar: 2
+-- C-54 라의 시험 자료(독립 검토의 발견). 목록의 항목의 참조 필드를 한 겹 거치는 경로(l.product.price, 결정 262).
+-- 범위를 읽을 때 목록의 항목의 참조는 보지 않으므로, 범위에 없는 인스턴스를 가리키면 평가에서 unknown-instance 다.
+type Qty is integer, between 0 and 9 inclusive
+
+entity Product
+  price : Qty
+
+entity Line
+  product  : Product
+  quantity : Qty
+
+entity Order
+  lines  : list of Line
+  state  : one of Draft, Placed
+
+event Place(order)
+event Reset(order)

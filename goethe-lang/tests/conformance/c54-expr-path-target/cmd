@@ -1,0 +1,2 @@
+# C-54 라: 갱신의 대상(쓰는 자리)은 결정 262 가 다루지 않는다. 효과의 대상 booking.room.wing 은 지금처럼 unknown-field(꼴 path)다
+check w/path_target.goethe --world w/lodge.world

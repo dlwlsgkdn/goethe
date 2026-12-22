@@ -25,6 +25,9 @@ from .registry import diag, part
 from .table import free_names
 
 LIT, ANY, NEEDAS = "<lit>", "<any>", "<as>"
+# count of 의 단위(2단계의 라, 평가 반복 5바퀴의 설계 변경 5-3 의 (가)). 더하고 빼고 견줄 때만 리터럴처럼 상대의 단위를
+# 받고(Units.same), 그 밖의 자리에서는 단위 없는 수다(Units.u 가 None 으로 바꿈)
+CNT = "<count>"
 # 받는 사건이 싣는 값의 이름(새 꼴의 행, C-37 라). 환경에는 (VALUE_OF, 타입)으로 적는다
 VALUE_OF = "<value>"
 # 조건(yes or no 의 필드와 정의), 열거의 값(열거 필드, 열거 결과의 정의, 열거 값의 이름),
@@ -522,7 +525,7 @@ def zero_divisors(e, at, who):
 
 
 def show_unit(u):
-    return part("unit-mismatch", "none") if u in (None, LIT) else u
+    return part("unit-mismatch", "none") if u in (None, LIT, CNT) else u
 
 
 class Units:
@@ -566,6 +569,8 @@ class Units:
             return b
         if b == LIT or a == b:
             return a
+        if CNT in (a, b):       # count of 는 더하고 빼고 견줄 때 리터럴처럼 상대의 단위를 받는다(5-3 의 (가))
+            return b if a == CNT else a
         raise self.bad("add", op=op, a=show_unit(a), b=show_unit(b))
 
     def field_unit(self, e, env):
@@ -770,6 +775,15 @@ class Units:
                                                                 param=param, type=ty, noun=noun))
 
     def u(self, e, env, in_as=False):
+        """식 e 의 단위(또는 수가 아닌 값의 갈래). count of 는 더하고 빼고 견주는 자리(counted) 밖에서는 단위 없는 수다."""
+        got = self.counted(e, env, in_as)
+        return None if got == CNT else got
+
+    def cn(self, e, env):
+        """더하고 빼고 견주는 수 자리의 항의 단위. count of 와 그것을 리터럴, count of 와 더하고 뺀 것은 CNT 다."""
+        return self.num(self.counted(e, env), e)
+
+    def counted(self, e, env, in_as=False):
         k = e[0]
         if k == "num":
             return LIT
@@ -812,7 +826,7 @@ class Units:
                 return ty.unit
             return None if d["result"].split(",")[0].strip() in self.v.numeric else VALUE
         if k == "bin":
-            return self.same(self.n(e[2], env), self.n(e[3], env), "+" if e[1] == "+" else "-")
+            return self.same(self.cn(e[2], env), self.cn(e[3], env), "+" if e[1] == "+" else "-")
         if k in ("larger", "smaller"):
             return self.same(self.n(e[1], env), self.n(e[2], env), OPS[k])
         if k == "times":
@@ -835,7 +849,7 @@ class Units:
             self.num(self.u(e[1], env, in_as=True), e[1])
             return e[2]
         if k == "since":
-            return self.u(e[1], env, in_as)
+            return self.counted(e[1], env, in_as)
         if k == "sum":
             env2 = dict(env, **{e[2]: self.collection(e[3], env)})
             if e[4] is not None:
@@ -846,16 +860,21 @@ class Units:
             want = self.v.subject if ev and ev.get("params") else None
             if self.u(e[2], env) not in (ANY, VALUE) or not self.points(e[2], env, want):
                 raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "count", text=show(e[2])))
-            return None
+            return CNT
         if k == "cmp":
-            a, b = self.u(e[2], env), self.u(e[3], env)
-            if a == YESNO and self.yes_word(e[3], env):
+            a, b = self.counted(e[2], env), self.counted(e[3], env)
+            # 결과 타입이 yes or no 인 부름(어휘의 정의, 함수, 결정표)은 필드처럼 equals yes, equals no 로 견준다(결정 260의 1).
+            # 가장 좁게 왼쪽이 부름 그 자체일 때만이다(근거를 붙인 부름이나 괄호로 묶은 조건은 아님)
+            called = a == BOOL and e[2][0] == "call"
+            if (a == YESNO or called) and self.yes_word(e[3], env):
                 b = YESLIT      # 예·아니오 값의 오른쪽의 yes, no 는 같은 이름의 열거 값보다 먼저 값이다(평가 반복 3바퀴의 오류 2)
             if YESNO in (a, b) or YESLIT in (a, b):
-                # 예·아니오 값의 조건은 '<경로> equals yes', '<경로> equals no' 뿐이다(결정 161). is not yes, is not no 는
-                # 받지 않고(결정 164), 그 밖의 견주기는 소유자가 정하지 않아 가장 좁게 오류로 둔다
-                if not (e[1] == "equals" and a in (YESNO, ANY) and b == YESLIT):
-                    raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "yesno",
+                # 예·아니오 값의 조건은 '<경로> equals yes', '<경로> equals no' 와 '<부름> equals yes', '<부름> equals no'
+                # 뿐이다(결정 161, 260의 1). is not yes, is not no 는 받지 않고(결정 164), 쪽을 바꾼 꼴과 예·아니오 값끼리의
+                # 견주기도 오류다(결정 260의 3). 부름을 yes, no 와 견주는 꼴(경로가 없음)은 부름의 꼴을 알린다
+                if not (e[1] == "equals" and (a in (YESNO, ANY) or called) and b == YESLIT):
+                    calls = BOOL in (a, b) and YESNO not in (a, b) and "call" in (e[2][0], e[3][0])
+                    raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "yesno-call" if calls else "yesno",
                                                                         text=f"{show(e[2])} {e[1]} {show(e[3])}"))
                 return BOOL
             if e[1] in ("equals", "is not") and ({a, b} & set(NOT_NUMBER)):
@@ -874,14 +893,14 @@ class Units:
             self.same(self.num(a, e[2]), self.num(b, e[3]), e[1])
             return BOOL
         if k == "between":
-            x = self.n(e[1], env)
-            self.same(x, self.n(e[2], env), "between")
-            self.same(x, self.n(e[3], env), "between")
+            x = self.cn(e[1], env)
+            self.same(x, self.cn(e[2], env), "between")
+            self.same(x, self.cn(e[3], env), "between")
             return BOOL
         if k in ("forall", "forsome"):
             self.cond(e[3], dict(env, **{e[1]: self.collection(e[2], env)}))
             return BOOL
-        if k in ("and", "implies", "iff"):
+        if k in ("and", "or", "implies", "iff"):     # or 는 either A or B(2단계의 라)
             self.cond(e[1], env)
             self.cond(e[2], env)
             return BOOL
@@ -1148,7 +1167,7 @@ def show(e):
         return f"{show(e[1])}.{e[2]}"
     if e[0] == "call":
         return f"{e[1]}(…)"
-    if e[0] in ("cmp", "oneof", "between", "and", "not", "implies", "iff", "forall", "forsome"):
+    if e[0] in ("cmp", "oneof", "between", "and", "or", "not", "implies", "iff", "forall", "forsome"):
         return "조건식"
     return "식"
 

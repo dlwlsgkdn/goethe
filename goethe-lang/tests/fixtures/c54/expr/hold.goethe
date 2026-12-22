@@ -1,0 +1,67 @@
+feature Hold                                  uses Lodge  grammar: 2
+unapproved
+
+-- C-54 라의 시험 자료(제안 문서 17.3 의 라). 2단계의 라가 받게 한 식을 읽는 자리마다 둔다.
+-- when 칸과 always: 정의의 부름의 equals yes, equals no(결정 260의 1).
+-- when 칸, does, always, sum of: 엔티티 타입의 필드를 한 겹 거치는 경로 booking.room.rate(결정 262).
+-- always: either … or(10절의 괄호 규칙)와, count of 를 nights 와 견주고 빼는 것(5-3 의 (가)).
+-- 범위는 lodge.world.
+
+assumes
+  none
+
+observes
+  received : Hold, Pay, Extend, Release
+  emitted  : Paid
+  state    : Booking.state, Booking.paid, Booking.nights
+
+lifecycle Booking.state                       resting: Open, Held
+  | # | in   | on      | when                                     | next | does                                      | emits   |
+  | 1 | Open | Hold    | free(room: room of booking.room) equals yes | Held | nothing                                   | nothing |
+  | 2 | Open | Hold    | free(room: room of booking.room) equals no  | Open | nothing                                   | nothing |
+  | 3 | Held | Pay     | booking.paid less than booking.room.rate | Held | booking.paid becomes booking.room.rate    | Paid()  |
+  | 4 | Held | Pay     | booking.paid at least booking.room.rate  | Held | nothing                                   | nothing |
+  | 5 | Held | Extend  | booking.nights less than 3               | Held | booking.nights increases by 1 since guard | nothing |
+  | 6 | Held | Extend  | booking.nights equals 3                  | Held | nothing                                   | nothing |
+  | 7 | Held | Release | any                                      | Open | booking.paid becomes 0                    | nothing |
+  | 8 | Open | Pay     | ignored |
+  | 9 | Open | Extend  | ignored |
+  | 10 | Open | Release | ignored |
+  | 11 | Held | Hold    | ignored |
+  requires checked
+
+always
+  I1  for every booking in bookings: whenever booking.state equals Held: booking.room.taken equals no
+      requires checked
+  I2  for every booking in bookings: settled(booking: booking, room: room of booking.room) equals yes
+      requires checked
+  I3  for every booking in bookings: (held(booking: booking) equals yes) exactly when (booking.state equals Held)
+      requires checked
+  I4  for every booking in bookings: either (held(booking: booking) equals no) or (free(room: room of booking.room) equals yes)
+      requires checked
+  I5  for every booking in bookings: either (booking.paid equals 0) or (not (booking.room.rate more than booking.paid))
+      requires checked
+  I6  (sum of b.room.rate for b in bookings) equals 2300
+      requires checked
+  I7  for every booking in bookings: booking.nights at most (count of Extend(booking))
+      requires checked
+  I8  for every booking in bookings: ((count of Extend(booking)) - booking.nights) at least 0
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Hold(b1), Pay(b1)
+      expect: (held(booking: b1) equals yes) and (b1.paid equals 800)
+  E2  trace: Hold(b2)
+      expect: held(booking: b2) equals no

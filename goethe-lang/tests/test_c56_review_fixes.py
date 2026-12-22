@@ -378,7 +378,11 @@ INVARIANTS = {
     "(remainder of machine.count by machine.credit) at most 3000": False,
     "(remainder of machine.credit by machine.price) at most 3000": True,
     "(machine.count + machine.credit) at most 5000": False,
-    "(count of Insert(machine)) at most machine.credit": False,
+    # count of 는 더하고 빼고 견줄 때 리터럴처럼 상대의 단위를 받는다(2단계의 라, 5-3 의 (가). 그 전에는 오류였다)
+    "(count of Insert(machine)) at most machine.credit": True,
+    "((count of Insert(machine)) + machine.credit) at most 5000": True,
+    "machine.count at most machine.credit": False,
+    "(larger of (count of Insert(machine)) and machine.credit) at most 5000": False,
     "(count of Insert(machine)) at least 0": True,
     # 한쪽이 단위 없는 수인 times, divided by 는 다른 쪽의 단위를 이어받는다
     "(machine.credit times machine.count) at most (machine.price times 10)": True,

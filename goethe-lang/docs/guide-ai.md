@@ -157,19 +157,19 @@ always
 - 함수의 `gives`는 갈래 없는 식 하나이거나 모두 `when <조건식>: <값>` 갈래다. 결정표의 칸은 `<비교> <항>`, `is one of <값>, …`, `between <항> and <항> inclusive`, 값 하나, `any` 가운데 하나다. 갈래와 행은 서로 겹치지 않고 모든 입력을 덮어야 하며, "그 밖의 경우"는 없다. 범위에 `values` 줄이 없는 예·아니오와 열거 타입의 입력은 선언된 전체로 연다.
 - 어느 쪽으로 쓰는지는 정해져 있다. 함수의 갈래가 살피는 식이 둘 이상이거나 갈래가 다섯을 넘으면 결정표로 쓰고(`function-choice`), 식 하나만 살피고 행이 다섯 이하인 결정표는 함수의 `when` 갈래로 쓴다(`decision-choice`). 살피는 식은 비교, `is one of`, `between`의 왼쪽 식과 그대로 조건으로 쓴 예·아니오 값이다. 리터럴과 열거 값, `yes`, `no`는 세지 않고(`0 equals n`은 `n`을 센다), 견줄 대상을 왼쪽에 둔다.
 - 거절은 함수에만 있다(머리줄의 `refuses <사유>`와 갈래의 `refused <사유>`). 결정표는 거절하지 못하므로, 거절이 있고 살피는 식이 둘 이상이면, 거절은 식 하나로 가르는 함수에 두고 나머지를 거절 없는 결정표로 빼 부른다.
-- 결과가 `yes or no`인 함수의 값과 결정표의 `result` 칸은 `yes`나 `no`를 그대로 적지 않고 조건(비교, 술어, `and`, `not`)으로 적는다(`expr-kind`). 결정표의 머리에 예·아니오 식을 두면 그 열의 칸에는 `yes`, `no`, `any`만 적는다.
+- 결과가 `yes or no`인 함수의 값과 결정표의 `result` 칸은 `yes`나 `no`를 그대로 적지 않고 조건(비교, 술어, `and`, `not`, `either … or`)으로 적는다(`expr-kind`). 결정표의 머리에 예·아니오 식을 두면 그 열의 칸에는 `yes`, `no`, `any`만 적는다.
 - `since guard`는 함수의 `when` 갈래의 값과 결정표의 `result` 칸의 맨 끝에 하나만 적고, 그 갈래의 조건이나 그 행의 칸 모두를 가리킨다. 함수의 갈래 조건과 결정표의 머리에는 `since`를 적지 못하므로, 0이 될 수 있는 수로 나누려면 나누는 수를 0이 될 수 없는 타입의 입력으로 받거나 `larger of <식> and 1`처럼 0이 되지 않는 식으로 적는다.
 - 기능과 함수와 결정표는 같은 폴더에서 같은 어휘를 쓰는 함수와 결정표를 `Half(n: n)`처럼 부른다. `requires`가 있는 함수는 부르는 쪽이 근거를 보이고(`requires-since`. 함수와 결정표 안에서는 그 부름이 값 전체인 갈래나 칸의 끝의 `since guard`, 기능에서는 부름을 바로 감싼 `since guard`나 `since guard, I1`), 거절할 수 있는 함수는 그 부름에 `since guard`를 붙여 거절 갈래에 닿지 않음을 보일 때만 부른다(`function-call`). 부르는 쪽의 `check`는 부른 단위의 담는 자리와 근거도 보고, 부름이 든 값은 결과의 종류와 상관없이 부른 단위의 검사에 기댄다고 적는다.
 
 ## 5. 조건식의 문법
 
 ```
-조건   := for every <변수> in <모음>: <조건>
-        | for some <변수> in <모음>: <조건>
-        | whenever <곱>: <조건>
-        | <곱> exactly when <곱>
-        | <곱>
+조건   := for every <변수> in <모음>: <조건> | for some <변수> in <모음>: <조건>
+        | whenever <낱조건>: <낱조건>
+        | <낱조건> exactly when <낱조건>
+        | either <묶음> or <묶음> | <곱>
 곱     := <비교> | <묶음> | <묶음> and <묶음> and ...
+낱조건 := <비교> | <묶음> | for every <변수> in <모음>: <조건> | for some <변수> in <모음>: <조건>
 묶음   := ( <조건> ) | not <묶음> | <호출>
 비교   := <항> at least <항> | <항> at most <항> | <항> more than <항> | <항> less than <항>
         | <항> equals <항> | <항> is not <항> | <항> is one of <값>, <값>
@@ -181,12 +181,12 @@ always
 항     := <수> | <값> | <경로> | ( <식> ) | <엔티티> of <경로> | <호출> | <정의 이름>
 호출   := <정의 이름>(<매개변수>: <식>, <매개변수>: <식>)
 방향   := down | up | toward zero | half up | half even
-경로   := <이름> | <이름>.<필드>
+경로   := <이름> | <이름>.<필드> | <이름>.<참조 필드>.<필드>
 모음   := <엔티티>s | <엔티티>s in <상태>, <상태>
         | <목록 필드> of <모음> | <경로>
 ```
 
-엔티티와 필드는 어휘에서 읽는다. 식에서는 엔티티 이름을 소문자로 쓴다. 비교의 양쪽은 항이므로, 산술과 비교를 섞거나 비교를 `and`로 이으면 괄호로 묶는다(`(a + b) less than c`, `(count of X(order)) at least 1`, `(a less than b) and (c less than d)`. 없으면 `expr-syntax`). `.필드`는 이름에 한 번만 붙인다. 다른 엔티티를 가리키는 필드의 값은 그 인스턴스의 이름이라 `machine.drawer.total`처럼 이으면 평가에서 `unknown-field`이고, 경로를 잇는 꼴은 2단계다. 다른 엔티티의 필드는 어휘에 그 엔티티를 받는 정의를 두고, 표의 `when` 칸과 문장에서 `<엔티티> of <경로>`로 찾아 그 인자로 넘겨 읽는다(`room(drawer: drawer of machine.drawer)`).
+엔티티와 필드는 어휘에서 읽는다. 식에서는 엔티티 이름을 소문자로 쓴다. 비교의 양쪽은 항이므로, 산술과 비교를 섞거나 비교를 `and`로 이으면 괄호로 묶는다(`(a + b) less than c`, `(count of X(order)) at least 1`, `(a less than b) and (c less than d)`. 없으면 `expr-syntax`). `either <묶음> or <묶음>`은 조건 하나의 자리(문장 전체, 표의 `when` 칸, 함수의 갈래, 결정표의 머리, 정의의 본문, `for every`와 `for some`의 본문, 괄호 안)에 두고 두 항만 잇는다. 다른 조건과 `and`로 잇거나, `not`, `whenever`, `exactly when`의 항으로 쓰거나, 셋을 이으려면 괄호로 묶는다(`(a less than b) and (either (c equals 0) or (d equals 0))`. 없으면 `expr-syntax`). `.필드`는 이름에 한 번 붙이고, 다른 엔티티를 가리키는 필드(참조 필드) 뒤에만 한 번 더 붙인다(결정 262. `booking.room.taken`은 `booking.room`이 가리키는 인스턴스의 `taken`이다). 이 한 겹은 읽는 자리(표의 칸, 문장, 효과의 값)에서 받는다. 두 겹(`booking.room.wing.open`), 갱신의 대상, 어휘의 정의의 본문(정의는 인자로 받은 개체의 필드만 읽음)은 평가에서 `unknown-field`이고, `examples`의 `expect`에서는 `example-expect`다. 그 자리에서 다른 엔티티의 필드는 어휘에 그 엔티티를 받는 정의를 두고, 표의 `when` 칸과 문장에서 `<엔티티> of <경로>`로 찾아 그 인자로 넘겨 읽는다(`room(drawer: drawer of machine.drawer)`).
 
 | 쓰는 곳 | 꼴 | `commerce.goethe`의 예 |
 | --- | --- | --- |
@@ -230,12 +230,12 @@ always
   | `impossible` 행에 닿음 | 세지 않는다 | 세지 않는다 |
   | 행이 없는 칸에 닿음 | 세지 않는다 | 세지 않는다 |
   | `handled by` 행에 닿음 | 세지 않는다 | `check`, 예시, `test`는 그 칸을 따라가지 않아 세지 않는다. `monitor`는 센다 |
-- 수 타입은 `integer` 뒤에 단위의 이름을 붙일 수 있다(`type Won is integer KRW, between 0 and 3000 inclusive`). 단위를 붙이지 않은 타입의 값, `count of`, 같은 단위끼리 나눈 몫은 단위 없는 수다. 식의 단위는 아래 표대로 정해지고, 맞지 않으면 읽을 때의 오류다(`unit-mismatch`, 종료 코드 2). 중간값에는 타입의 한계가 없다. 한계는 담는 자리에서만 본다. 예의 `credit`과 `price`는 `KRW`, `weight`는 `g`, `count`는 단위 없는 수의 필드다.
+- 수 타입은 `integer` 뒤에 단위의 이름을 붙일 수 있다(`type Won is integer KRW, between 0 and 3000 inclusive`). 단위를 붙이지 않은 타입의 값, `count of`, 같은 단위끼리 나눈 몫은 단위 없는 수다(`count of`는 더하고 빼고 견줄 때만 상대의 단위를 받는다. 아래 표). 식의 단위는 아래 표대로 정해지고, 맞지 않으면 읽을 때의 오류다(`unit-mismatch`, 종료 코드 2). 중간값에는 타입의 한계가 없다. 한계는 담는 자리에서만 본다. 예의 `credit`과 `price`는 `KRW`, `weight`는 `g`, `count`는 단위 없는 수의 필드다.
 
   | 식 | 단위 | 예 |
   | --- | --- | --- |
   | 단위 없는 수 리터럴 | 더하고 빼고 견주고(`is one of`의 목록도) 담을 때는 상대의 단위를 받는다. 곱하고 나눌 때는 단위 없는 수다. 리터럴만으로 된 식(`2 times 100`, `larger of 7 and 3` 따위)도 리터럴처럼 상대의 단위를 받는다 | `machine.credit + 100`, `machine.credit at most 3000`, `machine.credit becomes 0`, `machine.credit + (2 times 100)`의 수는 `KRW`다 |
-  | `+`, `-`, 견주기(`at most`, `equals`, `between … inclusive` 따위), `larger of`, `smaller of` | 양쪽의 단위가 같아야 한다. 단위 없는 수끼리는 되지만, 단위 없는 수와 단위 있는 수는 섞지 못한다 | `machine.credit + machine.weight`와 `(count of Insert(machine)) at most machine.credit`는 오류다 |
+  | `+`, `-`, 견주기(`at most`, `equals`, `between … inclusive` 따위), `larger of`, `smaller of` | 양쪽의 단위가 같아야 한다. 단위 없는 수끼리는 되지만, 단위 없는 수와 단위 있는 수는 섞지 못한다. 다만 `count of`는 `+`, `-`, 견주기에서 리터럴처럼 상대의 단위를 받는다(2단계의 라). `larger of`, `smaller of`와 담는 자리에서는 단위 없는 수다 | `machine.credit + machine.weight`와 `machine.count at most machine.credit`는 오류다. `(count of Insert(machine)) at most machine.credit`는 `KRW`끼리 견준다 |
   | `remainder of A by B` | B가 단위 없는 수(리터럴도)면 A의 단위다. 그 밖에는 양쪽의 단위가 같아야 한다(A가 리터럴이면 B의 단위를 받는다) | `remainder of machine.credit by machine.count`는 `KRW`, `remainder of machine.count by machine.credit`는 오류다 |
   | 한쪽이 단위 없는 수인 `times`, `divided by` | 다른 쪽의 단위를 이어받는다 | `machine.credit times machine.count`는 `KRW`, `machine.count times machine.weight`는 `g`다 |
   | 같은 단위끼리의 `divided by` | 단위 없는 수 | `machine.credit divided by machine.price rounded down to 1` |
@@ -255,7 +255,7 @@ always
   - `whenever`의 A와 `exactly when`의 양쪽은 `and`의 단계까지다. `whenever`의 B는 `for every`의 본문처럼 문장 끝까지 간다. `exactly when`은 이어 쓰지 않는다. 다른 식과 함께 쓰려면 괄호로 묶는다. `sum … where`의 조건은 뒤의 `and`와 `exactly when`까지 가져가므로, `between`의 아래 끝이나 `exactly when`의 왼쪽에 `sum … where`를 쓰면 괄호로 묶는다.
   - 평가 시점은 쓰인 절을 따른다. `always`는 모든 도달 상태, `within`은 기한 시점, `expect`는 trace 뒤다.
   - 쓸 수 있는 자리는 `always` 문장, `within` 문장의 조건, `examples`의 `expect`, 함수의 `requires`다(결정 120. 결정표의 칸은 `between … inclusive`만 받는다). 표의 `when` 칸은 명제를 적는 자리가 아니라 조건의 자리이므로 쓰지 않고(결정 120), 어휘의 정의와 사건의 효과에도 쓰지 않는다. 그 자리에 쓰면 오류다(`construct-place`).
-- `or`, `either … or`는 아직 없다(2단계). `or`가 필요하면 `not (not (A) and not (B))`로 쓰거나, 어휘에 정의를 추가해 달라고 사람에게 제안한다. 곱셈은 `times`, 나눗셈은 `divided by … rounded <방향> to <수>`로 쓰고, 나누는 수가 0일 수 있으면 근거를 붙인다.
+- `or`, `either … or`: 둘 가운데 하나를 말할 때는 `either (A) or (B)`로 쓴다(2단계의 라). 맨 `A or B`는 오류다(`expr-syntax`). 두 항은 묶음(괄호로 묶은 조건, `not`, 부름)이고, 셋은 `either (A) or (either (B) or (C))`처럼 겹친다. 같은 뜻을 여러 꼴로 쓰지 않는다. `not (not (A) and not (B))` 같은 이중 부정 대신 `either`를 쓰고, `not (not (A))`는 `A`로 쓴다. 표의 반대 행은 `not (G)`로 쓴다(`audit`가 구문으로 짝을 안다). 예·아니오 값과 예·아니오를 내는 부름은 `… equals yes`, `… equals no`로 견준다(`is not yes`, `yes equals …`, 예·아니오 값끼리의 견주기는 `expr-kind`). 한 필드가 두 값 가운데 하나인 것은 `either`보다 `is one of`로 쓴다. 검사기는 이 표준형을 강제하지 않는다(포매터는 뒤 단계). 곱셈은 `times`, 나눗셈은 `divided by … rounded <방향> to <수>`로 쓰고, 나누는 수가 0일 수 있으면 근거를 붙인다.
 
 ## 6. 좋은 진술을 쓰는 법
 
@@ -425,7 +425,7 @@ class Service:
 ## 10. 지금 지원하지 않는 것
 
 - **도메인.** 엔티티와 필드는 어휘에서 읽지만(5절) 다음은 안 된다. 생애 주기는 기능 하나에 하나이고, 받는 사건의 엔티티 인자는 대상 하나다. 값이 바뀌는 것은 대상의 `(changes)` 필드(`does`)와 내보낸 사건의 효과가 닿는 다른 엔티티의 `(changes)` 수 필드뿐이고, 목록의 항목과 `(changes)`가 아닌 필드는 바뀌지 않는다. 개체를 만들고 없애는 행(`new`, `gone`)은 아직 없다. 범위 파일의 목록 항목은 `<이름> x <수>` 꼴뿐이다. 출력의 일부 문구(`questions`의 "주문 내용")는 주문 접수의 낱말로 남아 있다. 이 한계에 걸리면 진술을 억지로 맞추지 말고 사람에게 알린다.
-- **`policy`와 뒤 단계의 구문.** `policy`에는 `none`만 쓸 수 있다. 함수 파일과 결정표 파일(4절)은 `check`만 받는다. 함수의 `ensures`, 함수와 결정표 파일의 다른 명령, 결정표의 거절, `either … or`, 시간과 레코드·글·모음의 타입(`docs/proposals/goethe-2-core-grammar.md` 15절)은 아직 없다.
+- **`policy`와 뒤 단계의 구문.** `policy`에는 `none`만 쓸 수 있다. 함수 파일과 결정표 파일(4절)은 `check`만 받는다. 함수의 `ensures`, 함수와 결정표 파일의 다른 명령, 결정표의 거절, 시간과 레코드·글·모음의 타입(`docs/proposals/goethe-2-core-grammar.md` 15절)은 아직 없다.
 - **문장을 바꾼 변이.** `questions`는 `always` 문장, `within`의 조건, `expect`에 쓴 `whenever`, `exactly when`, `between`을 바꾼 변이(방향 바꾸기, 양방향과 한 방향의 교체, 구간 끝 빼기)도 만든다. 이 변이는 표의 동작을 바꾸지 않으므로 사람에게 묻는 질문이 되지 않는다. 바꾼 뜻이 이 범위에서 거짓이면 바꾼 문장 스스로가 기각하고(`expect`면 그 예시가 배제하고), 참이면 원본과 구별되지 않는 변이로 남는다. 그 문장을 바꾼 변이는 그 문장이 기각한 변이로 세지 않으므로, 문장이 자기 변이만 기각했으면 비활성으로 보고된다. 그 보고의 변이 수에서도 자기 변이를 뺀다.
 - **`proved`.** 증명은 없다.
 - **시간.** `check`는 기한의 길이를 보지 않는다. 기한의 기점 사건이 `observes`에 있고 탐색에서 일어나는지, 조건이 가리키는 상태가 어휘에 있는지, 조건을 성립시킬 타이머가 걸려 있는지만 확인한다. 기한의 길이는 `monitor`가 로그에서 본다.

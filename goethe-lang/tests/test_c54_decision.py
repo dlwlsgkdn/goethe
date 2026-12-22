@@ -333,8 +333,10 @@ class FormTest(unittest.TestCase):
                 self.bad(row(cell), why)
 
     def test_yes_no_under_a_call_head(self):
-        """부름을 머리에 둔 열은 값의 열이라 칸의 yes, no 는 equals yes, equals no 인데, 부름에 그것을 붙이는 꼴은 아직 받지
-        않는다(결정 161, 260). 그것을 알리고 사람이 적지 않은 글을 탓하지 않는다(독립 검토 RD-2)."""
+        """부름을 머리에 둔 열은 값의 열이라 칸의 yes, no 는 equals yes, equals no 인데, 그 칸에 yes, no 를 적는 꼴은 아직
+        받지 않는다(C-54 나의 남은 질문, 199-5). 그것을 알리고 사람이 적지 않은 글을 탓하지 않는다(독립 검토 RD-2).
+        2단계의 라(결정 260의 1)부터 칸의 equals yes, equals no 는 받으므로 글이 그 길을 알린다(tests/test_c54_expr).
+        그 전에는 "부름에 equals yes 나 equals no 를 붙여 견주는 꼴은 아직 받지 않습니다"였다."""
         c = grid(self).write("big.goethe", "function Big(n: Small) : yes or no     uses Grid  grammar: 2\nunapproved\n\n"
                                            "requires\n  none\ngives\n  n at least 5\nalways\n  none\n")
         dc(c, "callhead.goethe", "decision CallHead(n: Small, l: Level) : Small",
@@ -342,7 +344,8 @@ class FormTest(unittest.TestCase):
             "| 4 | any | High | 3 |"])
         res = check(c, "callhead.goethe")
         self.assertEqual((res["exit"], codes(res)), (2, ["decision-form", "decision-form"]))
-        self.assertIn("부름에 equals yes 나 equals no 를 붙여 견주는 꼴은 아직 받지 않습니다", errors(res)[0]["message"])
+        self.assertIn("부름을 머리에 둔 열의 칸에 yes, no 를 적는 꼴은 아직 받지 않습니다. 칸에 equals yes 나 equals no 를 "
+                      "적거나(결정 260의 1) 그 조건을 머리에 직접 적습니다", errors(res)[0]["message"])
         # 같은 부름을 두 열의 머리에 적어도 행마다 하나만 알린다(재확인의 재확인 N2)
         dc(c, "dup.goethe", "decision Dup(n: Small, l: Level) : Small",
            ["| # | Big(n: n) | Big(n: n) | l | result |", "| 1 | yes | yes | Low | 1 |", "| 2 | no | no | Low | 0 |",

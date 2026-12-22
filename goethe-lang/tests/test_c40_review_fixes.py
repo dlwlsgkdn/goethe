@@ -150,7 +150,8 @@ class ReadingCrashTest(unittest.TestCase):
 
 
 class EitherTest(unittest.TestCase):
-    """발견 10: 새 꼴의 either … or 는 받지 않되, 호출로 읽어 인자에 이름을 붙이라고 안내하지 않는다."""
+    """발견 10: 새 꼴의 either … or 를 호출로 읽어 인자에 이름을 붙이라고 안내하지 않는다. 2단계의 라부터 괄호로 묶은
+    either … or 는 받는다(tests/test_c54_expr). 그 전에는 둘 다 "either … or 는 아직 받지 않는 꼴임"이었다."""
 
     def run_with(self, stmt):
         c = Copy(self, ("wallet.goethe", "vend.goethe", "small.world"), FIX37)
@@ -159,13 +160,17 @@ class EitherTest(unittest.TestCase):
         return c.check("vend.goethe")
 
     def test_either_is_not_read_as_a_call(self):
-        for stmt in ("either (machine.credit at most 3000) or (machine.credit equals 0)",
-                     "either machine.credit at most 3000 or machine.credit equals 0"):
+        res = self.run_with("either (machine.credit at most 3000) or (machine.credit equals 0)")
+        self.assertEqual(codes(res), [], res["diagnostics"])
+        for stmt, why in (("either machine.credit at most 3000 or machine.credit equals 0",
+                           "either … or 의 두 항은 괄호로 묶은 조건, not, 부름임"),
+                          ("machine.credit equals either (machine.credit) or (machine.price)",
+                           "either … or 는 조건 자리에서 'either <묶음> or <묶음>' 으로 씀")):
             with self.subTest(stmt=stmt):
                 res = self.run_with(stmt)
                 self.assertEqual(codes(res), ["expr-syntax"])
                 msg = res["diagnostics"][0]["message"]
-                self.assertIn("아직 받지 않는 꼴", msg)
+                self.assertIn(why, msg)
                 self.assertNotIn("인자에 이름이 필요함", msg)
 
     def test_other_calls_keep_their_guidance(self):

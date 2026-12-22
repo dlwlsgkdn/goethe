@@ -1,0 +1,4 @@
+world stall
+  product p1: price 3
+  product p2: price 5
+  order o1: p1 x 2, p2 x 1

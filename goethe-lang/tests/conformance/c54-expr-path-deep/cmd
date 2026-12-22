@@ -1,0 +1,2 @@
+# C-54 라: 결정 262 의 경로는 가장 좁게 한 겹만 읽는다. 두 겹 booking.room.wing.open 은 지금처럼 unknown-field(꼴 path)이고, 글은 둘째 겹을 짚는다(고치기 전에는 첫 겹 wing)
+check w/path_deep.goethe --world w/lodge.world --json

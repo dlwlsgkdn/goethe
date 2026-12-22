@@ -1,0 +1,2 @@
+# C-54 라: either … or 를 괄호로 묶어 다른 조건과 잇고 not, whenever, exactly when 의 항으로 쓰며 겹쳐 셋을 잇는다(10절의 괄호 규칙, 부록의 cond). 고치기 전에는 'either … or 는 아직 받지 않는 꼴'이었다
+check w/either_ok.goethe --world w/lodge.world

@@ -1,0 +1,2 @@
+# C-54 라: examples 의 expect 는 결정 262 가 받는 자리에 넣지 않았다(가장 좁게). b1.room.taken 은 지금처럼 example-expect 다
+check w/path_expect.goethe --world w/lodge.world

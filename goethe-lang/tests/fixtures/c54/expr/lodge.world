@@ -1,0 +1,7 @@
+-- C-54 라의 시험 범위. 비어 있는 방 r1 과 차 있는 방 r2. 범위의 이름은 small 이 아니다(조판 시험이 small.world 를 읽음)
+world lodge
+  wing w1: open yes, tally 0
+  room r1: taken no, rate 800, wing w1
+  room r2: taken yes, rate 1500, wing w1
+  booking b1: room r1
+  booking b2: room r2
