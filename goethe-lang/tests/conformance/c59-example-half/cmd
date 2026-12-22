@@ -1,0 +1,2 @@
+# C-59(예제 80, 결정 309): 함수 Half 가 열거한 입력 2가지로 통과한다(범위의 values Won 줄은 이 함수의 check 만 쓴다)
+check w/half.goethe --world w/park.world

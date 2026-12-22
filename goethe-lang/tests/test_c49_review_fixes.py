@@ -725,7 +725,8 @@ class ChainedFieldTest(unittest.TestCase):
     """오류 3과 12: 경로의 .필드 뒤에 다시 붙인 .필드. expect 에서는 결정 223의 읽을 때의 오류(example-expect, 종료 코드
     2)이고(고치기 전에는 평가되면 그 예시의 충돌, 종료 코드 1), 다른 자리의 평가 오류 unknown-field 는 다른 엔티티의
     필드를 읽는 길을 알린다. 2단계의 라(결정 262, 소유자의 8-2)부터 expect 가 아닌 읽는 자리에서는 엔티티 타입의 필드를
-    한 겹 거치는 경로를 읽는다(tests/test_c54_expr.PathTest). expect 와 두 겹은 가장 좁게 지금처럼 오류다."""
+    한 겹 거치는 경로를 읽는다(tests/test_c54_expr.PathTest). C-59(결정 305)부터 expect 도 한 겹을 읽고, 두 겹은 가장
+    좁게 지금처럼 오류다."""
 
     def expect_error(self, res, name, piece):
         d = one(self, res, "example-expect")
@@ -743,13 +744,21 @@ class ChainedFieldTest(unittest.TestCase):
         self.expect_error(res, "c1.value.zzz", "인스턴스가 아니라서")
 
     def test_a_reference_path_in_expect(self):
+        """C-59(PR #205 의 남은 질문 5, 결정 305)부터 expect 도 참조 필드를 한 겹 거치는 경로를 읽어 평가한다. Insert 두 번
+        뒤의 m1.drawer.total 은 1000 이라 equals 1000 은 통과하고 equals 500 은 그 예시의 충돌이다(예전에는 둘 다
+        example-expect, 종료 코드 2). 가리키는 엔티티에 없는 필드는 지금처럼 example-expect 다."""
+        for expect, want in (("m1.drawer.total equals 1000", (0, [])),
+                             ("m1.drawer.total equals 500", (1, ["example-conflict"])),
+                             ("for some machine in machines: machine.drawer.total equals 1000", (0, [])),
+                             ("for some machine in machines: machine.drawer.total equals 500", (1, ["example-conflict"]))):
+            with self.subTest(expect=expect):
+                c = till(self)
+                c.edit("till_step.goethe", "      expect: m1.credit equals 1000", "      expect: " + expect)
+                res = check_till(c)
+                self.assertEqual((res["exit"], [d["code"] for d in res["diagnostics"]]), want)
         c = till(self)
-        c.edit("till_step.goethe", "      expect: m1.credit equals 1000", "      expect: m1.drawer.total equals 500")
-        self.expect_error(check_till(c), "m1.drawer.total", "drawer of m1.drawer 를 그 인자로")
-        c = till(self)
-        c.edit("till_step.goethe", "      expect: m1.credit equals 1000",
-               "      expect: for some machine in machines: machine.drawer.total equals 500")
-        self.expect_error(check_till(c), "machine.drawer.total", "drawer of machine.drawer")
+        c.edit("till_step.goethe", "      expect: m1.credit equals 1000", "      expect: m1.drawer.zzz equals 1")
+        self.expect_error(check_till(c), "m1.drawer.zzz", "Drawer 에는 필드 zzz 이(가) 없습니다")
 
     def test_the_route_passes(self):
         c = till(self)

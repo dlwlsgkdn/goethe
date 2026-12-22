@@ -34,7 +34,7 @@ def form_error(where, table, rid, why, **kw):
 
 def parse_row(cells, f, enums, names, where, table):
     """표의 행 하나(머리 행이 아닌 것). 칸 수가 새 꼴이 아니면 None 을 돌려주고, 부른 쪽이 지금처럼 읽는다."""
-    from .syntax import parse_expr, check_place     # syntax 가 이 모듈을 부르므로 늦게 가져온다
+    from .syntax import parse_expr, check_place, check_where     # syntax 가 이 모듈을 부르므로 늦게 가져온다
     rid = cells[0]
     if table == "reactions":
         if len(cells) == 3:
@@ -55,7 +55,12 @@ def parse_row(cells, f, enums, names, where, table):
         raise form_error(where, table, rid, "always")
     if when != "any":       # 이름의 묶음은 어휘를 묶은 뒤 check_rows 가 본다
         row["guard"] = parse_expr(when, enums, at=where, names=names, grammar=2)
-        check_place(row["guard"], "lifecycle-when", where, rid=rid)
+        # 새 꼴의 표(lifecycle 과 reactions)의 when 칸은 between A and B inclusive 를 받는다(15-1 의 답 (가), 사용자가
+        # 2026-12-22 에 정함). whenever 와 exactly when 은 지금처럼 받지 않는다. 예전에는 between 도 construct-place 였다
+        check_place(row["guard"], "table-when", where, allow=("between",), table=table, rid=rid)
+        # 칸 안의 sum of … where 의 조건은 따로 조건의 자리라 between 을 지금처럼 받지 않는다(결정 300 은 when 칸만
+        # 열었다. C-59 의 독립 검토 parse-2)
+        check_where(row["guard"], where, f"{table} #{rid}")
     row["does"] = [] if does == "nothing" else [update(x.strip(), enums, names, where, table, rid)
                                                   for x in does.split(";")]
     row["sends"] = [] if emits == "nothing" else [send(x, enums, names, where, table, rid) for x in split_items(emits)]

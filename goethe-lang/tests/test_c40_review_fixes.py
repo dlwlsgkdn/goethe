@@ -174,11 +174,14 @@ class EitherTest(unittest.TestCase):
                 self.assertNotIn("인자에 이름이 필요함", msg)
 
     def test_other_calls_keep_their_guidance(self):
-        """either 가 아닌 호출과, 뒤에 or 가 없는 either 호출의 위치 인자는 지금처럼 positional 안내다."""
-        for stmt in ("change_due(machine) at most 3000", "either(machine) at most 3000"):
+        """either 가 아닌 호출의 위치 인자는 지금처럼 positional 안내다. 뒤에 or 가 없는 either 호출은 C-59(PR #205 의
+        남은 질문 12, 결정 310)부터 either-form 의 글이다(예전에는 positional 안내). 판정은 그대로 expr-syntax 다."""
+        for stmt, why in (("change_due(machine) at most 3000", "인자에 이름이 필요함"),
+                          ("either(machine) at most 3000", "either … or 는 조건 자리에서 'either <묶음> or <묶음>' 으로 씀")):
             with self.subTest(stmt=stmt):
                 res = self.run_with(stmt)
-                self.assertIn("인자에 이름이 필요함", res["diagnostics"][0]["message"])
+                self.assertEqual(codes(res), ["expr-syntax"])
+                self.assertIn(why, res["diagnostics"][0]["message"])
 
     def test_either_and_or_as_names_still_read(self):
         """고침은 이미 받지 않던 식의 안내만 바꾼다. either 와 or 를 이름(양화의 변수)으로 쓴 식은 받던 대로 받는다

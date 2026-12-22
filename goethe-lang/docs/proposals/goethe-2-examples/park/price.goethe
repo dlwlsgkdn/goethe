@@ -1,0 +1,12 @@
+function Price(age: Age, day: Day) : Won      uses Park  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  Fare(band: BandOf(age: age), day: day)
+always
+  I1  whenever age less than 3: result equals 0
+      requires checked
+  I2  whenever age at least 65: result equals 10000
+      requires checked

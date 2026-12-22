@@ -1,2 +1,2 @@
-# C-54 라: examples 의 expect 는 결정 262 가 받는 자리에 넣지 않았다(가장 좁게). b1.room.taken 은 지금처럼 example-expect 다
+# C-54 라, C-59: examples 의 expect 도 참조 필드를 한 겹 거치는 경로를 읽는다(PR #205 의 남은 질문 5, 결정 305. 예전에는 example-expect 로 종료 코드 2). b1.room.taken 이 통과한다
 check w/path_expect.goethe --world w/lodge.world

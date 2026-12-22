@@ -283,12 +283,15 @@ class Grammar(unittest.TestCase):
         self.assertEqual([w["code"] for w in warnings(vocab, feat, world)], ["count-over-cap"])
 
     def test_construct_places(self):
-        """whenever, exactly when, between 의 자리 제한은 새 꼴에서도 잇는다(결정 120). where 도 조건의 자리다."""
-        errs = Files().edit("vend.goethe", "| (machine.credit + 500) at most 3000       |",
-                            "| machine.credit between 0 and 2500 inclusive |").edit(
+        """whenever, exactly when 의 자리 제한은 새 꼴에서도 잇는다(결정 120). where 도 조건의 자리다. C-59(15-1 의 답 (가),
+        결정 300)부터 표의 when 칸은 between … inclusive 를 받는다(G 와 not (G) 의 짝도). 예전에는 construct-place 둘이었다."""
+        Files().edit("vend.goethe", "| (machine.credit + 500) at most 3000       |",
+                     "| machine.credit between 0 and 2500 inclusive |").edit(
             "vend.goethe", "| not ((machine.credit + 500) at most 3000) |",
-            "| not (machine.credit between 0 and 2500 inclusive) |").errors()
-        self.assertEqual(codes(errs), ["construct-place", "construct-place"])
+            "| not (machine.credit between 0 and 2500 inclusive) |").load()      # 읽을 때의 오류가 없다
+        errs = Files().edit("vend.goethe", "| (machine.credit + 500) at most 3000       |",
+                            "| whenever machine.credit equals 0: machine.credit at most 2500 |").errors()
+        self.assertEqual(codes(errs), ["construct-place"])
         errs = Files().always("  I9  for every machine in machines: (sum of m.credit for m in machines where "
                               "whenever m.credit equals 0: m.price equals 0) at most 3000").errors()
         self.assertEqual(codes(errs), ["construct-place"])

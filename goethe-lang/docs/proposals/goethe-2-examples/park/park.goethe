@@ -1,0 +1,16 @@
+vocabulary Park                               owner: human  grammar: 2
+
+-- 놀이공원 입장권을 2단계 꼴의 함수, 결정표와 그것을 부르는 기능으로 적었다(평가 반복 15바퀴의 반영 C-59, 예제 80).
+-- 나이로 나눈 구간과 요일로 값을 정하고, 3세 미만은 무료이며, 매표소의 매출이 50000원을 넘게 되는 판매는 받지 않는다.
+type Age  is integer years, between 0 and 99 inclusive
+type Band is one of Infant, Child, Adult, Senior
+type Day  is one of Weekday, Weekend
+type Won  is integer KRW, between 0 and 50000 inclusive, step 1000
+
+entity Gate
+  takings : Won (changes)
+
+event Enter(gate, age: Age, day: Day)
+event FreePass(gate, band: Band)
+event Ticketed(gate, price: Won, band: Band)
+event Capped(gate)

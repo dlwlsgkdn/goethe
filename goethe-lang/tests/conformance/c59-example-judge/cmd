@@ -1,0 +1,2 @@
+# C-59(예제 81, 결정 309): 결정표 Judge 가 열거한 입력 9가지, 행 7개로 통과한다
+check w/judge.goethe --world w/match.world

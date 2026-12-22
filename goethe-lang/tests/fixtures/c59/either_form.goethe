@@ -1,0 +1,36 @@
+feature EitherForm                            uses Dial  grammar: 2
+unapproved
+
+-- C-59 의 시험 자료(PR #205 의 남은 질문 12, 결정 310): 뒤에 or 가 없는 either 의 위치 인자(either(gauge))는 either-form
+-- 의 글을 낸다(판정은 그대로 expr-syntax). 예전에는 "인자에 이름이 필요함"이라 알렸다
+assumes
+  none
+
+observes
+  received : Set
+  emitted  : Shown
+  state    : Gauge.level
+
+reactions Gauge
+  | # | on  | when | does                  | emits           |
+  | 1 | Set | any  | gauge.level becomes n | Shown(value: n) |
+  requires checked
+
+always
+  I1  for every gauge in gauges: either(gauge) at most 9
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

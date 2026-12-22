@@ -476,7 +476,8 @@ class ReviewLoopFixes(unittest.TestCase):
         f.edit("feature", "| not ((tally.total + amount) at most 3)  |", "| (tally.total + amount) at least 9       |")
         res = f.run("check", "{feature}", "--world", "{world}", "--json")
         self.assertEqual([d["who"] for d in res["diagnostics"] if d["code"] == "guard"], ["reactions"])
-        self.assertIn("[reactions] 조건이 정확히 하나만 성립해야 하는데 0개가 성립합니다", cli.render(res))
+        # C-59(평가 반복 15바퀴의 오류 2): 글의 머리에 칸(reactions × 사건)을 적는다
+        self.assertIn("[reactions] reactions × Add: 조건이 정확히 하나만 성립해야 하는데 0개가 성립합니다", cli.render(res))
 
     def test_diff_shows_what_an_effect_on_another_instance_changed(self):
         """3바퀴의 오류 8: 다른 개체(서랍)에 주는 효과의 양만 다른 두 진술의 diff 가 같은 글의 이전·이후 두 줄을 보였다."""

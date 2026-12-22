@@ -1,0 +1,14 @@
+decision CallCell(n: Small, l: Level) : Small     uses Dial  grammar: 2
+unapproved
+
+-- C-59(PR #205 의 남은 질문 1 의 답 (A), 결정 302): 예·아니오를 내는 부름을 머리에 둔 열의 칸 yes, no 를 그 부름의
+-- equals yes, equals no 로 읽는다(예전에는 decision-form 의 조각 call-cell, 종료 코드 2)
+table
+  | # | Big(n: n) | l    | result |
+  | 1 | yes       | Low  | 1      |
+  | 2 | no        | Low  | 0      |
+  | 3 | any       | Mid  | 2      |
+  | 4 | any       | High | 3      |
+always
+  I1  result at most 3
+      requires checked

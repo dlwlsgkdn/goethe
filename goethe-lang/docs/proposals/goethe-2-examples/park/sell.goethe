@@ -1,0 +1,37 @@
+feature SellTicket                            uses Park  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Enter
+  emitted  : FreePass, Ticketed, Capped
+  state    : Gate.takings
+
+reactions Gate
+  | # | on    | when                                                                                                   | does                                                            | emits                                                              |
+  | 1 | Enter | Price(age: age, day: day) equals 0                                                                     | nothing                                                         | FreePass(band: BandOf(age: age))                                   |
+  | 2 | Enter | (Price(age: age, day: day) more than 0) and ((gate.takings + Price(age: age, day: day)) at most 50000) | gate.takings increases by Price(age: age, day: day) since guard | Ticketed(price: Price(age: age, day: day), band: BandOf(age: age)) |
+  | 3 | Enter | (gate.takings + Price(age: age, day: day)) more than 50000                                             | nothing                                                         | Capped()                                                           |
+  requires checked
+
+always
+  I1  for every gate in gates: gate.takings at most 50000
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Enter(g1, age: 2, day: Weekend), Enter(g1, age: 30, day: Weekend), Enter(g1, age: 70, day: Weekday)
+      expect: (g1.takings equals 34000) and ((count of FreePass(g1)) equals 1)

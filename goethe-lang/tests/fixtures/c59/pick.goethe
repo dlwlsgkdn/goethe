@@ -1,0 +1,13 @@
+function Pick(n: Small) : Small               uses Dial  grammar: 2
+unapproved
+
+-- C-59(결정 303): 값에 yes, no 를 그대로 적은 함수 Big 의 부름을 갈래의 조건으로 쓴다. 맨 부름과 not 의 짝, equals yes 와
+-- equals no 의 짝이 저마다 입력마다 갈래 하나에 맞는다(부름의 값을 조건의 값으로 읽음)
+requires
+  none
+gives
+  when Big(n: n): 1
+  when not Big(n: n): 0
+always
+  I1  Big(n: n) equals yes exactly when result equals 1
+      requires checked

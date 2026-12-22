@@ -1,0 +1,140 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 1,
+  "summary": {
+    "result": "fail",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "decision-refuses",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "결정표 SplitUnused: 머리줄이 refuses Empty 을(를) 적었는데 그 사유로 거절하는 행이 없습니다",
+      "who": null,
+      "location": {
+        "file": "w/split_unused.goethe",
+        "role": "decision",
+        "line": 1,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "SplitUnused",
+        "reason": "머리줄이 refuses Empty 을(를) 적었는데 그 사유로 거절하는 행이 없습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "이름의 오타를 고치거나 `observes`에 사건을 더한다.",
+          "근거로 든 번호를 실제 문장의 번호로 고친다.",
+          "칸의 빈 항목이나 빈 칸이면 쉼표를 지우거나 칸을 채운다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "decision": "SplitUnused",
+  "vocabulary": "Dial",
+  "world": {
+    "name": "dial",
+    "inputs": 15
+  },
+  "rows": {
+    "inputs": 15,
+    "required": 15,
+    "branches": 4,
+    "refused": 0,
+    "values": 15,
+    "declared": [
+      {
+        "input": "l",
+        "type": "Level",
+        "values": [
+          "Low",
+          "Mid",
+          "High"
+        ]
+      }
+    ],
+    "problems": [
+      {
+        "code": "decision-refuses",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "결정표 SplitUnused: 머리줄이 refuses Empty 을(를) 적었는데 그 사유로 거절하는 행이 없습니다",
+        "who": null,
+        "location": {
+          "file": "w/split_unused.goethe",
+          "role": "decision",
+          "line": 1,
+          "section": null,
+          "row": null,
+          "statement": null
+        },
+        "trace": null,
+        "params": {
+          "name": "SplitUnused",
+          "reason": "머리줄이 refuses Empty 을(를) 적었는데 그 사유로 거절하는 행이 없습니다"
+        },
+        "repairs": {
+          "allowed": [
+            "이름의 오타를 고치거나 `observes`에 사건을 더한다.",
+            "근거로 든 번호를 실제 문장의 번호로 고친다.",
+            "칸의 빈 항목이나 빈 칸이면 쉼표를 지우거나 칸을 채운다."
+          ],
+          "forbidden": []
+        },
+        "ask_human": "never"
+      }
+    ]
+  },
+  "places": {
+    "checked": [
+      {
+        "branch": "행 1",
+        "line": 8,
+        "how": "type",
+        "range": "0~0",
+        "type": "Small"
+      },
+      {
+        "branch": "행 2",
+        "line": 9,
+        "how": "type",
+        "range": "1~1",
+        "type": "Small"
+      },
+      {
+        "branch": "행 3",
+        "line": 10,
+        "how": "type",
+        "range": "2~2",
+        "type": "Small"
+      },
+      {
+        "branch": "행 4",
+        "line": 11,
+        "how": "type",
+        "range": "3~3",
+        "type": "Small"
+      }
+    ],
+    "problems": []
+  },
+  "always": {
+    "statements": 0,
+    "inputs": 15,
+    "problems": []
+  },
+  "evidence": null
+}

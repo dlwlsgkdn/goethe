@@ -1,0 +1,12 @@
+function Big(n: Small) : yes or no            uses Dial  grammar: 2
+unapproved
+
+-- C-59(PR #205 의 남은 질문 2 의 답 (가), 결정 303): 결과가 yes or no 인 함수의 값에 yes, no 를 그대로 적는다(예전에는
+-- expr-kind, 종료 코드 2). 부르는 쪽에서 그 부름은 조건과 같다(pick.goethe, call_cell.goethe)
+requires
+  none
+gives
+  when n at least 5: yes
+  when n less than 5: no
+always
+  none

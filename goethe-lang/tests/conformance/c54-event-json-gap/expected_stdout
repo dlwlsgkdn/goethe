@@ -14,7 +14,7 @@
       "severity": "error",
       "label": "오류",
       "kind": null,
-      "message": "조건이 정확히 하나만 성립해야 하는데 0개가 성립합니다",
+      "message": "reactions × Take: 조건이 정확히 하나만 성립해야 하는데 0개가 성립합니다",
       "who": "reactions",
       "location": {
         "file": "w/react_gap.goethe",
@@ -117,7 +117,7 @@
         "severity": "error",
         "label": "오류",
         "kind": null,
-        "message": "조건이 정확히 하나만 성립해야 하는데 0개가 성립합니다",
+        "message": "reactions × Take: 조건이 정확히 하나만 성립해야 하는데 0개가 성립합니다",
         "who": "reactions",
         "location": {
           "file": "w/react_gap.goethe",

@@ -1,0 +1,2 @@
+# C-59(PR #205 의 남은 질문 5, 결정 305): expect 의 한 겹 경로가 가리키는 엔티티에 없는 필드는 example-expect(조각 ref-field, 종료 코드 2)이고 그 엔티티의 필드를 알린다
+check w/expect_ref_field.goethe --world w/lodge.world

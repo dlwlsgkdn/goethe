@@ -145,7 +145,9 @@ class SaturatedCellTest(unittest.TestCase):
                     "box.world")
         self.assertEqual(res["exit"], 1)
         (d,) = found(res, "guard")
-        self.assertEqual(d["message"], "조건이 정확히 하나만 성립해야 하는데 0개가 성립합니다. " + SAT.format("Pushed(b1)"))
+        # C-59(평가 반복 15바퀴의 오류 2): 글의 머리에 칸(reactions 표는 표의 이름 × 사건)을 적는다
+        self.assertEqual(d["message"], "reactions × Push: 조건이 정확히 하나만 성립해야 하는데 0개가 성립합니다. "
+                         + SAT.format("Pushed(b1)"))
         self.assertEqual(d["trace"], [["Push", "b1"]] * 3)
 
     def test_the_test_mismatch(self):
@@ -265,7 +267,8 @@ class ReviewSaturatedTest(unittest.TestCase):
                     "box.world")
         self.assertEqual(res["exit"], 1)
         (d,) = found(res, "guard")
-        self.assertEqual(d["message"], "조건이 정확히 하나만 성립해야 하는데 2개가 성립합니다")
+        # C-59(평가 반복 15바퀴의 오류 2): 칸과 겹친 행을 적는다
+        self.assertEqual(d["message"], "reactions × Push: 조건이 정확히 하나만 성립해야 하는데 2개가 성립합니다 (#1, #2)")
         self.assertEqual(d["trace"], [["Bump", "b1"]] * 4 + [["Push", "b1"]])
 
     def test_a_real_deadline_miss_is_shown(self):

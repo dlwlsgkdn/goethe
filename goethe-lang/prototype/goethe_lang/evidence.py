@@ -373,9 +373,23 @@ def reliance(vocab, feat, world, max_states, tested=None, log_edges=None):
         if ids not in groups:
             groups.append(ids)
     guards = {r["id"]: r.get("guard") for r in feat.rows}
+    # 갈래의 조건이 읽는 받은 값(평가 반복 15바퀴의 오류 1, C-59). 사람용 줄에만 쓰고 --json 의 키는 그대로다(Branch)
+    from .table import free_names
+    byid = {r["id"]: r for r in feat.rows}
+    opened = {(i["event"], i["name"]): i for i in out["inputs"]}
     out["branches"] = []
     for ids in groups:
-        branch = {"rows": ids}
+        branch = Branch(rows=ids)
+        # 그 묶음이 선 칸의 사건만 본다. 행의 on 칸이 사건 여럿이면 묶음마다 다른 칸에 설 수 있다(C-59 의 독립 검토 evidence-1)
+        events = [e for (s, e), i in cells.items() if i == ids]
+        for rid in ids:
+            r = byid[rid]
+            binds = set(r.get("binds") or ())
+            for n in free_names(r["guard"]) if binds else ():
+                for evn in dict.fromkeys(events):
+                    i = opened.get((evn, n))
+                    if n in binds and i is not None and i not in branch.received:
+                        branch.received.append(i)
         # 결정 199의 짝(G 와 not G 가 아닌 것)이면 그 꼴을 적는다. G 와 not G 의 기록은 고치기 전 그대로다
         kind = other_pair(guards[ids[0]], guards[ids[1]]) if len(ids) == 2 and vocab.grammar == 2 else None
         if kind:
@@ -467,12 +481,22 @@ def row_since(vocab, feat, verdict=None):
                   if (vocab.subject, u["field"]) in vocab.field_types]
         places += [(f"{where} 의 {snd['event']}.{a['name']}", a["expr"], a) for snd in r["sends"]
                    for a in snd.get("values", []) if a.get("type") in vocab.types]
-        for name, e, obj in places:
+        # 수가 아닌 값(열거 값, 예·아니오)을 담는 자리도 함수나 결정표를 부르면 그 단위의 check 에 기댄다고 적는다(PR #203 의
+        # 넘길 것 5, C-59). 예전에는 수의 자리만 보아 FreePass(band: BandOf(age: age)) 의 부름을 늘어놓지 않았다
+        others = [(f"{where} 의 {u['field']}", u["amount"], u) for u in r["does"]
+                  if (vocab.subject, u["field"]) not in vocab.field_types]
+        others += [(f"{where} 의 {snd['event']}.{a['name']}", a["expr"], a) for snd in r["sends"]
+                   for a in snd.get("values", []) if a.get("type") not in vocab.types]
+        if not getattr(vocab, "functions", None):
+            others = []
+        for name, e, obj in places + others:
             refs = since_refs_of(e)
             called = call_names(vocab, e) if getattr(vocab, "functions", None) else []
+            if not called and (name, e, obj) in others:
+                continue        # 수가 아닌 값의 자리는 부름이 있을 때만 적는다
             if refs:
                 out.append({"places": [name], "refs": refs, "how": "explored"})
-            elif verdict.get(id(obj)) and called:
+            elif called and (verdict.get(id(obj)) or (name, e, obj) in others):
                 # 부른 함수나 결정표의 결과 타입으로 확인한 자리는 그 단위의 check 에 기댄다(13-3 의 답 (가), 사용자가
                 # 2026-12-20 에 정함, 결정 280). 예전에는 "타입으로 확인"이라 적었다. 같은 단위들에 기대는 자리를 묶는다
                 got = next((x for x in calls if x["calls"] == called), None)
@@ -503,6 +527,21 @@ def since_refs_of(e):
                 visit(y)
     visit(e)
     return out
+
+
+class Branch(dict):
+    """reliance 의 branches 의 항목. 사람용 줄이 쓰는 갈래 조건의 받은 값(received: inputs 의 항목들)을 dict 밖에 두어
+    --json 의 키를 그대로 둔다(평가 반복 15바퀴의 오류 1, C-59)."""
+
+    def __init__(self, **kw):
+        super().__init__(**kw)
+        self.received = []
+
+
+def opened_values(received):
+    """갈래 조건이 읽는 받은 값의 연 값. 범위의 values 줄이 연 값은 '열거한 값', 줄이 없으면 '선언된 전체'다(결정 150)."""
+    return ", ".join(f"{i['event']}.{i['name']} 의 " + ("선언된 전체" if i["opened"] == "declared" else "열거한 값")
+                     for i in received)
 
 
 def spread(values):
@@ -579,14 +618,21 @@ def print_reliance(rel, tr):
     # 2단계의 다(결정 259)부터 한 칸의 조건 행이 구문 짝이 아니어도 받는다(셋 이상의 갈래, 'less than 3' 과 'equals 3' 따위).
     # 그 칸은 탐색이 도달한 값마다 정확히 한 갈래가 성립하는지 본다(branches 의 by 'explored'). 조건 행과 짝인 impossible 행은
     # 조건 행이 하나도 성립하지 않는 경우를 맡고 거기에 닿으면 오류이므로(결정 263) 갈래에 적지 않는다
+    # 갈래의 조건이 받은 값을 읽으면 그 값은 범위가 연 값(열거한 값, values 줄이 없으면 선언된 전체)에서만 본다. 그 값을 함께
+    # 적는다(평가 반복 15바퀴의 오류 1, C-59). 예전에는 '도달한 값에서'만 적어 받은 값의 근거를 가렸다
     pair = {"yes-no": "X equals yes와 X equals no", "equals-is-not": "A equals V와 A is not V"}
-    alone = "탐색으로(도달한 값에서 조건이 늘 성립)" if rel["explored"] else unexplored
-    many = "탐색으로(도달한 값에서 정확히 한 갈래가 성립)" if rel["explored"] else unexplored
+
+    def seen(b):
+        got = getattr(b, "received", None)
+        return "도달한 값과 " + opened_values(got) if got else "도달한 값"
 
     def basis(b):
+        if not rel["explored"] and (len(b["rows"]) == 1 or b.get("by") == "explored"):
+            return unexplored
         if len(b["rows"]) == 1:
-            return alone
-        return many if b.get("by") == "explored" else f"구문으로({pair.get(b.get('pair'), 'G와 not G')})"
+            return f"탐색으로({seen(b)}에서 조건이 늘 성립)"
+        return (f"탐색으로({seen(b)}에서 정확히 한 갈래가 성립)" if b.get("by") == "explored"
+                else f"구문으로({pair.get(b.get('pair'), 'G와 not G')})")
     print_block("겹침·빈틈", [f"{'·'.join('#' + r for r in b['rows'])}: {basis(b)}" for b in rel["branches"]])
     lim, lines = rel["limits"], []
     if lim["declared"]:

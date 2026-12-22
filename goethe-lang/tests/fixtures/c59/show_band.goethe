@@ -1,0 +1,36 @@
+feature ShowBand                              uses Dial  grammar: 2
+unapproved
+
+-- C-59(15-1 의 답 (가), 결정 300): 기능 표의 when 칸에 between A and B inclusive 를 쓴다(예전에는 construct-place). 두
+-- 갈래는 겹치지 않고 모두 덮는다(받은 값 n 은 범위가 연 값 0, 1, 4, 5, 9 에서 본다)
+assumes
+  none
+
+observes
+  received : Set
+  emitted  : Shown
+  state    : Gauge.level
+
+reactions Gauge
+  | # | on  | when                                | does                  | emits                            |
+  | 1 | Set | n between 0 and 4 inclusive         | gauge.level becomes n | Shown(value: Band(n: n))         |
+  | 2 | Set | not (n between 0 and 4 inclusive)   | nothing               | Shown(value: 1)                  |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

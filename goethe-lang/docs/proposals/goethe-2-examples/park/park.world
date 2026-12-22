@@ -1,0 +1,4 @@
+world small
+  values Age: 0, 2, 3, 12, 13, 64, 65, 99
+  values Won: 0, 20000
+  gate g1: takings 0

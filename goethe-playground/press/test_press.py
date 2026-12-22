@@ -3322,7 +3322,8 @@ class ResultPlacesTest(unittest.TestCase):
         def snap(table):
             return {k: (len(msgs), msgs[0] if msgs else None, m) for k, m, msgs in table_places(table) if msgs or m}
         self.assertEqual(snap(self.spec_html), {
-            "head": (1, "조건이 정확히 하나만 성립해야 하는데 0개가 성립합니다", None),
+            # goethe-lang 의 C-59(평가 반복 15바퀴의 오류 2)부터 그 글의 머리에 칸(상태 × 사건)을 적는다
+            "head": (1, "Draft × Submit: 조건이 정확히 하나만 성립해야 하는데 0개가 성립합니다", None),
             "2": (4, "lifecycle #2: 사건 횟수는 3 에서 멈추므로(포화) 'at least 4' 비교는 실제 횟수와 다를 수 있습니다", "오류 +3"),
             "8": (1, "lifecycle #8 은 RefundOrder 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다", "참고")})
         t61 = re.search(r'<table class="lc.*?</table>', self.chapters["ch06.html"].decode(), re.S).group(0)

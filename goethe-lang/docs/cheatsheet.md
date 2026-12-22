@@ -152,7 +152,7 @@ policies
   | 2  | Draft | Submit | any | Draft | nothing | OrderRejected() |
 ```
 
-검사: 실패합니다(종료 코드 1). `조건이 정확히 하나만 성립해야 하는데 2개가 성립합니다`
+검사: 실패합니다(종료 코드 1). `Draft × Submit: 조건이 정확히 하나만 성립해야 하는데 2개가 성립합니다 (#1, #2)`
 
 ## 7. 불변식과 기한
 
@@ -204,12 +204,12 @@ policies
 
 | 자리 | 쓸 수 있는 것 |
 | --- | --- |
-| `whenever`, `exactly when`, `between` | `always` 문장, `within`의 조건, `examples`의 `expect`뿐입니다. `when` 칸, 어휘의 정의와 효과에 쓰면 오류입니다 |
+| `whenever`, `exactly when`, `between` | `always` 문장, `within`의 조건, `examples`의 `expect`에 씁니다. `between`은 `when` 칸과 함수의 `when` 갈래에도 씁니다. `when` 칸의 `whenever`, `exactly when`과 어휘의 정의와 효과의 셋은 오류입니다 |
 | `when` 칸의 이름 | 대상 엔티티의 소문자 이름이 지금 다루는 인스턴스입니다 |
 | `within`의 이름 | 문장에 적은 변수가 기점 사건의 인스턴스입니다 |
 | `expect`의 이름 | 범위 파일의 인스턴스 이름을 그대로 씁니다. `.필드`를 바로 붙일 수 있는 것은 생애 주기 대상의 인스턴스(`o1.state`)뿐입니다. 다른 인스턴스는 `stock of A`처럼 찾습니다 |
 
-`or`, 곱하기, 나누기, 소수는 없습니다. `or`가 필요하면 `not (not <조건> and not <조건>)`로 씁니다. 뺄셈의 결과가 음수가 되면 검사가 실패하므로 근거가 되는 불변식을 함께 씁니다.
+맨 `or`와 소수는 없습니다. 둘 가운데 하나는 `either (<조건>) or (<조건>)`로, 곱하기는 `<식> times <식>`, 나누기는 `<식> divided by <식> rounded <방향> to <단위>`로 쓰고, 다른 연산과 섞을 때는 괄호로 묶습니다. 조건 안의 뺄셈은 음수가 되어도 되지만, 정의의 결과처럼 값을 담는 자리는 그 타입의 한계를 넘지 않는다는 근거를 `since`로 적습니다.
 
 ```
   I14 for every order in orders in AwaitingPayment, Paid:

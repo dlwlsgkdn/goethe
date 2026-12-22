@@ -1,0 +1,17 @@
+vocabulary Power                              owner: human  grammar: 2
+
+-- 배터리 충전을 2단계 꼴의 생애 주기 표로 적었다(평가 반복 15바퀴의 반영 C-59, 예제 78). 꽂으면 충전하고 똑딱마다
+-- 10%씩 채우며 100%에서 가득 찬다. 뽑은 동안은 쓸 때마다 10%씩 줄고, 0%가 되면 Flat 을 알린다.
+type Percent is integer percent, between 0 and 100 inclusive, step 10
+
+entity Battery
+  state : one of Idle, Charging, Full
+  level : Percent (changes)
+
+event Plug(battery)
+event Unplug(battery)
+event Tick(battery)
+event Drain(battery)
+event Charged(battery, level: Percent)
+event Topped(battery)
+event Flat(battery)

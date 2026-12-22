@@ -38,7 +38,9 @@ C54 = os.path.join(FIXTURES, "c54")
 C57 = os.path.join(FIXTURES, "c57")
 C58 = os.path.join(FIXTURES, "c58")
 
-REFUSE_SPLIT = "거절은 식 하나로 가르는 함수에 두고 나머지를 거절 없는 결정표로 빼 부릅니다"
+# C-59(PR #205 의 남은 질문 3 의 답 (가), 결정 304): 결정표도 거절하므로 function-choice 가 결정표의 거절 칸을 안내한다.
+# 예전의 글은 "거절은 식 하나로 가르는 함수에 두고 나머지를 거절 없는 결정표로 빼 부릅니다"였다(결정 292 의 1)
+REFUSE_SPLIT = "거절은 결정표의 result 칸에 'refused <사유>' 로 적고 결정표의 머리줄에 refuses <사유> 를 적습니다"
 
 
 def folder(test, name, *more):
@@ -205,16 +207,16 @@ class DivisorPlaceTest(unittest.TestCase):
 # ───────────────────────────── 14-1, #200-4: 선택 규칙의 글 ─────────────────────────────
 
 class ChoiceTextTest(unittest.TestCase):
-    """거절이 있는 함수의 function-choice 와 결정표의 refuses, refused 의 글에 고칠 길을 적는다(14-1 의 답 (다)와 (마), 결정
-    292). 판정은 그대로다. 부름은 인자째로 적는다(PR #200 의 남은 질문 4)."""
+    """거절이 있는 함수의 function-choice 의 글에 고칠 길을 적는다(14-1 의 답 (다)와 (마), 결정 292). 판정은 그대로다. 부름은
+    인자째로 적는다(PR #200 의 남은 질문 4). C-59(결정 304)부터 결정표도 거절하므로 그 길은 결정표의 거절 칸이고, 결정표의
+    refuses, refused 는 받는다(decision-refuses 가 어긋남을 본다)."""
 
     def test_a_refusing_function(self):
         res = check(meter(self, os.path.join(C58, "choice", "refuse_two.goethe")), "refuse_two.goethe")
         self.assertEqual((res["exit"], codes(res)), (2, ["function-choice"]))
         d = res["diagnostics"][0]
         self.assertEqual((d["params"]["form"], d["params"]["exprs"]), ("refuses", "m, n"))
-        self.assertTrue(d["message"].endswith("결정표로 씁니다(결정 118, 134). 결정표는 거절하지 못하므로, " + REFUSE_SPLIT),
-                        d["message"])
+        self.assertTrue(d["message"].endswith("결정표로 씁니다(결정 118, 134). " + REFUSE_SPLIT), d["message"])
 
     def test_a_function_without_refusal_has_no_form(self):
         res = check(meter(self, os.path.join(C57, "choice", "pair.goethe")), "pair.goethe")
@@ -223,13 +225,14 @@ class ChoiceTextTest(unittest.TestCase):
         self.assertNotIn("거절", messages(res)[0])
 
     def test_the_decision_texts(self):
-        for name, start in (("refuses.goethe", "결정표 Split 의 머리줄에 refuses 를 적었습니다. 결정표는 거절하지 못합니다"
-                                               "(부록의 decision). "),
-                            ("refused_cell.goethe", "행 1 의 result 가 refused 입니다. 결정표는 거절하지 못합니다. ")):
+        """C-59(결정 304): 결정표의 머리줄의 refuses 와 칸의 refused 를 받는다. 이 자료는 한쪽만 적어 decision-refuses(종료
+        코드 1)다. 예전에는 둘 다 decision-form(종료 코드 2)이었다."""
+        for name, piece in (("refuses.goethe", "결정표 Split: 머리줄이 refuses Empty 을(를) 적었는데 그 사유로 거절하는 행이 없습니다"),
+                            ("refused_cell.goethe", "결정표 Split: 행 1 이(가) refused Empty 을(를) 내는데 머리줄의 refuses 에 그 사유가 없습니다")):
             with self.subTest(name=name):
                 res = check(meter(self, os.path.join(C58, "decision", name)), name)
-                self.assertEqual((res["exit"], codes(res)), (2, ["decision-form"]))
-                self.assertTrue(messages(res)[0].endswith(start + REFUSE_SPLIT), messages(res)[0])
+                self.assertEqual((res["exit"], codes(res)), (1, ["decision-refuses"]))
+                self.assertIn(piece, messages(res)[0])
 
     def test_the_guidance_can_be_followed(self):
         """거절은 식 하나로 가르는 함수에 두고 나머지를 거절 없는 결정표로 빼 부르면 통과한다."""
@@ -330,14 +333,12 @@ class RequiresListTest(unittest.TestCase):
 # ───────────────────────────── #200-3: 결정표의 결과 칸 ─────────────────────────────
 
 class YesNoCellTest(unittest.TestCase):
-    """결과가 yes or no 인 결정표의 결과 칸에 yes, no 를 적은 오류의 글에 한 문장을 더한다(PR #200 의 남은 질문 3). 판정은
-    그대로다."""
+    """결과가 yes or no 인 결정표의 결과 칸에 yes, no 를 적은 오류의 글에 한 문장을 더했다(PR #200 의 남은 질문 3). C-59(PR #205
+    의 남은 질문 2 의 답 (가), 결정 303)부터 그 칸의 yes, no 를 값으로 받는다(예전에는 expr-kind 셋, 종료 코드 2)."""
 
     def test_the_sentence(self):
         res = check(meter(self, os.path.join(C58, "decision", "yes_no.goethe")), "yes_no.goethe")
-        self.assertEqual((res["exit"], codes(res)), (2, ["expr-kind"] * 3))
-        for m in messages(res):
-            self.assertTrue(m.endswith("결과가 yes or no 인 결정표의 result 칸은 조건으로 적습니다"), m)
+        self.assertEqual((res["exit"], codes(res)), (0, []))
 
 
 # ───────────────────────────── 14-2: 기능의 표의 머리 행 ─────────────────────────────
@@ -439,12 +440,13 @@ class GuideAiTest(unittest.TestCase):
 
     def test_section_four(self):
         for piece in ("function <이름>(<입력>: <타입>, …) : <결과 타입>, refuses <사유>     uses <어휘 이름>  grammar: 2",
-                      "decision <이름>(<입력>: <타입>, …) : <결과 타입>     uses <어휘 이름>  grammar: 2",
+                      "decision <이름>(<입력>: <타입>, …) : <결과 타입>, refuses <사유>     uses <어휘 이름>  grammar: 2",
                       "  | # | <살펴볼 식> | <살펴볼 식> | result           |",
                       "(`function-choice`)", "(`decision-choice`)", "견줄 대상을 왼쪽에 둔다",
                       "`0 equals n`은 `n`을 센다",
-                      "거절은 식 하나로 가르는 함수에 두고 나머지를 거절 없는 결정표로 빼 부른다",
-                      "결정표의 `result` 칸은 `yes`나 `no`를 그대로 적지 않고 조건",
+                      # C-59(결정 303, 304): 결정표도 거절하고, 예·아니오 결과에 yes, no 를 그대로 적는다
+                      "결정표의 `result` 칸 `refused <사유>`로 적는다(결정 304)",
+                      "결정표의 `result` 칸에는 `yes`나 `no`를 그대로 적거나 조건",
                       "`larger of <식> and 1`", "기능과 함수와 결정표는 같은 폴더에서 같은 어휘를 쓰는 함수와 결정표를",
                       "`since guard, I1`", "(`| # | in | on | when | next | does | emits |`, `| # | on | when | does | emits |`. "
                       "다르면 `row-form`)"):
@@ -469,7 +471,8 @@ class ProposalTest(unittest.TestCase):
         text = read(PROPOSAL)
         seven = text[text.index("## 7. decision: 결정표"):text.index("## 8. feature")]
         for piece in ("견줄 대상을 왼쪽에 둡니다(결정 292)", "`0 equals n`은 `n`. 결정 295",
-                      "거절은 식 하나로 가르는 함수에 두고 나머지를 거절 없는 결정표로 빼 부릅니다(결정 292)"):
+                      # C-59(결정 304)가 결정 292 의 1 을 대체했다
+                      "나머지를 거절 없는 결정표로 빼 부르라던 결정 292의 1은 결정 304가 대체했습니다"):
             self.assertIn(piece, seven)
 
     def test_the_old_reason_is_gone(self):
@@ -489,8 +492,8 @@ class DecisionsTest(unittest.TestCase):
             with self.subTest(n=n):
                 self.assertIn('<a id="d%d"></a>\n#### %d. ' % (n, n), text)
                 self.assertIn("| [%d](#d%d) | " % (n, n), text)
-        self.assertIn("272~299", text.split("\n")[17])
-        section = text[text.index('<a id="d292"></a>'):text.index("## 조사로 고친 것")]
+        self.assertIn("272~310", text.split("\n")[17])      # C-59 가 300~310 을 더했다
+        section = text[text.index('<a id="d292"></a>'):text.index('<a id="d300"></a>')]
         self.assertEqual(section.count("누가: 사용자가 직접 정했다"), 6)
         self.assertEqual(section.count("누가: C-58의 지시(프로젝트 세션)"), 2)
         self.assertIn("2는 [결정 259](#d259)로 대체되었다(C-58이 적음)", text)

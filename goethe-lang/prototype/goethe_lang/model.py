@@ -119,6 +119,14 @@ def ev(e, env, v):
                 return fn["function"].call([ev(a, env, v) for a in e[2]])
             raise GoetheError("unknown-define", name=e[1])
         args = [ev(a, env, v) for a in e[2]]
+        # 참조 필드의 값(다른 엔티티의 인스턴스 이름)을 엔티티를 받는 매개변수에 바로 넘기면 그 인스턴스로 읽는다
+        # (cheap(room: booking.room). PR #205 의 남은 질문 6, 사용자가 2026-12-22 에 정함. 결정 262 와 같은 뜻으로, 읽는
+        # 자리에서 '<엔티티> of <경로>' 와 같다). 예전에는 읽을 때 받고 평가에서 정의의 본문이 알 수 없는 필드로 멈췄다.
+        # 결정 262 처럼 어휘의 정의의 본문(calling)과 갱신의 대상(in_target)에서는 지금처럼 둔다
+        if v.m.vocab.grammar == 2 and not v.m.calling and not getattr(v.m, "in_target", False):
+            pts = d.get("ptypes") or {}
+            args = [v.m.lookup(pts[p], x) if a[0] == "field" and isinstance(x, str) and pts.get(p) in v.m.vocab.entities
+                    else x for p, a, x in zip(d["params"], e[2], args)]
         # 같은 인자로 부르는 중인 정의를 다시 부르면 값이 정해지지 않는다(C-42, 평가 반복 2바퀴의 오류 5). 새 꼴은 읽을 때
         # define-cycle 로 막는다(C-37 다). 옛 꼴은 읽을 때 막지 않고(쓰지 않는 정의의 판정을 바꾸지 않게) 부를 때 알린다.
         # 예전에는 RecursionError 로 멈췄다

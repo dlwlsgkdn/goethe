@@ -1,0 +1,2 @@
+# C-59(예제 80, 결정 309): 놀이공원 SellTicket 이 도달 가능한 상태 64개, 전이 1024개로 통과한다
+check w/sell.goethe --world w/park.world

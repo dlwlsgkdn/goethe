@@ -1,0 +1,39 @@
+feature ServeCoffee                           uses Cafe  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Order, Refill
+  emitted  : Served, Refilled, NoRefill
+  state    : Till.free
+
+reactions Till
+  | # | on     | when               | does                                 | emits                                       |
+  | 1 | Order  | size equals Small  | nothing                              | Served(price: PriceOf(size: size))          |
+  | 2 | Order  | size equals Medium | till.free becomes 1                  | Served(price: PriceOf(size: size))          |
+  | 3 | Order  | size equals Large  | till.free becomes 2                  | Served(price: PriceOf(size: size))          |
+  | 4 | Refill | 0 equals till.free | nothing                              | NoRefill()                                  |
+  | 5 | Refill | till.free is not 0 | till.free decreases by 1 since guard | Refilled(left: (till.free - 1) since guard) |
+  requires checked
+
+always
+  I1  for every till in tills: (count of Refilled(till)) at most ((count of Order(till)) times 2)
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Order(t1, size: Large), Refill(t1), Refill(t1), Refill(t1)
+      expect: (t1.free equals 0) and ((count of NoRefill(t1)) equals 1)

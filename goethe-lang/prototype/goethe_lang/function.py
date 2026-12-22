@@ -57,6 +57,8 @@ PROBLEM = {
     ("decision", "negative"): lambda at, kw: diag("decision-negative", at, **kw),
     ("function", "always"): lambda at, kw: diag("function-always", at, **kw),
     ("decision", "always"): lambda at, kw: diag("decision-always", at, **kw),
+    ("function", "refuses"): lambda at, kw: diag("function-refuses", at, **kw),
+    ("decision", "refuses"): lambda at, kw: diag("decision-refuses", at, **kw),     # C-59(14-1 의 답 (가))
 }
 REASON = {
     ("function", "form"): lambda piece, kw: part("function-form", piece, **kw),
@@ -67,6 +69,8 @@ REASON = {
     ("decision", "values"): lambda piece, kw: part("decision-values", piece, **kw),
     ("function", "negative"): lambda piece, kw: part("function-negative", piece, **kw),
     ("decision", "negative"): lambda piece, kw: part("decision-negative", piece, **kw),
+    ("function", "refuses"): lambda piece, kw: part("function-refuses", piece, **kw),
+    ("decision", "refuses"): lambda piece, kw: part("decision-refuses", piece, **kw),
 }
 # 부른 함수나 결정표의 값이 정해지지 않음(model 의 negative 의 조각)
 VIOLATION = {
@@ -74,9 +78,11 @@ VIOLATION = {
     ("dc", "argument"): lambda kw: WDViolation("dc-argument", **kw),
     ("fn", "branches"): lambda kw: WDViolation("fn-branches", **kw),
     ("dc", "branches"): lambda kw: WDViolation("dc-branches", **kw),
+    ("fn", "refused"): lambda kw: WDViolation("fn-refused", **kw),
+    ("dc", "refused"): lambda kw: WDViolation("dc-refused", **kw),     # C-59(14-1 의 답 (가))
 }
 from .result import add, failed, finish, new
-from .syntax import (Collect, bare_calls, check_place, find_vocab, grammar_mark, grammar_of, in_file,
+from .syntax import (Collect, bare_calls, check_place, check_where, find_vocab, grammar_mark, grammar_of, in_file,
                      need_file, numbered, parse_expr, parse_stmts, parse_vocab, parse_world, read_lines, rel, utf8_file)
 
 
@@ -244,8 +250,13 @@ class Function:
         if len(got) != 1:
             raise self.violation("branches", name=self.name, input=self.shown(args), n=len(got))
         if got[0]["refused"]:
-            raise WDViolation("fn-refused", name=self.name, input=self.shown(args), word=got[0]["refused"])
+            raise self.violation("refused", name=self.name, input=self.shown(args), word=got[0]["refused"])
         out = self.ev(got[0]["value"], env)
+        # 결과가 yes or no 인 함수와 결정표의 값은 한 가지(참과 거짓)로 낸다. 갈래의 값에 적은 yes, no(13-2 의 답 (가), 사용자가
+        # 2026-12-22 에 정함)는 글로 평가되므로 맞춘다. 맞추지 않으면 부르는 쪽의 not 이 글 "no" 를 참으로 읽는다
+        kind = value_kind(self.result, self.vocab)
+        if out in ("yes", "no") and kind is not None and kind[0] != ENUM:
+            out = out == "yes"
         self.stored(out, own)
         return out
 
@@ -355,7 +366,8 @@ def examined(cond, out, v):
 
 ATOMS = ("num", "var", "field", "call", "lookup", "count")
 SPELLED = {"times": "{a} times {b}", "rem": "remainder of {a} by {b}", "larger": "larger of {a} and {b}",
-           "smaller": "smaller of {a} and {b}", "and": "{a} and {b}", "or": "{a} or {b}", "iff": "{a} exactly when {b}"}
+           "smaller": "smaller of {a} and {b}", "and": "{a} and {b}", "or": "either {a} or {b}",
+           "iff": "{a} exactly when {b}"}     # or 는 either … or 로 적는다(맨 or 는 받지 않음. PR #205 의 넘길 것 1, C-59)
 
 
 def spelled(e):
@@ -407,7 +419,8 @@ def choice(f):
                 keys.add(k)
                 seen.append(e)
     if len(seen) >= 2 or len(f.branches) > CHOICE_BRANCHES:
-        # 거절이 있는 함수는 결정표로 옮기지 못하므로 고칠 길을 함께 적는다(14-1 의 답 (다)와 (마), 꼴 refuses)
+        # 거절이 있는 함수는 고칠 길을 함께 적는다(꼴 refuses). 결정 292 는 거절을 함수에 두게 했으나, 결정 304 부터 결정표도
+        # 거절하므로 결정표의 result 칸의 refused <사유> 와 머리줄의 refuses <사유> 를 안내한다(PR #205 의 남은 질문 3)
         more = {"form": "refuses"} if f.refuses or any(b["refused"] for b in f.branches) else {}
         raise GoetheError("function-choice", f.at(f.section_lines.get("gives"), section="gives"), name=f.name,
                           exprs=", ".join(spelled(e) for e in seen), n=len(seen), rows=len(f.branches), **more)
@@ -443,7 +456,7 @@ def type_ok(ty, v):
 
 
 def read_header(f, m, head):
-    """머리줄의 입력, 결과 타입, refuses. 결정표는 refuses 를 적지 못한다(부록의 decision)."""
+    """머리줄의 입력, 결과 타입, refuses. 결정표도 refuses 를 적는다(14-1 의 답 (가), 사용자가 2026-12-22 에 정함)."""
     v, at = f.vocab, f.at(1)
     if not m.group(2).strip():  # 부록의 function 과 decision 은 입력을 하나 이상 받는다(13-1 의 답 (가), 사용자가 2026-12-20 에
         # 정함, 결정 278). 입력 없는 값은 어휘의 매개변수 없는 define 이다. 예전에는 입력 없는 함수를 받았다
@@ -466,9 +479,6 @@ def read_header(f, m, head):
         f.params.append(name)
         f.ptypes[name] = ty
     res = [x.strip() for x in m.group(3).split(",")]
-    if len(res) > 1 and f.KIND == "decision":
-        raise f.form_error(at, "refuses" if res[1].split()[:1] == ["refuses"] else "header", name=f.name,
-                           text=head.strip())
     if len(res) > 2:    # 부록의 머리줄은 [ "," "refuses" Name ] 하나만 받는다
         raise f.form_error(at, "header", text=head.strip())
     f.result = " ".join(res[0].split())
@@ -597,7 +607,12 @@ def read_gives(f, lines):
         except GoetheError as err:
             raise err.locate(**at)
         cond = bare_calls(cond, v.names, bound)
-        check_place(cond, "function-when", at, name=f.name)
+        # when 갈래의 조건은 between A and B inclusive 를 받는다(15-1 의 답 (가), 사용자가 2026-12-22 에 정함). whenever 와
+        # exactly when 은 지금처럼 받지 않는다. 예전에는 between 도 construct-place 였다
+        check_place(cond, "function-when", at, allow=("between",), name=f.name)
+        # 갈래의 조건 안의 sum of … where 의 조건은 따로 조건의 자리라 between 을 지금처럼 받지 않는다(결정 300 은 갈래의
+        # 조건만 열었다. C-59 의 독립 검토 parse-2)
+        check_where(cond, at, f"함수 {f.name} 의 when 갈래")
         if value is not None:
             value = bare_calls(value, v.names, bound)
             # 갈래의 값은 값의 자리다. 결과가 예·아니오이면 조건으로 읽지만 명제의 구문(whenever, exactly when, between)은
@@ -784,12 +799,12 @@ def sinces(f, e, at, use, b=None):
 
 
 def refusing(f, e, at, where, b, use):
-    """e 가 since 바로 안(as 는 지남)이 아닌 곳에서 거절할 수 있는 함수를 부르면 function-call 오류(196-1 의 답, 사용자가
-    2026-12-19 에 정함. 발견 20). since 바로 안의 부름은 [2/3] 이 선언된 전체에서 거절 갈래에 닿지 않는지 본다."""
+    """e 가 since 바로 안(as 는 지남)이 아닌 곳에서 거절할 수 있는 함수나 결정표(결정 304)를 부르면 function-call 오류(196-1
+    의 답, 사용자가 2026-12-19 에 정함. 발견 20). since 바로 안의 부름은 [2/3] 이 선언된 전체에서 거절 갈래에 닿지 않는지 본다."""
     for nm in unguarded(e, f.vocab, want="refuses"):
         form = since_form(f, b, use)
         more = {"place": f.use_name(use)} if form.endswith("nowhere") else {}
-        raise GoetheError("function-call", at, form=form, where=where, name=nm, **more)
+        raise GoetheError("function-call", at, form=form, where=where, name=nm, **more, **decision_callee(f.vocab, nm))
 
 
 def static(f, lib, cycles):
@@ -817,8 +832,8 @@ def static(f, lib, cycles):
 
 
 def result_kind(f, u, e):
-    """갈래의 값이 결과 타입의 값인가. 결과가 yes or no 이면 gives 에 조건을 적는다(평가 반복 2바퀴의 설계 변경 2-2 의
-    (가)). 열거 타입이면 그 열거의 값이고, 수 타입이면 담는 자리처럼 단위를 본다(결정 131)."""
+    """갈래의 값이 결과 타입의 값인가. 결과가 yes or no 이면 값은 yes, no 나 조건이다(평가 반복 2바퀴의 설계 변경 2-2 의
+    (가), 결정 303. 조건으로만 적게 한 결정 279 를 대체). 열거 타입이면 그 열거의 값이고, 수 타입이면 담는 자리처럼 단위를 본다(결정 131)."""
     v, env = f.vocab, f.env()
     kind = value_kind(f.result, v)
     if kind is None:
@@ -826,12 +841,11 @@ def result_kind(f, u, e):
         u.store(e, env, ty.unit if ty else None, f"{f.NOUN} {f.name} 의 결과 {f.result}")
     elif kind[0] != ENUM:
         bare = e[1] if e[0] == "since" else e     # 갈래의 값의 맨 바깥에 적은 since guard 는 지나 본다
-        if bare[0] == "var" and bare[1] in ("yes", "no"):
-            # 결과가 yes or no 인 함수의 갈래의 값은 조건만 받는다(13-2 의 답 (나), 사용자가 2026-12-20 에 정함, 결정 279).
-            # 판정은 그대로이고 글에 한 문장을 더한다. 결정표의 result 칸도 같은 문장을 쓴다(PR #200 의 남은 질문 3 의 권고,
-            # C-58. 예전에는 결정표의 글에 그 문장이 없었다)
-            piece = "fn-yesno" if f.KIND == "function" else "dc-yesno"
-            raise GoetheError("expr-kind", u.at, reason=part("expr-kind", piece, text=show(bare)))
+        if bare[0] == "var" and bare[1] in ("yes", "no") and bare[1] not in env:
+            # 결과가 yes or no 인 함수의 갈래의 값과 결정표의 result 칸은 yes, no 를 값으로 받는다(13-2 의 답 (가), 사용자가
+            # 2026-12-22 에 정함. 결정 279 를 대체). 예전에는 조건만 받아 expr-kind(fn-yesno, dc-yesno)였다. 값은
+            # Function.call 이 참과 거짓으로 맞춘다
+            return
         u.cond(e, env)
     else:
         got = u.u(e, env)
@@ -957,11 +971,10 @@ def branches(f, world):
             values.append(args)
     for word in sorted({b["refused"] for b in f.branches if b["refused"]} - set(f.refuses)):
         b = next(b for b in f.branches if b["refused"] == word)
-        probs.append(diag("function-refuses", f.branch_at(b), name=f.name,
-                          reason=part("function-refuses", "undeclared", branch=b["no"], word=word)))
+        probs.append(f.problem("refuses", f.branch_at(b), name=f.name,
+                               reason=f.reason("refuses", "undeclared", branch=b["no"], word=word)))
     for word in [w for w in f.refuses if w not in {b["refused"] for b in f.branches}]:
-        probs.append(diag("function-refuses", f.at(f.line), name=f.name,
-                          reason=part("function-refuses", "unused", word=word)))
+        probs.append(f.problem("refuses", f.at(f.line), name=f.name, reason=f.reason("refuses", "unused", word=word)))
     if overlap:
         args, got = overlap[0]
         probs.append(f.problem("overlap", f.branch_at(got[0]), name=f.name, input=f.shown(args), n=len(got),
@@ -991,15 +1004,17 @@ def since_form(f, b, use):
     return pre + ("inner" if has_since(b["value"]) else "guard")
 
 
-def divisor_place(f, d, place):
+def divisor_place(noun, d, place, piece="divisor-place"):
     """since 를 적지 못하는 자리의 나누는 수 d 의 글(평가 반복 14바퀴의 오류 4). 조건, requires, always, 머리, 칸과, 근거가 될
     조건이 없는 값(갈래 없는 gives, 칸이 모두 any 인 행의 result 칸. sinces 가 since guard 를 받지 않음)이다. 고칠 길의 식은
-    나누는 수를 원문의 꼴로 적고(spelled), 겹친 식은 괄호로 묶는다. 원문의 꼴로 옮기지 못하는 식이면 자리표시를 쓴다."""
+    나누는 수를 원문의 꼴로 적고(spelled), 겹친 식은 괄호로 묶는다. 원문의 꼴로 옮기지 못하는 식이면 자리표시를 쓴다.
+    noun 은 자리의 주인(함수, 결정표)이다. 기능에서 since 를 적지 못하는 자리는 사건의 효과뿐이고 그 글은 piece 의
+    divisor-effect 다(PR #203 의 넘길 것 4, C-59. numeric.basis_problems)."""
     said = spelled(d)
     cue = said if d[0] in ATOMS else f"({said})"
     if "식" in said or "…" in said:
         cue = "<나누는 수>"
-    return part("no-basis", "divisor-place", text=said, cue=cue, noun=f.NOUN, place=place)
+    return part("no-basis", piece, text=said, cue=cue, noun=noun, place=place)
 
 
 def basis(f):
@@ -1022,7 +1037,7 @@ def basis(f):
             if use == "value" and b["cond"] is not None:
                 reason = part("no-basis", "divisor", text=show(d))
             else:   # since 를 적지 못하는 자리(평가 반복 14바퀴의 오류 4. 예전에는 값의 자리처럼 since 근거가 없다고만 적었다)
-                reason = divisor_place(f, d, f.BARE if use == "value" else f.use_name(use))
+                reason = divisor_place(f.NOUN, d, f.BARE if use == "value" else f.use_name(use))
             found.append(diag("no-basis", at, where=where, reason=reason))
         for got in arguments_without_basis(e, env, v):  # 함수에 준 인자도 담는 자리다(결정 133, 8절의 판정)
             found.append(diag("no-basis", at, where=where, reason=argument_reason(*got, hint=hint)))
@@ -1261,7 +1276,7 @@ def snap(t, lo, hi):
 def narrowed(f, b, probs):
     """넓은 타입에서 since guard 의 값을 좁힌 구간으로 확인한다(196-9 의 답, 사용자가 2026-12-19 에 정함). requires 와
     갈래(행)의 조건을 and 로 나눈 낱낱이 모두 단순한 비교(SIMPLE)여야 한다: 수 입력과 정수 리터럴의 비교, 열거나 예·아니오
-    입력과 그 값 하나의 equals, 결정표의 칸의 between <정수> and <정수> inclusive, 열거 입력의 is one of(199-1). 값에 부름이 있거나, 나누는 수나 값의 범위를 구간으로 셀 수 없으면 좁히지 않는다. 좁히지
+    입력과 그 값 하나의 equals, 결정표의 칸과 함수의 when 갈래의 between <정수> and <정수> inclusive(결정 283, 300), 열거 입력의 is one of(199-1). 값에 부름이 있거나, 나누는 수나 값의 범위를 구간으로 셀 수 없으면 좁히지 않는다. 좁히지
     못하면 None(지금처럼 열거하고 상한을 넘으면 알림). 확인한 것은 [{how: interval, ranges, range}] 이다."""
     v, name, at = f.vocab, f.branch_name(b), f.branch_at(b)
     nums, sets = {}, {}
@@ -1271,11 +1286,14 @@ def narrowed(f, b, probs):
             nums[p] = (t.lo, t.hi)
         else:
             sets[p] = list(declared(f.ptypes[p], v))
-    cells = conjuncts(b["cond"]) if f.KIND == "decision" else []
+    # 결정표의 칸과 함수의 when 갈래의 조건(결정 300. 두 비교의 and 와 같은 뜻이므로 같이 좁힌다. C-59 의 독립 검토
+    # decision-1). 함수의 requires 의 between 은 아직 받지 않는다
+    cells = conjuncts(b["cond"])
     for c in conjuncts(f.requires) + conjuncts(b["cond"]):
         if c[0] == "between" and any(c is x for x in cells) and c[1][0] == "var" and c[1][1] in nums \
                 and c[2][0] == "num" and c[3][0] == "num" and c[4] and c[5]:
-            # 결정표의 칸의 between A and B inclusive(199-1 의 답 (가), 결정 283. 함수의 requires 의 between 은 아직 받지 않음)
+            # 결정표의 칸과 함수의 when 갈래의 between A and B inclusive(199-1 의 답 (가), 결정 283, 300. 함수의 requires 의
+            # between 은 아직 받지 않음)
             p = c[1][1]
             nums[p] = (max(nums[p][0], c[2][1]), min(nums[p][1], c[3][1]))
             continue
@@ -1367,9 +1385,11 @@ def outcomes(f, values, done):
     return probs, inputs
 
 
-def propositions(f, inputs):
-    """[3/3] 명제: always 를 값을 내는 열거한 입력에서만 본다(평가 반복 1바퀴의 설계 변경 3). 진단들."""
+def propositions(f, inputs, refused=0):
+    """[3/3] 명제: always 를 값을 내는 열거한 입력에서만 본다(평가 반복 1바퀴의 설계 변경 3). 진단들. refused 는 거절한
+    열거한 입력의 수다. 거절한 결정표는 함수처럼 "값을 내는 열거한 입력"이라 적는다(결정 304, C-59 의 독립 검토 decision-2)."""
     probs = []
+    form = {"form": "refusing"} if f.KIND == "decision" and refused else {}
     for s in f.always:
         at = f.at(s["line"], section="always", statement=s["id"])
         for args, out in inputs:
@@ -1382,7 +1402,7 @@ def propositions(f, inputs):
                 break
             if not ok:
                 probs.append(f.problem("always", at, who=s["id"], name=f.name, id=s["id"], input=f.shown(args),
-                                  result=show_value(out)))
+                                  result=show_value(out), **form))
                 break
     return probs
 
@@ -1410,7 +1430,7 @@ def run_check(args):
     oprobs, inputs = outcomes(f, values, done) if values is not None else ([], [])
     bprobs += oprobs
     res["places"] = {"checked": done, "problems": [add(res, p) for p in bprobs]}
-    aprobs = propositions(f, inputs)
+    aprobs = propositions(f, inputs, summary["refused"])
     res["always"] = {"statements": len(f.always), "inputs": len(inputs), "problems": [add(res, p) for p in aprobs]}
     res["evidence"] = None      # 함수와 결정표의 증거는 아직 장부에 적지 않는다(C-54 가, 나. 감사는 2단계의 마)
     return finish(res, 1 if probs or bprobs or aprobs else 0)
@@ -1462,7 +1482,8 @@ def print_rest(res, dc=False):
             print(f"  통과  {c['branch']} 의 값: since guard 의 조건으로 좁힌 입력의 구간({c['ranges']})에서 {got}")
         elif c["how"] == "kind":
             print(f"  통과  {c['branch']} 의 값: 결과 타입의 값입니다")
-    print("\n[3/3] 명제 (" + ("열거한 입력)" if dc else "값을 내는 열거한 입력)"))
+    # 거절한 결정표는 거절한 입력을 빼고 본다(결정 304, C-59 의 독립 검토 decision-2)
+    print("\n[3/3] 명제 (" + ("열거한 입력)" if dc and not res["rows"]["refused"] else "값을 내는 열거한 입력)"))
     a = res["always"]
     for p in a["problems"]:
         print(f"  오류  [{p['who']}] {p['message']}")
@@ -1572,8 +1593,8 @@ def feature_form(owner, holder, at):
 
 
 def refusing_calls(vocab, feat, world):
-    """기능의 식이 since guard 바로 안(as 는 지남)이 아닌 곳에서 거절할 수 있는 함수를 부르면 오류다(196-1 의 답, 사용자가
-    2026-12-19 에 정함. 발견 20). since guard 바로 안의 부름은 탐색이 도달한 값에서 거절 갈래에 닿지 않는지 본다
+    """기능의 식이 since guard 바로 안(as 는 지남)이 아닌 곳에서 거절할 수 있는 함수나 결정표(결정 304)를 부르면 오류다(196-1
+    의 답, 사용자가 2026-12-19 에 정함. 발견 20). since guard 바로 안의 부름은 탐색이 도달한 값에서 거절 갈래에 닿지 않는지 본다
     (Function.call 의 fn-refused, explore 의 negative-reached)."""
     if not getattr(vocab, "functions", None):
         return []
@@ -1585,8 +1606,17 @@ def refusing_calls(vocab, feat, world):
     for (holder, key), env, at, who in places(vocab, feat, world):
         for nm, _ in [x for x in covered(holder[key], vocab, "refuses") if x[1] not in ACCEPTED["refuses"]][:1]:
             form = feature_form(owner, holder, at)
-            out.append(GoetheError("function-call", at, where=who, name=nm, **({"form": form} if form else {})))
+            out.append(GoetheError("function-call", at, where=who, name=nm, **({"form": form} if form else {}),
+                                   **decision_callee(vocab, nm)))
     return out
+
+
+def decision_callee(vocab, nm):
+    """부른 것이 결정표이면 {callee: decision}(글이 '결정표' 라 적음. 14-1 의 답 (가), C-59). 함수이면 예전처럼 값을 더하지
+    않는다."""
+    c = callee(vocab, nm)
+    fn = (c or {}).get("function")
+    return {"callee": "decision"} if fn is not None and fn.KIND == "decision" else {}
 
 
 def call_problems(feat, vocab):

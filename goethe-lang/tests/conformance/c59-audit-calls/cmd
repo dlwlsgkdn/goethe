@@ -1,0 +1,2 @@
+# C-59(PR #203 이 넘긴 것): audit 의 since 줄이 사건의 값과 열거 필드의 자리에 든 부름도 부른 단위의 check 에 기댄다고 적는다(예제 80)
+audit w/sell.goethe --world w/park.world

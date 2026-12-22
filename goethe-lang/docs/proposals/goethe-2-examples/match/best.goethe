@@ -1,0 +1,44 @@
+feature BestOfThree                           uses Match  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Throw
+  emitted  : Tied, Point, BoutWon, BoutLost
+  state    : Bout.state, Bout.wins, Bout.losses
+
+lifecycle Bout.state                          resting: Playing, Won, Lost
+  | # | in        | on    | when                                                                      | next    | does                                   | emits                                                          |
+  | 1 | Playing   | Throw | Judge(mine: me, theirs: you) equals Draw                                  | Playing | nothing                                | Tied()                                                         |
+  | 2 | Playing   | Throw | (Judge(mine: me, theirs: you) equals Win) and (bout.wins less than 1)     | Playing | bout.wins increases by 1 since guard   | Point(wins: (bout.wins + 1) since guard, losses: bout.losses)  |
+  | 3 | Playing   | Throw | (Judge(mine: me, theirs: you) equals Win) and (bout.wins equals 1)        | Won     | bout.wins becomes 2                    | BoutWon()                                                      |
+  | 4 | Playing   | Throw | (Judge(mine: me, theirs: you) equals Lose) and (bout.losses less than 1)  | Playing | bout.losses increases by 1 since guard | Point(wins: bout.wins, losses: (bout.losses + 1) since guard)  |
+  | 5 | Playing   | Throw | (Judge(mine: me, theirs: you) equals Lose) and (bout.losses equals 1)     | Lost    | bout.losses becomes 2                  | BoutLost()                                                     |
+  | 6 | Won, Lost | Throw | ignored |
+  requires checked
+
+always
+  I1  for every bout in bouts: (bout.state equals Won) exactly when (bout.wins equals 2)
+      requires checked
+  I2  for every bout in bouts: (bout.state equals Lost) exactly when (bout.losses equals 2)
+      requires checked
+  I3  for every bout in bouts: ((count of BoutWon(bout)) + (count of BoutLost(bout))) at most 1
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Throw(b1, me: Rock, you: Rock), Throw(b1, me: Rock, you: Scissors), Throw(b1, me: Paper, you: Scissors), Throw(b1, me: Paper, you: Rock)
+      expect: (b1.state equals Won) and (b1.losses equals 1) and ((count of Tied(b1)) equals 1)

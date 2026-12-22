@@ -1,0 +1,2 @@
+# C-59(예제 80, 결정 309): 함수 Price 가 열거한 입력 16가지로 통과한다
+check w/price.goethe --world w/park.world

@@ -1,0 +1,2 @@
+# C-59(예제 79, 결정 309): 카페 ServeCoffee 가 도달 가능한 상태 120개, 전이 480개로 통과한다
+check w/serve.goethe --world w/cafe.world

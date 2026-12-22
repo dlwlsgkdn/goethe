@@ -1,0 +1,12 @@
+function Band(n: Small) : Small               uses Dial  grammar: 2
+unapproved
+
+-- C-59(15-1 의 답 (가), 결정 300): 함수의 when 갈래에 between A and B inclusive 를 쓴다(예전에는 construct-place)
+requires
+  none
+gives
+  when n between 0 and 4 inclusive: 0
+  when n between 5 and 9 inclusive: 1
+always
+  I1  result at most 1
+      requires checked

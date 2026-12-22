@@ -1,0 +1,2 @@
+# C-59(결정 304): decision-refuses(머리줄의 사유로 거절하는 칸이 없음, 종료 코드 1)의 --json
+check w/split_unused.goethe --world w/dial.world --json

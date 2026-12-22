@@ -1,0 +1,2 @@
+# C-59(예제 79, 결정 309): 함수 PriceOf 가 열거한 입력 3가지, 갈래 3개로 통과한다
+check w/price_of.goethe --world w/cafe.world

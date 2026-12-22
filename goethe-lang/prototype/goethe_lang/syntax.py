@@ -1438,10 +1438,11 @@ def bare_name_clash(name, raw, v, head, value_names):
 CONSTRUCTS = {"implies": "whenever", "iff": "exactly when", "between": "between … inclusive"}
 
 
-def check_place(e, place, at, **params):
-    """식 e 에 쓸 수 없는 자리(place)의 구문이 있으면 오류를 낸다. place 는 construct-place 의 조각 이름이다."""
+def check_place(e, place, at, allow=(), **params):
+    """식 e 에 쓸 수 없는 자리(place)의 구문이 있으면 오류를 낸다. place 는 construct-place 의 조각 이름이다.
+    allow 는 그 자리가 받는 구문의 꼬리표다(15-1 의 답 (가): 새 꼴의 표의 when 칸과 함수의 when 갈래의 between)."""
     for n in walk(e):
-        if n[0] in CONSTRUCTS:
+        if n[0] in CONSTRUCTS and n[0] not in allow:
             raise GoetheError("construct-place", at, construct=CONSTRUCTS[n[0]],
                               place=part("construct-place", place, **params))
 
@@ -1693,6 +1694,7 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
             f.no_path = False
         f.section_lines.setdefault("lifecycle", f.section_lines.get("reactions"))
     stray = False
+    head = first = None     # 머리 행과 첫 행(203-1 의 답 (가))
     for l in buf[f.table]:
         with errs.item():
             if l.startswith("requires"):
@@ -1706,6 +1708,13 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
             stray = False
             cells = [c.strip() for c in l.strip().strip("|").split("|")]
             if cells[0] == "#":
+                if head is None:
+                    head = l
+                # 새 꼴의 표는 머리 행을 행보다 먼저 적는다(203-1 의 답 (가), 사용자가 2026-12-22 에 정함. 결정 293 의
+                # 이웃). 예전에는 행 뒤의 머리 행도 받았다
+                if f.grammar == 2 and first is not None:
+                    raise GoetheError("row-form", at_line(l, section=f.table), place=f.table,
+                                      reason=part("row-form", "head-after", text=table_row(cells), rid=first[0]))
                 # 새 꼴의 표는 칸을 차례로 읽으므로 머리 행의 열의 이름과 차례를 본다(14-2 의 답 (가), 사용자가 2026-12-21 에
                 # 정함). 예전에는 머리 행을 읽지 않아, 열의 이름이나 차례가 틀린 머리 행도 받았다
                 if f.grammar == 2 and cells != HEAD_ROWS[f.table]:
@@ -1713,6 +1722,8 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
                                       reason=part("row-form", "head-row", text=table_row(cells),
                                                   want=table_row(HEAD_ROWS[f.table])))
                 continue
+            if first is None:
+                first = (cells[0], l)
             where = at_line(l, section=f.table, row=cells[0])
             if f.grammar == 2:      # 7칸 행과 reactions 표의 행(C-37 라). 4칸 행(끝)은 아래에서 지금처럼 읽는다
                 from .table import parse_row, form_error
@@ -1755,6 +1766,11 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
             else:
                 raise GoetheError("cell-count", where, rid=cells[0], n=len(cells))
             f.rows.append(row)
+    if f.grammar == 2 and head is None and first is not None:
+        # 머리 행이 없는 표(203-1 의 답 (가), 사용자가 2026-12-22 에 정함. 결정 293 의 이웃). 예전에는 머리 행 없이 받았다
+        errs.errors.append(GoetheError("row-form", at_line(first[1], section=f.table), place=f.table,
+                                       reason=part("row-form", "head-missing", rid=first[0],
+                                                   want=table_row(HEAD_ROWS[f.table]))))
     f.new_table = f.table == "reactions" or any(r.get("form") == 2 for r in f.rows)
 
     # always

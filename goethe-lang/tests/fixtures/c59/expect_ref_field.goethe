@@ -1,0 +1,50 @@
+feature ExpectRefField                        uses Lodge  grammar: 2
+unapproved
+
+-- C-59 의 시험 자료(PR #205 의 남은 질문 5, 결정 305): expect 는 참조 필드를 한 겹 거치는 경로를 읽는다. 가리키는
+-- 엔티티(Room)에 없는 필드(zzz)를 붙이면 읽을 때의 오류 example-expect(조각 ref-field, 종료 코드 2)이고 그 엔티티의
+-- 필드를 알린다. 예전에는 한 겹 거치는 경로를 모두 example-expect(결정 223 의 글)로 막았다.
+-- 범위는 lodge.world.
+
+assumes
+  none
+
+observes
+  received : Hold, Pay, Extend, Release
+  emitted  : Paid
+  state    : Booking.state, Booking.paid, Booking.nights
+
+lifecycle Booking.state                       resting: Open, Held
+  | # | in   | on      | when                                     | next | does                                      | emits   |
+  | 1 | Open | Hold    | free(room: room of booking.room) equals yes | Held | nothing                                   | nothing |
+  | 2 | Open | Hold    | free(room: room of booking.room) equals no  | Open | nothing                                   | nothing |
+  | 3 | Held | Pay     | booking.paid less than booking.room.rate | Held | booking.paid becomes booking.room.rate    | Paid()  |
+  | 4 | Held | Pay     | booking.paid at least booking.room.rate  | Held | nothing                                   | nothing |
+  | 5 | Held | Extend  | booking.nights less than 3               | Held | booking.nights increases by 1 since guard | nothing |
+  | 6 | Held | Extend  | booking.nights equals 3                  | Held | nothing                                   | nothing |
+  | 7 | Held | Release | any                                      | Open | booking.paid becomes 0                    | nothing |
+  | 8 | Open | Pay     | ignored |
+  | 9 | Open | Extend  | ignored |
+  | 10 | Open | Release | ignored |
+  | 11 | Held | Hold    | ignored |
+  requires checked
+
+always
+  I1  for every booking in bookings: whenever booking.state equals Held: (booking.room.taken equals no)
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Hold(b1)
+      expect: b1.room.zzz equals no

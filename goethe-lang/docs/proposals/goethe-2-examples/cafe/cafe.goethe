@@ -1,0 +1,16 @@
+vocabulary Cafe                               owner: human  grammar: 2
+
+-- 카페 주문을 2단계 꼴의 함수와 그 함수를 부르는 기능으로 적었다(평가 반복 15바퀴의 반영 C-59, 예제 79). 값은
+-- 크기로 정하고, 중간과 큰 잔은 리필을 한 번과 두 번 받는다. 남은 리필이 없으면 NoRefill 을 알린다.
+type Size is one of Small, Medium, Large
+type Won  is integer KRW, between 0 and 5000 inclusive, step 500
+type Cups is integer cups, between 0 and 2 inclusive
+
+entity Till
+  free : Cups (changes)
+
+event Order(till, size: Size)
+event Refill(till)
+event Served(till, price: Won)
+event Refilled(till, left: Cups)
+event NoRefill(till)

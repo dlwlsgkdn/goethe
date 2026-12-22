@@ -451,7 +451,7 @@
             "crash": null,
             "exit": 1,
             "lines": [
-              "  오류  [lifecycle] 조건이 정확히 하나만 성립해야 하는데 2개가 성립합니다"
+              "  오류  [lifecycle] Requested × Request: 조건이 정확히 하나만 성립해야 하는데 2개가 성립합니다 (#2, #2b)"
             ]
           },
           "sample": "rooms",
