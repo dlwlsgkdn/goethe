@@ -1,0 +1,61 @@
+feature EitherOk                              uses Lodge  grammar: 2
+unapproved
+
+-- C-54 라의 시험 자료. either … or 를 괄호로 묶어 다른 조건과 잇고, not, whenever, exactly when 의 항으로 쓴다.
+-- 두 항에는 not 과 부름도 오고, either 를 겹쳐 셋을 잇는다(10절, 부록의 cond). 모두 통과한다.
+-- 범위는 lodge.world.
+
+assumes
+  none
+
+observes
+  received : Hold, Pay, Extend, Release
+  emitted  : Paid
+  state    : Booking.state, Booking.paid, Booking.nights
+
+lifecycle Booking.state                       resting: Open, Held
+  | # | in   | on      | when                                     | next | does                                      | emits   |
+  | 1 | Open | Hold    | free(booking: booking) equals yes        | Held | nothing                                   | nothing |
+  | 2 | Open | Hold    | free(booking: booking) equals no         | Open | nothing                                   | nothing |
+  | 3 | Held | Pay     | booking.paid less than booking.room.rate | Held | booking.paid becomes booking.room.rate    | Paid()  |
+  | 4 | Held | Pay     | booking.paid at least booking.room.rate  | Held | nothing                                   | nothing |
+  | 5 | Held | Extend  | booking.nights less than 3               | Held | booking.nights increases by 1 since guard | nothing |
+  | 6 | Held | Extend  | booking.nights equals 3                  | Held | nothing                                   | nothing |
+  | 7 | Held | Release | any                                      | Open | booking.paid becomes 0                    | nothing |
+  | 8 | Open | Pay     | ignored |
+  | 9 | Open | Extend  | ignored |
+  | 10 | Open | Release | ignored |
+  | 11 | Held | Hold    | ignored |
+  requires checked
+
+always
+  I1  for every booking in bookings: either (booking.state equals Held) or (booking.paid equals 0)
+      requires checked
+  I2  for every booking in bookings: (booking.nights at most 3) and (either (booking.paid equals 0) or (booking.state equals Held))
+      requires checked
+  I3  for every booking in bookings: whenever (either (booking.state equals Open) or (free(booking: booking) equals no)): (booking.paid equals 0)
+      requires checked
+  I4  for every booking in bookings: not (either (booking.paid more than 1500) or (booking.nights more than 3))
+      requires checked
+  I5  for every booking in bookings: (booking.state equals Held) exactly when (either (held(booking: booking) equals yes) or (booking.state equals Held))
+      requires checked
+  I6  for every booking in bookings: either (either (booking.state equals Open) or (booking.paid equals 0)) or (booking.paid at most 3000)
+      requires checked
+  I7  for every booking in bookings: either not (booking.state equals Open) or (held(booking: booking) equals no)
+      requires checked
+  I8  for some booking in bookings: either (booking.state equals Open) or (booking.state equals Held)
+      requires checked
+  I9  (sum of b.paid for b in bookings where (either (b.state equals Held) or (b.paid more than 0))) at most 3000
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none

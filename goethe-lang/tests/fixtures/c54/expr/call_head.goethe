@@ -1,0 +1,13 @@
+decision CallHead(n: Small, l: Level) : Small     uses Grid  grammar: 2
+unapproved
+
+-- C-54 라의 시험 자료. 결과 타입이 yes or no 인 함수의 부름을 머리에 둔 열의 칸에 equals yes, equals no 를 적는다
+-- (결정 260의 1). 칸에 yes, no 만 적는 꼴(199-5)은 아직 decision-form 이다. 범위는 grid.world.
+table
+  | # | Big(n: n)  | l    | result |
+  | 1 | equals yes | Low  | 1      |
+  | 2 | equals no  | Low  | 0      |
+  | 3 | any        | Mid  | 2      |
+  | 4 | any        | High | 3      |
+always
+  none

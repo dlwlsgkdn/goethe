@@ -1,0 +1,2 @@
+# C-54 라: 결정 260의 3. 부름의 쪽을 바꾼 꼴과 is not yes·no, 예·아니오 값끼리의 견주기, 예·아니오의 상수를 조건으로 쓴 것은 지금처럼 오류다. 부름의 꼴은 부름의 글(yesno-call)을 낸다
+check w/yesno_call_errors.goethe --world w/lodge.world

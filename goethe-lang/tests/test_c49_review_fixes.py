@@ -722,9 +722,10 @@ class SubjectIdTest(unittest.TestCase):
 
 
 class ChainedFieldTest(unittest.TestCase):
-    """오류 3과 12: 경로의 .필드 뒤에 다시 붙인 .필드. 경로를 잇는 꼴은 받지 않는다(2단계, 소유자의 8-2). expect 에서는
-    결정 223의 읽을 때의 오류(example-expect, 종료 코드 2)이고(고치기 전에는 평가되면 그 예시의 충돌, 종료 코드 1),
-    다른 자리의 평가 오류 unknown-field 는 판정이 그대로이고 다른 엔티티의 필드를 읽는 길을 알린다."""
+    """오류 3과 12: 경로의 .필드 뒤에 다시 붙인 .필드. expect 에서는 결정 223의 읽을 때의 오류(example-expect, 종료 코드
+    2)이고(고치기 전에는 평가되면 그 예시의 충돌, 종료 코드 1), 다른 자리의 평가 오류 unknown-field 는 다른 엔티티의
+    필드를 읽는 길을 알린다. 2단계의 라(결정 262, 소유자의 8-2)부터 expect 가 아닌 읽는 자리에서는 엔티티 타입의 필드를
+    한 겹 거치는 경로를 읽는다(tests/test_c54_expr.PathTest). expect 와 두 겹은 가장 좁게 지금처럼 오류다."""
 
     def expect_error(self, res, name, piece):
         d = one(self, res, "example-expect")
@@ -761,11 +762,11 @@ class ChainedFieldTest(unittest.TestCase):
         self.expect_error(res, "c1.zzz", "Counter 에는 필드 zzz")
 
     def test_the_route_in_an_invariant(self):
-        """오류 12의 재현(fixtures/c49/path/). 판정(unknown-field, 종료 코드 2)은 그대로다."""
-        d = one(self, check_till(till(self, **{"till_step.goethe": "path/till_step.goethe"})), "unknown-field")
-        self.assertEqual(d["message"], "알 수 없는 필드: total. machine.drawer 의 값은 Drawer 의 인스턴스 이름이라 "
-                         ".total 을(를) 바로 붙이지 못합니다. 어휘에 Drawer 을(를) 받는 정의를 두고 drawer of "
-                         "machine.drawer 를 그 인자로 넘겨 읽습니다")
+        """오류 12의 재현(fixtures/c49/path/). 2단계의 라(결정 262)부터 불변식의 machine.drawer.total 은 한 겹이라 읽고
+        통과한다. 그 전에는 unknown-field(종료 코드 2)였고 글이 "알 수 없는 필드: total. machine.drawer 의 값은 Drawer 의
+        인스턴스 이름이라 …"였다. 그 글은 두 겹(tests/fixtures/c54/expr/path_deep.goethe)에서 그대로 난다."""
+        res = check_till(till(self, **{"till_step.goethe": "path/till_step.goethe"}))
+        self.assertEqual((res["exit"], codes(res)), (0, []), res["diagnostics"])
 
     def test_other_unknown_fields_as_before(self):
         for i3 in ("machine.zzz at most 3000", "machine.credit.zzz at most 3000"):
@@ -775,10 +776,11 @@ class ChainedFieldTest(unittest.TestCase):
                 self.assertEqual(one(self, check_till(c), "unknown-field")["message"], "알 수 없는 필드: zzz")
 
     def test_the_guide_does_not_chain(self):
-        """guide-ai.md 의 경로 문법이 경로를 잇지 않는다. 고치기 전에는 '경로 := <이름>.<필드>.<필드>' 였다."""
+        """guide-ai.md 의 경로 문법이 경로를 아무렇게나 잇지 않는다. 고치기 전에는 '경로 := <이름>.<필드>.<필드>' 였다.
+        2단계의 라(결정 262)부터 참조 필드 뒤의 한 겹만 적는다. 그 전에는 '경로   := <이름> | <이름>.<필드>' 였다."""
         text = read(os.path.join(DOCS, "guide-ai.md"))
         self.assertNotIn("<이름>.<필드>.<필드>", text)
-        self.assertIn("경로   := <이름> | <이름>.<필드>\n", text)
+        self.assertIn("경로   := <이름> | <이름>.<필드> | <이름>.<참조 필드>.<필드>\n", text)
         self.assertIn("`room(drawer: drawer of machine.drawer)`", text)
 
 

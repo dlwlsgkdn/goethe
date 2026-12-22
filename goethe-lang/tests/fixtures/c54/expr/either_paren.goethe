@@ -1,0 +1,64 @@
+feature EitherParen                           uses Lodge  grammar: 2
+unapproved
+
+-- C-54 라의 시험 자료. either … or 의 괄호 규칙(10절, 결정 117, 부록의 cond). 문장마다 오류다. 두 항은 괄호, not, 부름이고,
+-- either … or 는 두 항만 잇는다. 다른 조건과 잇거나 not, whenever, exactly when 의 항으로 쓰려면 괄호로 묶는다.
+-- I7, I8: either 없는 or 는 지금처럼 '해석되지 않은 부분이 남음'이다. I9: 항 자리의 either.
+-- 범위는 lodge.world.
+
+assumes
+  none
+
+observes
+  received : Hold, Pay, Extend, Release
+  emitted  : Paid
+  state    : Booking.state, Booking.paid, Booking.nights
+
+lifecycle Booking.state                       resting: Open, Held
+  | # | in   | on      | when                                     | next | does                                      | emits   |
+  | 1 | Open | Hold    | free(booking: booking) equals yes        | Held | nothing                                   | nothing |
+  | 2 | Open | Hold    | free(booking: booking) equals no         | Open | nothing                                   | nothing |
+  | 3 | Held | Pay     | booking.paid less than booking.room.rate | Held | booking.paid becomes booking.room.rate    | Paid()  |
+  | 4 | Held | Pay     | booking.paid at least booking.room.rate  | Held | nothing                                   | nothing |
+  | 5 | Held | Extend  | booking.nights less than 3               | Held | booking.nights increases by 1 since guard | nothing |
+  | 6 | Held | Extend  | booking.nights equals 3                  | Held | nothing                                   | nothing |
+  | 7 | Held | Release | any                                      | Open | booking.paid becomes 0                    | nothing |
+  | 8 | Open | Pay     | ignored |
+  | 9 | Open | Extend  | ignored |
+  | 10 | Open | Release | ignored |
+  | 11 | Held | Hold    | ignored |
+  requires checked
+
+always
+  I1  for every booking in bookings: either booking.paid equals 0 or booking.nights equals 0
+      requires checked
+  I2  for every booking in bookings: either (booking.paid equals 0) or (booking.nights equals 0) or (booking.state equals Open)
+      requires checked
+  I3  for every booking in bookings: either (booking.paid equals 0) or (booking.nights equals 0) and (booking.state equals Open)
+      requires checked
+  I4  for every booking in bookings: (booking.state equals Open) and either (booking.paid equals 0) or (booking.nights equals 0)
+      requires checked
+  I5  for every booking in bookings: whenever either (booking.paid equals 0) or (booking.nights equals 0): (booking.state equals Open)
+      requires checked
+  I6  for every booking in bookings: not either (booking.paid equals 0) or (booking.nights equals 0)
+      requires checked
+  I7  for every booking in bookings: booking.paid equals 0 or booking.nights equals 0
+      requires checked
+  I8  for every booking in bookings: (booking.paid equals 0) or (booking.nights equals 0)
+      requires checked
+  I9  for every booking in bookings: booking.paid equals either (booking.paid) or (booking.nights)
+      requires checked
+  I10  for every booking in bookings: either (booking.paid equals 0) or (booking.nights equals 0) exactly when (booking.state equals Open)
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none

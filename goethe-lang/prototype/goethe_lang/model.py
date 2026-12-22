@@ -41,8 +41,8 @@ def ev(e, env, v):
         try:
             return v.m.field(v.st, base, e[2])
         except GoetheError:
-            if e[1][0] == "field" and isinstance(base, str):    # machine.drawer.total: 경로를 잇는 꼴은 2단계다
-                v.m.chained(ev(e[1][1], env, v), e[1], e[2])
+            if e[1][0] == "field" and isinstance(base, str):    # booking.room.taken: 다른 엔티티를 가리키는 필드의 값은 이름
+                return v.m.through(ev(e[1][1], env, v), e[1], e[2], base, lambda x: ev(x, env, v), v.st)
             raise
     if k == "bin":
         a, b = ev(e[2], env, v), ev(e[3], env, v)
@@ -59,6 +59,8 @@ def ev(e, env, v):
     if k == "cmp":
         a, b = ev(e[2], env, v), ev(e[3], env, v)
         op = e[1]
+        if e[2][0] == "call" and isinstance(a, bool) and b in ("yes", "no"):
+            a = "yes" if a else "no"    # 결과 타입이 yes or no 인 부름의 equals yes, equals no(결정 260의 1)
         if op == "equals":
             return same(a, b)
         if op == "is not":        # 새 꼴의 비교(C-37 나)
@@ -73,6 +75,8 @@ def ev(e, env, v):
         return not ev(e[1], env, v)
     if k == "and":
         return ev(e[1], env, v) and ev(e[2], env, v)
+    if k == "or":       # either A or B(2단계의 라). and 처럼 앞쪽이 참이면 뒤쪽을 평가하지 않는다
+        return ev(e[1], env, v) or ev(e[2], env, v)
     # C-05(design.md §6, 결정 62). whenever 는 and 처럼 앞쪽이 거짓이면 뒤쪽을 평가하지 않는다.
     if k == "implies":
         return not ev(e[1], env, v) or bool(ev(e[2], env, v))
@@ -249,6 +253,7 @@ class Model:
         self.handed = {}
         self.calling = []       # 부르는 중인 (정의, 인자)들. 자기를 다시 부르는 정의를 알린다(ev 의 call)
         self.in_effect = False  # 어휘의 사건의 효과를 셈하는 중. 그 안에서는 함수를 찾지 않는다(ev 의 call, C-54 가)
+        self.in_target = False  # 효과의 대상(갱신의 대상)을 찾는 중. 경로를 잇지 않는다(through, 결정 262 의 2)
         self.subject, self.state_field, self.subj_var = vocab.subject, vocab.state_field, vocab.subject_var
         self.order_ids = list(world.orders)          # 생애 주기 대상의 인스턴스 (주문 접수라면 주문)
         self.oidx = {o: i for i, o in enumerate(self.order_ids)}
@@ -396,20 +401,42 @@ class Model:
                 return iid   # 이름 타입의 필드(Stock 의 sku)를 범위 파일에 적지 않으면 인스턴스의 이름이다
         raise GoetheError("unknown-field", name=name)
 
-    def chained(self, owner, path, name):
-        """경로 path(<경로>.<필드>) 의 필드가 다른 엔티티를 가리키면, 그 값은 인스턴스의 이름이라 .name 을 바로 붙이지
-        못한다는 unknown-field 에 길(정의에 '<엔티티> of <경로>' 를 넘김)을 붙여 낸다. owner 는 path 의 주인의 값이다.
-        다른 엔티티를 가리키는 필드가 아니면 아무것도 내지 않는다(예전의 글 그대로)."""
+    def ref_kind(self, owner, name):
+        """owner(개체의 짝이나 목록의 항목)의 필드 name 이 다른 엔티티를 가리키면 그 엔티티, 아니면 None."""
         if isinstance(owner, tuple) and owner[0] == ITEM:
             kind = self.vocab.entities[owner[1][0]].spec(owner[2])[1]
         elif isinstance(owner, tuple):
             kind = owner[0]
         else:
-            return
-        sp = self.vocab.entities[kind].spec(path[2]) if kind in self.vocab.entities else None
-        if sp is not None and sp[0] == "ref":
-            raise GoetheError("unknown-field", name=name, form="path", path=show(path), entity=sp[1],
-                              lookup=sp[1].lower())
+            return None
+        sp = self.vocab.entities[kind].spec(name) if kind in self.vocab.entities else None
+        return sp[1] if sp is not None and sp[0] == "ref" else None
+
+    def through(self, owner, path, name, base, ev1, st):
+        """<경로>.<필드> 의 경로 path(<주인>.<참조 필드>)의 값 base 가 다른 엔티티의 인스턴스 이름일 때 그 인스턴스의 필드 name
+        (결정 262). 2단계의 라부터 읽는 자리에서 한 겹을 읽는다(booking.room.taken). 가장 좁게 두었다(결정 262 의 2):
+        주인 자신이 다른 엔티티의 이름인 두 겹(booking.room.wing.open)과 갱신의 대상(효과의 대상, in_target)은 지금처럼
+        unknown-field(꼴 path)다. examples 의 expect 는 읽을 때 example-expect 로 막는다(numeric.expect_names). ev1 은 같은
+        환경의 ev 다."""
+        deep = isinstance(owner, str) and path[1][0] == "field"
+        if deep:        # 주인도 이름이면 그 위의 참조 필드로 엔티티를 찾는다(글을 내는 데만 씀)
+            up = self.ref_kind(ev1(path[1][1]), path[1][2])
+            owner = (up, owner) if up else owner
+        kind = None if deep or self.in_target or self.vocab.grammar != 2 else self.ref_kind(owner, path[2])
+        if kind is not None:
+            return self.field(st, (kind, base), name)
+        self.chained(owner, path, name)
+        raise GoetheError("unknown-field", name=name)
+
+    def chained(self, owner, path, name):
+        """경로 path(<경로>.<필드>) 의 필드가 다른 엔티티를 가리키면, 그 값은 인스턴스의 이름이라 .name 을 바로 붙이지
+        못한다는 unknown-field 에 길(정의에 '<엔티티> of <경로>' 를 넘김)을 붙여 낸다. owner 는 path 의 주인의 값이다.
+        다른 엔티티를 가리키는 필드가 아니면 아무것도 내지 않는다(예전의 글 그대로). 2단계의 라부터는 한 겹을 읽으므로
+        (through, 결정 262) 이 글은 두 겹과 갱신의 대상에서만 난다."""
+        ref = self.ref_kind(owner, path[2])
+        if ref is not None:
+            raise GoetheError("unknown-field", name=name, form="path", path=show(path), entity=ref,
+                              lookup=ref.lower())
 
     def coll(self, st, c, env, v):
         if c[0] == "ents":
@@ -647,15 +674,16 @@ class Model:
                 bump(e.event)
                 for u in effects:
                     try:
-                        self.in_effect = True
+                        self.in_effect = self.in_target = True
                         target = ev(u.target, env2, v)
+                        self.in_target = False
                         if not isinstance(target, tuple):   # 다른 엔티티를 가리키는 필드의 값은 이름이다
                             target = self.lookup(u.entity, target)
                         amount = ev(u.amount, env2, v)
                     except GoetheError as err:      # 어휘의 그 효과 줄에 자리를 둔다(발견 13)
                         raise self.place(err, dict(self.define_at({}), line=getattr(u.text, "no", None)))
                     finally:
-                        self.in_effect = False
+                        self.in_effect = self.in_target = False
                     i = self.didx[(u.entity, target[1], u.field)]
                     rs[i] += (1 if u.op == "+" else -1) * amount   # 수가 아닌 양의 오류도 지금과 같게 곱으로 셈한다
                     ty = self.vocab.types.get(self.vocab.field_types.get((u.entity, u.field)))
@@ -737,15 +765,16 @@ class Model:
                 eenv.update((nv.name, nv.value) for nv in vals)
                 for u in effects:
                     try:
-                        self.in_effect = True
+                        self.in_effect = self.in_target = True
                         target = ev(u.target, eenv, v)
+                        self.in_target = False
                         if not isinstance(target, tuple):   # 다른 엔티티를 가리키는 필드의 값은 이름이다
                             target = self.lookup(u.entity, target)
                         amount = ev(u.amount, eenv, v)
                     except GoetheError as err:      # 어휘의 그 효과 줄에 자리를 둔다(발견 13)
                         raise self.place(err, dict(self.define_at({}), line=getattr(u.text, "no", None)))
                     finally:
-                        self.in_effect = False
+                        self.in_effect = self.in_target = False
                     i = self.didx[(u.entity, target[1], u.field)]
                     rs[i] += (1 if u.op == "+" else -1) * amount
                     touch(u.entity, target[1], u.field, i)

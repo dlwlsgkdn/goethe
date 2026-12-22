@@ -18,7 +18,8 @@ YES, NO = ("var", "yes"), ("var", "no")
 
 def other_pair(a, b):
     """G 와 not G 말고 구문만으로 서로 배타적이고 전체를 덮는 새 꼴의 조건 짝(결정 199. 평가 반복 3바퀴의 설계 변경 3-3).
-    둘이다: 'X equals yes' 와 'X equals no'(예·아니오 값은 둘뿐이다. 결정 161), 'A equals V' 와 'A is not V'. 짝의 양쪽은
+    둘이다: 'X equals yes' 와 'X equals no'(예·아니오 값은 둘뿐이다. 결정 161. 2단계의 라부터 X 가 예·아니오를 내는 부름인
+    'held(booking: booking) equals yes' 도 받으므로 같은 짝이다. 결정 260의 1), 'A equals V' 와 'A is not V'. 짝의 양쪽은
     글자 그대로 같은 식이어야 한다(차례와 쪽을 바꾼 꼴은 짝으로 보지 않는다. 가장 좁은 꼴). 조건이 없는 행(always, any)의
     조건은 None 이고 짝이 아니다. 짝이면 그 꼴의 이름("yes-no", "equals-is-not"), 아니면 None 이다.
     2단계의 다(결정 259)부터 닫힘 검사는 짝을 요구하지 않고(guard-pair 를 없앰), audit 의 "겹침·빈틈"만 이것으로 짝의 꼴을

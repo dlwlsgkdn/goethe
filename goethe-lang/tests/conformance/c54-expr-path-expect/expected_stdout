@@ -1,0 +1,1 @@
+오류: w/path_expect.goethe:49: E1: expect 의 b1.room.taken 을(를) 읽지 못했습니다. b1.room 의 값은 Room 의 인스턴스 이름이라 .taken 을(를) 바로 붙이지 못합니다. 어휘에 Room 을(를) 받는 정의를 두고 room of b1.room 를 그 인자로 넘겨 읽습니다(결정 223)

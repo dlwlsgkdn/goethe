@@ -1,0 +1,2 @@
+# C-54 라: 결과 타입이 yes or no 인 함수의 부름을 머리에 둔 결정표 열의 칸에 equals yes, equals no 를 적으면 통과한다(결정 260의 1). 고치기 전에는 expr-kind 의 yesno 였다
+check w/call_head.goethe --world w/grid.world

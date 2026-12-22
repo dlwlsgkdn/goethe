@@ -439,8 +439,14 @@ entry("expr-syntax", "error", "오류", "식을 해석하지 못했습니다 ({r
              "direction": "반올림 방향(down, up, toward zero, half up, half even)이 필요함",
              "positional": "{name} 의 인자에 이름이 필요함. '{name}(<매개변수>: <식>)' 꼴로 씀",
              "round-unit": "반올림 단위 {n} 은(는) 1 이상이어야 함",
-             # 평가 반복 1바퀴(C-40)의 발견 10: 2단계의 낱말을 호출로 읽어 엉뚱한 안내를 내던 곳
-             "not-yet": "{words} 는 아직 받지 않는 꼴임",
+             # 평가 반복 1바퀴(C-40)의 발견 10: 항으로 읽은 either 를 호출로 읽어 엉뚱한 안내를 내던 곳. 2단계의 라 전에는
+             # "either … or 는 아직 받지 않는 꼴임"이었다
+             "either-form": "either … or 는 조건 자리에서 'either <묶음> or <묶음>' 으로 씀. 묶음은 괄호로 묶은 조건, "
+                            "not, 부름임",
+             # 2단계의 라(10절의 괄호 규칙, 부록의 cond): either 의 두 항과, either … or 를 다른 조건과 섞는 것
+             "either-atom": "괄호가 필요함. either … or 의 두 항은 괄호로 묶은 조건, not, 부름임",
+             "either-mix": "괄호가 필요함. either … or 는 두 항만 잇고, 다른 조건과 잇거나 not, whenever, exactly when 의 "
+                           "항으로 쓸 때는 괄호로 묶음",
              # C-37 다(결정 149): 숫자에 붙여 쓴 '-' 는 음수 리터럴이고 뺄셈은 양쪽을 띄운 '-' 만이다
              "minus": "'-' 는 양쪽을 띄운 뺄셈(a - 1)이거나 숫자에 붙인 음수(-1)임. 한쪽만 붙인 '-' 는 쓰지 않음",
              # C-37 라(결정 175): is one of 의 목록
@@ -742,6 +748,8 @@ entry("expr-kind", "error", "오류", "식의 종류가 맞지 않습니다: {re
              "yesno-bare": "{text} 은(는) 예·아니오 값이라 그대로 조건이 되지 않습니다. 조건에는 '{text} equals yes' 나 "
                            "'{text} equals no' 를 씁니다(결정 161)",
              "yesno": "{text}: 예·아니오 값은 '<경로> equals yes' 나 '<경로> equals no' 로만 견줍니다(결정 161)",
+             # 2단계의 라(결정 260의 1, 3): 결과 타입이 yes or no 인 부름을 yes, no 와 견주는 그 밖의 꼴(쪽을 바꾼 꼴, is not)
+             "yesno-call": "{text}: 예·아니오를 내는 부름은 '<부름> equals yes' 나 '<부름> equals no' 로만 견줍니다(결정 260)",
              # C-37 라: 내보내는 사건의 수가 아닌 값(예·아니오 값, 열거 값)
              "value": "{text} 은(는) 사건 {event} 의 값 {name}({type})이 될 수 없습니다. 같은 종류의 값을 싣습니다",
              # C-37 라(결정 177): does 의 becomes 가 열거 필드와 예·아니오 필드에 담는 값
@@ -1704,11 +1712,13 @@ entry("decision-form", "error", "오류", "결정표 파일을 해석하지 못�
              "cell-syntax": "행 {row} 의 칸 {text!r} 을(를) 해석하지 못했습니다({why}). 칸은 '<비교> <항>', "
                             "'is one of <값>, …', 'between <항> and <항> inclusive', 값 하나, any 가운데 하나입니다(7절). "
                             "조건을 and 나 or 로 잇지 않습니다",
-             # 독립 검토 RD-2: 부름을 머리에 둔 열은 값의 열이라 칸의 yes, no 는 equals yes, equals no 인데(결정 161), 부름에
-             # equals yes 를 붙이는 꼴은 아직 받지 않는다(2단계의 라, 결정 260). 예전에는 사람이 적지 않은 글을 탓했다
+             # 독립 검토 RD-2: 부름을 머리에 둔 열은 값의 열이라 칸의 yes, no 는 equals yes, equals no 인데(결정 161), 그 칸에
+             # yes, no 를 적는 꼴은 아직 받지 않는다(C-54 나의 남은 질문, 199-5). 예전에는 사람이 적지 않은 글을 탓했다.
+             # 2단계의 라(결정 260의 1)부터 칸의 equals yes, equals no 는 받으므로 그 길을 알린다. 예전 글은 "부름에 equals
+             # yes 나 equals no 를 붙여 견주는 꼴은 아직 받지 않습니다(결정 161, 260). 그 조건을 머리에 직접 적습니다"였다
              "call-cell": "행 {row} 의 칸 {text!r}: 머리 {head} 은(는) 부름이라 칸의 yes, no 를 equals yes, equals no 로 "
-                          "읽는데, 부름에 equals yes 나 equals no 를 붙여 견주는 꼴은 아직 받지 않습니다(결정 161, 260). "
-                          "그 조건을 머리에 직접 적습니다",
+                          "읽는데, 부름을 머리에 둔 열의 칸에 yes, no 를 적는 꼴은 아직 받지 않습니다. 칸에 equals yes 나 "
+                          "equals no 를 적거나(결정 260의 1) 그 조건을 머리에 직접 적습니다",
              "refused": "행 {row} 의 result 가 refused 입니다. 결정표는 거절하지 못합니다. " + REFUSE_SPLIT,
              "since-any": "행 {row} 의 칸이 모두 any 라 since guard 의 근거가 될 조건이 없습니다(결정 111, 169)",
              "since-ref": "결정표의 since 는 아직 guard 만 받습니다(since {ref}). 다른 단위의 명제를 인용하는 since 는 다음 "

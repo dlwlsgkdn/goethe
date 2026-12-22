@@ -1094,7 +1094,7 @@ def expr_kind(e, env, v, seen=()):
         return "number"
     if k in ("as", "since"):     # 새 꼴의 꼬리는 식의 종류를 바꾸지 않는다(C-37 나)
         return expr_kind(e[1], env, v, seen)
-    if k in ("cmp", "oneof", "not", "and", "forall", "forsome", "implies", "iff", "between"):
+    if k in ("cmp", "oneof", "not", "and", "or", "forall", "forsome", "implies", "iff", "between"):
         return "condition"
     if k == "lookup":
         return "value"

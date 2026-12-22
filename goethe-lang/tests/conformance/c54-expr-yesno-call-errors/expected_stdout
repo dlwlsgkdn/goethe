@@ -1,0 +1,9 @@
+오류: w/yesno_call_errors.goethe:33: 식의 종류가 맞지 않습니다: yes equals held(…): 예·아니오를 내는 부름은 '<부름> equals yes' 나 '<부름> equals no' 로만 견줍니다(결정 260)
+오류: w/yesno_call_errors.goethe:35: 식의 종류가 맞지 않습니다: held(…) is not yes: 예·아니오를 내는 부름은 '<부름> equals yes' 나 '<부름> equals no' 로만 견줍니다(결정 260)
+오류: w/yesno_call_errors.goethe:37: 식의 종류가 맞지 않습니다: held(…) is not no: 예·아니오를 내는 부름은 '<부름> equals yes' 나 '<부름> equals no' 로만 견줍니다(결정 260)
+오류: w/yesno_call_errors.goethe:39: 식의 종류가 맞지 않습니다: held(…) equals booking.room.taken: 예·아니오 값은 '<경로> equals yes' 나 '<경로> equals no' 로만 견줍니다(결정 161)
+오류: w/yesno_call_errors.goethe:41: 식의 종류가 맞지 않습니다: yes equals no: 예·아니오 값은 '<경로> equals yes' 나 '<경로> equals no' 로만 견줍니다(결정 161)
+오류: w/yesno_call_errors.goethe:43: 식의 종류가 맞지 않습니다: booking.room.taken equals booking.room.taken: 예·아니오 값은 '<경로> equals yes' 나 '<경로> equals no' 로만 견줍니다(결정 161)
+오류: w/yesno_call_errors.goethe:45: 식의 종류가 맞지 않습니다: yes 은(는) 조건이 아닙니다. 이 자리(표의 when, 문장, where, and·not·whenever 의 항)에는 비교, 술어, and, not 을 씁니다
+오류: w/yesno_call_errors.goethe:47: 식의 종류가 맞지 않습니다: no 은(는) 조건이 아닙니다. 이 자리(표의 when, 문장, where, and·not·whenever 의 항)에는 비교, 술어, and, not 을 씁니다
+오류: w/yesno_call_errors.goethe:49: 식의 종류가 맞지 않습니다: held(…) 와(과) 1 은(는) 종류가 달라 견줄 수 없습니다. equals 와 is not 은 같은 종류끼리 씁니다

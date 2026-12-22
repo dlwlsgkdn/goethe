@@ -1,2 +1,2 @@
-# C-49(평가 반복 8바퀴의 오류 12): 불변식의 machine.drawer.total. 판정(unknown-field, 종료 코드 2)은 그대로이고 글이 정의에 drawer of machine.drawer 를 넘겨 읽는 길을 알린다. 고치기 전에는 '알 수 없는 필드: total' 뿐이었다
+# C-49(평가 반복 8바퀴의 오류 12): 불변식의 machine.drawer.total. C-54 라(결정 262)부터 읽는 자리에서 엔티티 타입의 필드를 한 겹 거치는 경로를 읽어 통과한다. 그 전에는 unknown-field(종료 코드 2)이고 글이 정의에 drawer of machine.drawer 를 넘겨 읽는 길을 알렸다(C-49 전에는 '알 수 없는 필드: total' 뿐이었다). 그 글은 두 겹에서 그대로다(c54-expr-path-deep)
 check till_step.goethe --world shop_step.world --json

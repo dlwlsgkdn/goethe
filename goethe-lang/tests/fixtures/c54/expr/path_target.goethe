@@ -1,0 +1,45 @@
+feature PathTarget                            uses Lodge  grammar: 2
+unapproved
+
+-- C-54 라의 시험 자료. 갱신의 대상(쓰는 자리)은 결정 262 가 다루지 않는다. 사건 Tallied 의 효과의 대상
+-- booking.room.wing 은 경로를 잇는 꼴이라 지금처럼 unknown-field 다.
+-- 범위는 lodge.world.
+
+assumes
+  none
+
+observes
+  received : Hold, Pay, Extend, Release
+  emitted  : Tallied
+  state    : Booking.state, Booking.paid, Booking.nights
+
+lifecycle Booking.state                       resting: Open, Held
+  | # | in   | on      | when                                     | next | does                                      | emits   |
+  | 1 | Open | Hold    | free(booking: booking) equals yes        | Held | nothing                                   | nothing |
+  | 2 | Open | Hold    | free(booking: booking) equals no         | Open | nothing                                   | nothing |
+  | 3 | Held | Pay     | booking.paid less than booking.room.rate | Held | booking.paid becomes booking.room.rate    | Tallied() |
+  | 4 | Held | Pay     | booking.paid at least booking.room.rate  | Held | nothing                                   | nothing |
+  | 5 | Held | Extend  | booking.nights less than 3               | Held | booking.nights increases by 1 since guard | nothing |
+  | 6 | Held | Extend  | booking.nights equals 3                  | Held | nothing                                   | nothing |
+  | 7 | Held | Release | any                                      | Open | booking.paid becomes 0                    | nothing |
+  | 8 | Open | Pay     | ignored |
+  | 9 | Open | Extend  | ignored |
+  | 10 | Open | Release | ignored |
+  | 11 | Held | Hold    | ignored |
+  requires checked
+
+always
+  I1  for every booking in bookings: booking.paid at most 3000
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none

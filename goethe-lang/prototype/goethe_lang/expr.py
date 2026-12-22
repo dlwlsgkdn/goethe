@@ -249,10 +249,12 @@ class Parser:
 #   연산 사이에 우선순위가 없다. + 와 - 만 이어 쓰고, 다른 연산을 섞으면 괄호가 필수다(10절의 괄호 규칙).
 #   비교와 술어(is one of, between)는 항(term)끼리 견주므로 산술과 섞으면 괄호가 필수이고, and 의 짝은 괄호, not,
 #   호출이어야 한다(결정 117, 137). 호출의 인자에는 늘 이름을 붙인다(결정 116).
+#   either A or B 의 두 항도 괄호, not, 호출이고 정확히 둘이며, 다른 조건과 섞으면 괄호가 필수다(2단계의 라).
 #   식 안의 수와 반올림 단위는 정수다(결정 145).
 # 노드는 옛 식 트리(ir 의 머리말)에 다음을 더한다.
 #   ("times", 식, 식)  ("div", 식, 식, 방향, 단위)  ("rem", 식, 식)  ("larger", 식, 식)  ("smaller", 식, 식)
 #   ("as", 식, 단위)  ("since", 식, [근거…])  ("cmp", "is not", 식, 식)  ("call", 정의 이름, [식…], [인자 이름…])
+#   ("or", 조건, 조건)(either A or B, 2단계의 라)
 #   call 의 인자는 syntax.resolve_calls 가 정의의 매개변수 차례로 다시 놓는다.
 CMP2 = CMP + [("is", "not")]
 DIRECTIONS = [("toward", "zero"), ("half", "up"), ("half", "even"), ("down",), ("up",)]
@@ -305,9 +307,10 @@ class Parser2(Parser):
         return e
 
     def fail(self, reason, **params):
-        """either A or B 는 2단계의 낱말이다(제안 문서 15절). 받지 않되, 호출로 읽어 인자에 이름을 붙이라는 엉뚱한 안내를
-        내지 않는다(C-40, 발견 10). 이미 받지 않는 식만 고쳐 알리므로 받던 식은 그대로다. 항으로 읽은 either 뒤에 괄호나
-        낱말이 오고 그 뒤에 낱말 or 가 있을 때만 가른다(either 와 or 를 이름으로 쓴 식은 받던 대로 받음)."""
+        """either A or B 는 조건 자리에서만 읽는다(prop, 2단계의 라). 항으로 읽은 either(a equals either (b) or (c) 따위)를
+        호출로 읽어 인자에 이름을 붙이라는 엉뚱한 안내를 내지 않고 either … or 의 꼴을 알린다(C-40 의 발견 10. 2단계의 라
+        전에는 "either … or 는 아직 받지 않는 꼴임"이었다). 받지 않는 식만 고쳐 알리므로 받던 식은 그대로다. 항으로 읽은
+        either 뒤에 괄호나 낱말이 오고 그 뒤에 낱말 or 가 있을 때만 가른다(either 와 or 를 이름으로 쓴 식은 받던 대로 받음)."""
         # 한쪽만 붙인 '-'(a- 1, a-1, -x)와 항 자리의 '-'(at least - 1)는 음수와 뺄셈의 꼴을 알린다(결정 149)
         if self.peek() == ("sym", "-?") or (self.peek() == ("sym", "-") and reason == "need-term"):
             reason, params = "minus", {}
@@ -315,12 +318,12 @@ class Parser2(Parser):
         if cmp:     # 기호로 쓴 비교(<=, ==, >= 따위)는 낱말의 꼴을 알린다(평가 반복 8바퀴의 오류 11, C-49)
             reason, params = "symbol-compare", cmp
         j = getattr(self, "either_at", None)
-        if reason not in ("not-yet", "minus", "symbol-compare") and j is not None:
+        if reason not in ("either-form", "minus", "symbol-compare") and j is not None:
             t = self.t
             nxt = t[j + 1] if j + 1 < len(t) else ("", "")
             if (nxt == ("sym", "(") or nxt[0] == "word") and ("word", "or") in t[j + 2:]:
                 self.i = j
-                reason, params = "not-yet", {"words": "either … or"}
+                reason, params = "either-form", {}
         super().fail(reason, **params)
 
     # 기호로 쓴 비교와 그 낱말의 꼴. 두 글자 기호는 토큰 둘(< 와 =)로 갈린다
@@ -363,6 +366,8 @@ class Parser2(Parser):
             b = self.condition(self.pitem())
             self.whenever_and()
             return ("implies", a, b)
+        if self.either_here():
+            return self.either()
         first, atom = self.unit()
         if self.take("exactly", "when"):
             return ("iff", self.condition(first), self.condition(self.pitem()))
@@ -376,6 +381,58 @@ class Parser2(Parser):
                     self.fail("need-paren")
                 first = ("and", first, self.condition(right))
         return first
+
+    # either 바로 뒤에 오면 either 를 이름(항)으로 읽는 낱말. either equals 1, either at most 3, either or … 따위
+    EITHER_NAME_NEXT = {"equals", "is", "at", "more", "less", "between", "times", "divided", "as", "since", "and", "or",
+                        "exactly", "of", "in", "by", "rounded", "inclusive", "when"}
+
+    def either_here(self):
+        """지금 토큰이 'either <묶음> or <묶음>' 의 either 인가(2단계의 라, 10절, 부록의 cond). 이름으로 쓴 either(묶은
+        변수, 경로 either.credit, either equals 1, 호출 either(x: …))는 지금처럼 항이다. 괄호로 묶은 조건은 '<이름>:' 으로
+        시작하지 못하므로 either( 뒤에 '<이름>:' 이 오면 호출이다. 같은 괄호 깊이에서 ',', ':' 나 짝 없는 ')' 보다 먼저
+        낱말 or 가 있어야 한다."""
+        if self.peek() != ("word", "either") or "either" in self.bound:
+            return False
+        nxt = self.peek(1)
+        if nxt == ("sym", "("):
+            if self.peek(2)[0] == "word" and self.peek(3) == ("sym", ":"):
+                return False
+        elif nxt[0] != "word" or nxt[1] in self.EITHER_NAME_NEXT:
+            return False
+        depth = 0
+        for tok in self.t[self.i + 1:]:
+            if tok == ("sym", "("):
+                depth += 1
+            elif tok == ("sym", ")"):
+                depth -= 1
+                if depth < 0:
+                    return False
+            elif depth == 0 and tok in (("sym", ","), ("sym", ":")):
+                return False
+            elif depth == 0 and tok == ("word", "or"):
+                return True
+        return False
+
+    def either(self):
+        """either <묶음> or <묶음>: 두 항은 묶음(괄호로 묶은 조건, not, 부름. 부록의 atom)이고 정확히 둘이다. 다른 조건과
+        잇거나(and, 셋째 or) exactly when 의 왼쪽에 두려면 괄호로 묶는다(10절의 괄호 규칙, 결정 117). 노드는 ("or", A, B)
+        이다. 평가는 and 처럼 앞쪽이 참이면 뒤쪽을 평가하지 않는다(model.ev)."""
+        self.i += 1
+        a = self.either_side()
+        if not self.take("or"):
+            if self.peek() in (("word", "and"), ("word", "exactly")):
+                self.fail("either-mix")
+            self.fail("need-word", c="or")
+        b = self.either_side()
+        if self.peek() in (("word", "and"), ("word", "or"), ("word", "exactly")):
+            self.fail("either-mix")
+        return ("or", a, b)
+
+    def either_side(self):
+        a, atom = self.unit()
+        if not atom:
+            self.fail("either-atom")
+        return self.condition(a)
 
     def whenever_and(self):
         """whenever 의 조건과 결과는 한 칸(pitem)이라 and 로 이은 조건은 괄호를 한 겹 더 두른다(부록의 prop). 예전에는
@@ -403,7 +460,10 @@ class Parser2(Parser):
         return q if q is not None else self.unit()[0]
 
     def unit(self):
-        """조건의 한 칸: (노드, 짝이 될 수 있는가). 짝이 될 수 있는 것은 괄호, not, 호출이다(부록의 atom)."""
+        """조건의 한 칸: (노드, 짝이 될 수 있는가). 짝이 될 수 있는 것은 괄호, not, 호출이다(부록의 atom).
+        한 칸의 자리(and 의 짝, not, whenever 와 exactly when 의 항, either 의 항)에 온 either … or 는 괄호로 묶는다."""
+        if self.either_here():
+            self.fail("either-mix")
         if self.take("not"):
             a, atom = self.unit()
             if not atom:

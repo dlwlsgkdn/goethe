@@ -871,7 +871,8 @@ class Coverage(unittest.TestCase):
                     "machine.credit between 0 and machine.weight inclusive",
                     "machine.credit between machine.weight and 3000 inclusive",
                     "(sum of m.credit for m in machines where (m.weight at most m.price)) at most 9000",
-                    "((count of Insert(machine)) + machine.credit) at most 9000"]:
+                    # count of 는 더하고 빼고 견줄 때 상대의 단위를 받는다(2단계의 라, 5-3 의 (가)). 담는 자리는 지금처럼이다
+                    "machine.credit at most ((count of Insert(machine)) times 1)"]:
             with self.subTest(src=src):
                 errs = Files().always(f"  I9  for every machine in machines: {src}").errors()
                 self.assertEqual(codes(errs), ["unit-mismatch"])

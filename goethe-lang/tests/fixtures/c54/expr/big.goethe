@@ -1,0 +1,10 @@
+function Big(n: Small) : yes or no     uses Grid  grammar: 2
+unapproved
+
+-- C-54 라의 시험 자료. 결과 타입이 yes or no 인 함수. 결정표 call_head.goethe 가 머리에 둔다
+requires
+  none
+gives
+  n at least 5
+always
+  none
