@@ -466,8 +466,9 @@ class NarrowTest(unittest.TestCase):
         res = self.narrow("band_not.goethe")
         self.assertEqual((res["exit"], codes(res)), (1, ["decision-negative"]))
         self.assertEqual(res["diagnostics"][0]["params"]["form"], "too-many")
-        self.assertIn("결정표의 칸의 between <정수> and <정수> inclusive, 열거나 예·아니오 입력과 값 하나의 equals, 열거 입력의 "
-                      "is one of, 그것들을 and 로 이은 것", messages(res)[0])
+        # C-59(결정 300, 독립 검토 decision-1): 함수의 when 갈래의 between 도 좁히므로 글이 그 자리를 함께 적는다
+        self.assertIn("결정표의 칸과 함수의 when 갈래의 between <정수> and <정수> inclusive, 열거나 예·아니오 입력과 값 하나의 "
+                      "equals, 열거 입력의 is one of, 그것들을 and 로 이은 것", messages(res)[0])
 
 
 # ───────────────────────────── 199-10, 199-13: 기능의 부름의 근거 ─────────────────────────────

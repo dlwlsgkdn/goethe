@@ -135,7 +135,7 @@ define fits(basket) : yes or no
   is for every line in basket.lines: whenever line.quantity at least 1: line_fits(shelf: shelf of line.item, line: line)
 ```
 
-검사: 읽지 못합니다(종료 코드 2). `whenever 은(는) 어휘의 정의 fits 에 쓸 수 없습니다. 쓸 수 있는 자리는 always 문장, within 문장의 조건, examples 의 expect, 함수의 requires 이고, 결정표의 칸, 새 꼴의 표의 when 칸, 함수의 when 갈래는 between A and B inclusive 만 받습니다`
+검사: 읽지 못합니다(종료 코드 2). `whenever 은(는) 어휘의 정의 fits 에 쓸 수 없습니다. 쓸 수 있는 자리는 always 문장, within 문장의 조건, examples 의 expect, 함수의 requires 이고, 결정표의 칸, 새 꼴의 표의 when 칸, 함수의 when 갈래의 조건은 between A and B inclusive 만 받습니다`
 
 식에 쓰는 이름은 영문자, 숫자, `_`로만 씁니다. 한글 이름은 식에서 읽지 못합니다.
 

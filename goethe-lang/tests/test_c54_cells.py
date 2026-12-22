@@ -228,7 +228,7 @@ class GuideTextTest(unittest.TestCase):
         C-59(결정 300): 새 꼴의 표의 when 칸과 함수의 when 갈래도 between 만 받는다."""
         text = registry.lookup("construct-place").text
         for place in ("always 문장", "within 문장의 조건", "examples 의 expect", "함수의 requires",
-                      "결정표의 칸, 새 꼴의 표의 when 칸, 함수의 when 갈래는 between A and B inclusive 만"):
+                      "결정표의 칸, 새 꼴의 표의 when 칸, 함수의 when 갈래의 조건은 between A and B inclusive 만"):
             with self.subTest(place=place):
                 self.assertIn(place, text)
 

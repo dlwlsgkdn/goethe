@@ -89,11 +89,32 @@ class AuditReceivedTest(unittest.TestCase):
         self.assertIn("탐색으로(도달한 값과 Enter.age 의 열거한 값, Enter.day 의 선언된 전체에서 정확히 한 갈래가 성립)", out)
 
     def test_state_only_branches_keep_the_old_text(self):
-        """받은 값을 읽지 않는 갈래는 지금처럼 "도달한 값에서"다(예제 78 의 Battery.level)."""
+        """받은 값을 읽지 않는 갈래는 지금처럼 "도달한 값에서"다. 받는 사건 Set 이 값 n 을 실어도 갈래가 상태만 읽으면 n 을
+        적지 않는다(C-59 의 독립 검토 tests-1. 예제 78 은 받는 사건에 값이 없어 그것만으로는 늘 통과했다)."""
+        c = dial(self, "split_set.goethe")
+        c.edit("split_set.goethe", "| n at most 4                         |", "| gauge.level at most 4               |")
+        c.edit("split_set.goethe", "| n at least 5                        |", "| gauge.level at least 5              |")
+        out = self.audit(c, "split_set.goethe", "dial.world")
+        line = next(l for l in out.splitlines() if "겹침·빈틈" in l)
+        self.assertEqual(line.split("겹침·빈틈")[1].strip(), "#1·#2: 탐색으로(도달한 값에서 정확히 한 갈래가 성립)")
         out = self.audit(example(self, "power", "power.goethe", "charge.goethe", "power.world"), "charge.goethe",
                          "power.world")
         self.assertIn("탐색으로(도달한 값에서 정확히 한 갈래가 성립)", out)
         self.assertNotIn("의 열거한 값에서", out)
+
+    def test_a_row_with_two_events(self):
+        """on 칸에 사건 둘을 적은 행이 두 칸의 묶음에 들면, 묶음마다 그 칸의 사건의 값만 적는다(C-59 의 독립 검토
+        evidence-1. 고치기 전에는 두 묶음이 모두 Set.n 과 Reset.n 을 적었다)."""
+        c = dial(self, "split_set.goethe")
+        c.append("dial.goethe", "event Reset(gauge, n: Small)\n")
+        c.edit("split_set.goethe", "  received : Set\n", "  received : Set, Reset\n")
+        c.edit("split_set.goethe", "| 1 | Set | n at most 4  ", "| 1 | Set, Reset | n at most 4  ")
+        c.edit("split_set.goethe", "  requires checked",
+               "  | 3 | Reset | n at least 5                        | nothing               | Shown(value: 1)"
+               "                  |\n  requires checked")
+        out = self.audit(c, "split_set.goethe", "dial.world")
+        self.assertIn("#1·#2: 탐색으로(도달한 값과 Set.n 의 열거한 값에서 정확히 한 갈래가 성립)", out)
+        self.assertIn("#1·#3: 탐색으로(도달한 값과 Reset.n 의 열거한 값에서 정확히 한 갈래가 성립)", out)
 
     def test_the_json_keeps_its_keys(self):
         """--json 의 reliance 와 그 branches 는 키를 바꾸지 않는다(글만 고침)."""
@@ -168,6 +189,36 @@ class BetweenWhenTest(unittest.TestCase):
         (d,) = found(check(c, "show_band.goethe"), "guard")
         self.assertIn("2개가 성립합니다 (#1, #2)", d["message"])
 
+    def test_a_wide_branch_narrows(self):
+        """넓은 타입의 입력도 when 갈래의 between 이 since guard 의 구간을 좁힌다. 두 비교의 and 와 같다(결정 300,
+        C-59 의 독립 검토 decision-1. 고치기 전에는 결정표의 칸만 좁혀, between 으로 적은 갈래는 function-negative 의
+        too-many 로 1 이었다)."""
+        wide = ("vocabulary Wide                               owner: human  grammar: 2\n"
+                "type Big is integer, between 0 and 1000000 inclusive\n"
+                "type Small is integer, between 0 and 9 inclusive\n\n"
+                "entity Gauge\n  level : Small (changes)\n\nevent Set(gauge, n: Small)\n")
+        for first in ("n between 1 and 5 inclusive", "(n at least 1) and (n at most 5)"):
+            with self.subTest(first=first):
+                c = Copy(self)
+                c.write("wide.goethe", wide)
+                c.write("small.world", "world small\n  values Big: 0, 1, 5, 100\n  gauge g1: level 0\n")
+                c.write("btw.goethe", "function Btw(n: Big) : Small     uses Wide  grammar: 2\nunapproved\n\n"
+                        "requires\n  none\ngives\n"
+                        f"  when {first}: 9 divided by n rounded down to 1 since guard\n"
+                        "  when n less than 1: 0\n  when n more than 5: 1\nalways\n  none\n")
+                res = check(c, "btw.goethe", "small.world")
+                self.assertEqual((res["exit"], codes(res)), (0, []))
+
+    def test_a_where_inside_the_cell_stays_an_error(self):
+        """when 칸 안의 sum of … where 의 조건은 따로 조건의 자리라 between 을 지금처럼 받지 않는다. 결정 300 은 칸의 조건만
+        열었다(C-59 의 독립 검토 parse-2. 고치기 전의 C-59 는 그 자리의 between 도 받았다)."""
+        c = dial(self, "split_set.goethe")
+        c.edit("split_set.goethe", "| n at most 4                         |",
+               "| (sum of g.level for g in gauges where g.level between 1 and 3 inclusive) at most 4 |")
+        res = check(c, "split_set.goethe")
+        self.assertEqual((res["exit"], codes(res)), (2, ["construct-place"]))
+        self.assertIn("reactions #1 의 sum of … where 조건 에 쓸 수 없습니다", messages(res)[0])
+
     def test_whenever_and_exactly_when_stay_errors(self):
         for construct, cond in (("whenever", "whenever n at most 4: n at most 9"),
                                 ("exactly when", "(n at most 4) exactly when (n at most 4)")):
@@ -189,7 +240,7 @@ class BetweenWhenTest(unittest.TestCase):
 
     def test_the_text_lists_the_places(self):
         from goethe_lang import registry
-        self.assertIn("결정표의 칸, 새 꼴의 표의 when 칸, 함수의 when 갈래는 between A and B inclusive 만 받습니다",
+        self.assertIn("결정표의 칸, 새 꼴의 표의 when 칸, 함수의 when 갈래의 조건은 between A and B inclusive 만 받습니다",
                       registry.lookup("construct-place").text)
 
 
@@ -333,12 +384,26 @@ class RefusedCellTest(unittest.TestCase):
         self.assertEqual((res["exit"], codes(res)), (1, ["decision-refuses"]))
         self.assertIn("행 1 이(가) refused Empty 을(를) 내는데 머리줄의 refuses 에 그 사유가 없습니다", messages(res)[0])
 
+    def test_propositions_skip_refused_inputs(self):
+        """거절한 결정표의 명제는 함수처럼 값을 내는 열거한 입력에서 보고, [3/3] 의 머리와 decision-always 의 글이 그렇게
+        적는다(C-59 의 독립 검토 decision-2. 고치기 전에는 "열거한 입력"이라 적었다)."""
+        c = dial(self, "split.goethe")
+        c.append("split.goethe", "  I2  n at least 5\n      requires checked\n")
+        out = text(c, "check", "split.goethe", "--world", "dial.world")
+        self.assertIn("[3/3] 명제 (값을 내는 열거한 입력)", out)
+        self.assertIn("결정표 Split 의 명제 I2 이(가) 입력 (n 1, l Low) 에서 거짓입니다(결과 1). 확인한 것은 값을 내는 열거한 "
+                      "입력입니다", out)
+        res = check(c, "split.goethe")
+        self.assertEqual((res["exit"], codes(res)), (1, ["decision-always"]))
+
     def test_a_caller_needs_since_guard(self):
         c = dial(self, "split.goethe", "use_split.goethe")
         c.edit("use_split.goethe", "Split(n: n, l: l) since guard", "Split(n: n, l: l)")
         res = check(c, "use_split.goethe")
         self.assertEqual(codes(res), ["function-call"])
         self.assertIn("거절할 수 있는 결정표 Split 을(를) 부릅니다", messages(res)[0])
+        # 결정표의 거절은 칸이다(결정 304, C-59 의 독립 검토 docs-6. 고치기 전의 C-59 는 "거절 갈래"라 적었다)
+        self.assertIn("부르는 쪽은 since 로 거절 칸에 닿지 않음을 보여야 합니다", messages(res)[0])
 
     def test_a_refused_cell_needs_a_reason(self):
         c = dial(self, "split.goethe")
@@ -427,13 +492,85 @@ class RowSinceCallTest(unittest.TestCase):
                       "기댐", out)
         self.assertIn("reactions #2 의 Ticketed.price: 부른 함수 Price 의 check 에 기댐", out)
 
-    def test_without_calls_nothing_is_added(self):
-        """부름이 없는 기능은 수가 아닌 자리를 적지 않는다(예제 81 의 열거 갱신)."""
-        c = example(self, "match", "match.goethe", "judge.goethe", "best.goethe", "match.world")
-        text(c, "check", "best.goethe", "--world", "match.world")
-        out = text(c, "audit", "best.goethe", "--world", "match.world")
-        since = out[out.index("  since "):].split("\n  부른 단위")[0]
-        self.assertNotIn("state", since)
+    def park(self):
+        return example(self, "park", "park.goethe", "band_of.goethe", "half.goethe", "fare.goethe", "price.goethe",
+                       "sell.goethe", "park.world")
+
+    def since(self, c):
+        text(c, "check", "sell.goethe", "--world", "park.world")
+        out = text(c, "audit", "sell.goethe", "--world", "park.world")
+        return out[out.index("  since "):].split("\n  부른 단위")[0]
+
+    def test_a_place_without_a_call_is_not_added(self):
+        """부름이 없는 수가 아닌 자리(열거 값 Infant)는 지금처럼 적지 않는다(C-59 의 독립 검토 tests-2. 앞의 시험은 그런
+        자리가 없는 예제 81 을 봐 늘 통과했다)."""
+        c = self.park()
+        c.edit("sell.goethe", "| FreePass(band: BandOf(age: age))                                   |",
+               "| FreePass(band: Infant)                                             |")
+        since = self.since(c)
+        self.assertNotIn("FreePass.band", since)
+        self.assertIn("reactions #2 의 Ticketed.band: 부른 함수 BandOf 의 check 에 기댐", since)
+
+    def test_an_enum_field_update(self):
+        """열거 필드의 새 값에 든 부름도 적는다(C-59 의 독립 검토 tests-3)."""
+        c = self.park()
+        c.edit("park.goethe", "  takings : Won (changes)\n", "  takings : Won (changes)\n  last    : Band (changes)\n")
+        c.edit("park.world", "gate g1: takings 0", "gate g1: takings 0, last Infant")
+        c.edit("sell.goethe", "  state    : Gate.takings\n", "  state    : Gate.takings, Gate.last\n")
+        c.edit("sell.goethe", "nothing                                                         | FreePass(band: BandOf(",
+               "gate.last becomes BandOf(age: age)                              | FreePass(band: BandOf(")
+        self.assertIn("reactions #1 의 last, reactions #1 의 FreePass.band, reactions #2 의 Ticketed.band: 부른 함수 "
+                      "BandOf 의 check 에 기댐", self.since(c))
+
+
+class MigrateHeadRowTest(unittest.TestCase):
+    """옛 꼴은 머리 행이 없거나 행 뒤에 있어도 받으므로, 1단계로 옮기는 도구(tools/migrate_stage1.py)가 새 꼴의 머리 행을
+    더하거나 첫 행 앞으로 옮긴다(결정 301, C-59 의 독립 검토 parse-1. 고치기 전의 C-59 에서는 옮긴 파일이 row-form 으로
+    읽히지 않았다)."""
+
+    COUNTER = os.path.join(GOETHE_LANG, "research", "2026-12-04-simple-features", "06-counter", "a-natural")
+    HEAD = "| # | in     | on        | when                         | next   | emits            |"
+
+    def migrate(self, change):
+        import shutil
+        import subprocess
+        import sys
+        import tempfile
+        tmp = tempfile.mkdtemp(prefix="goethe-c59-migrate-")
+        self.addCleanup(shutil.rmtree, tmp, True)
+        src, out = os.path.join(tmp, "src"), os.path.join(tmp, "out")
+        shutil.copytree(self.COUNTER, src)
+        path = os.path.join(src, "count.goethe")
+        with open(path, encoding="utf-8") as fh:
+            body = fh.read()
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(change(body))
+        env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8", PYTHONDONTWRITEBYTECODE="1")
+        p = subprocess.run([sys.executable, os.path.join(GOETHE_LANG, "tools", "migrate_stage1.py"), src, "--out", out],
+                           capture_output=True, text=True, encoding="utf-8", env=env)
+        with open(os.path.join(out, "count.goethe"), encoding="utf-8") as fh:
+            rows = [l.strip() for l in fh if l.strip().startswith("|")]
+        return p.stdout, rows
+
+    def test_a_missing_head_row_is_added(self):
+        report, rows = self.migrate(lambda s: s.replace("  " + self.HEAD + "\n", ""))
+        self.assertIn("읽힘  count.goethe", report)
+        self.assertIn("표에 머리 행이 없어 새 꼴의 머리 행을 더함(결정 301)", report)
+        self.assertEqual(rows[0].replace(" ", ""), "|#|in|on|when|next|does|emits|")
+        self.assertEqual(sum(r.startswith("| #") for r in rows), 1)
+
+    def test_a_late_head_row_is_moved(self):
+        def late(s):
+            lines = s.split("\n")
+            i = next(k for k, l in enumerate(lines) if l.strip() == self.HEAD)
+            head = lines.pop(i)
+            lines.insert(i + 3, head)
+            return "\n".join(lines)
+        report, rows = self.migrate(late)
+        self.assertIn("읽힘  count.goethe", report)
+        self.assertIn("머리 행이 행 뒤에 있어 첫 행 앞으로 옮김(결정 301)", report)
+        self.assertEqual(rows[0].replace(" ", ""), "|#|in|on|when|next|does|emits|")
+        self.assertEqual(sum(r.startswith("| #") for r in rows), 1)
 
 
 # ───────────────────────────── 결정 309: 예제 넷 ─────────────────────────────

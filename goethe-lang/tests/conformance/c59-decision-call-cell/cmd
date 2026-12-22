@@ -1,2 +1,2 @@
-# C-59(PR #205 의 남은 질문 1 의 답 (A), 결정 302): 부름을 머리에 둔 열의 칸 yes, no 를 equals yes, equals no 로 읽는다(예전에는 decision-form 의 조각 call-cell 로 종료 코드 2)
+# C-59(PR #205 의 남은 질문 1 의 답 (A), 결정 302): 부름을 머리에 둔 열의 칸 yes, no 를 equals yes, equals no 로 읽는다(예전에는 decision-form 의 조각 call-cell 과, 부른 함수 big.goethe 의 값 yes, no 의 expr-kind(결정 303)로 종료 코드 2)
 check w/call_cell.goethe --world w/dial.world

@@ -199,7 +199,8 @@ class RowsTest(unittest.TestCase):
 
 class BetweenTest(unittest.TestCase):
     """결정표의 칸에 한해 between A and B inclusive 를 받는다(3-2 의 (가)). 표의 when 칸, 함수의 when 갈래, define 에서는 지금처럼
-    오류다(결정 120, 137)."""
+    오류다(결정 120, 137). C-59(결정 300)부터 2단계 꼴의 표의 when 칸과 함수의 when 갈래도 받아, 오류로 남는 것은 define 과
+    결정표의 머리 행이다(test_other_places_still_refuse_between 은 옛 이름을 그대로 둔다)."""
 
     def test_decision_cell_takes_between(self):
         res = check(grid(self, "tiers.goethe"), "tiers.goethe")

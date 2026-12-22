@@ -5366,7 +5366,7 @@ C-18(PR #185)이 넣은 어댑터 프로토콜(`docs/adapter-protocol.md`)의 �
 1. 결정표의 머리줄에 `refuses <사유>`를 적고 `result` 칸에 `refused <사유>`를 적는다. 함수의 거절과 같은 뜻이다. 머리줄과 칸의 사유가 어긋나면 `decision-refuses`(종료 코드 1)이고, 거절 칸에 닿는 입력으로 부르면 값이 정해지지 않으며(`dc-refused`), 부르는 쪽은 `since guard`로 거절 칸에 닿지 않음을 보인다(6절).
 2. [결정 292](#d292)의 1의 안내(거절은 식 하나로 가르는 함수에 두고 나머지를 거절 없는 결정표로 빼 부름)를 바꾼다. 거절이 있고 살피는 식이 둘 이상인 규칙은 결정표로 쓰고 거절은 `refused` 칸에 적는다. `function-choice`의 꼴 `refuses`의 글이 그렇게 안내한다.
 3. 판정이 바뀐 것. 예전에는 `decision-form`(조각 `refuses`, `refused`, 종료 코드 2)이었다. 적합성 사례 `c58-decision-refused-cell`은 머리줄에 `refuses`가 없어 `decision-refuses`(종료 코드 1)이고, `c54-decision-header-refuses`는 행이 `any` 하나라 선택 규칙의 `decision-choice`(종료 코드 2)다.
-4. 가장 좁게 둔 것. 진단 코드 `decision-refuses`를 새로 두었다(함수의 `function-refuses`와 짝). 거절할 수 있는 결정표를 부르는 쪽의 `function-call`의 글은 "결정표"라 적는다(결정표의 부름일 때만 값 `callee`를 더함).
+4. 가장 좁게 둔 것. 진단 코드 `decision-refuses`를 새로 두었다(함수의 `function-refuses`와 짝). 거절할 수 있는 결정표를 부르는 쪽의 `function-call`의 글은 "결정표"와 "거절 칸"이라 적는다(결정표의 부름일 때만 값 `callee`를 더함. "거절 칸"은 C-59의 독립 검토가 고침).
 
 - 상태: 채택. 날짜: 2026-12-22. 누가: 사용자가 직접 정했다(PR #205의 남은 질문 3, 평가 반복 14바퀴의 14-1. 선택지 (가), 권고대로).
 - 이유: 소유자는 따로 적지 않았다. 권고의 이유는 선택 규칙([결정 118](#d118), [결정 134](#d134))이 거절이 있고 살피는 식이 둘 이상인 규칙을 결정표로 보내는데 결정표가 거절하지 못해 한 규칙을 둘로 나눠야 했다는 것이었다.
@@ -5418,7 +5418,7 @@ C-18(PR #185)이 넣은 어댑터 프로토콜(`docs/adapter-protocol.md`)의 �
 - 상태: 채택. 날짜: 2026-12-22. 누가: 사용자가 직접 정했다(PR #205의 남은 질문 4, 7, 8, 9. 모두 권고대로).
 - 이유: 소유자는 따로 적지 않았다.
 - 버린 대안: 8에서 이중 부정의 주의, 읽을 때의 오류, 포매터의 고쳐 씀((나)~(라)).
-- 확인 방법: `tests/test_c54_expr.py`의 `YesNoCallTest`, `CountTest`, `EitherTest`. `docs/guide-ai.md` 6절의 `or`·`either`의 줄.
+- 확인 방법: `tests/test_c54_expr.py`의 `YesNoCallTest`, `CountTest`, `EitherTest`. `docs/guide-ai.md` 5절의 `or`·`either`의 줄.
 - 다시 열 조건: 2단계의 마(포매터)가 표준형을 볼 때.
 - 대체 관계: 없음.
 - 근거 문서: PR #205의 남은 질문 4, 7, 8, 9. C-59의 지시.

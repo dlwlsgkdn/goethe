@@ -380,11 +380,13 @@ def reliance(vocab, feat, world, max_states, tested=None, log_edges=None):
     out["branches"] = []
     for ids in groups:
         branch = Branch(rows=ids)
+        # 그 묶음이 선 칸의 사건만 본다. 행의 on 칸이 사건 여럿이면 묶음마다 다른 칸에 설 수 있다(C-59 의 독립 검토 evidence-1)
+        events = [e for (s, e), i in cells.items() if i == ids]
         for rid in ids:
             r = byid[rid]
             binds = set(r.get("binds") or ())
             for n in free_names(r["guard"]) if binds else ():
-                for evn in r["on"]:
+                for evn in dict.fromkeys(events):
                     i = opened.get((evn, n))
                     if n in binds and i is not None and i not in branch.received:
                         branch.received.append(i)

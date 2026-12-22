@@ -1192,8 +1192,13 @@ def migrate_feature(fe, vp, rep):
                 rep.hand(src.path, i + 1, f"lifecycle #{r['id']}: {h}" +
                          (" (이 행의 does 로 옮길 것: " + ", ".join(hint) + ")" if hint else ""))
                 plan_rows.append((i, None))
+        # 새 꼴의 표는 머리 행을 행보다 먼저 적는다(결정 301, C-59 의 독립 검토 parse-1). 옛 꼴은 머리 행이 없거나 행 뒤에
+        # 있어도 받으므로, 없으면 더하고 행 뒤에 있으면 첫 행 앞으로 옮긴다
+        heads = [i for i in table if cells_of(src.code(i))[0] == "#"]
+        rows_at = [i for i in table if cells_of(src.code(i))[0] != "#"]
+        head = syntax.HEAD_ROWS["lifecycle"] if not heads and rows_at else None
         widths = [0] * 7
-        for i, cells in plan_rows:
+        for i, cells in plan_rows + ([(None, head)] if head else []):
             if cells is None:
                 continue
             for k, c in enumerate(cells if len(cells) == 7 else cells[:3]):
@@ -1202,6 +1207,13 @@ def migrate_feature(fe, vp, rep):
         for i, cells in plan_rows:
             if cells is not None:
                 lines[i] = render_table(indent, [cells], widths)[0] + src.rest(i)
+        if head:
+            lines[rows_at[0]] = render_table(indent, [head], widths)[0] + "\n" + lines[rows_at[0]]
+            rep.caution(src.path, rows_at[0] + 1, "표에 머리 행이 없어 새 꼴의 머리 행을 더함(결정 301)")
+        elif heads and rows_at and heads[0] > rows_at[0]:
+            lines[rows_at[0]] = lines[heads[0]] + "\n" + lines[rows_at[0]]
+            lines[heads[0]] = None
+            rep.caution(src.path, heads[0] + 1, "머리 행이 행 뒤에 있어 첫 행 앞으로 옮김(결정 301)")
     for sec in ("always", "within", "examples"):
         for st in statements(src, secs.get(sec, [])):
             took_minus()
@@ -1221,7 +1233,7 @@ def migrate_feature(fe, vp, rep):
                 continue
             if took_minus():
                 rep.caution(src.path, st["first"] + 1, f"{sec} {st['id']}: {SUB_NOTE}")
-    return "\n".join(lines)
+    return "\n".join(x for x in lines if x is not None)      # None 은 옮긴 머리 행의 자리(결정 301)
 
 
 def migrate_row(r, cells, fe, vp, params, notes=None):

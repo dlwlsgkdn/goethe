@@ -429,8 +429,9 @@ entry("example-expect", "error", "오류", "{id}: expect 의 {name} 을(를) 읽
              # 평가 반복의 발견 3: 경로의 .필드 뒤에 다시 붙인 .필드(c1.value.zzz, m1.drawer.total). 경로를 잇는 꼴은 2단계다
              "ref-path": "{path} 의 값은 {entity} 의 인스턴스 이름이라 .{field} 을(를) 바로 붙이지 못합니다. 어휘에 "
                          "{entity} 을(를) 받는 정의를 두고 {lookup} of {path} 를 그 인자로 넘겨 읽습니다(결정 223)",
+             # C-59(결정 305, 독립 검토 docs-4): 참조 필드 뒤에는 한 겹 더 붙인다
              "value-path": "{path} 은(는) 인스턴스가 아니라서 .필드를 붙이지 못합니다. .필드는 범위 파일의 인스턴스 "
-                           "이름이나 묶은 변수에 한 번만 붙입니다(결정 223)",
+                           "이름이나 묶은 변수에 붙이고, 그 필드가 참조 필드이면 한 번 더 붙입니다(결정 223, 305)",
              # C-59(PR #205 의 남은 질문 5, 사용자가 2026-12-22 에 정함): 참조 필드를 한 겹 거치는 경로는 읽는다. 그 겹의
              # 엔티티에 없는 필드는 이 글이다. 두 겹은 위의 ref-path 다
              "ref-field": "{path} 은(는) {entity} 의 인스턴스를 가리키는데 {entity} 에는 필드 {field} 이(가) 없습니다. "
@@ -469,7 +470,7 @@ entry("expr-syntax", "error", "오류", "식을 해석하지 못했습니다 ({r
 # 를 받는다. 글의 끝에 그 자리를 더했다
 entry("construct-place", "error", "오류",
       "{construct} 은(는) {place} 에 쓸 수 없습니다. 쓸 수 있는 자리는 always 문장, within 문장의 조건, "
-      "examples 의 expect, 함수의 requires 이고, 결정표의 칸, 새 꼴의 표의 when 칸, 함수의 when 갈래는 "
+      "examples 의 expect, 함수의 requires 이고, 결정표의 칸, 새 꼴의 표의 when 칸, 함수의 when 갈래의 조건은 "
       "between A and B inclusive 만 받습니다",
       "construct-place", "syntax",
       parts={"lifecycle-when": "lifecycle #{rid} 의 when 칸",
@@ -491,7 +492,7 @@ entry("construct-place", "error", "오류",
       forms={"decision-head": "{construct} 은(는) {place} 에 쓸 수 없습니다. 머리에는 견줄 식만 적고 between A and B "
                               "inclusive 는 그 열의 칸에 적습니다(3-2 의 (가)). 그 밖에 쓸 수 있는 자리는 always 문장, "
                               "within 문장의 조건, examples 의 expect, 함수의 requires, 새 꼴의 표의 when 칸, 함수의 "
-                              "when 갈래입니다"})
+                              "when 갈래의 조건입니다"})
 entry("file-not-found", "error", "오류", "{what} 파일 {path} 을(를) 찾지 못했습니다", "not-found", "usage",
       parts={"feature": "기능", "world": "범위", "log": "로그", "impl": "구현"})
 # C-48(평가 반복 7바퀴의 오류 5): 있는 파일을 열거나 읽다가 난 OSError(읽을 권한 따위). 예전에는 Traceback 이었다.
@@ -1547,7 +1548,7 @@ INTERVAL_PARTS = {"interval-limit": "식의 범위 {range} 가 {type} 의 한계
                   "interval-zero": "나누는 수 {text} 이(가) 0 일 수 있습니다(그 수의 범위 {range})"}
 # C-57(199-1 의 답 (가), 결정 283): 결정표의 칸의 between … inclusive 와 열거 입력의 is one of 를 더했다
 NOT_NARROWED = ("조건이 단순한 비교(입력과 정수 리터럴을 at least, at most, more than, less than, equals 로 견준 것, 결정표의 "
-                "칸의 between <정수> and <정수> inclusive, 열거나 예·아니오 입력과 값 하나의 equals, 열거 입력의 is one of, 그것들을 "
+                "칸과 함수의 when 갈래의 between <정수> and <정수> inclusive, 열거나 예·아니오 입력과 값 하나의 equals, 열거 입력의 is one of, 그것들을 "
                 "and 로 이은 것)가 아니거나 값에 부름이 있어 입력의 구간을 좁혀 확인하지도 못했습니다")
 entry("function-form", "error", "오류", "함수 파일을 해석하지 못했습니다: {reason}", "form", "syntax",
       parts={"header": "머리줄은 'function <이름>(<입력>: <타입>, …) : <결과 타입>[, refuses <사유>]     uses <어휘>  "
@@ -1691,14 +1692,16 @@ entry("callee-basis", "error", "오류",
 # 지남), 함수와 결정표 안에서는 when 갈래의 값과 result 칸 전체에 붙인 since guard 뿐이다. 근거가 성립하는지는 기능이면 탐색이
 # 도달한 값에서(negative-reached), 함수와 결정표이면 [2/3] 이 선언된 전체에서 본다(function-negative). 꼴(form)은 requires-since 와
 # 같은 자리를 가른다
-REFUSING = ("{where}: 거절할 수 있는 {noun} {name} 을(를) 부릅니다. 부르는 쪽은 since 로 거절 갈래에 닿지 않음을 보여야 "
+REFUSING = ("{where}: 거절할 수 있는 {noun} {name} 을(를) 부릅니다. 부르는 쪽은 since 로 거절 {spot}에 닿지 않음을 보여야 "
             "합니다(발견 20). ")
 
 
 def callee_noun(p):
     """부른 것의 이름. 결정표도 거절하므로(14-1 의 답 (가), C-59) 결정표의 부름이면 값 callee 가 decision 이다. 함수의 부름의
     값은 예전 그대로다(--json 의 키가 같음)."""
-    return {"noun": "결정표" if p.get("callee") == "decision" else "함수"}
+    # 결정표의 거절은 칸(결정 304)이고 함수의 거절은 갈래다(C-59 의 독립 검토 docs-6)
+    dc = p.get("callee") == "decision"
+    return {"noun": "결정표" if dc else "함수", "spot": "칸" if dc else "갈래"}
 
 
 entry("function-call", "error", "오류", REFUSING + "부름 바로 뒤에 since guard 를 적습니다", "form", "syntax",
@@ -1816,7 +1819,10 @@ entry("decision-refuses", "error", "오류", "결정표 {name}: {reason}", "refe
              "unused": "머리줄이 refuses {word} 을(를) 적었는데 그 사유로 거절하는 행이 없습니다"})
 entry("decision-always", "error", "오류",
       "결정표 {name} 의 명제 {id} 이(가) 입력 {input} 에서 거짓입니다(결과 {result}). 확인한 것은 열거한 입력입니다",
-      "invariant")
+      "invariant",
+      # C-59(결정 304, 독립 검토 decision-2): 거절한 결정표는 함수처럼 거절한 입력을 빼고 명제를 본다
+      forms={"refusing": "결정표 {name} 의 명제 {id} 이(가) 입력 {input} 에서 거짓입니다(결과 {result}). 확인한 것은 값을 내는 "
+                         "열거한 입력입니다"})
 entry("decision-negative", "error", "오류", "결정표 {name} 의 {where}: 입력 {input} 에서 {detail}", "negative",
       forms={"too-many": "결정표 {name} 의 {where}: since guard 를 볼 선언된 전체의 입력이 {n}가지로 상한 {cap} 을(를) 넘어 "
                          "근거를 확인하지 않았습니다. " + NOT_NARROWED,

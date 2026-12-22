@@ -1,2 +1,2 @@
-# C-59(예제 80, 결정 309): 결정표 BandOf 가 열거한 입력 8가지, 행 4개로 통과한다
+# C-59(예제 80, 결정 309): 함수 BandOf 가 열거한 입력 8가지, 갈래 4개로 통과한다
 check w/band_of.goethe --world w/park.world

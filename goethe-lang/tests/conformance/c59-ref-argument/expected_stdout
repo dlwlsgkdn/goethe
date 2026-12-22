@@ -32,6 +32,6 @@
        ⇒ 무시  (lifecycle #11)
 
 [4/4] 예시 (사람이 답한 판별 질문)
-  통과  E1  Hold(b1)  ⇒  b1.room.taken equals no
+  통과  E1  Hold(b1)  ⇒  b1.state equals Held
 
 결과: 통과. 'checked up to lodge' 증거를 장부에 기록했습니다.
