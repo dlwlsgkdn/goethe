@@ -1,0 +1,2 @@
+# C-54 마: 머리줄이 바뀐 함수의 diff(signature-changed)
+diff w/even.goethe n/even.goethe --world w/sparse.world --json

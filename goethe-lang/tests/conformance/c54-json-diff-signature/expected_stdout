@@ -1,0 +1,129 @@
+{
+  "format": 4,
+  "command": "diff",
+  "exit": 0,
+  "summary": {
+    "result": "pass",
+    "errors": 0,
+    "warnings": 0,
+    "notes": 2
+  },
+  "diagnostics": [
+    {
+      "code": "behaviour-uncompared",
+      "severity": "note",
+      "label": "참고",
+      "kind": null,
+      "message": "입력이 달라 결과를 견주지 못했습니다: Even(total: Won) : Won → Even(total: Won, grade: Grade) : Won",
+      "who": null,
+      "location": {
+        "file": "n/even.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "form": "signature",
+        "before": "Even(total: Won) : Won",
+        "after": "Even(total: Won, grade: Grade) : Won"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "signature-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "머리줄이 바뀌었습니다: Even(total: Won) : Won → Even(total: Won, grade: Grade) : Won",
+      "who": null,
+      "location": {
+        "file": "n/even.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "before": "Even(total: Won) : Won",
+        "after": "Even(total: Won, grade: Grade) : Won"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "old": "even.goethe",
+  "new": "even.goethe",
+  "unit": {
+    "kind": "function",
+    "name": "Even"
+  },
+  "behaviour": null,
+  "compared": null,
+  "guarantees": [
+    {
+      "code": "signature-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "머리줄이 바뀌었습니다: Even(total: Won) : Won → Even(total: Won, grade: Grade) : Won",
+      "who": null,
+      "location": {
+        "file": "n/even.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "before": "Even(total: Won) : Won",
+        "after": "Even(total: Won, grade: Grade) : Won"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "self_check": [],
+  "conflicts": [],
+  "changed": true,
+  "weakened": []
+}

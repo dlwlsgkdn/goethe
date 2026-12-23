@@ -193,21 +193,21 @@ def print_unit_audit(res):
 def print_reliance(r, noun, kind):
     print("\n이 단위가 기대는 것")
 
-    def block(label, lines):
+    def print_block(label, lines):
         pad = " " * max(2, 10 - sum(2 if c > "\u1100" else 1 for c in label))
         for i, s in enumerate(lines or ["없음"]):
             print(f"  {label}{pad}{s}" if i == 0 else " " * 12 + s)
     row = "갈래" if kind == "function" else "행"
-    block("전수", [values_text(i) for i in r["inputs"]]
+    print_block("전수", [values_text(i) for i in r["inputs"]]
           + ([f"requires 가 성립하는 입력 {r['required']}가지만 봄(모두 {r['enumerated']}가지)"]
              if r["required"] != r["enumerated"] else []))
-    block("거절", [f"{x['reason']}: 열거한 입력 {r['required']}가지 가운데 {x['count']}가지가 {', '.join(x['branches'])} 에 맞음"
+    print_block("거절", [f"{x['reason']}: 열거한 입력 {r['required']}가지 가운데 {x['count']}가지가 {', '.join(x['branches'])} 에 맞음"
                  for x in r["refusals"]])
     w = r["whole"]
-    block("겹침·빈틈", [f"열거한 입력 {r['required']}가지에서 저마다 {row} 하나에 맞음"] + beyond_lines(w, row)
+    print_block("겹침·빈틈", [f"열거한 입력 {r['required']}가지에서 저마다 {row} 하나에 맞음"] + beyond_lines(w, row)
           + (["선언된 전체에서도 저마다 하나에 맞음(조건이 모두 리터럴과의 비교임)"]
              if w and not w["gap"] and not w["overlap"] else []))
-    block("since", since_lines(r["since"]))
-    block("인용", [cited_line(c) for c in r["cited"]])
-    block("경계", [edge_line(e) for e in r["edges"]])
-    block("부른 단위", call_lines(r["calls"]))
+    print_block("since", since_lines(r["since"]))
+    print_block("인용", [cited_line(c) for c in r["cited"]])
+    print_block("경계", [edge_line(e) for e in r["edges"]])
+    print_block("부른 단위", call_lines(r["calls"]))

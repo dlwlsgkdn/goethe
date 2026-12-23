@@ -1,0 +1,163 @@
+{
+  "format": 4,
+  "command": "diff",
+  "exit": 0,
+  "summary": {
+    "result": "pass",
+    "errors": 0,
+    "warnings": 0,
+    "notes": 2
+  },
+  "diagnostics": [
+    {
+      "code": "rules-changed",
+      "severity": "note",
+      "label": "참고",
+      "kind": null,
+      "message": "갈래나 requires 의 식은 달라졌습니다. 견준 것은 열거한 입력 6가지뿐이라 범위가 열지 않은 입력의 결과는 다를 수 있습니다",
+      "who": null,
+      "location": {
+        "file": "w/room.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "noun": "갈래",
+        "n": 6
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "inputs-added",
+      "severity": "note",
+      "label": "강화",
+      "kind": null,
+      "message": "requires: 받는 입력이 늘었습니다. 이전에 받지 않던 열거한 입력 1가지를 받습니다(처음 것: (total 9))",
+      "who": null,
+      "location": {
+        "file": "w/room.goethe",
+        "role": "feature",
+        "line": null,
+        "section": "requires",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "id": "requires",
+        "n": 1,
+        "input": "(total 9)"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "old": "room.goethe",
+  "new": "room.goethe",
+  "unit": {
+    "kind": "function",
+    "name": "Room"
+  },
+  "behaviour": [],
+  "compared": 4,
+  "rules_only": {
+    "code": "rules-changed",
+    "severity": "note",
+    "label": "참고",
+    "kind": null,
+    "message": "갈래나 requires 의 식은 달라졌습니다. 견준 것은 열거한 입력 6가지뿐이라 범위가 열지 않은 입력의 결과는 다를 수 있습니다",
+    "who": null,
+    "location": {
+      "file": "w/room.goethe",
+      "role": "feature",
+      "line": null,
+      "section": null,
+      "row": null,
+      "statement": null
+    },
+    "trace": null,
+    "params": {
+      "noun": "갈래",
+      "n": 6
+    },
+    "repairs": {
+      "allowed": [
+        "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+      ],
+      "forbidden": [
+        {
+          "id": "edit-human-files",
+          "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+        }
+      ]
+    },
+    "ask_human": "always"
+  },
+  "guarantees": [
+    {
+      "code": "inputs-added",
+      "severity": "note",
+      "label": "강화",
+      "kind": null,
+      "message": "requires: 받는 입력이 늘었습니다. 이전에 받지 않던 열거한 입력 1가지를 받습니다(처음 것: (total 9))",
+      "who": null,
+      "location": {
+        "file": "w/room.goethe",
+        "role": "feature",
+        "line": null,
+        "section": "requires",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "id": "requires",
+        "n": 1,
+        "input": "(total 9)"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "self_check": [],
+  "conflicts": [],
+  "changed": true,
+  "weakened": []
+}

@@ -1,0 +1,122 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 1,
+  "summary": {
+    "result": "fail",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "cited-false",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "함수 Late 의 gives 의 값: 근거로 인용한 명제 Even.I1 이(가) 함수 Even 의 입력 (total 9) 에서 거짓입니다(결과 10). 이 단위의 입력 (total 10) 이(가) 그 인자를 넘깁니다",
+      "who": null,
+      "location": {
+        "file": "w/late.goethe",
+        "role": "function",
+        "line": 8,
+        "section": "gives",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "where": "함수 Late 의 gives 의 값",
+        "ref": "Even.I1",
+        "noun": "함수",
+        "name": "Even",
+        "input": "(total 9)",
+        "result": "10",
+        "caller": "(total 10)"
+      },
+      "repairs": {
+        "allowed": [
+          "어휘가 근거로 가리킨 문장을 이 기능에 쓴다.",
+          "어휘에 `since`가 없으면 확정받지 않은 글로 어휘를 고치지 않고 사람에게 알린다.",
+          "고칠 문장은 초안으로 내어 확정을 받는다(2절).",
+          "부른 함수나 결정표의 근거가 확인되지 않으면 부르는 쪽이 아니라 그 파일을 고쳐 그 파일의 check 가 통과하게 한다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "function": "Late",
+  "vocabulary": "Pool",
+  "world": {
+    "name": "sparse",
+    "inputs": 4
+  },
+  "branches": {
+    "inputs": 4,
+    "required": 4,
+    "branches": 1,
+    "refused": 0,
+    "values": 4,
+    "problems": []
+  },
+  "places": {
+    "checked": [],
+    "problems": [
+      {
+        "code": "cited-false",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "함수 Late 의 gives 의 값: 근거로 인용한 명제 Even.I1 이(가) 함수 Even 의 입력 (total 9) 에서 거짓입니다(결과 10). 이 단위의 입력 (total 10) 이(가) 그 인자를 넘깁니다",
+        "who": null,
+        "location": {
+          "file": "w/late.goethe",
+          "role": "function",
+          "line": 8,
+          "section": "gives",
+          "row": null,
+          "statement": null
+        },
+        "trace": null,
+        "params": {
+          "where": "함수 Late 의 gives 의 값",
+          "ref": "Even.I1",
+          "noun": "함수",
+          "name": "Even",
+          "input": "(total 9)",
+          "result": "10",
+          "caller": "(total 10)"
+        },
+        "repairs": {
+          "allowed": [
+            "어휘가 근거로 가리킨 문장을 이 기능에 쓴다.",
+            "어휘에 `since`가 없으면 확정받지 않은 글로 어휘를 고치지 않고 사람에게 알린다.",
+            "고칠 문장은 초안으로 내어 확정을 받는다(2절).",
+            "부른 함수나 결정표의 근거가 확인되지 않으면 부르는 쪽이 아니라 그 파일을 고쳐 그 파일의 check 가 통과하게 한다."
+          ],
+          "forbidden": [
+            {
+              "id": "edit-human-files",
+              "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+            }
+          ]
+        },
+        "ask_human": "conditional"
+      }
+    ]
+  },
+  "always": {
+    "statements": 0,
+    "inputs": 4,
+    "problems": []
+  },
+  "evidence": null
+}

@@ -144,7 +144,7 @@ def run_expand(args):
     return finish(res, 0)
 
 
-def block(label, lines):
+def print_block(label, lines):
     """이름표와 그 줄들. 이름표는 한글이라 두 칸씩 세어 맞춘다."""
     pad = " " * (11 - 2 * len(label.replace(" ", "")) - label.count(" "))
     for i, s in enumerate(lines or [EMPTY]):
@@ -170,16 +170,16 @@ def print_expand(res):
         kind = {"transition": "전이", "ignored": "전이", "impossible": "끝", "handled": "끝", "function": "갈래",
                 "decision": "행"}[x["kind"]]
         print(f"\n{kind} {x['name']}" + (f"  ({x['kind']})" if x["kind"] in ("ignored", "impossible", "handled") else ""))
-        block("조건", joined(x["condition"]))
+        print_block("조건", joined(x["condition"]))
         if x["kind"] in ("function", "decision"):
-            block("거절" if x["refused"] else "결과", [x["refused"] or x["result"]])
+            print_block("거절" if x["refused"] else "결과", [x["refused"] or x["result"]])
         elif x["kind"] == "impossible":
-            block("의무", ["근거가 성립하는 모든 상태에서 조건이 거짓입니다. 전이가 없습니다"])
-            block("근거", [f"{s['id']}  {s['text']}".rstrip() for s in x["since"]])
+            print_block("의무", ["근거가 성립하는 모든 상태에서 조건이 거짓입니다. 전이가 없습니다"])
+            print_block("근거", [f"{s['id']}  {s['text']}".rstrip() for s in x["since"]])
         elif x["kind"] == "handled":
-            block("의무", [f"기능 {x['handler']} 이(가) 같은 칸을 처리합니다. 전이가 없습니다"])
+            print_block("의무", [f"기능 {x['handler']} 이(가) 같은 칸을 처리합니다. 전이가 없습니다"])
         else:
-            block("갱신 묶음", x["updates"])
-            block("내보냄", [f"{i}. {t}" for i, t in enumerate(x["emits"], 1)])
+            print_block("갱신 묶음", x["updates"])
+            print_block("내보냄", [f"{i}. {t}" for i, t in enumerate(x["emits"], 1)])
             if x["next"] is not None:
-                block("다음 상태", [x["next"] or "이전 상태 그대로"])
+                print_block("다음 상태", [x["next"] or "이전 상태 그대로"])

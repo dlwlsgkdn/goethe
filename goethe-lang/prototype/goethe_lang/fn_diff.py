@@ -88,11 +88,12 @@ def run_unit_diff(args):
         old, world = load(args.old, args.world)
         g, world_new = load(args.new, args.world)
         changes, cmp_world, unread = [], world, None
-        for role, code, a, b in (("vocabulary", "vocabulary-changed", old.vocab.path, g.vocab.path),
-                                 ("world", "world-changed", world.path, world_new.path)):
-            c = file_change(role, a, b)
-            if c:
-                changes.append(diag(code, c[0], **c[1]))
+        c = file_change("vocabulary", old.vocab.path, g.vocab.path)
+        if c:
+            changes.append(diag("vocabulary-changed", c[0], **c[1]))
+        c = file_change("world", world.path, world_new.path)
+        if c:
+            changes.append(diag("world-changed", c[0], **c[1]))
         if any(c["code"] == "vocabulary-changed" for c in changes):
             try:        # 새 진술은 새 어휘로 이전 범위를 읽어 이전 범위에서도 검사한다
                 cmp_world = in_file("world", world.path, parse_world, world.path, g.vocab)
