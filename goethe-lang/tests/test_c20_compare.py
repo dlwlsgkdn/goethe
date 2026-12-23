@@ -248,13 +248,13 @@ class Questions(unittest.TestCase):
             row6 = [ln for ln in s.split("\n") if ln.startswith("  | 6 ")][0]
             s = s.replace(row5 + "\n" + row6, "\n".join([
                 # 새 꼴(C-37 사)의 7칸 행. 6행의 조건은 예약을 푸는 근거(결정 169)로 원본과 같다
-                "  | 5  | AwaitingPayment | PaymentApproved, PaymentDeclined | all_lines_fit(order: order) | Paid | nothing"
+                "  | 5  | AwaitingPayment | PaymentApproved, PaymentDeclined | all_lines_fit(order: order) equals yes | Paid | nothing"
                 " | OrderConfirmed() |",
-                "  | 13 | AwaitingPayment | PaymentApproved | not all_lines_fit(order: order) | Paid | nothing"
+                "  | 13 | AwaitingPayment | PaymentApproved | all_lines_fit(order: order) equals no | Paid | nothing"
                 " | OrderConfirmed() |",
-                "  | 14 | AwaitingPayment | PaymentDeclined | not all_lines_fit(order: order) | Cancelled | nothing"
+                "  | 14 | AwaitingPayment | PaymentDeclined | all_lines_fit(order: order) equals no | Cancelled | nothing"
                 " | for every line in order.lines: StockReleased(line: line) |",
-                "  | 6  | AwaitingPayment | PaymentTimeout, Cancel | all_lines_reserved(order: order) | Cancelled | nothing"
+                "  | 6  | AwaitingPayment | PaymentTimeout, Cancel | all_lines_reserved(order: order) equals yes | Cancelled | nothing"
                 " | for every line in order.lines: StockReleased(line: line) |"]))
             with open(os.path.join(d, "chain.goethe"), "w", encoding="utf-8") as fh:
                 fh.write(s)

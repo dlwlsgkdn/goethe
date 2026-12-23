@@ -18,6 +18,7 @@
 출력째로 지키는 것은 적합성 사례 c54-* 이다. 고정 자료는 tests/fixtures/c54/ 에, 예시는
 docs/proposals/goethe-2-examples/basics/ 와 weather/ 에 있다.
 """
+import hashlib
 import os
 import unittest
 from unittest import mock
@@ -430,13 +431,17 @@ always
         self.assertNotIn("None", res["errors"][0]["message"])
 
     def test_function_and_feature_hashes_without_functions_are_unchanged(self):
-        """함수를 부르지 않는 기능의 진술 해시와 승인 해시는 예전과 같다(prototype 의 승인 기록이 그대로 맞음)."""
+        """함수를 부르지 않는 기능의 진술 해시와 승인 해시는 예전과 같다(진술, 어휘, 범위의 줄만 든다). 바(진술을 옮긴 PR)부터는
+        승인 기록과 견주지 않고 예전 셈과 견준다. 진술을 옮기면 소유자가 다시 승인할 때까지 기록이 낡기 때문이다(결정 127)."""
         from goethe_lang import ledger, syntax
         path = os.path.join(conformance.PROTOTYPE, "place_order.goethe")
         vocab, feat, world = syntax.load(path)
         self.assertEqual(ledger.called_files(vocab), [])
-        record = ledger.approval_load(path)
-        self.assertEqual(ledger.approval_hash(feat, vocab, ledger.approval_world(path, world.path)), record["hash"])
+        h = hashlib.sha256()
+        ledger._hash_lines(h, path, skip_approval=True)
+        ledger._hash_lines(h, vocab.path)
+        ledger._hash_lines(h, world.path)
+        self.assertEqual(ledger.approval_hash(feat, vocab, ledger.approval_world(path, world.path)), h.hexdigest()[:12])
 
 
 if __name__ == "__main__":

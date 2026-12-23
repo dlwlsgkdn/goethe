@@ -607,7 +607,7 @@ class ExpectNamesTest(unittest.TestCase):
 
     def test_the_text(self):
         lines = read(os.path.join(DOCS, "guide-ai.md")).splitlines()
-        line = lines[212]
+        line = lines[209]                       # 2단계의 바가 §3 의 본보기에서 policy 절 세 줄을 지웠다
         self.assertTrue(line.startswith("- `examples`의 `trace`와 `expect`에서는 범위 파일의 인스턴스 이름"), line)
         # 1단계의 사부터 옛 꼴의 예(available(stock of A))를 빼고 결정 213(example-expect)의 글로 고쳤다(주 세션)
         for piece in ("표(`lifecycle`이나 `reactions`)의 대상 엔티티의 인스턴스(`o1.state`)뿐이다",

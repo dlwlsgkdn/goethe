@@ -212,14 +212,14 @@ class ReviewTest(FixDiff):
                                    "      requires checked, tested",
                                    "      (count of RefundRequested(order)) at most (count of PaymentApproved(order))\n"
                                    "      requires checked"), base="c2.goethe")
-        self.assert_duplicate_id("c2.goethe", "c3.goethe", "I5", 80)
+        self.assert_duplicate_id("c2.goethe", "c3.goethe", "I5", 77)
 
     def test_example_id_does_not_hide_a_delegated_statement(self):
         # 옛 꼴에서는 '변경'으로 보였다. 새 꼴에서는 예시 D2 와 delegated D2 의 겹침이 오류다
         self.variant("d0.goethe", ("  E2  trace", "  D2  trace"))
         self.variant("d1.goethe", ("D2  storage layout and retries toward PaymentGateway: free, using one idempotency key per order",
                                    "D2  anything at all"), base="d0.goethe")
-        self.assert_duplicate_id("d0.goethe", "d1.goethe", "D2", 80)
+        self.assert_duplicate_id("d0.goethe", "d1.goethe", "D2", 77)
 
     def test_two_examples_with_one_id(self):
         # 옛 꼴에서는 같은 번호의 예시 둘 가운데 하나를 지우면 '약화'였다. 새 꼴에서는 같은 번호의 예시 둘이 오류라
@@ -230,7 +230,7 @@ class ReviewTest(FixDiff):
         self.write("e3.goethe", s[:cut])
         code, out = self.run_goethe("check e3.goethe")
         self.assertEqual(code, 0, out)
-        self.assert_duplicate_id("e3.goethe", "e1.goethe", "E1", 80)
+        self.assert_duplicate_id("e3.goethe", "e1.goethe", "E1", 77)
 
     def test_impossible_to_unreachable_transition(self):
         # impossible 이던 칸(Paid 의 PaymentApproved)을, 다른 도달 가능한 칸과 함께 쓴 transition 행으로 옮긴다.
@@ -307,15 +307,15 @@ class ReviewTest(FixDiff):
         # 이전 어휘에서만 all_lines_within_limit 가 줄마다 1개까지로 좁다(o1 의 A x 2 가 한도 밖). 새 어휘로는 o1 의 줄이 모두
         # 한도 안이라 새 진술의 check 가 E3 의 충돌로 실패하고, diff 는 그 E3 을 건너뛰지 않는다
         head = "define all_lines_within_limit(order) : yes or no\n"
-        body = "  is for every line in order.lines: line_within_limit(stock: stock of line.sku, line: line)\n"
+        body = "  is for every line in order.lines: line_within_limit(stock: stock of line.sku, line: line) equals yes\n"
 
         def narrower(v):
             self.assertIn(head + body, v)
             return v.replace(head + body, head + "  is for every line in order.lines: line.quantity at most 1\n", 1)
-        pair("  E3  trace: Submit(o1)\n      expect: not all_lines_within_limit(order: o1)\n", narrower, lambda w: w)
+        pair("  E3  trace: Submit(o1)\n      expect: all_lines_within_limit(order: o1) equals no\n", narrower, lambda w: w)
         code, out = self.run_goethe("check n/place_order.goethe")
         self.assertEqual(code, 1, out)
-        self.assertIn("충돌  E3  Submit(o1)  ⇒  not all_lines_within_limit(order: o1)", out)
+        self.assertIn("충돌  E3  Submit(o1)  ⇒  all_lines_within_limit(order: o1) equals no", out)
         code, out = self.run_goethe("check o/place_order.goethe")
         self.assertNotIn("충돌  E3", out)
         code, out, verdict = self.diff("o/place_order.goethe", "n/place_order.goethe")
@@ -391,9 +391,9 @@ class ReviewTest(FixDiff):
             self.assertIn("event " + ev, nv)
             nv = nv.replace("event " + ev, "event " + ev.replace("(order", "(basket"), 1)
         nv += ("\ndefine all_lines_fit_basket(basket) : yes or no\n"
-               "  is for every line in basket.lines: line_fits(stock: stock of line.sku, line: line)\n"
+               "  is for every line in basket.lines: line_fits(stock: stock of line.sku, line: line) equals yes\n"
                "\ndefine all_lines_reserved_basket(basket) : yes or no\n"
-               "  is for every line in basket.lines: line_reserved(stock: stock of line.sku, line: line)\n")
+               "  is for every line in basket.lines: line_reserved(stock: stock of line.sku, line: line) equals yes\n")
         self.write("c/new/commerce.goethe", nv)
         self.write("c/new/small.world", self.read("small.world") + "  basket c1: A x 1\n  basket c2: B x 1\n")
         new = (old.replace("all_lines_fit(order: order)", "all_lines_fit_basket(basket: basket)")

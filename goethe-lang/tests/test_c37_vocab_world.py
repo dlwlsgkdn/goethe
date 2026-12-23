@@ -766,7 +766,7 @@ class AuditFixes(Base):
 
     LOGIN = 'vocabulary Login                               owner: human  grammar: 2\n\ntype Tries is integer tries, between 0 and 100 inclusive\n\nentity Account\n  failures : Tries (changes)\n  state    : one of Open, Locked\n\nevent GoodPassword(account)\nevent BadPassword(account)\nevent UnlockDue(account)\nevent LoginSucceeded(account)\nevent LoginRejected(account)\nevent AccountLocked(account)\nevent AccountUnlocked(account)\nevent FailureCounted(account)\nevent FailuresCleared(account)\n'
 
-    LOCK = 'feature LockAccount                             uses Login  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  received : GoodPassword, BadPassword, UnlockDue\n  emitted  : LoginSucceeded, LoginRejected, AccountLocked, AccountUnlocked, FailureCounted, FailuresCleared\n  state    : Account.state, Account.failures\n  timer T1 : UnlockDue: only after AccountLocked, at most 1 in total; if broken: drop\n\nlifecycle Account.state                         resting: Open\n  | # | in     | on           | when                                 | next   | does                                         | emits          |\n  | 1 | Open   | GoodPassword | any                                  | Open   | account.failures becomes 0                   | LoginSucceeded(), FailuresCleared() |\n  | 2 | Open   | BadPassword  | account.failures at least 4          | Locked | account.failures increases by 1 since guard | AccountLocked(), FailureCounted()  |\n  | 3 | Open   | BadPassword  | not (account.failures at least 4)    | Open   | account.failures increases by 1 since guard | LoginRejected(), FailureCounted()  |\n  | 4 | Locked | GoodPassword, BadPassword | any                     | Locked | nothing                                      | LoginRejected()  |\n  | 5 | Locked | UnlockDue    | any                                  | Open   | account.failures becomes 0                   | AccountUnlocked(), FailuresCleared() |\n  | 6 | Open   | UnlockDue    | impossible since T1 |\n  requires checked\n\nalways\n  I1  for every account in accounts in Locked: account.failures at least 5\n      requires checked\n\nwithin\n  L1  within 15 minutes of AccountLocked(account): account.state is one of Open\n      requires checked\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n'
+    LOCK = 'feature LockAccount                             uses Login  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  received : GoodPassword, BadPassword, UnlockDue\n  emitted  : LoginSucceeded, LoginRejected, AccountLocked, AccountUnlocked, FailureCounted, FailuresCleared\n  state    : Account.state, Account.failures\n  timer T1 : UnlockDue: only after AccountLocked, at most 1 in total; if broken: drop\n\nlifecycle Account.state                         resting: Open\n  | # | in     | on           | when                                 | next   | does                                         | emits          |\n  | 1 | Open   | GoodPassword | any                                  | Open   | account.failures becomes 0                   | LoginSucceeded(), FailuresCleared() |\n  | 2 | Open   | BadPassword  | account.failures at least 4          | Locked | account.failures increases by 1 since guard | AccountLocked(), FailureCounted()  |\n  | 3 | Open   | BadPassword  | not (account.failures at least 4)    | Open   | account.failures increases by 1 since guard | LoginRejected(), FailureCounted()  |\n  | 4 | Locked | GoodPassword, BadPassword | any                     | Locked | nothing                                      | LoginRejected()  |\n  | 5 | Locked | UnlockDue    | any                                  | Open   | account.failures becomes 0                   | AccountUnlocked(), FailuresCleared() |\n  | 6 | Open   | UnlockDue    | impossible since T1 |\n  requires checked\n\nalways\n  I1  for every account in accounts in Locked: account.failures at least 5\n      requires checked\n\nwithin\n  L1  within 15 minutes of AccountLocked(account): account.state is one of Open\n      requires checked\n\ndelegated\n  none\n\noutside\n  none\n'
 
     def test_a_bound_cut_does_not_claim_that_no_scenario_reaches_a_row(self):
         """bound 를 500 으로 줄이면 #2 는 bound 너머에서만 쓰인다. 끊은 탐색은 '도달하는 시나리오가 없다'고 하지 않는다(결정 138)."""
@@ -1011,17 +1011,22 @@ class BareDefineCalls(Base):
         self.assertEqual(codes(errs), ["define-cycle", "define-cycle"])     # 이름을 바꾸면 고리를 알린다
 
     def test_not_and_and_take_a_bare_name(self):
-        """괄호 없는 이름은 cap() 과 같은 호출이라, not 과 and 의 짝(부록의 atom)이 된다(결정 158의 1)."""
+        """괄호 없는 이름은 cap() 과 같은 호출이다(결정 158의 1). 그래서 예·아니오를 내는 정의의 맨 이름은 not 과 and 의 짝으로
+        읽히고, 맨 부름이라 조건으로는 오류다(결정 260의 2, 2단계의 바). equals yes 를 붙이면 조건이다."""
         strict = "\ndefine strict : yes or no\n  is 1 equals 1\n"
-        f = (Files().add("shop.goethe", self.CAP + strict)
-             .edit("till.goethe", "  I1  for every machine in machines: machine.credit at most 3000", "  I1  not (not strict)")
+        def build(use):
+            return (Files().add("shop.goethe", self.CAP + strict)
+             .edit("till.goethe", "  I1  for every machine in machines: machine.credit at most 3000", f"  I1  not (not {use})")
              .edit("till.goethe", "(machine.credit + 500) at most machine.price       |",
-                   "strict and ((machine.credit + 500) at most cap)    |")
+                   f"{use} and ((machine.credit + 500) at most cap)    |")
              .edit("till.goethe", "not ((machine.credit + 500) at most machine.price) |",
-                   "not (strict and ((machine.credit + 500) at most cap)) |"))
-        vocab, feat, world = f.load()
-        self.assertEqual(feat.rows[0]["guard"][1], ("call", "strict", [], []))
+                   f"not ({use} and ((machine.credit + 500) at most cap)) |"))
+        vocab, feat, world = build("(strict equals yes)").load()
+        self.assertEqual(feat.rows[0]["guard"][1][2], ("call", "strict", [], []))
         self.assertEqual(problems(vocab, feat, world), [])
+        errs = build("strict").errors()
+        self.assertEqual(set(codes(errs)), {"expr-kind"})
+        self.assertIn("조건에는 'strict(…) equals yes' 나 'strict(…) equals no' 를 씁니다(결정 260)", errs[0][1].message)
 
     def test_parameters_and_bound_variables_come_first(self):
         """정의의 매개변수와 for every, for some, sum of(where 포함)가 묶은 변수가 정의보다 먼저다(결정 158의 2). 경로의

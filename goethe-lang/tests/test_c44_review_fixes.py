@@ -25,7 +25,7 @@ FIX37 = os.path.join(conformance.GOETHE_LANG, "tests", "fixtures", "c37")
 EXAMPLES = os.path.join(DOCS, "proposals", "goethe-2-examples")
 VEND = ("vend.goethe", "wallet.goethe", "small.world")
 SEAT = ("book_seat.goethe", "seats.goethe", "seats.world")
-I8 = "  I8  for every machine in machines: lit_on(machine: machine)\n"
+I8 = "  I8  for every machine in machines: lit_on(machine: machine) equals yes\n"
 
 
 def vend(test, folder=FIX42):
@@ -47,7 +47,7 @@ class DefineYesTest(unittest.TestCase):
 
     def copy(self, body):
         return (vend(self).append("wallet.goethe", f"\ndefine on2(machine) : yes or no\n  is {body}\n")
-                .edit("vend.goethe", I8, "  I8  for every machine in machines: on2(machine: machine)\n"))
+                .edit("vend.goethe", I8, "  I8  for every machine in machines: on2(machine: machine) equals yes\n"))
 
     def test_bare_no_and_yes(self):
         """근거를 붙인 값(no since I1)도 그 값으로 본다(독립 검토가 찾은 것)."""
@@ -236,15 +236,15 @@ class GuardPairsTest(unittest.TestCase):
         """옛 꼴은 그 짝을 guard-pair 로 보았다(결정 140). 1단계의 사부터 옛 꼴은 grammar-form 이라 표까지 읽지 않는다."""
         c = old_form(Copy(self, ORDER)).edit(
             "place_order.goethe",
-            "| all_lines_fit(order: order)      |", "| order.state equals yes           |").edit(
+            "| all_lines_fit(order: order) equals yes      |", "| order.state equals yes                      |").edit(
             "place_order.goethe",
-            "| not all_lines_fit(order: order)  |", "| order.state equals no            |")
+            "| all_lines_fit(order: order) equals no       |", "| order.state equals no                       |")
         one(self, c.check("place_order.goethe"), "grammar-form")
 
 
 class EnumSubsetTest(unittest.TestCase):
     """결정 200(평가 반복 4바퀴의 설계 변경 4-1): 값의 모임이 다른 쪽에 드는 열거는 담고(becomes, 내보내는 값) 견준다
-    (equals, is not). 견주기는 겹치지 않는 열거끼리만 오류다. 좌석 예약의 by(Customer: Alice, Bob)와 holder(Holder:
+    (equals, is not). 견주기는 겹치지 않는 열거끼리만 오류다. 좌석 예약의 customer(Customer: Alice, Bob)와 holder(Holder:
     Nobody, Alice, Bob)."""
 
     def seat(self):
@@ -257,16 +257,16 @@ class EnumSubsetTest(unittest.TestCase):
         passes(self, self.check(self.seat()))
 
     def test_an_emitted_value_fits(self):
-        """내보내는 사건의 값에도 담는다. Customer 타입의 by 를 Holder 타입의 값 who 에 싣는다."""
+        """내보내는 사건의 값에도 담는다. Customer 타입의 customer 를 Holder 타입의 값 who 에 싣는다."""
         c = (self.seat().edit("seats.goethe", "event Refused(seat, by: Customer)\n",
                               "event Refused(seat, by: Customer)\nevent Noted(seat, who: Holder)\n")
              .edit("book_seat.goethe", "  emitted  : Booked, Freed, Refused\n", "  emitted  : Booked, Freed, Refused, Noted\n")
-             .edit("book_seat.goethe", "| Refused(by: by)  |\n  | 3 |", "| Refused(by: by), Noted(who: by) |\n  | 3 |"))
+             .edit("book_seat.goethe", "| Refused(by: customer) |\n  | 3 |", "| Refused(by: customer), Noted(who: customer) |\n  | 3 |"))
         passes(self, self.check(c))
 
     def test_the_bigger_set_does_not_fit_the_smaller(self):
         """holder 에는 Nobody 가 있어 Customer 타입의 값에 담지 못한다."""
-        c = self.seat().edit("book_seat.goethe", "| Refused(by: by)  |\n  | 3 |", "| Refused(by: seat.holder) |\n  | 3 |")
+        c = self.seat().edit("book_seat.goethe", "| Refused(by: customer) |\n  | 3 |", "| Refused(by: seat.holder) |\n  | 3 |")
         d = one(self, self.check(c), "expr-kind")
         self.assertIn("seat.holder 은(는) 사건 Refused 의 값 by(Customer)이 될 수 없습니다", d["message"])
 

@@ -627,7 +627,8 @@ class ThreeExamplesTest(unittest.TestCase):
                     self.assertIn(piece, note)
 
     def test_the_manuscript_is_kept(self):
-        """원고의 글자와 값은 바꾸지 않았다. 줄 안의 겹친 빈칸을 하나로 줄이면 원고의 줄이다(머리 주석 두 줄은 더한 것)."""
+        """원고의 글자와 값은 바꾸지 않았다. 줄 안의 겹친 빈칸을 하나로 줄이면 원고의 줄이다(머리 주석 두 줄은 더한 것). 다만
+        예·아니오를 내는 맨 부름은 2단계의 바가 equals yes 와 equals no 로 옮겼다(결정 260의 2)."""
         def squash(line):
             indent = len(line) - len(line.lstrip(" "))
             return line[:indent] + " ".join(line.split())
@@ -636,7 +637,7 @@ class ThreeExamplesTest(unittest.TestCase):
                                        "  timer T1 : Expire: only after Sent, at most 1 in total; if broken: drop, emit Stray"],
             "rota/plate_rota.goethe": ["| 3 | NextDay | any | gate.today becomes (remainder of (gate.today + 1) by 5) | "
                                        "DayChanged(today: (remainder of (gate.today + 1) by 5)) |"],
-            "span/cross_bridge.goethe": ["| 5 | Crossing | Exit | not (clear(bridge: bridge of car.via)) | Across | nothing | Left() |"],
+            "span/cross_bridge.goethe": ["| 5 | Crossing | Exit | clear(bridge: bridge of car.via) equals no | Across | nothing | Left() |"],
         }
         for name, lines in manuscript.items():
             with self.subTest(name=name):

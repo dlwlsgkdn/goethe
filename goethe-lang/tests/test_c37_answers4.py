@@ -121,7 +121,7 @@ class ExpectYesNoAndBoundFields(unittest.TestCase):
                 [d] = res["errors"]
                 self.assertEqual((d["code"], d["kind"], d["location"]["section"], d["location"]["statement"],
                                   d["location"]["line"], d["params"]["name"]),
-                                 ("example-expect", "syntax", "examples", "E1", 38, name))
+                                 ("example-expect", "syntax", "examples", "E1", 35, name))
 
     def test_fields_of_bound_variables_still_load(self):
         for expect in ("for some counter in counters: counter.value equals 1",

@@ -253,12 +253,12 @@ class PlaceTest(Fixture):
 
     def test_when_cell(self):
         # C-59(15-1 의 답 (가), 결정 300): 새 꼴의 표의 when 칸은 between … inclusive 를 받으므로 여기서 뺐다(BetweenWhenTest)
-        for construct, guard in (("whenever", "whenever all_lines_fit(order: order): all_lines_fit(order: order)"),
+        for construct, guard in (("whenever", "whenever all_lines_fit(order: order) equals yes: all_lines_fit(order: order) equals yes"),
                                  ("exactly when",
-                                  "all_lines_fit(order: order) exactly when all_lines_fit(order: order)")):
+                                  "(all_lines_fit(order: order) equals yes) exactly when (all_lines_fit(order: order) equals yes)")):
             with self.subTest(construct=construct):
                 self.setUp()
-                self.edit("constructs.goethe", "| all_lines_fit(order: order)      |", f"| {guard} |")
+                self.edit("constructs.goethe", "| all_lines_fit(order: order) equals yes      |", f"| {guard} |")
                 d = self.place_error(self.check_json())
                 self.assertEqual(d["params"]["construct"], construct)
                 self.assertEqual((d["location"]["section"], d["location"]["row"]), ("lifecycle", "1"))
@@ -266,8 +266,8 @@ class PlaceTest(Fixture):
                 self.assertEqual(d["ask_human"], "conditional")
 
     def test_when_cell_inside_parentheses(self):
-        self.edit("constructs.goethe", "| not all_lines_fit(order: order)  |",
-                  "| not (all_lines_fit(order: order) exactly when all_lines_fit(order: order)) |")
+        self.edit("constructs.goethe", "| all_lines_fit(order: order) equals no       |",
+                  "| not ((all_lines_fit(order: order) equals yes) exactly when (all_lines_fit(order: order) equals yes)) |")
         d = self.place_error(self.check_json())
         self.assertEqual(d["location"]["row"], "2")
 

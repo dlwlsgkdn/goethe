@@ -509,13 +509,13 @@ class Review(unittest.TestCase):
         # 예시의 expect 의 오류는 expect 줄을 가리킨다
         errs = Files().edit("vend.goethe", "expect: (m1.credit times 2) equals 2000", "expect: m1.credit").errors()
         self.assertEqual(codes(errs), ["expr-kind"])
-        self.assertEqual(errs[0][1].at["line"], 48)
+        self.assertEqual(errs[0][1].at["line"], 45)
 
     def test_yes_or_no_define_is_a_condition(self):
-        """결과가 yes or no 인 정의는 조건이다. 조건 자리에는 쓰고, 산술의 항이나 담는 자리에는 쓰지 못한다."""
+        """결과가 yes or no 인 정의의 부름은 equals yes, equals no 로 조건이 되고(결정 260), 산술의 항이나 담는 자리에는 쓰지 못한다."""
         rich = "\ndefine is_rich(machine) : yes or no\n  is machine.credit at least 1000\n"
         Files().add("wallet.goethe", rich).always("  I9  for every machine in machines: "
-                                                  "whenever is_rich(machine: machine): machine.credit at least 1000").load()
+                                                  "whenever is_rich(machine: machine) equals yes: machine.credit at least 1000").load()
         for src in ["(is_rich(machine: machine) + 1) at most 3", "is_rich(machine: machine) at most 1",
                     "(is_rich(machine: machine) times 5) at most 5"]:
             with self.subTest(src=src):
@@ -578,15 +578,15 @@ class Review(unittest.TestCase):
         # 맨 경로와 예·아니오 값끼리의 견주기는 C-42 뒤로 오류다(결정 161. 예·아니오 값끼리는 남은 질문이라 가장 좁게 둔다)
         ok = ["machine.open equals yes", "machine.shut equals no", "whenever machine.open equals yes: machine.credit at least 0",
               "machine.mode is one of Idle", "phase(machine: machine) equals machine.state",
-              "machine.state equals Idle", "machine.mode is not Collecting", "rich(machine: machine)"]
+              "machine.state equals Idle", "machine.mode is not Collecting", "rich(machine: machine) equals yes"]
         for src in ok:
             with self.subTest(src=src):
                 base().always(f"  I9  for every machine in machines: {src}").load()
         bad = ["machine equals 3", "(machine + 1) at most 3", "machine", "machine.credit equals Idle",
                "machine.open equals Idle", "machine.label equals Idle", "machine.best is one of Idle",
                "machine.items is one of Idle", "machine.label is one of Idle",
-               "rich(machine: 5)", "rich(machine: machine.open)", "rich(machine: machine.label)",
-               "rich(machine: machine.best)", "machine.open equals (machine.credit at most 5)",
+               "rich(machine: 5) equals yes", "rich(machine: machine.open) equals yes", "rich(machine: machine.label) equals yes",
+               "rich(machine: machine.best) equals yes", "machine.open equals (machine.credit at most 5)",
                "(machine.credit at most 5) is not machine.open",
                "machine.open", "machine.shut", "whenever machine.open: machine.credit at least 0",
                "machine.open equals machine.shut", "machine.open equals rich(machine: machine)"]
@@ -597,7 +597,7 @@ class Review(unittest.TestCase):
         self.assertIn("exactly when", base().always("  I9  for every machine in machines: "
                                                      "machine.open equals (machine.credit at most 5)").errors()[0][1].message)
         self.assertIn("Machine 개체", base().always("  I9  for every machine in machines: "
-                                                  "rich(machine: machine.best)").errors()[0][1].message)
+                                                  "rich(machine: machine.best) equals yes").errors()[0][1].message)
         base().add("wallet.goethe", "\ndefine isopen(machine) : yes or no\n  is machine.open equals yes\n").load()
         errs = base().add("wallet.goethe", "\ndefine isopen(machine) : yes or no\n  is machine.open\n").errors()
         self.assertEqual(codes(errs), ["expr-kind"])   # 결정 161
@@ -619,7 +619,7 @@ class Review(unittest.TestCase):
                     "b(machine: machine) equals machine.best"]:
             with self.subTest(src=src):
                 base().always(f"  I9  for every machine in machines: {src}").load()
-        errs = base().always("  I9  for every machine in machines: rich(machine: b(machine: machine))").errors()
+        errs = base().always("  I9  for every machine in machines: rich(machine: b(machine: machine)) equals yes").errors()
         self.assertEqual(codes(errs), ["expr-kind"])
         for body in ["define st(machine) : Phase\n  is machine.best\n", "define it(machine) : Item\n  is machine.state\n",
                      "define m2(machine) : Item\n  is machine\n"]:
@@ -641,12 +641,12 @@ class Review(unittest.TestCase):
         base = lambda: (Files().add("wallet.goethe", extra).edit("wallet.goethe", "  weight : Grams", fields)
                         .edit("small.world", "weight 200", "weight 200, best i1, label s1")
                         .add("small.world", "  item i1: sku s1, maker Acme\n"))
-        for src in ["itemok(item: b(machine: machine))", "machine.best.maker is one of Acme",
+        for src in ["itemok(item: b(machine: machine)) equals yes", "machine.best.maker is one of Acme",
                     "machine.best.maker equals Bolt"]:
             with self.subTest(src=src):
                 base().always(f"  I9  for every machine in machines: {src}").load()
-        for src in ["rich(machine: b(machine: machine) since Vend.I1)", "rich(machine: machine.best since Vend.I1)",
-                    "itemok(item: machine since Vend.I1)", "itemok(item: machine of machine.label)",
+        for src in ["rich(machine: b(machine: machine) since Vend.I1) equals yes", "rich(machine: machine.best since Vend.I1) equals yes",
+                    "itemok(item: machine since Vend.I1) equals yes", "itemok(item: machine of machine.label) equals yes",
                     "(machine of machine.label) equals Acme", "machine.best.maker equals 3"]:
             with self.subTest(src=src):
                 errs = base().always(f"  I9  for every machine in machines: {src}").errors()
@@ -665,16 +665,17 @@ class Review(unittest.TestCase):
         base = lambda: (Files().add("wallet.goethe", extra).edit("wallet.goethe", "  weight : Grams", fields)
                         .edit("small.world", "weight 200", "weight 200, best i1, label s1, mode Idle, open yes")
                         .add("small.world", "  item i1: sku s1\n"))
-        for src in ["rich(machine: machine.credit at least 5)", "rich(machine: not rich(machine: machine))",
-                    "rich(machine: machine.mode is one of Idle)",
-                    "rich(machine: for every i in machine.items: i.sku equals machine.label)",
-                    "(machine.credit at most 5) is one of Idle", "(not rich(machine: machine)) is one of Idle",
+        for src in ["rich(machine: machine.credit at least 5) equals yes", "rich(machine: not (rich(machine: machine) equals yes)) equals yes",
+                    "rich(machine: machine.mode is one of Idle) equals yes",
+                    "rich(machine: for every i in machine.items: i.sku equals machine.label) equals yes",
+                    "(machine.credit at most 5) is one of Idle", "(not (rich(machine: machine) equals yes)) is one of Idle",
                     "(machine of machine.open) equals machine"]:
             with self.subTest(src=src):
                 errs = base().always(f"  I9  for every machine in machines: {src}").errors()
                 self.assertEqual(codes(errs), ["expr-kind"])
+                self.assertNotIn("그대로 조건이 되지 않습니다", errs[0][1].message)     # 맨 부름(결정 260)이 먼저 걸리면 볼 것을 못 본다
         self.assertIn("조건식", base().always("  I9  for every machine in machines: "
-                                           "rich(machine: machine.credit at least 5)").errors()[0][1].message)
+                                           "rich(machine: machine.credit at least 5) equals yes").errors()[0][1].message)
         for body in ["define b1(machine) : Item\n  is machine.label\n", "define b2(machine) : Item\n  is machine.items\n",
                      "define b3(machine) : Phase\n  is machine.label\n", "define b5(machine) : Sku\n  is machine.mode\n",
                      "define b6(machine) : Sku\n  is machine\n"]:
@@ -701,11 +702,11 @@ class Review(unittest.TestCase):
         base = lambda: (Files().add("wallet.goethe", extra).edit("wallet.goethe", "  weight : Grams", fields)
                         .edit("small.world", "weight 200", "weight 200, best i1, label s1, mode Idle")
                         .add("small.world", "  item i1: sku s1\n"))
-        for src in ["m1.credit at least 0", "m1.mode is one of Idle", "itemok(item: i1)",
+        for src in ["m1.credit at least 0", "m1.mode is one of Idle", "itemok(item: i1) equals yes",
                     "(count of CreditAdded(m1)) at least 0", "machine.best equals item of machine.label"]:
             with self.subTest(src=src):
                 base().always(f"  I9  for every machine in machines: {src}").load()
-        for src in ["(m1.state + 1) at least 0", "itemok(item: m1)", "(count of CreditAdded(machine.best)) at least 0",
+        for src in ["(m1.state + 1) at least 0", "itemok(item: m1) equals yes", "(count of CreditAdded(machine.best)) at least 0",
                     "(count of CreditAdded(machine.items)) at least 0", "(count of CreditAdded(machine.label)) at least 0",
                     "(count of CreditAdded(i1)) at least 0", "machine.best equals item of machine.credit"]:
             with self.subTest(src=src):

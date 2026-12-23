@@ -528,7 +528,7 @@ class SecondReview(unittest.TestCase):
                              "reactions Bell\n  | # | on   | when | does    | emits  |\n  | 1 | Ring | any  | nothing | Rang() |\n"
                              "  requires checked\n\nalways\n"
                              "  I1  for every bell in bells: (count of Rang(bell)) at most (count of Ring(bell))\n"
-                             "      requires checked\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\n"
+                             "      requires checked\n\nwithin\n  none\n\ndelegated\n  none\n\n"
                              "outside\n  none\n",
             "w.world": "world bell\n  bell b1: name x\n",
             "impl.py": "class Service:\n    def __init__(self, world):\n        pass\n"

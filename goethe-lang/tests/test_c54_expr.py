@@ -9,7 +9,7 @@
   괄호로 묶는다. either 없는 or 는 지금처럼 '해석되지 않은 부분이 남음'이다. 옛 꼴(Parser)은 그대로다.
 - 결정 260의 1: 결과 타입이 yes or no 인 부름(어휘의 정의, 함수, 결정표)에 equals yes, equals no 를 붙인 조건을 받는다.
   쪽을 바꾼 꼴, is not yes·no, 예·아니오 값끼리의 견주기, 예·아니오의 상수를 조건으로 쓴 것은 결정 260의 3 대로 지금처럼
-  오류다. 맨 부름은 바까지 지금처럼 조건이다(결정 260의 2 는 바).
+  오류다. 맨 부름은 바부터 오류다(결정 260의 2. tests/test_c54_switch.py).
 - 결정 262: 읽는 자리에서 엔티티 타입의 필드를 한 겹 거치는 경로(booking.room.taken)를 읽는다. 가장 좁게 두었다: 두 겹과
   어휘의 정의의 본문(결정 103)은 지금처럼 unknown-field(꼴 path)이고, 갱신의 대상(효과의 대상)은 지금처럼 오류다.
   examples 의 expect 는 C-59(PR #205 의 남은 질문 5, 결정 305)부터 한 겹을 읽는다(예전에는 오류). 목록의 항목이 범위에 없는 인스턴스를 가리키면 unknown-instance 다.
@@ -233,13 +233,13 @@ class YesNoCallTest(unittest.TestCase):
         passes(self, run(self, "hold.goethe"))
 
     def test_it_is_evaluated(self):
-        """held(booking: …) equals no 는 Held 가 아닐 때만 참이다. 맨 부름과 같게 평가한다."""
+        """held(booking: …) equals no 는 Held 가 아닐 때만, equals yes 는 Held 일 때만 참이다."""
         res = with_statement(self, FB + "(held(booking: booking) equals no) exactly when (booking.state equals Held)")
         self.assertEqual(res["exit"], 1, res["diagnostics"])
         passes(self, with_statement(self, FB + "(held(booking: booking) equals no) exactly when "
                                                "(booking.state equals Open)"))
         passes(self, with_statement(self, FB + "(held(booking: booking) equals yes) exactly when "
-                                               "held(booking: booking)"))
+                                               "(booking.state equals Held)"))
 
     def test_an_example_expect(self):
         res = run(self, "hold.goethe", ("expect: held(booking: b2) equals no", "expect: held(booking: b2) equals yes"))

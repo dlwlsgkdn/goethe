@@ -161,7 +161,7 @@ class PairedCellTest(unittest.TestCase):
             "  | 1 | Push | (count of Pushed(box)) equals 3    | nothing | Pushed(), Pushed() |\n"
             "  | 2 | Push | (count of Pushed(box)) less than 4 | nothing | Pushed(), Pushed() |\n"
             "  | 3 | Push | impossible since A1 |\n  requires checked\n\n"
-            "always\n  none\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\noutside\n  none\n")
+            "always\n  none\n\nwithin\n  none\n\ndelegated\n  none\n\noutside\n  none\n")
 
     def test_two_conditions_holding_is_guard(self):
         """짝인 칸에서도 조건이 둘 성립하면 탐색의 guard 이고, 겹침이나 impossible 행에 닿음이 아니다."""
@@ -201,7 +201,9 @@ class AuditTest(unittest.TestCase):
 
     def test_many_branches_are_by_exploring(self):
         res = self.audit("life_three.goethe")
-        self.assertEqual(res["reliance"]["branches"], [{"rows": ["2", "3", "4"], "by": "explored"}])
+        # whole(선언된 전체에서도 겹침과 빈틈이 없음)은 2단계의 바가 더했다(결정 317)
+        self.assertEqual(res["reliance"]["branches"], [{"rows": ["2", "3", "4"], "by": "explored",
+                                                        "whole": {"gap": None, "overlap": None}}])
 
     def test_impossible_row_is_not_a_branch(self):
         res = self.audit("life_impossible.goethe")

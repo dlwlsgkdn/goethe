@@ -184,7 +184,7 @@ class AuditAloneTest(unittest.TestCase):
         code, out, err = plain(c.dir, "check", "place_order.goethe")
         self.assertEqual(code, 0, out)
         code, out, err = plain(c.dir, "audit", "place_order.goethe")
-        self.assertIn("  겹침·빈틈  #1·#2: 구문으로(G와 not G)\n            #6: 탐색으로(도달한 값에서 조건이 늘 성립)\n",
+        self.assertIn("  겹침·빈틈  #1·#2: 구문으로(X equals yes와 X equals no)\n            #6: 탐색으로(도달한 값에서 조건이 늘 성립)\n",
                       out)
         self.assertNotIn("#6: 구문으로", out)
 
@@ -762,7 +762,7 @@ class ChainedFieldTest(unittest.TestCase):
 
     def test_the_route_passes(self):
         c = till(self)
-        c.edit("till_step.goethe", "      expect: m1.credit equals 1000", "      expect: room(drawer: drawer of m1.drawer)")
+        c.edit("till_step.goethe", "      expect: m1.credit equals 1000", "      expect: room(drawer: drawer of m1.drawer) equals yes")
         self.assertEqual(check_till(c)["exit"], 0)
 
     def test_a_missing_field_first(self):

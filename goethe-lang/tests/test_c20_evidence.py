@@ -115,6 +115,8 @@ class AuditTest(unittest.TestCase):
         self.assertGreaterEqual(res["format"], 2)   # C-20 비교에서 questions 와 diff 의 꼴이 바뀌어 3 이 되었다
 
     def test_assumed_is_trusted_not_met(self):
+        # 이 시험은 승인을 보지 않는다. 진술을 옮기면 소유자가 다시 승인할 때까지 기록이 낡으므로(결정 127) 사본에서 기록을 치운다
+        os.remove(os.path.join(self.dir, "place_order.approval"))
         code, out, res = self.audit()
         self.assertEqual(code, 0, out)
         self.assertIn("\n  A2        assumed             신뢰  [증거 없음]\n", out)
@@ -285,6 +287,7 @@ class ApprovalTest(Workspace):
 
 class LedgerTest(Workspace):
     def test_genuine_ledger_is_confirmed_and_not_rewritten(self):
+        os.remove(os.path.join(self.dir, "place_order.approval"))       # 승인을 보지 않는다(위의 시험과 같음)
         for line in EVIDENCE:
             self.goethe(line.format(f="place_order.goethe"))
         with open(self.ledger_path(), "rb") as fh:

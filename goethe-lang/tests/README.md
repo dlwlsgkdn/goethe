@@ -61,7 +61,7 @@ python3 tools/diagnostics_table.py --check   docs/guide-ai.md §8 의 표가 진
 | 사례 | 결과 종류 | 고정 자료와 바꾼 곳 |
 | --- | --- | --- |
 | `c01-blank-cell` | 빈칸 | `blank_cell.goethe`: 7행(AwaitingPayment × Submit)을 지움 |
-| `c01-guard-overlap` | 조건 겹침 | `guard_overlap.goethe`: 2행의 조건을 1행과 같은 `all_lines_fit(order: order)`로 |
+| `c01-guard-overlap` | 조건 겹침 | `guard_overlap.goethe`: 2행의 조건을 1행과 같은 `all_lines_fit(order: order) equals yes`로 |
 | `c01-guard-gap` | 조건 빔 | `guard_gap.goethe`: 2행의 조건을 늘 거짓인 식으로 |
 | `c01-impossible-reachable` | 도달 가능한 `impossible` | `impossible_reachable.goethe`: 7행을 `impossible since A1`로 |
 | `c01-invariant-broken` | 불변식 깨짐 | `invariant_broken.goethe`: 6행이 `StockReleased`를 내보내지 않음(I2) |
@@ -190,7 +190,7 @@ goethe-playground가 같은 인터프리터에서 부르는 `goethe.run(argv, pr
 | `c20-compare-json-broken-action` | 12 | `c20_compare_broken_typo.goethe`: `if broken: dorp, emit Alert`. 오류(`broken-action`)입니다 |
 | `c20-compare-diff-weakened` | 13 | `c20_compare_weakened.goethe`: I3만 지움. `diff`가 "약화"로 종료 코드 1입니다 |
 | `c20-compare-json-diff-weakened` | 13 | 위의 `--json` 판 |
-| `c20-compare-questions-g6` | 1, 6 | `c20_compare_g6.goethe`: 결제 완료 주문을 늦은 타이머가 취소하고 환불하는 틀린 13행(보고서의 G6). 그 행이 질문에 오릅니다(C-37 사부터 13행의 조건은 결정 169의 `all_lines_reserved(order: order)`) |
+| `c20-compare-questions-g6` | 1, 6 | `c20_compare_g6.goethe`: 결제 완료 주문을 늦은 타이머가 취소하고 환불하는 틀린 13행(보고서의 G6). 그 행이 질문에 오릅니다(C-37 사부터 13행의 조건은 결정 169의 `all_lines_reserved(order: order) equals yes`) |
 
 새 변이 연산자(다음 상태, 조건, 칸 종류), 기각한 변이의 표시와 비활성 문장(`statement-inactive`)은 `c01-demo-5-questions`와 `c03-json-demo-5-questions`가 지킵니다. `test_c20_compare.py`가 같은 구멍을 시험으로 확인하고, 끝나지 않는 구현의 시간 제한(제한을 2초로 줄여 봄)과 구현이 찍는 글의 자리도 봅니다. 보고서의 비교 실험을 다시 만든 `c20_compare_experiments.py`는 시험이 아니라 기록이며, 아직 열린 구멍도 함께 찍습니다(`python3 -m tests.c20_compare_experiments`).
 
@@ -416,7 +416,7 @@ goethe 2 1단계의 넷째 단위(제안 문서 17.2의 라: 할 일 4와 5)입�
 | `c42-json-file-encoding` | 발견 4. `not_utf8.world`: `prototype/small.world`의 2행에 EUC-KR 바이트의 주석. "UTF-8이 아닌 파일입니다: 바이트 b0 을(를) UTF-8 로 읽을 수 없습니다"(`file-encoding`, 자리 `small.world:2`), 종료 코드 2 | 내부 오류(UnicodeDecodeError), 종료 코드 3 |
 | `c42-json-define-cycle-old` | 발견 5. `define_cycle.goethe`: `available`의 본문을 `is available(stock)`으로. `define-cycle`("available → available"), 종료 코드 2. 1단계의 사부터 새 꼴이라 본문은 `is available(stock: stock) since PlaceOrder.I1`이고 읽을 때 `define-cycle`(35행) | 내부 오류(RecursionError), 종료 코드 3 |
 | `c42-world-superscript` | C-37 다가 넘긴 멈춤. `superscript.world`: `on_hand ²`. "필드 on_hand 에는 수를 적어야 합니다"(`world-field`), 종료 코드 2 | 내부 오류(ValueError: invalid literal for int() with base 10: '²') |
-| `c42-yesno-equals` | 발견 6과 결정 161. `yesno/`: 엔티티 `Machine`에 `lit : yes or no`, 범위에 `lit yes`, 어휘에 `define lit_on(machine) : yes or no / is machine.lit equals yes`, 기능에 I7 `machine.lit equals yes`, I8 `lit_on(machine: machine)`, I9 `whenever machine.lit equals no: …`. 통과. 1단계의 사부터 행은 7열이고 `credit`의 갱신은 행의 `does`, 받는 사건 `Insert`, `Refund`는 어휘에 선언 | "알 수 없는 이름: yes" |
+| `c42-yesno-equals` | 발견 6과 결정 161. `yesno/`: 엔티티 `Machine`에 `lit : yes or no`, 범위에 `lit yes`, 어휘에 `define lit_on(machine) : yes or no / is machine.lit equals yes`, 기능에 I7 `machine.lit equals yes`, I8 `lit_on(machine: machine) equals yes`, I9 `whenever machine.lit equals no: …`. 통과. 1단계의 사부터 행은 7열이고 `credit`의 갱신은 행의 `does`, 받는 사건 `Insert`, `Refund`는 어휘에 선언 | "알 수 없는 이름: yes" |
 | `c42-yesno-errors` | 결정 161. `yesno/vend_errors.goethe`: I7 맨 경로 `machine.lit`, I8 `machine.lit is not no`, I9 `machine.credit equals yes`. 오류 셋(`expr-kind`), 종료 코드 2 | I7은 말없이 참(값 `yes`, `no`가 늘 참인 글), I8은 "알 수 없는 이름: no" |
 | `c42-json-yesno-world` | 결정 161. `yesno/maybe.world`: `lit maybe`. "필드 lit 은(는) 예·아니오 값이라 yes 나 no 를 적습니다"(`world-field`), 종료 코드 2 | 범위는 받고 I7에서 "알 수 없는 이름: yes" |
 | `c42-json-vocabulary-twice` | 결정 162. `fixtures/c37/`의 `wallet.goethe`와 `bad_types.goethe`(둘 다 `vocabulary Wallet`)를 한 폴더에. "어휘 Wallet 이(가) 이 폴더의 파일 2개(bad_types.goethe, wallet.goethe)에 있습니다"(`vocabulary-twice`), 종료 코드 2 | 이름 차례로 `bad_types.goethe`를 말없이 골라 그 파일의 `type-limit` 여섯 |
@@ -467,7 +467,7 @@ goethe 2 1단계의 다섯째 단위(제안 문서 17.2의 마: 할 일 9)입니
 
 | 사례 | 고정 자료와 바꾼 곳 | 고치기 전 |
 | --- | --- | --- |
-| `c44-define-yes` | 오류 1. `define_yes/`: 어휘 끝에 `define on2(machine) : yes or no` / `is no`, 기능의 I8을 `for every machine in machines: on2(machine: machine)`으로. "no 은(는) 조건이 아닙니다"(`expr-kind`), 종료 코드 2 | 받아서 `no`도 참으로 평가해 I8이 통과, 종료 코드 0 |
+| `c44-define-yes` | 오류 1. `define_yes/`: 어휘 끝에 `define on2(machine) : yes or no` / `is no`, 기능의 I8을 `for every machine in machines: on2(machine: machine) equals yes`로. "no 은(는) 조건이 아닙니다"(`expr-kind`), 종료 코드 2 | 받아서 `no`도 참으로 평가해 I8이 통과, 종료 코드 0 |
 | `c44-division-rounding` | 오류 2. `division/wallet.goethe`: `Won`의 위 한계를 5400, `Pieces`의 위 한계를 10으로. 정의 `coins`의 `5400 / 500`을 내림하면 10이라 통과 | "정의 coins: … since 근거가 없습니다(식의 범위 0~11)", 종료 코드 1 |
 | `c44-questions-conflict` | 오류 3. `failing/vend.goethe`: 끝에 `E2  trace: Insert(m1)` / `expect: m1.credit equals 9999`. `questions`가 변이를 만들지 않고 "충돌  E2 …", 종료 코드 1 | 변이마다 E2를 "이미 답한" 근거로 세어 "사람이 답해야 하는 질문 0개", 종료 코드 0 |
 | `c44-questions-unevaluated` | 오류 3. `unevaluated/vend.goethe`: E2의 `expect`가 없는 인스턴스를 읽는 `coins(machine: m9) equals 0`. 위와 같이 충돌, 종료 코드 1. 1단계의 사부터는 `check`처럼 읽을 때의 오류(`example-expect`, 결정 213), 종료 코드 2 | 위와 같음 |
@@ -475,7 +475,7 @@ goethe 2 1단계의 다섯째 단위(제안 문서 17.2의 마: 할 일 9)입니
 | `c44-enum-yesno` | 결정 196. `enum_yesno/`: 열거 값의 이름 `yes`, `no`를 이름 붙은 열거 타입(11행), `one of`를 바로 적은 필드(19행), 정의의 결과 타입(42행)에. `vocab-head` 둘과 `vocab-line` 하나(조각 `enum-yesno`), 종료 코드 2 | 통과, 종료 코드 0 |
 | `c44-guard-pairs` | 결정 199. `pairs/`: `Refund`의 두 칸을 `machine.lit equals yes`와 `equals no`(#3, #4), `machine.mode equals Cash`와 `is not Cash`(#5, #6)로 나눔. 범위의 `m2`가 `lit no, mode Card`라 여섯 행이 모두 쓰임. 통과 | 두 칸 모두 "조건 확인 필요"(`guard-pair`), 종료 코드 1 |
 | `c44-audit-pairs` | 결정 199의 3. 같은 `pairs/`의 `audit`. "겹침·빈틈"에 `#3·#4: 구문으로(X equals yes와 X equals no)`, `#5·#6: 구문으로(A equals V와 A is not V)`. 장부가 없어 요구 증거 미달, 종료 코드 1 | 셋 모두 `구문으로(G와 not G)` |
-| `c44-enum-subset` | 결정 200. `seat/`: 받은 값 `by : Customer`(`Alice, Bob`)를 `holder : Holder`(`Nobody, Alice, Bob`)에 담고(#1) 견줌(#3, #4). 통과 | 담기가 `update`, 견주기 둘이 `enum-types`, 종료 코드 2 |
+| `c44-enum-subset` | 결정 200. `seat/`: 받은 값 `customer : Customer`(`Alice, Bob`)를 `holder : Holder`(`Nobody, Alice, Bob`)에 담고(#1) 견줌(#3, #4). 통과 | 담기가 `update`, 견주기 둘이 `enum-types`, 종료 코드 2 |
 | `c44-effect-unknown-name` | 결정 202. `effect_name/wallet.goethe`: 기능이 내보내지 않는 사건 `Spare`의 효과 `machine credit increases by bogus`. "알 수 없는 이름: bogus"(41행), 종료 코드 2. 1단계의 사부터 효과의 대상은 `machine.credit`이고 43행 | 그 효과를 셀 일이 없어 통과, 종료 코드 0 |
 | `c44-example-lift`, `c44-example-basket`, `c44-example-roll` | 예제 19~21. `docs/proposals/goethe-2-examples/`의 엘리베이터, 장바구니, 출석. 셋 모두 통과(엘리베이터는 `Arrived`와 `Departed`의 횟수가 상한 3에서 포화했다는 주의 둘) | 그 파일이 없었음(같은 파일을 넣으면 같은 출력) |
 | `c44-example-basket-impl` | 장바구니를 `impl/cart_impl.py`와 대조. 120030건, 통과 | 그 파일이 없었음(같은 출력) |
@@ -1015,6 +1015,36 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 `test_c54_tools.py`(73개)와 `test_c54_format.py`(18개)가 단위 시험입니다. 앞의 것은 경계를 옮긴 조건을 손으로 쓴 것과 견주는 것과 무작위로 가른 갈래에서 옮긴 뒤에도 정확히 한 갈래인 것(`BoundaryTest`), 선언된 전체의 겹침과 빈틈을 값마다 넣어 본 것과 견주는 것(`DeclaredWholeTest`), 구현 대조의 답의 꼴, 거절, 끝남, 거꾸로 한 번 더 부르기, 예시의 입력(`ImplTest`), 판별 질문의 기각, 경계마다 한 번(이웃이 다른 식으로 적은 같은 경계도), 건너편 값의 타입, 예·아니오 값의 경계, 범위가 좁아 빈 갈래, 사건 여럿을 덮는 행, 경계의 보고(`QuestionsTest`), 함수와 결정표의 `diff`와 짝인 `impossible` 행(`DiffTest`), 다른 단위의 명제를 인용한 `since`(`SinceTest`, `ReviewSinceTest`), `audit`의 거절 입력과 종료 코드(`AuditTest`), 펼친 꼴의 효과에 내보낸 인자가 드는 것과 겹치는 이름을 바꾸는 것(`ExpandTest`), 조건의 글을 만들 때 멈추지 않는 것(`SpelledTest`), 멈춘 횟수와 필드를 섞은 비교의 주의를 모든 값과 견주는 것(`MixedCountTest`)을 봅니다. 뒤의 것은 결정 311의 2입니다. 깊이 2까지의 식 모두와 무작위 식 4000개에서 바꿔 쓴 앞뒤의 뜻이 참, 거짓, 정해지지 않음까지 같고 다시 돌려도 같은 것(`CanonTest`), 예·아니오를 내는 부름은 `is one of`로 잇지 않는 것(`YesNoTest`), 제안 문서의 예시와 고정 자료의 파일을 바꿔 쓴 앞뒤의 `check`가 같은 판정이고 주석과 `examples`가 그대로인 것, 짝인 행이 짝으로 남는 것, 드문 배치(`FilesTest`)입니다. 독립 검토가 찾은 것은 독스트링에 "독립 검토", "두 번째 독립 검토", "세 번째 독립 검토"라고 적었습니다. `5fe23f2`의 검사기에서는 둘 다 가져오기부터 실패합니다(`boundary`, `whole`, `formatter`가 없음).
 
 기존 시험에서 바꾼 것은 다음입니다. `test_c54_function.py`의 `test_other_commands_refuse_function_files`는 `test_monitor_refuses_function_files`로, `test_c54_decision.py`의 `test_other_commands_refuse_decision_files`도 `monitor`만 보게, 그 파일의 `test_sections`는 `examples`가 맨 끝이 아니면 오류임을 보게 고쳤습니다(마가 그 명령과 절을 받음). `test_c57_review_fixes.py`의 `ProposalTextTest`와 `DocsTest`, `test_c58_review_fixes.py`의 `GuideAiTest`와 `DecisionsTest`, `test_c59_review_fixes.py`의 `DocsTest`는 제안 문서의 머리와 `guide-ai.md` 10절과 `README.md`의 바뀐 글, 결정의 범위 272~311입니다.
+
+### 2단계의 바. 전환 (C-54 바)
+
+`cmd`의 주석이 `C-54 바`로 시작하는 사례 12개입니다. goethe 2의 2단계 단위 바(제안 문서 17.3)가 오류로 올린 옛 꼴 셋(예·아니오를 내는 맨 부름, 문법의 낱말과 같은 받는 값의 이름, `policy` 절. 결정 273의 3)과, 앞 단위들이 바로 미룬 출력(결정 317)을 고정합니다. 고정 자료는 `fixtures/c54/switch/`에 있습니다. 어휘 `Till`은 수 타입 `Coin`과 `Part`(KRW, 0~50), 열거 `Mood`, 예·아니오를 내는 정의 `rich`, 사건 넷이고, `big.goethe`는 예·아니오를 내는 함수입니다. 범위 `till.world`는 경계 10과 30의 양쪽 값을, `sparse.world`는 30의 한쪽 값만 엽니다. `bare_*.goethe`와 `policy_none.goethe`와 `words/`는 옛 꼴을 일부러 적은 진술이고, `next/`는 `diff`의 새 진술입니다. 표의 둘째 칸 끝의 수는 종료 코드입니다.
+
+| 사례 | 무엇을 보는가 |
+| --- | --- |
+| `c54-switch-bare-feature`, `c54-switch-json-bare-feature` | 기능의 `when` 칸, 문장, `expect`에 그대로 적은 맨 부름이 자리마다 `expr-kind`다(결정 260의 2). 2 |
+| `c54-switch-bare-define` | 정의의 본문에 그대로 적은 맨 부름. 2 |
+| `c54-switch-bare-function` | 함수의 갈래의 조건과 값에 그대로 적은 맨 부름. 2 |
+| `c54-switch-bare-decision` | 결정표의 `result` 칸의 맨 부름은 오류이고 머리의 부름 열(결정 302)은 그대로다. 2 |
+| `c54-switch-event-word`, `c54-switch-json-event-word` | 받는 사건의 값의 이름이 문법의 낱말이면 어휘의 그 줄의 `event-value`다(결정 261). 2 |
+| `c54-switch-policy-none` | `none`만 적은 `policy` 절도 `policy-unsupported`다. 2 |
+| `c54-switch-audit`, `c54-switch-json-audit` | 기능의 `audit`의 새 줄: `impossible` 행이 근거로 든 문장, 경계의 양쪽 값에 닿았는지, 선언된 전체에서도 저마다 하나에 맞음(PR #208의 남은 질문 2). 승인이 없어 1 |
+| `c54-switch-questions-pair` | 구문 짝 두 갈래의 경계를 옮긴 변이(PR #208의 남은 질문 1의 (가)). 0 |
+| `c54-switch-diff-called` | 글은 그대로이고 부르는 함수의 파일이 바뀐 기능의 `called-changed`(PR #208의 남은 질문 2). 0 |
+
+고치기 전(`a1f8f09`의 검사기)에는 12개가 모두 실패합니다. 오류 2를 고정한 여덟은 옛 꼴을 오류로 보지 않았습니다. 셋(`bare-function`, `bare-decision`, `policy-none`)은 통과했고(0), 다섯은 읽힌 뒤에 `policy` 절이 없다는 닫힘 검사의 오류로 실패했습니다(1). `audit`에는 새 줄과 새 키가 없었고, `questions`의 변이는 하나 적었습니다. `diff`는 `policy` 절이 없다는 오류로 동치를 판정하지 않았고(1), 그 절을 채우면 부른 함수가 바뀌었는데도 "동치"였습니다.
+
+기대 출력이 바뀐 기존 사례는 116개이고, 종료 코드가 바뀐 것은 `c20-evidence-approved`(0에서 1) 하나입니다. 까닭은 다음과 같습니다.
+
+- 58개는 `policy` 절 세 줄이 빠져 밀린 줄 번호나 진술과 어휘의 해시만 바뀌었습니다.
+- 21개는 `PlaceOrder`의 `audit`입니다. 진술의 해시, 구문 짝의 글(`G와 not G`에서 `X equals yes와 X equals no`로. `--json`은 `pair`), `impossible` 행의 근거가 바뀌었습니다. 그 가운데 열셋(`c01-audit-unmet`, `c01-demo-9-audit`, `c03-json-audit-unmet`, `c03-json-demo-9-audit`, `c03-json-tested-void`, `c20-evidence-approved`, `c20-evidence-hand-ledger`, `c20-evidence-monitor-violated`, `c20-evidence-tested-no-walks`와 뒤의 셋의 `c20-evidence-json-*`, `c49-audit-alone`)은 승인 기록이 옮기기 전의 진술에 묶여 있어 승인이 낡았다는 오류가 하나 늘었습니다. 승인 기록은 소유자만 고치므로, 소유자가 다시 승인한 뒤 이 열셋을 다시 기록합니다. `prototype/demo_output.txt`의 9단계도 같습니다.
+- 18개는 다른 기능의 `audit`입니다. 넷(`c06-approval-audit`, `c06-booking-audit`, `c54-cell-audit-impossible`, `c55-audit-handed-unreached`)은 `impossible` 행의 근거가, 열넷은 `경계` 줄이나 선언된 전체의 줄이 늘었습니다.
+- 일곱(`c37-questions-as`, `c37-questions-as-step`, `c37-questions-as-table`, `c37-table-questions`, `c37-table-questions-does`, `c37-table-questions-word`, `c37-switch-json-scope-edge-compare`)은 구문 짝의 경계를 옮긴 변이가 늘었습니다.
+- 셋(`c03-json-form-errors`, `c20-f13-line-forms`, `c54-fmt-feature`)은 `policy` 절의 글이 바뀌었거나 그 절이 없어졌고, 셋(`c37-json-expr-kind`, `c44-define-yes`, `c54-expr-yesno-call-errors`)은 조건의 글에 `either`가 들었고, 둘(`c44-enum-subset`, `c46-example-theater`)은 값의 이름이 `by`에서 `customer`로 바뀌었고, `c54-expand-every`는 펼친 글에 `equals yes`가 붙었고, `c54-diff-function-changed`는 부른 함수의 줄이 늘었습니다. 둘(`c54-diff-called-unit`, `c54-json-diff-called-unit`)은 부른 결정표의 승인 줄을 세지 않아 바뀐 줄의 수가 5에서 4가 되고 처음 바뀐 줄이 2에서 7이 되었습니다.
+
+`test_c54_switch.py`가 단위 시험입니다. 자리마다의 맨 부름과 `equals`로 견준 꼴(`BareCallTest`), `policy` 절(`PolicyTest`), 문법의 낱말마다의 값의 이름(`EventWordTest`), 저장소의 새 꼴 진술에 옛 꼴 셋이 남지 않은 것(`RepositoryTest`. 글로 찾고, 일부러 둔 자료는 이름으로 뺌), `audit`의 새 키와 말할 것이 없을 때(`AuditTest`), 부른 단위의 파일이 바뀐 `diff`와 그 승인 줄만 바뀐 것(`DiffTest`), 구문 짝의 변이(`QuestionTest`), 횟수의 `is one of`의 포화의 주의를 손으로 센 것과 견주는 것(`CapTest`)을 봅니다. 옛 꼴의 `policy` 절을 지우는 이전 도구는 `test_c37_migrate.py`의 `PolicyTest`가 봅니다.
+
+기존 시험에서 바꾼 것은 다음입니다. 시험 안에 글로 적은 진술의 맨 부름에 `equals yes`나 `equals no`를 붙이고 `policy` 절을 지웠습니다. `test_c37_expr.py`의 `test_kinds_after_sixth_review`는 맨 부름의 오류가 먼저 걸리지 않게 하고 그것을 단언합니다. `test_c47_review_fixes.py`의 `ExpectNamesTest`는 `guide-ai.md`의 줄 번호를 옮겼습니다. `test_c54_tools.py`는 구문 짝 두 갈래의 표에 경계의 변이가 없음을 보던 것을 있음을 보게 고쳤고(결정 317의 1), `test_c54_cells.py`와 `test_c59_review_fixes.py`는 `reliance`의 새 키를 더했습니다. 소유자가 다시 승인할 때까지 `prototype/`의 승인 기록이 낡으므로, 승인을 보지 않는 `test_c20_evidence.py`의 두 시험은 사본에서 기록을 치우고, `test_c54_function.py`의 승인 해시의 시험은 기록 대신 진술, 어휘, 범위의 줄에서 셈한 값과 견줍니다. `language_guide.py`의 채택되지 않은 구문의 목록에서 `either`를 뺐습니다(결정 97로 채택). `test_c57_review_fixes.py`, `test_c58_review_fixes.py`, `test_c59_review_fixes.py`의 문서 시험은 제안 문서의 머리와 결정의 범위 272~317, 언어 안내서의 `or`의 행이고, `test_c55_review_fixes.py`의 `guide-ai.md`의 줄 수는 444입니다.
 
 ## 문서 출력 검사
 
