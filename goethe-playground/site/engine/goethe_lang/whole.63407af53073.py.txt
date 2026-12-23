@@ -69,10 +69,11 @@ def points(ty, ks, vocab):
     return sorted(out)
 
 
-def look(conds, types, vocab, given=None):
+def look(conds, types, vocab, given=None, only=None, paired=lambda env: False):
     """조건들 conds 를 선언된 전체에서 본 것: {"gap": 맞는 갈래가 없는 값의 짝이나 None, "overlap": (값의 짝, 갈래의 자리들)이나
-    None}. types 는 식 → 타입 이름(모르면 None), given 은 늘 성립하는 조건(requires)이다. 단순한 비교가 아니면 None.
-    값의 짝은 [(식, 값)] 이다."""
+    None}. types 는 식 → 타입 이름(모르면 None), given 은 늘 성립하는 조건(requires)이다. only 를 (식의 글, 값들) 로 주면 그 식에는
+    그 값들만 넣는다(리터럴이 맞는지는 타입 전체로 본다). paired(env) 가 참인 빈틈은 다른 행이 맡은 것이라 빈틈으로 적지 않고
+    "paired" 를 참으로 둔다. 단순한 비교가 아니면 None. 값의 짝은 [(식, 값)] 이다."""
     seen = {}
     if not all(literals(c, seen) for c in conds + ([given] if given is not None else [])):
         return None
@@ -84,6 +85,8 @@ def look(conds, types, vocab, given=None):
         got = points(types(x), ks, vocab)
         if got is None:
             return None
+        if only and k == only[0]:
+            got = [v for v in got if v in only[1]]
         values.append(got)
         n *= len(got)
     if n > LIMIT:
@@ -95,7 +98,9 @@ def look(conds, types, vocab, given=None):
             continue
         hit = [i for i, c in enumerate(conds) if holds(c, env)]
         at = [(seen[k][0], v) for k, v in env.items()]
-        if not hit:
+        if not hit and paired(env):
+            out["paired"] = True
+        elif not hit:
             out["gap"] = out["gap"] or at
         elif len(hit) > 1:
             out["overlap"] = out["overlap"] or (at, hit)
@@ -121,26 +126,36 @@ def of_unit(f):
                         "branches": [f.branch_name(f.branches[i]) for i in got["overlap"][1]]} if got["overlap"] else None}
 
 
-def of_cell(vocab, feat, rows, events, ending):
-    """기능의 표의 한 묶음(같은 칸들에 선 조건 행들 rows). 받은 값의 타입은 그 칸들의 사건의 선언에서 읽는다. ending 이면 짝인
-    impossible 행이 덮지 않는 값을 맡으므로(결정 263) 빈틈을 적지 않는다. 겹침도 빈틈도 없거나 단순한 비교가 아니면 None."""
-    got = look([r["guard"] for r in rows], cell_types(vocab, events), vocab)
-    if got is None or not got["overlap"] and (ending or not got["gap"]):
+def of_cell(vocab, feat, rows, events, states, bare):
+    """기능의 표의 한 묶음(같은 칸들에 선 조건 행들 rows). 받은 값의 타입은 그 칸들의 사건의 선언에서 읽고, 대상의 상태는 그 칸들의
+    상태 states 만 넣어 본다(다른 상태의 칸은 다른 행이 맡는다). bare 는 짝인 impossible 행이 없는 칸의 상태들(reactions 표는
+    [None])이다. impossible 행이 있는 칸에서는 덮지 않는 값을 그 행이 맡으므로(결정 263) 빈틈을 적지 않고, 그런 값이 있으면 ending
+    을 참으로 둔다. 조건 행 하나와 그 impossible 행뿐인 칸은 겹칠 것이 없어 볼 것이 없다. 볼 것이 없거나 단순한 비교가 아니면
+    None."""
+    if not bare and len(rows) == 1:
         return None
-    out = {}
-    if got["gap"] and not ending:
-        out["gap"] = text(got["gap"])
+    key = repr(("field", ("var", vocab.subject_var), vocab.state_field))
+    got = look([r["guard"] for r in rows], cell_types(vocab, events), vocab, only=(key, states) if states else None,
+               paired=lambda env: env[key] not in bare if key in env else not bare)
+    if got is None:
+        return None
+    out = {"gap": text(got["gap"]) if got["gap"] else None, "overlap": None}
     if got["overlap"]:
         out["overlap"] = {"input": text(got["overlap"][0]), "rows": [rows[i]["id"] for i in got["overlap"][1]]}
+    if got.get("paired"):
+        out["ending"] = True
     return out
 
 
-def cell_types(vocab, events):
-    """기능의 표의 칸(사건들 events)에서 식 하나(대상의 필드나 받은 값)의 타입을 주는 함수."""
+def cell_types(vocab, events, states=None):
+    """기능의 표의 칸(사건들 events)에서 식 하나(대상의 필드나 받은 값)의 타입을 주는 함수. states 를 주면 생애 주기의 상태의 값은
+    그것뿐이다(리터럴이 그 밖의 상태일 수 있으므로 points 에는 주지 않는다)."""
     received = {v["name"]: v["type"] for e in events for v in (vocab.events.get(e) or {}).get("values", [])}
 
     def types(x):
         if x[0] == "field" and x[1] == ("var", vocab.subject_var):
+            if states and x[2] == vocab.state_field:
+                return states
             key, sp = (vocab.subject, x[2]), vocab.entities[vocab.subject].spec(x[2])
             named = vocab.field_types.get(key) or vocab.field_words.get(key)
             if named in vocab.types or named in vocab.enum_types:
@@ -151,7 +166,8 @@ def cell_types(vocab, events):
 
 
 def beyond_lines(got, row):
-    """선언된 전체에서 본 겹침과 빈틈(of_unit, of_cell 의 결과)의 줄들. 없으면 빈 목록. row 는 '행' 이나 '갈래' 다."""
+    """선언된 전체에서 본 겹침과 빈틈(of_unit, of_cell 의 결과)의 줄들. 둘 다 없으면 없다는 줄이고(기능의 표에는 2단계의 바가
+    더함), 보지 못했으면(None) 빈 목록이다. row 는 '행' 이나 '갈래' 다."""
     out, only = [], "판정은 연 값과 도달한 값에서만 봄"
     if got and got.get("gap"):
         out.append(f"선언된 전체에는 맞는 {row}{'이' if row == '행' else '가'} 없는 값이 있음(예 {got['gap']}). {only}")
@@ -159,4 +175,8 @@ def beyond_lines(got, row):
         o = got["overlap"]
         which = ", ".join("#" + r for r in o["rows"]) if "rows" in o else ", ".join(o["branches"])
         out.append(f"선언된 전체에는 {row} 둘 이상에 맞는 값이 있음(예 {o['input']}: {which}). {only}")
+    if got and not out:
+        out.append("선언된 전체에서도 " + ("둘 이상에 맞는 값이 없음(조건이 모두 리터럴과의 비교임). 맞는 행이 없는 값은 짝인 "
+                                    "impossible 행이 맡음" if got.get("ending") else
+                                    "저마다 하나에 맞음(조건이 모두 리터럴과의 비교임)"))
     return out

@@ -27,7 +27,7 @@
     {
       "fence_starts_with": "policies",
       "into": "feature",
-      "replace": "policy\n  none"
+      "before": "delegated\n  D1"
     },
     {
       "fence_starts_with": "  A1  PaymentApproved",
@@ -42,7 +42,7 @@
     {
       "fence_starts_with": "  | 2  |",
       "into": "feature",
-      "replace": "  | 2  | Draft           | Submit                                           | not all_lines_fit(order: order)  | Draft           | nothing | OrderRejected()                                                              |"
+      "replace": "  | 2  | Draft           | Submit                                           | all_lines_fit(order: order) equals no       | Draft           | nothing | OrderRejected()                                                              |"
     },
     {
       "fence_starts_with": "  I11 ",

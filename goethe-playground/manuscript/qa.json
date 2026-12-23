@@ -30,7 +30,7 @@
     {
       "id": "q2",
       "lead": "이번에는 진술이 한 군데 고쳐져서 돌아왔습니다. 어디가 고쳐졌는지는 알려 주지 않습니다. 고쳐진 진술도 검사를 통과했고, 검사기는 거기서 다시 질문을 뽑았습니다.",
-      "edit": {"row": "2", "find": "| not all_lines_fit(order: order)  | Draft           |", "old": "Draft", "new": "Cancelled"},
+      "edit": {"row": "2", "find": "| all_lines_fit(order: order) equals no       | Draft           |", "old": "Draft", "new": "Cancelled"},
       "pick": {"n": 1, "target": "lifecycle #2 의 emits OrderRejected", "trace": "Submit(o1) → Submit(o3)"},
       "answers": {
         "현재 진술": {

@@ -1623,7 +1623,7 @@ def qa_html(entry, where, briefs, dialogues=None, legend=None):
 MARGIN_SPECIMEN = {
     "file": "place_order.goethe",
     "row": "2",
-    "guard": ("not all_lines_fit(order: order)",
+    "guard": ("all_lines_fit(order: order) equals no",
               "((count of RefundRequested(order)) at least 4) and ((count of PaymentRequested(order)) at least 5) and "
               "((count of RefundRequested(order)) at most 9)"),
 }
@@ -1989,8 +1989,9 @@ def source_block(text, pid):
 
 def sheet_asks(blocks, asks, where):
     """원고의 장에서 asks 의 두 머리(절의 이름 칸, 물을 것의 칸)를 가진 표 하나를 찾아 {절 이름: 물을 것의 HTML} 과 물을 것의
-    칸 머리(HTML)를 돌려준다. 표가 없거나 둘 이상이면, 절 이름이 겹치면 멈춘다."""
-    need_keys(asks, ("section", "ask"), ("section", "ask"), where)
+    칸 머리(HTML)를 돌려준다. 표가 없거나 둘 이상이면, 절 이름이 겹치면 멈춘다. gone 은 표에는 있으나 문법에서 없앤 절의
+    이름들이다(원고를 고치기 전까지만. 표에 없는 이름이면 멈춘다)."""
+    need_keys(asks, ("section", "ask", "gone"), ("section", "ask"), where)
     hits = []
     for b in blocks:
         if b["kind"] == "table":
@@ -2007,6 +2008,9 @@ def sheet_asks(blocks, asks, where):
         if sec in out:
             raise BuildError(f"{where}: 원고의 표에 절 {sec} 이(가) 두 번 있습니다.")
         out[sec] = r[ai]
+    for sec in asks.get("gone", []):
+        if out.pop(sec, None) is None:
+            raise BuildError(f"{where}: gone 의 절 {sec} 이(가) 원고의 표에 없습니다. imposition.json 에서 지웁니다.")
     return out, b["head"][ai]
 
 

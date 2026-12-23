@@ -12,7 +12,7 @@ import re
 from .errors import GoetheError
 from .expr import Parser, Parser2
 from .ir import NUMERIC, SECTIONS, Entity, Feature, Names, NumType, Vocab, World, step_of, walk
-from .numeric import check_new_form, param_kinds, show
+from .numeric import bare_reason, check_new_form, param_kinds, show, yesno_call
 from .registry import part
 
 
@@ -1145,10 +1145,13 @@ def check_define_result(name, d, v):
         # when, 문장, and·not·whenever 의 항)와 같은 오류로 막는다(평가 반복 4바퀴의 오류 1). 예전에는 견주지 않고 받아,
         # 탐색이 no 도 참으로 평가했다
         raise GoetheError("expr-kind", at_line(d["head"]), reason=part("expr-kind", "condition", text=show(body)))
+    if v.grammar == 2 and want == "condition" and yesno_call(v, body):
+        # 예·아니오를 내는 부름 하나를 그대로 본문으로 적은 것도 맨 부름이다(결정 260의 2). 아래의 맨 경로와 같은 오류다
+        raise GoetheError("expr-kind", at_line(d["head"]), reason=bare_reason(body))
     got = expr_kind(d["expr"], param_kinds(d, v), v, (name,))
     if got == "yesno":      # 예·아니오 값을 그대로 돌려주는 조건의 정의는 맨 경로의 조건이다(결정 161, numeric.Units.cond)
         if want == "condition":
-            raise GoetheError("expr-kind", at_line(d["head"]), reason=part("expr-kind", "yesno-bare", text=show(d["expr"])))
+            raise GoetheError("expr-kind", at_line(d["head"]), reason=bare_reason(d["expr"]))
         got = "condition"   # 수나 이름의 결과에는 예·아니오 값을 담지 않는다(C-42 전과 같은 define-result)
     if got is not None and got != want:
         raise GoetheError("define-result", at_line(d["head"]), name=name, result=d["result"],
@@ -1564,6 +1567,7 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
     f.path, f.name, f.uses, f.approval, f.grammar = path, None, None, "unapproved", 1
     f.present, headers, sec = [], {}, None
     f.section_lines = {}   # 절 이름 → 절 머리의 줄 번호
+    f.policy_lines = []    # policy 절의 머리의 줄 번호들. 없앤 절이라 두 번 적었으면 저마다 알린다
     buf = {s: [] for s in SECTIONS + ["reactions"]}
     skipping = False
     for ln in read_lines(path):
@@ -1586,6 +1590,8 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
                 f.present.append(w)
                 headers[w] = ln.strip()
                 f.section_lines[w] = ln.no
+                if w == "policy":
+                    f.policy_lines.append(ln.no)
             else:
                 sec = None   # 알 수 없는 절의 내용은 다시 '절 밖' 오류로 세지 않고 건너뛴다
                 errs.errors.append(GoetheError("unknown-section", at_line(ln), text=ln.strip()))
@@ -1800,10 +1806,11 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
                              "event": m.group(3), "var": m.group(4), "expr": e,
                              "requires": req_set(s["clauses"].get("requires")), "line": s["line"]})
 
+    # 새 꼴의 policy 절은 없앴다(3절, 15절의 "policy 줄 삭제"). none 만 적은 절도 읽을 때의 오류다(2단계의 바, 결정 273). 옛
+    # 꼴은 이전 도구만 읽고 예전처럼 none 을 받는다
     f.policy_none = all(l == "none" for l in buf["policy"])
-    if not f.policy_none:
-        errs.errors.append(GoetheError("policy-unsupported",
-                                       {"section": "policy", "line": f.section_lines.get("policy")}))
+    for no in f.policy_lines if f.grammar == 2 else [] if f.policy_none else f.policy_lines[-1:]:
+        errs.errors.append(GoetheError("policy-unsupported", {"section": "policy", "line": no}))
     f.delegated = parse_stmts(buf["delegated"], "delegated", errs)
     f.outside = parse_stmts(buf["outside"], "outside", errs)
 
@@ -2174,6 +2181,18 @@ def check_count_events(vocab, feat):
     return out
 
 
+# 받는 사건의 값의 이름으로 쓸 수 없는 문법의 낱말(결정 261, 2단계의 바). 받은 값은 행의 when, does, emits 칸의 식에서 이름으로
+# 읽으므로, 그 세 칸에서 지금 문법이 낱말로 읽는 것 모두다(부록의 cond, expr, does, emits 와 since guard 의 guard). 다른 자리의
+# 낱말(resting, received, drop 따위)과 아직 받지 않는 구문의 낱말(now, contains, with, first 따위)은 막지 않는다. yes 와 no 는
+# event_values 의 clash 가 본다(결정 212)
+ROW_WORDS = frozenset("""
+    for every some in whenever exactly when either or and not
+    equals is one of at least most more less than between inclusive
+    remainder by larger smaller sum where count times divided rounded toward zero half up even down to as since guard
+    any nothing becomes increases decreases
+""".split())
+
+
 def check_received(vocab, feat, world):
     """새 꼴의 받는 사건(C-37 다). effect: 는 내보내는 사건에만 붙고(결정 135), 받는 사건의 값의 수 타입은 범위의 values 가
     열어야 한다(결정 108). yes or no 와 열거 타입은 values 줄이 없으면 선언된 전체로 연다(결정 150, declared_whole).
@@ -2184,7 +2203,10 @@ def check_received(vocab, feat, world):
     받는 사건의 엔티티 인자는 표의 대상을 가리키는 것 하나다. 다른 엔티티를 가리키는 인자가 있거나 엔티티 인자가 없으면
     읽을 때의 오류 event-value 다(1단계의 사, PR #180 남은 질문 21, 결정 222). monitor 가 그런 사건을 기록 형식 2판의
     로그에서 받지 않는 것(log-syntax 의 in-params, 남은 질문 15 의 (가))과 같은 조건이다. 자리는 받는 사건의 effect: 처럼
-    어휘의 그 사건의 줄이다."""
+    어휘의 그 사건의 줄이다.
+
+    받는 사건의 값의 이름이 문법의 낱말(ROW_WORDS)과 같으면 같은 자리의 event-value(word)다(결정 261, 2단계의 바).
+    내보내기만 하는 사건의 값의 이름은 식에서 읽지 않고 emits 칸의 ':' 앞에만 오므로 보지 않는다."""
     out = []
     for evn in dict.fromkeys(feat.received):
         d = vocab.events.get(evn)
@@ -2206,6 +2228,11 @@ def check_received(vocab, feat, world):
                       else part("event-value", "received-none", **rule))
             out.append(GoetheError("event-value", at, event=evn, name=", ".join(others) or vocab.subject_var,
                                    subject=vocab.subject, reason=reason))
+        for val in d["values"]:
+            if val["name"] in ROW_WORDS:
+                at = {"file": rel(vocab.path), "role": "vocabulary", "line": val["line"]}
+                out.append(GoetheError("event-value", at, event=evn, name=val["name"],
+                                       reason=part("event-value", "word", name=val["name"])))
         eff = d["effect"]
         if eff:
             at = {"file": rel(vocab.path), "role": "vocabulary", "line": getattr(eff["text"], "no", None)}

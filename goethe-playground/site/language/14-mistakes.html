@@ -32,7 +32,7 @@
 <p>2가 나오면 먼저 꼴을 고칩니다. 1이 나오면 진술의 뜻을 봅니다. 3은 검사기가 아직 다루지 못한 입력이라는 뜻입니다. 사람용 출력에서는 같은 입력이 Python의 Traceback으로 끝나고 종료 코드가 1이라, 실패와 구별되지 않습니다(부록 다). 마지막으로 고친 곳을 되돌려 원인이 되는 줄을 좁히고, 검사기를 통과시키려고 진술의 뜻을 바꾸지 않습니다(<code lang="en" translate="no">goethe-lang/docs/guide-ai.md</code> 8절).</p>
 <h2 id="s2"><span class="no">2.</span> 오류 줄의 두 꼴</h2>
 <p>읽지 못한 오류(종료 코드 2)는 한 줄에 <code translate="no">오류: &lt;파일&gt;:&lt;줄&gt;: &lt;메시지&gt;</code> 꼴입니다. 검사기는 오류 하나에서 멈추지 않고 세 파일의 해석 오류를 모두 모아 한 번에 냅니다. 줄 번호는 원본 파일의 줄입니다.</p>
-<div class="scroll"><pre class="code" lang="en" translate="no"><code>  | 2  | Draft     | Submit                        | not fits(basket: basket)       | Draft     |
+<div class="scroll"><pre class="code" lang="en" translate="no"><code>  | 2  | Draft     | Submit                        | fits(basket: basket) equals no       | Draft     |
     nothing | Refused() |
 </code></pre></div>
 <p class="verdict">검사: 읽지 못합니다(종료 코드 2). <code translate="no">share_basket.goethe:21: lifecycle #2: 칸 수가 맞지 않습니다 (5)</code> <code translate="no">share_basket.goethe:22: lifecycle 안의 알 수 없는 줄: nothing | Refused() |</code></p>
@@ -41,7 +41,7 @@
 <p><code translate="no">주의</code>는 검사기가 읽기는 했지만 쓴 사람의 뜻과 다르게 읽었을 수 있다는 알림입니다. 종료 코드를 바꾸지 않습니다. <code translate="no">참고</code>는 검사가 닿지 않은 곳(다른 기능에 넘긴 칸 따위)을 알립니다.</p>
 <h2 id="s3"><span class="no">3.</span> --json</h2>
 <p>명령에 <code lang="en" translate="no">--json</code>을 붙이면 같은 결과를 JSON으로 찍습니다. 진단마다 코드, 자리, 사건열, 허용되는 수리와 금지되는 수리, 사람에게 물어야 하는지가 나옵니다. AI가 수리를 반복할 때 읽는 꼴이고, 표로 정리한 것이 <code lang="en" translate="no">goethe-lang/docs/guide-ai.md</code> 8절의 진단 표입니다. 행 7을 지워 빈칸을 만들어 봅니다.</p>
-<div class="scroll"><pre class="code" lang="en" translate="no"><code>  | 6  | Ready     | Cancel, PickupExpired         | all_lines_held(basket: basket) | Cancelled | nothing | for every line in basket.lines: ItemFreed(line: line)                                                        |
+<div class="scroll"><pre class="code" lang="en" translate="no"><code>  | 6  | Ready     | Cancel, PickupExpired         | all_lines_held(basket: basket) equals yes | Cancelled | nothing | for every line in basket.lines: ItemFreed(line: line)                                                        |
 </code></pre></div>
 <p class="verdict">검사: 실패합니다(종료 코드 1). <code translate="no">빈칸: 상태 Ready 에서 사건 Submit 에 대한 행이 없습니다</code></p>
 <p>위 상자는 행 6과 7을 행 6만으로 바꾼 것입니다.</p>
@@ -77,7 +77,7 @@
 </code></pre></div>
 <p class="verdict">검사: 읽지 못합니다(종료 코드 2). <code translate="no">알 수 없는 이름: True</code></p>
 <p><code lang="en" translate="no">whenever</code>를 생애 주기 표의 <code lang="en" translate="no">when</code> 칸에 쓰면 오류입니다(5장 8절).</p>
-<div class="scroll"><pre class="code" lang="en" translate="no"><code>  | 2  | Draft     | Submit                        | whenever 1 equals 1: not fits(basket: basket) | Draft     | nothing | Refused()                                                                                                    |
+<div class="scroll"><pre class="code" lang="en" translate="no"><code>  | 2  | Draft     | Submit                        | whenever 1 equals 1: fits(basket: basket) equals no | Draft     | nothing | Refused()                                                                                                    |
 </code></pre></div>
 <p class="verdict">검사: 읽지 못합니다(종료 코드 2). <code translate="no">whenever 은(는) lifecycle #2 의 when 칸 에 쓸 수 없습니다.</code></p>
 <h2 id="s5"><span class="no">5.</span> 들여쓰기</h2>
@@ -97,14 +97,14 @@
 <li>종료 코드 2는 꼴, 1은 뜻의 문제입니다. 3은 검사기가 다루지 못한 입력입니다.</li>
 <li>읽지 못한 오류는 <code translate="no">오류: &lt;파일&gt;:&lt;줄&gt;:</code> 꼴로 한꺼번에 나오고, 검사의 실패에는 자리와 사건열이 붙습니다. 위의 것부터 고칩니다.</li>
 <li><code lang="en" translate="no">--json</code>은 진단마다 코드, 허용되는 수리, 금지되는 수리, 사람에게 물을지를 줍니다.</li>
-<li>기호, <code lang="en" translate="no">if</code>, <code lang="en" translate="no">or</code>, <code lang="en" translate="no">True</code>는 없습니다. 절의 머리는 들여 쓰지 않습니다.</li>
+<li>기호, <code lang="en" translate="no">if</code>, 맨 <code lang="en" translate="no">or</code>, <code lang="en" translate="no">True</code>는 없습니다. 절의 머리는 들여 쓰지 않습니다.</li>
 <li>오류를 없애려고 보증을 약하게 하지 않습니다. 금지된 수리가 옳아 보이면 사람에게 제안합니다.</li>
 </ul>
 <h2 id="s9"><span class="no">9.</span> 다 배운 뒤에 읽을 것</h2>
 <p>이 안내서의 진술을 다 따라왔다면, 저장소의 주문 접수 예시를 읽어 보십시오. <code lang="en" translate="no">goethe-lang/prototype/commerce.goethe</code>(어휘), <code lang="en" translate="no">small.world</code>(범위), <code lang="en" translate="no">place_order.goethe</code>(기능), <code lang="en" translate="no">order_service.py</code>(구현)입니다. 나눔 창고와 뼈대가 같고, 결제사라는 바깥과 주고받는 사건, 결제된 주문의 취소를 환불 기능에 넘기는 칸(<code lang="en" translate="no">handled by RefundOrder</code>), 다른 기능의 문장에 기대는 불변식(<code lang="en" translate="no">given Inventory.I2</code>)이 더 있습니다. 도서 대출(<code lang="en" translate="no">lend_book.goethe</code>)과 환불(<code lang="en" translate="no">refund_order.goethe</code>)도 같은 폴더에 있습니다. 다른 사람이 쓴 진술을 검토하는 순서는 <code lang="en" translate="no">goethe-lang/docs/guide-human.md</code>가 다룹니다.</p>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="13-changes.html"><span class="dir">앞 쪽</span> 13장. 진술을 고칠 때</a><a class="next" rel="next" href="appendix-a-grammar.html"><span class="dir">다음 쪽</span> 부록 가. 문법 요약</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/14-mistakes.md</code> 1–160행 (파일의 sha256 <code lang="en" translate="no">02b81f1cb7a3</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/14-mistakes.md</code> 1–160행 (파일의 sha256 <code lang="en" translate="no">039637479ae2</code>)</p>
 </footer>
 </article>
 </main>

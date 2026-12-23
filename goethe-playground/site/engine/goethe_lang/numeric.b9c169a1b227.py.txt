@@ -501,6 +501,24 @@ def callee(vocab, name):
     return d
 
 
+def yesno_call(vocab, e):
+    """식 e 가 (맨 바깥의 since 를 지나) 결과 타입이 yes or no 인 부름 하나인가(이름 붙은 예·아니오 타입 포함). 어휘의 정의,
+    함수, 결정표의 부름이 모두 그렇다. 필드처럼 equals yes, equals no 로만 조건이 된다(결정 260. 2단계의 바)."""
+    while e[0] == "since":
+        e = e[1]
+    if e[0] != "call":
+        return False
+    res = (callee(vocab, e[1]) or {}).get("result") or ""
+    return " ".join(res.split()) == "yes or no" or res.split(",")[0].strip() in vocab.bool_types
+
+
+def bare_reason(e):
+    """그대로 조건으로 쓴 예·아니오 값 e(맨 경로나 맨 부름)의 글. 맨 바깥의 since 는 빼고 적는다."""
+    while e[0] == "since":
+        e = e[1]
+    return part("expr-kind", "yesno-bare", text=show(e), rule=260 if e[0] == "call" else 161)
+
+
 def resolve_calls(e, vocab, at):
     """새 꼴의 호출 ("call", 이름, [인자…], [인자 이름…]) 의 인자를 정의의 매개변수 차례로 다시 놓은 식(결정 116).
     함수(C-54 가)도 같다. 어휘에 없는 정의는 그대로 둔다(평가할 때 unknown-define 이다)."""
@@ -561,8 +579,9 @@ class Units:
         """조건 자리. 수(필드, 산술, 수를 내는 정의)나 수가 아닌 값(열거 필드)을 쓰면 오류다(부록의 cond).
         파서가 꼴로 가르지 못한 경로와 호출을 본다."""
         got = self.u(e, env)
-        if got == YESNO:        # 맨 경로(machine.lit)는 조건이 아니다(결정 161)
-            raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "yesno-bare", text=show(e)))
+        # 맨 경로(machine.lit)와, 예·아니오를 내는 맨 부름(rich(machine: machine))은 조건이 아니다(결정 161, 260의 2)
+        if got == YESNO or yesno_call(self.v, e):
+            raise GoetheError("expr-kind", self.at, reason=bare_reason(e))
         if got not in (ANY, BOOL):
             raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "condition", text=show(e)))
 

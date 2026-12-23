@@ -148,10 +148,17 @@ class Vocab:
 #   no_path(새 꼴의 lifecycle 머리줄에 경로가 없어 대상을 모름. syntax.load 가 대상에 기대는 검사를 건너뛴다)
 #   assumes: assumptions    observes: received, emitted, observed_state, timers
 #   lifecycle: resting, rows, lifecycle_requires. 행은 사전이다(id, in, on, kind, guard, guard_text, next, emits, since, handler)
-#   always: invariants    within: within    policy: policy_none
+#   always: invariants    within: within    policy: policy_none(옛 꼴만. 새 꼴에는 이 절이 없다)
 #   delegated, outside, examples: 같은 이름의 속성
 class Feature:
     pass
+
+
+def sentence_texts(feat):
+    """문장의 글 {번호: 글}. impossible 행이 근거로 들 수 있는 문장(가정, 타이머, 불변식, 기한)이다(expand 와 audit 이 씀)."""
+    out = {s["id"]: s["text"] for s in feat.assumptions + feat.invariants + feat.within}
+    out.update({t["id"]: t["text"] for t in feat.timers if t.get("text")})
+    return out
 
 
 # 범위 파일 하나. ents 는 {엔티티: {이름: {"fields": {필드: 값}, "items": [(값, 값)…], "line": 줄}}} 이다.

@@ -58,12 +58,12 @@
 <p><code lang="en" translate="no">always</code>의 문장은 범위 안에서 도달할 수 있는 모든 상태에서 참이어야 합니다. 처음 상태도, 어떤 사건열 뒤의 상태도 모두입니다. 검사기는 3장의 유한한 세계에서 모든 상태를 따라가며 문장마다 평가하고, 거짓이 되는 상태가 있으면 그곳에 이르는 가장 짧은 사건열을 보여 줍니다.</p>
 <h2 id="s3"><span class="no">3.</span> 불변식이 잡는 실수</h2>
 <p>5장 11절의 실수를 다시 해 봅니다. 행 6에서 <code lang="en" translate="no">ItemFreed</code>를 내보내는 것을 지웁니다.</p>
-<div class="scroll"><pre class="code" lang="en" translate="no"><code>  | 6  | Ready     | Cancel         | all_lines_held(basket: basket) | Cancelled | nothing | nothing                                                                                                      |
+<div class="scroll"><pre class="code" lang="en" translate="no"><code>  | 6  | Ready     | Cancel         | all_lines_held(basket: basket) equals yes | Cancelled | nothing | nothing                                                                                                      |
 </code></pre></div>
 <p class="verdict">검사: 실패합니다(종료 코드 1). <code translate="no">[I2] 불변식이 깨집니다</code></p>
 <p>이번에는 실패합니다. 물린 꾸러미는 이제 준비된 꾸러미가 아닌데 그 물건이 떼어진 채 남으니, 떼어 둔 수가 준비된 꾸러미들의 신청과 같다는 I2가 깨집니다.</p>
 <p>다른 실수도 해 봅니다. 받아 갈 때(행 5) 떼어 둔 물건을 푸는 것을 잊습니다.</p>
-<div class="scroll"><pre class="code" lang="en" translate="no"><code>  | 5  | Ready     | Collect        | all_lines_held(basket: basket) | Collected | nothing | for every line in basket.lines: ItemGiven(line: line)                |
+<div class="scroll"><pre class="code" lang="en" translate="no"><code>  | 5  | Ready     | Collect        | all_lines_held(basket: basket) equals yes | Collected | nothing | for every line in basket.lines: ItemGiven(line: line)                |
 </code></pre></div>
 <p class="verdict">검사: 실패합니다(종료 코드 1). <code translate="no">[I1] 불변식이 깨집니다</code> <code translate="no">[I2] 불변식이 깨집니다</code> <code translate="no">시나리오: Submit(b1) → Collect(b1)</code></p>
 <p>물건이 떼어진 채로 내준 것으로도 적히니 두 번 센 셈이고, I1과 I2가 함께 깨집니다.</p>
@@ -131,7 +131,7 @@ define line_fits(shelf, line) : yes or no
 </ul>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="06-conditions.html"><span class="dir">앞 쪽</span> 6장. 조건식</a><a class="next" rel="next" href="08-deadlines.html"><span class="dir">다음 쪽</span> 8장. 기한과 타이머</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/07-invariants.md</code> 1–164행 (파일의 sha256 <code lang="en" translate="no">0832def2db32</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/07-invariants.md</code> 1–164행 (파일의 sha256 <code lang="en" translate="no">ae9a5af9ed8b</code>)</p>
 </footer>
 </article>
 </main>

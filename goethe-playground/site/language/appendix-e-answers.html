@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="light dark">
 <title>부록 마. 해 볼 것의 답 · Goethe 언어 안내서 · Goethe 가제본</title>
 <!--
-  press/build.py 가 goethe-lang/docs/language/appendix-e-answers.md 의 1–193행에서 찍었다. 원고는 고치지 않는다.
+  press/build.py 가 goethe-lang/docs/language/appendix-e-answers.md 의 1–190행에서 찍었다. 원고는 고치지 않는다.
   손으로 고치지 않는다. 고칠 것은 press/markdown.py, press/build.py, static/book.css 다.
   차례는 goethe-lang/docs/language/README.md 의 차례 표에서 짓는다. 살아 있는 도판은 없다.
 -->
@@ -22,7 +22,7 @@
   </div>
 </header>
 <main>
-<article class="wrap prose sheet guide language" id="language" data-src="goethe-lang/docs/language/appendix-e-answers.md:1-193">
+<article class="wrap prose sheet guide language" id="language" data-src="goethe-lang/docs/language/appendix-e-answers.md:1-190">
 <h1>부록 마. 해 볼 것의 답</h1>
 <nav class="toc" aria-label="이 쪽의 차례"><ol><li><a href="#s1">1. 해 볼 것 1-1</a></li><li><a href="#s2">2. 해 볼 것 2-1</a></li><li><a href="#s3">3. 해 볼 것 3-1</a></li><li><a href="#s4">4. 해 볼 것 5-1</a></li><li><a href="#s5">5. 해 볼 것 6-1</a></li><li><a href="#s6">6. 해 볼 것 6-2</a></li><li><a href="#s7">7. 해 볼 것 7-1</a></li><li><a href="#s8">8. 해 볼 것 8-1</a></li><li><a href="#s9">9. 해 볼 것 9-1</a></li><li><a href="#s10">10. 해 볼 것 11-1</a></li><li><a href="#s11">11. 해 볼 것 12-1</a></li><li><a href="#s12">12. 해 볼 것 13-1</a></li></ol></nav>
 <p>장마다 끝에 둔 "해 볼 것"의 답입니다. 답의 상자도 다른 상자처럼 검사기에 넣어 돌린 것입니다. 상자마다 어느 장의 파일에 넣었는지 적었습니다.</p>
@@ -62,9 +62,6 @@ always
 within
   none
 
-policy
-  none
-
 delegated
   none
 
@@ -98,15 +95,15 @@ outside
 </code></pre></div>
 <p class="verdict">검사: 통과합니다(종료 코드 0).</p>
 <h2 id="s6"><span class="no">6.</span> 해 볼 것 6-2</h2>
-<p>상태를 고르는 것이니 <code lang="en" translate="no">is one of</code>가 가장 읽기 쉽습니다. <code lang="en" translate="no">not</code>과 <code lang="en" translate="no">and</code>로도 쓸 수 있습니다. 두 문장 모두 준비되었거나 받아 간 꾸러미에서 참이어야 하므로 통과합니다.</p>
+<p>상태를 고르는 것이니 <code lang="en" translate="no">is one of</code>가 가장 읽기 쉽습니다. <code translate="no">either … or</code>로도 쓸 수 있습니다. 두 문장 모두 준비되었거나 받아 간 꾸러미에서 참이어야 하므로 통과합니다.</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>always
   I1  for every basket in baskets in Ready, Collected: basket.state is one of Ready, Collected
-  I2  for every basket in baskets in Ready, Collected: not (not (basket.state equals Ready) and not (basket.state equals Collected))
+  I2  for every basket in baskets in Ready, Collected: either (basket.state equals Ready) or (basket.state equals Collected)
 </code></pre></div>
 <p class="verdict">검사: 통과합니다(종료 코드 0).</p>
 <h2 id="s7"><span class="no">7.</span> 해 볼 것 7-1</h2>
 <p>I2가 깨집니다. 준비된 꾸러미의 줄만큼 떼어 둔 수가 늘지 않기 때문입니다. 그 밖에도 둘이 더 나옵니다. <code lang="en" translate="no">ItemHeld</code>를 내보내는 행이 없어지고, 떼어 둔 것이 없으니 받아 가거나 물릴 때(행 5, 6) 조건 <code lang="en" translate="no">all_lines_held</code>가 거짓이 되어 그 칸에서 성립하는 조건이 없게 됩니다. 7장의 진술에 고쳐 넣었습니다.</p>
-<div class="scroll"><pre class="code" lang="en" translate="no"><code>  | 1  | Draft     | Submit         | fits(basket: basket)           | Ready     | nothing | PickupNotice()                                                                                               |
+<div class="scroll"><pre class="code" lang="en" translate="no"><code>  | 1  | Draft     | Submit         | fits(basket: basket) equals yes           | Ready     | nothing | PickupNotice()                                                                                               |
 </code></pre></div>
 <p class="verdict">검사: 실패합니다(종료 코드 1). <code translate="no">[I2] 불변식이 깨집니다</code> <code translate="no">observes 의 송신 사건 ItemHeld 을(를) 내보내는 행이 없습니다</code> <code translate="no">[lifecycle] Ready × Collect: 조건이 정확히 하나만 성립해야 하는데 0개가 성립합니다</code></p>
 <h2 id="s8"><span class="no">8.</span> 해 볼 것 8-1</h2>
@@ -148,7 +145,7 @@ $ python3 $GOETHE monitor share_basket.goethe log_missing.jsonl
 <p><code lang="en" translate="no">diff</code>는 약화와 함께, 새 진술의 자체 검사가 실패한 것도 보여 줍니다.</p>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="appendix-d-limits.html"><span class="dir">앞 쪽</span> 부록 라. 지금 없는 것과 검사기가 보지 않는 것</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/appendix-e-answers.md</code> 1–193행 (파일의 sha256 <code lang="en" translate="no">f36379057b7f</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/appendix-e-answers.md</code> 1–190행 (파일의 sha256 <code lang="en" translate="no">5bcc2f83494f</code>)</p>
 </footer>
 </article>
 </main>

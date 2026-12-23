@@ -50,6 +50,8 @@ def closure(feat, vocab, core=None, world=None):
 
     table = getattr(feat, "table", "lifecycle")      # 상태 없는 feature 는 reactions 표다(결정 102, C-37 라)
     for s in [table if x == "lifecycle" else x for x in REQUIRED_SECTIONS]:
+        if s == "policy" and getattr(feat, "grammar", 1) == 2:   # 새 꼴에는 policy 절이 없다(적으면 오류. 2단계의 바, 결정 273)
+            continue
         if s not in feat.present:
             problems.append(diag("missing-section", at(section=s), section=s))
     ids = ({a["id"] for a in feat.assumptions} | {t["id"] for t in feat.timers}
