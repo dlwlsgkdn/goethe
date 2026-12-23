@@ -38,14 +38,19 @@ def start(path, name, deadline):
                 raise
             raise GoetheError("impl-timeout", at, seconds=IMPL_TIMEOUT, form="loading-unit", path=rel(path)) from None
         if not first.get("loaded"):
-            raise GoetheError("impl-load", at, path=rel(path), detail=f"{first.get('exception')}: {first.get('detail')}")
+            raise GoetheError("impl-load", at, path=rel(path), detail=clean(f"{first.get('exception')}: {first.get('detail')}"))
     except HostDied as e:
         host.close()
         raise GoetheError("impl-load", at, path=rel(path), detail=part("test-mismatch", "exited", status=e.code))
     except BaseException:
         host.close()
         raise
-    return host, first.get("out", "")
+    return host, clean(first.get("out", ""))
+
+
+def clean(text):
+    """구현이 낸 글을 표준 출력과 JSON 에 적을 수 있게 한 것. 짝 없는 대리 문자(\\ud800)는 UTF-8 이 아니라 그 이스케이프로 적는다."""
+    return text.encode("utf-8", "backslashreplace").decode("utf-8")
 
 
 def said(f, reply):
@@ -55,6 +60,8 @@ def said(f, reply):
         if x in f.refuses:
             return ("refused", x), f"refused {x}"
         return ("raised", x), part("test-mismatch", "raised", exception=x, detail=reply[2])
+    if kind == "huge":
+        return ("other", None), part("test-mismatch", "huge", bits=x)
     if kind == "other":
         return ("other", None), part("test-mismatch", "object", text=x)
     want_num = f.vocab.types.get(f.result) is not None and hasattr(f.vocab.types[f.result], "lo")
@@ -110,9 +117,9 @@ def run_unit_test(args):
                 want = f.answer(x)
                 have, text = said(f, answer)
                 if have != want:
-                    res["impl_output"]["run"] += shown[:pos]
+                    res["impl_output"]["run"] += clean(shown[:pos])
                     return mismatch(res, f, at, x, want, text, i >= again)
-            res["impl_output"]["run"] += shown
+            res["impl_output"]["run"] += clean(shown)
             if died is not None:
                 return mismatch(res, f, at, chunk[len(results)], f.answer(chunk[len(results)]),
                                 part("test-mismatch", "exited", status=died), len(results) >= again)
@@ -144,7 +151,7 @@ def one_by_one(path, f, chunk, deadline):
 def mismatch(res, f, at, args, want, text, again=False):
     if again:
         text += part("test-mismatch", "again")
-    d = diag("test-mismatch", at, form="unit", expected=answer_text(want), actual=text, input=f.shown(args),
+    d = diag("test-mismatch", at, form="unit", expected=answer_text(want), actual=clean(text), input=f.shown(args),
              row=next((b["line"] for b in f.matched(dict(zip(f.params, args)))), None))
     res["mismatch"] = add(res, d)
     return finish(res, 1)

@@ -327,7 +327,8 @@ def count_field(n, exact=frozenset()):
 
 def count_mixed(n, place, vocab, exact=frozenset()):
     """횟수와 필드가 한쪽에 섞인 비교 n(count_terms 와 count_field 가 보지 않는 것)에서, 상한에서 멈춘 횟수로는 참이고 실제
-    횟수로는 거짓일 수 있는 횟수의 사건들(적힌 차례, 겹침 없이). 2단계의 마가 더했다(PR #205 의 넘길 것 6).
+    횟수로는 거짓일 수 있는 횟수의 사건들(적힌 차례, 겹침 없이). 2단계의 마가 더했다(PR #205 의 넘길 것 6). count_field 처럼
+    비교에 바로 적은 필드만 본다. 횟수를 부름, 받은 값, 수와만 셈한 비교는 탐색의 포화 줄이 맡는다.
 
     멈춘 횟수는 실제보다 작기만 하다. 그래서 왼쪽 - 오른쪽에 더해지는 횟수는 at most 와 less than 을, 빼지는 횟수는 at least 와
     more than 을 거짓으로 통과시킨다. place 는 문장 안에서 비교가 놓인 쪽과 변수의 환경이다(polarity). 쪽이 -1 이면 비교가 참인
@@ -340,7 +341,7 @@ def count_mixed(n, place, vocab, exact=frozenset()):
     way, env = place
     grows = {"at most": 1, "less than": 1, "at least": -1, "more than": -1}.get(n[1], 0)
     out = []
-    for event, sign in count_signs(n[2], 1) + count_signs(n[3], -1):
+    for event, sign in count_signs(n[2], 1, env, vocab) + count_signs(n[3], -1, env, vocab):
         if event in exact or event in out:
             continue
         for holds in ((True, False) if not way else (way > 0,)):    # 멈춘 수로 본 비교의 답
@@ -348,8 +349,8 @@ def count_mixed(n, place, vocab, exact=frozenset()):
                 continue
             # 멈춘 수(상한)로는 답이 holds 이고 실제 수(상한 너머)로는 그 반대일 수 있어야 한다
             other = ("cmp", CONTRARY[n[1]]) + tuple(n[2:])
-            if can_hold(n if holds else other, event, Model.CAP, env, vocab) and \
-                    can_hold(other if holds else n, event, None, env, vocab):
+            if can_hold(n if holds else other, event, Model.CAP, env, vocab, exact) and \
+                    can_hold(other if holds else n, event, None, env, vocab, exact):
                 out.append(event)
                 break
     return out
@@ -359,12 +360,13 @@ CONTRARY = {"at most": "more than", "more than": "at most", "less than": "at lea
             "equals": "is not", "is not": "equals"}
 
 
-def can_hold(n, event, capped, env, vocab):
+def can_hold(n, event, capped, env, vocab, exact):
     """사건 event 의 횟수가 capped 일 때(None 이면 상한을 넘은 실제 횟수일 때) 비교 n 이 타입의 한계 안에서 참일 수 있는가. 다른
-    횟수는 0 부터다. 범위를 모르는 식이 있으면 그럴 수 있다고 본다."""
+    횟수는 0 부터이고, 가정이 상한 아래로 묶은 것(exact)은 상한보다 작다. 범위를 모르는 식이 있으면 그럴 수 있다고 본다. 필드의
+    값은 부를 때마다 따로 보므로, 횟수에 필드를 곱한 식에서는 같은 필드 값으로 두 답이 갈리지 않아도 알릴 수 있다."""
     top = Model.CAP if capped is not None else FAR
     names = {x[1] for x in walk(n) if x[0] == "count"}
-    env = dict(env, **{f"count {e}": (VALUE_OF, None, (0, top)) for e in names})
+    env = dict(env, **{f"count {e}": (VALUE_OF, None, (0, Model.CAP - 1 if e in exact else top)) for e in names})
     env[f"count {event}"] = (VALUE_OF, None, (capped, capped) if capped is not None else (Model.CAP + 1, FAR))
 
     def named(e):
@@ -379,24 +381,34 @@ def can_hold(n, event, capped, env, vocab):
             "equals": a[0] <= b[1] and b[0] <= a[1], "is not": not (a[0] == a[1] == b[0] == b[1])}[n[1]]
 
 
-def count_signs(e, s):
+def count_signs(e, s, env, vocab):
     """식 e 가 읽는 횟수마다 (사건, 부호). 횟수가 늘면 e 가 늘거나 그대로이면 s, 줄거나 그대로이면 -s, 모르면 0 이다."""
-    k = e[0]
-    if k == "count":
-        return [(e[1], s)]
-    if k == "bin":
-        return count_signs(e[2], s) + count_signs(e[3], s if e[1] == "+" else -s)
-    if k in ("larger", "smaller"):
-        return count_signs(e[1], s) + count_signs(e[2], s)
-    if k in ("as", "since"):
-        return count_signs(e[1], s)
-    if k in ("times", "div") and e[2][0] == "num" and e[2][1] and (k == "times" or e[2][1] > 0):
-        return count_signs(e[1], s if e[2][1] > 0 else -s)
-    if k == "times" and e[1][0] == "num" and e[1][1]:
-        return count_signs(e[2], s if e[1][1] > 0 else -s)
-    if k == "sum":      # 더하는 식만 안다. where 의 조건이 읽는 횟수는 모른다
-        return count_signs(e[1], s) + [(n[1], 0) for x in e[2:] if isinstance(x, tuple) for n in walk(x) if n[0] == "count"]
-    return [(n[1], 0) for n in walk(e) if n[0] == "count"]
+    def go(e, s):
+        k = e[0]
+        if k == "count":
+            return [(e[1], s)]
+        if k == "bin":
+            return go(e[2], s) + go(e[3], s if e[1] == "+" else -s)
+        if k in ("larger", "smaller"):
+            return go(e[1], s) + go(e[2], s)
+        if k in ("as", "since"):
+            return go(e[1], s)
+        if k == "times" and not (reads(e[1]) and reads(e[2])):      # 곱하는 쪽이 타입의 한계 안에서 한 부호이면 안다
+            x, by = (e[1], e[2]) if reads(e[1]) else (e[2], e[1])
+            return go(x, s * side(by))
+        if k == "div" and not reads(e[2]):
+            return go(e[1], s * side(e[2]))
+        if k == "sum":      # 더하는 식만 안다. where 의 조건이 읽는 횟수는 모른다
+            return go(e[1], s) + [(n[1], 0) for x in e[2:] if isinstance(x, tuple) for n in walk(x) if n[0] == "count"]
+        return [(n[1], 0) for n in walk(e) if n[0] == "count"]
+
+    def reads(e):
+        return any(n[0] == "count" for n in walk(e))
+
+    def side(e):
+        got = interval(e, env, vocab)
+        return 0 if got is None else 1 if got[0] >= 0 else -1 if got[1] <= 0 else 0
+    return go(e, s)
 
 
 def polarity(e, way, env, vocab, out):

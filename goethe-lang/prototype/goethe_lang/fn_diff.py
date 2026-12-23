@@ -167,7 +167,8 @@ def run_unit_diff(args):
         for item in res["behaviour"]:
             item["diagnostic"] = add(res, diag("behaviour-changed", at, trace_text=item["input_text"]))
         differ = bool(found)
-        res["rules_only"] = add(res, diag("rules-changed", at, noun=g.ROW, n=len(both))) if not found and both and rules(old) != rules(g) else None
+        same_but = not found and both and rules(old) != rules(g)
+        res["rules_only"] = add(res, diag("rules-changed", at, noun=g.ROW, n=len(both))) if same_but else None
     res["guarantees"] = [add(res, d) for d in guarantees(old, g, at, inputs) + changes]
     changed = differ or any(d["code"] != "approval-reset" for d in res["guarantees"])
     probs = problems(examine(old, world))

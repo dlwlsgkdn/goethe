@@ -303,12 +303,38 @@ class FilesTest(unittest.TestCase):
 
         def pairs():
             res = c.run("audit", "visit.goethe", "--world", c.path("gym.world"))
-            return [b.get("pair") for b in res["reliance"]["branches"]]
+            return [(b["rows"], b.get("by")) for b in res["reliance"]["branches"]]
         before = pairs()
-        self.assertTrue(before and all(before), before)
+        self.assertEqual(before, [(["1", "2"], None), (["1", "3"], None)])      # by 가 없으면 구문으로 확인한 짝이다
         self.assertTrue(self.round(c, "visit.goethe", "gym.world"))
         self.assertEqual(pairs(), before)
         self.assertEqual(read(c.path("visit.goethe")).count("| either (total less than 10) or (grade equals Gold)"), 2)
+
+    def test_rows_with_two_bars(self):
+        """줄머리에 | 를 둘 적은 행도 읽히므로(syntax) when 칸만 바꾼다(두 번째 독립 검토)."""
+        c = self.gym(g="not (not (total less than 10))")
+        c.write("visit.goethe", read(c.path("visit.goethe")).replace("  | 1 |", "  || 1 |"))
+        self.assertTrue(self.round(c, "visit.goethe", "gym.world"))
+        self.assertIn("  || 1 | Waiting, Inside | Enter | total less than 10", read(c.path("visit.goethe")))
+
+    def test_the_order_of_arguments(self):
+        """인자의 차례만 다른 두 조건도 짝이고(audit 은 선언한 차례로 견준다), 결정표의 칸의 부름도 선언한 차례로 적는다. 쉼표가 있는
+        인자는 괄호로 묶어야 다시 읽힌다(두 번째 독립 검토)."""
+        c = fixture(self, "tools", POOL + ("cut.goethe",))
+        a, b = "Cut(total: total, grade: grade)", "Cut(grade: grade, total: total)"
+        head = "{} F(total: Won, grade: Grade) : Won     uses Pool  grammar: 2\nunapproved\n\n"
+        c.write("d.goethe", head.format("decision") + f"table\n  | # | total | grade | result |\n  | 1 | at least {b} | Gold | {b} |\n"
+                f"  | 2 | at least {b} | Basic | 0 |\n  | 3 | less than {b} | any | 0 |\nalways\n  none\n")
+        f, _ = load(c.path("d.goethe"), c.path("pool.world"))
+        conds = pair(*[parse_expr(t, f.vocab.enums, names=f.vocab.names, grammar=2, cond=True, bound=tuple(f.params)) for t in (
+            f"(not ({a} equals 0)) and (not (total equals 0))", f"not ((not ({b} equals 0)) and (not (total equals 0)))")], f.vocab)
+        self.assertEqual(conds[0], ("not", conds[1]))
+        self.assertTrue(self.round(c, "d.goethe", "pool.world"))
+        self.assertEqual((read(c.path("d.goethe")).count(a), read(c.path("d.goethe")).count(b)), (4, 0))
+        for text in ("Cut(total: (sum of d.paid for d in desks where d.paid is one of 1, 2), grade: Gold) at most 3",
+                     "Cut(total: sum of d.paid for d in desks where d.paid at least 1, grade: Gold) at most 3"):
+            e = parse_expr(text, f.vocab.enums, names=f.vocab.names, grammar=2, cond=True, bound=())
+            self.assertEqual(WRITE(e), text)
 
     def test_within_keeps_the_state_of_another_entity(self):
         """within 의 '<…>.state is one of …' 는 표의 상태만 받는다(closure). 다른 개체의 상태를 그 꼴로 바꾸지 않는다(독립 검토)."""

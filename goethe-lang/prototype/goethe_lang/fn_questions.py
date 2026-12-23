@@ -13,19 +13,21 @@
 ([2/3])는 변이마다 다시 보지 않는다.
 
 경계를 옮긴 변이는 견주는 식이 경계의 값인 입력에서만 답이 다르다. 그런 입력이 범위에 없으면 질문이 되지 못한다. 양쪽 값이 범위에
-다 있지는 않은 경계를 따로 늘어놓고, 질문을 만들지 못한 것은 그렇게 적는다(edges, 16.3 의 발견 19). 검사기가 값을 지어내지는 않는다(14절의 "경계값 자동 생성")."""
+다 있지는 않은 경계를 따로 늘어놓고, 질문을 만들지 못한 것은 그렇게 적는다(edges, 16.3 의 발견 19). 검사기가 값을 지어내지는
+않는다(14절의 "경계값 자동 생성")."""
 import copy
+from fractions import Fraction
 from itertools import product
 
 from . import boundary
 from .errors import GoetheError, WDViolation
 from .fn_examples import answer_text, example_holds
-from .function import enumerated, examine, load, problems, spelled
+from .formatter import WRITE
+from .function import enumerated, examine, load, problems
 from .ir import walk
 from .questions import CONSTRUCT_MUTATIONS, CONSTRUCT_WORDS, as_mutants, replace_nth, shapes, stored_as
 from .registry import diag
 from .result import add, failed, finish, new
-from .whole import never
 
 
 def spot_name(f, b, s):
@@ -133,7 +135,7 @@ def matched(g, env):
 
 def none_at_all(g, cond):
     """조건 cond 에 맞는 입력이 선언된 전체에도 없음을 아는가."""
-    return never(cond, lambda x: g.ptypes.get(x[1]) if x[0] == "var" else None, g.vocab, g.requires)
+    return boundary.empty(cond, g.env(), g.vocab, lambda x: g.ptypes.get(x[1]) if x[0] == "var" else None, g.requires)
 
 
 def judge(g, inputs, base=None, m=None):
@@ -182,49 +184,34 @@ def judge(g, inputs, base=None, m=None):
     return by, got
 
 
-def distance(s, v):
-    """경계 s 의 양쪽 값이 bound 에서 떨어진 정도 (아래쪽, 위쪽). 없는 값인 쪽은 None 이다."""
-    got = boundary.sides(s, v[0], v[1])
-    if got is not None:
-        return tuple(None if x is None else x - s.bound[1] for x in got)
-    step = boundary.step_between(s.x, s.bound, v[0], v[1])
-    return (-step, 0) if s.below else (0, step)
-
-
-def barred(f, x, d):
-    """requires 가 식 x 의 값 d 를 아예 받지 않음을 아는가. 그런 값은 범위에 더해도 쓰이지 않는다."""
-    if f.requires is None or x[0] != "var":
-        return False
-    return none_at_all(f, ("cmp", "equals", x, ("num", d)))
-
-
 def edges(f, inputs):
     """갈래의 조건(과 예·아니오인 값)의 경계마다 양쪽 값이 열거한 입력에 있는가(16.3 의 발견 19 의 경계 쪽. 판정이 아니라 보고다).
-    [{where, expr, values, missing, asked}]. values 는 있는 쪽, missing 은 없는 쪽의 값의 글이고, asked 는 이 경계를 옮긴 변이가
-    답을 바꾸는 입력(견주는 식이 경계의 값인 것)이 있는가다. 여러 갈래가 같은 경계를 적으면 처음 적힌 자리에 한 번 적는다."""
-    out, told, v = [], {}, (f.env(), f.vocab)
+    [{where, expr, values, missing, asked}]. values 는 있는 쪽, missing 은 없는 쪽의 값이고, asked 는 이 경계를 옮긴 변이가 답을
+    바꾸는 입력(견주는 식이 경계의 값인 것)이 있는가다. requires 가 받지 않는 값은 범위에 더해도 쓰이지 않으므로 없다고 적지
+    않는다. 여러 갈래가 같은 경계를 적으면(less than 10 과 at least 10, at most 9 와 at least 10) 처음 적힌 자리에 한 번 적는다."""
+    out, told, env = [], {}, f.env()
     found = [(b, s, spot_name(f, b, s)) for b in f.branches for s in boundary.spots(b["cond"])]
     found += [(f.branches[i], s, f"{f.branch_name(f.branches[i])} 의 값 '{boundary.said(s)}'") for i, s in result_spots(f)]
     for b, s, where in found:
-        lit = s.bound[1] if s.bound[0] == "num" else None
-        at = [d + (lit or 0) for d in distance(s, v) if d is not None]
-        key = (repr(s.x), None if lit is not None else repr(s.bound), tuple(sorted(at)))
-        apart = set()
-        for args in inputs if key not in told else ():
-            env = dict(zip(f.params, args))
-            try:
-                apart.add(f.ev(s.x, env) - f.ev(s.bound, env) + (lit or 0))
-            except WDViolation:
-                pass
-        if key in told:     # 이웃한 갈래가 같은 경계를 저마다 적는다(less than 10 과 at least 10, at most 9 와 at least 10)
-            told[key]["asked"] = told[key]["asked"] or (lit or 0) in told[key]["values"]
-            continue
-        told[key] = {"where": where, "line": b["line"],
-                     "expr": spelled(s.x) if lit is not None else f"({spelled(s.x)}) - ({spelled(s.bound)})",
-                     "values": [d for d in at if d in apart],
-                     "missing": [d for d in at if d not in apart and not (lit is not None and barred(f, s.x, d))],
-                     "asked": (lit or 0) in apart}
-        out.append(told[key])
+        key = (s.line.name, boundary.around(s, env, f.vocab))
+        if key not in told:
+            lit = s.bound[1] if s.bound[0] == "num" else None
+            diff, reached = s.x if lit is not None else ("bin", "-", s.x, s.bound), set()
+            for args in inputs:
+                try:
+                    reached.add(f.ev(s.x, dict(zip(f.params, args))) - f.ev(s.bound, dict(zip(f.params, args))) + (lit or 0))
+                except WDViolation:
+                    pass
+            both = [d for d in boundary.sides(s, env, f.vocab) if d is not None]
+            told[key] = ({"where": where, "line": b["line"],
+                          "expr": WRITE(s.x) if lit is not None else WRITE(("bin", "-", s.x, s.bound)),
+                          "values": [d for d in both if d in reached],
+                          "missing": [d for d in both if d not in reached and not (
+                              f.requires is not None and none_at_all(f, ("cmp", "equals", diff, ("num", d))))],
+                          "asked": False}, {(d - (lit or 0) - boundary.line(s.x, s.bound).c)
+                                            / Fraction(boundary.line(s.x, s.bound).k) for d in reached})
+            out.append(told[key][0])
+        told[key][0]["asked"] = told[key][0]["asked"] or s.at in told[key][1]
     return out
 
 
@@ -276,11 +263,11 @@ def run_unit_questions(args, progress=None):
             else:
                 q = {"input": input_json(f, diff), "input_text": f.shown(diff), "current": told(f, base[diff]),
                      "mutant": told(g, answers[diff])}
-                found.append((m.get("cut"), (diff, q["current"], q["mutant"]), m["target"], dict(x, **q)))
+                found.append((m.get("cut"), (diff, q["current"], q["mutant"]), m["target"], dict(x, n=0, **q)))
         if progress is not None:
             progress({"command": "questions", "done": n, "total": len(ms), "target": m["target"],
                       "change": m["change"]})
-    res["open"] = [dict(q, target=target) for target, q in boundary.together(found)]
+    res["open"] = boundary.together(found)
     for n, q in enumerate(res["open"], 1):
         q["n"] = n
         q["diagnostic"] = add(res, diag("open-question", f.at(f.line), target=q["target"], change=q["change"]))
@@ -339,7 +326,7 @@ def print_unit_questions(res):
     print(f"\n이미 답한 변이 {len(res['answered'])}개  (examples 가 배제합니다)")
     for x in res["answered"]:
         print(f"  - {x['target']}: {x['change']}  ⇒  {', '.join(x['examples'])}")
-    print(f"\n사람이 답해야 하는 질문 {len(res['open'])}개")
+    print(f"\n사람이 답해야 하는 질문 {len(res['open'])}개{boundary.merged_text(res['open'])}")
     for q in res["open"]:
         print(f"\n  질문 {q['n']} / {len(res['open'])}     대상: {q['target']}")
         print(f"    입력     : {q['input_text']}")

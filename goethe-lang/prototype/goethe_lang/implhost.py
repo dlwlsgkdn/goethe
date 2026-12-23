@@ -18,7 +18,9 @@
   {"world": 범위}                           {"ok": true}
   {"cases": [[시나리오, 사건, 인스턴스], …]}  {"results": [[내보낸 것, 관찰, 글의 끝 자리], …], "out": 글, "fail": 멈춤}
   {"walks": [[[사건, 인스턴스], …], …]}     {"results": [[[내보낸 것, 관찰, 글의 끝 자리], …], …], "out", "fail"}
-  {"calls": [{입력: 값}, …]}                {"results": [["value", 수나 글, 끝 자리] 나 ["other", repr, 끝 자리] 나 ["raised", 예외, 글, 끝 자리], …], "out"}
+  {"calls": [{입력: 값}, …]}                {"results": [["value", 수나 글, 끝 자리] 나 ["other", repr, 끝 자리] 나
+                                                        ["huge", 비트 수, 끝 자리] 나
+                                                        ["raised", 예외, 글, 끝 자리], …], "out"}
 
 case 하나는 새 Service 에 시나리오를 차례로 넣고 마지막 사건의 결과를 낸다. walk 하나는 새 Service 에
 사건을 차례로 넣으며 걸음마다 결과를 낸다. 구현이 예외를 내면 거기서 멈추고 fail 에 그 자리
@@ -75,11 +77,20 @@ def _call(fn, given, buf):
     값의 이름과 같은 글을 내는 객체가 이름으로 보이지 않게)."""
     try:
         got = fn(**given)
+        if isinstance(got, int) and got.bit_length() > 4096:    # 아주 큰 정수는 글로 바꾸지 못한다(ValueError)
+            return ["huge", got.bit_length(), buf.tell()]
         if isinstance(got, (int, str)) and not isinstance(got, bool):
             return ["value", got, buf.tell()]
         return ["other", _text(repr, got), buf.tell()]
     except BaseException as e:   # noqa: BLE001 — 거절도 예외다. 진술의 사유와 견주는 것은 검사기가 한다
         return ["raised", type(e).__name__, _text(str, e), buf.tell()]
+
+
+class Output(io.StringIO):
+    """구현이 찍는 글을 받는 곳. 구현이 sys.stdout 을 닫아도 이 프로세스는 이어서 읽는다."""
+
+    def close(self):
+        pass
 
 
 def main(path, unit=None):
@@ -94,7 +105,7 @@ def main(path, unit=None):
         proto.write(text + "\n")
         proto.flush()
 
-    buf = io.StringIO()
+    buf = Output()
     try:
         with contextlib.redirect_stdout(buf):
             path = os.path.abspath(path)
@@ -124,7 +135,7 @@ def main(path, unit=None):
                             rec[k] = [tuple(x) for x in v]
             send({"ok": True})
             continue
-        buf = io.StringIO()
+        buf = Output()
         results, fail = [], None
         with contextlib.redirect_stdout(buf):
             if "calls" in msg:

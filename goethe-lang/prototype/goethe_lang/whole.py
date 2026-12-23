@@ -102,12 +102,6 @@ def look(conds, types, vocab, given=None):
     return out
 
 
-def never(cond, types, vocab, given=None):
-    """조건 cond 가 선언된 전체에서도 성립하지 않음을 아는가. 단순한 비교가 아니어서 모르면 False 다."""
-    got = look([("not", cond)], types, vocab, given)
-    return got is not None and got["gap"] is None
-
-
 def text(at):
     """값의 짝의 글: credit 1500, coin 100."""
     from .formatter import WRITE

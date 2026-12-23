@@ -76,13 +76,13 @@
       "target": "갈래 2 의 조건 'total between 10 and 29 inclusive'",
       "change": "inclusive → 위 끝을 뺌 (이웃한 갈래도 함께 옮김)",
       "operator": "boundary",
+      "n": 1,
       "input": {
         "total": 29
       },
       "input_text": "(total 29)",
       "current": "31  (갈래 2)",
       "mutant": "refused Full  (갈래 3)",
-      "n": 1,
       "diagnostic": {
         "code": "open-question",
         "severity": "note",

@@ -66,7 +66,8 @@ def unit_reliance(f, world, got, units):
     out = {"inputs": [{"name": p, "type": f.ptypes[p], "values": list(enumerated(f, p, world)),
                        "opened": "declared" if p in f.opened else "values"} for p in f.params],
            "enumerated": got["summary"]["inputs"], "required": len(inputs), "refusals": refusals(f, inputs),
-           "whole": of_unit(f), "since": got["done"], "cited": [], "edges": edges(f, inputs), "calls": [u for u, _ in units.values()]}
+           "whole": of_unit(f), "since": got["done"], "cited": [], "edges": edges(f, inputs),
+           "calls": [u for u, _ in units.values()]}
     for (_, ref), at in got["cited"].items():
         known = set(units[at["unit"].name][1] or ())
         beyond = [a for a in at["args"] if a not in known]

@@ -19,6 +19,9 @@ and 와 either 는 앞에서 정해지면 뒤를 평가하지 않는다(model.ev
 짝인 두 조건(G 와 not (G))은 표준형으로 바꾼 뒤에도 구문으로 짝이게 쓴다(pair, pairs). audit 은 짝을 구문으로 안다
 (closure.other_pair).
 
+표준형은 앞의 식과 뜻이 같다. 검사기가 구문으로만 아는 것(since guard 가 좁히는 입력 따위)은 줄인 꼴에서 더 많이 알 수 있어, 근거를
+확인하지 못해 실패하던 단위가 바꾼 뒤에 통과할 수는 있다.
+
 받는 파일은 함수, 결정표, 기능이다. 기능에서는 when 칸과 always, within 의 조건만 쓴다. examples 와 approved: 줄은 사람의 것이라
 어느 파일에서도 바꾸지 않는다. 어휘와 범위 파일은 받지 않는다. 명령은 새 글을 표준 출력에 찍을 뿐 파일을 고치지 않는다."""
 import re
@@ -81,19 +84,33 @@ def merged(items, enums):
     return out
 
 
-def canon(e, vocab):
-    """식 e 의 표준형."""
+def ordered(e, vocab):
+    """식 e 의 부름의 인자를 모두 선언한 차례로 둔 식(규칙 6)."""
     if isinstance(e, list):
-        return [canon(x, vocab) for x in e]
+        return [ordered(x, vocab) for x in e]
     if not isinstance(e, tuple) or not e or not isinstance(e[0], str):
         return e
     if e[0] == "call" and len(e) >= 4:
         d = callee(vocab, e[1])
-        args = dict(zip(e[3], [canon(a, vocab) for a in e[2]]))
+        args = dict(zip(e[3], [ordered(a, vocab) for a in e[2]]))
         order = [p for p in d["params"] if p in args] if d else []
         order = order if len(order) == len(e[3]) else list(e[3])
         return ("call", e[1], [args[p] for p in order], order) + tuple(e[4:])
-    e = (e[0],) + tuple(canon(x, vocab) for x in e[1:])
+    return (e[0],) + tuple(ordered(x, vocab) for x in e[1:])
+
+
+def canon(e, vocab):
+    """식 e 의 표준형."""
+    return shorter(ordered(e, vocab), vocab)
+
+
+def shorter(e, vocab):
+    """인자의 차례를 맞춘 식 e 를 규칙 1~5 로 줄인 식."""
+    if isinstance(e, list):
+        return [shorter(x, vocab) for x in e]
+    if not isinstance(e, tuple) or not e or not isinstance(e[0], str):
+        return e
+    e = (e[0],) + tuple(shorter(x, vocab) for x in e[1:])
     if e[0] == "not":
         if e[1][0] == "not":
             return e[1][1]
@@ -111,6 +128,7 @@ def pair(a, b, vocab):
     """조건 둘의 표준형. 한쪽이 다른 쪽의 not 이면 바꾼 뒤에도 그렇게 둔다."""
     if a is None or b is None:
         return tuple(None if x is None else canon(x, vocab) for x in (a, b))
+    a, b = ordered(a, vocab), ordered(b, vocab)
     if a == ("not", b):
         y = canon(a, vocab)
         if y[0] == "not":
@@ -126,7 +144,7 @@ def pairs(conds, vocab):
     """이름마다의 조건 {이름: (식, 짝이 될 수 있는 이름들)} 의 표준형. 행 하나가 상태 여럿을 덮으면 짝이 여럿일 수 있다. 맨 바깥의
     not 을 뗀 식이 같고 not 의 수의 홀짝이 다른 조건이 같은 칸에 있으면, 그 둘을 pair 로 쓴 꼴의 이쪽과 저쪽으로 적는다."""
     def bare(e):
-        n = 0
+        e, n = ordered(e, vocab), 0
         while e[0] == "not":
             e, n = e[1], n + 1
         return e, n % 2
@@ -216,12 +234,19 @@ class Writer:
         if k == "call":
             if not e[2]:
                 return e[1]
+            if len(e) < 4:      # 지금 문법(6칸 행)의 부름은 인자를 차례로 적는다
+                return f"{e[1]}({', '.join(map(self.arg, e[2]))})"
             return f"{e[1]}({', '.join(f'{n}: {self.arg(a)}' for n, a in zip(e[3], e[2]))})"
         return f"({self.prop(e)})"
 
     def arg(self, e):
-        """부름의 인자. 인자의 since 는 근거의 쉼표가 다음 인자의 쉼표와 헷갈리지 않게 괄호로 묶는다."""
-        return f"({self.prop(e)})" if e[0] == "since" else self.prop(e)
+        """부름의 인자. 괄호 밖에 쉼표가 있는 글(since 의 근거들, is one of 의 값들)은 그 쉼표가 다음 인자의 쉼표와 헷갈리지
+        않게 괄호로 묶는다."""
+        text, depth, comma = self.prop(e), 0, False
+        for c in text:
+            depth += {"(": 1, ")": -1}.get(c, 0)
+            comma = comma or c == "," and depth == 0
+        return f"({text})" if e[0] == "since" or comma else text
 
     def coll(self, c):
         k = c[0]
@@ -412,8 +437,8 @@ def format_table(m, f):
         row = [cells[0]]
         for h, text in zip(f.heads, cells[1:-1]):
             c = read_cell(f, h, text, cells[0], {})
-            new = cell_text(c, h)
-            row.append(new if read_cell(f, h, new, cells[0], {}) == c else text)
+            new = cell_text(c if h["cond"] else ordered(c, v), h)
+            row.append(new if ordered(read_cell(f, h, new, cells[0], {}), v) == ordered(c, v) else text)
         row.append(f"refused {b['refused']}" if b["refused"] else kept(canon(value(cells[-1]), v), cells[-1], value))
         rows.append(row)
     wide = [max(width(r[i]) for r in rows) for i in range(len(rows[0]))]
@@ -437,8 +462,9 @@ def format_feature(path, feat, vocab):
             continue
         _, line, _ = m.src.split(r["line"])
         cells = line.split("|")
-        old = cells[at + 1]
-        cells[at + 1] = " " + text + " " * max(1, width(old) - 1 - width(text))
+        k = at + len(line) - len(line.lstrip("|"))      # 줄머리의 | 는 몇 개이든 하나로 읽는다(syntax)
+        old = cells[k]
+        cells[k] = " " + text + " " * max(1, width(old) - 1 - width(text))
         m.src.replace([r["line"]], [line], "|".join(cells))
     m.statements("always", lambda text: ("", ()))
 

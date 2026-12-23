@@ -890,7 +890,7 @@ def result_kind(f, u, e):
 
 def load(path, world_path=None):
     """함수나 결정표 파일 path 와 그 어휘, 범위, 부른 함수를 읽는다. (함수나 결정표, 범위)."""
-    need_file("function", path)
+    need_file("feature", path)      # 없는 파일의 종류는 모르므로 다른 명령과 같은 글이다
     f = read_unit(path)
     lib = Library(path, f.vocab)
     # 같은 폴더에 같은 어휘를 쓰는 같은 이름의 함수나 결정표가 또 있으면 그 파일의 check 도 부르는 쪽과 같은 twice 오류다
@@ -1134,18 +1134,33 @@ def unit_basis(g):
 def cited_failures(g, world):
     """다른 단위의 명제를 인용한 since 의 값(2단계의 마)이 범위 world 가 연 입력에서 담기지 않거나 인용한 명제가 거짓이면 그
     진단들. 이 근거는 선언된 전체에서 다 보지 못하므로(how explored, 발견 18) 부르는 쪽도 제 범위에서 함께 본다. 그 범위가 g 의
-    입력을 열지 않으면 확인하지 못한 것이므로 그 까닭이다. 범위를 모르면(닫힘만 보는 시험) 빈 목록이다."""
+    입력을 열지 않으면 확인하지 못한 것이므로 그 까닭이다. 갈래가 하나로 정해지지 않는 입력은 g 의 check 의 몫이라 건너뛰고
+    나머지를 본다. 범위를 모르면(닫힘만 보는 시험) 빈 목록이다."""
     if world is None or not any(b["value"] is not None and cited_refs(b) for b in g.branches):
         return []
     seen = g.__dict__.setdefault("_cited", {})
     if id(world) not in seen:
         closed = values_problems(g, world)
         seen[id(world)] = [e.diagnostics[0].to_dict() for e in closed]
-        values = None if closed else branches(g, world)[2]
-        if values is not None:
+        if not closed:
+            values = settled(g, world)
             done = [dict(c) for c in unit_basis(g)[1] if c["how"] in ("cited", "explored")]
             seen[id(world)] = outcomes(g, values, done)[0] + reached(g, values)[0]
     return seen[id(world)]
+
+
+def settled(g, world):
+    """범위 world 가 연 입력 가운데 requires 가 성립하고 값을 내는 갈래 하나에 맞는 것들."""
+    out = []
+    for args in product(*[enumerated(g, p, world) for p in g.params]):
+        env = dict(zip(g.params, args))
+        try:
+            got = g.matched(env) if g.holds(g.requires, env) else []
+        except WDViolation:
+            continue
+        if len(got) == 1 and not got[0]["refused"]:
+            out.append(args)
+    return out
 
 
 def failing(vocab, name, world=None, seen=None):
@@ -1570,7 +1585,7 @@ def resting_on(c):
 def why_explored(c):
     """근거 대신 탐색으로 확인한 까닭(fn_cited.basis_entry 의 why)."""
     if c["why"] == "too-many":
-        return f"근거가 성립하는 값이 {c['n']}가지로 상한 {DECLARED_MAX} 을(를) 넘음"
+        return f"입력과 부른 단위의 결과의 짝이 {c['n']}가지로 상한 {DECLARED_MAX} 을(를) 넘음"
     if c["why"] == "kind":
         return "부른 단위의 결과가 예·아니오임"
     return f"근거만으로는 입력 {c['input']}" + "".join(f", {x}" for x in c["chosen"]) + f" 에서 {c['detail']}"

@@ -43,7 +43,8 @@
      not G, 결정 199의 두 짝)이 아닐 때만 있고 값은 'explored'다(탐색이 도달한 값마다 정확히 한 갈래가 성립하는지 봄, 결정 259)
      C-54 마 가 판을 올리지 않고 더한 것. 기능의 결과는 예전 키 그대로이고, 있을 때만 있는 키만 늘었다: audit 의 reliance 의
      branches 에 whole({gap, overlap{input, rows}}. 선언된 전체에서 본 겹침과 빈틈)과 calls 에 since(부른 단위가 다른 단위의
-     명제를 인용한 근거). 함수와 결정표를 받은 questions, test, diff, audit 의 결과에는 feature 대신 unit({kind, name})이
+     명제를 인용한 근거), questions 의 open 의 항목에 merged(같은 경계를 옮겨 한 질문으로 묶은 변이의 수. 그 target 은 묶은
+     것들의 이름). 함수와 결정표를 받은 questions, test, diff, audit 의 결과에는 feature 대신 unit({kind, name})이
      있다. questions 는 edges(경계마다 범위에 있는 값과 없는 값, 질문을 만들었는지인 asked), test 는 mismatch(어긋난 입력
      하나)를 두고, diff 의 behaviour 는 갈래의 짝마다이고, audit 의 reliance 는 inputs, refusals, whole, since, cited, edges,
      calls 다. 두 명령을 더했다: expand 의 entries(행이나 갈래마다의 펼친 꼴), fmt 의 text(새 글)와

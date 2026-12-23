@@ -2,8 +2,9 @@
 """2단계의 결정표(제안 문서 7절, 17.3 의 나. C-54 나).
 
 결정표 파일은 머리줄 'decision <이름>(<입력>: <타입>, …) : <결과 타입>     uses <어휘>  grammar: 2', 승인 줄, 그리고 절
-table, always 와 적지 않아도 되는 examples(2단계의 마)의 차례다(부록의 decision. requires 는 없다. 머리줄의 refuses 와 result 칸의 refused 는 14-1 의 (가)로 받는다). table 의 첫 줄은 머리 행 '| # | <살펴볼 식> | … |
-result |' 이고, 그 아래 행마다 번호, 머리의 식마다 칸 하나, result 를 적는다.
+table, always 와 적지 않아도 되는 examples(2단계의 마)의 차례다(부록의 decision. requires 는 없다. 머리줄의 refuses 와 result
+칸의 refused 는 14-1 의 (가)로 받는다). table 의 첫 줄은 머리 행 '| # | <살펴볼 식> | … | result |' 이고, 그 아래 행마다 번호,
+머리의 식마다 칸 하나, result 를 적는다.
 
 칸은 'any'(보지 않음), '<비교> <항>'(at least, at most, more than, less than, equals, is not), 'is one of <값>, …', 결정표의
 칸에 한해 'between <항> and <항> inclusive'(평가 반복 2바퀴의 설계 변경 3-2 의 (가)), 값 하나(열거 값, 정수 리터럴, yes, no.

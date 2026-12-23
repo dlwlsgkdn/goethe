@@ -61,22 +61,33 @@ def based(e):
     return (e[1], f" since {', '.join(e[2])}") if e[0] == "since" else (e, "")
 
 
+def names(e):
+    """식 e 에 적힌 이름들(읽는 것과 묶는 것)."""
+    return {n[1] for n in walk(e) if n[0] in ("var", "forall", "forsome")} | {n[2] for n in walk(e) if n[0] == "sum"}
+
+
 def filled(e, given):
-    """식 e 가 읽는 이름을 given(이름 → 식)으로 바꾼 식. e 안의 sum of 가 묶는 이름은 그대로이고, 넣는 식이 그 이름을 읽으면
-    묶는 쪽의 이름을 바꾼다."""
+    """식 e 가 읽는 이름을 given(이름 → 식)으로 바꾼 식. e 안의 sum of 와 for every, for some 이 묶는 이름은 그대로이고, 넣는
+    식이 그 이름을 읽으면 묶는 쪽의 이름을 바꾼다."""
     if isinstance(e, list):
         return [filled(x, given) for x in e]
     if not isinstance(e, tuple) or not e:
         return e
     if e[0] == "var":
         return given.get(e[1], e)
-    if e[0] == "sum":
-        name, inside = e[2], {k: x for k, x in given.items() if k != e[2]}
-        while any(n == ("var", name) for x in inside.values() for n in walk(x)):
+    if e[0] in ("sum", "forall", "forsome"):
+        bound = e[2] if e[0] == "sum" else e[1]
+        body = (e[1], e[4]) if e[0] == "sum" else (e[3],)
+        name, inside = bound, {k: x for k, x in given.items() if k != bound}
+        # 새 이름은 넣는 식이 읽는 이름도, 몸이 이미 쓰는 이름도 아니어야 한다
+        while any(n == ("var", name) for x in inside.values() for n in walk(x)) or \
+                name != bound and any(name in names(x) for x in body if x is not None):
             name += "2"
-        if name != e[2]:
-            inside[e[2]] = ("var", name)
-        return ("sum", filled(e[1], inside), name, filled(e[3], given), filled(e[4], inside))
+        if name != bound:
+            inside[bound] = ("var", name)
+        if e[0] == "sum":
+            return ("sum", filled(e[1], inside), name, filled(e[3], given), filled(e[4], inside))
+        return (e[0], name, filled(e[2], given), filled(e[3], inside))
     return tuple(filled(x, given) for x in e)
 
 

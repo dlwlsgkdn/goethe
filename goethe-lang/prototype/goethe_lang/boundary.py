@@ -7,42 +7,97 @@
 (평가 보고서 2026-12-04 의 5절 (B)). 그래서 이웃한 갈래의 조건을 함께 옮긴다(moved).
 
   갈래 i 의 조건 C 에서 비교 하나를 바꾼 조건이 C' 이면 답이 바뀌는 곳은 견주는 식 x 가 경계의 값인 곳 가운데 C 와 C' 의 답이
-  다른 곳뿐이다. 거기서 다른 갈래 j 의 조건 D 는 D* 로 바뀌고 나머지에서는 그대로다. D* 는 D 가 x 를 견준 비교들의 답을 x 가
-  경계 바로 건너편의 값일 때의 답으로 바꾼 것이다(shifted). x 를 읽는 다른 비교(x at least y 따위)는 제 값으로 본다.
+  다른 곳뿐이다. 거기서 다른 갈래 j 의 조건 D 는 D* 로 바뀌고 나머지에서는 그대로다. D* 는 D 에서 이 경계의 식을 견준 비교들의
+  답을 그 식이 경계 바로 건너편의 값일 때의 답으로 바꾼 것이다(shifted). x 를 읽는 다른 비교(x at least y 따위)는 제 값으로 본다.
+
+이 경계의 식을 견준 비교인지는 글이 아니라 두 항의 차로 가린다(line). 차를 변하는 부분과 상수로 풀어 변하는 부분이 같으면 같은
+식을 견준 것이다: n less than 10 과 n at least 10, n at most m 과 n at least (m + 1), (total + 5) at most 25 와 total at least 30.
 
 경계 너머의 갈래가 없으면 빈틈이 남고 그 변이는 갈래의 검사가 기각한다. equals 와 is one of 에는 경계가 없어 옮기지 않는다.
 비교는 and, or, not, whenever, exactly when 을 지나 찾고, 부름의 인자와 for every 의 몸에서는 찾지 않는다(가장 좁은 꼴)."""
+from collections import namedtuple
+from fractions import Fraction
+from itertools import product
 from math import gcd
 
 from .ir import walk
-from .numeric import grid, interval, value_set
+from .numeric import VALUE_OF, Units, callee, grid, interval, value_set
 
 FLIP = {"at least": "more than", "more than": "at least",
         "at most": "less than", "less than": "at most"}
-# 경계 R 을 L 이 넘는 쪽. at least 와 less than 의 경계는 R 바로 아래와 R 사이이고, at most 와 more than 은 R 과 R 바로 위 사이다
+# 경계의 값이 두 항의 차가 작은 쪽으로 옮겨 가는 비교. at least 와 less than 의 경계는 같은 값 바로 아래에, at most 와 more than 은
+# 바로 위에 있다
 BELOW = ("at least", "less than")
-MIRROR = {"at least": "at most", "at most": "at least", "more than": "less than", "less than": "more than"}
 JOINS = ("and", "or", "not", "implies", "iff")
 TRUE = ("cmp", "equals", ("num", 0), ("num", 0))
 TEST = {"at least": lambda d: d >= 0, "more than": lambda d: d > 0, "at most": lambda d: d <= 0, "less than": lambda d: d < 0,
         "equals": lambda d: d == 0, "is not": lambda d: d != 0}
+SOME = 1_024        # 식이 가질 수 있는 값을 모두 세는 상한. 넘으면 눈금과 양 끝으로 본다
+LIMIT = 20_000      # empty 가 넣어 볼 값의 짝의 상한
+
+# 두 항의 차 left - right 를 k × 변하는 부분 + c 로 푼 것. name 은 변하는 부분의 이름, terms 는 그 식과 배수들이다
+Line = namedtuple("Line", "name terms k c")
+
+
+def linear(e):
+    """식 e 를 ({식의 글: (식, 배수)}, 상수)로 푼 것. 더하기, 빼기, 리터럴을 곱한 times 만 풀고 나머지는 통째로 변하는 식이다."""
+    if e[0] == "num":
+        return {}, e[1]
+    if e[0] in ("as", "since"):
+        return linear(e[1])
+    if e[0] == "bin":
+        (a, c), (b, d), sign = linear(e[2]), linear(e[3]), 1 if e[1] == "+" else -1
+        out = dict(a)
+        for name, (x, k) in b.items():
+            out[name] = (x, out.get(name, (x, 0))[1] + sign * k)
+        return {n: (x, k) for n, (x, k) in out.items() if k}, c + sign * d
+    if e[0] == "times":
+        for a, b in ((e[1], e[2]), (e[2], e[1])):
+            (one, k), (two, c) = linear(a), linear(b)
+            if not one:
+                return {n: (x, k * m) for n, (x, m) in two.items() if k}, k * c
+    if e[0] in ("times", "larger", "smaller") and repr(e[2]) < repr(e[1]):      # a times b 와 b times a 는 같은 식이다
+        return {repr((e[0], e[2], e[1]) + e[3:]): (e, 1)}, 0
+    return {repr(e): (e, 1)}, 0
+
+
+def line(left, right):
+    """두 항의 차를 푼 Line. 변하는 부분이 같은 비교끼리 이름이 같도록 배수를 나누고 첫 배수를 양수로 둔다. 변하는 것이 없으면
+    None."""
+    terms, c = linear(("bin", "-", left, right))
+    if not terms:
+        return None
+    terms = sorted(terms.items())
+    k = 0
+    for _, (_, m) in terms:
+        k = gcd(k, m)
+    k = k if terms[0][1][1] > 0 else -k
+    return Line(tuple((n, m // k) for n, (_, m) in terms), tuple((x, m // k) for _, (x, m) in terms), k, c)
+
+
+def zero(ln):
+    """두 항이 같을 때의 변하는 부분의 값(나누어떨어지지 않으면 분수. 그런 값은 없다)."""
+    return Fraction(-ln.c, ln.k)
 
 
 class Spot:
     """조건 안의 경계 하나. path 는 이음(and, or, not 따위)을 지나는 자리의 차례, node 는 비교나 between, end 는 between 의
-    끝("lo", "hi". 비교이면 None)이다. x 는 견주는 식, bound 는 경계의 식, below 는 경계가 bound 바로 아래와 bound 사이인가다."""
+    끝("lo", "hi". 비교이면 None)이다. x 와 bound 는 견주는 식과 경계의 식, line 은 그 차를 푼 것, at 은 경계의 값에서 line 의
+    변하는 부분의 값, below 는 경계의 값이 그 값이 작아지는 쪽으로 옮겨 가는가다."""
 
     def __init__(self, path, node, end=None):
         self.path, self.node, self.end = path, node, end
         if end is None:
-            op, left, right = node[1], node[2], node[3]
-            below = op in BELOW
-            # 견줄 식을 오른쪽에 둔 비교(10 at least n)는 왼쪽으로 옮겨 본다
-            if left[0] == "num" and right[0] != "num":
-                left, right, below = right, left, not below
-            self.x, self.bound, self.below = left, right, below
+            op, self.x, self.bound = node[1:4]
+            # 견줄 식을 오른쪽에 둔 비교(10 at least n)는 왼쪽으로 옮겨 적는다
+            if self.x[0] == "num" and self.bound[0] != "num":
+                self.x, self.bound = self.bound, self.x
+            self.line, below = line(*node[2:4]), op in BELOW
         else:
-            self.x, self.bound, self.below = node[1], node[2 if end == "lo" else 3], end == "lo"
+            self.x, self.bound = node[1], node[2 if end == "lo" else 3]
+            self.line, below = line(self.x, self.bound), end == "lo"
+        if self.line is not None:
+            self.at, self.below = zero(self.line), below == (self.line.k > 0)
 
     def flipped(self):
         """이 경계의 값을 넣거나 뺀 새 노드."""
@@ -59,18 +114,17 @@ class Spot:
 
 
 def spots(e, path=()):
-    """조건 e 안의 경계들(적힌 차례). 값의 자리에 적은 조건(예·아니오인 결과)은 since 를 뗀 것을 본다."""
+    """조건 e 안의 경계들(적힌 차례). 값의 자리에 적은 조건(예·아니오인 결과)은 since 를 뗀 것을 본다. 두 항의 차가 변하지 않는
+    비교에는 경계가 없다."""
     if e is None:
         return []
     if e[0] == "since":
         return spots(e[1], path + (1,))
     if e[0] in JOINS:
         return [s for i, x in enumerate(e[1:], 1) for s in spots(x, path + (i,))]
-    if e[0] == "cmp" and e[1] in FLIP and (e[2][0] != "num" or e[3][0] != "num"):
-        return [Spot(path, e)]
-    if e[0] == "between" and e[1][0] != "num":
-        return [Spot(path, e, "lo"), Spot(path, e, "hi")]
-    return []
+    out = [Spot(path, e)] if e[0] == "cmp" and e[1] in FLIP else \
+        [Spot(path, e, "lo"), Spot(path, e, "hi")] if e[0] == "between" else []
+    return [s for s in out if s.line is not None]
 
 
 def put(e, path, new):
@@ -92,88 +146,161 @@ def swap(e, old, new):
     return e
 
 
-def step_between(x, bound, env, vocab):
-    """식 x 와 경계 bound 의 차가 늘 그 배수인 수(1 이상). 경계의 바로 건너편은 이만큼 떨어져 있다."""
-    return gcd(grid(x, env, vocab), grid(bound, env, vocab)) or 1
+class Values:
+    """식 하나가 선언된 전체에서 가질 수 있는 값들. 셀 수 있으면 모두(some, 차례대로)이고, 아니면 first 에서 step 씩 떨어진 것
+    가운데 lo 와 hi 사이의 것이다(모르는 끝은 None)."""
+
+    def __init__(self, some=None, first=0, step=1, lo=None, hi=None):
+        self.some, self.first, self.step, self.lo, self.hi = some, first, step, lo, hi
+
+    def under(self, v, same=False):
+        """v 보다 작은(same 이면 같은 것도) 값 가운데 가장 큰 것. 없으면 None."""
+        if self.some is not None:
+            return max((x for x in self.some if x < v or same and x == v), default=None)
+        if self.hi is not None and v > self.hi:
+            return self.hi
+        x = self.first + (v - self.first) // self.step * self.step
+        x = x - self.step if x == v and not same else x
+        return x if self.lo is None or x >= self.lo else None
+
+    def over(self, v, same=False):
+        """v 보다 큰(same 이면 같은 것도) 값 가운데 가장 작은 것. 없으면 None."""
+        if self.some is not None:
+            return min((x for x in self.some if x > v or same and x == v), default=None)
+        if self.lo is not None and v < self.lo:
+            return self.lo
+        x = self.first - (self.first - v) // self.step * self.step
+        x = x + self.step if x == v and not same else x
+        return x if self.hi is None or x <= self.hi else None
+
+
+def number_type(e, env, vocab):
+    """입력, 받은 값, 필드, 부름인 식의 수 타입. 모르면 None."""
+    if e[0] == "var" and isinstance(env.get(e[1]), tuple):
+        return vocab.types.get(env[e[1]][1])
+    if e[0] == "field":
+        owner = Units(vocab, None).entity(e[1], env)
+        return vocab.types.get(vocab.field_types.get((owner, e[2]))) if owner else None
+    if e[0] == "call":
+        d = callee(vocab, e[1])
+        return vocab.types.get((d.get("result") or "").split(",")[0].strip()) if d else None
+    return None
+
+
+def of_term(e, env, vocab):
+    """변하는 식 하나의 값들."""
+    some = value_set(e, env, vocab)
+    if some is not None:
+        return Values(sorted(some))
+    ty = number_type(e, env, vocab)
+    if ty is not None and not ty.values:
+        whole = range(ty.lo, ty.hi + 1, ty.step)        # 넓은 타입의 len 은 OverflowError 라 양 끝으로 셈한다
+        return Values(None, whole[0], ty.step, whole[0], whole[-1])
+    step, whole = grid(e, env, vocab) or 1, interval(e, env, vocab)
+    if whole is None:
+        return Values(None, 0, step)
+    lo, hi = -(-whole[0] // step) * step, whole[1] // step * step
+    return Values(None, lo, step, lo, hi) if lo <= hi else Values([])
+
+
+def reach(ln, env, vocab):
+    """Line 의 변하는 부분이 선언된 전체에서 가질 수 있는 값들."""
+    parts, n = [], 1
+    for x, k in ln.terms:
+        got = of_term(x, env, vocab)
+        parts.append((got, k))
+        n = None if n is None or got.some is None and got.lo is None else \
+            n * (len(got.some) if got.some is not None else (got.hi - got.lo) // got.step + 1)
+    if n is not None and n <= SOME:
+        lists = [[k * v for v in (g.some if g.some is not None else range(g.lo, g.hi + 1, g.step))] for g, k in parts]
+        return Values(sorted({sum(vs) for vs in product(*lists)}))
+    first, step, lo, hi = 0, 0, 0, 0
+    for g, k in parts:
+        if g.some is not None:
+            first, a, b = first + k * g.some[0], g.some[0], g.some[-1]
+            for v in g.some:
+                step = gcd(step, k * (v - g.some[0]))
+        else:
+            first, a, b, step = first + k * g.first, g.lo, g.hi, gcd(step, k * g.step)
+        a, b = (a, b) if k > 0 else (b, a)
+        lo = None if lo is None or a is None else lo + k * a
+        hi = None if hi is None or b is None else hi + k * b
+    return Values(None, first, step, lo, hi)
+
+
+def around(spot, env, vocab):
+    """경계의 양쪽 값 (아래쪽, 위쪽): line 의 변하는 부분이 가질 수 있는 값 가운데 경계에 가장 가까운 것. 그쪽에 값이 없으면 None."""
+    got = reach(spot.line, env, vocab)
+    return (got.under(spot.at), got.over(spot.at, True)) if spot.below else (got.under(spot.at, True), got.over(spot.at))
 
 
 def sides(spot, env, vocab):
-    """경계의 양쪽 값 (아래쪽, 위쪽): 견주는 식이 가질 수 있는 값 가운데 경계에 가장 가까운 것. 그쪽에 값이 없으면 그쪽은 None 이다.
-    경계의 식이 정수 리터럴일 때만 세고, 아니면 통째로 None 이다. 가질 수 있는 값은 value_set(one of 타입)이나, 눈금(grid)과
-    한계(interval)에서 읽는다."""
-    if spot.bound[0] != "num":
-        return None
-    first = spot.bound[1] if spot.below else spot.bound[1] + 1      # 위쪽의 가장 작은 정수
-    values = value_set(spot.x, env, vocab)
-    if values is not None:
-        low, high = [v for v in values if v < first], [v for v in values if v >= first]
-        return (max(low) if low else None), (min(high) if high else None)
-    step, whole = grid(spot.x, env, vocab) or 1, interval(spot.x, env, vocab)
-    low, high = (first - 1) // step * step, -(-first // step) * step
-    if whole is not None:       # 한계 밖의 값은 없는 값이다. 경계가 한계 밖이면 가장 가까운 끝까지 당긴다
-        low, high = min(low, whole[1] // step * step), max(high, -(-whole[0] // step) * step)
-        return (low if low >= whole[0] else None), (high if high <= whole[1] else None)
-    return low, high
+    """경계의 양쪽 값 (작은 쪽, 큰 쪽). 경계의 식이 리터럴이면 견주는 식의 값이고, 아니면 견주는 식에서 경계의 식을 뺀 값이다."""
+    ln = line(spot.x, spot.bound)
+    add = ln.c + (spot.bound[1] if spot.bound[0] == "num" else 0)
+    got = [None if v is None else ln.k * v + add for v in around(spot, env, vocab)]
+    return tuple(got) if ln.k > 0 else tuple(got[::-1])
 
 
 def across(spot, env, vocab):
-    """경계의 값이 옮겨 가는 쪽에서 가장 가까운 값(리터럴 경계). 그쪽에 값이 없으면 한 자리 건너의 없는 값이다."""
-    got = sides(spot, env, vocab)[0 if spot.below else 1]
-    return got if got is not None else spot.bound[1] + (-1 if spot.below else 1)
+    """경계의 값이 옮겨 가는 쪽에서 가장 가까운 값(line 의 변하는 부분의). 그쪽에 값이 없으면 한 자리 건너의 없는 값이다."""
+    got = around(spot, env, vocab)[0 if spot.below else 1]
+    return got if got is not None else spot.at + (-1 if spot.below else 1)
 
 
 def shifted(e, spot, env, vocab):
-    """조건 e 가 spot 의 식 x 를 견준 비교마다, x 가 경계의 값일 때의 답을 경계 바로 건너편의 값일 때의 답으로 바꾼 조건. 바뀌는
+    """조건 e 가 spot 의 식을 견준 비교마다, 그 식이 경계의 값일 때의 답을 경계 바로 건너편의 값일 때의 답으로 바꾼 조건. 바뀌는
     비교가 없으면 e 그대로(같은 객체)다. 같은 경계를 적은 비교는 포함과 배제만 바뀐다."""
-    literal = spot.bound[0] == "num"
-    at = spot.bound[1] if literal else 0
-    to = across(spot, env, vocab) if literal else -1 if spot.below else 1
+    to = across(spot, env, vocab)
     here = ("cmp", "equals", spot.x, spot.bound)
 
     def fixed(node, was, now):
         return node if was == now else ("or", here, node) if now else ("and", node, ("not", here))
 
-    def one(op, left, right):
-        """비교 하나. spot 의 식을 견준 것이 아니면 None."""
-        turned = {} if left == spot.x else MIRROR
-        x, y = (left, right) if left == spot.x else (right, left)
-        if x != spot.x or (y[0] != "num" if literal else y != spot.bound):
-            return None
-        test, k = TEST[turned.get(op, op)], y[1] if literal else 0
-        was, now = test(at - k), test(to - k)
-        node = ("cmp", op, left, right)
-        return ("cmp", FLIP[op], left, right) if was != now and op in FLIP and k == at else fixed(node, was, now)
+    def one(node):
+        """비교 하나. spot 의 식을 견준 것이 아니면 그대로다."""
+        ln = line(*node[2:4])
+        if ln is None or ln.name != spot.line.name:
+            return node
+        test = TEST[node[1]]
+        was, now = test(ln.k * spot.at + ln.c), test(ln.k * to + ln.c)
+        flip = was != now and node[1] in FLIP and zero(ln) == spot.at
+        return ("cmp", FLIP[node[1]]) + node[2:] if flip else fixed(node, was, now)
 
     def go(e):
         if e[0] in JOINS:
             new = tuple(go(x) for x in e[1:])
             return e if all(x is y for x, y in zip(new, e[1:])) else (e[0],) + new
         if e[0] == "cmp":
-            new = one(*e[1:4])
-            return e if new is None or new == e else new
-        if e[0] == "between" and e[1] == spot.x:
-            ends = [("at least" if e[4] else "more than", e[2]), ("at most" if e[5] else "less than", e[3])]
-            new = [one(op, e[1], k) or ("cmp", op, e[1], k) for op, k in ends]
-            if all(n == ("cmp", op, e[1], k) for n, (op, k) in zip(new, ends)):
+            return one(e)
+        if e[0] == "between":
+            ends = [("cmp", "at least" if e[4] else "more than", e[1], e[2]),
+                    ("cmp", "at most" if e[5] else "less than", e[1], e[3])]
+            new = [one(n) for n in ends]
+            if all(a is b for a, b in zip(new, ends)):
                 return e
             if all(n[0] == "cmp" for n in new):
                 return e[:4] + (new[0][1] == "at least", new[1][1] == "at most")
             return ("and", new[0], new[1])
-        if e[0] == "oneof" and e[1] == spot.x and literal:
-            new = fixed(e, at in e[2], to in e[2])
-            return e if new == e else new
+        if e[0] == "oneof" and all(isinstance(v, int) for v in e[2]):
+            ln = line(e[1], ("num", 0))
+            if ln is not None and ln.name == spot.line.name:
+                return fixed(e, ln.k * spot.at + ln.c in e[2], ln.k * to + ln.c in e[2])
         return e
     return go(e)
 
 
-def plain(e, x):
-    """조건 e 가 식 x 를 비교의 한쪽으로만 읽는가. 부름의 인자 따위로 읽으면 shifted 가 그 답을 바꾸지 못한다."""
+def elsewhere(e, spot):
+    """조건 e 가 이 경계의 식에 든 식 하나를 이 경계의 식을 견준 비교가 아닌 데서 읽으면(부름의 인자, 다른 식과의 비교) 그
+    (식, 배수), 아니면 None. shifted 는 그런 데의 답을 바꾸지 못한다."""
     if e[0] in JOINS:
-        return all(plain(y, x) for y in e[1:])
-    if e[0] in ("cmp", "between", "oneof"):
-        parts = {"cmp": e[2:4], "between": e[1:4], "oneof": e[1:2]}[e[0]]
-        return all(p == x or not any(n == x for n in walk(p)) for p in parts)
-    return not any(n == x for n in walk(e))
+        return next((got for x in e[1:] for got in [elsewhere(x, spot)] if got), None)
+    if e[0] == "between":
+        return elsewhere(("cmp", "at least", e[1], e[2]), spot) or elsewhere(("cmp", "at most", e[1], e[3]), spot)
+    ln = line(e[2], e[3]) if e[0] == "cmp" else line(e[1], ("num", 0)) if e[0] == "oneof" else None
+    if ln is not None and ln.name == spot.line.name:
+        return None
+    return next(((x, k) for x, k in spot.line.terms if any(n == x for n in walk(e))), None)
 
 
 def moved(conds, i, spot, env, vocab):
@@ -183,10 +310,10 @@ def moved(conds, i, spot, env, vocab):
     gained, lost = ("and", new, ("not", old)), ("and", old, ("not", new))
     rest = {j: TRUE if c is None else c for j, c in enumerate(conds) if j != i}
     there = {j: shifted(c, spot, env, vocab) for j, c in rest.items()}
-    # 갈래가 x 를 부름의 인자로 읽으면(Big(n: x)) 그 답은 x 를 건너편 값으로 바꿔 넣어 본다. 잃은 곳을 맡는 갈래가 없을 때만이다
-    over = ("num", across(spot, env, vocab)) if spot.bound[0] == "num" else \
-        ("bin", "-" if spot.below else "+", spot.x, ("num", step_between(spot.x, spot.bound, env, vocab)))
-    blind = {j for j, c in rest.items() if not plain(c, spot.x)}
+    # 갈래가 그 식을 다른 데서 읽으면(부름의 인자 Big(n: x) 따위) 그 답은 식을 건너편 값으로 바꿔 넣어 본다. 잃은 곳을 맡는
+    # 갈래가 없을 때만이다
+    blind = {j: got for j, c in rest.items() for got in [elsewhere(c, spot)] if got}
+    far = across(spot, env, vocab) - spot.at
     out = []
     for j, c in enumerate(conds):
         if j == i:
@@ -195,11 +322,13 @@ def moved(conds, i, spot, env, vocab):
             out.append(c)
         else:
             take = there[j]
-            if j in blind:
+            if j in blind and far % blind[j][1] == 0:
+                x, by = blind[j][0], int(far / blind[j][1])
                 nobody = TRUE
                 for d in there.values():
                     nobody = ("and", nobody, ("not", d))
-                take = ("or", take, ("and", nobody, swap(rest[j], spot.x, over)))
+                over = ("bin", "+" if by > 0 else "-", x, ("num", abs(by)))
+                take = ("or", take, ("and", nobody, swap(rest[j], x, over)))
             out.append(("or", ("and", rest[j], ("not", ("or", gained, lost))), ("and", lost, take)))
     return out
 
@@ -224,12 +353,12 @@ def sole(spot, cond):
         if e[0] == ("and" if yes else "or"):
             need(e[1], yes)
             return need(e[2], yes)
-        if spot.bound[0] == "num":      # 같은 식을 리터럴과 견준 곁의 비교는 경계의 값에서 답이 정해져 있다
-            k = spot.bound[1]
-            if e[0] == "cmp" and e[2] == spot.x and e[3][0] == "num" and TEST[e[1]](k - e[3][1]) == yes:
-                return None
-            if e[0] == "oneof" and e[1] == spot.x and (k in e[2]) == yes:
-                return None
+        if e[0] in ("cmp", "oneof"):    # 같은 식을 견준 곁의 비교는 경계의 값에서 답이 정해져 있다
+            ln = line(e[2], e[3]) if e[0] == "cmp" else line(e[1], ("num", 0))
+            if ln is not None and ln.name == spot.line.name:
+                d = ln.k * spot.at + ln.c
+                if (TEST[e[1]](d) if e[0] == "cmp" else d in e[2]) == yes:
+                    return None
         out.add((yes, repr(e)))
         return None
 
@@ -245,9 +374,9 @@ def sole(spot, cond):
 
 
 def cut(spot):
-    """경계 하나의 이름. 견주는 식, 경계의 식, 경계의 값이 어느 쪽으로 옮겨 가는가가 같으면 같은 경계다(at least 5 와 less than 5)."""
-    a, b, below = repr(spot.x), repr(spot.bound), spot.below
-    return (a, b, below) if spot.bound[0] == "num" or a <= b else (b, a, not below)
+    """경계 하나의 이름. 견주는 식의 변하는 부분, 경계의 값, 그 값이 어느 쪽으로 옮겨 가는가가 같으면 같은 경계다(at least 5 와
+    less than 5)."""
+    return spot.line.name, spot.at, spot.below
 
 
 def alone(spot, cond, env, vocab):
@@ -268,9 +397,74 @@ def groups(conds, envs, vocab):
     return [(*got[0], got) for got in out.values()]
 
 
+def empty(cond, env, vocab, types, given=None):
+    """조건 cond 에 맞는 값이 선언된 전체에도 없음을 아는가. 견주는 식의 변하는 부분마다 답이 갈리는 구간의 값을 하나씩 넣어 본다.
+    변하는 부분끼리와 읽지 못하는 조건은 서로 상관없다고 보므로, True 이면 정말로 없고 False 이면 없는지 모르는 것이다. types 는
+    열거인 식의 타입(이름이나 값의 목록)을 주는 함수, given 은 늘 성립하는 조건(requires)이다."""
+    from .function import declared
+    cuts, names, free = {}, {}, set()
+
+    def named(e):
+        """열거의 값의 이름인가. 입력과 받은 값의 이름은 env 에 있다."""
+        return e[0] == "var" and e[1] not in env
+
+    def pick(x, words):
+        key = repr(x)
+        names.setdefault(key, (x, set()))[1].update(words)
+        return lambda v: v[key] in words
+
+    def build(e):
+        if e[0] == "not":
+            a = build(e[1])
+            return lambda v: not a(v)
+        if e[0] in JOINS:
+            a, b = build(e[1]), build(e[2])
+            return {"and": lambda v: a(v) and b(v), "or": lambda v: a(v) or b(v), "implies": lambda v: not a(v) or b(v),
+                    "iff": lambda v: a(v) == b(v)}[e[0]]
+        if e[0] == "between":
+            return build(("and", ("cmp", "at least" if e[4] else "more than", e[1], e[2]),
+                          ("cmp", "at most" if e[5] else "less than", e[1], e[3])))
+        if e[0] == "oneof" and not all(isinstance(v, int) for v in e[2]):
+            return pick(e[1], set(e[2]))
+        if e[0] == "oneof":
+            got = [build(("cmp", "equals", e[1], ("num", v))) for v in e[2]]
+            return lambda v: any(g(v) for g in got)
+        if e[0] == "cmp" and named(e[3]) and e[1] in ("equals", "is not"):
+            a = pick(e[2], {e[3][1]})
+            return a if e[1] == "equals" else lambda v: not a(v)
+        if e[0] == "cmp":
+            ln, test = line(e[2], e[3]), TEST[e[1]]
+            if ln is None:
+                d = linear(("bin", "-", e[2], e[3]))[1]
+                return lambda v: test(d)
+            cuts.setdefault(ln.name, (ln, set()))[1].add(zero(ln))
+            return lambda v: test(ln.k * v[ln.name] + ln.c)
+        key = repr(e)
+        free.add(key)
+        return lambda v: v[key]
+    holds = build(cond if given is None else ("and", given, cond))
+    keys, values, n = [], [], 1
+    for name, (ln, ats) in cuts.items():
+        got = reach(ln, env, vocab)
+        keys.append(name)
+        values.append({x for at in ats for x in (got.under(at), got.under(at, True), got.over(at)) if x is not None})
+    for key, (x, words) in names.items():
+        ty = types(x)
+        whole = ty if isinstance(ty, list) else declared(ty, vocab) if ty is not None and ty not in vocab.types else None
+        keys.append(key)
+        values.append(set(whole) if whole is not None else words | {None})       # None 은 적지 않은 다른 값이다
+    for key in free:
+        keys.append(key)
+        values.append({True, False})
+    for vs in values:
+        n *= len(vs)
+    return n <= LIMIT and not any(holds(dict(zip(keys, vs))) for vs in product(*values))
+
+
 def together(questions):
     """물을 것 가운데 같은 경계를 옮긴 것이고 입력(시나리오)과 두 답의 글까지 같은 것을 하나로 묶는다. 그 입력에 답한 예시는 그것들을
-    모두 기각하므로 한 번만 묻는다. questions 는 [(경계의 이름이나 None, 묻는 글들의 짝, 대상, 나머지)] 다."""
+    모두 기각하므로 한 번만 묻는다. questions 는 [(경계의 이름이나 None, 묻는 글들의 짝, 대상, 나머지)] 이고, 둘 이상을 묶은
+    것에는 나머지에 묶은 변이의 수(merged)를 적는다."""
     out, at = [], {}
     for name, shown, target, rest in questions:
         key = (name, shown)
@@ -279,7 +473,14 @@ def together(questions):
             continue
         at[key] = len(out)
         out.append(([target], rest))
-    return [(", ".join(targets), rest) for targets, rest in out]
+    return [dict(rest, target=", ".join(targets), **({"merged": len(targets)} if len(targets) > 1 else {}))
+            for targets, rest in out]
+
+
+def merged_text(questions):
+    """질문의 수 뒤에 붙이는 글: 한 질문에 묶은 변이가 있으면 물은 변이의 수. 없으면 빈 글이다."""
+    n = sum(q.get("merged", 1) for q in questions)
+    return "" if n == len(questions) else f"  (변이 {n}개. 같은 경계를 옮긴 것은 한 번만 묻습니다)"
 
 
 def paired(conds, grammar=2):
@@ -293,5 +494,5 @@ def paired(conds, grammar=2):
 
 def said(spot):
     """경계의 비교를 원문의 꼴로 적은 글."""
-    from .function import spelled
-    return spelled(spot.node)
+    from .formatter import WRITE
+    return WRITE(spot.node)
