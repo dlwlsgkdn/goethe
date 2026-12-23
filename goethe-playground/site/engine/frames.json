@@ -12,7 +12,7 @@
     "chatIntro": "아래는 Goethe 기능 진술을 쓰는 일의 청탁서다. 맨 앞의 작업 지침(guide-ai.md 전문)을 따른다.",
     "chatNoShell": "이번에는 3절의 5번과 6번(구현, test)을 하지 않는다. 셸이 없으므로 check와 questions의 출력은 사람이 붙여 준다. 검사는 웹 작업실에서 상태 상한 {maxStates}개로 돈다. 그 상한에 걸리지 않게 범위를 고른다."
   },
-  "engineSha256": "a10c9af3aa1426fe93423e90eda00f0300798efaad6aad0337d4a666bfd3ff41",
+  "engineSha256": "31cb10bfa0e737a46712e781e6d71ce3a3cde6bd9dc3799684c64cffca15eab0",
   "fixedWords": [],
   "fixedWordsNote": "2단계의 검사기는 엔티티와 필드의 이름을 어휘에서 읽으므로, 틀마다 그대로 써야 하는 낱말이 없습니다. 출력의 일부 문구(check 의 \"주문 N개, 재고 M종\" 따위)는 아직 주문 접수의 낱말로 남아 있습니다(guide-ai.md 10절).",
   "frames": [

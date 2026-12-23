@@ -29,6 +29,8 @@ from .check import run_check
 from .closure import other_pair
 from .errors import GoetheError
 from .explore import explore, unreached_cells
+from .fn_audit import print_unit_audit, run_unit_audit, sinces
+from .function import is_unit, resting_on
 from .ledger import (NO_LEDGER, approval_hash, approval_load, approval_path, approval_world, dry_run, file_hash,
                      hashes, ledger_load, ledger_path)
 from .lint import load
@@ -37,6 +39,7 @@ from .monitor import beyond_line, run_monitor
 from .registry import diag, part
 from .result import add, failed, finish, new, warn
 from .syntax import declared_whole, named_enum, rel
+from .whole import beyond_lines, of_cell
 
 
 # ───────────────────────── 장부의 증거를 다시 만들기 ─────────────────────────
@@ -399,6 +402,12 @@ def reliance(vocab, feat, world, max_states, tested=None, log_edges=None):
             # 구문 짝이 아닌 여러 갈래(2단계의 다, 결정 259)는 탐색이 도달한 값마다 정확히 하나가 성립하는지 본다. 결과의 판은
             # 올리지 않는다(C-52 의 unreached_cells 처럼 있을 때만 있는 키. result.py)
             branch["by"] = "explored"
+        # 조건이 리터럴과의 비교뿐이면 선언된 전체에서도 겹침과 빈틈을 본다(2단계의 마, whole.py). 있을 때만 있는 키다. 판정은 그대로다
+        at = [c for c, i in cells.items() if i == ids]
+        ending = all(any(r["kind"] == "impossible" and s in r["in"] and e in r["on"] for r in feat.rows) for s, e in at)
+        beyond = of_cell(vocab, feat, [byid[r] for r in ids], events, ending) if vocab.grammar == 2 else None
+        if beyond:
+            branch["whole"] = beyond
         out["branches"].append(branch)
     declared = [nm for nm, d in vocab.defines.items() if d.get("basis") == "type"]
     reached = [nm for nm, d in vocab.defines.items() if d.get("bounds") is not None and d.get("basis") != "type"]
@@ -418,6 +427,11 @@ def reliance(vocab, feat, world, max_states, tested=None, log_edges=None):
              if d.get("function") is not None]
     if units:
         out["calls"] = [{"name": g.name, "kind": g.KIND, "file": rel(g.path)} for g in units]
+        # 부른 단위의 값이 다른 단위의 명제를 since 로 인용하면 그 근거도 따라 올린다(발견 18, 17.7, 2단계의 마). 있을 때만 있는 키다
+        for g, c in zip(units, out["calls"]):
+            got = sinces(g)
+            if got:
+                c["since"] = got
     # 근거 없는 효과: 담는 필드의 한계는 탐색이 도달한 값에서만 본다(결정 111의 1. 효과의 근거는 라의 does).
     # 탐색이 한 번도 내보내지 않은 사건의 효과는 셈한 적이 없으므로 "확인"이라 하지 않는다(not-occurred)
     unbased, quiet = [], []
@@ -633,7 +647,8 @@ def print_reliance(rel, tr):
             return f"탐색으로({seen(b)}에서 조건이 늘 성립)"
         return (f"탐색으로({seen(b)}에서 정확히 한 갈래가 성립)" if b.get("by") == "explored"
                 else f"구문으로({pair.get(b.get('pair'), 'G와 not G')})")
-    print_block("겹침·빈틈", [f"{'·'.join('#' + r for r in b['rows'])}: {basis(b)}" for b in rel["branches"]])
+    print_block("겹침·빈틈", [f"{'·'.join('#' + r for r in b['rows'])}: {ln}" for b in rel["branches"]
+                          for ln in [basis(b)] + beyond_lines(b.get("whole"), "행")])
     lim, lines = rel["limits"], []
     if lim["declared"]:
         lines.append(f"정의 {', '.join(lim['declared'])}: 선언된 전체에서(타입으로 확인)")
@@ -661,12 +676,18 @@ def print_reliance(rel, tr):
     if rel.get("calls"):    # 부른 함수와 결정표가 있을 때만 적는다(13-3 의 답 (가), 결정 280)
         noun = {"function": "함수", "decision": "결정표"}
         print_block("부른 단위", [f"{noun[c['kind']]} {c['name']} ({c['file']})" for c in rel["calls"]]
+                    + [f"{noun[c['kind']]} {c['name']} 의 {s['branch']} 의 since: 근거 {', '.join(s['refs'])}"
+                       + (f" 이(가) 성립하는 모든 값에서{resting_on(s)}" if s["how"] == "cited" else
+                          " 만으로는 보이지 못해 범위가 연 입력에서 본 것(탐색)에 기댐")
+                       for c in rel["calls"] for s in c.get("since", ())]
                     + ["담는 자리와 근거는 이 단위의 check 가 함께 보고, 갈래와 명제는 그 파일의 check 에 기댐"])
 
 
 # ───────────────────────── 명령: audit ─────────────────────────
 
 def run_audit(args):
+    if is_unit(args.feature):       # 함수와 결정표(2단계의 마)
+        return run_unit_audit(args)
     res = new("audit")
     try:
         vocab, feat, world, ws = load(args.feature, args.world)
@@ -812,6 +833,8 @@ def run_audit(args):
 
 
 def print_audit(res):
+    if "unit" in res:
+        return print_unit_audit(res)
     if "feature" not in res:
         return
     print(f"감사 보고: {res['feature']}   진술 해시 {res['spec_hash']}   {res['approval']}")

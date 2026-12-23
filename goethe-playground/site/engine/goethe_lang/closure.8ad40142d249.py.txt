@@ -32,8 +32,9 @@ def other_pair(a, b):
     return "equals-is-not" if {a[1], b[1]} == {"equals", "is not"} and a[3] == b[3] else None
 
 
-def closure(feat, vocab, core=None):
-    """core 를 주지 않으면 feat 를 펼쳐서 본다(시험은 고친 펼친 꼴을 준다)."""
+def closure(feat, vocab, core=None, world=None):
+    """core 를 주지 않으면 feat 를 펼쳐서 본다(시험은 고친 펼친 꼴을 준다). world 는 부른 단위가 다른 단위의 명제를 인용한
+    since 를 볼 범위다(function.cited_failures)."""
     if core is None:
         core = expand(feat, vocab)
     problems = []
@@ -156,7 +157,7 @@ def closure(feat, vocab, core=None):
     if vocab.grammar == 2:     # 새 꼴의 근거(C-37 나, 결정 109, 111, 133)
         problems += basis_problems(feat, vocab, ids, core)
         from .function import call_problems     # requires 가 있는 함수를 since 없이 부름(C-54 가)
-        problems += call_problems(feat, vocab)
+        problems += call_problems(feat, vocab, world)
     return problems
 
 
