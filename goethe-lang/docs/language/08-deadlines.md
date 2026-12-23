@@ -49,13 +49,13 @@ Goethe는 기한 없는 "언젠가"를 쓸 수 없게 합니다(설계 문서 3�
 ```
 lifecycle Basket.state                    resting: Draft, Collected, Cancelled
   | #  | in        | on                            | when                           | next      | does    | emits                                                                                                        |
-  | 1  | Draft     | Submit                        | fits(basket: basket)           | Ready     | nothing | for every line in basket.lines: ItemHeld(line: line), PickupNotice()                                         |
-  | 2  | Draft     | Submit                        | not fits(basket: basket)       | Draft     | nothing | Refused()                                                                                                    |
+  | 1  | Draft     | Submit                        | fits(basket: basket) equals yes | Ready     | nothing | for every line in basket.lines: ItemHeld(line: line), PickupNotice()                                         |
+  | 2  | Draft     | Submit                        | fits(basket: basket) equals no | Draft     | nothing | Refused()                                                                                                    |
   | 3  | Draft     | Cancel                        | any                            | Cancelled | nothing | nothing                                                                                                      |
   | 4  | Draft     | Collect                       | any                            | Draft     | nothing | Refused()                                                                                                    |
   | 12 | Draft     | PickupExpired                 | impossible since T1 |
-  | 5  | Ready     | Collect                       | all_lines_held(basket: basket) | Collected | nothing | for every line in basket.lines: ItemFreed(line: line), for every line in basket.lines: ItemGiven(line: line) |
-  | 6  | Ready     | Cancel, PickupExpired         | all_lines_held(basket: basket) | Cancelled | nothing | for every line in basket.lines: ItemFreed(line: line)                                                        |
+  | 5  | Ready     | Collect                       | all_lines_held(basket: basket) equals yes | Collected | nothing | for every line in basket.lines: ItemFreed(line: line), for every line in basket.lines: ItemGiven(line: line) |
+  | 6  | Ready     | Cancel, PickupExpired         | all_lines_held(basket: basket) equals yes | Cancelled | nothing | for every line in basket.lines: ItemFreed(line: line)                                                        |
   | 7  | Ready     | Submit                        | ignored |
   | 8  | Collected | Submit, Cancel, PickupExpired | ignored |
   | 9  | Collected | Collect                       | any                            | Collected | nothing | Refused()                                                                                                    |
@@ -119,7 +119,7 @@ within
 `Ready`에서 `PickupExpired`를 무시하게 바꾸면 타이머가 울려도 빠져나가지 못합니다.
 
 ```
-  | 6  | Ready     | Cancel                        | all_lines_held(basket: basket) | Cancelled | nothing | for every line in basket.lines: ItemFreed(line: line)                                                        |
+  | 6  | Ready     | Cancel                        | all_lines_held(basket: basket) equals yes | Cancelled | nothing | for every line in basket.lines: ItemFreed(line: line)                                                        |
   | 13 | Ready     | PickupExpired                 | ignored |
 ```
 

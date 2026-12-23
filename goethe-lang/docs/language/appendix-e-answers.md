@@ -45,9 +45,6 @@ always
 within
   none
 
-policy
-  none
-
 delegated
   none
 
@@ -105,12 +102,12 @@ always
 
 ## 6. 해 볼 것 6-2
 
-상태를 고르는 것이니 `is one of`가 가장 읽기 쉽습니다. `not`과 `and`로도 쓸 수 있습니다. 두 문장 모두 준비되었거나 받아 간 꾸러미에서 참이어야 하므로 통과합니다.
+상태를 고르는 것이니 `is one of`가 가장 읽기 쉽습니다. `either … or`로도 쓸 수 있습니다. 두 문장 모두 준비되었거나 받아 간 꾸러미에서 참이어야 하므로 통과합니다.
 
 ```
 always
   I1  for every basket in baskets in Ready, Collected: basket.state is one of Ready, Collected
-  I2  for every basket in baskets in Ready, Collected: not (not (basket.state equals Ready) and not (basket.state equals Collected))
+  I2  for every basket in baskets in Ready, Collected: either (basket.state equals Ready) or (basket.state equals Collected)
 ```
 
 검사: 통과합니다(종료 코드 0).
@@ -120,7 +117,7 @@ always
 I2가 깨집니다. 준비된 꾸러미의 줄만큼 떼어 둔 수가 늘지 않기 때문입니다. 그 밖에도 둘이 더 나옵니다. `ItemHeld`를 내보내는 행이 없어지고, 떼어 둔 것이 없으니 받아 가거나 물릴 때(행 5, 6) 조건 `all_lines_held`가 거짓이 되어 그 칸에서 성립하는 조건이 없게 됩니다. 7장의 진술에 고쳐 넣었습니다.
 
 ```
-  | 1  | Draft     | Submit         | fits(basket: basket)           | Ready     | nothing | PickupNotice()                                                                                               |
+  | 1  | Draft     | Submit         | fits(basket: basket) equals yes           | Ready     | nothing | PickupNotice()                                                                                               |
 ```
 
 검사: 실패합니다(종료 코드 1). `[I2] 불변식이 깨집니다` `observes 의 송신 사건 ItemHeld 을(를) 내보내는 행이 없습니다` `[lifecycle] Ready × Collect: 조건이 정확히 하나만 성립해야 하는데 0개가 성립합니다`

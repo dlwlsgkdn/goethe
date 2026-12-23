@@ -58,7 +58,6 @@
             | "lifecycle" 이름 "." 이름 "resting:" 이름 { "," 이름 } ⏎ { 행 } [ 증거 요구 ⏎ ]
             | "always" ⏎ ( 없음 | { 문장 번호 문장 글 { 부속 절 } } )          (문장 글이 조건)
             | "within" ⏎ ( 없음 | { 문장 번호 문장 글 { 부속 절 } } )          (문장 글이 기한)
-            | "policy" ⏎ 없음
             | "delegated" ⏎ ( 없음 | { 문장 번호 문장 글 { 부속 절 } } )
             | "outside" ⏎ ( 없음 | { 문장 번호 문장 글 { 부속 절 } } )
             | "examples" ⏎ { 문장 번호 "trace:" 사건열 ⏎ { 부속 절 } } ;  (expect 부속 절이 꼭 있음)
@@ -101,11 +100,14 @@
 조건        = "for every" 이름 "in" 모음 ":" 조건
             | "for some" 이름 "in" 모음 ":" 조건
             | "whenever" 곱 ":" 조건
+            | "either" 묶음 "or" 묶음
             | 곱 [ "exactly when" 곱 ] ;
+묶음        = "(" 조건 ")" | "not" 묶음 ;
 곱          = 부정 { "and" 부정 } ;
 부정        = "not" 부정 | 비교 ;
 비교        = 식 [ ( "at least" | "at most" | "more than" | "less than" | "equals" ) 식
                  | "between" 식 "and" 식 "inclusive"
+                 | "equals" ( "yes" | "no" )
                  | "is one of" 이름 { "," 이름 } ] ;
 식          = 항 { ( "+" | "-" ) 항 } ;
 항          = 수
@@ -113,8 +115,9 @@
             | "count of" 이름 "(" 식 ")"
             | "sum of" 식 "for" 이름 "in" 모음 [ "where" 조건 ]
             | 엔티티의 소문자 이름 "of" 경로
-            | 이름 "(" [ 식 { "," 식 } ] ")"
+            | 부름
             | 경로 ;
+부름        = 이름 "(" [ 이름 ":" 식 { "," 이름 ":" 식 } ] ")" ;
 경로        = 이름 { "." 이름 } ;
 모음        = 목록 필드 "of" 모음
             | 엔티티의 소문자 이름 "s" [ "in" 상태 { "," 상태 } ]
@@ -146,13 +149,13 @@
 | `lifecycle` 머리, 행, 끝, 내보냄 | `syntax.py`의 `parse_feature` | 칸은 세로 막대로 나누고, 6칸이나 4칸만 받습니다 |
 | 증거 요구 | `syntax.py`의 `req_set`, `lint.py`의 `EVIDENCE` | 다섯 낱말 밖은 `주의`입니다 |
 | 기한 | `syntax.py`의 `parse_feature`, `deadline` | 문장의 글이 `within <수> <단위> of <사건>(<변수>):`로 시작해야 하고, 그 뒤가 조건입니다. 단위는 다섯이고 복수로만 씁니다. 기한의 초를 나머지 없이 나누는 가장 큰 단위로 쓴 꼴(표준형. 0초는 `within 0 seconds`)이 아니거나 단수이면 오류(`within-unit`)이고, 다섯 밖의 낱말은 꼴의 오류(`within-form`)입니다. `diff`의 이전 진술만은 옛 글(`within <n> seconds`)을 표준형이 아니어도 읽습니다 |
-| `policy` | `syntax.py`의 `parse_feature` | `none` 밖의 줄은 오류입니다 |
+| 없앤 절 `policy` | `syntax.py`의 `parse_feature` | 절이 있으면 `none`만 적었어도 오류입니다 |
 | 예시, 사건열 | `syntax.py`의 `parse_feature` | 글이 `trace:`로 시작하고 `expect` 부속 절이 있어야 합니다. 사건열은 `이름(이름)` 꼴을 모두 찾아 읽고, 그 사이의 글은 보지 않습니다 |
 | 조건 | `expr.py`의 `Parser.bool` | `for every`, `for some`, `whenever`, `exactly when` |
 | 곱, 부정 | `expr.py`의 `Parser.conj`, `Parser.neg` | |
 | 비교 | `expr.py`의 `Parser.cmp` | 비교는 하나만 읽습니다 |
 | 식, 항 | `expr.py`의 `Parser.arith`, `Parser.term` | `엔티티 of`는 어휘의 엔티티 이름일 때만 찾기로 읽습니다 |
-| 경로 | `expr.py`의 `Parser.path` | 파서는 `.`을 여러 번 받지만, 평가는 한 번만 됩니다(6장 2절) |
+| 경로 | `expr.py`의 `Parser.path` | 파서는 `.`을 여러 번 받지만, 검사는 한 번만 받고 다른 엔티티를 가리키는 필드 뒤에만 한 번 더 받습니다(6장 2절) |
 | 모음 | `expr.py`의 `Parser.coll` | `in` 뒤의 상태는 어휘의 `one of` 값일 때만 읽습니다 |
 | 이름, 수, 기호 | `expr.py`의 `tokenize`, `Parser.__init__` | 영문자가 아닌 글자(한글 따위)는 오류입니다 |
 | 쓸 수 있는 자리 | `syntax.py`의 `check_place`, `CONSTRUCTS` | `whenever`, `exactly when`, `between`을 정의, 효과에서 막고, `when` 칸에서는 `whenever`, `exactly when`만 막습니다(결정 300) |

@@ -89,7 +89,7 @@ define line_fits(shelf, line) : yes or no
 
 -- 이 꾸러미의 모든 줄을 떼어 둘 수 있다.
 define fits(basket) : yes or no
-  is for every line in basket.lines: line_fits(shelf: shelf of line.item, line: line)
+  is for every line in basket.lines: line_fits(shelf: shelf of line.item, line: line) equals yes
 ```
 
 검사: 통과합니다(종료 코드 0).
@@ -104,7 +104,7 @@ define fits(basket) : yes or no
 - `+`는 덧셈입니다.
 - `for every line in basket.lines: <조건>`은 꾸러미의 모든 줄에 대해 조건이 참이라는 뜻입니다.
 - `shelf of line.item`은 품목이 `line.item`인 선반을 찾습니다.
-- `line_fits(shelf: …, line: line)`은 앞의 정의를 부르는 것입니다. 인자마다 정의의 인자 이름을 붙입니다.
+- `line_fits(shelf: …, line: line)`은 앞의 정의를 부르는 것입니다. 인자마다 정의의 인자 이름을 붙입니다. 결과 타입이 `yes or no`인 정의의 부름은 `equals yes`나 `equals no`를 붙여야 조건이 됩니다(6장 12절).
 
 결과 타입은 본문과 맞아야 합니다. `yes or no`이면 본문은 조건이어야 하고, 수 타입이면 본문은 수여야 합니다.
 
@@ -132,7 +132,7 @@ define free(shelf) : Count
 
 ```
 define fits(basket) : yes or no
-  is for every line in basket.lines: whenever line.quantity at least 1: line_fits(shelf: shelf of line.item, line: line)
+  is for every line in basket.lines: whenever line.quantity at least 1: line_fits(shelf: shelf of line.item, line: line) equals yes
 ```
 
 검사: 읽지 못합니다(종료 코드 2). `whenever 은(는) 어휘의 정의 fits 에 쓸 수 없습니다. 쓸 수 있는 자리는 always 문장, within 문장의 조건, examples 의 expect, 함수의 requires 이고, 결정표의 칸, 새 꼴의 표의 when 칸, 함수의 when 갈래의 조건은 between A and B inclusive 만 받습니다`
@@ -224,7 +224,7 @@ define line_fits(shelf, line) : yes or no
 
 -- 이 꾸러미의 모든 줄을 떼어 둘 수 있다.
 define fits(basket) : yes or no
-  is for every line in basket.lines: line_fits(shelf: shelf of line.item, line: line)
+  is for every line in basket.lines: line_fits(shelf: shelf of line.item, line: line) equals yes
 
 -- 받는 사건
 event Submit(basket)

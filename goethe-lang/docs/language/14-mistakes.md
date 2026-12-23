@@ -20,7 +20,7 @@
 읽지 못한 오류(종료 코드 2)는 한 줄에 `오류: <파일>:<줄>: <메시지>` 꼴입니다. 검사기는 오류 하나에서 멈추지 않고 세 파일의 해석 오류를 모두 모아 한 번에 냅니다. 줄 번호는 원본 파일의 줄입니다.
 
 ```
-  | 2  | Draft     | Submit                        | not fits(basket: basket)       | Draft     |
+  | 2  | Draft     | Submit                        | fits(basket: basket) equals no       | Draft     |
     nothing | Refused() |
 ```
 
@@ -37,7 +37,7 @@
 명령에 `--json`을 붙이면 같은 결과를 JSON으로 찍습니다. 진단마다 코드, 자리, 사건열, 허용되는 수리와 금지되는 수리, 사람에게 물어야 하는지가 나옵니다. AI가 수리를 반복할 때 읽는 꼴이고, 표로 정리한 것이 `goethe-lang/docs/guide-ai.md` 8절의 진단 표입니다. 행 7을 지워 빈칸을 만들어 봅니다.
 
 ```
-  | 6  | Ready     | Cancel, PickupExpired         | all_lines_held(basket: basket) | Cancelled | nothing | for every line in basket.lines: ItemFreed(line: line)                                                        |
+  | 6  | Ready     | Cancel, PickupExpired         | all_lines_held(basket: basket) equals yes | Cancelled | nothing | for every line in basket.lines: ItemFreed(line: line)                                                        |
 ```
 
 검사: 실패합니다(종료 코드 1). `빈칸: 상태 Ready 에서 사건 Submit 에 대한 행이 없습니다`
@@ -98,7 +98,7 @@ $ python3 $GOETHE check share_basket.goethe --json
 `whenever`를 생애 주기 표의 `when` 칸에 쓰면 오류입니다(5장 8절).
 
 ```
-  | 2  | Draft     | Submit                        | whenever 1 equals 1: not fits(basket: basket) | Draft     | nothing | Refused()                                                                                                    |
+  | 2  | Draft     | Submit                        | whenever 1 equals 1: fits(basket: basket) equals no | Draft     | nothing | Refused()                                                                                                    |
 ```
 
 검사: 읽지 못합니다(종료 코드 2). `whenever 은(는) lifecycle #2 의 when 칸 에 쓸 수 없습니다.`
@@ -152,7 +152,7 @@ $ python3 $GOETHE check share_basket.goethe --json
 - 종료 코드 2는 꼴, 1은 뜻의 문제입니다. 3은 검사기가 다루지 못한 입력입니다.
 - 읽지 못한 오류는 `오류: <파일>:<줄>:` 꼴로 한꺼번에 나오고, 검사의 실패에는 자리와 사건열이 붙습니다. 위의 것부터 고칩니다.
 - `--json`은 진단마다 코드, 허용되는 수리, 금지되는 수리, 사람에게 물을지를 줍니다.
-- 기호, `if`, `or`, `True`는 없습니다. 절의 머리는 들여 쓰지 않습니다.
+- 기호, `if`, 맨 `or`, `True`는 없습니다. 절의 머리는 들여 쓰지 않습니다.
 - 오류를 없애려고 보증을 약하게 하지 않습니다. 금지된 수리가 옳아 보이면 사람에게 제안합니다.
 
 ## 9. 다 배운 뒤에 읽을 것

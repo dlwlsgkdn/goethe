@@ -46,7 +46,7 @@ always
 5장 11절의 실수를 다시 해 봅니다. 행 6에서 `ItemFreed`를 내보내는 것을 지웁니다.
 
 ```
-  | 6  | Ready     | Cancel         | all_lines_held(basket: basket) | Cancelled | nothing | nothing                                                                                                      |
+  | 6  | Ready     | Cancel         | all_lines_held(basket: basket) equals yes | Cancelled | nothing | nothing                                                                                                      |
 ```
 
 검사: 실패합니다(종료 코드 1). `[I2] 불변식이 깨집니다`
@@ -56,7 +56,7 @@ always
 다른 실수도 해 봅니다. 받아 갈 때(행 5) 떼어 둔 물건을 푸는 것을 잊습니다.
 
 ```
-  | 5  | Ready     | Collect        | all_lines_held(basket: basket) | Collected | nothing | for every line in basket.lines: ItemGiven(line: line)                |
+  | 5  | Ready     | Collect        | all_lines_held(basket: basket) equals yes | Collected | nothing | for every line in basket.lines: ItemGiven(line: line)                |
 ```
 
 검사: 실패합니다(종료 코드 1). `[I1] 불변식이 깨집니다` `[I2] 불변식이 깨집니다` `시나리오: Submit(b1) → Collect(b1)`
