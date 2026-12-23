@@ -24,7 +24,7 @@
             결정표 Cut (w/cut.goethe)
             함수 LooseBill (w/loose_bill.goethe)
             함수 Bill 의 gives 의 since: 근거 Cut.I1 이(가) 성립하는 모든 값에서
-            함수 LooseBill 의 gives 의 since: 근거 Cut.I2 대신 그 파일의 check 가 탐색으로 확인
+            함수 LooseBill 의 gives 의 since: 근거 Cut.I2 만으로는 보이지 못해 범위가 연 입력에서 본 것(탐색)에 기댐
             담는 자리와 근거는 이 단위의 check 가 함께 보고, 갈래와 명제는 그 파일의 check 에 기댐
 
   주의  승인되지 않은 진술입니다.

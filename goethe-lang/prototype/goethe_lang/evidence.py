@@ -30,7 +30,7 @@ from .closure import other_pair
 from .errors import GoetheError
 from .explore import explore, unreached_cells
 from .fn_audit import print_unit_audit, run_unit_audit, sinces
-from .function import is_unit
+from .function import is_unit, resting_on
 from .ledger import (NO_LEDGER, approval_hash, approval_load, approval_path, approval_world, dry_run, file_hash,
                      hashes, ledger_load, ledger_path)
 from .lint import load
@@ -677,7 +677,8 @@ def print_reliance(rel, tr):
         noun = {"function": "함수", "decision": "결정표"}
         print_block("부른 단위", [f"{noun[c['kind']]} {c['name']} ({c['file']})" for c in rel["calls"]]
                     + [f"{noun[c['kind']]} {c['name']} 의 {s['branch']} 의 since: 근거 {', '.join(s['refs'])}"
-                       + (" 이(가) 성립하는 모든 값에서" if s["how"] == "cited" else " 대신 그 파일의 check 가 탐색으로 확인")
+                       + (f" 이(가) 성립하는 모든 값에서{resting_on(s)}" if s["how"] == "cited" else
+                          " 만으로는 보이지 못해 범위가 연 입력에서 본 것(탐색)에 기댐")
                        for c in rel["calls"] for s in c.get("since", ())]
                     + ["담는 자리와 근거는 이 단위의 check 가 함께 보고, 갈래와 명제는 그 파일의 check 에 기댐"])
 

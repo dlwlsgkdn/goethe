@@ -964,7 +964,8 @@ def declared(ty, v):
 
 def declared_size(ty, v):
     """입력 타입의 선언된 전체의 값의 수. 값을 펼치지 않고 센다(넓은 타입에서 메모리를 쓰지 않음)."""
-    return len(declared(ty, v))
+    got = declared(ty, v)       # range 의 len 은 2의 63제곱을 넘으면 OverflowError 다
+    return max(0, (got.stop - got.start + got.step - 1) // got.step) if isinstance(got, range) else len(got)
 
 
 def branches(f, world):
@@ -1130,39 +1131,58 @@ def unit_basis(g):
     return g._basis
 
 
-def failing(vocab, name, seen=None):
+def cited_failures(g, world):
+    """다른 단위의 명제를 인용한 since 의 값(2단계의 마)이 범위 world 가 연 입력에서 담기지 않거나 인용한 명제가 거짓이면 그
+    진단들. 이 근거는 선언된 전체에서 다 보지 못하므로(how explored, 발견 18) 부르는 쪽도 제 범위에서 함께 본다. 그 범위가 g 의
+    입력을 열지 않으면 확인하지 못한 것이므로 그 까닭이다. 범위를 모르면(닫힘만 보는 시험) 빈 목록이다."""
+    if world is None or not any(b["value"] is not None and cited_refs(b) for b in g.branches):
+        return []
+    seen = g.__dict__.setdefault("_cited", {})
+    if id(world) not in seen:
+        closed = values_problems(g, world)
+        seen[id(world)] = [e.diagnostics[0].to_dict() for e in closed]
+        values = None if closed else branches(g, world)[2]
+        if values is not None:
+            done = [dict(c) for c in unit_basis(g)[1] if c["how"] in ("cited", "explored")]
+            seen[id(world)] = outcomes(g, values, done)[0] + reached(g, values)[0]
+    return seen[id(world)]
+
+
+def failing(vocab, name, world=None, seen=None):
     """부른 함수나 결정표 name 의 담는 자리와 근거([2/3], 선언된 전체)가 통과하지 않으면 (탓인 단위, 그 첫 진단), 통과하면
     None. name 이 부르는 단위의 것도 본다(13-3 의 답 (가), 사용자가 2026-12-20 에 정함, 결정 280). 부른 단위의 [1/3] 갈래와
-    [3/3] 명제는 보지 않는다(가장 좁은 꼴. 그것은 그 파일의 check 에 기댐)."""
+    [3/3] 명제는 보지 않는다(가장 좁은 꼴. 그것은 그 파일의 check 에 기댐). world 는 인용한 since 를 볼 범위다."""
     d = callee(vocab, name)
     g = d.get("function") if d else None
     seen = set() if seen is None else seen
     if g is None or name in seen:
         return None
     seen.add(name)
-    probs = unit_basis(g)[0]
+    probs = unit_basis(g)[0] or cited_failures(g, world)
     if probs:
         return g, probs[0]
     for c in calls(g):
-        got = failing(vocab, c, seen)
+        got = failing(vocab, c, world, seen)
         if got:
             return got
     return None
 
 
-def callee_diag(vocab, name, at, where):
+def callee_diag(vocab, name, at, where, world=None):
     """부른 단위 name(이나 그것이 부르는 단위)의 [2/3] 이 통과하지 않으면 그것을 알리는 callee-basis 진단, 아니면 None."""
-    got = failing(vocab, name)
+    got = failing(vocab, name, world)
     if got is None:
         return None
     g, first = got
     noun = vocab.functions[name]["function"].NOUN
     more = {} if g.name == name else {"form": "nested", "inner": g.name, "inner_noun": g.NOUN}
+    if first["code"] in ("function-values", "decision-values"):      # 그 단위가 아니라 이 범위의 탓이다(cited_failures)
+        more = {"form": "unopened", "inner": g.name, "inner_noun": g.NOUN}
     return diag("callee-basis", at, where=where, noun=noun, name=name, file=rel(g.path), detail=first["message"],
                 **more)
 
 
-def callee_problems(f):
+def callee_problems(f, world):
     """함수나 결정표 f 가 부른 단위의 담는 자리와 근거([2/3])를 함께 본다(13-3 의 답 (가), 결정 280). 값의 자리(갈래와 행의
     값)는 그 자리마다 알리고 [2/3] 의 통과에서 뺀다. 값이 아닌 자리(requires, 조건, 머리, 칸, 명제)는 부른 이름마다 처음 부른
     자리에 한 번 알린다(같은 머리의 부름이 행마다 되풀이되지 않게). (진단들, 값의 자리에서 진단이 난 갈래의 id 들)."""
@@ -1175,7 +1195,7 @@ def callee_problems(f):
             if key in told:
                 continue
             told.add(key)
-            d = callee_diag(f.vocab, n[1], at, f"{f.NOUN} {f.name} 의 {who}")
+            d = callee_diag(f.vocab, n[1], at, f"{f.NOUN} {f.name} 의 {who}", world)
             if d is not None:
                 probs.append(d)
                 if use == "value":
@@ -1263,7 +1283,7 @@ def guarded(f, b, probs, flagged):
     선언된 전체가 상한을 넘으면 조건이 단순한 비교일 때 좁힌 구간으로 확인하고(196-9 의 답, narrowed), 아니면 알린다.
     다른 단위의 명제를 인용한 since 는 fn_cited 가 본다(2단계의 마)."""
     if cited_refs(b):
-        return basis_entry(f, b)
+        return basis_entry(f, b, probs, flagged)
     v, name = f.vocab, f.branch_name(b)
     at = f.branch_at(b)
     n = 1
@@ -1475,7 +1495,7 @@ def examine(f, world):
         return out
     bprobs, done = basis(f)
     # 부른 함수와 결정표의 담는 자리와 근거도 본다(13-3 의 답 (가), 결정 280)
-    cprobs, cbad = callee_problems(f)
+    cprobs, cbad = callee_problems(f, world)
     lines = {b["line"] for b in f.branches if id(b) in cbad}
     done = [c for c in done if c["line"] not in lines]
     oprobs, inputs = outcomes(f, values, done)
@@ -1542,12 +1562,17 @@ def print_check(res):
                        f"통과. {noun}의 증거는 아직 장부에 기록하지 않습니다."))
 
 
+def resting_on(c):
+    """인용하지 않고 부른 단위가 있으면(fn_cited.basis_entry 의 calls) 그 값은 결과 타입만 보고 셈했다는 글. 없으면 빈 글."""
+    return f" (인용하지 않은 {', '.join(c['calls'])} 의 값은 결과 타입의 값 전부로 봄)" if c.get("calls") else ""
+
+
 def why_explored(c):
     """근거 대신 탐색으로 확인한 까닭(fn_cited.basis_entry 의 why)."""
     if c["why"] == "too-many":
         return f"근거가 성립하는 값이 {c['n']}가지로 상한 {DECLARED_MAX} 을(를) 넘음"
     if c["why"] == "kind":
-        return "인용한 단위의 결과가 예·아니오임"
+        return "부른 단위의 결과가 예·아니오임"
     return f"근거만으로는 입력 {c['input']}" + "".join(f", {x}" for x in c["chosen"]) + f" 에서 {c['detail']}"
 
 
@@ -1569,7 +1594,7 @@ def print_rest(res, dc=False):
                   f"정해지고 {c['type']} 에 담깁니다")
         elif c["how"] == "cited":       # 다른 단위의 명제를 인용한 since(2단계의 마)
             print(f"  통과  {c['branch']} 의 값: 근거 {', '.join(c['refs'])} 이(가) 성립하는 모든 값에서(선언된 전체의 입력 "
-                  f"{c['inputs']}가지) 값이 정해지고 {c['type']} 에 담깁니다")
+                  f"{c['inputs']}가지) 값이 정해지고 {c['type']} 에 담깁니다{resting_on(c)}")
         elif c["how"] == "explored":
             print(f"  통과  {c['branch']} 의 값: 근거 {', '.join(c['refs'])} 대신 탐색으로 확인 (열거한 입력 {c['inputs']}가지에서 "
                   f"{c['type']} 에 담김. {why_explored(c)})")
@@ -1716,7 +1741,7 @@ def decision_callee(vocab, nm):
     return {"callee": "decision"} if fn is not None and fn.KIND == "decision" else {}
 
 
-def call_problems(feat, vocab):
+def call_problems(feat, vocab, world=None):
     """기능이 함수를 부른 곳의 근거. requires 가 있는 함수를 since 없이 부른 곳(6절: 부르는 쪽이 since 로 근거를 댐)과,
     since 없이 준 인자가 입력의 수 타입에 담긴다고 타입으로 확인되지 않는 곳(결정 133 의 담는 자리, 8절의 판정의 호출의
     인자). 닫힘 검사의 진단들."""
@@ -1738,7 +1763,7 @@ def call_problems(feat, vocab):
         for n in walk(holder[key]):
             if n[0] == "call" and n[1] not in told and callee(vocab, n[1]) and callee(vocab, n[1]).get("function"):
                 told.add(n[1])
-                d = callee_diag(vocab, n[1], at, who)
+                d = callee_diag(vocab, n[1], at, who, world)
                 if d is not None:
                     out.append(d)
     return out

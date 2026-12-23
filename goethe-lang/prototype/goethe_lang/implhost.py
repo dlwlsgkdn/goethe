@@ -18,7 +18,7 @@
   {"world": 범위}                           {"ok": true}
   {"cases": [[시나리오, 사건, 인스턴스], …]}  {"results": [[내보낸 것, 관찰, 글의 끝 자리], …], "out": 글, "fail": 멈춤}
   {"walks": [[[사건, 인스턴스], …], …]}     {"results": [[[내보낸 것, 관찰, 글의 끝 자리], …], …], "out", "fail"}
-  {"calls": [{입력: 값}, …]}                {"results": [["value", 값, 글의 끝 자리] 나 ["raised", 예외, 글, 끝 자리], …], "out"}
+  {"calls": [{입력: 값}, …]}                {"results": [["value", 수나 글, 끝 자리] 나 ["other", repr, 끝 자리] 나 ["raised", 예외, 글, 끝 자리], …], "out"}
 
 case 하나는 새 Service 에 시나리오를 차례로 넣고 마지막 사건의 결과를 낸다. walk 하나는 새 Service 에
 사건을 차례로 넣으며 걸음마다 결과를 낸다. 구현이 예외를 내면 거기서 멈추고 fail 에 그 자리
@@ -62,12 +62,24 @@ def _handle(svc, step):
     return svc.handle(step[0], step[1])
 
 
-def _call(fn, given, buf):
-    """함수나 결정표의 구현을 입력 하나로 부른 결과(2단계의 마)."""
+def _text(show, x):
+    """구현의 객체를 적은 글. 구현의 __str__ 이나 __repr__ 이 예외를 내면 타입의 이름으로 적는다."""
     try:
-        return ["value", _plain(fn(**given)), buf.tell()]
-    except Exception as e:   # noqa: BLE001 — 거절도 예외다. 진술의 사유와 견주는 것은 검사기가 한다
-        return ["raised", type(e).__name__, str(e)[:300], buf.tell()]
+        return show(x)[:300]
+    except BaseException:   # noqa: BLE001
+        return f"<{type(x).__name__}>"
+
+
+def _call(fn, given, buf):
+    """함수나 결정표의 구현을 입력 하나로 부른 결과(2단계의 마). 수와 글만 값으로 보내고, 그 밖의 객체는 other 로 가른다(repr 가
+    값의 이름과 같은 글을 내는 객체가 이름으로 보이지 않게)."""
+    try:
+        got = fn(**given)
+        if isinstance(got, (int, str)) and not isinstance(got, bool):
+            return ["value", got, buf.tell()]
+        return ["other", _text(repr, got), buf.tell()]
+    except BaseException as e:   # noqa: BLE001 — 거절도 예외다. 진술의 사유와 견주는 것은 검사기가 한다
+        return ["raised", type(e).__name__, _text(str, e), buf.tell()]
 
 
 def main(path, unit=None):

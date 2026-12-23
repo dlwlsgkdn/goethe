@@ -1,0 +1,2 @@
+# C-54 마: 부른 함수가 인용한 근거가 거짓이면 부르는 쪽도 callee-basis 다(결정 280)
+check w/far.goethe --world w/sparse.world

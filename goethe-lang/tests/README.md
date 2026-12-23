@@ -949,6 +949,73 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 `test_c59_review_fixes.py`가 단위 시험입니다. 오류 1은 열거한 값, 선언된 전체, 상태만 읽는 갈래와 `--json`의 키(`AuditReceivedTest`), 오류 2는 빈틈, 겹친 행, 생애 주기의 칸, `--json`의 `params`(`GuardCellTest`), 결정 300~306과 310은 저마다의 시험 묶음(`BetweenWhenTest`, `HeadRowPlaceTest`, `CallCellTest`, `YesNoValueTest`, `RefusedCellTest`, `ExpectPathTest`, `RefArgumentTest`, `EitherFormTest`), PR #203이 넘긴 것은 `RowSinceCallTest`, 결정 301의 옮기는 도구는 `MigrateHeadRowTest`, 예제는 `ExamplesTest`, 문서는 `DocsTest`가 봅니다. 오류 2와 결정 300~305, 309, 310에 맞춰 고친 앞 반영의 시험(`test_c05_constructs`, `test_c37_expr`, `test_c37_switch`, `test_c40_review_fixes`, `test_c49_review_fixes`, `test_c50_review_fixes`, `test_c51_review_answers`, `test_c54_cells`, `test_c54_decision`, `test_c54_expr`, `test_c57_review_fixes`, `test_c58_review_fixes`)은 새 판정에 맞추고 무엇이 바뀌었는지 독스트링에 적었습니다.
 
+### 2단계의 마. 판별 질문과 도구 (C-54 마)
+
+`cmd`의 주석이 `C-54 마`로 시작하는 사례 52개입니다. goethe 2의 2단계 단위 마(제안 문서 17.3)의 함수와 결정표의 판별 질문, `test --impl`, `diff`, `audit`, `examples` 절, 다른 단위의 명제를 인용하는 `since`(발견 18), 펼친 꼴을 보는 명령 `expand`(결정 106의 4), 식의 포매터 `fmt`(결정 311, 발견 23의 나머지)와, 앞 단위가 넘긴 것(갈래가 셋 이상인 표의 경계 질문, `impossible` 행과 짝인 칸의 `diff`, `either`의 변이, 멈춘 횟수와 필드를 한쪽에서 더한 주의)을 고정합니다. 고정 자료는 `fixtures/c54/tools/`에 있습니다. 어휘 `Pool`은 수 타입 `Won`(KRW, 0~60)과 열거 `Grade`(Basic, Gold), 엔티티 `Desk`(`paid`)와 사건 넷입니다. 범위 `pool.world`는 `Won`의 여섯 값(0, 9, 10, 29, 30, 60)을, `sparse.world`는 네 값(0, 10, 30, 60)을 엽니다. `sparse.world`에는 경계 10과 30의 아래쪽 값이 없어 닿지 않는 경계의 사례가 씁니다. `next/`는 `diff`의 새 진술, `room_ok.py` 따위는 구현입니다. `fmt_*.goethe`는 표준형이 아닌 진술이고, `pair_a`·`pair_b.goethe`는 `fixtures/c54/cells/`의 `Kiosk`, `cap.goethe`는 `fixtures/c54/expr/`의 `Lodge`를 씁니다. 표의 둘째 칸 끝의 수는 종료 코드입니다.
+
+| 사례 | 무엇을 보는가 |
+| --- | --- |
+| `c54-json-questions-function` | 함수의 questions 의 --json. 0 |
+| `c54-questions-decision` | 결정표의 칸의 경계를 옮긴 변이(할 일 8). 0 |
+| `c54-questions-edge-missing` | 범위에 양쪽 값이 없는 경계는 질문을 만들지 못한다고 알린다(발견 19의 경계 쪽). 0 |
+| `c54-questions-either` | 문장의 either … or 를 and 로 바꾼 변이(PR #205 의 넘길 것 7). 0 |
+| `c54-questions-function` | 함수의 갈래의 경계를 옮긴 변이. 이웃한 갈래를 함께 옮기고, examples 가 배제한 것은 묻지 않는다(할 일 8). 0 |
+| `c54-questions-table-edges` | 갈래가 셋인 표의 경계를 옮긴 변이(PR #202 의 넘길 것 6). 예전에는 갈래가 셋이면 경계의 질문이 없었다. 0 |
+| `c54-questions-unit-broken` | check 를 통과하지 못하는 함수는 변이를 만들지 않는다. 1 |
+| `c54-test-crash` | 진술에 없는 예외를 낸 구현. 1 |
+| `c54-test-decision-edge` | 결정표의 구현이 경계에서 어긋난다. 1 |
+| `c54-test-function` | 함수의 구현을 열거한 입력마다 대조한다. 거절은 사유와 같은 이름의 예외다(할 일 9). 0 |
+| `c54-test-no-name` | 함수와 같은 이름이 없는 구현. 2 |
+| `c54-test-refused` | 거절해야 하는 입력에 값을 낸 구현. 1 |
+| `c54-diff-called-unit` | 글은 그대로이고 부르는 결정표가 바뀐 함수. 0 |
+| `c54-diff-decision` | 결정표의 경계를 옮기고 명제를 지운 새 진술(할 일 9). 1 |
+| `c54-diff-function-requires` | requires 가 받는 입력이 줄어든 함수. 1 |
+| `c54-diff-impossible-pair` | 조건 행과 짝인 impossible 행을 견준다. 예전에는 동치라 했다(PR #202 의 넘길 것 6). 1 |
+| `c54-diff-signature` | 입력이 달라 결과를 견주지 못하는 함수. 0 |
+| `c54-json-diff-requires` | 받는 입력이 줄고 갈래의 글이 바뀐 함수의 diff(inputs-removed, rules-changed). 1 |
+| `c54-json-diff-requires-more` | 받는 입력이 는 함수의 diff(inputs-added). 0 |
+| `c54-json-diff-called-unit` | 부른 결정표가 바뀐 함수의 diff(called-changed). 0 |
+| `c54-json-diff-signature` | 머리줄이 바뀐 함수의 diff(signature-changed). 0 |
+| `c54-audit-feature-since` | 기능이 부른 함수가 다른 단위의 명제를 인용하면 그 근거가 따라 올라온다(17.7). 1 |
+| `c54-audit-feature-whole` | 표의 갈래의 빈틈을 선언된 전체에서 보고한다. 판정은 그대로다. 1 |
+| `c54-audit-function-approved` | 승인 줄이 있고 check 를 통과하는 함수. 종료 코드 0. 0 |
+| `c54-audit-function-broken` | check 를 통과하지 못하는 함수. 1 |
+| `c54-audit-function-refused` | 거절 갈래로 가는 입력의 수와 경계(할 일 9, 발견 19). 1 |
+| `c54-audit-function-whole` | 선언된 전체에는 맞는 갈래가 없는 값이 있다. 판정은 그대로다(평가 반복 15바퀴의 자료). 1 |
+| `c54-audit-since-explored` | 인용한 명제로는 보이지 못해 탐색으로 확인한 since(결정 111). 1 |
+| `c54-audit-since-scope` | 인용한 명제가 확인된 입력과 부르는 쪽이 넘기는 인자가 다르다(발견 18). 부른 단위의 닿지 않는 경계도 따라 올라온다. 1 |
+| `c54-json-audit-function` | 함수의 audit 의 --json. 1 |
+| `c54-json-since-unit-false` | 인용한 명제가 부른 인자에서 거짓인 진단(cited-false). 1 |
+| `c54-since-unit` | 값의 근거로 부른 단위의 명제를 든다. 그 명제가 성립하는 모든 값에서 담긴다(#196 의 남은 질문 8). 0 |
+| `c54-since-unit-explored` | 인용한 명제만으로는 모자라 열거한 입력에서 확인하고 그렇게 적는다(결정 111). 0 |
+| `c54-since-unit-false` | 인용한 명제가 부른 인자에서 거짓이면 오류다(발견 18). 1 |
+| `c54-since-unit-mixed` | guard 와 다른 단위의 명제를 한 since 에 섞지 못한다(가장 좁은 꼴). 2 |
+| `c54-since-unit-uncalled` | 그 값이 부르지 않는 단위의 명제. 2 |
+| `c54-since-unit-unknown` | 인용한 단위에 없는 명제. 2 |
+| `c54-since-callee` | 부른 단위가 다른 단위의 명제를 인용했는데 이 범위에서 그 근거가 서지 않음(callee-basis). 1 |
+| `c54-examples-conflict` | 함수의 examples 와 어긋나는 답. 1 |
+| `c54-examples-function` | 함수의 examples: 값과 거절(#196 의 남은 질문 7). 0 |
+| `c54-expand-decision` | 결정표의 행을 펼친 꼴. 0 |
+| `c54-expand-every` | for every 로 내보내는 사건과 그 효과, impossible, handled by, ignored 행을 펼친 꼴. 0 |
+| `c54-expand-feature` | 제안 문서 8절의 자판기를 펼친 꼴. 내보낸 사건이 행에 적은 차례대로다(결정 106의 4). 0 |
+| `c54-expand-function` | 함수의 갈래를 펼친 꼴. 0 |
+| `c54-expand-impossible-pair` | 조건 행과 짝인 impossible 행(결정 263)을 펼친 꼴. 0 |
+| `c54-json-expand` | expand 의 --json. 0 |
+| `c54-fmt-decision` | 결정표의 식과 칸을 한 꼴로 쓰고 칸을 맞춘다. 0 |
+| `c54-fmt-feature` | 기능의 when 칸과 문장을 한 꼴로 쓴다. 짝인 두 행은 구문 짝으로 남는다. 0 |
+| `c54-fmt-function` | 함수의 식을 한 꼴로 쓴다: 이중 부정, either, 남는 괄호, 인자의 차례. 주석과 examples 는 그대로다(발견 23). 0 |
+| `c54-fmt-vocabulary` | fmt 는 어휘 파일을 받지 않는다. 2 |
+| `c54-json-fmt` | fmt 의 --json: 새 글과 바꾼 줄들. 0 |
+| `c54-count-over-cap-mixed` | 멈춘 횟수와 필드를 한쪽에서 견주면 포화의 주의를 낸다(PR #205 의 넘길 것 6). 0 |
+
+고치기 전(`5fe23f2`의 검사기)에는 52개가 모두 실패합니다. 함수와 결정표 파일에 `check` 말고 다른 명령을 쓰면 "아직 check 로만 검사합니다"(2), `examples` 절과 `since <단위>.<명제>`는 읽을 때의 오류(2), `expand`와 `fmt`는 없는 명령(2)이었고, `c54-diff-impossible-pair`는 동치(0), `c54-questions-either`는 `either`의 변이가 없는 25개, `c54-count-over-cap-mixed`는 주의 없는 통과였습니다.
+
+기대 출력이 바뀐 기존 사례는 둘입니다. `c54-other-command`와 `c54-decision-other-command`는 함수와 결정표 파일에 `questions`를 쓰면 오류라는 것을 고정했는데, 마가 그 명령을 받으므로 아직 받지 않는 `monitor`로 명령을 바꿨습니다(종료 코드 2 그대로). 그 밖의 기존 사례의 기대 출력은 그대로입니다.
+
+`test_c54_tools.py`(55개)와 `test_c54_format.py`(16개)가 단위 시험입니다. 앞의 것은 경계를 옮긴 조건을 손으로 쓴 것과 견주는 것과 무작위로 가른 갈래에서 옮긴 뒤에도 정확히 한 갈래인 것(`BoundaryTest`), 선언된 전체의 겹침과 빈틈을 값마다 넣어 본 것과 견주는 것(`DeclaredWholeTest`), 구현 대조의 답의 꼴, 거절, 끝남, 거꾸로 한 번 더 부르기, 예시의 입력(`ImplTest`), 판별 질문의 기각, 경계마다 한 번, 건너편 값의 타입, 예·아니오 값의 경계, 범위가 좁아 빈 갈래, 경계의 보고(`QuestionsTest`), 함수와 결정표의 `diff`와 짝인 `impossible` 행(`DiffTest`), 다른 단위의 명제를 인용한 `since`(`SinceTest`, `ReviewSinceTest`), `audit`의 거절 입력과 종료 코드(`AuditTest`), 펼친 꼴의 효과에 내보낸 인자가 드는 것(`ExpandTest`), 멈춘 횟수와 필드를 섞은 비교의 주의를 모든 값과 견주는 것(`MixedCountTest`)을 봅니다. 뒤의 것은 결정 311의 2입니다. 깊이 2까지의 식 모두와 무작위 식 4000개에서 바꿔 쓴 앞뒤의 뜻이 참, 거짓, 정해지지 않음까지 같고 다시 돌려도 같은 것(`CanonTest`), 예·아니오를 내는 부름은 `is one of`로 잇지 않는 것(`YesNoTest`), 제안 문서의 예시와 고정 자료의 파일을 바꿔 쓴 앞뒤의 `check`가 같은 판정이고 주석과 `examples`가 그대로인 것, 짝인 행이 짝으로 남는 것, 드문 배치(`FilesTest`)입니다. 독립 검토가 찾은 것은 독스트링에 "독립 검토"라고 적었습니다. `5fe23f2`의 검사기에서는 둘 다 가져오기부터 실패합니다(`boundary`, `whole`, `formatter`가 없음).
+
+기존 시험에서 바꾼 것은 다음입니다. `test_c54_function.py`의 `test_other_commands_refuse_function_files`는 `test_monitor_refuses_function_files`로, `test_c54_decision.py`의 `test_other_commands_refuse_decision_files`도 `monitor`만 보게, 그 파일의 `test_sections`는 `examples`가 맨 끝이 아니면 오류임을 보게 고쳤습니다(마가 그 명령과 절을 받음). `test_c57_review_fixes.py`의 `ProposalTextTest`와 `DocsTest`, `test_c58_review_fixes.py`의 `GuideAiTest`와 `DecisionsTest`, `test_c59_review_fixes.py`의 `DocsTest`는 제안 문서의 머리와 `guide-ai.md` 10절과 `README.md`의 바뀐 글, 결정의 범위 272~311입니다.
+
 ## 문서 출력 검사
 
 `README.md`와 `docs/guide-*.md`에서 도구 출력을 옮긴 코드 블록은 바로 앞 줄에 표지를 답니다.

@@ -1,0 +1,2 @@
+# C-54 마: 글은 그대로이고 부르는 결정표가 바뀐 함수(called-changed)
+diff w/bill.goethe n/bill.goethe --world w/pool.world --json

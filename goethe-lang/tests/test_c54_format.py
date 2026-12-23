@@ -46,6 +46,61 @@ def join(op, a, b):
             "not": ("not", a)}[op]
 
 
+GYM = """vocabulary Gym                                owner: human  grammar: 2
+type Won   is integer KRW, between 0 and 60 inclusive
+type Grade is one of Basic, Gold
+
+entity Locker
+  state : one of Free, Taken, Broken (changes)
+
+entity Visit
+  state  : one of Waiting, Inside, Gone
+  locker : Locker
+  paid   : Won (changes)
+
+event Enter(visit, total: Won, grade: Grade)
+event Opened(visit)
+event Closed(visit)
+"""
+GYM_WORLD = "world gym\nvalues Won: 0, 9, 10, 60\nlocker k1: state Free\nvisit v1: locker k1, paid 0\n"
+VISIT = """feature GymVisit                              uses Gym  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Enter
+  emitted  : Opened, Closed
+  state    : Visit.state, Visit.paid, Locker.state
+
+lifecycle Visit.state                         resting: Waiting, Inside, Gone
+  | # | in              | on    | when | next   | does                     | emits    |
+  | 1 | Waiting, Inside | Enter | {g}  | Inside | nothing                  | Opened() |
+  | 2 | Waiting         | Enter | {n}  | Inside | visit.paid becomes total | Closed() |
+  | 3 | Inside          | Enter | {n}  | Gone   | visit.paid becomes total | Closed() |
+  | 4 | Gone            | Enter | ignored |
+  requires checked
+
+always
+  I1  {always}
+      requires checked
+
+within
+  I2  within 1 days of Opened(visit): {within}
+      requires checked
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+"""
+
+
 class CanonTest(unittest.TestCase):
     """식 하나의 표준형."""
 
@@ -230,6 +285,71 @@ class FilesTest(unittest.TestCase):
         for n in ("fmt_function.goethe", "fmt_decision.goethe", "fmt_feature.goethe"):
             with self.subTest(file=n):
                 self.assertTrue(self.round(c, n, "pool.world"))
+
+    def gym(self, **parts):
+        c = Copy(self)
+        c.write("gym.goethe", GYM)
+        c.write("gym.world", GYM_WORLD)
+        parts = dict({"g": "total less than 10", "n": "not (total less than 10)", "always": "for every visit in visits: visit.paid at least 0",
+                      "within": "visit.paid at least 0"}, **parts)
+        c.write("visit.goethe", VISIT.format(**parts))
+        self.assertEqual(c.run("check", "visit.goethe", "--world", c.path("gym.world"))["exit"], 0)
+        return c
+
+    def test_a_row_with_two_mates_stays_a_pair(self):
+        """상태 둘을 덮는 행의 짝은 둘이다. 셋을 모두 짝으로 쓴다(독립 검토). audit 의 근거가 탐색으로 약해지지 않는다."""
+        g = "(not (total less than 10)) and (not (grade equals Gold))"
+        c = self.gym(g=g, n=f"not ({g})")
+
+        def pairs():
+            res = c.run("audit", "visit.goethe", "--world", c.path("gym.world"))
+            return [b.get("pair") for b in res["reliance"]["branches"]]
+        before = pairs()
+        self.assertTrue(before and all(before), before)
+        self.assertTrue(self.round(c, "visit.goethe", "gym.world"))
+        self.assertEqual(pairs(), before)
+        self.assertEqual(read(c.path("visit.goethe")).count("| either (total less than 10) or (grade equals Gold)"), 2)
+
+    def test_within_keeps_the_state_of_another_entity(self):
+        """within 의 '<…>.state is one of …' 는 표의 상태만 받는다(closure). 다른 개체의 상태를 그 꼴로 바꾸지 않는다(독립 검토)."""
+        c = self.gym(within="either (visit.locker.state equals Free) or (visit.locker.state equals Broken)")
+        self.assertFalse(self.round(c, "visit.goethe", "gym.world"))
+        c = self.gym(within="either (visit.state equals Inside) or (visit.state equals Gone)")
+        self.assertTrue(self.round(c, "visit.goethe", "gym.world"))
+        self.assertIn("Opened(visit): visit.state is one of Inside, Gone\n", read(c.path("visit.goethe")))
+
+    def test_counts_are_not_joined(self):
+        """횟수의 비교를 is one of 로 이으면 lint 의 포화 주의가 사라지므로 잇지 않는다(독립 검토)."""
+        n = "((count of Opened(visit)) + visit.paid)"
+        c = self.gym(always=f"for every visit in visits: either ({n} at most 2) or (either ({n} equals 3) or ({n} between 4 and 70 inclusive))")
+        warned = c.run("check", "visit.goethe", "--world", c.path("gym.world"))["warnings"]
+        self.assertTrue(warned)
+        self.assertFalse(self.round(c, "visit.goethe", "gym.world"))
+
+    def test_odd_layouts(self):
+        """check 가 읽는 드문 배치도 바꿔 쓴 뒤 그대로 읽힌다(독립 검토): 비교 전체에 붙은 since, when 뒤의 탭, 표준형이 같아지는 두
+        머리, 부속 절 뒤에서 이어지는 문장."""
+        head = "{} F(total: Won, grade: Grade) : {}     uses Pool  grammar: 2\nunapproved\n\n"
+        fn, end = "requires\n  none\ngives\n", "always\n  none\n"
+        for name, text, kept in (
+                ("since", head.format("decision", "yes or no") + "table\n  | # | total | grade | result |\n"
+                 "  | 1 | less than 10 | any | yes |\n"
+                 "  | 2 | at least 10 | Gold | (Cut(total: total, grade: grade) at most 3) since Cut.I1 |\n"
+                 "  | 3 | at least 10 | Basic | (not (total at most 3)) since guard |\n" + end,
+                 ("(Cut(total: total, grade: grade) at most 3) since Cut.I1", "(not (total at most 3)) since guard")),
+                ("tab", head.format("function", "Won") + fn + "  when\ttotal less than 10: 0\n  when\tnot (total less than 10): total\n" + end,
+                 ("  when total less than 10: 0\n",)),
+                ("heads", head.format("decision", "yes or no") + "table\n  | # | not (not (total less than 10)) | total less than 10 | result |\n"
+                 "  | 1 | yes | yes | yes |\n  | 2 | no | no | no |\n" + end, ("| not not (total less than 10) | total less than 10 |",)),
+                ("late", head.format("function", "Won") + fn + "  total\nalways\n  I1  (result at most total)\n      requires checked\n"
+                 "      and (result at least 0)\n", ("  I1  (result at most total)\n",))):
+            with self.subTest(name=name):
+                c = fixture(self, "tools", POOL + ("cut.goethe",))
+                c.write("f.goethe", text)
+                self.assertEqual(c.run("check", "f.goethe", "--world", c.path("pool.world"))["exit"], 0)
+                self.assertEqual(self.round(c, "f.goethe", "pool.world"), name != "late")
+                for x in kept:
+                    self.assertIn(x, read(c.path("f.goethe")))
 
     def test_changes_nothing_but_expressions(self):
         """주석, 빈 줄, 머리줄, 승인 줄, examples 는 한 글자도 바뀌지 않는다."""

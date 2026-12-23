@@ -5,14 +5,15 @@
 하나를 보이며 어느 쪽이 의도인지 묻는다. 기능의 questions 와 같은 차례이고, 탐색 대신 범위가 연 입력(12절의 "열거한 값")을 모두
 넣는다. 변이 연산자는 다음과 같다. 새 낱말은 boundary 하나뿐이고 나머지는 questions 의 것을 그대로 쓴다.
   boundary  갈래의 조건과 결정표의 칸의 경계(at least, more than, at most, less than, between 의 한 끝)를 옮긴다. 비교 하나만
-            바꾼 갈래는 늘 빈틈이나 겹침이라 이웃한 갈래를 함께 옮긴다(boundary.moved)
+            바꾼 갈래는 늘 빈틈이나 겹침이라 이웃한 갈래를 함께 옮긴다(boundary.moved). 예·아니오인 값에 적은 조건의 경계는
+            그 비교만 바꾼다
   as, value 갈래의 값의 as <단위>(결정 132)와 반올림 방향, larger of 와 smaller of(결정 172)
   converse, iff, endpoint, either, as   always 의 명제에 쓴 구문(C-05)
 변이의 판정은 check 의 [1/3](정확히 한 갈래, 공허함)과 [3/3], 값의 한계를 열거한 입력에서 본 것이다. 선언된 전체에서 보는 근거
 ([2/3])는 변이마다 다시 보지 않는다.
 
-경계의 양쪽 값이 범위에 없으면 그 경계의 변이는 원본과 구별되지 않아 질문이 되지 못한다. 그런 경계를 따로 늘어놓는다(edges,
-16.3 의 발견 19). 검사기가 값을 지어내지는 않는다(14절의 "경계값 자동 생성")."""
+경계를 옮긴 변이는 견주는 식이 경계의 값인 입력에서만 답이 다르다. 그런 입력이 범위에 없으면 질문이 되지 못한다. 양쪽 값이 범위에
+다 있지는 않은 경계를 따로 늘어놓고, 질문을 만들지 못한 것은 그렇게 적는다(edges, 16.3 의 발견 19). 검사기가 값을 지어내지는 않는다(14절의 "경계값 자동 생성")."""
 import copy
 from itertools import product
 
@@ -24,6 +25,7 @@ from .ir import walk
 from .questions import CONSTRUCT_MUTATIONS, CONSTRUCT_WORDS, as_mutants, replace_nth, shapes, stored_as
 from .registry import diag
 from .result import add, failed, finish, new
+from .whole import never
 
 
 def spot_name(f, b, s):
@@ -42,35 +44,43 @@ def changed(f):
 
 
 def boundary_mutants(f, inputs):
-    """갈래의 조건의 경계를 옮긴 변이. 열거한 입력마다 맞는 갈래가 앞의 변이와 모두 같으면 같은 경계를 이웃이 적은 것이므로(행
-    2 의 less than 50000 과 행 3 의 at least 50000) 앞의 변이의 대상에 함께 적고 한 번만 묻는다."""
-    conds, env, out, told = [b["cond"] for b in f.branches], f.env(), [], {}
-    base = routes(f, inputs)
-    for i, b in enumerate(f.branches):
-        for s in boundary.spots(b["cond"]):
-            g = changed(f)
-            for x, c in zip(g.branches, boundary.moved(conds, i, s, env, f.vocab)):
-                x["cond"] = c
-            way = routes(g, inputs)
-            if way != base and way in told:
-                told[way]["target"] += ", " + spot_name(f, b, s)
-                continue
-            m = {"target": spot_name(f, b, s), "change": f"{s.change()} (이웃한 {f.ROW}도 함께 옮김)", "op": "boundary",
-                 "unit": g, "own": None}
-            told.setdefault(way, m)
-            out.append(m)
+    """갈래의 조건의 경계를 옮긴 변이. 이웃한 갈래가 저마다 적은 같은 경계(행 2 의 less than 50000 과 행 3 의 at least 50000)는
+    변이 하나이고 대상에 함께 적는다."""
+    conds, env, out = [b["cond"] for b in f.branches], f.env(), []
+    for i, s, same in boundary.groups(conds, [env] * len(conds), f.vocab):
+        g = changed(f)
+        for x, c in zip(g.branches, boundary.moved(conds, i, s, env, f.vocab)):
+            x["cond"] = c
+        out.append({"target": ", ".join(spot_name(f, f.branches[j], t) for j, t in same), "op": "boundary", "unit": g,
+                    "change": f"{s.change()} (이웃한 {f.ROW}도 함께 옮김)", "own": None, "cut": boundary.cut(s),
+                    "at": at_bound(f, s, inputs)})
     return out
 
 
-def routes(g, inputs):
-    """열거한 입력마다 맞는 갈래들의 차례."""
-    return tuple(tuple(i for i, b in enumerate(g.branches) if any(b is x for x in got))
-                 for got in (matched(g, dict(zip(g.params, args))) for args in inputs))
+def at_bound(f, s, inputs):
+    """열거한 입력 가운데 견주는 식이 경계의 값인 것들(값이 정해지지 않는 것도 든다). 경계를 옮긴 진술의 답은 여기서만 다르다."""
+    def here(args):
+        env = dict(zip(f.params, args))
+        try:
+            return f.ev(s.x, env) == f.ev(s.bound, env)
+        except WDViolation:
+            return True
+    return [a for a in inputs if here(a)]
 
 
-def value_mutants(f):
-    """갈래의 값의 as 와 반올림, larger of 와 smaller of 의 변이."""
+def result_spots(f):
+    """예·아니오인 값의 조건에 적은 경계들 [(갈래의 자리, 경계)]. gives 의 total at least 100 이나 result 칸의 비교다."""
+    return [(i, s) for i, b in enumerate(f.branches) if b["value"] is not None for s in boundary.spots(b["value"])]
+
+
+def value_mutants(f, inputs):
+    """갈래의 값의 as 와 반올림, larger of 와 smaller of 의 변이와, 예·아니오인 값의 조건의 경계를 옮긴 변이."""
     out, ty = [], f.vocab.types.get(f.result)
+    for i, s in result_spots(f):
+        g = changed(f)
+        g.branches[i]["value"] = boundary.put(g.branches[i]["value"], s.path, s.flipped())
+        out.append({"target": f"{f.branch_name(f.branches[i])} 의 값 '{boundary.said(s)}'", "change": s.change(),
+                    "op": "boundary", "unit": g, "own": None, "at": at_bound(f, s, inputs)})
     for i, b in enumerate(f.branches):
         if b["value"] is None:
             continue
@@ -103,49 +113,59 @@ def claim_mutants(f):
 
 
 def mutants(f, inputs):
-    """[{target, change, op(변이 연산자), unit(바꾼 단위), own(스스로 바뀐 명제의 번호나 None)}]."""
-    return boundary_mutants(f, inputs) + value_mutants(f) + claim_mutants(f)
+    """[{target, change, op(변이 연산자), unit(바꾼 단위), own(스스로 바뀐 명제의 번호나 None)}]. 경계를 옮긴 변이에는 답이 바뀔
+    수 있는 입력들(at)이, 갈래의 조건을 옮긴 것에는 경계의 이름(cut)도 있다."""
+    return boundary_mutants(f, inputs) + value_mutants(f, inputs) + claim_mutants(f)
 
 
 def matched(g, env):
-    """조건이 성립하는 갈래들. 경계를 옮긴 조건은 식을 이웃 값으로 바꿔 넣으므로, 그 값이 부른 단위의 입력이 아니면 성립하지
-    않는 것으로 본다."""
+    """조건이 성립하는 갈래들의 자리. 경계를 옮긴 조건은 부름의 인자를 경계 건너편 값으로 바꿔 넣기도 하므로, 그 값이 부른 단위의
+    입력이 아니면 성립하지 않는 것으로 본다."""
     out = []
-    for b in g.branches:
+    for i, b in enumerate(g.branches):
         try:
             if g.holds(b["cond"], env):
-                out.append(b)
+                out.append(i)
         except WDViolation:
             pass
     return out
 
 
-def judge(g, inputs):
-    """변이 g 를 기각한 것들의 이름(차례대로, 겹치지 않게)과, 입력마다의 결과."""
-    by, hits, got = [], set(), {}
+def none_at_all(g, cond):
+    """조건 cond 에 맞는 입력이 선언된 전체에도 없음을 아는가."""
+    return never(cond, lambda x: g.ptypes.get(x[1]) if x[0] == "var" else None, g.vocab, g.requires)
+
+
+def judge(g, inputs, base=None, m=None):
+    """변이 g 를 기각한 것들의 이름(차례대로, 겹치지 않게)과, 입력마다의 결과 (갈래, 답, 갈래의 자리). 변이 m 이 답을 바꿀 수 있는
+    입력을 알면(at) 나머지는 원본의 결과 base 를 그대로 쓴다. 원본은 check 를 통과했으므로 거기서 기각되는 것은 없다."""
+    m = m or {}
+    look_at = inputs if m.get("at") is None else m["at"]
+    by, got = [], {} if m.get("at") is None else dict(base)
     whole = "table" if g.KIND == "decision" else "gives"
 
     def reject(name):
         if name not in by:
             by.append(name)
-    for args in inputs:
+    for args in look_at:
+        got.pop(args, None)
         env = dict(zip(g.params, args))
-        bs = matched(g, env)
-        hits.update(id(b) for b in bs)
-        if len(bs) != 1:
+        at = matched(g, env)
+        if len(at) != 1:
             reject(whole)
             continue
-        if bs[0]["refused"]:
-            got[args] = ("refused", bs[0]["refused"], bs[0])
+        b = g.branches[at[0]]
+        if b["refused"]:
+            got[args] = ("refused", b["refused"], at[0])
             continue
         try:
-            out = g.ev(bs[0]["value"], env)
+            out = g.ev(b["value"], env)
             out = {True: "yes", False: "no"}[out] if isinstance(out, bool) else out
             g.stored(out, own=True)
         except WDViolation:
-            reject(g.branch_name(bs[0]))
+            reject(g.branch_name(b))
             continue
-        got[args] = ("value", out, bs[0])
+        got[args] = ("value", out, at[0])
         for s in g.always:
             try:
                 ok = s["id"] in by or g.holds(s["expr"], dict(env, result=out))
@@ -153,14 +173,17 @@ def judge(g, inputs):
                 ok = False
             if not ok:
                 reject(s["id"])
-    for b in g.branches:
-        if id(b) not in hits:
+    # 맞는 입력이 없는 갈래. 경계를 옮긴 변이에서는 범위가 좁아 그럴 수 있다. 선언된 전체에도 없을 때만 진술이 기각한 것이고,
+    # 아니면 원본과 답이 다른 입력이 있으므로 묻는다
+    hit = {x[2] for x in got.values()}
+    for i, b in enumerate(g.branches):
+        if not by and i not in hit and (m.get("op") != "boundary" or none_at_all(g, b["cond"])):
             reject(g.branch_name(b))
     return by, got
 
 
 def distance(s, v):
-    """경계 s 의 양쪽 값이 bound 에서 떨어진 정도 (아래쪽, 위쪽). 타입에 없는 쪽은 None 이다."""
+    """경계 s 의 양쪽 값이 bound 에서 떨어진 정도 (아래쪽, 위쪽). 없는 값인 쪽은 None 이다."""
     got = boundary.sides(s, v[0], v[1])
     if got is not None:
         return tuple(None if x is None else x - s.bound[1] for x in got)
@@ -168,30 +191,40 @@ def distance(s, v):
     return (-step, 0) if s.below else (0, step)
 
 
+def barred(f, x, d):
+    """requires 가 식 x 의 값 d 를 아예 받지 않음을 아는가. 그런 값은 범위에 더해도 쓰이지 않는다."""
+    if f.requires is None or x[0] != "var":
+        return False
+    return none_at_all(f, ("cmp", "equals", x, ("num", d)))
+
+
 def edges(f, inputs):
-    """갈래의 경계마다 양쪽 값이 열거한 입력에 있는가(16.3 의 발견 19 의 경계 쪽. 판정이 아니라 보고다).
-    [{where, expr, values, missing}]. values 는 있는 쪽, missing 은 없는 쪽의 값의 글이다. 여러 갈래가 같은 경계를 적으면 처음
-    적힌 자리에 한 번 적는다."""
-    out, told, v = [], set(), (f.env(), f.vocab)
-    for b in f.branches:
-        for s in boundary.spots(b["cond"]):
-            lit = s.bound[1] if s.bound[0] == "num" else None
-            at = [d + (lit or 0) for d in distance(s, v) if d is not None]
-            key = (repr(s.x), None if lit is not None else repr(s.bound), tuple(sorted(at)))
-            if key in told:     # 이웃한 갈래가 같은 경계를 저마다 적는다(less than 10 과 at least 10)
-                continue
-            told.add(key)
-            apart = set()
-            for args in inputs:
-                env = dict(zip(f.params, args))
-                try:
-                    apart.add(f.ev(s.x, env) - f.ev(s.bound, env) + (lit or 0))
-                except WDViolation:
-                    pass
-            item = {"where": spot_name(f, b, s), "line": b["line"],
-                    "expr": spelled(s.x) if lit is not None else f"({spelled(s.x)}) - ({spelled(s.bound)})",
-                    "values": [d for d in at if d in apart], "missing": [d for d in at if d not in apart]}
-            out.append(item)
+    """갈래의 조건(과 예·아니오인 값)의 경계마다 양쪽 값이 열거한 입력에 있는가(16.3 의 발견 19 의 경계 쪽. 판정이 아니라 보고다).
+    [{where, expr, values, missing, asked}]. values 는 있는 쪽, missing 은 없는 쪽의 값의 글이고, asked 는 이 경계를 옮긴 변이가
+    답을 바꾸는 입력(견주는 식이 경계의 값인 것)이 있는가다. 여러 갈래가 같은 경계를 적으면 처음 적힌 자리에 한 번 적는다."""
+    out, told, v = [], {}, (f.env(), f.vocab)
+    found = [(b, s, spot_name(f, b, s)) for b in f.branches for s in boundary.spots(b["cond"])]
+    found += [(f.branches[i], s, f"{f.branch_name(f.branches[i])} 의 값 '{boundary.said(s)}'") for i, s in result_spots(f)]
+    for b, s, where in found:
+        lit = s.bound[1] if s.bound[0] == "num" else None
+        at = [d + (lit or 0) for d in distance(s, v) if d is not None]
+        key = (repr(s.x), None if lit is not None else repr(s.bound), tuple(sorted(at)))
+        apart = set()
+        for args in inputs if key not in told else ():
+            env = dict(zip(f.params, args))
+            try:
+                apart.add(f.ev(s.x, env) - f.ev(s.bound, env) + (lit or 0))
+            except WDViolation:
+                pass
+        if key in told:     # 이웃한 갈래가 같은 경계를 저마다 적는다(less than 10 과 at least 10, at most 9 와 at least 10)
+            told[key]["asked"] = told[key]["asked"] or (lit or 0) in told[key]["values"]
+            continue
+        told[key] = {"where": where, "line": b["line"],
+                     "expr": spelled(s.x) if lit is not None else f"({spelled(s.x)}) - ({spelled(s.bound)})",
+                     "values": [d for d in at if d in apart],
+                     "missing": [d for d in at if d not in apart and not (lit is not None and barred(f, s.x, d))],
+                     "asked": (lit or 0) in apart}
+        out.append(told[key])
     return out
 
 
@@ -201,7 +234,7 @@ def input_json(f, args):
 
 def told(f, got):
     """결과 하나의 글: 값(거절이면 refused <사유>)과 그것을 낸 갈래."""
-    return f"{answer_text(got[:2])}  ({f.branch_name(got[2])})"
+    return f"{answer_text(got[:2])}  ({f.branch_name(f.branches[got[2]])})"
 
 
 def run_unit_questions(args, progress=None):
@@ -214,18 +247,18 @@ def run_unit_questions(args, progress=None):
     got = examine(f, world)
     wrong = problems(got)
     if wrong:       # 원본이 check 를 통과하지 않으면 변이의 기각이 무엇 탓인지 갈리지 않는다. 기능의 예시의 충돌과 같은 까닭이다
-        add(res, diag("spec-not-checked", f.at(f.line)))
+        res["refusal"] = add(res, diag("spec-not-checked", f.at(f.line)))
         res["problems"] = [add(res, d) for d in wrong]
         return finish(res, 1)
     inputs = required(f, world)
     base = judge(f, inputs)[1]
     ms = mutants(f, inputs)
     res["mutants"] = len(ms)
-    res["excluded"], res["indistinguishable"], res["answered"], res["open"] = [], [], [], []
+    res["excluded"], res["indistinguishable"], res["answered"], found = [], [], [], []
     kills = {s["id"]: 0 for s in f.always}
     for n, m in enumerate(ms, 1):
         g, own = m["unit"], m["own"]
-        by, answers = judge(g, inputs)
+        by, answers = judge(g, inputs, base, m)
         x = {"target": m["target"], "change": m["change"], "operator": m["op"]}
         for sid in by:
             if sid in kills and sid != own:
@@ -241,11 +274,13 @@ def run_unit_questions(args, progress=None):
             elif diff is None:
                 res["indistinguishable"].append(x)
             else:
-                res["open"].append(dict(x, input=input_json(f, diff), input_text=f.shown(diff),
-                                        current=told(f, base[diff]), mutant=told(g, answers[diff])))
+                q = {"input": input_json(f, diff), "input_text": f.shown(diff), "current": told(f, base[diff]),
+                     "mutant": told(g, answers[diff])}
+                found.append((m.get("cut"), (diff, q["current"], q["mutant"]), m["target"], dict(x, **q)))
         if progress is not None:
             progress({"command": "questions", "done": n, "total": len(ms), "target": m["target"],
                       "change": m["change"]})
+    res["open"] = [dict(q, target=target) for target, q in boundary.together(found)]
     for n, q in enumerate(res["open"], 1):
         q["n"] = n
         q["diagnostic"] = add(res, diag("open-question", f.at(f.line), target=q["target"], change=q["change"]))
@@ -271,14 +306,15 @@ def edge_line(e):
     have, lack = ", ".join(map(str, e["values"])), ", ".join(map(str, e["missing"]))
     if not lack:
         return text + f"{have} 에 닿음"
-    return text + f"{lack} 에 닿는 입력이 범위에 없음" + (f" ({have} 에는 닿음)" if have else "")
+    return text + f"{lack} 에 닿는 입력이 범위에 없음" + (f" ({have} 에는 닿음)" if have else "") + \
+        ("" if e["asked"] else ". 이 경계의 질문을 만들지 못함")
 
 
 def print_unit_questions(res):
     noun = {"function": "함수", "decision": "결정표"}[res["unit"]["kind"]]
     name = f"{noun} {res['unit']['name']}"
     if "problems" in res:
-        print(f"{name}: 진술 자체가 check 를 통과하지 못해 변이를 만들지 않았습니다. 먼저 check 를 실행해 고쳐야 합니다.\n")
+        print(f"{name}: {res['refusal']['message']}\n")
         for d in res["problems"]:
             print(f"  {d['label']}  {d['message']}")
         print("\n결과: 실패. 위 오류를 해결해야 합니다.")
@@ -297,7 +333,7 @@ def print_unit_questions(res):
             print(f"  - {x['target']}: {x['change']}")
     lack = [e for e in res["edges"] if e["missing"]]
     if lack:
-        print(f"\n양쪽 값이 범위에 없는 경계 {len(lack)}개  (그 경계의 질문을 만들지 못합니다. 범위의 values 줄은 사람이 정합니다)")
+        print(f"\n양쪽 값이 범위에 다 있지는 않은 경계 {len(lack)}개  (범위의 values 줄은 사람이 정합니다)")
         for e in lack:
             print(f"  - {edge_line(e)}")
     print(f"\n이미 답한 변이 {len(res['answered'])}개  (examples 가 배제합니다)")

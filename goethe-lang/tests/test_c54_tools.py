@@ -24,6 +24,7 @@ from tests.test_c42_review_fixes import Copy, read
 from tests.test_c54_function import EXAMPLES, fixture
 
 from goethe_lang import boundary, whole  # noqa: E402
+from goethe_lang.expand import filled  # noqa: E402
 from goethe_lang.function import declared, load  # noqa: E402
 from goethe_lang.lint import count_mixed, load as load_feature, polarity  # noqa: E402
 from goethe_lang.syntax import parse_expr  # noqa: E402
@@ -38,6 +39,41 @@ entity Box
   n : Small (changes)
 """
 HEAD = "function {name}({params}) : {result}     uses {vocab}  grammar: 2\nunapproved\n\nrequires\n  {requires}\ngives\n"
+
+
+SHOP = """feature Shop                                  uses Pool  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Pay
+  emitted  : Waved
+  state    : Desk.paid
+
+reactions Desk
+  | # | on  | when     | does                    | emits   |
+  | 1 | Pay | {first}  | nothing                 | Waved() |
+  | 2 | Pay | {second} | desk.paid becomes {does} | Waved() |
+  requires checked
+
+always
+  I1  for every desk in desks: desk.paid at most 60
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
+"""
 
 
 def codes(res):
@@ -135,6 +171,43 @@ class BoundaryTest(unittest.TestCase):
             self.assertEqual(boundary.spots(w.cond(text)), [])
 
 
+    def test_random_trees(self):
+        """두 갈래로 거듭 가른 조건들(결정표처럼 정확히 한 갈래)에서 어느 경계를 옮겨도 다시 정확히 한 갈래이고, 바뀐 입력은 모두
+        견주는 식이 경계의 값인 것이다(독립 검토). 같은 변이로 묶은 것들(groups)은 입력마다 답이 같다."""
+        w, r = Whole(line(self), "n: Small, m: Small, k: Kind"), random.Random(54)
+        splits = [(f"n less than {a}", f"n at least {a}") for a in (3, 5, 9)] + [("n at most 4", "n more than 4")]
+        splits += [("n less than m", "n at least m"), ("m more than n", "m at most n"), ("k equals A", "k is not A"),
+                   ("n equals 6", "n is not 6"), ("n is one of 2, 3", "not (n is one of 2, 3)"), ("not (m at least 7)", "m at least 7"),
+                   ("n between 3 and 8 inclusive", "not (n between 3 and 8 inclusive)")]
+
+        def tree(depth):
+            if not depth or r.random() < .2:
+                return [()]
+            a, b = r.choice(splits)
+            return [(a,) + x for x in tree(depth - 1)] + [(b,) + x for x in tree(depth - 1)]
+        moves = several = 0
+        for _ in range(20):
+            conds = [w.cond(" and ".join(f"({a})" for a in x)) for x in tree(3) if x]
+            before = [w.matched(conds, x) for x in w.inputs]
+            if len(conds) < 2:
+                continue
+            self.assertTrue(all(len(m) == 1 for m in before))
+            for i, spot, same in boundary.groups(conds, [w.f.env()] * len(conds), w.v):
+                tables = []
+                for j, s in same:
+                    new = boundary.moved(conds, j, s, w.f.env(), w.v)
+                    tables.append([w.matched(new, x) for x in w.inputs])
+                self.assertTrue(all(t == tables[0] for t in tables), (i, boundary.said(spot), conds))
+                self.assertTrue(all(len(m) == 1 for m in tables[0]), (i, boundary.said(spot), conds))
+                for x, a, b in zip(w.inputs, before, tables[0]):
+                    if a != b:
+                        self.assertEqual(w.f.ev(spot.x, x), w.f.ev(spot.bound, x))
+                        moves += 1
+                several += len(same) > 1
+        self.assertGreater(moves, 500)
+        self.assertGreater(several, 20)
+
+
 class DeclaredWholeTest(unittest.TestCase):
     """whole.look. 리터럴의 양옆과 타입의 양 끝만 넣어 본 답이 선언된 전체를 모두 넣어 본 답과 같다."""
 
@@ -183,6 +256,41 @@ class DeclaredWholeTest(unittest.TestCase):
         w = Whole(line(self), "n: Small, m: Small")
         for text in ("n at least m", "(n + 1) at least 3", "either (n at least 3) or (n less than m)"):
             self.assertIsNone(whole.look([w.cond(text)], lambda x: w.f.ptypes.get(x[1]), w.v))
+        # 열거인 두 입력을 견준 것도 이름과의 비교가 아니다(독립 검토)
+        w = Whole(line(self), "k: Kind, j: Kind")
+        conds = [w.cond("k equals j"), w.cond("(k is not j) and (k is one of A, B)")]
+        self.assertIsNone(whole.look(conds, lambda x: w.f.ptypes.get(x[1]), w.v))
+
+    def test_a_very_wide_type(self):
+        """값의 수가 2의 63제곱을 넘는 타입에서도 멈추지 않는다(독립 검토)."""
+        c = tools(self, "charge.goethe", "cut.goethe", "bill.goethe", "loose_bill.goethe")
+        c.write("wide.goethe", "vocabulary Wide  owner: human  grammar: 2\n"
+                "type Huge is integer unit, between 0 and 100000000000000000000 inclusive\ntype Bit is integer unit, between 0 and 1 "
+                "inclusive\n")
+        c.write("w.world", "world w\nvalues Huge: 0, 5\n")
+        for gives in ("  when n less than 5: 0\n  when n at least 5: 1\n",
+                      "  when n less than 5: 0\n  when n between 5 and 9 inclusive: 1\n"):
+            c.write("f.goethe", HEAD.format(name="F", params="n: Huge", result="Bit", vocab="Wide", requires="none") + gives +
+                    "always\n  none\n")
+            res = c.run("audit", "f.goethe", "--world", c.path("w.world"))
+            self.assertEqual(res["problems"], [])
+            self.assertEqual(res["reliance"]["whole"]["gap"], "n 10" if "between" in gives else None)
+
+    def test_fields_of_every_kind(self):
+        """기능의 표에서 예·아니오와 열거 필드의 비교도 본다(독립 검토). 받은 값끼리 견준 것은 보지 않는다."""
+        c = tools(self)
+        c.write("pool.goethe", read(c.path("pool.goethe")).replace(
+            "  paid : Won (changes)\n", "  paid : Won (changes)\n  vip : yes or no\n  level : Grade\n"))
+        c.write("pool.world", "world few\nvalues Won: 0, 10\ndesk d1: paid 0, vip no, level Gold\n")
+        for first, second, gap in (
+                ("desk.vip equals yes", "(desk.vip equals no) and (total less than 20)", "desk.vip no, total 20"),
+                ("desk.level equals Basic", "(desk.level equals Gold) and (total less than 20)", "desk.level Gold, total 20"),
+                ("total equals desk.paid", "total is not desk.paid", None)):
+            with self.subTest(first=first):
+                c.write("shop.goethe", SHOP.format(first=first, second=second, does="0"))
+                res = pool(c, "audit", "shop.goethe")
+                got = [b["whole"]["gap"] for b in res["reliance"]["branches"] if b.get("whole")]
+                self.assertEqual(got, [gap] if gap else [], res["errors"])
 
 
 class ImplTest(unittest.TestCase):
@@ -208,7 +316,7 @@ class ImplTest(unittest.TestCase):
         self.assertEqual(res["exit"], 0)
 
     def test_answers_of_another_kind(self):
-        for value, shown in (("True", "true"), ("'0'", '"0"'), ("None", "null"), ("0.0", "0.0"), ("[0]", "[0]")):
+        for value, shown in (("True", "True (수나 글이 아닌 객체)"), ("'0'", '"0"'), ("None", "None (수나 글이 아닌 객체)"), ("0.0", "0.0"), ("[0]", "[0]")):
             with self.subTest(value=value):
                 res = self.run_impl("cut.goethe", f"def Cut(total, grade):\n    return {value}\n")
                 self.assertEqual((res["exit"], codes(res)), (1, ["test-mismatch"]))
@@ -236,6 +344,51 @@ class ImplTest(unittest.TestCase):
             with self.subTest(impl=impl, unit=unit):
                 res = c.run("test", unit, "--impl", c.path(impl), "--world", c.path(world))
                 self.assertEqual((res["exit"], codes(res)), want)
+
+    def test_objects_that_look_like_the_name(self):
+        """repr 가 열거 값의 이름과 같은 객체는 이름이 아니다(독립 검토). 이름인 글을 물려받은 객체는 이름이다."""
+        c = line(self)
+        c.write("pick.goethe", HEAD.format(name="Pick", params="n: Small", result="Kind", vocab="Line", requires="none") +
+                "  A\nalways\n  none\n")
+        body = "from enum import Enum\nclass K({base}):\n    A = 'A'\n    def __repr__(self): return self.name\n" \
+               "def Pick(n):\n    return K.A\n"
+        for base, want in (("Enum", 1), ("str, Enum", 0)):
+            with self.subTest(base=base):
+                c.write("impl.py", body.format(base=base))
+                res = c.run("test", "pick.goethe", "--impl", c.path("impl.py"), "--world", c.path("line.world"))
+                self.assertEqual(res["exit"], want, res["errors"])
+
+    def test_every_refusal_is_told_by_its_name(self):
+        """거절은 예외의 이름으로만 본다. 글을 내지 못하는 예외와 BaseException 을 물려받은 예외도 거절이다(독립 검토)."""
+        room = "def Room(total):\n    if total >= 30: raise Full(total)\n    return 0 if total < 10 else 60 - total\n"
+        for full in ("class Full(Exception):\n    def __str__(self): return self.args[0]\n", "class Full(BaseException): pass\n"):
+            with self.subTest(full=full):
+                self.assertEqual(self.run_impl("room.goethe", full + room)["exit"], 0)
+        res = self.run_impl("room.goethe", "import sys\ndef Room(total):\n    sys.exit('Full')\n")
+        self.assertEqual((res["exit"], codes(res)), (1, ["test-mismatch"]))
+        self.assertIn("SystemExit", str(res["mismatch"]))
+
+    def test_the_same_input_gives_the_same_answer(self):
+        """함수는 상태가 없다(6절). 같은 프로세스에서 거꾸로 한 번 더 불러, 부른 차례에 따라 답이 달라지면 불일치다. 두 번째에 찍은
+        글은 싣지 않는다."""
+        res = self.run_impl("cut.goethe", "seen = set()\n" + self.GOOD.format(
+            more="again = (total, grade) in seen; seen.add((total, grade)); print('hi')\n    if again: return 60"))
+        self.assertEqual((res["exit"], codes(res)), (1, ["test-mismatch"]))
+        self.assertIn("두 번째", str(res["mismatch"]))
+        self.assertEqual(res["impl_output"]["run"].count("hi"), 12)
+
+    def test_answered_inputs_are_compared(self):
+        """범위가 열지 않은 예시의 입력도 견준다. 사람이 답한 것이기 때문이다."""
+        c = tools(self, "room.goethe")
+        c.write("room.goethe", read(c.path("room.goethe")) + "  E3  call: Room(total: 15)\n      expect: result equals 45\n")
+        room = "class Full(Exception): pass\ndef Room(total):\n    if total == 15: return {odd}\n" \
+               "    if total >= 30: raise Full()\n    return 0 if total < 10 else 60 - total\n"
+        for odd, want in ((45, 0), (0, 1)):
+            with self.subTest(odd=odd):
+                c.write("impl.py", room.format(odd=odd))
+                res = pool(c, "test", "room.goethe", "--impl", c.path("impl.py"))
+                self.assertEqual(res["exit"], want, res["errors"])
+                self.assertEqual(res.get("example_inputs"), 1 if want == 0 else None)
 
     def test_yes_no_results(self):
         """예·아니오는 그 이름으로 주고받는다(결정 193, 194). 참거짓을 돌려주면 다른 것이다."""
@@ -274,6 +427,124 @@ class QuestionsTest(unittest.TestCase):
         res = self.write(line(self), "  when n less than 5: 0\n  when n at least 5: n\n",
                          "  I1  either (result equals 0) or (result at least 5)\n      requires checked\n")
         self.assertIn("either A or B → A and B", str(res["excluded"]))
+
+    TILL = """vocabulary Till                               owner: human  grammar: 2
+type Won  is integer KRW, between 0 and 100 inclusive
+type Coin is integer KRW, one of 1, 5, 10, 50
+type Kind is one of Basic, Gold
+
+entity Desk
+  size : Coin (changes)
+  paid : Won (changes)
+
+event Put(desk, coin: Coin)
+event Pay(desk, total: Won)
+event Waved(desk)
+"""
+
+    def ask(self, unit, values, rows=None):
+        """함수(결정표)의 글 unit 의 questions. rows 를 주면 그것이 기능 Shop 의 표다. 결과와 [(대상, 입력이나 시나리오, 지금, 변이)]."""
+        c = line(self)
+        c.write("till.goethe", self.TILL)
+        c.write("till.world", f"world till\n{values}\ndesk d1: size 1, paid 0\n")
+        if rows is not None:
+            on, more = rows[0].split()[3], ", Desk.size" if any("size becomes" in x for x in rows) else ""
+            text = SHOP.replace("uses Pool", "uses Till").replace("received : Pay", f"received : {on}")
+            table = text[text.index("  | 1 |"):text.index("  requires checked")]
+            unit = text.replace(table, "".join(f"  {x}\n" for x in rows)).replace(
+                "Desk.paid\n", f"Desk.paid{more}\n" if any("paid becomes" in x for x in rows) else "Desk.size\n")
+        c.write("f.goethe", unit)
+        res = c.run("questions", "f.goethe", "--world", c.path("till.world"))
+        self.assertEqual(res["exit"], 0, res["errors"] or res["diagnostics"])
+        self.assertEqual(c.run("check", "f.goethe", "--world", c.path("till.world"))["exit"], 0)
+        asked = [(q["target"], q.get("input") or [x[2] for x in q["trace"]], q["current"], q["mutant"]) for q in res["open"]
+                 if q["operator"] == "boundary"]
+        self.assertEqual(len({x[1:3] + x[3:] if isinstance(x[1], str) else (str(x[1]),) + x[2:] for x in asked}), len(asked))
+        return res, asked
+
+    def decision(self, params, result, rows, more="examples\n  none\n"):
+        head = f"decision F({params}) : {result}     uses Till  grammar: 2\nunapproved\n\ntable\n"
+        return head + "".join(f"  {x}\n" for x in rows) + "always\n  none\n" + ("" if "none" in more else more)
+
+    def test_only_the_same_boundary_is_one_question(self):
+        """범위의 입력에서 우연히 같이 움직인 다른 경계는 다른 변이다. 한쪽에만 답한 예시가 다른 쪽을 답한 것으로 만들지 않는다
+        (독립 검토)."""
+        table = self.decision("total: Won, paid: Won, kind: Kind", "Won", (
+            "| # | either ((total at least 50) and (paid at least 3)) or (kind equals Gold) | total | result |",
+            "| 1 | yes | any | 0 |", "| 2 | no | equals 0 | 0 |", "| 3 | no | more than 0 | 30 |"),
+            "examples\n  E1  call: F(total: 50, paid: 5, kind: Basic)\n      expect: result equals 0\n")
+        res, asked = self.ask(table, "values Won: 0, 2, 3, 49, 50")
+        self.assertIn("total at least 50", str(res["answered"]))
+        self.assertEqual([x[1] for x in asked if "paid at least 3" in x[0]], [{"total": 50, "paid": 3, "kind": "Basic"}])
+
+    def test_the_other_side_is_a_value_of_the_type(self):
+        """one of 타입인 필드와 부름의 결과에서도 경계 건너편은 그 타입의 값이다(독립 검토)."""
+        res, asked = self.ask(None, "values Coin: 1, 5, 10, 50", rows=(
+            "| 1 | Put | desk.size at most 1 | desk.size becomes coin | Waved() |",
+            "| 2 | Put | desk.size between 5 and 10 inclusive | desk.size becomes coin | nothing |",
+            "| 3 | Put | desk.size at least 50 | nothing | nothing |"))
+        self.assertEqual([x[0] for x in asked], ["reactions #2 의 조건 'desk.size between 5 and 10 inclusive'"] * 2)
+        self.assertIn({"target": "reactions #3 의 조건 'desk.size at least 50'", "operator": "boundary", "by": ["reactions #3"],
+                       "change": "at least → more than (이웃한 갈래도 함께 옮김)"}, res["excluded"])     # 50 이 끝이다
+
+    def test_boundary_in_a_yes_no_value(self):
+        """예·아니오인 값에 적은 비교의 경계도 묻는다(독립 검토)."""
+        head = "function F(total: Won) : yes or no     uses Till  grammar: 2\nunapproved\n\nrequires\n  none\ngives\n"
+        res, asked = self.ask(head + "  total at least 50\nalways\n  none\n", "values Won: 0, 49, 50")
+        self.assertEqual(asked, [("gives 의 값 'total at least 50'", {"total": 50}, "yes  (gives)", "no  (gives)")])
+        self.assertEqual([(e["values"], e["asked"]) for e in res["edges"]], [([49, 50], True)])
+        res, asked = self.ask(self.decision("total: Won, kind: Kind", "yes or no", (
+            "| # | total | kind | result |", "| 1 | less than 20 | any | no |", "| 2 | at least 20 | Gold | yes |",
+            "| 3 | at least 20 | Basic | (total at least 50) and (total is not 77) |")), "values Won: 0, 20, 50, 77")
+        self.assertIn(("행 3 의 값 'total at least 50'", {"total": 50, "kind": "Basic"}, "yes  (행 3)", "no  (행 3)"), asked)
+
+    def test_a_branch_the_world_empties(self):
+        """경계를 옮긴 갈래에 맞는 입력이 범위에만 없으면 진술이 기각한 것이 아니다(독립 검토). 선언된 전체에도 없으면 기각이다."""
+        gives = "gives\n  when total less than 50: 0\n  when total {}: 1\n{}always\n  none\n"
+        head = "function F(total: Won) : Won     uses Till  grammar: 2\nunapproved\n\nrequires\n  none\n"
+        res, asked = self.ask(head + gives.format("at least 50", ""), "values Won: 0, 50")
+        self.assertEqual([x[1] for x in asked], [{"total": 50}])
+        res, asked = self.ask(head + gives.format("equals 50", "  when total more than 50: 2\n"), "values Won: 0, 50, 51")
+        self.assertEqual(asked, [])
+        self.assertEqual([x["by"] for x in res["excluded"]], [["갈래 2"], ["갈래 2"]])
+
+    def test_other_comparisons_keep_their_value(self):
+        """같은 입력을 읽는 다른 비교는 제 값으로 본다. 변이의 답은 표의 한 군데를 고쳐 나올 수 있는 것이다(독립 검토)."""
+        res, asked = self.ask(self.decision("paid: Won, total: Won", "Won", (
+            "| # | paid at least total | paid | result |", "| 1 | yes | any | 0 |", "| 2 | no | less than 30 | 1 |",
+            "| 3 | no | at least 30 | 2 |")), "values Won: 0, 29, 30, 60")
+        self.assertIn(({"paid": 30, "total": 30}, "0  (행 1)", "2  (행 3)"), [x[1:] for x in asked])
+        self.assertNotIn(({"paid": 30, "total": 30}, "0  (행 1)", "1  (행 2)"), [x[1:] for x in asked])
+        self.assertEqual(res["excluded"], [])
+
+    def test_one_question_for_one_boundary(self):
+        """이웃한 갈래가 같은 경계를 다른 꼴로 적어도 한 번만 묻는다(독립 검토). 곁의 조건이 달라 다른 변이이면 그 입력과 두 답이
+        같을 때만 묶는다."""
+        res, asked = self.ask(None, "values Won: 0, 9, 10, 29, 30", rows=(
+            "| 1 | Pay | total less than 10 | desk.paid becomes total | Waved() |",
+            "| 2 | Pay | (total at least 10) and (total less than 30) | desk.paid becomes total | nothing |",
+            "| 3 | Pay | total at least 30 | nothing | nothing |"))
+        self.assertEqual([x[0] for x in asked], [
+            "reactions #1 의 조건 'total less than 10', reactions #2 의 조건 'total at least 10'",
+            "reactions #2 의 조건 'total less than 30', reactions #3 의 조건 'total at least 30'"])
+        res, asked = self.ask(self.decision("total: Won, kind: Kind", "Won", (
+            "| # | total | kind | result |", "| 1 | less than 10 | any | 0 |", "| 2 | at least 10 | Basic | 1 |",
+            "| 3 | at least 10 | Gold | 2 |")), "values Won: 0, 9, 10")
+        self.assertEqual([(x[0], x[1]["kind"]) for x in asked], [
+            ("행 1 의 칸 'total less than 10', 행 2 의 칸 'total at least 10'", "Basic"), ("행 3 의 칸 'total at least 10'", "Gold")])
+
+    def test_sides_the_world_lacks(self):
+        """경계의 보고는 있을 수 있는 값만 적고, 질문을 만들지 못하는 것은 경계의 값에 닿는 입력이 없을 때만이다(독립 검토)."""
+        head = "function F({}) : Won     uses Till  grammar: 2\nunapproved\n\nrequires\n  {}\ngives\n"
+        body = "  when {0} less than {1}: 0\n  when {0} at least {1}: 1\nalways\n  none\n"
+
+        def edges(params, requires, x, k, values):
+            res, asked = self.ask(head.format(params, requires) + body.format(x, k), values)
+            return [(e["values"], e["missing"], e["asked"]) for e in res["edges"]], len(asked)
+        self.assertEqual(edges("total: Won", "none", "total", 10, "values Won: 0, 10, 20"), ([([10], [9], True)], 1))
+        self.assertEqual(edges("total: Won", "none", "total", 10, "values Won: 0, 9, 20"), ([([9], [10], False)], 0))
+        self.assertEqual(edges("coin: Coin", "none", "coin", 10, "values Coin: 1, 10"), ([([10], [5], True)], 1))
+        self.assertEqual(edges("total: Won", "total is not 9", "total", 10, "values Won: 0, 9, 10, 20"), ([([10], [], True)], 1))
 
     def test_table_of_two_branches_keeps_its_mutants(self):
         """구문으로 짝인 두 갈래의 표에는 경계의 변이를 더하지 않는다(기존 사례의 기대 출력이 그대로다). 갈래를 적은 글이
@@ -318,6 +589,85 @@ class DiffTest(unittest.TestCase):
         res = self.pair(c, "cut.goethe", new)
         self.assertEqual(res["exit"], 1)
         self.assertEqual([x["params"]["id"] for x in res["conflicts"]], ["E1"])
+
+    def test_answers_are_guarantees(self):
+        """사람이 답한 예시를 지우면 기능에서처럼 약화다(결정 46. 독립 검토). 더하면 추가, 바꾸면 변경이다."""
+        c = tools(self, "room.goethe")
+        old = read(c.path("room.goethe"))
+        cut = old[:old.index("examples\n")]
+        res = self.pair(c, "room.goethe", cut)
+        self.assertEqual((res["exit"], self.guarantee(res)), (1, [("약화", "E1"), ("약화", "E2")]))
+        res = self.pair(c, "room.goethe", old.replace("total: 10)\n      expect: result equals 50",
+                                                      "total: 20)\n      expect: result equals 40"))
+        self.assertEqual((res["exit"], self.guarantee(res)), (0, [("변경", "E2"), ("변경", "E2")]))
+        c.write("room.goethe", cut)
+        res = self.pair(c, "room.goethe", old)
+        self.assertEqual((res["exit"], self.guarantee(res)), (0, [("추가", "E1"), ("추가", "E2")]))
+
+    def test_called_units(self):
+        """부른 단위의 파일이 바뀌면 견준 입력에서 결과가 같아도 적는다(독립 검토)."""
+        c = tools(self, "bill.goethe", "cut.goethe")
+        old = read(c.path("cut.goethe"))
+        self.pair(c, "cut.goethe", old.replace("I2  result at most 20", "I2  result at most 30"))
+        res = pool(c, "diff", "bill.goethe", c.path("new/bill.goethe"))
+        self.assertEqual((res["exit"], [d["code"] for d in res["guarantees"]]), (0, ["called-changed"]))
+
+    def test_types_and_worlds_that_change(self):
+        """입력의 타입의 갈래나 범위의 values 줄이 달라져도 멈추지 않고, 받지 않게 된 입력은 약화다(독립 검토)."""
+        c = line(self)
+        os.makedirs(c.path("new"))
+
+        def unit(folder, params, gives, result="Small", more=""):
+            for n, t in (("line.goethe", VOCAB), ("small.world", "world small\nvalues Small: 0, 4, 5, 12\n" + more + "box b1: n 0\n")):
+                c.write(os.path.join(folder, n), t)
+            c.write(os.path.join(folder, "f.goethe"),
+                    HEAD.format(name="F", params=params, result=result, vocab="Line", requires="none") + gives)
+
+        def run():
+            res = c.run("diff", "f.goethe", c.path("new/f.goethe"))
+            return res["exit"], [d["code"] for d in res["guarantees"]], codes(res)
+        plain = "  when x at least 5: 1\n  when x less than 5: 0\nalways\n  none\n"
+        kinds = "  when x equals A: 1\n  when x is not A: 0\nalways\n  none\n"
+        for old, new in (((("x: Kind"), kinds), (("x: Small"), plain)), ((("x: Small"), plain), (("x: Kind"), kinds)),
+                         ((("x: Kind"), kinds), (("x: yes or no"), "  0\nalways\n  none\n"))):
+            with self.subTest(old=old[0], new=new[0]):
+                unit("", *old)
+                unit("new", *new)
+                self.assertEqual(run(), (1, ["signature-changed", "inputs-removed"], []))
+        # 이전 범위에 없던 values 줄: 이전 범위로는 선언된 전체를 연다
+        unit("", "x: Kind", kinds)
+        unit("new", "x: Kind", kinds, more="values Kind: A, B\n")
+        self.assertEqual(run(), (0, ["world-changed"], []))
+        # 이전 범위가 열지 않는 타입의 입력
+        unit("", "x: Small", plain)
+        unit("new", "x: Tens", plain, more="values Tens: 0, 60\n")
+        self.assertEqual(run(), (1, ["signature-changed", "inputs-removed", "world-changed"], ["old-world-unexplored"]))
+
+    def test_a_statement_that_fails(self):
+        """조건의 값이 정해지지 않는 새 진술도 견주고, 자체 검사가 그 까닭을 적는다(독립 검토)."""
+        c = line(self)
+        os.makedirs(c.path("new"))
+        text = HEAD.format(name="F", params="x: Small", result="Small", vocab="Line", requires="none") + \
+            "  when {a}: 1\n  when {b}: 0\nalways\n  none\n"
+        c.write("f.goethe", text.format(a="x at least 5", b="x less than 5"))
+        c.write("new/f.goethe", text.format(a="(remainder of 12 by x) equals 0", b="(remainder of 12 by x) more than 0"))
+        shutil.copy(c.path("line.goethe"), c.path("new"))
+        res = c.run("diff", "f.goethe", c.path("new/f.goethe"), "--world", c.path("line.world"))
+        self.assertEqual(res["exit"], 1)
+        self.assertIn("정해지지 않음", str(res["behaviour"]))
+        self.assertIn("0 으로 나눕니다", str(res["self_check"]))
+
+    def test_old_answers_on_a_new_kind_of_result(self):
+        """이전 예시의 expect 는 그것을 적은 진술의 어휘로 읽는다. 새 결과와 견줄 수 없으면 충돌이다(독립 검토)."""
+        c = tools(self, "cut.goethe")
+        head = "function F(x: Won) : {result}     uses Pool  grammar: 2\nunapproved\n\nrequires\n  none\ngives\n  {gives}\n" \
+               "always\n  none\n"
+        c.write("f.goethe", head.format(result="Won", gives="Cut(total: x, grade: Gold)") +
+                "examples\n  E1  call: F(x: 30)\n      expect: result equals Cut(total: x, grade: Gold)\n")
+        for result, gives, conflicts in (("Won", "10", 0), ("Won", "0", 1), ("Grade", "Gold", 1)):
+            with self.subTest(result=result, gives=gives):
+                res = self.pair(c, "f.goethe", head.format(result=result, gives=gives))
+                self.assertEqual((res["exit"], len(res["conflicts"])), (1, conflicts))
 
     def test_kinds_do_not_mix(self):
         c = tools(self, "cut.goethe", "charge.goethe", "bill.goethe", "loose_bill.goethe")
@@ -375,6 +725,97 @@ class SinceTest(unittest.TestCase):
         c = tools(self, "late.goethe", "even.goethe", "sparse.world")
         res = c.run("check", "late.goethe", "--world", c.path("sparse.world"))
         self.assertEqual((res["exit"], codes(res)), (1, ["cited-false"]))
+
+
+class ReviewSinceTest(unittest.TestCase):
+    """독립 검토가 찾은 것: 인용한 since 의 뜻과, 그 근거가 실패한 단위를 부르는 쪽(결정 111, 280)."""
+
+    def units(self, small=False, **files):
+        """함수들을 적은 폴더. small 이면 수의 타입이 0~12 인 어휘 Line 이다(부름마다 결과 타입의 값을 모두 넣어 보는 시험)."""
+        c = line(self) if small else tools(self)
+        c.write("few.world", "world few\nvalues Small: 0, 7\nbox b1: n 0\n" if small else
+                "world few\nvalues Won: 0, 10, 60\ndesk d1: paid 0\n")
+        ty, vocab = ("Small", "Line") if small else ("Won", "Pool")
+        for name, (body, always) in files.items():
+            c.write(name.lower() + ".goethe", HEAD.format(name=name, params=f"n: {ty}", result=ty, vocab=vocab, requires="none") +
+                    f"  {body}\nalways\n{always}\n")
+        return c
+
+    def run_one(self, c, command, name, world="few.world"):
+        return c.run(command, name + ".goethe", "--world", c.path(world))
+
+    FEE = ("10", "  I1  result at most 20\n      requires checked")
+
+    def test_callers_fail_with_it(self):
+        """부른 단위의 인용한 값이 범위가 연 입력에서 담기지 않거나 인용한 명제가 거짓이면 부르는 쪽도 callee-basis 다."""
+        c = self.units(Fee=self.FEE, Net=("n - Fee(n: n) since Fee.I1", "  none"),
+                       Twice=("Net(n: larger of n and 10)", "  none"))
+        self.assertEqual(self.run_one(c, "check", "net")["exit"], 1)
+        res = self.run_one(c, "check", "twice")
+        self.assertEqual((res["exit"], codes(res)), (1, ["callee-basis"]))
+        c.write("shop.goethe", SHOP.format(first="total less than 10", second="total at least 10", does="Net(n: total)"))
+        res = self.run_one(c, "check", "shop")
+        self.assertEqual((res["exit"], codes(res)), (1, ["callee-basis"]))
+        for name in ("late.goethe", "even.goethe", "sparse.world"):
+            shutil.copy(os.path.join(conformance.HERE, os.pardir, "fixtures", "c54", "tools", name), c.dir)
+        c.write("far.goethe", HEAD.format(name="Far", params="total: Won", result="Won", vocab="Pool", requires="none") +
+                "  Late(total: total)\nalways\n  none\n")
+        res = self.run_one(c, "check", "far", "sparse.world")
+        self.assertEqual((res["exit"], codes(res)), (1, ["callee-basis"]))
+        self.assertIn("Even.I1", str(res["errors"] or res["diagnostics"]))
+
+    def test_the_world_must_open_the_unit(self):
+        """부르는 쪽의 범위가 부른 단위의 입력을 열지 않으면 인용한 근거를 확인하지 못한 것이다."""
+        c = line(self)
+        c.write("fee.goethe", HEAD.format(name="Fee", params="t: Tens", result="Tens", vocab="Line", requires="none") +
+                "  0\nalways\n  I1  result at most t\n      requires checked\n")
+        c.write("net.goethe", HEAD.format(name="Net", params="t: Tens", result="Tens", vocab="Line", requires="none") +
+                "  t - Fee(t: t) since Fee.I1\nalways\n  none\n")
+        c.write("use.goethe", HEAD.format(name="Use", params="n: Small", result="Tens", vocab="Line", requires="none") +
+                "  Net(t: 30)\nalways\n  none\n")
+        self.assertEqual(self.run_one(c, "check", "use", "line.world")["exit"], 0)
+        c.write("half.world", "world half\nvalues Small: 0, 4\nbox b1: n 0\n")
+        res = self.run_one(c, "check", "use", "half.world")
+        self.assertEqual((res["exit"], codes(res)), (1, ["callee-basis"]))
+        self.assertIn("그 입력을 열지 않습니다", str(res["diagnostics"]))
+
+    def how(self, c, name):
+        res = self.run_one(c, "check", name)
+        self.assertEqual(res["exit"], 0, res["diagnostics"])
+        return res["places"]["checked"][0]
+
+    def test_arguments_take_the_claims_too(self):
+        """인용한 부름이 다른 인용한 부름의 인자이면 안쪽부터 명제가 말하는 값으로 셈한다."""
+        most = "  I1  result at most n\n      requires checked"
+        c = self.units(True, Half=("0", most), Same=("n", most), Rest=("remainder of n by 5", most),
+                       Nest=("(12 - Half(n: n)) - Half(n: Half(n: n)) since Half.I1", "  none"),
+                       Net=("Same(n: n) - Rest(n: Same(n: n)) since Same.I1, Rest.I1", "  none"))
+        self.assertEqual(self.how(c, "nest")["how"], "explored")
+        self.assertEqual(self.how(c, "net")["how"], "cited")
+
+    def test_other_units_are_seen_by_their_type(self):
+        """인용하지 않고 부른 단위의 값은 그 정의가 아니라 결과 타입으로 셈하고, 그 단위에 기댄다고 적는다."""
+        zero = "  I1  result equals 0\n      requires checked"
+        c = self.units(True, Zero=("0", zero), Half=("0", "  none"),
+                       Bad=("(n - Half(n: n)) + Zero(n: 0) since Zero.I1", "  none"),
+                       Good=("Half(n: n) + Zero(n: 0) since Zero.I1", "  none"))
+        self.assertEqual(self.how(c, "bad")["how"], "explored")
+        got = self.how(c, "good")
+        self.assertEqual((got["how"], got["calls"]), ("cited", ["함수 Half"]))
+
+    def test_requires_without_a_value(self):
+        """requires 의 값이 정해지지 않는 선언된 입력은 since guard 와 같이 한 번 알린다."""
+        most = "  I1  result at most n\n      requires checked"
+        c = self.units(Half=("0", most))
+        c.write("part.goethe", HEAD.format(name="Part", params="n: Won", result="Won", vocab="Pool", requires="none") +
+                "  when n less than 10: 0\n  when n equals 10: 1\n  when n equals 60: 1\nalways\n  none\n")
+        for since in ("Half.I1", "guard"):
+            with self.subTest(since=since):
+                c.write("use.goethe", HEAD.format(name="Use", params="n: Won", result="Won", vocab="Pool",
+                                                  requires="Part(n: n) at most 1") +
+                        f"  when n at least 0: n - Half(n: n) since {since}\nalways\n  none\n")
+                res = self.run_one(c, "check", "use")
+                self.assertEqual((res["exit"], codes(res)), (1, ["function-negative"]))
 
 
 class AuditTest(unittest.TestCase):
@@ -441,6 +882,68 @@ class ExpandTest(unittest.TestCase):
         self.assertGreater(units, 15)
 
 
+    WALLET = """vocabulary Pool                               owner: human  grammar: 2
+type Won is integer KRW, between 0 and 100 inclusive
+
+entity Wallet
+  balance : Won (changes)
+
+entity Goods
+  item : Item
+
+entity Line
+  item  : Item
+  price : Won
+
+entity Desk
+  paid  : Won (changes)
+  payer : Wallet
+  payee : Wallet
+  lines : list of Line
+
+event Pay(desk, amount: Won)
+event Debited(desk, wallet, amount: Won)
+  effect: wallet.balance decreases by amount
+event Credited(desk, wallet, amount: Won)
+  effect: wallet.balance increases by amount
+event Billed(desk, line, wallet)
+  effect: wallet.balance increases by line.price
+event Waved(desk)
+"""
+
+    def test_effects_read_what_was_emitted(self):
+        """효과의 줄에는 그 내보냄에 적은 인자와 값이 든다. 어휘의 이름이 그대로 남지 않고, 다른 개체의 갱신을 한데 더하지 않는다
+        (독립 검토)."""
+        c = line(self)
+        c.write("pool.goethe", self.WALLET)
+        c.write("few.world", "world few\nvalues Won: 0, 10\nwallet w1: balance 50\nwallet w2: balance 0\ngoods A: item A\n"
+                "desk d1: paid 0, payer w1, payee w2, A x 5\n")
+
+        def updates(emits, events):
+            text = SHOP.format(first="amount less than 5", second="amount at least 5", does="amount").replace(
+                "emitted  : Waved", f"emitted  : {events}, Waved").replace("Desk.paid\n", "Desk.paid, Wallet.balance\n")
+            c.write("shop.goethe", text.replace("| nothing                 | Waved() |", f"| nothing | {emits} |"))
+            res = c.run("expand", "shop.goethe", "--world", c.path("few.world"))
+            self.assertEqual(res["exit"], 0, res["errors"])
+            return res["entries"][0]["updates"]
+        self.assertEqual(updates("Debited(wallet: desk.payer, amount: 20 - amount), Credited(wallet: desk.payee, amount: 10)",
+                                 "Debited, Credited"),
+                         ["desk.payer.balance := desk.payer.balance - (20 - amount)  (Debited 의 효과)",
+                          "desk.payee.balance := desk.payee.balance + 10  (Credited 의 효과)"])
+        self.assertEqual(updates("Debited(wallet: desk.payer, amount: 3), Credited(wallet: desk.payer, amount: 1)", "Debited, Credited"),
+                         ["desk.payer.balance := desk.payer.balance - 3 + 1  (Debited 의 효과)  (Credited 의 효과)"])
+        self.assertEqual(updates("for every item in desk.lines: Billed(line: item, wallet: desk.payee)", "Billed"),
+                         ["for every item in desk.lines: desk.payee.balance := desk.payee.balance + item.price  (Billed 의 효과)"])
+
+    def test_filled(self):
+        """효과 안의 sum of 가 묶은 이름은 바꾸지 않고, 넣는 식의 이름과 겹치면 묶는 쪽을 바꾼다."""
+        x, y = ("var", "x"), ("var", "y")
+        e = ("sum", ("bin", "+", x, y), "x", ("pathcoll", y), None)
+        self.assertEqual(filled(e, {"x": ("num", 1), "y": ("num", 2)}),
+                         ("sum", ("bin", "+", x, ("num", 2)), "x", ("pathcoll", ("num", 2)), None))
+        self.assertEqual(filled(e, {"y": x}), ("sum", ("bin", "+", ("var", "x2"), x), "x2", ("pathcoll", x), None))
+
+
 def name_of(emit):
     """펼친 꼴의 내보냄 한 줄에서 사건의 이름('for every line in order.lines: StockReserved(…)' 도)."""
     head = emit.split("(")[0]
@@ -449,7 +952,7 @@ def name_of(emit):
 
 class MixedCountTest(unittest.TestCase):
     """횟수(3 에서 멈춤)와 필드를 한쪽에 섞은 비교의 주의(PR #205 의 넘길 것 6). 멈춘 횟수로 참이고 실제 횟수로 거짓일 수 있는
-    비교에만 낸다. 실제 횟수 0~12 와 필드의 값을 모두 넣어 본 답과 견준다."""
+    비교에만 낸다. 부정과 whenever 의 앞에서는 거꾸로다(독립 검토). 실제 횟수와 필드의 값을 모두 넣어 본 답과 견준다."""
 
     def test_same_as_every_count(self):
         c = tools(self)
@@ -461,16 +964,17 @@ class MixedCountTest(unittest.TestCase):
                 for right in (0, 2, 3, 4, 40, 61, 70):
                     text = f"({left.format(c='(count of Pay(desk))')}) {op} {right}"
                     e = parse_expr(text, vocab.enums, names=vocab.names, grammar=2, cond=True, bound=("desk",))
-                    ways = {}
-                    polarity(e, 1, {"desk": "Desk"}, vocab, ways)
-                    got = bool(count_mixed(e, ways[id(e)], vocab))
-                    want = any(value(left, min(n, 3), paid, op, right) and not value(left, n, paid, op, right)
-                               for n in range(0, 80) for paid in range(0, 61))
-                    if want:        # 놓치지 않는다
-                        self.assertTrue(got, text)
-                    if not want and op in ("at most", "less than", "at least", "more than"):
-                        self.assertFalse(got, text)     # 크기 비교에서는 헛주의도 없다
-                    noted += got
+                    seen = {(value(left, min(n, 3), paid, op, right), value(left, n, paid, op, right))
+                            for n in range(0, 130) for paid in range(0, 61)}
+                    for way, wrong in ((1, {(True, False)}), (-1, {(False, True)}), (0, {(True, False), (False, True)})):
+                        ways = {}
+                        polarity(e, way, {"desk": "Desk"}, vocab, ways)
+                        got, want = bool(count_mixed(e, ways[id(e)], vocab)), bool(seen & wrong)
+                        if want:        # 놓치지 않는다
+                            self.assertTrue(got, (text, way))
+                        if not want and op in ("at most", "less than", "at least", "more than"):
+                            self.assertFalse(got, (text, way))      # 크기 비교에서는 헛주의도 없다
+                        noted += got
         self.assertGreater(noted, 20)
 
 

@@ -1357,6 +1357,9 @@ entry("test-mismatch", "error", "불일치", "불일치 발견  (가장 짧은 �
              "fields": "사건은 같지만 상태가 다릅니다: {fields}",   # fields: C-06 의 새 꼴 구현
              # C-20 비교(발견 7): 구현은 별도 프로세스에서 돈다. 사건을 처리하다 예외를 내거나 프로세스가 끝난 경우
              "raised": "예외 {exception}: {detail}", "exited": "구현의 프로세스가 끝났습니다 (종료 코드 {status})",
+             # 2단계의 마(fn_impl): 함수는 상태가 없으므로 같은 프로세스에서 한 번 더 부른 결과도 같아야 한다
+             "object": "{text} (수나 글이 아닌 객체)",
+             "again": " (같은 프로세스에서 이 입력을 두 번째로 부른 때. 첫 번째에는 맞았습니다)",
              "exited-reset": "시나리오의 첫 사건을 넣기 전의 reset 에서 구현의 프로세스가 끝났습니다 (종료 코드 {status})",
              # C-50(PR #185 가 넘긴 결함, 평가 반복 9바퀴의 오류 11): 적은 반례를 새 프로세스에서 다시 넣으면 끝나지 않는다
              "exited-unconfirmed": "구현의 프로세스가 끝났습니다 (종료 코드 {status}). 이 반례만 새 프로세스에 넣었을 때는 "
@@ -1424,6 +1427,8 @@ entry("clause-changed", "note", "변경", "{id}: {clause} 이(가) 바뀌었습�
 # C-20 발견 13: diff 가 새 쪽의 어휘와 범위를 읽는다. 강화·약화로 나누는 규칙이 없어 '변경'으로 둔다(동치 아님)
 entry("vocabulary-changed", "note", "변경", "어휘 파일의 내용이 바뀌었습니다: {before} → {after} (줄 {n}개)", "changed")
 entry("world-changed", "note", "변경", "범위 파일의 내용이 바뀌었습니다: {before} → {after} (줄 {n}개)", "changed")
+# 2단계의 마(fn_diff): 함수와 결정표가 부른 단위의 파일. 기능의 diff 는 기존 출력이라 아직 적지 않는다
+entry("called-changed", "note", "변경", "부른 {noun} {name} 의 파일의 내용이 바뀌었습니다: {before} → {after} (줄 {n}개)", "changed")
 # PR #45 의 구멍 2: 동작의 비교가 보지 않는 표의 글. 강화와 약화로 나누는 규칙이 없어 '변경'으로 둔다
 entry("ending-changed", "note", "변경", "{id}: {cells} 의 끝이 바뀌었습니다: {before} → {after}", "changed")
 # 조건 행과 짝인 impossible(결정 263)과 칸 전체의 impossible 사이의 변경은 form="part" 로 적는다(2단계의 마)
@@ -1453,7 +1458,7 @@ entry("inputs-removed", "warning", "약화", "{id}: 받는 입력이 줄었습�
       "것: {input})", "weakened")
 entry("inputs-added", "note", "강화", "{id}: 받는 입력이 늘었습니다. 이전에 받지 않던 열거한 입력 {n}가지를 받습니다(처음 것: "
       "{input})", "changed")
-entry("rules-changed", "note", "참고", "{noun}나 requires 의 식은 달라졌습니다. 견준 것은 열거한 입력 {n}가지뿐이라 범위가 열지 않은 입력의 "
+entry("rules-changed", "note", "참고", "{noun} 또는 requires 의 식은 달라졌습니다. 견준 것은 열거한 입력 {n}가지뿐이라 범위가 열지 않은 입력의 "
       "결과는 다를 수 있습니다", "changed")
 
 
@@ -1719,7 +1724,10 @@ CALLEE = "그 파일의 check 가 통과해야 부를 수 있습니다"
 entry("callee-basis", "error", "오류",
       "{where}: 부른 {noun} {name} 의 담는 자리와 근거가 확인되지 않습니다({file}: {detail}). " + CALLEE, "sub-basis",
       forms={"nested": "{where}: 부른 {noun} {name} 이(가) 부르는 {inner_noun} {inner} 의 담는 자리와 근거가 확인되지 "
-                       "않습니다({file}: {detail}). " + CALLEE})
+                       "않습니다({file}: {detail}). " + CALLEE,
+             # 2단계의 마: 다른 단위의 명제를 인용한 since 는 범위가 연 입력에서도 본다(function.cited_failures)
+             "unopened": "{where}: 부른 {inner_noun} {inner} 의 값은 다른 단위의 명제를 근거로 들어 범위가 연 입력에서도 보아야 하는데, "
+                         "이 범위가 그 입력을 열지 않습니다({detail})"})
 # 2단계의 마(fn_cited, 발견 18): 다른 단위의 명제를 since 로 인용한 값에서, 부르는 쪽이 넘긴 인자에 그 명제가 거짓이다. 그 단위의
 # check 는 범위가 연 입력에서만 그 명제를 보았으므로 여기서 드러날 수 있다
 entry("cited-false", "error", "오류",

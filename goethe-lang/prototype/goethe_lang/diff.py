@@ -299,7 +299,7 @@ def self_check(vocab, feat, world, max_states, skip=()):
     skip 은 견주지 않을 예시의 (번호, 사건열, expect) 다. 번호만으로 고르면 번호가 겹친 다른 예시까지 건너뛴다."""
     check_world_stocks(world, vocab, feat)
     check_example_orders(feat, world)
-    probs = list(closure(feat, vocab))
+    probs = list(closure(feat, vocab, world=world))
     model = Model(vocab, feat, world)
     probs += exploration_problems(model, explore(model, max_states))
     fpath = rel(feat.path)

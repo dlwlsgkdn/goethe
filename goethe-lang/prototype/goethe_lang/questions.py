@@ -362,6 +362,7 @@ def boundary_mutants(vocab, feat, table):
     구문으로 짝을 아는 것(boundary.paired)은 만들지 않는다. 조건을 뒤집는 guard 는 세 갈래 이상이면 스스로 기각되므로 이것이
     그 칸에 묻는 질문이다. 조건 행과 짝인 impossible 행(결정 263)은 조건 행을 따라 저절로 옮겨진다."""
     from .numeric import value_env
+    from .whole import cell_types, never
     rows = {id(r): i for i, r in enumerate(feat.rows)}
     by = {}
     for r in feat.rows:
@@ -377,21 +378,18 @@ def boundary_mutants(vocab, feat, table):
         conds = [r["guard"] for r in rs]
         if len(rs) < 2 or boundary.paired(conds, vocab.grammar):
             continue
-        told, line = set(), boundary.same_line(conds)
-        for k, r in enumerate(rs):
-            env = value_env(vocab, r)
-            for s in boundary.spots(r["guard"]):
-                if line:    # 모든 갈래가 같은 식 하나를 견주면 같은 경계는 어느 갈래에서 옮겨도 같다
-                    key = (repr(s.x), repr(s.bound), s.below)
-                    if key in told:
-                        continue
-                    told.add(key)
-                f2 = copy.deepcopy(feat)
-                f2.rows = replace_guards(f2.rows, dict(zip(ids, boundary.moved(conds, k, s, env, vocab))), where)
-                more = "" if len(groups) == 1 or len(where) == len(cells(r)) else (
-                    " (" + ", ".join(e if st == REST else f"{st}, {e}" for st, e in where) + ")")
-                out.append((f"{table} #{r['id']} 의 조건 '{boundary.said(s)}'{more}",
-                            f"{s.change()} (이웃한 갈래도 함께 옮김)", vocab, f2, "boundary"))
+        envs = [value_env(vocab, r) for r in rs]
+        for k, s, same in boundary.groups(conds, envs, vocab):      # 이웃한 갈래가 저마다 적은 같은 경계는 변이 하나다
+            f2 = copy.deepcopy(feat)
+            f2.rows = replace_guards(f2.rows, dict(zip(ids, boundary.moved(conds, k, s, envs[k], vocab))), where)
+            f2.cut = boundary.cut(s)
+            # 옮긴 조건에 맞는 값이 범위에만 없는 행. 공허해져도 진술이 기각한 것이 아니다(기각은 선언된 전체에도 없을 때)
+            types = cell_types(vocab, [e for _, e in where])
+            f2.narrow = {r["id"] for r in f2.rows if r["id"] in {x["id"] for x in rs} and not never(r["guard"], types, vocab)}
+            more = "" if len(groups) == 1 or all(len(where) == len(cells(rs[j])) for j, _ in same) else (
+                " (" + ", ".join(e if st == REST else f"{st}, {e}" for st, e in where) + ")")
+            out.append((", ".join(f"{table} #{rs[j]['id']} 의 조건 '{boundary.said(t)}'" for j, t in same) + more,
+                        f"{s.change()} (이웃한 갈래도 함께 옮김)", vocab, f2, "boundary"))
     return out
 
 
@@ -688,6 +686,8 @@ def run_questions(args, progress=None):
         for n, (target, change, v2, f2, op, own) in enumerate(ms, 1):
             m2 = Model(v2, f2, world, extra_tracked=tracked, memo=memo)
             probs, whole = judge(m2, args.max_states)
+            narrow = getattr(f2, "narrow", ())      # 경계를 옮긴 변이의 행들(boundary_mutants)
+            probs = [p for p in probs if p["code"] != "vacuous" or p["location"]["row"] not in narrow]
             if probs:
                 # timer-exit 의 who 는 기한들을 쉼표로 이은 글이다
                 who = sorted({w for p in probs for w in p["who"].split(", ")})
@@ -729,16 +729,20 @@ def run_questions(args, progress=None):
             res["inactive"].append(add(res, diag(
                 "statement-inactive", {"file": fpath, "role": "feature", "section": section[sid], "statement": sid,
                                        "line": line[sid]}, who=sid, id=sid, n=len(ms) - own_count[sid])))
-    for n, (target, change, op, hit, m2) in enumerate(open_q, 1):
+    asked = []
+    for target, change, op, hit, m2 in open_q:
         tr, a, b, r1, r2, o = hit
-        q = {"n": n, "target": target, "change": change, "operator": op, "trace": trace_json(tr), "order": o,
+        q = {"n": 0, "target": target, "change": change, "operator": op, "trace": trace_json(tr), "order": o,
              "lines": ", ".join(f"{s} x {q}" for s, q in world.orders[o]),
              "current": describe(base, a, r1, o, also=does_fields(m2, r2, r1)),
              "mutant": describe(m2, b, r2, o, also=does_fields(base, r1, r2))}
         if not world.ents[base.subject][o]["items"] and world.ents[base.subject][o]["fields"]:
             q["instance"] = instance_text(world, base.subject, o)   # 주문 내용이 아닌 범위의 필드(C-06)
+        asked.append((getattr(m2.f, "cut", None), (repr(tr), o, q["current"], q["mutant"]), target, (q, tr)))
+    for n, (target, (q, tr)) in enumerate(boundary.together(asked), 1):
+        q.update(n=n, target=target)
         q["diagnostic"] = add(res, diag("open-question", {"file": fpath, "role": "feature"}, trace=tr,
-                                        target=target, change=change))
+                                        target=target, change=q["change"]))
         res["open"].append(q)
     return finish(res, 0)
 

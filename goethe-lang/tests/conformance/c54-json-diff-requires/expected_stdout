@@ -14,7 +14,7 @@
       "severity": "note",
       "label": "참고",
       "kind": null,
-      "message": "갈래나 requires 의 식은 달라졌습니다. 견준 것은 열거한 입력 6가지뿐이라 범위가 열지 않은 입력의 결과는 다를 수 있습니다",
+      "message": "갈래 또는 requires 의 식은 달라졌습니다. 견준 것은 열거한 입력 4가지뿐이라 범위가 열지 않은 입력의 결과는 다를 수 있습니다",
       "who": null,
       "location": {
         "file": "n/room.goethe",
@@ -27,7 +27,7 @@
       "trace": null,
       "params": {
         "noun": "갈래",
-        "n": 6
+        "n": 4
       },
       "repairs": {
         "allowed": [
@@ -105,7 +105,7 @@
     "severity": "note",
     "label": "참고",
     "kind": null,
-    "message": "갈래나 requires 의 식은 달라졌습니다. 견준 것은 열거한 입력 6가지뿐이라 범위가 열지 않은 입력의 결과는 다를 수 있습니다",
+    "message": "갈래 또는 requires 의 식은 달라졌습니다. 견준 것은 열거한 입력 4가지뿐이라 범위가 열지 않은 입력의 결과는 다를 수 있습니다",
     "who": null,
     "location": {
       "file": "n/room.goethe",
@@ -118,7 +118,7 @@
     "trace": null,
     "params": {
       "noun": "갈래",
-      "n": 6
+      "n": 4
     },
     "repairs": {
       "allowed": [

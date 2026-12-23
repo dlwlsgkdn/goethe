@@ -11,11 +11,13 @@
   2  not ((not (A)) and (not (B)))         →  either (A) or (B)      셋 이상도 같고 either 는 오른쪽으로 겹친다
   3  either (either (A) or (B)) or (C)     →  either (A) or (either (B) or (C))
   4  (A) and ((B) and (C))                 →  (A) and (B) and (C)
-  5  either (x equals V) or (x equals W)   →  x is one of V, W       V 와 W 가 열거 값의 이름이거나 정수일 때. is one of 도 잇는다
+  5  either (x equals V) or (x equals W)   →  x is one of V, W       V 와 W 가 열거 값의 이름이거나 정수일 때. is one of 도 잇는다.
+                                              x 가 횟수를 읽으면 잇지 않는다. lint 의 포화 주의는 equals 만 본다
   6  부름의 인자                           →  선언한 차례
 and 와 either 는 앞에서 정해지면 뒤를 평가하지 않는다(model.ev). 2, 3, 4 는 항의 차례를 바꾸지 않으므로 평가하는 항과 그 차례가
 같다. 5 는 같은 x 를 한 번만 평가한다. 6 은 인자 가운데 값이 정해지지 않는 것이 있으면 어느 차례이든 부름의 값이 정해지지 않는다.
-짝인 두 조건(G 와 not (G))은 표준형으로 바꾼 뒤에도 구문으로 짝이게 쓴다(pair). audit 은 짝을 구문으로 안다(closure.other_pair).
+짝인 두 조건(G 와 not (G))은 표준형으로 바꾼 뒤에도 구문으로 짝이게 쓴다(pair, pairs). audit 은 짝을 구문으로 안다
+(closure.other_pair).
 
 받는 파일은 함수, 결정표, 기능이다. 기능에서는 when 칸과 always, within 의 조건만 쓴다. examples 와 approved: 줄은 사람의 것이라
 어느 파일에서도 바꾸지 않는다. 어휘와 범위 파일은 받지 않는다. 명령은 새 글을 표준 출력에 찍을 뿐 파일을 고치지 않는다."""
@@ -24,6 +26,7 @@ import unicodedata
 
 from .errors import GoetheError
 from .function import is_unit
+from .ir import walk
 from .numeric import callee
 from .result import failed, finish, new
 from .syntax import WITHIN, numbered, parse_expr, utf8_file
@@ -54,6 +57,8 @@ def conj(items):
 
 def choices(e, enums):
     """'x equals V' 나 'x is one of V, W' 이면 (x, [값…]), 아니면 None. 값은 열거 값의 이름이나 정수다."""
+    if any(n[0] == "count" for n in walk(e)):
+        return None
     if e[0] == "oneof":
         return e[1], list(e[2])
     if e[0] == "cmp" and e[1] == "equals":
@@ -117,6 +122,24 @@ def pair(a, b, vocab):
     return canon(a, vocab), canon(b, vocab)
 
 
+def pairs(conds, vocab):
+    """이름마다의 조건 {이름: (식, 짝이 될 수 있는 이름들)} 의 표준형. 행 하나가 상태 여럿을 덮으면 짝이 여럿일 수 있다. 맨 바깥의
+    not 을 뗀 식이 같고 not 의 수의 홀짝이 다른 조건이 같은 칸에 있으면, 그 둘을 pair 로 쓴 꼴의 이쪽과 저쪽으로 적는다."""
+    def bare(e):
+        n = 0
+        while e[0] == "not":
+            e, n = e[1], n + 1
+        return e, n % 2
+    out = {}
+    for name, (e, mates) in conds.items():
+        base, odd = bare(e)
+        if any(bare(conds[m][0]) == (base, 1 - odd) for m in mates):
+            out[name] = pair(base, ("not", base), vocab)[odd]
+        else:
+            out[name] = canon(e, vocab)
+    return out
+
+
 # ───────────────────────── 식을 글로 ─────────────────────────
 
 class Writer:
@@ -156,7 +179,9 @@ class Writer:
         if k == "between":
             return f"{self.term(e[1])} between {self.term(e[2])} and {self.term(e[3])} inclusive"
         if k == "since":
-            return f"{self.unit(e[1])} since {', '.join(e[2])}"
+            # 근거는 셈 하나에 붙는다. 비교와 조건은 괄호로 묶어야 그 전체의 근거다
+            x = f"({self.prop(e[1])})" if e[1][0] in ("cmp", "oneof", "between", "not") else self.unit(e[1])
+            return f"{x} since {', '.join(e[2])}"
         if k == "as":
             return f"{self.term(e[1])} as {e[2]}"
         if k == "bin":
@@ -249,18 +274,23 @@ def width(s):
 
 
 def spans(lines):
-    """parse_stmts 가 읽는 문장마다 (줄 번호들, 줄마다의 글). 첫 줄의 글은 번호를 뗀 것이고 부속 절 앞까지다."""
-    out, cur = {}, None
+    """parse_stmts 가 읽는 문장마다 (줄 번호들, 줄마다의 글). 첫 줄의 글은 번호를 뗀 것이고 부속 절 앞까지다. 부속 절 뒤에서 글이
+    이어지는 문장은 싣지 않는다(건드리지 않는다)."""
+    out, cur, key = {}, None, None
     for s in lines:
         m = re.match(r"^([A-Z]\d+)\s+(.*)$", s)
         if m:
-            cur = ([s.no], [m.group(2).strip()])
-            out[m.group(1), s.no] = cur
+            cur, key = ([s.no], [m.group(2).strip()]), (m.group(1), s.no)
+            out[key] = cur
         elif re.match(r"^(if broken|requires|given|expect|since)\b", s):
             cur = None
-        elif cur is not None and s != "none":
+        elif s == "none":
+            continue
+        elif cur is not None:
             cur[0].append(s.no)
             cur[1].append(str(s))
+        else:
+            out.pop(key, None)
     return out
 
 
@@ -294,13 +324,15 @@ class Formatter:
         if " ".join(old) != before + text and again(e, text, read):
             self.src.replace(nos, old, before + text)
 
-    def statements(self, section, bound):
-        """절의 번호 붙은 문장들의 식. bound 는 (글) → (식 앞의 글, 묶인 이름들) 이다."""
+    def statements(self, section, bound, fits=lambda e: True):
+        """절의 번호 붙은 문장들의 식. bound 는 (글) → (식 앞의 글, 묶인 이름들) 이고, fits 는 표준형을 써도 되는가이다."""
         for nos, old in spans(self.lines.get(section, [])).values():
             text = " ".join(old)
             before, names = bound(text)
             read = self.read(names)
-            self.put(nos, old, canon(read(text[len(before):]), self.vocab), read, before)
+            e = canon(read(text[len(before):]), self.vocab)
+            if fits(e):
+                self.put(nos, old, e, read, before)
 
 
 def format_unit(path, f):
@@ -323,7 +355,7 @@ def format_gives(m, names):
     from .expr import Parser2
     from .syntax import bare_calls
     gives, v = m.lines.get("gives", []), m.vocab
-    if not gives[0].startswith("when "):
+    if gives[0].split()[0] != "when":
         read = m.read(names, cond=False)
         return m.put([s.no for s in gives], [str(s) for s in gives], canon(read(" ".join(gives)), v), read)
     rows = []
@@ -366,7 +398,15 @@ def format_table(m, f):
     from .decision import read_cell, split
     v, names = f.vocab, tuple(f.params)
     table = m.lines["table"]
-    rows = [["#"] + [WRITE(canon(h["expr"], v)) for h in f.heads] + ["result"]]
+    read, value = m.read(names), m.read(names, cond=False)
+
+    def kept(e, text, how):     # 표준형의 글. 다시 읽어 같지 않으면 적힌 글 그대로다
+        new = WRITE(e)
+        return new if again(e, new, how) else text
+    plain = [canon(h["expr"], v) for h in f.heads]
+    # 표준형이 같아지는 머리는 바꾸지 않는다. 살피는 식의 수는 서로 다른 머리를 센다(결정 118)
+    heads = [kept(e if plain.count(e) == 1 else h["expr"], h["text"], read) for e, h in zip(plain, f.heads)]
+    rows = [["#"] + heads + ["result"]]
     for ln, b in zip(table[1:], f.branches):
         cells = split(f, ln)
         row = [cells[0]]
@@ -374,8 +414,7 @@ def format_table(m, f):
             c = read_cell(f, h, text, cells[0], {})
             new = cell_text(c, h)
             row.append(new if read_cell(f, h, new, cells[0], {}) == c else text)
-        row.append(f"refused {b['refused']}" if b["refused"] else
-                   WRITE(canon(m.read(names, cond=False)(cells[-1]), v)))
+        row.append(f"refused {b['refused']}" if b["refused"] else kept(canon(value(cells[-1]), v), cells[-1], value))
         rows.append(row)
     wide = [max(width(r[i]) for r in rows) for i in range(len(rows[0]))]
     for ln, row in zip(table, rows):
@@ -390,16 +429,8 @@ def format_feature(path, feat, vocab):
     read = m.read(())
     rows = [r for r in feat.rows if r.get("form") == 2 and r["guard"] is not None]
     at = 3 if feat.table == "lifecycle" else 2      # when 칸의 자리(syntax.HEAD_ROWS)
-    raw = {r["id"]: read(r["guard_text"]) for r in rows}
-    done = {}
-    for r in rows:
-        if r["id"] in done:
-            continue
-        mate = [x for x in rows if x is not r and set(x["in"]) & set(r["in"]) and set(x["on"]) & set(r["on"])]
-        if len(mate) == 1 and mate[0]["id"] not in done:
-            done[r["id"]], done[mate[0]["id"]] = pair(raw[r["id"]], raw[mate[0]["id"]], vocab)
-        else:
-            done[r["id"]] = canon(raw[r["id"]], vocab)
+    done = pairs({r["id"]: (read(r["guard_text"]), [x["id"] for x in rows if x is not r and set(x["in"]) & set(r["in"]) and
+                                                    set(x["on"]) & set(r["on"])]) for r in rows}, vocab)
     for r in rows:
         text = WRITE(done[r["id"]])
         if text == r["guard_text"] or not again(done[r["id"]], text, read):
@@ -414,7 +445,13 @@ def format_feature(path, feat, vocab):
     def within(text):
         g = WITHIN.match(text)
         return text[:g.start(5)], (g.group(4),)
-    m.statements("within", within)
+
+    def known(e):
+        """closure 는 within 의 '<…>.<상태 필드> is one of …' 의 이름이 이 표의 상태이기를 요구한다. 다른 개체의 같은 이름의 필드를
+        그 꼴로 바꾸면 통과하던 문장이 오류가 된다."""
+        return all(set(n[2]) <= set(vocab.states) for n in walk(e)
+                   if n[0] == "oneof" and n[1][0] == "field" and n[1][2] == vocab.state_field)
+    m.statements("within", within, known)
     return m.src
 
 

@@ -346,11 +346,17 @@ def count_mixed(n, place, vocab, exact=frozenset()):
         for holds in ((True, False) if not way else (way > 0,)):    # 멈춘 수로 본 비교의 답
             if grows and sign and (sign == grows) != holds:
                 continue
-            # 멈춘 수로 참이거나(횟수가 상한), 실제로 참인데(횟수가 상한 너머) 멈춘 수로 거짓이어야 한다
-            if can_hold(n, event, Model.CAP if holds else None, env, vocab):
+            # 멈춘 수(상한)로는 답이 holds 이고 실제 수(상한 너머)로는 그 반대일 수 있어야 한다
+            other = ("cmp", CONTRARY[n[1]]) + tuple(n[2:])
+            if can_hold(n if holds else other, event, Model.CAP, env, vocab) and \
+                    can_hold(other if holds else n, event, None, env, vocab):
                 out.append(event)
                 break
     return out
+
+
+CONTRARY = {"at most": "more than", "more than": "at most", "less than": "at least", "at least": "less than",
+            "equals": "is not", "is not": "equals"}
 
 
 def can_hold(n, event, capped, env, vocab):

@@ -43,7 +43,7 @@
     변이     : d1: paid 0 → 0, emits Charged(d1, amount: 30)  (reactions #3)      (desk.paid 을(를) 바꾸지 않음)
     어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
 
-  질문 6 / 8     대상: reactions #1 의 조건 'total less than 10'
+  질문 6 / 8     대상: reactions #1 의 조건 'total less than 10', reactions #2 의 조건 'total between 10 and 29 inclusive'
     시나리오 : Pay(d1, total: 10, grade: Basic)      [d1: paid 0]
     현재 진술: d1: paid 0 → 10, emits Charged(d1, amount: 10)  (reactions #2)
     변이     : d1: emits Waved(d1)  (reactions #1)      (less than → at most (이웃한 갈래도 함께 옮김))

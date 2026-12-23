@@ -13,9 +13,9 @@
 from itertools import product
 
 from .errors import GoetheError
-from .fn_cited import basis_entry, cited_refs
 from .fn_questions import edge_line, edges, required
-from .function import enumerated, examine, load, problems, unit_calls, values_problems, why_explored
+from .function import (enumerated, examine, load, problems, resting_on, unit_basis, unit_calls, values_problems,
+                       why_explored)
 from .ledger import spec_hash
 from .registry import diag
 from .result import add, failed, finish, new
@@ -26,8 +26,10 @@ NOUN = {"function": "함수", "decision": "결정표"}
 
 
 def sinces(f):
-    """값의 근거가 다른 단위의 명제인 갈래들의 [2/3] 항목(how 는 cited 나 explored). 기능의 audit 도 쓴다."""
-    return [basis_entry(f, b) for b in f.branches if b["value"] is not None and cited_refs(b)]
+    """값의 근거가 다른 단위의 명제인 갈래들의 [2/3] 항목(how 는 cited 나 explored). 기능의 audit 이 쓴다. 기능의 audit 은
+    탐색을 다시 하지 않으므로 explored 의 입력의 수는 싣지 않는다."""
+    return [{k: v for k, v in c.items() if k != "inputs" or c["how"] == "cited"} for c in unit_basis(f)[1]
+            if c["how"] in ("cited", "explored")]
 
 
 def carried(g, world):
@@ -131,7 +133,7 @@ def since_lines(done):
         if c["how"] == "call":
             calls.setdefault(", ".join(c["calls"]), []).append(c["branch"])
         elif c["how"] == "cited":
-            out.append(f"{c['branch']}: 근거 {', '.join(c['refs'])} 이(가) 성립하는 모든 값에서")
+            out.append(f"{c['branch']}: 근거 {', '.join(c['refs'])} 이(가) 성립하는 모든 값에서{resting_on(c)}")
         elif c["how"] == "explored":
             out.append(f"{c['branch']}: 근거 {', '.join(c['refs'])} 대신 탐색으로 확인(열거한 입력 {c['inputs']}가지에서. "
                        f"{why_explored(c)})")

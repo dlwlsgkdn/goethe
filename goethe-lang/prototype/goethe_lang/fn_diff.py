@@ -3,7 +3,8 @@
 
 기능의 diff 와 같은 네 덩이와 판정 줄을 낸다(diff.verdict 를 함께 쓴다). 동작은 이전 판의 범위가 연 입력마다의 결과로 견준다.
   결과의 차이  두 진술이 함께 받는 입력에서 결과가 다른 것. (이전의 갈래, 이후의 갈래)마다 처음 입력 하나와 그 수를 적는다
-  보증의 변화  머리줄(입력, 결과 타입, refuses), requires 가 받는 입력, always 의 명제(기능의 규칙 그대로), 승인 줄, 어휘와 범위
+  보증의 변화  머리줄(입력, 결과 타입, refuses), requires 가 받는 입력, always 의 명제와 examples(기능의 규칙 그대로. 지우면
+               약화), 승인 줄, 어휘와 범위, 부른 단위의 파일
   자체 검사    두 진술을 각자의 어휘와 범위로 check 한 문제. 범위가 바뀌었으면 새 진술은 이전 범위로도 본다
   예시         이전 진술의 examples 를 새 진술로 돌린 충돌
 갈래의 식을 고쳤는데 견준 입력에서 결과가 모두 같으면 그 사실을 참고로 적는다. 열거하지 않은 입력은 견주지 않았다는 뜻이다."""
@@ -15,14 +16,21 @@ from .diff import approval_change, file_change, verdict
 from .errors import GoetheError, WDViolation
 from .fn_examples import answer_text, example_holds
 from .formatter import WRITE
-from .function import enumerated, examine, load, problems
+from .function import declared, enumerated, examine, load, problems, unit_calls, values_problems
 from .registry import diag
 from .result import add, failed, finish, new, place
 from .syntax import in_file, parse_world, rel
 
 
+def typed(f, args):
+    """args 가 저마다 f 의 입력 타입의 값인가."""
+    return all(x in declared(f.ptypes[p], f.vocab) for p, x in zip(f.params, args))
+
+
 def accepted(f, args):
-    """입력 args 를 f 가 받는가(입력 타입의 값이고 requires 가 성립)."""
+    """입력 args 를 f 가 받는가(입력 타입의 값이고 requires 가 성립). 다른 진술에서 온 입력이라 타입의 갈래부터 다를 수 있다."""
+    if not typed(f, args):
+        return False
     try:
         f.admit(args)
     except WDViolation:
@@ -37,7 +45,10 @@ def head_text(f):
 
 
 def branch_of(f, args):
-    got = f.matched(dict(zip(f.params, args)))
+    try:
+        got = f.matched(dict(zip(f.params, args)))
+    except WDViolation:     # 조건의 값이 정해지지 않음. 결과의 글(answer)과 자체 검사가 그 까닭을 적는다
+        return "정해지지 않음"
     return f.branch_name(got[0]) if len(got) == 1 else f"맞는 {f.ROW} {len(got)}개"
 
 
@@ -79,7 +90,39 @@ def guarantees(old, g, at, inputs):
                             text=WRITE(inw[sid]["expr"])))
         elif same(io[sid]["expr"]) != same(inw[sid]["expr"]):
             out.append(diag("statement-changed", dict(where, line=inw[sid]["line"]), id=sid))
-    return out + approval_change(old, g, at)
+    return out + answers(old, g, at) + approval_change(old, g, at) + called_changes(old, g)
+
+
+def answers(old, g, at):
+    """사람이 답한 예시의 변화. 기능의 예시와 같은 규칙이다(지우면 약화. diff.stmt_index)."""
+    out = []
+    a, b = ({x["id"]: x for x in f.examples} for f in (old, g))
+    for sid in sorted(set(a) | set(b)):
+        where = dict(at, section="examples", statement=sid)
+        if sid not in b:
+            out.append(diag("statement-removed", where, id=sid, text=a[sid]["call_text"]))
+            continue
+        where["line"] = b[sid]["line"]
+        if sid not in a:
+            out.append(diag("statement-added", where, id=sid, text=b[sid]["call_text"]))
+            continue
+        if a[sid]["call_text"] != b[sid]["call_text"]:
+            out.append(diag("statement-changed", where, id=sid))
+        if a[sid]["expect_text"] != b[sid]["expect_text"]:
+            out.append(diag("clause-changed", where, id=sid, clause="expect", before=a[sid]["expect_text"],
+                            after=b[sid]["expect_text"]))
+    return out
+
+
+def called_changes(old, g):
+    """두 진술이 함께 부르는 단위(그 단위가 부르는 것까지) 가운데 파일의 내용이 바뀐 것. 이 단위의 값과 since 의 근거가 그
+    파일에 기대므로, 견준 입력에서 결과가 같아도 적는다."""
+    before, out = {u.name: u for u in unit_calls(old)}, []
+    for u in unit_calls(g):
+        c = file_change(u.KIND, before[u.name].path, u.path) if u.name in before else None
+        if c:
+            out.append(diag("called-changed", c[0], noun=u.NOUN, name=u.name, **c[1]))
+    return out
 
 
 def run_unit_diff(args):
@@ -124,8 +167,7 @@ def run_unit_diff(args):
         for item in res["behaviour"]:
             item["diagnostic"] = add(res, diag("behaviour-changed", at, trace_text=item["input_text"]))
         differ = bool(found)
-        res["rules_only"] = add(res, diag("rules-changed", at, noun=g.ROW, n=len(inputs))) \
-            if not found and rules(old) != rules(g) else None
+        res["rules_only"] = add(res, diag("rules-changed", at, noun=g.ROW, n=len(both))) if not found and both and rules(old) != rules(g) else None
     res["guarantees"] = [add(res, d) for d in guarantees(old, g, at, inputs) + changes]
     changed = differ or any(d["code"] != "approval-reset" for d in res["guarantees"])
     probs = problems(examine(old, world))
@@ -137,6 +179,8 @@ def run_unit_diff(args):
     probs += problems(mine)
     if any(c["code"] == "world-changed" for c in changes):
         # 범위를 줄여 실패를 감추지 못하게 새 진술을 이전 범위에서도 본다(기능의 diff 와 같음)
+        if unread is None:      # 이전 범위가 새 진술의 입력 타입을 열지 않을 수 있다(입력의 타입을 바꾼 경우 따위)
+            unread = next((e.diagnostics[0].message for e in values_problems(g, cmp_world)), None)
         if unread is None:
             probs += problems(dict(examine(g, cmp_world), examples=[]))
         else:
@@ -153,9 +197,10 @@ def run_unit_diff(args):
         if sorted(old.params) == sorted(g.params):
             given = dict(zip(old.params, x["args"]))
             y = dict(x, args=[given[p] for p in g.params])
-            if example_holds(g, y):
-                continue
-            text = answer_text(g.answer(y["args"]))
+            if typed(g, y["args"]):
+                if example_holds(g, y, old):
+                    continue
+                text = answer_text(g.answer(y["args"]))
         res["conflicts"].append(add(res, diag(
             "example-conflict", dict(at, section="examples", statement=x["id"]), id=x["id"],
             trace_text=x["call_text"], expect=x["expect_text"], actual=text)))
@@ -174,10 +219,12 @@ def print_unit_diff(res):
         print(f"  입력: {x['input_text']}" + (f"  (이런 입력 {x['inputs']}가지)" if x["inputs"] > 1 else ""))
         print(f"    이전: {x['before']}")
         print(f"    이후: {x['after']}")
-    if res["behaviour"] == []:
+    if res["behaviour"] == [] and not res["compared"]:
+        print("  견줄 입력이 없습니다. 이전 범위가 연 입력 가운데 두 진술이 함께 받는 것이 없습니다.")
+    elif res["behaviour"] == []:
         print(f"  없음. 두 진술이 함께 받는 열거한 입력 {res['compared']}가지에서 결과가 같습니다.")
-        if res["rules_only"]:
-            print(f"  {res['rules_only']['label']}  {res['rules_only']['message']}")
+    if res.get("rules_only"):
+        print(f"  {res['rules_only']['label']}  {res['rules_only']['message']}")
     print("\n보증의 변화")
     for d in res["guarantees"]:
         print(f"  {d['label']}  {d['message']}")

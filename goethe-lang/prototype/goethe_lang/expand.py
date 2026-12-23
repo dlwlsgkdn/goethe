@@ -6,11 +6,12 @@
   함수      갈래마다 조건 하나와 결과 하나(또는 거절 하나)의 쌍
   결정표    행마다 같은 쌍. 조건은 칸 모두의 논리곱이다
 내보냄은 행에 적은 차례다(결정 106의 4. check 의 행별 시나리오는 글의 차례다). 갱신 묶음에는 내보낸 사건의 효과(어휘의 effect:)가
-함께 들고, 그 갱신에는 어느 내보냄이 낳은 것인지 적는다. impossible 행에는 근거로 든 문장의 글을 적는다."""
+함께 들고, 그 갱신에는 어느 내보냄이 낳은 것인지 적는다. 효과가 읽는 사건의 인자와 값은 그 내보냄에 적은 것으로 바꾸어 적는다. impossible 행에는 근거로 든 문장의 글을 적는다."""
 from . import core
 from .errors import GoetheError
 from .formatter import Writer
 from .function import is_unit, load as load_unit
+from .ir import walk
 from .lint import load
 from .result import failed, finish, new, warn
 from .table import REST
@@ -60,16 +61,43 @@ def based(e):
     return (e[1], f" since {', '.join(e[2])}") if e[0] == "since" else (e, "")
 
 
+def filled(e, given):
+    """식 e 가 읽는 이름을 given(이름 → 식)으로 바꾼 식. e 안의 sum of 가 묶는 이름은 그대로이고, 넣는 식이 그 이름을 읽으면
+    묶는 쪽의 이름을 바꾼다."""
+    if isinstance(e, list):
+        return [filled(x, given) for x in e]
+    if not isinstance(e, tuple) or not e:
+        return e
+    if e[0] == "var":
+        return given.get(e[1], e)
+    if e[0] == "sum":
+        name, inside = e[2], {k: x for k, x in given.items() if k != e[2]}
+        while any(n == ("var", name) for x in inside.values() for n in walk(x)):
+            name += "2"
+        if name != e[2]:
+            inside[e[2]] = ("var", name)
+        return ("sum", filled(e[1], inside), name, filled(e[3], given), filled(e[4], inside))
+    return tuple(filled(x, given) for x in e)
+
+
+def effect(u, emit, form):
+    """내보냄 emit 의 효과 u 의 (대상, 양). 효과는 어휘의 것이라 사건의 인자와 값의 이름으로 적혀 있다. 걸음(model)과 같게 그
+    내보냄에 적은 식을 넣는다. 지금 문법(6칸 행)의 효과는 인자만 이름으로 읽는다."""
+    loop = emit.foreach[0] if emit.foreach is not None else None
+    given = {n: ("var", loop) if a == core.EACH else based(a)[0] for n, a in emit.args + (emit.values if form == 2 else ())}
+    return filled(u.target, given), filled(u.amount, given)
+
+
 def update_texts(x, var):
-    """갱신 묶음의 줄들. 같은 개체의 같은 필드에 닿는 늘림과 줄임은 한 갱신으로 더한다(결정 114)."""
+    """갱신 묶음의 줄들. 같게 적은 대상의 같은 필드에 닿는 늘림과 줄임은 한 갱신으로 더한다(결정 114)."""
     out, at = [], {}
     for u in x.updates:
         emit = x.emits[u.via] if u.via is not None else None
         loop = emit.foreach if emit is not None else None
-        target = W.term(u.target)
-        field = f"({target}).{u.field}" if u.target[0] == "lookup" else f"{target}.{u.field}"
+        target, amount = (u.target, u.amount) if emit is None else effect(u, emit, x.form)
+        field = W.term(("field", target, u.field))
         why = f"  ({emit.event} 의 효과)" if emit is not None else ""
-        amount, since = based(u.amount)
+        amount, since = based(amount)
         why = since + why
         if u.op == "=":
             out.append({"field": field, "loop": "", "value": W.prop(amount), "why": why})

@@ -79,16 +79,18 @@ def answer_text(got):
     return show_value(x) if kind == "value" else f"refused {x}" if kind == "refused" else f"값이 정해지지 않음: {x}"
 
 
-def example_holds(f, x):
-    """예시 x 가 진술 f 에서 성립하는가."""
+def example_holds(f, x, written=None):
+    """예시 x 가 진술 f 에서 성립하는가. written 은 예시를 적은 진술이다(없으면 f). diff 가 이전 진술의 예시를 새 진술로 볼 때 expect
+    의 식은 적은 쪽의 어휘와 부른 단위로 읽는다(새 진술이 그 단위를 부르지 않을 수 있음). 결과의 타입이 달라져 견줄 수 없으면
+    성립하지 않는다."""
     kind, out = f.answer(x["args"])
     if x["refused"] is not None:
         return kind == "refused" and out == x["refused"]
     if kind != "value":
         return False
     try:
-        return f.holds(x["expr"], dict(zip(f.params, x["args"]), result=out))
-    except WDViolation:
+        return (written or f).holds(x["expr"], dict(zip(f.params, x["args"]), result=out))
+    except (WDViolation, GoetheError):
         return False
 
 

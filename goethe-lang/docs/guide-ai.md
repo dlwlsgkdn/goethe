@@ -125,7 +125,7 @@ examples
 
 문장마다 `requires`를 적는다. `requires`가 없는 문장은 감사에서 미달이다. `assumed`는 증거가 아니어서 감사 표에 "충족"이 아니라 "신뢰"로 나오고, `opaque` 가정이 아닌 문장에 적으면 미달이다.
 
-함수 파일과 결정표 파일도 `.goethe`이고 `check`만 받는다. 함수는 같은 입력에 늘 같은 값을 내는 계산이고, 결정표는 살펴볼 식의 조합마다 값을 정하는 표다(제안 문서 6절, 7절). 꼴은 다음과 같다.
+함수 파일과 결정표 파일도 `.goethe`이고, `monitor` 말고는 기능과 같은 명령을 받는다. 함수는 같은 입력에 늘 같은 값을 내는 계산이고, 결정표는 살펴볼 식의 조합마다 값을 정하는 표다(제안 문서 6절, 7절). 꼴은 다음과 같다.
 
 ```
 function <이름>(<입력>: <타입>, …) : <결과 타입>, refuses <사유>     uses <어휘 이름>  grammar: 2
@@ -153,12 +153,12 @@ always
       requires checked
 ```
 
-- 함수의 절은 `requires`, `gives`, `always`, 결정표의 절은 `table`, `always`이고 이 차례로 하나씩 적는다. 내용이 없으면 `none`을 적는다. 입력은 하나 이상이고, 입력과 결과의 타입은 어휘의 수 타입, 이름 붙은 열거 타입과 예·아니오 타입, `yes or no`다. `always`의 명제에는 `requires checked`만 적는다.
+- 함수의 절은 `requires`, `gives`, `always`, 결정표의 절은 `table`, `always`이고 이 차례로 하나씩 적는다. 내용이 없으면 `none`을 적는다. 입력은 하나 이상이고, 입력과 결과의 타입은 어휘의 수 타입, 이름 붙은 열거 타입과 예·아니오 타입, `yes or no`다. `always`의 명제에는 `requires checked`만 적는다. 맨 끝에 절 `examples`를 둘 수 있다. 예시는 `E1  call: Discount(subtotal: 50000, kind: Rate)`와 이어 쓴 줄 `expect: result equals 5000`(거절이면 `expect: refused <사유>`)이고, 사람이 판별 질문에 답한 기록이므로 네가 지어 쓰지 않는다.
 - 함수의 `gives`는 갈래 없는 식 하나이거나 모두 `when <조건식>: <값>` 갈래다. 결정표의 칸은 `<비교> <항>`, `is one of <값>, …`, `between <항> and <항> inclusive`, 값 하나, `any` 가운데 하나다. 갈래와 행은 서로 겹치지 않고 모든 입력을 덮어야 하며, "그 밖의 경우"는 없다. 범위에 `values` 줄이 없는 예·아니오와 열거 타입의 입력은 선언된 전체로 연다. 수 타입의 입력은 범위 파일에 `values <타입>: <값>, …` 줄로 열 값을 적어야 한다(없으면 `function-values`, `decision-values`).
 - 어느 쪽으로 쓰는지는 정해져 있다. 함수의 갈래가 살피는 식이 둘 이상이거나 갈래가 다섯을 넘으면 결정표로 쓰고(`function-choice`), 식 하나만 살피고 행이 다섯 이하인 결정표는 함수의 `when` 갈래로 쓴다(`decision-choice`). 살피는 식은 비교, `is one of`, `between`의 왼쪽 식과 그대로 조건으로 쓴 예·아니오 값이다. 리터럴과 열거 값, `yes`, `no`는 세지 않고(`0 equals n`은 `n`을 센다), 견줄 대상을 왼쪽에 둔다.
 - 거절은 머리줄의 `refuses <사유>`와, 함수의 갈래 `when <조건식>: refused <사유>`나 결정표의 `result` 칸 `refused <사유>`로 적는다(결정 304). 거절이 있고 살피는 식이 둘 이상인 규칙도 선택 규칙대로 결정표로 쓰고 거절은 그 행의 `result` 칸에 적는다. 머리줄과 갈래나 칸의 사유가 어긋나면 `function-refuses`, `decision-refuses`다.
 - 결과가 `yes or no`인 함수의 값과 결정표의 `result` 칸에는 `yes`나 `no`를 그대로 적거나 조건(비교, 술어, `and`, `not`, `either … or`)을 적는다(결정 303). 부르는 쪽에서 그 부름은 조건과 같다(`when not Big(n: n)`은 `when Big(n: n) equals no`와 같음). 결정표의 머리에 예·아니오 식이나 예·아니오를 내는 부름을 두면 그 열의 칸에는 `yes`, `no`, `any`만 적는다(칸의 `yes`는 `equals yes`로 읽음. 결정 302).
-- `since guard`는 함수의 `when` 갈래의 값과 결정표의 `result` 칸의 맨 끝에 하나만 적고, 그 갈래의 조건이나 그 행의 칸 모두를 가리킨다. 함수의 갈래 조건과 결정표의 머리에는 `since`를 적지 못하므로, 0이 될 수 있는 수로 나누려면 나누는 수를 0이 될 수 없는 타입의 입력으로 받거나 `larger of <식> and 1`처럼 0이 되지 않는 식으로 적는다.
+- `since guard`는 함수의 `when` 갈래의 값과 결정표의 `result` 칸의 맨 끝에 하나만 적고, 그 갈래의 조건이나 그 행의 칸 모두를 가리킨다. 함수의 갈래 조건과 결정표의 머리에는 `since`를 적지 못하므로, 0이 될 수 있는 수로 나누려면 나누는 수를 0이 될 수 없는 타입의 입력으로 받거나 `larger of <식> and 1`처럼 0이 되지 않는 식으로 적는다. 값이 부르는 함수나 결정표의 `always`의 명제가 근거이면 값의 맨 끝에 `since Discount.I1`처럼 단위의 이름과 명제의 번호로 인용한다(여럿은 쉼표로 잇고 `guard`와 섞지 못함). 인용한 명제가 이 단위가 넘기는 인자에서 거짓이면 `cited-false`다. 이 인용을 쓴 단위를 부르는 파일의 범위는 그 단위의 입력 타입의 값(`values`)도 열어야 한다(아니면 `callee-basis`).
 - 기능과 함수와 결정표는 같은 폴더에서 같은 어휘를 쓰는 함수와 결정표를 `Half(n: n)`처럼 부른다. `requires`가 있는 함수는 부르는 쪽이 근거를 보이고(`requires-since`. 함수와 결정표 안에서는 그 부름이 값 전체인 갈래나 칸의 끝의 `since guard`, 기능에서는 부름을 바로 감싼 `since guard`나 `since guard, I1`), 거절할 수 있는 함수와 결정표는 그 부름에 `since guard`를 붙여 거절 갈래나 칸에 닿지 않음을 보일 때만 부른다(`function-call`). 부르는 쪽의 `check`는 부른 단위의 담는 자리와 근거도 보고, 부름이 든 값은 결과의 종류와 상관없이 부른 단위의 검사에 기댄다고 적는다.
 
 ## 5. 조건식의 문법
@@ -255,7 +255,7 @@ always
   - `whenever`의 A와 `exactly when`의 양쪽은 `and`의 단계까지다. `whenever`의 B는 `for every`의 본문처럼 문장 끝까지 간다. `exactly when`은 이어 쓰지 않는다. 다른 식과 함께 쓰려면 괄호로 묶는다. `sum … where`의 조건은 뒤의 `and`와 `exactly when`까지 가져가므로, `between`의 아래 끝이나 `exactly when`의 왼쪽에 `sum … where`를 쓰면 괄호로 묶는다.
   - 평가 시점은 쓰인 절을 따른다. `always`는 모든 도달 상태, `within`은 기한 시점, `expect`는 trace 뒤다.
   - 쓸 수 있는 자리는 `always` 문장, `within` 문장의 조건, `examples`의 `expect`, 함수의 `requires`다(결정 120. 결정표의 칸, 기능 표의 `when` 칸, 함수의 `when` 갈래는 `between … inclusive`만 받는다. 결정 290, 300). 표의 `when` 칸과 함수의 갈래는 명제를 적는 자리가 아니라 조건의 자리이므로 `whenever`와 `exactly when`을 쓰지 않고(결정 120), 어휘의 정의와 사건의 효과에는 셋 다 쓰지 않는다. 그 자리에 쓰면 오류다(`construct-place`).
-- `or`, `either … or`: 둘 가운데 하나를 말할 때는 `either (A) or (B)`로 쓴다(2단계의 라). 맨 `A or B`는 오류다(`expr-syntax`). 두 항은 묶음(괄호로 묶은 조건, `not`, 부름)이고, 셋은 `either (A) or (either (B) or (C))`처럼 겹친다. 같은 뜻을 여러 꼴로 쓰지 않는다. `not (not (A) and not (B))` 같은 이중 부정 대신 `either`를 쓰고, `not (not (A))`는 `A`로 쓴다. 표의 반대 행은 `not (G)`로 쓴다(`audit`가 구문으로 짝을 안다). 예·아니오 값과 예·아니오를 내는 부름은 `… equals yes`, `… equals no`로 견준다(`is not yes`, `yes equals …`, 예·아니오 값끼리의 견주기는 `expr-kind`). 한 필드가 두 값 가운데 하나인 것은 `either`보다 `is one of`로 쓴다. 검사기는 이 표준형을 강제하지 않는다(포매터는 뒤 단계). 곱셈은 `times`, 나눗셈은 `divided by … rounded <방향> to <수>`로 쓰고, 나누는 수가 0일 수 있으면 근거를 붙인다.
+- `or`, `either … or`: 둘 가운데 하나를 말할 때는 `either (A) or (B)`로 쓴다(2단계의 라). 맨 `A or B`는 오류다(`expr-syntax`). 두 항은 묶음(괄호로 묶은 조건, `not`, 부름)이고, 셋은 `either (A) or (either (B) or (C))`처럼 겹친다. 같은 뜻을 여러 꼴로 쓰지 않는다. `not (not (A) and not (B))` 같은 이중 부정 대신 `either`를 쓰고, `not (not (A))`는 `A`로 쓴다. 표의 반대 행은 `not (G)`로 쓴다(`audit`가 구문으로 짝을 안다). 예·아니오 값과 예·아니오를 내는 부름은 `… equals yes`, `… equals no`로 견준다(`is not yes`, `yes equals …`, 예·아니오 값끼리의 견주기는 `expr-kind`). 한 필드가 두 값 가운데 하나인 것은 `either`보다 `is one of`로 쓴다. 검사기는 이 표준형을 강제하지 않고, `python3 goethe.py fmt <파일>`이 표준형으로 바꿔 쓴 글을 찍는다(결정 311. 파일은 고치지 않음). 곱셈은 `times`, 나눗셈은 `divided by … rounded <방향> to <수>`로 쓰고, 나누는 수가 0일 수 있으면 근거를 붙인다.
 
 ## 6. 좋은 진술을 쓰는 법
 
@@ -281,7 +281,7 @@ always
 
 ## 7. 구현의 계약
 
-Python으로 쓴 구현은 파일 하나(`.py`)에 `Service` 클래스를 둔다. 다른 언어로 쓴 구현은 어댑터 프로토콜 jsonl 2로 붙인다. `--impl`에 Python이 불러올 확장자(`.py`, `.pyc` 따위)가 아닌 실행 파일을 주면 검사기가 그 프로그램을 띄워 표준 입출력으로 기록 형식 2판의 줄을 주고받는다(`reset`, `handle`, `observe`. 꼴은 `docs/adapter-protocol.md`, 예시는 `adapters/cart_quantity.js`, 적합성 키트는 `tools/adapter_kit.py`). 아래는 Python 클래스의 계약이다.
+Python으로 쓴 기능의 구현은 파일 하나(`.py`)에 `Service` 클래스를 둔다. 함수와 결정표의 구현은 진술과 이름이 같은 함수 하나를 둔다(`def Discount(subtotal, kind)`). 인자는 입력의 이름으로 하나씩 들어오고, 수는 정수로, 열거와 예·아니오는 값의 이름(`"Rate"`, `"yes"`)으로 받고 돌려준다. 거절은 `refuses`의 사유와 이름이 같은 예외(`class DivisionByZero(Exception)`)를 낸다. 검사기는 범위가 연 입력 가운데 `requires`가 성립하는 것과 예시의 입력을 모두 넣고, 같은 프로세스에서 거꾸로 한 번 더 넣는다(같은 입력에 다른 결과를 내면 실패). 이 구현은 어댑터로 붙이지 못하고, 그 `test`는 장부에 적히지 않는다. 다른 언어로 쓴 구현은 어댑터 프로토콜 jsonl 2로 붙인다. `--impl`에 Python이 불러올 확장자(`.py`, `.pyc` 따위)가 아닌 실행 파일을 주면 검사기가 그 프로그램을 띄워 표준 입출력으로 기록 형식 2판의 줄을 주고받는다(`reset`, `handle`, `observe`. 꼴은 `docs/adapter-protocol.md`, 예시는 `adapters/cart_quantity.js`, 적합성 키트는 `tools/adapter_kit.py`). 아래는 Python 클래스의 계약이다.
 
 ```python
 class Service:
@@ -345,7 +345,7 @@ class Service:
 | `진술 자체가 check 를 통과하지 못합니다` (test) | `spec-not-checked` | 진술이 check를 통과하지 못해 대조하지 않았다. | check를 실행해 진술을 먼저 고친다. |
 | `사람이 답해야 하는 질문` (questions) | `open-question` | 진술과 예시가 배제하지 못한 변이다. | 질문을 시나리오와 함께 그대로 사람에게 보고한다. 답을 짐작해 예시로 적지 않는다. |
 | `약화` (diff) | `statement-removed`, `requires-lowered`, `deadline-extended`, `impossible-removed`, `statement-moved-out`, `inputs-removed` | 보증이 약해졌다. diff 는 종료 코드 1로 끝난다. | 의도한 변경이 아니면 되돌린다. 의도한 변경이면 이유와 함께 사람에게 보고한다. |
-| `강화`, `추가`, `변경`, 동작의 차이 (diff) | `behaviour-changed`, `statement-added`, `requires-raised`, `statement-changed`, `clause-changed`, `vocabulary-changed`, `world-changed`, `ending-changed`, `impossible-added`, `statement-moved-in`, `statement-moved`, `behaviour-uncompared`, `signature-changed`, `inputs-added`, `rules-changed` | 진술이 허용하는 동작이나 보증이 달라졌다. | 달라진 것을 사람에게 보고하고 다시 승인을 받는다. |
+| `강화`, `추가`, `변경`, 동작의 차이 (diff) | `behaviour-changed`, `statement-added`, `requires-raised`, `statement-changed`, `clause-changed`, `vocabulary-changed`, `world-changed`, `called-changed`, `ending-changed`, `impossible-added`, `statement-moved-in`, `statement-moved`, `behaviour-uncompared`, `signature-changed`, `inputs-added`, `rules-changed` | 진술이 허용하는 동작이나 보증이 달라졌다. | 달라진 것을 사람에게 보고하고 다시 승인을 받는다. |
 | `참고  approved: 줄이 바뀌었습니다` (diff) | `approval-reset` | 진술을 고치며 `approved:` 줄을 `unapproved`로 되돌렸다. diff 의 판정에 세지 않는다. | 사람에게 승인을 요청한다. |
 | `새 진술을 이전 범위 … 에서 탐색하지 못했습니다` (diff) | `old-world-unexplored` | 어휘와 범위가 함께 바뀌어, 범위를 줄여 실패를 감추지 않았는지 diff 가 볼 수 없다. diff 는 종료 코드 1로 끝난다. | 어휘를 바꾼 변경과 범위를 바꾼 변경을 나눠 diff 를 따로 돌린다. 나눌 수 없으면(필드 이름을 바꾼 경우 따위) 새 범위가 이전 범위의 개체를 모두 담는지 사람에게 확인을 받는다. |
 | `발견` (monitor) | `missing-output`, `unexpected-output`, `assumption-broken`, `deadline-missed` | 운영 로그의 동작이 진술과 어긋난다. | 로그의 사건과 진술 가운데 어느 쪽이 틀렸는지 사람에게 보고한다. |
@@ -425,13 +425,13 @@ class Service:
 ## 10. 지금 지원하지 않는 것
 
 - **도메인.** 엔티티와 필드는 어휘에서 읽지만(5절) 다음은 안 된다. 생애 주기는 기능 하나에 하나이고, 받는 사건의 엔티티 인자는 대상 하나다. 값이 바뀌는 것은 대상의 `(changes)` 필드(`does`)와 내보낸 사건의 효과가 닿는 다른 엔티티의 `(changes)` 수 필드뿐이고, 목록의 항목과 `(changes)`가 아닌 필드는 바뀌지 않는다. 개체를 만들고 없애는 행(`new`, `gone`)은 아직 없다. 범위 파일의 목록 항목은 `<이름> x <수>` 꼴뿐이다. 출력의 일부 문구(`questions`의 "주문 내용")는 주문 접수의 낱말로 남아 있다. 이 한계에 걸리면 진술을 억지로 맞추지 말고 사람에게 알린다.
-- **`policy`와 뒤 단계의 구문.** `policy`에는 `none`만 쓸 수 있다. 함수 파일과 결정표 파일(4절)은 `check`만 받는다. 함수의 `ensures`, 함수와 결정표 파일의 다른 명령, 시간과 레코드·글·모음의 타입(`docs/proposals/goethe-2-core-grammar.md` 15절)은 아직 없다.
-- **문장을 바꾼 변이.** `questions`는 `always` 문장, `within`의 조건, `expect`에 쓴 `whenever`, `exactly when`, `between`을 바꾼 변이(방향 바꾸기, 양방향과 한 방향의 교체, 구간 끝 빼기)도 만든다. 이 변이는 표의 동작을 바꾸지 않으므로 사람에게 묻는 질문이 되지 않는다. 바꾼 뜻이 이 범위에서 거짓이면 바꾼 문장 스스로가 기각하고(`expect`면 그 예시가 배제하고), 참이면 원본과 구별되지 않는 변이로 남는다. 그 문장을 바꾼 변이는 그 문장이 기각한 변이로 세지 않으므로, 문장이 자기 변이만 기각했으면 비활성으로 보고된다. 그 보고의 변이 수에서도 자기 변이를 뺀다.
+- **`policy`와 뒤 단계의 구문.** `policy`에는 `none`만 쓸 수 있다. 함수 파일과 결정표 파일(4절)은 `monitor`를 받지 않고, 그 검사와 대조는 장부에 적히지 않으며(`audit`이 `check`를 그 자리에서 다시 돌림), 승인은 머리의 줄만 본다. 함수의 `ensures`, 시간과 레코드·글·모음의 타입(`docs/proposals/goethe-2-core-grammar.md` 15절)은 아직 없다.
+- **문장을 바꾼 변이.** `questions`는 `always` 문장, `within`의 조건, `expect`에 쓴 `whenever`, `exactly when`, `between`, `either`를 바꾼 변이(방향 바꾸기, 양방향과 한 방향의 교체, 구간 끝 빼기, `or`를 `and`로)도 만든다. 이 변이는 표의 동작을 바꾸지 않으므로 사람에게 묻는 질문이 되지 않는다. 바꾼 뜻이 이 범위에서 거짓이면 바꾼 문장 스스로가 기각하고(`expect`면 그 예시가 배제하고), 참이면 원본과 구별되지 않는 변이로 남는다. 그 문장을 바꾼 변이는 그 문장이 기각한 변이로 세지 않으므로, 문장이 자기 변이만 기각했으면 비활성으로 보고된다. 그 보고의 변이 수에서도 자기 변이를 뺀다.
 - **`proved`.** 증명은 없다.
 - **시간.** `check`는 기한의 길이를 보지 않는다. 기한의 기점 사건이 `observes`에 있고 탐색에서 일어나는지, 조건이 가리키는 상태가 어휘에 있는지, 조건을 성립시킬 타이머가 걸려 있는지만 확인한다. 기한의 길이는 `monitor`가 로그에서 본다.
 - **사건의 횟수.** 탐색은 사건마다의 횟수를 3에서 멈춰 센다. 탐색 중에 실제로 3을 넘으면 `check`가 `주의`로 보고한다. 3을 넘은 뒤는 확인하지 않는 것이 아니라 멈춘 수 3으로 평가하므로, 그 사건의 횟수를 쓰는 문장은 9절의 "검사가 닿지 않는 곳"에 적는다. 횟수끼리 더하거나 견주는 문장은 포화 때문에 거짓 위반이 날 수 있다. `불변식이 깨집니다`나 기한의 오류 줄에 "포화된 횟수 … 을(를) 읽은 판정"이 붙어 있으면(그 시나리오를 실제 횟수로 다시 세어 문장이 성립할 때만 붙는다) 그 문장을 지우거나 약하게 고치지 말고 9절의 보고에 적는다. `공허함`, `조건이 정확히 하나만`, `test`의 전수 대조의 불일치에 같은 말이 붙어도(실제 횟수로 다시 걸어 결과가 달라질 때만 붙는다) 행이나 조건, 구현을 그것에 맞춰 고치지 말고 9절의 보고에 적거나 사람에게 알린다. `does`, `emits` 칸이 읽는 횟수와 필드와 견주는 횟수에도 `주의`가 나오고, 담는 자리의 한계를 실제 횟수로는 넘는 시나리오를 찾으면 `check`가 그 시나리오를 `주의`로 적는다(C-50). 예시(`examples`)는 이 상한 없이 실제 횟수로 센다(결정 247). 그래서 `expect`에는 포화의 `주의`가 붙지 않고, 예시를 돌리는 동안의 행의 조건과 가정도 실제 횟수를 읽는다. `test`의 무작위 실행과 `monitor`도 상한 없이 실제 횟수로 센다(결정 250). `test`의 전수 대조(탐색한 상태마다 한 걸음)만 탐색처럼 멈춘 수로 걷는다. 실제 횟수로 걷다가 진술이 다음 상태를 정하지 못하는 걸음(담는 자리의 한계 밖의 값 따위)에 닿으면 `test`는 그 걸음을 견주지 않고 건너뛴 수와 처음 시나리오를 `주의`로 알리고, `monitor`는 그 로그 줄에서 멈춘다(종료 코드 2). 진술이 상한 너머에서 정해지지 않는다는 뜻이므로 구현이나 로그를 그것에 맞춰 고치지 말고 9절의 보고에 적거나 사람에게 알린다.
 - **다른 언어의 구현.** Python 클래스가 아니면 어댑터 프로토콜 jsonl 2(`docs/adapter-protocol.md`)를 받는 프로그램으로만 붙는다. 언어마다의 어댑터나 그 생성기는 없고, 예시는 Node.js 하나다. Python 클래스와 어댑터 모두 별도 프로세스에서 돌리지만 샌드박스는 없다.
-- **의미 diff.** `diff`의 "동치"는 이전 범위에서 이전 진술이 받는 사건으로 만든 사건열에 대해서만 하는 말이다. 범위 밖의 동작과, 검사기가 읽고 버리는 딸린 절(기한이나 가정의 `given`, 위임·관할 밖·예시의 `requires`, `since`)은 견주지 않는다. `within`의 기한은 초로 견주므로, 초가 같고 단위만 바뀐 기한은 같은 문장으로 보고 늘어난 기한은 약화(`deadline-extended`)로, 줄어든 기한은 "변경"으로 나온다. `approved:` 줄을 `unapproved`로 되돌린 것은 "참고"로만 나온다. 새 진술에만 있는 수신 사건은 `observes`의 "변경"으로만 나오고 그 행의 동작은 나오지 않는다. 어휘와 범위가 함께 바뀌어 새 진술을 이전 범위에서 탐색하지 못하면 `diff`는 종료 코드 1로 끝난다. 어휘와 범위는 사람이 문장마다 확정한 것이므로 진술을 고쳐 없애지 말고 사람에게 알린다.
+- **의미 diff.** `diff`의 "동치"는 이전 범위에서 이전 진술이 받는 사건으로 만든 사건열에 대해서만 하는 말이다. 범위 밖의 동작과, 검사기가 읽고 버리는 딸린 절(기한이나 가정의 `given`, 위임·관할 밖·예시의 `requires`, `since`)은 견주지 않는다. `within`의 기한은 초로 견주므로, 초가 같고 단위만 바뀐 기한은 같은 문장으로 보고 늘어난 기한은 약화(`deadline-extended`)로, 줄어든 기한은 "변경"으로 나온다. `approved:` 줄을 `unapproved`로 되돌린 것은 "참고"로만 나온다. 함수와 결정표의 `diff`는 이전 범위가 연 입력마다 결과를 견주고, 받는 입력이 줄면 약화(`inputs-removed`)이며, 부른 단위의 파일이 바뀐 것도 적는다(`called-changed`. 기능의 `diff`는 적지 않음). 새 진술에만 있는 수신 사건은 `observes`의 "변경"으로만 나오고 그 행의 동작은 나오지 않는다. 어휘와 범위가 함께 바뀌어 새 진술을 이전 범위에서 탐색하지 못하면 `diff`는 종료 코드 1로 끝난다. 어휘와 범위는 사람이 문장마다 확정한 것이므로 진술을 고쳐 없애지 말고 사람에게 알린다.
 - **기능 사이의 검사.** `handled by`와 `given`은 목록으로만 보고된다. 검사기는 `handled by` 뒤에 기능 이름 하나가 있고 그것이 이 기능 자신이 아닌지, `given`이 `<기능>.<문장 번호>` 꼴인지, 이 기능 자신을 가리키는 `given`의 문장이 있고 그 문장 자신이 아닌지만 본다. 다른 기능과 그 문장이 실제로 있는지는 보지 않는다.
 
 ## 11. 참고할 파일

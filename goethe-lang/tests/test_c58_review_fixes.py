@@ -454,13 +454,13 @@ class GuideAiTest(unittest.TestCase):
                 self.assertIn(piece, self.four)
 
     def test_section_ten_points_to_four(self):
-        self.assertIn("함수 파일과 결정표 파일(4절)은 `check`만 받는다.", self.ten)
+        self.assertIn("함수 파일과 결정표 파일(4절)은 `monitor`를 받지 않고", self.ten)     # C-54 마가 다른 명령을 받게 했다
         self.assertNotIn("절 `requires`·`gives`·`always`", self.ten)
 
     def test_the_readme(self):
         readme = read(os.path.join(GOETHE_LANG, "README.md"))
         self.assertIn("함수 파일과 결정표 파일(`check <함수>`, `check <결정표>`)에는", readme)
-        self.assertIn("- **함수 파일과 결정표 파일은 `check`만 받습니다.**", readme)
+        self.assertIn("- **함수 파일과 결정표 파일은 `monitor`를 받지 않습니다.**", readme)     # C-54 마
 
 
 class ProposalTest(unittest.TestCase):
@@ -492,7 +492,7 @@ class DecisionsTest(unittest.TestCase):
             with self.subTest(n=n):
                 self.assertIn('<a id="d%d"></a>\n#### %d. ' % (n, n), text)
                 self.assertIn("| [%d](#d%d) | " % (n, n), text)
-        self.assertIn("272~310", text.split("\n")[17])      # C-59 가 300~310 을 더했다
+        self.assertIn("272~311", text.split("\n")[17])      # C-59 가 300~310 을, C-54 마가 311 을 더했다
         section = text[text.index('<a id="d292"></a>'):text.index('<a id="d300"></a>')]
         self.assertEqual(section.count("누가: 사용자가 직접 정했다"), 6)
         self.assertEqual(section.count("누가: C-58의 지시(프로젝트 세션)"), 2)

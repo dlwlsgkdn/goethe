@@ -8,8 +8,9 @@
 단위는 그 값이 바로 부르는 함수나 결정표다. guard 와 섞지 못한다.
 
 뜻은 결정 111 의 1 이다. 인용한 명제가 성립하는 모든 값에서 그 값이 정해지고 결과 타입에 담겨야 한다. 여기서 "모든 값"은 이
-단위의 입력의 선언된 전체(requires 가 성립하는 것)와, 인용한 단위를 부른 자리마다 그 결과 타입의 값 가운데 인용한 명제를 모두
-지키는 것 전부다. 그 단위가 실제로 내는 값인지는 보지 않는다(근거는 명제이지 정의가 아니다).
+단위의 입력의 선언된 전체(requires 가 성립하는 것)와, 다른 단위를 부른 자리마다 그 결과 타입의 값 가운데 인용한 명제를 모두
+지키는 것 전부다(인용하지 않은 단위의 부름은 결과 타입의 값 전부). 그 단위가 실제로 내는 값인지는 보지 않는다(근거는 명제이지
+정의가 아니다).
 - 그렇게 보이면 "인용한 명제로 확인"(how cited)이다.
 - 가짓수가 상한을 넘거나 어긋나는 값이 있으면 범위가 연 입력에서 실제 값을 내어 본다. 그것이 "근거 대신 탐색으로 확인"(how
   explored)이고 check 와 audit 이 그렇게 적는다.
@@ -65,9 +66,10 @@ def check_refs(f, n, at):
                                ids=", ".join(ids) or "없음")
 
 
-def cited_units(f, refs):
-    """인용한 단위의 이름 → (단위, 인용한 명제들의 식)."""
-    out = {}
+def cited_units(f, refs, e=None):
+    """인용한 단위의 이름 → (단위, 인용한 명제들의 식). e 를 주면 그 식이 부르는, 인용하지 않은 단위도 빈 명제로 든다(그 값은
+    결과 타입만 안다)."""
+    out = {n[1]: (unit_of(f, n[1]), []) for n in walk(e) if n[0] == "call" and unit_of(f, n[1])} if e is not None else {}
     for ref in refs:
         unit, _, sid = ref.partition(".")
         g = unit_of(f, unit)
@@ -76,7 +78,7 @@ def cited_units(f, refs):
 
 
 def cited_calls(e, units):
-    """식 e 가 units 의 단위를 부른 자리들. 겹치지 않게, 바깥이 먼저다(마지막 것의 인자 안에는 이런 부름이 없다)."""
+    """식 e 가 units 의 단위를 부른 자리들. 겹치지 않게, 나온 차례다(바깥이 먼저)."""
     out = []
     for n in walk(e):
         if n[0] == "call" and n[1] in units and n not in out:
@@ -85,14 +87,14 @@ def cited_calls(e, units):
 
 
 def spread(f, e, env, units, chosen=()):
-    """값 e 안의 인용한 단위의 부름을, 인용한 명제를 지키는 결과 타입의 값 하나로 바꾼 식들. (식, 고른 값들)을 낸다. 인자가
-    그 단위의 입력이 아니면 WDViolation 이다."""
+    """값 e 안의 다른 단위의 부름을, 인용한 명제를 지키는 결과 타입의 값 하나로 바꾼 식들. (식, 고른 값들)을 낸다. 인자 안에
+    이런 부름이 없는 것부터 바꾼다(인자도 명제가 말하는 값으로 셈하게). 인자가 그 단위의 입력이 아니면 WDViolation 이다."""
     from .function import declared
     found = cited_calls(e, units)
     if not found:
         yield e, chosen
         return
-    n = found[-1]
+    n = next(c for c in found if not any(cited_calls(a, units) for a in c[2]))
     g, props = units[n[1]]
     inner = g.admit([f.ev(a, env) for a in n[2]])
     for r in declared(g.result, g.vocab):
@@ -101,14 +103,18 @@ def spread(f, e, env, units, chosen=()):
             yield from spread(f, swap(e, n, lit), env, units, chosen + (f"{g.name} 의 결과 {show_value(r)}",))
 
 
-def basis_entry(f, b):
+def basis_entry(f, b, probs, flagged):
     """[2/3] 의 항목 하나: 인용한 명제가 성립하는 모든 값에서 보였으면 how cited, 아니면 how explored 와 까닭(why).
-    explored 의 입력의 수는 check 가 범위가 연 입력에서 값을 낸 뒤에 적는다(function.outcomes)."""
+    explored 의 입력의 수는 check 가 범위가 연 입력에서 값을 낸 뒤에 적는다(function.outcomes). requires 의 값이 정해지지 않는
+    입력은 since guard 와 같이 그 자리에 한 번 알린다(function.guarded 의 probs 와 flagged)."""
     from .function import DECLARED_MAX, declared, declared_size
     refs = cited_refs(b)
     entry = {"branch": f.branch_name(b), "line": b["line"], "how": "explored", "refs": refs, "inputs": 0,
              "type": f.result}
-    units = cited_units(f, refs)
+    units = cited_units(f, refs, b["value"])
+    others = [f"{g.NOUN} {g.name}" for nm, (g, _) in units.items() if nm not in {r.partition(".")[0] for r in refs}]
+    if others:      # 인용하지 않고 부른 단위. 그 값은 결과 타입만 보고 셈한다(결정 280 의 2)
+        entry["calls"] = others
     if any(g.vocab.types.get(g.result) is None and g.result not in g.vocab.enum_types for g, _ in units.values()):
         return dict(entry, why="kind")      # 예·아니오의 결과는 값으로 바꿔 넣지 않는다(가장 좁은 꼴)
     n = 1
@@ -125,7 +131,11 @@ def basis_entry(f, b):
         try:
             if not f.holds(f.requires, env):
                 continue
-        except WDViolation:     # requires 의 값이 정해지지 않는 입력은 부르지 못한다. 그 자리의 문제는 [1/3] 이 알린다
+        except WDViolation as w:    # 부른 단위의 빈틈 따위. 열거하지 않은 입력이라 [1/3] 이 보지 못했다
+            if ("requires", None) not in flagged:
+                flagged.add(("requires", None))
+                probs.append(f.problem("negative", f.at(f.requires_line, section="requires"), name=f.name,
+                                       where="requires", input=f.shown(args), detail=str(w)))
             continue
         count += 1
         chosen = ()

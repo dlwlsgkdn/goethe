@@ -413,7 +413,7 @@ def run_test(args):
     except GoetheError as e:
         return failed(res, e)
     res.update(feature=feat.name, impl=os.path.basename(args.impl), mismatch=None, evidence=None)
-    if closure(feat, vocab) or exploration_problems(model, rep, notes=False):
+    if closure(feat, vocab, world=world) or exploration_problems(model, rep, notes=False):
         res["spec_ok"] = False
         res["refusal"] = add(res, diag("spec-not-checked", {"file": rel(feat.path), "role": "feature"}))
         return finish(res, 1)

@@ -129,7 +129,8 @@
         9,
         10
       ],
-      "missing": []
+      "missing": [],
+      "asked": true
     },
     {
       "where": "갈래 2 의 조건 'total between 10 and 29 inclusive'",
@@ -139,7 +140,8 @@
         29,
         30
       ],
-      "missing": []
+      "missing": [],
+      "asked": true
     }
   ]
 }

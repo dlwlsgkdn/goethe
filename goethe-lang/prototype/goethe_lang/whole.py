@@ -48,19 +48,24 @@ def holds(e, env):
 
 
 def points(ty, ks, vocab):
-    """타입 ty 의 선언된 전체에서 리터럴들 ks 가 가르는 구간마다 적어도 하나씩 든 값들. 리터럴이 타입에 맞지 않으면 None."""
+    """타입 ty(이름이나, 이름 없는 열거의 값의 목록)의 선언된 전체에서 리터럴들 ks 가 가르는 구간마다 적어도 하나씩 든 값들.
+    리터럴이 타입에 맞지 않으면 None."""
     from .function import declared
-    if ty not in vocab.types and ty != "yes or no" and ty not in vocab.bool_types and ty not in vocab.enum_types:
+    if isinstance(ty, list):
+        whole = ty
+    elif ty in vocab.types or ty == "yes or no" or ty in vocab.bool_types or ty in vocab.enum_types:
+        whole = declared(ty, vocab)
+    else:
         return None
-    whole = declared(ty, vocab)
-    if not isinstance(whole, range):
-        return list(whole) if all(isinstance(k, type(whole[0])) for k in ks) else None
+    if not isinstance(whole, range):    # 값을 모두 넣어 본다. 이름은 그 타입의 값이어야 리터럴이다
+        return list(whole) if all(isinstance(k, int) if isinstance(whole[0], int) else k in whole for k in ks) else None
     if not all(isinstance(k, int) for k in ks):
         return None
-    out = {whole[0], whole[-1]}
+    first, last, step = whole[0], whole[-1], whole.step     # 넓은 타입의 len 은 OverflowError 라 양 끝으로 셈한다
+    out = {first, last}
     for k in ks:
-        i = (k - whole.start) // whole.step
-        out.update(whole[j] for j in (i - 1, i, i + 1, i + 2) if 0 <= j < len(whole))
+        at = first + (k - first) // step * step
+        out.update(x for x in (at - step, at, at + step, at + 2 * step) if first <= x <= last)
     return sorted(out)
 
 
@@ -74,6 +79,8 @@ def look(conds, types, vocab, given=None):
     keys, values, n = list(seen), [], 1
     for k in keys:
         x, ks = seen[k]
+        if any(isinstance(w, str) and types(("var", w)) is not None for w in ks):
+            return None         # 다른 입력이나 받은 값과 견준 비교는 리터럴과의 비교가 아니다
         got = points(types(x), ks, vocab)
         if got is None:
             return None
@@ -93,6 +100,12 @@ def look(conds, types, vocab, given=None):
         elif len(hit) > 1:
             out["overlap"] = out["overlap"] or (at, hit)
     return out
+
+
+def never(cond, types, vocab, given=None):
+    """조건 cond 가 선언된 전체에서도 성립하지 않음을 아는가. 단순한 비교가 아니어서 모르면 False 다."""
+    got = look([("not", cond)], types, vocab, given)
+    return got is not None and got["gap"] is None
 
 
 def text(at):
@@ -117,13 +130,7 @@ def of_unit(f):
 def of_cell(vocab, feat, rows, events, ending):
     """기능의 표의 한 묶음(같은 칸들에 선 조건 행들 rows). 받은 값의 타입은 그 칸들의 사건의 선언에서 읽는다. ending 이면 짝인
     impossible 행이 덮지 않는 값을 맡으므로(결정 263) 빈틈을 적지 않는다. 겹침도 빈틈도 없거나 단순한 비교가 아니면 None."""
-    received = {v["name"]: v["type"] for e in events for v in (vocab.events.get(e) or {}).get("values", [])}
-
-    def types(x):
-        if x[0] == "field" and x[1] == ("var", vocab.subject_var):
-            return vocab.field_types.get((vocab.subject, x[2]))
-        return received.get(x[1]) if x[0] == "var" else None
-    got = look([r["guard"] for r in rows], types, vocab)
+    got = look([r["guard"] for r in rows], cell_types(vocab, events), vocab)
     if got is None or not got["overlap"] and (ending or not got["gap"]):
         return None
     out = {}
@@ -132,6 +139,21 @@ def of_cell(vocab, feat, rows, events, ending):
     if got["overlap"]:
         out["overlap"] = {"input": text(got["overlap"][0]), "rows": [rows[i]["id"] for i in got["overlap"][1]]}
     return out
+
+
+def cell_types(vocab, events):
+    """기능의 표의 칸(사건들 events)에서 식 하나(대상의 필드나 받은 값)의 타입을 주는 함수."""
+    received = {v["name"]: v["type"] for e in events for v in (vocab.events.get(e) or {}).get("values", [])}
+
+    def types(x):
+        if x[0] == "field" and x[1] == ("var", vocab.subject_var):
+            key, sp = (vocab.subject, x[2]), vocab.entities[vocab.subject].spec(x[2])
+            named = vocab.field_types.get(key) or vocab.field_words.get(key)
+            if named in vocab.types or named in vocab.enum_types:
+                return named
+            return "yes or no" if key in vocab.bool_fields else list(sp[1]) if sp and sp[0] == "enum" else None
+        return received.get(x[1]) if x[0] == "var" else None
+    return types
 
 
 def beyond_lines(got, row):

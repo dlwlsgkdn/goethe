@@ -5,9 +5,10 @@
   def Discount(subtotal, kind): …     입력마다 이름 붙은 인자 하나. 수는 int, 열거 값과 예·아니오는 그 이름(글, 결정 193과 194)
   돌려준 값                           결과 타입의 값(수는 int, 그 밖은 이름)
   거절                                머리줄의 refuses 에 적은 사유와 이름이 같은 예외를 냄
-범위가 연 입력 가운데 requires 가 성립하는 것을 모두 넣어 진술의 결과와 견준다. requires 가 거짓인 입력은 부르는 쪽의 몫이라
-넣지 않는다(6절). 구현은 기능의 구현처럼 별도 프로세스(implhost.py)에서 돌린다. 어댑터 프로그램은 아직 받지 않는다
-(프로토콜 jsonl 2 에 함수를 부르는 요청이 없다).
+범위가 연 입력 가운데 requires 가 성립하는 것과 예시의 입력을 모두 넣어 진술의 결과와 견준다. requires 가 거짓인 입력은 부르는
+쪽의 몫이라 넣지 않는다(6절). 함수는 같은 입력에 늘 같은 결과를 내야 하므로(6절) 같은 프로세스에서 거꾸로 한 번 더 부른다. 구현은
+기능의 구현처럼 별도 프로세스(implhost.py)에서 돌린다. 어댑터 프로그램은 아직 받지 않는다(프로토콜 jsonl 2 에 함수를 부르는
+요청이 없다).
 
 증거는 장부에 적지 않는다. 함수와 결정표의 증거를 어디에 적을지는 정하지 않았다(PR 의 남은 질문)."""
 import json
@@ -54,8 +55,10 @@ def said(f, reply):
         if x in f.refuses:
             return ("refused", x), f"refused {x}"
         return ("raised", x), part("test-mismatch", "raised", exception=x, detail=reply[2])
+    if kind == "other":
+        return ("other", None), part("test-mismatch", "object", text=x)
     want_num = f.vocab.types.get(f.result) is not None and hasattr(f.vocab.types[f.result], "lo")
-    ok = (isinstance(x, int) and not isinstance(x, bool)) if want_num else isinstance(x, str)
+    ok = isinstance(x, int if want_num else str)
     return ("value", x) if ok else ("other", None), str(x) if ok else json.dumps(x, ensure_ascii=False)
 
 
@@ -75,6 +78,13 @@ def run_unit_test(args):
     res["spec_ok"] = True
     at = {"file": rel(args.impl), "role": "impl"}
     inputs = required(f, world)
+    extra = []      # 범위가 열지 않은 예시의 입력. 사람이 답한 것이므로 함께 견준다
+    for x in f.examples:
+        given = tuple(x["args"])
+        if given not in inputs and given not in extra and f.answer(given)[0] != "none":
+            extra.append(given)
+    once = inputs + extra
+    twice = once + once[::-1]
     deadline = time.monotonic() + IMPL_TIMEOUT
     host = None
     try:
@@ -83,8 +93,9 @@ def run_unit_test(args):
             raise GoetheError("impl-load", at, path=rel(args.impl), detail=part("impl-load", "unit"))
         res["impl_output"] = {"load": "", "run": ""}
         host, res["impl_output"]["load"] = start(args.impl, f.name, deadline)
-        for k in range(0, len(inputs), CHUNK):
-            chunk = inputs[k:k + CHUNK]
+        for k in range(0, len(twice), CHUNK):
+            chunk = twice[k:k + CHUNK]
+            again = max(0, len(once) - k)       # 이 묶음에서 두 번째 부름이 시작하는 자리. 그 글은 다시 싣지 않는다
             died = None
             try:
                 reply = host.request({"calls": [dict(zip(f.params, x)) for x in chunk]})
@@ -94,22 +105,25 @@ def run_unit_test(args):
                 host, results, out, died = one_by_one(args.impl, f, chunk, deadline)
                 if died is None:
                     raise GoetheError("impl-unstable", at, form="unit", status=e.code) from None
-            for x, (*answer, pos) in zip(chunk, results):
+            shown = out if again >= len(results) else out[:results[again - 1][-1]] if again else ""
+            for i, (x, (*answer, pos)) in enumerate(zip(chunk, results)):
                 want = f.answer(x)
                 have, text = said(f, answer)
                 if have != want:
-                    res["impl_output"]["run"] += out[:pos]
-                    return mismatch(res, f, at, x, want, text)
-            res["impl_output"]["run"] += out
+                    res["impl_output"]["run"] += shown[:pos]
+                    return mismatch(res, f, at, x, want, text, i >= again)
+            res["impl_output"]["run"] += shown
             if died is not None:
                 return mismatch(res, f, at, chunk[len(results)], f.answer(chunk[len(results)]),
-                                part("test-mismatch", "exited", status=died))
+                                part("test-mismatch", "exited", status=died), len(results) >= again)
     except GoetheError as e:
         return failed(res, e)
     finally:
         if host is not None:
             host.close()
     res["inputs"] = len(inputs)
+    if extra:
+        res["example_inputs"] = len(extra)
     return finish(res, 0)
 
 
@@ -127,7 +141,9 @@ def one_by_one(path, f, chunk, deadline):
     return host, results, out, None
 
 
-def mismatch(res, f, at, args, want, text):
+def mismatch(res, f, at, args, want, text, again=False):
+    if again:
+        text += part("test-mismatch", "again")
     d = diag("test-mismatch", at, form="unit", expected=answer_text(want), actual=text, input=f.shown(args),
              row=next((b["line"] for b in f.matched(dict(zip(f.params, args)))), None))
     res["mismatch"] = add(res, d)
@@ -156,5 +172,7 @@ def print_unit_test(res):
         return
     if res["errors"]:
         return
-    print(f"  전수 대조  : 열거한 입력 {res['inputs']}가지 (requires 가 성립하는 것 모두)")
+    more = f"와 예시의 입력 {res['example_inputs']}가지" if res.get("example_inputs") else ""
+    print(f"  전수 대조  : 열거한 입력 {res['inputs']}가지 (requires 가 성립하는 것 모두){more}. 같은 입력에 늘 같은 결과인지 보려고 "
+          "거꾸로 한 번 더 부름")
     print(f"\n결과: 통과. {noun}의 증거는 아직 장부에 기록하지 않습니다.")
