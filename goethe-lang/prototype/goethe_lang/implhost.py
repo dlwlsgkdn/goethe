@@ -5,7 +5,7 @@
 검사기는 이 프로세스가 돌려준 출력(내보낸 사건과 observe() 의 값)만 데이터로 읽어 진술과 견준다.
 그래서 구현이 검사기의 함수를 바꿔치기하거나 결과를 꾸며 찍어도 검사기의 판정에 닿지 못한다.
 
-  python3 implhost.py <구현 파일>
+  python3 implhost.py <구현 파일> [<함수나 결정표의 이름>]
 
 구현 파일의 폴더가 sys.path 의 맨 앞에 들어간다. 이 스크립트의 폴더(goethe_lang/)는 sys.path 에서 빼서 구현의 import 가
 검사기의 모듈에 걸리지 않게 한다. PYTHONPATH 와 사용자 site-packages 는 예전처럼 구현에 닿는다.
@@ -18,12 +18,17 @@
   {"world": 범위}                           {"ok": true}
   {"cases": [[시나리오, 사건, 인스턴스], …]}  {"results": [[내보낸 것, 관찰, 글의 끝 자리], …], "out": 글, "fail": 멈춤}
   {"walks": [[[사건, 인스턴스], …], …]}     {"results": [[[내보낸 것, 관찰, 글의 끝 자리], …], …], "out", "fail"}
+  {"calls": [{입력: 값}, …]}                {"results": [["value", 수나 글, 끝 자리] 나 ["other", repr, 끝 자리] 나
+                                                        ["huge", 비트 수, 끝 자리] 나
+                                                        ["raised", 예외, 글, 끝 자리], …], "out"}
 
 case 하나는 새 Service 에 시나리오를 차례로 넣고 마지막 사건의 결과를 낸다. walk 하나는 새 Service 에
 사건을 차례로 넣으며 걸음마다 결과를 낸다. 구현이 예외를 내면 거기서 멈추고 fail 에 그 자리
 {"at": [case 또는 walk 의 차례, 걸음], "exception", "detail"} 를 싣는다.
 값을 싣는 사건(C-37 마)은 걸음이 [사건, 인스턴스, {이름: 값}] 이고 case 의 넷째에 마지막 사건의 {이름: 값} 이 있다.
 그런 사건은 handle(사건, 인스턴스, 이름=값, …)으로 넣고, 값이 없는 사건은 예전처럼 handle(사건, 인스턴스)로 넣는다.
+둘째 인자(함수나 결정표의 이름, 2단계의 마)가 있으면 모듈에서 Service 대신 그 이름의 함수를 찾고 calls 만 받는다. 거절은 예외의
+이름으로 알리므로 예외가 나도 멈추지 않는다.
 """
 import os
 import sys
@@ -59,7 +64,36 @@ def _handle(svc, step):
     return svc.handle(step[0], step[1])
 
 
-def main(path):
+def _text(show, x):
+    """구현의 객체를 적은 글. 구현의 __str__ 이나 __repr__ 이 예외를 내면 타입의 이름으로 적는다."""
+    try:
+        return show(x)[:300]
+    except BaseException:   # noqa: BLE001
+        return f"<{type(x).__name__}>"
+
+
+def _call(fn, given, buf):
+    """함수나 결정표의 구현을 입력 하나로 부른 결과(2단계의 마). 수와 글만 값으로 보내고, 그 밖의 객체는 other 로 가른다(repr 가
+    값의 이름과 같은 글을 내는 객체가 이름으로 보이지 않게)."""
+    try:
+        got = fn(**given)
+        if isinstance(got, int) and got.bit_length() > 4096:    # 아주 큰 정수는 글로 바꾸지 못한다(ValueError)
+            return ["huge", got.bit_length(), buf.tell()]
+        if isinstance(got, (int, str)) and not isinstance(got, bool):
+            return ["value", got, buf.tell()]
+        return ["other", _text(repr, got), buf.tell()]
+    except BaseException as e:   # noqa: BLE001 — 거절도 예외다. 진술의 사유와 견주는 것은 검사기가 한다
+        return ["raised", type(e).__name__, _text(str, e), buf.tell()]
+
+
+class Output(io.StringIO):
+    """구현이 찍는 글을 받는 곳. 구현이 sys.stdout 을 닫아도 이 프로세스는 이어서 읽는다."""
+
+    def close(self):
+        pass
+
+
+def main(path, unit=None):
     proto = os.fdopen(os.dup(1), "w", encoding="utf-8")
     os.dup2(2, 1)              # 구현이 기술자 1(sys.stdout)에 쓰는 것은 표준 오류로 간다
 
@@ -71,7 +105,7 @@ def main(path):
         proto.write(text + "\n")
         proto.flush()
 
-    buf = io.StringIO()
+    buf = Output()
     try:
         with contextlib.redirect_stdout(buf):
             path = os.path.abspath(path)
@@ -79,7 +113,7 @@ def main(path):
             spec = importlib.util.spec_from_file_location("goethe_impl_" + os.path.basename(path)[:-3], path)
             mod = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(mod)
-            service = mod.Service
+            service = getattr(mod, unit or "Service")
     except BaseException as e:   # noqa: BLE001 — SystemExit 를 포함해 불러오기의 실패는 모두 검사기에 알린다
         send({"loaded": False, "exception": type(e).__name__, "detail": str(e)[:300], "out": buf.getvalue()})
         return
@@ -101,10 +135,12 @@ def main(path):
                             rec[k] = [tuple(x) for x in v]
             send({"ok": True})
             continue
-        buf = io.StringIO()
+        buf = Output()
         results, fail = [], None
         with contextlib.redirect_stdout(buf):
-            if "cases" in msg:
+            if "calls" in msg:
+                results = [_call(service, given, buf) for given in msg["calls"]]
+            elif "cases" in msg:
                 for i, case in enumerate(msg["cases"]):
                     trace, last = case[0], case[1:]
                     step = 0
@@ -136,4 +172,4 @@ def main(path):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(*sys.argv[1:3])

@@ -1,0 +1,87 @@
+기능 PlaceOrder  (lifecycle 표를 펼친 꼴)
+
+전이 PlaceOrder#1
+  조건       (order.state equals Draft)
+             and (사건 is Submit)
+             and (all_lines_fit(order: order))
+  갱신 묶음  for every line in order.lines: (stock of line.sku).reserved := (stock of line.sku).reserved + line.quantity  (StockReserved 의 효과)
+  내보냄     1. for every line in order.lines: StockReserved(order: order, line: line)
+             2. PaymentRequested(order: order)
+  다음 상태  order.state := AwaitingPayment
+
+전이 PlaceOrder#2
+  조건       (order.state equals Draft)
+             and (사건 is Submit)
+             and (not all_lines_fit(order: order))
+  갱신 묶음  (없음)
+  내보냄     1. OrderRejected(order: order)
+  다음 상태  order.state := Draft
+
+전이 PlaceOrder#3
+  조건       (order.state equals Draft)
+             and (사건 is Cancel)
+  갱신 묶음  (없음)
+  내보냄     (없음)
+  다음 상태  order.state := Cancelled
+
+끝 PlaceOrder#4  (impossible)
+  조건       (order.state equals Draft)
+             and (사건 is one of PaymentApproved, PaymentDeclined, PaymentTimeout)
+  의무       근거가 성립하는 모든 상태에서 조건이 거짓입니다. 전이가 없습니다
+  근거       A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total
+             T1  PaymentTimeout: only after PaymentRequested, at most 1 in total
+             I4  for every order in orders in Draft: (count of PaymentRequested(order)) equals 0
+
+전이 PlaceOrder#5
+  조건       (order.state equals AwaitingPayment)
+             and (사건 is PaymentApproved)
+  갱신 묶음  (없음)
+  내보냄     1. OrderConfirmed(order: order)
+  다음 상태  order.state := Paid
+
+전이 PlaceOrder#6
+  조건       (order.state equals AwaitingPayment)
+             and (사건 is one of PaymentDeclined, PaymentTimeout, Cancel)
+             and (all_lines_reserved(order: order))
+  갱신 묶음  for every line in order.lines: (stock of line.sku).reserved := (stock of line.sku).reserved - line.quantity  (StockReleased 의 효과)
+  내보냄     1. for every line in order.lines: StockReleased(order: order, line: line)
+  다음 상태  order.state := Cancelled
+
+전이 PlaceOrder#7  (ignored)
+  조건       (order.state equals AwaitingPayment)
+             and (사건 is Submit)
+  갱신 묶음  (없음)
+  내보냄     (없음)
+  다음 상태  이전 상태 그대로
+
+끝 PlaceOrder#8  (handled)
+  조건       (order.state equals Paid)
+             and (사건 is Cancel)
+  의무       기능 RefundOrder 이(가) 같은 칸을 처리합니다. 전이가 없습니다
+
+전이 PlaceOrder#9  (ignored)
+  조건       (order.state equals Paid)
+             and (사건 is one of Submit, PaymentTimeout)
+  갱신 묶음  (없음)
+  내보냄     (없음)
+  다음 상태  이전 상태 그대로
+
+끝 PlaceOrder#10  (impossible)
+  조건       (order.state equals Paid)
+             and (사건 is one of PaymentApproved, PaymentDeclined)
+  의무       근거가 성립하는 모든 상태에서 조건이 거짓입니다. 전이가 없습니다
+  근거       A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total
+
+전이 PlaceOrder#11
+  조건       (order.state equals Cancelled)
+             and (사건 is PaymentApproved)
+  갱신 묶음  (없음)
+  내보냄     1. RefundRequested(order: order)
+  다음 상태  order.state := Cancelled
+
+전이 PlaceOrder#12  (ignored)
+  조건       (order.state equals Cancelled)
+             and (사건 is one of Submit, Cancel, PaymentDeclined, PaymentTimeout)
+  갱신 묶음  (없음)
+  내보냄     (없음)
+  다음 상태  이전 상태 그대로

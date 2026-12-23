@@ -1,0 +1,37 @@
+feature IssueTwo                              uses Kiosk  grammar: 2
+-- C-54 마의 시험 자료. pair_a 의 새 진술: Closed 의 Take 도 조건 행을 두어 impossible 이라고 한 곳이 줄었다. 예전의 diff 는 동치라 했다
+unapproved
+
+assumes
+  A1  Take: only after Start, at most 2 in total
+      if broken: drop, emit Stray
+      requires monitored
+
+observes
+  received : Start, Take
+  emitted  : Issued, Stray
+  state    : Kiosk.phase, Kiosk.upcoming
+
+lifecycle Kiosk.phase                         resting: Closed, Running
+  | # | in      | on    | when                       | next    | does                                      | emits                          |
+  | 1 | Closed  | Start | any                        | Running | nothing                                   | nothing                        |
+  | 2 | Running, Closed | Take  | kiosk.upcoming less than 3 | Running | kiosk.upcoming increases by 1 since guard | Issued(number: kiosk.upcoming) |
+  | 3 | Running, Closed | Take | impossible since A1 |
+  | 4 | Running | Start | ignored |
+  requires checked
+
+always
+  I1  for every kiosk in kiosks: kiosk.upcoming between 1 and 3 inclusive
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none

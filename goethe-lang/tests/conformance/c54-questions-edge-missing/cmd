@@ -1,0 +1,2 @@
+# C-54 마: 양쪽 값이 범위에 다 있지는 않은 경계를 알린다(발견 19의 경계 쪽)
+questions w/cut.goethe --world w/sparse.world

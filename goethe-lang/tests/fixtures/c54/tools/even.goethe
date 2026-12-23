@@ -1,0 +1,11 @@
+function Even(total: Won) : Won     uses Pool  grammar: 2
+-- 10 단위로 반올림한다. I1 은 범위 sparse 의 값에서는 성립하고 9 에서는 거짓이다
+unapproved
+
+requires
+  none
+gives
+  total divided by 1 rounded half up to 10
+always
+  I1  result at most total
+      requires checked

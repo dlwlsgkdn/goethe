@@ -1,0 +1,157 @@
+{
+  "format": 4,
+  "command": "audit",
+  "exit": 1,
+  "summary": {
+    "result": "fail",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "unapproved",
+      "severity": "error",
+      "label": "주의",
+      "kind": null,
+      "message": "승인되지 않은 진술입니다.",
+      "who": null,
+      "location": {
+        "file": "w/shift.goethe",
+        "role": "function",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {},
+      "repairs": {
+        "allowed": [
+          "사람에게 승인을 요청한다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "unit": {
+    "kind": "function",
+    "name": "Shift"
+  },
+  "spec_hash": "d273e6efcab9",
+  "approval": "unapproved",
+  "world": {
+    "name": "sparse"
+  },
+  "problems": [],
+  "rows": [],
+  "unmet": 0,
+  "reliance": {
+    "inputs": [
+      {
+        "name": "total",
+        "type": "Won",
+        "values": [
+          0,
+          10,
+          30,
+          60
+        ],
+        "opened": "values"
+      }
+    ],
+    "enumerated": 4,
+    "required": 4,
+    "refusals": [],
+    "whole": null,
+    "since": [
+      {
+        "branch": "gives",
+        "line": 8,
+        "how": "cited",
+        "refs": [
+          "Cut.I1"
+        ],
+        "inputs": 61,
+        "type": "Won"
+      }
+    ],
+    "cited": [
+      {
+        "branch": "gives",
+        "ref": "Cut.I1",
+        "unit": "Cut",
+        "kind": "decision",
+        "checked": 8,
+        "passed": 4,
+        "beyond": 3,
+        "example": "(total 8, grade Gold)"
+      }
+    ],
+    "edges": [],
+    "calls": [
+      {
+        "name": "Cut",
+        "kind": "decision",
+        "file": "w/cut.goethe",
+        "approval": "approved: human, 1 questions",
+        "ok": true,
+        "inputs": 8,
+        "since": [],
+        "edges": [
+          {
+            "where": "행 2 의 칸 'total less than 30'",
+            "line": 7,
+            "expr": "total",
+            "values": [
+              30
+            ],
+            "missing": [
+              29
+            ],
+            "asked": true
+          }
+        ]
+      }
+    ]
+  },
+  "approved": false,
+  "unapproved": {
+    "code": "unapproved",
+    "severity": "error",
+    "label": "주의",
+    "kind": null,
+    "message": "승인되지 않은 진술입니다.",
+    "who": null,
+    "location": {
+      "file": "w/shift.goethe",
+      "role": "function",
+      "line": null,
+      "section": null,
+      "row": null,
+      "statement": null
+    },
+    "trace": null,
+    "params": {},
+    "repairs": {
+      "allowed": [
+        "사람에게 승인을 요청한다."
+      ],
+      "forbidden": [
+        {
+          "id": "edit-human-files",
+          "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+        }
+      ]
+    },
+    "ask_human": "always"
+  }
+}

@@ -1,0 +1,2 @@
+# C-54 마: 인용한 명제만으로는 모자라 열거한 입력에서 확인하고 그렇게 적는다(결정 111)
+check w/loose_bill.goethe --world w/pool.world

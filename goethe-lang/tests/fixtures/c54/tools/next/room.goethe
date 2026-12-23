@@ -1,0 +1,15 @@
+function Room(total: Won) : Won, refuses Full     uses Pool  grammar: 2
+unapproved
+
+requires
+  total at least 10
+gives
+  when total less than 30: 60 - total
+  when total at least 30: refused Full
+always
+  none
+examples
+  E1  call: Room(total: 30)
+      expect: refused Full
+  E2  call: Room(total: 10)
+      expect: result equals 50

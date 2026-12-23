@@ -1,0 +1,10 @@
+function Shift(total: Won) : Won     uses Pool  grammar: 2
+-- 부른 Cut 에 범위가 열지 않은 값을 넘기지만 그 값에서도 Cut.I1 이 성립한다
+unapproved
+
+requires
+  none
+gives
+  (larger of (total - 2) and 0) - Cut(total: larger of (total - 2) and 0, grade: Gold) since Cut.I1
+always
+  none

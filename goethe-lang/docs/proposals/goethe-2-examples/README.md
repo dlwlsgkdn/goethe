@@ -64,7 +64,7 @@ goethe 2의 1단계 꼴(`grammar: 2`)로 쓴 기능 서른일곱이다. 서른�
 
 ## 2단계의 함수(C-54 가)
 
-goethe 2의 2단계 단위 가(제안 문서 17.3)가 더한 함수 셋이다. 기능이 아니라 함수 파일(`function`, 제안 문서 6절)이고, 지금은 `check`만 받는다. 셋 모두 아래 명령으로 `check`를 통과하고, 적합성 사례 `c54-example-add`, `c54-example-divide`, `c54-example-fahrenheit`가 그 출력을 지킨다. 위 서른일곱을 훑는 시험(`tests/test_c51_review_answers.py`)은 함수 파일을 건너뛴다.
+goethe 2의 2단계 단위 가(제안 문서 17.3)가 더한 함수 셋이다. 기능이 아니라 함수 파일(`function`, 제안 문서 6절)이고, `monitor` 말고는 기능과 같은 명령을 받는다(2단계의 마). 셋 모두 아래 명령으로 `check`를 통과하고, 적합성 사례 `c54-example-add`, `c54-example-divide`, `c54-example-fahrenheit`가 그 출력을 지킨다. 위 서른일곱을 훑는 시험(`tests/test_c51_review_answers.py`)은 함수 파일을 건너뛴다.
 
 | 폴더 | 함수 | 명령 |
 | --- | --- | --- |
@@ -75,7 +75,7 @@ goethe 2의 2단계 단위 가(제안 문서 17.3)가 더한 함수 셋이다. �
 
 ## 2단계의 결정표(C-54 나)
 
-goethe 2의 2단계 단위 나(제안 문서 17.3)가 더한 함수 하나와 결정표 하나다. 결정표 파일(`decision`, 제안 문서 7절)도 지금은 `check`만 받는다. 둘 모두 아래 명령으로 `check`를 통과하고, 적합성 사례 `c54-example-shipping`, `c54-example-discount`가 그 출력을 지킨다.
+goethe 2의 2단계 단위 나(제안 문서 17.3)가 더한 함수 하나와 결정표 하나다. 결정표 파일(`decision`, 제안 문서 7절)도 `monitor` 말고는 기능과 같은 명령을 받는다(2단계의 마). 둘 모두 아래 명령으로 `check`를 통과하고, 적합성 사례 `c54-example-shipping`, `c54-example-discount`가 그 출력을 지킨다.
 
 | 폴더 | 단위 | 명령 |
 | --- | --- | --- |

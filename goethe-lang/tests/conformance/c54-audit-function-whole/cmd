@@ -1,0 +1,2 @@
+# C-54 마: 선언된 전체에는 맞는 갈래가 없는 값이 있다. 판정은 그대로다(평가 반복 15바퀴의 자료)
+audit w/level.goethe --world w/sparse.world

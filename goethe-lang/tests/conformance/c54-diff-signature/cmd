@@ -1,0 +1,2 @@
+# C-54 마: 입력이 달라 결과를 견주지 못하는 함수
+diff w/even.goethe n/even.goethe --world w/sparse.world

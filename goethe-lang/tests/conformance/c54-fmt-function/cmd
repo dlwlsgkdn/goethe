@@ -1,0 +1,2 @@
+# C-54 마: 함수의 식을 한 꼴로 쓴다: 이중 부정, either, 남는 괄호, 인자의 차례. 주석과 examples 는 그대로다(발견 23)
+fmt w/fmt_function.goethe --world w/pool.world

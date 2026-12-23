@@ -11,6 +11,8 @@
   보인다. 어휘와 범위의 변경을 강화와 약화로 나누는 규칙은 아직 없어서 보수적으로 '변경'(동치 아님)으로 둔다.
 - 동작의 차이: 이전 범위에서 견준다. 새 진술은 새 어휘로 그 범위를 읽어 돌린다. 범위 자체의 변경은 위의 '변경'이다.
 
+- 조건 행과 짝인 impossible(결정 263, 2단계의 마): 도달하지 않는다고 주장한 곳(짝인 조건들의 밖)이 줄면 '약화', 늘면 '강화',
+  짝의 조건이나 근거가 바뀌면 '변경'이다.
 - 글의 변경: 동작의 비교가 보지 않는 글(칸의 끝, handled by 의 대상, impossible since 의 근거, observes 의 목록,
   생애 주기의 대상, 예시, 기능의 이름과 uses)도 견주어 '변경'으로 보인다. 예시의 삭제와 impossible 이 빠진 칸은 '약화',
   예시의 추가는 '추가', 새로 impossible 이 된 칸은 '강화'다. approved: 줄을 unapproved 로 되돌린 것은 '참고'이고
@@ -29,6 +31,8 @@ from .closure import closure
 from .errors import GoetheError
 from .explore import exploration_problems, explore, run_example
 from .fmt import describe, fmt_ev, fmt_trace
+from .formatter import WRITE, canon
+from .function import is_unit
 from .ir import args_of, trace_json
 from .lint import check_example_orders, check_world_stocks, load
 from .model import Model
@@ -101,14 +105,24 @@ def stmt_index(feat, subject=None):
     return idx
 
 
-def ending(rs):
+def ending(rs, vocab):
     """한 칸의 행들의 끝: (견주는 열쇠, 보이는 글, 대표 행). transition 행만 있으면 ('transition',) 이고,
     transition 이 아닌 행은 하나일 때만 본다(여럿이거나 섞이면 None. 자체 검사가 겹침으로 보인다).
-    impossible 의 근거는 적은 차례에 뜻이 없다."""
+    impossible 의 근거는 적은 차례에 뜻이 없다.
+    조건 행들과 짝인 impossible 행 하나(결정 263)는 섞인 칸 가운데 이것만 본다(2단계의 마, PR #202 의 넘길 것 6). 그
+    impossible 의 뜻은 짝인 조건들이 모두 성립하지 않는 곳에 도달하지 않는다는 것이므로 열쇠에 근거와 조건들이 함께 든다.
+    조건은 표준형(formatter.canon)으로 견준다. 괄호를 지우거나 표준형으로 바꿔 쓴 것(fmt)은 변경이 아니다.
+    예전에는 이 칸을 통째로 건너뛰어, 주장을 넓히거나 좁힌 두 진술이 동치였다."""
     if all(r["kind"] == "transition" for r in rs):
         return ("transition",), "transition → " + ", ".join(sorted({r["next"] for r in rs})), rs[0]
     if len(rs) != 1:
-        return None
+        moves, rest = [r for r in rs if r["kind"] == "transition"], [r for r in rs if r["kind"] != "transition"]
+        if len(rest) != 1 or rest[0]["kind"] != "impossible" or any(r["guard"] is None for r in moves):
+            return None
+        r, conds = rest[0], sorted(norm(r["guard_text"]) for r in moves)
+        same = sorted(WRITE(canon(r["guard"], vocab)) for r in moves)
+        return (("impossible-pair", tuple(sorted(r["since"])), tuple(same)),
+                f"조건 {', '.join(repr(c) for c in conds)} 밖에서 impossible since {', '.join(r['since'])}", r)
     r = rs[0]
     if r["kind"] == "impossible":
         return ("impossible", tuple(sorted(r["since"]))), "impossible since " + ", ".join(r["since"]), r
@@ -117,7 +131,12 @@ def ending(rs):
     return ("ignored",), "ignored", r
 
 
-def cell_endings(feat):
+def claimed(key):
+    """끝의 열쇠 key 가 도달하지 않는다고 주장하는 넓이: 칸 전체 2, 조건들의 밖만(결정 263 의 짝) 1, 주장 없음 0."""
+    return {"impossible": 2, "impossible-pair": 1}.get(key[0], 0)
+
+
+def cell_endings(feat, vocab):
     """칸(상태, 사건) → (행 번호, 열쇠, 글, 행)."""
     rows = {}
     for r in feat.rows:
@@ -126,7 +145,7 @@ def cell_endings(feat):
                 rows.setdefault((st, ev), []).append(r)
     out = {}
     for cell, rs in rows.items():
-        e = ending(rs)
+        e = ending(rs, vocab)
         if e is not None:
             out[cell] = (e[2]["id"], e[0], e[1], e[2])
     return out
@@ -140,12 +159,14 @@ def cells_text(cells):
     return "; ".join(f"{st} 에서 {', '.join(evs)}" for st, evs in by.items())
 
 
-def ending_changes(old, new, at):
+def ending_changes(old, new, at, vocabs):
     """칸의 끝의 변경. 두 쪽 모두 ignored, impossible since, handled by 로 끝나는 칸과, 한쪽이 impossible since 인 칸을
     글로 견준다(PR #45 의 구멍 2). transition 이 낀 나머지 칸은 동작의 비교가 본다. impossible 이 빠지면 검사기가 확인하던 '도달하지 않음'의
     주장이 없어지므로 '약화', 새로 생기면 '강화', 그 밖(handled by 의 대상, impossible 의 근거, ignored 와 handled by
-    사이)은 '변경'이다. 같은 두 행 사이의 같은 변경은 한 줄로 묶는다."""
-    eo, en = cell_endings(old), cell_endings(new)
+    사이)은 '변경'이다. 같은 두 행 사이의 같은 변경은 한 줄로 묶는다. 조건 행과 짝인 impossible(2단계의 마)은 칸의 한쪽만
+    주장하므로, 칸 전체의 주장에서 짝으로 바뀌면 '약화', 짝에서 칸 전체로 바뀌면 '강화'다. 짝의 조건이나 근거가 바뀌면 어느
+    쪽으로 넓어졌는지 글로는 모르므로 '변경'이다."""
+    eo, en = cell_endings(old, vocabs[0]), cell_endings(new, vocabs[1])
     groups = {}
     for r in new.rows:            # 새 표의 차례로 늘어놓는다
         for st in r["in"]:
@@ -158,19 +179,21 @@ def ending_changes(old, new, at):
                     continue
                 # transition 과 ignored·handled by 사이는 동작의 비교가 보인다(도달하면 동작이 다르다). transition 과
                 # impossible 사이는 그 칸에 도달하지 않으면 동작이 같으므로 여기서 본다(독립 검토가 찾은 것)
-                if "transition" in (ko[0], kn[0]) and "impossible" not in (ko[0], kn[0]):
+                was, now = claimed(ko), claimed(kn)
+                if "transition" in (ko[0], kn[0]) and not was and not now:
                     continue
-                code = ("impossible-removed" if ko[0] == "impossible" and kn[0] != "impossible" else
-                        "impossible-added" if kn[0] == "impossible" and ko[0] != "impossible" else "ending-changed")
-                k = (code, ro, to, rn, tn)
+                code = ("impossible-removed" if was > now else "impossible-added" if was < now else "ending-changed")
+                k = (code, ro, to, rn, tn, was and now)
                 if k not in groups:
                     groups[k] = ([], rown)
                 if cell not in groups[k][0]:
                     groups[k][0].append(cell)
     out = []
-    for (code, ro, to, rn, tn), (cells, rown) in groups.items():
+    for (code, ro, to, rn, tn, both), (cells, rown) in groups.items():
         where = dict(at, section="lifecycle", row=rn, line=rown.get("line"))
         kw = dict(id=f"lifecycle #{rn}", cells=cells_text(cells), before=to if ro == rn else f"#{ro} {to}", after=tn)
+        if both and code != "ending-changed":  # 양쪽 다 주장이 있고 넓이만 다르다(칸 전체와 짝)
+            kw["form"] = "part"
         if code == "impossible-removed":       # 진단의 코드는 글자 그대로 쓴다(tests/test_diagnostics.py)
             out.append(diag("impossible-removed", where, **kw))
         elif code == "impossible-added":
@@ -191,8 +214,9 @@ def approval_change(old, new, at):
     return [diag("clause-changed", at, id="feature", clause="approved", before=before, after=after)]
 
 
-def guarantee_changes(old, new, at, subjects=(None, None)):
-    """보증의 변화를 진단의 목록으로. 문장 번호의 차례로 늘어놓는다. subjects 는 두 진술의 어휘에 묶인 생애 주기 대상이다."""
+def guarantee_changes(old, new, at, subjects, vocabs):
+    """보증의 변화를 진단의 목록으로. 문장 번호의 차례로 늘어놓는다. subjects 는 두 진술의 어휘에 묶인 생애 주기 대상이고
+    vocabs 는 그 어휘다."""
     out = []
     io, inw = stmt_index(old, subjects[0]), stmt_index(new, subjects[1])
     for key in sorted(set(io) | set(inw)):
@@ -230,7 +254,7 @@ def guarantee_changes(old, new, at, subjects=(None, None)):
                 if before != after:
                     out.append(diag("clause-changed", where, id=name, clause=clause,
                                     before=before or "(없음)", after=after or "(없음)"))
-    return out + approval_change(old, new, at) + ending_changes(old, new, at)
+    return out + approval_change(old, new, at) + ending_changes(old, new, at, vocabs)
 
 
 def text_change(before, after, where, name):
@@ -279,7 +303,7 @@ def self_check(vocab, feat, world, max_states, skip=()):
     skip 은 견주지 않을 예시의 (번호, 사건열, expect) 다. 번호만으로 고르면 번호가 겹친 다른 예시까지 건너뛴다."""
     check_world_stocks(world, vocab, feat)
     check_example_orders(feat, world)
-    probs = list(closure(feat, vocab))
+    probs = list(closure(feat, vocab, world=world))
     model = Model(vocab, feat, world)
     probs += exploration_problems(model, explore(model, max_states))
     fpath = rel(feat.path)
@@ -294,6 +318,9 @@ def self_check(vocab, feat, world, max_states, skip=()):
 
 
 def run_diff(args):
+    if is_unit(args.old) or is_unit(args.new):      # 함수와 결정표(2단계의 마)
+        from .fn_diff import run_unit_diff
+        return run_unit_diff(args)
     res = new("diff")
     try:
         vocab, old, world, ws = load(args.old, args.world, legacy_within=True)     # 옛 쪽만 옛 글을 읽는다(결정 88의 6)
@@ -361,7 +388,8 @@ def run_diff(args):
         res["behaviour"] = None
         add(res, diag("behaviour-uncompared", new_at, world=rel(world.path), reason=uncompared))
     subjects = tuple(f"{v.subject}.{v.state_field}" if v.subject else None for v in (vocab, vocab_own))
-    res["guarantees"] = [add(res, d) for d in guarantee_changes(old, new_, new_at, subjects) + changes]
+    res["guarantees"] = [add(res, d) for d in guarantee_changes(old, new_, new_at, subjects,
+                                                                       (vocab, vocab_own)) + changes]
     # approved: 줄을 unapproved 로 되돌린 것(참고)은 진술을 고칠 때 늘 하는 일이므로 '달라짐'에 세지 않는다
     changed = bool(hits) or any(d["code"] != "approval-reset" for d in res["guarantees"])
     res["self_check"] = None
@@ -430,6 +458,9 @@ def run_diff(args):
 
 
 def print_diff(res):
+    if "unit" in res:       # 함수와 결정표(2단계의 마)
+        from .fn_diff import print_unit_diff
+        return print_unit_diff(res)
     if "old" not in res:
         return
     print(f"의미 diff: {res['old']} → {res['new']}\n")

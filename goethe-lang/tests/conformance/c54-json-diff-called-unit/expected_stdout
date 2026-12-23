@@ -1,0 +1,177 @@
+{
+  "format": 4,
+  "command": "diff",
+  "exit": 0,
+  "summary": {
+    "result": "pass",
+    "errors": 0,
+    "warnings": 0,
+    "notes": 2
+  },
+  "diagnostics": [
+    {
+      "code": "behaviour-changed",
+      "severity": "note",
+      "label": null,
+      "kind": null,
+      "message": "동작이 달라졌습니다: (total 29, grade Gold)",
+      "who": null,
+      "location": {
+        "file": "n/bill.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "trace_text": "(total 29, grade Gold)"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "called-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "부른 결정표 Cut 의 파일의 내용이 바뀌었습니다: w/cut.goethe → n/cut.goethe (줄 5개)",
+      "who": null,
+      "location": {
+        "file": "n/cut.goethe",
+        "role": "decision",
+        "line": 2,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "noun": "결정표",
+        "name": "Cut",
+        "before": "w/cut.goethe",
+        "after": "n/cut.goethe",
+        "n": 5
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "old": "bill.goethe",
+  "new": "bill.goethe",
+  "unit": {
+    "kind": "function",
+    "name": "Bill"
+  },
+  "behaviour": [
+    {
+      "input": {
+        "total": 29,
+        "grade": "Gold"
+      },
+      "input_text": "(total 29, grade Gold)",
+      "before": "29  (gives)",
+      "after": "19  (gives)",
+      "inputs": 1,
+      "diagnostic": {
+        "code": "behaviour-changed",
+        "severity": "note",
+        "label": null,
+        "kind": null,
+        "message": "동작이 달라졌습니다: (total 29, grade Gold)",
+        "who": null,
+        "location": {
+          "file": "n/bill.goethe",
+          "role": "feature",
+          "line": null,
+          "section": null,
+          "row": null,
+          "statement": null
+        },
+        "trace": null,
+        "params": {
+          "trace_text": "(total 29, grade Gold)"
+        },
+        "repairs": {
+          "allowed": [
+            "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+          ],
+          "forbidden": [
+            {
+              "id": "edit-human-files",
+              "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+            }
+          ]
+        },
+        "ask_human": "always"
+      }
+    }
+  ],
+  "compared": 12,
+  "rules_only": null,
+  "guarantees": [
+    {
+      "code": "called-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "부른 결정표 Cut 의 파일의 내용이 바뀌었습니다: w/cut.goethe → n/cut.goethe (줄 5개)",
+      "who": null,
+      "location": {
+        "file": "n/cut.goethe",
+        "role": "decision",
+        "line": 2,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "noun": "결정표",
+        "name": "Cut",
+        "before": "w/cut.goethe",
+        "after": "n/cut.goethe",
+        "n": 5
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "self_check": [],
+  "conflicts": [],
+  "changed": true,
+  "weakened": []
+}

@@ -30,7 +30,7 @@ def row_order(rid):
 
 
 def run_check(args):
-    if function.first_word(args.feature) in ("function", "decision"):     # 2단계의 함수와 결정표(C-54 가, 나)
+    if function.is_unit(args.feature):     # 2단계의 함수와 결정표(C-54 가, 나)
         return function.run_check(args)
     res = new("check")
     try:
@@ -42,7 +42,7 @@ def run_check(args):
         return failed(res, e)
     res.update(feature=feat.name, vocabulary=vocab.name,
                world={"name": world.name, "orders": len(world.orders), "stocks": len(world.stocks)})
-    problems = [add(res, p) for p in closure(feat, vocab)]
+    problems = [add(res, p) for p in closure(feat, vocab, world=world)]
     res["closure"] = {"states": len(vocab.states), "received": len(feat.received), "problems": problems}
     if getattr(feat, "table", "lifecycle") == "reactions":      # 상태 없는 feature(C-37 라): 받는 사건마다 행이 있다
         res["closure"]["table"] = "reactions"

@@ -1,0 +1,10 @@
+function SinceMixed(total: Won, grade: Grade) : Won     uses Pool  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  total - Cut(total: total, grade: grade) since guard, Cut.I1
+always
+  I1  result at most total
+      requires checked

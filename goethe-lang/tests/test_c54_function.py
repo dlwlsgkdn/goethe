@@ -279,14 +279,13 @@ always
 """)
         self.assertEqual(codes(c.check("use.goethe", "--world", "meter.world")), ["function-call"])
 
-    def test_other_commands_refuse_function_files(self):
+    def test_monitor_refuses_function_files(self):
+        """2단계의 마(C-54 마)부터 questions, audit, test 는 함수를 받는다(tests/test_c54_tools.py). 사건 로그와 견줄 것이 없는
+        monitor 만 지금처럼 받지 않는다."""
         c = basics(self)
-        for argv in (["questions", "divide.goethe"], ["audit", "divide.goethe"],
-                     ["test", "divide.goethe", "--impl", "x.py"], ["monitor", "divide.goethe", c.path("x.log")]):
-            with self.subTest(cmd=argv[0]):
-                res = c.run(*argv)
-                self.assertEqual((res["exit"], codes(res)), (2, ["function-form"]))
-                self.assertEqual(res["errors"][0]["params"]["form"], "command")
+        res = c.run("monitor", "divide.goethe", c.path("x.log"))
+        self.assertEqual((res["exit"], codes(res)), (2, ["function-form"]))
+        self.assertEqual(res["errors"][0]["params"]["form"], "command")
 
 
 class FeatureCallsTest(unittest.TestCase):

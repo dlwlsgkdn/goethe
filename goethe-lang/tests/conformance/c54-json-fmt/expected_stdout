@@ -1,0 +1,43 @@
+{
+  "format": 4,
+  "command": "fmt",
+  "exit": 0,
+  "summary": {
+    "result": "pass",
+    "errors": 0,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [],
+  "errors": [],
+  "warnings": [],
+  "decision": "Fee",
+  "text": "decision Fee(total: Won, grade: Grade) : Won     uses Pool  grammar: 2\nunapproved\ntable\n  | # | total        | grade equals Gold | result                                               |\n  | 1 | less than 10 | any               | 0                                                    |\n  | 2 | at least 10  | yes               | total - Cut(total: total, grade: grade) since Cut.I1 |   -- 주석\n  | 3 | at least 10  | no                | total                                                |\nalways\n  I1  result at most total\n      requires checked\n",
+  "changes": [
+    {
+      "line": 4,
+      "before": "| # | (total) | grade equals Gold | result |",
+      "after": "| # | total        | grade equals Gold | result                                               |"
+    },
+    {
+      "line": 5,
+      "before": "| 1 | less than 10 | any | 0 |",
+      "after": "| 1 | less than 10 | any               | 0                                                    |"
+    },
+    {
+      "line": 6,
+      "before": "| 2 | at least 10  | yes | (total) - (Cut(grade: grade, total: total)) since Cut.I1 |",
+      "after": "| 2 | at least 10  | yes               | total - Cut(total: total, grade: grade) since Cut.I1 |"
+    },
+    {
+      "line": 7,
+      "before": "| 3 | at least 10 | no | total |",
+      "after": "| 3 | at least 10  | no                | total                                                |"
+    },
+    {
+      "line": 9,
+      "before": "not (not (result at most total))",
+      "after": "result at most total"
+    }
+  ]
+}

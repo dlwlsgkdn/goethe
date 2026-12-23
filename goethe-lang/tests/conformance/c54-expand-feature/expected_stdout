@@ -1,0 +1,32 @@
+기능 Vend  (lifecycle 표를 펼친 꼴)
+
+전이 Vend#1
+  조건       (machine.state is one of Idle, Collecting)
+             and (사건 is Insert)
+             and ((machine.credit + coin) less than price)
+  갱신 묶음  machine.credit := machine.credit + coin since guard
+  내보냄     (없음)
+  다음 상태  machine.state := Collecting
+
+전이 Vend#2
+  조건       (machine.state is one of Idle, Collecting)
+             and (사건 is Insert)
+             and ((machine.credit + coin) at least price)
+  갱신 묶음  machine.credit := 0
+  내보냄     1. Vended(machine: machine)
+             2. ChangeGiven(machine: machine, amount: (machine.credit + coin - price since guard))
+  다음 상태  machine.state := Idle
+
+전이 Vend#3
+  조건       (machine.state equals Collecting)
+             and (사건 is Refund)
+  갱신 묶음  machine.credit := 0
+  내보냄     1. ChangeGiven(machine: machine, amount: machine.credit)
+  다음 상태  machine.state := Idle
+
+전이 Vend#4  (ignored)
+  조건       (machine.state equals Idle)
+             and (사건 is Refund)
+  갱신 묶음  (없음)
+  내보냄     (없음)
+  다음 상태  이전 상태 그대로

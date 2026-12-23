@@ -21,7 +21,9 @@ import sys
 from .check import print_check, run_check
 from .diff import print_diff, run_diff
 from .evidence import print_audit, run_audit
+from .expand import print_expand, run_expand
 from .explore import MAX_STATES
+from .formatter import print_fmt, run_fmt
 from .impl import print_test, run_test
 from .ledger import RUN_MAX
 from .monitor import print_monitor, run_monitor
@@ -32,7 +34,8 @@ from .result import add, finish, new, print_errors, print_warnings
 
 COMMANDS = {"check": (run_check, print_check), "test": (run_test, print_test),
             "questions": (run_questions, print_questions), "diff": (run_diff, print_diff),
-            "monitor": (run_monitor, print_monitor), "audit": (run_audit, print_audit)}
+            "monitor": (run_monitor, print_monitor), "audit": (run_audit, print_audit),
+            "expand": (run_expand, print_expand), "fmt": (run_fmt, print_fmt)}
 PROG = "goethe.py"                              # usage 와 도움말의 프로그램 이름. 명령줄에서 부를 때와 같다
 QUIET = {"bad-arguments", "internal-error"}     # CLI 의 표준 출력에는 아무것도 나오지 않는 결과
 
@@ -91,6 +94,11 @@ def arg_parser(parser_class=argparse.ArgumentParser):
     p.add_argument("feature")
     p.add_argument("log")
     p.add_argument("--world")
+    # 2단계의 마: 펼친 꼴을 보는 명령(결정 106의 4)과 식을 한 꼴로 쓰는 포매터
+    for name in ("expand", "fmt"):
+        p = sub.add_parser(name)
+        p.add_argument("feature")
+        p.add_argument("--world")
     for p in sub.choices.values():
         p.add_argument("--json", action="store_true",
                        help="결과를 사람이 읽는 글 대신 JSON 으로 찍습니다. 종료 코드는 같습니다")

@@ -1,0 +1,4 @@
+world sparse
+  -- 경계의 아래쪽 값 9 와 29 가 없다
+  values Won: 0, 10, 30, 60
+  desk d1: paid 0

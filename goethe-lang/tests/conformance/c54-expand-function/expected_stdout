@@ -1,0 +1,9 @@
+함수 Divide  (조건과 결과의 쌍)
+
+갈래 Divide#1
+  조건       b equals 0
+  거절       DivisionByZero
+
+갈래 Divide#2
+  조건       b is not 0
+  결과       a divided by b rounded toward zero to 1 since guard

@@ -1,0 +1,2 @@
+# C-54 마: 받는 입력이 줄고 갈래의 글이 바뀐 함수의 diff(inputs-removed, rules-changed)
+diff w/room.goethe n/room.goethe --world w/pool.world --json

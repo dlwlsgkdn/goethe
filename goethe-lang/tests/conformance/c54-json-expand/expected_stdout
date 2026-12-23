@@ -1,0 +1,83 @@
+{
+  "format": 4,
+  "command": "expand",
+  "exit": 0,
+  "summary": {
+    "result": "pass",
+    "errors": 0,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [],
+  "errors": [],
+  "warnings": [],
+  "feature": "Vend",
+  "table": "lifecycle",
+  "entries": [
+    {
+      "id": "1",
+      "kind": "transition",
+      "name": "Vend#1",
+      "line": 12,
+      "condition": [
+        "machine.state is one of Idle, Collecting",
+        "사건 is Insert",
+        "(machine.credit + coin) less than price"
+      ],
+      "updates": [
+        "machine.credit := machine.credit + coin since guard"
+      ],
+      "emits": [],
+      "next": "machine.state := Collecting"
+    },
+    {
+      "id": "2",
+      "kind": "transition",
+      "name": "Vend#2",
+      "line": 13,
+      "condition": [
+        "machine.state is one of Idle, Collecting",
+        "사건 is Insert",
+        "(machine.credit + coin) at least price"
+      ],
+      "updates": [
+        "machine.credit := 0"
+      ],
+      "emits": [
+        "Vended(machine: machine)",
+        "ChangeGiven(machine: machine, amount: (machine.credit + coin - price since guard))"
+      ],
+      "next": "machine.state := Idle"
+    },
+    {
+      "id": "3",
+      "kind": "transition",
+      "name": "Vend#3",
+      "line": 14,
+      "condition": [
+        "machine.state equals Collecting",
+        "사건 is Refund"
+      ],
+      "updates": [
+        "machine.credit := 0"
+      ],
+      "emits": [
+        "ChangeGiven(machine: machine, amount: machine.credit)"
+      ],
+      "next": "machine.state := Idle"
+    },
+    {
+      "id": "4",
+      "kind": "ignored",
+      "name": "Vend#4",
+      "line": 15,
+      "condition": [
+        "machine.state equals Idle",
+        "사건 is Refund"
+      ],
+      "updates": [],
+      "emits": [],
+      "next": ""
+    }
+  ]
+}

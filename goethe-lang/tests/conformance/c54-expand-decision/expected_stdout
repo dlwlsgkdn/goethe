@@ -1,0 +1,25 @@
+결정표 Discount  (조건과 결과의 쌍)
+
+행 Discount#1
+  조건       kind equals NoCoupon
+  결과       0
+
+행 Discount#2
+  조건       (kind equals Rate)
+             and (subtotal less than 50000)
+  결과       0
+
+행 Discount#3
+  조건       (kind equals Rate)
+             and (subtotal at least 50000)
+  결과       (subtotal times 10) divided by 100 rounded down to 1 since guard
+
+행 Discount#4
+  조건       (kind equals Fixed)
+             and (subtotal less than 20000)
+  결과       0
+
+행 Discount#5
+  조건       (kind equals Fixed)
+             and (subtotal at least 20000)
+  결과       smaller of 3000 and subtotal

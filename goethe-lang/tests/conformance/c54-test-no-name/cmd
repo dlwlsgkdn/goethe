@@ -1,0 +1,2 @@
+# C-54 마: 함수와 같은 이름이 없는 구현
+test w/cut.goethe --impl w/room_ok.py --world w/pool.world

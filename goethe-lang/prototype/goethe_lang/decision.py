@@ -2,8 +2,9 @@
 """2단계의 결정표(제안 문서 7절, 17.3 의 나. C-54 나).
 
 결정표 파일은 머리줄 'decision <이름>(<입력>: <타입>, …) : <결과 타입>     uses <어휘>  grammar: 2', 승인 줄, 그리고 절
-table, always 의 차례다(부록의 decision. requires 는 없다. 머리줄의 refuses 와 result 칸의 refused 는 14-1 의 (가)로 받는다). table 의 첫 줄은 머리 행 '| # | <살펴볼 식> | … |
-result |' 이고, 그 아래 행마다 번호, 머리의 식마다 칸 하나, result 를 적는다.
+table, always 와 적지 않아도 되는 examples(2단계의 마)의 차례다(부록의 decision. requires 는 없다. 머리줄의 refuses 와 result
+칸의 refused 는 14-1 의 (가)로 받는다). table 의 첫 줄은 머리 행 '| # | <살펴볼 식> | … | result |' 이고, 그 아래 행마다 번호,
+머리의 식마다 칸 하나, result 를 적는다.
 
 칸은 'any'(보지 않음), '<비교> <항>'(at least, at most, more than, less than, equals, is not), 'is one of <값>, …', 결정표의
 칸에 한해 'between <항> and <항> inclusive'(평가 반복 2바퀴의 설계 변경 3-2 의 (가)), 값 하나(열거 값, 정수 리터럴, yes, no.
@@ -21,15 +22,15 @@ import re
 from .errors import GoetheError
 from .expr import BOOL_TAGS, Parser2
 from .ir import walk
+from .fn_examples import read_examples
 from .function import Function, NAME, read_always, read_header, read_vocab, result_kind, sections
 from .numeric import Units, resolve_calls, zero_divisors
 from .registry import lookup, part
 from .syntax import CONSTRUCTS, Collect, bare_calls, check_place, grammar_mark, grammar_of, numbered, read_lines
 
 HEADER = re.compile(r"^decision\s+(\S+?)\s*\((.*)\)\s*:\s*(.+?)\s+uses\s+([A-Za-z_][A-Za-z0-9_]*)(?:\s+grammar:\s*\S*)?\s*$")
-SECTIONS = ("table", "always")
-# 결정표에 아직 받지 않는 절(판별 질문의 답)
-LATER = {"examples": ("examples 절(판별 질문의 답, 3절)", "결정표의 판별 질문과 함께. 2단계의 마, 제안 문서 17.3")}
+SECTIONS = ("table", "always", "examples")   # examples 는 적지 않아도 된다(function.OPTIONAL, 2단계의 마)
+LATER = {}      # 결정표에 아직 받지 않는 절
 CHOICE_ROWS = 5     # 결정 134: 식 하나만 살피는 결정표는 행이 이보다 많아야 한다
 # 칸의 첫 낱말. 비교와 is one of, between
 CELL_WORDS = (("at", "least"), ("at", "most"), ("more", "than"), ("less", "than"), ("equals",), ("is", "not"),
@@ -77,10 +78,7 @@ class Decision(Function):
                 out.append((e, at, f"{name} 의 칸", b, "cell"))
             if b["value"] is not None:      # refused 의 행은 값이 없다(14-1 의 답 (가), C-59)
                 out.append((b["value"], at, f"{name} 의 값", b, "value"))
-        for s in self.always:
-            out.append((s["expr"], self.at(s["line"], section="always", statement=s["id"]), f"명제 {s['id']}", s,
-                        "always"))
-        return out
+        return out + [(s["expr"], at, name, s, "always") for s, at, name in self.claims()]
 
     def resolve(self, errs):
         v = self.vocab
@@ -92,9 +90,9 @@ class Decision(Function):
                 at = self.branch_at(b)
                 b["cond"] = resolve_calls(b["cond"], v, at) if b["cond"] is not None else None
                 b["value"] = resolve_calls(b["value"], v, at) if b["value"] is not None else None
-        for s in self.always:
+        for s, at, _ in self.claims():
             with errs.item():
-                s["expr"] = resolve_calls(s["expr"], v, self.at(s["line"], section="always", statement=s["id"]))
+                s["expr"] = resolve_calls(s["expr"], v, at)
 
     def units(self, errs):
         """리터럴 0 으로 나눔을 자리마다 먼저 보고, 단위와 값의 갈래를 본다. 머리의 식은 한 번 보고, 행의 조건은 행마다
@@ -127,9 +125,9 @@ class Decision(Function):
             if b["value"] is not None:
                 with errs.item():
                     result_kind(self, Units(v, at), b["value"])
-        for s in self.always:
+        for s, at, _ in self.claims():
             with errs.item():
-                Units(v, self.at(s["line"], section="always", statement=s["id"])).cond(s["expr"], self.env(result=True))
+                Units(v, at).cond(s["expr"], self.env(result=True))
 
 
 def operands(cond, heads):
@@ -177,6 +175,7 @@ def read(path, vocab=None):
         f.table_line = f.section_lines["table"]
         read_table(f, buf["table"], errs)
         read_always(f, buf["always"], errs)
+        read_examples(f, buf["examples"], errs)
     errs.check()
     choice(f)
     return f

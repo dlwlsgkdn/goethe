@@ -1,0 +1,2 @@
+# C-54 마: 받는 입력이 는 함수의 diff(inputs-added)
+diff n/room.goethe w/room.goethe --world w/pool.world --json

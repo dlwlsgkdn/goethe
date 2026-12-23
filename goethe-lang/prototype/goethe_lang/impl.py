@@ -34,6 +34,7 @@ from .errors import GoetheError, WDViolation
 from .ledger import file_hash, hashes, ledger_path, ledger_record
 from .explore import exploration_problems, explore
 from .fmt import describe, fmt_em, fmt_ems, fmt_trace
+from .function import is_unit
 from .ir import NV, NumType, args_of, step_of
 from .lint import check_world_stocks, load
 from .model import Model, item_entities, safe_step
@@ -60,11 +61,12 @@ class ImplProcess:
     직접 읽어 앞의 것은 시간 제한(IMPL_TIMEOUT)까지 기다렸고 뒤의 것은 명령이 끝나지 않았으며, close 가 읽는 중인 관을 닫아
     드물게 읽는 스레드가 예외를 냈다(평가 반복 10바퀴의 오류 5, C-52)."""
 
-    def __init__(self, impl_path, deadline):
+    def __init__(self, impl_path, deadline, unit=None):
         self.deadline = deadline
         # implhost.py 가 자기 폴더(goethe_lang/)를 sys.path 에서 빼므로 구현의 import 가 검사기의 모듈에 걸리지 않는다.
         # PYTHONPATH 와 사용자 site-packages 는 예전(같은 프로세스)처럼 구현에 닿는다
-        argv = [sys.executable, "-B", "-X", "utf8", HOST, os.path.abspath(impl_path)]
+        # unit 은 함수나 결정표의 이름이다(2단계의 마, fn_impl). 있으면 Service 대신 그 이름의 함수를 부른다
+        argv = [sys.executable, "-B", "-X", "utf8", HOST, os.path.abspath(impl_path)] + ([unit] if unit else [])
         try:
             self.ch = adapter.Channel(HOST, argv=argv, prefix="goethe-impl-")
         except Exception as e:   # noqa: BLE001 — 프로세스를 띄우지 못하는 곳(브라우저의 Pyodide 따위)
@@ -398,6 +400,9 @@ def compare(model, r, got, obs, cache=None, records=False):
 
 
 def run_test(args):
+    if is_unit(args.feature):       # 함수와 결정표(2단계의 마)
+        from .fn_impl import run_unit_test
+        return run_unit_test(args)
     res = new("test")
     try:
         vocab, feat, world, ws = load(args.feature, args.world)
@@ -408,7 +413,7 @@ def run_test(args):
     except GoetheError as e:
         return failed(res, e)
     res.update(feature=feat.name, impl=os.path.basename(args.impl), mismatch=None, evidence=None)
-    if closure(feat, vocab) or exploration_problems(model, rep, notes=False):
+    if closure(feat, vocab, world=world) or exploration_problems(model, rep, notes=False):
         res["spec_ok"] = False
         res["refusal"] = add(res, diag("spec-not-checked", {"file": rel(feat.path), "role": "feature"}))
         return finish(res, 1)
@@ -767,6 +772,9 @@ def saturated_mismatch(model, tr, pre, o, got, obs, records):
 
 
 def print_test(res):
+    if "unit" in res:       # 함수와 결정표(2단계의 마)
+        from .fn_impl import print_unit_test
+        return print_unit_test(res)
     if "spec_ok" not in res:
         return
     if not res["spec_ok"]:

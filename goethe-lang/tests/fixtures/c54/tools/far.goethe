@@ -1,0 +1,10 @@
+function Far(total: Won) : Won     uses Pool  grammar: 2
+-- 부른 Late 의 값이 인용한 근거 Even.I1 이 범위 sparse 에서 거짓이다. 부르는 쪽의 check 도 실패한다
+unapproved
+
+requires
+  none
+gives
+  Late(total: total)
+always
+  none

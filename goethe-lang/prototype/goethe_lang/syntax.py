@@ -1933,7 +1933,7 @@ def load(feature_path, world_path=None, legacy_within=False):
     with utf8_file(feature_path, "feature") as fh:
         first = fh.readline()
     kind = first.split()[:1]
-    if kind == ["function"]:   # 함수와 결정표 파일은 아직 check 만 받는다(C-54 가, 나)
+    if kind == ["function"]:   # 함수와 결정표를 받지 않는 명령(monitor)에 준 파일. 다른 명령은 그 전에 갈린다(2단계의 마)
         raise GoetheError("function-form", {"file": rel(feature_path), "role": "function", "line": 1}, form="command",
                           name=rel(feature_path))
     if kind == ["decision"]:

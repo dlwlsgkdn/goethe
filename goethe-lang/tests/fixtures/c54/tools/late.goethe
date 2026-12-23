@@ -1,0 +1,10 @@
+function Late(total: Won) : Won     uses Pool  grammar: 2
+-- 부른 Even 에 범위 sparse 가 열지 않은 9 를 넘긴다
+unapproved
+
+requires
+  none
+gives
+  10 - Even(total: smaller of (larger of (total - 1) and 0) and 9) since Even.I1
+always
+  none

@@ -1,0 +1,32 @@
+감사 보고: Charge   진술 해시 2d72d6e08c75   unapproved
+
+  문장      요구                상태  달성한 증거
+  reactions checked             충족  [checked up to pool]
+  I1        checked             충족  [checked up to pool]
+
+이 단위가 기대는 것
+  가정      없음
+  위임      없음
+  관할 밖   없음
+  넘긴 칸   없음
+  밖의 문장  없음
+  축소      없음
+  범위의 끝  없음
+  전수      입력 Pay.total: 열거한 값 0, 9, 10, 29, 30, 60 (표가 이 값을 읽어 탐색은 값마다 가름)
+            입력 Pay.grade: 선언된 전체 Basic, Gold (values 줄 없이 엶. 표가 이 값을 읽어 탐색은 값마다 가름)
+            상태 Desk.paid: 도달한 값 0, 10, 29, 30, 60
+  겹침·빈틈  #1·#2·#3: 탐색으로(도달한 값과 Pay.total 의 열거한 값에서 정확히 한 갈래가 성립)
+  타입 한계  필드 Desk.paid: 도달한 값에서
+  since     reactions #3 의 paid, reactions #3 의 Charged.amount: 타입으로 확인
+            reactions #2 의 paid: 부른 함수 LooseBill 의 check 에 기댐
+            reactions #2 의 Charged.amount: 부른 함수 Bill 의 check 에 기댐
+  부른 단위  함수 Bill (w/bill.goethe)
+            결정표 Cut (w/cut.goethe)
+            함수 LooseBill (w/loose_bill.goethe)
+            함수 Bill 의 gives 의 since: 근거 Cut.I1 이(가) 성립하는 모든 값에서
+            함수 LooseBill 의 gives 의 since: 근거 Cut.I2 만으로는 보이지 못해 범위가 연 입력에서 본 것(탐색)에 기댐
+            담는 자리와 근거는 이 단위의 check 가 함께 보고, 갈래와 명제는 그 파일의 check 에 기댐
+
+  주의  승인되지 않은 진술입니다.
+
+결과: 실패. 승인되지 않은 진술입니다.

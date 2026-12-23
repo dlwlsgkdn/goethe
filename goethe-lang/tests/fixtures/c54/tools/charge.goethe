@@ -1,0 +1,34 @@
+feature Charge                                uses Pool  grammar: 2
+-- 받은 값의 갈래가 셋이다. 두 번째 갈래는 근거가 Cut.I1 인 함수 Bill 을 부른다
+unapproved
+
+assumes
+  none
+
+observes
+  received : Pay
+  emitted  : Charged, Waved
+  state    : Desk.paid
+
+reactions Desk
+  | # | on  | when                                | does                                                     | emits                                                    |
+  | 1 | Pay | total less than 10                  | nothing                                                  | Waved()                                                  |
+  | 2 | Pay | total between 10 and 29 inclusive   | desk.paid becomes LooseBill(total: total, grade: grade)  | Charged(amount: Bill(total: total, grade: grade))        |
+  | 3 | Pay | total at least 30                   | desk.paid becomes total                                  | Charged(amount: total)                                   |
+  requires checked
+
+always
+  I1  for every desk in desks: desk.paid at most 60
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none

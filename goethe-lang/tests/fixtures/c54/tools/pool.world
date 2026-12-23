@@ -1,0 +1,4 @@
+world pool
+  -- 표의 경계 10 과 30 의 양쪽 값과 양 끝
+  values Won: 0, 9, 10, 29, 30, 60
+  desk d1: paid 0

@@ -1,0 +1,36 @@
+기능 IssueTwo  (lifecycle 표를 펼친 꼴)
+
+전이 IssueTwo#1
+  조건       (kiosk.phase equals Closed)
+             and (사건 is Start)
+  갱신 묶음  (없음)
+  내보냄     (없음)
+  다음 상태  kiosk.phase := Running
+
+전이 IssueTwo#2
+  조건       (kiosk.phase equals Running)
+             and (사건 is Take)
+             and (kiosk.upcoming less than 3)
+  갱신 묶음  kiosk.upcoming := kiosk.upcoming + 1 since guard
+  내보냄     1. Issued(kiosk: kiosk, number: kiosk.upcoming)
+  다음 상태  kiosk.phase := Running
+
+끝 IssueTwo#3  (impossible)
+  조건       (kiosk.phase equals Running)
+             and (사건 is Take)
+             and (조건 행 #2 이(가) 하나도 성립하지 않음)
+  의무       근거가 성립하는 모든 상태에서 조건이 거짓입니다. 전이가 없습니다
+  근거       A1  Take: only after Start, at most 2 in total
+
+전이 IssueTwo#4  (ignored)
+  조건       (kiosk.phase equals Running)
+             and (사건 is Start)
+  갱신 묶음  (없음)
+  내보냄     (없음)
+  다음 상태  이전 상태 그대로
+
+끝 IssueTwo#5  (impossible)
+  조건       (kiosk.phase equals Closed)
+             and (사건 is Take)
+  의무       근거가 성립하는 모든 상태에서 조건이 거짓입니다. 전이가 없습니다
+  근거       A1  Take: only after Start, at most 2 in total

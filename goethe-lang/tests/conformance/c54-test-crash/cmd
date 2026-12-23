@@ -1,0 +1,2 @@
+# C-54 마: 진술에 없는 예외를 낸 구현
+test w/cut.goethe --impl w/cut_crash.py --world w/pool.world
