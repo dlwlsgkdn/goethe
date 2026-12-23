@@ -2,7 +2,8 @@
 """2단계의 함수(제안 문서 6절, 17.3 의 가. C-54 가).
 
 함수 파일은 머리줄 'function <이름>(<입력>: <타입>, …) : <결과 타입>[, refuses <사유>]     uses <어휘>  grammar: 2',
-승인 줄(unapproved 나 approved: …), 그리고 절 requires, gives, always 의 차례다. gives 는 갈래 없는 식 하나이거나
+승인 줄(unapproved 나 approved: …), 그리고 절 requires, gives, always 와 적지 않아도 되는 examples(2단계의 마, fn_examples)의
+차례다. gives 는 갈래 없는 식 하나이거나
 'when <조건>: <식>' 과 'when <조건>: refused <사유>' 의 갈래들이다.
 
 read 가 파일을 읽어 Function 을 만들고, 갈래 없는 gives 는 조건이 늘 참인 갈래 하나로 펼친다(8절 "핵심 꼴로 펼치기"의
@@ -12,6 +13,8 @@ read 가 파일을 읽어 Function 을 만들고, 갈래 없는 gives 는 조건
   [2/3] 담는 자리와 근거: since 가 없는 값은 입력의 선언된 전체에서 결과 타입에 담긴다(결정 133). since guard 의 값은
         선언된 전체 가운데 requires 와 그 갈래의 조건이 성립하는 입력마다 정해지고 결과 타입에 담긴다(결정 111).
         함수에 준 인자도 담는 자리라 since 가 없으면 입력 타입으로 확인한다(결정 133, 8절의 판정).
+        since <단위>.<명제> 의 값은 인용한 명제가 성립하는 모든 값에서, 그렇게 보이지 못하면 범위가 연 입력에서 본다
+        (2단계의 마, fn_cited).
   [3/3] 명제: always 는 값을 내는 열거한 입력에서만 본다(평가 반복 1바퀴의 설계 변경 3, 6절).
 기능은 같은 폴더에서 같은 어휘를 쓰는 함수를 부른다(attach). 거절할 수 있는 함수를 부르는 것은 오류이고(발견 20 의 가장
 좁은 꼴, refusing_calls), requires 가 있는 함수는 부르는 쪽이 since 로 근거를 보이고, 함수에 준 인자는 입력 타입으로
@@ -35,6 +38,8 @@ from .numeric import (ANY, ENUM, VALUE_OF, Units, arguments_without_basis, calle
                       grid, has_since, interval, is_member, members_text, multiple, places, resolve_calls, show,
                       value_kind, value_set, zero_divisors)
 from .registry import diag, part
+from .fn_cited import basis_entry, check_refs, cited_refs, reached
+from .fn_examples import conflict, example_holds, example_item, print_examples, read_examples
 
 # 함수와 결정표가 함께 쓰는 진단. 코드는 글자 그대로 적는다(tests/test_diagnostics.py 의 NoBypassStaticTest). 종류마다
 # 코드가 다르므로 (종류, 진단) 으로 찾는다
@@ -89,11 +94,11 @@ from .syntax import (Collect, bare_calls, check_place, check_where, find_vocab, 
 # 이름은 식의 이름처럼 영문자, 숫자, _ 만 쓴다(expr 의 낱말과 같음). 그래야 부를 수 있다
 HEADER = re.compile(r"^function\s+(\S+?)\s*\((.*)\)\s*:\s*(.+?)\s+uses\s+([A-Za-z_][A-Za-z0-9_]*)(?:\s+grammar:\s*\S*)?\s*$")
 NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
-SECTIONS = ("requires", "gives", "always")
-# 함수에 아직 받지 않는 절(6절의 ensures, 7절의 결정표, 예시)
+SECTIONS = ("requires", "gives", "always", "examples")
+OPTIONAL = ("examples",)    # 적지 않아도 되는 절(부록의 [ examples ]). 적었으면 비우지 않는다
+# 함수에 아직 받지 않는 절(6절의 ensures, 7절의 결정표)
 LATER = {"ensures": ("ensures 절(성질로 정의, 6절)", "4단계, 제안 문서 17.5"),
-         "table": ("table 절(결정표, 7절)", "결정표는 머리줄이 decision 인 결정표 파일에 씁니다(7절)"),
-         "examples": ("examples 절(판별 질문의 답, 3절)", "함수의 판별 질문과 함께. 2단계의 마, 제안 문서 17.3")}
+         "table": ("table 절(결정표, 7절)", "결정표는 머리줄이 decision 인 결정표 파일에 씁니다(7절)")}
 ENUMERATED_MAX = 200000     # 열거한 입력의 상한. 넘으면 범위를 줄이라고 알린다
 DECLARED_MAX = 200000       # since guard 를 볼 선언된 전체의 입력의 상한
 # 단순한 비교(196-9 의 답의 가장 좁은 꼴): 수 입력과 정수 리터럴을 견주는 다섯 비교. 열거와 예·아니오의 입력은 값 하나와
@@ -113,6 +118,11 @@ def first_word(path):
     except OSError:
         return None
     return words[0] if words else None
+
+
+def is_unit(path):
+    """함수나 결정표 파일인가. 명령마다 맨 앞에서 기능과 가른다(2단계의 마)."""
+    return first_word(path) in ("function", "decision")
 
 
 class _Pure:
@@ -140,7 +150,7 @@ class Function:
         self.params, self.ptypes, self.result, self.refuses = [], {}, None, []
         self.approval, self.line = "unapproved", 1
         self.requires, self.requires_line = None, None
-        self.branches, self.always = [], []
+        self.branches, self.always, self.examples = [], [], []
         self.opened = {}    # values 줄 없이 선언된 전체로 연 입력(196-3): {입력: 값들}
         self._view = None
 
@@ -230,9 +240,8 @@ class Function:
             raise WDViolation("member", what=f"{self.NOUN} {self.name} 의 결과", value=out, type=ty.name,
                               allowed=members_text(ty))
 
-    def call(self, args, own=False):
-        """기능이나 다른 함수가 부른 값. 인자가 입력 타입의 값이 아니거나, requires 가 거짓이거나, 맞는 갈래가 하나가
-        아니거나, 거절하거나, 결과가 결과 타입 밖이면 값이 정해지지 않는다(WDViolation). own 은 stored 를 본다."""
+    def admit(self, args):
+        """받는 입력인가: 인자가 입력 타입의 값이고 requires 가 성립한다. 아니면 WDViolation, 맞으면 그 입력의 환경이다."""
         for p, x in zip(self.params, args):
             ty = self.ptypes[p]
             t = self.vocab.types.get(ty)
@@ -246,6 +255,12 @@ class Function:
         env = dict(zip(self.params, args))
         if not self.holds(self.requires, env):
             raise WDViolation("fn-requires", name=self.name, input=self.shown(args))
+        return env
+
+    def call(self, args, own=False):
+        """기능이나 다른 함수가 부른 값. 인자가 입력 타입의 값이 아니거나, requires 가 거짓이거나, 맞는 갈래가 하나가
+        아니거나, 거절하거나, 결과가 결과 타입 밖이면 값이 정해지지 않는다(WDViolation). own 은 stored 를 본다."""
+        env = self.admit(args)
         got = self.matched(env)
         if len(got) != 1:
             raise self.violation("branches", name=self.name, input=self.shown(args), n=len(got))
@@ -260,7 +275,25 @@ class Function:
         self.stored(out, own)
         return out
 
+    def answer(self, args):
+        """입력 args 의 결과: ("value", 값)(예·아니오는 yes, no), ("refused", 사유), ("none", 값이 정해지지 않는 까닭)."""
+        try:
+            env = self.admit(args)
+            got = self.matched(env)
+            if len(got) == 1 and got[0]["refused"]:
+                return "refused", got[0]["refused"]
+            out = self.call(args, own=True)
+        except WDViolation as w:
+            return "none", str(w)
+        return "value", ("yes" if out else "no") if isinstance(out, bool) else out
+
     # ── 식이 적힌 곳 ──
+    def claims(self):
+        """입력과 result 를 읽는 문장들: always 의 명제와 예시의 expect. (문장, 자리, 이름) 의 목록."""
+        out = [(s, self.at(s["line"], section="always", statement=s["id"]), f"명제 {s['id']}") for s in self.always]
+        return out + [(x, self.at(x["expect_line"], section="examples", statement=x["id"]), f"예시 {x['id']} 의 expect")
+                      for x in self.examples if x["expr"] is not None]
+
     def places(self):
         """(식, 자리, 이름, 갈래, 쓰는 자리) 의 목록. 쓰는 자리는 requires, cond, value, always 다(결정표는 head, cell,
         value, always)."""
@@ -273,10 +306,7 @@ class Function:
                 out.append((b["cond"], self.at(b["line"], section="gives"), f"{name} 의 조건", b, "cond"))
             if b["value"] is not None:
                 out.append((b["value"], self.at(b["line"], section="gives"), f"{name} 의 값", b, "value"))
-        for s in self.always:
-            out.append((s["expr"], self.at(s["line"], section="always", statement=s["id"]), f"명제 {s['id']}", s,
-                        "always"))
-        return out
+        return out + [(s["expr"], at, name, s, "always") for s, at, name in self.claims()]
 
     def resolve(self, errs):
         """이름 붙인 인자를 입력의 차례로 놓는다(결정 116). 평가와 단위의 검사가 그 차례를 쓴다."""
@@ -289,9 +319,9 @@ class Function:
                 at = self.branch_at(b)
                 b["cond"] = resolve_calls(b["cond"], v, at) if b["cond"] is not None else None
                 b["value"] = resolve_calls(b["value"], v, at) if b["value"] is not None else None
-        for s in self.always:
+        for s, at, _ in self.claims():
             with errs.item():
-                s["expr"] = resolve_calls(s["expr"], v, self.at(s["line"], section="always", statement=s["id"]))
+                s["expr"] = resolve_calls(s["expr"], v, at)
 
     def units(self, errs):
         """리터럴 0 으로 나눔과 단위와 값의 갈래(numeric.Units). 자리마다 0 으로 나눔을 먼저 보고 그 자리에 그것이 없을
@@ -534,6 +564,8 @@ def sections(f, lines, errs, names, later):
             continue
         buf[sec].append(numbered(ln.strip(), ln.no))
     for s in names:
+        if s in OPTIONAL and s not in present:
+            continue
         if s not in present or not buf[s]:
             errs.errors.append(f.form_error(f.at(sec_line.get(s)), "section-missing", name=s))
     f.section_lines = sec_line
@@ -558,7 +590,7 @@ def read_always(f, lines, errs):
 
 
 def read_body(f, lines, errs):
-    """승인 줄과 절. 절은 requires, gives, always 의 차례로 하나씩 있다."""
+    """승인 줄과 절. 절은 requires, gives, always 의 차례로 하나씩 있고, 끝에 examples 를 적을 수 있다."""
     buf = sections(f, lines, errs, SECTIONS, LATER)
     if errs.errors:
         return
@@ -573,6 +605,7 @@ def read_body(f, lines, errs):
     with errs.item():
         read_gives(f, buf["gives"])
     read_always(f, buf["always"], errs)
+    read_examples(f, buf["examples"], errs)
 
 
 def read_gives(f, lines):
@@ -777,25 +810,26 @@ def reads(f, e, at, use):
 
 
 def sinces(f, e, at, use, b=None):
-    """함수의 since 는 when 갈래의 값의 맨 바깥(as 를 지나)에만 적고, 근거는 guard 뿐이다(결정 168, 169. 다른 단위의
-    명제는 다음 단위). 식 안쪽의 since 는 [2/3] 이 선언된 전체에서 보지 않으므로 받지 않는다(가장 좁은 꼴). 결정표는
-    result 칸의 맨 바깥이고, 칸이 모두 any 인 행에는 근거가 될 조건이 없다(C-54 나)."""
+    """함수의 since 는 갈래의 값의 맨 바깥(as 를 지나)에 하나만 적고, 근거는 guard 이거나 그 값이 부르는 단위의 명제다(결정
+    168, 169. 다른 단위의 명제는 2단계의 마, fn_cited). guard 는 when 갈래에만 적는다. 식 안쪽의 since 는 [2/3] 이 선언된
+    전체에서 보지 않으므로 받지 않는다(가장 좁은 꼴). 결정표는 result 칸의 맨 바깥이고, 칸이 모두 any 인 행에는 근거가 될
+    조건이 없다(C-54 나)."""
     found = [n for n in walk(e) if n[0] == "since"]
     if not found:
         return
     if use != "value":
         raise f.form_error(at, "since-place", where=f.use_name(use))
     for n in found:
-        for ref in n[2]:
-            if ref != "guard":
-                raise f.form_error(at, "since-ref", ref=ref)
-    if b is not None and b["cond"] is None:     # 갈래 없는 gives(함수)나 칸이 모두 any 인 행(결정표)
+        check_refs(f, n, at)
+    # 갈래 없는 gives(함수)나 칸이 모두 any 인 행(결정표)
+    if b is not None and b["cond"] is None and any("guard" in n[2] for n in found):
         raise f.form_error(at, "since-guard" if b["no"] is None else "since-any", row=b["no"])
     outer = e
     while outer[0] == "as":
         outer = outer[1]
     if len(found) > 1 or outer[0] != "since":
-        raise f.form_error(at, "since-inner")
+        inner = next(n for n in found if n is not outer)
+        raise f.form_error(at, "since-inner", refs=", ".join(inner[2]))
 
 
 def refusing(f, e, at, where, b, use):
@@ -1149,6 +1183,20 @@ def callee_problems(f):
     return probs, bad
 
 
+def unit_calls(f):
+    """함수나 결정표 f 가 부르는 단위들. 부른 단위가 부르는 것까지 처음 부른 차례로(audit 이 따라 올릴 것, 2단계의 마)."""
+    out, todo = [], [f]
+    while todo:
+        for e, *_ in todo.pop(0).places():
+            for n in walk(e):
+                d = callee(f.vocab, n[1]) if n[0] == "call" else None
+                g = d.get("function") if d else None
+                if g is not None and g is not f and g not in out:
+                    out.append(g)
+                    todo.append(g)
+    return out
+
+
 def call_names(vocab, e):
     """식 e 가 부른 함수와 결정표를 '함수 이름', '결정표 이름' 으로(나온 차례, 겹치지 않게)."""
     out = []
@@ -1212,7 +1260,10 @@ def guarded(f, b, probs, flagged):
     """since guard 의 값: 선언된 전체 가운데 requires 와 갈래의 조건이 성립하는 입력마다 값이 정해지고 결과 타입에 담기는가
     (결정 111, 12절의 "선언된 전체"). requires 나 조건의 값이 정해지지 않는 입력은 값의 탓으로 적지 않고 그 자리에 한 번
     알린다. 그 자리에 근거 문제(no-basis, requires-since)가 이미 났으면(flagged) 그것이 탓이므로 다시 적지 않는다.
-    선언된 전체가 상한을 넘으면 조건이 단순한 비교일 때 좁힌 구간으로 확인하고(196-9 의 답, narrowed), 아니면 알린다."""
+    선언된 전체가 상한을 넘으면 조건이 단순한 비교일 때 좁힌 구간으로 확인하고(196-9 의 답, narrowed), 아니면 알린다.
+    다른 단위의 명제를 인용한 since 는 fn_cited 가 본다(2단계의 마)."""
+    if cited_refs(b):
+        return basis_entry(f, b)
     v, name = f.vocab, f.branch_name(b)
     at = f.branch_at(b)
     n = 1
@@ -1367,13 +1418,19 @@ def narrowed(f, b, probs):
 def outcomes(f, values, done):
     """값을 내는 갈래에 맞는 열거한 입력마다 값을 낸다. (진단들, [(입력, 결과)…]). [2/3] 이 통과로 본 since 없는 값(done 의
     how 가 type 이나 kind)이 그래도 정해지지 않으면(부른 함수가 그 입력에서 값을 내지 못함 따위) 그 갈래마다 첫 입력을
-    알리고(열거한 입력에서 찾았다고 적음), 그 갈래를 통과에서 뺀다. since 가 있는 값은 [2/3] 이 선언된 전체에서 보았고,
-    타입으로 확인되지 않은 값은 [2/3] 이 no-basis 로 알렸으므로 건너뛴다."""
+    알리고(열거한 입력에서 찾았다고 적음), 그 갈래를 통과에서 뺀다. since guard 가 있는 값은 [2/3] 이 선언된 전체에서
+    보았고, 타입으로 확인되지 않은 값은 [2/3] 이 no-basis 로 알렸으므로 건너뛴다. 다른 단위의 명제를 인용한 값(how 가 cited 나
+    explored)은 인용한 단위가 실제로 내는 값을 여기서 처음 보므로 함께 보고, explored 는 여기서 본 입력의 수를 센다."""
     probs, inputs, told = [], [], set()
-    passed = {c["line"]: c for c in done if c["how"] in ("type", "call", "kind")}
+    passed = {c["line"]: c for c in done if c["how"] in ("type", "call", "kind", "cited", "explored")}
+    explored = any(c["how"] == "explored" for c in done)
     for args in values:
         try:
             inputs.append((args, f.call(args, own=True)))
+            if explored:
+                c = passed.get(f.matched(dict(zip(f.params, args)))[0]["line"])
+                if c is not None and c["how"] == "explored":
+                    c["inputs"] += 1
         except WDViolation as w:
             b = f.matched(dict(zip(f.params, args)))[0]
             if b["line"] not in passed or id(b) in told:
@@ -1407,6 +1464,34 @@ def propositions(f, inputs, refused=0):
     return probs
 
 
+def examine(f, world):
+    """함수나 결정표 하나의 판정 전부([1/3], [2/3], [3/3], 예시). check 와, 원본이나 두 진술이 check 를 통과하는지 보는 다른
+    명령(2단계의 마의 questions, test, diff, audit)이 함께 쓴다. 문제마다 진단이고, values 가 None 이면 조건을 평가하지 못해
+    멈춘 것이다."""
+    probs, summary, values = branches(f, world)
+    out = {"branches": probs, "summary": summary, "values": values, "places": [], "done": [], "inputs": [], "always": [],
+           "cited": {}, "examples": [(x, None if example_holds(f, x) else conflict(f, x)) for x in f.examples]}
+    if values is None:
+        return out
+    bprobs, done = basis(f)
+    # 부른 함수와 결정표의 담는 자리와 근거도 본다(13-3 의 답 (가), 결정 280)
+    cprobs, cbad = callee_problems(f)
+    lines = {b["line"] for b in f.branches if id(b) in cbad}
+    done = [c for c in done if c["line"] not in lines]
+    oprobs, inputs = outcomes(f, values, done)
+    wrong, out["cited"] = reached(f, values)    # 인용한 명제가 부른 인자마다 참인가(발견 18, 2단계의 마)
+    out["done"] = [c for c in done if c["line"] not in {p["location"]["line"] for p in wrong}]
+    out["places"] = bprobs + cprobs + oprobs + wrong
+    out["inputs"] = inputs
+    out["always"] = propositions(f, inputs, summary["refused"])
+    return out
+
+
+def problems(got):
+    """examine 의 결과에서 check 를 실패시키는 진단들(나온 차례)."""
+    return got["branches"] + got["places"] + got["always"] + [d for _, d in got["examples"] if d is not None]
+
+
 def run_check(args):
     """명령 check 가 함수나 결정표 파일을 받았을 때(cli 는 기능과 같은 check 를 부르고 check.run_check 가 여기로
     넘긴다). 결정표의 결과는 열쇠 decision 과 rows 를 쓴다(C-54 나)."""
@@ -1417,23 +1502,17 @@ def run_check(args):
         return failed(res, e)
     res[f.KIND] = f.name
     res.update(vocabulary=f.vocab.name, world={"name": world.name})
-    key = "branches" if f.KIND == "function" else "rows"
-    probs, summary, values = branches(f, world)     # values 가 None 이면 조건을 평가하지 못해 멈췄다
-    res[key] = dict(summary, problems=[add(res, p) for p in probs])
+    got = examine(f, world)
+    summary = got["summary"]
+    res["branches" if f.KIND == "function" else "rows"] = dict(summary, problems=[add(res, p) for p in got["branches"]])
     res["world"]["inputs"] = summary["inputs"]
-    bprobs, done = basis(f) if values is not None else ([], [])
-    if values is not None:  # 부른 함수와 결정표의 담는 자리와 근거도 본다(13-3 의 답 (가), 결정 280)
-        cprobs, cbad = callee_problems(f)
-        bprobs += cprobs
-        lines = {b["line"] for b in f.branches if id(b) in cbad}
-        done = [c for c in done if c["line"] not in lines]
-    oprobs, inputs = outcomes(f, values, done) if values is not None else ([], [])
-    bprobs += oprobs
-    res["places"] = {"checked": done, "problems": [add(res, p) for p in bprobs]}
-    aprobs = propositions(f, inputs, summary["refused"])
-    res["always"] = {"statements": len(f.always), "inputs": len(inputs), "problems": [add(res, p) for p in aprobs]}
-    res["evidence"] = None      # 함수와 결정표의 증거는 아직 장부에 적지 않는다(C-54 가, 나. 감사는 2단계의 마)
-    return finish(res, 1 if probs or bprobs or aprobs else 0)
+    res["places"] = {"checked": got["done"], "problems": [add(res, p) for p in got["places"]]}
+    res["always"] = {"statements": len(f.always), "inputs": len(got["inputs"]),
+                     "problems": [add(res, p) for p in got["always"]]}
+    if f.examples:      # 예시가 있을 때만 싣는다(2단계의 마. 예전 JSON 은 그대로)
+        res["examples"] = [example_item(res, x, d) for x, d in got["examples"]]
+    res["evidence"] = None      # 함수와 결정표의 증거는 장부에 적지 않는다(C-54 가, 나). audit 은 그 자리에서 다시 본다(fn_audit)
+    return finish(res, 1 if problems(got) else 0)
 
 
 def print_check(res):
@@ -1456,8 +1535,20 @@ def print_check(res):
               f"({row} {b['branches']}개{refused})")
     if "required" in b:
         print_rest(res, dc)
+    if res.get("examples"):
+        print("\n예시 (사람이 답한 판별 질문)")
+        print_examples(res["examples"])
     print("\n결과: " + ("실패. 위 오류를 해결해야 합니다." if res["exit"] else
                        f"통과. {noun}의 증거는 아직 장부에 기록하지 않습니다."))
+
+
+def why_explored(c):
+    """근거 대신 탐색으로 확인한 까닭(fn_cited.basis_entry 의 why)."""
+    if c["why"] == "too-many":
+        return f"근거가 성립하는 값이 {c['n']}가지로 상한 {DECLARED_MAX} 을(를) 넘음"
+    if c["why"] == "kind":
+        return "인용한 단위의 결과가 예·아니오임"
+    return f"근거만으로는 입력 {c['input']}" + "".join(f", {x}" for x in c["chosen"]) + f" 에서 {c['detail']}"
 
 
 def print_rest(res, dc=False):
@@ -1476,6 +1567,12 @@ def print_rest(res, dc=False):
         elif c["how"] == "since":
             print(f"  통과  {c['branch']} 의 값: since guard 가 성립하는 선언된 전체의 입력 {c['inputs']}가지에서 값이 "
                   f"정해지고 {c['type']} 에 담깁니다")
+        elif c["how"] == "cited":       # 다른 단위의 명제를 인용한 since(2단계의 마)
+            print(f"  통과  {c['branch']} 의 값: 근거 {', '.join(c['refs'])} 이(가) 성립하는 모든 값에서(선언된 전체의 입력 "
+                  f"{c['inputs']}가지) 값이 정해지고 {c['type']} 에 담깁니다")
+        elif c["how"] == "explored":
+            print(f"  통과  {c['branch']} 의 값: 근거 {', '.join(c['refs'])} 대신 탐색으로 확인 (열거한 입력 {c['inputs']}가지에서 "
+                  f"{c['type']} 에 담김. {why_explored(c)})")
         elif c["how"] == "interval":    # 196-9 의 답: 단순한 비교로 좁힌 구간
             got = (f"식의 범위 {c['range']} 가 {c['type']} 에 담깁니다" if c["range"] else
                    "조건이 성립하는 입력이 없습니다" if c.get("empty") else "결과 타입의 값입니다")

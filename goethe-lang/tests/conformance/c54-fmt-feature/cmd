@@ -1,0 +1,2 @@
+# C-54 마: 기능의 when 칸과 문장을 한 꼴로 쓴다. 짝인 두 행은 구문 짝으로 남는다
+fmt w/fmt_feature.goethe --world w/pool.world

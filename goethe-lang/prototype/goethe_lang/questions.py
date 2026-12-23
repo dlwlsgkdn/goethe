@@ -2,7 +2,7 @@
 """변이와 판별 질문(명령 questions).
 
 진술을 한 군데씩 바꾼 변이를 만들고, 진술 스스로나 예시가 배제하지 못한 것만 사람에게 묻는다.
-변이 연산자는 열둘이다(mutants 의 차례).
+변이 연산자는 열넷이다.
   flip      정의 안 부등호의 엄격성 뒤집기(flip_nth)
   emit      행의 emits 항목 하나 지우기
   update    새 꼴의 행의 does 갱신 하나 지우기(C-37 라, 결정 172)
@@ -10,15 +10,18 @@
   value     새 꼴의 행의 does 에서 열거·예·아니오 필드의 becomes 가 담는 값의 이름을 그 타입의 다른 값으로(결정 183)
   next      전이 행의 다음 상태를 다른 상태로(C-20 비교, 발견 6)
   guard     조건이 붙은 칸의 조건을 모두 뒤집기. G 와 not G 의 짝이면 두 결과를 맞바꾼다(발견 6)
+  boundary  한 칸의 갈래 사이의 경계 옮기기: 조건의 비교 하나를 맞바꾸고 이웃한 갈래를 함께 옮긴다(2단계의 마, boundary).
+            구문으로 짝을 아는 두 갈래(G 와 not G, 결정 199의 두 짝)의 칸에서는 만들지 않는다
   ignore    전이나 handled by 로 적은 칸 하나를 ignored 로(발견 6)
   converse  한 방향 함의의 방향 바꾸기: whenever A: B → whenever B: A(C-05)
   iff       양방향과 한 방향 사이의 교체: whenever A: B → A exactly when B, A exactly when B → 두 방향 하나씩(C-05)
   endpoint  구간 끝의 포함과 배제 바꾸기: between 의 아래 끝이나 위 끝 하나를 뺀다(C-05)
+  either    둘 가운데 하나를 둘 다로: either A or B → A and B(2단계의 마)
   as        단위를 바꿔 붙인 식(as <단위>) 안의 수 리터럴 하나를 1 올리거나 내리기(C-37 나, 결정 132). 새 꼴의
             정의, 어휘의 효과, 표의 행(when, does, emits), always, within 의 조건, expect 에서 바꾼다(결정 171).
             단위를 바꾸는 곳은 사람이 판정할 자리이기 때문이다. 효과는 그 기능이 내보내는 사건의 것만 바꾸고(결정 184),
             as 의 값을 step 이 1 보다 큰 타입에 담으면 1 대신 그 step 만큼 바꾼다(결정 187)
-converse, iff, endpoint 는 그 구문을 쓸 수 있는 자리(always, within 의 조건, expect)의 문장을 바꾼다. 문장을 바꾼 변이를
+converse, iff, endpoint, either 는 그 구문을 쓸 수 있는 자리(always, within 의 조건, expect)의 문장을 바꾼다. 문장을 바꾼 변이를
 그 문장 스스로가 기각하는 것은 그 문장이 다른 변이를 기각한 것으로 세지 않는다(비활성 보고가 약해지지 않게).
 기각한 변이는 숨기지 않고 기각한 문장과 함께 보이며, 어떤 변이도 기각하지 못한 불변식과 기한은
 "이 범위에서 비활성"으로 보고한다(발견 1). 이 범위에서 원본과 구별되지 않는 변이는 따로 센다.
@@ -27,9 +30,11 @@ converse, iff, endpoint 는 그 구문을 쓸 수 있는 자리(always, within �
 import copy
 from collections import Counter, deque
 
+from . import boundary
 from .errors import GoetheError
 from .explore import MAX_STATES, exploration_problems, explore, run_example
 from .fmt import describe, fmt_trace
+from .function import is_unit
 from .ir import step_of, trace_json, walk
 from .lint import check_example_orders, check_world_stocks, load
 from .model import Model, safe_step
@@ -100,7 +105,8 @@ def replace_nth(e, tag, n, fn, counter=None):
     return (e[0],) + tuple(replace_nth(x, tag, n, fn, counter) for x in e[1:])
 
 
-# C-05 의 연산자가 바꾸는 노드마다 [(바꾼 것, 연산자, 바꾸는 함수)]
+# C-05 의 연산자가 바꾸는 노드마다 [(바꾼 것, 연산자, 바꾸는 함수)]. or(either A or B, 2단계의 라)는 마가 더했다(PR #205 의
+# 넘길 것 7). 두 항을 둘 다로 바꾼 것 하나만 만든다(가장 좁은 꼴)
 CONSTRUCT_MUTATIONS = {
     "implies": [("whenever A: B → whenever B: A", "converse", lambda n: ("implies", n[2], n[1])),
                 ("whenever → exactly when", "iff", lambda n: ("iff", n[1], n[2]))],
@@ -108,8 +114,9 @@ CONSTRUCT_MUTATIONS = {
             ("exactly when → whenever B: A", "iff", lambda n: ("implies", n[2], n[1]))],
     "between": [("inclusive → 아래 끝을 뺌", "endpoint", lambda n: n[:4] + (not n[4], n[5])),
                 ("inclusive → 위 끝을 뺌", "endpoint", lambda n: n[:5] + (not n[5],))],
+    "or": [("either A or B → A and B", "either", lambda n: ("and", n[1], n[2]))],
 }
-CONSTRUCT_WORDS = {"implies": "whenever", "iff": "exactly when", "between": "between"}
+CONSTRUCT_WORDS = {"implies": "whenever", "iff": "exactly when", "between": "between", "or": "either"}
 
 
 def store_step(ty):
@@ -170,7 +177,8 @@ def as_mutants(e, steps=None):
 
 
 def statement_mutants(vocab, feat):
-    """always 문장, within 문장의 조건, examples 의 expect 에 쓴 세 구문의 변이(C-05)와 as 의 변이(C-37 나)."""
+    """always 문장, within 문장의 조건, examples 의 expect 에 쓴 세 구문의 변이(C-05), either 의 변이(2단계의 마), as 의
+    변이(C-37 나)."""
     out = []
     places = [("always", "invariants", "expr"), ("within", "within", "expr"), ("examples", "examples", "expect")]
     for sec, attr, key in places:
@@ -290,29 +298,30 @@ def mutants(vocab, feat):
 ROUND_FLIP = {"down": "up", "up": "down", "half up": "half even", "half even": "half up", "toward zero": "up"}
 
 
+def shapes(e):
+    """식 e 의 반올림과 larger·smaller 의 변이 [(바꾼 것, 새 식)]. 표의 행의 값과, 함수와 결정표의 값(fn_questions)이 쓴다."""
+    got = []
+    divs = [n for n in walk(e) if n[0] == "div"]
+    for i, n in enumerate(divs):
+        to = ROUND_FLIP.get(n[3])
+        if to:
+            nth = f" {i + 1}번째" if len(divs) > 1 else ""
+            got.append((f"rounded {n[3]}{nth} → rounded {to}",
+                        replace_nth(e, "div", i, lambda x, to=to: x[:3] + (to,) + x[4:])))
+    for tag, other in (("larger", "smaller"), ("smaller", "larger")):
+        sites = [n for n in walk(e) if n[0] == tag]
+        for i, _ in enumerate(sites):
+            nth = f" {i + 1}번째" if len(sites) > 1 else ""
+            got.append((f"{tag} of{nth} → {other} of",
+                        replace_nth(e, tag, i, lambda x, other=other: (other,) + x[1:])))
+    return got
+
+
 def value_mutants(vocab, feat, table, sent):
     """does 의 식과 내보내는 값의 반올림 방향, larger of 와 smaller of 를 맞바꾸는 변이, 그리고 갱신과 어휘의 효과의
     양(increases by, decreases by 뒤의 식)을 담는 타입의 step(1보다 크지 않으면 1)만큼 늘이고 줄이는 변이(17.2의 할 일
     13, 1단계의 사). 효과는 이 기능이 내보내는 사건의 것만 바꾼다(결정 184와 같음)."""
     out = []
-
-    def shapes(e):
-        """식 e 의 반올림과 larger·smaller 의 변이 [(바꾼 것, 새 식)]."""
-        got = []
-        divs = [n for n in walk(e) if n[0] == "div"]
-        for i, n in enumerate(divs):
-            to = ROUND_FLIP.get(n[3])
-            if to:
-                nth = f" {i + 1}번째" if len(divs) > 1 else ""
-                got.append((f"rounded {n[3]}{nth} → rounded {to}",
-                            replace_nth(e, "div", i, lambda x, to=to: x[:3] + (to,) + x[4:])))
-        for tag, other in (("larger", "smaller"), ("smaller", "larger")):
-            sites = [n for n in walk(e) if n[0] == tag]
-            for i, _ in enumerate(sites):
-                nth = f" {i + 1}번째" if len(sites) > 1 else ""
-                got.append((f"{tag} of{nth} → {other} of",
-                            replace_nth(e, tag, i, lambda x, other=other: (other,) + x[1:])))
-        return got
 
     def amounts(e, step):
         return [(f"양 → 양 {op} {step}", ("bin", op, e, ("num", step))) for op in ("+", "-")]
@@ -345,6 +354,62 @@ def value_mutants(vocab, feat, table, sent):
             v2.path = vocab.path
             v2.events[evn]["effect"]["amount"] = new
             out.append((f"사건 {evn} 의 효과", change, v2, feat, "amount" if change.startswith("양") else "value-shape"))
+    return out
+
+
+def boundary_mutants(vocab, feat, table):
+    """한 칸의 여러 갈래 사이의 경계를 옮긴 변이(2단계의 마, 17.3 의 할 일 8 과 PR #202 의 넘길 것 6). 갈래가 둘 이상인 칸 가운데
+    구문으로 짝을 아는 것(boundary.paired)은 만들지 않는다. 조건을 뒤집는 guard 는 세 갈래 이상이면 스스로 기각되므로 이것이
+    그 칸에 묻는 질문이다. 조건 행과 짝인 impossible 행(결정 263)은 조건 행을 따라 저절로 옮겨진다."""
+    from .numeric import value_env
+    rows = {id(r): i for i, r in enumerate(feat.rows)}
+    by = {}
+    for r in feat.rows:
+        if r["kind"] == "transition" and r["guard"] is not None:
+            for c in cells(r):
+                by.setdefault(c, []).append(r)
+    groups = {}     # 같은 갈래들이 선 칸들
+    for c, rs in by.items():
+        groups.setdefault(tuple(rows[id(r)] for r in rs), []).append(c)
+    out = []
+    for ids, where in groups.items():
+        rs = [feat.rows[i] for i in ids]
+        conds = [r["guard"] for r in rs]
+        if len(rs) < 2 or boundary.paired(conds, vocab.grammar):
+            continue
+        told, line = set(), boundary.same_line(conds)
+        for k, r in enumerate(rs):
+            env = value_env(vocab, r)
+            for s in boundary.spots(r["guard"]):
+                if line:    # 모든 갈래가 같은 식 하나를 견주면 같은 경계는 어느 갈래에서 옮겨도 같다
+                    key = (repr(s.x), repr(s.bound), s.below)
+                    if key in told:
+                        continue
+                    told.add(key)
+                f2 = copy.deepcopy(feat)
+                f2.rows = replace_guards(f2.rows, dict(zip(ids, boundary.moved(conds, k, s, env, vocab))), where)
+                more = "" if len(groups) == 1 or len(where) == len(cells(r)) else (
+                    " (" + ", ".join(e if st == REST else f"{st}, {e}" for st, e in where) + ")")
+                out.append((f"{table} #{r['id']} 의 조건 '{boundary.said(s)}'{more}",
+                            f"{s.change()} (이웃한 갈래도 함께 옮김)", vocab, f2, "boundary"))
+    return out
+
+
+def replace_guards(rows, guards, where):
+    """번호가 guards 에 있는 행의 조건을 칸들 where 에서만 새 조건으로 바꾼 행 목록. 행이 다른 칸도 덮으면 그 칸은 예전 조건의
+    행으로 남긴다(carve 처럼 같은 번호의 행)."""
+    out = []
+    for i, r in enumerate(rows):
+        if i not in guards:
+            out.append(r)
+            continue
+        rest = [c for c in cells(r) if c not in where]
+        new = dict(r, guard=guards[i], guard_text=f"{r['guard_text']} (경계를 옮김)")
+        if not rest:
+            out.append(new)
+            continue
+        out += [dict(new, **{"in": [s], "on": [e]}) for s, e in cells(r) if (s, e) in where]
+        out += [dict(r, **{"in": [s], "on": [e]}) for s, e in rest]
     return out
 
 
@@ -452,6 +517,7 @@ def mutants_with_operator(vocab, feat):
             f2.rows[j]["guard_text"] = f"not ({f2.rows[j]['guard_text']})"
         ids = ", ".join("#" + feat.rows[j]["id"] for j in group)
         out.append((f"{table} {ids} 의 조건", "조건을 뒤집음", vocab, f2, "guard"))
+    out += boundary_mutants(vocab, feat, table)
     done = []
     for r in feat.rows:
         if r["kind"] not in ("transition", "handled"):
@@ -572,7 +638,11 @@ def instance_text(world, subject, o):
 
 def run_questions(args, progress=None):
     """progress 를 주면 변이 하나를 끝낼 때마다 {command, done, total, target, change} 로 부른다(G7).
-    goethe.run(argv, progress=…) 가 넘긴다. 명령줄은 넘기지 않으므로 CLI 의 표면은 그대로다."""
+    goethe.run(argv, progress=…) 가 넘긴다. 명령줄은 넘기지 않으므로 CLI 의 표면은 그대로다. 함수와 결정표 파일이면
+    fn_questions 가 맡는다(2단계의 마)."""
+    if is_unit(args.feature):
+        from .fn_questions import run_unit_questions
+        return run_unit_questions(args, progress)
     res = new("questions")
     try:
         vocab, feat, world, ws = load(args.feature, args.world)
@@ -674,6 +744,9 @@ def run_questions(args, progress=None):
 
 
 def print_questions(res):
+    if "unit" in res:       # 함수와 결정표(2단계의 마)
+        from .fn_questions import print_unit_questions
+        return print_unit_questions(res)
     if res.get("conflicts"):    # 원본에서 어긋나는 예시(평가 반복 4바퀴의 오류 3). check 의 [4/4] 와 같은 줄로 알린다
         print(f"기능 {res['feature']}: 원본 진술에서 어긋나는 예시가 있어 변이를 만들지 않았습니다.\n")
         print("예시 (사람이 답한 판별 질문)")

@@ -11,6 +11,8 @@
   보인다. 어휘와 범위의 변경을 강화와 약화로 나누는 규칙은 아직 없어서 보수적으로 '변경'(동치 아님)으로 둔다.
 - 동작의 차이: 이전 범위에서 견준다. 새 진술은 새 어휘로 그 범위를 읽어 돌린다. 범위 자체의 변경은 위의 '변경'이다.
 
+- 조건 행과 짝인 impossible(결정 263, 2단계의 마): 도달하지 않는다고 주장한 곳(짝인 조건들의 밖)이 줄면 '약화', 늘면 '강화',
+  짝의 조건이나 근거가 바뀌면 '변경'이다.
 - 글의 변경: 동작의 비교가 보지 않는 글(칸의 끝, handled by 의 대상, impossible since 의 근거, observes 의 목록,
   생애 주기의 대상, 예시, 기능의 이름과 uses)도 견주어 '변경'으로 보인다. 예시의 삭제와 impossible 이 빠진 칸은 '약화',
   예시의 추가는 '추가', 새로 impossible 이 된 칸은 '강화'다. approved: 줄을 unapproved 로 되돌린 것은 '참고'이고
@@ -29,6 +31,7 @@ from .closure import closure
 from .errors import GoetheError
 from .explore import exploration_problems, explore, run_example
 from .fmt import describe, fmt_ev, fmt_trace
+from .function import is_unit
 from .ir import args_of, trace_json
 from .lint import check_example_orders, check_world_stocks, load
 from .model import Model
@@ -104,17 +107,30 @@ def stmt_index(feat, subject=None):
 def ending(rs):
     """한 칸의 행들의 끝: (견주는 열쇠, 보이는 글, 대표 행). transition 행만 있으면 ('transition',) 이고,
     transition 이 아닌 행은 하나일 때만 본다(여럿이거나 섞이면 None. 자체 검사가 겹침으로 보인다).
-    impossible 의 근거는 적은 차례에 뜻이 없다."""
+    impossible 의 근거는 적은 차례에 뜻이 없다.
+    조건 행들과 짝인 impossible 행 하나(결정 263)는 섞인 칸 가운데 이것만 본다(2단계의 마, PR #202 의 넘길 것 6). 그
+    impossible 의 뜻은 짝인 조건들이 모두 성립하지 않는 곳에 도달하지 않는다는 것이므로 열쇠에 근거와 조건들이 함께 든다.
+    예전에는 이 칸을 통째로 건너뛰어, 주장을 넓히거나 좁힌 두 진술이 동치였다."""
     if all(r["kind"] == "transition" for r in rs):
         return ("transition",), "transition → " + ", ".join(sorted({r["next"] for r in rs})), rs[0]
     if len(rs) != 1:
-        return None
+        moves, rest = [r for r in rs if r["kind"] == "transition"], [r for r in rs if r["kind"] != "transition"]
+        if len(rest) != 1 or rest[0]["kind"] != "impossible" or any(r["guard"] is None for r in moves):
+            return None
+        r, conds = rest[0], sorted(norm(r["guard_text"]) for r in moves)
+        return (("impossible-pair", tuple(sorted(r["since"])), tuple(conds)),
+                f"조건 {', '.join(repr(c) for c in conds)} 밖에서 impossible since {', '.join(r['since'])}", r)
     r = rs[0]
     if r["kind"] == "impossible":
         return ("impossible", tuple(sorted(r["since"]))), "impossible since " + ", ".join(r["since"]), r
     if r["kind"] == "handled":
         return ("handled", r["handler"]), f"handled by {r['handler']}", r
     return ("ignored",), "ignored", r
+
+
+def claimed(key):
+    """끝의 열쇠 key 가 도달하지 않는다고 주장하는 넓이: 칸 전체 2, 조건들의 밖만(결정 263 의 짝) 1, 주장 없음 0."""
+    return {"impossible": 2, "impossible-pair": 1}.get(key[0], 0)
 
 
 def cell_endings(feat):
@@ -144,7 +160,9 @@ def ending_changes(old, new, at):
     """칸의 끝의 변경. 두 쪽 모두 ignored, impossible since, handled by 로 끝나는 칸과, 한쪽이 impossible since 인 칸을
     글로 견준다(PR #45 의 구멍 2). transition 이 낀 나머지 칸은 동작의 비교가 본다. impossible 이 빠지면 검사기가 확인하던 '도달하지 않음'의
     주장이 없어지므로 '약화', 새로 생기면 '강화', 그 밖(handled by 의 대상, impossible 의 근거, ignored 와 handled by
-    사이)은 '변경'이다. 같은 두 행 사이의 같은 변경은 한 줄로 묶는다."""
+    사이)은 '변경'이다. 같은 두 행 사이의 같은 변경은 한 줄로 묶는다. 조건 행과 짝인 impossible(2단계의 마)은 칸의 한쪽만
+    주장하므로, 칸 전체의 주장에서 짝으로 바뀌면 '약화', 짝에서 칸 전체로 바뀌면 '강화'다. 짝의 조건이나 근거가 바뀌면 어느
+    쪽으로 넓어졌는지 글로는 모르므로 '변경'이다."""
     eo, en = cell_endings(old), cell_endings(new)
     groups = {}
     for r in new.rows:            # 새 표의 차례로 늘어놓는다
@@ -158,19 +176,21 @@ def ending_changes(old, new, at):
                     continue
                 # transition 과 ignored·handled by 사이는 동작의 비교가 보인다(도달하면 동작이 다르다). transition 과
                 # impossible 사이는 그 칸에 도달하지 않으면 동작이 같으므로 여기서 본다(독립 검토가 찾은 것)
-                if "transition" in (ko[0], kn[0]) and "impossible" not in (ko[0], kn[0]):
+                was, now = claimed(ko), claimed(kn)
+                if "transition" in (ko[0], kn[0]) and not was and not now:
                     continue
-                code = ("impossible-removed" if ko[0] == "impossible" and kn[0] != "impossible" else
-                        "impossible-added" if kn[0] == "impossible" and ko[0] != "impossible" else "ending-changed")
-                k = (code, ro, to, rn, tn)
+                code = ("impossible-removed" if was > now else "impossible-added" if was < now else "ending-changed")
+                k = (code, ro, to, rn, tn, was and now)
                 if k not in groups:
                     groups[k] = ([], rown)
                 if cell not in groups[k][0]:
                     groups[k][0].append(cell)
     out = []
-    for (code, ro, to, rn, tn), (cells, rown) in groups.items():
+    for (code, ro, to, rn, tn, both), (cells, rown) in groups.items():
         where = dict(at, section="lifecycle", row=rn, line=rown.get("line"))
         kw = dict(id=f"lifecycle #{rn}", cells=cells_text(cells), before=to if ro == rn else f"#{ro} {to}", after=tn)
+        if both and code != "ending-changed":  # 양쪽 다 주장이 있고 넓이만 다르다(칸 전체와 짝)
+            kw["form"] = "part"
         if code == "impossible-removed":       # 진단의 코드는 글자 그대로 쓴다(tests/test_diagnostics.py)
             out.append(diag("impossible-removed", where, **kw))
         elif code == "impossible-added":
@@ -294,6 +314,9 @@ def self_check(vocab, feat, world, max_states, skip=()):
 
 
 def run_diff(args):
+    if is_unit(args.old) or is_unit(args.new):      # 함수와 결정표(2단계의 마)
+        from .fn_diff import run_unit_diff
+        return run_unit_diff(args)
     res = new("diff")
     try:
         vocab, old, world, ws = load(args.old, args.world, legacy_within=True)     # 옛 쪽만 옛 글을 읽는다(결정 88의 6)
@@ -430,6 +453,9 @@ def run_diff(args):
 
 
 def print_diff(res):
+    if "unit" in res:       # 함수와 결정표(2단계의 마)
+        from .fn_diff import print_unit_diff
+        return print_unit_diff(res)
     if "old" not in res:
         return
     print(f"의미 diff: {res['old']} → {res['new']}\n")

@@ -1,0 +1,2 @@
+# C-54 마: 결정표의 경계를 옮기고 명제를 지운 새 진술(할 일 9)
+diff w/cut.goethe n/cut.goethe --world w/pool.world

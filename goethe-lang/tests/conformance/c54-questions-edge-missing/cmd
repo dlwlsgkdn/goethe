@@ -1,0 +1,2 @@
+# C-54 마: 범위에 양쪽 값이 없는 경계는 질문을 만들지 못한다고 알린다(발견 19의 경계 쪽)
+questions w/cut.goethe --world w/sparse.world

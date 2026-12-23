@@ -30,7 +30,7 @@ def row_order(rid):
 
 
 def run_check(args):
-    if function.first_word(args.feature) in ("function", "decision"):     # 2단계의 함수와 결정표(C-54 가, 나)
+    if function.is_unit(args.feature):     # 2단계의 함수와 결정표(C-54 가, 나)
         return function.run_check(args)
     res = new("check")
     try:

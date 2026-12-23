@@ -1,0 +1,15 @@
+함수 Room: 진술을 한 군데씩 바꾼 변이 3개를 만들었습니다.
+
+검토되지 않은 문장이 기각한 변이 0개  (사람에게 묻지 않습니다)
+
+이미 답한 변이 2개  (examples 가 배제합니다)
+  - 갈래 1 의 조건 'total less than 10', 갈래 2 의 조건 'total between 10 and 29 inclusive': less than → at most (이웃한 갈래도 함께 옮김)  ⇒  E2
+  - 갈래 3 의 조건 'total at least 30': at least → more than (이웃한 갈래도 함께 옮김)  ⇒  E1
+
+사람이 답해야 하는 질문 1개
+
+  질문 1 / 1     대상: 갈래 2 의 조건 'total between 10 and 29 inclusive'
+    입력     : (total 29)
+    현재 진술: 31  (갈래 2)
+    변이     : refused Full  (갈래 3)      (inclusive → 위 끝을 뺌 (이웃한 갈래도 함께 옮김))
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]

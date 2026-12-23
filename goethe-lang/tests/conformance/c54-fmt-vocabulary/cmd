@@ -1,0 +1,2 @@
+# C-54 마: fmt 는 어휘 파일을 받지 않는다
+fmt w/pool.goethe --world w/pool.world

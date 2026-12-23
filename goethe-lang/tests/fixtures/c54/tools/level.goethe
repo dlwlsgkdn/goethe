@@ -1,0 +1,11 @@
+function Level(total: Won) : Grade     uses Pool  grammar: 2
+-- 20 부터 29 까지 맞는 갈래가 없지만 범위 sparse 는 그 값을 열지 않는다
+unapproved
+
+requires
+  none
+gives
+  when total less than 20: Basic
+  when total at least 30: Gold
+always
+  none

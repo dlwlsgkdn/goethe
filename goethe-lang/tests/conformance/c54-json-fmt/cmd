@@ -1,0 +1,2 @@
+# C-54 마: fmt 의 --json: 새 글과 바꾼 줄들
+fmt w/fmt_decision.goethe --world w/pool.world --json

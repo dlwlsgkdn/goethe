@@ -1,0 +1,2 @@
+# C-54 마: 결정표의 구현이 경계에서 어긋난다
+test w/cut.goethe --impl w/cut_edge.py --world w/pool.world

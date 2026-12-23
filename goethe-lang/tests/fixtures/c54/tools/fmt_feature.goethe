@@ -1,0 +1,38 @@
+feature Loose                                 uses Pool  grammar: 2
+-- 조건과 문장을 여러 꼴로 적은 기능. 첫 두 행은 구문 짝이다
+unapproved
+
+assumes
+  none
+
+observes
+  received : Pay
+  emitted  : Charged, Waved
+  state    : Desk.paid
+
+reactions Desk
+  | # | on  | when                                | does                                                     | emits                                                    |
+  | 1 | Pay | not (not ((total less than 10) and (grade equals Gold))) | nothing | Waved() |
+  | 2 | Pay | not ((total less than 10) and (grade equals Gold)) | desk.paid becomes total | Charged(amount: total) |  -- 짝
+  requires checked
+
+always
+  I1  for every desk in desks: (desk.paid at most 60)
+      requires checked
+  I2  for every desk in desks: not ((not (desk.paid equals 0)) and (not (desk.paid
+      at least 0)))  -- 이중 부정
+      requires checked
+  I3  for every desk in desks: either (desk.paid equals 0) or (either (desk.paid equals 9) or (desk.paid more than 9))
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none

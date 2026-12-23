@@ -1,0 +1,2 @@
+# C-54 마: 인용한 명제가 확인된 입력과 부르는 쪽이 넘기는 인자가 다르다(발견 18). 부른 단위의 닿지 않는 경계도 따라 올라온다
+audit w/shift.goethe --world w/sparse.world

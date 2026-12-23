@@ -1,0 +1,2 @@
+# C-54 마: guard 와 다른 단위의 명제를 한 since 에 섞지 못한다(가장 좁은 꼴)
+check w/since_mixed.goethe --world w/pool.world

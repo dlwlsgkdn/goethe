@@ -1,0 +1,2 @@
+# C-54 마: 인용한 명제가 부른 인자에서 거짓이면 오류다(발견 18)
+check w/late.goethe --world w/sparse.world

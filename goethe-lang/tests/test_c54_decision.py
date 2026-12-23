@@ -280,7 +280,8 @@ class FormTest(unittest.TestCase):
         self.bad(head + "requires\n  none\n" + rows + "always\n  none\n", "결정표의 절은 table, always")
         self.bad(head + rows, "절 always 이(가) 없습니다")
         self.bad(head + "always\n  none\n" + rows, "차례")
-        self.bad(head + rows + "always\n  none\nexamples\n  none\n", "아직 받지 않습니다")
+        # 2단계의 마(C-54 마)부터 examples 는 적지 않아도 되는 마지막 절이다. 예전에는 "아직 받지 않습니다"였다
+        self.bad(head + "examples\n  none\n" + rows + "always\n  none\n", "차례")
 
     def test_table_lines(self):
         def table(*lines):
@@ -394,14 +395,12 @@ always
         self.assertEqual((res["exit"], codes(res)), (2, ["decision-reads"]))
         self.assertEqual(errors(res)[0]["location"]["line"], 7)
 
-    def test_other_commands_refuse_decision_files(self):
+    def test_monitor_refuses_decision_files(self):
+        """2단계의 마(C-54 마)부터 questions, audit, test 는 결정표를 받는다(tests/test_c54_tools.py). monitor 만 받지 않는다."""
         c = grid(self, "fee.goethe")
-        for argv in (["questions", "fee.goethe"], ["audit", "fee.goethe"],
-                     ["test", "fee.goethe", "--impl", "x.py"], ["monitor", "fee.goethe", c.path("x.log")]):
-            with self.subTest(cmd=argv[0]):
-                res = c.run(*argv)
-                self.assertEqual((res["exit"], codes(res)), (2, ["decision-form"]))
-                self.assertEqual(errors(res)[0]["params"]["form"], "command")
+        res = c.run("monitor", "fee.goethe", c.path("x.log"))
+        self.assertEqual((res["exit"], codes(res)), (2, ["decision-form"]))
+        self.assertEqual(errors(res)[0]["params"]["form"], "command")
 
 
 class CallsTest(unittest.TestCase):

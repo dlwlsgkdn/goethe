@@ -1014,6 +1014,9 @@ entry("count-over-cap", "warning", "주의",
              # C-50(평가 반복 9바퀴의 오류 1): 횟수를 필드와 견주는 비교와, does 와 emits 칸(담는 자리의 값)이 읽는 횟수
              "field": "{where}: 사건 횟수는 {cap} 에서 멈추므로(포화) 횟수 {events} 을(를) 필드와 견주는 '{op}' 비교는 "
                       "실제 횟수와 다를 수 있습니다",
+             # 2단계의 마(PR #205 의 넘길 것 6): 횟수와 필드가 같은 쪽에 섞인 비교. 거짓으로 통과할 수 있는 쪽에만 낸다
+             "mixed": "{where}: 사건 횟수는 {cap} 에서 멈추므로(포화) 횟수 {events} 을(를) 필드와 섞은 '{op}' 비교는 "
+                      "실제 횟수로는 성립하지 않아도 통과할 수 있습니다",
              # 다를 수 있는 것은 그 칸이 횟수를 읽어 정한 값(필드의 값, 내보낸 값)과 그 값의 타입의 한계 확인이다(독립 검토)
              "cell": "{where}: 사건 횟수는 {cap} 에서 멈추므로(포화) {cell} 칸이 횟수 {events} 을(를) 읽어 정한 값과 "
                      "그 값의 한계 확인은 실제 횟수와 다를 수 있습니다"})
@@ -1347,7 +1350,9 @@ entry("test-mismatch", "error", "불일치", "불일치 발견  (가장 짧은 �
       # 줄이지 않는다. 전수 대조(탐색한 상태마다 가장 짧은 사건열에 한 걸음을 더해 너비 우선으로 넣음)의 반례는 지금처럼
       # 가장 짧은 반례다. 판정과 종료 코드는 그대로다
       forms={"saturated": "불일치 발견  (가장 짧은 반례, 사건 {n}개). 포화된 횟수 {counts} 을(를) 읽은 판정이라 실제 횟수로는 다를 수 있습니다",
-             "walk": "불일치 발견  (무작위 실행에서 찾은 반례, 사건 {n}개)"},
+             "walk": "불일치 발견  (무작위 실행에서 찾은 반례, 사건 {n}개)",
+             # 2단계의 마(fn_impl): 함수와 결정표는 입력 하나의 결과를 견준다
+             "unit": "불일치 발견  (범위의 차례로 처음 어긋난 입력)"},
       parts={"emits": "emits {emits}", "state": "사건은 같지만 상태가 다릅니다: 주문 {orders}, 예약 {reserved}",
              "fields": "사건은 같지만 상태가 다릅니다: {fields}",   # fields: C-06 의 새 꼴 구현
              # C-20 비교(발견 7): 구현은 별도 프로세스에서 돈다. 사건을 처리하다 예외를 내거나 프로세스가 끝난 경우
@@ -1376,18 +1381,23 @@ entry("test-mismatch", "error", "불일치", "불일치 발견  (가장 짧은 �
 # C-20 비교(발견 7): 구현은 별도 프로세스와 임시 폴더에서 시간 제한을 두고 돈다(작업 문서 §2의 9)
 entry("impl-load", "error", "오류", "구현 {path} 을(를) 불러오지 못했습니다: {detail}", "impl-run", "eval",
       # C-18: 어댑터 프로그램(Python 이 불러올 확장자가 아닌 --impl)은 검사기가 직접 실행한다
-      parts={"exec": "실행하지 못했습니다({error}). 어댑터 프로그램은 실행 권한과 첫 줄의 #! 이 있어야 합니다"})
+      parts={"exec": "실행하지 못했습니다({error}). 어댑터 프로그램은 실행 권한과 첫 줄의 #! 이 있어야 합니다",
+             # 2단계의 마(fn_impl): 함수와 결정표의 구현은 Python 모듈만 받는다
+             "unit": "함수와 결정표의 구현은 아직 Python 이 불러올 확장자로 끝나는 모듈만 받습니다"})
 entry("impl-process", "error", "오류", "구현을 돌릴 별도 프로세스를 띄우지 못했습니다: {detail}", "impl-run", "eval")
 entry("impl-timeout", "error", "오류", "구현이 시간 제한 {seconds}초 안에 대조를 끝내지 못했습니다", "impl-run", "limit",
       # C-50(평가 반복 9바퀴의 오류 10): Python 클래스로 불러오는 동안 걸렸다. 어댑터 프로그램의 이름이 .py 로 끝나면 그렇다.
       # 안내는 tools/adapter_kit.py 의 것과 같다
       forms={"loading": "구현이 시간 제한 {seconds}초 안에 대조를 끝내지 못했습니다. {path} 을(를) Python 클래스로 불러오는 "
                         "중이었습니다. Python 이 불러올 확장자로 끝나는 파일은 Python 클래스로 불러옵니다. 어댑터 프로그램이면 "
-                        "다른 이름(예: 확장자 없음)으로 둡니다(docs/adapter-protocol.md 1절)"})
+                        "다른 이름(예: 확장자 없음)으로 둡니다(docs/adapter-protocol.md 1절)",
+             "loading-unit": "구현이 시간 제한 {seconds}초 안에 대조를 끝내지 못했습니다. {path} 을(를) 불러오는 중이었습니다"})
 entry("impl-unstable", "error", "오류",
       "구현의 프로세스가 대조 중에 끝났습니다 (종료 코드 {status}). 사건을 하나씩 다시 넣었을 때는 끝나지 않아 "
       "끝나게 한 시나리오를 찾지 못했습니다. 앞선 대조에 기대는 상태(전역 변수 따위)가 구현에 있을 수 있습니다",
-      "impl-run", "eval")
+      "impl-run", "eval",
+      forms={"unit": "구현의 프로세스가 대조 중에 끝났습니다 (종료 코드 {status}). 입력을 하나씩 다시 넣었을 때는 끝나지 않아 "
+                     "끝나게 한 입력을 찾지 못했습니다. 앞선 대조에 기대는 상태(전역 변수 따위)가 구현에 있을 수 있습니다"})
 
 
 # ───────────────────────── 구역: questions (판별 질문) ─────────────────────────
@@ -1416,9 +1426,11 @@ entry("vocabulary-changed", "note", "변경", "어휘 파일의 내용이 바뀌
 entry("world-changed", "note", "변경", "범위 파일의 내용이 바뀌었습니다: {before} → {after} (줄 {n}개)", "changed")
 # PR #45 의 구멍 2: 동작의 비교가 보지 않는 표의 글. 강화와 약화로 나누는 규칙이 없어 '변경'으로 둔다
 entry("ending-changed", "note", "변경", "{id}: {cells} 의 끝이 바뀌었습니다: {before} → {after}", "changed")
+# 조건 행과 짝인 impossible(결정 263)과 칸 전체의 impossible 사이의 변경은 form="part" 로 적는다(2단계의 마)
 entry("impossible-removed", "warning", "약화", "{id}: {cells} 이(가) 더는 impossible 이 아닙니다: {before} → {after}",
-      "weakened")
-entry("impossible-added", "note", "강화", "{id}: {cells} 이(가) impossible 이 되었습니다: {before} → {after}", "changed")
+      "weakened", forms={"part": "{id}: {cells} 에서 impossible 이라고 한 곳이 줄었습니다: {before} → {after}"})
+entry("impossible-added", "note", "강화", "{id}: {cells} 이(가) impossible 이 되었습니다: {before} → {after}", "changed",
+      forms={"part": "{id}: {cells} 에서 impossible 이라고 한 곳이 늘었습니다: {before} → {after}"})
 # approved: 줄을 unapproved 로 되돌림. 진술을 고칠 때 늘 하는 일이라 판정에 세지 않는다
 entry("approval-reset", "note", "참고", "approved: 줄이 바뀌었습니다: {before} → {after}. 사람의 승인을 다시 받습니다",
       "approval-reset")
@@ -1433,7 +1445,16 @@ entry("old-world-unexplored", "error", "오류",
       "범위를 줄여 실패를 감추지 않았는지 이 diff 로는 알 수 없습니다", "unexplored")
 entry("behaviour-uncompared", "note", "참고",
       "새 어휘로는 이전 범위 {world} 에서 동작을 견주지 못했습니다: {reason}", "changed",
-      parts={"instances": "생애 주기 대상의 인스턴스가 달라집니다 ({before} → {after})"})
+      parts={"instances": "생애 주기 대상의 인스턴스가 달라집니다 ({before} → {after})"},
+      forms={"signature": "입력이 달라 결과를 견주지 못했습니다: {before} → {after}"})
+# 2단계의 마(fn_diff): 함수와 결정표의 머리줄과 requires, 갈래의 식
+entry("signature-changed", "note", "변경", "머리줄이 바뀌었습니다: {before} → {after}", "changed")
+entry("inputs-removed", "warning", "약화", "{id}: 받는 입력이 줄었습니다. 이전에 받던 열거한 입력 {n}가지를 받지 않습니다(처음 "
+      "것: {input})", "weakened")
+entry("inputs-added", "note", "강화", "{id}: 받는 입력이 늘었습니다. 이전에 받지 않던 열거한 입력 {n}가지를 받습니다(처음 것: "
+      "{input})", "changed")
+entry("rules-changed", "note", "참고", "{noun}나 requires 의 식은 달라졌습니다. 견준 것은 열거한 입력 {n}가지뿐이라 범위가 열지 않은 입력의 "
+      "결과는 다를 수 있습니다", "changed")
 
 
 # ───────────────────────── 구역: monitor (로그 감시) ─────────────────────────
@@ -1561,8 +1582,10 @@ entry("function-form", "error", "오류", "함수 파일을 해석하지 못했�
              "type": "{what}의 타입 {type} 은(는) 함수에 쓸 수 없습니다. 함수의 입력과 결과는 어휘 {vocab} 의 수 타입, 이름 붙은 "
                      "열거 타입, 이름 붙은 예·아니오 타입, yes or no 입니다",
              "approval": "둘째 줄은 unapproved 나 approved: … 입니다({text!r})",
-             "section-unknown": "알 수 없는 절 {name}. 함수의 절은 requires, gives, always 입니다",
-             "section-order": "절 {name} 의 자리가 맞지 않습니다. 함수의 절은 requires, gives, always 의 차례로 하나씩 적습니다",
+             "section-unknown": "알 수 없는 절 {name}. 함수의 절은 requires, gives, always 와, 적지 않아도 되는 "
+                                "examples 입니다",
+             "section-order": "절 {name} 의 자리가 맞지 않습니다. 함수의 절은 requires, gives, always, examples 의 차례로 "
+                              "하나씩 적습니다",
              "section-missing": "절 {name} 이(가) 없습니다. 내용이 없으면 none 이라고 적습니다",
              "outside": "절 밖의 줄입니다({text!r})",
              "not-yet": "{what} 은(는) 아직 받지 않습니다({later})",
@@ -1570,10 +1593,21 @@ entry("function-form", "error", "오류", "함수 파일을 해석하지 못했�
              "refused-bare": "갈래 없는 gives 는 거절하지 못합니다. 거절은 when 갈래에 적습니다",
              "since-guard": "since guard 는 when 갈래의 값에만 적습니다. 갈래 없는 gives 에는 근거가 될 조건이 없습니다"
                             "(결정 168, 169)",
-             "since-ref": "함수의 since 는 아직 guard 만 받습니다(since {ref}). 다른 단위의 명제를 인용하는 since 는 다음 "
-                          "단위가 다룹니다",
+             # 2단계의 마(fn_cited): 다른 단위의 명제를 인용하는 since. 결정표도 이 조각을 쓴다
+             "since-ref": "{noun}의 since 에는 guard 만 적거나, 그 값이 부르는 함수나 결정표의 명제('since <단위>.<명제>', 여럿이면 "
+                          "쉼표로 이음)를 적습니다(since {ref})",
+             "since-mixed": "guard 와 다른 단위의 명제를 한 since 에 함께 적지 못합니다(since {ref})",
+             "since-unit": "since {ref} 의 {unit} 을(를) 그 값이 부르지 않습니다. 근거로 인용하는 명제는 그 값이 바로 부르는 함수나 "
+                           "결정표의 것입니다",
+             "since-statement": "since {ref}: {noun} {unit} 에 명제 {id} 이(가) 없습니다({unit} 의 명제: {ids})",
+             # 2단계의 마(fn_examples): examples 절. 결정표도 이 조각을 쓴다
+             "example-form": "예시 {id} 은(는) '{id}  call: {name}(<입력>: <값>, …)' 과 그 아래의 'expect: <조건>' 이나 'expect: "
+                             "refused <사유>' 로 적습니다",
+             "example-call": "예시 {id} 의 call 은 '{name}({params})' 꼴로, 입력마다 이름을 붙여 적습니다",
+             "example-value": "예시 {id} 의 입력 {param} 에는 타입 {type} 의 값 하나를 리터럴로 적습니다",
+             "example-refused": "예시 {id} 의 refused {word}: 머리줄의 refuses 에 적은 사유({words})여야 합니다",
              "since-place": "since 는 갈래의 값에만 적습니다({where})",
-             "since-inner": "since guard 는 갈래의 값 전체의 근거라 값의 맨 끝에 하나만 적습니다. 식 안쪽의 since 는 받지 "
+             "since-inner": "since {refs} 는 갈래의 값 전체의 근거라 값의 맨 끝에 하나만 적습니다. 식 안쪽의 since 는 받지 "
                             "않습니다",
              "evidence": "명제 {id} 의 증거 줄은 requires checked 여야 합니다. 함수의 명제는 아직 check 로만 확인합니다",
              "clause": "명제 {id} 에는 {clause} 절을 쓸 수 없습니다",
@@ -1584,8 +1618,7 @@ entry("function-form", "error", "오류", "함수 파일을 해석하지 못했�
              "clash": "함수 {name} 의 이름이 어휘 {vocab} 의 {what} 과(와) 같습니다",
              "clash-feature": "함수 {name} 의 이름이 같은 폴더의 기능 {name} 과(와) 같습니다. 부름이 어느 쪽인지 갈리지 않습니다",
              "cycle": "함수 {name}: {path} 처럼 자기 자신을 다시 부릅니다. 함수에는 재귀가 없습니다(6절)"},
-      forms={"command": "{name} 은(는) 함수 파일입니다. 함수는 아직 check 로만 검사합니다(C-54 가. 다른 명령은 2단계의 마가 "
-                        "다룹니다)"})
+      forms={"command": "{name} 은(는) 함수 파일입니다. 이 명령은 기능만 받습니다(함수에는 상태와 사건열이 없음)"})
 # C-57(199-2 의 답 (가), 사용자가 2026-12-20 에 정함, 결정 284): 함수 쪽의 선택 규칙(결정 118, 134). when 갈래의 조건이 살피는
 # 식(비교, is one of, between 의 왼쪽 식과 그대로 조건으로 쓴 예·아니오 값. 같은 나무는 하나)이 둘 이상이거나 갈래가 다섯을
 # 넘으면 결정표로 쓴다. 결정표 쪽은 decision-choice 다
@@ -1687,6 +1720,11 @@ entry("callee-basis", "error", "오류",
       "{where}: 부른 {noun} {name} 의 담는 자리와 근거가 확인되지 않습니다({file}: {detail}). " + CALLEE, "sub-basis",
       forms={"nested": "{where}: 부른 {noun} {name} 이(가) 부르는 {inner_noun} {inner} 의 담는 자리와 근거가 확인되지 "
                        "않습니다({file}: {detail}). " + CALLEE})
+# 2단계의 마(fn_cited, 발견 18): 다른 단위의 명제를 since 로 인용한 값에서, 부르는 쪽이 넘긴 인자에 그 명제가 거짓이다. 그 단위의
+# check 는 범위가 연 입력에서만 그 명제를 보았으므로 여기서 드러날 수 있다
+entry("cited-false", "error", "오류",
+      "{where}: 근거로 인용한 명제 {ref} 이(가) {noun} {name} 의 입력 {input} 에서 거짓입니다(결과 {result}). 이 단위의 입력 "
+      "{caller} 이(가) 그 인자를 넘깁니다", "sub-basis")
 # 거절할 수 있는 함수의 부름은 부르는 쪽이 since 로 거절 갈래에 닿지 않음을 보일 때만 받는다(196-1 의 답, 사용자가
 # 2026-12-19 에 정함. 발견 20). 가장 좁은 꼴은 requires 가 있는 함수의 부름과 같다: 부름이 since 바로 안에 있어야 하고(as 는
 # 지남), 함수와 결정표 안에서는 when 갈래의 값과 result 칸 전체에 붙인 since guard 뿐이다. 근거가 성립하는지는 기능이면 탐색이
@@ -1742,8 +1780,9 @@ entry("decision-form", "error", "오류", "결정표 파일을 해석하지 못�
              "param": "입력 {param} 에 타입이 없습니다. 결정표의 입력은 '<이름>: <타입>' 으로 적습니다",
              "type": "{what}의 타입 {type} 은(는) 결정표에 쓸 수 없습니다. 결정표의 입력과 결과는 어휘 {vocab} 의 수 타입, 이름 "
                      "붙은 열거 타입, 이름 붙은 예·아니오 타입, yes or no 입니다",
-             "section-unknown": "알 수 없는 절 {name}. 결정표의 절은 table, always 입니다",
-             "section-order": "절 {name} 의 자리가 맞지 않습니다. 결정표의 절은 table, always 의 차례로 하나씩 적습니다",
+             "section-unknown": "알 수 없는 절 {name}. 결정표의 절은 table, always 와, 적지 않아도 되는 examples 입니다",
+             "section-order": "절 {name} 의 자리가 맞지 않습니다. 결정표의 절은 table, always, examples 의 차례로 하나씩 "
+                              "적습니다",
              "section-missing": "절 {name} 이(가) 없습니다. table 에는 머리 행과 행을, always 에는 명제나 none 을 적습니다",
              "table-line": "table 의 줄은 '|' 로 시작하고 끝나는 표의 행이어야 합니다({text!r})",
              "head": "table 의 머리 행은 '| # | <살펴볼 식> | … | result |' 꼴이어야 합니다({text!r})",
@@ -1767,10 +1806,8 @@ entry("decision-form", "error", "오류", "결정표 파일을 해석하지 못�
              "refused": "행 {row} 의 result {text!r}: 거절은 'refused <사유>' 로 적고, 그 사유를 머리줄의 refuses 에 "
                         "적습니다(6절)",
              "since-any": "행 {row} 의 칸이 모두 any 라 since guard 의 근거가 될 조건이 없습니다(결정 111, 169)",
-             "since-ref": "결정표의 since 는 아직 guard 만 받습니다(since {ref}). 다른 단위의 명제를 인용하는 since 는 다음 "
-                          "단위가 다룹니다",
              "since-place": "since 는 result 칸에만 적습니다({where})",
-             "since-inner": "since guard 는 result 칸 전체의 근거라 칸의 맨 끝에 하나만 적습니다. 식 안쪽의 since 는 받지 "
+             "since-inner": "since {refs} 는 result 칸 전체의 근거라 칸의 맨 끝에 하나만 적습니다. 식 안쪽의 since 는 받지 "
                             "않습니다",
              "evidence": "명제 {id} 의 증거 줄은 requires checked 여야 합니다. 결정표의 명제는 아직 check 로만 확인합니다",
              "twice": "함수나 결정표 {name} 이(가) 같은 폴더에 둘 있습니다({files})",
@@ -1779,8 +1816,7 @@ entry("decision-form", "error", "오류", "결정표 파일을 해석하지 못�
              "clash": "결정표 {name} 의 이름이 어휘 {vocab} 의 {what} 과(와) 같습니다",
              "clash-feature": "결정표 {name} 의 이름이 같은 폴더의 기능 {name} 과(와) 같습니다. 부름이 어느 쪽인지 갈리지 않습니다",
              "cycle": "결정표 {name}: {path} 처럼 자기 자신을 다시 부릅니다. 함수와 결정표에는 재귀가 없습니다(6절)"},
-      forms={"command": "{name} 은(는) 결정표 파일입니다. 결정표는 아직 check 로만 검사합니다(C-54 나. 다른 명령은 2단계의 마가 "
-                        "다룹니다)"})
+      forms={"command": "{name} 은(는) 결정표 파일입니다. 이 명령은 기능만 받습니다(결정표에는 상태와 사건열이 없음)"})
 # 선택 규칙(결정 118, 134): 식 하나만 살피고 행이 다섯 이하인 결정표는 오류다. 살피는 식은 any 가 아닌 칸이 있는 머리의 식이다
 # (모든 칸이 any 인 열은 보지 않으므로 세지 않음. 가장 좁은 꼴)
 entry("decision-choice", "error", "오류",

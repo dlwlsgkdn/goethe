@@ -8,9 +8,11 @@
 from .errors import GoetheError
 from .ir import walk
 from .model import Model
+from .numeric import VALUE_OF, Units, interval, value_env
 from .registry import diag
 from .syntax import load as load_files, rel
 
+FAR = 10 ** 30      # 횟수의 실제 값의 위 끝을 대신하는 수(count_mixed)
 EVIDENCE = ("proved", "checked", "tested", "monitored", "assumed")
 
 
@@ -150,9 +152,11 @@ def warnings(vocab, feat, world):
     # 자리(location)의 section 도 표의 갈래다(explore 의 공허함과 같음. C-50의 독립 검토)
     exprs += [(r["guard"], f"{table} #{r['id']}", at(section=table, row=r["id"], line=r.get("line")))
               for r in feat.rows if r["guard"] is not None]
+    envs = {id(r["guard"]): value_env(vocab, r) for r in feat.rows if r["guard"] is not None}
     uncapped = {id(x["expect"]) for x in feat.examples}
     for e, who, where in exprs:
-        seen = set()
+        seen, ways = set(), {}
+        polarity(e, 0 if where["section"] == table else 1, envs.get(id(e), {}), vocab, ways)
         for n in walk(e):
             if n[0] == "count" and n[1] not in events and n[1] not in seen:
                 seen.add(n[1])
@@ -168,6 +172,9 @@ def warnings(vocab, feat, world):
             elif n[0] == "cmp" and count_field(n, exact):   # 횟수와 필드의 비교(평가 반복 9바퀴의 오류 1, C-50)
                 out.append(diag("count-over-cap", where, where=who, cap=Model.CAP, op=n[1],
                                 events=", ".join(count_field(n, exact)), form="field"))
+            elif n[0] == "cmp" and count_mixed(n, ways[id(n)], vocab, exact):   # 횟수와 필드가 같은 쪽(2단계의 마)
+                out.append(diag("count-over-cap", where, where=who, cap=Model.CAP, op=n[1],
+                                events=", ".join(count_mixed(n, ways[id(n)], vocab, exact)), form="mixed"))
             if n[0] == "between":   # 두 끝을 각각 비교로 본다(C-05). 아래 끝은 at least, 위 끝은 at most 다
                 for op, end, text in (("at least" if n[4] else "more than", n[2], "between"),
                                       ("at most" if n[5] else "less than", n[3], "between … and")):
@@ -181,6 +188,9 @@ def warnings(vocab, feat, world):
                     elif count_field(c, exact):     # at most 와 같다(C-50의 독립 검토)
                         out.append(diag("count-over-cap", where, where=who, cap=Model.CAP, op=text,
                                         events=", ".join(count_field(c, exact)), form="field"))
+                    elif count_mixed(c, ways[id(n)], vocab, exact):
+                        out.append(diag("count-over-cap", where, where=who, cap=Model.CAP, op=text,
+                                        events=", ".join(count_mixed(c, ways[id(n)], vocab, exact)), form="mixed"))
 
     # does 와 emits 칸의 식이 읽는 횟수도 탐색이 센다(model.table_exprs, C-49). 없는 사건의 횟수는 늘 0 이므로 행의 조건과
     # 같은 주의를 낸다. 예전에는 그 자리의 횟수가 untracked-count 로 멈췄다(독립 검토가 찾음)
@@ -313,6 +323,96 @@ def count_field(n, exact=frozenset()):
             names = [e for e in counts if e not in exact]
             return list(dict.fromkeys(names))
     return []
+
+
+def count_mixed(n, place, vocab, exact=frozenset()):
+    """횟수와 필드가 한쪽에 섞인 비교 n(count_terms 와 count_field 가 보지 않는 것)에서, 상한에서 멈춘 횟수로는 참이고 실제
+    횟수로는 거짓일 수 있는 횟수의 사건들(적힌 차례, 겹침 없이). 2단계의 마가 더했다(PR #205 의 넘길 것 6).
+
+    멈춘 횟수는 실제보다 작기만 하다. 그래서 왼쪽 - 오른쪽에 더해지는 횟수는 at most 와 less than 을, 빼지는 횟수는 at least 와
+    more than 을 거짓으로 통과시킨다. place 는 문장 안에서 비교가 놓인 쪽과 변수의 환경이다(polarity). 쪽이 -1 이면 비교가 참인
+    것이 문장을 깨는 쪽이라 거꾸로 보고, 0 이면(양쪽 다 쓰임) 어느 쪽이든 알린다. 필드의 타입의 한계 안에서는 그런 일이 없으면
+    알리지 않는다(횟수 더하기 0 이상인 필드가 2 인 것은 횟수가 3 에 닿은 뒤 참일 수 없다). 거짓으로 깨지기만 하는 비교에도 내지
+    않는다. 위반은 탐색이 시나리오와 함께 보이고 그 줄이 포화를 적는다(C-48)."""
+    nodes = list(walk(n))
+    if not any(x[0] == "field" for x in nodes) or not any(x[0] == "count" for x in nodes):
+        return []
+    way, env = place
+    grows = {"at most": 1, "less than": 1, "at least": -1, "more than": -1}.get(n[1], 0)
+    out = []
+    for event, sign in count_signs(n[2], 1) + count_signs(n[3], -1):
+        if event in exact or event in out:
+            continue
+        for holds in ((True, False) if not way else (way > 0,)):    # 멈춘 수로 본 비교의 답
+            if grows and sign and (sign == grows) != holds:
+                continue
+            # 멈춘 수로 참이거나(횟수가 상한), 실제로 참인데(횟수가 상한 너머) 멈춘 수로 거짓이어야 한다
+            if can_hold(n, event, Model.CAP if holds else None, env, vocab):
+                out.append(event)
+                break
+    return out
+
+
+def can_hold(n, event, capped, env, vocab):
+    """사건 event 의 횟수가 capped 일 때(None 이면 상한을 넘은 실제 횟수일 때) 비교 n 이 타입의 한계 안에서 참일 수 있는가. 다른
+    횟수는 0 부터다. 범위를 모르는 식이 있으면 그럴 수 있다고 본다."""
+    top = Model.CAP if capped is not None else FAR
+    names = {x[1] for x in walk(n) if x[0] == "count"}
+    env = dict(env, **{f"count {e}": (VALUE_OF, None, (0, top)) for e in names})
+    env[f"count {event}"] = (VALUE_OF, None, (capped, capped) if capped is not None else (Model.CAP + 1, FAR))
+
+    def named(e):
+        if isinstance(e, tuple):
+            return ("var", f"count {e[1]}") if e and e[0] == "count" else tuple(named(x) for x in e)
+        return [named(x) for x in e] if isinstance(e, list) else e
+
+    a, b = interval(named(n[2]), env, vocab), interval(named(n[3]), env, vocab)
+    if a is None or b is None:
+        return True
+    return {"at most": a[0] <= b[1], "less than": a[0] < b[1], "at least": a[1] >= b[0], "more than": a[1] > b[0],
+            "equals": a[0] <= b[1] and b[0] <= a[1], "is not": not (a[0] == a[1] == b[0] == b[1])}[n[1]]
+
+
+def count_signs(e, s):
+    """식 e 가 읽는 횟수마다 (사건, 부호). 횟수가 늘면 e 가 늘거나 그대로이면 s, 줄거나 그대로이면 -s, 모르면 0 이다."""
+    k = e[0]
+    if k == "count":
+        return [(e[1], s)]
+    if k == "bin":
+        return count_signs(e[2], s) + count_signs(e[3], s if e[1] == "+" else -s)
+    if k in ("larger", "smaller"):
+        return count_signs(e[1], s) + count_signs(e[2], s)
+    if k in ("as", "since"):
+        return count_signs(e[1], s)
+    if k in ("times", "div") and e[2][0] == "num" and e[2][1] and (k == "times" or e[2][1] > 0):
+        return count_signs(e[1], s if e[2][1] > 0 else -s)
+    if k == "times" and e[1][0] == "num" and e[1][1]:
+        return count_signs(e[2], s if e[1][1] > 0 else -s)
+    if k == "sum":      # 더하는 식만 안다. where 의 조건이 읽는 횟수는 모른다
+        return count_signs(e[1], s) + [(n[1], 0) for x in e[2:] if isinstance(x, tuple) for n in walk(x) if n[0] == "count"]
+    return [(n[1], 0) for n in walk(e) if n[0] == "count"]
+
+
+def polarity(e, way, env, vocab, out):
+    """식 e 안의 비교와 between 마다(id) 그것이 참일 때 문장이 참인 쪽인가와 그 자리의 환경(변수 → 엔티티)을 out 에 적는다.
+    쪽은 1 이면 그렇고, -1 이면 거꾸로이고, 0 이면 모르거나 양쪽 다다(exactly when 의 양쪽, where 의 조건, 표의 when 칸)."""
+    if isinstance(e, list):
+        for x in e:
+            polarity(x, 0, env, vocab, out)
+        return
+    if not isinstance(e, tuple) or not e:
+        return
+    k = e[0]
+    if k in ("cmp", "between"):
+        out[id(e)] = (way, env)
+    if k in ("forall", "forsome"):
+        polarity(e[3], way, dict(env, **{e[1]: Units(vocab, None).coll_entity(e[2], env)}), vocab, out)
+        return
+    if k == "sum":
+        env = dict(env, **{e[2]: Units(vocab, None).coll_entity(e[3], env)})
+    ways = {"and": (way, way), "or": (way, way), "not": (-way,), "implies": (-way, way)}.get(k, ())
+    for i, x in enumerate(e[1:]):
+        polarity(x, ways[i] if i < len(ways) else 0, env, vocab, out)
 
 
 def added_counts(e):

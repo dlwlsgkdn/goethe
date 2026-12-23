@@ -1,0 +1,2 @@
+# C-54 마: 표의 갈래의 빈틈을 선언된 전체에서 보고한다. 판정은 그대로다
+audit w/gap.goethe --world w/sparse.world

@@ -1,0 +1,160 @@
+# -*- coding: utf-8 -*-
+"""함수와 결정표의 구현 대조(명령 test --impl. 2단계의 마, 제안 문서 17.3 의 할 일 9).
+
+구현은 Python 모듈이고, 진술의 이름과 같은 이름의 함수 하나를 접점으로 둔다.
+  def Discount(subtotal, kind): …     입력마다 이름 붙은 인자 하나. 수는 int, 열거 값과 예·아니오는 그 이름(글, 결정 193과 194)
+  돌려준 값                           결과 타입의 값(수는 int, 그 밖은 이름)
+  거절                                머리줄의 refuses 에 적은 사유와 이름이 같은 예외를 냄
+범위가 연 입력 가운데 requires 가 성립하는 것을 모두 넣어 진술의 결과와 견준다. requires 가 거짓인 입력은 부르는 쪽의 몫이라
+넣지 않는다(6절). 구현은 기능의 구현처럼 별도 프로세스(implhost.py)에서 돌린다. 어댑터 프로그램은 아직 받지 않는다
+(프로토콜 jsonl 2 에 함수를 부르는 요청이 없다).
+
+증거는 장부에 적지 않는다. 함수와 결정표의 증거를 어디에 적을지는 정하지 않았다(PR 의 남은 질문)."""
+import json
+import os
+import time
+
+from .adapter import HostDied, is_adapter
+from .errors import GoetheError
+from .fn_examples import answer_text
+from .fn_questions import required
+from .function import examine, load, problems
+from .impl import CHUNK, IMPL_TIMEOUT, ImplProcess
+from .registry import diag, part
+from .result import add, failed, finish, new
+from .syntax import need_file, rel
+
+
+def start(path, name, deadline):
+    """구현의 모듈을 불러 함수 name 을 찾아 둔 프로세스와, 불러올 때 찍은 글."""
+    at = {"file": rel(path), "role": "impl"}
+    host = ImplProcess(path, deadline, name)
+    try:
+        try:
+            first = host.request()
+        except GoetheError as e:
+            if e.code != "impl-timeout":
+                raise
+            raise GoetheError("impl-timeout", at, seconds=IMPL_TIMEOUT, form="loading-unit", path=rel(path)) from None
+        if not first.get("loaded"):
+            raise GoetheError("impl-load", at, path=rel(path), detail=f"{first.get('exception')}: {first.get('detail')}")
+    except HostDied as e:
+        host.close()
+        raise GoetheError("impl-load", at, path=rel(path), detail=part("test-mismatch", "exited", status=e.code))
+    except BaseException:
+        host.close()
+        raise
+    return host, first.get("out", "")
+
+
+def said(f, reply):
+    """구현의 답 하나를 진술의 결과(function.Function.answer)와 견줄 꼴과, 보일 글로."""
+    kind, x = reply[0], reply[1]
+    if kind == "raised":
+        if x in f.refuses:
+            return ("refused", x), f"refused {x}"
+        return ("raised", x), part("test-mismatch", "raised", exception=x, detail=reply[2])
+    want_num = f.vocab.types.get(f.result) is not None and hasattr(f.vocab.types[f.result], "lo")
+    ok = (isinstance(x, int) and not isinstance(x, bool)) if want_num else isinstance(x, str)
+    return ("value", x) if ok else ("other", None), str(x) if ok else json.dumps(x, ensure_ascii=False)
+
+
+def run_unit_test(args):
+    res = new("test")
+    try:
+        f, world = load(args.feature, args.world)
+    except GoetheError as e:
+        return failed(res, e)
+    res["unit"] = {"kind": f.KIND, "name": f.name}
+    res.update(impl=os.path.basename(args.impl), mismatch=None, evidence=None)
+    got = examine(f, world)
+    if problems(got):
+        res["spec_ok"] = False
+        res["refusal"] = add(res, diag("spec-not-checked", {"file": rel(f.path), "role": "feature"}))
+        return finish(res, 1)
+    res["spec_ok"] = True
+    at = {"file": rel(args.impl), "role": "impl"}
+    inputs = required(f, world)
+    deadline = time.monotonic() + IMPL_TIMEOUT
+    host = None
+    try:
+        need_file("impl", args.impl)
+        if is_adapter(args.impl):
+            raise GoetheError("impl-load", at, path=rel(args.impl), detail=part("impl-load", "unit"))
+        res["impl_output"] = {"load": "", "run": ""}
+        host, res["impl_output"]["load"] = start(args.impl, f.name, deadline)
+        for k in range(0, len(inputs), CHUNK):
+            chunk = inputs[k:k + CHUNK]
+            died = None
+            try:
+                reply = host.request({"calls": [dict(zip(f.params, x)) for x in chunk]})
+                results, out = reply["results"], reply["out"]
+            except HostDied as e:
+                host.close()
+                host, results, out, died = one_by_one(args.impl, f, chunk, deadline)
+                if died is None:
+                    raise GoetheError("impl-unstable", at, form="unit", status=e.code) from None
+            for x, (*answer, pos) in zip(chunk, results):
+                want = f.answer(x)
+                have, text = said(f, answer)
+                if have != want:
+                    res["impl_output"]["run"] += out[:pos]
+                    return mismatch(res, f, at, x, want, text)
+            res["impl_output"]["run"] += out
+            if died is not None:
+                return mismatch(res, f, at, chunk[len(results)], f.answer(chunk[len(results)]),
+                                part("test-mismatch", "exited", status=died))
+    except GoetheError as e:
+        return failed(res, e)
+    finally:
+        if host is not None:
+            host.close()
+    res["inputs"] = len(inputs)
+    return finish(res, 0)
+
+
+def one_by_one(path, f, chunk, deadline):
+    """프로세스가 끝난 묶음을 새 프로세스에 입력 하나씩 다시 넣는다. (프로세스, 끝나기 전의 결과들, 글, 끝난 코드나 None)."""
+    host, _ = start(path, f.name, deadline)
+    results, out = [], ""
+    for x in chunk:
+        try:
+            reply = host.request({"calls": [dict(zip(f.params, x))]})
+        except HostDied as e:
+            return host, results, out, e.code
+        results += [r[:-1] + [r[-1] + len(out)] for r in reply["results"]]
+        out += reply["out"]
+    return host, results, out, None
+
+
+def mismatch(res, f, at, args, want, text):
+    d = diag("test-mismatch", at, form="unit", expected=answer_text(want), actual=text, input=f.shown(args),
+             row=next((b["line"] for b in f.matched(dict(zip(f.params, args)))), None))
+    res["mismatch"] = add(res, d)
+    return finish(res, 1)
+
+
+def print_unit_test(res):
+    if "spec_ok" not in res:
+        return
+    if not res["spec_ok"]:
+        print(res["refusal"]["message"])
+        return
+    if "impl_output" not in res:
+        return
+    noun = {"function": "함수", "decision": "결정표"}[res["unit"]["kind"]]
+    print(res["impl_output"]["load"], end="")
+    print(f"구현 {res['impl']} 을(를) {noun} {res['unit']['name']} 와(과) 대조\n")
+    print(res["impl_output"]["run"], end="")
+    m = res["mismatch"]
+    if m:
+        print(m["message"])
+        print(f"  입력              : {m['params']['input']}")
+        print(f"  진술이 요구하는 것: {m['params']['expected']}")
+        print(f"  구현이 한 것      : {m['params']['actual']}")
+        print("\n결과: 실패. 증거를 기록하지 않았습니다.")
+        return
+    if res["errors"]:
+        return
+    print(f"  전수 대조  : 열거한 입력 {res['inputs']}가지 (requires 가 성립하는 것 모두)")
+    print(f"\n결과: 통과. {noun}의 증거는 아직 장부에 기록하지 않습니다.")

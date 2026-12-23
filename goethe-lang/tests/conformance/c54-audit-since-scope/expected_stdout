@@ -1,0 +1,18 @@
+감사 보고: 함수 Shift   진술 해시 d273e6efcab9   unapproved
+
+  문장      요구                상태  달성한 증거
+  (없음)
+
+이 단위가 기대는 것
+  전수      입력 total: 열거한 값 0, 10, 30, 60
+  거절      없음
+  겹침·빈틈  열거한 입력 4가지에서 저마다 갈래 하나에 맞음
+  since     gives: 근거 Cut.I1 이(가) 성립하는 모든 값에서
+  인용      gives 의 Cut.I1: 결정표 Cut 의 check 는 열거한 입력 8가지에서 확인함. 이 단위가 넘긴 인자 4가지 가운데 3가지는 그 밖이고(예 (total 8, grade Gold)) 거기서도 성립함을 이 단위의 check 가 봄
+  경계      없음
+  부른 단위  결정표 Cut (w/cut.goethe): check 통과(열거한 입력 8가지), approved: human, 1 questions
+              행 2 의 칸 'total less than 30': total 의 값 29 에 닿는 입력이 범위에 없음 (30 에는 닿음)
+
+  주의  승인되지 않은 진술입니다.
+
+결과: 실패. 승인되지 않은 진술입니다.

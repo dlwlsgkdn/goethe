@@ -1,0 +1,42 @@
+주의: w/cap.goethe:43: I7: 사건 횟수는 3 에서 멈추므로(포화) 횟수 Extend 을(를) 필드와 섞은 'at most' 비교는 실제 횟수로는 성립하지 않아도 통과할 수 있습니다
+
+기능 Hold  (어휘 Lodge, 범위 lodge: 대상의 인스턴스 2개)
+
+[1/4] 닫힘 검사
+  통과  상태 2 × 수신 사건 4 = 8칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 120개, 전이 960개를 모두 확인했습니다
+  통과  불변식 7개, 기한 0개의 조건, impossible 주장, 타이머 탈출, 담는 자리의 한계와 근거가 모든 상태에서 성립합니다
+  주의  사건 Extend 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다
+        시나리오: Extend(b1) → Extend(b1) → Extend(b1) → Extend(b1)
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Hold(b1)
+       ⇒ b1: Open → Held, emits nothing  (lifecycle #1)
+  #2  Hold(b2)
+       ⇒ b2: Open → Open, emits nothing  (lifecycle #2)
+  #3  Hold(b1) → Pay(b1)
+       ⇒ b1: Held → Held, paid 0 → 800, emits Paid(b1)  (lifecycle #3)
+  #4  Hold(b1) → Pay(b1) → Pay(b1)
+       ⇒ b1: Held → Held, emits nothing  (lifecycle #4)
+  #5  Hold(b1) → Extend(b1)
+       ⇒ b1: Held → Held, nights 0 → 1, emits nothing  (lifecycle #5)
+  #6  Hold(b1) → Extend(b1) → Extend(b1) → Extend(b1) → Extend(b1)
+       ⇒ b1: Held → Held, emits nothing  (lifecycle #6)
+  #7  Hold(b1) → Release(b1)
+       ⇒ b1: Held → Open, paid 0 → 0, emits nothing  (lifecycle #7)
+  #8  Pay(b1)
+       ⇒ 무시  (lifecycle #8)
+  #9  Extend(b1)
+       ⇒ 무시  (lifecycle #9)
+  #10 Release(b1)
+       ⇒ 무시  (lifecycle #10)
+  #11 Hold(b1) → Hold(b1)
+       ⇒ 무시  (lifecycle #11)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  통과  E1  Hold(b1) → Pay(b1)  ⇒  (held(booking: b1) equals yes) and (b1.paid equals 800)
+  통과  E2  Hold(b2)  ⇒  held(booking: b2) equals no
+
+결과: 통과. 'checked up to lodge' 증거를 장부에 기록했습니다.

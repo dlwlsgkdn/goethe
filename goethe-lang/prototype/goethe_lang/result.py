@@ -41,6 +41,12 @@
      탐색이 닿지 않은 칸. 그런 칸이 있을 때만 있음, 결정 254. reactions 표의 칸은 state 가 null)를 더했다
      C-54 다 가 판을 올리지 않고 audit 의 reliance 의 branches 에 by 를 더했다. 한 칸의 조건 행이 둘 이상이고 구문 짝(G 와
      not G, 결정 199의 두 짝)이 아닐 때만 있고 값은 'explored'다(탐색이 도달한 값마다 정확히 한 갈래가 성립하는지 봄, 결정 259)
+     C-54 마 가 판을 올리지 않고 더한 것. 기능의 결과는 예전 키 그대로이고, 있을 때만 있는 키만 늘었다: audit 의 reliance 의
+     branches 에 whole({gap, overlap{input, rows}}. 선언된 전체에서 본 겹침과 빈틈)과 calls 에 since(부른 단위가 다른 단위의
+     명제를 인용한 근거). 함수와 결정표를 받은 questions, test, diff, audit 의 결과에는 feature 대신 unit({kind, name})이
+     있다. questions 는 edges(경계마다 닿은 값과 닿지 않은 값), test 는 mismatch(어긋난 입력 하나)를 두고, diff 의 behaviour 는 갈래의 짝마다이고, audit 의 reliance 는 inputs,
+     refusals, whole, since, cited, edges, calls 다. 두 명령을 더했다: expand 의 entries(행이나 갈래마다의 펼친 꼴), fmt 의
+     text(새 글)와 changes([{line, before, after}])
 goethe.run() 의 인자 오류에는 command 가 None 이고 usage(argparse 가 표준 오류에 찍었을 글)가, --help 에는 help(도움말)가 있다.
 """
 FORMAT = 4

@@ -1,0 +1,18 @@
+function Pick(total: Won, grade: Grade) : Won     uses Pool  grammar: 2
+-- 식을 여러 꼴로 적은 함수. 머리의 주석은 그대로 둔다
+unapproved
+
+requires
+  total at most 60   -- 이중 부정
+gives
+  when total less than 10: 0     -- 줄 끝의 주석
+  when not (total less than 10): total - 1 - Cut(total: total, grade: grade) since Cut.I1
+always
+  I1  either (result at most total) or (result equals 0)
+      requires checked
+  I2  either (grade is one of Basic, Gold) or (result equals 0)
+      -- 두 줄에 걸친 문장 안의 주석
+      requires checked
+examples
+  E1  call: Pick( total: 9 , grade: Gold)
+      expect: result equals 0

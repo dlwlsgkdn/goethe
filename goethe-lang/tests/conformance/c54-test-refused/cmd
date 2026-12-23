@@ -1,0 +1,2 @@
+# C-54 마: 거절해야 하는 입력에 값을 낸 구현
+test w/room.goethe --impl w/room_zero.py --world w/pool.world

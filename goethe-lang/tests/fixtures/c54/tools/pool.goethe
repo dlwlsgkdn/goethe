@@ -1,0 +1,12 @@
+vocabulary Pool                               owner: human  grammar: 2
+-- C-54 마의 시험 자료: 판별 질문과 도구(questions, test --impl, diff, audit, expand, fmt)가 함수, 결정표, 갈래가 셋인 표를 보는 것
+type Won   is integer KRW, between 0 and 60 inclusive
+type Grade is one of Basic, Gold
+
+entity Desk
+  paid : Won (changes)
+
+event Pay(desk, total: Won, grade: Grade)
+event Charged(desk, amount: Won)
+event Rated(desk, grade: Grade)
+event Waved(desk)

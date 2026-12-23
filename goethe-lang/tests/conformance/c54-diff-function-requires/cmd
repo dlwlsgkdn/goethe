@@ -1,0 +1,2 @@
+# C-54 마: requires 가 받는 입력이 줄어든 함수
+diff w/room.goethe n/room.goethe --world w/pool.world

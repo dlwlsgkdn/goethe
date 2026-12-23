@@ -1,0 +1,2 @@
+# C-54 마: 문장의 either … or 를 and 로 바꾼 변이(PR #205 의 넘길 것 7)
+questions w/either_ok.goethe --world w/lodge.world

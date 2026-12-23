@@ -1,0 +1,34 @@
+feature Gap                                   uses Pool  grammar: 2
+-- 21 부터 29 까지 맞는 행이 없지만 범위 sparse 는 그 값을 열지 않는다
+unapproved
+
+assumes
+  none
+
+observes
+  received : Pay
+  emitted  : Charged, Waved
+  state    : Desk.paid
+
+reactions Desk
+  | # | on  | when                                | does                                                     | emits                                                    |
+  | 1 | Pay | total less than 10                  | nothing                                                  | Waved()                                                  |
+  | 2 | Pay | total between 10 and 20 inclusive   | desk.paid becomes LooseBill(total: total, grade: grade)  | Charged(amount: Bill(total: total, grade: grade))        |
+  | 3 | Pay | total at least 30                   | desk.paid becomes total                                  | Charged(amount: total)                                   |
+  requires checked
+
+always
+  I1  for every desk in desks: desk.paid at most 60
+      requires checked
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none
