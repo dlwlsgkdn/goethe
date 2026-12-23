@@ -426,7 +426,7 @@ def spelled(e):
     if k == "cmp":
         return f"{inner(e[2])} {e[1]} {inner(e[3])}"
     if k == "oneof":
-        return f"{inner(e[1])} is one of {', '.join(e[2])}"
+        return f"{inner(e[1])} is one of {', '.join(map(str, e[2]))}"
     if k == "between":
         return f"{inner(e[1])} between {inner(e[2])} and {inner(e[3])} inclusive"
     if k == "not":

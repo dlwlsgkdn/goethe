@@ -19,9 +19,10 @@ from collections import namedtuple
 from fractions import Fraction
 from itertools import product
 from math import gcd
+from weakref import WeakKeyDictionary
 
 from .ir import walk
-from .numeric import VALUE_OF, Units, callee, grid, interval, value_set
+from .numeric import ROUND, VALUE_OF, Units, callee, grid, interval
 
 FLIP = {"at least": "more than", "more than": "at least",
         "at most": "less than", "less than": "at most"}
@@ -32,7 +33,8 @@ JOINS = ("and", "or", "not", "implies", "iff")
 TRUE = ("cmp", "equals", ("num", 0), ("num", 0))
 TEST = {"at least": lambda d: d >= 0, "more than": lambda d: d > 0, "at most": lambda d: d <= 0, "less than": lambda d: d < 0,
         "equals": lambda d: d == 0, "is not": lambda d: d != 0}
-SOME = 1_024        # 식이 가질 수 있는 값을 모두 세는 상한. 넘으면 눈금과 양 끝으로 본다
+SOME = 4_096        # 식이 가질 수 있는 값을 모두 세려고 넣어 볼 값의 짝의 상한. 넘으면 눈금과 양 끝으로 본다
+SUMS = {"times": lambda a, b: a * b, "larger": max, "smaller": min, "rem": lambda a, b: a % abs(b), "div": None}
 LIMIT = 20_000      # empty 가 넣어 볼 값의 짝의 상한
 
 # 두 항의 차 left - right 를 k × 변하는 부분 + c 로 푼 것. name 은 변하는 부분의 이름, terms 는 그 식과 배수들이다
@@ -187,13 +189,59 @@ def number_type(e, env, vocab):
     return None
 
 
+def leaves(e, env, vocab, out):
+    """셈으로 이은 식 e 의 끝(입력, 받은 값, 필드, 부름)의 타입을 out 에 {끝의 글: 타입}으로 모은다. 타입을 모르는 끝(횟수 따위)이
+    있으면 False."""
+    if e[0] == "num":
+        return True
+    if e[0] in ("as", "since"):
+        return leaves(e[1], env, vocab, out)
+    if e[0] in SUMS or e[0] == "bin":
+        return all([leaves(x, env, vocab, out) for x in (e[2:4] if e[0] == "bin" else e[1:3])])
+    ty = number_type(e, env, vocab)
+    if ty is not None:
+        out[repr(e)] = ty
+    return ty is not None
+
+
+def total(e, at):
+    """셈으로 이은 식 e 의 값(걸음의 model.ev 와 같은 셈). at 은 {끝의 글: 값}이다. 0 으로 나누면 None."""
+    if e[0] == "num":
+        return e[1]
+    if e[0] in ("as", "since"):
+        return total(e[1], at)
+    if e[0] not in SUMS and e[0] != "bin":
+        return at[repr(e)]
+    a, b = (total(x, at) for x in (e[2:4] if e[0] == "bin" else e[1:3]))
+    if a is None or b is None or b == 0 and e[0] in ("div", "rem"):
+        return None
+    if e[0] == "bin":
+        return a + b if e[1] == "+" else a - b
+    return SUMS[e[0]](a, b) if e[0] != "div" else ROUND[e[3]](Fraction(a, b) / e[4]) * e[4]
+
+
+def every_value(e, env, vocab):
+    """식 e 가 선언된 전체에서 가질 수 있는 값 모두(차례대로). 끝마다 그 타입의 값을 모두 넣어 셈한다. 타입을 모르는 끝이 있거나 값의
+    짝이 SOME 을 넘으면 None."""
+    ends, n = {}, 1
+    if not leaves(e, env, vocab, ends):
+        return None
+    for ty in ends.values():
+        n *= len(ty.values) if ty.values else (ty.hi - ty.lo) // ty.step + 1
+    if n > SOME:
+        return None
+    got = {total(e, dict(zip(ends, vs))) for vs in
+           product(*(ty.values or range(ty.lo, ty.hi + 1, ty.step) for ty in ends.values()))}
+    return sorted(got - {None})
+
+
 def of_term(e, env, vocab):
     """변하는 식 하나의 값들."""
-    some = value_set(e, env, vocab)
-    if some is not None:
-        return Values(sorted(some))
     ty = number_type(e, env, vocab)
-    if ty is not None and not ty.values:
+    some = (ty.values and sorted(ty.values)) if ty is not None else every_value(e, env, vocab)
+    if some:
+        return Values(some)
+    if ty is not None:
         whole = range(ty.lo, ty.hi + 1, ty.step)        # 넓은 타입의 len 은 OverflowError 라 양 끝으로 셈한다
         return Values(None, whole[0], ty.step, whole[0], whole[-1])
     step, whole = grid(e, env, vocab) or 1, interval(e, env, vocab)
@@ -203,8 +251,28 @@ def of_term(e, env, vocab):
     return Values(None, lo, step, lo, hi) if lo <= hi else Values([])
 
 
+REACHED = WeakKeyDictionary()       # 어휘마다 센 값들 {(Line 의 이름, 환경): Values}. 같은 식을 조건마다 다시 세지 않는다
+
+
 def reach(ln, env, vocab):
     """Line 의 변하는 부분이 선언된 전체에서 가질 수 있는 값들."""
+    seen, key = REACHED.setdefault(vocab, {}), (ln.name, frozenset(env.items()))
+    if key not in seen:
+        seen[key] = reached(ln, env, vocab)
+    return seen[key]
+
+
+def reached(ln, env, vocab):
+    ends = [{} for _ in ln.terms]
+    for (x, _), got in zip(ln.terms, ends):
+        leaves(x, env, vocab, got)
+    if sum(map(len, ends)) > len({n for got in ends for n in got}):     # 항들이 같은 입력을 읽으면(price + price times qty) 함께 센다
+        whole = ("num", 0)
+        for x, k in ln.terms:
+            whole = ("bin", "+", whole, ("times", ("num", k), x))
+        some = every_value(whole, env, vocab)
+        if some:
+            return Values(some)
     parts, n = [], 1
     for x, k in ln.terms:
         got = of_term(x, env, vocab)
@@ -402,7 +470,7 @@ def empty(cond, env, vocab, types, given=None):
     변하는 부분끼리와 읽지 못하는 조건은 서로 상관없다고 보므로, True 이면 정말로 없고 False 이면 없는지 모르는 것이다. types 는
     열거인 식의 타입(이름이나 값의 목록)을 주는 함수, given 은 늘 성립하는 조건(requires)이다."""
     from .function import declared
-    cuts, names, free = {}, {}, set()
+    cuts, names = {}, {}
 
     def named(e):
         """열거의 값의 이름인가. 입력과 받은 값의 이름은 env 에 있다."""
@@ -439,9 +507,7 @@ def empty(cond, env, vocab, types, given=None):
                 return lambda v: test(d)
             cuts.setdefault(ln.name, (ln, set()))[1].add(zero(ln))
             return lambda v: test(ln.k * v[ln.name] + ln.c)
-        key = repr(e)
-        free.add(key)
-        return lambda v: v[key]
+        return pick(e, {"yes"})     # 예·아니오를 내는 식이나 읽지 못하는 조건. 맨 부름과 'equals yes' 는 같은 것을 읽는다
     holds = build(cond if given is None else ("and", given, cond))
     keys, values, n = [], [], 1
     for name, (ln, ats) in cuts.items():
@@ -450,12 +516,10 @@ def empty(cond, env, vocab, types, given=None):
         values.append({x for at in ats for x in (got.under(at), got.under(at, True), got.over(at)) if x is not None})
     for key, (x, words) in names.items():
         ty = types(x)
-        whole = ty if isinstance(ty, list) else declared(ty, vocab) if ty is not None and ty not in vocab.types else None
+        whole = ("yes", "no") if words <= {"yes", "no"} else ty if isinstance(ty, list) else \
+            declared(ty, vocab) if ty is not None and ty not in vocab.types else None
         keys.append(key)
         values.append(set(whole) if whole is not None else words | {None})       # None 은 적지 않은 다른 값이다
-    for key in free:
-        keys.append(key)
-        values.append({True, False})
     for vs in values:
         n *= len(vs)
     return n <= LIMIT and not any(holds(dict(zip(keys, vs))) for vs in product(*values))

@@ -25,6 +25,7 @@ from tests.test_c42_review_fixes import Copy, read
 from tests.test_c54_function import EXAMPLES, fixture
 
 from goethe_lang import boundary, whole  # noqa: E402
+from goethe_lang.errors import WDViolation  # noqa: E402
 from goethe_lang.expand import filled  # noqa: E402
 from goethe_lang.function import declared, load  # noqa: E402
 from goethe_lang.lint import count_mixed, load as load_feature, polarity  # noqa: E402
@@ -34,6 +35,7 @@ POOL = ("pool.goethe", "pool.world")
 VOCAB = """vocabulary Line                               owner: human  grammar: 2
 type Small is integer unit, between 0 and 12 inclusive
 type Tens  is integer unit, between 0 and 60 inclusive, step 10
+type Few   is integer unit, one of 3, 7
 type Kind  is one of A, B, C
 
 entity Box
@@ -93,7 +95,7 @@ def line(test):
     """수직선 위의 갈래를 시험하는 작은 어휘."""
     c = Copy(test)
     c.write("line.goethe", VOCAB)
-    c.write("line.world", "world line\nvalues Small: 0, 4, 5, 12\nvalues Tens: 0, 60\nbox b1: n 0\n")
+    c.write("line.world", "world line\nvalues Small: 0, 4, 5, 12\nvalues Tens: 0, 60\nvalues Few: 3, 7\nbox b1: n 0\n")
     return c
 
 
@@ -201,6 +203,29 @@ class BoundaryTest(unittest.TestCase):
                 spot = boundary.spots(w.cond(text))[0]
                 self.assertEqual(boundary.sides(spot, w.f.env(), w.v), want)
 
+    def test_values_of_products(self):
+        """곱, 나눗셈, 나머지, larger of 의 값도 눈금이 아니라 실제로 나오는 값이다(세 번째 독립 검토). 입력마다 그 식을 셈한 답과
+        견준다."""
+        w = Whole(line(self), "n: Small, m: Small, f: Few")
+        env = w.f.env()
+        for x in ("n times f", "n times n", "(n times f) - n", "n - (f times m)", "(m divided by f rounded down to 1) times 5",
+                  "remainder of n by f", "remainder of n by m", "(larger of n and f) times 2", "(smaller of n and 5) + f",
+                  "n - m", "(n - m) times f", "((n times f) + (n times m)) times 2"):
+            for bound in (0, 5, 9, 14, 40, 61):
+                for op in ("at least", "at most", "less than", "more than"):
+                    e = w.cond(f"({x}) {op} {bound}")
+                    spot = boundary.spots(e)[0]
+                    seen = set()
+                    for y in w.inputs:
+                        try:
+                            seen.add(w.f.ev(spot.x, y))
+                        except WDViolation:
+                            pass
+                    low = op in ("at least", "less than")
+                    want = (max((v for v in seen if v < bound or not low and v == bound), default=None),
+                            min((v for v in seen if v > bound or low and v == bound), default=None))
+                    self.assertEqual(boundary.sides(spot, env, w.v), want, (x, op, bound))
+
     def test_empty(self):
         """boundary.empty. 선언된 전체를 모두 넣어 본 답과 견준다. 있다고 할 수 있는 조건을 없다고 하지 않고, 두 입력을 견준 세
         갈래의 가운데가 빈 것은 안다(두 번째 독립 검토)."""
@@ -223,7 +248,9 @@ class BoundaryTest(unittest.TestCase):
         self.assertGreater(min(found.values()), 25)
         for text, want in (("(n equals m) and (not (n at most m))", True), ("(n equals m) and (n at least m)", False),
                            ("(k equals A) and (k is one of B, C)", True), ("(n at least 5) and (n at most 4)", True),
-                           ("(n at least 5) and (n at most 5)", False), ("not (either (k equals A) or (k is one of B, C))", True)):
+                           ("(n at least 5) and (n at most 5)", False), ("(big(n: n)) and (big(n: n) equals yes)", False),
+                           ("(big(n: n)) and (big(n: n) equals no)", True), ("(not big(n: n)) and (big(n: n) is not no)", True),
+                           ("not (either (k equals A) or (k is one of B, C))", True)):
             self.assertEqual(boundary.empty(w.cond(text), w.f.env(), w.v, types), want, text)
         self.assertTrue(boundary.empty(w.cond("n equals m"), w.f.env(), w.v, types, w.cond("n less than m")))
 
@@ -501,6 +528,7 @@ class QuestionsTest(unittest.TestCase):
     TILL = """vocabulary Till                               owner: human  grammar: 2
 type Won  is integer KRW, between 0 and 100 inclusive
 type Coin is integer KRW, one of 1, 5, 10, 50
+type Qty  is integer, between 1 and 3 inclusive
 type Kind is one of Basic, Gold
 
 entity Desk
@@ -639,6 +667,57 @@ event Waved(desk)
         self.assertEqual([x[0] for x in got[0]], ["lifecycle #2 의 조건 'total between 1 and 10 inclusive', "
                                                   "lifecycle #3 의 조건 'total more than 10'"])
         self.assertEqual(got[0], got[1])
+
+    def tray(self, *rows, vocab=TILL, put="Put"):
+        """사건 여럿을 덮는 행이 있는 표의 questions. 표 위의 글은 SHOP 이다."""
+        c = line(self)
+        c.write("till.goethe", vocab + "event Drop(desk)\nevent Rang(desk)\n")
+        c.write("till.world", "world till\nvalues Coin: 1, 5, 10\ndesk d1: size 1, paid 0\ndesk d2: size 5, paid 0\n")
+        text = SHOP.replace("uses Pool", "uses Till").replace("received : Pay", f"received : {put}, Drop").replace(
+            "emitted  : Waved", "emitted  : Waved, Rang")
+        c.write("f.goethe", text.replace(text[text.index("  | 1 |"):text.index("  requires checked")], "\n".join(rows) + "\n"))
+        res = c.run("questions", "f.goethe", "--world", c.path("till.world"))
+        self.assertEqual(res["exit"], 0, res["errors"] or res["diagnostics"])
+        return res
+
+    def test_a_row_of_two_events(self):
+        """한 행이 사건 여럿을 덮고 이웃이 그 가운데 한 사건만 싣는 값을 읽어도 멈추지 않고, 행을 적은 차례가 답을 바꾸지 않는다(세 번째
+        독립 검토). main 에서는 멈추지 않던 진술이다."""
+        wide, less, more, drop = (
+            "| Put, Drop | desk.size equals 5 | desk.paid becomes 0 | Waved() |",
+            "| Put | (not (desk.size equals 5)) and (coin less than 10) | desk.paid becomes coin | Rang() |",
+            "| Put | (not (desk.size equals 5)) and (coin at least 10) | desk.paid becomes coin | Waved() |",
+            "| Drop | not (desk.size equals 5) | nothing | Rang() |")
+        got = []
+        for order in ((wide, less, more, drop), (less, more, drop, wide)):
+            res = self.tray(*(f"  | {i} {r}" for i, r in enumerate(order, 1)))
+            got.append(sorted((q["change"], q["trace"]) for q in res["open"] if q["operator"] == "boundary"))
+        self.assertEqual(len(got[0]), 1)
+        self.assertEqual(got[0], got[1])
+        res = self.tray("  | 1 | Put, Drop | desk.paid at least 4 | desk.paid becomes 0 | Waved() |",
+                        "  | 2 | Put | (desk.paid less than 4) and (coin less than 10) | desk.paid becomes coin | Rang() |",
+                        "  | 3 | Put | (desk.paid less than 4) and (coin at least 10) | nothing | Waved() |",
+                        "  | 4 | Drop | desk.paid less than 4 | nothing | Rang() |")
+        self.assertIn("lifecycle #2 의 조건 'coin less than 10', lifecycle #3 의 조건 'coin at least 10'".replace("lifecycle", "reactions"),
+                      [q["target"] for q in res["open"]])
+
+    def test_a_call_written_bare_and_compared(self):
+        """같은 예·아니오 부름을 맨 부름과 equals yes 로 섞어 적은 행도 비지 않았음을 안다(세 번째 독립 검토)."""
+        res = self.tray("  | 1 | Put | not rich(desk: desk) | nothing | Waved() |",
+                        "  | 2 | Put | (rich(desk: desk)) and (coin less than 10) | nothing | Rang() |",
+                        "  | 3 | Put | (rich(desk: desk) equals yes) and (coin is one of 10, 50) | desk.paid becomes coin | Waved() |",
+                        "  | 4 | Drop | any | nothing | Rang() |",
+                        vocab=self.TILL + "define rich(desk) : yes or no\n  is desk.size at least 5\n")
+        self.assertIn("reactions #2 의 조건 'coin less than 10'", [q["target"] for q in res["open"]])
+
+    def test_a_product_of_inputs(self):
+        """곱의 바로 아래 값은 눈금(7500)이 아니라 실제로 나오는 값(6000)이다(세 번째 독립 검토). 닿을 수 없는 값을 범위에 없다고 적지
+        않는다."""
+        res, asked = self.ask("function F(coin: Coin, n: Qty) : Won     uses Till  grammar: 2\nunapproved\n\nrequires\n  none\ngives\n"
+                              "  when (coin times n) less than 25: 0\n  when (coin times n) between 25 and 60 inclusive: 1\n"
+                              "  when (coin times n) at least 100: 2\nalways\n  none\n", "values Coin: 1, 5, 10, 50\nvalues Qty: 1, 2, 3")
+        self.assertEqual([(e["values"], e["missing"]) for e in res["edges"]], [([20, 30], []), ([50, 100], [])])
+        self.assertIn(("갈래 3 의 조건 '(coin times n) at least 100'", {"coin": 50, "n": 2}), [(x[0], x[1]) for x in asked])
 
     def test_a_comparison_of_two_inputs(self):
         """두 입력을 견준 세 갈래의 가운데가 선언된 전체에서도 비면 묻지 않는다. 같은 경계의 보고는 양변을 바꿔 적어도 하나다(두 번째
@@ -1086,6 +1165,28 @@ event Waved(desk)
         self.assertEqual(updates("for every item in desk.lines: Billed(line: item, wallet: desk.payee)", "Billed"),
                          ["for every item in desk.lines: desk.payee.balance := desk.payee.balance + item.price  (Billed 의 효과)"])
 
+    def test_a_define_with_the_name_of_a_loop(self):
+        """맨 이름으로 읽는 정의와 for every 나 sum of 가 묶는 이름이 같으면 묶는 쪽을 바꾼다(세 번째 독립 검토). check 는 그 이름을
+        정의로 읽는다."""
+        c = line(self)
+        c.write("pool.goethe", self.WALLET + "event Capped(desk, line, wallet)\n  effect: wallet.balance increases by line.price + cap\n"
+                "event Summed(desk, wallet, k: Won)\n  effect: wallet.balance increases by (sum of (cap.price + k) for cap in desk.lines)\n"
+                "define cap : Won\n  is 2\n")
+        c.write("few.world", "world few\nvalues Won: 0, 10\nwallet w1: balance 50\nwallet w2: balance 0\ngoods A: item A\n"
+                "desk d1: paid 0, payer w1, payee w2, A x 5\n")
+        for emits, events, want in (
+                ("for every cap in desk.lines: Capped(line: cap, wallet: desk.payee)", "Capped",
+                 "for every cap2 in desk.lines: desk.payee.balance := desk.payee.balance + (cap2.price + cap)  (Capped 의 효과)"),
+                ("Summed(wallet: desk.payer, k: cap)", "Summed",
+                 "desk.payer.balance := desk.payer.balance + (sum of (cap2.price + cap) for cap2 in desk.lines)  (Summed 의 효과)")):
+            with self.subTest(events=events):
+                text = SHOP.format(first="amount less than 5", second="amount at least 5", does="amount").replace(
+                    "emitted  : Waved", f"emitted  : {events}, Waved").replace("Desk.paid\n", "Desk.paid, Wallet.balance\n")
+                c.write("shop.goethe", text.replace("| nothing                 | Waved() |", f"| nothing | {emits} |"))
+                res = c.run("expand", "shop.goethe", "--world", c.path("few.world"))
+                self.assertEqual(res["exit"], 0, res["errors"])
+                self.assertEqual(res["entries"][0]["updates"], [want])
+
     def test_filled(self):
         """효과 안의 sum of 와 for some 이 묶은 이름은 바꾸지 않고, 넣는 식의 이름과 겹치면 묶는 쪽을 바꾼다. 새 이름은 몸이 이미
         쓰는 이름이 아니다."""
@@ -1106,6 +1207,20 @@ def name_of(emit):
     """펼친 꼴의 내보냄 한 줄에서 사건의 이름('for every line in order.lines: StockReserved(…)' 도)."""
     head = emit.split("(")[0]
     return head.rpartition(": ")[2]
+
+
+class SpelledTest(unittest.TestCase):
+    def test_numbers_of_is_one_of(self):
+        """갈래가 살피는 식의 글에 정수의 is one of 가 들어도 검사기가 멈추지 않는다(세 번째 독립 검토. main 에도 있던 것)."""
+        c = tools(self)
+        c.write("is.goethe", "function Is(flag: yes or no, total: Won) : yes or no     uses Pool  grammar: 2\nunapproved\n\nrequires\n  none\n"
+                             "gives\n  either flag or (total equals 3)\nalways\n  none\n")
+        c.write("f.goethe", HEAD.format(name="F", params="total: Won", result="Won", vocab="Pool", requires="none") +
+                "  when Is(flag: (total is one of 1, 2), total: total): 0\n  when not Is(flag: (total is one of 1, 3), total: total): 1\n"
+                "always\n  none\n")
+        res = pool(c, "check", "f.goethe")
+        self.assertEqual((res["exit"], codes(res)), (2, ["function-choice"]))
+        self.assertIn("Is(flag: total is one of 1, 2, total: total)", res["errors"][0]["message"])
 
 
 class MixedCountTest(unittest.TestCase):

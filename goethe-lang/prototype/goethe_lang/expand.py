@@ -61,9 +61,14 @@ def based(e):
     return (e[1], f" since {', '.join(e[2])}") if e[0] == "since" else (e, "")
 
 
+def reads(e):
+    """식 e 가 맨 이름으로 읽는 것들. 인자 없는 정의도 이름만으로 적힌다."""
+    return {n[1] for n in walk(e) if n[0] == "var" or n[0] == "call" and not n[2]}
+
+
 def names(e):
     """식 e 에 적힌 이름들(읽는 것과 묶는 것)."""
-    return {n[1] for n in walk(e) if n[0] in ("var", "forall", "forsome")} | {n[2] for n in walk(e) if n[0] == "sum"}
+    return reads(e) | {n[1] for n in walk(e) if n[0] in ("forall", "forsome")} | {n[2] for n in walk(e) if n[0] == "sum"}
 
 
 def filled(e, given):
@@ -80,7 +85,7 @@ def filled(e, given):
         body = (e[1], e[4]) if e[0] == "sum" else (e[3],)
         name, inside = bound, {k: x for k, x in given.items() if k != bound}
         # 새 이름은 넣는 식이 읽는 이름도, 몸이 이미 쓰는 이름도 아니어야 한다
-        while any(n == ("var", name) for x in inside.values() for n in walk(x)) or \
+        while any(name in reads(x) for x in inside.values()) or \
                 name != bound and any(name in names(x) for x in body if x is not None):
             name += "2"
         if name != bound:
@@ -91,12 +96,20 @@ def filled(e, given):
     return tuple(filled(x, given) for x in e)
 
 
-def effect(u, emit, form):
-    """내보냄 emit 의 효과 u 의 (대상, 양). 효과는 어휘의 것이라 사건의 인자와 값의 이름으로 적혀 있다. 걸음(model)과 같게 그
-    내보냄에 적은 식을 넣는다. 지금 문법(6칸 행)의 효과는 인자만 이름으로 읽는다."""
-    loop = emit.foreach[0] if emit.foreach is not None else None
-    given = {n: ("var", loop) if a == core.EACH else based(a)[0] for n, a in emit.args + (emit.values if form == 2 else ())}
-    return filled(u.target, given), filled(u.amount, given)
+def effect(u, emit, form, updates):
+    """내보냄 emit 의 효과 u 의 (대상, 양, for every 의 이름과 모음). 효과는 어휘의 것이라 사건의 인자와 값의 이름으로 적혀 있다.
+    걸음(model)과 같게 그 내보냄에 적은 식을 넣는다. 지금 문법(6칸 행)의 효과는 인자만 이름으로 읽는다. 이 내보냄의 효과들
+    (updates)이 읽는 인자 없는 정의가 for every 의 이름과 같으면 그 이름을 바꾼다."""
+    args = emit.args + (emit.values if form == 2 else ())
+    loop, new = emit.foreach, emit.foreach and emit.foreach[0]
+    if loop is not None:
+        free = {n for v in updates if v.via == u.via for e in (v.target, v.amount) for n in reads(e)} - {n for n, _ in args}
+        taken = {n for _, a in args if a != core.EACH for n in names(a)}
+        while new in free or new != loop[0] and new in taken:
+            new += "2"
+    each = {} if loop is None or new == loop[0] else {loop[0]: ("var", new)}
+    given = {n: ("var", new) if a == core.EACH else filled(based(a)[0], each) for n, a in args}
+    return filled(u.target, given), filled(u.amount, given), loop and (new, loop[1])
 
 
 def update_texts(x, var):
@@ -104,8 +117,7 @@ def update_texts(x, var):
     out, at = [], {}
     for u in x.updates:
         emit = x.emits[u.via] if u.via is not None else None
-        loop = emit.foreach if emit is not None else None
-        target, amount = (u.target, u.amount) if emit is None else effect(u, emit, x.form)
+        target, amount, loop = (u.target, u.amount, None) if emit is None else effect(u, emit, x.form, x.updates)
         field = W.term(("field", target, u.field))
         why = f"  ({emit.event} 의 효과)" if emit is not None else ""
         amount, since = based(amount)

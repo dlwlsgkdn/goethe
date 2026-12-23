@@ -378,15 +378,16 @@ def boundary_mutants(vocab, feat, table):
         conds = [r["guard"] for r in rs]
         if len(rs) < 2 or boundary.paired(conds, vocab.grammar):
             continue
-        envs = [value_env(vocab, r) for r in rs]
-        for k, s, same in boundary.groups(conds, envs, vocab):      # 이웃한 갈래가 저마다 적은 같은 경계는 변이 하나다
+        # 갈래마다 묶는 받은 값이 다를 수 있다(사건 여럿을 덮는 행은 그 모두가 싣는 값만). 이 칸의 사건은 그 모두를 싣는다
+        env = {n: x for r in rs for n, x in value_env(vocab, r).items()}
+        for k, s, same in boundary.groups(conds, [env] * len(rs), vocab):       # 이웃한 갈래가 저마다 적은 같은 경계는 변이 하나다
             f2 = copy.deepcopy(feat)
-            f2.rows = replace_guards(f2.rows, dict(zip(ids, boundary.moved(conds, k, s, envs[k], vocab))), where)
+            f2.rows = replace_guards(f2.rows, dict(zip(ids, boundary.moved(conds, k, s, env, vocab))), where)
             f2.cut = boundary.cut(s)
             # 옮긴 조건에 맞는 값이 범위에만 없는 행. 공허해져도 진술이 기각한 것이 아니다(기각은 선언된 전체에도 없을 때)
             types, moved = cell_types(vocab, [e for _, e in where]), {x["id"] for x in rs}
             f2.moved = moved
-            f2.narrow = {r["id"] for r in f2.rows if r["id"] in moved and not boundary.empty(r["guard"], envs[0], vocab, types)}
+            f2.narrow = {r["id"] for r in f2.rows if r["id"] in moved and not boundary.empty(r["guard"], env, vocab, types)}
             more = "" if len(groups) == 1 or all(len(where) == len(cells(rs[j])) for j, _ in same) else (
                 " (" + ", ".join(e if st == REST else f"{st}, {e}" for st, e in where) + ")")
             out.append((", ".join(f"{table} #{rs[j]['id']} 의 조건 '{boundary.said(t)}'" for j, t in same) + more,
@@ -405,14 +406,14 @@ def kept(probs, f2):
 
 def replace_guards(rows, guards, where):
     """번호가 guards 에 있는 행의 조건을 칸들 where 에서만 새 조건으로 바꾼 행 목록. 행이 다른 칸도 덮으면 그 칸은 예전 조건의
-    행으로 남긴다(carve 처럼 같은 번호의 행)."""
-    out = []
+    행으로 남긴다(carve 처럼 같은 번호의 행). 새 조건은 이웃한 행의 조건도 읽으므로 그 행들이 묶는 받은 값을 함께 묶는다."""
+    out, binds = [], list(dict.fromkeys(n for i in guards for n in rows[i].get("binds", ())))
     for i, r in enumerate(rows):
         if i not in guards:
             out.append(r)
             continue
         rest = [c for c in cells(r) if c not in where]
-        new = dict(r, guard=guards[i], guard_text=f"{r['guard_text']} (경계를 옮김)")
+        new = dict(r, guard=guards[i], guard_text=f"{r['guard_text']} (경계를 옮김)", binds=binds)
         if not rest:
             out.append(new)
             continue
