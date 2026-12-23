@@ -12,7 +12,7 @@ import os
 from itertools import product
 
 from .decision import same
-from .diff import approval_change, file_change, verdict
+from .diff import approval_change, called_changes, file_change, verdict
 from .errors import GoetheError, WDViolation
 from .fn_examples import answer_text, example_holds
 from .formatter import WRITE
@@ -90,7 +90,8 @@ def guarantees(old, g, at, inputs):
                             text=WRITE(inw[sid]["expr"])))
         elif same(io[sid]["expr"]) != same(inw[sid]["expr"]):
             out.append(diag("statement-changed", dict(where, line=inw[sid]["line"]), id=sid))
-    return out + answers(old, g, at) + approval_change(old, g, at) + called_changes(old, g)
+    before, after = ({u.name: u for u in unit_calls(x)} for x in (old, g))
+    return out + answers(old, g, at) + approval_change(old, g, at) + called_changes(before, after)
 
 
 def answers(old, g, at):
@@ -111,17 +112,6 @@ def answers(old, g, at):
         if a[sid]["expect_text"] != b[sid]["expect_text"]:
             out.append(diag("clause-changed", where, id=sid, clause="expect", before=a[sid]["expect_text"],
                             after=b[sid]["expect_text"]))
-    return out
-
-
-def called_changes(old, g):
-    """두 진술이 함께 부르는 단위(그 단위가 부르는 것까지) 가운데 파일의 내용이 바뀐 것. 이 단위의 값과 since 의 근거가 그
-    파일에 기대므로, 견준 입력에서 결과가 같아도 적는다."""
-    before, out = {u.name: u for u in unit_calls(old)}, []
-    for u in unit_calls(g):
-        c = file_change(u.KIND, before[u.name].path, u.path) if u.name in before else None
-        if c:
-            out.append(diag("called-changed", c[0], noun=u.NOUN, name=u.name, **c[1]))
     return out
 
 

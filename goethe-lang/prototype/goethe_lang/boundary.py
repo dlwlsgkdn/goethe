@@ -21,8 +21,10 @@ from itertools import product
 from math import gcd
 from weakref import WeakKeyDictionary
 
+from .errors import WDViolation
 from .ir import walk
-from .numeric import ROUND, VALUE_OF, Units, callee, grid, interval
+from .model import View, ev
+from .numeric import ROUND, VALUE_OF, Units, callee, grid, interval, value_env
 
 FLIP = {"at least": "more than", "more than": "at least",
         "at most": "less than", "less than": "at most"}
@@ -547,13 +549,46 @@ def merged_text(questions):
     return "" if n == len(questions) else f"  (변이 {n}개. 같은 경계를 옮긴 것은 한 번만 묻습니다)"
 
 
-def paired(conds, grammar=2):
-    """한 칸의 두 조건이 구문으로 배타와 덮음을 아는 짝인가(G 와 not G, 결정 199의 두 짝. audit 의 "겹침·빈틈"과 같은 잣대)."""
-    from .closure import other_pair
-    if len(conds) != 2:
-        return False
-    a, b = conds
-    return a == ("not", b) or b == ("not", a) or (grammar == 2 and bool(other_pair(a, b)))
+def row_edges(model, reached):
+    """기능의 표의 조건의 경계마다 탐색이 양쪽 값에 닿았는가(9절의 경계 줄, 2단계의 바). [{row, cond, expr, values, missing}].
+    values 는 닿은 쪽, missing 은 닿지 않은 쪽의 값이다(타입에 없는 쪽은 적지 않는다). reached 는 탐색이 도달한 상태들이고, 조건은
+    탐색처럼 그 행이 선 칸의 상태에서 가정 아래에서 일어날 수 있는 사건과 연 값에서만 본다. 같은 칸들의 갈래가 같은 경계를 적으면
+    처음 적은 행에 한 번 적는다. 표의 조건에 바로 적은 경계만 본다(가장 좁은 꼴. 정의와 부른 단위 안의 경계는 보지 않음)."""
+    from .formatter import WRITE
+    found = {}
+    for r in model.f.rows:
+        if r["kind"] != "transition" or r["guard"] is None:
+            continue
+        env = value_env(model.vocab, r)
+        where = tuple(sorted((s, e) for s in r["in"] for e in r["on"]))
+        for s in spots(r["guard"]):
+            found.setdefault((where, s.line.name, around(s, env, model.vocab)), (r, s, env, set()))
+    by = {}
+    for (where, _, _), (r, s, _, got) in found.items():
+        for c in where:
+            by.setdefault(c, []).append((r, s, got))
+    for st in reached if by else ():
+        seen = View(model, st)
+        for o in model.order_ids:
+            for evn in model.f.received:
+                here = by.get((model.ostate(st, o), evn))
+                if not here or not model.allowed(st, evn, o):
+                    continue
+                for args in model.inputs(evn):
+                    env = dict(args, **{model.subj_var: model.ref(o)})
+                    for _, s, got in here:
+                        try:
+                            got.add(ev(s.x, env, seen) - ev(s.bound, env, seen))
+                        except WDViolation:     # 값이 정해지지 않는 곳은 check 가 짚는다
+                            pass
+    out = []
+    for r, s, env, got in found.values():
+        lit = s.bound[1] if s.bound[0] == "num" else None
+        both = [d for d in sides(s, env, model.vocab) if d is not None]
+        got = {d + (lit or 0) for d in got}
+        out.append({"row": r["id"], "cond": said(s), "expr": WRITE(s.x if lit is not None else ("bin", "-", s.x, s.bound)),
+                    "values": [d for d in both if d in got], "missing": [d for d in both if d not in got]})
+    return out
 
 
 def said(spot):

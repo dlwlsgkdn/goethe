@@ -31,6 +31,9 @@
     for every <항목> in <대상>.<목록>: <사건>(<항목>: <항목>)(결정 114), 내보내는 사건의 괄호.
   - 식: 정의 호출의 위치 인자 → 이름 붙은 인자(결정 116), 비교와 and 둘레의 괄호(결정 117), 양쪽을 띄운 뺄셈(결정 149),
     정의의 since 줄 → 본문의 꼬리.
+  - 결과 타입이 yes or no 인 정의의 맨 부름이 조건이면 <부름> equals yes, not <부름> 이면 <부름> equals no(not 뒤의 부름을
+    괄호로 싼 원본은 not (<부름> equals yes)). 새 꼴은 맨 부름을 조건으로 받지 않는다(결정 260, 2단계의 바).
+  - 기능의 policy 절(옛 꼴은 none 만 받음)을 지운다. 새 꼴에는 이 절이 없다(2단계의 바). 그 절의 주석은 그 자리에 남긴다.
   - 기능이 받는데 어휘에 선언이 없는 사건의 선언(결정 190): 그 사건을 받거나 내보내는 기능들의 대상이 하나로 정해지면
     event <사건>(<대상>) 를
     어휘 끝에 더하고 보고에 따로 적는다(PR #174 의 남은 질문 (3)의 3. 이 도구의 PR 이 권고와 함께 정함).
@@ -347,7 +350,7 @@ LOOSE = {"and", "implies", "iff", "forall", "forsome"}
 
 def needs_paren(tag, ctx):
     """새 꼴에서 그 자리(ctx)에 괄호 없이 둘 수 없는 노드인가(expr.Parser2 의 prop, pitem, unit, operand, term)."""
-    if ctx in ("prop", "chain", "andchain"):
+    if ctx in ("prop", "arg", "chain", "andchain"):
         return False
     if ctx == "pitem":
         return tag in ("and", "implies", "iff")
@@ -360,9 +363,22 @@ def needs_paren(tag, ctx):
     return tag not in TERMS     # term
 
 
-def plan(sp, tree, params, rename, lead):
-    """옛 꼴의 식 트리 → 글에 넣을 것들 [(자리, 차례, 끝, 글)]. 차례: 0 ')', 1 빈칸, 2 인자의 이름, 3 '(', 4 바꿈."""
+CONDS = ("prop", "pitem", "unit", "atom", "andchain")      # 조건이 오는 자리. 나머지(인자, 비교의 항, 산술의 항)는 값의 자리다
+
+
+def yesno_defines(vocab):
+    """결과 타입이 yes or no(그 이름을 붙인 타입 포함)인 정의의 이름들."""
+    return {nm for nm, d in vocab.defines.items()
+            if " ".join((d["result"] or "").split()) == "yes or no" or d["result"] in vocab.bool_types}
+
+
+def plan(sp, tree, params, rename, lead, yesno=(), root="prop"):
+    """옛 꼴의 식 트리 → 글에 넣을 것들 [(자리, 차례, 끝, 글)]. 차례: -1 ' equals yes', 0 ')', 1 빈칸, 2 인자의 이름, 3 '(',
+    4 바꿈. yesno 는 결과 타입이 yes or no 인 정의의 이름들이고, 조건의 자리에 그대로 온 그 부름에 equals 를 붙인다(결정 260)."""
     edits = []
+
+    def bare(n):
+        return n[0] == "call" and n[1] in yesno
 
     def start(n):
         return sp.spans[sp.outer[id(n)][0]][0] + lead
@@ -371,8 +387,18 @@ def plan(sp, tree, params, rename, lead):
         return sp.spans[sp.outer[id(n)][1] - 1][1] + lead
 
     def go(n, ctx):
-        tag = n[0]
-        if id(n) not in sp.paren and needs_paren(tag, ctx):
+        tag = shape = n[0]
+        if tag == "not" and bare(n[1]) and id(n[1]) not in sp.paren and id(n) not in sp.paren:
+            edits.append((start(n), 4, start(n[1]), ""))        # not f(…) → f(…) equals no
+            edits.append((end(n), -1, None, " equals no"))
+            if needs_paren("cmp", ctx):
+                edits.append((start(n), 3, None, "("))
+                edits.append((end(n), 0, None, ")"))
+            return go(n[1], "arg")
+        if ctx in CONDS and bare(n):                            # f(…) → f(…) equals yes. 원본의 괄호가 있으면 그 안에 붙인다
+            edits.append((sp.spans[sp.inner[id(n)][1] - 1][1] + lead, -1, None, " equals yes"))
+            shape = "cmp"
+        if id(n) not in sp.paren and needs_paren(shape, ctx):
             edits.append((start(n), 3, None, "("))
             edits.append((end(n), 0, None, ")"))
         if tag in ("forall", "forsome"):
@@ -420,7 +446,7 @@ def plan(sp, tree, params, rename, lead):
                 raise HandOver(f"정의 {nm} 의 인자 수가 매개변수 수와 다름")
             for p, a in zip(params[nm], args):
                 edits.append((start(a), 2, None, p + ": "))
-                go(a, "prop")
+                go(a, "arg")
         elif tag == "lookup":
             go(n[2], "term")
         elif tag == "field":
@@ -434,7 +460,7 @@ def plan(sp, tree, params, rename, lead):
             coll(c[2])
         elif c[0] == "pathcoll":
             go(c[1], "term")
-    go(tree, "prop")
+    go(tree, root)
     text = sp.text.strip()
     for k, (k_kind, v) in enumerate(sp.t):     # 뺄셈은 양쪽을 띄운다(결정 149). 옛 꼴의 '-' 는 뺄셈뿐이다
         if (k_kind, v) == ("sym", "-"):
@@ -468,17 +494,21 @@ def rename_tree(x, rename):
     return tuple(rename_tree(y, rename) for y in x)
 
 
-def norm_new(x, params):
-    """새 꼴의 트리를 옛 꼴의 트리와 견줄 꼴로: 호출 ("call", 이름, 인자, 이름들) → ("call", 이름, 인자)."""
+def norm_new(x, params, yesno=()):
+    """새 꼴의 트리를 옛 꼴의 트리와 견줄 꼴로: 호출 ("call", 이름, 인자, 이름들) → ("call", 이름, 인자). 예·아니오를 내는
+    부름의 equals yes 는 그 부름으로, equals no 는 그 부름의 not 으로 읽는다(결정 260)."""
     if isinstance(x, list):
-        return [norm_new(y, params) for y in x]
+        return [norm_new(y, params, yesno) for y in x]
     if not isinstance(x, tuple):
         return x
+    if x and x[0] == "cmp" and x[2][0] == "call" and x[2][1] in yesno and x[3] in (("var", "yes"), ("var", "no")):
+        call = norm_new(x[2], params, yesno)
+        return call if x[3][1] == "yes" else ("not", call)
     if x and x[0] == "call" and len(x) == 4:
         if list(x[3]) != list(params.get(x[1], [])):
             raise HandOver(f"정의 {x[1]} 의 인자 이름이 매개변수의 차례와 다름")
-        return ("call", x[1], norm_new(x[2], params))
-    return tuple(norm_new(y, params) for y in x)
+        return ("call", x[1], norm_new(x[2], params, yesno))
+    return tuple(norm_new(y, params, yesno) for y in x)
 
 
 def new_names(vocab, params):
@@ -514,7 +544,8 @@ def convert_core(text, vocab, params, mode="cond", rename=None, bound=(), since=
         sp.done()
     except GoetheError as err:
         raise HandOver(f"옛 꼴의 식으로 읽지 못함: {err}") from None
-    edits = plan(sp, tree, params, rename, lead)
+    yesno = yesno_defines(vocab)
+    edits = plan(sp, tree, params, rename, lead, yesno, "arg" if mode == "expr" else "prop")
     if since is not None:
         if tree[0] not in ("bin", "num", "var", "field", "call", "lookup", "sum", "count"):
             raise HandOver("since 가 붙은 정의의 본문이 수가 아니라 근거의 자리를 정하지 못함")
@@ -528,7 +559,7 @@ def convert_core(text, vocab, params, mode="cond", rename=None, bound=(), since=
         if got[0] != "since" or ", ".join(got[2]) != ", ".join(x.strip() for x in since.split(",")):
             raise HandOver("since 를 본문의 꼬리로 옮기지 못함")
         got = got[1]
-    if norm_new(got, params) != rename_tree(tree, rename):
+    if norm_new(got, params, yesno) != rename_tree(tree, rename):
         raise HandOver("옮긴 식이 옛 식과 같은 뜻으로 읽히지 않음")
     MINUS_SEEN.append(minus_count(tree))
     return edits, tree
@@ -1144,6 +1175,25 @@ def render_table(indent, rows, widths):
     return out
 
 
+def drop_policy(src, lines):
+    """policy 절(머리부터 마지막 none 까지)과 그 뒤의 빈 줄을 지운다(2단계의 바). 옛 꼴은 none 만 받으므로(policy-unsupported) 다른
+    내용은 여기 오지 않는다. 그 사이의 주석은 그 자리에 남기고, 주석이 있으면 빈 줄도 그대로 둔다. 줄을 지운 자리는 None 이다."""
+    heads = [i for i in range(len(src.lines)) if src.code(i)[:1].strip() and src.code(i).split()[0] == "policy"]
+    for h in heads:
+        end = next((i for i in range(h + 1, len(src.lines)) if src.code(i)[:1].strip()), len(src.lines))
+        last = max(i for i in range(h, end) if src.code(i).strip())
+        kept = any(src.rest(i).strip() for i in range(h, last + 1))
+        for i in range(h, last + 1):
+            if src.code(i).strip():
+                lines[i] = src.rest(i).strip() or None
+            elif not kept:
+                lines[i] = None
+        for i in range(last + 1, end) if not kept else ():
+            if src.lines[i].strip():
+                break
+            lines[i] = None
+
+
 def migrate_feature(fe, vp, rep):
     src = Src(fe.path)
     lines = list(src.lines)
@@ -1152,6 +1202,7 @@ def migrate_feature(fe, vp, rep):
     body, tail = Src.split(lines[0])
     lines[0] = body + MARK + tail
     secs = feature_sections(src)
+    drop_policy(src, lines)
     rows_by_line = {r["line"]: r for r in fe.f.rows}
     fe.any_rows = []        # 값을 바꾸거나 효과가 있는 사건을 내보내는 조건 없는 행(결정 169. 검증이 견주지 못할 때 씀)
     table = [i for i in secs.get("lifecycle", []) if src.code(i).strip().startswith("|")]

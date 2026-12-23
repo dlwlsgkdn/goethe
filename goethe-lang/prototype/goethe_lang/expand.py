@@ -11,7 +11,7 @@ from . import core
 from .errors import GoetheError
 from .formatter import Writer
 from .function import is_unit, load as load_unit
-from .ir import walk
+from .ir import sentence_texts, walk
 from .lint import load
 from .result import failed, finish, new, warn
 from .table import REST
@@ -188,9 +188,8 @@ def run_expand(args):
         return failed(res, e)
     warn(res, ws)
     c = core.expand(feat, vocab)
-    texts = {s["id"]: s["text"] for s in feat.assumptions + feat.invariants + feat.within}
-    texts.update({t["id"]: t["text"] for t in feat.timers if t.get("text")})
     res["feature"], res["table"] = feat.name, feat.table
+    texts = sentence_texts(feat)
     res["entries"] = [entry(x, feat, c, texts) for x in c.entries]
     return finish(res, 0)
 

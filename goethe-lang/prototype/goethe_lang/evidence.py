@@ -24,13 +24,15 @@ import subprocess
 import sys
 import tempfile
 
-from . import adapter
+from . import adapter, boundary
 from .check import run_check
 from .closure import other_pair
 from .errors import GoetheError
 from .explore import explore, unreached_cells
 from .fn_audit import print_unit_audit, run_unit_audit, sinces
+from .fn_questions import reached_text
 from .function import is_unit, resting_on
+from .ir import sentence_texts
 from .ledger import (NO_LEDGER, approval_hash, approval_load, approval_path, approval_world, dry_run, file_hash,
                      hashes, ledger_load, ledger_path)
 from .lint import load
@@ -402,13 +404,26 @@ def reliance(vocab, feat, world, max_states, tested=None, log_edges=None):
             # 구문 짝이 아닌 여러 갈래(2단계의 다, 결정 259)는 탐색이 도달한 값마다 정확히 하나가 성립하는지 본다. 결과의 판은
             # 올리지 않는다(C-52 의 unreached_cells 처럼 있을 때만 있는 키. result.py)
             branch["by"] = "explored"
-        # 조건이 리터럴과의 비교뿐이면 선언된 전체에서도 겹침과 빈틈을 본다(2단계의 마, whole.py). 있을 때만 있는 키다. 판정은 그대로다
+        # 조건이 리터럴과의 비교뿐이면 선언된 전체에서도 겹침과 빈틈을 본다(2단계의 마, whole.py). 볼 수 있을 때만 있는 키다. 판정은
+        # 그대로다. 둘 다 없으면 없다는 줄을 적는다(2단계의 바, PR #208 의 남은 질문 2). 구문 짝은 구문이 이미 모든 값에서 정하므로
+        # 적지 않는다
         at = [c for c, i in cells.items() if i == ids]
-        ending = all(any(r["kind"] == "impossible" and s in r["in"] and e in r["on"] for r in feat.rows) for s, e in at)
-        beyond = of_cell(vocab, feat, [byid[r] for r in ids], events, ending) if vocab.grammar == 2 else None
-        if beyond:
-            branch["whole"] = beyond
+        if vocab.grammar == 2 and (len(ids) == 1 or "by" in branch):
+            states = list(dict.fromkeys(s for s, _ in at if s is not None))
+            bare = [s for s, e in at if not any(r["kind"] == "impossible" and s in r["in"] and e in r["on"] for r in feat.rows)]
+            beyond = of_cell(vocab, feat, [byid[r] for r in ids], events, states, bare)
+            if beyond:
+                branch["whole"] = beyond
         out["branches"].append(branch)
+    # impossible 행이 근거로 든 문장(번호와 글. 발견 34, 2단계의 바)과, 조건에 적은 경계의 양쪽 값에 탐색이 닿았는가(9절의 경계 줄).
+    # 그런 행과 경계가 있을 때만 있는 키다. 탐색하지 않았으면 edges 는 None 이다
+    texts = sentence_texts(feat)
+    ends = [{"row": r["id"], "since": [{"id": s, "text": texts.get(s, "")} for s in r["since"]]}
+            for r in feat.rows if r["kind"] == "impossible"]
+    if ends:
+        out["impossible"] = ends
+    if any(boundary.spots(r.get("guard")) for r in feat.rows if r["kind"] == "transition"):
+        out["edges"] = boundary.row_edges(model, rep["order"]) if rep is not None else None
     declared = [nm for nm, d in vocab.defines.items() if d.get("basis") == "type"]
     reached = [nm for nm, d in vocab.defines.items() if d.get("bounds") is not None and d.get("basis") != "type"]
     fields = [f"{k}.{f}" for k, f in vocab.dynamic if (k, f) in vocab.field_types]
@@ -575,7 +590,7 @@ def spread(values):
 LABELS = {"가정": "가정      ", "위임": "위임      ", "관할 밖": "관할 밖   ", "넘긴 칸": "넘긴 칸   ",
           "닿지 않은 칸": "닿지 않은 칸 ",
           "밖의 문장": "밖의 문장  ", "축소": "축소      ", "범위의 끝": "범위의 끝  ", "전수": "전수      ", "겹침·빈틈": "겹침·빈틈  ",
-          "타입 한계": "타입 한계  ", "since": "since     ", "부른 단위": "부른 단위  "}
+          "타입 한계": "타입 한계  ", "since": "since     ", "impossible": "impossible  ", "경계": "경계      ", "부른 단위": "부른 단위  "}
 
 
 def print_reliance(rel, tr):
@@ -673,6 +688,12 @@ def print_reliance(rel, tr):
             else:
                 lines.append(f"{', '.join(s['places'])}: 근거 {', '.join(s['refs'])}, {how}")
     print_block("since", lines)
+    if rel.get("impossible"):       # 그런 행이 있을 때만 적는다(2단계의 바, PR #208 의 남은 질문 2)
+        print_block("impossible", [f"#{x['row']}: 근거 {s['id']}  {s['text']}".rstrip()
+                                   for x in rel["impossible"] for s in x["since"]])
+    if "edges" in rel:      # 조건에 적은 경계가 있을 때만 적는다(9절의 경계 줄, 2단계의 바)
+        print_block("경계", [unexplored] if rel["edges"] is None else
+                    [f"#{e['row']} 의 조건 '{e['cond']}': {reached_text(e)}" for e in rel["edges"]])
     if rel.get("calls"):    # 부른 함수와 결정표가 있을 때만 적는다(13-3 의 답 (가), 결정 280)
         noun = {"function": "함수", "decision": "결정표"}
         print_block("부른 단위", [f"{noun[c['kind']]} {c['name']} ({c['file']})" for c in rel["calls"]]

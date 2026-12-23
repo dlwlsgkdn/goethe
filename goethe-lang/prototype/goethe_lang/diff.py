@@ -9,6 +9,7 @@
   어휘와 범위로 검사해서 새 쪽 어휘와 범위의 변경을 보지 못했다(S/sound/s7, B1).
 - 보증의 변화: 문장과 그 딸린 절(lifecycle 의 resting 포함)에 더해, 어휘 파일과 범위 파일의 내용이 바뀌었으면 '변경'으로
   보인다. 어휘와 범위의 변경을 강화와 약화로 나누는 규칙은 아직 없어서 보수적으로 '변경'(동치 아님)으로 둔다.
+- 부른 함수와 결정표: 두 진술이 함께 부르는 단위의 파일의 내용이 바뀌었으면 견준 범위에서 동작이 같아도 '변경'으로 보인다(2단계의 바).
 - 동작의 차이: 이전 범위에서 견준다. 새 진술은 새 어휘로 그 범위를 읽어 돌린다. 범위 자체의 변경은 위의 '변경'이다.
 
 - 조건 행과 짝인 impossible(결정 263, 2단계의 마): 도달하지 않는다고 주장한 곳(짝인 조건들의 밖)이 줄면 '약화', 늘면 '강화',
@@ -34,6 +35,7 @@ from .fmt import describe, fmt_ev, fmt_trace
 from .formatter import WRITE, canon
 from .function import is_unit
 from .ir import args_of, trace_json
+from .ledger import is_approval_line
 from .lint import check_example_orders, check_world_stocks, load
 from .model import Model
 from .questions import distinguish
@@ -273,17 +275,19 @@ def text_change(before, after, where, name):
     return out
 
 
-def content(path):
+def content(path, skip_approval=False):
     """파일의 뜻이 있는 줄들: 주석과 빈 줄을 빼고, 줄 머리의 들여쓰기는 그대로 두고 그 뒤의 빈칸을 하나로 줄인
     (원본의 줄 번호, 글). 들여쓰기는 어휘에서 줄이 새 블록인지 앞 블록에 이어지는지를 가르므로 뜻이 있다."""
-    return [(ln.no, ln[:len(ln) - len(ln.lstrip())] + " ".join(ln.split())) for ln in read_lines(path) if ln.strip()]
+    return [(ln.no, ln[:len(ln) - len(ln.lstrip())] + " ".join(ln.split())) for ln in read_lines(path)
+            if ln.strip() and not (skip_approval and is_approval_line(ln))]
 
 
-def file_change(role, before, after):
-    """어휘나 범위 파일의 내용이 바뀌었으면 (자리, 문안의 값), 아니면 None. 자리는 새 쪽 파일의 처음 바뀐 줄이다."""
+def file_change(role, before, after, skip_approval=False):
+    """어휘나 범위 파일(부른 단위의 파일은 called_changes)의 내용이 바뀌었으면 (자리, 문안의 값), 아니면 None. 자리는 새 쪽 파일의
+    처음 바뀐 줄이다."""
     if os.path.abspath(before) == os.path.abspath(after):
         return None
-    a, b = content(before), content(after)
+    a, b = content(before, skip_approval), content(after, skip_approval)
     if [t for _, t in a] == [t for _, t in b]:
         return None
     sm = difflib.SequenceMatcher(None, [t for _, t in a], [t for _, t in b], autojunk=False)
@@ -292,6 +296,18 @@ def file_change(role, before, after):
     j = ops[0][3]
     line = b[j][0] if j < len(b) else (b[-1][0] if b else None)
     return {"file": rel(after), "role": role, "line": line}, {"before": rel(before), "after": rel(after), "n": n}
+
+
+def called_changes(before, after):
+    """두 진술이 함께 부르는 단위(그 단위가 부르는 것까지. {이름: 함수나 결정표}) 가운데 파일의 내용이 바뀐 것. 진술의 값과 since 의
+    근거가 그 파일에 기대므로 견준 곳에서 결과가 같아도 적는다. 승인 줄은 그 단위의 승인이라 뺀다(승인 해시와 같은 잣대.
+    ledger.approval_hash)."""
+    out = []
+    for name, u in after.items():
+        c = file_change(u.KIND, before[name].path, u.path, skip_approval=True) if name in before else None
+        if c:
+            out.append(diag("called-changed", c[0], noun=u.NOUN, name=u.name, **c[1]))
+    return out
 
 
 def example_key(x):
@@ -340,6 +356,9 @@ def run_diff(args):
         c = file_change("world", world.path, world_new.path)
         if c:
             changes.append(diag("world-changed", c[0], **c[1]))
+        # 부른 함수와 결정표의 파일도 견준다(PR #208 의 남은 질문 2, 2단계의 바). 견준 범위에서 동작이 같아도 적는다
+        called = called_changes(*({n: d["function"] for n, d in (getattr(v, "functions", None) or {}).items()}
+                                  for v in (vocab, vocab_new)))
         vocab_own, world_cmp, uncompared, read_old = vocab_new, world, None, True
         if changes and changes[0]["code"] == "vocabulary-changed":
             try:       # 새 진술은 새 어휘로 이전 범위를 읽어 견준다
@@ -389,7 +408,7 @@ def run_diff(args):
         add(res, diag("behaviour-uncompared", new_at, world=rel(world.path), reason=uncompared))
     subjects = tuple(f"{v.subject}.{v.state_field}" if v.subject else None for v in (vocab, vocab_own))
     res["guarantees"] = [add(res, d) for d in guarantee_changes(old, new_, new_at, subjects,
-                                                                       (vocab, vocab_own)) + changes]
+                                                                       (vocab, vocab_own)) + changes + called]
     # approved: 줄을 unapproved 로 되돌린 것(참고)은 진술을 고칠 때 늘 하는 일이므로 '달라짐'에 세지 않는다
     changed = bool(hits) or any(d["code"] != "approval-reset" for d in res["guarantees"])
     res["self_check"] = None

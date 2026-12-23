@@ -49,6 +49,11 @@
      하나)를 두고, diff 의 behaviour 는 갈래의 짝마다이고, audit 의 reliance 는 inputs, refusals, whole, since, cited, edges,
      calls 다. 두 명령을 더했다: expand 의 entries(행이나 갈래마다의 펼친 꼴), fmt 의 text(새 글)와
      changes([{line, before, after}])
+     C-54 바 가 판을 올리지 않고 더한 것. 기능의 audit 의 reliance 에 impossible([{row, since[{id, text}]}]. impossible 행마다
+     근거로 든 문장. 그런 행이 있을 때만 있음)과 edges([{row, cond, expr, values, missing}]. 표의 조건에 바로 적은 경계마다
+     탐색이 닿은 양쪽 값과 닿지 않은 값. 그런 경계가 있을 때만 있고, 다시 만든 checked 증거가 없으면 None)를 더했다. branches 의
+     whole 은 선언된 전체에서 겹침과 빈틈이 없을 때도 있고(gap 과 overlap 이 None), 남은 값을 짝인 impossible 행이 맡으면 그
+     안에 ending 이 있다. 기능의 diff 의 guarantees 에 부른 단위의 파일이 바뀐 것(called-changed)이 든다
 goethe.run() 의 인자 오류에는 command 가 None 이고 usage(argparse 가 표준 오류에 찍었을 글)가, --help 에는 help(도움말)가 있다.
 """
 FORMAT = 4

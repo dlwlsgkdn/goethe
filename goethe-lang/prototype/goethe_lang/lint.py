@@ -175,6 +175,9 @@ def warnings(vocab, feat, world):
             elif n[0] == "cmp" and count_mixed(n, ways[id(n)], vocab, exact):   # 횟수와 필드가 같은 쪽(2단계의 마)
                 out.append(diag("count-over-cap", where, where=who, cap=Model.CAP, op=n[1],
                                 events=", ".join(count_mixed(n, ways[id(n)], vocab, exact)), form="mixed"))
+            elif n[0] == "oneof" and count_oneof(n, ways[id(n)][0], exact):     # 손으로 쓴 '횟수 is one of 수들'(2단계의 바)
+                out.append(diag("count-over-cap", where, where=who, cap=Model.CAP, op="is one of",
+                                n=", ".join(map(str, n[2]))))
             if n[0] == "between":   # 두 끝을 각각 비교로 본다(C-05). 아래 끝은 at least, 위 끝은 at most 다
                 for op, end, text in (("at least" if n[4] else "more than", n[2], "between"),
                                       ("at most" if n[5] else "less than", n[3], "between … and")):
@@ -356,6 +359,18 @@ def count_mixed(n, place, vocab, exact=frozenset()):
     return out
 
 
+def count_oneof(n, way, exact=frozenset()):
+    """'횟수 is one of 수들'(n)이 상한에서 멈춘 횟수로는 문장을 지키고 실제 횟수로는 깨뜨릴 수 있는가(PR #208 의 남은 질문 19 의
+    뒤쪽, 2단계의 바). 멈춘 횟수 cap 은 cap 과 그보다 큰 모든 수를 대신한다. 목록에 cap 이 있으면 참이라 답하지만 더 큰 수는 목록에
+    없을 수 있고, cap 없이 더 큰 수가 있으면 거짓이라 답하지만 참일 수 있다. way(polarity)가 1 이면 앞의 것만, -1 이면 뒤의 것만
+    거짓 통과이고, 0 이면 둘 다 알린다. 거짓으로 깨지기만 하는 쪽에는 내지 않는다(count_mixed 와 같음). 왼쪽이 횟수 하나인 것만
+    본다(가장 좁은 꼴). 가정이 상한 아래로 묶은 사건(exact)의 횟수는 멈추지 않는다."""
+    if n[1][0] != "count" or n[1][1] in exact or not all(isinstance(v, int) for v in n[2]):
+        return False
+    stuck = Model.CAP in n[2]
+    return stuck and way >= 0 or not stuck and way <= 0 and any(v > Model.CAP for v in n[2])
+
+
 CONTRARY = {"at most": "more than", "more than": "at most", "less than": "at least", "at least": "less than",
             "equals": "is not", "is not": "equals"}
 
@@ -412,7 +427,7 @@ def count_signs(e, s, env, vocab):
 
 
 def polarity(e, way, env, vocab, out):
-    """식 e 안의 비교와 between 마다(id) 그것이 참일 때 문장이 참인 쪽인가와 그 자리의 환경(변수 → 엔티티)을 out 에 적는다.
+    """식 e 안의 비교와 between, is one of 마다(id) 그것이 참일 때 문장이 참인 쪽인가와 그 자리의 환경(변수 → 엔티티)을 out 에 적는다.
     쪽은 1 이면 그렇고, -1 이면 거꾸로이고, 0 이면 모르거나 양쪽 다다(exactly when 의 양쪽, where 의 조건, 표의 when 칸)."""
     if isinstance(e, list):
         for x in e:
@@ -421,7 +436,7 @@ def polarity(e, way, env, vocab, out):
     if not isinstance(e, tuple) or not e:
         return
     k = e[0]
-    if k in ("cmp", "between"):
+    if k in ("cmp", "between", "oneof"):
         out[id(e)] = (way, env)
     if k in ("forall", "forsome"):
         polarity(e[3], way, dict(env, **{e[1]: Units(vocab, None).coll_entity(e[2], env)}), vocab, out)
