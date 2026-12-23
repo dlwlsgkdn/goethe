@@ -155,7 +155,7 @@
       "location": {
         "file": "w/bad_rows.goethe",
         "role": "feature",
-        "line": 39,
+        "line": 36,
         "section": "examples",
         "row": null,
         "statement": "E1"
@@ -327,7 +327,7 @@
       "location": {
         "file": "w/bad_rows.goethe",
         "role": "feature",
-        "line": 39,
+        "line": 36,
         "section": "examples",
         "row": null,
         "statement": "E1"

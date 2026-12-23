@@ -33,9 +33,6 @@ always
 within
   none
 
-policy
-  none
-
 delegated
   D1  wording and format of the TaskCompleted, TaskReopened, TaskRestored notifications: free, one notification per emitted event
 

@@ -1,0 +1,31 @@
+feature PolicyNone                            uses Till  grammar: 2
+-- none 만 적은 policy 절
+unapproved
+
+assumes
+  none
+
+observes
+  received : Put
+  emitted  : Waved
+  state    : Desk.paid
+
+reactions Desk
+  | # | on  | when | does                   | emits   |
+  | 1 | Put | any  | desk.paid becomes coin | Waved() |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+policy
+  none
+
+delegated
+  none
+
+outside
+  none

@@ -129,7 +129,7 @@
       "location": {
         "file": "place_order_missing_row.goethe",
         "role": "feature",
-        "line": 79,
+        "line": 76,
         "section": "examples",
         "row": null,
         "statement": "E2"
@@ -344,7 +344,7 @@
       "location": {
         "file": "place_order_missing_row.goethe",
         "role": "feature",
-        "line": 79,
+        "line": 76,
         "section": "examples",
         "row": null,
         "statement": "E2"

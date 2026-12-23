@@ -4,7 +4,7 @@ unapproved
 requires
   none
 gives
-  when IsBig(n: n): 0
-  when not IsBig(n: n): 1
+  when IsBig(n: n) equals yes: 0
+  when IsBig(n: n) equals no: 1
 always
   none

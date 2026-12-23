@@ -19,7 +19,7 @@
       "location": {
         "file": "w/pick_ids.goethe",
         "role": "feature",
-        "line": 39,
+        "line": 36,
         "section": "examples",
         "row": null,
         "statement": "E1"
@@ -53,7 +53,7 @@
       "location": {
         "file": "w/pick_ids.goethe",
         "role": "feature",
-        "line": 41,
+        "line": 38,
         "section": "examples",
         "row": null,
         "statement": "E2"
@@ -87,7 +87,7 @@
       "location": {
         "file": "w/pick_ids.goethe",
         "role": "feature",
-        "line": 43,
+        "line": 40,
         "section": "examples",
         "row": null,
         "statement": "E3"
@@ -123,7 +123,7 @@
       "location": {
         "file": "w/pick_ids.goethe",
         "role": "feature",
-        "line": 39,
+        "line": 36,
         "section": "examples",
         "row": null,
         "statement": "E1"
@@ -157,7 +157,7 @@
       "location": {
         "file": "w/pick_ids.goethe",
         "role": "feature",
-        "line": 41,
+        "line": 38,
         "section": "examples",
         "row": null,
         "statement": "E2"
@@ -191,7 +191,7 @@
       "location": {
         "file": "w/pick_ids.goethe",
         "role": "feature",
-        "line": 43,
+        "line": 40,
         "section": "examples",
         "row": null,
         "statement": "E3"

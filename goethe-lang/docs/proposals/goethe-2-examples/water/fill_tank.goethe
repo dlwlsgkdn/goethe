@@ -10,16 +10,16 @@ observes
   state    : Pump.state, Tank.level
 
 lifecycle Pump.state                          resting: Off, On
-  | #  | in  | on    | when                                     | next | does    | emits     |
-  | 1  | Off | Start | has_room(tank: tank of pump.tank)        | On   | nothing | Started() |
-  | 2  | Off | Start | not (has_room(tank: tank of pump.tank))  | Off  | nothing | Full()    |
-  | 3  | On  | Tick  | has_room(tank: tank of pump.tank)        | On   | nothing | Filled()  |
-  | 4  | On  | Tick  | not (has_room(tank: tank of pump.tank))  | Off  | nothing | Full()    |
-  | 5  | On  | Stop  | any                                      | Off  | nothing | Stopped() |
-  | 6  | Off | Draw  | has_water(tank: tank of pump.tank)       | Off  | nothing | Drawn()   |
-  | 7  | Off | Draw  | not (has_water(tank: tank of pump.tank)) | Off  | nothing | Dry()     |
-  | 8  | On  | Draw  | has_water(tank: tank of pump.tank)       | On   | nothing | Drawn()   |
-  | 9  | On  | Draw  | not (has_water(tank: tank of pump.tank)) | On   | nothing | Dry()     |
+  | #  | in  | on    | when                                          | next | does    | emits     |
+  | 1  | Off | Start | has_room(tank: tank of pump.tank) equals yes  | On   | nothing | Started() |
+  | 2  | Off | Start | has_room(tank: tank of pump.tank) equals no   | Off  | nothing | Full()    |
+  | 3  | On  | Tick  | has_room(tank: tank of pump.tank) equals yes  | On   | nothing | Filled()  |
+  | 4  | On  | Tick  | has_room(tank: tank of pump.tank) equals no   | Off  | nothing | Full()    |
+  | 5  | On  | Stop  | any                                           | Off  | nothing | Stopped() |
+  | 6  | Off | Draw  | has_water(tank: tank of pump.tank) equals yes | Off  | nothing | Drawn()   |
+  | 7  | Off | Draw  | has_water(tank: tank of pump.tank) equals no  | Off  | nothing | Dry()     |
+  | 8  | On  | Draw  | has_water(tank: tank of pump.tank) equals yes | On   | nothing | Drawn()   |
+  | 9  | On  | Draw  | has_water(tank: tank of pump.tank) equals no  | On   | nothing | Dry()     |
   | 10 | Off | Stop, Tick | ignored |
   | 11 | On  | Start      | ignored |
   requires checked
@@ -29,9 +29,6 @@ always
       requires checked
 
 within
-  none
-
-policy
   none
 
 delegated

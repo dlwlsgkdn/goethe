@@ -121,7 +121,7 @@
       "location": {
         "file": "c03_many_errors.goethe",
         "role": "feature",
-        "line": 78,
+        "line": 75,
         "section": "examples",
         "row": null,
         "statement": "E1"
@@ -257,7 +257,7 @@
       "location": {
         "file": "c03_many_errors.goethe",
         "role": "feature",
-        "line": 78,
+        "line": 75,
         "section": "examples",
         "row": null,
         "statement": "E1"

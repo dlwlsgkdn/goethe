@@ -410,7 +410,7 @@
   "examples": [
     {
       "id": "E1",
-      "line": 78,
+      "line": 75,
       "ok": true,
       "trace": [
         [
@@ -423,7 +423,7 @@
     },
     {
       "id": "E2",
-      "line": 80,
+      "line": 77,
       "ok": true,
       "trace": [
         [

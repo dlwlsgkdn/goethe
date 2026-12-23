@@ -1,0 +1,23 @@
+vocabulary Till                               owner: human  grammar: 2
+-- C-54 바의 시험 자료: 정의의 본문에 그대로 적은 맨 부름(rich_too)과 not 의 항(poor)
+type Coin is integer KRW, between 0 and 50 inclusive
+type Part is integer KRW, between 0 and 50 inclusive
+type Mood is one of Calm, Rush
+
+entity Desk
+  paid : Coin (changes)
+  mood : Mood
+
+define rich(desk) : yes or no
+  is desk.paid at least 10
+
+define rich_too(desk) : yes or no
+  is rich(desk: desk)
+
+define poor(desk) : yes or no
+  is not rich(desk: desk)
+
+event Put(desk, coin: Coin)
+event Fill(desk, part: Part)
+event Taken(desk, coin: Coin)
+event Waved(desk)

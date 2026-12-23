@@ -35,9 +35,6 @@ within
   W1  within 60 seconds of Insert(machine): machine.credit at least 0
       requires checked
 
-policy
-  none
-
 delegated
   none
 

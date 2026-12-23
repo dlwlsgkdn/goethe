@@ -27,9 +27,6 @@ within
   L1  within 30 minutes of LoggedIn(session): (((count of LoggedIn(session)) + (count of Refused(session))) equals (count of Login(session))) and ((count of Glitch(session)) less than 3)
       requires checked
 
-policy
-  none
-
 delegated
   none
 

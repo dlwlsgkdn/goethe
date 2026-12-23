@@ -1,6 +1,6 @@
 주의: c03_lint.goethe:42: I3: 사건 횟수는 3 에서 멈추므로(포화) 'at most 3' 비교는 실제 횟수와 다를 수 있습니다
 주의: c03_lint.goethe:42: I3: requires 의 'checked tested' 은(는) 증거의 종류(proved, checked, tested, monitored, assumed)가 아닙니다. 쉼표가 빠졌을 수 있습니다
-주의: c03_lint.goethe:71: -- 앞에 빈칸이 없어 낱말 중간부터 주석으로 잘렸습니다: 'D1  order of StockReserved--events for the lines of one Submit: any order'
+주의: c03_lint.goethe:68: -- 앞에 빈칸이 없어 낱말 중간부터 주석으로 잘렸습니다: 'D1  order of StockReserved--events for the lines of one Submit: any order'
 
 기능 PlaceOrder  (어휘 Commerce, 범위 small: 대상의 인스턴스 3개)
 

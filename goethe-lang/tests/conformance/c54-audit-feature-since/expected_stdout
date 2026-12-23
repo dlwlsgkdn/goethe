@@ -1,4 +1,4 @@
-감사 보고: Charge   진술 해시 2d72d6e08c75   unapproved
+감사 보고: Charge   진술 해시 503c9c983556   unapproved
 
   문장      요구                상태  달성한 증거
   reactions checked             충족  [checked up to pool]
@@ -16,10 +16,13 @@
             입력 Pay.grade: 선언된 전체 Basic, Gold (values 줄 없이 엶. 표가 이 값을 읽어 탐색은 값마다 가름)
             상태 Desk.paid: 도달한 값 0, 10, 29, 30, 60
   겹침·빈틈  #1·#2·#3: 탐색으로(도달한 값과 Pay.total 의 열거한 값에서 정확히 한 갈래가 성립)
+            #1·#2·#3: 선언된 전체에서도 저마다 하나에 맞음(조건이 모두 리터럴과의 비교임)
   타입 한계  필드 Desk.paid: 도달한 값에서
   since     reactions #3 의 paid, reactions #3 의 Charged.amount: 타입으로 확인
             reactions #2 의 paid: 부른 함수 LooseBill 의 check 에 기댐
             reactions #2 의 Charged.amount: 부른 함수 Bill 의 check 에 기댐
+  경계      #1 의 조건 'total less than 10': total 의 값 9, 10 에 닿음
+            #2 의 조건 'total between 10 and 29 inclusive': total 의 값 29, 30 에 닿음
   부른 단위  함수 Bill (w/bill.goethe)
             결정표 Cut (w/cut.goethe)
             함수 LooseBill (w/loose_bill.goethe)

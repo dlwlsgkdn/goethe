@@ -1,0 +1,2 @@
+# C-54 바: 결정표의 결과 칸의 맨 부름은 오류이고 머리의 부름 열은 그대로다
+check w/bare_cells.goethe --world w/till.world

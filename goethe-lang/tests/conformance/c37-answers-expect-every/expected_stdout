@@ -19,7 +19,7 @@
       "location": {
         "file": "w/count_every.goethe",
         "role": "feature",
-        "line": 38,
+        "line": 35,
         "section": "examples",
         "row": null,
         "statement": "E1"
@@ -53,7 +53,7 @@
       "location": {
         "file": "w/count_every.goethe",
         "role": "feature",
-        "line": 40,
+        "line": 37,
         "section": "examples",
         "row": null,
         "statement": "E2"
@@ -87,7 +87,7 @@
       "location": {
         "file": "w/count_every.goethe",
         "role": "feature",
-        "line": 42,
+        "line": 39,
         "section": "examples",
         "row": null,
         "statement": "E3"
@@ -123,7 +123,7 @@
       "location": {
         "file": "w/count_every.goethe",
         "role": "feature",
-        "line": 38,
+        "line": 35,
         "section": "examples",
         "row": null,
         "statement": "E1"
@@ -157,7 +157,7 @@
       "location": {
         "file": "w/count_every.goethe",
         "role": "feature",
-        "line": 40,
+        "line": 37,
         "section": "examples",
         "row": null,
         "statement": "E2"
@@ -191,7 +191,7 @@
       "location": {
         "file": "w/count_every.goethe",
         "role": "feature",
-        "line": 42,
+        "line": 39,
         "section": "examples",
         "row": null,
         "statement": "E3"

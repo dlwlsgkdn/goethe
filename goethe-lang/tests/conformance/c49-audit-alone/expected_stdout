@@ -1,4 +1,4 @@
-감사 보고: PlaceOrder   진술 해시 96a5fcef008f   approved: human, 3 questions
+감사 보고: PlaceOrder   진술 해시 f4ff6adc3b8b   approved: human, 3 questions
 
   문장      요구                상태  달성한 증거
   lifecycle checked, tested     미달  [checked up to small]
@@ -25,12 +25,18 @@
   축소      없음
   범위의 끝  없음
   전수      상태 Stock.reserved: 도달한 값 0부터 3까지 1 간격 4개
-  겹침·빈틈  #1·#2: 구문으로(G와 not G)
+  겹침·빈틈  #1·#2: 구문으로(X equals yes와 X equals no)
             #6: 탐색으로(도달한 값에서 조건이 늘 성립)
   타입 한계  정의 available: 도달한 값에서
             필드 Stock.reserved: 도달한 값에서
   since     정의 available: 근거 PlaceOrder.I1, 탐색으로 확인(도달한 값에서)
             사건 StockReserved 의 효과: 근거 lifecycle #1 의 when, 탐색으로 확인(도달한 값에서)
             사건 StockReleased 의 효과: 근거 lifecycle #6 의 when, 탐색으로 확인(도달한 값에서)
+  impossible  #4: 근거 A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total
+            #4: 근거 T1  PaymentTimeout: only after PaymentRequested, at most 1 in total
+            #4: 근거 I4  for every order in orders in Draft: (count of PaymentRequested(order)) equals 0
+            #10: 근거 A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total
 
-결과: 실패. 요구 증거 미달 5건.
+  오류  승인 뒤에 진술, 어휘, 범위 가운데 하나가 바뀌었습니다 (기록 place_order.approval 의 해시 90c9b0c15f46, 지금 b1e6e0e305de)
+
+결과: 실패. 요구 증거 미달 5건. 승인 뒤에 진술이 바뀌었습니다.

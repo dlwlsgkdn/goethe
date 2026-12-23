@@ -1,0 +1,2 @@
+# C-54 바(결정 273의 3): policy 절은 none 만 적었어도 오류다
+check w/policy_none.goethe --world w/till.world

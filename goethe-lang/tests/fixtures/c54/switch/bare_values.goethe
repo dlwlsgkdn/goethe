@@ -1,0 +1,11 @@
+function BareValues(coin: Coin) : yes or no   uses Till  grammar: 2
+-- 함수의 값에 그대로 적은 맨 부름과, 갈래의 조건에 그대로 적은 맨 부름
+unapproved
+
+requires
+  none
+gives
+  when Big(coin: coin): yes
+  when Big(coin: coin) equals no: Big(coin: coin)
+always
+  none

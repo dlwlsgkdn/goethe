@@ -16,18 +16,18 @@ observes
   timer T1 : PaymentTimeout: only after PaymentRequested, at most 1 in total; if broken: drop, emit AssumptionAlert
 
 lifecycle Ticket.state                     resting: Draft, Paid, Cancelled
-  | #  | in              | on                                               | when                               | next            | does    | emits                                                                         |
-  | 1  | Draft           | Submit                                           | all_lines_fit(ticket: ticket)      | AwaitingPayment | nothing | for every line in ticket.lines: StockReserved(line: line), PaymentRequested() |
-  | 2  | Draft           | Submit                                           | not all_lines_fit(ticket: ticket)  | Draft           | nothing | OrderRejected()                                                               |
-  | 3  | Draft           | Cancel                                           | any                                | Cancelled       | nothing | nothing                                                                       |
+  | #  | in              | on                                               | when                                          | next            | does    | emits                                                                         |
+  | 1  | Draft           | Submit                                           | all_lines_fit(ticket: ticket) equals yes      | AwaitingPayment | nothing | for every line in ticket.lines: StockReserved(line: line), PaymentRequested() |
+  | 2  | Draft           | Submit                                           | all_lines_fit(ticket: ticket) equals no       | Draft           | nothing | OrderRejected()                                                               |
+  | 3  | Draft           | Cancel                                           | any                                           | Cancelled       | nothing | nothing                                                                       |
   | 4  | Draft           | PaymentApproved, PaymentDeclined, PaymentTimeout | impossible since A1, T1, I4 |
-  | 5  | AwaitingPayment | PaymentApproved                                  | any                                | Paid            | nothing | OrderConfirmed()                                                              |
-  | 6  | AwaitingPayment | PaymentDeclined, PaymentTimeout, Cancel          | all_lines_reserved(ticket: ticket) | Cancelled       | nothing | for every line in ticket.lines: StockReleased(line: line)                     |
+  | 5  | AwaitingPayment | PaymentApproved                                  | any                                           | Paid            | nothing | OrderConfirmed()                                                              |
+  | 6  | AwaitingPayment | PaymentDeclined, PaymentTimeout, Cancel          | all_lines_reserved(ticket: ticket) equals yes | Cancelled       | nothing | for every line in ticket.lines: StockReleased(line: line)                     |
   | 7  | AwaitingPayment | Submit                                           | ignored |
   | 8  | Paid            | Cancel                                           | handled by RefundOrder |
   | 9  | Paid            | Submit, PaymentTimeout                           | ignored |
   | 10 | Paid            | PaymentApproved, PaymentDeclined                 | impossible since A1 |
-  | 11 | Cancelled       | PaymentApproved                                  | any                                | Cancelled       | nothing | RefundRequested()                                                             |
+  | 11 | Cancelled       | PaymentApproved                                  | any                                           | Cancelled       | nothing | RefundRequested()                                                             |
   | 12 | Cancelled       | Submit, Cancel, PaymentDeclined, PaymentTimeout  | ignored |
   requires checked, tested
 
@@ -63,9 +63,6 @@ always
 within
   L1  within 35 seconds of PaymentRequested(ticket): ticket.state is one of Paid, Cancelled
       requires checked, monitored
-
-policy
-  none
 
 delegated
   D1  ticket of StockReserved events for the lines of one Submit: any ticket

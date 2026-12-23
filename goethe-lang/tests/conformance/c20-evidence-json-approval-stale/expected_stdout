@@ -14,7 +14,7 @@
       "severity": "error",
       "label": "오류",
       "kind": null,
-      "message": "승인 뒤에 진술, 어휘, 범위 가운데 하나가 바뀌었습니다 (기록 c20_changed.approval 의 해시 cb39515861ed, 지금 f20a696a0bf7)",
+      "message": "승인 뒤에 진술, 어휘, 범위 가운데 하나가 바뀌었습니다 (기록 c20_changed.approval 의 해시 cb39515861ed, 지금 6c821cead661)",
       "who": null,
       "location": {
         "file": "c20_changed.approval",
@@ -28,7 +28,7 @@
       "params": {
         "path": "c20_changed.approval",
         "recorded": "cb39515861ed",
-        "current": "f20a696a0bf7"
+        "current": "6c821cead661"
       },
       "repairs": {
         "allowed": [
@@ -52,7 +52,7 @@
   "errors": [],
   "warnings": [],
   "feature": "PlaceOrder",
-  "spec_hash": "698ac6dfd034",
+  "spec_hash": "5ad34951ccab",
   "approval": "approved: human, 3 questions",
   "stale": null,
   "void": null,
@@ -300,7 +300,8 @@
         "rows": [
           "1",
           "2"
-        ]
+        ],
+        "pair": "yes-no"
       },
       {
         "rows": [
@@ -347,7 +348,35 @@
       }
     ],
     "walk_edges": [],
-    "log_edges": []
+    "log_edges": [],
+    "impossible": [
+      {
+        "row": "4",
+        "since": [
+          {
+            "id": "A1",
+            "text": "PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total"
+          },
+          {
+            "id": "T1",
+            "text": "PaymentTimeout: only after PaymentRequested, at most 1 in total"
+          },
+          {
+            "id": "I4",
+            "text": "for every order in orders in Draft: (count of PaymentRequested(order)) equals 0"
+          }
+        ]
+      },
+      {
+        "row": "10",
+        "since": [
+          {
+            "id": "A1",
+            "text": "PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total"
+          }
+        ]
+      }
+    ]
   },
   "approved": true,
   "unapproved": null,
@@ -357,7 +386,7 @@
     "severity": "error",
     "label": "오류",
     "kind": null,
-    "message": "승인 뒤에 진술, 어휘, 범위 가운데 하나가 바뀌었습니다 (기록 c20_changed.approval 의 해시 cb39515861ed, 지금 f20a696a0bf7)",
+    "message": "승인 뒤에 진술, 어휘, 범위 가운데 하나가 바뀌었습니다 (기록 c20_changed.approval 의 해시 cb39515861ed, 지금 6c821cead661)",
     "who": null,
     "location": {
       "file": "c20_changed.approval",
@@ -371,7 +400,7 @@
     "params": {
       "path": "c20_changed.approval",
       "recorded": "cb39515861ed",
-      "current": "f20a696a0bf7"
+      "current": "6c821cead661"
     },
     "repairs": {
       "allowed": [
@@ -395,7 +424,7 @@
     "path": "c20_changed.approval",
     "exists": true,
     "hash": "cb39515861ed",
-    "current_hash": "f20a696a0bf7",
+    "current_hash": "6c821cead661",
     "bound": false
   }
 }

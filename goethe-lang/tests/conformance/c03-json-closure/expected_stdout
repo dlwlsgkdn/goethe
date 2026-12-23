@@ -960,7 +960,7 @@
   "examples": [
     {
       "id": "E1",
-      "line": 76,
+      "line": 73,
       "ok": true,
       "trace": [
         [
@@ -973,7 +973,7 @@
     },
     {
       "id": "E2",
-      "line": 78,
+      "line": 75,
       "ok": true,
       "trace": [
         [

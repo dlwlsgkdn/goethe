@@ -26,7 +26,7 @@ define line_held(show, seatline) : yes or no
   is show.held at least seatline.count
 
 define seats_held(booking) : yes or no
-  is for every line in booking.seats: line_held(show: show of line.show, seatline: line)
+  is for every line in booking.seats: line_held(show: show of line.show, seatline: line) equals yes
 
 event SeatsHeld(booking, seatline)
   effect: show of seatline.show held increases by seatline.count

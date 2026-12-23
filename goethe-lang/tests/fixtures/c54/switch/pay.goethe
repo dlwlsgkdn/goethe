@@ -1,0 +1,29 @@
+feature Pay                                   uses Till  grammar: 2
+-- 부른 함수 Big 의 파일만 바뀌는 기능(next/big.goethe). 범위 sparse 는 바뀐 경계 29 를 열지 않아 동작은 같다
+unapproved
+
+assumes
+  none
+
+observes
+  received : Put
+  emitted  : Taken, Waved
+  state    : Desk.paid
+
+reactions Desk
+  | # | on  | when                       | does                   | emits             |
+  | 1 | Put | Big(coin: coin) equals yes | desk.paid becomes coin | Taken(coin: coin) |
+  | 2 | Put | Big(coin: coin) equals no  | nothing                | Waved()           |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

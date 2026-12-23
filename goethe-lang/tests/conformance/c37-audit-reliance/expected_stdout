@@ -1,4 +1,4 @@
-감사 보고: Till   진술 해시 81e5690747b8   unapproved
+감사 보고: Till   진술 해시 a08ab4885d32   unapproved
 
   문장      요구                상태  달성한 증거
   lifecycle checked             충족  [checked up to shop_bound]
@@ -23,6 +23,7 @@
   since     정의 change_due, gap: 타입으로 확인
             lifecycle #3 의 credit: 타입으로 확인
             lifecycle #1 의 credit: 근거 guard, 탐색으로 확인(도달한 값에서)
+  경계      #1 의 조건 '(machine.credit + 500) at most machine.price': machine.credit + 500 - machine.price 의 값 100 에 탐색이 닿지 않음 (0 에는 닿음)
 
   주의  승인되지 않은 진술입니다.
 

@@ -37,9 +37,6 @@ within
   L1  within 3 days of ReviewRequested(order): order.state is one of Approved, Rejected
       requires checked, monitored
 
-policy
-  none
-
 delegated
   none
 

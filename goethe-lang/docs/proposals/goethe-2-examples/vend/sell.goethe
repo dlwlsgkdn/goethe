@@ -22,8 +22,6 @@ always
       requires checked, tested
 within
   none
-policy
-  none
 delegated
   none
 outside

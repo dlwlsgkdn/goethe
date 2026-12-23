@@ -10,12 +10,12 @@ observes
   state    : Car.state, Bridge.on_deck
 
 lifecycle Car.state                           resting: Approaching, Waiting, Crossing, Across
-  | # | in                            | on     | when                                   | next     | does    | emits     |
-  | 1 | Approaching                   | Arrive | clear(bridge: bridge of car.via)       | Crossing | nothing | Entered() |
-  | 2 | Approaching                   | Arrive | not (clear(bridge: bridge of car.via)) | Waiting  | nothing | Held()    |
-  | 3 | Waiting                       | Retry  | clear(bridge: bridge of car.via)       | Crossing | nothing | Entered() |
-  | 4 | Waiting                       | Retry  | not (clear(bridge: bridge of car.via)) | Waiting  | nothing | Held()    |
-  | 5 | Crossing                      | Exit   | not (clear(bridge: bridge of car.via)) | Across   | nothing | Left()    |
+  | # | in                            | on     | when                                        | next     | does    | emits     |
+  | 1 | Approaching                   | Arrive | clear(bridge: bridge of car.via) equals yes | Crossing | nothing | Entered() |
+  | 2 | Approaching                   | Arrive | clear(bridge: bridge of car.via) equals no  | Waiting  | nothing | Held()    |
+  | 3 | Waiting                       | Retry  | clear(bridge: bridge of car.via) equals yes | Crossing | nothing | Entered() |
+  | 4 | Waiting                       | Retry  | clear(bridge: bridge of car.via) equals no  | Waiting  | nothing | Held()    |
+  | 5 | Crossing                      | Exit   | clear(bridge: bridge of car.via) equals no  | Across   | nothing | Left()    |
   | 6 | Waiting, Crossing, Across     | Arrive | ignored |
   | 7 | Approaching, Crossing, Across | Retry  | ignored |
   | 8 | Approaching, Waiting, Across  | Exit   | ignored |
@@ -30,9 +30,6 @@ always
       requires checked
 
 within
-  none
-
-policy
   none
 
 delegated

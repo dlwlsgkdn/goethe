@@ -21,9 +21,6 @@ within
   W1  within 10 seconds of Paid(machine): machine.state equals Collecting
       requires monitored
 
-policy
-  none
-
 delegated
   none
 

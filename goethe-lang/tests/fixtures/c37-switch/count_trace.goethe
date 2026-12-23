@@ -28,9 +28,6 @@ examples
   E1  trace: Increment(c1), Incremented(c1)
       expect: c1.value equals 1
 
-policy
-  none
-
 delegated
   none
 

@@ -1,4 +1,4 @@
-감사 보고: ApproveDocument   진술 해시 a2de07121d05   unapproved
+감사 보고: ApproveDocument   진술 해시 66697f15b49f   unapproved
 
   문장      요구                상태  달성한 증거
   lifecycle checked, tested     충족  [checked up to docs; tested 120512 cases, document_service.py@07f0e3ef3e8b]
@@ -21,6 +21,10 @@
   겹침·빈틈  없음
   타입 한계  없음
   since     없음
+  impossible  #2: 근거 A1  Approve, Reject: only after ReviewRequested, at most 1 in total
+            #2: 근거 T1  ReviewTimeout: only after ReviewRequested, at most 1 in total
+            #2: 근거 I2  for every document in documents in Draft: (count of ReviewRequested(document)) equals 0
+            #7: 근거 A1  Approve, Reject: only after ReviewRequested, at most 1 in total
 
   주의  승인되지 않은 진술입니다.
 

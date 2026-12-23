@@ -1,0 +1,17 @@
+vocabulary Till                               owner: human  grammar: 2
+-- C-54 바의 시험 자료: 옛 꼴 셋(맨 부름, 문법의 낱말과 같은 값의 이름, policy 절)이 오류가 되는 자리와, 기능의 audit 과 diff 의 새 줄
+type Coin is integer KRW, between 0 and 50 inclusive
+type Part is integer KRW, between 0 and 50 inclusive
+type Mood is one of Calm, Rush
+
+entity Desk
+  paid : Coin (changes)
+  mood : Mood
+
+define rich(desk) : yes or no
+  is desk.paid at least 10
+
+event Put(desk, coin: Coin)
+event Fill(desk, part: Part)
+event Taken(desk, coin: Coin)
+event Waved(desk)

@@ -1,0 +1,34 @@
+주의: w/take.goethe:27: I2: 사건 횟수는 3 에서 멈추므로(포화) 'is one of 0, 1, 2, 3' 비교는 실제 횟수와 다를 수 있습니다
+
+감사 보고: Take   진술 해시 572fc8d56c9c   unapproved
+
+  문장      요구                상태  달성한 증거
+  reactions checked             충족  [checked up to till]
+  A1        assumed             신뢰  [증거 없음]
+  I1        checked             충족  [checked up to till]
+  I2        checked             충족  [checked up to till]
+
+이 단위가 기대는 것
+  가정      A1   (그중 기계가 확인할 수 없는 것: A1)
+  위임      없음
+  관할 밖   없음
+  넘긴 칸   없음
+  밖의 문장  없음
+  축소      없음
+  범위의 끝  없음
+  전수      입력 Put.coin: 열거한 값 0, 9, 10, 29, 30, 50 (표가 이 값을 읽어 탐색은 값마다 가름)
+            입력 Fill.part: 열거한 값 0, 9, 30, 50 (표가 이 값을 읽어 탐색은 값마다 가름)
+            상태 Desk.paid: 도달한 값 0, 30, 50
+  겹침·빈틈  #1·#2: 구문으로(G와 not G)
+            #3·#4: 탐색으로(도달한 값과 Fill.part 의 열거한 값에서 정확히 한 갈래가 성립)
+            #3·#4: 선언된 전체에서도 둘 이상에 맞는 값이 없음(조건이 모두 리터럴과의 비교임). 맞는 행이 없는 값은 짝인 impossible 행이 맡음
+  타입 한계  필드 Desk.paid: 도달한 값에서
+  since     reactions #1 의 paid, reactions #1 의 Taken.coin: 타입으로 확인
+  impossible  #5: 근거 A1  opaque: a terminal never sends a part from 10 to 29
+  경계      #1 의 조건 'coin at least 30': coin 의 값 29, 30 에 닿음
+            #3 의 조건 'part less than 10': part 의 값 10 에 탐색이 닿지 않음 (9 에는 닿음)
+            #4 의 조건 'part at least 30': part 의 값 29 에 탐색이 닿지 않음 (30 에는 닿음)
+
+  주의  승인되지 않은 진술입니다.
+
+결과: 실패. 승인되지 않은 진술입니다.

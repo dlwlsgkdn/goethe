@@ -1,1 +1,1 @@
-오류: w/expect_ref_field.goethe:50: E1: expect 의 b1.room.zzz 을(를) 읽지 못했습니다. b1.room 은(는) Room 의 인스턴스를 가리키는데 Room 에는 필드 zzz 이(가) 없습니다. Room 의 필드(taken, rate, wing)를 붙입니다(결정 262, 305)
+오류: w/expect_ref_field.goethe:47: E1: expect 의 b1.room.zzz 을(를) 읽지 못했습니다. b1.room 은(는) Room 의 인스턴스를 가리키는데 Room 에는 필드 zzz 이(가) 없습니다. Room 의 필드(taken, rate, wing)를 붙입니다(결정 262, 305)

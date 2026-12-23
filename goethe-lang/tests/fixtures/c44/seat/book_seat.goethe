@@ -1,5 +1,5 @@
 feature BookSeat                              uses Seats  grammar: 2
--- C-44 의 시험 자료(결정 200, 평가 반복 4바퀴의 설계 변경 4-1). 받은 값 by(Customer)를 필드 holder(Holder)에 담고(#1),
+-- C-44 의 시험 자료(결정 200, 평가 반복 4바퀴의 설계 변경 4-1). 받은 값 customer(Customer)를 필드 holder(Holder)에 담고(#1),
 -- holder 와 견준다(#3, #4. 결정 199의 짝 equals 와 is not). 고치기 전에는 담기가 expr-kind 의 update, 견주기가 enum-types 였다
 unapproved
 
@@ -12,11 +12,11 @@ observes
   state    : Seat.state, Seat.holder
 
 lifecycle Seat.state                          resting: Free, Taken
-  | # | in    | on     | when                    | next  | does                    | emits            |
-  | 1 | Free  | Book   | any                     | Taken | seat.holder becomes by  | Booked(by: by)   |
-  | 2 | Taken | Book   | any                     | Taken | nothing                 | Refused(by: by)  |
-  | 3 | Taken | Cancel | seat.holder equals by   | Free  | seat.holder becomes Nobody | Freed(by: by) |
-  | 4 | Taken | Cancel | seat.holder is not by   | Taken | nothing                 | Refused(by: by)  |
+  | # | in    | on     | when                        | next  | does                         | emits                 |
+  | 1 | Free  | Book   | any                         | Taken | seat.holder becomes customer | Booked(by: customer)  |
+  | 2 | Taken | Book   | any                         | Taken | nothing                      | Refused(by: customer) |
+  | 3 | Taken | Cancel | seat.holder equals customer | Free  | seat.holder becomes Nobody   | Freed(by: customer)   |
+  | 4 | Taken | Cancel | seat.holder is not customer | Taken | nothing                      | Refused(by: customer) |
   | 5 | Free  | Cancel | ignored |
   requires checked
 
@@ -29,9 +29,6 @@ always
 within
   none
 
-policy
-  none
-
 delegated
   none
 
@@ -39,5 +36,5 @@ outside
   none
 
 examples
-  E1  trace: Book(s1, by: Alice), Cancel(s1, by: Bob)
+  E1  trace: Book(s1, customer: Alice), Cancel(s1, customer: Bob)
       expect: s1.holder equals Alice

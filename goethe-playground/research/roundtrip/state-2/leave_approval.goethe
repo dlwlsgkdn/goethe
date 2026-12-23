@@ -57,9 +57,6 @@ within
   L2  within 3 days of ReviewRequested(order): order.state is one of Approved, Rejected
       requires checked, monitored
 
-policy
-  none
-
 delegated
   D1  wording and channel of each notification: free, one notification per emitted event
 

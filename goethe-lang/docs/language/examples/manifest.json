@@ -168,7 +168,7 @@
         "snippet": {
           "base": "ch02",
           "file": "pantry.goethe",
-          "replace": "-- 이 줄을 이 선반에서 더 떼어 둘 수 있다.\ndefine line_fits(shelf, line) : yes or no\n  is (shelf.set_aside + line.quantity) at most shelf.on_hand\n\n-- 이 꾸러미의 모든 줄을 떼어 둘 수 있다.\ndefine fits(basket) : yes or no\n  is for every line in basket.lines: line_fits(shelf: shelf of line.item, line: line)"
+          "replace": "-- 이 줄을 이 선반에서 더 떼어 둘 수 있다.\ndefine line_fits(shelf, line) : yes or no\n  is (shelf.set_aside + line.quantity) at most shelf.on_hand\n\n-- 이 꾸러미의 모든 줄을 떼어 둘 수 있다.\ndefine fits(basket) : yes or no\n  is for every line in basket.lines: line_fits(shelf: shelf of line.item, line: line) equals yes"
         }
       },
       {
@@ -192,7 +192,7 @@
         "snippet": {
           "base": "ch02",
           "file": "pantry.goethe",
-          "replace": "define fits(basket) : yes or no\n  is for every line in basket.lines: line_fits(shelf: shelf of line.item, line: line)"
+          "replace": "define fits(basket) : yes or no\n  is for every line in basket.lines: line_fits(shelf: shelf of line.item, line: line) equals yes"
         }
       },
       {
@@ -355,7 +355,7 @@
         "snippet": {
           "base": "ch04",
           "file": "share_basket.goethe",
-          "replace": "policy\n  none"
+          "before": "delegated\n"
         }
       },
       {
@@ -434,7 +434,7 @@
         "snippet": {
           "base": "ch05",
           "file": "share_basket.goethe",
-          "replace": "  | 10 | Cancelled | Collect        | any                            | Cancelled | nothing | Refused()                                                                                                    |"
+          "replace": "  | 10 | Cancelled | Collect        | any                                       | Cancelled | nothing | Refused()                                                                                                    |"
         }
       },
       {
@@ -450,7 +450,7 @@
         "snippet": {
           "base": "ch05",
           "file": "share_basket.goethe",
-          "replace": "  | 10 | Cancelled | Collect        | any                            | Cancelled | nothing | Refused()                                                                                                    |"
+          "replace": "  | 10 | Cancelled | Collect        | any                                       | Cancelled | nothing | Refused()                                                                                                    |"
         }
       },
       {
@@ -458,7 +458,7 @@
         "snippet": {
           "base": "ch05",
           "file": "share_basket.goethe",
-          "replace": "  | 10 | Cancelled | Collect        | any                            | Cancelled | nothing | Refused()                                                                                                    |"
+          "replace": "  | 10 | Cancelled | Collect        | any                                       | Cancelled | nothing | Refused()                                                                                                    |"
         }
       },
       {
@@ -466,7 +466,7 @@
         "snippet": {
           "base": "ch05",
           "file": "share_basket.goethe",
-          "replace": "  | 10 | Cancelled | Collect        | any                            | Cancelled | nothing | Refused()                                                                                                    |"
+          "replace": "  | 10 | Cancelled | Collect        | any                                       | Cancelled | nothing | Refused()                                                                                                    |"
         }
       },
       {
@@ -474,7 +474,7 @@
         "snippet": {
           "base": "ch05",
           "file": "share_basket.goethe",
-          "replace": "  | 10 | Cancelled | Collect        | any                            | Cancelled | nothing | Refused()                                                                                                    |"
+          "replace": "  | 10 | Cancelled | Collect        | any                                       | Cancelled | nothing | Refused()                                                                                                    |"
         }
       },
       {
@@ -482,7 +482,7 @@
         "snippet": {
           "base": "ch05",
           "file": "share_basket.goethe",
-          "replace": "  | 2  | Draft     | Submit         | not fits(basket: basket)       | Draft     | nothing | Refused()                                                                                                    |"
+          "replace": "  | 2  | Draft     | Submit         | fits(basket: basket) equals no            | Draft     | nothing | Refused()                                                                                                    |"
         }
       },
       {
@@ -490,7 +490,7 @@
         "snippet": {
           "base": "ch05",
           "file": "share_basket.goethe",
-          "replace": "  | 1  | Draft     | Submit         | fits(basket: basket)           | Ready     | nothing | for every line in basket.lines: ItemHeld(line: line), PickupNotice()                                         |"
+          "replace": "  | 1  | Draft     | Submit         | fits(basket: basket) equals yes           | Ready     | nothing | for every line in basket.lines: ItemHeld(line: line), PickupNotice()                                         |"
         }
       },
       {
@@ -498,7 +498,7 @@
         "snippet": {
           "base": "ch05",
           "file": "share_basket.goethe",
-          "replace": "  | 1  | Draft     | Submit         | fits(basket: basket)           | Ready     | nothing | for every line in basket.lines: ItemHeld(line: line), PickupNotice()                                         |"
+          "replace": "  | 1  | Draft     | Submit         | fits(basket: basket) equals yes           | Ready     | nothing | for every line in basket.lines: ItemHeld(line: line), PickupNotice()                                         |"
         }
       },
       {
@@ -506,7 +506,7 @@
         "snippet": {
           "base": "ch05",
           "file": "share_basket.goethe",
-          "replace": "  | 3  | Draft     | Cancel         | any                            | Cancelled | nothing | nothing                                                                                                      |"
+          "replace": "  | 3  | Draft     | Cancel         | any                                       | Cancelled | nothing | nothing                                                                                                      |"
         }
       },
       {
@@ -514,7 +514,7 @@
         "snippet": {
           "base": "ch05",
           "file": "share_basket.goethe",
-          "replace": "  | 1  | Draft     | Submit         | fits(basket: basket)           | Ready     | nothing | for every line in basket.lines: ItemHeld(line: line), PickupNotice()                                         |"
+          "replace": "  | 1  | Draft     | Submit         | fits(basket: basket) equals yes           | Ready     | nothing | for every line in basket.lines: ItemHeld(line: line), PickupNotice()                                         |"
         }
       },
       {
@@ -530,7 +530,7 @@
         "snippet": {
           "base": "ch05",
           "file": "share_basket.goethe",
-          "replace": "  | 6  | Ready     | Cancel         | all_lines_held(basket: basket) | Cancelled | nothing | for every line in basket.lines: ItemFreed(line: line)                                                        |"
+          "replace": "  | 6  | Ready     | Cancel         | all_lines_held(basket: basket) equals yes | Cancelled | nothing | for every line in basket.lines: ItemFreed(line: line)                                                        |"
         }
       }
     ],
@@ -636,7 +636,7 @@
         "snippet": {
           "base": "ch05",
           "file": "share_basket.goethe",
-          "replace": "  | 1  | Draft     | Submit         | fits(basket: basket)           | Ready     | nothing | for every line in basket.lines: ItemHeld(line: line), PickupNotice()                                         |\n  | 2  | Draft     | Submit         | not fits(basket: basket)       | Draft     | nothing | Refused()                                                                                                    |"
+          "replace": "  | 1  | Draft     | Submit         | fits(basket: basket) equals yes           | Ready     | nothing | for every line in basket.lines: ItemHeld(line: line), PickupNotice()                                         |\n  | 2  | Draft     | Submit         | fits(basket: basket) equals no            | Draft     | nothing | Refused()                                                                                                    |"
         }
       },
       {
@@ -710,7 +710,7 @@
         "snippet": {
           "base": "ch07",
           "file": "share_basket.goethe",
-          "replace": "  | 6  | Ready     | Cancel         | all_lines_held(basket: basket) | Cancelled | nothing | for every line in basket.lines: ItemFreed(line: line)                                                        |"
+          "replace": "  | 6  | Ready     | Cancel         | all_lines_held(basket: basket) equals yes | Cancelled | nothing | for every line in basket.lines: ItemFreed(line: line)                                                        |"
         }
       },
       {
@@ -718,7 +718,7 @@
         "snippet": {
           "base": "ch07",
           "file": "share_basket.goethe",
-          "replace": "  | 5  | Ready     | Collect        | all_lines_held(basket: basket) | Collected | nothing | for every line in basket.lines: ItemFreed(line: line), for every line in basket.lines: ItemGiven(line: line) |"
+          "replace": "  | 5  | Ready     | Collect        | all_lines_held(basket: basket) equals yes | Collected | nothing | for every line in basket.lines: ItemFreed(line: line), for every line in basket.lines: ItemGiven(line: line) |"
         }
       },
       {
@@ -801,7 +801,7 @@
         "snippet": {
           "base": "ch08",
           "file": "share_basket.goethe",
-          "replace": "lifecycle Basket.state                    resting: Draft, Collected, Cancelled\n  | #  | in        | on                            | when                           | next      | does    | emits                                                                                                        |\n  | 1  | Draft     | Submit                        | fits(basket: basket)           | Ready     | nothing | for every line in basket.lines: ItemHeld(line: line), PickupNotice()                                         |\n  | 2  | Draft     | Submit                        | not fits(basket: basket)       | Draft     | nothing | Refused()                                                                                                    |\n  | 3  | Draft     | Cancel                        | any                            | Cancelled | nothing | nothing                                                                                                      |\n  | 4  | Draft     | Collect                       | any                            | Draft     | nothing | Refused()                                                                                                    |\n  | 12 | Draft     | PickupExpired                 | impossible since T1 |\n  | 5  | Ready     | Collect                       | all_lines_held(basket: basket) | Collected | nothing | for every line in basket.lines: ItemFreed(line: line), for every line in basket.lines: ItemGiven(line: line) |\n  | 6  | Ready     | Cancel, PickupExpired         | all_lines_held(basket: basket) | Cancelled | nothing | for every line in basket.lines: ItemFreed(line: line)                                                        |\n  | 7  | Ready     | Submit                        | ignored |\n  | 8  | Collected | Submit, Cancel, PickupExpired | ignored |\n  | 9  | Collected | Collect                       | any                            | Collected | nothing | Refused()                                                                                                    |\n  | 10 | Cancelled | Collect                       | any                            | Cancelled | nothing | Refused()                                                                                                    |\n  | 11 | Cancelled | Submit, Cancel, PickupExpired | ignored |\n  requires checked"
+          "replace": "lifecycle Basket.state                    resting: Draft, Collected, Cancelled\n  | #  | in        | on                            | when                                      | next      | does    | emits                                                                                                        |\n  | 1  | Draft     | Submit                        | fits(basket: basket) equals yes           | Ready     | nothing | for every line in basket.lines: ItemHeld(line: line), PickupNotice()                                         |\n  | 2  | Draft     | Submit                        | fits(basket: basket) equals no            | Draft     | nothing | Refused()                                                                                                    |\n  | 3  | Draft     | Cancel                        | any                                       | Cancelled | nothing | nothing                                                                                                      |\n  | 4  | Draft     | Collect                       | any                                       | Draft     | nothing | Refused()                                                                                                    |\n  | 12 | Draft     | PickupExpired                 | impossible since T1 |\n  | 5  | Ready     | Collect                       | all_lines_held(basket: basket) equals yes | Collected | nothing | for every line in basket.lines: ItemFreed(line: line), for every line in basket.lines: ItemGiven(line: line) |\n  | 6  | Ready     | Cancel, PickupExpired         | all_lines_held(basket: basket) equals yes | Cancelled | nothing | for every line in basket.lines: ItemFreed(line: line)                                                        |\n  | 7  | Ready     | Submit                        | ignored |\n  | 8  | Collected | Submit, Cancel, PickupExpired | ignored |\n  | 9  | Collected | Collect                       | any                                       | Collected | nothing | Refused()                                                                                                    |\n  | 10 | Cancelled | Collect                       | any                                       | Cancelled | nothing | Refused()                                                                                                    |\n  | 11 | Cancelled | Submit, Cancel, PickupExpired | ignored |\n  requires checked"
         }
       },
       {
@@ -841,7 +841,7 @@
         "snippet": {
           "base": "ch08",
           "file": "share_basket.goethe",
-          "replace": "  | 6  | Ready     | Cancel, PickupExpired         | all_lines_held(basket: basket) | Cancelled | nothing | for every line in basket.lines: ItemFreed(line: line)                                                        |"
+          "replace": "  | 6  | Ready     | Cancel, PickupExpired         | all_lines_held(basket: basket) equals yes | Cancelled | nothing | for every line in basket.lines: ItemFreed(line: line)                                                        |"
         }
       },
       {
@@ -932,7 +932,7 @@
         "snippet": {
           "base": "ch09",
           "file": "share_basket.goethe",
-          "replace": "  | 10 | Cancelled | Collect                       | any                            | Cancelled | nothing | Refused()                                                                                                    |"
+          "replace": "  | 10 | Cancelled | Collect                       | any                                       | Cancelled | nothing | Refused()                                                                                                    |"
         }
       },
       {
@@ -1015,7 +1015,7 @@
         "snippet": {
           "base": "ch10",
           "file": "share_basket.goethe",
-          "replace": "policy\n  none"
+          "before": "delegated\n"
         }
       },
       {
@@ -1069,7 +1069,7 @@
         "snippet": {
           "base": "ch11",
           "file": "share_basket.goethe",
-          "replace": "  | 10 | Cancelled | Collect                       | any                            | Cancelled | nothing | Refused()                                                                                                    |"
+          "replace": "  | 10 | Cancelled | Collect                       | any                                       | Cancelled | nothing | Refused()                                                                                                    |"
         }
       },
       {
@@ -1248,7 +1248,7 @@
             0,
             0,
             0,
-            0
+            1
           ]
         }
       },
@@ -1335,7 +1335,7 @@
         "snippet": {
           "base": "ch13",
           "file": "share_basket.goethe",
-          "replace": "  | 10 | Cancelled | Collect                       | any                            | Cancelled | nothing | Refused()                                                                                                    |"
+          "replace": "  | 10 | Cancelled | Collect                       | any                                       | Cancelled | nothing | Refused()                                                                                                    |"
         }
       },
       {
@@ -1353,7 +1353,7 @@
         "snippet": {
           "base": "ch13",
           "file": "share_basket.goethe",
-          "replace": "  | 10 | Cancelled | Collect                       | any                            | Cancelled | nothing | Refused()                                                                                                    |"
+          "replace": "  | 10 | Cancelled | Collect                       | any                                       | Cancelled | nothing | Refused()                                                                                                    |"
         }
       },
       {
@@ -1392,7 +1392,7 @@
         "snippet": {
           "base": "ch12",
           "file": "share_basket.goethe",
-          "replace": "  | 2  | Draft     | Submit                        | not fits(basket: basket)       | Draft     | nothing | Refused()                                                                                                    |"
+          "replace": "  | 2  | Draft     | Submit                        | fits(basket: basket) equals no            | Draft     | nothing | Refused()                                                                                                    |"
         }
       },
       {
@@ -1400,7 +1400,7 @@
         "snippet": {
           "base": "ch12",
           "file": "share_basket.goethe",
-          "replace": "  | 6  | Ready     | Cancel, PickupExpired         | all_lines_held(basket: basket) | Cancelled | nothing | for every line in basket.lines: ItemFreed(line: line)                                                        |\n  | 7  | Ready     | Submit                        | ignored |"
+          "replace": "  | 6  | Ready     | Cancel, PickupExpired         | all_lines_held(basket: basket) equals yes | Cancelled | nothing | for every line in basket.lines: ItemFreed(line: line)                                                        |\n  | 7  | Ready     | Submit                        | ignored |"
         }
       },
       {
@@ -1450,7 +1450,7 @@
         "snippet": {
           "base": "ch12",
           "file": "share_basket.goethe",
-          "replace": "  | 2  | Draft     | Submit                        | not fits(basket: basket)       | Draft     | nothing | Refused()                                                                                                    |"
+          "replace": "  | 2  | Draft     | Submit                        | fits(basket: basket) equals no            | Draft     | nothing | Refused()                                                                                                    |"
         }
       },
       {
@@ -1556,11 +1556,11 @@
         }
       },
       {
-        "starts": "policy",
+        "starts": "delegated",
         "snippet": {
           "base": "ch12",
           "file": "share_basket.goethe",
-          "replace": "policy\n  none"
+          "replace": "delegated\n  D1  order of ItemHeld events for the lines of one Submit: any order\n  D2  how baskets and shelves are stored: free"
         }
       },
       {
@@ -1637,7 +1637,7 @@
         "snippet": {
           "base": "ch07",
           "file": "share_basket.goethe",
-          "replace": "  | 1  | Draft     | Submit         | fits(basket: basket)           | Ready     | nothing | for every line in basket.lines: ItemHeld(line: line), PickupNotice()                                         |"
+          "replace": "  | 1  | Draft     | Submit         | fits(basket: basket) equals yes           | Ready     | nothing | for every line in basket.lines: ItemHeld(line: line), PickupNotice()                                         |"
         }
       },
       {

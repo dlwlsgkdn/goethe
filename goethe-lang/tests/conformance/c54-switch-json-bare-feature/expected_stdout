@@ -1,0 +1,528 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 8,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "expr-kind",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식의 종류가 맞지 않습니다: Big(…) 은(는) 예·아니오 값이라 그대로 조건이 되지 않습니다. 조건에는 'Big(…) equals yes' 나 'Big(…) equals no' 를 씁니다(결정 260)",
+      "who": null,
+      "location": {
+        "file": "w/bare_feature.goethe",
+        "role": "feature",
+        "line": 15,
+        "section": "reactions",
+        "row": "1",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "reason": "Big(…) 은(는) 예·아니오 값이라 그대로 조건이 되지 않습니다. 조건에는 'Big(…) equals yes' 나 'Big(…) equals no' 를 씁니다(결정 260)"
+      },
+      "repairs": {
+        "allowed": [
+          "5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-kind",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식의 종류가 맞지 않습니다: Big(…) 은(는) 예·아니오 값이라 그대로 조건이 되지 않습니다. 조건에는 'Big(…) equals yes' 나 'Big(…) equals no' 를 씁니다(결정 260)",
+      "who": null,
+      "location": {
+        "file": "w/bare_feature.goethe",
+        "role": "feature",
+        "line": 16,
+        "section": "reactions",
+        "row": "2",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "reason": "Big(…) 은(는) 예·아니오 값이라 그대로 조건이 되지 않습니다. 조건에는 'Big(…) equals yes' 나 'Big(…) equals no' 를 씁니다(결정 260)"
+      },
+      "repairs": {
+        "allowed": [
+          "5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-kind",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식의 종류가 맞지 않습니다: rich(…) 은(는) 예·아니오 값이라 그대로 조건이 되지 않습니다. 조건에는 'rich(…) equals yes' 나 'rich(…) equals no' 를 씁니다(결정 260)",
+      "who": null,
+      "location": {
+        "file": "w/bare_feature.goethe",
+        "role": "feature",
+        "line": 21,
+        "section": "always",
+        "row": null,
+        "statement": "I1"
+      },
+      "trace": null,
+      "params": {
+        "reason": "rich(…) 은(는) 예·아니오 값이라 그대로 조건이 되지 않습니다. 조건에는 'rich(…) equals yes' 나 'rich(…) equals no' 를 씁니다(결정 260)"
+      },
+      "repairs": {
+        "allowed": [
+          "5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-kind",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식의 종류가 맞지 않습니다: rich(…) 은(는) 예·아니오 값이라 그대로 조건이 되지 않습니다. 조건에는 'rich(…) equals yes' 나 'rich(…) equals no' 를 씁니다(결정 260)",
+      "who": null,
+      "location": {
+        "file": "w/bare_feature.goethe",
+        "role": "feature",
+        "line": 23,
+        "section": "always",
+        "row": null,
+        "statement": "I2"
+      },
+      "trace": null,
+      "params": {
+        "reason": "rich(…) 은(는) 예·아니오 값이라 그대로 조건이 되지 않습니다. 조건에는 'rich(…) equals yes' 나 'rich(…) equals no' 를 씁니다(결정 260)"
+      },
+      "repairs": {
+        "allowed": [
+          "5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-kind",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식의 종류가 맞지 않습니다: rich(…) 은(는) 예·아니오 값이라 그대로 조건이 되지 않습니다. 조건에는 'rich(…) equals yes' 나 'rich(…) equals no' 를 씁니다(결정 260)",
+      "who": null,
+      "location": {
+        "file": "w/bare_feature.goethe",
+        "role": "feature",
+        "line": 25,
+        "section": "always",
+        "row": null,
+        "statement": "I3"
+      },
+      "trace": null,
+      "params": {
+        "reason": "rich(…) 은(는) 예·아니오 값이라 그대로 조건이 되지 않습니다. 조건에는 'rich(…) equals yes' 나 'rich(…) equals no' 를 씁니다(결정 260)"
+      },
+      "repairs": {
+        "allowed": [
+          "5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-kind",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식의 종류가 맞지 않습니다: rich(…) 은(는) 예·아니오 값이라 그대로 조건이 되지 않습니다. 조건에는 'rich(…) equals yes' 나 'rich(…) equals no' 를 씁니다(결정 260)",
+      "who": null,
+      "location": {
+        "file": "w/bare_feature.goethe",
+        "role": "feature",
+        "line": 27,
+        "section": "always",
+        "row": null,
+        "statement": "I4"
+      },
+      "trace": null,
+      "params": {
+        "reason": "rich(…) 은(는) 예·아니오 값이라 그대로 조건이 되지 않습니다. 조건에는 'rich(…) equals yes' 나 'rich(…) equals no' 를 씁니다(결정 260)"
+      },
+      "repairs": {
+        "allowed": [
+          "5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-kind",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식의 종류가 맞지 않습니다: rich(…) 은(는) 예·아니오 값이라 그대로 조건이 되지 않습니다. 조건에는 'rich(…) equals yes' 나 'rich(…) equals no' 를 씁니다(결정 260)",
+      "who": null,
+      "location": {
+        "file": "w/bare_feature.goethe",
+        "role": "feature",
+        "line": 29,
+        "section": "always",
+        "row": null,
+        "statement": "I5"
+      },
+      "trace": null,
+      "params": {
+        "reason": "rich(…) 은(는) 예·아니오 값이라 그대로 조건이 되지 않습니다. 조건에는 'rich(…) equals yes' 나 'rich(…) equals no' 를 씁니다(결정 260)"
+      },
+      "repairs": {
+        "allowed": [
+          "5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-kind",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식의 종류가 맞지 않습니다: rich(…) 은(는) 예·아니오 값이라 그대로 조건이 되지 않습니다. 조건에는 'rich(…) equals yes' 나 'rich(…) equals no' 를 씁니다(결정 260)",
+      "who": null,
+      "location": {
+        "file": "w/bare_feature.goethe",
+        "role": "feature",
+        "line": 45,
+        "section": "examples",
+        "row": null,
+        "statement": "E1"
+      },
+      "trace": null,
+      "params": {
+        "reason": "rich(…) 은(는) 예·아니오 값이라 그대로 조건이 되지 않습니다. 조건에는 'rich(…) equals yes' 나 'rich(…) equals no' 를 씁니다(결정 260)"
+      },
+      "repairs": {
+        "allowed": [
+          "5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [
+    {
+      "code": "expr-kind",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식의 종류가 맞지 않습니다: Big(…) 은(는) 예·아니오 값이라 그대로 조건이 되지 않습니다. 조건에는 'Big(…) equals yes' 나 'Big(…) equals no' 를 씁니다(결정 260)",
+      "who": null,
+      "location": {
+        "file": "w/bare_feature.goethe",
+        "role": "feature",
+        "line": 15,
+        "section": "reactions",
+        "row": "1",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "reason": "Big(…) 은(는) 예·아니오 값이라 그대로 조건이 되지 않습니다. 조건에는 'Big(…) equals yes' 나 'Big(…) equals no' 를 씁니다(결정 260)"
+      },
+      "repairs": {
+        "allowed": [
+          "5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-kind",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식의 종류가 맞지 않습니다: Big(…) 은(는) 예·아니오 값이라 그대로 조건이 되지 않습니다. 조건에는 'Big(…) equals yes' 나 'Big(…) equals no' 를 씁니다(결정 260)",
+      "who": null,
+      "location": {
+        "file": "w/bare_feature.goethe",
+        "role": "feature",
+        "line": 16,
+        "section": "reactions",
+        "row": "2",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "reason": "Big(…) 은(는) 예·아니오 값이라 그대로 조건이 되지 않습니다. 조건에는 'Big(…) equals yes' 나 'Big(…) equals no' 를 씁니다(결정 260)"
+      },
+      "repairs": {
+        "allowed": [
+          "5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-kind",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식의 종류가 맞지 않습니다: rich(…) 은(는) 예·아니오 값이라 그대로 조건이 되지 않습니다. 조건에는 'rich(…) equals yes' 나 'rich(…) equals no' 를 씁니다(결정 260)",
+      "who": null,
+      "location": {
+        "file": "w/bare_feature.goethe",
+        "role": "feature",
+        "line": 21,
+        "section": "always",
+        "row": null,
+        "statement": "I1"
+      },
+      "trace": null,
+      "params": {
+        "reason": "rich(…) 은(는) 예·아니오 값이라 그대로 조건이 되지 않습니다. 조건에는 'rich(…) equals yes' 나 'rich(…) equals no' 를 씁니다(결정 260)"
+      },
+      "repairs": {
+        "allowed": [
+          "5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-kind",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식의 종류가 맞지 않습니다: rich(…) 은(는) 예·아니오 값이라 그대로 조건이 되지 않습니다. 조건에는 'rich(…) equals yes' 나 'rich(…) equals no' 를 씁니다(결정 260)",
+      "who": null,
+      "location": {
+        "file": "w/bare_feature.goethe",
+        "role": "feature",
+        "line": 23,
+        "section": "always",
+        "row": null,
+        "statement": "I2"
+      },
+      "trace": null,
+      "params": {
+        "reason": "rich(…) 은(는) 예·아니오 값이라 그대로 조건이 되지 않습니다. 조건에는 'rich(…) equals yes' 나 'rich(…) equals no' 를 씁니다(결정 260)"
+      },
+      "repairs": {
+        "allowed": [
+          "5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-kind",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식의 종류가 맞지 않습니다: rich(…) 은(는) 예·아니오 값이라 그대로 조건이 되지 않습니다. 조건에는 'rich(…) equals yes' 나 'rich(…) equals no' 를 씁니다(결정 260)",
+      "who": null,
+      "location": {
+        "file": "w/bare_feature.goethe",
+        "role": "feature",
+        "line": 25,
+        "section": "always",
+        "row": null,
+        "statement": "I3"
+      },
+      "trace": null,
+      "params": {
+        "reason": "rich(…) 은(는) 예·아니오 값이라 그대로 조건이 되지 않습니다. 조건에는 'rich(…) equals yes' 나 'rich(…) equals no' 를 씁니다(결정 260)"
+      },
+      "repairs": {
+        "allowed": [
+          "5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-kind",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식의 종류가 맞지 않습니다: rich(…) 은(는) 예·아니오 값이라 그대로 조건이 되지 않습니다. 조건에는 'rich(…) equals yes' 나 'rich(…) equals no' 를 씁니다(결정 260)",
+      "who": null,
+      "location": {
+        "file": "w/bare_feature.goethe",
+        "role": "feature",
+        "line": 27,
+        "section": "always",
+        "row": null,
+        "statement": "I4"
+      },
+      "trace": null,
+      "params": {
+        "reason": "rich(…) 은(는) 예·아니오 값이라 그대로 조건이 되지 않습니다. 조건에는 'rich(…) equals yes' 나 'rich(…) equals no' 를 씁니다(결정 260)"
+      },
+      "repairs": {
+        "allowed": [
+          "5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-kind",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식의 종류가 맞지 않습니다: rich(…) 은(는) 예·아니오 값이라 그대로 조건이 되지 않습니다. 조건에는 'rich(…) equals yes' 나 'rich(…) equals no' 를 씁니다(결정 260)",
+      "who": null,
+      "location": {
+        "file": "w/bare_feature.goethe",
+        "role": "feature",
+        "line": 29,
+        "section": "always",
+        "row": null,
+        "statement": "I5"
+      },
+      "trace": null,
+      "params": {
+        "reason": "rich(…) 은(는) 예·아니오 값이라 그대로 조건이 되지 않습니다. 조건에는 'rich(…) equals yes' 나 'rich(…) equals no' 를 씁니다(결정 260)"
+      },
+      "repairs": {
+        "allowed": [
+          "5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-kind",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식의 종류가 맞지 않습니다: rich(…) 은(는) 예·아니오 값이라 그대로 조건이 되지 않습니다. 조건에는 'rich(…) equals yes' 나 'rich(…) equals no' 를 씁니다(결정 260)",
+      "who": null,
+      "location": {
+        "file": "w/bare_feature.goethe",
+        "role": "feature",
+        "line": 45,
+        "section": "examples",
+        "row": null,
+        "statement": "E1"
+      },
+      "trace": null,
+      "params": {
+        "reason": "rich(…) 은(는) 예·아니오 값이라 그대로 조건이 되지 않습니다. 조건에는 'rich(…) equals yes' 나 'rich(…) equals no' 를 씁니다(결정 260)"
+      },
+      "repairs": {
+        "allowed": [
+          "5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "warnings": []
+}

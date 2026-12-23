@@ -25,9 +25,6 @@ within
   L1  within 30 minutes of LoggedIn(session): ((count of LoggedIn(session)) + (count of Refused(session))) equals (count of Login(session))
       requires checked
 
-policy
-  none
-
 delegated
   none
 

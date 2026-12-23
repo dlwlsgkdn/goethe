@@ -9,7 +9,9 @@
 원래는 SRC = 이 폴더의 부모(스크래치패드의 goethe-lang/prototype 사본), WORK = 이 폴더의 cases/ 였고
 결과 JSON 도 이 폴더에 썼다.
 1단계의 사(C-37 사)에서 원고가 새 꼴(grammar: 2)이 되어, 옛 꼴의 글을 찾던 열두 사례(T01, T07, E01, E02, E03,
-E06, E12, W02, V06, V08, V11, C05)의 찾는 글과 바꾸는 글을 같은 뜻의 새 꼴로 고쳤다. robust_results.json 은 옛 꼴의 기록이다."""
+E06, E12, W02, V06, V08, V11, C05)의 찾는 글과 바꾸는 글을 같은 뜻의 새 꼴로 고쳤다. robust_results.json 은 옛 꼴의 기록이다.
+2단계의 바(C-54 바)에서 원고의 맨 부름에 equals yes 와 equals no 가 붙고 policy 절이 빠져, 여덟 사례(S05, T07, E01, E02, E03,
+E12, W02, C05)의 글을 같은 방식으로 고쳤다. S05 는 없던 policy 절을 더한다."""
 import json
 import os
 import re
@@ -99,7 +101,7 @@ def _(d): sub(d, "place_order.goethe", "outside\n  O1  latency, throughput, cost
 def _(d): sub(d, "place_order.goethe", "\nassumes\n", "\n  A0  떠 있는 줄\nassumes\n")
 
 @case("S05", "policy 절에 none 이 아닌 내용", CHECK)
-def _(d): sub(d, "place_order.goethe", "policy\n  none", "policy\n  P1  free shipping over 50000")
+def _(d): sub(d, "place_order.goethe", "\ndelegated\n", "\npolicy\n  P1  free shipping over 50000\n\ndelegated\n")
 
 @case("S06", "절 머리를 들여씀 (  always)", CHECK)
 def _(d): sub(d, "place_order.goethe", "\nalways\n", "\n  always\n")
@@ -125,7 +127,7 @@ def _(d): sub(d, "place_order.goethe", "| Submit                                
 def _(d): sub(d, "place_order.goethe", "  | 5  | AwaitingPayment | PaymentApproved ", "  | 3  | AwaitingPayment | PaymentApproved ")
 
 @case("T07", "next 칸에 어휘에 없는 상태 (Shipped)", CHECK)
-def _(d): sub(d, "place_order.goethe", "| any                              | Paid            | nothing | OrderConfirmed() ", "| any                              | Shipped         | nothing | OrderConfirmed() ")
+def _(d): sub(d, "place_order.goethe", "| any                                         | Paid            | nothing | OrderConfirmed() ", "| any                                         | Shipped         | nothing | OrderConfirmed() ")
 
 @case("T08", "in 칸에 어휘에 없는 상태 (Drafft)", CHECK)
 def _(d): sub(d, "place_order.goethe", "  | 3  | Draft           | Cancel ", "  | 3  | Drafft          | Cancel ")
@@ -139,14 +141,14 @@ def _(d): sub(d, "place_order.goethe", "  | 8  | Paid            | Cancel ", "  
 # ── 식 ──
 
 @case("E01", "조건식의 닫히지 않은 괄호", CHECK)
-def _(d): sub(d, "place_order.goethe", "| all_lines_fit(order: order)      |", "| all_lines_fit(order: order       |")
+def _(d): sub(d, "place_order.goethe", "| all_lines_fit(order: order) equals yes      |", "| all_lines_fit(order: order equals yes       |")
 
 @case("E02", "조건식에 모르는 단어 나열 (stock enough)", CHECK)
-def _(d): sub(d, "place_order.goethe", "| all_lines_fit(order: order)      |", "| stock enough                     |")
+def _(d): sub(d, "place_order.goethe", "| all_lines_fit(order: order) equals yes      |", "| stock enough                                |")
 
 @case("E03", "어휘에 없는 정의 호출 (fits_all(order))", CHECK)
 def _(d):
-    sub(d, "place_order.goethe", "| all_lines_fit(order: order)      |", "| fits_all(order: order)           |")
+    sub(d, "place_order.goethe", "| all_lines_fit(order: order) equals yes      |", "| fits_all(order: order) equals yes           |")
 
 @case("E04", "불변식에 모르는 필드 (stock.reservd)", CHECK)
 def _(d): sub(d, "place_order.goethe", "I1  for every stock in stocks: stock.reserved at most", "I1  for every stock in stocks: stock.reservd at most")
@@ -174,7 +176,7 @@ def _(d): sub(d, "place_order.goethe", "stock.reserved at most stock.on_hand", "
 
 @case("E12", "조건 칸이 수 하나 (bool 이 아닌 식: 3)", CHECK)
 def _(d):
-    sub(d, "place_order.goethe", "| all_lines_fit(order: order)      |", "| 3                                |")
+    sub(d, "place_order.goethe", "| all_lines_fit(order: order) equals yes      |", "| 3                                           |")
 
 # ── 문장 번호 ──
 
@@ -222,7 +224,7 @@ def _(d):
 
 @case("W02", "칸 사이, 낱말 사이 공백을 탭으로 (lifecycle #3 행과 I3)", CHECK)
 def _(d):
-    sub(d, "place_order.goethe", "  | 3  | Draft           | Cancel                                           | any                              | Cancelled       | nothing | nothing                                                                      |",
+    sub(d, "place_order.goethe", "  | 3  | Draft           | Cancel                                           | any                                         | Cancelled       | nothing | nothing                                                                      |",
         "\t|\t3\t|\tDraft\t|\tCancel\t|\tany\t|\tCancelled\t|\tnothing\t|\tnothing\t|")
     sub(d, "place_order.goethe", "I3  for every order in orders: (count of PaymentRequested(order)) at most 1", "I3\tfor\tevery\torder\tin\torders:\t(count\tof\tPaymentRequested(order))\tat\tmost\t1")
 
@@ -385,7 +387,7 @@ def _(d): wr(d, ".goethe-evidence.json", "{not json")
 def _(d): wr(d, "v.goethe", rd(d, "place_order.goethe").replace("uses Commerce", "uses Nope"))
 
 @case("C05", "questions: 변이가 없는 진술 (emits 전부 nothing, define 에 부등호 없음)은 아님 — 깨진 조건식으로 questions", ["questions", "place_order.goethe"])
-def _(d): sub(d, "place_order.goethe", "| all_lines_fit(order: order)      |", "| fits_all(order: order)           |")
+def _(d): sub(d, "place_order.goethe", "| all_lines_fit(order: order) equals yes      |", "| fits_all(order: order) equals yes           |")
 
 
 def classify(rc, out):

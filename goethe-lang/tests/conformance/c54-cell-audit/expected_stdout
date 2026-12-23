@@ -1,4 +1,4 @@
-감사 보고: IssueThree   진술 해시 7adc80c489ad   unapproved
+감사 보고: IssueThree   진술 해시 c9957d253702   unapproved
 
   문장      요구                상태  달성한 증거
   lifecycle checked             충족  [checked up to kiosk]
@@ -14,6 +14,7 @@
   범위의 끝  없음
   전수      상태 Kiosk.upcoming: 도달한 값 1부터 3까지 1 간격 3개
   겹침·빈틈  #2·#3·#4: 탐색으로(도달한 값에서 정확히 한 갈래가 성립)
+            #2·#3·#4: 선언된 전체에서도 저마다 하나에 맞음(조건이 모두 리터럴과의 비교임)
   타입 한계  필드 Kiosk.upcoming: 도달한 값에서
   since     lifecycle #2 의 upcoming, lifecycle #2 의 Issued.number, lifecycle #3 의 upcoming, lifecycle #3 의 Issued.number, lifecycle #4 의 upcoming, lifecycle #4 의 Issued.number: 타입으로 확인
 

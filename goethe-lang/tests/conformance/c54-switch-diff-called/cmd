@@ -1,0 +1,2 @@
+# C-54 바(PR #208 의 남은 질문 2): 글은 그대로이고 부르는 함수의 파일이 바뀐 기능. 예전에는 동치였다
+diff w/pay.goethe n/pay.goethe --world w/sparse.world

@@ -1,0 +1,1 @@
+오류: w/till.goethe:14: 식의 종류가 맞지 않습니다: rich(…) 은(는) 예·아니오 값이라 그대로 조건이 되지 않습니다. 조건에는 'rich(…) equals yes' 나 'rich(…) equals no' 를 씁니다(결정 260)

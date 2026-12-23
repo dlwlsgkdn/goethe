@@ -1,4 +1,4 @@
-감사 보고: CountUpDown   진술 해시 e10ab8ccc28e   unapproved
+감사 보고: CountUpDown   진술 해시 5b50f116948b   unapproved
 
   문장      요구                상태  달성한 증거
   lifecycle checked             충족  [checked up to counter]
@@ -23,6 +23,8 @@
   타입 한계  필드 Counter.value: 도달한 값에서
   since     lifecycle #1 의 value: 근거 guard, 탐색으로 확인(도달한 값에서)
             lifecycle #3 의 value: 근거 guard, 탐색으로 확인(도달한 값에서)
+  경계      #1 의 조건 'counter.value less than 5': counter.value 의 값 4, 5 에 닿음
+            #3 의 조건 'counter.value at least 1': counter.value 의 값 0, 1 에 닿음
 
   주의  승인되지 않은 진술입니다.
 

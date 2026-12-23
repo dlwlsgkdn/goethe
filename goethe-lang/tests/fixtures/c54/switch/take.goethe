@@ -1,0 +1,37 @@
+feature Take                                  uses Till  grammar: 2
+-- 구문 짝 두 갈래(1, 2 행), 짝인 impossible 행이 남은 값을 맡는 두 갈래(3~5 행), 손으로 쓴 '횟수 is one of 수들'(I2)
+unapproved
+
+assumes
+  A1  opaque: a terminal never sends a part from 10 to 29
+      if broken: escalate to human
+      requires assumed
+
+observes
+  received : Put, Fill
+  emitted  : Taken, Waved
+  state    : Desk.paid
+
+reactions Desk
+  | # | on   | when                       | does                   | emits             |
+  | 1 | Put  | coin at least 30           | desk.paid becomes coin | Taken(coin: coin) |
+  | 2 | Put  | not (coin at least 30)     | nothing                | Waved()           |
+  | 3 | Fill | part less than 10          | nothing                | Waved()           |
+  | 4 | Fill | part at least 30           | nothing                | Waved()           |
+  | 5 | Fill | impossible since A1 |
+  requires checked
+
+always
+  I1  for every desk in desks: desk.paid is one of 0, 30, 50
+      requires checked
+  I2  for every desk in desks: (count of Waved(desk)) is one of 0, 1, 2, 3
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

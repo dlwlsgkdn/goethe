@@ -1,0 +1,2 @@
+# C-54 바(결정 261): 받는 사건의 값의 이름이 문법의 낱말이면 어휘의 그 줄의 오류다
+check w/shift.goethe --world w/till.world

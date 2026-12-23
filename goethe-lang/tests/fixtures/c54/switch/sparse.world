@@ -1,0 +1,4 @@
+world sparse
+  values Coin: 0, 9, 10, 30, 50
+  values Part: 0, 30
+  desk d1: paid 0, mood Calm

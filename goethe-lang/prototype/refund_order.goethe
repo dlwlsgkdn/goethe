@@ -54,9 +54,6 @@ within
   L1  within 1 minutes of RefundSubmitted(refund): refund.state is one of Refunded, RefundFailed
       requires checked, monitored
 
-policy
-  none
-
 delegated
   D1  storage layout and retries toward PaymentGateway: free, using one idempotency key per order
 

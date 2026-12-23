@@ -1,0 +1,8 @@
+오류: w/bare_feature.goethe:15: 식의 종류가 맞지 않습니다: Big(…) 은(는) 예·아니오 값이라 그대로 조건이 되지 않습니다. 조건에는 'Big(…) equals yes' 나 'Big(…) equals no' 를 씁니다(결정 260)
+오류: w/bare_feature.goethe:16: 식의 종류가 맞지 않습니다: Big(…) 은(는) 예·아니오 값이라 그대로 조건이 되지 않습니다. 조건에는 'Big(…) equals yes' 나 'Big(…) equals no' 를 씁니다(결정 260)
+오류: w/bare_feature.goethe:21: 식의 종류가 맞지 않습니다: rich(…) 은(는) 예·아니오 값이라 그대로 조건이 되지 않습니다. 조건에는 'rich(…) equals yes' 나 'rich(…) equals no' 를 씁니다(결정 260)
+오류: w/bare_feature.goethe:23: 식의 종류가 맞지 않습니다: rich(…) 은(는) 예·아니오 값이라 그대로 조건이 되지 않습니다. 조건에는 'rich(…) equals yes' 나 'rich(…) equals no' 를 씁니다(결정 260)
+오류: w/bare_feature.goethe:25: 식의 종류가 맞지 않습니다: rich(…) 은(는) 예·아니오 값이라 그대로 조건이 되지 않습니다. 조건에는 'rich(…) equals yes' 나 'rich(…) equals no' 를 씁니다(결정 260)
+오류: w/bare_feature.goethe:27: 식의 종류가 맞지 않습니다: rich(…) 은(는) 예·아니오 값이라 그대로 조건이 되지 않습니다. 조건에는 'rich(…) equals yes' 나 'rich(…) equals no' 를 씁니다(결정 260)
+오류: w/bare_feature.goethe:29: 식의 종류가 맞지 않습니다: rich(…) 은(는) 예·아니오 값이라 그대로 조건이 되지 않습니다. 조건에는 'rich(…) equals yes' 나 'rich(…) equals no' 를 씁니다(결정 260)
+오류: w/bare_feature.goethe:45: 식의 종류가 맞지 않습니다: rich(…) 은(는) 예·아니오 값이라 그대로 조건이 되지 않습니다. 조건에는 'rich(…) equals yes' 나 'rich(…) equals no' 를 씁니다(결정 260)
