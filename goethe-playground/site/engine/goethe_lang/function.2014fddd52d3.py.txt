@@ -33,12 +33,13 @@ from itertools import product
 from .errors import GoetheError, WDViolation
 from .expr import Parser2
 from .ir import walk
+from .ledger import ledger_record, unit_hashes
 from .model import View, ev, show_value
 from .numeric import (ANY, ENUM, VALUE_OF, Units, arguments_without_basis, callee, divisors_without_basis, fits,
                       grid, has_since, interval, is_member, members_text, multiple, places, resolve_calls, show,
                       value_kind, value_set, zero_divisors)
 from .registry import diag, part
-from .fn_cited import basis_entry, check_refs, cited_refs, reached
+from .fn_cited import basis_entry, check_refs, cited_refs, outer_since, reached
 from .fn_examples import conflict, example_holds, example_item, print_examples, read_examples
 
 # 함수와 결정표가 함께 쓰는 진단. 코드는 글자 그대로 적는다(tests/test_diagnostics.py 의 NoBypassStaticTest). 종류마다
@@ -810,10 +811,10 @@ def reads(f, e, at, use):
 
 
 def sinces(f, e, at, use, b=None):
-    """함수의 since 는 갈래의 값의 맨 바깥(as 를 지나)에 하나만 적고, 근거는 guard 이거나 그 값이 부르는 단위의 명제다(결정
-    168, 169. 다른 단위의 명제는 2단계의 마, fn_cited). guard 는 when 갈래에만 적는다. 식 안쪽의 since 는 [2/3] 이 선언된
-    전체에서 보지 않으므로 받지 않는다(가장 좁은 꼴). 결정표는 result 칸의 맨 바깥이고, 칸이 모두 any 인 행에는 근거가 될
-    조건이 없다(C-54 나)."""
+    """함수의 since 는 갈래의 값의 맨 바깥(as 를 지나)에 하나만 적고, 근거는 guard 와 그 값이 부르는 단위의 명제다(결정 168,
+    169. 다른 단위의 명제는 2단계의 마, fn_cited. 둘을 섞은 목록은 결정 313 의 2, C-60). guard 는 when 갈래에만 적는다. 식
+    안쪽의 since 는 [2/3] 이 선언된 전체에서 보지 않으므로 받지 않는다(가장 좁은 꼴). 결정표는 result 칸의 맨 바깥이고, 칸이
+    모두 any 인 행에는 근거가 될 조건이 없다(C-54 나)."""
     found = [n for n in walk(e) if n[0] == "since"]
     if not found:
         return
@@ -835,8 +836,8 @@ def sinces(f, e, at, use, b=None):
 def refusing(f, e, at, where, b, use):
     """e 가 since 바로 안(as 는 지남)이 아닌 곳에서 거절할 수 있는 함수나 결정표(결정 304)를 부르면 function-call 오류(196-1
     의 답, 사용자가 2026-12-19 에 정함. 발견 20). since 바로 안의 부름은 [2/3] 이 선언된 전체에서 거절 갈래에 닿지 않는지 본다."""
-    for nm in unguarded(e, f.vocab, want="refuses"):
-        form = since_form(f, b, use)
+    for nm, cover in unguarded(e, f.vocab, want="refuses"):
+        form = since_form(f, b, use, cover)
         more = {"place": f.use_name(use)} if form.endswith("nowhere") else {}
         raise GoetheError("function-call", at, form=form, where=where, name=nm, **more, **decision_callee(f.vocab, nm))
 
@@ -1027,16 +1028,17 @@ def branches(f, world):
     return probs, summary, values
 
 
-def since_form(f, b, use):
+def since_form(f, b, use, cover):
     """requires-since 와 function-call 의 꼴: 함수에서 since 를 적을 수 있는 자리는 when 갈래의 값의 맨 바깥뿐이다
-    (sinces). 값 끝에 since guard 가 이미 있으면 부름이 값의 안쪽에 있는 것이다(inner). 결정표는 result 칸의 맨 바깥이고
+    (sinces). 값 끝에 since 가 이미 있으면 부름이 값의 안쪽에 있는 것이다(inner). 다만 그 since 가 이 부름을 바로 감싸고(cover 가
+    covered 의 other) 목록에 guard 가 없으면(since Fee.I1) guard 를 더하면 된다(guard. C-60). 결정표는 result 칸의 맨 바깥이고
     꼴의 이름 앞에 decision- 을 붙인다. 칸이 모두 any 인 행에는 근거가 될 조건이 없다(decision-any)."""
     pre = "decision-" if f.KIND == "decision" else ""
     if use != "value":
         return pre + "nowhere"
     if b["cond"] is None:
         return "decision-any" if pre else "bare"
-    return pre + ("inner" if has_since(b["value"]) else "guard")
+    return pre + ("inner" if has_since(b["value"]) and cover != "other" else "guard")
 
 
 def divisor_place(noun, d, place, piece="divisor-place"):
@@ -1064,8 +1066,8 @@ def basis(f):
         env = f.env(result=use == "always")
         where = f"{f.NOUN} {f.name} 의 {who}"
         found = []
-        for nm in unguarded(e, v):      # requires 가 있는 함수는 부르는 쪽이 since 로 근거를 보인다(6절)
-            form = since_form(f, b, use)
+        for nm, cover in unguarded(e, v):       # requires 가 있는 함수는 부르는 쪽이 since 로 근거를 보인다(6절)
+            form = since_form(f, b, use, cover)
             more = {"place": f.use_name(use)} if form.endswith("nowhere") else {}
             found.append(diag("requires-since", at, form=form, where=where, name=nm, **more))
         for d in divisors_without_basis(e, env, v):     # 0 일 수 있는 수로 나눔(결정 111)
@@ -1281,14 +1283,14 @@ def covered(e, v, want, cover=None):
 # 부름의 근거로 받는 since 의 꼴. requires 가 있는 함수는 since guard 와, since guard, I1 처럼 guard 가 다른 근거와 함께 든
 # 목록을 받는다(199-10 의 답 (가), 사용자가 2026-12-20 에 정함, 결정 285. 예전에는 기능에서 since <문장> 도 받았다. 목록은 200-2 의
 # 답 (가), 사용자가 2026-12-21 에 정함. 예전에는 꼴 guard-list 로 알렸다). 거절할 수 있는 함수도 같다(196-1 의 답, 199-13 의 답
-# (가), 결정 287). 함수와 결정표 안의 since 는 guard 하나뿐이다(sinces)
+# (가), 결정 287). 함수와 결정표 안의 since guard, Fee.I1 도 같다(결정 313 의 2, C-60)
 ACCEPTED = {"requires": ("guard", "list"), "refuses": ("guard", "list")}
 
 
 def unguarded(e, v, want="requires"):
     """식 e 에서 근거로 받는 since(ACCEPTED) 바로 안에 있지 않은 부름 가운데 requires 가 있는 함수(want 가 "requires")나
-    거절할 수 있는 함수(want 가 "refuses")의 이름들(6절: 부르는 쪽이 since 로 근거를 댐)."""
-    return [nm for nm, c in covered(e, v, want) if c not in ACCEPTED[want]]
+    거절할 수 있는 함수(want 가 "refuses")의 것마다 (이름, covered 의 꼴)(6절: 부르는 쪽이 since 로 근거를 댐)."""
+    return [(nm, c) for nm, c in covered(e, v, want) if c not in ACCEPTED[want]]
 
 
 def guarded(f, b, probs, flagged):
@@ -1299,38 +1301,12 @@ def guarded(f, b, probs, flagged):
     다른 단위의 명제를 인용한 since 는 fn_cited 가 본다(2단계의 마)."""
     if cited_refs(b):
         return basis_entry(f, b, probs, flagged)
-    v, name = f.vocab, f.branch_name(b)
-    at = f.branch_at(b)
-    n = 1
-    for p in f.params:      # 펼치기 전에 센다
-        n *= declared_size(f.ptypes[p], v)
-    if n > DECLARED_MAX:
+    name, at = f.branch_name(b), f.branch_at(b)
+    if declared_inputs(f) > DECLARED_MAX:
         got = narrowed(f, b, probs)
-        if got is not None:
-            return got
-        probs.append(f.problem("negative", at, form="too-many", name=f.name, where=f"{name} 의 값", n=n,
-                          cap=DECLARED_MAX))
-        return {"branch": name, "line": b["line"], "how": "unchecked", "inputs": n}
+        return got if got is not None else too_many(f, b, probs)
     count = 0
-    for args in product(*[declared(f.ptypes[p], v) for p in f.params]):
-        env = dict(zip(f.params, args))
-        held = True
-        for use, e, key, where, place in (
-                ("requires", f.requires, None, "requires", f.at(f.requires_line, section="requires")),
-                ("cond", b["cond"], id(b), f"{name} 의 조건", at)):
-            try:
-                if not f.holds(e, env):
-                    held = False
-                    break
-            except WDViolation as w:    # 부른 함수의 빈틈 따위. 열거하지 않은 입력이라 [1/3] 이 보지 못했다
-                if (use, key) not in flagged:
-                    flagged.add((use, key))
-                    probs.append(f.problem("negative", place, name=f.name, where=where, input=f.shown(args),
-                                      detail=str(w)))
-                held = False
-                break
-        if not held:
-            continue
+    for args, env in holding(f, b, probs, flagged):
         count += 1
         try:
             f.stored(f.ev(b["value"], env), own=True)
@@ -1339,6 +1315,50 @@ def guarded(f, b, probs, flagged):
                               detail=str(w)))
             return {"branch": name, "line": b["line"], "how": "failed", "inputs": count}
     return {"branch": name, "line": b["line"], "how": "since", "inputs": count, "type": f.result}
+
+
+def declared_inputs(f):
+    """선언된 전체의 입력의 가짓수(펼치기 전에 센다)."""
+    n = 1
+    for p in f.params:
+        n *= declared_size(f.ptypes[p], f.vocab)
+    return n
+
+
+def too_many(f, b, probs):
+    """갈래 b 의 조건을 볼 선언된 전체의 입력이 상한을 넘으면 그 문제를 probs 에 더하고 [2/3] 의 항목을, 아니면 None 을 낸다."""
+    n, name = declared_inputs(f), f.branch_name(b)
+    if n <= DECLARED_MAX:
+        return None
+    probs.append(f.problem("negative", f.branch_at(b), form="too-many", name=f.name, where=f"{name} 의 값", n=n,
+                           cap=DECLARED_MAX))
+    return {"branch": name, "line": b["line"], "how": "unchecked", "inputs": n}
+
+
+def holding(f, b, probs, flagged, cond=True):
+    """선언된 전체의 입력 가운데 requires 와 (cond 이면) 갈래 b 의 조건이 성립하는 것마다 (입력, 그 환경). requires 나 조건의 값이
+    정해지지 않는 입력은 그 자리에 한 번 알리고 건너뛴다(guarded 의 설명). 다른 단위의 명제만 인용한 since 는 조건을 보지
+    않는다(fn_cited.basis_entry)."""
+    name = f.branch_name(b)
+    uses = [("requires", f.requires, None, "requires", f.at(f.requires_line, section="requires"))]
+    if cond:
+        uses.append(("cond", b["cond"], id(b), f"{name} 의 조건", f.branch_at(b)))
+    for args in product(*[declared(f.ptypes[p], f.vocab) for p in f.params]):
+        env = dict(zip(f.params, args))
+        held = True
+        for use, e, key, where, place in uses:
+            try:
+                held = f.holds(e, env)
+            except WDViolation as w:    # 부른 함수의 빈틈 따위. 열거하지 않은 입력이라 [1/3] 이 보지 못했다
+                if (use, key) not in flagged:
+                    flagged.add((use, key))
+                    probs.append(f.problem("negative", place, name=f.name, where=where, input=f.shown(args),
+                                      detail=str(w)))
+                held = False
+            if not held:
+                break
+        if held:
+            yield args, env
 
 
 def conjuncts(e):
@@ -1546,8 +1566,32 @@ def run_check(args):
                      "problems": [add(res, p) for p in got["always"]]}
     if f.examples:      # 예시가 있을 때만 싣는다(2단계의 마. 예전 JSON 은 그대로)
         res["examples"] = [example_item(res, x, d) for x, d in got["examples"]]
-    res["evidence"] = None      # 함수와 결정표의 증거는 장부에 적지 않는다(C-54 가, 나). audit 은 그 자리에서 다시 본다(fn_audit)
-    return finish(res, 1 if problems(got) else 0)
+    if problems(got):
+        res["evidence"] = None
+        return finish(res, 1)
+    return recorded(res, args.feature, f, world, "checked", f"checked up to {world.name}")
+
+
+def recorded(res, path, f, world, kind, detail, **more):
+    """통과한 check 나 test 의 증거를 결과와 장부에 적고 결과를 끝낸다(결정 316, C-60. 기능의 것과 같은 장부, 같은 꼴이고 이름은
+    단위의 이름이다). 문장은 always 의 명제들이다. 명제가 없으면 적을 증거가 없으므로 장부를 건드리지 않는다. more 는 impl_hash(결과에
+    실음)와 meta(다시 돌릴 실행의 기록)다."""
+    ids = [s["id"] for s in f.always]
+    meta = more.pop("meta", None)
+    res["evidence"] = {"kind": kind, "detail": detail, "statements": ids, **more}
+    try:
+        if ids:
+            ledger_record(path, f.name, unit_hashes(f, unit_calls(f), world), kind, detail, ids, meta=meta, noun=f.NOUN)
+    except GoetheError as e:
+        return failed(res, e)
+    return finish(res, 0)
+
+
+def recorded_line(ev):
+    """통과한 check 나 test 의 결과 줄."""
+    if not ev["statements"]:
+        return "\n결과: 통과. 명제가 없어 장부에 기록할 증거가 없습니다."
+    return f"\n결과: 통과. '{ev['detail']}' 증거를 장부에 기록했습니다."
 
 
 def print_check(res):
@@ -1573,8 +1617,8 @@ def print_check(res):
     if res.get("examples"):
         print("\n예시 (사람이 답한 판별 질문)")
         print_examples(res["examples"])
-    print("\n결과: " + ("실패. 위 오류를 해결해야 합니다." if res["exit"] else
-                       f"통과. {noun}의 증거는 아직 장부에 기록하지 않습니다."))
+    if not res["errors"]:       # 장부에 쓰지 못했으면(ledger-write) 기능의 check 처럼 결과 줄을 찍지 않는다
+        print("\n결과: 실패. 위 오류를 해결해야 합니다." if res["exit"] else recorded_line(res["evidence"]))
 
 
 def resting_on(c):

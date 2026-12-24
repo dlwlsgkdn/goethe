@@ -10,7 +10,8 @@
 기능의 구현처럼 별도 프로세스(implhost.py)에서 돌린다. 어댑터 프로그램은 아직 받지 않는다(프로토콜 jsonl 2 에 함수를 부르는
 요청이 없다).
 
-증거는 장부에 적지 않는다. 함수와 결정표의 증거를 어디에 적을지는 정하지 않았다(PR 의 남은 질문)."""
+통과하면 'tested <부른 입력의 수> cases, <구현>@<해시>' 증거를 기능처럼 장부에 적는다(결정 316, C-60. function.recorded). 같은
+진술과 구현이면 늘 같은 대조라 실행 인자는 적지 않는다."""
 import json
 import os
 import time
@@ -19,8 +20,9 @@ from .adapter import HostDied, is_adapter
 from .errors import GoetheError
 from .fn_examples import answer_text
 from .fn_questions import required
-from .function import examine, load, problems
+from .function import examine, load, problems, recorded, recorded_line
 from .impl import CHUNK, IMPL_TIMEOUT, ImplProcess
+from .ledger import file_hash, ledger_path
 from .registry import diag, part
 from .result import add, failed, finish, new
 from .syntax import need_file, rel
@@ -131,7 +133,10 @@ def run_unit_test(args):
     res["inputs"] = len(inputs)
     if extra:
         res["example_inputs"] = len(extra)
-    return finish(res, 0)
+    ih = file_hash(args.impl)
+    path = os.path.relpath(os.path.abspath(args.impl), os.path.dirname(ledger_path(args.feature)))
+    return recorded(res, args.feature, f, world, "tested", f"tested {len(once)} cases, {res['impl']}@{ih}", impl_hash=ih,
+                    meta={"tested_impl": {"path": path, "hash": ih}})
 
 
 def one_by_one(path, f, chunk, deadline):
@@ -177,9 +182,10 @@ def print_unit_test(res):
         print(f"  구현이 한 것      : {m['params']['actual']}")
         print("\n결과: 실패. 증거를 기록하지 않았습니다.")
         return
-    if res["errors"]:
+    if "inputs" not in res:     # 구현을 끝까지 부르지 못함
         return
     more = f"와 예시의 입력 {res['example_inputs']}가지" if res.get("example_inputs") else ""
     print(f"  전수 대조  : 열거한 입력 {res['inputs']}가지 (requires 가 성립하는 것 모두){more}. 같은 입력에 늘 같은 결과인지 보려고 "
           "거꾸로 한 번 더 부름")
-    print(f"\n결과: 통과. {noun}의 증거는 아직 장부에 기록하지 않습니다.")
+    if not res["errors"]:       # 장부에 쓰지 못했으면(ledger-write) 결과 줄을 찍지 않는다
+        print(recorded_line(res["evidence"]))

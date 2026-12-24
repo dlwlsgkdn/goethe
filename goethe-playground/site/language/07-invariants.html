@@ -99,7 +99,7 @@ define line_fits(shelf, line) : yes or no
   is free(shelf: shelf) at least line.quantity
 </code></pre></div>
 <p class="verdict">검사: 통과합니다(종료 코드 0).</p>
-<p><code lang="en" translate="no">since ShareBasket.I1</code>은 기능 <code lang="en" translate="no">ShareBasket</code>의 문장 I1을 가리킵니다. 근거가 이 기능의 문장을 가리키면 검사기는 그 문장이 있는지 봅니다. 다른 기능의 문장을 가리키는 근거는 그 문장이 있는지 보지 않습니다. 그리고 탐색하는 모든 상태에서 뺄셈의 결과가 음수가 아닌지 봅니다. 근거로 든 문장이 정말 뺄셈을 뒷받침하는지는 보지 않습니다. 그것은 사람이 읽고 판단합니다.</p>
+<p><code lang="en" translate="no">since ShareBasket.I1</code>은 기능 <code lang="en" translate="no">ShareBasket</code>의 문장 I1을 가리킵니다. 근거가 이 기능의 문장을 가리키면 검사기는 그 문장이 있는지 봅니다. 다른 기능의 문장을 가리키는 근거는 그 문장이 있는지 보지 않습니다. 기능 표의 <code lang="en" translate="no">does</code>와 <code lang="en" translate="no">emits</code> 칸에서 부르는 함수나 결정표의 명제를 가리키는 근거(<code lang="en" translate="no">since Discount.I1</code>)는 그 명제가 있는지, 넘긴 인자에서 참인지 봅니다. <code lang="en" translate="no">when</code> 칸이나 다른 절에 적은 것은 보지 않습니다. 그리고 탐색하는 모든 상태에서 뺄셈의 결과가 음수가 아닌지 봅니다. 근거로 든 문장이 정말 뺄셈을 뒷받침하는지는 보지 않습니다. 그것은 사람이 읽고 판단합니다.</p>
 <p>근거로 든 문장의 번호를 바꾸면, 정의가 근거를 잃습니다.</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>  I6  for every shelf in shelfs: (shelf.set_aside + shelf.given) at most shelf.on_hand
       given Restock.I1
@@ -131,7 +131,7 @@ define line_fits(shelf, line) : yes or no
 </ul>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="06-conditions.html"><span class="dir">앞 쪽</span> 6장. 조건식</a><a class="next" rel="next" href="08-deadlines.html"><span class="dir">다음 쪽</span> 8장. 기한과 타이머</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/07-invariants.md</code> 1–164행 (파일의 sha256 <code lang="en" translate="no">ae9a5af9ed8b</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/07-invariants.md</code> 1–164행 (파일의 sha256 <code lang="en" translate="no">16f5bb13e46d</code>)</p>
 </footer>
 </article>
 </main>
