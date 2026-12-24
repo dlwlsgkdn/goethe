@@ -1048,7 +1048,7 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 ### 바 뒤의 작은 PR. 근거의 인용과 단위의 장부 (C-60)
 
-`cmd`의 주석이 `C-60`으로 시작하는 사례 18개입니다. 소유자가 2026-12-23에 PR #208의 남은 질문 4와 10에 답한 것(결정 313의 2, 결정 316)을 고정합니다. 고정 자료는 `fixtures/c60/`에 있고, 어휘 `Pool`과 결정표 `Cut`, `Even`은 `fixtures/c54/tools/`의 것을 씁니다. `bill.approval`, `cut.approval`과 `*_changed.approval`은 사람의 승인이 아니라 합성한 기록입니다.
+`cmd`의 주석이 `C-60`으로 시작하는 사례 18개입니다. 소유자가 2026-12-23에 PR #208의 남은 질문 4와 10에 답한 것(결정 313의 2, 결정 316)을 고정합니다. 고정 자료는 `fixtures/c60/`에 있고, 어휘 `Pool`과 결정표 `Cut`, 함수 `Even`과 `Bill`은 `fixtures/c54/tools/`의 것을 씁니다. `bill.approval`, `cut.approval`과 `*_changed.approval`은 사람의 승인이 아니라 합성한 기록입니다.
 
 | 사례 | 무엇을 보는가 |
 | --- | --- |
