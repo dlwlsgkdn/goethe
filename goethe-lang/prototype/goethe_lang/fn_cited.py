@@ -149,9 +149,10 @@ def obliged(f, b, probs, flagged):
 def basis_entry(f, b, probs, flagged):
     """[2/3] 의 항목 하나: 인용한 명제가 성립하는 모든 값에서 보였으면 how cited, 아니면 how explored 와 까닭(why). 목록에 guard 가
     있으면 갈래의 조건도 성립하는 입력만 본다.
-    explored 의 입력의 수는 check 가 범위가 연 입력에서 값을 낸 뒤에 적는다(function.outcomes). 목록에 guard 가 있으면 requires 나
-    조건의 값이 정해지지 않는 입력은 since guard 와 같이 그 자리에 한 번 알린다(function.holding 의 probs 와 flagged). 명제로 보이지
-    못해 탐색으로 물러나는 갈래에서도 알리도록 먼저 끝까지 본다. 선언된 전체가 상한을 넘으면 보지 못한다."""
+    explored 의 입력의 수는 check 가 범위가 연 입력에서 값을 낸 뒤에 적는다(function.outcomes). requires 의 값이 정해지지 않는
+    입력은 since guard 와 같이 그 자리에 한 번 알리고(function.holding 의 probs 와 flagged), 목록에 guard 가 있으면 조건도 그렇다.
+    어느 명제를 들었든, 명제로 보이지 못해 탐색으로 물러나는 갈래에서도 같게 알리도록 먼저 끝까지 본다(16-1 의 답 (가), 결정
+    322). 선언된 전체가 상한을 넘으면 보지 못한다."""
     from .function import DECLARED_MAX, declared_inputs, declared_size, holding
     refs = cited_refs(b)
     guard = "guard" in outer_since(b["value"])[2]
@@ -159,9 +160,11 @@ def basis_entry(f, b, probs, flagged):
         got = obliged(f, b, probs, flagged)
         if got is not None:
             return got
-        if declared_inputs(f) <= DECLARED_MAX:
-            for _ in holding(f, b, probs, flagged):
-                pass
+    seen = ("requires", "seen")     # requires 를 끝까지 본 단위. 조건을 보지 않는 다음 갈래는 같은 것을 다시 훑지 않는다
+    if (guard or f.requires is not None and seen not in flagged) and declared_inputs(f) <= DECLARED_MAX:
+        for _ in holding(f, b, probs, flagged, cond=guard):
+            pass
+        flagged.add(seen)
     entry = {"branch": f.branch_name(b), "line": b["line"], "how": "explored", "refs": list(outer_since(b["value"])[2]),
              "inputs": 0, "type": f.result}
     units = cited_units(f, refs, b["value"])

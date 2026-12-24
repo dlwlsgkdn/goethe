@@ -1,0 +1,2 @@
+# C-61(예제 87): 결정표 Discount 가 열거한 입력 30가지, 행 4개로 통과한다
+check w/discount.goethe --world w/market.world

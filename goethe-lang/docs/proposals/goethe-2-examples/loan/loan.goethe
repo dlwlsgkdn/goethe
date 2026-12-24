@@ -1,0 +1,8 @@
+vocabulary Loan                               owner: human  grammar: 2
+
+-- 대출 한도를 함수와 결정표로 나누어 적었다(평가 반복 16바퀴의 반영 C-61, 예제 86). 연 소득과 한도는 만원 단위의 정수다.
+-- 19세가 안 되면 거절하고, 연체가 있으면 0, 없으면 연 소득으로 300, 1000, 3000 을 정한다.
+type Age    is integer years, between 0 and 120 inclusive
+type Income is integer manwon, between 0 and 10000 inclusive
+type Limit  is integer manwon, between 0 and 3000 inclusive, step 100
+type Flag   is yes or no

@@ -189,6 +189,71 @@ class DivisorTest(unittest.TestCase):
                             self.assertEqual((res["exit"], codes(res)), (1, ["no-basis"]))
 
 
+class SinceGapTest(unittest.TestCase):
+    """16-1 의 답 (가)(결정 322): 명제만 인용한 since 에서도 requires 의 값이 정해지지 않는 선언된 입력을 늘 알린다."""
+
+    REQUIRES = "either (Low(n: n) equals yes) or (Low(n: n) equals no)"
+
+    def gap(self):
+        return copy(self, os.path.join(C61, "gap"), "digit.goethe", "digit.world", "low.goethe", "cut.goethe", "rest.goethe")
+
+    def run_rest(self, c, name="rest"):
+        return c.run("check", name + ".goethe", "--world", c.path("digit.world"))
+
+    def test_any_statement_tells_the_gap(self):
+        """Low 는 5 에서 값을 내지 않고 범위는 5 를 열지 않는다. 보이는 명제(Cut.I2)와 모자란 명제(Cut.I1)의 판정이 같다."""
+        for basis, how in (("Cut.I1", "explored"), ("Cut.I2", "cited"), ("Cut.I1, Cut.I2", "cited")):
+            with self.subTest(basis=basis):
+                res = self.run_rest(self.gap().edit("rest.goethe", "since Cut.I1", "since " + basis))
+                self.assertEqual((res["exit"], codes(res)), (1, ["function-negative"]))
+                self.assertIn("requires: 입력 (n 5)", errors(res)[0]["message"])
+                self.assertEqual(res["places"]["checked"][0]["how"], how)
+
+    def test_every_way_back_to_the_opened_inputs(self):
+        """탐색으로 물러나는 다른 두 까닭(예·아니오의 결과, 가짓수의 상한)에서도, guard 를 함께 적은 목록에서도 같다."""
+        c = self.gap()
+        c.write("big.goethe", "function Big(n: N) : yes or no     uses Digit  grammar: 2\nunapproved\n\nrequires\n  none\n\n"
+                              "gives\n  n at least 5\n\nalways\n  I1  result equals yes exactly when n at least 5\n"
+                              "      requires checked\n")
+        text = read(c.path("rest.goethe"))
+        kind = text.replace(": N     ", ": yes or no     ").replace("n - Cut(n: n) since Cut.I1", "(Big(n: n) equals yes) since {}Big.I1")
+        many = text.replace("(n: N)", "(n: N, a: N, b: N, c: N, d: N)").replace("since Cut.I1", "since {}Cut.I1")
+        for why, body, gives in (("kind", kind, "(Big"), ("too-many", many, "n - Cut")):
+            for guard in ("", "guard, "):
+                with self.subTest(why=why, guard=guard):
+                    c.write("rest.goethe", body.format(guard).replace("  " + gives, ("  when n at least 0: " if guard else "  ") + gives))
+                    res = self.run_rest(c)
+                    self.assertEqual((res["exit"], codes(res)), (1, ["function-negative"]))
+                    self.assertEqual(res["places"]["checked"][0]["why"], why)
+
+    def test_without_a_gap_it_passes(self):
+        c = self.gap().edit("low.goethe", "when n more than 5: no", "when n at least 5: no")
+        res = self.run_rest(c)
+        self.assertEqual((res["exit"], res["places"]["checked"][0]["how"]), (0, "explored"))
+
+    def test_the_gap_is_told_once_and_conditions_are_still_seen(self):
+        """갈래가 여럿이어도 requires 의 빈틈은 한 번만 알리고, 앞의 갈래가 requires 를 다 보았어도 guard 가 든 갈래의 조건은 본다."""
+        two = "  when n less than 5: n - Cut(n: n) since Cut.I1\n  when n at least 5: n - Cut(n: n) since "
+        plain = "  n - Cut(n: n) since Cut.I1"
+        for last in ("Cut.I1", "guard, Cut.I2"):
+            with self.subTest(last=last):
+                res = self.run_rest(self.gap().edit("rest.goethe", plain, two + last))
+                self.assertEqual((res["exit"], codes(res)), (1, ["function-negative"]))
+        c = self.gap().edit("rest.goethe", self.REQUIRES, "n at least 0")
+        c.edit("rest.goethe", plain, "  when Low(n: n) equals no: n - Cut(n: n) since Cut.I1\n"
+                                     "  when Low(n: n) equals yes: n - Cut(n: n) since guard, Cut.I2")
+        res = self.run_rest(c)
+        self.assertEqual((res["exit"], codes(res)), (1, ["function-negative"]))
+        self.assertIn("갈래 2 의 조건: 입력 (n 5)", errors(res)[0]["message"])
+
+    def test_the_caller_fails_with_it(self):
+        """부르는 쪽이 빈틈에 닿지 않게 불러도 부른 단위의 근거를 함께 보므로 callee-basis 다(결정 280)."""
+        c = self.gap()
+        shutil.copy(os.path.join(C61, "gap", "use.goethe"), c.dir)
+        res = self.run_rest(c, "use")
+        self.assertEqual((res["exit"], codes(res)), (1, ["callee-basis"]))
+
+
 class StopTest(unittest.TestCase):
     """오류 4: 두 입력이 Traceback 으로 끝나지 않는다."""
 

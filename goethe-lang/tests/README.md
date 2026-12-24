@@ -1081,7 +1081,7 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 ### 평가 반복 16바퀴의 반영 (C-61)
 
-`cmd`의 주석이 `C-61`로 시작하는 사례 20개입니다. 소유자가 2026-12-06에 정한 평가 반복의 열여섯째 바퀴(`main`의 `b1303ec`)의 발견 가운데 검사기의 것과 앞 PR이 넘긴 글, 예제 체온 경보를 고정합니다. 발견과 처리는 `docs/reviews/2026-12-24-review-loop-16.md`에 있습니다. 고정 자료는 `fixtures/c61/`이고, `power/`와 `ward/`의 진술은 예시 폴더의 것을 씁니다. `fixtures/c61/ledger/.goethe-evidence.json`은 `check`가 쓴 장부의 문장 번호 하나를 짝 없는 대리 문자로 손으로 바꾼 것입니다(장부는 `.gitignore`에 있어 `git add -f`로 넣었습니다).
+`cmd`의 주석이 `C-61`로 시작하는 사례 32개입니다. 소유자가 2026-12-06에 정한 평가 반복의 열여섯째 바퀴(`main`의 `b1303ec`)의 발견 가운데 검사기의 것과 앞 PR이 넘긴 글, 예제 다섯(체온 경보, 84~87)을 고정합니다. 발견과 처리는 `docs/reviews/2026-12-24-review-loop-16.md`에 있습니다. 고정 자료는 `fixtures/c61/`이고, `power/`와 예제 다섯(`ward/`, `umbrella/`, `bottle/`, `loan/`, `market/`)의 진술은 예시 폴더의 것을, 어휘 `Dial`과 그 범위는 `fixtures/c59/`의 것을 씁니다. `fixtures/c61/ledger/.goethe-evidence.json`은 `check`가 쓴 장부의 문장 번호 하나를 짝 없는 대리 문자로 손으로 바꾼 것입니다(장부는 `.gitignore`에 있어 `git add -f`로 넣었습니다).
 
 | 사례 | 무엇을 보는가 | 고치기 전 |
 | --- | --- | --- |
@@ -1097,9 +1097,15 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 | `c61-audit-overlap-function` | 오류 11. 함수의 `audit`의 겹침·빈틈은 연 값에서만 본다. 1 | "연 값과 도달한 값"(1) |
 | `c61-audit-row-since` | 앞 PR이 넘긴 글. 받은 값을 읽는 행의 `since guard`는 도달한 값과 열거한 값에서 확인했다. 1 | "도달한 값에서"(1) |
 | `c61-monitor-guard-cell` | 앞 PR이 넘긴 글. 로그가 닿은 갈래의 겹침에 칸과 겹친 행을 적는다. 2 | 상태만(2) |
+| `c61-since-gap`, `c61-since-gap-callee` | 오류 5(설계 변경 16-1, 결정 322). `requires`가 부르는 함수의 빈틈을, 값을 보이지 못하는 명제 `Cut.I1`을 들어도 알린다. 그 함수를 부르는 파일은 `callee-basis`. 1 | 통과(0) |
+| `c61-since-gap-exact` | 오류 5. 값을 보이는 명제 `Cut.I2`를 든 같은 함수. 1 | 같은 출력(1) |
 | `c61-example-is-fever`, `c61-example-watch-fever` | 예제 `ward/`. 입력 6가지, 상태 24개와 전이 144개. 0 | 같은 출력 |
+| `c61-example-borrow-umbrella` | 예제 84 `umbrella/`. 상태 7개와 전이 63개. 0 | 같은 출력 |
+| `c61-example-refund`, `c61-example-take-back` | 예제 85 `bottle/`. 입력 6가지와 갈래 2개, 상태 1590개와 전이 11130개. 0 | 같은 출력 |
+| `c61-example-adult`, `c61-example-loan-limit` | 예제 86 `loan/`. 입력 4가지, 입력 48가지와 행 5개와 거절 24가지. 0 | 같은 출력 |
+| `c61-example-discount`, `c61-example-delivery`, `c61-example-net`, `c61-example-pay` | 예제 87 `market/`. 입력 30가지와 행 4개, 10가지, 30가지, 30가지. 0 | 같은 출력 |
 
-고치기 전(`b1303ec`의 검사기)에는 앞의 18개가 실패하고, 예제 둘은 같은 출력으로 통과합니다.
+고치기 전(`b1303ec`의 검사기)에는 `c61-since-gap-exact`와 예제 열하나를 뺀 20개가 실패하고, 그 열둘은 같은 출력을 냅니다.
 
 기대 출력이 바뀐 기존 사례는 22개이고, 글만 바뀌었습니다(종료 코드는 그대로). 까닭은 다음과 같습니다.
 
@@ -1111,9 +1117,9 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 `c03-json-questions-truncated`(원본의 탐색이 상태 상한에 걸리는 `questions`)는 그대로 종료 코드 2입니다. 상한에 걸리기만 한 것은 진술이 틀렸다는 뜻이 아니라서 `spec-not-checked`로 바꾸지 않았습니다.
 
-`test_c61_review_fixes.py`가 단위 시험입니다. `check`를 통과하지 못하는 기능의 `questions`(`QuestionsNeedACheckedSpecTest`), `within`의 다른 엔티티의 상태와 `fmt`(`WithinStateTest`), 나누는 수의 0과 결과의 구간(`DivisorTest`. 값마다 실제 나눗셈과 견줌), Traceback 둘(`StopTest`), 표의 `since`의 `diff`와 한쪽에만 있는 행(`DiffRowSinceTest`), 부른 단위의 승인과 경계(`AuditCalledUnitsTest`), 받은 값을 읽는 행의 근거(`RowSinceReceivedTest`), 안내의 글과 `monitor`와 `test`의 겹친 행(`WordsTest`)을 봅니다.
+`test_c61_review_fixes.py`가 단위 시험입니다. `check`를 통과하지 못하는 기능의 `questions`(`QuestionsNeedACheckedSpecTest`), `within`의 다른 엔티티의 상태와 `fmt`(`WithinStateTest`), 나누는 수의 0과 결과의 구간(`DivisorTest`. 값마다 실제 나눗셈과 견줌), 명제만 인용한 `since`의 `requires`의 빈틈(`SinceGapTest`), Traceback 둘(`StopTest`), 표의 `since`의 `diff`와 한쪽에만 있는 행(`DiffRowSinceTest`), 부른 단위의 승인과 경계(`AuditCalledUnitsTest`), 받은 값을 읽는 행의 근거(`RowSinceReceivedTest`), 안내의 글과 `monitor`와 `test`의 겹친 행(`WordsTest`)을 봅니다.
 
-기존 시험에서 바꾼 것은 다음입니다. `test_c54_format.py`의 `test_within_joins_the_state_of_another_entity`는 `within`에서도 다른 엔티티의 상태를 `is one of`로 바꾸는 것을 봅니다(예전 이름은 `test_within_keeps_the_state_of_another_entity`이고 바꾸지 않는 것을 봤음). `test_c37_switch.py`의 `monitor`의 겹침과 `test_c40_review_fixes.py`의 `either`는 바뀐 글을 찾고, `test_c51_review_answers.py`는 예시의 기능을 마흔다섯으로 셉니다. `test_c57_review_fixes.py`, `test_c58_review_fixes.py`, `test_c59_review_fixes.py`는 `docs/decisions.md`와 제안 문서의 머리의 결정 번호를 320까지로 찾습니다. goethe-playground의 `press/test_press.py`는 `guide-ai.md` 252행의 고친 첫머리를 찾습니다.
+기존 시험에서 바꾼 것은 다음입니다. `test_c54_format.py`의 `test_within_joins_the_state_of_another_entity`는 `within`에서도 다른 엔티티의 상태를 `is one of`로 바꾸는 것을 봅니다(예전 이름은 `test_within_keeps_the_state_of_another_entity`이고 바꾸지 않는 것을 봤음). `test_c37_switch.py`의 `monitor`의 겹침과 `test_c40_review_fixes.py`의 `either`는 바뀐 글을 찾고, `test_c51_review_answers.py`는 예시의 기능을 마흔일곱으로 셉니다. `test_c57_review_fixes.py`, `test_c58_review_fixes.py`, `test_c59_review_fixes.py`는 `docs/decisions.md`와 제안 문서의 머리의 결정 번호를 320까지로 찾습니다. goethe-playground의 `press/test_press.py`는 `guide-ai.md` 252행의 고친 첫머리를 찾습니다.
 
 ## 문서 출력 검사
 

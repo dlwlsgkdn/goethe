@@ -1,0 +1,9 @@
+function Adult(age: Age) : yes or no          uses Loan  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  age at least 19
+always
+  none

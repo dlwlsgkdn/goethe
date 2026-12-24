@@ -3,10 +3,8 @@ unapproved
 
 requires
   none
-
 gives
   temp at least 375
-
 always
   I1  whenever temp equals 375: result equals yes
       requires checked

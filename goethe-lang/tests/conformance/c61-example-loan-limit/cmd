@@ -1,0 +1,2 @@
+# C-61(예제 86): 결정표 LoanLimit 이 열거한 입력 48가지, 행 5개, 거절 24가지로 통과한다
+check w/loan_limit.goethe --world w/loan.world

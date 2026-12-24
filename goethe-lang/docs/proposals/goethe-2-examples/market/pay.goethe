@@ -1,0 +1,10 @@
+function Pay(subtotal: Won, kind: Kind) : Won     uses Market  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  Net(subtotal: subtotal, kind: kind) + Delivery(net: Net(subtotal: subtotal, kind: kind)) since Net.I1, Delivery.I2
+always
+  I1  result at most (subtotal + 3000)
+      requires checked

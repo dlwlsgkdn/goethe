@@ -1,0 +1,37 @@
+feature BorrowUmbrella                        uses Umbrella  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Ask, GiveBack
+  emitted  : Lent, Returned, Declined
+  state    : Member.state, Stand.left
+
+lifecycle Member.state                        resting: Idle, Holding
+  | # | in      | on       | when                                                                                       | next    | does    | emits                                           |
+  | 1 | Idle    | Ask      | (member.stand.left at least 1) and (either (rainy equals no) or (member.tier equals Plus)) | Holding | nothing | Lent(left: (member.stand.left - 1) since guard) |
+  | 2 | Idle    | Ask      | either (member.stand.left equals 0) or ((rainy equals yes) and (member.tier equals Basic)) | Idle    | nothing | Declined()                                      |
+  | 3 | Holding | GiveBack | member.stand.left less than 2                                                              | Idle    | nothing | Returned()                                      |
+  | 4 | Holding | GiveBack | impossible since I1 |
+  | 5 | Idle    | GiveBack | ignored |
+  | 6 | Holding | Ask      | ignored |
+  requires checked
+
+always
+  I1  for every stand in stands: (stand.left + (sum of 1 for member in members in Holding where member.stand equals stand.id)) equals 2
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Ask(m1, rainy: no), Ask(m2, rainy: yes), Ask(m3, rainy: yes)
+      expect: (m1.stand.left equals 0) and (m2.state equals Idle) and (m3.state equals Holding)

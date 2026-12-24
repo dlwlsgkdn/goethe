@@ -254,7 +254,7 @@
         "edges": [
           {
             "where": "gives 의 값 'temp at least 375'",
-            "line": 8,
+            "line": 7,
             "expr": "temp",
             "values": [],
             "missing": [

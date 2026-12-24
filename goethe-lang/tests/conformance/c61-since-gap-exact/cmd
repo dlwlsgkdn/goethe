@@ -1,0 +1,2 @@
+# C-61(16-1 의 답 (가)): 명제로 보이는 Cut.I2. 같은 판정이다
+check w/rest_exact.goethe --world w/digit.world

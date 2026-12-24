@@ -1,0 +1,22 @@
+vocabulary Umbrella                           owner: human  grammar: 2
+
+-- 우산 대여를 적었다(평가 반복 16바퀴의 반영 C-61, 예제 84). 비 오는 날에는 Plus 회원에게만 빌려준다.
+-- 거치대에 남은 우산 수(left)는 Lent 와 Returned 의 효과로만 바뀌고, 빌려 간 회원과 합하면 늘 2다.
+type Left is integer umbrellas, between 0 and 2 inclusive
+type Tier is one of Basic, Plus
+
+entity Stand
+  left : Left (changes)
+
+entity Member
+  state : one of Idle, Holding
+  tier  : Tier
+  stand : Stand
+
+event Ask(member, rainy: yes or no)
+event GiveBack(member)
+event Lent(member, left: Left)
+  effect: stand of member.stand left decreases by 1
+event Returned(member)
+  effect: stand of member.stand left increases by 1
+event Declined(member)

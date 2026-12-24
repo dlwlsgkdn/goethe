@@ -1,0 +1,6 @@
+vocabulary Market                             owner: human  grammar: 2
+
+-- 결제 금액을 결정표 하나와 함수 셋으로 나누어 적었다(평가 반복 16바퀴의 반영 C-61, 예제 87).
+-- 쿠폰(없음, 10%, 5천 원 이상이면 천 원)을 빼고, 뺀 값이 만 원이 안 되면 배송비 3천 원을 더한다.
+type Won  is integer KRW, between 0 and 20000 inclusive, step 100
+type Kind is one of NoCoupon, Tenth, Flat

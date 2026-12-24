@@ -1,0 +1,13 @@
+function Delivery(net: Won) : Won             uses Market  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  when net less than 10000: 3000
+  when net at least 10000: 0
+always
+  I1  result at most 3000
+      requires checked
+  I2  whenever net at least 10000: result equals 0
+      requires checked
