@@ -53,7 +53,7 @@
 <h2 id="s3"><span class="no">3.</span> 장부</h2>
 <p><code lang="en" translate="no">check</code>가 통과하면 마지막 줄에 증거를 장부에 기록했다고 적습니다. 장부는 기능 파일과 같은 폴더의 <code lang="en" translate="no">.goethe-evidence.json</code>입니다. 장부는 명령이 쓰고, 사람도 AI도 손으로 고치지 않습니다(<code lang="en" translate="no">goethe-lang/docs/guide-ai.md</code> 2절).</p>
 <p>증거는 진술의 해시와 구현의 해시에 묶입니다(설계 문서 7절의 "결속"). 진술이나 어휘나 범위가 바뀌면 그 전에 쌓은 증거는 모두 무효이고, 구현이 바뀌면 그 구현으로 쌓은 <code lang="en" translate="no">tested</code>가 무효입니다. 진술이 바뀌어 증거가 무효가 되는 것은 13장 3절에서 봅니다.</p>
-<p>장부는 기능의 이름마다 기록합니다. 같은 폴더에 같은 이름의 기능을 여럿 두고 명령을 돌리면 증거가 섞이므로 그렇게 하지 않습니다.</p>
+<p>장부는 기능, 함수, 결정표의 이름마다 기록합니다. 같은 폴더에 같은 이름의 기능을 여럿 두고 명령을 돌리면 증거가 섞이므로 그렇게 하지 않습니다.</p>
 <h2 id="s4"><span class="no">4.</span> test</h2>
 <p><code lang="en" translate="no">test</code>는 구현을 진술과 견줍니다. 구현은 Python 클래스 <code lang="en" translate="no">Service</code> 하나를 가진 파일입니다. 구현이 갖출 접점은 셋입니다(설계 문서 11절). 초기 상태로 시작하기, 사건 하나를 받아 내보낸 사건을 돌려주기, 관찰 가능한 상태를 보여주기입니다. 나눔 창고의 구현은 <code lang="en" translate="no">examples/ch12/basket_service.py</code>입니다. 그 머리 부분입니다.</p>
 <div class="scroll"><pre class="code" translate="no"><code>class Service:
@@ -197,7 +197,7 @@ $ python3 $GOETHE audit share_basket.goethe
 </ul>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="11-examples.html"><span class="dir">앞 쪽</span> 11장. 예시와 판별 질문</a><a class="next" rel="next" href="13-changes.html"><span class="dir">다음 쪽</span> 13장. 진술을 고칠 때</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/12-evidence.md</code> 1–265행 (파일의 sha256 <code lang="en" translate="no">ebdf6082d3b4</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/12-evidence.md</code> 1–265행 (파일의 sha256 <code lang="en" translate="no">73afec5a2815</code>)</p>
 </footer>
 </article>
 </main>

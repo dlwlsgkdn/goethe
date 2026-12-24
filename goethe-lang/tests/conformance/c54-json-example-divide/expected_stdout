@@ -42,5 +42,9 @@
     "inputs": 56,
     "problems": []
   },
-  "evidence": null
+  "evidence": {
+    "kind": "checked",
+    "detail": "checked up to small",
+    "statements": []
+  }
 }

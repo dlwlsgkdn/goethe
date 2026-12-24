@@ -1,0 +1,11 @@
+function Needy(total: Won) : Won     uses Pool  grammar: 2
+-- 10 이상만 받는다
+unapproved
+
+requires
+  total at least 10
+gives
+  0
+always
+  I1  result at most total
+      requires checked

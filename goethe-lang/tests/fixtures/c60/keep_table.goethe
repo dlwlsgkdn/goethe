@@ -1,0 +1,12 @@
+decision KeepTable(total: Won, grade: Grade) : Won     uses Pool  grammar: 2
+-- 행의 조건과 Cut.I2 를 함께 든다. 명제를 앞에 적어도 같다
+unapproved
+
+table
+  | # | grade | total        | result                                                        |
+  | 1 | any   | less than 20 | 0                                                             |
+  | 2 | Basic | at least 20  | total                                                         |
+  | 3 | Gold  | at least 20  | total - Cut(total: total, grade: grade) since Cut.I2, guard   |
+always
+  I1  result at most total
+      requires checked

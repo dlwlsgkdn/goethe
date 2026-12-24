@@ -1,0 +1,20 @@
+기능 TillOwed  (어휘 Pool, 범위 pool: 대상의 인스턴스 1개)
+
+[1/4] 닫힘 검사
+  오류  reactions #2: 부른 함수 Owed 의 담는 자리와 근거가 확인되지 않습니다(w/owed.goethe: 함수 Owed 의 gives 의 값: 열거한 입력 (total 9) 에서 결과 -1 이(가) Won 의 한계 0~60 밖입니다). 그 파일의 check 가 통과해야 부를 수 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 1개, 전이 6개를 모두 확인했습니다
+  오류  [reactions #2] 값이 정해지지 않음: 함수 Owed 의 결과 의 값 -1 이(가) Won 의 한계 0~60 밖입니다
+        시나리오: Pay(d1, total: 29)
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Pay(d1, total: 0)
+       ⇒ d1: emits Waved(d1)  (reactions #1)
+  #2  Pay(d1, total: 10)
+       ⇒ d1: paid 0 → 0, emits Charged(d1, amount: 10)  (reactions #2)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  (없음)
+
+결과: 실패. 위 오류를 해결해야 합니다.

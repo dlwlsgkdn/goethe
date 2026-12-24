@@ -20,7 +20,7 @@ import os
 import unittest
 
 from tests import conformance
-from tests.test_c42_review_fixes import Copy, cli, codes, errors
+from tests.test_c42_review_fixes import Copy, codes, errors
 
 from goethe_lang import function, ledger, syntax  # noqa: E402
 
@@ -71,7 +71,8 @@ class ExamplesTest(unittest.TestCase):
     """2절의 Shipping 과 7절의 할인을 레코드 없이 옮긴 결정표가 check 를 통과한다(17.3 의 나의 완료 조건)."""
 
     def run_example(self, name):
-        return cli.run(["check", os.path.join(SHOP, name), "--world", os.path.join(SHOP, "shop.world")])
+        c = Copy(self, ("shop.goethe", "shop.world", name), SHOP)      # 예시 폴더에 장부를 남기지 않는다(C-60)
+        return c.check(name, "--world", "shop.world")
 
     def test_shipping_passes(self):
         res = self.run_example("shipping.goethe")
@@ -86,7 +87,7 @@ class ExamplesTest(unittest.TestCase):
         self.assertEqual(res["rows"]["inputs"], 21)
         self.assertEqual(res["rows"]["declared"], [{"input": "kind", "type": "CouponKind",
                                                     "values": ["NoCoupon", "Rate", "Fixed"]}])
-        self.assertIsNone(res["evidence"])      # 결정표의 증거는 아직 장부에 적지 않는다
+        self.assertEqual(res["evidence"]["statements"], ["I1"])     # 결정 316(C-60). 예전에는 evidence 가 None 이었다
 
     def test_shipping_as_single_expression_table_is_an_error(self):
         """같은 규칙을 식 하나만 살피는 결정표로 쓰면 오류다(결정 118)."""
@@ -304,7 +305,7 @@ class FormTest(unittest.TestCase):
                     "  | # | n | l | result |\n"
                     f"  | 1 | less than 5 | any | {r1} |\n  | 2 | at least 5 | is one of Low, Mid, High | {r2} |\n"
                     "always\n  none\n")
-        self.bad(rows("n - 1 since I1"), "guard 만")
+        self.bad(rows("n - 1 since I1"), "guard 와, 그 값이 부르는")
         self.bad(rows("(n since guard) - 1"), "맨 끝에 하나만")
         c = grid(self)
         dc(c, "any.goethe", FEE_HEAD, ["| # | l | n | result |", "| 1 | any | any | n - 0 since guard |",

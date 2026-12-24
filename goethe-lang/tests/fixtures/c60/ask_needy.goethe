@@ -1,0 +1,11 @@
+function AskNeedy(total: Won) : Won     uses Pool  grammar: 2
+-- 조건이 9 를 들여 Needy 의 requires 를 어긴다. 명제를 함께 들어도 since guard 하나일 때와 같은 오류다
+unapproved
+
+requires
+  none
+gives
+  when total less than 9: 0
+  when total at least 9: Needy(total: total) since guard, Needy.I1
+always
+  none

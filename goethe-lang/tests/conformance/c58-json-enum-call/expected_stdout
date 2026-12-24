@@ -65,5 +65,9 @@
     "inputs": 16,
     "problems": []
   },
-  "evidence": null
+  "evidence": {
+    "kind": "checked",
+    "detail": "checked up to grades",
+    "statements": []
+  }
 }

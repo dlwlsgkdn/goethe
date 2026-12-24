@@ -1,0 +1,11 @@
+function Owed(total: Won) : Won     uses Pool  grammar: 2
+-- Even.I1 이 거짓인 값(9, 29)을 범위가 열면 근거가 서지 않는다
+unapproved
+
+requires
+  none
+gives
+  total - Even(total: total) since Even.I1
+always
+  I1  result at most total
+      requires checked

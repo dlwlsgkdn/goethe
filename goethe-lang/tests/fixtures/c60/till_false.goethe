@@ -1,0 +1,30 @@
+feature TillFalse                                   uses Pool  grammar: 2
+-- 9 와 29 에서 Even.I1 이 거짓이다. 새 값은 한계 안이라 근거를 보지 않으면 드러나지 않는다
+unapproved
+
+assumes
+  none
+
+observes
+  received : Pay
+  emitted  : Charged, Waved
+  state    : Desk.paid
+
+reactions Desk
+  | # | on  | when               | does                                                                           | emits                  |
+  | 1 | Pay | total less than 10 | nothing                                                                        | Waved()                |
+  | 2 | Pay | total at least 10  | desk.paid becomes (larger of 0 and (total - Even(total: total))) since Even.I1 | Charged(amount: total) |
+  requires checked
+
+always
+  I1  for every desk in desks: desk.paid at most 60
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

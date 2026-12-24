@@ -1,0 +1,30 @@
+feature Till                                   uses Pool  grammar: 2
+-- 행의 조건, 부른 결정표의 명제, 자기 문장을 한 목록에 함께 든다
+unapproved
+
+assumes
+  none
+
+observes
+  received : Pay
+  emitted  : Charged, Waved
+  state    : Desk.paid
+
+reactions Desk
+  | # | on  | when               | does                                                                          | emits                                                                     |
+  | 1 | Pay | total less than 10 | nothing                                                                       | Waved()                                                                   |
+  | 2 | Pay | total at least 10  | desk.paid becomes total - Cut(total: total, grade: grade) since guard, Cut.I2 | Charged(amount: total - Cut(total: total, grade: grade) since Cut.I1, I1) |
+  requires checked
+
+always
+  I1  for every desk in desks: desk.paid at most 60
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

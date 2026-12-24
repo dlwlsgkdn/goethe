@@ -1,0 +1,12 @@
+function Keep(total: Won, grade: Grade) : Won     uses Pool  grammar: 2
+-- 갈래의 조건과 Cut.I2 가 함께 있어야 담긴다(20 이상에서 20 이하를 뺀다)
+unapproved
+
+requires
+  none
+gives
+  when total less than 20: 0
+  when total at least 20: total - Cut(total: total, grade: grade) since guard, Cut.I2
+always
+  I1  result at most total
+      requires checked

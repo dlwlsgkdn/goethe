@@ -54,6 +54,9 @@
      탐색이 닿은 양쪽 값과 닿지 않은 값. 그런 경계가 있을 때만 있고, 다시 만든 checked 증거가 없으면 None)를 더했다. branches 의
      whole 은 선언된 전체에서 겹침과 빈틈이 없을 때도 있고(gap 과 overlap 이 None), 남은 값을 짝인 impossible 행이 맡으면 그
      안에 ending 이 있다. 기능의 diff 의 guarantees 에 부른 단위의 파일이 바뀐 것(called-changed)이 든다
+     C-60 이 판을 올리지 않고 함수와 결정표의 결과를 기능의 것에 맞췄다(결정 316). check 의 evidence 가 None 이 아니라
+     기능의 것과 같은 꼴이고(명제가 없으면 statements 가 빈 목록), test 에 evidence 가 있다. audit 에 stale, void, voids,
+     verified, unbound, approval_stale, approval_record 가 있고, 행의 evidence 에 다시 만든 tested 의 글도 든다
 goethe.run() 의 인자 오류에는 command 가 None 이고 usage(argparse 가 표준 오류에 찍었을 글)가, --help 에는 help(도움말)가 있다.
 """
 FORMAT = 4

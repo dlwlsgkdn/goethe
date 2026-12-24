@@ -1,0 +1,18 @@
+감사 보고: 함수 Bill   진술 해시 ccbb454f1a51   approved: human, 0 questions
+
+  문장      요구                상태  달성한 증거
+  I1        checked             충족  [checked up to pool]
+
+이 단위가 기대는 것
+  전수      입력 total: 열거한 값 0, 9, 10, 29, 30, 60
+            입력 grade: 선언된 전체 Basic, Gold (values 줄 없이 엶)
+  거절      없음
+  겹침·빈틈  열거한 입력 12가지에서 저마다 갈래 하나에 맞음
+  since     gives: 근거 Cut.I1 이(가) 성립하는 모든 값에서
+  인용      gives 의 Cut.I1: 결정표 Cut 의 check 는 열거한 입력 12가지에서 확인함. 이 단위가 넘긴 인자 12가지는 모두 그 안에 듦
+  경계      없음
+  부른 단위  결정표 Cut (w/cut.goethe): check 통과(열거한 입력 12가지), approved: human, 1 questions
+
+  오류  승인 뒤에 진술, 어휘, 범위, 이 단위가 부르는 함수나 결정표 가운데 하나가 바뀌었습니다 (기록 w/bill.approval 의 해시 0123456789ab, 지금 6d125cad0384)
+
+결과: 실패. 승인 뒤에 진술이 바뀌었습니다.

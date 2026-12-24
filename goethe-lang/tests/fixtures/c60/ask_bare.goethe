@@ -1,0 +1,11 @@
+function AskBare(total: Won) : Won     uses Pool  grammar: 2
+-- requires 가 있는 단위의 부름은 명제만으로는 근거가 되지 않는다. guard 를 더하면 된다
+unapproved
+
+requires
+  none
+gives
+  when total less than 10: 0
+  when total at least 10: Needy(total: total) since Needy.I1
+always
+  none

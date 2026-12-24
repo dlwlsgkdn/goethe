@@ -1,0 +1,30 @@
+feature TillUnknown                                   uses Pool  grammar: 2
+-- Cut 에 없는 명제를 든다
+unapproved
+
+assumes
+  none
+
+observes
+  received : Pay
+  emitted  : Charged, Waved
+  state    : Desk.paid
+
+reactions Desk
+  | # | on  | when               | does                                                                          | emits                  |
+  | 1 | Pay | total less than 10 | nothing                                                                       | Waved()                |
+  | 2 | Pay | total at least 10  | desk.paid becomes total - Cut(total: total, grade: grade) since guard, Cut.I9 | Charged(amount: total) |
+  requires checked
+
+always
+  I1  for every desk in desks: desk.paid at most 60
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

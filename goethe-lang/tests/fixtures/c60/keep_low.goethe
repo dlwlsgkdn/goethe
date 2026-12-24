@@ -1,0 +1,11 @@
+function KeepLow(total: Won, grade: Grade) : Won     uses Pool  grammar: 2
+-- 조건(10 이상)과 Cut.I2(20 이하)를 함께 들어도 모자란다. Cut 이 실제로 내는 값에서는 담긴다
+unapproved
+
+requires
+  none
+gives
+  when total less than 10: 0
+  when total at least 10: total - Cut(total: total, grade: grade) since guard, Cut.I2
+always
+  none

@@ -1,0 +1,142 @@
+{
+  "format": 4,
+  "command": "audit",
+  "exit": 0,
+  "summary": {
+    "result": "pass",
+    "errors": 0,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [],
+  "errors": [],
+  "warnings": [],
+  "unit": {
+    "kind": "decision",
+    "name": "Cut"
+  },
+  "spec_hash": "d17fc9e54cf6",
+  "approval": "approved: human, 1 questions",
+  "world": {
+    "name": "pool"
+  },
+  "problems": [],
+  "stale": null,
+  "void": null,
+  "voids": [],
+  "verified": [
+    "checked",
+    "tested"
+  ],
+  "rows": [
+    {
+      "statement": "I1",
+      "requires": [
+        "checked"
+      ],
+      "ok": true,
+      "status": "met",
+      "evidence": [
+        "checked up to pool",
+        "tested 12 cases, cut_ok.py@52a9c88e7126"
+      ],
+      "diagnostic": null
+    },
+    {
+      "statement": "I2",
+      "requires": [
+        "checked"
+      ],
+      "ok": true,
+      "status": "met",
+      "evidence": [
+        "checked up to pool",
+        "tested 12 cases, cut_ok.py@52a9c88e7126"
+      ],
+      "diagnostic": null
+    }
+  ],
+  "unmet": 0,
+  "reliance": {
+    "inputs": [
+      {
+        "name": "total",
+        "type": "Won",
+        "values": [
+          0,
+          9,
+          10,
+          29,
+          30,
+          60
+        ],
+        "opened": "values"
+      },
+      {
+        "name": "grade",
+        "type": "Grade",
+        "values": [
+          "Basic",
+          "Gold"
+        ],
+        "opened": "declared"
+      }
+    ],
+    "enumerated": 12,
+    "required": 12,
+    "refusals": [],
+    "whole": {
+      "gap": null,
+      "overlap": null
+    },
+    "since": [
+      {
+        "branch": "행 1",
+        "line": 6,
+        "how": "type",
+        "range": "0~0",
+        "type": "Won"
+      },
+      {
+        "branch": "행 2",
+        "line": 7,
+        "how": "type",
+        "range": "0~0",
+        "type": "Won"
+      },
+      {
+        "branch": "행 3",
+        "line": 8,
+        "how": "type",
+        "range": "10~10",
+        "type": "Won"
+      }
+    ],
+    "cited": [],
+    "edges": [
+      {
+        "where": "행 2 의 칸 'total less than 30'",
+        "line": 7,
+        "expr": "total",
+        "values": [
+          29,
+          30
+        ],
+        "missing": [],
+        "asked": true
+      }
+    ],
+    "calls": []
+  },
+  "approved": true,
+  "unapproved": null,
+  "unbound": null,
+  "approval_stale": null,
+  "approval_record": {
+    "path": "w/cut.approval",
+    "exists": true,
+    "hash": "73e24eb2a590",
+    "current_hash": "73e24eb2a590",
+    "bound": true
+  }
+}

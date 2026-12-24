@@ -34,7 +34,7 @@ from tests.test_c42_review_fixes import ORDER, Copy, cli, codes, errors
 from tests.test_c46_review_fixes import COMMANDS, FORMS, Folder, ledger_of
 from tests.test_c47_review_fixes import leftovers, raw, read, reason
 
-from goethe_lang import evidence, explore, ledger, registry, syntax  # noqa: E402
+from goethe_lang import explore, ledger, registry, syntax  # noqa: E402
 from goethe_lang.model import Model  # noqa: E402
 
 LEDGER = conformance.LEDGER
@@ -483,7 +483,7 @@ class ImplUnreadableTest(unittest.TestCase):
 
     def test_unreadable(self):
         w = self.folder()
-        with mock.patch.object(evidence, "file_hash", side_effect=PermissionError(errno.EACCES, "Permission denied")):
+        with mock.patch.object(ledger, "file_hash", side_effect=PermissionError(errno.EACCES, "Permission denied")):
             msg = self.void(w.run("audit"))
         self.assertIn("구현 order_service.py 을(를) 열어 읽을 수 없습니다", msg)
 

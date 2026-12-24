@@ -52,6 +52,10 @@
     "name": "sparse"
   },
   "problems": [],
+  "stale": null,
+  "void": null,
+  "voids": [],
+  "verified": [],
   "rows": [],
   "unmet": 0,
   "reliance": {
@@ -153,5 +157,14 @@
       ]
     },
     "ask_human": "always"
+  },
+  "unbound": null,
+  "approval_stale": null,
+  "approval_record": {
+    "path": "w/shift.approval",
+    "exists": false,
+    "hash": null,
+    "current_hash": "29154a6f71e4",
+    "bound": false
   }
 }

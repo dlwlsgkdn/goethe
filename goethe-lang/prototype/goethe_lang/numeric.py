@@ -1210,7 +1210,16 @@ def show(e):
 
 def basis_problems(feat, vocab, ids, core=None):
     """새 꼴의 근거의 문제(진단의 사전 목록). ids 는 이 기능의 문장 번호들이다. core 는 펼친 꼴(core.expand)이다."""
-    out = []
+    from .fn_cited import row_ref
+    from .function import folder_index
+    out, folder = [], []
+    functions = getattr(vocab, "functions", None) or {}
+
+    def names():    # 같은 폴더의 함수와 결정표의 이름들. 인용한 이름을 부르지 않았을 때만 폴더를 읽는다
+        if not folder:      # 같은 이름의 기능도 있으면 그 기능의 문장일 수 있어 뺀다(다른 기능의 문장은 보지 않음)
+            units, feats = folder_index(feat.path) if feat.path else ({}, set())
+            folder.append(set(units) - feats)
+        return folder[0]
     rows = [r for r in feat.rows if r.get("form") == 2 and r["kind"] == "transition"]
     # 식이 적힌 곳(holder)마다 그 행. 번호가 같은 행이 여럿이어도 행마다 따로 본다(번호는 lint 가 주의로만 알림. 독립 검토)
     owner = {}
@@ -1221,8 +1230,8 @@ def basis_problems(feat, vocab, ids, core=None):
         in_vocab = at["role"] == "vocabulary"
         e = holder[key]
         row = owner.get(id(holder)) if at["role"] == "feature" else None
-        for refs in since_refs(e):
-            for ref in refs:
+        for n in (n for n in walk(e) if n[0] == "since"):
+            for ref in n[2]:
                 if ref == "guard":
                     # since guard 는 새 꼴의 행에서 when 이 있는 행의 does 와 emits 에만 쓴다(결정 169). 효과에는 since 를
                     # 적지 않는다(읽을 때의 effect-target)
@@ -1233,7 +1242,12 @@ def basis_problems(feat, vocab, ids, core=None):
                     continue
                 fname, dot, sid = ref.rpartition(".")
                 if dot and fname != feat.name:
-                    continue     # 다른 기능의 문장은 아직 보지 않는다(given 과 같다)
+                    # 행의 does 와 emits 는 그 since 가 감싼 식이 바로 부르는 단위의 명제를 받는다(결정 313 의 2, C-60).
+                    # 그 밖의 자리와 다른 기능의 문장은 아직 보지 않는다(given 과 같다)
+                    got = row_ref(n[1], ref, functions, names) if row is not None and holder is not row else None
+                    if got is not None:
+                        out.append(diag("since-unknown", at, where=who, ref=ref, **got))
+                    continue
                 if sid not in ids:
                     if in_vocab and key == "expr":
                         out.append(diag("sub-unknown-basis", at, name=who.split()[-1], since=ref))
@@ -1348,10 +1362,6 @@ def row_basis(vocab, feat, r, verdict=None):
                                                                text=str(eff["text"]), rid=r["id"], type=ty.name,
                                                                lo=ty.lo, hi=ty.hi, range=shown)))
     return out
-
-
-def since_refs(e):
-    return [n[2] for n in walk(e) if n[0] == "since"]
 
 
 def arguments_without_basis(e, env, vocab, grounded=False):

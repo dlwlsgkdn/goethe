@@ -1,0 +1,2 @@
+# C-60: requires 가 있는 단위의 부름에 명제만 들면 guard 를 더하라는 오류다
+check w/ask_bare.goethe --world w/pool.world

@@ -927,13 +927,13 @@ class SinceTest(unittest.TestCase):
 
     def test_the_branch_condition_is_not_a_basis(self):
         """근거로 든 명제만 본다. 갈래의 조건이 있어야 담기면 탐색으로 확인하고 그렇게 적는다. 조건까지 근거로 들려면 guard 와
-        명제를 함께 적어야 하는데 아직 받지 않는다(PR 의 남은 질문)."""
+        명제를 함께 적는다(결정 313 의 2, C-60. tests/test_c60_units.py)."""
         c = tools(self, "cut.goethe")
         value = "  when total less than 20: 0\n  when total at least 20: total - Cut(total: total, grade: grade) since "
         self.assertEqual(self.unit(c, value + "Cut.I2\n")["exit"], 0)
         got = pool(c, "audit", "use.goethe")["reliance"]["since"]
         self.assertEqual([(x["branch"], x["how"]) for x in got], [("갈래 1", "type"), ("갈래 2", "explored")])
-        self.assertEqual((codes(self.unit(c, value + "guard, Cut.I2\n"))), ["function-form"])
+        self.assertEqual(self.unit(c, value + "guard, Cut.I2\n")["places"]["checked"][1]["how"], "cited")
 
     def test_claims_must_hold_where_used(self):
         """명제는 부른 단위의 check 가 연 입력에서만 확인된다. 넘긴 인자에서 거짓이면 오류다(발견 18)."""
@@ -1068,8 +1068,9 @@ class AuditTest(unittest.TestCase):
         self.assertEqual(pool(c, "audit", "bill.goethe")["exit"], 2)
 
     def test_does_not_write_evidence(self):
+        """장부에는 check 와 통과한 test 만 적는다(결정 316, C-60). 여기의 test 는 구현이 진술과 달라 증거가 없다."""
         c = tools(self, "bill.goethe", "cut.goethe", "room.goethe")
-        c.write("impl.py", ImplTest.GOOD.format(more="pass"))
+        c.write("impl.py", "def Cut(total, grade):\n    return 0\n")
         before = sorted(os.listdir(c.dir))
         for argv in (["audit", "bill.goethe"], ["questions", "cut.goethe"], ["expand", "cut.goethe"], ["fmt", "cut.goethe"],
                      ["test", "cut.goethe", "--impl", c.path("impl.py")], ["diff", "cut.goethe", c.path("cut.goethe")]):

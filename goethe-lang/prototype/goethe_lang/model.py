@@ -116,7 +116,11 @@ def ev(e, env, v):
             vocab_text = v.m.calling or getattr(v.m, "in_effect", False)
             fn = None if vocab_text else (getattr(v.m.vocab, "functions", None) or {}).get(e[1])
             if fn is not None:
-                return fn["function"].call([ev(a, env, v) for a in e[2]])
+                args = [ev(a, env, v) for a in e[2]]
+                out = fn["function"].call(args)
+                if getattr(v.m, "citing", None):
+                    v.m.cite(fn["function"], args, out)
+                return out
             raise GoetheError("unknown-define", name=e[1])
         args = [ev(a, env, v) for a in e[2]]
         # 참조 필드의 값(다른 엔티티의 인스턴스 이름)을 엔티티를 받는 매개변수에 바로 넘기면 그 인스턴스로 읽는다
@@ -185,6 +189,12 @@ NEW_NODES = {"times", "div", "rem", "larger", "smaller", "as", "since"}
 
 def ev_new(e, env, v):
     k = e[0]
+    if k == "since" and getattr(v.m, "citing", None) is not None:     # 행의 does 와 emits: 그 안에서 부른 단위를 적어 둔다(Model.cite)
+        v.m.citing.append(e[2])
+        try:
+            return ev(e[1], env, v)
+        finally:
+            v.m.citing.pop()
     if k in ("as", "since"):       # 단위와 근거는 값을 바꾸지 않는다
         return ev(e[1], env, v)
     a, b = ev(e[1], env, v), ev(e[2], env, v)
@@ -301,6 +311,8 @@ class Model:
                 if c not in self.constraints_for.setdefault(e, []):
                     self.constraints_for[e].append(c)
         self.last_saturated = []   # 마지막 step 에서 상한 CAP 에 이른 뒤에도 일어난 사건들(포화). 탐색이 보고한다
+        self.last_cited = []       # 마지막 step 의 행이 다른 단위의 명제를 근거로 든 부름들(cite)
+        self.citing = None         # 행의 does 와 emits 를 셈하는 동안 그 값을 감싼 since 의 근거들(step_new). 그 밖에는 None
         self.where = expr_places(feat)
         # 받는 사건마다 표가 읽는 값의 이름(C-37 라, table.check_rows). 탐색은 이 값만 열린 값마다 가른다
         self.reads = dict(getattr(feat, "reads", {}) or {})
@@ -591,15 +603,15 @@ class Model:
         key = ("step", self.step_key, ck, st, evn, o, constraints, args)
         hit = self.memo.get(key)
         if hit is not None:
-            self.last_saturated = list(hit[1])
+            self.last_saturated, self.last_cited = list(hit[1]), list(hit[2])
             return hit[0]
         r = self._step(st, evn, o, constraints, args)
-        self.memo[key] = (r, tuple(self.last_saturated))
+        self.memo[key] = (r, tuple(self.last_saturated), tuple(self.last_cited))
         return r
 
     def _step(self, st, evn, o, constraints=True, args=()):
         os_, rs, cs = list(st[0]), list(st[1]), list(st[2])
-        self.last_saturated = []
+        self.last_saturated, self.last_cited = [], []
 
         def bump(e, who=None):
             i = self.cidx.get((e, o if who is None else who))
@@ -663,7 +675,11 @@ class Model:
         bump(evn)
         os_[self.oidx[o]] = t.next
         if t.form == 2:
-            return self.step_new(t, st, os_, rs, cs, o, env, v, bump)
+            self.citing, self.citing_row = [], t
+            try:
+                return self.step_new(t, st, os_, rs, cs, o, env, v, bump)
+            finally:
+                self.citing = None
         # 내보냄 목록을 차례대로 펼치고, 내보낸 사건마다 그 사건이 낳은 갱신(어휘의 효과)을 같은 환경에서 셈한다.
         # 갱신 묶음의 값은 모두 이전 상태(v)로 셈하고 같은 칸에 닿는 양은 더한다. 지금 문법의 '0 아래로 내려가지
         # 않음'은 지금처럼 더하는 차례마다 본다(결정 140: 단계 안에서는 옛 문법의 판정을 바꾸지 않는다)
@@ -705,6 +721,15 @@ class Model:
                 raise WDViolation("limit", what=what, value=rs[i], type=ty.name, lo=ty.lo, hi=ty.hi)
             stored_member(ty, what, rs[i])
         return Res((tuple(os_), tuple(rs), tuple(cs)), em, t.id, "transition", None)
+
+    def cite(self, g, args, out):
+        """행의 does 나 emits 의 since 안에서 부른 함수나 결정표 g 가 인자 args 에 out 을 냈다. 그 since 가 g 의 명제를 근거로
+        들었으면(since Discount.I1) 근거마다 last_cited 에 더한다. 그 명제가 참인지는 탐색이 본다(explore, fn_cited.claimed.
+        결정 313 의 2, C-60)."""
+        for refs in self.citing:
+            for ref in refs:
+                if ref.partition(".")[0] == g.name and ref != g.name:
+                    self.last_cited.append((self.citing_row, ref, g, tuple(args), out))
 
     def step_new(self, t, st, os_, rs, cs, o, env, v, bump):
         """새 꼴의 행(C-37 라)의 걸음. 한 행의 식은 모두 이전 상태(v)를 읽는다(8절). does 의 becomes 는 새 값을 두고,
