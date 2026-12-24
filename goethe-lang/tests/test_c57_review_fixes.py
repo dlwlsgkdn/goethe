@@ -265,7 +265,7 @@ class ProposalTextTest(unittest.TestCase):
         self.assertIn("2단계의 가와 나(`function`, `decision`), 다(여러 갈래), 라(식과 조건), 마(판별 질문과 도구), 바(전환)도 "
                       "구현되었습니다. 3·4단계의 구문", self.lines[16])
         self.assertNotIn("라~바와 3·4단계의 구문은 읽지 못합니다", self.text)
-        self.assertIn("272~317", self.lines[2])        # C-59 가 300~310 을, C-54 마가 311 을, 바가 312~317 을 더했다
+        self.assertIn("272~320", self.lines[2])        # C-59 가 300~310 을, C-54 마가 311 을, 바가 312~317 을, C-61 이 318~320 을 더했다
         self.assertNotIn("다~바와 3·4단계는 구현 전", self.text)
 
     def test_what_this_document_relies_on(self):
@@ -653,8 +653,8 @@ class DocsTest(unittest.TestCase):
             with self.subTest(n=n):
                 self.assertIn('<a id="d%d"></a>\n#### %d. ' % (n, n), text)
                 self.assertIn("| [%d](#d%d) | " % (n, n), text)
-        # C-58 이 292~299 를, C-59 가 300~310 을, C-54 마가 311 을, 바가 312~317 을 더해 272~317 이다
-        self.assertIn("272~317", text.split("\n")[17])
+        # C-58 이 292~299 를, C-59 가 300~310 을, C-54 마가 311 을, 바가 312~317 을, C-61 이 318~320 을 더해 272~320 이다
+        self.assertIn("272~320", text.split("\n")[17])
         self.assertIn("그 선택은 [결정 290](#d290)이 적었다(C-57).", text)
         self.assertIn("| [120](#d120) | `whenever`, `exactly when`, `between`의 자리 제한을 goethe 2에서도 잇는다 | "
                       "채택(일부 대체됨) |", text)

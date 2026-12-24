@@ -493,7 +493,7 @@ class DecisionsTest(unittest.TestCase):
             with self.subTest(n=n):
                 self.assertIn('<a id="d%d"></a>\n#### %d. ' % (n, n), text)
                 self.assertIn("| [%d](#d%d) | " % (n, n), text)
-        self.assertIn("272~317", text.split("\n")[17])      # C-59 가 300~310 을, C-54 마가 311 을, 바가 312~317 을 더했다
+        self.assertIn("272~320", text.split("\n")[17])      # C-59 가 300~310 을, C-54 마가 311 을, 바가 312~317 을, C-61 이 318~320 을 더했다
         section = text[text.index('<a id="d292"></a>'):text.index('<a id="d300"></a>')]
         self.assertEqual(section.count("누가: 사용자가 직접 정했다"), 6)
         self.assertEqual(section.count("누가: C-58의 지시(프로젝트 세션)"), 2)

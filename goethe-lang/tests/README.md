@@ -1113,7 +1113,7 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 `test_c61_review_fixes.py`가 단위 시험입니다. `check`를 통과하지 못하는 기능의 `questions`(`QuestionsNeedACheckedSpecTest`), `within`의 다른 엔티티의 상태와 `fmt`(`WithinStateTest`), 나누는 수의 0과 결과의 구간(`DivisorTest`. 값마다 실제 나눗셈과 견줌), Traceback 둘(`StopTest`), 표의 `since`의 `diff`와 한쪽에만 있는 행(`DiffRowSinceTest`), 부른 단위의 승인과 경계(`AuditCalledUnitsTest`), 받은 값을 읽는 행의 근거(`RowSinceReceivedTest`), 안내의 글과 `monitor`와 `test`의 겹친 행(`WordsTest`)을 봅니다.
 
-기존 시험에서 바꾼 것은 다음입니다. `test_c54_format.py`의 `test_within_joins_the_state_of_another_entity`는 `within`에서도 다른 엔티티의 상태를 `is one of`로 바꾸는 것을 봅니다(예전 이름은 `test_within_keeps_the_state_of_another_entity`이고 바꾸지 않는 것을 봤음). `test_c37_switch.py`의 `monitor`의 겹침과 `test_c40_review_fixes.py`의 `either`는 바뀐 글을 찾고, `test_c51_review_answers.py`는 예시의 기능을 마흔다섯으로 셉니다.
+기존 시험에서 바꾼 것은 다음입니다. `test_c54_format.py`의 `test_within_joins_the_state_of_another_entity`는 `within`에서도 다른 엔티티의 상태를 `is one of`로 바꾸는 것을 봅니다(예전 이름은 `test_within_keeps_the_state_of_another_entity`이고 바꾸지 않는 것을 봤음). `test_c37_switch.py`의 `monitor`의 겹침과 `test_c40_review_fixes.py`의 `either`는 바뀐 글을 찾고, `test_c51_review_answers.py`는 예시의 기능을 마흔다섯으로 셉니다. `test_c57_review_fixes.py`, `test_c58_review_fixes.py`, `test_c59_review_fixes.py`는 `docs/decisions.md`와 제안 문서의 머리의 결정 번호를 320까지로 찾습니다. goethe-playground의 `press/test_press.py`는 `guide-ai.md` 252행의 고친 첫머리를 찾습니다.
 
 ## 문서 출력 검사
 
